@@ -1,7 +1,8 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useState } from "react";
-import { addCandidateListingAction, addListingAction, type ListingState } from "@/lib/actions/listings";
+import { addCandidateListingAction, addListingAction } from "@/lib/actions/listings";
+import { INITIAL_FORM_STATE, nextFormState, type FormState } from "@/lib/desk/formSeq";
 import { DEAL_TYPES, PROPERTY_TYPES } from "@/lib/desk/consent";
 import { asInput, type PrefillDefaults } from "@/lib/desk/prefill";
 
@@ -16,17 +17,17 @@ const UNKNOWN = "저장됐는지 확인하지 못했어요. 아래 매물 목록
 
 export function AddListingForm({ candidate = null, onSaved }: { candidate?: PrefillDefaults | null; onSaved?: () => void } = {}) {
   const isCandidate = candidate !== null;
-  const [state, action, pending] = useActionState<ListingState, FormData>(async (prev, fd) => {
+  const [state, action, pending] = useActionState<FormState, FormData>(async (prev, fd) => {
     try {
-      return await (isCandidate ? addCandidateListingAction : addListingAction)(prev, fd);
+      return nextFormState(prev, await (isCandidate ? addCandidateListingAction : addListingAction)(prev, fd));
     } catch {
-      return { error: UNKNOWN };
+      return nextFormState(prev, { error: UNKNOWN }); // 응답 불명 — seq 그대로(입력 유지), 자동 재시도 없음
     }
-  }, {});
+  }, INITIAL_FORM_STATE);
   const [mandate, setMandate] = useState(false);
   useEffect(() => {
-    if (state.success && isCandidate) onSaved?.(); // 등록 성공 때 후보 값을 버린다
-  }, [state.success, isCandidate, onSaved]);
+    if (state.seq > 0 && state.success && isCandidate) onSaved?.(); // 등록 성공(seq 증가) 때마다 후보 값을 버린다
+  }, [state.seq]); // eslint-disable-line react-hooks/exhaustive-deps -- 성공 응답(seq)마다 한 번만
   useEffect(() => setMandate(false), [candidate]); // 새 후보마다 확인란은 다시 비움(기억하지 않음)
   const c = candidate;
   return (
@@ -40,7 +41,7 @@ export function AddListingForm({ candidate = null, onSaved }: { candidate?: Pref
           const fd = new FormData(e.currentTarget);
           startTransition(() => action(fd));
         }}
-        key={`${state.success ?? "form"}-${isCandidate ? "c" : "n"}`}
+        key={`${state.seq}-${isCandidate ? "c" : "n"}`}
         className="mt-4 space-y-4"
       >
         <div className="grid gap-3 sm:grid-cols-2">
