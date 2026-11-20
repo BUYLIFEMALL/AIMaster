@@ -28,7 +28,7 @@ import { createZip, uniqueNames } from "@/lib/zip";
 import { APP_VERSION } from "@/lib/version";
 import TrimBar from "@/components/TrimBar";
 import ScreenRecorder from "@/components/ScreenRecorder";
-import { SCRATCH_FILES, gifOutputError, stepExitError, videoInputArgs } from "@/lib/gifArgs";
+import { SCRATCH_FILES, gifCanvas, gifOutputError, gifScaleFilter, stepExitError, videoInputArgs } from "@/lib/gifArgs";
 import { CANDIDATES, MAX_OUTPUT_BYTES, canSinglePass, nextCandidateIndex, progressRatio, runLadder } from "@/lib/gifLadder";
 import { LocalRendererPool, checkRendererUpdate, detectLocalRenderer, localSlots, type RendererStatus, type RendererUpdate } from "@/lib/localRenderer";
 import { ACCEPT, pickFiles, skippedNote } from "@/lib/videoFiles";
@@ -58,6 +58,8 @@ type Job = {
   thumbnail?: string;
   // v1.15: 세로/가로 비율 — 한 번에 만들기의 메모리 어림에 쓴다(못 읽으면 비어 있음)
   aspect?: number;
+  // MOV-GIF-FIXED-CANVAS: 첫 장면 크기(정수) — GIF 출력 캔버스(가로·세로)를 정한다. 못 읽으면 비어 있고 기존 필터로 만든다.
+  dims?: { width: number; height: number };
 };
 
 const THUMB_WIDTH = 160;
@@ -66,7 +68,7 @@ const THUMB_WIDTH = 160;
  * 파일의 영상 길이(초)와 첫 장면 썸네일을 브라우저 video 요소로 읽는다. 못 읽은 값은 undefined.
  * 맨 첫 장면은 검은 화면인 경우가 많아 0.1초(짧은 영상은 길이의 절반) 지점을 그린다.
  */
-function readVideoInfo(file: File): Promise<{ duration?: number; thumbnail?: string; aspect?: number }> {
+function readVideoInfo(file: File): Promise<{ duration?: number; thumbnail?: string; aspect?: number; dims?: { width: number; height: number } }> {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(file);
     const video = document.createElement("video");
@@ -75,19 +77,21 @@ function readVideoInfo(file: File): Promise<{ duration?: number; thumbnail?: str
     video.playsInline = true;
     let duration: number | undefined;
     let aspect: number | undefined;
+    let dims: { width: number; height: number } | undefined;
     let finished = false;
     const done = (thumbnail?: string) => {
       if (finished) return;
       finished = true;
       clearTimeout(timer);
       URL.revokeObjectURL(url);
-      resolve({ duration, thumbnail, aspect });
+      resolve({ duration, thumbnail, aspect, dims });
     };
     // 장면을 못 그리는 영상(코덱 미지원 등)에서 멈추지 않게 길이만이라도 돌려준다
     const timer = setTimeout(() => done(), 8000);
     video.onloadedmetadata = () => {
       duration = Number.isFinite(video.duration) ? video.duration : undefined;
       aspect = video.videoWidth && video.videoHeight ? video.videoHeight / video.videoWidth : undefined;
+      dims = video.videoWidth && video.videoHeight ? { width: video.videoWidth, height: video.videoHeight } : undefined;
       // v1.26: 길이를 모르는 영상(화면 녹화본 등)은 0초로 옮기면 seeked가 안 와서 썸네일이 비므로 0.1초로 옮긴다
       video.currentTime = duration ? Math.min(0.1, duration / 2) : 0.1;
     };
@@ -214,11 +218,11 @@ export default function ConverterWorkspace() {
     ].slice(0, MAX_FILES));
     // v1.11: 영상 길이를 읽어 구간 입력 옆에 보여 준다(같은 File 객체로 같은 줄을 찾음). v1.12: 첫 장면 썸네일도 함께.
     for (const file of incoming) {
-      void readVideoInfo(file).then(({ duration: readDuration, thumbnail, aspect }) => {
+      void readVideoInfo(file).then(({ duration: readDuration, thumbnail, aspect, dims }) => {
         const duration = readDuration ?? knownDuration;
         if (duration === undefined && thumbnail === undefined) return;
         setJobs((current) =>
-          current.map((j) => (j.file === file ? { ...j, duration, thumbnail, aspect } : j))
+          current.map((j) => (j.file === file ? { ...j, duration, thumbnail, aspect, dims } : j))
         );
       });
     }
@@ -425,7 +429,8 @@ export default function ConverterWorkspace() {
       let phase = { from: 0, to: 1 };
       // v1.19: 단계마다 초당 장면 수가 다를 수 있다(사다리 끝 단계만 고른 값보다 낮음)
       let stepFps: number = fps;
-      const filterBase = (w: number) => `fps=${stepFps},scale=${w}:-1:flags=lanczos`;
+      // MOV-GIF-FIXED-CANVAS: 첫 장면 크기로 출력 캔버스를 고정 — 녹화 중 크기가 바뀐 장면도 비율을 지켜 여백으로 맞춘다(lib/gifArgs.ts)
+      const filterBase = (w: number) => gifScaleFilter(stepFps, w, gifCanvas(w, job.dims));
       // 예전 방식: 색상표 만들기 → GIF 만들기(영상을 두 번 해석)
       // A2(맥미니 P2): 단계마다 종료코드를 확인 — 0이 아니면 그 단계 이름으로 실패(예전엔 결과를 그대로 읽어 0바이트 「완료」)
       const twoPass = async (w: number, colors: number) => {

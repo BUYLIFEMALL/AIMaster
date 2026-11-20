@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { EMPTY_OUTPUT_MESSAGE, INPUT_SAFETY_ARGS, SCRATCH_FILES, gifOutputError, inspectGif, stepExitError, videoInputArgs } from "./gifArgs.ts";
+import { EMPTY_OUTPUT_MESSAGE, INPUT_SAFETY_ARGS, SCRATCH_FILES, gifCanvas, gifOutputError, gifScaleFilter, inspectGif, stepExitError, videoInputArgs } from "./gifArgs.ts";
 
 // ── 규격대로 직접 만든 GIF 바이트(외부 도구 없이) ─────────────────────────────
 const HEADER = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61]; // GIF89a
@@ -100,4 +100,44 @@ test("변환 화면: 결과 검사로 빈·불완전 GIF는 완료로 가지 않
   const one = src.slice(src.indexOf("async function convertOne("), src.indexOf("async function convertOne(") + 1800);
   assert.match(one, /await convertLocal\(job\);\s*return;\s*\} catch \(error\) \{/, "내 PC 실패는 catch로 받아");
   assert.match(one, /브라우저 변환으로 바꿨습니다/, "브라우저 변환으로 넘어감(TooBigError만 바로 오류)");
+});
+
+// ── MOV-GIF-FIXED-CANVAS: 고정 출력 캔버스 ──────────────────────────────────────────
+test("캔버스: 세로는 ffmpeg -1과 같은 반올림(0.5 올림), 홀수·세로 영상 그대로", () => {
+  assert.deepEqual(gifCanvas(480, { width: 640, height: 480 }), { width: 480, height: 360 });
+  assert.deepEqual(gifCanvas(480, { width: 1920, height: 1080 }), { width: 480, height: 270 });
+  assert.deepEqual(gifCanvas(541, { width: 721, height: 403 }), { width: 541, height: 302 }); // 302.38
+  assert.deepEqual(gifCanvas(641, { width: 1920, height: 1080 }), { width: 641, height: 361 }); // 360.56
+  assert.deepEqual(gifCanvas(303, { width: 405, height: 721 }), { width: 303, height: 539 });
+  assert.deepEqual(gifCanvas(481, { width: 2, height: 1 }), { width: 481, height: 241 }); // 240.5 → 241
+  assert.deepEqual(gifCanvas(786, { width: 1572, height: 1262 }), { width: 786, height: 631 });
+  assert.deepEqual(gifCanvas(480.9, { width: 640, height: 480 }), { width: 480, height: 360 }, "가로는 내림");
+  assert.deepEqual(gifCanvas(1, { width: 4000, height: 10 }), { width: 1, height: 1 }, "세로 최소 1");
+});
+
+test("캔버스: 크기를 모르거나 이상하면 null(기존 필터로)", () => {
+  const bad: [number, { width?: number; height?: number } | undefined][] = [
+    [480, undefined], [480, {}], [480, { width: 0, height: 10 }], [480, { width: 640, height: -1 }],
+    [480, { width: 640.5, height: 480 }], [480, { width: NaN, height: 480 }], [0, { width: 640, height: 480 }], [NaN, { width: 640, height: 480 }],
+  ];
+  for (const [w, s] of bad) assert.equal(gifCanvas(w, s), null, JSON.stringify([w, s]));
+});
+
+test("필터: 캔버스가 없으면 기존 문자열 그대로, 있으면 장면마다 비율 유지 + bgra + 가운데 여백(setsar 없음)", () => {
+  assert.equal(gifScaleFilter(10, 480, null), "fps=10,scale=480:-1:flags=lanczos");
+  const f = gifScaleFilter(12, 541, { width: 541, height: 302 });
+  assert.equal(
+    f,
+    String.raw`fps=12,scale=w='if(lte(round(541*ih/iw)\,302)\,541\,round(302*iw/ih))':h='if(lte(round(541*ih/iw)\,302)\,round(541*ih/iw)\,302)':flags=lanczos:eval=frame,format=bgra,pad=541:302:(ow-iw)/2:(oh-ih)/2:eval=frame`
+  );
+  assert.doesNotMatch(f, /setsar|force_original_aspect_ratio/, "머리글 화소 비율·1픽셀 차이를 만들던 옵션 금지");
+  assert.ok(f.indexOf("format=bgra") < f.indexOf("pad="), "색 변환은 크기 조정과 한 번에, 여백보다 앞");
+});
+
+test("변환 화면: 첫 장면 크기를 저장하고 색상표·GIF·한 번에 방식이 같은 캔버스 필터를 쓴다", () => {
+  assert.match(src, /dims = video\.videoWidth && video\.videoHeight \? \{ width: video\.videoWidth, height: video\.videoHeight \} : undefined;/);
+  assert.match(src, /\{ \.\.\.j, duration, thumbnail, aspect, dims \}/);
+  assert.match(src, /const filterBase = \(w: number\) => gifScaleFilter\(stepFps, w, gifCanvas\(w, job\.dims\)\);/);
+  assert.doesNotMatch(src, /scale=\$\{w\}:-1/, "예전 고정 문자열이 남으면 안 됨");
+  assert.equal((src.match(/\$\{filterBase\(w\)\}/g) || []).length, 3, "palettegen·paletteuse·single pass 모두 filterBase");
 });

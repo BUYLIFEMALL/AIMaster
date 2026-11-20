@@ -88,3 +88,39 @@ export function stepExitError(code: number | null | undefined, step: "palettegen
 
 /** A2: 시도 전·실패 뒤 정리할 엔진 안 임시 파일 */
 export const SCRATCH_FILES = ["output.gif", "palette.png"] as const;
+
+// ── 2026-11-20 MOV-GIF-FIXED-CANVAS: 고정 출력 캔버스 ─────────────────────────────────────
+// 문제: -reinit_filter 0만으로는 크기가 바뀐 뒤 장면이 예전 크기로 읽혀 아래쪽이 엉뚱한 값으로 깨졌다
+//   (운영과 같은 @ffmpeg/core 0.12.6에서 재현, PC ffmpeg 9.0.2는 가끔 비정상 종료 — .ai/results/MOV-GIF-FIXED-OUTPUT-DESIGN-CC-MOVIE-01.md).
+// 해결: 첫 장면 크기로 출력 캔버스(가로 W·세로 H)를 정하고, 장면마다(eval=frame) 비율을 지켜 줄인 뒤 남는 곳을 검은 여백으로 채운다.
+//   크기가 바뀌지 않는 영상은 기존 scale=W:-1과 같은 크기가 나와 결과가 그대로다(H는 ffmpeg의 -1과 같은 반올림).
+
+/** 원본 첫 장면 크기 → 출력 캔버스. 값이 이상하면 null(기존 필터로 되돌림). H = ffmpeg av_rescale와 같은 반올림(반올림 0.5 올림). */
+export function gifCanvas(outWidth: number, source: { width?: number; height?: number } | undefined): { width: number; height: number } | null {
+  const w = Math.floor(outWidth);
+  const sw = source?.width, sh = source?.height;
+  if (!Number.isSafeInteger(w) || w < 1) return null;
+  if (!Number.isSafeInteger(sw) || !Number.isSafeInteger(sh) || sw! < 1 || sh! < 1) return null;
+  const height = Math.max(1, Math.floor((w * sh! + Math.floor(sw! / 2)) / sw!));
+  return { width: w, height };
+}
+
+/**
+ * 색상표·GIF·한 번에 방식이 함께 쓰는 앞부분 필터. 캔버스가 없으면 기존 필터.
+ * 장면마다: 가로를 W로 맞춘 높이 round(W×ih/iw)가 H 안에 들어가면 (W, 그 높이), 아니면 (round(H×iw/ih), H).
+ * force_original_aspect_ratio=decrease는 홀수 크기에서 가로를 1픽셀 줄여(541→540) 크기가 안 바뀌는 영상도 결과가 달라졌다 → 식으로 직접 계산.
+ * 비율이 첫 장면과 같은 장면은 기존 scale=W:-1과 같은 크기가 되고 여백 0.
+ * setsar=1은 넣지 않는다: 그림은 같아도 GIF 머리글 화소 비율(예: 63:64)이 1:1로 바뀌어 기존 결과와 달라졌다.
+ * format=bgra: 기존처럼 크기 조정과 색 변환을 한 번에(색상표 필터가 받는 형식). 빼면 yuv420p로 줄였다가 다시 바꿔 홀수 크기에서 결과가 달라졌다.
+ */
+export function gifScaleFilter(fps: number, outWidth: number, canvas: { width: number; height: number } | null): string {
+  if (!canvas) return `fps=${fps},scale=${outWidth}:-1:flags=lanczos`;
+  const { width: W, height: H } = canvas;
+  const fitH = `round(${W}*ih/iw)`;
+  const byWidth = `lte(${fitH}\\,${H})`;
+  return (
+    `fps=${fps},` +
+    `scale=w='if(${byWidth}\\,${W}\\,round(${H}*iw/ih))':h='if(${byWidth}\\,${fitH}\\,${H})':flags=lanczos:eval=frame,format=bgra,` +
+    `pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:eval=frame`
+  );
+}
