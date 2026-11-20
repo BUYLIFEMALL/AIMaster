@@ -12,6 +12,11 @@ import { setupLocalDb } from '../setup-local-db.mjs';
 
 const stat = { on: false, calls: 0, ms: 0, by: new Map<string, { n: number; ms: number }>() };
 // A2(Master msg_adabfdbabc93): 협업 확인 처리기가 실제로 도는 동안의 질의(collab)와 그 밖(같은 프로세스의 가져오기 등)을 나눠 센다
+// A3(Master msg_62f2dacd7a04): 가져오기 응답 뒤 남는 질의를 하나씩 — 시각·문장 모양·호출 경로(우리 소스 프레임 3개)
+const trace = { on: false, t0: 0, rows: [] as { t: number; ms: number; sql: string; stack: string }[] };
+const srcFrames = () => (new Error().stack ?? '').split('\n').slice(1)
+  .filter((l) => /[\\/]src[\\/]/.test(l) && !/pg[\\/]bridge|[\\/]db\.ts/.test(l))
+  .slice(0, 3).map((l) => l.trim().replace(/^at /, '').replace(/\(?[A-Za-z]:.*?[\\/]src[\\/]/, 'src/').replace(/:\d+\)?$/, '').replace(/\)$/, '')).join(' < ');
 const split = { active: false, collab: { calls: 0, ms: 0 }, other: { calls: 0, ms: 0 }, start: 0, end: 0, importDone: false, post: { calls: 0, ms: 0, by: new Map<string, { n: number; ms: number }>() } };
 const shape = (sql: string) => sql.replace(/\s+/g, ' ').trim().replace(/\$\d+/g, '?').replace(/\((\?,? ?)+\)/g, '(?…)').slice(0, 70);
 vi.mock('../../src/litpage/server/pg/bridge.ts', async (orig) => {
@@ -25,6 +30,7 @@ vi.mock('../../src/litpage/server/pg/bridge.ts', async (orig) => {
       const d = performance.now() - t;
       stat.calls++;
       stat.ms += d;
+      if (trace.on) trace.rows.push({ t: t - trace.t0, ms: d, sql: shape(String(a[0])), stack: srcFrames() });
       const bucket = split.active ? split.collab : split.other;
       bucket.calls++;
       bucket.ms += d;
@@ -307,6 +313,63 @@ describe.skipIf(!ON || IMPORTER)('collabPoll 성능 진단(로컬 실제 PG)', (
     stat.on = false;
     OUT({ 측정: '별도프로세스-무부하(같은 자료, 끝난 뒤)', 협업_처리기안ms: r0(base.end - base.start), 협업_DB호출: base.collab.calls, 협업_DBms: r0(base.collab.ms), 협업_따라잡은변경: caught(before, base.r.body) });
   }, 900_000);
+});
+
+// A3: 깨끗한 새 프로세스에서 큰 가져오기 1번 → 응답 뒤 남는 작업을 호출 경로·문장·기간으로 귀속(다른 시험과 함께 돌리지 않는다: -t로 이것만)
+describe.skipIf(!ON || IMPORTER)('collabPoll 진단 — 가져오기 응답 뒤 남는 작업', () => {
+  it('응답 뒤 작업 귀속', async () => {
+    runtime = await import('../../src/server/runtime');
+    db = await import('../../src/litpage/server/db.ts');
+    files = await import('../../src/litpage/server/content/files.ts');
+    zip = await import('../../src/litpage/server/content/zip.ts');
+    await runtime.runRpc('loadAccountData', {}, owner);
+    const w = await runtime.runRpc('createWorkspace', { name: '응답 뒤 작업' }, owner);
+    spaceId = (w.body as any).spaceId ?? (w.body as any).space?.id ?? (w.body as any).id;
+    const buf = zip.writeZip(synthetic(STANDALONE, ROWS, 'T'));
+    const up = db.withRequestCache(() => files.storeFile('trace.zip', buf, owner.id, spaceId, 'application/zip'));
+    const tStart = performance.now();
+    const r = await runtime.runRpc('importFiles', { spaceId, parent: { kind: 'private' }, files: [{ name: 'trace.zip', url: up.url }] }, owner);
+    const importMs = performance.now() - tStart;
+    expect(r.status).toBe(200);
+    // 응답 시점부터 질의 추적 + 이벤트 루프 지연. 질의가 20초 동안 없거나 최대 180초가 지나면 멈춘다
+    trace.rows = [];
+    trace.t0 = performance.now();
+    trace.on = true;
+    stat.on = true;
+    const stopLag = lagMonitor();
+    const blocks: { at: number; ms: number }[] = [];
+    let last = performance.now();
+    const tick = setInterval(() => { const now = performance.now(); const late = now - last - 10; if (late > 50) blocks.push({ at: r0(now - late - trace.t0), ms: r0(late) }); last = now; }, 10);
+    for (;;) {
+      await new Promise((res) => setTimeout(res, 1000));
+      const now = performance.now() - trace.t0;
+      const lastQ = trace.rows.length ? trace.rows[trace.rows.length - 1].t : 0;
+      if (now - lastQ > 20_000 || now > 180_000) break;
+    }
+    clearInterval(tick);
+    const lag = stopLag();
+    trace.on = false;
+    stat.on = false;
+    // 호출 경로(첫 프레임 기준)별 묶음
+    const groups = new Map<string, { n: number; ms: number; first: number; last: number; sqls: Map<string, number> }>();
+    for (const q of trace.rows) {
+      const key = q.stack || '(소스 프레임 없음)';
+      const g = groups.get(key) ?? { n: 0, ms: 0, first: q.t, last: q.t, sqls: new Map() };
+      g.n++;
+      g.ms += q.ms;
+      g.last = q.t;
+      g.sqls.set(q.sql, (g.sqls.get(q.sql) ?? 0) + 1);
+      groups.set(key, g);
+    }
+    OUT({
+      측정: '응답뒤작업-요약', 가져오기ms: r0(importMs), 응답뒤_질의수: trace.rows.length, 응답뒤_DBms: r0(trace.rows.reduce((a, q) => a + q.ms, 0)),
+      응답뒤_첫질의ms: trace.rows.length ? r0(trace.rows[0].t) : null, 응답뒤_마지막질의ms: trace.rows.length ? r0(trace.rows[trace.rows.length - 1].t) : null,
+      이벤트루프: lag, 막힌구간: blocks.slice(0, 20), 비고: '시각은 가져오기 응답 시점 기준 ms. 질의마다 호출 경로를 떠서 측정 자체가 조금 느려짐',
+    });
+    for (const [k, g] of [...groups.entries()].sort((a, z) => z[1].ms - a[1].ms).slice(0, 12)) {
+      OUT({ 측정: '응답뒤작업-경로별', 경로: k, 질의수: g.n, DBms: r0(g.ms), 시작ms: r0(g.first), 끝ms: r0(g.last), 문장: [...g.sqls.entries()].sort((a, z) => z[1] - a[1]).slice(0, 4).map(([q, n]) => `${q} ×${n}`) });
+    }
+  }, 600_000);
 });
 
 // 별도 프로세스 시험의 자식: 부모가 만든 공간에 큰 가져오기 하나만 하고 그 동기 질의 수·시간을 남긴다
