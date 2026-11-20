@@ -654,3 +654,5 @@ WS-IDLE-SNAPSHOT-STAGE1 A1 CC-WORKSPACE-01: Master msg_47825920016e. ai-work-wor
 WS-IDLE-SNAPSHOT-STAGE1 A1 배정2 CC-WORKSPACE-01: Master msg_988285f639ef. 추가 점유 ai-work-workspace/tests/integration/idleSnapshotSkip.test.ts·idleSnapshotLateCommit.test.ts(준비/호출 순서만, 단언 의미·신호·커밋 순서·회수·정리 유지, 새 sleep·기대값 완화 없음).
 
 WS-IDLE-SNAPSHOT-STAGE1 A1 배정1·2 점유 해제 CC-WORKSPACE-01: b8d2ffed1(pages.ts·새 idleSnapshotQueue.ts·새 idleSnapshotQueue.test.ts·idleSnapshotSkip/LateCommit 준비 순서·collabPollPerfDiag 계측·IMPROVEMENTS). 로컬 미배포. CX-QA-01 검수 대기.
+
+WS-IDLE-SNAPSHOT-STAGE1 A2 CC-WORKSPACE-01: Master msg_42cf11089aa4. ai-work-workspace/src/litpage/server/api/modules/idleSnapshotQueue.ts·tests/integration/idleSnapshotQueue.test.ts·tests/integration/collabPollPerfDiag.test.ts·docs/IMPROVEMENTS.md 해당 줄만(최장 대기·가짜 시계 사례·판정 시간/결과 분포 계측). 운영·빌드·배포·유료 0.
