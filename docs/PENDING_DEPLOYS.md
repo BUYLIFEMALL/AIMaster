@@ -52,6 +52,7 @@
 
 | 프로그램 | 무엇(작은 소스 수정) | 커밋 | 날짜 · CLI | 상세 위치 | 다음 배포 때 |
 |---|---|---|---|---|---|
+| `coupang-ops` | 쿠폰 화면 결과 문구를 누른 곳 아래로·상태 안내·쉬운 결과 문구(파기 완료·FAIL 안내·영어 사유 숨김) | `b1dc51f5f` | 2026-11-20 · [역할: ecommerce-image] `claude-win-sdp` | `coupang-ops/AGENTS.md` 2026-11-20 | 다음 쿠팡 운영 배포 때(alertStatus 보안 수정과 함께), 배포 뒤 쿠폰 화면 확인 |
 | `shop-order-report` | 리포트 기간 빠른 선택(최근 7일·30일·이번 달·지난달·전체, 기준 = 마지막 주문일) | `0f68d4245` | 2026-11-20 · [역할: ecommerce-image] `claude-win-sdp` | `shop-order-report/AGENTS.md` 2026-11-20 | 다음 주문 리포트 배포 때(버전 +0.01), 배포 뒤 예시 파일로 버튼 확인 |
 | `coupang-ops` | **보안(우선 배포 후보, Master 등록)**: 알림 상태 함수 `alertStatus`가 회원 ID 인자를 받아 관리자 연결로 그 회원의 알림 설정·이메일을 읽던 것 — 인자를 없애고 로그인한 본인만 읽음(호출 2곳 함께) | `2730a1749` | 2026-11-20 · [역할: ecommerce-image] `claude-win-sdp` (ECOM-ACCESS-AUDIT) | `coupang-ops/AGENTS.md` 2026-11-20 | **빌드 1회 주인님 승인 대기(Master 취합)** — 승인 전이면 다음 쿠팡 배포에 함께. 격리 회귀 5/5(수정 전 0/5) |
 | `smartstore-register` · `coupang-ops` · `esm-register` · `banana-canvas` | Next 16.4.3(바나나 16.4.2) → 16.4.6 보안 패치(공지 7건) — package.json 한 줄 + 잠금의 Next 계열만. 16.4.x 로컬 빌드 보안 정지도 함께 해소 | `f5bc0fef9` | 2026-11-20 · [역할: ecommerce-image] `claude-win-sdp` | 이 줄 | 각 앱 다음 배포 때 함께. **로컬 빌드 4회는 Master 순번 대기**(tsc·시험은 통과) |
