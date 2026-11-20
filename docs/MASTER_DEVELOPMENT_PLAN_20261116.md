@@ -977,7 +977,7 @@ Master 마지막 실제 점검: 2026-11-21 08:01:08 KST · Workspace A2·SNS C9l
 - 07:56 Workspace 현황판 A1 Mac msg_cde92b30888c, 전체 수락 보류. P2 두 건: ImportModal이 lecture를 허용하지 않아 강의 파일 선택 미진입, 공개 상태 호출의 ensureMember 사전 쓰기. 기존 담당 A2에 실제 모달 회귀 및 읽기 상태 진입점 회귀 확장. 최초 생성 설정 유실 보완 유지. 독립 PG/jsdom 미실행.
 - 07:57 기존 Workspace 담당에게 A2 추가 범위 전달 msg_c92d9ede11f8. 상태 전용 RPC와 실제 모달 연결, 별도 통합 회귀. 점유 확장과 담당 수락 대기.
 - 08:11 Workspace 현황판 A2 고정 3e6141d4d(최초 생성·설정 보존) 및 4dd2ed176(실제 모달·상태 전용 RPC) 접수 msg_b5aabcb3e5e5·msg_8d764ed5a77c. 두 패치 무결성·선후 및 확장 점유 확인. 작성자 전체 1,345 통과·8 건너뜀·tsc, 변이 5종. 실제 다중 인스턴스·브라우저 및 다른 설정 쓰기 경로는 별도.
-- 08:11 Workspace 현황판 A2 Mac CX-QA-01 독립 재검수 전달 msg_cbe49f94a204. 수락·판정 대기.
+- 08:11 Workspace 현황판 A2 Mac CX-QA-01 독립 재검수 전달 msg_cbe49f94a204. Mac 착수 msg_8ad0f6379e26, 판정 대기.
 
 ### 11-21 08:00 정기 점검 · 08:01:08 KST
 

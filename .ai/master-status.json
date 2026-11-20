@@ -9,10 +9,10 @@
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
       "status": "reviewing",
-      "delivery": "dashboard_a2_qa_sent",
+      "delivery": "dashboard_a2_qa_acknowledged",
       "title": "업무 현황판 오른쪽 강의 일정 달력",
       "next": "A2 최초 생성 3e6141d4d 및 모달·상태 RPC 4dd2ed176 접수. 작성자 PG/jsdom 포함 1,345 통과·8 건너뜀·tsc. Mac 독립 재검수, 실브라우저·실제 다중 인스턴스 미검증. 다른 saveSetting 호출 경로 별도.",
-      "evidence": "msg_eb3f626ec2d6 / msg_094dcc60cd87 / PLAN §7, §9 단계 5 / workInbox.ts:72,254–266 / msg_3787b3e5607a / b279c0552 / a0b260043 / msg_891d17965023 / msg_48f440b2123d / msg_7a0eeebc1c8f / msg_cde92b30888c / msg_c92d9ede11f8 / msg_b5aabcb3e5e5 / 3e6141d4d / msg_8d764ed5a77c / 4dd2ed176 / e67c7a3a3 / msg_cbe49f94a204"
+      "evidence": "msg_eb3f626ec2d6 / msg_094dcc60cd87 / PLAN §7, §9 단계 5 / workInbox.ts:72,254–266 / msg_3787b3e5607a / b279c0552 / a0b260043 / msg_891d17965023 / msg_48f440b2123d / msg_7a0eeebc1c8f / msg_cde92b30888c / msg_c92d9ede11f8 / msg_b5aabcb3e5e5 / 3e6141d4d / msg_8d764ed5a77c / 4dd2ed176 / e67c7a3a3 / msg_cbe49f94a204 / msg_8ad0f6379e26"
     },
     {
       "task_id": "WS-LECTURE-IMPORT-UI-LOCAL",
