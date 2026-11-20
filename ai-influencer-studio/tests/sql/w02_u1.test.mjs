@@ -1,4 +1,4 @@
-// W02-U1 후보(작업 원장 핵심)의 격리 시험 (2026-11-20, CC-SNS-01, Master msg_78a2ab202787 · A2 msg_00caae5a4341 — Mac msg_3aa8cdb6098b 반영, 계약 W00_BASELINE §26 A20 = 6d447e1e2).
+// W02-U1 후보(작업 원장 핵심)의 격리 시험 (2026-11-20, CC-SNS-01, Master msg_78a2ab202787 · A2 msg_00caae5a4341 · A3 msg_39782895b86c — Mac msg_3aa8cdb6098b·msg_f4c6e8791b8f 반영, 계약 W00_BASELINE §26 A20 = 6d447e1e2).
 // 실행: node --test tests/sql/w02_u1.test.mjs   (npm test에는 포함되지 않는다. 두 연결 시험 때문에 50초쯤 걸린다)
 // 격리: 로컬 Docker 컨테이너 aww-pg-test에 새 DB qa_aif_w02u1_20261120만 만들고(이미 있으면 중단) 끝나면 그 DB만(oid 일치 확인) 지운다.
 //       운영·공유 DB 접속 0, 공급자 호출 0. 후보는 tests/sql/candidates/에 있고 이 시험 DB에서만 실행한다.
@@ -8,6 +8,8 @@
 //   * 임대 만료는 시간을 기다리지 않고 postgres 권한으로 lease_until을 과거로 바꿔 재현한다(시계 대역).
 //   * 두 연결 시험은 시간차로 겹친다(먼저 시작한 접속이 잠금을 쥐고 잠든 동안 다른 접속을 보낸다). 두 접속은 application_name(u1_a·u1_b)으로 식별하고,
 //     겹침은 「u1_b의 pg_blocking_pids에 u1_a가 있음」과 u1_b가 쥔 tuple 잠금의 표 이름, 걸린 시간으로 확인한다.
+//   * 시간 경계 시험(A3)은 고정 지연 대신 **DB 시각 기준 확인 지점**을 쓴다: A가 잠금을 잡고 경계 시각(+300ms)까지 DB 안에서 기다린 뒤 풀고,
+//     감시 연결이 「B가 A에 막혀 기다림」을 본 그 순간의 DB 시각과 B의 query_start가 경계 전인지, A의 해제 시각이 경계 뒤인지를 DB 값으로 단언한다.
 //   * 자정 경계는 호스트 시계를 바꾸지 않고, 지금 시각에서 계산한 합성 POSIX 시간대(SYN±hh:mm:ss, 지역 시각이 23:59:58~59가 되게)를 상한 행에 넣어 재현한다.
 //   * 함수는 격리 DB 소유자(postgres)로 돈다. 운영 소유자의 실제 권한은 보지 않았다.
 import test, { before, after } from "node:test";
@@ -452,76 +454,127 @@ test("소유자·시도 묶음: 작업과 소유자가 다른 단계, 단계와 
   assert.equal(entries(s), "-");
 });
 
-test("두 연결 잠금 대기 중 임대 만료 — 송신 허가: 호출 때는 임대가 남았지만 잠금을 기다리는 동안 끝나면 LEASE_EXPIRED, 의도 기록 0", SKIP, async () => {
+// ── 시간 경계용 확인 지점(A3) ──
+// A(postgres)는 잠금 SQL 실행 뒤 DB 시각이 boundary+300ms를 넘을 때까지 DB 안에서 기다렸다가 해제 시각을 출력하고 커밋한다.
+// 감시: (1) A가 잠금을 잡고 대기 루프에 들어갔는지 (2) B가 A에 막혀 기다리는지와 그 순간 DB 시각·B query_start가 경계 전인지 를 DB에서 확인한다.
+async function poll(sql, ok, label, ms = 8000) {
+  const until = Date.now() + ms;
+  for (;;) { const v = q(sql); if (ok(v)) return v; if (Date.now() > until) throw new Error(`확인 지점 시간 초과: ${label} (${v})`); await wait(50); }
+}
+async function boundaryRace({ lockSql, boundary, bSql }) {
+  const a = session(`set application_name = 'u1_a';\nbegin;\n${lockSql}\nselect 'locked';\n
+/* u1_barrier */ do $b$ begin while clock_timestamp() <= '${boundary}'::timestamptz + interval '300 milliseconds' loop perform pg_sleep(0.02); end loop; end $b$;
+select 'released|' || to_char(clock_timestamp() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US');\ncommit;`);
+  await poll(`select count(*) from pg_stat_activity where datname = '${DB}' and application_name = 'u1_a' and state = 'active' and query like '%u1_barrier%';`, (v) => v === "1", "A 잠금·대기 진입");
+  const b = session(`set application_name = 'u1_b';\nset role service_role;\n${bSql}`);
+  const seen = await poll(`select coalesce((select (a.pid = any(pg_blocking_pids(b.pid)))::text || '|' || (clock_timestamp() < '${boundary}'::timestamptz)::text || '|' || (b.query_start < '${boundary}'::timestamptz)::text
+      from pg_stat_activity b, pg_stat_activity a where b.datname = '${DB}' and a.datname = '${DB}' and b.application_name = 'u1_b' and a.application_name = 'u1_a' and b.wait_event_type = 'Lock'), 'none');`,
+    (v) => v.startsWith("true|"), "B가 A에 막혀 대기");
+  const [blocked, waitBefore, startBefore] = seen.split("|");
+  const ra = await a, rb = await b;
+  const rel = lines(ra.out).find((l) => l.startsWith("released|"));
+  const releasedAfter = rel ? q(`select ('${rel.slice(9)}'::timestamp at time zone 'UTC') > '${boundary}'::timestamptz;`) : "f";
+  return { a: ra, b: rb, blocked: blocked === "true", waitBefore: waitBefore === "true", startBefore: startBefore === "true", releasedAfter: releasedAfter === "t" };
+}
+const assertBoundary = (r) => {
+  assert.equal(r.a.ok, true, r.a.err); assert.equal(r.b.ok, true, r.b.err);
+  assert.equal(r.blocked, true, "B가 A에 막힌 것을 보지 못했습니다");
+  assert.equal(r.startBefore, true, "B의 호출이 경계 뒤에 시작됐습니다");
+  assert.equal(r.waitBefore, true, "B의 대기를 경계 뒤에야 보았습니다");
+  assert.equal(r.releasedAfter, true, "A가 경계 전에 잠금을 풀었습니다");
+};
+
+test("경계 시험 — 송신 허가: B는 임대 만료 전에 시작해 A에 막혀 기다리고, A는 만료 뒤에 풀어 B는 LEASE_EXPIRED(의도 0)", SKIP, async () => {
   const m = newMember({ limit: 100 });
   const { job, steps: [s] } = newJob(m, [2]);
-  const tok = claim(m, s, 1).fencing_token;
-  const { a, b, blockedByA, tupleOn } = await overlap(`select 1 from public.aif_jobs where id = '${job}' for update;`,
-    `select public.aif_w02_authorize_submit('${m}', '${s}', 1, ${tok});`, { roleA: "postgres", sleepS: 1.8, gapMs: 100 });
-  assert.equal(a.ok, true, a.err); assert.equal(b.ok, true, b.err);
-  assert.equal(blockedByA, true); assert.equal(tupleOn, "aif_jobs"); assert.ok(b.ms >= 1200, `${b.ms}ms`);
-  assert.equal(firstJson(b.out).code, "LEASE_EXPIRED");
+  const tok = claim(m, s, 3).fencing_token;
+  const boundary = q(`select lease_until from public.aif_job_steps where id = '${s}';`);
+  const r = await boundaryRace({ lockSql: `select 1 from public.aif_jobs where id = '${job}' for update;`, boundary,
+    bSql: `select public.aif_w02_authorize_submit('${m}', '${s}', 1, ${tok});` });
+  assertBoundary(r);
+  assert.equal(firstJson(r.b.out).code, "LEASE_EXPIRED");
   assert.equal(stepRow(s), "running|1||-|false");
 });
 
-test("두 연결 잠금 대기 중 임대 만료 — 만료 처리: 호출 때는 아직이었지만 잠금 뒤 실제 시각으로 만료를 판정해 paused(executor_offline)", SKIP, async () => {
+test("경계 시험 — 만료 처리: B는 만료 전에 시작해 기다리고, A가 만료 뒤에 풀면 B는 잠금 뒤 시각으로 만료를 판정(paused executor_offline)", SKIP, async () => {
   const m = newMember({ limit: 100 });
   const { job, steps: [s] } = newJob(m, [2]);
-  claim(m, s, 1);
-  const { a, b, blockedByA } = await overlap(`select 1 from public.aif_jobs where id = '${job}' for update;`,
-    `select public.aif_w02_expire_lease('${m}', '${s}');`, { roleA: "postgres", sleepS: 1.8, gapMs: 100 });
-  assert.equal(a.ok, true, a.err); assert.equal(b.ok, true, b.err); assert.equal(blockedByA, true);
-  assert.equal(firstJson(b.out).status, "paused");
+  claim(m, s, 3);
+  const boundary = q(`select lease_until from public.aif_job_steps where id = '${s}';`);
+  const r = await boundaryRace({ lockSql: `select 1 from public.aif_jobs where id = '${job}' for update;`, boundary,
+    bSql: `select public.aif_w02_expire_lease('${m}', '${s}');` });
+  assertBoundary(r);
+  assert.equal(firstJson(r.b.out).status, "paused");
   assert.equal(stepRow(s), "paused|2|executor_offline|-|false");
   assert.equal(entries(s), "reserved:2.00:-");
 });
 
-test("두 연결 자정 경계(합성 시간대): 지역 23:59:5x에 claim이 예산 상한 행을 기다리다 자정을 넘기면 새 예약 날짜는 다음 날 — 재사용 예약은 저장된 날짜 유지", SKIP, async () => {
-  // 지금 UTC 초에서 지역 시각이 23:59:58~59가 되는 오프셋을 계산한다(호스트 시계는 건드리지 않음)
+test("경계 시험 — 자정(합성 시간대): B는 지역 자정 전에 시작해 예산 상한 행에서 기다리고, A가 자정 뒤에 풀면 새 예약 날짜는 다음 날", SKIP, async () => {
   const sec = Number(q(`select floor(extract(epoch from clock_timestamp()))::bigint % 86400;`));
-  let off = ((86399 - sec) % 86400 + 86400) % 86400; if (off > 43200) off -= 86400;
+  let off = ((86396 - sec) % 86400 + 86400) % 86400; if (off > 43200) off -= 86400;
   const abs = Math.abs(off), hh = String(Math.floor(abs / 3600)).padStart(2, "0"), mm = String(Math.floor((abs % 3600) / 60)).padStart(2, "0"), ss = String(abs % 60).padStart(2, "0");
   const tz = `SYN${off >= 0 ? "-" : "+"}${hh}:${mm}:${ss}`; // POSIX 표기는 동쪽(UTC보다 앞섬)이 음수
-  const [localNow, d0] = q(`select to_char(clock_timestamp() at time zone '${tz}', 'HH24:MI:SS') || '|' || (clock_timestamp() at time zone '${tz}')::date;`).split("|");
-  assert.match(localNow, /^23:59:5[6-9]$/, `합성 시간대 지역 시각이 자정 직전이 아닙니다: ${localNow}`);
+  const [localNow, d0, boundary] = q(`select to_char(clock_timestamp() at time zone '${tz}', 'HH24:MI:SS') || '|' || (clock_timestamp() at time zone '${tz}')::date
+    || '|' || ((date_trunc('day', clock_timestamp() at time zone '${tz}') + interval '1 day') at time zone '${tz}');`).split("|");
+  assert.match(localNow, /^23:59:5[2-7]$/, `합성 시간대 지역 시각이 자정 직전이 아닙니다: ${localNow}`);
   const m = newMember({ limit: 100, tz });
   const { steps: [s] } = newJob(m, [3]);
-  const { a, b, blockedByA, tupleOn } = await overlap(`select 1 from public.aif_budget_limits where user_id = '${m}' for update;`,
-    `select public.aif_w02_claim('${m}', '${s}', 'server', 60);`, { roleA: "postgres", sleepS: 3, gapMs: 100 });
-  assert.equal(a.ok, true, a.err); assert.equal(b.ok, true, b.err);
-  assert.equal(blockedByA, true); assert.equal(tupleOn, "aif_budget_limits");
+  const r = await boundaryRace({ lockSql: `select 1 from public.aif_budget_limits where user_id = '${m}' for update;`, boundary,
+    bSql: `select public.aif_w02_claim('${m}', '${s}', 'server', 60);` });
+  assertBoundary(r);
   const nextDay = q(`select ('${d0}'::date + 1)::text;`);
-  assert.equal(firstJson(b.out).budget_day, nextDay, "잠금 뒤 시각이 아니라 호출 시각으로 날짜를 정했습니다");
+  assert.equal(firstJson(r.b.out).budget_day, nextDay);
   assert.equal(q(`select budget_day from public.aif_budget_entries where step_id = '${s}';`), nextDay);
-  // 재사용: 저장된 날짜(합성 값으로 바꿔 둠)와 금액을 그대로 쓴다
+  // 재사용: 저장된 날짜(합성 값)와 금액을 그대로 쓴다
   q(`update public.aif_budget_entries set budget_day = '2000-01-01' where step_id = '${s}';`);
   expireNow(s); call("expire_lease", `'${m}', '${s}'`);
-  const r = claim(m, s);
-  assert.equal(r.ok, true); assert.equal(r.budget_day, "2000-01-01");
+  const re = claim(m, s);
+  assert.equal(re.ok, true); assert.equal(re.budget_day, "2000-01-01");
   assert.equal(q(`select budget_day || ':' || amount::numeric(12,2) || ':' || count(*) over () from public.aif_budget_entries where step_id = '${s}';`), "2000-01-01:3.00:1");
 });
 
+test("경계 시험 — 기존 예약 행 잠금: 재사용 claim이 예약 행에서 기다렸다면 임대 시작은 A 해제 뒤 시각(결정 시각이 그 잠금 뒤)", SKIP, async () => {
+  const m = newMember({ limit: 100 });
+  const { steps: [s] } = newJob(m, [2]);
+  claim(m, s); expireNow(s); call("expire_lease", `'${m}', '${s}'`);
+  const boundary = q(`select clock_timestamp() + interval '1500 milliseconds';`);
+  const r = await boundaryRace({ lockSql: `select 1 from public.aif_budget_entries where step_id = '${s}' for update;`, boundary,
+    bSql: `select public.aif_w02_claim('${m}', '${s}', 'server', 60);` });
+  assertBoundary(r);
+  assert.equal(firstJson(r.b.out).ok, true);
+  assert.equal(q(`select (lease_until - interval '60 seconds') > '${boundary}'::timestamptz from public.aif_job_steps where id = '${s}';`), "t", "임대 시작이 예약 행 잠금 전 시각입니다");
+  assert.equal(entries(s), "reserved:2.00:-");
+});
+
 // ── 원복 ──
-test("원복: 행이 남아 있으면 거절·무변경 / 트랜잭션 없이 실행하면 잠금 단계에서 멈춤 / 확인 전에 쓰던 연결이 있으면 그 커밋을 기다린 뒤 행을 보고 거절 / 빈 상태에서만 적용 전 모양으로", SKIP, async () => {
+test("원복: 행이 남아 있으면 거절·무변경 / 트랜잭션 없이 실행하면 잠금 단계에서 멈춤 / 다른 트랜잭션이 쓰는 중이면 기다리지 않고 즉시 55P03로 멈춤(교착 대기 0) / 빈 상태에서만 적용 전 모양으로", SKIP, async () => {
   const applied = shape();
   const beforeRows = ledger();
   const r = run(`begin;\n${ROLLBACK}\ncommit;`);
   assert.equal(r.ok, false); assert.match(errOf(r), /AIF_W02_U1_ROLLBACK_REFUSED: rows exist/);
   assert.equal(ledger(), beforeRows); assert.equal(shape(), applied);
+  // 실행 중 호출(정지 전제가 깨짐): A가 claim 트랜잭션을 연 채 → 원복은 기다리지 않고 즉시 멈춤
+  const m = newMember({ limit: 100 });
+  const { steps: [s] } = newJob(m, [1]);
+  const inFlight = await overlap(`select public.aif_w02_claim('${m}', '${s}', 'server', 60);`, `begin;\n${ROLLBACK}\ncommit;`, { roleB: "postgres", sleepS: 2 });
+  assert.equal(inFlight.a.ok, true, inFlight.a.err);
+  assert.equal(inFlight.b.ok, false); assert.match(errOf(inFlight.b), /could not obtain lock on relation/);
+  assert.ok(inFlight.b.ms < 1500, `원복이 기다렸습니다(${inFlight.b.ms}ms)`);
+  assert.equal(inFlight.blockedByA, false, "원복이 대기 상태로 관측됐습니다");
+  assert.equal(shape(), applied);
   q(`delete from public.aif_jobs; delete from public.aif_budget_limits; delete from public.aif_member_exec_state;`);
   // 트랜잭션 없이: 잠금 단계에서 멈추고 아무것도 지우지 않는다
   const noTx = run(ROLLBACK);
   assert.equal(noTx.ok, false); assert.match(errOf(noTx), /LOCK TABLE can only be used in transaction blocks/);
   assert.equal(shape(), applied);
-  // 경합: 앞 연결이 회원 실행 정책 행을 쓰고 커밋 전 → 원복은 그 표 잠금을 기다린 뒤 행을 보고 거절
+  // 빈 표라도 다른 트랜잭션이 쓰는 중(미커밋 삽입)이면 즉시 멈추고, 그 행은 커밋 뒤 남는다
   const u = uid();
   q(`insert into auth.users (id, email) values ('${u}', 'race@example.test');`);
-  const { a, b, waiting, blockedByA } = await overlap(
-    `insert into public.aif_member_exec_state (user_id, consent_version) values ('${u}', 1);`,
-    `begin;\n${ROLLBACK}\ncommit;`, { roleA: "postgres", roleB: "postgres" });
-  assert.equal(a.ok, true, a.err);
-  assert.ok(waiting >= 1, `잠금 대기 증거 없음(${waiting})`); assert.equal(blockedByA, true); assert.ok(b.ms >= 900, `${b.ms}ms`);
-  assert.equal(b.ok, false); assert.match(errOf(b), /AIF_W02_U1_ROLLBACK_REFUSED: rows exist/);
+  const w = await overlap(`insert into public.aif_member_exec_state (user_id, consent_version) values ('${u}', 1);`,
+    `begin;\n${ROLLBACK}\ncommit;`, { roleA: "postgres", roleB: "postgres", sleepS: 2 });
+  assert.equal(w.a.ok, true, w.a.err);
+  assert.equal(w.b.ok, false); assert.match(errOf(w.b), /could not obtain lock on relation/);
+  assert.ok(w.b.ms < 1500, `원복이 기다렸습니다(${w.b.ms}ms)`);
   assert.equal(shape(), applied);
   assert.equal(q(`select count(*) from public.aif_member_exec_state where user_id = '${u}';`), "1");
   q(`delete from public.aif_member_exec_state;`);

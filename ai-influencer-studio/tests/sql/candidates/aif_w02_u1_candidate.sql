@@ -152,9 +152,9 @@ begin
   select * into lim from public.aif_budget_limits where user_id = p_user for update;
   if not found then return jsonb_build_object('ok', false, 'code', 'BUDGET_LIMIT_MISSING'); end if;
   if lim.currency <> j.currency then return jsonb_build_object('ok', false, 'code', 'CURRENCY_MISMATCH'); end if;
-  v_now := clock_timestamp(); -- 모든 잠금(회원·작업·단계·예산 상한) 뒤의 실제 시각
   select * into e from public.aif_budget_entries where step_id = s.id and attempt = s.attempt for update;
-  if found then
+  v_now := clock_timestamp(); -- 모든 잠금(회원·작업·단계·예산 상한·기존 예약 행) 뒤의 실제 시각 — 새 예약 날짜와 임대 시작의 결정 시각
+  if e.id is not null then
     if e.cost_status <> 'reserved' then return jsonb_build_object('ok', false, 'code', 'RESERVATION_STATE'); end if;
     v_day := e.budget_day; -- 같은 시도 재claim: 기존 예약 재사용(새 행 0, 날짜·금액 그대로, 상한 재검사 없음 — 이미 합산 중)
   else
