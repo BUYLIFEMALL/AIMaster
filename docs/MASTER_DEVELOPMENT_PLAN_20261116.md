@@ -563,6 +563,9 @@ Master 마지막 실제 점검: 2026-11-20 20:02:35 KST · Workspace 우선순�
 - Workspace 편집 우선 로컬 구현 A1 수락·착수. 점유 e288bd6f7 확인. 제품 efcda5742·설계 86ca4fa6d 기준, 국소 회귀부터. 장기 측정·운영·배포 없음.
 
 
+- 20:19 Admin Tester 사용자 지시 수신 보고 msg_f3bdf12748a1, IMG-P0-GPU-TIMELINE-READBACK A1 읽기 범위 확인 msg_17e10ddc0a7e. 489df7fdb 및 기존 보존 로그의 PID·GPU 시각 근거만 대조, 파일/GPU 변경과 재시험 없음. 동시 점유 미확정 유지, 회신 대기.
+
+
 ## 주인님께 한 번에 드리는 요청
 
 | 구분 | 묶음 | 요청과 완료 신호 |
