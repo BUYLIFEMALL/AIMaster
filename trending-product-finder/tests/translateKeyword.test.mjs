@@ -78,3 +78,27 @@ test("호출 네 곳 모두 회원 본인 anthropic 키를 넘김(소스 구조)
   }
   assert.doesNotMatch(read("lib/actions/sourcing.ts"), /OpenAI 또는 Gemini 키를 등록하면/);
 });
+
+// Master msg_dbc611df4d09 보강 — 제공자는 호출 전 키 유무로 한 번만 정하고, 실패·시간 초과 뒤 다른 제공자를 부르지 않음
+test("시간 초과(요청 자체 실패)도 한 번만 — 다른 제공자 자동 호출 0, 원본 키워드", async () => {
+  const f = recorder(() => { throw new Error("The operation was aborted due to timeout"); });
+  const r = await load(f).translateToEnglishKeyword("캠핑의자", { anthropic: "a", openai: "o", gemini: "g" });
+  assert.deepEqual(r, { keyword: "캠핑의자", translated: false });
+  assert.deepEqual(f.calls.map((c) => new URL(c.url).host), ["api.anthropic.com"]);
+});
+
+test("Gemini 키만 있는 회원은 기존대로 Gemini 한 번", async () => {
+  const f = recorder(() => ok({ candidates: [{ content: { parts: [{ text: "tumbler" }] } }] }));
+  const r = await load(f).translateToEnglishKeyword("텀블러", { gemini: "g" });
+  assert.deepEqual(r, { keyword: "tumbler", translated: true });
+  assert.deepEqual(f.calls.map((c) => new URL(c.url).host), ["generativelanguage.googleapis.com"]);
+});
+
+test("OpenAI 실패·시간 초과 때도 Gemini로 넘어가지 않음(기존 회원 동작 유지)", async () => {
+  for (const reply of [() => ({ ok: false, status: 500, json: async () => ({}) }), () => { throw new Error("timeout"); }]) {
+    const f = recorder(reply);
+    const r = await load(f).translateToEnglishKeyword("텀블러", { openai: "o", gemini: "g" });
+    assert.deepEqual(r, { keyword: "텀블러", translated: false });
+    assert.deepEqual(f.calls.map((c) => new URL(c.url).host), ["api.openai.com"]);
+  }
+});
