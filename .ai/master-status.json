@@ -7241,19 +7241,20 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-20T15:32:18Z",
+      "at": "2026-11-20T16:00:37Z",
       "timezone": "Asia/Seoul",
-      "trigger": "2026-11-21 00:30 Orca 정기 점검 msg_1367f2a5f4f9, 00:30:14 KST 수신",
-      "scope": "00:00:41 이후 Orca·Git·점유·결과/인계 변경, 총괄표 잔여·선행 조건·미배포, 12역할 STATUS/CHECKPOINT/ownerCoverage, Master 요청함",
+      "trigger": "2026-11-21 01:00 Orca 정기 점검 msg_d17d9a0bbf3c, 01:00:13 KST 수신",
+      "scope": "00:32:18 이후 Orca·Git·점유·결과/인계 변경, 전체·카테고리 잔여·선행 조건·미배포, 12역할 STATUS/CHECKPOINT/ownerCoverage, Master 요청함",
       "evidence": [
-        "Controller 18/442 및 12역할 대조, Master 요청함 0. Shots 신규 결과 2개·미배포 43f2f74eb/8a2b2f59f, SNS 점유 f78bb2073, Sub 직접 담당 b16e214cf 대조. 기존 공용 미커밋 보존.",
-        "Shots v1.52 고정 후보 로컬 사전점검 완료 및 0078/0079 선행 유지. 후속 로그·인스타 안내 정적 수락. 공용 반환 계약은 읽기 설계 수락, 부동산 카카오 국소 후속 msg_1d2544655d4d 전달.",
-        "SNS U4 A3 격리 수락, U5a eca78fc9c 3파일과 작성자 시험 근거 접수, Mac 정적 검수 msg_6f3ee500722d 전달. Workspace·Backend·Front·AG·Ecom·Music·Blog·Tester·Support는 기존 선행 조건 유지."
+        "Controller 18/449 및 12역할, Master 요청함 0. 신규 미등록 결과/인계 없음, 기존 HANDOFF·AG-UI 결과 로컬 상태 보존.",
+        "SNS U5a A2 a1a63fdff 작성자 격리 PG 15/15 세 차례 보고, Mac 정적 msg_7afcc843ed53 두 갈래 보완. A3 msg_c849cd15b69b 전달과 msg_3f3af1e85e2b 착수 구분.",
+        "Realty 카카오 상가 64f2c76da·매물 397cc9f3d 맥미니 정적 수락 및 프로그램별 기록·점유 해제·공용 미배포 eb1c9bc15 확인. 08:47 뉴스 및 C1 기존 관측 유지.",
+        "Shots v1.52 0078/0079·공용 DB 도구/순번, Workspace 대형 ZIP/완료 화면, B2B Front·Back 및 AG와 Mac의 격리 환경/계정, Ecom 입력·순번, Music Lab/실측, Blog 03:17·T08, Support 직접 지시의 기존 조건 유지."
       ],
-      "judgment": "U5a 검수와 Realty 국소 후속 전달. 운영 쓰기·배포 없음.",
-      "nextAction": "U5a Mac 판정, Realty 수락·점유 확인, Blog 03:17 예약 관측 및 기존 선행 조건 충족 후 재개.",
+      "judgment": "U5a A3 격리 보완 착수 확인, Realty 로컬 후보 및 미배포 목록 확인. 이번 점검 신규 배정·운영 쓰기·배포 없음.",
+      "nextAction": "SNS A3 고정 SHA·전용 DB 시험 회신 시 Mac 재검수, 블로그 03:17 및 부동산 08:47 예약 관측, 다른 역할은 기존 재개 조건 충족 후 진행.",
       "unverified": [
-        "U5a 독립 검수, Realty 수락, Shots 0078/0079 적용과 실화면, Workspace 대형 ZIP·브라우저·운영 504 인과, 신규 회신 없는 역할의 실시간 가동과 Blog 예약 실행."
+        "U5a A3 결과, Realty 실제 계정과 운영, Shots 0078/0079 적용, Workspace 대형 ZIP·브라우저·운영 504 인과, 새 회신 없는 역할의 실시간 가동과 예약 실행."
       ]
     },
     "notifications": [
