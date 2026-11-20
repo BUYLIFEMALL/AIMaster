@@ -19,8 +19,8 @@
       "status": "running",
       "delivery": "changes_requested",
       "title": "부동산 카카오 연결의 공급자 오류 고정 안내",
-      "next": "상가 6200a8680·매물 154477455 Mac 정적 부분 통과. 바깥 예외 원문 차단, 공식 토큰 오류 구분 및 이미 착수한 설정 화면 고정 안내를 같은 두 프로그램 후속으로 검증. 4프로그램 광역 수정 보류.",
-      "evidence": "msg_e72514625bf1 / msg_10dd7dc910f5 / 6200a8680 / 154477455 / msg_8c7d3ad0c2c8 / msg_529a86911c1a / msg_d3b369ceac2d / b0186fc2c / msg_21f41d286ef0",
+      "next": "설정 화면 고정 안내 로컬 후보 확보. 같은 담당자가 두 콜백 바깥 예외 원문 차단과 KOE303 고정 안내만 이어서 검증. 실거래 AI·텔레그램 후속은 점유와 범위 조정 대기.",
+      "evidence": "msg_e72514625bf1 / msg_10dd7dc910f5 / 6200a8680 / 154477455 / msg_8c7d3ad0c2c8 / msg_529a86911c1a / msg_d3b369ceac2d / b0186fc2c / msg_21f41d286ef0 / msg_2e765a21e6cc / 1a1db1967 / a1c31a63f",
       "reviewer": "CX-QA-01"
     },
     {
@@ -6781,11 +6781,11 @@
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "원스톱 상품 영상 주소 반환 연동",
-      "status": "running",
-      "delivery": "contract_corrections_sent",
-      "next": "A4 2244cab2d Mac 정적 문서 검수에서 저장 원본 보장 범위 P2. 지원 POST로 한정하고 DB 전체의 원본 강제 미보장, 원스톱 재조회 허용 조건과 INSERT 문장 경계를 명시하는 문서 정정 뒤 제품 판정.",
-      "evidence": "msg_e5c9829ff031 / msg_f0e3a2708f43 / msg_0db800a4014d / msg_7cde041b1eaf / msg_1dff6cf6e442",
-      "sha": "2244cab2d"
+      "status": "ready_review",
+      "delivery": "contract_a5_received",
+      "next": "A5 d0c987547 독립 정적 검수. 지원 POST 원본 검사, 직접 DB 경로와 RLS 범위, INSERT 시점, 비공개 예약 및 실제 YouTube 검증 범위 확인 뒤 후속 구현 판정.",
+      "evidence": "msg_e5c9829ff031 / msg_f0e3a2708f43 / msg_0db800a4014d / msg_7cde041b1eaf / msg_1dff6cf6e442 / msg_a998e623f248 / d0c987547",
+      "sha": "d0c987547"
     },
     {
       "task_id": "BLOG-20261119-T03-CUTOVER-PREP",
