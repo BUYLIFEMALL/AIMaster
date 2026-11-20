@@ -660,3 +660,4 @@ WS-IDLE-SNAPSHOT-STAGE1 A2 CC-WORKSPACE-01: Master msg_42cf11089aa4. ai-work-wor
 WS-IDLE-SNAPSHOT-STAGE1 A2 점유 해제 CC-WORKSPACE-01: 코드·시험 efcda5742, 측정 기록 dbb8d267f. 로컬 미배포. CX-QA-01 델타 검수 대기.
 
 WS-IDLE-SNAPSHOT-STAGE1-LAP A1 CC-WORKSPACE-01: Master msg_a0c529c33d94. ai-work-workspace/tests/integration/collabPollPerfDiag.test.ts(opt-in 관측)·docs/IMPROVEMENTS.md 해당 줄만. 제품 변경·기준 재실행·운영·빌드·배포 0.
+ECOM-LABEL-FILE-REORDER CC-ECOM-01: Master msg_12666f457a04(A1/P9/배정1, 기준 eb3644326). seller-label-docs/src/components/rename/RenameTool.tsx·src/components/pdf/PdfTool.tsx·순수 순서 함수 1개(src/lib/reorder.ts)·국소 시험 1개(tests/reorder.test.mjs)·백로그/IMPROVEMENTS만. PDF 처리·인쇄·권한·의존성 불변, 빌드·배포·push 없음. 2026-11-20 시작.
