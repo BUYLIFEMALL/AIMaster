@@ -583,3 +583,4 @@ WS-COLLABPOLL-LOCAL-MEASURE A1 점유 해제 CC-WORKSPACE-01: 측정 시험 커�
 WS-COLLABPOLL-LOCAL-MEASURE A2 CC-WORKSPACE-01: Master msg_adabfdbabc93. ai-work-workspace/tests/integration/collabPollPerfDiag.test.ts(같은 프로세스 중첩·별도 프로세스 중첩·무부하 비교, COLLAB_PERF=1일 때만) + IMPROVEMENTS 기록 한 줄(미리보기 A2 Mac 국소 PASS). 제품·운영·설치·빌드·배포 없음.
 MOV-GIF-V134-DEPLOY CC-MOVIE-01: 주인님 채팅 승인(빌드 1회), Master 알림 msg_2bdbd871bad2. video-to-gif/lib/version.ts·extension/manifest.json·public/downloads/local-renderer/*·supabase/migrations/20261120_v1_34_screen_record_fix.sql·docs/IMPROVEMENTS.md + PENDING_DEPLOYS. 운영 배포 1회·DB version SQL.
 MOV-GIF-V134-DEPLOY CC-MOVIE-01 해제: v1.34 dpl_8V2R6kb81x29Qhn5YcGZ4qvLNZoE Ready, 버전 fa1070e46, DB·확장 OK, 운영 합성 2종 통과.
+MOV-ONESTOP-HANDOFF-UNICODE 검수 기록 CC-MOVIE-01: shorts-onestop-studio/docs/IMPROVEMENTS.md 한 줄(맥미니 A2 통과).
