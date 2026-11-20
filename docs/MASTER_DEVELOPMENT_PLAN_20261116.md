@@ -478,6 +478,7 @@ Master 마지막 실제 점검: 2026-11-20 18:32:37 KST · 18:30 Orca 수신, Wo
 - CC-WORKSPACE-01에 WS-IDLE-SNAPSHOT-DESIGN A2/P9/배정2 문서 한 파일 보완 전달 msg_39bf2cac299b. 수락·착수·수정 SHA 대기. CX-QA-01 수정판 재검수 후 Master 판정.
 - 18:37 Workspace A2 회신 msg_88fbf184c9b3. 문서 3640b6e0c 한 파일과 점유 해제 34d379589 확인. Mac 재검수 A2/P9/배정2 msg_c7dd6b8f1a7f 전달, msg_361dce0fad9c 수락·착수. 운영 504 인과 및 설계 최종 판정 대기.
 - 18:39 Mac A2 독립 재검수 msg_79f1d2aa9fbb. FIFO·2만 경고·쪽 사이 200ms/50회 시도는 문서 범위 수락. 동일 틱 재시도, created_time 6시간 경계, 첫 성공 조회 복구, 반복 재시작과 첫 주기 비용은 보완 필요. CC-WORKSPACE-01 A3/P9/배정3 문서 보완 msg_65c118d0670a 전달. 수락·착수·수정 SHA 대기.
+- 18:42 Workspace A3 문서 0ae918601·점유 해제 68c764237 확인(msg_3138a7e02ec2). Mac 독립 재검수 A3/P9/배정3 msg_5f7df6203627 전달·msg_046a3bdf4020 수락/착수. 같은 주기 재시도 금지, created_time 6시간 경계, 첫 성공 복구와 부하 계측의 인수 조건 대조 중.
 
 
 ## 주인님께 한 번에 드리는 요청
