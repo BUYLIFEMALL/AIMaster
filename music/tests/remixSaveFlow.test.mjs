@@ -3,11 +3,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { runRemixSaveFlow, autoExtendPlan, MAX_AUTO_EXTEND_HOPS, AUTO_EXTEND_TOLERANCE, EXTEND_TAIL_MARGIN_SECONDS, NO_AUDIO_MESSAGE, SAVE_FAILED_MESSAGE } from "../lib/remixSaveFlow.ts";
+import { runRemixSaveFlow, autoExtendPlan, remixAssetPath, MAX_AUTO_EXTEND_HOPS, AUTO_EXTEND_TOLERANCE, EXTEND_TAIL_MARGIN_SECONDS, NO_AUDIO_MESSAGE, SAVE_FAILED_MESSAGE } from "../lib/remixSaveFlow.ts";
 import { acquire, promote, finish, release, failFromLock, extendFromInserting, lockValue, insertingValue, isAcquirable, CasRejectedError } from "../lib/remixSaveLock.ts";
 import { CALLER_OUTCOMES } from "./helpers/remixDoubles.mjs";
 
 const NOW = new Date("2026-11-20T10:00:00.000Z");
+const TA = "tokA-0001", TB = "tokB-0002";
 const P204 = { code: "PGRST204", message: "Could not find the 'lyrics' column of 'music_track_remix_variants' in the schema cache" };
 
 /** 메모리 리믹스 행 + CasFn. inject[n] = 'reject' | 'uncertain' | 'applied_uncertain'(적용됐지만 응답 유실) — n번째 갱신 호출에 적용 */
@@ -49,7 +50,7 @@ const ITEMS = [
   { id: "A1", audio_url: "https://suno/a1.mp3", image_url: "https://suno/a1.jpg", duration: 120.4 },
   { id: "A2", audio_url: "https://suno/a2.mp3", duration: 118 },
 ];
-const ctx = (token = "A", over = {}) => ({ id: "R1", taskId: "T0", hop: 0, token, now: () => NOW, ...over });
+const ctx = (token = TA, over = {}) => ({ id: "R1", taskId: "T0", hop: 0, token, now: () => NOW, ...over });
 
 function deps(mem, opts = {}) {
   const ins = insertDouble(opts.insert);
@@ -64,14 +65,20 @@ function deps(mem, opts = {}) {
     },
     insert: ins.fn,
     ...(opts.extend === undefined ? {} : {
-      requestExtend: async (plan) => { extendCalls.push(plan); if (opts.extend === "throw") throw new Error("연장 요청 실패"); return opts.extend; },
+      requestExtend: async (plan) => {
+        extendCalls.push(plan);
+        if (opts.extend === "throw") throw new Error("연장 요청 실패");
+        if (opts.extend === "rejected" || opts.extend === "uncertain") return { status: opts.extend };
+        if (typeof opts.extend === "object") return opts.extend;
+        return { status: "accepted", taskId: opts.extend };
+      },
     }),
   };
   return { d, ins, persisted, extendCalls };
 }
 
 /** 잠금을 잡은 상태에서 시작(W5/W6가 이미 잡았다고 보는 계약) */
-async function lockedRow(init, inject, token = "A") {
+async function lockedRow(init, inject, token = TA) {
   const mem = memoryRow(init, inject);
   assert.equal(await acquire(mem.cas, ctx(token)), "ok");
   mem.log.length = 0;
@@ -118,31 +125,42 @@ test("중복 — 연장을 넘긴 뒤 옛 작업(T0·hop 0) 알림이 다시 와
   const mem = await lockedRow();
   const first = deps(mem, { extend: "T1" });
   await runRemixSaveFlow(first.d, { ...REMIX, target_duration_seconds: 200 }, ctx(), ITEMS);
-  assert.equal(await acquire(mem.cas, ctx("B")), "lost", "옛 task_id·hop으로는 못 잡음");
-  assert.equal(await promote(mem.cas, ctx("A")), "lost", "옛 토큰 승격도 0행");
-  assert.equal(await extendFromInserting(mem.cas, ctx("A"), "T9"), "lost", "같은 연장을 두 번 넘기지 못함");
-  assert.equal(await finish(mem.cas, ctx("A"), "completed"), "lost", "넘긴 뒤 옛 표시로 완료하지 못함");
+  assert.equal(await acquire(mem.cas, ctx(TB)), "lost", "옛 task_id·hop으로는 못 잡음");
+  assert.equal(await promote(mem.cas, ctx(TA)), "lost", "옛 토큰 승격도 0행");
+  assert.equal(await extendFromInserting(mem.cas, ctx(TA), "T9"), "lost", "같은 연장을 두 번 넘기지 못함");
+  assert.equal(await finish(mem.cas, ctx(TA), "completed"), "lost", "넘긴 뒤 옛 표시로 완료하지 못함");
   assert.deepEqual([mem.row.task_id, mem.row.extend_hop_count, mem.row.status], ["T1", 1, "generating"]);
 });
 
 test("중복 — 같은 알림 두 처리(토큰 A·B): 영속 표시 뒤 B는 잡기·승격 0행, insert 총 1회", async () => {
-  const mem = await lockedRow({}, {}, "A");
-  assert.equal(await promote(mem.cas, ctx("A")), "ok");
-  assert.equal(await acquire(mem.cas, ctx("B")), "lost");
+  const mem = await lockedRow({}, {}, TA);
+  assert.equal(await promote(mem.cas, ctx(TA)), "ok");
+  assert.equal(await acquire(mem.cas, ctx(TB)), "lost");
   const b = deps(mem);
-  const r = await runRemixSaveFlow(b.d, REMIX, ctx("B"), ITEMS);
+  const r = await runRemixSaveFlow(b.d, REMIX, ctx(TB), ITEMS);
   assert.equal(r.stage, "promote_not_applied");
   assert.equal(b.ins.calls.length, 0);
-  assert.equal(mem.row.error_message, insertingValue("T0", "A"), "A의 영속 표시 그대로(B의 해제는 0행)");
+  assert.equal(mem.row.error_message, insertingValue("T0", TA), "A의 영속 표시 그대로(B의 해제는 0행)");
   assert.deepEqual(names(r), ["promote:lost", "release:lost"]);
 });
 
-test("연장 요청 예외 — 다시 요청하지 않고 저장한 곡으로 완료", async () => {
+for (const [label, extend] of [["예외", "throw"], ["uncertain 응답", "uncertain"], ["accepted인데 번호 없음", { status: "accepted", taskId: "" }], ["형식 이상", { status: "weird" }]]) {
+  test(`연장 요청 불확실(${label}) → 완료로 확정하지 않음, 영속 표시(증거) 유지, 재요청·추가 쓰기 0`, async () => {
+    const mem = await lockedRow();
+    const { d, extendCalls } = deps(mem, { extend });
+    const r = await runRemixSaveFlow(d, { ...REMIX, target_duration_seconds: 200 }, ctx(), ITEMS);
+    assert.deepEqual(names(r), ["promote:ok"]);
+    assert.deepEqual([r.extend, r.extendRequested, extendCalls.length, r.end], ["request_uncertain", 1, 1, "marker_kept"]);
+    assert.deepEqual([mem.row.status, mem.row.error_message, mem.row.task_id, mem.log.length], ["generating", insertingValue("T0", TA), "T0", 1]);
+  });
+}
+
+test("연장 요청 분명한 거절 → 별도로 완료 1(재요청 0)", async () => {
   const mem = await lockedRow();
-  const { d, extendCalls } = deps(mem, { extend: "throw" });
+  const { d, extendCalls } = deps(mem, { extend: "rejected" });
   const r = await runRemixSaveFlow(d, { ...REMIX, target_duration_seconds: 200 }, ctx(), ITEMS);
   assert.deepEqual(names(r), ["promote:ok", "finish_completed:ok"]);
-  assert.deepEqual([r.extend, r.extendRequested, extendCalls.length, r.end, mem.row.status], ["request_failed", 1, 1, "completed", "completed"]);
+  assert.deepEqual([r.extend, extendCalls.length, r.end, mem.row.status, mem.row.error_message], ["request_rejected", 1, "completed", "completed", null]);
 });
 
 test("연장 넘기기 확정 거절 → 완료로 마감 / 0행 → 더 안 씀 / 불확실 → 더 안 씀", async () => {
@@ -191,7 +209,7 @@ for (const [label, insert, outcome] of [
     const r = await runRemixSaveFlow(d, { ...REMIX, target_duration_seconds: 200 }, ctx(), ITEMS);
     assert.deepEqual(names(r), ["promote:ok"]);
     assert.deepEqual([r.insertOutcome, r.end, extendCalls.length, mem.log.length], [outcome, "marker_kept", 0, 1]);
-    assert.deepEqual([mem.row.status, mem.row.error_message], ["generating", insertingValue("T0", "A")]);
+    assert.deepEqual([mem.row.status, mem.row.error_message], ["generating", insertingValue("T0", TA)]);
   });
 }
 
@@ -223,19 +241,19 @@ test("저장할 곡 0개 → 승격 전 확정 실패(내 잡기 잠금일 때�
 });
 
 test("W2 토큰 일치 — failFromLock은 내 잡기 잠금만, 영속 표시·남의 잠금은 0행 / extendFromInserting은 내 영속 표시만", async () => {
-  const mem = await lockedRow({}, {}, "A");
-  assert.equal(await failFromLock(mem.cas, ctx("B"), "x"), "lost", "남의 잠금");
-  assert.equal(await extendFromInserting(mem.cas, ctx("A"), "T1"), "lost", "승격 전(잡기 잠금)에는 넘기지 못함");
-  assert.equal(await promote(mem.cas, ctx("A")), "ok");
-  assert.equal(await failFromLock(mem.cas, ctx("A"), "x"), "lost", "승격 뒤에는 실패 덮기를 failFromLock으로 못 함");
-  assert.equal(await release(mem.cas, ctx("A")), "lost", "영속 표시는 해제 불가");
-  assert.equal(await extendFromInserting(mem.cas, ctx("B"), "T1"), "lost", "남의 영속 표시");
-  assert.equal(await extendFromInserting(mem.cas, ctx("A"), "T1"), "ok");
-  assert.deepEqual(mem.log.at(-1).where.errorMessage, { eq: insertingValue("T0", "A") });
+  const mem = await lockedRow({}, {}, TA);
+  assert.equal(await failFromLock(mem.cas, ctx(TB), "x"), "lost", "남의 잠금");
+  assert.equal(await extendFromInserting(mem.cas, ctx(TA), "T1"), "lost", "승격 전(잡기 잠금)에는 넘기지 못함");
+  assert.equal(await promote(mem.cas, ctx(TA)), "ok");
+  assert.equal(await failFromLock(mem.cas, ctx(TA), "x"), "lost", "승격 뒤에는 실패 덮기를 failFromLock으로 못 함");
+  assert.equal(await release(mem.cas, ctx(TA)), "lost", "영속 표시는 해제 불가");
+  assert.equal(await extendFromInserting(mem.cas, ctx(TB), "T1"), "lost", "남의 영속 표시");
+  assert.equal(await extendFromInserting(mem.cas, ctx(TA), "T1"), "ok");
+  assert.deepEqual(mem.log.at(-1).where.errorMessage, { eq: insertingValue("T0", TA) });
   assert.deepEqual(Object.keys(mem.log.at(-1).set).sort(), ["error_message", "extend_hop_count", "task_id", "updated_at"]);
   const m2 = await lockedRow();
-  assert.equal(await failFromLock(m2.cas, ctx("A"), "x"), "ok");
-  assert.deepEqual(m2.log.at(-1).where.errorMessage, { eq: lockValue("A") });
+  assert.equal(await failFromLock(m2.cas, ctx(TA), "x"), "ok");
+  assert.deepEqual(m2.log.at(-1).where.errorMessage, { eq: lockValue(TA) });
 });
 
 test("단계별 허용 쓰기 표 — 결과 7종 공용 계약(CALLER_OUTCOMES)과 끝 상태·연장 허용이 같다", async () => {
@@ -275,4 +293,64 @@ test("자동 연장 판단 — remixSync.ts와 같은 상수·조건", () => {
   assert.deepEqual(autoExtendPlan({ target_duration_seconds: 112, extend_hop_count: 0 }, rows), { audioId: "A1", continueAt: 97 });
   assert.equal(autoExtendPlan({ target_duration_seconds: 200, extend_hop_count: 0 }, [{ suno_audio_id: null, duration_seconds: 100 }]), null, "번호 없는 곡은 연장 안 함");
   assert.deepEqual(autoExtendPlan({ target_duration_seconds: 200, extend_hop_count: 0 }, [{ suno_audio_id: "A1", duration_seconds: 2 }]), { audioId: "A1", continueAt: 1 });
+});
+
+test("스냅샷 불일치(id·task_id·hop·토큰 형식) → 파일·DB·insert·유료 호출 0", async () => {
+  const bad = [
+    [{ ...REMIX, id: "R2" }, ctx()],
+    [{ ...REMIX, task_id: "T9" }, ctx()],
+    [{ ...REMIX, extend_hop_count: 1 }, ctx()],
+    [REMIX, ctx("a/../b")],
+    [REMIX, ctx("short")],
+  ];
+  for (const [remix, c] of bad) {
+    const mem = await lockedRow();
+    const { d, ins, persisted, extendCalls } = deps(mem, { extend: "T1" });
+    const r = await runRemixSaveFlow(d, { ...remix, target_duration_seconds: 200 }, c, ITEMS);
+    assert.deepEqual([r.stage, r.steps.length, mem.log.length, persisted.length, ins.calls.length, extendCalls.length], ["snapshot_mismatch", 0, 0, 0, 0, 0], JSON.stringify(c.token));
+  }
+});
+
+test("격리 경로 — 경로에 처리 토큰이 들어가 같은 리믹스·hop이라도 처리마다 다른 파일", () => {
+  assert.equal(remixAssetPath("U1", "R1", 0, TA, 1, "mp3"), "U1/remix/R1/h0-tokA-0001-1.mp3");
+  assert.notEqual(remixAssetPath("U1", "R1", 0, TA, 0, "mp3"), remixAssetPath("U1", "R1", 0, TB, 0, "mp3"));
+});
+
+test("늦은 writer — 잠금이 만료돼 B가 넘겨받은 뒤 옛 소유자 A가 이어 달려도 B의 기존·새 파일을 덮지 않고 insert·DB 쓰기 0", async () => {
+  // 덮어쓰기 금지 저장소 대역: 같은 경로를 두 번 쓰면 실패(시험이 잡음)
+  const store = new Map();
+  const persistInto = (owner) => async (path, src) => {
+    assert.ok(!store.has(path), `덮어쓰기 시도: ${path}`);
+    store.set(path, owner);
+    return `https://store/${path}`;
+  };
+  // A가 잡음 → 시간이 지나 만료 → B가 잡고 저장·완료까지
+  const mem = memoryRow({ error_message: lockValue(TA), updated_at: "2026-11-20T09:00:00.000Z" });
+  assert.equal(await acquire(mem.cas, ctx(TB)), "ok", "만료된 A 잠금을 B가 넘겨받음");
+  const insB = insertDouble();
+  const rB = await runRemixSaveFlow({ cas: mem.cas, persist: persistInto("B"), insert: insB.fn }, REMIX, ctx(TB), ITEMS);
+  assert.equal(rB.end, "completed");
+  const bPaths = [...store.keys()];
+  // 늦게 도착한 A가 같은 결과로 이어서 달림(B 완료 뒤)
+  const insA = insertDouble();
+  const before = mem.log.length;
+  const rA = await runRemixSaveFlow({ cas: mem.cas, persist: persistInto("A"), insert: insA.fn }, REMIX, ctx(TA), ITEMS);
+  assert.equal(insA.calls.length, 0, "A insert 0");
+  assert.deepEqual(names(rA), ["promote:lost", "release:lost"], "A의 DB 쓰기는 모두 0행");
+  assert.ok(mem.log.slice(before).every((l) => l.where.errorMessage.eq === lockValue(TA)), "A는 자기 토큰 조건으로만 시도");
+  for (const p of bPaths) assert.equal(store.get(p), "B", "B 파일 그대로");
+  const aPaths = [...store.keys()].filter((p) => store.get(p) === "A");
+  assert.ok(aPaths.length > 0 && aPaths.every((p) => p.includes(TA) && !bPaths.includes(p)), "A 파일은 A 토큰 경로에만(나중 30일 정리 대상)");
+  assert.deepEqual([mem.row.status, mem.row.error_message], ["completed", null]);
+  // B가 아직 진행 중일 때 A가 끼어드는 경우(B 승격 뒤)도 같은 결과
+  const mem2 = memoryRow({ error_message: lockValue(TA), updated_at: "2026-11-20T09:00:00.000Z" });
+  assert.equal(await acquire(mem2.cas, ctx(TB)), "ok");
+  assert.equal(await promote(mem2.cas, ctx(TB)), "ok");
+  store.clear();
+  const insA2 = insertDouble();
+  const rA2 = await runRemixSaveFlow({ cas: mem2.cas, persist: persistInto("A"), insert: insA2.fn }, REMIX, ctx(TA), ITEMS);
+  assert.equal(insA2.calls.length, 0);
+  assert.equal(rA2.stage, "promote_not_applied");
+  assert.equal(mem2.row.error_message, insertingValue("T0", TB), "B의 영속 표시 그대로");
+  assert.ok([...store.keys()].every((p) => p.includes(TA)), "A 파일은 A 토큰 경로에만");
 });

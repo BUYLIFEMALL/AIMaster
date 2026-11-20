@@ -42,17 +42,35 @@ export interface ExtendPlan {
   continueAt: number;
 }
 
+/**
+ * 유료 연장 요청 응답(호출부가 제공자 응답을 이 셋으로 나눠 준다):
+ * accepted = 새 작업 번호를 받음 / rejected = 응답을 받았고 제공자가 분명히 거절(받아들이지 않음, 요금 없음) /
+ * uncertain = 받아들였는지 모름(시간 초과·연결 끊김·5xx·형식 이상). 함수가 예외를 던져도 uncertain으로 본다.
+ */
+export type ExtendResponse = { status: "accepted"; taskId: string } | { status: "rejected" } | { status: "uncertain" };
+
 export interface RemixFlowDeps {
   cas: CasFn;
-  /** Suno 파일을 우리 저장소로 복사해 주소를 돌려준다(실패 시 임시 주소를 돌려주는 기존 동작 포함). 예외면 복사 단계 실패로 본다. */
+  /**
+   * Suno 파일을 우리 저장소로 복사해 주소를 돌려준다(실패 시 임시 주소를 돌려주는 기존 동작 포함). 예외면 복사 단계 실패로 본다.
+   * 경로는 처리마다 다른 토큰이 들어간 고유 경로라, 덮어쓰기 없이(upsert 끄고) 올리는 것을 계약으로 한다.
+   */
   persist(path: string, sourceUrl: string, contentType: string): Promise<string>;
   insert: InsertFn;
-  /** 유료 연장 요청 — 새 작업 번호. 없으면(회원 Suno 키 없음 등) 연장하지 않는다. 예외면 요청 결과를 모르는 것으로 보고 다시 요청하지 않는다. */
-  requestExtend?: (plan: ExtendPlan) => Promise<string>;
+  /** 유료 연장 요청. 없으면(회원 Suno 키 없음 등) 연장하지 않는다. 어떤 응답이든 다시 요청하지 않는다. */
+  requestExtend?: (plan: ExtendPlan) => Promise<ExtendResponse>;
 }
 
-export type FlowStage = "persist_error" | "no_audio" | "promote_not_applied" | "promote_uncertain" | "inserted";
-export type ExtendState = "not_needed" | "handed_off" | "request_failed" | "handoff_lost" | "handoff_rejected" | "handoff_uncertain";
+/** 저장 경로에 넣는 잠금 토큰 형식 — 경로 조각으로 안전한 글자만(이 밖이면 아무것도 하지 않고 멈춘다) */
+export const TOKEN_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
+
+/** 처리별 격리 경로: 같은 리믹스·같은 hop이라도 토큰이 다르면 다른 파일 — 늦게 도착한 옛 소유자가 다른 처리의 파일을 덮지 못한다 */
+export function remixAssetPath(userId: string, remixId: string, hop: number, token: string, index: number, ext: "mp3" | "jpg"): string {
+  return `${userId}/remix/${remixId}/h${hop}-${token}-${index}.${ext}`;
+}
+
+export type FlowStage = "snapshot_mismatch" | "persist_error" | "no_audio" | "promote_not_applied" | "promote_uncertain" | "inserted";
+export type ExtendState = "not_needed" | "handed_off" | "request_rejected" | "request_uncertain" | "handoff_lost" | "handoff_rejected" | "handoff_uncertain";
 /** 이 흐름이 끝났을 때 리믹스 행이 있게 되는 상태(DB 응답 기준 기대값 — 응답이 불확실하면 unknown) */
 export type RemixEnd = "completed" | "failed" | "extending" | "lock_released" | "marker_kept" | "unknown";
 
@@ -93,16 +111,20 @@ export async function runRemixSaveFlow(deps: RemixFlowDeps, remix: RemixFlowRemi
     return result;
   };
 
-  // ① 파일 복사(승격 전)
-  const hop = `h${remix.extend_hop_count}`;
+  // ⓪ 스냅샷 일치 — 넘겨받은 리믹스(id·task_id·hop)가 잠금 조건과 다르거나 토큰이 경로에 쓸 수 없으면 파일·DB·유료 호출 0으로 멈춘다
+  if (remix.id !== c.id || remix.task_id !== c.taskId || remix.extend_hop_count !== c.hop || !TOKEN_PATTERN.test(c.token)) {
+    return out({ stage: "snapshot_mismatch", insertCalled: false, insertCalls: 0, extend: "not_needed", extendRequested: 0, end: "unknown" });
+  }
+
+  // ① 파일 복사(승격 전) — 처리별 토큰 경로라 다른 처리의 기존·새 파일을 덮지 않는다
   const rows: Record<string, unknown>[] = [];
   try {
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       const src = it.audio_url || it.stream_audio_url;
       if (!src) continue;
-      const audioUrl = await deps.persist(`${remix.user_id}/remix/${remix.id}/${hop}-${i}.mp3`, src, "audio/mpeg");
-      const imageUrl = it.image_url ? await deps.persist(`${remix.user_id}/remix/${remix.id}/${hop}-${i}.jpg`, it.image_url, "image/jpeg") : null;
+      const audioUrl = await deps.persist(remixAssetPath(remix.user_id, remix.id, remix.extend_hop_count, c.token, i, "mp3"), src, "audio/mpeg");
+      const imageUrl = it.image_url ? await deps.persist(remixAssetPath(remix.user_id, remix.id, remix.extend_hop_count, c.token, i, "jpg"), it.image_url, "image/jpeg") : null;
       rows.push({
         remix_id: remix.id,
         user_id: remix.user_id,
@@ -159,16 +181,23 @@ export async function runRemixSaveFlow(deps: RemixFlowDeps, remix: RemixFlowRemi
     return out({ ...base, extend: "not_needed", extendRequested: 0, end: endOf(r, "completed", "unknown") });
   }
 
-  let newTaskId: string;
+  let resp: ExtendResponse;
   try {
-    newTaskId = await deps.requestExtend(plan);
+    resp = await deps.requestExtend(plan);
   } catch {
-    // 요청이 받아들여졌는지 모름(유료일 수 있음) → 다시 요청하지 않고, 이미 저장한 곡으로 완료
+    resp = { status: "uncertain" };
+  }
+  if (resp.status === "rejected") {
+    // 제공자가 분명히 거절(받아들이지 않음) → 이미 저장한 곡으로 완료
     const r = await step("finish_completed", finish(deps.cas, c, "completed"));
-    return out({ ...base, extend: "request_failed", extendRequested: 1, end: endOf(r, "completed", "unknown") });
+    return out({ ...base, extend: "request_rejected", extendRequested: 1, end: endOf(r, "completed", "unknown") });
+  }
+  if (resp.status !== "accepted" || typeof resp.taskId !== "string" || !resp.taskId) {
+    // 받아들였는지 모름(유료일 수 있음) → 완료로 확정하지 않고 영속 표시(증거) 유지, 다시 요청·추가 쓰기 0
+    return out({ ...base, extend: "request_uncertain", extendRequested: 1, end: "marker_kept" });
   }
 
-  const h = await step("extend_handoff", extendFromInserting(deps.cas, c, newTaskId));
+  const h = await step("extend_handoff", extendFromInserting(deps.cas, c, resp.taskId));
   if (h === "ok") return out({ ...base, extend: "handed_off", extendRequested: 1, end: "extending" });
   if (h === "rejected") {
     // DB가 넘기기를 분명히 거절 — 표시는 아직 내 것이므로 저장한 곡으로 완료(새 연장 결과는 이 행에 연결되지 않음)

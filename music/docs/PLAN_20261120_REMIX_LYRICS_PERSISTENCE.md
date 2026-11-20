@@ -666,3 +666,11 @@ alter table public.music_track_remix_variants
 - 자동 연장 판단 `autoExtendPlan`: `remixSync.ts`와 같은 상수(최대 3·90%·끝 3초 전) — 시험이 두 파일 값을 대조.
 - 시험 `music/tests/remixSaveFlow.test.mjs` 19개: 메모리 리믹스 행 대역(실제 조건부 갱신 규칙 — id·task_id·hop·status·error_message)으로 완료·가사 3칸·반주곡 not_applicable·연장 넘기기·**중복**(넘긴 뒤 옛 작업 알림 잡기 0행·옛 토큰 승격/넘기기/완료 0행, 두 토큰 동시 처리 insert 1)·연장 요청 예외·넘기기 거절/0행/불확실(적용 뒤 응답 유실 포함)·insert 확정 실패·불확실 5종(503+PGRST204·400/EDGE1·예외·재시도 504·404/PGRST999)·승격 거절/불확실·복사 예외·곡 0개·W2 토큰 일치·결과 7종 공용 계약(`CALLER_OUTCOMES`) 표와 끝 상태·연장 허용 일치·연장 판단 상수. 일부러 망가뜨린 6종(불확실 덮기·넘기기 거절 뒤 미완료·승격 거절 insert·넘기기 조건·연장 2회·복사 실패 승격) 모두 시험이 잡음.
 - 검사: music 214+11, tsc 0, eslint 0. 제품 코드에서 `remixSaveFlow`를 부르는 곳 0(연결 W5·W6은 다음 판정). 운영·Lab·유료·배포 0.
+
+## W2·W3 통합 경계 P2 (2026-11-20, Master `msg_d0e6d0273a39`, Mac `msg_bb469e7c3193`) — 미연결
+- **스냅샷 확인**: 넘겨받은 리믹스의 id·task_id·hop이 잠금 조건(ctx)과 다르거나 토큰이 형식(`TOKEN_PATTERN` 8~64자 `[A-Za-z0-9_-]`) 밖이면 `snapshot_mismatch` — 파일 복사·DB 갱신·insert·유료 연장 모두 0.
+- **격리 경로**: 저장 경로 `remixAssetPath` = `{user}/remix/{remix}/h{hop}-{토큰}-{i}.{mp3|jpg}`. 같은 리믹스·hop이라도 처리마다 다른 파일이라, 소유가 바뀐 늦은 처리는 다른 처리의 기존·새 파일을 덮지 못한다. persist 계약 = 덮어쓰기 없이 올리기. 늦은 처리가 남긴 자기 토큰 파일은 어디에도 연결되지 않고 리믹스 폴더 30일 정리 대상(지금 정리 코드가 `{user}/remix/{remix}/` 폴더를 지우는지 연결 때 확인).
+- **늦은 writer 회귀**: 만료 뒤 B가 넘겨받아 완료한 다음 A가 같은 결과로 이어 달림 / B 승격 직후 A가 끼어듦 — 둘 다 A insert 0, A의 DB 시도는 자기 토큰 조건뿐이고 0행, B 파일 그대로(덮어쓰기 금지 저장소 대역이 같은 경로 두 번 쓰기를 잡음), B 표시·완료 상태 그대로.
+- **제공자 연장 응답**: `requestExtend` → `accepted(taskId)` / `rejected`(분명한 거절) / `uncertain`(예외·시간 초과·5xx·번호 없는 accepted·형식 이상). **불확실은 완료로 확정하지 않고 영속 표시(증거) 유지, 재요청·추가 쓰기 0**(`request_uncertain`, 끝 `marker_kept`). 분명한 거절만 완료 1(`request_rejected`). 전에는 예외를 완료로 처리했다.
+- 시험 `music/tests/remixSaveFlow.test.mjs` 19→26(스냅샷 5종, 격리 경로, 늦은 writer 2경우, 연장 불확실 4종, 분명한 거절). 일부러 망가뜨린 5종(스냅샷 확인 없음·task 비교 누락·경로 토큰 없음·불확실 연장 완료·거절을 불확실 취급) 모두 잡음.
+- 검사: music 221+11, tsc 0, eslint 0. 제품 코드 연결 0, 운영·Lab·유료·배포 0.
