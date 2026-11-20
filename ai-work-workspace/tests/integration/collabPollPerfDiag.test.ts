@@ -388,9 +388,28 @@ describe.skipIf(!ON || IMPORTER)('collabPoll 진단 — 가져오기 응답 뒤 
       const hist = (pagesMod.idleSnapshotTickHistory() as any[]).slice(-40);
       OUT({
         측정: '유휴버전-대기목록구간', 주기: hist.map((h) => ({
-          복구: h.recoveryTick, 절단점: h.cut, 조회행: h.scanned, 등록: h.registered, 시도: h.attempts, 대기: h.queueSize, 맨앞대기ms: h.oldestWaitMs,
+          복구: h.recoveryTick, 절단점: h.cut, 조회행: h.scanned, 등록: h.registered, 시도: h.attempts, 대기: h.queueSize, 최장대기ms: h.oldestWaitMs,
           조회ms: r0(h.ms.scan), 변환ms: r0(h.ms.convert), 등록ms: r0(h.ms.register), 정렬ms: r0(h.ms.sort), 판정ms: r0(h.ms.judge), 전체ms: r0(h.ms.total),
         })),
+      });
+      // 실제 쪽 판정의 결과 종류·시간 분포(측정 창 안의 모든 판정, 2026-11-20 A2 Master msg_42cf11089aa4)
+      const kinds: Record<string, number> = {};
+      const per: number[] = [];
+      for (const h of hist) {
+        for (const [, r] of h.evaluated ?? []) kinds[r] = (kinds[r] ?? 0) + 1;
+        for (const ms of h.judgeMs ?? []) per.push(ms);
+      }
+      per.sort((x, y) => x - y);
+      const pct = (q: number) => (per.length ? +per[Math.min(per.length - 1, Math.floor(q * per.length))].toFixed(2) : null);
+      const judged = hist.filter((h) => !h.recoveryTick && h.ok);
+      const avgAttempts = judged.length ? judged.reduce((n, h) => n + h.attempts, 0) / judged.length : 0;
+      const lastQ = hist.length ? hist[hist.length - 1].queueSize : 0;
+      OUT({
+        측정: '유휴버전-판정분포', 판정수: per.length, 결과종류: kinds,
+        쪽판정ms: { p50: pct(0.5), p90: pct(0.9), p99: pct(0.99), 최대: per.length ? +per[per.length - 1].toFixed(2) : null, 합계: +per.reduce((x, y) => x + y, 0).toFixed(1) },
+        주기평균시도: +avgAttempts.toFixed(1), 마지막대기: lastQ,
+        추정_한바퀴분: avgAttempts ? +((lastQ / avgAttempts) * 15 / 60).toFixed(1) : null,
+        비고: '추정_한바퀴분 = 마지막 대기 ÷ 판정 주기 평균 시도 × 15초 — 측정값이 아니라 추정',
       });
     }
     for (const [k, g] of [...groups.entries()].sort((a, z) => z[1].ms - a[1].ms).slice(0, 12)) {

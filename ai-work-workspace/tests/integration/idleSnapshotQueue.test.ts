@@ -13,7 +13,7 @@ const HOUR = 3600_000;
 const T0 = 1_800_000_000_000;
 
 /** 가짜 세계: 조회가 돌려줄 행, 쪽별 판정, 시계 */
-function harness(opts: { limits?: Partial<IdleQueueLimits>; judgeMs?: (pageId: string) => number } = {}) {
+function harness(opts: { limits?: Partial<IdleQueueLimits>; judgeMs?: (pageId: string) => number; scanMs?: number; clockStepOnRead?: number } = {}) {
   const w = {
     now: T0,
     clock: 0,
@@ -25,6 +25,7 @@ function harness(opts: { limits?: Partial<IdleQueueLimits>; judgeMs?: (pageId: s
   };
   const q = createIdleSnapshotQueue({
     scan: () => {
+      w.clock += opts.scanMs ?? 0;
       if (w.scanFails > 0) { w.scanFails--; throw new Error('주입: 조회 실패'); }
       return [...w.rows].map(([id, last]) => ({ page_id: id, last }));
     },
@@ -37,7 +38,7 @@ function harness(opts: { limits?: Partial<IdleQueueLimits>; judgeMs?: (pageId: s
       return v;
     },
     now: () => w.now,
-    clock: () => w.clock,
+    clock: () => (w.clock += opts.clockStepOnRead ?? 0),
     log: (event, _e, count) => { w.logs.push([event, count]); },
   }, { ...IDLE_QUEUE_DEFAULTS, ...opts.limits });
   const ids = (s: ReturnType<typeof q.tick>) => s.evaluated.map(([id]) => id);
@@ -198,6 +199,56 @@ describe('대기 목록 — 한도·경고·근거 소실', () => {
     expect(s.evaluated).toEqual([['G', 'lost']]);
     expect(w.judged).toEqual([]);
     expect(q.totals().lost).toBe(1);
+  });
+});
+
+describe('대기 목록 — 계측(2026-11-20 A2, Master msg_42cf11089aa4)', () => {
+  it('최장 대기는 맨 앞이 아니라 전체에서: 대기 C·A·B, 기다린 시간 1000·2000·2000ms → 2000ms(조회가 실패한 주기에도 보고)', () => {
+    const { w, q } = harness();
+    w.rows.set('A', T0 - 2 * HOUR).set('B', T0 - 2 * HOUR);
+    w.verdict.set('A', 'hold').set('B', 'hold').set('C', 'hold');
+    q.tick(); // T0: 복구 — A·B 등록
+    w.now = T0 + 1_000;
+    w.rows.set('C', w.now - 1_000); // 새 활동
+    q.tick(); // A·B 보류 → 끝으로, C 등록 → 순서 C·A·B
+    expect(q.order()).toEqual(['C', 'A', 'B']);
+    w.now = T0 + 2_000;
+    w.scanFails = 1; // 판정 없이 대기 순서를 그대로 둔 채 보고
+    const s = q.tick();
+    expect(s.ok).toBe(false);
+    expect(q.order()).toEqual(['C', 'A', 'B']);
+    expect(s.oldestWaitMs).toBe(2_000); // 맨 앞 C(1000ms)가 아니라 A·B(2000ms)
+  });
+
+  it('가짜 시계: 첫 시도 직전에 이미 시간 한도가 지나 있으면 — 절단점 안 자격 있는 기존 대기 건이 있으면 정확히 1쪽, 빈 절단점(복구 주기)이면 0쪽', () => {
+    const { w, q } = harness({ clockStepOnRead: 300 }); // 시계를 읽을 때마다 300ms씩 흐름 → 처리 시작 뒤 첫 확인 때 이미 200ms 초과
+    for (let i = 0; i < 5; i++) w.rows.set(pad(i), T0 - 2 * HOUR);
+    const rec = q.tick();
+    expect(rec.cut).toBe(0);
+    expect(rec.attempts).toBe(0); // 빈 절단점
+    const s = q.tick();
+    expect(s.cut).toBe(5);
+    expect(s.attempts).toBe(1); // 자격 있는 기존 대기 건 → 첫 쪽만
+    expect(s.judgeMs).toHaveLength(1);
+  });
+
+  it('조회·변환·등록 시간은 쪽 판정 시간 한도에 섞지 않는다: 조회가 1000ms 걸려도 판정이 0ms면 시도 50', () => {
+    const { w, q } = harness({ scanMs: 1_000 });
+    for (let i = 0; i < 60; i++) w.rows.set(pad(i), T0 - 2 * HOUR);
+    q.tick();
+    const s = q.tick();
+    expect(s.ms.scan).toBe(1_000);
+    expect(s.attempts).toBe(50);
+    expect(s.ms.judge).toBe(0);
+  });
+
+  it('쪽마다 판정 시간을 evaluated와 같은 순서로 남긴다', () => {
+    const { w, q } = harness({ judgeMs: (id) => (id === 'p001' ? 40 : 10) });
+    for (let i = 0; i < 3; i++) w.rows.set(pad(i), T0 - 2 * HOUR);
+    q.tick();
+    const s = q.tick();
+    expect(s.evaluated.map(([id]) => id)).toEqual(['p000', 'p001', 'p002']);
+    expect(s.judgeMs).toEqual([10, 40, 10]);
   });
 });
 

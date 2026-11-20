@@ -63,10 +63,12 @@ export interface IdleTickStats {
   attempts: number;
   /** 이 주기에 판정한 쪽과 그 결과(시도 순서대로) */
   evaluated: Array<[pageId: string, result: IdleAttempt]>;
+  /** 쪽마다 판정에 걸린 시간(ms, evaluated와 같은 순서) */
+  judgeMs: number[];
   queueSize: number;
-  /** 대기 맨 앞 쪽이 등록 뒤 기다린 시간(ms, 대기가 비면 0) */
+  /** 대기 중인 쪽 가운데 등록 뒤 가장 오래 기다린 시간(ms, 대기가 비면 0) — 끝으로 옮겨진 쪽도 등록 시각을 그대로 가지므로 맨 앞이 아닐 수 있다 */
   oldestWaitMs: number;
-  /** 구간별 경과 시간(ms) */
+  /** 구간별 경과 시간(ms). judge는 쪽 처리 시작부터 — 조회·변환·정렬·등록은 시간 한도에 섞지 않는다(설계 §3-1) */
   ms: { scan: number; convert: number; register: number; sort: number; judge: number; total: number };
 }
 
@@ -95,12 +97,19 @@ export function createIdleSnapshotQueue(deps: IdleQueueDeps, limits: IdleQueueLi
   let warned = false;
   const totals = { lost: 0, failed: 0, written: 0 };
 
+  /** 대기 중인 쪽 가운데 가장 오래 기다린 시간 — 맨 앞이 아니라 전체에서 찾는다 */
+  function longestWait(now: number): number {
+    let oldest = Infinity;
+    for (const e of queue.values()) if (e.registeredAt < oldest) oldest = e.registeredAt;
+    return oldest === Infinity ? 0 : Math.max(0, now - oldest);
+  }
+
   function tick(): IdleTickStats {
     const t0 = deps.clock();
     const now = deps.now();
     const cut = queue.size; // (1) 절단점 — 등록 전 기존 대기 길이
     const stats: IdleTickStats = {
-      ok: false, recoveryTick: false, cut, scanned: 0, registered: 0, attempts: 0, evaluated: [], queueSize: queue.size, oldestWaitMs: 0,
+      ok: false, recoveryTick: false, cut, scanned: 0, registered: 0, attempts: 0, evaluated: [], judgeMs: [], queueSize: queue.size, oldestWaitMs: 0,
       ms: { scan: 0, convert: 0, register: 0, sort: 0, judge: 0, total: 0 },
     };
     // (2) 6시간 조회·변환 — 실패하면 이 주기는 처리하지 않는다(복구 전이면 복구 전 유지)
@@ -113,6 +122,7 @@ export function createIdleSnapshotQueue(deps: IdleQueueDeps, limits: IdleQueueLi
       stats.ms.convert = deps.clock() - t1;
     } catch (e) {
       deps.log?.('scan-failed', e);
+      stats.oldestWaitMs = longestWait(now); // 조회가 실패한 주기에도 대기는 그대로 — 실제 최장 대기를 보고
       stats.ms.total = deps.clock() - t0;
       return stats;
     }
@@ -158,6 +168,7 @@ export function createIdleSnapshotQueue(deps: IdleQueueDeps, limits: IdleQueueLi
       const [pageId, entry] = head.value;
       stats.attempts++;
       let result: IdleAttempt;
+      const tp = deps.clock();
       const last = present.get(pageId);
       if (last === undefined) {
         result = 'lost'; // 6시간 조회 결과에 더 이상 없음 — 근거 소실
@@ -171,6 +182,7 @@ export function createIdleSnapshotQueue(deps: IdleQueueDeps, limits: IdleQueueLi
         }
       }
       stats.evaluated.push([pageId, result]);
+      stats.judgeMs.push(deps.clock() - tp);
       queue.delete(pageId);
       if (COMPLETE.has(result)) {
         if (result === 'lost') totals.lost++;
@@ -188,8 +200,7 @@ export function createIdleSnapshotQueue(deps: IdleQueueDeps, limits: IdleQueueLi
     if (failedThisTick) deps.log?.('judge-failed', firstError, failedThisTick);
     stats.ms.judge = deps.clock() - tj;
     stats.queueSize = queue.size;
-    const head = queue.values().next();
-    stats.oldestWaitMs = head.done ? 0 : Math.max(0, now - head.value.registeredAt);
+    stats.oldestWaitMs = longestWait(now);
     stats.ms.total = deps.clock() - t0;
     return stats;
   }
