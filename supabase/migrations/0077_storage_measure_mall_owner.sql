@@ -18,7 +18,6 @@
 --   「select public.member_storage_measure();」(전체 측정, 운영 쓰기)는 함께 실행하지 않는다. ② 재측정은 필요할 때 따로.
 -- 적용 뒤 값 갱신: 이 파일은 전체 측정을 바로 돌리지 않는다(운영 쓰기 최소화). 매일 member-storage-daily 예약(0063)이나
 --   위젯의 오래된 값 재측정이 새 규칙으로 채운다. 바로 채우려면 Master가 select public.member_storage_measure(); 를 따로 실행.
-begin;
 
 do $$
 begin
