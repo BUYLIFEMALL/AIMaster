@@ -694,3 +694,11 @@
 
 - **알림 실패 격리**: 커밋 뒤 효과에서 실시간 알림(`broadcastChanges`)이 실패해도 고정 문구 하나만 기록하고(오류 내용 미기록) 뒤의 `commitHooks`와 성공 응답을 그대로 이어 간다. `commitHooks`는 원래대로 훅마다 따로 막아, 첫 훅이 실패해도 다음 훅이 돈다. 공용 `tx`·UI 계약은 바꾸지 않았다.
 - **시험 보강**(`lectureImportCommitEffects.test.ts` 11개): 알림을 일부러 실패시켜 확정 200·행 저장·첫 실패 훅과 다음 훅 각 1회, 직접 호출·`importFiles`·`mergeCsv` 경로도 같은 횟수. 잠금 시험은 실제로 보낸 잠금 SQL 인자를 가로채 정렬 순서와 같음을 단정. `persistHooks`가 잠그지 않은 기존 레코드(남의 공간)를 더하면 전체 되돌림·0쓰기·효과 0. 알림 격리 제거 변이는 실패로 잡힘.
+
+### 23-2. 서명 키 환경변수 연결 (2026-11-21, WS-LECTURE-KEY-LOCAL · Master `msg_32c1de029e48`)
+
+- **입력**: `AWW_IMPORT_PREVIEW_KEY` = 패딩 없는 base64url(A–Z a–z 0–9 - _)만, 디코딩해 다시 인코딩한 값이 글자 하나까지 같고(정규형), 32~1,024바이트. 해석은 서버 전용 `src/server/lecturePreviewKey.ts`, 연결은 `runtime.ts`의 두 강의 명령(`previewLectureImport`·`commitLectureImport`) 키 주입 경계 한 곳 — 요청마다 읽어 바꾸면 다음 요청부터 적용.
+- **fail closed**: 없음·빈 값·다른 글자·공백·패딩·짧음·정규형 아님은 키 없음과 같다 — 미리보기는 표식 없이 판정만, 확정은 파일을 내려받기 전 503(내려받기·횟수 차감·쓰기 0). 키·표식은 기록하지 않는다. 다른 명령은 키를 받지 않는다.
+- **시험 격리**: `setLecturePreviewTestOverrides`를 부른 뒤에는 주입 키만 쓰고 환경변수를 보지 않는다(`useEnv: true`일 때만 환경변수 경로).
+- **시험**: `lectureImportKey.test.ts` 13(파서 형식 경계, 공개 route+실제 runtime: 합성 키 발급→확정 200, 키 교체 뒤 그 표식 409 preview_invalid·0쓰기, 잘못된 값 7종 표식 없음·503·0쓰기·차감 0, 격리, 다른 명령 무영향, 로그에 키·표식 없음). 변이 4종 검출.
+- **남은 것(이 단위 밖)**: 실제 키 생성·등록(운영 환경변수, 주인님 승인), 배포. 실제 키로는 시험하지 않았다.

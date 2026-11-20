@@ -33,6 +33,7 @@ import { notifyPrefHandlers } from './externalNotify';
 import { aiModelPrefHandlers } from './aiModelPrefs'; // 2026-11-13: 자동화 알림·리마인더를 회원 본인 메일·카카오톡으로도(불러오면 바로 설치됨)
 import { publicErrorFields } from '@/litpage/server/content/lectureImport/publicError.ts';
 import { READ_ONLY_MEMBER_RPCS } from './readOnlyRpcs';
+import { lecturePreviewKeyFromEnv } from './lecturePreviewKey';
 import { searchPrefHandlers } from './searchPrefs'; // 2026-11-15 AI 비서 검색 도구 고르기
 
 type Handler = (ctx: Ctx, body: any) => any | Promise<any>;
@@ -186,13 +187,20 @@ const IMPORT_RPCS = new Set(['importFiles', 'previewCsv', 'mergeCsv', 'previewLe
 // 목록은 ./readOnlyRpcs.ts(진입점과 함께 씀)
 
 /**
- * 시험 전용 주입(강의 일정 미리보기·확정 저장): 서명 키·응답 예산. 운영 코드는 부르지 않는다 — 운영에서는 둘 다 비어 있어
- * 미리보기가 표식 없이 판정만 돌려준다(서명 키를 환경변수에서 읽는 연결은 아직 없다). 운영(`NODE_ENV=production`)에서 부르면 멈춘다.
+ * 시험 전용 주입(강의 일정 미리보기·확정 저장): 서명 키·응답 예산. 운영 코드는 부르지 않는다. 운영(`NODE_ENV=production`)에서 부르면 멈춘다.
+ * 2026-11-21 WS-LECTURE-KEY-LOCAL: 운영 경로는 서명 키를 환경변수 AWW_IMPORT_PREVIEW_KEY에서 읽는다(./lecturePreviewKey.ts — 형식이 어긋나면 키 없음).
+ * 시험이 이 함수를 한 번이라도 부르면 그 뒤로는 주입한 키만 쓰고 환경변수는 보지 않는다(기존 시험과 격리) — 환경변수 경로를 시험할 때만 useEnv: true.
  */
-let lectureTestOverrides: { key?: Uint8Array; budget?: number } = {};
-export function setLecturePreviewTestOverrides(o: { key?: Uint8Array; budget?: number }) {
+let lectureTestOverrides: { key?: Uint8Array; budget?: number; useEnv?: boolean } | null = null;
+export function setLecturePreviewTestOverrides(o: { key?: Uint8Array; budget?: number; useEnv?: boolean }) {
   if (process.env.NODE_ENV === 'production') throw new Error('test-only');
   lectureTestOverrides = { ...o };
+}
+/** 두 강의 명령의 서명 키: 시험 주입(환경변수 무시) 또는 환경변수 */
+function lectureKeyFor(): Uint8Array | undefined {
+  const o = lectureTestOverrides;
+  if (o && !o.useEnv) return o.key;
+  return o?.key ?? lecturePreviewKeyFromEnv();
 }
 
 export async function runRpc(name: string, body: unknown, member: Member, clientId?: string): Promise<RpcResult> {
@@ -239,8 +247,9 @@ export async function runRpc(name: string, body: unknown, member: Member, client
         ctx.loadStoredUpload = async (file, maxBytes) => (await import('./fileStorage')).readImportUpload(uid, file.storagePath, maxBytes);
       }
       if (name === 'previewLectureImport' || name === 'commitLectureImport') {
-        if (lectureTestOverrides.key) ctx.lecturePreviewKey = lectureTestOverrides.key;
-        if (lectureTestOverrides.budget !== undefined) ctx.lectureResponseBudget = lectureTestOverrides.budget;
+        const key = lectureKeyFor();
+        if (key) ctx.lecturePreviewKey = key;
+        if (lectureTestOverrides?.budget !== undefined) ctx.lectureResponseBudget = lectureTestOverrides.budget;
       }
       return handler(ctx, input);
     });
