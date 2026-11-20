@@ -4,6 +4,17 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "WS-LECTURE-DASHBOARD-LOCAL",
+      "parent_task_id": "WS-LECTURE-IMPORT-UI-LOCAL",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-QA-01",
+      "status": "queued",
+      "delivery": "dashboard_implementation_sent",
+      "title": "업무 현황판 오른쪽 강의 일정 달력",
+      "next": "PLAN §7·§9 5단계 로컬 범위. 기존 openImport 버튼, 회원용 추가 RPC, 새 현황판 두 단·기존 명시 추가, 공간별 권한과 중복 방지, 767px 현황판 전용. 같은 설정 행의 기존 쓰기와 동시 갱신 보존 검증.",
+      "evidence": "msg_eb3f626ec2d6 / msg_094dcc60cd87 / PLAN §7, §9 단계 5 / workInbox.ts:72,254–266 / msg_3787b3e5607a"
+    },
+    {
       "task_id": "WS-LECTURE-IMPORT-UI-LOCAL",
       "parent_task_id": "WS-LECTURE-CONFIRM-LOCAL",
       "owner": "CC-WORKSPACE-01",
@@ -7339,7 +7350,7 @@
         "Backend 격리 Lab·DB 순번, Front/AG/Mac 로그인과 제어, Ecom 자료와 빌드, Blog T03/T08, Movie Shots DB 순번과 수신, Music Lab, Realty 08:47/C1 재개 조건. Support 직접 전담, Admin 중지 유지."
       ],
       "judgment": "Workspace §7·§9 5단계는 기존 담당이 읽기 범위와 점유 후보를 확정한 뒤 구현 판단. SNS는 기존 담당 보완 유지. 추가 운영 쓰기·배포·유료 호출 없음.",
-      "nextAction": "Workspace 현황판 읽기 범위 확인 전달 msg_eb3f626ec2d6, 수락 대기(CX-QA-01 검수 예정). SNS 기존 담당 회귀·설계 회신 대기. 다른 역할은 개별 재개 조건 유지.",
+      "nextAction": "Workspace 현황판 읽기 범위 회신 msg_094dcc60cd87. 로컬 구현 범위 결정, CX-QA-01 독립 검수 예정. SNS 기존 담당 회귀·설계 회신 대기. 다른 역할은 개별 재개 조건 유지.",
       "unverified": [
         "Workspace 현황판·실브라우저·실키, SNS 신규 행 실행 회귀·C9k·Mac PG, Music 실제 Lab, Realty 08:47/실계정, B2B·AG·Mac 로그인·제어, 공유 DB 순번, 새 회신 없는 역할 실제 착수."
       ]
