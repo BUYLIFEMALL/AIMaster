@@ -15,6 +15,7 @@ import { deletePublicDataKeyAction, deleteResendKeyAction } from "@/lib/actions/
 import { createServiceClient } from "@/lib/supabase/service";
 import { KAKAO_CONNECT_URL, getAiKeyStatus, getKakaoState, getResendKey, hasKakaoKey } from "@/lib/notifyChannels";
 import { REAL_ESTATE_SALES_SLUG } from "@/lib/delivery";
+import { kakaoErrorNotice } from "@/lib/kakaoNotice";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -25,7 +26,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const kakaoNotice = sp.kakao === "connected"
     ? { kind: "ok" as const, text: "✅ 카카오가 연결됐어요. 「💬 시험 메시지 보내기」로 확인해 보세요." }
-    : sp.kakao_error ? { kind: "err" as const, text: `카카오 연결 실패: ${String(sp.kakao_error).slice(0, 200)}` } : undefined;
+    : kakaoErrorNotice(sp.kakao_error) ? { kind: "err" as const, text: `카카오 연결 실패: ${kakaoErrorNotice(sp.kakao_error)}` } : undefined; // 주소 값 그대로 쓰지 않음(허용 문구만, 2026-11-21)
   const user = await requireProgramAccess();
   const supabase = await createClient();
   const [{ data: link }, { data: realEstateBot }] = await Promise.all([
