@@ -6,15 +6,15 @@
     {
       "task_id": "AIF-20261118-W02",
       "owner": "CC-SNS-01",
-      "status": "running",
+      "status": "reviewing",
       "delivery": "acknowledged",
       "title": "AI Influencer W02 작업 원장·멱등·예산·공급자 계약",
-      "next": "A3 계약 보완 착수. 운영/유료 별도.",
-      "evidence": "CMD-20261120-021 / msg_e4a421c75897 / msg_d548364617e9 / msg_4c5f8d113b69 / msg_efea15ab3414 / msg_510994f44712 / msg_1193d697cb36 / msg_8140812447b4 / msg_a44df45a1ce2 / msg_c6033926fb7c / msg_791600a368cc / msg_f473893d2825 / msg_57e629203c27",
-      "sha": "afcc45ee2",
+      "next": "Mac A3 문서 델타 재검수 중.",
+      "evidence": "CMD-20261120-021 / msg_e4a421c75897 / msg_d548364617e9 / msg_4c5f8d113b69 / msg_efea15ab3414 / msg_510994f44712 / msg_1193d697cb36 / msg_8140812447b4 / msg_a44df45a1ce2 / msg_c6033926fb7c / msg_791600a368cc / msg_f473893d2825 / msg_57e629203c27 / msg_c3836fa36e48 / msg_3e36fa0f1b40 / msg_e1a9171061c8",
+      "sha": "774ecefac",
       "reviewer": "CX-QA-01",
       "scopeRef": "docs/analysis-ai-influencer-20261118/W00_BASELINE.md",
-      "lastReviewedAt": "2026-11-20T11:35:48.660Z"
+      "lastReviewedAt": "2026-11-20T11:37:57.455Z"
     },
     {
       "task_id": "AIF-W01-DOC-ALIGN",
@@ -47,15 +47,29 @@
       "task_id": "WS-IDLE-SNAPSHOT-EDIT-PRIORITY-LOCAL",
       "parent_task_id": "WS-IDLE-SNAPSHOT-EDIT-PRIORITY-DESIGN",
       "owner": "CC-WORKSPACE-01",
-      "status": "reviewing",
-      "delivery": "acknowledged",
+      "status": "done",
+      "delivery": "integrated",
       "title": "Workspace 편집 우선 대기열 로컬 구현",
-      "next": "Mac A2 델타 독립 검수 착수. 운영·성능 별도.",
-      "evidence": "msg_3c2b14363a02 / msg_efb016252f9f / e288bd6f7 / msg_f9dc9c26fbc3 / msg_a5d7904f575d / msg_e3182335a9cd / msg_9619d4809adf / msg_505716ec1e7a / msg_2c3d5bf131ee / msg_8628421c04e7 / msg_df894e529144",
+      "next": "로컬 구현·델타 수락. 성능 관측과 운영 판단 별도.",
+      "evidence": "msg_3c2b14363a02 / msg_efb016252f9f / e288bd6f7 / msg_f9dc9c26fbc3 / msg_a5d7904f575d / msg_e3182335a9cd / msg_9619d4809adf / msg_505716ec1e7a / msg_2c3d5bf131ee / msg_8628421c04e7 / msg_df894e529144 / msg_a155abd52784",
       "sha": "50cb7eddd",
       "scopeRef": ".ai/FILE_OWNERSHIP.md",
       "reviewer": "CX-QA-01",
-      "lastReviewedAt": "2026-11-20T11:36:27.191Z"
+      "lastReviewedAt": "2026-11-20T11:37:57.455Z"
+    },
+    {
+      "task_id": "WS-IDLE-SNAPSHOT-EDIT-PRIORITY-LAP",
+      "parent_task_id": "WS-IDLE-SNAPSHOT-EDIT-PRIORITY-LOCAL",
+      "owner": "CC-WORKSPACE-01",
+      "status": "running",
+      "delivery": "acknowledged",
+      "title": "편집 우선 대기열 격리 성능 관측",
+      "next": "시험 고정 및 전용 PG 단일 관측 준비 중. 25분 상한 후 독립 검수. 운영 보류.",
+      "evidence": "msg_a155abd52784 / msg_76ddcadd61fc",
+      "sha": null,
+      "reviewer": "CX-QA-01",
+      "scopeRef": ".ai/FILE_OWNERSHIP.md",
+      "lastReviewedAt": "2026-11-20T11:37:57.455Z"
     },
     {
       "task_id": "SNS-R1-PRODUCTION-PATH",
