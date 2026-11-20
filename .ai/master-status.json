@@ -6,15 +6,28 @@
     {
       "task_id": "ECOM-LABEL-FILE-REORDER",
       "owner": "CC-ECOM-01",
-      "status": "running",
+      "status": "reviewing",
       "delivery": "acknowledged",
       "title": "셀러 라벨 파일명·PDF 카드 순서 변경",
-      "next": "끌어 놓기와 기존 버튼·출력 순서의 회귀 뒤 Mac 독립 검수.",
-      "evidence": "msg_b597177fc30b / msg_12666f457a04 / msg_8fbc4ebf0cee / c0710fb14",
-      "sha": null,
+      "next": "Mac 독립 검수 진행. 실제 드래그 및 배포 별도.",
+      "evidence": "msg_b597177fc30b / msg_12666f457a04 / msg_8fbc4ebf0cee / c0710fb14 / msg_0573c7a2b398 / msg_f3cb68a8d43d / msg_5fa588c14994",
+      "sha": "f3afc2f92",
       "reviewer": "CX-QA-01",
       "scopeRef": ".ai/FILE_OWNERSHIP.md",
-      "lastReviewedAt": "2026-11-20T10:43:36.926Z"
+      "lastReviewedAt": "2026-11-20T10:45:36.038Z"
+    },
+    {
+      "task_id": "ECOM-E9-BACKLOG-READBACK",
+      "owner": "CC-ECOM-01",
+      "status": "running",
+      "delivery": "acknowledged",
+      "title": "E9 기구현과 백로그 잔여 읽기 대조",
+      "next": "코드·배포·미결 확인과 백로그 문구 제안 회수.",
+      "evidence": "msg_c91447162d1d / msg_251fd5746bab",
+      "sha": null,
+      "reviewer": "CX-MASTER-01",
+      "scopeRef": "shop-order-report/docs/PLAN_20261025_E9_SHOP_FLOW.md",
+      "lastReviewedAt": "2026-11-20T10:45:36.038Z"
     },
     {
       "task_id": "MOV-GIF-V135-RELEASE",
