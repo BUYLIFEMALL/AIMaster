@@ -15,6 +15,8 @@ export const PROVIDER_LABELS: Record<ApiKeyProvider, string> = {
   meta_app_secret: "Meta App Secret (인스타그램 계정 연동)",
   facebook_app_id: "Facebook 앱 ID (Facebook 페이지 방식 — INSTA 포스팅과 같은 칸)",
   facebook_app_secret: "Facebook 앱 시크릿 (Facebook 페이지 방식 — INSTA 포스팅과 같은 칸)",
+  // 2026-11-20: Meta 앱이 「비즈니스용 Facebook 로그인」이면 필요(선택). 앱 화면 → 비즈니스용 Facebook 로그인 → 구성에서 만든 숫자
+  facebook_login_config_id: "Facebook 로그인 구성 ID (비즈니스용 Facebook 로그인 앱만 · 선택)",
   // v1.32 장면 AI 영상(선택 — 기본은 Gemini 키). 다른 프로그램(AI 쇼츠 원스톱)과 같은 공용 칸
   fal: "fal (장면 AI 영상 · 선택)",
   replicate: "Replicate (장면 AI 영상 · 선택, 가장 저렴)",
@@ -81,15 +83,17 @@ export function maskApiKey(key: string): string {
 export async function resolveFacebookLoginApp(
   supabase: SupabaseClient<Database>,
   userId: string,
-): Promise<{ appId: string | null; appSecret: string | null }> {
-  const [fbId, fbSecret] = await Promise.all([
+): Promise<{ appId: string | null; appSecret: string | null; configId: string | null }> {
+  const [fbId, fbSecret, fbConfig] = await Promise.all([
     resolveApiKey(supabase, userId, "facebook_app_id"),
     resolveApiKey(supabase, userId, "facebook_app_secret"),
+    resolveApiKey(supabase, userId, "facebook_login_config_id"),
   ]);
-  if (fbId) return { appId: fbId, appSecret: fbSecret };
+  // 구성 ID는 Facebook 앱 칸과 짝일 때만 쓴다(예전 Meta 칸 앱에는 보내지 않음)
+  if (fbId) return { appId: fbId, appSecret: fbSecret, configId: fbConfig };
   const [metaId, metaSecret] = await Promise.all([
     resolveApiKey(supabase, userId, "meta_app_id"),
     resolveApiKey(supabase, userId, "meta_app_secret"),
   ]);
-  return { appId: metaId, appSecret: metaSecret };
+  return { appId: metaId, appSecret: metaSecret, configId: null };
 }

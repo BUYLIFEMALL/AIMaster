@@ -5,6 +5,8 @@ import "server-only";
 // 전제 조건(플랫폼 자체 제약, 우리가 바꿀 수 없음): 사용자의 인스타그램 계정이
 // 비즈니스/크리에이터 계정이어야 하고, Facebook 페이지와 연결되어 있어야 한다.
 
+import { buildAuthorizeParams } from "./connectError";
+
 const GRAPH_VERSION = "v21.0";
 const GRAPH_BASE = `https://graph.facebook.com/${GRAPH_VERSION}`;
 const AUTHORIZE_BASE = "https://www.facebook.com/v21.0/dialog/oauth";
@@ -35,14 +37,11 @@ async function parseGraphResponse<T>(response: Response): Promise<T> {
   return body as T;
 }
 
-export function getInstagramAuthorizeUrl(state: string, appId: string): string {
-  const params = new URLSearchParams({
-    client_id: appId,
-    redirect_uri: getEnv("META_INSTAGRAM_REDIRECT_URI"),
-    scope: INSTAGRAM_SCOPES,
-    response_type: "code",
-    state,
-  });
+// 2026-11-20: 구성 ID(비즈니스용 Facebook 로그인)가 있으면 scope 대신 config_id — src/lib/instagram/connectError.ts
+export function getInstagramAuthorizeUrl(state: string, appId: string, configId?: string | null): string {
+  const params = new URLSearchParams(
+    buildAuthorizeParams({ appId, redirectUri: getEnv("META_INSTAGRAM_REDIRECT_URI"), state, scopes: INSTAGRAM_SCOPES, configId }),
+  );
   return `${AUTHORIZE_BASE}?${params.toString()}`;
 }
 

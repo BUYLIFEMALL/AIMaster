@@ -11,6 +11,7 @@ export type ApiKeyProvider =
   | "meta_app_secret"
   | "facebook_app_id"
   | "facebook_app_secret"
+  | "facebook_login_config_id"
   | "fal"
   | "replicate"
   | "elevenlabs";

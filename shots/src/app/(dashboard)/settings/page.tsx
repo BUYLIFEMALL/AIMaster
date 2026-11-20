@@ -58,7 +58,7 @@ const SECTIONS: { title: string; description: string; providers: ApiKeyProvider[
 ];
 
 const GOOGLE_PROVIDERS: ApiKeyProvider[] = ["google_client_id", "google_client_secret"];
-const META_PROVIDERS: ApiKeyProvider[] = ["facebook_app_id", "facebook_app_secret", "meta_app_id", "meta_app_secret"];
+const META_PROVIDERS: ApiKeyProvider[] = ["facebook_app_id", "facebook_app_secret", "facebook_login_config_id", "meta_app_id", "meta_app_secret"];
 
 export default async function SettingsPage() {
   const user = await requireUser();
@@ -186,6 +186,10 @@ export default async function SettingsPage() {
           테스터(tester)로 등록된 계정만 연결이 됩니다. 본인 명의로 Meta 앱을 직접 만들고
           아래 Facebook 앱 ID/시크릿을 등록한 뒤, 그 앱의 유효한 OAuth 리디렉션 URI에
           아래 콜백 주소를 추가하고 테스터 계정을 등록해 주세요.
+          <br />
+          Meta 앱 제품이 <b>「비즈니스용 Facebook 로그인」</b>이면 그 메뉴의 <b>구성 → 구성 만들기</b>(토큰: 사용자 액세스 토큰,
+          권한: instagram_basic · instagram_content_publish · pages_show_list · pages_read_engagement · business_management)로
+          만든 숫자를 아래 <b>「Facebook 로그인 구성 ID」</b>에 넣어 주세요. 없으면 페이지 권한 없이 로그인돼 연결이 실패합니다.
         </p>
         <div className="rounded-xl border border-[#202945] bg-[#0b0d1b] p-3 text-xs text-rose-300 font-mono">
           <code>{SITE_URL}/api/instagram/callback</code>

@@ -9,6 +9,7 @@ import {
   exchangeForLongLivedInstagramToken,
   findInstagramBusinessAccount,
 } from "@/lib/instagram/client";
+import type { ConnectFailReason } from "@/lib/instagram/connectError";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -23,7 +24,8 @@ export async function GET(request: NextRequest) {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? request.nextUrl.origin;
 
   if (oauthError || !code || !stateParam) {
-    return NextResponse.redirect(`${siteUrl}/scripts?error=instagram_connect_failed`);
+    console.error("[instagram-callback] denied", { oauthError, hasCode: !!code, hasState: !!stateParam });
+    return NextResponse.redirect(`${siteUrl}/scripts?error=instagram_connect_failed&reason=denied`);
   }
 
   const { userId: stateUserId, returnTo } = parseOAuthState(stateParam);
@@ -43,16 +45,26 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${siteUrl}${redirectTarget}?error=no_access`);
   }
 
+  // 2026-11-20: 단계마다 이유 코드(connectError.ts)를 정해 화면에 안내하고 서버 기록에 남긴다(토큰·비밀값은 남기지 않음)
+  let stage: ConnectFailReason = "unknown";
   try {
     // v1.23: Facebook 앱 칸 먼저, 없으면 예전 Meta 칸(연결 시작과 같은 순서)
     const { appId, appSecret } = await resolveFacebookLoginApp(supabase, user.id);
-    if (!appId || !appSecret) {
-      throw new Error("Facebook 앱(또는 Meta App) ID/Secret이 등록되어 있지 않습니다.");
+    if (!appId) {
+      stage = "no_app";
+      throw new Error("Facebook 앱 ID가 등록되어 있지 않습니다.");
+    }
+    if (!appSecret) {
+      stage = "no_secret";
+      throw new Error("Facebook 앱 시크릿이 등록되어 있지 않습니다.");
     }
 
+    stage = "token_exchange";
     const shortLivedToken = await exchangeInstagramCode(code, appId, appSecret);
     const longLived = await exchangeForLongLivedInstagramToken(shortLivedToken, appId, appSecret);
+    stage = "no_ig_account";
     const account = await findInstagramBusinessAccount(longLived.accessToken);
+    stage = "save_failed";
 
     const tokenExpiresAt = new Date(Date.now() + longLived.expiresInSeconds * 1000).toISOString();
 
@@ -84,7 +96,8 @@ export async function GET(request: NextRequest) {
     });
 
     return NextResponse.redirect(`${siteUrl}${redirectTarget}?instagram_connected=1`);
-  } catch {
-    return NextResponse.redirect(`${siteUrl}${redirectTarget}?error=instagram_connect_failed`);
+  } catch (err) {
+    console.error("[instagram-callback] failed", { stage, message: err instanceof Error ? err.message.slice(0, 300) : String(err).slice(0, 300) });
+    return NextResponse.redirect(`${siteUrl}${redirectTarget}?error=instagram_connect_failed&reason=${stage}`);
   }
 }

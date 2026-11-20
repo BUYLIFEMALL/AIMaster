@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { connectFailMessage, parseConnectFailReason } from "@/lib/instagram/connectError";
 import { Button } from "@/components/ui/Button";
 import { YoutubeConnectCard } from "@/components/youtube/YoutubeConnectCard";
 import { Textarea } from "@/components/ui/Textarea";
@@ -93,6 +94,10 @@ export function PostingSection({
   const canPost = video.render_status === "ready" && !!video.rendered_video_url;
   const uploads = (Array.isArray(video.youtube_uploads) ? video.youtube_uploads : []) as unknown as YoutubeUpload[];
   const pathname = usePathname();
+  // 2026-11-20: 인스타 연결 콜백이 돌려준 실패 이유(주소 ?error=instagram_connect_failed&reason=…)를 안내
+  const searchParams = useSearchParams();
+  const igConnectFail =
+    searchParams.get("error") === "instagram_connect_failed" ? connectFailMessage(parseConnectFailReason(searchParams.get("reason"))) : null;
   const [now] = useState(() => Date.now());
   const youtubeCheck = needsCheck(video.youtube_status, video.updated_at, now);
   const instagramCheck = needsCheck(video.instagram_status, video.updated_at, now);
@@ -338,6 +343,11 @@ export function PostingSection({
         {!instagramAccount ? (
           <form action={connectInstagramFormAction}>
             <input type="hidden" name="returnTo" value={pathname} />
+            {igConnectFail && (
+              <p role="alert" className="mb-2 rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs leading-relaxed text-red-700">
+                ⚠️ 연결 실패 — {igConnectFail}
+              </p>
+            )}
             <p className="mb-1 text-sm text-neutral-600">인스타그램 계정을 먼저 연결해주세요.</p>
             <p className="mb-3 text-xs text-neutral-500">연결하면 릴스 표지 이미지(JPG, 세로 9:16 권장)도 정할 수 있습니다.</p>
             <Button type="submit" variant="secondary" disabled={isConnectingInstagram}>
