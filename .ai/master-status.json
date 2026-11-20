@@ -16,11 +16,11 @@
     {
       "task_id": "REALTY-KAKAO-PROVIDER-NOTICE",
       "owner": "CC-REALTY-01",
-      "status": "reviewing",
-      "delivery": "callback_a2_qa_acknowledged",
+      "status": "running",
+      "delivery": "callback_a2_log_changes_requested",
       "title": "부동산 카카오 연결의 공급자 오류 고정 안내",
-      "next": "두 앱 설정 화면과 콜백 A2 독립 검수. 실거래 AI 후보 ad601cf5f는 미배포 보류 상태로 보존하고 텔레그램 편집은 보류.",
-      "evidence": "msg_e72514625bf1 / msg_10dd7dc910f5 / 6200a8680 / 154477455 / msg_8c7d3ad0c2c8 / msg_529a86911c1a / msg_d3b369ceac2d / b0186fc2c / msg_21f41d286ef0 / msg_2e765a21e6cc / 1a1db1967 / a1c31a63f / msg_6af44322c0a2 / msg_c01695e63a00 / 68c30583d / 1d59552e2 / ad601cf5f / msg_7bf786ebd5ab / msg_ff41910f5588",
+      "next": "Mac A2 Location·설정 비노출 및 KOE303 통과. 상가·매물 알림 로그의 예외 name을 고정 이벤트로 정리하고 실제 route 모의 권한 거절 및 임의 이름 검증. 실거래 AI 후보 보류.",
+      "evidence": "msg_e72514625bf1 / msg_10dd7dc910f5 / 6200a8680 / 154477455 / msg_8c7d3ad0c2c8 / msg_529a86911c1a / msg_d3b369ceac2d / b0186fc2c / msg_21f41d286ef0 / msg_2e765a21e6cc / 1a1db1967 / a1c31a63f / msg_6af44322c0a2 / msg_c01695e63a00 / 68c30583d / 1d59552e2 / ad601cf5f / msg_7bf786ebd5ab / msg_ff41910f5588 / msg_e64c47d5b38f",
       "reviewer": "CX-QA-01"
     },
     {
