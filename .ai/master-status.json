@@ -6,11 +6,11 @@
     {
       "task_id": "REALTY-KAKAO-SAVE-ERROR-REDACTION",
       "owner": "CC-REALTY-01",
-      "status": "running",
+      "status": "reviewing",
       "delivery": "sent",
       "title": "부동산 카카오 계정 저장 실패 안내",
-      "next": "두 프로그램의 DB 저장 오류 전달을 고정 안내로 제한하는 국소 보완과 모의 시험. 점유 충돌 시 대기, Mac 검수. 운영 미실행.",
-      "evidence": "msg_677dae3eeda0 / msg_1d2544655d4d",
+      "next": "상가 24962777b·매물 알림 f20a612ea 국소 고정 문구. 작성자 87/87·134/134, tsc·로컬 빌드 보고. Mac 정적 검수 전달, 실제 라우트·운영 미실행.",
+      "evidence": "msg_677dae3eeda0 / msg_1d2544655d4d / msg_b77fb4bb228a / msg_8d3f5a2db95b",
       "reviewer": "CX-QA-01"
     },
     {
@@ -60,10 +60,10 @@
     {
       "task_id": "AIF-20261118-W02",
       "owner": "CC-SNS-01",
-      "status": "reviewing",
+      "status": "running",
       "delivery": "sent",
       "title": "AI Influencer W02 작업 원장·멱등·예산·공급자 계약",
-      "next": "U4 A3 격리 수락 유지. U5a eca78fc9c 3파일 및 작성자 격리 PG 13/13 세 번과 이전 회귀 보고 msg_ddf06484d0e4, Mac 정적 검수 msg_6f3ee500722d 전달. 실제 비용·공급자·제품·운영·W03 대기.",
+      "next": "U5a eca78fc9c Mac 정적 msg_33b114a51619 P2 3건, 수락 보류. 최신 uncertain 회수, 상한 누락 시 무변경 거절, U4/U5 정의 드리프트 보완 A2 msg_12863d221898 전달. 실제 비용·공급자·제품·운영 대기.",
       "evidence": "CMD-20261120-021 / msg_e4a421c75897 / msg_d548364617e9 / msg_4c5f8d113b69 / msg_efea15ab3414 / msg_510994f44712 / msg_1193d697cb36 / msg_8140812447b4 / msg_a44df45a1ce2 / msg_c6033926fb7c / msg_791600a368cc / msg_f473893d2825 / msg_57e629203c27 / msg_c3836fa36e48 / msg_3e36fa0f1b40 / msg_e1a9171061c8 / msg_0b524b22fad9 / msg_3f0c55dcda88 / msg_446bdb0e95df",
       "sha": "6d447e1e2",
       "reviewer": "CX-QA-01",
