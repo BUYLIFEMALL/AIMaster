@@ -4,6 +4,32 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "AIF-20261118-W02",
+      "owner": "CC-SNS-01",
+      "status": "running",
+      "delivery": "acknowledged",
+      "title": "AI Influencer W02 작업 원장·멱등·예산·공급자 계약",
+      "next": "계약 문서만 진행, W01 의존·운영/구현 선행조건은 별도. W03에 원장 요구 연결.",
+      "evidence": "CMD-20261120-021 / msg_e4a421c75897 / msg_d548364617e9",
+      "sha": null,
+      "reviewer": "CX-QA-01",
+      "scopeRef": "docs/analysis-ai-influencer-20261118/W00_BASELINE.md",
+      "lastReviewedAt": "2026-11-20T11:24:21.329Z"
+    },
+    {
+      "task_id": "AIF-W01-DOC-ALIGN",
+      "owner": "Admin Claude",
+      "status": "running",
+      "delivery": "acknowledged",
+      "title": "AI Influencer W01 보관·담당 문구 정합",
+      "next": "PLAN/HANDOFF 해당 줄만, 결과 SHA 검수.",
+      "evidence": "CMD-20261120-021 / msg_bd48d2f2d5f8 / msg_d0e85633496c",
+      "sha": null,
+      "reviewer": "CX-MASTER-01",
+      "scopeRef": "docs/analysis-ai-influencer-20261118/PLAN.md",
+      "lastReviewedAt": "2026-11-20T11:24:21.329Z"
+    },
+    {
       "task_id": "WS-IDLE-SNAPSHOT-EDIT-PRIORITY-DESIGN",
       "parent_task_id": "WS-IDLE-SNAPSHOT-STAGE1-LAP",
       "owner": "CC-WORKSPACE-01",
@@ -5270,10 +5296,10 @@
       "delivery": "sequenced_after_w01_and_w02_by_owner_instruction",
       "scopeRef": "AI Influencer PLAN §18 W03, HANDOFF 작업/검수 조건",
       "constraints": "우선순위 확인 전 구현 미착수. 새 유료 생성·영속 DB·배포 별도.",
-      "evidence": "msg_56460fadd26a·msg_447f0e0ca06b / msg_87b90f221906 / msg_810dd5a290d5 / msg_905b7270c049",
-      "next": "W01 종료와 W02 작업 원장 선행. 미추적 PLAN/HANDOFF/FEATURE_CATALOG 소유·버전 고정 확인 후 별도 배정.",
+      "evidence": "msg_56460fadd26a·msg_447f0e0ca06b / msg_87b90f221906 / msg_810dd5a290d5 / msg_905b7270c049 / 5ef0140d0 / CMD-20261120-021",
+      "next": "플랜·인계·기능 명세 Git 고정 5ef0140d0. W01 종료·W02 작업 원장 선행 뒤 W03 별도 배정.",
       "completion": "회원이 인물을 선택·참조 적용·복원하는 기능. W04 일괄 생성·W05 영상도 아직 미구현.",
-      "lastReviewedAt": "2026-11-20T11:15:12.667Z"
+      "lastReviewedAt": "2026-11-20T11:24:21.329Z"
     },
     {
       "task_id": "AIF-20261118-W01z",
