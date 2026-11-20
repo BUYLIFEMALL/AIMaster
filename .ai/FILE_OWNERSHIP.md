@@ -702,3 +702,4 @@ WS-IDLE-SNAPSHOT-EDIT-PRIORITY-LAP A1 CC-WORKSPACE-01: Master msg_76ddcadd61fc. 
 
 WS-IDLE-SNAPSHOT-EDIT-PRIORITY-LAP A1 점유 해제 CC-WORKSPACE-01: 관측 사례 6bd74706e, 기록 71df80fee. 제품 무변경. Mac 검수 대기.
 MOV-SHOTS-IG-CONFIG-ID CC-MOVIE-01: 주인님 채팅 승인 「진행해」, Master 알림 msg_90b9e376c854. shots/src/lib/instagram/client.ts·connectError.ts(새)·src/lib/actions/instagram.ts·src/lib/apiKeys.ts·src/types/database.types.ts·src/app/api/instagram/callback/route.ts·src/app/(dashboard)/settings/page.tsx·src/app/(dashboard)/scripts/[id]/page.tsx·tests/igConnect.test.mjs(새)·docs. DB 허용값 SQL은 Master 번호 예약 후.
+MOV-SHOTS-IG-CONFIG-ID A2 CC-MOVIE-01: Master msg_c2089e128876(맥 msg_7bfadfa95f2b). 추가 범위 shots/src/lib/actions/settings.ts·src/components/candidates/PostingSection.tsx·src/components/settings/InstagramConnectNotice.tsx(새)·settings page, docs/PLAN_20261120_OAUTH_STATE.md(설계만). 빌드 재실행·배포 없음.
