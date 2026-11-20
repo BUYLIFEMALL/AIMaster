@@ -673,4 +673,4 @@ alter table public.music_track_remix_variants
 - **늦은 writer 회귀**: 만료 뒤 B가 넘겨받아 완료한 다음 A가 같은 결과로 이어 달림 / B 승격 직후 A가 끼어듦 — 둘 다 A insert 0, A의 DB 시도는 자기 토큰 조건뿐이고 0행, B 파일 그대로(덮어쓰기 금지 저장소 대역이 같은 경로 두 번 쓰기를 잡음), B 표시·완료 상태 그대로.
 - **제공자 연장 응답**: `requestExtend` → `accepted(taskId)` / `rejected`(분명한 거절) / `uncertain`(예외·시간 초과·5xx·번호 없는 accepted·형식 이상). **불확실은 완료로 확정하지 않고 영속 표시(증거) 유지, 재요청·추가 쓰기 0**(`request_uncertain`, 끝 `marker_kept`). 분명한 거절만 완료 1(`request_rejected`). 전에는 예외를 완료로 처리했다.
 - 시험 `music/tests/remixSaveFlow.test.mjs` 19→26(스냅샷 5종, 격리 경로, 늦은 writer 2경우, 연장 불확실 4종, 분명한 거절). 일부러 망가뜨린 5종(스냅샷 확인 없음·task 비교 누락·경로 토큰 없음·불확실 연장 완료·거절을 불확실 취급) 모두 잡음.
-- 검사: music 221+11, tsc 0, eslint 0. 제품 코드 연결 0, 운영·Lab·유료·배포 0.
+- 검사: music 221+11, tsc 0, eslint 0(첫 커밋 6d520791a에 시험 파일 미사용 인자 1건 → 다음 커밋에서 정정). 제품 코드 연결 0, 운영·Lab·유료·배포 0.

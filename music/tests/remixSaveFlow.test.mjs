@@ -319,7 +319,7 @@ test("격리 경로 — 경로에 처리 토큰이 들어가 같은 리믹스·h
 test("늦은 writer — 잠금이 만료돼 B가 넘겨받은 뒤 옛 소유자 A가 이어 달려도 B의 기존·새 파일을 덮지 않고 insert·DB 쓰기 0", async () => {
   // 덮어쓰기 금지 저장소 대역: 같은 경로를 두 번 쓰면 실패(시험이 잡음)
   const store = new Map();
-  const persistInto = (owner) => async (path, src) => {
+  const persistInto = (owner) => async (path) => {
     assert.ok(!store.has(path), `덮어쓰기 시도: ${path}`);
     store.set(path, owner);
     return `https://store/${path}`;
