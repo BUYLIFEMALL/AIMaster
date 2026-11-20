@@ -594,3 +594,4 @@ WS-COLLABPOLL-LOCAL-MEASURE A3 CC-WORKSPACE-01: Master msg_62f2dacd7a04. ai-work
 ECOM-ORDER-QUICKRANGE CC-ECOM-01: 주인님 「진행해」(개선 목록 무비용). shop-order-report/src/lib/report/quickRange.ts(새)·tests/quickRange.test.mjs(새)·src/app/(dashboard)/report/page.tsx(버튼 한 줄)·AGENTS·백로그만. 배포·push 없음. 2026-11-20 시작.
 
 WS-COLLABPOLL-LOCAL-MEASURE A3 점유 해제 CC-WORKSPACE-01: d3e7616b3(측정 시험·IMPROVEMENTS 조사 기록). 제품 코드 무변경. Master 검수 대기.
+MOV-GIF-FIXED-CANVAS CC-MOVIE-01: Master 배정 msg_bd539c64c05c. video-to-gif/lib/gifArgs.ts·lib/gifArgs.test.ts·components/ConverterWorkspace.tsx(GIF 필터만). 렌더러·버전·ZIP·빌드·배포 없음.
