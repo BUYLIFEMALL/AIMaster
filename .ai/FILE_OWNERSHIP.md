@@ -606,3 +606,4 @@ MOV-GIF-FIXED-CANVAS CC-MOVIE-01 해제: 코드 389a12a07, 결과 84e4c412a, 대
 MOV-GIF-FIXED-CANVAS 보완 CC-MOVIE-01: Master msg_1c265c0e465d(맥 msg_ff54c6481473). video-to-gif/lib/gifArgs.ts·lib/gifArgs.test.ts·components/ConverterWorkspace.tsx(영상 정보 저장 조건만), .ai/results/MOV-GIF-FIXED-CANVAS-wasm-check.mjs(종료코드). 버전·렌더러·빌드·배포 없음.
 
 WS-IDLE-SNAPSHOT-SKIP A1 점유 해제 CC-WORKSPACE-01: 81a4192b9(pages.ts·새 idleSnapshotSkip.test.ts·IMPROVEMENTS). collabPollPerfDiag.test.ts는 수정 없이 전후 계측에만 사용. 운영·빌드·배포 없음. CX-QA-01 검수 대기.
+ECOM-LABEL-ZOOM CC-ECOM-01: 자체 착수(Master msg_6a40b9e8eef0 「다음 승인된 로컬 작업 계속」, 백로그 「라벨 미리보기 확대·축소」). seller-label-docs/src/components/label/LabelTool.tsx 미리보기 부분·src/lib/label/zoom.ts(새)·tests/zoom.test.mjs(새)·백로그·AGENTS만. 인쇄 출력·라벨 배치 계산 불변, 배포·push 없음. 2026-11-20 시작.
