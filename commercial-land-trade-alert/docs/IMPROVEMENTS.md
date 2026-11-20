@@ -1,5 +1,9 @@
 # 개선사항 기록 — 상업용지·토지 실거래가 레이더 (`commercial-land-trade-alert`)
 
+## 2026-11-21 [역할: realty] Claude(RealEstate) — 카카오 연결 저장 실패 원문 비노출 (**미배포 대기**, Master `msg_1d2544655d4d`·`msg_b447ae5405df`, Mac `msg_86d444dec4c0` 로컬 후보 수락)
+- `api/kakao/callback/route.ts`: 연결 계정 저장(`saveMemberAccount`)의 반환 오류·예외(reject/throw) 모두 고정 안내 「카카오 연결 정보를 저장하지 못했어요. 잠시 뒤 「카카오 연결하기」를 다시 눌러 주세요.」로 설정 화면 redirect — DB 오류 원문이 주소·화면에 나가지 않음. 저장 구간만 내부 try, 정상·동의 누락·권한·공급자(토큰) 오류 분기·쿠키 정리·순서 그대로. A1 `24962777b`, A2 `64f2c76da`.
+- 시험: `tests/kakaoCallbackSaveError.test.mjs`(구조) + `tests/kakaoCallbackGet.test.mjs`(모의 의존성으로 실제 GET 호출 7개 — 반환 오류·비동기 reject·동기 throw 원문 비노출, 쿠키 정리, 다른 분기 유지), 전체 94/94, tsc 0, build 0. 실제 카카오 계정·운영 미검증, 공급자 오류 문구 원문 전달은 별도 범위. 다음 배포 때 함께(단독 배포 없음).
+
 ## 2026-11-20 [역할: realty] Claude(RealEstate) — Next.js 보안 패치 16.4.2 → 16.4.6 (**미배포 대기**, 주인님 「진행해」)
 - `3c823239c`: `next`·`eslint-config-next` 16.4.6 고정, `package.json`·`package-lock.json`만. `npm audit --omit=dev` 0건(전: moderate 7개 공지 ≤16.4.4), tsc 0, 시험 84/84, `npm run build` 2회 모두 `SecurityFatalError` 없이 통과. 조사 `.ai/results/RE-NEXT-UPGRADE-READBACK-CC-REALTY-01.md`. 다음 배포 때 함께(이것만으로 따로 배포하지 않음).
 
