@@ -579,3 +579,5 @@ WS-COLLABPOLL-LOCAL-MEASURE A1 CC-WORKSPACE-01: Master msg_d5c28b92e40d. 새 ai-
 MOV-GIF-V4-EMPTY-OUTPUT A2 CC-MOVIE-01 해제: e5c092a3f (tsc 0·gifArgs 8/8·lib 49/49, 실제 ffmpeg GIF 격리 확인, 임시 파일 삭제).
 
 WS-COLLABPOLL-LOCAL-MEASURE A1 점유 해제 CC-WORKSPACE-01: 측정 시험 커밋(COLLAB_PERF=1일 때만). 제품 코드 무변경. Master 검수 대기.
+
+WS-COLLABPOLL-LOCAL-MEASURE A2 CC-WORKSPACE-01: Master msg_adabfdbabc93. ai-work-workspace/tests/integration/collabPollPerfDiag.test.ts(같은 프로세스 중첩·별도 프로세스 중첩·무부하 비교, COLLAB_PERF=1일 때만) + IMPROVEMENTS 기록 한 줄(미리보기 A2 Mac 국소 PASS). 제품·운영·설치·빌드·배포 없음.
