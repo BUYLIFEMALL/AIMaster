@@ -847,6 +847,7 @@ Master 마지막 실제 점검: 2026-11-21 03:02:27 KST · Workspace 확정 착�
 - 03:14 Realty A3 고정 로그 보완 전달 msg_8147cd5d0d55. SNS A2 독립 재검수 전달 msg_2c8711e6ff3b 및 Mac 착수 msg_7d48a439051c.
 - 03:15 SNS U5b-1 A2 Mac 독립 정적 PASS msg_cf85c5052b1d. 합성 request_key 격리 후보만 수락. A2의 후보 변경 0쓰기 재시도 및 합성 no_send 우선과 W00 C9b/I13·C1 최종 계약 차이를 후속에서 정합. 독립 SQL 실행 및 운영 없음.
 - 03:16 Realty A3 msg_438e62b58590, 상가 8dafb1641·매물 알림 fb0bf0fa4. Master 두 diff에서 고정 이벤트를 확인했고 작성자 권한 거절 0호출·0쓰기, 전체 107/107·154/154 및 tsc 근거로 로컬 수락. 기존 미배포 대기 유지, 실거래 AI 보류.
+- 03:16 SNS 기존 담당에게 W00 후속 판정안 요청 msg_29f5eb9b1933. C9b/I13·C1 및 request_key 등록·잠금 도입 순서만 결정안으로 회수 예정.
 
 
 ## 주인님께 한 번에 드리는 요청
