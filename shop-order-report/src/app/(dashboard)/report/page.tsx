@@ -11,7 +11,8 @@ import { MARKETS, marketLabel, type MarketId } from "@/lib/orders/markets";
 import { MARKET_FEES } from "@/lib/marketFees";
 import { writeWorkbook } from "@/lib/exportSheet";
 import { saveBlob } from "@/lib/download";
-import { QUICK_RANGES, quickSelect, validSpan } from "@/lib/report/quickRange";
+import { dateBounds, quickSelect, validSpan } from "@/lib/report/quickRange";
+import { QuickRangeBar } from "@/components/report/QuickRangeBar";
 
 const PERIODS: { id: Period; label: string }[] = [
   { id: "day", label: "일별" },
@@ -59,6 +60,7 @@ export default function ReportPage() {
   const { from, to } = range;
   // 빠른 선택 기준일 — 실제 날짜만(옛 잘못된 날짜 줄은 기준에서 뺌, 날짜 API 예외 없음)
   const span = useMemo(() => validSpan(lines.map((l) => l.orderedAt)), [lines]);
+  const bounds = dateBounds(span, from, to);
   const [period, setPeriod] = useState<Period>("day");
 
   const scoped = useMemo(() => inRange(lines, from, to), [lines, from, to]);
@@ -93,19 +95,13 @@ export default function ReportPage() {
       <section className="slw-card mb-4 flex flex-wrap items-end gap-3 p-4 print:hidden">
         <label className="block">
           <span className="slw-label">시작일</span>
-          <input type="date" className="slw-field" value={from} min={first} max={last} onChange={(e) => dispatch({ type: "from", value: e.target.value })} />
+          <input type="date" className="slw-field" value={from} min={bounds.min} max={bounds.max} onChange={(e) => dispatch({ type: "from", value: e.target.value })} />
         </label>
         <label className="block">
           <span className="slw-label">끝일</span>
-          <input type="date" className="slw-field" value={to} min={first} max={last} onChange={(e) => dispatch({ type: "to", value: e.target.value })} />
+          <input type="date" className="slw-field" value={to} min={bounds.min} max={bounds.max} onChange={(e) => dispatch({ type: "to", value: e.target.value })} />
         </label>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="기간 빠른 선택">
-          {QUICK_RANGES.map((r) => (
-            <button key={r.id} type="button" aria-pressed={range.quick === r.id} className={range.quick === r.id ? "slw-primary" : "slw-btn"}
-              onClick={() => dispatch({ type: "quick", id: r.id, first: span.first, last: span.last })}>{r.label}</button>
-          ))}
-          <span className="self-center text-[11px] text-slate-500">{span.last ? `기준 ${span.last}(마지막 주문일)` : "기준 날짜 없음(전체만)"}</span>
-        </div>
+        <QuickRangeBar span={span} quick={range.quick} onPick={(id) => dispatch({ type: "quick", id, first: span.first, last: span.last })} />
         <div className="flex gap-1.5">
           {PERIODS.map((p) => (
             <button key={p.id} type="button" className={period === p.id ? "slw-primary" : "slw-btn"} onClick={() => setPeriod(p.id)}>{p.label}</button>

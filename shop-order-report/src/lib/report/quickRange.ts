@@ -81,3 +81,18 @@ export function quickSelect(s: RangeState, a: RangeAction): RangeState {
   if (a.type === "from") return { ...s, from: a.value, quick: null };
   return { ...s, to: a.value, quick: null };
 }
+
+/** 버튼을 쓸 수 있는지 — 실제 날짜가 하나도 없으면 「전체」만(A3). 표시·키보드(disabled)·눌림을 같은 값으로 맞춘다. */
+export function quickEnabled(id: QuickRangeId, span: { last: string }): boolean {
+  return id === "all" || isRealDay(span.last);
+}
+
+/**
+ * 날짜 칸의 min/max(A3). 기본은 올린 주문의 실제 첫·마지막 날짜이고, 지금 고른 시작·끝일이 그 밖이면(예: 주문 없는 지난달)
+ * 그 날짜까지 넓혀 칸이 「범위 밖」으로 막히지 않게 한다. 필터 의미(inRange)는 그대로. 실제 날짜가 없으면 undefined(제한 없음).
+ */
+export function dateBounds(span: { first: string; last: string }, from: string, to: string): { min?: string; max?: string } {
+  const days = [span.first, span.last, from, to].filter(isRealDay);
+  if (!days.length) return {};
+  return { min: days.reduce((a, b) => (b < a ? b : a)), max: days.reduce((a, b) => (b > a ? b : a)) };
+}
