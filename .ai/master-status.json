@@ -6982,24 +6982,23 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-20T06:31:27.260Z",
+      "at": "2026-11-20T07:01:44.565Z",
       "timezone": "Asia/Seoul",
-      "trigger": "15:30 Orca 정기 점검 msg_66bc83b9e568",
-      "scope": "15:02 이후 보고·전체 및 카테고리 잔여/승인/미배포·점유·Git 인계 증분·Controller CHECKPOINT/ownerCoverage·Master 요청함",
+      "trigger": "16:00 Orca 정기 점검 msg_268722077af4",
+      "scope": "15:31 이후 Orca 결과·잔여/승인/미배포·점유·Git 결과/인계 증분·Controller CHECKPOINT/ownerCoverage·Master 요청함",
       "evidence": [
-        "Controller revision 18·체크포인트 356·담당 12·잔여 32는 이전 스냅숏. 담당 회신·수락·점유·승인으로 대조했고 Master 요청함 신규 0.",
-        "영상 GIF e5c092a3f Mac 격리 8/8·독립 9/9 수락. 사용자 빌드 1회 승인 msg_2bdbd871bad2, Vercel 동시 실행 0 확인을 조건으로 단일 순번 전달 msg_5611c8a88d04. 버전 준비 fa1070e46 확인, READY·실브라우저 미확인.",
-        "블로그 T03 승인된 master push 1회 완료 보고 msg_f3086e2f0d87. 신규 접수 열어 둠. Render 새 /health 및 이전 인스턴스 종료, 다음 작업 정상 여부 미확인. T08 도구 거부 상태 유지.",
-        "Workspace 30523f97d Mac HTTP 대역 5/5 국소 수락·기록 c5eaabb5c. 운영·DB/Storage 독립 통합은 미실행. collabPoll bba417ead 로컬 1,004회 약 1.5초, 같은/별도 프로세스 중첩 A2 배정·점유 확인.",
-        "이커머스 쿠팡 권한 대역 5/5·Mac 정적 수락, 빌드 1회 승인 대기. 고지 8163ceff9 Mac 24/24이나 가짜 경로·분석 예외 보완 진행 msg_b50627a82b15. 의존성 4개는 배포 순번 대기.",
-        "음악 a27b58c5f 독립 102/102+10/10 수락, 작성자 로컬 PostgREST 7/7과 구분. W2/W3 미연결 구현 배정 msg_480afc5f019f. SNS OpenAI 1dac686ac 독립 40/40 수락·운영 미배포. 영상 공급자 읽기 조사 배정 msg_9e4ccb1cb54e, 실생성은 사용자 동행.",
-        "부동산 ab28b259 Mac 72/72+25/25 국소 수락·06adfffc7 기록. 일반/후보 모드 늦은 응답의 초기화 보완, 동일 후보 A→B 실제 브라우저 미실행. 실거래/상가 의존성 다음 배포 동행.",
-        "B2B 0077 새 Sub 주소 전달에 대한 수락·SHA 미수신. Front 후보 URL·AG 실화면 조건·Mac 로그인 제어 반환 미확인. Support 직접 지시 전담 유지. Git 인계/결과 증분 확인, 타 세션 HANDOFF 수정 및 AG 결과 삭제 미인수."
+        "Controller revision 18/356의 12역할 커버리지와 CHECKPOINT 대조. 원천 스냅숏이 이전이라 최신 활동은 Orca·Git·점유 기준. Master 요청함 0. Git 증분 20개 경로 및 HANDOFF 수정·AG 결과 삭제는 작성자 소유로 보존.",
+        "영상 GIF v1.34 담당 READY dpl_8V2R6kb81x29Qhn5YcGZ4qvLNZoE, 웹·확장·DB 일치, 운영 합성 2종 변환 성공(msg_961e224ab25e). 후속 같은 WASM 로컬에서 크기 변경 뒤 그림 깨짐 확인, 고정 캔버스 브라우저 수정만 배정(msg_bd539c64c05c). ILV→원스톱→Shots 로컬 슬롯 대기.",
+        "Workspace 계측 fbc9bc59f·d3e7616b3: 가져오기 뒤 재색인 및 유휴 스냅숏 반복의 이벤트 루프 지연 확인, 운영 504 인과 미확정. 최신 가시성 및 반복 생략 후보 배정·점유 1c3e70301. 강의 미리보기 국소 수락, 운영 미연결.",
+        "이커머스 고지 도구 fdf9c6b0 Mac 27/27 수락 및 48aec7762 기록. 주문 리포트 57b0ab51 독립 14/14, 유효 날짜 없음·입력 경계 추가 전달 msg_fc5131f822d4. 쿠폰 문구 착수, 쿠팡 권한 빌드 1회 승인 대기·HEIC 확인 사용자 보류.",
+        "음악 7d6ad764d Mac 207/207 국소 수락, 응답 매핑 W6 미연결 배정 msg_7f3c20bb9a66. SNS OpenAI 미배포 검수, 영상 공식 문서 정리. xAI 공유 키 계약 불일치, 문서·초안 62d064f39 확인, 마이그레이션 등록·적용·키 변경 없음.",
+        "부동산 매물 알림 실화면 예약 2시간→하루 1회 사용자 결정 msg_dcfa8213730f, 뉴스 1회 유지. 등록 폼 A→B 실제 미검증·미배포. B2B 0077 파일은 592b7484a 그대로, Sub 전달 이후 새 커밋 대기. Front 실화면 격리 주소·AG 최신 수락·Mac 장비 제어 반환 미확인, Support 직접 전담 유지.",
+        "블로그 T03 push 완료, 접수 열림. Render 기존 관측 결과 회수 1회 전달 msg_e6920cad0ca4, 실제 READY·로그·후속 DB 미확인. T08 기존 도구 차단 유지."
       ],
-      "judgment": "GIF 배포는 별도 사용자 승인 1회만 적용. 나머지는 국소 수락과 실제 운영을 분리.",
-      "nextAction": "GIF READY·운영 합성 변환, T03 Render 전환, 0077 수락, Workspace A2 측정 및 보완 검수 회수.",
+      "judgment": "GIF v1.34 운영 합성 수락 범위와 후속 화질 이상을 구분. 추가 운영·빌드·공유 DB·유료 실행 승인 없음.",
+      "nextAction": "GIF 고정 캔버스·Workspace 스냅숏·주문 기간 후보 및 음악 W6 검수, 기존 Render 결과와 0077 담당 응답 회수.",
       "unverified": [
-        "배포 READY와 실제 브라우저, Render 로그·컷오버, 0077 적용, Front/AG 실물, 운영 DB 및 AI 호출, 타 세션 삭제/수정의 작성 의도."
+        "Render 전환과 DB 사후 읽기, GIF 실제 녹화/내 PC 및 고정 캔버스 운영, Workspace 504 인과, 0077 실행, Front/AG 실물, 음악 및 SNS 실제 API."
       ]
     },
     "notifications": [
