@@ -6,12 +6,12 @@
     {
       "task_id": "AIF-20261118-W02",
       "owner": "CC-SNS-01",
-      "status": "running",
-      "delivery": "acknowledged",
+      "status": "reviewing",
+      "delivery": "sent",
       "title": "AI Influencer W02 작업 원장·멱등·예산·공급자 계약",
-      "next": "맥미니 A17 검수 msg_cbd4b60f173c. 미확인 후보와 검증 식별자 점유 분리, 서버 검증 등록과 충돌 기록의 동시 반영을 A18 msg_7747ad6b70b4로 전달, SNS 착수 msg_61fc672087e8. 수정본·재검수 대기. W03 선행 유지.",
+      "next": "SNS A18 문서 msg_532906c3c603 접수, 맥미니 독립 검수 msg_a5cc1c87a989 전달. 조회 후보와 권위 있는 접수 ID 등록의 분리, 무효화 및 충돌 기록의 원자성 대조 대기. W03 선행 유지.",
       "evidence": "CMD-20261120-021 / msg_e4a421c75897 / msg_d548364617e9 / msg_4c5f8d113b69 / msg_efea15ab3414 / msg_510994f44712 / msg_1193d697cb36 / msg_8140812447b4 / msg_a44df45a1ce2 / msg_c6033926fb7c / msg_791600a368cc / msg_f473893d2825 / msg_57e629203c27 / msg_c3836fa36e48 / msg_3e36fa0f1b40 / msg_e1a9171061c8 / msg_0b524b22fad9 / msg_3f0c55dcda88 / msg_446bdb0e95df",
-      "sha": "286a74a76",
+      "sha": "8a08ef525",
       "reviewer": "CX-QA-01",
       "scopeRef": "docs/analysis-ai-influencer-20261118/W00_BASELINE.md",
       "lastReviewedAt": "2026-11-20T12:32:23Z"
