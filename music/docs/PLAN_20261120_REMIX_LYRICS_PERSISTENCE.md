@@ -759,3 +759,11 @@ alter table public.music_track_remix_variants
 - 보존: 요청 1번·재시도 0·로그 0, 기존 경주(Promise.race) 경계·본문 계약 거절 그대로.
 - 시험 35→42: 정확 경계(fetch 지점 1000=uncertain·999/999.999=정상, 본문 지점 1000=uncertain·999=정상, 거절 본문도 제한 넘기면 채택 안 함), 시작 시각이 0이 아닌 시계, 실제 동기 블로킹 반례(fetch 안·본문 읽기 안에서 80ms 막음, 제한 20ms → uncertain, 요청 1번)와 대조(5ms 막음·제한 500ms → 정상), 제한을 넘긴 응답은 본문 읽기 0번. 변형 5종(지점 1 제거·지점 2 제거·>로 경계 제외·시작 0 고정·주입 시계 무시) 모두 잡음 — 지점 1 제거는 처음엔 지점 2가 같은 경우를 잡아 결과가 같아 안 잡혔고, 「넘긴 뒤 본문 미읽기」 시험을 더해 구별.
 - 검사: music 359+18, tsc 0, eslint 0, 제어 문자 0. 운영/API/빌드 0.
+
+## 결과 파일 저장 어댑터 (2026-11-20, Master `msg_9fa61d93ee15`, W4 `90b81ae4a` Mac 49/49 수락) — 미연결
+- 새 파일 `music/lib/remixPersist.ts` `persistRemixAsset`·`makeRemixPersist`(흐름 `deps.persist` 모양): 운영 업로더 `persistSunoAssetToStorage`(upsert:true, 실패 시 임시 주소)와 30일 정리 코드에 연결하지 않음.
+- 경로 계약 `parseRemixTokenPath`: `{user}/remix/{remix}/h{hop}-{토큰}-{i}.{mp3|jpg}`만(토큰 = TOKEN_PATTERN, 조각 안전 글자) — 옛 토큰 없는 형식·경로 조작 거절. 원본 주소는 `isHttpsUrl`. 둘 다 아니면 예외(원본 받기·업로드 0, 흐름은 승격 전이라 내 잡기 잠금 해제).
+- 업로드는 `upsert:false` 1번. 결과: stored(공개 주소) / fallback_source(원본 실패·시간 초과 → 지금처럼 임시 주소) / too_large(50MB 초과 — 프로젝트 한도, 업로드 0) / upload_uncertain(예외·코드 없는 오류·5xx → 그 파일을 가리키지 않고 임시 주소, 재시도 0) / upload_rejected(413·400·403 → 임시 주소). **같은 경로 409 = 예외(exists)** — 덮어쓰지 않고 멈춤. 로그 0, 예외 문구에 경로·주소 없음.
+- 시험 `music/tests/remixPersist.test.mjs` 14개(덮어쓰기를 거부하는 가짜 저장소, upsert:false 강제 확인): 경로 계약 12 거절, 형식 거절, 성공, 원본 실패 5종, 50MB 경계, 미확정 5종, 확정 거절 3종, 덮어쓰기 금지, 토큰별 경로, 로그 0, 흐름 연결 4(성공 → 토큰 경로 주소 / 원본 실패·업로드 미확정 → 임시 주소 / 기존 파일 있으면 승격 전 멈춤·잠금 해제·insert 0·기존 파일 그대로 / 늦은 writer B 파일 그대로). 변형 10종 중 9종 잡음(시간 제한 제거는 취소로 실행 실패), 「원본 실패에 예외」는 같은 try의 catch가 임시 주소로 바꿔 동작이 같은 변형.
+- 후속(이번 범위 밖): 30일 정리에 리믹스 폴더 지우기(토큰 경로·미확정 업로드가 남긴 파일), 실제 저장소 응답 코드(409·413 등)·실제 Suno 호스트 확인.
+- 검사: music 373+18, tsc 0, eslint 0, 제어 문자 0, 제품 코드에서 부르는 곳 0. API·운영·DB·유료·배포 0.
