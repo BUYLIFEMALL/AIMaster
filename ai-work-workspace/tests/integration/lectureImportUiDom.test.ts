@@ -12,6 +12,7 @@ type Call = { name: string; params: any };
 const calls: Call[] = [];
 let answer: (name: string, params: any) => unknown = () => ({});
 const opened: string[] = [];
+const uploads: string[] = [];
 
 vi.mock('../../src/litpage/web/lib/api.ts', () => {
   class ApiError extends Error {
@@ -25,11 +26,15 @@ vi.mock('../../src/litpage/web/lib/api.ts', () => {
   }
   return {
     ApiError,
+    clientId: 'test-client',
     api: async (name: string, params: any) => {
       calls.push({ name, params });
       return answer(name, params);
     },
-    uploadFile: async (_file: File, name: string) => ({ url: `/files/f1/${name}`, name }),
+    uploadFile: async (_file: File, name: string) => {
+      uploads.push(name);
+      return { url: `/files/f1/${name}`, name };
+    },
   };
 });
 
@@ -66,8 +71,15 @@ const committed = (o: Record<string, unknown> = {}) => ({
 
 let host: HTMLDivElement;
 let root: Root;
-const $ = (sel: string) => host.querySelector(sel) as HTMLElement | null;
-const btn = (id: string) => $(`[data-testid="${id}"]`) as HTMLButtonElement;
+const mounted: { host: HTMLDivElement; root: Root }[] = [];
+let $ = (sel: string) => host.querySelector(sel) as HTMLElement | null;
+let btn = (id: string) => $(`[data-testid="${id}"]`) as HTMLButtonElement;
+/** 지금 조작할 탭(패널)을 바꾼다 — 탭 두 개 경합 시험용 */
+const useTab = (h: HTMLDivElement) => {
+  host = h;
+  $ = (sel: string) => h.querySelector(sel) as HTMLElement | null;
+  btn = (id: string) => $(`[data-testid="${id}"]`) as HTMLButtonElement;
+};
 const count = (name: string) => calls.filter((c) => c.name === name).length;
 const last = (name: string) => [...calls].reverse().find((c) => c.name === name)?.params;
 const tick = async (ms = 0) => {
@@ -96,28 +108,36 @@ async function choose(el: Element | null, value: string) {
 }
 
 /** 패널을 그리고 tile 타일을 누른 뒤 파일을 고른다 */
-async function openWith(tile: string, file: File, opts: { tableId?: string } = {}) {
+let settingsVersion = 1;
+/** fetchRecords 응답: 서버의 최신 회원 설정(공간별 강의 일정 표) */
+const settingsRecordMap = (map: Record<string, string> | null) => ({
+  __version__: 3,
+  user_settings: { u1: { value: { value: { id: 'u1', version: settingsVersion++, settings: map ? { aww_lecture_schedule_db: map } : {} }, role: 'editor' } } },
+});
+async function openWith(tile: string, file: File | File[], opts: { tableId?: string; keepSettings?: boolean } = {}) {
   const { ImportPanel } = await import('../../src/litpage/web/features/import/ImportPanel.tsx');
   const { useSession } = await import('../../src/litpage/web/lib/store/session.ts');
   const { records } = await import('../../src/litpage/web/lib/store/records.ts');
   useSession.setState({ spaceId: 's1', userId: 'u1' } as any);
-  records.mergeServer('user_settings', 'u1', { id: 'u1', version: Date.now(), settings: opts.tableId ? { aww_lecture_schedule_db: { s1: opts.tableId } } : {} } as any, 'editor');
+  if (!opts.keepSettings) records.mergeServer('user_settings', 'u1', { id: 'u1', version: settingsVersion++, settings: opts.tableId ? { aww_lecture_schedule_db: { s1: opts.tableId } } : {} } as any, 'editor');
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
+  mounted.push({ host, root });
+  useTab(host);
   await act(async () => {
     root.render(createElement(ImportPanel, {}));
   });
   await click($(`[data-source="${tile}"]`));
   await tick(); // pick()의 setTimeout(파일 창 열기)
   const input = $('input[type=file]') as HTMLInputElement;
-  Object.defineProperty(input, 'files', { value: [file], configurable: true });
+  Object.defineProperty(input, 'files', { value: Array.isArray(file) ? file : [file], configurable: true });
   await act(async () => {
     input.dispatchEvent(new Event('change', { bubbles: true }));
   });
 }
 const lectureCsv = () => new File(['강의명,날짜,장소\nA,2026-12-01 10:00,1관\nB,2026-12-02 10:00,2관\n'], 'lectures.csv', { type: 'text/csv' });
-async function openLecture(opts: { tableId?: string } = {}) {
+async function openLecture(opts: { tableId?: string; keepSettings?: boolean } = {}) {
   await openWith('lecture', lectureCsv(), opts);
   await waitFor(() => !!$('[data-testid="lecture-import"]'), '강의 일정 화면');
 }
@@ -130,6 +150,7 @@ describe('강의 일정 가져오기 화면(jsdom)', () => {
   beforeEach(() => {
     calls.length = 0;
     opened.length = 0;
+    uploads.length = 0;
     localStorage.clear();
     answer = (name) => {
       if (name === 'previewCsv') return csvPreview;
@@ -140,8 +161,10 @@ describe('강의 일정 가져오기 화면(jsdom)', () => {
   });
   afterEach(async () => {
     vi.restoreAllMocks();
-    if (root) await act(async () => root.unmount());
-    host?.remove();
+    for (const m of mounted.splice(0)) {
+      await act(async () => m.root.unmount());
+      m.host.remove();
+    }
   });
 
   it('강의 일정 타일 → CSV 선택: 머리줄만 읽고 강의 일정 화면을 연다(쓰기·미리보기 호출 없음, 저장 꺼짐)', async () => {
@@ -277,7 +300,8 @@ describe('강의 일정 가져오기 화면(jsdom)', () => {
     expect(count('commitLectureImport')).toBe(1);
   });
 
-  it.each(['preview_expired', 'preview_invalid', 'table_changed', 'table_exists'])('다시 미리보기해야 하는 거절(%s): 표식을 버려 같은 표식으로 다시 못 보낸다', async (code) => {
+  // table_exists는 표식을 버린 뒤 대상 표를 다시 찾는다 — 아래 A2 시험들이 따로 확인한다
+  it.each(['preview_expired', 'preview_invalid', 'table_changed'])('다시 미리보기해야 하는 거절(%s): 표식을 버려 같은 표식으로 다시 못 보낸다', async (code) => {
     const { ApiError } = (await import('../../src/litpage/web/lib/api.ts')) as any;
     answer = (name) => {
       if (name === 'previewCsv') return csvPreview;
@@ -326,11 +350,123 @@ describe('강의 일정 가져오기 화면(jsdom)', () => {
     expect(last('commitLectureImport').target).toEqual({ kind: 'table', blockId: 'tbl-exist' });
   });
 
-  it('강의 일정 타일에 CSV가 아닌 파일: 오류로 멈추고 미리보기·저장을 부르지 않는다', async () => {
-    await openWith('lecture', new File(['# 제목'], 'note.md', { type: 'text/markdown' }));
+  it.each([
+    ['CSV가 아닌 파일', () => [new File(['# 제목'], 'note.md', { type: 'text/markdown' })]],
+    ['지원하지 않는 형식', () => [new File(['x'], 'photo.png', { type: 'image/png' })]],
+    ['CSV 두 개', () => [lectureCsv(), new File(['a,b\n1,2\n'], 'more.csv', { type: 'text/csv' })]],
+    ['CSV + 다른 파일', () => [lectureCsv(), new File(['# 제목'], 'note.md', { type: 'text/markdown' })]],
+  ])('강의 일정 타일에 %s: 올리기 전에 멈춘다(uploadFile 0회·서버 호출 0회)', async (_label, files) => {
+    await openWith('lecture', files());
     await waitFor(() => $('.nc-import-drop')?.getAttribute('data-state') === 'error', '오류 화면');
+    expect(uploads).toEqual([]);
     expect(calls.map((c) => c.name)).toEqual([]);
     expect($('[data-testid="lecture-import"]')).toBeNull();
+  });
+
+  it('강의 일정 타일에 CSV 하나: 그 파일만 한 번 올린다', async () => {
+    await openLecture();
+    expect(uploads).toEqual(['lectures.csv']);
+  });
+
+  it('탭 두 개 경합: 먼저 저장한 탭이 표를 만들면, 늦은 탭은 table_exists 뒤 최신 설정의 그 표로 바꾸고 새 미리보기 뒤에만 그 표에 저장한다', async () => {
+    const { ApiError } = (await import('../../src/litpage/web/lib/api.ts')) as any;
+    let serverTable: string | null = null; // 서버의 이 공간 강의 일정 표
+    answer = (name, params) => {
+      if (name === 'previewCsv') return csvPreview;
+      if (name === 'previewLectureImport') return previewOk({ token: `tok-${calls.filter((c) => c.name === name).length}` });
+      if (name === 'fetchRecords') return { recordMap: settingsRecordMap(serverTable ? { s1: serverTable } : null) };
+      if (name === 'commitLectureImport') {
+        if (params.target.kind === 'new') {
+          if (serverTable) throw new ApiError('이미 강의 일정 표가 있습니다.', 409, { code: 'table_exists' });
+          serverTable = 'tbl-b';
+          return committed({ written: { rows: 1, tableId: 'tbl-b', createdTable: true } });
+        }
+        return committed({ written: { rows: 1, tableId: params.target.blockId, createdTable: false } });
+      }
+      return {};
+    };
+    await openLecture();
+    const tabA = host;
+    await doPreview();
+    await openLecture({ keepSettings: true });
+    const tabB = host;
+    await doPreview();
+    // B가 먼저 저장 — 새 표
+    await click(btn('lecture-commit-btn'));
+    await waitFor(() => !!$('[data-testid="lecture-committed"]'), 'B 저장');
+    // A가 늦게 저장 — table_exists
+    useTab(tabA);
+    await click(btn('lecture-commit-btn'));
+    await waitFor(() => !!$('[data-testid="lecture-target-note"]'), 'A 대상 전환 안내');
+    expect(calls.filter((c) => c.name === 'fetchRecords').map((c) => c.params.requests.map((r: any) => `${r.pointer.table}:${r.pointer.id}`))).toEqual([['user_settings:u1']]);
+    expect(btn('lecture-commit-btn').disabled).toBe(true);
+    await click(btn('lecture-commit-btn'));
+    expect(count('commitLectureImport')).toBe(2); // 새 미리보기 전에는 0회 추가
+    expect($('[data-testid="lecture-committed"]')).toBeNull();
+    // A 두 번째 미리보기·저장은 B가 만든 표로
+    await doPreview();
+    expect(last('previewLectureImport').target).toEqual({ kind: 'table', blockId: 'tbl-b' });
+    expect(btn('lecture-commit-btn').disabled).toBe(false);
+    await click(btn('lecture-commit-btn'));
+    await waitFor(() => !!$('[data-testid="lecture-committed"]'), 'A 저장');
+    expect(calls.filter((c) => c.name === 'commitLectureImport').map((c) => c.params.target)).toEqual([
+      { kind: 'new' },
+      { kind: 'new' },
+      { kind: 'table', blockId: 'tbl-b' },
+    ]);
+    expect(last('commitLectureImport').token).toBe('tok-3'); // A의 두 번째 미리보기 표식(전체 3번째)
+    useTab(tabB);
+    expect($('[data-testid="lecture-committed"]')).not.toBeNull();
+  });
+
+  it('미리보기가 table_exists로 거절돼도 같은 방법으로 기존 표를 대상으로 삼는다', async () => {
+    const { ApiError } = (await import('../../src/litpage/web/lib/api.ts')) as any;
+    answer = (name, params) => {
+      if (name === 'previewCsv') return csvPreview;
+      if (name === 'fetchRecords') return { recordMap: settingsRecordMap({ s1: 'tbl-b' }) };
+      if (name === 'previewLectureImport') {
+        if (params.target.kind === 'new') throw new ApiError('이미 강의 일정 표가 있습니다.', 409, { code: 'table_exists' });
+        return previewOk();
+      }
+      return committed();
+    };
+    await openLecture();
+    await click(btn('lecture-preview-btn'));
+    await waitFor(() => !!$('[data-testid="lecture-target-note"]'), '대상 전환 안내');
+    expect(btn('lecture-commit-btn').disabled).toBe(true);
+    await doPreview();
+    expect(last('previewLectureImport').target).toEqual({ kind: 'table', blockId: 'tbl-b' });
+    expect(count('commitLectureImport')).toBe(0);
+  });
+
+  it.each([
+    ['설정 읽기 실패', () => {
+      throw new Error('응답 없음');
+    }],
+    ['설정에 표가 없음', () => ({ recordMap: settingsRecordMap(null) })],
+    ['다른 공간 표만 있음', () => ({ recordMap: settingsRecordMap({ s2: 'tbl-other' }) })],
+    ['설정 레코드가 오지 않음', () => ({ recordMap: { __version__: 3 } })],
+  ])('table_exists 뒤 %s: 새로 고침 안내와 함께 미리보기·저장을 막고 자동으로 다시 보내지 않는다', async (_label, fetchAnswer) => {
+    const { ApiError } = (await import('../../src/litpage/web/lib/api.ts')) as any;
+    answer = (name) => {
+      if (name === 'previewCsv') return csvPreview;
+      if (name === 'previewLectureImport') return previewOk();
+      if (name === 'fetchRecords') return fetchAnswer();
+      throw new ApiError('이미 강의 일정 표가 있습니다.', 409, { code: 'table_exists' });
+    };
+    await openLecture();
+    await doPreview();
+    await click(btn('lecture-commit-btn'));
+    await waitFor(() => $('[data-testid="lecture-blocker"]')?.getAttribute('data-reason') === 'target_unknown', '새로 고침 안내');
+    expect(btn('lecture-commit-btn').disabled).toBe(true);
+    expect(btn('lecture-preview-btn').disabled).toBe(true);
+    expect($('[data-testid="lecture-target-note"]')).toBeNull();
+    await click(btn('lecture-commit-btn'));
+    await click(btn('lecture-preview-btn'));
+    await tick(20);
+    expect(count('commitLectureImport')).toBe(1);
+    expect(count('previewLectureImport')).toBe(1);
+    expect(count('fetchRecords')).toBe(1);
   });
 
   it('기존 CSV 타일 회귀: 같은 CSV를 CSV 타일로 고르면 열 지정 화면이 열리고 강의 일정 화면은 열리지 않는다', async () => {

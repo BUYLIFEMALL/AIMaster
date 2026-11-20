@@ -243,6 +243,11 @@ export function ImportPanel({ onDone, parentPageId, afterBlockId, initialKind }:
 
   const run = async (files: File[], viaCsvTile = csvFlow, viaLectureTile = lectureFlow) => {
     if (!files.length) return;
+    // 강의 일정 타일: CSV 한 개만 — 올리기(uploadFile) 전에 확인해 여러 개·다른 형식은 아무것도 올리지 않는다(A2)
+    if (viaLectureTile && (files.length !== 1 || !/\.csv$/i.test(files[0].name))) {
+      setStatus({ state: 'error', message: t('lp.import.lecture_csv_only', '강의 일정은 CSV 파일 하나만 가져올 수 있습니다.') });
+      return;
+    }
     setStatus({ state: 'working', label: t('lp.import.importing', 'Importing…'), progress: 0.05 });
     try {
       const { uploaded, skipped } = await uploadImportFiles(files, (label, progress) => setStatus({ state: 'working', label, progress }));

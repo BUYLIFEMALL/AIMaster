@@ -44,11 +44,13 @@ export function requestSignature(r: LectureRequest): string {
 }
 
 /** 저장 버튼을 끄는 까닭 — null이면 저장할 수 있다 */
-export type CommitBlock = 'no_preview' | 'no_token' | 'expired' | 'changed' | 'busy' | 'done';
+export type CommitBlock = 'no_preview' | 'no_token' | 'expired' | 'changed' | 'busy' | 'done' | 'target_unknown';
 
-export function commitBlocker(s: { preview: LectureJudged | null; previewSig: string | null; currentSig: string; now: number; busy: boolean; committed: boolean }): CommitBlock | null {
+export function commitBlocker(s: { preview: LectureJudged | null; previewSig: string | null; currentSig: string; now: number; busy: boolean; committed: boolean; targetUnknown?: boolean }): CommitBlock | null {
   if (s.busy) return 'busy';
   if (s.committed) return 'done';
+  // 다른 탭이 이 공간의 표를 먼저 만들었는데 그 표를 확인하지 못했다 — 새로 고칠 때까지 저장하지 않는다(A2)
+  if (s.targetUnknown) return 'target_unknown';
   if (!s.preview || !s.previewSig) return 'no_preview';
   if (!s.preview.token || typeof s.preview.expiresAt !== 'number') return 'no_token';
   if (s.previewSig !== s.currentSig) return 'changed';
@@ -63,6 +65,7 @@ export const BLOCK_MESSAGE: Record<CommitBlock, string> = {
   changed: '미리보기 뒤 설정을 바꿨습니다. 미리보기를 다시 해 주세요.',
   busy: '처리하는 중입니다.',
   done: '저장을 마쳤습니다.',
+  target_unknown: '이 워크스페이스에 강의 일정 표가 이미 만들어졌지만 확인하지 못했습니다. 페이지를 새로 고친 뒤 다시 해 주세요.',
 };
 
 /** 서버 오류 코드 가운데 「미리보기를 다시 해야 하는」 것 — 화면은 지금 표식을 버린다 */

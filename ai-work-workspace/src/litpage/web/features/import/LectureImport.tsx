@@ -4,9 +4,12 @@
 // 서버 계약(previewLectureImport·commitLectureImport)은 바꾸지 않는다. 판단 규칙은 lectureImportModel.ts.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../lib/api.ts';
+import { records } from '../../lib/store/records.ts';
+import { useSession } from '../../lib/store/session.ts';
+import { syncRecords } from '../../lib/store/sync.ts';
 import { t } from '../shell/i18n.ts';
 import {
-  BLOCK_MESSAGE, commitBlocker, defaultTimeZone, guessMapping, REPREVIEW_CODES, RESULT_LABEL, reasonLabel, requestSignature, rowChanges, timeZoneOptions,
+  BLOCK_MESSAGE, commitBlocker, defaultTimeZone, guessMapping, lectureTableIdFor, REPREVIEW_CODES, RESULT_LABEL, reasonLabel, requestSignature, rowChanges, timeZoneOptions,
   type LectureJudged, type LectureRequest, type LectureTarget,
 } from './lectureImportModel.ts';
 import '../page/dialogs.css';
@@ -34,7 +37,11 @@ export function LectureImport({ file, header, spaceId, existingTableId, onCancel
   const [mapping, setMapping] = useState(() => guessMapping(header));
   const [timeZone, setTimeZone] = useState(() => defaultTimeZone(zones, browserZone()));
   const [wallClock, setWallClock] = useState(false);
-  const target: LectureTarget = existingTableId ? { kind: 'table', blockId: existingTableId } : { kind: 'new' };
+  // 합칠 표: 처음엔 패널이 넘긴 값. 다른 탭이 먼저 만들어 table_exists로 거절되면 최신 회원 설정에서 다시 찾는다(A2)
+  const [tableId, setTableId] = useState(existingTableId);
+  const [targetUnknown, setTargetUnknown] = useState(false);
+  const [targetNote, setTargetNote] = useState<string | null>(null);
+  const target: LectureTarget = tableId ? { kind: 'table', blockId: tableId } : { kind: 'new' };
   const request: LectureRequest = { spaceId, url: file.url, name: file.name, target, mapping, timeZone, wallClock };
   const currentSig = requestSignature(request);
 
@@ -50,9 +57,35 @@ export function LectureImport({ file, header, spaceId, existingTableId, onCancel
     return () => clearInterval(id);
   }, []);
 
-  const blocker = commitBlocker({ preview, previewSig, currentSig, now, busy, committed: !!result });
+  const blocker = commitBlocker({ preview, previewSig, currentSig, now, busy, committed: !!result, targetUnknown });
   const sameColumn = !!mapping.title && mapping.title === mapping.date;
-  const canPreview = !busy && !result && !!mapping.title && !!mapping.date && !sameColumn;
+  const canPreview = !busy && !result && !targetUnknown && !!mapping.title && !!mapping.date && !sameColumn;
+
+  /**
+   * table_exists: 이 공간의 강의 일정 표가 그사이(다른 탭 등) 만들어졌다. 지금 표식은 버리고, 기존 읽기 경로(syncRecords)로
+   * 내 회원 설정을 다시 받아 그 표를 새 대상으로 삼는다 — 대상이 바뀌므로 새 미리보기 전까지 저장은 꺼진다(자동 저장 없음).
+   * 읽기에 실패하거나 표를 찾지 못하면 새로 고침 안내와 함께 미리보기·저장을 막는다.
+   */
+  const adoptExistingTable = async () => {
+    // 표식은 이미 버려졌다(저장 거절: REPREVIEW_CODES에 table_exists 포함, 미리보기 거절: 미리보기 자체를 비움)
+    const userId = useSession.getState().userId;
+    let id: string | undefined;
+    try {
+      if (userId) {
+        await syncRecords([{ table: 'user_settings', id: userId }]);
+        id = lectureTableIdFor(records.get<any>('user_settings', userId)?.settings, spaceId);
+      }
+    } catch {
+      id = undefined;
+    }
+    if (id) {
+      setTableId(id);
+      setTargetNote(t('lp.import.lecture_target_switched', '이 워크스페이스에 「강의 일정」 표가 이미 있어 그 표에 합치도록 바꿨습니다. 미리보기를 다시 해 주세요.'));
+    } else {
+      setTargetUnknown(true);
+    }
+  };
+  const codeOf = (e: any): string | undefined => (typeof e?.data?.code === 'string' ? e.data.code : undefined);
 
   const run = async <T,>(fn: () => Promise<T>): Promise<T | undefined> => {
     if (busyRef.current) return undefined;
@@ -78,12 +111,13 @@ export function LectureImport({ file, header, spaceId, existingTableId, onCancel
         setPreview(null);
         setPreviewSig(null);
         setError(e?.message ?? t('lp.import.lecture_preview_failed', '미리보기를 하지 못했습니다.'));
+        if (codeOf(e) === 'table_exists') await adoptExistingTable();
       }
     });
 
   const doCommit = () => {
     // 누른 순간의 시각·입력으로 다시 판단한다(화면 표시가 몇 초 늦어도 만료된 표식을 보내지 않게)
-    if (commitBlocker({ preview, previewSig, currentSig, now: Date.now(), busy: busyRef.current, committed: !!result })) {
+    if (commitBlocker({ preview, previewSig, currentSig, now: Date.now(), busy: busyRef.current, committed: !!result, targetUnknown })) {
       setNow(Date.now());
       return;
     }
@@ -94,10 +128,11 @@ export function LectureImport({ file, header, spaceId, existingTableId, onCancel
         const res = await api<LectureJudged>('commitLectureImport', { ...request, token });
         setResult(res);
       } catch (e: any) {
-        const code = e?.data?.code;
+        const code = codeOf(e);
         // 다시 미리보기해야 하는 거절이면 지금 표식을 버린다(같은 표식으로 다시 보내지 않게)
-        if (typeof code === 'string' && REPREVIEW_CODES.has(code)) setPreview((p) => (p ? { ...p, token: undefined } : p));
+        if (code && REPREVIEW_CODES.has(code)) setPreview((p) => (p ? { ...p, token: undefined } : p));
         setError(e?.message ?? t('lp.import.lecture_commit_failed', '저장하지 못했습니다.'));
+        if (code === 'table_exists') await adoptExistingTable();
       }
     });
   };
@@ -110,7 +145,7 @@ export function LectureImport({ file, header, spaceId, existingTableId, onCancel
       <div className="nc-csv-mapping-head">
         <div className="nc-csv-mapping-title">{t('lp.import.lecture_title', '강의 일정 가져오기 — {file}', { file: file.name })}</div>
         <div className="nc-csv-mapping-sub">
-          {existingTableId
+          {tableId
             ? t('lp.import.lecture_into_existing', '이 워크스페이스의 「강의 일정」 표에 새 일정만 더합니다. 이미 있는 일정은 건너뜁니다.')
             : t('lp.import.lecture_into_new', '「강의 일정」 표를 새로 만들고 달력으로 보여 줍니다.')}
         </div>
@@ -193,7 +228,8 @@ export function LectureImport({ file, header, spaceId, existingTableId, onCancel
       )}
 
       {error && <div className="nc-import-error" role="alert" data-testid="lecture-error">{error}</div>}
-      {!result && blocker && blocker !== 'busy' && preview && <div className="nc-import-drop-note" data-testid="lecture-blocker" data-reason={blocker}>{BLOCK_MESSAGE[blocker]}</div>}
+      {targetNote && !result && <div className="nc-import-drop-note" data-testid="lecture-target-note">{targetNote}</div>}
+      {!result && blocker && blocker !== 'busy' && (preview || blocker === 'target_unknown') && <div className="nc-import-drop-note" data-testid="lecture-blocker" data-reason={blocker}>{BLOCK_MESSAGE[blocker]}</div>}
 
       <div className="nc-csv-mapping-actions">
         {result ? (

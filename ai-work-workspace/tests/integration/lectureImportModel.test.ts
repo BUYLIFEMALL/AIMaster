@@ -17,7 +17,12 @@ describe('commitBlocker — 저장할 수 있는 때는 하나뿐', () => {
   it('표식·만료 전·같은 입력·한가함·저장 전이면 null', () => expect(commitBlocker(ok)).toBeNull());
   it('처리 중이 가장 먼저(중복 클릭 차단)', () => expect(commitBlocker({ ...ok, busy: true, preview: null })).toBe('busy'));
   it('저장을 마쳤으면 다시 저장하지 않는다', () => expect(commitBlocker({ ...ok, committed: true })).toBe('done'));
-  it('미리보기 없음', () => expect(commitBlocker({ ...ok, preview: null, previewSig: null })).toBe('no_preview'));
+  it('대상 표 확인 불가(A2)면 미리보기·표식이 있어도 저장 불가 — 처리 중·저장 완료 다음', () => {
+    expect(commitBlocker({ ...ok, targetUnknown: true })).toBe('target_unknown');
+    expect(commitBlocker({ ...ok, targetUnknown: true, busy: true })).toBe('busy');
+    expect(commitBlocker({ ...ok, targetUnknown: false })).toBeNull();
+  });
+  it('미리보기 없음', () =>expect(commitBlocker({ ...ok, preview: null, previewSig: null })).toBe('no_preview'));
   it('표식 없음(서버 키 없음) — 만료 시각만 있어도 저장 불가', () => {
     expect(commitBlocker({ ...ok, preview: judged() })).toBe('no_token');
     expect(commitBlocker({ ...ok, preview: judged({ expiresAt: 2_000 }) })).toBe('no_token');
