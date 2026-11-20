@@ -4,6 +4,26 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "B2B-M3-R3-ASSEMBLE",
+      "owner": "CC-B2B-BACK-01",
+      "reviewer": "CX-QA-01",
+      "status": "running",
+      "delivery": "self_start_scope_conflict_check",
+      "title": "B2B M3 몰 일치와 경로 조립 로컬 후보",
+      "next": "공유 두 파일 미커밋 소유 확인 및 R3 점유 확인. 모의 시험과 로컬 조립만, 활성 라우트·실서비스 제외.",
+      "evidence": "msg_9586e75b69bf / 6ee62798f / PLAN 20-3·20-5 / msg_65899ba10e06"
+    },
+    {
+      "task_id": "PERSONALITY-FORTUNE-STATUS-20261121",
+      "owner": "claude-win-20261120-analyzer-kits",
+      "reviewer": "CX-MASTER-01",
+      "status": "running",
+      "delivery": "read_only_status_self_start_reported",
+      "title": "성격·운세 4개 프로그램 현황 대조",
+      "next": "기존 자료·Git 대조 문서 한 개, 결과 후보 목록 대기. 제품 작업 배정 별도.",
+      "evidence": "msg_8e59b8c8e53d / docs/analysis-personality-fortune-20261121/STATUS.md"
+    },
+    {
       "task_id": "RE-REAL-V162-NEWS-LIVE-READ",
       "owner": "CC-REALTY-01",
       "reviewer": "CX-MASTER-01",
@@ -28,11 +48,11 @@
       "parent_task_id": "WS-LECTURE-RELEASE-PREP",
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
-      "status": "queued",
-      "delivery": "lecture_release_candidate_sent",
+      "status": "reviewing",
+      "delivery": "lecture_release_candidate_qa_ack_gmail_sent",
       "title": "Workspace 강의 일정 격리 배포 후보 조립·회귀",
-      "next": "54183605c+운영 v1.64 버전 기준, §24 강의 A 패치만 연대순, 타이머·스냅숏과 관련 시험 제외. 경로/해시·tsc·격리 PG 회귀. 실제 키·빌드·배포 없음.",
-      "evidence": "8170b4d4c / PLAN §24 / 54183605c / 6a266567d / msg_060ea161c24e"
+      "next": "A1 격리 후보 6ee62798f. 24패치·39차이·tsc, 작성자 1236 통과. Gmail 2파일의 루트 SQL fixture를 별도 복원하고 재실행, Mac 독립 조립. 후보 운영 승인 없음.",
+      "evidence": "8170b4d4c / PLAN §24 / 54183605c / 6a266567d / msg_060ea161c24e / msg_39f20a9db49d / 6ee62798f / 59873bde0 / msg_58e41cf7ba7a / msg_70060eb9f292 / msg_bc5a6149fd57"
     },
     {
       "task_id": "WS-LECTURE-RELEASE-PREP",
