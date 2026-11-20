@@ -6,15 +6,15 @@
     {
       "task_id": "AIF-20261118-W02",
       "owner": "CC-SNS-01",
-      "status": "running",
+      "status": "reviewing",
       "delivery": "acknowledged",
       "title": "AI Influencer W02 작업 원장·멱등·예산·공급자 계약",
-      "next": "계약 문서만 진행, W01 의존·운영/구현 선행조건은 별도. W03에 원장 요구 연결.",
-      "evidence": "CMD-20261120-021 / msg_e4a421c75897 / msg_d548364617e9",
-      "sha": null,
+      "next": "Mac 독립 계약 검수. 구현·운영 및 W03 선행조건은 별도.",
+      "evidence": "CMD-20261120-021 / msg_e4a421c75897 / msg_d548364617e9 / msg_4c5f8d113b69 / msg_efea15ab3414 / msg_510994f44712",
+      "sha": "c2fc0d891",
       "reviewer": "CX-QA-01",
       "scopeRef": "docs/analysis-ai-influencer-20261118/W00_BASELINE.md",
-      "lastReviewedAt": "2026-11-20T11:24:21.329Z"
+      "lastReviewedAt": "2026-11-20T11:27:08.983Z"
     },
     {
       "task_id": "AIF-W01-DOC-ALIGN",
