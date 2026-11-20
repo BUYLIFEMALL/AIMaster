@@ -13,7 +13,7 @@
    "lyrics_status"
   ],
   "table": "music_track_remix_variants",
-  "retryOnlyIf": "첫 insert가 응답을 받았고 + error.code가 42703 또는 PGRST204이고 + 오류 문구(message, 없으면 details)에서 뽑은 칸 이름이 newColumns 중 하나와 정확히 같고 + 문구에 표 이름이 있으면 table과 같을 때만, 새 3칸을 뺀 같은 행들로 insert 1회",
+  "retryOnlyIf": "첫 insert가 확정 거절(status 400) + error.code PGRST204 + 문구에서 뽑은 칸이 newColumns 중 하나와 정확히 같고 표가 있으면 table과 같음 + 행 칸이 구형 계약(LEGACY_VARIANT_COLUMNS ∪ newColumns, 필수 remix_id·user_id·audio_url)과 일치할 때만 3칸 뺀 같은 행으로 insert 1회. 42703은 insert에서 실측되지 않아(로컬 PostgREST v12.2.3: 없는 칸 insert = 400/PGRST204) 재시도 0 (2026-11-20 Master msg_07df134a4319)",
   "noRetry": "첫 성공 / 다른 칸 이름 / 칸 이름을 못 뽑음 / 다른 표 / 권한·RLS(42501) / 중복(23505) / 표 없음(42P01) / 그 밖 코드 / 응답 없음(시간 초과·연결 끊김 = 결과 불확실, 이미 저장됐을 수 있음) → 재실행 0",
   "maxInsertCalls": 2,
   "secondPayload": "첫 payload와 행 수·순서·나머지 칸이 같고 새 3칸만 없음",
@@ -22,9 +22,10 @@
   "outcomes": "ok / ok_without_lyrics_columns / error(첫 오류, 재시도 대상 아님) / uncertain(첫 응답 없음) / retry_failed / retry_uncertain / skipped — A2에서 재시도 실패를 첫 오류와 구분",
   "formats": "42703: column \"칸\"[ of relation \"표\"] does not exist, column 표.칸 does not exist(OBS: ERROR_LESSONS 1908줄) / PGRST204: Could not find the 칸 column of 표 in the schema cache(DOC). 앞뒤 공백 외 다른 글이 붙으면 형식 불일치=재시도 0",
   "errorOutput": "결과에는 오류 코드와 뽑은 칸·표만, message·details 원문과 행 값은 담지 않음",
-  "transport": "SDK는 연결이 끊기면 예외 대신 {error:{code:\"\",message:\"TypeError: fetch failed\"}, status:0}을 돌려준다(SDK 형식, 실측 아님). status===0 또는 어댑터 transportLost:true만 불확실, 빈 code만으로는 추정하지 않음",
+  "transport": "응답 분류: 2xx+오류 없음=성공 / 4xx(408·429 제외)+오류 코드=확정 거절 / 그 밖(예외·status 0·transportLost·상태 불명·5xx·408·429·2xx+오류·4xx+오류 없음)=불확실. 503+PGRST204도 불확실·재시도 0, 재시도의 504는 retry_uncertain",
   "conflict": "message·details 둘 다 형식대로 해석되는데 칸이 다르거나 둘 다 적힌 표가 다르면 판정 불가 → 재시도 0",
-  "resultLabels": "결과 error.code는 42703·PGRST204·42501·23505·42P01·other·none만, column은 이번 3칸 또는 null, table은 music_track_remix_variants 또는 null"
+  "resultLabels": "결과 error.code는 42703·PGRST204·42501·23505·42P01·other·none만, column은 이번 3칸 또는 null, table은 music_track_remix_variants 또는 null",
+  "statusNote": "2026-11-20 표본 응답에 실제 상태값을 붙임(성공 201, 42703·PGRST204 400, 42501 403, 23505 409, 42P01 404) — 상태 불명은 불확실로 보기 때문"
  },
  "_undecided": [
   "공용 Suno 클라이언트(suno-api-client) 사본 동기화 시점·방식(ai-music-studio·shots) — 이 표본과 무관, 별도 결정",
@@ -76,7 +77,8 @@
    ],
    "responses": [
     {
-     "error": null
+     "error": null,
+     "status": 201
     }
    ],
    "expected": {
@@ -96,15 +98,17 @@
      "error": {
       "code": "42703",
       "message": "column \"lyrics\" of relation \"music_track_remix_variants\" does not exist"
-     }
+     },
+     "status": 400
     },
     {
-     "error": null
+     "error": null,
+     "status": 201
     }
    ],
    "expected": {
-    "insertCalls": 2,
-    "outcome": "ok_without_lyrics_columns",
+    "insertCalls": 1,
+    "outcome": "error",
     "secondPayloadDropped": [
      "suno_task_id",
      "lyrics",
@@ -123,15 +127,17 @@
      "error": {
       "code": "42703",
       "message": "column \"suno_task_id\" does not exist"
-     }
+     },
+     "status": 400
     },
     {
-     "error": null
+     "error": null,
+     "status": 201
     }
    ],
    "expected": {
-    "insertCalls": 2,
-    "outcome": "ok_without_lyrics_columns"
+    "insertCalls": 1,
+    "outcome": "error"
    }
   },
   {
@@ -145,15 +151,17 @@
      "error": {
       "code": "42703",
       "message": "column \"lyrics_status\" of relation \"music_track_remix_variants\" does not exist"
-     }
+     },
+     "status": 400
     },
     {
-     "error": null
+     "error": null,
+     "status": 201
     }
    ],
    "expected": {
-    "insertCalls": 2,
-    "outcome": "ok_without_lyrics_columns"
+    "insertCalls": 1,
+    "outcome": "error"
    }
   },
   {
@@ -167,10 +175,12 @@
      "error": {
       "code": "PGRST204",
       "message": "Could not find the 'lyrics' column of 'music_track_remix_variants' in the schema cache"
-     }
+     },
+     "status": 400
     },
     {
-     "error": null
+     "error": null,
+     "status": 201
     }
    ],
    "expected": {
@@ -190,7 +200,8 @@
      "error": {
       "code": "PGRST204",
       "message": "Could not find the 'duration_seconds' column of 'music_track_remix_variants' in the schema cache"
-     }
+     },
+     "status": 400
     }
    ],
    "expected": {
@@ -210,7 +221,8 @@
      "error": {
       "code": "42703",
       "message": "column \"image_url\" of relation \"music_track_remix_variants\" does not exist"
-     }
+     },
+     "status": 400
     }
    ],
    "expected": {
@@ -229,7 +241,8 @@
      "error": {
       "code": "42703",
       "message": "undefined column"
-     }
+     },
+     "status": 400
     }
    ],
    "expected": {
@@ -248,7 +261,8 @@
      "error": {
       "code": "42703",
       "message": "column \"lyrics\" of relation \"music_track_remixes\" does not exist"
-     }
+     },
+     "status": 400
     }
    ],
    "expected": {
@@ -267,7 +281,8 @@
      "error": {
       "code": "42703",
       "message": "column \"lyrics_status_x\" does not exist"
-     }
+     },
+     "status": 400
     }
    ],
    "expected": {
@@ -286,7 +301,8 @@
      "error": {
       "code": "PGRST204",
       "message": "Could not find the 'lyric' column of 'music_track_remix_variants' in the schema cache"
-     }
+     },
+     "status": 400
     }
    ],
    "expected": {
@@ -305,7 +321,8 @@
      "error": {
       "code": "42501",
       "message": "permission denied for table music_track_remix_variants"
-     }
+     },
+     "status": 403
     }
    ],
    "expected": {
@@ -324,7 +341,8 @@
      "error": {
       "code": "42501",
       "message": "new row violates row-level security policy for table \"music_track_remix_variants\""
-     }
+     },
+     "status": 403
     }
    ],
    "expected": {
@@ -343,7 +361,8 @@
      "error": {
       "code": "23505",
       "message": "duplicate key value violates unique constraint"
-     }
+     },
+     "status": 409
     }
    ],
    "expected": {
@@ -362,7 +381,8 @@
      "error": {
       "code": "42P01",
       "message": "relation \"music_track_remix_variants\" does not exist"
-     }
+     },
+     "status": 404
     }
    ],
    "expected": {
@@ -413,12 +433,13 @@
      "error": {
       "code": "",
       "message": "Internal Server Error"
-     }
+     },
+     "status": 500
     }
    ],
    "expected": {
     "insertCalls": 1,
-    "outcome": "error"
+    "outcome": "uncertain"
    }
   },
   {
@@ -433,18 +454,20 @@
      "error": {
       "code": "42703",
       "message": "column \"lyrics\" does not exist"
-     }
+     },
+     "status": 400
     },
     {
      "error": {
       "code": "42703",
       "message": "column \"lyrics\" does not exist"
-     }
+     },
+     "status": 400
     }
    ],
    "expected": {
-    "insertCalls": 2,
-    "outcome": "retry_failed"
+    "insertCalls": 1,
+    "outcome": "error"
    }
   },
   {
@@ -458,7 +481,8 @@
      "error": {
       "code": "PGRST204",
       "message": "Could not find the 'lyrics_status' column of 'music_track_remix_variants' in the schema cache"
-     }
+     },
+     "status": 400
     },
     {
      "throw": "TypeError: fetch failed"
@@ -481,15 +505,17 @@
       "code": "42703",
       "message": "undefined column",
       "details": "column \"lyrics\" does not exist"
-     }
+     },
+     "status": 400
     },
     {
-     "error": null
+     "error": null,
+     "status": 201
     }
    ],
    "expected": {
-    "insertCalls": 2,
-    "outcome": "ok_without_lyrics_columns"
+    "insertCalls": 1,
+    "outcome": "error"
    }
   },
   {
@@ -517,15 +543,17 @@
      "error": {
       "code": "42703",
       "message": "column music_track_remix_variants.lyrics does not exist"
-     }
+     },
+     "status": 400
     },
     {
-     "error": null
+     "error": null,
+     "status": 201
     }
    ],
    "expected": {
-    "insertCalls": 2,
-    "outcome": "ok_without_lyrics_columns"
+    "insertCalls": 1,
+    "outcome": "error"
    }
   },
   {
@@ -540,7 +568,8 @@
      "error": {
       "code": "42703",
       "message": "column music_track_remixes.lyrics does not exist"
-     }
+     },
+     "status": 400
     }
    ],
    "expected": {
@@ -559,7 +588,8 @@
      "error": {
       "code": "42703",
       "message": "the lyrics column is missing, please add column \"lyrics\" does not exist"
-     }
+     },
+     "status": 400
     }
    ],
    "expected": {
@@ -616,8 +646,8 @@
     }
    ],
    "expected": {
-    "insertCalls": 2,
-    "outcome": "retry_uncertain"
+    "insertCalls": 1,
+    "outcome": "error"
    }
   },
   {
@@ -629,7 +659,8 @@
    "responses": [
     {
      "error": null,
-     "transportLost": true
+     "transportLost": true,
+     "status": 201
     }
    ],
    "expected": {
@@ -639,7 +670,7 @@
   },
   {
    "id": "C29",
-   "theme": "빈 code지만 status 500 — 불확실로 추정하지 않음",
+   "theme": "빈 code·status 500 — 불확실(5xx는 이미 저장됐을 수 있음)",
    "basis": [
     "SYNTH"
    ],
@@ -654,7 +685,7 @@
    ],
    "expected": {
     "insertCalls": 1,
-    "outcome": "error"
+    "outcome": "uncertain"
    }
   },
   {
@@ -669,7 +700,8 @@
       "code": "42703",
       "message": "column \"lyrics\" does not exist",
       "details": "column \"image_url\" does not exist"
-     }
+     },
+     "status": 400
     }
    ],
    "expected": {
@@ -689,7 +721,8 @@
       "code": "42703",
       "message": "column \"lyrics\" of relation \"music_track_remix_variants\" does not exist",
       "details": "column \"lyrics\" of relation \"music_track_remixes\" does not exist"
-     }
+     },
+     "status": 400
     }
    ],
    "expected": {
@@ -709,15 +742,17 @@
       "code": "42703",
       "message": "column \"lyrics\" does not exist",
       "details": "column \"lyrics\" of relation \"music_track_remix_variants\" does not exist"
-     }
+     },
+     "status": 400
     },
     {
-     "error": null
+     "error": null,
+     "status": 201
     }
    ],
    "expected": {
-    "insertCalls": 2,
-    "outcome": "ok_without_lyrics_columns"
+    "insertCalls": 1,
+    "outcome": "error"
    }
   },
   {
@@ -731,7 +766,8 @@
      "error": {
       "code": "XX999",
       "message": "column \"secret_internal_col\" of relation \"private_audit_log\" does not exist"
-     }
+     },
+     "status": 400
     }
    ],
    "expected": {
@@ -756,7 +792,8 @@
      "error": {
       "code": "PGRST204",
       "message": "Could not find the 'duration_seconds' column of 'music_track_remix_variants' in the schema cache"
-     }
+     },
+     "status": 400
     }
    ],
    "expected": {
@@ -767,6 +804,318 @@
      "column": null,
      "table": "music_track_remix_variants"
     }
+   }
+  },
+  {
+   "id": "C35",
+   "theme": "재시도도 확정 거절(400/PGRST204) — 세 번째 없음",
+   "basis": [
+    "OBS-LOCAL-20261120"
+   ],
+   "responses": [
+    {
+     "error": {
+      "code": "PGRST204",
+      "message": "Could not find the 'lyrics' column of 'music_track_remix_variants' in the schema cache"
+     },
+     "status": 400
+    },
+    {
+     "error": {
+      "code": "PGRST204",
+      "message": "Could not find the 'image_url' column of 'music_track_remix_variants' in the schema cache"
+     },
+     "status": 400
+    }
+   ],
+   "expected": {
+    "insertCalls": 2,
+    "outcome": "retry_failed"
+   }
+  },
+  {
+   "id": "C36",
+   "theme": "재시도 응답 유실(status 0)",
+   "basis": [
+    "OBS-LOCAL-20261120"
+   ],
+   "responses": [
+    {
+     "error": {
+      "code": "PGRST204",
+      "message": "Could not find the 'lyrics' column of 'music_track_remix_variants' in the schema cache"
+     },
+     "status": 400
+    },
+    {
+     "error": {
+      "code": "",
+      "message": "TypeError: fetch failed"
+     },
+     "status": 0
+    }
+   ],
+   "expected": {
+    "insertCalls": 2,
+    "outcome": "retry_uncertain"
+   }
+  },
+  {
+   "id": "C37",
+   "theme": "첫 insert 503+PGRST204 — 불확실, 재시도 0(Master msg_07df134a4319)",
+   "basis": [
+    "OBS-LOCAL-20261120"
+   ],
+   "responses": [
+    {
+     "error": {
+      "code": "PGRST204",
+      "message": "Could not find the 'lyrics' column of 'music_track_remix_variants' in the schema cache"
+     },
+     "status": 503
+    }
+   ],
+   "expected": {
+    "insertCalls": 1,
+    "outcome": "uncertain"
+   }
+  },
+  {
+   "id": "C38",
+   "theme": "호환 재시도의 504 — retry_uncertain 표시 보존",
+   "basis": [
+    "OBS-LOCAL-20261120"
+   ],
+   "responses": [
+    {
+     "error": {
+      "code": "PGRST204",
+      "message": "Could not find the 'lyrics' column of 'music_track_remix_variants' in the schema cache"
+     },
+     "status": 400
+    },
+    {
+     "error": {
+      "code": "",
+      "message": "Gateway Timeout"
+     },
+     "status": 504
+    }
+   ],
+   "expected": {
+    "insertCalls": 2,
+    "outcome": "retry_uncertain"
+   }
+  },
+  {
+   "id": "C39",
+   "theme": "400/PGRST204지만 행에 구형 계약 밖 칸 — 재시도 0",
+   "basis": [
+    "OBS-LOCAL-20261120"
+   ],
+   "responses": [
+    {
+     "error": {
+      "code": "PGRST204",
+      "message": "Could not find the 'lyrics' column of 'music_track_remix_variants' in the schema cache"
+     },
+     "status": 400
+    }
+   ],
+   "payloadOverride": [
+    {
+     "remix_id": "R1",
+     "user_id": "U1",
+     "suno_audio_id": "A1",
+     "audio_url": "U1/remix/R1/h0-0.mp3",
+     "image_url": null,
+     "duration_seconds": 176,
+     "suno_task_id": "T0",
+     "lyrics": "표본 가사 가",
+     "lyrics_status": "provided_unverified",
+     "mood": "x"
+    },
+    {
+     "remix_id": "R1",
+     "user_id": "U1",
+     "suno_audio_id": "A2",
+     "audio_url": "U1/remix/R1/h0-1.mp3",
+     "image_url": null,
+     "duration_seconds": 175,
+     "suno_task_id": "T0",
+     "lyrics": null,
+     "lyrics_status": "unknown",
+     "mood": "x"
+    }
+   ],
+   "expected": {
+    "insertCalls": 1,
+    "outcome": "error"
+   }
+  },
+  {
+   "id": "C40",
+   "theme": "400/PGRST204지만 필수 칸(audio_url) 없음 — 재시도 0",
+   "basis": [
+    "OBS-LOCAL-20261120"
+   ],
+   "responses": [
+    {
+     "error": {
+      "code": "PGRST204",
+      "message": "Could not find the 'lyrics' column of 'music_track_remix_variants' in the schema cache"
+     },
+     "status": 400
+    }
+   ],
+   "payloadOverride": [
+    {
+     "remix_id": "R1",
+     "user_id": "U1",
+     "suno_audio_id": "A1",
+     "image_url": null,
+     "duration_seconds": 176,
+     "suno_task_id": "T0",
+     "lyrics": "표본 가사 가",
+     "lyrics_status": "provided_unverified"
+    },
+    {
+     "remix_id": "R1",
+     "user_id": "U1",
+     "suno_audio_id": "A2",
+     "image_url": null,
+     "duration_seconds": 175,
+     "suno_task_id": "T0",
+     "lyrics": null,
+     "lyrics_status": "unknown"
+    }
+   ],
+   "expected": {
+    "insertCalls": 1,
+    "outcome": "error"
+   }
+  },
+  {
+   "id": "C41",
+   "theme": "2xx인데 오류 — 불확실",
+   "basis": [
+    "OBS-LOCAL-20261120"
+   ],
+   "responses": [
+    {
+     "error": {
+      "code": "PGRST204",
+      "message": "x"
+     },
+     "status": 201
+    }
+   ],
+   "expected": {
+    "insertCalls": 1,
+    "outcome": "uncertain"
+   }
+  },
+  {
+   "id": "C42",
+   "theme": "429 혼잡 — 불확실",
+   "basis": [
+    "OBS-LOCAL-20261120"
+   ],
+   "responses": [
+    {
+     "error": {
+      "code": "",
+      "message": "Too Many Requests"
+     },
+     "status": 429
+    }
+   ],
+   "expected": {
+    "insertCalls": 1,
+    "outcome": "uncertain"
+   }
+  },
+  {
+   "id": "C43",
+   "theme": "상태 불명·오류 없음 — 불확실",
+   "basis": [
+    "OBS-LOCAL-20261120"
+   ],
+   "responses": [
+    {
+     "error": null
+    }
+   ],
+   "expected": {
+    "insertCalls": 1,
+    "outcome": "uncertain"
+   }
+  },
+  {
+   "id": "C44",
+   "theme": "4xx인데 오류 없음 — 불확실",
+   "basis": [
+    "OBS-LOCAL-20261120"
+   ],
+   "responses": [
+    {
+     "error": null,
+     "status": 400
+    }
+   ],
+   "expected": {
+    "insertCalls": 1,
+    "outcome": "uncertain"
+   }
+  },
+  {
+   "id": "C45",
+   "theme": "재시도 응답 상태 불명 — retry_uncertain",
+   "basis": [
+    "OBS-LOCAL-20261120"
+   ],
+   "responses": [
+    {
+     "error": {
+      "code": "PGRST204",
+      "message": "Could not find the 'lyrics_status' column of 'music_track_remix_variants' in the schema cache"
+     },
+     "status": 400
+    },
+    {
+     "error": null
+    }
+   ],
+   "expected": {
+    "insertCalls": 2,
+    "outcome": "retry_uncertain"
+   }
+  },
+  {
+   "id": "C46",
+   "theme": "재시도 500 — retry_uncertain",
+   "basis": [
+    "OBS-LOCAL-20261120"
+   ],
+   "responses": [
+    {
+     "error": {
+      "code": "PGRST204",
+      "message": "Could not find the 'suno_task_id' column of 'music_track_remix_variants' in the schema cache"
+     },
+     "status": 400
+    },
+    {
+     "error": {
+      "code": "",
+      "message": "Internal"
+     },
+     "status": 500
+    }
+   ],
+   "expected": {
+    "insertCalls": 2,
+    "outcome": "retry_uncertain"
    }
   }
  ]

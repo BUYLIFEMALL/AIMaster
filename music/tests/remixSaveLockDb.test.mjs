@@ -214,7 +214,7 @@ test("대역 점검 — record-info 대역 + insert 기록기로 W5/W6 결과 7�
   const res = await requestRemixRecordInfo("T0", "k", ri.deps);
   assert.equal(res.state, "ready");
   assert.equal(ri.calls.length, 1);
-  const rec = insertRecorder([{ error: { code: "42703", message: 'column "lyrics" does not exist' } }, { error: null }]);
+  const rec = insertRecorder([{ error: { code: "PGRST204", message: "Could not find the 'lyrics' column of 'music_track_remix_variants' in the schema cache" }, status: 400 }, { error: null, status: 201 }]);
   const out = await insertRemixVariantsWithFallback(rec.fn, [{ remix_id: "R1", user_id: "U1", suno_audio_id: "A1", audio_url: "p", suno_task_id: "T0", lyrics: "표본 가사 가", lyrics_status: "provided_unverified" }]);
   assert.equal(out.outcome, "ok_without_lyrics_columns");
   assert.deepEqual(rec.calls[1][0].keys, ["audio_url", "remix_id", "suno_audio_id", "user_id"]);

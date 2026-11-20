@@ -86,7 +86,7 @@ export function stripLyricsColumns<T extends Record<string, unknown>>(rows: T[])
 
 /**
  * insert 응답. Supabase JS(PostgREST 클라이언트)는 연결이 끊기면 예외 대신 `status: 0`과 빈 code를 돌려준다.
- * `status === 0` 또는 어댑터가 붙인 `transportLost: true`만 「전송 결과 불확실」로 본다(빈 code만으로는 추정하지 않음).
+ * 분류는 classifyInsertResponse — 2xx+오류 없음만 성공, 4xx(408·429 제외)+오류 코드만 확정 거절, 그 밖(status 0·transportLost·상태 불명·5xx 등)은 모두 불확실.
  */
 export interface InsertResponse {
   error: DbErrorLike | null;
@@ -126,13 +126,40 @@ function summarize(err: DbErrorLike | null | undefined): InsertResult["error"] {
   return { code, column, table };
 }
 
-function transportUncertain(res: InsertResponse | null | undefined): boolean {
-  return !res || res.status === 0 || res.transportLost === true;
+/** 구형(0010) 변주 표에 넣는 칸 계약 — 3칸을 뺀 행이 이 칸들로만 되어 있고 필수 칸이 다 있어야 재시도한다 */
+export const LEGACY_VARIANT_COLUMNS = ["remix_id", "user_id", "suno_audio_id", "audio_url", "image_url", "duration_seconds"] as const;
+export const LEGACY_REQUIRED_COLUMNS = ["remix_id", "user_id", "audio_url"] as const;
+
+export function matchesLegacyContract(rows: Record<string, unknown>[]): boolean {
+  if (!rows.length) return false;
+  const allowed = new Set<string>([...LEGACY_VARIANT_COLUMNS, ...REMIX_LYRICS_COLUMNS]);
+  return rows.every((row) => Object.keys(row).every((k) => allowed.has(k)) && LEGACY_REQUIRED_COLUMNS.every((k) => k in row));
 }
 
 /**
- * 변주 행 저장 — 첫 insert가 이번 새 3칸 「칸 없음」(형식·칸·표 확인, message·details 근거 일치)일 때만 3칸을 뺀 같은 행으로 **한 번** 다시.
- * 그 밖 오류·권한·전송 결과 불확실·첫 성공은 다시 하지 않는다. 최대 insert 2회.
+ * insert 응답 분류(2026-11-20 Master msg_07df134a4319 P2). 「응답을 받았고 DB가 분명히 거절」만 확정 오류로 본다.
+ * - ok: 2xx + 오류 없음
+ * - rejected: 4xx(408·429 제외) + 오류 코드 있음 — 적용되지 않음
+ * - uncertain: 예외·status 0·transportLost·상태 불명·5xx(503+PGRST204 포함)·408/429·2xx인데 오류·4xx인데 오류 없음 — 이미 저장됐을 수 있음
+ */
+export type InsertClass = "ok" | "rejected" | "uncertain";
+export function classifyInsertResponse(res: InsertResponse | null | undefined): InsertClass {
+  if (!res || res.transportLost === true) return "uncertain";
+  const st = res.status;
+  if (typeof st !== "number" || !Number.isInteger(st) || st === 0) return "uncertain";
+  if (st >= 200 && st < 300) return res.error ? "uncertain" : "ok";
+  if (st >= 400 && st < 500 && st !== 408 && st !== 429 && res.error && String(res.error.code ?? "") !== "") return "rejected";
+  return "uncertain";
+}
+
+/** 호환 재시도 조건: 확정 거절 중 400/PGRST204 + 이번 새 3칸 「칸 없음」 + 구형 칸 계약 일치(42703은 insert에서 실측되지 않아 재시도하지 않음) */
+export function isLegacyRetryEligible(res: InsertResponse, rows: Record<string, unknown>[]): boolean {
+  return res.status === 400 && String(res.error?.code ?? "") === "PGRST204" && isMissingLyricsColumnError(res.error) && matchesLegacyContract(rows);
+}
+
+/**
+ * 변주 행 저장 — 첫 insert가 확정 거절 400/PGRST204이고 이번 새 3칸 「칸 없음」(형식·칸·표 확인, message·details 근거 일치)이며
+ * 행이 구형 칸 계약과 맞을 때만 3칸을 뺀 같은 행으로 **한 번** 다시. 불확실(5xx·상태 불명 등)은 코드가 맞아도 다시 하지 않는다. 최대 insert 2회.
  */
 export async function insertRemixVariantsWithFallback(insert: InsertFn, rows: Record<string, unknown>[]): Promise<InsertResult> {
   if (!rows.length) return { outcome: "skipped", calls: 0, error: null };
@@ -142,9 +169,10 @@ export async function insertRemixVariantsWithFallback(insert: InsertFn, rows: Re
   } catch {
     return { outcome: "uncertain", calls: 1, error: null };
   }
-  if (transportUncertain(first)) return { outcome: "uncertain", calls: 1, error: null };
-  if (!first.error) return { outcome: "ok", calls: 1, error: null };
-  if (!isMissingLyricsColumnError(first.error)) return { outcome: "error", calls: 1, error: summarize(first.error) };
+  const c1 = classifyInsertResponse(first);
+  if (c1 === "ok") return { outcome: "ok", calls: 1, error: null };
+  if (c1 === "uncertain") return { outcome: "uncertain", calls: 1, error: null };
+  if (!isLegacyRetryEligible(first, rows)) return { outcome: "error", calls: 1, error: summarize(first.error) };
 
   let second: InsertResponse;
   try {
@@ -152,7 +180,8 @@ export async function insertRemixVariantsWithFallback(insert: InsertFn, rows: Re
   } catch {
     return { outcome: "retry_uncertain", calls: 2, error: summarize(first.error) };
   }
-  if (transportUncertain(second)) return { outcome: "retry_uncertain", calls: 2, error: summarize(first.error) };
-  if (!second.error) return { outcome: "ok_without_lyrics_columns", calls: 2, error: null };
+  const c2 = classifyInsertResponse(second);
+  if (c2 === "ok") return { outcome: "ok_without_lyrics_columns", calls: 2, error: null };
+  if (c2 === "uncertain") return { outcome: "retry_uncertain", calls: 2, error: summarize(first.error) };
   return { outcome: "retry_failed", calls: 2, error: summarize(second.error) };
 }
