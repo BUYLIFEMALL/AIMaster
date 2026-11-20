@@ -17,6 +17,23 @@ const BACK = "https://commercial-land-trade-alert.buylife.xyz/settings"; // 2026
 // 2026-11-21: 연결 계정 저장 실패는 고정 안내만 — DB 오류 원문(표·칸·값이 섞일 수 있음)을 주소·화면으로 보내지 않는다(Master msg_1d2544655d4d).
 const SAVE_FAILED = "카카오 연결 정보를 저장하지 못했어요. 잠시 뒤 「카카오 연결하기」를 다시 눌러 주세요.";
 
+// 2026-11-21: 외부(카카오·콜백 주소)에서 온 오류 문구는 화면에 그대로 쓰지 않는다 — 콜백 주소의 error_description은 누구나 링크로
+// 임의 문구를 넣을 수 있고(설정 화면에 그대로 뜸), 토큰 오류 원문은 영어·내부 표현이라 회원이 할 일을 모른다. 정해 둔 한국어 안내만 쓴다.
+const CONSENT_CANCELLED = "카카오 동의가 취소됐어요.";
+const AUTH_INCOMPLETE = "카카오 연결이 끝나지 않았어요. 「카카오 연결하기」를 다시 눌러 주세요.";
+const TOKEN_ERRORS: Record<string, string> = {
+  KOE006: "카카오 개발자 콘솔의 리다이렉트 URI가 이 프로그램 주소와 달라요. 연동 매뉴얼의 주소를 그대로 등록한 뒤 다시 연결해 주세요.",
+  KOE010: "카카오 Client Secret이 맞지 않아요. 개발자 콘솔 값과 같게 다시 저장하거나, 콘솔에서 Client Secret을 쓰지 않으면 비워 둔 뒤 다시 연결해 주세요.",
+  KOE101: "카카오 REST API 키가 맞지 않아요. 개발자 콘솔의 REST API 키를 다시 저장한 뒤 연결해 주세요.",
+  KOE320: "연결 확인 코드가 만료됐거나 이미 쓰였어요. 「카카오 연결하기」를 다시 눌러 주세요.",
+};
+/** 토큰 발급 실패 안내 — 형식이 맞는 카카오 오류 코드(KOE+숫자 3자리)만 보고 고르고, 모르는 코드는 코드만 덧붙인 일반 안내 */
+function tokenErrorMessage(code: unknown): string {
+  const c = typeof code === "string" && /^KOE\d{3}$/.test(code) ? code : "";
+  if (c && TOKEN_ERRORS[c]) return TOKEN_ERRORS[c];
+  return `카카오에서 연결을 확인하지 못했어요${c ? `(오류 코드 ${c})` : ""}. 「카카오 연결하기」를 다시 눌러 주세요.`;
+}
+
 function back(q: string) {
   const res = NextResponse.redirect(`${BACK}?${q}#kakao-card`);
   res.cookies.set(STATE_COOKIE, "", { path: "/api/kakao", maxAge: 0 });
@@ -27,7 +44,8 @@ export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
   const code = sp.get("code");
   const state = sp.get("state");
-  if (sp.get("error") || !code) return back(`kakao_error=${encodeURIComponent(sp.get("error_description") || "카카오 동의가 취소됐어요.")}`);
+  // 동의 화면에서 취소(access_denied)나 코드 없음은 「동의 취소」, 그 밖의 오류는 일반 안내 — 주소의 error_description은 쓰지 않음
+  if (sp.get("error") || !code) return back("kakao_error=" + encodeURIComponent(!sp.get("error") || sp.get("error") === "access_denied" ? CONSENT_CANCELLED : AUTH_INCOMPLETE));
 
   const user = await getSessionUser();
   if (!user) return NextResponse.redirect("https://commercial-land-trade-alert.buylife.xyz/login");
@@ -54,7 +72,7 @@ export async function GET(request: NextRequest) {
       body: new URLSearchParams(form).toString(),
     });
     const tok = (await tokRes.json().catch(() => ({}))) as { access_token?: string; refresh_token?: string; expires_in?: number; refresh_token_expires_in?: number; scope?: string; error_description?: string; error_code?: string };
-    if (!tokRes.ok || !tok.access_token) throw new Error(tok.error_description || `카카오 토큰 받기 실패(${tokRes.status})`);
+    if (!tokRes.ok || !tok.access_token) return back("kakao_error=" + encodeURIComponent(tokenErrorMessage(tok.error_code)));
 
     const meRes = await fetch("https://kapi.kakao.com/v2/user/me", { headers: { Authorization: `Bearer ${tok.access_token}` } });
     const me = (await meRes.json().catch(() => ({}))) as { id?: number; properties?: { nickname?: string } };
