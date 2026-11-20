@@ -4,6 +4,17 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "SHOTS-V152-RELEASE",
+      "owner": "CC-MOVIE-01",
+      "status": "running",
+      "delivery": "sent",
+      "title": "Shots v1.52 배포 사전 점검",
+      "next": "로컬 시험·타입 검사·빌드와 고정 배포 범위 회신. 0078 운영 이력과 승인된 SQL 적용 경로·0079 순번 확인 후 운영 빌드 1회와 버전 반영. 해당 조건 전 운영 제출·SQL·push 대기.",
+      "evidence": "msg_0b6797037a4d / f96032e4c / e6ae2c512 / msg_b5fee9191825 / msg_b8447094b59a",
+      "sha": "f96032e4c",
+      "reviewer": "CX-MASTER-01"
+    },
+    {
       "task_id": "AIF-20261118-W02",
       "owner": "CC-SNS-01",
       "status": "running",
