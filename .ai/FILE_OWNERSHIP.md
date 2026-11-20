@@ -620,3 +620,5 @@ WS-IDLE-SNAPSHOT-SKIP A3 점유 해제 CC-WORKSPACE-01: 345c34d40(pages.ts 새 �
 WS-IDLE-SNAPSHOT-DESIGN A1 CC-WORKSPACE-01: Master msg_7baf56d0d608·msg_aab67d70fd8d. 새 ai-work-workspace/docs/PLAN_20261120_IDLE_SNAPSHOT_REPEAT.md(반복 작업을 줄이는 설계 문서만) + docs/IMPROVEMENTS.md(345c34d40 국소 수락 기록). 제품 수정·운영·새 DB 구조·빌드·배포 없음.
 
 WS-IDLE-SNAPSHOT-DESIGN A1 점유 해제 CC-WORKSPACE-01: 50bf0b923(새 PLAN_20261120_IDLE_SNAPSHOT_REPEAT.md·IMPROVEMENTS 수락 기록). 제품 코드 무변경. 새 문서라 docs/dev-docs/manifest.json 갱신은 Master 몫으로 남김.
+
+WS-IDLE-SNAPSHOT-TEST-SIGNAL A1 CC-WORKSPACE-01: Master msg_129ddc795988. ai-work-workspace/tests/integration/idleSnapshotLateCommit.test.ts(200ms 고정 대기 → 삽입 완료 신호)·docs/PLAN_20261120_IDLE_SNAPSHOT_REPEAT.md(200ms 소프트 상한·11분 계산 범위·1시간 경계 이탈 구분). 제품 구현·운영·빌드 없음.
