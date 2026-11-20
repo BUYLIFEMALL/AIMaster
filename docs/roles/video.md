@@ -19,7 +19,7 @@
 |---|---|---|---|
 | `video-to-gif` | **v1.34 배포 완료(2026-11-20)** — 화면 녹화본 0바이트 「완료」 버그(`9d26cf18d`·`e5c092a3f`), `dpl_8V2R6kb81x29Qhn5YcGZ4qvLNZoE`, 운영 합성 2종 통과(Master 수락) | 2026-11-20 | 완료 — 실제 녹화·상세페이지 전송·내 PC 렌더러는 미실행 보존 |
 | `shorts-onestop-studio` | 넘겨받기 이모지 경계·보관 시험·깨진 넘기기 안내 `b3d9d62fa`·A2 `389604fe9`(맥미니 41/41 통과) | 2026-11-20 | 미배포 대기 |
-| SVS·YVS·ILV·원스톱·shots | 로컬 빌드 묶음 대조표 → 순번 대기 | 2026-11-20 | 대조표 작성 |
+| ILV·원스톱·shots (+SVS·YVS) | 로컬 검증 3회로 좁힘 `fa85c4b0f`(Master 수락 msg_b95605ac5abc): ILV → 원스톱 → shots 각 1회, SVS·YVS는 각 승인 배포 직전 검증. ILV는 공통 변경 동행 후보(접근 검수 유지) | 2026-11-20 | 슬롯 확정 대기 — 빌드 없음 |
 | `shorts-onestop-studio`↔`shop-detail-page` | MOV-20261119-01 상품영상 연결 계약 A3(`8af27a171`) | 2026-11-20 | ready_review — Master 확정 대기, 다음 작업 요청함 |
 | `shorts-viral-studio`·`youtube-viral-studio` | Next 16.4.6 업그레이드(`77987f7f2`, 로컬 빌드 exit 0/0)·미배포 기록 `e75bb0348` | 2026-11-20 | ready_review — 다음 배포 묶음 대기(`docs/PENDING_DEPLOYS.md` `ec7fb5ff4`) |
 | `shots`·`infinite-loop-video`·`shorts-onestop-studio` | 남은 Next 업그레이드 사전 점검 `523e33704` | 2026-11-20 | 업그레이드 승인 대기 |
