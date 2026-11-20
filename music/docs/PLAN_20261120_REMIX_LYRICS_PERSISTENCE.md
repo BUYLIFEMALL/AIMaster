@@ -745,4 +745,4 @@ alter table public.music_track_remix_variants
 - 계약 대조: 서버 시험 `music/tests/server/remixExtendRequest.test.mjs`가 전역 fetch를 가짜로 바꿔 공용 `requestSunoExtend`의 실제 주소·메서드·머리글·JSON 본문 문자열(키 순서 포함)을 잡아 어댑터와 비교 — 6가지 입력 + remixSync 실제 입력 모양 3가지 모두 같음. 지시문·제목·필드는 `remixSync.ts` 원문과도 대조.
 - 관찰(바꾸지 않음): 지금 리믹스 자동 연장은 보컬판에 영어 지시문(`Continue this remix…`)을 prompt로 넘기고, 공용 함수가 V6에서 이를 `prompt`·`lyrics` 둘 다에 넣는다 — 곡 연장(v1.25·v1.30)은 가사를 넣도록 바뀌었지만 리믹스 연장은 아직 지시문. Suno가 지시문을 가사로 부르거나 「lyrics malformed」로 거절할 수 있음(실호출 미확인). 어댑터는 계약 보존을 위해 그대로 두고, 바꿀지는 별도 판정.
 - 시험: 일반 30(분류표·재시도 0·시간 초과·로그 0·인자·원문 대조·저장 흐름 모의 연결 — 끝나지 않는 응답 시험에 제한 시간), 서버 대조 7. 변형 9종 모두 잡음(500 거절·429 불확실·예외 거절·재시도·로그는 일반, defaultParamFlag·줄 끝 정리·콜백 주소는 서버 대조, 시간 초과 제거는 3개 취소로 실행 실패).
-- 검사: music 343+18, tsc 0, eslint 0, 제어 문자 0, 제품 코드에서 부르는 곳 0. 실제 API·키·DB·운영/Lab·배포 0.
+- 검사: music 347+18, tsc 0, eslint 0, 제어 문자 0, 제품 코드에서 부르는 곳 0. 실제 API·키·DB·운영/Lab·배포 0.
