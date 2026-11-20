@@ -193,6 +193,19 @@ test("한 번에 보냄(psql -c) + 끝에 실패: 전체 취소 — 전후 지�
   const before = snap(db);
   const r = run(null, db, ["-c", `${APPLY}\n${HISTORY}\nselect 1 / 0;`]);
   assert.equal(r.ok, false);
+  // 주입점 단언(Mac msg_b965309ae286 · Master msg_904258068fc4): 실패가 앞 문장이 아니라 마지막 주입(1/0)에서 났어야 한다
+  assert.match(errOf(r), /^division by zero$/, "마지막 주입 전에 다른 문장이 실패했습니다: " + errOf(r));
   assert.deepEqual(snap(db), before);
   console.log(`[관찰] 끝 실패 주입 → ${errOf(r)}`);
+});
+
+test("판별력: 앞 문장이 실패하면(적용판 0단계 거절) 같은 단언은 성립하지 않는다 — 주입점 단언이 실제로 가른다", SKIP, () => {
+  const db = fresh("simple_query_early_fail");
+  q("alter table public.aif_member_scheduler disable row level security;", db); // 적용판 0단계가 거절할 상태
+  const before = snap(db);
+  const r = run(null, db, ["-c", `${APPLY}\n${HISTORY}\nselect 1 / 0;`]);
+  assert.equal(r.ok, false);
+  assert.doesNotMatch(errOf(r), /^division by zero$/, "앞 문장이 실패했는데 주입점 오류로 보입니다");
+  assert.match(errOf(r), /AIF_R1_APPLY_REFUSED: row level security is off/);
+  assert.deepEqual(snap(db), before);
 });
