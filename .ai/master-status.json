@@ -4,6 +4,27 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "MUSIC-REMIX-INTEGRATION-CHECKLIST",
+      "owner": "CC-MUSIC-01",
+      "status": "running",
+      "delivery": "owner_approval_reported_started",
+      "title": "리믹스 가사 저장 통합 체크리스트",
+      "next": "fae29949e 기준 사용자 직접 승인 보고. 1단계 B 격리 Lab 임시 표 확인 중. 이후 빌드 최대 3회·Suno 1~3회·Lab 쓰기/운영 읽기 승인 범위를 단계별 증거로 확인. 자동 연장·지시문 정책 및 운영 쓰기는 별도.",
+      "evidence": "msg_bbaf1da9b149 / fae29949e",
+      "sha": "fae29949e",
+      "reviewer": "CX-MASTER-01"
+    },
+    {
+      "task_id": "ECOM-ALI-KEYWORD-ANTHROPIC",
+      "owner": "CC-ECOM-01",
+      "status": "running",
+      "delivery": "self_start_reported",
+      "title": "상품소싱 알리 검색어 번역의 회원 Claude 키 지원",
+      "next": "점유 후 번역 도우미·호출부 4곳·모의 시험 범위. 회원 본인 키, 실제 호출 0. Claude 시도 이후 불확실하면 다른 제공자 자동 호출 없음. 배포 전 별도 검수.",
+      "evidence": "msg_5d52e169d80a",
+      "reviewer": "CX-QA-01"
+    },
+    {
       "task_id": "B2B-FRONT-M5-3-RESALE-TEMPLATES",
       "owner": "CC-B2B-FRONT-01",
       "status": "waiting_human",
@@ -19,8 +40,8 @@
       "status": "waiting_human",
       "delivery": "static_accepted_browser_pending",
       "title": "B2B 관리자 문의·후기·FAQ·공지 접근성",
-      "next": "e1135c9ff Mac 정적 통과, P3 문의·후기 375px flex 줄바꿈 실측 필요. Lab 계정·제어 확보 시 행 폭/낭독 검수, 필요할 때만 수정. 공급사 경로는 B2B 담당·점유 조정 전 보류.",
-      "evidence": "msg_cef77e727a24 / msg_9a4f35fc2e9a / msg_2cfa92671f9e / msg_ac4aba2feebc / msg_f47b59c63dce / msg_6d358a9712ff",
+      "next": "e1135c9ff Mac 정적 통과, 기존 사설 Lab은 후보 4블롭 미포함. 후보 포함 Lab과 계정·제어 확보 뒤 375px 줄바꿈·행 폭·낭독 확인. 공급사 경로는 B2B 담당·점유 조정 전 보류.",
+      "evidence": "msg_cef77e727a24 / msg_9a4f35fc2e9a / msg_2cfa92671f9e / msg_ac4aba2feebc / msg_f47b59c63dce / msg_6d358a9712ff / msg_28c0c56260b3 / ae73d94d8",
       "sha": "e1135c9ff",
       "reviewer": "CX-QA-01"
     },
