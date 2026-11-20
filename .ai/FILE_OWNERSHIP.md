@@ -718,3 +718,4 @@ ECOM-SOURCING-TRANSLATE-A2 CC-ECOM-01: Master msg_68b73a3348c1 A2(0dd672865 기�
 ECOM-SOURCING-TRANSLATE-A2 CC-ECOM-01 해제: a6bffe1ab(translateKeyword.ts·시험 2파일), 국소 12/12·test:trend 77/77·tsc 0, CX-QA-01 재검수 대기.
 ECOM-SOURCING-TRANSLATE-RECORD CC-ECOM-01: Master msg_578cf59e356e. docs/PENDING_DEPLOYS.md 한 줄·trending-product-finder/AGENTS.md 한 줄만. 코드·빌드·배포·push 없음.
 ECOM-SOURCING-TRANSLATE-RECORD CC-ECOM-01 해제: 3393e63c6(PENDING_DEPLOYS 한 줄·trending-product-finder/AGENTS 한 항목), 다음 상품소싱 배포 동행 대기.
+WS-LECTURE-CONFIRM-LOCAL A1 CC-WORKSPACE-01: 자율 착수(Master 보고 2026-11-21, 새 지시 없음). ai-work-workspace/src/litpage/server/api/modules/import.ts(confirmLectureImport 추가)·tests/integration/lectureImportConfirm.test.ts(신규)·docs/IMPROVEMENTS.md 담당 줄. 전용 fixture만, 환경변수·운영·공유 DB·빌드·배포·유료 0, 미배포.
