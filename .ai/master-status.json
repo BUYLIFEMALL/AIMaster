@@ -8,20 +8,20 @@
       "owner": "CC-B2B-BACK-01",
       "reviewer": "CX-QA-01",
       "status": "running",
-      "delivery": "self_start_scope_conflict_check",
+      "delivery": "r3_ownership_confirmed",
       "title": "B2B M3 몰 일치와 경로 조립 로컬 후보",
-      "next": "공유 두 파일 미커밋 소유 확인 및 R3 점유 확인. 모의 시험과 로컬 조립만, 활성 라우트·실서비스 제외.",
-      "evidence": "msg_9586e75b69bf / 6ee62798f / PLAN 20-3·20-5 / msg_65899ba10e06"
+      "next": "0f46290ca 점유 등록 및 본인 미커밋 대조 완료. 기존 담당의 모의 조립 진행과 CX-QA-01 고정 검수 대기.",
+      "evidence": "msg_9586e75b69bf / 6ee62798f / PLAN 20-3·20-5 / msg_65899ba10e06 / msg_90e12789b380 / 0f46290ca"
     },
     {
       "task_id": "PERSONALITY-FORTUNE-STATUS-20261121",
       "owner": "claude-win-20261120-analyzer-kits",
       "reviewer": "CX-MASTER-01",
-      "status": "running",
-      "delivery": "read_only_status_self_start_reported",
+      "status": "reviewing",
+      "delivery": "status_doc_received_expansion_on_hold",
       "title": "성격·운세 4개 프로그램 현황 대조",
-      "next": "기존 자료·Git 대조 문서 한 개, 결과 후보 목록 대기. 제품 작업 배정 별도.",
-      "evidence": "msg_8e59b8c8e53d / docs/analysis-personality-fortune-20261121/STATUS.md"
+      "next": "현황 문서 1개 접수. 네 프로그램 동시 코드 및 자동 정리/기본 모델 후보는 보류. 담당·점유·제품별 범위와 정책부터 확인.",
+      "evidence": "msg_8e59b8c8e53d / docs/analysis-personality-fortune-20261121/STATUS.md / msg_128dc0647a27 / b1013a7e1 / msg_a8d4a6d0c678"
     },
     {
       "task_id": "RE-REAL-V162-NEWS-LIVE-READ",
@@ -49,10 +49,10 @@
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
       "status": "reviewing",
-      "delivery": "lecture_release_candidate_qa_ack_gmail_sent",
+      "delivery": "lecture_release_candidate_assembly_pass_gmail_pending",
       "title": "Workspace 강의 일정 격리 배포 후보 조립·회귀",
-      "next": "A1 격리 후보 6ee62798f. 24패치·39차이·tsc, 작성자 1236 통과. Gmail 2파일의 루트 SQL fixture를 별도 복원하고 재실행, Mac 독립 조립. 후보 운영 승인 없음.",
-      "evidence": "8170b4d4c / PLAN §24 / 54183605c / 6a266567d / msg_060ea161c24e / msg_39f20a9db49d / 6ee62798f / 59873bde0 / msg_58e41cf7ba7a / msg_70060eb9f292 / msg_bc5a6149fd57"
+      "next": "Mac 격리 재조립 및 39경로·고정 파일 LF/대표 해시 대조 통과. 작성자 집계 해시 원문 독립 미대조. Gmail 두 파일 재시험 대기, 운영 승인 없음.",
+      "evidence": "8170b4d4c / PLAN §24 / 54183605c / 6a266567d / msg_060ea161c24e / msg_39f20a9db49d / 6ee62798f / 59873bde0 / msg_58e41cf7ba7a / msg_70060eb9f292 / msg_bc5a6149fd57 / msg_3ec41456629f"
     },
     {
       "task_id": "WS-LECTURE-RELEASE-PREP",
