@@ -12,6 +12,7 @@
 --     작업 1행 + 계획 단계마다 attempt 1·queued 행을 한 트랜잭션으로. 같은 키 동시 시작은 유일 제약에서 기다렸다가 재조회로 ②. 한 스냅샷은 작업 하나만(PREFLIGHT_USED).
 --   잠금 순서: 회원 실행 정책 행(share) → 프로젝트 행(share) → (새 시작만) 예산 상한 행(share) → (새 작업 삽입).
 --     U1 회원 중지(회원 update)·revision 변경(프로젝트 update)·상한 통화 변경(상한 update)과 직렬화된다. 기존 작업·단계 행은 잠그지 않는다.
+--   새 시작의 마지막 단계(A3): 상한 행 share 잠금 뒤 ② 범위 재조회(그사이 커밋된 같은 범위 작업이면 반복 응답·충돌이 우선) → 그 시각으로 만료 최종 판정 → 삽입.
 --   금액(A2): 단계 추정 비용은 소수 넷째 자리로 정확히 표현되는 값만 받는다 → 해시된 계획 = 표시 합계(est_total) = 삽입된 단계 금액.
 --   필수 입력 NULL·모양 오류는 INVALID_INPUT, 업무 거절은 jsonb {ok:false, code}, 모두 무변경. 결정 시각은 잠금 뒤 clock_timestamp().
 
@@ -153,6 +154,15 @@ begin
   select currency into v_cur from public.aif_budget_limits where user_id = p_user for share;
   if v_cur is null then return jsonb_build_object('ok', false, 'code', 'BUDGET_LIMIT_MISSING'); end if;
   if v_cur <> pf.currency then return jsonb_build_object('ok', false, 'code', 'CURRENCY_CHANGED'); end if;
+  -- 상한 행 잠금을 기다리는 동안 같은 범위 작업이 커밋됐을 수 있다(A3) → 다시 읽어 ②가 먼저(반복 응답·충돌)
+  select * into j from public.aif_jobs where user_id = p_user and project_id = p_project and idempotency_key = p_key;
+  if j.id is not null then
+    if j.preflight_id = p_preflight then return jsonb_build_object('ok', true, 'job_id', j.id, 'replay', true); end if;
+    return jsonb_build_object('ok', false, 'code', 'IDEMPOTENCY_CONFLICT');
+  end if;
+  -- 새 시작의 최종 결정 시각 = 상한 행 잠금 뒤(A3). 만료면 작업·단계 쓰기 0.
+  v_now := clock_timestamp();
+  if pf.expires_at <= v_now then return jsonb_build_object('ok', false, 'code', 'PREFLIGHT_EXPIRED'); end if;
   insert into public.aif_jobs (user_id, currency, snapshot_generation, snapshot_consent_version, project_id, preflight_id, idempotency_key, snapshot_hash)
     values (p_user, pf.currency, pf.pause_generation, pf.consent_version, p_project, pf.id, p_key, pf.snapshot_hash)
     on conflict do nothing

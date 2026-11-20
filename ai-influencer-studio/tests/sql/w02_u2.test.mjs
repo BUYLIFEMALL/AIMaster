@@ -411,6 +411,83 @@ test("두 연결 중지↔시작: 중지가 먼저면 시작은 회원 행에서
   assert.equal(call("claim", `'${b}', '${step}', 'server', 60`).code, "PAUSED");
 });
 
+// ── 만료 경계(A3) — DB 시각 기준 확인 지점 ──
+// A(postgres)는 잠금 SQL 실행 뒤 DB 시각이 boundary+300ms를 넘을 때까지 DB 안에서 기다렸다가 해제 시각을 출력하고 커밋한다.
+// 감시: (1) A가 잠금을 잡고 대기 루프(u1_barrier)에 들어갔는지 (2) B가 A에 막혀 기다리는 순간의 DB 시각·B query_start가 경계 전인지 (3) A 해제 시각이 경계 뒤인지.
+async function poll(sql, ok, label, ms = 8000) {
+  const until = Date.now() + ms;
+  for (;;) { const v = q(sql); if (ok(v)) return v; if (Date.now() > until) throw new Error(`확인 지점 시간 초과: ${label} (${v})`); await wait(50); }
+}
+async function boundaryRace({ lockSql, boundary, bSql, expectBlocked = true }) {
+  const a = session(`set application_name = 'u1_a';\nbegin;\n${lockSql}\nselect 'locked';\n/* u1_barrier */ do $b$ begin while clock_timestamp() <= '${boundary}'::timestamptz + interval '300 milliseconds' loop perform pg_sleep(0.02); end loop; end $b$;\nselect 'released|' || to_char(clock_timestamp() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US');\ncommit;`);
+  await poll(`select count(*) from pg_stat_activity where datname = '${DB}' and application_name = 'u1_a' and state = 'active' and query like '%u1_barrier%';`, (v) => v === "1", "A 잠금·대기 진입");
+  const b = session(`set application_name = 'u1_b';\nset role service_role;\n${bSql}`);
+  let blocked = false, waitBefore = false, startBefore = false;
+  if (expectBlocked) {
+    const seen = await poll(`select coalesce((select (a.pid = any(pg_blocking_pids(b.pid)))::text || '|' || (clock_timestamp() < '${boundary}'::timestamptz)::text || '|' || (b.query_start < '${boundary}'::timestamptz)::text
+        from pg_stat_activity b, pg_stat_activity a where b.datname = '${DB}' and a.datname = '${DB}' and b.application_name = 'u1_b' and a.application_name = 'u1_a' and b.wait_event_type = 'Lock'), 'none');`,
+      (v) => v.startsWith("true|"), "B가 A에 막혀 대기");
+    [blocked, waitBefore, startBefore] = seen.split("|").map((x) => x === "true");
+  }
+  const rb = await b, ra = await a;
+  const rel = lines(ra.out).find((l) => l.startsWith("released|"));
+  const releasedAfter = rel ? q(`select ('${rel.slice(9)}'::timestamp at time zone 'UTC') > '${boundary}'::timestamptz;`) === "t" : false;
+  return { a: ra, b: rb, blocked, waitBefore, startBefore, releasedAfter };
+}
+const assertBoundary = (r) => {
+  assert.equal(r.a.ok, true, r.a.err); assert.equal(r.b.ok, true, r.b.err);
+  assert.equal(r.blocked, true, "B가 A에 막힌 것을 보지 못했습니다");
+  assert.equal(r.startBefore, true, "B의 호출이 경계 뒤에 시작됐습니다");
+  assert.equal(r.waitBefore, true, "B의 대기를 경계 뒤에야 보았습니다");
+  assert.equal(r.releasedAfter, true, "A가 경계 전에 잠금을 풀었습니다");
+};
+const expiresAt = (pf) => q(`select expires_at from public.aif_preflights where id = '${pf}';`);
+
+test("경계 — 새 시작 만료: 통화가 그대로인 상한 행 잠금을 B가 만료 전에 기다리기 시작하고, A가 만료 뒤에 풀면 B는 PREFLIGHT_EXPIRED — 작업·단계 쓰기 0", SKIP, async () => {
+  const m = newMember(), p = newProject(m), pf = preflight(m, p, { ttl: 3 });
+  const before = counts();
+  const r = await boundaryRace({ lockSql: `select 1 from public.aif_budget_limits where user_id = '${m}' for update;`, boundary: expiresAt(pf.preflight_id),
+    bSql: `select public.aif_w02_start('${m}', '${p}', '${pf.preflight_id}', 'exp-key-00001');` });
+  assertBoundary(r);
+  assert.equal(firstJson(r.b.out).code, "PREFLIGHT_EXPIRED");
+  assert.equal(q(`select currency from public.aif_budget_limits where user_id = '${m}';`), "XTS");
+  assert.equal(counts(), before);
+});
+
+test("경계 — 대기 중 같은 범위 작업이 커밋되면 반복 응답이 만료보다 먼저: 같은 스냅샷이면 A의 job_id(replay), 다른 스냅샷이면 IDEMPOTENCY_CONFLICT — 작업 1", SKIP, async () => {
+  const m = newMember(), p = newProject(m), pf = preflight(m, p, { ttl: 3 });
+  const r = await boundaryRace({
+    lockSql: `select 1 from public.aif_budget_limits where user_id = '${m}' for update;\nselect public.aif_w02_start('${m}', '${p}', '${pf.preflight_id}', 'edge-key-0001');`,
+    boundary: expiresAt(pf.preflight_id), bSql: `select public.aif_w02_start('${m}', '${p}', '${pf.preflight_id}', 'edge-key-0001');` });
+  assertBoundary(r);
+  const aJob = firstJson(r.a.out).job_id;
+  const rb = firstJson(r.b.out);
+  assert.equal(rb.replay, true); assert.equal(rb.job_id, aJob);
+  // 두 번째: 아직 유효한 새 스냅샷 둘(A용·B용) — B는 상한 행을 기다리는 동안 A의 같은 키 작업이 커밋됨을 보고 충돌로 답한다
+  const other = preflight(m, p, { ttl: 600 }), mine = preflight(m, p, { ttl: 600 });
+  const r2 = await boundaryRace({
+    lockSql: `select 1 from public.aif_budget_limits where user_id = '${m}' for update;\nselect public.aif_w02_start('${m}', '${p}', '${other.preflight_id}', 'edge-key-0002');`,
+    boundary: q(`select clock_timestamp() + interval '1500 milliseconds';`),
+    bSql: `select public.aif_w02_start('${m}', '${p}', '${mine.preflight_id}', 'edge-key-0002');` });
+  assertBoundary(r2);
+  assert.equal(firstJson(r2.b.out).code, "IDEMPOTENCY_CONFLICT");
+  assert.equal(q(`select count(*) from public.aif_jobs where project_id = '${p}';`), "2");
+  assert.equal(jobSteps(aJob), "img:1:queued:2.00,vid:1:queued:3.50");
+});
+
+test("경계 — 이미 있는 작업의 반복은 상한 행 잠금·만료와 무관: A가 상한 행을 잡고 있어도 만료 뒤 반복 호출은 기다리지 않고 같은 job_id", SKIP, async () => {
+  const m = newMember(), p = newProject(m), pf = preflight(m, p, { ttl: 2 });
+  const job = start(m, p, pf.preflight_id, "replay-key-001").job_id;
+  const boundary = expiresAt(pf.preflight_id);
+  await pollTrue(`select clock_timestamp() > '${boundary}'::timestamptz;`, "스냅샷 만료");
+  const r = await boundaryRace({ lockSql: `select 1 from public.aif_budget_limits where user_id = '${m}' for update;`,
+    boundary: q(`select clock_timestamp() + interval '1500 milliseconds';`),
+    bSql: `select public.aif_w02_start('${m}', '${p}', '${pf.preflight_id}', 'replay-key-001');`, expectBlocked: false });
+  assert.equal(r.b.ok, true, r.b.err);
+  assert.ok(r.b.ms < 1000, `반복 호출이 기다렸습니다(${r.b.ms}ms)`);
+  const rb = firstJson(r.b.out); assert.equal(rb.replay, true); assert.equal(rb.job_id, job);
+});
+
 // ── 원복 ──
 test("U2 원복: U2 행이 있으면 거절·무변경 / 트랜잭션 밖이면 LOCK에서 멈춤 / 실행 중 시작이 있으면 기다리지 않고 55P03 / U2 행만 지우면 U1 원장 그대로 두고 U2만 걷어 냄", SKIP, async () => {
   const applied = shape();
