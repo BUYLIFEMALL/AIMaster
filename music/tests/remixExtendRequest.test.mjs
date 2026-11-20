@@ -257,3 +257,79 @@ test("늦은 응답이 예외로 끝나도 처리되지 않은 거부 없음", {
   }
   assert.equal(unhandled.length, 0);
 });
+
+// 경과 시간 확인(2026-11-20 Master msg_80de6ad54e84, Mac msg_1314f406fa72) — 타이머 콜백이 늦어도 채택 전 단조 시계로 확인
+const ACCEPT = { code: 200, data: { taskId: "T1" } };
+const REJECT = { code: 429, msg: "credits" };
+/** 시계를 바꿔 넣는 대역: fetch가 돌려주기 직전 시계를 fetchAt으로, 본문을 돌려주기 직전 bodyAt으로 옮긴다 */
+async function clocked(fetchAt, bodyAt, body = ACCEPT, limit = 1000) {
+  let t = 0;
+  const calls = [];
+  const fn = async (url, init) => {
+    calls.push(init);
+    t = fetchAt;
+    return { ok: true, status: 200, json: async () => { t = bodyAt; return body; } };
+  };
+  const out = await requestRemixExtend(BODY, KEY, { fetch: fn, timeoutMs: limit, now: () => t });
+  return { out, calls };
+}
+
+test("정확 경계 — fetch 직후 확인: 경과 = 제한이면 uncertain, 1ms 덜이면 정상", async () => {
+  assert.equal((await clocked(1000, 1000)).out.status, "uncertain");
+  assert.equal((await clocked(1001, 1001)).out.status, "uncertain");
+  assert.equal((await clocked(999, 999)).out.status, "accepted");
+  assert.equal((await clocked(999.999, 999.999)).out.status, "accepted");
+});
+
+test("정확 경계 — 본문 읽기 직후 확인: fetch는 제한 안, 본문이 제한에 닿으면 uncertain", async () => {
+  assert.equal((await clocked(10, 1000)).out.status, "uncertain");
+  assert.equal((await clocked(10, 999)).out.status, "accepted");
+  // 확정 거절 본문도 제한을 넘기면 채택하지 않음
+  assert.equal((await clocked(10, 1000, REJECT)).out.status, "uncertain");
+  assert.equal((await clocked(10, 999, REJECT)).out.status, "rejected");
+  assert.equal((await clocked(1000, 1000, REJECT)).out.status, "uncertain");
+});
+
+test("시작 시각은 fetch 호출 전 — 첫 시각이 0이 아니어도 상대 경과로 판정", async () => {
+  let t = 5_000_000;
+  const fn = async () => { t += 1000; return { ok: true, status: 200, json: async () => ACCEPT }; };
+  assert.equal((await requestRemixExtend(BODY, KEY, { fetch: fn, timeoutMs: 1000, now: () => t })).status, "uncertain");
+  t = 5_000_000;
+  const fn2 = async () => { t += 999; return { ok: true, status: 200, json: async () => ACCEPT }; };
+  assert.equal((await requestRemixExtend(BODY, KEY, { fetch: fn2, timeoutMs: 1000, now: () => t })).status, "accepted");
+});
+
+const busy = (ms) => { const end = performance.now() + ms; while (performance.now() < end) { /* 이벤트 루프를 막음 */ } };
+
+test("동기 블로킹 반례 — fetch 안에서 이벤트 루프를 막아 타이머가 못 돌아도 실제 경과로 uncertain(요청 1번)", { timeout: 5000 }, async () => {
+  const calls = [];
+  const fn = (url, init) => {
+    calls.push(init);
+    busy(80); // 제한(20ms)보다 오래 막은 뒤 곧바로 성공 응답
+    return Promise.resolve({ ok: true, status: 200, json: async () => ACCEPT });
+  };
+  const out = await requestRemixExtend(BODY, KEY, { fetch: fn, timeoutMs: 20 });
+  assert.deepEqual([out.status, calls.length], ["uncertain", 1]);
+});
+
+test("동기 블로킹 반례 — 본문 읽기에서 막아도 uncertain", { timeout: 5000 }, async () => {
+  const fn = () => Promise.resolve({ ok: true, status: 200, json: () => { busy(80); return Promise.resolve(ACCEPT); } });
+  const out = await requestRemixExtend(BODY, KEY, { fetch: fn, timeoutMs: 20 });
+  assert.equal(out.status, "uncertain");
+});
+
+test("동기 블로킹 대조 — 막힘이 제한보다 짧으면 정상 채택", { timeout: 5000 }, async () => {
+  const fn = () => { busy(5); return Promise.resolve({ ok: true, status: 200, json: async () => ACCEPT }); };
+  const out = await requestRemixExtend(BODY, KEY, { fetch: fn, timeoutMs: 500 });
+  assert.deepEqual(out, { status: "accepted", taskId: "T1", httpStatus: 200 });
+});
+
+test("fetch 직후 확인 — 제한을 넘긴 응답은 본문을 읽지도 않음(본문 읽기 0번), 넘기지 않았으면 1번", async () => {
+  for (const [fetchAt, expectReads, expectStatus] of [[1000, 0, "uncertain"], [999, 1, "accepted"]]) {
+    let t = 0;
+    let reads = 0;
+    const fn = async () => { t = fetchAt; return { ok: true, status: 200, json: async () => { reads++; return ACCEPT; } }; };
+    const out = await requestRemixExtend(BODY, KEY, { fetch: fn, timeoutMs: 1000, now: () => t });
+    assert.deepEqual([out.status, reads], [expectStatus, expectReads], String(fetchAt));
+  }
+});

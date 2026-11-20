@@ -112,6 +112,8 @@ export interface ExtendRequestDeps {
   fetch: (url: string, init: { method: string; headers: Record<string, string>; body: string; signal: AbortSignal }) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>;
   timeoutMs?: number;
   base?: string;
+  /** 단조 시계(밀리초). 기본 performance.now — 벽시계 변경에 흔들리지 않음. 시험에서 바꿔 넣는다 */
+  now?: () => number;
 }
 
 /** 응답(HTTP 상태 + 해석한 본문) → 판정. 순수 함수 */
@@ -135,9 +137,15 @@ export function classifyExtendResponse(http: number | null, data: unknown): Exte
  * 연장 요청 1회. 키가 없으면 보내지 않고 rejected(받지 않음 — 회원 키 필요). 예외·시간 초과·형식 이상은 uncertain. 재시도 없음.
  * 완료 경계: fetch와 본문 읽기 **전체**를 제한 시간과 경주시킨다 — 시간이 먼저 지나면 uncertain으로 끝내고, 대역이나 런타임이 중단 신호를
  * 무시해 그 뒤에 성공 응답이 와도 채택하지 않는다(결과는 처음 정해진 하나뿐).
+ * 경과 시간 확인(2026-11-20 Master msg_80de6ad54e84): 타이머 콜백은 이벤트 루프가 막히면 늦게 돌 수 있으므로, fetch 직후와 본문 읽기 직후
+ * 응답을 쓰기 전에 단조 시계로 실제 경과를 다시 재서 제한 이상(= 포함)이면 uncertain. 시작 시각은 fetch를 부르기 **전**에 잰다.
  */
 export async function requestRemixExtend(body: Record<string, unknown>, apiKey: string, deps: ExtendRequestDeps): Promise<ExtendRaw> {
   if (!apiKey) return { status: "rejected", httpStatus: 0, bodyCode: null };
+  const limit = deps.timeoutMs ?? EXTEND_TIMEOUT_MS;
+  const now = deps.now ?? (() => performance.now());
+  const started = now();
+  const expired = () => now() - started >= limit;
   const ctrl = new AbortController();
   const work = (async (): Promise<ExtendRaw> => {
     let res: Awaited<ReturnType<ExtendRequestDeps["fetch"]>>;
@@ -151,6 +159,7 @@ export async function requestRemixExtend(body: Record<string, unknown>, apiKey: 
     } catch {
       return { status: "uncertain", httpStatus: null, bodyCode: null };
     }
+    if (expired()) return { status: "uncertain", httpStatus: null, bodyCode: null }; // 확인 지점 1: fetch 직후
     const http = typeof res?.status === "number" ? res.status : null;
     if (http === null) return { status: "uncertain", httpStatus: null, bodyCode: null };
     let data: unknown = undefined;
@@ -160,6 +169,7 @@ export async function requestRemixExtend(body: Record<string, unknown>, apiKey: 
       // 본문이 없거나 JSON이 아님 — 성공·거절 모두 확정할 수 없음
       return { status: "uncertain", httpStatus: http, bodyCode: null };
     }
+    if (expired()) return { status: "uncertain", httpStatus: http, bodyCode: null }; // 확인 지점 2: 본문 읽기 직후, 판정 전
     return classifyExtendResponse(http, data);
   })();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -167,7 +177,7 @@ export async function requestRemixExtend(body: Record<string, unknown>, apiKey: 
     timer = setTimeout(() => {
       ctrl.abort();
       resolve({ status: "uncertain", httpStatus: null, bodyCode: null });
-    }, deps.timeoutMs ?? EXTEND_TIMEOUT_MS);
+    }, limit);
   });
   // work는 안에서 모든 예외를 잡아 거부되지 않으므로(늦게 끝나도 처리되지 않은 거부 없음 — 시험으로 고정) 결과만 버리면 된다
   try {
