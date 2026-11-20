@@ -27,13 +27,13 @@ test("토큰 실패 일반 안내: 형식이 맞는 오류 코드만 그대로",
 test("콜백이 kakao_error로 내는 고정 문구는 모두 허용 목록에 있다(문구를 바꾸면 목록도 함께)", () => {
   const src = readFileSync(ROUTE, "utf8");
   const found = new Set();
-  for (const m of src.matchAll(/const (?:CONSENT_CANCELLED|AUTH_INCOMPLETE|SAVE_FAILED) = "([^"]+)"/g)) found.add(m[1]);
+  for (const m of src.matchAll(/const (?:CONSENT_CANCELLED|AUTH_INCOMPLETE|SAVE_FAILED|PROFILE_FAILED|UNEXPECTED) = "([^"]+)"/g)) found.add(m[1]);
   for (const m of src.matchAll(/KOE\d{3}: "([^"]+)"/g)) found.add(m[1]);
   for (const m of src.matchAll(/back\("kakao_error=" \+ encodeURIComponent\("([^"]+)"\)\)/g)) found.add(m[1]);
   for (const m of src.matchAll(/throw new Error\("([^"]+)"\)/g)) found.add(m[1]);
-  for (const m of src.matchAll(/e instanceof Error \? e\.message : "([^"]+)"/g)) found.add(m[1]);
+  assert.doesNotMatch(src, /e instanceof Error \? e\.message/, "바깥 catch가 원문을 쓰지 않음");
   found.add("카카오에서 연결을 확인하지 못했어요. 「카카오 연결하기」를 다시 눌러 주세요."); // tokenErrorMessage 코드 없는 형태
-  assert.ok(found.size >= 12, `콜백 문구 수집 ${found.size}개`);
+  assert.ok(found.size >= 14, `콜백 문구 수집 ${found.size}개`);
   for (const m of found) assert.ok(KAKAO_NOTICES.includes(m), `허용 목록에 없음: ${m}`);
 });
 

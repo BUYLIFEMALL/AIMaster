@@ -32,7 +32,7 @@ test("다른 갈래의 안내·반환 방식은 그대로", () => {
     '"이 프로그램 이용 권한이 없어요."',
     '"카카오 REST API 키를 먼저 저장해 주세요."',
     '"「카카오톡 메시지 전송」 동의가 빠졌어요. 카카오 개발자 동의항목에서 켠 뒤 다시 연결해 주세요."',
-    'return back("kakao_error=" + encodeURIComponent(e instanceof Error ? e.message : "카카오 연결에 실패했어요."));',
+    'return back("kakao_error=" + encodeURIComponent(UNEXPECTED));',
     'res.cookies.set(STATE_COOKIE, "", { path: "/api/kakao", maxAge: 0 });',
   ]) assert.ok(src.includes(kept), kept);
 });

@@ -39,15 +39,26 @@ before(async () => {
 });
 
 /** 공급자 응답 모의 */
-function mockFetch({ tokenOk = true, scope = "talk_message", providerError, providerCode } = {}) {
+function mockFetch({ tokenOk = true, scope = "talk_message", providerError, providerCode, tokenThrow, tokenBadJson, meThrow, meStatus = 200, meBadJson, meNoId } = {}) {
   globalThis.fetch = async (url) => {
     if (String(url).includes("oauth/token")) {
+      if (tokenThrow) throw new TypeError(tokenThrow);
+      if (tokenBadJson) return new Response("<html>" + tokenBadJson + "</html>", { status: 200 });
       return tokenOk
         ? new Response(JSON.stringify({ access_token: "at", refresh_token: "rt", expires_in: 100, scope }), { status: 200 })
         : new Response(JSON.stringify({ error_description: providerError, error_code: providerCode }), { status: 400 });
     }
-    return new Response(JSON.stringify({ id: 123, properties: { nickname: "n" } }), { status: 200 });
+    if (meThrow) throw new TypeError(meThrow);
+    if (meBadJson) return new Response("<html>" + meBadJson + "</html>", { status: meStatus });
+    return new Response(JSON.stringify(meNoId ? { msg: "profile raw detail" } : { id: 123, properties: { nickname: "n" } }), { status: meStatus });
   };
+}
+/** console.error 호출 기록(원문이 로그로 가는지 확인) */
+function captureErrors(fn) {
+  const orig = console.error;
+  const logs = [];
+  console.error = (...a) => logs.push(a.map(String).join(" "));
+  return fn().finally(() => { console.error = orig; }).then((r) => ({ ...r, logs }));
 }
 async function call(save, fetchOpts, query = "code=c&state=s") {
   KM.user = { id: "u1" };
@@ -151,4 +162,47 @@ test("콜백 주소의 error_description(누구나 넣을 수 있는 문구)은 
     assert.ok(!decodeURIComponent(r.loc).includes(injected));
     assertClearedCookie(r.cookie);
   }
+});
+
+// 2026-11-21(Master msg_6af44322c0a2): 바깥 catch 고정 일반 안내 · 프로필 실패 · KOE303 · 네트워크/JSON 오류 — 주소·화면·로그 원문 비노출
+const UNEXPECTED = "카카오 연결 중 문제가 생겼어요. 잠시 뒤 「카카오 연결하기」를 다시 눌러 주세요.";
+const NET_RAW = "fetch failed: connect ECONNREFUSED 10.0.0.7:443 (secret-trace)";
+const assertNoNetRaw = (r) => {
+  const text = decodeURIComponent(r.loc) + "\n" + r.logs.join("\n");
+  for (const leak of ["ECONNREFUSED", "10.0.0.7", "secret-trace", "fetch failed", "profile raw detail", "<html>"]) assert.ok(!text.includes(leak), leak);
+};
+
+test("토큰 요청 네트워크 예외 → 고정 일반 안내, 로그엔 종류 이름만, 쿠키 정리", async () => {
+  const r = await captureErrors(() => call(NO_CALL, { tokenThrow: NET_RAW }));
+  assert.equal(r.q.get("kakao_error"), UNEXPECTED);
+  assertClearedCookie(r.cookie);
+  assertNoNetRaw(r);
+  assert.deepEqual(r.logs, ["카카오 연결 처리 중 예외: TypeError"]);
+});
+
+test("프로필 요청 네트워크 예외 → 같은 고정 일반 안내", async () => {
+  const r = await captureErrors(() => call(NO_CALL, { meThrow: NET_RAW }));
+  assert.equal(r.q.get("kakao_error"), UNEXPECTED);
+  assertNoNetRaw(r);
+});
+
+test("토큰 응답 JSON 오류 → 토큰 일반 안내(원문 없음)", async () => {
+  const r = await captureErrors(() => call(NO_CALL, { tokenBadJson: NET_RAW }));
+  assert.equal(r.q.get("kakao_error"), "카카오에서 연결을 확인하지 못했어요. 「카카오 연결하기」를 다시 눌러 주세요.");
+  assertNoNetRaw(r);
+});
+
+test("프로필 실패(상태 오류·JSON 오류·id 없음) → 프로필 고정 안내, 저장 미호출", async () => {
+  for (const opts of [{ meStatus: 401 }, { meBadJson: NET_RAW }, { meNoId: true }]) {
+    const r = await captureErrors(() => call(NO_CALL, opts));
+    assert.equal(r.q.get("kakao_error"), "카카오 계정 정보를 읽지 못했어요.", JSON.stringify(opts));
+    assertClearedCookie(r.cookie);
+    assertNoNetRaw(r);
+  }
+});
+
+test("KOE303(토큰 요청 리다이렉트 URI 불일치) 고정 안내", async () => {
+  const r = await call(NO_CALL, { tokenOk: false, providerError: PROVIDER_RAW, providerCode: "KOE303" });
+  assert.equal(r.q.get("kakao_error"), "카카오 토큰 요청의 리다이렉트 URI가 로그인 때와 달라요. 개발자 콘솔에 연동 매뉴얼의 주소를 그대로 등록한 뒤 다시 연결해 주세요.");
+  assert.ok(!decodeURIComponent(r.loc).includes(PROVIDER_RAW));
 });
