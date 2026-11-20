@@ -674,3 +674,9 @@ alter table public.music_track_remix_variants
 - **제공자 연장 응답**: `requestExtend` → `accepted(taskId)` / `rejected`(분명한 거절) / `uncertain`(예외·시간 초과·5xx·번호 없는 accepted·형식 이상). **불확실은 완료로 확정하지 않고 영속 표시(증거) 유지, 재요청·추가 쓰기 0**(`request_uncertain`, 끝 `marker_kept`). 분명한 거절만 완료 1(`request_rejected`). 전에는 예외를 완료로 처리했다.
 - 시험 `music/tests/remixSaveFlow.test.mjs` 19→26(스냅샷 5종, 격리 경로, 늦은 writer 2경우, 연장 불확실 4종, 분명한 거절). 일부러 망가뜨린 5종(스냅샷 확인 없음·task 비교 누락·경로 토큰 없음·불확실 연장 완료·거절을 불확실 취급) 모두 잡음.
 - 검사: music 221+11, tsc 0, eslint 0(첫 커밋 6d520791a에 시험 파일 미사용 인자 1건 → 다음 커밋에서 정정). 제품 코드 연결 0, 운영·Lab·유료·배포 0.
+
+## W2·W3 제공자 응답 경계 정규화 (2026-11-20, Master `msg_e73e9693c3fb`, Mac `msg_f3a26c8df66d` 129/129로 P2 수락) — 미연결
+- `requestExtend`는 이제 형식 모름(`Promise<unknown>`)을 돌려주고, 흐름이 `normalizeExtendResponse`로 셋으로만 바꾼다: **accepted** = 객체 + `status`가 정확히 "accepted" + `taskId`가 문자열·1~128자·공백(앞뒤·중간)·제어 문자 없음 / **rejected** = 객체 + `status`가 정확히 "rejected"(번호가 있어도 거절) / 그 밖 전부 **uncertain**. 예외도 uncertain.
+- 불확실 22종(null·undefined·빈 문자열·문자열·숫자·배열·빈 객체·status 없음·대문자 status·번호 없음/null/undefined/빈 문자열/공백/앞 공백/뒤 줄바꿈/중간 공백/제어 문자/숫자/배열/129자·status uncertain) 모두 흐름에서 영속 표시 유지·task_id/hop 그대로·DB 쓰기는 승격 1번뿐·연장 요청 1회(재요청 0).
+- 기존 계약 보존: 원본 accepted → 넘기기 1(extending), rejected → 완료 1. 일부러 망가뜨린 변형(거절 판정 뒤집기·문자열 확인 제거) 잡음. `id === id.trim()`은 `s` 검사와 겹쳐 시험으로 구별되지 않아 지움.
+- 시험 `music/tests/remixSaveFlow.test.mjs` 26→50, music 245+11, tsc 0, eslint 0, 두 파일에 제어 문자 0(셸 이스케이프로 NUL이 들어갔던 것을 스크립트 파일로 바로잡음). 실제 API·DB·운영·Lab·배포 0.

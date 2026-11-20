@@ -49,6 +49,23 @@ export interface ExtendPlan {
  */
 export type ExtendResponse = { status: "accepted"; taskId: string } | { status: "rejected" } | { status: "uncertain" };
 
+/**
+ * 경계 정규화(2026-11-20 Master msg_e73e9693c3fb): 제공자 쪽 응답을 형식 모름(unknown)으로 받아 셋으로만 바꾼다.
+ * accepted = 객체 + status가 정확히 "accepted" + taskId가 문자열이고 공백(앞뒤·중간)·제어 문자 없이 1~128자.
+ * rejected = 객체 + status가 정확히 "rejected". 그 밖(null·undefined·문자열·배열·status 없음·공백/빈 번호·숫자 번호 등)은 모두 uncertain.
+ */
+export function normalizeExtendResponse(raw: unknown): ExtendResponse {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { status: "uncertain" };
+  const r = raw as Record<string, unknown>;
+  if (r.status === "rejected") return { status: "rejected" };
+  if (r.status === "accepted") {
+    const id = r.taskId;
+    // eslint-disable-next-line no-control-regex
+    if (typeof id === "string" && id.length > 0 && id.length <= 128 && !/[\u0000-\u001f\u007f\s]/.test(id)) return { status: "accepted", taskId: id };
+  }
+  return { status: "uncertain" };
+}
+
 export interface RemixFlowDeps {
   cas: CasFn;
   /**
@@ -58,7 +75,7 @@ export interface RemixFlowDeps {
   persist(path: string, sourceUrl: string, contentType: string): Promise<string>;
   insert: InsertFn;
   /** 유료 연장 요청. 없으면(회원 Suno 키 없음 등) 연장하지 않는다. 어떤 응답이든 다시 요청하지 않는다. */
-  requestExtend?: (plan: ExtendPlan) => Promise<ExtendResponse>;
+  requestExtend?: (plan: ExtendPlan) => Promise<unknown>;
 }
 
 /** 저장 경로에 넣는 잠금 토큰 형식 — 경로 조각으로 안전한 글자만(이 밖이면 아무것도 하지 않고 멈춘다) */
@@ -183,7 +200,7 @@ export async function runRemixSaveFlow(deps: RemixFlowDeps, remix: RemixFlowRemi
 
   let resp: ExtendResponse;
   try {
-    resp = await deps.requestExtend(plan);
+    resp = normalizeExtendResponse(await deps.requestExtend(plan));
   } catch {
     resp = { status: "uncertain" };
   }
@@ -192,7 +209,7 @@ export async function runRemixSaveFlow(deps: RemixFlowDeps, remix: RemixFlowRemi
     const r = await step("finish_completed", finish(deps.cas, c, "completed"));
     return out({ ...base, extend: "request_rejected", extendRequested: 1, end: endOf(r, "completed", "unknown") });
   }
-  if (resp.status !== "accepted" || typeof resp.taskId !== "string" || !resp.taskId) {
+  if (resp.status !== "accepted") {
     // 받아들였는지 모름(유료일 수 있음) → 완료로 확정하지 않고 영속 표시(증거) 유지, 다시 요청·추가 쓰기 0
     return out({ ...base, extend: "request_uncertain", extendRequested: 1, end: "marker_kept" });
   }

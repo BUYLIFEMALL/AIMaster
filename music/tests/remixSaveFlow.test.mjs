@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { runRemixSaveFlow, autoExtendPlan, remixAssetPath, MAX_AUTO_EXTEND_HOPS, AUTO_EXTEND_TOLERANCE, EXTEND_TAIL_MARGIN_SECONDS, NO_AUDIO_MESSAGE, SAVE_FAILED_MESSAGE } from "../lib/remixSaveFlow.ts";
+import { runRemixSaveFlow, autoExtendPlan, remixAssetPath, normalizeExtendResponse, MAX_AUTO_EXTEND_HOPS, AUTO_EXTEND_TOLERANCE, EXTEND_TAIL_MARGIN_SECONDS, NO_AUDIO_MESSAGE, SAVE_FAILED_MESSAGE } from "../lib/remixSaveFlow.ts";
 import { acquire, promote, finish, release, failFromLock, extendFromInserting, lockValue, insertingValue, isAcquirable, CasRejectedError } from "../lib/remixSaveLock.ts";
 import { CALLER_OUTCOMES } from "./helpers/remixDoubles.mjs";
 
@@ -64,9 +64,10 @@ function deps(mem, opts = {}) {
       return `https://store/${path}`;
     },
     insert: ins.fn,
-    ...(opts.extend === undefined ? {} : {
+    ...(opts.extend === undefined && !("extendRaw" in opts) ? {} : {
       requestExtend: async (plan) => {
         extendCalls.push(plan);
+        if ("extendRaw" in opts) return opts.extendRaw;
         if (opts.extend === "throw") throw new Error("연장 요청 실패");
         if (opts.extend === "rejected" || opts.extend === "uncertain") return { status: opts.extend };
         if (typeof opts.extend === "object") return opts.extend;
@@ -353,4 +354,43 @@ test("늦은 writer — 잠금이 만료돼 B가 넘겨받은 뒤 옛 소유자 
   assert.equal(rA2.stage, "promote_not_applied");
   assert.equal(mem2.row.error_message, insertingValue("T0", TB), "B의 영속 표시 그대로");
   assert.ok([...store.keys()].every((p) => p.includes(TA)), "A 파일은 A 토큰 경로에만");
+});
+
+// 제공자 응답 경계(2026-11-20 Master msg_e73e9693c3fb) — 형식 모름(unknown)으로 받아 정규화
+const UNCERTAIN_RAW = [
+  ["null", null], ["undefined", undefined], ["빈 문자열", ""], ["문자열 accepted", "accepted"], ["숫자", 1], ["배열", [{ status: "accepted", taskId: "T1" }]],
+  ["빈 객체", {}], ["status 없음", { taskId: "T1" }], ["대문자 status", { status: "ACCEPTED", taskId: "T1" }],
+  ["번호 없음", { status: "accepted" }], ["번호 null", { status: "accepted", taskId: null }], ["번호 undefined", { status: "accepted", taskId: undefined }],
+  ["번호 빈 문자열", { status: "accepted", taskId: "" }], ["번호 공백", { status: "accepted", taskId: "   " }], ["번호 앞 공백", { status: "accepted", taskId: " T1" }],
+  ["번호 뒤 줄바꿈", { status: "accepted", taskId: "T1\n" }], ["번호 중간 공백", { status: "accepted", taskId: "T 1" }], ["번호 제어 문자", { status: "accepted", taskId: "T\u00001" }],
+  ["번호 숫자", { status: "accepted", taskId: 123 }], ["번호 배열", { status: "accepted", taskId: ["T1"] }], ["번호 129자", { status: "accepted", taskId: "x".repeat(129) }],
+  ["status uncertain", { status: "uncertain", taskId: "T1" }],
+];
+
+test("경계 정규화 — 성공·거절 계약 보존, 그 밖 22종은 uncertain", () => {
+  assert.deepEqual(normalizeExtendResponse({ status: "accepted", taskId: "T1" }), { status: "accepted", taskId: "T1" });
+  assert.deepEqual(normalizeExtendResponse({ status: "accepted", taskId: "x".repeat(128), extra: 1 }), { status: "accepted", taskId: "x".repeat(128) });
+  assert.deepEqual(normalizeExtendResponse({ status: "rejected" }), { status: "rejected" });
+  assert.deepEqual(normalizeExtendResponse({ status: "rejected", taskId: "T1" }), { status: "rejected" }, "거절은 번호가 있어도 거절");
+  for (const [label, raw] of UNCERTAIN_RAW) assert.deepEqual(normalizeExtendResponse(raw), { status: "uncertain" }, label);
+});
+
+for (const [label, raw] of UNCERTAIN_RAW) {
+  test(`흐름 — 연장 응답 ${label} → 표시 유지, 추가 DB·연장 0`, async () => {
+    const mem = await lockedRow();
+    const { d, extendCalls } = deps(mem, { extendRaw: raw });
+    const r = await runRemixSaveFlow(d, { ...REMIX, target_duration_seconds: 200 }, ctx(), ITEMS);
+    assert.deepEqual(names(r), ["promote:ok"]);
+    assert.deepEqual([r.extend, r.extendRequested, extendCalls.length, r.end], ["request_uncertain", 1, 1, "marker_kept"]);
+    assert.deepEqual([mem.row.status, mem.row.error_message, mem.row.task_id, mem.row.extend_hop_count, mem.log.length], ["generating", insertingValue("T0", TA), "T0", 0, 1]);
+  });
+}
+
+test("흐름 — 원본 응답 accepted·rejected는 기존 계약 그대로(넘기기 1 / 완료 1)", async () => {
+  const a = await lockedRow();
+  const ra = await runRemixSaveFlow(deps(a, { extendRaw: { status: "accepted", taskId: "T1" } }).d, { ...REMIX, target_duration_seconds: 200 }, ctx(), ITEMS);
+  assert.deepEqual([names(ra), ra.end, a.row.task_id], [["promote:ok", "extend_handoff:ok"], "extending", "T1"]);
+  const b = await lockedRow();
+  const rb = await runRemixSaveFlow(deps(b, { extendRaw: { status: "rejected" } }).d, { ...REMIX, target_duration_seconds: 200 }, ctx(), ITEMS);
+  assert.deepEqual([names(rb), rb.end, b.row.status], [["promote:ok", "finish_completed:ok"], "completed", "completed"]);
 });
