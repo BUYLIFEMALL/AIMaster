@@ -577,3 +577,5 @@ MOV-GIF-V4-EMPTY-OUTPUT A2 CC-MOVIE-01: Master msg_c0fca587f4c9(P2, 기준 9d26c
 
 WS-COLLABPOLL-LOCAL-MEASURE A1 CC-WORKSPACE-01: Master msg_d5c28b92e40d. 새 ai-work-workspace/tests/integration/collabPollPerfDiag.test.ts(COLLAB_PERF=1일 때만 도는 측정 시험, importPerfDiag 계측 재사용). 제품 코드·설치·운영·외부 호출·키·빌드 없음.
 MOV-GIF-V4-EMPTY-OUTPUT A2 CC-MOVIE-01 해제: e5c092a3f (tsc 0·gifArgs 8/8·lib 49/49, 실제 ffmpeg GIF 격리 확인, 임시 파일 삭제).
+
+WS-COLLABPOLL-LOCAL-MEASURE A1 점유 해제 CC-WORKSPACE-01: 측정 시험 커밋(COLLAB_PERF=1일 때만). 제품 코드 무변경. Master 검수 대기.
