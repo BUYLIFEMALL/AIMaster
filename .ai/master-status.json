@@ -4,17 +4,45 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "WS-IDLE-SNAPSHOT-EDIT-PRIORITY-DESIGN",
+      "parent_task_id": "WS-IDLE-SNAPSHOT-STAGE1-LAP",
+      "owner": "CC-WORKSPACE-01",
+      "status": "queued",
+      "delivery": "delivered",
+      "title": "Workspace 편집 페이지 버전 지연 완화 설계",
+      "next": "편집 우선·기본 FIFO 양쪽 진전과 경계 시험 조건을 문서로 검수.",
+      "evidence": "msg_f0077696e909 / msg_83574fb81dba / msg_2462f0694e66",
+      "sha": null,
+      "reviewer": "CX-QA-01",
+      "scopeRef": "ai-work-workspace/docs/PLAN_20261120_IDLE_SNAPSHOT_REPEAT.md",
+      "lastReviewedAt": "2026-11-20T10:59:01.776Z"
+    },
+    {
+      "task_id": "SNS-R1-PRODUCTION-PATH",
+      "parent_task_id": "SNS-R1-TRANSACTION-CANDIDATE",
+      "owner": "CC-SNS-01",
+      "status": "queued",
+      "delivery": "acknowledged",
+      "title": "SNS R1 승인 적용 경로 확인",
+      "next": "확인된 도구에서 한 파일과 이력만 함께 적용하는 경로 및 0078 순번 확인. 현재 운영 미적용.",
+      "evidence": "CMD-20261120-020 / msg_218a5dc7399d / msg_bf140a803038 / 658086395",
+      "sha": null,
+      "reviewer": "CX-MASTER-01",
+      "scopeRef": "docs/analysis-ai-influencer-20261118/W00_BASELINE.md",
+      "lastReviewedAt": "2026-11-20T10:59:01.776Z"
+    },
+    {
       "task_id": "SNS-R1-TRANSACTION-CANDIDATE",
       "owner": "CC-SNS-01",
-      "status": "running",
-      "delivery": "acknowledged",
+      "status": "done",
+      "delivery": "integrated",
       "title": "SNS R1 적용판 트랜잭션 격리 검증",
-      "next": "A2 단순 질의의 마지막 실패 원인 단언 보완 후 Mac 델타 검수. 운영 도구 원자성 별도.",
-      "evidence": "msg_f7be21356553 / msg_543bc499fda4 / msg_4f7959c6e0d0 / msg_3d7f2eb0958e / msg_e8cead150100 / msg_b965309ae286 / msg_904258068fc4 / msg_4e88aad385ec",
-      "sha": "79a0b50ef",
+      "next": "로컬 시험/독립 소스 델타 수락. 운영은 단일 원자 경로 확인 전 대기.",
+      "evidence": "msg_f7be21356553 / msg_543bc499fda4 / msg_4f7959c6e0d0 / msg_3d7f2eb0958e / msg_e8cead150100 / msg_b965309ae286 / msg_904258068fc4 / msg_4e88aad385ec / msg_0950f2ba20e2 / msg_113eb465b00a / msg_bf140a803038",
+      "sha": "2a8f54597",
       "reviewer": "CX-QA-01",
       "scopeRef": "docs/analysis-ai-influencer-20261118/W00_BASELINE.md",
-      "lastReviewedAt": "2026-11-20T10:54:25.298Z"
+      "lastReviewedAt": "2026-11-20T10:59:01.776Z"
     },
     {
       "task_id": "BLOG-CRAWLER-V114-POSTCHECK",
@@ -103,15 +131,15 @@
       "task_id": "WS-IDLE-SNAPSHOT-STAGE1-LAP",
       "parent_task_id": "WS-IDLE-SNAPSHOT-STAGE1",
       "owner": "CC-WORKSPACE-01",
-      "status": "running",
+      "status": "reviewing",
       "delivery": "acknowledged",
       "title": "Workspace 스냅숏 첫 평가 구간 격리 관측",
-      "next": "격리 PG 단일 관측 실행 중. 최초 평가 완료 또는 25분 상한 뒤 결과·검수. 운영 별도.",
-      "evidence": "msg_a0c529c33d94 / e973331f2 / 63abb0182",
-      "sha": "63abb0182",
+      "next": "원본 로그 해시·요약 대조 완료. 측정 의미의 문서 정정 SHA 확인 뒤 종료.",
+      "evidence": "msg_a0c529c33d94 / e973331f2 / 63abb0182 / msg_4e926a6c0e4c / msg_74e2a173b8e1 / msg_bfbbd73ab847 / msg_669e28df060b / msg_7996d819e256 / msg_47926b8e473f",
+      "sha": "4cce6423e",
       "reviewer": "CX-QA-01",
       "scopeRef": ".ai/FILE_OWNERSHIP.md",
-      "lastReviewedAt": "2026-11-20T10:29:28.407Z"
+      "lastReviewedAt": "2026-11-20T10:59:01.776Z"
     },
     {
       "task_id": "IMG-P0-Q8-EVIDENCE-NOTE",
