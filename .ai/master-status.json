@@ -7,11 +7,11 @@
       "task_id": "WS-IDLE-SNAPSHOT-STAGE1",
       "parent_task_id": "WS-20261119-ZIP-504",
       "owner": "CC-WORKSPACE-01",
-      "status": "reviewing",
-      "delivery": "acknowledged",
+      "status": "done",
+      "delivery": "integrated",
       "title": "Workspace 유휴 스냅숏 1단계 로컬 처리량 개선",
-      "next": "Mac A2 델타 검수 중. 작성자 유휴 56/56과 운영 적용 별도.",
-      "evidence": "msg_5302f04f89aa / msg_d96333600550 / msg_a51183d9695e / msg_57dce9db8d82 / msg_e2639d591e36 / msg_42cf11089aa4 / msg_007644738de0 / dbb8d267f / msg_406ae3baba0a / msg_bcb6e3c16936",
+      "next": "로컬 구현·델타 수락. 실제 운영 효과와 배포 판단은 LAP 관측 이후 별도.",
+      "evidence": "msg_5302f04f89aa / msg_d96333600550 / msg_a51183d9695e / msg_57dce9db8d82 / msg_e2639d591e36 / msg_42cf11089aa4 / msg_007644738de0 / dbb8d267f / msg_406ae3baba0a / msg_bcb6e3c16936 / msg_7d489a0019d7",
       "sha": "efcda5742",
       "reviewer": "CX-QA-01",
       "scopeRef": ".ai/FILE_OWNERSHIP.md",
@@ -19,7 +19,21 @@
       "attempt": "A2",
       "planVersion": "P9",
       "assignmentVersion": 3,
-      "lastReviewedAt": "2026-11-20T10:25:44.075Z"
+      "lastReviewedAt": "2026-11-20T10:27:07.216Z"
+    },
+    {
+      "task_id": "WS-IDLE-SNAPSHOT-STAGE1-LAP",
+      "parent_task_id": "WS-IDLE-SNAPSHOT-STAGE1",
+      "owner": "CC-WORKSPACE-01",
+      "status": "queued",
+      "delivery": "delivered",
+      "title": "Workspace 스냅숏 첫 평가 구간 격리 관측",
+      "next": "격리 로컬 PG에서 최초 대기 건 첫 평가 1회, 25분 상한. 수락·결과 대기. 운영 별도.",
+      "evidence": "msg_a0c529c33d94",
+      "sha": null,
+      "reviewer": "CX-QA-01",
+      "scopeRef": ".ai/FILE_OWNERSHIP.md",
+      "lastReviewedAt": "2026-11-20T10:27:07.216Z"
     },
     {
       "task_id": "IMG-P0-Q8-EVIDENCE-NOTE",
