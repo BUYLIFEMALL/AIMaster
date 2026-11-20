@@ -46,30 +46,44 @@
 4. **실제 도구 확인**: 운영에 쓸 도구(SQL 편집기 묶음 / CLI / 연결 도구 중 Master가 정한 것)로 D2·D3-a를 한 번 더 — 도구가 스스로 감싸는지, 이력을 어떤 `version`·`name`으로 넣는지, 실패 때 이력을 남기는지 기록. 이 결과로 운영 묶음의 이력 기록 줄(직접 insert 여부)을 확정.
 5. 줄바꿈: 편집기 붙여 넣기 CRLF 사고(ERROR_LESSONS 2026-11-14) 대비, 적용 뒤 두 함수 `position(chr(13) in prosrc) = 0`.
 
-## 5. 운영 사후 확인(읽기 전용 SQL 제안)
+## 5. 운영 사전·사후 확인(읽기 전용 SQL 제안)
+- 수정(맥미니 `msg_2e0091908ead` 경유 Master `msg_0dbcf6942504`): 적용 전에는 `member_storage_object_owner`가 **없다**. `'…'::regprocedure` 캐스트나 `has_function_privilege('…', …)`에 없는 함수 이름을 넣으면 조회 전체가 오류로 멈춘다. 그래서 **`to_regprocedure`로 존재부터 확인하고, OID가 있는 함수만** 지문·ACL을 조회한다(같은 SQL을 적용 전·후 모두 그대로 실행 가능).
 ```sql
--- (1) 사후 지문: D1 기준값과 같아야 함
-select p.oid::regprocedure as fn, md5(pg_get_functiondef(p.oid)) as def_md5, p.prosecdef, p.proconfig,
+-- (0) 존재 확인: 없는 함수는 oid null(오류 없음)
+with t(name) as (values ('public.member_storage_measure(uuid)'), ('public.member_storage_object_owner(text,text)'))
+select name, to_regprocedure(name) is not null as exists_now, to_regprocedure(name)::oid as oid from t;
+-- 기대: 적용 전 = measure true · object_owner false / 적용 뒤 = 둘 다 true
+
+-- (1) 지문: OID가 있는 함수만(D1 기준값과 비교)
+with t(name) as (values ('public.member_storage_measure(uuid)'), ('public.member_storage_object_owner(text,text)')),
+     f as (select name, to_regprocedure(name)::oid as oid from t)
+select f.name, md5(pg_get_functiondef(p.oid)) as def_md5, p.prosecdef, p.proconfig,
        p.proowner::regrole as owner, p.proacl, position(chr(13) in p.prosrc) as cr_pos
-  from pg_proc p
- where p.oid in ('public.member_storage_measure(uuid)'::regprocedure, 'public.member_storage_object_owner(text,text)'::regprocedure);
--- (2) ACL: anon·authenticated 실행 불가, service_role 실행 가능
-select f, has_function_privilege('anon', f, 'execute') as anon, has_function_privilege('authenticated', f, 'execute') as authed,
-       has_function_privilege('service_role', f, 'execute') as service
-  from unnest(array['public.member_storage_measure(uuid)', 'public.member_storage_object_owner(text,text)']) f;
--- 기대: anon false · authed false · service true (두 함수)
+  from f join pg_proc p on p.oid = f.oid;   -- 없는 함수는 조인에서 빠짐(행 없음 = 미존재, (0)과 대조)
+
+-- (2) ACL: OID가 있는 함수만, 이름 대신 OID로 조회(없는 이름으로 has_function_privilege를 부르지 않음)
+with t(name) as (values ('public.member_storage_measure(uuid)'), ('public.member_storage_object_owner(text,text)')),
+     f as (select name, to_regprocedure(name)::oid as oid from t)
+select f.name,
+       has_function_privilege('anon', f.oid, 'execute') as anon,
+       has_function_privilege('authenticated', f.oid, 'execute') as authed,
+       has_function_privilege('service_role', f.oid, 'execute') as service
+  from f where f.oid is not null;
+-- 기대(존재하는 함수마다): anon false · authed false · service true
 -- (3) 이력: 이 저장소 루트 마이그레이션이 운영 이력에 어떤 이름으로 남아 왔는지 먼저 확인(규칙을 추측하지 않음)
 select version, name from supabase_migrations.schema_migrations
  where name ~ '(006[3-9]|007[0-7])' or name ~ 'member_storage|storage_expired|storage_measure' order by version;
 -- 기대: 0076·0077 적용 묶음이 넣은 행이 각각 정확히 1행(이름 규칙은 위 조회의 기존 행과 같게)
 ```
-- 적용 전에도 (1)·(2)·(3)을 한 번 실행해 「0066 정의·0077 이력 없음」을 기록한다(되돌리기 기준).
+- 적용 전에도 (0)~(3)을 한 번 실행해 「measure는 0066 정의, object_owner 없음, 0077 이력 없음」을 기록한다(되돌리기 기준). 적용 전 (1)·(2)는 measure 한 줄만 나오는 것이 정상.
+- `has_function_privilege`의 역할 이름(`anon`·`authenticated`·`service_role`)은 Supabase 기본 역할이라 존재한다고 보지만, 혹시 없으면 같은 오류가 난다 — (0) 앞에 `select rolname from pg_roles where rolname in ('anon','authenticated','service_role');`로 3행인지 먼저 본다.
 
 ## 6. 불일치 때 읽기 판단표
 | 관찰 | 판단 | 다음 행동 |
 |---|---|---|
 | 적용 전 (3)에 0077 이력이 이미 있음 | 이미 적용됐거나 기록만 남은 상태 | 적용 중단, (1)로 정의가 D1과 같은지 확인해 Master 보고 |
-| 적용 전 `member_storage_object_owner` 함수가 이미 있음 | 부분 적용 흔적 | 적용 중단, 정의 md5를 D1과 비교해 보고 |
+| 적용 전 (0)에서 `member_storage_object_owner`가 이미 true | 부분 적용 흔적 | 적용 중단, (1) 정의 md5를 D1과 비교해 보고 |
+| 적용 뒤 (0)에서 `member_storage_object_owner`가 false | 0077이 들어가지 않음(롤백·다른 프로젝트) | 이력·대상 프로젝트 확인 뒤 Master 보고, 재실행 금지 |
 | 적용 뒤 (1) md5가 D1과 다름 + cr_pos > 0 | 붙여 넣기 줄바꿈(CRLF) 혼입 | 기능은 같을 수 있으나 기준 불일치 — LF 본문으로 다시 정의(같은 트랜잭션 묶음) 여부 Master 결정 |
 | 적용 뒤 (1) md5가 D1과 다름 + cr_pos = 0 | 다른 본문이 들어감(파일 불일치) | 즉시 Master 보고, 되돌리기(설계 7-4) 검토 |
 | (2) anon 또는 authenticated true | 권한 누락(revoke 미실행) | revoke 두 줄만 재실행 승인 요청(정의 변경 없음) |
