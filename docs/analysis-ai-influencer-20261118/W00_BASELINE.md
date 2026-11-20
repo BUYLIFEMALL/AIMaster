@@ -3776,3 +3776,15 @@ DB: 해당 없음(읽기만) · 배포: 해당 없음
 | 그 위험의 실제 크기 | R1은 모든 확인이 `commit;` 앞에 있어 R1 변경 자체가 반쯤 남지는 않는다(실패하면 전부 취소). 남는 위험은 **R1은 확정됐는데 도구의 이력 기록이 따로 실패하는 경우**(스키마 적용·이력 없음) — 사후 판정으로 알아챌 수 있고 재호출은 0단계가 막는다 | 추론(도구 내부 미확인) |
 
 **제안(결정은 Master)**: 가) 후보 그대로 적용 — 위 남는 위험을 사후 판정으로 처리. 나) KB 권고대로 `begin;`·`commit;` 두 줄만 뺀 적용판을 새 SHA로 만들고 격리 시험(감싸기 안: 정상 / 감싸기 없음: `set local`·`lock table`에서 아무것도 안 바뀌고 실패)을 추가 — 도구가 감싸면 R1과 이력이 한 트랜잭션, 안 감싸면 안전하게 실패. 저는 나)를 권합니다(0077이 막힌 이유와 같은 질문을 근거로 닫음).
+
+### 14-BJ. R1 적용판(최상위 begin;/commit; 제거) 격리 근거 (2026-11-20, Master `msg_f7be21356553` SNS-R1-TRANSACTION-CANDIDATE A1, 운영·공유 DB 쓰기 0)
+
+- 새 파일 `ai-influencer-studio/tests/sql/candidates/aif_r1_scheduler_apply.sql` = 원본 `aif_r1_scheduler_candidate.sql`(670c4f6b3, md5 `be63ca04…` — 그대로 보존)에서 48줄 `begin;`·312줄 `commit;` 두 줄만 뺀 본문 + 머리 설명 6줄. 시험이 「두 줄 말고 차이 없음」을 글자 단위로 확인.
+- 새 시험 `ai-influencer-studio/tests/sql/r1_apply_txn.test.mjs` 8/8 — 로컬 Docker `aww-pg-test`(postgres 17)의 임시 DB `qa_aif_r1tx_{ref,wrapped_ok,wrapped_fail_last,wrapped_fail_history,unwrapped_file,simple_query,simple_query_fail}` 7개만 만들고 oid 대조 뒤 지움(끝난 뒤 `qa_aif_%` 0개). public 스키마 전체 지문(칸·표·보안·권한·제약·정책·함수 본문 md5·함수 권한·설정·색인·트리거)+기존 행+이력 수로 전후를 견줌.
+  - 감싸기 안(begin → 적용판 → 이력 기록 → commit): 정상, 결과 지문 = 원본 후보를 그대로 실행한 결과, 기존 행 그대로, 이력 1, 트랜잭션 경고 0.
+  - 감싸기 안 마지막 실패(이력 뒤 `select 1/0`): 전체 취소 — 지문·행·이력 0 그대로. 같은 DB에서 다시 정상 적용 가능.
+  - 감싸기 안 이력 기록 실패(같은 버전 이미 있음): R1 변경도 함께 취소.
+  - 감싸기 없음(psql 파일 실행, 문장마다 자동 확정): `SET LOCAL` 경고 뒤 `LOCK TABLE can only be used in transaction blocks`로 멈춤, 전후 지문 그대로(앞의 확인 블록은 아무것도 바꾸지 않음).
+  - 한 번의 단순 질의(psql -c, 서버의 암묵적 트랜잭션): **관찰 = 성공**, 결과 지문 = 원본. 끝에 실패를 넣으면 전체 취소(무변경).
+- 회귀: 기존 `r1_scheduler.test.mjs` 28/28(원본 후보 무변경).
+- **구분 — 이 시험이 증명하지 못한 것**: Supabase 적용 도구(MCP `apply_migration` / Management API `POST /v1/projects/{ref}/database/migrations`)가 실제로 SQL을 트랜잭션으로 감싸는지, 이력 기록이 같은 트랜잭션인지는 공식 문서에 없다(API 문서는 본문·응답 코드만). 위 결과는 「감싸면 원자적이고, 안 감싸 파일처럼 실행되면 무변경으로 멈추며, 한 번의 질의로 보내면 서버가 묶어 원자적」이라는 **경우별 동작**이다. KB 권고(파일 속 BEGIN/COMMIT 제거)는 따랐다. 실제 도구가 어느 경우인지는 적용 회차의 사후 판정(§14-BI)으로 확인한다.
