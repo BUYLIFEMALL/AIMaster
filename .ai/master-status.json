@@ -17,12 +17,12 @@
     {
       "task_id": "ECOM-ALI-KEYWORD-ANTHROPIC",
       "owner": "CC-ECOM-01",
-      "status": "running",
-      "delivery": "changes_requested",
+      "status": "ready_review",
+      "delivery": "candidate_received",
       "title": "상품소싱 알리 검색어 번역의 회원 Claude 키 지원",
-      "next": "Mac 국소 모의 9/9 및 회원 키·단일 제공자 PASS. Claude 요청/본문 지연이 자체 제한 없이 대기하는 P2, A2 요청·본문 타임아웃과 기존 무재호출 보완. 실호출·배포 별도.",
-      "evidence": "msg_5d52e169d80a / msg_dbc611df4d09 / msg_44a2daa56229 / d83a6b7ad / msg_23b6d965cddc / msg_09cdae249a6b / msg_808b4f3a1f06",
-      "sha": "0dd672865",
+      "next": "A2 a6bffe1ab Claude 요청·본문에 15초 단일 마감과 취소 신호, 작성자 국소 12/12·전체 77/77·tsc. 독립 재검수 대기. 실호출·배포 별도.",
+      "evidence": "msg_5d52e169d80a / msg_44a2daa56229 / msg_808b4f3a1f06 / msg_68b73a3348c1 / msg_c2fc1fb82123 / e8d07b889 / 4ee7fb55c",
+      "sha": "a6bffe1ab",
       "reviewer": "CX-QA-01"
     },
     {
