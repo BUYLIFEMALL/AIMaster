@@ -699,3 +699,5 @@ WS-IDLE-SNAPSHOT-EDIT-PRIORITY-LOCAL A2 CC-WORKSPACE-01: Master msg_505716ec1e7a
 WS-IDLE-SNAPSHOT-EDIT-PRIORITY-LOCAL A2 점유 해제 CC-WORKSPACE-01: 50cb7eddd(큐·국소 시험·IMPROVEMENTS). 진단 파일 미수정. 로컬 미배포. Mac 검수 대기.
 
 WS-IDLE-SNAPSHOT-EDIT-PRIORITY-LAP A1 CC-WORKSPACE-01: Master msg_76ddcadd61fc. ai-work-workspace/tests/integration/collabPollPerfDiag.test.ts(opt-in 관측)·docs/IMPROVEMENTS.md 해당 줄만. 설치·제품·운영·배포·유료 0.
+
+WS-IDLE-SNAPSHOT-EDIT-PRIORITY-LAP A1 점유 해제 CC-WORKSPACE-01: 관측 사례 6bd74706e, 기록 71df80fee. 제품 무변경. Mac 검수 대기.
