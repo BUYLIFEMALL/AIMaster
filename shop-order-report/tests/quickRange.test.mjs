@@ -1,0 +1,81 @@
+// 리포트 기간 빠른 선택 시험(2026-11-20). 기준일 = 올린 주문의 마지막 날짜.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { quickRange, activeQuickRange, QUICK_RANGES } from "../src/lib/report/quickRange.ts";
+import { inRange } from "../src/lib/report/aggregate.ts";
+import { sampleOrders } from "../src/lib/sample.ts";
+
+const line = (orderedAt) => ({ orderedAt });
+const apply = (id, lines) => { const s = [...lines].sort((a, b) => a.orderedAt.localeCompare(b.orderedAt)); const q = quickRange(id, s[0]?.orderedAt ?? "", s[s.length - 1]?.orderedAt ?? ""); return inRange(s, q.from, q.to); };
+
+test("최근 7일·30일은 양끝 날짜를 포함하고 그 하루 앞은 뺀다(기존 inRange 필터 그대로)", () => {
+  const lines = ["2026-09-24", "2026-09-25", "2026-10-17", "2026-10-18", "2026-10-24"].map(line);
+  assert.deepEqual(apply("7d", lines).map((l) => l.orderedAt), ["2026-10-18", "2026-10-24"]);
+  assert.deepEqual(apply("30d", lines).map((l) => l.orderedAt), ["2026-09-25", "2026-10-17", "2026-10-18", "2026-10-24"]);
+});
+
+test("월 경계 — 이번 달은 1일부터, 지난달은 전달 1일~말일(전달 말일 주문 포함·이번 달 1일 주문 제외)", () => {
+  const lines = ["2026-08-31", "2026-09-01", "2026-09-30", "2026-10-01", "2026-10-24"].map(line);
+  assert.deepEqual(apply("thisMonth", lines).map((l) => l.orderedAt), ["2026-10-01", "2026-10-24"]);
+  assert.deepEqual(apply("lastMonth", lines).map((l) => l.orderedAt), ["2026-09-01", "2026-09-30"]);
+});
+
+test("주문 없음 — 어느 버튼이든 기간 제한 없음(빈 글자), 필터 결과도 빈 목록", () => {
+  for (const r of QUICK_RANGES) assert.deepEqual(quickRange(r.id, "", ""), { from: "", to: "" });
+  assert.deepEqual(apply("7d", []), []);
+  // 지난달에 주문이 없으면 그 달 범위를 그대로 주고 결과는 0건(화면은 주문 없음 표시)
+  assert.equal(apply("lastMonth", ["2026-10-02", "2026-10-24"].map(line)).length, 0);
+});
+
+test("오래된 예시 파일(2026-09-27~10-24, 오늘보다 한참 전)도 마지막 주문일 기준이라 빈 리포트가 되지 않음", () => {
+  const lines = sampleOrders("smartstore").map((r) => line(r[2].slice(0, 10)));
+  assert.equal(lines[0].orderedAt, "2026-09-27");
+  const q7 = quickRange("7d", "2026-09-27", "2026-10-24");
+  assert.deepEqual(q7, { from: "2026-10-18", to: "2026-10-24" });
+  const in7 = apply("7d", lines);
+  assert.ok(in7.length > 0 && in7.length < lines.length, `7일 ${in7.length} / 전체 ${lines.length}`);
+  assert.equal(apply("all", lines).length, lines.length);
+  assert.equal(apply("30d", lines).length, lines.length); // 28일치라 30일은 전체와 같음(첫 주문일로 잘림)
+});
+
+test("수동 설정은 그대로 — 직접 고친 기간은 어느 버튼에도 해당하지 않고 기존 필터 의미 유지", () => {
+  const lines = ["2026-10-01", "2026-10-10", "2026-10-24"].map(line);
+  assert.equal(activeQuickRange("2026-10-05", "", "2026-10-01", "2026-10-24"), null);
+  assert.deepEqual(inRange(lines, "2026-10-05", "").map((l) => l.orderedAt), ["2026-10-10", "2026-10-24"]);
+  assert.deepEqual(inRange(lines, "", "").length, 3);
+});
+
+test("최근 7일·30일은 마지막 주문일 포함해 거꾸로 센다", () => {
+  assert.deepEqual(quickRange("7d", "2026-01-01", "2026-10-24"), { from: "2026-10-18", to: "2026-10-24" });
+  assert.deepEqual(quickRange("30d", "2026-01-01", "2026-10-24"), { from: "2026-09-25", to: "2026-10-24" });
+});
+
+test("이번 달·지난달은 마지막 주문일이 속한 달 기준(지난달은 그 달 말일까지)", () => {
+  assert.deepEqual(quickRange("thisMonth", "2026-01-01", "2026-10-24"), { from: "2026-10-01", to: "2026-10-24" });
+  assert.deepEqual(quickRange("lastMonth", "2026-01-01", "2026-10-24"), { from: "2026-09-01", to: "2026-09-30" });
+  // 1월이면 지난해 12월, 윤년 2월 말일
+  assert.deepEqual(quickRange("lastMonth", "2025-01-01", "2026-01-10"), { from: "2025-12-01", to: "2025-12-31" });
+  assert.deepEqual(quickRange("lastMonth", "2028-01-01", "2028-03-05"), { from: "2028-02-01", to: "2028-02-29" });
+});
+
+test("시작이 첫 주문보다 앞이면 첫 주문일로 자른다", () => {
+  assert.deepEqual(quickRange("30d", "2026-10-20", "2026-10-24"), { from: "2026-10-20", to: "2026-10-24" });
+  assert.deepEqual(quickRange("lastMonth", "2026-09-15", "2026-10-24"), { from: "2026-09-15", to: "2026-09-30" });
+});
+
+test("전체·날짜 모름은 빈 글자(기간 제한 없음)", () => {
+  assert.deepEqual(quickRange("all", "2026-01-01", "2026-10-24"), { from: "", to: "" });
+  assert.deepEqual(quickRange("7d", "", ""), { from: "", to: "" });
+  assert.deepEqual(quickRange("7d", "2026-01-01", "2026-10-24 10:00"), { from: "", to: "" });
+});
+
+test("월말·연말을 넘는 일수 계산", () => {
+  assert.deepEqual(quickRange("7d", "2025-01-01", "2026-01-03"), { from: "2025-12-28", to: "2026-01-03" });
+  assert.deepEqual(quickRange("30d", "2025-01-01", "2026-03-01"), { from: "2026-01-31", to: "2026-03-01" });
+});
+
+test("지금 기간이 어느 버튼과 같은지 알아낸다(직접 고친 기간이면 null)", () => {
+  const f = "2026-01-01", l = "2026-10-24";
+  for (const r of QUICK_RANGES) { const q = quickRange(r.id, f, l); assert.equal(activeQuickRange(q.from, q.to, f, l), r.id); }
+  assert.equal(activeQuickRange("2026-10-02", "2026-10-24", f, l), null);
+});

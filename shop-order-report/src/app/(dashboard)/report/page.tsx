@@ -11,6 +11,7 @@ import { MARKETS, marketLabel, type MarketId } from "@/lib/orders/markets";
 import { MARKET_FEES } from "@/lib/marketFees";
 import { writeWorkbook } from "@/lib/exportSheet";
 import { saveBlob } from "@/lib/download";
+import { QUICK_RANGES, activeQuickRange, quickRange } from "@/lib/report/quickRange";
 
 const PERIODS: { id: Period; label: string }[] = [
   { id: "day", label: "일별" },
@@ -95,6 +96,13 @@ export default function ReportPage() {
           <span className="slw-label">끝일</span>
           <input type="date" className="slw-field" value={to} min={first} max={last} onChange={(e) => setTo(e.target.value)} />
         </label>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="기간 빠른 선택">
+          {QUICK_RANGES.map((r) => (
+            <button key={r.id} type="button" className={activeQuickRange(from, to, first, last) === r.id ? "slw-primary" : "slw-btn"}
+              onClick={() => { const q = quickRange(r.id, first, last); setFrom(q.from); setTo(q.to); }}>{r.label}</button>
+          ))}
+          <span className="self-center text-[11px] text-slate-500">기준 {last}(마지막 주문일)</span>
+        </div>
         <div className="flex gap-1.5">
           {PERIODS.map((p) => (
             <button key={p.id} type="button" className={period === p.id ? "slw-primary" : "slw-btn"} onClick={() => setPeriod(p.id)}>{p.label}</button>
