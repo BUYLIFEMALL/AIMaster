@@ -39,21 +39,21 @@ before(async () => {
 });
 
 /** 공급자 응답 모의 */
-function mockFetch({ tokenOk = true, scope = "talk_message", providerError } = {}) {
+function mockFetch({ tokenOk = true, scope = "talk_message", providerError, providerCode } = {}) {
   globalThis.fetch = async (url) => {
     if (String(url).includes("oauth/token")) {
       return tokenOk
         ? new Response(JSON.stringify({ access_token: "at", refresh_token: "rt", expires_in: 100, scope }), { status: 200 })
-        : new Response(JSON.stringify({ error_description: providerError }), { status: 400 });
+        : new Response(JSON.stringify({ error_description: providerError, error_code: providerCode }), { status: 400 });
     }
     return new Response(JSON.stringify({ id: 123, properties: { nickname: "n" } }), { status: 200 });
   };
 }
-async function call(save, fetchOpts) {
+async function call(save, fetchOpts, query = "code=c&state=s") {
   KM.user = { id: "u1" };
   KM.save = save;
   mockFetch(fetchOpts);
-  const res = await GET(new NextRequest("https://example.invalid/api/kakao/callback?code=c&state=s"));
+  const res = await GET(new NextRequest(`https://example.invalid/api/kakao/callback?${query}`));
   const loc = res.headers.get("location") ?? "";
   const cookie = res.headers.get("set-cookie") ?? "";
   return { res, loc, cookie, q: new URL(loc).searchParams };
@@ -112,10 +112,43 @@ test("정상 저장 + 메시지 동의 누락 → 기존 동의 안내 그대로
   assert.equal(r.q.get("kakao_error"), "「카카오톡 메시지 전송」 동의가 빠졌어요. 카카오 개발자 동의항목에서 켠 뒤 다시 연결해 주세요.");
 });
 
-test("공급자(토큰) 오류 분기는 기존 반환 그대로 — 저장은 호출되지 않음", async () => {
-  let called = false;
-  const r = await call(async () => { called = true; return { error: null }; }, { tokenOk: false, providerError: "invalid authorization code" });
-  assert.equal(called, false);
-  assert.equal(r.q.get("kakao_error"), "invalid authorization code");
+// 2026-11-21: 외부 오류 문구 고정 안내 — 콜백 주소 error_description·토큰 오류 원문 비노출
+const PROVIDER_RAW = "authorization code not found for code=c (internal trace 7f3a)";
+const NO_CALL = async () => { throw new Error("저장이 호출되면 안 됨"); };
+
+test("공급자(토큰) 오류: 알려진 코드는 회원 안내, 원문 비노출, 저장 미호출, 쿠키 정리", async () => {
+  const r = await call(NO_CALL, { tokenOk: false, providerError: PROVIDER_RAW, providerCode: "KOE320" });
+  assert.equal(r.q.get("kakao_error"), "연결 확인 코드가 만료됐거나 이미 쓰였어요. 「카카오 연결하기」를 다시 눌러 주세요.");
+  assert.ok(!decodeURIComponent(r.loc).includes("authorization code not found"));
   assertClearedCookie(r.cookie);
+  for (const [code, part] of [["KOE006", "리다이렉트 URI"], ["KOE010", "Client Secret"], ["KOE101", "REST API 키"]]) {
+    const x = await call(NO_CALL, { tokenOk: false, providerError: PROVIDER_RAW, providerCode: code });
+    assert.ok(x.q.get("kakao_error").includes(part), code);
+    assert.ok(!decodeURIComponent(x.loc).includes(PROVIDER_RAW), code);
+  }
+});
+
+test("공급자 오류: 모르는 코드는 코드만 붙인 일반 안내, 형식이 틀린 코드·코드 없음은 코드 없이", async () => {
+  const unknown = await call(NO_CALL, { tokenOk: false, providerError: PROVIDER_RAW, providerCode: "KOE999" });
+  assert.equal(unknown.q.get("kakao_error"), "카카오에서 연결을 확인하지 못했어요(오류 코드 KOE999). 「카카오 연결하기」를 다시 눌러 주세요.");
+  const forged = await call(NO_CALL, { tokenOk: false, providerError: PROVIDER_RAW, providerCode: "KOE1<script>" });
+  assert.equal(forged.q.get("kakao_error"), "카카오에서 연결을 확인하지 못했어요. 「카카오 연결하기」를 다시 눌러 주세요.");
+  const none = await call(NO_CALL, { tokenOk: false, providerError: PROVIDER_RAW });
+  assert.equal(none.q.get("kakao_error"), "카카오에서 연결을 확인하지 못했어요. 「카카오 연결하기」를 다시 눌러 주세요.");
+  for (const r of [unknown, forged, none]) assert.ok(!decodeURIComponent(r.loc).includes(PROVIDER_RAW));
+});
+
+test("콜백 주소의 error_description(누구나 넣을 수 있는 문구)은 화면으로 가지 않음", async () => {
+  const injected = "보안 점검: 010-0000-0000 으로 전화 주세요";
+  const q = (err) => `error=${err}&error_description=${encodeURIComponent(injected)}&state=s`;
+  const denied = await call(NO_CALL, undefined, q("access_denied"));
+  assert.equal(denied.q.get("kakao_error"), "카카오 동의가 취소됐어요.");
+  const other = await call(NO_CALL, undefined, q("server_error"));
+  assert.equal(other.q.get("kakao_error"), "카카오 연결이 끝나지 않았어요. 「카카오 연결하기」를 다시 눌러 주세요.");
+  const noCode = await call(NO_CALL, undefined, "state=s");
+  assert.equal(noCode.q.get("kakao_error"), "카카오 동의가 취소됐어요.");
+  for (const r of [denied, other, noCode]) {
+    assert.ok(!decodeURIComponent(r.loc).includes(injected));
+    assertClearedCookie(r.cookie);
+  }
 });
