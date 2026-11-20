@@ -7,7 +7,7 @@ import { PROGRAM_SLUG, APP_NAME } from "@/lib/version";
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
-const MAIN_SITE_URL = process.env.NEXT_PUBLIC_MAIN_SITE_URL ?? "https://www.buylife.xyz";
+import { MAIN_SITE_URL } from "@/lib/deployment";
 
 export default async function HomePage() {
   const user = await getCurrentUser();

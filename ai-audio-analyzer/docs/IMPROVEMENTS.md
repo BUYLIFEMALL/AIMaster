@@ -42,3 +42,13 @@
 - **v1.14로 배포됨(2026-10-31, 커밋 `22c6cda35`)**: 좌측 메뉴 계정·로그아웃이 화면 맨 아래로 밀리던 것을 마지막 메뉴 바로 아래(8~16px)로 — `docs/SIDEBAR_LAYOUT_STANDARD.md` 「계정 이메일·로그아웃 위치」(메뉴 `flex-1`/틀 `justify-between`/계정 `mt-auto` 제거). 클래스만 바꿈, tsc 통과. **다음 배포 때 함께 내보내고(버전 +0.01) 데스크톱·휴대폰 폭에서 계정 위치 확인 후 이 줄과 `docs/PENDING_DEPLOYS.md` 줄 지우기.** (Claude Code 윈도우, YOUTUBE Shots v1.38과 같은 수정)
 - **음악 분석 환각(2026-10-31 발견, 우선순위 높음, 미해결)**: 보컬 없는 합성음에 가사·보컬을 지어냄. 다음 첫 단계: 실제 연주곡으로 확인하고, 보컬 유무를 먼저 판별한 뒤 분석하는 2단계 호출을 검토(유료 시험은 사전 승인). 근거: `docs/IMPROVEMENT_HANDOFF_20261031_MODEL_UPDATE.md` §8.
 - 연주곡 추가 시험(2026-10-31, 시험 계정 본인 키, 4회): Stable Audio 30초·Lyria 64초를 3.8·2.5로 각 1회 분석. 4회 모두 가사 없음·보컬 없음으로 정확히 판단해 환각은 재현되지 않음. 다만 악기·장르 판단은 두 모델이 서로 크게 다르고(사람이 들어 대조하지 않음), 두 곡 모두 비 소리 언급 없음. 196kbps MP3를 3.8은 256~320kbps, 2.5는 320kbps 이상으로 과대평가. 결론: 합성음 환각은 실제 음악에서 재현되지 않았고, 음질 판정은 신뢰하기 어려움. 표본 2곡이라 단정은 못 함. 다음 첫 단계: 화면에 음질·악기 판단이 추정이라는 안내를 넣을지 검토.
+
+---
+
+## 2026-11-20 🟡 미배포 대기 — 다른 계정 이식용 배포 키트 `Audio_Analyzer_Kit_v1.01` (Claude Code 윈도우 · 세션 `claude-win-20261120-analyzer-kits`)
+- 주인님 지시: 분석 프로그램 3종 배포 키트, 「aimaster 관련 정보와 내용은 싹 빼」「api키 정보, 연동값도 싹 빼」, 음악 분석기의 「업무 워크스페이스 보내기」는 「빼」.
+- 원본: 독립 모드 스위치 `src/lib/deployment.ts` — 권한=로그인만(`access.ts`), 자체 가입 `signUpAction`+`/api/auth/confirm`(로그인 화면 아래 가입 전환), 로그아웃 뒤 내 로그인 화면, 카탈로그 링크 숨김, **큰 음원 업로드 허용 주소 = `NEXT_PUBLIC_SITE_URL`·localhost**(`upload/start`), 워크스페이스 보내기 버튼 숨김·`/api/work-inbox` 404, 탭 제목 `brandTitle`, 안내 문구. **운영(변수 없음)은 동작 같음** — 다음 배포 때 함께(버전 +0.01은 그때).
+- `KIT/` 신규: `kit.json`(`checkTable` `user_api_keys`)·`schema.sql`(Gemini 키 표 하나)·`env.example`·`vercel.json`·`README.md`·`PLATFORMS.md`·`debrand.json`+`debrand/files/`(압축본에서 운영 판정·워크스페이스 코드·카탈로그 썸네일 삭제).
+- 다시 포장: `python scripts/make_lecture_kit.py --version v1.02 --name Audio_Analyzer_Kit --programs ai-audio-analyzer --out D:\PDS\AIMater_KIT` (원본을 고쳐 `debrand.json` find가 어긋나면 포장이 멈춤 → 규칙을 맞출 것).
+- 검수: tsc 0, 포장(흔적 0줄·비밀값·DB 대조), Lab DB 임시 스키마 실행 후 되돌림(표 1·정책 1), 새 폴더 `npm ci`·`npm run build`·`next start`(`/login`·`/guide` 200 흔적 0, `/`→로그인, 업로드 비로그인 401, `/api/work-inbox` 404). 실제 마법사 설치·Gemini 실호출 미실시.
+- 참고: `next-env.d.ts` 미커밋 변경은 개발 서버 자동 생성분(이번 작업 아님, 손대지 않음). Next.js 보안 안내로 첫 빌드가 한 번 멈춤 — `16.4.6` 갱신 필요(별도 작업).

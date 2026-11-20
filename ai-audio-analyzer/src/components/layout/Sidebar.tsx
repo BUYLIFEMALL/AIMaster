@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { APP_VERSION, APP_NAME } from "@/lib/version";
 import { AnalysisMode } from "@/lib/types";
+import { IS_STANDALONE } from "@/lib/deployment";
 
 interface SidebarProps {
   userEmail?: string | null;
@@ -60,9 +61,9 @@ export default function Sidebar({
   const handleLogout = async () => {
     try {
       await fetch("/api/auth/logout", { method: "POST" });
-      window.location.href = "https://www.buylife.xyz";
+      window.location.href = IS_STANDALONE ? "/login" : "https://www.buylife.xyz";
     } catch {
-      window.location.href = "https://www.buylife.xyz";
+      window.location.href = IS_STANDALONE ? "/login" : "https://www.buylife.xyz";
     }
   };
 
@@ -90,6 +91,7 @@ export default function Sidebar({
               </div>
             </div>
           </div>
+          {!IS_STANDALONE && (
           <a
             href="https://www.buylife.xyz/programs"
             className="mt-2.5 inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-[#00f0ff] transition-colors font-medium px-1.5 py-0.5 rounded hover:bg-slate-800/50"
@@ -97,6 +99,7 @@ export default function Sidebar({
             <span>←</span>
             <span>다른 프로그램 보기</span>
           </a>
+          )}
         </div>
 
         {/* 2. 분석 엔진 모드 선택 */}

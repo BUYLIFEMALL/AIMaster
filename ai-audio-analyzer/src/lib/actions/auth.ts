@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { IS_STANDALONE, SITE_URL } from "@/lib/deployment";
 
 export interface AuthActionState {
   error?: string;
@@ -35,6 +36,37 @@ export async function signInAction(
 
   const redirectTo = sanitizeRedirect(String(formData.get("redirect") ?? ""));
   redirect(redirectTo);
+}
+
+/**
+ * 독립 운영 모드(배포 키트, 2026-11-20 — 기준 threads/src/lib/actions/auth.ts) 전용 회원가입. AIMaster 운영에서는 가입을 메인 사이트가 받으므로 막는다.
+ * Supabase에서 Confirm email이 꺼져 있으면 바로 로그인돼 이동하고, 켜져 있으면 확인 메일 안내를 돌려준다.
+ */
+export async function signUpAction(
+  _prevState: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState & { notice?: string }> {
+  if (!IS_STANDALONE) return { error: "회원가입은 AIMaster에서 진행됩니다." };
+  const email = String(formData.get("email") || "").trim();
+  const password = String(formData.get("password") || "").trim();
+  if (!email || !password) return { error: "이메일과 비밀번호를 모두 입력해주세요." };
+  if (password.length < 6) return { error: "비밀번호는 6자 이상으로 정해주세요." };
+
+  const supabase = await createClient();
+  // 확인 메일 링크가 Supabase 기본 Site URL(localhost)이 아니라 내 사이트로 돌아오게(설치 마법사 마무리 단계에서 URL Configuration에 이 주소를 허용).
+  const emailRedirectTo = SITE_URL ? `${SITE_URL}/api/auth/confirm` : undefined;
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: emailRedirectTo ? { emailRedirectTo } : undefined,
+  });
+  if (error) {
+    return { error: /already registered/i.test(error.message) ? "이미 가입된 이메일입니다. 로그인해 주세요." : `가입하지 못했습니다: ${error.message}` };
+  }
+  if (!data.session) {
+    return { notice: "가입 확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인해 주세요. (설치자는 Supabase에서 Confirm email을 끄면 바로 로그인됩니다)" };
+  }
+  redirect(sanitizeRedirect(String(formData.get("redirect") ?? "")));
 }
 
 export async function signOutAction() {

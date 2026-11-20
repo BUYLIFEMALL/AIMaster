@@ -2,12 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { checkProgramAccessApi } from "@/lib/access";
 import { getUserGeminiApiKey } from "@/lib/apiKeys";
 import { MAX_FILE_BYTES, startResumableUpload } from "@/lib/geminiFiles";
+import { IS_STANDALONE, SITE_URL } from "@/lib/deployment";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
 // 브라우저가 Google 올림 주소로 직접 올리려면 세션을 시작할 때 이 사이트 주소(Origin)를 Google에 알려야 한다.
 function isAllowedOrigin(origin: string): boolean {
+  // 독립 운영(배포 키트): 설치자 본인 사이트 주소(NEXT_PUBLIC_SITE_URL)와 내 PC만 허용
+  if (IS_STANDALONE) return (!!SITE_URL && origin === SITE_URL) || /^http:\/\/localhost:\d+$/.test(origin);
   return (
     origin === "https://audio.buylife.xyz" ||
     /^https:\/\/ai-audio-analyzer(-[a-z0-9-]+)?\.vercel\.app$/.test(origin) ||

@@ -1,0 +1,57 @@
+{
+  "_설명": "포장 때 scripts/kit-debrand.mjs 가 펼친 사본에만 적용(원본은 그대로). find가 원본에 없으면 포장이 멈추므로, 원본을 고친 뒤에는 이 파일도 맞춘다.",
+  "delete": [
+    "src/lib/programAccess.ts",
+    "src/app/api/work-inbox",
+    "src/lib/workInbox.ts",
+    "src/lib/workInboxMeeting.ts",
+    "public/audio-analyzer-thumbnail.jpg"
+  ],
+  "replace": [
+    {
+      "file": "src/app/(auth)/login/page.tsx",
+      "find": "{IS_STANDALONE ? \"로그인하여 AI 음성 인텔리전스 및 음악 역설계를 시작하세요\" : \"AIMaster 계정으로 로그인하여 AI 음성 인텔리전스 및 음악 역설계를 시작하세요\"}",
+      "replace": "로그인하여 AI 음성 인텔리전스 및 음악 역설계를 시작하세요"
+    },
+    {
+      "file": "src/app/(auth)/login/page.tsx",
+      "find": "        {IS_STANDALONE ? (\n        <div className=\"mt-6 pt-6 border-t border-slate-100 text-center\">\n          <button\n            type=\"button\"\n            onClick={() => { setMode(mode === \"signup\" ? \"login\" : \"signup\"); setError(null); setNotice(null); }}\n            className=\"text-xs text-indigo-600 font-semibold hover:underline\"\n          >\n            {mode === \"signup\" ? \"이미 계정이 있으신가요? 로그인하기\" : \"아직 계정이 없으신가요? 회원가입하기\"}\n          </button>\n        </div>\n        ) : (\n        <div className=\"mt-6 pt-6 border-t border-slate-100 text-center\">\n          <p className=\"text-xs text-slate-500\">\n            아직 AIMaster 계정이 없으신가요?{\" \"}\n            <a\n              href={`${MAIN_SITE_URL}/signup`}\n              className=\"text-indigo-600 font-semibold hover:underline inline-flex items-center gap-0.5\"\n            >\n              회원가입하기\n            </a>\n          </p>\n        </div>\n        )}\n",
+      "replace": "        <div className=\"mt-6 pt-6 border-t border-slate-100 text-center\">\n          <button\n            type=\"button\"\n            onClick={() => { setMode(mode === \"signup\" ? \"login\" : \"signup\"); setError(null); setNotice(null); }}\n            className=\"text-xs text-indigo-600 font-semibold hover:underline\"\n          >\n            {mode === \"signup\" ? \"이미 계정이 있으신가요? 로그인하기\" : \"아직 계정이 없으신가요? 회원가입하기\"}\n          </button>\n        </div>\n"
+    },
+    {
+      "file": "src/app/api/upload/start/route.ts",
+      "find": "  return (\n    origin === \"https://audio.buylife.xyz\" ||\n    /^https:\\/\\/ai-audio-analyzer(-[a-z0-9-]+)?\\.vercel\\.app$/.test(origin) ||\n    /^http:\\/\\/localhost:\\d+$/.test(origin)\n  );\n",
+      "replace": "  return false;\n"
+    },
+    {
+      "file": "src/app/guide/page.tsx",
+      "find": "{IS_STANDALONE ? \"이 사이트의\" : \"AIMaster의\"}",
+      "replace": "이 사이트의"
+    },
+    {
+      "file": "src/app/page.tsx",
+      "find": "              AIMaster 메인으로 돌아가기",
+      "replace": "              처음으로 돌아가기"
+    },
+    {
+      "file": "src/components/layout/Sidebar.tsx",
+      "find": "window.location.href = IS_STANDALONE ? \"/login\" : \"https://www.buylife.xyz\";\n    } catch {\n      window.location.href = IS_STANDALONE ? \"/login\" : \"https://www.buylife.xyz\";",
+      "replace": "window.location.href = \"/login\";\n    } catch {\n      window.location.href = \"/login\";"
+    },
+    {
+      "file": "src/components/layout/Sidebar.tsx",
+      "find": "          {!IS_STANDALONE && (\n          <a\n            href=\"https://www.buylife.xyz/programs\"\n            className=\"mt-2.5 inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-[#00f0ff] transition-colors font-medium px-1.5 py-0.5 rounded hover:bg-slate-800/50\"\n          >\n            <span>←</span>\n            <span>다른 프로그램 보기</span>\n          </a>\n          )}\n",
+      "replace": ""
+    },
+    {
+      "file": "src/lib/actions/auth.ts",
+      "find": "if (!IS_STANDALONE) return { error: \"회원가입은 AIMaster에서 진행됩니다.\" };",
+      "replace": "if (!IS_STANDALONE) return { error: \"회원가입을 사용할 수 없습니다.\" };"
+    },
+    {
+      "file": "src/lib/supabase/server.ts",
+      "find": "const cookieDomain = host.endsWith(\"buylife.xyz\") ? \".buylife.xyz\" : undefined;",
+      "replace": "void host;\n  const cookieDomain: string | undefined = undefined;"
+    }
+  ]
+}

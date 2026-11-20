@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { IS_STANDALONE } from "@/lib/deployment";
 import {
   Users,
   Clock,
@@ -214,6 +215,7 @@ ${data.overallInsights}
             <span>전체 대화 핵심 요약</span>
           </h3>
           <div className="flex items-center gap-3">
+            {!IS_STANDALONE && (
             <button
               type="button"
               onClick={handleSendToWorkspace}
@@ -223,6 +225,7 @@ ${data.overallInsights}
               <Share2 size={13} />
               <span>{inboxState === "sending" ? "보내는 중…" : inboxState === "sent" ? "보냈습니다" : "📨 업무 워크스페이스로 보내기"}</span>
             </button>
+            )}
             <button
               type="button"
               onClick={onReset}

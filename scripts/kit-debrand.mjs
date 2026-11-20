@@ -132,6 +132,14 @@ function debrandProgram(stage, program) {
     fs.writeFileSync(p, s.split(find).join(r.replace));
   }
 
+  // 압축본 kit.json 에서 포장 전용 항목(설치 마법사는 읽지 않음)을 뺀다 — 운영 전용 표 이름 등이 남지 않게
+  const kitJson = path.join(dir, "KIT", "kit.json");
+  if (fs.existsSync(kitJson)) {
+    const k = JSON.parse(fs.readFileSync(kitJson, "utf8"));
+    for (const key of ["schemaCheckIgnore", "exclude", "overrides", "schema", "debrand"]) delete k[key];
+    fs.writeFileSync(kitJson, JSON.stringify(k, null, 2) + "\n");
+  }
+
   fs.rmSync(cfgPath, { force: true });
   fs.rmSync(path.join(dir, "KIT", "debrand"), { recursive: true, force: true });
   return errors;

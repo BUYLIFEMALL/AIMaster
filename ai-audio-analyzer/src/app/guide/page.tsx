@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import Sidebar from "@/components/layout/Sidebar";
+import { IS_STANDALONE } from "@/lib/deployment";
 
 interface FaqItem {
   q: string;
@@ -242,7 +243,7 @@ export default function GuidePage() {
               <div className="space-y-1">
                 <p className="font-semibold text-white">① 완벽한 오디오 프라이버시 보증</p>
                 <p className="text-slate-400">
-                  업로드된 오디오는 Gemini 멀티모달 분석 직후 메모리에서 완전히 소멸되며, AIMaster의 어떤 영구 서버나 데이터베이스에도 음원 파일이 저장되지 않습니다.
+                  업로드된 오디오는 Gemini 멀티모달 분석 직후 메모리에서 완전히 소멸되며, {IS_STANDALONE ? "이 사이트의" : "AIMaster의"} 어떤 영구 서버나 데이터베이스에도 음원 파일이 저장되지 않습니다.
                 </p>
               </div>
               <div className="space-y-1">

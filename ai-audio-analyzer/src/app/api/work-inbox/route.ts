@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkProgramAccessApi } from "@/lib/access";
+import { IS_STANDALONE } from "@/lib/deployment";
 import { sendToWorkInbox } from "@/lib/workInbox";
 import { meetingInboxContent } from "@/lib/workInboxMeeting";
 import { PROGRAM_SLUG } from "@/lib/version";
@@ -12,6 +13,8 @@ const MAX_REQUEST_BYTES = 3_000_000;
 
 // U9-A: 음성 분석 결과를 로그인 회원 본인의 업무 워크스페이스 「받은 업무」로 보낸다.
 export async function POST(req: NextRequest) {
+  // 독립 운영(배포 키트): 업무 워크스페이스 연결 없음
+  if (IS_STANDALONE) return NextResponse.json({ error: "not found" }, { status: 404 });
   if (req.headers.get("origin") !== req.nextUrl.origin) {
     return NextResponse.json({ error: "요청 출처를 확인할 수 없습니다." }, { status: 403 });
   }

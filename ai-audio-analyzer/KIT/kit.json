@@ -1,0 +1,34 @@
+{
+  "title": "AI Audio분석 자동화",
+  "shortName": "ai-audio-analyzer",
+  "description": "음성(회의·인터뷰)은 화자 분리·전사·회의록으로, 음악은 장르·코드·구조·가사·역설계 프롬프트로 분석(회원 본인 Gemini 키, 음원 저장 없음)",
+  "authRedirectPath": "/api/auth/confirm",
+  "checkTable": "user_api_keys",
+  "nextStep": "사이트에 가입·로그인한 뒤 좌측 「🔑 API키등록·플랫폼연동」에서 본인 Gemini 키를 넣고 오디오 파일을 올리세요. 키 발급은 KIT/PLATFORMS.md 를 보세요.",
+  "debrand": true,
+  "exclude": [
+    "scripts",
+    "tests",
+    "README.md",
+    "NOTICE",
+    "vercel.json",
+    ".env.example"
+  ],
+  "overrides": {
+    ".env.example": "KIT/env.example",
+    "vercel.json": "KIT/vercel.json"
+  },
+  "schemaCheckIgnore": [
+    "profiles",
+    "programs",
+    "usage_logs",
+    "subscriptions",
+    "user_program_access",
+    "member_grades",
+    "work_inbox"
+  ],
+  "schema": {
+    "mode": "static"
+  },
+  "extraEnv": []
+}
