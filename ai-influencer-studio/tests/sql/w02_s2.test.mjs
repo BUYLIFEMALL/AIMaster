@@ -223,7 +223,7 @@ test("이전 객체 가드: S1(지문·기록)·U5a·U4 적용 상태가 다르�
   assert.equal(shape(), PRE);
 });
 
-test("적용: 한 트랜잭션으로 성공 — S2 함수 12개 API 실행 0, 새 표 7개 RLS 켬·API 권한 0, aif_job_steps 트리거 4개, 객체 지문 23행, 기존 함수 정의 무변경 / 시험 전용 HMAC 키 1 등록", SKIP, () => {
+test("적용: 한 트랜잭션으로 성공 — S2 함수 16개 API 실행 0, 새 표 7개 RLS 켬·API 권한 0, aif_job_steps 트리거 4개, 객체 지문 27행, 기존 함수 정의 무변경 / 시험 전용 HMAC 키 1 등록", SKIP, () => {
   const fnBefore = q(`select string_agg(proname || ':' || md5(pg_get_functiondef(p.oid)), ',' order by proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and proname like 'aif_w02_%';`);
   q(`begin;\n${CANDIDATE}\ncommit;`);
   assert.equal(q(`select string_agg(proname || ':' || md5(pg_get_functiondef(p.oid)), ',' order by proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and proname like 'aif_w02_%' and proname not like 'aif\\_w02\\_s2\\_%';`), fnBefore);
@@ -233,7 +233,7 @@ test("적용: 한 트랜잭션으로 성공 — S2 함수 12개 API 실행 0, �
   assert.equal(q(`select count(*) filter (where relrowsecurity) || '/' || count(*) from pg_class where relname in (${T7.map((x) => `'${x}'`).join(",")});`), "7/7");
   assert.equal(q(`select count(*) from unnest(array['anon','authenticated','service_role']) r, unnest(array[${T7.map((x) => `'public.${x}'`).join(",")}]) t
     where has_table_privilege(r, t, 'select') or has_table_privilege(r, t, 'insert') or has_table_privilege(r, t, 'update') or has_table_privilege(r, t, 'delete');`), "0");
-  assert.equal(q(`select string_agg(object_kind || '=' || n, ',' order by object_kind) from (select object_kind, count(*) n from public.aif_w02_s2_objects group by object_kind) x;`), "function=12,table=7,trigger=4");
+  assert.equal(q(`select string_agg(object_kind || '=' || n, ',' order by object_kind) from (select object_kind, count(*) n from public.aif_w02_s2_objects group by object_kind) x;`), "function=16,table=7,trigger=4");
   assert.equal(q(`select current_digest_version || '/' || current_key_version from public.aif_w02_s2_digest_config;`), "1/1");
   q(`insert into public.aif_w02_s2_hmac_keys (key_version, secret) values (1, decode(repeat('11', 32), 'hex'));`);
 });
@@ -252,8 +252,13 @@ test("고정 인코딩·HMAC(A3): RFC 4231 시험 값 2건 / 바이트열 'AIFB'
   lenErr(`select public.aif_w02_s2_encode(1::smallint, 'request_key', 'synth', '  ', 'v');`);
   assert.equal(q(`select (public.aif_w02_s2_encode(1::smallint, 'request_key', 'synth', 'a', U&'\\00E9') = public.aif_w02_s2_encode(1::smallint, 'request_key', 'synth', 'a', U&'e\\0301'))::text;`), "true");
   assert.equal(q(`select (${digestOf("ab", "c")} = ${digestOf("a", "bc")})::text;`), "false");
+  // A4: v2는 바이트 배치만 다름(AIF2·값→계정→공급자), 동등관계(정규형)는 v1과 같음 — 대소문자 다른 값은 두 버전 모두에서 구별
+  assert.equal(q(`select encode(public.aif_w02_s2_encode(2::smallint, 'request_key', ' Synth ', ' a1 ', 'K'), 'hex');`),
+    "41494632" + "0002" + "0001" + "00000001" + "4b" + "00000002" + "6131" + "00000005" + "73796e7468");
   assert.equal(q(`select (${digestOf("a", "Abc", 1)} = ${digestOf("a", "Abc", 2)})::text || '/' || (${digestOf("a", "abc", 1)} = ${digestOf("a", "abc", 2)})::text;`), "false/false");
-  assert.equal(q(`select (public.aif_w02_s2_encode(2::smallint, 'request_key', 'synth', 'a', 'Abc') = public.aif_w02_s2_encode(2::smallint, 'request_key', 'synth', 'a', 'abc'))::text;`), "true");
+  assert.equal(q(`select (public.aif_w02_s2_encode(2::smallint, 'request_key', 'synth', 'a', 'Abc') = public.aif_w02_s2_encode(2::smallint, 'request_key', 'synth', 'a', 'abc'))::text
+    || '/' || (public.aif_w02_s2_encode(1::smallint, 'request_key', 'synth', 'a', 'Abc') = public.aif_w02_s2_encode(1::smallint, 'request_key', 'synth', 'a', 'abc'))::text
+    || '/' || (public.aif_w02_s2_encode(2::smallint, 'request_key', 'synth', 'a', U&'\\00E9') = public.aif_w02_s2_encode(2::smallint, 'request_key', 'synth', 'a', U&'e\\0301'))::text;`), "false/false/true");
   assert.equal(q(`select (public.aif_w02_s2_digest(1::smallint, 9::smallint, 'request_key', 'synth', 'a', 'v') is null)::text;`), "true");
 });
 
@@ -271,32 +276,83 @@ test("구/신 버전 재등록 차단(A3): v1·키1로 등록된 신호는 인�
   assert.equal(q(`select digest_version || '/' || key_version from public.aif_binding_signals where step_id = '${c.step}';`), "2/2");
   assert.equal(regOf(c), `synth/${acct}/request_key/true/true/1/true/true`);
   assert.equal(regConf(acct), "other_attempt");
-  q(`update public.aif_w02_s2_digest_config set current_digest_version = 1, current_key_version = 1; delete from public.aif_w02_s2_hmac_keys where key_version = 2;
-     alter table public.aif_binding_signals disable trigger aif_binding_signals_no_delete; delete from public.aif_binding_signals where key_version = 2;
-     alter table public.aif_binding_signals enable trigger aif_binding_signals_no_delete;`);
+  // A4: 계약상 다른 값(대소문자만 다른 값)은 v2·키2에서도 다른 신호로 등록됨(동등관계 불변)
+  const e = startedStep(m, { authorize: false });
+  assert.equal(reg(e, a.rk.toUpperCase() === a.rk ? a.rk.toLowerCase() : a.rk.toUpperCase()), "registered");
+  q(`update public.aif_w02_s2_digest_config set current_digest_version = 1, current_key_version = 1;`);
 });
 
-test("필요한 옛 키 누락(A3): 등록부가 쓰는 키 버전이나 현재 키가 없으면 송신 허가는 true지만 등록·충돌·새 잠금 행 0, 키를 되돌리면 다음 허가는 등록", SKIP, () => {
+test("키 버전 불변·퇴역 규칙(A4): 비밀 변경·삭제 거절, 최대 이하 번호 재사용 거절, 현재 키·등록부가 쓰는 키 퇴역 거절, 미사용 키만 퇴역(번호 기억), 설정은 퇴역·없는 키를 현재로 못 둠, 설정 행 추가·삭제 거절", SKIP, () => {
+  const err = (sql) => { const r = run(sql); assert.equal(r.ok, false, sql); return errOf(r); };
+  assert.match(err(`update public.aif_w02_s2_hmac_keys set secret = decode(repeat('44', 32), 'hex') where key_version = 1;`), /AIF_KEY_IMMUTABLE/);
+  assert.match(err(`delete from public.aif_w02_s2_hmac_keys where key_version = 2;`), /AIF_KEY_IMMUTABLE/);
+  assert.match(err(`insert into public.aif_w02_s2_hmac_keys (key_version, secret) values (1, decode(repeat('44', 32), 'hex'));`), /AIF_KEY_VERSION_REUSE/);
+  q(`insert into public.aif_w02_s2_hmac_keys (key_version, secret) values (5, decode(repeat('55', 32), 'hex'));`);
+  assert.match(err(`insert into public.aif_w02_s2_hmac_keys (key_version, secret) values (4, decode(repeat('44', 32), 'hex'));`), /AIF_KEY_VERSION_REUSE/);
+  q(`update public.aif_w02_s2_hmac_keys set secret = null, retired_at = now() where key_version = 5;`);
+  assert.match(err(`insert into public.aif_w02_s2_hmac_keys (key_version, secret) values (5, decode(repeat('55', 32), 'hex'));`), /AIF_KEY_VERSION_REUSE/);
+  assert.match(err(`update public.aif_w02_s2_hmac_keys set secret = null, retired_at = now() where key_version = 1;`), /AIF_KEY_IN_USE/);
+  assert.match(err(`update public.aif_w02_s2_hmac_keys set secret = null, retired_at = now() where key_version = 2;`), /AIF_KEY_IN_USE/);
+  assert.match(err(`update public.aif_w02_s2_digest_config set current_key_version = 5;`), /AIF_KEY_NOT_ACTIVE/);
+  assert.match(err(`update public.aif_w02_s2_digest_config set current_key_version = 9;`), /AIF_KEY_NOT_ACTIVE/);
+  assert.match(err(`delete from public.aif_w02_s2_digest_config;`), /AIF_IMMUTABLE: aif_w02_s2_digest_config/);
+  assert.equal(q(`select string_agg(key_version || ':' || (secret is not null), ',' order by key_version) from public.aif_w02_s2_hmac_keys;`), "1:true,2:true,5:false");
+});
+
+test("단일 정규형(A4): 청구 대상은 정규형 공급자·계정만, 정규형이 다른 S1 매핑과는 일치 0, 정규형 아닌 직접 등록은 잠금 행·등록 0으로 거절", SKIP, () => {
+  const { id: m, acct } = newMember(); const s = startedStep(m, { authorize: false });
+  const err = (sql) => { const r = run(sql); assert.equal(r.ok, false, sql); return errOf(r); };
+  assert.match(err(`insert into public.aif_step_billing_targets (step_id, attempt, user_id, provider, account) values ('${s.step}', 1, '${m}', 'Synth', '${acct}');`), /AIF_BILLING_TARGET_NONCANONICAL/);
+  assert.match(err(`insert into public.aif_step_billing_targets (step_id, attempt, user_id, provider, account) values ('${s.step}', 1, '${m}', 'synth', ' ${acct}');`), /AIF_BILLING_TARGET_NONCANONICAL/);
+  // 트리거를 꺼도 검사 제약이 같은 정규형을 강제(이중 경계)
+  assert.match(err(`begin;\nalter table public.aif_step_billing_targets disable trigger aif_step_billing_targets_guard;
+    insert into public.aif_step_billing_targets (step_id, attempt, user_id, provider, account) values ('${s.step}', 1, '${m}', 'Synth', '${acct}');\ncommit;`), /aif_step_billing_targets_canonical/);
+  const raw = `${acct}-z `;
+  q(`insert into public.aif_billing_accounts (provider, account, user_id) values ('synth', '${raw}', '${m}');`); // S1 표의 비정규 매핑(수정하지 않음)
+  assert.match(err(`insert into public.aif_step_billing_targets (step_id, attempt, user_id, provider, account) values ('${s.step}', 1, '${m}', 'synth', '${acct}-z');`), /AIF_BILLING_TARGET_ACCOUNT_MISMATCH/);
+  const before = s2snap();
+  assert.match(err(`select public.aif_w02_s2_register('synth', '${raw}', 'request_key', '${s.rk}', '${s.step}', 1, '${m}');`), /BINDING_NONCANONICAL/);
+  assert.match(err(`select public.aif_w02_s2_register('SYNTH', '${acct}', 'request_key', '${s.rk}', '${s.step}', 1, '${m}');`), /BINDING_NONCANONICAL/);
+  assert.equal(s2snap(), before); assert.equal(lockRows(raw), "0");
+  target(m, s, acct); assert.equal(authorize(m, s).authorized, true); assert.equal(regOf(s), `synth/${acct}/request_key/true/true/1/true/true`);
+});
+
+test("두 연결 키·설정 경계(A4): 회전(설정 FOR UPDATE)이 먼저면 송신 허가는 결합 잠금 행·단계를 쥔 채 설정 행에서 대기 → 회전 뒤 새 현재 키로 등록 / 등록이 설정 FOR SHARE를 쥐면 키 추가·퇴역은 대기 후 진행", SKIP, async () => {
+  const { id: m, acct } = newMember();
+  q(`insert into public.aif_billing_bind_locks (provider, account) values ('synth', '${acct}') on conflict do nothing;`);
+  const a = startedStep(m, { authorize: false }); target(m, a, acct);
+  let r = await twoConn({ aSql: `update public.aif_w02_s2_digest_config set current_key_version = 2;`, aRole: null, bSql: authSql(m, a), bRole: "service_role",
+    probe: () => [heldNow("aif_billing_bind_locks", `provider = 'synth' and account = '${acct}'`), heldNow("aif_job_steps", `id = '${a.step}'`)] });
+  assert.equal(r.a.ok, true, r.a.err); assert.equal(r.b.ok, true, r.b.err); assert.deepEqual(r.probed, [true, true]);
+  assert.equal(q(`select key_version::text from public.aif_binding_signals where step_id = '${a.step}';`), "2");
+  q(`update public.aif_w02_s2_digest_config set current_key_version = 1;`);
+  const b = startedStep(m, { authorize: false }); target(m, b, acct);
+  r = await twoConn({ aSql: authSql(m, b), aRole: "service_role", bSql: `insert into public.aif_w02_s2_hmac_keys (key_version, secret) values (7, decode(repeat('77', 32), 'hex'));
+      update public.aif_w02_s2_hmac_keys set secret = null, retired_at = now() where key_version = 7;`, bRole: null });
+  assert.equal(r.a.ok, true, r.a.err); assert.equal(r.b.ok, true, r.b.err);
+  assert.equal(q(`select key_version::text from public.aif_binding_signals where step_id = '${b.step}';`), "1");
+  assert.equal(q(`select (secret is null)::text from public.aif_w02_s2_hmac_keys where key_version = 7;`), "true");
+});
+
+test("필요한 옛 키 누락(A3·A4): 키 가드로는 쓰는 키를 지울 수 없음 — 소유자가 가드를 끄고 지운 「유실」을 흉내 내면 송신 허가는 true지만 등록·충돌·새 잠금 행 0, 키를 되돌리면 다음 허가는 등록 / 없는 키를 현재로 지정 불가", SKIP, () => {
   const { id: m, acct } = newMember();
   const a = startedStep(m, { authorize: false }); target(m, a, acct); assert.equal(authorize(m, a).authorized, true);
   const secret1 = q(`select encode(secret, 'hex') from public.aif_w02_s2_hmac_keys where key_version = 1;`);
-  q(`delete from public.aif_w02_s2_hmac_keys where key_version = 1; insert into public.aif_w02_s2_hmac_keys (key_version, secret) values (3, decode(repeat('33', 32), 'hex'));
-     update public.aif_w02_s2_digest_config set current_key_version = 3;`);
+  q(`alter table public.aif_w02_s2_hmac_keys disable trigger aif_w02_s2_hmac_keys_guard; delete from public.aif_w02_s2_hmac_keys where key_version = 1;
+     alter table public.aif_w02_s2_hmac_keys enable trigger aif_w02_s2_hmac_keys_guard;`);
   const { id: m2, acct: acct2 } = newMember();
-  const before = s2snap();
   const d = startedStep(m2, { authorize: false }); target(m2, d, acct2);
   const b4 = s2snap();
   assert.equal(authorize(m2, d).authorized, true); assert.equal(intentOf(d), "true");
   const after = s2snap().split("|"), bb = b4.split("|");
   assert.deepEqual([after[1], after[2], after[3]], [bb[1], bb[2], bb[3]]);
   assert.equal(regRows(acct2), "0"); assert.equal(lockRows(acct2), "0");
-  void before;
-  // 현재 키만 없음
-  q(`insert into public.aif_w02_s2_hmac_keys (key_version, secret) values (1, decode('${secret1}', 'hex')); update public.aif_w02_s2_digest_config set current_key_version = 9;`);
-  const e = startedStep(m2, { authorize: false }); target(m2, e, acct2);
-  assert.equal(authorize(m2, e).authorized, true); assert.equal(regRows(acct2), "0");
-  // 키 복구 → 등록
-  q(`update public.aif_w02_s2_digest_config set current_key_version = 1; delete from public.aif_w02_s2_hmac_keys where key_version = 3;`);
+  const r = run(`update public.aif_w02_s2_digest_config set current_key_version = 1;`);
+  assert.equal(r.ok, false); assert.match(errOf(r), /AIF_KEY_NOT_ACTIVE/);
+  // 키 복구(소유자 우회로 같은 번호 되돌림) → 등록
+  q(`alter table public.aif_w02_s2_hmac_keys disable trigger aif_w02_s2_hmac_keys_guard;
+     insert into public.aif_w02_s2_hmac_keys (key_version, secret) values (1, decode('${secret1}', 'hex'));
+     alter table public.aif_w02_s2_hmac_keys enable trigger aif_w02_s2_hmac_keys_guard;`);
   const f = startedStep(m2, { authorize: false }); target(m2, f, acct2);
   assert.equal(authorize(m2, f).authorized, true); assert.equal(regOf(f), `synth/${acct2}/request_key/true/true/1/true/true`);
 });
@@ -638,9 +694,11 @@ test("S2 원복: 잔존 거절 / 트랜잭션 밖 거절 / 실행 중 송신 허
   const rk = await runQuiet(`begin;\n${ROLLBACK}\ncommit;`);
   assert.equal(rk.ok, false); assert.match(errOf(rk), /durable S2 state exists/);
   q(`update public.aif_w02_s2_digest_config set current_key_version = 2;`);
-  const rc = await runQuiet(`begin;\ndelete from public.aif_w02_s2_hmac_keys;\n${ROLLBACK}\ncommit;`);
+  const dropKeys = `alter table public.aif_w02_s2_hmac_keys disable trigger aif_w02_s2_hmac_keys_guard; delete from public.aif_w02_s2_hmac_keys;
+     alter table public.aif_w02_s2_hmac_keys enable trigger aif_w02_s2_hmac_keys_guard;`;
+  const rc = await runQuiet(`begin;\n${dropKeys}\n${ROLLBACK}\ncommit;`);
   assert.equal(rc.ok, false); assert.match(errOf(rc), /durable S2 state exists/);
-  q(`update public.aif_w02_s2_digest_config set current_key_version = 1; delete from public.aif_w02_s2_hmac_keys;`);
+  q(`update public.aif_w02_s2_digest_config set current_key_version = 1;\n${dropKeys}`);
   for (const [sql, re] of [
     [`grant execute on function public.aif_w02_s2_register_request_key() to service_role;`, /applied state drift/],
     [`alter table public.aif_job_steps disable trigger aif_job_steps_s2_register;`, /applied state drift/],

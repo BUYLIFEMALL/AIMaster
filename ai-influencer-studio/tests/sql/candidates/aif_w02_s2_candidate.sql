@@ -20,6 +20,12 @@
 --       현재 키 또는 등록부가 쓰는 옛 키 버전이 하나라도 없으면 등록·충돌·새 잠금 행 0(AIF02), 송신 허가 결과 그대로.
 --   (2) 단계 삭제는 전용 함수 aif_w02_s2_delete_jobs만: 작업 → 단계 → 결합 잠금 행(오름차순) → 삭제 계획 → 삭제. 묘비 전환은 실제 DB 상태(단계 없음·소유 역할·계획·형태)로만.
 --       살아 있는 등록 행이 있는 단계의 직접·대량·연쇄 삭제는 계획이 없어 명시 거절(AIF_UNPLANNED_BINDING_DELETE). 묘비는 차단 키·무효 상태를 남겨 재등록 0(tombstoned 충돌).
+-- A4(Mac msg_4994d5a4c638, Master msg_1a6c84bebedd):
+--   (1) 동등관계는 버전과 무관한 정규형 하나(공급자 NFC·trim·소문자, 계정·값 NFC·trim) — 인코딩 버전은 바이트 배치만 바꾼다(v2 = AIF2·값→계정→공급자 순).
+--       같은 값은 모든 버전 차단 키로 찾혀 재등록 0, 계약상 다른 값(예: 대소문자 다른 값)은 어느 버전에서도 구별.
+--   (2) 청구 대상은 정규형 공급자·계정만(검사 제약), 등록은 정규형 아니면 거절 → 매핑 대조·결합 잠금 행·차단 키가 같은 문자열. S1 기존 행은 수정하지 않는다.
+--   (3) 설정 행이 공통 경계: 등록 = 결합 잠금 행 뒤 설정 FOR SHARE, 키·설정 변경 = 설정 FOR UPDATE(키 표 가드가 먼저 잡음).
+--       키 버전 불변(비밀 변경·삭제 금지, 최대 이하 번호 재사용 금지), 퇴역은 현재가 아니고 등록부가 쓰지 않는 키만(비밀 null, 번호 행 유지).
 --   ※ 실제 비밀 키·보관 기간·운영 원장·스키마/데이터 전환은 범위 밖. 등록부 무효화 절차(S5)는 아직 없다(무효 행은 시험이 직접 넣음).
 
 do $$
@@ -176,6 +182,13 @@ select 'table', c.relname::text, md5(coalesce(c.relacl::text, '-') || '|' || c.r
   end if;
 end $$;
 
+-- A4 단일 정규형(모든 인코딩 버전이 공통으로 쓰는 동등관계): 공급자 = NFC·앞뒤 공백 제거·소문자 / 계정·값 = NFC·앞뒤 공백 제거(대소문자 보존).
+-- 청구 대상·매핑 대조·결합 잠금 행·차단 키가 모두 이 정규형 문자열을 쓴다. 정규형이 아닌 공급자·계정은 대상 기록·등록에서 거절(S1 기존 행은 수정하지 않음).
+create function public.aif_w02_s2_canon_provider(p text) returns text
+language sql immutable strict set search_path = pg_catalog, pg_temp as $$ select lower(normalize(btrim(p), NFC)) $$;
+create function public.aif_w02_s2_canon_account(p text) returns text
+language sql immutable strict set search_path = pg_catalog, pg_temp as $$ select normalize(btrim(p), NFC) $$;
+
 -- 단계별 청구 대상(서버가 회원 본인 키 프로필에서 정한 공급자·청구 계정; 합성에서는 시험이 기록). 송신 허가 뒤에는 바꾸거나 지우거나 새로 넣을 수 없다.
 create table public.aif_step_billing_targets (
   step_id uuid not null,
@@ -185,14 +198,18 @@ create table public.aif_step_billing_targets (
   account text not null check (length(account) between 1 and 200),
   created_at timestamptz not null default now(),
   primary key (step_id, attempt),
-  constraint aif_step_billing_targets_step_fk foreign key (step_id, user_id, attempt) references public.aif_job_steps (id, user_id, attempt) on delete cascade
+  constraint aif_step_billing_targets_step_fk foreign key (step_id, user_id, attempt) references public.aif_job_steps (id, user_id, attempt) on delete cascade,
+  constraint aif_step_billing_targets_canonical check (provider = public.aif_w02_s2_canon_provider(provider) and account = public.aif_w02_s2_canon_account(account))
 );
 
 -- ★ 시험 전용 HMAC 키(실제 비밀 키 아님). 키 버전마다 한 행. 운영 키 보관 위치·교체 주기는 결정 대기.
+-- A4: 키 버전은 불변 — 같은 버전의 비밀 변경·버전 번호 재사용(지금까지의 최대 이하)·삭제 금지. 퇴역은 미사용·비현재 키만, 비밀을 지우고 행은 남긴다(번호 기억).
 create table public.aif_w02_s2_hmac_keys (
   key_version smallint primary key check (key_version > 0),
-  secret bytea not null check (length(secret) between 16 and 64),
-  created_at timestamptz not null default now()
+  secret bytea check (length(secret) between 16 and 64),
+  created_at timestamptz not null default now(),
+  retired_at timestamptz,
+  constraint aif_w02_s2_hmac_keys_form check ((retired_at is null) = (secret is not null))
 );
 
 -- 현재 인코딩 버전·키 버전(한 행)
@@ -277,30 +294,36 @@ begin
   return sha256(opad || sha256(ipad || p_msg));
 end $$;
 
--- 고정 인코딩: 'AIFB' ‖ int2 버전 ‖ int2 종류 코드 ‖ (int4 바이트 길이 ‖ UTF-8 바이트) × 공급자·계정·값.
--- 정규화 v1: NFC·앞뒤 공백 제거, 공급자 소문자. v2(시험용 다른 규칙): v1 + 값 소문자. 바이트 상한(공급자 100·계정 200·값 200) 밖은 거절.
+-- 고정 인코딩(A4): 동등관계는 버전과 무관하게 위 정규형 하나(값은 계정과 같은 규칙). 버전은 바이트 배치만 바꾼다.
+--   v1 = 'AIFB' ‖ int2 1 ‖ int2 종류 ‖ (int4 바이트 길이 ‖ UTF-8) × 공급자·계정·값
+--   v2(시험용 다른 배치) = 'AIF2' ‖ int2 2 ‖ int2 종류 ‖ (int4 길이 ‖ UTF-8) × 값·계정·공급자 — 같은 값이면 버전만 다르고, 다른 값은 어느 버전에서도 다르다.
+--   바이트 상한(공급자 100·계정 200·값 200) 밖은 거절.
 create function public.aif_w02_s2_encode(p_version smallint, p_kind text, p_provider text, p_account text, p_value text) returns bytea
 language plpgsql immutable strict set search_path = pg_catalog, pg_temp as $$
 declare v_kind smallint; pv bytea; ac bytea; va bytea;
 begin
   v_kind := case p_kind when 'request_key' then 1 when 'provider_request_id' then 2 end;
   if v_kind is null or p_version not in (1, 2) then raise exception 'AIF_ENCODING_INPUT' using errcode = 'P0001'; end if;
-  pv := convert_to(lower(normalize(btrim(p_provider), NFC)), 'UTF8');
-  ac := convert_to(normalize(btrim(p_account), NFC), 'UTF8');
-  va := convert_to(case when p_version = 2 then lower(normalize(btrim(p_value), NFC)) else normalize(btrim(p_value), NFC) end, 'UTF8');
+  pv := convert_to(public.aif_w02_s2_canon_provider(p_provider), 'UTF8');
+  ac := convert_to(public.aif_w02_s2_canon_account(p_account), 'UTF8');
+  va := convert_to(public.aif_w02_s2_canon_account(p_value), 'UTF8');
   if length(pv) not between 1 and 100 or length(ac) not between 1 and 200 or length(va) not between 1 and 200 then
     raise exception 'AIF_ENCODING_LENGTH' using errcode = 'P0001';
   end if;
-  return convert_to('AIFB', 'UTF8') || int2send(p_version) || int2send(v_kind)
-    || int4send(length(pv)) || pv || int4send(length(ac)) || ac || int4send(length(va)) || va;
+  if p_version = 1 then
+    return convert_to('AIFB', 'UTF8') || int2send(p_version) || int2send(v_kind)
+      || int4send(length(pv)) || pv || int4send(length(ac)) || ac || int4send(length(va)) || va;
+  end if;
+  return convert_to('AIF2', 'UTF8') || int2send(p_version) || int2send(v_kind)
+    || int4send(length(va)) || va || int4send(length(ac)) || ac || int4send(length(pv)) || pv;
 end $$;
 
--- 차단 키(16진 64자). 그 키 버전이 없으면 null.
+-- 차단 키(16진 64자). 그 키 버전이 없거나 퇴역(비밀 없음)이면 null.
 create function public.aif_w02_s2_digest(p_version smallint, p_key_version smallint, p_kind text, p_provider text, p_account text, p_value text) returns text
 language plpgsql stable set search_path = pg_catalog, pg_temp as $$
 declare v_secret bytea;
 begin
-  select secret into v_secret from public.aif_w02_s2_hmac_keys where key_version = p_key_version;
+  select secret into v_secret from public.aif_w02_s2_hmac_keys where key_version = p_key_version and secret is not null;
   if v_secret is null then return null; end if;
   return encode(public.aif_w02_s2_hmac_sha256(v_secret, public.aif_w02_s2_encode(p_version, p_kind, p_provider, p_account, p_value)), 'hex');
 end $$;
@@ -311,6 +334,45 @@ begin
   raise exception 'AIF_IMMUTABLE: %', tg_table_name using errcode = 'P0001';
 end $$;
 create trigger aif_binding_register_conflicts_immutable before update on public.aif_binding_register_conflicts for each row execute function public.aif_w02_s2_row_immutable();
+
+-- A4 공통 경계: 키·설정 변경은 설정 행 FOR UPDATE, 등록은 결합 잠금 행 뒤 설정 행 FOR SHARE → 등록 중 키·설정 변경 0, 변경 중 등록 대기.
+-- 키 표 가드(어떤 경로의 쓰기든 먼저 설정 행을 잠근다): 삭제 금지 / 새 키는 지금까지의 최대 버전보다 커야 함(재사용 금지) /
+-- 수정은 퇴역 전환 한 가지(비밀 null·retired_at 설정·버전·생성 시각 불변)만, 그리고 현재 키가 아니고 등록부 행이 하나도 쓰지 않을 때만.
+create function public.aif_w02_s2_key_guard() returns trigger
+language plpgsql set search_path = pg_catalog, pg_temp as $$
+declare cfg public.aif_w02_s2_digest_config;
+begin
+  select * into cfg from public.aif_w02_s2_digest_config for update;
+  if tg_op = 'DELETE' then raise exception 'AIF_KEY_IMMUTABLE' using errcode = 'P0001'; end if;
+  if tg_op = 'INSERT' then
+    if new.secret is null or new.retired_at is not null then raise exception 'AIF_KEY_IMMUTABLE' using errcode = 'P0001'; end if;
+    if exists (select 1 from public.aif_w02_s2_hmac_keys where key_version >= new.key_version) then
+      raise exception 'AIF_KEY_VERSION_REUSE' using errcode = 'P0001';
+    end if;
+    return new;
+  end if;
+  if not (old.retired_at is null and new.retired_at is not null and new.secret is null
+          and new.key_version = old.key_version and new.created_at = old.created_at) then
+    raise exception 'AIF_KEY_IMMUTABLE' using errcode = 'P0001';
+  end if;
+  if cfg.current_key_version = old.key_version or exists (select 1 from public.aif_binding_signals where key_version = old.key_version) then
+    raise exception 'AIF_KEY_IN_USE' using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+create trigger aif_w02_s2_hmac_keys_guard before insert or update or delete on public.aif_w02_s2_hmac_keys for each row execute function public.aif_w02_s2_key_guard();
+
+-- 설정 가드: 행 추가·삭제 금지, 현재 키는 퇴역하지 않은 있는 키여야 함(바꾸는 UPDATE 자체가 설정 행 잠금).
+create function public.aif_w02_s2_config_guard() returns trigger
+language plpgsql set search_path = pg_catalog, pg_temp as $$
+begin
+  if tg_op <> 'UPDATE' then raise exception 'AIF_IMMUTABLE: aif_w02_s2_digest_config' using errcode = 'P0001'; end if;
+  if not exists (select 1 from public.aif_w02_s2_hmac_keys where key_version = new.current_key_version and secret is not null) then
+    raise exception 'AIF_KEY_NOT_ACTIVE' using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+create trigger aif_w02_s2_digest_config_guard before insert or update or delete on public.aif_w02_s2_digest_config for each row execute function public.aif_w02_s2_config_guard();
 
 -- 등록부 UPDATE: 묘비 전환 한 가지만 — 실제 DB 상태로 판단(세션 설정값 사용 0).
 --   (가) OLD 살아 있음 (나) OLD.step_id 단계가 이 트랜잭션에서 이미 없음 (다) NEW 묘비 형태·차단 키·버전·종류·등록/무효 시각 불변
@@ -339,6 +401,9 @@ declare v_intent timestamptz; v_found boolean;
 begin
   if tg_op = 'UPDATE' then raise exception 'AIF_IMMUTABLE: aif_step_billing_targets' using errcode = 'P0001'; end if;
   if tg_op = 'INSERT' then
+    if new.provider is distinct from public.aif_w02_s2_canon_provider(new.provider) or new.account is distinct from public.aif_w02_s2_canon_account(new.account) then
+      raise exception 'AIF_BILLING_TARGET_NONCANONICAL' using errcode = 'P0001';
+    end if;
     select submit_intent_at, true into v_intent, v_found from public.aif_job_steps where id = new.step_id and attempt = new.attempt and user_id = new.user_id for update;
     if v_intent is not null then raise exception 'AIF_BILLING_TARGET_FROZEN' using errcode = 'P0001'; end if;
     if not exists (select 1 from public.aif_billing_accounts where provider = new.provider and account = new.account and user_id = new.user_id) then
@@ -372,19 +437,24 @@ create function public.aif_w02_s2_register(p_provider text, p_account text, p_ki
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare cfg public.aif_w02_s2_digest_config; r public.aif_binding_signals; d text; v_dv smallint; v_kv smallint; v_reason text;
 begin
+  -- A4: 정규형이 아닌 공급자·계정은 잠금 행·매핑·차단 키 어디에도 쓰지 않고 거절(모든 경로가 같은 정규형 문자열)
+  if p_provider is distinct from public.aif_w02_s2_canon_provider(p_provider) or p_account is distinct from public.aif_w02_s2_canon_account(p_account) then
+    raise exception using errcode = 'AIF02', message = 'BINDING_NONCANONICAL';
+  end if;
   insert into public.aif_billing_bind_locks (provider, account) values (p_provider, p_account) on conflict (provider, account) do nothing;
   perform 1 from public.aif_billing_bind_locks where provider = p_provider and account = p_account for update;
   if not exists (select 1 from public.aif_billing_accounts where provider = p_provider and account = p_account and user_id = p_user) then
     raise exception using errcode = 'AIF02', message = 'BINDING_ACCOUNT_NOT_MAPPED';
   end if;
-  select * into cfg from public.aif_w02_s2_digest_config;
-  if not exists (select 1 from public.aif_w02_s2_hmac_keys where key_version = cfg.current_key_version)
+  -- A4: 공통 경계 — 설정 행 FOR SHARE를 쥔 동안 키·설정은 바뀌지 않는다(키 가드가 설정 행 FOR UPDATE를 먼저 잡음)
+  select * into cfg from public.aif_w02_s2_digest_config for share;
+  if not exists (select 1 from public.aif_w02_s2_hmac_keys where key_version = cfg.current_key_version and secret is not null)
      or exists (select 1 from (select distinct key_version from public.aif_binding_signals) u
-                where not exists (select 1 from public.aif_w02_s2_hmac_keys k where k.key_version = u.key_version)) then
+                where not exists (select 1 from public.aif_w02_s2_hmac_keys k where k.key_version = u.key_version and k.secret is not null)) then
     raise exception using errcode = 'AIF02', message = 'BINDING_KEY_MISSING';
   end if;
   for v_dv in select unnest(array[1, 2]::smallint[]) loop
-    for v_kv in select key_version from public.aif_w02_s2_hmac_keys order by key_version loop
+    for v_kv in select key_version from public.aif_w02_s2_hmac_keys where secret is not null order by key_version loop
       d := public.aif_w02_s2_digest(v_dv, v_kv, p_kind, p_provider, p_account, p_value);
       select * into r from public.aif_binding_signals where binding_digest = d;
       exit when r.binding_digest is not null;
@@ -471,13 +541,14 @@ end $$;
 revoke all on function public.aif_w02_s2_hmac_sha256(bytea, bytea), public.aif_w02_s2_encode(smallint, text, text, text, text),
   public.aif_w02_s2_digest(smallint, smallint, text, text, text, text), public.aif_w02_s2_row_immutable(), public.aif_w02_s2_signal_update_guard(),
   public.aif_w02_s2_guard_billing_target(), public.aif_w02_s2_guard_step_identity(), public.aif_w02_s2_register(text, text, text, text, uuid, integer, uuid),
-  public.aif_w02_s2_register_request_key(), public.aif_w02_s2_step_delete_guard(), public.aif_w02_s2_step_tombstone(), public.aif_w02_s2_delete_jobs(uuid[])
+  public.aif_w02_s2_register_request_key(), public.aif_w02_s2_step_delete_guard(), public.aif_w02_s2_step_tombstone(), public.aif_w02_s2_delete_jobs(uuid[]),
+  public.aif_w02_s2_canon_provider(text), public.aif_w02_s2_canon_account(text), public.aif_w02_s2_key_guard(), public.aif_w02_s2_config_guard()
   from public, anon, authenticated, service_role;
 
--- 적용 직후 기록: S2 객체 23개(함수 12·표 7·aif_job_steps 트리거 4) 지문 — 원복이 같은 질의로 다시 계산해 양방향 대조한다
+-- 적용 직후 기록: S2 객체 27개(함수 16·표 7·aif_job_steps 트리거 4) 지문 — 원복이 같은 질의로 다시 계산해 양방향 대조한다
 insert into public.aif_w02_s2_objects (object_kind, object_name, fingerprint)
 select 'function', p.proname::text, md5(pg_get_functiondef(p.oid)) || '|' || pg_get_userbyid(p.proowner) || '|' || coalesce(p.proacl::text, '-')
-  from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('aif_w02_s2_hmac_sha256', 'aif_w02_s2_encode', 'aif_w02_s2_digest', 'aif_w02_s2_row_immutable', 'aif_w02_s2_signal_update_guard', 'aif_w02_s2_guard_billing_target', 'aif_w02_s2_guard_step_identity', 'aif_w02_s2_register', 'aif_w02_s2_register_request_key', 'aif_w02_s2_step_delete_guard', 'aif_w02_s2_step_tombstone', 'aif_w02_s2_delete_jobs')
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('aif_w02_s2_hmac_sha256', 'aif_w02_s2_encode', 'aif_w02_s2_digest', 'aif_w02_s2_row_immutable', 'aif_w02_s2_signal_update_guard', 'aif_w02_s2_guard_billing_target', 'aif_w02_s2_guard_step_identity', 'aif_w02_s2_register', 'aif_w02_s2_register_request_key', 'aif_w02_s2_step_delete_guard', 'aif_w02_s2_step_tombstone', 'aif_w02_s2_delete_jobs', 'aif_w02_s2_canon_provider', 'aif_w02_s2_canon_account', 'aif_w02_s2_key_guard', 'aif_w02_s2_config_guard')
 union all
 select 'table', c.relname::text, md5(coalesce(c.relacl::text, '-') || '|' || c.relrowsecurity::text || '|' || c.relforcerowsecurity::text || '|' || pg_get_userbyid(c.relowner)
     || '|' || (select string_agg(a.attname || ':' || format_type(a.atttypid, a.atttypmod) || ':' || a.attnotnull::text

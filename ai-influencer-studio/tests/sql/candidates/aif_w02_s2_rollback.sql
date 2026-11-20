@@ -3,7 +3,7 @@
 --   1) 적용 여부 → 2) S2 표 ACCESS EXCLUSIVE NOWAIT + aif_job_steps SHARE ROW EXCLUSIVE NOWAIT(송신 허가·단계 쓰기 중이면 즉시 55P03)
 --   → 3) 잔존 S2 상태(청구 대상·등록부(묘비 포함)·등록 충돌·시험 키·삭제 계획 행, 설정이 처음 값(1, 1)이 아님) 있으면 거절·무변경
 --        — 등록 때 S1이 만든 결합 잠금 행은 S1 소유라 그대로 둔다
---   → 4) 첫 변경 전 객체 대조: 기록 23행(함수 12·표 7·트리거 4)과 같은 질의로 다시 계산한 지금 지문이 양방향으로 정확히 같을 것
+--   → 4) 첫 변경 전 객체 대조: 기록 27행(함수 16·표 7·트리거 4)과 같은 질의로 다시 계산한 지금 지문이 양방향으로 정확히 같을 것
 --   → 5) 트리거·함수·표 삭제. 트랜잭션 밖이면 2)에서 멈춘다. 최상위 BEGIN/COMMIT 없음.
 do $$
 begin
@@ -22,13 +22,13 @@ begin
      or (select count(*) from public.aif_w02_s2_digest_config) <> 1 then
     raise exception 'AIF_W02_S2_ROLLBACK_REFUSED: durable S2 state exists — nothing changed' using errcode = 'P0001';
   end if;
-  if (select count(*) from public.aif_w02_s2_objects) <> 23 then
+  if (select count(*) from public.aif_w02_s2_objects) <> 27 then
     raise exception 'AIF_W02_S2_ROLLBACK_REFUSED: object record invalid' using errcode = 'P0001';
   end if;
   create temporary table qa_s2_now (object_kind text, object_name text, fingerprint text) on commit drop;
   insert into qa_s2_now (object_kind, object_name, fingerprint)
 select 'function', p.proname::text, md5(pg_get_functiondef(p.oid)) || '|' || pg_get_userbyid(p.proowner) || '|' || coalesce(p.proacl::text, '-')
-  from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('aif_w02_s2_hmac_sha256', 'aif_w02_s2_encode', 'aif_w02_s2_digest', 'aif_w02_s2_row_immutable', 'aif_w02_s2_signal_update_guard', 'aif_w02_s2_guard_billing_target', 'aif_w02_s2_guard_step_identity', 'aif_w02_s2_register', 'aif_w02_s2_register_request_key', 'aif_w02_s2_step_delete_guard', 'aif_w02_s2_step_tombstone', 'aif_w02_s2_delete_jobs')
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('aif_w02_s2_hmac_sha256', 'aif_w02_s2_encode', 'aif_w02_s2_digest', 'aif_w02_s2_row_immutable', 'aif_w02_s2_signal_update_guard', 'aif_w02_s2_guard_billing_target', 'aif_w02_s2_guard_step_identity', 'aif_w02_s2_register', 'aif_w02_s2_register_request_key', 'aif_w02_s2_step_delete_guard', 'aif_w02_s2_step_tombstone', 'aif_w02_s2_delete_jobs', 'aif_w02_s2_canon_provider', 'aif_w02_s2_canon_account', 'aif_w02_s2_key_guard', 'aif_w02_s2_config_guard')
 union all
 select 'table', c.relname::text, md5(coalesce(c.relacl::text, '-') || '|' || c.relrowsecurity::text || '|' || c.relforcerowsecurity::text || '|' || pg_get_userbyid(c.relowner)
     || '|' || (select string_agg(a.attname || ':' || format_type(a.atttypid, a.atttypmod) || ':' || a.attnotnull::text
@@ -47,7 +47,7 @@ select 'trigger', tg.tgname::text, md5(tg.tgenabled::text || '|' || pg_get_trigg
   from pg_trigger tg where tg.tgrelid = 'public.aif_job_steps'::regclass and tg.tgname in ('aif_job_steps_s2_identity', 'aif_job_steps_s2_register', 'aif_job_steps_s2_delete_guard', 'aif_job_steps_s2_tombstone');
   if exists (select object_kind, object_name, fingerprint from public.aif_w02_s2_objects except select * from qa_s2_now)
      or exists (select * from qa_s2_now except select object_kind, object_name, fingerprint from public.aif_w02_s2_objects)
-     or (select count(*) from qa_s2_now) <> 23 then
+     or (select count(*) from qa_s2_now) <> 27 then
     raise exception 'AIF_W02_S2_ROLLBACK_REFUSED: applied state drift' using errcode = 'P0001';
   end if;
 end $$;
@@ -73,4 +73,8 @@ drop function public.aif_w02_s2_hmac_sha256(bytea, bytea);
 drop function public.aif_w02_s2_guard_billing_target();
 drop function public.aif_w02_s2_signal_update_guard();
 drop function public.aif_w02_s2_row_immutable();
+drop function public.aif_w02_s2_key_guard();
+drop function public.aif_w02_s2_config_guard();
+drop function public.aif_w02_s2_canon_provider(text);
+drop function public.aif_w02_s2_canon_account(text);
 drop table public.aif_w02_s2_objects;
