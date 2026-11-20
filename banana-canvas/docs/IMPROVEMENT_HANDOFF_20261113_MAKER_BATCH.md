@@ -3,7 +3,7 @@
 > **작성자**: [역할: design] Antigravity CLI(`agy`) `agy-win-inf-v1`  
 > **수신자**: [역할: ecommerce-image] Claude Code `claude-win-sdp` (A 기능 총괄 담당), [역할: review] Codex `codex-win-20261113-plan-review` (F 검수 담당), 관리자(주인님)  
 > **대상 프로그램**: `banana-canvas` (`/batch` 화면)  
-> **연계 문서**: [`HANDOFF_20261113_MAKER_AGY_DESIGN.md`](file:///D:/AIMaster/docs/analysis-ecommerce-bundle-20261024/HANDOFF_20261113_MAKER_AGY_DESIGN.md), [`MAKER_UPDATE_REVIEW_20261113.md`](file:///D:/AIMaster/docs/analysis-ecommerce-bundle-20261024/MAKER_UPDATE_REVIEW_20261113.md), [`DESIGN.md`](file:///D:/AIMaster/DESIGN.md)
+> **연계 문서**: [`HANDOFF_20261113_MAKER_AGY_DESIGN.md`](file:///D:/AIMaster/docs/analysis-ecommerce-bundle-20261024/HANDOFF_20261113_MAKER_AGY_DESIGN.md), [`MAKER_UPDATE_REVIEW_20261113.md`](../../docs/analysis-ecommerce-bundle-20261024/MAKER_UPDATE_REVIEW_20261113.md), [`DESIGN.md`](../../DESIGN.md)
 
 ---
 
