@@ -76,3 +76,17 @@ export function checkLongUndelivery(shipmentBoxId: number, invoice: string): str
   if (!invoice.trim()) return "송장번호를 넣어 주세요.";
   return "";
 }
+
+/**
+ * 다운로드 쿠폰 처리 결과를 쉬운 말로(2026-11-20). FAIL 이면 쿠팡이 쿠폰을 파기했다는 뜻이라
+ * 「적용 실패 · 쿠팡이 쿠폰 파기됨 · 할인 금액 조정」으로 안내하고, 실패 사유 영어 원문은 보이지 않고 옵션 번호만 보인다.
+ * 파기 요청은 성공 0·실패 0으로 오므로 「파기 완료」.
+ */
+export function dlStatusText(kind: "create" | "expire", s: ReturnType<typeof dlStatus>): string {
+  const ids = s.reasons.map((r) => r.split(":")[0].trim()).filter((x) => /^\d+$/.test(x));
+  const idText = ids.length ? ` · 실패한 옵션 ${ids.slice(0, 10).join(", ")}${ids.length > 10 ? ` 외 ${ids.length - 10}개` : ""}` : "";
+  if (s.status !== "DONE" && s.status !== "FAIL") return "처리 중입니다. 잠시 뒤 다시 확인해 주세요.";
+  if (kind === "expire") return s.status === "DONE" ? "✅ 파기 완료" : "❌ 파기 실패 — WING 프로모션 메뉴에서 쿠폰 상태를 확인해 주세요.";
+  if (s.status === "FAIL") return `❌ 적용 실패 — 쿠팡이 쿠폰을 파기했습니다${idText}. 할인 금액을 조정해 새로 만들어 주세요.`;
+  return `✅ 다운로드 쿠폰 적용 완료${s.couponId ? ` (쿠폰 #${s.couponId})` : ""} · 옵션 성공 ${s.succeeded}개${s.failed ? ` · 실패 ${s.failed}개` : ""}${idText}`;
+}

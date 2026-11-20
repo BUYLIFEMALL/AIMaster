@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { DownloadCouponPanel } from "@/components/DownloadCouponPanel";
 import { listCouponItemsAction } from "@/lib/actions/logistics";
 import { addCouponItemsAction, couponRequestAction, createCouponAction, expireCouponAction, loadBudgetAction, loadCouponsAction } from "@/lib/actions/coupons";
-import { checkCoupon, COUPON_STATUSES, COUPON_TYPES, MAX_COUPON_ITEMS, parseVendorItemIds, type Contract, type Coupon, type RequestState } from "@/lib/coupang/coupons";
+import { checkCoupon, COUPON_STATUSES, COUPON_TYPES, couponRequestText, MAX_COUPON_ITEMS, parseVendorItemIds, type Contract, type Coupon, type CouponAskKind, type RequestState } from "@/lib/coupang/coupons";
 
 const field = "mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm font-normal focus:border-blue-500 focus:outline-none";
 const label = "text-xs font-bold text-slate-700";
@@ -25,6 +25,9 @@ export function CouponBoard({ keysSaved }: { keysSaved: boolean }) {
   const [ask, setAsk] = useState<Ask | null>(null);
   const [requestId, setRequestId] = useState("");
   const [req, setReq] = useState<RequestState | null>(null);
+  // 결과를 보일 자리(누른 쿠폰 줄 번호, 또는 새 쿠폰 칸)와 요청 종류
+  const [noteAt, setNoteAt] = useState<number | "create" | null>(null);
+  const [lastKind, setLastKind] = useState<CouponAskKind>("create");
   const [itemText, setItemText] = useState<Record<number, string>>({});
   const [form, setForm] = useState({ contractId: 0, name: "", type: "RATE", discount: "", maxDiscountPrice: "", startDate: "", endDate: "" });
   const [pending, start] = useTransition();
@@ -63,6 +66,8 @@ export function CouponBoard({ keysSaved }: { keysSaved: boolean }) {
     ask &&
     start(async () => {
       setNote("");
+      setNoteAt(ask.kind === "create" ? "create" : ask.coupon.couponId);
+      setLastKind(ask.kind);
       const r = ask.kind === "create" ? await createCouponAction(draft) : ask.kind === "expire" ? await expireCouponAction(ask.coupon.couponId) : await addCouponItemsAction(ask.coupon.couponId, ask.ids);
       setAsk(null);
       if (!r.ok) return setNote(`❌ ${r.error}`);
@@ -78,6 +83,20 @@ export function CouponBoard({ keysSaved }: { keysSaved: boolean }) {
       setReq(r.state);
     });
 
+  // 결과 묶음: 안내 문구 + 요청 번호·처리 결과 확인. 누른 곳 바로 아래에만 보인다
+  const result = (note || requestId) ? (
+    <div role="status" className="space-y-1 rounded-lg bg-slate-50 px-3 py-2">
+      {note && <p className="text-[13px] text-slate-800">{note}</p>}
+      {requestId && (
+        <div className="flex flex-wrap items-center gap-2 text-[12px] text-slate-700">
+          <span>요청 번호 {requestId}</span>
+          <button type="button" disabled={pending} onClick={checkRequest} className={line}>처리 결과 확인</button>
+          {req && <b>{couponRequestText(lastKind, req)}</b>}
+        </div>
+      )}
+    </div>
+  ) : null;
+
   const typeLabel = (t: string) => COUPON_TYPES.find((x) => x.value === t)?.label ?? t;
 
   return (
@@ -89,6 +108,7 @@ export function CouponBoard({ keysSaved }: { keysSaved: boolean }) {
           </label>
           <button type="button" disabled={!keysSaved || pending} onClick={load} className={primary}>{pending ? "불러오는 중…" : "계약·쿠폰 불러오기"}</button>
         </div>
+        <p className="text-[12px] text-slate-500">쿠팡은 시작 전 쿠폰도 「적용중」으로, 파기한 쿠폰은 「기간 만료」로 보여 줍니다.</p>
         {!keysSaved && <p className="text-xs text-amber-800">먼저 「API키등록·플랫폼연동」에서 키를 저장해 주세요.</p>}
         {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-[13px] text-rose-900">❌ {error}</p>}
         {contracts && coupons.length === 0 && <p className="text-sm text-slate-600">이 상태의 쿠폰이 없습니다.</p>}
@@ -102,6 +122,7 @@ export function CouponBoard({ keysSaved }: { keysSaved: boolean }) {
                   {(c.status === "APPLIED" || c.status === "STANDBY" || c.status === "PAUSED") && <button type="button" disabled={pending} onClick={() => setAsk({ kind: "expire", coupon: c })} className={line}>파기</button>}
                 </div>
                 <button type="button" disabled={pending || c.status === "DETACHED"} onClick={() => showItems(c)} className={line}>적용 옵션 보기</button>
+                {noteAt === c.couponId && result}
                 {itemsOf[c.couponId] && <p className="break-all text-[12px] text-slate-700">{itemsOf[c.couponId]}</p>}
                 {(c.status === "APPLIED" || c.status === "STANDBY") && (
                   <div className="flex flex-wrap items-center gap-2">
@@ -140,6 +161,7 @@ export function CouponBoard({ keysSaved }: { keysSaved: boolean }) {
               {budget && <p className="text-[12px] text-slate-700">{budget}</p>}
               <p className="text-[12px] text-amber-800">⚠ 할인액은 판매자 부담으로 정산에서 빠질 수 있습니다. 쿠폰에 넣은 옵션은 뺄 수 없으며, 바꾸려면 쿠폰을 파기해야 합니다.</p>
               {problem ? <p className="text-[12px] text-slate-500">{problem}</p> : <button type="button" disabled={pending} onClick={() => setAsk({ kind: "create" })} className={primary}>쿠폰 만들기 확인</button>}
+              {noteAt === "create" && result}
             </>
           )}
         </section>
@@ -154,14 +176,8 @@ export function CouponBoard({ keysSaved }: { keysSaved: boolean }) {
           <button type="button" disabled={pending} onClick={() => setAsk(null)} className="rounded border border-slate-300 bg-white px-3 py-1 font-bold text-slate-700">취소</button>
         </div>
       )}
-      {note && <p className="text-[13px] text-slate-800">{note}</p>}
-      {requestId && (
-        <div className="flex flex-wrap items-center gap-2 text-[12px] text-slate-700">
-          <span>요청 번호 {requestId}</span>
-          <button type="button" disabled={pending} onClick={checkRequest} className={line}>처리 결과 확인</button>
-          {req && <span><b>{req.status === "DONE" ? "완료" : req.status === "FAIL" ? "실패" : req.status || "처리 중"}</b>{req.couponId ? ` · 쿠폰 #${req.couponId}` : ""} · 성공 {req.succeeded} · 실패 {req.failed}{req.failedItems ? ` · ${req.failedItems}` : ""}</span>}
-        </div>
-      )}
+      {/* 결과를 보일 자리가 목록에서 사라졌을 때(예: 다른 상태로 다시 불러옴) 대비 */}
+      {noteAt !== "create" && noteAt !== null && !coupons.some((c) => c.couponId === noteAt) && result}
     </div>
   );
 }

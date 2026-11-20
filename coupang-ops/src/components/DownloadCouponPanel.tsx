@@ -19,6 +19,7 @@ export function DownloadCouponPanel({ contracts }: { contracts: Contract[] }) {
   const [ask, setAsk] = useState<"create" | "expire" | null>(null);
   const [note, setNote] = useState("");
   const [txId, setTxId] = useState("");
+  const [noteAt, setNoteAt] = useState<"create" | "expire">("create");
   const [pending, start] = useTransition();
 
   const draft = {
@@ -36,14 +37,16 @@ export function DownloadCouponPanel({ contracts }: { contracts: Contract[] }) {
 
   const send = () =>
     start(async () => {
-      const r = ask === "create" ? await createDownloadCouponAction(draft) : await expireDownloadCouponAction(Number(expireId));
+      const kind = ask === "expire" ? "expire" : "create";
+      const r = kind === "create" ? await createDownloadCouponAction(draft) : await expireDownloadCouponAction(Number(expireId));
       setAsk(null);
+      setNoteAt(kind);
       setNote(r.ok ? `✅ ${r.message}` : `❌ ${r.error}`);
       setTxId(r.ok ? r.transactionId ?? "" : "");
     });
   const check = () =>
     start(async () => {
-      const r = await downloadCouponStatusAction(txId);
+      const r = await downloadCouponStatusAction(txId, noteAt);
       setNote(r.ok ? r.message : `❌ ${r.error}`);
     });
 
@@ -80,11 +83,13 @@ export function DownloadCouponPanel({ contracts }: { contracts: Contract[] }) {
         {policies.length > 1 && <button type="button" onClick={() => setPolicies(policies.slice(0, -1))} className={line}>마지막 정책 빼기</button>}
         {problem ? <span className="text-[12px] text-slate-500">{problem}</span> : <button type="button" disabled={pending} onClick={() => setAsk("create")} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-50">다운로드 쿠폰 만들기 확인</button>}
       </div>
+      {note && noteAt === "create" && <p role="status" className="text-[13px] text-slate-800">{note}</p>}
       <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
         <input aria-label="파기할 쿠폰 번호" inputMode="numeric" placeholder="파기할 쿠폰 번호" value={expireId} onChange={(e) => { setAsk(null); setExpireId(e.target.value); }} className="w-44 rounded border border-slate-300 px-2 py-1 text-[12px]" />
         <button type="button" disabled={pending || !expireId.trim()} onClick={() => setAsk("expire")} className={line}>파기</button>
         {txId && <button type="button" disabled={pending} onClick={check} className={line}>처리 결과 확인</button>}
       </div>
+      {note && noteAt === "expire" && <p role="status" className="text-[13px] text-slate-800">{note}</p>}
       {ask && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[12px] text-amber-900">
           <b>{ask === "create" ? `「${form.title}」을 만들고 옵션 ${draft.vendorItemIds.length}개에 적용할까요? 옵션은 뒤에 바꿀 수 없습니다.` : `쿠폰 #${expireId}을 파기할까요? 되돌릴 수 없습니다.`}</b>
@@ -92,7 +97,6 @@ export function DownloadCouponPanel({ contracts }: { contracts: Contract[] }) {
           <button type="button" disabled={pending} onClick={() => setAsk(null)} className="rounded border border-slate-300 bg-white px-3 py-1 font-bold text-slate-700">취소</button>
         </div>
       )}
-      {note && <p className="text-[13px] text-slate-800">{note}</p>}
     </section>
   );
 }

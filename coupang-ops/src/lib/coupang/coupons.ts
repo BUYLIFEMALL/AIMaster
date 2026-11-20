@@ -94,3 +94,34 @@ export const couponBody = (d: CouponDraft) => ({
 });
 
 export const parseVendorItemIds = (raw: string) => [...new Set(raw.split(/[\s,]+/).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+
+/** 쿠폰 요청 종류(화면에서 어떤 버튼을 눌렀는지) */
+export type CouponAskKind = "create" | "expire" | "items";
+
+/**
+ * 즉시할인 쿠폰 처리 결과를 쉬운 말로(2026-11-20, 2026-10-31 쓰기 시험 개선).
+ * 파기는 쿠팡이 성공 0·실패 0으로 돌려주므로 숫자 대신 「파기 완료」로 보인다.
+ * 실패 옵션 목록은 쿠팡 원문(영어)을 보이지 않고 옵션 번호만 보인다.
+ */
+export function couponRequestText(kind: CouponAskKind, r: RequestState): string {
+  const ids = failedItemIds(r.failedItems);
+  const idText = ids.length ? ` · 실패한 옵션 ${ids.slice(0, 10).join(", ")}${ids.length > 10 ? ` 외 ${ids.length - 10}개` : ""}` : "";
+  const done = r.status === "DONE", fail = r.status === "FAIL";
+  if (!done && !fail) return "처리 중입니다. 잠시 뒤 다시 확인해 주세요.";
+  if (kind === "expire") return done ? "✅ 파기 완료" : "❌ 파기 실패 — WING 프로모션 메뉴에서 쿠폰 상태를 확인해 주세요.";
+  if (fail && r.succeeded === 0) return `❌ 적용 실패${idText} — 할인 금액·기간·옵션을 확인해 다시 시도해 주세요.`;
+  const head = kind === "create" ? `✅ 쿠폰 만들기 완료${r.couponId ? ` (쿠폰 #${r.couponId})` : ""}` : "✅ 옵션 추가 완료";
+  return `${head} · 옵션 성공 ${r.succeeded}개${r.failed ? ` · 실패 ${r.failed}개` : ""}${idText}`;
+}
+
+/** 쿠팡 실패 옵션 목록(JSON 글자)에서 옵션 번호만 뽑는다. 원문 사유는 버린다. */
+function failedItemIds(raw: string): string[] {
+  if (!raw) return [];
+  try {
+    const v = JSON.parse(raw);
+    const list = Array.isArray(v) ? v : [];
+    return list.map((x) => (x && typeof x === "object" ? String((x as Record<string, unknown>).vendorItemId ?? "") : String(x ?? ""))).filter((s) => /^\d+$/.test(s));
+  } catch {
+    return (raw.match(/\d{5,}/g) ?? []); // 잘린 JSON 이면 긴 숫자(옵션 번호)만
+  }
+}

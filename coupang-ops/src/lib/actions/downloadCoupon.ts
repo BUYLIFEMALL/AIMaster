@@ -3,7 +3,7 @@
 import { requireProgramAccess } from "@/lib/access";
 import { getWingKeys } from "@/lib/data";
 import { wingRequest, WingApiError } from "@/lib/coupang/client";
-import { checkDownloadCoupon, checkLongUndelivery, DL_CREATE_PATH, DL_EXPIRE_PATH, DL_ITEMS_PATH, DL_STATUS_PATH, dlCreateBody, dlExpireBody, dlItemsBody, dlResult, dlStatus, longUndeliveryPath, type DlDraft } from "@/lib/coupang/downloadCoupon";
+import { checkDownloadCoupon, checkLongUndelivery, DL_CREATE_PATH, DL_EXPIRE_PATH, DL_ITEMS_PATH, DL_STATUS_PATH, dlCreateBody, dlExpireBody, dlItemsBody, dlResult, dlStatus, dlStatusText, longUndeliveryPath, type DlDraft } from "@/lib/coupang/downloadCoupon";
 
 type Done = { ok: true; message: string; couponId?: number; transactionId?: string } | { ok: false; error: string };
 const NO_KEYS: Done = { ok: false, error: "먼저 「API키등록·플랫폼연동」에서 키를 등록해 주세요." };
@@ -51,12 +51,12 @@ export async function expireDownloadCouponAction(couponId: number): Promise<Done
   }
 }
 
-export async function downloadCouponStatusAction(transactionId: string): Promise<Done> {
+export async function downloadCouponStatusAction(transactionId: string, kind: "create" | "expire" = "create"): Promise<Done> {
   const keys = await keysOf();
   if (!keys) return NO_KEYS;
   try {
     const s = dlStatus((await wingRequest(keys, "GET", DL_STATUS_PATH, { query: `requestTransactionId=${encodeURIComponent(String(transactionId))}` })).data);
-    return { ok: true, message: `처리 결과: ${s.status || "처리 중"} · 성공 ${s.succeeded} · 실패 ${s.failed}${s.reasons.length ? ` · ${s.reasons.join(" / ").slice(0, 300)}` : ""}` };
+    return { ok: true, message: dlStatusText(kind === "expire" ? "expire" : "create", s) };
   } catch (e) {
     return { ok: false, error: `처리 결과를 읽지 못했습니다: ${e instanceof WingApiError ? e.message : "연결 오류"}` };
   }
