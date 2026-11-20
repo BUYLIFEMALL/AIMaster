@@ -6,12 +6,12 @@
     {
       "task_id": "SHOTS-IG-RECONNECT-NOTICE",
       "owner": "CC-MOVIE-01",
-      "status": "running",
+      "status": "reviewing",
       "delivery": "sent",
       "title": "Shots 인스타 재연결 실패 안내",
-      "next": "PostingSection·/videos의 실패 안내 누락과 중복을 재현한 뒤 국소 수정과 시험. Mac 검수 뒤 후속 배포 후보, v1.52 고정 범위 유지.",
-      "evidence": "msg_7cfbbd5173d8 / 43f2f74eb / msg_a183f9f75d8d",
-      "sha": "43f2f74eb",
+      "next": "f46d962aa로 연결 상태의 실패 안내 및 /videos 단일 표시 보완, 작성자 시험 60/60·tsc·eslint 통과 보고. Mac 정적 검수 전달, 브라우저 미확인. 후속 배포 후보, v1.52 고정 범위 유지.",
+      "evidence": "msg_7cfbbd5173d8 / 43f2f74eb / msg_a183f9f75d8d / msg_18fffb9b95c9 / ebe6b9773 / msg_2f97fdbabd34",
+      "sha": "f46d962aa",
       "reviewer": "CX-QA-01"
     },
     {
