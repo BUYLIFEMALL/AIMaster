@@ -689,3 +689,5 @@ WS-IDLE-SNAPSHOT-EDIT-PRIORITY-DESIGN A4 점유 해제 CC-WORKSPACE-01: 3daf4770
 WS-IDLE-SNAPSHOT-EDIT-PRIORITY-DESIGN A5 CC-WORKSPACE-01: Master msg_96df5b302a8d. ai-work-workspace/docs/PLAN_20261120_IDLE_SNAPSHOT_REPEAT.md 한 파일만(B/P 예시·완료 메타 만료 lost 0·50/200ms만 고정). 제품·시험·운영·배포 0.
 
 WS-IDLE-SNAPSHOT-EDIT-PRIORITY-DESIGN A5 점유 해제 CC-WORKSPACE-01: 86ca4fa6d(PLAN 3-4-1·3-4-3·3-4-5·7). 제품·시험·운영·배포 0. Mac 검수 대기.
+
+WS-IDLE-SNAPSHOT-EDIT-PRIORITY-LOCAL A1 CC-WORKSPACE-01: Master msg_efb016252f9f. ai-work-workspace/src/litpage/server/api/modules/idleSnapshotQueue.ts·tests/integration/idleSnapshotQueue.test.ts·(필요 시) pages.ts 큐 연결 최소·docs/IMPROVEMENTS.md 담당 줄. 편집 우선 차선 로컬 미배포 후보. 운영·공유 DB·빌드·배포 0.
