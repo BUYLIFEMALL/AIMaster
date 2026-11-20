@@ -1,0 +1,121 @@
+// 2026-11-21(A2, Mac msg_31990e055b35): 카카오 콜백 GET을 모의 의존성으로 실제 호출 — 저장 실패(반환 오류·동기 throw·비동기 reject) 모두
+// 고정 안내 redirect·상태 쿠키 정리, DB 오류 원문 비노출. 정상·동의 누락·공급자 오류 분기와 순서는 그대로인지도 확인.
+// 외부 호출 0: fetch·세션·DB·저장 함수·next/headers는 모의. 실제 OAuth·운영 DB 없음.
+import { test, before } from "node:test";
+import assert from "node:assert/strict";
+import { registerHooks, createRequire } from "node:module";
+
+// ── 프로그램별 설정 ──
+const ROUTE = new URL("../app/api/kakao/callback/route.ts", import.meta.url);
+const STATE_COOKIE = "ra_kakao_state";
+const DB_MODULE = { spec: "@/lib/supabase/service", fn: "createServiceClient" };
+const PROGRAM_SLUG = "realty-listing-alert";
+// ─────────────────
+
+const RAW = 'duplicate key value violates unique constraint "member_platform_accounts_user_platform_key" Key (user_id, platform)=(secret-user-id, kakao)';
+const KM = (globalThis.__KM = {});
+const dataUrl = (code) => "data:text/javascript," + encodeURIComponent(code);
+const MOCKS = {
+  // 진짜 next/server(CommonJS)를 그대로 다시 내보냄 — ESM은 확장자 없는 "next/server"를 못 찾아서(ERR_MODULE_NOT_FOUND) 연결만 함
+  "next/server": `import { createRequire } from "node:module"; const s = createRequire(${JSON.stringify(import.meta.url)})("next/server"); export const NextResponse = s.NextResponse; export const NextRequest = s.NextRequest;`,
+  "next/headers": `export async function cookies(){ return { get: () => ({ value: "state-ok" }) }; }`,
+  "@/lib/access": `export async function getSessionUser(){ return globalThis.__KM.user; } export async function checkProgramAccessApi(){ return { allowed: true }; } export const PROGRAM_SLUG = ${JSON.stringify(PROGRAM_SLUG)};`,
+  [DB_MODULE.spec]: `export function ${DB_MODULE.fn}(){ return { from(){ const q = { select(){ return q; }, eq(){ return q; }, async maybeSingle(){ return { data: { api_key: "rest-key" } }; } }; return q; } }; }`,
+  "@/lib/memberIntegrations": `export function saveMemberAccount(db, a){ return globalThis.__KM.save(a); }`,
+  "@/lib/kakaoOAuth": `export const KAKAO_REDIRECT_URI = "https://example.invalid/cb"; export const KAKAO_SCOPES = ["talk_message"]; export const STATE_COOKIE = ${JSON.stringify(STATE_COOKIE)}; export function checkState(){ return true; }`,
+};
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    // registerHooks는 require()에도 걸리므로 next/server 연결은 라우트 파일이 부를 때만(연결 모듈 안의 진짜 require는 그대로)
+    if (specifier === "next/server" && !String(context.parentURL ?? "").endsWith("route.ts")) return nextResolve(specifier, context);
+    if (Object.hasOwn(MOCKS, specifier)) return { url: dataUrl(MOCKS[specifier]), shortCircuit: true };
+    return nextResolve(specifier, context);
+  },
+});
+const { NextRequest } = createRequire(import.meta.url)("next/server");
+let GET;
+before(async () => {
+  ({ GET } = await import(ROUTE.href));
+});
+
+/** 공급자 응답 모의 */
+function mockFetch({ tokenOk = true, scope = "talk_message", providerError } = {}) {
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("oauth/token")) {
+      return tokenOk
+        ? new Response(JSON.stringify({ access_token: "at", refresh_token: "rt", expires_in: 100, scope }), { status: 200 })
+        : new Response(JSON.stringify({ error_description: providerError }), { status: 400 });
+    }
+    return new Response(JSON.stringify({ id: 123, properties: { nickname: "n" } }), { status: 200 });
+  };
+}
+async function call(save, fetchOpts) {
+  KM.user = { id: "u1" };
+  KM.save = save;
+  mockFetch(fetchOpts);
+  const res = await GET(new NextRequest("https://example.invalid/api/kakao/callback?code=c&state=s"));
+  const loc = res.headers.get("location") ?? "";
+  const cookie = res.headers.get("set-cookie") ?? "";
+  return { res, loc, cookie, q: new URL(loc).searchParams };
+}
+const SAVE_FAILED = "카카오 연결 정보를 저장하지 못했어요. 잠시 뒤 「카카오 연결하기」를 다시 눌러 주세요.";
+function assertClearedCookie(cookie) {
+  assert.match(cookie, new RegExp(`${STATE_COOKIE}=;`));
+  assert.match(cookie, /Path=\/api\/kakao/i);
+  assert.match(cookie, /Max-Age=0/i);
+}
+function assertNoRaw(loc) {
+  const text = decodeURIComponent(loc);
+  for (const leak of [RAW, "duplicate key", "member_platform_accounts", "secret-user-id", "저장 실패:"]) assert.ok(!text.includes(leak), leak);
+}
+
+test("저장 반환 오류(문자열) → 고정 안내 redirect, 쿠키 정리, 원문 없음", async () => {
+  const r = await call(async () => ({ error: RAW }));
+  assert.equal(r.res.status, 307);
+  assert.equal(r.q.get("kakao_error"), SAVE_FAILED);
+  assert.ok(r.loc.endsWith("#kakao-card"));
+  assertClearedCookie(r.cookie);
+  assertNoRaw(r.loc);
+});
+
+test("저장 비동기 reject → 같은 고정 안내, 원문 없음", async () => {
+  const r = await call(async () => { throw new Error(RAW); });
+  assert.equal(r.q.get("kakao_error"), SAVE_FAILED);
+  assertClearedCookie(r.cookie);
+  assertNoRaw(r.loc);
+});
+
+test("저장 동기 throw → 같은 고정 안내, 원문 없음", async () => {
+  const r = await call(() => { throw new Error(RAW); });
+  assert.equal(r.q.get("kakao_error"), SAVE_FAILED);
+  assertClearedCookie(r.cookie);
+  assertNoRaw(r.loc);
+});
+
+test("저장 실패가 메시지 동의 누락보다 먼저(순서 유지)", async () => {
+  const r = await call(async () => ({ error: RAW }), { scope: "profile_nickname" });
+  assert.equal(r.q.get("kakao_error"), SAVE_FAILED);
+});
+
+test("정상 저장 + talk_message → kakao=connected, 쿠키 정리", async () => {
+  let saved;
+  const r = await call(async (a) => { saved = a; return { error: null }; });
+  assert.equal(r.q.get("kakao"), "connected");
+  assert.equal(r.q.get("kakao_error"), null);
+  assertClearedCookie(r.cookie);
+  assert.equal(saved.platform, "kakao");
+  assert.equal(saved.connectedVia, PROGRAM_SLUG);
+});
+
+test("정상 저장 + 메시지 동의 누락 → 기존 동의 안내 그대로", async () => {
+  const r = await call(async () => ({ error: null }), { scope: "profile_nickname" });
+  assert.equal(r.q.get("kakao_error"), "「카카오톡 메시지 전송」 동의가 빠졌어요. 카카오 개발자 동의항목에서 켠 뒤 다시 연결해 주세요.");
+});
+
+test("공급자(토큰) 오류 분기는 기존 반환 그대로 — 저장은 호출되지 않음", async () => {
+  let called = false;
+  const r = await call(async () => { called = true; return { error: null }; }, { tokenOk: false, providerError: "invalid authorization code" });
+  assert.equal(called, false);
+  assert.equal(r.q.get("kakao_error"), "invalid authorization code");
+  assertClearedCookie(r.cookie);
+});

@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "extension:archive": "node scripts/build-extension-archive.mjs",
-    "test": "node --test tests/stage2.test.ts tests/privacy.test.ts tests/stage3.test.ts tests/region.test.ts tests/targetOverlap.test.ts tests/ownership.test.ts tests/limits.test.ts tests/notify.test.ts tests/phone.test.ts tests/stats.test.ts tests/kakao.test.ts tests/kakaoFail.test.ts tests/trades.test.ts tests/aiSummary.test.ts tests/bargain.test.ts tests/resultSort.test.ts tests/repeatDrops.test.ts tests/stale.test.ts tests/weekly.test.ts tests/relist.test.ts tests/blogDraft.test.ts tests/tradeLink.test.ts tests/tradeFilter.test.ts tests/crossWatch.test.ts tests/deskCandidate.test.ts tests/kakaoCallbackSaveError.test.mjs"
+    "test": "node --test tests/stage2.test.ts tests/privacy.test.ts tests/stage3.test.ts tests/region.test.ts tests/targetOverlap.test.ts tests/ownership.test.ts tests/limits.test.ts tests/notify.test.ts tests/phone.test.ts tests/stats.test.ts tests/kakao.test.ts tests/kakaoFail.test.ts tests/trades.test.ts tests/aiSummary.test.ts tests/bargain.test.ts tests/resultSort.test.ts tests/repeatDrops.test.ts tests/stale.test.ts tests/weekly.test.ts tests/relist.test.ts tests/blogDraft.test.ts tests/tradeLink.test.ts tests/tradeFilter.test.ts tests/crossWatch.test.ts tests/deskCandidate.test.ts tests/kakaoCallbackSaveError.test.mjs tests/kakaoCallbackGet.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.7.0",

@@ -60,20 +60,27 @@ export async function GET(request: NextRequest) {
 
     // 이번에 받은 권한만 적는다(공용 규칙) — 「카카오톡 메시지 전송」에 동의하지 않았으면 talk_message가 빠져 카톡 받기가 「다시 연결」로 보인다
     const granted = (tok.scope || KAKAO_SCOPES.join(" ")).split(/[\s,]+/).filter(Boolean);
-    const { error } = await saveMemberAccount(db, {
-      userId: user.id,
-      platform: "kakao",
-      externalId: String(me.id),
-      username: me.properties?.nickname ?? null,
-      accessToken: tok.access_token,
-      refreshToken: tok.refresh_token ?? null,
-      tokenExpiresAt: new Date(Date.now() + (tok.expires_in ?? 21599) * 1000).toISOString(),
-      refreshExpiresAt: tok.refresh_token_expires_in ? new Date(Date.now() + tok.refresh_token_expires_in * 1000).toISOString() : null,
-      grantedScopes: granted,
-      appRef: restApiKey,
-      connectedVia: PROGRAM_SLUG,
-    });
-    if (error) return back("kakao_error=" + encodeURIComponent(SAVE_FAILED));
+    // 저장 구간만 따로 잡는다 — 반환 오류든 예외(reject/throw)든 같은 고정 안내, 원문은 주소·화면으로 보내지 않음(A2, Mac msg_31990e055b35)
+    let saveFailed = false;
+    try {
+      const { error } = await saveMemberAccount(db, {
+        userId: user.id,
+        platform: "kakao",
+        externalId: String(me.id),
+        username: me.properties?.nickname ?? null,
+        accessToken: tok.access_token,
+        refreshToken: tok.refresh_token ?? null,
+        tokenExpiresAt: new Date(Date.now() + (tok.expires_in ?? 21599) * 1000).toISOString(),
+        refreshExpiresAt: tok.refresh_token_expires_in ? new Date(Date.now() + tok.refresh_token_expires_in * 1000).toISOString() : null,
+        grantedScopes: granted,
+        appRef: restApiKey,
+        connectedVia: PROGRAM_SLUG,
+      });
+      saveFailed = Boolean(error);
+    } catch {
+      saveFailed = true;
+    }
+    if (saveFailed) return back("kakao_error=" + encodeURIComponent(SAVE_FAILED));
     if (!granted.includes("talk_message")) return back("kakao_error=" + encodeURIComponent("「카카오톡 메시지 전송」 동의가 빠졌어요. 카카오 개발자 동의항목에서 켠 뒤 다시 연결해 주세요."));
     return back("kakao=connected");
   } catch (e) {
