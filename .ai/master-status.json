@@ -17,12 +17,12 @@
     {
       "task_id": "SHOTS-YOUTUBE-ACCOUNT-LOG",
       "owner": "CC-MOVIE-01",
-      "status": "running",
+      "status": "reviewing",
       "delivery": "sent",
       "title": "Shots YouTube 연결 실패 로그 개선",
-      "next": "33471bf65 작성자 56/56·tsc 0. Mac 정적 msg_9befdcc00cd0 민감값 제거 통과, 실제 분류 연결 P2. 공용 사본 22개 범위 충돌 msg_16ff41bbc2f4 확인 후 실제 문자열 실패의 민감값 제거·기록 정정으로 축소 msg_f5d67388afe2. SQLSTATE 전달 및 v1.52 편입 별도.",
-      "evidence": "msg_4575c7dd0672 / msg_ff9b0cdf5786 / a61eb1411 / msg_4539695e1e59 / msg_9befdcc00cd0 / msg_01aa17a7a157",
-      "sha": "33471bf65",
+      "next": "A2 9f0bfc7f5 보완 4파일 확인. 실제 저장 함수의 문자열 실패와 민감값 제외, 작성자 56/56·tsc 0 보고. Mac 정적 재검수 전달, SQLSTATE 전달 및 v1.52 편입 별도.",
+      "evidence": "msg_4575c7dd0672 / msg_ff9b0cdf5786 / a61eb1411 / msg_4539695e1e59 / msg_9befdcc00cd0 / msg_01aa17a7a157 / msg_f5d67388afe2 / msg_5f30b3269b58 / msg_404ba8c32ef8",
+      "sha": "9f0bfc7f5",
       "reviewer": "CX-QA-01"
     },
     {
