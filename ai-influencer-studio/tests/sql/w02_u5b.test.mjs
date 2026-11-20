@@ -92,10 +92,10 @@ function startedStep(m, { authorize = true } = {}) {
   return { job, step, tok, rk: q(`select request_key from public.aif_job_steps where id = '${step}';`) };
 }
 const sig = (rk, extra = []) => JSON.stringify([...(rk ? [{ kind: "request_key", value: rk }] : []), ...extra]);
-const recon = (acct, line, signals, { cur = "XTS", amount = "2.5" } = {}) =>
-  call("reconcile_invoice_line", `'synth', '${acct}', '${line}', '${signals}'::jsonb, '${cur}', ${amount}`);
-const reconSql = (acct, line, signals, { cur = "XTS", amount = "2.5" } = {}) =>
-  `select public.aif_w02_reconcile_invoice_line('synth', '${acct}', '${line}', '${signals}'::jsonb, '${cur}', ${amount});`;
+const recon = (acct, line, signals, { cur = "XTS", amount = "2.5", src = "fixture:batch-1" } = {}) =>
+  call("reconcile_invoice_line", `'synth', '${acct}', '${line}', '${signals}'::jsonb, '${cur}', ${amount}, '${src}'`);
+const reconSql = (acct, line, signals, { cur = "XTS", amount = "2.5", src = "fixture:batch-1" } = {}) =>
+  `select public.aif_w02_reconcile_invoice_line('synth', '${acct}', '${line}', '${signals}'::jsonb, '${cur}', ${amount}, '${src}');`;
 const entry = (s) => q(`select cost_status || ':' || amount::numeric(12,4) || ':' || budget_day from public.aif_budget_entries where step_id = '${s}';`);
 const ledger = () => q(`select (select count(*) from public.aif_invoice_lines) || '/' || (select count(*) from public.aif_invoice_lines where outcome = 'applied')
   || '|' || (select count(*) from public.aif_cost_conflicts) || '|' || (select count(*) from public.aif_budget_entries where cost_status = 'confirmed');`);
@@ -174,13 +174,17 @@ test("적용 전: U5b 원복은 「적용돼 있지 않다」며 멈춘다", SKI
   assert.equal(shape(), PRE);
 });
 
-test("이전 객체 가드: U5a 객체(정의·칸·기록)·U4 덮어쓰기 적용 상태가 다르거나 U5b 객체가 이미 있으면 무변경 중단", SKIP, () => {
+test("이전 객체 가드: U5a 객체(정의·칸·기록)·U4 보관 집합/필수 칸/review 혼재/현재 제약/덮어쓰기 적용 상태가 다르거나 U5b 객체가 이미 있으면 무변경 중단", SKIP, () => {
   for (const [sql, re] of [
     [`grant execute on function public.aif_w02_record_late_outcome(uuid, uuid, integer) to authenticated;`, /AIF_W02_U5B_PREREQ_DRIFT: U5a/],
     [`alter table public.aif_job_steps alter column late_asset_id set default gen_random_uuid();`, /AIF_W02_U5B_PREREQ_DRIFT: U5a/],
     [`update public.aif_w02_u5_objects set fingerprint = 'x' where object_kind = 'function';`, /AIF_W02_U5B_PREREQ_DRIFT: U5a/],
     [`delete from public.aif_w02_u5_objects where object_kind = 'column' and object_name like '%late_outcome';`, /AIF_W02_U5B_PREREQ_MISSING: U5a/],
     [`do $d$ begin execute replace(pg_get_functiondef('public.aif_w02_claim'::regproc), 'REVIEW_PENDING', 'REVIEW_PENDING2'); end $d$;`, /AIF_W02_U5B_PREREQ_DRIFT: aif_w02_claim/],
+    [`update public.aif_w02_u4_overlay_backup set owner_name = null where object_name = 'aif_w02_claim';`, /AIF_W02_U5B_PREREQ_DRIFT: U4 backup row/],
+    [`update public.aif_w02_u4_overlay_backup set object_name = 'aif_w02_review_other' where object_name = 'aif_w02_review_pass';`, /AIF_W02_U5B_PREREQ_DRIFT: U4 backup set/],
+    [`create function public.aif_w02_review_extra() returns integer language sql as 'select 1';`, /AIF_W02_U5B_PREREQ_DRIFT: U4 review functions mixed/],
+    [`alter table public.aif_followups drop constraint aif_followups_reason_check; alter table public.aif_followups add constraint aif_followups_reason_check check (reason is not null) not valid;`, /AIF_W02_U5B_PREREQ_DRIFT: aif_followups_reason_check/],
     [`create table public.aif_invoice_lines (id int);`, /U5b objects already exist/],
   ]) {
     const r = run(`begin;\n${sql}\n${CANDIDATE}\ncommit;`);
@@ -189,16 +193,16 @@ test("이전 객체 가드: U5a 객체(정의·칸·기록)·U4 덮어쓰기 적
   assert.equal(shape(), PRE);
 });
 
-test("적용: 한 트랜잭션으로 성공 — 대조 함수 service_role만·불변 트리거 함수 실행 0, 새 표 4개 RLS 켬·API 권한 0, 객체 지문 6행", SKIP, () => {
+test("적용: 한 트랜잭션으로 성공 — 대조 함수 service_role만·불변 트리거 함수 실행 0, 새 표 4개 RLS 켬·API 권한 0, 객체 지문 7행", SKIP, () => {
   q(`begin;\n${CANDIDATE}\ncommit;`);
   assert.equal(q(`select string_agg(proname || ':' || has_function_privilege('anon', p.oid, 'execute') || has_function_privilege('authenticated', p.oid, 'execute') || has_function_privilege('service_role', p.oid, 'execute'), ',' order by proname)
-    from pg_proc p where proname in ('aif_w02_reconcile_invoice_line', 'aif_w02_invoice_line_immutable');`),
-    "aif_w02_invoice_line_immutable:falsefalsefalse,aif_w02_reconcile_invoice_line:falsefalsetrue");
+    from pg_proc p where proname in ('aif_w02_reconcile_invoice_line', 'aif_w02_u5b_row_immutable', 'aif_w02_resolve_invoice_signals');`),
+    "aif_w02_reconcile_invoice_line:falsefalsetrue,aif_w02_resolve_invoice_signals:falsefalsefalse,aif_w02_u5b_row_immutable:falsefalsefalse");
   assert.equal(q(`select string_agg(relname || ':' || relrowsecurity, ',' order by relname) from pg_class where relname in ('aif_billing_accounts','aif_invoice_lines','aif_cost_conflicts','aif_w02_u5b_objects');`),
     "aif_billing_accounts:true,aif_cost_conflicts:true,aif_invoice_lines:true,aif_w02_u5b_objects:true");
   assert.equal(q(`select count(*) from unnest(array['anon','authenticated','service_role']) r, unnest(array['public.aif_billing_accounts','public.aif_invoice_lines','public.aif_cost_conflicts','public.aif_w02_u5b_objects']) t
     where has_table_privilege(r, t, 'select') or has_table_privilege(r, t, 'insert') or has_table_privilege(r, t, 'update');`), "0");
-  assert.equal(q(`select string_agg(object_kind || '=' || n, ',' order by object_kind) from (select object_kind, count(*) n from public.aif_w02_u5b_objects group by object_kind) x;`), "function=2,table=4");
+  assert.equal(q(`select string_agg(object_kind || '=' || n, ',' order by object_kind) from (select object_kind, count(*) n from public.aif_w02_u5b_objects group by object_kind) x;`), "function=3,table=4");
 });
 
 // ── 판정 ──
@@ -209,6 +213,7 @@ test("입력 모양: 통화·금액 정밀도·신호 모양·종류가 어긋�
     [sig(c.rk), { cur: "xts" }], [sig(c.rk), { amount: "1.23456" }], [sig(c.rk), { amount: "-1" }], [sig(c.rk), { amount: "1000001" }],
     [`{"kind": "request_key"}`, {}], [`[{"kind": "request_key"}]`, {}], [`[{"kind": "other", "value": "x"}]`, {}],
     [`[{"kind": "request_key", "value": ""}]`, {}], [`[{"kind": "request_key", "value": 1}]`, {}], [`[{"kind": "request_key", "value": "x", "extra": 1}]`, {}],
+    [sig(c.rk), { src: "bad ref" }], [sig(c.rk), { src: "x".repeat(201) }],
   ]) assert.equal(recon(acct, "bad-1", signals, o).code, "INVALID_INPUT", signals);
   assert.equal(ledger(), before); assert.match(entry(c.step), /^reserved:/);
 });
@@ -250,17 +255,30 @@ test("다른 결합·내용의 재전달: 결합 서명 다름 → binding_chang
   const { id: m, acct } = newMember(); const c = startedStep(m);
   recon(acct, "L-2", sig(c.rk), { amount: "2" });
   const e0 = entry(c.step), l0 = q(`select source_signals::text || binding_signature || content_signature || amount from public.aif_invoice_lines where line_no = 'L-2';`);
-  const b1 = recon(acct, "L-2", sig(c.rk, [{ kind: "provider_request_id", value: "p-1" }]), { amount: "2" });
-  assert.equal(b1.conflict, "binding_changed"); assert.equal(b1.outcome, "applied");
-  recon(acct, "L-2", sig(c.rk, [{ kind: "provider_request_id", value: "p-1" }]), { amount: "2" });
-  const c1 = recon(acct, "L-2", sig(c.rk), { amount: "3" });
+  const { id: other } = newMember(); const oc = startedStep(other);
+  const changed = sig(c.rk, [{ kind: "provider_request_id", value: "p-secret-1" }, { kind: "request_key", value: oc.rk }]);
+  const b1 = recon(acct, "L-2", changed, { amount: "2", src: "fixture:batch-2" });
+  assert.equal(b1.conflict, "binding_changed"); assert.equal(b1.outcome, "applied"); assert.equal(b1.step_id, undefined);
+  recon(acct, "L-2", changed, { amount: "2", src: "fixture:batch-3" });
+  const c1 = recon(acct, "L-2", sig(c.rk), { amount: "3", cur: "XTS", src: "fixture:batch-4" });
   assert.equal(c1.conflict, "content_changed");
-  recon(acct, "L-2", sig(c.rk), { amount: "3" });
+  recon(acct, "L-2", sig(c.rk), { amount: "3", src: "fixture:batch-5" });
   assert.equal(q(`select string_agg(kind, ',' order by kind) from public.aif_cost_conflicts where line_no = 'L-2';`), "binding_changed,content_changed");
+  // 수동 대조용 근거: 첫 전달의 출처·통화·금액·서명·종류별 개수와 비교 기준(저장 원장 서명) — 신호 원문·다른 회원 키는 없음
+  const ev = (k) => q(`select x.source_ref || '|' || x.delivered_currency || '|' || x.delivered_amount::numeric(12,4) || '|' || x.delivered_signal_counts::text
+      || '|' || (x.stored_binding_signature = l.binding_signature) || '|' || (x.stored_content_signature = l.content_signature)
+      || '|' || (x.delivered_binding_signature = l.binding_signature) || '|' || (x.delivered_content_signature = l.content_signature)
+    from public.aif_cost_conflicts x join public.aif_invoice_lines l on l.provider = x.provider and l.account = x.account and l.line_no = x.line_no
+    where x.line_no = 'L-2' and x.kind = '${k}';`);
+  assert.equal(ev("binding_changed"), `fixture:batch-2|XTS|2.0000|{"request_key": 2, "provider_request_id": 1}|true|true|false|true`);
+  assert.equal(ev("content_changed"), `fixture:batch-4|XTS|3.0000|{"request_key": 1}|true|true|true|false`);
+  assert.equal(q(`select count(*) from public.aif_cost_conflicts x where x.line_no = 'L-2' and (to_jsonb(x)::text like '%p-secret-1%' or to_jsonb(x)::text like '%${oc.rk}%' or to_jsonb(x)::text like '%${oc.step}%');`), "0");
+  const cu = run(`update public.aif_cost_conflicts set delivered_amount = 0 where line_no = 'L-2';`);
+  assert.equal(cu.ok, false); assert.match(errOf(cu), /AIF_IMMUTABLE: aif_cost_conflicts/);
   assert.equal(entry(c.step), e0);
   assert.equal(q(`select source_signals::text || binding_signature || content_signature || amount from public.aif_invoice_lines where line_no = 'L-2';`), l0);
   const upd = run(`update public.aif_invoice_lines set amount = 0 where line_no = 'L-2';`);
-  assert.equal(upd.ok, false); assert.match(errOf(upd), /AIF_INVOICE_LINE_IMMUTABLE/);
+  assert.equal(upd.ok, false); assert.match(errOf(upd), /AIF_IMMUTABLE: aif_invoice_lines/);
 });
 
 test("귀속 안 됨(비용 0): 신호 0 → nonbound(충돌 0) / 다른 회원의 request_key·매핑 없는 계정·공급자 접수 ID 섞임 → ambiguous(unresolved) / 같은 회원 두 시도 → ambiguous(split) — 단계 식별자 응답 0", SKIP, () => {
@@ -380,6 +398,88 @@ test("잠금 순서: 청구 대조가 예산 상한에서 막히면 회원·작�
   assert.equal(firstJson(p.b.out).outcome, "applied");
 });
 
+// ── A2: 기존 원장 우선·잠금 뒤 재해석 ──
+test("기존 원장 행은 지금 회원 정책·상한·예약 누락과 무관: 재전달 0쓰기·내용/결합 변경은 충돌 1건, 정책 행 없는 회원으로 수렴하는 변경 신호도 충돌로 기록", SKIP, () => {
+  const { id: m, acct } = newMember(); const c = startedStep(m);
+  assert.equal(recon(acct, "EX-1", sig(c.rk), { amount: "2" }).outcome, "applied");
+  const c3 = startedStep(m);
+  q(`delete from public.aif_member_exec_state where user_id = '${m}'; delete from public.aif_budget_limits where user_id = '${m}';
+     delete from public.aif_budget_entries where step_id = '${c.step}';`);
+  const l0 = q(`select to_jsonb(l)::text from public.aif_invoice_lines l where line_no = 'EX-1';`);
+  const before = ledger();
+  const rp = recon(acct, "EX-1", sig(c.rk), { amount: "2" });
+  assert.equal(rp.replay, true); assert.equal(rp.outcome, "applied"); assert.equal(ledger(), before);
+  assert.equal(recon(acct, "EX-1", sig(c.rk), { amount: "4" }).conflict, "content_changed");
+  // 정책 행이 없는 회원(m)의 다른 단계 하나로 수렴하는 변경 신호 — 신규 분기라면 MEMBER_STATE_MISSING이지만 기존 항목이므로 결합 충돌
+  assert.equal(recon(acct, "EX-1", sig(c3.rk), { amount: "2" }).conflict, "binding_changed");
+  assert.match(entry(c3.step), /^reserved:/);
+  assert.equal(q(`select to_jsonb(l)::text from public.aif_invoice_lines l where line_no = 'EX-1';`), l0);
+  assert.equal(q(`select count(*) from public.aif_cost_conflicts where line_no = 'EX-1';`), "2");
+});
+
+test("두 연결 — 대기 중 매핑 교체: 잠근 후보(원래 회원)는 쓰지 않고 결합 잠금 뒤 재해석 → 새 매핑 회원의 키가 아니므로 ambiguous(unresolved)·원래 회원 예약 그대로", SKIP, async () => {
+  const { id: m, acct } = newMember(); const c = startedStep(m);
+  const { id: m2 } = newMember();
+  const p = await lockOrderProbe({
+    holdSql: `select pg_advisory_xact_lock(hashtext('aif_bind:synth:${acct}'));
+      delete from public.aif_billing_accounts where provider = 'synth' and account = '${acct}';
+      insert into public.aif_billing_accounts (provider, account, user_id) values ('synth', '${acct}', '${m2}');`,
+    bSql: reconSql(acct, "MC-1", sig(c.rk)),
+    probes: [["member", "aif_member_exec_state", m], ["job", "aif_jobs", c.job]],
+    extra: `select string_agg(l.locktype || ':' || l.granted, ',' order by l.locktype) from pg_locks l join pg_stat_activity b on b.pid = l.pid
+      where b.datname = '${DB}' and b.application_name = 'u5b_b' and l.locktype = 'advisory';` });
+  assert.deepEqual(p.held, { member: true, job: true });
+  assert.equal(p.extra, "advisory:false");
+  const r = firstJson(p.b.out);
+  assert.equal(r.outcome, "ambiguous"); assert.equal(r.reason, "unresolved"); assert.equal(r.step_id, undefined);
+  assert.match(entry(c.step), /^reserved:/);
+});
+
+test("두 연결 — 대기 중 고정 키 변경: 단계 행에서 기다린 뒤 최신 키로 재해석 → 옛 키는 미해결, 귀속·비용 0", SKIP, async () => {
+  const { id: m, acct } = newMember(); const c = startedStep(m);
+  const p = await lockOrderProbe({
+    holdSql: `update public.aif_job_steps set request_key = 'rk-rotated-${c.step}' where id = '${c.step}';`,
+    bSql: reconSql(acct, "KC-1", sig(c.rk)),
+    probes: [["member", "aif_member_exec_state", m], ["job", "aif_jobs", c.job]],
+    extra: `select count(*) from pg_locks l join pg_stat_activity b on b.pid = l.pid where b.datname = '${DB}' and b.application_name = 'u5b_b' and l.locktype = 'advisory';` });
+  assert.deepEqual(p.held, { member: true, job: true });
+  assert.equal(p.extra, "0");
+  const r = firstJson(p.b.out);
+  assert.equal(r.outcome, "ambiguous"); assert.equal(r.reason, "unresolved");
+  assert.match(entry(c.step), /^reserved:/);
+});
+
+test("두 연결 — 대기 중 매핑 생김: 잠그기 전엔 미해결(회원 잠금 없음) → 결합 잠금 뒤 한 시도로 수렴 → 역순 잠금 없이 BINDING_CHANGED_RETRY 0쓰기, 다시 부르면 applied", SKIP, async () => {
+  const { id: m } = newMember({ account: "tmp-unused" }); const c = startedStep(m);
+  const acct = `late-${c.step.slice(-6)}`;
+  const before = ledger();
+  const p = await lockOrderProbe({
+    holdSql: `select pg_advisory_xact_lock(hashtext('aif_bind:synth:${acct}'));
+      insert into public.aif_billing_accounts (provider, account, user_id) values ('synth', '${acct}', '${m}');`,
+    bSql: reconSql(acct, "NM-1", sig(c.rk)),
+    probes: [["member", "aif_member_exec_state", m]] });
+  assert.deepEqual(p.held, { member: false });
+  assert.equal(firstJson(p.b.out).code, "BINDING_CHANGED_RETRY");
+  assert.equal(ledger(), before); assert.match(entry(c.step), /^reserved:/);
+  assert.equal(recon(acct, "NM-1", sig(c.rk)).outcome, "applied");
+});
+
+test("두 연결 — 기존 원장 행 잠금: 다른 연결이 그 행을 FOR UPDATE로 쥐면 재전달은 결합 advisory를 잡은 뒤 원장 행에서 기다리고, 풀린 뒤 0쓰기 재전달", SKIP, async () => {
+  const { id: m, acct } = newMember(); const c = startedStep(m);
+  assert.equal(recon(acct, "LR-1", sig(c.rk)).outcome, "applied");
+  const before = ledger();
+  const p = await lockOrderProbe({
+    holdSql: `select 1 from public.aif_invoice_lines where provider = 'synth' and account = '${acct}' and line_no = 'LR-1' for update;`,
+    bSql: reconSql(acct, "LR-1", sig(c.rk)),
+    probes: [["member", "aif_member_exec_state", m], ["job", "aif_jobs", c.job]],
+    extra: `select (select count(*) from pg_locks l join pg_stat_activity b on b.pid = l.pid where b.datname = '${DB}' and b.application_name = 'u5b_b' and l.locktype = 'advisory' and l.granted)
+      || ':' || (select count(*) from pg_locks l join pg_stat_activity b on b.pid = l.pid where b.datname = '${DB}' and b.application_name = 'u5b_b' and not l.granted and l.locktype in ('transactionid', 'tuple'));` });
+  assert.deepEqual(p.held, { member: true, job: true });
+  assert.equal(p.extra, "1:1");
+  assert.equal(firstJson(p.b.out).replay, true);
+  assert.equal(ledger(), before);
+});
+
 // ── 원복 ──
 test("U5b 원복: 잔존 거절 / 트랜잭션 밖 거절 / 실행 중 대조 → 즉시 55P03 / 객체 드리프트 거절 / 잔존 행을 지우면 U5b만 걷어 냄·U1~U5a 그대로", SKIP, async () => {
   const applied = shape();
@@ -397,7 +497,7 @@ test("U5b 원복: 잔존 거절 / 트랜잭션 밖 거절 / 실행 중 대조 �
   q(`delete from public.aif_cost_conflicts; alter table public.aif_invoice_lines disable trigger aif_invoice_lines_immutable; delete from public.aif_invoice_lines;
      alter table public.aif_invoice_lines enable trigger aif_invoice_lines_immutable; delete from public.aif_billing_accounts;`);
   for (const [sql, re] of [
-    [`grant execute on function public.aif_w02_reconcile_invoice_line(text, text, text, jsonb, text, numeric) to authenticated;`, /applied state drift/],
+    [`grant execute on function public.aif_w02_reconcile_invoice_line(text, text, text, jsonb, text, numeric, text) to authenticated;`, /applied state drift/],
     [`create index qa_il on public.aif_invoice_lines (created_at);`, /applied state drift/],
     [`alter table public.aif_invoice_lines disable trigger aif_invoice_lines_immutable;`, /applied state drift/],
     [`alter table public.aif_cost_conflicts alter column reason set default 'x';`, /applied state drift/],
