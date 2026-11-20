@@ -118,4 +118,3 @@ end $$;
 revoke all on function public.member_storage_measure(uuid) from public, anon, authenticated;
 grant execute on function public.member_storage_measure(uuid) to service_role;
 
-commit;
