@@ -389,6 +389,29 @@
 
 **1차 범위(제안)**: 기존 플랜의 「일상·룩북」 — 화보 1장 → 짧은 영상 클립 → (선택) 자막·배경음 → 9:16 MP4. 말하는 영상·동작 재현은 뒤로.
 
+#### R4-공식 문서 조사 — 이미지→영상 공급자 (2026-11-20, `CC-SNS-01`, Master `msg_9e4ccb1cb54e`)
+
+> **이 표는 조사 기록이다.** 이미지 모델 선택(R3)과 별개이며, 모델 목록·제품 연결·설치·키·유료 호출은 하지 않았다. 「[원문]」은 공식 페이지 문장, 「[요약]」은 공식 페이지 중 읽기 도구가 요약만 돌려준 부분(원문 재확인 필요), 「미확인」은 공식 문서에 없거나 페이지를 읽지 못한 것.
+
+| 항목 | Google Gemini Omni | MiniMax H3 | Runway | Kling |
+|---|---|---|---|---|
+| 읽은 공식 문서 | aistudio.google.com/docs/omni · /video · /pricing · /models | platform.minimax.io/docs/api-reference/video-generation-v2-create(·query), /guides/video-generation, /pricing/overview, /api-reference/errorcode | docs.dev.runwayml.com/guides/models · /guides/pricing · /guides/using-the-api · /assets/inputs · /api-details/moderation | **공식 문서 본문을 읽지 못함**(kling.ai/document-api 계열 4곳 모두 화면 껍데기만 반환). 재판매처 fal 페이지만 읽음 → 이 열은 전부 미확인 |
+| 실제 모델 ID | `gemini-omni-1.2-flash`(모델 목록 「New」) [원문]. `gemini-omni-1.1-flash`는 2026-12-03부터 1.2로 자동 연결 [원문] — 우리 기존 영상 표(`ai-video-studio` `VIDEO_MODELS`)는 1.1 | `MiniMax-H3` · `MiniMax-H3-Highspeed` · `MiniMax-H3-Lite` · `MiniMax-H3-Max` [원문, 요청 스키마 목록] | `gen4.5` · `gen4_turbo` [원문]. 같은 API에 Runway가 대신 돌리는 `kling3.0_standard`·`kling_4`·`seedance2_5` 등도 있음 | 미확인(fal 이름 `fal-ai/kling-video/v3/standard/image-to-video`는 재판매처 ID) |
+| 호출 방식 | `POST /v1beta/interactions`, 입력 배열에 `{"type":"image","data":base64,"mime_type":"image/jpeg"}` + 글 [원문]. 기다림 없이 결과를 받는 예시, 4MB 넘으면 `delivery:"uri"`로 받고 파일 상태 확인 [원문] | `POST /v2/video_generation` → `task_id`, `GET /v2/query/video_generation/{id}` 10초 간격 권장 [원문]. 결과는 기한 있는 다운로드 주소(기한 미기재), 조회는 7일 안만 [원문] | `POST /v1/image_to_video` → 작업 ID, `/v1/tasks/{id}`로 확인 [원문] | 미확인 |
+| 첫 장면 사진 입력 | base64 직접 가능, 큰 파일은 File API 권장 [원문]. 참조 최대 6장(인물 2명 × 3장) [원문]. 크기 한도 미확인 | 공개 주소 · `mm_file://` · `data:image/<형식>;base64,` 가능 [원문]. JPG·PNG·WEBP·HEIC/HEIF, 30MB 이하, 가로세로 256~5760px, 비율 0.4~2.5, 첫 장면 1장 [원문]. 글(text) 항목 필수 | `promptImage`: HTTPS 주소 또는 data URI [원문]. JPEG·PNG·WebP, data URI는 5MB(원본 약 3.3MB) 이하, 사진 비율 gen4.5 0.5~2 [원문] | 미확인(fal: `start_image_url`, 주소·data URI) |
+| 9:16 세로 | `aspect_ratio:"9:16"` 지원(기본 16:9) [원문] | **이미지→영상은 사진 비율을 따른다(비율 값은 무시)** [원문] → 9:16 사진을 넣으면 9:16이 나올 것으로 **추정**(문서에 직접 문장 없음) | `ratio:"720:1280"` 지원(gen4.5·gen4_turbo) [원문] | 미확인(fal 입력에 비율 칸 없음) |
+| 길이 | 3~15초 정수(기본 10초), 처음·끝 장면 지정 시 3~10초 [원문] | H3·Highspeed·Lite 4~15초, Max 5~15초 [원문] | gen4.5·gen4_turbo **길이 목록 미기재** [원문 확인 결과 없음] | 미확인(fal: 3~15초) |
+| 해상도 | 360p · 720p(기본) · 1080p(업스케일) · 4k(업스케일) [원문] | H3: 768P·2K / 나머지: 480P·768P [원문] | gen4.5·gen4_turbo 미기재 | 미확인 |
+| 단가(USD) | 토큰 과금, 720p 약 $0.07/초 [요약 — 15초 $1.04와 계산이 안 맞아 **원문 재확인 필요**]. 무료 등급 없음 [요약]. 기존 표의 1.1은 $0.10/초 | 초당: H3 768P $0.08 · 2K $0.13 / Highspeed 768P $0.06 · 480P $0.04 / Lite 768P $0.04 · 480P $0.025 / Max 768P $0.08 · 480P $0.05 [원문]. 입력 사진 처음 5장 무료(Max는 2장) [원문] | 1크레딧 $0.01: gen4.5 12크레딧/초 = **$0.12/초**, gen4_turbo 5크레딧/초 = **$0.05/초** [원문] | 미확인 |
+| 실사 인물 사진 입력 | 「알아볼 수 있는 특정 인물이 담긴 이미지 업로드·편집 미지원」, 유럽·스위스·영국은 미성년자 이미지 미지원 [요약]. **AI가 만든 가상 성인 실사 인물 허용 여부는 문서에 없음** | 얼굴·실존 인물·AI 인물 규정 **문서에 없음**. 오류 코드만: 1026 입력 민감, 1027 출력 민감, 1046 「신원 주장」 프롬프트 거절 [원문]. 이용약관 페이지는 본문을 읽지 못함 | 이미지·글 위반 요청은 검열, 공인(유명인) 검열 완화 옵션 `contentModeration` 있음 [원문]. **검열로 실패해도 요금 청구** [원문]. 실사 얼굴·AI 인물 규정은 미확인(도움말 문서 미열람) | 미확인 |
+| 회원 키 | 회원 본인 Gemini 키(기존 공용 `user_api_keys` gemini, 결제 연결 필요 — 기존 표 메모) | `Authorization: Bearer <키>`, 「Pay-as-you-go」 키 필요(M Plan 구독 키와 다름) [원문]. 회원 본인 계정 발급 가능 여부는 일반 계정 가입 방식이라 가능할 것으로 보이나 문서 문장은 없음 | `Authorization: Bearer` + `X-Runway-Version` [원문], 개발자 포털 프로젝트 단위. 기존 `ai-video-studio`가 회원 본인 Runway 키로 이미 연결(2026-11-11) | 미확인 |
+
+**정리(판단 아님, 다음 결정의 근거)**
+- 공식 문서로 **9:16 세로·길이·단가가 모두 확인된 곳은 Gemini Omni(단가는 요약)·MiniMax H3**이고, Runway는 9:16·단가만 확인(길이·해상도 미기재), Kling은 공식 근거가 없다.
+- **「AI가 만든 가상의 성인 실사 인물」을 넣어도 되는지 문서로 확인된 곳은 하나도 없다.** Gemini는 「알아볼 수 있는 특정 인물」 제한만 있고, MiniMax·Runway는 검열 오류만 있다. 우리 프로그램은 가상 인물이라 「특정 인물」에 걸리지 않을 가능성이 있지만, **실제로 받아 주는지는 회사별 1회 시험으로만 알 수 있다**(유료·주인님 동행 때). 기존 기록상 Seedance 2.0은 실사 인물 사진을 업체가 거절했다(`ai-video-studio` 표 메모).
+- 우리 기존 영상 표의 Gemini는 `gemini-omni-1.1-flash`인데, 2026-12-03부터 1.2로 자동 연결된다 — 그 표의 주인(영상 담당)께 알릴 사항.
+- 다시 확인할 것: Gemini 단가 원문, Gemini 사람 제한 원문, MiniMax 이용약관 본문, Runway gen4.5 길이 목록, Kling 공식 문서(브라우저로 열어야 할 수 있음).
+
 **한계를 미리 적는다**: 합성이 브라우저에서 돌므로 **창이 열려 있어야** 한다. 「자동화까지」(R6)를 창이 닫힌 상태에서도 하려면 회원 PC 실행기나 별도 합성 작업자가 필요하다(기존 플랜 §5의 같은 한계). 1차는 「열린 브라우저에서의 자동」으로 표시한다. 완성 MP4는 크기 때문에 서버를 거치지 않고 서명 올리기 주소로 직접 올려야 한다[보조 조사].
 
 **완료 기준**: 같은 인물의 화보로 9:16 영상 1편이 만들어져 실제로 재생되고 저장된다. 얼굴 변화·손·움직임을 사람이 본 기록이 있다. 영상 키가 없으면 호출 0·등록 안내.
