@@ -663,3 +663,5 @@ WS-IDLE-SNAPSHOT-STAGE1-LAP A1 CC-WORKSPACE-01: Master msg_a0c529c33d94. ai-work
 ECOM-LABEL-FILE-REORDER CC-ECOM-01: Master msg_12666f457a04(A1/P9/배정1, 기준 eb3644326). seller-label-docs/src/components/rename/RenameTool.tsx·src/components/pdf/PdfTool.tsx·순수 순서 함수 1개(src/lib/reorder.ts)·국소 시험 1개(tests/reorder.test.mjs)·백로그/IMPROVEMENTS만. PDF 처리·인쇄·권한·의존성 불변, 빌드·배포·push 없음. 2026-11-20 시작.
 MOV-GIF-V135-RELEASE CC-MOVIE-01: Master 순번 msg_b9ededffb82e + 주인님 승인(빌드 1회). video-to-gif/lib/version.ts·extension/manifest.json·public/downloads/local-renderer/*·supabase/migrations/20261120_v1_35_fixed_canvas.sql, 배포 문서. 렌더러 코드·의존성 변경 없음.
 MOV-GIF-V135-RELEASE CC-MOVIE-01 해제: dpl_2uuLRMitXmnAG9vNBzjdFjsm5wGy Ready, 버전 ed5f8ef2b, DB·확장 v1.35 OK, 운영 B1~B3 통과, 기록 70107f434.
+
+WS-IDLE-SNAPSHOT-STAGE1-LAP A1 점유 해제 CC-WORKSPACE-01: 관측 사례 63abb0182, 기록 4cce6423e. 제품 변경 0. CX-QA-01 검수 대기.
