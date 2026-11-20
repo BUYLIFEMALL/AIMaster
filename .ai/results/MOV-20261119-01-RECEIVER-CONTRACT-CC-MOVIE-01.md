@@ -1,8 +1,10 @@
-# MOV-20261119-01-RECEIVER-CONTRACT 결과 — 상품영상 연결 계약 **A3(COOP 보존·창 연결 없음)** — Claude(Movie) `claude-win-video` [역할: video]
+# MOV-20261119-01-RECEIVER-CONTRACT 결과 — 상품영상 연결 계약 **A4(A3 + 원본 신뢰 범위 명시)** — Claude(Movie) `claude-win-video` [역할: video]
+
+> **A4 (2026-11-21, 자체 착수 보고 msg_93e5c9544b2c)**: 기준 8af27a171. 맥미니 재검수(`.ai/results/MOV-20261119-01-VIDEO-CONTRACT-CX-QA-01.md` 「8af27a171 재검수」) FAIL·P2 「YouTube 원본 소유·현재 공개 상태」와 원자성 표현 지적을 반영 — 3-2 마지막 문장 정정, **3-8 신설**, 5·6·7 보완. 나머지 A3 본문은 그대로.
 
 | 항목 | 값 |
 |---|---|
-| 작업 / 시도 / 계획 / 배정 | MOV-20261119-01-RECEIVER-CONTRACT / **A3** / **P8** / **3** |
+| 작업 / 시도 / 계획 / 배정 | MOV-20261119-01-RECEIVER-CONTRACT / **A4** (A3 위에 보완) / **P8** / **3** |
 | CAT / ROLE / WORKSPACE | 영상(원스톱)↔이커머스(상세페이지) / CC-MOVIE-01 / 등록된 기존 AIMaster 세션(메인 윈도우 `D:\AIMaster`) |
 | 허용 경로 | COOP와 기존 음성 기능을 보존하는 상품영상 연결 계약 설계(이 문서만) |
 | 기준 / 선행 / 검수 | e5b5a4168 / 맥미니 FAIL msg_1329379e5e0d(`.ai/results/MOV-20261119-01-VIDEO-CONTRACT-CX-QA-01.md`) / CX-MASTER-01 |
@@ -13,7 +15,8 @@
 |---|---|---|---|
 | A1 후보 | cfd969004 | 대체됨 | 수신 검토 B1~B6 반영 전 |
 | **A2 팝업 고정판** | e5b5a4168 | **중지 — FAIL(맥미니 P1·P2 인정)** | P1: 원스톱 `next.config.ts` @989c7bc1c 의 `Cross-Origin-Opener-Policy: same-origin`이 `/fms-bgm`을 뺀 모든 화면에 붙어, 원스톱이 연 교차 출처 창과의 `window.open` 참조·`window.opener`가 끊김 → READY·JOB·SAVED 메시지 경로 자체가 동작 불가. P2: DELETE 정책 선부여는 이번 최소 권한(SELECT·INSERT) 범위 밖 |
-| **A3** | 이 문서 | 제출 | 아래 |
+| A3 | 8af27a171 | **부분 FAIL(맥미니 P2 인정)** — P1(COOP)·P2(DELETE)는 PASS | `data.youtube[]`는 원스톱 `PATCH /api/items`(`src/app/api/items/route.ts` PATCH, `data`를 객체 여부만 보고 저장)와 업로드 화면(`RenderView.tsx:281`)이 쓰는 **회원 쪽 기록**이라, RLS 재조회는 「본인 프로젝트 행」까지만 입증하고 그 영상이 회원의 유튜브 영상인지·지금 공개 상태인지는 입증하지 못함. 또 「확인과 저장이 insert 한 문장 안」이라는 표현이 원스톱 재조회까지 원자적인 것처럼 읽힘 |
+| **A4** | 이 문서 | 제출 | 3-2 정정 · 3-8 · 5 · 6 · 7 |
 
 ## 1. 근거(경로 기준 SHA, 읽기만)
 | 근거 | 파일 @SHA | 사실 |
@@ -56,7 +59,8 @@
 | 6 | 공개 범위: public·unlisted 허용 / private은 `publishAt`이 있을 때만 / 그 밖 거부. 제목 ≤100자, 시각 ISO 형식 | 「비공개 영상은 상품 화면에 붙일 수 없습니다.」 등 |
 | 7 | `insert into shop_product_videos (…) values (…) on conflict (user_id, product_id, video_id) do nothing returning id` — `user_id = auth.uid()`, 값은 **3·4에서 다시 읽은 행**에서만(주소·폼 값 사용 금지), 주소는 `https://www.youtube.com/shorts/<videoId>`로 만듦 | RLS 거절(남의 상품)도 「본인 상품이 아닙니다.」 한 문구 |
 
-- 소유 결속: 원스톱 행(SELECT RLS)과 상품(INSERT RLS exists)을 **같은 로그인 회원의 `auth.uid()`** 하나로 묶음 → 남에게 받은 링크를 눌러도 3번에서 끝남. 확인과 저장이 insert 한 문장 안이라 틈 없음.
+- 소유 결속: 원스톱 행(SELECT RLS)과 상품(INSERT RLS exists)을 **같은 로그인 회원의 `auth.uid()`** 하나로 묶음 → 남에게 받은 링크를 눌러도 3번에서 끝남.
+- 원자성 범위(A4 정정): **상품 소유 확인과 저장만** insert 한 문장(RLS `with check`) 안이라 틈이 없다. 3번 원스톱 재조회와 7번 insert는 **별개 문장**이다 — 그 사이 원스톱 프로젝트가 지워지거나 업로드 기록·공개 범위가 바뀌면, 저장 값은 「재조회한 순간」의 기록이며 되돌리지 않는다(트랜잭션 없음). 결과는 회원 본인 상품에 본인 기록이 붙는 것뿐이라 다른 회원 영향 0. GET 화면 → POST 사이 변경은 POST 재판정으로 거절되는 별도 경우로 구분해 시험한다(5 「만료·변경」).
 
 ### 3-3 권한 — SELECT·INSERT만
 | 대상 | 정책 | 비고 |
@@ -85,6 +89,20 @@
 ### 3-7 공유 형식 계약
 상세페이지가 원스톱의 `data.youtube[]`·`data.product` 모양을 읽으므로, 이 두 형식을 읽는 순수 함수 하나를 공용 기준 코드로 둠: `product-video-handoff`(기준 `shorts-onestop-studio/src/lib/productVideoHandoff.ts`, 사본 `shop-detail-page/lib/productVideoHandoff.ts`) — 링크 만들기·주소 값 검사·원스톱 행에서 붙일 값 꺼내기·공개 범위 판정. 원스톱이 `script.ts`의 두 형식을 바꾸면 이 기준 함수와 시험이 먼저 깨지게 함.
 
+### 3-8 원본 신뢰 범위 — 「원스톱 저장 기록 기준, 유튜브 실시간 미확인」(A4 신설)
+| 무엇을 보장하나 | 근거 | 보장하지 않는 것 |
+|---|---|---|
+| 붙이는 값은 **로그인 회원 본인의 원스톱 프로젝트 행에 저장된 업로드 기록**에서만 나온다 | 3-2의 3·4번(RLS 본인 행) | 그 videoId가 회원 본인 유튜브 채널의 영상인지 |
+| 붙이는 상품은 **같은 회원의 상품** | 3-3 INSERT `exists` | 유튜브에서 **지금** 공개·예약·삭제 상태가 무엇인지 |
+| 공개 범위 판정(3-2의 6번)은 **기록된 privacy·publishAt 값** 기준 | 원스톱 기록 | 기록 이후 유튜브에서 바꾼 공개 범위 |
+
+- **추천(가) — 한계를 수락하고 화면에 밝힌다**: 유튜브 API 호출 0. 이유 — (1) 회원이 기록을 조작해 얻는 것은 **자기 상품 화면에 자기가 고른 영상 링크를 붙이는 것뿐**(다른 회원·내보내기·마켓 노출 0, 3-6), 상세페이지에서 직접 링크 칸을 둔 것과 같은 위험 수준 (2) 실시간 확인은 상세페이지 서버가 회원의 유튜브 OAuth 토큰(공용 `member_platform_accounts`)을 꺼내 `videos.list`를 불러야 해 교차 앱 토큰 사용·토큰 만료 처리·할당량이 새로 생김.
+  - 확인 카드 문구(ECOM): 「원스톱에 저장된 업로드 기록 기준입니다. 유튜브의 현재 공개 상태는 확인하지 않았습니다.」
+  - 상품 화면 목록 문구(ECOM, 3-6 안내 1줄을 대체): 「원스톱 업로드 기록으로 붙인 영상입니다. 유튜브에서 예약을 바꾸거나 영상을 지워도 여기 기록은 바뀌지 않습니다.」
+  - 원스톱 링크 옆 문구(MOVIE): 바꾸지 않음(결과는 상세페이지 탭에서 확인).
+- **대안(나) — 실시간 확인**: 붙이기 POST에서 회원 본인 유튜브 토큰으로 `videos.list?part=status,snippet&id=<videoId>` 1회 → `snippet.channelId`가 회원 연결 채널과 같고 `status.privacyStatus`가 허용 범위일 때만 저장. 필요한 것: 교차 앱 토큰 읽기 승인, 토큰 갱신 공용 코드 사본, 할당량 1단위/회(무료). **이번 계약 범위 밖 — Master가 (가)를 거절할 때만 별도 배정.**
+- **Master 수락 항목**: (가)의 한계 문구를 인수 조건으로 받아들일지. 수락 전에는 ECOM 수신 구현(`MOV-20261119-01-ECOM-RECEIVER-IMPLEMENT`)의 확인 카드 문구가 이 절과 다를 수 있으므로, 수락 뒤 ECOM이 문구 2줄만 맞춘다(구조 변경 없음).
+
 ## 4. 담당별 편집 범위(이번 작업 0)
 | 담당 | 파일 | 내용 |
 |---|---|---|
@@ -104,6 +122,8 @@
 | 중복 | ECOM | 같은 링크 동시 2회 → 1행·한쪽 「이미 붙어 있습니다」 · 값 갱신 0 |
 | 만료·변경 | ECOM | 확인 화면을 띄운 뒤 원스톱에서 프로젝트 삭제·업로드 기록 없음·상품 삭제·공개 범위 private 변경 → 「붙이기」 때 거절, 저장 0 · GET 화면 열기만으로 저장 0 |
 | 노출 | ECOM | export-html·zip·copy·타 프로그램 상품 조회에 영상 0건 · 예약 전 링크 숨김 |
+| **원본 신뢰 범위(A4)** | ECOM | 확인 카드·상품 목록에 3-8 문구 2줄 표시 · 원스톱 행의 `data.youtube[]`를 회원이 임의 videoId로 바꾼 경우(PATCH 모의) → 그 값이 **본인 상품에만** 붙고 다른 회원·export·마켓 0건 · 서버 동작 중 유튜브 API 호출 0(네트워크 모의로 확인) |
+| **비원자 구간(A4)** | ECOM | ① GET 뒤 원스톱 행 삭제 → POST 거절·저장 0 ② POST 안에서 재조회 직후 삭제(모의 지연) → 재조회 값으로 1행 저장되고 오류 없음 — 두 경우를 별도 시험으로 구분 |
 | **음성 회귀(COOP 보존)** | MOVIE | `next.config.ts` 변경 0줄 · 배포 뒤 `/`·`/design`·`/topic` 응답 헤더에 COOP `same-origin`·COEP `credentialless` 그대로, `/fms-bgm`은 없음 그대로 · 원스톱 화면에서 `self.crossOriginIsolated === true` · 무료 음성 여러 줄(`freeTtsThreads() > 1`) 그대로 · 무료음악 창 연결(`/fms-bgm`) 회귀 없음 |
 | 실화면(배포 뒤, ego, 시험 계정) | QA 또는 MOVIE | 링크 → 새 탭 확인 카드 → 붙이기 → 상품 화면 표시 · 다시 → 「이미 붙어 있습니다」 · 로그아웃 상태 링크 → 로그인 뒤 같은 카드 · 권한 없는 계정 → 메인 사이트 안내, 저장 0. 유튜브 새 업로드·AI 호출 0 |
 
@@ -114,6 +134,7 @@
 | 중복 시 갱신 | 없음(UPDATE 정책 없음) |
 | 상품당 상한 | 없음 |
 | 원스톱이 붙임 결과 표시 | 후속 후보(원스톱이 관리자 키로 남의 표를 읽는 일이 생겨 이번엔 제외) |
+| **유튜브 실시간 확인(3-8 대안 나)** | **Master 결정 대기** — 추천은 (가) 한계 수락. 거절 시 별도 배정(교차 앱 토큰 읽기 승인 포함) |
 | 예비안 라(서명 토큰) | 운영 DB에서 `shorts_onestop_items_select_own`이 없거나 교차 앱 읽기를 막기로 결정되면 전환 — 공유 비밀값 환경변수 2곳(주인님 입력)·10분 만료·1회용 번호 필요 |
 
 ## 7. 인수 조건별 판정
@@ -125,10 +146,13 @@
 | 만료 | PASS(계약) | 3-5(만료 불필요 이유와 누르는 순간 재판정) |
 | 기존 음성 회귀 검수 | PASS(기준 명시) | 5 음성 회귀 |
 | A2 판정 기록 | PASS | 0 |
+| 유튜브 원본 소유·현재 상태(맥미니 A3 P2) | **PASS(계약 — 한계 명시, Master 수락 필요)** | 3-8 |
+| 원자성 설명 범위 | PASS(정정) | 3-2 마지막 항목 |
 | 구현·SQL 실행·배포·실화면 | NOT_RUN | 범위 밖 |
 
 ## 8. 실행·미실행·제약
 - 실행: `orca orchestration inbox --full`(맥미니 FAIL 원문 읽기), `git grep`·`git log -1 -- <경로>`·파일 읽기(종료코드 0).
 - 미실행: 제품 편집 0, 운영 데이터 변경·SQL 실행 0(운영 `pg_policies`도 조회하지 않음), 빌드·배포 0, AI 호출 0, 비용 0.
 - 제약: 운영 DB의 `shorts_onestop_items` 읽기 정책은 마이그레이션 근거뿐 — ECOM 구현 전 읽기 조회로 확인 필요. 상세페이지 서버가 원스톱 표를 읽는 교차 앱 읽기를 Master가 허용해야 함(쓰기 없음).
-- 다음 역할: CX-MASTER-01 확정(교차 앱 읽기 허용 포함) → 공용 모듈 점유 → CC-ECOM-01 수신 구현 → CC-MOVIE-01 링크 구현 → CX-QA-01 재검수.
+- A4 실행: 맥미니 재검수 문서 읽기, `shorts-onestop-studio/src/app/api/items/route.ts`(PATCH)·`src/components/views/RenderView.tsx:281` 읽기로 지적 사실 확인. 제품 편집·ECOM 경로·운영 DB·유튜브 API·빌드·push 0, 비용 0.
+- 다음 역할: CX-MASTER-01 확정(교차 앱 읽기 허용 + **3-8 한계 수락 여부**) → 공용 모듈 점유 → CC-ECOM-01 수신 구현 → CC-MOVIE-01 링크 구현 → CX-QA-01 재검수.
