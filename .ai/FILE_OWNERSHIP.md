@@ -632,3 +632,5 @@ WS-IDLE-SNAPSHOT-TEST-SIGNAL A2 점유 해제 CC-WORKSPACE-01: 4b8b9cbb5(경합 
 WS-IDLE-SNAPSHOT-TEST-SIGNAL A3 CC-WORKSPACE-01: Master msg_064c2a84d9b1. ai-work-workspace/tests/integration/idleSnapshotLateCommit.test.ts(준비 대기 한도·원인 보존·커밋 실패 분류·D 회수)·docs/PLAN_20261120_IDLE_SNAPSHOT_REPEAT.md(무누락 범위 한정). 제품·운영·공유 DB·빌드·배포 없음.
 
 WS-IDLE-SNAPSHOT-TEST-SIGNAL A3 점유 해제 CC-WORKSPACE-01: f38a82803(준비 대기 한도·원인 보존·커밋 실패 분류·D 회수·경계 주입 3개·무누락 범위 한정). 제품 코드 무변경. CX-QA-01 검수 대기.
+
+WS-IDLE-SNAPSHOT-TEST-SIGNAL A4 CC-WORKSPACE-01: Master msg_c5cc702ab4b8. ai-work-workspace/tests/integration/idleSnapshotLateCommit.test.ts만(정리 오류 부착 실패 시 본문 오류 유지, D 종료 withCleanup). 제품·운영·공유 DB·빌드·배포 없음.
