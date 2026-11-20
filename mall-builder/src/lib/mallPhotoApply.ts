@@ -55,6 +55,11 @@ export interface ApplyDeps {
 export interface ApplyInput {
   proposalId: string; force: boolean; uid: string;
   /** 서버 설정 */ kid: string; keyB64: string; origin: string;
+  /**
+   * URL의 몰(조립 단계가 회원 세션으로 읽은 몰 행 id). 주어지면 제안 행의 몰과 같아야 한다 — 다르면 begin 전에 forbidden(읽기 1·쓰기 0).
+   * 신뢰 출처 목록이 URL 몰 기준이므로 「출처는 A몰로 통과, 적용은 B몰 제안」을 막는다(R3 20-3-1). 활성 라우트 조립은 항상 넣는다.
+   */
+  expectedStoreId?: string;
 }
 
 const rec = (v: unknown): Record<string, unknown> | null => (v && typeof v === "object" ? (v as Record<string, unknown>) : null);
@@ -95,6 +100,7 @@ function mapCommitReason(reason: unknown): ApplyCode {
 export async function applyProposal(input: ApplyInput, d: ApplyDeps): Promise<ApplyCode> {
   // 0. 입력·서버 설정 검사(열쇠 없음·형식 오류 = DB 호출 전에 config로 끝)
   if (!UUID.test(input.proposalId) || !UUID.test(input.uid)) return "failed";
+  if (input.expectedStoreId !== undefined && (typeof input.expectedStoreId !== "string" || !UUID.test(input.expectedStoreId))) return "failed";
   if (!input.keyB64 || !input.kid || !input.origin) return "config";
   try { appliedPublicUrl(input.origin, `${"0".repeat(8)}-0000-0000-0000-${"0".repeat(12)}/${"0".repeat(8)}-0000-0000-0000-${"0".repeat(12)}.k1.${"0".repeat(64)}.${"0".repeat(32)}.jpg`); } catch { return "config"; }
   if (!validKey(input.keyB64) || !/^[a-z0-9]{1,16}$/.test(input.kid)) return "config";
@@ -106,6 +112,8 @@ export async function applyProposal(input: ApplyInput, d: ApplyDeps): Promise<Ap
   // 제안 경로는 0106 begin이 만든 모양(<몰>/<제안 id>.jpg)이고 몰·제안 식별자와 일치할 때만 읽는다(다른 몰·다른 제안 파일 읽기 0, begin 전에 거절)
   if (typeof proposal.storeId !== "string" || typeof proposal.productId !== "string" || typeof proposal.filePath !== "string"
       || !UUID.test(proposal.storeId) || !UUID.test(proposal.productId) || proposal.filePath !== `${proposal.storeId}/${input.proposalId}.jpg`) return "failed";
+  // 몰 일치(R3 20-3-1): URL 몰과 제안 몰이 다르면 begin·Storage 호출 전에 거절
+  if (input.expectedStoreId !== undefined && proposal.storeId !== input.expectedStoreId) return "forbidden";
 
   // 2. 1단계: 슬롯
   let slot: { apply: string; role: string };

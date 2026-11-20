@@ -99,8 +99,14 @@ const json = (code: ApplyCode, status = APPLY_HTTP[code]) =>
   new Response(JSON.stringify({ ok: code === "done", code, message: APPLY_TEXT[code] }), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
 export interface RouteDeps {
-  /** 서버가 신뢰하는 앱 출처 목록(서버 설정·그 몰의 등록 도메인) — 요청 머리글에서 만들지 않는다 */
-  trustedOrigins(): readonly unknown[];
+  /**
+   * 서버가 신뢰하는 앱 출처 목록(서버 설정·그 몰의 등록 도메인) — 요청 머리글에서 만들지 않는다.
+   * 조립(mallPhotoApplyAssemble)은 여기서 몰 행을 1회 읽으므로 비동기일 수 있다. 읽기 오류는 throw(= 502 unknown).
+   * Origin 머리글이 없거나 정규형이 아니면 handleApplyPost가 이 함수를 부르지 않는다(몰 행 읽기 0).
+   */
+  trustedOrigins(): readonly unknown[] | Promise<readonly unknown[]>;
+  /** URL 몰의 id(trustedOrigins가 읽은 몰 행). 있으면 applyProposal에 expectedStoreId로 넘긴다(R3 20-3-1). null = 거절 */
+  storeId?(): string | null;
   /** 서버 설정(없으면 null) */
   config(): ApplyConfig | null;
   /** 로그인한 회원 id(없으면 null) — 기존 createClient().auth.getUser() */
@@ -156,7 +162,10 @@ export function parseApplyBody(text: string): { proposalId: string; force: boole
 export async function handleApplyPost(req: Request, d: RouteDeps): Promise<Response> {
   try {
     if (req.method !== "POST") return json("failed", 405);
-    if (!originAllowed(req.headers, d.trustedOrigins())) return json("forbidden");
+    // Origin 모양 선검사: 없거나 정규형이 아니면 신뢰 목록 계산(몰 행 읽기) 전에 거절. 판정 자체는 아래 originAllowed가 다시 한다
+    const origin = req.headers.get("origin");
+    if (!origin || normalizeTrustedOrigin(origin) !== origin) return json("forbidden");
+    if (!originAllowed(req.headers, await d.trustedOrigins())) return json("forbidden");
     if (!isJsonContentType(req.headers.get("content-type"))) return json("failed", 415);
     const declared = req.headers.get("content-length");
     if (declared !== null && (!/^[0-9]+$/.test(declared) || Number(declared) > APPLY_BODY_MAX)) return json("failed", 413);
@@ -168,7 +177,13 @@ export async function handleApplyPost(req: Request, d: RouteDeps): Promise<Respo
     if (!uid || !UUID.test(uid)) return json("forbidden", 401);
     const cfg = d.config();
     if (!cfg) return json("config");
-    const code = await applyProposal({ proposalId: body.proposalId, force: body.force, uid, kid: cfg.kid, keyB64: cfg.keyB64, origin: cfg.origin }, d.deps(cfg));
+    let expectedStoreId: string | undefined;
+    if (d.storeId) {
+      const sid = d.storeId();
+      if (typeof sid !== "string" || !UUID.test(sid)) return json("forbidden");
+      expectedStoreId = sid;
+    }
+    const code = await applyProposal({ proposalId: body.proposalId, force: body.force, uid, kid: cfg.kid, keyB64: cfg.keyB64, origin: cfg.origin, expectedStoreId }, d.deps(cfg));
     return json(code);
   } catch {
     return json("unknown");

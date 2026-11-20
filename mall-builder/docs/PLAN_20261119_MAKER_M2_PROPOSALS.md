@@ -581,6 +581,17 @@
 - 공급사 계정이 회원 세션으로 `mall_builder_stores`의 `custom_domain`을 읽을 수 있는지(RLS) — 못 읽으면 공급사 요청은 커스텀 도메인 출처가 목록에서 빠져 그 도메인에서 403이 된다. Lab 카탈로그 읽기 1회로 확인 가능(읽기 승인 필요).
 - `src/lib/supabase/admin.ts`가 서버 키(`SUPABASE_SERVICE_ROLE_KEY`·`SUPABASE_SECRET_KEY`)를 참조한다. 이 route는 그것을 쓰지 않는다(회원 세션만) — 「쇼핑몰 서버 키 없음」 전제(§15·§16)와 이 파일의 실제 사용처는 별도 확인 대상.
 
+### 20-8. 구현 기록 — 몰 일치·조립 함수(B2B-M3-R3-ASSEMBLE, 2026-11-21, Master msg_65899ba10e06 — 모의 조립만)
+기준 `6ee62798f`, 점유 `0f46290ca`. 활성 `route.ts`·sharp·환경변수 등록·DB·Lab·빌드·배포 0, Sub PC 시험 실행 0(검수 CX-QA-01).
+- **20-3-1 몰 일치**: `ApplyInput.expectedStoreId`(선택). 형식이 틀리면 `failed`(호출 0), 제안 행 몰과 다르면 경로 모양 검사 바로 뒤 `forbidden`(제안 select 1, begin·Storage 0). 생략하면 기존 동작 그대로(기존 46/64 시험 영향 없음).
+- **handleApplyPost**: ① Origin 머리글이 없거나 정규형이 아니면 `trustedOrigins()`를 부르지 않고 403(몰 행 읽기 0 — C2·C3). ② `trustedOrigins()`는 비동기 허용(`await`), throw = 502 unknown(C5). ③ `RouteDeps.storeId?()`가 있으면 UUID여야 하고(아니면 403) `expectedStoreId`로 넘긴다. 실패 우선순위는 20-4-2 그대로.
+- **20-3-4 조립 함수** `src/lib/mallPhotoApplyAssemble.ts` `assembleApplyRoute({ env, supabase, slug, decode })` → `RouteDeps`.
+  - 몰 행: 몰 이름이 형식 규칙(`slugError`, 소문자·공백 없음)을 통과할 때만 회원 세션 `mall_builder_stores` select `id, slug, custom_domain` `.eq("slug")` 1회(지연·한 번 계산). 없음·행 모양 이상 = 빈 목록(403), 오류 = throw(502).
+  - 신뢰 출처: `buildTrustedOrigins({ slug, rootDomain: MALL_ROOT_DOMAIN, platformOrigins: MALL_APP_ORIGINS(쉼표 목록 — 20-3-2 안 A), customDomain: 몰 행, dev: NODE_ENV === "development", devOrigins: MALL_APP_DEV_ORIGINS })`. 쉼표 목록은 앞뒤 공백만 떼고 빈 항목은 남겨 전체 차단. 개발 출처 기본값 없음(설정이 없으면 개발 모드에서도 localhost 불가 — 추측 값 0).
+  - 그 밖: `config = readApplyConfig(env)`, `userId = auth.getUser()`(오류 응답 = 없음 401, 예외 = 502), `deps = makeApplyDeps(같은 회원 세션, decode, fetch·sha256(node:crypto)·시계 기본값)`. 이 파일은 `process.env`·서버 키·sharp·요청 머리글을 읽지 않는다(소스 계약 시험).
+- 시험 `tests/mallPhotoApplyAssemble.test.mjs`: C1~C16 + 보조(C4b 몰 이름 형식, C4c 행 모양, C7b 플랫폼 출처 정상, C10b 인증 예외, C15b 개발 모드), `expectedStoreId` 단위, 소스 계약. 각 항목이 응답 코드와 호출 수(몰·인증·제안·begin·서명·쓰기·fetch·commit)를 단언하고 C16은 호출 순서까지 단언. `tests/mallPhotoApplyRoute.test.mjs`는 소스 계약 정규식 1줄만 `await` 허용으로 바꿈.
+- 남은 것(20-6): Mac 검수 → sharp 의존성·S1 → 환경변수 승인(`MALL_APPLY_SIGNING_KEY`·`MALL_APP_ORIGINS`·선택 `MALL_APPLY_KID`/`MALL_APP_DEV_ORIGINS`) → Lab 0106·0107 → 활성 `route.ts` 껍데기 → 20-7 공급사 `custom_domain` RLS 읽기 확인.
+
 ### 19-3. R1 A2 보완(Master msg_82ba2ea57877, Mac msg_eb8de2e7340d 49/49 + P2 반례)
 - **비움과 잘못된 값 구분**: undefined·null·빈 글자 = 의도적 미설정(그 출처만 없음). 값이 적혀 있는데 규칙 밖이면 전체 빈 목록. 루트 도메인은 더 이상 `host.ts cleanRoot`의 관대한 정리(앞뒤 점·공백·대문자 제거)에 기대지 않는다 — `" .Malls.Example. "`은 이제 차단(이전 판은 허용).
 - **정규 DNS 이름(`isPublicDnsName`)**: 소문자, 점 하나 이상, 빈 레이블 없음, 레이블 1~63자·하이픈 시작/끝 불가, 마지막 레이블 영문 시작(IPv4 불가), 253자 이하, localhost·*.localhost 불가. 플랫폼 출처 호스트·몰 루트·커스텀 도메인에 모두 적용.
