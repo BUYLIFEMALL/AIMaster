@@ -60,10 +60,10 @@
     {
       "task_id": "AIF-20261118-W02",
       "owner": "CC-SNS-01",
-      "status": "running",
-      "delivery": "acknowledged",
+      "status": "reviewing",
+      "delivery": "sent",
       "title": "AI Influencer W02 작업 원장·멱등·예산·공급자 계약",
-      "next": "U5a A3 14ed47850 격리 수락 유지. U5b 읽기 msg_107a87eacca9 확인, 합성 계정 매핑과 회원의 request_key만 사용하는 U5b-1 격리 후보 msg_5ef47d43c91f 전달·착수 msg_7302584fbf76. 실제 청구 수집·공급자 ID·통화/비용·제품·운영 대기.",
+      "next": "U5b-1 9736a39f4 신규 3파일 확인, 작성자 격리 PG 15/15 두 번 및 U5a~U1 회귀 보고 msg_d152db6433b2. 계정 격리·중복 비용 차단·경합·원복의 Mac 정적 검수 msg_a84012b9160a 전달. 실제 청구 수집·공급자 ID·통화/비용·제품·운영 대기.",
       "evidence": "CMD-20261120-021 / msg_e4a421c75897 / msg_d548364617e9 / msg_4c5f8d113b69 / msg_efea15ab3414 / msg_510994f44712 / msg_1193d697cb36 / msg_8140812447b4 / msg_a44df45a1ce2 / msg_c6033926fb7c / msg_791600a368cc / msg_f473893d2825 / msg_57e629203c27 / msg_c3836fa36e48 / msg_3e36fa0f1b40 / msg_e1a9171061c8 / msg_0b524b22fad9 / msg_3f0c55dcda88 / msg_446bdb0e95df",
       "sha": "6d447e1e2",
       "reviewer": "CX-QA-01",
