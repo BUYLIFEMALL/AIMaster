@@ -6,15 +6,15 @@
     {
       "task_id": "AIF-20261118-W02",
       "owner": "CC-SNS-01",
-      "status": "reviewing",
-      "delivery": "sent",
+      "status": "running",
+      "delivery": "acknowledged",
       "title": "AI Influencer W02 작업 원장·멱등·예산·공급자 계약",
-      "next": "SNS A6 문서 msg_00fc21f9ba5b 접수, 맥미니 독립 재검수 msg_3d5d8904b82f 전달. 두 번째 정지 사례·원천 시도 잠금·공급자 ID와 비용 확인·이전 시도 격리 검수 대기. W03 선행 유지.",
+      "next": "맥미니 A6 검수 msg_109f42c3e5da. A7 문서 보완 msg_b039def43041 전달, SNS 착수 msg_93823893981c. 검수 대기의 실행 차단, 공급자 ID와 시도의 결합 증거, 이전 시도 전용 조회를 명확화. 수정 SHA·맥미니 독립 재검수 대기. W03 선행 유지.",
       "evidence": "CMD-20261120-021 / msg_e4a421c75897 / msg_d548364617e9 / msg_4c5f8d113b69 / msg_efea15ab3414 / msg_510994f44712 / msg_1193d697cb36 / msg_8140812447b4 / msg_a44df45a1ce2 / msg_c6033926fb7c / msg_791600a368cc / msg_f473893d2825 / msg_57e629203c27 / msg_c3836fa36e48 / msg_3e36fa0f1b40 / msg_e1a9171061c8 / msg_0b524b22fad9 / msg_3f0c55dcda88 / msg_446bdb0e95df",
       "sha": "3a7b3e49c",
       "reviewer": "CX-QA-01",
       "scopeRef": "docs/analysis-ai-influencer-20261118/W00_BASELINE.md",
-      "lastReviewedAt": "2026-11-20T11:47:32Z"
+      "lastReviewedAt": "2026-11-20T11:51:33Z"
     },
     {
       "task_id": "AIF-W01-DOC-ALIGN",
