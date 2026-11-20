@@ -418,8 +418,10 @@ describe.skipIf(!ON || IMPORTER)('collabPoll 진단 — 가져오기 응답 뒤 
   }, 600_000);
 });
 
-// 유휴 버전 대기 목록 — 초기 대기 집단의 첫 평가까지 1회 관측(2026-11-20 WS-IDLE-SNAPSHOT-STAGE1-LAP A1, Master msg_a0c529c33d94).
-// COLLAB_PERF=1 과 COLLAB_PERF_LAP=1 일 때만. 종료점: 초기 집단이 모두 한 번 평가됨(첫 바퀴) 또는 25분 상한. 제품 코드는 바꾸지 않고 주기 계수만 읽는다.
+// 유휴 버전 대기 목록 — 초기 대기 집단의 첫 평가까지 1회 관측(2026-11-20 WS-IDLE-SNAPSHOT-STAGE1-LAP A1, Master msg_a0c529c33d94)
+// + 편집 우선 차선 관측(2026-11-20 WS-IDLE-SNAPSHOT-EDIT-PRIORITY-LAP A1, Master msg_76ddcadd61fc).
+// COLLAB_PERF=1 과 COLLAB_PERF_LAP=1 일 때만. 종료점: 초기 집단이 모두 한 번 시도되고 편집 5쪽의 새 버전이 모두 관측됨, 또는 25분 상한.
+// 제품 코드는 바꾸지 않고 주기 계수만 읽는다. 관측용 질의(스냅숏 확인)는 부하 계수에서 뺀다.
 describe.skipIf(!ON || IMPORTER || process.env.COLLAB_PERF_LAP !== '1')('유휴 버전 첫 바퀴 관측(로컬 실제 PG)', () => {
   it('초기 대기 집단의 첫 평가 지연·미평가 수, 중간 소량 편집의 실제 새 버전 지연', async () => {
     runtime = await import('../../src/server/runtime');
@@ -440,16 +442,26 @@ describe.skipIf(!ON || IMPORTER || process.env.COLLAB_PERF_LAP !== '1')('유휴 
     expect(r.status).toBe(200);
     const t0 = performance.now(); // 가져오기 응답 시점
     const at = () => performance.now() - t0;
+    // 부하 계수: 응답 뒤 모든 DB 호출(관측용 질의는 잠시 끄고 뺀다)
+    stat.calls = 0;
+    stat.ms = 0;
+    stat.by.clear();
+    stat.on = true;
+    const quiet = <T,>(fn: () => T): T => { stat.on = false; try { return fn(); } finally { stat.on = true; } };
     let prev = pagesMod.idleSnapshotTickStats();
+    let prevCalls = 0;
     let population: string[] | null = null;
     let regAt = 0;
-    const firstEval = new Map<string, { t: number; result: string }>();
+    const firstEval = new Map<string, { t: number; result: string; lane: string }>();
     const ticks: any[] = [];
     let heapMax = 0;
     let rssMax = 0;
-    const edits: { id: string; pos: number; title: string; t: number; snapT: number | null; via: string | null }[] = [];
+    type Edit = { id: string; pos: number; title: string; t: number; wall: number; preSnapId: string | null; snapT: number | null; snapId: string | null; snapCreated: number | null;
+      events: { t: number; result: string; lane: string }[]; writtenT: number | null; writtenLane: string | null };
+    const edits: Edit[] = [];
     let lastSnapCheck = 0;
-    const snapOf = (id: string) => db.withRequestCache(() => db.db.prepare('SELECT created_time, data FROM snapshots WHERE page_id = ? ORDER BY created_time DESC LIMIT 1').get(id) as any);
+    const snapOf = (id: string) => quiet(() => db.withRequestCache(() => db.db.prepare('SELECT id, created_time, data FROM snapshots WHERE page_id = ? ORDER BY created_time DESC LIMIT 1').get(id) as any));
+    let endReason = '25분 상한';
     for (;;) {
       await new Promise((res) => setTimeout(res, 500));
       const m = process.memoryUsage();
@@ -459,67 +471,99 @@ describe.skipIf(!ON || IMPORTER || process.env.COLLAB_PERF_LAP !== '1')('유휴 
       if (s && s !== prev) {
         prev = s;
         const t = at();
-        ticks.push({ t: r0(t), ok: s.ok, rec: s.recoveryTick, cut: s.cut, scanned: s.scanned, reg: s.registered, att: s.attempts, q: s.queueSize, wait: s.oldestWaitMs, scan: s.ms.scan, judge: s.ms.judge, total: s.ms.total });
+        ticks.push({
+          t: r0(t), ok: s.ok, rec: s.recoveryTick, cut: s.cut, cutP: s.cutP, reg: s.registered, acc: s.acceptedActivity,
+          att: s.attempts, attB: s.attemptsB, attP: s.attemptsP, skip: s.skipped, q: s.queueSize, pq: s.prioritySize, wait: s.oldestWaitMs,
+          prepare: s.ms.prepare, scan: s.ms.scan, convert: s.ms.convert, register: s.ms.register, sort: s.ms.sort, judge: s.ms.judge, total: s.ms.total,
+          dbCalls: stat.calls - prevCalls, // 직전 관측 이후(주기 하나 + 그 사이 다른 서버 작업)
+        });
+        prevCalls = stat.calls;
         if (!population && s.registered > 0) {
           population = (pagesMod.idleSnapshotQueueOrder() as string[]).filter((id) => !before.has(id));
           regAt = t;
         }
-        if (population) {
-          const pop = new Set(population);
-          for (const [id, res] of s.evaluated) if (pop.has(id) && !firstEval.has(id)) firstEval.set(id, { t, result: res });
-        }
+        const pop = population ? new Set(population) : null;
+        s.evaluated.forEach(([id, res]: [string, string], k: number) => {
+          const lane = s.lanes?.[k] ?? '?';
+          if (pop?.has(id) && !firstEval.has(id)) firstEval.set(id, { t, result: res, lane });
+          for (const e of edits) {
+            if (e.id !== id) continue;
+            e.events.push({ t: r0(t), result: res, lane });
+            if (res === 'written' && e.writtenT === null && t >= e.t) { e.writtenT = t; e.writtenLane = lane; }
+          }
+        });
       }
-      // 중간 소량 편집: 등록 뒤 2분에, 대기 위치 10·30·50·70·90%의 쪽 제목을 실제 편집 경로로 바꾼다
+      // 중간 소량 편집: 등록 뒤 2분에, 대기 위치 10·30·50·70·90%의 쪽 제목을 실제 편집 경로로 바꾼다(편집 전 최신 버전 ID 기록)
       if (population && !edits.length && at() - regAt >= EDIT_AT_MS) {
         for (const frac of [0.1, 0.3, 0.5, 0.7, 0.9]) {
           const pos = Math.floor(population.length * frac);
           const id = population[pos];
-          const title = `첫바퀴 편집 ${pos}`;
-          const res = await runtime.runRpc('applyChanges', {
+          const title = `첫바퀴 편집 ${pos} ${id.slice(0, 8)}`;
+          const pre = snapOf(id);
+          stat.on = false; // 편집 RPC는 관측 동작 — 부하 계수에서 뺀다(비동기라 끝날 때까지 끔)
+          const res = await (() => runtime.runRpc('applyChanges', {
             transactions: [{ id: crypto.randomUUID(), spaceId, operations: [{ pointer: { table: 'block', id, spaceId }, path: ['properties', 'title'], command: 'set', args: [[title]] }] }],
-          }, owner);
+          }, owner))();
+          stat.on = true;
           expect(res.status).toBe(200);
-          edits.push({ id, pos, title, t: at(), snapT: null, via: null });
+          edits.push({ id, pos, title, t: at(), wall: Date.now(), preSnapId: pre?.id ?? null, snapT: null, snapId: null, snapCreated: null, events: [], writtenT: null, writtenLane: null });
         }
       }
-      // 편집한 쪽의 새 버전: 5초마다 확인(내용에 새 제목이 들어간 버전이 처음 보인 시각)
+      // 편집한 쪽의 새 버전: 5초마다 — 편집 전과 다른 버전 ID이고 정확한 새 제목이 들어 있는 버전이 처음 보인 시각
       if (edits.length && at() - lastSnapCheck >= 5_000) {
         lastSnapCheck = at();
-        const nowWall = Date.now();
         for (const e of edits) {
           if (e.snapT !== null) continue;
           const row = snapOf(e.id);
-          if (row && String(row.data).includes(e.title)) {
+          if (row && row.id !== e.preSnapId && JSON.stringify(JSON.parse(String(row.data))).includes(JSON.stringify(e.title))) {
             e.snapT = at();
-            // 편집 직후(5초 안)에 생긴 버전이면 편집 경로(10분 간격 버전), 아니면 유휴 버전
-            const ageAtEdit = Number(row.created_time) - (nowWall - (at() - e.t));
-            e.via = ageAtEdit < 5_000 ? '편집 경로' : '유휴 버전';
+            e.snapId = String(row.id);
+            e.snapCreated = Number(row.created_time);
           }
         }
       }
-      const done = population && firstEval.size === population.length && (!edits.length ? false : edits.every((e) => e.snapT !== null));
-      const lapDone = population && firstEval.size === population.length;
-      if (done || (lapDone && edits.length && at() - regAt > CAP_MS) || at() > CAP_MS) break;
-      if (lapDone && edits.length && edits.every((e) => e.snapT !== null)) break;
+      const lapDone = !!population && firstEval.size === population.length;
+      const editsDone = edits.length > 0 && edits.every((e) => e.snapT !== null);
+      if (lapDone && editsDone) { endReason = '초기 집단 모두 시도 + 편집 5쪽 새 버전 모두 관측'; break; }
+      if (at() > CAP_MS) { endReason = '25분 상한'; break; }
     }
+    stat.on = false;
     const endedAt = new Date().toISOString();
     const total = population?.length ?? 0;
     const delays = population ? population.filter((id) => firstEval.has(id)).map((id) => firstEval.get(id)!.t - regAt).sort((a, z) => a - z) : [];
     const q = (p: number) => (delays.length ? r0(delays[Math.min(delays.length - 1, Math.floor(p * delays.length))]) : null);
     const kinds: Record<string, number> = {};
-    for (const v of firstEval.values()) kinds[v.result] = (kinds[v.result] ?? 0) + 1;
+    const laneOfFirst: Record<string, number> = {};
+    for (const v of firstEval.values()) { kinds[v.result] = (kinds[v.result] ?? 0) + 1; laneOfFirst[v.lane] = (laneOfFirst[v.lane] ?? 0) + 1; }
     const judged = ticks.filter((t) => t.ok && !t.rec && t.att > 0);
-    const stat = (xs: number[]) => (xs.length ? { 최소: r0(Math.min(...xs)), 평균: +(xs.reduce((a, b) => a + b, 0) / xs.length).toFixed(1), 최대: r0(Math.max(...xs)) } : null);
+    const stat5 = (xs: number[]) => (xs.length ? { 최소: +Math.min(...xs).toFixed(1), 평균: +(xs.reduce((a, b) => a + b, 0) / xs.length).toFixed(1), 최대: +Math.max(...xs).toFixed(1) } : null);
+    const sum = (k: string) => ticks.reduce((n, t) => n + (k === 'skip' ? 0 : Number(t[k]) || 0), 0);
+    const skipSum = ticks.reduce((acc, t) => { for (const [k, v] of Object.entries(t.skip ?? {})) acc[k] = (acc[k] ?? 0) + (v as number); return acc; }, {} as Record<string, number>);
     OUT({
       측정: '첫바퀴-요약', 관측창: { 시작: startedAt, 끝: endedAt, 가져오기응답뒤ms: r0(at()), 등록주기ms: r0(regAt), 상한ms: CAP_MS },
-      종료사유: total && firstEval.size === total ? '초기 집단 모두 평가(첫 바퀴)' : '25분 상한',
-      분모_초기집단: total, 평가됨: firstEval.size, 미평가: total - firstEval.size,
-      첫평가지연ms_등록주기기준: { p50: q(0.5), p95: q(0.95), 최대: delays.length ? r0(delays[delays.length - 1]) : null },
-      첫평가결과: kinds,
-      주기: { 수: ticks.length, 판정주기: judged.length, 시도: stat(judged.map((t) => t.att)), 조회ms: stat(ticks.filter((t) => t.ok).map((t) => t.scan)), 판정ms: stat(judged.map((t) => t.judge)), 전체ms: stat(ticks.map((t) => t.total)), 대기: stat(ticks.map((t) => t.q)), 최장대기ms_끝: ticks.length ? ticks[ticks.length - 1].wait : null },
+      종료원인: endReason, // 루프를 빠져나온 실제 분기
+      첫바퀴완료: total > 0 && firstEval.size === total, 편집관측완료: edits.length > 0 && edits.every((e) => e.snapT !== null),
+      분모_초기대기차집합: total, 첫시도: firstEval.size, 미시도: total - firstEval.size,
+      첫시도지연ms_등록주기기준: { p50: q(0.5), p95: q(0.95), 최대: delays.length ? r0(delays[delays.length - 1]) : null },
+      첫시도결과: kinds, 첫시도차선: laneOfFirst,
+      주기: {
+        수: ticks.length, 판정주기: judged.length,
+        시도: stat5(judged.map((t) => t.att)), 시도B합: sum('attB'), 시도P합: sum('attP'), 건너뜀합: skipSum,
+        준비ms: stat5(ticks.filter((t) => t.ok).map((t) => t.prepare)), 조회ms: stat5(ticks.filter((t) => t.ok).map((t) => t.scan)),
+        변환ms: stat5(ticks.filter((t) => t.ok).map((t) => t.convert)), 등록ms: stat5(ticks.filter((t) => t.ok).map((t) => t.register)),
+        정렬ms: stat5(ticks.filter((t) => t.rec).map((t) => t.sort)), 판정ms: stat5(judged.map((t) => t.judge)), 전체ms: stat5(ticks.map((t) => t.total)),
+        대기B: stat5(ticks.map((t) => t.q)), 대기P: stat5(ticks.map((t) => t.pq)), 최장대기ms_끝: ticks.length ? ticks[ticks.length - 1].wait : null,
+      },
+      부하: { 응답뒤DB호출: stat.calls, 응답뒤DBms: r0(stat.ms), 관측간격당DB호출: stat5(ticks.slice(1).map((t) => t.dbCalls)), 비고: '관측용 스냅숏 확인·편집 RPC는 제외. 관측 간격 = 직전 주기 관측부터(그 사이 다른 서버 작업 포함)' },
       최대heapMB: +(heapMax / 1048576).toFixed(1), 최대rssMB: +(rssMax / 1048576).toFixed(1),
-      편집: edits.map((e) => ({ 대기위치: e.pos, 편집ms: r0(e.t), 새버전지연ms: e.snapT === null ? null : r0(e.snapT - e.t), 경로: e.via, 첫평가ms: firstEval.get(e.id) ? r0(firstEval.get(e.id)!.t) : null })),
-      비고: '지연은 실측(0.5초 간격으로 주기 계수를 읽은 시각 기준, 새 버전은 5초 간격 확인). 추정값 없음.',
+      편집: edits.map((e) => ({
+        대기위치: e.pos, 편집ms: r0(e.t), 편집전버전: e.preSnapId, 새버전: e.snapId, 새버전관측지연ms: e.snapT === null ? null : r0(e.snapT - e.t),
+        새버전created_편집뒤ms: e.snapCreated === null ? null : e.snapCreated - e.wall,
+        written귀속: e.writtenT !== null ? { 지연ms: r0(e.writtenT - e.t), 차선: e.writtenLane } : null,
+        귀속판정: e.writtenT !== null && e.snapT !== null ? '대기 목록 written 이벤트로 확인' : e.snapT !== null ? '새 버전은 있으나 written 이벤트 없음(다른 경로 추정)' : '새 버전 미관측',
+        편집뒤판정: e.events.filter((x) => x.t >= r0(e.t)).slice(0, 6),
+      })),
+      비고: '지연은 실측(0.5초 간격 주기 계수 읽기, 새 버전은 5초 간격 확인). written 귀속은 그 쪽 id의 판정 결과 written이 편집 뒤 처음 나온 주기 관측 시각.',
     });
     OUT({ 측정: '첫바퀴-주기', 주기: ticks });
   }, 30 * 60_000);
