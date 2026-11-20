@@ -27,12 +27,12 @@
       "status": "queued",
       "delivery": "delivered",
       "title": "무료 이미지 P0 Q8 성능 수치 겹침 재대조 기록",
-      "next": "P0_RESULTS §4 증거 주석 SHA 확인 후 종결. GPU 중지 유지.",
-      "evidence": "msg_58b9ad16152f / msg_116a1d80535d / msg_1b28f867a7fe",
-      "sha": null,
+      "next": "A2 §4의 비교 시간창과 별도 Claude 실행 출처 정정 SHA 대기. GPU 중지 유지.",
+      "evidence": "msg_58b9ad16152f / msg_116a1d80535d / msg_1b28f867a7fe / msg_b2f34b3adf96 / msg_e261d1ad217b",
+      "sha": "01260d713",
       "reviewer": "CX-MASTER-01",
       "scopeRef": "docs/analysis-free-image-automation-20261119/P0_RESULTS.md",
-      "lastReviewedAt": "2026-11-20T10:15:58.084Z"
+      "lastReviewedAt": "2026-11-20T10:18:32.435Z"
     },
     {
       "task_id": "MUS-20261116-01",
