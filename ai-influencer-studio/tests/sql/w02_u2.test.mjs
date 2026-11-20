@@ -147,6 +147,7 @@ test("입력 모양·NULL: 잘못된 설정·계획·통화·유효 시간·키�
     { planned: `[{"step_key": "", "estimated_cost": 1}]` }, { planned: `[{"step_key": 7, "estimated_cost": 1}]` },
     { planned: `[{"step_key": "a", "estimated_cost": "1"}]` }, { planned: `[{"step_key": "a", "estimated_cost": -1}]` },
     { planned: `[{"step_key": "a", "estimated_cost": 1000001}]` },
+    { planned: `[{"step_key": "a", "estimated_cost": 0.12345}]` }, { planned: `[{"step_key": "a", "estimated_cost": 1.00001}]` },
     { planned: `[{"step_key": "a", "estimated_cost": 1}, {"step_key": "a", "estimated_cost": 2}]` },
     { planned: JSON.stringify(Array.from({ length: 51 }, (_, i) => ({ step_key: `s${i}`, estimated_cost: 1 }))) },
     { currency: "xts" }, { currency: "XT" }, { ttl: 0 }, { ttl: 3601 },
@@ -201,6 +202,60 @@ test("사전 점검 성공: 스냅샷 = 입력 + 지금 소유·revision·동의
   // 설정 키 순서가 달라도 저장 문자열은 같다(jsonb 정규화)
   const r2 = preflight(m, p, { settings: `{"style": "photo", "ratio": "9:16"}`, ttl: 120 });
   assert.equal(q(`select (select settings::text from public.aif_preflights where id = '${r.preflight_id}') = (select settings::text from public.aif_preflights where id = '${r2.preflight_id}');`), "t");
+});
+
+// ── 금액·통화 일관성(A2) ──
+test("금액 일관성: 소수 넷째 자리 값은 그대로 — 해시된 계획 = 표시 합계 = 삽입된 단계 금액(반올림 0)", SKIP, () => {
+  const m = newMember(), p = newProject(m);
+  const planned = `[{"step_key": "a", "estimated_cost": 1.2345}, {"step_key": "b", "estimated_cost": 0.0001}, {"step_key": "c", "estimated_cost": 7}]`;
+  const pf = preflight(m, p, { planned });
+  assert.equal(pf.ok, true); assert.equal(Number(pf.est_total), 8.2346);
+  const r = start(m, p, pf.preflight_id, "money-key-001");
+  assert.equal(q(`select string_agg(step_key || '=' || estimated_cost::text, ',' order by step_key) from public.aif_job_steps where job_id = '${r.job_id}';`), "a=1.2345,b=0.0001,c=7.0000");
+  assert.equal(q(`select (select sum(estimated_cost) from public.aif_job_steps where job_id = '${r.job_id}') = est_total
+      and est_total = (select sum((e->>'estimated_cost')::numeric) from jsonb_array_elements(planned_steps) e)
+      and not exists (select 1 from jsonb_array_elements(planned_steps) e join public.aif_job_steps s on s.job_id = '${r.job_id}' and s.step_key = e->>'step_key' where s.estimated_cost <> (e->>'estimated_cost')::numeric)
+    from public.aif_preflights where id = '${pf.preflight_id}';`), "t");
+});
+
+test("새 시작의 통화 재확인: 상한 행 통화가 바뀌면 CURRENCY_CHANGED, 상한 행이 없으면 BUDGET_LIMIT_MISSING — 작업·단계 0 / 같은 키·같은 스냅샷 반복은 이 확인 없이 같은 job_id", SKIP, () => {
+  const m = newMember(), p = newProject(m);
+  const f1 = preflight(m, p), f2 = preflight(m, p);
+  const before = counts();
+  q(`update public.aif_budget_limits set currency = 'XXX' where user_id = '${m}';`);
+  assert.equal(start(m, p, f1.preflight_id, "cur-key-0001").code, "CURRENCY_CHANGED");
+  q(`delete from public.aif_budget_limits where user_id = '${m}';`);
+  assert.equal(start(m, p, f1.preflight_id, "cur-key-0001").code, "BUDGET_LIMIT_MISSING");
+  assert.equal(counts(), before);
+  q(`insert into public.aif_budget_limits (user_id, currency, daily_limit, time_zone) values ('${m}', 'XTS', 100, 'Etc/UTC');`);
+  const r = start(m, p, f1.preflight_id, "cur-key-0001");
+  assert.equal(r.ok, true); assert.equal(r.replay, false);
+  q(`update public.aif_budget_limits set currency = 'XXX' where user_id = '${m}';`);
+  const again = start(m, p, f1.preflight_id, "cur-key-0001");
+  assert.equal(again.replay, true); assert.equal(again.job_id, r.job_id);
+  assert.equal(start(m, p, f2.preflight_id, "cur-key-0002").code, "CURRENCY_CHANGED");
+});
+
+test("두 연결 통화 경합: 앞 연결이 상한 통화를 바꾸는 중이면 새 시작은 예산 상한 행에서 기다린 뒤 CURRENCY_CHANGED — 작업·단계 0", SKIP, async () => {
+  const m = newMember(), p = newProject(m), pf = preflight(m, p);
+  const before = counts();
+  const s = await overlap(`update public.aif_budget_limits set currency = 'XXX' where user_id = '${m}';`,
+    `select public.aif_w02_start('${m}', '${p}', '${pf.preflight_id}', 'cur-race-0001');`, { roleA: "postgres" });
+  assert.equal(s.a.ok, true, s.a.err); assert.equal(s.b.ok, true, s.b.err);
+  assert.equal(s.blockedByA, true); assert.equal(s.tupleOn, "aif_budget_limits"); assert.ok(s.b.ms >= 900, `${s.b.ms}ms`);
+  assert.equal(firstJson(s.b.out).code, "CURRENCY_CHANGED");
+  assert.equal(counts(), before);
+});
+
+test("두 연결: 같은 스냅샷·다른 키 동시 시작 — 뒤 연결은 스냅샷 유일 키에서 앞 연결에 막혀 기다린 뒤 PREFLIGHT_USED, 작업 1", SKIP, async () => {
+  const m = newMember(), p = newProject(m), pf = preflight(m, p);
+  const s = await overlap(`select public.aif_w02_start('${m}', '${p}', '${pf.preflight_id}', 'same-pf-key-1');`,
+    `select public.aif_w02_start('${m}', '${p}', '${pf.preflight_id}', 'same-pf-key-2');`);
+  assert.equal(s.a.ok, true, s.a.err); assert.equal(s.b.ok, true, s.b.err);
+  assert.equal(s.blockedByA, true); assert.ok(s.b.ms >= 900, `${s.b.ms}ms`);
+  assert.equal(firstJson(s.a.out).ok, true);
+  assert.equal(firstJson(s.b.out).code, "PREFLIGHT_USED");
+  assert.equal(q(`select count(*) || ':' || min(idempotency_key) from public.aif_jobs where preflight_id = '${pf.preflight_id}';`), "1:same-pf-key-1");
 });
 
 // ── 시작 ──
@@ -376,14 +431,22 @@ test("U2 원복: U2 행이 있으면 거절·무변경 / 트랜잭션 밖이면 
   const u1job = q(`insert into public.aif_jobs (user_id, currency, snapshot_generation, snapshot_consent_version) values ('${u1m}', 'XTS', 0, 1) returning id;`);
   const u1step = q(`insert into public.aif_job_steps (job_id, user_id, step_key, attempt, request_key, estimated_cost) values ('${u1job}', '${u1m}', 'k', 1, 'rk-u1-only-${u1job}', 4) returning id;`);
   assert.equal(call("claim", `'${u1m}', '${u1step}', 'server', 60`).ok, true);
+  // U1 재개 기록도 남긴다: 중지 → 재개 → 작업별 「이어서 진행」
+  call("member_pause", `'${u1m}'`); call("member_resume", `'${u1m}'`);
+  assert.equal(call("job_resume", `'${u1m}', '${u1job}', 0`).changed, true);
+  assert.equal(q(`select count(*) from public.aif_job_resumes where job_id = '${u1job}';`), "1");
   const u1Rows = q(`select (select count(*) from public.aif_jobs) || '/' || (select count(*) from public.aif_job_steps) || '/' || (select count(*) from public.aif_budget_entries)
     || '/' || (select count(*) from public.aif_member_exec_state) || '/' || (select count(*) from public.aif_budget_limits)
-    || '|' || (select string_agg(id::text || ':' || status || ':' || fencing_token, ',' order by id) from public.aif_job_steps);`);
+    || '|' || (select string_agg(id::text || ':' || status || ':' || fencing_token, ',' order by id) from public.aif_job_steps)
+    || '|' || coalesce((select string_agg(job_id::text || ':' || seq || ':' || generation || ':' || consent_version || ':' || approved_by, ',' order by job_id, seq) from public.aif_job_resumes), '-')
+    || '|' || (select string_agg(id::text || ':' || revision, ',' order by id) from public.aif_jobs);`);
   q(`begin;\n${ROLLBACK}\ncommit;`);
   assert.equal(shape(), U1_SHAPE);
   assert.equal(q(`select (select count(*) from public.aif_jobs) || '/' || (select count(*) from public.aif_job_steps) || '/' || (select count(*) from public.aif_budget_entries)
     || '/' || (select count(*) from public.aif_member_exec_state) || '/' || (select count(*) from public.aif_budget_limits)
-    || '|' || (select string_agg(id::text || ':' || status || ':' || fencing_token, ',' order by id) from public.aif_job_steps);`), u1Rows);
+    || '|' || (select string_agg(id::text || ':' || status || ':' || fencing_token, ',' order by id) from public.aif_job_steps)
+    || '|' || coalesce((select string_agg(job_id::text || ':' || seq || ':' || generation || ':' || consent_version || ':' || approved_by, ',' order by job_id, seq) from public.aif_job_resumes), '-')
+    || '|' || (select string_agg(id::text || ':' || revision, ',' order by id) from public.aif_jobs);`), u1Rows);
   // 마무리: U1까지 걷어 내면 적용 전 모양(시험 대역 aif_projects는 FIXTURE라 남음)
   q(`delete from public.aif_jobs; delete from public.aif_budget_limits; delete from public.aif_member_exec_state;`);
   q(`begin;\n${U1_ROLLBACK}\ncommit;`);

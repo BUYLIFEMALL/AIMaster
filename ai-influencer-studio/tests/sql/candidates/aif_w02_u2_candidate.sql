@@ -10,7 +10,9 @@
 --   start(p_preflight, p_key): ① 소유 — 프로젝트가 회원 것이 아니면 NOT_FOUND ② 같은 (회원, 프로젝트, 키) 작업이 있으면 preflight가 같을 때 그 job_id 반환
 --     (만료·revision을 다시 보지 않음), 다르면 IDEMPOTENCY_CONFLICT ③ 새 시작은 스냅샷 회원·프로젝트·만료·지금 revision·중지·동의·세대·해시를 확인한 뒤
 --     작업 1행 + 계획 단계마다 attempt 1·queued 행을 한 트랜잭션으로. 같은 키 동시 시작은 유일 제약에서 기다렸다가 재조회로 ②. 한 스냅샷은 작업 하나만(PREFLIGHT_USED).
---   잠금 순서: 회원 실행 정책 행(share) → 프로젝트 행(share) → (새 작업 삽입). U1 회원 중지(회원 update)·revision 변경(프로젝트 update)과 직렬화된다.
+--   잠금 순서: 회원 실행 정책 행(share) → 프로젝트 행(share) → (새 시작만) 예산 상한 행(share) → (새 작업 삽입).
+--     U1 회원 중지(회원 update)·revision 변경(프로젝트 update)·상한 통화 변경(상한 update)과 직렬화된다. 기존 작업·단계 행은 잠그지 않는다.
+--   금액(A2): 단계 추정 비용은 소수 넷째 자리로 정확히 표현되는 값만 받는다 → 해시된 계획 = 표시 합계(est_total) = 삽입된 단계 금액.
 --   필수 입력 NULL·모양 오류는 INVALID_INPUT, 업무 거절은 jsonb {ok:false, code}, 모두 무변경. 결정 시각은 잠금 뒤 clock_timestamp().
 
 create table public.aif_preflights (
@@ -75,6 +77,8 @@ begin
     if (select array_agg(k order by k) from jsonb_object_keys(e) k) is distinct from array['estimated_cost', 'step_key'] then return false; end if;
     if jsonb_typeof(e->'step_key') <> 'string' or length(e->>'step_key') not between 1 and 100 then return false; end if;
     if jsonb_typeof(e->'estimated_cost') <> 'number' or (e->>'estimated_cost')::numeric < 0 or (e->>'estimated_cost')::numeric > 1000000 then return false; end if;
+    -- 소수 넷째 자리로 정확히 표현되는 값만(A2): 해시된 계획·표시 합계·단계 금액(numeric(12,4))이 반올림 없이 같은 값이 되도록
+    if (e->>'estimated_cost')::numeric <> round((e->>'estimated_cost')::numeric, 4) then return false; end if;
     if (e->>'step_key') = any(v_keys) then return false; end if;
     v_keys := v_keys || (e->>'step_key');
   end loop;
@@ -119,7 +123,7 @@ end $$;
 
 create function public.aif_w02_start(p_user uuid, p_project uuid, p_preflight uuid, p_key text) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare m public.aif_member_exec_state; v_owner uuid; v_rev integer; pf public.aif_preflights; j public.aif_jobs; v_job uuid; v_now timestamptz; e jsonb;
+declare m public.aif_member_exec_state; v_owner uuid; v_rev integer; pf public.aif_preflights; j public.aif_jobs; v_job uuid; v_now timestamptz; e jsonb; v_cur char(3);
 begin
   if p_user is null or p_project is null or p_preflight is null or p_key is null then return jsonb_build_object('ok', false, 'code', 'INVALID_INPUT'); end if;
   if length(p_key) not between 8 and 200 then return jsonb_build_object('ok', false, 'code', 'INVALID_INPUT'); end if;
@@ -144,6 +148,11 @@ begin
   if m.paused then return jsonb_build_object('ok', false, 'code', 'AUTOMATION_PAUSED'); end if;
   if m.consent_revoked_at is not null or m.consent_version is distinct from pf.consent_version then return jsonb_build_object('ok', false, 'code', 'CONSENT'); end if;
   if m.pause_generation <> pf.pause_generation then return jsonb_build_object('ok', false, 'code', 'GENERATION'); end if;
+  -- 새 시작만(A2): 예산 상한 행을 share로 잠근 뒤 지금 통화 = 스냅샷 통화 확인. 행이 없거나 통화가 바뀌었으면 작업·단계 0.
+  --   잠금 순서: 회원(share) → 프로젝트(share) → 예산 상한(share) → 작업 삽입. ②의 반복 응답은 이 확인을 거치지 않는다.
+  select currency into v_cur from public.aif_budget_limits where user_id = p_user for share;
+  if v_cur is null then return jsonb_build_object('ok', false, 'code', 'BUDGET_LIMIT_MISSING'); end if;
+  if v_cur <> pf.currency then return jsonb_build_object('ok', false, 'code', 'CURRENCY_CHANGED'); end if;
   insert into public.aif_jobs (user_id, currency, snapshot_generation, snapshot_consent_version, project_id, preflight_id, idempotency_key, snapshot_hash)
     values (p_user, pf.currency, pf.pause_generation, pf.consent_version, p_project, pf.id, p_key, pf.snapshot_hash)
     on conflict do nothing
