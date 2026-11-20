@@ -614,3 +614,5 @@ MOV-GIF-FIXED-CANVAS 보완 CC-MOVIE-01 해제: 코드 b4ba68bc5, 결과 83c652b
 WS-IDLE-SNAPSHOT-SKIP A2 점유 해제 CC-WORKSPACE-01: 886c9bd59(pages.ts·idleSnapshotSkip.test.ts·새 idleSnapshotLateCommit.test.ts·IMPROVEMENTS). 운영·공유 DB·빌드·배포 없음. CX-QA-01 검수 대기.
 
 WS-IDLE-SNAPSHOT-SKIP A3 CC-WORKSPACE-01: Master msg_cde5e1b27420(A2 미수락, 주기 간 생략 제거). ai-work-workspace/src/litpage/server/api/modules/pages.ts(주기마다 새 요청 캐시만 남김)·tests/integration/idleSnapshotSkip.test.ts·tests/integration/idleSnapshotLateCommit.test.ts·docs/IMPROVEMENTS.md. 운영·공유 DB·DDL·빌드·배포 없음.
+
+WS-IDLE-SNAPSHOT-SKIP A3 점유 해제 CC-WORKSPACE-01: 345c34d40(pages.ts 새 캐시만·두 시험·IMPROVEMENTS). 타이머 점검(msg_181ad2a5c9fb)은 읽기·fixture 시퀀스 확인만. 운영·공유 DB·DDL·빌드·배포 없음. 검수 대기.
