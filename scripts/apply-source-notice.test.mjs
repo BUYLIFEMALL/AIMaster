@@ -132,6 +132,42 @@ test("isNoticeFile 모듈의 목록에 변수가 섞이면 목록을 못 읽은 
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+// ── A4(맥미니 msg_74058b2f209d): 경로 출처·실행 순서가 확인될 때만 통과, 이어 붙인 matcher 는 판정 불가 ──
+test("반례 1 — 요청 경로가 아닌 값(request.method·다른 변수)과 비교하면 통과로 인정하지 않음(판정 불가)", () => {
+  const method = classifyMiddleware(SKELETON(IMG_ONLY, "", '  if (request.method === "/robots.txt" || request.method === "/ai.txt") return NextResponse.next();'));
+  assert.equal(method.verdict, "unknown");
+  assert.equal(method.paths["/robots.txt"], "unknown:통과 조건을 확실히 읽지 못함");
+  const other = classifyMiddleware(SKELETON(IMG_ONLY, "", '  const p = guess(request);\n  if (p === "/robots.txt" || p === "/ai.txt") return NextResponse.next();'));
+  assert.equal(other.verdict, "unknown");
+  const helperOther = classifyMiddleware(SKELETON(IMG_ONLY, HELPER_IMPORT, "  if (isNoticeFile(request.url)) return NextResponse.next();"), ["/robots.txt", "/ai.txt"]);
+  assert.equal(helperOther.verdict, "unknown");
+  // 요청 경로를 받은 별명·직접 접근은 인정
+  const alias = 'const NOTE = 1;\n  const { pathname: p } = request.nextUrl;\n  if (p === "/robots.txt" || p === "/ai.txt") return NextResponse.next();';
+  assert.equal(classifyMiddleware(SKELETON(IMG_ONLY, "", alias)).verdict, "ok");
+  const direct = '  const path = request.nextUrl.pathname;\n  if (["/robots.txt", "/ai.txt"].includes(path)) return NextResponse.next();';
+  assert.equal(classifyMiddleware(SKELETON(IMG_ONLY, "", direct)).verdict, "ok");
+});
+
+test("반례 2 — 로그인 차단 뒤·중첩 블록 안·함수 밖의 통과 처리는 실행이 보장되지 않아 판정 불가", () => {
+  const after = SKELETON(IMG_ONLY).replace("  return NextResponse.next();\n}", '  if (pathname === "/robots.txt" || pathname === "/ai.txt") return NextResponse.next();\n  return NextResponse.next();\n}');
+  assert.equal(classifyMiddleware(after).verdict, "unknown");
+  const nested = SKELETON(IMG_ONLY, "", '  if (flag) {\n    if (pathname === "/robots.txt" || pathname === "/ai.txt") return NextResponse.next();\n  }');
+  assert.equal(classifyMiddleware(nested).verdict, "unknown");
+  const outside = SKELETON(IMG_ONLY, 'function helper(pathname) { if (pathname === "/robots.txt" || pathname === "/ai.txt") return NextResponse.next(); }');
+  assert.equal(classifyMiddleware(outside).verdict, "unknown");
+  // 함수 맨 바깥·차단 앞이면 인정(정상 회귀)
+  assert.equal(classifyMiddleware(SKELETON(IMG_ONLY, HELPER_IMPORT, HELPER_EARLY), ["/robots.txt", "/ai.txt"]).verdict, "ok");
+});
+
+test("반례 3 — 문자열을 이어 붙인 matcher(하나·배열)는 판정 불가(경고)", () => {
+  assert.equal(classifyMiddleware(SKELETON('matcher: "/((?!_next/static" + "|robots\\\\.txt).*)"')).verdict, "unknown");
+  assert.equal(classifyMiddleware(SKELETON('matcher: ["/((?!_next" + "|.*\\\\.txt$).*)"]')).verdict, "unknown");
+  assert.equal(classifyMiddleware(SKELETON('matcher: [BASE + "/(.*)"]')).verdict, "unknown");
+  assert.equal(classifyMiddleware(SKELETON('matcher: "/a".concat("/b")')).verdict, "unknown");
+  // 글자 하나·배열 그 자체는 그대로 판정
+  assert.equal(classifyMiddleware(SKELETON('matcher: "/dashboard/(.*)"')).verdict, "ok");
+});
+
 test("단어가 주석에만 있으면 없는 것으로 본다 — 통과 처리 주석은 무시(막힘), 로그인 이동 주석은 무시(ok)", () => {
   const commentOnlyExempt = SKELETON(IMG_ONLY, '// TODO: isNoticeFile(pathname) 로 "/robots.txt" 통과\n/* if (isNoticeFile(p)) return NextResponse.next(); */');
   assert.equal(classifyMiddleware(commentOnlyExempt, ["/robots.txt", "/ai.txt"]).verdict, "blocks");

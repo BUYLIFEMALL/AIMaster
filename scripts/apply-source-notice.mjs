@@ -163,9 +163,12 @@ function readMatchers(code, strings) {
   const at = code.search(/\bmatcher\s*:/);
   if (at < 0) return [];
   const rest = code.slice(at).replace(/^matcher\s*:\s*/, "");
-  const one = rest.match(new RegExp(`^${TOK}`));
-  if (one) return strings[+one[1]].interp ? null : [strings[+one[1]].value];
-  const arr = rest.match(/^\[([^\]]*)\]/);
+  // 글자 하나 또는 글자 배열 「그 자체」일 때만 읽는다 — "a" + "b" 같은 이어 붙이기·변수 뒤붙임은 판정 불가
+  if (new RegExp(`^${TOK}`).test(rest)) {
+    const one = rest.match(new RegExp(`^${TOK}\\s*(?:[,}]|$)`));
+    return one && !strings[+one[1]].interp ? [strings[+one[1]].value] : null;
+  }
+  const arr = rest.match(/^\[([^\]]*)\]\s*(?:[,}]|$)/);
   if (!arr) return null;
   const items = tokValues(arr[1], strings);
   const leftover = arr[1].replace(new RegExp(TOK, "g"), "").replace(/[\s,]/g, "");
@@ -191,11 +194,37 @@ function unwrap(cond) {
  *   - isNoticeFile(이름) 하나만
  *   - ["경로", …].includes(이름) 하나만
  * 부정(!==·!=·!isNoticeFile)만으로 된 조건은 근거가 아니다(무시). 그 밖에 고지 경로·isNoticeFile 이 섞인 조건(&&·함수 섞임 등)은 모호 → 그 경로 판정 불가.
+ * 문법이 맞아도 아래가 확인될 때만 통과로 인정하고, 아니면 판정 불가(A4, 맥미니 msg_74058b2f209d):
+ *   - 비교·호출 대상 이름이 실제 요청 경로 — `<요청>.nextUrl.pathname` 그 자체이거나, 그 if 보다 앞에서
+ *     `const { pathname } = <요청>.nextUrl` · `const { pathname: 별명 } = …` · `const 이름 = <요청>.nextUrl.pathname` 로 받은 이름
+ *   - 실행 순서 — 내보낸 proxy/middleware 함수 본문의 맨 바깥(중첩 블록 밖)에 있고, 첫 로그인 이동(firstBlockAt)보다 앞
  * 돌려줌: { literals, usesHelper, ambiguous: 모호한 경로 Set, ambiguousHelper: 모호한 isNoticeFile 사용 여부 }
  */
-function passThroughEvidence(code, strings) {
+function passThroughEvidence(code, strings, firstBlockAt = Infinity) {
   const literals = new Set(), ambiguous = new Set();
   let usesHelper = false, ambiguousHelper = false;
+  // 내보낸 미들웨어 함수 본문 시작 위치(못 찾으면 -1 → 실행 순서 확인 불가)
+  let bodyStart = -1;
+  const head = code.match(/export\s+(?:default\s+)?(?:async\s+)?function\s+(?:proxy|middleware)\s*\(/);
+  if (head) {
+    let d = 1, k = head.index + head[0].length;
+    while (k < code.length && d) { if (code[k] === "(") d++; else if (code[k] === ")") d--; k++; }
+    const brace = code.indexOf("{", k);
+    if (brace >= 0 && /^[^;=]*$/.test(code.slice(k, brace))) bodyStart = brace; // 반환 형식 표기만 사이에 허용
+  }
+  const topLevel = (pos) => {
+    if (bodyStart < 0 || pos <= bodyStart) return false;
+    let d = 0;
+    for (let k = bodyStart + 1; k < pos; k++) { if (code[k] === "{") d++; else if (code[k] === "}") { d--; if (d < 0) return false; } }
+    return d === 0;
+  };
+  // 요청 경로를 받은 이름과 그 선언 위치
+  const bound = [];
+  for (const b of code.matchAll(/\bconst\s*\{([^}]*)\}\s*=\s*[A-Za-z_$][\w$]*\.nextUrl\b(?!\s*\.)/g))
+    for (const part of b[1].split(",")) { const mm = part.trim().match(/^pathname(?:\s*:\s*([A-Za-z_$][\w$]*))?$/); if (mm) bound.push({ name: mm[1] || "pathname", at: b.index }); }
+  for (const b of code.matchAll(/\bconst\s+([A-Za-z_$][\w$]*)\s*=\s*[A-Za-z_$][\w$]*\.nextUrl\.pathname\b\s*(?:;|$|\n)/g)) bound.push({ name: b[1], at: b.index });
+  const isPathSource = (name, pos) => /^[A-Za-z_$][\w$]*\.nextUrl\.pathname$/.test(name) || bound.some((x) => x.name === name && x.at < pos && topLevel(x.at));
+  const identsIn = (cond) => [...cond.matchAll(new RegExp(IDENT, "g"))].map((x) => x[0]).filter((x) => !/^__S\d+__$/.test(x) && x !== "isNoticeFile" && x !== "includes");
   const EQ = `(?:${IDENT}\\s*===\\s*${TOK}|${TOK}\\s*===\\s*${IDENT})`;
   const NEQ = `(?:${IDENT}\\s*!==?\\s*${TOK}|${TOK}\\s*!==?\\s*${IDENT})`;
   const isEqChain = new RegExp(`^${EQ}(?:\\s*\\|\\|\\s*${EQ})*$`);
@@ -209,8 +238,12 @@ function passThroughEvidence(code, strings) {
     const cond = unwrap(code.slice(m.index + m[0].length, i - 1));
     const notice = tokValues(cond, strings).filter((s) => !s.interp && NOTICE_PATHS.includes(s.value)).map((s) => s.value);
     const helper = /\bisNoticeFile\b/.test(cond);
-    if (isEqChain.test(cond) || isIncludes.test(cond)) { notice.forEach((p) => literals.add(p)); continue; }
-    if (isHelper.test(cond)) { usesHelper = true; continue; }
+    const certain = () => identsIn(cond).every((n) => isPathSource(n, m.index)) && topLevel(m.index) && m.index < firstBlockAt;
+    if (isEqChain.test(cond) || isIncludes.test(cond)) {
+      if (certain()) notice.forEach((p) => literals.add(p)); else notice.forEach((p) => ambiguous.add(p));
+      continue;
+    }
+    if (isHelper.test(cond)) { if (certain()) usesHelper = true; else ambiguousHelper = true; continue; }
     if (isNegOnly.test(cond)) continue; // 부정만 → 근거 아님
     notice.forEach((p) => ambiguous.add(p));
     if (helper) ambiguousHelper = true;
@@ -239,11 +272,17 @@ function matcherHits(pattern, path) {
  */
 export function classifyMiddleware(src, helperPaths = null) {
   const { code, strings } = lex(src);
-  const loginRedirect = [...code.matchAll(new RegExp(`new URL\\(\\s*${TOK}`, "g"))].some((m) => strings[+m[1]].value.startsWith("/login"))
-    || [...code.matchAll(/redirect\(([^)]*)\)/g)].some((m) => tokValues(m[1], strings).some((s) => s.value.startsWith("/login")));
-  const denyDefault = loginRedirect && /!\s*is(Public|Open|Allowed)\w*|!\s*PUBLIC_\w+\.(some|includes)/.test(code);
+  const blockAts = [
+    ...[...code.matchAll(new RegExp(`new URL\\(\\s*${TOK}`, "g"))].filter((m) => strings[+m[1]].value.startsWith("/login")).map((m) => m.index),
+    ...[...code.matchAll(/redirect\(([^)]*)\)/g)].filter((m) => tokValues(m[1], strings).some((s) => s.value.startsWith("/login"))).map((m) => m.index),
+  ];
+  const denyDefault = blockAts.length > 0 && /!\s*is(Public|Open|Allowed)\w*|!\s*PUBLIC_\w+\.(some|includes)/.test(code);
   if (!denyDefault) return { verdict: "ok", reason: "공개 경로 밖을 로그인으로 보내는 방식이 아님", paths: {} };
-  const ev = passThroughEvidence(code, strings);
+  // 차단(로그인 이동)이 시작되는 if 위치 — 그 if 보다 앞에 있어야 통과 처리가 먼저 실행된다고 본다
+  const firstLogin = Math.min(...blockAts);
+  const ifs = [...code.slice(0, firstLogin).matchAll(/\bif\s*\(/g)];
+  const firstBlockAt = ifs.length ? ifs[ifs.length - 1].index : firstLogin;
+  const ev = passThroughEvidence(code, strings, firstBlockAt);
   const matchers = readMatchers(code, strings);
   const paths = {};
   for (const p of NOTICE_PATHS) {
