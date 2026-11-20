@@ -8,14 +8,14 @@
       "parent_task_id": "WS-IDLE-SNAPSHOT-STAGE1-LAP",
       "owner": "CC-WORKSPACE-01",
       "status": "reviewing",
-      "delivery": "delivered",
+      "delivery": "acknowledged",
       "title": "Workspace 편집 페이지 버전 지연 완화 설계",
-      "next": "A3 교대 보장과 자격 재확인 정합 수정 후 Mac 독립 검수.",
-      "evidence": "msg_f0077696e909 / msg_83574fb81dba / msg_2462f0694e66 / msg_452830fca444 / msg_aeef805b12cf / msg_66068ebad13f / msg_eb44df183097 / msg_1912eb343551 / msg_40e04e570f9a / msg_abbac62d04b5",
-      "sha": "4896a96df",
+      "next": "Mac A3 독립 재검수 중. 최종 설계 판정 및 구현 착수 여부 별도.",
+      "evidence": "msg_f0077696e909 / msg_83574fb81dba / msg_2462f0694e66 / msg_452830fca444 / msg_aeef805b12cf / msg_66068ebad13f / msg_eb44df183097 / msg_1912eb343551 / msg_40e04e570f9a / msg_abbac62d04b5 / msg_ca932be3e2d2 / msg_b32db8d2b4b2 / msg_c4761bac90f5",
+      "sha": "f4508368f",
       "reviewer": "CX-QA-01",
       "scopeRef": "ai-work-workspace/docs/PLAN_20261120_IDLE_SNAPSHOT_REPEAT.md",
-      "lastReviewedAt": "2026-11-20T11:05:14.367Z"
+      "lastReviewedAt": "2026-11-20T11:07:23.304Z"
     },
     {
       "task_id": "SNS-R1-PRODUCTION-PATH",
