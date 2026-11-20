@@ -20,14 +20,14 @@
       "task_id": "BLOG-CRAWLER-V114-POSTCHECK",
       "owner": "CC-BLOG-01",
       "status": "queued",
-      "delivery": "delivered",
+      "delivery": "acknowledged",
       "title": "크롤러 v1.14 운영 예약 정리 확인",
-      "next": "11-21 03:17 KST 예정 크론의 기존 실행 로그에서 집계 확인. 수동 호출 없음.",
-      "evidence": "msg_67b2645ec451 / msg_28a39bbe04f7",
+      "next": "담당 수락 및 보호 전환 경쟁 경계 판독. 11-21 03:17 KST 예약 로그 1회 관찰 대기.",
+      "evidence": "msg_67b2645ec451 / msg_28a39bbe04f7 / msg_d03a59f6d906",
       "sha": "9c0dc610c",
       "reviewer": "CX-MASTER-01",
       "scopeRef": "web-crawler/IMPROVEMENTS.md",
-      "lastReviewedAt": "2026-11-20T10:48:53.128Z"
+      "lastReviewedAt": "2026-11-20T10:50:09.644Z"
     },
     {
       "task_id": "ECOM-LABEL-FILE-REORDER",
@@ -58,15 +58,15 @@
     {
       "task_id": "MOV-GIF-V135-RELEASE",
       "owner": "CC-MOVIE-01",
-      "status": "reviewing",
-      "delivery": "acknowledged",
+      "status": "done",
+      "delivery": "integrated",
       "title": "GIF v1.35 승인된 운영 빌드 1회",
-      "next": "운영 READY 및 공개 버전 확인. B1~B3 시험 계정 실검수 대기.",
-      "evidence": "CMD-20261120-019 / msg_26dbed6c42d4 / msg_b9ededffb82e / msg_cb53938634bb / msg_88c3e5ac7f47 / msg_0a21d38d8fdf / msg_49fe9d99af68",
+      "next": "운영 B1–B3 합성 테스트 완료. 실제 사용자 녹화·PC 렌더러·상세페이지 연계는 미실행.",
+      "evidence": "CMD-20261120-019 / msg_26dbed6c42d4 / msg_b9ededffb82e / msg_cb53938634bb / msg_88c3e5ac7f47 / msg_0a21d38d8fdf / msg_49fe9d99af68 / msg_2242ddb43853 / 70107f434 / 06a7168a9",
       "sha": "ed5f8ef2b",
       "reviewer": "CX-MASTER-01",
       "scopeRef": "docs/PENDING_DEPLOYS.md",
-      "lastReviewedAt": "2026-11-20T10:48:53.128Z"
+      "lastReviewedAt": "2026-11-20T10:50:09.644Z"
     },
     {
       "task_id": "SNS-SHARED-DB-R1-PREFLIGHT",
