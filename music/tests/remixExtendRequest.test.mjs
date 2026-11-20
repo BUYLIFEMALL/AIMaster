@@ -159,7 +159,8 @@ test("저장 흐름 연결(모의) — 어댑터 결과가 흐름에서 거절 �
   const ITEMS = [{ id: "A1", audio_url: "https://cdn1.suno.test/a1.mp3", duration: 120 }];
   const cases = [
     [{ status: 200, body: { code: 200, data: { taskId: "T1" } } }, "extending", "T1", ["promote", "extend_handoff"]],
-    [{ status: 429, body: {} }, "completed", "T0", ["promote", "finish_completed"]],
+    [{ status: 429, body: { code: 429, msg: "credits" } }, "completed", "T0", ["promote", "finish_completed"]],
+    [{ status: 429, body: {} }, "marker_kept", "T0", ["promote"]],
     [{ status: 503, body: {} }, "marker_kept", "T0", ["promote"]],
     [{ hang: true }, "marker_kept", "T0", ["promote"]],
   ];
@@ -178,4 +179,81 @@ test("저장 흐름 연결(모의) — 어댑터 결과가 흐름에서 거절 �
     assert.deepEqual([r.end, mem.row.task_id, r.steps.map((s) => s.name), f.calls.length], [end, task, steps, 1], JSON.stringify(res));
     if (end === "marker_kept") assert.equal(mem.row.error_message, insertingValue("T0", TA));
   }
+});
+
+// HTTP 응답 불확실 보완(2026-11-20 Master msg_8695a1a70384, Mac msg_9864ecc9c365)
+test("HTTP 상태만으로는 거절 금지 — 본문 계약이 없거나 어긋나면 uncertain", async () => {
+  const cases = [
+    ["429 빈 객체", { status: 429, body: {} }],
+    ["430 본문 null", { status: 430, body: null }],
+    ["455 JSON 아님", { status: 455, badJson: true }],
+    ["400 문자열 본문", { status: 400, body: "Bad Request" }],
+    ["401 msg 없음", { status: 401, body: { code: 401 } }],
+    ["403 문서 밖 4xx", { status: 403, body: { code: 403, msg: "x" } }],
+    ["409 문서 밖 4xx", { status: 409, body: { code: 409, msg: "x" } }],
+    ["422 문서 밖 4xx", { status: 422, body: { code: 422, msg: "x" } }],
+    ["429인데 본문 code 430(불일치)", { status: 429, body: { code: 429 + 1, msg: "x" } }],
+    ["429인데 본문 code 200", { status: 429, body: { code: 200, data: { taskId: "T1" } } }],
+    ["429 본문에 data 있음", { status: 429, body: { code: 429, msg: "x", data: { taskId: "T1" } } }],
+    ["429 code 문자열", { status: 429, body: { code: "429", msg: "x" } }],
+    ["200인데 본문 code 429·msg 숫자", { status: 200, body: { code: 429, msg: 1 } }],
+    ["200인데 본문 code 429·data 있음", { status: 200, body: { code: 429, msg: "x", data: {} } }],
+  ];
+  for (const [label, res] of cases) {
+    const { out, calls } = await call(res);
+    assert.deepEqual([out.status, calls.length], ["uncertain", 1], label);
+    assert.equal(normalizeExtendResponse(out).status, "uncertain", label);
+  }
+});
+
+test("본문 계약이 확인된 거절만 rejected — 2xx 본문 code 또는 HTTP 상태 = 본문 code, msg 문자열, data 없음/null", async () => {
+  for (const c of [400, 401, 405, 413, 429, 430, 455]) {
+    for (const res of [{ status: 200, body: { code: c, msg: "m" } }, { status: c, body: { code: c, msg: "m" } }, { status: c, body: { code: c, msg: "m", data: null } }]) {
+      const { out } = await call(res);
+      assert.deepEqual([out.status, out.bodyCode], ["rejected", c], JSON.stringify(res));
+    }
+  }
+});
+
+test("완료 경계 — 중단 신호를 무시하는 대역이 제한 시간 뒤 accepted를 보내도 채택하지 않음(1번 요청)", { timeout: 5000 }, async () => {
+  for (const late of ["fetch", "json"]) {
+    const calls = [];
+    let resolveLate;
+    const lateDone = new Promise((r) => (resolveLate = r));
+    const fn = (url, init) => {
+      calls.push(init);
+      const resp = { ok: true, status: 200, json: () => (late === "json" ? new Promise((r) => setTimeout(() => { r({ code: 200, data: { taskId: "T-LATE" } }); resolveLate(); }, 120)) : Promise.resolve({ code: 200, data: { taskId: "T-LATE" } })) };
+      // 신호 무시: abort가 와도 계속 진행해 늦게 응답
+      return late === "fetch" ? new Promise((r) => setTimeout(() => { r(resp); resolveLate(); }, 120)) : Promise.resolve(resp);
+    };
+    const t0 = Date.now();
+    const out = await requestRemixExtend(BODY, KEY, { fetch: fn, timeoutMs: 30 });
+    assert.ok(Date.now() - t0 < 110, `${late}: 제한 시간에 끝남`);
+    assert.deepEqual(out, { status: "uncertain", httpStatus: null, bodyCode: null }, late);
+    await lateDone; // 늦은 응답이 실제로 도착한 뒤에도
+    assert.deepEqual(out, { status: "uncertain", httpStatus: null, bodyCode: null }, `${late}: 늦은 accepted 채택 안 함`);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].signal.aborted, true, "신호는 보냄");
+  }
+});
+
+test("완료 경계 — 제한 시간 전에 온 응답은 그대로(경계가 정상 응답을 가리지 않음)", async () => {
+  const fn = () => new Promise((r) => setTimeout(() => r({ ok: true, status: 200, json: async () => ({ code: 200, data: { taskId: "T1" } }) }), 5));
+  const out = await requestRemixExtend(BODY, KEY, { fetch: fn, timeoutMs: 200 });
+  assert.deepEqual(out, { status: "accepted", taskId: "T1", httpStatus: 200 });
+});
+
+test("늦은 응답이 예외로 끝나도 처리되지 않은 거부 없음", { timeout: 5000 }, async () => {
+  const unhandled = [];
+  const onUnhandled = (e) => unhandled.push(e);
+  process.on("unhandledRejection", onUnhandled);
+  try {
+    const fn = () => new Promise((_, rej) => setTimeout(() => rej(new Error("late failure")), 60));
+    const out = await requestRemixExtend(BODY, KEY, { fetch: fn, timeoutMs: 10 });
+    assert.equal(out.status, "uncertain");
+    await new Promise((r) => setTimeout(r, 120));
+  } finally {
+    process.off("unhandledRejection", onUnhandled);
+  }
+  assert.equal(unhandled.length, 0);
 });

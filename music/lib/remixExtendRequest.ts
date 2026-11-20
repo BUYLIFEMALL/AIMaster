@@ -14,7 +14,9 @@ export const EXTEND_TIMEOUT_MS = 20_000;
 /**
  * 확정 거절로 보는 응답 코드 — sunoapi.org 문서의 요청 응답 코드 중 「작업을 만들기 전에 받지 않음」(docs/SUNOAPI_REFERENCE.md 59줄):
  * 400 파라미터 · 401 인증 · 405 호출 한도 · 413 너무 김 · 429 크레딧 부족(문서끼리 호출 한도로도 표기 — 어느 쪽이든 받지 않음) · 430 빈도 과다 · 455 점검.
- * HTTP 상태나(2xx가 아닐 때) 본문 code(HTTP 2xx일 때) 어느 쪽에서 와도 같다. 404(경로)·500·그 밖은 프록시·서버 쪽일 수 있어 불확실.
+ * **HTTP 상태만으로는 거절로 보지 않는다**(2026-11-20 Master msg_8695a1a70384 — 프록시·게이트웨이도 같은 숫자를 보낼 수 있음).
+ * 본문이 문서의 응답 형식(docs/SUNOAPI_REFERENCE.md 8줄 `{ code, msg, data }`)을 따르고 — 정수 code가 이 목록·msg 문자열·data 없음(null/없음) —
+ * HTTP가 2xx이거나 HTTP 상태와 본문 code가 같을 때만 확정 거절. 그 밖(본문 없음·형식 다름·code 불일치·목록 밖)은 불확실.
  * 실제 제공자 응답은 미검증(문서 근거만).
  */
 export const EXTEND_REJECT_CODES: ReadonlySet<number> = new Set([400, 401, 405, 413, 429, 430, 455]);
@@ -112,50 +114,65 @@ export interface ExtendRequestDeps {
   base?: string;
 }
 
-/**
- * 연장 요청 1회. 키가 없으면 보내지 않고 rejected(받지 않음 — 회원 키 필요). 예외·시간 초과·형식 이상은 uncertain. 재시도 없음.
- */
-export async function requestRemixExtend(body: Record<string, unknown>, apiKey: string, deps: ExtendRequestDeps): Promise<ExtendRaw> {
-  if (!apiKey) return { status: "rejected", httpStatus: 0, bodyCode: null };
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), deps.timeoutMs ?? EXTEND_TIMEOUT_MS);
-  let res: Awaited<ReturnType<ExtendRequestDeps["fetch"]>>;
-  try {
-    res = await deps.fetch(`${deps.base ?? SUNO_BASE}/api/v1/generate/extend`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify(body),
-      signal: ctrl.signal,
-    });
-  } catch {
-    clearTimeout(timer);
-    return { status: "uncertain", httpStatus: null, bodyCode: null };
-  }
-  const http = typeof res?.status === "number" ? res.status : null;
-  if (http === null) {
-    clearTimeout(timer);
-    return { status: "uncertain", httpStatus: null, bodyCode: null };
-  }
-  if (!(http >= 200 && http < 300)) {
-    clearTimeout(timer);
-    return EXTEND_REJECT_CODES.has(http) ? { status: "rejected", httpStatus: http, bodyCode: null } : { status: "uncertain", httpStatus: http, bodyCode: null };
-  }
-  let data: unknown;
-  try {
-    data = await res.json();
-  } catch {
-    clearTimeout(timer);
-    return { status: "uncertain", httpStatus: http, bodyCode: null };
-  }
-  clearTimeout(timer);
+/** 응답(HTTP 상태 + 해석한 본문) → 판정. 순수 함수 */
+export function classifyExtendResponse(http: number | null, data: unknown): ExtendRaw {
+  if (http === null || !Number.isInteger(http)) return { status: "uncertain", httpStatus: null, bodyCode: null };
   const d = data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : null;
   const code = d && typeof d.code === "number" && Number.isInteger(d.code) ? d.code : null;
-  if (code === 200) {
+  const is2xx = http >= 200 && http < 300;
+  if (is2xx && code === 200) {
     const inner = d && d.data && typeof d.data === "object" && !Array.isArray(d.data) ? (d.data as Record<string, unknown>) : null;
     const taskId = inner?.taskId;
     // 번호 형식 판정은 normalizeExtendResponse가 한 번 더 한다 — 여기서는 문자열일 때만 넘김
     return typeof taskId === "string" ? { status: "accepted", taskId, httpStatus: http } : { status: "uncertain", httpStatus: http, bodyCode: code };
   }
-  if (code !== null && EXTEND_REJECT_CODES.has(code)) return { status: "rejected", httpStatus: http, bodyCode: code };
+  const envelope = d !== null && code !== null && typeof d.msg === "string" && (d.data === undefined || d.data === null);
+  if (envelope && EXTEND_REJECT_CODES.has(code) && (is2xx || http === code)) return { status: "rejected", httpStatus: http, bodyCode: code };
   return { status: "uncertain", httpStatus: http, bodyCode: code };
+}
+
+/**
+ * 연장 요청 1회. 키가 없으면 보내지 않고 rejected(받지 않음 — 회원 키 필요). 예외·시간 초과·형식 이상은 uncertain. 재시도 없음.
+ * 완료 경계: fetch와 본문 읽기 **전체**를 제한 시간과 경주시킨다 — 시간이 먼저 지나면 uncertain으로 끝내고, 대역이나 런타임이 중단 신호를
+ * 무시해 그 뒤에 성공 응답이 와도 채택하지 않는다(결과는 처음 정해진 하나뿐).
+ */
+export async function requestRemixExtend(body: Record<string, unknown>, apiKey: string, deps: ExtendRequestDeps): Promise<ExtendRaw> {
+  if (!apiKey) return { status: "rejected", httpStatus: 0, bodyCode: null };
+  const ctrl = new AbortController();
+  const work = (async (): Promise<ExtendRaw> => {
+    let res: Awaited<ReturnType<ExtendRequestDeps["fetch"]>>;
+    try {
+      res = await deps.fetch(`${deps.base ?? SUNO_BASE}/api/v1/generate/extend`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify(body),
+        signal: ctrl.signal,
+      });
+    } catch {
+      return { status: "uncertain", httpStatus: null, bodyCode: null };
+    }
+    const http = typeof res?.status === "number" ? res.status : null;
+    if (http === null) return { status: "uncertain", httpStatus: null, bodyCode: null };
+    let data: unknown = undefined;
+    try {
+      data = await res.json();
+    } catch {
+      // 본문이 없거나 JSON이 아님 — 성공·거절 모두 확정할 수 없음
+      return { status: "uncertain", httpStatus: http, bodyCode: null };
+    }
+    return classifyExtendResponse(http, data);
+  })();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<ExtendRaw>((resolve) => {
+    timer = setTimeout(() => {
+      ctrl.abort();
+      resolve({ status: "uncertain", httpStatus: null, bodyCode: null });
+    }, deps.timeoutMs ?? EXTEND_TIMEOUT_MS);
+  });
+  // work는 안에서 모든 예외를 잡아 거부되지 않으므로(늦게 끝나도 처리되지 않은 거부 없음 — 시험으로 고정) 결과만 버리면 된다
+  try {
+    return await Promise.race([work, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
