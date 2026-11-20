@@ -7187,20 +7187,20 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-20T13:30:33Z",
+      "at": "2026-11-20T14:00:40Z",
       "timezone": "Asia/Seoul",
-      "trigger": "22:30 Orca 정기 점검 msg_f2b7f44a0dde",
-      "scope": "22:01 이후 Orca·Git·점유 및 결과/인계 변경, 카테고리 잔여·승인·미배포, Controller STATUS/CHECKPOINT/ownerCoverage, Master 요청함",
+      "trigger": "23:00 Orca 정기 점검 msg_877d5bc8b5b1",
+      "scope": "22:30 이후 Orca·Git·점유 및 결과/인계 변경, 역할별·카테고리 잔여·승인·미배포, Controller STATUS/CHECKPOINT/ownerCoverage, Master 요청함",
       "evidence": [
-        "STATUS/CHECKPOINT 18/419 및 12역할 대조. Master 요청함 0. 22:01 이후 대상 경로의 새 공용 커밋·최근 결과 파일 없음, HANDOFF 기존 미커밋 보존.",
-        "SNS U1 A3 01d35665e 작성자 PG 24/24 두 번·맥미니 msg_11cc052f1d9b 정적 수락. U2 A2 e33386125 PG 20/20 두 번, 맥미니 msg_7b9a0dbdeb34. 잠금 뒤 만료·기존 재응답 순서 A3 msg_d834089557f2 전달·SNS 착수 msg_3094d7140141.",
+        "STATUS/CHECKPOINT 18/425 및 12역할 대조. Master 요청함 0. 22:30 이후 대상 경로의 새 공용 커밋·최근 결과 파일 없음, HANDOFF 기존 미커밋 보존.",
+        "SNS U2 A5 3726f37d6 작성자 U2 29/29 두 번·U1 24/24, 맥미니 정적 msg_19b86cae13f6 수락. U3 합성 완료 증거·후속 원자성 A1 msg_0f10358893b7 전달·msg_a7a710c8eccc 착수.",
         "Movie Shots OAuth 설계·0079 초안의 정적 수락 유지. 운영 순번·새 빌드·실환경 검증 대기.",
         "Workspace 대형 ZIP·완료 화면, Backend 0077 및 SNS R1 운영 도구, Front·AG·Mac 격리 화면/로그인, Ecom 입력·순번, Music Lab·실측, Realty 적격 기록, Blog 03:17 예약 로그, Support 사용자 직접 전담의 기존 조건 유지."
       ],
-      "judgment": "U1 격리 후보 수락, U2 A3 착수 확인. 새 운영·유료·중복 배정 없음.",
-      "nextAction": "U2 A3 고정본·두 연결 증거 독립 검수. 크롤러 03:17 이후 예약 로그 확인. 기존 재개 조건 충족 시 해당 작업 재개.",
+      "judgment": "U2 A5 격리 후보 수락, U3 A1 착수 확인. 새 운영·유료·중복 배정 없음.",
+      "nextAction": "U3 A1 고정본·실행 근거 독립 검수. 크롤러 03:17 이후 예약 로그 확인. 기존 재개 조건 충족 시 해당 작업 재개.",
       "unverified": [
-        "U2 A3, 운영 프로젝트 저장과 실행 도구, Shots 운영 적용, R1/0077 실행 경로, Workspace 대형 ZIP·운영 504, 미회신 역할의 실시간 가동·실화면, 크롤러 예약 실행."
+        "U3 격리 결과, 실제 완료 근거 발행·운영 프로젝트 저장과 적용 도구, Shots 적용, R1/0077 실행 경로, Workspace 대형 ZIP·운영 504, 미회신 역할의 실시간 가동·실화면, 크롤러 예약 실행."
       ]
     },
     "notifications": [
