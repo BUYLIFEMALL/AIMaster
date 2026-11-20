@@ -23,8 +23,6 @@ const owner = { id: '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c9c', email: 'late-commit@
 let spaceId = '';
 let P = '';
 let Q = '';
-/** 시험이 도중에 실패해도 A의 거래를 닫아 정리 단계가 멈추지 않게 */
-let releaseA: (() => void) | null = null;
 const A = postgres(url, { max: 1, onnotice: () => {} });
 const B = postgres(url, { max: 1, onnotice: () => {} });
 /** 준비·조회 전용(A의 거래가 연결 하나를 잡고 있는 동안에도 읽을 수 있게) */
@@ -65,11 +63,42 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-  releaseA?.();
-  await A.end();
-  await B.end();
-  await C.end();
+  // 연결 종료도 시간 제한 안에서(열린 거래가 남아 있으면 5초 뒤 강제로 닫는다)
+  await Promise.race([Promise.allSettled([A.end({ timeout: 5 }), B.end({ timeout: 5 }), C.end({ timeout: 5 })]), timeLimit(15_000, '연결 종료')]);
 });
+
+// ── 열어 둔 거래를 다루는 도우미(2026-11-20 Master msg_be2140307f7e) ─────────────────────────
+type Decision = 'commit' | 'rollback';
+/** 한 번 열리는 문 */
+function gate<T = void>() {
+  let open!: (v: T) => void;
+  const promise = new Promise<T>((res) => { open = res; });
+  return { promise, open };
+}
+const TX_SETTLE_MS = 5_000;
+function timeLimit(ms: number, what: string) {
+  return new Promise<never>((_, rej) => {
+    const t = setTimeout(() => rej(new Error(`${what}: ${ms}ms 안에 끝나지 않았습니다`)), ms);
+    (t as any).unref?.();
+  });
+}
+/** 준비 신호를 기다리되, 그 전에 거래가 실패하면 그 원래 오류로 곧바로 실패한다(무한 대기 없음). 신호 없이 거래가 끝나도 실패 */
+async function untilSignal(signal: Promise<void>, tx: Promise<unknown>, label: string) {
+  await Promise.race([signal, tx.then(() => { throw new Error(`${label}: 신호 전에 거래가 끝났습니다`); })]);
+}
+/** 열어 둔 거래를 결정(커밋/되돌림)으로 끝내고 시간 제한 안에 결과를 회수한다 — 이미 끝난 거래면 그 결과를 돌려준다 */
+async function settle(decide: (d: Decision) => void, d: Decision, tx: Promise<unknown>, label: string, ms = TX_SETTLE_MS): Promise<'committed' | 'rolled-back'> {
+  decide(d);
+  return Promise.race([tx.then(() => 'committed' as const, () => 'rolled-back' as const), timeLimit(ms, label)]);
+}
+/** 거래 안에서 결정 문을 기다렸다가 되돌림이면 일부러 실패시켜 롤백한다 */
+async function awaitDecision(decision: Promise<Decision>) {
+  if ((await decision) === 'rollback') throw new Error('시험 정리: 되돌림');
+}
+const recordTitle = async (id: string) => {
+  const [r] = await C`SELECT data FROM records WHERE tbl = 'block' AND id = ${id}`;
+  return JSON.stringify(JSON.parse(String(r.data)).properties?.title ?? null);
+};
 
 const latestSnapshotTitle = async (id: string) => {
   const [row] = await C`SELECT data FROM snapshots WHERE page_id = ${id} ORDER BY created_time DESC LIMIT 1`;
@@ -87,36 +116,37 @@ async function change(tx: postgres.Sql | postgres.TransactionSql, id: string, ti
 
 describe('늦게 커밋되는 낮은 변경 번호', () => {
   it('A(낮은 번호)가 B(높은 번호)보다 늦게 커밋돼도 P의 변경을 다음 주기에 버전으로 남긴다', async () => {
-    pages.runIdleSnapshotTick(); // 두 쪽 모두 「내용 같음」 판정(진행 중 거래가 없으면 기억)
+    pages.runIdleSnapshotTick(); // 두 쪽 모두 「내용 같음」
     expect(await latestSnapshotTitle(P)).toContain('쪽 P');
 
-    let commitA!: () => void;
-    const gate = new Promise<void>((res) => { commitA = res; });
-    releaseA = () => commitA();
+    const decision = gate<Decision>();
+    const insertedP = gate();
     let L1 = 0;
-    let inserted!: () => void;
-    const insertedP = new Promise<void>((res) => { inserted = res; });
     const txA = A.begin(async (tx) => {
       L1 = await change(tx, P, '늦게 커밋된 P');
-      inserted();
-      await gate; // 아직 커밋하지 않음
+      insertedP.open();
+      await awaitDecision(decision.promise); // 아직 커밋하지 않음
     });
-    await insertedP;
-    const L2 = await change(B, Q, '먼저 커밋된 Q'); // 자동 커밋
-    expect(L2).toBeGreaterThan(L1);
+    try {
+      await untilSignal(insertedP.promise, txA, 'A의 P 변경');
+      const L2 = await change(B, Q, '먼저 커밋된 Q'); // 자동 커밋
+      expect(L2).toBeGreaterThan(L1);
 
-    pages.runIdleSnapshotTick(); // 이때 보이는 최대 번호는 L2, P의 변경은 안 보임
-    expect(await latestSnapshotTitle(Q)).toContain('먼저 커밋된 Q');
-    expect(await latestSnapshotTitle(P)).toContain('쪽 P');
+      pages.runIdleSnapshotTick(); // 이때 보이는 최대 번호는 L2, P의 변경은 안 보임
+      expect(await latestSnapshotTitle(Q)).toContain('먼저 커밋된 Q');
+      expect(await latestSnapshotTitle(P)).toContain('쪽 P');
 
-    commitA();
-    await txA;
-    const [{ m }] = await C`SELECT MAX(lsn) AS m FROM changes WHERE space_id = ${spaceId}`;
-    expect(Number(m)).toBe(L2); // 최대 번호는 그대로 — 번호만 보면 「변경 없음」으로 보이는 상황
+      expect(await settle(decision.open, 'commit', txA, 'A 커밋')).toBe('committed');
+      const [{ m }] = await C`SELECT MAX(lsn) AS m FROM changes WHERE space_id = ${spaceId}`;
+      expect(Number(m)).toBe(L2); // 최대 번호는 그대로 — 번호만 보면 「변경 없음」으로 보이는 상황
 
-    pages.runIdleSnapshotTick();
-    expect(await latestSnapshotTitle(P)).toContain('늦게 커밋된 P');
+      pages.runIdleSnapshotTick();
+      expect(await latestSnapshotTitle(P)).toContain('늦게 커밋된 P');
+    } finally {
+      await settle(decision.open, 'rollback', txA, 'A 정리'); // 이미 커밋됐으면 그대로, 도중 실패면 되돌림
+    }
   }, 120_000);
+
   it('역순: 거래 번호를 먼저 받은 A가 변경 번호는 나중에 받고 늦게 커밋해도, 그 사이 B가 커밋한 P의 변경과 A의 Q 변경을 모두 버전으로 남긴다', async () => {
     // 실제 편집은 활동 기록을 함께 남긴다 — 이 시험의 직접 SQL 쓰기는 남기지 않으므로 활동·버전 시각을 비교 대상이 되게 다시 맞춘다
     const now = Date.now();
@@ -124,39 +154,99 @@ describe('늦게 커밋되는 낮은 변경 번호', () => {
             data = ((CASE WHEN data IS NULL OR data = '' THEN '{}' ELSE data END)::jsonb || jsonb_build_object('last', ${now - 90_000}::bigint))::text
             WHERE space_id = ${spaceId}`;
     await C`UPDATE snapshots SET created_time = ${now - 120_000} WHERE space_id = ${spaceId}`;
-    // A: 거래를 열고 관련 없는 레코드(공간)부터 써서 거래 번호를 먼저 받는다
-    let commitA2!: () => void;
-    const gate2 = new Promise<void>((res) => { commitA2 = res; });
-    let step!: () => void;
-    const firstWrite = new Promise<void>((res) => { step = res; });
-    let qWrite!: () => void;
-    const allowQ = new Promise<void>((res) => { qWrite = res; });
-    // A가 Q의 변경(레코드 + 변경 기록)을 다 넣었다는 신호 — 고정 시간 기다림 대신(Master msg_129ddc795988)
-    let qInserted!: () => void;
-    const qDone = new Promise<void>((res) => { qInserted = res; });
-    releaseA = () => { qWrite(); commitA2(); };
+    const decision = gate<Decision>();
+    const firstWrite = gate();
+    const allowQ = gate<boolean>();
+    const qDone = gate(); // A가 Q의 변경(레코드 + 변경 기록)을 다 넣었다는 신호 — 고정 시간 기다림 대신
     let LA = 0;
     const txA = A.begin(async (tx) => {
       await tx`UPDATE records SET version = version + 1 WHERE tbl = 'space' AND id = ${spaceId}`; // 거래 번호 발급(변경 번호는 아직)
-      step();
-      await allowQ;
+      firstWrite.open();
+      if (!(await allowQ.promise)) throw new Error('시험 정리: 되돌림');
       LA = await change(tx, Q, '역순 A의 Q');
-      qInserted();
-      await gate2;
+      qDone.open();
+      await awaitDecision(decision.promise);
     });
-    await firstWrite;
-    const LB = await change(B, P, '역순 B의 P'); // B: 거래 번호는 A보다 뒤, 변경 번호는 A보다 앞, 먼저 커밋
-    pages.runIdleSnapshotTick();
-    expect(await latestSnapshotTitle(P)).toContain('역순 B의 P');
-    qWrite();
-    await qDone;
-    expect(LA).toBeGreaterThan(LB);
-    pages.runIdleSnapshotTick(); // A는 아직 커밋 전 — Q의 변경은 안 보임
-    expect(await latestSnapshotTitle(Q)).not.toContain('역순 A의 Q');
-    commitA2();
-    await txA;
-    pages.runIdleSnapshotTick();
-    expect(await latestSnapshotTitle(Q)).toContain('역순 A의 Q');
-    expect(await latestSnapshotTitle(P)).toContain('역순 B의 P');
+    try {
+      await untilSignal(firstWrite.promise, txA, 'A의 첫 쓰기');
+      const LB = await change(B, P, '역순 B의 P'); // B: 거래 번호는 A보다 뒤, 변경 번호는 A보다 앞, 먼저 커밋
+      pages.runIdleSnapshotTick();
+      expect(await latestSnapshotTitle(P)).toContain('역순 B의 P');
+      allowQ.open(true);
+      await untilSignal(qDone.promise, txA, 'A의 Q 변경');
+      expect(LA).toBeGreaterThan(LB);
+      pages.runIdleSnapshotTick(); // A는 아직 커밋 전 — Q의 변경은 안 보임
+      expect(await latestSnapshotTitle(Q)).not.toContain('역순 A의 Q');
+      expect(await settle(decision.open, 'commit', txA, 'A 커밋')).toBe('committed');
+      pages.runIdleSnapshotTick();
+      expect(await latestSnapshotTitle(Q)).toContain('역순 A의 Q');
+      expect(await latestSnapshotTitle(P)).toContain('역순 B의 P');
+    } finally {
+      allowQ.open(false);
+      await settle(decision.open, 'rollback', txA, 'A 정리');
+    }
   }, 120_000);
+});
+
+describe('열어 둔 거래 도우미 — 실패 주입', () => {
+  it('신호 전에 거래가 실패하면 그 원래 오류가 곧바로 드러나고, 거래는 되돌려진다', async () => {
+    const before = await recordTitle(P);
+    const signal = gate();
+    const decision = gate<Decision>();
+    const tx = A.begin(async (t) => {
+      await t`UPDATE records SET data = jsonb_set(data::jsonb, '{properties,title}', '[["주입: 남으면 안 됨"]]'::jsonb)::text WHERE tbl = 'block' AND id = ${P}`;
+      await t`SELECT 1 / 0`; // 일부러 실패
+      signal.open();
+      await awaitDecision(decision.promise);
+    });
+    const t0 = Date.now();
+    await expect(untilSignal(signal.promise, tx, '주입')).rejects.toThrow(/division by zero/);
+    expect(Date.now() - t0).toBeLessThan(TX_SETTLE_MS);
+    expect(await settle(decision.open, 'rollback', tx, '주입 정리')).toBe('rolled-back');
+    expect(await recordTitle(P)).toBe(before);
+    expect((await A`SELECT 1 AS ok`)[0].ok).toBe(1); // 연결은 다시 쓸 수 있다
+  });
+
+  it('거래를 열어 둔 채 시험 본문이 실패해도 finally가 되돌림으로 끝내고, 원래 오류가 그대로 올라온다', async () => {
+    const before = await recordTitle(P);
+    const ready = gate();
+    const decision = gate<Decision>();
+    const tx = A.begin(async (t) => {
+      await t`UPDATE records SET data = jsonb_set(data::jsonb, '{properties,title}', '[["주입: 본문 실패"]]'::jsonb)::text WHERE tbl = 'block' AND id = ${P}`;
+      ready.open();
+      await awaitDecision(decision.promise);
+    });
+    let outcome: string | undefined;
+    let caught: unknown;
+    try {
+      try {
+        await untilSignal(ready.promise, tx, '준비');
+        throw new Error('주입: 시험 본문 실패');
+      } finally {
+        outcome = await settle(decision.open, 'rollback', tx, '본문 실패 정리');
+      }
+    } catch (e) {
+      caught = e;
+    }
+    expect((caught as Error).message).toBe('주입: 시험 본문 실패');
+    expect(outcome).toBe('rolled-back');
+    expect(await recordTitle(P)).toBe(before);
+  });
+
+  it('결정을 받아도 끝나지 않는 거래는 회수 시간 제한으로 실패하고, 연결 종료도 시간 제한 안에 끝난다', async () => {
+    const D = postgres(url, { max: 1, onnotice: () => {} });
+    const ready = gate();
+    const never = new Promise<void>(() => {});
+    const tx = D.begin(async (t) => {
+      await t`SELECT 1`;
+      ready.open();
+      await never; // 결정을 무시하고 붙잡음
+    });
+    tx.catch(() => {}); // 강제 종료 때의 거부는 이 시험이 따로 본다
+    await untilSignal(ready.promise, tx, '준비');
+    await expect(settle(() => {}, 'rollback', tx, '끝나지 않는 거래', 300)).rejects.toThrow(/300ms 안에 끝나지 않았습니다/);
+    const t0 = Date.now();
+    await Promise.race([D.end({ timeout: 1 }), timeLimit(10_000, 'D 종료')]);
+    expect(Date.now() - t0).toBeLessThan(10_000);
+  });
 });
