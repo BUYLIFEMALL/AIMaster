@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { remixDisplayState, DISPLAY_LABEL, FAILED_FALLBACK_MESSAGE } from "../lib/remixDisplayState.ts";
+import { remixDisplayState, DISPLAY_LABEL, FAILED_FALLBACK_MESSAGE, containsInternalMarker } from "../lib/remixDisplayState.ts";
 import { lockValue, insertingValue, LEGACY_LOCK, isAcquirable, CasRejectedError } from "../lib/remixSaveLock.ts";
 import { UNCERTAIN_SAVE_MESSAGE, UNCERTAIN_RETRY_MESSAGE, NEUTRAL_RECHECK_MESSAGE } from "../lib/remixCallbackView.ts";
 import { handleRemixCallback } from "../lib/remixCallbackCore.ts";
@@ -106,5 +106,65 @@ test("흐름이 남긴 행 그대로 — insert 불확실 뒤 행은 미확정, 
     const d = remixDisplayState(mem.row);
     assert.equal(d.kind, kind, JSON.stringify(poll.state));
     assert.ok(d.message === null || !d.message.includes("__"));
+  }
+});
+
+// 내부 표시 공개 방지(2026-11-20 Master msg_b41bd236667e, Mac msg_458ce10a055d)
+test("반례 2 — 선행 공백·접두 문장 뒤의 내부 표시도 실패 문구에서 가림(토큰 포함 전체를 고정 문구로)", () => {
+  for (const em of ["  " + insertingValue("T0", TA), "저장 실패: " + lockValue(TA)]) {
+    const m = remixDisplayState(row("failed", em)).message;
+    assert.equal(m, FAILED_FALLBACK_MESSAGE, JSON.stringify(em));
+    assert.ok(!m.includes(TA) && !m.includes("T0:"));
+  }
+});
+
+test("공백·혼합 형태 회귀 — 탭·줄바꿈·NBSP·폭 없는 문자·전각 밑줄·대문자·밑줄 사이 공백·여러 줄", () => {
+  const forms = [
+    "\t" + LEGACY_LOCK,
+    "\n" + insertingValue("T0", TA),
+    "\u00A0" + lockValue(TA),
+    "\u3000" + insertingValue("T0", TA),
+    "_\u200B_rins__:T0:" + TA,
+    "\uFEFF__syncing__",
+    "\uFF3F\uFF3Frins\uFF3F\uFF3F:T0:" + TA,
+    "__RINS__:T0:" + TA,
+    "_ _rsync_ _:" + TA,
+    "RSYNC__:" + TA,
+    "오류(rsync_ 잠금 " + TA + ")",
+    "Suno 생성에 실패했습니다.\n" + insertingValue("T0", TA),
+    "실패 사유 " + LEGACY_LOCK + " 다시 시도",
+  ];
+  for (const em of forms) {
+    assert.equal(containsInternalMarker(em), true, JSON.stringify(em));
+    assert.equal(remixDisplayState(row("failed", em)).message, FAILED_FALLBACK_MESSAGE, JSON.stringify(em));
+  }
+});
+
+test("정상 사용자용 사유는 그대로 — 밑줄 하나·영문 오류 코드·숫자·괄호", () => {
+  for (const em of ["Suno 생성에 실패했습니다.", "GENERATE_AUDIO_FAILED", "SENSITIVE_WORD_ERROR (금지어)", "file_name 오류", "a_b_c 형식", "가사가 너무 깁니다(5000자)", "곡을 저장하지 못했습니다."]) {
+    assert.equal(containsInternalMarker(em), false, em);
+    assert.equal(remixDisplayState(row("failed", em)).message, em, em);
+  }
+});
+
+test("다른 상태는 영향 없음 — 같은 문구라도 생성 중·미확정·완료 판정 그대로", () => {
+  const mixed = "저장 실패: " + lockValue(TA);
+  assert.deepEqual(pick(remixDisplayState(row("generating", mixed))), ["generating", "생성 중...", true, null, false, false]);
+  assert.deepEqual(pick(remixDisplayState(row("completed", mixed))), ["completed", "완료", false, null, true, false]);
+  assert.equal(remixDisplayState(row("generating", insertingValue("T0", TA))).kind, "save_unknown");
+  // 앞에 공백이 붙은 영속 표시는 정확한 표시가 아니므로 미확정으로 승격하지 않음(행 값은 코드가 정확히 쓴 것만 표시로 인정)
+  assert.equal(remixDisplayState(row("generating", " " + insertingValue("T0", TA))).kind, "generating");
+});
+
+test("규칙별 단독 반례 — 다른 규칙에 걸리지 않는 형태로 각 규칙을 따로 고정", () => {
+  const only = [
+    ["폭 없는 문자만 끼운 밑줄 두 개", "오류 _\u200B_ 발생"],
+    ["밑줄 사이 공백만", "오류 _ _ 발생"],
+    ["표시 이름 대문자만(밑줄 하나)", "잠금 RSYNC_ 상태"],
+    ["표시 이름 섞인 대소문자", "Rins_ 표시"],
+  ];
+  for (const [label, em] of only) {
+    assert.equal(containsInternalMarker(em), true, label);
+    assert.equal(remixDisplayState(row("failed", em)).message, FAILED_FALLBACK_MESSAGE, label);
   }
 });

@@ -37,7 +37,17 @@ export interface RemixDisplay {
   isExtending: boolean;
 }
 
-const isInternal = (s: string) => s.startsWith("__");
+/**
+ * 실패 문구에 내부 표시가 섞였는지(2026-11-20 Master msg_b41bd236667e). 맨 앞만이 아니라 어디에 있어도 — 선행 공백·접두 문장 뒤 포함.
+ * 비교 전 NFKC(전각 밑줄 등 → 보통 글자) + 폭 없는 문자 제거. 걸리면 문구 전체를 고정 문구로 바꾼다(토큰도 함께 사라짐).
+ * 기준: 밑줄 두 개 연속(`__`) · 밑줄 사이 공백(`_ _`) · 알려진 표시 이름 뒤 밑줄(rins_·rsync_·syncing_, 대소문자 무시).
+ * 밑줄 하나만 쓰는 보통 사유(file_name 등)는 그대로 둔다.
+ */
+export function containsInternalMarker(s: string): boolean {
+  const n = s.normalize("NFKC").replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, "");
+  return /__/.test(n) || /_\s+_/.test(n) || /(?:rins|rsync|syncing)\s*_/i.test(n);
+}
+const isInternal = containsInternalMarker;
 
 export function remixDisplayState(row: RemixDisplayInput): RemixDisplay {
   const em = typeof row.error_message === "string" ? row.error_message : null;
