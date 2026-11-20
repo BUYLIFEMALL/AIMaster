@@ -122,6 +122,8 @@ async function gatedRace({ aSql, bSql, roleA = "service_role", roleB = "service_
   const blocked = await poll(`select count(*) from pg_stat_activity b, pg_stat_activity a where b.datname = '${DB}' and a.datname = '${DB}'
       and b.application_name = 'u3_b' and a.application_name = 'u3_a' and b.wait_event_type = 'Lock' and a.pid = any(pg_blocking_pids(b.pid));`, (v) => v === "1", "B가 A에 막힘");
   const whileBlocked = ledger();
+  const waitTypes = q(`select coalesce(string_agg(distinct l.locktype, ','), '-') from pg_locks l join pg_stat_activity b on b.pid = l.pid
+    where b.datname = '${DB}' and b.application_name = 'u3_b' and not l.granted;`);
   q(`insert into public.qa_gate (name) values ('${ga}');`);
   const ra = await a;
   await poll(`select count(*) from pg_stat_activity where datname = '${DB}' and application_name = 'u3_b' and query like '%qa_wait_b%';`, (v) => v === "1", "B 관문 도착");
@@ -129,7 +131,24 @@ async function gatedRace({ aSql, bSql, roleA = "service_role", roleB = "service_
   q(`insert into public.qa_gate (name) values ('${gb}');`);
   const rb = await b;
   const final = ledger();
-  return { a: ra, b: rb, blocked: blocked === "1", baseline, whileBlocked, afterA, final };
+  return { a: ra, b: rb, blocked: blocked === "1", baseline, whileBlocked, afterA, final, waitTypes };
+}
+
+/** 잠금 순서 탐침: X(postgres)가 한 행을 FOR UPDATE로 쥔 채 관문에서 대기 → B가 그 행에서 막힘을 확인 →
+ *  다른 행들을 NOWAIT로 잠가 보아 B가 「이미 잡은 행」(탐침 실패)과 「아직 안 잡은 행」(탐침 성공)을 가른다 → 관문을 열고 B 결과를 돌려준다. */
+async function lockOrderProbe({ holdSql, bSql, probes }) {
+  const n = ++gateSeq, gx = `x${n}`;
+  const x = session(`set application_name = 'u3_x';\nbegin;\n${holdSql}\n/* qa_wait_x */ do $g$ begin while not exists (select 1 from public.qa_gate where name = '${gx}') loop perform pg_sleep(0.02); end loop; end $g$;\ncommit;`);
+  await poll(`select count(*) from pg_stat_activity where datname = '${DB}' and application_name = 'u3_x' and query like '%qa_wait_x%';`, (v) => v === "1", "X 관문 도착");
+  const b = session(`set application_name = 'u3_b';\nset role service_role;\n${bSql}`);
+  await poll(`select count(*) from pg_stat_activity b, pg_stat_activity x where b.datname = '${DB}' and x.datname = '${DB}'
+      and b.application_name = 'u3_b' and x.application_name = 'u3_x' and b.wait_event_type = 'Lock' and x.pid = any(pg_blocking_pids(b.pid));`, (v) => v === "1", "B가 X에 막힘");
+  const held = {};
+  for (const [label, table, id] of probes) held[label] = !run(`begin;\nselect 1 from public.${table} where ${table === "aif_member_exec_state" ? "user_id" : "id"} = '${id}' for update nowait;\nrollback;`).ok;
+  q(`insert into public.qa_gate (name) values ('${gx}');`);
+  const rx = await x, rb = await b;
+  assert.equal(rx.ok, true, rx.err); assert.equal(rb.ok, true, rb.err);
+  return { held, b: rb };
 }
 const delta = (from, to) => { const f = from.split(/[|/]/).map(Number), t = to.split(/[|/]/).map(Number); return t.map((x, i) => x - f[i]).join(","); };
 // 순서: 근거 총/소비, 후속 줄 총/enqueued, outbox 총/소비, 단계 총/완료, 예약 총/reserved
@@ -356,6 +375,7 @@ test("두 연결 W01 경계: W01 만료가 먼저 자산 잠금을 잡으면 완
   q(`update storage.objects set created_at = now() - interval '40 days' where id = '${a1.obj}';`);
   const r1 = await gatedRace({ aSql: `select public.aif_asset_expire('${a1.id}', '${m}');`, bSql: `select public.aif_w02_complete_step('${m}', '${c1.step}', 1, ${c1.tok});` });
   assert.equal(r1.a.ok, true, r1.a.err); assert.equal(r1.b.ok, true, r1.b.err); assert.equal(r1.blocked, true);
+  assert.equal(r1.waitTypes, "advisory", "완료가 W01 advisory 경계에서 기다리지 않았습니다");
   assert.equal(q(`select state from public.aif_assets where id = '${a1.id}';`), "expired");
   assert.equal(firstJson(r1.b.out).code, "ASSET_NOT_READY");
   assert.equal(r1.final, r1.afterA);
@@ -365,8 +385,53 @@ test("두 연결 W01 경계: W01 만료가 먼저 자산 잠금을 잡으면 완
   q(`update storage.objects set created_at = now() - interval '40 days' where id = '${a2.obj}';`);
   const r2 = await gatedRace({ aSql: `select public.aif_w02_complete_step('${m}', '${c2.step}', 1, ${c2.tok});`, bSql: `select public.aif_asset_expire('${a2.id}', '${m}');` });
   assert.equal(r2.a.ok, true, r2.a.err); assert.equal(r2.b.ok, true, r2.b.err); assert.equal(r2.blocked, true);
+  assert.equal(r2.waitTypes, "advisory", "W01 만료가 advisory 경계에서 기다리지 않았습니다");
   assert.equal(firstJson(r2.a.out).ok, true);
   assert.equal(jobView(c2.job), "img:completed|cap:pending:-,vid:pending:-");
+  // 관찰 기록(W01 보관 정책은 바꾸지 않음): 완료 뒤에 진행된 W01 만료는 W01 규칙대로 자산을 expired·삭제 예약으로 만든다 — 결과 연결은 보관 연장이 아니다.
+  //   W01 aif_asset_expire는 만료 때 'expired'를 돌려주고, 삭제 예약 행이 없으면 'cancelled' 상태로 하나 만든다(W01 본문 그대로).
+  assert.deepEqual(lines(r2.b.out), ["expired"]);
+  assert.equal(q(`select a.state || ':' || coalesce((select d.state from public.aif_asset_deletions d where d.asset_id = a.id), '-') from public.aif_assets a where a.id = '${a2.id}';`), "expired:cancelled");
+  assert.deepEqual(lines(r1.a.out), ["expired"]);
+  assert.equal(q(`select result_asset_id from public.aif_job_steps where id = '${c2.step}';`), a2.id);
+});
+
+// ── 공통 잠금 순서 실측(A2) ──
+test("잠금 순서 — 소비: 원천 단계에서 막히면 회원·작업은 이미 잡았고 후속 줄·outbox는 아직 / 후속 줄에서 막히면 원천 단계까지 잡았고 outbox는 아직 / outbox에서 막히면 후속 줄까지 잡음", SKIP, async () => {
+  const m = newMember(), ctx = authorizedStep(m);
+  mint(ctx, m, readyAsset(m).id); complete(m, ctx);
+  const [evCap, evVid] = eventsOf(ctx.job);
+  const ids = (ev) => q(`select f.id || '|' || o.id || '|' || f.source_step_id from public.aif_outbox o join public.aif_followups f on f.id = o.followup_id where o.event_key = '${ev}';`).split("|");
+  const [fV, oV, src] = ids(evVid);
+  const bSql = `select public.aif_w02_consume_outbox('${m}', '${evVid}');`;
+  const probes = (f, o) => [["member", "aif_member_exec_state", m], ["job", "aif_jobs", ctx.job], ["source", "aif_job_steps", src], ["followup", "aif_followups", f], ["outbox", "aif_outbox", o]];
+  const p1 = await lockOrderProbe({ holdSql: `select 1 from public.aif_job_steps where id = '${src}' for update;`, bSql, probes: probes(fV, oV).filter(([l]) => l !== "source") });
+  assert.deepEqual(p1.held, { member: true, job: true, followup: false, outbox: false });
+  assert.equal(firstJson(p1.b.out).state, "enqueued");
+  const [fC, oC] = ids(evCap);
+  const bCap = `select public.aif_w02_consume_outbox('${m}', '${evCap}');`;
+  const p2 = await lockOrderProbe({ holdSql: `select 1 from public.aif_followups where id = '${fC}' for update;`, bSql: bCap, probes: probes(fC, oC).filter(([l]) => l !== "followup") });
+  assert.deepEqual(p2.held, { member: true, job: true, source: true, outbox: false });
+  // outbox에서 막힘: 같은 이벤트를 다시 소비(재전달) — 후속 줄까지 잡은 뒤 outbox에서 대기
+  const p3 = await lockOrderProbe({ holdSql: `select 1 from public.aif_outbox where id = '${oC}' for update;`, bSql: bCap, probes: probes(fC, oC).filter(([l]) => l !== "outbox") });
+  assert.deepEqual(p3.held, { member: true, job: true, source: true, followup: true });
+  assert.equal(firstJson(p3.b.out).terminal, true);
+});
+
+test("잠금 순서 — 이어서 진행·재판단: 원천 단계에서 막히면 회원·작업은 이미 잡았고 후속 줄은 아직 / 후속 줄에서 막히면 원천 단계까지 잡음", SKIP, async () => {
+  for (const holdAt of ["source", "followup"]) {
+    const m = newMember(), ctx = authorizedStep(m);
+    mint(ctx, m, readyAsset(m).id); complete(m, ctx);
+    call("member_pause", `'${m}'`); call("member_resume", `'${m}'`);
+    const fs = lines(q(`select id from public.aif_followups where job_id = '${ctx.job}' order by id;`));
+    const src = ctx.step;
+    const holdSql = holdAt === "source" ? `select 1 from public.aif_job_steps where id = '${src}' for update;` : `select 1 from public.aif_followups where id = '${fs[0]}' for update;`;
+    const probes = [["member", "aif_member_exec_state", m], ["job", "aif_jobs", ctx.job], ...(holdAt === "source" ? [["followup", "aif_followups", fs[0]]] : [["source", "aif_job_steps", src]])];
+    const p = await lockOrderProbe({ holdSql, bSql: `select public.aif_w02_job_resume_and_reevaluate('${m}', '${ctx.job}', 0);`, probes });
+    if (holdAt === "source") assert.deepEqual(p.held, { member: true, job: true, followup: false });
+    else assert.deepEqual(p.held, { member: true, job: true, source: true });
+    assert.equal(firstJson(p.b.out).enqueued, 2);
+  }
 });
 
 test("두 연결 중지↔완료: 중지 먼저 → 완료는 회원 행에서 막힌 뒤 LATE_RESULT_DEFERRED(효과 0) / 완료 먼저 → 중지는 막혔다가 hold 0, 이후 소비는 blocked_policy(paused)", SKIP, async () => {
@@ -430,11 +495,19 @@ test("U3 원복: U3 행이 있으면 거절 / 트랜잭션 밖이면 LOCK에서 
   assert.equal(shape(), applied);
   // U3 흔적이 있는 작업만 지운다(연쇄로 단계·근거·후속·outbox·예약·재개 기록). 그 밖의 U1·U2 작업은 남긴다.
   const keepM = newMember(), keep = authorizedStep(keepM);
+  // 남기는 작업에 U1 재개 기록을 만든다(중지 → 재개 → 이어서 진행)
+  call("member_pause", `'${keepM}'`); call("member_resume", `'${keepM}'`);
+  assert.equal(call("job_resume", `'${keepM}', '${keep.job}', 0`).changed, true);
   q(`delete from public.aif_jobs where id in (select job_id from public.aif_completion_evidence union select job_id from public.aif_followups union select job_id from public.aif_job_steps where completed_at is not null) and id <> '${keep.job}';`);
-  const rest = q(`select (select count(*) from public.aif_jobs) || '/' || (select count(*) from public.aif_job_steps) || '/' || (select count(*) from public.aif_budget_entries) || '/' || (select count(*) from public.aif_preflights)
-    || '|' || (select string_agg(id::text || ':' || status || ':' || fencing_token, ',' order by id) from public.aif_job_steps);`);
+  const restSql = `select (select count(*) from public.aif_jobs) || '/' || (select count(*) from public.aif_job_steps) || '/' || (select count(*) from public.aif_budget_entries) || '/' || (select count(*) from public.aif_preflights)
+    || '|' || (select string_agg(id::text || ':' || status || ':' || fencing_token || ':' || coalesce(hold_reason, '-'), ',' order by id) from public.aif_job_steps)
+    || '|' || coalesce((select string_agg(job_id::text || ':' || seq || ':' || generation || ':' || consent_version, ',' order by job_id, seq) from public.aif_job_resumes), '-')
+    || '|' || (select string_agg(id::text || ':' || user_id || ':' || kind || ':' || state || ':' || coalesce(object_id::text, '-') || ':' || bytes, ',' order by id) from public.aif_assets)
+    || '|' || coalesce((select string_agg(asset_id::text || ':' || state || ':' || path, ',' order by asset_id) from public.aif_asset_deletions), '-');`;
+  const rest = q(restSql);
+  assert.match(rest.split("|")[2], /:1:/, "남긴 작업의 재개 기록이 없습니다");
+  assert.ok(Number(q(`select count(*) from public.aif_assets;`)) > 5 && Number(q(`select count(*) from public.aif_asset_deletions;`)) >= 1, "W01 자산·삭제 행이 비교 대상에 있어야 합니다");
   q(`begin;\n${ROLLBACK}\ncommit;`);
   assert.equal(shape(), PRE_U3);
-  assert.equal(q(`select (select count(*) from public.aif_jobs) || '/' || (select count(*) from public.aif_job_steps) || '/' || (select count(*) from public.aif_budget_entries) || '/' || (select count(*) from public.aif_preflights)
-    || '|' || (select string_agg(id::text || ':' || status || ':' || fencing_token, ',' order by id) from public.aif_job_steps);`), rest);
+  assert.equal(q(restSql), rest, "원복이 U1·U2·W01 행 값을 바꿨습니다");
 });

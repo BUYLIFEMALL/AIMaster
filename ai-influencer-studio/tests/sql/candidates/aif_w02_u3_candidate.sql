@@ -11,8 +11,13 @@
 --     아니면 LATE_RESULT_DEFERRED로 무변경 — 늦은 결과 회수는 U5) → W01과 같은 직렬화 경계(advisory aif_user → aif_asset) 안에서 자산 확인
 --     (같은 회원·generated·ready·진행 중 삭제 없음) → 한 트랜잭션으로 단계 completed·결과 자산 연결·근거 소비·계획상 자식마다 후속 줄 1 + outbox 1.
 --     예약(budget entry)은 reserved 그대로(비용 전이는 U5).
---   판단(E0·E1·E2·E3·E4·E5, 검수 E2b는 U4) = 회원 share → 작업 update → 원천 단계 share → 후속 줄 update → (E5) 후속 단계 삽입.
---   outbox 소비·「이어서 진행」 재판단은 같은 판단 함수를 같은 잠금 순서로 부른다. 후속 단계는 (job, step_key, attempt 1) 유일 — 충돌이면 연결.
+--   공통 잠금 순서(A2 — 모든 진입점이 실제로 이 순서로 잡는다):
+--     회원 실행 정책 행(share) → 작업 행(update) → 원천 단계 행(step id 오름차순; 완료는 update, 판단은 share) → 후속 줄(followup id 오름차순, update)
+--     → outbox 행(id 오름차순, update) → (E5) 새 후속 단계 삽입.
+--     완료만 단계 뒤에 근거 행(update) → W01 경계(advisory aif_user → aif_asset → 자산 share)를 잡고, 그 뒤 새 후속 줄·outbox를 **삽입**한다(기존 행 잠금 아님).
+--   판단 함수(E0·E1·E2·E3·E4·E5, 검수 E2b는 U4)는 스스로 잠그지 않는다 — 호출자(소비·재판단)가 위 순서로 모두 잡은 뒤 같은 트랜잭션에서 부른다.
+--   잠그기 전에 읽은 값(outbox → 후속 줄 → 작업)은 잠근 뒤 다시 읽어 확인한다(바뀌었으면 무변경 거절).
+--   후속 단계는 (job, step_key, attempt 1) 유일 — 충돌이면 연결.
 --   필수 입력 NULL은 INVALID_INPUT, 업무 거절은 jsonb {ok:false, code}, 모두 무변경. 결정 시각은 잠금 뒤 clock_timestamp().
 
 alter table public.aif_job_steps
@@ -76,13 +81,13 @@ alter table public.aif_followups enable row level security;
 alter table public.aif_outbox enable row level security;
 revoke all on public.aif_completion_evidence, public.aif_followups, public.aif_outbox from public, anon, authenticated, service_role;
 
--- 내부: 후속 줄 하나 판단(E0~E5). 호출자가 회원 행(share)과 작업 행(update)을 이미 잡고 있어야 한다.
+-- 내부: 후속 줄 하나 판단(E0~E5). 잠그지 않는다 — 호출자가 공통 순서로 회원(share)·작업(update)·원천 단계(share)·후속 줄(update)을 이미 잡고 있어야 한다.
 create function public.aif_w02_judge_followup(p_followup uuid) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare f public.aif_followups; j public.aif_jobs; m public.aif_member_exec_state; s public.aif_job_steps; v_latest integer;
         v_gate_gen integer; e jsonb; v_down uuid;
 begin
-  select * into f from public.aif_followups where id = p_followup for update;
+  select * into f from public.aif_followups where id = p_followup;
   if f.id is null then return jsonb_build_object('state', null, 'code', 'NOT_FOUND'); end if;
   -- E0
   if f.state in ('enqueued', 'denied') then
@@ -90,7 +95,7 @@ begin
   end if;
   select * into j from public.aif_jobs where id = f.job_id;
   select * into m from public.aif_member_exec_state where user_id = f.user_id;
-  select * into s from public.aif_job_steps where id = f.source_step_id for share;
+  select * into s from public.aif_job_steps where id = f.source_step_id;
   select max(attempt) into v_latest from public.aif_job_steps where job_id = f.job_id and step_key = f.source_step_key;
   -- E1
   if s.attempt <> v_latest or s.status <> 'completed' then
@@ -200,17 +205,28 @@ end $$;
 
 create function public.aif_w02_consume_outbox(p_user uuid, p_event_key text) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare o public.aif_outbox; v_job uuid; m public.aif_member_exec_state; j public.aif_jobs; r jsonb; v_already boolean;
+declare o public.aif_outbox; o2 public.aif_outbox; v_job uuid; v_src uuid; m public.aif_member_exec_state; j public.aif_jobs;
+        f public.aif_followups; r jsonb; v_already boolean;
 begin
   if p_user is null or p_event_key is null then return jsonb_build_object('ok', false, 'code', 'INVALID_INPUT'); end if;
+  -- 잠그기 전 조회(나중에 다시 확인)
   select * into o from public.aif_outbox where event_key = p_event_key;
   if o.id is null or o.user_id <> p_user then return jsonb_build_object('ok', false, 'code', 'NOT_FOUND'); end if;
-  select job_id into v_job from public.aif_followups where id = o.followup_id;
+  select job_id, source_step_id into v_job, v_src from public.aif_followups where id = o.followup_id;
+  -- 공통 순서: 회원 → 작업 → 원천 단계 → 후속 줄 → outbox
   select * into m from public.aif_member_exec_state where user_id = p_user for share;
   if not found then return jsonb_build_object('ok', false, 'code', 'NOT_FOUND'); end if;
   select * into j from public.aif_jobs where id = v_job for update;
   if not found or j.user_id <> p_user then return jsonb_build_object('ok', false, 'code', 'NOT_FOUND'); end if;
-  select * into o from public.aif_outbox where id = o.id for update;
+  perform 1 from public.aif_job_steps where id = v_src for share;
+  select * into f from public.aif_followups where id = o.followup_id for update;
+  select * into o2 from public.aif_outbox where id = o.id for update;
+  -- 잠근 뒤 다시 확인
+  if f.id is null or f.job_id <> j.id or f.user_id <> p_user or f.source_step_id <> v_src
+     or o2.id is null or o2.followup_id <> f.id or o2.event_key <> p_event_key or o2.user_id <> p_user then
+    return jsonb_build_object('ok', false, 'code', 'NOT_FOUND');
+  end if;
+  o := o2;
   v_already := o.consumed_at is not null;
   if not v_already then update public.aif_outbox set consumed_at = clock_timestamp() where id = o.id; end if;
   r := public.aif_w02_judge_followup(o.followup_id);
@@ -226,6 +242,9 @@ begin
   r := public.aif_w02_job_resume(p_user, p_job, p_expected_revision);   -- 회원 share → 작업 update(U1 잠금 순서)
   if not (r->>'ok')::boolean then return r; end if;
   select pause_generation into v_gen from public.aif_member_exec_state where user_id = p_user;
+  -- 공통 순서: (회원·작업은 위에서) → 원천 단계(id 순, share) → 후속 줄(id 순, update)
+  perform 1 from public.aif_job_steps where id in (select source_step_id from public.aif_followups where job_id = p_job) order by id for share;
+  perform 1 from public.aif_followups where job_id = p_job order by id for update;
   for f in select id from public.aif_followups where job_id = p_job and state in ('pending', 'blocked_policy') order by id loop
     update public.aif_followups set approved_generation = v_gen, updated_at = clock_timestamp() where id = f.id;
     x := public.aif_w02_judge_followup(f.id);
