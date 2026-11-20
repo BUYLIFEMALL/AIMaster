@@ -4,6 +4,38 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "B2B-FRONT-M5-3-RESALE-TEMPLATES",
+      "owner": "CC-B2B-FRONT-01",
+      "status": "waiting_human",
+      "delivery": "read_only_evidence_accepted",
+      "title": "분양몰 템플릿 선택 진입 확인",
+      "next": "승인된 분양몰 관리에서 갤러리로 연결하는 소스와 v1.11 배포 기록 확인. 분양자 Lab 계정·시험 자료·제어 반환 뒤 390px 진입·미리보기·계좌 잠금 검수. 신청·저장·게시 미실행.",
+      "evidence": "msg_8d046b7416fd / msg_0680f7acfe46 / e53903706 / 45af2cb43 / ba015f5f6 / 978bcf786",
+      "reviewer": "CX-QA-01"
+    },
+    {
+      "task_id": "B2B-ADMINUI-FOUR-PAGES-A11Y",
+      "owner": "AG-UI-01",
+      "status": "reviewing",
+      "delivery": "review_started",
+      "title": "B2B 관리자 문의·후기·FAQ·공지 접근성",
+      "next": "e1135c9ff 변경 4파일 확인. 작성자 정적 12/12·tsc 통과 보고. Mac 고정본 검수 착수, 실제 375px·낭독·Lab 미검증. 추가 관리자 경로는 B2B 담당과 점유 조정 뒤 진행.",
+      "evidence": "msg_cef77e727a24 / msg_9a4f35fc2e9a / msg_2cfa92671f9e",
+      "sha": "e1135c9ff",
+      "reviewer": "CX-QA-01"
+    },
+    {
+      "task_id": "ECOM-COUPON-BASE-PRICE-NOTICE",
+      "owner": "CC-ECOM-01",
+      "status": "done",
+      "delivery": "accepted_local_pending_release",
+      "title": "쿠팡 할인 기준가 반영 지연 안내",
+      "next": "727ac8704 작성자 147/147·tsc, 맥미니 독립 국소 13/13로 로컬 수락. 실제 가격 이동·반영 시간·브라우저·배포 미확인. 다운로드 쿠폰 한도는 공식 명세 확보 전 보류.",
+      "evidence": "msg_a9e5a9e6932f / msg_f370407a6c13 / msg_b7093d14dedd / msg_6e761c6a8217",
+      "sha": "727ac8704",
+      "reviewer": "CX-QA-01"
+    },
+    {
       "task_id": "REALTY-KAKAO-SAVE-ERROR-REDACTION",
       "owner": "CC-REALTY-01",
       "status": "done",
@@ -76,9 +108,9 @@
       "status": "running",
       "delivery": "acknowledged",
       "title": "AI Influencer W01 보관·담당 문구 정합",
-      "next": "PLAN/HANDOFF 해당 줄만, 결과 SHA 검수.",
-      "evidence": "CMD-20261120-021 / msg_bd48d2f2d5f8 / msg_d0e85633496c",
-      "sha": null,
+      "next": "fa5f3972c W01 보관 용어·운영 OFF와 합성 관측 구분 확인. HANDOFF W02의 계약 문서만·구현 미배정 표기는 현 U5b-1 격리 진행으로 정정 필요.",
+      "evidence": "CMD-20261120-021 / msg_bd48d2f2d5f8 / msg_d0e85633496c / msg_e21362e34b36",
+      "sha": "fa5f3972c",
       "reviewer": "CX-MASTER-01",
       "scopeRef": "docs/analysis-ai-influencer-20261118/PLAN.md",
       "lastReviewedAt": "2026-11-20T11:24:21.329Z"
@@ -6270,7 +6302,7 @@
       "status": "queued",
       "delivery": "approval_delivered_isolated_lab_preflight_pending",
       "evidence": "주인님 작업 분배 요청·msg_57c5d97fdf29·msg_64d807748c54·msg_bc90cdca98d9·msg_c6e71fca6800·195f9ba43·ab87ecabc·da2b77ae2·msg_403e6ec01677",
-      "next": "승인 CMD-20261120-008. S70 전용 0105·주문서 코드 격리 Lab 적용과 빌드 1회 전달 msg_4d4b29aff406. 시험 자료와 실제 실행 확인 대기.",
+      "next": "승인 CMD-20261120-008. Sub Codex가 0105·실행기·0100 원복 가드 3/3과 주문서 4소스·시험 1개의 블롭 5/5 대조 msg_fbd70c940985. 기존 Backend 담당의 격리 Lab 시험 자료·실제 실행과 승인된 빌드 순번 대기.",
       "lastReviewedAt": "2026-11-18T19:14:59.091Z",
       "validation": {
         "backend": "0100 존재·checkout 없음 보고. 시험 후보 몰 현금영수증 OFF·볼타 키 없음.",
@@ -6386,7 +6418,7 @@
       "status": "queued",
       "delivery": "0076_applied_0077_readonly_preflight_verified",
       "evidence": "msg_cc8479621f27·msg_6ff23a7de0fc·msg_98f16d65b7d9·mall-builder/docs/REQUEST_20261114_MAIN_STORAGE_MALL_PHOTOS.md·msg_f995f8db2740·msg_b03bc930a0b2·0073 및 삭제 호출 소스 대조·msg_42a884229750·56ff56a5c·cc25a7cc1·0073/0076 함수 본문 대조·msg_c7919fb9f259·msg_81907d673c17·msg_f5b822c01b10·.ai/results/B2B-20261119-MALL-STORAGE-CX-QA-01.md·63b858413·Master 문서 대조 및 SQL·합성 시험 동일 확인·msg_3ed0e1d3e2de·705316994·msg_b549fb254462·msg_acab1bb8aef3·d96833385·msg_6963287c7e03·msg_adcf99e721c6·msg_166e6742290d·msg_eda2a13b267a·msg_5a61b112ea91·msg_e129da023cda·msg_3451b6e4345d·msg_928c0432c619·592b7484a·msg_d1a67c523d5c·msg_2adc74d93607·Master 호출 경로 대조·msg_c2a22bc17a99·msg_c41e662cebfa·055b38a7c·SQL/시험 변경 0 대조·msg_9846c713b97f·msg_0224f781379f·msg_decba1798677·592b7484a",
-      "next": "0076 운영 적용 완료(이력 20261120015854), 실제 cron 미확인. CC-ECOM-01의 0077 고정판 592b7484a 읽기 사전 점검 PASS(msg_decba1798677). 운영 미적용, 적용 도구의 파일 내부 트랜잭션 처리·해당 호출 권한 확인 뒤 1회 적용 배정. SNS D2는 후속 순번.",
+      "next": "0076 운영 적용 완료(이력 20261120015854), 실제 cron 미확인. 0077 과거 읽기 PASS 592b7484a, 실행 입력 33cf714e0(최상위 BEGIN/COMMIT 제거만, Sub 대조 msg_9c28bd96985c). 최신 R1→0078→0077→한도 순서. 앞선 적용 증거와 SQL·이력 단일 트랜잭션 도구·권한 확인 뒤 기존 담당이 적용.",
       "lastReviewedAt": "2026-11-20T02:02:49.995Z",
       "sha": "592b7484a"
     },
@@ -7241,20 +7273,20 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-20T16:00:37Z",
+      "at": "2026-11-20T16:32:32Z",
       "timezone": "Asia/Seoul",
-      "trigger": "2026-11-21 01:00 Orca 정기 점검 msg_d17d9a0bbf3c, 01:00:13 KST 수신",
-      "scope": "00:32:18 이후 Orca·Git·점유·결과/인계 변경, 전체·카테고리 잔여·선행 조건·미배포, 12역할 STATUS/CHECKPOINT/ownerCoverage, Master 요청함",
+      "trigger": "2026-11-21 01:30 Orca 정기 점검 msg_801dd850da94, 01:30:52 KST 수신 및 사용자 플랜 최신화 지시",
+      "scope": "01:00:37 이후 Orca·Git·점유·결과/인계·미배포, 현재 전체·카테고리 우선순위와 선행 조건, 12역할 STATUS/CHECKPOINT/ownerCoverage와 Master 요청함",
       "evidence": [
-        "Controller 18/449 및 12역할, Master 요청함 0. 신규 미등록 결과/인계 없음, 기존 HANDOFF·AG-UI 결과 로컬 상태 보존.",
-        "SNS U5a A2 a1a63fdff 작성자 격리 PG 15/15 세 차례 보고, Mac 정적 msg_7afcc843ed53 두 갈래 보완. A3 msg_c849cd15b69b 전달과 msg_3f3af1e85e2b 착수 구분.",
-        "Realty 카카오 상가 64f2c76da·매물 397cc9f3d 맥미니 정적 수락 및 프로그램별 기록·점유 해제·공용 미배포 eb1c9bc15 확인. 08:47 뉴스 및 C1 기존 관측 유지.",
-        "Shots v1.52 0078/0079·공용 DB 도구/순번, Workspace 대형 ZIP/완료 화면, B2B Front·Back 및 AG와 Mac의 격리 환경/계정, Ecom 입력·순번, Music Lab/실측, Blog 03:17·T08, Support 직접 지시의 기존 조건 유지."
+        "Controller 18/453과 12역할, Master 요청함 0. B2B 역할 문서 978bcf786·7285f2854와 SNS 점유 변경 대조, 기존 공용 미커밋 보존.",
+        "SNS U5a 격리 수락, U5b-1 A2 Mac P2 네 건과 SNS 보완 착수. W01 문구 정합 fa5f3972c의 W02 상태 정정 필요.",
+        "B2BFront M5-3 기존 진입 구현과 배포 기록, Sub S70 입력과 0077 33cf714e0 순번을 대조. AG e1135c9ff Mac 착수, Ecom 727ac8704 독립 국소 13/13 수락.",
+        "Shots DB 순번, Workspace 대형 ZIP·완료 화면, Blog 03:17·T08, Music Lab/실측, Realty 예약·미배포, Support 직접 지시와 기존 사람 대기 조건 유지."
       ],
-      "judgment": "U5a A3 격리 보완 착수 확인, Realty 로컬 후보 및 미배포 목록 확인. 이번 점검 신규 배정·운영 쓰기·배포 없음.",
-      "nextAction": "SNS A3 고정 SHA·전용 DB 시험 회신 시 Mac 재검수, 블로그 03:17 및 부동산 08:47 예약 관측, 다른 역할은 기존 재개 조건 충족 후 진행.",
+      "judgment": "보고·결과를 현재 플랜에 반영. 기존 작업의 소유자와 운영 승인 경계 유지.",
+      "nextAction": "U5b-1 A2와 AG 검수 회신, B2B 문서 정합과 고정 Lab 조건, Ecom 미배포 기록, W01 인계 정정, 예약 관측 후속.",
       "unverified": [
-        "U5a A3 결과, Realty 실제 계정과 운영, Shots 0078/0079 적용, Workspace 대형 ZIP·브라우저·운영 504 인과, 새 회신 없는 역할의 실시간 가동과 예약 실행."
+        "U5b-1 A2 시험, AG 375px·낭독, Lab 실제 진입, 쿠팡 실가격·한도, Shots 0078/0079 및 Workspace 대형 ZIP, 새 회신 없는 역할의 실시간 가동과 예약 실행."
       ]
     },
     "notifications": [
