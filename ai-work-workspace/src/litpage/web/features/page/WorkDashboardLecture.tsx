@@ -1,6 +1,6 @@
 // 업무 현황판의 강의 일정 달력 — 2026-11-21 WS-LECTURE-DASHBOARD-LOCAL(PLAN_20261120_NOTION_LECTURE_IMPORT §7).
 // 회원 본인의 업무 현황판(PageView의 isWorkDashboard — 공개 보기·옆 미리보기 제외)에서만 그린다.
-// 서버 workInboxDashboardLecture: status(쓰기 0)로 「강의 표가 있는가·이미 붙었는가·고칠 수 있는가」를 받고,
+// 서버 workInboxDashboardLectureStatus(읽기 전용 명령, 쓰기 0)로 「강의 표가 있는가·이미 붙었는가·고칠 수 있는가」를 받고,
 //  · 강의 표 없음 → 「강의 일정 가져오기」(기존 가져오기 창을 강의 일정 타일로 연다)
 //  · 표 있음·아직 안 붙음 → 「오른쪽에 강의 일정 달력 넣기」(누를 때만, 서버가 잠근 뒤 한 번만 붙인다)
 //  · 이미 붙음(새 두 단에 처음부터 있던 것 포함) → 아무것도 그리지 않는다
@@ -24,7 +24,7 @@ export function WorkDashboardLecture({ pageId }: { pageId: string }) {
 
   const check = useCallback(async () => {
     try {
-      const s = await api<Status>('workInboxDashboardLecture', { pageId, action: 'status' });
+      const s = await api<Status>('workInboxDashboardLectureStatus', { pageId });
       if (alive.current) setStatus(s);
     } catch {
       // 상태를 못 받으면 버튼을 그리지 않는다(실수로 두 번 붙이지 않게) — 다음 확인 때 다시
@@ -51,7 +51,7 @@ export function WorkDashboardLecture({ pageId }: { pageId: string }) {
     setBusy(true);
     setError(null);
     try {
-      const r = await api<{ added: boolean; blockId: string; recordMap?: any }>('workInboxDashboardLecture', { pageId, action: 'add' });
+      const r = await api<{ added: boolean; blockId: string; recordMap?: any }>('workInboxDashboardLecture', { pageId });
       if (r?.recordMap) records.mergeRecordMap(r.recordMap);
       await check();
     } catch (e: any) {

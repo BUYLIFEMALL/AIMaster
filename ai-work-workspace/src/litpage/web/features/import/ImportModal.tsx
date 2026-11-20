@@ -25,7 +25,8 @@ interface ImportIntent {
 
 export const useImportIntent = create<ImportIntent>(() => ({ seq: 0 }));
 
-const KINDS = new Set<ImportKind>(['csv', 'pdf', 'markdown', 'html', 'word', 'zip', 'asana', 'confluence', 'trello', 'workflowy', 'evernote', 'jira', 'monday', 'quip', 'gdocs']);
+// 2026-11-21 WS-LECTURE-DASHBOARD-LOCAL A2(Mac P2-1): 'lecture' = 「강의 일정」 타일(업무 현황판의 「강의 일정 가져오기」 버튼이 연다)
+const KINDS = new Set<ImportKind>(['csv', 'lecture', 'pdf', 'markdown', 'html', 'word', 'zip', 'asana', 'confluence', 'trello', 'workflowy', 'evernote', 'jira', 'monday', 'quip', 'gdocs']);
 // slash kinds (editor/slashItems.ts IMPORTS) → tiles; Dropbox Paper documents come in as Word / Markdown downloads
 const ALIASES: Record<string, ImportKind> = {
   text: 'markdown', md: 'markdown', txt: 'markdown', docx: 'word', google_docs: 'gdocs', 'google docs': 'gdocs', googledocs: 'gdocs',

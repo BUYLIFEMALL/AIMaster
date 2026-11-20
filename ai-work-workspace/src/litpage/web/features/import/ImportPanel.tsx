@@ -21,7 +21,7 @@ import '../templates/icons.tsx';
 import './import.css';
 
 type SourceKind = 'any' | 'csv' | 'lecture' | 'pdf' | 'markdown' | 'html' | 'word' | 'thirdparty';
-export type ImportKind = 'csv' | 'pdf' | 'markdown' | 'html' | 'word' | 'zip' | 'asana' | 'confluence' | 'trello' | 'workflowy' | 'evernote' | 'jira' | 'monday' | 'quip' | 'gdocs';
+export type ImportKind = 'csv' | 'lecture' | 'pdf' | 'markdown' | 'html' | 'word' | 'zip' | 'asana' | 'confluence' | 'trello' | 'workflowy' | 'evernote' | 'jira' | 'monday' | 'quip' | 'gdocs';
 
 interface Source {
   id: string;

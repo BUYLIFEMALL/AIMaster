@@ -289,15 +289,25 @@ export const workInboxHandlers: Record<string, Handler> = {
     });
   },
 
-  /** 2026-11-21 업무 현황판의 강의 일정 달력(PLAN_20261120_NOTION_LECTURE_IMPORT §7). 이 회원의 현황판에서만.
-   *  action "status"(기본, 쓰기 0): 강의 표가 있는지·이미 붙었는지·편집할 수 있는지 / "add": 회원이 누를 때 한 번 붙인다(멱등) */
-  async workInboxDashboardLecture(ctx, { pageId, action }) {
+  /** 2026-11-21 업무 현황판의 강의 일정 달력 상태(PLAN_20261120_NOTION_LECTURE_IMPORT §7) — 읽기 전용 명령(readOnlyRpcs: 회원 준비·후처리 쓰기 0).
+   *  이 회원의 현황판에서만: 강의 표가 있는지·이미 붙었는지·편집할 수 있는지 */
+  async workInboxDashboardLectureStatus(ctx, { pageId }) {
     const userId = uid(ctx);
     const space = memberSpace(userId);
     const saved = savedDbBlock(userId, DASHBOARD_SETTINGS_KEY, space);
     if (!saved || saved.type !== "page" || typeof pageId !== "string" || saved.id !== pageId) throw new ApiError("업무 현황판에서만 쓸 수 있습니다.", 404);
     const lecture = savedLectureTable(userId, space.id);
-    if (action === "add") {
+    return { ...lectureCalendarState(userId, saved, lecture), canEdit: roleAtLeast(blockRole(saved.id, userId), "editor") };
+  },
+
+  /** 2026-11-21 「오른쪽에 강의 일정 달력 넣기」 — 회원이 누를 때 한 번 붙인다(멱등, 평소 명령 경로). 이 회원의 현황판에서만 */
+  async workInboxDashboardLecture(ctx, { pageId }) {
+    const userId = uid(ctx);
+    const space = memberSpace(userId);
+    const saved = savedDbBlock(userId, DASHBOARD_SETTINGS_KEY, space);
+    if (!saved || saved.type !== "page" || typeof pageId !== "string" || saved.id !== pageId) throw new ApiError("업무 현황판에서만 쓸 수 있습니다.", 404);
+    const lecture = savedLectureTable(userId, space.id);
+    {
       if (!lecture) throw new ApiError("먼저 강의 일정을 가져와 주세요.", 409);
       try {
         return addLectureCalendar(ctx, userId, saved.id, lecture.id);
@@ -308,8 +318,6 @@ export const workInboxHandlers: Record<string, Handler> = {
         throw new ApiError("업무 현황판을 찾지 못했습니다. 페이지를 새로 고친 뒤 다시 해 주세요.", 404);
       }
     }
-    if (action !== undefined && action !== "status") throw new ApiError("알 수 없는 요청입니다.", 400);
-    return { ...lectureCalendarState(userId, saved, lecture), canEdit: roleAtLeast(blockRole(saved.id, userId), "editor") };
   },
 
   /** U8-B 「할 일 플래너로 보내기」: mode "todos" = 체크 안 된 할 일 항목들, "page" = 이 페이지를 할 일 하나로,

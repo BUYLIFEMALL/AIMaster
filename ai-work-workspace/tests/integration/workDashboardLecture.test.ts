@@ -56,7 +56,9 @@ async function member(n: number, name: string) {
   spaces.set(m.id, Object.keys(((await runtime.runRpc('loadAccountData', {}, m)).body as any).recordMap.space)[0]);
   return m;
 }
-const lectureRpc = (m: M, body: unknown) => runtime.runRpc('workInboxDashboardLecture', body, m);
+/** 상태 조회(읽기 전용 명령)와 붙이기(쓰기 명령)는 2026-11-21 A2에서 나뉨 — 시험에서는 action으로 고른다 */
+const lectureRpc = (m: M, body: { pageId?: unknown; action?: string }) =>
+  body.action === 'add' ? runtime.runRpc('workInboxDashboardLecture', { pageId: body.pageId }, m) : runtime.runRpc('workInboxDashboardLectureStatus', { pageId: body.pageId }, m);
 /** 강의 일정 표 준비: 템플릿 표 하나를 이 공간의 강의 표로 회원 설정에 적는다 */
 async function lectureTable(m: M) {
   const t = await runtime.runRpc('getTemplate', { templateId: 'project-tracker', spaceId: spaces.get(m.id) }, m);
@@ -193,14 +195,13 @@ describe('기존(한 단) 현황판 — 누를 때만 페이지 끝에 한 번',
 });
 
 describe('권한·격리·입력', () => {
-  it('남의 현황판 id·내 현황판이 아닌 페이지·모르는 action은 거절, 쓰기 0', async () => {
+  it('남의 현황판 id·내 현황판이 아닌 페이지는 거절, 쓰기 0', async () => {
     const amyPage = rec<any>('user_settings', amy.id).settings.aww_work_dashboard;
     await zeroWrites(async () => {
       const r = await lectureRpc(ben, { pageId: amyPage, action: 'add' });
       expect(r.status).toBe(404);
       expect((await lectureRpc(ben, { pageId: amyPage })).status).toBe(404);
       expect((await lectureRpc(amy, { pageId: 'not-a-page' })).status).toBe(404);
-      expect((await lectureRpc(amy, { pageId: amyPage, action: 'drop' })).status).toBe(400);
     });
   });
 
