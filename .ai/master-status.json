@@ -48,14 +48,14 @@
       "parent_task_id": "WS-IDLE-SNAPSHOT-EDIT-PRIORITY-DESIGN",
       "owner": "CC-WORKSPACE-01",
       "status": "reviewing",
-      "delivery": "delivered",
+      "delivery": "acknowledged",
       "title": "Workspace 편집 우선 대기열 로컬 구현",
-      "next": "Mac A2 독립 검수 전달, 운영·성능 미측정.",
-      "evidence": "msg_3c2b14363a02 / msg_efb016252f9f / e288bd6f7 / msg_f9dc9c26fbc3 / msg_a5d7904f575d / msg_e3182335a9cd / msg_9619d4809adf / msg_505716ec1e7a / msg_2c3d5bf131ee / msg_8628421c04e7",
+      "next": "Mac A2 델타 독립 검수 착수. 운영·성능 별도.",
+      "evidence": "msg_3c2b14363a02 / msg_efb016252f9f / e288bd6f7 / msg_f9dc9c26fbc3 / msg_a5d7904f575d / msg_e3182335a9cd / msg_9619d4809adf / msg_505716ec1e7a / msg_2c3d5bf131ee / msg_8628421c04e7 / msg_df894e529144",
       "sha": "50cb7eddd",
       "scopeRef": ".ai/FILE_OWNERSHIP.md",
       "reviewer": "CX-QA-01",
-      "lastReviewedAt": "2026-11-20T11:35:48.660Z"
+      "lastReviewedAt": "2026-11-20T11:36:27.191Z"
     },
     {
       "task_id": "SNS-R1-PRODUCTION-PATH",
@@ -100,15 +100,15 @@
     {
       "task_id": "ECOM-LABEL-FILE-REORDER",
       "owner": "CC-ECOM-01",
-      "status": "reviewing",
-      "delivery": "delivered",
+      "status": "done",
+      "delivery": "integrated",
       "title": "셀러 라벨 파일명·PDF 카드 순서 변경",
-      "next": "Mac 동일 ID 델타 재검수 대기, 실제 드래그·배포 별도.",
-      "evidence": "msg_b597177fc30b / msg_12666f457a04 / msg_8fbc4ebf0cee / c0710fb14 / msg_0573c7a2b398 / msg_f3cb68a8d43d / msg_5fa588c14994 / msg_c64acd9686d4 / msg_d7d8ea9c0fbe / msg_b3b8c34240af / msg_d03c2780bd71",
+      "next": "로컬 후보 수락. 브라우저 드래그/URL 경계 및 운영 미검증, 배포 별도.",
+      "evidence": "msg_b597177fc30b / msg_12666f457a04 / msg_8fbc4ebf0cee / c0710fb14 / msg_0573c7a2b398 / msg_f3cb68a8d43d / msg_5fa588c14994 / msg_c64acd9686d4 / msg_d7d8ea9c0fbe / msg_b3b8c34240af / msg_d03c2780bd71 / msg_a2f98c94872d / msg_4ccb64219ec8",
       "sha": "d385c07fd",
       "reviewer": "CX-QA-01",
       "scopeRef": ".ai/FILE_OWNERSHIP.md",
-      "lastReviewedAt": "2026-11-20T11:35:48.660Z"
+      "lastReviewedAt": "2026-11-20T11:36:27.191Z"
     },
     {
       "task_id": "ECOM-E9-BACKLOG-READBACK",
