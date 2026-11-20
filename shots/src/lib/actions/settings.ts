@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireProgramAccess } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { ALL_PROVIDERS } from "@/lib/apiKeys";
+import { apiKeySaveError } from "@/lib/instagram/connectError";
 import type { ApiKeyProvider } from "@/types/database.types";
 
 export interface SaveApiKeyState {
@@ -24,6 +25,11 @@ export async function saveApiKeyAction(
   }
   if (!apiKey) {
     return { error: "API 키를 입력해주세요." };
+  }
+  // A2(2026-11-20): Facebook 로그인 구성 ID는 숫자 형식일 때만 저장
+  const formatError = apiKeySaveError(provider, apiKey);
+  if (formatError) {
+    return { error: formatError };
   }
 
   const supabase = await createClient();

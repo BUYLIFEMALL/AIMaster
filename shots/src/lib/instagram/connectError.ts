@@ -8,7 +8,10 @@
 // 해결: 구성 ID가 등록돼 있으면 config_id 방식, 없으면 예전 scope 방식(기존 회원 동작 그대로).
 //   실패하면 이유 코드(reason)를 주소에 실어 화면에 안내한다(토큰·비밀값은 싣지 않음).
 
-/** 로그인 창 주소의 질의 값. configId가 있으면 scope 대신 config_id(+ 코드 응답 강제) */
+/**
+ * 로그인 창 주소의 질의 값. 구성 ID가 비어 있으면 예전 scope 방식(기존 회원 그대로),
+ * 정상이면 scope 대신 config_id(+ 코드 응답 강제), 형식이 틀리면 던진다(조용히 scope로 바꾸지 않음 — A2).
+ */
 export function buildAuthorizeParams(input: {
   appId: string;
   redirectUri: string;
@@ -16,16 +19,50 @@ export function buildAuthorizeParams(input: {
   scopes: string;
   configId?: string | null;
 }): Record<string, string> {
-  const configId = normalizeConfigId(input.configId);
+  const cfg = classifyConfigId(input.configId);
+  if (cfg.kind === "malformed") throw new Error(CONFIG_ID_MALFORMED_MESSAGE);
   const base = { client_id: input.appId, redirect_uri: input.redirectUri, response_type: "code", state: input.state };
-  if (configId) return { ...base, config_id: configId, override_default_response_type: "true" };
+  if (cfg.kind === "valid") return { ...base, config_id: cfg.id, override_default_response_type: "true" };
   return { ...base, scope: input.scopes };
 }
 
-/** 구성 ID는 숫자만(앞뒤 공백 제거). 아니면 null — 잘못된 값으로 로그인 창이 안 뜨는 것을 막는다 */
-export function normalizeConfigId(value: string | null | undefined): string | null {
+/** 구성 ID 판정: 비었으면 absent, 숫자 5~30자리(앞뒤 공백 제거)면 valid, 그 밖은 malformed */
+export function classifyConfigId(value: string | null | undefined): { kind: "absent" } | { kind: "valid"; id: string } | { kind: "malformed" } {
   const v = (value ?? "").trim();
-  return /^\d{5,30}$/.test(v) ? v : null;
+  if (!v) return { kind: "absent" };
+  return /^\d{5,30}$/.test(v) ? { kind: "valid", id: v } : { kind: "malformed" };
+}
+
+/** 숫자 구성 ID면 그 값, 아니면 null(비었거나 형식 오류) */
+export function normalizeConfigId(value: string | null | undefined): string | null {
+  const c = classifyConfigId(value);
+  return c.kind === "valid" ? c.id : null;
+}
+
+export const CONFIG_ID_MALFORMED_MESSAGE =
+  "등록된 「Facebook 로그인 구성 ID」 형식이 올바르지 않습니다(숫자만, 5~30자리). 설정 페이지에서 다시 등록하거나 지워 주세요.";
+
+/** 설정 저장 때 키 값 검사 — 구성 ID 칸만 형식을 본다. 문제가 없으면 null */
+export function apiKeySaveError(provider: string, value: string): string | null {
+  if (provider !== "facebook_login_config_id") return null;
+  return classifyConfigId(value).kind === "valid" ? null : CONFIG_ID_MALFORMED_MESSAGE;
+}
+
+/**
+ * 서버 기록에 남길 값(A2): 정해진 단계 이름과 허용 목록 값·참거짓만. 오류 원문·주소·응답·토큰은 넣지 않는다.
+ * oauthError는 페이스북이 돌려준 값 중 access_denied만 그대로, 나머지는 other.
+ */
+export function connectFailureLog(
+  stage: ConnectFailReason,
+  extra: { oauthError?: string | null; hasCode?: boolean; hasState?: boolean } = {},
+): { stage: ConnectFailReason; oauthError?: "access_denied" | "other"; hasCode?: boolean; hasState?: boolean } {
+  const out: { stage: ConnectFailReason; oauthError?: "access_denied" | "other"; hasCode?: boolean; hasState?: boolean } = {
+    stage: parseConnectFailReason(stage),
+  };
+  if (extra.oauthError != null) out.oauthError = extra.oauthError === "access_denied" ? "access_denied" : "other";
+  if (typeof extra.hasCode === "boolean") out.hasCode = extra.hasCode;
+  if (typeof extra.hasState === "boolean") out.hasState = extra.hasState;
+  return out;
 }
 
 export const CONNECT_FAIL_REASONS = ["denied", "no_app", "no_secret", "token_exchange", "no_ig_account", "save_failed", "unknown"] as const;

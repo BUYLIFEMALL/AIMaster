@@ -9,7 +9,7 @@ import {
   exchangeForLongLivedInstagramToken,
   findInstagramBusinessAccount,
 } from "@/lib/instagram/client";
-import type { ConnectFailReason } from "@/lib/instagram/connectError";
+import { connectFailureLog, type ConnectFailReason } from "@/lib/instagram/connectError";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -24,8 +24,10 @@ export async function GET(request: NextRequest) {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? request.nextUrl.origin;
 
   if (oauthError || !code || !stateParam) {
-    console.error("[instagram-callback] denied", { oauthError, hasCode: !!code, hasState: !!stateParam });
-    return NextResponse.redirect(`${siteUrl}/scripts?error=instagram_connect_failed&reason=denied`);
+    // A2: 기록은 정해진 값만(connectFailureLog), 돌아갈 곳은 안내가 보이는 화면 — state의 원래 화면, 없으면 설정 화면
+    console.error("[instagram-callback]", connectFailureLog("denied", { oauthError, hasCode: !!code, hasState: !!stateParam }));
+    const back = stateParam ? parseOAuthState(stateParam).returnTo : null;
+    return NextResponse.redirect(`${siteUrl}${back ?? "/settings"}?error=instagram_connect_failed&reason=denied`);
   }
 
   const { userId: stateUserId, returnTo } = parseOAuthState(stateParam);
@@ -96,8 +98,9 @@ export async function GET(request: NextRequest) {
     });
 
     return NextResponse.redirect(`${siteUrl}${redirectTarget}?instagram_connected=1`);
-  } catch (err) {
-    console.error("[instagram-callback] failed", { stage, message: err instanceof Error ? err.message.slice(0, 300) : String(err).slice(0, 300) });
+  } catch {
+    // A2: 오류 원문(페이스북 응답 문구 등)은 남기지 않는다 — 단계 이름만
+    console.error("[instagram-callback]", connectFailureLog(stage));
     return NextResponse.redirect(`${siteUrl}${redirectTarget}?error=instagram_connect_failed&reason=${stage}`);
   }
 }

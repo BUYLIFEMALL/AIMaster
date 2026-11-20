@@ -9,6 +9,7 @@ import { getYoutubeConnectionStatus } from "@/lib/actions/youtube";
 import type { ApiKeyProvider } from "@/types/database.types";
 import { Key, Radio, Film, Layers, Music, Video, ShieldCheck, ExternalLink } from "lucide-react";
 import { APP_VERSION } from "@/lib/version";
+import { InstagramConnectNotice } from "@/components/settings/InstagramConnectNotice";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3002";
 
@@ -181,6 +182,8 @@ export default async function SettingsPage() {
           <h2 className="text-sm font-black text-white">📸 Instagram 연동 (Meta)</h2>
           <p className="text-xs text-slate-400 mt-0.5">완성 영상을 인스타그램 릴스로 업로드하기 위한 OAuth 연동</p>
         </div>
+        {/* 2026-11-20: 연결 실패(취소 포함) 뒤 이 화면으로 돌아오면 이유 안내 */}
+        <InstagramConnectNotice className="rounded-xl border border-rose-500/40 bg-rose-950/30 p-3.5 text-xs leading-relaxed text-rose-200" />
         <p className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-950/30 p-3.5 text-xs text-amber-300/90 leading-relaxed">
           Meta 앱이 아직 개발(Development) 모드이기 때문에, 그 앱의 &quot;역할&quot; 메뉴에서
           테스터(tester)로 등록된 계정만 연결이 됩니다. 본인 명의로 Meta 앱을 직접 만들고

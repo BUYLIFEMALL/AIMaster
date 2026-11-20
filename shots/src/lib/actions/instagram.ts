@@ -10,6 +10,7 @@ import { resolveFacebookLoginApp } from "@/lib/apiKeys";
 import { buildOAuthState } from "@/lib/oauthState";
 import { generateInstagramCaption } from "@/lib/ai/posting";
 import { getInstagramAuthorizeUrl, publishInstagramReel } from "@/lib/instagram/client";
+import { CONFIG_ID_MALFORMED_MESSAGE, classifyConfigId } from "@/lib/instagram/connectError";
 import { findReelCoverUrl } from "@/lib/actions/reelCover";
 import { STALE_MS, claimDecision, isUncertainFailure } from "@/lib/uploadGuard";
 
@@ -37,6 +38,10 @@ export async function connectInstagramAction(
   }
   // CSRF 방지 및 콜백에서 사용자를 식별하기 위한 state 값. 인증 후 원래 있던 페이지로
   // 돌아갈 수 있도록 returnTo 경로도 함께 실어 보낸다.
+  // A2: 저장된 구성 ID 형식이 틀리면 예전 scope 방식으로 조용히 넘어가지 않고 알린다(비어 있으면 예전 방식 그대로)
+  if (classifyConfigId(configId).kind === "malformed") {
+    return { error: CONFIG_ID_MALFORMED_MESSAGE };
+  }
   const returnTo = String(formData.get("returnTo") ?? "");
   redirect(getInstagramAuthorizeUrl(buildOAuthState(user.id, returnTo), appId, configId));
 }
