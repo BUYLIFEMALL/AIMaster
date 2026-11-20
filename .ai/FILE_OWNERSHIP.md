@@ -644,3 +644,5 @@ WS-IDLE-SNAPSHOT-DESIGN A2 점유 해제 CC-WORKSPACE-01: 3640b6e0c(PLAN_2026112
 WS-IDLE-SNAPSHOT-DESIGN A3 CC-WORKSPACE-01: Master msg_65c118d0670a. ai-work-workspace/docs/PLAN_20261120_IDLE_SNAPSHOT_REPEAT.md 한 파일만(완료/보류 구분·틱별 절단점·6h 엄격 경계·복구 완료 조건·측정 분리). 구현·시험·운영·배포 0.
 
 WS-IDLE-SNAPSHOT-DESIGN A3 점유 해제 CC-WORKSPACE-01: 0ae918601(PLAN_20261120_IDLE_SNAPSHOT_REPEAT.md 한 파일). 구현·시험·운영·배포 0. CX-QA-01 검수 대기.
+
+WS-IDLE-SNAPSHOT-DESIGN A4 CC-WORKSPACE-01: Master msg_218c9634f894. ai-work-workspace/docs/PLAN_20261120_IDLE_SNAPSHOT_REPEAT.md 한 파일만(FIFO 식·절단점·복구 틱·200ms 첫 쪽 예외 정합). 제품·시험·운영·배포 0.
