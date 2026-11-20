@@ -4,15 +4,26 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "WS-LECTURE-RELEASE-CANDIDATE-LOCAL",
+      "parent_task_id": "WS-LECTURE-RELEASE-PREP",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-QA-01",
+      "status": "queued",
+      "delivery": "lecture_release_candidate_sent",
+      "title": "Workspace 강의 일정 격리 배포 후보 조립·회귀",
+      "next": "54183605c+운영 v1.64 버전 기준, §24 강의 A 패치만 연대순, 타이머·스냅숏과 관련 시험 제외. 경로/해시·tsc·격리 PG 회귀. 실제 키·빌드·배포 없음.",
+      "evidence": "8170b4d4c / PLAN §24 / 54183605c / 6a266567d / msg_060ea161c24e"
+    },
+    {
       "task_id": "WS-LECTURE-RELEASE-PREP",
       "parent_task_id": "WS-LECTURE-KEY-LOCAL",
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-MASTER-01",
-      "status": "queued",
-      "delivery": "lecture_release_prep_sent",
+      "status": "done",
+      "delivery": "lecture_release_prep_document_accepted",
       "title": "Workspace 강의 일정 배포 후보 대조 문서",
-      "next": "운영 소스 기준·강의 후보·공용 변경 의존·혼입 후보 및 기존 배포 순번을 읽기 대조. 실제 키·빌드·배포·운영 없음.",
-      "evidence": "msg_aae9f72b6eef / 42eb973ea / 6a266567d / dpl_77wfskxvNZj2BHGkaEAC9vmcpSye / msg_01e07a712533"
+      "next": "§24 문서 수락. 고정 v1.64 기준 강의 A만 격리 사본, 타이머/스냅숏 B 제외, 운영 버전·키·배포 승인 대기.",
+      "evidence": "msg_aae9f72b6eef / 42eb973ea / 6a266567d / dpl_77wfskxvNZj2BHGkaEAC9vmcpSye / msg_01e07a712533 / 8170b4d4c / 92ddbf4e6"
     },
     {
       "task_id": "WS-LECTURE-KEY-LOCAL",
