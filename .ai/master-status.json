@@ -9,8 +9,8 @@
       "status": "done",
       "delivery": "accepted_local_pending_release",
       "title": "부동산 카카오 계정 저장 실패 안내",
-      "next": "A2 상가 64f2c76da·매물 397cc9f3d 맥미니 정적 PASS, 로컬 후보 수락. 작성자 모의 GET 및 94/94·141/141. 프로그램별 미배포 기록·점유 해제 확인, 중앙 목록 등록 전달. 실제 계정·운영 미확인.",
-      "evidence": "msg_677dae3eeda0 / msg_1d2544655d4d / msg_b77fb4bb228a / msg_8d3f5a2db95b / msg_31990e055b35 / msg_b447ae5405df / msg_5920b49967da / msg_1e61325a6843 / msg_86d444dec4c0 / msg_2893d1619bbe / msg_622c3c50864a / d06bc9cde / aacb6edc4 / msg_fdfd35980634",
+      "next": "A2 상가 64f2c76da·매물 397cc9f3d 맥미니 정적 PASS, 로컬 후보 수락. 작성자 모의 GET 및 94/94·141/141. 프로그램별 미배포 기록·점유 해제와 중앙 목록 eb1c9bc15 확인. 실제 계정·운영은 다음 배포에서 확인.",
+      "evidence": "msg_677dae3eeda0 / msg_1d2544655d4d / msg_b77fb4bb228a / msg_8d3f5a2db95b / msg_31990e055b35 / msg_b447ae5405df / msg_5920b49967da / msg_1e61325a6843 / msg_86d444dec4c0 / msg_2893d1619bbe / msg_622c3c50864a / d06bc9cde / aacb6edc4 / msg_fdfd35980634 / msg_dcca7922b21d / eb1c9bc15",
       "reviewer": "CX-QA-01"
     },
     {
