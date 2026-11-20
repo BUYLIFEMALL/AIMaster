@@ -640,3 +640,5 @@ WS-IDLE-SNAPSHOT-TEST-SIGNAL A4 점유 해제 CC-WORKSPACE-01: 22427e243(정리 
 WS-IDLE-SNAPSHOT-DESIGN A2 CC-WORKSPACE-01: Master msg_39bf2cac299b. ai-work-workspace/docs/PLAN_20261120_IDLE_SNAPSHOT_REPEAT.md 한 파일만(3-1·3-1-1·5 일치 보완). 구현·시험·운영·배포 0.
 
 WS-IDLE-SNAPSHOT-DESIGN A2 점유 해제 CC-WORKSPACE-01: 3640b6e0c(PLAN_20261120_IDLE_SNAPSHOT_REPEAT.md 한 파일, 3-1·3-1-1·4·5·7 일치). 구현·시험·운영·배포 0. CX-QA-01 검수 대기.
+
+WS-IDLE-SNAPSHOT-DESIGN A3 CC-WORKSPACE-01: Master msg_65c118d0670a. ai-work-workspace/docs/PLAN_20261120_IDLE_SNAPSHOT_REPEAT.md 한 파일만(완료/보류 구분·틱별 절단점·6h 엄격 경계·복구 완료 조건·측정 분리). 구현·시험·운영·배포 0.
