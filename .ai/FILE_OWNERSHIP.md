@@ -585,3 +585,4 @@ MOV-GIF-V134-DEPLOY CC-MOVIE-01: 주인님 채팅 승인(빌드 1회), Master �
 MOV-GIF-V134-DEPLOY CC-MOVIE-01 해제: v1.34 dpl_8V2R6kb81x29Qhn5YcGZ4qvLNZoE Ready, 버전 fa1070e46, DB·확장 OK, 운영 합성 2종 통과.
 MOV-ONESTOP-HANDOFF-UNICODE 검수 기록 CC-MOVIE-01: shorts-onestop-studio/docs/IMPROVEMENTS.md 한 줄(맥미니 A2 통과).
 MOV-ONESTOP-HANDOFF-UNICODE 검수 기록 CC-MOVIE-01 해제.
+MOV-GIF-RENDERER-REINIT CC-MOVIE-01: Master 승인 msg_a31ecf35fa2f. video-to-gif/local-renderer/host/host.ps1·host.pl(GIF 입력 경로 -reinit_filter 0만), local-renderer/test/(시험 추가). ZIP·버전·배포 없음.
