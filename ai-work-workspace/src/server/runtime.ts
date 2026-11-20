@@ -177,7 +177,7 @@ export interface RpcResult {
 
 /** 원본 /api/rpc/:name 과 같은 응답 모양({errorId, name, message})으로 처리한다. */
 const PAGE_READ_RPCS = new Set(['getSite', 'getPublishedPage', 'loadPage', 'loadPageCached']); // publicPages.ts PUBLIC_RPCS와 같게
-const IMPORT_RPCS = new Set(['importFiles', 'previewCsv', 'mergeCsv', 'previewLectureImport']); // 올린 파일을 읽는 가져오기 명령(import.ts uploadOf)
+const IMPORT_RPCS = new Set(['importFiles', 'previewCsv', 'mergeCsv', 'previewLectureImport', 'commitLectureImport']); // 올린 파일을 읽는 가져오기 명령(import.ts uploadOf)
 /**
  * 2026-11-20(WS-LECTURE-PREVIEW-ONLY): DB에 한 줄도 쓰지 않아야 하는 명령. 회원 레코드를 만들거나(`ensureMember`) 이메일을 맞추거나
  * 메인 사이트 이름을 읽지 않고, 이미 준비된 회원인지만 읽어서 확인한다. 준비되지 않은 회원은 403(평소 권한 오류와 같은 모양)으로 거절한다 —
@@ -186,7 +186,7 @@ const IMPORT_RPCS = new Set(['importFiles', 'previewCsv', 'mergeCsv', 'previewLe
 // 목록은 ./readOnlyRpcs.ts(진입점과 함께 씀)
 
 /**
- * 시험 전용 주입(강의 일정 미리보기): 서명 키·응답 예산. 운영 코드는 부르지 않는다 — 운영에서는 둘 다 비어 있어
+ * 시험 전용 주입(강의 일정 미리보기·확정 저장): 서명 키·응답 예산. 운영 코드는 부르지 않는다 — 운영에서는 둘 다 비어 있어
  * 미리보기가 표식 없이 판정만 돌려준다(서명 키를 환경변수에서 읽는 연결은 아직 없다). 운영(`NODE_ENV=production`)에서 부르면 멈춘다.
  */
 let lectureTestOverrides: { key?: Uint8Array; budget?: number } = {};
@@ -238,7 +238,7 @@ export async function runRpc(name: string, body: unknown, member: Member, client
         const uid = member.id;
         ctx.loadStoredUpload = async (file, maxBytes) => (await import('./fileStorage')).readImportUpload(uid, file.storagePath, maxBytes);
       }
-      if (name === 'previewLectureImport') {
+      if (name === 'previewLectureImport' || name === 'commitLectureImport') {
         if (lectureTestOverrides.key) ctx.lecturePreviewKey = lectureTestOverrides.key;
         if (lectureTestOverrides.budget !== undefined) ctx.lectureResponseBudget = lectureTestOverrides.budget;
       }

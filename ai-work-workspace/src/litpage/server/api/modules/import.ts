@@ -14,8 +14,8 @@
 import { compactId, newId } from '#shared/ids.ts';
 import type { Operation } from '#shared/ops.ts';
 import { roleAtLeast } from '#shared/permissions.ts';
-import type { BaseRecord, BlockRecord, CollectionRecord, PropertyType, RecordMap, SpaceRecord, SpaceViewRecord, Table, UserRootRecord } from '#shared/records.ts';
-import { db, getRecord, lockRecords, tx, withoutRequestCache } from '../../db.ts';
+import type { BaseRecord, BlockRecord, CollectionRecord, PropertyType, RecordMap, SpaceRecord, SpaceViewRecord, Table, UserRootRecord, UserSettingsRecord } from '#shared/records.ts';
+import { db, getRecord, lockRecords, putRecord, tx, withoutRequestCache } from '../../db.ts';
 import { ApiError, type Ctx } from '../handlers.ts';
 import { RecordMapBuilder, applyTransactions, blockRole } from '../../records.ts';
 import { OpsBuilder, encodeRowValue, shortPropId, type Spec } from '../../content/spec.ts';
@@ -31,7 +31,8 @@ import { enexToDb, trelloToDb } from '../../content/apps.ts';
 import { hit, RateLimitError } from '../../ratelimit.ts';
 import { assembleLectureImport, buildLectureResponse, LECTURE_RESPONSE_BUDGET, responseBytes, type AssembleFileError } from '../../content/lectureImport/assemble.ts';
 import type { ExistingRow } from '../../content/lectureImport/dedupe.ts';
-import { issuePreviewToken, PREVIEW_KEY_MIN_BYTES, sha256Hex, type PreviewIntent, type PreviewStructure } from '../../content/lectureImport/previewToken.ts';
+import { issuePreviewToken, PREVIEW_KEY_MIN_BYTES, sha256Hex, verifyPreviewToken, type PreviewIntent, type PreviewStructure } from '../../content/lectureImport/previewToken.ts';
+import { encodeDate } from '#shared/database/values.ts';
 import { visibleRows } from '../../ai/visibility.ts';
 import type { DateValue, RichText } from '#shared/richtext.ts';
 import { ZIP_IMAGE_EXT, ZIP_IMPORT_LIMITS, ZIP_PAGE_EXT, normalizeZipName, slashZipName, zipNameHidden, zipNameSkipped, zipPathTooLong } from '#shared/zipPath.ts';
@@ -545,7 +546,7 @@ const MERGEABLE: PropertyType[] = ['title', 'text', 'number', 'select', 'multi_s
 
 
 // ── 강의 일정 한 번 가져오기 — 미리보기(쓰기 0) ────────────────────────────────────────────────────────
-// 2026-11-20 WS-LECTURE-PREVIEW-ONLY(플랜 docs/PLAN_20261120_NOTION_LECTURE_IMPORT.md §19). 확정 저장 명령은 아직 없다.
+// 2026-11-20 WS-LECTURE-PREVIEW-ONLY(플랜 docs/PLAN_20261120_NOTION_LECTURE_IMPORT.md §19). 확정 저장은 아래 commitLectureImport(2026-11-21).
 
 const LECTURE_FIELD_MAX = 512;
 /** 미리보기 전용 요청 한도(§19-5 제안 1안): 회원당 10분 30회. 가져오기 횟수(`import:`)와 따로 센다 */
@@ -662,6 +663,71 @@ const suffixBytes = (extra: Record<string, unknown>) => {
   const keys = Object.keys(extra);
   return keys.length ? responseBytes(extra) - 2 + 1 : 0;
 };
+
+// ── 강의 일정 한 번 가져오기 — 확정 저장(commitLectureImport) ───────────────────────────────────────────
+// 2026-11-21 WS-LECTURE-CONFIRM-LOCAL A1(플랜 §6-2·§19-3 확정). 로컬 후보·미배포, 서명 키를 환경변수에서 읽는 연결은 아직 없다.
+
+/** 회원 설정에 「공간 id → 강의 일정 표 블록 id」 묶음으로 적는다(공간마다 따로 — §6-2 지속 식별) */
+export const LECTURE_SETTINGS_KEY = 'aww_lecture_schedule_db';
+/** lockRecords가 정렬 뒤 잘라 내는 개수 — 이보다 많으면 부르기 전에 거절한다(§19-4) */
+export const LECTURE_LOCK_MAX = 2000;
+const LECTURE_TABLE_NAME = '강의 일정';
+const LECTURE_PROP = { date: 'lDat', done: 'lDon', category: 'lCat' } as const;
+
+function lectureTableMap(settings: UserSettingsRecord | undefined): Record<string, string> {
+  const v = (settings?.settings as Record<string, unknown> | undefined)?.[LECTURE_SETTINGS_KEY];
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+  const out: Record<string, string> = {};
+  for (const [k, id] of Object.entries(v as Record<string, unknown>)) if (typeof id === 'string') out[k] = id;
+  return out;
+}
+
+/** 이 회원이 이 공간에 만든 강의 일정 표(살아 있고 같은 공간의 전체 페이지 표만). 없어졌거나 옮겨졌으면 없는 것으로 본다 */
+function savedLectureTable(uid: string, spaceId: string): BlockRecord | undefined {
+  const id = lectureTableMap(getRecord<UserSettingsRecord>('user_settings', uid))[spaceId];
+  const b = id ? getRecord<BlockRecord>('block', id) : undefined;
+  return b && b.alive !== false && b.space_id === spaceId && b.type === 'collection_view_page' ? b : undefined;
+}
+
+/** 새 「강의 일정」 표의 모양(§6-3): 제목·날짜(H:mm)·완료·분류, 기본 보기 달력(날짜 지정·날짜를 카드에 표시) + 표 보기 */
+function lectureTableSpec(id: string, dateName: string): Spec {
+  return {
+    type: 'collection_view_page', id, icon: '🎓', text: LECTURE_TABLE_NAME,
+    db: {
+      name: LECTURE_TABLE_NAME,
+      schema: {
+        title: { name: '이름', type: 'title' },
+        [LECTURE_PROP.date]: { name: dateName.trim() || '날짜', type: 'date' },
+        [LECTURE_PROP.done]: { name: '완료', type: 'checkbox' },
+        [LECTURE_PROP.category]: { name: '분류', type: 'select', options: [] },
+      },
+      rows: [],
+      views: [
+        { type: 'calendar', name: '달력', visible: [LECTURE_PROP.date, LECTURE_PROP.done, LECTURE_PROP.category] },
+        { type: 'table', name: '전체', sort: [{ property: LECTURE_PROP.date, direction: 'ascending' }] },
+      ],
+    },
+  };
+}
+
+/** 확정 저장의 표식 확인 결과 → 공개 오류(§19-2): 만료·구조만 따로, 나머지는 하나로 뭉친다. 키 없음·입력 오류는 앞 단계가 막았어야 하므로 500 */
+function lectureTokenError(code: string): Error {
+  if (code === 'expired') return new ApiError('미리보기 시간이 지났습니다. 미리보기를 다시 해 주세요.', 409, { code: 'preview_expired' });
+  if (code === 'structure_changed') return new ApiError('미리보기 뒤 표가 바뀌었습니다. 미리보기를 다시 해 주세요.', 409, { code: 'table_changed' });
+  if (code === 'key_missing' || code === 'input_invalid') return new Error(`lecture commit token: ${code}`);
+  return new ApiError('미리보기 결과와 지금 요청이 맞지 않습니다. 미리보기를 다시 해 주세요.', 409, { code: 'preview_invalid' });
+}
+
+/**
+ * 시험 전용: 저장 도중 실패를 주입한다(트랜잭션 전체가 되돌려지는지 확인 — 시험 T24). 운영에서는 부르지 않으며 부르면 멈춘다.
+ * 'afterApply' = 행·표를 쓴 직후, 'beforeReadback' = 설정에 표 id를 쓴 뒤 다시 읽기 직전.
+ */
+type LectureCommitStage = 'afterApply' | 'beforeReadback';
+let lectureCommitTestHook: ((stage: LectureCommitStage, info: { uid: string; spaceId: string; tableId: string }) => void) | undefined;
+export function setLectureCommitTestHook(fn?: (stage: LectureCommitStage, info: { uid: string; spaceId: string; tableId: string }) => void) {
+  if (process.env.NODE_ENV === 'production') throw new Error('test-only');
+  lectureCommitTestHook = fn;
+}
 
 export const handlers: Record<string, Handler> = {
   async importFiles(ctx, { spaceId, parent, files, csvTypes }) {
@@ -839,6 +905,138 @@ export const handlers: Record<string, Handler> = {
     const final = { ...built.body, ...extra };
     if (responseBytes(final) > budget) throw new Error('lecture preview response over budget');
     return final;
+  },
+
+  /**
+   * 강의 일정 확정 저장(§19-1·§19-3 확정, §6-2): 표식을 확인하고 새 행만 넣는다. 미리보기의 결과를 믿지 않고 파일을 다시 읽어
+   * 잠근 뒤의 최신 표로 처음부터 다시 판정한다. 1~11단계 어디서 멈춰도 DB 쓰기 0, 12단계 실패는 트랜잭션 전체 되돌림.
+   * 실행기 READ_ONLY_MEMBER_RPCS — 회원 준비(ensureMember)·AI 키·예열·정시 작업·afterRpc 없이 가져오기 결과(표·행·설정의 표 id)만 쓴다.
+   */
+  async commitLectureImport(ctx, body) {
+    // 1. 로그인 → 요청 칸의 형(표식은 글자열 1~256자만 — 내용은 9단계에서)
+    const uid = requireUser(ctx);
+    const req = lecturePreviewRequest(body);
+    const token = body && typeof body === 'object' ? (body as Record<string, unknown>).token : undefined;
+    if (typeof token !== 'string' || !token.length || token.length > 256) throw new ApiError('요청 형식이 올바르지 않습니다.', 400);
+    // 2. 공간 구성원 → 대상 표 편집 권한(파일을 읽기 전에). 다른 공간의 표는 볼 수 없는 표와 같은 404
+    const space = spaceOrThrow(req.spaceId, uid);
+    let pre: { block: BlockRecord; col: CollectionRecord } | undefined;
+    if (req.target.kind === 'table') {
+      pre = databaseOrThrow(req.target.blockId, uid);
+      if (pre.block.space_id !== space.id) throw new ApiError('Not found', 404);
+      lectureDateProp(pre.col, req.mapping.date);
+    }
+    // 3. 서명 키 — 없으면(32바이트 미만 포함) 내려받기·차감·쓰기 없이 503 일반 오류. 권한 확인 뒤라 권한 없는 요청에 키 상태를 알리지 않는다
+    const key = ctx.lecturePreviewKey instanceof Uint8Array && ctx.lecturePreviewKey.byteLength >= PREVIEW_KEY_MIN_BYTES ? ctx.lecturePreviewKey : undefined;
+    if (!key) throw new ApiError('lecture commit key missing', 503);
+    // 4. 가져오기 횟수 1회 차감(메모리 카운터 — 뒤에서 거절되거나 되돌려져도 되돌리지 않는다)
+    importRateLimit(uid, 1);
+    // 5. 올린 파일 다시 읽기(정확히 이 회원·올리기 완료만) → 내용 해시
+    const file = await lectureUpload(req.url, req.name, uid, space, ctx);
+    const fileSha256 = sha256Hex(file.data);
+    const csv = decodeText(file.data);
+    // 6. 파일 전체 오류(구조 → 행 수 → 시간대 → 열 지정)는 잠그기 전에 — 기존 행과 무관하다
+    const firstPass = assembleLectureImport({ csv, mapping: req.mapping, timeZone: req.timeZone, wallClock: req.wallClock, existing: [] });
+    if (!firstPass.ok) throw lectureFileError(firstPass.error);
+
+    return tx(() => {
+      // 7. 잠글 키를 모아 세고(2,000 초과면 부르기 전에 거절) → lockRecords 한 번(§6-2 묶음)
+      const settings0 = getRecord<UserSettingsRecord>('user_settings', uid);
+      const sv0 = spaceViewOf(uid, space.id);
+      const preViews = pre ? [...(pre.block.view_ids ?? [])] : [];
+      const ptrs: { table: string; id: string }[] = [];
+      if (pre) ptrs.push({ table: 'block', id: pre.block.id }, { table: 'collection', id: pre.col.id }, ...preViews.map((id) => ({ table: 'collection_view', id })));
+      ptrs.push({ table: 'space', id: space.id });
+      if (sv0) ptrs.push({ table: 'space_view', id: sv0.id });
+      if (settings0) ptrs.push({ table: 'user_settings', id: uid });
+      if (new Set(ptrs.map((p) => `${p.table}\u0000${p.id}`)).size > LECTURE_LOCK_MAX) throw new ApiError('표의 보기가 너무 많아 가져올 수 없습니다.', 409, { code: 'table_too_large' });
+      lockRecords(ptrs);
+
+      // 8. 잠근 뒤 최신 값으로: 공간 구성원 · 표 권한 · 잠근 대상과 지금 표가 같은지 · 새 표면 설정 행 있음과 표가 아직 없음
+      spaceOrThrow(space.id, uid);
+      let target: { block: BlockRecord; col: CollectionRecord } | undefined;
+      let sv: SpaceViewRecord | undefined;
+      if (pre) {
+        target = databaseOrThrow(pre.block.id, uid);
+        if (target.block.space_id !== space.id) throw new ApiError('Not found', 404);
+        const nowViews = target.block.view_ids ?? [];
+        if (target.col.id !== pre.col.id || nowViews.length !== preViews.length || nowViews.some((v) => !preViews.includes(v))) {
+          throw new ApiError('가져오는 동안 표가 바뀌었습니다. 미리보기를 다시 해 주세요.', 409, { code: 'table_changed' });
+        }
+      } else {
+        // 잠그기 전에도 있었던(그래서 잠근) 설정 행에만 쓴다 — 잠근 뒤에 생긴 행은 잠기지 않았다
+        if (!settings0 || !getRecord<UserSettingsRecord>('user_settings', uid)) throw new ApiError('계정 설정을 준비한 뒤 다시 시도해 주세요.', 409, { code: 'settings_missing' });
+        if (savedLectureTable(uid, space.id)) throw new ApiError('강의 일정 표가 방금 만들어졌습니다. 미리보기를 다시 해 주세요.', 409, { code: 'table_exists' });
+        sv = spaceViewOf(uid, space.id);
+        // 잠그지 않은 보기(잠근 뒤 새로 생긴 것)에는 쓰지 않는다
+        if (!sv || sv.id !== sv0?.id) throw new ApiError('Workspace view not found', 404);
+      }
+
+      // 9. 잠근 뒤의 표로 구조 지문을 만들어 표식 확인
+      const intent: PreviewIntent = { userId: uid, spaceId: space.id, target: req.target, fileId: file.id, fileSha256, mapping: req.mapping, timeZone: req.timeZone, wallClock: req.wallClock };
+      const verified = verifyPreviewToken(key, token, intent, lectureStructure(target?.block, target?.col), Date.now());
+      if (!verified.ok) throw lectureTokenError(verified.code);
+
+      // 10. 보이는 살아 있는 행으로 중복 다시 판정(이 판정이 기준)
+      const dateProp = target ? lectureDateProp(target.col, req.mapping.date) : LECTURE_PROP.date;
+      const existing = target ? lectureExistingRows(target.col, dateProp, uid) : [];
+      const judged = assembleLectureImport({ csv, mapping: req.mapping, timeZone: req.timeZone, wallClock: req.wallClock, existing });
+      if (!judged.ok) throw new Error(`lecture commit judge: ${judged.error.code}`); // 6단계를 통과한 파일이므로 오지 않는다
+
+      // 11. 응답 조립과 예산 확인 — 쓰기 전에(넣을 행 수·표 id를 미리 안다)
+      const tableId = target ? target.block.id : newId();
+      const written = { rows: judged.toWrite.length, tableId, createdTable: !target };
+      const budget = ctx.lectureResponseBudget ?? LECTURE_RESPONSE_BUDGET;
+      const built = buildLectureResponse(judged, { written, budget });
+      if (!built.ok) throw new Error(`lecture commit response: ${built.error.code}`); // 500, 크기 값은 응답에 싣지 않는다
+      if (responseBytes(built.body) > budget) throw new Error('lecture commit response over budget');
+
+      // 12. 쓰기 한 번 → (새 표면) 설정에 표 id를 쓰고 다시 읽어 확인
+      const now = Date.now();
+      const ops: Operation[] = [];
+      let colId: string;
+      if (target) colId = target.col.id;
+      else {
+        const builder = new OpsBuilder(space.id, uid, now);
+        builder.block(lectureTableSpec(tableId, req.mapping.date), space.id, 'space', { permissions: [{ type: 'user_permission', role: 'editor', user_id: uid }] });
+        for (const op of builder.ops) {
+          const a = op.args as Record<string, any>;
+          if (op.pointer.table === 'collection') a.schema[LECTURE_PROP.date] = { ...a.schema[LECTURE_PROP.date], time_format: 'H:mm' };
+          if (op.pointer.table === 'collection_view' && a.type === 'calendar') a.query2 = { ...(a.query2 ?? {}), calendar_by: LECTURE_PROP.date };
+        }
+        const pageOp = builder.ops.find((o) => o.pointer.table === 'block' && o.pointer.id === tableId);
+        colId = String((pageOp?.args as Record<string, unknown> | undefined)?.collection_id ?? '');
+        if (!colId) throw new Error('lecture commit: table build failed');
+        ops.push(...builder.ops, { pointer: { table: 'space_view', id: sv!.id, spaceId: space.id }, path: ['private_pages'], command: 'listBefore', args: { id: tableId } });
+      }
+      for (const w of judged.toWrite) {
+        const id = newId();
+        ops.push({
+          pointer: { table: 'block', id, spaceId: space.id }, path: [], command: 'set',
+          args: {
+            id, type: 'page', properties: { title: [[w.title]], [dateProp]: encodeDate(w.value) }, parent_id: colId, parent_table: 'collection', space_id: space.id, alive: true,
+            created_time: now, created_by_id: uid, created_by_table: 'lit_user', last_edited_time: now, last_edited_by_id: uid, last_edited_by_table: 'lit_user',
+          },
+        });
+      }
+      if (ops.length) {
+        const txn = [{ id: newId(), spaceId: space.id, debug: { userAction: 'commitLectureImport' }, operations: ops }];
+        // 기존 표에 합치기는 mergeCsv와 같이 회원의 편집으로(표·속성 잠금 규칙 적용), 새 표는 importFiles와 같이
+        if (target) applyTransactions(uid, txn, ctx.clientId, { userInitiated: true });
+        else applyTransactions(uid, txn, ctx.clientId);
+      }
+      lectureCommitTestHook?.('afterApply', { uid, spaceId: space.id, tableId });
+      if (!target) {
+        const s = getRecord<UserSettingsRecord>('user_settings', uid);
+        if (!s) throw new Error('lecture commit: settings vanished');
+        const map = { ...lectureTableMap(s), [space.id]: tableId };
+        putRecord('user_settings', { ...s, version: (s.version ?? 0) + 1, settings: { ...s.settings, [LECTURE_SETTINGS_KEY]: map } } as UserSettingsRecord);
+        lectureCommitTestHook?.('beforeReadback', { uid, spaceId: space.id, tableId });
+        const back = withoutRequestCache(() => lectureTableMap(getRecord<UserSettingsRecord>('user_settings', uid))[space.id]);
+        if (back !== tableId) throw new Error('lecture commit: settings readback mismatch'); // 전체 되돌림 → 500
+      }
+      return built.body;
+    });
   },
 
   /** "Merge with CSV": append the CSV's rows to an existing database (no updates of existing rows, as expected). */

@@ -134,3 +134,55 @@ describe('공개 진입점 → previewLectureImport', () => {
     expect(h.pre.after).toBe(1);
   });
 });
+
+// 2026-11-21 WS-LECTURE-CONFIRM-LOCAL A1(Master msg_b07e81c5eaed): 확정 저장도 같은 진입점 계약 — 회원 준비·AI 키·예열·정시 작업·afterRpc 없이
+// 가져오기 결과(표·행·설정의 표 id)만 쓴다. 키가 없으면 내려받기 전 503·0쓰기.
+describe('공개 진입점 → commitLectureImport', () => {
+  const KEY = new Uint8Array(32).fill(5);
+  const lessonCsv = csv([['합성 진입점 강의', '2026년 3월 2일 오후 7:30 (GMT+9)'], ['합성 진입점 강의 2', '2026년 3월 3일 오후 7:30 (GMT+9)']]);
+
+  it('키 없음: 503 InternalError·공개 칸 없음, 조용함, DB 0쓰기 / 권한 없는 회원은 키 상태와 무관하게 403', async () => {
+    const f = store(kim, lessonCsv);
+    runtime.setLecturePreviewTestOverrides({});
+    for (const [who, status] of [[kim, 503], [lee, 403], [fresh, 403]] as const) {
+      h.session = { id: who.id, email: who.email };
+      h.pre = { aiKeys: 0, warm: 0, jobs: 0, after: 0, afterRpc: 0, admin: 0, fetch: 0 };
+      const before = snapshot();
+      const r = await call('commitLectureImport', { ...body(f.url), token: 'x' });
+      expect(r.status).toBe(status);
+      if (status === 503) expect(Object.keys(r.body).sort()).toEqual(['errorId', 'message', 'name']);
+      quiet();
+      expect(snapshot()).toEqual(before);
+    }
+    expect(db.withRequestCache(() => db.getRecord('lit_user', fresh.id))).toBeUndefined();
+  });
+
+  it('키 있음: 미리보기 → 확정 200·written, 조용함(외부 호출·후처리 0), 회원 레코드·다른 설정 값은 그대로', async () => {
+    runtime.setLecturePreviewTestOverrides({ key: KEY });
+    h.session = { id: lee.id, email: lee.email };
+    const f = store(lee, lessonCsv);
+    const payload = { ...body(f.url), spaceId: spaces.get(lee.id) };
+    const p = await call('previewLectureImport', payload);
+    expect(p.status).toBe(200);
+    const userBefore = JSON.stringify(db.withRequestCache(() => db.getRecord('lit_user', lee.id)));
+    const settingsBefore = db.withRequestCache(() => db.getRecord<any>('user_settings', lee.id)).settings;
+    h.pre = { aiKeys: 0, warm: 0, jobs: 0, after: 0, afterRpc: 0, admin: 0, fetch: 0 };
+    const r = await call('commitLectureImport', { ...payload, token: p.body.token });
+    expect(r.status).toBe(200);
+    expect(r.body.written).toMatchObject({ rows: 2, createdTable: true });
+    quiet();
+    expect(JSON.stringify(db.withRequestCache(() => db.getRecord('lit_user', lee.id)))).toBe(userBefore);
+    const settingsAfter = db.withRequestCache(() => db.getRecord<any>('user_settings', lee.id)).settings;
+    const { aww_lecture_schedule_db: added, ...rest } = settingsAfter;
+    expect(rest).toEqual(settingsBefore);
+    expect(added).toEqual({ [spaces.get(lee.id)!]: r.body.written.tableId });
+    // 같은 표식 재전송: 새 표는 이미 있다 → 409 table_exists·0쓰기·조용함
+    h.pre = { aiKeys: 0, warm: 0, jobs: 0, after: 0, afterRpc: 0, admin: 0, fetch: 0 };
+    const before = snapshot();
+    const again = await call('commitLectureImport', { ...payload, token: p.body.token });
+    expect(again.status).toBe(409);
+    expect(again.body.code).toBe('table_exists');
+    quiet();
+    expect(snapshot()).toEqual(before);
+  });
+});
