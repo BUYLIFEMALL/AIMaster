@@ -37,7 +37,7 @@ test("미확정은 연장 중으로 보이지 않음 / 잠금 중·연장 hop>0�
 });
 
 test("내부 표시를 화면에 노출하지 않음 — 실패 문구에 섞이면 일반 문구로, 어느 경우에도 message에 __ 없음", () => {
-  for (const em of [insertingValue("T0", TA), lockValue(TA), LEGACY_LOCK, "__foo bar"]) {
+  for (const em of [insertingValue("T0", TA), lockValue(TA), LEGACY_LOCK]) {
     assert.equal(remixDisplayState(row("failed", em)).message, FAILED_FALLBACK_MESSAGE, em);
   }
   for (const status of ["generating", "failed", "completed", "weird"]) {
@@ -130,7 +130,6 @@ test("공백·혼합 형태 회귀 — 탭·줄바꿈·NBSP·폭 없는 문자·
     "__RINS__:T0:" + TA,
     "_ _rsync_ _:" + TA,
     "RSYNC__:" + TA,
-    "오류(rsync_ 잠금 " + TA + ")",
     "Suno 생성에 실패했습니다.\n" + insertingValue("T0", TA),
     "실패 사유 " + LEGACY_LOCK + " 다시 시도",
   ];
@@ -156,15 +155,34 @@ test("다른 상태는 영향 없음 — 같은 문구라도 생성 중·미확�
   assert.equal(remixDisplayState(row("generating", " " + insertingValue("T0", TA))).kind, "generating");
 });
 
-test("규칙별 단독 반례 — 다른 규칙에 걸리지 않는 형태로 각 규칙을 따로 고정", () => {
-  const only = [
-    ["폭 없는 문자만 끼운 밑줄 두 개", "오류 _\u200B_ 발생"],
-    ["밑줄 사이 공백만", "오류 _ _ 발생"],
-    ["표시 이름 대문자만(밑줄 하나)", "잠금 RSYNC_ 상태"],
-    ["표시 이름 섞인 대소문자", "Rins_ 표시"],
-  ];
-  for (const [label, em] of only) {
-    assert.equal(containsInternalMarker(em), true, label);
-    assert.equal(remixDisplayState(row("failed", em)).message, FAILED_FALLBACK_MESSAGE, label);
+const CGJ = String.fromCharCode(0x034f), LRM = String.fromCharCode(0x200e);
+test("세 반례 직접 회귀 — 이름 부분 일치는 원문 그대로, U+034F·U+200E가 끼어도 알려진 표시는 가림", () => {
+  for (const em of ["resyncing_status 확인 필요", "rsync_daemon 오류", "syncing_rate 초과"]) {
+    assert.equal(containsInternalMarker(em), false, em);
+    assert.equal(remixDisplayState(row("failed", em)).message, em, em);
+  }
+  for (const em of ["_" + CGJ + "_rins__:T0:" + TA, LRM + "__rsync__:" + TA, "__rs" + LRM + "ync__:" + TA, "실패 " + LRM + "__syncing__"]) {
+    assert.equal(containsInternalMarker(em), true, JSON.stringify(em));
+    assert.equal(remixDisplayState(row("failed", em)).message, FAILED_FALLBACK_MESSAGE, JSON.stringify(em));
+  }
+});
+
+test("정상 문구는 원문 그대로 표시 — 기본 무시 문자가 들어 있어도 비교용 정규화만 하고 화면은 원문", () => {
+  const em = "Suno" + LRM + " 생성 실패" + CGJ;
+  assert.equal(remixDisplayState(row("failed", em)).message, em);
+});
+
+test("저장 미확정 판정은 정확한 원문 접두만 — 정규화로 넓히지 않음", () => {
+  assert.equal(remixDisplayState(row("generating", insertingValue("T0", TA))).kind, "save_unknown");
+  for (const em of [LRM + insertingValue("T0", TA), "__ri" + CGJ + "ns__:T0:" + TA, String.fromCharCode(0xff3f, 0xff3f) + "rins__:T0:" + TA, "__RINS__:T0:" + TA]) {
+    assert.equal(remixDisplayState(row("generating", em)).kind, "generating", JSON.stringify(em));
+  }
+});
+
+test("경계 — 구분자로 둘러싸인 알려진 이름·이름__:만 가림, 알려지지 않은 표시·밑줄 사이 공백만·이름_ 은 원문", () => {
+  for (const em of ["실패 __SYNCING__ 상태", "x__rins__ 남음", "(rsync__:" + TA + ")", "RSYNC__:" + TA, "_ _rsync_ _:" + TA]) assert.equal(containsInternalMarker(em), true, em);
+  for (const em of ["abcrsync__:x", "prins__:x", "__foo bar", "오류 _ _ 발생", "잠금 RSYNC_ 상태", "Rins_ 표시", "오류(rsync_ 잠금 " + TA + ")"]) {
+    assert.equal(containsInternalMarker(em), false, em);
+    assert.equal(remixDisplayState(row("failed", em)).message, em, em);
   }
 });

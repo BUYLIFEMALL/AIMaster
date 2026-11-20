@@ -38,14 +38,16 @@ export interface RemixDisplay {
 }
 
 /**
- * 실패 문구에 내부 표시가 섞였는지(2026-11-20 Master msg_b41bd236667e). 맨 앞만이 아니라 어디에 있어도 — 선행 공백·접두 문장 뒤 포함.
- * 비교 전 NFKC(전각 밑줄 등 → 보통 글자) + 폭 없는 문자 제거. 걸리면 문구 전체를 고정 문구로 바꾼다(토큰도 함께 사라짐).
- * 기준: 밑줄 두 개 연속(`__`) · 밑줄 사이 공백(`_ _`) · 알려진 표시 이름 뒤 밑줄(rins_·rsync_·syncing_, 대소문자 무시).
- * 밑줄 하나만 쓰는 보통 사유(file_name 등)는 그대로 둔다.
+ * 실패 문구에 알려진 내부 표시가 섞였는지(2026-11-20 Master msg_b41bd236667e → msg_cf0cdb769230 경계 좁힘). 어디에 있어도 — 선행 공백·접두 문장 뒤 포함.
+ * 비교용으로만 정규화: NFKC(전각 밑줄 등) + 유니코드 기본 무시 문자(Default_Ignorable_Code_Point — 폭 없는 문자·U+034F·U+200E 등) 제거. 화면에는 원문을 그대로 쓴다.
+ * 알려진 표시의 구분자 모양일 때만(이름 부분 일치는 가리지 않음 — resyncing_status 같은 정상 문구는 그대로):
+ *  1) 밑줄 두 개로 둘러싸인 이름: __rins__ · __rsync__ · __syncing__ (밑줄 사이 공백·대소문자 허용)
+ *  2) 이름 바로 뒤 __: (rins__: · rsync__:) — 이름 앞은 영숫자가 아님(문장 시작·공백·기호)
+ * 걸리면 문구 전체를 고정 문구로 바꾼다(토큰도 함께 사라짐).
  */
 export function containsInternalMarker(s: string): boolean {
-  const n = s.normalize("NFKC").replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, "");
-  return /__/.test(n) || /_\s+_/.test(n) || /(?:rins|rsync|syncing)\s*_/i.test(n);
+  const n = s.normalize("NFKC").replace(/\p{Default_Ignorable_Code_Point}/gu, "");
+  return /_\s*_\s*(?:rins|rsync|syncing)\s*_\s*_/i.test(n) || /(?:^|[^a-z0-9])(?:rins|rsync)\s*_\s*_\s*:/i.test(n);
 }
 const isInternal = containsInternalMarker;
 
