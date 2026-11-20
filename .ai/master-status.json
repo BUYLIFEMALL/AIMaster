@@ -8,11 +8,11 @@
       "parent_task_id": "WS-LECTURE-DASHBOARD-LOCAL",
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
-      "status": "reviewing",
-      "delivery": "key_local_a1_qa_acknowledged",
+      "status": "done",
+      "delivery": "key_local_a1_accepted_undeployed",
       "title": "강의 가져오기 서명 키 서버 실행기 연결",
-      "next": "6a266567d 5파일 고정. 작성자 전용 13/13·전체 1359·tsc. Mac 독립 검수. 실제 키 생성·등록, 운영·배포 별도.",
-      "evidence": "msg_fcab37bd3dba / 9f964b30c / PLAN §5-1, §19 / runtime.ts / msg_32c1de029e48 / 59db0f002 / 6a266567d / msg_43d23e9c37eb / msg_11f18aace196"
+      "next": "6a266567d 로컬 완료·미배포. Mac 독립 정적/합성 PASS, 독립 PG/공개 route 미실행. 점유 해제·미배포 색인 갱신. 실제 키 등록과 배포는 별도.",
+      "evidence": "msg_fcab37bd3dba / 9f964b30c / PLAN §5-1, §19 / runtime.ts / msg_32c1de029e48 / 59db0f002 / 6a266567d / msg_43d23e9c37eb / msg_11f18aace196 / msg_00b5b7c97baa / msg_d58f2cb4e164"
     },
     {
       "task_id": "WS-LECTURE-DASHBOARD-LOCAL",
