@@ -735,3 +735,4 @@ WS-LECTURE-RELEASE-PREP A1 CC-WORKSPACE-01: Master msg_01e07a712533. ai-work-wor
 WS-LECTURE-RELEASE-CANDIDATE-LOCAL A1 CC-WORKSPACE-01: Master msg_060ea161c24e. 저장소 밖 임시 폴더(세션 scratchpad)에서 54183605c+v1.64 version.ts 기준 위에 PLAN §24 A 커밋 diff만 경로 한정·연대순 적용한 격리 후보 조립·대조·tsc·회귀(설치된 node_modules 연결만, 전용 fixture PG만). 저장소 쓰기는 ai-work-workspace/docs/PLAN_20261120_NOTION_LECTURE_IMPORT.md §24 후속 한 곳만. 공유 브랜치 제품 편집·키·등록·운영·네트워크 조회·설치·빌드·배포·push 0.
 
 ECOM-ROLE-FILE-REFRESH CC-ECOM-01: Master msg_27044c12e014 착수 보고(지시 없음 → 자율 무비용). docs/roles/ecommerce-image.md만. 코드·빌드·배포·push 없음.
+ECOM-ROLE-FILE-REFRESH CC-ECOM-01 해제: b89f6671e(docs/roles/ecommerce-image.md만).
