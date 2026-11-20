@@ -4,13 +4,23 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
-      "task_id": "SHARED-MEMBER-ACCOUNT-ERROR-DESIGN",
-      "owner": "CC-MOVIE-01",
+      "task_id": "REALTY-KAKAO-SAVE-ERROR-REDACTION",
+      "owner": "CC-REALTY-01",
       "status": "running",
       "delivery": "sent",
+      "title": "부동산 카카오 계정 저장 실패 안내",
+      "next": "두 프로그램의 DB 저장 오류 전달을 고정 안내로 제한하는 국소 보완과 모의 시험. 점유 충돌 시 대기, Mac 검수. 운영 미실행.",
+      "evidence": "msg_677dae3eeda0 / msg_1d2544655d4d",
+      "reviewer": "CX-QA-01"
+    },
+    {
+      "task_id": "SHARED-MEMBER-ACCOUNT-ERROR-DESIGN",
+      "owner": "CC-MOVIE-01",
+      "status": "done",
+      "delivery": "accepted_read_only",
       "title": "공용 연결 계정 저장 오류 분류 설계",
-      "next": "공용 기준과 모든 사본의 반환 계약·사용처를 읽기 대조하고 변경안·영향·검증·배포 경계를 회신. 코드 변경 별도, Master 설계 검수.",
-      "evidence": "msg_6183dce15e98 / 8a2b2f59f / msg_9ae98fee316c",
+      "next": "기준+22사본과 기존 error 문자열 계약의 읽기 설계 수락. dbCode 추가 구현은 공용 소유·점유·검증 범위 확정 후 재검토. 카카오 저장 오류는 국소 후속으로 배정.",
+      "evidence": "msg_6183dce15e98 / 8a2b2f59f / msg_9ae98fee316c / msg_677dae3eeda0",
       "sha": "8a2b2f59f",
       "reviewer": "CX-MASTER-01"
     },
@@ -50,10 +60,10 @@
     {
       "task_id": "AIF-20261118-W02",
       "owner": "CC-SNS-01",
-      "status": "running",
-      "delivery": "acknowledged",
+      "status": "reviewing",
+      "delivery": "sent",
       "title": "AI Influencer W02 작업 원장·멱등·예산·공급자 계약",
-      "next": "U4 A3 64e98c8ff Mac 정적 msg_9761cf175d94 수락, 원복 경합 근거 P3·독립 실행 미확인. U5 읽기 결과 msg_70cd7e69be8d, U5a 격리 구현 msg_3221a1980693 전달·착수 msg_f45a0e87dfac. 실제 검수 권한·제품·운영·W03 대기.",
+      "next": "U4 A3 격리 수락 유지. U5a eca78fc9c 3파일 및 작성자 격리 PG 13/13 세 번과 이전 회귀 보고 msg_ddf06484d0e4, Mac 정적 검수 msg_6f3ee500722d 전달. 실제 비용·공급자·제품·운영·W03 대기.",
       "evidence": "CMD-20261120-021 / msg_e4a421c75897 / msg_d548364617e9 / msg_4c5f8d113b69 / msg_efea15ab3414 / msg_510994f44712 / msg_1193d697cb36 / msg_8140812447b4 / msg_a44df45a1ce2 / msg_c6033926fb7c / msg_791600a368cc / msg_f473893d2825 / msg_57e629203c27 / msg_c3836fa36e48 / msg_3e36fa0f1b40 / msg_e1a9171061c8 / msg_0b524b22fad9 / msg_3f0c55dcda88 / msg_446bdb0e95df",
       "sha": "6d447e1e2",
       "reviewer": "CX-QA-01",
@@ -7231,19 +7241,19 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-20T15:00:41Z",
+      "at": "2026-11-20T15:32:18Z",
       "timezone": "Asia/Seoul",
-      "trigger": "2026-11-21 00:00 Orca 정기 점검 msg_1203b44eea2f, 00:00:15 KST 수신",
-      "scope": "11-20 23:31:20 이후 Orca·Git·점유·결과/인계 변경, 총괄표의 전체·카테고리 잔여·선행 조건·미배포, 12역할 STATUS/CHECKPOINT/ownerCoverage, Master 요청함",
+      "trigger": "2026-11-21 00:30 Orca 정기 점검 msg_1367f2a5f4f9, 00:30:14 KST 수신",
+      "scope": "00:00:41 이후 Orca·Git·점유·결과/인계 변경, 총괄표 잔여·선행 조건·미배포, 12역할 STATUS/CHECKPOINT/ownerCoverage, Master 요청함",
       "evidence": [
-        "Controller 18/433과 12역할 대조. Master 요청함 0. 기존 HANDOFF 수정 및 AG-UI 결과 삭제 상태 보존. 신규 결과/인계 파일 및 미배포 변경 근거 없음.",
-        "SNS U4 A2 b6c887dd3 변경 3파일, 작성자 격리 PG 21/21 두 번과 U3/U2/U1 회귀 보고, Mac 정적 msg_f230733e8dca 대조. A3 전달 msg_a1e07446363c와 수락·착수 msg_ce7a05094962, 기존 점유 c5254e533 구분.",
-        "Workspace 소형 ZIP 성공·대형 ZIP/완료 화면 대기, 음악 v1.59 운영 확인·Lab/실측 대기. Backend 0077·SNS R1·Shots 0079는 적용 도구/순번, Front·AG·Mac은 격리 화면/로그인, Ecom은 입력·실행 순번, Realty는 적격 기록, Blog는 03:17 예약 로그·T08 도구 권한, Support는 사용자 직접 지시에서 재개."
+        "Controller 18/442 및 12역할 대조, Master 요청함 0. Shots 신규 결과 2개·미배포 43f2f74eb/8a2b2f59f, SNS 점유 f78bb2073, Sub 직접 담당 b16e214cf 대조. 기존 공용 미커밋 보존.",
+        "Shots v1.52 고정 후보 로컬 사전점검 완료 및 0078/0079 선행 유지. 후속 로그·인스타 안내 정적 수락. 공용 반환 계약은 읽기 설계 수락, 부동산 카카오 국소 후속 msg_1d2544655d4d 전달.",
+        "SNS U4 A3 격리 수락, U5a eca78fc9c 3파일과 작성자 시험 근거 접수, Mac 정적 검수 msg_6f3ee500722d 전달. Workspace·Backend·Front·AG·Ecom·Music·Blog·Tester·Support는 기존 선행 조건 유지."
       ],
-      "judgment": "U4 A2 수락 보류 P2 두 건 유지. A3 착수 확인, 새 배정·운영 쓰기·배포 없음.",
-      "nextAction": "SNS U4 A3 고정본·격리 시험 회신 뒤 Mac 독립 재검수. Blog 03:17 예약 관측과 다른 역할의 기존 재개 조건 충족 시 재개.",
+      "judgment": "U5a 검수와 Realty 국소 후속 전달. 운영 쓰기·배포 없음.",
+      "nextAction": "U5a Mac 판정, Realty 수락·점유 확인, Blog 03:17 예약 관측 및 기존 선행 조건 충족 후 재개.",
       "unverified": [
-        "U4 A3 결과·독립 실행, 실제 검수 권한·운영 적용, Workspace 대형 ZIP·브라우저·운영 504 인과, 신규 회신 없는 역할의 실시간 가동과 Blog 예약 실행."
+        "U5a 독립 검수, Realty 수락, Shots 0078/0079 적용과 실화면, Workspace 대형 ZIP·브라우저·운영 504 인과, 신규 회신 없는 역할의 실시간 가동과 Blog 예약 실행."
       ]
     },
     "notifications": [
