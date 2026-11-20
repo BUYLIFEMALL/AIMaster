@@ -949,7 +949,8 @@ export const handlers: Record<string, Handler> = {
       ptrs.push({ table: 'space', id: space.id });
       if (sv0) ptrs.push({ table: 'space_view', id: sv0.id });
       if (settings0) ptrs.push({ table: 'user_settings', id: uid });
-      if (new Set(ptrs.map((p) => `${p.table}\u0000${p.id}`)).size > LECTURE_LOCK_MAX) throw new ApiError('표의 보기가 너무 많아 가져올 수 없습니다.', 409, { code: 'table_too_large' });
+      const lockedKeys: ReadonlySet<string> = new Set(ptrs.map((p) => `${p.table}\u0000${p.id}`));
+      if (lockedKeys.size > LECTURE_LOCK_MAX) throw new ApiError('표의 보기가 너무 많아 가져올 수 없습니다.', 409, { code: 'table_too_large' });
       lockRecords(ptrs);
 
       // 8. 잠근 뒤 최신 값으로: 공간 구성원 · 표 권한 · 잠근 대상과 지금 표가 같은지 · 새 표면 설정 행 있음과 표가 아직 없음
@@ -1022,8 +1023,9 @@ export const handlers: Record<string, Handler> = {
       if (ops.length) {
         const txn = [{ id: newId(), spaceId: space.id, debug: { userAction: 'commitLectureImport' }, operations: ops }];
         // 기존 표에 합치기는 mergeCsv와 같이 회원의 편집으로(표·속성 잠금 규칙 적용), 새 표는 importFiles와 같이
-        if (target) applyTransactions(uid, txn, ctx.clientId, { userInitiated: true });
-        else applyTransactions(uid, txn, ctx.clientId);
+        // 7단계에서 잠근 키를 그대로 넘긴다 — 안쪽에서 다시 잠그지 않고, 잠그지 않은 기존 레코드를 쓰려 하면 전체 되돌림(A2)
+        if (target) applyTransactions(uid, txn, ctx.clientId, { userInitiated: true, prelocked: lockedKeys });
+        else applyTransactions(uid, txn, ctx.clientId, { prelocked: lockedKeys });
       }
       lectureCommitTestHook?.('afterApply', { uid, spaceId: space.id, tableId });
       if (!target) {

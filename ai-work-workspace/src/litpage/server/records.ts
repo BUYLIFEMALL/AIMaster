@@ -4,7 +4,7 @@ import { effectiveRole, isSpaceAdmin, isSpaceMember, type PermissionLookup } fro
 import type {
   BaseRecord, BlockRecord, CollectionRecord, RecordMap, Role, SpaceRecord, SpaceViewRecord, Table, TeamRecord, UserRootRecord,
 } from '#shared/records.ts';
-import { db, getRecord, lockRecords, putRecord, tx } from './db.ts';
+import { afterCommit, db, getRecord, inTransaction, lockRecords, putRecord, tx } from './db.ts';
 import { indexBlock } from './search.ts';
 import { realtime } from './realtime.ts';
 import { recordActivity, snapshotChanged } from './history.ts';
@@ -239,7 +239,14 @@ export function onBeforePersist(fn: (changed: Map<string, AppliedChange>, userId
 
 /** opts.userInitiated: a server-built write the person asked for (Merge with CSV, Restore version, …) — the database
  * rules client writes get (Lock database, property access, schema guards; dbaccess.ts) apply to it too. */
-export function applyTransactions(userId: string, transactions: Transaction[], originClientId?: string, opts: { client?: boolean; source?: string; userInitiated?: boolean } = {}): AppliedChange[] {
+/**
+ * opts.prelocked (2026-11-21 WS-LECTURE-CONFIRM-LOCAL A2): 바깥 트랜잭션이 이미 `lockRecords`로 잠근 기존 레코드의 키(`table\0id`) 집합.
+ * 주면 안쪽에서 다시 잠그지 않고(정렬·2,000 자르기로 기존 대상이 뒤늦게 잠기거나 빠지는 일이 없게), 저장 직전에 **기존 레코드는 모두 이 집합에 있는지**
+ * 확인해 아니면 전체를 되돌린다(새로 만드는 레코드는 잠글 대상이 없어 상관없다). 트랜잭션 밖에서 주면 거절한다. 주지 않으면 예전 동작 그대로.
+ * 성공 뒤 효과(실시간 알림·commitHooks)는 가장 바깥 COMMIT이 성공한 뒤에만 나간다(db.ts afterCommit) — 트랜잭션 밖 호출은 예전처럼 바로.
+ */
+export function applyTransactions(userId: string, transactions: Transaction[], originClientId?: string, opts: { client?: boolean; source?: string; userInitiated?: boolean; prelocked?: ReadonlySet<string> } = {}): AppliedChange[] {
+  if (opts.prelocked && !inTransaction()) throw new Error('applyTransactions: prelocked needs an outer transaction');
   const changed = new Map<string, AppliedChange>();
   const txIdsByKey = new Map<string, string[]>();
   const replayed = new Map<string, AppliedChange>(); // touched by an already-applied (retried) transaction
@@ -258,7 +265,7 @@ export function applyTransactions(userId: string, transactions: Transaction[], o
   const prevs = new Map<string, BaseRecord | undefined>();
   const out = tx(() => {
     // 이식판 U13: 고칠 레코드를 먼저 잠그고 최신 값으로(동시 편집 변경 유실 방지)
-    lockRecords(transactions.flatMap((t) => t.operations.map((o) => o.pointer as { table?: unknown; id?: unknown })));
+    if (!opts.prelocked) lockRecords(transactions.flatMap((t) => t.operations.map((o) => o.pointer as { table?: unknown; id?: unknown })));
     for (const t of transactions) {
       if (t.id && txSeen.get(t.id)) {
         // idempotent retry: report the current values so the client can acknowledge its pending ops
@@ -292,6 +299,8 @@ export function applyTransactions(userId: string, transactions: Transaction[], o
     const savedBlocks: BlockRecord[] = [];
     for (const [key, ch] of changed) {
       const prev = getRecord(ch.table, ch.record.id);
+      // 사전 잠금 계약: 기존 레코드(persistHooks가 더한 것 포함)는 바깥에서 잠근 것만 쓴다
+      if (opts.prelocked && prev && !opts.prelocked.has(`${ch.table}\u0000${ch.record.id}`)) throw new Error(`applyTransactions: existing ${ch.table} record was not pre-locked`);
       prevs.set(key, prev);
       ch.record.version = (prev?.version ?? 0) + 1;
       // server-owned: the last transactions applied to this record (clients drop matching pending ops)
@@ -306,15 +315,20 @@ export function applyTransactions(userId: string, transactions: Transaction[], o
     snapshotChanged(savedBlocks, userId, now);
     return [...changed.values()];
   });
+  // 활동 기록은 DB 쓰기다 — 바깥 트랜잭션 안이면 함께 되돌려지고, 밖이면 예전처럼 커밋 뒤에 쓴다
   recordActivity(userId, out, transactions);
-  realtime.broadcastChanges(out, originClientId);
-  for (const fn of commitHooks) {
-    try {
-      fn({ userId, changes: out, prev: prevs, transactions, source: opts.source });
-    } catch (e) {
-      console.error('[commit hook] failed', e);
+  // 외부로 나가는 효과(실시간 알림·알림/자동화/대기 작업을 만드는 commitHooks)는 가장 바깥 COMMIT이 성공한 뒤 정확히 한 번
+  const hookChanges = [...out];
+  afterCommit(() => {
+    realtime.broadcastChanges(hookChanges, originClientId);
+    for (const fn of commitHooks) {
+      try {
+        fn({ userId, changes: hookChanges, prev: prevs, transactions, source: opts.source });
+      } catch (e) {
+        console.error('[commit hook] failed', e);
+      }
     }
-  }
+  });
   for (const [key, ch] of replayed) if (!changed.has(key)) out.push(ch);
   return out;
 }

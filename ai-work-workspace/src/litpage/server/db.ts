@@ -386,6 +386,20 @@ let rollbackFns: (() => void)[] = [];
 export function onTxRollback(fn: () => void): void {
   if (txDepth > 0) rollbackFns.push(fn);
 }
+/**
+ * 2026-11-21(WS-LECTURE-CONFIRM-LOCAL A2): 가장 바깥 트랜잭션의 COMMIT이 성공한 뒤에만 `fn`을 부른다 — 외부 알림·후처리용(DB 쓰기는 넣지 않는다).
+ * 트랜잭션 밖에서는 바로 부른다(예전 동작 그대로). 되돌려지거나 COMMIT이 실패하면 버린다. 실패한 `fn`은 기록만 하고 나머지는 계속 부른다.
+ */
+let commitFns: (() => void)[] = [];
+/** 지금 트랜잭션 안인가(사전 잠금 계약을 확인하는 데 쓴다) */
+export const inTransaction = (): boolean => txDepth > 0;
+export function afterCommit(fn: () => void): void {
+  if (txDepth > 0) {
+    commitFns.push(fn);
+    return;
+  }
+  fn();
+}
 export function tx<T>(fn: () => T): T {
   // 원본은 중첩 트랜잭션을 쓰지 않지만, 안쪽 호출은 바깥 트랜잭션에 합친다
   if (txDepth > 0) return fn();
@@ -400,14 +414,18 @@ export function tx<T>(fn: () => T): T {
     open = false;
     txDepth--;
   };
+  let out: T;
+  let done: (() => void)[];
   try {
-    const out = fn();
+    out = fn();
     leave();
     execSync('COMMIT');
     rollbackFns = [];
-    return out;
+    done = commitFns;
+    commitFns = [];
   } catch (e) {
     leave();
+    commitFns = []; // 되돌렸거나 COMMIT이 실패했다 — 성공 뒤 효과는 내보내지 않는다
     try {
       execSync('ROLLBACK');
     } finally {
@@ -425,6 +443,15 @@ export function tx<T>(fn: () => T): T {
     }
     throw e;
   }
+  // 커밋이 끝난 뒤(트랜잭션 밖): 등록 순서대로 정확히 한 번
+  for (const f of done) {
+    try {
+      f();
+    } catch (err) {
+      console.error('[tx commit hook] failed', err);
+    }
+  }
+  return out;
 }
 
 export function currentLsn(): number {
