@@ -6,7 +6,7 @@ import { roleAtLeast } from '#shared/permissions.ts';
 import type { BlockRecord, CollectionRecord, CommentRecord, DiscussionRecord } from '#shared/records.ts';
 import { toPlainText } from '#shared/richtext.ts';
 import { isDatabaseLocked } from '#shared/database/access.ts';
-import { atStartup, childrenOf, db, getRecord, timerErrorBucket } from '../../db.ts';
+import { atStartup, childrenOf, db, getRecord, timerErrorBucket, withRequestCache } from '../../db.ts';
 import { ApiError, type Ctx } from '../handlers.ts';
 import { RecordMapBuilder, applyTransactions, blockRole } from '../../records.ts';
 import { getSnapshot, listSnapshots, serializePage, takeSnapshot, type DatabaseSnapshot } from '../../history.ts';
@@ -87,18 +87,53 @@ export function snapshotIfChanged(pageId: string, authors: string[], now = Date.
   return true;
 }
 
+/**
+ * 2026-11-20 WS-IDLE-SNAPSHOT-SKIP(Master msg_0ad5cdfb02d4): 아래 주기가 「새 버전 필요 없음」으로 판정한 쪽 → 그 판정 직전에 읽은
+ * 그 공간의 마지막 변경 번호(changes.lsn). 같은 공간의 번호가 그대로면 그 뒤 레코드 쓰기가 없었으므로(편집·권한·삭제·이동·되살리기는
+ * 모두 putRecord = 변경 기록, 버전 비교 대상은 모두 그 쪽과 같은 공간의 레코드) 같은 판정이 나온다 → 다음 주기에 다시 비교하지 않는다.
+ * 예전에는 큰 가져오기 뒤 활동이 남은 1시간 동안 쪽 수천 개를 15초마다 처음부터 다시 비교해 이벤트 루프를 계속 붙잡았다
+ * (tests/integration/collabPollPerfDiag.test.ts A3 계측). 활동에 공간이 없는 예전 기록은 예전처럼 매번 비교한다.
+ * 인스턴스마다 따로 기억하고, 상한을 넘으면 오래된 것부터 잊는다(잊은 쪽은 다시 비교할 뿐).
+ */
+export const IDLE_CHECKED_MAX = 20_000;
+const idleChecked = new Map<string, number>();
+export const idleCheckedSize = () => idleChecked.size;
+function rememberIdleChecked(pageId: string, lsn: number) {
+  idleChecked.delete(pageId);
+  if (idleChecked.size >= IDLE_CHECKED_MAX) {
+    const oldest = idleChecked.keys().next().value;
+    if (oldest !== undefined) idleChecked.delete(oldest);
+  }
+  idleChecked.set(pageId, lsn);
+}
+
 // Idle snapshots: the service records a version 2 minutes after the last edit (and every 10 minutes while
 // editing — history.ts). Scans recent activity rows (history.ts coalesces one row per user/page/5min).
 function idleSnapshotTick() {
   const now = Date.now();
   try {
-    const rows = db.prepare(`SELECT page_id, MAX(COALESCE(json_num(data, '$.last'), created_time)) AS last
+    const rows = db.prepare(`SELECT page_id, MAX(space_id) AS space_id, MAX(COALESCE(json_num(data, '$.last'), created_time)) AS last
                              FROM activity WHERE created_time > ? GROUP BY page_id`).all(now - 6 * 3600_000) as any[];
+    // 공간마다 이 주기에 한 번만, 그 공간 쪽들의 판정보다 먼저 읽는다(판정 중에 들어온 변경은 다음 주기에 번호가 달라 다시 본다)
+    const spaceLsn = new Map<string, number>();
+    const lsnOf = (spaceId: string) => {
+      let v = spaceLsn.get(spaceId);
+      if (v === undefined) {
+        v = Number((db.prepare('SELECT MAX(lsn) AS m FROM changes WHERE space_id = ?').get(spaceId) as { m?: unknown } | undefined)?.m ?? 0);
+        spaceLsn.set(spaceId, v);
+      }
+      return v;
+    };
     for (const r of rows) {
       const last = Number(r.last) || 0;
       if (now - last > 3600_000) continue;
+      const lsn = typeof r.space_id === 'string' && r.space_id ? lsnOf(r.space_id) : null;
+      if (lsn !== null && idleChecked.get(r.page_id) === lsn) continue; // 판정 뒤 이 공간에 쓰기 없음 → 같은 판정
       const snap = latestSnapshotRow(r.page_id);
-      if (snap && snap.created_time >= last) continue; // nothing new since the latest version
+      if (snap && snap.created_time >= last) { // nothing new since the latest version
+        if (lsn !== null) rememberIdleChecked(r.page_id, lsn);
+        continue;
+      }
       // one version per minute while editing, and one after the editing stops
       if (now - last < IDLE_SNAPSHOT_MS && snap && now - snap.created_time < MIN_SNAPSHOT_GAP_MS) continue;
       if (now - last < IDLE_SNAPSHOT_MS && !snap) continue;
@@ -108,14 +143,22 @@ function idleSnapshotTick() {
       const block = getRecord<BlockRecord>('block', r.page_id);
       if (!block || !block.alive) continue;
       snapshotIfChanged(r.page_id, authors, now);
+      if (lsn !== null) rememberIdleChecked(r.page_id, lsn); // 같았거나 방금 새 버전을 남김 → 어느 쪽이든 지금 내용 = 최신 버전
     }
   } catch (e) {
     console.error('[pages] idle snapshot failed', timerErrorBucket(e)); // 고정 분류 낱말만(문구·코드 값 미기록) — db.ts timerErrorBucket
   }
 }
 // 2026-11-19 WS-20261119-REL: 주기 타이머를 불러올 때가 아니라 DB를 처음 쓴 뒤에 건다(빌드 평가에서는 돌지 않음)
+/**
+ * 한 주기를 새 요청 캐시 안에서 돌린다. 시작 작업은 첫 DB 질의 때 그 질의를 부른 요청의 맥락에서 실행되므로, 타이머를 그대로 걸면
+ * 그 요청의 캐시(AsyncLocalStorage)를 계속 물려받아 옛 레코드 값으로 비교하고 캐시가 끝없이 커진다(2026-11-20 확인).
+ */
+export function runIdleSnapshotTick() {
+  withRequestCache(idleSnapshotTick);
+}
 atStartup(() => {
-  const timer = setInterval(idleSnapshotTick, 15_000);
+  const timer = setInterval(runIdleSnapshotTick, 15_000);
   (timer as any).unref?.();
 }, 'idle snapshot timer');
 
