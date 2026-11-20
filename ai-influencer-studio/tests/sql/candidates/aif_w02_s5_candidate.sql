@@ -6,6 +6,8 @@
 -- ★ 신뢰 근거 = 소유 역할(서버 대역)이 넣는 fixture 근거만(정확 시도·회원·고정 요청 키 상관관계·청구 대상 계정 대조, 유효기간, 한 번 소비).
 --   조회 후보는 근거로 쓰지 않고(등록부 밖·시도 안에서만 유일) 등록 성공 때 같은 시도의 같은 값만 승격 표시.
 --   늦은 권한 근거는 새로 등록된 경우에만, 같은 공급자·같은 청구 계정·같은 종류·같은 정규화 값의 처리된 원장마다 1건 — 원장·비용·재개 0.
+-- ★ P2 보완(Mac msg_92ef0f61ff1f·Master msg_fb39dd556da7): 두 출처 모두 송신 허가 뒤 근거만(§26-5 A7), 결합·설정 최종 잠금 뒤 유효기간 재확인(C9l),
+--   값 비교·늦은 근거 키·후보 승격은 S2 공통 정규형 aif_w02_s2_canon_account. 청구 쪽 C9k 동시성(P2-3)은 이 후보 범위 밖(설계 보류).
 -- ★ 무효화는 결합 잠금 행·설정 행 아래 같은 트랜잭션 계획으로만, 한 방향(되돌리기·삭제 0). 묘비 행은 바꾸지 않는다.
 -- ★ 범위 밖: 실제 발행자(공급자 어댑터·회원 키, W03), 외부 공급자 호출, 실제 키, 근거 원문 보관 기간, 운영·공유 DB·비용.
 -- 잠금: 회원 share → 작업 share → 단계 share → 근거 행 → 결합 잠금 행 → 설정 share → 등록부 → 늦은 근거 → 후보 → 근거 소비. 무효화: 결합 잠금 행 → 설정 share → 등록부.
@@ -380,9 +382,14 @@ update public.aif_w02_s5_overlay_backup set applied_md5 = (select md5(pg_get_fun
 
 -- 접수 ID 등록(A18·A19, 소유 역할만, 호출 하나 = 한 트랜잭션). 반환:
 --   missing / already_consumed(0쓰기) / member_state_missing(0) / no_target / target_mismatch(재시도 가능 0)
---   step_missing / mismatch / expired(영구 — 근거만 소비 표시) / unmapped / key_missing / noncanonical(S2 AIF02 — 0)
+--   step_missing / mismatch / not_authorized / expired(영구 — 근거만 소비 표시) / unmapped / key_missing / noncanonical(S2 AIF02 — 0)
 --   registered(+늦은 권한 근거·후보 승격) / idempotent / other_attempt / invalidated / tombstoned(등록 경계 결과 — 근거 소비)
--- 잠금: 회원 share → 작업 share → 단계 share → 근거 행 → [S2 등록] 결합 잠금 행 → 설정 share → 등록부 → 늦은 근거 → 후보 승격 → 근거 소비.
+-- 잠금: 회원 share → 작업 share → 단계 share → 근거 행 → [하위 블록] 결합 잠금 행 → 설정 share → 유효기간 재확인 → S2 등록(같은 잠금 재진입, 대기 0)
+--   → 등록부 → 늦은 근거 → 후보 승격 → 근거 소비. 결합·설정 대기 중 만료되면 하위 블록만 되돌려(새 잠금 행·잡은 잠금 취소) 근거만 expired로 소비.
+-- 송신 허가(W00 §26-5 결합 확인 A7): 두 출처 모두 그 시도의 송신 허가(submit_intent_at) 뒤의 응답이어야 한다 —
+--   (가) fixture_self_send_response = 허가 뒤 서버가 보낸 요청의 응답, (나) fixture_poll_correlation = 보낸 요청에 대한 재조회 응답(상관관계 = 고정 request_key).
+--   보낸 적 없는 시도(허가 없음)나 허가 전 시각의 근거는 not_authorized. 시도 상태(uncertain·waiting_external·취소·hold_reason·최신 아님)는 거절 사유가 아니다.
+-- 값 정규형: S2 차단 키와 같은 aif_w02_s2_canon_account(공백 제거 + NFC)로 비교·늦은 근거 키·후보 승격을 맞춘다(원장·후보 원문은 읽기만).
 create function public.aif_w02_s5_register_provider_id(p_evidence uuid) returns text
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare ev public.aif_w02_s5_binding_evidence; v_job uuid; j public.aif_jobs; s public.aif_job_steps; t public.aif_step_billing_targets; v text; v_val text; ln record;
@@ -402,6 +409,7 @@ begin
   if s.id is null or j.id is null then v := 'step_missing';
   elsif s.attempt <> ev.attempt or s.user_id <> ev.user_id or s.job_id <> j.id then v := 'mismatch';
   elsif s.request_key is distinct from ev.correlation_request_key then v := 'mismatch';
+  elsif s.submit_intent_at is null or ev.issued_at < s.submit_intent_at then v := 'not_authorized';
   elsif ev.expires_at <= clock_timestamp() then v := 'expired';
   end if;
   if v is not null then
@@ -411,18 +419,29 @@ begin
   select * into t from public.aif_step_billing_targets where step_id = s.id and attempt = s.attempt and user_id = s.user_id;
   if t.step_id is null then return 'no_target'; end if;
   if t.provider <> ev.provider or t.account <> ev.account then return 'target_mismatch'; end if;
-  v_val := btrim(ev.value);
+  v_val := public.aif_w02_s2_canon_account(ev.value);
   begin
+    insert into public.aif_billing_bind_locks (provider, account) values (ev.provider, ev.account) on conflict (provider, account) do nothing;
+    perform 1 from public.aif_billing_bind_locks where provider = ev.provider and account = ev.account for update;
+    perform 1 from public.aif_w02_s2_digest_config for share;
+    -- 최종 잠금 뒤 유효기간 재확인(C9l): 이후 S2 등록은 이미 쥔 잠금만 재진입하므로 더 기다리지 않는다
+    if ev.expires_at <= clock_timestamp() then
+      raise exception using errcode = 'AIF05', message = 'EVIDENCE_EXPIRED';
+    end if;
     v := public.aif_w02_s2_register(ev.provider, ev.account, 'provider_request_id', v_val, s.id, s.attempt, s.user_id);
-  exception when sqlstate 'AIF02' then
-    return case sqlerrm when 'BINDING_KEY_MISSING' then 'key_missing' when 'BINDING_ACCOUNT_NOT_MAPPED' then 'unmapped'
-      when 'BINDING_NONCANONICAL' then 'noncanonical' else 'refused' end;
+  exception
+    when sqlstate 'AIF05' then v := 'expired';
+    when sqlstate 'AIF02' then
+      return case sqlerrm when 'BINDING_KEY_MISSING' then 'key_missing' when 'BINDING_ACCOUNT_NOT_MAPPED' then 'unmapped'
+        when 'BINDING_NONCANONICAL' then 'noncanonical' else 'refused' end;
   end;
   if v = 'registered' then
-    -- 늦은 권한 근거: 같은 공급자·같은 청구 계정(정확 키)의 이미 처리된 청구 원장 중 같은 (종류, 정규화 값)을 가진 행마다 1건
+    -- 늦은 권한 근거: 같은 공급자·같은 청구 계정(정확 키)의 이미 처리된 청구 원장 중 같은 종류·같은 정규형 값을 가진 행마다 1건
     for ln in select l.provider, l.account, l.line_no from public.aif_invoice_lines l
               where l.provider = ev.provider and l.account = ev.account
-                and l.source_signals @> jsonb_build_array(jsonb_build_object('kind', 'provider_request_id', 'value', v_val))
+                and exists (select 1 from jsonb_array_elements(case jsonb_typeof(l.source_signals) when 'array' then l.source_signals else '[]'::jsonb end) e
+                            where e->>'kind' = 'provider_request_id' and jsonb_typeof(e->'value') = 'string'
+                              and public.aif_w02_s2_canon_account(e->>'value') = v_val)
               order by l.line_no loop
       insert into public.aif_late_authority_records (record_key, provider, account, line_no, kind, step_id, attempt)
         values (md5(jsonb_build_array(ln.provider, ln.account, ln.line_no, 'provider_request_id', v_val, 'late_authority')::text),
@@ -431,7 +450,7 @@ begin
     end loop;
     update public.aif_lookup_candidates set promoted_at = clock_timestamp()
       where step_id = s.id and attempt = s.attempt and provider = ev.provider and account = ev.account and kind = 'provider_request_id'
-        and btrim(value) = v_val and promoted_at is null;
+        and public.aif_w02_s2_canon_account(value) = v_val and promoted_at is null;
   end if;
   update public.aif_w02_s5_binding_evidence set consumed_at = clock_timestamp(), result = v where id = ev.id;
   return v;

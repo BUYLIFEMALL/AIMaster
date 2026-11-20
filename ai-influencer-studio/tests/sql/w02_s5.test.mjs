@@ -244,10 +244,12 @@ const keyRestore = () => q(`alter table public.aif_w02_s2_hmac_keys disable trig
 
 // ── S5 도우미 ──
 // 신뢰 근거(fixture) 한 건 넣기: 기본은 그 시도의 정확한 값(시도·회원·고정 요청 키·청구 대상 계정)
-function evidence(m, s, acct, value, { key = null, attempt = 1, user = null, account = null, expires = "now() + interval '1 hour'", source = "fixture_self_send_response" } = {}) {
-  return q(`insert into public.aif_w02_s5_binding_evidence (step_id, attempt, user_id, provider, account, kind, value, source, correlation_request_key, expires_at)
-    values ('${s.step}', ${attempt}, '${user ?? m}', 'synth', '${account ?? acct}', 'provider_request_id', '${value}', '${source}', '${key ?? s.rk}', ${expires}) returning id;`);
+function evidence(m, s, acct, value, { key = null, attempt = 1, user = null, account = null, expires = "now() + interval '1 hour'", source = "fixture_self_send_response", issued = "now()" } = {}) {
+  return q(`insert into public.aif_w02_s5_binding_evidence (step_id, attempt, user_id, provider, account, kind, value, source, correlation_request_key, issued_at, expires_at)
+    values ('${s.step}', ${attempt}, '${user ?? m}', 'synth', '${account ?? acct}', 'provider_request_id', '${value}', '${source}', '${key ?? s.rk}', ${issued}, ${expires}) returning id;`);
 }
+const SOURCES = ["fixture_self_send_response", "fixture_poll_correlation"];
+const snapPick = (s) => { const x = s.split("|"); return [x[0], x[1], x[2], x[3], x[5]]; }; // 등록·충돌·늦은 근거·승격·잠금 행(근거 소비 수 제외)
 const regPid = (ev) => q(`select public.aif_w02_s5_register_provider_id('${ev}');`);
 const regPidSql = (ev) => `select public.aif_w02_s5_register_provider_id('${ev}');`;
 const evState = (ev) => q(`select coalesce(result, '-') || ':' || (consumed_at is not null) from public.aif_w02_s5_binding_evidence where id = '${ev}';`);
@@ -439,7 +441,75 @@ test("실패 전체 원복: 늦은 권한 기록·후보 승격·근거 소비 �
   q(`drop function public.qa_boom();`);
 });
 
+test("송신 허가(§26-5 결합 확인 (가)(나)): 두 출처 각각 — 허가 없는 단계(대상 미리 심음)·허가 전 시각 근거는 not_authorized(근거만 소비, 등록·충돌·늦은 근거·승격·잠금 행 0) / 과잉 거절 없음: 허가 뒤 근거는 uncertain+hold_reason·작업 취소 시도에서도 registered", SKIP, () => {
+  const { id: m, acct } = newMember();
+  const u = startedStep(m, { authorize: false }); target(m, u, acct);
+  const a = registered(m, acct);
+  const before = s5snap();
+  for (const source of SOURCES) {
+    const e1 = evidence(m, u, acct, pid(), { source });
+    assert.equal(regPid(e1), "not_authorized", source); assert.equal(evState(e1), "not_authorized:true", source);
+    const e2 = evidence(m, a, acct, pid(), { source, issued: "now() - interval '1 hour'" });
+    assert.equal(regPid(e2), "not_authorized", source); assert.equal(evState(e2), "not_authorized:true", source);
+  }
+  assert.deepEqual(snapPick(s5snap()), snapPick(before));
+  assert.equal(intentOf(u), "false");
+  for (const source of SOURCES) {
+    const h = registered(m, acct), c = registered(m, acct);
+    q(`update public.aif_job_steps set status = 'uncertain', hold_reason = 'global_pause' where id = '${h.step}';`);
+    q(`update public.aif_jobs set cancel_requested_at = now() where id = '${c.job}';`);
+    const vh = pid(), vc = pid();
+    assert.equal(regPid(evidence(m, h, acct, vh, { source })), "registered", source); assert.equal(pidRow(acct, vh), `live:${h.step}`, source);
+    assert.equal(regPid(evidence(m, c, acct, vc, { source })), "registered", source); assert.equal(pidRow(acct, vc), `live:${c.step}`, source);
+  }
+});
+
+test("값 정규형(S2 공통 aif_w02_s2_canon_account = 공백 제거 + NFC): 원장·후보 NFD, 근거 NFC → 늦은 근거 1(정규형 키)·후보 승격 / 다른 계정·다른 종류의 같은 문자열 0 / 원장·서명·충돌 불변 / NFD 근거 재등록은 idempotent·기록 증가 0 / 뒤 NFC 청구는 applied", SKIP, () => {
+  const { id: m, acct } = newMember(); const { acct: acct2 } = newMember();
+  const a = registered(m, acct);
+  const base = `nf${++pidN}`;
+  const nfdJson = (kind) => `[{"kind":"${kind}","value":" ${base}-e\\u0301\\u1100\\u1161 "}]`;      // jsonb가 \\u를 풀어 NFD 문자 + 앞뒤 공백
+  const nfcSql = `${base}-' || U&'\\00E9\\AC00' || '`;                                             // 근거·조회 값(NFC)
+  const nfdSql = `${base}-' || U&'\\0065\\0301\\1100\\1161' || '`;
+  assert.equal(q(`select (U&'\\0065\\0301\\1100\\1161' <> U&'\\00E9\\AC00')::text || ':' || (public.aif_w02_s2_canon_account(U&' \\0065\\0301\\1100\\1161 ') = U&'\\00E9\\AC00')::text;`), "true:true");
+  assert.equal(recon4(acct, "NF-1", nfdJson("provider_request_id")).reason, "unresolved");
+  assert.equal(recon4(acct2, "NF-X", nfdJson("provider_request_id")).reason, "unresolved");
+  assert.equal(recon4(acct, "NF-K", nfdJson("request_key")).reason, "unresolved");
+  q(`insert into public.aif_lookup_candidates (step_id, attempt, provider, account, kind, value, reported_by) values ('${a.step}', 1, 'synth', '${acct}', 'provider_request_id', '${nfdSql}', 'executor');`);
+  const lines0 = q(`select string_agg(to_jsonb(l)::text, '|' order by l.account, l.line_no) from public.aif_invoice_lines l where l.account in ('${acct}', '${acct2}');`);
+  const conf0 = q(`select count(*) from public.aif_cost_conflicts where account in ('${acct}', '${acct2}');`);
+  assert.equal(regPid(evidence(m, a, acct, nfcSql)), "registered");
+  assert.equal(lateCount(acct), "1"); assert.equal(lateCount(acct2), "0");
+  assert.equal(q(`select line_no || ':' || (record_key = md5(jsonb_build_array('synth', '${acct}', 'NF-1', 'provider_request_id', '${nfcSql}', 'late_authority')::text))::text
+    from public.aif_late_authority_records where account = '${acct}';`), "NF-1:true");
+  assert.equal(q(`select (promoted_at is not null)::text from public.aif_lookup_candidates where step_id = '${a.step}';`), "true");
+  assert.equal(q(`select string_agg(to_jsonb(l)::text, '|' order by l.account, l.line_no) from public.aif_invoice_lines l where l.account in ('${acct}', '${acct2}');`), lines0);
+  assert.equal(q(`select count(*) from public.aif_cost_conflicts where account in ('${acct}', '${acct2}');`), conf0);
+  assert.equal(regPid(evidence(m, a, acct, nfdSql)), "idempotent"); assert.equal(lateCount(acct), "1");
+  assert.equal(pidRow(acct, nfcSql), `live:${a.step}`); assert.equal(pidRow(acct, nfdSql), `live:${a.step}`);
+  const ap = recon4(acct, "NF-2", `[{"kind":"provider_request_id","value":"${base}-\\u00e9\\uac00"}]`); assert.equal(ap.outcome, "applied"); assert.equal(ap.step_id, a.step);
+});
+
 // ── 두 연결 ──
+test("두 연결(C9l): 결합 잠금 행 대기 중 유효기간 경과 → expired(근거만 소비)·등록·충돌·늦은 근거·승격 0·잠금 행 수 불변 / 설정 행 FOR UPDATE 대기 중 경과 → 같음 / 충분한 유효기간이면 대기 뒤 registered", SKIP, async () => {
+  const { id: m, acct } = newMember();
+  const untilExpired = (e) => () => q(`select pg_sleep(greatest(0, extract(epoch from expires_at - clock_timestamp())) + 0.2) from public.aif_w02_s5_binding_evidence where id = '${e}';
+    select (expires_at < clock_timestamp())::text from public.aif_w02_s5_binding_evidence where id = '${e}';`);
+  const holds = { bind: `select 1 from public.aif_billing_bind_locks where provider = 'synth' and account = '${acct}' for update;`, config: `select 1 from public.aif_w02_s2_digest_config for update;` };
+  for (const [label, aSql] of Object.entries(holds)) {
+    const a = registered(m, acct); const v = pid();
+    const e = evidence(m, a, acct, v, { expires: "now() + interval '3 seconds'" });
+    const before = s5snap();
+    const r = await twoConn({ aSql, aRole: null, bSql: regPidSql(e), bRole: null, probe: untilExpired(e) });
+    assert.equal(lastLine(r.probed), "true", label);
+    assert.equal(r.b.ok, true, r.b.err); assert.equal(outOf(r.b), "expired", label); assert.equal(evState(e), "expired:true", label);
+    assert.deepEqual(snapPick(s5snap()), snapPick(before), label); assert.equal(pidRow(acct, v), "-", label);
+  }
+  const a = registered(m, acct); const v = pid(); const e = evidence(m, a, acct, v);
+  const r = await twoConn({ aSql: holds.bind, aRole: null, bSql: regPidSql(e), bRole: null, probe: () => q(`select pg_sleep(0.5);`) });
+  assert.equal(outOf(r.b), "registered"); assert.equal(pidRow(acct, v), `live:${a.step}`);
+});
+
 test("두 연결: 등록이 결합 잠금 행을 쥐면 S4 청구는 자기 회원·작업·단계를 쥔 채 대기 → 등록 뒤 applied / 같은 값 두 시도 근거 동시 → 하나 registered·하나 other_attempt / 무효화 먼저 → 등록은 대기 뒤 invalidated", SKIP, async () => {
   const { id: m, acct } = newMember();
   const a = registered(m, acct), b = registered(m, acct), c = registered(m, acct);
