@@ -319,6 +319,52 @@
 
 **출처**: OpenAI [이미지 편집 참조](https://developers.openai.com/api/reference/resources/images/methods/edit) · [이미지 생성 안내](https://developers.openai.com/api/docs/guides/image-generation) · [가격](https://developers.openai.com/api/docs/pricing) / xAI [이미지 편집](https://docs.x.ai/developers/model-capabilities/images/editing) · [이미지 API 참조](https://docs.x.ai/developers/rest-api-reference/inference/images) · [Imagine 개요](https://docs.x.ai/developers/model-capabilities/imagine) · [가격](https://docs.x.ai/developers/pricing) / Replicate [flux-2-pro](https://replicate.com/black-forest-labs/flux-2-pro) · [flux-kontext-pro](https://replicate.com/black-forest-labs/flux-kontext-pro) · [ideogram-character](https://replicate.com/ideogram-ai/ideogram-character) · [gen4-image](https://replicate.com/runwayml/gen4-image) · [seedream-4](https://replicate.com/bytedance/seedream-4) · [일관된 캐릭터 글](https://replicate.com/blog/generate-consistent-characters) · [편집 모델 비교 글](https://replicate.com/blog/compare-image-editing-models) / Google [이미지 생성](https://aistudio.google.com/docs/image-generation) · [모델](https://aistudio.google.com/docs/models) · [가격](https://aistudio.google.com/docs/pricing) — 모두 2026-11-20 읽음.
 
+#### R3-실사. 실사 인물 기준 공급자 선별 — 사진·영상 따로 (2026-11-20, CC-SNS-01, 주인님 지시 · Master `msg_9c225f6849ed`)
+
+**주인님 기준(2026-11-20 채팅)**: 「이 프로그램은 가상의 AI 인물 이미지를 만들고 영상까지 만드는 프로그램. 최대한 사실적인 인물 사진과 영상이 만들어져야 한다. 해당되지 않는 플랫폼은 제외」 · 「인물 표사가 뛰어나고 AI가 만든 것 같지 않은 사실적인 이미지와 영상 생성이 가능한 곳으로 조사해 보고 정해」.
+→ 판정 기준(우선순위): ① 실사 인물 품질 ② 참조 사진의 같은 인물 유지 ③ API로 참조 사진을 넣을 수 있음 ④ **가상(AI가 만든) 실사 인물 사진을 입력으로 받아 주는지**(영상) ⑤ 회원 본인 키 ⑥ 비용.
+
+**근거의 한계(먼저 밝힘)**: 「실사 인물」만 따로 잰 공개 순위는 **찾지 못했다**. 아래 순위는 Artificial Analysis(이하 AA)·Arena의 **전체 선호도 투표**(사람이 두 결과 중 고름)다. 인물 사진 비율이 높지만 인물 전용 점수는 아니다. 인물 유지 비교는 블로그 시험뿐이라(방법 미공개) 참고만 한다. → **최종 판단은 2단계 같은 인물 비교(우리 사진·우리 지시문)로 한다.**
+
+##### 사진(이미지) 공급자
+
+| 공급자·모델 | AA 생성 순위(Elo) | AA 편집 순위(Elo) | Arena | 참조 사진 API | 인물 관련 근거 | 판정 |
+|---|---|---|---|---|---|---|
+| OpenAI GPT Image 2.6 Sunburst | **1위** (1261) | 2위 (1211) | 2위 (Medium) | 편집 호출 최대 16장 [문서] | 블로그 비교에서 2.5 Flare가 Nano Banana 2.1보다 닮음 우세 [블로그·미검증] | **채택 1순위** |
+| OpenAI GPT Image 2.5 Sunburst / Flare · 2.6 Flare | 2·5·3위 | 4·5·3위 | 1·3·6위 | 같음 | 같음 | **채택(등급 선택지)** |
+| OpenAI GPT Image 2 | 6위 (high) | 13위 | 5위 | 같음 | — | 후보(이전 세대) |
+| Google Nano Banana 2.1 (`gemini-nano-banana-2.1`) | 8위 (1177) | 10위 (1152) | 8위 | 인물 4장 [문서] · **연결됨** | — | **유지** |
+| Google Nano Banana Pro (`gemini-3-pro-image`, 지금 기본) | 15위 밖(제3자 사본 1119) | 15위 밖 | 10위 밖 | 인물 5장 [문서] · **연결됨** | 블로그 같은 지시문 시험에서 「참조 얼굴과 가장 닮음」 [블로그·미검증] | **유지** — 전체 순위는 낮으나 얼굴 유지가 강하다는 시험이 있음 → 2단계 비교로 기본값 결정 |
+| Google 3.1 Flash-Lite Image (가성비, 방금 추가) | 순위 없음 | 순위 없음 | — | 구글 문서: **「여러 참조 입력에 최적화되지 않음」** [문서] | — | **제외 권장** — 주인님 새 기준(실사 인물·같은 인물)에 맞는 근거 없음, 오히려 반대 근거 |
+| Microsoft MAI-Image-2.7 | 4위 (1215) | **1위** (1215) | 4위 | API 제공·참조 입력 [미확인] | — | 후보 — API 확인 필요 |
+| KlingAI Kling Image 4.0 | 7위 (1181) | 6위 (1183) | — | 공식 문서 본문을 읽지 못함 [미확인] | — | 후보 — 문서 확인 필요(영상도 Kling이라 묶어 볼 가치) |
+| xAI Grok Imagine Image 2.0 | 10위 (1167) | — | 9위 | 편집 최대 5장·JSON·data URL [문서] | 「초실사 사진」 스타일 지원 언급 [문서] | 후보 2순위(연결 근거 충분, 품질은 OpenAI보다 아래) |
+| Krea 3 Ultra | — | 9위 | — | [미확인] | — | 참고 |
+| ByteDance Seedream 5.5 | 14위 | 8위 | — | Replicate 비교 글에서 이전 버전이 **인물 유지 실패** [문서] | 같은 회사 영상(Seedance)이 실사 얼굴 입력 거절 보고 | 보류 |
+| Ideogram · Recraft · Canva Craft · Meta Muse | 하위 또는 디자인·글자 중심 | — | — | Ideogram character는 1장만 | 디자인·일러스트 성격 | **제외** |
+| Replicate FLUX.2 / Kontext · Runway Gen-4 Image | 15위 밖 | 15위 밖 | — | 참조 입력 있음(장수만 확인) [문서] | Kontext·Gen-4: 얼굴 유지 문구 [문서] | 낮은 우선 — 상위 모델 대비 근거 약함 |
+
+##### 영상 공급자 (요구 6건 4번 「숏츠」에서 쓸 것 — 지금은 선별만)
+
+| 공급자·모델 | AA 이미지→영상 순위(Elo, 소리 포함 보드로 보임) | 가상 실사 인물 사진 입력 | 판정 |
+|---|---|---|---|
+| ByteDance Seedance 2.5 / 2.0 | **1위** (1161) / 4위 | **실사 얼굴 참조 거절** 보고(「실사 가상 인물도 사전 처리에서 거절」 — 제3자 문서) · 우리 영상 기준 프로그램 목록에도 「실사 인물 사진은 업체가 거절」 표기 [원문 확인] · 공식 문서 본문은 읽지 못함 | **제외** — 이 프로그램 입력이 전부 실사 인물 |
+| MiniMax H3 (768p) / H3 Max | 5위 (1134) / 10위 | 공식 문서에 이미지 내용 제한 없음, 검사는 지시문만 [문서] · 분당 $4.80 | **채택 1순위 후보** |
+| Google Gemini Omni Flash 1.2 | 15위 (1085, 소리 포함) · 다른 시점·무음 보드 1위 보도 [블로그] | 참조 사진 최대 6장(인물당 3장) [문서] · 「알아볼 수 있는 실존 인물」 제한 [요약] — 가상 인물은 언급 없음 | **채택 후보** — 회원이 이미 가진 Gemini 키 재사용 |
+| Kling 3.0 | 15위 밖 | 공식 문서 본문 못 읽음 · 「사람 동작 최고」는 블로그 주장 [미검증] · 같은 사진이 Kling은 통과했다는 보고 [블로그] | 후보 — 문서 확인 필요 |
+| HeyGen Video 1 | 7위 | 아바타 전문 · API 조건 [미확인] | 참고 |
+| Runway Gen-4.5 | 15위 밖 | 일반 검열, 유명인 제한만 명시 [문서] | 낮은 우선 |
+| Google Veo 3.1 | — | **Gemini API에서 2026-10-22 종료** [문서] | 제외(Gemini API 경로) |
+| OpenAI Sora 2 | — | 사람이 있는 사진 입력 불가 보고 | **제외** |
+| Utopai X | 2위 | API 없음 [문서] | 제외 |
+
+##### 결정(주인님 「정해」 위임에 따른 제안 — Master 확인 뒤 반영)
+- **사진**: OpenAI GPT Image(2.6/2.5 Sunburst·Flare)를 다른 회사 1순위로 연결, Google 2.1·Pro는 유지, **Gemini Lite(가성비)는 선택지에서 뺀다**(구글 문서가 다중 참조에 부적합하다고 밝힘). xAI는 2순위, MAI·Kling Image는 API 확인 뒤. Ideogram·Recraft·Canva·Meta·Seedream은 제외.
+- **영상**: MiniMax H3 · Gemini Omni Flash를 1차 후보로, Kling 3.0은 문서 확인 뒤. Seedance·Sora·Veo(Gemini API)·Utopai는 제외.
+- **최종 확정은 비교 시험으로**: 사진은 2단계(같은 인물 1장 × 모델별 1장), 영상은 숏츠 단계에서 같은 사진 1장 × 후보별 5초 1개. 「AI 같지 않은가」(피부결·눈·손·조명)와 「같은 인물인가」를 주인님과 함께 판정.
+
+**출처(2026-11-20 읽음)**: [AA 생성 순위](https://artificialanalysis.ai/image/leaderboard/text-to-image) · [AA 편집 순위](https://artificialanalysis.ai/image/leaderboard/editing) · [AA 이미지→영상 순위](https://artificialanalysis.ai/video/leaderboard/image-to-video) · [Arena 생성 순위](https://arena.ai/leaderboard/image/text-to-image)(2026-11-16 표시) · [Gemini Omni 문서](https://aistudio.google.com/docs/omni) · [Gemini 영상 문서](https://aistudio.google.com/docs/video) · [Runway 검열 문서](https://docs.dev.runwayml.com/api-details/moderation/) · [MiniMax 영상 API(H3)](https://platform.minimax.io/docs/api-reference/video-generation-v2-create.md) · [Seedance 실사 얼굴 제한(제3자)](https://piapi.ai/docs/seedance-api/less-restriction) · [Sora 2 얼굴 제한(제3자)](https://help.apiyi.com/en/sora-2-character-face-restriction-policy-2026-en.html) · [인물 유지 비교(블로그)](https://fuser.studio/articles/nano-banana-2-1-vs-nano-banana-2-vs-pro) · [Replicate 편집 모델 비교](https://replicate.com/blog/compare-image-editing-models). 읽지 못한 곳: Kling 공식 문서 본문, BytePlus Seedance 문서 본문.
+
 #### R3-2단계 준비 상태 (Master `msg_094cde59381d` — 주인님 참여 없는 생성은 하지 않는다)
 
 | 항목 | 상태 |
