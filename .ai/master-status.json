@@ -17,11 +17,12 @@
     {
       "task_id": "ECOM-ALI-KEYWORD-ANTHROPIC",
       "owner": "CC-ECOM-01",
-      "status": "running",
-      "delivery": "self_start_reported",
+      "status": "ready_review",
+      "delivery": "candidate_received",
       "title": "상품소싱 알리 검색어 번역의 회원 Claude 키 지원",
-      "next": "점유 후 번역 도우미·호출부 4곳·모의 시험 범위. 회원 본인 키, 실제 호출 0. Claude 시도 이후 불확실하면 다른 제공자 자동 호출 없음. 배포 전 별도 검수.",
-      "evidence": "msg_5d52e169d80a",
+      "next": "8b8b6fd0a·0dd672865 고정 후보, 작성자 test:trend 74/74·tsc 통과. 본인 키·사전 제공자 선택·실패 후 중복 호출 없음 독립 검수. 사용자 설정 문구·기회 추천·실호출·배포는 별도.",
+      "evidence": "msg_5d52e169d80a / msg_dbc611df4d09 / msg_44a2daa56229 / d83a6b7ad",
+      "sha": "0dd672865",
       "reviewer": "CX-QA-01"
     },
     {
