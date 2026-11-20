@@ -6,15 +6,15 @@
     {
       "task_id": "AIF-20261118-W02",
       "owner": "CC-SNS-01",
-      "status": "reviewing",
-      "delivery": "delivered",
+      "status": "running",
+      "delivery": "acknowledged",
       "title": "AI Influencer W02 작업 원장·멱등·예산·공급자 계약",
-      "next": "A3 응답 유실·공통 실행 잠금·회수/outbox 계약 보완 전달. 수락 대기.",
-      "evidence": "CMD-20261120-021 / msg_e4a421c75897 / msg_d548364617e9 / msg_4c5f8d113b69 / msg_efea15ab3414 / msg_510994f44712 / msg_1193d697cb36 / msg_8140812447b4 / msg_a44df45a1ce2 / msg_c6033926fb7c / msg_791600a368cc / msg_f473893d2825",
+      "next": "A3 계약 보완 착수. 운영/유료 별도.",
+      "evidence": "CMD-20261120-021 / msg_e4a421c75897 / msg_d548364617e9 / msg_4c5f8d113b69 / msg_efea15ab3414 / msg_510994f44712 / msg_1193d697cb36 / msg_8140812447b4 / msg_a44df45a1ce2 / msg_c6033926fb7c / msg_791600a368cc / msg_f473893d2825 / msg_57e629203c27",
       "sha": "afcc45ee2",
       "reviewer": "CX-QA-01",
       "scopeRef": "docs/analysis-ai-influencer-20261118/W00_BASELINE.md",
-      "lastReviewedAt": "2026-11-20T11:34:23.124Z"
+      "lastReviewedAt": "2026-11-20T11:35:48.660Z"
     },
     {
       "task_id": "AIF-W01-DOC-ALIGN",
@@ -47,15 +47,15 @@
       "task_id": "WS-IDLE-SNAPSHOT-EDIT-PRIORITY-LOCAL",
       "parent_task_id": "WS-IDLE-SNAPSHOT-EDIT-PRIORITY-DESIGN",
       "owner": "CC-WORKSPACE-01",
-      "status": "running",
-      "delivery": "acknowledged",
+      "status": "reviewing",
+      "delivery": "delivered",
       "title": "Workspace 편집 우선 대기열 로컬 구현",
-      "next": "A2 200ms 실제 시도 직전 재확인 및 계측 분리 착수. 델타 검수 대기.",
-      "evidence": "msg_3c2b14363a02 / msg_efb016252f9f / e288bd6f7 / msg_f9dc9c26fbc3 / msg_a5d7904f575d / msg_e3182335a9cd / msg_9619d4809adf / msg_505716ec1e7a",
-      "sha": "0707160f8",
+      "next": "Mac A2 독립 검수 전달, 운영·성능 미측정.",
+      "evidence": "msg_3c2b14363a02 / msg_efb016252f9f / e288bd6f7 / msg_f9dc9c26fbc3 / msg_a5d7904f575d / msg_e3182335a9cd / msg_9619d4809adf / msg_505716ec1e7a / msg_2c3d5bf131ee / msg_8628421c04e7",
+      "sha": "50cb7eddd",
       "scopeRef": ".ai/FILE_OWNERSHIP.md",
       "reviewer": "CX-QA-01",
-      "lastReviewedAt": "2026-11-20T11:34:23.124Z"
+      "lastReviewedAt": "2026-11-20T11:35:48.660Z"
     },
     {
       "task_id": "SNS-R1-PRODUCTION-PATH",
@@ -101,27 +101,27 @@
       "task_id": "ECOM-LABEL-FILE-REORDER",
       "owner": "CC-ECOM-01",
       "status": "reviewing",
-      "delivery": "queued",
+      "delivery": "delivered",
       "title": "셀러 라벨 파일명·PDF 카드 순서 변경",
-      "next": "A2 동일 밀리초/연속 배치 고유 ID 보완. 담당 터미널 사람 입력 대기 해소 후 실제 전달·수락.",
-      "evidence": "msg_b597177fc30b / msg_12666f457a04 / msg_8fbc4ebf0cee / c0710fb14 / msg_0573c7a2b398 / msg_f3cb68a8d43d / msg_5fa588c14994 / msg_c64acd9686d4 / msg_d7d8ea9c0fbe",
-      "sha": "f3afc2f92",
+      "next": "Mac 동일 ID 델타 재검수 대기, 실제 드래그·배포 별도.",
+      "evidence": "msg_b597177fc30b / msg_12666f457a04 / msg_8fbc4ebf0cee / c0710fb14 / msg_0573c7a2b398 / msg_f3cb68a8d43d / msg_5fa588c14994 / msg_c64acd9686d4 / msg_d7d8ea9c0fbe / msg_b3b8c34240af / msg_d03c2780bd71",
+      "sha": "d385c07fd",
       "reviewer": "CX-QA-01",
       "scopeRef": ".ai/FILE_OWNERSHIP.md",
-      "lastReviewedAt": "2026-11-20T10:48:53.128Z"
+      "lastReviewedAt": "2026-11-20T11:35:48.660Z"
     },
     {
       "task_id": "ECOM-E9-BACKLOG-READBACK",
       "owner": "CC-ECOM-01",
-      "status": "reviewing",
-      "delivery": "queued",
+      "status": "done",
+      "delivery": "integrated",
       "title": "E9 기구현과 백로그 잔여 읽기 대조",
-      "next": "기구현 대조 수락. 양 백로그 문서 정정은 담당 터미널 입력 대기 해소 후 전달.",
-      "evidence": "msg_c91447162d1d / msg_251fd5746bab / msg_43107fd6a8f2 / msg_d7d8ea9c0fbe",
-      "sha": null,
+      "next": "문서 정정 수락. 상품소싱 연계는 미승인 제안.",
+      "evidence": "msg_c91447162d1d / msg_251fd5746bab / msg_43107fd6a8f2 / msg_d7d8ea9c0fbe / msg_b3b8c34240af",
+      "sha": "3fb296be2",
       "reviewer": "CX-MASTER-01",
       "scopeRef": "shop-order-report/docs/PLAN_20261025_E9_SHOP_FLOW.md",
-      "lastReviewedAt": "2026-11-20T10:48:53.128Z"
+      "lastReviewedAt": "2026-11-20T11:35:48.660Z"
     },
     {
       "task_id": "MOV-GIF-V135-RELEASE",
