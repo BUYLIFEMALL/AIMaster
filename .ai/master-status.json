@@ -7,14 +7,14 @@
       "task_id": "AIF-20261118-W02",
       "owner": "CC-SNS-01",
       "status": "reviewing",
-      "delivery": "acknowledged",
+      "delivery": "delivered",
       "title": "AI Influencer W02 작업 원장·멱등·예산·공급자 계약",
-      "next": "Mac 독립 계약 검수. 구현·운영 및 W03 선행조건은 별도.",
-      "evidence": "CMD-20261120-021 / msg_e4a421c75897 / msg_d548364617e9 / msg_4c5f8d113b69 / msg_efea15ab3414 / msg_510994f44712",
-      "sha": "c2fc0d891",
+      "next": "A3 응답 유실·공통 실행 잠금·회수/outbox 계약 보완 전달. 수락 대기.",
+      "evidence": "CMD-20261120-021 / msg_e4a421c75897 / msg_d548364617e9 / msg_4c5f8d113b69 / msg_efea15ab3414 / msg_510994f44712 / msg_1193d697cb36 / msg_8140812447b4 / msg_a44df45a1ce2 / msg_c6033926fb7c / msg_791600a368cc / msg_f473893d2825",
+      "sha": "afcc45ee2",
       "reviewer": "CX-QA-01",
       "scopeRef": "docs/analysis-ai-influencer-20261118/W00_BASELINE.md",
-      "lastReviewedAt": "2026-11-20T11:27:08.983Z"
+      "lastReviewedAt": "2026-11-20T11:34:23.124Z"
     },
     {
       "task_id": "AIF-W01-DOC-ALIGN",
@@ -50,12 +50,12 @@
       "status": "running",
       "delivery": "acknowledged",
       "title": "Workspace 편집 우선 대기열 로컬 구현",
-      "next": "로컬 구현·국소 회귀 진행 중. 고정 SHA 제출 뒤 Mac 독립 검수.",
-      "evidence": "msg_3c2b14363a02 / msg_efb016252f9f / e288bd6f7",
-      "sha": null,
+      "next": "A2 200ms 실제 시도 직전 재확인 및 계측 분리 착수. 델타 검수 대기.",
+      "evidence": "msg_3c2b14363a02 / msg_efb016252f9f / e288bd6f7 / msg_f9dc9c26fbc3 / msg_a5d7904f575d / msg_e3182335a9cd / msg_9619d4809adf / msg_505716ec1e7a",
+      "sha": "0707160f8",
       "scopeRef": ".ai/FILE_OWNERSHIP.md",
       "reviewer": "CX-QA-01",
-      "lastReviewedAt": "2026-11-20T11:15:40.067Z"
+      "lastReviewedAt": "2026-11-20T11:34:23.124Z"
     },
     {
       "task_id": "SNS-R1-PRODUCTION-PATH",
@@ -7173,21 +7173,22 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-20T11:02:35.800Z",
+      "at": "2026-11-20T11:34:23.124Z",
       "timezone": "Asia/Seoul",
-      "trigger": "20:00 Orca 정기 점검 msg_a6cba9a0e760",
-      "scope": "19:31 이후 Orca·Git·결과/인계·점유·카테고리 잔여/승인/미배포·Controller STATUS/CHECKPOINT/ownerCoverage·Master 요청함",
+      "trigger": "20:30 Orca 정기 점검 msg_5dad587830f1",
+      "scope": "20:02 이후 Orca·Git·점유·결과/인계·카테고리 잔여/승인/미배포·Controller STATUS/CHECKPOINT/ownerCoverage·Master 요청함",
       "evidence": [
-        "20:00 예약 전송·수신 msg_a6cba9a0e760 및 Controller CHECKPOINT 18/368·12역할 대조. 작업표 checkedAt 원천은 11-19, 최근 회신·커밋을 별도로 확인.",
-        "Workspace LAP 문서 정정 a9baf0abb 수락 msg_b2933c3ada60. 우선 처리 설계 cd8eb3e07 제출 msg_452830fca444, Mac 착수 msg_66068ebad13f·검수 msg_eb44df183097. 동일 페이지 중복 판정·재시도 하한·교대 보장 보완 A2 msg_1912eb343551 전달. 실측 약 22분 및 운영 보류 유지.",
-        "SNS R1 로컬 적용판·9/9 및 독립 검수 수락. 실제 단일 파일·이력 원자 경로 확인 전 운영 대기, R1→0078→0077→한도 순번 유지.",
-        "GIF v1.35 운영/시험 완료 기록 70107f434·06a7168a9. 크롤러 v1.14 운영 및 11-21 03:17 KST 예약 결과 대기. 셀러 라벨 두 후속은 담당 터미널 사람 입력 대기로 실제 전달/착수 미확인.",
-        "Front·디자인·Mac 격리 화면은 주소/계정 제어, 음악 Lab·실측, 부동산 다음 적격 기록, Support 사용자 직접 키트 전담, Admin W03 읽기 결과와 W01·W02 선행 대기. Master 요청함 0. 타 세션 공용 문서·결과·인덱스 상태 보존. 신규 운영 실행 없음."
+        "예약 전송·기존 Master 수신 및 CHECKPOINT 18/373·ownerCoverage 12역할 대조. 원천 시각은 전체 실시간 상태로 보지 않음. Master 요청함 0, 다른 세션 공용 기록/미커밋 보존.",
+        "Workspace 로컬 0707160f8·해제 de5f0ecc2, 작성자 유휴72/72·전체1218. Mac 16/16과 199→201ms 반례 msg_9619d4809adf. 200ms 시도 직전 재확인·후보 준비 계측 분리 A2 msg_505716ec1e7a 착수(사용자 채팅), 운영 보류.",
+        "SNS W02 계약 afcc45ee2 msg_a44df45a1ce2·Mac msg_791600a368cc. 응답 유실·회원 잠금·접수 후 상태·outbox 소비 A3 msg_f473893d2825 전달. R1 원자 경로 대기, W01 문서 진행·W03 선행 유지. Admin GPU 시간 근거 대조 종료, 중지 유지.",
+        "B2BFront 기존 배포 사본의 51d4b2207 대상 4블롭 일치 보고 msg_3ccf3a57fb13. 배포 ID는 기존 영수증, 로컬 입력 사본만 직접 대조. 서버 파일/실화면·격리 URL 대기. Backend 0077 및 SNS 0078/한도의 기존 선행 유지.",
+        "크롤러 v1.14 보호 전환 조사 4e3d87895·14/14 msg_21e515c5235e, 운영 읽기 집계의 해당 작업 0. Storage와 행 삭제를 함께 다루는 설계 읽기 msg_dcd472589737, 03:17 예약 로그 대기. GIF PC 렌더러 읽기 대조 msg_f980ac1c90ec, 구현·배포 없음.",
+        "이커머스 라벨/E9 후속은 담당 입력 대기 해소 후, 디자인/QA 실제 화면은 격리 주소·로그인/제어, 음악 Lab·실측은 승인 범위, 부동산 적격 기록·일일 관측, Support 사용자 직접 전담. 신규 운영 쓰기·유료 실행·중복 배정 없음."
       ],
-      "judgment": "Workspace 관측 문서 최종 수락, 우선순위 설계 수정 반환. GIF 운영 합성 확인 종료. SNS R1 적용 경로 및 크롤러 예약 관측 대기.",
-      "nextAction": "Workspace A2 수정판 독립 검수, 이커머스 터미널 입력 대기 해소 뒤 기존 전달 회수, SNS 원자 경로 확인 및 예약 실행 증거만 회수.",
+      "judgment": "Workspace 시간 한도 재검수 보완 착수, W02 계약 A3 반환. Front 기존 입력 증거 대조 및 크롤러 조사 범위 수락.",
+      "nextAction": "Workspace A2와 W02 A3 수정판 독립 검수, Front 격리 실화면과 R1 단일 원자 경로 조건 확보 시 재개, 크롤러 예약 로그 회수.",
       "unverified": [
-        "Workspace 운영 성능/504 인과, SNS 운영 실행 경로, 크롤러 예약 결과, 이커머스 수락 및 다른 담당 실시간 가동·실화면."
+        "Workspace 보완·장기 부하와 운영 504, W02 계약 A3 및 SNS R1/0077 운영 적용 경로, 다른 세션 최신 가동·실화면, 크롤러 예약 실행."
       ]
     },
     "notifications": [
