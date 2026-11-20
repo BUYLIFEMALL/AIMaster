@@ -736,3 +736,4 @@ WS-LECTURE-RELEASE-CANDIDATE-LOCAL A1 CC-WORKSPACE-01: Master msg_060ea161c24e. 
 
 ECOM-ROLE-FILE-REFRESH CC-ECOM-01: Master msg_27044c12e014 착수 보고(지시 없음 → 자율 무비용). docs/roles/ecommerce-image.md만. 코드·빌드·배포·push 없음.
 ECOM-ROLE-FILE-REFRESH CC-ECOM-01 해제: b89f6671e(docs/roles/ecommerce-image.md만).
+ECOM-LABEL-REORDER-RECORD CC-ECOM-01: Master msg_4015f14e770d. docs/PENDING_DEPLOYS.md 한 줄·seller-label-docs/AGENTS.md 한 줄만. 코드·빌드·배포·push 없음.
