@@ -86,13 +86,17 @@ const cases = [
 ];
 
 const rows = [];
+const problems = [];
+const MIN_PSNR = 30; // 깨진 장면(v1.34 필터)은 아래쪽이 엉뚱한 값이라 크게 낮아짐. 정상은 31~50dB
 for (const [name, trim, segs, widths] of cases) {
   const file = makeInput(name, segs);
   const first = { width: segs[0][0], height: segs[0][1] };
   const changes = segs.length > 1;
   for (const w of widths) {
     const canvas = gifCanvas(w, first);
-    const fNew = gifScaleFilter(FPS, w, canvas), fOld = gifScaleFilter(FPS, w, null);
+    const fOld = gifScaleFilter(FPS, w, null);
+    // 대조 실행: CHECK_LEGACY=1이면 새 필터 자리에 v1.34 필터를 넣어 판정이 실패(종료코드 1)를 잡는지 확인
+    const fNew = process.env.CHECK_LEGACY === "1" ? fOld : gifScaleFilter(FPS, w, canvas);
     for (const mode of ["single", "two"]) {
       const res = { name, w, canvas: `${canvas.width}x${canvas.height}`, mode, fail: 0, frames: new Set(), wh: new Set(), minPsnr: 99, firstLast: [], msNew: 0, msOld: 0, same: null };
       for (let i = 0; i < reps; i++) {
@@ -112,10 +116,22 @@ for (const [name, trim, segs, widths] of cases) {
       }
       res.msNew = Math.round(res.msNew / reps);
       rows.push(res);
+      // 판정(보완 2026-11-20 msg_1c265c0e465d): 하나라도 어긋나면 종료코드 1
+      const why = [];
+      if (res.fail) why.push(`실패 ${res.fail}/${reps}`);
+      if (res.frames.size !== 1 || [...res.frames][0] !== res.refFrames) why.push(`장면 ${[...res.frames].join("/")} 대 정답 ${res.refFrames}`);
+      if (res.wh.size !== 1 || [...res.wh][0] !== res.canvas) why.push(`크기 ${[...res.wh].join("/")} 대 캔버스 ${res.canvas}`);
+      if (!(res.minPsnr >= MIN_PSNR)) why.push(`최소PSNR ${res.minPsnr.toFixed(1)} < ${MIN_PSNR}`);
+      if (!changes && res.same !== true) why.push("고정 크기인데 기존과 다름");
+      if (why.length) problems.push(`${name} w=${w} ${mode}: ${why.join(", ")}`);
       console.log([name, `w=${w}`, `캔버스 ${res.canvas}`, mode, `실패 ${res.fail}/${reps}`, `장면 ${[...res.frames].join("/")}(정답 ${res.refFrames})`, `크기 ${[...res.wh].join("/")}`, `최소PSNR ${res.minPsnr.toFixed(1)}`, `처음/끝 ${res.firstLast.join("/")}`, `새 ${res.msNew}ms`, changes ? "" : `기존 ${res.msOld}ms 기존과같음 ${res.same}`].join("\t"));
     }
   }
   fs.rmSync(file);
 }
 // 이상 값
+const odd = [gifCanvas(480, undefined), gifCanvas(480, { width: 0, height: 10 }), gifCanvas(0, { width: 640, height: 480 }), gifCanvas(480, { width: 640.5, height: 480 }), gifCanvas(1, { width: 4000, height: 10 }), gifCanvas(481, { width: 2, height: 1 })];
+if (JSON.stringify(odd) !== JSON.stringify([null, null, null, null, { width: 1, height: 1 }, { width: 481, height: 241 }])) problems.push("이상값 처리 다름");
 console.log("이상값", JSON.stringify([gifCanvas(480, undefined), gifCanvas(480, { width: 0, height: 10 }), gifCanvas(0, { width: 640, height: 480 }), gifCanvas(480, { width: 640.5, height: 480 }), gifCanvas(1, { width: 4000, height: 10 }), gifCanvas(481, { width: 2, height: 1 })]));
+console.log(problems.length ? `판정: 실패 ${problems.length}건\n${problems.join("\n")}` : `판정: 통과(${rows.length}개 조합)`);
+if (problems.length) process.exitCode = 1;
