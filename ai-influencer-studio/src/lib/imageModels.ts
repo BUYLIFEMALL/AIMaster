@@ -106,7 +106,11 @@ export const IMAGE_SELECTION_MESSAGE = {
   IMAGE_MODEL_INVALID: "이미지 모델 선택값이 올바르지 않습니다. 화면을 새로고침한 뒤 다시 골라 주세요.",
   IMAGE_QUALITY_UNSUPPORTED: "고른 이미지 모델은 이 화질을 지원하지 않습니다. 화질을 바꾸거나 다른 모델을 골라 주세요.",
   IMAGE_REFERENCE_REQUIRED: "OpenAI 모델은 인물 기준 사진(또는 참고 사진)이 한 장 이상 있어야 합니다. 사진을 올리거나 Gemini 모델을 골라 주세요.",
+  IMAGE_ASPECT_UNSUPPORTED: "고른 OpenAI 모델은 이 화면 비율을 지원하지 않습니다. 1:1·9:16·3:4·16:9 가운데 고르거나 Gemini 모델을 골라 주세요.",
 } as const;
+
+/** OpenAI 모델이 받는 화면 비율(이 앱의 비율 버튼 4개). 비우면 9:16. 그 밖의 값은 조용히 바꾸지 않고 거절한다(Mac msg_9e1598f15931) */
+export const OPENAI_ASPECTS = ["1:1", "9:16", "3:4", "16:9"] as const;
 export type ImageSelectionCode = keyof typeof IMAGE_SELECTION_MESSAGE;
 
 /** 「고르지 않음」 = 칸이 없거나 null. 빈 글·그 밖의 값은 「고름」으로 보고 검사한다 */
@@ -136,8 +140,14 @@ export function checkImageSelection(config: Record<string, unknown>): { ok: true
       return { ok: false, code: "IMAGE_QUALITY_UNSUPPORTED", message: IMAGE_SELECTION_MESSAGE.IMAGE_QUALITY_UNSUPPORTED };
     }
   }
-  if (m.provider === "openai" && !hasReference(config)) {
-    return { ok: false, code: "IMAGE_REFERENCE_REQUIRED", message: IMAGE_SELECTION_MESSAGE.IMAGE_REFERENCE_REQUIRED };
+  if (m.provider === "openai") {
+    const ar = config.aspectRatio;
+    if (!(ar === undefined || ar === null || ar === "") && !(typeof ar === "string" && (OPENAI_ASPECTS as readonly string[]).includes(ar))) {
+      return { ok: false, code: "IMAGE_ASPECT_UNSUPPORTED", message: IMAGE_SELECTION_MESSAGE.IMAGE_ASPECT_UNSUPPORTED };
+    }
+    if (!hasReference(config)) {
+      return { ok: false, code: "IMAGE_REFERENCE_REQUIRED", message: IMAGE_SELECTION_MESSAGE.IMAGE_REFERENCE_REQUIRED };
+    }
   }
   return { ok: true, provider: m.provider };
 }

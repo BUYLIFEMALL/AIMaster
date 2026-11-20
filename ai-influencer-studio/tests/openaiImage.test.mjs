@@ -136,7 +136,7 @@ test("해석: 2.6은 표준 크기, 2.5 계열은 비율 그대로(16의 배수)
   assert.deepEqual(r("openai-26-sunburst", "9:16"), { provider: "openai", modelName: "gpt-image-2.6-sunburst", size: "1024x1536", quality: "high" });
   assert.equal(r("openai-26-sunburst", "16:9").size, "1536x1024"); assert.equal(r("openai-26-sunburst", "1:1").size, "1024x1024"); assert.equal(r("openai-26-sunburst").size, "1024x1536");
   assert.equal(r("openai-25-sunburst", "9:16").size, "864x1536"); assert.equal(r("openai-25-flare", "3:4").size, "1152x1536");
-  assert.equal(r("openai-25-flare", "16:9").size, "1536x864"); assert.equal(r("openai-25-flare", "21:9").size, "864x1536", "모르는 비율은 9:16");
+  assert.equal(r("openai-25-flare", "16:9").size, "1536x864"); assert.throws(() => r("openai-25-flare", "21:9"), /화면 비율/, "지원하지 않는 비율은 바꾸지 않고 거절");
   for (const s of ["864x1536", "1152x1536", "1536x864"]) for (const v of s.split("x").map(Number)) assert.equal(v % 16, 0, s);
 });
 
@@ -191,3 +191,43 @@ test("마지막 방어: 사전 검사가 없어 Gemini 키를 받았는데 본�
   });
   assert.equal(r.status, 500); assert.match(r.body.error, /이미지 모델 선택을 확인하지 못해/); assert.equal(gen, 0); assert.equal(w.n.fetch, 0);
 });
+
+// ── 화면 비율(Mac msg_9e1598f15931 P2, Master msg_9089078271c7) ──
+test("비율 검사: OpenAI는 1:1·9:16·3:4·16:9만 — 비우면(칸 없음·null·빈 글) 9:16, 그 밖·잘못된 형은 IMAGE_ASPECT_UNSUPPORTED", () => {
+  for (const tier of ["openai-26-sunburst", "openai-25-sunburst", "openai-25-flare"]) {
+    for (const ar of ["1:1", "9:16", "3:4", "16:9"]) assert.equal(M.checkImageSelection({ imageModel: tier, personImage: PERSON, aspectRatio: ar }).ok, true, `${tier} ${ar}`);
+    for (const ar of [undefined, null, ""]) {
+      assert.equal(M.checkImageSelection({ imageModel: tier, personImage: PERSON, aspectRatio: ar }).ok, true, `${tier} ${ar}`);
+      assert.equal(M.resolveImageSelection({ imageModel: tier, personImage: PERSON, aspectRatio: ar }).size, tier === "openai-26-sunburst" ? "1024x1536" : "864x1536");
+    }
+    for (const ar of ["5:7", "21:9", "9:20", "2:3", "9:16 ", "9-16", "1:1:1", 3, [], {}, true, ["9:16"]])
+      assert.equal(M.checkImageSelection({ imageModel: tier, personImage: PERSON, aspectRatio: ar }).code, "IMAGE_ASPECT_UNSUPPORTED", `${tier} ${JSON.stringify(ar)}`);
+  }
+  // 비율 검사가 참고 사진 검사보다 먼저 — 둘 다 틀리면 비율 오류
+  assert.equal(M.checkImageSelection({ imageModel: "openai-25-flare", aspectRatio: "5:7" }).code, "IMAGE_ASPECT_UNSUPPORTED");
+});
+
+test("비율 검사: Gemini 모델·고르지 않은 요청은 예전 그대로(비율을 검사하지 않음)", () => {
+  for (const cfg of [{ aspectRatio: "5:7" }, { imageModel: "top", aspectRatio: "21:9" }, { imageModel: "balanced", aspectRatio: 3 }, { imageModel: "value", aspectRatio: "9:20" }])
+    assert.equal(M.checkImageSelection(cfg).ok, true, JSON.stringify(cfg));
+});
+
+test("라우트: 지원하지 않는 비율·잘못된 형 → 400 IMAGE_ASPECT_UNSUPPORTED, 키 조회 0·유료 호출 0", async () => {
+  for (const ar of ["5:7", 7, ["9:16"]]) {
+    const w = world();
+    const r = await withFetch(fakeFetch(w, okResponse), () => post({ imageModel: "openai-26-sunburst", personImage: PERSON, aspectRatio: ar }));
+    assert.equal(r.status, 400); assert.equal((await r.json()).code, "IMAGE_ASPECT_UNSUPPORTED");
+    assert.deepEqual([w.n.okey, w.n.gkey, w.n.fetch, w.n.gemini], [0, 0, 0, 0], JSON.stringify(ar));
+  }
+});
+
+test("라우트: 지원 비율 경계 — 4개 모두 정상 호출, 모델별 크기(2.6 표준·2.5 그대로)", async () => {
+  const want = { "openai-26-sunburst": { "1:1": "1024x1024", "9:16": "1024x1536", "3:4": "1024x1536", "16:9": "1536x1024" }, "openai-25-sunburst": { "1:1": "1024x1024", "9:16": "864x1536", "3:4": "1152x1536", "16:9": "1536x864" } };
+  for (const [tier, sizes] of Object.entries(want)) for (const [ar, size] of Object.entries(sizes)) {
+    const w = world();
+    const r = await withFetch(fakeFetch(w, okResponse), () => post({ imageModel: tier, personImage: PERSON, aspectRatio: ar }));
+    assert.equal(r.status, 200, `${tier} ${ar}`); assert.equal(w.n.fetch, 1); assert.equal(w.calls[0].body.size, size, `${tier} ${ar}`);
+  }
+});
+
+// ★ 이번 범위 밖 한계(기록): 편집 요청을 보낸 뒤(전송 시작 이후)의 취소는 막지 않는다 — 이미 과금이 시작됐을 수 있어 결과를 기다려 돌려준다.
