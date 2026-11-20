@@ -9,11 +9,15 @@ export function fakePgClient(responses) {
   let i = 0;
   const client = {
     from(table) {
-      const call = { table, update: null, eq: [], or: [], select: null };
+      const call = { table, update: null, eq: [], or: [], filters: [], select: null };
       calls.push(call);
       const b = {
         eq(col, val) { call.eq.push([col, val]); return b; },
         or(f) { call.or.push(f); return b; },
+        is(col, val) { call.filters.push(["is", col, val]); return b; },
+        like(col, p) { call.filters.push(["like", col, p]); return b; },
+        not(col, op, val) { call.filters.push(["not", col, op, val]); return b; },
+        lt(col, val) { call.filters.push(["lt", col, val]); return b; },
         select(cols) {
           call.select = cols;
           const r = responses[i++];

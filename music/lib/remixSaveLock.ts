@@ -76,7 +76,7 @@ export function isAcquirable(errorMessage: string | null, updatedAt: string, sta
   if (errorMessage === null) return true;
   if (errorMessage.startsWith(INSERTING_PREFIX)) return false;
   if (errorMessage.startsWith(LOCK_PREFIX) || errorMessage === LEGACY_LOCK) return updatedAt < staleBefore;
-  if (errorMessage.startsWith("__")) return false; // 모르는 내부 표시(`__`로 시작)는 잡지 않음 — DB 어댑터 acquirableFilter와 같은 뜻
+  if (errorMessage.startsWith("__")) return false; // 모르는 내부 표시(`__`로 시작)는 잡지 않음 — DB 어댑터 잡기 시도(acquireAttempts)와 같은 뜻
   return true; // 그 밖 문구(이전 실패 메시지 등)는 지금 공용 잠금과 같이 잡을 수 있음 — status=generating 조건이 함께 걸림
 }
 

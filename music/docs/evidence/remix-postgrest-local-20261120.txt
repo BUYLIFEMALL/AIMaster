@@ -1,0 +1,16 @@
+# 리믹스 저장 잠금·저장 로컬 PostgREST 실측 2026-11-20 15:13 — 비밀값·가사 원문 미포함
+환경: postgres:17-alpine(기존 이미지) + postgrest/postgrest:v12.2.3 (sha256:729bf65c733b73f5b52777f0e4b853f22ed73aa67a22d38269d289779b0a8401), 네트워크 ccmusic-remix-net, 127.0.0.1:54399, 구성 tests/integration/remix-postgrest-setup.sql
+## 1차 실행(어댑터 443caca88, 잡기에 or 필터) — 7 중 4 실패: 잡기 갱신+or → 400/42703 「column music_track_remixes.error_message does not exist」
+## 원인 분리: 같은 or 필터가 select에서는 200, update에서는 is.null 한 항목만으로도 400/42703. AND 조건(eq·is·like+lt·not like) update는 모두 200
+## 수정 뒤 실행(잡기 = AND 시도 4개)
+✔ 1. 잡기 필터 — 실제 PostgREST 해석이 메모리 판정(isAcquirable)과 같다(메시지 12종 × 만료/신규) (8771.3136ms)
+✔ 2. CAS 0행·1행과 상태 — 성공 200+배열, 0행 200+빈 배열 (417.4045ms)
+✔ 3. 명시 오류 조합 — 실제 status·code가 허용 목록 판정과 맞는다 (184.5259ms)
+✔ 4. 중복 방지 — 같은 행을 두 토큰이 동시에 잡으면 하나만, 동시 저장 흐름도 insert 1회 (4026.986ms)
+✔ 5. 옛/새 소유자 — 만료 뒤 B가 잡으면 A의 승격·해제는 0행 (868.7855ms)
+✔ 6. 구형 DB(legacy 스키마) — 새 칸 insert 오류 형식과 3칸 뺀 재시도 1회 (286.5575ms)
+✔ 7. 구형 DB 조회 — 가사 영상 select 대체 경로의 오류가 판정에 걸린다 (11.267ms)
+ℹ tests 7
+ℹ pass 7
+ℹ fail 0
+## npm test(music) 156+11 종료 0, tsc 0, eslint 0

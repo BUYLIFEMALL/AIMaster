@@ -1,7 +1,7 @@
 // W1 CAS 어댑터(lib/remixSaveLockDb.ts) 미연결 모의 + W5/W6 대역 점검 — Master msg_4c67f242e1aa
 import test from "node:test";
 import assert from "node:assert/strict";
-import { makeRemixCas, acquirableFilter, REMIX_TABLE, CONFIRMED_REJECTIONS, isConfirmedRejection } from "../lib/remixSaveLockDb.ts";
+import { makeRemixCas, acquireAttempts, OUR_MARKER_LIKE, OWN_LOCK_LIKE, REMIX_TABLE, CONFIRMED_REJECTIONS, isConfirmedRejection } from "../lib/remixSaveLockDb.ts";
 import { acquire, promote, release, finish, runRemixSave, lockValue, insertingValue, isAcquirable } from "../lib/remixSaveLock.ts";
 import { requestRemixRecordInfo } from "../lib/remixRecordInfo.ts";
 import { insertRemixVariantsWithFallback } from "../lib/remixVariantInsert.ts";
@@ -12,22 +12,43 @@ const ctx = (token = "A") => ({ id: "R1", taskId: "T0", hop: 0, token, now: () =
 const ONE = { data: [{ id: "R1" }], error: null, status: 200 };
 const ZERO = { data: [], error: null, status: 200 };
 
-test("조건 — 잡기: 표·갱신 값·id/task_id/hop/status eq·잡기 or 필터·select(id)", async () => {
-  const { client, calls } = fakePgClient([ONE]);
+test("조건 — 잡기: or 없이 AND 조건 시도 4개를 차례로(실측: 갱신+or는 400/42703), 0행이면 다음 시도", async () => {
+  const { client, calls } = fakePgClient([ZERO, ZERO, ZERO, ONE]);
   assert.equal(await acquire(makeRemixCas(client), ctx("A")), "ok");
-  const c = calls[0];
-  assert.equal(c.table, REMIX_TABLE);
-  assert.deepEqual(c.update, { error_message: lockValue("A"), updated_at: NOW.toISOString() });
-  assert.deepEqual(c.eq, [["id", "R1"], ["task_id", "T0"], ["extend_hop_count", 0], ["status", "generating"]]);
+  assert.equal(calls.length, 4);
   const stale = new Date(NOW.getTime() - 5 * 60 * 1000).toISOString();
-  assert.deepEqual(c.or, [acquirableFilter(stale)]);
-  assert.equal(c.select, "id");
+  for (const c of calls) {
+    assert.equal(c.table, REMIX_TABLE);
+    assert.deepEqual(c.update, { error_message: lockValue("A"), updated_at: NOW.toISOString() });
+    assert.deepEqual(c.eq.slice(0, 4), [["id", "R1"], ["task_id", "T0"], ["extend_hop_count", 0], ["status", "generating"]]);
+    assert.deepEqual(c.or, [], "or 필터 없음");
+    assert.equal(c.select, "id");
+  }
+  assert.deepEqual(calls[0].filters, [["is", "error_message", null]]);
+  assert.deepEqual(calls[1].filters, [["not", "error_message", "like", OUR_MARKER_LIKE]]);
+  assert.deepEqual(calls[2].filters, [["like", "error_message", OWN_LOCK_LIKE], ["lt", "updated_at", stale]]);
+  assert.deepEqual([calls[3].eq.at(-1), calls[3].filters], [["error_message", "__syncing__"], [["lt", "updated_at", stale]]]);
 });
 
-test("잡기 or 필터 문자열 — like의 _를 escape, 영속 표시(__rins__)는 어느 항목에도 걸리지 않음", () => {
-  const f = acquirableFilter("2026-11-20T09:55:00.000Z");
-  assert.equal(f, "error_message.is.null,and(error_message.not.like.\\_\\_*),and(error_message.like.\\_\\_rsync\\_\\_:*,updated_at.lt.2026-11-20T09:55:00.000Z),and(error_message.eq.__syncing__,updated_at.lt.2026-11-20T09:55:00.000Z)");
-  assert.ok(!f.includes("rins"), "영속 표시를 잡는 항목 없음");
+test("잡기 시도 — 1행이면 바로 멈춤, 모두 0행이면 lost, 거절·미확정이면 그 자리에서 멈춤", async () => {
+  const a = fakePgClient([ONE]);
+  assert.equal(await acquire(makeRemixCas(a.client), ctx()), "ok");
+  assert.equal(a.calls.length, 1);
+  const b = fakePgClient([ZERO, ZERO, ZERO, ZERO]);
+  assert.equal(await acquire(makeRemixCas(b.client), ctx()), "lost");
+  assert.equal(b.calls.length, 4);
+  const c = fakePgClient([ZERO, { data: null, error: { code: "42501", message: "x" }, status: 403 }]);
+  assert.equal(await acquire(makeRemixCas(c.client), ctx()), "rejected");
+  assert.equal(c.calls.length, 2);
+  const d = fakePgClient([ZERO, ZERO, { data: [{ id: "R1" }], error: null, status: 503 }]);
+  assert.equal(await acquire(makeRemixCas(d.client), ctx()), "uncertain");
+  assert.equal(d.calls.length, 3);
+});
+
+test("잡기 패턴 — like의 _를 escape, 영속 표시(__rins__)는 어느 시도에도 걸리지 않음", () => {
+  assert.equal(OUR_MARKER_LIKE, "\\_\\_*");
+  assert.equal(OWN_LOCK_LIKE, "\\_\\_rsync\\_\\_:*");
+  assert.deepEqual(acquireAttempts("S").map((x) => x.kind), ["empty", "otherText", "staleOwnLock", "staleLegacyLock"]);
 });
 
 test("조건 — 승격·해제·완료는 error_message 정확 일치(내 토큰)", async () => {
@@ -152,20 +173,16 @@ test("잡기 단계 — 거절·미확정이면 아무것도 더 하지 않음",
   }
 });
 
-test("메모리 판정(isAcquirable)과 어댑터 필터(acquirableFilter)의 뜻이 같다", () => {
-  // 필터를 문자 그대로 해석하는 작은 평가기(우리가 만든 4항목 구조만): like의 \_는 문자 _, *는 아무 문자열
+test("메모리 판정(isAcquirable)과 어댑터 잡기 시도(acquireAttempts)의 뜻이 같다(실제 PostgREST 결과는 integration 시험 1번)", () => {
+  // 시도를 문자 그대로 해석하는 작은 평가기: like의 \_는 문자 _, *는 아무 문자열, SQL NULL은 like·not like 모두 거짓
   const likeToRe = (p) => new RegExp("^" + p.replace(/\\_/g, "\u0000").replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/_/g, ".").replace(/\u0000/g, "_") + "$");
-  const evalFilter = (msg, updatedAt, stale) => {
-    const f = acquirableFilter(stale);
-    const notLike = f.match(/and\(error_message\.not\.like\.([^)]+)\)/)[1];
-    const rsync = f.match(/and\(error_message\.like\.([^,]+),updated_at\.lt\.([^)]+)\)/);
-    const legacy = f.match(/and\(error_message\.eq\.([^,]+),updated_at\.lt\.([^)]+)\)/);
-    if (msg === null) return true;
-    if (!likeToRe(notLike).test(msg)) return true;
-    if (likeToRe(rsync[1]).test(msg) && updatedAt < rsync[2]) return true;
-    if (msg === legacy[1] && updatedAt < legacy[2]) return true;
-    return false;
-  };
+  const evalFilter = (msg, updatedAt, stale) => acquireAttempts(stale).some((a) => {
+    if (a.kind === "empty") return msg === null;
+    if (msg === null) return false;
+    if (a.kind === "otherText") return !likeToRe(OUR_MARKER_LIKE).test(msg);
+    if (a.kind === "staleOwnLock") return likeToRe(OWN_LOCK_LIKE).test(msg) && updatedAt < a.staleBefore;
+    return msg === "__syncing__" && updatedAt < a.staleBefore;
+  });
   const stale = "2026-11-20T09:55:00.000Z";
   const old = "2026-11-20T09:00:00.000Z", fresh = "2026-11-20T09:59:00.000Z";
   const msgs = [null, "", "이전 실패 문구", "x__y", lockValue("A"), insertingValue("T0", "A"), "__syncing__", "__foo", "__rsyncX", "_rsync__:A", "__RSYNC__:A", "__rins__:T0:A"];

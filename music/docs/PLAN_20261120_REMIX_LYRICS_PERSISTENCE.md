@@ -593,3 +593,19 @@ alter table public.music_track_remix_variants
 | D. 실제 Suno `record-info` 1회(시험 계정 본인 키, 상태 조회) | `prompt` 칸 유무·의미 | 생성 아님(크레딧 미차감 추정), 다만 기존 리믹스는 14일 보관 지나 응답이 없을 수 있음 → 새 보컬 추가 1회(유료)가 필요할 수 있음 | 실호출 승인 |
 - 권장 순서: A(무료·격리) → 결과가 운영 Supabase와 다를 수 있는 항목만 B → D는 1차 연결 전 마지막에 1회.
 - A·B 어느 쪽도 운영 DB·공용 코드 경로를 바꾸지 않는다. 결과는 이 문서에 표로 남기고 테스트 코드는 `music/tests/integration/`(기본 `npm test`에서 제외)로 분리 제안.
+
+## A 로컬 PostgREST 실측 결과 (2026-11-20, Master `msg_358de7c6a66b`)
+환경: 이 PC Docker — `postgres:17-alpine`(기존 이미지) + 공식 `postgrest/postgrest:v12.2.3`(digest `sha256:729bf65c…0a8401`), 전용 네트워크 `ccmusic-remix-net`, 고유 컨테이너 `ccmusic-remix-pg`·`ccmusic-remix-rest`, `127.0.0.1:54399`, 로컬 일회용 JWT 비밀값. 표는 운영 마이그레이션 0010·0011·0019에서 필요한 칸만 복제(`public` = 후보 SQL 적용, `legacy` = 미적용). 기존 컨테이너 6개·운영·Lab 접근 없음. 끝난 뒤 만든 컨테이너 2개·네트워크·받은 이미지·비밀값 파일 삭제(남은 ccmusic 자원 0, 기존 6개 그대로).
+
+| 확인 항목 | 모의(이전) | 실측 | 판정 |
+|---|---|---|---|
+| 잡기 `or` 필터 | 정상 가정 | **갱신+or → 400/42703 「column music_track_remixes.error_message does not exist」**(같은 필터가 select에서는 200, update에서는 `is.null` 한 항목만으로도 실패) | **불일치 → 수정**: 잡기를 AND 조건 시도 4개(`is null` / `not like __*` / `like __rsync__:* + lt` / `eq __syncing__ + lt`)로. 수정 뒤 메시지 12종×만료/신규 24경우 모두 메모리 판정과 일치 |
+| CAS 0행·1행 | 200+[] / 200+[1] 가정 | 200+[] / 200+[1] | 일치 |
+| 확정 거절 조합 | 문서 근거 목록 | 403/42501(권한 없는 인증 역할)·401/42501(익명)·400/42703(없는 칸 거르기)·400/PGRST204(없는 칸 쓰기)·409/23505(중복) — 모두 `CasRejectedError` | 일치(목록 8조합 중 5조합 실측) |
+| 중복 방지 | 모의 | 같은 행 동시 잡기 5회 모두 정확히 1개 성공, 동시 저장 흐름 5회 모두 insert 1회·행 1개 | 일치 |
+| 옛/새 소유자 | 모의 | 만료 뒤 B 잡기 ok, A 승격·해제 0행, 표시는 B 것 | 일치 |
+| 구형 DB insert | 형식 가정 | 400/PGRST204 「Could not find the 'lyrics' column of 'music_track_remix_variants' in the schema cache」 → 3칸 뺀 재시도 201·1행 | 일치 |
+| 구형 DB select(가사 영상 대체 경로) | `column 표.칸` 가정 | 400/42703 「column music_track_remix_variants.suno_task_id does not exist」 → 판정 true, 다른 칸(`nope`)은 false | 일치 |
+- 코드 변경: `music/lib/remixSaveLockDb.ts`(`acquirableFilter` 제거 → `acquireAttempts`·AND 조건, 1행이면 즉시 성공·거절/미확정이면 그 자리에서 멈춤·모두 0행이면 lost), 주석. 단위 시험·대역 갱신(잡기 시도 순서·멈춤 조건·패턴 고정, 메모리 판정 일치 시험을 시도 평가로).
+- 실측 시험 `music/tests/integration/remixPostgrest.integration.mjs`(기본 `npm test` 제외, 컨테이너·환경변수 필요) 7/7, 구성 `music/tests/integration/remix-postgrest-setup.sql`, 증거 `music/docs/evidence/remix-postgrest-local-20261120.json`(원본 status·code·문구)·`.txt`.
+- 남는 한계: 운영 Supabase의 PostgREST 버전은 미확인 — v12.2.3에서의 결과이며, 갱신+or 실패가 다른 버전에서도 같은지는 B(Lab)에서만 확인 가능. 새 방식(AND 조건)은 버전과 무관하게 쓰는 기본 필터라 위험이 낮다.

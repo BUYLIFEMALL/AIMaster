@@ -15,7 +15,10 @@ export interface PgResponse {
 }
 export interface PgUpdateBuilder {
   eq(column: string, value: unknown): PgUpdateBuilder;
-  or(filter: string): PgUpdateBuilder;
+  is(column: string, value: null): PgUpdateBuilder;
+  like(column: string, pattern: string): PgUpdateBuilder;
+  not(column: string, operator: string, value: unknown): PgUpdateBuilder;
+  lt(column: string, value: unknown): PgUpdateBuilder;
   select(columns: string): PromiseLike<PgResponse>;
 }
 export interface PgClientLike {
@@ -23,16 +26,35 @@ export interface PgClientLike {
 }
 
 /**
- * 잡기 조건(isAcquirable과 같은 뜻)을 PostgREST or 필터로. like의 `_`는 한 글자 와일드카드라 `\_`로 escape(문자 그대로 비교).
- * 비었거나 / 우리 표시(`__`로 시작)가 아닌 다른 문구이거나 / 만료된 잡기 잠금(__rsync__:*) / 만료된 기존 잠금(__syncing__)
+ * 잡기 조건(isAcquirable과 같은 뜻)을 **AND 조건만으로 된 시도 4개**로 나눈다(2026-11-20 로컬 PostgREST v12.2.3 실측:
+ * 갱신 요청에 or 필터를 붙이면 400/42703 「column … does not exist」 — or를 쓰지 않는다). 각 시도는 원자적 조건부 갱신이라
+ * 상태가 그 순간 조건에 맞을 때만 바뀌고, 한 번 잡히면 이후 시도는 모두 0행 → 동시에 잡아도 하나만 성공.
+ * like의 `_`는 한 글자 와일드카드라 `\_`로 escape(문자 그대로 비교).
  */
-export function acquirableFilter(staleBefore: string): string {
-  return [
-    "error_message.is.null",
-    "and(error_message.not.like.\\_\\_*)",
-    `and(error_message.like.\\_\\_rsync\\_\\_:*,updated_at.lt.${staleBefore})`,
-    `and(error_message.eq.${LEGACY_LOCK},updated_at.lt.${staleBefore})`,
-  ].join(",");
+export type AcquireAttempt =
+  | { kind: "empty" } // error_message is null
+  | { kind: "otherText" } // `__`로 시작하지 않는 다른 문구(이전 실패 메시지 등)
+  | { kind: "staleOwnLock"; staleBefore: string } // 만료된 잡기 잠금 __rsync__:*
+  | { kind: "staleLegacyLock"; staleBefore: string }; // 만료된 기존 잠금 __syncing__
+
+export function acquireAttempts(staleBefore: string): AcquireAttempt[] {
+  return [{ kind: "empty" }, { kind: "otherText" }, { kind: "staleOwnLock", staleBefore }, { kind: "staleLegacyLock", staleBefore }];
+}
+
+export const OUR_MARKER_LIKE = "\\_\\_*";
+export const OWN_LOCK_LIKE = "\\_\\_rsync\\_\\_:*";
+
+function applyAttempt(q: PgUpdateBuilder, a: AcquireAttempt): PgUpdateBuilder {
+  switch (a.kind) {
+    case "empty":
+      return q.is("error_message", null);
+    case "otherText":
+      return q.not("error_message", "like", OUR_MARKER_LIKE); // NULL은 not like에서 참이 아니라 이 시도에 걸리지 않음(empty가 맡음)
+    case "staleOwnLock":
+      return q.like("error_message", OWN_LOCK_LIKE).lt("updated_at", a.staleBefore);
+    case "staleLegacyLock":
+      return q.eq("error_message", LEGACY_LOCK).lt("updated_at", a.staleBefore);
+  }
 }
 
 export class CasUncertainError extends Error {
@@ -43,15 +65,16 @@ export class CasUncertainError extends Error {
 }
 
 export function makeRemixCas(client: PgClientLike): CasFn {
-  return async (set: CasSet, where: CasWhere) => {
-    let q = client
-      .from(REMIX_TABLE)
-      .update({ ...set })
-      .eq("id", where.id)
-      .eq("task_id", where.taskId)
-      .eq("extend_hop_count", where.hop)
-      .eq("status", where.status);
-    q = "eq" in where.errorMessage ? q.eq("error_message", where.errorMessage.eq) : q.or(acquirableFilter(where.errorMessage.acquirable.staleBefore));
+  const once = async (set: CasSet, where: CasWhere, filter: (q: PgUpdateBuilder) => PgUpdateBuilder): Promise<number> => {
+    const q = filter(
+      client
+        .from(REMIX_TABLE)
+        .update({ ...set })
+        .eq("id", where.id)
+        .eq("task_id", where.taskId)
+        .eq("extend_hop_count", where.hop)
+        .eq("status", where.status),
+    );
     let res: PgResponse;
     try {
       res = await q.select("id");
@@ -59,6 +82,16 @@ export function makeRemixCas(client: PgClientLike): CasFn {
       throw new CasUncertainError("전송 예외");
     }
     return classifyCasResponse(res);
+  };
+  return async (set: CasSet, where: CasWhere) => {
+    const em = where.errorMessage;
+    if ("eq" in em) return once(set, where, (q) => q.eq("error_message", em.eq));
+    // 잡기: 시도를 차례로 — 1행이면 바로 성공, 거절·미확정이면 그 자리에서 멈춤(예외 전파), 모두 0행이면 0
+    for (const a of acquireAttempts(em.acquirable.staleBefore)) {
+      const n = await once(set, where, (q) => applyAttempt(q, a));
+      if (n === 1) return 1;
+    }
+    return 0;
   };
 }
 

@@ -1,0 +1,744 @@
+[
+ {
+  "probe": "acquire null 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 1
+ },
+ {
+  "probe": "acquire null 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 1
+ },
+ {
+  "probe": "acquire \"\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 1
+ },
+ {
+  "probe": "acquire \"\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 1
+ },
+ {
+  "probe": "acquire \"이전 실패 문구\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"이전 실패 문구\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 1
+ },
+ {
+  "probe": "acquire \"이전 실패 문구\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"이전 실패 문구\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 1
+ },
+ {
+  "probe": "acquire \"x__y\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"x__y\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 1
+ },
+ {
+  "probe": "acquire \"x__y\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"x__y\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 1
+ },
+ {
+  "probe": "acquire \"__rsync__:A\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__rsync__:A\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__rsync__:A\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 1
+ },
+ {
+  "probe": "acquire \"__rsync__:A\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__rsync__:A\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__rsync__:A\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__rsync__:A\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__rins__:T0:A\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__rins__:T0:A\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__rins__:T0:A\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__rins__:T0:A\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__rins__:T0:A\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__rins__:T0:A\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__rins__:T0:A\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__rins__:T0:A\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__syncing__\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__syncing__\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__syncing__\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__syncing__\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 1
+ },
+ {
+  "probe": "acquire \"__syncing__\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__syncing__\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__syncing__\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__syncing__\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__foo\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__foo\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__foo\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__foo\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__foo\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__foo\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__foo\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__foo\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__rsyncX\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__rsyncX\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__rsyncX\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__rsyncX\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__rsyncX\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__rsyncX\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__rsyncX\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__rsyncX\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"_rsync__:A\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"_rsync__:A\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 1
+ },
+ {
+  "probe": "acquire \"_rsync__:A\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"_rsync__:A\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 1
+ },
+ {
+  "probe": "acquire \"__RSYNC__:A\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__RSYNC__:A\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__RSYNC__:A\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__RSYNC__:A\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__RSYNC__:A\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__RSYNC__:A\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__RSYNC__:A\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"__RSYNC__:A\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"ab_rsync__:A\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"ab_rsync__:A\" 만료",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 1
+ },
+ {
+  "probe": "acquire \"ab_rsync__:A\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "acquire \"ab_rsync__:A\" 신규",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 1
+ },
+ {
+  "probe": "acquire 빈 행",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 1
+ },
+ {
+  "probe": "promote 남의 토큰",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "promote 내 토큰",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 1
+ },
+ {
+  "probe": "갱신 권한 없는 역할(인증)",
+  "status": 403,
+  "code": "42501",
+  "message": "permission denied for table music_track_remixes",
+  "dataLen": "null"
+ },
+ {
+  "probe": "익명(비인증)",
+  "status": 401,
+  "code": "42501",
+  "message": "permission denied for table music_track_remixes",
+  "dataLen": "null"
+ },
+ {
+  "probe": "없는 칸으로 거르기",
+  "status": 400,
+  "code": "42703",
+  "message": "column music_track_remixes.nope does not exist",
+  "dataLen": "null"
+ },
+ {
+  "probe": "없는 칸에 쓰기",
+  "status": 400,
+  "code": "PGRST204",
+  "message": "Could not find the 'nope' column of 'music_track_remixes' in the schema cache",
+  "dataLen": "null"
+ },
+ {
+  "probe": "같은 리믹스·오디오 중복 insert",
+  "status": 409,
+  "code": "23505",
+  "message": "duplicate key value violates unique constraint \"remix_variant_audio_uniq\"",
+  "dataLen": "null"
+ },
+ {
+  "probe": "동시 잡기 A",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 1
+ },
+ {
+  "probe": "동시 잡기 B",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "동시 잡기 B",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "동시 잡기 B",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "동시 잡기 B",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "동시 잡기 B",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 1
+ },
+ {
+  "probe": "동시 잡기 A",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "동시 잡기 A",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "동시 잡기 A",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "동시 잡기 A",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "동시 잡기 B",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 1
+ },
+ {
+  "probe": "동시 잡기 A",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "동시 잡기 A",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "동시 잡기 A",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "동시 잡기 A",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "동시 잡기 A",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 1
+ },
+ {
+  "probe": "동시 잡기 B",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "동시 잡기 B",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "동시 잡기 B",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "동시 잡기 B",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "동시 잡기 B",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 1
+ },
+ {
+  "probe": "동시 잡기 A",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "동시 잡기 A",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "동시 잡기 A",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "동시 잡기 A",
+  "status": 200,
+  "code": null,
+  "message": null,
+  "dataLen": 0
+ },
+ {
+  "probe": "legacy insert 새 칸 포함",
+  "status": 400,
+  "code": "PGRST204",
+  "message": "Could not find the 'lyrics' column of 'music_track_remix_variants' in the schema cache",
+  "dataLen": "null"
+ },
+ {
+  "probe": "legacy insert 3칸 뺌",
+  "status": 201,
+  "code": null,
+  "message": null,
+  "dataLen": 1
+ },
+ {
+  "probe": "legacy select 새 칸",
+  "status": 400,
+  "code": "42703",
+  "message": "column music_track_remix_variants.suno_task_id does not exist",
+  "dataLen": "null"
+ },
+ {
+  "probe": "legacy select 다른 없는 칸",
+  "status": 400,
+  "code": "42703",
+  "message": "column music_track_remix_variants.nope does not exist",
+  "dataLen": "null"
+ }
+]
