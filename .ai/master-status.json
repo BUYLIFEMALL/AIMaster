@@ -6,15 +6,15 @@
     {
       "task_id": "AIF-20261118-W02",
       "owner": "CC-SNS-01",
-      "status": "reviewing",
+      "status": "running",
       "delivery": "sent",
       "title": "AI Influencer W02 작업 원장·멱등·예산·공급자 계약",
-      "next": "SNS A20 문서 msg_da4be68f4827 접수, 맥미니 독립 검수 msg_d365a509c7d6 전달. 근거 종류·계정 구분, 등록·청구 순서 및 롤백 뒤 재시도 대조 대기. W03 선행 유지.",
+      "next": "A20 문서 델타 맥미니 PASS msg_de8a196042f3 수락. W02 최초 격리 구현 단위·선행조건·주인님 결정의 읽기 정리를 SNS에 msg_255b2c16e98f 전달, 수락·결과 대기. 제품 구현·W03 착수 보류.",
       "evidence": "CMD-20261120-021 / msg_e4a421c75897 / msg_d548364617e9 / msg_4c5f8d113b69 / msg_efea15ab3414 / msg_510994f44712 / msg_1193d697cb36 / msg_8140812447b4 / msg_a44df45a1ce2 / msg_c6033926fb7c / msg_791600a368cc / msg_f473893d2825 / msg_57e629203c27 / msg_c3836fa36e48 / msg_3e36fa0f1b40 / msg_e1a9171061c8 / msg_0b524b22fad9 / msg_3f0c55dcda88 / msg_446bdb0e95df",
       "sha": "6d447e1e2",
       "reviewer": "CX-QA-01",
       "scopeRef": "docs/analysis-ai-influencer-20261118/W00_BASELINE.md",
-      "lastReviewedAt": "2026-11-20T12:38:58Z"
+      "lastReviewedAt": "2026-11-20T12:41:19Z"
     },
     {
       "task_id": "AIF-W01-DOC-ALIGN",
