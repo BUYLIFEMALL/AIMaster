@@ -19,8 +19,8 @@ const MOCKS = {
   // 진짜 next/server(CommonJS)를 그대로 다시 내보냄 — ESM은 확장자 없는 "next/server"를 못 찾아서(ERR_MODULE_NOT_FOUND) 연결만 함
   "next/server": `import { createRequire } from "node:module"; const s = createRequire(${JSON.stringify(import.meta.url)})("next/server"); export const NextResponse = s.NextResponse; export const NextRequest = s.NextRequest;`,
   "next/headers": `export async function cookies(){ return { get: () => ({ value: "state-ok" }) }; }`,
-  "@/lib/access": `export async function getSessionUser(){ return globalThis.__KM.user; } export async function checkProgramAccessApi(){ return { allowed: true }; } export const PROGRAM_SLUG = ${JSON.stringify(PROGRAM_SLUG)};`,
-  [DB_MODULE.spec]: `export function ${DB_MODULE.fn}(){ return { from(){ const q = { select(){ return q; }, eq(){ return q; }, async maybeSingle(){ return { data: { api_key: "rest-key" } }; } }; return q; } }; }`,
+  "@/lib/access": `export async function getSessionUser(){ return globalThis.__KM.user; } export async function checkProgramAccessApi(){ return { allowed: globalThis.__KM.allowed !== false }; } export const PROGRAM_SLUG = ${JSON.stringify(PROGRAM_SLUG)};`,
+  [DB_MODULE.spec]: `export function ${DB_MODULE.fn}(){ return { from(){ globalThis.__KM.dbCalls = (globalThis.__KM.dbCalls ?? 0) + 1; const q = { select(){ return q; }, eq(){ return q; }, async maybeSingle(){ return { data: { api_key: "rest-key" } }; } }; return q; } }; }`,
   "@/lib/memberIntegrations": `export function saveMemberAccount(db, a){ return globalThis.__KM.save(a); }`,
   "@/lib/kakaoOAuth": `export const KAKAO_REDIRECT_URI = "https://example.invalid/cb"; export const KAKAO_SCOPES = ["talk_message"]; export const STATE_COOKIE = ${JSON.stringify(STATE_COOKIE)}; export function checkState(){ return true; }`,
 };
@@ -41,6 +41,7 @@ before(async () => {
 /** 공급자 응답 모의 */
 function mockFetch({ tokenOk = true, scope = "talk_message", providerError, providerCode, tokenThrow, tokenBadJson, meThrow, meStatus = 200, meBadJson, meNoId } = {}) {
   globalThis.fetch = async (url) => {
+    KM.fetchCalls = (KM.fetchCalls ?? 0) + 1;
     if (String(url).includes("oauth/token")) {
       if (tokenThrow) throw new TypeError(tokenThrow);
       if (tokenBadJson) return new Response("<html>" + tokenBadJson + "</html>", { status: 200 });
@@ -60,8 +61,11 @@ function captureErrors(fn) {
   console.error = (...a) => logs.push(a.map(String).join(" "));
   return fn().finally(() => { console.error = orig; }).then((r) => ({ ...r, logs }));
 }
-async function call(save, fetchOpts, query = "code=c&state=s") {
+async function call(save, fetchOpts, query = "code=c&state=s", { allowed = true } = {}) {
   KM.user = { id: "u1" };
+  KM.allowed = allowed;
+  KM.dbCalls = 0;
+  KM.fetchCalls = 0;
   KM.save = save;
   mockFetch(fetchOpts);
   const res = await GET(new NextRequest(`https://example.invalid/api/kakao/callback?${query}`));
@@ -177,7 +181,7 @@ test("토큰 요청 네트워크 예외 → 고정 일반 안내, 로그엔 종�
   assert.equal(r.q.get("kakao_error"), UNEXPECTED);
   assertClearedCookie(r.cookie);
   assertNoNetRaw(r);
-  assert.deepEqual(r.logs, ["카카오 연결 처리 중 예외: TypeError"]);
+  assert.deepEqual(r.logs, ["카카오 연결 처리 중 예외"]);
 });
 
 test("프로필 요청 네트워크 예외 → 같은 고정 일반 안내", async () => {
@@ -205,4 +209,36 @@ test("KOE303(토큰 요청 리다이렉트 URI 불일치) 고정 안내", async 
   const r = await call(NO_CALL, { tokenOk: false, providerError: PROVIDER_RAW, providerCode: "KOE303" });
   assert.equal(r.q.get("kakao_error"), "카카오 토큰 요청의 리다이렉트 URI가 로그인 때와 달라요. 개발자 콘솔에 연동 매뉴얼의 주소를 그대로 등록한 뒤 다시 연결해 주세요.");
   assert.ok(!decodeURIComponent(r.loc).includes(PROVIDER_RAW));
+});
+
+// 2026-11-21(A3, Master msg_8147cd5d0d55): 로그는 고정 이벤트만 — 예외 이름·메시지 미출력 / 권한 거절 시 공급자 호출·쓰기 0
+test("예외 이름을 임의로 바꿔도 로그엔 고정 이벤트 한 줄만(이름·메시지 없음)", async () => {
+  const weird = new Error("token=SECRET-123 inner detail");
+  weird.name = "Injected<010-0000-0000>";
+  const r = await captureErrors(async () => {
+    KM.user = { id: "u1" };
+    KM.allowed = true;
+    KM.save = NO_CALL;
+    globalThis.fetch = async () => { throw weird; };
+    const res = await GET(new NextRequest("https://example.invalid/api/kakao/callback?code=c&state=s"));
+    const loc = res.headers.get("location") ?? "";
+    return { res, loc, cookie: res.headers.get("set-cookie") ?? "", q: new URL(loc).searchParams };
+  });
+  assert.equal(r.q.get("kakao_error"), UNEXPECTED);
+  assertClearedCookie(r.cookie);
+  assert.deepEqual(r.logs, ["카카오 연결 처리 중 예외"]);
+  const text = [decodeURIComponent(r.loc), ...r.logs].join(" ");
+  for (const leak of ["Injected", "010-0000-0000", "SECRET-123", "inner detail"]) assert.ok(!text.includes(leak), leak);
+});
+
+test("권한 거절: 기존 안내로 redirect·쿠키 정리, 카카오 호출 0·DB 조회 0·저장 0", async () => {
+  let saved = false;
+  const r = await call(async () => { saved = true; return { error: null }; }, {}, "code=c&state=s", { allowed: false });
+  assert.equal(r.res.status, 307);
+  assert.equal(r.q.get("kakao_error"), "이 프로그램 이용 권한이 없어요.");
+  assert.ok(r.loc.endsWith("#kakao-card"));
+  assertClearedCookie(r.cookie);
+  assert.equal(KM.fetchCalls, 0, "카카오 호출 0");
+  assert.equal(KM.dbCalls, 0, "DB 조회 0(키 읽기 전에 멈춤)");
+  assert.equal(saved, false, "저장 0");
 });
