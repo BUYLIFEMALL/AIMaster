@@ -706,3 +706,4 @@ MOV-SHOTS-IG-CONFIG-ID A2 CC-MOVIE-01: Master msg_c2089e128876(맥 msg_7bfadfa95
 MOV-SHOTS-IG-CONFIG-ID A3 CC-MOVIE-01: Master msg_0fde6549abd5(맥 msg_e77ef008442e). 추가 shots/src/lib/instagram/memberAccount.ts(기록 한 줄). 빌드·DB·배포 없음.
 MOV-SHOTS-YT-SAVE-LOG CC-MOVIE-01: 주인님 「다음 작업 진행해」, Master 알림 msg_37a4576a9ce5(후보 2). shots/src/lib/youtube/memberAccount.ts(기록 한 줄)·tests/igConnect.test.mjs·docs/IMPROVEMENTS.md. 빌드·DB·배포 없음.
 MOV-SHOTS-YT-SAVE-LOG CC-MOVIE-01 해제: 9f0bfc7f5 정적 수락(Master msg_db81052a1c4e), v1.52 다음 묶음 대기로 PENDING_DEPLOYS 기록.
+MOV-SHOTS-IG-NOTICE-PLACE CC-MOVIE-01: Master msg_a183f9f75d8d(기준 43f2f74eb). shots/src/components/candidates/PostingSection.tsx·src/app/(dashboard)/videos/page.tsx·tests/igConnectNotice.test.mjs(새)·docs/IMPROVEMENTS.md. 빌드·배포·push 없음.
