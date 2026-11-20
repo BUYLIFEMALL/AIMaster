@@ -717,3 +717,4 @@ ECOM-SOURCING-TRANSLATE-CLAUDE CC-ECOM-01 해제: 8b8b6fd0a(코드 5·package·I
 ECOM-SOURCING-TRANSLATE-A2 CC-ECOM-01: Master msg_68b73a3348c1 A2(0dd672865 기준). trending-product-finder/lib/ai/translateKeyword.ts·tests/translateKeyword.test.mjs만. 실호출·빌드·배포·push 없음.
 ECOM-SOURCING-TRANSLATE-A2 CC-ECOM-01 해제: a6bffe1ab(translateKeyword.ts·시험 2파일), 국소 12/12·test:trend 77/77·tsc 0, CX-QA-01 재검수 대기.
 ECOM-SOURCING-TRANSLATE-RECORD CC-ECOM-01: Master msg_578cf59e356e. docs/PENDING_DEPLOYS.md 한 줄·trending-product-finder/AGENTS.md 한 줄만. 코드·빌드·배포·push 없음.
+ECOM-SOURCING-TRANSLATE-RECORD CC-ECOM-01 해제: 3393e63c6(PENDING_DEPLOYS 한 줄·trending-product-finder/AGENTS 한 항목), 다음 상품소싱 배포 동행 대기.
