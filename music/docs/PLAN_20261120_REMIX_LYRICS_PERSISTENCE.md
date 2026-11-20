@@ -808,3 +808,65 @@ alter table public.music_track_remix_variants
 - 정상 대조 4: 완료 뒤 재알림은 늦은 콜백 무시(조회 0) / 승격 전에 멈춘 잡기 잠금은 5분 안엔 그대로, 지나면 한 번만 저장 / 진행 중 응답은 재알림마다 조회하고 완료 때 한 번 저장 / 연장 넘긴 뒤 옛 작업 재알림 0, 새 작업 알림은 한 번 처리.
 - 시험 7개, 여러 모듈에 넣은 변형 6종(영속 표시 5분 뒤 잡힘·불확실 insert에 완료 덮기·연장 불확실 재요청·콜백 번호 비교 없음·미확정 화면을 생성 중으로·잡기 0행을 저장 중으로) 모두 끝단에서 잡음. 작업 중 시험 대역이 「insert 예외」를 실제로 던지지 않던 실수를 고침.
 - 검사: music 403+18, tsc 0, eslint 0, 보이지 않는 문자 0. 실제 API/DB/Storage·운영·배포 0.
+
+## 최종 통합 체크리스트 — 선행조건과 재개 순서 (2026-11-20, Master `msg_a0ed65b9f64e`, W8 `937c7aaff` Mac 7/7+11/11 수락)
+이 절이 재개 기준이다. 세부 근거는 괄호 안 절 이름을 본다(내용 반복 안 함). 지금까지 제품 연결·운영 읽기/쓰기·유료·빌드·배포 0.
+
+### 0. 준비된 미연결 모듈(고정 SHA·증거 수준)
+| 모듈 | 마지막 SHA | 증거 |
+|---|---|---|
+| `lib/remixLyrics.ts` 곡별 가사 판정·짝짓기 | `c0db0c035` | 모의 |
+| `lib/remixRecordInfo.ts` record-info 조회(곡별 prompt) | `c2f407d4f` | 모의 + 공용 함수 대조 |
+| `lib/remixVariantInsert.ts` 구형 호환 insert·응답 분류 | `a27b58c5f` | 모의 + 작성자 로컬 DB |
+| `lib/remixSaveLock.ts` 토큰 잠금·W2(failFromLock·extendFromInserting) | `d0d8183fe` | 모의 + 작성자 로컬 DB |
+| `lib/remixSaveLockDb.ts` CAS 어댑터(AND 시도·허용 목록) | `93faca8f0` | 모의 + 작성자 로컬 DB(v12.2.3) |
+| `lib/remixSaveFlow.ts` W3 저장 흐름·연장 응답 정규화 | `defcc8de0` | 모의 |
+| `lib/remixCallbackCore.ts` W5 핵심·곡 계약·URL | `7d6ad764d` | 모의 |
+| `lib/remixCallbackView.ts` W6 화면·웹훅 매핑 | `e9b09e51e` | 모의 |
+| `lib/remixExtendRequest.ts` W4 연장 요청 어댑터 | `90b81ae4a` | 모의 + 공용 요청 본문 대조 |
+| `lib/remixPersist.ts` 파일 저장 어댑터 | `dc90866cb` | 모의 |
+| `lib/remixDisplayState.ts` W7 카드 표시 | `a780a9b7a` | 모의 |
+| W8 끝단 시험 `tests/remixW8EndToEnd.test.mjs` | `937c7aaff` | 모의 |
+| 가사 영상 읽기 쪽(`lyric-video-studio`)·마이그레이션 후보 SQL | `18cf482cd` | 모의(미배포) |
+| 로컬 재현 실행기 `scripts/remix-postgrest-local.mjs` | `8a1a674d5` | — |
+
+### 1. 실측 선행(연결 전, 각각 승인) — 「통합 검증표 갱신」「W7 남은 한계」
+- [ ] B. Lab DB 임시 표로 로컬 실측 7개 재현 + 갱신+or 동작 + 운영과 같은 PostgREST 버전 확인(Lab 쓰기 승인, 무료)
+- [ ] Lab 저장소에서 업로드 응답 실제 모양 확인: 성공 `data.path`, 같은 경로 409, 50MB 초과 413(Lab 쓰기 승인)
+- [ ] D. 시험 계정 record-info 1회로 곡별 `prompt` 칸 유무·뜻 확인(실호출 승인, 없으면 새 보컬 추가 1회 — 유료)
+- [ ] 실제 Suno 결과 파일 호스트 확인(`isHttpsUrl`은 형식만) — D와 같은 응답으로
+- [ ] 운영 `music_track_remixes.error_message` 실패 문구 표본으로 W7 가림 규칙 오탐·누락 확인(운영 읽기 승인)
+
+### 2. 결정 대기(Master·주인님)
+- [ ] 리믹스 자동 연장 지시문이 V6에서 가사 칸으로 가는 문제 — 그대로/가사로 교체(「W4 — 연장 요청 어댑터」 관찰)
+- [ ] 기존 결함: 자동 연장 잠금 경합(중복 저장·연장 이중 호출) 수정 순서 — 본 연결로 함께 해소되는지 판정(설계 0-3·0-7)
+- 보류 유지: 삭제 권한 변경, 불확실 → 완료 전환(U3), 보충(3차), 0-7 연장 예약 세대(2차)
+
+### 3. 호환 릴리스(본 연결 전, 빌드 1회 승인) — 「출시 순서 제안」「혼재 위험 근거」
+- [ ] 공용 `lib/syncLock.ts` `claimSyncLock`이 `__rsync__:`·`__rins__:`로 시작하는 값을 잡지 않게(4표 공용 — 다른 3표 회귀 시험 T14)
+- [ ] `remixSync.ts` 자동 연장 갱신에 `task_id`·`extend_hop_count` 조건 추가(멱등)
+- [ ] 1번 B 결과로 운영 PostgREST에서 갱신+or가 되는지 확인한 뒤 변경 방식 확정
+- [ ] 배포 뒤 진행 중 요청 소진까지 대기
+
+### 4. DB 스키마(승인)
+- [ ] `music_track_remix_variants`에 칸 3개(`suno_task_id`·`lyrics`·`lyrics_status`, 후보 SQL `docs/migration-candidates/20261120_remix_variant_lyrics.sql`) — 마이그레이션 번호 확정 → Lab 먼저 → 운영. 칸 추가 전 배포돼도 구형 호환 insert가 3칸 빼고 저장
+
+### 5. 30일 정리(본 연결과 같은 릴리스 또는 먼저)
+- [ ] `app/api/cron/cleanup/route.ts` 리믹스 단계에 `{user}/remix/{remix}/` 폴더 지우기 추가 — 토큰 경로 도입 뒤 늦은 처리·미확정 업로드가 남긴 파일 정리(「W4~W8 연결 없이 할 단위」 확인 결과)
+
+### 6. 본 연결(music 빌드 1회 승인) — 「호출부 연결 범위 제출」 W3~W7
+- [ ] 웹훅 `app/api/webhooks/suno/route.ts` 리믹스 부분 → `handleRemixCallback`(콜백 작업 번호) + `mapCallbackResult().webhook`(항상 200)
+- [ ] 수동 `lib/actions/remix.ts` `syncRemixStatusAction` → 같은 핵심(null) + `mapCallbackResult().manual.state`(지금 카드 형식)
+- [ ] 주입 연결: `cas` = `makeRemixCas`(관리자/회원 클라이언트) · `poll` = `requestRemixRecordInfo`(회원 본인 Suno 키) · `persist` = `makeRemixPersist`(저장소·fetch) · `insert` = 변주 표 insert(응답 `{error,status}` 그대로) · `requestExtend` = `requestRemixExtend(buildExtendBody(buildRemixExtendInput(...)))` · `failMessage` = `translateSunoErrorMessage` · `newToken` = `crypto.randomUUID()`(TOKEN_PATTERN 충족) · `now`
+- [ ] 카드 `components/remix/RemixCard.tsx` → `remixDisplayState`(저장 확인 필요 표시, 실패 문구 가림)
+- [ ] 옛 `saveSunoRemixResult`·`maybeAutoExtendRemix` 대체, 곡 생성 경로(`music_tracks`)·공용 `suno.ts`·다른 표는 그대로
+- [ ] 연결 뒤 기존 시험 + W8 끝단 시험을 실제 주입 모양으로 한 번 더(모의)
+
+### 7. 가사 영상 릴리스(6 뒤, 빌드 1회 승인)
+- [ ] `lyric-video-studio` `18cf482cd`(+ 미배포 L5·U3 `8f1eae339`) — 리믹스 가사 원문 우선·미검증 안내
+
+### 8. 배포 후 실측(유료 승인)
+- [ ] 시험 계정 리믹스 1회(보컬 추가): 웹훅 저장·가사 3칸·카드 표시·수동 새로고침·불확실 표시 없음 확인, 가사 영상 시간 가사 확인
+- [ ] 자동 연장 경로 1회(대상 길이 설정): 연장 넘기기·새 작업 저장 1번
+
+- 비용 요약: 빌드 3회(호환·본 연결·가사 영상), Suno 실호출 1~3회(record-info 조회·리믹스·연장), Lab 쓰기·운영 읽기 각 1회 — 모두 실행 전 다시 보고·승인.
