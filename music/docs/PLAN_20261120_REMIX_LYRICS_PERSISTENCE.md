@@ -709,3 +709,9 @@ alter table public.music_track_remix_variants
 - 알려진 표시 보존: 남의 영속 표시(오래돼도)·남의 신규 잡기 잠금·신규 기존 잠금 `__syncing__`·모르는 내부 표시 `__foo`는 잡기 0행 → 그대로, 조회 0. 만료된 잡기 잠금·기존 잠금만 넘겨받음.
 - 시험 `music/tests/remixCallbackCore.test.mjs` 25개(저장 흐름 내부는 기존 시험이 맡아 중복 안 함): 웹훅·수동 × 완료/진행 중/제공자 실패, 조회 예외, 형식 이상 10종, 스냅샷 4종, 늦은 콜백(completed·failed), 연장 넘긴 뒤 옛 스냅샷, 표시 보존 4종+만료 넘겨받기, 잡기 거절/불확실/적용 뒤 유실, 해제 응답 유실, 동시 두 알림(조회 1·insert 1)과 끝난 뒤 재알림, 문구 정리. 일부러 망가뜨린 7종 모두 잡음. 시험 도우미 `memoryRemixRow` 추가(`tests/helpers/remixDoubles.mjs`).
 - 검사: music 270+11, tsc 0, eslint 0, 제어 문자 0, 제품 코드에서 부르는 곳 0. W6 이후·30일 정리 연결은 별도 계획. 운영·실 API·DB·유료·배포 0.
+
+## W5 제공자 결과 곡 계약 (2026-11-20, Master `msg_7e6fba899bc3`, Mac `msg_d28c597a9e87` 동시 흐름 국소 통과) — 미연결
+- `validateTrack`: 필수 = `audio_url` 또는 `stream_audio_url` 중 하나 이상이 https 주소(공백 없음). 선택(없음·null 허용, 있으면 형식) = 음원·`image_url` https 주소, `id` 공백 없는 1~128자, `duration` 0 이상 유한 수, `title`·`prompt` 문자열. 맞으면 아는 칸만 골라 넘기고(모르는 칸 버림) 하나라도 어긋나면 null.
+- `normalizePoll`의 ready는 곡 1개 이상 + **모든 곡**이 계약에 맞을 때만. 한 곡이라도 계약 밖(`[{}]`, 숫자 `audio_url`, http 주소, 문자열 duration 등)이면 조회 불확실 → 실패 확정·파일 복사·insert·연장 0, 자기 잡기 잠금만 조건부 해제(`eq __rsync__:<내 토큰>`).
+- 회귀 `music/tests/remixCallbackCore.test.mjs` 25→45: 계약 밖 18종(흐름 끝까지), 정상·선택 필드·null·모르는 칸 버림, 분리 회귀(정상 곡 → 저장 완료 / 선택 null → 저장 완료·커버 복사 0 / 빈 배열 → 조회 불확실 / 정상 제공자 실패 → 실패 표시). 일부러 느슨하게 만든 7종(음원 필수·주소 형식·http 허용·duration·id·한 곡만 맞아도 통과·모르는 칸 전달) 모두 잡음.
+- 검사: music 290+11, tsc 0, eslint 0, 제어 문자 0. W6 연결 전 W5 미연결 범위, 운영·실 API·DB·유료·배포 0.

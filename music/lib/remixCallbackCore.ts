@@ -14,7 +14,36 @@ export type PollNormalized =
   | { state: "ready"; tracks: RemixFlowItem[] }
   | { state: "uncertain" };
 
-/** 상태 조회 결과를 형식 모름으로 받아 넷으로만. ready는 객체 배열이 1개 이상일 때만, failed의 문구는 문자열이 아니면 기본 문구 */
+const HTTPS_URL = /^https:\/\/\S+$/;
+const absent = (v: unknown) => v === undefined || v === null;
+
+/**
+ * 완료 응답의 곡 하나 계약(2026-11-20 Master msg_7e6fba899bc3). 맞으면 아는 칸만 골라 돌려주고, 하나라도 어긋나면 null.
+ * 필수: audio_url 또는 stream_audio_url 중 하나 이상이 https 주소. 선택(없음·null 허용, 있으면 형식): audio_url·stream_audio_url·image_url = https 주소,
+ * id = 공백 없는 1~128자, duration = 0 이상 유한 수, title·prompt = 문자열. 그 밖 칸은 무시(넘기지 않음).
+ */
+export function validateTrack(raw: unknown): RemixFlowItem | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  for (const k of ["audio_url", "stream_audio_url", "image_url"]) {
+    if (!absent(r[k]) && !(typeof r[k] === "string" && HTTPS_URL.test(r[k] as string))) return null;
+  }
+  if (absent(r.audio_url) && absent(r.stream_audio_url)) return null;
+  if (!absent(r.id) && !(typeof r.id === "string" && /^\S{1,128}$/.test(r.id))) return null;
+  if (!absent(r.duration) && !(typeof r.duration === "number" && Number.isFinite(r.duration) && r.duration >= 0)) return null;
+  if (!absent(r.title) && typeof r.title !== "string") return null;
+  if (!absent(r.prompt) && typeof r.prompt !== "string") return null;
+  const item: RemixFlowItem = {};
+  if (!absent(r.id)) item.id = r.id as string;
+  if (!absent(r.audio_url)) item.audio_url = r.audio_url as string;
+  if (!absent(r.stream_audio_url)) item.stream_audio_url = r.stream_audio_url as string;
+  if (!absent(r.image_url)) item.image_url = r.image_url as string;
+  if (!absent(r.duration)) item.duration = r.duration as number;
+  if (typeof r.prompt === "string") item.prompt = r.prompt;
+  return item;
+}
+
+/** 상태 조회 결과를 형식 모름으로 받아 넷으로만. ready는 곡이 1개 이상이고 모든 곡이 계약(validateTrack)에 맞을 때만, failed의 문구는 문자열이 아니면 기본 문구 */
 export function normalizePoll(raw: unknown): PollNormalized {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { state: "uncertain" };
   const r = raw as Record<string, unknown>;
@@ -23,8 +52,9 @@ export function normalizePoll(raw: unknown): PollNormalized {
     const e = typeof r.error === "string" && r.error.trim() ? r.error.trim() : PROVIDER_FAILED_FALLBACK;
     return { state: "failed", error: [...e].slice(0, PROVIDER_MESSAGE_MAX).join("") };
   }
-  if (r.state === "ready" && Array.isArray(r.tracks) && r.tracks.length > 0 && r.tracks.every((t) => t && typeof t === "object" && !Array.isArray(t))) {
-    return { state: "ready", tracks: r.tracks as RemixFlowItem[] };
+  if (r.state === "ready" && Array.isArray(r.tracks) && r.tracks.length > 0) {
+    const tracks = r.tracks.map(validateTrack);
+    if (tracks.every((x): x is RemixFlowItem => x !== null)) return { state: "ready", tracks };
   }
   return { state: "uncertain" };
 }

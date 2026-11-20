@@ -2,7 +2,7 @@
 // 저장 흐름 내부(insert 판정·연장)는 remixSaveFlow.test.mjs가 이미 다루므로 여기서는 W5 순서·스냅샷·토큰·조회 결과별 허용 쓰기·표시 보존만 본다.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleRemixCallback, normalizePoll, PROVIDER_FAILED_FALLBACK, PROVIDER_MESSAGE_MAX } from "../lib/remixCallbackCore.ts";
+import { handleRemixCallback, normalizePoll, validateTrack, PROVIDER_FAILED_FALLBACK, PROVIDER_MESSAGE_MAX } from "../lib/remixCallbackCore.ts";
 import { isAcquirable, CasRejectedError, lockValue, insertingValue, LEGACY_LOCK } from "../lib/remixSaveLock.ts";
 import { memoryRemixRow } from "./helpers/remixDoubles.mjs";
 
@@ -15,11 +15,15 @@ const row = (init, inject) => memoryRemixRow({ isAcquirable, CasRejectedError },
 function deps(mem, opts = {}) {
   const polls = [];
   const inserts = [];
+  const persisted = [];
+  const extendCalls = [];
   const tokens = opts.tokens ?? [TA];
   let ti = 0;
   return {
     polls,
     inserts,
+    persisted,
+    extendCalls,
     d: {
       cas: mem.cas,
       now: () => NOW,
@@ -29,7 +33,8 @@ function deps(mem, opts = {}) {
         if (opts.pollThrow) throw new Error("조회 실패");
         return "poll" in opts ? opts.poll : READY;
       },
-      persist: async (path) => `https://store/${path}`,
+      persist: async (path) => { persisted.push(path); return `https://store/${path}`; },
+      requestExtend: async (plan) => { extendCalls.push(plan); return { status: "accepted", taskId: "T1" }; },
       insert: async (rows) => { inserts.push(rows.length); return { error: null, status: 201 }; },
       ...(opts.failMessage ? { failMessage: opts.failMessage } : {}),
     },
@@ -158,4 +163,63 @@ test("normalizePoll — 실패 문구 정리(공백·문자열 아님 → 기본
   assert.deepEqual(normalizePoll({ state: "failed", error: 42 }), { state: "failed", error: PROVIDER_FAILED_FALLBACK });
   assert.equal([...normalizePoll({ state: "failed", error: "가".repeat(PROVIDER_MESSAGE_MAX + 10) }).error].length, PROVIDER_MESSAGE_MAX);
   assert.deepEqual(normalizePoll(READY), READY);
+});
+
+// 제공자 결과 곡 계약(2026-11-20 Master msg_7e6fba899bc3, Mac msg_d28c597a9e87)
+const OK = "https://suno/a1.mp3";
+const OUT_OF_CONTRACT = [
+  ["빈 객체", [{}]],
+  ["숫자 audio_url", [{ id: "A1", audio_url: 123 }]],
+  ["빈 audio_url", [{ id: "A1", audio_url: "" }]],
+  ["http 주소", [{ id: "A1", audio_url: "http://suno/a1.mp3" }]],
+  ["공백 든 주소", [{ id: "A1", audio_url: "https://suno/a 1.mp3" }]],
+  ["음원 둘 다 null", [{ id: "A1", audio_url: null, stream_audio_url: null }]],
+  ["숫자 stream_audio_url", [{ id: "A1", stream_audio_url: 1 }]],
+  ["숫자 image_url", [{ id: "A1", audio_url: OK, image_url: 5 }]],
+  ["문자열 duration", [{ id: "A1", audio_url: OK, duration: "120" }]],
+  ["음수 duration", [{ id: "A1", audio_url: OK, duration: -1 }]],
+  ["NaN duration", [{ id: "A1", audio_url: OK, duration: NaN }]],
+  ["무한 duration", [{ id: "A1", audio_url: OK, duration: Infinity }]],
+  ["빈 id", [{ id: "", audio_url: OK }]],
+  ["공백 든 id", [{ id: "A 1", audio_url: OK }]],
+  ["숫자 id", [{ id: 7, audio_url: OK }]],
+  ["숫자 title", [{ id: "A1", audio_url: OK, title: 5 }]],
+  ["객체 prompt", [{ id: "A1", audio_url: OK, prompt: {} }]],
+  ["정상 + 계약 밖 섞임", [{ id: "A1", audio_url: OK, duration: 120 }, {}]],
+];
+
+for (const [label, tracks] of OUT_OF_CONTRACT) {
+  test(`곡 계약 밖(${label}) → 조회 불확실: 실패 확정·파일·insert·연장 0, 자기 잡기 잠금만 조건부 해제`, async () => {
+    const mem = row();
+    const { d, inserts, persisted, extendCalls } = deps(mem, { poll: { state: "ready", tracks } });
+    const r = await handleRemixCallback(d, { ...REMIX, target_duration_seconds: 300 }, "T0");
+    assert.deepEqual([r.stage, names(r), persisted.length, inserts.length, extendCalls.length], ["poll_uncertain", ["acquire:ok", "release:ok"], 0, 0, 0]);
+    assert.deepEqual(mem.log.at(-1).where.errorMessage, { eq: lockValue(TA) }, "해제는 내 잡기 잠금 조건");
+    assert.deepEqual([mem.row.status, mem.row.error_message], ["generating", null]);
+    assert.equal(normalizePoll({ state: "ready", tracks }).state, "uncertain");
+  });
+}
+
+test("곡 계약 — 정상 필수만·stream만·선택 필드 전부·선택 null은 ready, 모르는 칸은 넘기지 않음", () => {
+  assert.deepEqual(validateTrack({ audio_url: OK }), { audio_url: OK });
+  assert.deepEqual(validateTrack({ stream_audio_url: OK }), { stream_audio_url: OK });
+  assert.deepEqual(
+    validateTrack({ id: "A1", audio_url: OK, stream_audio_url: OK, image_url: "https://suno/a1.jpg", duration: 0, title: "제목", prompt: "가사", extra: { x: 1 } }),
+    { id: "A1", audio_url: OK, stream_audio_url: OK, image_url: "https://suno/a1.jpg", duration: 0, prompt: "가사" },
+  );
+  assert.deepEqual(validateTrack({ id: null, audio_url: OK, image_url: null, duration: null, title: null, prompt: undefined }), { audio_url: OK });
+  assert.equal(normalizePoll({ state: "ready", tracks: [{ audio_url: OK, secret: "x" }] }).tracks[0].secret, undefined);
+});
+
+test("분리 회귀 — 정상 곡 / 선택 필드 null / 빈 배열 / 정상 제공자 실패가 각각 다른 길로", async () => {
+  const run = async (poll) => {
+    const mem = row();
+    const x = deps(mem, { poll });
+    const r = await handleRemixCallback(x.d, REMIX, "T0");
+    return { stage: r.stage, steps: names(r), persisted: x.persisted.length, inserts: x.inserts.length, end: mem.row.status };
+  };
+  assert.deepEqual(await run({ state: "ready", tracks: [{ id: "A1", audio_url: OK, image_url: "https://suno/a1.jpg", duration: 120 }] }), { stage: "saved_flow", steps: ["acquire:ok"], persisted: 2, inserts: 1, end: "completed" });
+  assert.deepEqual(await run({ state: "ready", tracks: [{ id: "A1", audio_url: OK, image_url: null, duration: null }] }), { stage: "saved_flow", steps: ["acquire:ok"], persisted: 1, inserts: 1, end: "completed" });
+  assert.deepEqual(await run({ state: "ready", tracks: [] }), { stage: "poll_uncertain", steps: ["acquire:ok", "release:ok"], persisted: 0, inserts: 0, end: "generating" });
+  assert.deepEqual(await run({ state: "failed", error: "GENERATE_AUDIO_FAILED" }), { stage: "provider_failed", steps: ["acquire:ok", "fail_from_lock:ok"], persisted: 0, inserts: 0, end: "failed" });
 });
