@@ -1,8 +1,9 @@
 // 0078_user_api_keys_xai 격리 시험 (2026-11-20, CC-SNS-01) — 운영 DB에 접속하지 않는다.
 // pglite(메모리 Postgres)에 운영과 같은 모양의 제약('{…}'::text[], 2026-11-20 운영 읽기 전용 조회의 66개 값)을 만들고
 // 마이그레이션 본문과 주석 속 되돌리기 문장을 실행해 본다. 실행: node ai-influencer-studio/docs/drafts/0078_user_api_keys_xai.check.mjs
-import { PGlite } from "file:///D:/AIMaster/ai-image-studio/node_modules/@electric-sql/pglite/dist/index.js";
 import fs from "node:fs";
+// 저장소의 다른 프로그램이 이미 받아 둔 pglite를 파일 위치 기준으로 불러온다(윈도우·Mac 공용, 새 설치 없음)
+const { PGlite } = await import(new URL("../../../ai-image-studio/node_modules/@electric-sql/pglite/dist/index.js", import.meta.url).href);
 
 const SQL = fs.readFileSync(new URL("../../../supabase/migrations/0078_user_api_keys_xai.sql", import.meta.url), "utf8");
 const forward = SQL.split("-- 되돌리기")[0];
