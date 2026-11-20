@@ -76,3 +76,14 @@
 .nc-csv-type.fixed { display: flex; align-items: center; color: var(--lp-text-secondary); border-style: dashed; }
 .nc-csv-mapping-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .nc-merge-csv-dialog { width: min(560px, calc(100vw - 48px)); padding: 20px; border-radius: 12px; background: var(--lp-bg-elevated, var(--lp-bg-primary, #fff)); box-shadow: var(--lp-shadow-outset-large, 0 14px 28px rgba(0,0,0,.18)); }
+/* 2026-11-21 WS-LECTURE-IMPORT-UI-LOCAL A1: 강의 일정 가져오기 화면(새 클래스만) */
+.nc-lecture-import { display: flex; flex-direction: column; gap: 12px; width: 100%; text-align: left; }
+.nc-lecture-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 12px; align-items: end; }
+.nc-lecture-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--lp-text-secondary); }
+.nc-lecture-field select { height: 32px; min-height: 32px; border-radius: 6px; border: 1px solid var(--lp-border-primary, rgba(63, 63, 70, 0.16)); background: var(--lp-bg-primary, #fff); color: var(--lp-text-primary); font: inherit; font-size: 14px; padding: 0 6px; }
+.nc-lecture-check { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--lp-text-primary); min-height: 32px; }
+.nc-lecture-totals { font-size: 13px; color: var(--lp-text-primary); }
+.nc-lecture-rows { width: 100%; border-collapse: collapse; font-size: 12px; display: block; max-height: 240px; overflow: auto; }
+.nc-lecture-rows th, .nc-lecture-rows td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--lp-border-secondary, rgba(63, 63, 70, 0.09)); }
+.nc-lecture-diff ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
+@media (max-width: 767px) { .nc-lecture-fields { grid-template-columns: 1fr; } .nc-lecture-import .nc-csv-mapping-actions { flex-wrap: wrap; } }

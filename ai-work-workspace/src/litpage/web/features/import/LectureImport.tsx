@@ -1,0 +1,215 @@
+// 강의 일정 한 번 가져오기 화면 — 2026-11-21 WS-LECTURE-IMPORT-UI-LOCAL A1(플랜 §5·§9 4단계).
+// 흐름: 열 지정(제목·날짜)·시간대·명시 선택 → 미리보기(쓰기 0) → 저장(표식이 있고, 만료 전이고, 미리보기 뒤 입력이 그대로일 때만).
+// 저장 뒤에는 같은 물리 줄 번호끼리 미리보기와 비교해 바뀐 줄만 보인다(서버는 최종 판정만 돌려준다 — §5-2).
+// 서버 계약(previewLectureImport·commitLectureImport)은 바꾸지 않는다. 판단 규칙은 lectureImportModel.ts.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { api } from '../../lib/api.ts';
+import { t } from '../shell/i18n.ts';
+import {
+  BLOCK_MESSAGE, commitBlocker, defaultTimeZone, guessMapping, REPREVIEW_CODES, RESULT_LABEL, reasonLabel, requestSignature, rowChanges, timeZoneOptions,
+  type LectureJudged, type LectureRequest, type LectureTarget,
+} from './lectureImportModel.ts';
+import '../page/dialogs.css';
+
+const browserZone = (): string | undefined => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
+};
+
+export function LectureImport({ file, header, spaceId, existingTableId, onCancel, onOpenTable }: {
+  file: { name: string; url: string };
+  /** 올린 CSV의 머리줄(열 이름) */
+  header: string[];
+  spaceId: string;
+  /** 이 공간에 이미 있는 강의 일정 표(있으면 그 표에 합친다 — 「새 표」는 공간마다 한 번) */
+  existingTableId?: string;
+  onCancel: () => void;
+  onOpenTable?: (tableId: string) => void;
+}) {
+  const columns = useMemo(() => header.map((h) => h.trim()).filter(Boolean), [header]);
+  const zones = useMemo(() => timeZoneOptions(), []);
+  const [mapping, setMapping] = useState(() => guessMapping(header));
+  const [timeZone, setTimeZone] = useState(() => defaultTimeZone(zones, browserZone()));
+  const [wallClock, setWallClock] = useState(false);
+  const target: LectureTarget = existingTableId ? { kind: 'table', blockId: existingTableId } : { kind: 'new' };
+  const request: LectureRequest = { spaceId, url: file.url, name: file.name, target, mapping, timeZone, wallClock };
+  const currentSig = requestSignature(request);
+
+  const [preview, setPreview] = useState<LectureJudged | null>(null);
+  const [previewSig, setPreviewSig] = useState<string | null>(null);
+  const [result, setResult] = useState<LectureJudged | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false); // 같은 순간의 두 번 누름도 막는다(상태 갱신을 기다리지 않음)
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 5_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const blocker = commitBlocker({ preview, previewSig, currentSig, now, busy, committed: !!result });
+  const sameColumn = !!mapping.title && mapping.title === mapping.date;
+  const canPreview = !busy && !result && !!mapping.title && !!mapping.date && !sameColumn;
+
+  const run = async <T,>(fn: () => Promise<T>): Promise<T | undefined> => {
+    if (busyRef.current) return undefined;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      return await fn();
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
+
+  const doPreview = () =>
+    run(async () => {
+      setError(null);
+      try {
+        const res = await api<LectureJudged>('previewLectureImport', request);
+        setPreview(res);
+        setPreviewSig(currentSig);
+      } catch (e: any) {
+        setPreview(null);
+        setPreviewSig(null);
+        setError(e?.message ?? t('lp.import.lecture_preview_failed', '미리보기를 하지 못했습니다.'));
+      }
+    });
+
+  const doCommit = () => {
+    // 누른 순간의 시각·입력으로 다시 판단한다(화면 표시가 몇 초 늦어도 만료된 표식을 보내지 않게)
+    if (commitBlocker({ preview, previewSig, currentSig, now: Date.now(), busy: busyRef.current, committed: !!result })) {
+      setNow(Date.now());
+      return;
+    }
+    const token = preview!.token!;
+    return run(async () => {
+      setError(null);
+      try {
+        const res = await api<LectureJudged>('commitLectureImport', { ...request, token });
+        setResult(res);
+      } catch (e: any) {
+        const code = e?.data?.code;
+        // 다시 미리보기해야 하는 거절이면 지금 표식을 버린다(같은 표식으로 다시 보내지 않게)
+        if (typeof code === 'string' && REPREVIEW_CODES.has(code)) setPreview((p) => (p ? { ...p, token: undefined } : p));
+        setError(e?.message ?? t('lp.import.lecture_commit_failed', '저장하지 못했습니다.'));
+      }
+    });
+  };
+
+  const shown = result ?? preview;
+  const diff = result && preview ? rowChanges(preview, result) : null;
+
+  return (
+    <div className="nc-lecture-import" role="group" aria-label={t('lp.import.lecture_import', '강의 일정 가져오기')} data-testid="lecture-import">
+      <div className="nc-csv-mapping-head">
+        <div className="nc-csv-mapping-title">{t('lp.import.lecture_title', '강의 일정 가져오기 — {file}', { file: file.name })}</div>
+        <div className="nc-csv-mapping-sub">
+          {existingTableId
+            ? t('lp.import.lecture_into_existing', '이 워크스페이스의 「강의 일정」 표에 새 일정만 더합니다. 이미 있는 일정은 건너뜁니다.')
+            : t('lp.import.lecture_into_new', '「강의 일정」 표를 새로 만들고 달력으로 보여 줍니다.')}
+        </div>
+      </div>
+
+      <div className="nc-lecture-fields">
+        <label className="nc-lecture-field">
+          <span>{t('lp.import.lecture_title_column', '제목 열')}</span>
+          <select data-testid="lecture-title-col" value={mapping.title} disabled={busy || !!result} onChange={(e) => setMapping((m) => ({ ...m, title: e.target.value }))}>
+            {columns.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </label>
+        <label className="nc-lecture-field">
+          <span>{t('lp.import.lecture_date_column', '날짜 열')}</span>
+          <select data-testid="lecture-date-col" value={mapping.date} disabled={busy || !!result} onChange={(e) => setMapping((m) => ({ ...m, date: e.target.value }))}>
+            {columns.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </label>
+        <label className="nc-lecture-field">
+          <span>{t('lp.import.lecture_time_zone', '시간대')}</span>
+          <select data-testid="lecture-zone" value={timeZone} disabled={busy || !!result} onChange={(e) => setTimeZone(e.target.value)}>
+            {zones.map((z) => <option key={z} value={z}>{z}</option>)}
+          </select>
+        </label>
+        <label className="nc-lecture-check">
+          <input type="checkbox" data-testid="lecture-wall-clock" checked={wallClock} disabled={busy || !!result} onChange={(e) => setWallClock(e.target.checked)} />
+          <span>{t('lp.import.lecture_wall_clock', '표기된 시간대가 달라도 적힌 시각 그대로 가져오기')}</span>
+        </label>
+        {sameColumn && <div className="nc-import-error" data-testid="lecture-same-column">{t('lp.import.lecture_same_column', '제목 열과 날짜 열을 다르게 골라 주세요.')}</div>}
+      </div>
+
+      {shown && (
+        <div className="nc-lecture-result" data-testid={result ? 'lecture-committed' : 'lecture-preview'}>
+          <div className="nc-lecture-totals" data-testid="lecture-totals">
+            {result
+              ? t('lp.import.lecture_saved', '{n}개 일정을 넣었습니다.', { n: result.written?.rows ?? result.totals.created })
+              : t('lp.import.lecture_will_add', '새로 넣을 일정 {n}개', { n: shown.totals.created })}
+            {' · '}{t('lp.import.lecture_dup', '중복 {n}', { n: shown.totals.duplicate })}
+            {' · '}{t('lp.import.lecture_failed', '읽지 못함 {n}', { n: shown.totals.failed })}
+            {' · '}{t('lp.import.lecture_tz', '시간대 다름 {n}', { n: shown.totals.tz_mismatch })}
+            {shown.totals.wall_clock ? ` · ${t('lp.import.lecture_wall_n', '적힌 시각 그대로 {n}', { n: shown.totals.wall_clock })}` : ''}
+            {shown.totals.similar ? ` · ${t('lp.import.lecture_similar_n', '비슷한 일정 {n}', { n: shown.totals.similar })}` : ''}
+          </div>
+          {!result && (
+            <table className="nc-lecture-rows" data-testid="lecture-rows">
+              <thead><tr><th>{t('lp.import.lecture_line', '줄')}</th><th>{t('lp.import.lecture_result', '결과')}</th><th>{t('lp.import.lecture_reason', '사유')}</th></tr></thead>
+              <tbody>
+                {shown.rows.map(([line, res, reason], i) => (
+                  <tr key={line} data-line={line} data-result={res}>
+                    <td>{line}</td>
+                    <td>{RESULT_LABEL[res] ?? res}</td>
+                    <td>{reasonLabel(reason)}{shown.dupOf[i] != null && typeof shown.dupOf[i] === 'number' ? ` (${t('lp.import.lecture_same_as_line', '{n}줄과 같음', { n: shown.dupOf[i] as number })})` : ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {shown.rowsOmitted ? <div className="nc-import-drop-note" data-testid="lecture-omitted">{t('lp.import.lecture_omitted', '줄별 상세 {n}줄은 생략했습니다. 합계로 확인해 주세요.', { n: shown.rowsOmitted })}</div> : null}
+          {diff && (
+            <div className="nc-lecture-diff" data-testid="lecture-diff">
+              {diff.changes.length === 0 ? (
+                <div>{t('lp.import.lecture_no_change', '미리보기와 결과가 같습니다.')}</div>
+              ) : (
+                <ul>
+                  {diff.changes.map((c) => (
+                    <li key={c.line} data-line={c.line}>
+                      {t('lp.import.lecture_change', '{line}줄: {before} → {after}', {
+                        line: c.line,
+                        before: `${RESULT_LABEL[c.before[0]] ?? c.before[0]}${c.before[1] ? `(${reasonLabel(c.before[1])})` : ''}`,
+                        after: `${RESULT_LABEL[c.after[0]] ?? c.after[0]}${c.after[1] ? `(${reasonLabel(c.after[1])})` : ''}`,
+                      })}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {diff.partial && <div className="nc-import-drop-note" data-testid="lecture-diff-partial">{t('lp.import.lecture_diff_partial', '상세 일부가 생략되어 보이는 줄끼리만 비교했습니다. 합계를 함께 확인해 주세요.')}</div>}
+            </div>
+          )}
+        </div>
+      )}
+
+      {error && <div className="nc-import-error" role="alert" data-testid="lecture-error">{error}</div>}
+      {!result && blocker && blocker !== 'busy' && preview && <div className="nc-import-drop-note" data-testid="lecture-blocker" data-reason={blocker}>{BLOCK_MESSAGE[blocker]}</div>}
+
+      <div className="nc-csv-mapping-actions">
+        {result ? (
+          <>
+            <button type="button" className="nc-dialog-btn outline" onClick={onCancel}>{t('lp.import.lecture_close', '닫기')}</button>
+            {result.written?.tableId && onOpenTable && (
+              <button type="button" className="nc-dialog-btn primary" data-testid="lecture-open" onClick={() => onOpenTable(result.written!.tableId)}>{t('lp.import.lecture_open', '강의 일정 열기')}</button>
+            )}
+          </>
+        ) : (
+          <>
+            <button type="button" className="nc-dialog-btn outline" disabled={busy} onClick={onCancel}>{t('lp.import.cancel', 'Cancel')}</button>
+            <button type="button" className="nc-dialog-btn outline" data-testid="lecture-preview-btn" disabled={!canPreview} onClick={() => void doPreview()}>{t('lp.import.lecture_preview', '미리보기')}</button>
+            <button type="button" className="nc-dialog-btn primary" data-testid="lecture-commit-btn" disabled={!!blocker} onClick={() => void doCommit()}>{t('lp.import.lecture_commit', '저장')}</button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

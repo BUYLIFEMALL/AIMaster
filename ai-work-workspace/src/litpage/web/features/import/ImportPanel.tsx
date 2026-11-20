@@ -15,10 +15,12 @@ import { useUI } from '../../lib/store/ui.ts';
 import { openPage } from '../../lib/router.ts';
 import { t, tx } from '../shell/i18n.ts';
 import { CsvMapping, type CsvPreview } from './CsvMapping.tsx';
+import { LectureImport } from './LectureImport.tsx';
+import { lectureTableIdFor } from './lectureImportModel.ts';
 import '../templates/icons.tsx';
 import './import.css';
 
-type SourceKind = 'any' | 'csv' | 'pdf' | 'markdown' | 'html' | 'word' | 'thirdparty';
+type SourceKind = 'any' | 'csv' | 'lecture' | 'pdf' | 'markdown' | 'html' | 'word' | 'thirdparty';
 export type ImportKind = 'csv' | 'pdf' | 'markdown' | 'html' | 'word' | 'zip' | 'asana' | 'confluence' | 'trello' | 'workflowy' | 'evernote' | 'jira' | 'monday' | 'quip' | 'gdocs';
 
 interface Source {
@@ -32,6 +34,8 @@ interface Source {
 
 const FILE_SOURCES = (): Source[] => [
   { id: 'csv', title: t('lp.import.csv', 'CSV'), caption: t('lp.import.import_structured_spreadsheet_data', 'Import structured spreadsheet data'), icon: 'viewTable', kind: 'csv', accept: '.csv,.tsv,.xlsx,text/csv' },
+  // 2026-11-21 WS-LECTURE-IMPORT-UI-LOCAL A1: 노션 강의 일정 CSV를 달력 표로 한 번 가져오기(미리보기 → 저장)
+  { id: 'lecture', title: t('lp.import.lecture_tile', '강의 일정'), caption: t('lp.import.lecture_tile_caption', '노션에서 내보낸 강의 일정 CSV를 달력 표로 한 번 가져오기'), icon: 'dbViewCalendar', kind: 'lecture', accept: '.csv,text/csv' },
   { id: 'pdf', title: t('lp.import.pdf', 'PDF'), caption: t('lp.import.pull_content_out_of_pdf_files', 'Pull content out of PDF files'), icon: 'filePdfDoc', kind: 'pdf', accept: '.pdf,application/pdf' },
   { id: 'markdown', title: t('lp.import.text_markdown', 'Text & Markdown'), caption: t('lp.import.bring_in_notes_from_plain_text', 'Bring in notes, from plain text to rich formatting'), icon: 'fileText', kind: 'markdown', accept: '.md,.markdown,.txt,.zip,text/markdown,text/plain,application/zip' },
   { id: 'html', title: t('lp.import.html', 'HTML'), caption: t('lp.import.bring_in_web_pages_keeping_their', 'Bring in web pages, keeping their structure'), icon: 'codeBrackets', kind: 'html', accept: '.html,.htm,.zip,text/html' },
@@ -86,6 +90,7 @@ type Status =
   | { state: 'idle' }
   | { state: 'working'; label: string; progress: number }
   | { state: 'mapping'; preview: CsvPreview; file: Uploaded }
+  | { state: 'lecture'; header: string[]; file: Uploaded }
   | { state: 'done'; entry: HistoryEntry }
   | { state: 'error'; message: string };
 
@@ -222,7 +227,9 @@ export function ImportPanel({ onDone, parentPageId, afterBlockId, initialKind }:
   const input = useRef<HTMLInputElement>(null);
   const [accept, setAccept] = useState(ANY_ACCEPT);
   const [csvFlow, setCsvFlow] = useState(false);
+  const [lectureFlow, setLectureFlow] = useState(false);
   const spaceId = useSession((s) => s.spaceId);
+  const userId = useSession((s) => s.userId);
   const target: ImportTarget = { parentPageId, afterBlockId };
 
   useEffect(() => {
@@ -234,12 +241,19 @@ export function ImportPanel({ onDone, parentPageId, afterBlockId, initialKind }:
     useUI.getState().toast(t('lp.import.imported_count_plural_one_other', 'Imported {count, plural, one {# page} other {# pages}}', { count: entry.pages + entry.databases }));
   };
 
-  const run = async (files: File[], viaCsvTile = csvFlow) => {
+  const run = async (files: File[], viaCsvTile = csvFlow, viaLectureTile = lectureFlow) => {
     if (!files.length) return;
     setStatus({ state: 'working', label: t('lp.import.importing', 'Importing…'), progress: 0.05 });
     try {
       const { uploaded, skipped } = await uploadImportFiles(files, (label, progress) => setStatus({ state: 'working', label, progress }));
       if (skipped.length) useUI.getState().toast(t('lp.import.skipped_unsupported_file_s', 'Skipped {count} unsupported file(s)', { count: skipped.length }));
+      // 강의 일정 타일: CSV 한 개만 — 머리줄만 기존 previewCsv로 읽고, 미리보기·저장은 강의 일정 화면이 한다
+      if (viaLectureTile) {
+        if (uploaded.length !== 1 || !/\.csv$/i.test(uploaded[0].name)) throw new Error(t('lp.import.lecture_csv_only', '강의 일정은 CSV 파일 하나만 가져올 수 있습니다.'));
+        const head = await api<CsvPreview>('previewCsv', { spaceId, url: uploaded[0].url, name: uploaded[0].name });
+        setStatus({ state: 'lecture', header: head.columns.map((c) => c.name), file: uploaded[0] });
+        return;
+      }
       // CSV / Excel: column mapping step  when a single spreadsheet comes through the CSV tile
       if (viaCsvTile && uploaded.length === 1 && SHEET.test(uploaded[0].name)) {
         const preview = await api<CsvPreview>('previewCsv', { spaceId, url: uploaded[0].url, name: uploaded[0].name });
@@ -264,6 +278,7 @@ export function ImportPanel({ onDone, parentPageId, afterBlockId, initialKind }:
 
   const pick = (src?: Source) => {
     setCsvFlow(src?.kind === 'csv');
+    setLectureFlow(src?.kind === 'lecture');
     setAccept(src?.accept ?? ANY_ACCEPT);
     setTimeout(() => input.current?.click(), 0);
   };
@@ -325,10 +340,22 @@ export function ImportPanel({ onDone, parentPageId, afterBlockId, initialKind }:
                 e.preventDefault();
                 setDragOver(false);
                 const dropped = [...e.dataTransfer.files];
-                void run(dropped, dropped.length === 1 && SHEET.test(dropped[0].name));
+                void run(dropped, dropped.length === 1 && SHEET.test(dropped[0].name), false);
               }}
             >
-              {status.state === 'mapping' ? (
+              {status.state === 'lecture' ? (
+                <LectureImport
+                  file={status.file}
+                  header={status.header}
+                  spaceId={spaceId ?? ''}
+                  existingTableId={lectureTableIdFor(records.get<any>('user_settings', userId)?.settings, spaceId)}
+                  onCancel={() => setStatus({ state: 'idle' })}
+                  onOpenTable={(id) => {
+                    onDone?.();
+                    openPage(id);
+                  }}
+                />
+              ) : status.state === 'mapping' ? (
                 <CsvMapping preview={status.preview} fileName={status.file.name} onCancel={() => setStatus({ state: 'idle' })} onImport={(types) => void importMapped(status.file, types)} />
               ) : status.state === 'working' ? (
                 <>
