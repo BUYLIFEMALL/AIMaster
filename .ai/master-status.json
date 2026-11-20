@@ -17,11 +17,11 @@
     {
       "task_id": "ECOM-ALI-KEYWORD-ANTHROPIC",
       "owner": "CC-ECOM-01",
-      "status": "reviewing",
-      "delivery": "review_started",
+      "status": "done",
+      "delivery": "accepted_local_pending_release",
       "title": "상품소싱 알리 검색어 번역의 회원 Claude 키 지원",
-      "next": "A2 a6bffe1ab Claude 요청·본문에 15초 단일 마감과 취소 신호, 작성자 국소 12/12·전체 77/77·tsc. 독립 재검수 대기. 실호출·배포 별도.",
-      "evidence": "msg_5d52e169d80a / msg_44a2daa56229 / msg_808b4f3a1f06 / msg_68b73a3348c1 / msg_c2fc1fb82123 / e8d07b889 / 4ee7fb55c / msg_abde8805e521 / msg_5c2456bccdec",
+      "next": "A2 a6bffe1ab 맥미니 독립 모의 12/12와 타이머 7/7 수락. 요청·본문 단일 15초 마감, 무재호출 확인. 실제 네트워크·AI 미확인, 다음 배포 기록 대기.",
+      "evidence": "msg_5d52e169d80a / msg_44a2daa56229 / msg_808b4f3a1f06 / msg_68b73a3348c1 / msg_c2fc1fb82123 / e8d07b889 / 4ee7fb55c / msg_abde8805e521 / msg_5c2456bccdec / msg_ade64b9ad831",
       "sha": "a6bffe1ab",
       "reviewer": "CX-QA-01"
     },
