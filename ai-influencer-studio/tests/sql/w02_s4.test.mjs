@@ -293,8 +293,47 @@ test("적용 조건(예외 수용 0): 백필 누락 / 대상 없는 허가 시�
   assert.equal(shape(), PRE);
 });
 
-test("적용: 한 트랜잭션으로 성공 — S4 청구 함수만 service_role 실행, S1 청구 함수 실행 권한 회수(이전 값 기록), 표 RLS·API 권한 0, 지문 7행", SKIP, () => {
-  q(`begin;\n${CANDIDATE}\ncommit;`);
+// A2: S1 시절 원장(비정규 계정 포함)을 적용 전에 S1 함수로 만들어 두고, S4 적용 뒤·원복 뒤 값을 대조한다
+const OLD = {};
+const oldJson = () => q(`select string_agg(to_jsonb(l)::text, '|' order by l.account, l.line_no) from public.aif_invoice_lines l
+  where (l.account = '${OLD.raw}' and l.line_no = 'OLD-1') or (l.account = '${OLD.acct}' and l.line_no = 'OLD-2');`);
+test("적용 전 S1 원장 준비(A2): 비정규 계정(뒤 공백)과 정규 계정에 S1 청구 함수로 원장을 만든다", SKIP, () => {
+  const { id: m, acct } = newMember(); const s = registered(m, acct);
+  const raw = `${acct}-r `;
+  mapOn(raw, m);
+  assert.equal(recon(raw, "OLD-1", sig(s.rk), { amount: "2" }).outcome, "applied");
+  assert.equal(recon(acct, "OLD-2", "[]").outcome, "nonbound");
+  Object.assign(OLD, { m, acct, raw, s });
+  OLD.json = oldJson();
+  assert.equal(lockRows(raw), "1");
+});
+
+test("적용 일관성(A2): 관련 표를 쓰는 중인 트랜잭션이 있으면 적용은 기다리지 않고 즉시 55P03·무변경 / 적용이 경계를 쥔 동안 송신 허가는 기다렸다가 적용 커밋 뒤 진행(그 사이 준비 기준 변화 0)", SKIP, async () => {
+  const g = `w${++gateSeq}`;
+  const w = session(`set application_name = 's4_w';\nbegin;\nupdate public.aif_budget_entries set amount = amount where step_id = '${OLD.s.step}';\n${waitGate(g, "qa_wait_w")}\ncommit;`);
+  await poll(`select count(*) from pg_stat_activity where datname = '${DB}' and application_name = 's4_w' and query like '%qa_wait_w%';`, (v) => v === "1", "쓰기 관문 도착");
+  const t0 = Date.now();
+  const r = run(`begin;\n${CANDIDATE}\ncommit;`);
+  assert.equal(r.ok, false); assert.match(errOf(r), /could not obtain lock on relation/); assert.ok(Date.now() - t0 < 2000);
+  q(`insert into public.qa_gate (name) values ('${g}');`);
+  assert.equal((await w).ok, true);
+  assert.equal(shape(), PRE);
+  assert.equal(q(`select count(*) from public.aif_w02_s1_objects;`), "9");
+});
+
+test("적용: 경계를 쥔 채 한 트랜잭션으로 성공(그동안 송신 허가는 대기 후 진행) — S4 청구 함수만 service_role 실행, S1 청구 함수 실행 권한 회수(이전 값 기록), 표 RLS·API 권한 0, 지문 7행", SKIP, async () => {
+  const { id: pm, acct: pacct } = newMember(); const p = startedStep(pm, { authorize: false }); target(pm, p, pacct);
+  const g = `ap${++gateSeq}`;
+  const a = session(`set application_name = 's4_apply';\nbegin;\n${CANDIDATE}\n${waitGate(g, "qa_wait_apply")}\ncommit;`);
+  await poll(`select count(*) from pg_stat_activity where datname = '${DB}' and application_name = 's4_apply' and query like '%qa_wait_apply%';`, (v) => v === "1", "적용 관문 도착");
+  const b = session(`set application_name = 's4_b';\nset role service_role;\n${authSql(pm, p)}`);
+  await poll(`select count(*) from pg_stat_activity b, pg_stat_activity a where b.datname = '${DB}' and a.datname = '${DB}'
+      and b.application_name = 's4_b' and a.application_name = 's4_apply' and b.wait_event_type = 'Lock' and a.pid = any(pg_blocking_pids(b.pid));`, (v) => v === "1", "허가가 적용에 막힘");
+  assert.equal(q(`select count(*) from public.aif_binding_signals where step_id = '${p.step}';`), "0");
+  q(`insert into public.qa_gate (name) values ('${g}');`);
+  const ra = await a, rb = await b;
+  assert.equal(ra.ok, true, ra.err); assert.equal(rb.ok, true, rb.err); assert.match(rb.out, /"authorized": true/);
+  assert.equal(regOf(p), `synth/${pacct}/request_key/true/true/1/true/true`);
   const priv = (fn) => q(`select has_function_privilege('service_role', '${fn}'::regprocedure, 'execute')::text;`);
   assert.equal(priv("public.aif_w02_s4_reconcile_invoice_line(text, text, text, jsonb, text, numeric, text)"), "true");
   assert.equal(priv("public.aif_w02_reconcile_invoice_line(text, text, text, jsonb, text, numeric, text)"), "false");
@@ -305,6 +344,23 @@ test("적용: 한 트랜잭션으로 성공 — S4 청구 함수만 service_role
   assert.equal(q(`select string_agg(object_kind || '=' || n, ',' order by object_kind) from (select object_kind, count(*) n from public.aif_w02_s4_objects group by object_kind) x;`), "function=4,table=3");
   const s1 = run(`set role service_role;\n${reconSql("x", "x", "[]")}`);
   assert.equal(s1.ok, false); assert.match(errOf(s1), /permission denied for function aif_w02_reconcile_invoice_line/);
+});
+
+test("S1 이전 원장 호환(A2): 비정규 계정의 이전 원장은 정확한 원래 키로만 재전달·변경 판정(잠금 행 새로 0), 정규형 계정과 교차 0, 새 비정규 항목은 잠금 행·원장·비용 0쓰기 / 정규 계정 이전 원장은 S4로 재전달", SKIP, () => {
+  const { acct, raw, s } = OLD;
+  const locks0 = q(`select count(*) from public.aif_billing_bind_locks;`);
+  const r1 = recon4(raw, "OLD-1", sig(s.rk), { amount: "2" }); assert.equal(r1.replay, true); assert.equal(r1.outcome, "applied");
+  const r2 = recon4(raw, "OLD-1", sig(s.rk), { amount: "3" }); assert.equal(r2.conflict, "content_changed");
+  assert.equal(q(`select count(*) from public.aif_cost_conflicts where account = '${raw}' and line_no = 'OLD-1' and kind = 'content_changed';`), "1");
+  assert.equal(recon4(acct, "OLD-2", "[]").replay, true);
+  // 같은 줄 번호라도 정규형 계정은 별개 원장(교차 0) — 이미 S1이 확정한 시도라 already_confirmed
+  const c = recon4(acct, "OLD-1", sig(s.rk), { amount: "2" }); assert.notEqual(c.replay, true); assert.equal(c.reason, "already_confirmed");
+  const before = lineSnap();
+  const n1 = recon4(raw, "NEW-R", sig(s.rk)); assert.equal(n1.code, "INVALID_INPUT"); assert.equal(n1.reason, "noncanonical");
+  const n2 = recon4(raw, "OLD-2", "[]"); assert.equal(n2.reason, "noncanonical");
+  assert.equal(lineSnap(), before);
+  assert.equal(q(`select count(*) from public.aif_billing_bind_locks;`), locks0); // 두 계정 모두 이미 잠금 행이 있었음 — 새로 생긴 잠금 행 0
+  assert.equal(q(`select to_jsonb(l)::text from public.aif_invoice_lines l where account = '${raw}' and line_no = 'OLD-1';`), OLD.json.split("|").find((x) => x.includes('"line_no": "OLD-1"') && x.includes(`"account": "${raw}"`)));
 });
 
 // ── 판정표 ──
@@ -458,4 +514,6 @@ test("S4 원복: 판정 메모 잔존 거절 / 트랜잭션 밖 거절 / 청구 
   assert.equal(done.ok, true, done.err);
   assert.equal(shape(), PRE);
   assert.equal(q(`select has_function_privilege('service_role', 'public.aif_w02_reconcile_invoice_line(text, text, text, jsonb, text, numeric, text)'::regprocedure, 'execute')::text;`), "true");
+  // A2: 원복 뒤 S1 시절 원장 값 불변(S4가 그 사이 재전달·변경 충돌만 남김)
+  assert.equal(oldJson(), OLD.json);
 });

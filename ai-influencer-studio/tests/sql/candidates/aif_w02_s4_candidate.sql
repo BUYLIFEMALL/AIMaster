@@ -12,7 +12,19 @@
 --   기존 원장 행의 재전달·변경은 서명만으로 판정해 키 확인보다 먼저.
 -- 잠금: 회원 share → 작업 update → 단계 share → 결합 잠금 행 → 원장 행 → 설정 행 share → 상한 → 예약.
 -- ★ 범위 밖: 실제 전환·S1/S4 공존, 공급자 접수 ID(S5), 실제 키·보관 정책·공유 DB·운영·비용.
+-- A2(Mac msg_e4e1414c9fd6, Master msg_b73beaccfe38):
+--   (1) 적용 일관성 — 첫 문장에서 관련 표를 SHARE MODE NOWAIT로 잠가 준비 기준 확인부터 커밋까지 쓰기 0, 경합이면 즉시 무변경 중단.
+--   (2) 이전 S1 원장 호환 — 비정규 공급자·계정은 그 정확한 원래 키의 S1 원장 행이 있을 때만 재전달·변경 판정(잠금 행은 S1이 만든 것만 잡고 새로 만들지 않음),
+--       정규형 변환으로 다른 계정·원장과 교차 0. 그런 행이 없으면 잠금 행·원장·비용 0쓰기 INVALID_INPUT(noncanonical).
 
+-- A2 쓰기 차단 경계: 준비 기준이 읽는 표와 S1 청구 원장을 SHARE MODE NOWAIT로 잡아 커밋까지 유지한다.
+--   SHARE는 INSERT/UPDATE/DELETE(ROW EXCLUSIVE)와 충돌 → 확인~S4 설치~S1 권한 회수~커밋 동안 관련 쓰기 0.
+--   이미 쓰는 중인 트랜잭션이 있으면 즉시 55P03으로 무변경 중단(기다리지 않음). 트랜잭션 밖이면 LOCK이 거절된다.
+--   관련 쓰기 경로: 송신 허가·등록(aif_job_steps·aif_binding_signals·aif_binding_register_conflicts), 백필(등록부·충돌), 청구 대상 기록,
+--   비용 전이(aif_budget_entries), 작업 삭제(aif_jobs 연쇄), 매핑 변경(aif_billing_accounts), 키·설정 변경, S1 청구(aif_invoice_lines).
+lock table public.aif_jobs, public.aif_job_steps, public.aif_budget_entries, public.aif_step_billing_targets, public.aif_binding_signals,
+  public.aif_binding_register_conflicts, public.aif_billing_accounts, public.aif_w02_s2_hmac_keys, public.aif_w02_s2_digest_config,
+  public.aif_invoice_lines in share mode nowait;
 do $$
 begin
   -- S1: 기록 9행 = 지금 지문(양방향) = 고정판 지문(양방향)
@@ -294,7 +306,7 @@ declare
   v_pre jsonb; v_post jsonb; c_member uuid; c_step uuid; c_attempt integer; c_key text; c_job uuid; v_member_ok boolean := false; v_locked boolean := false;
   m public.aif_member_exec_state; j public.aif_jobs; s public.aif_job_steps; l public.aif_invoice_lines; be public.aif_budget_entries;
   x_member uuid; x_step uuid; x_attempt integer;
-  v_outcome text; v_reason text := null; v_kind text; v_key text; v_intent_absent boolean := null; v_note text;
+  v_outcome text; v_reason text := null; v_kind text; v_key text; v_intent_absent boolean := null; v_note text; v_canon boolean;
 begin
   if p_provider is null or p_account is null or p_line_no is null or p_signals is null or p_currency is null or p_amount is null or p_source_ref is null
      or length(p_provider) not between 1 and 100 or length(p_account) not between 1 and 200 or length(p_line_no) not between 1 and 200
@@ -303,7 +315,10 @@ begin
      or p_currency !~ '^[A-Z]{3}$' or p_amount < 0 or p_amount > 1000000 or p_amount <> round(p_amount, 4) then
     return jsonb_build_object('ok', false, 'code', 'INVALID_INPUT');
   end if;
-  if p_provider <> public.aif_w02_s2_canon_provider(p_provider) or p_account <> public.aif_w02_s2_canon_account(p_account) then
+  -- A2: 비정규 공급자·계정은 이전 S1 원장 행이 그 정확한 원래 키로 있을 때만 기존 재전달·변경 판정을 받는다(정규형으로 바꿔 다른 계정·원장과 교차 0).
+  --     그런 행이 없으면 잠금 행 생성 전에 INVALID_INPUT(noncanonical) — 잠금 행·원장·비용 0쓰기.
+  v_canon := p_provider = public.aif_w02_s2_canon_provider(p_provider) and p_account = public.aif_w02_s2_canon_account(p_account);
+  if not v_canon and not exists (select 1 from public.aif_invoice_lines where provider = p_provider and account = p_account and line_no = p_line_no) then
     return jsonb_build_object('ok', false, 'code', 'INVALID_INPUT', 'reason', 'noncanonical');
   end if;
   for e in select value from jsonb_array_elements(p_signals) loop
@@ -321,7 +336,7 @@ begin
     from (select e3->>'kind' k, count(*) n from jsonb_array_elements(v_norm) e3 group by 1) c;
 
   -- 1) 사전 후보(무잠금, 같은 해석 함수 — 시도·작업·고정 키 캡처). 키가 준비되지 않았으면 후보 없음.
-  if public.aif_w02_s4_keys_ready() then
+  if v_canon and public.aif_w02_s4_keys_ready() then
     v_pre := public.aif_w02_s4_resolve(p_provider, p_account, v_norm);
     if not (v_pre->>'unresolved')::boolean and not (v_pre->>'invalidated')::boolean and jsonb_array_length(v_pre->'targets') = 1 then
       c_member := (v_pre->>'member')::uuid; c_step := (v_pre->'targets'->0->>'s')::uuid; c_attempt := (v_pre->'targets'->0->>'a')::integer;
@@ -337,9 +352,15 @@ begin
   end if;
 
   begin
-  insert into public.aif_billing_bind_locks (provider, account) values (p_provider, p_account) on conflict (provider, account) do nothing;
+  -- 비정규(이전 원장) 경로는 잠금 행을 새로 만들지 않고 S1이 만든 그 정확한 키의 잠금 행만 잡는다
+  if v_canon then
+    insert into public.aif_billing_bind_locks (provider, account) values (p_provider, p_account) on conflict (provider, account) do nothing;
+  end if;
   perform 1 from public.aif_billing_bind_locks where provider = p_provider and account = p_account for update;
   select * into l from public.aif_invoice_lines where provider = p_provider and account = p_account and line_no = p_line_no for update;
+  if l.id is null and not v_canon then
+    raise exception using errcode = 'AIF01', message = 'NONCANONICAL';
+  end if;
   if l.id is not null then
     if l.binding_signature = v_bind and l.content_signature = v_content then
       return jsonb_build_object('ok', true, 'replay', true, 'outcome', l.outcome, 'reason', l.reason);
@@ -426,6 +447,7 @@ begin
   return jsonb_build_object('ok', true, 'replay', false, 'outcome', v_outcome, 'reason', v_reason)
     || case when v_outcome in ('bound_conflict', 'applied') then jsonb_build_object('step_id', x_step, 'attempt', x_attempt) else '{}'::jsonb end;
   exception when sqlstate 'AIF01' then
+    if sqlerrm = 'NONCANONICAL' then return jsonb_build_object('ok', false, 'code', 'INVALID_INPUT', 'reason', 'noncanonical'); end if;
     return jsonb_build_object('ok', false, 'code', sqlerrm);
   end;
 end $$;
