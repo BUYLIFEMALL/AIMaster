@@ -6,15 +6,15 @@
     {
       "task_id": "AIF-20261118-W02",
       "owner": "CC-SNS-01",
-      "status": "reviewing",
-      "delivery": "sent",
+      "status": "running",
+      "delivery": "acknowledged",
       "title": "AI Influencer W02 작업 원장·멱등·예산·공급자 계약",
-      "next": "U1 A2 6b55086ef 접수 msg_8cecb2455182, 작성자 전용 PG 23/23. 맥미니 정적 재검수 msg_026ec115647f 전달. 필수 입력·잠금 뒤 만료와 날짜·원복과 동시 예산 검증 대기. 제품·운영·W03 대기.",
+      "next": "U1 A2 6b55086ef 작성자 23/23, 맥미니 msg_f4c6e8791b8f. 원복과 호출의 관계 잠금, 임대·자정 경계 증거 A3 msg_39782895b86c 전달, SNS 착수 msg_acc099323f0d. 제품·운영·W03 대기.",
       "evidence": "CMD-20261120-021 / msg_e4a421c75897 / msg_d548364617e9 / msg_4c5f8d113b69 / msg_efea15ab3414 / msg_510994f44712 / msg_1193d697cb36 / msg_8140812447b4 / msg_a44df45a1ce2 / msg_c6033926fb7c / msg_791600a368cc / msg_f473893d2825 / msg_57e629203c27 / msg_c3836fa36e48 / msg_3e36fa0f1b40 / msg_e1a9171061c8 / msg_0b524b22fad9 / msg_3f0c55dcda88 / msg_446bdb0e95df",
       "sha": "6d447e1e2",
       "reviewer": "CX-QA-01",
       "scopeRef": "docs/analysis-ai-influencer-20261118/W00_BASELINE.md",
-      "lastReviewedAt": "2026-11-20T12:53:17Z"
+      "lastReviewedAt": "2026-11-20T13:01:23Z"
     },
     {
       "task_id": "AIF-W01-DOC-ALIGN",
@@ -7187,21 +7187,20 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-20T12:31:13Z",
+      "at": "2026-11-20T13:01:58Z",
       "timezone": "Asia/Seoul",
-      "trigger": "21:30 Orca 정기 점검 msg_65a5fc895341",
-      "scope": "21:04 이후 Orca·Git·점유 및 결과/인계 변경, 카테고리 잔여·승인·미배포, Controller STATUS/CHECKPOINT/ownerCoverage, Master 요청함",
+      "trigger": "22:00 Orca 정기 점검 msg_a1381a107d00",
+      "scope": "21:31 이후 Orca·Git·점유 및 결과/인계 변경, 카테고리 잔여·승인·미배포, Controller STATUS/CHECKPOINT/ownerCoverage, Master 요청함",
       "evidence": [
-        "STATUS/CHECKPOINT 18/401과 ownerCoverage 12역할 대조. Master 요청함 0. 신규 공용 결과·인계·미배포 기록 변경 없음, Shots 점유 dd194c97a/dd9385e9b/23ffc9331 대조.",
-        "SNS W02 A17 286a74a76 맥미니 재검수 msg_178d6d2f60d2. R1 운영 원자 경로·0078/0077 기존 순서 및 W03 선행 유지.",
-        "영상 Shots A3 f96032e4c 정적 수락, 이전 로컬 빌드 509aa8e70 종료 0. A5 설계 c9af09d6a 맥미니 msg_a7231297917d, 0079 초안과 새 빌드·배포 보류.",
-        "Blog 크롤러 로컬 두 연결 집계 발췌 정합 msg_924b9db2fe2b, 원본·잠금 대상을 독립 확인하지 못함. 03:17 운영 예약 로그는 별도.",
-        "Workspace 소형 ZIP v1.64 성공 보고 및 대형 ZIP·화면 미검증, 로컬 성능 결과는 제한 수락. Backend 0077 도구 조건, Front·AG·Mac 화면의 격리 주소와 로그인, Ecom 입력·순번, Music Lab·실측, Realty 적격 기록, Support 사용자 직접 전담 유지."
+        "STATUS/CHECKPOINT 18/412 및 12역할 대조. Master 요청함 0. 21:31 이후 감시 경로의 새 커밋·최근 결과 파일 없음, HANDOFF의 기존 미커밋 두 항목 대조·보존.",
+        "SNS W02 A20 설계 6d447e1e2 수락. U1 A2 6b55086ef 작성자 PG 23/23, 맥미니 정적 msg_f4c6e8791b8f. A3 원복 잠금·시각 경계 msg_39782895b86c 전달·msg_acc099323f0d 착수. 운영 정책 세 항목과 W03 선행 대기.",
+        "Movie Shots OAuth A6 5f2bd1be1 설계 독립 수락, 0079 초안 e6ae2c512 선행·잠금 정적 수락. 제품 구현·운영 순번·새 빌드 대기.",
+        "Workspace 대형 ZIP·화면·성능 운영 검증, Backend 0077 및 SNS R1 적용 도구, Front·AG·Mac 격리 화면과 로그인, Ecom 입력·순번, Music Lab·실측, Realty 적격 기록, Blog 03:17 수집, Support 직접 전담의 재개 조건 유지."
       ],
-      "judgment": "W02 A17·Shots A5 맥미니 검수 전달, 크롤러 로컬 결과 발췌 수락. 새 운영 실행이나 중복 배정 없음.",
-      "nextAction": "A17·A5 독립 판정 회수, 03:17 이후 예약 로그 확인. 기존 재개 조건이 충족된 작업만 재개.",
+      "judgment": "W02 U1 A3 제한 범위 착수, Shots 설계·초안의 정적 수락 유지. 새 운영·유료·중복 배정 없음.",
+      "nextAction": "U1 A3 고정본·시험 결과 독립 검수. 크롤러 03:17 이후 예약 로그 확인. 기존 재개 조건 충족 시 해당 작업 재개.",
       "unverified": [
-        "Workspace 대형 ZIP·운영 504, W02/Shot 설계 판정 및 SNS R1/0077 실행 경로, 미회신 역할의 실시간 가동·실화면, 크롤러 예약 실행."
+        "U1 A3와 운영 이력 원자성, Shots 구현·운영, R1/0077 실행 경로, Workspace 대형 ZIP·운영 504, 미회신 역할의 실시간 가동·실화면, 크롤러 예약 실행."
       ]
     },
     "notifications": [
