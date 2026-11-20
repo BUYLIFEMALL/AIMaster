@@ -7,7 +7,8 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ApiError, type Ctx } from "@/litpage/server/api/handlers.ts";
 import { extraHandlers } from "@/litpage/server/api/extra.ts";
-import { getRecord, putRecord } from "@/litpage/server/db.ts";
+import { getRecord, lockRecords, putRecord, tx } from "@/litpage/server/db.ts";
+import { spaceViewOf } from "@/litpage/server/ai/edit.ts";
 import { storeFile } from "@/litpage/server/content/files.ts";
 import { compactId } from "#shared/ids.ts";
 import { inboxRowCsv, isCalendarItem, calendarRowCsv } from "./workInboxCsv";
@@ -262,14 +263,30 @@ export const workInboxHandlers: Record<string, Handler> = {
       ensureDashboardFullWidth(ctx, userId, saved);
       return { pageId: saved.id, url: pageUrl(space, saved.id), created: false };
     }
-    const calendar = getRecord<BlockRecord>("block", ensureCalendarDb(ctx, userId, space));
-    if (!calendar?.collection_id) throw new ApiError("콘텐츠 캘린더를 찾지 못했습니다. 다시 시도해 주세요.", 500);
-    const inbox = savedDbBlock(userId, INBOX_DB_SETTINGS_KEY, space);
-    // 2026-11-21: 이 공간의 강의 일정 표가 있으면 오른쪽 단에 달력 연결 보기(없으면 안내) — PLAN_20261120_NOTION_LECTURE_IMPORT §7
-    const lecture = savedLectureTable(userId, space.id);
-    const pageId = createDashboard(ctx, userId, space, calendar, inbox?.collection_id ? inbox : undefined, lecture && roleAtLeast(blockRole(lecture.id, userId), "reader") ? lecture : undefined);
-    saveSetting(userId, DASHBOARD_SETTINGS_KEY, pageId);
-    return { pageId, url: pageUrl(space, pageId), created: true };
+    // 2026-11-21 WS-LECTURE-DASHBOARD-LOCAL A2: 최초 생성은 한 트랜잭션 — 실제로 있는 space_view·user_settings 두 행을 정렬 순서
+    // (space_view → user_settings, 강의 확정 저장의 잠금 순서와 같은 방향)로 한 번 잠근 뒤 다시 읽어, 그사이 다른 요청이 만들었으면
+    // 그 현황판을 연다(현황판 1개). 설정은 잠금 안에서 최신 값을 읽어 쓰므로 다른 쓰기의 변경을 덮지 않는다. 중간 실패는 전부 되돌린다.
+    // 안쪽 템플릿·applyTransactions는 새 레코드와 이미 잡은 space_view만 잠근다(space·기존 블록 잠금 없음 → 교착 순환 없음).
+    return tx(() => {
+      const sv = spaceViewOf(userId, space.id);
+      // 직렬화 근거가 되는 두 행이 실제로 있어야 한다 — 없으면 아무것도 쓰지 않는다
+      if (!sv || !getRecord<UserSettingsRecord>("user_settings", userId)) throw new ApiError("회원 설정을 찾지 못했습니다. 페이지를 새로 고친 뒤 다시 해 주세요.", 409);
+      lockRecords([{ table: "space_view", id: sv.id }, { table: "user_settings", id: userId }]);
+      const lockedSpace = memberSpace(userId);
+      if (lockedSpace.id !== space.id) throw new ApiError("워크스페이스가 바뀌었습니다. 페이지를 새로 고친 뒤 다시 해 주세요.", 409);
+      const sv2 = spaceViewOf(userId, space.id);
+      if (!sv2 || sv2.id !== sv.id || !getRecord<UserSettingsRecord>("user_settings", userId)) throw new ApiError("회원 설정을 찾지 못했습니다. 페이지를 새로 고친 뒤 다시 해 주세요.", 409);
+      const again = savedDbBlock(userId, DASHBOARD_SETTINGS_KEY, space);
+      if (again && again.type === "page") return { pageId: again.id, url: pageUrl(space, again.id), created: false };
+      const calendar = getRecord<BlockRecord>("block", ensureCalendarDb(ctx, userId, space));
+      if (!calendar?.collection_id) throw new ApiError("콘텐츠 캘린더를 찾지 못했습니다. 다시 시도해 주세요.", 500);
+      const inbox = savedDbBlock(userId, INBOX_DB_SETTINGS_KEY, space);
+      // 2026-11-21: 이 공간의 강의 일정 표가 있으면 오른쪽 단에 달력 연결 보기(없으면 안내) — PLAN_20261120_NOTION_LECTURE_IMPORT §7
+      const lecture = savedLectureTable(userId, space.id);
+      const pageId = createDashboard(ctx, userId, space, calendar, inbox?.collection_id ? inbox : undefined, lecture && roleAtLeast(blockRole(lecture.id, userId), "reader") ? lecture : undefined);
+      saveSetting(userId, DASHBOARD_SETTINGS_KEY, pageId);
+      return { pageId, url: pageUrl(space, pageId), created: true };
+    });
   },
 
   /** 2026-11-21 업무 현황판의 강의 일정 달력(PLAN_20261120_NOTION_LECTURE_IMPORT §7). 이 회원의 현황판에서만.

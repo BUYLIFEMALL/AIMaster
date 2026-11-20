@@ -48,6 +48,14 @@ const dashboard = async (m: M) => {
   expect(r.status).toBe(200);
   return (r.body as any).pageId as string;
 };
+/** 새 회원 + 공간(현황판 아직 없음) */
+async function member(n: number, name: string) {
+  const m = mk(n, name);
+  await runtime.runRpc('loadAccountData', {}, m);
+  await runtime.runRpc('createWorkspace', { name: `${name} 팀` }, m);
+  spaces.set(m.id, Object.keys(((await runtime.runRpc('loadAccountData', {}, m)).body as any).recordMap.space)[0]);
+  return m;
+}
 const lectureRpc = (m: M, body: unknown) => runtime.runRpc('workInboxDashboardLecture', body, m);
 /** 강의 일정 표 준비: 템플릿 표 하나를 이 공간의 강의 표로 회원 설정에 적는다 */
 async function lectureTable(m: M) {
@@ -302,25 +310,96 @@ describe('별도 연결 경합', () => {
     }
   });
 
-  // [기존 결함 기록 — 2026-11-21 관측] 현황판 최초 생성의 saveSetting(workInbox.ts, 잠금 없는 읽기→putRecord)은 다른 연결이 같은 설정 줄을
-  // 쥐고 바꾸는 동안 잠금을 기다린 뒤(Lock) 예전 값으로 덮어써 그 변경(aww_probe)을 잃는다. 이번 범위는 saveSetting을 고치지 않는다
-  // (Master: 좁은 수정은 파일·잠금 순서를 먼저 보고). 승인돼 고치면 it.fails → it 로 바꾼다.
-  it.fails('[기존 결함] 현황판 최초 생성 중 다른 연결이 같은 설정 줄을 바꾸면 그 변경이 남는다(지금은 잃음)', async () => {
-    const m = mk(4, '최초');
-    await runtime.runRpc('loadAccountData', {}, m);
-    await runtime.runRpc('createWorkspace', { name: '최초 팀' }, m);
+  // A2(2026-11-21): 예전에는 최초 생성의 saveSetting이 잠금 대기 뒤 예전 값으로 덮어써 aww_probe를 잃었다(it.fails로 기록) → 이제 성공 회귀
+  it('현황판 최초 생성 중 다른 연결이 같은 설정 줄을 바꾸면: 잠금 대기 뒤 최신 설정을 읽어 그 변경을 남긴다', async () => {
+    const m = await member(4, '최초');
     const h = holdRow('user_settings', m.id, `UPDATE records SET version = version + 1, data = jsonb_set(data::jsonb, '{settings,aww_probe}', '"other-writer"')::text WHERE tbl = 'user_settings' AND id = '${m.id}';`);
     let r: any;
     try {
       await h.ready();
       r = await runtime.runRpc('workInboxDashboard', {}, m);
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
     } finally {
       await h.end();
     }
     expect(r.status).toBe(200);
+    expect(r.body.created).toBe(true);
     const st = rec<any>('user_settings', m.id).settings;
-    expect(typeof st.aww_work_dashboard).toBe('string');
+    expect(st.aww_work_dashboard).toBe(r.body.pageId);
+    expect(typeof st.aww_content_calendar_db).toBe('string'); // 콘텐츠 캘린더 경로도 같은 트랜잭션에서 기록
     expect(st.aww_probe).toBe('other-writer');
+  });
+
+  it('동시 첫 클릭: 다른 연결(먼저 만든 쪽)이 설정 줄을 쥐고 현황판을 적어 두면, 늦은 요청은 기다린 뒤 그 현황판을 연다 — 새로 만들지 않음(0쓰기)', async () => {
+    const m = await member(3, '동시');
+    const space = spaces.get(m.id)!;
+    const { OpsBuilder } = await import('../../src/litpage/server/content/spec.ts');
+    const { applyTransactions } = await import('../../src/litpage/server/records.ts');
+    const b = new OpsBuilder(space, m.id);
+    const winner = b.block({ type: 'page', text: '📊 업무 현황판', children: [] } as any, space, 'space');
+    db.withRequestCache(() => applyTransactions(m.id, [{ id: crypto.randomUUID(), spaceId: space, operations: b.ops }] as any));
+    // 다른 연결이 바꾸는 설정 줄(과 그에 따른 색인)을 뺀 나머지 레코드 전부
+    const others = () => db.db.prepare("SELECT count(*)::int AS n, md5(coalesce(string_agg(tbl || ':' || id || ':' || version || ':' || data, '|' ORDER BY tbl, id), '')) AS h FROM records WHERE NOT (tbl = 'user_settings' AND id = ?)").get(m.id);
+    const before = others();
+    const h = holdRow('user_settings', m.id, `UPDATE records SET version = version + 1, data = jsonb_set(data::jsonb, '{settings,aww_work_dashboard}', '"${winner}"')::text WHERE tbl = 'user_settings' AND id = '${m.id}';`);
+    let r: any;
+    try {
+      await h.ready();
+      r = await runtime.runRpc('workInboxDashboard', {}, m);
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ pageId: winner, created: false });
+    // 다른 연결의 설정 변경 외에는 아무것도 바뀌지 않음(콘텐츠 캘린더·현황판 새로 만들지 않음)
+    expect(others()).toEqual(before);
+    expect(rec<any>('user_settings', m.id).settings.aww_content_calendar_db ?? null).toBeNull();
+  });
+
+  it('다른 연결이 space_view 줄을 쥔 동안: 최초 생성은 잠금 대기 뒤 하나 만든다', async () => {
+    const m = await member(2, '공간보기');
+    const sv = Object.keys(((await runtime.runRpc('loadAccountData', {}, m)).body as any).recordMap.space_view)[0];
+    const h = holdRow('space_view', sv);
+    try {
+      await h.ready();
+      const r = await runtime.runRpc('workInboxDashboard', {}, m);
+      expect(r.status).toBe(200);
+      expect((r.body as any).created).toBe(true);
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+      expect(rec<any>('space_view', sv).private_pages[0]).toBe((r.body as any).pageId);
+    } finally {
+      await h.end();
+    }
+  });
+
+  it('직렬화 근거인 회원 설정 행이 없으면 409·0쓰기(현황판·콘텐츠 캘린더 만들지 않음)', async () => {
+    const m = await member(1, '설정없음');
+    db.db.prepare("DELETE FROM records WHERE tbl = 'user_settings' AND id = ?").run(m.id);
+    const r = await zeroWrites(() => runtime.runRpc('workInboxDashboard', {}, m));
+    expect(r.status).toBe(409);
+  });
+
+  it('중간 실패(현황판 저장 직전 실패 주입): 반쪽 생성 없음 — 콘텐츠 캘린더·현황판·설정 모두 0쓰기, 다음 시도는 정상', async () => {
+    const m = await member(0, '실패');
+    const { onBeforePersist } = await import('../../src/litpage/server/records.ts');
+    let fail = true;
+    onBeforePersist((changed) => {
+      if (!fail) return;
+      for (const ch of changed.values()) {
+        const rcd = ch.record as any;
+        if (ch.table === 'block' && rcd?.type === 'page' && rcd?.properties?.title?.[0]?.[0] === '📊 업무 현황판') throw new Error('주입한 실패');
+      }
+    });
+    const r = await zeroWrites(() => runtime.runRpc('workInboxDashboard', {}, m));
+    expect(r.status).toBe(500);
+    fail = false;
+    const ok = await runtime.runRpc('workInboxDashboard', {}, m);
+    expect(ok.status).toBe(200);
+    expect((ok.body as any).created).toBe(true);
+    const st = rec<any>('user_settings', m.id).settings;
+    expect(st.aww_work_dashboard).toBe((ok.body as any).pageId);
+    expect(rec<any>('block', st.aww_content_calendar_db).type).toBe('collection_view_page');
   });
 
   it('「넣기」는 회원 설정을 쓰지 않는다 — 다른 연결이 설정 줄을 바꾸는 중이어도 기다리지 않고, 그 변경이 그대로 남는다', async () => {
