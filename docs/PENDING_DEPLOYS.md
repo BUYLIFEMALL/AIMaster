@@ -52,6 +52,7 @@
 
 | 프로그램 | 무엇(작은 소스 수정) | 커밋 | 날짜 · CLI | 상세 위치 | 다음 배포 때 |
 |---|---|---|---|---|---|
+| `coupang-ops` | 할인 기준가 변경 성공 문구에 「쿠팡 반영까지 몇 초 걸려 잠시 옛 값이 보일 수 있습니다」 안내(백로그 119행) + 소스 구조 시험 1개 | `727ac8704` | 2026-11-21 · [역할: ecommerce-image] `claude-win-sdp` (Master msg_7c0021a21494 로컬 수락, Mac 국소 13/13) | `coupang-ops/AGENTS.md` 2026-11-21 | 다음 쿠팡 운영 배포 때 함께(버전 +0.01 한 번), 화면 확인은 배포 뒤 |
 | `commercial-land-trade-alert` | 카카오 연결 콜백: 연결 계정 저장 실패(반환 오류·reject/throw)를 고정 안내로 — DB 오류 원문 주소·화면 비노출. **실계정·운영 미확인** | `64f2c76da`(A2, A1 `24962777b`) | 2026-11-21 · [역할: realty] Claude(RealEstate) `claude-win-20261024-realty` | `commercial-land-trade-alert/docs/IMPROVEMENTS.md` 맨 위 | 다음 상가 배포에 동행(단독 배포 없음) |
 | `realty-listing-alert` | 카카오 연결 콜백: 연결 계정 저장 실패(반환 오류·reject/throw)를 고정 안내로 — DB 오류 원문 주소·화면 비노출. **실계정·운영 미확인** | `397cc9f3d`(A2, A1 `f20a612ea`) | 2026-11-21 · [역할: realty] Claude(RealEstate) `claude-win-20261024-realty` | `realty-listing-alert/docs/IMPROVEMENTS.md` 맨 위 | 다음 매물 알림 배포에 동행(단독 배포 없음, 확장 버전 맞춤) |
 | `seller-label-docs` | 라벨 미리보기 확대·축소(맞춤·150·200·300%, 미리보기 전용) | `7b37c4ecb` | 2026-11-20 · [역할: ecommerce-image] `claude-win-sdp` | `seller-label-docs/AGENTS.md` 2026-11-20 | 다음 셀러 라벨 배포 때(고지 통과 `f8b31fde9`와 함께), 배포 뒤 확대·스크롤·칸 누르기 확인 |
