@@ -722,3 +722,10 @@ alter table public.music_track_remix_variants
 - 희소 배열(빈칸이 있는 `tracks`)은 `map`·`every`가 빈칸을 건너뛰어 통과하던 구멍 → 길이만큼 직접 확인해 조회 불확실.
 - 시험 45→54: 허용 5·거절 26 단위, 잘못된 URL 7종 × (음원·커버) 흐름 끝까지(파일·insert·연장·실패 표시 0, 자기 잡기 잠금만 해제), 희소 배열 4형태. 기존 시험 주소 `https://suno/…`(점 없는 호스트) 6곳을 `https://cdn1.suno.test/…`로 교체. 일부러 느슨하게 만든 6종(접두어·계정·포트·도메인 조각·끝 조각·희소) 모두 잡음 — 스킴 확인 제거 변형은 접두어 확인과 겹쳐 따로 시험하지 않음.
 - 검사: music 299+11, tsc 0, eslint 0, 제어 문자 0. 추가 외부 호출 0, 운영·Lab·유료·배포 0.
+
+## W6 — 수동 화면 4종·웹훅 응답 매핑 (2026-11-20, Master `msg_7f3c20bb9a66`, W5 `7d6ad764d` Mac 207/207+5경계 수락) — 미연결
+- 새 파일 `music/lib/remixCallbackView.ts` `mapCallbackResult(result, snapshotStatus)` → `{ manual: {kind, state}, webhook: {ok:true, result, reason?} }`. 수동 `state`는 지금 카드가 그대로 쓰는 형식: completed `{status:"completed"}`·failed `{status:"failed"}`(새로고침) / saving `{status:"generating"}`(「아직 끝나지 않음」) / uncertain `{error: 문구}`. 웹훅은 항상 200 `{ok:true}` + result(saved·failed·uncertain·pending·ignored), reason은 ignored일 때만.
+- 저장까지 간 경우 웹훅 result = 결과 7종 공용 계약 `CALLER_OUTCOMES.webhook`(`WEBHOOK_BY_INSERT`), 수동 kind = `CALLER_OUTCOMES.manual`. 단 연장을 넘긴 경우는 행이 generating이라 수동 saving(공용 계약의 completed보다 한 단계 앞), insert는 성공했는데 완료 갱신 응답이 불확실하면 수동은 확정하지 않고 uncertain.
+- 문구 2개: 저장 전 단계에서 멈춤 = `UNCERTAIN_RETRY_MESSAGE`(잠시 후 다시 확인), insert를 보냈거나 영속 표시가 적용됐을 수 있음 = `UNCERTAIN_SAVE_MESSAGE`(U2: 곡이 보이면 정상 저장). 둘 다 확정 실패·저장 중 문구와 다르고 내부 정보 없음. 제공자 실패는 실패 표시가 실제로 적용됐을 때만 failed, 아니면 uncertain.
+- 시험 `music/tests/remixCallbackView.test.mjs` 14개: 웹훅 결과 표시 = CALLER_OUTCOMES, 결과 7종 끝단(핵심+메모리 행) 웹훅·수동·카드 동작, 연장 넘김·연장 불확실, 저장 전 단계 11경우 표, 저장 흐름 안 4경우(복사 실패·승격 거절·승격 불확실·완료 갱신 불확실), 문구 계약, 웹훅 항상 ok, 지금 카드 분기 소스 대조. 일부러 망가뜨린 7종 모두 잡음.
+- 검사: music 313+11, tsc 0, eslint 0, 제어 문자 0, 제품 코드에서 부르는 곳 0. 실제 연결·운영/Lab/API/DB/과금·배포 0.
