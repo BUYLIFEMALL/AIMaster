@@ -737,3 +737,12 @@ alter table public.music_track_remix_variants
 - 추가 읽기·쓰기 호출 없음 — 결과 매핑만 바꿈(시험이 조회 0·쓰기 1번뿐 확인). 중립 문구는 다른 두 불확실 문구와 다르고 「처리 중·진행 중·저장 중·생성 중」 단정 표현 없음.
 - 시험 `music/tests/remixCallbackView.test.mjs` 14→18: 실제 진행 입력 2, 반례 1(원인 5가지), 반례 2(거절·그 사이 남의 영속 표시로 0행), 공용 계약 결과·진행 입력·반례 화면 구분. 기존 표의 두 기대값 정정. 일부러 되돌린 5종 모두 잡음.
 - 검사: music 317+11, tsc 0, eslint 0, 제어 문자 0. 제품 연결·API·DB·운영·배포 0.
+
+## W4 — 연장 요청 어댑터 (2026-11-20, Master `msg_3a5fdb8b53b1`, W6 `e9b09e51e` Mac 225/225 수락) — 미연결
+- 새 파일 `music/lib/remixExtendRequest.ts`: 공용 `requestSunoExtend`를 부르지 않고(공용 호출 경로 미사용, 런타임 import 없음) `buildRemixExtendInput`(지금 `maybeAutoExtendRemix` 인자 그대로) → `buildExtendBody`(공용 함수와 같은 본문) → `requestRemixExtend`(주입 fetch 1번, 시간 제한 20초·AbortController) → 원본 `accepted(taskId)` / `rejected` / `uncertain` + 숫자 코드만. 흐름의 `normalizeExtendResponse`가 다시 정규화.
+- 확정 거절 근거(문서 요청 응답 코드, 실제 제공자 응답 미검증): 400·401·405·413·429·430·455 — HTTP 상태(2xx 아닐 때)나 본문 code(2xx일 때). 404·408·500·502·503·504·3xx·본문 code 500/501/531·문자열 code·code 없음·data/taskId 이상·본문 null/배열/문자열·JSON 해석 실패·연결 끊김·시간 초과 = uncertain. 키 없으면 요청 0번·rejected.
+- 자동 재시도 0(모든 경우 fetch 1번), 로그 0(console 출력 0), 결과에 키·가사·응답 문구 없음.
+- 계약 대조: 서버 시험 `music/tests/server/remixExtendRequest.test.mjs`가 전역 fetch를 가짜로 바꿔 공용 `requestSunoExtend`의 실제 주소·메서드·머리글·JSON 본문 문자열(키 순서 포함)을 잡아 어댑터와 비교 — 6가지 입력 + remixSync 실제 입력 모양 3가지 모두 같음. 지시문·제목·필드는 `remixSync.ts` 원문과도 대조.
+- 관찰(바꾸지 않음): 지금 리믹스 자동 연장은 보컬판에 영어 지시문(`Continue this remix…`)을 prompt로 넘기고, 공용 함수가 V6에서 이를 `prompt`·`lyrics` 둘 다에 넣는다 — 곡 연장(v1.25·v1.30)은 가사를 넣도록 바뀌었지만 리믹스 연장은 아직 지시문. Suno가 지시문을 가사로 부르거나 「lyrics malformed」로 거절할 수 있음(실호출 미확인). 어댑터는 계약 보존을 위해 그대로 두고, 바꿀지는 별도 판정.
+- 시험: 일반 30(분류표·재시도 0·시간 초과·로그 0·인자·원문 대조·저장 흐름 모의 연결 — 끝나지 않는 응답 시험에 제한 시간), 서버 대조 7. 변형 9종 모두 잡음(500 거절·429 불확실·예외 거절·재시도·로그는 일반, defaultParamFlag·줄 끝 정리·콜백 주소는 서버 대조, 시간 초과 제거는 3개 취소로 실행 실패).
+- 검사: music 343+18, tsc 0, eslint 0, 제어 문자 0, 제품 코드에서 부르는 곳 0. 실제 API·키·DB·운영/Lab·배포 0.
