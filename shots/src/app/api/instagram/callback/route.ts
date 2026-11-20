@@ -24,10 +24,10 @@ export async function GET(request: NextRequest) {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? request.nextUrl.origin;
 
   if (oauthError || !code || !stateParam) {
-    // A2: 기록은 정해진 값만(connectFailureLog), 돌아갈 곳은 안내가 보이는 화면 — state의 원래 화면, 없으면 설정 화면
+    // A2: 기록은 정해진 값만(connectFailureLog). A3: 이 시점의 state는 확인 전이라 그 안의 돌아갈 경로를 쓰지 않고
+    // 안내가 보이는 고정 화면(설정)으로만 보낸다.
     console.error("[instagram-callback]", connectFailureLog("denied", { oauthError, hasCode: !!code, hasState: !!stateParam }));
-    const back = stateParam ? parseOAuthState(stateParam).returnTo : null;
-    return NextResponse.redirect(`${siteUrl}${back ?? "/settings"}?error=instagram_connect_failed&reason=denied`);
+    return NextResponse.redirect(`${siteUrl}/settings?error=instagram_connect_failed&reason=denied`);
   }
 
   const { userId: stateUserId, returnTo } = parseOAuthState(stateParam);

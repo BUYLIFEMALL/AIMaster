@@ -49,6 +49,15 @@ export function apiKeySaveError(provider: string, value: string): string | null 
 }
 
 /**
+ * A3(맥 msg_e77ef008442e): 공용 연결 계정 저장 실패 기록 — 고정 코드 + DB 오류 코드(SQLSTATE 5자리)만.
+ * 오류 문구·세부·힌트·입력값(토큰 포함)은 넣지 않는다. 코드 모양이 아니면 other.
+ */
+export function sharedSaveFailureLog(error: unknown): { code: "shared_save_failed"; dbCode: string } {
+  const raw = error && typeof error === "object" && "code" in error ? (error as { code?: unknown }).code : undefined;
+  return { code: "shared_save_failed", dbCode: typeof raw === "string" && /^[0-9A-Z]{5}$/.test(raw) ? raw : "other" };
+}
+
+/**
  * 서버 기록에 남길 값(A2): 정해진 단계 이름과 허용 목록 값·참거짓만. 오류 원문·주소·응답·토큰은 넣지 않는다.
  * oauthError는 페이스북이 돌려준 값 중 access_denied만 그대로, 나머지는 other.
  */

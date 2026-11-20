@@ -13,6 +13,7 @@ import {
   connectFailureLog,
   normalizeConfigId,
   parseConnectFailReason,
+  sharedSaveFailureLog,
 } from "../src/lib/instagram/connectError.ts";
 
 const base = { appId: "2093051114755163", redirectUri: "https://shots-inky.vercel.app/api/instagram/callback", state: "s1", scopes: "instagram_basic,pages_show_list" };
@@ -90,6 +91,34 @@ test("A2: 기록 경계 — 비밀값 흉내 문자열(센티넬)이 기록에 �
   assert.deepEqual(JSON.parse(lines[4])[1], { stage: "no_ig_account" });
 });
 
+test("A3: 공용 저장 실패 기록 — 고정 코드와 DB 오류 코드(5자리)만, 문구·세부·입력값 없음", () => {
+  const SENTINEL = "SENTINEL_TOKEN_77c1";
+  const lines = [];
+  const orig = console.error;
+  console.error = (...args) => lines.push(JSON.stringify(args));
+  try {
+    // 저장 도우미와 같은 호출 모양: console.error("[shots] 공용 연결 계정 저장 실패", sharedSaveFailureLog(error))
+    const errs = [
+      { code: "23505", message: `duplicate key ${SENTINEL}`, details: `Key (access_token)=(${SENTINEL})`, hint: SENTINEL },
+      { code: `XX${SENTINEL}`, message: SENTINEL },
+      { message: SENTINEL },
+      new Error(SENTINEL),
+      SENTINEL,
+      null,
+    ];
+    for (const e of errs) console.error("[shots] 공용 연결 계정 저장 실패", sharedSaveFailureLog(e));
+  } finally {
+    console.error = orig;
+  }
+  assert.equal(lines.length, 6);
+  for (const l of lines) assert.doesNotMatch(l, new RegExp(SENTINEL), l);
+  assert.deepEqual(JSON.parse(lines[0])[1], { code: "shared_save_failed", dbCode: "23505" });
+  for (const l of lines.slice(1)) assert.deepEqual(JSON.parse(l)[1], { code: "shared_save_failed", dbCode: "other" });
+  const helper = readFileSync(new URL("../src/lib/instagram/memberAccount.ts", import.meta.url), "utf8");
+  const logs = helper.match(/console\.\w+\([^;]*\);/g) ?? [];
+  assert.deepEqual(logs, ['console.error("[shots] 공용 연결 계정 저장 실패", sharedSaveFailureLog(error));'], "도우미의 기록은 이 한 줄뿐");
+});
+
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 
 test("연결 시작·콜백·화면 연결(소스 고정)", () => {
@@ -106,7 +135,9 @@ test("연결 시작·콜백·화면 연결(소스 고정)", () => {
   const cb = read("../src/app/api/instagram/callback/route.ts");
   for (const s of ["no_app", "no_secret", "token_exchange", "no_ig_account", "save_failed"]) assert.match(cb, new RegExp(`stage = "${s}"`));
   assert.match(cb, /error=instagram_connect_failed&reason=\$\{stage\}/);
-  assert.match(cb, /\$\{back \?\? "\/settings"\}\?error=instagram_connect_failed&reason=denied/, "취소는 원래 화면, 없으면 설정 화면(둘 다 안내 표시)");
+  assert.match(cb, /\$\{siteUrl\}\/settings\?error=instagram_connect_failed&reason=denied/, "A3: 확인 전 취소는 고정 설정 화면(안내 표시)");
+  const deniedBlock = cb.slice(cb.indexOf("if (oauthError || !code || !stateParam)"), cb.indexOf("const { userId: stateUserId"));
+  assert.doesNotMatch(deniedBlock, /parseOAuthState|returnTo/, "A3: 확인되지 않은 state의 돌아갈 경로를 쓰지 않음");
   // 기록 경계: 콜백의 모든 console 호출은 connectFailureLog 결과만 넘긴다
   const calls = cb.match(/console\.\w+\([^;]*\);/g) ?? [];
   assert.equal(calls.length, 2);

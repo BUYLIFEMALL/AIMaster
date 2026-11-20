@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getMemberAccount, saveMemberAccount } from "@/lib/memberIntegrations";
+import { sharedSaveFailureLog } from "@/lib/instagram/connectError";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
 
@@ -66,7 +67,8 @@ export async function saveSharedShotsInstagramAccount(input: {
     extra: input.pageId ? { page_id: input.pageId } : {},
     connectedVia: PROGRAM_SLUG,
   });
-  if (error) console.error("[shots] 공용 연결 계정 저장 실패", error);
+  // A3: 오류 객체를 통째로 남기지 않는다(문구·세부에 입력값이 섞일 수 있음) — 고정 코드와 DB 오류 코드만
+  if (error) console.error("[shots] 공용 연결 계정 저장 실패", sharedSaveFailureLog(error));
 }
 
 /** 연결 해제 — 공용 표의 Instagram 계정도 지운다(남겨 두면 해제해도 계속 연결된 상태로 보임) */
