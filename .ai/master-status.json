@@ -7273,20 +7273,19 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-20T17:00:35Z",
+      "at": "2026-11-20T17:30:32Z",
       "timezone": "Asia/Seoul",
-      "trigger": "2026-11-21 02:00 Orca 정기 점검 msg_0a3ffd36335c, 02:00:12 KST 수신",
-      "scope": "01:32:32 이후 Orca·Git·점유·결과/인계·미배포, 전체·카테고리 잔여와 선행 조건, 12역할 STATUS/CHECKPOINT/ownerCoverage, Master 요청함",
+      "trigger": "2026-11-21 02:30 Orca 정기 점검 msg_2f0df3de97f4, 02:30:10 KST 수신",
+      "scope": "02:00:35 이후 Orca·Git·점유·결과/인계·미배포, 전체·카테고리 잔여와 선행 조건, 12역할 STATUS/CHECKPOINT/ownerCoverage, Master 요청함",
       "evidence": [
-        "Controller 18/455와 12역할, Master 요청함 0. 기존 HANDOFF·AG-UI 로컬 변경과 공용 manifest 미커밋 보존.",
-        "무료 이미지 3문서 추적 ffe8f5fd8 및 HANDOFF 두 행 정정 04b5f61d5, Admin 읽기 후보 13개 전달·착수 확인. AIF W02 인계 f85f5eefe와 격리 U5b-1 A2 기존 착수 유지.",
-        "Ecom 다음 배포 8173ce351·점유 해제 4923288d8·E1 백로그 7aa854020, Front D5-3 f57282287·M6 기존 입력 396조합 보고, AG e1135c9ff 정적과 375px 실측 대기를 대조.",
-        "Shots·SNS R1·0077 적용 순번/도구, Workspace 대형 ZIP·완료 화면과 Gmail, B2B·AG·QA Lab 계정, Ecom 실자료/공식 명세, Blog 03:17와 T08, Music Lab/실측, Realty 08:47·C1, Support 직접 전담의 기존 재개 조건 유지."
+        "Controller 18/455와 12역할·전체 잔여 대조, Master 요청함 0. 기존 공용 HANDOFF·manifest 및 AG-UI 로컬 변경 보존. 신규 제품 결과/인계와 미배포 변경 근거 없음.",
+        "Admin 13개 조사 msg_bde9a95a2214, 문서 2개 추적 ea84ffe5c 및 메이커 배치 인계 2링크 d0ad45cc4 완료 확인. 나머지 링크는 담당·대상 확인, 공용 목록은 미커밋 정리 후 재개.",
+        "SNS U5b-1 A2 착수 유지. Shots·SNS R1·0077 적용 순번/도구, Workspace 대형 ZIP·완료 화면과 Gmail, B2B·AG·QA Lab, Ecom 실자료/공식 명세, Blog 03:17·T08, Music 실측, Realty 08:47·C1, Support 직접 단계의 기존 재개 조건 유지."
       ],
-      "judgment": "문서 정합과 다음 배포 기록 확인. 진행 중인 읽기 대조·격리 보완을 유지하고 이번 점검 신규 배정·운영 쓰기·배포 없음.",
-      "nextAction": "Admin 13개 읽기 확인표를 근거로 후보별 판정, SNS U5b-1 A2 고정본 후 Mac 재검수, Blog·Realty 예약 관측 및 기존 재개 조건 충족 시 진행.",
+      "judgment": "추적 문서와 상대 링크 정정 확인. 기존 조건 대기 유지. 이번 점검 신규 배정·운영 쓰기·배포 없음.",
+      "nextAction": "SNS U5b-1 A2 고정본 후 Mac 재검수, Blog 03:17·Realty 08:47 관측, 다른 링크와 역할은 담당·대상 또는 기존 재개 조건 확인 후 진행.",
       "unverified": [
-        "Admin 읽기 결과, U5b-1 A2 시험, 무료 이미지 실React/AI, AG·B2B Lab 실화면, 쿠팡 실제 가격·한도, Shots/Workspace 운영 대기 항목과 예약 실행, 새 회신 없는 역할의 실시간 가동."
+        "남은 링크와 공용 목록, U5b-1 A2 시험, 무료 이미지 실React/AI, AG·B2B Lab 실화면, 쿠팡 실제 가격·한도, Shots/Workspace 운영 대기 항목과 예약 실행, 새 회신 없는 역할의 실시간 가동."
       ]
     },
     "notifications": [
