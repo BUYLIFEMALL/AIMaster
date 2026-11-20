@@ -13,7 +13,8 @@ const backUrl = (q) => `${BACK}?${q}#kakao-card`;
 const DB_ERROR = 'duplicate key value violates unique constraint "member_platform_accounts_user_platform_key" Key (user_id, platform)=(1f2e…, kakao) already exists';
 
 test("저장 실패: 고정 안내 주소만 — DB 오류 원문·「저장 실패:」 접두 없음", () => {
-  assert.match(src, /if \(error\) return back\("kakao_error=" \+ encodeURIComponent\(SAVE_FAILED\)\);/);
+  assert.match(src, /if \(saveFailed\) return back\("kakao_error=" \+ encodeURIComponent\(SAVE_FAILED\)\);/);
+  assert.match(src, /saveFailed = Boolean\(error\);\s*\} catch \{\s*saveFailed = true;/, "반환 오류·예외 모두 같은 처리(A2)");
   assert.doesNotMatch(src, /저장 실패: \$\{error\}/);
   assert.doesNotMatch(src, /throw new Error\([^)]*\berror\b[^)]*\)/, "저장 오류 객체를 예외 문구로 던지지 않음");
   const url = backUrl("kakao_error=" + encodeURIComponent(SAVE_FAILED));
@@ -37,5 +38,5 @@ test("다른 갈래의 안내·반환 방식은 그대로", () => {
 });
 
 test("저장 실패 확인은 메시지 동의 확인보다 먼저(저장 안 됐는데 동의 안내로 가지 않음)", () => {
-  assert.ok(src.indexOf("if (error) return back") < src.indexOf('if (!granted.includes("talk_message"))'));
+  assert.ok(src.indexOf("if (saveFailed) return back") < src.indexOf('if (!granted.includes("talk_message"))'));
 });
