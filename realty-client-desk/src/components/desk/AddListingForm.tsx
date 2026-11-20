@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useState } from "react";
 import { addCandidateListingAction, addListingAction } from "@/lib/actions/listings";
-import { INITIAL_FORM_STATE, nextFormState, type FormState } from "@/lib/desk/formSeq";
+import { INITIAL_FORM_STATE, formModeOf, nextFormState, showResultFor, type FormState } from "@/lib/desk/formSeq";
 import { DEAL_TYPES, PROPERTY_TYPES } from "@/lib/desk/consent";
 import { asInput, type PrefillDefaults } from "@/lib/desk/prefill";
 
@@ -17,21 +17,26 @@ const UNKNOWN = "저장됐는지 확인하지 못했어요. 아래 매물 목록
 
 export function AddListingForm({ candidate = null, onSaved }: { candidate?: PrefillDefaults | null; onSaved?: () => void } = {}) {
   const isCandidate = candidate !== null;
+  const mode = isCandidate ? "c" : "n";
+  // 제출한 폼의 모드는 폼 안 숨은 칸(formMode)에서 읽는다 — 저장 중에 화면 모드가 바뀌어도 늦은 응답은 제출한 모드에만 반영
   const [state, action, pending] = useActionState<FormState, FormData>(async (prev, fd) => {
+    const submitted = formModeOf(fd.get("formMode"));
     try {
-      return nextFormState(prev, await (isCandidate ? addCandidateListingAction : addListingAction)(prev, fd));
+      return nextFormState(prev, await (submitted === "c" ? addCandidateListingAction : addListingAction)(prev, fd), submitted);
     } catch {
-      return nextFormState(prev, { error: UNKNOWN }); // 응답 불명 — seq 그대로(입력 유지), 자동 재시도 없음
+      return nextFormState(prev, { error: UNKNOWN }, submitted); // 응답 불명 — seq 그대로(입력 유지), 자동 재시도 없음
     }
   }, INITIAL_FORM_STATE);
   const [mandate, setMandate] = useState(false);
   useEffect(() => {
-    if (state.seq > 0 && state.success && isCandidate) onSaved?.(); // 등록 성공(seq 증가) 때마다 후보 값을 버린다
-  }, [state.seq]); // eslint-disable-line react-hooks/exhaustive-deps -- 성공 응답(seq)마다 한 번만
+    // 후보 모드 제출이 성공할 때(seq.c 증가)마다 후보 값을 버린다 — 일반 모드 성공은 후보를 건드리지 않음
+    if (state.seq.c > 0 && state.mode === "c" && state.success && isCandidate) onSaved?.();
+  }, [state.seq.c]); // eslint-disable-line react-hooks/exhaustive-deps -- 후보 성공 응답마다 한 번만
+  const show = showResultFor(state, mode);
   useEffect(() => setMandate(false), [candidate]); // 새 후보마다 확인란은 다시 비움(기억하지 않음)
   const c = candidate;
   return (
-    <details className="mx-card p-5" open={Boolean(state.error) || isCandidate}>
+    <details className="mx-card p-5" open={(show && Boolean(state.error)) || isCandidate}>
       <summary className="cursor-pointer text-base font-bold text-mx-text">{isCandidate ? "🏠 매물 알림에서 온 후보 등록" : "➕ 매물 등록"}</summary>
       {/* 2026-11-20: <form action>은 저장 결과와 상관없이 React가 폼을 자동 초기화해(React 19.2.4 startHostTransition → requestFormReset)
           저장 실패·응답 불명 때 회원이 고친 값이 사라졌다(PLAN E9). 제출을 직접 처리해 실패 때 입력을 그대로 남긴다 — 성공 때는 key가 바뀌어 새 폼. */}
@@ -41,9 +46,10 @@ export function AddListingForm({ candidate = null, onSaved }: { candidate?: Pref
           const fd = new FormData(e.currentTarget);
           startTransition(() => action(fd));
         }}
-        key={`${state.seq}-${isCandidate ? "c" : "n"}`}
+        key={`${mode}-${state.seq[mode]}`}
         className="mt-4 space-y-4"
       >
+        <input type="hidden" name="formMode" value={mode} />
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="sm:col-span-2"><span className={field}>매물 이름 *</span>
             <input name="title" required maxLength={60} defaultValue={c?.title} placeholder="예: 백석동 동문굿모닝힐 84㎡ 남향" className="mx-input" /></label>
@@ -82,7 +88,7 @@ export function AddListingForm({ candidate = null, onSaved }: { candidate?: Pref
             <span>이 매물은 내 사무소가 직접 의뢰를 받았습니다. <span className="text-mx-muted">(다른 중개사의 매물을 의뢰 없이 내 매물로 광고하지 않도록 확인해 주세요. 저장하면 「후보」 상태로 들어가고 광고·문자 대상이 아니에요.)</span></span>
           </label>
         )}
-        {state.error && <p className="text-sm text-mx-danger">{state.error}</p>}
+        {show && state.error && <p className="text-sm text-mx-danger">{state.error}</p>}
         {state.success && <p className="text-sm text-mx-success">{state.success}</p>}
         <button type="submit" disabled={pending || (isCandidate && !mandate)} className="mx-btn-primary min-h-[44px] px-4 text-sm disabled:opacity-60">{pending ? "저장 중…" : isCandidate ? "후보로 저장" : "매물 저장"}</button>
       </form>
