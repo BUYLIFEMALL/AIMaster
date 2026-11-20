@@ -69,7 +69,11 @@ export async function GET(request: NextRequest) {
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
-    if (!Array.isArray(rows) || rows.length === 0) break;
+    // 배열이 아닌 응답은 「끝」이 아니라 실패다 — 이미 모은 대상이 있어도 삭제 0(Mac msg_7cf8e01155ba).
+    if (!Array.isArray(rows)) {
+      return NextResponse.json({ error: "작업 목록 응답이 올바르지 않아 삭제하지 않았습니다." }, { status: 500 });
+    }
+    if (rows.length === 0) break;
 
     // 후보 회원을 한 번 더 확인 — retention_exempt가 false로 확인된 회원의 작업만 지운다.
     const candidateUsers = [...new Set(rows.map((row) => row.user_id))];

@@ -39,6 +39,8 @@ function resolveSelect(q) {
   }
   if (q.table === 'web_crawler_jobs') {
     if (state.jobsError) return { data: null, error: { message: 'jobs boom' } };
+    state.jobCalls = (state.jobCalls || 0) + 1;
+    if (state.jobsBadOnCall === state.jobCalls) return { data: state.jobsBadData, error: null };
     let rows = state.jobs.slice();
     if (q.ordered) rows.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     for (const f of q.filters) {
@@ -222,6 +224,28 @@ test('두 번째 묶음 재확인이 실패하면 첫 묶음에서 모은 것도
   assert.deepEqual(calls.deleted, []);
   assert.deepEqual(calls.removed, []);
   assert.equal(state.jobs.length, 550);
+});
+
+test('작업 목록 응답이 배열이 아니면(오류 없이 null·객체) 빈 결과로 보지 않고 실패 — 첫 묶음·이미 대상이 모인 뒤 모두 삭제 0', async () => {
+  for (const jobsBadData of [null, undefined, {}, 'x']) {
+    // 첫 묶음부터 이상
+    state = { jobsBadOnCall: 1, jobsBadData, profiles: [{ id: 'member', retention_exempt: false }], jobs: [job('m1', 'member', OLD)] };
+    let r = await run();
+    assert.equal(r.status, 500, 'first ' + String(jobsBadData));
+    assert.deepEqual(calls.deleted, []);
+    assert.deepEqual(calls.removed, []);
+    // 첫 묶음에서 일반 대상 300개를 모은 뒤 두 번째 묶음이 이상
+    const jobs = [];
+    for (let i = 0; i < 300; i++) jobs.push(job('a' + pad(i), 'member', OLD));
+    for (let i = 0; i < 200; i++) jobs.push(job('a' + pad(300 + i), 'ghost', OLD));
+    for (let i = 0; i < 10; i++) jobs.push(job('b' + pad(i), 'member', OLD));
+    state = { jobsBadOnCall: 2, jobsBadData, profiles: [{ id: 'member', retention_exempt: false }], jobs };
+    r = await run();
+    assert.equal(r.status, 500, 'second ' + String(jobsBadData));
+    assert.deepEqual(calls.deleted, []);
+    assert.deepEqual(calls.removed, []);
+    assert.equal(state.jobs.length, 510);
+  }
 });
 
 test('한계: 보호 행이 한 번 훑는 범위(5묶음=2,500행)보다 많이 앞에 있으면 그 실행은 일반 행에 못 닿는다(삭제 0, 보호 유지)', async () => {
