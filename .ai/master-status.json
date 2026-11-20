@@ -4,6 +4,17 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "WS-LECTURE-KEY-LOCAL",
+      "parent_task_id": "WS-LECTURE-DASHBOARD-LOCAL",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-QA-01",
+      "status": "queued",
+      "delivery": "key_local_implementation_sent",
+      "title": "강의 가져오기 서명 키 서버 실행기 연결",
+      "next": "전용 환경변수 입력을 엄격하게 디코딩 후 두 RPC 맥락에 주입. 로컬 합성 시험만. 실제 키 생성·등록/운영·배포 별도.",
+      "evidence": "msg_fcab37bd3dba / 9f964b30c / PLAN §5-1, §19 / runtime.ts / msg_32c1de029e48"
+    },
+    {
       "task_id": "WS-LECTURE-DASHBOARD-LOCAL",
       "parent_task_id": "WS-LECTURE-IMPORT-UI-LOCAL",
       "owner": "CC-WORKSPACE-01",
@@ -11,8 +22,8 @@
       "status": "done",
       "delivery": "dashboard_a2_p3_local_accepted_undeployed",
       "title": "업무 현황판 오른쪽 강의 일정 달력",
-      "next": "8e6e3eac6 P3 Mac 정적 PASS, 로컬 구현 마감·미배포. 점유 해제와 미배포 색인 정리. 실브라우저 767px·실제 동시 인스턴스·운영 키/배포는 별도. Mac 독립 PG/jsdom 미실행.",
-      "evidence": "msg_eb3f626ec2d6 / msg_094dcc60cd87 / PLAN §7, §9 단계 5 / workInbox.ts:72,254–266 / msg_3787b3e5607a / b279c0552 / a0b260043 / msg_891d17965023 / msg_48f440b2123d / msg_7a0eeebc1c8f / msg_cde92b30888c / msg_c92d9ede11f8 / msg_b5aabcb3e5e5 / 3e6141d4d / msg_8d764ed5a77c / 4dd2ed176 / e67c7a3a3 / msg_cbe49f94a204 / msg_8ad0f6379e26 / msg_cf3445995103 / msg_f107bfb899e8 / msg_229d43952a04 / 8e6e3eac6 / msg_42028e840bbb / msg_4814f5f71227 / msg_33c3f81d753b"
+      "next": "로컬 마감·미배포. 9f964b30c 점유 해제와 미배포 색인 확인. 767px 실브라우저·실제 다중 인스턴스·운영 키/배포는 별도.",
+      "evidence": "msg_eb3f626ec2d6 / msg_094dcc60cd87 / PLAN §7, §9 단계 5 / workInbox.ts:72,254–266 / msg_3787b3e5607a / b279c0552 / a0b260043 / msg_891d17965023 / msg_48f440b2123d / msg_7a0eeebc1c8f / msg_cde92b30888c / msg_c92d9ede11f8 / msg_b5aabcb3e5e5 / 3e6141d4d / msg_8d764ed5a77c / 4dd2ed176 / e67c7a3a3 / msg_cbe49f94a204 / msg_8ad0f6379e26 / msg_cf3445995103 / msg_f107bfb899e8 / msg_229d43952a04 / 8e6e3eac6 / msg_42028e840bbb / msg_4814f5f71227 / msg_33c3f81d753b / msg_fcab37bd3dba / 9f964b30c"
     },
     {
       "task_id": "WS-LECTURE-IMPORT-UI-LOCAL",
