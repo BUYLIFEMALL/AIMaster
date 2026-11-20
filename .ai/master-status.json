@@ -6,15 +6,15 @@
     {
       "task_id": "AIF-20261118-W02",
       "owner": "CC-SNS-01",
-      "status": "reviewing",
-      "delivery": "sent",
+      "status": "running",
+      "delivery": "acknowledged",
       "title": "AI Influencer W02 작업 원장·멱등·예산·공급자 계약",
-      "next": "U2 A4 61216a3ac 접수 msg_6162c38f2032. 작성자 전용 PG U2 25/25 두 번·U1 24/24. 기존 응답 우선 및 동시 통화 변경·상한 삭제를 맥미니 msg_8dfd8d7aa70f로 전달. 운영·W03 대기.",
+      "next": "U2 A4 61216a3ac 격리 후보 수락, 작성자 U2 25/25 두 번·U1 24/24 및 맥미니 정적 msg_cd46afeeb316. U3 읽기 범위 조사 msg_f79d85e47de5 전달·SNS 착수 msg_b07588e2b03c. 제품·운영·W03 대기.",
       "evidence": "CMD-20261120-021 / msg_e4a421c75897 / msg_d548364617e9 / msg_4c5f8d113b69 / msg_efea15ab3414 / msg_510994f44712 / msg_1193d697cb36 / msg_8140812447b4 / msg_a44df45a1ce2 / msg_c6033926fb7c / msg_791600a368cc / msg_f473893d2825 / msg_57e629203c27 / msg_c3836fa36e48 / msg_3e36fa0f1b40 / msg_e1a9171061c8 / msg_0b524b22fad9 / msg_3f0c55dcda88 / msg_446bdb0e95df",
       "sha": "6d447e1e2",
       "reviewer": "CX-QA-01",
       "scopeRef": "docs/analysis-ai-influencer-20261118/W00_BASELINE.md",
-      "lastReviewedAt": "2026-11-20T13:37:17Z"
+      "lastReviewedAt": "2026-11-20T13:43:09Z"
     },
     {
       "task_id": "AIF-W01-DOC-ALIGN",
