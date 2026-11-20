@@ -5,6 +5,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { classifyMiddleware, middlewareNoticeProblem, noticeProblems } from "./apply-source-notice.mjs";
 
 // 같은 뼈대 앱의 실제 모양(공개 경로 밖이면 /login 으로) — 고지 통과 처리 없음
@@ -166,6 +168,48 @@ test("반례 3 — 문자열을 이어 붙인 matcher(하나·배열)는 판정 
   assert.equal(classifyMiddleware(SKELETON('matcher: "/a".concat("/b")')).verdict, "unknown");
   // 글자 하나·배열 그 자체는 그대로 판정
   assert.equal(classifyMiddleware(SKELETON('matcher: "/dashboard/(.*)"')).verdict, "ok");
+});
+
+// ── A5(맥미니 msg_df293a64fb3b): 요청 매개변수에서 왔다는 근거 없는 객체는 불인정, 내부 표식 충돌·분석 예외는 경고로(종료 0) ──
+test("반례 — 요청 매개변수가 아닌 객체의 nextUrl.pathname 은 통과로 인정하지 않음(판정 불가)", () => {
+  const fakeObj = '  const fake = { nextUrl: { pathname: "/robots.txt" } };\n  if (fake.nextUrl.pathname === "/robots.txt" || fake.nextUrl.pathname === "/ai.txt") return NextResponse.next();';
+  assert.equal(classifyMiddleware(SKELETON(IMG_ONLY, "", fakeObj)).verdict, "unknown");
+  const fakeBound = '  const other = makeReq();\n  const { pathname: q } = other.nextUrl;\n  if (q === "/robots.txt" || q === "/ai.txt") return NextResponse.next();';
+  assert.equal(classifyMiddleware(SKELETON(IMG_ONLY, "", fakeBound)).verdict, "unknown");
+  const letBound = '  let p = request.nextUrl.pathname;\n  p = "/robots.txt";\n  if (p === "/robots.txt" || p === "/ai.txt") return NextResponse.next();';
+  assert.equal(classifyMiddleware(SKELETON(IMG_ONLY, "", letBound)).verdict, "unknown");
+  // 매개변수 이름이 req 이면 req.nextUrl 만 인정, request.nextUrl 은 불인정
+  const reqParam = SKELETON(IMG_ONLY, "", '  if (req.nextUrl.pathname === "/robots.txt" || req.nextUrl.pathname === "/ai.txt") return NextResponse.next();').replace("proxy(request: NextRequest)", "proxy(req: NextRequest)");
+  assert.equal(classifyMiddleware(reqParam).verdict, "ok");
+  const wrongName = SKELETON(IMG_ONLY, "", '  if (request.nextUrl.pathname === "/robots.txt" || request.nextUrl.pathname === "/ai.txt") return NextResponse.next();').replace("proxy(request: NextRequest)", "proxy(req: NextRequest)");
+  assert.equal(classifyMiddleware(wrongName).verdict, "unknown");
+  // 구조 분해 매개변수는 요청 이름이 없어 불인정
+  const destructured = SKELETON(IMG_ONLY, "", '  if (nextUrl.pathname === "/robots.txt" || nextUrl.pathname === "/ai.txt") return NextResponse.next();').replace("proxy(request: NextRequest)", "proxy({ nextUrl }: NextRequest)");
+  assert.equal(classifyMiddleware(destructured).verdict, "unknown");
+});
+
+test("반례 — 코드에 내부 표식과 같은 글자(__S숫자__)가 있으면 예외 없이 판정 불가", () => {
+  for (const head of ["const __S0__ = 1;", "const __S999__ = 2;", "const x = __S3__;"]) {
+    const r = classifyMiddleware(SKELETON(IMG_ONLY, head, '  if (pathname === "/robots.txt" || pathname === "/ai.txt") return NextResponse.next();'));
+    assert.equal(r.verdict, "unknown", head);
+    assert.match(r.paths["/robots.txt"], /^unknown:코드에 내부 표식/);
+  }
+  const root = mkdtempSync(join(tmpdir(), "notice-mw-"));
+  try {
+    mkdirSync(join(root, "tok", "src", "lib"), { recursive: true });
+    writeFileSync(join(root, "tok", "src", "proxy.ts"), SKELETON(IMG_ONLY, "const __S7__ = 0;"));
+    assert.match(middlewareNoticeProblem("tok", root), /^\[정적 추정·판정 불가\] tok\/src\/proxy\.ts — .*내부 표식/);
+    // 도우미 모듈 쪽 충돌 → 목록 못 읽음 → 판정 불가
+    writeFileSync(join(root, "tok", "src", "proxy.ts"), SKELETON(IMG_ONLY, 'import { isNoticeFile } from "@/lib/noticeFiles";', HELPER_EARLY));
+    writeFileSync(join(root, "tok", "src", "lib", "noticeFiles.ts"), 'const __S0__ = 1; export const NOTICE_FILE_PATHS = ["/robots.txt", "/ai.txt"];');
+    assert.match(middlewareNoticeProblem("tok", root), /^\[정적 추정·판정 불가\]/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("CLI --check 는 경고가 있어도 종료 코드 0(배포를 막지 않음)", () => {
+  const r = spawnSync(process.execPath, [fileURLToPath(new URL("./apply-source-notice.mjs", import.meta.url)), "--check", "ai-doc-chatbot", "seller-label-docs", "no-such-folder"], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /\[저작권 고지\] 고칠 곳 \d+개/);
 });
 
 test("단어가 주석에만 있으면 없는 것으로 본다 — 통과 처리 주석은 무시(막힘), 로그인 이동 주석은 무시(ok)", () => {

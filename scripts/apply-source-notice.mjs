@@ -152,7 +152,10 @@ function lex(src) {
     }
     out += c; i++;
   }
-  return { code: out, strings };
+  // 원래 코드에 자리표시와 같은 글자(__S0__ 등)가 있으면 문자열과 구분이 안 된다 → 충돌로 표시(판정 불가)
+  const seen = [...out.matchAll(/__S(\d+)__/g)].map((m) => +m[1]);
+  const collision = seen.length !== strings.length || seen.some((n, k) => n !== k);
+  return { code: out, strings, collision };
 }
 const TOK = "__S(\\d+)__";
 const IDENT = "[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*";
@@ -204,14 +207,18 @@ function passThroughEvidence(code, strings, firstBlockAt = Infinity) {
   const literals = new Set(), ambiguous = new Set();
   let usesHelper = false, ambiguousHelper = false;
   // 내보낸 미들웨어 함수 본문 시작 위치(못 찾으면 -1 → 실행 순서 확인 불가)
-  let bodyStart = -1;
+  let bodyStart = -1, reqName = null;
   const head = code.match(/export\s+(?:default\s+)?(?:async\s+)?function\s+(?:proxy|middleware)\s*\(/);
   if (head) {
     let d = 1, k = head.index + head[0].length;
     while (k < code.length && d) { if (code[k] === "(") d++; else if (code[k] === ")") d--; k++; }
+    // 첫 번째 매개변수 이름 = 요청 객체(구조 분해 등으로 이름이 없으면 null → 경로 출처 확인 불가)
+    const firstParam = code.slice(head.index + head[0].length, k - 1).match(/^\s*([A-Za-z_$][\w$]*)\s*(?:[:,)=]|$)/);
+    if (firstParam) reqName = firstParam[1];
     const brace = code.indexOf("{", k);
     if (brace >= 0 && /^[^;=]*$/.test(code.slice(k, brace))) bodyStart = brace; // 반환 형식 표기만 사이에 허용
   }
+  const reqRe = reqName ? reqName.replace(/\$/g, "\\$") : "(?!)"; // 요청 이름이 없으면 어떤 것도 맞지 않게
   const topLevel = (pos) => {
     if (bodyStart < 0 || pos <= bodyStart) return false;
     let d = 0;
@@ -220,10 +227,14 @@ function passThroughEvidence(code, strings, firstBlockAt = Infinity) {
   };
   // 요청 경로를 받은 이름과 그 선언 위치
   const bound = [];
-  for (const b of code.matchAll(/\bconst\s*\{([^}]*)\}\s*=\s*[A-Za-z_$][\w$]*\.nextUrl\b(?!\s*\.)/g))
+  // A5(맥미니 msg_df293a64fb3b): 요청 매개변수에서 왔다는 근거가 있는 이름만 — 다른 객체의 nextUrl.pathname 은 불인정
+  for (const b of code.matchAll(new RegExp(`\\bconst\\s*\\{([^}]*)\\}\\s*=\\s*${reqRe}\\.nextUrl\\b(?!\\s*\\.)`, "g")))
     for (const part of b[1].split(",")) { const mm = part.trim().match(/^pathname(?:\s*:\s*([A-Za-z_$][\w$]*))?$/); if (mm) bound.push({ name: mm[1] || "pathname", at: b.index }); }
-  for (const b of code.matchAll(/\bconst\s+([A-Za-z_$][\w$]*)\s*=\s*[A-Za-z_$][\w$]*\.nextUrl\.pathname\b\s*(?:;|$|\n)/g)) bound.push({ name: b[1], at: b.index });
-  const isPathSource = (name, pos) => /^[A-Za-z_$][\w$]*\.nextUrl\.pathname$/.test(name) || bound.some((x) => x.name === name && x.at < pos && topLevel(x.at));
+  for (const b of code.matchAll(new RegExp(`\\bconst\\s+([A-Za-z_$][\\w$]*)\\s*=\\s*${reqRe}\\.nextUrl\\.pathname\\b\\s*(?:;|$|\\n)`, "g"))) bound.push({ name: b[1], at: b.index });
+  // 그 이름이 if 앞에서 다시 할당되면(let·재대입) 확실하지 않으므로 const 선언만 받는다. 같은 이름을 다시 const 로 가리면 불인정.
+  const shadowed = (name, from, to) => new RegExp(`\\b(?:const|let|var)\\s+(?:\\{[^}]*\\b${name}\\b[^}]*\\}|${name}\\b)`, "g").test(code.slice(from + 1, to));
+  const isPathSource = (name, pos) => (reqName !== null && name === `${reqName}.nextUrl.pathname`)
+    || bound.some((x) => x.name === name && x.at < pos && topLevel(x.at) && !shadowed(name, x.at + 5, pos));
   const identsIn = (cond) => [...cond.matchAll(new RegExp(IDENT, "g"))].map((x) => x[0]).filter((x) => !/^__S\d+__$/.test(x) && x !== "isNoticeFile" && x !== "includes");
   const EQ = `(?:${IDENT}\\s*===\\s*${TOK}|${TOK}\\s*===\\s*${IDENT})`;
   const NEQ = `(?:${IDENT}\\s*!==?\\s*${TOK}|${TOK}\\s*!==?\\s*${IDENT})`;
@@ -271,7 +282,11 @@ function matcherHits(pattern, path) {
  * 돌려줌: { verdict: "blocks"|"unknown"|"ok", reason, paths: { "/robots.txt": 판정, "/ai.txt": 판정 } }
  */
 export function classifyMiddleware(src, helperPaths = null) {
-  const { code, strings } = lex(src);
+  const { code, strings, collision } = lex(src);
+  if (collision) {
+    const paths = Object.fromEntries(NOTICE_PATHS.map((p) => [p, "unknown:코드에 내부 표식과 같은 글자(__S숫자__)가 있어 읽지 못함"]));
+    return { verdict: "unknown", reason: NOTICE_PATHS.map((p) => `${p} 판정 불가(코드에 내부 표식과 같은 글자가 있음)`).join(", "), paths };
+  }
   const blockAts = [
     ...[...code.matchAll(new RegExp(`new URL\\(\\s*${TOK}`, "g"))].filter((m) => strings[+m[1]].value.startsWith("/login")).map((m) => m.index),
     ...[...code.matchAll(/redirect\(([^)]*)\)/g)].filter((m) => tokValues(m[1], strings).some((s) => s.value.startsWith("/login"))).map((m) => m.index),
@@ -304,7 +319,8 @@ export function classifyMiddleware(src, helperPaths = null) {
 
 /** 미들웨어가 불러온 isNoticeFile 모듈에서 NOTICE_FILE_PATHS 글자 목록을 읽는다(확실히 못 읽으면 null). */
 function readHelperPaths(folder, mwRel, src, root = ROOT) {
-  const { code, strings } = lex(src);
+  const { code, strings, collision } = lex(src);
+  if (collision) return null;
   const imp = code.match(new RegExp(`import\\s*\\{[^}]*\\bisNoticeFile\\b[^}]*\\}\\s*from\\s*${TOK}`));
   if (!imp) return null;
   const spec = strings[+imp[1]].value;
@@ -315,6 +331,7 @@ function readHelperPaths(folder, mwRel, src, root = ROOT) {
     try {
       if (!statSync(cand).isFile()) continue;
       const h = lex(readFileSync(cand, "utf8"));
+      if (h.collision) return null;
       const m = h.code.match(/NOTICE_FILE_PATHS[^=]*=\s*\[([^\]]*)\]/);
       if (!m) return null;
       const items = tokValues(m[1], h.strings);
@@ -334,7 +351,11 @@ export function middlewareNoticeProblem(folder, root = ROOT) {
   try { src = readFileSync(join(root, folder, rel), "utf8"); } catch (e) {
     return `[정적 추정·판정 불가] ${file} — 파일을 읽지 못함(${e.code || "오류"}). 배포 뒤 curl -sI <주소>/robots.txt 가 200 인지 직접 확인`;
   }
-  const { verdict, reason } = classifyMiddleware(src, readHelperPaths(folder, rel, src, root));
+  let verdict, reason;
+  try { ({ verdict, reason } = classifyMiddleware(src, readHelperPaths(folder, rel, src, root))); } catch (e) {
+    // 분석 중 예상 못 한 예외도 점검 전체를 멈추지 않고 경고 한 줄로(CLI 종료 0 유지)
+    return `[정적 추정·판정 불가] ${file} — 분석 중 오류(${e?.name || "오류"}). 배포 뒤 curl -sI <주소>/robots.txt·/ai.txt 가 200 인지 직접 확인`;
+  }
   if (verdict === "blocks") return `[정적 추정] 로그인 미들웨어가 고지 파일을 막을 수 있음: ${file} — ${reason}. 막힌 경로를 로그인 검사 전에 통과시키고, 배포 뒤 curl -sI <주소>/robots.txt·/ai.txt 가 200 인지 확인`;
   if (verdict === "unknown") return `[정적 추정·판정 불가] ${file} — ${reason}. 배포 뒤 curl -sI <주소>/robots.txt·/ai.txt 가 200 인지 직접 확인`;
   return null;
