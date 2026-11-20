@@ -6,10 +6,10 @@
     {
       "task_id": "AIF-20261118-W02",
       "owner": "CC-SNS-01",
-      "status": "running",
-      "delivery": "acknowledged",
+      "status": "reviewing",
+      "delivery": "sent",
       "title": "AI Influencer W02 작업 원장·멱등·예산·공급자 계약",
-      "next": "A20 설계 수락. U1 합성 전용 로컬 PG 후보 SQL·시험 3파일 msg_78a2ab202787 전달, SNS 착수 msg_08d3bec09748. 실행 증거·맥미니 검수 대기. 제품·운영·W03 대기.",
+      "next": "U1 로컬 후보 1d421cf3d와 작성자 18/18 msg_eb15b4b3e58d 접수. 맥미니 고정본 독립 정적 검수 msg_958c4d79b987 전달. 출시 정책·제품 연결·운영·W03 대기.",
       "evidence": "CMD-20261120-021 / msg_e4a421c75897 / msg_d548364617e9 / msg_4c5f8d113b69 / msg_efea15ab3414 / msg_510994f44712 / msg_1193d697cb36 / msg_8140812447b4 / msg_a44df45a1ce2 / msg_c6033926fb7c / msg_791600a368cc / msg_f473893d2825 / msg_57e629203c27 / msg_c3836fa36e48 / msg_3e36fa0f1b40 / msg_e1a9171061c8 / msg_0b524b22fad9 / msg_3f0c55dcda88 / msg_446bdb0e95df",
       "sha": "6d447e1e2",
       "reviewer": "CX-QA-01",
