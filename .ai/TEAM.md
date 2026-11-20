@@ -23,6 +23,8 @@
 
 `CC-ENG-01`은 Claude 공통 역할 지침의 예시 ID이며 모든 Claude 세션을 합치는 ID가 아니다. 위 세부 팀 ID가 실제 배정 단위다. 호칭 표기의 Claud/Claude 차이는 같은 사용자 지정 호칭의 표기 차이이며 별도 세션으로 세지 않는다.
 
+- 2026-11-21 사용자 직접 지정 보고 `msg_b533528ae8fa`. Sub PC Codex `term_d5a9f0eb-038d-4304-831a-c0b9672137f3`는 B2B몰 백엔드·몰 관리자 페이지만 담당한다. 기존 `CC-B2B-BACK-01` 담당과 점유를 유지하고 겹치는 작업은 Master가 배정 전에 조율한다. 몰 디자인 빌더는 Front 담당이다. 근거 `b16e214cf`, [역할 문서](../docs/roles/mall-builder.md).
+
 기존 Blog·policy·mac-mini·docbot-prompt·analysis-planning 등 역할은 유지한다. 최신 조직도에 없다는 이유로 폐지하거나 업무를 빼앗지 않는다. 추가 사용자 배정은 이 표에 한 행씩 반영한다.
 
 ## 정기 점검 실행 위치
