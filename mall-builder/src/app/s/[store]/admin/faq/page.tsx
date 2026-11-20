@@ -10,15 +10,15 @@ export const fetchCache = "force-no-store";
 function FaqForm({ slug, faq }: { slug: string; faq: Faq | null }) {
   return (
     <form action={saveFaqAction.bind(null, slug, faq?.id ?? null)} className="space-y-2">
-      <div className="flex gap-2">
-        <input name="category" defaultValue={faq?.category ?? ""} maxLength={MAX_FAQ_CATEGORY} placeholder="분류(예: 배송)" className="w-32 rounded border px-2 py-1.5 text-sm" />
-        <input name="sort" type="number" defaultValue={faq?.sort ?? 0} min={-9999} max={9999} className="w-20 rounded border px-2 py-1.5 text-sm" title="순서(작을수록 위)" />
-        <input name="question" defaultValue={faq?.question ?? ""} required maxLength={MAX_FAQ_QUESTION} placeholder="질문" className="min-w-0 flex-1 rounded border px-2 py-1.5 text-sm" />
+      <div className="flex flex-wrap gap-2">
+        <input name="category" aria-label="FAQ 분류" defaultValue={faq?.category ?? ""} maxLength={MAX_FAQ_CATEGORY} placeholder="분류(예: 배송)" className="w-32 rounded border px-2 py-1.5 text-sm" />
+        <input name="sort" aria-label="FAQ 순서" type="number" defaultValue={faq?.sort ?? 0} min={-9999} max={9999} className="w-20 rounded border px-2 py-1.5 text-sm" title="순서(작을수록 위)" />
+        <input name="question" aria-label="FAQ 질문" defaultValue={faq?.question ?? ""} required maxLength={MAX_FAQ_QUESTION} placeholder="질문" className="min-w-48 flex-1 rounded border px-2 py-1.5 text-sm" />
       </div>
-      <textarea name="answer" defaultValue={faq?.answer ?? ""} required maxLength={MAX_FAQ_ANSWER} rows={3} placeholder="답변(줄바꿈 그대로 보입니다)" className="w-full rounded border px-2 py-1.5 text-sm" />
-      <div className="flex items-center justify-between">
-        <label className="flex items-center gap-1 text-sm"><input type="checkbox" name="published" defaultChecked={faq?.is_published ?? true} /> 유저에게 공개</label>
-        <button className="rounded bg-gray-900 px-3 py-1.5 text-sm text-white">{faq ? "고치기 저장" : "FAQ 올리기"}</button>
+      <textarea name="answer" aria-label="FAQ 답변" defaultValue={faq?.answer ?? ""} required maxLength={MAX_FAQ_ANSWER} rows={3} placeholder="답변(줄바꿈 그대로 보입니다)" className="w-full rounded border px-2 py-1.5 text-sm" />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label className="flex min-h-11 items-center gap-1.5 text-sm"><input type="checkbox" name="published" defaultChecked={faq?.is_published ?? true} /> 유저에게 공개</label>
+        <button className="inline-flex min-h-11 items-center rounded bg-gray-900 px-3.5 py-2 text-sm text-white">{faq ? "고치기 저장" : "FAQ 올리기"}</button>
       </div>
     </form>
   );
@@ -47,7 +47,7 @@ export default async function AdminFaqPage({ params, searchParams }: { params: P
           {faqs.map((f) => (
             <li key={f.id} className="px-3 py-2">
               <details>
-                <summary className="flex cursor-pointer items-center gap-2 text-sm">
+                <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
                   {!f.is_published && <span className="rounded bg-gray-200 px-1.5 text-xs">비공개</span>}
                   {f.category && <span className="text-xs text-gray-500">[{f.category}]</span>}
                   <span className="flex-1 truncate">{f.question}</span>

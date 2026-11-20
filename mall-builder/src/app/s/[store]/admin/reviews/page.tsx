@@ -34,9 +34,9 @@ export default async function AdminReviewsPage({ params, searchParams }: { param
             </p>
             <p className="mt-1 whitespace-pre-line">{r.body}</p>
             <form action={moderateReviewAction.bind(null, store.slug, r.id)} className="mt-2 flex flex-wrap items-end gap-2">
-              <textarea name="reply" defaultValue={r.reply ?? ""} maxLength={MAX_REPLY} rows={2} placeholder="답글(비우면 답글 지움)" className="min-w-0 flex-1 rounded border px-2 py-1.5" />
-              <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="hidden" defaultChecked={r.is_hidden} /> 유저에게 숨김</label>
-              <button className="rounded bg-gray-900 px-3 py-1.5 text-xs text-white">저장</button>
+              <textarea name="reply" aria-label="후기 답글" defaultValue={r.reply ?? ""} maxLength={MAX_REPLY} rows={2} placeholder="답글(비우면 답글 지움)" className="w-full min-w-0 flex-1 rounded border px-2 py-1.5 sm:w-auto sm:min-w-48" />
+              <label className="flex min-h-11 items-center gap-1.5 text-xs"><input type="checkbox" name="hidden" defaultChecked={r.is_hidden} /> 유저에게 숨김</label>
+              <button className="inline-flex min-h-11 items-center rounded bg-gray-900 px-3.5 py-2 text-xs text-white">저장</button>
             </form>
           </li>
         ))}

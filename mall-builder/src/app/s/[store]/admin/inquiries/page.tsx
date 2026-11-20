@@ -43,9 +43,9 @@ export default async function AdminInquiriesPage({ params, searchParams }: { par
             <p className="mt-1 whitespace-pre-line">{q.body}</p>
             <form action={answerInquiryAction.bind(null, store.slug, q.id)} className="mt-2 flex flex-wrap items-end gap-2">
               {!q.answer && <AiInquiryDraft slug={store.slug} inquiryId={q.id} />}
-              <textarea name="answer" defaultValue={q.answer ?? ""} maxLength={MAX_ANSWER} rows={3} placeholder="답변(비우면 답변 지움)" className="min-w-0 flex-1 rounded border px-2 py-1.5" />
-              {q.kind === "product" && <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="hidden" defaultChecked={q.is_hidden} /> 상품 화면에서 숨김</label>}
-              <button className="rounded bg-gray-900 px-3 py-1.5 text-xs text-white">{q.answer ? "답변 고치기" : "답변 달기"}</button>
+              <textarea name="answer" aria-label="문의 답변" defaultValue={q.answer ?? ""} maxLength={MAX_ANSWER} rows={3} placeholder="답변(비우면 답변 지움)" className="w-full min-w-0 flex-1 rounded border px-2 py-1.5 sm:w-auto sm:min-w-48" />
+              {q.kind === "product" && <label className="flex min-h-11 items-center gap-1.5 text-xs"><input type="checkbox" name="hidden" defaultChecked={q.is_hidden} /> 상품 화면에서 숨김</label>}
+              <button className="inline-flex min-h-11 items-center rounded bg-gray-900 px-3.5 py-2 text-xs text-white">{q.answer ? "답변 고치기" : "답변 달기"}</button>
             </form>
           </li>
         ))}

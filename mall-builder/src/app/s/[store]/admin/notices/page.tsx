@@ -10,13 +10,13 @@ export const fetchCache = "force-no-store";
 function NoticeForm({ slug, notice }: { slug: string; notice: Notice | null }) {
   return (
     <form action={saveNoticeAction.bind(null, slug, notice?.id ?? null)} className="space-y-2">
-      <input name="title" defaultValue={notice?.title ?? ""} required maxLength={MAX_NOTICE_TITLE} placeholder="공지 제목" className="w-full rounded border px-2 py-1.5 text-sm" />
-      <textarea name="body" defaultValue={notice?.body ?? ""} maxLength={MAX_NOTICE_BODY} rows={5} placeholder="공지 내용(줄바꿈 그대로 보입니다)" className="w-full rounded border px-2 py-1.5 text-sm" />
-      <div className="flex items-center justify-between">
-        <label className="flex items-center gap-1 text-sm">
+      <input name="title" aria-label="공지 제목" defaultValue={notice?.title ?? ""} required maxLength={MAX_NOTICE_TITLE} placeholder="공지 제목" className="w-full rounded border px-2 py-1.5 text-sm" />
+      <textarea name="body" aria-label="공지 내용" defaultValue={notice?.body ?? ""} maxLength={MAX_NOTICE_BODY} rows={5} placeholder="공지 내용(줄바꿈 그대로 보입니다)" className="w-full rounded border px-2 py-1.5 text-sm" />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label className="flex min-h-11 items-center gap-1.5 text-sm">
           <input type="checkbox" name="pinned" defaultChecked={notice?.is_pinned ?? false} /> 맨 위에 고정
         </label>
-        <button className="rounded bg-gray-900 px-3 py-1.5 text-sm text-white">{notice ? "고치기 저장" : "공지 올리기"}</button>
+        <button className="inline-flex min-h-11 items-center rounded bg-gray-900 px-3.5 py-2 text-sm text-white">{notice ? "고치기 저장" : "공지 올리기"}</button>
       </div>
     </form>
   );
@@ -45,7 +45,7 @@ export default async function AdminNoticesPage({ params, searchParams }: { param
           {notices.map((n) => (
             <li key={n.id} className="px-3 py-2">
               <details>
-                <summary className="flex cursor-pointer items-center gap-2 text-sm">
+                <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
                   {n.is_pinned && <span className="rounded bg-gray-900 px-1.5 text-xs text-white">고정</span>}
                   <span className="flex-1 truncate">{n.title}</span>
                   <span className="text-xs text-gray-400">{new Date(n.created_at).toLocaleDateString("ko-KR")}</span>
