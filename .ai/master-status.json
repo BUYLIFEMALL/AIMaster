@@ -4,6 +4,26 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "WS-LECTURE-CONFIRM-LOCAL",
+      "owner": "CC-WORKSPACE-01",
+      "status": "running",
+      "delivery": "self_start_reported",
+      "title": "강의 일정 가져오기 확정 RPC 격리 구현",
+      "next": "PLAN 19-3의 commitLectureImport 계약, 키 부재 503·쓰기 0, 재검증·잠금·동시성·실패 원복. 시험 주입·전용 fixture만. 공용 진입점 점유와 저장 결과 외 변화 0 및 Storage 연결 확인 필요.",
+      "evidence": "사용자 대화 내 CC-WORKSPACE-01 착수 보고 / PLAN_20261120_NOTION_LECTURE_IMPORT.md §19-3",
+      "reviewer": "CX-QA-01"
+    },
+    {
+      "task_id": "REALTY-KAKAO-PROVIDER-NOTICE",
+      "owner": "CC-REALTY-01",
+      "status": "running",
+      "delivery": "self_start_reported",
+      "title": "부동산 카카오 연결의 공급자 오류 고정 안내",
+      "next": "상가·매물 콜백의 외부 오류 원문 대신 허용된 고정 안내. 저장 실패 A2와 정상·권한·쿠키 보존, 로컬 모의·타입 검사 후 고정본 제출. 실계정·운영 대기.",
+      "evidence": "msg_e72514625bf1",
+      "reviewer": "CX-QA-01"
+    },
+    {
       "task_id": "MUSIC-REMIX-INTEGRATION-CHECKLIST",
       "owner": "CC-MUSIC-01",
       "status": "running",
@@ -20,8 +40,8 @@
       "status": "done",
       "delivery": "accepted_local_pending_release",
       "title": "상품소싱 알리 검색어 번역의 회원 Claude 키 지원",
-      "next": "A2 a6bffe1ab 맥미니 독립 모의 12/12와 타이머 7/7 수락. 요청·본문 단일 15초 마감, 무재호출 확인. 실제 네트워크·AI 미확인, 다음 배포 기록 대기.",
-      "evidence": "msg_5d52e169d80a / msg_44a2daa56229 / msg_808b4f3a1f06 / msg_68b73a3348c1 / msg_c2fc1fb82123 / e8d07b889 / 4ee7fb55c / msg_abde8805e521 / msg_5c2456bccdec / msg_ade64b9ad831",
+      "next": "A2 a6bffe1ab 맥미니 독립 모의 12/12와 타이머 7/7 수락. 다음 배포 기록 3393e63c6 및 점유 해제 확인, 실제 네트워크·AI 미확인.",
+      "evidence": "msg_ade64b9ad831 / msg_578cf59e356e / msg_6195f3c71f18 / 3393e63c6 / 5a7ec6ef3",
       "sha": "a6bffe1ab",
       "reviewer": "CX-QA-01"
     },
@@ -6763,8 +6783,9 @@
       "title": "원스톱 상품 영상 주소 반환 연동",
       "status": "reviewing",
       "delivery": "video_return_receiver_contract_pending",
-      "next": "3feb2bd85 정적 검토. 수신 저장·상품 소유 계약 협의 후 구현, 로컬 MP4 별도.",
-      "evidence": "msg_36ecbd5149be·msg_63a17737a768·3feb2bd85·msg_e19e56da16c0"
+      "next": "A4 계약 2244cab2d 제출. 원스톱 본인 저장 기록과 상품 소유 확인의 범위, 실제 YouTube 상태·채널 소유 미검증, 읽기/INSERT 비원자 경계의 Mac 검수 및 Master 제품 판정 뒤 수신 구현.",
+      "evidence": "msg_36ecbd5149be·msg_63a17737a768·3feb2bd85·msg_e19e56da16c0·msg_93e5c9544b2c·msg_e5c9829ff031",
+      "sha": "2244cab2d"
     },
     {
       "task_id": "BLOG-20261119-T03-CUTOVER-PREP",
