@@ -7187,20 +7187,20 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-20T14:00:40Z",
+      "at": "2026-11-20T14:31:20Z",
       "timezone": "Asia/Seoul",
-      "trigger": "23:00 Orca 정기 점검 msg_877d5bc8b5b1",
-      "scope": "22:30 이후 Orca·Git·점유 및 결과/인계 변경, 역할별·카테고리 잔여·승인·미배포, Controller STATUS/CHECKPOINT/ownerCoverage, Master 요청함",
+      "trigger": "23:30 Orca 정기 점검 msg_b651450984dd, 23:30:12 수신",
+      "scope": "23:00:40 이후 Orca·Git·점유 및 결과/인계 변경, 총괄표의 전체·카테고리 잔여와 선행 조건·미배포, 12역할 STATUS/CHECKPOINT/ownerCoverage, Master 요청함",
       "evidence": [
-        "STATUS/CHECKPOINT 18/425 및 12역할 대조. Master 요청함 0. 22:30 이후 대상 경로의 새 공용 커밋·최근 결과 파일 없음, HANDOFF 기존 미커밋 보존.",
-        "SNS U2 A5 3726f37d6 작성자 U2 29/29 두 번·U1 24/24, 맥미니 정적 msg_19b86cae13f6 수락. U3 합성 완료 증거·후속 원자성 A1 msg_0f10358893b7 전달·msg_a7a710c8eccc 착수.",
-        "Movie Shots OAuth 설계·0079 초안의 정적 수락 유지. 운영 순번·새 빌드·실환경 검증 대기.",
-        "Workspace 대형 ZIP·완료 화면, Backend 0077 및 SNS R1 운영 도구, Front·AG·Mac 격리 화면/로그인, Ecom 입력·순번, Music Lab·실측, Realty 적격 기록, Blog 03:17 예약 로그, Support 사용자 직접 전담의 기존 조건 유지."
+        "Controller 18/429, 12역할 기존 보고 대조. Master 요청함 0. 결과·인계·미배포 경로의 신규 변경 근거 없음. 공용 HANDOFF 기존 미커밋 보존.",
+        "SNS U3 A2 92beba86f 변경 2파일 대조. 작성자 격리 PG 18/18 두 번·U2 29/29·U1 24/24, 맥미니 정적 msg_cbbfc9ced497. U4 전달 msg_0fe81265cba1, 착수 msg_73d1016ccb51, 점유 c5254e533 각각 확인.",
+        "Workspace 로컬 전체 바퀴 관측 수락 6bd74706e와 운영 v1.64 소형 ZIP 성공 보고 유지, 대형 ZIP·완료 화면·운영 504 인과 별도. 음악 발신 v1.59 운영 확인 기록 유지, 별도 Lab·실측은 각 선행 조건 대기.",
+        "Backend 0077·SNS R1 및 Shots 0079는 각 담당·Master의 적용 도구/순번, Front·AG·Mac은 격리 화면/로그인, Ecom은 입력·실행 순번, Realty는 적격 기록, Blog는 03:17 예약 로그·T08 도구 권한, Support는 사용자 직접 지시에서 재개."
       ],
-      "judgment": "U2 A5 격리 후보 수락, U3 A1 착수 확인. 새 운영·유료·중복 배정 없음.",
-      "nextAction": "U3 A1 고정본·실행 근거 독립 검수. 크롤러 03:17 이후 예약 로그 확인. 기존 재개 조건 충족 시 해당 작업 재개.",
+      "judgment": "U3 A2 격리 후보 수락 유지, U4 A1 착수와 점유 확인. 이 회차 새 배정·운영 쓰기·배포 없음.",
+      "nextAction": "SNS U4 고정본·격리 시험 회신 후 Mac 독립 검수. 담당의 크롤러 03:17 예약 관측 신호와 다른 역할의 기존 재개 조건을 기다림.",
       "unverified": [
-        "U3 격리 결과, 실제 완료 근거 발행·운영 프로젝트 저장과 적용 도구, Shots 적용, R1/0077 실행 경로, Workspace 대형 ZIP·운영 504, 미회신 역할의 실시간 가동·실화면, 크롤러 예약 실행."
+        "U4 실행 결과, U3 독립 실행, 실제 검수 권한·운영 적용, Workspace 대형 ZIP·브라우저·운영 504 인과, 신규 회신 없는 역할의 실시간 가동과 크롤러 예약 실행."
       ]
     },
     "notifications": [
