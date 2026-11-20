@@ -77,7 +77,8 @@ export async function saveSharedYoutubeAccount(input: {
     appRef: input.clientId,
     connectedVia: PROGRAM_SLUG,
   });
-  // 기록에는 고정 코드와 DB 오류 코드(5자리)만 — 오류 문구·상세·입력값(토큰 등)은 남기지 않는다(인스타 A3와 같은 규칙)
+  // 기록에는 고정 코드만 — 오류 문구·상세·입력값(토큰 등)은 남기지 않는다. saveMemberAccount가 오류를 문구 문자열로만 돌려주므로
+  // DB 오류 번호(SQLSTATE)는 여기까지 오지 않아 dbCode는 항상 other다(번호 전달은 공용 계약 별도 안건 — docs/IMPROVEMENTS.md).
   if (error) console.error("[shots] 공용 YouTube 연결 계정 저장 실패", sharedSaveFailureLog(error));
 }
 

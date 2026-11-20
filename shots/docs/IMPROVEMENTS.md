@@ -58,4 +58,5 @@
 
 - **미배포 대기(2026-11-20, 영상 담당 `claude-win-video`, MOV-VIDEO-NOTICE-307)**: 0번 규칙 고지 파일 `/robots.txt`·`/ai.txt`가 미들웨어 로그인 검사에 걸려 `/login`으로 307 되던 문제 — `src/lib/noticeFiles.ts`(정확히 두 경로만) + `src/proxy.ts` 맨 앞에서 통과(기준 방식 `f8b31fde9`, ECOM 확인 msg_56591af3321f). 비슷한 이름·하위 경로·대소문자는 통과하지 않음, 로그인·API·공개 경로 경계는 그대로. 시험 `node --test tests/noticeFiles.test.mjs` 4/4. 운영 확인(두 주소가 200·검색 로봇 허용)은 다음 배포 뒤.
 
-- 2026-11-21 MOV-SHOTS-YT-SAVE-LOG(영상 담당): 공용 YouTube 계정 저장 실패 기록이 오류 객체를 통째로 남기던 것(`src/lib/youtube/memberAccount.ts`)을 인스타 A3와 같은 `sharedSaveFailureLog`(고정 코드 + SQLSTATE 5자리)로 교체. 반환·연결 동작 그대로, 시험 `tests/ytSaveLog.test.mjs` 3개. 미배포 — v1.52 포함 여부는 검수(CX-QA-01) 뒤 Master 판정.
+- 2026-11-21 MOV-SHOTS-YT-SAVE-LOG(영상 담당): 공용 YouTube 계정 저장 실패 기록이 오류 객체를 통째로 남기던 것(`src/lib/youtube/memberAccount.ts`)을 인스타 A3와 같은 `sharedSaveFailureLog`로 교체 — 오류 원문·입력값 제거. **정정(A2)**: 공용 `saveMemberAccount`가 오류를 문구 문자열로만 돌려주므로 SQLSTATE는 전달되지 않아 기록은 항상 `shared_save_failed`/`other`(인스타 A3 기록도 같음). 반환·연결 동작 그대로, 시험 `tests/ytSaveLog.test.mjs` 3개(실제 saveMemberAccount 경계 모의 실패).
+- **공용 계약 별도 안건(미배정)**: 공용 기준 `lib/memberIntegrations.ts` `saveMemberAccount` 반환에 형식 검증된 `dbCode`(SQLSTATE) 추가 + 22사본 `--sync` → YouTube·인스타 기록이 실제 오류 번호를 남길 수 있음. Master msg_f5d67388afe2로 이번 범위 제외. 미배포 — v1.52 포함 여부는 검수(CX-QA-01) 뒤 Master 판정.
