@@ -1,0 +1,110 @@
+// 리믹스 카드 표시 판정 W7(lib/remixDisplayState.ts) 대역 시험 — 2026-11-20 Master msg_a8955574456f. DB·저장소·화면 없음.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { remixDisplayState, DISPLAY_LABEL, FAILED_FALLBACK_MESSAGE } from "../lib/remixDisplayState.ts";
+import { lockValue, insertingValue, LEGACY_LOCK, isAcquirable, CasRejectedError } from "../lib/remixSaveLock.ts";
+import { UNCERTAIN_SAVE_MESSAGE, UNCERTAIN_RETRY_MESSAGE, NEUTRAL_RECHECK_MESSAGE } from "../lib/remixCallbackView.ts";
+import { handleRemixCallback } from "../lib/remixCallbackCore.ts";
+import { memoryRemixRow } from "./helpers/remixDoubles.mjs";
+
+const TA = "tokA-0001", TB = "tokB-0002";
+const row = (status, error_message = null, extend_hop_count = 0) => ({ status, error_message, extend_hop_count });
+const pick = (d) => [d.kind, d.label, d.showRefresh, d.message, d.showRetention, d.isExtending];
+
+test("4종 표 — 생성 중·저장 결과 미확정·실패·완료", () => {
+  assert.deepEqual(pick(remixDisplayState(row("generating"))), ["generating", "생성 중...", true, null, false, false]);
+  assert.deepEqual(pick(remixDisplayState(row("generating", insertingValue("T0", TA)))), ["save_unknown", "저장 확인 필요", false, UNCERTAIN_SAVE_MESSAGE, false, false]);
+  assert.deepEqual(pick(remixDisplayState(row("failed", "Suno 생성에 실패했습니다."))), ["failed", "실패", false, "Suno 생성에 실패했습니다.", true, false]);
+  assert.deepEqual(pick(remixDisplayState(row("completed"))), ["completed", "완료", false, null, true, false]);
+});
+
+test("영속 표시와 잠금 표시 구분 — __rins__만 미확정, __rsync__·__syncing__는 생성 중(새로고침)", () => {
+  for (const em of [insertingValue("T0", TA), insertingValue("T9", TB), "__rins__:", "__rins__:junk"]) {
+    assert.equal(remixDisplayState(row("generating", em)).kind, "save_unknown", em);
+  }
+  for (const em of [lockValue(TA), lockValue(TB), LEGACY_LOCK, "__foo", "__rins", "_rins__:T0:x", "__RINS__:T0:x", "이전 실패 문구", ""]) {
+    const d = remixDisplayState(row("generating", em));
+    assert.deepEqual([d.kind, d.showRefresh, d.message], ["generating", true, null], em);
+  }
+});
+
+test("미확정은 연장 중으로 보이지 않음 / 잠금 중·연장 hop>0은 지금처럼 연장 중", () => {
+  assert.equal(remixDisplayState(row("generating", insertingValue("T1", TA), 2)).isExtending, false);
+  assert.equal(remixDisplayState(row("generating", lockValue(TA), 2)).isExtending, true);
+  assert.equal(remixDisplayState(row("generating", null, 1)).isExtending, true);
+  assert.equal(remixDisplayState(row("generating", null, 0)).isExtending, false);
+});
+
+test("내부 표시를 화면에 노출하지 않음 — 실패 문구에 섞이면 일반 문구로, 어느 경우에도 message에 __ 없음", () => {
+  for (const em of [insertingValue("T0", TA), lockValue(TA), LEGACY_LOCK, "__foo bar"]) {
+    assert.equal(remixDisplayState(row("failed", em)).message, FAILED_FALLBACK_MESSAGE, em);
+  }
+  for (const status of ["generating", "failed", "completed", "weird"]) {
+    for (const em of [null, "", "  ", insertingValue("T0", TA), lockValue(TA), LEGACY_LOCK, "평범한 문구"]) {
+      const m = remixDisplayState(row(status, em)).message;
+      assert.ok(m === null || (!m.includes("__") && !m.includes(TA)), `${status}/${em}`);
+    }
+  }
+  assert.equal(remixDisplayState(row("failed", "   ")).message, null, "공백 문구는 숨김");
+});
+
+test("완료는 error_message를 보지 않음(지금과 같음), 모르는 status는 생성 중으로", () => {
+  assert.deepEqual(pick(remixDisplayState(row("completed", insertingValue("T0", TA)))), ["completed", "완료", false, null, true, false]);
+  assert.equal(remixDisplayState(row("weird")).kind, "generating");
+});
+
+test("기존 호환 — 새 표시가 없는 옛 행은 지금 카드와 같은 이름표·버튼·문구·보관 배지", () => {
+  const src = readFileSync(new URL("../components/remix/RemixCard.tsx", import.meta.url), "utf8");
+  for (const [k, label] of [["generating", "생성 중..."], ["completed", "완료"], ["failed", "실패"]]) {
+    assert.match(src, new RegExp(`${k}: \\{\\s*label: "${label.replace(/\./g, "\\.")}"`), `카드 이름표 ${k}`);
+    assert.equal(DISPLAY_LABEL[k], label);
+  }
+  // 카드: 생성 중일 때만 새로고침, 실패이고 error_message가 있을 때만 문구, 생성 중이 아닐 때만 보관 배지, 연장 = generating && hop>0
+  assert.match(src, /\{remix\.status === "generating" && \(\s*<div className="mb-4">\s*<button/);
+  assert.match(src, /\{remix\.status === "failed" && remix\.error_message && \(/);
+  assert.match(src, /\{remix\.status !== "generating" && <RetentionBadge/);
+  assert.match(src, /const isExtending = remix\.status === "generating" && remix\.extend_hop_count > 0;/);
+  const legacy = [
+    [row("generating"), { kind: "generating", showRefresh: true, message: null, showRetention: false, isExtending: false }],
+    [row("generating", null, 2), { kind: "generating", showRefresh: true, message: null, showRetention: false, isExtending: true }],
+    [row("generating", LEGACY_LOCK), { kind: "generating", showRefresh: true, message: null, showRetention: false, isExtending: false }],
+    [row("completed"), { kind: "completed", showRefresh: false, message: null, showRetention: true, isExtending: false }],
+    [row("failed", "곡을 저장하지 못했습니다."), { kind: "failed", showRefresh: false, message: "곡을 저장하지 못했습니다.", showRetention: true, isExtending: false }],
+    [row("failed", null), { kind: "failed", showRefresh: false, message: null, showRetention: true, isExtending: false }],
+  ];
+  for (const [r, want] of legacy) {
+    const d = remixDisplayState(r);
+    assert.deepEqual({ kind: d.kind, showRefresh: d.showRefresh, message: d.message, showRetention: d.showRetention, isExtending: d.isExtending }, want, JSON.stringify(r));
+  }
+});
+
+test("미확정 문구는 다른 불확실 문구·실패 문구와 구분", () => {
+  const m = remixDisplayState(row("generating", insertingValue("T0", TA))).message;
+  assert.equal(m, UNCERTAIN_SAVE_MESSAGE);
+  assert.equal(new Set([m, UNCERTAIN_RETRY_MESSAGE, NEUTRAL_RECHECK_MESSAGE, FAILED_FALLBACK_MESSAGE]).size, 4);
+});
+
+test("흐름이 남긴 행 그대로 — insert 불확실 뒤 행은 미확정, 완료 뒤는 완료, 제공자 실패 뒤는 실패, 진행 중 해제 뒤는 생성 중", async () => {
+  const NOW = new Date("2026-11-20T10:00:00.000Z");
+  const REMIX = { id: "R1", user_id: "U1", task_id: "T0", extend_hop_count: 0, status: "generating", mode: "cover", instrumental: false, lyrics: null, lang: "한국어", vocal_gender: null, target_duration_seconds: null };
+  const READY = { state: "ready", tracks: [{ id: "A1", audio_url: "https://cdn1.suno.test/a1.mp3", duration: 120 }] };
+  const cases = [
+    [READY, { error: null, status: 201 }, "completed"],
+    [READY, { error: null, status: 502 }, "save_unknown"],
+    [{ state: "failed", error: "Suno 생성에 실패했습니다." }, null, "failed"],
+    [{ state: "processing" }, null, "generating"],
+  ];
+  for (const [poll, insertResp, kind] of cases) {
+    const mem = memoryRemixRow({ isAcquirable, CasRejectedError });
+    await handleRemixCallback({
+      cas: mem.cas, now: () => NOW, newToken: () => TA,
+      poll: async () => poll,
+      persist: async (p) => `https://store.test/${p}`,
+      insert: async () => insertResp,
+    }, REMIX, "T0");
+    const d = remixDisplayState(mem.row);
+    assert.equal(d.kind, kind, JSON.stringify(poll.state));
+    assert.ok(d.message === null || !d.message.includes("__"));
+  }
+});
