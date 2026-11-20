@@ -9,6 +9,12 @@
 --   청구 대상이 없으면(계정 미확정) 등록·귀속·잠금 행 0, 송신 허가 결과는 기존과 같다. 등록 중 오류면 송신 허가 트랜잭션 전체가 되돌아간다.
 -- ★ 범위 밖: 공급자 접수 ID 등록·무효화 절차(S5), 백필(S3), 청구 해석의 등록부 전환(S4 — S1 해석은 그대로 단계 고정 키·대역 표), 실제 계정 식별·공급자·운영·비용.
 -- 잠금: 송신 허가가 회원(share) → 작업(update) → 단계(update)를 잡은 뒤 → S1 결합 잠금 행 → 등록부 행 → 충돌 행.
+-- A2(Mac msg_a31d37390ba1, Master msg_1e3eb193e0dd):
+--   (1) 청구 대상 넣기·지우기는 단계 행 FOR UPDATE(송신 허가와 같은 잠금)를 잡고 최신 의도를 다시 읽는다 — 어느 쪽이 먼저 커밋되든 「허가 뒤 대상 변화 0」.
+--   (2) 등록은 결합 잠금 행 아래에서 지금의 계정 매핑 = 그 회원일 때만. 매핑 없음·다른 회원이면 하위 블록(AIF02)을 되돌려 등록·귀속·새 잠금 행 0, 송신 허가 결과·정책 그대로.
+--       계약: 계정 매핑 변경도 같은 결합 잠금 행을 잡고 한다(합성 시험에서 그 경계로 검증).
+--   (3) 적용 전 가드에 S1 고정판(ed39747ef) 지문 9개와의 정확 비교 추가.
+--   ※ 단계 삭제 연쇄·무효값 재사용 금지(W00 A18/I15) 보존 설계는 이 후보 밖(Master 판단 대기) — 현재 동작은 8307be347과 같다.
 
 do $$
 declare b record; v_rows integer; v_n integer; v_oid oid; v_md5 text; v_owner text; v_acl text;
@@ -129,6 +135,27 @@ select 'table', c.relname::text, md5(coalesce(c.relacl::text, '-') || '|' || c.r
      or exists (select * from qa_s1_now except select object_kind, object_name, fingerprint from public.aif_w02_s1_objects) then
     raise exception 'AIF_W02_S2_PREREQ_DRIFT: S1' using errcode = 'P0001';
   end if;
+  -- A2: S1 기록이 고정판 ed39747ef의 지문 9개와 정확히 같을 것(자기 기록과 일관된 다른 S1 변형도 거절)
+  if exists (select object_kind, object_name, fingerprint from public.aif_w02_s1_objects except select * from (values ('function', 'aif_w02_reconcile_invoice_line', '94fb0e1220ee6d77f444b0654a69e7b5|postgres|{postgres=X/postgres,service_role=X/postgres}'),
+      ('function', 'aif_w02_resolve_invoice_signals', '5f3d5c42d0cba1990889f50f2f56c635|postgres|{postgres=X/postgres}'),
+      ('function', 'aif_w02_s1_row_immutable', '0aa0ac5ca9c79a51e977382b24dc3b4e|postgres|{postgres=X/postgres}'),
+      ('table', 'aif_billing_accounts', 'cd8ff3acd431d330e3a5d1a17aecee92'),
+      ('table', 'aif_billing_bind_locks', '4fd6734fb99140085839e8f840d20270'),
+      ('table', 'aif_cost_conflicts', '8291ca7ac0dd37266060a39d00f9178a'),
+      ('table', 'aif_invoice_lines', 'e152380e24d6abcc7e463fcfdcce32da'),
+      ('table', 'aif_w02_s1_objects', '53627b5fd4a1fbce47dc1364d21863f3'),
+      ('table', 'aif_w02_s1_signal_standin', 'd0c4f335ef3f9ef99b5290f8d9d3feff')) v(k, n, f))
+     or exists (select * from (values ('function', 'aif_w02_reconcile_invoice_line', '94fb0e1220ee6d77f444b0654a69e7b5|postgres|{postgres=X/postgres,service_role=X/postgres}'),
+      ('function', 'aif_w02_resolve_invoice_signals', '5f3d5c42d0cba1990889f50f2f56c635|postgres|{postgres=X/postgres}'),
+      ('function', 'aif_w02_s1_row_immutable', '0aa0ac5ca9c79a51e977382b24dc3b4e|postgres|{postgres=X/postgres}'),
+      ('table', 'aif_billing_accounts', 'cd8ff3acd431d330e3a5d1a17aecee92'),
+      ('table', 'aif_billing_bind_locks', '4fd6734fb99140085839e8f840d20270'),
+      ('table', 'aif_cost_conflicts', '8291ca7ac0dd37266060a39d00f9178a'),
+      ('table', 'aif_invoice_lines', 'e152380e24d6abcc7e463fcfdcce32da'),
+      ('table', 'aif_w02_s1_objects', '53627b5fd4a1fbce47dc1364d21863f3'),
+      ('table', 'aif_w02_s1_signal_standin', 'd0c4f335ef3f9ef99b5290f8d9d3feff')) v(k, n, f) except select object_kind, object_name, fingerprint from public.aif_w02_s1_objects) then
+    raise exception 'AIF_W02_S2_PREREQ_DRIFT: S1 fixed definition' using errcode = 'P0001';
+  end if;
   -- S2 객체가 아직 없을 것
   if to_regclass('public.aif_step_billing_targets') is not null
      or to_regclass('public.aif_binding_signals') is not null
@@ -212,21 +239,24 @@ revoke all on function public.aif_w02_s2_signal_delete_guard() from public, anon
 create trigger aif_binding_register_conflicts_immutable before update on public.aif_binding_register_conflicts for each row execute function public.aif_w02_s2_row_immutable();
 revoke all on function public.aif_w02_s2_row_immutable() from public, anon, authenticated, service_role;
 
--- 청구 대상 보호: 수정 금지 / 넣기는 송신 허가 전 + 같은 회원에게 연결된 청구 계정만 / 지우기는 송신 허가 전만(단계가 지워지는 연쇄 삭제는 허용)
+-- 청구 대상 보호: 수정 금지 / 넣기·지우기는 송신 허가와 같은 단계 행 잠금(FOR UPDATE)을 잡은 뒤 최신 의도를 다시 읽어 허가 전일 때만(A2).
+--   송신 허가는 회원 → 작업 → 단계(FOR UPDATE) 순서이고 대상 쓰기는 단계 행 하나만 잡으므로 역순 잠금이 없다. 허가가 먼저 커밋되면 대상 쓰기는 FROZEN,
+--   대상 쓰기가 먼저 커밋되면 허가는 그 대상을 보고 등록한다. 넣을 때는 같은 회원에게 연결된 청구 계정만(등록 시점에 결합 잠금 아래 다시 확인).
+--   단계가 지워지는 연쇄 삭제는 단계 행이 이미 사라져 잠글 행이 없으므로 허용.
 create function public.aif_w02_s2_guard_billing_target() returns trigger
 language plpgsql set search_path = pg_catalog, pg_temp as $$
 declare v_intent timestamptz; v_found boolean;
 begin
   if tg_op = 'UPDATE' then raise exception 'AIF_IMMUTABLE: aif_step_billing_targets' using errcode = 'P0001'; end if;
   if tg_op = 'INSERT' then
-    select submit_intent_at, true into v_intent, v_found from public.aif_job_steps where id = new.step_id and attempt = new.attempt and user_id = new.user_id;
+    select submit_intent_at, true into v_intent, v_found from public.aif_job_steps where id = new.step_id and attempt = new.attempt and user_id = new.user_id for update;
     if v_intent is not null then raise exception 'AIF_BILLING_TARGET_FROZEN' using errcode = 'P0001'; end if;
     if not exists (select 1 from public.aif_billing_accounts where provider = new.provider and account = new.account and user_id = new.user_id) then
       raise exception 'AIF_BILLING_TARGET_ACCOUNT_MISMATCH' using errcode = 'P0001';
     end if;
     return new;
   end if;
-  select submit_intent_at, true into v_intent, v_found from public.aif_job_steps where id = old.step_id and attempt = old.attempt;
+  select submit_intent_at, true into v_intent, v_found from public.aif_job_steps where id = old.step_id and attempt = old.attempt for update;
   if v_found and v_intent is not null then raise exception 'AIF_BILLING_TARGET_FROZEN' using errcode = 'P0001'; end if;
   return old;
 end $$;
@@ -256,8 +286,14 @@ declare t public.aif_step_billing_targets; r public.aif_binding_signals;
 begin
   select * into t from public.aif_step_billing_targets where step_id = new.id and attempt = new.attempt and user_id = new.user_id;
   if t.step_id is null then return new; end if;
+  -- A2: 결합 잠금 행 아래에서 지금의 계정 매핑이 이 회원일 때만 등록한다. 매핑이 없거나 다른 회원으로 넘어갔으면
+  --     이 블록을 되돌려 등록·귀속·(새로 만든) 잠금 행 0 — 송신 허가 결과·정책은 그대로. 매핑 변경도 같은 잠금 행을 잡고 해야 한다(계약).
+  begin
   insert into public.aif_billing_bind_locks (provider, account) values (t.provider, t.account) on conflict (provider, account) do nothing;
   perform 1 from public.aif_billing_bind_locks where provider = t.provider and account = t.account for update;
+  if not exists (select 1 from public.aif_billing_accounts where provider = t.provider and account = t.account and user_id = new.user_id) then
+    raise exception using errcode = 'AIF02', message = 'BINDING_ACCOUNT_NOT_MAPPED';
+  end if;
   insert into public.aif_binding_signals (provider, account, kind, value, step_id, attempt, user_id)
     values (t.provider, t.account, 'request_key', new.request_key, new.id, new.attempt, new.user_id)
     on conflict (provider, account, kind, value) do nothing;
@@ -269,6 +305,9 @@ begin
         t.provider, t.account, 'request_key', new.id, new.attempt)
       on conflict (conflict_key) do nothing;
   end if;
+  exception when sqlstate 'AIF02' then
+    null;
+  end;
   return new;
 end $$;
 create trigger aif_job_steps_s2_register after update of submit_intent_at on public.aif_job_steps

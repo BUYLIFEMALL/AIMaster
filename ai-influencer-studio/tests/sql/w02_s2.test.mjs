@@ -204,6 +204,10 @@ test("이전 객체 가드: S1(지문·기록)·U5a·U4 적용 상태가 다르�
     [`update public.aif_w02_u4_overlay_backup set owner_name = null where object_name = 'aif_w02_claim';`, /AIF_W02_S2_PREREQ_DRIFT: U4 backup row/],
     [`create table public.aif_binding_signals (id int);`, /S2 objects already exist/],
     [`create function public.aif_w02_s2_extra() returns integer language sql as 'select 1';`, /S2 objects already exist/],
+    // A2: 자기 기록과 일관되게 맞춘 S1 변형(정의 바꾸고 기록도 갱신) → 자기 대조는 통과하지만 고정판 비교에서 거절
+    [`do $d$ begin execute replace(pg_get_functiondef('public.aif_w02_resolve_invoice_signals'::regproc), 'v_unresolved boolean := false;', 'v_unresolved boolean := false; /* variant */'); end $d$;
+      update public.aif_w02_s1_objects set fingerprint = (select md5(pg_get_functiondef(p.oid)) || '|' || pg_get_userbyid(p.proowner) || '|' || coalesce(p.proacl::text, '-')
+        from pg_proc p where p.proname = 'aif_w02_resolve_invoice_signals') where object_name = 'aif_w02_resolve_invoice_signals';`, /AIF_W02_S2_PREREQ_DRIFT: S1 fixed definition/],
   ]) {
     const r = run(`begin;\n${sql}\n${CANDIDATE}\ncommit;`);
     assert.equal(r.ok, false, sql); assert.match(errOf(r), re, sql);
@@ -328,6 +332,78 @@ test("두 연결 잠금 순서: 결합 잠금 행을 다른 연결(S1 청구 대
   assert.equal(p.extra, "0");
   assert.match(p.b.out, /"authorized": true/);
   assert.equal(regRows(acct), "1"); assert.equal(lineOf(acct, "S2-LK"), "applied:-:true");
+});
+
+// ── A2: 매핑 재확인·대상 동결 경합 ──
+// 역할 지정 두 연결: A는 커밋 직전 관문에서 대기, B는 자동 커밋으로 실행 → B가 A에 막힌 것을 확인한 뒤 A를 풀고 둘 다 기다린다
+async function twoConn({ aSql, aRole, bSql, bRole }) {
+  const g = `tc${++gateSeq}`;
+  const setRole = (r) => (r ? `set role ${r};\n` : "");
+  const a = session(`set application_name = 's2_a';\n${setRole(aRole)}begin;\n${aSql}\n${waitGate(g, "qa_wait_a")}\ncommit;`);
+  await poll(`select count(*) from pg_stat_activity where datname = '${DB}' and application_name = 's2_a' and query like '%qa_wait_a%';`, (v) => v === "1", "A 관문 도착");
+  const b = session(`set application_name = 's2_b';\n${setRole(bRole)}${bSql}`);
+  await poll(`select count(*) from pg_stat_activity b, pg_stat_activity a where b.datname = '${DB}' and a.datname = '${DB}'
+      and b.application_name = 's2_b' and a.application_name = 's2_a' and b.wait_event_type = 'Lock' and a.pid = any(pg_blocking_pids(b.pid));`, (v) => v === "1", "B가 A에 막힘");
+  q(`insert into public.qa_gate (name) values ('${g}');`);
+  return { a: await a, b: await b };
+}
+const targetSql = (m, s, acct) => `insert into public.aif_step_billing_targets (step_id, attempt, user_id, provider, account) values ('${s.step}', 1, '${m}', 'synth', '${acct}');`;
+const moveMapSql = (acct, to) => `${lockRowSql(acct)}
+      delete from public.aif_billing_accounts where provider = 'synth' and account = '${acct}';
+      ${to ? `insert into public.aif_billing_accounts (provider, account, user_id) values ('synth', '${acct}', '${to}');` : ""}`;
+
+test("결합 잠금 아래 매핑 재확인(A2): 대상 저장 뒤 매핑이 사라지거나 다른 회원으로 넘어가면 등록·귀속·새 잠금 행 0, 송신 허가는 그대로 true / 이미 있던 잠금 행은 그대로", SKIP, () => {
+  const { id: m, acct } = newMember(); const { id: m2 } = newMember();
+  const s = startedStep(m, { authorize: false }); target(m, s, acct);
+  q(moveMapSql(acct, m2));
+  const r = authorize(m, s); assert.equal(r.authorized, true); assert.equal(intentOf(s), "true");
+  assert.equal(regRows(acct), "0"); assert.equal(regConf(acct), "-"); assert.equal(lockRows(acct), "1"); // 잠금 행은 매핑 이전 때 이미 생김
+  const { id: m3, acct: acct3 } = newMember();
+  const s3 = startedStep(m3, { authorize: false }); target(m3, s3, acct3);
+  q(`delete from public.aif_billing_accounts where provider = 'synth' and account = '${acct3}';`);
+  assert.equal(lockRows(acct3), "0");
+  assert.equal(authorize(m3, s3).authorized, true);
+  assert.equal(regRows(acct3), "0"); assert.equal(lockRows(acct3), "0");
+});
+
+test("두 연결 매핑 경계(A2): 매핑 이전이 결합 잠금 행을 쥔 동안 송신 허가는 회원·작업·단계를 잡은 채 대기 → 이전 반영 뒤 등록 0·허가 true / 반대로 허가가 먼저 잠금 행을 쥐면 매핑 이전이 기다리고 허가는 이전 전 매핑으로 등록 1", SKIP, async () => {
+  const { id: m, acct } = newMember(); const { id: m2 } = newMember();
+  const s = startedStep(m, { authorize: false }); target(m, s, acct);
+  q(`insert into public.aif_billing_bind_locks (provider, account) values ('synth', '${acct}') on conflict do nothing;`);
+  const p = await lockOrderProbe({ holdSql: moveMapSql(acct, m2), bSql: authSql(m, s),
+    probes: [["member", "aif_member_exec_state", m], ["job", "aif_jobs", s.job], ["step", "aif_job_steps", s.step]] });
+  assert.deepEqual(p.held, { member: true, job: true, step: true });
+  assert.match(p.b.out, /"authorized": true/); assert.equal(regRows(acct), "0");
+  const { id: n, acct: nacct } = newMember(); const { id: n2 } = newMember();
+  const t = startedStep(n, { authorize: false }); target(n, t, nacct);
+  q(`insert into public.aif_billing_bind_locks (provider, account) values ('synth', '${nacct}') on conflict do nothing;`);
+  const r = await twoConn({ aSql: authSql(n, t), aRole: "service_role", bSql: moveMapSql(nacct, n2), bRole: null });
+  assert.equal(r.a.ok, true, r.a.err); assert.equal(r.b.ok, true, r.b.err); assert.match(r.a.out, /"authorized": true/);
+  assert.equal(regOf(t), `synth/${nacct}/request_key/true/true/1/true/true`);
+  assert.equal(q(`select (user_id = '${n2}')::text from public.aif_billing_accounts where account = '${nacct}';`), "true");
+});
+
+test("두 연결 대상 동결(A2): 대상 넣기·지우기와 송신 허가가 같은 단계 행 잠금을 공유 — 허가 먼저면 대상 쓰기는 기다린 뒤 FROZEN(대상 변화 0), 대상 쓰기 먼저면 허가는 기다린 뒤 최신 대상으로 등록/미등록", SKIP, async () => {
+  const { id: m, acct } = newMember();
+  // 허가 먼저 → 대상 넣기 FROZEN
+  const a1 = startedStep(m, { authorize: false });
+  let r = await twoConn({ aSql: authSql(m, a1), aRole: "service_role", bSql: targetSql(m, a1, acct), bRole: null });
+  assert.equal(r.a.ok, true, r.a.err); assert.equal(r.b.ok, false); assert.match(errOf(r.b), /AIF_BILLING_TARGET_FROZEN/);
+  assert.equal(q(`select count(*) from public.aif_step_billing_targets where step_id = '${a1.step}';`), "0"); assert.equal(regOf(a1), "-");
+  // 허가 먼저 → 대상 지우기 FROZEN(등록 유지)
+  const a2 = startedStep(m, { authorize: false }); target(m, a2, acct);
+  r = await twoConn({ aSql: authSql(m, a2), aRole: "service_role", bSql: `delete from public.aif_step_billing_targets where step_id = '${a2.step}';`, bRole: null });
+  assert.equal(r.b.ok, false); assert.match(errOf(r.b), /AIF_BILLING_TARGET_FROZEN/);
+  assert.equal(q(`select count(*) from public.aif_step_billing_targets where step_id = '${a2.step}';`), "1"); assert.equal(regOf(a2), `synth/${acct}/request_key/true/true/1/true/true`);
+  // 대상 넣기 먼저 → 허가가 기다린 뒤 그 대상으로 등록
+  const a3 = startedStep(m, { authorize: false });
+  r = await twoConn({ aSql: targetSql(m, a3, acct), aRole: null, bSql: authSql(m, a3), bRole: "service_role" });
+  assert.equal(r.a.ok, true, r.a.err); assert.equal(r.b.ok, true, r.b.err); assert.match(r.b.out, /"authorized": true/);
+  assert.equal(regOf(a3), `synth/${acct}/request_key/true/true/1/true/true`);
+  // 대상 지우기 먼저 → 허가가 기다린 뒤 대상 없음으로 미등록
+  const a4 = startedStep(m, { authorize: false }); target(m, a4, acct);
+  r = await twoConn({ aSql: `delete from public.aif_step_billing_targets where step_id = '${a4.step}';`, aRole: null, bSql: authSql(m, a4), bRole: "service_role" });
+  assert.equal(r.b.ok, true, r.b.err); assert.match(r.b.out, /"authorized": true/); assert.equal(regOf(a4), "-");
 });
 
 // ── S1 회귀(같은 DB) ──
