@@ -3,6 +3,10 @@
 -- U1 01d35665e·U2 3726f37d6·U3 92beba86f·U4 64e98c8ff·W01 위에 얹음).
 -- ★ 후보다. supabase/migrations/ 밖, 격리 시험 DB에서만 실행. 최상위 BEGIN/COMMIT 없음(§26-8 미결 5).
 -- ★ 덮어쓰기 0: U1~U4·W01 함수·제약은 바꾸지 않는다. 칸·표·함수만 더한다.
+-- ★ A2 보완: (1) 결합 확인된 근거가 있는 최신 uncertain 단계는 정상 완료 대상이 아니므로(U3 complete는 running·waiting_external만) 늦은 기록 경로에서만 받는다 —
+--   단계 uncertain·후속·outbox는 그대로. (2) 예산 상한 행이 없으면 BUDGET_LIMIT_MISSING으로 거절·쓰기 0(상한 행을 만들지 않음).
+--   (3) 적용 전 U4 보관 표의 정확한 집합·종류별 필수 칸·고정 기준·현재 지문과 review 함수 혼재를 검사하고, 적용 직후 U5가 만든 모든 객체
+--   (함수·명시 이름 제약 5·표 2·칸 5)의 지문을 기록한다 — 원복은 첫 변경 전에 그 집합이 양방향으로 정확히 같은지 대조한다.
 --   적용 전 확인(정확한 이전 객체 가드): U3 aif_w02_complete_step 정의 md5·소유자·권한이 고정 기준과 같고, U4 보관 표의 적용 직후 기록과 지금의
 --   덮어쓴 4함수·새 검수 함수 3개·제약이 정확히 같으며, U5 객체(칸·표·함수)가 아직 없을 것. 하나라도 다르면 AIF_W02_U5_PREREQ_*로 무변경 중단.
 --   적용 직후 U5 함수의 지문·소유자·권한을 aif_w02_u5_objects에 기록 — 원복은 그 기록과 지금이 같을 때만 진행한다.
@@ -30,8 +34,39 @@ begin
     raise exception 'AIF_W02_U5_PREREQ_DRIFT: aif_w02_complete_step' using errcode = 'P0001';
   end if;
   -- U4 적용 상태 그대로인지(보관 표의 적용 직후 기록과 대조)
-  if to_regclass('public.aif_w02_u4_overlay_backup') is null or (select count(*) from public.aif_w02_u4_overlay_backup) <> 8 then
+  if to_regclass('public.aif_w02_u4_overlay_backup') is null then
     raise exception 'AIF_W02_U5_PREREQ_MISSING: U4 overlay' using errcode = 'P0001';
+  end if;
+  -- U4 보관 표: 정확한 8개 (종류, 이름) 집합 + 종류별 필수/NULL 칸 + 고정 기준(이전 원문 md5·소유자·권한 표기)
+  if (select count(*) from public.aif_w02_u4_overlay_backup) <> 8
+     or exists (select k, n from (values
+         ('overlay_function', 'aif_w02_authorize_submit'), ('overlay_function', 'aif_w02_claim'), ('overlay_function', 'aif_w02_job_cancel'),
+         ('overlay_function', 'aif_w02_judge_followup'), ('new_function', 'aif_w02_review_enter'), ('new_function', 'aif_w02_review_pass'),
+         ('new_function', 'aif_w02_review_reject'), ('constraint', 'aif_followups_reason_check')) v(k, n)
+       except select object_kind, object_name from public.aif_w02_u4_overlay_backup) then
+    raise exception 'AIF_W02_U5_PREREQ_DRIFT: U4 backup set' using errcode = 'P0001';
+  end if;
+  if exists (
+    select 1 from public.aif_w02_u4_overlay_backup bk
+    left join (values
+      ('aif_w02_claim', '0d040b571367ba41e030ce3b47c77e99', '{postgres=X/postgres,service_role=X/postgres}'),
+      ('aif_w02_authorize_submit', 'c507b8d54f7a9f2ff5e4dfaaf04f7094', '{postgres=X/postgres,service_role=X/postgres}'),
+      ('aif_w02_judge_followup', '7d46ef77b739475322625b46ae08b1ba', '{postgres=X/postgres}'),
+      ('aif_w02_job_cancel', '483a2a515b95ea863f3abdf453709db0', '{postgres=X/postgres,service_role=X/postgres}'),
+      ('aif_followups_reason_check', '60134cb48733d9c68dc7101af501c2fd', null)) x(n, md5_prior, acl_prior) on x.n = bk.object_name
+    where case bk.object_kind
+      when 'overlay_function' then not (bk.definition is not null and md5(bk.definition) = bk.definition_md5 and bk.definition_md5 = x.md5_prior
+        and bk.owner_name is not distinct from 'postgres' and bk.acl is not distinct from x.acl_prior
+        and bk.applied_md5 is not null and bk.applied_owner is not distinct from 'postgres' and bk.applied_acl is not distinct from x.acl_prior)
+      when 'new_function' then not (bk.definition is null and bk.definition_md5 is null and bk.owner_name is null and bk.acl is null
+        and bk.applied_md5 is not null and bk.applied_owner is not distinct from 'postgres' and bk.applied_acl is not distinct from '{postgres=X/postgres,service_role=X/postgres}')
+      when 'constraint' then not (bk.definition is not null and md5(bk.definition) = bk.definition_md5 and bk.definition_md5 = x.md5_prior
+        and bk.owner_name is null and bk.acl is null and bk.applied_md5 is not null and bk.applied_owner is null and bk.applied_acl is null)
+      else true end) then
+    raise exception 'AIF_W02_U5_PREREQ_DRIFT: U4 backup row' using errcode = 'P0001';
+  end if;
+  if (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'aif\_w02\_review\_%') <> 3 then
+    raise exception 'AIF_W02_U5_PREREQ_DRIFT: U4 review functions mixed' using errcode = 'P0001';
   end if;
   for b in select * from public.aif_w02_u4_overlay_backup where object_kind in ('overlay_function', 'new_function') loop
     select count(*), min(p.oid::bigint)::oid into v_n, v_oid from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = b.object_name;
@@ -55,14 +90,17 @@ begin
 end $$;
 
 alter table public.aif_job_steps
-  add column late_outcome text check (late_outcome in ('succeeded')),
+  add column late_outcome text,
   add column late_asset_id uuid,
   add column late_recorded_at timestamptz,
+  add constraint aif_job_steps_late_outcome_value check (late_outcome in ('succeeded')),
   add constraint aif_job_steps_late_fields check ((late_outcome is null) = (late_asset_id is null) and (late_outcome is null) = (late_recorded_at is null));
 
 alter table public.aif_completion_evidence
-  add column server_cost numeric check (server_cost >= 0 and server_cost <= 1000000 and server_cost = round(server_cost, 4)),
-  add column server_currency char(3) check (server_currency ~ '^[A-Z]{3}$'),
+  add column server_cost numeric,
+  add column server_currency char(3),
+  add constraint aif_completion_evidence_server_cost_value check (server_cost >= 0 and server_cost <= 1000000 and server_cost = round(server_cost, 4)),
+  add constraint aif_completion_evidence_server_currency_value check (server_currency ~ '^[A-Z]{3}$'),
   add constraint aif_completion_evidence_server_cost_pair check ((server_cost is null) = (server_currency is null));
 
 create table public.aif_late_outcome_events (
@@ -81,10 +119,10 @@ alter table public.aif_late_outcome_events enable row level security;
 revoke all on public.aif_late_outcome_events from public, anon, authenticated, service_role;
 
 create table public.aif_w02_u5_objects (
-  object_name text primary key,
-  applied_md5 text not null,
-  applied_owner text not null,
-  applied_acl text
+  object_kind text not null check (object_kind in ('function', 'constraint', 'table', 'column')),
+  object_name text not null,
+  fingerprint text not null,
+  primary key (object_kind, object_name)
 );
 alter table public.aif_w02_u5_objects enable row level security;
 revoke all on public.aif_w02_u5_objects from public, anon, authenticated, service_role;
@@ -120,7 +158,9 @@ begin
   -- 정상 반영 조건이면 늦은 기록이 아니다(U3 complete가 맡는다)
   select max(attempt) into v_latest from public.aif_job_steps where job_id = j.id and step_key = s.step_key;
   v_gate := public.aif_w02_gate(m, j);
-  if s.attempt = v_latest and j.cancel_requested_at is null and j.review_state is distinct from 'rejected' and v_gate is null and s.hold_reason is null then
+  -- 정상 완료 대상 = U3 complete가 받는 상태(running·waiting_external)이면서 정상 반영 조건. 최신 uncertain은 여기서만 받는다(A2).
+  if s.status in ('running', 'waiting_external') and s.attempt = v_latest and j.cancel_requested_at is null
+     and j.review_state is distinct from 'rejected' and v_gate is null and s.hold_reason is null then
     return jsonb_build_object('ok', false, 'code', 'NORMAL_PATH_REQUIRED');
   end if;
   if ev.server_cost is not null and ev.server_currency is distinct from j.currency then
@@ -136,6 +176,7 @@ begin
   end if;
   -- 비용(예산 상한 행 잠금 안, budget_day 불변)
   perform 1 from public.aif_budget_limits where user_id = p_user for update;
+  if not found then return jsonb_build_object('ok', false, 'code', 'BUDGET_LIMIT_MISSING'); end if;
   select * into e from public.aif_budget_entries where step_id = s.id and attempt = s.attempt for update;
   if e.id is null then return jsonb_build_object('ok', false, 'code', 'COST_ENTRY_MISSING'); end if;
   if e.cost_status in ('reserved', 'estimated') then
@@ -159,7 +200,24 @@ end $$;
 revoke all on function public.aif_w02_record_late_outcome(uuid, uuid, integer) from public, anon, authenticated;
 grant execute on function public.aif_w02_record_late_outcome(uuid, uuid, integer) to service_role;
 
--- 적용 직후 기록
-insert into public.aif_w02_u5_objects (object_name, applied_md5, applied_owner, applied_acl)
-  select p.proname, md5(pg_get_functiondef(p.oid)), pg_get_userbyid(p.proowner), p.proacl::text
-  from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'aif_w02_record_late_outcome';
+-- 적용 직후 기록(A2): U5가 만든 모든 객체의 지문 — 원복이 같은 질의로 다시 계산해 양방향 대조한다
+insert into public.aif_w02_u5_objects (object_kind, object_name, fingerprint)
+select 'function', p.proname::text, md5(pg_get_functiondef(p.oid)) || '|' || pg_get_userbyid(p.proowner) || '|' || coalesce(p.proacl::text, '-')
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'aif_w02_record_late_outcome'
+union all
+select 'constraint', c.conrelid::regclass::text || '.' || c.conname, md5(pg_get_constraintdef(c.oid))
+  from pg_constraint c where c.conrelid in ('public.aif_job_steps'::regclass, 'public.aif_completion_evidence'::regclass)
+  and c.conname in ('aif_job_steps_late_outcome_value', 'aif_job_steps_late_fields', 'aif_completion_evidence_server_cost_value',
+                    'aif_completion_evidence_server_currency_value', 'aif_completion_evidence_server_cost_pair')
+union all
+select 'table', c.relname::text, md5(coalesce(c.relacl::text, '-') || '|' || c.relrowsecurity::text || '|' || pg_get_userbyid(c.relowner)
+    || '|' || (select string_agg(a.attname || ':' || format_type(a.atttypid, a.atttypmod) || ':' || a.attnotnull::text, ',' order by a.attnum) from pg_attribute a where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped)
+    || '|' || (select coalesce(string_agg(x.conname || ':' || pg_get_constraintdef(x.oid), ',' order by x.conname), '-') from pg_constraint x where x.conrelid = c.oid)
+    || '|' || (select count(*)::text from pg_policies pl where pl.schemaname = 'public' and pl.tablename = c.relname)
+    || '|' || (select count(*)::text from pg_trigger tg where tg.tgrelid = c.oid and not tg.tgisinternal))
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname in ('aif_late_outcome_events', 'aif_w02_u5_objects')
+union all
+select 'column', a.attrelid::regclass::text || '.' || a.attname, format_type(a.atttypid, a.atttypmod) || ':' || a.attnotnull::text
+  from pg_attribute a where not a.attisdropped and (
+    (a.attrelid = 'public.aif_job_steps'::regclass and a.attname in ('late_outcome', 'late_asset_id', 'late_recorded_at'))
+    or (a.attrelid = 'public.aif_completion_evidence'::regclass and a.attname in ('server_cost', 'server_currency')));

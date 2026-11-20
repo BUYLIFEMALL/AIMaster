@@ -185,7 +185,7 @@ test("적용 전: U5 원복은 「적용돼 있지 않다」며 멈춘다", SKIP
   assert.equal(shape(), PRE_U5);
 });
 
-test("정확한 이전 객체 가드: U3 완료 함수 정의·권한, U4 덮어쓴 함수·새 함수·제약 중 하나라도 적용 직후 기록과 다르면 무변경 중단", SKIP, () => {
+test("정확한 이전 객체 가드: U3 완료 함수 정의·권한, U4 덮어쓴 함수·새 함수·제약, U4 보관 표 집합·필수 칸·review 함수 혼재 중 하나라도 다르면 무변경 중단", SKIP, () => {
   const cases = [
     [`do $d$ begin execute replace(pg_get_functiondef('public.aif_w02_complete_step'::regproc), 'EVIDENCE_MISSING', 'EVIDENCE_MISSING2'); end $d$;`, /AIF_W02_U5_PREREQ_DRIFT: aif_w02_complete_step/],
     [`grant execute on function public.aif_w02_complete_step(uuid, uuid, integer, bigint) to authenticated;`, /AIF_W02_U5_PREREQ_DRIFT: aif_w02_complete_step/],
@@ -193,6 +193,14 @@ test("정확한 이전 객체 가드: U3 완료 함수 정의·권한, U4 덮어
     [`grant execute on function public.aif_w02_review_pass(uuid, uuid) to anon;`, /AIF_W02_U5_PREREQ_DRIFT: aif_w02_review_pass/],
     [`alter table public.aif_followups drop constraint aif_followups_reason_check; alter table public.aif_followups add constraint aif_followups_reason_check check (true);`, /AIF_W02_U5_PREREQ_DRIFT: aif_followups_reason_check/],
     [`alter table public.aif_job_steps add column late_outcome text;`, /U5 objects already exist/],
+    // A2: U4 보관 표 자체의 집합·필수 칸·혼재
+    [`delete from public.aif_w02_u4_overlay_backup where object_name = 'aif_w02_review_reject';`, /U4 backup set/],
+    [`update public.aif_w02_u4_overlay_backup set object_name = 'aif_w02_review_other' where object_name = 'aif_w02_review_reject';`, /U4 backup set/],
+    [`update public.aif_w02_u4_overlay_backup set definition = null where object_name = 'aif_w02_claim';`, /U4 backup row/],
+    [`update public.aif_w02_u4_overlay_backup set acl = '{postgres=X/postgres}' where object_name = 'aif_w02_job_cancel';`, /U4 backup row/],
+    [`update public.aif_w02_u4_overlay_backup set owner_name = 'postgres' where object_name = 'aif_w02_review_enter';`, /U4 backup row/],
+    [`update public.aif_w02_u4_overlay_backup set applied_md5 = null where object_kind = 'constraint';`, /U4 backup row/],
+    [`create function public.aif_w02_review_extra() returns int language sql as 'select 1';`, /U4 review functions mixed/],
   ];
   for (const [sql, re] of cases) {
     const r = run(`begin;\n${sql}\n${CANDIDATE}\ncommit;`);
@@ -201,10 +209,11 @@ test("정확한 이전 객체 가드: U3 완료 함수 정의·권한, U4 덮어
   assert.equal(shape(), PRE_U5);
 });
 
-test("적용: 한 트랜잭션으로 성공 — 새 함수 service_role만·기록 1행, 새 표 RLS 켬·API 권한 0, 서버 비용 칸은 정확한 정밀도·통화 모양·쌍만 허용", SKIP, () => {
+test("적용: 한 트랜잭션으로 성공 — 새 함수 service_role만, U5 객체 지문 기록 13개(함수 1·제약 5·표 2·칸 5), 새 표 RLS 켬·API 권한 0, 서버 비용 칸은 정확한 정밀도·통화 모양·쌍만 허용", SKIP, () => {
   q(`begin;\n${CANDIDATE}\ncommit;`);
   assert.equal(q(`select has_function_privilege('anon', 'public.aif_w02_record_late_outcome(uuid,uuid,integer)', 'execute') || ':' || has_function_privilege('authenticated', 'public.aif_w02_record_late_outcome(uuid,uuid,integer)', 'execute') || ':' || has_function_privilege('service_role', 'public.aif_w02_record_late_outcome(uuid,uuid,integer)', 'execute');`), "false:false:true");
-  assert.equal(q(`select count(*) || ':' || bool_and(applied_md5 = md5(pg_get_functiondef('public.aif_w02_record_late_outcome'::regproc))) from public.aif_w02_u5_objects;`), "1:true");
+  assert.equal(q(`select string_agg(object_kind || '=' || n, ',' order by object_kind) from (select object_kind, count(*) n from public.aif_w02_u5_objects group by object_kind) x;`), "column=5,constraint=5,function=1,table=2");
+  assert.equal(q(`select fingerprint like md5(pg_get_functiondef('public.aif_w02_record_late_outcome'::regproc)) || '|postgres|%' from public.aif_w02_u5_objects where object_kind = 'function';`), "t");
   assert.equal(q(`select count(*) from unnest(array['anon','authenticated','service_role']) r, unnest(array['public.aif_late_outcome_events','public.aif_w02_u5_objects']) t where has_table_privilege(r, t, 'select') or has_table_privilege(r, t, 'insert');`), "0");
   assert.equal(q(`select string_agg(relname || ':' || relrowsecurity, ',' order by relname) from pg_class where relname in ('aif_late_outcome_events','aif_w02_u5_objects');`), "aif_late_outcome_events:true,aif_w02_u5_objects:true");
   const m = newMember(), c = authorizedStep(m), a = readyAsset(m);
@@ -292,16 +301,56 @@ test("회수 자산·근거 검사(무변경): W01 만료 자산·남의 자산�
     assert.equal(stepRow(c.step), "running|-|false|-"); }
 });
 
-test("원자성: 기록 표 삽입 실패·예약 행 갱신 실패 → 단계·근거·비용 전부 그대로, 실패 제거 뒤 정상", SKIP, () => {
-  const m = newMember(), c = authorizedStep(m); mint(c, m, readyAsset(m).id, { cost: "3", cur: "XTS" }); call("job_cancel", `'${m}', '${c.job}'`);
-  q(`create function public.qa_boom() returns trigger language plpgsql as $f$ begin raise exception 'QA_BOOM'; end $f$;
-     create trigger qa_boom_steps before update of late_outcome on public.aif_job_steps for each row execute function public.qa_boom();`);
+test("원자성(실패 주입 4곳): 예약 행 갱신·충돌 기록 삽입·회수 자리 갱신·근거 소비 중 어디서 실패해도 단계·근거·비용·기록 전부 그대로, 실패 제거 뒤 정상", SKIP, () => {
+  q(`create function public.qa_boom() returns trigger language plpgsql as $f$ begin raise exception 'QA_BOOM'; end $f$;`);
+  const points = [
+    ["예약 행 갱신", `before update on public.aif_budget_entries`, "aif_budget_entries", "reserved"],
+    ["충돌 기록 삽입", `before insert on public.aif_late_outcome_events`, "aif_late_outcome_events", "released"],
+    ["회수 자리 갱신", `before update of late_outcome on public.aif_job_steps`, "aif_job_steps", "reserved"],
+    ["근거 소비", `before update of consumed_at on public.aif_completion_evidence`, "aif_completion_evidence", "reserved"],
+  ];
+  for (const [label, on, table, costState] of points) {
+    const m = newMember(), c = authorizedStep(m); mint(c, m, readyAsset(m).id, { cost: "3", cur: "XTS" }); call("job_cancel", `'${m}', '${c.job}'`);
+    if (costState === "released") q(`update public.aif_budget_entries set cost_status = 'released', release_reason = 'local_no_send', released_at = now() where step_id = '${c.step}';`);
+    q(`create trigger qa_boom_t ${on} for each row execute function public.qa_boom();`);
+    const before = ledger(), e0 = entry(c.step), s0 = stepRow(c.step);
+    const ev0 = q(`select coalesce(consumed_at::text, '-') from public.aif_completion_evidence where step_id = '${c.step}';`);
+    const r = run(`set role service_role;\nselect public.aif_w02_record_late_outcome('${m}', '${c.step}', 1);`);
+    assert.equal(r.ok, false, label); assert.match(errOf(r), /QA_BOOM/, label);
+    assert.equal(ledger(), before, label); assert.equal(entry(c.step), e0, label); assert.equal(stepRow(c.step), s0, label);
+    assert.equal(q(`select coalesce(consumed_at::text, '-') from public.aif_completion_evidence where step_id = '${c.step}';`), ev0, label);
+    q(`drop trigger qa_boom_t on public.${table};`);
+    assert.equal(late(m, c).ok, true, label);
+  }
+  q(`drop function public.qa_boom();`);
+});
+
+test("최신 uncertain(A2): 송신 허가 뒤 임대 만료로 uncertain인 최신 시도는 U3 완료 대상이 아님(STATE_NOT_COMPLETABLE) → 결합 근거가 있으면 늦은 기록만, 단계 uncertain·후속·outbox 그대로 / 근거 없으면 쓰기 0", SKIP, () => {
+  const mk = () => { const m = newMember(), c = authorizedStep(m);
+    q(`update public.aif_job_steps set lease_until = now() - interval '1 second' where id = '${c.step}';`);
+    assert.equal(call("expire_lease", `'${m}', '${c.step}'`).status, "uncertain"); return [m, c]; };
+  const [m, c] = mk(); mint(c, m, readyAsset(m).id, { cost: "1.5", cur: "XTS" });
+  assert.equal(complete(m, c).code, "STATE_NOT_COMPLETABLE");
+  const r = late(m, c);
+  assert.equal(r.ok, true); assert.equal(r.cost_status, "estimated");
+  assert.equal(stepRow(c.step), "uncertain|succeeded|true|-"); assert.equal(followups(c.job), "0/0");
+  assert.match(entry(c.step), /^estimated:1\.5000:/);
+  const [m2, d] = mk();
+  const before = ledger();
+  assert.equal(late(m2, d).code, "EVIDENCE_MISSING");
+  assert.equal(ledger(), before); assert.equal(stepRow(d.step), "uncertain|-|false|-");
+  // 정상 조건의 running은 그대로 정상 완료 몫
+  const m3 = newMember(), e = authorizedStep(m3); mint(e, m3, readyAsset(m3).id);
+  assert.equal(late(m3, e).code, "NORMAL_PATH_REQUIRED");
+});
+
+test("예산 상한 행 없음(A2): 고정 코드 BUDGET_LIMIT_MISSING·쓰기 0(회수 자리·근거 소비·비용·기록 모두), 상한 행을 만들지 않음", SKIP, () => {
+  const m = newMember(), c = authorizedStep(m); mint(c, m, readyAsset(m).id, { cost: "2", cur: "XTS" }); call("job_cancel", `'${m}', '${c.job}'`);
+  q(`delete from public.aif_budget_limits where user_id = '${m}';`);
   const before = ledger(), e0 = entry(c.step);
-  const r = run(`set role service_role;\nselect public.aif_w02_record_late_outcome('${m}', '${c.step}', 1);`);
-  assert.equal(r.ok, false); assert.match(errOf(r), /QA_BOOM/);
-  assert.equal(ledger(), before); assert.equal(entry(c.step), e0);
-  q(`drop trigger qa_boom_steps on public.aif_job_steps; drop function public.qa_boom();`);
-  assert.equal(late(m, c).ok, true); assert.match(entry(c.step), /^estimated:3\.0000:/);
+  assert.equal(late(m, c).code, "BUDGET_LIMIT_MISSING");
+  assert.equal(ledger(), before); assert.equal(entry(c.step), e0); assert.equal(stepRow(c.step), "running|-|false|-");
+  assert.equal(q(`select (select count(*) from public.aif_budget_limits where user_id = '${m}') || ':' || (select count(*) from public.aif_completion_evidence where step_id = '${c.step}' and consumed_at is null);`), "0:1");
 });
 
 // ── 두 연결 ──
@@ -368,8 +417,16 @@ test("U5 원복: 잔존 상태 거절 / 트랜잭션 밖 거절 / 실행 중 기
        or id in (select s.job_id from public.aif_late_outcome_events e join public.aif_job_steps s on s.id = e.step_id);`);
   for (const [sql, re] of [
     [`grant execute on function public.aif_w02_record_late_outcome(uuid, uuid, integer) to authenticated;`, /applied state drift/],
-    [`create function public.aif_w02_record_late_outcome(p int) returns int language sql as 'select 1';`, /object count drift/],
-    [`update public.aif_w02_u5_objects set applied_acl = null;`, /object record invalid/],
+    [`create function public.aif_w02_record_late_outcome(p int) returns int language sql as 'select 1';`, /applied state drift/],
+    [`do $d$ begin execute replace(pg_get_functiondef('public.aif_w02_record_late_outcome'::regproc), 'COST_ENTRY_MISSING', 'COST_ENTRY_MISSING2'); end $d$;`, /applied state drift/],
+    [`alter table public.aif_job_steps drop constraint aif_job_steps_late_fields; alter table public.aif_job_steps add constraint aif_job_steps_late_fields check (true);`, /applied state drift/],
+    [`alter table public.aif_completion_evidence drop constraint aif_completion_evidence_server_cost_value;`, /applied state drift/],
+    [`alter table public.aif_late_outcome_events add column extra int;`, /applied state drift/],
+    [`grant select on public.aif_late_outcome_events to authenticated;`, /applied state drift/],
+    [`create policy qa_p on public.aif_late_outcome_events for select using (true);`, /applied state drift/],
+    [`alter table public.aif_job_steps alter column late_outcome type varchar(20);`, /applied state drift/],
+    [`delete from public.aif_w02_u5_objects where object_kind = 'column' and object_name like '%late_asset_id';`, /object record invalid/],
+    [`update public.aif_w02_u5_objects set fingerprint = 'x' where object_kind = 'table' and object_name = 'aif_late_outcome_events';`, /applied state drift/],
   ]) {
     const x = await runQuiet(`begin;\n${sql}\n${ROLLBACK}\ncommit;`);
     assert.equal(x.ok, false, sql); assert.match(errOf(x), re);
