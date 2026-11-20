@@ -8,7 +8,7 @@ import { records } from '../../lib/store/records.ts';
 import { useSession } from '../../lib/store/session.ts';
 import { t } from '../shell/i18n.ts';
 import {
-  BLOCK_MESSAGE, commitBlocker, defaultTimeZone, guessMapping, lectureTableFromResponse, REPREVIEW_CODES, RESULT_LABEL, reasonLabel, requestSignature, rowChanges, timeZoneOptions,
+  BLOCK_MESSAGE, commitBlocker, defaultTimeZone, guessMapping, lectureTableFromSettings, ownSettingsFromResponse, REPREVIEW_CODES, RESULT_LABEL, reasonLabel, requestSignature, rowChanges, timeZoneOptions,
   type LectureJudged, type LectureRequest, type LectureTarget,
 } from './lectureImportModel.ts';
 import '../page/dialogs.css';
@@ -72,8 +72,11 @@ export function LectureImport({ file, header, spaceId, existingTableId, onCancel
     try {
       if (userId) {
         const res = await api<{ recordMap?: unknown }>('fetchRecords', { requests: [{ pointer: { table: 'user_settings', id: userId }, version: -1 }] });
-        id = lectureTableFromResponse(res?.recordMap, userId, spaceId);
-        records.mergeRecordMap(res?.recordMap as any); // 화면 캐시도 최신으로(판단에는 쓰지 않음)
+        const own = ownSettingsFromResponse(res?.recordMap, userId);
+        id = lectureTableFromSettings(own?.value, userId, spaceId);
+        // A4: 응답 전체를 캐시에 병합하지 않는다 — 본인 키·값 id·이 공간 표가 모두 확인된 설정 레코드 한 건만(다시 열 때 바로 그 표로).
+        // 어긋난 응답·다른 버킷·다른 회원 값은 캐시에 넣지 않는다.
+        if (id && own) records.mergeServer('user_settings', userId, own.value as any, own.role as any);
       }
     } catch {
       id = undefined;

@@ -466,8 +466,11 @@ describe('강의 일정 가져오기 화면(jsdom)', () => {
       records.mergeServer('user_settings', 'u1', { id: 'u1', version: settingsVersion++, settings: { aww_lecture_schedule_db: { s1: 'tbl-cache' } } } as any, 'editor');
     });
     expect(records.get<any>('user_settings', 'u1').settings.aww_lecture_schedule_db.s1).toBe('tbl-cache');
+    const cached = records.get('user_settings', 'u1');
     await click(btn('lecture-commit-btn'));
     await waitFor(() => $('[data-testid="lecture-blocker"]')?.getAttribute('data-reason') === 'target_unknown', '새로 고침 안내');
+    expect(records.get('user_settings', 'u1')).toBe(cached); // A4: 확인 안 된 응답은 캐시도 바꾸지 않는다
+    expect(records.get('user_settings', 'u2')).toBeUndefined();
     expect(calls.filter((c) => c.name === 'previewLectureImport' || c.name === 'commitLectureImport').every((c) => c.params.target.kind === 'new')).toBe(true);
     expect(btn('lecture-commit-btn').disabled).toBe(true);
     expect(btn('lecture-preview-btn').disabled).toBe(true);
@@ -500,5 +503,108 @@ describe('강의 일정 가져오기 화면(jsdom)', () => {
     });
     await waitFor(() => !!$('.nc-csv-mapping'), 'CSV 열 지정');
     expect($('[data-testid="lecture-import"]')).toBeNull();
+  });
+
+  /** 같은 패널에서 강의 일정 화면을 취소하고 타일로 다시 연다(재열기) */
+  async function reopenLecture() {
+    await click([...host.querySelectorAll('.nc-lecture-import button')].find((b) => !b.getAttribute('data-testid')) ?? null);
+    expect($('[data-testid="lecture-import"]')).toBeNull();
+    await click($('[data-source="lecture"]'));
+    await tick();
+    const input = $('input[type=file]') as HTMLInputElement;
+    Object.defineProperty(input, 'files', { value: [lectureCsv()], configurable: true });
+    await act(async () => {
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await waitFor(() => !!$('[data-testid="lecture-import"]'), '강의 일정 화면 재열기');
+  }
+  const settingsEntry = (value: Record<string, unknown>) => ({ value: { value, role: 'editor' } });
+  const junkBlock = { junk: { value: { value: { id: 'junk', version: 1, type: 'page' }, role: 'editor' } } };
+
+  it('A4 잘못된 응답(u1 버킷에 u2 값 + 다른 버킷): 복구 차단, 캐시 그대로, 다시 열어도 그 표로 미리보기·저장 0', async () => {
+    const { ApiError } = (await import('../../src/litpage/web/lib/api.ts')) as any;
+    const { records } = await import('../../src/litpage/web/lib/store/records.ts');
+    answer = (name) => {
+      if (name === 'previewCsv') return csvPreview;
+      if (name === 'previewLectureImport') return previewOk();
+      if (name === 'fetchRecords')
+        return {
+          recordMap: {
+            __version__: 3,
+            user_settings: {
+              u1: settingsEntry({ id: 'u2', version: settingsVersion++, settings: { aww_lecture_schedule_db: { s1: 'tbl-u2' } } }),
+              u2: settingsEntry({ id: 'u2', version: settingsVersion++, settings: { aww_lecture_schedule_db: { s1: 'tbl-u2' } } }),
+            },
+            block: junkBlock,
+          },
+        };
+      throw new ApiError('이미 강의 일정 표가 있습니다.', 409, { code: 'table_exists' });
+    };
+    await openLecture(); // 정상 캐시: u1 본인 설정(표 없음)
+    const before = records.get<any>('user_settings', 'u1');
+    expect(before.id).toBe('u1');
+    await doPreview();
+    await click(btn('lecture-commit-btn'));
+    await waitFor(() => $('[data-testid="lecture-blocker"]')?.getAttribute('data-reason') === 'target_unknown', '새로 고침 안내');
+    expect(records.get('user_settings', 'u1')).toBe(before); // 캐시 무변경
+    expect(records.get('user_settings', 'u2')).toBeUndefined();
+    expect(records.get('block', 'junk')).toBeUndefined();
+    await reopenLecture();
+    expect($('[data-testid="lecture-blocker"]')).toBeNull();
+    await doPreview();
+    expect(last('previewLectureImport').target).toEqual({ kind: 'new' });
+    expect(calls.some((c) => c.name !== 'fetchRecords' && JSON.stringify(c.params ?? {}).includes('tbl-u2'))).toBe(false);
+  });
+
+  it('A4 정상 복구: 응답에 다른 버킷이 섞여도 확인된 본인 설정 한 건만 캐시에 — 다시 열면 바로 그 표로', async () => {
+    const { ApiError } = (await import('../../src/litpage/web/lib/api.ts')) as any;
+    const { records } = await import('../../src/litpage/web/lib/store/records.ts');
+    answer = (name, params) => {
+      if (name === 'previewCsv') return csvPreview;
+      if (name === 'previewLectureImport') return previewOk();
+      if (name === 'fetchRecords')
+        return {
+          recordMap: {
+            __version__: 3,
+            user_settings: {
+              u1: settingsEntry({ id: 'u1', version: settingsVersion++, settings: { aww_lecture_schedule_db: { s1: 'tbl-b' } } }),
+              u2: settingsEntry({ id: 'u2', version: settingsVersion++, settings: {} }),
+            },
+            block: junkBlock,
+          },
+        };
+      if (params.target.kind === 'new') throw new ApiError('이미 강의 일정 표가 있습니다.', 409, { code: 'table_exists' });
+      return committed({ written: { rows: 1, tableId: params.target.blockId, createdTable: false } });
+    };
+    await openLecture();
+    await doPreview();
+    await click(btn('lecture-commit-btn'));
+    await waitFor(() => !!$('[data-testid="lecture-target-note"]'), '대상 전환 안내');
+    expect(records.get<any>('user_settings', 'u1').settings.aww_lecture_schedule_db).toEqual({ s1: 'tbl-b' });
+    expect(records.get('user_settings', 'u2')).toBeUndefined();
+    expect(records.get('block', 'junk')).toBeUndefined();
+    await reopenLecture();
+    await doPreview();
+    expect(last('previewLectureImport').target).toEqual({ kind: 'table', blockId: 'tbl-b' });
+  });
+
+  it('A4 패널 첫 표시: 캐시의 본인 키 아래 값 id가 다른 회원이면 그 표를 쓰지 않고 새 표로 연다', async () => {
+    const { records } = await import('../../src/litpage/web/lib/store/records.ts');
+    records.mergeServer('user_settings', 'u1', { id: 'u2', version: settingsVersion++, settings: { aww_lecture_schedule_db: { s1: 'tbl-u2' } } } as any, 'editor');
+    await openLecture({ keepSettings: true });
+    await doPreview();
+    expect(last('previewLectureImport').target).toEqual({ kind: 'new' });
+  });
+
+  it('A4 패널 첫 표시: 본인 설정에 다른 공간 표만 있으면 새 표로, 이 공간 표가 있으면 그 표로 연다', async () => {
+    const { records } = await import('../../src/litpage/web/lib/store/records.ts');
+    records.mergeServer('user_settings', 'u1', { id: 'u1', version: settingsVersion++, settings: { aww_lecture_schedule_db: { s2: 'tbl-s2' } } } as any, 'editor');
+    await openLecture({ keepSettings: true });
+    await doPreview();
+    expect(last('previewLectureImport').target).toEqual({ kind: 'new' });
+    records.mergeServer('user_settings', 'u1', { id: 'u1', version: settingsVersion++, settings: { aww_lecture_schedule_db: { s1: 'tbl-s1', s2: 'tbl-s2' } } } as any, 'editor');
+    await reopenLecture();
+    await doPreview();
+    expect(last('previewLectureImport').target).toEqual({ kind: 'table', blockId: 'tbl-s1' });
   });
 });

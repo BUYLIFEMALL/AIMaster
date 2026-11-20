@@ -3,7 +3,7 @@
 // DB·서버·화면을 쓰지 않는다.
 import { describe, expect, it } from 'vitest';
 import {
-  BLOCK_MESSAGE, commitBlocker, defaultTimeZone, guessMapping, lectureTableFromResponse, lectureTableIdFor, reasonLabel, REASON_LABEL, requestSignature, rowChanges, timeZoneOptions,
+  BLOCK_MESSAGE, commitBlocker, defaultTimeZone, guessMapping, lectureTableFromResponse, lectureTableFromSettings, lectureTableIdFor, ownSettingsFromResponse, reasonLabel, REASON_LABEL, requestSignature, rowChanges, timeZoneOptions,
   type LectureJudged, type LectureRequest,
 } from '../../src/litpage/web/features/import/lectureImportModel.ts';
 
@@ -86,6 +86,14 @@ describe('시간대·열·설정', () => {
     expect(lectureTableFromResponse(undefined, 'u1', 's1')).toBeUndefined();
     expect(lectureTableFromResponse(rm('u1', mine), null, 's1')).toBeUndefined();
     expect(lectureTableFromResponse({ user_settings: { u1: null } }, 'u1', 's1')).toBeUndefined();
+    // A4: 캐시에 넣을 레코드 한 건과 역할, 캐시 레코드의 주인 확인
+    expect(ownSettingsFromResponse(rm('u1', mine), 'u1')).toEqual({ value: mine, role: 'editor' });
+    expect(ownSettingsFromResponse({ user_settings: { u1: { value: mine } } }, 'u1')).toEqual({ value: mine, role: 'reader' });
+    expect(ownSettingsFromResponse(rm('u1', { ...mine, id: 'u2' }), 'u1')).toBeUndefined();
+    expect(lectureTableFromSettings(mine, 'u1', 's1')).toBe('t1');
+    expect(lectureTableFromSettings({ ...mine, id: 'u2' }, 'u1', 's1')).toBeUndefined();
+    expect(lectureTableFromSettings(mine, 'u1', 's9')).toBeUndefined();
+    expect(lectureTableFromSettings(undefined, 'u1', 's1')).toBeUndefined();
   });
   it('회원 설정의 공간별 표 id만 읽는다', () => {
     const s = { aww_lecture_schedule_db: { s1: 'b1', s2: 5 } };

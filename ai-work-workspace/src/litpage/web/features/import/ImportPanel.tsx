@@ -16,7 +16,7 @@ import { openPage } from '../../lib/router.ts';
 import { t, tx } from '../shell/i18n.ts';
 import { CsvMapping, type CsvPreview } from './CsvMapping.tsx';
 import { LectureImport } from './LectureImport.tsx';
-import { lectureTableIdFor } from './lectureImportModel.ts';
+import { lectureTableFromSettings } from './lectureImportModel.ts';
 import '../templates/icons.tsx';
 import './import.css';
 
@@ -353,7 +353,7 @@ export function ImportPanel({ onDone, parentPageId, afterBlockId, initialKind }:
                   file={status.file}
                   header={status.header}
                   spaceId={spaceId ?? ''}
-                  existingTableId={lectureTableIdFor(records.get<any>('user_settings', userId)?.settings, spaceId)}
+                  existingTableId={lectureTableFromSettings(records.get<any>('user_settings', userId), userId, spaceId)}
                   onCancel={() => setStatus({ state: 'idle' })}
                   onOpenTable={(id) => {
                     onDone?.();

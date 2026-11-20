@@ -157,13 +157,24 @@ export function guessMapping(header: string[]): { title: string; date: string } 
  * 응답 해석은 기존 경로와 같다: 포인터가 버킷에 실제로 있는지(importPending.loadImportPending), 값 꺼내기 `v?.value ?? v`(records.mergeRecordMap).
  */
 export function lectureTableFromResponse(recordMap: unknown, userId: string | null | undefined, spaceId: string | null | undefined): string | undefined {
+  return lectureTableFromSettings(ownSettingsFromResponse(recordMap, userId)?.value, userId, spaceId);
+}
+
+/** 응답에 실린 본인 user_settings 레코드 한 건(키도 값 id도 본인) — 없거나 어긋나면 undefined. 역할은 records.mergeRecordMap과 같게 기본 reader */
+export function ownSettingsFromResponse(recordMap: unknown, userId: string | null | undefined): { value: Record<string, any>; role: string } | undefined {
   if (!userId || !recordMap || typeof recordMap !== 'object') return undefined;
   const bucket = (recordMap as Record<string, unknown>).user_settings;
   if (!bucket || typeof bucket !== 'object' || !Object.prototype.hasOwnProperty.call(bucket, userId)) return undefined;
   const v = ((bucket as Record<string, any>)[userId] as any)?.value;
   const value = v?.value ?? v;
   if (!value || typeof value !== 'object' || value.id !== userId) return undefined;
-  return lectureTableIdFor(value.settings, spaceId);
+  return { value, role: typeof v?.role === 'string' ? v.role : 'reader' };
+}
+
+/** 설정 레코드(캐시든 응답이든)가 본인 것일 때만 이 공간 표 id — 패널 첫 표시도 이것으로(A4: 값 id·현재 공간 확인) */
+export function lectureTableFromSettings(record: unknown, userId: string | null | undefined, spaceId: string | null | undefined): string | undefined {
+  if (!userId || !record || typeof record !== 'object' || (record as any).id !== userId) return undefined;
+  return lectureTableIdFor((record as any).settings, spaceId);
 }
 
 /** 회원 설정에 적힌 이 공간의 강의 일정 표 id(서버가 저장 때 `aww_lecture_schedule_db` 아래 공간별로 적는다) */
