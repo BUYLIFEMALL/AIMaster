@@ -62,6 +62,7 @@ const admin = {
           const ids = q.filters.find((f) => f[0] === 'in')[2];
           if (state.checkError) return Promise.resolve({ data: null, error: { message: 'boom' } }).then(res, rej);
           const data = state.checkData ? state.checkData(ids) : state.profiles.filter((p) => ids.includes(p.id)).map((p) => ({ id: p.id, retention_exempt: p.retention_exempt }));
+          if (state.afterCheck) state.afterCheck(); // 재확인 응답 직후(삭제 전)에 일어나는 변경 재현용
           return Promise.resolve({ data, error: null }).then(res, rej);
         } catch (e) { return Promise.reject(e).then(res, rej); }
       },
@@ -268,4 +269,19 @@ test('마이그레이션: 일반 회원 join·cutoff·id 순·limit 상한, 반�
   assert.match(sql, /grant execute on function public\.web_crawler_purge_candidates\(timestamptz, integer\) to service_role/);
   const body = sql.replace(/--.*$/gm, '');
   assert.doesNotMatch(body, /\b(delete|update|insert|drop|truncate)\b/i, '함수는 읽기만');
+});
+
+test('한계 고정(나안 전까지): 재확인 응답 직후·삭제 전에 회원이 예외로 바뀌면 이미 정해진 작업은 지워진다', async () => {
+  // 실제 원인 후보: 저장 구독 결제 웹훅·관리자 요금제 변경이 member_storage_refresh_exempt로 retention_exempt를 바꾸는 순간이 03:17 크론과 겹칠 때.
+  // 이 시험은 현재 동작(경쟁 창 안의 변경은 반영 못 함)을 문서화한다 — 해소는 DB 한 문장 안에서 판정·삭제하는 나안.
+  state = {
+    profiles: [prof('member', false)],
+    jobs: [job('m1', 'member', OLD)],
+    afterCheck: () => { state.profiles[0].retention_exempt = true; },
+  };
+  const res = await run();
+  assert.equal(res.status, 200);
+  assert.deepEqual(calls.deleted, [U('m1')], '경쟁 창 안의 예외 전환은 반영되지 않음(알려진 한계)');
+  assert.deepEqual(calls.removed, [P('member', 'm1')]);
+  assert.equal(state.profiles[0].retention_exempt, true);
 });
