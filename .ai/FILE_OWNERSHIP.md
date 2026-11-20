@@ -586,3 +586,5 @@ MOV-GIF-V134-DEPLOY CC-MOVIE-01 해제: v1.34 dpl_8V2R6kb81x29Qhn5YcGZ4qvLNZoE R
 MOV-ONESTOP-HANDOFF-UNICODE 검수 기록 CC-MOVIE-01: shorts-onestop-studio/docs/IMPROVEMENTS.md 한 줄(맥미니 A2 통과).
 MOV-ONESTOP-HANDOFF-UNICODE 검수 기록 CC-MOVIE-01 해제.
 MOV-GIF-RENDERER-REINIT CC-MOVIE-01: Master 승인 msg_a31ecf35fa2f. video-to-gif/local-renderer/host/host.ps1·host.pl(GIF 입력 경로 -reinit_filter 0만), local-renderer/test/(시험 추가). ZIP·버전·배포 없음.
+
+WS-COLLABPOLL-LOCAL-MEASURE A2 점유 해제 CC-WORKSPACE-01: 측정 시험 커밋 · IMPROVEMENTS c5eaabb5c(미리보기 A2 Mac 국소 PASS 기록). 제품 코드 무변경. Master 검수 대기.
