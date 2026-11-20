@@ -4,6 +4,16 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "RE-REAL-V162-NEWS-LIVE-READ",
+      "owner": "CC-REALTY-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "done",
+      "delivery": "v162_news_run_read_observation_accepted",
+      "title": "부동산 실거래 v1.62 뉴스 운영 회차 읽기 확인",
+      "next": "11-21 08:00:33 회차의 저장 51건과 발송일 표시를 담당 읽기 증거로 수락. 의견글 표시 순서 미확인(물리 반환 순서), AI 요약 미실행(시험 계정 비활성), 33건은 저장분 계산. 기존 승인 범위 유지.",
+      "evidence": "msg_25a19552c482 / d959b8c0346 / v1.62 7c0601126"
+    },
+    {
       "task_id": "ECOM-ROLE-STATUS-20261121",
       "owner": "CC-ECOM-01",
       "reviewer": "CX-MASTER-01",
@@ -7081,12 +7091,12 @@
     {
       "slug": "real-estate-sales",
       "owner": "CC-REALTY-01",
-      "reportedVersion": "v1.61",
-      "stage": "운영v1.61·뉴스기존회차대조완료",
-      "completed": "08시옛대기 해소·11-17기존측정완료, 후보C는개발분석결과만",
-      "next": "뉴스후보C 독립기간표본 확보후Master별도배정·새수집/기존개발표본반복0",
-      "evidence": "18b206cbe·RE17-06/07·docs/roles/realty.md",
-      "evidenceLevel": "기존회차/담당문서대조·후보독립검증미완"
+      "reportedVersion": "v1.62",
+      "stage": "운영 v1.62·11-21 뉴스 회차 저장/발송일 확인",
+      "completed": "시험 계정 08:00:33 KST 51건 저장, 발송일 표시 확인. 로그인 B1/B2 담당 근거는 별도 기록.",
+      "next": "의견글 화면 순서와 AI 요약 지역당 상한은 미검증. 요약 활성 계정의 승인된 회차가 있을 때 확인. 뉴스 후보 C의 독립 기간 표본 조건 유지.",
+      "evidence": "7c0601126 / msg_27ebce387250 / msg_25a19552c482 / d959b8c0346 / 18b206cbe",
+      "evidenceLevel": "담당 배포 기록과 운영 DB 읽기, 요약 입력은 저장분 계산"
     },
     {
       "slug": "realty-listing-alert",
