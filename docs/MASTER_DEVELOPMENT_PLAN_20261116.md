@@ -980,6 +980,8 @@ Master 마지막 실제 점검: 2026-11-21 08:01:08 KST · Workspace A2·SNS C9l
 - 08:11 Workspace 현황판 A2 Mac CX-QA-01 독립 재검수 전달 msg_cbe49f94a204. Mac 착수 msg_8ad0f6379e26, 판정 대기.
 - 08:13 Workspace A2 Mac 독립 정적 msg_cf3445995103, 최초 생성·모달·상태 RPC 국소 수락. P3는 미배포 A1의 action:status 요청이 달력 추가로 처리될 수 있어 명시 거절 회귀 후 마감. 작성자 1,345 통과·tsc, 독립 PG/jsdom 미실행. 승자 설정 주입 PG 시험은 두 실제 서버 진입이 아님. 다른 캘린더 설정 쓰기는 별도.
 - 08:13 Workspace 기존 담당에 P3 입력 거절·공개 회귀 전달 msg_f107bfb899e8. A2 국소 수락 유지, 마감 대기.
+- 08:16 Workspace 현황판 P3 8e6e3eac6 접수 msg_229d43952a04. 담당 범위 3파일, 4dd2ed176 후속 확인. 미지원 action 400·연결보기 0, 명시 추가 및 재호출 멱등, 작성자 41/41·tsc 및 차단 제거 변이 검출 보고. 기존 쓰기 RPC 회원 준비와 링크 추가는 구분. Mac 차분 검수.
+- 08:16 Workspace 현황판 P3 Mac 차분 검수 전달 msg_42028e840bbb. 수락·판정 대기.
 
 ### 11-21 08:00 정기 점검 · 08:01:08 KST
 

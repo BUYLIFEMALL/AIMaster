@@ -9,10 +9,10 @@
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
       "status": "reviewing",
-      "delivery": "dashboard_a2_local_accepted_p3_sent",
+      "delivery": "dashboard_a2_p3_qa_sent",
       "title": "업무 현황판 오른쪽 강의 일정 달력",
-      "next": "A2 최초 생성·모달·상태 RPC 국소 수락. P3 구 status 입력으로 추가되는 경로 차단 및 공개 회귀 후 마감. 독립 PG/jsdom·실브라우저·두 실제 동시 진입 미실행. 다른 캘린더 설정 쓰기 공용 경로 별도.",
-      "evidence": "msg_eb3f626ec2d6 / msg_094dcc60cd87 / PLAN §7, §9 단계 5 / workInbox.ts:72,254–266 / msg_3787b3e5607a / b279c0552 / a0b260043 / msg_891d17965023 / msg_48f440b2123d / msg_7a0eeebc1c8f / msg_cde92b30888c / msg_c92d9ede11f8 / msg_b5aabcb3e5e5 / 3e6141d4d / msg_8d764ed5a77c / 4dd2ed176 / e67c7a3a3 / msg_cbe49f94a204 / msg_8ad0f6379e26 / msg_cf3445995103 / msg_f107bfb899e8"
+      "next": "A2 국소 수락 유지. P3 8e6e3eac6 구 상태/미지원 입력 거절과 공개 회귀 접수, 작성자 현황판 41/41·tsc. CX-QA-01 차분 검수 후 마감.",
+      "evidence": "msg_eb3f626ec2d6 / msg_094dcc60cd87 / PLAN §7, §9 단계 5 / workInbox.ts:72,254–266 / msg_3787b3e5607a / b279c0552 / a0b260043 / msg_891d17965023 / msg_48f440b2123d / msg_7a0eeebc1c8f / msg_cde92b30888c / msg_c92d9ede11f8 / msg_b5aabcb3e5e5 / 3e6141d4d / msg_8d764ed5a77c / 4dd2ed176 / e67c7a3a3 / msg_cbe49f94a204 / msg_8ad0f6379e26 / msg_cf3445995103 / msg_f107bfb899e8 / msg_229d43952a04 / 8e6e3eac6 / msg_42028e840bbb"
     },
     {
       "task_id": "WS-LECTURE-IMPORT-UI-LOCAL",
