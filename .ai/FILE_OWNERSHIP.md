@@ -584,3 +584,4 @@ WS-COLLABPOLL-LOCAL-MEASURE A2 CC-WORKSPACE-01: Master msg_adabfdbabc93. ai-work
 MOV-GIF-V134-DEPLOY CC-MOVIE-01: 주인님 채팅 승인(빌드 1회), Master 알림 msg_2bdbd871bad2. video-to-gif/lib/version.ts·extension/manifest.json·public/downloads/local-renderer/*·supabase/migrations/20261120_v1_34_screen_record_fix.sql·docs/IMPROVEMENTS.md + PENDING_DEPLOYS. 운영 배포 1회·DB version SQL.
 MOV-GIF-V134-DEPLOY CC-MOVIE-01 해제: v1.34 dpl_8V2R6kb81x29Qhn5YcGZ4qvLNZoE Ready, 버전 fa1070e46, DB·확장 OK, 운영 합성 2종 통과.
 MOV-ONESTOP-HANDOFF-UNICODE 검수 기록 CC-MOVIE-01: shorts-onestop-studio/docs/IMPROVEMENTS.md 한 줄(맥미니 A2 통과).
+MOV-ONESTOP-HANDOFF-UNICODE 검수 기록 CC-MOVIE-01 해제.
