@@ -130,6 +130,8 @@ export function LectureImport({ file, header, spaceId, existingTableId, onCancel
       try {
         const res = await api<LectureJudged>('commitLectureImport', { ...request, token });
         setResult(res);
+        // 업무 현황판이 열려 있으면 「강의 일정 달력 넣기」 상태를 다시 확인한다(WorkDashboardLecture.tsx)
+        window.dispatchEvent(new CustomEvent('aww-lecture-imported'));
       } catch (e: any) {
         const code = codeOf(e);
         // 다시 미리보기해야 하는 거절이면 지금 표식을 버린다(같은 표식으로 다시 보내지 않게)

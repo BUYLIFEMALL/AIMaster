@@ -682,8 +682,8 @@ function lectureTableMap(settings: UserSettingsRecord | undefined): Record<strin
   return out;
 }
 
-/** 이 회원이 이 공간에 만든 강의 일정 표(살아 있고 같은 공간의 전체 페이지 표만). 없어졌거나 옮겨졌으면 없는 것으로 본다 */
-function savedLectureTable(uid: string, spaceId: string): BlockRecord | undefined {
+/** 이 회원이 이 공간에 만든 강의 일정 표(살아 있고 같은 공간의 전체 페이지 표만). 없어졌거나 옮겨졌으면 없는 것으로 본다(업무 현황판도 재사용) */
+export function savedLectureTable(uid: string, spaceId: string): BlockRecord | undefined {
   const id = lectureTableMap(getRecord<UserSettingsRecord>('user_settings', uid))[spaceId];
   const b = id ? getRecord<BlockRecord>('block', id) : undefined;
   return b && b.alive !== false && b.space_id === spaceId && b.type === 'collection_view_page' ? b : undefined;

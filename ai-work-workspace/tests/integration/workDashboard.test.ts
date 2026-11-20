@@ -21,6 +21,8 @@ beforeAll(async () => {
 });
 
 const kids = (id: string) => (db.getRecord<any>('block', id)?.content ?? []).map((c: string) => db.getRecord<any>('block', c));
+/** 2026-11-21: 새 현황판은 두 단(column_list → column)이라 배치 블록 전부를 본다(연결 보기·표 안은 들어가지 않음) */
+const desc = (id: string): any[] => kids(id).flatMap((b: any) => (['column_list', 'column'].includes(b.type) ? desc(b.id) : [b]));
 
 describe('업무 현황판', () => {
   let pageId = '';
@@ -39,7 +41,7 @@ describe('업무 현황판', () => {
     const calendar = db.getRecord<any>('block', settings.aww_content_calendar_db);
     expect(calendar.type).toBe('collection_view_page');
 
-    const blocks = kids(pageId);
+    const blocks = desc(pageId);
     const linked = blocks.filter((b: any) => b.type === 'collection_view');
     expect(linked).toHaveLength(2); // 캘린더 연결 보기 + 할 일 표(받은 업무 표는 아직 없음)
     const calView = linked.find((b: any) => b.collection_id === calendar.collection_id);
@@ -108,7 +110,7 @@ describe('업무 현황판', () => {
     db.putRecord('user_settings', { ...st, settings: { ...st.settings, aww_work_inbox_db: inboxDb, aww_work_dashboard: null } });
     const r = await runtime.runRpc('workInboxDashboard', {}, ben);
     expect((r.body as any).created).toBe(true);
-    const linked = kids((r.body as any).pageId).filter((b: any) => b.type === 'collection_view');
+    const linked = desc((r.body as any).pageId).filter((b: any) => b.type === 'collection_view');
     expect(linked).toHaveLength(3);
     expect(linked.some((b: any) => b.collection_id === db.getRecord<any>('block', inboxDb).collection_id)).toBe(true);
   });

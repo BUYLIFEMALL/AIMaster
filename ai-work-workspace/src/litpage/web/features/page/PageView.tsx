@@ -25,6 +25,7 @@ import { getLocale, t, tx } from '../shell/i18n.ts';
 import { retentionDurationLabel } from '../settings/spaceSettings.ts';
 import { getUserPrefs } from '../settings/userSettings.ts';
 import { effectiveFullWidth, isWorkDashboardPage } from './pageWidth.ts';
+import { WorkDashboardLecture } from './WorkDashboardLecture.tsx';
 import { openIconPicker, randomEmoji } from './IconPicker.tsx';
 import { PageCover, randomCover } from './Cover.tsx';
 import { EmptyRowHint } from '../database/RowPageExtras.tsx';
@@ -143,7 +144,7 @@ export function PageView({ pageId, state, inPeek, publicView }: { pageId: string
   return (
     <>
       {banners}
-      <div ref={scroller} className={`lit-scroller vertical nc-page-scroller font-${font} ${small ? 'small-text' : ''}`} data-page-id={pageId}>
+      <div ref={scroller} className={`lit-scroller vertical nc-page-scroller font-${font} ${small ? 'small-text' : ''}${isWorkDashboard ? ' aww-work-dashboard' : ''}`} data-page-id={pageId}>
         <EditorSurface pageId={pageId} readOnly={readOnly} scroller={scroller}>
           <div
             ref={layoutRef}
@@ -164,6 +165,7 @@ export function PageView({ pageId, state, inPeek, publicView }: { pageId: string
             <div className="layout-content" style={{ marginTop: 8 }}>
               {blMode === 'section' && !publicView && <BacklinksSection pageId={pageId} />}
               {showComments && page.parent_table !== 'collection' && <PageDiscussions pageId={pageId} readOnly={commentsReadOnly} />}
+              {isWorkDashboard && !readOnly && <WorkDashboardLecture pageId={pageId} />}
               <div className="lit-page-content">
                 <BlockList parentId={pageId} ids={page.content} depth={0} readOnly={readOnly} />
                 {!readOnly && <ClickToAppend pageId={pageId} />}

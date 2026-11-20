@@ -18,7 +18,10 @@ import { sendToWorkInbox } from "@/lib/workInbox";
 import { exemptInFilter } from "./retentionExempt";
 import { mdSource } from "@/litpage/server/ai/context.ts";
 import { pageToMarkdown } from "@/litpage/server/ai/prompts.ts";
-import { createDashboard, DASHBOARD_SETTINGS_KEY, ensureDashboardFullWidth } from "./workDashboard";
+import { addLectureCalendar, createDashboard, DashboardLectureError, DASHBOARD_SETTINGS_KEY, ensureDashboardFullWidth, lectureCalendarState } from "./workDashboard";
+import { savedLectureTable } from "@/litpage/server/api/modules/import.ts";
+import { blockRole } from "@/litpage/server/records.ts";
+import { roleAtLeast } from "#shared/permissions.ts";
 import { listAllDatabases, ownDatabase } from "./calendarData"; // 2026-11-15 원하는 표에 넣기
 import type { BlockRecord, CollectionRecord, SpaceRecord, SpaceViewRecord, UserRootRecord, UserSettingsRecord } from "#shared/records.ts";
 
@@ -262,9 +265,34 @@ export const workInboxHandlers: Record<string, Handler> = {
     const calendar = getRecord<BlockRecord>("block", ensureCalendarDb(ctx, userId, space));
     if (!calendar?.collection_id) throw new ApiError("콘텐츠 캘린더를 찾지 못했습니다. 다시 시도해 주세요.", 500);
     const inbox = savedDbBlock(userId, INBOX_DB_SETTINGS_KEY, space);
-    const pageId = createDashboard(ctx, userId, space, calendar, inbox?.collection_id ? inbox : undefined);
+    // 2026-11-21: 이 공간의 강의 일정 표가 있으면 오른쪽 단에 달력 연결 보기(없으면 안내) — PLAN_20261120_NOTION_LECTURE_IMPORT §7
+    const lecture = savedLectureTable(userId, space.id);
+    const pageId = createDashboard(ctx, userId, space, calendar, inbox?.collection_id ? inbox : undefined, lecture && roleAtLeast(blockRole(lecture.id, userId), "reader") ? lecture : undefined);
     saveSetting(userId, DASHBOARD_SETTINGS_KEY, pageId);
     return { pageId, url: pageUrl(space, pageId), created: true };
+  },
+
+  /** 2026-11-21 업무 현황판의 강의 일정 달력(PLAN_20261120_NOTION_LECTURE_IMPORT §7). 이 회원의 현황판에서만.
+   *  action "status"(기본, 쓰기 0): 강의 표가 있는지·이미 붙었는지·편집할 수 있는지 / "add": 회원이 누를 때 한 번 붙인다(멱등) */
+  async workInboxDashboardLecture(ctx, { pageId, action }) {
+    const userId = uid(ctx);
+    const space = memberSpace(userId);
+    const saved = savedDbBlock(userId, DASHBOARD_SETTINGS_KEY, space);
+    if (!saved || saved.type !== "page" || typeof pageId !== "string" || saved.id !== pageId) throw new ApiError("업무 현황판에서만 쓸 수 있습니다.", 404);
+    const lecture = savedLectureTable(userId, space.id);
+    if (action === "add") {
+      if (!lecture) throw new ApiError("먼저 강의 일정을 가져와 주세요.", 409);
+      try {
+        return addLectureCalendar(ctx, userId, saved.id, lecture.id);
+      } catch (e) {
+        if (!(e instanceof DashboardLectureError)) throw e;
+        if (e.code === "forbidden") throw new ApiError("이 현황판을 고칠 권한이 없습니다.", 403);
+        if (e.code === "lecture_missing") throw new ApiError("강의 일정 표를 찾지 못했습니다. 페이지를 새로 고친 뒤 다시 해 주세요.", 409);
+        throw new ApiError("업무 현황판을 찾지 못했습니다. 페이지를 새로 고친 뒤 다시 해 주세요.", 404);
+      }
+    }
+    if (action !== undefined && action !== "status") throw new ApiError("알 수 없는 요청입니다.", 400);
+    return { ...lectureCalendarState(userId, saved, lecture), canEdit: roleAtLeast(blockRole(saved.id, userId), "editor") };
   },
 
   /** U8-B 「할 일 플래너로 보내기」: mode "todos" = 체크 안 된 할 일 항목들, "page" = 이 페이지를 할 일 하나로,

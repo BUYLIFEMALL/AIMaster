@@ -1,0 +1,15 @@
+/* 업무 현황판 전용 — 2026-11-21 WS-LECTURE-DASHBOARD-LOCAL(PLAN_20261120_NOTION_LECTURE_IMPORT §7).
+   모든 선택자는 .aww-work-dashboard(PageView가 회원 본인의 현황판에만 붙임) 또는 .aww-wd-lecture 아래다.
+   편집기 공용 blocks.css는 고치지 않는다 — 다른 페이지·옆 미리보기·공개 보기의 단 블록은 그대로. */
+.aww-wd-lecture { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 12px; padding: 10px 14px; border-radius: 8px; background: var(--lp-bg-secondary, rgba(55, 53, 47, 0.04)); color: var(--lp-text-secondary, inherit); font-size: 14px; }
+.aww-wd-lecture-text { flex: 1 1 240px; min-width: 0; }
+.aww-wd-lecture-btn { flex: 0 0 auto; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--lp-border-primary, rgba(55, 53, 47, 0.16)); background: var(--lp-bg-primary, #fff); color: inherit; font: inherit; cursor: pointer; }
+.aww-wd-lecture-btn:disabled { opacity: 0.6; cursor: default; }
+.aww-wd-lecture-error { flex-basis: 100%; color: var(--lp-red-text, #c4554d); }
+
+/* 좁은 화면(767px 이하): 현황판의 두 단만 위아래로 쌓는다. 단 너비가 인라인 스타일이라 이 규칙에만 !important */
+@media (max-width: 767px) {
+  .aww-work-dashboard .nc-columns-2 { flex-direction: column; }
+  .aww-work-dashboard .nc-column-wrap-2 { width: 100% !important; }
+  .aww-work-dashboard .nc-column-gap { display: none; }
+}
