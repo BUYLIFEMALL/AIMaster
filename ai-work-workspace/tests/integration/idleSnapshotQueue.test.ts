@@ -252,6 +252,320 @@ describe('대기 목록 — 계측(2026-11-20 A2, Master msg_42cf11089aa4)', () 
   });
 });
 
+describe('편집 우선 차선 — 설계 §3-4(86ca4fa6d) 인수 사례(WS-IDLE-SNAPSHOT-EDIT-PRIORITY-LOCAL A1)', () => {
+  const MIN = 60_000;
+  const step = (w: { now: number }, ms = 15_000) => { w.now += ms; };
+  /** 보류로만 끝나는 채움 쪽(B에 머물며 B 실제 시도를 받아 줌) */
+  const fillers = (w: any, n: number, last: number, prefix = 'F') => {
+    for (let i = 0; i < n; i++) { w.rows.set(`${prefix}${i}`, last); w.verdict.set(`${prefix}${i}`, 'hold'); }
+  };
+
+  it('판정 직후 편집(§3-4-5 1·14): B에서 완료된 쪽에 새 활동 → 재등록 주기에는 P 참조만(그 주기 시도 0), 다음 주기 P에서 written, B·P 둘 다에서 빠지고 세대 증가', () => {
+    const { w, q } = harness({ limits: { maxAttempts: 1 } });
+    w.rows.set('A', T0 - 50 * MIN);
+    fillers(w, 5, T0 - 40 * MIN);
+    q.tick(); // 복구: B = [A, F0..F4]
+    step(w);
+    const s1 = q.tick();
+    expect(s1.evaluated).toEqual([['A', 'newest']]);
+    expect(s1.lanes).toEqual(['B']);
+    expect(q.meta('A')).toMatchObject({ gen: 1, baseLast: T0 - 50 * MIN });
+    step(w);
+    w.rows.set('A', w.now - 61_000); // 편집 — 판정 가능 시각 = 지금 - 1초
+    w.verdict.set('A', 'written');
+    const s2 = q.tick();
+    expect(s2).toMatchObject({ registered: 1, acceptedActivity: 1, cutP: 0, attemptsP: 0 }); // 이번 주기에 생긴 참조는 이번 주기에 시도 안 함
+    expect(s2.lanes).toEqual(['B']);
+    expect(q.priority()).toEqual(['A']);
+    expect(q.order().at(-1)).toBe('F0'); // A는 B 끝 쪽(보류된 F0 바로 앞)
+    step(w);
+    const s3 = q.tick();
+    expect(s3.lanes).toEqual(['P']);
+    expect(s3.evaluated).toEqual([['A', 'written']]);
+    expect(q.order()).not.toContain('A');
+    expect(q.priority()).toEqual([]);
+    expect(q.meta('A')).toMatchObject({ gen: 2, baseLast: w.now - 15_000 - 61_000 });
+  });
+
+  it('첫 판정 전 비교 기준·동일/역행(§3-4-5 2·2-1): 등록 값과 같으면 무변경, 더 크면 받아들임, P 보류로 늦춘 하한은 같은 값 재조회·역행으로 내려가지 않음', () => {
+    const { w, q } = harness({ limits: { maxAttempts: 1 } });
+    const L0 = T0 - 10 * MIN;
+    w.rows.set('X', L0);
+    fillers(w, 5, T0 - 40 * MIN);
+    q.tick(); // 복구: B = [F0..F4, X]
+    expect(q.meta('X')).toMatchObject({ baseLast: L0, seenLast: L0, editNotBefore: 0 });
+    step(w);
+    expect(q.tick().acceptedActivity).toBe(0); // 같은 값
+    expect(q.priority()).toEqual([]);
+    const L1 = L0 + 60_000;
+    w.rows.set('X', L1);
+    step(w);
+    expect(q.tick().acceptedActivity).toBe(1);
+    expect(q.priority()).toEqual(['X']);
+    expect(q.meta('X')).toMatchObject({ seenLast: L1, editNotBefore: L1 + 60_000, baseLast: L0 });
+    w.verdict.set('X', 'hold');
+    step(w);
+    const held = q.tick(); // X 판정 가능 → P에서 보류 → editNotBefore = 지금 + 60초
+    expect(held.lanes).toEqual(['P']);
+    expect(held.evaluated).toEqual([['X', 'hold']]);
+    const raised = w.now + 60_000;
+    expect(q.meta('X')!.editNotBefore).toBe(raised);
+    step(w);
+    expect(q.tick().acceptedActivity).toBe(0); // 같은 L1 재조회
+    expect(q.meta('X')!.editNotBefore).toBe(raised); // L1 + 60초로 내려가지 않음
+    w.rows.set('X', L1 - 10_000); // 역행
+    step(w);
+    expect(q.tick().acceptedActivity).toBe(0);
+    expect(q.meta('X')).toMatchObject({ editNotBefore: raised, seenLast: L1, baseLast: L0 });
+    expect(q.priority()).toEqual(['X']);
+  });
+
+  it('완료 뒤 기억 만료와 lost(§3-4-5 2-2): 대기 항목이 없는 완료 쪽이 6시간 조회에서 사라지면 기억만 지우고 lost 0', () => {
+    const { w, q } = harness();
+    w.rows.set('A', T0 - 50 * MIN);
+    q.tick();
+    step(w);
+    expect(q.tick().evaluated).toEqual([['A', 'newest']]); // 완료 — B·P에 없음, 기억은 유지
+    expect(q.meta('A')).toBeDefined();
+    w.rows.delete('A');
+    step(w);
+    const s = q.tick();
+    expect(s.evaluated).toEqual([]);
+    expect(q.meta('A')).toBeUndefined();
+    expect(q.totals()).toMatchObject({ lost: 0, metaExpired: 1 });
+  });
+
+  it('근거 소실 1회(§3-4-5 6): B 자리와 P 참조가 모두 있는 쪽이 조회에서 사라지면 먼저 온 차선에서 lost 1·두 차선 삭제, 다른 차선 후보는 무계수', () => {
+    const { w, q } = harness();
+    w.rows.set('X', T0 - 50 * MIN);
+    w.verdict.set('X', 'hold');
+    q.tick();
+    step(w);
+    w.rows.set('X', w.now - 61_000);
+    q.tick(); // P 참조 생김, B:X 보류
+    expect(q.priority()).toEqual(['X']);
+    w.rows.delete('X');
+    step(w);
+    const s = q.tick();
+    expect(s.evaluated).toEqual([['X', 'lost']]);
+    expect(s.lanes).toEqual(['P']);
+    expect(s.skipped.duplicate).toBe(1); // 같은 주기 B 후보 X
+    expect(q.totals().lost).toBe(1);
+    expect(q.order()).toEqual([]);
+    expect(q.priority()).toEqual([]);
+    expect(q.meta('X')).toBeUndefined();
+  });
+
+  it('새 활동의 P 승격이 사라지지 않음(§3-4-5 2-3): 같은 주기에 받아들인 활동 뒤 B에서 완료되면 참조도 빠지고 기준 = 그 활동, 판정 뒤 활동은 다음 주기에 다시 P', () => {
+    const { w, q } = harness();
+    w.rows.set('X', T0 - 50 * MIN);
+    q.tick();
+    step(w);
+    const L1 = w.now - 61_000;
+    w.rows.set('X', L1);
+    w.verdict.set('X', 'written');
+    const s = q.tick(); // 등록 단계에서 받아들임(P 참조) → 같은 주기 B:X written
+    expect(s.acceptedActivity).toBe(1);
+    expect(s.evaluated).toEqual([['X', 'written']]);
+    expect(s.lanes).toEqual(['B']);
+    expect(q.priority()).toEqual([]);
+    expect(q.meta('X')).toMatchObject({ baseLast: L1, seenLast: L1 });
+    step(w);
+    w.rows.set('X', w.now - 5_000); // 판정 뒤 들어온 활동
+    const s2 = q.tick();
+    expect(s2.acceptedActivity).toBe(1);
+    expect(q.priority()).toEqual(['X']);
+  });
+
+  it('B 자리 보존 ≠ 같은 지연(§3-4-5 2-4): 매 주기 1건, B = [Y, X, Z]·P = [Z] → B:Y·P:Z·B:X로 X는 3번째 주기, 같은 입력의 단일 차선은 Y·X로 2번째', () => {
+    const run = (withEdit: boolean) => {
+      const { w, q } = harness({ limits: { maxAttempts: 1 } });
+      w.rows.set('Y', T0 - 3 * HOUR).set('X', T0 - 2.9 * HOUR).set('Z', T0 - 2.8 * HOUR);
+      q.tick(); // 복구: B = [Y, X, Z]
+      const seq: string[] = [];
+      for (let i = 0; i < 3; i++) {
+        step(w);
+        if (withEdit && i === 0) w.rows.set('Z', w.now - 61_000); // Z에 새 활동 → P = [Z]
+        const t = q.tick();
+        seq.push(...t.evaluated.map(([id], k) => `${t.lanes[k]}:${id}`));
+      }
+      return seq;
+    };
+    expect(run(true)).toEqual(['B:Y', 'P:Z', 'B:X']);
+    expect(run(false)).toEqual(['B:Y', 'B:X', 'B:Z']);
+  });
+
+  it('P→B·B→P 중복(§3-4-5 3·4): 한 쪽은 한 주기에 두 차선 합쳐 한 번만, 다른 차선 후보는 건너뛰고 무계수·대체 없음', () => {
+    const { w, q } = harness({ limits: { maxAttempts: 2 } });
+    w.rows.set('X', T0 - 50 * MIN);
+    w.verdict.set('X', 'hold');
+    q.tick();
+    step(w);
+    w.rows.set('X', w.now - 61_000);
+    expect(q.tick().lanes).toEqual(['B']); // P 참조 생김, B:X 보류
+    step(w);
+    const pFirst = q.tick(); // 마지막 B → P부터: P:X 보류, 같은 주기 B 후보 X는 중복
+    expect(pFirst.lanes).toEqual(['P']);
+    expect(pFirst.attempts).toBe(1);
+    expect(pFirst.skipped.duplicate).toBe(1);
+    step(w, 61_000);
+    w.verdict.set('X', 'newest');
+    const bFirst = q.tick(); // 마지막 P → B부터: B:X 완료, P 후보 X는 중복
+    expect(bFirst.lanes).toEqual(['B']);
+    expect(bFirst.attempts).toBe(1);
+    expect(bFirst.skipped.duplicate).toBe(1);
+    expect(q.priority()).toEqual([]);
+  });
+
+  /** B 채움 F0..F9(보류) + P 참조 E0..E5(보류) — 첫 판정 주기는 B, P 참조는 그 주기에 생김 */
+  const twoLanes = (opts: Parameters<typeof harness>[0]) => {
+    const h = harness(opts);
+    fillers(h.w, 10, T0 - 3 * HOUR);
+    fillers(h.w, 6, T0 - 2 * HOUR, 'E');
+    h.q.tick(); // 복구
+    step(h.w);
+    for (let i = 0; i < 6; i++) h.w.rows.set(`E${i}`, h.w.now - 61_000);
+    return h;
+  };
+
+  it('가짜 시계 — 매 주기 실제 시도 1건(§3-4-5 7): 두 차선 모두 유효 후보가 있으면 B·P·B·P', () => {
+    const { w, q } = twoLanes({ clockStepOnRead: 300 });
+    const lanes: string[][] = [];
+    for (let i = 0; i < 5; i++) {
+      const t = q.tick();
+      expect(t.attempts).toBe(1);
+      lanes.push(t.lanes);
+      step(w);
+    }
+    expect(lanes).toEqual([['B'], ['P'], ['B'], ['P'], ['B']]);
+  });
+
+  it('주기별 실제 시도 1·2·1(§3-4-5 7-1, Master 반례): [B]·[P, B]·[P] → 누적 B 2·P 2', () => {
+    let cost = 300;
+    const { w, q } = twoLanes({ judgeMs: () => cost });
+    const lanes: string[][] = [];
+    for (const c of [300, 100, 300]) {
+      cost = c;
+      lanes.push(q.tick().lanes);
+      step(w);
+    }
+    expect(lanes).toEqual([['B'], ['P', 'B'], ['P']]);
+    const flat = lanes.flat();
+    expect(flat.filter((l) => l === 'B')).toHaveLength(2);
+    expect(flat.filter((l) => l === 'P')).toHaveLength(2);
+  });
+
+  it('실제 시도 0건 주기는 교대 기록 유지(§3-4-5 7-2): [B] 뒤 조회 실패 주기가 끼어도 다음 실제 시도는 P', () => {
+    const { w, q } = twoLanes({ clockStepOnRead: 300 });
+    expect(q.tick().lanes).toEqual(['B']);
+    step(w);
+    w.scanFails = 1;
+    const failed = q.tick();
+    expect(failed).toMatchObject({ ok: false, attempts: 0 });
+    expect(q.lastLane).toBe('B');
+    step(w);
+    expect(q.tick().lanes).toEqual(['P']);
+  });
+
+  it('P 자격 재확인(§3-4-5 7-3): 고정된 P 후보가 같은 주기 새 활동으로 판정 가능 시각이 미래가 되면 건너뜀(무계수·대체 없음), 이어서 유효 B가 실제로 시도되면 기록은 B', () => {
+    const { w, q } = harness({ limits: { maxAttempts: 1 } });
+    fillers(w, 1, T0 - 3 * HOUR);
+    w.rows.set('X', T0 - 2 * HOUR);
+    q.tick(); // 복구: B = [F0, X]
+    step(w);
+    w.rows.set('X', w.now - 61_000);
+    expect(q.tick().lanes).toEqual(['B']); // P 참조 생김, B:F0
+    step(w);
+    w.rows.set('X', w.now - 1_000); // 고정 뒤 등록 단계에서 받아들일 새 활동 → 판정 가능 시각 = 지금 + 59초
+    const s = q.tick();
+    expect(s.cutP).toBe(1); // 등록 전에는 판정 가능했음
+    expect(s.skipped.notDue).toBe(1);
+    expect(s.attemptsP).toBe(0); // 건너뛰기 그 자체는 실제 시도가 아님
+    expect(s.attemptsB).toBe(1); // 정상 통합 흐름 — 남은 B가 실제로 시도됨
+    expect(s.lanes).toEqual(['B']);
+    expect(q.lastLane).toBe('B');
+  });
+
+  it('실패 하한(§3-4-5 9): P 실패 뒤 failNotBefore = 지금+15초, 그보다 이른 editNotBefore의 새 편집이 와도 하한 유지, 두 번째 실패는 30초', () => {
+    const { w, q } = harness({ limits: { maxAttempts: 1 } });
+    fillers(w, 4, T0 - 3 * HOUR);
+    w.rows.set('X', T0 - 2 * HOUR);
+    w.verdict.set('X', 'throw');
+    q.tick();
+    step(w);
+    w.rows.set('X', w.now - 61_000);
+    q.tick(); // P 참조, B:F0
+    step(w);
+    const t2 = w.now;
+    expect(q.tick().evaluated).toEqual([['X', 'failed']]); // P에서 실패
+    expect(q.meta('X')).toMatchObject({ failNotBefore: t2 + 15_000, pFailures: 1 });
+    w.rows.set('X', t2 - 50_000); // editNotBefore = t2 + 10초 < 실패 하한
+    step(w);
+    q.tick(); // 받아들임 + B 차례
+    expect(q.meta('X')).toMatchObject({ editNotBefore: t2 + 10_000, failNotBefore: t2 + 15_000 });
+    step(w);
+    const t4 = w.now;
+    expect(q.tick().evaluated).toEqual([['X', 'failed']]);
+    expect(q.meta('X')).toMatchObject({ failNotBefore: t4 + 30_000, pFailures: 2 });
+    expect(q.order()).toContain('X'); // B 자리는 그대로
+  });
+
+  it('보류 재방문 없음(§3-4-5 10): 판정 가능 시각 전의 P 참조는 시도·시도 수 0', () => {
+    const { w, q } = harness();
+    w.rows.set('X', T0 - 50 * MIN);
+    w.verdict.set('X', 'hold');
+    q.tick();
+    step(w);
+    w.rows.set('X', w.now - 1_000); // 판정 가능 = 지금 + 59초
+    q.tick();
+    step(w);
+    const s = q.tick();
+    expect(s.cutP).toBe(0);
+    expect(s.attemptsP).toBe(0);
+  });
+
+  it('판별 어긋남(§3-4-5 11): 새 활동이 받아들인 값 이하로 보이면 P 참조는 없지만 B에서 판정(누락 없음)', () => {
+    const { w, q } = harness();
+    const L0 = T0 - 30 * MIN;
+    w.rows.set('X', L0);
+    w.verdict.set('X', 'written');
+    q.tick();
+    w.rows.set('X', L0 - 5_000); // 시계 차이로 더 이르게 보이는 새 활동
+    step(w);
+    const s = q.tick();
+    expect(s.acceptedActivity).toBe(0);
+    expect(q.priority()).toEqual([]);
+    expect(s.evaluated).toEqual([['X', 'written']]);
+    expect(s.lanes).toEqual(['B']);
+  });
+
+  it('조회 실패 주기 보존(§3-4-5 12): B 순서·P 참조·기억·하한·교대 기록 모두 무변경', () => {
+    const { w, q } = harness({ limits: { maxAttempts: 1 } });
+    fillers(w, 3, T0 - 3 * HOUR);
+    w.rows.set('X', T0 - 2 * HOUR);
+    q.tick();
+    step(w);
+    w.rows.set('X', w.now - 61_000);
+    q.tick();
+    const before = { order: q.order(), pri: q.priority(), meta: q.meta('X'), lane: q.lastLane };
+    step(w);
+    w.rows.set('X', w.now - 1_000); // 조회가 실패하므로 받아들이지 않아야 함
+    w.scanFails = 1;
+    expect(q.tick().ok).toBe(false);
+    expect({ order: q.order(), pri: q.priority(), meta: q.meta('X'), lane: q.lastLane }).toEqual(before);
+  });
+
+  it('복구(§3-4-5 13): 복구 뒤 P는 비어 있고 기억의 판정 기준·받아들인 활동 = 복구 등록 때 본 값', () => {
+    const { w, q } = harness();
+    w.rows.set('A', T0 - 2 * HOUR).set('B', T0 - 10 * MIN);
+    q.tick();
+    expect(q.priority()).toEqual([]);
+    expect(q.meta('A')).toMatchObject({ gen: 0, baseLast: T0 - 2 * HOUR, seenLast: T0 - 2 * HOUR });
+    expect(q.meta('B')).toMatchObject({ gen: 0, baseLast: T0 - 10 * MIN, seenLast: T0 - 10 * MIN });
+    expect(q.lastLane).toBeNull();
+  });
+});
+
 describe('6시간 조회 경계 — 실제 Postgres(created_time 엄격 초과)', () => {
   let C: postgres.Sql;
   let pages: typeof import('../../src/litpage/server/api/modules/pages.ts');
