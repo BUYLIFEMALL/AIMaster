@@ -16,11 +16,11 @@
     {
       "task_id": "REALTY-KAKAO-PROVIDER-NOTICE",
       "owner": "CC-REALTY-01",
-      "status": "reviewing",
-      "delivery": "review_started",
+      "status": "running",
+      "delivery": "changes_requested",
       "title": "부동산 카카오 연결의 공급자 오류 고정 안내",
-      "next": "상가 6200a8680·매물 154477455, 콜백과 토큰의 원문 제외 및 고정 안내. 작성자 모의·96/96·143/143 및 tsc·로컬 빌드 보고, Mac 검수 대기. 4프로그램 오류 처리 읽기 조사와 별도.",
-      "evidence": "msg_e72514625bf1 / msg_10dd7dc910f5 / 6200a8680 / 154477455 / msg_8c7d3ad0c2c8 / msg_529a86911c1a",
+      "next": "상가 6200a8680·매물 154477455 Mac 정적 부분 통과. 바깥 예외 원문 차단, 공식 토큰 오류 구분 및 이미 착수한 설정 화면 고정 안내를 같은 두 프로그램 후속으로 검증. 4프로그램 광역 수정 보류.",
+      "evidence": "msg_e72514625bf1 / msg_10dd7dc910f5 / 6200a8680 / 154477455 / msg_8c7d3ad0c2c8 / msg_529a86911c1a / msg_d3b369ceac2d / b0186fc2c / msg_21f41d286ef0",
       "reviewer": "CX-QA-01"
     },
     {
