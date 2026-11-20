@@ -136,14 +136,37 @@ snap = await all(db);
 ok((await throws(db, forward, /not found/)) === true, "이름이 다른데 멈추지 않음");
 ok(same(await all(db), snap), "이름이 달라 멈췄는데 제약이 바뀜");
 
-// 16. 되돌리기 — xai가 기준 값 바로 뒤가 아닌 곳에 있으면 거절, 무변경
-db = await fresh([...LIST, "xai"]);
+// 16. 예상 밖 배치 — xai가 기준 값 바로 뒤가 아닌 곳(끝·맨 앞·기준 값 바로 앞) → 적용·되돌리기 모두 DDL 전 중단, 무변경
+const at = (i) => { const v = [...LIST]; v.splice(i, 0, "xai"); return v; };
+const anchorIdx = LIST.indexOf("vworld_domain");
+for (const [label, list] of [["끝", [...LIST, "xai"]], ["맨 앞", ["xai", ...LIST]], ["기준 값 바로 앞", at(anchorIdx)]]) {
+  db = await fresh(list);
+  snap = await all(db);
+  ok((await throws(db, forward, /xai present but not right after vworld_domain/)) === true, `적용이 다른 자리(${label})의 xai에서 멈추지 않음`);
+  ok(same(await all(db), snap), `적용 중단인데 제약이 바뀜(${label})`);
+  ok((await throws(db, rollback, /not right after vworld_domain/)) === true, `되돌리기가 다른 자리(${label})의 xai에서 멈추지 않음`);
+  ok(same(await all(db), snap), `되돌리기 중단인데 제약이 바뀜(${label})`);
+}
+
+// 17. 이 파일이 만든 배치(기준 값 바로 뒤)는 처음부터 그 상태여도 적용 무변경 성공
+db = await fresh(at(anchorIdx + 1));
 snap = await all(db);
-ok((await throws(db, rollback, /not right after vworld_domain/)) === true, "다른 자리의 xai를 되돌리기가 멈추지 않음");
-ok(same(await all(db), snap), "되돌리기 거절인데 제약이 바뀜");
-// 그 상태에서 적용은 「이미 있음」으로 아무것도 안 함
 await db.exec(forward);
-ok(same(await all(db), snap), "이미 xai가 있는데 적용이 제약을 바꿈");
+ok(same(await all(db), snap), "기준 값 바로 뒤 xai인데 적용이 제약을 바꿈");
+
+// 18. 기준 값 없음 + xai 있음 → 적용·되돌리기 모두 기준 값 확인에서 중단(이미 있음으로 성공하지 않음)
+db = await fresh([...LIST.filter((p) => p !== "vworld_domain"), "xai"]);
+snap = await all(db);
+ok((await throws(db, forward, /anchor vworld_domain not found exactly once/)) === true, "기준 값 없는데 xai가 있다고 적용이 성공함");
+ok(same(await all(db), snap), "기준 값 없음 중단인데 제약이 바뀜(적용)");
+ok((await throws(db, rollback, /anchor vworld_domain not found exactly once/)) === true, "기준 값 없는데 되돌리기가 멈추지 않음(xai 있음)");
+ok(same(await all(db), snap), "기준 값 없음 중단인데 제약이 바뀜(되돌리기)");
+
+// 19. 기준 값 없음 + xai 없음 → 되돌리기도 「이미 되돌려짐」으로 성공하지 않고 중단
+db = await fresh(LIST.filter((p) => p !== "vworld_domain"));
+snap = await all(db);
+ok((await throws(db, rollback, /anchor vworld_domain not found exactly once/)) === true, "기준 값 없는데 되돌리기가 이미 되돌려짐으로 성공함");
+ok(same(await all(db), snap), "되돌리기 중단인데 제약이 바뀜(기준 값·xai 없음)");
 
 console.log(`통과 ${pass} · 실패 ${fail}`);
 process.exit(fail ? 1 : 0);
