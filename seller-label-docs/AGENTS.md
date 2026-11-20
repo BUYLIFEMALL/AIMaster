@@ -63,3 +63,4 @@ Next.js 16(App Router, `src/proxy.ts`) + Tailwind 4 + 공용 Supabase(권한 판
 
 ## 2026-11-20 ✅ v1.05 배포 (Claud(ecommerce) `claude-win-sdp` [역할: ecommerce-image], 주인님 「진행해」 빌드 1회)
 - 위 미배포 대기분 전부 나감: 바코드 30mm 경고·내 라벨 틀·HEIC 시도 안내 `88bd874e2`, heic-to HEIC 열기 `29bac1649`, 흐름 띠 단계 `48b67dd5c`, 공통 3건 `cb33591ae`, Next 16.4.6 `12057155d`. 커밋본만 배포 `seller-label-docs-nulyi6r3u` Ready, DB v1.05, 버전 커밋 `5db71776a`. 운영 확인(ego, 시험 계정): `/label` v1.05·「내 라벨 틀」·💾 위젯 표시, 가로 넘침 없음. **미확인**: 아이폰 HEIC 실물 1장 「사진 → PDF」(주인님 사진 대기), 30mm 경고 실제 인쇄 크기, 로그아웃 뒤 다른 프로그램 로그인 유지. 발견(기존 상태): `/robots.txt`·`/ai.txt`가 프록시에 걸려 로그인 화면으로 넘어감 — 같은 뼈대 앱 공통, Master에 보고.
+- 2026-11-20 주인님 결정: 아이폰 HEIC 실물 「사진 → PDF」 확인은 「아이폰 없어 다음에 필요시 테스트」로 **보류**(v1.05 운영 코드 그대로, 시험 대기 아님).
