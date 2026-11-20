@@ -296,14 +296,21 @@ test("적용 조건(예외 수용 0): 백필 누락 / 대상 없는 허가 시�
 // A2: S1 시절 원장(비정규 계정 포함)을 적용 전에 S1 함수로 만들어 두고, S4 적용 뒤·원복 뒤 값을 대조한다
 const OLD = {};
 const oldJson = () => q(`select string_agg(to_jsonb(l)::text, '|' order by l.account, l.line_no) from public.aif_invoice_lines l
-  where (l.account = '${OLD.raw}' and l.line_no = 'OLD-1') or (l.account = '${OLD.acct}' and l.line_no = 'OLD-2');`);
+  where (l.account = '${OLD.raw}' and l.line_no = 'OLD-1') or (l.account = '${OLD.acct}' and l.line_no = 'OLD-2')
+     or (l.account in ('${OLD.dupRaw}', '${OLD.dupCanon}') and l.line_no = 'DUP-1');`);
+const lineOne = (acct, line) => q(`select to_jsonb(l)::text from public.aif_invoice_lines l where l.account = '${acct}' and l.line_no = '${line}';`);
 test("적용 전 S1 원장 준비(A2): 비정규 계정(뒤 공백)과 정규 계정에 S1 청구 함수로 원장을 만든다", SKIP, () => {
   const { id: m, acct } = newMember(); const s = registered(m, acct);
   const raw = `${acct}-r `;
   mapOn(raw, m);
   assert.equal(recon(raw, "OLD-1", sig(s.rk), { amount: "2" }).outcome, "applied");
   assert.equal(recon(acct, "OLD-2", "[]").outcome, "nonbound");
-  Object.assign(OLD, { m, acct, raw, s });
+  // P3: 같은 공급자·같은 줄 번호로 비정규 계정(dupRaw)과 그 정확한 정규형(dupCanon = canon(dupRaw))에 서로 다른 내용의 S1 원장
+  const dupCanon = `${acct}-q`, dupRaw = ` ${dupCanon} `;
+  assert.equal(q(`select public.aif_w02_s2_canon_account('${dupRaw}') = '${dupCanon}';`), "t");
+  assert.equal(recon(dupRaw, "DUP-1", "[]", { amount: "1" }).outcome, "nonbound");
+  assert.equal(recon(dupCanon, "DUP-1", "[]", { amount: "5" }).outcome, "nonbound");
+  Object.assign(OLD, { m, acct, raw, s, dupRaw, dupCanon });
   OLD.json = oldJson();
   assert.equal(lockRows(raw), "1");
 });
@@ -361,6 +368,26 @@ test("S1 이전 원장 호환(A2): 비정규 계정의 이전 원장은 정확�
   assert.equal(lineSnap(), before);
   assert.equal(q(`select count(*) from public.aif_billing_bind_locks;`), locks0); // 두 계정 모두 이미 잠금 행이 있었음 — 새로 생긴 잠금 행 0
   assert.equal(q(`select to_jsonb(l)::text from public.aif_invoice_lines l where account = '${raw}' and line_no = 'OLD-1';`), OLD.json.split("|").find((x) => x.includes('"line_no": "OLD-1"') && x.includes(`"account": "${raw}"`)));
+});
+
+test("정규화 동치 원장 분리(P3): 같은 공급자·같은 줄 번호의 비정규 계정과 그 정확한 정규형 계정 S1 원장은 각자 정확 키로만 재전달·변경 판정 — 상대 행의 서명·충돌·값과 섞이지 않음", SKIP, () => {
+  const { dupRaw, dupCanon } = OLD;
+  const raw0 = lineOne(dupRaw, "DUP-1"), canon0 = lineOne(dupCanon, "DUP-1");
+  const conf = (acct) => q(`select coalesce(string_agg(kind || ':' || delivered_amount::numeric(12,4) || ':' || (stored_content_signature = (select content_signature from public.aif_invoice_lines where account = '${acct}' and line_no = 'DUP-1')), ',' order by kind), '-')
+    from public.aif_cost_conflicts where account = '${acct}' and line_no = 'DUP-1';`);
+  // 각자 자기 내용으로 재전달 → replay
+  assert.equal(recon4(dupRaw, "DUP-1", "[]", { amount: "1" }).replay, true);
+  assert.equal(recon4(dupCanon, "DUP-1", "[]", { amount: "5" }).replay, true);
+  // 상대 행의 내용(금액)으로 보내면 replay가 아니라 자기 행 기준 content_changed — 비교 기준도 자기 행 서명
+  assert.equal(recon4(dupRaw, "DUP-1", "[]", { amount: "5" }).conflict, "content_changed");
+  assert.equal(recon4(dupCanon, "DUP-1", "[]", { amount: "1" }).conflict, "content_changed");
+  assert.equal(conf(dupRaw), "content_changed:5.0000:true");
+  assert.equal(conf(dupCanon), "content_changed:1.0000:true");
+  // 행 값은 둘 다 불변, 줄 수도 그대로(새 원장 0)
+  assert.equal(lineOne(dupRaw, "DUP-1"), raw0); assert.equal(lineOne(dupCanon, "DUP-1"), canon0);
+  assert.equal(q(`select count(*) from public.aif_invoice_lines where line_no = 'DUP-1' and account in ('${dupRaw}', '${dupCanon}');`), "2");
+  // 비정규 계정의 새 줄은 여전히 0쓰기 거절(정규형 계정 행이 있어도 끌어오지 않음)
+  assert.equal(recon4(dupRaw, "DUP-2", "[]").reason, "noncanonical");
 });
 
 // ── 판정표 ──
