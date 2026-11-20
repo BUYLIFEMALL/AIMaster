@@ -626,3 +626,5 @@ WS-IDLE-SNAPSHOT-TEST-SIGNAL A1 CC-WORKSPACE-01: Master msg_129ddc795988. ai-wor
 WS-IDLE-SNAPSHOT-TEST-SIGNAL A1 점유 해제 CC-WORKSPACE-01: 0b9635541(반례 시험 신호화·설계 문서 구분). 제품 코드 무변경. CX-QA-01 검수 대기.
 
 WS-IDLE-SNAPSHOT-TEST-SIGNAL A2 CC-WORKSPACE-01: Master msg_be2140307f7e. ai-work-workspace/tests/integration/idleSnapshotLateCommit.test.ts(신호·거래 실패 동시 관찰, 커밋/롤백 구분, finally 회수·연결 종료 시간 제한, 실패 주입)·docs/PLAN_20261120_IDLE_SNAPSHOT_REPEAT.md(누락 없음 단정을 전제 조건으로, 전체 조회·동기 질의 예산 한계). 제품·운영·공유 DB·빌드·배포 없음.
+
+WS-IDLE-SNAPSHOT-TEST-SIGNAL A2 점유 해제 CC-WORKSPACE-01: 4b8b9cbb5(경합 시험 실패 정리·실패 주입 3개·설계 문서 전제 조건). 제품 코드 무변경. CX-QA-01 검수 대기.
