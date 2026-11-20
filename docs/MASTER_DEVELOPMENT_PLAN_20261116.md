@@ -942,6 +942,7 @@ Master 마지막 실제 점검: 2026-11-21 06:32:18 KST · SNS S4 A2·Workspace 
 - 06:37 Workspace 화면 A1 Mac 독립 검수 전달 msg_16207c1ab0d7. 06:37 착수 msg_8fdc9342bb35.
 - 06:39 Workspace 화면 A1 Mac msg_636d494f4cda. 모델 독립 16/16, jsdom은 Mac native binding 부재로 미실행. table_exists 이후 stale 대상 반복(P2), 단일 CSV 확인 전 업로드(P3). 기존 담당 UI A2 보완, 운영 미실행.
 - 06:39 SNS S4 P3 ee7a7be60 msg_7181cc18461a 접수. 시험 한 파일·작성자 합성 PG 16/16 두 번, 후보/원복 SQL 고정. 정규화 동치 각 원장 분리와 원복 국소 검수 대기.
+- 06:39 Workspace 기존 담당에 UI A2 전달 msg_e59c12cd1593, SNS P3 Mac 정적 검수 전달 msg_469fa047218c. 수락·착수 대기.
 
 ### 11-21 04:00 정기 점검 · 04:02:51 KST
 
