@@ -729,3 +729,11 @@ alter table public.music_track_remix_variants
 - 문구 2개: 저장 전 단계에서 멈춤 = `UNCERTAIN_RETRY_MESSAGE`(잠시 후 다시 확인), insert를 보냈거나 영속 표시가 적용됐을 수 있음 = `UNCERTAIN_SAVE_MESSAGE`(U2: 곡이 보이면 정상 저장). 둘 다 확정 실패·저장 중 문구와 다르고 내부 정보 없음. 제공자 실패는 실패 표시가 실제로 적용됐을 때만 failed, 아니면 uncertain.
 - 시험 `music/tests/remixCallbackView.test.mjs` 14개: 웹훅 결과 표시 = CALLER_OUTCOMES, 결과 7종 끝단(핵심+메모리 행) 웹훅·수동·카드 동작, 연장 넘김·연장 불확실, 저장 전 단계 11경우 표, 저장 흐름 안 4경우(복사 실패·승격 거절·승격 불확실·완료 갱신 불확실), 문구 계약, 웹훅 항상 ok, 지금 카드 분기 소스 대조. 일부러 망가뜨린 7종 모두 잡음.
 - 검사: music 313+11, tsc 0, eslint 0, 제어 문자 0, 제품 코드에서 부르는 곳 0. 실제 연결·운영/Lab/API/DB/과금·배포 0.
+
+## W6 진행 상태 오표시 보완 (2026-11-20, Master `msg_35e87790663c`, Mac `msg_3a7b1ae8597e`) — 미연결
+- **저장 중(generating)은 실제 진행 입력에만**: 제공자 조회 processing, 연장을 새 작업으로 넘김.
+- 반례 1 잡기 0행(`acquire_lost`): 원인 미확정(남의 영속 표시·남의 신규 잠금·작업 번호/연장 횟수 변경·행 상태 변경) → 「처리 중」 단정 대신 중립 재확인 `NEUTRAL_RECHECK_MESSAGE`, 웹훅 reason `lock not acquired`(전 `already processing`).
+- 반례 2 승격 0행·거절 뒤 자기 잠금 해제(`promote_not_applied`): insert 0 → 중립 재확인, 웹훅 result uncertain(전 saving·ignored).
+- 추가 읽기·쓰기 호출 없음 — 결과 매핑만 바꿈(시험이 조회 0·쓰기 1번뿐 확인). 중립 문구는 다른 두 불확실 문구와 다르고 「처리 중·진행 중·저장 중·생성 중」 단정 표현 없음.
+- 시험 `music/tests/remixCallbackView.test.mjs` 14→18: 실제 진행 입력 2, 반례 1(원인 5가지), 반례 2(거절·그 사이 남의 영속 표시로 0행), 공용 계약 결과·진행 입력·반례 화면 구분. 기존 표의 두 기대값 정정. 일부러 되돌린 5종 모두 잡음.
+- 검사: music 317+11, tsc 0, eslint 0, 제어 문자 0. 제품 연결·API·DB·운영·배포 0.

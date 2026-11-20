@@ -1,4 +1,5 @@
 // 리믹스 콜백 결과 → 수동 화면 4종·웹훅 응답 매핑 W6(2026-11-20 Master msg_7f3c20bb9a66). 미연결 순수 모듈 — 제품 코드는 아직 부르지 않는다.
+// saving(=generating)은 실제 진행 입력에만: 제공자 조회가 processing이거나 연장을 새 작업으로 넘긴 경우. 잡기·승격 0행/거절은 원인 미확정이라 중립 재확인.
 // 수동 화면은 지금 카드(components/remix/RemixCard.tsx handleSyncStatus)가 그대로 쓸 수 있게 기존 형식 { status } | { error }를 함께 돌려준다:
 //   completed → {status:"completed"}(새로고침) / failed → {status:"failed"}(새로고침, 행의 error_message가 보임) / saving → {status:"generating"}(「아직 끝나지 않음」) / uncertain → {error: 안내 문구}.
 // 웹훅은 지금처럼 항상 200 {ok:true}(Suno 15초 응답·재전송 방지) + 결과 표시 result. 저장까지 간 경우 result는 결과 7종 공용 계약(CALLER_OUTCOMES)의 webhook 값과 같다.
@@ -10,6 +11,11 @@ export type WebhookResult = "saved" | "failed" | "uncertain" | "pending" | "igno
 
 /** 잠금·조회 단계에서 멈춰 아무것도 저장하지 않았을 때 */
 export const UNCERTAIN_RETRY_MESSAGE = "지금은 상태를 확인하지 못했습니다. 잠시 후 다시 확인해 주세요.";
+/**
+ * 잡기·승격이 0행·거절이라 원인을 모를 때(남의 처리·작업 번호 변경·상태 변경 중 무엇인지 확정 못 함, 2026-11-20 Master msg_35e87790663c) —
+ * 「처리 중」이라고 단정하지 않는 중립 재확인 문구. 추가 조회 없이 회원이 다시 확인하게 한다.
+ */
+export const NEUTRAL_RECHECK_MESSAGE = "다른 확인과 겹쳤거나 상태가 바뀌었을 수 있습니다. 잠시 후 다시 확인해 주세요.";
 /** insert를 보냈거나 보냈을 수 있어 결과를 모를 때(U2) — 확정 실패 문구와 다르다 */
 export const UNCERTAIN_SAVE_MESSAGE = "곡 저장 결과를 확인하지 못했습니다. 아래에 곡이 보이면 정상 저장된 것입니다.";
 
@@ -34,7 +40,7 @@ export interface WebhookView {
   ok: true;
   result: WebhookResult;
   /** ignored일 때만 — 내부 사유(원문·식별자 없음) */
-  reason?: "already processed" | "snapshot mismatch" | "already processing" | "lock not applied" | "lock uncertain";
+  reason?: "already processed" | "snapshot mismatch" | "lock not acquired" | "lock not applied" | "lock uncertain";
 }
 
 const manual = (kind: ManualKind, message?: string): ManualView => ({
@@ -56,8 +62,8 @@ export function mapCallbackResult(r: CallbackResult, snapshotStatus: string): { 
     case "snapshot_mismatch":
       return { manual: manual("uncertain"), webhook: ignored("snapshot mismatch") };
     case "acquire_lost":
-      // 다른 처리가 잡고 있음 — 수동 화면은 지금처럼 「아직 진행 중」
-      return { manual: manual("saving"), webhook: ignored("already processing") };
+      // 0행 — 원인 미확정(남의 잠금·작업 번호/상태 변경). 「처리 중」으로 단정하지 않는다
+      return { manual: manual("uncertain", NEUTRAL_RECHECK_MESSAGE), webhook: ignored("lock not acquired") };
     case "acquire_not_applied":
       return { manual: manual("uncertain"), webhook: ignored("lock not applied") };
     case "acquire_uncertain":
@@ -81,8 +87,8 @@ export function mapCallbackResult(r: CallbackResult, snapshotStatus: string): { 
         case "no_audio":
           return f.end === "failed" ? { manual: manual("failed"), webhook: { ok: true, result: "failed" } } : { manual: manual("uncertain"), webhook: { ok: true, result: "uncertain" } };
         case "promote_not_applied":
-          // 다른 처리의 영속 표시가 있거나 승격이 거절됨 — 내 쪽은 아무것도 저장하지 않음
-          return { manual: manual("saving"), webhook: ignored("already processing") };
+          // 승격 0행·거절 뒤 내 잡기 잠금 해제(또는 해제 시도) — 아무것도 저장하지 않았고 원인 미확정, 「저장 중」 표기 금지
+          return { manual: manual("uncertain", NEUTRAL_RECHECK_MESSAGE), webhook: { ok: true, result: "uncertain" } };
         case "promote_uncertain":
           // 영속 표시가 적용됐을 수 있음(insert는 안 보냄) — 저장 결과 불명 문구
           return { manual: manual("uncertain", UNCERTAIN_SAVE_MESSAGE), webhook: { ok: true, result: "uncertain" } };

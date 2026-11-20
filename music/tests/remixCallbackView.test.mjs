@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { mapCallbackResult, WEBHOOK_BY_INSERT, UNCERTAIN_RETRY_MESSAGE, UNCERTAIN_SAVE_MESSAGE } from "../lib/remixCallbackView.ts";
+import { mapCallbackResult, WEBHOOK_BY_INSERT, UNCERTAIN_RETRY_MESSAGE, UNCERTAIN_SAVE_MESSAGE, NEUTRAL_RECHECK_MESSAGE } from "../lib/remixCallbackView.ts";
 import { handleRemixCallback } from "../lib/remixCallbackCore.ts";
 import { isAcquirable, CasRejectedError, insertingValue } from "../lib/remixSaveLock.ts";
 import { CALLER_OUTCOMES, memoryRemixRow } from "./helpers/remixDoubles.mjs";
@@ -89,7 +89,7 @@ test("단계별 매핑 표 — 저장 전 단계", async () => {
     ["곡 계약 밖", { poll: { state: "ready", tracks: [{}] } }, undefined, undefined, REMIX, "uncertain", { error: UNCERTAIN_RETRY_MESSAGE }, { ok: true, result: "uncertain" }],
     ["제공자 실패", { poll: { state: "failed", error: "x" } }, undefined, undefined, REMIX, "failed", { status: "failed" }, { ok: true, result: "failed" }],
     ["제공자 실패 표시 응답 유실", { poll: { state: "failed", error: "x" } }, undefined, { 1: "uncertain" }, REMIX, "uncertain", { error: UNCERTAIN_RETRY_MESSAGE }, { ok: true, result: "uncertain" }],
-    ["남이 잡고 있음", {}, { error_message: insertingValue("T0", TB) }, undefined, REMIX, "saving", { status: "generating" }, { ok: true, result: "ignored", reason: "already processing" }],
+    ["남이 잡고 있음(잡기 0행)", {}, { error_message: insertingValue("T0", TB) }, undefined, REMIX, "uncertain", { error: NEUTRAL_RECHECK_MESSAGE }, { ok: true, result: "ignored", reason: "lock not acquired" }],
     ["잡기 확정 거절", {}, undefined, { 0: "reject" }, REMIX, "uncertain", { error: UNCERTAIN_RETRY_MESSAGE }, { ok: true, result: "ignored", reason: "lock not applied" }],
     ["잡기 불확실", {}, undefined, { 0: "uncertain" }, REMIX, "uncertain", { error: UNCERTAIN_RETRY_MESSAGE }, { ok: true, result: "ignored", reason: "lock uncertain" }],
     ["이미 완료(늦은 콜백)", {}, { status: "completed" }, undefined, { ...REMIX, status: "completed" }, "completed", { status: "completed" }, { ok: true, result: "ignored", reason: "already processed" }],
@@ -111,11 +111,11 @@ test("단계별 매핑 표 — 저장 흐름 안(복사 실패·승격 거절·�
     const r = await handleRemixCallback(d, REMIX, "T0");
     assert.deepEqual(mapCallbackResult(r, "generating").manual.state, { error: UNCERTAIN_RETRY_MESSAGE });
   }
-  // 승격 거절(잡기 0번째·조회 뒤 승격 1번째 갱신) → 저장 중, 웹훅 ignored
+  // 승격 거절(잡기 0번째·조회 뒤 승격 1번째 갱신) → 자기 잠금 해제, 저장 중 아님 — 중립 재확인
   {
     const { r, view } = await run({}, undefined, { 1: "reject" });
     assert.equal(r.flow.stage, "promote_not_applied");
-    assert.deepEqual([view.manual.kind, view.webhook.reason], ["saving", "already processing"]);
+    assert.deepEqual([view.manual.kind, view.manual.state, view.webhook], ["uncertain", { error: NEUTRAL_RECHECK_MESSAGE }, { ok: true, result: "uncertain" }]);
   }
   // 승격 불확실 → 저장 결과 불명 문구
   {
@@ -132,11 +132,12 @@ test("단계별 매핑 표 — 저장 흐름 안(복사 실패·승격 거절·�
 });
 
 test("문구 계약 — 불확실 두 문구는 확정 실패·저장 중과 다르고 내부 정보(번호·토큰·표시·오류 코드)가 없음", () => {
-  for (const m of [UNCERTAIN_RETRY_MESSAGE, UNCERTAIN_SAVE_MESSAGE]) {
+  for (const m of [UNCERTAIN_RETRY_MESSAGE, UNCERTAIN_SAVE_MESSAGE, NEUTRAL_RECHECK_MESSAGE]) {
     assert.ok(m.length > 10 && m.length < 80, m);
     for (const bad of ["task", "token", "__r", "PGRST", "42", "50", "Suno 생성에 실패", "실패했습니다"]) assert.ok(!m.includes(bad), `${m} / ${bad}`);
   }
-  assert.notEqual(UNCERTAIN_RETRY_MESSAGE, UNCERTAIN_SAVE_MESSAGE);
+  assert.equal(new Set([UNCERTAIN_RETRY_MESSAGE, UNCERTAIN_SAVE_MESSAGE, NEUTRAL_RECHECK_MESSAGE]).size, 3);
+  for (const claim of ["처리 중", "진행 중", "저장 중", "생성 중"]) assert.ok(!NEUTRAL_RECHECK_MESSAGE.includes(claim), `중립 문구에 단정 표현: ${claim}`);
   assert.match(UNCERTAIN_SAVE_MESSAGE, /곡이 보이면 정상 저장/);
 });
 
@@ -154,4 +155,67 @@ test("카드 호환 — 지금 RemixCard.tsx의 분기(error → 문구, generat
   assert.match(src, /if \(result\.error\) \{\s*setSyncError\(result\.error\);/);
   assert.match(src, /else if \(result\.status && result\.status !== "generating"\) \{\s*router\.refresh\(\);/);
   assert.match(src, /아직 Suno에서 생성이 끝나지 않았습니다/);
+});
+
+// 진행 상태 오표시 보완(2026-11-20 Master msg_35e87790663c, Mac msg_3a7b1ae8597e) — saving은 실제 진행 입력에만
+test("실제 진행 입력만 저장 중 — 제공자 processing·연장 넘김", async () => {
+  const p = await run({ poll: { state: "processing" } });
+  assert.deepEqual([p.r.stage, p.view.manual.kind, p.view.manual.state], ["processing", "saving", { status: "generating" }]);
+  const e = await run({}, {}, {}, { ...REMIX, target_duration_seconds: 300 });
+  assert.deepEqual([e.r.flow.end, e.view.manual.kind, e.view.manual.state], ["extending", "saving", { status: "generating" }]);
+});
+
+test("반례 1 — 잡기 0행은 원인과 상관없이 「처리 중」 단정 금지(남의 영속 표시·남의 신규 잠금·작업 번호 변경·hop 변경)", async () => {
+  const causes = [
+    ["남의 영속 표시", { error_message: insertingValue("T0", TB) }],
+    ["남의 신규 잡기 잠금", { error_message: "__rsync__:" + TB, updated_at: "2026-11-20T09:59:00.000Z" }],
+    ["작업 번호가 바뀜", { task_id: "T9" }],
+    ["연장 횟수가 바뀜", { extend_hop_count: 2 }],
+    ["행 상태가 이미 바뀜", { status: "completed" }],
+  ];
+  for (const [label, init] of causes) {
+    const { r, view, mem } = await run({}, init);
+    assert.equal(r.stage, "acquire_lost", label);
+    assert.equal(r.pollCalls, 0, `${label}: 추가 조회 0`);
+    assert.equal(mem.log.length, 1, `${label}: 쓰기는 잡기 시도 1번뿐`);
+    assert.deepEqual([view.manual.kind, view.manual.state, view.webhook], ["uncertain", { error: NEUTRAL_RECHECK_MESSAGE }, { ok: true, result: "ignored", reason: "lock not acquired" }], label);
+    assert.equal(cardAction(view.manual.state), `message:${NEUTRAL_RECHECK_MESSAGE}`, `${label}: 카드는 「아직 끝나지 않음」이 아니라 중립 문구`);
+  }
+});
+
+test("반례 2 — 승격 0행·거절 뒤 자기 잠금 해제도 「저장 중」 금지(insert 0)", async () => {
+  for (const inject of [{ 1: "reject" }]) {
+    const { r, view, mem } = await run({}, undefined, inject);
+    assert.equal(r.flow.stage, "promote_not_applied");
+    assert.equal(r.flow.insertCalls, 0);
+    assert.deepEqual(r.flow.steps.map((s) => s.name), ["promote", "release"]);
+    assert.equal(mem.row.error_message, null, "자기 잡기 잠금 해제됨");
+    assert.deepEqual([view.manual.kind, view.manual.state, view.webhook], ["uncertain", { error: NEUTRAL_RECHECK_MESSAGE }, { ok: true, result: "uncertain" }]);
+  }
+  // 승격 0행(그 사이 남이 영속 표시) — 메모리 행 표시를 바꿔 재현
+  const mem = row();
+  const d = deps(mem);
+  const realCas = d.cas;
+  let n = 0;
+  d.cas = async (set, where) => {
+    if (n++ === 1) mem.row.error_message = "__rins__:T0:" + TB; // 승격 직전 남이 영속 표시
+    return realCas(set, where);
+  };
+  const r = await handleRemixCallback(d, REMIX, "T0");
+  assert.deepEqual(r.flow.steps.map((s) => `${s.name}:${s.result}`), ["promote:lost", "release:lost"]);
+  assert.deepEqual(mapCallbackResult(r, "generating").manual.state, { error: NEUTRAL_RECHECK_MESSAGE });
+});
+
+test("구분 — 공용 계약 CALLER_OUTCOMES의 저장 결과와 진행 입력·두 반례가 서로 다른 화면", async () => {
+  const kinds = {
+    processing: (await run({ poll: { state: "processing" } })).view.manual,
+    lockLost: (await run({}, { error_message: insertingValue("T0", TB) })).view.manual,
+    promoteRejected: (await run({}, undefined, { 1: "reject" })).view.manual,
+    ok: (await run()).view.manual,
+  };
+  assert.equal(kinds.processing.kind, "saving");
+  assert.equal(kinds.ok.kind, MANUAL_FROM_CALLER[CALLER_OUTCOMES.ok.manual]);
+  assert.deepEqual(kinds.lockLost.state, kinds.promoteRejected.state);
+  assert.notDeepEqual(kinds.lockLost.state, kinds.processing.state);
+  assert.notDeepEqual(kinds.lockLost.state, { error: UNCERTAIN_SAVE_MESSAGE }, "저장했을 수 있다는 문구도 아님(insert 0)");
 });
