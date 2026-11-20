@@ -715,3 +715,4 @@ DOC-LINK-RELATIVE-SHARED5 Admin Claude(claude-admin-aimaster-bf) 해제: 78b6074
 ECOM-SOURCING-TRANSLATE-CLAUDE CC-ECOM-01: Master msg_5d52e169d80a 착수 보고. trending-product-finder/lib/ai/translateKeyword.ts·lib/actions/sourcing.ts·lib/actions/batchMargin.ts·lib/priceAlert.ts·lib/sourcingAlert.ts·tests/translateKeyword.test.mjs·package.json(test:trend 한 항목)·docs/IMPROVEMENTS.md(#11 한 줄). 실호출·빌드·배포·push 없음.
 ECOM-SOURCING-TRANSLATE-CLAUDE CC-ECOM-01 해제: 8b8b6fd0a(코드 5·package·IMPROVEMENTS·시험)·0dd672865(Master msg_dbc611df4d09 시간 초과·기존 제공자 시험), 74/74·tsc 0, 미배포 대기·검수 대기.
 ECOM-SOURCING-TRANSLATE-A2 CC-ECOM-01: Master msg_68b73a3348c1 A2(0dd672865 기준). trending-product-finder/lib/ai/translateKeyword.ts·tests/translateKeyword.test.mjs만. 실호출·빌드·배포·push 없음.
+ECOM-SOURCING-TRANSLATE-A2 CC-ECOM-01 해제: a6bffe1ab(translateKeyword.ts·시험 2파일), 국소 12/12·test:trend 77/77·tsc 0, CX-QA-01 재검수 대기.
