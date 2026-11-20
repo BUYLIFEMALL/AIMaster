@@ -669,3 +669,5 @@ WS-IDLE-SNAPSHOT-STAGE1-LAP A1 점유 해제 CC-WORKSPACE-01: 관측 사례 63ab
 WS-IDLE-SNAPSHOT-EDIT-PRIORITY-DESIGN A1 CC-WORKSPACE-01: Master msg_2462f0694e66. ai-work-workspace/docs/PLAN_20261120_IDLE_SNAPSHOT_REPEAT.md 한 파일만(대기 우선순위 정책 후보 추가). 제품·시험·재계측·운영·배포 0.
 
 WS-IDLE-SNAPSHOT-EDIT-PRIORITY-DESIGN A1 점유 해제 CC-WORKSPACE-01: cd8eb3e07(PLAN 3-4 정책 후보·5·7 연결). 제품·시험·재계측·운영·배포 0. Mac 검수 대기.
+
+WS LAP A1 문서 정정 CC-WORKSPACE-01: Master msg_47926b8e473f. ai-work-workspace/docs/IMPROVEMENTS.md의 LAP 줄만. 원본 이동·재실행·제품·운영·빌드·배포 0.
