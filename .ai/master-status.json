@@ -19,10 +19,10 @@
       "task_id": "WS-LECTURE-CONFIRM-LOCAL",
       "owner": "CC-WORKSPACE-01",
       "status": "reviewing",
-      "delivery": "confirm_a3_received",
+      "delivery": "confirm_a3_qa_acknowledged",
       "title": "강의 일정 가져오기 확정 RPC 격리 구현",
       "next": "656d9c10d 독립 재검수. 실시간 예외 격리, 성공 응답과 후속 훅·기존 호출자, 실제 SQL 정렬 및 미잠금 기존 행 원복을 대조.",
-      "evidence": "사용자 대화 내 CC-WORKSPACE-01 착수 보고 / PLAN_20261120_NOTION_LECTURE_IMPORT.md §19-3 / msg_b07e81c5eaed / 56e8aeb2b / msg_152f90833805 / CC-WORKSPACE-01 사용자 대화 완료 보고 / 3decc1318 / 916b9907f / msg_0182c3907746 / msg_26544b90996a / msg_8c80b2a66716 / Master records.ts·db.ts 대조 / msg_38cdd3aece70 / msg_0ec31b64fc03 / 90f21de6d / CC-WORKSPACE-01 사용자 대화 A2 완료 보고 / 150da92c8 / 703a40de5 / msg_d4d011873080 / msg_efa01ac1ccb1 / msg_a8555ebc9fc1 / Master records.ts·realtime.ts 대조 / msg_ee6a6cfeab7b / CC-WORKSPACE-01 사용자 대화 A3 완료 보고 / 656d9c10d / b2fb79cfd",
+      "evidence": "사용자 대화 내 CC-WORKSPACE-01 착수 보고 / PLAN_20261120_NOTION_LECTURE_IMPORT.md §19-3 / msg_b07e81c5eaed / 56e8aeb2b / msg_152f90833805 / CC-WORKSPACE-01 사용자 대화 완료 보고 / 3decc1318 / 916b9907f / msg_0182c3907746 / msg_26544b90996a / msg_8c80b2a66716 / Master records.ts·db.ts 대조 / msg_38cdd3aece70 / msg_0ec31b64fc03 / 90f21de6d / CC-WORKSPACE-01 사용자 대화 A2 완료 보고 / 150da92c8 / 703a40de5 / msg_d4d011873080 / msg_efa01ac1ccb1 / msg_a8555ebc9fc1 / Master records.ts·realtime.ts 대조 / msg_ee6a6cfeab7b / CC-WORKSPACE-01 사용자 대화 A3 완료 보고 / 656d9c10d / b2fb79cfd / msg_ed54c04e90e5 / msg_470bff28348d",
       "reviewer": "CX-QA-01",
       "sha": "656d9c10d"
     },
@@ -7329,19 +7329,19 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-20T18:32:29Z",
+      "at": "2026-11-20T19:02:51Z",
       "timezone": "Asia/Seoul",
-      "trigger": "2026-11-21 03:30 Orca 정기 점검 msg_d061af4f76e1, 03:30:12 KST 수신",
-      "scope": "03:02:27 이후 12역할 STATUS/CHECKPOINT/ownerCoverage, 작업·카테고리·선행·미배포, Orca 회신, Git·결과/인계·점유, Master 요청함",
+      "trigger": "2026-11-21 04:00 Orca 정기 점검 msg_1696aa46ae43, 04:00:10 KST 수신",
+      "scope": "03:32:29 이후 Orca·Git·결과/인계·점유·미배포, 전체·카테고리 잔여와 선행 조건, 12역할 STATUS/CHECKPOINT/ownerCoverage, Master 요청함",
       "evidence": [
-        "Controller와 CHECKPOINT 18/467, 12역할. Master 요청함 0. 수정 결과 문서 Movie A6·Realty 읽기 감사 대조, HANDOFF 작업 변경 보존.",
-        "Workspace 확정 3decc1318/916b9907f, Realty A3 두 SHA, SNS S1 착수, Blog 03:17 예약 200, Movie A6와 Ecom 기존 후보 차이 확인.",
-        "B2B Back 공용 DB 순번, Front·AG·Mac 실제 QA 로그인/Lab, Music Lab 실측, 이커머스 재료·배포 순번, Realty 08:47/C1, Support 직접 지시 및 Admin 중지 유지."
+        "Controller와 CHECKPOINT 18/476, 12역할, 요청함 0. 범위 내 신규 결과·인계 파일 없음과 PENDING_DEPLOYS 차이 0 확인. 기존 미커밋 HANDOFF 보존.",
+        "SNS S1 A2 Mac 수락 및 S2 신규 점유 b321fb748. Workspace A3 656d9c10d·해제 b2fb79cfd, 화면 c381dcefe 저장과 기존 담당 재개 보고.",
+        "B2B Backend 공용 DB/격리 Lab, Front·AG·Mac 계정/제어, Ecom 자료·배포 순번, Movie Shots DB 순번과 수신 후보, Music Lab 결과, Realty 08:47/C1, Blog T03/T08 실행 경로, Support 직접 전담·Admin 중지 조건 대조."
       ],
-      "judgment": "Workspace A1 독립 검수 및 화면 분리 준비. 기존 수락·진행에는 중복 지시 없이 증거 갱신. 운영 쓰기·배포 없음.",
-      "nextAction": "Mac 고정 RPC 검수 전달 msg_0182c3907746·착수 msg_26544b90996a. Workspace 기존 담당에 화면 범위 전달 msg_89e5bd031ce3·수락 대기. 기타 기존 재개 조건 유지.",
+      "judgment": "SNS 기존 담당 신규 S2 실제 착수 확인. Workspace A3 고정본은 독립 재검수, 기존 화면 범위 이어서 진행. 이전 보고와 같은 작업 재발송 없음. 운영 쓰기·배포 없음.",
+      "nextAction": "Workspace A3 Mac 검수 msg_ed54c04e90e5·착수 msg_470bff28348d. SNS S2 전용 DB 결과와 화면 jsdom 후보 회수, 나머지는 기존 근거·재개 조건 유지.",
       "unverified": [
-        "Workspace 독립 시험·운영 키·화면, Realty 실계정/08:47, Music Lab 결과, Shots DB 순번, Front·AG·Mac 실화면 및 로그인, 보고 없는 역할의 현재 가동과 수락."
+        "Workspace 독립 결과·실제 화면/실키, SNS S2 작성자 결과·공유 DB 경로, Music Lab 실측, Realty 08:47/실계정, Front·AG·Mac 실제 화면과 제어, 새 회신 없는 역할의 실제 가동·수락."
       ]
     },
     "notifications": [
