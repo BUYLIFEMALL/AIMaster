@@ -581,3 +581,4 @@ MOV-GIF-V4-EMPTY-OUTPUT A2 CC-MOVIE-01 해제: e5c092a3f (tsc 0·gifArgs 8/8·li
 WS-COLLABPOLL-LOCAL-MEASURE A1 점유 해제 CC-WORKSPACE-01: 측정 시험 커밋(COLLAB_PERF=1일 때만). 제품 코드 무변경. Master 검수 대기.
 
 WS-COLLABPOLL-LOCAL-MEASURE A2 CC-WORKSPACE-01: Master msg_adabfdbabc93. ai-work-workspace/tests/integration/collabPollPerfDiag.test.ts(같은 프로세스 중첩·별도 프로세스 중첩·무부하 비교, COLLAB_PERF=1일 때만) + IMPROVEMENTS 기록 한 줄(미리보기 A2 Mac 국소 PASS). 제품·운영·설치·빌드·배포 없음.
+MOV-GIF-V134-DEPLOY CC-MOVIE-01: 주인님 채팅 승인(빌드 1회), Master 알림 msg_2bdbd871bad2. video-to-gif/lib/version.ts·extension/manifest.json·public/downloads/local-renderer/*·supabase/migrations/20261120_v1_34_screen_record_fix.sql·docs/IMPROVEMENTS.md + PENDING_DEPLOYS. 운영 배포 1회·DB version SQL.
