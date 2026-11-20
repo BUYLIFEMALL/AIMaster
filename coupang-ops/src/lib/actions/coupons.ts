@@ -3,7 +3,7 @@
 import { requireProgramAccess } from "@/lib/access";
 import { getWingKeys } from "@/lib/data";
 import { wingRequest, WingApiError } from "@/lib/coupang/client";
-import { budgetPath, checkCoupon, contractsPath, COUPON_READ_GAP_SECONDS, couponBody, createPath, expirePath, itemsPath, listPath, MAX_COUPON_ITEMS, normalizeBudget, normalizeContracts, normalizeCoupons, normalizeRequest, requestedIdOf, requestedPath, type Contract, type Coupon, type CouponDraft, type RequestState, STATUS_READ_ERROR } from "@/lib/coupang/coupons";
+import { budgetPath, checkCoupon, contractsPath, COUPON_READ_GAP_SECONDS, couponBody, createPath, expirePath, itemsPath, listPath, MAX_COUPON_ITEMS, normalizeBudget, normalizeContracts, normalizeCoupons, normalizeRequest, requestedIdOf, requestedPath, toRequestView, type Contract, type Coupon, type CouponDraft, type CouponRequestView, STATUS_READ_ERROR } from "@/lib/coupang/coupons";
 import { takeReadSlot } from "@/lib/readGap";
 
 type Fail = { ok: false; error: string };
@@ -61,11 +61,12 @@ export async function createCouponAction(draft: CouponDraft): Promise<{ ok: true
   }
 }
 
-export async function couponRequestAction(requestedId: string): Promise<{ ok: true; state: RequestState } | Fail> {
+export async function couponRequestAction(requestedId: string): Promise<{ ok: true; state: CouponRequestView } | Fail> {
   const { keys } = await ctx();
   if (!keys) return NO_KEYS;
   try {
-    return { ok: true, state: normalizeRequest((await wingRequest(keys, "GET", requestedPath(keys.vendorId, String(requestedId)))).data) };
+    // 원문 failedItems 는 서버에 두고 화면에 필요한 칸만 보낸다
+    return { ok: true, state: toRequestView(normalizeRequest((await wingRequest(keys, "GET", requestedPath(keys.vendorId, String(requestedId)))).data)) };
   } catch {
     // 원문(쿠팡·연결 오류)은 화면에 보이지 않는다
     return { ok: false, error: STATUS_READ_ERROR };

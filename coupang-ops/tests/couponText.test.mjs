@@ -101,3 +101,43 @@ test("화면 — 새 요청은 이전 처리 번호·결과를 다시 쓰지 않
   assert.match(pc, /downloadCouponStatusAction\(mine\.id, mine\.kind\)/);
   assert.ok(pc.indexOf("jobRef.current !== mine.id") < pc.indexOf("setNote("));
 });
+
+// ── A3(맥미니 msg_6e14fe9f126c) — 브라우저로 나가는 값에 원문 없음, 빈 행에도 조회가 깨지지 않음 ──
+import { toRequestView } from "../src/lib/coupang/coupons.ts";
+
+test("A3 — 처리 결과 투영: 상태·집계·구조 ID 다섯 칸만, 직렬화에 원문·사유 숫자 없음", () => {
+  const raw = { data: { content: { status: "FAIL", couponId: 5, succeeded: 1, failed: 2, extra: "secret", failedVendorItems: [{ vendorItemId: 111111, reason: "Price 9999999 too low" }, null, "777777", { reason: "no id 888888" }] } } };
+  const v = toRequestView(normalizeRequest(raw));
+  assert.deepEqual(Object.keys(v).sort(), ["couponId", "failed", "failedIds", "status", "succeeded"]);
+  assert.deepEqual(v, { status: "FAIL", couponId: 5, succeeded: 1, failed: 2, failedIds: ["111111", "777777"] });
+  const json = JSON.stringify({ ok: true, state: v });
+  for (const bad of ["reason", "Price", "9999999", "888888", "no id", "secret", "failedItems"]) assert.ok(!json.includes(bad), `직렬화에 ${bad} 없음`);
+  // 투영은 새 배열(원본 객체를 그대로 넘기지 않음)
+  const r = normalizeRequest(raw);
+  assert.notEqual(toRequestView(r).failedIds, r.failedIds);
+});
+
+test("A3 — 서버 액션 반환은 투영 함수를 거친다(소스 구조 확인)", () => {
+  const a = readFileSync(new URL("../src/lib/actions/coupons.ts", import.meta.url), "utf8");
+  const ca = a.slice(a.indexOf("export async function couponRequestAction"), a.indexOf("export async function addCouponItemsAction"));
+  assert.match(ca, /Promise<\{ ok: true; state: CouponRequestView \} \| Fail>/);
+  assert.match(ca, /state: toRequestView\(normalizeRequest\(/);
+  const d = readFileSync(new URL("../src/lib/actions/downloadCoupon.ts", import.meta.url), "utf8");
+  const da = d.slice(d.indexOf("export async function downloadCouponStatusAction"));
+  assert.match(da.slice(0, da.indexOf("\n}\n")), /message: dlStatusText\(/); // 다운로드는 문구 한 줄만 반환(사유 원문 없음)
+});
+
+test("A3 — 실패 목록에 빈 행(null·글자·숫자)이 섞여도 조회 전체가 깨지지 않음", () => {
+  const rows = [null, { vendorItemId: 4, failureReason: "x" }, "garbage", 7, undefined, { failureReason: "only reason 123456" }];
+  let s;
+  assert.doesNotThrow(() => { s = dlStatus({ transactionStatusResponse: { status: "FAIL", succeeded: 0, failed: 2, couponFailedVendorItemIdResponses: rows } }); });
+  assert.deepEqual(s.failedIds, ["4"]);
+  assert.equal(s.reasons.length, 2); // 객체 행만 서버 안쪽 사유 줄로
+  const text = dlStatusText("create", s);
+  assert.match(text, /실패한 옵션 4\b/);
+  assert.doesNotMatch(text, /123456|only reason|garbage/);
+  assert.doesNotThrow(() => dlStatus({ transactionStatusResponse: { couponFailedVendorItemIdResponses: null } }));
+  assert.doesNotThrow(() => dlStatus({ transactionStatusResponse: null }));
+  assert.doesNotThrow(() => toRequestView(normalizeRequest({ data: { content: { status: "DONE", failedVendorItems: [null, null] } } })));
+  assert.deepEqual(toRequestView(normalizeRequest({ data: null })), { status: "", couponId: 0, succeeded: 0, failed: 0, failedIds: [] });
+});

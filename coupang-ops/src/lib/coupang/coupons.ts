@@ -58,6 +58,14 @@ export function requestedIdOf(raw: unknown): string {
   return text(d?.content?.requestedId ?? d?.requestedId);
 }
 
+/** 브라우저로 보내는 처리 결과(A3) — 상태·집계·구조가 확인된 옵션 번호만. 쿠팡 원문(failedItems·사유)은 서버 밖으로 나가지 않는다. */
+export type CouponRequestView = { status: string; couponId: number; succeeded: number; failed: number; failedIds: string[] };
+
+/** 서버 액션 반환 전 명시 투영(칸을 하나씩 골라 새 객체로 — 펼치기·원본 전달 금지) */
+export function toRequestView(r: RequestState): CouponRequestView {
+  return { status: r.status, couponId: r.couponId, succeeded: r.succeeded, failed: r.failed, failedIds: [...r.failedIds] };
+}
+
 export function normalizeRequest(raw: unknown): RequestState {
   const d = (raw as { data?: { content?: unknown } })?.data;
   const c = (d?.content ?? d ?? {}) as Record<string, unknown>;
@@ -130,7 +138,7 @@ const CHECK_WING = "쿠팡 WING 프로모션 메뉴에서 사유를 확인해 �
  * 성공·일부 성공·실패를 쿠팡 숫자 그대로 구분하고, 실패 옵션은 구조가 확인된 번호만, 쿠팡 원문 사유는 보이지 않는다.
  * 근거 없는 원인·조치(할인 금액 등)는 말하지 않고 WING 확인으로 안내한다. 파기는 성공 0·실패 0이 정상이라 「파기 완료」.
  */
-export function couponRequestText(kind: CouponAskKind, r: RequestState): string {
+export function couponRequestText(kind: CouponAskKind, r: CouponRequestView): string {
   const o = resultOutcome(r.status, r.succeeded, r.failed);
   if (o === "pending") return "처리 중입니다. 잠시 뒤 다시 확인해 주세요.";
   const ids = idsText(r.failedIds ?? []);

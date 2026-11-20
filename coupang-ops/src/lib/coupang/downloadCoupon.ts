@@ -66,7 +66,8 @@ export function dlResult(raw: unknown): { ok: boolean; couponId: number; transac
 
 export function dlStatus(raw: unknown): { status: string; couponId: number; succeeded: number; failed: number; reasons: string[]; failedIds: string[] } {
   const t = ((raw as { transactionStatusResponse?: unknown })?.transactionStatusResponse ?? {}) as Record<string, unknown>;
-  const fails = Array.isArray(t.couponFailedVendorItemIdResponses) ? (t.couponFailedVendorItemIdResponses as { vendorItemId?: unknown; failureReason?: unknown }[]) : [];
+  // 빈 행(null·글자 등)이 섞여도 전체가 깨지지 않게 객체 행만 사유 줄로(A3)
+  const fails = Array.isArray(t.couponFailedVendorItemIdResponses) ? (t.couponFailedVendorItemIdResponses as unknown[]).filter((f): f is { vendorItemId?: unknown; failureReason?: unknown } => f !== null && typeof f === "object") : [];
   return { status: String(t.status ?? ""), couponId: Number(t.couponId) || 0, succeeded: Number(t.succeeded) || 0, failed: Number(t.failed) || 0, reasons: fails.map((f) => `${f.vendorItemId}: ${f.failureReason}`), failedIds: structuredIds(fails) };
 }
 

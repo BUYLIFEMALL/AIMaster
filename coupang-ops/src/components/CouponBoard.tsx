@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { DownloadCouponPanel } from "@/components/DownloadCouponPanel";
 import { listCouponItemsAction } from "@/lib/actions/logistics";
 import { addCouponItemsAction, couponRequestAction, createCouponAction, expireCouponAction, loadBudgetAction, loadCouponsAction } from "@/lib/actions/coupons";
-import { checkCoupon, COUPON_STATUSES, COUPON_TYPES, couponRequestText, MAX_COUPON_ITEMS, parseVendorItemIds, type Contract, type Coupon, type CouponAskKind, type RequestState, STATUS_READ_ERROR } from "@/lib/coupang/coupons";
+import { checkCoupon, COUPON_STATUSES, COUPON_TYPES, couponRequestText, MAX_COUPON_ITEMS, parseVendorItemIds, type Contract, type Coupon, type CouponAskKind, type CouponRequestView, STATUS_READ_ERROR } from "@/lib/coupang/coupons";
 
 const field = "mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm font-normal focus:border-blue-500 focus:outline-none";
 const label = "text-xs font-bold text-slate-700";
@@ -24,7 +24,7 @@ export function CouponBoard({ keysSaved }: { keysSaved: boolean }) {
   const [note, setNote] = useState("");
   const [ask, setAsk] = useState<Ask | null>(null);
   // 요청 하나 = 작업 하나(번호·종류·결과). 새 요청을 보내면 이전 작업은 통째로 버린다
-  const [job, setJob] = useState<{ seq: number; kind: CouponAskKind; id: string; state: RequestState | null } | null>(null);
+  const [job, setJob] = useState<{ seq: number; kind: CouponAskKind; id: string; state: CouponRequestView | null } | null>(null);
   const seqRef = useRef(0); // 마지막으로 보낸 요청 순번(늦게 도착한 이전 조회 결과를 버리기 위함)
   // 결과를 보일 자리(누른 쿠폰 줄 번호, 또는 새 쿠폰 칸)와 요청 종류
   const [noteAt, setNoteAt] = useState<number | "create" | null>(null);
