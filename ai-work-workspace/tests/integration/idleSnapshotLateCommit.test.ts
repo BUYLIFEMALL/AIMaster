@@ -132,6 +132,20 @@ async function withCleanup<T>(cleanup: () => Promise<unknown>, body: () => Promi
 }
 /** 시험 정리용: 되돌림을 지시하고 회수 — 시간 초과면 던진다 */
 const rollbackOpen = (decide: (d: Decision) => void, tx: Promise<unknown>, label: string) => () => settle(decide, 'rollback', tx, label);
+// 2026-11-20 WS-IDLE-SNAPSHOT-STAGE1: 대기 목록 — 새로 등록된 쪽은 등록된 주기가 아니라 그 다음 주기에 판정된다.
+// 판정을 기대하는 주기 앞에는 등록 주기를 두고, 그 주기에 해당 쪽이 실제로 판정됐는지 확인한다(부정 단언이 우연히 통과하지 않게).
+/** 등록 주기: 판정 없이 대기에만 넣는다 */
+function registerTick(...ids: string[]) {
+  const s = pages.runIdleSnapshotTick();
+  expect(s.evaluated).toEqual([]);
+  for (const id of ids) expect(pages.idleSnapshotQueueOrder()).toContain(id);
+}
+/** 평가 주기: 그 쪽들이 이 주기에 실제로 판정됐는지 확인하고 결과를 돌려준다 */
+function evalTick(...ids: string[]) {
+  const got = Object.fromEntries(pages.runIdleSnapshotTick().evaluated) as Record<string, string>;
+  for (const id of ids) expect(got[id], id).toBeDefined();
+  return got;
+}
 const recordTitle = async (id: string) => {
   const [r] = await C`SELECT data FROM records WHERE tbl = 'block' AND id = ${id}`;
   return JSON.stringify(JSON.parse(String(r.data)).properties?.title ?? null);
@@ -153,8 +167,10 @@ async function change(tx: postgres.Sql | postgres.TransactionSql, id: string, ti
 
 describe('늦게 커밋되는 낮은 변경 번호', () => {
   it('A(낮은 번호)가 B(높은 번호)보다 늦게 커밋돼도 P의 변경을 다음 주기에 버전으로 남긴다', async () => {
-    pages.runIdleSnapshotTick(); // 두 쪽 모두 「내용 같음」
+    registerTick(P, Q);
+    expect(evalTick(P, Q)).toEqual({ [P]: 'same', [Q]: 'same' }); // 두 쪽 모두 「내용 같음」
     expect(await latestSnapshotTitle(P)).toContain('쪽 P');
+    registerTick(P, Q); // 다음 판정 주기를 위해 다시 대기에(A·B의 쓰기 전)
 
     const decision = gate<Decision>();
     const insertedP = gate();
@@ -170,7 +186,8 @@ describe('늦게 커밋되는 낮은 변경 번호', () => {
       const L2 = await change(B, Q, '먼저 커밋된 Q'); // 자동 커밋
       expect(L2).toBeGreaterThan(L1);
 
-      pages.runIdleSnapshotTick(); // 이때 보이는 최대 번호는 L2, P의 변경은 안 보임
+      // 이때 보이는 최대 번호는 L2, P의 변경은 안 보임 — P·Q 둘 다 이 주기에 실제로 판정됨
+      expect(evalTick(P, Q)).toEqual({ [P]: 'same', [Q]: 'written' });
       expect(await latestSnapshotTitle(Q)).toContain('먼저 커밋된 Q');
       expect(await latestSnapshotTitle(P)).toContain('쪽 P');
 
@@ -178,7 +195,8 @@ describe('늦게 커밋되는 낮은 변경 번호', () => {
       const [{ m }] = await C`SELECT MAX(lsn) AS m FROM changes WHERE space_id = ${spaceId}`;
       expect(Number(m)).toBe(L2); // 최대 번호는 그대로 — 번호만 보면 「변경 없음」으로 보이는 상황
 
-      pages.runIdleSnapshotTick();
+      registerTick(P);
+      expect(evalTick(P)[P]).toBe('written');
       expect(await latestSnapshotTitle(P)).toContain('늦게 커밋된 P');
     });
   }, 120_000);
@@ -207,15 +225,18 @@ describe('늦게 커밋되는 낮은 변경 번호', () => {
     await withCleanup(cleanup, async () => {
       await untilSignal(firstWrite.promise, txA, 'A의 첫 쓰기');
       const LB = await change(B, P, '역순 B의 P'); // B: 거래 번호는 A보다 뒤, 변경 번호는 A보다 앞, 먼저 커밋
-      pages.runIdleSnapshotTick();
+      registerTick(P, Q);
+      expect(evalTick(P, Q)[P]).toBe('written');
       expect(await latestSnapshotTitle(P)).toContain('역순 B의 P');
       allowQ.open(true);
       await untilSignal(qDone.promise, txA, 'A의 Q 변경');
       expect(LA).toBeGreaterThan(LB);
-      pages.runIdleSnapshotTick(); // A는 아직 커밋 전 — Q의 변경은 안 보임
+      registerTick(Q);
+      expect(evalTick(Q)[Q]).toBe('same'); // A는 아직 커밋 전 — Q는 이 주기에 실제로 판정됐지만 Q의 변경은 안 보임
       expect(await latestSnapshotTitle(Q)).not.toContain('역순 A의 Q');
       expect(await settle(decision.open, 'commit', txA, 'A 커밋')).toEqual({ outcome: 'committed' });
-      pages.runIdleSnapshotTick();
+      registerTick(Q);
+      expect(evalTick(Q)[Q]).toBe('written');
       expect(await latestSnapshotTitle(Q)).toContain('역순 A의 Q');
       expect(await latestSnapshotTitle(P)).toContain('역순 B의 P');
     });

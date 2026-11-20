@@ -337,6 +337,10 @@ describe.skipIf(!ON || IMPORTER)('collabPoll 진단 — 가져오기 응답 뒤 
     trace.on = true;
     stat.on = true;
     const stopLag = lagMonitor();
+    // 최대 메모리(1초 표본, 2026-11-20 WS-IDLE-SNAPSHOT-STAGE1 측정)
+    let heapMax = process.memoryUsage().heapUsed;
+    let rssMax = process.memoryUsage().rss;
+    const memId = setInterval(() => { const m = process.memoryUsage(); heapMax = Math.max(heapMax, m.heapUsed); rssMax = Math.max(rssMax, m.rss); }, 1000);
     const blocks: { at: number; ms: number }[] = [];
     let last = performance.now();
     const tick = setInterval(() => { const now = performance.now(); const late = now - last - 10; if (late > 50) blocks.push({ at: r0(now - late - trace.t0), ms: r0(late) }); last = now; }, 10);
@@ -347,6 +351,7 @@ describe.skipIf(!ON || IMPORTER)('collabPoll 진단 — 가져오기 응답 뒤 
       if (now - lastQ > 20_000 || now > 180_000) break;
     }
     clearInterval(tick);
+    clearInterval(memId);
     const lag = stopLag();
     trace.on = false;
     stat.on = false;
@@ -366,6 +371,28 @@ describe.skipIf(!ON || IMPORTER)('collabPoll 진단 — 가져오기 응답 뒤 
       응답뒤_첫질의ms: trace.rows.length ? r0(trace.rows[0].t) : null, 응답뒤_마지막질의ms: trace.rows.length ? r0(trace.rows[trace.rows.length - 1].t) : null,
       이벤트루프: lag, 막힌구간: blocks.slice(0, 20), 비고: '시각은 가져오기 응답 시점 기준 ms. 질의마다 호출 경로를 떠서 측정 자체가 조금 느려짐',
     });
+    // 유휴 버전 주기별: 경로에 유휴 버전 함수가 있는 질의를 5초 넘게 끊기는 곳에서 나눠 한 주기로 묶는다(전후 코드 모두 같은 방법)
+    const idleRows = trace.rows.filter((q) => /idleSnapshot|judgeIdleSnapshot|scanIdleActivity|snapshotIfChanged/.test(q.stack));
+    const ticks: { start: number; end: number; n: number; ms: number }[] = [];
+    for (const q of idleRows) {
+      const cur = ticks[ticks.length - 1];
+      if (cur && q.t - cur.end < 5_000) { cur.end = q.t; cur.n++; cur.ms += q.ms; } else ticks.push({ start: q.t, end: q.t, n: 1, ms: q.ms });
+    }
+    const memMb = (b: number) => +(b / 1048576).toFixed(1);
+    OUT({
+      측정: '유휴버전-주기별', 주기수: ticks.length, 주기당질의: ticks.map((t) => t.n), 주기당DBms: ticks.map((t) => r0(t.ms)), 주기길이ms: ticks.map((t) => r0(t.end - t.start)),
+      최대heapMB: memMb(heapMax), 최대rssMB: memMb(rssMax),
+    });
+    const pagesMod: any = await import('../../src/litpage/server/api/modules/pages.ts');
+    if (typeof pagesMod.idleSnapshotTickHistory === 'function') {
+      const hist = (pagesMod.idleSnapshotTickHistory() as any[]).slice(-40);
+      OUT({
+        측정: '유휴버전-대기목록구간', 주기: hist.map((h) => ({
+          복구: h.recoveryTick, 절단점: h.cut, 조회행: h.scanned, 등록: h.registered, 시도: h.attempts, 대기: h.queueSize, 맨앞대기ms: h.oldestWaitMs,
+          조회ms: r0(h.ms.scan), 변환ms: r0(h.ms.convert), 등록ms: r0(h.ms.register), 정렬ms: r0(h.ms.sort), 판정ms: r0(h.ms.judge), 전체ms: r0(h.ms.total),
+        })),
+      });
+    }
     for (const [k, g] of [...groups.entries()].sort((a, z) => z[1].ms - a[1].ms).slice(0, 12)) {
       OUT({ 측정: '응답뒤작업-경로별', 경로: k, 질의수: g.n, DBms: r0(g.ms), 시작ms: r0(g.first), 끝ms: r0(g.last), 문장: [...g.sqls.entries()].sort((a, z) => z[1] - a[1]).slice(0, 4).map(([q, n]) => `${q} ×${n}`) });
     }

@@ -13,6 +13,7 @@ import { getSnapshot, listSnapshots, serializePage, takeSnapshot, type DatabaseS
 import { redactVersionData, restorableProperties } from '../../versionAccess.ts';
 import { deletedSchemaOf } from '../../propaccess.ts';
 import { pageViewsEnabled } from '../../policy.ts';
+import { createIdleSnapshotQueue, type IdleOutcome, type IdleScanRow, type IdleTickStats } from './idleSnapshotQueue.ts';
 import { noteSearchClick } from '../../searchLog.ts';
 
 type Handler = (ctx: Ctx, body: any) => any;
@@ -89,29 +90,54 @@ export function snapshotIfChanged(pageId: string, authors: string[], now = Date.
 
 // Idle snapshots: the service records a version 2 minutes after the last edit (and every 10 minutes while
 // editing — history.ts). Scans recent activity rows (history.ts coalesces one row per user/page/5min).
-function idleSnapshotTick() {
-  const now = Date.now();
-  try {
-    const rows = db.prepare(`SELECT page_id, MAX(COALESCE(json_num(data, '$.last'), created_time)) AS last
-                             FROM activity WHERE created_time > ? GROUP BY page_id`).all(now - 6 * 3600_000) as any[];
-    for (const r of rows) {
-      const last = Number(r.last) || 0;
-      if (now - last > 3600_000) continue;
-      const snap = latestSnapshotRow(r.page_id);
-      if (snap && snap.created_time >= last) continue; // nothing new since the latest version
-      // one version per minute while editing, and one after the editing stops
-      if (now - last < IDLE_SNAPSHOT_MS && snap && now - snap.created_time < MIN_SNAPSHOT_GAP_MS) continue;
-      if (now - last < IDLE_SNAPSHOT_MS && !snap) continue;
-      const since = snap?.created_time ?? 0;
-      const authors = (db.prepare('SELECT DISTINCT user_id FROM activity WHERE page_id = ? AND COALESCE(json_num(data, \'$.last\'), created_time) > ?')
-        .all(r.page_id, since) as any[]).map((x) => x.user_id).filter(Boolean);
-      const block = getRecord<BlockRecord>('block', r.page_id);
-      if (!block || !block.alive) continue;
-      snapshotIfChanged(r.page_id, authors, now);
-    }
-  } catch (e) {
-    console.error('[pages] idle snapshot failed', timerErrorBucket(e)); // 고정 분류 낱말만(문구·코드 값 미기록) — db.ts timerErrorBucket
-  }
+/** 6시간 조회 — `created_time > now − 6시간`(엄격 초과). 「6시간 안」은 이 결과에 나오는가로만 정한다(설계 §3-1) */
+export function scanIdleActivity(now: number): unknown[] {
+  return db.prepare(`SELECT page_id, MAX(COALESCE(json_num(data, '$.last'), created_time)) AS last
+                     FROM activity WHERE created_time > ? GROUP BY page_id`).all(now - 6 * 3600_000) as unknown[];
+}
+function convertIdleRows(raw: unknown[]): IdleScanRow[] {
+  return (raw as any[]).map((r) => ({ pageId: String(r.page_id), last: Number(r.last) || 0 }));
+}
+/** 한 쪽의 판정 — 2026-11-20 이전 idleSnapshotTick의 조건을 그대로 옮김(1시간 경계는 등록에만 쓴다, idleSnapshotQueue.ts) */
+function judgeIdleSnapshot(pageId: string, last: number, now: number): IdleOutcome {
+  const snap = latestSnapshotRow(pageId);
+  if (snap && snap.created_time >= last) return 'newest'; // nothing new since the latest version
+  // one version per minute while editing, and one after the editing stops
+  if (now - last < IDLE_SNAPSHOT_MS && snap && now - snap.created_time < MIN_SNAPSHOT_GAP_MS) return 'hold';
+  if (now - last < IDLE_SNAPSHOT_MS && !snap) return 'hold';
+  const since = snap?.created_time ?? 0;
+  const authors = (db.prepare(`SELECT DISTINCT user_id FROM activity WHERE page_id = ? AND COALESCE(json_num(data, '$.last'), created_time) > ?`)
+    .all(pageId, since) as any[]).map((x) => x.user_id).filter(Boolean);
+  const block = getRecord<BlockRecord>('block', pageId);
+  if (!block || !block.alive) return 'lost';
+  return snapshotIfChanged(pageId, authors, now) ? 'written' : 'same';
+}
+const idleQueue = createIdleSnapshotQueue({
+  scan: scanIdleActivity,
+  convert: convertIdleRows,
+  judge: judgeIdleSnapshot,
+  now: () => Date.now(),
+  clock: () => performance.now(),
+  log: (event, error, count) => {
+    // 고정 분류 낱말만(문구·코드 값 미기록) — db.ts timerErrorBucket
+    // 기록 형식은 그대로 두 칸(메시지·분류 낱말) — tests/integration/startupBoundary.test.ts가 지키는 약속
+    if (event === 'scan-failed' || event === 'judge-failed') console.error('[pages] idle snapshot failed', timerErrorBucket(error));
+    else console.warn('[pages] idle snapshot', event, count ?? 0);
+  },
+});
+let lastIdleTick: IdleTickStats | null = null;
+const idleTickHistory: IdleTickStats[] = []; // 측정·진단용 최근 100주기
+/** 최근 주기 계수(측정용 복사본, 최대 100개) */
+export function idleSnapshotTickHistory(): IdleTickStats[] {
+  return idleTickHistory.slice();
+}
+/** 마지막 주기의 계수(시험·측정용) */
+export function idleSnapshotTickStats(): IdleTickStats | null {
+  return lastIdleTick;
+}
+/** 대기 순서(시험·측정용 복사본) */
+export function idleSnapshotQueueOrder(): string[] {
+  return idleQueue.order();
 }
 // 2026-11-19 WS-20261119-REL: 주기 타이머를 불러올 때가 아니라 DB를 처음 쓴 뒤에 건다(빌드 평가에서는 돌지 않음)
 /**
@@ -120,8 +146,12 @@ function idleSnapshotTick() {
  * 주기 사이에 「변경 없으면 건너뛰기」는 두지 않는다 — 변경 번호(시퀀스)·커밋·거래 번호 순서가 뒤집히는 반례가 있어 매 주기 비교한다
  * (Master msg_cde5e1b27420, tests/integration/idleSnapshotLateCommit.test.ts).
  */
-export function runIdleSnapshotTick() {
-  withRequestCache(idleSnapshotTick);
+export function runIdleSnapshotTick(): IdleTickStats {
+  // 2026-11-20 WS-IDLE-SNAPSHOT-STAGE1: 한 주기는 대기 목록 단위로 나뉜다 — 새로 등록된 쪽은 다음 주기부터 판정(설계 §3-1)
+  lastIdleTick = withRequestCache(() => idleQueue.tick());
+  idleTickHistory.push(lastIdleTick);
+  if (idleTickHistory.length > 100) idleTickHistory.shift();
+  return lastIdleTick;
 }
 atStartup(() => {
   const timer = setInterval(runIdleSnapshotTick, 15_000);

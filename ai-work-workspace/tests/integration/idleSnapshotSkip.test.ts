@@ -76,6 +76,25 @@ function install() {
 /** 쪽의 지금 내용을 최신 버전으로 맞춰 둔다(= 「내용 같음」 상태) */
 const snapEqual = (id: string) => world.snap.set(id, JSON.stringify({ blocks: [world.pages.get(id)] }));
 const tick = () => vi.advanceTimersByTimeAsync(15_000);
+// 2026-11-20 WS-IDLE-SNAPSHOT-STAGE1: 대기 목록 — 새로 등록된 쪽은 등록된 주기가 아니라 그 다음 주기에 판정된다.
+// 그래서 각 시험은 「등록 주기(판정 없음)」를 먼저 돌리고, 판정을 기대하는 주기에서는 그 쪽이 실제로 판정됐는지 확인한다
+// (부정 단언이 등록만 한 주기에서 우연히 통과하지 않게).
+const lastStats = async () => (await import(SERVER + 'api/modules/pages.ts')).idleSnapshotTickStats();
+/** 등록 주기: 판정 없이 대기에만 넣는다 */
+async function registerTick(...ids: string[]) {
+  await tick();
+  const s = await lastStats();
+  expect(s?.evaluated).toEqual([]);
+  const order = (await import(SERVER + 'api/modules/pages.ts')).idleSnapshotQueueOrder();
+  for (const id of ids) expect(order, id).toContain(id);
+}
+/** 평가 주기: 그 쪽들이 이 주기에 실제로 판정됐는지 확인하고 결과를 돌려준다 */
+async function evalTick(...ids: string[]) {
+  await tick();
+  const got = Object.fromEntries((await lastStats())?.evaluated ?? []);
+  for (const id of ids) expect(got[id], id).toBeDefined();
+  return got;
+}
 const callsSince = (i: number) => h.calls.slice(i);
 const snapReads = (from: number, id: string) => callsSince(from).filter((c) => /FROM snapshots WHERE page_id/.test(c.text) && c.params[0] === id).length;
 const recordReads = (from: number, id: string) => callsSince(from).filter((c) => /SELECT data FROM records WHERE tbl = (?:\?|\$\d+) AND id = (?:\?|\$\d+)/.test(c.text) && c.params[1] === id).length;
@@ -126,11 +145,16 @@ describe('타이머의 요청 캐시', () => {
     world.pages.set('p1', pageRec('p1', '처음'));
     world.last.set('p1', NOW - 5 * 60_000);
     snapEqual('p1');
+    // 준비: 등록 주기(판정 없음) — p1을 대기에 넣는다
+    const reg = pages.runIdleSnapshotTick();
+    expect(reg.evaluated).toEqual([]);
+    expect(pages.idleSnapshotQueueOrder()).toEqual(['p1']);
     db.withRequestCache(() => {
       expect(db.getRecord<any>('block', 'p1')?.properties.title[0][0]).toBe('처음'); // 바깥(물려받을) 캐시에 옛 값
       world.pages.set('p1', pageRec('p1', '바뀐 제목', { version: 2 }));
       world.lsn = 101;
-      pages.runIdleSnapshotTick();
+      const s = pages.runIdleSnapshotTick(); // 옛 캐시를 심은 상태에서 p1을 실제로 판정하는 주기
+      expect(s.evaluated).toEqual([['p1', 'written']]);
     });
     expect(world.snap.get('p1')).toContain('바뀐 제목');
   });
@@ -144,10 +168,12 @@ describe('주기 사이 건너뛰기 없음', () => {
       world.last.set(id, NOW - 5 * 60_000);
       snapEqual(id);
     }
-    await tick();
+    await registerTick('p1', 'p2');
+    expect(await evalTick('p1', 'p2')).toEqual({ p1: 'same', p2: 'same' });
     expect(inserts(0)).toBe(0);
+    await registerTick('p1', 'p2'); // 완료된 두 쪽이 다시 대기에 들어가는 주기
     const i = h.calls.length;
-    await tick();
+    expect(await evalTick('p1', 'p2')).toEqual({ p1: 'same', p2: 'same' });
     for (const id of ['p1', 'p2']) expect(snapReads(i, id), id).toBeGreaterThan(0);
     expect(h.calls.filter((c) => /FROM changes/.test(c.text))).toHaveLength(0);
   });
@@ -157,11 +183,13 @@ describe('주기 사이 건너뛰기 없음', () => {
     world.pages.set('p1', pageRec('p1', '원래'));
     world.last.set('p1', NOW - 5 * 60_000);
     snapEqual('p1');
-    await tick();
+    await registerTick('p1');
+    expect(await evalTick('p1')).toEqual({ p1: 'same' });
     expect(inserts(0)).toBe(0);
     world.pages.set('p1', pageRec('p1', '늦게 보인 변경', { version: 2 })); // world.lsn은 그대로
+    await registerTick('p1');
     const i = h.calls.length;
-    await tick();
+    expect(await evalTick('p1')).toEqual({ p1: 'written' });
     expect(inserts(i, 'p1')).toBe(1);
     expect(world.snap.get('p1')).toContain('늦게 보인 변경');
   });
@@ -173,11 +201,13 @@ describe('주기 사이 건너뛰기 없음', () => {
     snapEqual('p1');
     world.failSnapFor = 'p1';
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
-    await tick();
+    await registerTick('p1');
+    expect(err).not.toHaveBeenCalled();
+    expect(await evalTick('p1')).toEqual({ p1: 'failed' }); // 오류 주입이 실제 판정에서 일어남
     expect(err).toHaveBeenCalled();
     world.failSnapFor = null;
     const i = h.calls.length;
-    await tick();
+    expect(await evalTick('p1')).toEqual({ p1: 'same' }); // 실패한 쪽은 대기에 남아 다음 주기에 다시 판정
     expect(snapReads(i, 'p1')).toBeGreaterThan(0);
   });
 });
