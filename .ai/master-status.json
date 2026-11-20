@@ -6982,21 +6982,22 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-20T09:00:55.372Z",
+      "at": "2026-11-20T09:32:37.009Z",
       "timezone": "Asia/Seoul",
-      "trigger": "18:00 Orca 정기 점검 msg_8f3c27fad652",
-      "scope": "17:30 이후 Orca·잔여/승인/미배포·점유·Git 인계 증분·Controller CHECKPOINT/ownerCoverage·Master 요청함",
+      "trigger": "18:30 Orca 정기 점검 msg_cdd1625dc558",
+      "scope": "18:00 이후 Orca·잔여/승인/미배포·점유·Git 인계 증분·Controller STATUS/CHECKPOINT/ownerCoverage·Master 요청함",
       "evidence": [
-        "예약 전송/수신 확인. Controller ownerCoverage 12역할·CHECKPOINT 18/356 유지, 이전 원천 스냅숏과 Orca·Git·점유 대조. Master 요청함 0. 타 세션 HANDOFF/AG 결과/manifest 변경 보존.",
-        "Workspace 경합 시험 0b9635541→4b8b9cbb5→f38a82803→22427e243. 마지막 델타 Mac 독립 4/4 msg_b0050de86ad4 수락, 작성자 실제 PG 포함 10/10×3과 구분. 시험 점유 해제, 제품 변경 없음.",
-        "Workspace 처리량 설계는 200ms 소프트 한도·전체 활동 조회/동기 비교 제외, 1시간 대기 누락·상한·재시작 조건 검토 대기. A3 새 캐시 정확성은 국소 수락, 운영 504 인과 미확정.",
-        "공유 DB 0077 도구 원자성 근거 없음으로 대기, SNS 0078/R1 기존 순서 유지. Front/AG 실화면은 격리 URL·로그인 조건 대기, QA A4 회수 뒤 추가 고정판 없음. Support 직접 전담.",
-        "영상 GIF·쿠팡 권한 빌드 승인, 크롤러 SQL/빌드, 음악 Lab/외부 실측과 제품 연결, Workspace 설계 결정 대기. 부동산 읽기 예약 유지, 추가 운영 실행·중복 시험/배정 없음."
+        "Controller STATUS/CHECKPOINT 18/356 및 ownerCoverage 12역할 대조. 동기화 수신 확인, 원천 시각은 11-19 04:33Z로 유지. 실제 가동은 후속 회신으로 판단.",
+        "18:00 이후 신규 Git 커밋·결과/인계 증분·Master 요청 없음. 기존 타 세션 변경과 점유 보존.",
+        "Workspace 처리량 설계 f38a82803 독립 문서 검수 WS-IDLE-SNAPSHOT-DESIGN-REVIEW A1/P9/배정1. CX-QA-01에 msg_9452a0be8927 전달, msg_7f18feadf773 수락·착수. 1시간 경계·대기 등록·상한·재시작과 200ms 소프트 한도 대조. 첫 전송은 발신자 식별 오류로 미발송, 기존 Master 터미널 주소로 수정해 1회 전달.",
+        "B2B 0077 원자성→SNS 0078 순번, Front/AG 격리 화면, 이커머스 배포 묶음, 블로그 전환·크롤러 승인, 영상 빌드, 음악 실측·Lab, 부동산 예약, Support 사용자 직접 전담 조건 유지. 신규 운영 실행 없음.",
+        "Mac 독립 설계 검수 msg_04157462a643 회수. 등록 전 1시간 경과, 6시간 조회 경계, 대기 폐기·재시작·실패 재평가 때문에 인수 기준의 무누락 판정 보류. 200ms는 쪽 사이 작업 시작 기준.",
+        "CC-WORKSPACE-01에 WS-IDLE-SNAPSHOT-DESIGN A2/P9/배정2 문서 한 파일 보완 전달 msg_39bf2cac299b. 수락·착수·수정 SHA 대기. CX-QA-01 수정판 재검수 후 Master 판정."
       ],
-      "judgment": "Workspace 시험 최종 델타 수락. 추가 실행 가능한 고정 후보 없음. 운영 승인과 실제 적용은 구분.",
-      "nextAction": "Workspace 설계 결정·문서 목록 변경 해소 및 공유 DB 원자성, 기존 운영 승인/실검수 조건이 갖춰지면 재개.",
+      "judgment": "Workspace 설계 인수 조건 보완 반환. 구현·운영 실행 없음.",
+      "nextAction": "Workspace 수정 SHA 수신 뒤 Mac 독립 재검수. 공유 DB 원자성과 각 운영·실화면 선행조건 충족 시 기존 순번으로 재개.",
       "unverified": [
-        "Workspace 운영 504/대기 복구, 0077 원자성·0078 운영, 각 운영 빌드/실화면, 음악 실제 연결, T03 실제 작업."
+        "설계 보완 수락·수정 SHA·재검수·운영 504 인과·Controller의 실시간 역할별 상태·0077 원자성·각 실화면과 운영 후속."
       ]
     },
     "notifications": [
