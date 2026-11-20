@@ -105,8 +105,9 @@ export async function GET(request: NextRequest) {
     if (saveFailed) return back("kakao_error=" + encodeURIComponent(SAVE_FAILED));
     if (!granted.includes("talk_message")) return back("kakao_error=" + encodeURIComponent("「카카오톡 메시지 전송」 동의가 빠졌어요. 카카오 개발자 동의항목에서 켠 뒤 다시 연결해 주세요."));
     return back("kakao=connected");
-  } catch (e) {
-    console.error("카카오 연결 처리 중 예외:", e instanceof Error ? e.name : typeof e); // 종류 이름만 — 원문 메시지는 남기지 않음
+  } catch {
+    // 고정 이벤트만 기록 — 예외 객체의 이름·메시지는 읽지도 출력하지도 않음(이름도 임의로 바꿀 수 있어서, A3 Master msg_8147cd5d0d55)
+    console.error("카카오 연결 처리 중 예외");
     return back("kakao_error=" + encodeURIComponent(UNEXPECTED));
   }
 }
