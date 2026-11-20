@@ -1,5 +1,12 @@
 # 작업 인수인계 현황판 (HANDOFF.md)
 
+
+## 2026-11-20 ✅ [역할: 미지정] Claude Code(윈도우) · 세션 `claude-win-20261120-analyzer-kits` — 분석 프로그램 3종 다른 계정 이식용 배포 키트(미배포 대기)
+- 주인님 지시: 이미지·음악·영상 분석 프로그램을 「배포키트 형태로 다른 계정에 이식할 수 있게」, 「aimaster 관련 정보와 내용은 싹 빼」「api키 정보, 연동값도 싹 빼」「원래 이름으로」. 결과물 `D:PDSAIMater_KIT` — `Style_DNA_Analyzer_Kit_v1.01.zip`(`02e71f021`)·`Audio_Analyzer_Kit_v1.01.zip`(`ba067a05f`)·`Shorts_Viral_Studio_Kit_v1.01.zip`(`d60453f18`).
+- 새 공용 도구 `scripts/kit-debrand.mjs` + `make_lecture_kit.py` 연결(`kit.json` `"debrand": true`일 때만 — 기존 키트 영향 없음). 상세 `docs/DISTRIBUTION_KIT_GUIDE.md` §8·§10.
+- 세 원본 모두 독립 모드 분기만 추가(운영 동작 같음) → **각 프로그램 다음 배포 때 함께 나감, 버전 +0.01은 그때**(각 `docs/IMPROVEMENTS.md`). `shorts-viral-studio`는 영상 담당 몫 — `KIT/debrand.json` find 문장 주의.
+- 검수: 세 프로그램 tsc 0(영상 시험 55/55), 포장 흔적 0줄·비밀값·DB 대조, Lab DB(`rjjtjakljjxsgjelqgek`) 임시 스키마 실행 후 되돌림, 새 폴더 `npm ci`·build·start 응답. 미실시: 실제 설치 마법사 리허설, AI·YouTube 실호출.
+- 발견: `style-dna-analyzer`·`ai-audio-analyzer` Next.js `16.4.2` 빌드가 보안 취약점 안내로 한 번 멈춤 → `16.4.6` 갱신 필요(별도 작업). 비용 없음. 푸시 안 함.
 ## 2026-11-20 ✅ [역할: music] Claude Code(윈도우) · 세션 `claude-win-20261024-music` — 음악 v1.59 리믹스 → 플레이리스트 링크 배포
 - 내보낸 것: 리믹스 카드 「🎞️ 플레이리스트 영상 만들기 →」(`fa1909039`·`56211df73`, Mac 수락). 버전 `af14ca3e0`, 배포 `music-1l6k8gsjh` Ready(빌드 1회 — 주인님 「배포해」, Master 순번 통지 뒤), DB v1.59
 - 확인: 운영 ego(시험 계정): 화면 v1.59, 보컬 추가 리믹스 화면 변주 2개마다 「🎬 가사 영상」+「🎞️ 플레이리스트 영상 만들기 →」(새 창, `?remix=<소문자 변주 id>`), 플레이리스트 링크 실제 클릭 → 새 탭 playlist v1.43 「보낸 곡 1개 중 1개를 찾아 미리 선택」·선택 1. 유료 0. 생성 중·실패 리믹스 링크 숨김은 운영 해당 행 0이라 모의 시험만
