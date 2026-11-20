@@ -652,3 +652,5 @@ WS-IDLE-SNAPSHOT-DESIGN A4 점유 해제 CC-WORKSPACE-01: 0cac35452(PLAN_2026112
 WS-IDLE-SNAPSHOT-STAGE1 A1 CC-WORKSPACE-01: Master msg_47825920016e. ai-work-workspace/src/litpage/server/api/modules/pages.ts·같은 폴더 새 idleSnapshotQueue.ts·tests/integration 새 국소 회귀 1파일·(필요 시) collabPollPerfDiag.test.ts·docs/IMPROVEMENTS.md 담당 줄. 단계1 로컬 미배포 후보. 2단계·새 DB 구조·설치·빌드·배포·운영·유료 호출 0.
 
 WS-IDLE-SNAPSHOT-STAGE1 A1 배정2 CC-WORKSPACE-01: Master msg_988285f639ef. 추가 점유 ai-work-workspace/tests/integration/idleSnapshotSkip.test.ts·idleSnapshotLateCommit.test.ts(준비/호출 순서만, 단언 의미·신호·커밋 순서·회수·정리 유지, 새 sleep·기대값 완화 없음).
+
+WS-IDLE-SNAPSHOT-STAGE1 A1 배정1·2 점유 해제 CC-WORKSPACE-01: b8d2ffed1(pages.ts·새 idleSnapshotQueue.ts·새 idleSnapshotQueue.test.ts·idleSnapshotSkip/LateCommit 준비 순서·collabPollPerfDiag 계측·IMPROVEMENTS). 로컬 미배포. CX-QA-01 검수 대기.
