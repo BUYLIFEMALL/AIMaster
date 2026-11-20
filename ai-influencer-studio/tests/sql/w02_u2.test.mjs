@@ -530,6 +530,84 @@ test("경계 — 이미 있는 작업의 반복은 상한 행 잠금·만료와 
   const rb = firstJson(r.b.out); assert.equal(rb.replay, true); assert.equal(rb.job_id, job);
 });
 
+// ── 단계 관계(A5) ──
+const GRAPH = `[{"step_key": "vid", "estimated_cost": 3, "after": "img"}, {"step_key": "img", "estimated_cost": 2}, {"step_key": "cap", "estimated_cost": 0.5, "after": "img"}, {"step_key": "post", "estimated_cost": 1, "after": "vid"}]`;
+const stepKeysOf = (job) => q(`select coalesce(string_agg(step_key, ',' order by step_key), '-') from public.aif_job_steps where job_id = '${job}';`);
+
+test("단계 관계 검사: 순서와 무관(앞 단계가 뒤에 나와도)·갈래(한 앞 단계에 둘)·사슬 허용 — 같은 관계를 다른 순서로 써도 같은 뿌리", SKIP, () => {
+  const m = newMember(), p = newProject(m);
+  const shuffled = `[{"step_key": "post", "estimated_cost": 1, "after": "vid"}, {"step_key": "cap", "estimated_cost": 0.5, "after": "img"}, {"step_key": "img", "estimated_cost": 2}, {"step_key": "vid", "estimated_cost": 3, "after": "img"}]`;
+  const a = preflight(m, p, { planned: GRAPH }), b = preflight(m, p, { planned: shuffled });
+  assert.equal(a.ok, true); assert.equal(b.ok, true);
+  assert.equal(Number(a.est_total), 6.5); assert.equal(Number(b.est_total), 6.5);
+  const ja = start(m, p, a.preflight_id, "graph-key-001"), jb = start(m, p, b.preflight_id, "graph-key-002");
+  assert.equal(stepKeysOf(ja.job_id), "img"); assert.equal(stepKeysOf(jb.job_id), "img");
+  assert.equal(ja.steps, 1); assert.equal(ja.planned, 4);
+  // 뿌리 둘 + 각자 자식
+  const two = `[{"step_key": "a", "estimated_cost": 1}, {"step_key": "b", "estimated_cost": 1}, {"step_key": "a2", "estimated_cost": 1, "after": "a"}, {"step_key": "b2", "estimated_cost": 1, "after": "b"}]`;
+  const c = preflight(m, p, { planned: two });
+  assert.equal(c.ok, true);
+  assert.equal(stepKeysOf(start(m, p, c.preflight_id, "graph-key-003").job_id), "a,b");
+});
+
+test("단계 관계 거절(쓰기 0): 없는 앞 단계·자기 자신·두 단계 순환·세 단계 순환·뿌리 없는 순환·after 값 모양(null·숫자·빈 문자열·너무 김)·다른 칸", SKIP, () => {
+  const m = newMember(), p = newProject(m);
+  const before = counts();
+  const bad = [
+    `[{"step_key": "a", "estimated_cost": 1}, {"step_key": "b", "estimated_cost": 1, "after": "zzz"}]`,
+    `[{"step_key": "a", "estimated_cost": 1, "after": "a"}]`,
+    `[{"step_key": "r", "estimated_cost": 1}, {"step_key": "a", "estimated_cost": 1, "after": "b"}, {"step_key": "b", "estimated_cost": 1, "after": "a"}]`,
+    `[{"step_key": "r", "estimated_cost": 1}, {"step_key": "a", "estimated_cost": 1, "after": "c"}, {"step_key": "b", "estimated_cost": 1, "after": "a"}, {"step_key": "c", "estimated_cost": 1, "after": "b"}]`,
+    `[{"step_key": "a", "estimated_cost": 1, "after": "b"}, {"step_key": "b", "estimated_cost": 1, "after": "a"}]`,
+    `[{"step_key": "a", "estimated_cost": 1}, {"step_key": "b", "estimated_cost": 1, "after": null}]`,
+    `[{"step_key": "a", "estimated_cost": 1}, {"step_key": "b", "estimated_cost": 1, "after": 1}]`,
+    `[{"step_key": "a", "estimated_cost": 1}, {"step_key": "b", "estimated_cost": 1, "after": ""}]`,
+    `[{"step_key": "a", "estimated_cost": 1}, {"step_key": "b", "estimated_cost": 1, "after": "${"x".repeat(101)}"}]`,
+    `[{"step_key": "a", "estimated_cost": 1}, {"step_key": "b", "estimated_cost": 1, "after": "a", "before": "a"}]`,
+    `[{"step_key": "a", "estimated_cost": 1}, {"step_key": "b", "estimated_cost": 1, "after": ["a"]}]`,
+  ];
+  for (const planned of bad) assert.equal(preflight(m, p, { planned }).code, "INVALID_INPUT", planned.slice(0, 90));
+  assert.equal(counts(), before);
+});
+
+test("전체 계획 보존: 스냅샷은 after 포함 전체 계획·전체 합계를 그대로 저장·해시하고 수정 불가, 시작은 뿌리만 — 후속 단계 행은 0, 예약 0", SKIP, () => {
+  const m = newMember(), p = newProject(m);
+  const pf = preflight(m, p, { planned: GRAPH });
+  assert.equal(q(`select (planned_steps = '${GRAPH}'::jsonb) || ':' || est_total::numeric(12,2) || ':' || jsonb_array_length(planned_steps) from public.aif_preflights where id = '${pf.preflight_id}';`), "true:6.50:4");
+  const upd = run(`update public.aif_preflights set planned_steps = '[{"step_key": "img", "estimated_cost": 2}]' where id = '${pf.preflight_id}';`);
+  assert.equal(upd.ok, false); assert.match(errOf(upd), /AIF_PREFLIGHT_IMMUTABLE/);
+  const before = counts().split("/").map(Number);
+  const r = start(m, p, pf.preflight_id, "graph-key-010");
+  assert.equal(r.steps, 1); assert.equal(r.planned, 4);
+  assert.equal(jobSteps(r.job_id), "img:1:queued:2.00");
+  const after = counts().split("/").map(Number);
+  assert.deepEqual([after[1] - before[1], after[2] - before[2], after[3] - before[3]], [1, 1, 0]);
+  // 반복·충돌은 그대로
+  assert.equal(start(m, p, pf.preflight_id, "graph-key-010").job_id, r.job_id);
+  assert.equal(start(m, p, preflight(m, p, { planned: GRAPH }).preflight_id, "graph-key-010").code, "IDEMPOTENCY_CONFLICT");
+  assert.equal(jobSteps(r.job_id), "img:1:queued:2.00");
+});
+
+test("두 연결: 관계 있는 계획의 같은 키 동시 시작 — 뿌리는 한 번만(작업 1·단계 1), A 커밋 직후와 B 종료 직후 개수를 따로 확인", SKIP, async () => {
+  const m = newMember(), p = newProject(m), pf = preflight(m, p, { planned: GRAPH });
+  const before = counts().split("/").map(Number);
+  const a = session(`set application_name = 'u1_a';\nset role service_role;\nbegin;\nselect public.aif_w02_start('${m}', '${p}', '${pf.preflight_id}', 'graph-race-01');\nselect pg_sleep(1.5);\ncommit;`);
+  await poll(`select count(*) from pg_stat_activity where datname = '${DB}' and application_name = 'u1_a' and query like '%pg_sleep%';`, (v) => v === "1", "A 시작 뒤 대기 진입");
+  const b = session(`set application_name = 'u1_b';\nset role service_role;\nselect public.aif_w02_start('${m}', '${p}', '${pf.preflight_id}', 'graph-race-01');`);
+  await poll(`select count(*) from pg_stat_activity b, pg_stat_activity a where b.datname = '${DB}' and a.datname = '${DB}' and b.application_name = 'u1_b' and a.application_name = 'u1_a' and a.pid = any(pg_blocking_pids(b.pid));`, (v) => v === "1", "B가 A에 막혀 대기");
+  const ra = await a;
+  assert.equal(ra.ok, true, ra.err);
+  const afterA = counts().split("/").map(Number);
+  const rb = await b;
+  assert.equal(rb.ok, true, rb.err);
+  const afterB = counts().split("/").map(Number);
+  assert.deepEqual([afterA[1] - before[1], afterA[2] - before[2]], [1, 1], "A 커밋 직후");
+  assert.deepEqual(afterB, afterA, "B 종료 직후 새 행 0");
+  const ja = firstJson(ra.out), jb = firstJson(rb.out);
+  assert.equal(jb.replay, true); assert.equal(jb.job_id, ja.job_id);
+  assert.equal(jobSteps(ja.job_id), "img:1:queued:2.00");
+});
+
 // ── 원복 ──
 test("U2 원복: U2 행이 있으면 거절·무변경 / 트랜잭션 밖이면 LOCK에서 멈춤 / 실행 중 시작이 있으면 기다리지 않고 55P03 / U2 행만 지우면 U1 원장 그대로 두고 U2만 걷어 냄", SKIP, async () => {
   const applied = shape();

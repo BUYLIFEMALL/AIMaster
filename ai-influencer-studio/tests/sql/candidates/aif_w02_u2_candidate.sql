@@ -14,6 +14,9 @@
 --     U1 회원 중지(회원 update)·revision 변경(프로젝트 update)·상한 통화 변경(상한 update)과 직렬화된다. 기존 작업·단계 행은 잠그지 않는다.
 --   새 시작의 마지막 단계(A3·A4): 상한 행 share 잠금(결과는 보관만) → ② 범위 재조회(그사이 커밋된 같은 범위 작업이면 반복 응답·충돌이 우선)
 --     → 진짜 새 시작만 상한 없음·통화 바뀜 판정 → 그 시각으로 만료 최종 판정 → 삽입.
+--   단계 관계(A5): 계획 원소에 선택 칸 after(단일 앞 단계)를 둘 수 있다. 사전 점검이 계획 전체를 저장·해시하고(합계도 전체),
+--     시작은 뿌리 단계(after 없음)만 attempt 1·queued로 만든다. after가 하나도 없는 계획은 예전과 같다(전부 뿌리).
+--     실제 작업 흐름(어떤 단계가 무엇 뒤인지)은 제품 결정이며 이 후보는 모양·순환만 검사한다.
 --   금액(A2): 단계 추정 비용은 소수 넷째 자리로 정확히 표현되는 값만 받는다 → 해시된 계획 = 표시 합계(est_total) = 삽입된 단계 금액.
 --   필수 입력 NULL·모양 오류는 INVALID_INPUT, 업무 거절은 jsonb {ok:false, code}, 모두 무변경. 결정 시각은 잠금 뒤 clock_timestamp().
 
@@ -68,21 +71,41 @@ language sql immutable security definer set search_path = pg_catalog, pg_temp as
     'expires_at', to_char(p.expires_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'))::text, 'UTF8')), 'hex')
 $$;
 
--- 내부: 계획 단계 모양 검사 — 1~50개, 각 원소는 정확히 {step_key: 1~100자 문자열, estimated_cost: 0~1000000 숫자}, step_key 중복 없음
+-- 내부: 계획 단계 모양 검사 — 1~50개, 각 원소는 정확히 {step_key: 1~100자 문자열, estimated_cost: 0~1000000 숫자}
+--   또는 거기에 선택 칸 after(앞 단계 step_key, 1~100자 문자열)를 더한 모양(A5). step_key 중복 없음.
+--   after 관계(A5): 원소 순서와 무관하게 계획 전체를 본 뒤 판정 — 없는 키·자기 자신·순환이면 거절. after가 없으면 뿌리 단계.
+--   앞 단계는 하나뿐(단일 선행)이라 각 키에서 앞 단계를 따라 올라가 n번 안에 뿌리에 닿아야 한다(닿지 못하면 순환).
 create function public.aif_w02_planned_ok(p jsonb) returns boolean
 language plpgsql immutable security definer set search_path = pg_catalog, pg_temp as $$
-declare e jsonb; v_keys text[] := '{}';
+declare e jsonb; v_keys text[] := '{}'; v_parents text[] := '{}'; v_n integer; v_cur text; v_steps integer; i integer; v_idx integer;
 begin
   if p is null or jsonb_typeof(p) <> 'array' or jsonb_array_length(p) < 1 or jsonb_array_length(p) > 50 then return false; end if;
   for e in select value from jsonb_array_elements(p) loop
     if jsonb_typeof(e) <> 'object' then return false; end if;
-    if (select array_agg(k order by k) from jsonb_object_keys(e) k) is distinct from array['estimated_cost', 'step_key'] then return false; end if;
+    if (select array_agg(k order by k) from jsonb_object_keys(e) k) is distinct from array['estimated_cost', 'step_key']
+       and (select array_agg(k order by k) from jsonb_object_keys(e) k) is distinct from array['after', 'estimated_cost', 'step_key'] then return false; end if;
+    if e ? 'after' and (jsonb_typeof(e->'after') <> 'string' or length(e->>'after') not between 1 and 100) then return false; end if;
     if jsonb_typeof(e->'step_key') <> 'string' or length(e->>'step_key') not between 1 and 100 then return false; end if;
     if jsonb_typeof(e->'estimated_cost') <> 'number' or (e->>'estimated_cost')::numeric < 0 or (e->>'estimated_cost')::numeric > 1000000 then return false; end if;
     -- 소수 넷째 자리로 정확히 표현되는 값만(A2): 해시된 계획·표시 합계·단계 금액(numeric(12,4))이 반올림 없이 같은 값이 되도록
     if (e->>'estimated_cost')::numeric <> round((e->>'estimated_cost')::numeric, 4) then return false; end if;
     if (e->>'step_key') = any(v_keys) then return false; end if;
     v_keys := v_keys || (e->>'step_key');
+    v_parents := v_parents || (e->>'after'); -- after 없으면 NULL(뿌리)
+  end loop;
+  -- 관계 검사(A5): 전체 키를 모은 뒤에 한다(순서 무관)
+  v_n := array_length(v_keys, 1);
+  for i in 1 .. v_n loop
+    if v_parents[i] is not null and (v_parents[i] = v_keys[i] or not (v_parents[i] = any(v_keys))) then return false; end if;
+  end loop;
+  for i in 1 .. v_n loop
+    v_cur := v_parents[i]; v_steps := 0;
+    while v_cur is not null loop
+      v_steps := v_steps + 1;
+      if v_steps > v_n then return false; end if; -- 순환
+      v_idx := array_position(v_keys, v_cur);
+      v_cur := v_parents[v_idx];
+    end loop;
   end loop;
   return true;
 end $$;
@@ -180,11 +203,14 @@ begin
     end if;
     return jsonb_build_object('ok', false, 'code', 'PREFLIGHT_USED');
   end if;
-  for e in select value from jsonb_array_elements(pf.planned_steps) loop
+  -- 뿌리 단계(after 없음)만 만든다(A5). after가 있는 단계는 스냅샷에만 있고, 후속(U3)이 앞 단계 완료 뒤 만든다.
+  for e in select value from jsonb_array_elements(pf.planned_steps) where not (value ? 'after') loop
     insert into public.aif_job_steps (job_id, user_id, step_key, attempt, request_key, estimated_cost)
       values (v_job, p_user, e->>'step_key', 1, 'rq:' || v_job::text || ':' || (e->>'step_key'), (e->>'estimated_cost')::numeric);
   end loop;
-  return jsonb_build_object('ok', true, 'job_id', v_job, 'replay', false, 'steps', jsonb_array_length(pf.planned_steps));
+  return jsonb_build_object('ok', true, 'job_id', v_job, 'replay', false,
+    'steps', (select count(*) from jsonb_array_elements(pf.planned_steps) x where not (x ? 'after')),
+    'planned', jsonb_array_length(pf.planned_steps));
 end $$;
 
 revoke all on function public.aif_w02_preflight_immutable() from public, anon, authenticated, service_role;
