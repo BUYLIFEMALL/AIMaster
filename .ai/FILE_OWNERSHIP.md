@@ -609,3 +609,4 @@ WS-IDLE-SNAPSHOT-SKIP A1 점유 해제 CC-WORKSPACE-01: 81a4192b9(pages.ts·새 
 ECOM-LABEL-ZOOM CC-ECOM-01: 자체 착수(Master msg_6a40b9e8eef0 「다음 승인된 로컬 작업 계속」, 백로그 「라벨 미리보기 확대·축소」). seller-label-docs/src/components/label/LabelTool.tsx 미리보기 부분·src/lib/label/zoom.ts(새)·tests/zoom.test.mjs(새)·백로그·AGENTS만. 인쇄 출력·라벨 배치 계산 불변, 배포·push 없음. 2026-11-20 시작.
 
 WS-IDLE-SNAPSHOT-SKIP A2 CC-WORKSPACE-01: Master msg_260aa4a6166e(늦은 커밋 반례). ai-work-workspace/src/litpage/server/api/modules/pages.ts·tests/integration/idleSnapshotSkip.test.ts·새 tests/integration/idleSnapshotLateCommit.test.ts(전용 fixture 두 연결)·docs/IMPROVEMENTS.md. 새 DB 구조·운영·공유 DB·빌드·배포 없음.
+MOV-GIF-FIXED-CANVAS 보완 CC-MOVIE-01 해제: 코드 b4ba68bc5, 결과 83c652b24.
