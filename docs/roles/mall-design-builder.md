@@ -18,13 +18,15 @@
 ## 지금 하는 일
 | 프로그램 | 작업 | 시작 | 상태 |
 |---|---|---|---|
-| `mall-builder` | 태블릿 빠른 메뉴 격리 후보 `4fb95eaba` | 2026-11-19 | 제품 2파일·시험 1파일의 Git 지문과 실제 화면 검수 기준 고정. Master 수신 `msg_6053d81ba70c`. 메인 PC 빌드 순번 및 후보 URL 대기 |
+| `mall-builder` | 태블릿 빠른 메뉴 격리 후보 `4fb95eaba` | 2026-11-19 | 제품 2파일·시험 1파일과 맥미니 독립 30/30·12개 폭 근거 고정. 격리 서버 실행이 도구 정책으로 차단되어 후보 URL 확인은 대기. Master가 실행 경로를 확보하면 `CX-QA-01`이 실화면 검수 |
+| `mall-builder` | 모바일 머리글 커스텀 하위 메뉴 | 2026-11-20 | 읽기 검토 `msg_754d71af4533`과 태블릿 변경 위로 합치는 순서 `msg_8b385ac5bf9c` 제출 완료. `shop-frame.tsx`의 모바일 메뉴 행과 해당 시험에 대한 구현 배정 대기 |
 
 ## 대기 중 (주인님 승인·결정 대기 포함)
 | 프로그램 | 작업 | 기다리는 것 | 근거 문서 |
 |---|---|---|---|
 | `mall-builder` | FRONT-20261119-QUICKBAR 휴대폰 빠른 메뉴와 편집기 미리보기 | 공개 샘플몰 v1.16에서 Mac 모바일 동작 통과. 실제 편집기 화면은 Lab 로그인 후 확인 | `.ai/results/FRONT-20261119-QUICKBAR-CX-QA-01.md` |
-| `mall-builder` | HOMETABS `489c888e6`+`9f6b1c131`, S70 현금영수증 `50d3e6162`+`ee35d6eb1` | HOMETABS Mac 모의 검수 완료·다크/VoiceOver 대기. S70은 0105와 Lab 접수 검증 및 동시 배포 | `.ai/results/` |
+| `mall-builder` | HOMETABS `489c888e6`+`9f6b1c131` | Mac 모의 검수 완료. Lab 다크 테마·VoiceOver 검수 대기 | `.ai/results/` |
+| `mall-builder` | S70 현금영수증 `50d3e6162`+`ee35d6eb1` | 0105 포함 격리 Lab 적용·빌드 1회 승인 `CMD-20261120-008`. 백엔드 적용 결과와 시험 자료 수신 후 주문서 실화면 검수 | 총괄 작업표 `B2B-20261119-S70-LAB` |
 | `mall-builder` | 다음 배포 묶음: `77c50f27c`·`90248e5b1`(+`7c8ee3a81`·`e4ba29947`)·`86e5ad1bf`·HOMETABS·QUICKBAR | Master 배포 순서 | 인수인계 문서 §4-2 |
 | `mall-builder` | Lab 반영된 프론트 묶음(템플릿 4차·어두운 머리글·갤러리 키보드·파란 단추 대비·3색 단추 전용 색·어두운 단추 올림, 출처 `7609748ad`) — 운영 몰 배포는 별도 | 실고객 UI QA037(로그인 대기) | `.ai/results/FRONT-20261117-03-CC-B2B-FRONT-01.md` |
 | `mall-builder` | 실화면 검수: 실제 Tab·키보드 눌림·터치·운영 상점, 어두운 테마 평면 단추 올림(FRONT-04로 해결, 실화면 미검수) | Lab Ready 뒤 Mac QA | 같은 결과 파일 |
