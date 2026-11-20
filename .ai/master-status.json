@@ -6,11 +6,11 @@
     {
       "task_id": "REALTY-KAKAO-SAVE-ERROR-REDACTION",
       "owner": "CC-REALTY-01",
-      "status": "reviewing",
-      "delivery": "sent",
+      "status": "done",
+      "delivery": "accepted_local_pending_release",
       "title": "부동산 카카오 계정 저장 실패 안내",
-      "next": "A2 상가 64f2c76da·매물 397cc9f3d 저장 반환·예외 고정 안내. 작성자 모의 GET 회귀 및 94/94·141/141·tsc·로컬 빌드 보고, 맥미니 독립 재검수 전달. 운영 미실행.",
-      "evidence": "msg_677dae3eeda0 / msg_1d2544655d4d / msg_b77fb4bb228a / msg_8d3f5a2db95b / msg_31990e055b35 / msg_b447ae5405df / msg_5920b49967da / msg_1e61325a6843",
+      "next": "A2 상가 64f2c76da·매물 397cc9f3d 맥미니 정적 PASS, 로컬 후보 수락. 작성자 모의 GET 및 94/94·141/141. 실제 계정·운영 미확인, 다음 배포 동행 기록 확인 요청.",
+      "evidence": "msg_677dae3eeda0 / msg_1d2544655d4d / msg_b77fb4bb228a / msg_8d3f5a2db95b / msg_31990e055b35 / msg_b447ae5405df / msg_5920b49967da / msg_1e61325a6843 / msg_86d444dec4c0 / msg_2893d1619bbe",
       "reviewer": "CX-QA-01"
     },
     {
