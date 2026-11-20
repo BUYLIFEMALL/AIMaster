@@ -1080,11 +1080,15 @@ export function ControlPanel({
           {/* 이미지 모델 (2026-11-20, R3 1단계): 최고 품질(기본·지금까지 쓰던 모델) / 균형 / 가성비 — 모두 회원 본인 Gemini 키 */}
           <div className="space-y-1.5" role="radiogroup" aria-label="이미지 모델">
             <p className="text-[11px] font-bold text-slate-300">🎨 이미지 모델</p>
-            {IMAGE_MODELS.map((m) => {
+            {IMAGE_MODELS.map((m, i) => {
               const isSelected = currentImageTier(config.imageModel) === m.tier;
+              const firstOfProvider = i === 0 || IMAGE_MODELS[i - 1].provider !== m.provider;
               return (
+                <div key={m.tier}>
+                {firstOfProvider && (
+                  <p className="text-[10px] font-bold text-slate-500 pt-1">{m.provider === "openai" ? "OpenAI — 본인 OpenAI 키·인물 기준 사진 필요" : "Google Gemini — 본인 Gemini 키"}</p>
+                )}
                 <button
-                  key={m.tier}
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
@@ -1103,6 +1107,7 @@ export function ControlPanel({
                   <span className="block text-xs font-bold">{m.label}{m.tier === "top" ? " (기본)" : ""}</span>
                   <span className="block text-[10px] text-slate-500">{m.note} · 결제 연결된 키 필요</span>
                 </button>
+                </div>
               );
             })}
           </div>

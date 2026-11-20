@@ -10,7 +10,7 @@ const SRC = new URL("../src/", import.meta.url).href;
 const stub = (code) => "data:text/javascript," + encodeURIComponent(code);
 const STUBS = {
   "@/lib/access": stub("export const checkProgramAccessApi = (...a) => globalThis.__sel.checkAccess(...a);"),
-  "@/lib/apiKeys": stub("export const getUserGeminiApiKey = (...a) => globalThis.__sel.getApiKey(...a);"),
+  "@/lib/apiKeys": stub("export const getUserGeminiApiKey = (...a) => globalThis.__sel.getApiKey(...a); export const getUserOpenAIApiKey = (...a) => (globalThis.__sel.getOpenAIKey ? globalThis.__sel.getOpenAIKey(...a) : null);"),
   "@/lib/supabase/admin": stub("export const createAdminClient = () => { throw new Error('관리자 클라이언트가 만들어지면 안 됨'); };"),
   "@google/genai": stub("export const Type = {}; export class GoogleGenAI { constructor() { throw new Error('글 생성은 대상 아님'); } }"),
 };
@@ -49,14 +49,14 @@ const MODEL = { top: "gemini-3-pro-image", balanced: "gemini-nano-banana-2.1", v
 
 // ── 순수 규칙 ──
 test("목록: 세 등급, 기본은 최고 품질(3 Pro), 실제 모델 이름은 공용 사본과 같다", () => {
-  assert.deepEqual(M.IMAGE_MODELS.map((m) => m.tier), ["top", "balanced", "value"]);
+  assert.deepEqual(M.IMAGE_MODELS.map((m) => m.tier), ["top", "balanced", "value", "openai-26-sunburst", "openai-25-sunburst", "openai-25-flare"]);
   assert.equal(M.DEFAULT_IMAGE_TIER, "top");
-  for (const m of M.IMAGE_MODELS) assert.equal(NB.NANO_BANANA_MODEL_CONFIGS[m.nb].modelName, MODEL[m.tier], m.tier);
-  for (const m of M.IMAGE_MODELS) { assert.match(m.label, /^(최고 품질|균형|가성비) · Gemini /); assert.doesNotMatch(m.label + m.note, /\$|달러/); }
+  for (const m of M.IMAGE_MODELS.filter((x) => x.provider === "gemini")) assert.equal(NB.NANO_BANANA_MODEL_CONFIGS[m.nb].modelName, MODEL[m.tier], m.tier);
+  for (const m of M.IMAGE_MODELS) { assert.match(m.label, m.provider === "gemini" ? /^(최고 품질|균형|가성비) · Gemini / : /^OpenAI · GPT Image /); assert.doesNotMatch(m.label + m.note, /\$|달러/); }
 });
 
 test("검사: 고르지 않음(칸 없음·null)은 화질과 상관없이 통과 — 지금 동작 보존", () => {
-  for (const cfg of [{}, { imageModel: null }, { quality: "8K" }, { imageModel: undefined, quality: 3 }]) assert.deepEqual(M.checkImageSelection(cfg), { ok: true }, JSON.stringify(cfg));
+  for (const cfg of [{}, { imageModel: null }, { quality: "8K" }, { imageModel: undefined, quality: 3 }]) assert.deepEqual(M.checkImageSelection(cfg), { ok: true, provider: "gemini" }, JSON.stringify(cfg));
 });
 
 test("검사: 고른 등급은 허용 목록 안이어야 한다 — 빈 글·대소문자 다름·글자 아님·속성 이름은 거절", () => {
@@ -73,17 +73,17 @@ test("검사: 화질은 비었으면 통과(1K), 그 모델이 받는 값만 통
     ["value", ["1K", "", undefined], ["2K", "4K", "8K"]],
   ];
   for (const [tier, good, bad] of cases) {
-    for (const q of good) assert.deepEqual(M.checkImageSelection({ imageModel: tier, quality: q }), { ok: true }, `${tier} ${q}`);
+    for (const q of good) assert.deepEqual(M.checkImageSelection({ imageModel: tier, quality: q }), { ok: true, provider: "gemini" }, `${tier} ${q}`);
     for (const q of bad) assert.equal(M.checkImageSelection({ imageModel: tier, quality: q }).code, "IMAGE_QUALITY_UNSUPPORTED", `${tier} ${q}`);
   }
 });
 
 test("해석: 고르지 않으면 3 Pro + 화질 값 그대로(비었으면 1K), 고르면 그 모델 + 그 화질", () => {
-  assert.deepEqual(M.resolveImageSelection({}), { modelName: MODEL.top, imageSize: "1K" });
-  assert.deepEqual(M.resolveImageSelection({ quality: "4K" }), { modelName: MODEL.top, imageSize: "4K" });
-  assert.deepEqual(M.resolveImageSelection({ quality: "8K" }), { modelName: MODEL.top, imageSize: "8K" }, "고르지 않은 요청은 예전처럼 그대로 넘긴다");
-  assert.deepEqual(M.resolveImageSelection({ imageModel: "balanced", quality: "2K" }), { modelName: MODEL.balanced, imageSize: "2K" });
-  assert.deepEqual(M.resolveImageSelection({ imageModel: "value" }), { modelName: MODEL.value, imageSize: "1K" });
+  assert.deepEqual(M.resolveImageSelection({}), { provider: "gemini", modelName: MODEL.top, imageSize: "1K" });
+  assert.deepEqual(M.resolveImageSelection({ quality: "4K" }), { provider: "gemini", modelName: MODEL.top, imageSize: "4K" });
+  assert.deepEqual(M.resolveImageSelection({ quality: "8K" }), { provider: "gemini", modelName: MODEL.top, imageSize: "8K" }, "고르지 않은 요청은 예전처럼 그대로 넘긴다");
+  assert.deepEqual(M.resolveImageSelection({ imageModel: "balanced", quality: "2K" }), { provider: "gemini", modelName: MODEL.balanced, imageSize: "2K" });
+  assert.deepEqual(M.resolveImageSelection({ imageModel: "value" }), { provider: "gemini", modelName: MODEL.value, imageSize: "1K" });
   for (const cfg of [{ imageModel: "x" }, { imageModel: "value", quality: "4K" }]) assert.throws(() => M.resolveImageSelection(cfg), /이미지 모델|화질/);
 });
 

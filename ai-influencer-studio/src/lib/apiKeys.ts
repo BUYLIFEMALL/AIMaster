@@ -56,3 +56,20 @@ export function maskApiKey(key: string): string {
   if (!key || key.length < 8) return "••••••••";
   return key.slice(0, 6) + "••••••••" + key.slice(-4);
 }
+
+/**
+ * 회원 본인이 user_api_keys에 등록한 OpenAI 키(2026-11-20, R3 3-A — 이미지 모델에서 OpenAI를 골랐을 때만 조회).
+ * 공용 표의 provider 이름 "openai"를 그대로 쓴다 — 다른 프로그램(메인 사이트 「API 키 설정」 등)에서 이미 넣은 키를 다시 묻지 않는다.
+ * 다른 회원·운영자 키로 대신하지 않는다. 없으면 null.
+ */
+export async function getUserOpenAIApiKey(userId: string): Promise<string | null> {
+  const adminClient = createAdminClient();
+  const { data } = await adminClient
+    .from("user_api_keys")
+    .select("api_key")
+    .eq("user_id", userId)
+    .eq("provider", "openai")
+    .maybeSingle();
+
+  return data?.api_key?.trim() || null;
+}

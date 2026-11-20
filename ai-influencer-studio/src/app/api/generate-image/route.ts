@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { checkProgramAccessApi } from "@/lib/access";
-import { getUserGeminiApiKey } from "@/lib/apiKeys";
+import { getUserGeminiApiKey, getUserOpenAIApiKey } from "@/lib/apiKeys";
 import { generateInfluencerImage } from "@/lib/gemini";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AIF_ASSETS_MODE, handleGenerateImagePost } from "@/lib/assets/generation";
@@ -17,7 +17,8 @@ export async function POST(req: Request) {
   const r = await handleGenerateImagePost(req, {
     mode: AIF_ASSETS_MODE,
     checkAccess: checkProgramAccessApi,
-    getApiKey: getUserGeminiApiKey,
+    // 고른 모델의 회사 키만(2026-11-20 R3 3-A): OpenAI를 골랐으면 본인 OpenAI 키, 그 밖은 지금처럼 본인 Gemini 키. 다른 키로 대신하지 않는다
+    getApiKey: (userId, provider) => (provider === "openai" ? getUserOpenAIApiKey(userId) : getUserGeminiApiKey(userId)),
     generate: (apiKey, config) => generateInfluencerImage(apiKey, config as unknown as InfluencerConfig),
     // 2026-11-20(R3 1단계): 이미지 모델 선택을 키 조회 전에 검사 — 허용 목록 밖·모델이 받지 않는 화질이면 400, 키 조회·생성 0
     precheckConfig: (config) => {

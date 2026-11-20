@@ -987,3 +987,10 @@ test("이미지 모델 선택(shadow): 허용된 선택·고르지 않음은 그
     assert.equal(w.lastGenerate.config.imageModel, cfg.imageModel, JSON.stringify(cfg));
   }
 });
+
+test("이미지 모델 선택(shadow): OpenAI 모델은 이 경로에서 받지 않는다 — 400 IMAGE_PROVIDER_UNSUPPORTED, 참고 자산·생성 0", async () => {
+  const w = world();
+  const r = await post(w, { config: { ...CONFIG, imageModel: "openai-25-sunburst" }, references: [] });
+  assert.equal(r.status, 400); assert.equal(r.body.code, "IMAGE_PROVIDER_UNSUPPORTED");
+  assert.equal(w.n.rows, 0); assertNothingPaid(w);
+});

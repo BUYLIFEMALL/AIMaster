@@ -5,6 +5,7 @@ import { buildInfluencerPrompt } from "./influencer-engine";
 import { generateGeminiImage } from "./geminiImage";
 import { buildReferenceParts, collectReferences, referenceErrorMessage } from "./referenceImage";
 import { resolveImageSelection } from "./imageModels";
+import { generateOpenAIImage, OpenAIImageError } from "./openaiImage";
 import {
   LIGHTINGS,
   CAMERA_MODES,
@@ -96,6 +97,19 @@ export async function generateInfluencerImage(
   // 2026-11-20(R3 1단계, 주인님 「진행해보자」): 회원이 고른 Gemini 이미지 모델(src/lib/imageModels.ts). 고르지 않았으면 지금까지와 같은 3 Pro·같은 화질.
   //   선택 검사는 라우트가 키 조회 전에 하고, 여기서 한 번 더 확인한다(통과하지 못하면 호출 전에 던진다).
   const selection = resolveImageSelection(config as unknown as Record<string, unknown>);
+
+  // 2026-11-20(R3 3-A): OpenAI 편집 모델 — 같은 참고 사진(검사를 통과한 것)을 data URL로, 같은 지시문으로 한 번 부른다. 키는 부르는 쪽이 넘긴 회원 본인 OpenAI 키.
+  if (selection.provider === "openai") {
+    const images = refs.items.map((i) => `data:${i.image.mime};base64,${i.image.base64}`);
+    try {
+      const image = await generateOpenAIImage({ apiKey, model: selection.modelName, prompt: finalPrompt, images, size: selection.size, quality: selection.quality, timeoutMs: 240_000 });
+      return `data:${image.mimeType};base64,${image.base64}`;
+    } catch (err: any) {
+      console.error("OpenAI Image Generation Error:", err?.code ?? "");
+      throw err instanceof OpenAIImageError ? err : new Error("이미지 생성 실패");
+    }
+  }
+
   try {
     const image = await generateGeminiImage({
       apiKey,
