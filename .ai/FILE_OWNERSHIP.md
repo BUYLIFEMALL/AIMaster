@@ -695,3 +695,5 @@ WS-IDLE-SNAPSHOT-EDIT-PRIORITY-LOCAL A1 CC-WORKSPACE-01: Master msg_efb016252f9f
 WS-IDLE-SNAPSHOT-EDIT-PRIORITY-LOCAL A1 점유 해제 CC-WORKSPACE-01: 0707160f8(idleSnapshotQueue.ts·idleSnapshotQueue.test.ts·IMPROVEMENTS). pages.ts 무변경. 로컬 미배포. CX-QA-01 검수 대기.
 
 WS-IDLE-SNAPSHOT-EDIT-PRIORITY-LOCAL A2 CC-WORKSPACE-01: Master msg_505716ec1e7a. idleSnapshotQueue.ts·idleSnapshotQueue.test.ts·docs/IMPROVEMENTS.md 담당 줄만(200ms 재확인·준비 시간 분리). 진단 파일 미수정. 장기 계측·운영·빌드·배포 0.
+
+WS-IDLE-SNAPSHOT-EDIT-PRIORITY-LOCAL A2 점유 해제 CC-WORKSPACE-01: 50cb7eddd(큐·국소 시험·IMPROVEMENTS). 진단 파일 미수정. 로컬 미배포. Mac 검수 대기.
