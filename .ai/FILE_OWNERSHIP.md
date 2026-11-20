@@ -675,3 +675,5 @@ WS LAP A1 문서 정정 CC-WORKSPACE-01: Master msg_47926b8e473f. ai-work-worksp
 WS LAP A1 문서 정정 점유 해제 CC-WORKSPACE-01: a9baf0abb(IMPROVEMENTS LAP 줄만). Master 검수 대기.
 
 WS-IDLE-SNAPSHOT-EDIT-PRIORITY-DESIGN A2 CC-WORKSPACE-01: Master msg_1912eb343551. ai-work-workspace/docs/PLAN_20261120_IDLE_SNAPSHOT_REPEAT.md 한 파일만(3-4 보완). 제품·시험·운영·배포 0.
+
+WS-IDLE-SNAPSHOT-EDIT-PRIORITY-DESIGN A2 점유 해제 CC-WORKSPACE-01: 946649953·4896a96df(PLAN 3-4 보완). 제품·시험·운영·배포 0. Mac 검수 대기.
