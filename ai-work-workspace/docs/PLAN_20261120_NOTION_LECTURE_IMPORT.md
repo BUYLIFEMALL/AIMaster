@@ -702,3 +702,74 @@
 - **시험 격리**: `setLecturePreviewTestOverrides`를 부른 뒤에는 주입 키만 쓰고 환경변수를 보지 않는다(`useEnv: true`일 때만 환경변수 경로).
 - **시험**: `lectureImportKey.test.ts` 13(파서 형식 경계, 공개 route+실제 runtime: 합성 키 발급→확정 200, 키 교체 뒤 그 표식 409 preview_invalid·0쓰기, 잘못된 값 7종 표식 없음·503·0쓰기·차감 0, 격리, 다른 명령 무영향, 로그에 키·표식 없음). 변이 4종 검출.
 - **남은 것(이 단위 밖)**: 실제 키 생성·등록(운영 환경변수, 주인님 승인), 배포. 실제 키로는 시험하지 않았다.
+
+## 24. 배포 준비 (2026-11-21, WS-LECTURE-RELEASE-PREP A1 · Master `msg_01e07a712533` — 문서만, 조립·키·운영·빌드·배포 0)
+
+> 읽은 것: Git 이력·소스·기록(`docs/IMPROVEMENTS.md`·`docs/PENDING_DEPLOYS.md`). 운영 조회·환경변수 조회는 하지 않았다 — 운영 쪽 사실은 아래 「확인 필요」로 남긴다.
+
+### 24-1. 기준
+
+- **운영 v1.64 실제 소스** = `54183605c` 트리 + `src/lib/version.ts` 한 줄(`dpl_77wfskxvNZj2BHGkaEAC9vmcpSye`, 저장소 밖 고정 사본). master의 버전 커밋 `8f93d4a8f`는 타이머 후보 `53add833c` **위에** 쌓여 있어, master를 그대로 쓰면 운영에 없던 타이머 코드가 섞인다.
+- `54183605c..HEAD`의 `ai-work-workspace` 코드 변경(문서 제외)을 아래 네 무리로 나눴다.
+
+### 24-2. v1.64 뒤 코드 커밋 분류
+
+| 무리 | 커밋 | 바뀌는 제품 파일 | 상태 |
+|---|---|---|---|
+| **A 강의(이번 배포 대상)** — 순수 모듈 | `993c0991e`·`57714aca3`·`ab9dda00c`·`7d2583321`·`ceb2768bf`·`10a7107c6`·`fdc919590`·`3b8dd71d2` | `content/lectureImport/`(strictCsv·lectureDates·dedupe·assemble·previewToken) | 로컬 완료 |
+| A — 미리보기 | `94b60cc74`·`30523f97d` | `api/handlers.ts`(Ctx 칸)·`content/lectureImport/publicError.ts`·`import.ts`·`src/server/runtime.ts`·`readOnlyRpcs.ts`·`src/app/api/rpc/[name]/route.ts` | 로컬 완료 |
+| A — 확정 저장 | `3decc1318`·`150da92c8`·`656d9c10d` | `import.ts`·`runtime.ts`·`readOnlyRpcs.ts` + **공용 `db.ts`(afterCommit)·`records.ts`(prelocked·성공 뒤 효과 지연·알림 격리)** | 로컬 완료 |
+| A — 가져오기 화면 | `23d0afc96`·`c381dcefe`·`124a284c9`·`fe8c03875`·`1dabf8387`·`3253a9839` | `web/features/import/`(LectureImport·lectureImportModel·ImportPanel·import.css) | 로컬 완료 |
+| A — 현황판 | `b279c0552`·`3e6141d4d`·`4dd2ed176`·`8e6e3eac6` | `src/server/workDashboard.ts`·`workInbox.ts`·`readOnlyRpcs.ts`·`import.ts`(내보내기 1줄)·`web/features/page/`(PageView·WorkDashboardLecture·workDashboard.css)·`ImportModal.tsx`·`ImportPanel.tsx` | 로컬 완료 |
+| A — 서명 키 | `6a266567d` | `src/server/lecturePreviewKey.ts`·`runtime.ts` | 로컬 완료 |
+| **B 미결 후보(포함 여부 결정 필요)** — 타이머 분류 | `53add833c` | `db.ts`(86줄 근처 `timerErrorBucket`)·`api/modules/pages.ts`·`agents/triggers.ts` | 독립 검수 대기 |
+| B — 유휴 스냅숏 건너뛰기·캐시 | `81a4192b9`·`886c9bd59`·`345c34d40` | `pages.ts` | A3 정확성 국소 수락, 운영 반영 미판정 |
+| B — 유휴 스냅숏 1단계 | `b8d2ffed1`·`efcda5742` | `idleSnapshotQueue.ts`(신규)·`pages.ts` | 검수 대기, 운영 보류 |
+| B — 편집 우선 차선 | `0707160f8`·`50cb7eddd` | `idleSnapshotQueue.ts` | 검수 대기 |
+| **C 시험 전용(제품 무영향)** | `bba417ead`·`fbc9bc59f`·`d3e7616b3`·`63abb0182`·`6bd74706e`·`0b9635541`·`4b8b9cbb5`·`f38a82803`·`22427e243` | 없음(`collabPollPerfDiag`·`idleSnapshotLateCommit` 시험) | — |
+| **D 버전** | `8f93d4a8f` | `src/lib/version.ts` | v1.64 값(운영과 같음) |
+
+**A 안의 필수 선행**: `3decc1318`(확정) ← `150da92c8`(prelocked 계약, 확정이 사용) ← `656d9c10d`(알림 격리). 현황판의 `addLectureCalendar`는 prelocked를 쓰므로 `150da92c8` 필수, `savedLectureTable` 내보내기는 `3decc1318`의 함수에 의존. 화면 `c381dcefe` 이후는 `23d0afc96`(판단 규칙) 위. 키 `6a266567d`는 `3decc1318`·`30523f97d`의 runtime 경계 위. 미리보기 `94b60cc74`는 순수 모듈 전체 위. → **A는 통째로 함께 나가야 하고, 일부만 고르면 빌드·시험이 깨진다.**
+
+### 24-3. 파일 겹침과 혼입 위험
+
+- `db.ts`: A(`150da92c8`, `tx` 안 386줄 이후)와 B 타이머(`53add833c`, 86줄 근처 40줄 추가)가 같은 파일을 고치지만 **내용 구간은 겹치지 않는다**(줄 위치만 밀림). A만 고를 때 타이머 구간이 따라오지 않게 파일 단위가 아니라 커밋 diff 단위로 적용해야 한다.
+- `pages.ts`·`idleSnapshotQueue.ts`·`agents/triggers.ts`: B만 고친다(A 없음). A만 나갈 때 이 파일들은 v1.64와 같아야 한다.
+- `runtime.ts`·`readOnlyRpcs.ts`·`route.ts`·`handlers.ts`·`workInbox.ts`·`import.ts`·`records.ts`: v1.64 뒤로 A만 고쳤다.
+- 시험 파일: B 시험(`idleSnapshotQueue`·`idleSnapshotSkip`·`idleSnapshotLateCommit`·`collabPollPerfDiag`·`startupBoundary`의 타이머 항목)은 B 제품 코드가 없으면 실패한다 — A만 고른 사본의 회귀는 이 시험들을 v1.64 판으로 두고 돌린다.
+
+### 24-4. 혼입 방지 방법(결정 필요 — 권장 ②)
+
+1. **master 그대로**: A+B 전부가 나간다. B 세 묶음의 독립 검수·운영 반영 판정이 모두 끝나야 가능.
+2. **고정 사본(권장, v1.64와 같은 방식)**: `54183605c` 트리 위에 A 커밋들의 diff만 경로 지정으로 얹은 사본을 저장소 밖에서 조립 → ① A 제품 파일 목록과 master 해당 파일의 해시가 같은지(`db.ts`는 A 구간만 같고 타이머 구간이 없어야 함) ② B 파일(`pages.ts`·`idleSnapshotQueue.ts`·`triggers.ts`)이 v1.64와 같은지 ③ `version.ts`만 새 버전 — 파일 단위 대조. 조립·대조·사본 회귀는 **별도 승인 단위**(이 문서에서 하지 않음).
+
+### 24-5. 승인 게이트(순서)
+
+| 단계 | 내용 | 누가 |
+|---|---|---|
+| G1 | 묶음 결정: 방식 ①/②, B 포함 여부(타이머·스냅숏 각각) | Master |
+| G2 | 사본 조립·파일 대조·tsc·회귀(작성자) → 독립 검수 | 담당 → CX-QA-01 |
+| G3 | 운영 서명 키: 주인님 승인 → 무작위 32바이트 이상, 패딩 없는 base64url로 생성 → 운영 환경변수 `AWW_IMPORT_PREVIEW_KEY` 등록(값은 채팅·문서·로그에 출력하지 않음). 환경변수는 새 배포부터 적용되므로 **배포 전에 등록하면 빌드 1회**로 끝남. 키 없이 배포해도 안전(확정 503·미리보기 표식 없음, 저장 버튼 꺼짐) | 주인님 승인 · 등록 담당은 Master 지정 |
+| G4 | 빌드·배포 승인(빌드 1회) | 주인님 |
+| G5 | 버전 `v1.65`(사본의 `version.ts`), `programs.version`, push 순번 | 배포 담당 · Master |
+
+### 24-6. 배포 뒤 확인·중단·원복
+
+- **확인 순서**: 운영 주소가 새 배포를 가리키는지·`/login` 200·화면 스크립트 버전 → 엣지(시험 계정 `buylifemall@naver.com`, 합성 CSV만 — 회원 실자료 아님): 가져오기 → 「강의 일정」 타일 → 미리보기 → (키 등록 시) 저장 → 새 표 달력에 시각(H:mm) → 업무 현황판 두 단·「강의 일정 달력 넣기」·767px 폭 → 기존 CSV·Markdown 가져오기와 페이지 편집 저장 회귀 → 운영 로그에 `[tx commit hook] failed`·`[realtime] broadcast after commit failed` 없음.
+- **중단 조건**: 확정 저장의 503 외 5xx, 기존 가져오기·편집 저장 실패, 위 두 로그 줄 출현, 오류율 증가.
+- **원복**: 이전 배포(v1.64 `dpl_77wfskxvNZj2BHGkaEAC9vmcpSye`)로 되돌림 — 주인님 승인 뒤 배포 담당. DB 구조 변경이 없어 DB 원복은 없음. 원복 뒤에도 회원이 만든 「강의 일정」 표는 일반 표로 남고 설정 칸 `aww_lecture_schedule_db`는 무해. 키만 끄려면 환경변수 삭제 + 재배포(fail closed).
+
+### 24-7. 미검증(배포 판단에 함께 고려)
+
+- 실제 브라우저 767px 배치, 실제 다중 인스턴스 동시 실행(별도 PG 연결로만 흉내), 운영 서명 키, 운영에서의 실제 노션 파일, 공용 `db.ts` afterCommit·`records.ts` 변경의 운영 부하 영향(로컬 전체 회귀만), 다른 `saveSetting` 호출자의 잠금 없는 설정 쓰기(그대로 남음).
+- 확인 필요(운영 조회를 하지 않아 모름): 운영 환경변수에 `AWW_IMPORT_PREVIEW_KEY`가 이미 있는지.
+
+### 24-8. 보류 결정 목록
+
+1. D1 조립 방식 — ② 고정 사본(권장) / ① master 그대로
+2. D2 타이머 분류 `53add833c` 포함 여부(검수 결과 대기)
+3. D3 유휴 스냅숏 세 묶음 포함 여부(건너뛰기·캐시 / 1단계 / 편집 우선 차선 — 각각)
+4. D4 운영 키 등록 시점(배포 전 권장)·생성과 등록 담당
+5. D5 배포 시점과 빌드 승인(빌드 1회)
+6. D6 버전 번호(`v1.65` 예정)
+7. D7 배포 뒤 시험 계정으로 실제 저장까지 확인할지(시험 계정에 강의 표가 생김)
