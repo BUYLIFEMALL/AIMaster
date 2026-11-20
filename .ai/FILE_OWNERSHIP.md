@@ -648,3 +648,5 @@ WS-IDLE-SNAPSHOT-DESIGN A3 점유 해제 CC-WORKSPACE-01: 0ae918601(PLAN_2026112
 WS-IDLE-SNAPSHOT-DESIGN A4 CC-WORKSPACE-01: Master msg_218c9634f894. ai-work-workspace/docs/PLAN_20261120_IDLE_SNAPSHOT_REPEAT.md 한 파일만(FIFO 식·절단점·복구 틱·200ms 첫 쪽 예외 정합). 제품·시험·운영·배포 0.
 
 WS-IDLE-SNAPSHOT-DESIGN A4 점유 해제 CC-WORKSPACE-01: 0cac35452(PLAN_20261120_IDLE_SNAPSHOT_REPEAT.md 한 파일). 제품·시험·운영·배포 0. CX-QA-01 검수 대기.
+
+WS-IDLE-SNAPSHOT-STAGE1 A1 CC-WORKSPACE-01: Master msg_47825920016e. ai-work-workspace/src/litpage/server/api/modules/pages.ts·같은 폴더 새 idleSnapshotQueue.ts·tests/integration 새 국소 회귀 1파일·(필요 시) collabPollPerfDiag.test.ts·docs/IMPROVEMENTS.md 담당 줄. 단계1 로컬 미배포 후보. 2단계·새 DB 구조·설치·빌드·배포·운영·유료 호출 0.
