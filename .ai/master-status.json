@@ -7,14 +7,14 @@
       "task_id": "SNS-R1-TRANSACTION-CANDIDATE",
       "owner": "CC-SNS-01",
       "status": "reviewing",
-      "delivery": "acknowledged",
+      "delivery": "delivered",
       "title": "SNS R1 적용판 트랜잭션 격리 검증",
-      "next": "Mac 독립 읽기 검수. 운영 도구와 이력 원자성은 별도 확인.",
-      "evidence": "msg_f7be21356553 / msg_543bc499fda4 / msg_4f7959c6e0d0 / msg_3d7f2eb0958e / msg_e8cead150100",
+      "next": "A2 단순 질의의 마지막 실패 원인 단언 보완 후 Mac 델타 검수. 운영 도구 원자성 별도.",
+      "evidence": "msg_f7be21356553 / msg_543bc499fda4 / msg_4f7959c6e0d0 / msg_3d7f2eb0958e / msg_e8cead150100 / msg_b965309ae286 / msg_904258068fc4",
       "sha": "79a0b50ef",
       "reviewer": "CX-QA-01",
       "scopeRef": "docs/analysis-ai-influencer-20261118/W00_BASELINE.md",
-      "lastReviewedAt": "2026-11-20T10:52:39.024Z"
+      "lastReviewedAt": "2026-11-20T10:53:48.184Z"
     },
     {
       "task_id": "BLOG-CRAWLER-V114-POSTCHECK",
