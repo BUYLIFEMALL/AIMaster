@@ -1,4 +1,5 @@
-// 유휴 버전 저장의 「변경 없으면 건너뛰기」 — 늦게 커밋되는 낮은 변경 번호 반례(Master msg_260aa4a6166e, Mac msg_47dba88dc9fa).
+// 유휴 버전 저장 — 늦게 커밋되는 변경을 놓치지 않는지(Master msg_260aa4a6166e·msg_cde5e1b27420, Mac msg_47dba88dc9fa·msg_56241a072991).
+// 2026-11-20 A3: 변경 번호로 주기 사이를 건너뛰던 방식(81a4192b9·886c9bd59)은 이 반례들 때문에 빼고, 매 주기 비교한다.
 // 로컬 전용 fixture의 실제 Postgres에서 서버(작업 스레드 연결) 말고 두 연결을 더 연다:
 //   A: 거래를 열고 쪽 P의 제목을 바꾸고 변경 기록을 넣는다(낮은 번호 L1) — 아직 커밋하지 않음
 //   B: 같은 공간의 다른 쪽 Q를 바꾸고 커밋한다(높은 번호 L2)
@@ -115,5 +116,43 @@ describe('늦게 커밋되는 낮은 변경 번호', () => {
 
     pages.runIdleSnapshotTick();
     expect(await latestSnapshotTitle(P)).toContain('늦게 커밋된 P');
+  }, 120_000);
+  it('역순: 거래 번호를 먼저 받은 A가 변경 번호는 나중에 받고 늦게 커밋해도, 그 사이 B가 커밋한 P의 변경과 A의 Q 변경을 모두 버전으로 남긴다', async () => {
+    // 실제 편집은 활동 기록을 함께 남긴다 — 이 시험의 직접 SQL 쓰기는 남기지 않으므로 활동·버전 시각을 비교 대상이 되게 다시 맞춘다
+    const now = Date.now();
+    await C`UPDATE activity SET created_time = ${now - 90_000},
+            data = ((CASE WHEN data IS NULL OR data = '' THEN '{}' ELSE data END)::jsonb || jsonb_build_object('last', ${now - 90_000}::bigint))::text
+            WHERE space_id = ${spaceId}`;
+    await C`UPDATE snapshots SET created_time = ${now - 120_000} WHERE space_id = ${spaceId}`;
+    // A: 거래를 열고 관련 없는 레코드(공간)부터 써서 거래 번호를 먼저 받는다
+    let commitA2!: () => void;
+    const gate2 = new Promise<void>((res) => { commitA2 = res; });
+    let step!: () => void;
+    const firstWrite = new Promise<void>((res) => { step = res; });
+    let qWrite!: () => void;
+    const allowQ = new Promise<void>((res) => { qWrite = res; });
+    releaseA = () => { qWrite(); commitA2(); };
+    let LA = 0;
+    const txA = A.begin(async (tx) => {
+      await tx`UPDATE records SET version = version + 1 WHERE tbl = 'space' AND id = ${spaceId}`; // 거래 번호 발급(변경 번호는 아직)
+      step();
+      await allowQ;
+      LA = await change(tx, Q, '역순 A의 Q');
+      await gate2;
+    });
+    await firstWrite;
+    const LB = await change(B, P, '역순 B의 P'); // B: 거래 번호는 A보다 뒤, 변경 번호는 A보다 앞, 먼저 커밋
+    pages.runIdleSnapshotTick();
+    expect(await latestSnapshotTitle(P)).toContain('역순 B의 P');
+    qWrite();
+    await new Promise((r) => setTimeout(r, 200));
+    expect(LA).toBeGreaterThan(LB);
+    pages.runIdleSnapshotTick(); // A는 아직 커밋 전 — Q의 변경은 안 보임
+    expect(await latestSnapshotTitle(Q)).not.toContain('역순 A의 Q');
+    commitA2();
+    await txA;
+    pages.runIdleSnapshotTick();
+    expect(await latestSnapshotTitle(Q)).toContain('역순 A의 Q');
+    expect(await latestSnapshotTitle(P)).toContain('역순 B의 P');
   }, 120_000);
 });

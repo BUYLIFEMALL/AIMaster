@@ -1,8 +1,8 @@
 // 유휴 버전 저장(pages.ts idleSnapshotTick) — 2026-11-20 WS-IDLE-SNAPSHOT-SKIP A1(Master msg_0ad5cdfb02d4).
 // DB 다리(pg/bridge.ts)만 모의하고 가짜 타이머로 실제 15초 타이머를 돌린다 — 실제 DB·네트워크 0.
 // (1) 타이머가 첫 질의를 부른 요청의 캐시를 물려받지 않고 주기마다 최신 값을 읽는지
-// (2) 같은 쪽을 「내용 같음」으로 확인한 뒤 그 공간에 새 변경이 없으면 다음 주기에 다시 비교하지 않는지
-// (3) 새 변경(편집·권한·삭제·이동은 모두 레코드 쓰기 = 변경 번호 증가)·확인 실패·기억 상한에서 잘못 건너뛰지 않는지
+// (2) 주기 사이에 「변경 없으면 건너뛰기」를 두지 않는다 — 매 주기 비교(2026-11-20 A3, Master msg_cde5e1b27420: 변경 번호로 건너뛰는
+//     방식은 번호·커밋·거래 번호 순서가 뒤집히는 반례가 있어 뺐다). 실제 PG 반례는 idleSnapshotLateCommit.test.ts
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
@@ -46,14 +46,13 @@ const pageRec = (id: string, title: string, extra: Record<string, unknown> = {})
 });
 
 /** 가짜 DB 상태: 쪽들의 레코드·최신 버전·활동 시각, 공간의 마지막 변경 번호 */
-interface World { pages: Map<string, any>; snap: Map<string, string>; last: Map<string, number>; lsn: number; inflight?: number; failSnapFor?: string | null; spaceOfActivity?: string | null }
+interface World { pages: Map<string, any>; snap: Map<string, string>; last: Map<string, number>; lsn: number; failSnapFor?: string | null; spaceOfActivity?: string | null }
 let world: World;
 function install() {
   h.onQuery = (text, params) => {
     if (/FROM activity WHERE created_time > (?:\?|\$\d+)/.test(text)) {
       return [...world.last.entries()].map(([page_id, last]) => ({ page_id, last, space_id: world.spaceOfActivity === undefined ? S : world.spaceOfActivity }));
     }
-    if (/MAX\(lsn\) FROM changes WHERE space_id = (?:\?|\$\d+)/.test(text)) return [{ m: world.lsn, inflight: world.inflight ?? 0 }];
     if (/FROM snapshots WHERE page_id = (?:\?|\$\d+)/.test(text)) {
       const id = String(params[0]);
       if (world.failSnapFor === id) throw new Error('일부러 실패');
@@ -137,8 +136,8 @@ describe('타이머의 요청 캐시', () => {
   });
 });
 
-describe('「내용 같음」 확인 뒤 다시 비교하지 않기', () => {
-  it('같은 공간에 새 변경이 없으면 다음 주기에는 그 쪽의 버전·작성자·레코드를 읽지 않는다', async () => {
+describe('주기 사이 건너뛰기 없음', () => {
+  it('「내용 같음」인 쪽도 다음 주기에 다시 비교하고, 변경 번호를 읽지 않는다', async () => {
     await startInsideRequest();
     for (const id of ['p1', 'p2']) {
       world.pages.set(id, pageRec(id, id));
@@ -146,114 +145,28 @@ describe('「내용 같음」 확인 뒤 다시 비교하지 않기', () => {
       snapEqual(id);
     }
     await tick();
-    expect(inserts(0)).toBe(0); // 내용 같음 → 새 버전 없음
+    expect(inserts(0)).toBe(0);
     const i = h.calls.length;
     await tick();
-    for (const id of ['p1', 'p2']) {
-      expect(snapReads(i, id), id).toBe(0);
-      expect(recordReads(i, id), id).toBe(0);
-    }
-    expect(callsSince(i).filter((c) => /SELECT DISTINCT user_id FROM activity/.test(c.text))).toHaveLength(0);
-    // 주기당 공간 하나에 변경 번호 1번만 읽는다
-    expect(callsSince(i).filter((c) => /MAX\(lsn\) FROM changes/.test(c.text))).toHaveLength(1);
+    for (const id of ['p1', 'p2']) expect(snapReads(i, id), id).toBeGreaterThan(0);
+    expect(h.calls.filter((c) => /FROM changes/.test(c.text))).toHaveLength(0);
   });
 
-  it('변경 번호를 내용 비교보다 먼저 읽는다(비교 중에 들어온 변경은 다음 주기에 다시 본다)', async () => {
+  it('변경 번호가 그대로여도(번호만으로는 「변경 없음」) 바뀐 내용을 다음 주기에 새 버전으로 남긴다', async () => {
     await startInsideRequest();
-    world.pages.set('p1', pageRec('p1', 'a'));
-    world.last.set('p1', NOW - 5 * 60_000);
-    snapEqual('p1');
-    const i = h.calls.length;
-    await tick();
-    const order = callsSince(i).map((c) => c.text);
-    const lsnAt = order.findIndex((t) => /MAX\(lsn\) FROM changes/.test(t));
-    const snapAt = order.findIndex((t) => /FROM snapshots WHERE page_id/.test(t));
-    expect(lsnAt).toBeGreaterThan(-1);
-    expect(lsnAt).toBeLessThan(snapAt);
-  });
-
-  for (const [label, change] of [
-    ['내용 편집', (p: any) => ({ ...p, properties: { title: [['편집됨']] }, version: 2 })],
-    ['권한 변경', (p: any) => ({ ...p, permissions: [{ type: 'user_permission', user_id: 'other', role: 'reader' }], version: 2 })],
-    ['다른 곳으로 이동', (p: any) => ({ ...p, parent_id: 'page-x', parent_table: 'block', version: 2 })],
-  ] as const) {
-    it(`새 변경(${label})이 있으면 다시 비교하고 새 버전을 남긴다`, async () => {
-      await startInsideRequest();
-      world.pages.set('p1', pageRec('p1', '원래'));
-      world.last.set('p1', NOW - 5 * 60_000);
-      snapEqual('p1');
-      await tick();
-      expect(inserts(0)).toBe(0);
-      world.pages.set('p1', change(world.pages.get('p1')));
-      world.lsn = 101; // 레코드 쓰기는 모두 변경 기록을 남긴다(putRecord)
-      world.last.set('p1', NOW + 15_000 - 2 * 60_000); // 같은 거래의 활동
-      const i = h.calls.length;
-      await tick();
-      expect(snapReads(i, 'p1')).toBeGreaterThan(0);
-      expect(inserts(i, 'p1')).toBe(1);
-    });
-  }
-
-  it('삭제(휴지통)된 쪽은 버전을 남기지 않고, 되살리는 변경이 오면 다시 본다', async () => {
-    await startInsideRequest();
-    world.pages.set('p1', pageRec('p1', '원래', { alive: false }));
+    world.pages.set('p1', pageRec('p1', '원래'));
     world.last.set('p1', NOW - 5 * 60_000);
     snapEqual('p1');
     await tick();
     expect(inserts(0)).toBe(0);
-    world.pages.set('p1', pageRec('p1', '되살림', { version: 3 }));
-    world.lsn = 102;
+    world.pages.set('p1', pageRec('p1', '늦게 보인 변경', { version: 2 })); // world.lsn은 그대로
     const i = h.calls.length;
     await tick();
     expect(inserts(i, 'p1')).toBe(1);
+    expect(world.snap.get('p1')).toContain('늦게 보인 변경');
   });
 
-  it('늦은 커밋 반례 대비: 같은 질의에서 진행 중 쓰기 거래가 있으면 그 주기의 판정은 기억하지 않고, 없어진 뒤에야 기억한다', async () => {
-    await startInsideRequest();
-    world.pages.set('p1', pageRec('p1', 'a'));
-    world.last.set('p1', NOW - 5 * 60_000);
-    snapEqual('p1');
-    world.inflight = 2;
-    await tick();
-    let i = h.calls.length;
-    await tick();
-    expect(snapReads(i, 'p1')).toBeGreaterThan(0); // 진행 중 거래가 있던 주기의 판정은 믿지 않음
-    world.inflight = 0;
-    await tick(); // 이번엔 기억
-    i = h.calls.length;
-    await tick();
-    expect(snapReads(i, 'p1')).toBe(0);
-    // 번호와 진행 중 거래 수를 한 문장(같은 스냅숏)에서 읽는다
-    const q = h.calls.find((c) => /MAX\(lsn\) FROM changes/.test(c.text))!.text;
-    expect(q).toMatch(/pg_snapshot_xip\(pg_current_snapshot\(\)\)/);
-  });
-
-  it('다른 공간의 변경은 이 공간의 쪽을 다시 비교하게 하지 않는다(공간별 번호)', async () => {
-    await startInsideRequest();
-    world.pages.set('p1', pageRec('p1', 'a'));
-    world.last.set('p1', NOW - 5 * 60_000);
-    snapEqual('p1');
-    await tick();
-    const i = h.calls.length;
-    await tick();
-    expect(snapReads(i, 'p1')).toBe(0);
-    const lsnParams = callsSince(i).filter((c) => /MAX\(lsn\) FROM changes/.test(c.text)).map((c) => c.params[0]);
-    expect(lsnParams).toEqual([S]);
-  });
-
-  it('활동에 공간이 없으면(예전 기록) 건너뛰지 않고 예전처럼 매번 비교한다', async () => {
-    await startInsideRequest();
-    world.spaceOfActivity = null;
-    world.pages.set('p1', pageRec('p1', 'a'));
-    world.last.set('p1', NOW - 5 * 60_000);
-    snapEqual('p1');
-    await tick();
-    const i = h.calls.length;
-    await tick();
-    expect(snapReads(i, 'p1')).toBeGreaterThan(0);
-  });
-
-  it('비교 도중 실패한 쪽은 기억하지 않아 다음 주기에 다시 시도한다', async () => {
+  it('비교 도중 실패해도 다음 주기에 다시 시도한다', async () => {
     await startInsideRequest();
     world.pages.set('p1', pageRec('p1', 'a'));
     world.last.set('p1', NOW - 5 * 60_000);
@@ -267,21 +180,4 @@ describe('「내용 같음」 확인 뒤 다시 비교하지 않기', () => {
     await tick();
     expect(snapReads(i, 'p1')).toBeGreaterThan(0);
   });
-
-  it('기억은 상한을 넘지 않는다(넘으면 오래된 것부터 잊고, 잊은 쪽은 다시 비교할 뿐)', async () => {
-    const db = await startInsideRequest();
-    const pages = await import(SERVER + 'api/modules/pages.ts');
-    const cap = pages.IDLE_CHECKED_MAX as number;
-    expect(cap).toBeGreaterThan(1000);
-    const n = cap + 50;
-    for (let k = 0; k < n; k++) {
-      const id = `p${k}`;
-      world.pages.set(id, pageRec(id, id));
-      world.last.set(id, NOW - 5 * 60_000);
-      snapEqual(id);
-    }
-    await tick();
-    expect(pages.idleCheckedSize()).toBe(cap);
-    void db;
-  }, 120_000);
 });
