@@ -60,3 +60,5 @@
 
 - 2026-11-21 MOV-SHOTS-YT-SAVE-LOG(영상 담당): 공용 YouTube 계정 저장 실패 기록이 오류 객체를 통째로 남기던 것(`src/lib/youtube/memberAccount.ts`)을 인스타 A3와 같은 `sharedSaveFailureLog`로 교체 — 오류 원문·입력값 제거. **정정(A2)**: 공용 `saveMemberAccount`가 오류를 문구 문자열로만 돌려주므로 SQLSTATE는 전달되지 않아 기록은 항상 `shared_save_failed`/`other`(인스타 A3 기록도 같음). 반환·연결 동작 그대로, 시험 `tests/ytSaveLog.test.mjs` 3개(실제 saveMemberAccount 경계 모의 실패).
 - **공용 계약 별도 안건(미배정)**: 공용 기준 `lib/memberIntegrations.ts` `saveMemberAccount` 반환에 형식 검증된 `dbCode`(SQLSTATE) 추가 + 22사본 `--sync` → YouTube·인스타 기록이 실제 오류 번호를 남길 수 있음. Master msg_f5d67388afe2로 이번 범위 제외. 미배포 — v1.52 포함 여부는 검수(CX-QA-01) 뒤 Master 판정.
+
+- 2026-11-21 MOV-SHOTS-IG-NOTICE-PLACE(영상 담당): 인스타 연결 실패 안내가 `PostingSection` 미연결 폼 안에만 있어 연결된 상태의 재연결 실패가 안 보이던 것 → 분기 밖에 1개(`showInstagramNotice` 기본 true). `/videos`는 영상 칸마다 반복되던 안내를 화면 위 1개로(칸은 `showInstagramNotice={false}`, 유튜브 `showConnectCard`와 같은 방식). 문구·코드 매핑·연결/해제/게시 흐름 불변. 시험 `tests/igConnectNotice.test.mjs` 4개(안내 컴포넌트 실제 렌더 + 구조), 브라우저 미검수. 미배포 — 다음 묶음 후보.

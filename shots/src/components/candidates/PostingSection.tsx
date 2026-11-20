@@ -82,6 +82,7 @@ export function PostingSection({
   youtubeNeedsReconnect,
   instagramAccount,
   showConnectCard = true,
+  showInstagramNotice = true,
 }: {
   video: Video;
   youtubeConnected: boolean;
@@ -90,6 +91,8 @@ export function PostingSection({
   instagramAccount: Pick<InstagramAccount, "ig_username"> | null;
   /** 영상 목록(/videos)처럼 칸이 여러 개면 화면 위에 카드를 한 번만 두고 여기선 숨긴다 */
   showConnectCard?: boolean;
+  /** 인스타 연결 실패 안내 — /videos처럼 칸이 여러 개면 화면 위에 한 번만 두고 여기선 숨긴다 */
+  showInstagramNotice?: boolean;
 }) {
   const canPost = video.render_status === "ready" && !!video.rendered_video_url;
   const uploads = (Array.isArray(video.youtube_uploads) ? video.youtube_uploads : []) as unknown as YoutubeUpload[];
@@ -336,11 +339,11 @@ export function PostingSection({
           </div>
         </div>
 
+        {/* 2026-11-21 MOV-SHOTS-IG-NOTICE-PLACE: 실패 안내는 연결 여부와 상관없이 한 번(연결된 상태의 재연결 실패도 보이게) */}
+        {showInstagramNotice && <InstagramConnectNotice />}
         {!instagramAccount ? (
           <form action={connectInstagramFormAction}>
             <input type="hidden" name="returnTo" value={pathname} />
-            {/* 2026-11-20: 인스타 연결 실패 이유 안내(공용 조각 — 설정 화면도 같은 것) */}
-            <InstagramConnectNotice />
             <p className="mb-1 text-sm text-neutral-600">인스타그램 계정을 먼저 연결해주세요.</p>
             <p className="mb-3 text-xs text-neutral-500">연결하면 릴스 표지 이미지(JPG, 세로 9:16 권장)도 정할 수 있습니다.</p>
             <Button type="submit" variant="secondary" disabled={isConnectingInstagram}>

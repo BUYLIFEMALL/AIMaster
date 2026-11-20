@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getShotsInstagramAccount } from "@/lib/instagram/memberAccount";
 import { getYoutubeConnectionStatus } from "@/lib/actions/youtube";
 import { PostingSection } from "@/components/candidates/PostingSection";
+import { InstagramConnectNotice } from "@/components/settings/InstagramConnectNotice";
 import { YoutubeConnectCard } from "@/components/youtube/YoutubeConnectCard";
 
 export default async function VideosPage() {
@@ -34,6 +35,9 @@ export default async function VideosPage() {
       <div className="mb-6">
         <YoutubeConnectCard connected={youtubeStatus.connected} channelTitle={youtubeStatus.channelTitle} needsReconnect={youtubeStatus.needsReconnect} returnTo="/videos" />
       </div>
+
+      {/* 2026-11-21: 인스타 연결 실패 안내는 영상 칸마다가 아니라 화면에 한 번 */}
+      <InstagramConnectNotice className="mb-6 rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs leading-relaxed text-red-700" />
 
       {!videos || videos.length === 0 ? (
         <div className="rounded-lg border border-neutral-200 bg-white p-6 text-center text-sm text-neutral-500">
@@ -78,6 +82,7 @@ export default async function VideosPage() {
                   youtubeChannelTitle={youtubeStatus.channelTitle}
                   youtubeNeedsReconnect={youtubeStatus.needsReconnect}
                   showConnectCard={false}
+                  showInstagramNotice={false}
                   instagramAccount={instagramAccount ?? null}
                 />
               </div>
