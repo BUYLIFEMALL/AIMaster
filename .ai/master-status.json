@@ -30,8 +30,8 @@
       "status": "done",
       "delivery": "accepted_local_pending_release",
       "title": "쿠팡 할인 기준가 반영 지연 안내",
-      "next": "727ac8704 작성자 147/147·tsc, 맥미니 독립 국소 13/13로 로컬 수락. 실제 가격 이동·반영 시간·브라우저·배포 미확인. 다운로드 쿠폰 한도는 공식 명세 확보 전 보류.",
-      "evidence": "msg_a9e5a9e6932f / msg_f370407a6c13 / msg_b7093d14dedd / msg_6e761c6a8217 / msg_7c0021a21494",
+      "next": "727ac8704 작성자 147/147·tsc, 맥미니 독립 국소 13/13로 로컬 수락. 다음 배포 기록 8173ce351 및 점유 해제 4923288d8 확인. 다운로드 쿠폰 한도는 공식 명세 확보 전 보류. 주문 리포트 E1은 75bf408c0 기구현 근거로 백로그만 7aa854020 정정.",
+      "evidence": "msg_a9e5a9e6932f / msg_f370407a6c13 / msg_b7093d14dedd / msg_6e761c6a8217 / msg_7c0021a21494 / msg_b84f86aed467 / 8173ce351 / 4923288d8 / msg_c25c8951c92f / 7aa854020",
       "sha": "727ac8704",
       "reviewer": "CX-QA-01"
     },
