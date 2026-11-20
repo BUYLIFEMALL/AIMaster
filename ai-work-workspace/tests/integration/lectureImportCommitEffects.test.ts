@@ -12,7 +12,12 @@ import { setupLocalDb } from '../setup-local-db.mjs';
 
 process.env.AWW_DATABASE_URL = await setupLocalDb({ reset: true });
 
-const h = vi.hoisted(() => ({ locks: [] as string[][], broadcasts: 0, broadcastInTx: [] as boolean[] }));
+const h = vi.hoisted(() => ({
+  locks: [] as string[][], broadcasts: 0, broadcastInTx: [] as boolean[],
+  // A3 주입 손잡이: 알림 실패, 첫 훅 실패·다음 훅 횟수, persistHooks가 잠그지 않은 기존 레코드를 더함
+  failBroadcast: false, failFirstHook: false, firstHookCalls: 0, nextHookCalls: 0, persistAdd: null as null | { table: string; id: string },
+  /** 실제로 보낸 잠금 SQL(SELECT … FOR UPDATE)의 인자 순서 */ lockSql: [] as string[], captureSql: false,
+}));
 vi.mock('../../src/litpage/server/db.ts', async (orig) => {
   const real = await orig<typeof import('../../src/litpage/server/db.ts')>();
   return {
@@ -73,14 +78,40 @@ beforeAll(async () => {
   const first = await runtime.runRpc('commitLectureImport', { spaceId: 'x', url: 'x', name: 'a.csv', target: { kind: 'new' }, mapping: { title: '제목', date: '날짜' }, timeZone: 'Asia/Seoul', wallClock: false, token: 'x' }, ghost);
   cold.firstStatus = first.status;
   cold.afterFirstCall = await rawSnapshot();
+  // 훅 순서: (가) 실패 주입용 첫 훅 → (나) 기록 훅 → (다) 다음 훅 횟수
+  records.onCommit(() => {
+    if (!h.failFirstHook) return;
+    h.firstHookCalls++;
+    throw new Error('주입한 훅 실패');
+  });
   records.onCommit((info) => hooks.push({ inTx: db.inTransaction(), userId: info.userId, changes: info.changes.length }));
+  records.onCommit(() => { if (h.failFirstHook) h.nextHookCalls++; });
+  records.onBeforePersist((changed) => {
+    if (!h.persistAdd) return;
+    const rec0 = db.getRecord<any>(h.persistAdd.table as never, h.persistAdd.id);
+    changed.set(`${h.persistAdd.table}:${h.persistAdd.id}`, { table: h.persistAdd.table as never, record: { ...rec0 }, spaceId: rec0?.space_id ?? null } as never);
+  });
   const rt = realtime.realtime;
   const orig = rt.broadcastChanges.bind(rt);
   vi.spyOn(rt, 'broadcastChanges').mockImplementation((...args: Parameters<typeof orig>) => {
     h.broadcasts++;
     h.broadcastInTx.push(db.inTransaction());
+    if (h.failBroadcast) throw new Error('주입한 알림 실패');
     return orig(...args);
   });
+  // 실제로 보낸 잠금 SQL 기록(lockRecords 안의 SELECT … FOR UPDATE — 같은 db 객체를 쓴다)
+  const prep = db.db.prepare.bind(db.db);
+  (db.db as any).prepare = (sql: string) => {
+    const st = prep(sql);
+    if (!/FOR UPDATE/.test(sql) || !/tbl = \? AND id = \?/.test(sql)) return st;
+    return new Proxy(st as object, {
+      get(target: any, p) {
+        if (p === 'all') return (...args: unknown[]) => { if (h.captureSql) h.lockSql.push(`${args[0]}\u0000${args[1]}`); return target.all(...args); };
+        const v = target[p];
+        return typeof v === 'function' ? v.bind(target) : v;
+      },
+    });
+  };
   for (const m of [kim, lee]) {
     await runtime.runRpc('loadAccountData', {}, m);
     const r = await runtime.runRpc('createWorkspace', { name: `${m.name} 효과 시험` }, m);
@@ -95,6 +126,8 @@ beforeEach(() => {
   h.locks.length = 0;
   h.broadcasts = 0;
   h.broadcastInTx.length = 0;
+  Object.assign(h, { failBroadcast: false, failFirstHook: false, firstHookCalls: 0, nextHookCalls: 0, persistAdd: null, captureSql: false });
+  h.lockSql.length = 0;
   for (const m of [kim, lee]) for (const k of [`lecture-preview:${m.id}`, `import:${m.id}`]) ratelimit.reset(k);
 });
 
@@ -168,6 +201,39 @@ describe('1) 성공 뒤 효과는 가장 바깥 COMMIT 뒤 정확히 한 번', (
     }
   });
 
+  it('A3 알림 실패 격리: 확정 저장 200·행 저장, 첫 훅 실패 뒤에도 다음 훅까지 각 1회 — 직접 호출·mergeCsv도 같은 결과', async () => {
+    h.failBroadcast = true;
+    h.failFirstHook = true;
+    const body = await prepared(lee, lessons(2, ' 알림실패'), tableOf(lee) ? { kind: 'table', blockId: tableOf(lee)! } : { kind: 'new' });
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const r = await runtime.runRpc('commitLectureImport', body, lee);
+      expect(r.status).toBe(200);
+      expect((r.body as any).written.rows).toBe(2);
+      expect(h.broadcasts).toBe(1);
+      expect(h.firstHookCalls).toBe(1);
+      expect(hooks).toHaveLength(1);
+      expect(h.nextHookCalls).toBe(1);
+      // 고정 문구만 기록(주입한 오류 내용을 싣지 않는다)
+      expect(err.mock.calls.some((c) => c[0] === '[realtime] broadcast after commit failed' && c.length === 1)).toBe(true);
+      // 직접 호출(트랜잭션 밖)
+      const id = '0000aaaa-0000-4000-8000-00000000aa05';
+      const out = records.applyTransactions(lee.id, [{ id: 'tx-effects-5', spaceId: sp(lee), operations: [{ pointer: { table: 'block', id, spaceId: sp(lee) }, path: [], command: 'set', args: { id, type: 'text', parent_id: sp(lee), parent_table: 'space', space_id: sp(lee), alive: true } }] as any }] as any);
+      expect(out.length).toBeGreaterThan(0);
+      expect([h.broadcasts, h.firstHookCalls, hooks.length, h.nextHookCalls]).toEqual([2, 2, 2, 2]);
+      // CSV 합치기 경로
+      const f = store(lee, 'Name,Note\n가,1\n');
+      const imp = await runtime.runRpc('importFiles', { spaceId: sp(lee), parent: { kind: 'private' }, files: [{ name: 'plain.csv', url: f.url }] }, lee);
+      expect(imp.status).toBe(200);
+      const g = store(lee, 'Name,Note\n나,2\n');
+      const merge = await runtime.runRpc('mergeCsv', { blockId: (imp.body as any).pageIds[0], url: g.url, name: 'plain.csv' }, lee);
+      expect(merge.status).toBe(200);
+      expect([h.broadcasts, h.firstHookCalls, hooks.length, h.nextHookCalls]).toEqual([4, 4, 4, 4]);
+    } finally {
+      err.mockRestore();
+    }
+  });
+
   it('기존 호출자 보존: 트랜잭션 밖 applyTransactions는 돌아오기 전에 한 번, mergeCsv·importFiles도 한 번씩', async () => {
     const id = '0000aaaa-0000-4000-8000-00000000aa01';
     const out = records.applyTransactions(kim.id, [{ id: 'tx-effects-1', spaceId: sp(kim), operations: [{ pointer: { table: 'block', id, spaceId: sp(kim) }, path: [], command: 'set', args: { id, type: 'text', parent_id: sp(kim), parent_table: 'space', space_id: sp(kim), alive: true } } as any] }] as any);
@@ -189,20 +255,38 @@ describe('1) 성공 뒤 효과는 가장 바깥 COMMIT 뒤 정확히 한 번', (
 });
 
 describe('2) 확정 저장의 실제 잠금 집합과 사전 잠금 계약', () => {
-  it('합치기: lockRecords 한 번, 표·컬렉션·보기 → 공간 → 공간 보기 → 설정, 새 행 id 없음, 안쪽에서 다시 잠그지 않음', async () => {
+  it('합치기: lockRecords 호출 한 번, 실제로 보낸 잠금 SQL은 키 「table + NUL + id」 글자열 정렬 순(표 이름 block < collection < collection_view < space < space_view < user_settings, 같은 표 안은 id 순) — 새 행 id 없음, 안쪽에서 다시 잠그지 않음', async () => {
     const tableId = tableOf(kim)!;
     expect(tableId).toBeTruthy();
     const block = rec<any>('block', tableId);
     const body = await prepared(kim, lessons(4, ' 잠금'), { kind: 'table', blockId: tableId });
     h.locks.length = 0;
+    h.captureSql = true;
     const r = await runtime.runRpc('commitLectureImport', body, kim);
+    h.captureSql = false;
     expect(r.status).toBe(200);
     expect((r.body as any).written.rows).toBe(4);
     expect(h.locks).toHaveLength(1);
     const sv = (db.db.prepare("SELECT id FROM records WHERE tbl = 'space_view' AND data::text LIKE ?").get(`%${sp(kim)}%`) as { id: string }).id;
-    expect(h.locks[0]).toEqual([`block:${tableId}`, `collection:${block.collection_id}`, ...block.view_ids.map((v: string) => `collection_view:${v}`), `space:${sp(kim)}`, `space_view:${sv}`, `user_settings:${kim.id}`]);
-    const newRows = (db.db.prepare("SELECT id FROM records WHERE tbl = 'block' AND parent_id = ? AND alive = 1").all(block.collection_id) as { id: string }[]).map((x) => `block:${x.id}`);
-    expect(newRows.some((k) => h.locks[0].includes(k))).toBe(false);
+    const expectedSet = [`block\u0000${tableId}`, `collection\u0000${block.collection_id}`, ...block.view_ids.map((v: string) => `collection_view\u0000${v}`), `space\u0000${sp(kim)}`, `space_view\u0000${sv}`, `user_settings\u0000${kim.id}`];
+    // 실제 SQL 순서 = 집합을 글자열 정렬한 순서(호출 때 넘긴 순서가 아니다)
+    expect(h.lockSql).toEqual([...expectedSet].sort());
+    const newRows = (db.db.prepare("SELECT id FROM records WHERE tbl = 'block' AND parent_id = ? AND alive = 1").all(block.collection_id) as { id: string }[]).map((x) => `block\u0000${x.id}`);
+    expect(newRows.some((k) => h.lockSql.includes(k))).toBe(false);
+  });
+
+  it('prelocked: persistHooks가 잠그지 않은 기존 레코드를 더하면 전체 되돌림·0쓰기·효과 0', () => {
+    const before = snapshot();
+    const newId = '0000aaaa-0000-4000-8000-00000000aa04';
+    h.persistAdd = { table: 'space', id: sp(lee) }; // 잠그지 않은(남의) 기존 공간 레코드
+    expect(() => db.tx(() => {
+      records.applyTransactions(kim.id, [{ id: 'tx-effects-4', spaceId: sp(kim), operations: [{ pointer: { table: 'block', id: newId, spaceId: sp(kim) }, path: [], command: 'set', args: { id: newId, type: 'text', parent_id: sp(kim), parent_table: 'space', space_id: sp(kim), alive: true } }] as any }] as any, undefined, { prelocked: new Set() });
+    })).toThrow(/existing space record was not pre-locked/);
+    h.persistAdd = null;
+    expect(snapshot()).toEqual(before);
+    expect(hooks).toHaveLength(0);
+    expect(h.broadcasts).toBe(0);
+    expect(rec('block', newId)).toBeUndefined();
   });
 
   it('prelocked: 잠그지 않은 기존 레코드를 쓰면 전체 되돌림·0쓰기·효과 0, 트랜잭션 밖에서 주면 거절', () => {

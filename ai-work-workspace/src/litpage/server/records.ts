@@ -320,7 +320,12 @@ export function applyTransactions(userId: string, transactions: Transaction[], o
   // 외부로 나가는 효과(실시간 알림·알림/자동화/대기 작업을 만드는 commitHooks)는 가장 바깥 COMMIT이 성공한 뒤 정확히 한 번
   const hookChanges = [...out];
   afterCommit(() => {
-    realtime.broadcastChanges(hookChanges, originClientId);
+    // A3: 알림 실패는 따로 막는다 — 저장은 이미 커밋됐으므로 뒤의 commitHooks와 성공 응답을 그대로 이어 간다(고정 문구만 기록)
+    try {
+      realtime.broadcastChanges(hookChanges, originClientId);
+    } catch {
+      console.error('[realtime] broadcast after commit failed');
+    }
     for (const fn of commitHooks) {
       try {
         fn({ userId, changes: hookChanges, prev: prevs, transactions, source: opts.source });

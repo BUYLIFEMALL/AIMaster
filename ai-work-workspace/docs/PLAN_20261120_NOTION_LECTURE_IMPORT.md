@@ -684,8 +684,13 @@
 | 지적 | 고친 곳 | 계약 |
 |---|---|---|
 | 바깥 트랜잭션 안의 `applyTransactions`가 COMMIT 전에 실시간 알림·`commitHooks`(알림·자동화·대기 작업)를 내보냄 — 뒤에서 되돌려지면 효과만 남음 | `db.ts` `afterCommit`(새) · `tx`(최외곽 COMMIT 성공 뒤 등록 순서대로 정확히 한 번, 되돌림·COMMIT 실패면 버림, 실패한 효과는 기록만) · `records.ts`(알림·`commitHooks`를 `afterCommit`으로) | 트랜잭션 밖 호출(대부분의 기존 호출자)은 예전처럼 돌아오기 전에 바로. 활동 기록(`activity`)은 DB 쓰기라 그대로 두어 바깥 트랜잭션과 함께 되돌려진다 |
-| `applyTransactions` 안쪽 `lockRecords`가 새 레코드까지 정렬·2,000에서 잘라 실제 잠금 집합이 계약 밖 | `records.ts` `opts.prelocked`(새) · `import.ts` 확정 저장이 7단계의 잠금 키를 넘김 | 주면 안쪽에서 다시 잠그지 않고, 저장 직전 **기존 레코드는 모두 그 집합 안**인지 확인(persistHooks가 더한 것 포함) — 아니면 전체 되돌림. 새 레코드는 잠글 대상이 없어 상관없음. 트랜잭션 밖에서 주면 거절. 확정 저장의 실제 잠금은 `lockRecords` 한 번: 표 → 컬렉션 → 보기 → 공간 → 공간 보기 → 설정(새 행 없음) |
+| `applyTransactions` 안쪽 `lockRecords`가 새 레코드까지 정렬·2,000에서 잘라 실제 잠금 집합이 계약 밖 | `records.ts` `opts.prelocked`(새) · `import.ts` 확정 저장이 7단계의 잠금 키를 넘김 | 주면 안쪽에서 다시 잠그지 않고, 저장 직전 **기존 레코드는 모두 그 집합 안**인지 확인(persistHooks가 더한 것 포함) — 아니면 전체 되돌림. 새 레코드는 잠글 대상이 없어 상관없음. 트랜잭션 밖에서 주면 거절. 확정 저장의 실제 잠금은 `lockRecords` 호출 한 번이며, 실제로 보내는 잠금 SQL(`SELECT … FOR UPDATE`)의 순서는 키 「table + NUL + id」의 **글자열 정렬 순**이다 — 표 이름 순(`block` < `collection` < `collection_view` < `space` < `space_view` < `user_settings`), 같은 표 안은 id 순(넘긴 순서가 아님). 새 행 없음 |
 | 콜드 초기화의 DDL·예약 효과와 요청 업무 0쓰기가 섞임 | 시험 계측만(공용 초기화 무변경) | 빈 fixture에서 모듈 불러오기는 0변화, 첫 명령의 초기화가 표 54개를 만들고(DDL) 행은 `scheduled_jobs` 5줄뿐, `records` 0. 이 문서의 「0쓰기」는 **초기화가 끝난 뒤의 요청 업무**를 말한다 |
 
 - 시험: 새 `tests/integration/lectureImportCommitEffects.test.ts` 9개 — `afterCommit` 순서·중첩·되돌림·실패 격리, 확정 성공의 효과 1회(트랜잭션 밖), 쓴 뒤 실패·설정 다시 읽기 불일치에서 효과 0·활동 포함 0쓰기, 기존 호출자(직접 호출·`importFiles`·`mergeCsv`) 1회씩, 실제 잠금 집합·순서와 안쪽 재잠금 없음, 사전 잠금 계약 위반 되돌림·밖 호출 거절, 콜드 초기화 계측과 따뜻한 상태 0쓰기. 변이 6종 모두 실패 확인.
 - 남은 한계: 운영 연결 풀·여러 인스턴스의 COMMIT 순서는 로컬로 판정하지 않는다(§19-6).
+
+### 23-1. A3 (2026-11-21, Master `msg_ee6a6cfeab7b` · Mac `msg_a8555ebc9fc1`)
+
+- **알림 실패 격리**: 커밋 뒤 효과에서 실시간 알림(`broadcastChanges`)이 실패해도 고정 문구 하나만 기록하고(오류 내용 미기록) 뒤의 `commitHooks`와 성공 응답을 그대로 이어 간다. `commitHooks`는 원래대로 훅마다 따로 막아, 첫 훅이 실패해도 다음 훅이 돈다. 공용 `tx`·UI 계약은 바꾸지 않았다.
+- **시험 보강**(`lectureImportCommitEffects.test.ts` 11개): 알림을 일부러 실패시켜 확정 200·행 저장·첫 실패 훅과 다음 훅 각 1회, 직접 호출·`importFiles`·`mergeCsv` 경로도 같은 횟수. 잠금 시험은 실제로 보낸 잠금 SQL 인자를 가로채 정렬 순서와 같음을 단정. `persistHooks`가 잠그지 않은 기존 레코드(남의 공간)를 더하면 전체 되돌림·0쓰기·효과 0. 알림 격리 제거 변이는 실패로 잡힘.
