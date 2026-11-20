@@ -18,11 +18,11 @@
     {
       "task_id": "WS-LECTURE-CONFIRM-LOCAL",
       "owner": "CC-WORKSPACE-01",
-      "status": "reviewing",
-      "delivery": "confirm_a3_qa_acknowledged",
+      "status": "done",
+      "delivery": "confirm_a3_local_accepted",
       "title": "강의 일정 가져오기 확정 RPC 격리 구현",
-      "next": "656d9c10d 독립 재검수. 실시간 예외 격리, 성공 응답과 후속 훅·기존 호출자, 실제 SQL 정렬 및 미잠금 기존 행 원복을 대조.",
-      "evidence": "사용자 대화 내 CC-WORKSPACE-01 착수 보고 / PLAN_20261120_NOTION_LECTURE_IMPORT.md §19-3 / msg_b07e81c5eaed / 56e8aeb2b / msg_152f90833805 / CC-WORKSPACE-01 사용자 대화 완료 보고 / 3decc1318 / 916b9907f / msg_0182c3907746 / msg_26544b90996a / msg_8c80b2a66716 / Master records.ts·db.ts 대조 / msg_38cdd3aece70 / msg_0ec31b64fc03 / 90f21de6d / CC-WORKSPACE-01 사용자 대화 A2 완료 보고 / 150da92c8 / 703a40de5 / msg_d4d011873080 / msg_efa01ac1ccb1 / msg_a8555ebc9fc1 / Master records.ts·realtime.ts 대조 / msg_ee6a6cfeab7b / CC-WORKSPACE-01 사용자 대화 A3 완료 보고 / 656d9c10d / b2fb79cfd / msg_ed54c04e90e5 / msg_470bff28348d",
+      "next": "A3 국소 로컬 수락. 화면 jsdom 및 통합 검수는 기존 WS-LECTURE-IMPORT-UI-LOCAL 담당 범위. 실제 PG 독립 전체·운영 키/화면·배포 미확인.",
+      "evidence": "사용자 대화 내 CC-WORKSPACE-01 착수 보고 / PLAN_20261120_NOTION_LECTURE_IMPORT.md §19-3 / msg_b07e81c5eaed / 56e8aeb2b / msg_152f90833805 / CC-WORKSPACE-01 사용자 대화 완료 보고 / 3decc1318 / 916b9907f / msg_0182c3907746 / msg_26544b90996a / msg_8c80b2a66716 / Master records.ts·db.ts 대조 / msg_38cdd3aece70 / msg_0ec31b64fc03 / 90f21de6d / CC-WORKSPACE-01 사용자 대화 A2 완료 보고 / 150da92c8 / 703a40de5 / msg_d4d011873080 / msg_efa01ac1ccb1 / msg_a8555ebc9fc1 / Master records.ts·realtime.ts 대조 / msg_ee6a6cfeab7b / CC-WORKSPACE-01 사용자 대화 A3 완료 보고 / 656d9c10d / b2fb79cfd / msg_ed54c04e90e5 / msg_470bff28348d / msg_deca8e6c14b6",
       "reviewer": "CX-QA-01",
       "sha": "656d9c10d"
     },
