@@ -3,7 +3,7 @@
 // DB·서버·화면을 쓰지 않는다.
 import { describe, expect, it } from 'vitest';
 import {
-  BLOCK_MESSAGE, commitBlocker, defaultTimeZone, guessMapping, lectureTableIdFor, reasonLabel, REASON_LABEL, requestSignature, rowChanges, timeZoneOptions,
+  BLOCK_MESSAGE, commitBlocker, defaultTimeZone, guessMapping, lectureTableFromResponse, lectureTableIdFor, reasonLabel, REASON_LABEL, requestSignature, rowChanges, timeZoneOptions,
   type LectureJudged, type LectureRequest,
 } from '../../src/litpage/web/features/import/lectureImportModel.ts';
 
@@ -73,6 +73,19 @@ describe('시간대·열·설정', () => {
     expect(guessMapping(['메모', '강의명', '일시'])).toEqual({ title: '강의명', date: '일시' });
     expect(guessMapping(['A', 'B'])).toEqual({ title: 'A', date: 'B' });
     expect(guessMapping(['Title'])).toEqual({ title: 'Title', date: '' });
+  });
+  it('table_exists 재확인(A3): 응답에 실린 본인 설정의 이 공간 표만 — 누락·다른 회원·다른 공간·이상한 모양은 undefined', () => {
+    const rm = (key: string, value: unknown) => ({ __version__: 3, user_settings: { [key]: { value: { value, role: 'editor' } } } });
+    const mine = { id: 'u1', settings: { aww_lecture_schedule_db: { s1: 't1', s2: 't2' } } };
+    expect(lectureTableFromResponse(rm('u1', mine), 'u1', 's1')).toBe('t1');
+    expect(lectureTableFromResponse({ user_settings: { u1: { value: mine } } }, 'u1', 's2')).toBe('t2'); // {value: rec}도 허용(records와 같음)
+    expect(lectureTableFromResponse(rm('u1', mine), 'u1', 's3')).toBeUndefined();
+    expect(lectureTableFromResponse(rm('u2', { ...mine, id: 'u2' }), 'u1', 's1')).toBeUndefined();
+    expect(lectureTableFromResponse(rm('u1', { ...mine, id: 'u2' }), 'u1', 's1')).toBeUndefined();
+    expect(lectureTableFromResponse({ __version__: 3 }, 'u1', 's1')).toBeUndefined();
+    expect(lectureTableFromResponse(undefined, 'u1', 's1')).toBeUndefined();
+    expect(lectureTableFromResponse(rm('u1', mine), null, 's1')).toBeUndefined();
+    expect(lectureTableFromResponse({ user_settings: { u1: null } }, 'u1', 's1')).toBeUndefined();
   });
   it('회원 설정의 공간별 표 id만 읽는다', () => {
     const s = { aww_lecture_schedule_db: { s1: 'b1', s2: 5 } };

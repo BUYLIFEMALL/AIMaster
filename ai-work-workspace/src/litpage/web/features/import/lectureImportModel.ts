@@ -151,6 +151,21 @@ export function guessMapping(header: string[]): { title: string; date: string } 
   return { title, date };
 }
 
+/**
+ * table_exists 뒤 재확인(A3): 이번 fetchRecords 응답(recordMap)에 실제로 실린 **본인** user_settings에서만 이 공간 표 id를 읽는다.
+ * 캐시(records)는 보지 않는다 — 응답에 레코드가 없거나(빈 맵·다른 id만), 값의 id가 본인이 아니거나, 이 공간 값이 없으면 undefined.
+ * 응답 해석은 기존 경로와 같다: 포인터가 버킷에 실제로 있는지(importPending.loadImportPending), 값 꺼내기 `v?.value ?? v`(records.mergeRecordMap).
+ */
+export function lectureTableFromResponse(recordMap: unknown, userId: string | null | undefined, spaceId: string | null | undefined): string | undefined {
+  if (!userId || !recordMap || typeof recordMap !== 'object') return undefined;
+  const bucket = (recordMap as Record<string, unknown>).user_settings;
+  if (!bucket || typeof bucket !== 'object' || !Object.prototype.hasOwnProperty.call(bucket, userId)) return undefined;
+  const v = ((bucket as Record<string, any>)[userId] as any)?.value;
+  const value = v?.value ?? v;
+  if (!value || typeof value !== 'object' || value.id !== userId) return undefined;
+  return lectureTableIdFor(value.settings, spaceId);
+}
+
 /** 회원 설정에 적힌 이 공간의 강의 일정 표 id(서버가 저장 때 `aww_lecture_schedule_db` 아래 공간별로 적는다) */
 export function lectureTableIdFor(settings: Record<string, unknown> | undefined, spaceId: string | null | undefined): string | undefined {
   const map = settings?.aww_lecture_schedule_db;

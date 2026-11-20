@@ -446,7 +446,10 @@ describe('강의 일정 가져오기 화면(jsdom)', () => {
     ['설정에 표가 없음', () => ({ recordMap: settingsRecordMap(null) })],
     ['다른 공간 표만 있음', () => ({ recordMap: settingsRecordMap({ s2: 'tbl-other' }) })],
     ['설정 레코드가 오지 않음', () => ({ recordMap: { __version__: 3 } })],
-  ])('table_exists 뒤 %s: 새로 고침 안내와 함께 미리보기·저장을 막고 자동으로 다시 보내지 않는다', async (_label, fetchAnswer) => {
+    ['응답 없음(recordMap 없음)', () => ({})],
+    ['다른 회원 설정만 옴', () => ({ recordMap: { __version__: 3, user_settings: { u2: { value: { value: { id: 'u2', version: 1, settings: { aww_lecture_schedule_db: { s1: 'tbl-u2' } } }, role: 'editor' } } } } })],
+    ['본인 키 아래 다른 회원 값', () => ({ recordMap: { __version__: 3, user_settings: { u1: { value: { value: { id: 'u2', version: 1, settings: { aww_lecture_schedule_db: { s1: 'tbl-u2' } } }, role: 'editor' } } } } })],
+  ])('table_exists 뒤 %s: 캐시에 이 공간 표가 비동기로 채워져 있어도 응답만 보고 새로 고침 안내·미리보기/저장 차단, 자동 재전송 없음', async (_label, fetchAnswer) => {
     const { ApiError } = (await import('../../src/litpage/web/lib/api.ts')) as any;
     answer = (name) => {
       if (name === 'previewCsv') return csvPreview;
@@ -456,8 +459,16 @@ describe('강의 일정 가져오기 화면(jsdom)', () => {
     };
     await openLecture();
     await doPreview();
+    // 패널을 새 표 대상으로 연 뒤, 다른 경로(동기화 등)로 캐시에 이 공간 표가 들어온다 — 판단에 쓰면 안 된다
+    const { records } = await import('../../src/litpage/web/lib/store/records.ts');
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 1));
+      records.mergeServer('user_settings', 'u1', { id: 'u1', version: settingsVersion++, settings: { aww_lecture_schedule_db: { s1: 'tbl-cache' } } } as any, 'editor');
+    });
+    expect(records.get<any>('user_settings', 'u1').settings.aww_lecture_schedule_db.s1).toBe('tbl-cache');
     await click(btn('lecture-commit-btn'));
     await waitFor(() => $('[data-testid="lecture-blocker"]')?.getAttribute('data-reason') === 'target_unknown', '새로 고침 안내');
+    expect(calls.filter((c) => c.name === 'previewLectureImport' || c.name === 'commitLectureImport').every((c) => c.params.target.kind === 'new')).toBe(true);
     expect(btn('lecture-commit-btn').disabled).toBe(true);
     expect(btn('lecture-preview-btn').disabled).toBe(true);
     expect($('[data-testid="lecture-target-note"]')).toBeNull();

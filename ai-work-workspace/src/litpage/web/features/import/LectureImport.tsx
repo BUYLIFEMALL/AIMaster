@@ -6,10 +6,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../lib/api.ts';
 import { records } from '../../lib/store/records.ts';
 import { useSession } from '../../lib/store/session.ts';
-import { syncRecords } from '../../lib/store/sync.ts';
 import { t } from '../shell/i18n.ts';
 import {
-  BLOCK_MESSAGE, commitBlocker, defaultTimeZone, guessMapping, lectureTableIdFor, REPREVIEW_CODES, RESULT_LABEL, reasonLabel, requestSignature, rowChanges, timeZoneOptions,
+  BLOCK_MESSAGE, commitBlocker, defaultTimeZone, guessMapping, lectureTableFromResponse, REPREVIEW_CODES, RESULT_LABEL, reasonLabel, requestSignature, rowChanges, timeZoneOptions,
   type LectureJudged, type LectureRequest, type LectureTarget,
 } from './lectureImportModel.ts';
 import '../page/dialogs.css';
@@ -62,9 +61,9 @@ export function LectureImport({ file, header, spaceId, existingTableId, onCancel
   const canPreview = !busy && !result && !targetUnknown && !!mapping.title && !!mapping.date && !sameColumn;
 
   /**
-   * table_exists: 이 공간의 강의 일정 표가 그사이(다른 탭 등) 만들어졌다. 지금 표식은 버리고, 기존 읽기 경로(syncRecords)로
-   * 내 회원 설정을 다시 받아 그 표를 새 대상으로 삼는다 — 대상이 바뀌므로 새 미리보기 전까지 저장은 꺼진다(자동 저장 없음).
-   * 읽기에 실패하거나 표를 찾지 못하면 새로 고침 안내와 함께 미리보기·저장을 막는다.
+   * table_exists: 이 공간의 강의 일정 표가 그사이(다른 탭 등) 만들어졌다. 지금 표식은 버리고, fetchRecords로 내 회원 설정을 다시 받아
+   * **그 응답에 실린 본인 설정의 이 공간 표만**(A3 — 캐시는 판단에 쓰지 않음) 새 대상으로 삼는다. 대상이 바뀌므로 새 미리보기 전까지 저장은 꺼진다(자동 저장 없음).
+   * 읽기 실패·응답에 레코드 없음·다른 회원·이 공간 값 없음이면 캐시에 값이 있어도 새로 고침 안내와 함께 미리보기·저장을 막는다.
    */
   const adoptExistingTable = async () => {
     // 표식은 이미 버려졌다(저장 거절: REPREVIEW_CODES에 table_exists 포함, 미리보기 거절: 미리보기 자체를 비움)
@@ -72,8 +71,9 @@ export function LectureImport({ file, header, spaceId, existingTableId, onCancel
     let id: string | undefined;
     try {
       if (userId) {
-        await syncRecords([{ table: 'user_settings', id: userId }]);
-        id = lectureTableIdFor(records.get<any>('user_settings', userId)?.settings, spaceId);
+        const res = await api<{ recordMap?: unknown }>('fetchRecords', { requests: [{ pointer: { table: 'user_settings', id: userId }, version: -1 }] });
+        id = lectureTableFromResponse(res?.recordMap, userId, spaceId);
+        records.mergeRecordMap(res?.recordMap as any); // 화면 캐시도 최신으로(판단에는 쓰지 않음)
       }
     } catch {
       id = undefined;
