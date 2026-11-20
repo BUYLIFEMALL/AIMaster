@@ -131,6 +131,9 @@ describe('늦게 커밋되는 낮은 변경 번호', () => {
     const firstWrite = new Promise<void>((res) => { step = res; });
     let qWrite!: () => void;
     const allowQ = new Promise<void>((res) => { qWrite = res; });
+    // A가 Q의 변경(레코드 + 변경 기록)을 다 넣었다는 신호 — 고정 시간 기다림 대신(Master msg_129ddc795988)
+    let qInserted!: () => void;
+    const qDone = new Promise<void>((res) => { qInserted = res; });
     releaseA = () => { qWrite(); commitA2(); };
     let LA = 0;
     const txA = A.begin(async (tx) => {
@@ -138,6 +141,7 @@ describe('늦게 커밋되는 낮은 변경 번호', () => {
       step();
       await allowQ;
       LA = await change(tx, Q, '역순 A의 Q');
+      qInserted();
       await gate2;
     });
     await firstWrite;
@@ -145,7 +149,7 @@ describe('늦게 커밋되는 낮은 변경 번호', () => {
     pages.runIdleSnapshotTick();
     expect(await latestSnapshotTitle(P)).toContain('역순 B의 P');
     qWrite();
-    await new Promise((r) => setTimeout(r, 200));
+    await qDone;
     expect(LA).toBeGreaterThan(LB);
     pages.runIdleSnapshotTick(); // A는 아직 커밋 전 — Q의 변경은 안 보임
     expect(await latestSnapshotTitle(Q)).not.toContain('역순 A의 Q');
