@@ -200,6 +200,9 @@ test("정확한 이전 객체 가드: U3 완료 함수 정의·권한, U4 덮어
     [`update public.aif_w02_u4_overlay_backup set acl = '{postgres=X/postgres}' where object_name = 'aif_w02_job_cancel';`, /U4 backup row/],
     [`update public.aif_w02_u4_overlay_backup set owner_name = 'postgres' where object_name = 'aif_w02_review_enter';`, /U4 backup row/],
     [`update public.aif_w02_u4_overlay_backup set applied_md5 = null where object_kind = 'constraint';`, /U4 backup row/],
+    // A3: 이전 지문 칸 단독 NULL(NULL 안전 판정)
+    [`update public.aif_w02_u4_overlay_backup set definition_md5 = null where object_name = 'aif_w02_claim';`, /U4 backup row/],
+    [`update public.aif_w02_u4_overlay_backup set definition_md5 = null where object_kind = 'constraint';`, /U4 backup row/],
     [`create function public.aif_w02_review_extra() returns int language sql as 'select 1';`, /U4 review functions mixed/],
   ];
   for (const [sql, re] of cases) {
@@ -427,10 +430,28 @@ test("U5 원복: 잔존 상태 거절 / 트랜잭션 밖 거절 / 실행 중 기
     [`alter table public.aif_job_steps alter column late_outcome type varchar(20);`, /applied state drift/],
     [`delete from public.aif_w02_u5_objects where object_kind = 'column' and object_name like '%late_asset_id';`, /object record invalid/],
     [`update public.aif_w02_u5_objects set fingerprint = 'x' where object_kind = 'table' and object_name = 'aif_late_outcome_events';`, /applied state drift/],
+    // A3: 원복으로 함께 사라지는 것 — 추가 칸의 기본값·칸 ACL·걸린 인덱스/제약/트리거, 새 표의 칸 기본값·칸 ACL·인덱스·규칙
+    [`alter table public.aif_job_steps alter column late_asset_id set default gen_random_uuid();`, /applied state drift/],
+    [`grant select (late_outcome) on public.aif_job_steps to authenticated;`, /applied state drift/],
+    [`create index qa_idx_late on public.aif_job_steps (late_outcome);`, /applied state drift/],
+    [`create index qa_idx_pred on public.aif_job_steps (id) where late_recorded_at is not null;`, /applied state drift/],
+    [`alter table public.aif_job_steps add constraint qa_extra check (late_outcome is distinct from 'x');`, /applied state drift/],
+    [`create function public.qa_tgf() returns trigger language plpgsql as $f$ begin return new; end $f$; create trigger qa_tg before update of server_cost on public.aif_completion_evidence for each row execute function public.qa_tgf();`, /applied state drift/],
+    [`create index qa_ev_idx on public.aif_late_outcome_events (created_at);`, /applied state drift/],
+    [`alter table public.aif_late_outcome_events alter column server_cost set default 0;`, /applied state drift/],
+    [`grant select (kind) on public.aif_late_outcome_events to authenticated;`, /applied state drift/],
+    [`create rule qa_r as on insert to public.aif_late_outcome_events do also nothing;`, /applied state drift/],
   ]) {
     const x = await runQuiet(`begin;\n${sql}\n${ROLLBACK}\ncommit;`);
     assert.equal(x.ok, false, sql); assert.match(errOf(x), re);
   }
+  assert.equal(shape(), applied);
+  // 대상 정의 보존(실제 커밋): 추가 칸에 인덱스를 걸어 둔 채 원복 → 첫 변경 전 거절, 인덱스·U5 칸 그대로 → 인덱스를 지운 뒤에만 진행
+  q(`create index qa_idx_kept on public.aif_job_steps (late_recorded_at);`);
+  const held = await runQuiet(`begin;\n${ROLLBACK}\ncommit;`);
+  assert.equal(held.ok, false); assert.match(errOf(held), /applied state drift/);
+  assert.equal(q(`select (to_regclass('public.qa_idx_kept') is not null) || ':' || (select count(*) from pg_attribute where attrelid = 'public.aif_job_steps'::regclass and attname = 'late_recorded_at' and not attisdropped);`), "true:1");
+  q(`drop index public.qa_idx_kept;`);
   assert.equal(shape(), applied);
   const restSql = `select (select count(*) from public.aif_jobs) || '/' || (select count(*) from public.aif_job_steps) || '/' || (select count(*) from public.aif_completion_evidence) || '/' || (select count(*) from public.aif_budget_entries)
     || '|' || (select string_agg(id::text || ':' || status || ':' || fencing_token, ',' order by id) from public.aif_job_steps)

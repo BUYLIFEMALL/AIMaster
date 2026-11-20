@@ -7,6 +7,8 @@
 --   단계 uncertain·후속·outbox는 그대로. (2) 예산 상한 행이 없으면 BUDGET_LIMIT_MISSING으로 거절·쓰기 0(상한 행을 만들지 않음).
 --   (3) 적용 전 U4 보관 표의 정확한 집합·종류별 필수 칸·고정 기준·현재 지문과 review 함수 혼재를 검사하고, 적용 직후 U5가 만든 모든 객체
 --   (함수·명시 이름 제약 5·표 2·칸 5)의 지문을 기록한다 — 원복은 첫 변경 전에 그 집합이 양방향으로 정확히 같은지 대조한다.
+--   A3: U4 보관 판정은 NULL이 섞이면(이전 지문 단독 NULL 포함) 거절. 지문 범위 — 새 표: 소유자·ACL·RLS(강제 포함)·칸 형식/NOT NULL/기본값/칸 ACL·
+--   제약·인덱스 정의·정책 수·트리거 수·규칙 수 / 추가 칸: 형식·NOT NULL·기본값·칸 ACL·그 칸에 걸린 인덱스·제약·트리거(칸 삭제로 함께 사라지는 것).
 --   적용 전 확인(정확한 이전 객체 가드): U3 aif_w02_complete_step 정의 md5·소유자·권한이 고정 기준과 같고, U4 보관 표의 적용 직후 기록과 지금의
 --   덮어쓴 4함수·새 검수 함수 3개·제약이 정확히 같으며, U5 객체(칸·표·함수)가 아직 없을 것. 하나라도 다르면 AIF_W02_U5_PREREQ_*로 무변경 중단.
 --   적용 직후 U5 함수의 지문·소유자·권한을 aif_w02_u5_objects에 기록 — 원복은 그 기록과 지금이 같을 때만 진행한다.
@@ -54,15 +56,15 @@ begin
       ('aif_w02_judge_followup', '7d46ef77b739475322625b46ae08b1ba', '{postgres=X/postgres}'),
       ('aif_w02_job_cancel', '483a2a515b95ea863f3abdf453709db0', '{postgres=X/postgres,service_role=X/postgres}'),
       ('aif_followups_reason_check', '60134cb48733d9c68dc7101af501c2fd', null)) x(n, md5_prior, acl_prior) on x.n = bk.object_name
-    where case bk.object_kind
-      when 'overlay_function' then not (bk.definition is not null and md5(bk.definition) = bk.definition_md5 and bk.definition_md5 = x.md5_prior
+    where coalesce(case bk.object_kind
+      when 'overlay_function' then not (bk.definition is not null and bk.definition_md5 is not null and md5(bk.definition) = bk.definition_md5 and bk.definition_md5 = x.md5_prior
         and bk.owner_name is not distinct from 'postgres' and bk.acl is not distinct from x.acl_prior
         and bk.applied_md5 is not null and bk.applied_owner is not distinct from 'postgres' and bk.applied_acl is not distinct from x.acl_prior)
       when 'new_function' then not (bk.definition is null and bk.definition_md5 is null and bk.owner_name is null and bk.acl is null
         and bk.applied_md5 is not null and bk.applied_owner is not distinct from 'postgres' and bk.applied_acl is not distinct from '{postgres=X/postgres,service_role=X/postgres}')
-      when 'constraint' then not (bk.definition is not null and md5(bk.definition) = bk.definition_md5 and bk.definition_md5 = x.md5_prior
+      when 'constraint' then not (bk.definition is not null and bk.definition_md5 is not null and md5(bk.definition) = bk.definition_md5 and bk.definition_md5 = x.md5_prior
         and bk.owner_name is null and bk.acl is null and bk.applied_md5 is not null and bk.applied_owner is null and bk.applied_acl is null)
-      else true end) then
+      else true end, true)) then
     raise exception 'AIF_W02_U5_PREREQ_DRIFT: U4 backup row' using errcode = 'P0001';
   end if;
   if (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'aif\_w02\_review\_%') <> 3 then
@@ -210,14 +212,30 @@ select 'constraint', c.conrelid::regclass::text || '.' || c.conname, md5(pg_get_
   and c.conname in ('aif_job_steps_late_outcome_value', 'aif_job_steps_late_fields', 'aif_completion_evidence_server_cost_value',
                     'aif_completion_evidence_server_currency_value', 'aif_completion_evidence_server_cost_pair')
 union all
-select 'table', c.relname::text, md5(coalesce(c.relacl::text, '-') || '|' || c.relrowsecurity::text || '|' || pg_get_userbyid(c.relowner)
-    || '|' || (select string_agg(a.attname || ':' || format_type(a.atttypid, a.atttypmod) || ':' || a.attnotnull::text, ',' order by a.attnum) from pg_attribute a where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped)
+select 'table', c.relname::text, md5(coalesce(c.relacl::text, '-') || '|' || c.relrowsecurity::text || '|' || c.relforcerowsecurity::text || '|' || pg_get_userbyid(c.relowner)
+    || '|' || (select string_agg(a.attname || ':' || format_type(a.atttypid, a.atttypmod) || ':' || a.attnotnull::text
+                 || ':' || coalesce((select pg_get_expr(d.adbin, d.adrelid) from pg_attrdef d where d.adrelid = a.attrelid and d.adnum = a.attnum), '-')
+                 || ':' || coalesce(a.attacl::text, '-'), ',' order by a.attnum)
+               from pg_attribute a where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped)
     || '|' || (select coalesce(string_agg(x.conname || ':' || pg_get_constraintdef(x.oid), ',' order by x.conname), '-') from pg_constraint x where x.conrelid = c.oid)
+    || '|' || (select coalesce(string_agg(pg_get_indexdef(i.indexrelid), ',' order by pg_get_indexdef(i.indexrelid)), '-') from pg_index i where i.indrelid = c.oid)
     || '|' || (select count(*)::text from pg_policies pl where pl.schemaname = 'public' and pl.tablename = c.relname)
-    || '|' || (select count(*)::text from pg_trigger tg where tg.tgrelid = c.oid and not tg.tgisinternal))
+    || '|' || (select count(*)::text from pg_trigger tg where tg.tgrelid = c.oid and not tg.tgisinternal)
+    || '|' || (select count(*)::text from pg_rewrite rw where rw.ev_class = c.oid))
   from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname in ('aif_late_outcome_events', 'aif_w02_u5_objects')
 union all
+-- 추가 칸: 형식·NOT NULL·기본값·칸 권한 + 그 칸에 걸린(칸을 지우면 함께 사라지는) 인덱스·제약·트리거
 select 'column', a.attrelid::regclass::text || '.' || a.attname, format_type(a.atttypid, a.atttypmod) || ':' || a.attnotnull::text
+    || ':' || coalesce((select pg_get_expr(d.adbin, d.adrelid) from pg_attrdef d where d.adrelid = a.attrelid and d.adnum = a.attnum), '-')
+    || ':' || coalesce(a.attacl::text, '-')
+    || ':' || md5(coalesce((select string_agg(pg_get_indexdef(i.indexrelid), ',' order by pg_get_indexdef(i.indexrelid)) from pg_index i
+                where i.indrelid = a.attrelid and (a.attnum = any(i.indkey::int2[])
+                  or coalesce(pg_get_expr(i.indexprs, i.indrelid), '') ~ ('\m' || a.attname || '\M')
+                  or coalesce(pg_get_expr(i.indpred, i.indrelid), '') ~ ('\m' || a.attname || '\M'))), '-'))
+    || ':' || md5(coalesce((select string_agg(x.conname || '=' || pg_get_constraintdef(x.oid), ',' order by x.conname) from pg_constraint x
+                where x.conrelid = a.attrelid and a.attnum = any(x.conkey)), '-'))
+    || ':' || md5(coalesce((select string_agg(tg.tgname, ',' order by tg.tgname) from pg_trigger tg
+                where tg.tgrelid = a.attrelid and not tg.tgisinternal and a.attnum = any(tg.tgattr::int2[])), '-'))
   from pg_attribute a where not a.attisdropped and (
     (a.attrelid = 'public.aif_job_steps'::regclass and a.attname in ('late_outcome', 'late_asset_id', 'late_recorded_at'))
     or (a.attrelid = 'public.aif_completion_evidence'::regclass and a.attname in ('server_cost', 'server_currency')));
