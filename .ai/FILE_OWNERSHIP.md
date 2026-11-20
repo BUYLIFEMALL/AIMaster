@@ -710,3 +710,4 @@ MOV-SHOTS-IG-NOTICE-PLACE CC-MOVIE-01: Master msg_a183f9f75d8d(기준 43f2f74eb)
 MOV-SHOTS-IG-NOTICE-PLACE CC-MOVIE-01 해제: f46d962aa 수락(Master msg_4a7faf597f5f, 맥 정적 통과), v1.52 다음 묶음 대기로 PENDING_DEPLOYS 기록.
 ECOM-COUPANG-PRICE-NOTICE-RECORD CC-ECOM-01: Master msg_7c0021a21494. 727ac8704 미배포 동행 기록만 — docs/PENDING_DEPLOYS.md 한 줄·coupang-ops/AGENTS.md 한 줄. 코드·빌드·배포 0.
 ECOM-COUPANG-PRICE-NOTICE-RECORD CC-ECOM-01 해제: 8173ce351(PENDING_DEPLOYS 한 줄·coupang-ops/AGENTS 한 줄), 727ac8704 다음 쿠팡 배포 동행 대기.
+DOC-LINK-RELATIVE-SHARED5 Admin Claude(claude-admin-aimaster-bf): Master msg_ce58d706084e. 공용 docs 5파일 링크 주소 13개만 상대 경로로 — docs/01-plan/features/naver-kakao-automation-backlog.plan.md·review.plan.md·docs/ADSENSE_APPROVAL_MANUAL.md·docs/HANDOFF_GUIDES_RENEWAL_20261019.md·docs/HANDOFF_MAIN_SITE_RENEWAL_20261019.md. 본문·앵커·다른 파일·빌드·push 없음.
