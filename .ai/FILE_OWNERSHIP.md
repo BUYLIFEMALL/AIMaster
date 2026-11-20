@@ -616,3 +616,5 @@ WS-IDLE-SNAPSHOT-SKIP A2 점유 해제 CC-WORKSPACE-01: 886c9bd59(pages.ts·idle
 WS-IDLE-SNAPSHOT-SKIP A3 CC-WORKSPACE-01: Master msg_cde5e1b27420(A2 미수락, 주기 간 생략 제거). ai-work-workspace/src/litpage/server/api/modules/pages.ts(주기마다 새 요청 캐시만 남김)·tests/integration/idleSnapshotSkip.test.ts·tests/integration/idleSnapshotLateCommit.test.ts·docs/IMPROVEMENTS.md. 운영·공유 DB·DDL·빌드·배포 없음.
 
 WS-IDLE-SNAPSHOT-SKIP A3 점유 해제 CC-WORKSPACE-01: 345c34d40(pages.ts 새 캐시만·두 시험·IMPROVEMENTS). 타이머 점검(msg_181ad2a5c9fb)은 읽기·fixture 시퀀스 확인만. 운영·공유 DB·DDL·빌드·배포 없음. 검수 대기.
+
+WS-IDLE-SNAPSHOT-DESIGN A1 CC-WORKSPACE-01: Master msg_7baf56d0d608·msg_aab67d70fd8d. 새 ai-work-workspace/docs/PLAN_20261120_IDLE_SNAPSHOT_REPEAT.md(반복 작업을 줄이는 설계 문서만) + docs/IMPROVEMENTS.md(345c34d40 국소 수락 기록). 제품 수정·운영·새 DB 구조·빌드·배포 없음.
