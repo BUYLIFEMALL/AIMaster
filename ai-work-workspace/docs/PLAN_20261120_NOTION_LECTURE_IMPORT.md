@@ -804,3 +804,11 @@
 - 사본은 세션 임시 폴더에만 있음(검수자가 같은 방법으로 다시 조립해 증거 목록과 대조). 사본의 `node_modules`는 저장소 설치본을 가리키는 연결(junction) — 사본을 지울 때 연결부터 `rmdir`로 끊어야 원본이 지워지지 않음.
 - 빌드(`next build`)는 하지 않음 — 배포 빌드에서 처음 확인됨. 실제 브라우저·다중 인스턴스·운영 키·운영 부하는 §24-7 그대로 미검증.
 - 다음: CX-QA-01 독립 재조립·대조 → G3(운영 키, 주인님 승인) → G4(빌드 승인) → G5.
+
+#### 24-9-1. Gmail 시험 보조 파일 후속 (2026-11-21, Master `msg_bc5a6149fd57`)
+
+- **시험 부산물 발견·복원**: 앞선 회귀가 후보 사본에 부산물 2개를 남겼다 — `tsconfig.tsbuildinfo`(tsc 증분 기록, 저장소 `.gitignore` 대상)와 `tests/integration/__snapshots__/importZipBaseline.test.ts.snap`(vitest가 내용은 같고 줄바꿈만 LF로 다시 씀). 기준 사본에도 vitest 캐시(`tests/node_modules/.vite`)가 생김. 스냅숏은 기준 사본 것으로 복원, 나머지는 삭제 → 대조 재실행 결과가 §24-9와 같음(추가 25·수정 14·삭제 0, 모든 확인 통과), 증거 목록 SHA256 `e9fad3c1…` 그대로.
+- **후보 트리 해시**(배포 입력 = 사본의 `ai-work-workspace`, `node_modules` 제외, 경로·내용 SHA256 정렬 목록의 SHA256): `4d9cb25ba4a3aed1e93e0ba82ad074a6b8893d65ef6842d4b84f15429caa2905`(1,156개).
+- **보조 파일 공급**: `54183605c`의 `supabase/migrations/0075_gmail_inbox_claims.sql`(blob `9e061ef91b88e7dc3d87749c21cf87380a39b157`, `git hash-object`로 같은 값 확인)을 사본 앱 폴더 **바깥**(`<사본>/supabase/migrations/`)에만 둠 — 배포 입력 밖.
+- **재실행(전용 fixture, 두 파일만)**: `gmailAddDb.test.ts` **통과**(46개). `gmailF03Db.test.ts`는 여전히 파일 로드 실패 — 이 시험은 `0075`가 아니라 루트 `supabase/migrations/0039_member_integrations.sql`(blob `4ab1b52cad9c6bf22006061d19414cb538b94e3b`)·`0074_gmail_catalog_one_account.sql`(blob `b570430fcac9bb5f23b4d7529604e95ba8bfb0d7`)을 읽는다. 승인 범위가 `0075` 하나라 공급하지 않고 멈춤(승인 시 같은 방식으로 공급해 재실행).
+- **불변 확인**: 재실행 뒤 트리 해시 같음(`4d9cb25b…`), `node_modules` 연결 해제·시험 캐시 삭제, 원본 설치본 유지. 보조 SQL은 사본 바깥에 남겨 둠(다음 재실행용).
