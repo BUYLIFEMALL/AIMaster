@@ -210,6 +210,9 @@
 | `Style_DNA_Analyzer_Kit` | **v1.01** | 2026-11-20 | 이미지 스타일 분석기(`style-dna-analyzer` v1.39) **다른 계정 이식용** 첫 배포판 — 주인님 지시 「aimaster 관련 정보와 내용은 싹 빼」「이전한 플랫폼에서 다른 이름으로 이식」. 독립 모드 스위치 + **흔적 정리(`kit.json` `"debrand": true` → `scripts/kit-debrand.mjs`)로 압축본 AIMaster·`buylife`·내부 문서·다른 프로그램 흔적 0줄**. 84개 파일, SHA-256 `60af8442…`, 커밋 `02e71f021` | Lab DB 임시 스키마·새 폴더 `npm ci`·build·start 통과. 실제 마법사 리허설·AI 실호출 미실시 |
 | `Audio_Analyzer_Kit` | **v1.01** | 2026-11-20 | AI Audio분석 자동화(`ai-audio-analyzer` v1.15) 같은 방식. 업무 워크스페이스 보내기 제외(주인님 「빼」), 큰 음원 업로드 허용 주소 = `NEXT_PUBLIC_SITE_URL`, 카탈로그 썸네일 제외. 52개 파일, SHA-256 `608a2a1d…`, 커밋 `ba067a05f` | 같음 |
 | `Shorts_Viral_Studio_Kit` | **v1.01** | 2026-11-20 | 쇼츠 떡상 분석·대본 자동화(`shorts-viral-studio` v2.01) 같은 방식, 전체 기능(검색·분석·소재·대본·프롬프트). 저장공간 위젯·원스톱/썸네일 연결·약관 줄 제외, 메일 확인 경로만 프록시 통과. 79개 파일, SHA-256 `0802a655…`, 커밋 `d60453f18` | 같음, 자동 시험 55/55 |
+| `Style_DNA_Analyzer_Kit` | **v1.02** | 2026-11-20 | Master 독립 검수(맥미니 CRC 통과) 보완: `KIT/LICENSE.txt`(§맨 위 표준 라이선스 문구 그대로 — 주인님 결정 「표준 문구 그대로 넣기」), `kit.json` 포장 전용 5항목 제거(v1.01은 debrand의 kit.json 정리 기능 추가 전 포장). 85개 파일, SHA-256 `4c5d7c15…`, 커밋 `26e2c067c` | v1.01 보존. SHA·CRC 목록 `.ai/results/KIT-ANALYZERS-V102-CC-claude-win-20261120-analyzer-kits.txt` |
+| `Audio_Analyzer_Kit` | **v1.02** | 2026-11-20 | 같은 보완(`KIT/LICENSE.txt`). 53개 파일, SHA-256 `12faade2…`, 커밋 `26e2c067c` | v1.01 보존 |
+| `Shorts_Viral_Studio_Kit` | **v1.02** | 2026-11-20 | 같은 보완(`KIT/LICENSE.txt`). 80개 파일, SHA-256 `ad1f4856…`, 커밋 `26e2c067c` | v1.01 보존 |
 
 | 프로그램 | 키트 방식 | 최신 포장 | 리허설 | 메모 |
 |---|---|---|---|---|
@@ -226,6 +229,7 @@
 ## 10. 변경 이력
 | 날짜 | 내용 |
 |---|---|
+| 2026-11-20 | 흔적 정리 키트의 라이선스: `KIT/LICENSE.txt`에 §맨 위 표준 문구를 **글자 그대로** 넣으면 `kit-debrand.mjs` 마지막 검사가 그 파일만 예외로 통과시킨다(한 글자라도 다르면 실패). 함정: 그전까지 낸 키트(Threads·INSTA 등)는 `KIT/LICENSE.txt` 없이 운영용 `NOTICE`가 들어가 있었음 — 다음 재포장 때 확인 |
 | 2026-11-20 | **흔적 정리(debrand) 도입** — 다른 계정·다른 이름으로 이식하는 키트는 `kit.json`에 `"debrand": true`. 포장 때 `scripts/kit-debrand.mjs`가 펼친 사본에서만 ① 운영 고지 파일(`NOTICE`·`public/ai.txt`·`robots.txt`) 삭제 ② 금지 낱말 든 주석 줄 삭제 ③ 프로그램 `KIT/debrand.json`(정확한 문장 바꾸기·파일 삭제)과 `KIT/debrand/files/`(독립 모드만 남긴 교체 파일) 적용 ④ 압축본 `kit.json` 포장 전용 항목 삭제 ⑤ 마법사·실행 파일·User-Agent의 AIMaster 문구 바꾸기 ⑥ 남은 흔적이 1줄이라도 있으면 포장 실패. 원본은 그대로(코드는 하나). **원본을 고쳐 `debrand.json`의 find가 어긋나면 포장이 멈추므로 규칙을 맞춘다.** 첫 적용: 분석 3종 키트(이미지·음악·영상). 함정: ⓐ 같은 안내 문장이 `check_only`에도 있어 처음엔 포장 단계가 아닌 점검 함수에 연결됨(위치 확인 필수) ⓑ 카탈로그 썸네일처럼 화면에서 안 쓰는 운영 자산도 `delete`로 뺄 것 ⓒ 로그인 프록시가 모든 경로를 막는 프로그램은 `/api/auth/confirm`을 독립 모드에서만 통과시킬 것(기존 `PUBLIC_PATHS` 시험이 줄 모양을 보면 별도 분기로) |
 | 2026-11-16 | SUP-04(Claude(Support)) — 함정 2건: ① **`profiles` 같은 권한 칸이 있는 표에 「본인 행 update」 정책만 주면 회원이 `is_admin`까지 바꾼다** → 표 단위 쓰기 권한을 거두고 앱이 실제로 고치는 칸만 `grant update (칸)`. ② **`prebuild`로 도는 node 스크립트는 `.env.local`을 읽지 못한다**(Next.js만 읽음) → 키트용 빌드 스크립트는 `.env.local`을 직접 읽게. 권한 검증은 공용 DB 대신 내 PC PGlite에 Supabase 역할·`auth.uid()`를 흉내 내 가상 회원으로. |
 | 2026-11-16 | `Blog_Posting_Kit` v1.05 확장 포함판(Claude(Support)) — 함정 추가: **확장 manifest에 운영 DB 주소(이미지 내려받기 허용)가 들어 있다** → 원본을 그대로 포장하면 키트에 운영 DB ID가 남고 수강생 이미지도 못 받음. 포장은 자리표시 manifest로 바꿔 넣고 빌드 때 수강생 주소로 치환, 빌드 스크립트 자체에도 운영 식별자를 적지 않는다. |
