@@ -35,6 +35,7 @@
 | `coupang-ops` | v1.19 운영 중(2026-11-10 디자인 담당이 84번 미니멀 커머스 아틀리에로 화면 개편·배포, 기능은 v1.18과 같음). v1.18 배포 2026-11-06. 수시 알림 실제 실행 확인 ✅(11-06 09시 회차, 새 건 0이라 발송 없음). 플랜 A(A1~A4)는 10-30 완료. 다음은 쓰기 시험 승인 뒤 예약 가격·이미지 수정. 로켓그로스·알림톡은 만들지 않음 | 2026-10-31 | 대기 — `coupang-ops/AGENTS.md` 맨 아래 |
 
 ## 대기 중 (주인님 승인·결정 대기 포함)
+- **0077 운영 적용 대기(2026-11-20 Master msg_6a40b9e8eef0: 도구 원자성 근거 확보 전 대기, Lab 실패 주입·새 운영 쓰기 금지, 중복 배정 없음)** — 사전 점검표(07:19 UTC, 읽기만): 고정 `33cf714e0` SHA-256 `99882af3…c84c8a` 일치·`592b7484a` 대비 begin/commit 2줄만 차이·재측정 줄 없음 / 대상 `esgxyikcnnvmlhygjkth` / `member_storage_measure(uuid)` secdef·search_path=""·ACL {postgres,service_role}·md5 `5df2cd8f98176427822ac198aee3cb7f` / `member_storage_object_owner` 없음 / 이력 최근 `20261120015854` 0076, 이번 0077 기록 0(`mall_builder_0077_reseller_product_rates`는 다른 기록) / 측정 실행 중 0·cron member-storage-daily 실행 중 0 / 개발 DB 0. 차단 사유: MCP 0.18.0 `applyMigration`은 관리 API `POST /v1/projects/{ref}/database/migrations` 위임, 본문·이력 한 트랜잭션 근거 미확보. **재개 때는 이 표를 다시 측정해 같은지 본 뒤에만.**
 | 프로그램 | 작업 | 기다리는 것 | 근거 문서 |
 |---|---|---|---|
 | `banana-canvas` | 메이커 후속 M1 대표사진 합성 보강 `f19f2bdcc` — **✅ v1.49 배포(2026-11-17 `banana-canvas-c41203srg`)** | 운영 ego 검수만 남음 | `banana-canvas/docs/PLAN_20261115_MAKER_M1_FRAME.md` |
