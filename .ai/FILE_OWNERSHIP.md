@@ -658,3 +658,5 @@ WS-IDLE-SNAPSHOT-STAGE1 A1 배정1·2 점유 해제 CC-WORKSPACE-01: b8d2ffed1(p
 WS-IDLE-SNAPSHOT-STAGE1 A2 CC-WORKSPACE-01: Master msg_42cf11089aa4. ai-work-workspace/src/litpage/server/api/modules/idleSnapshotQueue.ts·tests/integration/idleSnapshotQueue.test.ts·tests/integration/collabPollPerfDiag.test.ts·docs/IMPROVEMENTS.md 해당 줄만(최장 대기·가짜 시계 사례·판정 시간/결과 분포 계측). 운영·빌드·배포·유료 0.
 
 WS-IDLE-SNAPSHOT-STAGE1 A2 점유 해제 CC-WORKSPACE-01: 코드·시험 efcda5742, 측정 기록 dbb8d267f. 로컬 미배포. CX-QA-01 델타 검수 대기.
+
+WS-IDLE-SNAPSHOT-STAGE1-LAP A1 CC-WORKSPACE-01: Master msg_a0c529c33d94. ai-work-workspace/tests/integration/collabPollPerfDiag.test.ts(opt-in 관측)·docs/IMPROVEMENTS.md 해당 줄만. 제품 변경·기준 재실행·운영·빌드·배포 0.
