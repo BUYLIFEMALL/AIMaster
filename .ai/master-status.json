@@ -8,20 +8,21 @@
       "parent_task_id": "WS-LECTURE-CONFIRM-LOCAL",
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
-      "status": "running",
-      "delivery": "acknowledged",
+      "status": "queued",
+      "delivery": "checkpoint_waiting_for_confirm_a2",
       "title": "노션 강의 CSV 가져오기 화면과 확정 흐름",
-      "next": "클라이언트·jsdom 범위 점유 확인 및 착수. 현재 안정 체크포인트 확보 뒤 같은 담당 확정 A2 우선, 서버 계약 변경 반영은 독립 검수 뒤.",
-      "evidence": "msg_89e5bd031ce3 / PLAN §9 4단계 / 3decc1318 / msg_51058c60695b / FILE_OWNERSHIP:724"
+      "next": "23d0afc96 판단 모듈·국소 시험 16개 저장 지점. 화면 연결 전 중단, 같은 담당 확정 A2 우선. A2 검수 및 클라이언트 계약 확인 뒤 재개.",
+      "evidence": "msg_89e5bd031ce3 / PLAN §9 4단계 / 3decc1318 / msg_51058c60695b / FILE_OWNERSHIP:724 / msg_0ec31b64fc03 / 23d0afc96",
+      "sha": "23d0afc96"
     },
     {
       "task_id": "WS-LECTURE-CONFIRM-LOCAL",
       "owner": "CC-WORKSPACE-01",
       "status": "running",
-      "delivery": "confirm_a2_sent",
+      "delivery": "confirm_a2_acknowledged",
       "title": "강의 일정 가져오기 확정 RPC 격리 구현",
-      "next": "Mac A1 정적: 최외곽 커밋 전 Activity/broadcast/commitHooks, applyTransactions 내부 두 번째 잠금과 2,000 상한, 콜드 초기화와 0쓰기 경계 P2 세 건. 기존 담당 A2로 조정, 전체 VERIFIED 보류.",
-      "evidence": "사용자 대화 내 CC-WORKSPACE-01 착수 보고 / PLAN_20261120_NOTION_LECTURE_IMPORT.md §19-3 / msg_b07e81c5eaed / 56e8aeb2b / msg_152f90833805 / CC-WORKSPACE-01 사용자 대화 완료 보고 / 3decc1318 / 916b9907f / msg_0182c3907746 / msg_26544b90996a / msg_8c80b2a66716 / Master records.ts·db.ts 대조 / msg_38cdd3aece70",
+      "next": "A2 보완 착수. import.ts·records.ts·db.ts 최소 변경 및 시험·PLAN 범위 점유 90f21de6d 확인. 기존 호출자 회귀와 콜드 경계 검증 뒤 CX-QA-01.",
+      "evidence": "사용자 대화 내 CC-WORKSPACE-01 착수 보고 / PLAN_20261120_NOTION_LECTURE_IMPORT.md §19-3 / msg_b07e81c5eaed / 56e8aeb2b / msg_152f90833805 / CC-WORKSPACE-01 사용자 대화 완료 보고 / 3decc1318 / 916b9907f / msg_0182c3907746 / msg_26544b90996a / msg_8c80b2a66716 / Master records.ts·db.ts 대조 / msg_38cdd3aece70 / msg_0ec31b64fc03 / 90f21de6d",
       "reviewer": "CX-QA-01",
       "sha": "3decc1318"
     },
