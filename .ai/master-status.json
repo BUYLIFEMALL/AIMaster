@@ -4,6 +4,17 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "WS-LECTURE-RELEASE-PREP",
+      "parent_task_id": "WS-LECTURE-KEY-LOCAL",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "queued",
+      "delivery": "lecture_release_prep_sent",
+      "title": "Workspace 강의 일정 배포 후보 대조 문서",
+      "next": "운영 소스 기준·강의 후보·공용 변경 의존·혼입 후보 및 기존 배포 순번을 읽기 대조. 실제 키·빌드·배포·운영 없음.",
+      "evidence": "msg_aae9f72b6eef / 42eb973ea / 6a266567d / dpl_77wfskxvNZj2BHGkaEAC9vmcpSye / msg_01e07a712533"
+    },
+    {
       "task_id": "WS-LECTURE-KEY-LOCAL",
       "parent_task_id": "WS-LECTURE-DASHBOARD-LOCAL",
       "owner": "CC-WORKSPACE-01",
@@ -11,8 +22,8 @@
       "status": "done",
       "delivery": "key_local_a1_accepted_undeployed",
       "title": "강의 가져오기 서명 키 서버 실행기 연결",
-      "next": "6a266567d 로컬 완료·미배포. Mac 독립 정적/합성 PASS, 독립 PG/공개 route 미실행. 점유 해제·미배포 색인 갱신. 실제 키 등록과 배포는 별도.",
-      "evidence": "msg_fcab37bd3dba / 9f964b30c / PLAN §5-1, §19 / runtime.ts / msg_32c1de029e48 / 59db0f002 / 6a266567d / msg_43d23e9c37eb / msg_11f18aace196 / msg_00b5b7c97baa / msg_d58f2cb4e164"
+      "next": "42eb973ea 인계·점유 해제 및 기존 미배포 색인 갱신 확인. 실제 키 등록과 배포는 별도.",
+      "evidence": "msg_fcab37bd3dba / 9f964b30c / PLAN §5-1, §19 / runtime.ts / msg_32c1de029e48 / 59db0f002 / 6a266567d / msg_43d23e9c37eb / msg_11f18aace196 / msg_00b5b7c97baa / msg_d58f2cb4e164 / msg_aae9f72b6eef / 42eb973ea"
     },
     {
       "task_id": "WS-LECTURE-DASHBOARD-LOCAL",
