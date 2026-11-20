@@ -17,11 +17,11 @@
       "task_id": "ECOM-ROLE-STATUS-20261121",
       "owner": "CC-ECOM-01",
       "reviewer": "CX-MASTER-01",
-      "status": "running",
-      "delivery": "role_document_self_started",
+      "status": "done",
+      "delivery": "role_document_update_accepted",
       "title": "이커머스 담당 상태 문서 갱신",
-      "next": "배포 이력과 알리 번역 미배포·A6 대조를 역할 문서에 반영. 고정 문서 결과 대기.",
-      "evidence": "msg_27044c12e014 / msg_bfbbfb38f712 / a6bffe1ab / docs/roles/ecommerce-image.md"
+      "next": "b89f6671e 역할 문서 한 파일 완료. 셀러 라벨 d385c07fd는 이미 로컬 수락. 미배포 목록과 프로그램 문서 누락만 기존 담당이 보완.",
+      "evidence": "msg_27044c12e014 / msg_bfbbfb38f712 / a6bffe1ab / docs/roles/ecommerce-image.md / msg_c9dbd670f0dc / b89f6671e / msg_4015f14e770d"
     },
     {
       "task_id": "WS-LECTURE-RELEASE-CANDIDATE-LOCAL",
@@ -323,7 +323,7 @@
       "delivery": "integrated",
       "title": "셀러 라벨 파일명·PDF 카드 순서 변경",
       "next": "로컬 후보 수락. 브라우저 드래그/URL 경계 및 운영 미검증, 배포 별도.",
-      "evidence": "msg_b597177fc30b / msg_12666f457a04 / msg_8fbc4ebf0cee / c0710fb14 / msg_0573c7a2b398 / msg_f3cb68a8d43d / msg_5fa588c14994 / msg_c64acd9686d4 / msg_d7d8ea9c0fbe / msg_b3b8c34240af / msg_d03c2780bd71 / msg_a2f98c94872d / msg_4ccb64219ec8",
+      "evidence": "msg_b597177fc30b / msg_12666f457a04 / msg_8fbc4ebf0cee / c0710fb14 / msg_0573c7a2b398 / msg_f3cb68a8d43d / msg_5fa588c14994 / msg_c64acd9686d4 / msg_d7d8ea9c0fbe / msg_b3b8c34240af / msg_d03c2780bd71 / msg_a2f98c94872d / msg_4ccb64219ec8 / msg_c9dbd670f0dc / msg_4015f14e770d",
       "sha": "d385c07fd",
       "reviewer": "CX-QA-01",
       "scopeRef": ".ai/FILE_OWNERSHIP.md",
