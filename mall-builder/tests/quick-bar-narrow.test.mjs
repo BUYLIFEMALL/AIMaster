@@ -30,8 +30,9 @@ async function load() {
   const link = put("link.mjs", `import { createElement } from "${R("react")}"; export default function Link({ href, children, ...r }) { return createElement("a", { href, ...r }, children); }`);
   const recent = put("recent.mjs", "export const getRecentProducts = () => []; export const removeRecentProduct = () => {}; export const clearRecentProducts = () => {};");
   const qb = put("quick-bar.mjs", tx(qbSrc).replace('from "next/link"', `from "${link}"`).replace('from "@/lib/recent-products"', `from "${recent}"`));
-  const frame = put("shop-frame.mjs", tx(frameSrc).replace('from "next/link"', `from "${link}"`).replace('from "./quick-bar"', `from "${qb}"`));
-  for (const f of [qb, frame]) assert.ok(!/from "(@\/|next\/|\.\/)/.test(readFileSync(new URL(f), "utf8")), "바꾸지 못한 import 없음");
+  const menu = put("mobile-shop-menu.mjs", tx(readFileSync(new URL("mobile-shop-menu.tsx", SHOP), "utf8")));
+  const frame = put("shop-frame.mjs", tx(frameSrc).replace('from "next/link"', `from "${link}"`).replace('from "./quick-bar"', `from "${qb}"`).replace('from "./mobile-shop-menu"', `from "${menu}"`));
+  for (const f of [qb, menu, frame]) assert.ok(!/from "(@\/|next\/|\.\/)/.test(readFileSync(new URL(f), "utf8")), "바꾸지 못한 import 없음");
   loaded = { qb: await import(qb), frame: await import(frame) };
   return loaded;
 }
@@ -128,7 +129,7 @@ test("편집기 미리보기(quickBar=false): 패널이 없으니 단추 없음 
   assert.match(layout, /\{showShop && <QuickBar /, "상점은 패널도 같은 조건(showShop)으로 그려짐");
 });
 
-async function mountBoth(initialWide = false) {
+async function mountBoth(initialWide = false, headerOptions = {}) {
   const { Window } = req("happy-dom");
   const win = new Window({ url: "http://localhost/" });
   for (const k of ["window", "document", "navigator", "HTMLElement", "Node", "Event", "MouseEvent", "KeyboardEvent", "CustomEvent"]) Object.defineProperty(globalThis, k, { value: k === "window" ? win : win[k], configurable: true, writable: true });
@@ -153,7 +154,7 @@ async function mountBoth(initialWide = false) {
   document.body.appendChild(host);
   const root = createRoot(host);
   await React.act(async () => root.render(React.createElement("div", null,
-    React.createElement(frame.ShopHeader, { base: "/s/s", storeName: "몰", header: header(), categories: [{ id: "c1", name: "가전" }], showShop: true, right: null }),
+    React.createElement(frame.ShopHeader, { base: "/s/s", storeName: "몰", header: header(), categories: [{ id: "c1", name: "가전" }], showShop: true, right: null, ...headerOptions }),
     React.createElement("main", null, React.createElement("a", { href: "/s/s/p/1" }, "상품")),
     React.createElement(qb.default, { slug: "s", base: "/s/s", cartCount: 0 }))));
   const act = (fn) => React.act(async () => fn());
@@ -166,6 +167,45 @@ async function mountBoth(initialWide = false) {
   });
   return { win, host, act, $, resize, close: () => win.happyDOM.close() };
 }
+
+test("운영사 모바일 하위 메뉴: 별도 상위 링크, 스크롤 밖 패널, 전환과 Esc 포커스 복귀", async () => {
+  const menu = [
+    { label: "안내", link: "/s/s/faq", children: [{ label: "배송", link: "/s/s/delivery" }] },
+    { label: "자료", link: "", children: [{ label: "자료실", link: "https://example.test/docs" }] },
+    { label: "문의", link: "/s/s/contact", children: [] },
+  ];
+  const h = await mountBoth(false, { header: header({ menu }), quickBar: false });
+  try {
+    const nav = h.$("[data-shop-menu]");
+    const buttons = [...nav.querySelectorAll("button")];
+    assert.deepEqual(buttons.map((button) => button.getAttribute("aria-label")), ["안내 하위 메뉴", "자료 하위 메뉴"]);
+    assert.ok(buttons.every((button) => cls(button).includes("md:hidden")));
+    assert.equal(nav.querySelector('a[href="/s/s/faq"]').textContent, "안내");
+    assert.equal(nav.querySelector('a[href="/s/s/contact"]').textContent, "문의");
+    assert.equal(nav.querySelector('a[href="/s/s/delivery"]').closest("ul").classList.contains("max-md:hidden"), true);
+    assert.equal(h.$('[data-quickbar="opener"]'), null, "미리보기에서 빠른 메뉴 버튼만 숨김");
+
+    const panel = h.win.document.getElementById(buttons[0].getAttribute("aria-controls"));
+    assert.ok(panel.hidden && !nav.contains(panel), "닫힌 패널은 스크롤 영역 밖에 있음");
+    await h.act(() => buttons[0].click());
+    assert.equal(panel.hidden, false);
+    assert.equal(buttons[0].getAttribute("aria-expanded"), "true");
+    assert.equal(h.win.document.activeElement, panel.querySelector('a[href="/s/s/delivery"]'));
+
+    await h.act(() => buttons[1].click());
+    assert.deepEqual(buttons.map((button) => button.getAttribute("aria-expanded")), ["false", "true"]);
+    assert.equal(panel.querySelector('a[href="/s/s/delivery"]'), null);
+    const external = panel.querySelector('a[href="https://example.test/docs"]');
+    assert.equal(external.getAttribute("rel"), "noopener noreferrer");
+    assert.equal(h.win.document.activeElement, external);
+    await h.act(() => external.dispatchEvent(new h.win.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+    assert.equal(panel.hidden, true);
+    assert.equal(buttons[1].getAttribute("aria-expanded"), "false");
+    assert.equal(h.win.document.activeElement, buttons[1]);
+  } finally {
+    await h.close();
+  }
+});
 
 test("헤더 빠른 메뉴 흐름: 단추 → 열림(단추 닫기/true, 패널 보임, 포커스 패널 닫기) → 패널 닫기 → 닫힘·포커스 단추 복귀 → 다시 열고 Esc → 닫힘·포커스 단추", async () => {
   const h = await mountBoth();

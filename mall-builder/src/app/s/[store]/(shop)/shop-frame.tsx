@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { BusinessInfo } from "@/lib/businessInfo";
 import type { FooterDesign, HeaderDesign, MenuLink } from "@/lib/builder/frame";
 import { QuickBarOpener } from "./quick-bar";
+import { ShopMenuRow } from "./mobile-shop-menu";
 
 // 1안 106. 네오 모던 B2B 커머스 & 셀렉트 큐레이션 스튜디오 스타일 유저 화면 틀(띠·헤더·바닥글)
 // 데이터만 받아 그린다 — 유저 화면 틀(layout.tsx)과 디자인 편집기 미리보기가 같이 쓴다(디자인 빌더 D3).
@@ -91,41 +92,36 @@ export function ShopHeader({ base, storeName, header, categories, showShop, righ
         </nav>
       </div>
 
-      {/* 카테고리 + 운영사 메뉴(2단까지 — 큰 화면은 마우스를 올리면 아래 메뉴, 휴대폰은 윗 메뉴만).
+      {/* 카테고리 + 운영사 메뉴(2단까지).
           1379px 이하는 줄 오른쪽 끝의 빠른 메뉴 단추로 연다.
           카테고리·메뉴가 없는 상점은 1379px 이하에서만 단추 한 개짜리 줄 */}
       {showShop && (cats.length > 0 || header.menu.length > 0) ? (
-        <div className="flex items-center border-t border-slate-100 bg-white">
-          <nav className={`mx-auto flex min-w-0 max-w-6xl flex-1 items-center gap-1 overflow-x-auto px-4 py-1.5 text-sm font-medium text-slate-600 scrollbar-none md:overflow-visible sm:px-6${quickBar ? " max-md:pr-2" : ""}`} data-shop-menu>
-            {header.show_categories && (
-              <Link href={base} className="shrink-0 rounded-md px-3 py-1.5 text-slate-800 hover:bg-slate-100 hover:text-blue-600 transition-colors">
-                전체
-              </Link>
-            )}
-            {cats.map((c) => (
-              <Link key={c.id} href={`${base}/c/${c.id}`} className={navCls}>
-                {c.name}
-              </Link>
-            ))}
-            {header.menu.map((m, i) =>
-              m.children.length ? (
-                <div key={i} className="group relative shrink-0">
-                  <NavLink item={m} className={`${navCls} inline-flex items-center gap-1`} />
-                  <ul className="invisible absolute left-0 top-full z-50 min-w-40 rounded-xl border border-slate-200 bg-white py-1.5 opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100 max-md:hidden">
-                    {m.children.map((c, j) => (
-                      <li key={j}>
-                        <NavLink item={c} className="block whitespace-nowrap px-4 py-2 text-slate-700 hover:bg-slate-50 hover:text-blue-600" />
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : (
-                <NavLink key={i} item={m} className={navCls} />
-              ),
-            )}
-          </nav>
-          {quickBar && <QuickBarOpener />}
-        </div>
+        <ShopMenuRow
+          navClassName={`mx-auto flex min-w-0 max-w-6xl flex-1 items-center gap-1 overflow-x-auto px-4 py-1.5 text-sm font-medium text-slate-600 scrollbar-none md:overflow-visible sm:px-6${quickBar ? " max-md:pr-2" : ""}`}
+          categories={(
+            <>
+              {header.show_categories && (
+                <Link href={base} className="shrink-0 rounded-md px-3 py-1.5 text-slate-800 hover:bg-slate-100 hover:text-blue-600 transition-colors">
+                  전체
+                </Link>
+              )}
+              {cats.map((c) => (
+                <Link key={c.id} href={`${base}/c/${c.id}`} className={navCls}>
+                  {c.name}
+                </Link>
+              ))}
+            </>
+          )}
+          items={header.menu.map((item) => ({
+            label: item.label,
+            linked: Boolean(item.link),
+            parent: <NavLink item={item} className={item.children.length ? `${navCls} inline-flex items-center gap-1` : navCls} />,
+            links: item.children.map((child) => (
+              <NavLink item={child} className="block px-4 py-2 text-slate-700 hover:bg-slate-50 hover:text-blue-600 max-md:[overflow-wrap:anywhere] md:whitespace-nowrap" />
+            )),
+          }))}
+          quickBar={quickBar && <QuickBarOpener />}
+        />
       ) : (
         showShop && quickBar && (
           <div className="flex justify-end border-t border-slate-100 bg-white min-[86.25rem]:hidden">
