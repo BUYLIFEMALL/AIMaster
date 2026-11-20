@@ -73,6 +73,7 @@ export function LectureImport({ file, header, spaceId, existingTableId, onCancel
         const res = await api<LectureJudged>('previewLectureImport', request);
         setPreview(res);
         setPreviewSig(currentSig);
+        setNow(Date.now()); // 받은 표식의 만료를 바로 판단한다(5초 갱신을 기다리지 않게)
       } catch (e: any) {
         setPreview(null);
         setPreviewSig(null);
