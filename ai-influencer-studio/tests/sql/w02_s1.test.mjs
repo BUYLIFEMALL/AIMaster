@@ -337,23 +337,74 @@ test("C1/C11b 판정표(비용 0·충돌 1): released가 주사유(의도 부재
   assert.equal(q(`select count(*) from public.aif_invoice_lines where account = '${acct}' and outcome = 'bound_conflict' and step_id is not null;`), "6");
 });
 
-test("0쓰기 거절: 귀속 회원의 예산 상한 행 없음 BUDGET_LIMIT_MISSING / 예약 행 없음 COST_ENTRY_MISSING / 회원 실행 정책 행 없음 MEMBER_STATE_MISSING — 원장·충돌·비용 0, 재시도 가능", SKIP, () => {
+// 잠금 행·원장·충돌·비용 전체 스냅샷(A2: 거절 0쓰기를 잠금 행까지 단언)
+const snap = () => q(`select (select count(*) from public.aif_billing_bind_locks) || '|' || coalesce((select md5(string_agg(provider || '/' || account || '/' || created_at, ',' order by provider, account)) from public.aif_billing_bind_locks), '-')
+  || '|' || (select count(*) from public.aif_invoice_lines) || '|' || (select count(*) from public.aif_cost_conflicts)
+  || '|' || coalesce((select md5(string_agg(id::text || cost_status || amount::text || coalesce(release_reason, '-'), ',' order by id)) from public.aif_budget_entries), '-');`);
+const lockRows = (acct) => q(`select count(*) from public.aif_billing_bind_locks where provider = 'synth' and account = '${acct}';`);
+// 세 누락 분기: 회원 정책 행·예산 상한 행·예약 행을 지워 신규 수렴 분기에서 거절되게 만든다
+const breakFor = {
+  MEMBER_STATE_MISSING: (m) => q(`delete from public.aif_member_exec_state where user_id = '${m}';`),
+  BUDGET_LIMIT_MISSING: (m) => q(`delete from public.aif_budget_limits where user_id = '${m}';`),
+  COST_ENTRY_MISSING: (m, c) => q(`delete from public.aif_budget_entries where step_id = '${c.step}';`),
+};
+
+test("0쓰기 거절(A2): 세 누락 분기 각각 — 처음 보는 계정이면 잠금 행도 0개로 남고, 이미 있던 잠금 행은 그대로 — 잠금 행·원장·충돌·비용 스냅샷 불변, 재시도 가능", SKIP, () => {
+  for (const [code, brk] of Object.entries(breakFor)) {
+    for (const existing of [false, true]) {
+      const { id: m, acct } = newMember(); const c = startedStep(m);
+      if (existing) q(`insert into public.aif_billing_bind_locks (provider, account) values ('synth', '${acct}');`);
+      brk(m, c);
+      const before = snap();
+      assert.equal(recon(acct, `Z-${code}`, sig(c.rk)).code, code, `${code} existing=${existing}`);
+      assert.equal(snap(), before, `${code} existing=${existing}`);
+      assert.equal(lockRows(acct), existing ? "1" : "0", `${code} existing=${existing}`);
+    }
+  }
+  // 누락을 고치면 같은 항목이 정상 처리(거절이 아무것도 남기지 않았음)
   const { id: m, acct } = newMember(); const c = startedStep(m);
   q(`delete from public.aif_budget_limits where user_id = '${m}';`);
-  const before = ledger();
-  assert.equal(recon(acct, "Z-1", sig(c.rk)).code, "BUDGET_LIMIT_MISSING");
-  assert.equal(ledger(), before); assert.match(entry(c.step), /^reserved:/);
+  assert.equal(recon(acct, "Z-R", sig(c.rk)).code, "BUDGET_LIMIT_MISSING"); assert.equal(lockRows(acct), "0");
   q(`insert into public.aif_budget_limits (user_id, currency, daily_limit, time_zone) values ('${m}', 'XTS', 1000, 'Etc/UTC');`);
-  const d = startedStep(m);
-  q(`delete from public.aif_budget_entries where step_id = '${d.step}';`);
-  assert.equal(recon(acct, "Z-2", sig(d.rk)).code, "COST_ENTRY_MISSING");
-  assert.equal(ledger(), before);
-  assert.equal(recon(acct, "Z-1", sig(c.rk)).outcome, "applied");
-  const { id: m2, acct: acct2 } = newMember(); const e = startedStep(m2);
-  q(`delete from public.aif_member_exec_state where user_id = '${m2}';`);
-  const b2 = ledger();
-  assert.equal(recon(acct2, "Z-3", sig(e.rk)).code, "MEMBER_STATE_MISSING");
-  assert.equal(ledger(), b2);
+  assert.equal(recon(acct, "Z-R", sig(c.rk)).outcome, "applied"); assert.equal(lockRows(acct), "1");
+});
+
+test("두 연결 0쓰기 거절(A2): 정상 처리가 새 계정 잠금 행을 만드는 중이면 거절 호출은 그 행을 기다린 뒤 0쓰기 / 거절 호출이 먼저 끝나 열린 채여도 정상 처리는 기다리지 않음 — 잠금 행 1", SKIP, async () => {
+  for (const code of Object.keys(breakFor)) {
+    // 정상 처리 먼저(커밋 직전 대기) → 거절 호출이 그 잠금 행 삽입을 기다림
+    const { id: m } = newMember({ account: `tmp-${code}-1` }); const ok1 = startedStep(m), bad1 = startedStep(m);
+    const acct = `race-${ok1.step.slice(-8)}`;
+    q(`insert into public.aif_billing_accounts (provider, account, user_id) values ('synth', '${acct}', '${m}');`);
+    if (code === "COST_ENTRY_MISSING") breakFor[code](m, bad1);
+    const r = await gatedRace({ aSql: reconSql(acct, "RA-1", sig(ok1.rk)), bSql: reconSql(acct, "RA-2", sig(bad1.rk)) });
+    assert.equal(firstJson(r.a.out).outcome, "applied");
+    if (code === "COST_ENTRY_MISSING") { assert.equal(firstJson(r.b.out).code, code); assert.equal(r.final, r.afterA); }
+    assert.equal(lockRows(acct), "1");
+    if (code !== "COST_ENTRY_MISSING") {
+      // 회원 단위 누락: 정상 처리가 끝난 뒤 누락시키고, 같은 계정(잠금 행 있음)에서 거절 0쓰기
+      breakFor[code](m, bad1);
+      const before = snap();
+      assert.equal(recon(acct, "RA-3", sig(bad1.rk)).code, code); assert.equal(snap(), before);
+    }
+    // 거절 호출 먼저(같은 새 계정, 거절 뒤 트랜잭션을 연 채 대기) → 같은 계정의 다음 호출은 잠금 행에서 기다리지 않음
+    const { id: m2 } = newMember({ account: `tmp-${code}-2` }); const ok2 = startedStep(m2), bad2 = startedStep(m2);
+    const acct2 = `rev-${ok2.step.slice(-8)}`;
+    q(`insert into public.aif_billing_accounts (provider, account, user_id) values ('synth', '${acct2}', '${m2}');`);
+    breakFor[code](m2, bad2);
+    const g = `rev${++gateSeq}`;
+    const a = session(`set application_name = 's1_a';\nset role service_role;\nbegin;\n${reconSql(acct2, "RV-1", sig(bad2.rk))}\n${waitGate(g, "qa_wait_a")}\ncommit;`);
+    await poll(`select count(*) from pg_stat_activity where datname = '${DB}' and application_name = 's1_a' and query like '%qa_wait_a%';`, (v) => v === "1", "거절 호출 관문 도착");
+    assert.equal(lockRows(acct2), "0");
+    const t0 = Date.now();
+    const second = recon(acct2, "RV-2", sig(ok2.rk));
+    assert.ok(Date.now() - t0 < 3000, "두 번째 호출이 거절 호출의 잠금 행을 기다렸습니다");
+    if (code === "COST_ENTRY_MISSING") { assert.equal(second.outcome, "applied"); assert.equal(lockRows(acct2), "1"); }
+    else { assert.equal(second.code, code); assert.equal(lockRows(acct2), "0"); }
+    q(`insert into public.qa_gate (name) values ('${g}');`);
+    const ra = await a; assert.equal(ra.ok, true, ra.err); assert.equal(firstJson(ra.out).code, code);
+    assert.equal(lockRows(acct2), code === "COST_ENTRY_MISSING" ? "1" : "0");
+    assert.equal(q(`select count(*) from public.aif_invoice_lines where account = '${acct2}' and line_no = 'RV-1';`), "0");
+  }
 });
 
 test("원자성: 예약 행 갱신·충돌 기록 삽입 실패 주입 → 원장·충돌·비용 전부 그대로, 실패 제거 뒤 정상", SKIP, () => {
@@ -505,6 +556,49 @@ test("두 연결 C9b — 대기 중 두 번째 후보: 같은 값이 다른 시�
   assert.deepEqual(p.held, { member: true, job: true });
   const r = firstJson(p.b.out); assert.equal(r.reason, "split"); driftChecks(r, c, "SP-1");
   assert.match(entry(y.step), /^reserved:/);
+});
+
+// 선행 읽기 뒤 바뀜: X가 작업 행을 쥔 채 관문에서 대기 → B는 선행 해석(시도·작업·고정 키 캡처)·회원 잠금 뒤 작업 행에서 막힘(명시적 대기 근거)
+// → 관문 통과 뒤 X가 changeSql을 실행하고 커밋 → B가 이어서 잠금 행 뒤 재해석·잠근 행 대조
+async function changeAfterPreRead({ job, changeSql, bSql, member }) {
+  const g = `cx${++gateSeq}`;
+  const x = session(`set application_name = 's1_x';\nbegin;\nselect 1 from public.aif_jobs where id = '${job}' for update;\n${waitGate(g, "qa_wait_x")}\n${changeSql}\ncommit;`);
+  await poll(`select count(*) from pg_stat_activity where datname = '${DB}' and application_name = 's1_x' and query like '%qa_wait_x%';`, (v) => v === "1", "X 관문 도착");
+  const b = session(`set application_name = 's1_b';\nset role service_role;\n${bSql}`);
+  await poll(`select count(*) from pg_stat_activity b, pg_stat_activity x where b.datname = '${DB}' and x.datname = '${DB}'
+      and b.application_name = 's1_b' and x.application_name = 's1_x' and b.wait_event_type = 'Lock' and x.pid = any(pg_blocking_pids(b.pid));`, (v) => v === "1", "B가 X의 작업 행에서 막힘");
+  const memberHeld = !run(`begin;\nselect 1 from public.aif_member_exec_state where user_id = '${member}' for update nowait;\nrollback;`).ok;
+  q(`insert into public.qa_gate (name) values ('${g}');`);
+  const rx = await x, rb = await b;
+  assert.equal(rx.ok, true, rx.err); assert.equal(rb.ok, true, rb.err);
+  return { memberHeld, b: rb };
+}
+
+test("두 연결 C9b(A2) — 대역 신호만으로 귀속, 선행 읽기 뒤 고정 키 변경: 작업 행 대기 뒤 최신 키 ≠ 캡처 키 → ambiguous(drift)·귀속·비용 0", SKIP, async () => {
+  const { id: m, acct } = newMember(); const c = startedStep(m);
+  q(`insert into public.aif_w02_s1_signal_standin (provider, account, kind, value, step_id, attempt) values ('synth', '${acct}', 'provider_request_id', 'pk-${c.step}', '${c.step}', 1);`);
+  const r = await changeAfterPreRead({ job: c.job, member: m,
+    changeSql: `update public.aif_job_steps set request_key = 'rk-moved-${c.step}' where id = '${c.step}';`,
+    bSql: reconSql(acct, "SK-1", JSON.stringify([{ kind: "provider_request_id", value: `pk-${c.step}` }])) });
+  assert.equal(r.memberHeld, true);
+  const out = firstJson(r.b.out); assert.equal(out.reason, "drift"); driftChecks(out, c, "SK-1");
+  // 대조: 변경 없이 같은 대역 신호면 applied(대역 귀속 자체는 유효)
+  const d = startedStep(m);
+  q(`insert into public.aif_w02_s1_signal_standin (provider, account, kind, value, step_id, attempt) values ('synth', '${acct}', 'provider_request_id', 'pk-${d.step}', '${d.step}', 1);`);
+  assert.equal(recon(acct, "SK-2", JSON.stringify([{ kind: "provider_request_id", value: `pk-${d.step}` }])).outcome, "applied");
+});
+
+test("두 연결 C9b(A2) — 예상 작업·단계 잠금 실패: 선행 읽기 뒤 작업 행이 사라짐 → 회원 정책 누락 거절이 아니라 귀속 없이 ambiguous(drift)·충돌 1", SKIP, async () => {
+  const { id: m, acct } = newMember(); const c = startedStep(m);
+  q(`insert into public.aif_w02_s1_signal_standin (provider, account, kind, value, step_id, attempt) values ('synth', '${acct}', 'provider_request_id', 'pj-${c.step}', '${c.step}', 1);`);
+  const r = await changeAfterPreRead({ job: c.job, member: m,
+    changeSql: `delete from public.aif_jobs where id = '${c.job}';`,
+    bSql: reconSql(acct, "SJ-1", JSON.stringify([{ kind: "provider_request_id", value: `pj-${c.step}` }])) });
+  assert.equal(r.memberHeld, true);
+  const out = firstJson(r.b.out);
+  assert.equal(out.ok, true); assert.equal(out.outcome, "ambiguous"); assert.equal(out.reason, "drift"); assert.equal(out.step_id, undefined);
+  assert.equal(q(`select count(*) from public.aif_invoice_lines where line_no = 'SJ-1' and user_id is null and step_id is null;`), "1");
+  assert.equal(q(`select count(*) from public.aif_cost_conflicts where line_no = 'SJ-1' and kind = 'ambiguous' and reason = 'drift';`), "1");
 });
 
 test("두 연결 C9b/I13 — 대기 중 매핑 생김: 잠그기 전엔 미해결(회원 잠금 없음) → 결합 잠금 행 뒤 한 시도로 수렴해도 역순 잠금 없이 ambiguous(drift) 기록, 다시 불러도 재개 0(재전달)", SKIP, async () => {

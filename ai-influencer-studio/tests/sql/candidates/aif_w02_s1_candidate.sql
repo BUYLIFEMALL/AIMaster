@@ -15,6 +15,11 @@
 --   회원 실행 정책 행·상한 행·예약 행 누락은 신규 수렴 분기에서만 0쓰기 거절.
 -- 기존 원장 행: 결합 잠금 행 뒤 FOR UPDATE, 재전달 0쓰기 / 결합·내용 변경 충돌 1건(근거 보존) — 지금 정책·상한·예약 상태와 무관, 자동 재개 0(I13).
 -- 잠금: (수렴) 회원 share → 작업 update → 단계 share → 결합 잠금 행 → 원장 행 → 상한 update → 예약 행 update / (그 밖) 결합 잠금 행 → 원장 행.
+-- A2(Mac msg_6db3d7975b9b, Master msg_689588324682):
+--   (1) 결합 잠금 행 생성부터 판정까지를 하위 트랜잭션 블록으로 감싸, 신규 수렴 분기의 누락 거절(MEMBER_STATE_MISSING·BUDGET_LIMIT_MISSING·COST_ENTRY_MISSING)은
+--       sqlstate AIF01로 블록을 되돌린다 → 처음 보는 계정의 잠금 행까지 0쓰기. 이미 있던 잠금 행은 그대로(충돌 무시 삽입), 기존 원장 재전달·충돌은 블록 안에서 정상 커밋.
+--   (2) 후보를 정하는 같은 읽기에서 시도·작업·고정 키를 함께 담고, 잠금 행 뒤 최신 해석과 잠근 행을 그 값과 대조. 회원 정책 누락(후보 그대로)은 0쓰기 거절,
+--       예상한 작업·단계 행을 못 잠갔거나 잠근 행이 담아 둔 값과 다르면 귀속 없이 ambiguous(drift)·충돌 1·비용 0.
 
 do $$
 declare b record; v_n integer; v_oid oid; v_md5 text; v_owner text; v_acl text;
@@ -236,7 +241,7 @@ revoke all on function public.aif_w02_s1_row_immutable() from public, anon, auth
 create function public.aif_w02_resolve_invoice_signals(p_provider text, p_account text, p_norm jsonb) returns jsonb
 language plpgsql set search_path = pg_catalog, pg_temp as $$
 declare v_member uuid; v_unresolved boolean := false; v_invalid boolean := false; v_targets jsonb := '[]'::jsonb; e jsonb;
-  v_id uuid; v_attempt integer; sd public.aif_w02_s1_signal_standin;
+  v_id uuid; v_attempt integer; v_job uuid; v_key text; sd public.aif_w02_s1_signal_standin;
 begin
   select user_id into v_member from public.aif_billing_accounts where provider = p_provider and account = p_account;
   for e in select value from jsonb_array_elements(p_norm) loop
@@ -244,14 +249,15 @@ begin
     select * into sd from public.aif_w02_s1_signal_standin where provider = p_provider and account = p_account and kind = e->>'kind' and value = e->>'value';
     if sd.step_id is not null and sd.invalidated_at is not null then v_invalid := true; continue; end if;
     if v_member is null then v_unresolved := true; continue; end if;
+    -- 후보를 정하는 같은 읽기에서 시도·작업·고정 키를 함께 담는다(A2) — 잠근 뒤 이 값과 최신 값을 대조
     if sd.step_id is not null then
-      select id, attempt into v_id, v_attempt from public.aif_job_steps where id = sd.step_id and attempt = sd.attempt and user_id = v_member;
+      select id, attempt, job_id, request_key into v_id, v_attempt, v_job, v_key from public.aif_job_steps where id = sd.step_id and attempt = sd.attempt and user_id = v_member;
     elsif e->>'kind' = 'request_key' then
-      select id, attempt into v_id, v_attempt from public.aif_job_steps where request_key = e->>'value' and user_id = v_member;
+      select id, attempt, job_id, request_key into v_id, v_attempt, v_job, v_key from public.aif_job_steps where request_key = e->>'value' and user_id = v_member;
     end if;
     if v_id is null then v_unresolved := true;
     elsif not v_targets @> jsonb_build_array(jsonb_build_object('s', v_id, 'a', v_attempt)) then
-      v_targets := v_targets || jsonb_build_array(jsonb_build_object('s', v_id, 'a', v_attempt));
+      v_targets := v_targets || jsonb_build_array(jsonb_build_object('s', v_id, 'a', v_attempt, 'j', v_job, 'k', v_key));
     end if;
   end loop;
   return jsonb_build_object('member', v_member, 'unresolved', v_unresolved, 'invalidated', v_invalid, 'targets', v_targets);
@@ -294,7 +300,7 @@ begin
   v_pre := public.aif_w02_resolve_invoice_signals(p_provider, p_account, v_norm);
   if not (v_pre->>'unresolved')::boolean and not (v_pre->>'invalidated')::boolean and jsonb_array_length(v_pre->'targets') = 1 then
     c_member := (v_pre->>'member')::uuid; c_step := (v_pre->'targets'->0->>'s')::uuid; c_attempt := (v_pre->'targets'->0->>'a')::integer;
-    select job_id, request_key into c_job, c_key from public.aif_job_steps where id = c_step;
+    c_job := (v_pre->'targets'->0->>'j')::uuid; c_key := v_pre->'targets'->0->>'k';
     select * into m from public.aif_member_exec_state where user_id = c_member for share;
     v_member_ok := found;
     if v_member_ok then
@@ -305,6 +311,8 @@ begin
   end if;
 
   -- 2) 공급자·청구 계정 결합 잠금 행 → 3) 기존 원장 행 잠금
+  -- A2: 신규 수렴 분기의 누락 거절(회원 정책·상한·예약)은 이 블록(하위 트랜잭션)을 되돌려 첫 계정의 잠금 행 생성까지 0쓰기로 만든다.
+  begin
   insert into public.aif_billing_bind_locks (provider, account) values (p_provider, p_account) on conflict (provider, account) do nothing;
   perform 1 from public.aif_billing_bind_locks where provider = p_provider and account = p_account for update;
   select * into l from public.aif_invoice_lines where provider = p_provider and account = p_account and line_no = p_line_no for update;
@@ -337,16 +345,23 @@ begin
   elsif (v_post->>'unresolved')::boolean then
     v_outcome := 'ambiguous'; v_reason := case when c_step is not null then 'drift' else 'unresolved' end;
   elsif c_step is null or (v_post->'targets'->0->>'s')::uuid is distinct from c_step or (v_post->'targets'->0->>'a')::integer is distinct from c_attempt
-     or (v_post->>'member')::uuid is distinct from c_member
-     or (v_locked and (j.user_id <> c_member or s.user_id <> c_member or s.job_id <> j.id or s.attempt <> c_attempt or s.request_key is distinct from c_key)) then
+     or (v_post->'targets'->0->>'j')::uuid is distinct from c_job or (v_post->'targets'->0->>'k') is distinct from c_key
+     or (v_post->>'member')::uuid is distinct from c_member then
+    -- 선행 해석(같은 읽기의 시도·작업·고정 키)과 잠금 뒤 최신 해석이 다름
+    v_outcome := 'ambiguous'; v_reason := 'drift';
+  elsif not v_member_ok then
+    -- 회원 정책 누락(후보는 그대로): 0쓰기 거절 — 블록을 되돌려 잠금 행 생성도 취소
+    raise exception using errcode = 'AIF01', message = 'MEMBER_STATE_MISSING';
+  elsif not v_locked or j.id is distinct from c_job or j.user_id is distinct from c_member or s.user_id is distinct from c_member
+     or s.job_id is distinct from c_job or s.attempt is distinct from c_attempt or s.request_key is distinct from c_key then
+    -- 예상한 작업·단계 행을 잠그지 못했거나 잠근 행이 담아 둔 값과 다름 → 귀속 없이 drift
     v_outcome := 'ambiguous'; v_reason := 'drift';
   else
     x_member := c_member; x_step := c_step; x_attempt := c_attempt;
-    if not v_member_ok then return jsonb_build_object('ok', false, 'code', 'MEMBER_STATE_MISSING'); end if;
     perform 1 from public.aif_budget_limits where user_id = x_member for update;
-    if not found then return jsonb_build_object('ok', false, 'code', 'BUDGET_LIMIT_MISSING'); end if;
+    if not found then raise exception using errcode = 'AIF01', message = 'BUDGET_LIMIT_MISSING'; end if;
     select * into be from public.aif_budget_entries where step_id = x_step and attempt = x_attempt for update;
-    if be.id is null then return jsonb_build_object('ok', false, 'code', 'COST_ENTRY_MISSING'); end if;
+    if be.id is null then raise exception using errcode = 'AIF01', message = 'COST_ENTRY_MISSING'; end if;
     v_intent_absent := s.submit_intent_at is null;
     -- C1 우선: released가 주사유, 의도 부재는 보조 근거. released가 아닌 의도 부재 = C11b no_intent.
     if be.cost_status = 'released' then v_reason := 'released';
@@ -383,6 +398,9 @@ begin
   end if;
   return jsonb_build_object('ok', true, 'replay', false, 'outcome', v_outcome, 'reason', v_reason)
     || case when v_outcome in ('bound_conflict', 'applied') then jsonb_build_object('step_id', x_step, 'attempt', x_attempt) else '{}'::jsonb end;
+  exception when sqlstate 'AIF01' then
+    return jsonb_build_object('ok', false, 'code', sqlerrm);
+  end;
 end $$;
 revoke all on function public.aif_w02_reconcile_invoice_line(text, text, text, jsonb, text, numeric, text) from public, anon, authenticated;
 grant execute on function public.aif_w02_reconcile_invoice_line(text, text, text, jsonb, text, numeric, text) to service_role;
