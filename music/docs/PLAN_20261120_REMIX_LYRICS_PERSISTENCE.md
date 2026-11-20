@@ -617,3 +617,8 @@ alter table public.music_track_remix_variants
 - 표본 `remix-lyrics-compat-mock-20261120.json` 34→46: 응답마다 실제 상태값을 붙이고 기대값 10개 정정(C02~C04·C21·C23·C32 42703 → error, C19·C27 → error, C18·C29 → uncertain), 새 C35~C46(재시도 확정 거절·status 0·503+PGRST204·재시도 504/500/상태 불명, 계약 밖 칸·필수 칸 없음, 2xx+오류·429·상태 불명·4xx+오류 없음).
 - 흐름 대역 시험 `tests/remixSaveUncertain.test.mjs`(실측 실행기와 분리, 기본 npm test): 첫/두 번째 불확실 9경우 모두 insert 수 1/2(세 번째 없음)·완료/실패 덮기 0·잠금 해제 0·승격 뒤 DB 쓰기 0·영속 표시 유지, 대조 3경우(확정 거절은 실패 덮기 1, 호환 성공은 완료 1·연장 허용, 재시도 확정 거절은 retry_failed).
 - 검사: music 180+11 종료 0, tsc 0, eslint 0, 로컬 PostgREST 실측 실행기 7/7(구형 insert 실제 400/PGRST204 → 재시도 201), 컨테이너 6→6. 운영·Lab·실호출·배포 0.
+
+## 출처 불명 insert 응답 보완 (2026-11-20, Master `msg_76c84f1c293d`, Mac `msg_3c4b59a30bad`)
+- 확정 거절은 근거 있는 (status, code) 조합만: `INSERT_CONFIRMED_REJECTIONS` = 잠금 공용 `CONFIRMED_REJECTIONS`(PostgREST v12 errors.rst 근거)에서 insert와 무관한 404/42883만 뺀 7조합(403·401/42501, 409/23503·23505, 404/42P01, 400/PGRST204·42703). 로컬 실측 근거: insert 400/PGRST204·409/23505, 갱신 403·401/42501, 거르기 400/42703.
+- 목록 밖(400/EDGE1·404/PGRST999·400/XX999, 코드와 상태가 어긋난 404/PGRST204·400/42501 등)은 첫 insert = `uncertain`, 두 번째 = `retry_uncertain` → 영속 표시 보존, 실패 덮기·잠금 해제·연장 0. 400/PGRST204 호환 재시도 조건은 그대로.
+- 표본 46→56(C33 정정, C47~C56: 출처 불명 첫/두 번째, 404/42883, 조합 불일치, 확정 거절 대조 409/23503·재시도 401/42501·409/23505), 흐름 대역 13→17 + 공용 목록 일치 계약 시험. music 195+11, tsc 0, eslint 0, 로컬 실측 7/7.

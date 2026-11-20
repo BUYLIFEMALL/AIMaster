@@ -4,8 +4,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { runRemixSave, insertingValue } from "../lib/remixSaveLock.ts";
-import { makeRemixCas } from "../lib/remixSaveLockDb.ts";
-import { insertRemixVariantsWithFallback } from "../lib/remixVariantInsert.ts";
+import { makeRemixCas, CONFIRMED_REJECTIONS } from "../lib/remixSaveLockDb.ts";
+import { insertRemixVariantsWithFallback, INSERT_CONFIRMED_REJECTIONS, classifyInsertResponse } from "../lib/remixVariantInsert.ts";
 import { fakePgClient } from "./helpers/remixDoubles.mjs";
 
 const ONE = { data: [{ id: "R1" }], error: null, status: 200 };
@@ -46,6 +46,11 @@ const UNCERTAIN_CASES = [
   ["재시도 504", [{ error: P204, status: 400 }, { error: { code: "", message: "Gateway Timeout" }, status: 504 }], "retry_uncertain", 2],
   ["재시도 status 0", [{ error: P204, status: 400 }, { error: { code: "", message: "fetch failed" }, status: 0 }], "retry_uncertain", 2],
   ["재시도 상태 불명", [{ error: P204, status: 400 }, { error: null }], "retry_uncertain", 2],
+  // 출처 불명 조합(Master msg_76c84f1c293d, Mac msg_3c4b59a30bad)
+  ["첫 insert 400/EDGE1", [{ error: { code: "EDGE1", message: "edge" }, status: 400 }], "uncertain", 1],
+  ["첫 insert 404/PGRST999", [{ error: { code: "PGRST999", message: "edge" }, status: 404 }], "uncertain", 1],
+  ["재시도 400/EDGE1", [{ error: P204, status: 400 }, { error: { code: "EDGE1", message: "edge" }, status: 400 }], "retry_uncertain", 2],
+  ["재시도 404/PGRST999", [{ error: P204, status: 400 }, { error: { code: "PGRST999", message: "edge" }, status: 404 }], "retry_uncertain", 2],
 ];
 
 for (const [name, responses, outcome, inserts] of UNCERTAIN_CASES) {
@@ -86,4 +91,13 @@ test("대조 — 재시도도 확정 거절이면 retry_failed로 실패 덮기 
   assert.equal(result.insertOutcome, "retry_failed");
   assert.equal(ins.calls.length, 2);
   assert.equal(pg.calls[2].update.status, "failed");
+});
+
+test("계약 — insert 확정 거절 목록은 공용 CONFIRMED_REJECTIONS에서 404/42883만 뺀 것", () => {
+  const key = ([s, c]) => `${s}/${c}`;
+  assert.deepEqual(INSERT_CONFIRMED_REJECTIONS.map(key).sort(), CONFIRMED_REJECTIONS.map(key).filter((k) => k !== "404/42883").sort());
+  for (const [s, c] of INSERT_CONFIRMED_REJECTIONS) assert.equal(classifyInsertResponse({ error: { code: c, message: "x" }, status: s }), "rejected", `${s}/${c}`);
+  for (const [s, c] of [[400, "EDGE1"], [404, "PGRST999"], [404, "42883"], [404, "PGRST204"], [400, "42501"], [500, "23505"], [429, "PGRST204"]]) {
+    assert.equal(classifyInsertResponse({ error: { code: c, message: "x" }, status: s }), "uncertain", `${s}/${c}`);
+  }
 });

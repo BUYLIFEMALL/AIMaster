@@ -2,6 +2,8 @@
 // 순수 모듈: Supabase를 직접 부르지 않고 넘겨받은 insert 함수만 쓴다. 아직 어디에도 연결하지 않는다(remixSync·콜백 변경 없음).
 // 설계: docs/PLAN_20261120_REMIX_LYRICS_PERSISTENCE.md 부록 PHASE1-COMPAT-MOCK, 표본 docs/fixtures/remix-lyrics-compat-mock-20261120.json.
 
+import { CONFIRMED_REJECTIONS } from "./remixSaveLockDb";
+
 export const REMIX_LYRICS_COLUMNS = ["suno_task_id", "lyrics", "lyrics_status"] as const;
 export const REMIX_VARIANTS_TABLE = "music_track_remix_variants";
 
@@ -86,7 +88,7 @@ export function stripLyricsColumns<T extends Record<string, unknown>>(rows: T[])
 
 /**
  * insert 응답. Supabase JS(PostgREST 클라이언트)는 연결이 끊기면 예외 대신 `status: 0`과 빈 code를 돌려준다.
- * 분류는 classifyInsertResponse — 2xx+오류 없음만 성공, 4xx(408·429 제외)+오류 코드만 확정 거절, 그 밖(status 0·transportLost·상태 불명·5xx 등)은 모두 불확실.
+ * 분류는 classifyInsertResponse — 2xx+오류 없음만 성공, 근거 있는 (status, code) 조합만 확정 거절, 그 밖(status 0·transportLost·상태 불명·5xx·출처 불명 조합 등)은 모두 불확실.
  */
 export interface InsertResponse {
   error: DbErrorLike | null;
@@ -137,10 +139,23 @@ export function matchesLegacyContract(rows: Record<string, unknown>[]): boolean 
 }
 
 /**
- * insert 응답 분류(2026-11-20 Master msg_07df134a4319 P2). 「응답을 받았고 DB가 분명히 거절」만 확정 오류로 본다.
+ * insert 확정 거절로 인정하는 (status, code) — 잠금 쪽 공용 목록 CONFIRMED_REJECTIONS(PostgREST v12 errors.rst 근거)를 그대로 쓰되
+ * insert와 관계없는 404/42883(없는 함수)만 뺀다(2026-11-20 Master msg_76c84f1c293d).
+ * 근거: 로컬 실측(PostgREST v12.2.3) — insert 400/PGRST204·409/23505, 갱신 403·401/42501, 거르기 400/42703 / 문서 — 409/23503·404/42P01.
+ * 목록 밖(형식만 맞는 임의 코드 400/EDGE1·404/PGRST999·400/XX999 등)은 출처를 알 수 없어 불확실.
+ */
+export const INSERT_CONFIRMED_REJECTIONS: ReadonlyArray<readonly [number, string]> = CONFIRMED_REJECTIONS.filter(([s, c]) => !(s === 404 && c === "42883"));
+
+export function isConfirmedInsertRejection(status: number, code: unknown): boolean {
+  return typeof code === "string" && INSERT_CONFIRMED_REJECTIONS.some(([s, c]) => s === status && c === code);
+}
+
+/**
+ * insert 응답 분류(2026-11-20 Master msg_07df134a4319 P2·msg_76c84f1c293d). 「응답을 받았고 DB가 분명히 거절」만 확정 오류로 본다.
  * - ok: 2xx + 오류 없음
- * - rejected: 4xx(408·429 제외) + 오류 코드 있음 — 적용되지 않음
- * - uncertain: 예외·status 0·transportLost·상태 불명·5xx(503+PGRST204 포함)·408/429·2xx인데 오류·4xx인데 오류 없음 — 이미 저장됐을 수 있음
+ * - rejected: (status, error.code)가 INSERT_CONFIRMED_REJECTIONS에 있음 — 적용되지 않음
+ * - uncertain: 그 밖 전부 — 예외·status 0·transportLost·상태 불명·5xx(503+PGRST204 포함)·408/429·2xx인데 오류·4xx인데 오류 없음·
+ *   목록 밖 조합(400/EDGE1·404/PGRST999 등 출처 불명) — 이미 저장됐을 수 있음
  */
 export type InsertClass = "ok" | "rejected" | "uncertain";
 export function classifyInsertResponse(res: InsertResponse | null | undefined): InsertClass {
@@ -148,7 +163,7 @@ export function classifyInsertResponse(res: InsertResponse | null | undefined): 
   const st = res.status;
   if (typeof st !== "number" || !Number.isInteger(st) || st === 0) return "uncertain";
   if (st >= 200 && st < 300) return res.error ? "uncertain" : "ok";
-  if (st >= 400 && st < 500 && st !== 408 && st !== 429 && res.error && String(res.error.code ?? "") !== "") return "rejected";
+  if (res.error && isConfirmedInsertRejection(st, res.error.code ?? null)) return "rejected";
   return "uncertain";
 }
 

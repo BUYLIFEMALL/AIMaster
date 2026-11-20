@@ -25,7 +25,8 @@
   "transport": "응답 분류: 2xx+오류 없음=성공 / 4xx(408·429 제외)+오류 코드=확정 거절 / 그 밖(예외·status 0·transportLost·상태 불명·5xx·408·429·2xx+오류·4xx+오류 없음)=불확실. 503+PGRST204도 불확실·재시도 0, 재시도의 504는 retry_uncertain",
   "conflict": "message·details 둘 다 형식대로 해석되는데 칸이 다르거나 둘 다 적힌 표가 다르면 판정 불가 → 재시도 0",
   "resultLabels": "결과 error.code는 42703·PGRST204·42501·23505·42P01·other·none만, column은 이번 3칸 또는 null, table은 music_track_remix_variants 또는 null",
-  "statusNote": "2026-11-20 표본 응답에 실제 상태값을 붙임(성공 201, 42703·PGRST204 400, 42501 403, 23505 409, 42P01 404) — 상태 불명은 불확실로 보기 때문"
+  "statusNote": "2026-11-20 표본 응답에 실제 상태값을 붙임(성공 201, 42703·PGRST204 400, 42501 403, 23505 409, 42P01 404) — 상태 불명은 불확실로 보기 때문",
+  "confirmedRejections": "확정 거절 = (status, code)가 INSERT_CONFIRMED_REJECTIONS(공용 CONFIRMED_REJECTIONS에서 404/42883만 뺌: 403·401/42501, 409/23503·23505, 404/42P01, 400/PGRST204·42703)일 때만. 목록 밖(400/EDGE1·404/PGRST999·400/XX999·조합 불일치)은 첫·두 번째 모두 불확실"
  },
  "_undecided": [
   "공용 Suno 클라이언트(suno-api-client) 사본 동기화 시점·방식(ai-music-studio·shots) — 이 표본과 무관, 별도 결정",
@@ -757,7 +758,7 @@
   },
   {
    "id": "C33",
-   "theme": "비정규 코드·밖의 식별자 — 결과는 고정 라벨",
+   "theme": "비정규 코드 400/XX999 — 출처 불명이라 불확실(재시도 0)",
    "basis": [
     "SYNTH"
    ],
@@ -772,12 +773,7 @@
    ],
    "expected": {
     "insertCalls": 1,
-    "outcome": "error",
-    "errorLabel": {
-     "code": "other",
-     "column": null,
-     "table": null
-    }
+    "outcome": "uncertain"
    }
   },
   {
@@ -1116,6 +1112,234 @@
    "expected": {
     "insertCalls": 2,
     "outcome": "retry_uncertain"
+   }
+  },
+  {
+   "id": "C47",
+   "theme": "첫 insert 400/EDGE1 — 출처 불명, 불확실",
+   "basis": [
+    "MASTER-20261120-msg_76c84f1c293d"
+   ],
+   "responses": [
+    {
+     "error": {
+      "code": "EDGE1",
+      "message": "edge"
+     },
+     "status": 400
+    }
+   ],
+   "expected": {
+    "insertCalls": 1,
+    "outcome": "uncertain"
+   }
+  },
+  {
+   "id": "C48",
+   "theme": "첫 insert 404/PGRST999 — 출처 불명, 불확실",
+   "basis": [
+    "MASTER-20261120-msg_76c84f1c293d"
+   ],
+   "responses": [
+    {
+     "error": {
+      "code": "PGRST999",
+      "message": "edge"
+     },
+     "status": 404
+    }
+   ],
+   "expected": {
+    "insertCalls": 1,
+    "outcome": "uncertain"
+   }
+  },
+  {
+   "id": "C49",
+   "theme": "재시도 400/EDGE1 — retry_uncertain",
+   "basis": [
+    "MASTER-20261120-msg_76c84f1c293d"
+   ],
+   "responses": [
+    {
+     "error": {
+      "code": "PGRST204",
+      "message": "Could not find the 'lyrics' column of 'music_track_remix_variants' in the schema cache"
+     },
+     "status": 400
+    },
+    {
+     "error": {
+      "code": "EDGE1",
+      "message": "edge"
+     },
+     "status": 400
+    }
+   ],
+   "expected": {
+    "insertCalls": 2,
+    "outcome": "retry_uncertain"
+   }
+  },
+  {
+   "id": "C50",
+   "theme": "재시도 404/PGRST999 — retry_uncertain",
+   "basis": [
+    "MASTER-20261120-msg_76c84f1c293d"
+   ],
+   "responses": [
+    {
+     "error": {
+      "code": "PGRST204",
+      "message": "Could not find the 'lyrics' column of 'music_track_remix_variants' in the schema cache"
+     },
+     "status": 400
+    },
+    {
+     "error": {
+      "code": "PGRST999",
+      "message": "edge"
+     },
+     "status": 404
+    }
+   ],
+   "expected": {
+    "insertCalls": 2,
+    "outcome": "retry_uncertain"
+   }
+  },
+  {
+   "id": "C51",
+   "theme": "첫 insert 404/42883 — insert 목록에서 뺀 조합, 불확실",
+   "basis": [
+    "MASTER-20261120-msg_76c84f1c293d"
+   ],
+   "responses": [
+    {
+     "error": {
+      "code": "42883",
+      "message": "edge"
+     },
+     "status": 404
+    }
+   ],
+   "expected": {
+    "insertCalls": 1,
+    "outcome": "uncertain"
+   }
+  },
+  {
+   "id": "C52",
+   "theme": "PGRST204인데 상태 404 — 조합 불일치, 불확실·재시도 0",
+   "basis": [
+    "MASTER-20261120-msg_76c84f1c293d"
+   ],
+   "responses": [
+    {
+     "error": {
+      "code": "PGRST204",
+      "message": "Could not find the 'lyrics' column of 'music_track_remix_variants' in the schema cache"
+     },
+     "status": 404
+    }
+   ],
+   "expected": {
+    "insertCalls": 1,
+    "outcome": "uncertain"
+   }
+  },
+  {
+   "id": "C53",
+   "theme": "42501인데 상태 400 — 조합 불일치, 불확실",
+   "basis": [
+    "MASTER-20261120-msg_76c84f1c293d"
+   ],
+   "responses": [
+    {
+     "error": {
+      "code": "42501",
+      "message": "edge"
+     },
+     "status": 400
+    }
+   ],
+   "expected": {
+    "insertCalls": 1,
+    "outcome": "uncertain"
+   }
+  },
+  {
+   "id": "C54",
+   "theme": "경계 대조 — 첫 409/23503 확정 거절",
+   "basis": [
+    "MASTER-20261120-msg_76c84f1c293d"
+   ],
+   "responses": [
+    {
+     "error": {
+      "code": "23503",
+      "message": "edge"
+     },
+     "status": 409
+    }
+   ],
+   "expected": {
+    "insertCalls": 1,
+    "outcome": "error"
+   }
+  },
+  {
+   "id": "C55",
+   "theme": "경계 대조 — 재시도 401/42501 확정 거절 → retry_failed",
+   "basis": [
+    "MASTER-20261120-msg_76c84f1c293d"
+   ],
+   "responses": [
+    {
+     "error": {
+      "code": "PGRST204",
+      "message": "Could not find the 'lyrics' column of 'music_track_remix_variants' in the schema cache"
+     },
+     "status": 400
+    },
+    {
+     "error": {
+      "code": "42501",
+      "message": "edge"
+     },
+     "status": 401
+    }
+   ],
+   "expected": {
+    "insertCalls": 2,
+    "outcome": "retry_failed"
+   }
+  },
+  {
+   "id": "C56",
+   "theme": "경계 대조 — 재시도 409/23505 확정 거절 → retry_failed",
+   "basis": [
+    "MASTER-20261120-msg_76c84f1c293d"
+   ],
+   "responses": [
+    {
+     "error": {
+      "code": "PGRST204",
+      "message": "Could not find the 'lyrics' column of 'music_track_remix_variants' in the schema cache"
+     },
+     "status": 400
+    },
+    {
+     "error": {
+      "code": "23505",
+      "message": "edge"
+     },
+     "status": 409
+    }
+   ],
+   "expected": {
+    "insertCalls": 2,
+    "outcome": "retry_failed"
    }
   }
  ]
