@@ -8,11 +8,11 @@
       "parent_task_id": "WS-LECTURE-CONFIRM-LOCAL",
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
-      "status": "reviewing",
-      "delivery": "ui_a4_received",
+      "status": "done",
+      "delivery": "ui_a4_local_accepted",
       "title": "노션 강의 CSV 가져오기 화면과 확정 흐름",
-      "next": "3253a9839 독립 재검수. 검증된 본인 설정 한 건만 병합, 패널 초기 대상과 재열기 회귀. 작성자 59/59·tsc, Mac jsdom 환경/운영 별도.",
-      "evidence": "msg_89e5bd031ce3 / PLAN §9 4단계 / 3decc1318 / msg_51058c60695b / FILE_OWNERSHIP:724 / msg_0ec31b64fc03 / 23d0afc96 / 150da92c8 / 703a40de5 / c381dcefe / b2fb79cfd / CC-WORKSPACE-01 화면 재개 보고 / msg_4fbede729f62 / msg_64a7689fff90 / msg_dc069822d32d / msg_07bf0643f496 / 124a284c9 / b9742fef6 / msg_16207c1ab0d7 / msg_8fdc9342bb35 / msg_636d494f4cda / msg_e59c12cd1593 / msg_d51b384a7e1c / fe8c03875 / msg_6869af26493d / msg_b17c7b4e10b1 / msg_513b880665d5 / LectureImport.tsx:75–76 대조 / msg_bedc2d470995 / msg_855034384864 / 1dabf8387 / msg_6d1fba4ea735 / msg_d4e64c8a1fcc / msg_e8e3558b3b8b / LectureImport.tsx:74–76, ImportPanel.tsx:356 / msg_8e03e86c8cf1 / msg_802a67d4d059 / 3253a9839",
+      "next": "A4 3253a9839 국소 수락. 작성자 59/59·tsc, Mac 독립 모델 18/18·캐시 모의 6/6. Mac jsdom/CSV 실행 차단, 실화면·실키·운영 미검증. 현황판 §9 5단계는 별도 범위.",
+      "evidence": "msg_89e5bd031ce3 / PLAN §9 4단계 / 3decc1318 / msg_51058c60695b / FILE_OWNERSHIP:724 / msg_0ec31b64fc03 / 23d0afc96 / 150da92c8 / 703a40de5 / c381dcefe / b2fb79cfd / CC-WORKSPACE-01 화면 재개 보고 / msg_4fbede729f62 / msg_64a7689fff90 / msg_dc069822d32d / msg_07bf0643f496 / 124a284c9 / b9742fef6 / msg_16207c1ab0d7 / msg_8fdc9342bb35 / msg_636d494f4cda / msg_e59c12cd1593 / msg_d51b384a7e1c / fe8c03875 / msg_6869af26493d / msg_b17c7b4e10b1 / msg_513b880665d5 / LectureImport.tsx:75–76 대조 / msg_bedc2d470995 / msg_855034384864 / 1dabf8387 / msg_6d1fba4ea735 / msg_d4e64c8a1fcc / msg_e8e3558b3b8b / LectureImport.tsx:74–76, ImportPanel.tsx:356 / msg_8e03e86c8cf1 / msg_802a67d4d059 / 3253a9839 / msg_615108cddf7a / msg_8d65a3740194 / msg_7ac771696d56",
       "sha": "3253a9839"
     },
     {
@@ -7339,7 +7339,7 @@
         "Backend 격리 Lab·DB 순번, Front/AG/Mac 계정·제어, Ecom 자료·빌드 순번, Movie Shots 적용 경로/수신, Music Lab 실측, Realty 08:47/C1, Blog T03/T08, Support 직접 전담·Admin 중지 대조."
       ],
       "judgment": "Workspace A4 신규 고정본을 Mac에 좁은 재검수. SNS S5 기존 배정 유지. 운영 쓰기·배포 없음.",
-      "nextAction": "Workspace A4 Mac 검수 전달, SNS S5 합성 결과 대기. 다른 역할은 개별 재개 조건 유지.",
+      "nextAction": "Workspace A4 Mac 독립 국소 통과 및 Master 수락. 현황판 §9 5단계 범위 확인, SNS S5 합성 결과 대기. 다른 역할은 개별 재개 조건 유지.",
       "unverified": [
         "Workspace 독립 jsdom/실화면/실키, SNS S5 고정 결과·실제 전환, Music Lab 실측, Realty 08:47/실계정, B2B·AG·Mac 로그인/제어, 공유 DB 실행 경로, 새 회신 없는 역할 가동·수락."
       ]
