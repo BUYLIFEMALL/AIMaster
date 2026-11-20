@@ -16,11 +16,11 @@
     {
       "task_id": "REALTY-KAKAO-PROVIDER-NOTICE",
       "owner": "CC-REALTY-01",
-      "status": "ready_review",
-      "delivery": "candidate_received",
+      "status": "reviewing",
+      "delivery": "review_started",
       "title": "부동산 카카오 연결의 공급자 오류 고정 안내",
       "next": "상가 6200a8680·매물 154477455, 콜백과 토큰의 원문 제외 및 고정 안내. 작성자 모의·96/96·143/143 및 tsc·로컬 빌드 보고, Mac 검수 대기. 4프로그램 오류 처리 읽기 조사와 별도.",
-      "evidence": "msg_e72514625bf1 / msg_10dd7dc910f5 / 6200a8680 / 154477455",
+      "evidence": "msg_e72514625bf1 / msg_10dd7dc910f5 / 6200a8680 / 154477455 / msg_8c7d3ad0c2c8 / msg_529a86911c1a",
       "reviewer": "CX-QA-01"
     },
     {
@@ -6782,9 +6782,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "원스톱 상품 영상 주소 반환 연동",
       "status": "running",
-      "delivery": "contract_corrections_pending",
+      "delivery": "contract_corrections_sent",
       "next": "A4 2244cab2d Mac 정적 문서 검수에서 저장 원본 보장 범위 P2. 지원 POST로 한정하고 DB 전체의 원본 강제 미보장, 원스톱 재조회 허용 조건과 INSERT 문장 경계를 명시하는 문서 정정 뒤 제품 판정.",
-      "evidence": "msg_e5c9829ff031 / msg_f0e3a2708f43 / msg_0db800a4014d / msg_7cde041b1eaf",
+      "evidence": "msg_e5c9829ff031 / msg_f0e3a2708f43 / msg_0db800a4014d / msg_7cde041b1eaf / msg_1dff6cf6e442",
       "sha": "2244cab2d"
     },
     {
