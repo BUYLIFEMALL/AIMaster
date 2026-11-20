@@ -12,6 +12,10 @@ export const maxDuration = 60;
 const RESULT_BUCKET = "web-crawler-results";
 const RETENTION_DAYS = 30;
 const BATCH = 500;
+// 한 번 실행에서 훑는 최대 묶음 수(최대 2,500행 조회). 보호 행이 이보다 많이 앞에 있으면 이번 실행에서는 일반 행에 못 닿을 수 있다(한계).
+const MAX_PAGES = 5;
+// 보관 예외 회원 수 상한(not in 주소 길이 한계). 넘으면 삭제 0으로 멈춘다.
+const MAX_EXEMPT = 300;
 
 function isAuthorized(request: NextRequest): boolean {
   const secret = process.env.CRON_SECRET;
@@ -45,34 +49,50 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "보관 예외 회원 목록이 올바르지 않아 삭제하지 않았습니다." }, { status: 500 });
   }
 
-  let query = admin.from("web_crawler_jobs").select("id, user_id").lt("created_at", cutoff);
-  if (exemptIds.length > 0) query = query.not("user_id", "in", `(${exemptIds.join(",")})`);
-  const { data: rows, error } = await query.limit(BATCH);
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-  if (!rows || rows.length === 0) {
-    return NextResponse.json({ deletedJobs: 0, deletedFiles: 0 });
+  // 예외 목록이 너무 크면 not in 주소가 길어진다(PostgREST 요청 주소 한계) — 이 경우 삭제 0으로 멈추고 알린다(한계 분리).
+  if (exemptIds.length > MAX_EXEMPT) {
+    return NextResponse.json({ error: `보관 예외 회원이 ${MAX_EXEMPT}명을 넘어 이번 실행은 삭제하지 않았습니다.` }, { status: 500 });
   }
 
-  // 후보 회원을 한 번 더 확인 — retention_exempt가 false로 확인된 회원의 작업만 지운다.
-  const candidateUsers = [...new Set(rows.map((row) => row.user_id))];
-  const { data: checked, error: checkError } = await admin
-    .from("profiles")
-    .select("id, retention_exempt")
-    .in("id", candidateUsers);
-  if (checkError || !Array.isArray(checked)) {
-    return NextResponse.json({ error: "회원 보관 기준을 확인하지 못해 삭제하지 않았습니다." }, { status: 500 });
+  // 2026-11-20 진행 보장(Master msg_3ac8292ab000): 프로필이 없거나 판정 불명인 회원의 작업은 보호(삭제 안 함)하는데,
+  // 그런 작업이 앞쪽 BATCH를 차지하면 매번 같은 행만 읽어 뒤의 일반 작업이 영원히 안 지워진다.
+  // → id 오름차순 커서로 최대 MAX_PAGES 묶음을 이어 읽으며 보호 행은 건너뛰고, 확인된 일반 회원 작업을 BATCH까지 모은다.
+  //   삭제는 모은 뒤 한 번에(파일 → 기록). 어느 묶음이든 조회 오류·모양 이상이면 그때까지 모은 것도 지우지 않는다.
+  const targets: { id: string; user_id: string }[] = [];
+  let protectedJobs = 0;
+  let cursor: string | null = null;
+  for (let page = 0; page < MAX_PAGES && targets.length < BATCH; page++) {
+    let query = admin.from("web_crawler_jobs").select("id, user_id").lt("created_at", cutoff);
+    if (exemptIds.length > 0) query = query.not("user_id", "in", `(${exemptIds.join(",")})`);
+    if (cursor) query = query.gt("id", cursor);
+    const { data: rows, error } = await query.order("id", { ascending: true }).limit(BATCH);
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+    if (!Array.isArray(rows) || rows.length === 0) break;
+
+    // 후보 회원을 한 번 더 확인 — retention_exempt가 false로 확인된 회원의 작업만 지운다.
+    const candidateUsers = [...new Set(rows.map((row) => row.user_id))];
+    const { data: checked, error: checkError } = await admin
+      .from("profiles")
+      .select("id, retention_exempt")
+      .in("id", candidateUsers);
+    if (checkError || !Array.isArray(checked)) {
+      return NextResponse.json({ error: "회원 보관 기준을 확인하지 못해 삭제하지 않았습니다." }, { status: 500 });
+    }
+    const deletable = new Set(
+      (checked as unknown[])
+        .map((p) => (p && typeof p === "object" ? (p as { id?: unknown; retention_exempt?: unknown }) : {}))
+        .filter((p) => typeof p.id === "string" && p.retention_exempt === false)
+        .map((p) => p.id as string)
+    );
+    for (const row of rows) {
+      if (deletable.has(row.user_id) && targets.length < BATCH) targets.push(row);
+      else if (!deletable.has(row.user_id)) protectedJobs++;
+    }
+    cursor = rows[rows.length - 1].id;
+    if (rows.length < BATCH) break;
   }
-  const deletable = new Set(
-    (checked as unknown[])
-      .map((p) => (p && typeof p === "object" ? (p as { id?: unknown; retention_exempt?: unknown }) : {}))
-      .filter((p) => typeof p.id === "string" && p.retention_exempt === false)
-      .map((p) => p.id as string)
-  );
-  const targets = rows.filter((row) => deletable.has(row.user_id));
-  const protectedJobs = rows.length - targets.length;
   if (targets.length === 0) {
     return NextResponse.json({ deletedJobs: 0, deletedFiles: 0, protectedJobs });
   }

@@ -30,7 +30,8 @@ function resolveSelect(q) {
       return { data: state.profiles.filter((p) => p.retention_exempt === true).map((p) => ({ id: p.id })), error: null };
     }
     if (inn && inn[1] === 'id') {
-      if (state.checkError) return { data: null, error: { message: 'boom' } };
+      state.checkCalls = (state.checkCalls || 0) + 1;
+      if (state.checkError || state.checkErrorOnCall === state.checkCalls) return { data: null, error: { message: 'boom' } };
       if (state.checkData) return { data: state.checkData(inn[2]), error: null };
       return { data: state.profiles.filter((p) => inn[2].includes(p.id)).map((p) => ({ id: p.id, retention_exempt: p.retention_exempt })), error: null };
     }
@@ -39,8 +40,10 @@ function resolveSelect(q) {
   if (q.table === 'web_crawler_jobs') {
     if (state.jobsError) return { data: null, error: { message: 'jobs boom' } };
     let rows = state.jobs.slice();
+    if (q.ordered) rows.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     for (const f of q.filters) {
       if (f[0] === 'lt') rows = rows.filter((r) => r[f[1]] < f[2]);
+      if (f[0] === 'gt') rows = rows.filter((r) => r[f[1]] > f[2]);
       if (f[0] === 'not' && f[2] === 'in') {
         const ids = f[3].replace(/^\(|\)$/g, '').split(',');
         rows = rows.filter((r) => !ids.includes(r[f[1]]));
@@ -60,10 +63,16 @@ const admin = {
       select() { return b; },
       eq(k, v) { q.filters.push(['eq', k, v]); return b; },
       lt(k, v) { q.filters.push(['lt', k, v]); return b; },
+      gt(k, v) { q.filters.push(['gt', k, v]); return b; },
+      order(k) { q.ordered = k; return b; },
       not(k, op, v) { q.filters.push(['not', k, op, v]); return b; },
       in(k, v) {
         q.filters.push(['in', k, v]);
-        if (q.op === 'delete') { calls.deleted.push(...v); return Promise.resolve({ error: null }); }
+        if (q.op === 'delete') {
+          calls.deleted.push(...v);
+          state.jobs = state.jobs.filter((j) => !v.includes(j.id)); // 실제처럼 다음 실행에서 안 보이게
+          return Promise.resolve({ error: null });
+        }
         return b;
       },
       delete() { q.op = 'delete'; return b; },
@@ -170,6 +179,71 @@ test('예외 회원의 오래된 작업이 500개를 넘어도 일반 회원 정
   assert.equal(res.status, 200);
   assert.deepEqual(calls.deleted, ['m1']);
   assert.deepEqual(calls.removed, ['member/m1.xlsx']);
+});
+
+const pad = (n) => String(n).padStart(4, '0');
+
+test('진행 보장: 판정 불명(프로필 없음) 작업 500개가 앞에 있어도 뒤의 일반 작업이 여러 회차에 걸쳐 모두 정리된다', async () => {
+  const jobs = [];
+  for (let i = 0; i < 500; i++) jobs.push(job('a' + pad(i), 'ghost', OLD)); // 프로필 없음 → 보호
+  for (let i = 0; i < 700; i++) jobs.push(job('b' + pad(i), 'member', OLD));
+  state = { profiles: [{ id: 'member', retention_exempt: false }], jobs };
+  const r1 = await run();
+  assert.equal(r1.status, 200);
+  assert.equal(r1.body.deletedJobs, 500);
+  assert.ok(calls.deleted.every((id) => id.startsWith('b')));
+  const r2 = await run();
+  assert.equal(r2.body.deletedJobs, 200);
+  const r3 = await run();
+  assert.equal(r3.body.deletedJobs, 0);
+  assert.equal(state.jobs.length, 500, '보호 행은 그대로');
+  assert.ok(state.jobs.every((j) => j.user_id === 'ghost'));
+});
+
+test('진행 보장: 판정 불명 회원이 500명(각 1개)이어도 같은 결과 — 보호 행은 하나도 안 지움', async () => {
+  const jobs = [];
+  for (let i = 0; i < 500; i++) jobs.push(job('a' + pad(i), 'ghost' + i, OLD));
+  for (let i = 0; i < 3; i++) jobs.push(job('b' + pad(i), 'member', OLD));
+  state = { profiles: [{ id: 'member', retention_exempt: false }], jobs };
+  const r = await run();
+  assert.equal(r.body.deletedJobs, 3);
+  assert.deepEqual(calls.removed.sort(), ['member/b0000.xlsx', 'member/b0001.xlsx', 'member/b0002.xlsx']);
+  assert.equal(state.jobs.length, 500);
+});
+
+test('두 번째 묶음 재확인이 실패하면 첫 묶음에서 모은 것도 지우지 않는다', async () => {
+  const jobs = [];
+  for (let i = 0; i < 300; i++) jobs.push(job('a' + pad(i), 'member', OLD));
+  for (let i = 0; i < 200; i++) jobs.push(job('a' + pad(300 + i), 'ghost', OLD));
+  for (let i = 0; i < 50; i++) jobs.push(job('b' + pad(i), 'member', OLD));
+  state = { checkErrorOnCall: 2, profiles: [{ id: 'member', retention_exempt: false }], jobs };
+  const r = await run();
+  assert.equal(r.status, 500);
+  assert.deepEqual(calls.deleted, []);
+  assert.deepEqual(calls.removed, []);
+  assert.equal(state.jobs.length, 550);
+});
+
+test('한계: 보호 행이 한 번 훑는 범위(5묶음=2,500행)보다 많이 앞에 있으면 그 실행은 일반 행에 못 닿는다(삭제 0, 보호 유지)', async () => {
+  const jobs = [];
+  for (let i = 0; i < 2500; i++) jobs.push(job('a' + pad(i), 'ghost', OLD));
+  jobs.push(job('b0000', 'member', OLD));
+  state = { profiles: [{ id: 'member', retention_exempt: false }], jobs };
+  const r = await run();
+  assert.equal(r.status, 200);
+  assert.equal(r.body.deletedJobs, 0);
+  assert.equal(r.body.protectedJobs, 2500);
+  assert.equal(state.jobs.length, 2501);
+});
+
+test('한계: 보관 예외 회원이 300명을 넘으면 삭제 0으로 멈춘다', async () => {
+  const profiles = [];
+  for (let i = 0; i < 301; i++) profiles.push({ id: 'ex' + i, retention_exempt: true });
+  profiles.push({ id: 'member', retention_exempt: false });
+  state = { profiles, jobs: [job('m1', 'member', OLD)] };
+  const r = await run();
+  assert.equal(r.status, 500);
+  assert.deepEqual(calls.deleted, []);
 });
 
 test('기존 동작 보존: 인증 실패 401·작업 조회 오류 500·지울 것 없으면 0', async () => {
