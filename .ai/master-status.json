@@ -9,10 +9,10 @@
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
       "status": "reviewing",
-      "delivery": "dashboard_a1_qa_a2_sent",
+      "delivery": "dashboard_a1_qa_ack_a2_sent",
       "title": "업무 현황판 오른쪽 강의 일정 달력",
       "next": "A1 11파일 Mac 독립 검수. 최초 생성 설정 유실 재현으로 전체 수락 보류. A2 workInboxDashboard 최초 생성 트랜잭션·정렬 잠금·잠금 뒤 재읽기, 관련 PG 회귀만 승인. 공용 saveSetting 전면 변경 별도.",
-      "evidence": "msg_eb3f626ec2d6 / msg_094dcc60cd87 / PLAN §7, §9 단계 5 / workInbox.ts:72,254–266 / msg_3787b3e5607a / b279c0552 / a0b260043 / msg_891d17965023 / msg_48f440b2123d"
+      "evidence": "msg_eb3f626ec2d6 / msg_094dcc60cd87 / PLAN §7, §9 단계 5 / workInbox.ts:72,254–266 / msg_3787b3e5607a / b279c0552 / a0b260043 / msg_891d17965023 / msg_48f440b2123d / msg_7a0eeebc1c8f"
     },
     {
       "task_id": "WS-LECTURE-IMPORT-UI-LOCAL",
