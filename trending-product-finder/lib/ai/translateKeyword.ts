@@ -10,16 +10,39 @@ export function containsKorean(text: string): boolean {
 // 짧은 번역이라 저가 모델, 재시도 없음(회원 키 이중 과금 방지).
 export const TRANSLATE_CLAUDE_MODEL = "claude-haiku-5-5";
 
+// A2(Master msg_68b73a3348c1): 요청과 본문 수신 전체를 마감 하나로 묶는다. 마감이 되면 fetch 취소 신호를 보내고
+// 실패로 처리해 원본 키워드로 돌아간다(재시도·다른 제공자 호출 없음). 15초 = 이 앱의 다른 외부 호출 제한
+// (lib/youtube/youtubeData.ts 기본 15초, lib/schedulerMember/cronJobOrg.ts 15초)과 같고, 알림 예약 작업(maxDuration 300초)이
+// 여러 검색어를 차례로 번역해도 한 건이 예산을 다 쓰지 않게 하는 값이다.
+export const TRANSLATE_CLAUDE_TIMEOUT_MS = 15_000;
+
 async function callClaude(apiKey: string, prompt: string): Promise<string> {
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
-    body: JSON.stringify({ model: TRANSLATE_CLAUDE_MODEL, max_tokens: 64, messages: [{ role: "user", content: prompt }] }),
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error("Claude 번역 시간 초과"));
+    }, TRANSLATE_CLAUDE_TIMEOUT_MS);
   });
-  if (!res.ok) throw new Error(`Claude 호출 실패 (${res.status})`);
-  const data = await res.json();
-  const block = Array.isArray(data.content) ? data.content.find((b: { type?: string }) => b?.type === "text") : null;
-  return (block?.text ?? "").trim();
+  const work = (async () => {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
+      body: JSON.stringify({ model: TRANSLATE_CLAUDE_MODEL, max_tokens: 64, messages: [{ role: "user", content: prompt }] }),
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(`Claude 호출 실패 (${res.status})`);
+    const data = await res.json();
+    const block = Array.isArray(data.content) ? data.content.find((b: { type?: string }) => b?.type === "text") : null;
+    return (block?.text ?? "").trim();
+  })();
+  work.catch(() => {}); // 마감 뒤 늦게 끝나는 실패가 처리되지 않은 오류로 남지 않게
+  try {
+    return await Promise.race([work, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function callOpenAI(apiKey: string, prompt: string): Promise<string> {

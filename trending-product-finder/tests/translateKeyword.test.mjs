@@ -9,10 +9,10 @@ import vm from "node:vm";
 const require = createRequire(import.meta.url);
 const src = new URL("../lib/ai/translateKeyword.ts", import.meta.url);
 
-function load(fetchImpl) {
+function load(fetchImpl, timers = { setTimeout, clearTimeout }) {
   const code = ts.transpileModule(readFileSync(src, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const exports = {};
-  vm.runInNewContext(code, { exports, require: (n) => (n === "server-only" ? {} : require(n)), fetch: fetchImpl, JSON, Array }, { filename: "translateKeyword.ts" });
+  vm.runInNewContext(code, { exports, require: (n) => (n === "server-only" ? {} : require(n)), fetch: fetchImpl, JSON, Array, AbortController, setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout }, { filename: "translateKeyword.ts" });
   // vm 안에서 만든 객체는 프로토타입이 달라 deepEqual이 실패하므로 결과를 이쪽 객체로 옮긴다
   return { ...exports, translateToEnglishKeyword: async (...a) => ({ ...(await exports.translateToEnglishKeyword(...a)) }) };
 }
@@ -101,4 +101,58 @@ test("OpenAI 실패·시간 초과 때도 Gemini로 넘어가지 않음(기존 �
     assert.deepEqual(r, { keyword: "텀블러", translated: false });
     assert.deepEqual(f.calls.map((c) => new URL(c.url).host), ["api.openai.com"]);
   }
+});
+
+// A2(Master msg_68b73a3348c1) — 요청·본문 수신을 마감 하나로 묶고 취소 신호 전달. 시험에서는 타이머만 20ms로 줄여 실제로 기다리지 않는다
+function fastTimers() {
+  const t = { ms: [], cleared: 0 };
+  t.setTimeout = (fn, ms) => { t.ms.push(ms); return setTimeout(fn, 20); };
+  t.clearTimeout = (id) => { t.cleared++; clearTimeout(id); };
+  return t;
+}
+
+test("A2 지연 요청 — 마감 15초에 취소 신호, 원본 키워드, 호출 1회·다른 제공자 0", async () => {
+  const calls = [];
+  const f = (url, init) => {
+    calls.push({ url, init });
+    return new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(new Error("aborted"))));
+  };
+  const t = fastTimers();
+  const m = load(f, t);
+  const r = await m.translateToEnglishKeyword("캠핑의자", { anthropic: "a", openai: "o", gemini: "g" });
+  assert.deepEqual(r, { keyword: "캠핑의자", translated: false });
+  assert.equal(calls.length, 1);
+  assert.equal(new URL(calls[0].url).host, "api.anthropic.com");
+  assert.equal(calls[0].init.signal.aborted, true);
+  assert.deepEqual(t.ms, [m.TRANSLATE_CLAUDE_TIMEOUT_MS]);
+  assert.equal(m.TRANSLATE_CLAUDE_TIMEOUT_MS, 15000);
+});
+
+test("A2 지연 본문 — 응답 머리만 오고 본문이 끝나지 않아도(취소 신호를 무시해도) 마감에 끝남, 호출 1회", async () => {
+  for (const respectsSignal of [false, true]) {
+    const calls = [];
+    const f = (url, init) => {
+      calls.push({ url, init });
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => new Promise((_, reject) => { if (respectsSignal) init.signal.addEventListener("abort", () => reject(new Error("aborted"))); }),
+      });
+    };
+    const t = fastTimers();
+    const r = await load(f, t).translateToEnglishKeyword("텀블러", { anthropic: "a", gemini: "g" });
+    assert.deepEqual(r, { keyword: "텀블러", translated: false });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].init.signal.aborted, true);
+  }
+});
+
+test("A2 정상 응답은 마감 전에 끝나고 타이머를 치우며 취소하지 않음", async () => {
+  const calls = [];
+  const f = async (url, init) => { calls.push(init); return ok({ content: [{ type: "text", text: "camping chair" }] }); };
+  const t = fastTimers();
+  const r = await load(f, t).translateToEnglishKeyword("캠핑의자", { anthropic: "a" });
+  assert.deepEqual(r, { keyword: "camping chair", translated: true });
+  assert.equal(t.cleared, 1);
+  assert.equal(calls[0].signal.aborted, false);
 });
