@@ -19,6 +19,9 @@ function isAuthorized(request: NextRequest): boolean {
 }
 
 const fail = (error: string) => NextResponse.json({ error }, { status: 500 });
+// Postgres uuid 출력 형식(8-4-4-4-12 16진수). 파일 경로·삭제 조건에 쓰이므로 이 모양만 받는다.
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isUuid = (value: unknown): value is string => typeof value === "string" && UUID_RE.test(value);
 
 export async function GET(request: NextRequest) {
   if (!isAuthorized(request)) {
@@ -44,11 +47,12 @@ export async function GET(request: NextRequest) {
   if (!Array.isArray(candidates)) {
     return fail("정리 후보 응답이 올바르지 않아 삭제하지 않았습니다.");
   }
-  // 모양 검사 — id·user_id가 모두 문자열이어야 한다. 하나라도 어긋나면 전체 삭제 0.
+  // 모양 검사 — id·user_id 모두 SQL 반환 스키마(uuid)와 같은 UUID 문자열이어야 한다(삭제·파일 경로에 그대로 쓰임).
+  // 하나라도 어긋나면 전체 삭제 0(Mac msg_7855a6741a1e).
   const rows: { id: string; user_id: string }[] = [];
   for (const raw of candidates as unknown[]) {
     const row = raw && typeof raw === "object" ? (raw as { id?: unknown; user_id?: unknown }) : null;
-    if (!row || typeof row.id !== "string" || !row.id || typeof row.user_id !== "string" || !row.user_id) {
+    if (!row || !isUuid(row.id) || !isUuid(row.user_id)) {
       return fail("정리 후보 응답이 올바르지 않아 삭제하지 않았습니다.");
     }
     rows.push({ id: row.id, user_id: row.user_id });

@@ -93,18 +93,22 @@ async function run({ auth = 'Bearer test-secret' } = {}) {
     Date.now = realNow;
   }
 }
-const job = (id, user_id, created_at) => ({ id, user_id, created_at });
+// 이름 → 결정적 UUID(ASCII 바이트 16진을 32자리로 오른쪽 0 채움 — 같은 길이 이름끼리 순서 보존)
+const U = (name) => { const h = Buffer.from(name, "ascii").toString("hex").padEnd(32, "0").slice(0, 32); return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`; };
+const P = (user, id) => `${U(user)}/${U(id)}.xlsx`;
+const job = (id, user_id, created_at) => ({ id: U(id), user_id: U(user_id), created_at });
+const prof = (id, retention_exempt) => ({ id: U(id), retention_exempt });
 const pad = (n) => String(n).padStart(4, '0');
 
 test('보관 예외 회원의 30일 지난 작업은 기록·파일 모두 지우지 않고, 일반 회원 것만 지운다', async () => {
   state = {
-    profiles: [{ id: 'admin', retention_exempt: true }, { id: 'tester', retention_exempt: true }, { id: 'member', retention_exempt: false }],
+    profiles: [prof('admin', true), prof('tester', true), prof('member', false)],
     jobs: [job('a1', 'admin', OLD), job('t1', 'tester', OLD), job('m1', 'member', OLD), job('m2', 'member', NEW)],
   };
   const res = await run();
   assert.equal(res.status, 200);
-  assert.deepEqual(calls.deleted, ['m1']);
-  assert.deepEqual(calls.removed, ['member/m1.xlsx']);
+  assert.deepEqual(calls.deleted, [U('m1')]);
+  assert.deepEqual(calls.removed, [P('member', 'm1')]);
   assert.equal(res.body.deletedJobs, 1);
   assert.equal(calls.rpc[0][0], 'web_crawler_purge_candidates');
   assert.equal(calls.rpc[0][1].p_limit, 500);
@@ -112,13 +116,13 @@ test('보관 예외 회원의 30일 지난 작업은 기록·파일 모두 지�
 
 test('일반 회원만 있으면 기존 30일 동작 그대로 — 지난 것만 지우고 최근 것은 남김', async () => {
   state = {
-    profiles: [{ id: 'u1', retention_exempt: false }, { id: 'u2', retention_exempt: false }],
+    profiles: [prof('u1', false), prof('u2', false)],
     jobs: [job('x1', 'u1', OLD), job('x2', 'u2', OLD), job('x3', 'u1', NEW)],
   };
   const res = await run();
   assert.equal(res.status, 200);
-  assert.deepEqual(calls.deleted.sort(), ['x1', 'x2']);
-  assert.deepEqual(calls.removed.sort(), ['u1/x1.xlsx', 'u2/x2.xlsx']);
+  assert.deepEqual(calls.deleted.sort(), [U('x1'), U('x2')].sort());
+  assert.deepEqual(calls.removed.sort(), [P('u1', 'x1'), P('u2', 'x2')].sort());
   assert.equal(res.body.deletedFiles, 2);
 });
 
@@ -127,16 +131,16 @@ test('밀림 해소: 보호 작업(예외·프로필 없음) 3,000개가 앞에 
   for (let i = 0; i < 1500; i++) jobs.push(job('a' + pad(i), 'ghost', OLD)); // 프로필 없음
   for (let i = 0; i < 1500; i++) jobs.push(job('b' + pad(i), 'admin', OLD)); // 예외
   for (let i = 0; i < 700; i++) jobs.push(job('c' + pad(i), 'member', OLD));
-  state = { profiles: [{ id: 'admin', retention_exempt: true }, { id: 'member', retention_exempt: false }], jobs };
+  state = { profiles: [prof('admin', true), prof('member', false)], jobs };
   assert.equal((await run()).body.deletedJobs, 500);
   assert.equal((await run()).body.deletedJobs, 200);
   assert.equal((await run()).body.deletedJobs, 0);
   assert.equal(state.jobs.length, 3000, '보호 작업은 그대로');
-  assert.ok(state.jobs.every((j) => j.user_id !== 'member'));
+  assert.ok(state.jobs.every((j) => j.user_id !== U('member')));
 });
 
 test('정리 후보 함수 오류(마이그레이션 미적용 포함)면 삭제 0', async () => {
-  state = { rpcError: true, profiles: [{ id: 'member', retention_exempt: false }], jobs: [job('m1', 'member', OLD)] };
+  state = { rpcError: true, profiles: [prof('member', false)], jobs: [job('m1', 'member', OLD)] };
   const res = await run();
   assert.equal(res.status, 500);
   assert.deepEqual(calls.deleted, []);
@@ -145,7 +149,7 @@ test('정리 후보 함수 오류(마이그레이션 미적용 포함)면 삭제
 
 test('후보 응답이 배열이 아니면 빈 결과로 보지 않고 실패 — 삭제 0', async () => {
   for (const rpcData of [null, {}, 'x', 1]) {
-    state = { rpcData, profiles: [{ id: 'member', retention_exempt: false }], jobs: [job('m1', 'member', OLD)] };
+    state = { rpcData, profiles: [prof('member', false)], jobs: [job('m1', 'member', OLD)] };
     const res = await run();
     assert.equal(res.status, 500, String(rpcData));
     assert.deepEqual(calls.deleted, []);
@@ -154,9 +158,9 @@ test('후보 응답이 배열이 아니면 빈 결과로 보지 않고 실패 �
 });
 
 test('후보 중 하나라도 모양이 이상하면(id·user_id 없음·문자열 아님·빈 값) 전체 삭제 0', async () => {
-  const good = { id: 'm1', user_id: 'member' };
-  for (const bad of [null, {}, { id: 'm2' }, { id: 1, user_id: 'member' }, { id: 'm2', user_id: '' }, { id: '', user_id: 'member' }]) {
-    state = { rpcData: [good, bad], profiles: [{ id: 'member', retention_exempt: false }], jobs: [job('m1', 'member', OLD), job('m2', 'member', OLD)] };
+  const good = { id: U('m1'), user_id: U('member') };
+  for (const bad of [null, {}, { id: U('m2') }, { id: 1, user_id: U('member') }, { id: U('m2'), user_id: '' }, { id: '', user_id: U('member') }]) {
+    state = { rpcData: [good, bad], profiles: [prof('member', false)], jobs: [job('m1', 'member', OLD), job('m2', 'member', OLD)] };
     const res = await run();
     assert.equal(res.status, 500, JSON.stringify(bad));
     assert.deepEqual(calls.deleted, []);
@@ -164,17 +168,42 @@ test('후보 중 하나라도 모양이 이상하면(id·user_id 없음·문자�
   }
 });
 
+test('UUID 형식: 후보 id·user_id가 SQL 반환 형식(uuid)과 다르면 하나라도 있으면 파일·기록 삭제 0', async () => {
+  const good = { id: U('m1'), user_id: U('member') };
+  const notUuid = [
+    { id: 'm2', user_id: U('member') }, // 이름 그대로
+    { id: U('m2'), user_id: 'member' },
+    { id: U('m2').replace(/-/g, ''), user_id: U('member') }, // 하이픈 없음
+    { id: '{' + U('m2') + '}', user_id: U('member') }, // 중괄호
+    { id: U('m2') + ' ', user_id: U('member') }, // 뒤 공백
+    { id: '../' + U('m2'), user_id: U('member') }, // 경로 조작
+    { id: U('m2'), user_id: U('member') + '/x' },
+    { id: 'zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz', user_id: U('member') }, // 16진 아님
+  ];
+  for (const bad of notUuid) {
+    state = { rpcData: [good, bad], profiles: [prof('member', false)], jobs: [job('m1', 'member', OLD), job('m2', 'member', OLD)] };
+    const res = await run();
+    assert.equal(res.status, 500, JSON.stringify(bad));
+    assert.deepEqual(calls.deleted, []);
+    assert.deepEqual(calls.removed, []);
+    assert.equal(state.jobs.length, 2);
+  }
+  // 대문자 16진 UUID는 같은 값이라 받는다(Postgres 출력은 소문자지만 형식은 동일)
+  state = { rpcData: [{ id: U('m1').toUpperCase(), user_id: U('member') }], profiles: [prof('member', false)], jobs: [] };
+  assert.equal((await run()).status, 200);
+});
+
 test('후보가 요청한 수(500)보다 많이 오면 삭제 0', async () => {
   const rpcData = [];
-  for (let i = 0; i < 501; i++) rpcData.push({ id: 'm' + pad(i), user_id: 'member' });
-  state = { rpcData, profiles: [{ id: 'member', retention_exempt: false }], jobs: [] };
+  for (let i = 0; i < 501; i++) rpcData.push({ id: U('m' + pad(i)), user_id: U('member') });
+  state = { rpcData, profiles: [prof('member', false)], jobs: [] };
   const res = await run();
   assert.equal(res.status, 500);
   assert.deepEqual(calls.deleted, []);
 });
 
 test('재확인 조회가 실패하면 삭제 0', async () => {
-  state = { checkError: true, profiles: [{ id: 'member', retention_exempt: false }], jobs: [job('m1', 'member', OLD)] };
+  state = { checkError: true, profiles: [prof('member', false)], jobs: [job('m1', 'member', OLD)] };
   const res = await run();
   assert.equal(res.status, 500);
   assert.deepEqual(calls.deleted, []);
@@ -183,32 +212,33 @@ test('재확인 조회가 실패하면 삭제 0', async () => {
 
 test('재확인에서 예외로 바뀌었거나 판정값이 없는 회원의 후보는 보호, 확인된 회원만 지움', async () => {
   state = {
-    rpcData: [{ id: 'k1', user_id: 'ok' }, { id: 'f1', user_id: 'flipped' }, { id: 'g1', user_id: 'gone' }, { id: 's1', user_id: 'strange' }],
+    rpcData: [{ id: U('k1'), user_id: U('ok') }, { id: U('f1'), user_id: U('flipped') }, { id: U('g1'), user_id: U('gone') }, { id: U('s1'), user_id: U('strange') }],
     profiles: [],
     jobs: [job('k1', 'ok', OLD), job('f1', 'flipped', OLD), job('g1', 'gone', OLD), job('s1', 'strange', OLD)],
-    checkData: () => [{ id: 'ok', retention_exempt: false }, { id: 'flipped', retention_exempt: true }, { id: 'strange', retention_exempt: 'false' }],
+    checkData: () => [{ id: U('ok'), retention_exempt: false }, { id: U('flipped'), retention_exempt: true }, { id: U('strange'), retention_exempt: 'false' }],
   };
   const res = await run();
   assert.equal(res.status, 200);
-  assert.deepEqual(calls.deleted, ['k1']);
-  assert.deepEqual(calls.removed, ['ok/k1.xlsx']);
+  assert.deepEqual(calls.deleted, [U('k1')]);
+  assert.deepEqual(calls.removed, [P('ok', 'k1')]);
   assert.equal(res.body.protectedJobs, 3);
 });
 
 test('기존 동작 보존: 인증 실패 401·지울 것 없으면 0', async () => {
-  state = { profiles: [{ id: 'member', retention_exempt: false }], jobs: [job('m1', 'member', OLD)] };
+  state = { profiles: [prof('member', false)], jobs: [job('m1', 'member', OLD)] };
   assert.equal((await run({ auth: 'Bearer wrong' })).status, 401);
   assert.deepEqual(calls.deleted, []);
   assert.deepEqual(calls.rpc, []);
-  state = { profiles: [{ id: 'member', retention_exempt: false }], jobs: [job('n1', 'member', NEW)] };
+  state = { profiles: [prof('member', false)], jobs: [job('n1', 'member', NEW)] };
   const empty = await run();
   assert.equal(empty.status, 200);
   assert.equal(empty.body.deletedJobs, 0);
 });
 
-test('마이그레이션: 일반 회원 join·cutoff·id 순·limit 상한, 읽기 전용, 실행 권한은 service_role만', () => {
+test('마이그레이션: 일반 회원 join·cutoff·id 순·limit 상한, 반환 형식 uuid, 읽기 전용, 실행 권한은 service_role만', () => {
   const sql = fs.readFileSync(path.join(ROOT, MIGRATION), 'utf8');
   assert.match(sql, /create or replace function public\.web_crawler_purge_candidates\(p_cutoff timestamptz, p_limit integer\)/);
+  assert.match(sql, /returns table \(id uuid, user_id uuid\)/);
   assert.match(sql, /join public\.profiles p on p\.id = j\.user_id/);
   assert.match(sql, /where p\.retention_exempt = false/);
   assert.match(sql, /and j\.created_at < p_cutoff/);
