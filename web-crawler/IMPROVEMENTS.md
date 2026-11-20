@@ -1,5 +1,7 @@
 # 개선사항 원장 — 웹 크롤링 자동화 (web-crawler, 웹앱 `webapp/`)
 
+- **2026-11-20 🟡 미배포 대기 — 30일 정리 보관 예외 보호 `8bc705280`** ([역할: blog] CC-BLOG-01, Master msg_b48a5bbf1695, CX-QA-01 검수 대기): `webapp/src/app/api/cron/purge-expired/route.ts`가 30일 지난 작업을 회원 구분 없이 지우던 기존 문제(관리자·시험 계정 `profiles.retention_exempt` 열외 규칙 위반, 다운로드·미리보기와 불일치) 수정 — 예외 회원 목록을 먼저 빼고 고르고(예외 작업이 500개 처리 묶음을 차지해 일반 정리가 막히지 않게), 후보 회원을 `retention_exempt === false`로 다시 확인한 회원의 기록·파일만 삭제, 어떤 조회든 실패·모양 이상이면 삭제 0. 응답에 `protectedJobs` 추가. 시험 `npm run test:purge-expired` 8개(이전 판 2/8). 다음 web-crawler 배포 때 함께(T03 2단계 30일 정리 확장과 같은 배포 가능).
+
 - 2026-11-11 v1.12 배포(U10 2차 「📨 워크스페이스로」 `21ba04b80` 함께 나감, [역할: workspace]).
 
 ## 2026-11-07 🟡 미배포 대기 — 완료 작업 「📨 워크스페이스로」 (U10 2차, [역할: workspace] Claude Code 윈도우, 주인님 결정 1번 「버튼·라우트만」)
