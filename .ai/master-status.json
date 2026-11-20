@@ -9,7 +9,7 @@
       "status": "queued",
       "delivery": "preflight_reported",
       "title": "Shots v1.52 배포 사전 점검",
-      "next": "작성자 로컬 53/53·tsc 0·빌드 0 종료 보고. 0078 운영 이력과 승인된 SQL 적용 경로·0079 순번 확인 후 운영 빌드 1회와 버전 반영. YouTube 로그 후보는 별도 검수 뒤 편입 판정.",
+      "next": "f96032e4c 고정. 작성자 로컬 53/53·tsc 0·빌드 0 종료 보고. 0078 운영 이력과 승인된 SQL 적용 경로·0079 순번 확인 후 운영 빌드 1회와 버전 반영. YouTube 로그 개선은 후속 묶음.",
       "evidence": "msg_0b6797037a4d / f96032e4c / e6ae2c512 / msg_b5fee9191825 / msg_b8447094b59a / msg_37a4576a9ce5",
       "sha": "f96032e4c",
       "reviewer": "CX-MASTER-01"
@@ -17,11 +17,11 @@
     {
       "task_id": "SHOTS-YOUTUBE-ACCOUNT-LOG",
       "owner": "CC-MOVIE-01",
-      "status": "reviewing",
-      "delivery": "sent",
+      "status": "done",
+      "delivery": "accepted_local_pending_release",
       "title": "Shots YouTube 연결 실패 로그 개선",
-      "next": "A2 9f0bfc7f5 보완 4파일 확인. 실제 저장 함수의 문자열 실패와 민감값 제외, 작성자 56/56·tsc 0 보고. Mac 정적 재검수 전달, SQLSTATE 전달 및 v1.52 편입 별도.",
-      "evidence": "msg_4575c7dd0672 / msg_ff9b0cdf5786 / a61eb1411 / msg_4539695e1e59 / msg_9befdcc00cd0 / msg_01aa17a7a157 / msg_f5d67388afe2 / msg_5f30b3269b58 / msg_404ba8c32ef8",
+      "next": "A2 9f0bfc7f5 민감값 제외 Mac 정적 수락. 작성자 56/56·tsc 0 보고, 독립 실행·실 OAuth/DB 미확인. v1.52 고정 범위 밖의 후속 묶음 대기, SQLSTATE는 별도 공용 계약.",
+      "evidence": "msg_4575c7dd0672 / msg_ff9b0cdf5786 / a61eb1411 / msg_4539695e1e59 / msg_9befdcc00cd0 / msg_01aa17a7a157 / msg_f5d67388afe2 / msg_5f30b3269b58 / msg_404ba8c32ef8 / msg_28171487fb1f / msg_db81052a1c4e",
       "sha": "9f0bfc7f5",
       "reviewer": "CX-QA-01"
     },
