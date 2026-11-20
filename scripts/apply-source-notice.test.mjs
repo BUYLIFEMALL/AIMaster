@@ -82,6 +82,56 @@ test("고지 경로 글자가 바로 통과 조건 밖(목록 상수·로그·�
   assert.equal(classifyMiddleware(helperNotReturning, ["/robots.txt", "/ai.txt"]).verdict, "blocks");
 });
 
+// ── A3(맥미니 msg_4689b38ec6c5): 부정·복합 조건·문자열 속 가짜 if-return 은 근거가 아님 ──
+test("부정 조건(!==·!=·!isNoticeFile)은 통과 근거가 아님 → 막힘", () => {
+  for (const early of [
+    '  if (pathname !== "/robots.txt") return NextResponse.next();',
+    '  if (pathname != "/robots.txt" && pathname != "/ai.txt") { return NextResponse.next(); }',
+    '  if ("/ai.txt" !== pathname) return NextResponse.next();',
+  ]) assert.equal(classifyMiddleware(SKELETON(IMG_ONLY, "", early)).verdict, "blocks", early);
+  const negHelper = classifyMiddleware(SKELETON(IMG_ONLY, HELPER_IMPORT, "  if (!isNoticeFile(pathname)) return NextResponse.next();"), ["/robots.txt", "/ai.txt"]);
+  assert.equal(negHelper.verdict, "blocks");
+});
+
+test("복합 조건(&&·함수 섞임)에 고지 경로·isNoticeFile 이 있으면 그 경로는 판정 불가(근거로 인정 안 함)", () => {
+  const and = classifyMiddleware(SKELETON(IMG_ONLY, "", '  if (pathname === "/robots.txt" && isBot(request)) return NextResponse.next();'));
+  assert.equal(and.paths["/robots.txt"], "unknown:통과 조건을 확실히 읽지 못함");
+  assert.equal(and.paths["/ai.txt"], "blocks");
+  const mixed = classifyMiddleware(SKELETON(IMG_ONLY, "", '  if (pathname === "/robots.txt" || pathname.startsWith("/x")) return NextResponse.next();'));
+  assert.equal(mixed.paths["/robots.txt"], "unknown:통과 조건을 확실히 읽지 못함");
+  const helperAnd = classifyMiddleware(SKELETON(IMG_ONLY, HELPER_IMPORT, "  if (isNoticeFile(pathname) && flag) return NextResponse.next();"), ["/robots.txt", "/ai.txt"]);
+  assert.equal(helperAnd.verdict, "unknown");
+  // 비교마다 따로 괄호를 씌운 모양은 문법 밖이라 보수적으로 판정 불가, 전체를 한 번 감싼 긍정 비교 묶음은 인정
+  assert.equal(classifyMiddleware(SKELETON(IMG_ONLY, "", '  if ((pathname === "/robots.txt") || (pathname === "/ai.txt")) return NextResponse.next();')).verdict, "unknown");
+  assert.equal(classifyMiddleware(SKELETON(IMG_ONLY, "", '  if ((pathname === "/robots.txt" || pathname === "/ai.txt")) return NextResponse.next();')).verdict, "ok");
+});
+
+test("문자열 안의 가짜 if-return·isNoticeFile·경로는 코드로 읽지 않음 → 막힘", () => {
+  const fakes = [
+    `const doc = "if (pathname === '/robots.txt') return NextResponse.next();";`,
+    "const doc = `if (isNoticeFile(pathname)) { return NextResponse.next(); } /ai.txt /robots.txt`;",
+    `const doc = 'if ([\\"/robots.txt\\", \\"/ai.txt\\"].includes(p)) return NextResponse.next()';`,
+  ];
+  for (const head of fakes) assert.equal(classifyMiddleware(SKELETON(IMG_ONLY, head), ["/robots.txt", "/ai.txt"]).verdict, "blocks", head);
+  // 문자열 안의 /login 은 로그인 이동 근거가 아님(허용) — 진짜 redirect 가 없으면 ok
+  const onlyString = 'const PUBLIC_PATHS = ["/x"];\nconst msg = "new URL(\\"/login\\") redirect(login) !isPublicPath";\nexport const config = { matcher: ["/((?!_next).*)"] };';
+  assert.equal(classifyMiddleware(onlyString).verdict, "ok");
+});
+
+test("matcher 가 템플릿 문자열(${})이면 판정 불가", () => {
+  assert.equal(classifyMiddleware(SKELETON("matcher: [`/${BASE}/(.*)`]")).verdict, "unknown");
+});
+
+test("isNoticeFile 모듈의 목록에 변수가 섞이면 목록을 못 읽은 것으로(판정 불가)", () => {
+  const root = mkdtempSync(join(tmpdir(), "notice-mw-"));
+  try {
+    mkdirSync(join(root, "mix", "src", "lib"), { recursive: true });
+    writeFileSync(join(root, "mix", "src", "proxy.ts"), SKELETON(IMG_ONLY, 'import { isNoticeFile } from "@/lib/noticeFiles";', HELPER_EARLY));
+    writeFileSync(join(root, "mix", "src", "lib", "noticeFiles.ts"), 'const EXTRA = "/x"; export const NOTICE_FILE_PATHS = ["/robots.txt", EXTRA];');
+    assert.match(middlewareNoticeProblem("mix", root), /^\[정적 추정·판정 불가\]/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
 test("단어가 주석에만 있으면 없는 것으로 본다 — 통과 처리 주석은 무시(막힘), 로그인 이동 주석은 무시(ok)", () => {
   const commentOnlyExempt = SKELETON(IMG_ONLY, '// TODO: isNoticeFile(pathname) 로 "/robots.txt" 통과\n/* if (isNoticeFile(p)) return NextResponse.next(); */');
   assert.equal(classifyMiddleware(commentOnlyExempt, ["/robots.txt", "/ai.txt"]).verdict, "blocks");

@@ -124,45 +124,98 @@ export function noticeProblems(folder) {
 const MIDDLEWARE_FILES = ["src/proxy.ts", "src/middleware.ts", "proxy.ts", "middleware.ts", "web/src/proxy.ts", "web/src/middleware.ts", "web/proxy.ts", "web/middleware.ts"];
 const NOTICE_PATHS = ["/robots.txt", "/ai.txt"];
 
-/** 주석을 지운다 — 판정 단어(isNoticeFile·/login 등)가 주석에만 있으면 없는 것으로 본다. 「https://」의 // 는 남긴다. */
-function stripComments(src) {
-  return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
+/**
+ * 소스를 「주석 없음 + 문자열은 자리표시」로 바꾼다. 문자열 안 글자(가짜 if·return·경로)는 코드로 읽지 않는다.
+ * 돌려줌: { code: 문자열이 ` __S{번호}__ ` 로 바뀐 코드, strings: [{ value(이스케이프 푼 값), interp(템플릿 ${} 포함) }] }
+ * 한계: 정규식 리터럴 안의 따옴표는 문자열로 오인할 수 있다(미들웨어에서는 드묾).
+ */
+function lex(src) {
+  const strings = [];
+  let out = "", i = 0;
+  while (i < src.length) {
+    const c = src[i], d = src[i + 1];
+    if (c === "/" && d === "/") { while (i < src.length && src[i] !== "\n") i++; continue; }
+    if (c === "/" && d === "*") { const e = src.indexOf("*/", i + 2); i = e < 0 ? src.length : e + 2; out += " "; continue; }
+    if (c === '"' || c === "'" || c === "`") {
+      let j = i + 1, value = "", closed = false;
+      while (j < src.length) {
+        const ch = src[j];
+        if (ch === "\\") { value += src[j + 1] ?? ""; j += 2; continue; }
+        if (ch === c) { closed = true; break; }
+        if (c !== "`" && ch === "\n") break;
+        value += ch; j++;
+      }
+      strings.push({ value, interp: c === "`" && value.includes("${") });
+      out += ` __S${strings.length - 1}__ `;
+      i = closed ? j + 1 : j;
+      continue;
+    }
+    out += c; i++;
+  }
+  return { code: out, strings };
 }
+const TOK = "__S(\\d+)__";
+const IDENT = "[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*";
+const tokValues = (s, strings) => [...s.matchAll(new RegExp(TOK, "g"))].map((m) => strings[+m[1]]);
 
-/** matcher 값을 글자 목록으로. 없으면 [](모든 경로에 돈다), 글자로 못 읽으면 null(판정 불가). */
-function readMatchers(code) {
+/** matcher 값을 글자 목록으로. 없으면 [](모든 경로에 돈다), 글자로 확실히 못 읽으면 null(판정 불가). */
+function readMatchers(code, strings) {
   const at = code.search(/\bmatcher\s*:/);
   if (at < 0) return [];
   const rest = code.slice(at).replace(/^matcher\s*:\s*/, "");
-  const one = rest.match(/^(["'`])((?:\\.|(?!\1).)*)\1/);
-  if (one) return [one[2]];
-  const arr = rest.match(/^\[([\s\S]*?)\]\s*[,}]/);
+  const one = rest.match(new RegExp(`^${TOK}`));
+  if (one) return strings[+one[1]].interp ? null : [strings[+one[1]].value];
+  const arr = rest.match(/^\[([^\]]*)\]/);
   if (!arr) return null;
-  const items = [...arr[1].matchAll(/(["'`])((?:\\.|(?!\1).)*)\1/g)].map((m) => m[2]);
-  const leftover = arr[1].replace(/(["'`])((?:\\.|(?!\1).)*)\1/g, "").replace(/[\s,]/g, "");
-  return items.length && !leftover ? items : null; // 글자가 아닌 값(변수·객체)이 섞이면 판정 불가
+  const items = tokValues(arr[1], strings);
+  const leftover = arr[1].replace(new RegExp(TOK, "g"), "").replace(/[\s,]/g, "");
+  if (!items.length || leftover || items.some((s) => s.interp)) return null; // 변수·객체·템플릿 ${} 가 섞이면 판정 불가
+  return items.map((s) => s.value);
 }
 
-/** 따옴표 글자 목록 */
-const quoted = (s) => [...s.matchAll(/(["'`])((?:\\.|(?!\1).)*)\1/g)].map((m) => m[2]);
+/** 바깥 괄호를 벗긴다(전체를 감싼 짝일 때만). */
+function unwrap(cond) {
+  let s = cond.trim();
+  while (s.startsWith("(") && s.endsWith(")")) {
+    let depth = 0, wraps = true;
+    for (let i = 0; i < s.length; i++) { if (s[i] === "(") depth++; else if (s[i] === ")") depth--; if (depth === 0 && i < s.length - 1) { wraps = false; break; } }
+    if (!wraps) break;
+    s = s.slice(1, -1).trim();
+  }
+  return s;
+}
 
 /**
- * 「바로 통과」 근거만 모은다 — `if (조건) return NextResponse.next(` 의 조건 안에 있는 것만 인정한다.
- * 코드 다른 곳(로그 문구·주석 처리 안 된 설명 문자열 등)에 "/robots.txt" 글자가 있는 것은 근거가 아니다.
- * 돌려줌: { literals: 조건 안 고지 경로 글자, usesHelper: 조건 안 isNoticeFile( 호출 여부 }
+ * 「바로 통과」 근거만 모은다 — `if (조건) return NextResponse.next(` 이고, 조건이 아래 문법에 정확히 맞을 때만 인정한다.
+ *   - 긍정 비교: 이름 === "경로" (또는 "경로" === 이름), 여러 개면 || 로만 묶음
+ *   - isNoticeFile(이름) 하나만
+ *   - ["경로", …].includes(이름) 하나만
+ * 부정(!==·!=·!isNoticeFile)만으로 된 조건은 근거가 아니다(무시). 그 밖에 고지 경로·isNoticeFile 이 섞인 조건(&&·함수 섞임 등)은 모호 → 그 경로 판정 불가.
+ * 돌려줌: { literals, usesHelper, ambiguous: 모호한 경로 Set, ambiguousHelper: 모호한 isNoticeFile 사용 여부 }
  */
-function passThroughEvidence(code) {
-  const literals = new Set();
-  let usesHelper = false;
+function passThroughEvidence(code, strings) {
+  const literals = new Set(), ambiguous = new Set();
+  let usesHelper = false, ambiguousHelper = false;
+  const EQ = `(?:${IDENT}\\s*===\\s*${TOK}|${TOK}\\s*===\\s*${IDENT})`;
+  const NEQ = `(?:${IDENT}\\s*!==?\\s*${TOK}|${TOK}\\s*!==?\\s*${IDENT})`;
+  const isEqChain = new RegExp(`^${EQ}(?:\\s*\\|\\|\\s*${EQ})*$`);
+  const isHelper = new RegExp(`^isNoticeFile\\(\\s*${IDENT}\\s*\\)$`);
+  const isIncludes = new RegExp(`^\\[\\s*${TOK}(?:\\s*,\\s*${TOK})*\\s*,?\\s*\\]\\.includes\\(\\s*${IDENT}\\s*\\)$`);
+  const isNegOnly = new RegExp(`^(?:!\\s*isNoticeFile\\(\\s*${IDENT}\\s*\\)|${NEQ}(?:\\s*(?:&&|\\|\\|)\\s*${NEQ})*)$`);
   for (const m of code.matchAll(/\bif\s*\(/g)) {
     let depth = 1, i = m.index + m[0].length;
     while (i < code.length && depth) { if (code[i] === "(") depth++; else if (code[i] === ")") depth--; i++; }
-    const cond = code.slice(m.index + m[0].length, i - 1);
     if (!/^\s*(\{\s*)?return\s+NextResponse\.next\s*\(/.test(code.slice(i))) continue;
-    if (/\bisNoticeFile\s*\(/.test(cond)) usesHelper = true;
-    for (const q of quoted(cond)) if (NOTICE_PATHS.includes(q)) literals.add(q);
+    const cond = unwrap(code.slice(m.index + m[0].length, i - 1));
+    const notice = tokValues(cond, strings).filter((s) => !s.interp && NOTICE_PATHS.includes(s.value)).map((s) => s.value);
+    const helper = /\bisNoticeFile\b/.test(cond);
+    if (isEqChain.test(cond) || isIncludes.test(cond)) { notice.forEach((p) => literals.add(p)); continue; }
+    if (isHelper.test(cond)) { usesHelper = true; continue; }
+    if (isNegOnly.test(cond)) continue; // 부정만 → 근거 아님
+    notice.forEach((p) => ambiguous.add(p));
+    if (helper) ambiguousHelper = true;
   }
-  return { literals, usesHelper };
+  return { literals, usesHelper, ambiguous, ambiguousHelper };
 }
 
 /**
@@ -176,7 +229,7 @@ function matcherHits(pattern, path) {
     return path.startsWith(fixed) ? "unknown" : "no";
   }
   if (!/[()[\]*+?|\\]/.test(pattern)) return pattern === path ? "yes" : "no"; // 고정 경로
-  try { return new RegExp("^" + pattern.replace(/\\\\/g, "\\") + "$").test(path) ? "yes" : "no"; } catch { return "unknown"; }
+  try { return new RegExp("^" + pattern + "$").test(path) ? "yes" : "no"; } catch { return "unknown"; }
 }
 
 /**
@@ -185,11 +238,13 @@ function matcherHits(pattern, path) {
  * 돌려줌: { verdict: "blocks"|"unknown"|"ok", reason, paths: { "/robots.txt": 판정, "/ai.txt": 판정 } }
  */
 export function classifyMiddleware(src, helperPaths = null) {
-  const code = stripComments(src);
-  const denyDefault = /redirect\([^)]*login|new URL\(\s*["'`]\/login/.test(code) && /!\s*is(Public|Open|Allowed)\w*|!\s*PUBLIC_\w+\.(some|includes)/.test(code);
+  const { code, strings } = lex(src);
+  const loginRedirect = [...code.matchAll(new RegExp(`new URL\\(\\s*${TOK}`, "g"))].some((m) => strings[+m[1]].value.startsWith("/login"))
+    || [...code.matchAll(/redirect\(([^)]*)\)/g)].some((m) => tokValues(m[1], strings).some((s) => s.value.startsWith("/login")));
+  const denyDefault = loginRedirect && /!\s*is(Public|Open|Allowed)\w*|!\s*PUBLIC_\w+\.(some|includes)/.test(code);
   if (!denyDefault) return { verdict: "ok", reason: "공개 경로 밖을 로그인으로 보내는 방식이 아님", paths: {} };
-  const ev = passThroughEvidence(code);
-  const matchers = readMatchers(code);
+  const ev = passThroughEvidence(code, strings);
+  const matchers = readMatchers(code, strings);
   const paths = {};
   for (const p of NOTICE_PATHS) {
     if (ev.literals.has(p) || (ev.usesHelper && helperPaths?.includes(p))) { paths[p] = "ok:통과 처리"; continue; }
@@ -198,6 +253,7 @@ export function classifyMiddleware(src, helperPaths = null) {
     else if (!matchers.length) hit = "yes";
     else { const r = matchers.map((m) => matcherHits(m, p)); hit = r.includes("yes") ? "yes" : r.includes("unknown") ? "unknown" : "no"; }
     if (hit === "no") paths[p] = "ok:matcher 가 뺌";
+    else if (ev.ambiguous.has(p) || (ev.ambiguousHelper && (helperPaths === null || helperPaths.includes(p)))) paths[p] = "unknown:통과 조건을 확실히 읽지 못함";
     else if (ev.usesHelper && helperPaths === null) paths[p] = "unknown:isNoticeFile 의 경로 목록을 읽지 못함";
     else paths[p] = hit === "yes" ? "blocks" : "unknown:matcher 를 확실히 해석하지 못함";
   }
@@ -207,19 +263,24 @@ export function classifyMiddleware(src, helperPaths = null) {
   return { verdict, reason, paths };
 }
 
-/** 미들웨어가 불러온 isNoticeFile 모듈에서 NOTICE_FILE_PATHS 글자 목록을 읽는다(못 읽으면 null). */
+/** 미들웨어가 불러온 isNoticeFile 모듈에서 NOTICE_FILE_PATHS 글자 목록을 읽는다(확실히 못 읽으면 null). */
 function readHelperPaths(folder, mwRel, src, root = ROOT) {
-  const imp = stripComments(src).match(/import\s*\{[^}]*\bisNoticeFile\b[^}]*\}\s*from\s*["']([^"']+)["']/);
+  const { code, strings } = lex(src);
+  const imp = code.match(new RegExp(`import\\s*\\{[^}]*\\bisNoticeFile\\b[^}]*\\}\\s*from\\s*${TOK}`));
   if (!imp) return null;
-  const spec = imp[1];
+  const spec = strings[+imp[1]].value;
   const base = spec.startsWith("@/") ? join(root, folder, mwRel.startsWith("web/") ? "web" : "", existsSync(join(root, folder, "src")) || mwRel.includes("src/") ? "src" : "", spec.slice(2))
     : spec.startsWith(".") ? join(root, folder, dirname(mwRel), spec) : null;
   if (!base) return null;
   for (const cand of [base, `${base}.ts`, `${base}.mts`, `${base}.js`, join(base, "index.ts")]) {
     try {
       if (!statSync(cand).isFile()) continue;
-      const m = stripComments(readFileSync(cand, "utf8")).match(/NOTICE_FILE_PATHS[^=]*=\s*\[([^\]]*)\]/);
-      return m ? quoted(m[1]) : null;
+      const h = lex(readFileSync(cand, "utf8"));
+      const m = h.code.match(/NOTICE_FILE_PATHS[^=]*=\s*\[([^\]]*)\]/);
+      if (!m) return null;
+      const items = tokValues(m[1], h.strings);
+      const leftover = m[1].replace(new RegExp(TOK, "g"), "").replace(/[\s,]/g, "");
+      return items.length && !leftover && !items.some((s) => s.interp) ? items.map((s) => s.value) : null;
     } catch { /* 없음 → 다음 후보 */ }
   }
   return null;
