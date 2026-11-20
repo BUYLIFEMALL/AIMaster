@@ -52,6 +52,8 @@
 
 | 프로그램 | 무엇(작은 소스 수정) | 커밋 | 날짜 · CLI | 상세 위치 | 다음 배포 때 |
 |---|---|---|---|---|---|
+| `commercial-land-trade-alert` | 카카오 연결 콜백: 연결 계정 저장 실패(반환 오류·reject/throw)를 고정 안내로 — DB 오류 원문 주소·화면 비노출. **실계정·운영 미확인** | `64f2c76da`(A2, A1 `24962777b`) | 2026-11-21 · [역할: realty] Claude(RealEstate) `claude-win-20261024-realty` | `commercial-land-trade-alert/docs/IMPROVEMENTS.md` 맨 위 | 다음 상가 배포에 동행(단독 배포 없음) |
+| `realty-listing-alert` | 카카오 연결 콜백: 연결 계정 저장 실패(반환 오류·reject/throw)를 고정 안내로 — DB 오류 원문 주소·화면 비노출. **실계정·운영 미확인** | `397cc9f3d`(A2, A1 `f20a612ea`) | 2026-11-21 · [역할: realty] Claude(RealEstate) `claude-win-20261024-realty` | `realty-listing-alert/docs/IMPROVEMENTS.md` 맨 위 | 다음 매물 알림 배포에 동행(단독 배포 없음, 확장 버전 맞춤) |
 | `seller-label-docs` | 라벨 미리보기 확대·축소(맞춤·150·200·300%, 미리보기 전용) | `7b37c4ecb` | 2026-11-20 · [역할: ecommerce-image] `claude-win-sdp` | `seller-label-docs/AGENTS.md` 2026-11-20 | 다음 셀러 라벨 배포 때(고지 통과 `f8b31fde9`와 함께), 배포 뒤 확대·스크롤·칸 누르기 확인 |
 | `coupang-ops` | 쿠폰 화면 결과 문구를 누른 곳 아래로·상태 안내·쉬운 결과 문구(파기 완료·FAIL 안내·영어 사유 숨김) | `b1dc51f5f` | 2026-11-20 · [역할: ecommerce-image] `claude-win-sdp` | `coupang-ops/AGENTS.md` 2026-11-20 | 다음 쿠팡 운영 배포 때(alertStatus 보안 수정과 함께), 배포 뒤 쿠폰 화면 확인 |
 | `shop-order-report` | 리포트 기간 빠른 선택(최근 7일·30일·이번 달·지난달·전체, 기준 = 마지막 주문일) | `0f68d4245` | 2026-11-20 · [역할: ecommerce-image] `claude-win-sdp` | `shop-order-report/AGENTS.md` 2026-11-20 | 다음 주문 리포트 배포 때(버전 +0.01), 배포 뒤 예시 파일로 버튼 확인 |
