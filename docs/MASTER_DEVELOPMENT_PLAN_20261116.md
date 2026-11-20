@@ -952,6 +952,7 @@ Master 마지막 실제 점검: 2026-11-21 06:32:18 KST · SNS S4 A2·Workspace 
 - 06:48 Workspace UI A2 Mac msg_513b880665d5. 정상 대상 전환·업로드 전 확인 통과, 응답 누락 때 미확인 캐시를 쓰는 P2를 Node 대역으로 확인. 모델 17/17, Mac jsdom native binding 차단. 같은 담당 A3 직접 응답 대조, 운영 검증 없음.
 - 06:49 Workspace 기존 담당에게 UI A3 직접 응답 검증 및 캐시 누락 회귀 전달 msg_bedc2d470995. 수락 대기.
 - 06:53 Workspace UI A3 1dabf8387 접수 msg_855034384864. 5파일 확인, 작성자 55/55·tsc. 같은 회원/공간의 직접 fetchRecords 응답만 신뢰, 응답 누락/불일치 캐시 차단. Mac 독립 재검수, 운영 미실행.
+- 06:53 Workspace UI A3 Mac 독립 재검수 전달 msg_6d1fba4ea735. 착수 대기.
 
 ### 11-21 04:00 정기 점검 · 04:02:51 KST
 
