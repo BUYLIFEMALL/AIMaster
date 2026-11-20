@@ -475,6 +475,48 @@ test("경계 — 대기 중 같은 범위 작업이 커밋되면 반복 응답�
   assert.equal(jobSteps(aJob), "img:1:queued:2.00,vid:1:queued:3.50");
 });
 
+test("대기 뒤 반복 우선(A4): 앞 연결이 같은 키 작업을 만들면서 같은 트랜잭션에서 상한 통화를 바꾸거나 상한 행을 지워도, 기다리던 뒤 연결은 같은 스냅샷이면 replay·다른 스냅샷이면 IDEMPOTENCY_CONFLICT — 새 쓰기 0", SKIP, async () => {
+  for (const [label, change, sameSnapshot] of [
+    ["통화 변경·같은 스냅샷", (m) => `update public.aif_budget_limits set currency = 'XXX' where user_id = '${m}';`, true],
+    ["통화 변경·다른 스냅샷", (m) => `update public.aif_budget_limits set currency = 'XXX' where user_id = '${m}';`, false],
+    ["상한 행 삭제·같은 스냅샷", (m) => `delete from public.aif_budget_limits where user_id = '${m}';`, true],
+  ]) {
+    const m = newMember(), p = newProject(m);
+    const aPf = preflight(m, p), bPf = sameSnapshot ? aPf : preflight(m, p);
+    const r = await boundaryRace({
+      lockSql: `select 1 from public.aif_budget_limits where user_id = '${m}' for update;\nselect public.aif_w02_start('${m}', '${p}', '${aPf.preflight_id}', 'a4-key-000001');\n${change(m)}`,
+      boundary: q(`select clock_timestamp() + interval '1500 milliseconds';`),
+      bSql: `select public.aif_w02_start('${m}', '${p}', '${bPf.preflight_id}', 'a4-key-000001');` });
+    assertBoundary(r);
+    const aJob = firstJson(r.a.out).job_id;
+    const afterA = counts();
+    const rb = firstJson(r.b.out);
+    if (sameSnapshot) { assert.equal(rb.replay, true, label); assert.equal(rb.job_id, aJob, label); }
+    else assert.equal(rb.code, "IDEMPOTENCY_CONFLICT", label);
+    assert.equal(q(`select count(*) from public.aif_jobs where project_id = '${p}';`), "1", label);
+    assert.equal(jobSteps(aJob), "img:1:queued:2.00,vid:1:queued:3.50", label);
+    assert.equal(counts(), afterA, label);
+    // 같은 조건에서 진짜 새 요청(새 키·새 스냅샷)은 여전히 새 시작 전용 오류로 거절
+    const fresh = preflight(m, p);
+    if (fresh.ok) assert.equal(start(m, p, fresh.preflight_id, "a4-key-000002").code, "CURRENCY_CHANGED", label);
+    else assert.match(fresh.code, /CURRENCY_MISMATCH|BUDGET_LIMIT_MISSING/, label);
+  }
+});
+
+test("진짜 새 요청은 그대로 거절: 상한 행 없음 BUDGET_LIMIT_MISSING · 통화 바뀜 CURRENCY_CHANGED · 만료 PREFLIGHT_EXPIRED — 작업·단계 0", SKIP, async () => {
+  const m = newMember(), p = newProject(m);
+  const f1 = preflight(m, p), f2 = preflight(m, p), f3 = preflight(m, p, { ttl: 1 });
+  const before = counts();
+  q(`update public.aif_budget_limits set currency = 'XXX' where user_id = '${m}';`);
+  assert.equal(start(m, p, f1.preflight_id, "a4-new-00001").code, "CURRENCY_CHANGED");
+  q(`delete from public.aif_budget_limits where user_id = '${m}';`);
+  assert.equal(start(m, p, f2.preflight_id, "a4-new-00002").code, "BUDGET_LIMIT_MISSING");
+  q(`insert into public.aif_budget_limits (user_id, currency, daily_limit, time_zone) values ('${m}', 'XTS', 100, 'Etc/UTC');`);
+  await pollTrue(`select expires_at < clock_timestamp() from public.aif_preflights where id = '${f3.preflight_id}';`, "스냅샷 만료");
+  assert.equal(start(m, p, f3.preflight_id, "a4-new-00003").code, "PREFLIGHT_EXPIRED");
+  assert.equal(counts(), before);
+});
+
 test("경계 — 이미 있는 작업의 반복은 상한 행 잠금·만료와 무관: A가 상한 행을 잡고 있어도 만료 뒤 반복 호출은 기다리지 않고 같은 job_id", SKIP, async () => {
   const m = newMember(), p = newProject(m), pf = preflight(m, p, { ttl: 2 });
   const job = start(m, p, pf.preflight_id, "replay-key-001").job_id;
