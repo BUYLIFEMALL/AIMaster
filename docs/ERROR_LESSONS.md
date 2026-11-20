@@ -559,6 +559,12 @@
 > **작업 시작 때**: `AIMASTER_SESSION=<CLI>-<장비>-<날짜>-<작업> node scripts/index-watch.mjs session-check` 한 번(Claude Code는 세션 시작 훅이 자동). ⚠가 없으면 「[공용 스테이징] 이상 없음」 한 줄.
 
 
+## 2026-11-20 — 커밋 1,757개를 한 번에 푸시했더니 Render 자동 배포가 아예 생기지 않았다 (web-crawler-saas-service T-03, Claude Code 윈도우 [역할: blog] CC-BLOG-01)
+- 증상: `master` 푸시(`af36bb467..861a4a2ce`)에 빌드 필터 경로(`web-crawler/service/**`) 변경 커밋 `a7ef59164`가 들어 있었는데, 20분 동안 `/health`가 옛 응답이고 Render Events에 오늘 배포 줄이 0(마지막은 10-25 실패). 대시보드 「Needs attention」은 10-25 실패 표시였다.
+- 확인: 설정은 정상(Auto-Deploy On Commit · branch master · 필터 3경로 · Dockerfile `web-crawler/service/Dockerfile` · context `web-crawler/`). 원인 추정: 대량 푸시에서 Render가 필터 판정에 끝 커밋 변경만 본 것으로 보임 — **확정 아님**(Render 문서·지원 확인 안 함).
+- 해결(주인님 지시): 설정 변경 없이 대시보드 Manual Deploy → Deploy latest commit 1회 → 2분 뒤 live, `/health`에 새 커밋·`domain_cache bypass`.
+- 다음부터: Render 대상 커밋을 다른 세션 커밋과 함께 대량 푸시한 뒤에는 **자동 배포를 믿지 말고 `/health`(또는 Events)로 새 커밋을 확인**하고, 10분 넘게 바뀌지 않으면 Manual Deploy → Deploy latest commit. 원격 상태 확인에 `git fetch --dry-run`을 쓰면 공용 저장소 자동 정리(gc)가 돌 수 있으니 `git ls-remote origin refs/heads/master`를 쓴다. 대시보드 설정 화면을 스크립트로 읽으면 배포 훅 주소(비밀값)가 입력칸 값에 섞여 나오므로 결과를 보고·문서에 옮기지 않는다.
+
 ## 2026-10-25 — Render 크롤링 서버가 저장소의 모든 푸시마다 자동 빌드돼 월 빌드 시간을 다 써서, 빌드가 취소됐다 (web-crawler-saas-service, Claude Code 윈도우 [역할: video])
 - 증상: Render `web-crawler-saas-service` 배포 실패 「Build canceled: your workspace has run out of build pipeline minutes for the current billing period」. 원인 커밋은 다른 프로그램 문서 커밋(`77fed68a0`). 운영 서버는 마지막 정상 배포(`a1f6382`)로 Live 유지.
 - 원인: Render 서비스가 GitHub `master` 자동 배포(Auto-Deploy)인데 빌드 필터가 없어, 여러 세션이 하루 수십 번 하는 푸시마다 빌드가 돌았다. Vercel의 `vercel-ignore-build.sh`와 같은 장치가 Render에는 없었다.
