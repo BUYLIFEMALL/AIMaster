@@ -4,6 +4,45 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "ECOM-LABEL-FILE-REORDER",
+      "owner": "CC-ECOM-01",
+      "status": "running",
+      "delivery": "acknowledged",
+      "title": "셀러 라벨 파일명·PDF 카드 순서 변경",
+      "next": "끌어 놓기와 기존 버튼·출력 순서의 회귀 뒤 Mac 독립 검수.",
+      "evidence": "msg_b597177fc30b / msg_12666f457a04 / msg_8fbc4ebf0cee / c0710fb14",
+      "sha": null,
+      "reviewer": "CX-QA-01",
+      "scopeRef": ".ai/FILE_OWNERSHIP.md",
+      "lastReviewedAt": "2026-11-20T10:43:36.926Z"
+    },
+    {
+      "task_id": "MOV-GIF-V135-RELEASE",
+      "owner": "CC-MOVIE-01",
+      "status": "running",
+      "delivery": "acknowledged",
+      "title": "GIF v1.35 승인된 운영 빌드 1회",
+      "next": "고정 사본·Vercel 실행 창 확인 → 단일 제출 → READY/별칭 확인 및 B1~B3.",
+      "evidence": "CMD-20261120-019 / msg_26dbed6c42d4 / msg_b9ededffb82e / msg_cb53938634bb",
+      "sha": "b4ba68bc5",
+      "reviewer": "CX-MASTER-01",
+      "scopeRef": "docs/PENDING_DEPLOYS.md",
+      "lastReviewedAt": "2026-11-20T10:43:36.926Z"
+    },
+    {
+      "task_id": "SNS-SHARED-DB-R1-PREFLIGHT",
+      "owner": "CC-SNS-01",
+      "status": "queued",
+      "delivery": "delivered",
+      "title": "SNS 선적용 R1 운영 사전 대조",
+      "next": "R1 읽기 확인과 실행 창 확보 → R1 1회 및 사후 검증 → 0078. 한도 판정은 0077 이후.",
+      "evidence": "CMD-20261120-020 / msg_cb3d1ae7c9fa / msg_8221cf126eda",
+      "sha": "670c4f6b3",
+      "reviewer": "CX-MASTER-01",
+      "scopeRef": "docs/MASTER_DEVELOPMENT_PLAN_20261116.md",
+      "lastReviewedAt": "2026-11-20T10:43:36.926Z"
+    },
+    {
       "task_id": "WS-IDLE-SNAPSHOT-STAGE1",
       "parent_task_id": "WS-20261119-ZIP-504",
       "owner": "CC-WORKSPACE-01",
