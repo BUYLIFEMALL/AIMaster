@@ -343,7 +343,7 @@ PLAN §15 상태값에 `paused`를 **새 상태로 추가**하고, 이유는 별
 | running(browser/runner) | heartbeat 끊김 + 외부 접수 ID 저장됨 | waiting_external 유지 | 서버가 공급자 상태 조회로 이어감(실행기 불필요) |
 | running | 외부 접수 직전 연결 끊김, 접수 여부 불명 | uncertain | 대조만, 자동 재접수 금지 |
 | queued/paused | 일간 예산 부족 | paused(budget_limit) | 다음 기간 시작 또는 회원이 상한 변경 후 queued |
-| 모든 비종료 상태 | 동의 철회·전체 중지 | paused(consent_revoked / global_pause) | **새 외부 쓰기(생성 접수·게시) 차단**. 이미 접수된 waiting_external은 결과 회수만 하고 후속 단계로 넘어가지 않음 |
+| 모든 비종료 상태 | 동의 철회·전체 중지 | 무전송 시도: paused(consent_revoked / global_pause) / **송신 허가·접수 ID가 있는 시도: 상태 유지(waiting_external·uncertain) + hold_reason** *(2026-11-20 W02 A3 정정 — §26-3)* | **새 외부 쓰기(생성 접수·게시) 차단**. 이미 접수된 waiting_external은 결과 회수만 하고 후속 단계로 넘어가지 않음 |
 | paused(auth_expired / asset_expired) | 회원이 연결·자산 복구 | queued | 복구 확인 후에만 |
 
 예산 원자 계약(Mac `msg_f9f028aea54a` 반영 — 확정 지출 누락 정정):
@@ -1916,7 +1916,7 @@ V1~V5는 **운영 배포 없이** 한다(25-4). D1~D3은 V1~V5가 끝난 뒤의 
 - V3의 금액은 지금 적지 않았다(가격을 확인하지 않고 단정하지 않기 위해).
 - 스위치가 전체 적용이라는 사실은 바뀌지 않는다 — 운영에서 일부 회원에게만 먼저 켜려면 별도 장치(설계·구현)가 필요하고, 이 계획에는 없다.
 
-## 26. W02 작업 원장·멱등·예산·공급자 계약 (AIF-20261118-W02 A2, Master `msg_e4a421c75897`·`msg_1193d697cb36`, Mac `msg_89a06e2918db` 반영, 계약 검토 대기)
+## 26. W02 작업 원장·멱등·예산·공급자 계약 (AIF-20261118-W02 A3, Master `msg_e4a421c75897`·`msg_1193d697cb36`·`msg_f473893d2825`, Mac `msg_89a06e2918db`·`msg_791600a368cc` 반영, 계약 검토 대기)
 
 > 근거: PLAN §13(데이터)·§14(API)·§15(상태 전이)·§16(예외)·§18(W02 = C12/C16/C17, 종료 조건 「원자적 claim/예산 예약·uncertain 시험」), 이 문서 §5-3·§5-4·§17. **계약만 정한다** — 구현·새 SQL·운영 적용·빌드는 없다. §26-7의 시험은 **문서상 인수 조건**이며 실행 증거가 아니다. A2에서 §17의 비용 합산 정의·해제 조건 두 줄을 이 절에 맞춰 고쳤다(§17 본문에 표시).
 
@@ -1931,25 +1931,38 @@ V1~V5는 **운영 배포 없이** 한다(25-4). D1~D3은 V1~V5가 끝난 뒤의 
 ### 26-2. 제작 시작 멱등과 새 시도
 
 1. **사전 점검 스냅샷은 서버가 만든다.** `preflight`가 `aif_preflights`(회원·프로젝트·프로젝트 revision·정규화한 실행 설정·예상 비용·동의 버전·중지 세대·만료 시각)를 저장하고 `preflight_id`를 돌려준다. `snapshot_hash`는 **서버가 저장된 스냅샷으로 계산**한다. 화면이 보낸 해시·설정 값은 믿지 않는다(변조 스냅샷 무력화).
-2. **제작 시작 입력 = `preflight_id + idempotency_key`.** 서버는 스냅샷의 회원 = 요청 회원, 프로젝트 = 경로의 프로젝트, 프로젝트의 지금 revision = 스냅샷 revision, 만료 전인지를 모두 확인한다(어긋나면 `409 REVISION_CONFLICT` 또는 `403`, 새 행 0).
-3. **멱등 범위 = `(user_id, project_id, idempotency_key)` 유일.** 같은 범위·같은 해시 → 처음 만든 `jobId`. 같은 범위·다른 해시 → `409 IDEMPOTENCY_CONFLICT`. **다른 프로젝트에 같은 키** → 별개 범위(그 프로젝트의 작업으로 판단, 다른 프로젝트의 jobId를 절대 돌려주지 않음). 다른 회원은 범위가 달라 서로 보이지 않는다.
-4. **작업 + 첫 단계들을 한 트랜잭션으로 만든다**(`aif_jobs` 1행 + 계획된 단계마다 `attempt = 1`·`queued`). 동시에 같은 키 두 요청이 오면 유일 제약 충돌 쪽은 저장된 행을 다시 읽어 3번 규칙으로 답한다 → 작업은 정확히 1건.
-5. **새 시도(`retry_step`)**: 입력 `step_key + expectedRevision`. 작업 행의 `revision`을 비교·증가(CAS)하므로 같은 `expectedRevision` 두 요청 중 하나만 성공(다른 하나 `409 REVISION_CONFLICT`). 허용 조건: 그 `step_key`의 최신 시도가 `failed`·`cancelled`이거나, `uncertain`이고 회원이 「이전 시도가 청구됐을 수 있음」을 확인한 경우. 같은 `step_key`에 끝나지 않은 다른 시도가 있으면 거절. 성공하면 `attempt = 이전+1`, `queued` 행 **1건만** 추가한다. **예산 행은 이때 만들지 않는다** — 그 새 시도의 claim이 성공할 때 생긴다(26-4).
+2. **제작 시작 입력 = `preflight_id + idempotency_key`**, 멱등 범위 = **`(user_id, project_id, idempotency_key)` 유일**. 작업 행에 `preflight_id`·`snapshot_hash`를 함께 저장한다. 판정은 두 갈래로 **나눠서** 한다(A3 — 응답 유실 뒤 반복과 새 시작을 섞지 않음):
+
+| 순서 | 확인 | 결과 |
+|---|---|---|
+| ① 소유·범위 | 요청 회원 = 경로 프로젝트의 소유자 | 아니면 `403`, 새 행 0 |
+| ② 이미 성립한 같은 시작인가 | 같은 범위의 작업이 있나 | 있고 **`preflight_id`가 같으면 그 `jobId`를 그대로 반환** — 그사이 스냅샷이 만료됐거나 프로젝트 revision이 바뀌었어도 반환(이미 만든 작업의 반복 요청이므로 만료·revision을 다시 보지 않는다). 있는데 `preflight_id`가 다르면 `409 IDEMPOTENCY_CONFLICT`, 새 행 0 |
+| ③ 새 시작 검증 | (②에서 작업이 없을 때만) 스냅샷 회원·프로젝트 일치, 만료 전, 지금 revision = 스냅샷 revision, 회원 실행 정책이 중지 아님·동의 유효(26-3) | 어긋나면 `409 REVISION_CONFLICT`·`403`·`409 AUTOMATION_PAUSED`, 새 행 0 |
+
+3. **다른 프로젝트에 같은 키** → 별개 범위(남의 프로젝트 jobId를 절대 돌려주지 않음). 다른 회원은 범위가 달라 서로 보이지 않는다.
+4. **작업 + 첫 단계들을 한 트랜잭션으로 만든다**(`aif_jobs` 1행 + 계획된 단계마다 `attempt = 1`·`queued`). 동시에 같은 키 두 요청이 오면 유일 제약 충돌 쪽은 저장된 행을 다시 읽어 ②로 답한다 → 작업은 정확히 1건.
+4-1. **예약 회차는 첫 스냅샷을 재사용한다**: 회차 행(`aif_occurrences`)에 처음 만든 `preflight_id`를 한 번만 기록(빈 칸일 때만 쓰는 CAS)하고, 같은 회차의 다음 호출은 새 사전 점검을 만들지 않고 그 `preflight_id`로 시작을 부른다 → ②로 같은 `jobId`. 첫 호출이 작업을 만들기 전에 끊겼고 그 스냅샷이 만료됐으면 새 스냅샷을 만들지 않고 회차를 `held(preflight_expired)`로 기록한다(밀린 회차 몰아 실행 금지 — PLAN §15).
+5. **새 시도(`retry_step`)**: 입력 `step_key + expectedRevision`. 작업 행의 `revision`을 비교·증가(CAS)하므로 같은 `expectedRevision` 두 요청 중 하나만 성공(다른 하나 `409 REVISION_CONFLICT`). 허용 조건: 그 `step_key`의 최신 시도가 `failed`·`cancelled`이거나, `uncertain`이고 회원이 「이전 시도가 청구됐을 수 있음」을 확인(`uncertain_ack_at`)한 경우. 그 밖에 끝나지 않은 시도(`queued`·`running`·`waiting_external`·무전송 `paused`)가 있으면 거절. **확인한 옛 `uncertain` 시도는 활성 실행으로 돌아가지 않는다** — 그 행은 claim 대상이 아니고(26-3 claim 조건), 정산(26-5)·늦은 결과 회수만 받는다. 옛 행 정산과 새 시도 요청이 겹치면 둘 다 작업 행 → 단계 행 순서로 잠그므로 직렬화되고, 정산은 그 행의 비용만 바꾸며 상태를 `running`으로 만들지 않는다. 성공하면 `attempt = 이전+1`, `queued` 행 **1건만** 추가한다. **예산 행은 이때 만들지 않는다** — 그 새 시도의 claim이 성공할 때 생긴다(26-4).
 6. **옛 시도는 그대로**: 이전 시도의 행·상태(`uncertain`·`failed`)·비용 행·늦은 결과 기록(26-5)은 새 시도와 섞이지 않는다. 새 시도의 상태·결과를 옛 시도 정보로 덮지 않고, 그 반대도 없다.
 7. 실행 설정(`run_config`)은 스냅샷 그대로 고정. 자동 재시도 0(유료 호출 `retries: 0` — §5-4-4).
 
 ### 26-3. claim·송신 허가·fencing
 
-**잠금 순서(모든 함수 공통, 교착 방지)**: 작업 행 → 단계 행 → 회원 예산 상한 행(`aif_budget_limits` 회원 행). 취소·동의 철회·전체 중지 함수도 **작업 행 잠금**을 먼저 잡는다 — 송신 허가와 같은 직렬화 경계다(전체 중지는 회원 범위 세대를 바꾸므로, 송신 허가가 그 세대를 같은 잠금 안에서 다시 읽는다).
+**회원 공통 경계 — 회원 실행 정책 행**(A3): 회원마다 한 행(`aif_member_exec_state`: `paused`, `pause_generation`, 지금 유효한 `consent_version`, `consent_revoked_at`). 전체 중지·재개·동의 철회·동의 갱신은 **이 행을 `for update`로 잠그고** 값과 세대를 바꾼다. claim·송신 허가·완료 기록·outbox 소비는 **이 행을 `for share`로 잠그고** 읽는다 → 중지·철회와 모든 작업의 송신 허가가 이 한 자원에서 직렬화된다(작업별 잠금만으로는 회원 단위 변경과 엇갈릴 수 있음).
+
+**잠금 순서(모든 함수 공통, 교착 방지)**: 회원 실행 정책 행 → 작업 행 → 단계 행 → 회원 예산 상한 행(`aif_budget_limits` 회원 행). 작업 취소는 회원 행(share) → 작업 행(update).
+
+**허가 판단은 세 가지를 함께 본다**: (가) 지금 `paused = false` (나) 동의가 지금 유효(`consent_revoked_at` 없음, 지금 `consent_version` = 스냅샷 동의 버전) (다) 지금 `pause_generation` = 스냅샷 세대. 세대가 같아도 (가)·(나)가 틀리면 거절한다(이미 중지된 세대를 담은 스냅샷이 세대 같음만으로 통과하는 반례 차단). 사전 점검·새 시작(26-2 ③)도 (가)·(나)가 틀리면 스냅샷을 만들지 않는다.
 
 | 단계 | 함수(한 트랜잭션) | 확인 | 결과 |
 |---|---|---|---|
-| claim | `aif_step_claim(step_id)` | 단계 `queued`(또는 재개 가능한 `paused`)·작업 미취소·중지 세대·동의 버전 = 스냅샷 → 예산 예약 또는 재사용(26-4) | `running`, `lease_until`, `fencing_token+1`, `request_key` 반환 |
-| 송신 허가 | `aif_step_authorize_submit(step_id, attempt, fencing_token)` | 토큰 일치 · `attempt` = 그 `step_key`의 최신 시도 · `lease_until > now()` · `running` · `submit_intent_at` 없음 · 작업 미취소 · 중지 세대·동의 버전 = 스냅샷 · 이 시도의 예산 행 `reserved` | 모두 맞으면 `submit_intent_at = now()` 확정, `authorized = true` 반환. 하나라도 틀리면 무변경 `authorized = false` |
+| claim | `aif_step_claim(step_id)` | 단계가 **그 `step_key`의 최신 시도**이고 (`queued`) 또는 (`paused` **이면서 `submit_intent_at` 없음**) · 작업 미취소 · 허가 판단 (가)(나)(다) → 예산 예약 또는 재사용(26-4). `submit_intent_at`이 있는 시도·확인한 옛 `uncertain` 시도는 claim 불가 | `running`, `lease_until`, `fencing_token+1`, `request_key` 반환 |
+| 송신 허가 | `aif_step_authorize_submit(step_id, attempt, fencing_token)` | 토큰 일치 · `attempt` = 최신 시도 · `lease_until > now()` · `running` · `submit_intent_at` 없음 · 작업 미취소 · 허가 판단 (가)(나)(다) · 이 시도의 예산 행 `reserved` | 모두 맞으면 `submit_intent_at = now()` 확정, `authorized = true` 반환. 하나라도 틀리면 무변경 `authorized = false` |
 | 보고 | `aif_step_report(…, fencing_token, …)` | 토큰 일치 + 소유자 결합(26-6) | 26-5 상태 전이 |
 
 - **실행기는 송신 허가가 정확히 `true`로 확정됐을 때만 외부로 보낸다.** 거절·0행·오류·DB 응답 유실(확정됐는지 모름)이면 **송신 0**. (DB는 확정됐는데 실행기가 모르는 경우 — 의도만 있고 송신 없음 — 는 임대 만료 뒤 아래 표대로 `uncertain`이 된다. 비용을 보수적으로 남기는 쪽이다.)
-- **같은 토큰의 두 번째 송신 허가는 `false`**(이미 `submit_intent_at` 있음) → 중복 송신 0.
+- **같은 토큰의 두 번째 송신 허가는 `false`**(이미 `submit_intent_at` 있음) → 중복 송신 0. DB에 의도가 확정됐는데 응답을 잃은 실행기도 다시 허가를 받을 수 없으므로 **자동 재승인 0**, 송신 0, 임대 만료 뒤 `uncertain`.
+- **중지·철회가 이미 보낸 시도에 미치는 영향(A3)**: `submit_intent_at`이나 `provider_request_id`가 있는 시도는 `paused`로 바꾸지 않는다. 상태는 `waiting_external`·`uncertain` 그대로 두고 **별도 표시 칸 `hold_reason`**(`global_pause / consent_revoked`)만 채운다 → 화면은 「중지됨 — 이미 보낸 요청의 결과만 받음」으로 보이고, 읽기 전용 재조회·늦은 결과 회수는 계속되며, claim·후속 단계는 막힌다. `paused`(재claim 가능)는 무전송 시도에만 쓴다.
 - **경계**: `submit_intent_at` 확정 뒤에 들어온 취소·철회·중지는 이미 허가된 외부 요청을 원자적으로 막을 수 없다. 후속 단계·게시만 막고, 그 요청의 결과·비용은 기록한다. 화면에 「이미 보낸 요청은 멈출 수 없습니다」로 표시한다.
 - **임대 만료 처리(§17과의 우선순위)**:
 
@@ -1986,6 +1999,8 @@ V1~V5는 **운영 배포 없이** 한다(25-4). D1~D3은 V1~V5가 끝난 뒤의 
 ### 26-5. 불확실·재조회·늦은 결과 회수
 
 - **ID가 있으면 `waiting_external` 유지**, 재조회는 **읽기 전용 경로**(`aif_step_poll`): 저장된 `provider_request_id`로 공급자 **상태 조회만** 하고 새 생성·새 접수는 0. 조회 결과가 404·5xx·만료여도 「청구 안 됨」으로 확정하지 않는다(비용 유지). 정해진 횟수·기간 동안 확인이 안 되면 `uncertain`으로 옮기되 비용 행은 그대로.
+- **재조회 결과를 반영하는 권한(A3)**: 반영은 **서버가 직접 공급자에 HTTPS로 물어 받은 응답**(회원 본인 키, 저장된 ID)만 근거로 한다. 화면·실행기·호출자가 「공급자가 완료라고 했다」며 넘기는 상태 값·비용 값은 받지 않는다(소유자가 자기 결과·비용을 꾸미는 길 차단). 실행기 보고의 비용 값은 예약 금액보다 낮추는 데 쓰지 않는다 — 비용 금액은 서버가 관측한 공급자 값 또는 예약 금액만.
+- **정상 반영 vs 늦은 결과로만 기록**: 서버가 확인한 완료라도 (가) 그 시도가 지금도 그 `step_key`의 최신 시도이고 (나) 작업 미취소이고 (다) 회원 실행 정책이 중지 아님·동의 유효(`hold_reason` 없음)일 때만 정상 완료(`completed` + outbox)로 반영한다. 하나라도 아니면 **늦은 결과 회수**로만 기록한다(상태·후속·게시 무변경). 이 판단은 회원 행(share) → 작업 행 → 단계 행 잠금 안에서 결과·비용 확정과 같은 트랜잭션으로 한다.
 - **늦은 결과 회수**(`aif_step_record_late_outcome`)는 fencing 보고가 아니다. 권한은 **소유자 + 공급자 + `provider_request_id`(또는 공급자가 돌려준 `request_key`) + `step_id` + `attempt`가 저장값과 모두 맞을 때**만 생긴다. `(step_id, attempt)`당 한 번(멱등). 기록하는 것: `late_outcome`, 비용 금액 갱신, 결과 자산은 「회수 결과」로 보관(선택 자산·후속 연결 없음). **바꾸지 않는 것**: 그 시도·작업의 상태, 후속 단계, 게시. 취소·철회 뒤 도착해도 같다. 옛 시도 A의 늦은 결과는 새 시도 B의 행을 건드리지 않는다.
 - **ID 없는 늦은 응답**(동기 이미지 API가 시간 초과 뒤 돌아온 경우 등)은 검증된 상관관계(공급자가 돌려준 `request_key` 등)와 승인된 정리 권한(26-8 미결 3)이 없으면 `uncertain` 그대로 둔다.
 - `uncertain` 정리는 (가) 늦은 결과 회수 (나) 공급자 이용량과 대조한 회원 확인(사유 기록, 허용 범위는 미결) (다) 관리자 대조로만. **같은 요청을 다시 보내 확인하지 않는다.**
@@ -1995,7 +2010,8 @@ V1~V5는 **운영 배포 없이** 한다(25-4). D1~D3은 V1~V5가 끝난 뒤의 
 
 1. **소유자 결합은 모든 함수에**: claim·송신 허가·보고·취소·새 시도·재조회·늦은 결과·정산·대조 모두 `job.user_id = project.user_id = 호출 회원`, 단계·자산·예산 행이 같은 job·같은 회원에 속하는지 확인한다. 서비스 역할로 부르는 경우에도 인자로 받은 회원 번호가 그 행들의 소유자와 같아야 한다(다르면 무변경 거절). 보고에 실린 자산 번호가 다른 회원 것이면 거절.
 2. **예약 실행도 같은 시작 계약**: 일정(W06)은 회차를 고유 키로 만들고, 그 회차 키를 `idempotency_key`로 써서 **같은 `preflight → 시작 → claim` 경로**를 부른다. 일정 코드가 작업·단계 행을 직접 넣지 않는다.
-3. **완료 기록 + 후속 예약은 한 트랜잭션, 한 번만**: 결과 자산 저장 확정 + 단계 `completed` + 후속 단계용 outbox(`event_key = step_id:attempt:completed`, 유일)를 함께 쓴다. 같은 보고가 다시 오면 저장된 결과를 돌려주고 새 행 0. 후속은 **그 시도가 최신 시도이고, 작업이 취소·보류·검수 대기가 아닐 때만** 진행.
+3. **완료 기록 + 후속 예약은 한 트랜잭션, 한 번만**: 결과 자산 저장 확정 + 단계 `completed` + 후속 단계용 outbox(`event_key = step_id:attempt:completed`, 유일)를 함께 쓴다. 같은 보고가 다시 오면 저장된 결과를 돌려주고 새 행 0. 쓰기 전에 26-5의 (가)(나)(다)를 같은 잠금 안에서 다시 확인한다.
+3-1. **outbox 소비도 멱등·재확인(A3)** — outbox 행이 하나여도 소비가 두 번 되거나 중지와 겹칠 수 있다. 소비 함수는 한 트랜잭션에서: 회원 행(share) → 작업 행 → outbox 행(`consumed_at` 없음, `for update skip locked`) 잠금 → (가) 그 시도가 아직 최신·`completed` (나) 작업 미취소·검수 대기 아님 (다) 중지 아님·동의 유효를 다시 확인 → 맞으면 후속 단계를 `(job_id, step_key, attempt=1)` 유일 키로 `queued` 1건 만들고 `consumed_at`·`outcome = enqueued`; 틀리면 후속 0, `consumed_at`·`outcome = blocked(사유)`. 같은 outbox를 다시 받으면 `consumed_at`이 있어 후속 0. 중지가 풀린 뒤 막혔던 후속을 이어 갈지는 회원의 명시적 재개로만(자동 몰아 실행 금지).
 4. **공급자 연결부 계약**: 출력은 `succeeded / accepted(ID) / rejected(code, billed) / unknown` 넷으로 정규화, 오류 문장은 고정 한국어(원문·키 없음), 고른 모델 회사의 키만 + 호출 직전 회사 재확인(R3 3-A), `provider_status`는 업무 상태와 분리, 폴백·숨은 공급자 전환 금지.
 5. **공급자 표의 값은 근거가 있을 때만 `yes/no`, 없으면 `unknown`.** 기본값 `no` 금지. 지금 근거가 있는 것: Runway 검열 실패도 청구 = `billed_on_reject: yes`(PLAN6_SUPPLEMENT 「R4-공식 문서 조사」). Gemini·OpenAI 이미지의 거절 과금·멱등 키·대조 API는 **`unknown`**. 실제 영상(W05)·xAI(0078) 연결은 보류 그대로.
 
@@ -2014,17 +2030,32 @@ V1~V5는 **운영 배포 없이** 한다(25-4). D1~D3은 V1~V5가 끝난 뒤의 
 | T3 | 옛 fencing으로 보고 / 옛 시도 A의 늦은 결과가 B 진행 중 도착 | 보고 409 무변경 / 늦은 결과는 A의 `late_outcome`·비용만, B 상태·행 무변경 |
 | T4 | A claim → 무전송 만료 → B 재claim(fence+1) → A가 깨어나 송신 허가 | A `false`·송신 0, B만 진행 |
 | T4b | 의도 확정 뒤 만료(ID 없음) / (ID 있음) | `uncertain`, `queued` 복귀 0 / `waiting_external` 유지 |
-| T5 | 같은 키 동시 시작 · 같은 키 다른 프로젝트 · 변조한 해시·설정 · 만료·revision 바뀐 스냅샷 | 작업 1건 · 별개 작업(남의 jobId 0) · 서버 해시로 판정(변조 무시) · 409, 새 행 0 |
+| T5 | 같은 키 동시 시작 · 같은 키 다른 프로젝트 · 변조한 해시·설정 · (작업 없음) 만료·revision 바뀐 스냅샷 | 작업 1건 · 별개 작업(남의 jobId 0) · 서버 해시로 판정(변조 무시) · 409, 새 행 0 |
+| T5b | 시작 성공 응답 유실 → 같은 `preflight_id`·같은 키로 다시 요청, 그사이 스냅샷 만료 / 프로젝트 revision 변경 | 둘 다 처음 `jobId` 반환(409 아님), 새 행 0 |
+| T5c | 작업이 있는데 같은 키·**다른** `preflight_id` | 409 `IDEMPOTENCY_CONFLICT`, 새 행 0 |
 | T6 | `waiting_external` 중 취소 → 늦은 결과 | `late_outcome`·비용만 기록, 상태·후속·게시 무변경 |
 | T7 | 확실한 거절 × `billed_on_reject` = no / yes / unknown | `released` / `estimated` / `estimated` |
 | T8 | 시간 초과·연결 끊김·5xx(ID 없음) | `uncertain`, 비용 `reserved`, 외부 호출 정확히 1 |
 | T8b | ID 있는 재조회가 404·5xx·만료 | 새 생성 0, 비용 유지, 기간 지나면 `uncertain` |
 | T9 | `uncertain` 새 시도: 확인 없이 / 확인 후 같은 expectedRevision 2개 동시 | 거절 / 새 시도 정확히 1건, 예산 행은 그 시도의 claim 성공 때 1 |
-| T10 | claim 뒤 송신 허가 전 동의 철회·전체 중지 | 송신 허가 `false`, 외부 호출 0 |
+| T9b | 확인한 옛 `uncertain` 행 정산과 새 시도 요청 동시 | 직렬화, 옛 행은 비용만 바뀌고 상태 `running` 0, 새 시도 1건 |
+| T9c | 확인한 옛 `uncertain` 시도에 claim | 거절(활성 실행 0) |
+| T10 | claim 뒤 송신 허가 전 동의 철회·전체 중지(순차) | 송신 허가 `false`, 외부 호출 0 |
+| T10b | 두 연결: 전체 중지(회원 행 update)와 송신 허가(회원 행 share)가 동시 | 결과는 둘 중 하나뿐 — 허가 먼저 확정되면 송신 1·후속 0 / 중지 먼저면 허가 `false`·송신 0. 「중지 확정 뒤 허가 true」는 0 |
+| T10c | 스냅샷 세대 = 지금 세대인데 `paused = true`(또는 동의 철회됨) | 허가 `false`, 새 시작·사전 점검도 거절 |
+| T10d | DB에 의도 확정 뒤 실행기가 응답을 잃음 | 송신 0, 다시 허가 요청 `false`(자동 재승인 0), 임대 만료 뒤 `uncertain` |
+| T10e | ID가 있는 `waiting_external` 시도에 전체 중지 | 상태 그대로 + `hold_reason`, 재조회·회수 계속, claim 0, 후속 0 |
+| T10f | 무전송 `paused` 시도와 ID 있는 시도가 섞인 작업을 재개 | 무전송 최신 시도만 재claim, ID 있는 시도는 `running`으로 돌아가지 않음 |
 | T11 | 모든 오류 응답 | 키·공급자 원문 없음 |
 | T12 | 회원 A가 B의 job·step·예산 행을 claim·보고·취소·재시도·재조회·정산 / 보고에 B 자산 번호 / B의 공급자 ID로 늦은 결과 회수 | 전부 무변경 거절 |
 | T13 | 완료 보고가 2번 옴 | 결과·outbox 1번, 후속 1번 |
+| T13b | 같은 outbox를 두 소비자가 동시에 / 같은 outbox 재전달 | 후속 정확히 1 / 후속 0 |
+| T13c | 완료 기록 뒤·소비 전에 전체 중지 | 후속 0, `outcome = blocked` |
+| T13d | 실행기가 「공급자 완료」 상태·낮은 비용을 직접 보냄 | 상태·비용 반영 0(서버 관측만 반영) |
+| T13e | 서버 재조회로 완료 확인, 그사이 작업 취소 / 새 시도가 최신이 됨 | 늦은 결과로만 기록, 정상 완료·후속 0 |
 | T14 | 예약 회차가 같은 키로 2번 시작 | 작업 1건, 일정 코드의 직접 삽입 0 |
+| T14b | 회차 2번째 호출 전에 프로젝트 revision 변경 / 첫 호출 응답 유실 | 회차의 첫 `preflight_id` 재사용 → 같은 `jobId`, 새 사전 점검 0 |
+| T14c | 회차 첫 호출이 작업 생성 전에 끊김 + 스냅샷 만료 | 새 스냅샷 0, 회차 `held(preflight_expired)` |
 
 ### 26-8. W01 의존과 미결
 
@@ -2041,6 +2072,8 @@ V1~V5는 **운영 배포 없이** 한다(25-4). D1~D3은 V1~V5가 끝난 뒤의 
 | 미결 5 | W02 새 표·함수의 운영 적용도 R1과 같은 적용 도구 원자성 질문 → 처음부터 최상위 `BEGIN/COMMIT` 없이 작성, 적용 경로는 R1 결론을 따름 | R1 결론 대기 |
 | 미결 6 | 기존 `/api/generate-image`(원장 없음)와의 공존 — 새 `/api/aif/*` 전환 전까지 기존 경로 유지(T15 회귀) | §5-2-2 그대로 |
 | 미결 7 | 「DB 확정 여부를 실행기가 모르는」 송신 허가 응답 유실 — 보수적으로 송신 0 + 만료 뒤 `uncertain`(비용 유지)로 정했으나, 확정 여부를 다시 읽어 송신하는 길을 둘지 | Master 결정 |
+| 미결 8 | 브라우저 실행기(`executor = browser`)의 동기 결과 — 서버가 공급자에 다시 물을 수 없는 동기 API 결과를 무엇으로 「서버 관측」으로 인정할지(서버 경유 호출로 한정할지 포함) | Master 결정 |
+| 미결 9 | 회원 실행 정책 행(`aif_member_exec_state`)과 기존 `aif_member_scheduler`·중앙 동의 표의 관계(새 표 vs 기존 표 확장) | W02 설계 때 Master 결정 |
 
 ## 14. 진행 상태 기록
 
