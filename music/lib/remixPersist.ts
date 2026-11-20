@@ -36,7 +36,8 @@ export function parseRemixTokenPath(path: unknown): { user: string; remix: strin
 }
 
 export interface StorageLike {
-  upload(path: string, body: Uint8Array, opts: { contentType: string; upsert: false }): Promise<{ error: { statusCode?: string | number; message?: string } | null }>;
+  /** Supabase Storage 업로드 응답 모양 — 성공이면 data.path가 올린 경로 */
+  upload(path: string, body: Uint8Array, opts: { contentType: string; upsert: false }): Promise<{ data?: { path?: unknown } | null; error: { statusCode?: string | number; message?: string } | null }>;
   getPublicUrl(path: string): { data: { publicUrl: string } };
 }
 
@@ -44,6 +45,8 @@ export interface PersistDeps {
   fetch: (url: string, init: { signal: AbortSignal }) => Promise<{ ok: boolean; status: number; arrayBuffer: () => Promise<ArrayBuffer> }>;
   storage: StorageLike;
   sourceTimeoutMs?: number;
+  /** 단조 시계(밀리초). 기본 performance.now — W4 연장 요청과 같은 시간 모델 */
+  now?: () => number;
   /** 시험·진단용 — 결과 종류만 받는다(경로·주소·원문은 넘기지 않음) */
   onOutcome?: (outcome: PersistOutcome) => void;
 }
@@ -59,29 +62,54 @@ export async function persistRemixAsset(deps: PersistDeps, path: string, sourceU
   if (!parseRemixTokenPath(path)) throw new PersistRefusedError("bad_path");
   if (!isHttpsUrl(sourceUrl)) throw new PersistRefusedError("bad_source");
 
-  // 원본 받기(1번, 시간 제한)
+  // 원본 받기(1번) — W4와 같은 시간 모델: 받기·본문 전체를 타이머와 경주 + 각 지점 직후 단조 시계로 경과 재확인(경계 포함).
+  // 제한을 넘긴 결과는 신호를 무시하고 늦게 와도 쓰지 않는다 → 업로드 0, 임시 주소.
+  const limit = deps.sourceTimeoutMs ?? SOURCE_TIMEOUT_MS;
+  const now = deps.now ?? (() => performance.now());
+  const started = now();
+  const expired = () => now() - started >= limit;
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), deps.sourceTimeoutMs ?? SOURCE_TIMEOUT_MS);
-  let bytes: Uint8Array;
+  const work = (async (): Promise<Uint8Array | null> => {
+    try {
+      const res = await deps.fetch(sourceUrl, { signal: ctrl.signal });
+      if (expired()) return null; // 지점 1: 받기 직후(늦었으면 본문을 읽지 않음)
+      if (!res || !res.ok) return null;
+      const buf = await res.arrayBuffer();
+      if (expired()) return null; // 지점 2: 본문 직후
+      return new Uint8Array(buf);
+    } catch {
+      return null;
+    }
+  })();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<null>((resolve) => {
+    timer = setTimeout(() => {
+      ctrl.abort();
+      resolve(null);
+    }, limit);
+  });
+  let bytes: Uint8Array | null;
   try {
-    const res = await deps.fetch(sourceUrl, { signal: ctrl.signal });
-    if (!res || !res.ok) return { url: sourceUrl, outcome: "fallback_source" };
-    bytes = new Uint8Array(await res.arrayBuffer());
-  } catch {
-    return { url: sourceUrl, outcome: "fallback_source" };
+    bytes = await Promise.race([work, deadline]);
   } finally {
     clearTimeout(timer);
   }
+  if (!bytes) return { url: sourceUrl, outcome: "fallback_source" };
   if (bytes.byteLength > MAX_UPLOAD_BYTES) return { url: sourceUrl, outcome: "too_large" };
 
   // 올리기(1번, 덮어쓰기 금지)
+  let data: { path?: unknown } | null | undefined;
   let error: { statusCode?: string | number; message?: string } | null;
   try {
-    ({ error } = await deps.storage.upload(path, bytes, { contentType, upsert: false }));
+    ({ data, error } = await deps.storage.upload(path, bytes, { contentType, upsert: false }));
   } catch {
     return { url: sourceUrl, outcome: "upload_uncertain" };
   }
-  if (!error) return { url: deps.storage.getPublicUrl(path).data.publicUrl, outcome: "stored" };
+  if (!error) {
+    // 성공 증거가 있을 때만 저장 주소 채택: 응답 data.path가 올린 경로와 정확히 같음. {}·data 없음·경로 다름 = 미확정(덮어쓰기·재시도 없음)
+    const ok = !!data && typeof data === "object" && data.path === path;
+    return ok ? { url: deps.storage.getPublicUrl(path).data.publicUrl, outcome: "stored" } : { url: sourceUrl, outcome: "upload_uncertain" };
+  }
   const st = statusOf(error);
   if (st === 409) throw new PersistRefusedError("exists"); // 같은 토큰 경로가 이미 있음 — 덮어쓰지 않고 멈춤
   if (st === 413 || st === 400 || st === 403) return { url: sourceUrl, outcome: "upload_rejected" };

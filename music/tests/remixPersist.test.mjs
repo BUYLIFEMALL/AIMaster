@@ -25,7 +25,7 @@ function fakeStorage(opts = {}) {
         if (opts.uploadError) return { error: opts.uploadError };
         if (files.has(path)) return { error: { statusCode: "409", message: "The resource already exists" } };
         files.set(path, { size: body.byteLength, owner: opts.owner ?? "?" });
-        return { error: null };
+        return { data: { path, id: "x", fullPath: `music-audio/${path}` }, error: null }; // 실제 Supabase 성공 응답 모양
       },
       getPublicUrl: (path) => ({ data: { publicUrl: `https://store.test/${path}` } }),
     },
@@ -200,4 +200,92 @@ test("흐름 연결 — 늦은 writer: B 완료 뒤 A가 이어 달려도 B 파�
   assert.equal(ra.stage, "promote_not_applied");
   for (const [p, v] of bFiles) assert.deepEqual(st.files.get(p), v, "B 파일 그대로");
   assert.ok([...st.files.keys()].filter((p) => !bFiles.has(p)).every((p) => parseRemixTokenPath(p).token === TA));
+});
+
+// 저장 응답·시간 경계 보완(2026-11-20 Master msg_240499e88c16, Mac msg_37a76584c072)
+test("성공 증거 없는 업로드 응답 → 저장 주소 채택 안 함(upload_uncertain), 덮어쓰기·재시도 0", async () => {
+  const cases = [
+    ["빈 객체 {}", {}],
+    ["error null만", { error: null }],
+    ["data null", { data: null, error: null }],
+    ["data {}", { data: {}, error: null }],
+    ["다른 경로", { data: { path: "U1/remix/R1/h0-tokB-0002-0.mp3" }, error: null }],
+    ["경로 숫자", { data: { path: 1 }, error: null }],
+    ["data 문자열", { data: "ok", error: null }],
+  ];
+  for (const [label, resp] of cases) {
+    const uploads = [];
+    const storage = { async upload(p, b, o) { uploads.push(o.upsert); return resp; }, getPublicUrl: (p) => ({ data: { publicUrl: `https://store.test/${p}` } }) };
+    const r = await persistRemixAsset({ fetch: fakeFetch().fn, storage }, PATH_A, SRC, "audio/mpeg");
+    assert.deepEqual([r.url, r.outcome, uploads], [SRC, "upload_uncertain", [false]], label);
+  }
+});
+
+test("정상 응답(data.path = 올린 경로)만 stored, 충돌 409는 여전히 예외, 확정 거절은 임시 주소", async () => {
+  const ok = await persistRemixAsset({ fetch: fakeFetch().fn, storage: fakeStorage().storage }, PATH_A, SRC, "audio/mpeg");
+  assert.deepEqual(ok, { url: `https://store.test/${PATH_A}`, outcome: "stored" });
+  const st = fakeStorage();
+  await persistRemixAsset({ fetch: fakeFetch().fn, storage: st.storage }, PATH_A, SRC, "audio/mpeg");
+  await assert.rejects(persistRemixAsset({ fetch: fakeFetch().fn, storage: st.storage }, PATH_A, SRC, "audio/mpeg"), (e) => e.reason === "exists");
+  const rej = await persistRemixAsset({ fetch: fakeFetch().fn, storage: fakeStorage({ uploadError: { statusCode: "413" } }).storage }, PATH_A, SRC, "audio/mpeg");
+  assert.equal(rej.outcome, "upload_rejected");
+});
+
+/** 시계를 바꿔 넣는 원본 대역 — 받기 직전 시계를 fetchAt, 본문 직전 bodyAt으로 */
+async function clockedPersist(fetchAt, bodyAt, limit = 1000) {
+  let t = 0;
+  let bodyReads = 0;
+  const st = fakeStorage();
+  const fetch = async () => { t = fetchAt; return { ok: true, status: 200, arrayBuffer: async () => { bodyReads++; t = bodyAt; return new ArrayBuffer(10); } }; };
+  const r = await persistRemixAsset({ fetch, storage: st.storage, sourceTimeoutMs: limit, now: () => t }, PATH_A, SRC, "audio/mpeg");
+  return { r, uploads: st.uploads.length, bodyReads };
+}
+
+test("시간 경계 — 받기 직후: 경과 = 제한이면 본문 안 읽고 업로드 0, 1ms 덜이면 정상", async () => {
+  assert.deepEqual(await clockedPersist(1000, 1000).then((x) => [x.r.outcome, x.uploads, x.bodyReads]), ["fallback_source", 0, 0]);
+  assert.deepEqual(await clockedPersist(999, 999).then((x) => [x.r.outcome, x.uploads, x.bodyReads]), ["stored", 1, 1]);
+});
+
+test("시간 경계 — 본문 직후: 본문이 제한에 닿으면 업로드 0, 999면 정상", async () => {
+  assert.deepEqual(await clockedPersist(10, 1000).then((x) => [x.r.outcome, x.uploads]), ["fallback_source", 0]);
+  assert.deepEqual(await clockedPersist(10, 999).then((x) => [x.r.outcome, x.uploads]), ["stored", 1]);
+});
+
+test("늦은 결과 — 중단 신호를 무시하고 제한 뒤에 원본·본문이 와도 업로드 0", { timeout: 5000 }, async () => {
+  for (const late of ["fetch", "body"]) {
+    const st = fakeStorage();
+    let resolveLate;
+    const lateDone = new Promise((r) => (resolveLate = r));
+    const body = () => new Promise((r) => setTimeout(() => { r(new ArrayBuffer(10)); resolveLate(); }, 120));
+    const fetch = () =>
+      late === "fetch"
+        ? new Promise((r) => setTimeout(() => { r({ ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(10) }); resolveLate(); }, 120))
+        : Promise.resolve({ ok: true, status: 200, arrayBuffer: body });
+    const t0 = Date.now();
+    const r = await persistRemixAsset({ fetch, storage: st.storage, sourceTimeoutMs: 30 }, PATH_A, SRC, "audio/mpeg");
+    assert.ok(Date.now() - t0 < 110, `${late}: 제한 시간에 끝남`);
+    assert.deepEqual([r.outcome, r.url], ["fallback_source", SRC], late);
+    await lateDone;
+    await new Promise((r2) => setTimeout(r2, 20));
+    assert.equal(st.uploads.length, 0, `${late}: 늦게 와도 업로드 0`);
+  }
+});
+
+const busy = (ms) => { const end = performance.now() + ms; while (performance.now() < end) { /* 이벤트 루프를 막음 */ } };
+test("동기 블로킹 — 원본 받기·본문 읽기 안에서 막아 타이머가 못 돌아도 실제 경과로 업로드 0 / 짧으면 정상", { timeout: 5000 }, async () => {
+  const a = fakeStorage();
+  await persistRemixAsset({ fetch: () => { busy(80); return Promise.resolve({ ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(10) }); }, storage: a.storage, sourceTimeoutMs: 20 }, PATH_A, SRC, "audio/mpeg");
+  assert.equal(a.uploads.length, 0);
+  const b = fakeStorage();
+  await persistRemixAsset({ fetch: () => Promise.resolve({ ok: true, status: 200, arrayBuffer: () => { busy(80); return Promise.resolve(new ArrayBuffer(10)); } }), storage: b.storage, sourceTimeoutMs: 20 }, PATH_A, SRC, "audio/mpeg");
+  assert.equal(b.uploads.length, 0);
+  const c = fakeStorage();
+  const ok = await persistRemixAsset({ fetch: () => { busy(5); return Promise.resolve({ ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(10) }); }, storage: c.storage, sourceTimeoutMs: 500 }, PATH_A, SRC, "audio/mpeg");
+  assert.deepEqual([ok.outcome, c.uploads.length], ["stored", 1]);
+});
+
+test("흐름 연결 — 업로드 응답 {}이면 행은 임시 주소(저장 주소 아님), 흐름 완료·insert 1", async () => {
+  const storage = { async upload() { return {}; }, getPublicUrl: (p) => ({ data: { publicUrl: `https://store.test/${p}` } }) };
+  const { r, outcomes, inserted } = await flow({ storage, files: new Map(), uploads: [] }, { ok: true, status: 200, size: 10 });
+  assert.deepEqual([r.end, outcomes, inserted[0][0].audio_url, inserted[0][0].image_url], ["completed", ["upload_uncertain", "upload_uncertain"], SRC, "https://cdn1.suno.test/a1.jpg"]);
 });
