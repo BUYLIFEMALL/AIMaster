@@ -124,3 +124,20 @@ export function gifScaleFilter(fps: number, outWidth: number, canvas: { width: n
     `pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:eval=frame`
   );
 }
+
+/**
+ * 영상 정보 읽기 결과 → 대기 목록 줄에 넣을 값. 넣을 것이 없으면 null.
+ * MOV-GIF-FIXED-CANVAS 보완(맥미니 검수 msg_ff54c6481473): 예전에는 길이·썸네일이 둘 다 없으면 버려서,
+ * 길이를 모르고 장면도 못 그린 녹화본은 첫 장면 크기(dims)까지 잃고 고정 캔버스 없이(기존 필터) 변환됐다.
+ * 이제 유효한 크기만 있어도 저장한다. 길이·썸네일이 있는 경우의 값 모양은 예전과 같다.
+ */
+export function videoInfoPatch(
+  info: { duration?: number; thumbnail?: string; aspect?: number; dims?: { width: number; height: number } },
+  knownDuration?: number,
+): { duration?: number; thumbnail?: string; aspect?: number; dims?: { width: number; height: number } } | null {
+  const duration = info.duration ?? knownDuration;
+  const d = info.dims;
+  const dims = d && Number.isSafeInteger(d.width) && Number.isSafeInteger(d.height) && d.width > 0 && d.height > 0 ? { width: d.width, height: d.height } : undefined;
+  if (duration === undefined && info.thumbnail === undefined && dims === undefined) return null;
+  return { duration, thumbnail: info.thumbnail, aspect: info.aspect, dims };
+}

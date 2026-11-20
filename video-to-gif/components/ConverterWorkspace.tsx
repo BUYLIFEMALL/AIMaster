@@ -28,7 +28,7 @@ import { createZip, uniqueNames } from "@/lib/zip";
 import { APP_VERSION } from "@/lib/version";
 import TrimBar from "@/components/TrimBar";
 import ScreenRecorder from "@/components/ScreenRecorder";
-import { SCRATCH_FILES, gifCanvas, gifOutputError, gifScaleFilter, stepExitError, videoInputArgs } from "@/lib/gifArgs";
+import { SCRATCH_FILES, gifCanvas, gifOutputError, gifScaleFilter, stepExitError, videoInfoPatch, videoInputArgs } from "@/lib/gifArgs";
 import { CANDIDATES, MAX_OUTPUT_BYTES, canSinglePass, nextCandidateIndex, progressRatio, runLadder } from "@/lib/gifLadder";
 import { LocalRendererPool, checkRendererUpdate, detectLocalRenderer, localSlots, type RendererStatus, type RendererUpdate } from "@/lib/localRenderer";
 import { ACCEPT, pickFiles, skippedNote } from "@/lib/videoFiles";
@@ -218,11 +218,12 @@ export default function ConverterWorkspace() {
     ].slice(0, MAX_FILES));
     // v1.11: 영상 길이를 읽어 구간 입력 옆에 보여 준다(같은 File 객체로 같은 줄을 찾음). v1.12: 첫 장면 썸네일도 함께.
     for (const file of incoming) {
-      void readVideoInfo(file).then(({ duration: readDuration, thumbnail, aspect, dims }) => {
-        const duration = readDuration ?? knownDuration;
-        if (duration === undefined && thumbnail === undefined) return;
+      // MOV-GIF-FIXED-CANVAS 보완: 길이·썸네일이 없어도 첫 장면 크기는 남긴다(lib/gifArgs.ts videoInfoPatch)
+      void readVideoInfo(file).then((info) => {
+        const patch = videoInfoPatch(info, knownDuration);
+        if (!patch) return;
         setJobs((current) =>
-          current.map((j) => (j.file === file ? { ...j, duration, thumbnail, aspect, dims } : j))
+          current.map((j) => (j.file === file ? { ...j, ...patch } : j))
         );
       });
     }

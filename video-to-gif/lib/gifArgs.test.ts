@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { EMPTY_OUTPUT_MESSAGE, INPUT_SAFETY_ARGS, SCRATCH_FILES, gifCanvas, gifOutputError, gifScaleFilter, inspectGif, stepExitError, videoInputArgs } from "./gifArgs.ts";
+import { EMPTY_OUTPUT_MESSAGE, INPUT_SAFETY_ARGS, SCRATCH_FILES, gifCanvas, gifOutputError, gifScaleFilter, inspectGif, stepExitError, videoInfoPatch, videoInputArgs } from "./gifArgs.ts";
 
 // ── 규격대로 직접 만든 GIF 바이트(외부 도구 없이) ─────────────────────────────
 const HEADER = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61]; // GIF89a
@@ -136,8 +136,29 @@ test("필터: 캔버스가 없으면 기존 문자열 그대로, 있으면 장�
 
 test("변환 화면: 첫 장면 크기를 저장하고 색상표·GIF·한 번에 방식이 같은 캔버스 필터를 쓴다", () => {
   assert.match(src, /dims = video\.videoWidth && video\.videoHeight \? \{ width: video\.videoWidth, height: video\.videoHeight \} : undefined;/);
-  assert.match(src, /\{ \.\.\.j, duration, thumbnail, aspect, dims \}/);
+  assert.match(src, /const patch = videoInfoPatch\(info, knownDuration\);\s*if \(!patch\) return;/, "저장 판단은 videoInfoPatch 한 곳");
+  assert.match(src, /\{ \.\.\.j, \.\.\.patch \}/);
+  assert.doesNotMatch(src, /if \(duration === undefined && thumbnail === undefined\) return;/, "예전 조건(크기를 버리던)이 남으면 안 됨");
   assert.match(src, /const filterBase = \(w: number\) => gifScaleFilter\(stepFps, w, gifCanvas\(w, job\.dims\)\);/);
   assert.doesNotMatch(src, /scale=\$\{w\}:-1/, "예전 고정 문자열이 남으면 안 됨");
   assert.equal((src.match(/\$\{filterBase\(w\)\}/g) || []).length, 3, "palettegen·paletteuse·single pass 모두 filterBase");
+});
+
+test("영상 정보 저장(보완): 길이·썸네일이 없어도 유효한 크기는 남긴다, 예전 모양은 그대로", () => {
+  const dims = { width: 1572, height: 1262 };
+  // 녹화본: 길이 모름 + 장면 못 그림 → 예전에는 null(크기 유실), 이제 크기만 저장
+  assert.deepEqual(videoInfoPatch({ aspect: 1262 / 1572, dims }), { duration: undefined, thumbnail: undefined, aspect: 1262 / 1572, dims });
+  // 길이·썸네일 있는 보통 경우: 예전과 같은 값
+  assert.deepEqual(videoInfoPatch({ duration: 3, thumbnail: "data:x", aspect: 0.5625, dims: { width: 1920, height: 1080 } }), { duration: 3, thumbnail: "data:x", aspect: 0.5625, dims: { width: 1920, height: 1080 } });
+  // 녹화 화면이 알려 준 길이 사용(예전과 같음)
+  assert.equal(videoInfoPatch({ dims }, 4.2)?.duration, 4.2);
+  // 아무것도 없으면 null(예전과 같음), 크기가 이상하면 크기 없이
+  assert.equal(videoInfoPatch({}), null);
+  assert.equal(videoInfoPatch({ dims: { width: 0, height: 10 } }), null);
+  assert.equal(videoInfoPatch({ dims: { width: 640.5, height: 480 } }), null);
+  assert.deepEqual(videoInfoPatch({ duration: 2, dims: { width: -1, height: 480 } }), { duration: 2, thumbnail: undefined, aspect: undefined, dims: undefined });
+  // 저장된 크기로 고정 캔버스가 만들어진다(기존 필터로 되돌아가지 않음)
+  const p = videoInfoPatch({ dims })!;
+  assert.deepEqual(gifCanvas(786, p.dims), { width: 786, height: 631 });
+  assert.notEqual(gifScaleFilter(10, 786, gifCanvas(786, p.dims)), gifScaleFilter(10, 786, null));
 });
