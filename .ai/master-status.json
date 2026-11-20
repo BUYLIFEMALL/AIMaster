@@ -4,6 +4,16 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "ECOM-ROLE-STATUS-20261121",
+      "owner": "CC-ECOM-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "running",
+      "delivery": "role_document_self_started",
+      "title": "이커머스 담당 상태 문서 갱신",
+      "next": "배포 이력과 알리 번역 미배포·A6 대조를 역할 문서에 반영. 고정 문서 결과 대기.",
+      "evidence": "msg_27044c12e014 / msg_bfbbfb38f712 / a6bffe1ab / docs/roles/ecommerce-image.md"
+    },
+    {
       "task_id": "WS-LECTURE-RELEASE-CANDIDATE-LOCAL",
       "parent_task_id": "WS-LECTURE-RELEASE-PREP",
       "owner": "CC-WORKSPACE-01",
