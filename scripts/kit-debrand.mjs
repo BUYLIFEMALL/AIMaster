@@ -176,11 +176,13 @@ function main() {
     const m = guide.match(/배포 키트 표준 라이선스 문구\*\*: 「([^」]+)」/);
     return m ? m[1] : null;
   })();
+  const licensePaths = new Set(programs.map((p) => path.resolve(stage, p, "KIT", "LICENSE.txt")));
   const left = [];
   for (const f of walk(stage)) {
     const ext = extOf(f);
     if (!TEXT_EXT.has(ext)) continue;
-    if (licenseText && f.endsWith(path.join("KIT", "LICENSE.txt"))) {
+    // 예외는 각 키트 맨 위의 <펼친 폴더>/<프로그램>/KIT/LICENSE.txt 정확한 경로만(하위 폴더의 같은 이름 파일은 예외 아님 — 2026-11-20 Master 검수 보완)
+    if (licenseText && licensePaths.has(path.resolve(f))) {
       const body = fs.readFileSync(f, "utf8").replace(/\r\n/g, "\n");
       if (body === "배포 키트 라이선스\n\n" + licenseText + "\n") continue;
     }
