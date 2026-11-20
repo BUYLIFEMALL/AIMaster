@@ -109,7 +109,8 @@ async function settle(decide: (d: Decision) => void, d: Decision, tx: Promise<un
 async function awaitDecision(decision: Promise<Decision>) {
   if ((await decision) === 'rollback') throw new TestRollback('시험 정리: 되돌림');
 }
-/** 본문을 돌리고 반드시 정리한다. 본문이 실패하면 정리 오류가 원인을 덮지 않는다(원래 오류를 그대로 던지고 정리 오류는 cleanupError로 붙임) */
+/** 본문을 돌리고 반드시 정리한다. 본문이 실패하면 정리 오류가 원인을 덮지 않는다 — 원래 오류 객체를 그대로 던지고,
+ *  정리 오류는 붙일 수 있을 때만 cleanupError로 붙인다(동결·확장 불가 객체라 붙이기가 실패해도 원래 오류는 그대로) */
 async function withCleanup<T>(cleanup: () => Promise<unknown>, body: () => Promise<T>): Promise<T> {
   let result: T;
   try {
@@ -118,7 +119,11 @@ async function withCleanup<T>(cleanup: () => Promise<unknown>, body: () => Promi
     try {
       await cleanup();
     } catch (ce) {
-      if (e && typeof e === 'object') Object.defineProperty(e, 'cleanupError', { value: ce, enumerable: false });
+      try {
+        if (e && typeof e === 'object') Object.defineProperty(e, 'cleanupError', { value: ce, enumerable: false });
+      } catch {
+        // 붙이지 못해도 원인을 바꾸지 않는다
+      }
     }
     throw e;
   }
@@ -305,9 +310,15 @@ describe('열어 둔 거래 도우미 — 실패 주입', () => {
     expect((await A`SELECT to_regclass('pg_temp.zz_commit_fail') AS t`)[0].t).toBeNull(); // 실패한 거래의 임시 표는 남지 않음
   });
 
-  it('결정을 받아도 끝나지 않는 거래는 회수 시간 제한으로 실패하고, 그 연결(D)도 finally에서 시간 제한 안에 닫힌다', async () => {
+  it('결정을 받아도 끝나지 않는 거래는 회수 시간 제한으로 실패하고, 그 연결(D)도 같은 정리 원칙(withCleanup)으로 시간 제한 안에 닫힌다', async () => {
     const D = postgres(url, { max: 1, onnotice: () => {} });
-    try {
+    let closedMs = -1;
+    const closeD = async () => {
+      const t0 = Date.now();
+      await Promise.race([D.end({ timeout: 1 }), timeLimit(10_000, 'D 종료')]);
+      closedMs = Date.now() - t0;
+    };
+    await withCleanup(closeD, async () => {
       const ready = gate();
       const never = new Promise<void>(() => {});
       const tx = D.begin(async (t) => {
@@ -318,10 +329,40 @@ describe('열어 둔 거래 도우미 — 실패 주입', () => {
       tx.catch(() => {}); // 강제 종료 때의 거부는 아래 종료 시간으로만 본다
       await untilSignal(ready.promise, tx, '준비');
       await expect(settle(() => {}, 'rollback', tx, '끝나지 않는 거래', 300)).rejects.toThrow(/300ms 안에 끝나지 않았습니다/);
-    } finally {
-      const t0 = Date.now();
-      await Promise.race([D.end({ timeout: 1 }), timeLimit(10_000, 'D 종료')]);
-      expect(Date.now() - t0).toBeLessThan(10_000);
-    }
+    });
+    expect(closedMs).toBeGreaterThanOrEqual(0);
+    expect(closedMs).toBeLessThan(10_000);
   });
+});
+
+describe('withCleanup — 모의 회귀(DB 없음)', () => {
+  for (const [label, freeze] of [['동결된(Object.freeze) 오류', Object.freeze], ['확장 불가(Object.preventExtensions) 오류', Object.preventExtensions]] as const) {
+    it(`본문이 ${label}로 실패하고 정리도 실패하면, 붙이기가 실패해도 같은 오류 객체가 그대로 올라온다`, async () => {
+      const original = freeze(new Error('주입: 고정된 본문 오류'));
+      let cleaned = false;
+      let caught: unknown;
+      try {
+        await withCleanup(async () => { cleaned = true; throw new Error('주입: 정리 실패'); }, async () => { throw original; });
+      } catch (e) {
+        caught = e;
+      }
+      expect(caught).toBe(original); // 같은 객체(새로 감싸지 않음)
+      expect(cleaned).toBe(true);
+      expect((caught as any).cleanupError).toBeUndefined(); // 붙일 수 없었음
+    });
+  }
+
+  it('본문이 실패하고 연결 종료(정리)가 시간 초과로 실패해도, 본문 오류가 그대로 올라오고 종료 오류는 cleanupError로 붙는다', async () => {
+    const original = new Error('주입: D 본문 실패');
+    const hangingEnd = () => Promise.race([new Promise<void>(() => {}), timeLimit(50, 'D 종료')]);
+    let caught: any;
+    try {
+      await withCleanup(hangingEnd, async () => { throw original; });
+    } catch (e) {
+      caught = e;
+    }
+    expect(caught).toBe(original);
+    expect(caught.cleanupError?.message).toMatch(/D 종료: 50ms 안에 끝나지 않았습니다/);
+  });
+
 });
