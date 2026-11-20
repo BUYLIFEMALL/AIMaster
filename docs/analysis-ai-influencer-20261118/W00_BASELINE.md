@@ -3759,3 +3759,20 @@ DB: 해당 없음(읽기만) · 배포: 해당 없음
 - 가) R1까지 기다렸다가 v1.28 한 번에 — 빌드 1회. 위 1~5가 모두 끝나야 한다.
 - 나) 지금의 3파일만 먼저 v1.28로 — 빌드 1회 추가(뒤에 R1용 v1.29가 또 필요). W01b는 관리자·시험 계정의 히스토리가 30일 정리 대상인 상태를 고치는 것이라 회원 피해는 없다(일반 회원 동작은 같음) → 급한 수정 등급이 아니다. **권장은 가)**(작은 수정은 모아서 배포).
 - 비용: 이 점검 0.
+
+### 14-BI. R1 운영 적용 사전 대조 — 읽기만 (2026-11-20 19:45 KST, Master `msg_8221cf126eda` SNS-SHARED-DB-R1-PREFLIGHT A1, 운영 쓰기 0)
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| 프로젝트 | `esgxyikcnnvmlhygjkth`(AIMaster 운영) | `get_project_url` |
+| 소스 일치 | 적용 파일 `aif_r1_scheduler_candidate.sql` md5 `be63ca04…` = 고정 SHA `670c4f6b3`의 같은 파일. 그 뒤 커밋(fa18a7640)은 확인 조회문만 추가 | `git show` md5 비교 |
+| 이력 | R1 이름의 기록 없음. 최근 기록: `aif_assets_*` 5건(11-18) → `0076_storage_expired_skip_mall_private`(11-20 01:58). 0077 미적용 | `list_migrations` |
+| 적용 전 상태 | `state = not_applied`(새 칸 0·새 표 0·같은 머리글 함수 0), 예약 표 1행 | 확인 조회문 `aif_r1_scheduler_postcheck.sql` 운영 실행(select 하나) |
+| 기존 예약 기본값·권한 | `aif_member_scheduler` 8칸, `mode` 기본 `'vercel'`(1행 모두 vercel), 행 단위 보안 켬·정책 1개·소유자 `postgres` — 후보 0단계 확인(칸 모양·보안 켬)과 일치 | 운영 읽기 |
+| 동시 작업 | 다른 실행 중 세션 1개, 쓰기 문장 실행 중 0. GIF v1.34의 버전 기록은 이미 운영에 있음(`programs.version` v1.34), 이 앱 v1.27 | `pg_stat_activity`·`programs` 읽기 |
+| 재실행 방지 | 후보 0단계가 이미 적용·부분 적용·예상 밖 모양을 8가지 조건(`AIF_R1_APPLY_REFUSED … nothing changed`)으로 거절 — 두 번째 호출은 아무것도 바꾸지 못한다 | 후보 54~86줄 |
+| 사후 판정 | 적용 호출의 응답과 상관없이 바로 확인 조회문 + `list_migrations`를 본다. `applied`+`applied_ok`+이력 1건 = 완료 / `applied`인데 이력 없음 = 보고(이력 정리는 Master) / `not_applied` = 보고, 새 신호 없이 다시 부르지 않음 / `partial` = 멈추고 보고(원복은 Master 판단) | 이 표 |
+| **트랜잭션·이력 근거(미확인 → 위험)** | 후보 파일 안에 `begin;`(48줄)…`commit;`(끝)이 있다. Supabase 공식 KB는 「실행 도구는 마이그레이션을 자체 트랜잭션으로 감싸며, 파일 속 `BEGIN`/`COMMIT`은 그 감싸기를 깨고, 그 `COMMIT` 앞 문장은 뒤가 실패해도 남는다 → 빼라」고 권고한다. Management API 적용 엔드포인트 문서에는 트랜잭션·이력 원자성·재시도 설명이 **없다** | supabase.com/kb/troubleshooting/partial-migrations-and-schema-inconsistencies-from-embedded-transactions-13ae82 · supabase.com/docs/reference/api/v1-apply-a-migration |
+| 그 위험의 실제 크기 | R1은 모든 확인이 `commit;` 앞에 있어 R1 변경 자체가 반쯤 남지는 않는다(실패하면 전부 취소). 남는 위험은 **R1은 확정됐는데 도구의 이력 기록이 따로 실패하는 경우**(스키마 적용·이력 없음) — 사후 판정으로 알아챌 수 있고 재호출은 0단계가 막는다 | 추론(도구 내부 미확인) |
+
+**제안(결정은 Master)**: 가) 후보 그대로 적용 — 위 남는 위험을 사후 판정으로 처리. 나) KB 권고대로 `begin;`·`commit;` 두 줄만 뺀 적용판을 새 SHA로 만들고 격리 시험(감싸기 안: 정상 / 감싸기 없음: `set local`·`lock table`에서 아무것도 안 바뀌고 실패)을 추가 — 도구가 감싸면 R1과 이력이 한 트랜잭션, 안 감싸면 안전하게 실패. 저는 나)를 권합니다(0077이 막힌 이유와 같은 질문을 근거로 닫음).
