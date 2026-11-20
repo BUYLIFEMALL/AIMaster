@@ -15,6 +15,7 @@ import { disconnectTelegramAction } from "@/lib/actions/telegram";
 import { aiKeyTails, getKakaoState, getResendKey, hasKakaoKey } from "@/lib/notifyChannels";
 import { botChoices, canBorrowBot } from "@/lib/telegram/choices";
 import { APP_VERSION } from "@/lib/version";
+import { kakaoErrorNotice } from "@/lib/kakaoNotice";
 
 const THIS_PROGRAM_SLUG = "commercial-land-trade-alert";
 
@@ -45,7 +46,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     <div className="mx-auto max-w-4xl">
       <PageHero badge="🔑 설정" title="API키등록·플랫폼연동" description="알림은 텔레그램/이메일/카카오톡 중 켠 곳으로 보냅니다. 키와 계정은 회원 본인 것만 쓰고, 다른 프로그램에 등록한 값은 그대로 재사용합니다. 공공데이터 키는 필요 없고, AI 키는 AI 요약을 쓸 때만 필요합니다." />
       {sp.kakao === "connected" && <p className="mx-card mt-4 text-sm text-mx-success">✅ 카카오를 연결했어요.</p>}
-      {sp.kakao_error && <p className="mx-card mt-4 text-sm text-mx-danger">{sp.kakao_error}</p>}
+      {/* 주소 값 그대로 쓰지 않음 — 콜백 고정 문구만, 그 밖은 일반 안내(2026-11-21) */}
+      {kakaoErrorNotice(sp.kakao_error) && <p className="mx-card mt-4 text-sm text-mx-danger">{kakaoErrorNotice(sp.kakao_error)}</p>}
       <section className="mx-card mt-6">
         <h2 className="mx-section-title"><span className={stepBadge()}>첫 번째 · 필수</span>🧩 크롬 확장</h2>
         <SetupTable
