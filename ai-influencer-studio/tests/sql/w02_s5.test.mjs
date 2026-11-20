@@ -510,6 +510,28 @@ test("두 연결(C9l): 결합 잠금 행 대기 중 유효기간 경과 → expi
   assert.equal(outOf(r.b), "registered"); assert.equal(pidRow(acct, v), `live:${a.step}`);
 });
 
+test("두 연결(C9l, 새 결합 행): 그 계정 결합 잠금 행이 없는 상태에서 등록이 새 행을 만든 뒤 설정 행 대기 중 만료 → expired·근거만 소비, 새 결합 행은 되돌려져 재등장 0(대기 중·끝난 뒤 모두 0), 등록·충돌·늦은 근거·승격 불변", SKIP, async () => {
+  const { id: m, acct } = newMember();
+  const a = registered(m, acct); const v = pid();
+  q(`delete from public.aif_billing_bind_locks where provider = 'synth' and account = '${acct}';`);   // 준비: 이 계정은 결합 잠금 행 없음
+  assert.equal(lockRows(acct), "0");
+  const e = evidence(m, a, acct, v, { expires: "now() + interval '3 seconds'" });
+  const before = s5snap();
+  const r = await twoConn({ aSql: `select 1 from public.aif_w02_s2_digest_config for update;`, aRole: null, bSql: regPidSql(e), bRole: null,
+    probe: () => {
+      // B는 새 결합 행을 이미 삽입(그 표 RowExclusiveLock 보유)했고, 설정 행을 쥔 A에 막혀 있다
+      const blockedAt = q(`select count(*) from pg_stat_activity b, pg_stat_activity a where b.datname = '${DB}' and a.datname = '${DB}'
+        and b.application_name = 's5_b' and a.application_name = 's5_a' and b.wait_event_type = 'Lock' and a.pid = any(pg_blocking_pids(b.pid))
+        and exists (select 1 from pg_locks l where l.pid = b.pid and l.granted and l.mode = 'RowExclusiveLock' and l.relation = 'public.aif_billing_bind_locks'::regclass);`);
+      q(`select pg_sleep(greatest(0, extract(epoch from expires_at - clock_timestamp())) + 0.2) from public.aif_w02_s5_binding_evidence where id = '${e}';`);
+      return [blockedAt, lockRows(acct), q(`select (expires_at < clock_timestamp())::text from public.aif_w02_s5_binding_evidence where id = '${e}';`)];
+    } });
+  assert.deepEqual(r.probed, ["1", "0", "true"]);   // 설정 행에서 대기 · 다른 연결에서 새 행 안 보임 · 해제 전 만료
+  assert.equal(r.b.ok, true, r.b.err); assert.equal(outOf(r.b), "expired"); assert.equal(evState(e), "expired:true");
+  assert.equal(lockRows(acct), "0");
+  assert.deepEqual(snapPick(s5snap()), snapPick(before)); assert.equal(pidRow(acct, v), "-");
+});
+
 test("두 연결: 등록이 결합 잠금 행을 쥐면 S4 청구는 자기 회원·작업·단계를 쥔 채 대기 → 등록 뒤 applied / 같은 값 두 시도 근거 동시 → 하나 registered·하나 other_attempt / 무효화 먼저 → 등록은 대기 뒤 invalidated", SKIP, async () => {
   const { id: m, acct } = newMember();
   const a = registered(m, acct), b = registered(m, acct), c = registered(m, acct);
