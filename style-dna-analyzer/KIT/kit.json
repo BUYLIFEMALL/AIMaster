@@ -1,0 +1,32 @@
+{
+  "title": "이미지 스타일 분석기",
+  "shortName": "style-dna-analyzer",
+  "description": "이미지 한 장의 카메라·조명·색감·질감·스타일을 분석해 재현용 마스터 프롬프트로 만들고 결과를 시험 생성으로 비교(회원 본인 Gemini·OpenAI·Claude 키)",
+  "authRedirectPath": "/api/auth/confirm",
+  "checkTable": "sda_analyses",
+  "nextStep": "사이트에 가입·로그인한 뒤 「🔑 API키등록·플랫폼연동」에서 본인 Gemini 키를 넣고 이미지 분석을 시작하세요. 키 발급은 KIT/PLATFORMS.md 를 보세요.",
+  "exclude": [
+    "scripts",
+    "tests",
+    "README.md",
+    "NOTICE",
+    "vercel.json",
+    ".env.example"
+  ],
+  "overrides": {
+    ".env.example": "KIT/env.example",
+    "vercel.json": "KIT/vercel.json"
+  },
+  "schemaCheckIgnore": [
+    "programs",
+    "usage_logs",
+    "subscriptions",
+    "user_program_access",
+    "member_grades"
+  ],
+  "schema": {
+    "mode": "static"
+  },
+  "extraEnv": [],
+  "debrand": true
+}

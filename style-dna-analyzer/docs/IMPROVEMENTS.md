@@ -54,3 +54,13 @@
 - 작은 소스 수정이라 배포하지 않음 — **다음에 이 프로그램을 배포하는 CLI가 함께 내보내고 버전 +0.01**, 이 항목을 「배포됨(버전)」으로 바꾸고 `docs/PENDING_DEPLOYS.md` 줄도 정리.
 
 > **2026-11-01 미처리 인수인계:** API 키 「암호화」 문구가 실제와 다를 수 있음, 주인님 결정 대기. 상세: [`docs/HANDOFF_20261101_MVS_DEPLOY_AND_API_KEY_WORDING.md`](../../docs/HANDOFF_20261101_MVS_DEPLOY_AND_API_KEY_WORDING.md)
+
+---
+
+## 2026-11-20 🟡 미배포 대기 — 다른 계정 이식용 배포 키트 `Style_DNA_Analyzer_Kit_v1.01` (Claude Code 윈도우 · 세션 `claude-win-20261120-analyzer-kits`)
+- 주인님 지시: 「3개의 프로그램을 배포키트 형태로 만들어줘 다른 계정에 이식할수 있도록」「aimaster 관련 정보와 내용은 싹 빼」「api키 정보, 연동값도 싹 빼」「이전한 플랫폼에서 다른 이름으로 이식할거야」.
+- 원본: 독립 모드 스위치 `src/lib/deployment.ts`(`NEXT_PUBLIC_STANDALONE_MODE=true`일 때만) — 권한=로그인만(`access.ts`), 자체 가입 `signUpAction`+`/api/auth/confirm`, 로그인 화면·로그아웃·사이드바 카탈로그 링크·매뉴얼 팝업·리버스 프롬프트/이미지 스튜디오/바나나 링크 독립 분기, 탭 제목 `brandTitle`. **운영(변수 없음)은 동작 같음** — 다음 배포 때 함께 나감(버전 +0.01은 그때).
+- `KIT/` 신규: `kit.json`(`checkTable` `sda_analyses`, `"debrand": true`)·`schema.sql`·`env.example`·`vercel.json`(하루 1번 정리)·`README.md`·`PLATFORMS.md`·**`debrand.json`+`debrand/files/`**(포장 때 펼친 사본에서만 AIMaster 흔적 제거 — 공용 도구 `scripts/kit-debrand.mjs`).
+- 원본을 고치면: `KIT/debrand.json`의 `find` 문장이 원본과 어긋나면 포장이 멈춘다 → 규칙을 맞춘 뒤 `python scripts/make_lecture_kit.py --version v1.02 --name Style_DNA_Analyzer_Kit --programs style-dna-analyzer --out D:\PDS\AIMater_KIT`.
+- 검수: tsc 0, 포장(흔적 0줄·비밀값·DB 대조), Lab DB 임시 스키마 실행 후 되돌림(표 3·정책 3·버킷 1), 새 폴더 `npm ci`·`npm run build`·`next start`(`/login` 200·흔적 0·`/dashboard`→로그인·정리 401·로그아웃→내 로그인). 실제 설치 마법사 리허설·AI 실호출은 미실시.
+- 발견: Next.js `16.4.2` 빌드 때 보안 취약점 안내로 한 번 멈춤(재실행 통과) — 다른 프로그램처럼 `16.4.6` 갱신 필요(별도 작업).

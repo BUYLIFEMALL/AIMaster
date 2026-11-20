@@ -1,0 +1,49 @@
+{
+  "_설명": "포장 때 scripts/kit-debrand.mjs 가 펼친 사본에만 적용(원본은 그대로). find가 원본에 없으면 포장이 멈추므로, 원본을 고친 뒤에는 이 파일도 맞춘다.",
+  "delete": [
+    "src/lib/dna/bananaIdeaLink.ts",
+    "src/lib/programAccess.ts"
+  ],
+  "replace": [
+    {
+      "file": "src/app/(auth)/login/page.tsx",
+      "find": "          {IS_STANDALONE\n            ? \"로그인하여 이미지 스타일을 정밀 분석하고 프롬프트를 추출하세요\"\n            : \"AIMaster 계정으로 로그인하여 이미지 스타일을 정밀 분석하고 프롬프트를 추출하세요\"}",
+      "replace": "          로그인하여 이미지 스타일을 정밀 분석하고 프롬프트를 추출하세요"
+    },
+    {
+      "file": "src/app/(auth)/login/page.tsx",
+      "find": "        {mode === \"signup\" && !IS_STANDALONE ? (\n          <div className=\"space-y-4 text-center py-2\">\n            <p className=\"text-xs text-gray-600 leading-relaxed\">\n              이 프로그램은 AIMaster 통합 계정으로 구동됩니다.\n              <br />\n              AIMaster에서 무료 회원가입 후 즉시 이용하실 수 있습니다.\n            </p>\n            <a\n              href={`${MAIN_SITE_URL}/register`}\n              className=\"inline-flex items-center justify-center gap-1.5 w-full rounded-xl bg-red-600 hover:bg-red-700 py-3 text-xs font-bold text-white transition-colors shadow-xs\"\n            >\n              <span>AIMaster 회원가입 하러가기</span>\n              <ArrowRight className=\"w-3.5 h-3.5\" />\n            </a>\n          </div>\n        ) : (\n",
+      "replace": "        {(\n"
+    },
+    {
+      "file": "src/app/(auth)/login/page.tsx",
+      "find": "        {!IS_STANDALONE && (\n        <div className=\"mt-6 pt-4 border-t border-gray-100 text-center\">\n          <a\n            href={`${MAIN_SITE_URL}/login`}\n            className=\"text-[11px] text-gray-500 hover:text-gray-800 transition-colors\"\n          >\n            AIMaster 메인 사이트에서 로그인하기 &rarr;\n          </a>\n        </div>\n        )}\n",
+      "replace": ""
+    },
+    {
+      "file": "src/app/(dashboard)/analyze/page.tsx",
+      "find": "  // AI 리버스 프롬프트의 「스타일 정밀 분석으로 보내기」로 넘어온 원본(?src=서명 주소)을 고른 이미지처럼 넣는다(v1.25).\n  // 우리 Supabase 저장소의 리버스 프롬프트 임시 버킷 서명 주소만 받는다. 브라우저에서 받아 기존 pick 흐름을 그대로 탄다.\n  useEffect(() => {\n    const src = new URLSearchParams(window.location.search).get(\"src\");\n    if (!src) return;\n    window.history.replaceState(null, \"\", window.location.pathname);\n    let ok = false;\n    try {\n      const u = new URL(src);\n      const own = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? \"https://invalid.local\");\n      ok = u.protocol === \"https:\" && u.host === own.host && u.pathname.startsWith(\"/storage/v1/object/sign/reverse-prompt-tmp/\");\n    } catch { ok = false; }\n    if (!ok) { setError({ message: \"가져올 수 없는 이미지 주소입니다. AI 리버스 프롬프트에서 다시 보내 주세요.\" }); return; }\n    (async () => {\n      try {\n        const res = await fetch(src);\n        const blob = await res.blob();\n        if (!res.ok || !blob.type.startsWith(\"image/\")) throw new Error();\n        const ext = blob.type === \"image/jpeg\" ? \"jpg\" : blob.type.split(\"/\")[1] || \"png\";\n        await pick(new File([blob], `reverse-prompt-source.${ext}`, { type: blob.type }));\n      } catch {\n        setError({ message: \"이미지를 불러오지 못했습니다(주소는 10분 뒤 만료됩니다). AI 리버스 프롬프트에서 다시 보내 주세요.\" });\n      }\n    })();\n    // eslint-disable-next-line react-hooks/exhaustive-deps\n  }, []);\n",
+      "replace": ""
+    },
+    {
+      "file": "src/app/(dashboard)/analyze/page.tsx",
+      "find": "          {record?.imageUrl && !IS_STANDALONE && (\n            <a\n              href={`https://reverse-prompt.buylife.xyz/analyze?src=${encodeURIComponent(record.imageUrl)}`}\n              target=\"_blank\"\n              rel=\"noopener noreferrer\"\n              title=\"같은 이미지를 Midjourney·Flux·DALL·E 등 다른 도구 문법의 프롬프트로 바꿉니다(AI 리버스 프롬프트)\"\n              className=\"inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 transition shadow-2xs\"\n            >\n              <span aria-hidden>🔁</span>\n              <span>다른 도구 문법으로 바꾸기</span>\n            </a>\n          )}\n",
+      "replace": ""
+    },
+    {
+      "file": "src/app/(dashboard)/analyze/page.tsx",
+      "find": "{IS_STANDALONE ? \"이미지 스타일 분석기\" : \"AIMaster 이미지 스타일 분석기\"}",
+      "replace": "이미지 스타일 분석기"
+    },
+    {
+      "file": "src/lib/actions/auth.ts",
+      "find": "if (!IS_STANDALONE) return { error: \"회원가입은 AIMaster에서 진행됩니다.\" };",
+      "replace": "if (!IS_STANDALONE) return { error: \"회원가입을 사용할 수 없습니다.\" };"
+    },
+    {
+      "file": "src/components/layout/Sidebar.tsx",
+      "find": "      {!IS_STANDALONE && (\n        <a\n          className=\"mt-3.5 block text-xs text-slate-400 hover:text-cyan-400 transition-colors font-medium\"\n          href=\"https://www.buylife.xyz/programs\"\n        >\n          <span>← 다른 프로그램 보기</span>\n        </a>\n      )}\n",
+      "replace": ""
+    }
+  ]
+}

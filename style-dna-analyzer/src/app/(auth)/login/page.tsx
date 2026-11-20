@@ -2,27 +2,33 @@
 
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { signInAction } from "@/lib/actions/auth";
+import { signInAction, signUpAction } from "@/lib/actions/auth";
 import { BarChart3, Lock, Mail, ArrowRight } from "lucide-react";
 import { APP_NAME } from "@/lib/version";
-
-const MAIN_SITE_URL = "https://www.buylife.xyz";
+import { IS_STANDALONE, MAIN_SITE_URL } from "@/lib/deployment";
 
 function LoginCard() {
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirect") ?? "";
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(
+    searchParams.get("confirmed") ? "메일 인증이 끝났습니다. 로그인해 주세요." : null
+  );
   const [isPending, setIsPending] = useState(false);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setNotice(null);
     setIsPending(true);
     const formData = new FormData(event.currentTarget);
     try {
-      const result = await signInAction({}, formData);
+      // 독립 운영(배포 키트)에서만 이 화면에서 바로 가입한다
+      const result = mode === "signup" && IS_STANDALONE ? await signUpAction({}, formData) : await signInAction({}, formData);
       if (result?.error) setError(result.error);
+      const noticeText = (result as { notice?: string } | undefined)?.notice;
+      if (noticeText) setNotice(noticeText);
     } catch (err: unknown) {
       // redirect()는 내부적으로 NEXT_REDIRECT 에러를 throw하므로 통과
       const msg = err instanceof Error ? err.message : String(err);
@@ -43,7 +49,9 @@ function LoginCard() {
         </div>
         <h1 className="text-xl font-bold text-gray-900">{APP_NAME}</h1>
         <p className="text-xs text-gray-500 mt-1">
-          AIMaster 계정으로 로그인하여 이미지 스타일을 정밀 분석하고 프롬프트를 추출하세요
+          {IS_STANDALONE
+            ? "로그인하여 이미지 스타일을 정밀 분석하고 프롬프트를 추출하세요"
+            : "AIMaster 계정으로 로그인하여 이미지 스타일을 정밀 분석하고 프롬프트를 추출하세요"}
         </p>
       </div>
 
@@ -86,7 +94,13 @@ function LoginCard() {
           </div>
         )}
 
-        {mode === "signup" ? (
+        {notice && (
+          <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-center text-xs font-semibold text-emerald-700">
+            {notice}
+          </div>
+        )}
+
+        {mode === "signup" && !IS_STANDALONE ? (
           <div className="space-y-4 text-center py-2">
             <p className="text-xs text-gray-600 leading-relaxed">
               이 프로그램은 AIMaster 통합 계정으로 구동됩니다.
@@ -140,7 +154,7 @@ function LoginCard() {
                   name="password"
                   type="password"
                   required
-                  autoComplete="current-password"
+                  autoComplete={mode === "signup" ? "new-password" : "current-password"}
                   placeholder="••••••••"
                   className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-3.5 text-xs text-gray-900 placeholder-gray-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all"
                 />
@@ -155,11 +169,11 @@ function LoginCard() {
               {isPending ? (
                 <>
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>로그인 확인 중...</span>
+                  <span>{mode === "signup" ? "가입 처리 중..." : "로그인 확인 중..."}</span>
                 </>
               ) : (
                 <>
-                  <span>로그인</span>
+                  <span>{mode === "signup" ? "회원가입" : "로그인"}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </>
               )}
@@ -167,6 +181,7 @@ function LoginCard() {
           </form>
         )}
 
+        {!IS_STANDALONE && (
         <div className="mt-6 pt-4 border-t border-gray-100 text-center">
           <a
             href={`${MAIN_SITE_URL}/login`}
@@ -175,6 +190,7 @@ function LoginCard() {
             AIMaster 메인 사이트에서 로그인하기 &rarr;
           </a>
         </div>
+        )}
       </div>
     </div>
   );

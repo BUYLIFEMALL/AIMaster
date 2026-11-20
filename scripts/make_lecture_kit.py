@@ -364,6 +364,21 @@ def main():
         print("  → KIT/schema.sql(또는 generate 조각)에 추가하거나, 배포판에서 건너뛰는 운영 전용 표면 kit.json schemaCheckIgnore 에 적으세요.")
         sys.exit(1)
 
+    # 흔적 정리(2026-11-20): kit.json "debrand": true 인 프로그램은 펼친 사본에서 운영 사이트 이름·주소·내부 문서 흔적을 지운다(scripts/kit-debrand.mjs).
+    debrand = [p for p, k in kits if k.get("debrand")]
+    if debrand:
+        import subprocess
+        r = subprocess.run(["node", os.path.join(ROOT, "scripts", "kit-debrand.mjs"), stage, *debrand])
+        if r.returncode != 0:
+            shutil.rmtree(stage)
+            print("[실패] 흔적 정리에서 남은 곳이 있어 포장을 멈췄습니다(펼친 폴더 삭제). 해당 프로그램 KIT/debrand.json 에 규칙을 더하세요.")
+            sys.exit(1)
+        problems = scan_secrets(stage)
+        if problems:
+            shutil.rmtree(stage)
+            print("[실패] 흔적 정리 뒤 비밀값 검사 실패:", problems[:10])
+            sys.exit(1)
+
     zip_path = os.path.join(args.out, kit_name + ".zip")
     if os.path.exists(zip_path):
         os.remove(zip_path)

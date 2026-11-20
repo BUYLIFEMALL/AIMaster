@@ -31,6 +31,7 @@ import { StudioDnaBars } from "@/components/dna/StudioDnaBars";
 import { StudioCameraLighting } from "@/components/dna/StudioCameraLighting";
 import { StudioReportView } from "@/components/dna/StudioReportView";
 import { EnginePicker, ErrorNote } from "@/components/dna/ui";
+import { IS_STANDALONE } from "@/lib/deployment";
 
 const MOCK_PALETTE: PaletteColor[] = [
   { hex: "#06B6D4", percent: 35 }, // 시안 (Cyan)
@@ -233,7 +234,7 @@ export default function AnalyzePage() {
               <span>3단계 결과 테스트</span>
             </Link>
           )}
-          {record?.imageUrl && (
+          {record?.imageUrl && !IS_STANDALONE && (
             <a
               href={`https://reverse-prompt.buylife.xyz/analyze?src=${encodeURIComponent(record.imageUrl)}`}
               target="_blank"
@@ -583,7 +584,7 @@ export default function AnalyzePage() {
                 PROMPT ENGINE / STUDIO
               </p>
               <p className={`text-xs font-black ${isDark ? "text-slate-100" : "text-slate-800"}`}>
-                AIMaster 이미지 스타일 분석기
+                {IS_STANDALONE ? "이미지 스타일 분석기" : "AIMaster 이미지 스타일 분석기"}
               </p>
             </div>
           </div>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Key, CheckCircle2, AlertCircle, Trash2, ShieldCheck, KeyRound } from "lucide-react";
 import { GuideLinkButton } from "@/components/settings/GuideLinkButton";
+import { IS_STANDALONE } from "@/lib/deployment";
 
 type KeyState = Record<string, { registered: boolean; maskedKey?: string }>;
 
@@ -236,12 +237,19 @@ export default function SettingsPage() {
 
       <div className="space-y-3 rounded-2xl border border-[#222d42] bg-[#131824] p-6 shadow-lg">
         <h2 className="text-sm font-bold text-white">📖 연동 매뉴얼</h2>
-        <p className="text-xs text-slate-400">키 발급 방법을 팝업 창으로 보면서 차근차근 따라 하실 수 있습니다.</p>
-        <div className="flex flex-wrap gap-2 pt-1">
-          {GUIDES.map((g) => (
-            <GuideLinkButton key={g.guideId} guideId={g.guideId} label={g.label} />
-          ))}
-        </div>
+        {IS_STANDALONE ? (
+          // 독립 운영(배포 키트): 메인 사이트 매뉴얼 대신 설치 폴더의 안내서를 가리킨다
+          <p className="text-xs text-slate-400">키 발급 방법은 설치 폴더의 <code className="text-cyan-300">KIT/PLATFORMS.md</code> 안내서를 보면서 따라 하실 수 있습니다.</p>
+        ) : (
+          <>
+            <p className="text-xs text-slate-400">키 발급 방법을 팝업 창으로 보면서 차근차근 따라 하실 수 있습니다.</p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              {GUIDES.map((g) => (
+                <GuideLinkButton key={g.guideId} guideId={g.guideId} label={g.label} />
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

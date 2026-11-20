@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { requireUser, getUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkProgramAccess } from "@/lib/programAccess";
+import { IS_STANDALONE } from "@/lib/deployment";
 
 export const THIS_PROGRAM_SLUG = "style-dna-analyzer";
 const MAIN_SITE_URL = process.env.NEXT_PUBLIC_MAIN_SITE_URL ?? "https://www.buylife.xyz";
@@ -15,6 +16,8 @@ type SupabaseLike = { from: (table: string) => any }; // eslint-disable-line @ty
 /** 페이지/레이아웃용: 로그인 + 프로그램 이용 권한을 확인하고, 없으면 안내 페이지로 보낸다. */
 export async function requireProgramAccess() {
   const user = await requireUser();
+  // 독립 운영(배포 키트): 로그인한 본인 = 사용 가능(등급·구독·핸드폰 판정 없음, 운영 전용 표 조회 안 함)
+  if (IS_STANDALONE) return user;
   const access = await checkProgramAccess(createAdminClient() as unknown as SupabaseLike, user.id, THIS_PROGRAM_SLUG);
   if (access.reason === "phone_required") {
     redirect(`${MAIN_SITE_URL}/settings?need_phone=1`);
@@ -35,6 +38,7 @@ export async function checkProgramAccessApi(): Promise<
 > {
   const user = await getUser();
   if (!user) return { allowed: false, error: "로그인이 필요합니다.", status: 401 };
+  if (IS_STANDALONE) return { allowed: true, user };
   const access = await checkProgramAccess(createAdminClient() as unknown as SupabaseLike, user.id, THIS_PROGRAM_SLUG);
   if (access.reason === "phone_required") {
     return { allowed: false, error: "핸드폰 번호를 입력 후 사용해주세요!", status: 403 };

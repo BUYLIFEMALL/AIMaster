@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { APP_VERSION, APP_NAME } from "@/lib/version";
+import { IS_STANDALONE } from "@/lib/deployment";
 import {
   LayoutDashboard,
   Microscope,
@@ -52,12 +53,14 @@ function Brand({ onNavigate }: { onNavigate?: () => void }) {
           </div>
         </div>
       </Link>
-      <a
-        className="mt-3.5 block text-xs text-slate-400 hover:text-cyan-400 transition-colors font-medium"
-        href="https://www.buylife.xyz/programs"
-      >
-        <span>← 다른 프로그램 보기</span>
-      </a>
+      {!IS_STANDALONE && (
+        <a
+          className="mt-3.5 block text-xs text-slate-400 hover:text-cyan-400 transition-colors font-medium"
+          href="https://www.buylife.xyz/programs"
+        >
+          <span>← 다른 프로그램 보기</span>
+        </a>
+      )}
     </div>
   );
 }
