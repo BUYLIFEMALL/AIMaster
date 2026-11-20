@@ -170,11 +170,20 @@ function main() {
     fs.writeFileSync(f, (bom ? "﻿" : "") + s);
   }
 
-  // 마지막 검사
+  // 마지막 검사 — 단, 지침 표준 라이선스 문구 그대로인 KIT/LICENSE.txt 는 예외(2026-11-20 주인님 결정 「표준 문구 그대로 넣기」)
+  const licenseText = (() => {
+    const guide = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..", "docs", "DISTRIBUTION_KIT_GUIDE.md"), "utf8");
+    const m = guide.match(/배포 키트 표준 라이선스 문구\*\*: 「([^」]+)」/);
+    return m ? m[1] : null;
+  })();
   const left = [];
   for (const f of walk(stage)) {
     const ext = extOf(f);
     if (!TEXT_EXT.has(ext)) continue;
+    if (licenseText && f.endsWith(path.join("KIT", "LICENSE.txt"))) {
+      const body = fs.readFileSync(f, "utf8").replace(/\r\n/g, "\n");
+      if (body === "배포 키트 라이선스\n\n" + licenseText + "\n") continue;
+    }
     const lines = fs.readFileSync(f, "utf8").split(/\r?\n/);
     lines.forEach((line, i) => {
       const re = isBanned(line);
