@@ -1,6 +1,6 @@
-// 리포트 기간 빠른 선택(2026-11-20). 날짜는 주문 줄과 같은 「YYYY-MM-DD」 글자.
+// 리포트 기간 빠른 선택(2026-11-20, A2 맥미니 검수 반영). 날짜는 주문 줄과 같은 「YYYY-MM-DD」 글자.
 // 기준일은 오늘이 아니라 「올린 주문의 마지막 날짜」 — 예전 파일을 올리면 오늘 기준으로는 빈 리포트가 되기 때문.
-// 결과는 올린 기간(first~last) 안으로 잘라 돌려준다. 순수 함수라 브라우저·시험에서 같은 값.
+// 순수 함수라 브라우저·시험에서 같은 값. 날짜 API 예외를 내지 않는다(잘못된 날짜는 기준에서 뺌).
 
 export type QuickRangeId = "7d" | "30d" | "thisMonth" | "lastMonth" | "all";
 
@@ -12,9 +12,25 @@ export const QUICK_RANGES: { id: QuickRangeId; label: string }[] = [
   { id: "all", label: "전체" },
 ];
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** 실제로 있는 날짜인지(모양만 맞는 2026-13-03·2026-02-30 같은 옛 값은 거짓). 예외 없음. */
+export function isRealDay(day: unknown): day is string {
+  if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const t = Date.parse(`${day}T00:00:00Z`);
+  return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === day;
+}
 
-/** 「YYYY-MM-DD」에 일수를 더한 날짜(UTC 기준 계산이라 서머타임 영향 없음). */
+/** 주문 줄에서 기준으로 쓸 첫·마지막 날짜(실제 날짜만). 하나도 없으면 빈 글자. */
+export function validSpan(days: readonly string[]): { first: string; last: string } {
+  let first = "", last = "";
+  for (const d of days) {
+    if (!isRealDay(d)) continue;
+    if (!first || d < first) first = d;
+    if (!last || d > last) last = d;
+  }
+  return { first, last };
+}
+
+/** 「YYYY-MM-DD」에 일수를 더한 날짜(UTC 기준 계산이라 서머타임 영향 없음). 입력은 isRealDay 를 통과한 값만. */
 function addDays(day: string, n: number): string {
   const d = new Date(`${day}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
@@ -27,27 +43,41 @@ function monthEnd(year: number, month0: number): string {
 }
 
 /**
- * 빠른 선택 버튼의 시작·끝 날짜. 「전체」나 날짜를 알 수 없으면 빈 글자(= 기간 제한 없음).
- * 기준 달에 주문이 하나도 겹치지 않으면(예: 지난달 주문이 없음) 빈 결과 대신 그대로 그 달을 돌려준다 — 화면이 「주문 없음」을 보여 준다.
+ * 빠른 선택 버튼의 시작·끝 날짜. 「전체」나 기준일이 실제 날짜가 아니면 빈 글자(= 기간 제한 없음).
+ * 시작이 첫 주문보다 앞이면 첫 주문일로 자르되, 그 기간 안에 첫 주문이 없으면(예: 주문 없는 지난달) 자르지 않고
+ * 원래 달의 날짜를 그대로 돌려준다 — 시작이 끝보다 늦은 뒤집힌 범위를 만들지 않고, 화면은 0건을 보여 준다.
  */
 export function quickRange(id: QuickRangeId, first: string, last: string): { from: string; to: string } {
-  if (id === "all" || !DAY.test(last)) return { from: "", to: "" };
+  if (id === "all" || !isRealDay(last)) return { from: "", to: "" };
   const y = +last.slice(0, 4), m0 = +last.slice(5, 7) - 1;
   let from: string, to: string;
   if (id === "7d") { from = addDays(last, -6); to = last; }
   else if (id === "30d") { from = addDays(last, -29); to = last; }
   else if (id === "thisMonth") { from = `${last.slice(0, 7)}-01`; to = last; }
   else { const py = m0 === 0 ? y - 1 : y, pm0 = m0 === 0 ? 11 : m0 - 1; from = `${py}-${String(pm0 + 1).padStart(2, "0")}-01`; to = monthEnd(py, pm0); }
-  // 올린 기간 안으로 자르기(시작이 첫 주문보다 앞이면 첫 주문일로)
-  if (DAY.test(first) && from < first) from = first;
+  if (isRealDay(first) && from < first && first <= to) from = first;
   return { from, to };
 }
 
-/** 지금 고른 기간이 어느 빠른 선택과 같은지(같은 버튼을 눌린 모양으로 보여 주기 위함). 없으면 null. */
+/** 지금 기간이 어느 빠른 선택과 같은지(첫 번째로 같은 것). 화면 강조에는 쓰지 않는다 — 같은 범위가 둘일 수 있어 quickSelect 의 실제 선택을 쓴다. */
 export function activeQuickRange(from: string, to: string, first: string, last: string): QuickRangeId | null {
   for (const r of QUICK_RANGES) {
     const q = quickRange(r.id, first, last);
     if (q.from === from && q.to === to) return r.id;
   }
   return null;
+}
+
+/** 리포트 기간 상태: 시작일·끝일(기존 날짜 칸 그대로) + 마지막으로 누른 빠른 선택(직접 고치면 null). */
+export type RangeState = { from: string; to: string; quick: QuickRangeId | null };
+export type RangeAction =
+  | { type: "quick"; id: QuickRangeId; first: string; last: string }
+  | { type: "from"; value: string }
+  | { type: "to"; value: string };
+
+/** 버튼은 실제로 누른 ID 를 기억하고(범위가 같은 다른 버튼과 섞이지 않게), 날짜를 직접 고치면 선택을 푼다. */
+export function quickSelect(s: RangeState, a: RangeAction): RangeState {
+  if (a.type === "quick") return { ...quickRange(a.id, a.first, a.last), quick: a.id };
+  if (a.type === "from") return { ...s, from: a.value, quick: null };
+  return { ...s, to: a.value, quick: null };
 }

@@ -1,7 +1,7 @@
 // 리포트 기간 빠른 선택 시험(2026-11-20). 기준일 = 올린 주문의 마지막 날짜.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { quickRange, activeQuickRange, QUICK_RANGES } from "../src/lib/report/quickRange.ts";
+import { quickRange, activeQuickRange, QUICK_RANGES, isRealDay, validSpan, quickSelect } from "../src/lib/report/quickRange.ts";
 import { inRange } from "../src/lib/report/aggregate.ts";
 import { sampleOrders } from "../src/lib/sample.ts";
 
@@ -78,4 +78,47 @@ test("지금 기간이 어느 버튼과 같은지 알아낸다(직접 고친 기
   const f = "2026-01-01", l = "2026-10-24";
   for (const r of QUICK_RANGES) { const q = quickRange(r.id, f, l); assert.equal(activeQuickRange(q.from, q.to, f, l), r.id); }
   assert.equal(activeQuickRange("2026-10-02", "2026-10-24", f, l), null);
+});
+
+// ── A2(맥미니 msg_e2adf42bf551) 세 반례 ──
+test("반례 1 — 옛 잘못된 날짜(2026-13-03 등)는 기준 산정에서 빼고 날짜 API 예외 없이 계산", () => {
+  for (const bad of ["2026-13-03", "2026-02-30", "2026-00-10", "2026-1-3", "", null, undefined, "2026-10-24T00:00"]) assert.equal(isRealDay(bad), false, String(bad));
+  assert.equal(isRealDay("2028-02-29"), true);
+  const span = validSpan(["2026-09-27", "2026-13-03", "2026-10-24", "2026-02-30"]);
+  assert.deepEqual(span, { first: "2026-09-27", last: "2026-10-24" });
+  // 마지막 줄이 잘못된 날짜여도(기존 화면은 lines 마지막을 기준으로 씀) 예외 없이 유효한 마지막 날짜 기준
+  for (const r of QUICK_RANGES) assert.doesNotThrow(() => quickRange(r.id, "2026-09-27", "2026-13-03"));
+  assert.deepEqual(quickRange("7d", "2026-09-27", "2026-13-03"), { from: "", to: "" });
+  assert.deepEqual(quickRange("7d", span.first, span.last), { from: "2026-10-18", to: "2026-10-24" });
+  assert.deepEqual(validSpan(["2026-13-03", "bad"]), { first: "", last: "" });
+});
+
+test("반례 2 — 범위가 같은 두 버튼(최근 30일·이번 달)은 실제로 누른 쪽을 기억, 직접 고치면 선택 해제", () => {
+  const first = "2026-10-01", last = "2026-10-24";
+  assert.deepEqual(quickRange("30d", first, last), quickRange("thisMonth", first, last)); // 같은 범위
+  const init = { from: "", to: "", quick: null };
+  const a = quickSelect(init, { type: "quick", id: "thisMonth", first, last });
+  assert.equal(a.quick, "thisMonth");
+  const b = quickSelect(a, { type: "quick", id: "30d", first, last });
+  assert.equal(b.quick, "30d"); // 범위는 같아도 누른 버튼이 유지
+  assert.deepEqual({ from: b.from, to: b.to }, { from: "2026-10-01", to: "2026-10-24" });
+  const c = quickSelect(b, { type: "from", value: "2026-10-05" });
+  assert.deepEqual(c, { from: "2026-10-05", to: "2026-10-24", quick: null }); // 수동 수정 → 해제, 끝일 유지
+  const d = quickSelect(c, { type: "to", value: "" });
+  assert.deepEqual(d, { from: "2026-10-05", to: "", quick: null });
+  // 직접 고친 값이 우연히 버튼 범위와 같아도 선택 표시는 하지 않음
+  const e = quickSelect(init, { type: "from", value: "2026-10-01" });
+  assert.equal(quickSelect(e, { type: "to", value: "2026-10-24" }).quick, null);
+});
+
+test("반례 3 — 주문이 없는 지난달은 뒤집힌 범위 없이 원래 달 날짜, 결과 0건", () => {
+  const r = quickRange("lastMonth", "2026-10-02", "2026-10-24");
+  assert.deepEqual(r, { from: "2026-09-01", to: "2026-09-30" });
+  assert.ok(r.from <= r.to);
+  assert.equal(inRange(["2026-10-02", "2026-10-24"].map(line), r.from, r.to).length, 0);
+  // 첫 주문이 그 달 안이면 여전히 첫 주문일로 자름
+  assert.deepEqual(quickRange("lastMonth", "2026-09-15", "2026-10-24"), { from: "2026-09-15", to: "2026-09-30" });
+  // 어떤 버튼도 뒤집힌 범위를 만들지 않음(여러 경계 조합)
+  for (const [f, l] of [["2026-10-24", "2026-10-24"], ["2026-10-02", "2026-10-24"], ["2026-01-01", "2026-01-01"], ["2026-03-31", "2026-03-31"]])
+    for (const q of QUICK_RANGES) { const x = quickRange(q.id, f, l); if (x.from && x.to) assert.ok(x.from <= x.to, `${q.id} ${f}~${l}`); }
 });
