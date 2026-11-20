@@ -6,11 +6,11 @@
     {
       "task_id": "REALTY-KAKAO-SAVE-ERROR-REDACTION",
       "owner": "CC-REALTY-01",
-      "status": "running",
+      "status": "reviewing",
       "delivery": "sent",
       "title": "부동산 카카오 계정 저장 실패 안내",
-      "next": "상가 24962777b·매물 알림 f20a612ea Mac 정적 검수에서 반환 오류 차단 통과, 저장 예외 P2. 저장 예외 고정 안내와 실제 콜백 모의 회귀 A2 전달, 운영 미실행.",
-      "evidence": "msg_677dae3eeda0 / msg_1d2544655d4d / msg_b77fb4bb228a / msg_8d3f5a2db95b / msg_31990e055b35 / msg_b447ae5405df",
+      "next": "A2 상가 64f2c76da·매물 397cc9f3d 저장 반환·예외 고정 안내. 작성자 모의 GET 회귀 및 94/94·141/141·tsc·로컬 빌드 보고, 맥미니 독립 재검수 전달. 운영 미실행.",
+      "evidence": "msg_677dae3eeda0 / msg_1d2544655d4d / msg_b77fb4bb228a / msg_8d3f5a2db95b / msg_31990e055b35 / msg_b447ae5405df / msg_5920b49967da / msg_1e61325a6843",
       "reviewer": "CX-QA-01"
     },
     {
