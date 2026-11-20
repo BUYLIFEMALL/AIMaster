@@ -29,10 +29,11 @@ export async function findSourcingCandidatesAction(formData: FormData): Promise<
   const keyword = String(formData.get("keyword") ?? "").trim();
   if (!keyword) return { error: "키워드가 없습니다." };
 
-  const [appKey, appSecret, trackingId, openaiKey, geminiKey] = await Promise.all([
+  const [appKey, appSecret, trackingId, anthropicKey, openaiKey, geminiKey] = await Promise.all([
     resolveApiKey(supabase, user.id, "aliexpress_app_key"),
     resolveApiKey(supabase, user.id, "aliexpress_app_secret"),
     resolveApiKey(supabase, user.id, "aliexpress_tracking_id"),
+    resolveApiKey(supabase, user.id, "anthropic"),
     resolveApiKey(supabase, user.id, "openai"),
     resolveApiKey(supabase, user.id, "gemini"),
   ]);
@@ -43,13 +44,14 @@ export async function findSourcingCandidatesAction(formData: FormData): Promise<
 
   try {
     const { keyword: searchKeyword, translated } = await translateToEnglishKeyword(keyword, {
+      anthropic: anthropicKey,
       openai: openaiKey,
       gemini: geminiKey,
     });
     const products = await searchAliexpress(searchKeyword, { appKey, appSecret, trackingId, pageSize: 10 });
     const warning =
       !translated && containsKorean(keyword)
-        ? "한글 키워드를 영어로 자동 번역하지 못해 검색 결과가 부정확할 수 있습니다. 설정 페이지에서 OpenAI 또는 Gemini 키를 등록하면 자동 번역됩니다."
+        ? "한글 키워드를 영어로 자동 번역하지 못해 검색 결과가 부정확할 수 있습니다. 설정 페이지에서 Claude·OpenAI·Gemini 중 한 가지 본인 키를 등록하면 자동 번역됩니다."
         : undefined;
     return { products, translatedKeyword: translated ? searchKeyword : undefined, warning };
   } catch (err) {

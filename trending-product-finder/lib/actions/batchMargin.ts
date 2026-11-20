@@ -73,12 +73,13 @@ export async function runBatchMarginCalculationAction(formData: FormData): Promi
   if (keywords.length > MAX_KEYWORDS) return { error: `한 번에 최대 ${MAX_KEYWORDS}개 키워드까지 계산할 수 있습니다.` };
   if (platforms.length === 0) return { error: "채널을 1개 이상 선택해주세요." };
 
-  const [appKey, appSecret, trackingId, domeggookKey, elevenstKey, openaiKey, geminiKey] = await Promise.all([
+  const [appKey, appSecret, trackingId, domeggookKey, elevenstKey, anthropicKey, openaiKey, geminiKey] = await Promise.all([
     resolveApiKey(supabase, user.id, "aliexpress_app_key"),
     resolveApiKey(supabase, user.id, "aliexpress_app_secret"),
     resolveApiKey(supabase, user.id, "aliexpress_tracking_id"),
     resolveApiKey(supabase, user.id, "domeggook_api_key"),
     resolveApiKey(supabase, user.id, "elevenst_api_key"),
+    resolveApiKey(supabase, user.id, "anthropic"),
     resolveApiKey(supabase, user.id, "openai"),
     resolveApiKey(supabase, user.id, "gemini"),
   ]);
@@ -86,7 +87,7 @@ export async function runBatchMarginCalculationAction(formData: FormData): Promi
   async function fetchCandidates(keyword: string, platform: Platform): Promise<PricedCandidate[] | { skipReason: string }> {
     if (platform === "aliexpress") {
       if (!appKey || !appSecret || !trackingId) return { skipReason: "알리익스프레스 API 키 미등록" };
-      const { keyword: searchKeyword } = await translateToEnglishKeyword(keyword, { openai: openaiKey, gemini: geminiKey });
+      const { keyword: searchKeyword } = await translateToEnglishKeyword(keyword, { anthropic: anthropicKey, openai: openaiKey, gemini: geminiKey });
       const products = await searchAliexpress(searchKeyword, { appKey, appSecret, trackingId, pageSize: 10 });
       return products
         .filter((p) => p.salePriceKrw != null)

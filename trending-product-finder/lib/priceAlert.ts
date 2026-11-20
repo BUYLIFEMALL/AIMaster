@@ -46,15 +46,16 @@ interface CurrentState {
 
 async function fetchCurrentState(row: SavedProductRow, supabase: SupabaseClient<Database>): Promise<CurrentState> {
   if (row.platform === "aliexpress") {
-    const [appKey, appSecret, trackingId, openaiKey, geminiKey] = await Promise.all([
+    const [appKey, appSecret, trackingId, anthropicKey, openaiKey, geminiKey] = await Promise.all([
       resolveApiKey(supabase, row.user_id, "aliexpress_app_key"),
       resolveApiKey(supabase, row.user_id, "aliexpress_app_secret"),
       resolveApiKey(supabase, row.user_id, "aliexpress_tracking_id"),
+      resolveApiKey(supabase, row.user_id, "anthropic"),
       resolveApiKey(supabase, row.user_id, "openai"),
       resolveApiKey(supabase, row.user_id, "gemini"),
     ]);
     if (!appKey || !appSecret || !trackingId) throw new Error("알리익스프레스 API 키 미등록");
-    const { keyword: searchKeyword } = await translateToEnglishKeyword(row.keyword, { openai: openaiKey, gemini: geminiKey });
+    const { keyword: searchKeyword } = await translateToEnglishKeyword(row.keyword, { anthropic: anthropicKey, openai: openaiKey, gemini: geminiKey });
     const products = await searchAliexpress(searchKeyword, { appKey, appSecret, trackingId, pageSize: SEARCH_PAGE_SIZE });
     const found = products.find((p) => p.productId === row.product_key);
     if (!found) return { priceKrw: null, status: "out_of_stock", title: row.title, detailUrl: row.detail_url };

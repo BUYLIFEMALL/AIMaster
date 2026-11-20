@@ -62,6 +62,7 @@ async function fetchTopProducts(
     aliexpress?: { appKey: string; appSecret: string; trackingId: string } | null;
     domeggook?: { apiKey: string } | null;
     elevenst?: { apiKey: string } | null;
+    anthropicKey?: string | null;
     openaiKey?: string | null;
     geminiKey?: string | null;
   },
@@ -71,6 +72,7 @@ async function fetchTopProducts(
   if (auth.aliexpress) {
     try {
       const { keyword: searchKeyword } = await translateToEnglishKeyword(keyword, {
+        anthropic: auth.anthropicKey,
         openai: auth.openaiKey,
         gemini: auth.geminiKey,
       });
@@ -287,12 +289,13 @@ export async function runSourcingAlertForWatchlist(
   const channels = new Set(watchlist.sourcing_alert_channels as AlertChannel[]);
   if (channels.size === 0) return { ok: true };
 
-  const [appKey, appSecret, trackingId, domeggookKey, elevenstKey, openaiKey, geminiKey] = await Promise.all([
+  const [appKey, appSecret, trackingId, domeggookKey, elevenstKey, anthropicKey, openaiKey, geminiKey] = await Promise.all([
     resolveApiKey(supabase, watchlist.user_id, "aliexpress_app_key"),
     resolveApiKey(supabase, watchlist.user_id, "aliexpress_app_secret"),
     resolveApiKey(supabase, watchlist.user_id, "aliexpress_tracking_id"),
     resolveApiKey(supabase, watchlist.user_id, "domeggook_api_key"),
     resolveApiKey(supabase, watchlist.user_id, "elevenst_api_key"),
+    resolveApiKey(supabase, watchlist.user_id, "anthropic"),
     resolveApiKey(supabase, watchlist.user_id, "openai"),
     resolveApiKey(supabase, watchlist.user_id, "gemini"),
   ]);
@@ -301,6 +304,7 @@ export async function runSourcingAlertForWatchlist(
     aliexpress: appKey && appSecret && trackingId ? { appKey, appSecret, trackingId } : null,
     domeggook: domeggookKey ? { apiKey: domeggookKey } : null,
     elevenst: elevenstKey ? { apiKey: elevenstKey } : null,
+    anthropicKey,
     openaiKey,
     geminiKey,
   };

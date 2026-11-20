@@ -1,0 +1,80 @@
+// IMPROVEMENTS #11(2026-11-21) 알리 검색어 한→영 번역 — 회원 본인 Claude 키 경로 시험(실제 호출 없음, fetch 모의)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import ts from "typescript";
+import vm from "node:vm";
+
+const require = createRequire(import.meta.url);
+const src = new URL("../lib/ai/translateKeyword.ts", import.meta.url);
+
+function load(fetchImpl) {
+  const code = ts.transpileModule(readFileSync(src, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const exports = {};
+  vm.runInNewContext(code, { exports, require: (n) => (n === "server-only" ? {} : require(n)), fetch: fetchImpl, JSON, Array }, { filename: "translateKeyword.ts" });
+  // vm 안에서 만든 객체는 프로토타입이 달라 deepEqual이 실패하므로 결과를 이쪽 객체로 옮긴다
+  return { ...exports, translateToEnglishKeyword: async (...a) => ({ ...(await exports.translateToEnglishKeyword(...a)) }) };
+}
+
+function recorder(reply) {
+  const calls = [];
+  const fn = async (url, init) => {
+    calls.push({ url, init, body: JSON.parse(init.body) });
+    return reply(url);
+  };
+  fn.calls = calls;
+  return fn;
+}
+const ok = (data) => ({ ok: true, status: 200, json: async () => data });
+
+test("Claude 키만 있어도 번역 — 회원 키를 헤더로, 저가 모델, 한 번만 호출", async () => {
+  const f = recorder(() => ok({ content: [{ type: "text", text: "\"camping chair\"" }] }));
+  const m = load(f);
+  const r = await m.translateToEnglishKeyword("캠핑의자", { anthropic: "member-claude-key" });
+  assert.deepEqual(r, { keyword: "camping chair", translated: true });
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.calls[0].url, "https://api.anthropic.com/v1/messages");
+  assert.equal(f.calls[0].init.headers["x-api-key"], "member-claude-key");
+  assert.equal(f.calls[0].body.model, m.TRANSLATE_CLAUDE_MODEL);
+  assert.match(m.TRANSLATE_CLAUDE_MODEL, /haiku/);
+});
+
+test("여러 키가 있으면 Claude를 먼저 쓰고 다른 제공자는 부르지 않음", async () => {
+  const f = recorder(() => ok({ content: [{ type: "text", text: "bike light" }] }));
+  const r = await load(f).translateToEnglishKeyword("자전거 라이트", { anthropic: "a", openai: "o", gemini: "g" });
+  assert.equal(r.keyword, "bike light");
+  assert.deepEqual(f.calls.map((c) => new URL(c.url).host), ["api.anthropic.com"]);
+});
+
+test("Claude 실패 시 재시도·다른 제공자 전환 없이 원본 키워드로", async () => {
+  const f = recorder(() => ({ ok: false, status: 529, json: async () => ({}) }));
+  const r = await load(f).translateToEnglishKeyword("캠핑의자", { anthropic: "a", openai: "o" });
+  assert.deepEqual(r, { keyword: "캠핑의자", translated: false });
+  assert.equal(f.calls.length, 1);
+});
+
+test("Claude 키가 없으면 기존 순서(OpenAI → Gemini) 그대로", async () => {
+  const f = recorder((u) => (u.includes("openai") ? ok({ choices: [{ message: { content: "tumbler" } }] }) : ok({})));
+  const r = await load(f).translateToEnglishKeyword("텀블러", { anthropic: null, openai: "o", gemini: "g" });
+  assert.equal(r.keyword, "tumbler");
+  assert.equal(new URL(f.calls[0].url).host, "api.openai.com");
+});
+
+test("한글이 없거나 키가 하나도 없으면 호출하지 않음", async () => {
+  const f = recorder(() => ok({}));
+  const m = load(f);
+  assert.deepEqual(await m.translateToEnglishKeyword("camping chair", { anthropic: "a" }), { keyword: "camping chair", translated: false });
+  assert.deepEqual(await m.translateToEnglishKeyword("캠핑의자", {}), { keyword: "캠핑의자", translated: false });
+  assert.equal(f.calls.length, 0);
+});
+
+test("호출 네 곳 모두 회원 본인 anthropic 키를 넘김(소스 구조)", () => {
+  const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+  for (const p of ["lib/actions/sourcing.ts", "lib/actions/batchMargin.ts", "lib/priceAlert.ts", "lib/sourcingAlert.ts"]) {
+    const s = read(p);
+    assert.match(s, /resolveApiKey\(supabase, [\w.]+, "anthropic"\)/, p);
+    assert.match(s, /anthropic: (auth\.)?anthropicKey/, p);
+  }
+  assert.doesNotMatch(read("lib/actions/sourcing.ts"), /OpenAI 또는 Gemini 키를 등록하면/);
+});

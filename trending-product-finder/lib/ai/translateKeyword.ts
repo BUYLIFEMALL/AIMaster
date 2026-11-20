@@ -6,6 +6,22 @@ export function containsKorean(text: string): boolean {
   return KOREAN_REGEX.test(text);
 }
 
+// 2026-11-21 IMPROVEMENTS #11: 기본 AI = Claude. Claude 키만 등록한 회원도 번역되게 회원 본인 anthropic 키를 먼저 쓴다.
+// 짧은 번역이라 저가 모델, 재시도 없음(회원 키 이중 과금 방지).
+export const TRANSLATE_CLAUDE_MODEL = "claude-haiku-5-5";
+
+async function callClaude(apiKey: string, prompt: string): Promise<string> {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
+    body: JSON.stringify({ model: TRANSLATE_CLAUDE_MODEL, max_tokens: 64, messages: [{ role: "user", content: prompt }] }),
+  });
+  if (!res.ok) throw new Error(`Claude 호출 실패 (${res.status})`);
+  const data = await res.json();
+  const block = Array.isArray(data.content) ? data.content.find((b: { type?: string }) => b?.type === "text") : null;
+  return (block?.text ?? "").trim();
+}
+
 async function callOpenAI(apiKey: string, prompt: string): Promise<string> {
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
@@ -46,15 +62,20 @@ async function callGemini(apiKey: string, prompt: string): Promise<string> {
  */
 export async function translateToEnglishKeyword(
   keyword: string,
-  keys: { openai?: string | null; gemini?: string | null },
+  keys: { anthropic?: string | null; openai?: string | null; gemini?: string | null },
 ): Promise<{ keyword: string; translated: boolean }> {
   if (!containsKorean(keyword)) return { keyword, translated: false };
-  if (!keys.openai && !keys.gemini) return { keyword, translated: false };
+  if (!keys.anthropic && !keys.openai && !keys.gemini) return { keyword, translated: false };
 
   const prompt = `다음 한글 쇼핑 검색어를 알리익스프레스(AliExpress)에서 검색하기 좋은 간결한 영어 검색어 1개로 번역해줘. 설명이나 따옴표 없이 번역된 영어 검색어만 출력해:\n"${keyword}"`;
 
   try {
-    const result = keys.openai ? await callOpenAI(keys.openai, prompt) : await callGemini(keys.gemini!, prompt);
+    // 한 제공자만 한 번 부른다(실패해도 다른 제공자로 다시 부르지 않음 — 원본 키워드로 폴백)
+    const result = keys.anthropic
+      ? await callClaude(keys.anthropic, prompt)
+      : keys.openai
+        ? await callOpenAI(keys.openai, prompt)
+        : await callGemini(keys.gemini!, prompt);
     const cleaned = result.replace(/^["'“”]|["'“”]$/g, "").trim();
     return cleaned ? { keyword: cleaned, translated: true } : { keyword, translated: false };
   } catch {
