@@ -1,0 +1,34 @@
+{
+  "title": "쇼츠 떡상 분석·대본 자동화",
+  "shortName": "shorts-viral-studio",
+  "description": "유튜브 떡상 쇼츠 검색 → AI 영상 분석(훅·전개·연출 공식) → 새 소재 6개 → 씬별 대본 → 이미지·영상·BGM 프롬프트(회원 본인 YouTube·AI 키)",
+  "authRedirectPath": "/api/auth/confirm",
+  "checkTable": "svs_projects",
+  "nextStep": "사이트에 가입·로그인한 뒤 「🔑 API키등록·플랫폼연동」에서 YouTube Data API 키와 Gemini 키를 넣고 「쇼츠 떡상 검색」부터 시작하세요. 키 발급은 KIT/PLATFORMS.md 를 보세요.",
+  "debrand": true,
+  "exclude": [
+    "scripts",
+    "scratch",
+    "tests",
+    "README.md",
+    "NOTICE",
+    "vercel.json",
+    ".env.example"
+  ],
+  "overrides": {
+    ".env.example": "KIT/env.example",
+    "vercel.json": "KIT/vercel.json"
+  },
+  "schemaCheckIgnore": [
+    "profiles",
+    "programs",
+    "usage_logs",
+    "subscriptions",
+    "user_program_access",
+    "member_grades"
+  ],
+  "schema": {
+    "mode": "static"
+  },
+  "extraEnv": []
+}

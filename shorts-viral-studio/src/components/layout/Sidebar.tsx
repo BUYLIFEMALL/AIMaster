@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOutAction } from "@/lib/actions/auth";
 import { APP_VERSION, APP_NAME_LINE1, APP_NAME_LINE2 } from "@/lib/version";
+import { IS_STANDALONE } from "@/lib/deployment";
 
 // docs/SIDEBAR_LAYOUT_STANDARD.md 공식 필수 순서:
 // 1. 브랜드 헤더 2열 문맥 줄바꿈 + 버전 뱃지
@@ -61,12 +62,14 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
         </div>
 
         {/* 2. 다른 프로그램 보기 */}
+        {!IS_STANDALONE && (
         <a
           href="https://www.buylife.xyz/programs"
           className="mt-2.5 block px-2 text-xs font-semibold text-slate-400 transition-colors hover:text-[#E11D48]"
         >
           ← 다른 프로그램 보기
         </a>
+        )}
       </div>
 
       <nav className="flex-1 overflow-y-auto space-y-1 pr-1" onClick={() => setOpen(false)}>
@@ -148,6 +151,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
         </div>
 
         {/* 🎬 쇼츠 원스톱 직결 연계 배너 */}
+        {!IS_STANDALONE && (
         <div className="rounded-xl border border-red-200 bg-gradient-to-br from-red-50 to-rose-50 p-2.5 shadow-2xs mt-2">
           <div className="flex items-center gap-1 text-[11px] font-black text-red-700">
             <span>🎬</span>
@@ -165,6 +169,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
             <span>영상 제작 스튜디오 열기 ↗</span>
           </a>
         </div>
+        )}
       </nav>
 
       {/* 8. 마지막 메뉴 바로 아래 8~16px 밀착: 계정 이메일과 로그아웃 (docs/SIDEBAR_LAYOUT_STANDARD.md §34 준수) */}

@@ -2,27 +2,32 @@
 
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { signInAction } from "@/lib/actions/auth";
+import { signInAction, signUpAction } from "@/lib/actions/auth";
 import { Mail, Lock, ArrowRight } from "lucide-react";
 import { APP_NAME_FULL, APP_VERSION } from "@/lib/version";
 
-const MAIN_SITE_URL = "https://www.buylife.xyz";
+import { IS_STANDALONE, MAIN_SITE_URL } from "@/lib/deployment";
 
 function LoginCard() {
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirect") ?? "";
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(searchParams.get("confirmed") ? "메일 인증이 끝났습니다. 로그인해 주세요." : null);
   const [isPending, setIsPending] = useState(false);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setNotice(null);
     setIsPending(true);
     const formData = new FormData(event.currentTarget);
     try {
-      const result = await signInAction({}, formData);
+      // 독립 운영(배포 키트)에서만 이 화면에서 바로 가입한다
+      const result = mode === "signup" && IS_STANDALONE ? await signUpAction({}, formData) : await signInAction({}, formData);
       if (result?.error) setError(result.error);
+      const noticeText = (result as { notice?: string } | undefined)?.notice;
+      if (noticeText) setNotice(noticeText);
     } finally {
       setIsPending(false);
     }
@@ -64,7 +69,7 @@ function LoginCard() {
           letterSpacing: "0.5px",
         }}
       >
-        • AIMASTER SHORTS VIRAL STUDIO
+        {IS_STANDALONE ? "• SHORTS VIRAL STUDIO" : "• AIMASTER SHORTS VIRAL STUDIO"}
       </div>
 
       {/* 3단계: 프로그램 한글명 볼드 메인 타이틀 & 서브 안내 카피 */}
@@ -72,7 +77,7 @@ function LoginCard() {
         {APP_NAME_FULL} <span style={{ fontSize: "14px", color: "#DC2626", fontWeight: 800 }}>{APP_VERSION}</span>
       </h1>
       <p style={{ fontSize: "13px", color: "#64748B", marginBottom: "22px" }}>
-        AIMaster 계정(이메일·비밀번호)으로 로그인하세요.
+        {IS_STANDALONE ? "이메일·비밀번호로 로그인하세요." : "AIMaster 계정(이메일·비밀번호)으로 로그인하세요."}
       </p>
 
       {/* 4단계: 로그인/회원가입 폼 카드 */}
@@ -117,7 +122,13 @@ function LoginCard() {
           </div>
         )}
 
-        {mode === "signup" ? (
+        {notice && (
+          <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-center text-xs font-semibold text-emerald-700">
+            {notice}
+          </div>
+        )}
+
+        {mode === "signup" && !IS_STANDALONE ? (
           <div className="space-y-4 text-center py-2">
             <p className="text-xs text-zinc-600 leading-relaxed">
               이 프로그램은 <b>AIMaster 통합 계정 및 구독 권한</b>으로 동작합니다.
@@ -153,16 +164,18 @@ function LoginCard() {
                 <label htmlFor="password" className="flex items-center gap-1 text-[11px] font-bold text-zinc-700">
                   <Lock size={12} className="text-red-500" /> 비밀번호
                 </label>
+                {!IS_STANDALONE && (
                 <a href={`${MAIN_SITE_URL}/forgot-password`} className="text-[10px] text-zinc-400 hover:text-zinc-600 underline">
                   비밀번호 찾기?
                 </a>
+                )}
               </div>
               <input
                 id="password"
                 name="password"
                 type="password"
                 required
-                autoComplete="current-password"
+                autoComplete={mode === "signup" ? "new-password" : "current-password"}
                 placeholder="••••••••••••"
                 className="w-full rounded-xl border border-zinc-200 bg-zinc-50/70 py-2.5 px-3 text-xs text-zinc-900 placeholder-zinc-400 transition-all focus:border-red-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-red-500/30"
               />
@@ -172,17 +185,19 @@ function LoginCard() {
               disabled={isPending}
               className="btn-3d-yt-red w-full py-3 text-xs font-bold text-white shadow-sm flex items-center justify-center gap-1.5 mt-2"
             >
-              {isPending ? "로그인 중..." : <>쇼츠 스튜디오 입장 <ArrowRight size={14} aria-hidden /></>}
+              {isPending ? (mode === "signup" ? "가입 처리 중..." : "로그인 중...") : <>{mode === "signup" ? "회원가입" : "쇼츠 스튜디오 입장"} <ArrowRight size={14} aria-hidden /></>}
             </button>
           </form>
         )}
       </div>
 
       {/* 5단계: 약관 문구 1행 축소 처리 (2026-11-01 필수 규격) */}
+      {!IS_STANDALONE && (
       <div style={{ marginTop: "20px", fontSize: "11px", color: "#94A3B8", whiteSpace: "nowrap" }}>
         진행 시 <a href={`${MAIN_SITE_URL}/terms`} target="_blank" rel="noreferrer" style={{ color: "#DC2626", textDecoration: "underline" }}>이용약관</a> 및{" "}
         <a href={`${MAIN_SITE_URL}/privacy`} target="_blank" rel="noreferrer" style={{ color: "#DC2626", textDecoration: "underline" }}>개인정보 처리방침</a>에 동의합니다.
       </div>
+      )}
     </div>
   );
 }

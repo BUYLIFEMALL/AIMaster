@@ -1,4 +1,5 @@
 import type { ProjectData, SavedPromptSet } from "@/types/svs";
+import { IS_STANDALONE } from "@/lib/deployment";
 
 /** 프로젝트 전체를 마크다운 문자열로 만듭니다. */
 export function buildProjectMarkdown(data: ProjectData): string {
@@ -75,7 +76,7 @@ export function buildProjectMarkdown(data: ProjectData): string {
     });
   }
 
-  md += `\n*쇼츠 떡상 분석·대본 자동화 (AIMaster) 로 생성됨*\n`;
+  md += IS_STANDALONE ? `\n*쇼츠 떡상 분석·대본 자동화로 생성됨*\n` : `\n*쇼츠 떡상 분석·대본 자동화 (AIMaster) 로 생성됨*\n`;
   return md;
 }
 

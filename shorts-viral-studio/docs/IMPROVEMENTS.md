@@ -83,3 +83,12 @@ F-005: 쇼츠 프로젝트 직접 조회의 30일 경계 누락 — 제안·미�
 - 30일 정리 예외 회원: 미적용(위 1) 첫 항목).
 - 미배포 대기 1줄(좌측 메뉴 계정 위치 `22c6cda35`): v2.00에서 사이드바를 다시 만들어(`Sidebar.tsx:170` 계정 묶음 `shrink-0`, `mt-auto` 없음) 이미 반영된 것으로 보이나, 메뉴 `nav`에 `flex-1`이 있어(`:72`) 화면이 높으면 계정이 아래로 밀릴 수 있음 — 화면 확인은 하지 않음(미확인). 상태: 대기.
 - 설정 화면 링크 버튼: 키 4종(YouTube Data API·Gemini·OpenAI·Claude) 항목 옆에 「📖 발급 방법」 추가 — 이번에 고침(미배포).
+
+---
+
+## 2026-11-20 🟡 미배포 대기 — 다른 계정 이식용 배포 키트 `Shorts_Viral_Studio_Kit_v1.01` (Claude Code 윈도우 · 세션 `claude-win-20261120-analyzer-kits`) — 영상 담당께
+- 주인님 지시: 분석 프로그램 3종(이미지·음악·영상) 배포 키트, 범위는 「떡상 검색·분석·소재·대본·프롬프트 전체」, 「aimaster 관련 정보와 내용은 싹 빼」「api키 정보, 연동값도 싹 빼」. 영상 원본 조정은 주인님 「이전후 수정할꺼야 그냥 작업해」로 바로 진행(작업 시작 때 미커밋 변경 없음 확인).
+- 원본: 독립 모드 스위치 `src/lib/deployment.ts`(`NEXT_PUBLIC_STANDALONE_MODE=true`일 때만) — 권한=로그인만(`access.ts`), 자체 가입 `signUpAction`+`/api/auth/confirm`(프록시에서 독립 모드일 때만 로그인 없이 통과 — `PUBLIC_PATHS` 줄은 시험이 보므로 그대로), 로그아웃 뒤 내 로그인 화면, 로그인 화면 배지·안내·비밀번호 찾기·약관 줄, 탭 제목 `brandTitle`, 저장공간 위젯·카탈로그 링크·쇼츠 원스톱 배너·원스톱/썸네일 넘기기 버튼·설정 「발급 방법」 링크 숨김, 내보내기 서명. **운영(변수 없음)은 동작 같음** — 다음 배포 때 함께(버전 +0.01은 그때).
+- `KIT/` 신규: `kit.json`(`checkTable` `svs_projects`)·`schema.sql`(키·보관함·프로젝트 3표)·`env.example`·`vercel.json`·`README.md`·`PLATFORMS.md`(YouTube Data API 발급 포함)·`debrand.json`(20규칙)+`debrand/files/`.
+- **이 프로그램을 고칠 때 주의**: `KIT/debrand.json`의 `find` 문장(로그인 화면·사이드바·설정·Analyze/Script 링크 블록·layout 위젯 줄 등)이 바뀌면 다음 포장이 멈춥니다 → 규칙을 맞춘 뒤 `python scripts/make_lecture_kit.py --version v1.02 --name Shorts_Viral_Studio_Kit --programs shorts-viral-studio --out D:\PDS\AIMater_KIT`.
+- 검수: tsc 0, 자동 시험 55/55, 포장(흔적 0줄·비밀값·DB 대조), Lab DB 임시 스키마 실행 후 되돌림(표 3·정책 3), 새 폴더 `npm ci`·`npm run build`·`next start` 응답 확인. 실제 마법사 설치·YouTube/AI 실호출 미실시.

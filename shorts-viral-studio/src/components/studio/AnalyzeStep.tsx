@@ -7,6 +7,7 @@ import { analyzeVideosAction } from "@/lib/actions/svs";
 import { formatNumber } from "@/lib/youtube/metrics";
 import { useStudio } from "@/components/studio/StudioProvider";
 import { refHandoffHash } from "@/lib/reference";
+import { IS_STANDALONE } from "@/lib/deployment";
 
 // v1.13 대사를 넘길 AI 쇼츠 원스톱 주제 화면(원스톱 v1.32~가 주소 # 뒤 대사를 레퍼런스로 받음)
 const ONESTOP_TOPIC_URL = "https://shorts-onestop-studio.buylife.xyz/topic";
@@ -163,6 +164,7 @@ export function AnalyzeStep() {
                   {analysis.transcript}
                 </p>
               </details>
+              {!IS_STANDALONE && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
                 <span className="text-xs text-slate-600 font-medium">
                   분석된 대사를 기반으로 영상을 즉시 제작할 수 있습니다 (문장은 AI가 새로 씁니다).
@@ -176,6 +178,7 @@ export function AnalyzeStep() {
                   🎬 이 대사로 쇼츠 만들기 (shorts-onestop 연계) ➔
                 </a>
               </div>
+              )}
             </Card>
           )}
 

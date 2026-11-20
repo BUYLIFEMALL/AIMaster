@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { cookieDomainForHost } from "@/lib/supabase/cookieDomain";
 import { isNoticeFile } from "./lib/noticeFiles";
+import { IS_STANDALONE } from "./lib/deployment";
 
 const PUBLIC_PATHS = ["/login", "/signup"];
 
@@ -10,6 +11,10 @@ const PUBLIC_PATHS = ["/login", "/signup"];
 export async function proxy(request: NextRequest) {
   // 고지 파일(/robots.txt·/ai.txt)은 로그인 검사 없이 그대로 보낸다(0번 규칙).
   if (isNoticeFile(request.nextUrl.pathname)) {
+    return NextResponse.next();
+  }
+  // 독립 운영(배포 키트): 회원가입 확인 메일 링크는 로그인 전에 열려야 한다
+  if (IS_STANDALONE && request.nextUrl.pathname === "/api/auth/confirm") {
     return NextResponse.next();
   }
 

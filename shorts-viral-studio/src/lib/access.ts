@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkProgramAccess } from "@/lib/programAccess";
+import { IS_STANDALONE } from "@/lib/deployment";
 
 const THIS_PROGRAM_SLUG = "shorts-viral-studio";
 const MAIN_SITE_URL = process.env.NEXT_PUBLIC_MAIN_SITE_URL || "https://www.buylife.xyz";
@@ -21,6 +22,8 @@ function noAccessUrl(reason?: "suspended") {
 /** 로그인 + 프로그램 이용 권한을 확인한다. 권한이 없으면 프로그램 안내 페이지로 보낸다. */
 export async function requireProgramAccess() {
   const user = await requireUser();
+  // 독립 운영(배포 키트): 로그인한 본인 = 사용 가능(등급·구독·핸드폰 판정 없음, 운영 전용 표 조회 안 함)
+  if (IS_STANDALONE) return user;
   const access = await checkProgramAccess(createAdminClient() as unknown as SupabaseLike, user.id, THIS_PROGRAM_SLUG);
 
   if (access.reason === "phone_required") {

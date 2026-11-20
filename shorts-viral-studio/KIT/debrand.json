@@ -1,0 +1,109 @@
+{
+  "_설명": "포장 때 scripts/kit-debrand.mjs 가 펼친 사본에만 적용(원본은 그대로). find가 원본에 없으면 포장이 멈추므로, 원본을 고친 뒤에는 이 파일도 맞춘다.",
+  "delete": [
+    "src/lib/programAccess.ts",
+    "public/shorts-viral-studio-thumbnail.jpg"
+  ],
+  "replace": [
+    {
+      "file": "src/app/(auth)/login/page.tsx",
+      "find": "{IS_STANDALONE ? \"• SHORTS VIRAL STUDIO\" : \"• AIMASTER SHORTS VIRAL STUDIO\"}",
+      "replace": "• SHORTS VIRAL STUDIO"
+    },
+    {
+      "file": "src/app/(auth)/login/page.tsx",
+      "find": "{IS_STANDALONE ? \"이메일·비밀번호로 로그인하세요.\" : \"AIMaster 계정(이메일·비밀번호)으로 로그인하세요.\"}",
+      "replace": "이메일·비밀번호로 로그인하세요."
+    },
+    {
+      "file": "src/app/(auth)/login/page.tsx",
+      "find": "        {mode === \"signup\" && !IS_STANDALONE ? (\n          <div className=\"space-y-4 text-center py-2\">\n            <p className=\"text-xs text-zinc-600 leading-relaxed\">\n              이 프로그램은 <b>AIMaster 통합 계정 및 구독 권한</b>으로 동작합니다.\n              <br />\n              AIMaster에서 회원가입 후 이 프로그램을 구독하시면 바로 이용할 수 있습니다.\n            </p>\n            <a\n              href={`${MAIN_SITE_URL}/register`}\n              className=\"btn-3d-yt-red w-full py-3 text-xs font-bold text-white shadow-sm flex items-center justify-center gap-1.5\"\n            >\n              AIMaster 회원가입 하러가기 <ArrowRight size={14} aria-hidden />\n            </a>\n          </div>\n        ) : (\n",
+      "replace": "        {(\n"
+    },
+    {
+      "file": "src/app/(auth)/login/page.tsx",
+      "find": "placeholder=\"buylifemall@gmail.com\"",
+      "replace": "placeholder=\"name@example.com\""
+    },
+    {
+      "file": "src/app/(auth)/login/page.tsx",
+      "find": "                {!IS_STANDALONE && (\n                <a href={`${MAIN_SITE_URL}/forgot-password`} className=\"text-[10px] text-zinc-400 hover:text-zinc-600 underline\">\n                  비밀번호 찾기?\n                </a>\n                )}\n",
+      "replace": ""
+    },
+    {
+      "file": "src/app/(auth)/login/page.tsx",
+      "find": "      {!IS_STANDALONE && (\n      <div style={{ marginTop: \"20px\", fontSize: \"11px\", color: \"#94A3B8\", whiteSpace: \"nowrap\" }}>\n        진행 시 <a href={`${MAIN_SITE_URL}/terms`} target=\"_blank\" rel=\"noreferrer\" style={{ color: \"#DC2626\", textDecoration: \"underline\" }}>이용약관</a> 및{\" \"}\n        <a href={`${MAIN_SITE_URL}/privacy`} target=\"_blank\" rel=\"noreferrer\" style={{ color: \"#DC2626\", textDecoration: \"underline\" }}>개인정보 처리방침</a>에 동의합니다.\n      </div>\n      )}\n",
+      "replace": ""
+    },
+    {
+      "file": "src/app/(dashboard)/settings/page.tsx",
+      "find": "{IS_STANDALONE ? \"이 프로그램은\" : \"AIMaster는\"}",
+      "replace": "이 프로그램은"
+    },
+    {
+      "file": "src/app/(dashboard)/settings/page.tsx",
+      "find": "                  {!IS_STANDALONE && (\n                  <a\n                    href={`https://www.buylife.xyz/guides/${item.guideId}`}\n                    target=\"_blank\"\n                    rel=\"noopener noreferrer\"\n                    className=\"btn-create-key\"\n                  >\n                    <span>📖 발급 방법</span>\n                  </a>\n                  )}\n",
+      "replace": ""
+    },
+    {
+      "file": "src/app/layout.tsx",
+      "find": "        {!IS_STANDALONE && <Script src=\"https://www.buylife.xyz/storage-widget.js\" strategy=\"afterInteractive\" />}\n",
+      "replace": ""
+    },
+    {
+      "file": "src/app/layout.tsx",
+      "find": "import Script from \"next/script\";\n",
+      "replace": ""
+    },
+    {
+      "file": "src/components/layout/Sidebar.tsx",
+      "find": "        {!IS_STANDALONE && (\n        <a\n          href=\"https://www.buylife.xyz/programs\"\n          className=\"mt-2.5 block px-2 text-xs font-semibold text-slate-400 transition-colors hover:text-[#E11D48]\"\n        >\n          ← 다른 프로그램 보기\n        </a>\n        )}\n",
+      "replace": ""
+    },
+    {
+      "file": "src/components/layout/Sidebar.tsx",
+      "find": "        {!IS_STANDALONE && (\n        <div className=\"rounded-xl border border-red-200 bg-gradient-to-br from-red-50 to-rose-50 p-2.5 shadow-2xs mt-2\">\n          <div className=\"flex items-center gap-1 text-[11px] font-black text-red-700\">\n            <span>🎬</span>\n            <span>원스톱 영상 파이프라인</span>\n          </div>\n          <p className=\"mt-1 text-[10px] leading-tight text-slate-600\">\n            생성된 씬 대본은 <strong>shorts-onestop-studio</strong>로 즉시 전달됩니다.\n          </p>\n          <a\n            href=\"https://shorts-onestop-studio.buylife.xyz\"\n            target=\"_blank\"\n            rel=\"noopener noreferrer\"\n            className=\"mt-2 flex items-center justify-center gap-1 rounded-lg bg-[#E11D48] py-1 text-center text-[10px] font-bold text-white shadow-2xs transition hover:bg-red-700\"\n          >\n            <span>영상 제작 스튜디오 열기 ↗</span>\n          </a>\n        </div>\n        )}\n",
+      "replace": ""
+    },
+    {
+      "file": "src/components/studio/AnalyzeStep.tsx",
+      "find": "const ONESTOP_TOPIC_URL = \"https://shorts-onestop-studio.buylife.xyz/topic\";\n",
+      "replace": ""
+    },
+    {
+      "file": "src/components/studio/AnalyzeStep.tsx",
+      "find": "              {!IS_STANDALONE && (\n              <div className=\"mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3\">\n                <span className=\"text-xs text-slate-600 font-medium\">\n                  분석된 대사를 기반으로 영상을 즉시 제작할 수 있습니다 (문장은 AI가 새로 씁니다).\n                </span>\n                <a\n                  href={`${ONESTOP_TOPIC_URL}${refHandoffHash(analysis.transcript, \"쇼츠 떡상 분석·대본 자동화\")}`}\n                  target=\"_blank\"\n                  rel=\"noopener noreferrer\"\n                  className=\"btn-3d-yt-red px-4 py-2 text-xs font-bold text-white shadow-sm\"\n                >\n                  🎬 이 대사로 쇼츠 만들기 (shorts-onestop 연계) ➔\n                </a>\n              </div>\n              )}\n",
+      "replace": ""
+    },
+    {
+      "file": "src/components/studio/ScriptStep.tsx",
+      "find": "const THUMBNAIL_SEO_URL = \"https://thumbnail-master.buylife.xyz/seo\";\n",
+      "replace": ""
+    },
+    {
+      "file": "src/components/studio/ScriptStep.tsx",
+      "find": "const ONESTOP_TOPIC_URL = \"https://shorts-onestop-studio.buylife.xyz/topic\";\n",
+      "replace": ""
+    },
+    {
+      "file": "src/components/studio/ScriptStep.tsx",
+      "find": "              {!IS_STANDALONE && (<>\n              <a\n                href={`${ONESTOP_TOPIC_URL}${refHandoffHash(scriptPlain(data.selectedIdea?.title || data.search.query, data.scenes), \"쇼츠 떡상 분석·대본 자동화\")}`}\n                target=\"_blank\"\n                rel=\"noopener noreferrer\"\n                title=\"AI 쇼츠 원스톱 제작으로 이 대본을 즉시 넘깁니다\"\n                className=\"btn-3d-yt-red px-3.5 py-2 text-xs font-bold text-white shadow-sm\"\n              >\n                🎬 쇼츠 영상 제작하기 ➔\n              </a>\n              <a\n                href={`${THUMBNAIL_SEO_URL}${refHandoffHash(scriptPlain(data.selectedIdea?.title || data.search.query, data.scenes), \"쇼츠 떡상 분석·대본 자동화\")}`}\n                target=\"_blank\"\n                rel=\"noopener noreferrer\"\n                title=\"AI 썸네일·SEO 자동화가 새 탭으로 열립니다\"\n                className=\"btn-3d-slate px-3.5 py-2 text-xs font-bold text-slate-700\"\n              >\n                📤 썸네일 만들기\n              </a>\n              </>)}\n",
+      "replace": ""
+    },
+    {
+      "file": "src/lib/actions/auth.ts",
+      "find": "if (!IS_STANDALONE) return { error: \"회원가입은 AIMaster에서 진행됩니다.\" };",
+      "replace": "if (!IS_STANDALONE) return { error: \"회원가입을 사용할 수 없습니다.\" };"
+    },
+    {
+      "file": "src/lib/actions/auth.ts",
+      "find": "redirect(IS_STANDALONE ? \"/login\" : \"https://www.buylife.xyz/login\");",
+      "replace": "redirect(\"/login\");"
+    },
+    {
+      "file": "src/lib/export.ts",
+      "find": "IS_STANDALONE ? `\\n*쇼츠 떡상 분석·대본 자동화로 생성됨*\\n` : `\\n*쇼츠 떡상 분석·대본 자동화 (AIMaster) 로 생성됨*\\n`",
+      "replace": "`\\n*쇼츠 떡상 분석·대본 자동화로 생성됨*\\n`"
+    }
+  ]
+}

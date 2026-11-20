@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { generateScriptAction } from "@/lib/actions/svs";
 import { downloadMarkdown } from "@/lib/export";
 import { refHandoffHash } from "@/lib/reference";
+import { IS_STANDALONE } from "@/lib/deployment";
 import { sceneSpeechLabel, totalSpeech } from "@/lib/speechEstimate";
 import type { Scene } from "@/types/svs";
 
@@ -170,6 +171,7 @@ export function ScriptStep() {
             <h2 className="text-base font-black text-slate-900">🎬 생성된 씬별 대본 ({data.scenes.length}씬)</h2>
             <div className="flex flex-wrap items-center gap-2">
               <GhostButton onClick={() => downloadMarkdown(data)} className="py-2 text-xs">📥 .md 저장</GhostButton>
+              {!IS_STANDALONE && (<>
               <a
                 href={`${ONESTOP_TOPIC_URL}${refHandoffHash(scriptPlain(data.selectedIdea?.title || data.search.query, data.scenes), "쇼츠 떡상 분석·대본 자동화")}`}
                 target="_blank"
@@ -188,6 +190,7 @@ export function ScriptStep() {
               >
                 📤 썸네일 만들기
               </a>
+              </>)}
             </div>
           </div>
           <p className="mb-2 text-xs font-medium text-slate-500">문구를 직접 눌러 수정할 수 있습니다. 수정한 내용은 프로젝트 저장 시 함께 보존됩니다.</p>

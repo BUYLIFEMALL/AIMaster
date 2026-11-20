@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { saveApiKeyAction, deleteApiKeyAction } from "@/lib/actions/settings";
 import type { KeyProvider } from "@/lib/apiKeys";
 import { GuideLinkButton } from "@/components/settings/GuideLinkButton";
+import { IS_STANDALONE } from "@/lib/deployment";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -71,7 +72,7 @@ export default async function SettingsPage() {
       </div>
 
       <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-xs leading-relaxed text-amber-900 font-medium">
-        💡 <strong>안내:</strong> AIMaster는 &apos;엔진은 우리가 만들고, 연료(API키)는 회원 본인 것을 쓴다&apos;는 원칙으로 운영됩니다.
+        💡 <strong>안내:</strong> {IS_STANDALONE ? "이 프로그램은" : "AIMaster는"} &apos;엔진은 우리가 만들고, 연료(API키)는 회원 본인 것을 쓴다&apos;는 원칙으로 운영됩니다.
         등록한 키는 회원님의 쇼츠 검색·분석·생성에만 사용되며, 타 회원이나 서버와 절대 공유되지 않습니다.
       </div>
 
@@ -101,6 +102,7 @@ export default async function SettingsPage() {
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  {!IS_STANDALONE && (
                   <a
                     href={`https://www.buylife.xyz/guides/${item.guideId}`}
                     target="_blank"
@@ -109,6 +111,7 @@ export default async function SettingsPage() {
                   >
                     <span>📖 발급 방법</span>
                   </a>
+                  )}
                   <a
                     href={item.guideUrl}
                     target="_blank"
