@@ -1,15 +1,20 @@
-// apply-source-notice.mjs 「로그인 미들웨어가 고지 파일을 막음」 정적 추정 시험(2026-11-20 NOTICE-MW-CHECK).
-// 실행: node --test scripts/apply-source-notice.test.mjs  (저장소 파일 읽기만, 쓰기·네트워크 없음)
+// apply-source-notice.mjs 「로그인 미들웨어가 고지 파일을 막음」 정적 추정 시험(2026-11-20 NOTICE-MW-CHECK, A2: 맥미니 검수 반영).
+// 실행: node --test scripts/apply-source-notice.test.mjs  (저장소 파일 읽기 + OS 임시 폴더만 씀, 네트워크 없음)
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { classifyMiddleware, middlewareNoticeProblem, noticeProblems } from "./apply-source-notice.mjs";
 
 // 같은 뼈대 앱의 실제 모양(공개 경로 밖이면 /login 으로) — 고지 통과 처리 없음
-const SKELETON = (matcher) => `
+const SKELETON = (matcher, head = "", early = "") => `
 import { NextResponse, type NextRequest } from "next/server";
+${head}
 const PUBLIC_PATHS = ["/login", "/signup"];
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+${early}
   const isPublicPath = PUBLIC_PATHS.some((path) => pathname.startsWith(path));
   if (!user && !isPublicPath && pathname !== "/") {
     const redirectUrl = new URL("/login", request.url);
@@ -20,26 +25,83 @@ export async function proxy(request: NextRequest) {
 export const config = { ${matcher} };
 `;
 const IMG_ONLY = 'matcher: ["/((?!_next/static|_next/image|favicon.ico|api/|.*\\\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"]';
+const HELPER_IMPORT = 'import { isNoticeFile } from "./lib/noticeFiles";';
+const HELPER_EARLY = "  if (isNoticeFile(request.nextUrl.pathname)) {\n    return NextResponse.next();\n  }";
 
-test("진짜 양성 — 이미지만 빼는 matcher + 거부 기본 로그인 이동 → blocks", () => {
+// ── 진짜 양성(정상 경고 회귀) ──
+test("진짜 양성 — 이미지만 빼는 matcher + 거부 기본 로그인 이동 → 두 경로 모두 막힘", () => {
   const r = classifyMiddleware(SKELETON(IMG_ONLY));
   assert.equal(r.verdict, "blocks", r.reason);
+  assert.equal(r.paths["/robots.txt"], "blocks");
+  assert.equal(r.paths["/ai.txt"], "blocks");
 });
 
-test("matcher 가 없으면 모든 경로에 돌므로 blocks", () => {
+test("matcher 가 없으면 모든 경로에 돌므로 막힘", () => {
   assert.equal(classifyMiddleware(SKELETON("runtime: 'nodejs'")).verdict, "blocks");
 });
 
-test("고지 통과 처리(isNoticeFile 호출 또는 \"/robots.txt\" 글자)가 코드에 있으면 ok", () => {
-  const fixed = SKELETON(IMG_ONLY).replace("export async function proxy(request: NextRequest) {", 'export async function proxy(request: NextRequest) {\n  if (isNoticeFile(request.nextUrl.pathname)) return NextResponse.next();');
-  assert.equal(classifyMiddleware(fixed).verdict, "ok");
-  const literal = SKELETON(IMG_ONLY).replace("const PUBLIC_PATHS", 'if (pathname === "/robots.txt") return NextResponse.next();\nconst PUBLIC_PATHS');
-  assert.equal(classifyMiddleware(literal).verdict, "ok");
+// ── 경로별 판정 ──
+test("경로별 — robots 만 바로 통과시키면 ai 는 여전히 막힘", () => {
+  const r = classifyMiddleware(SKELETON(IMG_ONLY, "", '  if (pathname === "/robots.txt") return NextResponse.next();'));
+  assert.equal(r.paths["/robots.txt"], "ok:통과 처리");
+  assert.equal(r.paths["/ai.txt"], "blocks");
+  assert.equal(r.verdict, "blocks");
 });
 
+test("경로별 — 두 경로 모두 바로 통과(글자 비교·includes)면 ok", () => {
+  assert.equal(classifyMiddleware(SKELETON(IMG_ONLY, "", '  if (pathname === "/robots.txt" || pathname === "/ai.txt") { return NextResponse.next(); }')).verdict, "ok");
+  assert.equal(classifyMiddleware(SKELETON(IMG_ONLY, "", '  if (["/robots.txt", "/ai.txt"].includes(pathname)) return NextResponse.next();')).verdict, "ok");
+});
+
+test("경로별 — matcher 가 robots.txt 만 빼면 ai 는 막힘", () => {
+  const m = 'matcher: ["/((?!_next/static|robots\\\\.txt$).*)"]';
+  const r = classifyMiddleware(SKELETON(m));
+  assert.equal(r.paths["/robots.txt"], "ok:matcher 가 뺌");
+  assert.equal(r.paths["/ai.txt"], "blocks");
+});
+
+test("isNoticeFile — 불러온 모듈의 경로 목록대로 경로별 판정, 목록을 못 읽으면 판정 불가", () => {
+  const src = SKELETON(IMG_ONLY, HELPER_IMPORT, HELPER_EARLY);
+  assert.equal(classifyMiddleware(src, ["/robots.txt", "/ai.txt"]).verdict, "ok");
+  const onlyRobots = classifyMiddleware(src, ["/robots.txt"]);
+  assert.equal(onlyRobots.paths["/ai.txt"], "blocks");
+  const unread = classifyMiddleware(src, null);
+  assert.equal(unread.verdict, "unknown");
+  assert.match(unread.paths["/robots.txt"], /^unknown:isNoticeFile/);
+});
+
+// ── 문자열 토큰은 통과 근거가 아님 ──
+test("고지 경로 글자가 바로 통과 조건 밖(목록 상수·로그·잘못된 반환)에 있으면 근거로 보지 않음", () => {
+  const constOnly = SKELETON(IMG_ONLY, 'const NOTICE = ["/robots.txt", "/ai.txt"];');
+  assert.equal(classifyMiddleware(constOnly).verdict, "blocks");
+  const logOnly = SKELETON(IMG_ONLY, "", '  console.log("skip /robots.txt and /ai.txt later");');
+  assert.equal(classifyMiddleware(logOnly).verdict, "blocks");
+  const redirectInstead = SKELETON(IMG_ONLY, "", '  if (pathname === "/robots.txt") return NextResponse.redirect(new URL("/x", request.url));');
+  assert.equal(classifyMiddleware(redirectInstead).paths["/robots.txt"], "blocks");
+  const helperNotReturning = SKELETON(IMG_ONLY, HELPER_IMPORT, "  const n = isNoticeFile(pathname);");
+  assert.equal(classifyMiddleware(helperNotReturning, ["/robots.txt", "/ai.txt"]).verdict, "blocks");
+});
+
+test("단어가 주석에만 있으면 없는 것으로 본다 — 통과 처리 주석은 무시(막힘), 로그인 이동 주석은 무시(ok)", () => {
+  const commentOnlyExempt = SKELETON(IMG_ONLY, '// TODO: isNoticeFile(pathname) 로 "/robots.txt" 통과\n/* if (isNoticeFile(p)) return NextResponse.next(); */');
+  assert.equal(classifyMiddleware(commentOnlyExempt, ["/robots.txt", "/ai.txt"]).verdict, "blocks");
+  const commentOnlyRedirect = `
+const PUBLIC_PATHS = ["/x"];
+export function middleware(request) {
+  // if (!isPublicPath) return NextResponse.redirect(new URL("/login", request.url));
+  return NextResponse.next();
+}
+export const config = { matcher: ["/((?!_next/static).*)"] };`;
+  assert.equal(classifyMiddleware(commentOnlyRedirect).verdict, "ok");
+});
+
+test("주소 글자 안의 // 는 주석으로 오인하지 않음", () => {
+  assert.equal(classifyMiddleware(SKELETON(IMG_ONLY, 'const SITE = "https://www.buylife.xyz";')).verdict, "blocks");
+});
+
+// ── 공개 예외 ──
 test("공개 예외 — matcher 가 .txt 를 빼면 ok", () => {
-  const txt = 'matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\\\.(?:svg|png|txt)$).*)"]';
-  assert.equal(classifyMiddleware(SKELETON(txt)).verdict, "ok");
+  assert.equal(classifyMiddleware(SKELETON('matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\\\.(?:svg|png|txt)$).*)"]')).verdict, "ok");
 });
 
 test("공개 예외 — 허용 기본(로그인 필요 경로 목록만 막는 mbti·tarot 방식)은 ok", () => {
@@ -53,45 +115,59 @@ export const config = { matcher: ["/((?!_next/static).*)"] };`;
   assert.equal(classifyMiddleware(allow).verdict, "ok");
 });
 
-test("여러 matcher — 하나라도 고지 경로를 잡으면 blocks, 모두 빼면 ok", () => {
-  const multiCatch = 'matcher: ["/dashboard/:path*", "/((?!_next/static|.*\\\\.png$).*)"]';
-  assert.equal(classifyMiddleware(SKELETON(multiCatch)).verdict, "blocks");
-  const multiSafe = 'matcher: ["/dashboard/(.*)", "/settings/(.*)"]';
-  assert.equal(classifyMiddleware(SKELETON(multiSafe)).verdict, "ok");
+// ── 여러 개·Next 문법·해석 불가 matcher ──
+test("여러 matcher — 하나라도 잡으면 막힘, 모두 확실히 빼면 ok", () => {
+  assert.equal(classifyMiddleware(SKELETON('matcher: ["/dashboard/(.*)", "/((?!_next/static|.*\\\\.png$).*)"]')).verdict, "blocks");
+  assert.equal(classifyMiddleware(SKELETON('matcher: ["/dashboard/(.*)", "/settings/(.*)"]')).verdict, "ok");
 });
 
-test("해석 불가 — matcher 가 변수이거나 정규식이 깨지면 unknown(경고 문구는 「판정 불가」)", () => {
+test("Next 문법 /:path* — 앞쪽 고정 부분이 다르면 확실히 안 잡음(ok), 같거나 비어 있으면 판정 불가", () => {
+  assert.equal(classifyMiddleware(SKELETON('matcher: ["/dashboard/:path*"]')).verdict, "ok");
+  assert.equal(classifyMiddleware(SKELETON('matcher: ["/:path*"]')).verdict, "unknown");
+  assert.equal(classifyMiddleware(SKELETON('matcher: ["/:file.txt"]')).verdict, "unknown");
+  assert.equal(classifyMiddleware(SKELETON('matcher: ["/{robots,ai}.txt"]')).verdict, "unknown");
+  // (?:…) 의 콜론은 매개변수가 아님 — 정규식으로 정상 판정
+  assert.equal(classifyMiddleware(SKELETON(IMG_ONLY)).verdict, "blocks");
+});
+
+test("해석 불가 — matcher 가 변수이거나 정규식이 깨지면 unknown", () => {
   assert.equal(classifyMiddleware(SKELETON("matcher: MATCHERS")).verdict, "unknown");
   assert.equal(classifyMiddleware(SKELETON('matcher: ["/home", SOME_VAR]')).verdict, "unknown");
   assert.equal(classifyMiddleware(SKELETON('matcher: ["/((?!_next"]')).verdict, "unknown");
 });
 
-test("단어가 주석에만 있으면 없는 것으로 본다 — 통과 처리 주석은 무시(blocks), 로그인 이동 주석은 무시(ok)", () => {
-  const commentOnlyExempt = SKELETON(IMG_ONLY).replace("const PUBLIC_PATHS", '// TODO: isNoticeFile(pathname) 로 "/robots.txt" 통과시키기\n/* if (isNoticeFile(p)) return; */\nconst PUBLIC_PATHS');
-  assert.equal(classifyMiddleware(commentOnlyExempt).verdict, "blocks");
-  const commentOnlyRedirect = `
-const PUBLIC_PATHS = ["/x"];
-export function middleware(request) {
-  // if (!isPublicPath) return NextResponse.redirect(new URL("/login", request.url));
-  return NextResponse.next();
-}
-export const config = { matcher: ["/((?!_next/static).*)"] };`;
-  assert.equal(classifyMiddleware(commentOnlyRedirect).verdict, "ok");
+// ── 읽기 실패·디렉터리(EISDIR) — 격리 임시 폴더 ──
+test("미들웨어 이름의 디렉터리·읽기 실패·도우미 경로 해석은 예외 없이 처리", () => {
+  const root = mkdtempSync(join(tmpdir(), "notice-mw-"));
+  try {
+    // 1) src/proxy.ts 가 디렉터리 → 파일 후보에서 빠지고 예외 없음
+    mkdirSync(join(root, "appdir", "src", "proxy.ts"), { recursive: true });
+    assert.equal(middlewareNoticeProblem("appdir", root), null);
+    // 2) 디렉터리 다음 후보(middleware.ts)가 진짜 파일이면 그것을 판정
+    writeFileSync(join(root, "appdir", "middleware.ts"), SKELETON(IMG_ONLY));
+    assert.match(middlewareNoticeProblem("appdir", root), /^\[정적 추정\] 로그인 미들웨어가 고지 파일을 막을 수 있음: appdir\/middleware\.ts/);
+    // 3) isNoticeFile 도우미를 실제 파일에서 읽어 통과 판정(@/ 별칭, src 기준)
+    mkdirSync(join(root, "fixed", "src", "lib"), { recursive: true });
+    writeFileSync(join(root, "fixed", "src", "proxy.ts"), SKELETON(IMG_ONLY, 'import { isNoticeFile } from "@/lib/noticeFiles";', HELPER_EARLY));
+    writeFileSync(join(root, "fixed", "src", "lib", "noticeFiles.ts"), 'export const NOTICE_FILE_PATHS: readonly string[] = ["/robots.txt", "/ai.txt"];');
+    assert.equal(middlewareNoticeProblem("fixed", root), null);
+    // 4) 도우미 파일이 디렉터리 → 목록 못 읽음 → 판정 불가(예외 없음)
+    mkdirSync(join(root, "broken", "src", "lib", "noticeFiles.ts"), { recursive: true });
+    writeFileSync(join(root, "broken", "src", "proxy.ts"), SKELETON(IMG_ONLY, 'import { isNoticeFile } from "@/lib/noticeFiles";', HELPER_EARLY));
+    assert.match(middlewareNoticeProblem("broken", root), /^\[정적 추정·판정 불가\]/);
+    // 5) 폴더 자체가 없음 → null
+    assert.equal(middlewareNoticeProblem("nope", root), null);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
-test("주소 글자 안의 // 는 주석으로 오인하지 않음", () => {
-  const withUrl = SKELETON(IMG_ONLY).replace("const PUBLIC_PATHS", 'const SITE = "https://www.buylife.xyz";\nconst PUBLIC_PATHS');
-  assert.equal(classifyMiddleware(withUrl).verdict, "blocks");
-});
-
-test("저장소 실제 폴더 — 고친 앱은 경고 없음, 경고 문구는 「정적 추정」으로 시작하고 막지 않음(문자열만 돌려줌)", () => {
+// ── 저장소 실제 폴더(정상 경고 회귀) ──
+test("저장소 — 고친 6개 앱은 경고 없음, 경고 문구는 모두 「[정적 추정」으로 시작", () => {
   for (const f of ["seller-label-docs", "shop-order-report", "smartstore-register", "coupang-ops", "elevenst-register", "esm-register"]) {
     assert.equal(middlewareNoticeProblem(f), null, f);
   }
-  const all = noticeProblems("seller-label-docs");
-  assert.ok(Array.isArray(all));
-  assert.ok(!all.some((p) => p.includes("미들웨어")));
-  // 경고가 나오는 폴더가 있으면 모두 「[정적 추정」으로 시작(확정처럼 보이지 않게)
+  assert.ok(!noticeProblems("seller-label-docs").some((p) => p.includes("미들웨어")));
   for (const f of ["ai-doc-chatbot", "ai-mastering-studio", "style-dna-analyzer", "persona-style-studio"]) {
     const p = middlewareNoticeProblem(f);
     if (p) assert.match(p, /^\[정적 추정/, f);

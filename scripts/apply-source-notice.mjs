@@ -143,38 +143,100 @@ function readMatchers(code) {
   return items.length && !leftover ? items : null; // 글자가 아닌 값(변수·객체)이 섞이면 판정 불가
 }
 
+/** 따옴표 글자 목록 */
+const quoted = (s) => [...s.matchAll(/(["'`])((?:\\.|(?!\1).)*)\1/g)].map((m) => m[2]);
+
 /**
- * 미들웨어 소스 하나를 판정한다(순수 함수 — 시험용).
- * blocks: 거부 기본(공개 경로 밖이면 /login) + matcher 가 고지 경로를 잡음 + 통과 처리 없음
- * unknown: 거부 기본 + 통과 처리 없음인데 matcher 를 글자로 못 읽음
- * ok: 그 밖(허용 기본 방식, 통과 처리 있음, matcher 가 .txt 를 뺌 등)
+ * 「바로 통과」 근거만 모은다 — `if (조건) return NextResponse.next(` 의 조건 안에 있는 것만 인정한다.
+ * 코드 다른 곳(로그 문구·주석 처리 안 된 설명 문자열 등)에 "/robots.txt" 글자가 있는 것은 근거가 아니다.
+ * 돌려줌: { literals: 조건 안 고지 경로 글자, usesHelper: 조건 안 isNoticeFile( 호출 여부 }
  */
-export function classifyMiddleware(src) {
-  const code = stripComments(src);
-  const denyDefault = /redirect\([^)]*login|new URL\(\s*["'`]\/login/.test(code) && /!\s*is(Public|Open|Allowed)\w*|!\s*PUBLIC_\w+\.(some|includes)/.test(code);
-  if (!denyDefault) return { verdict: "ok", reason: "공개 경로 밖을 로그인으로 보내는 방식이 아님" };
-  const exempt = /\bisNoticeFile\s*\(/.test(code) || NOTICE_PATHS.some((p) => new RegExp(`["'\`]${p.replace(".", "\\.")}["'\`]`).test(code));
-  if (exempt) return { verdict: "ok", reason: "고지 경로 통과 처리 있음" };
-  const matchers = readMatchers(code);
-  if (matchers === null) return { verdict: "unknown", reason: "matcher 를 글자로 읽지 못함" };
-  if (!matchers.length) return { verdict: "blocks", reason: "matcher 없음(모든 경로에 돈다)" };
-  let unreadable = false;
-  for (const m of matchers) {
-    let re;
-    try { re = new RegExp("^" + m.replace(/\\\\/g, "\\") + "$"); } catch { unreadable = true; continue; }
-    if (NOTICE_PATHS.some((p) => re.test(p))) return { verdict: "blocks", reason: `matcher 「${m.slice(0, 60)}」가 고지 경로를 잡음` };
+function passThroughEvidence(code) {
+  const literals = new Set();
+  let usesHelper = false;
+  for (const m of code.matchAll(/\bif\s*\(/g)) {
+    let depth = 1, i = m.index + m[0].length;
+    while (i < code.length && depth) { if (code[i] === "(") depth++; else if (code[i] === ")") depth--; i++; }
+    const cond = code.slice(m.index + m[0].length, i - 1);
+    if (!/^\s*(\{\s*)?return\s+NextResponse\.next\s*\(/.test(code.slice(i))) continue;
+    if (/\bisNoticeFile\s*\(/.test(cond)) usesHelper = true;
+    for (const q of quoted(cond)) if (NOTICE_PATHS.includes(q)) literals.add(q);
   }
-  return unreadable ? { verdict: "unknown", reason: "matcher 정규식을 해석하지 못함" } : { verdict: "ok", reason: "matcher 가 고지 경로를 뺌" };
+  return { literals, usesHelper };
 }
 
-/** 그 폴더의 미들웨어 경고 한 줄(없으면 null). noticeProblems 가 붙인다. */
-export function middlewareNoticeProblem(folder) {
-  const rel = MIDDLEWARE_FILES.find((f) => existsSync(join(ROOT, folder, f)));
+/**
+ * matcher 패턴 하나가 경로를 잡는지: "yes" | "no" | "unknown".
+ * Next(path-to-regexp) 매개변수 문법(/:path*, {…})은 앞쪽 고정 부분이 경로와 다를 때만 「no」로 확정하고, 그 밖은 「unknown」.
+ */
+function matcherHits(pattern, path) {
+  const param = pattern.search(/(^|\/):[A-Za-z_]|\{/);
+  if (param >= 0) {
+    const fixed = pattern.slice(0, param + (pattern[param] === "/" ? 1 : 0));
+    return path.startsWith(fixed) ? "unknown" : "no";
+  }
+  if (!/[()[\]*+?|\\]/.test(pattern)) return pattern === path ? "yes" : "no"; // 고정 경로
+  try { return new RegExp("^" + pattern.replace(/\\\\/g, "\\") + "$").test(path) ? "yes" : "no"; } catch { return "unknown"; }
+}
+
+/**
+ * 미들웨어 소스 하나를 경로별로 판정한다(순수 함수 — 시험용).
+ * helperPaths: isNoticeFile 이 통과시키는 경로 목록(불러온 파일에서 읽음), 못 읽었으면 null.
+ * 돌려줌: { verdict: "blocks"|"unknown"|"ok", reason, paths: { "/robots.txt": 판정, "/ai.txt": 판정 } }
+ */
+export function classifyMiddleware(src, helperPaths = null) {
+  const code = stripComments(src);
+  const denyDefault = /redirect\([^)]*login|new URL\(\s*["'`]\/login/.test(code) && /!\s*is(Public|Open|Allowed)\w*|!\s*PUBLIC_\w+\.(some|includes)/.test(code);
+  if (!denyDefault) return { verdict: "ok", reason: "공개 경로 밖을 로그인으로 보내는 방식이 아님", paths: {} };
+  const ev = passThroughEvidence(code);
+  const matchers = readMatchers(code);
+  const paths = {};
+  for (const p of NOTICE_PATHS) {
+    if (ev.literals.has(p) || (ev.usesHelper && helperPaths?.includes(p))) { paths[p] = "ok:통과 처리"; continue; }
+    let hit;
+    if (matchers === null) hit = "unknown";
+    else if (!matchers.length) hit = "yes";
+    else { const r = matchers.map((m) => matcherHits(m, p)); hit = r.includes("yes") ? "yes" : r.includes("unknown") ? "unknown" : "no"; }
+    if (hit === "no") paths[p] = "ok:matcher 가 뺌";
+    else if (ev.usesHelper && helperPaths === null) paths[p] = "unknown:isNoticeFile 의 경로 목록을 읽지 못함";
+    else paths[p] = hit === "yes" ? "blocks" : "unknown:matcher 를 확실히 해석하지 못함";
+  }
+  const v = Object.values(paths);
+  const verdict = v.includes("blocks") ? "blocks" : v.some((x) => x.startsWith("unknown")) ? "unknown" : "ok";
+  const reason = NOTICE_PATHS.map((p) => `${p} ${paths[p].replace(/^ok:/, "통과(").replace(/^unknown:/, "판정 불가(").replace(/^blocks$/, "막힘")}${/^(ok|unknown):/.test(paths[p]) ? ")" : ""}`).join(", ");
+  return { verdict, reason, paths };
+}
+
+/** 미들웨어가 불러온 isNoticeFile 모듈에서 NOTICE_FILE_PATHS 글자 목록을 읽는다(못 읽으면 null). */
+function readHelperPaths(folder, mwRel, src, root = ROOT) {
+  const imp = stripComments(src).match(/import\s*\{[^}]*\bisNoticeFile\b[^}]*\}\s*from\s*["']([^"']+)["']/);
+  if (!imp) return null;
+  const spec = imp[1];
+  const base = spec.startsWith("@/") ? join(root, folder, mwRel.startsWith("web/") ? "web" : "", existsSync(join(root, folder, "src")) || mwRel.includes("src/") ? "src" : "", spec.slice(2))
+    : spec.startsWith(".") ? join(root, folder, dirname(mwRel), spec) : null;
+  if (!base) return null;
+  for (const cand of [base, `${base}.ts`, `${base}.mts`, `${base}.js`, join(base, "index.ts")]) {
+    try {
+      if (!statSync(cand).isFile()) continue;
+      const m = stripComments(readFileSync(cand, "utf8")).match(/NOTICE_FILE_PATHS[^=]*=\s*\[([^\]]*)\]/);
+      return m ? quoted(m[1]) : null;
+    } catch { /* 없음 → 다음 후보 */ }
+  }
+  return null;
+}
+
+/** 그 폴더의 미들웨어 경고 한 줄(없으면 null). noticeProblems 가 붙인다. 읽기 실패·디렉터리여도 예외를 던지지 않는다. */
+export function middlewareNoticeProblem(folder, root = ROOT) {
+  const rel = MIDDLEWARE_FILES.find((f) => { try { return statSync(join(root, folder, f)).isFile(); } catch { return false; } });
   if (!rel) return null;
   const file = join(folder, rel).replace(/\\/g, "/");
-  const { verdict, reason } = classifyMiddleware(readFileSync(join(ROOT, folder, rel), "utf8"));
-  if (verdict === "blocks") return `[정적 추정] 로그인 미들웨어가 고지 파일을 막을 수 있음: ${file} — ${reason}. /robots.txt·/ai.txt 를 로그인 검사 전에 통과시키고, 배포 뒤 curl -sI <주소>/robots.txt 가 200 인지 확인`;
-  if (verdict === "unknown") return `[정적 추정·판정 불가] ${file} — ${reason}. 배포 뒤 curl -sI <주소>/robots.txt 가 200 인지 직접 확인`;
+  let src;
+  try { src = readFileSync(join(root, folder, rel), "utf8"); } catch (e) {
+    return `[정적 추정·판정 불가] ${file} — 파일을 읽지 못함(${e.code || "오류"}). 배포 뒤 curl -sI <주소>/robots.txt 가 200 인지 직접 확인`;
+  }
+  const { verdict, reason } = classifyMiddleware(src, readHelperPaths(folder, rel, src, root));
+  if (verdict === "blocks") return `[정적 추정] 로그인 미들웨어가 고지 파일을 막을 수 있음: ${file} — ${reason}. 막힌 경로를 로그인 검사 전에 통과시키고, 배포 뒤 curl -sI <주소>/robots.txt·/ai.txt 가 200 인지 확인`;
+  if (verdict === "unknown") return `[정적 추정·판정 불가] ${file} — ${reason}. 배포 뒤 curl -sI <주소>/robots.txt·/ai.txt 가 200 인지 직접 확인`;
   return null;
 }
 
