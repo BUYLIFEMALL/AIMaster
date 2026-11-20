@@ -10,6 +10,10 @@
 --   회원 중지·재개는 회원 행 for update, 그 밖의 함수는 회원 행 for share. 작업 행은 언제나 for update(배타).
 -- 응답: 업무상 거절은 예외 대신 jsonb {ok:false, code}로 돌려주고 아무것도 바꾸지 않는다(예산 초과만 예외 — 단계를 paused(budget_limit)로 남김).
 -- 소유자: 모든 함수가 p_user = 작업·단계의 소유자인지 확인한다. 다르면 NOT_FOUND(존재 여부를 알리지 않음).
+--   스키마도 묶는다(A2): 단계는 (job_id, user_id)로 작업에, 예약은 (step_id, user_id, attempt)로 단계에 복합 외래 키 — 소유자·시도가 어긋난 행은 들어가지 못한다.
+-- 필수 입력(A2): p_user·p_step·p_job·p_attempt·p_token·p_expected_revision 중 하나라도 NULL이면 INVALID_INPUT, 무변경.
+-- 시각(A2): 허가·만료 판정, 새 예약의 날짜, claim 임대 시작은 모두 잠금을 다 잡은 뒤 clock_timestamp()로 정한다(트랜잭션 시작 시각 now()가 아님).
+--   기존 예약 재사용은 저장된 budget_day·금액을 그대로 쓴다.
 -- 권한: 표는 행 단위 보안 켬·정책 0·API 역할 권한 0. 함수는 소유자 권한 실행, 검색 경로 고정, service_role만 실행.
 
 create table public.aif_member_exec_state (
@@ -37,7 +41,8 @@ create table public.aif_jobs (
   snapshot_consent_version integer not null,
   revision integer not null default 0 check (revision >= 0),
   cancel_requested_at timestamptz,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  unique (id, user_id)
 );
 
 create table public.aif_job_resumes (
@@ -68,7 +73,9 @@ create table public.aif_job_steps (
   hold_reason text check (hold_reason in ('global_pause', 'consent_revoked')),
   estimated_cost numeric(12,4) not null check (estimated_cost >= 0),
   provider_request_id text,
-  unique (job_id, step_key, attempt)
+  unique (job_id, step_key, attempt),
+  unique (id, user_id, attempt),
+  constraint aif_job_steps_job_owner_fk foreign key (job_id, user_id) references public.aif_jobs (id, user_id) on delete cascade
 );
 
 create table public.aif_budget_entries (
@@ -85,6 +92,7 @@ create table public.aif_budget_entries (
   released_at timestamptz,
   created_at timestamptz not null default now(),
   unique (step_id, attempt),
+  constraint aif_budget_entries_step_owner_attempt_fk foreign key (step_id, user_id, attempt) references public.aif_job_steps (id, user_id, attempt) on delete cascade,
   constraint aif_budget_entries_release_pair check ((cost_status = 'released') = (release_reason is not null and released_at is not null))
 );
 create index aif_budget_entries_user_day_idx on public.aif_budget_entries (user_id, budget_day) where cost_status <> 'released';
@@ -122,8 +130,9 @@ create function public.aif_w02_claim(p_user uuid, p_step uuid, p_executor text, 
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare
   v_job uuid; m public.aif_member_exec_state; j public.aif_jobs; s public.aif_job_steps; lim public.aif_budget_limits;
-  e public.aif_budget_entries; v_latest integer; v_gate text; v_day date; v_sum numeric; v_token bigint;
+  e public.aif_budget_entries; v_latest integer; v_gate text; v_day date; v_sum numeric; v_token bigint; v_now timestamptz;
 begin
+  if p_user is null or p_step is null then return jsonb_build_object('ok', false, 'code', 'INVALID_INPUT'); end if;
   if p_lease_seconds is null or p_lease_seconds < 1 or p_lease_seconds > 3600 then return jsonb_build_object('ok', false, 'code', 'INVALID_LEASE'); end if;
   if p_executor is null or p_executor not in ('server', 'browser', 'runner') then return jsonb_build_object('ok', false, 'code', 'INVALID_EXECUTOR'); end if;
   select st.job_id into v_job from public.aif_job_steps st where st.id = p_step;
@@ -143,13 +152,14 @@ begin
   select * into lim from public.aif_budget_limits where user_id = p_user for update;
   if not found then return jsonb_build_object('ok', false, 'code', 'BUDGET_LIMIT_MISSING'); end if;
   if lim.currency <> j.currency then return jsonb_build_object('ok', false, 'code', 'CURRENCY_MISMATCH'); end if;
+  v_now := clock_timestamp(); -- 모든 잠금(회원·작업·단계·예산 상한) 뒤의 실제 시각
   select * into e from public.aif_budget_entries where step_id = s.id and attempt = s.attempt for update;
   if found then
     if e.cost_status <> 'reserved' then return jsonb_build_object('ok', false, 'code', 'RESERVATION_STATE'); end if;
     v_day := e.budget_day; -- 같은 시도 재claim: 기존 예약 재사용(새 행 0, 날짜·금액 그대로, 상한 재검사 없음 — 이미 합산 중)
   else
     begin
-      v_day := (now() at time zone lim.time_zone)::date;
+      v_day := (v_now at time zone lim.time_zone)::date;
     exception when others then
       return jsonb_build_object('ok', false, 'code', 'INVALID_TIME_ZONE');
     end;
@@ -165,7 +175,7 @@ begin
       values (p_user, s.id, s.attempt, j.currency, s.estimated_cost, v_day, 'reserved');
   end if;
   update public.aif_job_steps set status = 'running', executor = p_executor, fencing_token = fencing_token + 1,
-      lease_until = now() + make_interval(secs => p_lease_seconds), pause_reasons = '{}'
+      lease_until = v_now + make_interval(secs => p_lease_seconds), pause_reasons = '{}'
     where id = s.id returning fencing_token into v_token;
   return jsonb_build_object('ok', true, 'step_id', s.id, 'attempt', s.attempt, 'fencing_token', v_token,
                             'request_key', s.request_key, 'budget_day', v_day);
@@ -175,8 +185,9 @@ end $$;
 create function public.aif_w02_authorize_submit(p_user uuid, p_step uuid, p_attempt integer, p_token bigint) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare
-  v_job uuid; m public.aif_member_exec_state; j public.aif_jobs; s public.aif_job_steps; v_latest integer; v_gate text; v_reserved boolean;
+  v_job uuid; m public.aif_member_exec_state; j public.aif_jobs; s public.aif_job_steps; v_latest integer; v_gate text; v_reserved boolean; v_now timestamptz;
 begin
+  if p_user is null or p_step is null or p_attempt is null or p_token is null then return jsonb_build_object('authorized', false, 'code', 'INVALID_INPUT'); end if;
   select st.job_id into v_job from public.aif_job_steps st where st.id = p_step;
   if v_job is null then return jsonb_build_object('authorized', false, 'code', 'NOT_FOUND'); end if;
   select * into m from public.aif_member_exec_state where user_id = p_user for share;
@@ -189,7 +200,8 @@ begin
   if s.attempt <> p_attempt or s.attempt <> v_latest then return jsonb_build_object('authorized', false, 'code', 'NOT_LATEST'); end if;
   if s.fencing_token <> p_token then return jsonb_build_object('authorized', false, 'code', 'STALE_FENCING'); end if;
   if s.status <> 'running' then return jsonb_build_object('authorized', false, 'code', 'NOT_RUNNING'); end if;
-  if s.lease_until is null or s.lease_until <= now() then return jsonb_build_object('authorized', false, 'code', 'LEASE_EXPIRED'); end if;
+  v_now := clock_timestamp(); -- 잠금 뒤의 실제 시각
+  if s.lease_until is null or s.lease_until <= v_now then return jsonb_build_object('authorized', false, 'code', 'LEASE_EXPIRED'); end if;
   if s.submit_intent_at is not null then return jsonb_build_object('authorized', false, 'code', 'ALREADY_AUTHORIZED'); end if;
   if j.cancel_requested_at is not null then return jsonb_build_object('authorized', false, 'code', 'JOB_CANCELLED'); end if;
   v_gate := public.aif_w02_gate(m, j);
@@ -197,7 +209,7 @@ begin
   select exists (select 1 from public.aif_budget_entries be where be.step_id = s.id and be.attempt = s.attempt and be.cost_status = 'reserved')
     into v_reserved;
   if not v_reserved then return jsonb_build_object('authorized', false, 'code', 'NO_RESERVATION'); end if;
-  update public.aif_job_steps set submit_intent_at = now() where id = s.id;
+  update public.aif_job_steps set submit_intent_at = v_now where id = s.id;
   return jsonb_build_object('authorized', true, 'step_id', s.id, 'attempt', s.attempt);
 end $$;
 
@@ -206,6 +218,7 @@ create function public.aif_w02_expire_lease(p_user uuid, p_step uuid) returns js
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare v_job uuid; m public.aif_member_exec_state; j public.aif_jobs; s public.aif_job_steps;
 begin
+  if p_user is null or p_step is null then return jsonb_build_object('ok', false, 'code', 'INVALID_INPUT'); end if;
   select st.job_id into v_job from public.aif_job_steps st where st.id = p_step;
   if v_job is null then return jsonb_build_object('ok', false, 'code', 'NOT_FOUND'); end if;
   select * into m from public.aif_member_exec_state where user_id = p_user for share;
@@ -214,7 +227,7 @@ begin
   if not found or j.user_id <> p_user then return jsonb_build_object('ok', false, 'code', 'NOT_FOUND'); end if;
   select * into s from public.aif_job_steps where id = p_step for update;
   if s.user_id <> p_user or s.job_id <> j.id then return jsonb_build_object('ok', false, 'code', 'NOT_FOUND'); end if;
-  if s.status <> 'running' or s.lease_until is null or s.lease_until > now() then return jsonb_build_object('ok', false, 'code', 'NOT_EXPIRED'); end if;
+  if s.status <> 'running' or s.lease_until is null or s.lease_until > clock_timestamp() then return jsonb_build_object('ok', false, 'code', 'NOT_EXPIRED'); end if;
   if s.submit_intent_at is null then
     update public.aif_job_steps set status = 'paused', fencing_token = fencing_token + 1, lease_until = null,
       pause_reasons = array(select distinct r from unnest(pause_reasons || array['executor_offline']) r order by r)
@@ -233,6 +246,7 @@ create function public.aif_w02_member_pause(p_user uuid) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare m public.aif_member_exec_state; jr record; sr record; v_paused integer := 0; v_held integer := 0;
 begin
+  if p_user is null then return jsonb_build_object('ok', false, 'code', 'INVALID_INPUT'); end if;
   select * into m from public.aif_member_exec_state where user_id = p_user for update;
   if not found then return jsonb_build_object('ok', false, 'code', 'NOT_FOUND'); end if;
   if m.paused then return jsonb_build_object('ok', true, 'changed', false, 'generation', m.pause_generation); end if;
@@ -258,6 +272,7 @@ create function public.aif_w02_member_resume(p_user uuid) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare m public.aif_member_exec_state;
 begin
+  if p_user is null then return jsonb_build_object('ok', false, 'code', 'INVALID_INPUT'); end if;
   select * into m from public.aif_member_exec_state where user_id = p_user for update;
   if not found then return jsonb_build_object('ok', false, 'code', 'NOT_FOUND'); end if;
   if not m.paused then return jsonb_build_object('ok', true, 'changed', false, 'generation', m.pause_generation); end if;
@@ -270,6 +285,7 @@ create function public.aif_w02_job_resume(p_user uuid, p_job uuid, p_expected_re
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare m public.aif_member_exec_state; j public.aif_jobs; v_seq integer;
 begin
+  if p_user is null or p_job is null or p_expected_revision is null then return jsonb_build_object('ok', false, 'code', 'INVALID_INPUT'); end if;
   select * into m from public.aif_member_exec_state where user_id = p_user for share;
   if not found then return jsonb_build_object('ok', false, 'code', 'NOT_FOUND'); end if;
   select * into j from public.aif_jobs where id = p_job for update;
@@ -296,6 +312,7 @@ create function public.aif_w02_job_cancel(p_user uuid, p_job uuid) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare m public.aif_member_exec_state; j public.aif_jobs; sr record; v_cancelled integer := 0; v_released integer := 0; v_kept integer := 0;
 begin
+  if p_user is null or p_job is null then return jsonb_build_object('ok', false, 'code', 'INVALID_INPUT'); end if;
   select * into m from public.aif_member_exec_state where user_id = p_user for share;
   if not found then return jsonb_build_object('ok', false, 'code', 'NOT_FOUND'); end if;
   select * into j from public.aif_jobs where id = p_job for update;
@@ -309,7 +326,7 @@ begin
       update public.aif_job_steps set status = 'cancelled', fencing_token = fencing_token + 1, lease_until = null where id = sr.id;
       v_cancelled := v_cancelled + 1;
       update public.aif_budget_entries set cost_status = 'released', release_reason = 'local_no_send',
-          release_evidence = 'job_cancel:' || j.id::text, released_at = now()
+          release_evidence = 'job_cancel:' || j.id::text, released_at = clock_timestamp()
         where step_id = sr.id and attempt = sr.attempt and cost_status = 'reserved';
       if found then v_released := v_released + 1; end if;
     elsif sr.submit_intent_at is not null then
