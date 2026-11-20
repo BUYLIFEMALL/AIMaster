@@ -119,6 +119,36 @@ describe('공개 진입점 → workInboxDashboardLectureStatus(읽기 전용)', 
 });
 
 describe('공개 진입점 → workInboxDashboardLecture(명시 쓰기, 평소 경로)', () => {
+  /** 현황판 아래 강의 달력 연결 보기 수(살아 있는 것) */
+  const lectureLinks = (m: { id: string }) => {
+    const settings = db.withRequestCache(() => db.getRecord<any>('user_settings', m.id)).settings;
+    const lecture = db.withRequestCache(() => db.getRecord<any>('block', Object.values(settings.aww_lecture_schedule_db)[0] as string));
+    const walk = (id: string): any[] => (db.withRequestCache(() => db.getRecord<any>('block', id))?.content ?? []).flatMap((c: string) => {
+      const b = db.withRequestCache(() => db.getRecord<any>('block', c));
+      if (!b || b.alive === false) return [];
+      return ['column_list', 'column'].includes(b.type) ? walk(b.id) : [b];
+    });
+    return walk(dash.get(m.id)!).filter((b) => b.type === 'collection_view' && b.collection_id === lecture.collection_id).length;
+  };
+
+  it('P3: 아직 안 붙은 현황판에 예전 화면의 action:"status"(또는 모르는 action)가 쓰기 명령으로 오면 400 — 달력을 붙이지 않는다', async () => {
+    h.session = { id: lee.id, email: lee.email };
+    expect(lectureLinks(lee)).toBe(0);
+    for (const action of ['status', 'drop', '']) {
+      const r = await call('workInboxDashboardLecture', { pageId: dash.get(lee.id), action });
+      expect(r.status).toBe(400);
+    }
+    expect(lectureLinks(lee)).toBe(0);
+    const s = await zeroWrites(() => call('workInboxDashboardLectureStatus', { pageId: dash.get(lee.id) }));
+    expect(s.body).toEqual({ lecture: true, attached: false, canEdit: true });
+    // action:"add"는 받는다(명시 붙이기) → 재호출은 멱등
+    const add = await call('workInboxDashboardLecture', { pageId: dash.get(lee.id), action: 'add' });
+    expect(add.status).toBe(200);
+    expect(add.body.added).toBe(true);
+    expect((await call('workInboxDashboardLecture', { pageId: dash.get(lee.id) })).body.added).toBe(false);
+    expect(lectureLinks(lee)).toBe(1);
+  });
+
   it('붙이면 200·added, 두 번째는 added false — 쓰기 명령은 평소처럼 회원 준비·후처리 경로를 탄다', async () => {
     const r = await call('workInboxDashboardLecture', { pageId: dash.get(kim.id) });
     expect(r.status).toBe(200);

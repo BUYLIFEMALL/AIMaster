@@ -301,7 +301,10 @@ export const workInboxHandlers: Record<string, Handler> = {
   },
 
   /** 2026-11-21 「오른쪽에 강의 일정 달력 넣기」 — 회원이 누를 때 한 번 붙인다(멱등, 평소 명령 경로). 이 회원의 현황판에서만 */
-  async workInboxDashboardLecture(ctx, { pageId }) {
+  async workInboxDashboardLecture(ctx, { pageId, action }) {
+    // A2 P3(Mac msg_cf3445995103): 상태 조회는 workInboxDashboardLectureStatus로 나뉘었다 — 예전 화면이 보내는 action:"status" 같은
+    // 지원하지 않는 요청은 현황판을 보기 전에 400(달력을 붙이지 않음). 받는 것은 action 없음 또는 "add"뿐
+    if (action !== undefined && action !== "add") throw new ApiError("지원하지 않는 요청입니다. 페이지를 새로 고친 뒤 다시 해 주세요.", 400);
     const userId = uid(ctx);
     const space = memberSpace(userId);
     const saved = savedDbBlock(userId, DASHBOARD_SETTINGS_KEY, space);
