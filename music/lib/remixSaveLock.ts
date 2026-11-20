@@ -24,6 +24,9 @@ export interface CasSet {
   error_message: string | null;
   status?: "completed" | "failed";
   updated_at: string;
+  /** extendFromInserting 전용 — 새 연장 작업 번호와 연장 횟수(+1) */
+  task_id?: string;
+  extend_hop_count?: number;
 }
 /** 바뀐 행 수를 돌려준다. 응답을 받지 못하면(전송 결과 불확실) 예외를 던진다. */
 export type CasFn = (set: CasSet, where: CasWhere) => Promise<number>;
@@ -69,6 +72,22 @@ export function release(fn: CasFn, c: LockCtx): Promise<StepResult> {
 /** 완료/확정 실패: 내 영속 표시일 때만 */
 export function finish(fn: CasFn, c: LockCtx, status: "completed" | "failed", message: string | null = null): Promise<StepResult> {
   return cas(fn, { error_message: message, status, updated_at: c.now().toISOString() }, { ...base(c), errorMessage: { eq: insertingValue(c.taskId, c.token) } });
+}
+
+/**
+ * W2 확정 실패(승격 **전**): Suno가 실패를 알려 왔거나 저장할 곡이 0개일 때, 내 잡기 잠금일 때만 failed로.
+ * 승격 뒤(영속 표시)에는 쓰지 않는다 — 그때 실패는 finish(…, "failed")가 맡는다.
+ */
+export function failFromLock(fn: CasFn, c: LockCtx, message: string): Promise<StepResult> {
+  return cas(fn, { error_message: message, status: "failed", updated_at: c.now().toISOString() }, { ...base(c), errorMessage: { eq: lockValue(c.token) } });
+}
+
+/**
+ * W2 연장 넘기기(insert ok 뒤 유료 연장 요청이 성공했을 때만): 내 영속 표시일 때만 task_id를 새 연장 작업으로, hop+1, 표시를 비운다.
+ * 조건에 옛 task_id·hop이 함께 걸려 있어 같은 연장을 두 번 넘기지 못한다(두 번째는 0행). 상태는 generating 그대로.
+ */
+export function extendFromInserting(fn: CasFn, c: LockCtx, newTaskId: string): Promise<StepResult> {
+  return cas(fn, { error_message: null, task_id: newTaskId, extend_hop_count: c.hop + 1, updated_at: c.now().toISOString() }, { ...base(c), errorMessage: { eq: insertingValue(c.taskId, c.token) } });
 }
 
 /** 잡기 조건 판정(모의 DB·시험·실제 구현 대조용) */

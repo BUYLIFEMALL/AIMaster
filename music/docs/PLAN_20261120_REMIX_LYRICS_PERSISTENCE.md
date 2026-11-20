@@ -650,3 +650,19 @@ alter table public.music_track_remix_variants
 | 4 | 호환 릴리스(공용 잠금 한 줄 + 자동 연장 갱신 조건) | 공용 잠금 변경·빌드 1회 승인 | 빌드 1회 |
 | 5 | DB 칸 3개 → W3~W7 본 연결 → 가사 영상 릴리스 | 각 단계 승인 | 빌드 2회 |
 - 승인 없이 지금 할 수 있는 것은 2번(새 파일·대역 시험)뿐이다. 1번이 운영 동작과의 차이를 가장 싸게 줄인다.
+
+## W2·W3 격리 구현 (2026-11-20, Master `msg_480afc5f019f`) — 미연결
+- **W2** `music/lib/remixSaveLock.ts`: `failFromLock`(승격 **전** 확정 실패 — 내 잡기 잠금 `__rsync__:<토큰>`일 때만 failed) · `extendFromInserting`(내 영속 표시 `__rins__:<task>:<토큰>`일 때만 task_id 새 번호·hop+1·표시 비움, 옛 task_id·hop 조건이라 같은 연장을 두 번 넘기지 못함). `CasSet`에 선택 칸 `task_id`·`extend_hop_count`.
+- **W3** 새 파일 `music/lib/remixSaveFlow.ts` `runRemixSaveFlow(deps, remix, ctx, items)`(잠금은 호출부가 잡았다고 봄): ① 파일 복사(승격 전, 예외면 내 잡기 잠금 해제) ② 곡 0개면 `failFromLock` ③ 곡별 가사(오디오 번호로 짝, `suno_task_id`·`lyrics`·`lyrics_status`) ④ 승격 — 0행·확정 거절이면 해제, 불확실이면 멈춤 ⑤ insert(구형 호환) ⑥ 결과별 허용 쓰기:
+
+| insert 결과 | 허용 쓰기 | 연장 | 끝 상태 |
+|---|---|---|---|
+| ok·ok_without_lyrics_columns, 연장 불필요/키 없음 | 완료 1 | 0 | completed |
+| 같음, 연장 필요 | 유료 연장 요청 1 → 성공이면 연장 넘기기 1 | 1회만 | extending(generating, 새 task_id) |
+| 연장 요청 예외 | 완료 1(다시 요청 0) | 1 | completed |
+| 연장 넘기기 확정 거절 / 0행 / 불확실 | 완료 1 / 0 / 0 | 1 | completed / 모름 / 모름 |
+| error·retry_failed | 실패 덮기 1 | 0 | failed |
+| uncertain·retry_uncertain | **0**(완료·실패 덮기·해제·연장 모두 0) | 0 | 영속 표시 유지 |
+- 자동 연장 판단 `autoExtendPlan`: `remixSync.ts`와 같은 상수(최대 3·90%·끝 3초 전) — 시험이 두 파일 값을 대조.
+- 시험 `music/tests/remixSaveFlow.test.mjs` 19개: 메모리 리믹스 행 대역(실제 조건부 갱신 규칙 — id·task_id·hop·status·error_message)으로 완료·가사 3칸·반주곡 not_applicable·연장 넘기기·**중복**(넘긴 뒤 옛 작업 알림 잡기 0행·옛 토큰 승격/넘기기/완료 0행, 두 토큰 동시 처리 insert 1)·연장 요청 예외·넘기기 거절/0행/불확실(적용 뒤 응답 유실 포함)·insert 확정 실패·불확실 5종(503+PGRST204·400/EDGE1·예외·재시도 504·404/PGRST999)·승격 거절/불확실·복사 예외·곡 0개·W2 토큰 일치·결과 7종 공용 계약(`CALLER_OUTCOMES`) 표와 끝 상태·연장 허용 일치·연장 판단 상수. 일부러 망가뜨린 6종(불확실 덮기·넘기기 거절 뒤 미완료·승격 거절 insert·넘기기 조건·연장 2회·복사 실패 승격) 모두 시험이 잡음.
+- 검사: music 214+11, tsc 0, eslint 0. 제품 코드에서 `remixSaveFlow`를 부르는 곳 0(연결 W5·W6은 다음 판정). 운영·Lab·유료·배포 0.
