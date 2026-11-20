@@ -83,7 +83,8 @@ export async function updateOriginalPriceAction(vendorItemId: number, price: num
   if (problem) return { ok: false, error: problem };
   try {
     await wingRequest(keys, "PUT", originalPricePath(Number(vendorItemId), Number(price)));
-    return { ok: true, message: "할인 기준가를 바꿨습니다." };
+    // 2026-10-31 쓰기 시험: 바꾼 직후 다시 읽으면 수 초간 옛 값이 보였다 → 반영 지연을 미리 안내
+    return { ok: true, message: "할인 기준가를 바꿨습니다. 쿠팡 반영까지 몇 초 걸려 잠시 옛 값이 보일 수 있습니다. 조금 뒤 다시 확인해 주세요." };
   } catch (e) {
     return fail(e, "할인 기준가를 바꾸지 못했습니다");
   }

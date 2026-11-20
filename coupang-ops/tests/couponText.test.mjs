@@ -141,3 +141,11 @@ test("A3 — 실패 목록에 빈 행(null·글자·숫자)이 섞여도 조회 
   assert.doesNotThrow(() => toRequestView(normalizeRequest({ data: { content: { status: "DONE", failedVendorItems: [null, null] } } })));
   assert.deepEqual(toRequestView(normalizeRequest({ data: null })), { status: "", couponId: 0, succeeded: 0, failed: 0, failedIds: [] });
 });
+
+// 2026-11-21 백로그 119행 — 할인 기준가 변경 직후 옛 값이 수 초 보이는 것을 성공 문구에서 미리 안내(소스 구조)
+import { readFileSync as readSrc } from "node:fs";
+test("할인 기준가 변경 성공 문구에 반영 지연 안내", () => {
+  const src = readSrc(new URL("../src/lib/actions/productEdit.ts", import.meta.url), "utf8");
+  const fn = src.slice(src.indexOf("export async function updateOriginalPriceAction"), src.indexOf("/** 자동생성옵션"));
+  assert.match(fn, /message: "할인 기준가를 바꿨습니다\. 쿠팡 반영까지 몇 초 걸려 잠시 옛 값이 보일 수 있습니다\./);
+});
