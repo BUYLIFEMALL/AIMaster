@@ -8,11 +8,11 @@
       "parent_task_id": "WS-LECTURE-DASHBOARD-LOCAL",
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
-      "status": "queued",
-      "delivery": "key_local_implementation_sent",
+      "status": "running",
+      "delivery": "key_local_ownership_registered",
       "title": "강의 가져오기 서명 키 서버 실행기 연결",
       "next": "전용 환경변수 입력을 엄격하게 디코딩 후 두 RPC 맥락에 주입. 로컬 합성 시험만. 실제 키 생성·등록/운영·배포 별도.",
-      "evidence": "msg_fcab37bd3dba / 9f964b30c / PLAN §5-1, §19 / runtime.ts / msg_32c1de029e48"
+      "evidence": "msg_fcab37bd3dba / 9f964b30c / PLAN §5-1, §19 / runtime.ts / msg_32c1de029e48 / 59db0f002"
     },
     {
       "task_id": "WS-LECTURE-DASHBOARD-LOCAL",
@@ -7351,19 +7351,19 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-20T23:01:08.767Z",
+      "at": "2026-11-20T23:31:09.463Z",
       "timezone": "Asia/Seoul",
-      "trigger": "2026-11-21 08:00 Orca 정기 점검 msg_1a0462259049, 08:00:10 KST 수신",
-      "scope": "07:31:50 이후 Orca·Git·결과와 인수인계·점유·미배포·전체 및 카테고리 우선순위, STATUS/CHECKPOINT/ownerCoverage 12역할, Master 요청함",
+      "trigger": "2026-11-21 08:30 Orca 정기 점검 msg_f262a73f5ec8, 08:30:10 KST 수신",
+      "scope": "08:01:08 이후 Orca·Git·결과/인수인계·점유·미배포·전체 및 카테고리 우선순위, STATUS/CHECKPOINT/ownerCoverage 12역할, Master 요청함",
       "evidence": [
-        "STATUS/CHECKPOINT 18/504, 12역할·사람 대기 14. Master 요청함 0. 새 미추적 결과·인수인계와 미배포표 변경 없음. 기존 미커밋 HANDOFF 10줄 보존.",
-        "Workspace A1 b279c0552·점유 a0b260043·작성자 1,333 통과와 예상 실패 1. Mac msg_cde92b30888c P2 두 건, 기존 최초 생성 결함과 함께 A2 기존 담당에게 전달 msg_48f440b2123d·msg_c92d9ede11f8.",
-        "SNS C9l 97617fded 작성자 PG 16/16 두 차례·Mac 정적 PASS, 국소 수락. C9k 매핑·권한 설계 보류. Backend Lab/DB·Front/AG/Mac 계정/제어·Ecom 자료/빌드·Blog T03/T08·Movie Shots 순번·Music Lab·Realty 08:47/C1 상태 대조."
+        "STATUS/CHECKPOINT 18/506, 12역할·사람 대기 14, Master 요청함 0. 신규 미추적 결과/인계 없음. 기존 미커밋 HANDOFF 및 Workspace 실행기 변경 보존.",
+        "Workspace A2 3e6141d4d·4dd2ed176와 P3 8e6e3eac6 국소 완료. 9f964b30c 미배포 색인·점유 해제 확인. 후속 키 연결 msg_32c1de029e48 전달, 담당 점유 59db0f002 및 작업 파일 변경 확인. 고정 결과 없음.",
+        "SNS C9l 국소 수락 유지·C9k 설계 대기. Backend Lab/DB·Front/AG/Mac 계정/제어·Ecom 자료/빌드·Blog T03/T08·Movie Shots 순번·Music Lab·Realty 08:47/C1 개별 조건 유지."
       ],
-      "judgment": "Workspace A1 전체 수락 보류, A2 기배정 유지. SNS C9l 국소 완료이며 C9k 구현 보류. Support 직접 전담·Admin 중지. 신규 실행 가능 후속 없음, 중복 배정 없음.",
-      "nextAction": "Workspace A2 기존 담당의 수락·고정 결과와 CX-QA-01 재검수, SNS C9k 매핑 정책·쓰기 경로·권한 판단, Realty 08:47 기존 관측. 다른 역할은 플랜의 개별 재개 조건 유지.",
+      "judgment": "Workspace 서명 키 연결 기존 담당 작업 중, 중복 배정 없음. SNS C9k 구현·운영 승인 없음. Support 직접 전담·Admin 중지. 신규 운영 작업 없음.",
+      "nextAction": "Workspace 키 연결 고정 결과 접수 후 CX-QA-01 독립 검수. Realty 예정 회차는 기존 담당 확인. 나머지 역할은 개별 재개 조건 유지.",
       "unverified": [
-        "Workspace A2 수락·착수, Mac 독립 PG/jsdom 및 실화면, SNS C9k·Mac 독립 PG, B2B·AG·Mac 계정/제어, Music Lab·Realty 실제 회차/실계정, 공유 DB 실행, 새 회신 없는 역할 실제 착수."
+        "Workspace 키 연결 실행 결과·운영 키·실브라우저·다중 인스턴스, SNS C9k, B2B·AG·Mac 로그인/제어, Music Lab 실측, Realty 예약 결과·실계정, 공유 DB 실행, 새 회신 없는 역할의 실제 착수."
       ]
     },
     "notifications": [
