@@ -67,3 +67,56 @@ test("화면 연결 — 세 목록이 같은 함수로 놓고, 화살표 버튼 
   assert.match(r, /onDragEnd=\{\(\) => setDragId\(null\)\}/);
   assert.match(p, /onDragEnd=\{\(\) => setDragTileId\(null\)\}/);
 });
+
+// ── A2(맥미니 msg_c64acd9686d4) — 같은 ms·같은 이름·연속 추가 배치에서도 유일 id ──
+import { newIds } from "../src/lib/reorder.ts";
+
+test("A2 — 예전 id 방식은 같은 ms 연속 배치에서 겹쳐 앞쪽 칸이 옮겨졌다(결함 재현)", () => {
+  const ms = 1763600000000;
+  const oldPdf = (batch) => batch.map((name, i) => ({ id: `${ms}-${i}`, name })); // PdfTool 예전 `${Date.now()}-${i}`
+  const list = [...oldPdf(["a.jpg", "b.jpg"]), ...oldPdf(["c.jpg", "d.jpg"])];
+  assert.equal(new Set(list.map((x) => x.id)).size, 2); // 4칸인데 id 2개뿐
+  const later = list[2]; // 사용자가 고른 것은 뒤쪽 c.jpg
+  const moved = moveById(list, later.id, list[3].id);
+  // 고른 c 대신 앞쪽 a 가 옮겨지고, 놓을 자리도 d 가 아닌 앞쪽 b 로 잡힘 → c·d 는 제자리
+  assert.deepEqual(moved.map((x) => x.name), ["b.jpg", "a.jpg", "c.jpg", "d.jpg"]);
+  const oldRename = (batch) => batch.map((n, i) => ({ id: `${ms}-${i}-${n}`, name: n })); // RenameTool 예전, 같은 이름 다시 넣기
+  const r = [...oldRename(["x.png"]), ...oldRename(["x.png"])];
+  assert.equal(r[0].id, r[1].id);
+});
+
+test("A2 — newIds: 연속 배치·같은 이름에도 모두 다름, 개수 이상값은 0개", () => {
+  const a = newIds(3, "p"), b = newIds(3, "p"), c = newIds(1, "f");
+  const all = [...a, ...b, ...c];
+  assert.equal(new Set(all).size, all.length);
+  assert.ok(a.every((x) => x.startsWith("p")) && c[0].startsWith("f"));
+  for (const bad of [0, -2, NaN, Infinity]) assert.deepEqual(newIds(bad), []);
+  assert.equal(newIds(2.7).length, 2);
+});
+
+test("A2 — 배치 충돌 없이 실제로 고른 뒤쪽 칸만 옮김, 기존 칸 id 불변, 갱신 두 번 돌아도 같은 결과", () => {
+  const add = (prev, names) => { const ids = newIds(names.length, "p"); const added = names.map((name, i) => ({ id: ids[i], name })); return (p) => [...p, ...added]; };
+  let list = add([], ["a.jpg", "b.jpg"])([]);
+  const firstIds = list.map((x) => x.id);
+  const upd = add(list, ["a.jpg", "b.jpg"]); // 같은 이름을 같은 ms 에 다시 넣음
+  const once = upd(list), twice = upd(list); // 상태 갱신 함수가 두 번 불려도
+  assert.deepEqual(once.map((x) => x.id), twice.map((x) => x.id));
+  list = once;
+  assert.deepEqual(list.slice(0, 2).map((x) => x.id), firstIds); // 기존 칸 id 그대로
+  assert.equal(new Set(list.map((x) => x.id)).size, 4);
+  const later = list[2]; // 뒤쪽 a.jpg
+  const moved = moveById(list, later.id, list[0].id);
+  assert.equal(moved[0], later); // 그 객체가 맨 앞으로
+  assert.equal(moved[1], list[0]); // 앞쪽 a.jpg 는 한 칸 밀릴 뿐 옮겨지지 않음
+  assert.deepEqual(moved.map((x) => x.name), ["a.jpg", "a.jpg", "b.jpg", "b.jpg"]);
+});
+
+test("A2 구조 — 두 화면이 갱신 함수 밖에서 newIds 로 id 를 만들고 Date.now id 가 없음, 페이지 정리 id 는 그대로", () => {
+  const r = readFileSync(new URL("../src/components/rename/RenameTool.tsx", import.meta.url), "utf8");
+  const p = readFileSync(new URL("../src/components/pdf/PdfTool.tsx", import.meta.url), "utf8");
+  assert.match(r, /const ids = newIds\(take\.length, "f"\);[\s\S]*?setItems\(\(prev\) => \[\.\.\.prev, \.\.\.added\]\)/);
+  assert.match(p, /const ids = newIds\(imgs\.length, "p"\);[\s\S]*?setFiles\(\(p\) => \[\.\.\.p, \.\.\.added\]\)/);
+  assert.doesNotMatch(r, /id: `\$\{Date\.now\(\)\}/);
+  assert.doesNotMatch(p, /id: `\$\{Date\.now\(\)\}-\$\{i\}`/);
+  assert.match(p, /id: `\$\{srcIndex\}-\$\{page\}-\$\{Date\.now\(\)\}`/); // 페이지 정리: 재현 없어 변경 안 함
+});

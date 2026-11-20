@@ -7,7 +7,7 @@ import { PageHeader, Notice } from "@/components/ui/PageHeader";
 import { Dropzone } from "@/components/ui/Dropzone";
 import { buildFromPages, imagesToPdf, parsePageRange, splitEvery, type PagePick } from "@/lib/pdf/ops";
 import { moveItem } from "@/lib/rename";
-import { moveById } from "@/lib/reorder";
+import { moveById, newIds } from "@/lib/reorder";
 import { saveBlob } from "@/lib/download";
 import { ACCEPT_IMAGES, fileToImageInput } from "@/lib/browser/imageInput";
 import { openPdf, pdfErrorMessage } from "@/lib/browser/pdfPreview";
@@ -29,7 +29,10 @@ function ImagesToPdf() {
   function add(list: File[]) {
     const imgs = list.filter((f) => f.type.startsWith("image/"));
     setError(imgs.length < list.length ? "사진이 아닌 파일은 빼고 넣었습니다." : null);
-    setFiles((p) => [...p, ...imgs.map((file, i) => ({ id: `${Date.now()}-${i}`, file, url: URL.createObjectURL(file) }))]);
+    // id·미리보기 주소는 갱신 함수 밖에서 한 번만(연속 추가·같은 ms 에도 겹치지 않음)
+    const ids = newIds(imgs.length, "p");
+    const added = imgs.map((file, i) => ({ id: ids[i], file, url: URL.createObjectURL(file) }));
+    setFiles((p) => [...p, ...added]);
   }
 
   async function make() {

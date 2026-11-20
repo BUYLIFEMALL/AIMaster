@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, ArrowDownAZ, Download, Trash2 } from "lucide-react"
 import { PageHeader, Notice } from "@/components/ui/PageHeader";
 import { Dropzone } from "@/components/ui/Dropzone";
 import { DEFAULT_RENAME, buildNames, moveItem, type RenameOptions } from "@/lib/rename";
-import { moveById } from "@/lib/reorder";
+import { moveById, newIds } from "@/lib/reorder";
 import { loadLocal, saveBlob, saveLocal } from "@/lib/download";
 
 const STORE_KEY = "sld-rename-v1";
@@ -44,10 +44,10 @@ export default function RenameTool() {
     const room = MAX_FILES - items.length;
     const take = files.slice(0, Math.max(0, room));
     setNotice(files.length > take.length ? `한 번에 ${MAX_FILES}개까지 넣을 수 있어 ${files.length - take.length}개는 빠졌습니다.` : null);
-    setItems((prev) => [
-      ...prev,
-      ...take.map((file, i) => ({ id: `${Date.now()}-${i}-${file.name}`, file, url: file.type.startsWith("image/") ? URL.createObjectURL(file) : null })),
-    ]);
+    // id·미리보기 주소는 갱신 함수 밖에서 한 번만 만든다(같은 ms·같은 이름이어도 겹치지 않고, 갱신이 두 번 돌아도 같은 값)
+    const ids = newIds(take.length, "f");
+    const added = take.map((file, i) => ({ id: ids[i], file, url: file.type.startsWith("image/") ? URL.createObjectURL(file) : null }));
+    setItems((prev) => [...prev, ...added]);
   }
 
   const [dragId, setDragId] = useState<string | null>(null); // 끌고 있는 파일 id(놓기·취소 때 비움)
