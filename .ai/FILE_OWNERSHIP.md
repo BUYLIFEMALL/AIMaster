@@ -733,3 +733,5 @@ WS-LECTURE-KEY-LOCAL A1 CC-WORKSPACE-01: Master msg_32c1de029e48. ai-work-worksp
 WS-LECTURE-KEY-LOCAL 점유 해제 CC-WORKSPACE-01: Master msg_d58f2cb4e164(로컬 완료 수락, Mac msg_00b5b7c97baa). 고정 SHA 6a266567d. 해제 범위: ai-work-workspace/src/server/runtime.ts(두 강의 RPC 키 주입 경계)·src/server/lecturePreviewKey.ts·tests/integration/lectureImportKey.test.ts·docs(PLAN §23-2·IMPROVEMENTS). 미배포·운영 키 미등록. 실제 키 생성·열람·등록·환경변수 변경·운영·빌드·배포·push 0.
 WS-LECTURE-RELEASE-PREP A1 CC-WORKSPACE-01: Master msg_01e07a712533. ai-work-workspace/docs/PLAN_20261120_NOTION_LECTURE_IMPORT.md 배포 준비 절 한 곳만(문서). 소스·Git·기록 읽기만 — 제품 편집·후보 조립·키 생성/조회/등록·운영 조회/쓰기·빌드·배포·push 0.
 WS-LECTURE-RELEASE-CANDIDATE-LOCAL A1 CC-WORKSPACE-01: Master msg_060ea161c24e. 저장소 밖 임시 폴더(세션 scratchpad)에서 54183605c+v1.64 version.ts 기준 위에 PLAN §24 A 커밋 diff만 경로 한정·연대순 적용한 격리 후보 조립·대조·tsc·회귀(설치된 node_modules 연결만, 전용 fixture PG만). 저장소 쓰기는 ai-work-workspace/docs/PLAN_20261120_NOTION_LECTURE_IMPORT.md §24 후속 한 곳만. 공유 브랜치 제품 편집·키·등록·운영·네트워크 조회·설치·빌드·배포·push 0.
+
+ECOM-ROLE-FILE-REFRESH CC-ECOM-01: Master msg_27044c12e014 착수 보고(지시 없음 → 자율 무비용). docs/roles/ecommerce-image.md만. 코드·빌드·배포·push 없음.
