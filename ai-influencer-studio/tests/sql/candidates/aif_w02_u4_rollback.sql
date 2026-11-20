@@ -22,17 +22,44 @@ begin
      or exists (select 1 from public.aif_job_steps where 'review_pending' = any(pause_reasons)) then
     raise exception 'AIF_W02_U4_ROLLBACK_REFUSED: durable U4 state exists — nothing changed' using errcode = 'P0001';
   end if;
-  if (select count(*) from public.aif_w02_u4_overlay_backup where object_kind = 'overlay_function' and definition is not null and applied_md5 is not null) <> 4
-     or (select count(*) from public.aif_w02_u4_overlay_backup where object_kind = 'new_function' and applied_md5 is not null) <> 3
-     or (select count(*) from public.aif_w02_u4_overlay_backup where object_kind = 'constraint' and definition is not null and applied_md5 is not null) <> 1
-     or (select count(*) from public.aif_w02_u4_overlay_backup) <> 8 then
+  -- 보관 표 검증(A3): 정확한 8개 (종류, 이름) 조합 + 종류별 필수/NULL 칸 + 원문·지문·기준값 + 소유자·권한 표기. 모든 비교는 NULL 안전.
+  if (select count(*) from public.aif_w02_u4_overlay_backup) <> 8
+     or exists (
+       select k, n from (values
+         ('overlay_function', 'aif_w02_authorize_submit'), ('overlay_function', 'aif_w02_claim'), ('overlay_function', 'aif_w02_job_cancel'),
+         ('overlay_function', 'aif_w02_judge_followup'), ('new_function', 'aif_w02_review_enter'), ('new_function', 'aif_w02_review_pass'),
+         ('new_function', 'aif_w02_review_reject'), ('constraint', 'aif_followups_reason_check')) v(k, n)
+       except select object_kind, object_name from public.aif_w02_u4_overlay_backup) then
     raise exception 'AIF_W02_U4_ROLLBACK_REFUSED: backup incomplete' using errcode = 'P0001';
+  end if;
+  if exists (
+    select 1 from public.aif_w02_u4_overlay_backup bk
+    left join (values
+      ('aif_w02_claim', '0d040b571367ba41e030ce3b47c77e99', '{postgres=X/postgres,service_role=X/postgres}'),
+      ('aif_w02_authorize_submit', 'c507b8d54f7a9f2ff5e4dfaaf04f7094', '{postgres=X/postgres,service_role=X/postgres}'),
+      ('aif_w02_judge_followup', '7d46ef77b739475322625b46ae08b1ba', '{postgres=X/postgres}'),
+      ('aif_w02_job_cancel', '483a2a515b95ea863f3abdf453709db0', '{postgres=X/postgres,service_role=X/postgres}'),
+      ('aif_followups_reason_check', '60134cb48733d9c68dc7101af501c2fd', null)) x(n, md5_prior, acl_prior) on x.n = bk.object_name
+    where case bk.object_kind
+      when 'overlay_function' then not (
+        bk.definition is not null and bk.definition_md5 is not null and md5(bk.definition) = bk.definition_md5 and bk.definition_md5 = x.md5_prior
+        and bk.owner_name is not distinct from 'postgres' and bk.acl is not distinct from x.acl_prior
+        and bk.applied_md5 is not null and bk.applied_owner is not distinct from 'postgres' and bk.applied_acl is not distinct from x.acl_prior)
+      when 'new_function' then not (
+        bk.definition is null and bk.definition_md5 is null and bk.owner_name is null and bk.acl is null
+        and bk.applied_md5 is not null and bk.applied_owner is not distinct from 'postgres'
+        and bk.applied_acl is not distinct from '{postgres=X/postgres,service_role=X/postgres}')
+      when 'constraint' then not (
+        bk.definition is not null and bk.definition_md5 is not null and md5(bk.definition) = bk.definition_md5 and bk.definition_md5 = x.md5_prior
+        and bk.owner_name is null and bk.acl is null and bk.applied_md5 is not null and bk.applied_owner is null and bk.applied_acl is null)
+      else true end) then
+    raise exception 'AIF_W02_U4_ROLLBACK_REFUSED: backup row invalid' using errcode = 'P0001';
   end if;
   for b in select * from public.aif_w02_u4_overlay_backup where object_kind in ('overlay_function', 'new_function') order by object_name loop
     select count(*), min(p.oid::bigint)::oid into v_n, v_oid from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = b.object_name;
     if v_n <> 1 then raise exception 'AIF_W02_U4_ROLLBACK_REFUSED: object count drift %', b.object_name using errcode = 'P0001'; end if;
     select md5(pg_get_functiondef(oid)), pg_get_userbyid(proowner), proacl::text into v_md5, v_owner, v_acl from pg_proc where oid = v_oid;
-    if v_md5 <> b.applied_md5 or v_owner <> b.applied_owner or v_acl is distinct from b.applied_acl then
+    if v_md5 is distinct from b.applied_md5 or v_owner is distinct from b.applied_owner or v_acl is distinct from b.applied_acl then
       raise exception 'AIF_W02_U4_ROLLBACK_REFUSED: applied state drift %', b.object_name using errcode = 'P0001';
     end if;
   end loop;
@@ -54,7 +81,7 @@ begin
     execute b.definition;
     select pg_get_functiondef(p.oid), pg_get_userbyid(p.proowner), p.proacl::text into v_def, v_owner, v_acl
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = b.object_name;
-    if md5(v_def) <> b.definition_md5 or v_owner <> b.owner_name or v_acl is distinct from b.acl then
+    if md5(v_def) is distinct from b.definition_md5 or v_owner is distinct from b.owner_name or v_acl is distinct from b.acl then
       raise exception 'AIF_W02_U4_ROLLBACK_RESTORE_MISMATCH: %', b.object_name using errcode = 'P0001';
     end if;
   end loop;
@@ -62,7 +89,7 @@ begin
   alter table public.aif_followups drop constraint aif_followups_reason_check;
   execute 'alter table public.aif_followups add constraint aif_followups_reason_check ' || v_con;
   if md5(pg_get_constraintdef((select oid from pg_constraint where conrelid = 'public.aif_followups'::regclass and conname = 'aif_followups_reason_check')))
-     <> (select definition_md5 from public.aif_w02_u4_overlay_backup where object_name = 'aif_followups_reason_check') then
+     is distinct from (select definition_md5 from public.aif_w02_u4_overlay_backup where object_name = 'aif_followups_reason_check') then
     raise exception 'AIF_W02_U4_ROLLBACK_RESTORE_MISMATCH: aif_followups_reason_check' using errcode = 'P0001';
   end if;
 end $$;

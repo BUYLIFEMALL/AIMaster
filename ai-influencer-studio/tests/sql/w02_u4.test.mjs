@@ -171,9 +171,22 @@ after(() => {
   if (!left.ok || left.out !== "0") throw new Error(`${DB}가 남아 있습니다: ${left.err || left.out}`);
 });
 
+/** 연결 하나로 원복을 부를 때: NOWAIT가 시험 밖 잠금(자동 정리 autovacuum 등)과 겹쳐 「잠금을 얻지 못함」이 나면,
+ *  그 순간 이 DB에 다른 클라이언트 연결이 없음(= 시험 연결이 잡은 잠금이 아님)을 확인한 뒤 잠시 뒤 다시 시도한다. 그 밖의 결과는 그대로 돌려준다. */
+async function runQuiet(sql) {
+  for (let i = 0; i < 20; i++) {
+    const r = run(sql);
+    if (r.ok || !/could not obtain lock on relation/.test(errOf(r))) return r;
+    assert.equal(q(`select count(*) from pg_stat_activity where datname = '${DB}' and backend_type = 'client backend' and pid <> pg_backend_pid();`), "0",
+      "다른 시험 연결이 잠금을 쥐고 있습니다");
+    await wait(200);
+  }
+  throw new Error("시험 밖 잠금이 4초 넘게 계속됩니다");
+}
+
 // ── 적용 전·전제 ──
-test("적용 전: U4 원복은 「적용돼 있지 않다」며 멈춘다", SKIP, () => {
-  const r = run(`begin;\n${ROLLBACK}\ncommit;`);
+test("적용 전: U4 원복은 「적용돼 있지 않다」며 멈춘다", SKIP, async () => {
+  const r = await runQuiet(`begin;\n${ROLLBACK}\ncommit;`);
   assert.equal(r.ok, false); assert.match(errOf(r), /AIF_W02_U4_ROLLBACK_REFUSED: candidate is not applied/);
   assert.equal(shape(), PRE_U4_SHAPE);
 });
@@ -208,14 +221,14 @@ test("적용: 한 트랜잭션으로 성공 — 보관 8행(이전 원문·소�
   assert.equal(q(`select string_agg(proname || ':' || pg_get_userbyid(proowner) || ':' || coalesce(proacl::text, '-'), ',' order by proname) from pg_proc where proname in ${OVERLAID};`),
     PRE_U4_DEFS.split("|")[0].split(",").map((x) => x.replace(/:[0-9a-f]{32}:/, ":")).join(","));
   assert.equal(q(`select string_agg(proname || ':' || ((length(pg_get_functiondef(oid)) - length(replace(pg_get_functiondef(oid), 'review_state', ''))) / length('review_state')), ',' order by proname) from pg_proc where proname in ${OVERLAID};`),
-    "aif_w02_authorize_submit:1,aif_w02_claim:1,aif_w02_job_cancel:1,aif_w02_judge_followup:2");
+    "aif_w02_authorize_submit:1,aif_w02_claim:1,aif_w02_job_cancel:2,aif_w02_judge_followup:2");
   assert.match(q(`select pg_get_constraintdef(oid) from pg_constraint where conname = 'aif_followups_reason_check';`), /review_pending.*review_rejected/);
   assert.equal(q(`select string_agg(proname || ':' || has_function_privilege('anon', p.oid, 'execute') || has_function_privilege('authenticated', p.oid, 'execute') || has_function_privilege('service_role', p.oid, 'execute'), ',' order by proname)
     from pg_proc p where proname like 'aif_w02_review_%';`), "aif_w02_review_enter:falsefalsetrue,aif_w02_review_pass:falsefalsetrue,aif_w02_review_reject:falsefalsetrue");
   assert.equal(q(`select count(*) from unnest(array['anon','authenticated','service_role']) r where has_table_privilege(r, 'public.aif_w02_u4_overlay_backup', 'select');`), "0");
 });
 
-test("원복 전 대조(A2): 적용 뒤 정의·권한·제약이 바뀌었거나 섞인 객체가 있으면 원복은 첫 삭제 전에 무변경 거절", SKIP, () => {
+test("원복 전 대조(A2·A3): 적용 뒤 정의·권한·제약이 바뀌었거나 섞인 객체가 있거나 보관 표가 훼손됐으면 원복은 첫 삭제 전에 무변경 거절", SKIP, async () => {
   const applied = shape(), appliedDefs = defs();
   const cases = [
     [`do $d$ begin execute replace(pg_get_functiondef('public.aif_w02_claim'::regproc), 'REVIEW_PENDING', 'REVIEW_PENDING2'); end $d$;`, /applied state drift aif_w02_claim/],
@@ -225,16 +238,29 @@ test("원복 전 대조(A2): 적용 뒤 정의·권한·제약이 바뀌었거�
     [`create function public.aif_w02_review_extra() returns int language sql as 'select 1';`, /unexpected review functions/],
     [`create function public.aif_w02_claim(p int) returns int language sql as 'select 1';`, /object count drift aif_w02_claim/],
     [`delete from public.aif_w02_u4_overlay_backup where object_kind = 'new_function' and object_name = 'aif_w02_review_pass';`, /backup incomplete/],
+    // A3: 보관 표 자체의 훼손 — 필수 칸 NULL 각각, 원문·지문 훼손, 행 수 유지한 이름·종류 교체
+    ...["definition", "definition_md5", "owner_name", "acl", "applied_md5", "applied_owner", "applied_acl"].map((col) =>
+      [`update public.aif_w02_u4_overlay_backup set ${col} = null where object_name = 'aif_w02_claim';`, /backup row invalid/]),
+    ...["applied_md5", "applied_owner", "applied_acl"].map((col) =>
+      [`update public.aif_w02_u4_overlay_backup set ${col} = null where object_name = 'aif_w02_review_enter';`, /backup row invalid/]),
+    ...["definition", "definition_md5", "applied_md5"].map((col) =>
+      [`update public.aif_w02_u4_overlay_backup set ${col} = null where object_kind = 'constraint';`, /backup row invalid/]),
+    [`update public.aif_w02_u4_overlay_backup set owner_name = 'postgres' where object_name = 'aif_w02_review_pass';`, /backup row invalid/],
+    [`update public.aif_w02_u4_overlay_backup set definition = definition || ' ' where object_name = 'aif_w02_judge_followup';`, /backup row invalid/],
+    [`update public.aif_w02_u4_overlay_backup set definition = replace(definition, 'REVIEW', 'REVIEW'), definition_md5 = md5('x') where object_name = 'aif_w02_job_cancel';`, /backup row invalid/],
+    [`update public.aif_w02_u4_overlay_backup set acl = '{postgres=X/postgres}' where object_name = 'aif_w02_claim';`, /backup row invalid/],
+    [`update public.aif_w02_u4_overlay_backup set object_name = 'aif_w02_review_other' where object_name = 'aif_w02_review_pass';`, /backup incomplete/],
+    [`update public.aif_w02_u4_overlay_backup set object_kind = 'new_function' where object_name = 'aif_w02_claim';`, /backup incomplete/],
   ];
   for (const [sql, re] of cases) {
-    const r = run(`begin;\n${sql}\n${ROLLBACK}\ncommit;`);
+    const r = await runQuiet(`begin;\n${sql}\n${ROLLBACK}\ncommit;`);
     assert.equal(r.ok, false, sql); assert.match(errOf(r), re);
   }
   assert.equal(shape(), applied); assert.equal(defs(), appliedDefs);
 });
 
-// ── 일반 취소(A2 — job_cancel 덮어쓰기) ──
-test("일반 취소: 검수 중 취소도 아직 연결 없는 후속 줄을 같은 트랜잭션에서 denied(job_cancelled), 연결된 줄·허가 시도·그 비용 보존, 무전송 예약만 해제 / 비검수 취소도 같은 원자 닫기, 단계·예약 결과는 예전과 같음", SKIP, () => {
+// ── 취소(A2·A3 — job_cancel 덮어쓰기는 검수 대기·반려 중에만) ──
+test("취소: 검수 중 취소는 아직 연결 없는 후속 줄을 같은 트랜잭션에서 denied(job_cancelled), 연결된 줄·허가 시도·그 비용 보존, 무전송 예약만 해제 / 검수와 무관한 취소는 U1/U3 그대로(취소 직후 후속 줄 pending 유지 → 소비 때 E2 denied)", SKIP, () => {
   const m = newMember(), c = authorizedStep(m);
   mint(c, m, readyAsset(m)); call("complete_step", `'${m}', '${c.step}', 1, ${c.tok}`);
   const [, evVid] = eventsOf(c.job);
@@ -250,6 +276,10 @@ test("일반 취소: 검수 중 취소도 아직 연결 없는 후속 줄을 같
   mint(d, m2, readyAsset(m2)); call("complete_step", `'${m2}', '${d.step}', 1, ${d.tok}`);
   const y = call("job_cancel", `'${m2}', '${d.job}'`);
   assert.deepEqual([y.changed, y.cancelled_steps, y.released_entries, y.kept_sent_steps], [true, 0, 0, 1]);
+  assert.equal(jobView(d.job), "img:completed|cap:pending:-,vid:pending:-|-");
+  const [evC, evV] = eventsOf(d.job);
+  assert.equal(call("consume_outbox", `'${m2}', '${evV}'`).reason, "job_cancelled");
+  assert.equal(call("consume_outbox", `'${m2}', '${evC}'`).reason, "job_cancelled");
   assert.equal(jobView(d.job), "img:completed|cap:denied:job_cancelled,vid:denied:job_cancelled|-");
   assert.equal(call("job_cancel", `'${m2}', '${d.job}'`).changed, false);
 });
@@ -434,20 +464,23 @@ test("두 연결 일반 취소↔통과: 취소 먼저 → 통과 JOB_CANCELLED�
   assert.equal(jobView(d.job), "cap:cancelled,img:completed,vid:cancelled|cap:enqueued:-,vid:enqueued:-|-");
 });
 
-test("두 연결 일반 취소↔완료: 취소 먼저 → 완료 LATE_RESULT_DEFERRED(효과 0) / 완료 먼저 → 취소가 새 후속 줄을 같은 트랜잭션에서 denied(job_cancelled)", SKIP, async () => {
+test("두 연결 검수 중 취소↔완료: 취소 먼저 → 완료 LATE_RESULT_DEFERRED(효과 0) / 완료 먼저 → 취소가 새 후속 줄을 같은 트랜잭션에서 denied(job_cancelled)", SKIP, async () => {
   const m = newMember(), c = authorizedStep(m); mint(c, m, readyAsset(m));
+  call("review_enter", `'${m}', '${c.job}'`);
   const r1 = await gatedRace({ aSql: `select public.aif_w02_job_cancel('${m}', '${c.job}');`, bSql: `select public.aif_w02_complete_step('${m}', '${c.step}', 1, ${c.tok});` });
   assert.equal(firstJson(r1.b.out).code, "LATE_RESULT_DEFERRED"); assert.equal(r1.final, r1.afterA);
-  assert.equal(jobView(c.job), "img:running|-|-");
+  assert.equal(jobView(c.job), "img:running|-|pending");
   const m2 = newMember(), d = authorizedStep(m2); mint(d, m2, readyAsset(m2));
+  call("review_enter", `'${m2}', '${d.job}'`);
   const r2 = await gatedRace({ aSql: `select public.aif_w02_complete_step('${m2}', '${d.step}', 1, ${d.tok});`, bSql: `select public.aif_w02_job_cancel('${m2}', '${d.job}');` });
   assert.equal(firstJson(r2.a.out).followups, 2); assert.equal(firstJson(r2.b.out).changed, true);
-  assert.equal(jobView(d.job), "img:completed|cap:denied:job_cancelled,vid:denied:job_cancelled|-");
+  assert.equal(jobView(d.job), "img:completed|cap:denied:job_cancelled,vid:denied:job_cancelled|pending");
 });
 
 // ── 공통 잠금 순서 실측 ──
-test("잠금 순서 — 일반 취소: 예산 상한에서 막히면 회원·작업·단계·후속 줄까지 잡음(후속 줄이 예산보다 먼저)", SKIP, async () => {
+test("잠금 순서 — 검수 중 취소: 예산 상한에서 막히면 회원·작업·단계·후속 줄까지 잡음(후속 줄이 예산보다 먼저)", SKIP, async () => {
   const m = newMember(), c = authorizedStep(m); mint(c, m, readyAsset(m));
+  call("review_enter", `'${m}', '${c.job}'`);
   call("complete_step", `'${m}', '${c.step}', 1, ${c.tok}`);
   const f = lines(q(`select id from public.aif_followups where job_id = '${c.job}' order by id;`));
   const p = await lockOrderProbe({ holdSql: `select 1 from public.aif_budget_limits where user_id = '${m}' for update;`, bSql: `select public.aif_w02_job_cancel('${m}', '${c.job}');`,
@@ -478,13 +511,14 @@ test("잠금 순서: 진입은 단계에서 막히면 회원·작업 잡음 / �
 // ── 원복 ──
 test("U4 원복: U4 상태가 남아 있으면 거절 / 트랜잭션 밖 LOCK 실패 / 실행 중 진입 → 즉시 55P03 / U4 흔적 작업을 지운 뒤 원복하면 3함수·제약이 적용 전과 md5·권한까지 같고 다른 행 값 그대로", SKIP, async () => {
   const applied = shape();
-  const r = run(`begin;\n${ROLLBACK}\ncommit;`);
+  const r = await runQuiet(`begin;\n${ROLLBACK}\ncommit;`);
   assert.equal(r.ok, false); assert.match(errOf(r), /AIF_W02_U4_ROLLBACK_REFUSED: durable U4 state exists/);
   const noTx = run(ROLLBACK);
   assert.equal(noTx.ok, false); assert.match(errOf(noTx), /LOCK TABLE can only be used in transaction blocks/);
   const m = newMember(), c = claimedStep(m);
-  const inflight = session(`set role service_role;\nbegin;\nselect public.aif_w02_review_enter('${m}', '${c.job}');\nselect pg_sleep(2);\ncommit;`);
-  await poll(`select count(*) from pg_stat_activity where datname = '${DB}' and query like '%pg_sleep(2)%' and state = 'active';`, (v) => v === "1", "실행 중 진입");
+  // 확인 조회문이 자기 자신을 찾지 않도록 연결 이름으로 식별하고, 진입이 끝나 대기(pg_sleep) 중인 것을 본다
+  const inflight = session(`set application_name = 'u4_inflight';\nset role service_role;\nbegin;\nselect public.aif_w02_review_enter('${m}', '${c.job}');\nselect pg_sleep(2);\ncommit;`);
+  await poll(`select count(*) from pg_stat_activity where datname = '${DB}' and application_name = 'u4_inflight' and state = 'active' and wait_event = 'PgSleep';`, (v) => v === "1", "실행 중 진입");
   const t0 = Date.now();
   const nowait = run(`begin;\n${ROLLBACK}\ncommit;`);
   assert.equal(nowait.ok, false); assert.match(errOf(nowait), /could not obtain lock on relation/); assert.ok(Date.now() - t0 < 1500);
@@ -502,7 +536,8 @@ test("U4 원복: U4 상태가 남아 있으면 거절 / 트랜잭션 밖 LOCK �
     || '|' || (select string_agg(id::text || ':' || state, ',' order by id) from public.aif_assets);`;
   const rest = q(restSql);
   assert.match(rest, /completed/);
-  q(`begin;\n${ROLLBACK}\ncommit;`);
+  const done = await runQuiet(`begin;\n${ROLLBACK}\ncommit;`);
+  assert.equal(done.ok, true, done.err);
   assert.equal(shape(), PRE_U4_SHAPE);
   assert.equal(defs(), PRE_U4_DEFS);
   assert.equal(q(restSql), rest);

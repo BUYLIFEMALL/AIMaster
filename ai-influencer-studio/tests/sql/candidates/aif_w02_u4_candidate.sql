@@ -9,8 +9,9 @@
 --   3) 덮어쓰기: 원문에서 정해진 문장(앵커)이 정확히 한 번 나올 때만 그 자리에 끼워 넣어 다시 만든다(CREATE OR REPLACE는 소유자·권한 유지).
 --   4) 적용 결과 기록: 덮어쓴 4함수·새 검수 함수 3개·제약의 「적용 직후」 정의 md5·소유자·권한을 같은 표에 남긴다 — 원복은 현재 상태가 이 기록과
 --      정확히 같을 때만 진행한다(뒤에 누가 고쳤거나 섞인 객체가 있으면 무변경 거절).
---   job_cancel 덮어쓰기(A2): 단계 잠금 뒤·예산 잠금 앞(공통 순서)에서 그 작업의 후속 줄을 잠그고, 아직 연결 없는 줄(pending·blocked_policy)을
---      같은 트랜잭션에서 denied로 닫는다(반려 중이면 review_rejected, 아니면 job_cancelled). 연결된 enqueued 줄·허가된 시도·그 비용은 그대로.
+--   job_cancel 덮어쓰기(A2·A3): **검수 대기 또는 최종 반려 중인 작업에서만** 단계 잠금 뒤·예산 잠금 앞(공통 순서)에서 후속 줄을 잠그고,
+--      아직 연결 없는 줄(pending·blocked_policy)을 같은 트랜잭션에서 denied로 닫는다(반려 중이면 review_rejected, 검수 대기면 job_cancelled).
+--      연결된 enqueued 줄·허가된 시도·그 비용은 그대로. 검수와 무관한 취소는 U1/U3 동작 그대로(후속 줄은 이후 소비 때 E2에서 denied).
 -- ★ 검수자: 시험 전용 합성 권한 — 후보는 p_user = 작업 소유자만 확인하고 service_role 전용이다. 실제 검수자(회원 본인·관리자·자동 검수)·검수 내용 칸은 제품 결정.
 -- 동작:
 --   검수 대기(review_state = 'pending') 동안 claim·송신 허가는 REVIEW_PENDING(무변경). 완료(U3)는 공통 게이트를 바꾸지 않으므로 허용 —
@@ -68,7 +69,7 @@ declare
       'insert_before', E'  -- E2b(U4): 검수 임시 대기면 보류(끝 상태 아님, 검수 통과 때 다시 판단)\n  if j.review_state = ''pending'' then\n    update public.aif_followups set state = ''blocked_policy'', reason = ''review_pending'', updated_at = clock_timestamp() where id = f.id;\n    return jsonb_build_object(''state'', ''blocked_policy'', ''reason'', ''review_pending'');\n  end if;\n'),
     jsonb_build_object('fn', 'aif_w02_job_cancel',
       'anchor', E'  perform 1 from public.aif_budget_limits where user_id = p_user for update;\n',
-      'insert_before', E'  -- U4: 공통 순서(단계 → 후속 줄 → 예산)로 아직 연결 없는 후속 줄을 같은 트랜잭션에서 닫는다(연결된 enqueued 줄은 보존)\n  perform 1 from public.aif_followups where job_id = j.id order by id for update;\n  update public.aif_followups set state = ''denied'', reason = case when j.review_state = ''rejected'' then ''review_rejected'' else ''job_cancelled'' end, updated_at = clock_timestamp()\n    where job_id = j.id and state in (''pending'', ''blocked_policy'');\n'));
+      'insert_before', E'  -- U4: 검수 대기·최종 반려 중인 작업만 — 공통 순서(단계 → 후속 줄 → 예산)로 아직 연결 없는 후속 줄을 같은 트랜잭션에서 닫는다(연결된 enqueued 줄은 보존).\n  --     검수와 무관한 취소는 U1/U3 그대로(후속 줄은 이후 소비 때 E2에서 denied).\n  if j.review_state is not null then\n    perform 1 from public.aif_followups where job_id = j.id order by id for update;\n    update public.aif_followups set state = ''denied'', reason = case when j.review_state = ''rejected'' then ''review_rejected'' else ''job_cancelled'' end, updated_at = clock_timestamp()\n      where job_id = j.id and state in (''pending'', ''blocked_policy'');\n  end if;\n'));
   r jsonb; v_cur jsonb := '{}'::jsonb;
 begin
   -- 1) 전제 확인 + 2) 보관
