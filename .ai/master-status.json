@@ -9,10 +9,10 @@
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
       "status": "reviewing",
-      "delivery": "ui_a3_qa_sent",
+      "delivery": "ui_a3_qa_acknowledged",
       "title": "노션 강의 CSV 가져오기 화면과 확정 흐름",
       "next": "1dabf8387 Mac 독립 재검수. 실제 fetchRecords 응답의 본인·공간 대조, 캐시와 무관한 차단·정상 두 탭 경쟁·기존 CSV. 작성자 55/55·tsc, 운영/실브라우저 별도.",
-      "evidence": "msg_89e5bd031ce3 / PLAN §9 4단계 / 3decc1318 / msg_51058c60695b / FILE_OWNERSHIP:724 / msg_0ec31b64fc03 / 23d0afc96 / 150da92c8 / 703a40de5 / c381dcefe / b2fb79cfd / CC-WORKSPACE-01 화면 재개 보고 / msg_4fbede729f62 / msg_64a7689fff90 / msg_dc069822d32d / msg_07bf0643f496 / 124a284c9 / b9742fef6 / msg_16207c1ab0d7 / msg_8fdc9342bb35 / msg_636d494f4cda / msg_e59c12cd1593 / msg_d51b384a7e1c / fe8c03875 / msg_6869af26493d / msg_b17c7b4e10b1 / msg_513b880665d5 / LectureImport.tsx:75–76 대조 / msg_bedc2d470995 / msg_855034384864 / 1dabf8387 / msg_6d1fba4ea735",
+      "evidence": "msg_89e5bd031ce3 / PLAN §9 4단계 / 3decc1318 / msg_51058c60695b / FILE_OWNERSHIP:724 / msg_0ec31b64fc03 / 23d0afc96 / 150da92c8 / 703a40de5 / c381dcefe / b2fb79cfd / CC-WORKSPACE-01 화면 재개 보고 / msg_4fbede729f62 / msg_64a7689fff90 / msg_dc069822d32d / msg_07bf0643f496 / 124a284c9 / b9742fef6 / msg_16207c1ab0d7 / msg_8fdc9342bb35 / msg_636d494f4cda / msg_e59c12cd1593 / msg_d51b384a7e1c / fe8c03875 / msg_6869af26493d / msg_b17c7b4e10b1 / msg_513b880665d5 / LectureImport.tsx:75–76 대조 / msg_bedc2d470995 / msg_855034384864 / 1dabf8387 / msg_6d1fba4ea735 / msg_d4e64c8a1fcc",
       "sha": "1dabf8387"
     },
     {
