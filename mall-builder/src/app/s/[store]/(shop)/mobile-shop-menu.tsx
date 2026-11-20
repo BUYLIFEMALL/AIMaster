@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 
 type MenuItem = {
   label: string;
@@ -27,6 +27,15 @@ export function ShopMenuRow({ categories, items, navClassName, quickBar }: {
     if (expanded && panel) (panel.querySelector("a") ?? panel).focus();
   }, [expanded, openIndex]);
 
+  function closeOnNavigation(event: MouseEvent<HTMLDivElement>) {
+    if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const link = (event.target as Element).closest?.<HTMLAnchorElement>("a[href]");
+    if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
+    if (event.currentTarget !== panelRef.current && link.parentElement !== event.currentTarget) return;
+    // Let the browser activate the link before the submenu unmounts it.
+    setTimeout(() => setOpenIndex((current) => current === openIndex ? null : current), 0);
+  }
+
   return (
     <div onKeyDown={(event) => {
       if (event.key !== "Escape" || !expanded) return;
@@ -41,7 +50,7 @@ export function ShopMenuRow({ categories, items, navClassName, quickBar }: {
           {items.map((item, index) => {
             if (!item.links.length) return <Fragment key={index}>{item.parent}</Fragment>;
             return (
-              <div key={index} className="group relative shrink-0 max-md:flex max-md:items-center">
+              <div key={index} className="group relative shrink-0 max-md:flex max-md:items-center" onClick={expanded && openIndex === index ? closeOnNavigation : undefined}>
                 {item.linked ? item.parent : <span className="max-md:hidden">{item.parent}</span>}
                 <button
                   type="button"
@@ -66,7 +75,7 @@ export function ShopMenuRow({ categories, items, navClassName, quickBar }: {
         </nav>
         {quickBar}
       </div>
-      <div ref={panelRef} id={panelId} hidden={!expanded} tabIndex={-1} className="border-t border-slate-100 bg-white px-4 py-2 md:hidden">
+      <div ref={panelRef} id={panelId} hidden={!expanded} tabIndex={-1} className="border-t border-slate-100 bg-white px-4 py-2 md:hidden" onClick={closeOnNavigation}>
         {expanded && (
           <ul className="flex flex-wrap gap-1" aria-label={`${activeItem?.label} 하위 메뉴`}>
             {activeItem?.links.map((link, index) => <li className="min-w-0 max-w-full" key={index}>{link}</li>)}

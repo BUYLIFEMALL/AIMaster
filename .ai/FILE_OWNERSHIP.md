@@ -16,6 +16,8 @@
 
 FRONT-MOBILE-CUSTOM-NAV / CC-B2B-FRONT-01: Master 배정 `msg_e7b591e06154`, 기준 `4fb95eaba`. `mall-builder/src/app/s/[store]/(shop)/shop-frame.tsx` 모바일 메뉴 행, 신규 같은 폴더 `mobile-shop-menu.tsx`, `mall-builder/tests/quick-bar-narrow.test.mjs` 직접 회귀. 제품 `4adbe7c47`, 검수 CX-QA-01. 2026-11-20 주인님 지시로 프론트 작업표 `mall-builder/docs/DESIGN_BUILDER_TRACKER.md` 현재 상태 절 갱신, 점유 해제. 설치·빌드·운영·배포·저장 없음.
 
+FRONT-MOBILE-CUSTOM-NAV 링크 선택 후속 / CC-B2B-FRONT-01: Master `msg_14abadbe4889`, 기준 `4adbe7c47`. `mall-builder/src/app/s/[store]/(shop)/mobile-shop-menu.tsx` 링크 처리 및 `mall-builder/tests/quick-bar-narrow.test.mjs` 직접 회귀 완료·점유 해제. 설치·빌드·운영·배포 없음, 검수 CX-QA-01.
+
 11-17 총괄교통정리(OPS): 아래공식작업판/TEAM 현재값으로갱신·옛QA/WS승인대기후속해소근거연결. Support는주인님전담예외유지, 타인 ACTIVE_WORK -5삭제차이는동시편집보존·강제복원/합동커밋금지(음악실점유종료공식인정).
 
 FRONT-20261117-01 / CC-B2B-FRONT-01: template-gallery.tsx/관련keyboard검증·본인tracker/결과만로빙Tab/화살표/HomeEnd·aria-pressed·resolved color.id정합성. 7c8ee3a81+e4ba29947 반환·MOV17-05검토, 저장/게시/DB/build/deploy0·차기묶음.

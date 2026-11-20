@@ -187,17 +187,38 @@ test("운영사 모바일 하위 메뉴: 별도 상위 링크, 스크롤 밖 패
 
     const panel = h.win.document.getElementById(buttons[0].getAttribute("aria-controls"));
     assert.ok(panel.hidden && !nav.contains(panel), "닫힌 패널은 스크롤 영역 밖에 있음");
+    const click = (element, options = {}) => h.act(async () => {
+      const event = new h.win.MouseEvent("click", { bubbles: true, cancelable: true, ...options });
+      assert.equal(element.dispatchEvent(event), true, "일반 링크 동작을 가로막지 않음");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     await h.act(() => buttons[0].click());
     assert.equal(panel.hidden, false);
     assert.equal(buttons[0].getAttribute("aria-expanded"), "true");
-    assert.equal(h.win.document.activeElement, panel.querySelector('a[href="/s/s/delivery"]'));
+    const child = panel.querySelector('a[href="/s/s/delivery"]');
+    assert.equal(h.win.document.activeElement, child);
+    for (const options of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+      await click(child, options);
+      assert.equal(panel.hidden, false, "수정 키나 보조 버튼에서 계속 열림");
+    }
+    await click(child);
+    assert.equal(panel.hidden, true, "일반 하위 링크 선택 뒤 닫힘");
+    assert.equal(buttons[0].getAttribute("aria-expanded"), "false");
+    assert.notEqual(h.win.document.activeElement, buttons[0], "일반 이동은 Esc처럼 메뉴 버튼으로 포커스를 돌리지 않음");
 
+    await h.act(() => buttons[0].click());
+    await click(nav.querySelector('a[href="/s/s/faq"]'));
+    assert.equal(panel.hidden, true, "열린 항목의 상위 링크 선택 뒤 닫힘");
+
+    await h.act(() => buttons[0].click());
     await h.act(() => buttons[1].click());
     assert.deepEqual(buttons.map((button) => button.getAttribute("aria-expanded")), ["false", "true"]);
     assert.equal(panel.querySelector('a[href="/s/s/delivery"]'), null);
     const external = panel.querySelector('a[href="https://example.test/docs"]');
     assert.equal(external.getAttribute("rel"), "noopener noreferrer");
     assert.equal(h.win.document.activeElement, external);
+    await click(external);
+    assert.equal(panel.hidden, false, "새 탭 링크를 열어도 원래 패널은 그대로");
     await h.act(() => external.dispatchEvent(new h.win.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
     assert.equal(panel.hidden, true);
     assert.equal(buttons[1].getAttribute("aria-expanded"), "false");
