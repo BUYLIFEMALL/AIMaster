@@ -701,3 +701,4 @@ WS-IDLE-SNAPSHOT-EDIT-PRIORITY-LOCAL A2 점유 해제 CC-WORKSPACE-01: 50cb7eddd
 WS-IDLE-SNAPSHOT-EDIT-PRIORITY-LAP A1 CC-WORKSPACE-01: Master msg_76ddcadd61fc. ai-work-workspace/tests/integration/collabPollPerfDiag.test.ts(opt-in 관측)·docs/IMPROVEMENTS.md 해당 줄만. 설치·제품·운영·배포·유료 0.
 
 WS-IDLE-SNAPSHOT-EDIT-PRIORITY-LAP A1 점유 해제 CC-WORKSPACE-01: 관측 사례 6bd74706e, 기록 71df80fee. 제품 무변경. Mac 검수 대기.
+MOV-SHOTS-IG-CONFIG-ID CC-MOVIE-01: 주인님 채팅 승인 「진행해」, Master 알림 msg_90b9e376c854. shots/src/lib/instagram/client.ts·connectError.ts(새)·src/lib/actions/instagram.ts·src/lib/apiKeys.ts·src/types/database.types.ts·src/app/api/instagram/callback/route.ts·src/app/(dashboard)/settings/page.tsx·src/app/(dashboard)/scripts/[id]/page.tsx·tests/igConnect.test.mjs(새)·docs. DB 허용값 SQL은 Master 번호 예약 후.
