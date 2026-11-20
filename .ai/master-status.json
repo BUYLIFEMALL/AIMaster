@@ -6982,23 +6982,23 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-20T07:31:05.460Z",
+      "at": "2026-11-20T08:01:33.795Z",
       "timezone": "Asia/Seoul",
-      "trigger": "16:30 Orca 정기 점검 msg_4a4077d4f590",
-      "scope": "16:01 이후 Orca 결과·잔여/승인/미배포·점유·Git 인계 증분·Controller CHECKPOINT/ownerCoverage·Master 요청함",
+      "trigger": "17:00 Orca 정기 점검 msg_a332a82a2ddf",
+      "scope": "16:30 이후 보고·전체 및 카테고리 잔여/승인/미배포·점유·Git 인계 증분·Controller CHECKPOINT/ownerCoverage·Master 요청함",
       "evidence": [
-        "Controller CHECKPOINT revision 18/356와 역할 12개 대조. 원천 시각이 이전이어서 최근 증거는 Orca·Git·점유 우선. 요청함 0, 인계 증분과 타 세션 HANDOFF/AG 미커밋 상태 보존.",
-        "공유 DB 0077 고정 33cf714e0은 최상위 트랜잭션 두 줄 삭제만. 운영 사전 대조 통과, 도구 트랜잭션과 이력 원자성 미확인으로 적용 0(msg_5681455a0ac6). Lab 쓰기 별도 승인 필요. xAI 0078 e2bc7a061 Mac 델타 통과, 기존 0077→SNS 한도/R1 순번 뒤 대기.",
-        "B2B Front 모바일 8fc618360 Mac 16/16 및 키 이벤트 대역 수락, 실브라우저·태블릿 격리 URL·QA037 제어 반환·S70 미확인. Backend 0077 인계 새 SHA 접수. AG 실화면과 Support 직접 전담 유지.",
-        "블로그 T03 Render 수동 1회 live c72dbc07c·health 5회·전환 중 대기/실행 0, 접수 유지. 이전 인스턴스 로그 및 실제 회원 작업 미확인. 크롤러 보관 예외 451199b00 Mac 14/14, 비배열 삭제 0; 2500 상한 밀림/동시 정책 변경 한계 운영 미배포.",
-        "Workspace 81a4192b9 로컬 시간 감소에도 MAX LSN 커밋 순서 반례 독립 확인. 두 로컬 연결로 안전 기준 검증 또는 새 캐시만 유지 배정 msg_260aa4a6166e. A2 점유 확인, 운영 미배포.",
-        "영상 GIF b4ba68bc5 길이·썸네일 없는 치수 보존 및 작성자 WASM 비교 36/36, 델타 검수 msg_28882e017207. GIF 운영 v1.34 유지. 분석 키트 3종 ZIP CRC 확인·라이선스와 잔류 파일 보완 배정.",
-        "이커머스 쿠폰 63ceb029 Mac 146/146, 라벨 3134f4bf 작성자 37/37·델타 검수 msg_c9a9080ba95a, 주문 리포트 국소 수락. 쿠팡 권한 빌드 승인 대기. 음악 W6 225/225 수락, W4 89e8368eb 출처/시간 제한 델타 검수. 부동산 예약 하루 1회 유지·새 운영 확인 없음."
+        "Controller 12역할 ownerCoverage 및 CHECKPOINT 18/356 대조. 동기화 수신은 확인했으나 원천 스냅숏은 이전. Orca·Git·점유 증거로 현재 작업을 구분하고 Master 요청함 대기 0, 결과/인계 증분과 다른 세션 미커밋 보존.",
+        "Workspace A2 886c9bd59 작성자 두 연결 반례 통과 및 186→39초 로컬 계측. Mac 독립에서 XID/LSN 역순 반례로 xip=0/MAX 동일에도 누락 확인, A2 미수락. A3 틱 간 생략 제거 배정 msg_cde5e1b27420·점유 c2b3b8b54, Mac 인수 준비. 운영 504 인과 미확정.",
+        "음악 W4 시간 경계 Mac 49/49, 저장 dc90866cb 71/71, W7 a780a9b7a 16/16+67/67 국소 수락. 유니코드 인접 사유 한계 및 실제 카드/저장소 별도. W8 미연결 끝단 증거 배정 msg_f738278092fd.",
+        "블로그 크롤러 DB 후보 선정 0868a3b8 및 057b8731f Mac 13/13·Master 로컬 13/13, 운영 SQL/ACL·Vercel 미승인. 예외 전환 경쟁 남음. T03 1단계 live 유지, 실제 작업·이전 종료 로그 미확인.",
+        "이커머스 라벨 3134f4bf Mac 6/6 국소 수락, 쿠팡 쿠폰·주문 리포트 미배포. 쿠팡 권한 수정 운영 빌드 승인 대기. 분석 키트 v1.02 ZIP 3종·218개 항목 독립 일치, 도구 64291dcbd Mac·Master 5/5 및 출고본 미변경.",
+        "영상 GIF b4ba68bc5 Mac 54/54 및 작성자 WASM 36건 자료 대조, v1.35 빌드 승인 대기·실브라우저 미실행. 현재 운영 v1.34 유지. 부동산 일일 관측 예약 유지 및 고객관리 수정 미배포.",
+        "B2B 0077 사전 통과하나 래퍼/이력 원자성 근거 미확인·운영 적용 0. SNS 0078 e2bc7a061 독립 정적 통과, 0077→한도/R1 이후 대기. Front 모바일 국소 수락·태블릿 URL 및 QA 장비 반환 대기. AG 실화면 미확인, Support 사용자 직접 전담 유지."
       ],
-      "judgment": "0077 적용 보류 및 공유 DB 순번 보존. Workspace 변경 누락 반례로 현재 건너뛰기 후보 미수락. 다른 국소 수락과 운영 확인 구분.",
-      "nextAction": "0077 원자성 근거 또는 별도 Lab 승인, Workspace 두 연결 재현, GIF·라벨·음악 델타 검수, 기존 태블릿 URL/장비 반환 확인.",
+      "judgment": "Workspace 정확성 반례로 A2 미수락. 모의·정적·운영을 구분하고 기존 배포/공유 DB 승인 범위 유지.",
+      "nextAction": "Workspace A3 및 음악 W8 독립 회수. GIF/쿠팡/크롤러 운영 승인 항목과 0077 원자성 또는 별도 Lab 승인 대기.",
       "unverified": [
-        "0077 래퍼, SNS 운영 적용/키/유료 실품질, Workspace 운영 504, GIF·라벨·B2B 실제 화면, 분석 키트 고지 보완, T03 실제 회원 작업·로그."
+        "Workspace A3/운영 504, 0077 래퍼 및 SNS 운영 적용, GIF/라벨/Front 실제 화면, 음악 실제 API·스토리지, T03 실제 회원 작업, 분석 키트 실제 설치·AI."
       ]
     },
     "notifications": [
