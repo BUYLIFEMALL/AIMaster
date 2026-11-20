@@ -99,8 +99,9 @@ const stepOf = (job, key) => q(`select id from public.aif_job_steps where job_id
 const ledger = () => q(`select (select count(*) from public.aif_job_steps) || '/' || (select count(*) from public.aif_job_steps where status = 'completed')
   || '|' || (select count(*) from public.aif_followups) || '/' || (select count(*) from public.aif_followups where state = 'enqueued')
   || '|' || (select count(*) from public.aif_budget_entries) || '/' || (select count(*) from public.aif_budget_entries where cost_status = 'reserved');`);
-const defs = () => q(`select (select string_agg(proname || ':' || md5(pg_get_functiondef(oid)) || ':' || coalesce(proacl::text, '-'), ',' order by proname) from pg_proc
-    where proname in ('aif_w02_claim','aif_w02_authorize_submit','aif_w02_judge_followup'))
+const OVERLAID = "('aif_w02_claim','aif_w02_authorize_submit','aif_w02_judge_followup','aif_w02_job_cancel')";
+const defs = () => q(`select (select string_agg(proname || ':' || md5(pg_get_functiondef(oid)) || ':' || pg_get_userbyid(proowner) || ':' || coalesce(proacl::text, '-'), ',' order by proname) from pg_proc
+    where proname in ${OVERLAID})
   || '|' || (select md5(pg_get_constraintdef(oid)) from pg_constraint where conrelid = 'public.aif_followups'::regclass and conname = 'aif_followups_reason_check');`);
 const shape = () => q(`select coalesce((select string_agg(relname, ',' order by relname) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public'), '-')
   || '|' || coalesce((select string_agg(proname, ',' order by proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'), '-')
@@ -182,22 +183,85 @@ test("전제 어긋남이면 멈춤(무변경): 덮어쓸 함수 정의가 한 �
   assert.equal(fnDrift.ok, false); assert.match(errOf(fnDrift), /AIF_W02_U4_PREREQ_DRIFT: aif_w02_claim/);
   const conDrift = run(`begin;\nalter table public.aif_followups drop constraint aif_followups_reason_check;\nalter table public.aif_followups add constraint aif_followups_reason_check check (reason in ('paused','consent','generation','source_not_current','source_held','job_cancelled','other'));\n${CANDIDATE}\ncommit;`);
   assert.equal(conDrift.ok, false); assert.match(errOf(conDrift), /AIF_W02_U4_PREREQ_DRIFT: aif_followups_reason_check/);
+  // A2: 정의는 같아도 권한·소유자·실효 권한이 기준과 다르면 무변경 중단
+  const drift = [
+    [`grant execute on function public.aif_w02_claim(uuid, uuid, text, integer) to authenticated;`, /AIF_W02_U4_PREREQ_ACL: aif_w02_claim/],
+    [`revoke execute on function public.aif_w02_authorize_submit(uuid, uuid, integer, bigint) from service_role;`, /AIF_W02_U4_PREREQ_ACL: aif_w02_authorize_submit/],
+    [`grant execute on function public.aif_w02_judge_followup(uuid) to service_role;`, /AIF_W02_U4_PREREQ_ACL: aif_w02_judge_followup/],
+    [`grant execute on function public.aif_w02_job_cancel(uuid, uuid) to public;`, /AIF_W02_U4_PREREQ_ACL: aif_w02_job_cancel/],
+    [`alter function public.aif_w02_claim(uuid, uuid, text, integer) owner to service_role;`, /AIF_W02_U4_PREREQ_OWNER: aif_w02_claim/],
+    [`create function public.aif_w02_review_enter() returns int language sql as 'select 1';`, /AIF_W02_U4_PREREQ_DRIFT: review functions already exist/],
+  ];
+  for (const [sql, re] of drift) {
+    const r = run(`begin;\n${sql}\n${CANDIDATE}\ncommit;`);
+    assert.equal(r.ok, false, sql); assert.match(errOf(r), re);
+  }
   assert.equal(defs(), PRE_U4_DEFS); assert.equal(shape(), PRE_U4_SHAPE);
 });
 
-test("적용: 한 트랜잭션으로 성공 — 보관 4행(원문 md5 = 적용 전), 덮어쓴 3함수의 권한 그대로·검수 검사 1줄씩, 제약에 review 사유, 검수 함수 3개 service_role만", SKIP, () => {
+test("적용: 한 트랜잭션으로 성공 — 보관 8행(이전 원문·소유자·권한 = 적용 전, 적용 직후 지문 기록), 덮어쓴 4함수 소유자·권한 그대로·검수 검사 삽입, 제약에 review 사유, 검수 함수 3개 service_role만", SKIP, () => {
   q(`begin;\n${CANDIDATE}\ncommit;`);
-  assert.equal(q(`select string_agg(object_name || ':' || definition_md5 || ':' || coalesce(acl, '-'), ',' order by object_name) from public.aif_w02_u4_overlay_backup where object_kind = 'function';`),
+  assert.equal(q(`select string_agg(object_name || ':' || definition_md5 || ':' || owner_name || ':' || coalesce(acl, '-'), ',' order by object_name) from public.aif_w02_u4_overlay_backup where object_kind = 'overlay_function';`),
     PRE_U4_DEFS.split("|")[0]);
   assert.equal(q(`select definition_md5 from public.aif_w02_u4_overlay_backup where object_kind = 'constraint';`), PRE_U4_DEFS.split("|")[1]);
-  assert.equal(q(`select string_agg(proname || ':' || coalesce(proacl::text, '-'), ',' order by proname) from pg_proc where proname in ('aif_w02_claim','aif_w02_authorize_submit','aif_w02_judge_followup');`),
+  assert.equal(q(`select count(*) || '/' || count(applied_md5) from public.aif_w02_u4_overlay_backup;`), "8/8");
+  assert.equal(q(`select string_agg(proname || ':' || pg_get_userbyid(proowner) || ':' || coalesce(proacl::text, '-'), ',' order by proname) from pg_proc where proname in ${OVERLAID};`),
     PRE_U4_DEFS.split("|")[0].split(",").map((x) => x.replace(/:[0-9a-f]{32}:/, ":")).join(","));
-  assert.equal(q(`select string_agg(proname || ':' || ((length(pg_get_functiondef(oid)) - length(replace(pg_get_functiondef(oid), 'review_state', ''))) / length('review_state')), ',' order by proname) from pg_proc where proname in ('aif_w02_claim','aif_w02_authorize_submit','aif_w02_judge_followup');`),
-    "aif_w02_authorize_submit:1,aif_w02_claim:1,aif_w02_judge_followup:2");
+  assert.equal(q(`select string_agg(proname || ':' || ((length(pg_get_functiondef(oid)) - length(replace(pg_get_functiondef(oid), 'review_state', ''))) / length('review_state')), ',' order by proname) from pg_proc where proname in ${OVERLAID};`),
+    "aif_w02_authorize_submit:1,aif_w02_claim:1,aif_w02_job_cancel:1,aif_w02_judge_followup:2");
   assert.match(q(`select pg_get_constraintdef(oid) from pg_constraint where conname = 'aif_followups_reason_check';`), /review_pending.*review_rejected/);
   assert.equal(q(`select string_agg(proname || ':' || has_function_privilege('anon', p.oid, 'execute') || has_function_privilege('authenticated', p.oid, 'execute') || has_function_privilege('service_role', p.oid, 'execute'), ',' order by proname)
     from pg_proc p where proname like 'aif_w02_review_%';`), "aif_w02_review_enter:falsefalsetrue,aif_w02_review_pass:falsefalsetrue,aif_w02_review_reject:falsefalsetrue");
   assert.equal(q(`select count(*) from unnest(array['anon','authenticated','service_role']) r where has_table_privilege(r, 'public.aif_w02_u4_overlay_backup', 'select');`), "0");
+});
+
+test("원복 전 대조(A2): 적용 뒤 정의·권한·제약이 바뀌었거나 섞인 객체가 있으면 원복은 첫 삭제 전에 무변경 거절", SKIP, () => {
+  const applied = shape(), appliedDefs = defs();
+  const cases = [
+    [`do $d$ begin execute replace(pg_get_functiondef('public.aif_w02_claim'::regproc), 'REVIEW_PENDING', 'REVIEW_PENDING2'); end $d$;`, /applied state drift aif_w02_claim/],
+    [`grant execute on function public.aif_w02_review_enter(uuid, uuid) to authenticated;`, /applied state drift aif_w02_review_enter/],
+    [`revoke execute on function public.aif_w02_job_cancel(uuid, uuid) from service_role;`, /applied state drift aif_w02_job_cancel/],
+    [`alter table public.aif_followups drop constraint aif_followups_reason_check; alter table public.aif_followups add constraint aif_followups_reason_check check (reason is not null or reason is null);`, /applied state drift aif_followups_reason_check/],
+    [`create function public.aif_w02_review_extra() returns int language sql as 'select 1';`, /unexpected review functions/],
+    [`create function public.aif_w02_claim(p int) returns int language sql as 'select 1';`, /object count drift aif_w02_claim/],
+    [`delete from public.aif_w02_u4_overlay_backup where object_kind = 'new_function' and object_name = 'aif_w02_review_pass';`, /backup incomplete/],
+  ];
+  for (const [sql, re] of cases) {
+    const r = run(`begin;\n${sql}\n${ROLLBACK}\ncommit;`);
+    assert.equal(r.ok, false, sql); assert.match(errOf(r), re);
+  }
+  assert.equal(shape(), applied); assert.equal(defs(), appliedDefs);
+});
+
+// ── 일반 취소(A2 — job_cancel 덮어쓰기) ──
+test("일반 취소: 검수 중 취소도 아직 연결 없는 후속 줄을 같은 트랜잭션에서 denied(job_cancelled), 연결된 줄·허가 시도·그 비용 보존, 무전송 예약만 해제 / 비검수 취소도 같은 원자 닫기, 단계·예약 결과는 예전과 같음", SKIP, () => {
+  const m = newMember(), c = authorizedStep(m);
+  mint(c, m, readyAsset(m)); call("complete_step", `'${m}', '${c.step}', 1, ${c.tok}`);
+  const [, evVid] = eventsOf(c.job);
+  call("consume_outbox", `'${m}', '${evVid}'`);
+  const vid = stepOf(c.job, "vid");
+  call("claim", `'${m}', '${vid}', 'server', 60`);
+  call("review_enter", `'${m}', '${c.job}'`);
+  const x = call("job_cancel", `'${m}', '${c.job}'`);
+  assert.equal(x.changed, true); assert.equal(x.cancelled_steps, 1); assert.equal(x.released_entries, 1); assert.equal(x.kept_sent_steps, 1);
+  assert.equal(jobView(c.job), "img:completed,vid:cancelled|cap:denied:job_cancelled,vid:enqueued:-|pending");
+  assert.match(entry(vid), /^released:/); assert.match(entry(c.step), /^reserved:/);
+  const m2 = newMember(), d = authorizedStep(m2);
+  mint(d, m2, readyAsset(m2)); call("complete_step", `'${m2}', '${d.step}', 1, ${d.tok}`);
+  const y = call("job_cancel", `'${m2}', '${d.job}'`);
+  assert.deepEqual([y.changed, y.cancelled_steps, y.released_entries, y.kept_sent_steps], [true, 0, 0, 1]);
+  assert.equal(jobView(d.job), "img:completed|cap:denied:job_cancelled,vid:denied:job_cancelled|-");
+  assert.equal(call("job_cancel", `'${m2}', '${d.job}'`).changed, false);
+});
+
+test("반려 회귀: 반려가 job_cancel을 다시 불러도 후속 줄 사유는 review_rejected 그대로(취소 쪽 닫기 0건), 취소 결과·예약 해제 동작 동일", SKIP, () => {
+  const m = newMember(), c = authorizedStep(m);
+  mint(c, m, readyAsset(m)); call("complete_step", `'${m}', '${c.step}', 1, ${c.tok}`);
+  call("review_enter", `'${m}', '${c.job}'`);
+  const r = call("review_reject", `'${m}', '${c.job}'`);
+  assert.equal(r.denied_followups, 2);
+  assert.deepEqual([r.cancel.changed, r.cancel.cancelled_steps, r.cancel.released_entries, r.cancel.kept_sent_steps], [true, 0, 0, 1]);
+  assert.equal(jobView(c.job), "img:completed|cap:denied:review_rejected,vid:denied:review_rejected|rejected");
 });
 
 // ── 검수 대기: 새 claim·허가 거절, 토큰 무효, 허가된 시도는 그대로 ──
@@ -357,7 +421,41 @@ test("두 연결 반려↔완료: 반려 먼저 → 완료는 막힌 뒤 LATE_RE
   assert.equal(jobView(d.job), "img:completed|cap:denied:review_rejected,vid:denied:review_rejected|rejected");
 });
 
+test("두 연결 일반 취소↔통과: 취소 먼저 → 통과 JOB_CANCELLED·무변경 / 통과 먼저 → 취소가 그 뒤 정리(후속 줄 즉시 denied)", SKIP, async () => {
+  const m = newMember(), c = authorizedStep(m); mint(c, m, readyAsset(m));
+  call("complete_step", `'${m}', '${c.step}', 1, ${c.tok}`); call("review_enter", `'${m}', '${c.job}'`);
+  const r1 = await gatedRace({ aSql: `select public.aif_w02_job_cancel('${m}', '${c.job}');`, bSql: `select public.aif_w02_review_pass('${m}', '${c.job}');` });
+  assert.equal(firstJson(r1.b.out).code, "JOB_CANCELLED"); assert.equal(r1.final, r1.afterA);
+  assert.equal(jobView(c.job), "img:completed|cap:denied:job_cancelled,vid:denied:job_cancelled|pending");
+  const m2 = newMember(), d = authorizedStep(m2); mint(d, m2, readyAsset(m2));
+  call("complete_step", `'${m2}', '${d.step}', 1, ${d.tok}`); call("review_enter", `'${m2}', '${d.job}'`);
+  const r2 = await gatedRace({ aSql: `select public.aif_w02_review_pass('${m2}', '${d.job}');`, bSql: `select public.aif_w02_job_cancel('${m2}', '${d.job}');` });
+  assert.equal(firstJson(r2.a.out).enqueued, 2); assert.equal(firstJson(r2.b.out).changed, true);
+  assert.equal(jobView(d.job), "cap:cancelled,img:completed,vid:cancelled|cap:enqueued:-,vid:enqueued:-|-");
+});
+
+test("두 연결 일반 취소↔완료: 취소 먼저 → 완료 LATE_RESULT_DEFERRED(효과 0) / 완료 먼저 → 취소가 새 후속 줄을 같은 트랜잭션에서 denied(job_cancelled)", SKIP, async () => {
+  const m = newMember(), c = authorizedStep(m); mint(c, m, readyAsset(m));
+  const r1 = await gatedRace({ aSql: `select public.aif_w02_job_cancel('${m}', '${c.job}');`, bSql: `select public.aif_w02_complete_step('${m}', '${c.step}', 1, ${c.tok});` });
+  assert.equal(firstJson(r1.b.out).code, "LATE_RESULT_DEFERRED"); assert.equal(r1.final, r1.afterA);
+  assert.equal(jobView(c.job), "img:running|-|-");
+  const m2 = newMember(), d = authorizedStep(m2); mint(d, m2, readyAsset(m2));
+  const r2 = await gatedRace({ aSql: `select public.aif_w02_complete_step('${m2}', '${d.step}', 1, ${d.tok});`, bSql: `select public.aif_w02_job_cancel('${m2}', '${d.job}');` });
+  assert.equal(firstJson(r2.a.out).followups, 2); assert.equal(firstJson(r2.b.out).changed, true);
+  assert.equal(jobView(d.job), "img:completed|cap:denied:job_cancelled,vid:denied:job_cancelled|-");
+});
+
 // ── 공통 잠금 순서 실측 ──
+test("잠금 순서 — 일반 취소: 예산 상한에서 막히면 회원·작업·단계·후속 줄까지 잡음(후속 줄이 예산보다 먼저)", SKIP, async () => {
+  const m = newMember(), c = authorizedStep(m); mint(c, m, readyAsset(m));
+  call("complete_step", `'${m}', '${c.step}', 1, ${c.tok}`);
+  const f = lines(q(`select id from public.aif_followups where job_id = '${c.job}' order by id;`));
+  const p = await lockOrderProbe({ holdSql: `select 1 from public.aif_budget_limits where user_id = '${m}' for update;`, bSql: `select public.aif_w02_job_cancel('${m}', '${c.job}');`,
+    probes: [["member", "aif_member_exec_state", m], ["job", "aif_jobs", c.job], ["step", "aif_job_steps", c.step], ["followup", "aif_followups", f[0]]] });
+  assert.deepEqual(p.held, { member: true, job: true, step: true, followup: true });
+  assert.equal(firstJson(p.b.out).changed, true);
+});
+
 test("잠금 순서: 진입은 단계에서 막히면 회원·작업 잡음 / 통과는 후속 줄에서 막히면 회원·작업·단계 잡음 / 반려는 예산 상한에서 막히면 단계·후속 줄까지 잡음", SKIP, async () => {
   const m = newMember(), c = claimedStep(m);
   const p1 = await lockOrderProbe({ holdSql: `select 1 from public.aif_job_steps where id = '${c.step}' for update;`, bSql: `select public.aif_w02_review_enter('${m}', '${c.job}');`,
