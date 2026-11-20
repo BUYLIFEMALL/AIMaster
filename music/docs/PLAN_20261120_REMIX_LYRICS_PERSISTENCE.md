@@ -680,3 +680,25 @@ alter table public.music_track_remix_variants
 - 불확실 22종(null·undefined·빈 문자열·문자열·숫자·배열·빈 객체·status 없음·대문자 status·번호 없음/null/undefined/빈 문자열/공백/앞 공백/뒤 줄바꿈/중간 공백/제어 문자/숫자/배열/129자·status uncertain) 모두 흐름에서 영속 표시 유지·task_id/hop 그대로·DB 쓰기는 승격 1번뿐·연장 요청 1회(재요청 0).
 - 기존 계약 보존: 원본 accepted → 넘기기 1(extending), rejected → 완료 1. 일부러 망가뜨린 변형(거절 판정 뒤집기·문자열 확인 제거) 잡음. `id === id.trim()`은 `s` 검사와 겹쳐 시험으로 구별되지 않아 지움.
 - 시험 `music/tests/remixSaveFlow.test.mjs` 26→50, music 245+11, tsc 0, eslint 0, 두 파일에 제어 문자 0(셸 이스케이프로 NUL이 들어갔던 것을 스크립트 파일로 바로잡음). 실제 API·DB·운영·Lab·배포 0.
+
+## W4~W8 — 연결 없이 할 수 있는 단위와 순서 (2026-11-20, Master `msg_7accf414a53d`, Mac `msg_1c7ee0f7ee06` 153/153로 `defcc8de0` 수락)
+증거 수준: W1~W3·경계 정규화는 **모의 + 작성자 로컬 DB(7/7)** 까지. **실제 제공자(Suno 연장·record-info)·스토리지 업로드·콜백 도착은 미검증.** 아래는 이미 승인된 범위(새 미연결 파일·대역 시험, 실제 API·DB·유료·배포 0)에서 할 수 있는 것만이다. 이미 있는 시험(잠금·insert·흐름 50)은 다시 만들지 않고 새 단위에만 시험을 붙인다.
+
+| 순서 | 단위(새 미연결 파일) | 하는 일 | 새 시험만 | 연결 때 바꿀 곳(지금 안 함) |
+|---|---|---|---|---|
+| 1 | W5 핵심 `lib/remixCallbackCore.ts` | 웹훅·수동 공용 순서: 스냅샷 확인 → 잡기(새 토큰) → `requestRemixRecordInfo`(주입) → 진행 중이면 `release` / 제공자 실패면 `failFromLock` / 완료면 `runRemixSaveFlow`. 조회 예외·형식 이상은 해제(승격 전이므로) | 잡기 lost·rejected·uncertain에서 조회 0, 조회 3상태별 단계, 조회 예외 해제 1, 같은 알림 두 번(두 번째 잡기 0행) | 웹훅 `app/api/webhooks/suno/route.ts` 리믹스 부분 |
+| 2 | W6 화면 결과 매핑(같은 파일) | 핵심 결과 → 수동 화면 4종(saving·uncertain·failed·completed)과 웹훅 응답 값, `CALLER_OUTCOMES`와 같은 표 | 결과 종류 전수 매핑 1개 시험(표 대조) | `lib/actions/remix.ts` `syncRemixStatusAction` |
+| 3 | W4 연장 요청 어댑터 `lib/remixExtendRequest.ts` | 지금 `maybeAutoExtendRemix`의 요청 인자(제목·스타일·지시문·보컬·모델, `continueAt`)를 순수 함수로 + 제공자 응답을 **원본 그대로** 넘겨 경계 정규화가 판정(HTTP·code별 거절 근거는 문서로 확인된 것만, 나머지 불확실) | 인자 동일성(지금 코드와 같은 값), 응답 분류 표 | `remixSync.ts` `maybeAutoExtendRemix` 대체 |
+| 4 | 저장소 올리기 어댑터 `lib/remixPersist.ts` | `persist` 계약 구현: 토큰 경로에 **덮어쓰기 없이**(upsert 끔) 올리기, 같은 경로 이미 있으면 예외(흐름은 해제), 실패 시 임시 주소 유지 여부는 지금 `persistSunoAssetToStorage` 동작과 맞춤 | 덮어쓰기 거절·임시 주소 경로(가짜 저장소) | 흐름 `deps.persist` 연결 |
+| 5 | W7 표시 판정 `lib/remixDisplayState.ts` | 행 상태 → 카드 표시 종류(생성 중 / **저장 결과 확인 못 함**(`__rins__` 표시) / 실패 / 완료). 문구는 U2 기준 | 표시 종류 표 | `components/remix/RemixCard.tsx` 146~165 |
+| 6 | W8 호출부 대역 시험 묶음 | 1~5를 합친 끝단 대역(T1~T14 중 남은 것: 재알림·5분 뒤·하루 뒤 insert 0·연장 0, 곡 생성 경로 회귀는 기존 시험 그대로) | 끝단 시나리오만 | — |
+
+### 연결 없이는 못 하는 것(승인 필요)
+| 항목 | 이유 |
+|---|---|
+| 웹훅·수동 동기화·카드 실제 연결(W5~W7 제품 파일) | 제품 경로 변경 — 본 릴리스 단계 |
+| 공용 `claimSyncLock`이 `__rsync__:`·`__rins__:`를 잡지 않게(호환 릴리스) | 4표 공용 잠금 변경 + 빌드 |
+| **30일 정리에 리믹스 폴더 지우기 추가** | 확인 결과 `app/api/cron/cleanup/route.ts:119~130`은 결과 행이 가리키는 파일만 지우고 `{user}/remix/{remix}/` 폴더는 지우지 않는다(곡은 v1.33부터 폴더째). 토큰 경로 도입 뒤 늦은 처리가 남긴 파일은 지금 정리로는 사라지지 않음 → 연결 전에 함께 넣어야 함 |
+| DB 칸 3개, 실제 Suno 연장·record-info 실응답, 스토리지 실제 업로드, 콜백 도착 | 운영 쓰기·유료·실호출 |
+
+- 제안 순서: 1 → 2 → 3 → 4 → 5 → 6. 1·2가 웹훅·수동 공용 핵심이라 먼저. 각 단위 끝마다 고정 SHA·CX-QA-01 검수.
