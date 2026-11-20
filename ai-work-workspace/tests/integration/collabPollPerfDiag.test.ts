@@ -4,11 +4,15 @@
 // 평소 시험 묶음에서는 돌지 않는다: COLLAB_PERF=1 일 때만. 결과 줄은 화면과 COLLAB_PERF_OUT 파일(있으면)에 남긴다.
 // DB는 로컬 전용 fixture의 **실제 Postgres**(같은 PC, Supabase 연결 풀·네트워크 왕복 없음) — 호출 수는 운영과 같은 코드라 비교할 수 있지만
 // 시간은 운영보다 훨씬 짧게 나온다. 자료는 모두 합성 값이다. 계측은 importPerfDiag.test.ts와 같은 방식(DB 다리 함수 감싸기).
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, existsSync, rmSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { setupLocalDb } from '../setup-local-db.mjs';
 
 const stat = { on: false, calls: 0, ms: 0, by: new Map<string, { n: number; ms: number }>() };
+// A2(Master msg_adabfdbabc93): 협업 확인 처리기가 실제로 도는 동안의 질의(collab)와 그 밖(같은 프로세스의 가져오기 등)을 나눠 센다
+const split = { active: false, collab: { calls: 0, ms: 0 }, other: { calls: 0, ms: 0 }, start: 0, end: 0, importDone: false, post: { calls: 0, ms: 0, by: new Map<string, { n: number; ms: number }>() } };
 const shape = (sql: string) => sql.replace(/\s+/g, ' ').trim().replace(/\$\d+/g, '?').replace(/\((\?,? ?)+\)/g, '(?…)').slice(0, 70);
 vi.mock('../../src/litpage/server/pg/bridge.ts', async (orig) => {
   const real = (await orig()) as Record<string, any>;
@@ -21,6 +25,19 @@ vi.mock('../../src/litpage/server/pg/bridge.ts', async (orig) => {
       const d = performance.now() - t;
       stat.calls++;
       stat.ms += d;
+      const bucket = split.active ? split.collab : split.other;
+      bucket.calls++;
+      bucket.ms += d;
+      // 가져오기 응답이 끝난 뒤(협업 확인 밖)에 이어진 질의는 따로 문장 모양별로 센다
+      if (!split.active && split.importDone) {
+        split.post.calls++;
+        split.post.ms += d;
+        const pk = shape(String(a[0]));
+        const pe = split.post.by.get(pk) ?? { n: 0, ms: 0 };
+        pe.n++;
+        pe.ms += d;
+        split.post.by.set(pk, pe);
+      }
       const k = shape(String(a[0]));
       const e = stat.by.get(k) ?? { n: 0, ms: 0 };
       e.n++;
@@ -30,11 +47,34 @@ vi.mock('../../src/litpage/server/pg/bridge.ts', async (orig) => {
   };
   return { ...real, querySync: wrap(real.querySync), execSync: wrap(real.execSync) };
 });
+// 협업 확인 처리기가 실제로 시작·끝난 시각을 남긴다(제품 코드는 그대로, 시험에서만 감쌈)
+vi.mock('../../src/server/collabPoll.ts', async (orig) => {
+  const real = (await orig()) as Record<string, any>;
+  const inner = real.collabHandlers.collabPoll;
+  return {
+    ...real,
+    collabHandlers: {
+      ...real.collabHandlers,
+      collabPoll(ctx: unknown, input: unknown) {
+        split.start = performance.now();
+        split.active = true;
+        try {
+          return inner(ctx, input);
+        } finally {
+          split.active = false;
+          split.end = performance.now();
+        }
+      },
+    },
+  };
+});
 
 const ON = process.env.COLLAB_PERF === '1';
+/** 별도 프로세스 시험에서 가져오기만 하는 자식 프로세스 역할 — 부모가 만든 DB를 지우지 않는다 */
+const IMPORTER = process.env.COLLAB_PERF_ROLE === 'importer';
 const STANDALONE = Number(process.env.COLLAB_PERF_PAGES ?? 570);
 const ROWS = Number(process.env.COLLAB_PERF_ROWS ?? 1730);
-process.env.AWW_DATABASE_URL = await setupLocalDb({ reset: true });
+process.env.AWW_DATABASE_URL = await setupLocalDb({ reset: !IMPORTER });
 
 let runtime: typeof import('../../src/server/runtime');
 let db: typeof import('../../src/litpage/server/db.ts');
@@ -100,7 +140,32 @@ async function poll(label: string, lsn: number) {
   return { body: b, line };
 }
 
-describe.skipIf(!ON)('collabPoll 성능 진단(로컬 실제 PG)', () => {
+const OUT = (line: unknown) => {
+  const t = JSON.stringify(line);
+  console.log(t);
+  if (process.env.COLLAB_PERF_OUT) appendFileSync(process.env.COLLAB_PERF_OUT, `${t}\n`);
+};
+/** 이벤트 루프가 막힌 시간: 10ms마다 깨어나야 할 타이머가 얼마나 늦었는지 */
+function lagMonitor() {
+  let last = performance.now();
+  let max = 0;
+  let blocked = 0;
+  const id = setInterval(() => {
+    const now = performance.now();
+    const late = now - last - 10;
+    if (late > max) max = late;
+    if (late > 50) blocked += late;
+    last = now;
+  }, 10);
+  return () => {
+    clearInterval(id);
+    return { 최대지연ms: Math.round(max), 막힌합계ms: Math.round(blocked) };
+  };
+}
+const resetSplit = () => Object.assign(split, { active: false, collab: { calls: 0, ms: 0 }, other: { calls: 0, ms: 0 }, start: 0, end: 0, importDone: false, post: { calls: 0, ms: 0, by: new Map() } });
+const r0 = (n: number) => Math.round(n);
+
+describe.skipIf(!ON || IMPORTER)('collabPoll 성능 진단(로컬 실제 PG)', () => {
   beforeAll(async () => {
     runtime = await import('../../src/server/runtime');
     db = await import('../../src/litpage/server/db.ts');
@@ -155,5 +220,115 @@ describe.skipIf(!ON)('collabPoll 성능 진단(로컬 실제 PG)', () => {
     console.log(sum);
     if (process.env.COLLAB_PERF_OUT) appendFileSync(process.env.COLLAB_PERF_OUT, `${sum}\n`);
     expect(lsn).toBe(now);
+  }, 900_000);
+
+  /** 가져오기 시작 260ms 뒤 도착하도록 협업 확인(가져오기 전 lsn)을 예약하고, 예약·실제 시작·끝과 질의를 잰다 */
+  const DELAY = 260;
+  async function collabAt(planned: number, lsn: number) {
+    const fired = await new Promise<number>((res) => setTimeout(() => res(performance.now()), Math.max(0, planned - performance.now())));
+    const r = await runtime.runRpc('collabPoll', { pageId, lsn }, owner);
+    const done = performance.now();
+    return { r, planned, fired, start: split.start, end: split.end, done, collab: { ...split.collab } };
+  }
+  const caught = (lsn: number, b: any) => changesBetween(lsn, b.lsn);
+
+  it('같은 프로세스 중첩: 큰 가져오기 시작 260ms 뒤 협업 확인 — 이벤트 루프 대기와 DB 대기를 나눔, 끝나고 무부하 비교', async () => {
+    const before = maxLsn();
+    const buf = zip.writeZip(synthetic(STANDALONE, ROWS, 'P'));
+    const up = db.withRequestCache(() => files.storeFile('same.zip', buf, owner.id, spaceId, 'application/zip'));
+    resetSplit();
+    stat.calls = 0;
+    stat.ms = 0;
+    stat.by.clear();
+    stat.on = true;
+    const stopLag = lagMonitor();
+    const t0 = performance.now();
+    let importEnd = 0;
+    const pImport = runtime.runRpc('importFiles', { spaceId, parent: { kind: 'private' }, files: [{ name: 'same.zip', url: up.url }] }, owner).then((r) => { importEnd = performance.now(); split.importDone = true; return r; });
+    const pCollab = collabAt(t0 + DELAY, before);
+    const [imp, col] = await Promise.all([pImport, pCollab]);
+    const lag = stopLag();
+    stat.on = false;
+    expect(imp.status).toBe(200);
+    expect(col.r.status).toBe(200);
+    OUT({
+      측정: '같은프로세스-중첩', 가져오기ms: r0(importEnd - t0), 가져오기동기호출: split.other.calls, 가져오기DBms: r0(split.other.ms),
+      협업_예약시각ms: DELAY, 협업_타이머발화ms: r0(col.fired - t0), 협업_처리기시작ms: r0(col.start - t0), 협업_처리기끝ms: r0(col.end - t0), 협업_응답ms: r0(col.done - t0),
+      협업_이벤트루프대기ms: r0(col.start - col.planned), 협업_처리기안ms: r0(col.end - col.start), 협업_DB호출: col.collab.calls, 협업_DBms: r0(col.collab.ms),
+      협업_가져오기끝보다늦게시작: col.start >= importEnd, 협업_따라잡은변경: caught(before, col.r.body), 이벤트루프: lag,
+      가져오기응답뒤_협업전_동기호출: split.post.calls, 가져오기응답뒤_DBms: r0(split.post.ms),
+      가져오기응답뒤_문장상위: [...split.post.by.entries()].sort((a, z) => z[1].n - a[1].n).slice(0, 8).map(([k, v]) => ({ 문장: k, 횟수: v.n, ms: r0(v.ms) })),
+    });
+    resetSplit();
+    stat.on = true;
+    const base = await collabAt(performance.now(), before);
+    stat.on = false;
+    OUT({ 측정: '같은프로세스-무부하(같은 자료, 끝난 뒤)', 협업_이벤트루프대기ms: r0(base.start - base.planned), 협업_처리기안ms: r0(base.end - base.start), 협업_DB호출: base.collab.calls, 협업_DBms: r0(base.collab.ms), 협업_따라잡은변경: caught(before, base.r.body) });
+  }, 900_000);
+
+  it('별도 프로세스 중첩: 다른 프로세스가 큰 가져오기를 하는 동안 협업 확인 — 이벤트 루프는 따로, DB만 공유', async () => {
+    const before = maxLsn();
+    const mark = resolve(process.env.COLLAB_PERF_MARK_DIR ?? process.cwd(), `collab-perf-mark-${Date.now()}`);
+    rmSync(mark, { force: true });
+    const cli = ['node_modules/vitest/vitest.mjs', '../node_modules/vitest/vitest.mjs'].map((r) => resolve(process.cwd(), r)).find((f) => existsSync(f))!;
+    const cfg = ['tests/vitest.config.mjs', 'vitest.config.mjs'].map((r) => resolve(process.cwd(), r)).find((f) => existsSync(f))!;
+    const child = spawn(process.execPath, [cli, 'run', '--config', cfg, 'integration/collabPollPerfDiag.test.ts'], {
+      env: { ...process.env, COLLAB_PERF: '1', COLLAB_PERF_ROLE: 'importer', COLLAB_PERF_SPACE: spaceId, COLLAB_PERF_MARK: mark, COLLAB_PERF_OWNER: JSON.stringify(owner) },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let childOut = '';
+    child.stdout.on('data', (d) => { childOut += d; });
+    child.stderr.on('data', (d) => { childOut += d; });
+    const exited = new Promise<number>((res) => child.on('exit', (c) => res(c ?? -1)));
+    // 자식이 가져오기를 막 시작했다는 표시를 기다린다
+    const waitStart = performance.now();
+    while (!existsSync(mark)) {
+      if (performance.now() - waitStart > 180_000) throw new Error('자식 프로세스가 시작하지 않음');
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    const t0 = performance.now();
+    resetSplit();
+    stat.on = true;
+    const stopLag = lagMonitor();
+    const col = await collabAt(t0 + DELAY, before);
+    const lag = stopLag();
+    stat.on = false;
+    const code = await exited;
+    rmSync(mark, { force: true });
+    expect(code, childOut.slice(-1500)).toBe(0);
+    OUT({
+      측정: '별도프로세스-중첩', 협업_예약시각ms: DELAY, 협업_이벤트루프대기ms: r0(col.start - col.planned), 협업_처리기안ms: r0(col.end - col.start),
+      협업_DB호출: col.collab.calls, 협업_DBms: r0(col.collab.ms), 협업_따라잡은변경: caught(before, col.r.body), 이벤트루프: lag,
+      비고: '가져오기 결과 줄(측정=별도프로세스-가져오기)은 자식 프로세스가 같은 파일에 남김',
+    });
+    resetSplit();
+    stat.on = true;
+    const base = await collabAt(performance.now(), before);
+    stat.on = false;
+    OUT({ 측정: '별도프로세스-무부하(같은 자료, 끝난 뒤)', 협업_처리기안ms: r0(base.end - base.start), 협업_DB호출: base.collab.calls, 협업_DBms: r0(base.collab.ms), 협업_따라잡은변경: caught(before, base.r.body) });
+  }, 900_000);
+});
+
+// 별도 프로세스 시험의 자식: 부모가 만든 공간에 큰 가져오기 하나만 하고 그 동기 질의 수·시간을 남긴다
+describe.skipIf(!ON || !IMPORTER)('collabPoll 진단 — 별도 프로세스 가져오기 역할', () => {
+  it('큰 가져오기', async () => {
+    runtime = await import('../../src/server/runtime');
+    db = await import('../../src/litpage/server/db.ts');
+    files = await import('../../src/litpage/server/content/files.ts');
+    zip = await import('../../src/litpage/server/content/zip.ts');
+    const who = JSON.parse(process.env.COLLAB_PERF_OWNER!) as typeof owner;
+    spaceId = process.env.COLLAB_PERF_SPACE!;
+    await runtime.runRpc('loadAccountData', {}, who);
+    const buf = zip.writeZip(synthetic(STANDALONE, ROWS, 'X'));
+    const up = db.withRequestCache(() => files.storeFile('other.zip', buf, who.id, spaceId, 'application/zip'));
+    resetSplit();
+    stat.on = true;
+    appendFileSync(process.env.COLLAB_PERF_MARK!, 'start');
+    const t0 = performance.now();
+    const r = await runtime.runRpc('importFiles', { spaceId, parent: { kind: 'private' }, files: [{ name: 'other.zip', url: up.url }] }, who);
+    const ms = performance.now() - t0;
+    stat.on = false;
+    expect(r.status).toBe(200);
+    OUT({ 측정: '별도프로세스-가져오기', 가져오기ms: r0(ms), 가져오기동기호출: split.other.calls, 가져오기DBms: r0(split.other.ms) });
   }, 900_000);
 });
