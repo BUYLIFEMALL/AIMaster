@@ -12,6 +12,7 @@ import { DEFAULT_TEMPLATE, FOOD_FIELDS, SAMPLE_HEADERS, SAMPLE_ROWS, type LabelT
 import { ACCEPT_SHEETS, parsePasted, readSheetBytes, sampleWorkbook, type SheetData } from "@/lib/sheet";
 import { loadLocal, saveBlob, saveLocal } from "@/lib/download";
 import { decodeImport } from "@/lib/shopFlow";
+import { previewScale, nextZoomStep, zoomLabel, ZOOM_STEPS } from "@/lib/label/zoom";
 
 const STORE_KEY = "sld-label-v1";
 const SAVED_KEY = "sld-label-saved-v1";
@@ -118,7 +119,9 @@ export default function LabelTool() {
   const [previewPage, setPreviewPage] = useState(0);
   const [mounted, setMounted] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0.5);
+  const [fitScale, setFitScale] = useState(0.5); // 화면 폭에 맞춘 배율
+  const [zoomStep, setZoomStep] = useState(0); // 0 = 맞춤(미리보기 전용, 인쇄와 무관)
+  const scale = previewScale(fitScale, zoomStep);
 
   const [imported, setImported] = useState<string | null>(null);
   const [savedList, setSavedList] = useState<SavedLabel[]>([]);
@@ -155,7 +158,7 @@ export default function LabelTool() {
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setScale(Math.min(1, el.clientWidth / (210 * MM_PX))));
+    const ro = new ResizeObserver(() => setFitScale(Math.min(1, el.clientWidth / (210 * MM_PX))));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -485,12 +488,17 @@ export default function LabelTool() {
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-extrabold text-slate-900">미리보기 {pages.length ? `${page + 1} / ${pages.length}장` : ""}</p>
               <div className="flex gap-1.5">
+                <span className="mr-1 inline-flex items-center gap-1" role="group" aria-label="미리보기 확대·축소">
+                  <button type="button" className="slw-btn" aria-label="축소" disabled={zoomStep <= 0} onClick={() => setZoomStep((z) => nextZoomStep(z, -1))}>−</button>
+                  <button type="button" className="slw-btn min-w-[3.5rem]" title="화면 폭에 맞추기" disabled={zoomStep === 0} onClick={() => setZoomStep(0)}>{zoomLabel(zoomStep)}</button>
+                  <button type="button" className="slw-btn" aria-label="확대" disabled={zoomStep >= ZOOM_STEPS.length - 1} onClick={() => setZoomStep((z) => nextZoomStep(z, 1))}>+</button>
+                </span>
                 <button type="button" className="slw-btn" disabled={page <= 0} onClick={() => setPreviewPage(page - 1)}>이전</button>
                 <button type="button" className="slw-btn" disabled={page >= pages.length - 1} onClick={() => setPreviewPage(page + 1)}>다음</button>
               </div>
             </div>
             <p className="mb-2 text-[12px] text-slate-600">빗금 칸은 건너뜁니다. 미리보기의 칸을 누르면 그 칸부터 인쇄를 시작합니다.</p>
-            <div ref={wrapRef} className="w-full overflow-hidden rounded-lg bg-slate-200 p-0">
+            <div ref={wrapRef} className={`w-full rounded-lg bg-slate-200 p-0 ${zoomStep > 0 ? "max-h-[75vh] overflow-auto" : "overflow-hidden"}`} style={{ scrollbarGutter: "stable" }}>
               <div style={{ width: 210 * MM_PX * scale, height: 297 * MM_PX * scale }}>
                 <div style={{ transform: `scale(${scale})`, transformOrigin: "top left", width: "210mm", boxShadow: "0 2px 10px rgba(0,0,0,.15)" }}>
                   <LabelPage
