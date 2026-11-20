@@ -21,8 +21,12 @@ const SAVE_FAILED = "카카오 연결 정보를 저장하지 못했어요. 잠�
 // 임의 문구를 넣을 수 있고(설정 화면에 그대로 뜸), 토큰 오류 원문은 영어·내부 표현이라 회원이 할 일을 모른다. 정해 둔 한국어 안내만 쓴다.
 const CONSENT_CANCELLED = "카카오 동의가 취소됐어요.";
 const AUTH_INCOMPLETE = "카카오 연결이 끝나지 않았어요. 「카카오 연결하기」를 다시 눌러 주세요.";
+const PROFILE_FAILED = "카카오 계정 정보를 읽지 못했어요.";
+// 예상하지 못한 예외(네트워크 끊김·시간 초과 등) — 원문(e.message)은 화면·로그로 보내지 않고 이 안내만(2026-11-21 Master msg_6af44322c0a2)
+const UNEXPECTED = "카카오 연결 중 문제가 생겼어요. 잠시 뒤 「카카오 연결하기」를 다시 눌러 주세요.";
 const TOKEN_ERRORS: Record<string, string> = {
   KOE006: "카카오 개발자 콘솔의 리다이렉트 URI가 이 프로그램 주소와 달라요. 연동 매뉴얼의 주소를 그대로 등록한 뒤 다시 연결해 주세요.",
+  KOE303: "카카오 토큰 요청의 리다이렉트 URI가 로그인 때와 달라요. 개발자 콘솔에 연동 매뉴얼의 주소를 그대로 등록한 뒤 다시 연결해 주세요.",
   KOE010: "카카오 Client Secret이 맞지 않아요. 개발자 콘솔 값과 같게 다시 저장하거나, 콘솔에서 Client Secret을 쓰지 않으면 비워 둔 뒤 다시 연결해 주세요.",
   KOE101: "카카오 REST API 키가 맞지 않아요. 개발자 콘솔의 REST API 키를 다시 저장한 뒤 연결해 주세요.",
   KOE320: "연결 확인 코드가 만료됐거나 이미 쓰였어요. 「카카오 연결하기」를 다시 눌러 주세요.",
@@ -76,7 +80,7 @@ export async function GET(request: NextRequest) {
 
     const meRes = await fetch("https://kapi.kakao.com/v2/user/me", { headers: { Authorization: `Bearer ${tok.access_token}` } });
     const me = (await meRes.json().catch(() => ({}))) as { id?: number; properties?: { nickname?: string } };
-    if (!meRes.ok || !me.id) throw new Error("카카오 계정 정보를 읽지 못했어요.");
+    if (!meRes.ok || !me.id) return back("kakao_error=" + encodeURIComponent(PROFILE_FAILED));
 
     // 이번에 받은 권한만 적는다(공용 규칙) — 「카카오톡 메시지 전송」에 동의하지 않았으면 talk_message가 빠져 카톡 받기가 「다시 연결」로 보인다
     const granted = (tok.scope || KAKAO_SCOPES.join(" ")).split(/[\s,]+/).filter(Boolean);
@@ -104,6 +108,7 @@ export async function GET(request: NextRequest) {
     if (!granted.includes("talk_message")) return back("kakao_error=" + encodeURIComponent("「카카오톡 메시지 전송」 동의가 빠졌어요. 카카오 개발자 동의항목에서 켠 뒤 다시 연결해 주세요."));
     return back("kakao=connected");
   } catch (e) {
-    return back("kakao_error=" + encodeURIComponent(e instanceof Error ? e.message : "카카오 연결에 실패했어요."));
+    console.error("카카오 연결 처리 중 예외:", e instanceof Error ? e.name : typeof e); // 종류 이름만 — 원문 메시지는 남기지 않음
+    return back("kakao_error=" + encodeURIComponent(UNEXPECTED));
   }
 }
