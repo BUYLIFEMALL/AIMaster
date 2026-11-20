@@ -499,7 +499,7 @@ export default function LabelTool() {
             </div>
             <p className="mb-2 text-[12px] text-slate-600">빗금 칸은 건너뜁니다. 미리보기의 칸을 누르면 그 칸부터 인쇄를 시작합니다.</p>
             <div ref={wrapRef} className={`w-full rounded-lg bg-slate-200 p-0 ${zoomStep > 0 ? "max-h-[75vh] overflow-auto" : "overflow-hidden"}`} style={{ scrollbarGutter: "stable" }}>
-              <div style={{ width: 210 * MM_PX * scale, height: 297 * MM_PX * scale }}>
+              <div style={{ width: 210 * MM_PX * scale, height: 297 * MM_PX * scale, overflow: "hidden" }}>{/* 배율 적용 크기로 자리 제한 — transform 은 자리를 줄이지 않아 원본 종이 크기가 스크롤 범위에 남는 것을 막음 */}
                 <div style={{ transform: `scale(${scale})`, transformOrigin: "top left", width: "210mm", boxShadow: "0 2px 10px rgba(0,0,0,.15)" }}>
                   <LabelPage
                     sheet={sheet}
