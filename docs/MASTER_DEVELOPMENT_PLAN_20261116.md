@@ -950,6 +950,7 @@ Master 마지막 실제 점검: 2026-11-21 06:32:18 KST · SNS S4 A2·Workspace 
 - 06:45 Workspace UI A2 fe8c03875 접수 msg_d51b384a7e1c. 후보 6파일, 작성자 국소 51/51·tsc. 같은 공간 최신 설정 재조회·확인 불가 차단 및 업로드 전 단일 CSV 검수 대기. 서버·운영 미실행.
 - 06:46 Workspace UI A2 Mac 검수 전달 msg_6869af26493d·착수 msg_b17c7b4e10b1.
 - 06:48 Workspace UI A2 Mac msg_513b880665d5. 정상 대상 전환·업로드 전 확인 통과, 응답 누락 때 미확인 캐시를 쓰는 P2를 Node 대역으로 확인. 모델 17/17, Mac jsdom native binding 차단. 같은 담당 A3 직접 응답 대조, 운영 검증 없음.
+- 06:49 Workspace 기존 담당에게 UI A3 직접 응답 검증 및 캐시 누락 회귀 전달 msg_bedc2d470995. 수락 대기.
 
 ### 11-21 04:00 정기 점검 · 04:02:51 KST
 
