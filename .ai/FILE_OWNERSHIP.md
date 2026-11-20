@@ -705,3 +705,4 @@ MOV-SHOTS-IG-CONFIG-ID CC-MOVIE-01: 주인님 채팅 승인 「진행해」, Mas
 MOV-SHOTS-IG-CONFIG-ID A2 CC-MOVIE-01: Master msg_c2089e128876(맥 msg_7bfadfa95f2b). 추가 범위 shots/src/lib/actions/settings.ts·src/components/candidates/PostingSection.tsx·src/components/settings/InstagramConnectNotice.tsx(새)·settings page, docs/PLAN_20261120_OAUTH_STATE.md(설계만). 빌드 재실행·배포 없음.
 MOV-SHOTS-IG-CONFIG-ID A3 CC-MOVIE-01: Master msg_0fde6549abd5(맥 msg_e77ef008442e). 추가 shots/src/lib/instagram/memberAccount.ts(기록 한 줄). 빌드·DB·배포 없음.
 MOV-SHOTS-YT-SAVE-LOG CC-MOVIE-01: 주인님 「다음 작업 진행해」, Master 알림 msg_37a4576a9ce5(후보 2). shots/src/lib/youtube/memberAccount.ts(기록 한 줄)·tests/igConnect.test.mjs·docs/IMPROVEMENTS.md. 빌드·DB·배포 없음.
+MOV-SHOTS-YT-SAVE-LOG CC-MOVIE-01 해제: 9f0bfc7f5 정적 수락(Master msg_db81052a1c4e), v1.52 다음 묶음 대기로 PENDING_DEPLOYS 기록.
