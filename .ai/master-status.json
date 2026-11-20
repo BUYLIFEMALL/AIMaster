@@ -6995,12 +6995,13 @@
         "CC-WORKSPACE-01에 WS-IDLE-SNAPSHOT-DESIGN A2/P9/배정2 문서 한 파일 보완 전달 msg_39bf2cac299b. 수락·착수·수정 SHA 대기. CX-QA-01 수정판 재검수 후 Master 판정.",
         "18:37 Workspace A2 회신 msg_88fbf184c9b3. 문서 3640b6e0c 한 파일과 점유 해제 34d379589 확인. Mac 재검수 A2/P9/배정2 msg_c7dd6b8f1a7f 전달, msg_361dce0fad9c 수락·착수. 운영 504 인과 및 설계 최종 판정 대기.",
         "18:39 Mac A2 독립 재검수 msg_79f1d2aa9fbb. FIFO·2만 경고·쪽 사이 200ms/50회 시도는 문서 범위 수락. 동일 틱 재시도, created_time 6시간 경계, 첫 성공 조회 복구, 반복 재시작과 첫 주기 비용은 보완 필요. CC-WORKSPACE-01 A3/P9/배정3 문서 보완 msg_65c118d0670a 전달. 수락·착수·수정 SHA 대기.",
-        "18:42 Workspace A3 문서 0ae918601·점유 해제 68c764237 확인(msg_3138a7e02ec2). Mac 독립 재검수 A3/P9/배정3 msg_5f7df6203627 전달·msg_046a3bdf4020 수락/착수. 같은 주기 재시도 금지, created_time 6시간 경계, 첫 성공 복구와 부하 계측의 인수 조건 대조 중."
+        "18:42 Workspace A3 문서 0ae918601·점유 해제 68c764237 확인(msg_3138a7e02ec2). Mac 독립 재검수 A3/P9/배정3 msg_5f7df6203627 전달·msg_046a3bdf4020 수락/착수. 같은 주기 재시도 금지, created_time 6시간 경계, 첫 성공 복구와 부하 계측의 인수 조건 대조 중.",
+        "18:43 Mac A3 독립 재검수 msg_4993edb7452b. 6시간 경계·실패 뒤 복구·계측 수락. FIFO 자기 자신 포함, 빈 큐 복구 등록 틱 쓰기 0, 200ms 첫 쪽 예외의 절단점 적용은 필수 정합 수정. Workspace A4/P9/배정4 한 파일 보완 msg_218c9634f894 전달, 수락·고정 SHA 대기."
       ],
-      "judgment": "Workspace A3 보완 접수, Mac 독립 검수 착수. 구현·운영 실행 없음.",
-      "nextAction": "Mac A3 회신 뒤 필수 결함 여부와 1단계 구현 착수 조건을 판정. 다른 운영·실화면 선행조건은 기존 순번 적용.",
+      "judgment": "Workspace A3 독립 검수의 경계·복구·계측 수락. A4 정합 보완 반환.",
+      "nextAction": "Workspace A4 고정 SHA 수신 뒤 Mac 델타 재검수. 이후 1단계 구현 착수 조건 판정.",
       "unverified": [
-        "설계 A3 독립 판정·운영 504 인과·Controller의 실시간 역할별 상태·0077 원자성·각 실화면과 운영 후속."
+        "설계 A4 수락·고정 SHA·재검수·운영 504 인과·Controller의 실시간 역할별 상태·0077 원자성·각 실화면과 운영 후속."
       ]
     },
     "notifications": [
