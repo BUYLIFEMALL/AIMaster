@@ -134,12 +134,12 @@
     {
       "task_id": "AIF-20261118-W02",
       "owner": "CC-SNS-01",
-      "status": "running",
-      "delivery": "acknowledged",
+      "status": "reviewing",
+      "delivery": "u5b1_a2_received",
       "title": "AI Influencer W02 작업 원장·멱등·예산·공급자 계약",
-      "next": "U5b-1 9736a39f4 Mac 정적 msg_da96007b2c0d P2 네 건. 잠금 뒤 청구 귀속, 기존 원장 우선 및 행 잠금, 변경 전달의 대조 근거, U4 적용 전제 보완 A2 msg_4f90c428ad11 전달·착수 msg_d5028b846953. 실제 청구·공급자·제품·운영 대기.",
-      "evidence": "CMD-20261120-021 / msg_e4a421c75897 / msg_d548364617e9 / msg_4c5f8d113b69 / msg_efea15ab3414 / msg_510994f44712 / msg_1193d697cb36 / msg_8140812447b4 / msg_a44df45a1ce2 / msg_c6033926fb7c / msg_791600a368cc / msg_f473893d2825 / msg_57e629203c27 / msg_c3836fa36e48 / msg_3e36fa0f1b40 / msg_e1a9171061c8 / msg_0b524b22fad9 / msg_3f0c55dcda88 / msg_446bdb0e95df",
-      "sha": "6d447e1e2",
+      "next": "U5b-1 A2 158979e76 독립 재검수. U7 신뢰 발행자 사전 조사 접수. 등록부·결합 잠금·불변 키의 W00 정합은 U5b-1 검수와 경계를 확인한 뒤 별도 배정.",
+      "evidence": "CMD-20261120-021 / msg_e4a421c75897 / msg_d548364617e9 / msg_4c5f8d113b69 / msg_efea15ab3414 / msg_510994f44712 / msg_1193d697cb36 / msg_8140812447b4 / msg_a44df45a1ce2 / msg_c6033926fb7c / msg_791600a368cc / msg_f473893d2825 / msg_57e629203c27 / msg_c3836fa36e48 / msg_3e36fa0f1b40 / msg_e1a9171061c8 / msg_0b524b22fad9 / msg_3f0c55dcda88 / msg_446bdb0e95df / msg_b641784d0ffd / 158979e76 / msg_31cc977b0032",
+      "sha": "158979e76",
       "reviewer": "CX-QA-01",
       "scopeRef": "docs/analysis-ai-influencer-20261118/W00_BASELINE.md",
       "lastReviewedAt": "2026-11-20T14:18:05Z"
@@ -6782,9 +6782,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "원스톱 상품 영상 주소 반환 연동",
       "status": "reviewing",
-      "delivery": "contract_a6_accepted_receiver_alignment_pending",
-      "next": "A6 계약 문서 수락. 기존 CC-ECOM-01 수신 후보와 문구·인수 기준 차이만 대조한 뒤 후속 조정. 실제 YouTube·운영 DB 적용 별도.",
-      "evidence": "msg_e5c9829ff031 / msg_f0e3a2708f43 / msg_0db800a4014d / msg_7cde041b1eaf / msg_1dff6cf6e442 / msg_a998e623f248 / d0c987547 / msg_c797653ca52b / msg_d8e495672e3b / msg_d0ee127209a9 / msg_2dc3dbedbb64 / msg_3d2394497fee / b3ef840eb / Master A6 diff / msg_17860ae8633f",
+      "delivery": "receiver_alignment_received",
+      "next": "ECOM A2 cb8e2230e 저장 경계 확인. 원스톱 정상 업로드 기록은 예약이면 private로 저장. 지원 POST 재조회, 제목 100자 거절, 확인/목록 UI와 인수 시험 공백을 다음 로컬 범위로 조율. 운영 교차 앱 읽기 조건 대기.",
+      "evidence": "msg_e5c9829ff031 / msg_f0e3a2708f43 / msg_0db800a4014d / msg_7cde041b1eaf / msg_1dff6cf6e442 / msg_a998e623f248 / d0c987547 / msg_c797653ca52b / msg_d8e495672e3b / msg_d0ee127209a9 / msg_2dc3dbedbb64 / msg_3d2394497fee / b3ef840eb / Master A6 diff / msg_17860ae8633f / msg_bfbbfb38f712 / cb8e2230e / browserUpload.ts:64",
       "sha": "b3ef840eb"
     },
     {
