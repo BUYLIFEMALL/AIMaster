@@ -738,3 +738,4 @@ ECOM-ROLE-FILE-REFRESH CC-ECOM-01: Master msg_27044c12e014 착수 보고(지시 
 ECOM-ROLE-FILE-REFRESH CC-ECOM-01 해제: b89f6671e(docs/roles/ecommerce-image.md만).
 ECOM-LABEL-REORDER-RECORD CC-ECOM-01: Master msg_4015f14e770d. docs/PENDING_DEPLOYS.md 한 줄·seller-label-docs/AGENTS.md 한 줄만. 코드·빌드·배포·push 없음.
 ECOM-LABEL-REORDER-RECORD CC-ECOM-01 해제: PENDING_DEPLOYS b38ee7485·seller-label-docs/AGENTS 5c8ce39f1.
+B2B-M3-R3-ASSEMBLE CC-B2B-BACK-01: Master msg_65899ba10e06(착수 통보 msg_9586e75b69bf). 기준 6ee62798f. mall-builder/src/lib/mallPhotoApply.ts(expectedStoreId)·mallPhotoApplyRoute.ts(Origin 모양 선검사·trustedOrigins await·storeId)·새 src/lib/mallPhotoApplyAssemble.ts·새 tests/mallPhotoApplyAssemble.test.mjs·tests/mallPhotoApplyRoute.test.mjs(소스 계약 정규식 1줄)·docs/PLAN_20261119_MAKER_M2_PROPOSALS.md(20절 기록)만. 활성 route.ts·sharp·환경변수·DB·Lab·빌드·배포·Sub 시험 0. 검수 CX-QA-01.
