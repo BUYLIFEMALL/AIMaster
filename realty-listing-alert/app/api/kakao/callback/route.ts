@@ -12,6 +12,8 @@ export const fetchCache = "force-no-store";
 // ① 로그인 회원 ② state = 쿠키 = 그 회원 ③ 프로그램 이용 권한 ④ 회원 본인 REST 키로 토큰 교환 ⑤ 공용 연결 계정(member_platform_accounts kakao)에 저장
 // — 「카카오 자동화」도 같은 앱이면 이 연결을 그대로 쓴다. 토큰은 서버에만, 화면으로 보내지 않는다.
 const BACK = "https://realty-listing-alert.buylife.xyz/settings"; // 2026-10-25 연동은 설정 화면으로 모음
+// 2026-11-21: 연결 계정 저장 실패는 고정 안내만 — DB 오류 원문(표·칸·값이 섞일 수 있음)을 주소·화면으로 보내지 않는다(Master msg_1d2544655d4d).
+const SAVE_FAILED = "카카오 연결 정보를 저장하지 못했어요. 잠시 뒤 「카카오 연결하기」를 다시 눌러 주세요.";
 
 function back(q: string) {
   const res = NextResponse.redirect(`${BACK}?${q}#kakao-card`);
@@ -71,7 +73,7 @@ export async function GET(request: NextRequest) {
       appRef: restApiKey,
       connectedVia: PROGRAM_SLUG,
     });
-    if (error) throw new Error(`저장 실패: ${error}`);
+    if (error) return back("kakao_error=" + encodeURIComponent(SAVE_FAILED));
     if (!granted.includes("talk_message")) return back("kakao_error=" + encodeURIComponent("「카카오톡 메시지 전송」 동의가 빠졌어요. 카카오 개발자 동의항목에서 켠 뒤 다시 연결해 주세요."));
     return back("kakao=connected");
   } catch (e) {
