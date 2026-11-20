@@ -609,3 +609,4 @@ alter table public.music_track_remix_variants
 - 코드 변경: `music/lib/remixSaveLockDb.ts`(`acquirableFilter` 제거 → `acquireAttempts`·AND 조건, 1행이면 즉시 성공·거절/미확정이면 그 자리에서 멈춤·모두 0행이면 lost), 주석. 단위 시험·대역 갱신(잡기 시도 순서·멈춤 조건·패턴 고정, 메모리 판정 일치 시험을 시도 평가로).
 - 실측 시험 `music/tests/integration/remixPostgrest.integration.mjs`(기본 `npm test` 제외, 컨테이너·환경변수 필요) 7/7, 구성 `music/tests/integration/remix-postgrest-setup.sql`, 증거 `music/docs/evidence/remix-postgrest-local-20261120.json`(원본 status·code·문구)·`.txt`.
 - 남는 한계: 운영 Supabase의 PostgREST 버전은 미확인 — v12.2.3에서의 결과이며, 갱신+or 실패가 다른 버전에서도 같은지는 B(Lab)에서만 확인 가능. 새 방식(AND 조건)은 버전과 무관하게 쓰는 기본 필터라 위험이 낮다.
+- 재현: music 폴더에서 `node scripts/remix-postgrest-local.mjs [--evidence <파일>]` — 고유 이름 자원만 만들고 끝나면(실패해도) 정리, 같은 이름이 있으면 시작하지 않음, postgrest 이미지는 고정 digest 확인·이 실행이 받은 경우에만 삭제, 비밀값은 실행마다 임시 생성. `--keep`(남겨 두고 조사)·`--cleanup`(남은 자원 정리). 2026-11-20 실행 7/7, 컨테이너 수 6→6.

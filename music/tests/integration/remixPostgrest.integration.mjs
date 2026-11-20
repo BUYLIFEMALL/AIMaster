@@ -1,4 +1,5 @@
 // 리믹스 저장 잠금·저장 — 로컬 Docker PostgREST v12.2.3 실측(2026-11-20 Master msg_358de7c6a66b). 기본 npm test에 포함하지 않는다.
+// 한 명령 재현: music 폴더에서 `node scripts/remix-postgrest-local.mjs`(띄우기·구성·이 시험·정리까지).
 // 실행 전제: 컨테이너 ccmusic-remix-pg·ccmusic-remix-rest(127.0.0.1:54399), 구성 tests/integration/remix-postgrest-setup.sql,
 // 환경변수 PGIT_SECRETS = 로컬 비밀값 JSON 경로(저장소 밖). 운영·Lab 접속 없음. 결과 원본(status·code)은 PGIT_EVIDENCE 경로에 JSON으로 남긴다.
 import test from "node:test";
