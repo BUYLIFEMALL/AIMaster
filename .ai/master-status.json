@@ -25,15 +25,15 @@
       "task_id": "WS-IDLE-SNAPSHOT-STAGE1-LAP",
       "parent_task_id": "WS-IDLE-SNAPSHOT-STAGE1",
       "owner": "CC-WORKSPACE-01",
-      "status": "queued",
-      "delivery": "delivered",
+      "status": "running",
+      "delivery": "acknowledged",
       "title": "Workspace 스냅숏 첫 평가 구간 격리 관측",
-      "next": "격리 로컬 PG에서 최초 대기 건 첫 평가 1회, 25분 상한. 수락·결과 대기. 운영 별도.",
-      "evidence": "msg_a0c529c33d94",
-      "sha": null,
+      "next": "격리 PG 단일 관측 실행 중. 최초 평가 완료 또는 25분 상한 뒤 결과·검수. 운영 별도.",
+      "evidence": "msg_a0c529c33d94 / e973331f2 / 63abb0182",
+      "sha": "63abb0182",
       "reviewer": "CX-QA-01",
       "scopeRef": ".ai/FILE_OWNERSHIP.md",
-      "lastReviewedAt": "2026-11-20T10:27:07.216Z"
+      "lastReviewedAt": "2026-11-20T10:29:28.407Z"
     },
     {
       "task_id": "IMG-P0-Q8-EVIDENCE-NOTE",
