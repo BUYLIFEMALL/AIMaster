@@ -99,7 +99,7 @@ Google 애드센스에서 제공하는 인증 스크립트 코드:
      crossorigin="anonymous"></script>
 ```
 - **Next.js App Router 삽입 위치**:
-  - 파일: [`app/layout.tsx`](file:///D:/Antigravity/AIMaster/app/layout.tsx)
+  - 파일: [`app/layout.tsx`](../app/layout.tsx)
   - `next/script`의 `Script` 컴포넌트를 사용하여 `<head>` 영역 또는 RootLayout 내부에 삽입:
 ```tsx
 import Script from "next/script";

@@ -16,7 +16,7 @@ variables:
 > 바로 실현 가능한 자동화 아이디어와 우선순위 로드맵으로 정리했다. 새 서브프로젝트를 시작할 때
 > 이 문서를 먼저 확인하고, 이 중 하나를 골라서 착수한다.
 >
-> 💡 **에이전트 기술 검수 & 시너지 확장 지침**: [naver-kakao-automation-review.plan.md](file:///d:/Claude%20Code/AIMaster/docs/01-plan/features/naver-kakao-automation-review.plan.md) (개발 착수 전 필독)
+> 💡 **에이전트 기술 검수 & 시너지 확장 지침**: [naver-kakao-automation-review.plan.md](naver-kakao-automation-review.plan.md) (개발 착수 전 필독)
 >
 > **Project**: ai-master
 > **Author**: buylifemall@gmail.com

@@ -9,7 +9,7 @@
 
 ## 1. 주요 작업 및 개편 내역
 
-### 🚀 1. 듀얼 트랙(Dual Track) 가이드북 체계 구축 ([`GuideHub.tsx`](file:///D:/Antigravity/AIMaster/components/guides/GuideHub.tsx))
+### 🚀 1. 듀얼 트랙(Dual Track) 가이드북 체계 구축 ([`GuideHub.tsx`](../components/guides/GuideHub.tsx))
 - **`[🔑 API · 플랫폼 연동 가이드 (40)]`**:
   - OpenAI, Google Gemini, Anthropic Claude, Meta(인스타/쓰레드), Naver, Kakao, Coupang 등 40대 외부 플랫폼 API 발급 및 연동 가이드.
   - 가이드 카드마다 **플랫폼 전용 이모티콘(🤖, 💎, 🧠, 📸, 💬 등)**, **예상 소요 시간(⏱️ 3분)**, **난이도 뱃지(🟢 초급 / 🟡 중급 / 🔴 고급)**, **핵심 요약 한 줄**, **`[공식 콘솔 ↗]`** 직링크 탑재.

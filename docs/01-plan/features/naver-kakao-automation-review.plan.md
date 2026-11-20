@@ -16,7 +16,7 @@ variables:
 > **Project**: ai-master  
 > **Author**: buylifemall@gmail.com  
 > **Date**: 2026-08-30  
-> **Target Backlog Document**: [`docs/01-plan/features/naver-kakao-automation-backlog.plan.md`](file:///d:/Claude%20Code/AIMaster/docs/01-plan/features/naver-kakao-automation-backlog.plan.md)
+> **Target Backlog Document**: [`docs/01-plan/features/naver-kakao-automation-backlog.plan.md`](naver-kakao-automation-backlog.plan.md)
 
 ---
 

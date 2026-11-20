@@ -5,10 +5,10 @@
 > **대상 플랫폼:** AIMaster 메인 포털 (`https://www.buylife.xyz`)  
 > **대상 파일:**  
 > - 메인 홈: [`app/(main)/page.tsx`](file:///D:/Antigravity/AIMaster/app/(main)/page.tsx)  
-> - 카테고리 퀵 바: [`components/home/CategoryQuickBar.tsx`](file:///D:/Antigravity/AIMaster/components/home/CategoryQuickBar.tsx)  
-> - 히어로 쇼케이스: [`components/home/HeroShowcase.tsx`](file:///D:/Antigravity/AIMaster/components/home/HeroShowcase.tsx)  
-> - 프로그램 카드: [`components/programs/ProgramCard.tsx`](file:///D:/Antigravity/AIMaster/components/programs/ProgramCard.tsx)  
-> - 템플릿 뱃지 매핑: [`lib/templateBadge.ts`](file:///D:/Antigravity/AIMaster/lib/templateBadge.ts)
+> - 카테고리 퀵 바: [`components/home/CategoryQuickBar.tsx`](../components/home/CategoryQuickBar.tsx)  
+> - 히어로 쇼케이스: [`components/home/HeroShowcase.tsx`](../components/home/HeroShowcase.tsx)  
+> - 프로그램 카드: [`components/programs/ProgramCard.tsx`](../components/programs/ProgramCard.tsx)  
+> - 템플릿 뱃지 매핑: [`lib/templateBadge.ts`](../lib/templateBadge.ts)
 
 ---
 
@@ -77,7 +77,7 @@ flowchart TD
 ---
 
 ### 🔍 2단계: 84개 솔루션 초고속 검색 & 스마트 필터링 시스템 — ✅ 완료 (2026-10-19)
-- **개선 내용**: 84개 대규모 솔루션 라인업을 스크롤 지옥 없이 0.05초 만에 탐색할 수 있도록 인스턴트 검색 & 다차원 스마트 칩셋 컴포넌트([`ProgramInstantSearch.tsx`](file:///D:/Antigravity/AIMaster/components/home/ProgramInstantSearch.tsx))를 구현 및 결합했습니다:
+- **개선 내용**: 84개 대규모 솔루션 라인업을 스크롤 지옥 없이 0.05초 만에 탐색할 수 있도록 인스턴트 검색 & 다차원 스마트 칩셋 컴포넌트([`ProgramInstantSearch.tsx`](../components/home/ProgramInstantSearch.tsx))를 구현 및 결합했습니다:
   1. **실시간 인메모리 라이브 검색**: 키워드(프로그램명, 영문 slug, 한 줄 설명, 카테고리) 입력 즉시 0.05초 만에 실시간 결과 그리드 동적 렌더링. 검색어 초기화(X) 버튼 완비.
   2. **다차원 스마트 퀵 필터 칩셋**: `전체 (82)` · `🔥 추천` · `🎁 무료` · `🎯 포커스형` · `⚡ 네온콘솔형` · `🧙 위저드형` 원클릭 필터 칩셋 지원.
   3. **스마트 뷰 전환**: 검색어나 2차 필터 선택 시 `[검색 및 필터링 결과 N개 발견]` 섹션이 즉시 펼쳐지며, 우측 상단 `[✕ 전체보기로 복원]` 버튼 제공. 비활성화 시에는 기존 카탈로그 섹션이 온전히 유지됨.
@@ -87,9 +87,9 @@ flowchart TD
 ---
 
 ### 💼 3단계: 회원 맞춤형 '나만의 작업대' (개인화 퀵 액세스) — ✅ 완료 (2026-10-19)
-- **개선 내용**: 84개 대규모 라인업 속에서 회원이 자주 쓰는 솔루션과 최근 작업에 0.1초 만에 접근할 수 있도록 개인화 작업대 컴포넌트([`UserWorkspace.tsx`](file:///D:/Antigravity/AIMaster/components/home/UserWorkspace.tsx))를 구현 및 결합했습니다:
+- **개선 내용**: 84개 대규모 라인업 속에서 회원이 자주 쓰는 솔루션과 최근 작업에 0.1초 만에 접근할 수 있도록 개인화 작업대 컴포넌트([`UserWorkspace.tsx`](../components/home/UserWorkspace.tsx))를 구현 및 결합했습니다:
   1. **즐겨찾기(⭐ 핀 고정) 기능**:
-     - 프로그램 카드([`ProgramCard.tsx`](file:///D:/Antigravity/AIMaster/components/programs/ProgramCard.tsx)) 우측 상단에 핀 토글 버튼 탑재.
+     - 프로그램 카드([`ProgramCard.tsx`](../components/programs/ProgramCard.tsx)) 우측 상단에 핀 토글 버튼 탑재.
      - 핀 고정 시 메인 화면 상단 `나만의 작업대` > `[⭐ 즐겨찾는 프로그램 (N)]` 탭에 즉시 동적 렌더링.
      - 슬림 카드 뷰에서 템플릿 뱃지, 설명 요약, `상세보기`, `▶ 실행`, 우상단 즐겨찾기 해제(✕) 지원.
   2. **최근 실행 히스토리 자동 기록**:
@@ -101,7 +101,7 @@ flowchart TD
 ---
 
 ### 🎬 4단계: 프로그램 카드 마이크로 비디오/동적 프리뷰 & 퀵 프리뷰 팝업 — ✅ 완료 (2026-10-19)
-- **개선 내용**: 정적 썸네일 이미지만으로는 프로그램의 작동 화면이나 핵심 기능을 가늠하기 어렵던 한계를 극복하기 위해, **마이크로 동적 프리뷰 레이어** 및 **원클릭 퀵 프리뷰 팝업 모달([`QuickPreviewModal.tsx`](file:///D:/Antigravity/AIMaster/components/programs/QuickPreviewModal.tsx))**을 구현 및 결합했습니다:
+- **개선 내용**: 정적 썸네일 이미지만으로는 프로그램의 작동 화면이나 핵심 기능을 가늠하기 어렵던 한계를 극복하기 위해, **마이크로 동적 프리뷰 레이어** 및 **원클릭 퀵 프리뷰 팝업 모달([`QuickPreviewModal.tsx`](../components/programs/QuickPreviewModal.tsx))**을 구현 및 결합했습니다:
   1. **썸네일 줌 & 미래지향적 스캔라인 모션**:
      - 카드 마우스 호버(`isHovered`) 시 썸네일 이미지가 부드럽게 110% 줌인(`scale-110 duration-700 ease-out`).
      - 상단에 `[실시간 가동대기]` 녹색 핑 뱃지 & `AI LIVE PREVIEW` 골드 모노 뱃지 자동 점등.
@@ -125,7 +125,7 @@ flowchart TD
 
 | 구분 | 파일 및 링크 |
 |---|---|
-| **메인 인수인계 현황판** | [`docs/HANDOFF.md`](file:///D:/Antigravity/AIMaster/docs/HANDOFF.md) |
+| **메인 인수인계 현황판** | [`docs/HANDOFF.md`](HANDOFF.md) |
 | **운영 사이트 링크** | https://www.buylife.xyz |
 | **검수 1단계: 쇼케이스 실용화 CTA** | [edge_step1_showcase_focus_cta.png](file:///C:/Users/Administrator/.gemini/antigravity-cli/brain/3a7fab5b-023b-4b09-81e4-11e7ec517fc9/edge_step1_showcase_focus_cta.png) |
 | **검수 2단계: 초고속 검색 & 필터** | [edge_step2_search_threads_results.png](file:///C:/Users/Administrator/.gemini/antigravity-cli/brain/3a7fab5b-023b-4b09-81e4-11e7ec517fc9/edge_step2_search_threads_results.png) |
