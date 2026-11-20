@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, ArrowDownAZ, Download, Trash2 } from "lucide-react"
 import { PageHeader, Notice } from "@/components/ui/PageHeader";
 import { Dropzone } from "@/components/ui/Dropzone";
 import { DEFAULT_RENAME, buildNames, moveItem, type RenameOptions } from "@/lib/rename";
+import { moveById } from "@/lib/reorder";
 import { loadLocal, saveBlob, saveLocal } from "@/lib/download";
 
 const STORE_KEY = "sld-rename-v1";
@@ -49,6 +50,7 @@ export default function RenameTool() {
     ]);
   }
 
+  const [dragId, setDragId] = useState<string | null>(null); // 끌고 있는 파일 id(놓기·취소 때 비움)
   function remove(id: string) {
     setItems((prev) => {
       const it = prev.find((x) => x.id === id);
@@ -134,11 +136,11 @@ export default function RenameTool() {
           ) : (
             <ol className="divide-y divide-slate-100">
               {items.map((it, i) => (
-                <li key={it.id} className="flex items-center gap-3 py-2">
+                <li key={it.id} className={`flex cursor-grab items-center gap-3 py-2 ${dragId === it.id ? "opacity-40" : ""}`} title="끌어서 순서 바꾸기" draggable onDragStart={(e) => { setDragId(it.id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", it.id); }} onDragOver={(e) => { if (dragId) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; } }} onDrop={(e) => { if (!dragId) return; e.preventDefault(); const from = dragId; setDragId(null); setItems((p) => moveById(p, from, it.id)); }} onDragEnd={() => setDragId(null)}>
                   <span className="w-7 shrink-0 text-right font-mono text-[12px] text-slate-500">{i + 1}</span>
                   {it.url ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={it.url} alt="" className="h-11 w-11 shrink-0 rounded-md border border-slate-200 object-cover" />
+                    <img src={it.url} alt="" draggable={false} className="h-11 w-11 shrink-0 rounded-md border border-slate-200 object-cover" />
                   ) : (
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-slate-100 text-lg" aria-hidden>📄</span>
                   )}

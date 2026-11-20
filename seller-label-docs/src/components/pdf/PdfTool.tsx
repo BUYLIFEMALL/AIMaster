@@ -7,6 +7,7 @@ import { PageHeader, Notice } from "@/components/ui/PageHeader";
 import { Dropzone } from "@/components/ui/Dropzone";
 import { buildFromPages, imagesToPdf, parsePageRange, splitEvery, type PagePick } from "@/lib/pdf/ops";
 import { moveItem } from "@/lib/rename";
+import { moveById } from "@/lib/reorder";
 import { saveBlob } from "@/lib/download";
 import { ACCEPT_IMAGES, fileToImageInput } from "@/lib/browser/imageInput";
 import { openPdf, pdfErrorMessage } from "@/lib/browser/pdfPreview";
@@ -20,6 +21,7 @@ function ImagesToPdf() {
   const [margin, setMargin] = useState(24);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dragId, setDragId] = useState<string | null>(null); // 끌고 있는 이미지 id
   const filesRef = useRef(files);
   filesRef.current = files;
   useEffect(() => () => filesRef.current.forEach((f) => URL.revokeObjectURL(f.url)), []);
@@ -73,9 +75,9 @@ function ImagesToPdf() {
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
             {files.map((f, i) => (
-              <div key={f.id} className="rounded-xl border border-slate-200 p-2">
+              <div key={f.id} className={`cursor-grab rounded-xl border border-slate-200 p-2 ${dragId === f.id ? "opacity-40" : ""}`} title="끌어서 순서 바꾸기" draggable onDragStart={(e) => { setDragId(f.id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", f.id); }} onDragOver={(e) => { if (dragId) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; } }} onDrop={(e) => { if (!dragId) return; e.preventDefault(); const from = dragId; setDragId(null); setFiles((p) => moveById(p, from, f.id)); }} onDragEnd={() => setDragId(null)}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={f.url} alt="" className="aspect-[3/4] w-full rounded-md bg-slate-50 object-contain" />
+                <img src={f.url} alt="" draggable={false} className="aspect-[3/4] w-full rounded-md bg-slate-50 object-contain" />
                 <p className="mt-1 truncate text-[12px] text-slate-600">{i + 1}. {f.file.name}</p>
                 <div className="mt-1 flex justify-between">
                   <button type="button" aria-label="앞으로" className="slw-btn !min-h-0 !px-2 !py-1" disabled={i === 0} onClick={() => setFiles((p) => moveItem(p, i, i - 1))}><ArrowLeft size={14} /></button>
@@ -104,6 +106,7 @@ function PdfPages() {
   const [sources, setSources] = useState<{ name: string; bytes: Uint8Array }[]>([]);
   const sourcesRef = useRef<{ name: string; bytes: Uint8Array }[]>([]);
   const [tiles, setTiles] = useState<Tile[]>([]);
+  const [dragTileId, setDragTileId] = useState<string | null>(null); // 끌고 있는 페이지 id
   const [range, setRange] = useState("");
   const [splitN, setSplitN] = useState(1);
   const [busy, setBusy] = useState<string | null>(null);
@@ -211,11 +214,11 @@ function PdfPages() {
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
             {tiles.map((t, i) => (
-              <div key={t.id} className="rounded-xl border border-slate-200 p-2">
+              <div key={t.id} className={`cursor-grab rounded-xl border border-slate-200 p-2 ${dragTileId === t.id ? "opacity-40" : ""}`} title="끌어서 순서 바꾸기" draggable onDragStart={(e) => { setDragTileId(t.id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", t.id); }} onDragOver={(e) => { if (dragTileId) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; } }} onDrop={(e) => { if (!dragTileId) return; e.preventDefault(); const from = dragTileId; setDragTileId(null); setTiles((p) => moveById(p, from, t.id)); }} onDragEnd={() => setDragTileId(null)}>
                 <div className="flex aspect-[3/4] items-center justify-center overflow-hidden rounded-md bg-slate-50">
                   {t.thumb ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={t.thumb} alt="" className="max-h-full max-w-full object-contain transition-transform" style={{ transform: `rotate(${t.rotate ?? 0}deg) scale(${(t.rotate ?? 0) % 180 ? 0.72 : 1})` }} />
+                    <img src={t.thumb} alt="" draggable={false} className="max-h-full max-w-full object-contain transition-transform" style={{ transform: `rotate(${t.rotate ?? 0}deg) scale(${(t.rotate ?? 0) % 180 ? 0.72 : 1})` }} />
                   ) : (
                     <span className="text-[12px] text-slate-500">그리는 중…</span>
                   )}
