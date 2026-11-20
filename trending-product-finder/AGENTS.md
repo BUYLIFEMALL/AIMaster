@@ -455,3 +455,6 @@ SECRET_KEY를 잘못 다뤄도(base64 디코딩 등) 더 구체적인 `invalid-s
 - 확인: 비로그인 `/api/factory-quotes/analyze` 401, `/login`에 위젯 스크립트. ego(시험 계정): `/factory-quotes` v1.39 화면, `/sourcing?fxCurrency=USD&fxAmount=3.5#margin` → 외화 칸 USD 3.5, 네이버 기록(11-03) → 등록 정보 도우미·「분류 정보 없음」 안내·상품명·태그 초안 칸 표시. 실제 AI 호출·검색은 하지 않음.
 - **미배포 대기**: `/factory-quotes` 안내 카드 「PDF·엑셀」 → 「PDF·CSV」(엑셀 원본은 못 읽음). 다음 배포 때 함께.
 - 회원 안내: 확장은 자동으로 바뀌지 않음 — ZIP 다시 받기 → 기존 폴더에 덮어쓰기 → `chrome://extensions` 새로고침. 새 분류 카드는 새 확장으로 다시 검색한 기록부터 보임.
+
+## 2026-11-21 (미배포 대기) — 알리 검색어 번역 Claude 키 ([역할: ecommerce-image] `claude-win-sdp`)
+- IMPROVEMENTS #11: 회원 본인 `anthropic` 키를 먼저(저가 `claude-haiku-5-5`, 1회·재시도·다른 제공자 전환 0), 없으면 OpenAI→Gemini. 요청·본문 수신 15초 마감 + 취소 신호, 마감 시 원본 키워드. 호출 4곳(검색·일괄 마진·가격 알림·소싱 알림). 커밋 `8b8b6fd0a`·`0dd672865`·`a6bffe1ab`, 모의 시험 12개·`test:trend` 77/77·tsc 0, Master 국소 수락(Mac 12/12·타이머 7/7). 실제 네트워크·실제 AI 미확인, `docs/PENDING_DEPLOYS.md` 대기 — 다음 배포 때 함께. 남은 후보: 설정 화면 「OpenAI 또는 Gemini」 문구·`lib/ai/opportunity.ts`도 Claude 미지원(별도 배정 대기).
