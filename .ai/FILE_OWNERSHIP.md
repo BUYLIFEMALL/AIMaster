@@ -601,3 +601,4 @@ ECOM-COUPON-UX CC-ECOM-01: 주인님 「진행해」(백로그 2026-10-31 쓰기
 
 WS-IDLE-SNAPSHOT-SKIP A1 CC-WORKSPACE-01: Master msg_0ad5cdfb02d4. ai-work-workspace/src/litpage/server/api/modules/pages.ts(idleSnapshotTick: 주기마다 새 요청 캐시, 같은 공간 변경 번호 그대로면 내용 비교 생략, 기억 상한), 새 tests/integration/idleSnapshotSkip.test.ts, tests/integration/collabPollPerfDiag.test.ts(전후 계측), docs/IMPROVEMENTS.md. 운영·공유 DB·빌드·배포 없음.
 MOV-GIF-FIXED-CANVAS CC-MOVIE-01 해제: 코드 389a12a07, 결과 84e4c412a, 대기 cc63c31f3. CX-QA-01 검수 대기.
+MOV-GIF-FIXED-CANVAS 보완 CC-MOVIE-01: Master msg_1c265c0e465d(맥 msg_ff54c6481473). video-to-gif/lib/gifArgs.ts·lib/gifArgs.test.ts·components/ConverterWorkspace.tsx(영상 정보 저장 조건만), .ai/results/MOV-GIF-FIXED-CANVAS-wasm-check.mjs(종료코드). 버전·렌더러·빌드·배포 없음.
