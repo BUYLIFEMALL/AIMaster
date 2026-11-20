@@ -702,3 +702,10 @@ alter table public.music_track_remix_variants
 | DB 칸 3개, 실제 Suno 연장·record-info 실응답, 스토리지 실제 업로드, 콜백 도착 | 운영 쓰기·유료·실호출 |
 
 - 제안 순서: 1 → 2 → 3 → 4 → 5 → 6. 1·2가 웹훅·수동 공용 핵심이라 먼저. 각 단위 끝마다 고정 SHA·CX-QA-01 검수.
+
+## W5 핵심 — 웹훅·수동 공용 콜백 순서 (2026-11-20, Master `msg_f156f6c4ecf5`) — 미연결
+- 새 파일 `music/lib/remixCallbackCore.ts` `handleRemixCallback(deps, remix, callbackTaskId)`: ⓪ 스냅샷(행 status가 generating 아니면 `not_generating` / 새 토큰 형식·행 task_id 있음·웹훅이면 콜백 작업 번호 = 행 task_id, 아니면 `snapshot_mismatch`) → ① 잡기(새 토큰) — lost·rejected·uncertain이면 조회 0·쓰기 0 → ② 조회 1회(형식 모름으로 받아 `normalizePoll`: processing / failed(문구 문자열 아니거나 공백이면 기본 문구, 500자 상한) / ready(객체 1개 이상) / 그 밖·예외 = uncertain) → 진행 중: 해제 / 제공자 실패: `failFromLock`(문구는 주입 `failMessage`로 화면용) / 조회 불확실: 해제 / 완료: `runRemixSaveFlow`.
+- 웹훅은 `callbackTaskId` = 콜백 작업 번호, 수동은 null — 같은 순서(시험이 두 경우 같은 단계로 고정).
+- 알려진 표시 보존: 남의 영속 표시(오래돼도)·남의 신규 잡기 잠금·신규 기존 잠금 `__syncing__`·모르는 내부 표시 `__foo`는 잡기 0행 → 그대로, 조회 0. 만료된 잡기 잠금·기존 잠금만 넘겨받음.
+- 시험 `music/tests/remixCallbackCore.test.mjs` 25개(저장 흐름 내부는 기존 시험이 맡아 중복 안 함): 웹훅·수동 × 완료/진행 중/제공자 실패, 조회 예외, 형식 이상 10종, 스냅샷 4종, 늦은 콜백(completed·failed), 연장 넘긴 뒤 옛 스냅샷, 표시 보존 4종+만료 넘겨받기, 잡기 거절/불확실/적용 뒤 유실, 해제 응답 유실, 동시 두 알림(조회 1·insert 1)과 끝난 뒤 재알림, 문구 정리. 일부러 망가뜨린 7종 모두 잡음. 시험 도우미 `memoryRemixRow` 추가(`tests/helpers/remixDoubles.mjs`).
+- 검사: music 270+11, tsc 0, eslint 0, 제어 문자 0, 제품 코드에서 부르는 곳 0. W6 이후·30일 정리 연결은 별도 계획. 운영·실 API·DB·유료·배포 0.

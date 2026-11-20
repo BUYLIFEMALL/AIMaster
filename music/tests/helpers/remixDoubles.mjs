@@ -70,3 +70,26 @@ export const CALLER_OUTCOMES = {
   uncertain: { webhook: "uncertain", manual: "uncertain", extendAllowed: false, remixStatus: "generating+__rins__" },
   retry_uncertain: { webhook: "uncertain", manual: "uncertain", extendAllowed: false, remixStatus: "generating+__rins__" },
 };
+
+/**
+ * 메모리 리믹스 행 + CasFn(W5 시험용, 2026-11-20). 실제 조건부 갱신 규칙(id·task_id·hop·status·error_message 조건)대로만 바꾼다.
+ * inject[n] = 'reject' | 'uncertain' | 'applied_uncertain'(적용됐지만 응답 유실) — n번째 갱신 호출에 적용. isAcquirable·CasRejectedError는 호출부가 넘긴다.
+ */
+export function memoryRemixRow({ isAcquirable, CasRejectedError }, init = {}, inject = {}) {
+  const row = { id: "R1", task_id: "T0", extend_hop_count: 0, status: "generating", error_message: null, updated_at: "2026-11-20T09:59:00.000Z", ...init };
+  const log = [];
+  let n = 0;
+  const cas = async (set, where) => {
+    const mode = inject[n++];
+    log.push({ set: { ...set }, where: JSON.parse(JSON.stringify(where)) });
+    if (mode === "reject") throw new CasRejectedError("42501");
+    if (mode === "uncertain") throw new Error("응답 유실");
+    const em = where.errorMessage;
+    const emOk = "eq" in em ? row.error_message === em.eq : isAcquirable(row.error_message, row.updated_at, em.acquirable.staleBefore);
+    const hit = row.id === where.id && row.task_id === where.taskId && row.extend_hop_count === where.hop && row.status === where.status && emOk;
+    if (hit) Object.assign(row, set);
+    if (mode === "applied_uncertain") throw new Error("적용 뒤 응답 유실");
+    return hit ? 1 : 0;
+  };
+  return { row, log, cas };
+}
