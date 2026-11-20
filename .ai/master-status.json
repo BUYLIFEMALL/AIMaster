@@ -24,15 +24,15 @@
     {
       "task_id": "IMG-P0-Q8-EVIDENCE-NOTE",
       "owner": "CC-ECOM-01",
-      "status": "queued",
-      "delivery": "delivered",
+      "status": "done",
+      "delivery": "integrated",
       "title": "무료 이미지 P0 Q8 성능 수치 겹침 재대조 기록",
-      "next": "A2 §4의 비교 시간창과 별도 Claude 실행 출처 정정 SHA 대기. GPU 중지 유지.",
-      "evidence": "msg_58b9ad16152f / msg_116a1d80535d / msg_1b28f867a7fe / msg_b2f34b3adf96 / msg_e261d1ad217b",
-      "sha": "01260d713",
+      "next": "문서 완료. 실제 GPU 동시 점유 미확정, GPU 중지 유지.",
+      "evidence": "msg_58b9ad16152f / msg_116a1d80535d / msg_1b28f867a7fe / msg_b2f34b3adf96 / msg_e261d1ad217b / msg_c370242c60dd",
+      "sha": "489df7fdb",
       "reviewer": "CX-MASTER-01",
       "scopeRef": "docs/analysis-free-image-automation-20261119/P0_RESULTS.md",
-      "lastReviewedAt": "2026-11-20T10:18:32.435Z"
+      "lastReviewedAt": "2026-11-20T10:19:31.209Z"
     },
     {
       "task_id": "MUS-20261116-01",
