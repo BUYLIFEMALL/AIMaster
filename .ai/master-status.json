@@ -21,15 +21,15 @@
       "task_id": "WS-IDLE-SNAPSHOT-EDIT-PRIORITY-LOCAL",
       "parent_task_id": "WS-IDLE-SNAPSHOT-EDIT-PRIORITY-DESIGN",
       "owner": "CC-WORKSPACE-01",
-      "status": "queued",
-      "delivery": "delivered",
+      "status": "running",
+      "delivery": "acknowledged",
       "title": "Workspace 편집 우선 대기열 로컬 구현",
-      "next": "수락·구현/회귀 SHA 뒤 Mac 독립 검수. 운영 적용 별도.",
-      "evidence": "msg_3c2b14363a02 / msg_efb016252f9f",
+      "next": "로컬 구현·국소 회귀 진행 중. 고정 SHA 제출 뒤 Mac 독립 검수.",
+      "evidence": "msg_3c2b14363a02 / msg_efb016252f9f / e288bd6f7",
       "sha": null,
       "scopeRef": ".ai/FILE_OWNERSHIP.md",
       "reviewer": "CX-QA-01",
-      "lastReviewedAt": "2026-11-20T11:15:12.667Z"
+      "lastReviewedAt": "2026-11-20T11:15:40.067Z"
     },
     {
       "task_id": "SNS-R1-PRODUCTION-PATH",
