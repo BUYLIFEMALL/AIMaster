@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { createDownloadCouponAction, downloadCouponStatusAction, expireDownloadCouponAction } from "@/lib/actions/downloadCoupon";
-import { parseVendorItemIds, type Contract } from "@/lib/coupang/coupons";
+import { parseVendorItemIds, STATUS_READ_ERROR, type Contract } from "@/lib/coupang/coupons";
 import { checkDownloadCoupon, MAX_DL_ITEMS, MAX_POLICIES } from "@/lib/coupang/downloadCoupon";
 
 const field = "mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm font-normal focus:border-blue-500 focus:outline-none";
@@ -18,8 +18,10 @@ export function DownloadCouponPanel({ contracts }: { contracts: Contract[] }) {
   const [expireId, setExpireId] = useState("");
   const [ask, setAsk] = useState<"create" | "expire" | null>(null);
   const [note, setNote] = useState("");
-  const [txId, setTxId] = useState("");
+  // 요청 하나 = 작업 하나(처리 번호·종류). 새 요청을 보내면 이전 번호는 버린다
+  const [job, setJob] = useState<{ kind: "create" | "expire"; id: string } | null>(null);
   const [noteAt, setNoteAt] = useState<"create" | "expire">("create");
+  const jobRef = useRef<string>(""); // 지금 유효한 처리 번호(늦게 도착한 이전 조회 결과를 버리기 위함)
   const [pending, start] = useTransition();
 
   const draft = {
@@ -37,17 +39,25 @@ export function DownloadCouponPanel({ contracts }: { contracts: Contract[] }) {
 
   const send = () =>
     start(async () => {
-      const kind = ask === "expire" ? "expire" : "create";
+      const kind: "create" | "expire" = ask === "expire" ? "expire" : "create";
+      setJob(null);
+      jobRef.current = "";
+      setNote("");
       const r = kind === "create" ? await createDownloadCouponAction(draft) : await expireDownloadCouponAction(Number(expireId));
       setAsk(null);
       setNoteAt(kind);
       setNote(r.ok ? `✅ ${r.message}` : `❌ ${r.error}`);
-      setTxId(r.ok ? r.transactionId ?? "" : "");
+      const next = r.ok && r.transactionId ? { kind, id: r.transactionId } : null;
+      jobRef.current = next?.id ?? "";
+      setJob(next);
     });
   const check = () =>
     start(async () => {
-      const r = await downloadCouponStatusAction(txId, noteAt);
-      setNote(r.ok ? r.message : `❌ ${r.error}`);
+      const mine = job;
+      if (!mine) return;
+      const r = await downloadCouponStatusAction(mine.id, mine.kind);
+      if (jobRef.current !== mine.id) return; // 그사이 새 요청을 보냈으면 버린다
+      setNote(r.ok ? r.message : STATUS_READ_ERROR);
     });
 
   return (
@@ -87,7 +97,7 @@ export function DownloadCouponPanel({ contracts }: { contracts: Contract[] }) {
       <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
         <input aria-label="파기할 쿠폰 번호" inputMode="numeric" placeholder="파기할 쿠폰 번호" value={expireId} onChange={(e) => { setAsk(null); setExpireId(e.target.value); }} className="w-44 rounded border border-slate-300 px-2 py-1 text-[12px]" />
         <button type="button" disabled={pending || !expireId.trim()} onClick={() => setAsk("expire")} className={line}>파기</button>
-        {txId && <button type="button" disabled={pending} onClick={check} className={line}>처리 결과 확인</button>}
+        {job && <button type="button" disabled={pending} onClick={check} className={line}>처리 결과 확인</button>}
       </div>
       {note && noteAt === "expire" && <p role="status" className="text-[13px] text-slate-800">{note}</p>}
       {ask && (

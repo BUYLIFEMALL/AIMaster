@@ -3,7 +3,7 @@
 import { requireProgramAccess } from "@/lib/access";
 import { getWingKeys } from "@/lib/data";
 import { wingRequest, WingApiError } from "@/lib/coupang/client";
-import { budgetPath, checkCoupon, contractsPath, COUPON_READ_GAP_SECONDS, couponBody, createPath, expirePath, itemsPath, listPath, MAX_COUPON_ITEMS, normalizeBudget, normalizeContracts, normalizeCoupons, normalizeRequest, requestedIdOf, requestedPath, type Contract, type Coupon, type CouponDraft, type RequestState } from "@/lib/coupang/coupons";
+import { budgetPath, checkCoupon, contractsPath, COUPON_READ_GAP_SECONDS, couponBody, createPath, expirePath, itemsPath, listPath, MAX_COUPON_ITEMS, normalizeBudget, normalizeContracts, normalizeCoupons, normalizeRequest, requestedIdOf, requestedPath, type Contract, type Coupon, type CouponDraft, type RequestState, STATUS_READ_ERROR } from "@/lib/coupang/coupons";
 import { takeReadSlot } from "@/lib/readGap";
 
 type Fail = { ok: false; error: string };
@@ -66,8 +66,9 @@ export async function couponRequestAction(requestedId: string): Promise<{ ok: tr
   if (!keys) return NO_KEYS;
   try {
     return { ok: true, state: normalizeRequest((await wingRequest(keys, "GET", requestedPath(keys.vendorId, String(requestedId)))).data) };
-  } catch (e) {
-    return fail(e, "요청 상태를 읽지 못했습니다");
+  } catch {
+    // 원문(쿠팡·연결 오류)은 화면에 보이지 않는다
+    return { ok: false, error: STATUS_READ_ERROR };
   }
 }
 

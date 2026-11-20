@@ -1,5 +1,7 @@
 // 다운로드 쿠폰(명세 2026-10-31 확인, /ko/api/promotions/downloadable-coupon-*). 외부 호출 없음(tests/downloadCoupon.test.mjs).
 // 생성 POST coupons → 옵션 적용 PUT coupon-items(실패하면 쿠폰이 파기됨, 적용 상품은 뒤에 못 바꿈) · 파기 POST coupons/expire · 상태 GET coupons/transactionStatus
+import { idsText, resultOutcome, structuredIds } from "./coupons.ts";
+
 const BASE = "/v2/providers/marketplace_openapi/apis/api/v1";
 export const DL_CREATE_PATH = `${BASE}/coupons`;
 export const DL_ITEMS_PATH = `${BASE}/coupon-items`;
@@ -62,10 +64,10 @@ export function dlResult(raw: unknown): { ok: boolean; couponId: number; transac
   return { ok: r.requestResultStatus === "SUCCESS", couponId: Number(r.body?.couponId) || 0, transactionId: String(r.body?.requestTransactionId ?? ""), error: String(r.errorMessage ?? "") };
 }
 
-export function dlStatus(raw: unknown): { status: string; couponId: number; succeeded: number; failed: number; reasons: string[] } {
+export function dlStatus(raw: unknown): { status: string; couponId: number; succeeded: number; failed: number; reasons: string[]; failedIds: string[] } {
   const t = ((raw as { transactionStatusResponse?: unknown })?.transactionStatusResponse ?? {}) as Record<string, unknown>;
   const fails = Array.isArray(t.couponFailedVendorItemIdResponses) ? (t.couponFailedVendorItemIdResponses as { vendorItemId?: unknown; failureReason?: unknown }[]) : [];
-  return { status: String(t.status ?? ""), couponId: Number(t.couponId) || 0, succeeded: Number(t.succeeded) || 0, failed: Number(t.failed) || 0, reasons: fails.map((f) => `${f.vendorItemId}: ${f.failureReason}`) };
+  return { status: String(t.status ?? ""), couponId: Number(t.couponId) || 0, succeeded: Number(t.succeeded) || 0, failed: Number(t.failed) || 0, reasons: fails.map((f) => `${f.vendorItemId}: ${f.failureReason}`), failedIds: structuredIds(fails) };
 }
 
 /** 장기 미배송 배송완료(명세 /ko/api/shipments/process-orders-long-past-...): 배송지시 뒤 30일 지난 배송지시·배송중만, 시각에 따라 32일까지 걸릴 수 있음 */
@@ -78,15 +80,17 @@ export function checkLongUndelivery(shipmentBoxId: number, invoice: string): str
 }
 
 /**
- * 다운로드 쿠폰 처리 결과를 쉬운 말로(2026-11-20). FAIL 이면 쿠팡이 쿠폰을 파기했다는 뜻이라
- * 「적용 실패 · 쿠팡이 쿠폰 파기됨 · 할인 금액 조정」으로 안내하고, 실패 사유 영어 원문은 보이지 않고 옵션 번호만 보인다.
- * 파기 요청은 성공 0·실패 0으로 오므로 「파기 완료」.
+ * 다운로드 쿠폰 처리 결과를 쉬운 말로(2026-11-20, A2). 즉시할인과 같은 판정(resultOutcome)·같은 원칙:
+ * 실패 옵션은 구조가 확인된 번호만, 쿠팡 원문 사유는 숨김, 근거 없는 원인·조치(쿠폰 파기됨·할인 금액 조정) 단정 안 함.
  */
 export function dlStatusText(kind: "create" | "expire", s: ReturnType<typeof dlStatus>): string {
-  const ids = s.reasons.map((r) => r.split(":")[0].trim()).filter((x) => /^\d+$/.test(x));
-  const idText = ids.length ? ` · 실패한 옵션 ${ids.slice(0, 10).join(", ")}${ids.length > 10 ? ` 외 ${ids.length - 10}개` : ""}` : "";
-  if (s.status !== "DONE" && s.status !== "FAIL") return "처리 중입니다. 잠시 뒤 다시 확인해 주세요.";
-  if (kind === "expire") return s.status === "DONE" ? "✅ 파기 완료" : "❌ 파기 실패 — WING 프로모션 메뉴에서 쿠폰 상태를 확인해 주세요.";
-  if (s.status === "FAIL") return `❌ 적용 실패 — 쿠팡이 쿠폰을 파기했습니다${idText}. 할인 금액을 조정해 새로 만들어 주세요.`;
-  return `✅ 다운로드 쿠폰 적용 완료${s.couponId ? ` (쿠폰 #${s.couponId})` : ""} · 옵션 성공 ${s.succeeded}개${s.failed ? ` · 실패 ${s.failed}개` : ""}${idText}`;
+  const o = resultOutcome(s.status, s.succeeded, s.failed);
+  if (o === "pending") return "처리 중입니다. 잠시 뒤 다시 확인해 주세요.";
+  const ids = idsText(s.failedIds ?? []);
+  const wing = "쿠팡 WING 프로모션 메뉴에서 쿠폰 상태와 사유를 확인해 주세요.";
+  if (kind === "expire") return o === "done" ? "✅ 파기 완료" : `❌ 파기 실패${ids} — ${wing}`;
+  if (o === "partial") return `⚠ 일부만 적용 — 옵션 성공 ${s.succeeded}개 · 실패 ${s.failed || "?"}개${ids} — ${wing}`;
+  // 이 처리 번호는 옵션 적용(PUT coupon-items) 단계의 것 — 명세(파일 머리, 2026-10-31 확인)상 그 단계가 실패하면 쿠폰이 파기된다. 일부 성공에는 단정하지 않는다.
+  if (o === "fail") return `❌ 적용 실패${s.failed ? ` · 실패 ${s.failed}개` : ""}${ids} — 쿠팡 명세상 옵션 적용에 실패한 쿠폰은 파기되니 새로 만들어야 합니다. ${wing}`;
+  return `✅ 다운로드 쿠폰 적용 완료${s.couponId ? ` (쿠폰 #${s.couponId})` : ""} · 옵션 성공 ${s.succeeded}개`;
 }

@@ -38,7 +38,7 @@ const content = (raw: unknown): Record<string, unknown>[] => {
 export type Contract = { contractId: number; start: string; end: string; type: string; useBudget: boolean; sellerShareRatio: number };
 export type Coupon = { couponId: number; name: string; status: string; type: string; discount: number; maxDiscountPrice: number; startAt: string; endAt: string };
 export type CouponDraft = { contractId: number; name: string; type: string; discount: number; maxDiscountPrice: number; startDate: string; endDate: string };
-export type RequestState = { status: string; couponId: number; succeeded: number; failed: number; failedItems: string };
+export type RequestState = { status: string; couponId: number; succeeded: number; failed: number; failedItems: string; failedIds: string[] };
 
 export const normalizeContracts = (raw: unknown): Contract[] =>
   content(raw).map((c) => ({ contractId: num(c.contractId), start: text(c.start), end: text(c.end), type: text(c.type), useBudget: c.useBudget === true, sellerShareRatio: num(c.sellerShareRatio) })).filter((c) => c.contractId > 0);
@@ -62,7 +62,7 @@ export function normalizeRequest(raw: unknown): RequestState {
   const d = (raw as { data?: { content?: unknown } })?.data;
   const c = (d?.content ?? d ?? {}) as Record<string, unknown>;
   const failedItems = c.failedVendorItems == null ? "" : JSON.stringify(c.failedVendorItems).slice(0, 300);
-  return { status: text(c.status), couponId: num(c.couponId), succeeded: num(c.succeeded), failed: num(c.failed), failedItems: failedItems === "[]" ? "" : failedItems };
+  return { status: text(c.status), couponId: num(c.couponId), succeeded: num(c.succeeded), failed: num(c.failed), failedItems: failedItems === "[]" ? "" : failedItems, failedIds: structuredIds(c.failedVendorItems) };
 }
 
 /** 쿠팡 제약: 시작은 다음날 0시부터. 오늘 날짜는 호출부가 한국 시간으로 넘긴다 */
@@ -95,33 +95,51 @@ export const couponBody = (d: CouponDraft) => ({
 
 export const parseVendorItemIds = (raw: string) => [...new Set(raw.split(/[\s,]+/).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
 
+/** 실패 옵션 번호 — 구조가 확인된 값만(배열 안 객체의 vendorItemId, 또는 양의 정수). 원문 글자에서 숫자를 뽑지 않는다. */
+export function structuredIds(list: unknown): string[] {
+  if (!Array.isArray(list)) return [];
+  const out: string[] = [];
+  for (const x of list) {
+    const v = x !== null && typeof x === "object" ? (x as Record<string, unknown>).vendorItemId : x;
+    if (typeof v === "number" && Number.isSafeInteger(v) && v > 0) out.push(String(v));
+    else if (typeof v === "string" && /^[1-9]\d{0,18}$/.test(v)) out.push(v);
+  }
+  return out;
+}
+
+/** 실패 옵션 목록 글자(최대 10개 + 외 n개) */
+export function idsText(ids: readonly string[]): string {
+  return ids.length ? ` · 실패한 옵션 ${ids.slice(0, 10).join(", ")}${ids.length > 10 ? ` 외 ${ids.length - 10}개` : ""}` : "";
+}
+
 /** 쿠폰 요청 종류(화면에서 어떤 버튼을 눌렀는지) */
 export type CouponAskKind = "create" | "expire" | "items";
 
-/**
- * 즉시할인 쿠폰 처리 결과를 쉬운 말로(2026-11-20, 2026-10-31 쓰기 시험 개선).
- * 파기는 쿠팡이 성공 0·실패 0으로 돌려주므로 숫자 대신 「파기 완료」로 보인다.
- * 실패 옵션 목록은 쿠팡 원문(영어)을 보이지 않고 옵션 번호만 보인다.
- */
-export function couponRequestText(kind: CouponAskKind, r: RequestState): string {
-  const ids = failedItemIds(r.failedItems);
-  const idText = ids.length ? ` · 실패한 옵션 ${ids.slice(0, 10).join(", ")}${ids.length > 10 ? ` 외 ${ids.length - 10}개` : ""}` : "";
-  const done = r.status === "DONE", fail = r.status === "FAIL";
-  if (!done && !fail) return "처리 중입니다. 잠시 뒤 다시 확인해 주세요.";
-  if (kind === "expire") return done ? "✅ 파기 완료" : "❌ 파기 실패 — WING 프로모션 메뉴에서 쿠폰 상태를 확인해 주세요.";
-  if (fail && r.succeeded === 0) return `❌ 적용 실패${idText} — 할인 금액·기간·옵션을 확인해 다시 시도해 주세요.`;
-  const head = kind === "create" ? `✅ 쿠폰 만들기 완료${r.couponId ? ` (쿠폰 #${r.couponId})` : ""}` : "✅ 옵션 추가 완료";
-  return `${head} · 옵션 성공 ${r.succeeded}개${r.failed ? ` · 실패 ${r.failed}개` : ""}${idText}`;
+/** 처리 결과 판정(쿠팡 status·성공·실패 숫자로만). 문구는 이 판정에서 나온다. */
+export function resultOutcome(status: string, succeeded: number, failed: number): "pending" | "done" | "partial" | "fail" {
+  if (status !== "DONE" && status !== "FAIL") return "pending";
+  if (succeeded > 0 && (failed > 0 || status === "FAIL")) return "partial";
+  if (status === "FAIL" || failed > 0) return "fail";
+  return "done";
 }
 
-/** 쿠팡 실패 옵션 목록(JSON 글자)에서 옵션 번호만 뽑는다. 원문 사유는 버린다. */
-function failedItemIds(raw: string): string[] {
-  if (!raw) return [];
-  try {
-    const v = JSON.parse(raw);
-    const list = Array.isArray(v) ? v : [];
-    return list.map((x) => (x && typeof x === "object" ? String((x as Record<string, unknown>).vendorItemId ?? "") : String(x ?? ""))).filter((s) => /^\d+$/.test(s));
-  } catch {
-    return (raw.match(/\d{5,}/g) ?? []); // 잘린 JSON 이면 긴 숫자(옵션 번호)만
-  }
+const CHECK_WING = "쿠팡 WING 프로모션 메뉴에서 사유를 확인해 주세요.";
+
+/**
+ * 즉시할인 쿠폰 처리 결과를 쉬운 말로(2026-11-20, A2 맥미니 검수 반영).
+ * 성공·일부 성공·실패를 쿠팡 숫자 그대로 구분하고, 실패 옵션은 구조가 확인된 번호만, 쿠팡 원문 사유는 보이지 않는다.
+ * 근거 없는 원인·조치(할인 금액 등)는 말하지 않고 WING 확인으로 안내한다. 파기는 성공 0·실패 0이 정상이라 「파기 완료」.
+ */
+export function couponRequestText(kind: CouponAskKind, r: RequestState): string {
+  const o = resultOutcome(r.status, r.succeeded, r.failed);
+  if (o === "pending") return "처리 중입니다. 잠시 뒤 다시 확인해 주세요.";
+  const ids = idsText(r.failedIds ?? []);
+  if (kind === "expire") return o === "done" ? "✅ 파기 완료" : `❌ 파기 실패${ids} — ${CHECK_WING}`;
+  if (o === "partial") return `⚠ 일부만 적용 — 옵션 성공 ${r.succeeded}개 · 실패 ${r.failed || "?"}개${ids} — ${CHECK_WING}`;
+  if (o === "fail") return `❌ 적용 실패${r.failed ? ` · 실패 ${r.failed}개` : ""}${ids} — ${CHECK_WING}`;
+  const head = kind === "create" ? `✅ 쿠폰 만들기 완료${r.couponId ? ` (쿠폰 #${r.couponId})` : ""}` : "✅ 옵션 추가 완료";
+  return `${head} · 옵션 성공 ${r.succeeded}개`;
 }
+
+/** 처리 결과 조회가 실패했을 때 화면 문구(고정, 쿠팡·서버 원문 비노출) */
+export const STATUS_READ_ERROR = "❌ 처리 결과를 읽지 못했습니다. 잠시 뒤 다시 확인해 주세요.";

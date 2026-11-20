@@ -2,6 +2,7 @@
 
 import { requireProgramAccess } from "@/lib/access";
 import { getWingKeys } from "@/lib/data";
+import { STATUS_READ_ERROR } from "@/lib/coupang/coupons";
 import { wingRequest, WingApiError } from "@/lib/coupang/client";
 import { checkDownloadCoupon, checkLongUndelivery, DL_CREATE_PATH, DL_EXPIRE_PATH, DL_ITEMS_PATH, DL_STATUS_PATH, dlCreateBody, dlExpireBody, dlItemsBody, dlResult, dlStatus, dlStatusText, longUndeliveryPath, type DlDraft } from "@/lib/coupang/downloadCoupon";
 
@@ -57,8 +58,8 @@ export async function downloadCouponStatusAction(transactionId: string, kind: "c
   try {
     const s = dlStatus((await wingRequest(keys, "GET", DL_STATUS_PATH, { query: `requestTransactionId=${encodeURIComponent(String(transactionId))}` })).data);
     return { ok: true, message: dlStatusText(kind === "expire" ? "expire" : "create", s) };
-  } catch (e) {
-    return { ok: false, error: `처리 결과를 읽지 못했습니다: ${e instanceof WingApiError ? e.message : "연결 오류"}` };
+  } catch {
+    return { ok: false, error: STATUS_READ_ERROR }; // 원문 비노출
   }
 }
 

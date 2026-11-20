@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { DownloadCouponPanel } from "@/components/DownloadCouponPanel";
 import { listCouponItemsAction } from "@/lib/actions/logistics";
 import { addCouponItemsAction, couponRequestAction, createCouponAction, expireCouponAction, loadBudgetAction, loadCouponsAction } from "@/lib/actions/coupons";
-import { checkCoupon, COUPON_STATUSES, COUPON_TYPES, couponRequestText, MAX_COUPON_ITEMS, parseVendorItemIds, type Contract, type Coupon, type CouponAskKind, type RequestState } from "@/lib/coupang/coupons";
+import { checkCoupon, COUPON_STATUSES, COUPON_TYPES, couponRequestText, MAX_COUPON_ITEMS, parseVendorItemIds, type Contract, type Coupon, type CouponAskKind, type RequestState, STATUS_READ_ERROR } from "@/lib/coupang/coupons";
 
 const field = "mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm font-normal focus:border-blue-500 focus:outline-none";
 const label = "text-xs font-bold text-slate-700";
@@ -23,11 +23,11 @@ export function CouponBoard({ keysSaved }: { keysSaved: boolean }) {
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [ask, setAsk] = useState<Ask | null>(null);
-  const [requestId, setRequestId] = useState("");
-  const [req, setReq] = useState<RequestState | null>(null);
+  // 요청 하나 = 작업 하나(번호·종류·결과). 새 요청을 보내면 이전 작업은 통째로 버린다
+  const [job, setJob] = useState<{ seq: number; kind: CouponAskKind; id: string; state: RequestState | null } | null>(null);
+  const seqRef = useRef(0); // 마지막으로 보낸 요청 순번(늦게 도착한 이전 조회 결과를 버리기 위함)
   // 결과를 보일 자리(누른 쿠폰 줄 번호, 또는 새 쿠폰 칸)와 요청 종류
   const [noteAt, setNoteAt] = useState<number | "create" | null>(null);
-  const [lastKind, setLastKind] = useState<CouponAskKind>("create");
   const [itemText, setItemText] = useState<Record<number, string>>({});
   const [form, setForm] = useState({ contractId: 0, name: "", type: "RATE", discount: "", maxDiscountPrice: "", startDate: "", endDate: "" });
   const [pending, start] = useTransition();
@@ -67,31 +67,35 @@ export function CouponBoard({ keysSaved }: { keysSaved: boolean }) {
     start(async () => {
       setNote("");
       setNoteAt(ask.kind === "create" ? "create" : ask.coupon.couponId);
-      setLastKind(ask.kind);
+      setJob(null); // 보내기 전에 이전 요청 번호·결과를 지운다(실패해도 남지 않게)
+      const kind = ask.kind;
+      const seq = ++seqRef.current;
       const r = ask.kind === "create" ? await createCouponAction(draft) : ask.kind === "expire" ? await expireCouponAction(ask.coupon.couponId) : await addCouponItemsAction(ask.coupon.couponId, ask.ids);
       setAsk(null);
       if (!r.ok) return setNote(`❌ ${r.error}`);
-      setRequestId(r.requestedId);
-      setReq(null);
+      if (r.requestedId) setJob({ seq, kind, id: r.requestedId, state: null });
       setNote(r.requestedId ? "✅ 쿠팡이 요청을 받았습니다. 잠시 뒤 「처리 결과 확인」을 눌러 주세요." : "✅ 쿠팡이 요청을 받았습니다. 목록을 다시 불러와 확인해 주세요.");
     });
 
   const checkRequest = () =>
     start(async () => {
-      const r = await couponRequestAction(requestId);
-      if (!r.ok) return setNote(`❌ ${r.error}`);
-      setReq(r.state);
+      const mine = job;
+      if (!mine) return;
+      const r = await couponRequestAction(mine.id);
+      if (seqRef.current !== mine.seq) return; // 그사이 새 요청을 보냈으면 이 결과(오류 포함)는 버린다
+      if (!r.ok) return setNote(STATUS_READ_ERROR);
+      setJob((j) => (j && j.seq === mine.seq ? { ...j, state: r.state } : j));
     });
 
   // 결과 묶음: 안내 문구 + 요청 번호·처리 결과 확인. 누른 곳 바로 아래에만 보인다
-  const result = (note || requestId) ? (
+  const result = (note || job) ? (
     <div role="status" className="space-y-1 rounded-lg bg-slate-50 px-3 py-2">
       {note && <p className="text-[13px] text-slate-800">{note}</p>}
-      {requestId && (
+      {job && (
         <div className="flex flex-wrap items-center gap-2 text-[12px] text-slate-700">
-          <span>요청 번호 {requestId}</span>
+          <span>요청 번호 {job.id}</span>
           <button type="button" disabled={pending} onClick={checkRequest} className={line}>처리 결과 확인</button>
-          {req && <b>{couponRequestText(lastKind, req)}</b>}
+          {job.state && <b>{couponRequestText(job.kind, job.state)}</b>}
         </div>
       )}
     </div>
