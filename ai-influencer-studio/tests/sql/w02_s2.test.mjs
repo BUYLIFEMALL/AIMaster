@@ -175,9 +175,17 @@ const target = (m, s, acct) => q(`insert into public.aif_step_billing_targets (s
 const authArgs = (m, s) => `'${m}', '${s.step}', 1, ${s.tok}`;
 const authorize = (m, s) => call("authorize_submit", authArgs(m, s));
 const authSql = (m, s) => `select public.aif_w02_authorize_submit(${authArgs(m, s)});`;
-const regOf = (s) => q(`select coalesce(string_agg(provider || '/' || account || '/' || kind || '/' || (value = st.request_key) || '/' || (b.step_id = st.id) || '/' || b.attempt || '/' || (b.user_id = st.user_id) || '/' || (invalidated_at is null), ','), '-')
-  from public.aif_binding_signals b join public.aif_job_steps st on st.id = '${s.step}' where b.value = st.request_key;`);
+// 등록부는 원문이 없으므로 그 시도의 행을 단계로 찾고, 차단 키가 고정 키로 다시 계산한 값과 같은지 대조
+const regOf = (s) => q(`select coalesce(string_agg(b.provider || '/' || b.account || '/' || b.kind || '/' || (b.binding_digest = public.aif_w02_s2_digest(b.digest_version, b.key_version, b.kind, b.provider, b.account, st.request_key))
+    || '/' || (b.step_id = st.id) || '/' || b.attempt || '/' || (b.user_id = st.user_id) || '/' || (b.invalidated_at is null), ','), '-')
+  from public.aif_binding_signals b join public.aif_job_steps st on st.id = '${s.step}' where b.step_id = st.id;`);
 const regRows = (acct) => q(`select count(*) from public.aif_binding_signals where account = '${acct}';`);
+const digestOf = (acct, value, dv = 1, kv = 1) => `public.aif_w02_s2_digest(${dv}::smallint, ${kv}::smallint, 'request_key', 'synth', '${acct}', '${value}')`;
+// 시험이 등록부에 직접 넣는 합성 행(차단 키 = v1·키 1)
+const synthRow = (acct, value, step, m, extra = "") => `insert into public.aif_binding_signals (binding_digest, digest_version, key_version, kind, provider, account, step_id, attempt, user_id${extra ? ", " + extra.split("=")[0] : ""})
+  values (${digestOf(acct, value)}, 1, 1, 'request_key', 'synth', '${acct}', '${step}', 1, '${m}'${extra ? ", " + extra.split("=")[1] : ""});`;
+const regAll = () => q(`select count(*) || '/' || count(*) filter (where tombstoned_at is not null) from public.aif_binding_signals;`);
+const deleteJobsSql = (jobs) => `select public.aif_w02_s2_delete_jobs(array[${jobs.map((j) => `'${j}'`).join(", ")}]::uuid[]);`;
 const regConf = (acct) => q(`select coalesce(string_agg(reason, ',' order by reason), '-') from public.aif_binding_register_conflicts where account = '${acct}';`);
 const lockRows = (acct) => q(`select count(*) from public.aif_billing_bind_locks where provider = 'synth' and account = '${acct}';`);
 const intentOf = (s) => q(`select (submit_intent_at is not null)::text from public.aif_job_steps where id = '${s.step}';`);
@@ -215,17 +223,151 @@ test("이전 객체 가드: S1(지문·기록)·U5a·U4 적용 상태가 다르�
   assert.equal(shape(), PRE);
 });
 
-test("적용: 한 트랜잭션으로 성공 — S2 함수 5개 API 실행 0, 새 표 4개 RLS 켬·API 권한 0, aif_job_steps 트리거 2개, 객체 지문 11행, 기존 함수 정의 무변경", SKIP, () => {
+test("적용: 한 트랜잭션으로 성공 — S2 함수 12개 API 실행 0, 새 표 7개 RLS 켬·API 권한 0, aif_job_steps 트리거 4개, 객체 지문 23행, 기존 함수 정의 무변경 / 시험 전용 HMAC 키 1 등록", SKIP, () => {
   const fnBefore = q(`select string_agg(proname || ':' || md5(pg_get_functiondef(p.oid)), ',' order by proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and proname like 'aif_w02_%';`);
   q(`begin;\n${CANDIDATE}\ncommit;`);
   assert.equal(q(`select string_agg(proname || ':' || md5(pg_get_functiondef(p.oid)), ',' order by proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and proname like 'aif_w02_%' and proname not like 'aif\\_w02\\_s2\\_%';`), fnBefore);
   assert.equal(q(`select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace, unnest(array['anon','authenticated','service_role']) r(role)
     where n.nspname = 'public' and p.proname like 'aif\\_w02\\_s2\\_%' and has_function_privilege(r.role, p.oid, 'execute');`), "0");
-  assert.equal(q(`select string_agg(relname || ':' || relrowsecurity, ',' order by relname) from pg_class where relname in ('aif_step_billing_targets','aif_binding_signals','aif_binding_register_conflicts','aif_w02_s2_objects');`),
-    "aif_binding_register_conflicts:true,aif_binding_signals:true,aif_step_billing_targets:true,aif_w02_s2_objects:true");
-  assert.equal(q(`select count(*) from unnest(array['anon','authenticated','service_role']) r, unnest(array['public.aif_step_billing_targets','public.aif_binding_signals','public.aif_binding_register_conflicts','public.aif_w02_s2_objects']) t
+  const T7 = ['aif_step_billing_targets','aif_w02_s2_hmac_keys','aif_w02_s2_digest_config','aif_binding_signals','aif_binding_register_conflicts','aif_w02_s2_delete_plan','aif_w02_s2_objects'];
+  assert.equal(q(`select count(*) filter (where relrowsecurity) || '/' || count(*) from pg_class where relname in (${T7.map((x) => `'${x}'`).join(",")});`), "7/7");
+  assert.equal(q(`select count(*) from unnest(array['anon','authenticated','service_role']) r, unnest(array[${T7.map((x) => `'public.${x}'`).join(",")}]) t
     where has_table_privilege(r, t, 'select') or has_table_privilege(r, t, 'insert') or has_table_privilege(r, t, 'update') or has_table_privilege(r, t, 'delete');`), "0");
-  assert.equal(q(`select string_agg(object_kind || '=' || n, ',' order by object_kind) from (select object_kind, count(*) n from public.aif_w02_s2_objects group by object_kind) x;`), "function=5,table=4,trigger=2");
+  assert.equal(q(`select string_agg(object_kind || '=' || n, ',' order by object_kind) from (select object_kind, count(*) n from public.aif_w02_s2_objects group by object_kind) x;`), "function=12,table=7,trigger=4");
+  assert.equal(q(`select current_digest_version || '/' || current_key_version from public.aif_w02_s2_digest_config;`), "1/1");
+  q(`insert into public.aif_w02_s2_hmac_keys (key_version, secret) values (1, decode(repeat('11', 32), 'hex'));`);
+});
+
+// ── A3: 고정 인코딩·HMAC ──
+test("고정 인코딩·HMAC(A3): RFC 4231 시험 값 2건 / 바이트열 'AIFB'‖버전‖종류‖(길이‖UTF-8)×3 / UTF-8 바이트 길이 경계 / NFC 동일 / 필드 경계 모호성 0 / v1·v2 차이", SKIP, () => {
+  assert.equal(q(`select encode(public.aif_w02_s2_hmac_sha256('Jefe'::bytea, 'what do ya want for nothing?'::bytea), 'hex');`), "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843");
+  assert.equal(q(`select encode(public.aif_w02_s2_hmac_sha256(decode(repeat('aa', 131), 'hex'), 'Test Using Larger Than Block-Size Key - Hash Key First'::bytea), 'hex');`), "60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54");
+  assert.equal(q(`select encode(public.aif_w02_s2_encode(1::smallint, 'request_key', ' Synth ', ' a1 ', 'K'), 'hex');`),
+    "41494642" + "0001" + "0001" + "00000005" + "73796e7468" + "00000002" + "6131" + "00000001" + "4b");
+  assert.equal(q(`select encode(public.aif_w02_s2_encode(1::smallint, 'provider_request_id', 'synth', 'a', 'v'), 'hex');`).slice(0, 16), "4149464200010002");
+  const lenErr = (sql) => { const r = run(sql); assert.equal(r.ok, false, sql); assert.match(errOf(r), /AIF_ENCODING_LENGTH/); };
+  lenErr(`select public.aif_w02_s2_encode(1::smallint, 'request_key', 'synth', 'a', repeat('가', 67));`);
+  assert.equal(q(`select length(public.aif_w02_s2_encode(1::smallint, 'request_key', 'synth', 'a', repeat('가', 66)));`), String(4 + 2 + 2 + 4 + 5 + 4 + 1 + 4 + 198));
+  lenErr(`select public.aif_w02_s2_encode(1::smallint, 'request_key', repeat('p', 101), 'a', 'v');`);
+  lenErr(`select public.aif_w02_s2_encode(1::smallint, 'request_key', 'synth', '  ', 'v');`);
+  assert.equal(q(`select (public.aif_w02_s2_encode(1::smallint, 'request_key', 'synth', 'a', U&'\\00E9') = public.aif_w02_s2_encode(1::smallint, 'request_key', 'synth', 'a', U&'e\\0301'))::text;`), "true");
+  assert.equal(q(`select (${digestOf("ab", "c")} = ${digestOf("a", "bc")})::text;`), "false");
+  assert.equal(q(`select (${digestOf("a", "Abc", 1)} = ${digestOf("a", "Abc", 2)})::text || '/' || (${digestOf("a", "abc", 1)} = ${digestOf("a", "abc", 2)})::text;`), "false/false");
+  assert.equal(q(`select (public.aif_w02_s2_encode(2::smallint, 'request_key', 'synth', 'a', 'Abc') = public.aif_w02_s2_encode(2::smallint, 'request_key', 'synth', 'a', 'abc'))::text;`), "true");
+  assert.equal(q(`select (public.aif_w02_s2_digest(1::smallint, 9::smallint, 'request_key', 'synth', 'a', 'v') is null)::text;`), "true");
+});
+
+test("구/신 버전 재등록 차단(A3): v1·키1로 등록된 신호는 인코딩 v2·키2로 바뀐 뒤에도 다른 시도가 다시 등록 못함(other_attempt)·같은 시도는 멱등, 새 시도는 현재 v2·키2로 등록", SKIP, () => {
+  const { id: m, acct } = newMember();
+  const a = startedStep(m, { authorize: false }); target(m, a, acct); assert.equal(authorize(m, a).authorized, true);
+  const b = startedStep(m, { authorize: false });
+  const reg = (s, value) => q(`select public.aif_w02_s2_register('synth', '${acct}', 'request_key', '${value}', '${s.step}', 1, '${m}');`);
+  q(`update public.aif_w02_s2_digest_config set current_digest_version = 2;`);
+  assert.equal(reg(b, a.rk), "other_attempt"); assert.equal(reg(a, a.rk), "idempotent");
+  q(`insert into public.aif_w02_s2_hmac_keys (key_version, secret) values (2, decode(repeat('22', 32), 'hex')); update public.aif_w02_s2_digest_config set current_key_version = 2;`);
+  assert.equal(reg(b, a.rk), "other_attempt");
+  assert.equal(regRows(acct), "1");
+  const c = startedStep(m, { authorize: false }); target(m, c, acct); assert.equal(authorize(m, c).authorized, true);
+  assert.equal(q(`select digest_version || '/' || key_version from public.aif_binding_signals where step_id = '${c.step}';`), "2/2");
+  assert.equal(regOf(c), `synth/${acct}/request_key/true/true/1/true/true`);
+  assert.equal(regConf(acct), "other_attempt");
+  q(`update public.aif_w02_s2_digest_config set current_digest_version = 1, current_key_version = 1; delete from public.aif_w02_s2_hmac_keys where key_version = 2;
+     alter table public.aif_binding_signals disable trigger aif_binding_signals_no_delete; delete from public.aif_binding_signals where key_version = 2;
+     alter table public.aif_binding_signals enable trigger aif_binding_signals_no_delete;`);
+});
+
+test("필요한 옛 키 누락(A3): 등록부가 쓰는 키 버전이나 현재 키가 없으면 송신 허가는 true지만 등록·충돌·새 잠금 행 0, 키를 되돌리면 다음 허가는 등록", SKIP, () => {
+  const { id: m, acct } = newMember();
+  const a = startedStep(m, { authorize: false }); target(m, a, acct); assert.equal(authorize(m, a).authorized, true);
+  const secret1 = q(`select encode(secret, 'hex') from public.aif_w02_s2_hmac_keys where key_version = 1;`);
+  q(`delete from public.aif_w02_s2_hmac_keys where key_version = 1; insert into public.aif_w02_s2_hmac_keys (key_version, secret) values (3, decode(repeat('33', 32), 'hex'));
+     update public.aif_w02_s2_digest_config set current_key_version = 3;`);
+  const { id: m2, acct: acct2 } = newMember();
+  const before = s2snap();
+  const d = startedStep(m2, { authorize: false }); target(m2, d, acct2);
+  const b4 = s2snap();
+  assert.equal(authorize(m2, d).authorized, true); assert.equal(intentOf(d), "true");
+  const after = s2snap().split("|"), bb = b4.split("|");
+  assert.deepEqual([after[1], after[2], after[3]], [bb[1], bb[2], bb[3]]);
+  assert.equal(regRows(acct2), "0"); assert.equal(lockRows(acct2), "0");
+  void before;
+  // 현재 키만 없음
+  q(`insert into public.aif_w02_s2_hmac_keys (key_version, secret) values (1, decode('${secret1}', 'hex')); update public.aif_w02_s2_digest_config set current_key_version = 9;`);
+  const e = startedStep(m2, { authorize: false }); target(m2, e, acct2);
+  assert.equal(authorize(m2, e).authorized, true); assert.equal(regRows(acct2), "0");
+  // 키 복구 → 등록
+  q(`update public.aif_w02_s2_digest_config set current_key_version = 1; delete from public.aif_w02_s2_hmac_keys where key_version = 3;`);
+  const f = startedStep(m2, { authorize: false }); target(m2, f, acct2);
+  assert.equal(authorize(m2, f).authorized, true); assert.equal(regOf(f), `synth/${acct2}/request_key/true/true/1/true/true`);
+});
+
+// ── A3: 단계 삭제·묘비 ──
+test("묘비(A3): 전용 삭제 함수로 작업을 지우면 등록부 행은 남고 식별자(공급자·계정·시도·회원)만 지워짐, 차단 키·버전·무효 상태 유지 → 같은 신호 재등록 0(tombstoned 충돌)", SKIP, () => {
+  const { id: m, acct } = newMember();
+  const x = startedStep(m, { authorize: false }); target(m, x, acct); assert.equal(authorize(m, x).authorized, true);
+  const y = startedStep(m, { authorize: false });
+  q(synthRow(acct, y.rk, y.step, m, "invalidated_at=now()"));
+  const dx = q(`select binding_digest from public.aif_binding_signals where step_id = '${x.step}';`);
+  const dy = q(`select binding_digest from public.aif_binding_signals where step_id = '${y.step}';`);
+  const r = JSON.parse(q(`${deleteJobsSql([x.job, y.job])}`));
+  assert.deepEqual(r, { jobs: 2, tombstoned: 2 });
+  assert.equal(q(`select count(*) from public.aif_jobs where id in ('${x.job}', '${y.job}');`), "0");
+  for (const d of [dx, dy]) {
+    assert.equal(q(`select (provider is null and account is null and step_id is null and attempt is null and user_id is null and tombstoned_at is not null)::text || '/' || digest_version || '/' || key_version from public.aif_binding_signals where binding_digest = '${d}';`), "true/1/1");
+  }
+  assert.equal(q(`select (invalidated_at is not null)::text from public.aif_binding_signals where binding_digest = '${dy}';`), "true");
+  assert.equal(q(`select count(*) from public.aif_w02_s2_delete_plan;`), "0");
+  assert.equal(q(`select count(*) from public.aif_step_billing_targets where step_id = '${x.step}';`), "0");
+  const z = startedStep(m, { authorize: false });
+  assert.equal(q(`select public.aif_w02_s2_register('synth', '${acct}', 'request_key', '${x.rk}', '${z.step}', 1, '${m}');`), "tombstoned");
+  assert.equal(q(`select count(*) from public.aif_binding_signals where binding_digest = '${dx}';`), "1");
+  assert.equal(q(`select count(*) from public.aif_binding_register_conflicts where reason = 'tombstoned' and step_id = '${z.step}';`), "1");
+});
+
+test("권한·상태 전환 거절(A3): API 역할의 등록부 쓰기·삭제 함수 실행 0 / 단계가 남아 있으면 소유자도 묘비 전환 불가(계획을 손으로 넣어도) / 묘비 재수정·삭제 불가 / 계획 없는 직접·대량·연쇄 삭제 명시 거절", SKIP, () => {
+  const { id: m, acct } = newMember();
+  const s = startedStep(m, { authorize: false }); target(m, s, acct); assert.equal(authorize(m, s).authorized, true);
+  const s2 = startedStep(m, { authorize: false }); target(m, s2, acct); assert.equal(authorize(m, s2).authorized, true);
+  const err = (sql) => { const r = run(sql); assert.equal(r.ok, false, sql); return errOf(r); };
+  for (const role of ["service_role", "authenticated"]) {
+    assert.match(err(`set role ${role};\nupdate public.aif_binding_signals set tombstoned_at = now() where account = '${acct}';`), /permission denied/);
+    assert.match(err(`set role ${role};\ndelete from public.aif_binding_signals where account = '${acct}';`), /permission denied/);
+    assert.match(err(`set role ${role};\n${deleteJobsSql([s.job])}`), /permission denied/);
+  }
+  const tomb = `update public.aif_binding_signals set provider = null, account = null, step_id = null, attempt = null, user_id = null, tombstoned_at = now() where step_id = '${s.step}';`;
+  assert.match(err(tomb), /AIF_IMMUTABLE: aif_binding_signals/);
+  assert.match(err(`begin;\ninsert into public.aif_w02_s2_delete_plan (txid, provider, account) values (pg_current_xact_id(), 'synth', '${acct}');\n${tomb}\ncommit;`), /AIF_IMMUTABLE: aif_binding_signals/);
+  assert.match(err(`delete from public.aif_jobs where id = '${s.job}';`), /AIF_UNPLANNED_BINDING_DELETE/);
+  assert.match(err(`delete from public.aif_job_steps where id = '${s.step}';`), /AIF_UNPLANNED_BINDING_DELETE/);
+  assert.match(err(`delete from public.aif_jobs where id in ('${s.job}', '${s2.job}');`), /AIF_UNPLANNED_BINDING_DELETE/);
+  // 다른(이미 끝난) 트랜잭션 번호의 계획은 효력 없음
+  q(`insert into public.aif_w02_s2_delete_plan (txid, provider, account) values (pg_current_xact_id(), 'synth', '${acct}');`);
+  assert.match(err(`delete from public.aif_jobs where id = '${s.job}';`), /AIF_UNPLANNED_BINDING_DELETE/);
+  q(`delete from public.aif_w02_s2_delete_plan;`);
+  assert.equal(regRows(acct), "2");
+  // 등록되지 않은 단계(대상 없음)는 계획 없이도 지울 수 있음
+  const free = startedStep(m);
+  q(`delete from public.aif_jobs where id = '${free.job}';`);
+  q(deleteJobsSql([s.job]));
+  const d = q(`select binding_digest from public.aif_binding_signals where tombstoned_at is not null order by tombstoned_at desc limit 1;`);
+  assert.match(err(`update public.aif_binding_signals set registered_at = now() where binding_digest = '${d}';`), /AIF_IMMUTABLE: aif_binding_signals/);
+  assert.match(err(`delete from public.aif_binding_signals where binding_digest = '${d}';`), /AIF_IMMUTABLE: aif_binding_signals/);
+});
+
+test("실패 전체 원복(A3): 삭제 함수 안의 계획 기록·묘비 전환 실패 주입 → 작업·단계·등록부(살아 있음)·계획·잠금 행 모두 그대로", SKIP, () => {
+  const { id: m, acct } = newMember();
+  const s = startedStep(m, { authorize: false }); target(m, s, acct); assert.equal(authorize(m, s).authorized, true);
+  q(`create function public.qa_boom() returns trigger language plpgsql as $f$ begin raise exception 'QA_BOOM'; end $f$;`);
+  for (const [on, table] of [["before insert on public.aif_w02_s2_delete_plan", "aif_w02_s2_delete_plan"], ["after update on public.aif_binding_signals", "aif_binding_signals"]]) {
+    q(`create trigger qa_boom_t ${on} for each row execute function public.qa_boom();`);
+    const before = `${s2snap()}|${regOf(s)}|${q(`select count(*) from public.aif_jobs where id = '${s.job}';`)}`;
+    const r = run(deleteJobsSql([s.job]));
+    assert.equal(r.ok, false, on); assert.match(errOf(r), /QA_BOOM/);
+    assert.equal(`${s2snap()}|${regOf(s)}|${q(`select count(*) from public.aif_jobs where id = '${s.job}';`)}`, before, on);
+    q(`drop trigger qa_boom_t on public.${table};`);
+  }
+  q(`drop function public.qa_boom();`);
+  assert.deepEqual(JSON.parse(q(deleteJobsSql([s.job]))), { jobs: 1, tombstoned: 1 });
 });
 
 // ── 등록 경계 ──
@@ -285,29 +427,33 @@ test("고정 키·대상 변경 거절: 단계 request_key·시도 변경, 청�
   assert.match(err(`update public.aif_binding_signals set invalidated_at = now() where account = '${acct}';`), /AIF_IMMUTABLE: aif_binding_signals/);
   assert.match(err(`delete from public.aif_binding_signals where account = '${acct}';`), /AIF_IMMUTABLE: aif_binding_signals/);
   assert.equal(regRows(acct), "1");
-  q(`delete from public.aif_jobs where id = '${s.job}';`);
+  // A3: 등록된 단계의 직접 작업 삭제(연쇄)는 계획이 없어 명시 거절, 전용 함수로만 지움 → 등록 행은 묘비로 남고 대상은 연쇄로 사라짐
+  assert.match(err(`delete from public.aif_jobs where id = '${s.job}';`), /AIF_UNPLANNED_BINDING_DELETE/);
+  const all0 = regAll();
+  q(deleteJobsSql([s.job]));
   assert.equal(regRows(acct), "0");
+  assert.equal(regAll(), `${all0.split("/")[0]}/${Number(all0.split("/")[1]) + 1}`);
   assert.equal(q(`select count(*) from public.aif_step_billing_targets where step_id = '${s.step}';`), "0");
 });
 
 test("유일 충돌(A18): 같은 값이 다른 시도에 이미 등록 → 등록 0·other_attempt 1건, 무효화된 값 → invalidated 1건, 같은 시도에 이미 유효 → 멱등(기록 0) — 셋 다 송신 허가는 유지", SKIP, () => {
   const { id: m, acct } = newMember();
   const a = startedStep(m, { authorize: false }), b = startedStep(m, { authorize: false }); target(m, a, acct);
-  q(`insert into public.aif_binding_signals (provider, account, kind, value, step_id, attempt, user_id) values ('synth', '${acct}', 'request_key', '${a.rk}', '${b.step}', 1, '${m}');`);
+  q(synthRow(acct, a.rk, b.step, m));
   assert.equal(authorize(m, a).authorized, true);
-  assert.equal(q(`select (step_id = '${b.step}')::text from public.aif_binding_signals where value = '${a.rk}';`), "true");
+  assert.equal(q(`select (step_id = '${b.step}')::text from public.aif_binding_signals where binding_digest = ${digestOf(acct, a.rk)};`), "true");
   assert.equal(regConf(acct), "other_attempt");
   assert.equal(q(`select (step_id = '${a.step}' and attempt = 1)::text from public.aif_binding_register_conflicts where account = '${acct}';`), "true");
   const c = startedStep(m, { authorize: false }); target(m, c, acct);
-  q(`insert into public.aif_binding_signals (provider, account, kind, value, step_id, attempt, user_id, invalidated_at) values ('synth', '${acct}', 'request_key', '${c.rk}', '${c.step}', 1, '${m}', now());`);
+  q(synthRow(acct, c.rk, c.step, m, "invalidated_at=now()"));
   assert.equal(authorize(m, c).authorized, true);
   assert.equal(regConf(acct), "invalidated,other_attempt");
-  assert.equal(q(`select (invalidated_at is not null)::text from public.aif_binding_signals where value = '${c.rk}';`), "true");
+  assert.equal(q(`select (invalidated_at is not null)::text from public.aif_binding_signals where binding_digest = ${digestOf(acct, c.rk)};`), "true");
   const d = startedStep(m, { authorize: false }); target(m, d, acct);
-  q(`insert into public.aif_binding_signals (provider, account, kind, value, step_id, attempt, user_id, registered_at) values ('synth', '${acct}', 'request_key', '${d.rk}', '${d.step}', 1, '${m}', '2000-01-01');`);
+  q(synthRow(acct, d.rk, d.step, m, "registered_at='2000-01-01'"));
   assert.equal(authorize(m, d).authorized, true);
   assert.equal(regConf(acct), "invalidated,other_attempt");
-  assert.equal(q(`select registered_at::date::text from public.aif_binding_signals where value = '${d.rk}';`), "2000-01-01");
+  assert.equal(q(`select registered_at::date::text from public.aif_binding_signals where binding_digest = ${digestOf(acct, d.rk)};`), "2000-01-01");
   assert.equal(regRows(acct), "3");
   const upd = run(`update public.aif_binding_register_conflicts set reason = 'invalidated' where account = '${acct}';`);
   assert.equal(upd.ok, false); assert.match(errOf(upd), /AIF_IMMUTABLE: aif_binding_register_conflicts/);
@@ -336,7 +482,7 @@ test("두 연결 잠금 순서: 결합 잠금 행을 다른 연결(S1 청구 대
 
 // ── A2: 매핑 재확인·대상 동결 경합 ──
 // 역할 지정 두 연결: A는 커밋 직전 관문에서 대기, B는 자동 커밋으로 실행 → B가 A에 막힌 것을 확인한 뒤 A를 풀고 둘 다 기다린다
-async function twoConn({ aSql, aRole, bSql, bRole }) {
+async function twoConn({ aSql, aRole, bSql, bRole, probe = null }) {
   const g = `tc${++gateSeq}`;
   const setRole = (r) => (r ? `set role ${r};\n` : "");
   const a = session(`set application_name = 's2_a';\n${setRole(aRole)}begin;\n${aSql}\n${waitGate(g, "qa_wait_a")}\ncommit;`);
@@ -344,9 +490,11 @@ async function twoConn({ aSql, aRole, bSql, bRole }) {
   const b = session(`set application_name = 's2_b';\n${setRole(bRole)}${bSql}`);
   await poll(`select count(*) from pg_stat_activity b, pg_stat_activity a where b.datname = '${DB}' and a.datname = '${DB}'
       and b.application_name = 's2_b' and a.application_name = 's2_a' and b.wait_event_type = 'Lock' and a.pid = any(pg_blocking_pids(b.pid));`, (v) => v === "1", "B가 A에 막힘");
+  const probed = probe ? probe() : null;
   q(`insert into public.qa_gate (name) values ('${g}');`);
-  return { a: await a, b: await b };
+  return { a: await a, b: await b, probed };
 }
+const heldNow = (table, where) => !run(`begin;\nselect 1 from public.${table} where ${where} for update nowait;\nrollback;`).ok;
 const targetSql = (m, s, acct) => `insert into public.aif_step_billing_targets (step_id, attempt, user_id, provider, account) values ('${s.step}', 1, '${m}', 'synth', '${acct}');`;
 const moveMapSql = (acct, to) => `${lockRowSql(acct)}
       delete from public.aif_billing_accounts where provider = 'synth' and account = '${acct}';
@@ -406,6 +554,49 @@ test("두 연결 대상 동결(A2): 대상 넣기·지우기와 송신 허가가
   assert.equal(r.b.ok, true, r.b.err); assert.match(r.b.out, /"authorized": true/); assert.equal(regOf(a4), "-");
 });
 
+test("두 연결 삭제 경계(A3): 삭제(작업·단계 → 결합 잠금 행)가 먼저면 같은 계정 송신 허가는 잠금 행에서 대기 후 등록 / 허가가 잠금 행을 쥐면 삭제는 자기 작업·단계를 이미 잡은 채 잠금 행에서 대기 / 청구 대조도 같음 / 삭제 대상 작업의 허가는 작업 행 대기 뒤 NOT_FOUND·등록 0", SKIP, async () => {
+  const { id: m, acct } = newMember();
+  const mk = (auth) => { const s = startedStep(m, { authorize: false }); target(m, s, acct); if (auth) assert.equal(authorize(m, s).authorized, true); return s; };
+  // 삭제 먼저 → 다른 작업의 허가가 잠금 행에서 대기
+  const d1 = mk(true), p1 = mk(false);
+  let r = await twoConn({ aSql: deleteJobsSql([d1.job]), aRole: null, bSql: authSql(m, p1), bRole: "service_role",
+    probe: () => [heldNow("aif_jobs", `id = '${p1.job}'`), heldNow("aif_job_steps", `id = '${p1.step}'`)] });
+  assert.equal(r.a.ok, true, r.a.err); assert.equal(r.b.ok, true, r.b.err); assert.deepEqual(r.probed, [true, true]);
+  assert.match(r.b.out, /"authorized": true/); assert.equal(regOf(p1), `synth/${acct}/request_key/true/true/1/true/true`);
+  // 허가가 잠금 행 보유 → 삭제는 자기 작업·단계를 이미 잡은 채 잠금 행 대기(그 뒤 새 작업·단계 잠금 없음)
+  const d2 = mk(true), p2 = mk(false);
+  r = await twoConn({ aSql: authSql(m, p2), aRole: "service_role", bSql: deleteJobsSql([d2.job]), bRole: null,
+    probe: () => [heldNow("aif_jobs", `id = '${d2.job}'`), heldNow("aif_job_steps", `id = '${d2.step}'`)] });
+  assert.equal(r.a.ok, true, r.a.err); assert.equal(r.b.ok, true, r.b.err); assert.deepEqual(r.probed, [true, true]);
+  assert.match(r.b.out, /"tombstoned": 1/); assert.equal(regOf(p2), `synth/${acct}/request_key/true/true/1/true/true`);
+  // 청구 대조가 잠금 행 보유 → 삭제 대기(자기 작업·단계 보유), 청구 applied
+  const d3 = mk(true), c3 = mk(true);
+  r = await twoConn({ aSql: reconSql(acct, "S2-DEL", sig(c3.rk)), aRole: "service_role", bSql: deleteJobsSql([d3.job]), bRole: null,
+    probe: () => [heldNow("aif_jobs", `id = '${d3.job}'`), heldNow("aif_job_steps", `id = '${d3.step}'`)] });
+  assert.equal(r.b.ok, true, r.b.err); assert.deepEqual(r.probed, [true, true]); assert.equal(lineOf(acct, "S2-DEL"), "applied:-:true");
+  // 삭제 대상 작업의 단계 허가 → 작업 행에서 대기, 삭제 뒤 NOT_FOUND·등록 0
+  const d4 = mk(true);
+  const before = regAll();
+  r = await twoConn({ aSql: deleteJobsSql([d4.job]), aRole: null, bSql: `select public.aif_w02_authorize_submit('${m}', '${d4.step}', 1, ${d4.tok});`, bRole: "service_role" });
+  assert.equal(r.b.ok, true, r.b.err); assert.match(r.b.out, /"authorized": false/); assert.match(r.b.out, /NOT_FOUND/);
+  assert.equal(regAll(), `${before.split("/")[0]}/${Number(before.split("/")[1]) + 1}`);
+});
+
+test("두 연결 대량 삭제(A3): 두 대량 삭제가 계정 두 개를 같은 순서로 공유 → 뒤 삭제는 자기 작업들을 쥔 채 잠금 행에서 대기, 교착 0·전부 묘비", SKIP, async () => {
+  const { id: m, acct: accA } = newMember();
+  const accB = `${accA}-b`;
+  q(`insert into public.aif_billing_accounts (provider, account, user_id) values ('synth', '${accB}', '${m}');`);
+  const mk = (acct) => { const s = startedStep(m, { authorize: false }); target(m, s, acct); assert.equal(authorize(m, s).authorized, true); return s; };
+  const xa = mk(accA), xb = mk(accB), ya = mk(accA), yb = mk(accB);
+  const before = regAll();
+  const r = await twoConn({ aSql: deleteJobsSql([xb.job, xa.job]), aRole: null, bSql: deleteJobsSql([yb.job, ya.job]), bRole: null,
+    probe: () => [heldNow("aif_jobs", `id = '${ya.job}'`), heldNow("aif_jobs", `id = '${yb.job}'`)] });
+  assert.equal(r.a.ok, true, r.a.err); assert.equal(r.b.ok, true, r.b.err); assert.deepEqual(r.probed, [true, true]);
+  assert.match(r.a.out, /"tombstoned": 2/); assert.match(r.b.out, /"tombstoned": 2/);
+  assert.equal(regAll(), `${before.split("/")[0]}/${Number(before.split("/")[1]) + 4}`);
+  assert.equal(regRows(accA) + "/" + regRows(accB), "0/0");
+});
+
 // ── S1 회귀(같은 DB) ──
 test("S1 회귀: S2 설치 뒤에도 청구 대조는 단계 고정 키로 판정(등록된 시도·청구 대상 없는 시도 모두 applied), 대기 중 매핑 교체는 drift 그대로", SKIP, async () => {
   const { id: m, acct } = newMember();
@@ -443,9 +634,18 @@ test("S2 원복: 잔존 거절 / 트랜잭션 밖 거절 / 실행 중 송신 허
      alter table public.aif_binding_signals disable trigger aif_binding_signals_no_delete; delete from public.aif_binding_signals;
      alter table public.aif_binding_signals enable trigger aif_binding_signals_no_delete;
      delete from public.aif_binding_register_conflicts;`);
+  // 시험 키가 남아 있으면 잔존으로 거절, 지우면 통과 단계로
+  const rk = await runQuiet(`begin;\n${ROLLBACK}\ncommit;`);
+  assert.equal(rk.ok, false); assert.match(errOf(rk), /durable S2 state exists/);
+  q(`update public.aif_w02_s2_digest_config set current_key_version = 2;`);
+  const rc = await runQuiet(`begin;\ndelete from public.aif_w02_s2_hmac_keys;\n${ROLLBACK}\ncommit;`);
+  assert.equal(rc.ok, false); assert.match(errOf(rc), /durable S2 state exists/);
+  q(`update public.aif_w02_s2_digest_config set current_key_version = 1; delete from public.aif_w02_s2_hmac_keys;`);
   for (const [sql, re] of [
     [`grant execute on function public.aif_w02_s2_register_request_key() to service_role;`, /applied state drift/],
     [`alter table public.aif_job_steps disable trigger aif_job_steps_s2_register;`, /applied state drift/],
+    [`alter table public.aif_job_steps disable trigger aif_job_steps_s2_delete_guard;`, /applied state drift/],
+    [`grant execute on function public.aif_w02_s2_delete_jobs(uuid[]) to service_role;`, /applied state drift/],
     [`create index qa_s2_idx on public.aif_binding_signals (registered_at);`, /applied state drift/],
     [`alter table public.aif_step_billing_targets alter column created_at drop default;`, /applied state drift/],
     [`delete from public.aif_w02_s2_objects where object_kind = 'trigger';`, /object record invalid/],

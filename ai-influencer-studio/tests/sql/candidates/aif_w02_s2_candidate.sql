@@ -1,7 +1,7 @@
 -- W02-W00 S2 후보(미적용): 송신 허가와 같은 트랜잭션의 고정 request_key 명시 등록 (합성 격리)
 -- (2026-11-21, CC-SNS-01, Master msg_fac77316a2d4·계약 msg_8d1977a02a89·판정 msg_7028ee919ac2, 계약 W00_BASELINE §26-4 「라」 A15·A17·A18,
 --  U1 01d35665e·U2 3726f37d6·U3 92beba86f·U4 64e98c8ff·U5a 14ed47850·S1 A2 ed39747ef·W01 위에 얹음. U5b-1은 다른 경로 — 함께 설치하지 않는다).
--- ★ 후보다. supabase/migrations/ 밖, 격리 시험 DB에서만 실행. 최상위 BEGIN/COMMIT 없음(§26-8 미결 5). 함수 덮어쓰기 0(U1~U4·S1 함수 그대로), aif_job_steps에 트리거 2개만 더한다.
+-- ★ 후보다. supabase/migrations/ 밖, 격리 시험 DB에서만 실행. 최상위 BEGIN/COMMIT 없음(§26-8 미결 5). 함수 덮어쓰기 0(U1~U4·S1 함수 그대로), aif_job_steps에 트리거 4개만 더한다.
 -- ★ 범위(S2): (1) 단계별 청구 대상 aif_step_billing_targets(합성 공급자·계정을 서버=시험이 송신 허가 전에 기록, 같은 회원의 청구 계정 연결과 일치해야 함, 송신 허가 뒤 변경·추가·삭제 금지)
 --   (2) 단계의 고정 request_key·회원·시도·작업 변경 금지 (3) submit_intent_at null → 값 순간(AFTER UPDATE 트리거, 송신 허가와 같은 트랜잭션)에
 --   청구 대상이 있으면 S1 결합 잠금 행(삽입 충돌 무시 → FOR UPDATE)을 잡고 등록부 aif_binding_signals에 (공급자, 계정, 'request_key', 값 → 시도) 삽입·재조회:
@@ -14,7 +14,13 @@
 --   (2) 등록은 결합 잠금 행 아래에서 지금의 계정 매핑 = 그 회원일 때만. 매핑 없음·다른 회원이면 하위 블록(AIF02)을 되돌려 등록·귀속·새 잠금 행 0, 송신 허가 결과·정책 그대로.
 --       계약: 계정 매핑 변경도 같은 결합 잠금 행을 잡고 한다(합성 시험에서 그 경계로 검증).
 --   (3) 적용 전 가드에 S1 고정판(ed39747ef) 지문 9개와의 정확 비교 추가.
---   ※ 단계 삭제 연쇄·무효값 재사용 금지(W00 A18/I15) 보존 설계는 이 후보 밖(Master 판단 대기) — 현재 동작은 8307be347과 같다.
+-- A3(Master msg_6c44a7ab8771, 설계 msg_f5b37777007c — A안 단일 등록부):
+--   (1) 등록부 차단 키 = HMAC-SHA256(시험 전용 키, 고정 인코딩 AIFB+int2 버전+int2 종류+(int4 UTF-8 길이+바이트)×공급자·계정·값), 원문 0, 단계 FK 0.
+--       HMAC은 내장 sha256으로 구현(확장 0). 정규화 v1/v2(시험용)·키 버전은 설정 한 행. 등록은 모든 인코딩×키 버전으로 찾아 구/신 버전 재등록 차단.
+--       현재 키 또는 등록부가 쓰는 옛 키 버전이 하나라도 없으면 등록·충돌·새 잠금 행 0(AIF02), 송신 허가 결과 그대로.
+--   (2) 단계 삭제는 전용 함수 aif_w02_s2_delete_jobs만: 작업 → 단계 → 결합 잠금 행(오름차순) → 삭제 계획 → 삭제. 묘비 전환은 실제 DB 상태(단계 없음·소유 역할·계획·형태)로만.
+--       살아 있는 등록 행이 있는 단계의 직접·대량·연쇄 삭제는 계획이 없어 명시 거절(AIF_UNPLANNED_BINDING_DELETE). 묘비는 차단 키·무효 상태를 남겨 재등록 0(tombstoned 충돌).
+--   ※ 실제 비밀 키·보관 기간·운영 원장·스키마/데이터 전환은 범위 밖. 등록부 무효화 절차(S5)는 아직 없다(무효 행은 시험이 직접 넣음).
 
 do $$
 declare b record; v_rows integer; v_n integer; v_oid oid; v_md5 text; v_owner text; v_acl text;
@@ -158,8 +164,11 @@ select 'table', c.relname::text, md5(coalesce(c.relacl::text, '-') || '|' || c.r
   end if;
   -- S2 객체가 아직 없을 것
   if to_regclass('public.aif_step_billing_targets') is not null
+     or to_regclass('public.aif_w02_s2_hmac_keys') is not null
+     or to_regclass('public.aif_w02_s2_digest_config') is not null
      or to_regclass('public.aif_binding_signals') is not null
      or to_regclass('public.aif_binding_register_conflicts') is not null
+     or to_regclass('public.aif_w02_s2_delete_plan') is not null
      or to_regclass('public.aif_w02_s2_objects') is not null
      or exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'aif\_w02\_s2\_%')
      or exists (select 1 from pg_trigger where tgrelid = 'public.aif_job_steps'::regclass and tgname like 'aif\_job\_steps\_s2\_%') then
@@ -179,32 +188,61 @@ create table public.aif_step_billing_targets (
   constraint aif_step_billing_targets_step_fk foreign key (step_id, user_id, attempt) references public.aif_job_steps (id, user_id, attempt) on delete cascade
 );
 
--- 결합 신호 등록부(W00 A17·A18): (공급자, 계정, 종류, 값) 유일, 한 행 = 정확히 한 시도. S2는 request_key만 등록한다. 행은 바뀌지도 지워지지도 않는다(무효화 절차는 S5).
-create table public.aif_binding_signals (
-  provider text not null,
-  account text not null,
-  kind text not null check (kind in ('request_key', 'provider_request_id')),
-  value text not null check (length(value) between 1 and 200),
-  step_id uuid not null,
-  attempt integer not null,
-  user_id uuid not null,
-  registered_at timestamptz not null default now(),
-  invalidated_at timestamptz,
-  primary key (provider, account, kind, value),
-  constraint aif_binding_signals_step_fk foreign key (step_id, user_id, attempt) references public.aif_job_steps (id, user_id, attempt) on delete cascade
+-- ★ 시험 전용 HMAC 키(실제 비밀 키 아님). 키 버전마다 한 행. 운영 키 보관 위치·교체 주기는 결정 대기.
+create table public.aif_w02_s2_hmac_keys (
+  key_version smallint primary key check (key_version > 0),
+  secret bytea not null check (length(secret) between 16 and 64),
+  created_at timestamptz not null default now()
 );
 
--- 등록 충돌(A18 2번 「다른 시도」·「무효화됨」): 키 = 공급자·계정·종류·값·요청 시도, 같은 충돌 재발생은 1건.
+-- 현재 인코딩 버전·키 버전(한 행)
+create table public.aif_w02_s2_digest_config (
+  id boolean primary key default true check (id),
+  current_digest_version smallint not null check (current_digest_version in (1, 2)),
+  current_key_version smallint not null check (current_key_version > 0)
+);
+insert into public.aif_w02_s2_digest_config (id, current_digest_version, current_key_version) values (true, 1, 1);
+
+-- 결합 신호 등록부(W00 A17·A18, A안 단일 등록부): 차단 키 = binding_digest(HMAC, 원문 없음) 단일 PK.
+-- 살아 있는 행 = 공급자·계정·시도·회원 있음 / 묘비 = 그 칸 모두 null + tombstoned_at. 차단 키·버전·종류·등록 시각·무효 시각은 묘비가 돼도 남는다.
+create table public.aif_binding_signals (
+  binding_digest text primary key check (binding_digest ~ '^[0-9a-f]{64}$'),
+  digest_version smallint not null check (digest_version in (1, 2)),
+  key_version smallint not null check (key_version > 0),
+  kind text not null check (kind in ('request_key', 'provider_request_id')),
+  provider text,
+  account text,
+  step_id uuid,
+  attempt integer,
+  user_id uuid,
+  registered_at timestamptz not null default now(),
+  invalidated_at timestamptz,
+  tombstoned_at timestamptz,
+  constraint aif_binding_signals_form check (
+    (tombstoned_at is null and provider is not null and account is not null and step_id is not null and attempt is not null and user_id is not null)
+    or (tombstoned_at is not null and provider is null and account is null and step_id is null and attempt is null and user_id is null))
+);
+create index aif_binding_signals_step on public.aif_binding_signals (step_id) where step_id is not null;
+
+-- 등록 충돌(A18 2번): 키 = 차단 키·요청 시도, 같은 충돌 재발생은 1건.
 create table public.aif_binding_register_conflicts (
   id uuid primary key default gen_random_uuid(),
   conflict_key text not null constraint aif_binding_register_conflicts_key unique,
-  reason text not null check (reason in ('other_attempt', 'invalidated')),
+  reason text not null check (reason in ('other_attempt', 'invalidated', 'tombstoned')),
   provider text not null,
   account text not null,
   kind text not null,
   step_id uuid not null,
   attempt integer not null,
   created_at timestamptz not null default now()
+);
+
+-- 삭제 계획: 전용 삭제 함수만 쓴다. 이 트랜잭션이 (공급자, 계정) 결합 잠금 행을 이미 쥐었다는 기록 — 직접·대량·연쇄 삭제는 계획이 없어 거절된다.
+create table public.aif_w02_s2_delete_plan (
+  txid xid8 not null,
+  provider text not null,
+  account text not null,
+  primary key (txid, provider, account)
 );
 
 create table public.aif_w02_s2_objects (
@@ -215,34 +253,86 @@ create table public.aif_w02_s2_objects (
 );
 
 alter table public.aif_step_billing_targets enable row level security;
+alter table public.aif_w02_s2_hmac_keys enable row level security;
+alter table public.aif_w02_s2_digest_config enable row level security;
 alter table public.aif_binding_signals enable row level security;
 alter table public.aif_binding_register_conflicts enable row level security;
+alter table public.aif_w02_s2_delete_plan enable row level security;
 alter table public.aif_w02_s2_objects enable row level security;
-revoke all on public.aif_step_billing_targets, public.aif_binding_signals, public.aif_binding_register_conflicts, public.aif_w02_s2_objects
-  from public, anon, authenticated, service_role;
+revoke all on public.aif_step_billing_targets, public.aif_w02_s2_hmac_keys, public.aif_w02_s2_digest_config, public.aif_binding_signals,
+  public.aif_binding_register_conflicts, public.aif_w02_s2_delete_plan, public.aif_w02_s2_objects from public, anon, authenticated, service_role;
+
+-- HMAC-SHA256(RFC 2104, 내장 sha256만 사용 — 확장 설치 0)
+create function public.aif_w02_s2_hmac_sha256(p_key bytea, p_msg bytea) returns bytea
+language plpgsql immutable strict set search_path = pg_catalog, pg_temp as $$
+declare k bytea := p_key; ipad bytea; opad bytea; i integer;
+begin
+  if length(k) > 64 then k := sha256(k); end if;
+  k := k || decode(repeat('00', 64 - length(k)), 'hex');
+  ipad := k; opad := k;
+  for i in 0..63 loop
+    ipad := set_byte(ipad, i, get_byte(k, i) # 54);
+    opad := set_byte(opad, i, get_byte(k, i) # 92);
+  end loop;
+  return sha256(opad || sha256(ipad || p_msg));
+end $$;
+
+-- 고정 인코딩: 'AIFB' ‖ int2 버전 ‖ int2 종류 코드 ‖ (int4 바이트 길이 ‖ UTF-8 바이트) × 공급자·계정·값.
+-- 정규화 v1: NFC·앞뒤 공백 제거, 공급자 소문자. v2(시험용 다른 규칙): v1 + 값 소문자. 바이트 상한(공급자 100·계정 200·값 200) 밖은 거절.
+create function public.aif_w02_s2_encode(p_version smallint, p_kind text, p_provider text, p_account text, p_value text) returns bytea
+language plpgsql immutable strict set search_path = pg_catalog, pg_temp as $$
+declare v_kind smallint; pv bytea; ac bytea; va bytea;
+begin
+  v_kind := case p_kind when 'request_key' then 1 when 'provider_request_id' then 2 end;
+  if v_kind is null or p_version not in (1, 2) then raise exception 'AIF_ENCODING_INPUT' using errcode = 'P0001'; end if;
+  pv := convert_to(lower(normalize(btrim(p_provider), NFC)), 'UTF8');
+  ac := convert_to(normalize(btrim(p_account), NFC), 'UTF8');
+  va := convert_to(case when p_version = 2 then lower(normalize(btrim(p_value), NFC)) else normalize(btrim(p_value), NFC) end, 'UTF8');
+  if length(pv) not between 1 and 100 or length(ac) not between 1 and 200 or length(va) not between 1 and 200 then
+    raise exception 'AIF_ENCODING_LENGTH' using errcode = 'P0001';
+  end if;
+  return convert_to('AIFB', 'UTF8') || int2send(p_version) || int2send(v_kind)
+    || int4send(length(pv)) || pv || int4send(length(ac)) || ac || int4send(length(va)) || va;
+end $$;
+
+-- 차단 키(16진 64자). 그 키 버전이 없으면 null.
+create function public.aif_w02_s2_digest(p_version smallint, p_key_version smallint, p_kind text, p_provider text, p_account text, p_value text) returns text
+language plpgsql stable set search_path = pg_catalog, pg_temp as $$
+declare v_secret bytea;
+begin
+  select secret into v_secret from public.aif_w02_s2_hmac_keys where key_version = p_key_version;
+  if v_secret is null then return null; end if;
+  return encode(public.aif_w02_s2_hmac_sha256(v_secret, public.aif_w02_s2_encode(p_version, p_kind, p_provider, p_account, p_value)), 'hex');
+end $$;
 
 create function public.aif_w02_s2_row_immutable() returns trigger
 language plpgsql set search_path = pg_catalog, pg_temp as $$
 begin
   raise exception 'AIF_IMMUTABLE: %', tg_table_name using errcode = 'P0001';
 end $$;
-create trigger aif_binding_signals_immutable before update on public.aif_binding_signals for each row execute function public.aif_w02_s2_row_immutable();
--- 등록부 행은 직접 지우지 못한다. 단계가 지워질 때의 외래 키 연쇄 삭제(트리거 안에서 실행, 깊이 2 이상)만 허용.
-create function public.aif_w02_s2_signal_delete_guard() returns trigger
+create trigger aif_binding_register_conflicts_immutable before update on public.aif_binding_register_conflicts for each row execute function public.aif_w02_s2_row_immutable();
+
+-- 등록부 UPDATE: 묘비 전환 한 가지만 — 실제 DB 상태로 판단(세션 설정값 사용 0).
+--   (가) OLD 살아 있음 (나) OLD.step_id 단계가 이 트랜잭션에서 이미 없음 (다) NEW 묘비 형태·차단 키·버전·종류·등록/무효 시각 불변
+--   (라) 실행 역할 = 등록부 소유 역할 (마) 이 트랜잭션의 삭제 계획에 OLD (공급자, 계정)이 있음(= 결합 잠금 행을 이미 쥠)
+create function public.aif_w02_s2_signal_update_guard() returns trigger
 language plpgsql set search_path = pg_catalog, pg_temp as $$
 begin
-  if pg_trigger_depth() < 2 then raise exception 'AIF_IMMUTABLE: aif_binding_signals' using errcode = 'P0001'; end if;
-  return old;
+  if old.tombstoned_at is null and old.step_id is not null
+     and not exists (select 1 from public.aif_job_steps where id = old.step_id)
+     and new.tombstoned_at is not null and new.provider is null and new.account is null and new.step_id is null and new.attempt is null and new.user_id is null
+     and new.binding_digest = old.binding_digest and new.digest_version = old.digest_version and new.key_version = old.key_version
+     and new.kind = old.kind and new.registered_at = old.registered_at and new.invalidated_at is not distinct from old.invalidated_at
+     and current_user = (select pg_get_userbyid(relowner) from pg_class where oid = 'public.aif_binding_signals'::regclass)
+     and exists (select 1 from public.aif_w02_s2_delete_plan where txid = pg_current_xact_id() and provider = old.provider and account = old.account) then
+    return new;
+  end if;
+  raise exception 'AIF_IMMUTABLE: aif_binding_signals' using errcode = 'P0001';
 end $$;
-create trigger aif_binding_signals_no_delete before delete on public.aif_binding_signals for each row execute function public.aif_w02_s2_signal_delete_guard();
-revoke all on function public.aif_w02_s2_signal_delete_guard() from public, anon, authenticated, service_role;
-create trigger aif_binding_register_conflicts_immutable before update on public.aif_binding_register_conflicts for each row execute function public.aif_w02_s2_row_immutable();
-revoke all on function public.aif_w02_s2_row_immutable() from public, anon, authenticated, service_role;
+create trigger aif_binding_signals_update_guard before update on public.aif_binding_signals for each row execute function public.aif_w02_s2_signal_update_guard();
+create trigger aif_binding_signals_no_delete before delete on public.aif_binding_signals for each row execute function public.aif_w02_s2_row_immutable();
 
--- 청구 대상 보호: 수정 금지 / 넣기·지우기는 송신 허가와 같은 단계 행 잠금(FOR UPDATE)을 잡은 뒤 최신 의도를 다시 읽어 허가 전일 때만(A2).
---   송신 허가는 회원 → 작업 → 단계(FOR UPDATE) 순서이고 대상 쓰기는 단계 행 하나만 잡으므로 역순 잠금이 없다. 허가가 먼저 커밋되면 대상 쓰기는 FROZEN,
---   대상 쓰기가 먼저 커밋되면 허가는 그 대상을 보고 등록한다. 넣을 때는 같은 회원에게 연결된 청구 계정만(등록 시점에 결합 잠금 아래 다시 확인).
---   단계가 지워지는 연쇄 삭제는 단계 행이 이미 사라져 잠글 행이 없으므로 허용.
+-- 청구 대상 보호(A2 그대로): 수정 금지 / 넣기·지우기는 단계 행 FOR UPDATE(송신 허가와 같은 잠금) 뒤 최신 의도가 허가 전일 때만.
 create function public.aif_w02_s2_guard_billing_target() returns trigger
 language plpgsql set search_path = pg_catalog, pg_temp as $$
 declare v_intent timestamptz; v_found boolean;
@@ -261,9 +351,8 @@ begin
   return old;
 end $$;
 create trigger aif_step_billing_targets_guard before insert or update or delete on public.aif_step_billing_targets for each row execute function public.aif_w02_s2_guard_billing_target();
-revoke all on function public.aif_w02_s2_guard_billing_target() from public, anon, authenticated, service_role;
 
--- 단계 정체성 고정: 고정 request_key·회원·시도·작업은 바뀌지 않는다(등록부 행이 가리키는 시도가 흔들리지 않게)
+-- 단계 정체성 고정(A2 그대로)
 create function public.aif_w02_s2_guard_step_identity() returns trigger
 language plpgsql set search_path = pg_catalog, pg_temp as $$
 begin
@@ -275,36 +364,57 @@ begin
 end $$;
 create trigger aif_job_steps_s2_identity before update of request_key, user_id, attempt, job_id on public.aif_job_steps
   for each row execute function public.aif_w02_s2_guard_step_identity();
-revoke all on function public.aif_w02_s2_guard_step_identity() from public, anon, authenticated, service_role;
 
--- 송신 허가와 같은 트랜잭션의 명시 등록(A17·A18): submit_intent_at이 null → 값으로 바뀌는 순간.
--- 송신 허가 함수가 이미 회원(share) → 작업(update) → 단계(update)를 잡고 있으므로, 여기서 S1 결합 잠금 행을 잡으면 공통 순서가 그대로다.
--- 청구 대상이 없으면(계정 미확정) 등록·귀속·잠금 행 0 — 송신 허가 정책은 바꾸지 않는다. 실패하면 송신 허가 트랜잭션 전체가 되돌아간다.
+-- 등록(A18 2번, 결합 잠금 행 아래). 반환: registered / idempotent / other_attempt / invalidated / tombstoned.
+-- 매핑이 이 회원이 아니거나, 현재 키·등록부가 쓰는 옛 키 버전 중 하나라도 없으면 AIF02(호출부가 되돌려 등록·충돌·새 잠금 행 0).
+-- 같은 신호는 모든 인코딩 버전(1·2) × 모든 키 버전의 차단 키로 찾아 이미 있으면 새 행을 만들지 않는다(구/신 버전 재등록 차단).
+create function public.aif_w02_s2_register(p_provider text, p_account text, p_kind text, p_value text, p_step uuid, p_attempt integer, p_user uuid) returns text
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare cfg public.aif_w02_s2_digest_config; r public.aif_binding_signals; d text; v_dv smallint; v_kv smallint; v_reason text;
+begin
+  insert into public.aif_billing_bind_locks (provider, account) values (p_provider, p_account) on conflict (provider, account) do nothing;
+  perform 1 from public.aif_billing_bind_locks where provider = p_provider and account = p_account for update;
+  if not exists (select 1 from public.aif_billing_accounts where provider = p_provider and account = p_account and user_id = p_user) then
+    raise exception using errcode = 'AIF02', message = 'BINDING_ACCOUNT_NOT_MAPPED';
+  end if;
+  select * into cfg from public.aif_w02_s2_digest_config;
+  if not exists (select 1 from public.aif_w02_s2_hmac_keys where key_version = cfg.current_key_version)
+     or exists (select 1 from (select distinct key_version from public.aif_binding_signals) u
+                where not exists (select 1 from public.aif_w02_s2_hmac_keys k where k.key_version = u.key_version)) then
+    raise exception using errcode = 'AIF02', message = 'BINDING_KEY_MISSING';
+  end if;
+  for v_dv in select unnest(array[1, 2]::smallint[]) loop
+    for v_kv in select key_version from public.aif_w02_s2_hmac_keys order by key_version loop
+      d := public.aif_w02_s2_digest(v_dv, v_kv, p_kind, p_provider, p_account, p_value);
+      select * into r from public.aif_binding_signals where binding_digest = d;
+      exit when r.binding_digest is not null;
+    end loop;
+    exit when r.binding_digest is not null;
+  end loop;
+  if r.binding_digest is null then
+    insert into public.aif_binding_signals (binding_digest, digest_version, key_version, kind, provider, account, step_id, attempt, user_id)
+      values (public.aif_w02_s2_digest(cfg.current_digest_version, cfg.current_key_version, p_kind, p_provider, p_account, p_value),
+        cfg.current_digest_version, cfg.current_key_version, p_kind, p_provider, p_account, p_step, p_attempt, p_user);
+    return 'registered';
+  end if;
+  v_reason := case when r.tombstoned_at is not null then 'tombstoned' when r.invalidated_at is not null then 'invalidated'
+    when r.step_id <> p_step or r.attempt <> p_attempt then 'other_attempt' end;
+  if v_reason is null then return 'idempotent'; end if;
+  insert into public.aif_binding_register_conflicts (conflict_key, reason, provider, account, kind, step_id, attempt)
+    values (md5(jsonb_build_array(r.binding_digest, p_step, p_attempt)::text), v_reason, p_provider, p_account, p_kind, p_step, p_attempt)
+    on conflict (conflict_key) do nothing;
+  return v_reason;
+end $$;
+
+-- 송신 허가와 같은 트랜잭션의 명시 등록(submit_intent_at null → 값). 청구 대상이 없으면 0. AIF02면 이 블록을 되돌려 0(허가 결과 그대로).
 create function public.aif_w02_s2_register_request_key() returns trigger
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare t public.aif_step_billing_targets; r public.aif_binding_signals;
+declare t public.aif_step_billing_targets;
 begin
   select * into t from public.aif_step_billing_targets where step_id = new.id and attempt = new.attempt and user_id = new.user_id;
   if t.step_id is null then return new; end if;
-  -- A2: 결합 잠금 행 아래에서 지금의 계정 매핑이 이 회원일 때만 등록한다. 매핑이 없거나 다른 회원으로 넘어갔으면
-  --     이 블록을 되돌려 등록·귀속·(새로 만든) 잠금 행 0 — 송신 허가 결과·정책은 그대로. 매핑 변경도 같은 잠금 행을 잡고 해야 한다(계약).
   begin
-  insert into public.aif_billing_bind_locks (provider, account) values (t.provider, t.account) on conflict (provider, account) do nothing;
-  perform 1 from public.aif_billing_bind_locks where provider = t.provider and account = t.account for update;
-  if not exists (select 1 from public.aif_billing_accounts where provider = t.provider and account = t.account and user_id = new.user_id) then
-    raise exception using errcode = 'AIF02', message = 'BINDING_ACCOUNT_NOT_MAPPED';
-  end if;
-  insert into public.aif_binding_signals (provider, account, kind, value, step_id, attempt, user_id)
-    values (t.provider, t.account, 'request_key', new.request_key, new.id, new.attempt, new.user_id)
-    on conflict (provider, account, kind, value) do nothing;
-  select * into r from public.aif_binding_signals where provider = t.provider and account = t.account and kind = 'request_key' and value = new.request_key;
-  if r.invalidated_at is not null or r.step_id <> new.id or r.attempt <> new.attempt then
-    insert into public.aif_binding_register_conflicts (conflict_key, reason, provider, account, kind, step_id, attempt)
-      values (md5(jsonb_build_array(t.provider, t.account, 'request_key', new.request_key, new.id, new.attempt)::text),
-        case when r.invalidated_at is not null then 'invalidated' else 'other_attempt' end,
-        t.provider, t.account, 'request_key', new.id, new.attempt)
-      on conflict (conflict_key) do nothing;
-  end if;
+    perform public.aif_w02_s2_register(t.provider, t.account, 'request_key', new.request_key, new.id, new.attempt, new.user_id);
   exception when sqlstate 'AIF02' then
     null;
   end;
@@ -313,12 +423,61 @@ end $$;
 create trigger aif_job_steps_s2_register after update of submit_intent_at on public.aif_job_steps
   for each row when (old.submit_intent_at is null and new.submit_intent_at is not null)
   execute function public.aif_w02_s2_register_request_key();
-revoke all on function public.aif_w02_s2_register_request_key() from public, anon, authenticated, service_role;
 
--- 적용 직후 기록: S2 객체 11개(함수 5·표 4·aif_job_steps 트리거 2) 지문 — 원복이 같은 질의로 다시 계산해 양방향 대조한다
+-- 단계 삭제 경계: 살아 있는 등록부 행이 있는 단계는 삭제 계획(전용 삭제 함수가 결합 잠금 행을 쥔 뒤 기록)이 있을 때만 지운다.
+-- 직접 DELETE·대량 DELETE·작업 삭제 연쇄 모두 계획이 없으면 명시 거절(격리에서 안전 입증 전 경로 차단).
+create function public.aif_w02_s2_step_delete_guard() returns trigger
+language plpgsql set search_path = pg_catalog, pg_temp as $$
+begin
+  if exists (select 1 from public.aif_binding_signals b where b.step_id = old.id and b.tombstoned_at is null
+             and not exists (select 1 from public.aif_w02_s2_delete_plan p where p.txid = pg_current_xact_id() and p.provider = b.provider and p.account = b.account)) then
+    raise exception 'AIF_UNPLANNED_BINDING_DELETE' using errcode = 'P0001';
+  end if;
+  return old;
+end $$;
+create trigger aif_job_steps_s2_delete_guard before delete on public.aif_job_steps for each row execute function public.aif_w02_s2_step_delete_guard();
+
+-- 단계가 지워진 뒤 같은 트랜잭션에서 그 시도의 등록부 행을 묘비로(식별 칸 null, 차단 키·무효 상태 유지). 새 잠금은 잡지 않는다.
+create function public.aif_w02_s2_step_tombstone() returns trigger
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+begin
+  update public.aif_binding_signals set provider = null, account = null, step_id = null, attempt = null, user_id = null, tombstoned_at = clock_timestamp()
+    where step_id = old.id and tombstoned_at is null;
+  return old;
+end $$;
+create trigger aif_job_steps_s2_tombstone after delete on public.aif_job_steps for each row execute function public.aif_w02_s2_step_tombstone();
+
+-- 전용 삭제 함수(소유 역할만): 작업 id 오름차순 FOR UPDATE → 단계 id 오름차순 FOR UPDATE → 영향 (공급자, 계정) 오름차순 결합 잠금 행 FOR UPDATE
+-- → 삭제 계획 기록 → 작업 삭제(연쇄) → 계획 지움. 결합 잠금 행을 잡은 뒤에는 새 작업·단계 잠금 0.
+create function public.aif_w02_s2_delete_jobs(p_jobs uuid[]) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare a record; v_jobs integer; v_tomb integer;
+begin
+  perform 1 from public.aif_jobs where id = any(p_jobs) order by id for update;
+  perform 1 from public.aif_job_steps where job_id = any(p_jobs) order by id for update;
+  for a in select distinct b.provider, b.account from public.aif_binding_signals b join public.aif_job_steps s on s.id = b.step_id
+           where s.job_id = any(p_jobs) and b.tombstoned_at is null order by 1, 2 loop
+    insert into public.aif_billing_bind_locks (provider, account) values (a.provider, a.account) on conflict (provider, account) do nothing;
+    perform 1 from public.aif_billing_bind_locks where provider = a.provider and account = a.account for update;
+    insert into public.aif_w02_s2_delete_plan (txid, provider, account) values (pg_current_xact_id(), a.provider, a.account);
+  end loop;
+  select count(*) into v_tomb from public.aif_binding_signals b join public.aif_job_steps s on s.id = b.step_id where s.job_id = any(p_jobs) and b.tombstoned_at is null;
+  delete from public.aif_jobs where id = any(p_jobs);
+  get diagnostics v_jobs = row_count;
+  delete from public.aif_w02_s2_delete_plan where txid = pg_current_xact_id();
+  return jsonb_build_object('jobs', v_jobs, 'tombstoned', v_tomb);
+end $$;
+
+revoke all on function public.aif_w02_s2_hmac_sha256(bytea, bytea), public.aif_w02_s2_encode(smallint, text, text, text, text),
+  public.aif_w02_s2_digest(smallint, smallint, text, text, text, text), public.aif_w02_s2_row_immutable(), public.aif_w02_s2_signal_update_guard(),
+  public.aif_w02_s2_guard_billing_target(), public.aif_w02_s2_guard_step_identity(), public.aif_w02_s2_register(text, text, text, text, uuid, integer, uuid),
+  public.aif_w02_s2_register_request_key(), public.aif_w02_s2_step_delete_guard(), public.aif_w02_s2_step_tombstone(), public.aif_w02_s2_delete_jobs(uuid[])
+  from public, anon, authenticated, service_role;
+
+-- 적용 직후 기록: S2 객체 23개(함수 12·표 7·aif_job_steps 트리거 4) 지문 — 원복이 같은 질의로 다시 계산해 양방향 대조한다
 insert into public.aif_w02_s2_objects (object_kind, object_name, fingerprint)
 select 'function', p.proname::text, md5(pg_get_functiondef(p.oid)) || '|' || pg_get_userbyid(p.proowner) || '|' || coalesce(p.proacl::text, '-')
-  from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('aif_w02_s2_row_immutable', 'aif_w02_s2_signal_delete_guard', 'aif_w02_s2_guard_billing_target', 'aif_w02_s2_guard_step_identity', 'aif_w02_s2_register_request_key')
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('aif_w02_s2_hmac_sha256', 'aif_w02_s2_encode', 'aif_w02_s2_digest', 'aif_w02_s2_row_immutable', 'aif_w02_s2_signal_update_guard', 'aif_w02_s2_guard_billing_target', 'aif_w02_s2_guard_step_identity', 'aif_w02_s2_register', 'aif_w02_s2_register_request_key', 'aif_w02_s2_step_delete_guard', 'aif_w02_s2_step_tombstone', 'aif_w02_s2_delete_jobs')
 union all
 select 'table', c.relname::text, md5(coalesce(c.relacl::text, '-') || '|' || c.relrowsecurity::text || '|' || c.relforcerowsecurity::text || '|' || pg_get_userbyid(c.relowner)
     || '|' || (select string_agg(a.attname || ':' || format_type(a.atttypid, a.atttypmod) || ':' || a.attnotnull::text
@@ -331,7 +490,7 @@ select 'table', c.relname::text, md5(coalesce(c.relacl::text, '-') || '|' || c.r
     || '|' || (select coalesce(string_agg(tg.tgname || ':' || tg.tgenabled::text || ':' || pg_get_triggerdef(tg.oid), ',' order by tg.tgname), '-') from pg_trigger tg where tg.tgrelid = c.oid and not tg.tgisinternal)
     || '|' || (select count(*)::text from pg_rewrite rw where rw.ev_class = c.oid))
   from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public'
-  and c.relname in ('aif_step_billing_targets', 'aif_binding_signals', 'aif_binding_register_conflicts', 'aif_w02_s2_objects')
+  and c.relname in ('aif_step_billing_targets', 'aif_w02_s2_hmac_keys', 'aif_w02_s2_digest_config', 'aif_binding_signals', 'aif_binding_register_conflicts', 'aif_w02_s2_delete_plan', 'aif_w02_s2_objects')
 union all
 select 'trigger', tg.tgname::text, md5(tg.tgenabled::text || '|' || pg_get_triggerdef(tg.oid))
-  from pg_trigger tg where tg.tgrelid = 'public.aif_job_steps'::regclass and tg.tgname in ('aif_job_steps_s2_identity', 'aif_job_steps_s2_register');
+  from pg_trigger tg where tg.tgrelid = 'public.aif_job_steps'::regclass and tg.tgname in ('aif_job_steps_s2_identity', 'aif_job_steps_s2_register', 'aif_job_steps_s2_delete_guard', 'aif_job_steps_s2_tombstone');
