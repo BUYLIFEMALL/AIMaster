@@ -638,3 +638,5 @@ WS-IDLE-SNAPSHOT-TEST-SIGNAL A4 CC-WORKSPACE-01: Master msg_c5cc702ab4b8. ai-wor
 WS-IDLE-SNAPSHOT-TEST-SIGNAL A4 점유 해제 CC-WORKSPACE-01: 22427e243(정리 오류 부착 실패 보호·D 종료 withCleanup·모의 회귀). 시험 파일만. CX-QA-01 검수 대기.
 
 WS-IDLE-SNAPSHOT-DESIGN A2 CC-WORKSPACE-01: Master msg_39bf2cac299b. ai-work-workspace/docs/PLAN_20261120_IDLE_SNAPSHOT_REPEAT.md 한 파일만(3-1·3-1-1·5 일치 보완). 구현·시험·운영·배포 0.
+
+WS-IDLE-SNAPSHOT-DESIGN A2 점유 해제 CC-WORKSPACE-01: 3640b6e0c(PLAN_20261120_IDLE_SNAPSHOT_REPEAT.md 한 파일, 3-1·3-1-1·4·5·7 일치). 구현·시험·운영·배포 0. CX-QA-01 검수 대기.
