@@ -14,19 +14,38 @@ export type PollNormalized =
   | { state: "ready"; tracks: RemixFlowItem[] }
   | { state: "uncertain" };
 
-const HTTPS_URL = /^https:\/\/\S+$/;
+const DOMAIN_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+
+/**
+ * 실제로 해석되는 https 주소만(2026-11-20 Master msg_07f2e054ed98). 형식 판정일 뿐 — 실제 Suno가 쓰는 호스트 목록은 미검증이라 특정 도메인으로 제한하지 않는다.
+ * 원문이 소문자 "https://"로 시작(해석기가 고쳐 주는 https:/x·https:x·HTTPS:// 거절) + 공백·제어 문자 없음 + 2048자 이하 + URL 해석 성공 +
+ * 프로토콜 https + 계정 정보 없음 + 포트 지정 없음(기본 443) + 호스트가 점으로 나뉜 도메인 이름(조각 1~63자 영숫자·하이픈, 2조각 이상, 끝 조각은 영문 2자 이상 — 숫자 IP·IPv6·끝 점·빈 조각 거절).
+ */
+export function isHttpsUrl(v: unknown): boolean {
+  if (typeof v !== "string" || v.length > 2048 || !v.startsWith("https://") || /[\s\u0000-\u001f\u007f]/.test(v)) return false;
+  let u: URL;
+  try {
+    u = new URL(v);
+  } catch {
+    return false;
+  }
+  if (u.protocol !== "https:" || u.username !== "" || u.password !== "" || u.port !== "") return false;
+  const labels = u.hostname.split(".");
+  if (labels.length < 2 || !labels.every((l) => DOMAIN_LABEL.test(l))) return false;
+  return /^[a-z]{2,63}$/.test(labels[labels.length - 1]);
+}
 const absent = (v: unknown) => v === undefined || v === null;
 
 /**
  * 완료 응답의 곡 하나 계약(2026-11-20 Master msg_7e6fba899bc3). 맞으면 아는 칸만 골라 돌려주고, 하나라도 어긋나면 null.
- * 필수: audio_url 또는 stream_audio_url 중 하나 이상이 https 주소. 선택(없음·null 허용, 있으면 형식): audio_url·stream_audio_url·image_url = https 주소,
+ * 필수: audio_url 또는 stream_audio_url 중 하나 이상이 https 주소(isHttpsUrl). 선택(없음·null 허용, 있으면 형식): audio_url·stream_audio_url·image_url = https 주소,
  * id = 공백 없는 1~128자, duration = 0 이상 유한 수, title·prompt = 문자열. 그 밖 칸은 무시(넘기지 않음).
  */
 export function validateTrack(raw: unknown): RemixFlowItem | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
   for (const k of ["audio_url", "stream_audio_url", "image_url"]) {
-    if (!absent(r[k]) && !(typeof r[k] === "string" && HTTPS_URL.test(r[k] as string))) return null;
+    if (!absent(r[k]) && !isHttpsUrl(r[k])) return null;
   }
   if (absent(r.audio_url) && absent(r.stream_audio_url)) return null;
   if (!absent(r.id) && !(typeof r.id === "string" && /^\S{1,128}$/.test(r.id))) return null;
@@ -53,6 +72,8 @@ export function normalizePoll(raw: unknown): PollNormalized {
     return { state: "failed", error: [...e].slice(0, PROVIDER_MESSAGE_MAX).join("") };
   }
   if (r.state === "ready" && Array.isArray(r.tracks) && r.tracks.length > 0) {
+    // 희소 배열(빈칸)은 map·every가 건너뛰므로 직접 확인
+    for (let i = 0; i < r.tracks.length; i++) if (!(i in r.tracks)) return { state: "uncertain" };
     const tracks = r.tracks.map(validateTrack);
     if (tracks.every((x): x is RemixFlowItem => x !== null)) return { state: "ready", tracks };
   }

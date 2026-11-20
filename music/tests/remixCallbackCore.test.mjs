@@ -2,14 +2,14 @@
 // 저장 흐름 내부(insert 판정·연장)는 remixSaveFlow.test.mjs가 이미 다루므로 여기서는 W5 순서·스냅샷·토큰·조회 결과별 허용 쓰기·표시 보존만 본다.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleRemixCallback, normalizePoll, validateTrack, PROVIDER_FAILED_FALLBACK, PROVIDER_MESSAGE_MAX } from "../lib/remixCallbackCore.ts";
+import { handleRemixCallback, normalizePoll, validateTrack, isHttpsUrl, PROVIDER_FAILED_FALLBACK, PROVIDER_MESSAGE_MAX } from "../lib/remixCallbackCore.ts";
 import { isAcquirable, CasRejectedError, lockValue, insertingValue, LEGACY_LOCK } from "../lib/remixSaveLock.ts";
 import { memoryRemixRow } from "./helpers/remixDoubles.mjs";
 
 const NOW = new Date("2026-11-20T10:00:00.000Z");
 const TA = "tokA-0001", TB = "tokB-0002";
 const REMIX = { id: "R1", user_id: "U1", task_id: "T0", extend_hop_count: 0, status: "generating", mode: "cover", instrumental: false, lyrics: null, lang: "한국어", vocal_gender: null, target_duration_seconds: null };
-const READY = { state: "ready", tracks: [{ id: "A1", audio_url: "https://suno/a1.mp3", duration: 120 }] };
+const READY = { state: "ready", tracks: [{ id: "A1", audio_url: "https://cdn1.suno.test/a1.mp3", duration: 120 }] };
 const row = (init, inject) => memoryRemixRow({ isAcquirable, CasRejectedError }, init, inject);
 
 function deps(mem, opts = {}) {
@@ -166,13 +166,13 @@ test("normalizePoll — 실패 문구 정리(공백·문자열 아님 → 기본
 });
 
 // 제공자 결과 곡 계약(2026-11-20 Master msg_7e6fba899bc3, Mac msg_d28c597a9e87)
-const OK = "https://suno/a1.mp3";
+const OK = "https://cdn1.suno.test/a1.mp3";
 const OUT_OF_CONTRACT = [
   ["빈 객체", [{}]],
   ["숫자 audio_url", [{ id: "A1", audio_url: 123 }]],
   ["빈 audio_url", [{ id: "A1", audio_url: "" }]],
   ["http 주소", [{ id: "A1", audio_url: "http://suno/a1.mp3" }]],
-  ["공백 든 주소", [{ id: "A1", audio_url: "https://suno/a 1.mp3" }]],
+  ["공백 든 주소", [{ id: "A1", audio_url: "https://cdn1.suno.test/a 1.mp3" }]],
   ["음원 둘 다 null", [{ id: "A1", audio_url: null, stream_audio_url: null }]],
   ["숫자 stream_audio_url", [{ id: "A1", stream_audio_url: 1 }]],
   ["숫자 image_url", [{ id: "A1", audio_url: OK, image_url: 5 }]],
@@ -204,8 +204,8 @@ test("곡 계약 — 정상 필수만·stream만·선택 필드 전부·선택 n
   assert.deepEqual(validateTrack({ audio_url: OK }), { audio_url: OK });
   assert.deepEqual(validateTrack({ stream_audio_url: OK }), { stream_audio_url: OK });
   assert.deepEqual(
-    validateTrack({ id: "A1", audio_url: OK, stream_audio_url: OK, image_url: "https://suno/a1.jpg", duration: 0, title: "제목", prompt: "가사", extra: { x: 1 } }),
-    { id: "A1", audio_url: OK, stream_audio_url: OK, image_url: "https://suno/a1.jpg", duration: 0, prompt: "가사" },
+    validateTrack({ id: "A1", audio_url: OK, stream_audio_url: OK, image_url: "https://cdn1.suno.test/a1.jpg", duration: 0, title: "제목", prompt: "가사", extra: { x: 1 } }),
+    { id: "A1", audio_url: OK, stream_audio_url: OK, image_url: "https://cdn1.suno.test/a1.jpg", duration: 0, prompt: "가사" },
   );
   assert.deepEqual(validateTrack({ id: null, audio_url: OK, image_url: null, duration: null, title: null, prompt: undefined }), { audio_url: OK });
   assert.equal(normalizePoll({ state: "ready", tracks: [{ audio_url: OK, secret: "x" }] }).tracks[0].secret, undefined);
@@ -218,8 +218,80 @@ test("분리 회귀 — 정상 곡 / 선택 필드 null / 빈 배열 / 정상 �
     const r = await handleRemixCallback(x.d, REMIX, "T0");
     return { stage: r.stage, steps: names(r), persisted: x.persisted.length, inserts: x.inserts.length, end: mem.row.status };
   };
-  assert.deepEqual(await run({ state: "ready", tracks: [{ id: "A1", audio_url: OK, image_url: "https://suno/a1.jpg", duration: 120 }] }), { stage: "saved_flow", steps: ["acquire:ok"], persisted: 2, inserts: 1, end: "completed" });
+  assert.deepEqual(await run({ state: "ready", tracks: [{ id: "A1", audio_url: OK, image_url: "https://cdn1.suno.test/a1.jpg", duration: 120 }] }), { stage: "saved_flow", steps: ["acquire:ok"], persisted: 2, inserts: 1, end: "completed" });
   assert.deepEqual(await run({ state: "ready", tracks: [{ id: "A1", audio_url: OK, image_url: null, duration: null }] }), { stage: "saved_flow", steps: ["acquire:ok"], persisted: 1, inserts: 1, end: "completed" });
   assert.deepEqual(await run({ state: "ready", tracks: [] }), { stage: "poll_uncertain", steps: ["acquire:ok", "release:ok"], persisted: 0, inserts: 0, end: "generating" });
   assert.deepEqual(await run({ state: "failed", error: "GENERATE_AUDIO_FAILED" }), { stage: "provider_failed", steps: ["acquire:ok", "fail_from_lock:ok"], persisted: 0, inserts: 0, end: "failed" });
+});
+
+// URL 해석 경계(2026-11-20 Master msg_07f2e054ed98, Mac msg_48fdafa538bd) — 형식 판정만, 실제 Suno 호스트 목록은 미검증이라 도메인을 제한하지 않음
+const URL_OK = [
+  "https://cdn1.suno.test/a.mp3",
+  "https://cdn1.suno.ai/a.mp3?x=1#f",
+  "https://a.b.c.example.com/path/a%20b.mp3",
+  "https://xn--bj0b.com/a",
+  "https://cdn1.suno.ai:443/a", // 기본 포트는 해석기가 지워 포트 지정 없음과 같음
+];
+const URL_BAD = [
+  ["https:/ 한 슬래시", "https:/cdn1.suno.ai/a.mp3"],
+  ["https: 슬래시 없음", "https:cdn1.suno.ai/a"],
+  ["대문자 스킴", "HTTPS://cdn1.suno.ai/a"],
+  ["http", "http://cdn1.suno.ai/a"],
+  ["ftp", "ftp://cdn1.suno.ai/a"],
+  ["javascript", "javascript:alert(1)"],
+  ["data", "data:audio/mp3;base64,AAAA"],
+  ["상대 경로", "/a.mp3"],
+  ["호스트 없음", "https://"],
+  ["점 없는 호스트", "https://suno/a.mp3"],
+  ["계정 정보", "https://user:pw@cdn1.suno.ai/a"],
+  ["사용자만", "https://user@cdn1.suno.ai/a"],
+  ["다른 포트", "https://cdn1.suno.ai:8443/a"],
+  ["숫자 IP", "https://127.0.0.1/a"],
+  ["IPv6", "https://[::1]/a"],
+  ["끝 점", "https://cdn1.suno.ai./a"],
+  ["빈 조각", "https://cdn1..suno.ai/a"],
+  ["앞 점", "https://.suno.ai/a"],
+  ["하이픈 시작 조각", "https://-bad.suno.ai/a"],
+  ["숫자 최상위", "https://cdn1.suno.123/a"],
+  ["밑줄 호스트", "https://cdn_1.suno.ai/a"],
+  ["공백", "https://cdn1.suno.ai/a b"],
+  ["탭", "https://cdn1.suno.ai/a\tb"],
+  ["줄바꿈", "https://cdn1.suno.ai/a\nb"],
+  ["너무 김", "https://cdn1.suno.ai/" + "a".repeat(2048)],
+  ["문자열 아님", 42],
+];
+
+test("isHttpsUrl — 실제 해석되는 https 주소만 허용, 거절 26종", () => {
+  for (const u of URL_OK) assert.equal(isHttpsUrl(u), true, u);
+  for (const [label, u] of URL_BAD) assert.equal(isHttpsUrl(u), false, label);
+});
+
+const FLOW_BAD = ["https:/ 한 슬래시", "점 없는 호스트", "계정 정보", "다른 포트", "숫자 IP", "끝 점", "javascript"];
+for (const [label, u] of URL_BAD.filter(([l]) => FLOW_BAD.includes(l))) {
+  test(`잘못된 URL(${label}) → 조회 불확실: 파일·insert·연장·실패 표시 0, 자기 잡기 잠금만 해제`, async () => {
+    for (const field of ["audio_url", "image_url"]) {
+      const mem = row();
+      const track = field === "audio_url" ? { id: "A1", audio_url: u } : { id: "A1", audio_url: OK, image_url: u };
+      const { d, inserts, persisted, extendCalls } = deps(mem, { poll: { state: "ready", tracks: [track] } });
+      const r = await handleRemixCallback(d, { ...REMIX, target_duration_seconds: 300 }, "T0");
+      assert.deepEqual([r.stage, names(r), persisted.length, inserts.length, extendCalls.length, mem.row.status, mem.row.error_message], ["poll_uncertain", ["acquire:ok", "release:ok"], 0, 0, 0, "generating", null], field);
+    }
+  });
+}
+
+test("희소 배열 → 조회 불확실(빈칸은 map·every가 건너뛰어 통과하던 구멍)", async () => {
+  const holeFirst = [, { id: "A1", audio_url: OK }]; // eslint-disable-line no-sparse-arrays
+  const holeLast = [{ id: "A1", audio_url: OK }, ,]; // eslint-disable-line no-sparse-arrays
+  const lengthOnly = new Array(2);
+  const deleted = [{ id: "A1", audio_url: OK }, { id: "A2", audio_url: OK }];
+  delete deleted[1];
+  for (const tracks of [holeFirst, holeLast, lengthOnly, deleted]) {
+    assert.equal(normalizePoll({ state: "ready", tracks }).state, "uncertain");
+    const mem = row();
+    const { d, inserts, persisted } = deps(mem, { poll: { state: "ready", tracks } });
+    const r = await handleRemixCallback(d, REMIX, "T0");
+    assert.deepEqual([r.stage, names(r), persisted.length, inserts.length], ["poll_uncertain", ["acquire:ok", "release:ok"], 0, 0]);
+  }
+  // 빈칸 없는 정상 배열은 그대로 ready
+  assert.equal(normalizePoll({ state: "ready", tracks: [{ id: "A1", audio_url: OK }, { id: "A2", audio_url: OK }] }).state, "ready");
 });
