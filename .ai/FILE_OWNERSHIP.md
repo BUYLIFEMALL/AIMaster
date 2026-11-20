@@ -596,3 +596,5 @@ ECOM-ORDER-QUICKRANGE CC-ECOM-01: 주인님 「진행해」(개선 목록 무비
 WS-COLLABPOLL-LOCAL-MEASURE A3 점유 해제 CC-WORKSPACE-01: d3e7616b3(측정 시험·IMPROVEMENTS 조사 기록). 제품 코드 무변경. Master 검수 대기.
 MOV-GIF-FIXED-CANVAS CC-MOVIE-01: Master 배정 msg_bd539c64c05c. video-to-gif/lib/gifArgs.ts·lib/gifArgs.test.ts·components/ConverterWorkspace.tsx(GIF 필터만). 렌더러·버전·ZIP·빌드·배포 없음.
 ECOM-COUPON-UX CC-ECOM-01: 주인님 「진행해」(백로그 2026-10-31 쓰기 시험 개선 4건). coupang-ops/src/components/CouponBoard.tsx·DownloadCouponPanel.tsx·src/lib/coupang/coupons.ts·downloadCoupon.ts(문구 함수)·src/lib/actions/downloadCoupon.ts(상태 확인 결과 문구)·tests/couponText.test.mjs(새)·백로그·AGENTS만. 쿠팡 호출 방식·쓰기 동작 불변, 배포·push 없음. 2026-11-20 시작.
+
+WS-IDLE-SNAPSHOT-SKIP A1 CC-WORKSPACE-01: Master msg_0ad5cdfb02d4. ai-work-workspace/src/litpage/server/api/modules/pages.ts(idleSnapshotTick: 주기마다 새 요청 캐시, 같은 공간 변경 번호 그대로면 내용 비교 생략, 기억 상한), 새 tests/integration/idleSnapshotSkip.test.ts, tests/integration/collabPollPerfDiag.test.ts(전후 계측), docs/IMPROVEMENTS.md. 운영·공유 DB·빌드·배포 없음.
