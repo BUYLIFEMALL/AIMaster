@@ -188,9 +188,28 @@ test('UUID 형식: 후보 id·user_id가 SQL 반환 형식(uuid)과 다르면 �
     assert.deepEqual(calls.removed, []);
     assert.equal(state.jobs.length, 2);
   }
-  // 대문자 16진 UUID는 같은 값이라 받는다(Postgres 출력은 소문자지만 형식은 동일)
-  state = { rpcData: [{ id: U('m1').toUpperCase(), user_id: U('member') }], profiles: [prof('member', false)], jobs: [] };
-  assert.equal((await run()).status, 200);
+});
+
+test('표준 출력 경계: 대문자·섞인 대소문자 UUID는 비표준 — 한 행이라도 있으면 파일·기록 삭제 0(잘못된 Storage 경로 접근 방지)', async () => {
+  const good = { id: U('m1'), user_id: U('member') };
+  const mixed = (u) => u.replace(/[a-f]/, (c) => c.toUpperCase());
+  for (const bad of [
+    { id: U('m2').toUpperCase(), user_id: U('member') },
+    { id: U('m2'), user_id: U('member').toUpperCase() },
+    { id: mixed(U('m2')), user_id: U('member') },
+  ]) {
+    state = { rpcData: [good, bad], profiles: [prof('member', false)], jobs: [job('m1', 'member', OLD), job('m2', 'member', OLD)] };
+    const res = await run();
+    assert.equal(res.status, 500, JSON.stringify(bad));
+    assert.deepEqual(calls.deleted, []);
+    assert.deepEqual(calls.removed, []);
+    assert.equal(state.jobs.length, 2);
+  }
+  // 소문자 표준 UUID만 있으면 정상 처리
+  state = { rpcData: [good], profiles: [prof('member', false)], jobs: [job('m1', 'member', OLD)] };
+  const ok = await run();
+  assert.equal(ok.status, 200);
+  assert.deepEqual(calls.removed, [P('member', 'm1')]);
 });
 
 test('후보가 요청한 수(500)보다 많이 오면 삭제 0', async () => {

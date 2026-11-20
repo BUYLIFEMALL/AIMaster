@@ -19,8 +19,9 @@ function isAuthorized(request: NextRequest): boolean {
 }
 
 const fail = (error: string) => NextResponse.json({ error }, { status: 500 });
-// Postgres uuid 출력 형식(8-4-4-4-12 16진수). 파일 경로·삭제 조건에 쓰이므로 이 모양만 받는다.
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Postgres uuid 표준 출력 형식(소문자 8-4-4-4-12 16진수). 파일 경로·삭제 조건에 그대로 쓰이므로 이 모양만 받는다.
+// 대문자는 같은 uuid라도 Storage 경로(`${user_id}/${id}.xlsx`)가 달라지므로 받지 않는다(Master msg_f412d1790880).
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const isUuid = (value: unknown): value is string => typeof value === "string" && UUID_RE.test(value);
 
 export async function GET(request: NextRequest) {
