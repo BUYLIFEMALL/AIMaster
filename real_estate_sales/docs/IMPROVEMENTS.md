@@ -10,7 +10,8 @@
 - 배포: `dpl_A7LLnZzinTziZmws3PHFRepaY6DB`(`real-estate-sales-fce0h3jqu-buylife.vercel.app`) Ready·production, 별칭 `real-estate-sales.buylife.xyz`. 직전 운영 `real-estate-sales-bl0k0qu46`(v1.61). 배포 전 팀 빌드 0, tsc 0, 대상 시험 27/27, 로컬 빌드 0.
 - **확인함(공개 읽기)**: `/` 307→`/login`, `/login` 200(저장공간 위젯 포함), `/districts` 307→`/login?redirect=%2Fdistricts`, 응답 지역 icn1. 배포 뒤 폴더 미커밋 0(올린 소스 = `7c0601126` 트리).
 - **로그인 실화면 확인(2026-11-20, ego lite·시험 계정, 클릭·쓰기 0)**: 사이드바 v1.62(B2), `/districts` 제안 강남구(상가)·사상구(상가·매물 알림)(B1), 시험 계정 본인 켜진 행과 정확히 일치(X1) — 모두 PASS, `.ai/results/RE-REAL-V162-LIVE-B1B2-CC-REALTY-01.md`.
-- **아직 확인 안 함**: 다음 08:00 뉴스 회차의 사설 뒤로·요약 지역당 상한 실제 반영, DB `programs.version`은 **v1.62로 적용 완료(2026-11-20 03:45 UTC, 주인님 채팅 승인, 갱신 전 v1.61 확인·갱신 뒤 다시 읽어 v1.62 확인)**.
+- **운영 회차 확인(2026-11-21, CC-REALTY-01, 운영 DB 읽기만·쓰기 0)**: 시험 계정 11-21 08:00:33(KST) 회차 실행됨 — 저장 51건(서초 31·종로 17·일산동구·동탄구·만세구 각 1), `news_sent_on`=2026-11-21, 오류 흔적 없음. 사설·칼럼(isOpinionTitle) 2건은 서초 31건 중 29·30번째로 맨 뒤(첫 의견글 뒤 일반 기사 0건 — 단 `id`가 uuid라 순서는 DB가 돌려준 물리 순서 기준). 요약 지역당 상한은 **실제 확인 불가** — 시험 계정 `news_ai_summary`=false라 요약이 돌지 않았다(요약 기록 없음). 저장분으로 계산하면 요약 입력 33건(서초·종로 각 15로 잘림, 지역 번갈아 서초>종로>일산동구>동탄구>만세구>서초…), 저장은 상한 없이 51건 그대로. 요약 상한을 실제로 보려면 AI 요약을 켠 계정의 회차가 필요(설정 변경은 주인님 결정).
+- **아직 확인 안 함(나머지)**: AI 요약 켠 회차의 지역당 상한 실제 반영, DB `programs.version`은 **v1.62로 적용 완료(2026-11-20 03:45 UTC, 주인님 채팅 승인, 갱신 전 v1.61 확인·갱신 뒤 다시 읽어 v1.62 확인)**.
 
 ## 2026-11-19 [역할: realty] Claude(RealEstate) — 지역 뉴스 사설·칼럼 뒤로·알림 요약 지역당 상한 (✅ **v1.62 배포(2026-11-20)** ~~미배포 대기~~, 주인님 「순서대로 진행해」)
 - 플랜·결과: `docs/PLAN_20261119_NEWS_CAP_OPINION.md`(6절). `radarCore.ts` `isOpinionTitle`·`capPerRegion`, `runner.ts` AI 요약 입력만 지역당 15건·번갈아. 저장·화면·알림 글 제목 수 변화 없음.
