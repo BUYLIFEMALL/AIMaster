@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getMemberAccount, saveMemberAccount } from "@/lib/memberIntegrations";
 import { resolveApiKey } from "@/lib/apiKeys";
+import { sharedSaveFailureLog } from "@/lib/instagram/connectError";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
 
@@ -76,7 +77,8 @@ export async function saveSharedYoutubeAccount(input: {
     appRef: input.clientId,
     connectedVia: PROGRAM_SLUG,
   });
-  if (error) console.error("[shots] 공용 YouTube 연결 계정 저장 실패", error);
+  // 기록에는 고정 코드와 DB 오류 코드(5자리)만 — 오류 문구·상세·입력값(토큰 등)은 남기지 않는다(인스타 A3와 같은 규칙)
+  if (error) console.error("[shots] 공용 YouTube 연결 계정 저장 실패", sharedSaveFailureLog(error));
 }
 
 /** 연결 해제 — 공용 표의 YouTube 계정도 지운다(남겨 두면 해제해도 계속 연결된 상태로 보임) */
