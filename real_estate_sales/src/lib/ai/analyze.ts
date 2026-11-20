@@ -1,5 +1,6 @@
 import "server-only";
 import type { AnalysisModel } from "./models";
+import { openAiFailureLogSummary, openAiFailureMessage } from "./openaiErrors";
 
 // 기존 Make 시나리오(openai-gpt-3:CreateCompletion, model o3)의 시스템 프롬프트를
 // 그대로 이식했다. 사용자가 모델을 직접 고를 수 있게 하되, 지침 내용은 동일하게 유지.
@@ -146,8 +147,10 @@ export async function analyzeListing(
   });
 
   if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`AI 분석 요청이 실패했습니다. (${res.status}) ${body}`);
+    // 응답 본문은 화면으로 보내지 않는다(2026-11-21) — 서버 로그엔 상태·종류만, 회원에겐 상태별 고정 안내
+    const body = await res.text().catch(() => "");
+    console.error("AI 분석 요청 실패:", openAiFailureLogSummary(res.status, body));
+    throw new Error(openAiFailureMessage(res.status));
   }
 
   const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
