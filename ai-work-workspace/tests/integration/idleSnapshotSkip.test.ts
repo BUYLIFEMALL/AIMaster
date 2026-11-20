@@ -46,14 +46,14 @@ const pageRec = (id: string, title: string, extra: Record<string, unknown> = {})
 });
 
 /** 가짜 DB 상태: 쪽들의 레코드·최신 버전·활동 시각, 공간의 마지막 변경 번호 */
-interface World { pages: Map<string, any>; snap: Map<string, string>; last: Map<string, number>; lsn: number; failSnapFor?: string | null; spaceOfActivity?: string | null }
+interface World { pages: Map<string, any>; snap: Map<string, string>; last: Map<string, number>; lsn: number; inflight?: number; failSnapFor?: string | null; spaceOfActivity?: string | null }
 let world: World;
 function install() {
   h.onQuery = (text, params) => {
     if (/FROM activity WHERE created_time > (?:\?|\$\d+)/.test(text)) {
       return [...world.last.entries()].map(([page_id, last]) => ({ page_id, last, space_id: world.spaceOfActivity === undefined ? S : world.spaceOfActivity }));
     }
-    if (/SELECT MAX\(lsn\) AS m FROM changes WHERE space_id = (?:\?|\$\d+)/.test(text)) return [{ m: world.lsn }];
+    if (/MAX\(lsn\) FROM changes WHERE space_id = (?:\?|\$\d+)/.test(text)) return [{ m: world.lsn, inflight: world.inflight ?? 0 }];
     if (/FROM snapshots WHERE page_id = (?:\?|\$\d+)/.test(text)) {
       const id = String(params[0]);
       if (world.failSnapFor === id) throw new Error('일부러 실패');
@@ -155,7 +155,7 @@ describe('「내용 같음」 확인 뒤 다시 비교하지 않기', () => {
     }
     expect(callsSince(i).filter((c) => /SELECT DISTINCT user_id FROM activity/.test(c.text))).toHaveLength(0);
     // 주기당 공간 하나에 변경 번호 1번만 읽는다
-    expect(callsSince(i).filter((c) => /MAX\(lsn\) AS m FROM changes/.test(c.text))).toHaveLength(1);
+    expect(callsSince(i).filter((c) => /MAX\(lsn\) FROM changes/.test(c.text))).toHaveLength(1);
   });
 
   it('변경 번호를 내용 비교보다 먼저 읽는다(비교 중에 들어온 변경은 다음 주기에 다시 본다)', async () => {
@@ -166,7 +166,7 @@ describe('「내용 같음」 확인 뒤 다시 비교하지 않기', () => {
     const i = h.calls.length;
     await tick();
     const order = callsSince(i).map((c) => c.text);
-    const lsnAt = order.findIndex((t) => /MAX\(lsn\) AS m FROM changes/.test(t));
+    const lsnAt = order.findIndex((t) => /MAX\(lsn\) FROM changes/.test(t));
     const snapAt = order.findIndex((t) => /FROM snapshots WHERE page_id/.test(t));
     expect(lsnAt).toBeGreaterThan(-1);
     expect(lsnAt).toBeLessThan(snapAt);
@@ -208,6 +208,26 @@ describe('「내용 같음」 확인 뒤 다시 비교하지 않기', () => {
     expect(inserts(i, 'p1')).toBe(1);
   });
 
+  it('늦은 커밋 반례 대비: 같은 질의에서 진행 중 쓰기 거래가 있으면 그 주기의 판정은 기억하지 않고, 없어진 뒤에야 기억한다', async () => {
+    await startInsideRequest();
+    world.pages.set('p1', pageRec('p1', 'a'));
+    world.last.set('p1', NOW - 5 * 60_000);
+    snapEqual('p1');
+    world.inflight = 2;
+    await tick();
+    let i = h.calls.length;
+    await tick();
+    expect(snapReads(i, 'p1')).toBeGreaterThan(0); // 진행 중 거래가 있던 주기의 판정은 믿지 않음
+    world.inflight = 0;
+    await tick(); // 이번엔 기억
+    i = h.calls.length;
+    await tick();
+    expect(snapReads(i, 'p1')).toBe(0);
+    // 번호와 진행 중 거래 수를 한 문장(같은 스냅숏)에서 읽는다
+    const q = h.calls.find((c) => /MAX\(lsn\) FROM changes/.test(c.text))!.text;
+    expect(q).toMatch(/pg_snapshot_xip\(pg_current_snapshot\(\)\)/);
+  });
+
   it('다른 공간의 변경은 이 공간의 쪽을 다시 비교하게 하지 않는다(공간별 번호)', async () => {
     await startInsideRequest();
     world.pages.set('p1', pageRec('p1', 'a'));
@@ -217,7 +237,7 @@ describe('「내용 같음」 확인 뒤 다시 비교하지 않기', () => {
     const i = h.calls.length;
     await tick();
     expect(snapReads(i, 'p1')).toBe(0);
-    const lsnParams = callsSince(i).filter((c) => /MAX\(lsn\) AS m FROM changes/.test(c.text)).map((c) => c.params[0]);
+    const lsnParams = callsSince(i).filter((c) => /MAX\(lsn\) FROM changes/.test(c.text)).map((c) => c.params[0]);
     expect(lsnParams).toEqual([S]);
   });
 

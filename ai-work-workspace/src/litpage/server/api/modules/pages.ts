@@ -94,6 +94,14 @@ export function snapshotIfChanged(pageId: string, authors: string[], now = Date.
  * 예전에는 큰 가져오기 뒤 활동이 남은 1시간 동안 쪽 수천 개를 15초마다 처음부터 다시 비교해 이벤트 루프를 계속 붙잡았다
  * (tests/integration/collabPollPerfDiag.test.ts A3 계측). 활동에 공간이 없는 예전 기록은 예전처럼 매번 비교한다.
  * 인스턴스마다 따로 기억하고, 상한을 넘으면 오래된 것부터 잊는다(잊은 쪽은 다시 비교할 뿐).
+ *
+ * 2026-11-20 A2(Master msg_260aa4a6166e · Mac msg_47dba88dc9fa 반례): 변경 번호는 시퀀스(BIGSERIAL)라 번호를 먼저 받은 거래가 늦게
+ * 커밋할 수 있다 — 그 사이 보이는 최대 번호를 기억하면 늦게 커밋된 낮은 번호의 변경을 놓친다(tests/integration/idleSnapshotLateCommit.test.ts).
+ * 그래서 최대 번호와 같은 질의(같은 스냅숏)에서 진행 중인 쓰기 거래 수(pg_snapshot_xip)를 함께 읽고, **진행 중 거래가 0일 때만 기억한다.**
+ * 근거: 그 스냅숏에서 안 보이면서 나중에 보일 행은 그때 진행 중이던 거래의 것이거나(목록에 있음) 그 뒤 시작한 거래의 것인데,
+ * 뒤 거래의 번호는 그 뒤에 받으므로 지금 보이는 최대 번호보다 크다(시퀀스 캐시 1, 시간 순 증가). 진행 중 목록은 클러스터 전체라
+ * 다른 DB·프로그램의 거래가 있으면 기억하지 않을 뿐(보수적). 건너뛰기 판정(같은 번호면 생략)에는 이 조건이 필요 없다 — 기억은
+ * 안전할 때만 생기고, 그 뒤 거래의 변경은 번호를 올린다.
  */
 export const IDLE_CHECKED_MAX = 20_000;
 const idleChecked = new Map<string, number>();
@@ -115,11 +123,13 @@ function idleSnapshotTick() {
     const rows = db.prepare(`SELECT page_id, MAX(space_id) AS space_id, MAX(COALESCE(json_num(data, '$.last'), created_time)) AS last
                              FROM activity WHERE created_time > ? GROUP BY page_id`).all(now - 6 * 3600_000) as any[];
     // 공간마다 이 주기에 한 번만, 그 공간 쪽들의 판정보다 먼저 읽는다(판정 중에 들어온 변경은 다음 주기에 번호가 달라 다시 본다)
-    const spaceLsn = new Map<string, number>();
+    const spaceLsn = new Map<string, { lsn: number; safe: boolean }>();
     const lsnOf = (spaceId: string) => {
       let v = spaceLsn.get(spaceId);
       if (v === undefined) {
-        v = Number((db.prepare('SELECT MAX(lsn) AS m FROM changes WHERE space_id = ?').get(spaceId) as { m?: unknown } | undefined)?.m ?? 0);
+        const row = db.prepare(`SELECT (SELECT MAX(lsn) FROM changes WHERE space_id = ?) AS m,
+                                       (SELECT count(*) FROM pg_snapshot_xip(pg_current_snapshot())) AS inflight`).get(spaceId) as { m?: unknown; inflight?: unknown } | undefined;
+        v = { lsn: Number(row?.m ?? 0), safe: Number(row?.inflight ?? 1) === 0 };
         spaceLsn.set(spaceId, v);
       }
       return v;
@@ -127,8 +137,9 @@ function idleSnapshotTick() {
     for (const r of rows) {
       const last = Number(r.last) || 0;
       if (now - last > 3600_000) continue;
-      const lsn = typeof r.space_id === 'string' && r.space_id ? lsnOf(r.space_id) : null;
-      if (lsn !== null && idleChecked.get(r.page_id) === lsn) continue; // 판정 뒤 이 공간에 쓰기 없음 → 같은 판정
+      const seen = typeof r.space_id === 'string' && r.space_id ? lsnOf(r.space_id) : null;
+      if (seen !== null && idleChecked.get(r.page_id) === seen.lsn) continue; // 판정 뒤 이 공간에 쓰기 없음 → 같은 판정
+      const lsn = seen?.safe ? seen.lsn : null; // 진행 중 거래가 있으면 이번 판정은 기억하지 않는다
       const snap = latestSnapshotRow(r.page_id);
       if (snap && snap.created_time >= last) { // nothing new since the latest version
         if (lsn !== null) rememberIdleChecked(r.page_id, lsn);
