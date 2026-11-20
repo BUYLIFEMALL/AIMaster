@@ -316,6 +316,20 @@ test("등록 경계 결과 그대로(A18): 같은 값이 다른 시도에 → ot
   for (const s of [x, y, w]) assert.equal(unregistered().includes(s.step), false);
 });
 
+test("회원 정책 행 없음(A2): 다른 조건이 모두 유효한 미등록 시도라도 S2 진입 전 skipped_member_state_missing — 결합 잠금 행·등록·충돌·비용·의도 불변, 정책 행 복구 뒤에만 registered", SKIP, () => {
+  const { id: m, acct } = newMember(); const s = unregisteredAttempt(m, acct);
+  const policy = q(`select consent_version::text from public.aif_member_exec_state where user_id = '${m}';`);
+  q(`delete from public.aif_member_exec_state where user_id = '${m}';`);
+  const snap = () => `${s2snap()}|${lockRows(acct)}|${q(`select cost_status || amount::text from public.aif_budget_entries where step_id = '${s.step}';`)}|${q(`select submit_intent_at::text from public.aif_job_steps where id = '${s.step}';`)}`;
+  const before = snap();
+  assert.equal(lockRows(acct), "0");
+  assert.equal(backfill(s), "skipped_member_state_missing"); assert.equal(backfill(s), "skipped_member_state_missing");
+  assert.equal(snap(), before); assert.equal(regOf(s), "-");
+  assert.equal(unregistered().includes(s.step), true);
+  q(`insert into public.aif_member_exec_state (user_id, consent_version) values ('${m}', ${policy});`);
+  assert.equal(backfill(s), "registered"); assert.equal(regOf(s), `synth/${acct}/request_key/true/true/1/true/true`);
+});
+
 test("등록 경계 거절(0쓰기): 필수 키 유실 → key_missing, 매핑 없음 → unmapped — 등록·충돌·새 잠금 행 0, 원인을 고치면 같은 시도 registered", SKIP, () => {
   const { id: m, acct } = newMember();
   const s = unregisteredAttempt(m, acct);

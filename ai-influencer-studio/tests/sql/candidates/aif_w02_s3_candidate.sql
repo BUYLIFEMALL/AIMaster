@@ -7,6 +7,8 @@
 --   누락 조회 aif_w02_s3_find_unregistered(쓰기 0)는 격리에서 등록 누락을 찾는 용도일 뿐 운영 전환 준비 완료를 뜻하지 않는다.
 -- ★ 범위 밖: 송신 허가 상태·비용·S1 청구 판정 변경, 해석 전환(S4)·공급자 접수 ID(S5)·보관 정책·실제 키·공유 DB·운영.
 -- 잠금: 회원(share) → 작업(share) → 단계(share) → 결합 잠금 행(update) → 설정 행(share) — 송신 허가·청구 대조·삭제와 같은 순서.
+-- A2(Mac msg_65443c05b2ce, Master msg_b0cba7cb1b7b): 회원 정책 행을 잡지 못하면 S2 진입 전 skipped_member_state_missing(0쓰기).
+--   호출자 계약 — 백필 호출 하나 = 바깥 트랜잭션 하나(함수는 바깥 COMMIT을 제어하지 못함). 격리 시험은 호출마다 자동 커밋, 묶음 실행기는 범위 밖.
 
 do $$
 begin
@@ -161,6 +163,9 @@ revoke all on public.aif_w02_s3_objects from public, anon, authenticated, servic
 --       skipped_missing(시도 없음) / skipped_not_authorized(의도 없음) / skipped_no_target(대상 없음 — 추정·생성 0)
 --       key_missing / unmapped / noncanonical(등록 경계가 AIF02로 거절 — 하위 블록을 되돌려 잠금 행·등록·충돌 0)
 -- 송신 허가 상태·비용·S1 청구 판정은 바꾸지 않는다.
+-- A2: 회원 실행 정책 행을 FOR SHARE로 잡지 못하면(행 없음) S2 등록 경계에 들어가기 전에 skipped_member_state_missing으로 끝낸다(잠금 행·등록·충돌 0).
+-- ★ 호출자 계약: 백필 호출 하나를 바깥 트랜잭션 하나로 실행하고 바로 커밋한다. 이 함수는 바깥 COMMIT을 제어하지 못하므로,
+--   한 트랜잭션에 여러 호출을 묶으면 잠금이 커밋까지 쌓인다(격리 시험은 호출마다 자동 커밋 문장 하나, 운영 실행기는 별도 설계·승인 대상).
 create function public.aif_w02_s3_backfill_attempt(p_step uuid, p_attempt integer) returns text
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare v_job uuid; v_user uuid; j public.aif_jobs; s public.aif_job_steps; t public.aif_step_billing_targets; v text;
@@ -169,6 +174,7 @@ begin
   select job_id, user_id into v_job, v_user from public.aif_job_steps where id = p_step and attempt = p_attempt;
   if v_job is null then return 'skipped_missing'; end if;
   perform 1 from public.aif_member_exec_state where user_id = v_user for share;
+  if not found then return 'skipped_member_state_missing'; end if;
   select * into j from public.aif_jobs where id = v_job for share;
   select * into s from public.aif_job_steps where id = p_step and attempt = p_attempt for share;
   if j.id is null or s.id is null or s.job_id <> j.id or s.user_id <> v_user then return 'skipped_missing'; end if;
