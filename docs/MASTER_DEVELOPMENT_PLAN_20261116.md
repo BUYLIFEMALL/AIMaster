@@ -10,7 +10,7 @@ Master 마지막 실제 점검: 2026-11-21 03:02:27 KST · Workspace 확정 착�
 
 | 공식 작업표 | 진행 | 검수 | 순번 | 사람 대기 | 완료 | 취소·대체 |
 |---|---:|---:|---:|---:|---:|---:|
-| 407건 | 9 | 8 | 10 | 14 | 358 | 8 |
+| 407건 | 7 | 10 | 10 | 14 | 358 | 8 |
 
 하네스 기록은 공식 제품 작업과 별도 집계한다. 기존 세션 13곳에 지침 전달, 맥미니 중지 표시 재검수 3/3 수락. Workspace 전체 회귀와 이커머스 상품영상 수신 계약 대조를 실제 전달했다. 담당별 상태는 아래 표, 최신 전달·수락은 [이 PC의 운영 현황](http://127.0.0.1:3879/dashboard.html)에서 확인한다.
 
@@ -838,6 +838,8 @@ Master 마지막 실제 점검: 2026-11-21 03:02:27 KST · Workspace 확정 착�
 - 03:07 Realty 카카오 콜백 A2 msg_6af44322c0a2. 동일 담당에게 두 앱 콜백과 필요한 허용 목록만 배정, 별도 실거래 AI·텔레그램 편집 보류.
 - 03:08 Movie A5 Mac 착수 msg_d8e495672e3b, 결과 msg_d0ee127209a9. 지원 POST·DB 경계 통과. 유효한 예약 private 인수 기준과 목록 출처 문구 2건을 정정한 뒤 최종 수락.
 - 03:09 Movie A6 문서 1파일 보완을 CC-MOVIE-01에 전달 msg_2dc3dbedbb64. 수락과 결과 대기.
+- 03:09 Movie A6 b3ef840eb msg_3d2394497fee. Master가 고정 diff에서 예약 없는 비공개 거절·유효 예약 비공개 허용과 상품 목록의 출처 단정 제거를 확인해 계약 문서 수락. 기존 ECOM 수신 후보와 계약 대조 대기.
+- 03:10 Realty 카카오 A2 msg_c01695e63a00, 상가 68c30583d·매물 알림 1d59552e2. 작성자 tsc 및 105/105·152/152, 독립 검수 대기. 별도 실거래 AI 후보 ad601cf5f는 지시 도착 전 커밋으로 확인, 미배포 보류. 텔레그램 편집 0.
 
 
 ## 주인님께 한 번에 드리는 요청
@@ -1281,7 +1283,7 @@ Master 마지막 실제 점검: 2026-11-21 03:02:27 KST · Workspace 확정 착�
 | FRONT-20261119-QUICKBAR-TABLET | CC-B2B-FRONT-01 | running / isolated_candidate_fixture_contract_ready_runtime_blocked | B2B몰 태블릿 폭 빠른 메뉴 상품 가림 | 기준 51d4b2207·3파일 지문 확인, 공개 몰/상품 6개·편집기 합성 데이터 요건 수신. 로컬 서버 실행 정책 차단, URL 미생성. |
 | BLOG-20261119-SAFE-FETCH-SOURCE | CC-BLOG-01 | done / canonical_reference_repointed_read_check_passed | 공용 safe-fetch 검사 기준 경로 복구 | fa125184f·6b7c31b14 기준을 티스토리 경로로 변경. Master 전체 읽기 점검 종료 0·사본 3개 일치, 제품 코드·sync·배포 0. |
 | MUSIC-20261119-REMIX-PLAYLIST-SENDER | CC-MUSIC-01 | done / sender_v159_ready_live_click_verified | 음악 리믹스 → 플레이리스트 발신 링크 | v1.59 music-1l6k8gsjh READY·DB 버전 일치 담당 확인. 운영 링크 실제 클릭으로 playlist v1.43에서 1곡 자동 선택 PASS. 생성 중·실패 상태 링크 숨김은 운영 해당 행 없음(모의만). 추가 빌드·유료 호출 0. |
-| MOV-20261119-01 | CC-MOVIE-01 | reviewing / video_return_receiver_contract_pending | 원스톱 상품 영상 주소 반환 연동 | 3feb2bd85 정적 검토. 수신 저장·상품 소유 계약 협의 후 구현, 로컬 MP4 별도. |
+| MOV-20261119-01 | CC-MOVIE-01 + CC-ECOM-01 | reviewing / contract_a6_accepted_receiver_alignment_pending | 원스톱 상품 영상 주소 반환 연동 | A6 b3ef840eb 계약 문서 수락. 기존 ECOM 로컬 수신 후보와 인수 기준 대조 대기. |
 | BLOG-20261119-T03-CUTOVER-PREP | CC-BLOG-01 | queued / render_approved_intake_pause_waiting_exact_release_path | T03 회원별 캐시 전환 검증 준비 | CMD-20261120-014 Render 1단계·새 요청 일시 차단 승인. is_active=true 보존. a7ef59164가 origin/master에 없고 담당자가 특정 커밋 배포 권한 없음(msg_a83a9655a779). Master가 자동 배포와 복원 시점을 묶어 확정한 뒤 진행. |
 
 ## 현재 담당 회신이 확보된 프로젝트

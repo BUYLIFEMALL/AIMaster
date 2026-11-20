@@ -16,11 +16,11 @@
     {
       "task_id": "REALTY-KAKAO-PROVIDER-NOTICE",
       "owner": "CC-REALTY-01",
-      "status": "running",
-      "delivery": "callback_a2_sent",
+      "status": "reviewing",
+      "delivery": "callback_a2_received",
       "title": "부동산 카카오 연결의 공급자 오류 고정 안내",
-      "next": "설정 화면 고정 안내 로컬 후보 확보. 같은 담당자가 두 콜백 바깥 예외 원문 차단과 KOE303 고정 안내만 이어서 검증. 실거래 AI·텔레그램 후속은 점유와 범위 조정 대기.",
-      "evidence": "msg_e72514625bf1 / msg_10dd7dc910f5 / 6200a8680 / 154477455 / msg_8c7d3ad0c2c8 / msg_529a86911c1a / msg_d3b369ceac2d / b0186fc2c / msg_21f41d286ef0 / msg_2e765a21e6cc / 1a1db1967 / a1c31a63f / msg_6af44322c0a2",
+      "next": "두 앱 설정 화면과 콜백 A2 독립 검수. 실거래 AI 후보 ad601cf5f는 미배포 보류 상태로 보존하고 텔레그램 편집은 보류.",
+      "evidence": "msg_e72514625bf1 / msg_10dd7dc910f5 / 6200a8680 / 154477455 / msg_8c7d3ad0c2c8 / msg_529a86911c1a / msg_d3b369ceac2d / b0186fc2c / msg_21f41d286ef0 / msg_2e765a21e6cc / 1a1db1967 / a1c31a63f / msg_6af44322c0a2 / msg_c01695e63a00 / 68c30583d / 1d59552e2 / ad601cf5f",
       "reviewer": "CX-QA-01"
     },
     {
@@ -6781,11 +6781,11 @@
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "원스톱 상품 영상 주소 반환 연동",
-      "status": "running",
-      "delivery": "contract_a5_text_changes_requested",
-      "next": "A5 범위 독립 정적 통과. 예약 없는 private 거절과 유효 예약 private 허용을 인수 기준에서 일치시키고 상품 목록 출처 단정 문구를 정정. 문서 최종 확인 뒤 구현 판정.",
-      "evidence": "msg_e5c9829ff031 / msg_f0e3a2708f43 / msg_0db800a4014d / msg_7cde041b1eaf / msg_1dff6cf6e442 / msg_a998e623f248 / d0c987547 / msg_c797653ca52b / msg_d8e495672e3b / msg_d0ee127209a9 / msg_2dc3dbedbb64",
-      "sha": "d0c987547"
+      "status": "reviewing",
+      "delivery": "contract_a6_accepted_receiver_alignment_pending",
+      "next": "A6 계약 문서 수락. 기존 CC-ECOM-01 수신 후보와 문구·인수 기준 차이만 대조한 뒤 후속 조정. 실제 YouTube·운영 DB 적용 별도.",
+      "evidence": "msg_e5c9829ff031 / msg_f0e3a2708f43 / msg_0db800a4014d / msg_7cde041b1eaf / msg_1dff6cf6e442 / msg_a998e623f248 / d0c987547 / msg_c797653ca52b / msg_d8e495672e3b / msg_d0ee127209a9 / msg_2dc3dbedbb64 / msg_3d2394497fee / b3ef840eb / Master A6 diff",
+      "sha": "b3ef840eb"
     },
     {
       "task_id": "BLOG-20261119-T03-CUTOVER-PREP",
