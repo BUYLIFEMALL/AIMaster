@@ -96,8 +96,9 @@ export interface IdleTickStats {
   prioritySize: number;
   /** 대기(B) 중인 쪽 가운데 등록 뒤 가장 오래 기다린 시간(ms, 대기가 비면 0) */
   oldestWaitMs: number;
-  /** 구간별 경과 시간(ms). judge는 쪽 처리 시작부터 — 조회·변환·정렬·등록은 시간 한도에 섞지 않는다(설계 §3-1) */
-  ms: { scan: number; convert: number; register: number; sort: number; judge: number; total: number };
+  /** 구간별 경과 시간(ms). prepare = 등록 전 후보 고정(B 앞쪽·P 판정 가능 참조 정렬), scan = SQL 조회만.
+   *  judge는 쪽 처리 시작부터 — 준비·조회·변환·정렬·등록은 시간 한도에 섞지 않는다(설계 §3-1) */
+  ms: { prepare: number; scan: number; convert: number; register: number; sort: number; judge: number; total: number };
 }
 
 interface BEntry {
@@ -198,14 +199,16 @@ export function createIdleSnapshotQueue(deps: IdleQueueDeps, limits: IdleQueueLi
       ok: false, recoveryTick: false, cut: queue.size, cutP: cP.length, scanned: 0, registered: 0, acceptedActivity: 0,
       attempts: 0, attemptsB: 0, attemptsP: 0, skipped: { duplicate: 0, removed: 0, stale: 0, notDue: 0 },
       evaluated: [], lanes: [], judgeMs: [], queueSize: queue.size, prioritySize: pRefs.size, oldestWaitMs: 0,
-      ms: { scan: 0, convert: 0, register: 0, sort: 0, judge: 0, total: 0 },
+      ms: { prepare: 0, scan: 0, convert: 0, register: 0, sort: 0, judge: 0, total: 0 },
     };
+    const tf = deps.clock();
+    stats.ms.prepare = tf - t0;
     // (2) 6시간 조회·변환 — 실패하면 이 주기는 아무것도 바꾸지 않는다(등록·P·기억·하한·교대 기록 모두 그대로)
     let rows: IdleScanRow[];
     try {
       const raw = deps.scan(now);
       const t1 = deps.clock();
-      stats.ms.scan = t1 - t0;
+      stats.ms.scan = t1 - tf;
       rows = deps.convert(raw);
       stats.ms.convert = deps.clock() - t1;
     } catch (e) {
@@ -307,6 +310,10 @@ export function createIdleSnapshotQueue(deps: IdleQueueDeps, limits: IdleQueueLi
         pageId = nextValid(other);
       }
       if (pageId === null) break; // 남은 유효 후보 없음
+      // 후보를 고르는 사이에도 시간이 흐른다 — 실제 시도로 세고 교대 기록을 바꾸기 직전에 한 번 더 확인한다(Master msg_505716ec1e7a).
+      // 200ms 이상이면 시도하지 않고 멈춘다: 그 쪽은 B 자리·P 참조가 그대로라 다음 주기 후보로 남고, 교대 기록·시도 수도 그대로다.
+      // 그 주기의 첫 실제 시도 1건은 예외(진전 보장).
+      if (stats.attempts > 0 && deps.clock() - tj >= L.timeBudgetMs) break;
       attempted.add(pageId);
       stats.attempts++;
       if (lane === 'B') stats.attemptsB++; else stats.attemptsP++;

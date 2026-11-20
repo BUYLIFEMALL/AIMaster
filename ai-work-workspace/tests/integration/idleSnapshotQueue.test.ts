@@ -566,6 +566,64 @@ describe('편집 우선 차선 — 설계 §3-4(86ca4fa6d) 인수 사례(WS-IDLE
   });
 });
 
+describe('200ms 경계 — 후보 확정 뒤 재확인(WS-IDLE-SNAPSHOT-EDIT-PRIORITY-LOCAL A2, Master msg_505716ec1e7a)', () => {
+  // 시계를 읽을 때마다 2ms 흐른다. 첫 판정 비용이 c면: 처리 시작 tj 뒤 첫 판정 읽기 2번(+4) + c → 반복문 맨 앞 확인 = 6 + c, 후보 확정 뒤 확인 = 8 + c.
+  const setup = (c: number) => {
+    const h = harness({ clockStepOnRead: 2, judgeMs: () => c });
+    for (let i = 0; i < 5; i++) h.w.rows.set(pad(i), T0 - 2 * HOUR);
+    h.q.tick(); // 복구
+    return h;
+  };
+
+  it('맨 앞 199ms로 통과해도 후보 확정 뒤 201ms면 두 번째 쪽을 시도하지 않는다(시도 수·교대 기록 그대로, 그 쪽은 다음 주기 맨 앞)', () => {
+    const { w, q } = setup(193);
+    const s = q.tick();
+    expect(s.evaluated).toEqual([['p000', 'newest']]);
+    expect(s.attempts).toBe(1);
+    expect(s.attemptsB).toBe(1);
+    expect(q.lastLane).toBe('B');
+    expect(q.order()[0]).toBe('p001'); // 고르기만 하고 시도하지 않은 쪽은 자리 그대로
+    step15(w);
+    expect(q.tick().evaluated[0]).toEqual(['p001', 'newest']);
+  });
+
+  it('같음(198 → 200ms)도 멈추고, 미만(197 → 199ms)이면 두 번째 쪽을 시도한다', () => {
+    const eq = setup(192).q.tick();
+    expect(eq.attempts).toBe(1);
+    const under = setup(191).q.tick();
+    expect(under.attempts).toBeGreaterThanOrEqual(2);
+    expect(under.evaluated.slice(0, 2).map(([id]) => id)).toEqual(['p000', 'p001']);
+  });
+
+  it('첫 실제 시도 1건 예외는 그대로: 처리 시작 때 이미 한도가 지나 있어도 1건', () => {
+    const h = harness({ clockStepOnRead: 300 });
+    for (let i = 0; i < 3; i++) h.w.rows.set(pad(i), T0 - 2 * HOUR);
+    h.q.tick();
+    expect(h.q.tick().attempts).toBe(1);
+  });
+
+  it('두 차선: P 실제 시도 뒤 고르기만 하고 멈춘 B 후보는 교대 기록을 바꾸지 않아(기록 P), 다음 주기에 그 B 후보가 먼저 시도된다', () => {
+    const h = harness({ clockStepOnRead: 2, judgeMs: () => 193 });
+    for (let i = 0; i < 5; i++) { h.w.rows.set(`F${i}`, T0 - 3 * HOUR); h.w.verdict.set(`F${i}`, 'hold'); }
+    for (let i = 0; i < 3; i++) { h.w.rows.set(`E${i}`, T0 - 2 * HOUR); h.w.verdict.set(`E${i}`, 'hold'); }
+    h.q.tick(); // 복구
+    step15(h.w);
+    for (let i = 0; i < 3; i++) h.w.rows.set(`E${i}`, h.w.now - 61_000);
+    const t1 = h.q.tick(); // P 참조는 이번 주기에 생김 → B:F0, 다음 B 후보는 재확인에서 멈춤
+    expect(t1.lanes).toEqual(['B']);
+    step15(h.w);
+    const t2 = h.q.tick(); // P:E0 실제 시도 뒤 B 후보를 골랐지만 201ms → 멈춤
+    expect(t2.lanes).toEqual(['P']);
+    expect(t2.evaluated[0][0]).toBe('E0');
+    expect(h.q.lastLane).toBe('P');
+    step15(h.w);
+    const t3 = h.q.tick(); // 기록 P → B부터: 앞 주기에 고르기만 한 B 쪽(F1)이 먼저
+    expect(t3.lanes).toEqual(['B']);
+    expect(t3.evaluated[0][0]).toBe('F1');
+  });
+});
+const step15 = (w: { now: number }) => { w.now += 15_000; };
+
 describe('6시간 조회 경계 — 실제 Postgres(created_time 엄격 초과)', () => {
   let C: postgres.Sql;
   let pages: typeof import('../../src/litpage/server/api/modules/pages.ts');
