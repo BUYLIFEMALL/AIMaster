@@ -3790,3 +3790,21 @@ DB: 해당 없음(읽기만) · 배포: 해당 없음
 - **구분 — 이 시험이 증명하지 못한 것**: Supabase 적용 도구(MCP `apply_migration` / Management API `POST /v1/projects/{ref}/database/migrations`)가 실제로 SQL을 트랜잭션으로 감싸는지, 이력 기록이 같은 트랜잭션인지는 공식 문서에 없다(API 문서는 본문·응답 코드만). 위 결과는 「감싸면 원자적이고, 안 감싸 파일처럼 실행되면 무변경으로 멈추며, 한 번의 질의로 보내면 서버가 묶어 원자적」이라는 **경우별 동작**이다. KB 권고(파일 속 BEGIN/COMMIT 제거)는 따랐다. 실제 도구가 어느 경우인지는 적용 회차의 사후 판정(§14-BI)으로 확인한다.
 - (A2 보완, 2026-11-20 Master `msg_904258068fc4` · Mac `msg_b965309ae286`) 단순 질의 끝 실패 사례에 오류가 정확히 `division by zero`(마지막 주입)임을 단언 추가. 판별력 시험 1건 추가: 적용판 0단계가 먼저 거절하는 상태(행 단위 보안 꺼짐)에서는 같은 질의가 `AIF_R1_APPLY_REFUSED`로 끝나 주입점 단언이 성립하지 않음을 확인. 격리 1회 9/9·종료코드 0·`qa_aif_%` 0. 적용판 바이트 무변경(md5 `088dac2b…`) — 끝의 빈 줄 하나는 원본 마지막 `commit;` 줄을 뺀 자리이며 SQL 동작과 무관.
 - 도구 경로 근거(읽기만): MCP `apply_migration` 소스(supabase-community/supabase-mcp `api-platform.ts`)는 `POST /v1/projects/{ref}/database/migrations`에 `{name, query}`를 한 번 보낼 뿐 트랜잭션으로 감싸지 않는다(서버 동작은 비공개). Management API 서버 소스·트랜잭션 설명은 찾지 못함. Supabase CLI 이력 코드는 이번에 읽지 못함(주소 404). 이 PC에는 Supabase CLI·Supabase 이미지가 없어 **실제 도구와 동등한 격리 경로가 없다**. 따라서 이력 원자성은 미입증이며, 적용 뒤 정상 확인(사후 판정)을 원자성 입증으로 다루지 않는다.
+
+### 14-BK. R1 — Supabase CLI 대안 경로 읽기 대조 (2026-11-20, Master `msg_218a5dc7399d`, 설치·실행·운영 연결 0)
+
+근거: `supabase/cli` @`3cb948c5a70d31fbcb0fd1dcc616ee196a125cd0` `apps/cli/src/command-internal/migration-apply.ts`(원문 읽기, 줄 번호는 직접 세지 못해 함수 이름으로 표기). **CLI의 동작이며 MCP·관리 API 서버 구현으로 일반화하지 않는다.**
+
+| 항목 | 소스가 말하는 것 | R1에 대입 |
+|---|---|---|
+| 한 파일 실행 | `execMigrationBatch`: 「문장들은 암묵 트랜잭션 안의 배치로 실행, 파이프라인 비호환 문장만 예외」, 「이력 INSERT는 마지막 배치에 들어가 모든 문장이 끝나야 기록」 | 적용판(`aif_r1_scheduler_apply.sql`)은 이 배치 경로 대상 |
+| 파이프라인 비호환 | `CREATE/DROP INDEX CONCURRENTLY`·`REINDEX CONCURRENTLY`·`VACUUM`·`ALTER SYSTEM`·`CLUSTER`는 배치를 끊고 단독 실행 | 적용판에 해당 문장 0 → 배치가 끊기지 않음 |
+| 파일 속 트랜잭션 문장 | `hasTransactionControl`이면 「파일이 경계를 가진다」며 문장을 **순차 실행**하고 이력 INSERT를 마지막에 따로 실행 | **원본 후보(begin/commit 포함)는 이 순차 경로 → R1 확정 뒤 이력 기록이 별도** = 앞서 걱정한 위험이 실제 CLI 경로에서도 성립. 적용판(0줄)은 배치 경로 → R1+이력 한 묶음 |
+| `-- pg-delta: transaction=false` 머리 | 순차 실행 경로 | 적용판에 없음 |
+| 문장 나누기 | `parseMigrationContent`(`migration-file.ts`)가 담당 — 이번에 읽지 않음 | R1의 `do $$ … $$` 블록이 바르게 나뉘는지 **미확인** |
+| 암묵 트랜잭션 안 `set local`·`lock table` | 소스 설명 없음 | 격리 시험의 「한 번의 단순 질의」는 성공했지만 CLI는 확장 질의 파이프라인이라 **동일하다고 단정 못 함** |
+| 단일 파일 적용 | `applyMigrationFile`(한 파일) 함수는 있으나 CLI 명령·플래그와 잇는 코드는 이 파일에 없음. `applyMigrations`는 호출자가 준 미적용 목록 전체를 버전 순서로 적용 | 「R1 한 파일만」 적용 가능 여부 **미확인** |
+| **다른 미적용 파일 노출** | 미적용 목록·원격 이력 대조 코드는 이 파일 밖(읽지 않음) | **위험 큼**: 루트 `supabase/migrations` 75개는 모두 4자리 번호(`0005_…`)인데 운영 이력은 14자리 시각 버전 — 이름 대조로는 전부 「미적용」으로 보일 수 있다. 앱 폴더도 로컬 `20261118120000_aif_assets_a1` ↔ 운영 `20261118151232 aif_assets_a1`처럼 버전이 다르다. 이 폴더들 그대로 CLI를 돌리면 R1 말고 다른 파일까지 적용 대상이 될 수 있다 |
+| CLI 버전·실행자 | 소스에 버전 표기 없음, 이 PC에 CLI 없음 | 실행자·버전 미정 |
+
+**선택지로 보고할 수 있는 범위**: CLI 배치 경로는 「적용판 + 이력」이 한 암묵 트랜잭션이라는 **소스 근거**를 준다(원본 후보는 아님). 다만 (1) 단일 파일만 적용하는 방법 (2) 문장 나누기의 `$$` 처리 (3) 확장 질의 안의 `lock table` (4) 다른 미적용 파일이 끌려 들어가지 않게 하는 방법(R1 한 파일만 든 별도 작업 폴더 등)과 그때의 원격 이력 불일치 처리 — 넷 다 미확인이라, 지금은 「채택 가능한 대안」이 아니라 「추가 확인 후보」다.
