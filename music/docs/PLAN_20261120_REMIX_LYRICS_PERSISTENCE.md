@@ -861,6 +861,8 @@ alter table public.music_track_remix_variants
 - [ ] 카드 `components/remix/RemixCard.tsx` → `remixDisplayState`(저장 확인 필요 표시, 실패 문구 가림)
 - [ ] 옛 `saveSunoRemixResult`·`maybeAutoExtendRemix` 대체, 곡 생성 경로(`music_tracks`)·공용 `suno.ts`·다른 표는 그대로
 - [ ] 연결 뒤 기존 시험 + W8 끝단 시험을 실제 주입 모양으로 한 번 더(모의)
+- [ ] 웹훅 실제 HTTP 조기 응답과 백그라운드 완료를 따로 검증(2026-11-20 Master `msg_05ba454c7ae9`, Mac `msg_b702cf9e8842`): 라우트가 저장 완료를 기다리지 않고 15초 안에 200 `{ok:true,…}`를 돌려주는지(응답 시점) / `waitUntil` 뒤의 저장·완료·불확실 표시가 끝까지 끝나는지(완료 시점)를 각각 단언 — W6 매핑의 웹훅 결과는 백그라운드 결과이므로 조기 응답 본문과 섞지 않음
+- [ ] 미확정 재알림은 실제 진입점(웹훅 라우트 함수·`syncRemixStatusAction`) 대역에서 조회·insert·연장·파일 복사 추가 호출 0을 다시 확인 — W8 끝단 시험은 핵심 함수 수준이라 진입점(요청 파싱·행 조회·권한·응답 변환)을 거친 결과로 한 번 더
 
 ### 7. 가사 영상 릴리스(6 뒤, 빌드 1회 승인)
 - [ ] `lyric-video-studio` `18cf482cd`(+ 미배포 L5·U3 `8f1eae339`) — 리믹스 가사 원문 우선·미검증 안내
