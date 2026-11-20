@@ -31,7 +31,32 @@ const vals = async (db) => {
 };
 const throws = async (db, sql, re) => { try { await db.exec(sql); return false; } catch (e) { return re.test(e.message); } };
 
-for (const [label, list] of [["운영 66개", BASE], ["xai 적용 뒤", WITH_XAI]]) {
+// 강화(Master msg_12fb545ef462): 앞 단계 0078이 없으면 DDL 전에 멈춤(목록 그대로)
+{
+  const db = await fresh(BASE);
+  ok(await throws(db, forward, /predecessor 0078 \(xai right after vworld_domain\) not applied/), "0078 없음 → 중단");
+  ok(JSON.stringify(await vals(db)) === JSON.stringify(BASE), "0078 없음: 목록 변경 없음");
+  ok(!(await ins(db, NEW)), "0078 없음: 새 값 여전히 거절");
+}
+// xai가 다른 자리에 있으면(0078 모양 아님) 중단
+{
+  const db = await fresh(["xai", ...BASE]);
+  ok(await throws(db, forward, /predecessor 0078/), "xai 자리 다름 → 중단");
+}
+// 실제 0078 파일(루트, 읽기만)을 먼저 적용한 뒤 0079 — 순서대로 적용
+{
+  const SQL0078 = fs.readFileSync(new URL("../../../supabase/migrations/0078_user_api_keys_xai.sql", import.meta.url), "utf8").split("-- 되돌리기")[0];
+  const db = await fresh(BASE);
+  await db.exec(SQL0078);
+  ok(JSON.stringify(await vals(db)) === JSON.stringify(WITH_XAI), "0078 적용 결과가 시험 기준(WITH_XAI)과 같음");
+  await db.exec(forward);
+  const after = await vals(db);
+  ok(after.length === BASE.length + 2 && after.includes("xai") && after[after.indexOf("facebook_app_secret") + 1] === NEW, "0078 → 0079 순서 적용 결과");
+  ok(await ins(db, "xai") && (await ins(db, NEW)), "두 값 모두 저장 허용");
+}
+
+// 0078이 적용된 상태(운영 적용 전제)에서만 정상 경로를 시험한다
+for (const [label, list] of [["xai 적용 뒤", WITH_XAI]]) {
   const db = await fresh(list);
   ok(!(await ins(db, NEW)), `${label}: 적용 전에는 거절돼야 함`);
   await db.exec(forward);
@@ -53,12 +78,12 @@ for (const [label, list] of [["운영 66개", BASE], ["xai 적용 뒤", WITH_XAI
 
 // 기준 값이 없으면 DDL 전에 멈춤
 {
-  const db = await fresh(BASE.filter((v) => v !== "facebook_app_secret"));
+  const db = await fresh(WITH_XAI.filter((v) => v !== "facebook_app_secret"));
   ok(await throws(db, forward, /anchor facebook_app_secret not found exactly once/), "기준 값 없음 → 중단");
 }
 // 새 값이 다른 자리에 이미 있으면 중단
 {
-  const db = await fresh([NEW, ...BASE]);
+  const db = await fresh([NEW, ...WITH_XAI]);
   ok(await throws(db, forward, /present but not right after facebook_app_secret/), "다른 자리에 있음 → 중단");
 }
 
