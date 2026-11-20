@@ -773,3 +773,34 @@
 5. D5 배포 시점과 빌드 승인(빌드 1회)
 6. D6 버전 번호(`v1.65` 예정)
 7. D7 배포 뒤 시험 계정으로 실제 저장까지 확인할지(시험 계정에 강의 표가 생김)
+
+### 24-9. 격리 후보 조립·로컬 검증 (2026-11-21, WS-LECTURE-RELEASE-CANDIDATE-LOCAL A1 · Master `msg_060ea161c24e` — G1 = ② 고정 사본, B 전부 제외)
+
+**조립 방법(저장소 밖 세션 임시 폴더, 저장소·공유 브랜치 편집 0)**
+
+1. 기준: `git archive 54183605c -- ai-work-workspace`를 풀고 `src/lib/version.ts`를 `git show 8f93d4a8f:ai-work-workspace/src/lib/version.ts`로 바꿈(= 운영 v1.64 실제 소스, `v1.64`). 기준 1,131개 파일, `idleSnapshotQueue.ts` 없음·`db.ts`에 `timerErrorBucket` 없음 확인.
+2. A 24개를 `git log --reverse 54183605c..HEAD` 순서로 골라(§24-2 목록과 같음) 커밋마다 `git diff <c>^ <c> -- ai-work-workspace ':(exclude)ai-work-workspace/docs'` 패치를 만들어 차례로 `git apply` — **24개 모두 충돌 없음**. 유일한 경고는 `150da92c8`의 `db.ts` 세 덩어리가 40줄 앞에 붙은 것(기준에 타이머 40줄이 없어서, 예상대로).
+3. 후보 사본 안에서만 `APP_VERSION`을 `v1.65`로.
+
+**대조 결과(모두 통과)**
+
+- 기준 대비: 추가 25·수정 14·삭제 0. 바뀐 경로 = A 패치가 건드린 경로 + `version.ts`와 정확히 같음(예상 밖 0·빠짐 0).
+- A 파일 37개(`db.ts`·`version.ts` 제외)는 줄바꿈을 맞추면 master HEAD와 내용이 같음.
+- 공유 `db.ts` = HEAD에서 `53add833c`의 `db.ts` 변경만 거꾸로 뺀 결과와 같음(`afterCommit` 있음·`timerErrorBucket` 없음).
+- `version.ts` = v1.64 파일에서 `"v1.64"`→`"v1.65"`만 다름.
+- B: `pages.ts`·`agents/triggers.ts`·`startupBoundary.test.ts`는 기준과 같음, `idleSnapshotQueue.ts`와 B 시험 4개(`idleSnapshotQueue`·`idleSnapshotSkip`·`idleSnapshotLateCommit`·`collabPollPerfDiag`)는 없음.
+- 고지: `NOTICE`·`public/ai.txt`·`public/robots.txt` 기준과 같음. 바뀐 파일 안 줄바꿈 섞임 0.
+- **줄바꿈 주의**: 이 PC는 `core.autocrlf=true`라 `git archive`·`git apply`가 윈도우 작업 폴더처럼 CRLF로 쓴다(파일마다 일관). 내용 대조는 줄바꿈을 LF로 맞춘 뒤 했다 — 사본을 해시로 다시 확인할 때도 LF 기준으로 비교해야 한다.
+- 증거 목록(패치 24개 SHA256 + 바뀐 파일 39개 LF 기준 SHA256) 파일의 SHA256: `e9fad3c117e98107e23966651d8d2118e00bdd26327c6965197d2aa9bc71d62b`. 대표값: `db.ts` `5ef278c721ffbe8b…`, `runtime.ts` `caeabf0fa0c03bec…`, `version.ts` `21ac0486e38a3f9c…`.
+
+**tsc·회귀(설치된 `node_modules` 연결만, 전용 fixture `aww_zip1119_wf`만)**
+
+- `tsc --noEmit` 0.
+- 전체: 시험 파일 88개 중 85 통과·1 건너뜀·**2 실패**, 시험 1,236 통과·1 건너뜀. 실패 2개는 `gmailAddDb.test.ts`·`gmailF03Db.test.ts`의 **파일 로드 실패** — 시험이 저장소 루트의 `supabase/migrations/0075_gmail_inbox_claims.sql`을 상위 폴더에서 찾는데, 격리 사본은 `ai-work-workspace`만 꺼내 그 파일이 없음. **기준 사본에서도 같은 두 파일이 같은 오류로 실패**함을 확인(후보 변경과 무관, 두 시험 파일은 바뀐 목록에 없음). 저장소 HEAD 전체 회귀(같은 날 90/92 통과·실패 0)에서는 통과/건너뜀.
+- B 시험은 사본에 없어 돌지 않음(타이머 항목이 든 `startupBoundary.test.ts`는 v1.64 판 그대로 통과).
+
+**제한·미검증**
+
+- 사본은 세션 임시 폴더에만 있음(검수자가 같은 방법으로 다시 조립해 증거 목록과 대조). 사본의 `node_modules`는 저장소 설치본을 가리키는 연결(junction) — 사본을 지울 때 연결부터 `rmdir`로 끊어야 원본이 지워지지 않음.
+- 빌드(`next build`)는 하지 않음 — 배포 빌드에서 처음 확인됨. 실제 브라우저·다중 인스턴스·운영 키·운영 부하는 §24-7 그대로 미검증.
+- 다음: CX-QA-01 독립 재조립·대조 → G3(운영 키, 주인님 승인) → G4(빌드 승인) → G5.
