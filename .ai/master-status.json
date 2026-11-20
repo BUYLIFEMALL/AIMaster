@@ -4,13 +4,24 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "SHARED-MEMBER-ACCOUNT-ERROR-DESIGN",
+      "owner": "CC-MOVIE-01",
+      "status": "running",
+      "delivery": "sent",
+      "title": "공용 연결 계정 저장 오류 분류 설계",
+      "next": "공용 기준과 모든 사본의 반환 계약·사용처를 읽기 대조하고 변경안·영향·검증·배포 경계를 회신. 코드 변경 별도, Master 설계 검수.",
+      "evidence": "msg_6183dce15e98 / 8a2b2f59f / msg_9ae98fee316c",
+      "sha": "8a2b2f59f",
+      "reviewer": "CX-MASTER-01"
+    },
+    {
       "task_id": "SHOTS-IG-RECONNECT-NOTICE",
       "owner": "CC-MOVIE-01",
       "status": "done",
       "delivery": "accepted_local_pending_release",
       "title": "Shots 인스타 재연결 실패 안내",
-      "next": "f46d962aa Mac 정적 통과 및 로컬 후보 수락. 작성자 60/60·tsc·eslint 보고, 실제 브라우저·OAuth 미확인. 후속 묶음 대기 기록·점유 해제 요청, v1.52 고정 범위 유지.",
-      "evidence": "msg_7cfbbd5173d8 / 43f2f74eb / msg_a183f9f75d8d / msg_18fffb9b95c9 / ebe6b9773 / msg_2f97fdbabd34 / msg_c3688c79805c / msg_4a7faf597f5f",
+      "next": "f46d962aa Mac 정적 통과 및 로컬 후보 수락. 작성자 60/60·tsc·eslint 보고, 실제 브라우저·OAuth 미확인. 후속 묶음 대기 기록·점유 해제 8a2b2f59f, v1.52 고정 범위 유지.",
+      "evidence": "msg_7cfbbd5173d8 / 43f2f74eb / msg_a183f9f75d8d / msg_18fffb9b95c9 / ebe6b9773 / msg_2f97fdbabd34 / msg_c3688c79805c / msg_4a7faf597f5f / msg_6183dce15e98 / 8a2b2f59f",
       "sha": "f46d962aa",
       "reviewer": "CX-QA-01"
     },
