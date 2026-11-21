@@ -1032,6 +1032,8 @@ Master 마지막 실제 점검: 2026-11-21 10:32:07 KST · Workspace 받은 업�
 - msg_276e34394180, 10:30:14 수신. STATUS/CHECKPOINT 18/525·12역할·사람 대기 14, Master 요청함 0. 기존 미커밋 HANDOFF·ACTIVE_WORK 보존.
 - Workspace 받은 업무 A2 39ee69ba6 msg_ed0a58de60d2 접수. UTF-8 바이트 제한을 파싱 전·잠금 뒤 확인, 최초 경로 초과 413·차감 0. 작성자 전용 15·전체 1,385·tsc, Mac 재검수 전달 msg_e337d6a942f1, 10:32 착수 msg_1a3f3221cd23. 고정 v1.65 별도.
 - B2B C3·고아 객체 초안, Lab/계정·제어, Ecom 자료/빌드, Blog T03/T08, Movie DB 순번, Music Lab, Realty C1, SNS C9k 기존 조건. Support 직접 전담·Admin 중지. 운영·빌드·배포 없음.
+- 10:32 Workspace 받은 업무 A2 Mac 독립 정적 PASS msg_517c2b902d84. 기존 P2 해소, 최초 초과 413 우선·차감 0, 기존 병합 순서 유지. 작성자 15·1,385·tsc, Mac PG 미실행, 동시 제한 초과 우선순위는 코드 대조. Master 로컬 완료·미배포, v1.65 사본·표시 재시도 별도.
+- 10:33 Workspace 받은 업무 A2 점유 해제·별도 미배포 인계 전달 msg_e27c91cb7acf. 회신 대기.
 
 ### 11-21 10:00 정기 점검 · 10:01:34 KST
 
