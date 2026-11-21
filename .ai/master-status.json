@@ -9,10 +9,10 @@
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-MASTER-01",
       "status": "queued",
-      "delivery": "inbox_retry_design_refinement_sent",
+      "delivery": "inbox_retry_server_evidence_design_sent",
       "title": "Workspace 받은 업무 저장 후 재시도 중복 완화 설계",
-      "next": "설계 B를 우선 검토. 기본 표의 같은 항목·목적지에만 새 멱등 근거, 기존 imported_ref 단독 차단 제외, 명시 선택 표와 다른 유형 유지. 잠금·표식 신뢰·부분 성공 응답 세부 읽기 보완 후 구현 판단.",
-      "evidence": "msg_b7f282e598b2 / f549296f7 / workInbox.ts:192,254 / msg_00e559b5185d / msg_9aaeedfd2910"
+      "next": "사용자 변경·복제가 가능한 format 표식은 중복 판정 권위로 채택하지 않음. 서버 전용 기존 근거 또는 최소 접수 테이블의 거래/수명/권한 설계만. 신규 DB 구조·공용 병합 수정·UI 구현 별도.",
+      "evidence": "msg_b7f282e598b2 / f549296f7 / workInbox.ts:192,254 / msg_00e559b5185d / msg_9aaeedfd2910 / msg_5e783d0cfd80 / msg_05e925d0fa8e"
     },
     {
       "task_id": "WS-INBOX-FIRST-CREATE-LOCAL",
