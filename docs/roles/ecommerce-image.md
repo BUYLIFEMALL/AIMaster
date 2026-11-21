@@ -21,9 +21,9 @@
   - **11-20 배포 끝**: `seller-label-docs` v1.05(`seller-label-docs-nulyi6r3u`) · `shop-order-report` v1.07(`shop-order-report-irsz2omb5`) · `shop-detail-page` v1.48(`shop-detail-page-5wctig2ui`, 고정 사본 = 운영 트리 `0e418bab9` + sharp 0.35.5 패키지만, **상품영상 코드 미포함**). 아래 11-20 묶음의 Next 16.4.6·sharp 항목은 이 배포로 나갔다. 셀러 라벨 아이폰 HEIC 실물 확인만 보류(주인님 「아이폰 없어 다음에」).
   - **미배포 대기(다음 그 프로그램 배포 때 함께, 버전 +0.01)**:
     - `trending-product-finder`: 알리 검색어 한→영 번역에 회원 본인 Claude 키(`8b8b6fd0a`·`0dd672865`·`a6bffe1ab`, Master msg_578cf59e356e 수락) + 공장 견적 안내 문구 「PDF·CSV」. 배포 뒤 Claude 키만 있는 시험 계정으로 한글 검색 1회 확인.
-    - `seller-label-docs`: 미리보기 확대 `7b37c4ecb`·`3134f4bf0`, 0번 고지 경로 통과 `f8b31fde9`, **끌어서 순서 바꾸기 `f3afc2f92`·A2 `d385c07fd`(시험 47, 맥미니 msg_c64acd9686d4 지적 반영) — `docs/PENDING_DEPLOYS.md`에 줄이 아직 없음, 수락 상태와 함께 Master 확인 필요**.
+    - `seller-label-docs`: 미리보기 확대 `7b37c4ecb`·`3134f4bf0`, 0번 고지 경로 통과 `f8b31fde9`, **끌어서 순서 바꾸기 `f3afc2f92`·A2 `d385c07fd`(시험 47, 맥미니 msg_c64acd9686d4 지적 반영) — 배포 대기 표에 줄 있음, 확대 A2 `3134f4bf0` 보강 `3491577e7`**.
     - `shop-order-report`: 기간 빠른 선택 `0f68d4245`·A2 `57b0ab51e`·A3 `d6e5be58c`·A4 날짜 경계 `55815a97b`(맥미니 국소 검증 제안 msg_9a55d1904bc2, 인계 `2cac9db3a`), 고지 `f8b31fde9`. 공용 `docs/PENDING_DEPLOYS.md` 줄 보강은 Master 지시 때.
-    - `shop-detail-page`: 쇼츠 주소 이모지 경계 `9243d0edd`. HEAD에 미검수 상품영상 코드가 있어 배포 방식은 Master 결정.
+    - `shop-detail-page`: 쇼츠 주소 이모지 경계 `9243d0edd`, 섹션 직접 등록 이미지 주소 소유 검사 `69b50d2d2`(Master ECOM-DETAIL-IMAGE-OWNERSHIP-LOCAL, 시험 32·실패 0). HEAD에 미검수 상품영상 코드가 있어 배포 방식은 Master 결정.
   - **상품영상(MOV-20261119-01)**: A6 송수신 계약(`b3ef840eb`)과 저장 후보 A2 `cb8e2230e` 대조 회신(msg_bfbbfb38f712, 읽기만). 차이 7가지 중 결정이 필요한 것: 공개·일부 공개 + 예약 시각 조합(후보는 거절, 계약은 언급 없음), 100자 초과 제목(계약 거절·후보 자르기). 원스톱 기록 재조회 단계·확인 화면·시험(임의 영상 번호, 기록 변경, 유튜브 호출 0)은 미구현. 선행: 운영 `shorts_onestop_items_select_own` 읽기 확인·교차 앱 읽기 허용(Master).
 
 - **2026-11-20 보안·의존성 묶음(→ 위 11-20 배포로 나감. 0077·Next 14 항목만 아직 유효)**
