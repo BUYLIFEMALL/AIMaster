@@ -2,6 +2,12 @@
 
 
 
+
+## 2026-11-21 ✅ [역할: 미지정] Claude Code(윈도우) · 세션 `claude-win-20261120-analyzer-kits` — Threads 배포 키트 v1.03(운영 사고 재발 방지, 주인님 직접 지시)
+- 원인 확정: 사고 배포 안 `설치결과.txt` 「내 사이트: https://threads-buylife.vercel.app」 = ⑥ 사이트 이름 `threads` → `link --project threads --scope buylife` 가 운영 프로젝트에 연결. 사고 배포는 IS_STANDALONE=false 로 빌드(confirm→/login→308 운영 주소).
+- 고친 것(`27c432101`): 마법사 ⑧ 안전장치(ps1·sh), 포장 `forceStandalone`, `threads/KIT/kit.json`·`README.md` 업데이트 내역 v1.03. 결과물 `D:PDSAIMater_KITThreads_Auto_Posting_Kit_v1.03.zip`(v1.02 보존).
+- 검수: 문법(bash -n·PS 파서 0), 안전장치 국소 시험 맥 4/4·윈도우 4/4, 독립 모드 값을 비운 새 폴더 build·start(vercel.app 이동 0). 미실시: 실제 마법사 전체 리허설(주인님 시연용 무료 Vercel 계정으로 예정).
+- 다른 키트(INSTA·블로그·ALLA·분석 3종)는 다음 재포장 때 같은 마법사가 들어감. `forceStandalone` 은 각 `kit.json` 에 켜야 적용(지금은 Threads만).
 ## 2026-11-21 🚨→✅ [역할: 미지정] Claude Code(윈도우) · 세션 `claude-win-20261120-analyzer-kits` — Threads 포스팅 자동화 운영 사고 복구(키트 마법사가 운영 프로젝트에 배포)
 - 주인님 신고(시험 계정 로그인 실패) → 원인: 15:36~15:43 Threads 배포 키트 마법사가 운영 Vercel 프로젝트 `threads`에 연결돼 운영 Supabase 설정을 새 DB로 덮어쓰고 배포. 상세 `docs/ERROR_LESSONS.md` 2026-11-21 맨 위.
 - 조치(주인님 승인): v1.34(`dpl_9Tx3gh2dSfwhZWXYWhALz5f78PUx`)로 되돌리기 + 운영 env 원복(공개 4개 일치 확인, 비밀 2개 `.env.local` 값, 잘못된 3개 삭제). 비용 0(빌드 없음). Master 보고 `msg_0f669036f5bd`.
