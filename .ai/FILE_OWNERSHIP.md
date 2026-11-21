@@ -773,3 +773,4 @@ B2B-M3-ORPHAN-CHECK CC-B2B-BACK-01: Master msg_7dcb3779c3a5. 새 mall-builder/do
 B2B-M3-R4-REJECT-DESIGN CC-B2B-BACK-01: 착수 통보 msg_597693595116. mall-builder/docs/PLAN_20261119_MAKER_M2_PROPOSALS.md 21절만(설계 문서). 마이그레이션·번호 예약·DB·화면 0.
 B2B-M3-ADMINKEY-AUDIT CC-B2B-BACK-01: 착수 통보 msg_c74b262ce4c3. mall-builder/docs/PLAN_20261119_MAKER_M2_PROPOSALS.md 20-10절만(읽기 조사 기록). 코드·환경변수·키 출력 0.
 B2B-M3-R3-QA-REQUEST CC-B2B-BACK-01: 새 mall-builder/docs/REQUEST_20261121_MACMINI_M3_R3.md만(검수 요청서). 실행 0.
+MOV-YVS-NPM-TEST-SCRIPT CC-MOVIE-01: Master msg_a55ca54eadeb. youtube-viral-studio/package.json(test 한 줄)·docs/IMPROVEMENTS.md(미배포 한 줄)·.ai/results/MOV-YVS-NPM-TEST-SCRIPT-CC-MOVIE-01.md만. 시험 실행·설치·빌드·lock·version·앱 코드·배포·push 0.
