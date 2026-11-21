@@ -902,3 +902,8 @@ alter table public.music_track_remix_variants
 - 자동 연장 조건: 서버 시험 `music/tests/server/remixSyncExtendIdempotent.test.mjs` 2개(조건 체인 확인).
 - 검사: music 403+20 종료 0, tsc 0, eslint 0, `npm run build` 통과. **배포 전** — 빌드 1회는 직전 재확인 뒤.
 - Lab 상태: Lab DB 도구 권한이 이후 거부되고 Lab 주소도 막혀, 1단계 임시 자원(표 3·정책 3·빈 버킷 1) 정리를 이 세션에서 못 함 — 주인님 SQL 실행·버킷 삭제 요청 유지.
+
+## 3단계 배포·4단계 DB 칸 — 완료 (2026-11-21, 주인님 「진행해」 두 번)
+- 3단계: music v1.60 배포 `music-qo2c0b78r` Ready, DB `programs.version` v1.60, 운영 웹훅 무해 시험 요청 200(unknown task_id 무시). 커밋 `12167a302`·`86dcf1fd9`.
+- 4단계: 운영 ref `esgxyikcnnvmlhygjkth`에 `music/supabase/migrations/20261120_remix_variant_lyrics.sql` 적용(MCP apply_migration 성공). 적용 전 칸 8개 확인 → 적용 뒤 `suno_task_id` text·`lyrics` text·`lyrics_status` text not null default 'unknown' 확인, 기존 행 6개 모두 unknown, 체크 제약 5값, 정책 3개 그대로, 생성 중 리믹스 0건, 적용 뒤 운영 웹훅 200.
+- 다음: 5단계(30일 정리에 리믹스 폴더) → 6단계 본 연결(인수 항목 2개 포함). 2번 결정(연장 지시문·경합 순서)은 Master 판정 대기.

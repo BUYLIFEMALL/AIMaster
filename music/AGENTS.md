@@ -497,3 +497,4 @@ POST 콜백을 보낸다. 이 라우트는:
 - `lib/remixSync.ts` 자동 연장 갱신에 `extend_hop_count`·`status`·(알면)`task_id` 조건(멱등), 웹훅 리믹스 조회에 `task_id` 추가. 서버 시험 `tests/server/remixSyncExtendIdempotent.test.mjs`.
 - 배포 `music-qo2c0b78r` Ready·운영 주소 연결, DB v1.60. 운영 웹훅에 없는 작업 번호로 시험 요청 → 200 「unknown task_id」 무시 확인. 화면 변화 없음(브라우저 확인 생략). 커밋 `12167a302`(변경)·`86dcf1fd9`(버전).
 - 다음: 진행 중 요청 소진 뒤 4단계 DB 칸 3개(설계 `docs/PLAN_20261120_REMIX_LYRICS_PERSISTENCE.md` 「최종 통합 체크리스트」).
+- 2026-11-21 4단계 DB 칸: 운영 `music_track_remix_variants`에 `suno_task_id`·`lyrics`·`lyrics_status`(기본 unknown, 5값 체크) 추가 — `supabase/migrations/20261120_remix_variant_lyrics.sql`, 기존 6행 unknown·정책 그대로·웹훅 200 확인. 코드는 아직 이 칸을 쓰지 않음(6단계 본 연결에서).
