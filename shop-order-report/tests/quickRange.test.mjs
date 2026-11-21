@@ -122,3 +122,48 @@ test("반례 3 — 주문이 없는 지난달은 뒤집힌 범위 없이 원래 
   for (const [f, l] of [["2026-10-24", "2026-10-24"], ["2026-10-02", "2026-10-24"], ["2026-01-01", "2026-01-01"], ["2026-03-31", "2026-03-31"]])
     for (const q of QUICK_RANGES) { const x = quickRange(q.id, f, l); if (x.from && x.to) assert.ok(x.from <= x.to, `${q.id} ${f}~${l}`); }
 });
+
+// ── A4(맥미니 msg_ad65ee1230e2) — 빠른 선택은 실제 날짜 줄만, 1~99년·최소 연도 4자리 경계 ──
+import { quickScope, quickEnabled } from "../src/lib/report/quickRange.ts";
+import { readFileSync } from "node:fs";
+
+test("A4 반례 1 — 모양만 비슷한 옛 날짜(2026-09-1 등)가 빈 지난달에 끼지 않음, 전체·수동은 기존 그대로", () => {
+  const lines = ["2026-09-1", "2026-09-2x", "2026-10-02", "2026-10-24"].map(line);
+  const span = validSpan(lines.map((l) => l.orderedAt));
+  const r = quickRange("lastMonth", span.first, span.last);
+  assert.deepEqual(r, { from: "2026-09-01", to: "2026-09-30" });
+  assert.equal(inRange(lines, r.from, r.to).length, 2); // 수정 전 화면: 글자 비교로 옛 값 2줄이 끼던 결함 재현
+  assert.equal(inRange(quickScope(lines, "lastMonth"), r.from, r.to).length, 0); // 빠른 선택은 0건
+  assert.equal(quickScope(lines, "all"), lines); // 전체 = 같은 배열(모든 줄)
+  assert.equal(quickScope(lines, null), lines); // 직접 고친 날짜 = 기존 그대로
+  assert.equal(inRange(quickScope(lines, null), "2026-09-01", "2026-09-30").length, 2);
+});
+
+test("A4 반례 2 — 1~99년은 1900년대로 바뀌지 않고 연도 4자리를 채움", () => {
+  assert.deepEqual(quickRange("lastMonth", "0050-03-10", "0050-03-10"), { from: "0050-02-01", to: "0050-02-28" });
+  assert.deepEqual(quickRange("lastMonth", "0048-03-10", "0048-03-10"), { from: "0048-02-01", to: "0048-02-29" }); // 48년 윤년
+  assert.deepEqual(quickRange("lastMonth", "0001-01-05", "0001-01-05"), { from: "0000-12-01", to: "0000-12-31" });
+  assert.deepEqual(quickRange("7d", "0099-12-30", "0100-01-02"), { from: "0099-12-30", to: "0100-01-02" });
+  assert.deepEqual(quickRange("30d", "0005-01-01", "0005-01-10"), { from: "0005-01-01", to: "0005-01-10" });
+  assert.equal(quickRange("7d", "", "0005-01-03").from, "0004-12-28");
+  for (const y of ["0001", "0050", "0099", "0999", "2026"]) for (const q of QUICK_RANGES) {
+    const x = quickRange(q.id, "", `${y}-01-15`);
+    for (const d of [x.from, x.to]) if (d) assert.ok(isRealDay(d), `${q.id} ${y}: ${d}`);
+  }
+});
+
+test("A4 — 가장 이른 날(0000년)에서 과거 경계는 0000-01-01로 자르고, 0000년 1월의 지난달 버튼은 꺼짐", () => {
+  assert.deepEqual(quickRange("7d", "", "0000-01-03"), { from: "0000-01-01", to: "0000-01-03" });
+  assert.deepEqual(quickRange("30d", "", "0000-01-10"), { from: "0000-01-01", to: "0000-01-10" });
+  assert.deepEqual(quickRange("lastMonth", "", "0000-02-10"), { from: "0000-01-01", to: "0000-01-31" });
+  assert.deepEqual(quickRange("lastMonth", "", "0000-01-10"), { from: "", to: "" });
+  assert.equal(quickEnabled("lastMonth", { last: "0000-01-10" }), false);
+  assert.equal(quickEnabled("lastMonth", { last: "0000-02-10" }), true);
+  assert.equal(quickEnabled("7d", { last: "0000-01-10" }), true);
+  for (const q of QUICK_RANGES) { const x = quickRange(q.id, "", "0000-01-03"); for (const d of [x.from, x.to]) if (d) assert.match(d, /^\d{4}-\d{2}-\d{2}$/); }
+});
+
+test("A4 구조 — 화면은 빠른 선택일 때만 quickScope로 거른 줄에 기존 inRange를 씀", () => {
+  const p = readFileSync(new URL("../src/app/(dashboard)/report/page.tsx", import.meta.url), "utf8");
+  assert.match(p, /inRange\(quickScope\(lines, range\.quick\), from, to\)/);
+});

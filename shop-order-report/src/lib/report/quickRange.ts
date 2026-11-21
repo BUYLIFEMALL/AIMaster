@@ -30,16 +30,39 @@ export function validSpan(days: readonly string[]): { first: string; last: strin
   return { first, last };
 }
 
+// A4(맥미니 msg_ad65ee1230e2): 날짜 글자는 항상 4자리 연도 「YYYY-MM-DD」. isRealDay 가 받는 가장 이른 날은 0000-01-01 이라
+// 과거 쪽 경계가 그보다 앞으로 가면(음수 연도 -000001-…) 이 날로 자른다.
+const MIN_DAY = "0000-01-01";
+
+/** UTC 날짜 → 「YYYY-MM-DD」(연도 4자리 채움). 0년보다 앞이면 MIN_DAY. */
+function fmt(d: Date): string {
+  const y = d.getUTCFullYear();
+  if (y < 0) return MIN_DAY;
+  return `${String(y).padStart(4, "0")}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+}
+
+/** 연·월·일로 UTC 날짜를 만든다. Date.UTC 는 0~99년을 1900~1999년으로 바꾸므로 setUTCFullYear 로 연도를 다시 넣는다. */
+function utc(year: number, month0: number, day: number): Date {
+  const d = new Date(Date.UTC(2000, 0, 1));
+  d.setUTCFullYear(year, month0, day);
+  return d;
+}
+
 /** 「YYYY-MM-DD」에 일수를 더한 날짜(UTC 기준 계산이라 서머타임 영향 없음). 입력은 isRealDay 를 통과한 값만. */
 function addDays(day: string, n: number): string {
-  const d = new Date(`${day}T00:00:00Z`);
+  const d = utc(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10));
   d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
+  return fmt(d);
 }
 
 /** 그 달의 마지막 날짜 */
 function monthEnd(year: number, month0: number): string {
-  return new Date(Date.UTC(year, month0 + 1, 0)).toISOString().slice(0, 10);
+  return fmt(utc(year, month0 + 1, 0));
+}
+
+/** 지난달이 4자리 연도 안에 있는지 — 0000년 1월의 지난달은 없다. */
+function hasLastMonth(last: string): boolean {
+  return !last.startsWith("0000-01");
 }
 
 /**
@@ -49,12 +72,13 @@ function monthEnd(year: number, month0: number): string {
  */
 export function quickRange(id: QuickRangeId, first: string, last: string): { from: string; to: string } {
   if (id === "all" || !isRealDay(last)) return { from: "", to: "" };
+  if (id === "lastMonth" && !hasLastMonth(last)) return { from: "", to: "" }; // 버튼은 quickEnabled 에서 꺼짐
   const y = +last.slice(0, 4), m0 = +last.slice(5, 7) - 1;
   let from: string, to: string;
   if (id === "7d") { from = addDays(last, -6); to = last; }
   else if (id === "30d") { from = addDays(last, -29); to = last; }
   else if (id === "thisMonth") { from = `${last.slice(0, 7)}-01`; to = last; }
-  else { const py = m0 === 0 ? y - 1 : y, pm0 = m0 === 0 ? 11 : m0 - 1; from = `${py}-${String(pm0 + 1).padStart(2, "0")}-01`; to = monthEnd(py, pm0); }
+  else { const py = m0 === 0 ? y - 1 : y, pm0 = m0 === 0 ? 11 : m0 - 1; from = fmt(utc(py, pm0, 1)); to = monthEnd(py, pm0); }
   if (isRealDay(first) && from < first && first <= to) from = first;
   return { from, to };
 }
@@ -84,7 +108,18 @@ export function quickSelect(s: RangeState, a: RangeAction): RangeState {
 
 /** 버튼을 쓸 수 있는지 — 실제 날짜가 하나도 없으면 「전체」만(A3). 표시·키보드(disabled)·눌림을 같은 값으로 맞춘다. */
 export function quickEnabled(id: QuickRangeId, span: { last: string }): boolean {
-  return id === "all" || isRealDay(span.last);
+  if (id === "all") return true;
+  if (!isRealDay(span.last)) return false;
+  return id !== "lastMonth" || hasLastMonth(span.last); // A4: 0000년 1월엔 지난달 없음
+}
+
+/**
+ * 빠른 선택 버튼으로 고른 기간이면 실제 날짜 줄만 남긴다(A4 — 모양만 비슷한 「2026-10-1」 같은 옛 값이 글자 비교로
+ * 빈 지난달 안에 끼어 0건이 아니게 되던 것). 「전체」·직접 고친 날짜(quick 없음)는 기존 그대로 모든 줄.
+ */
+export function quickScope<T extends { orderedAt: string }>(lines: T[], quick: QuickRangeId | null): T[] {
+  if (!quick || quick === "all") return lines;
+  return lines.filter((l) => isRealDay(l.orderedAt));
 }
 
 /**

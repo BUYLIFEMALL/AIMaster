@@ -11,7 +11,7 @@ import { MARKETS, marketLabel, type MarketId } from "@/lib/orders/markets";
 import { MARKET_FEES } from "@/lib/marketFees";
 import { writeWorkbook } from "@/lib/exportSheet";
 import { saveBlob } from "@/lib/download";
-import { dateBounds, quickSelect, validSpan } from "@/lib/report/quickRange";
+import { dateBounds, quickScope, quickSelect, validSpan } from "@/lib/report/quickRange";
 import { QuickRangeBar } from "@/components/report/QuickRangeBar";
 
 const PERIODS: { id: Period; label: string }[] = [
@@ -63,7 +63,7 @@ export default function ReportPage() {
   const bounds = dateBounds(span, from, to);
   const [period, setPeriod] = useState<Period>("day");
 
-  const scoped = useMemo(() => inRange(lines, from, to), [lines, from, to]);
+  const scoped = useMemo(() => inRange(quickScope(lines, range.quick), from, to), [lines, range.quick, from, to]);
   const sum = useMemo(() => summarize(scoped, settings), [scoped, settings]);
   const trend = useMemo(() => byPeriod(scoped, settings, period), [scoped, settings, period]);
   const markets = useMemo(() => byMarket(scoped, settings), [scoped, settings]);
