@@ -91,10 +91,10 @@ export async function generateContentJson(params: {
     const body = await response.text().catch(() => '')
     // 최신 모델 중 Chat Completions를 지원하지 않는 모델은 Responses API로 한 번 더 보낸다
     // (docs/AI_MODEL_INTEGRATION_STANDARD.md 3번 — 공식 지원 엔드포인트가 다를 수 있음).
-    if (response.status === 400 || response.status === 404) {
-      if (/v1\/responses|responses api|not supported|unsupported/i.test(body)) {
-        return generateOpenAIResponsesJson({ apiKey, model, system, user })
-      }
+    // 2026-11-21 (CC-BLOG-01, 기준 ai-auto-blog 720efa08c): 모델·엔드포인트 전환 안내가 명시된 오류에서만 다시 보낸다.
+    // 일반 옵션 오류(unsupported_parameter 등)·401/403/429/500에는 별도 호출 없이 실패로 둔다(이중 과금 방지).
+    if (shouldSwitchToResponses(response.status, body)) {
+      return generateOpenAIResponsesJson({ apiKey, model, system, user })
     }
     throw safeError('OpenAI', response.status, body)
   }
@@ -102,6 +102,88 @@ export async function generateContentJson(params: {
   const text = data.choices?.[0]?.message?.content?.trim()
   if (!text) throw new Error('OpenAI가 본문 결과를 반환하지 않았습니다.')
   return extractJson(text)
+}
+
+/**
+ * Chat Completions 거절을 Responses로 다시 보낼지 판단한다(순수 함수, 시험 대상).
+ * 허용: 400/404이면서, 옵션 오류가 아니고(error.code unsupported_parameter/unsupported_value·error.param 없음),
+ * 오류 문구가 Responses 엔드포인트를 쓰라고 하거나 이 모델이 Chat Completions를 지원하지 않는다고 명시한 경우.
+ */
+export function shouldSwitchToResponses(status: number, body: string): boolean {
+  if (status !== 400 && status !== 404) return false
+  let message = body
+  try {
+    const parsed = JSON.parse(body) as { error?: { message?: unknown; code?: unknown; param?: unknown } }
+    const err = parsed?.error
+    if (err) {
+      if (err.code === 'unsupported_parameter' || err.code === 'unsupported_value') return false
+      if (typeof err.param === 'string' && err.param) return false
+      if (typeof err.message === 'string') message = err.message
+    }
+  } catch {
+    // JSON이 아니면 원문 그대로 검사
+  }
+  // 엄격 판정(Master msg_5494b960f873): 이름 언급·참고 주소·권한·JSON 형식 오류는 전환하지 않는다.
+  // 허용 1 — 현재 경로 비호환 명시: 「This is not a chat model and thus not supported in the v1/chat/completions endpoint」 류
+  // 허용 2 — 직접 전환 권고: 「only supported in v1/responses」·「please use (the) Responses API」·「use … instead」·「use … for this model」
+  const RESP = '(?:/?v1/responses|(?:the )?responses api)'
+  const pathIncompatible =
+    /\b(?:this model|this is not a chat model)\b[^.]{0,80}\b(?:not supported|does not support|unsupported)\b[^.]{0,30}\b(?:v1\/)?chat\/completions\b/i.test(message)
+  // 전환 권고 문구는 엔드포인트가 목적어로 끝나야 한다(문장 끝·「instead」·「for this model」·「and not …」) —
+  // 「Responses API reference」처럼 문서를 가리키는 말은 제외. 앞에 부정어(not·never·cannot·n't)가 있으면 제외(Master msg_74806cac0298).
+  const TAIL = '(?: endpoint)?(?=\\s*(?:[.!;]|$|\\binstead\\b|\\bfor this model\\b|\\band not\\b))'
+  const switchPatterns = [
+    new RegExp(`\\bonly (?:supported|available) (?:in|on|via|through|with) ${RESP}${TAIL}`, 'gi'),
+    new RegExp(`\\bplease use ${RESP}${TAIL}`, 'gi'),
+    new RegExp(`\\buse ${RESP}(?: endpoint)? (?:instead|for this model)\\b`, 'gi'),
+  ]
+  // 부정어는 같은 문장 안에서만 본다(앞 문장의 not은 영향 없음, 같은 문장이면 거리와 관계없이 부정) — Master msg_4c9ffbff9787.
+  // 문장 경계: 마침표·느낌표·물음표·쌍반점 뒤에 공백/끝(「gpt-6.2」 같은 모델 이름의 점은 경계 아님).
+  const sentencePrefix = (index: number) => {
+    const before = message.slice(0, index)
+    let cut = 0
+    for (const m of before.matchAll(/[.!?;](?=\s|$)/g)) cut = (m.index ?? 0) + 1
+    return before.slice(cut)
+  }
+  const sentenceSuffix = (index: number) => {
+    const after = message.slice(index)
+    const end = after.search(/[.!?;](?=\s|$)/)
+    return end < 0 ? after : after.slice(0, end)
+  }
+  // 부정의 대상 구별(Master msg_028c0d100a48): 부정어가 속한 절에 Chat Completions가 나오면 그 부정은 Chat을 향한 것이라
+  // Responses 부정으로 보지 않는다. 그 밖의 부정은 Responses(또는 모호)를 향한 것으로 보고 전환하지 않는다(모호하면 1회 마감).
+  const NEGATION = /\b(?:not|never|cannot|no longer)\b|n't\b/gi
+  const CHAT = /chat\/completions|chat completions/i
+  // 절(쉼표·쌍점·and·but으로 나뉜 구간) 단위로 본다 — 「Chat Completions does not support…」처럼 Chat이 주어인 경우도 Chat 부정.
+  const clauseAround = (text: string, pos: number) => {
+    let start = 0
+    let end = text.length
+    for (const m of text.matchAll(/,|:|\band\b|\bbut\b/gi)) {
+      const i = m.index ?? 0
+      if (i < pos) start = i + m[0].length
+      else { end = i; break }
+    }
+    return text.slice(start, end)
+  }
+  const negatesResponses = (text: string) =>
+    Array.from(text.matchAll(NEGATION)).some((m) => !CHAT.test(clauseAround(text, m.index ?? 0)))
+  const negated = (index: number) => negatesResponses(sentencePrefix(index))
+  // 모순 검사: 같은 경로(Responses)를 「쓰라/거기서만 된다」는 표현이 하나라도 부정돼 있으면 지시가 모순이라 다시 보내지 않는다.
+  const responsesMentions = [
+    new RegExp(`\\buse ${RESP}`, 'gi'),
+    new RegExp(`\\b(?:supported|available) (?:in|on|via|through|with) ${RESP}`, 'gi'),
+  ]
+  // 능동형 모순: 「Responses API does not support this model」처럼 Responses가 주어이고 뒤에서 부정되는 경우도 모순으로 본다.
+  // 목적어 부정(Master msg_60b1d6dbc9d2): 「This model does not support the Responses API」처럼 Responses 앞 같은 절에서
+  // Chat이 아닌 대상을 부정하면 역시 모순이다(같은 negated 판정 재사용 — Chat 부정 절은 제외됨).
+  const activelyNegated = Array.from(message.matchAll(new RegExp(RESP, 'gi'))).some(
+    (m) => negatesResponses(sentenceSuffix((m.index ?? 0) + m[0].length)) || negated(m.index ?? 0),
+  )
+  const contradicted =
+    activelyNegated || responsesMentions.some((re) => Array.from(message.matchAll(re)).some((m) => negated(m.index ?? 0)))
+  if (contradicted) return false
+  const directSwitch = switchPatterns.some((re) => Array.from(message.matchAll(re)).some((m) => !negated(m.index ?? 0)))
+  return pathIncompatible || directSwitch
 }
 
 async function generateOpenAIResponsesJson(params: { apiKey: string; model: string; system: string; user: string }) {

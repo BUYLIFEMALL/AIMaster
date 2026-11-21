@@ -19,7 +19,8 @@
     "test:publication": "node --test tests/publication-page.test.cjs",
     "test:collect-safety": "node --test tests/collect-safety.test.cjs",
     "test:post-source": "node --test tests/post-source.test.cjs",
-    "test:generator-response": "node --test tests/generator-response.test.cjs"
+    "test:generator-response": "node --test tests/generator-response.test.cjs",
+    "test:openai-request": "node --test tests/openai-request.test.cjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.3",
