@@ -16,6 +16,7 @@
     "test:models": "node --test tests/model-preference.test.cjs tests/save-notice.test.cjs tests/openai-request.test.cjs",
     "test:work-inbox": "node --test tests/work-inbox-content.test.cjs",
     "test:body-char-count": "node --test tests/body-char-count.test.cjs",
+    "test:broken-image": "node --test tests/broken-image-watch.test.cjs",
     "test:extension": "node --test tests/extension-engine.test.cjs tests/extension-worker.test.cjs tests/extension-adapter.test.cjs tests/extension-page.test.cjs"
   },
   "dependencies": {
