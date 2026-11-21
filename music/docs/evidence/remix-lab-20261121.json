@@ -1,0 +1,163 @@
+{
+ "note": "Lab(AIMaster_dev) PostgREST 14.5 실측 2026-11-21 — 표 이름은 Lab 이름표(ccmusic_remix_lab_*)로 연결, 판정 때 실제 표 이름으로 되돌림. 키·원문 데이터 없음",
+ "legacy": [
+  {
+   "phase": "legacy",
+   "probe": "legacy insert 새 칸 포함",
+   "status": 400,
+   "code": "PGRST204",
+   "message": "Could not find the 'lyrics' column of 'ccmusic_remix_lab_variants' in the schema cache",
+   "dataLen": "null"
+  },
+  {
+   "phase": "legacy",
+   "probe": "legacy insert 3칸 뺌",
+   "status": 201,
+   "code": null,
+   "message": null,
+   "dataLen": 1
+  },
+  {
+   "phase": "legacy",
+   "probe": "legacy select 새 칸",
+   "status": 400,
+   "code": "42703",
+   "message": "column ccmusic_remix_lab_variants.suno_task_id does not exist",
+   "dataLen": "null"
+  },
+  {
+   "phase": "legacy",
+   "probe": "legacy select 다른 없는 칸",
+   "status": 400,
+   "code": "42703",
+   "message": "column ccmusic_remix_lab_variants.nope does not exist",
+   "dataLen": "null"
+  }
+ ],
+ "new": [
+  {
+   "phase": "new",
+   "probe": "CAS 1행",
+   "status": 200,
+   "code": null,
+   "message": null,
+   "dataLen": 1
+  },
+  {
+   "phase": "new",
+   "probe": "CAS 0행",
+   "status": 200,
+   "code": null,
+   "message": null,
+   "dataLen": 0
+  },
+  {
+   "phase": "new",
+   "probe": "익명 갱신 권한 없음",
+   "status": 401,
+   "code": "42501",
+   "message": "permission denied for table ccmusic_remix_lab_readonly",
+   "dataLen": "null"
+  },
+  {
+   "phase": "new",
+   "probe": "익명 갱신 권한 없음 판정",
+   "classified": "CasRejectedError"
+  },
+  {
+   "phase": "new",
+   "probe": "없는 칸으로 거르기",
+   "status": 400,
+   "code": "42703",
+   "message": "column ccmusic_remix_lab_remixes.nope does not exist",
+   "dataLen": "null"
+  },
+  {
+   "phase": "new",
+   "probe": "없는 칸으로 거르기 판정",
+   "classified": "CasRejectedError"
+  },
+  {
+   "phase": "new",
+   "probe": "없는 칸에 쓰기",
+   "status": 400,
+   "code": "PGRST204",
+   "message": "Could not find the 'nope' column of 'ccmusic_remix_lab_remixes' in the schema cache",
+   "dataLen": "null"
+  },
+  {
+   "phase": "new",
+   "probe": "없는 칸에 쓰기 판정",
+   "classified": "CasRejectedError"
+  },
+  {
+   "phase": "new",
+   "probe": "중복 insert",
+   "status": 409,
+   "code": "23505",
+   "message": "duplicate key value violates unique constraint \"ccmusic_remix_lab_variant_audio_uniq\"",
+   "dataLen": "null"
+  },
+  {
+   "phase": "new",
+   "probe": "중복 insert insert판정",
+   "classified": "rejected"
+  },
+  {
+   "phase": "new",
+   "probe": "갱신+or",
+   "status": 200,
+   "code": null,
+   "message": null,
+   "dataLen": 1
+  },
+  {
+   "phase": "new",
+   "probe": "new insert 새 칸 포함",
+   "status": 201,
+   "code": null,
+   "message": null,
+   "dataLen": 1
+  }
+ ],
+ "storage": [
+  {
+   "probe": "성공",
+   "dataKeys": [
+    "fullPath",
+    "id",
+    "path"
+   ],
+   "statusCode": null,
+   "status": null,
+   "message": null,
+   "pathEquals": true
+  },
+  {
+   "probe": "같은 경로",
+   "dataKeys": null,
+   "statusCode": "409",
+   "status": 400,
+   "message": "The resource already exists"
+  },
+  {
+   "probe": "한도 초과",
+   "dataKeys": null,
+   "statusCode": "413",
+   "status": 400,
+   "message": "The object exceeded the maximum allowed size"
+  },
+  {
+   "probe": "어댑터 성공",
+   "outcome": "stored"
+  },
+  {
+   "probe": "어댑터 같은 경로",
+   "thrown": "exists"
+  },
+  {
+   "probe": "어댑터 한도 초과",
+   "outcome": "upload_rejected"
+  }
+ ]
+}

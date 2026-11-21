@@ -872,3 +872,25 @@ alter table public.music_track_remix_variants
 - [ ] 자동 연장 경로 1회(대상 길이 설정): 연장 넘기기·새 작업 저장 1번
 
 - 비용 요약: 빌드 3회(호환·본 연결·가사 영상), Suno 실호출 1~3회(record-info 조회·리믹스·연장), Lab 쓰기·운영 읽기 각 1회 — 모두 실행 전 다시 보고·승인.
+
+## 1단계 실측 결과 — Lab(AIMaster_dev) (2026-11-21, 주인님 승인 「진행해」)
+- 환경: Lab `rjjtjakljjxsgjelqgek`, PostgreSQL 17.6, **PostgREST 14.5**(DB 연결 이름으로 확인). Lab 규칙상 표는 등록 이름표로 시작해야 해서 `lab_admin.register_program('ccmusic-remix-lab')` 뒤 `ccmusic_remix_lab_remixes`·`_variants`·`_readonly`로 만들고, 시험은 모듈의 고정 표 이름을 연결할 때만 바꾸고 오류 문구 속 표 이름은 실제 이름으로 되돌려 판정. 서버 키 없이 공개 키(anon) + 임시 표 권한만. 시험 `music/tests/integration/remixLab.integration.mjs`·`remixLabStorage.integration.mjs`(기본 npm test 제외), 증거 `music/docs/evidence/remix-lab-20261121.json`(키·원문 데이터 없음).
+
+| 항목 | 로컬 12.2.3 | Lab 14.5 | 판정 |
+|---|---|---|---|
+| 구형 표 새 칸 insert | 400/PGRST204 → 3칸 뺀 재시도 201 | 같음 | 일치 |
+| 구형 표 새 칸 select | 400/42703 「column 표.칸 does not exist」 | 같음 | 일치 |
+| 잡기 AND 시도 해석(12×2) | 메모리 판정과 24/24 | 24/24 | 일치 |
+| CAS 1행·0행 | 200+[1]·200+[] | 같음 | 일치 |
+| 권한 없음 | 익명 401/42501 | 익명 401/42501 | 일치(403/42501은 인증 토큰이 없어 Lab 미측정) |
+| 없는 칸 거르기·쓰기 | 400/42703·400/PGRST204 | 같음 | 일치 |
+| 중복 insert | 409/23505 | 같음 | 일치 |
+| **갱신 + or 필터** | **400/42703 거절** | **200·1행 받아들임** | **버전 차이 확인** — 운영 공용 `claimSyncLock`이 갱신+or로 정상 동작해 온 기록과 맞음. AND 방식은 두 버전 모두 정상 |
+| 동시 잡기 5·동시 저장 5 | 1개만·insert 1 | 같음 | 일치 |
+| 옛/새 소유자 | A 승격·해제 0행 | 같음 | 일치 |
+| 새 칸 표 insert | 201 | 201 | 일치 |
+
+- 저장소 업로드 실제 응답(Lab 이름표 버킷, 크기 한도 1KB): 성공 `data` = {path, id, fullPath}이고 `path` = 올린 경로 / 같은 경로 `statusCode "409"`·status 400·「The resource already exists」 / 한도 초과 `statusCode "413"`·「The object exceeded the maximum allowed size」. 같은 응답을 `persistRemixAsset`에 넣으면 stored / exists 예외 / upload_rejected — 어댑터 가정과 일치.
+- 운영 PostgREST 버전: 운영 DB 읽기가 권한 확인에서 막혀 미확인(우회 안 함). Lab 14.5가 갱신+or를 받아들이고 운영 기록도 그렇다는 점에서 운영도 12.2.3보다 새 버전으로 추정.
+- 정리: 업로드 파일 2개는 삭제. 임시 표 3개·저장소 정책 3개·빈 버킷 1개는 남음 — 삭제 SQL이 실행 전 확인 창 대기 시간(10분)을 두 번 넘겨 실행되지 않았고, 버킷은 SQL로 못 지우며(저장소 API 전용) Lab 서버 키가 이 PC에 없음. 주인님 확인 뒤 `drop_program`·정책 삭제 SQL 재실행, 버킷은 Lab 대시보드 Storage에서 삭제 요청.
+- 체크리스트 1단계 진행: [x] Lab 실측 7+갱신+or+버전 / [x] Lab 업로드 응답 모양 / [ ] record-info 곡별 prompt / [ ] 실제 Suno 파일 호스트 / [ ] 운영 실패 문구 표본(운영 읽기 권한 필요).
