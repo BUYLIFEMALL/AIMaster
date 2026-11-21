@@ -9,10 +9,10 @@
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
       "status": "reviewing",
-      "delivery": "inbox_first_create_a2_qa_sent",
+      "delivery": "inbox_first_create_a2_qa_acknowledged",
       "title": "Workspace 받은 업무 기본 표 최초 생성 직렬화",
       "next": "39ee69ba6 A2 Mac 재검수. UTF-8 상한/공간 재검사, 초과는 한도 차감 없이 413 우선(원래 importFiles와 차이). 작성자 15·전체 1385·tsc. 고정 v1.65 제외.",
-      "evidence": "msg_ab9fb202a0dc / workInbox.ts / import.ts:733–800 / msg_237bcd33bfc0 / 4ad145007 / msg_3a148df14a8c / msg_37ac4872c16c / 2fd9bb2b1 / 780f19a78 / msg_fc0a99d56fcc / msg_b488973c0278 / msg_b13cf6afd5a5 / msg_771f0c141d03 / b3905512f / msg_ed0a58de60d2 / 39ee69ba6 / msg_e337d6a942f1"
+      "evidence": "msg_ab9fb202a0dc / workInbox.ts / import.ts:733–800 / msg_237bcd33bfc0 / 4ad145007 / msg_3a148df14a8c / msg_37ac4872c16c / 2fd9bb2b1 / 780f19a78 / msg_fc0a99d56fcc / msg_b488973c0278 / msg_b13cf6afd5a5 / msg_771f0c141d03 / b3905512f / msg_ed0a58de60d2 / 39ee69ba6 / msg_e337d6a942f1 / msg_1a3f3221cd23"
     },
     {
       "task_id": "WS-INBOX-FIRST-CREATE-DESIGN",
