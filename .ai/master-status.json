@@ -4,6 +4,17 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "WS-INBOX-FIRST-CREATE-DESIGN",
+      "parent_task_id": "WS-CONTENT-CALENDAR-CREATE-LOCAL",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "queued",
+      "delivery": "inbox_first_create_read_scope_sent",
+      "title": "Workspace 받은 업무 최초 표 생성 경쟁 설계",
+      "next": "생성 후 병합안과 최초 거래 안 생성안의 동시성·부분 실패·재시도, 기존 API와 잠금 순서를 읽기 대조. 구현 별도.",
+      "evidence": "msg_6ef910bcd4af / 7231233d6 / workInbox.ts workInboxImportRow / msg_202564a6d4d8"
+    },
+    {
       "task_id": "WS-CONTENT-CALENDAR-CREATE-LOCAL",
       "parent_task_id": "WS-SAVE-SETTING-ANALYSIS",
       "owner": "CC-WORKSPACE-01",
@@ -11,8 +22,8 @@
       "status": "done",
       "delivery": "calendar_first_create_a2_accepted_undeployed",
       "title": "Workspace 콘텐츠 캘린더 최초 생성 직렬화",
-      "next": "74d9d4ae5 로컬 완료·미배포. Mac 독립 정적 PASS·PG 미실행, 작성자 시험 11/전체 1370·tsc. 점유 해제·별도 미배포 인계, 고정 v1.65 제외 유지. 다른 공간 중첩/설정 작성자 별도.",
-      "evidence": "WS-SAVE-SETTING-ANALYSIS / msg_0123544e1c96 / workInbox.ts:76–89,249,258–288 / msg_2ed19e316a89 / msg_86e47ffc8a1b / 031abe473 / 942eb02bd / msg_19bae6dd5bab / msg_212b67f60962 / msg_ddc0d49f8f5e / msg_b601817d0f98 / msg_95cc4546c013 / 74d9d4ae5 / 8462fb010 / msg_93c2fb269e9f / msg_861febabfb4f / msg_b15e97e919ec / msg_2f8c657682c0"
+      "next": "7231233d6 점유 해제·별도 미배포 색인 확인. 고정 v1.65 제외 유지, 독립 PG와 실제 다중 인스턴스 미검증.",
+      "evidence": "WS-SAVE-SETTING-ANALYSIS / msg_0123544e1c96 / workInbox.ts:76–89,249,258–288 / msg_2ed19e316a89 / msg_86e47ffc8a1b / 031abe473 / 942eb02bd / msg_19bae6dd5bab / msg_212b67f60962 / msg_ddc0d49f8f5e / msg_b601817d0f98 / msg_95cc4546c013 / 74d9d4ae5 / 8462fb010 / msg_93c2fb269e9f / msg_861febabfb4f / msg_b15e97e919ec / msg_2f8c657682c0 / msg_6ef910bcd4af / 7231233d6"
     },
     {
       "task_id": "WS-SAVE-SETTING-ANALYSIS",
@@ -7445,19 +7456,19 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-21T00:31:50.119Z",
+      "at": "2026-11-21T01:01:34.860Z",
       "timezone": "Asia/Seoul",
-      "trigger": "2026-11-21 09:30 Orca 정기 점검 msg_31407efc857c, 09:30:13 KST 수신",
-      "scope": "09:04:01 이후 Orca·Git·결과/인수인계·점유·미배포·카테고리 잔여, STATUS/CHECKPOINT/ownerCoverage 12역할, Master 요청함",
+      "trigger": "2026-11-21 10:00 Orca 정기 점검 msg_c0c5d2e37c64, 10:00:19 KST 수신",
+      "scope": "09:31:50 이후 보고·Git·인계·점유·미배포 및 카테고리, STATUS/CHECKPOINT/ownerCoverage 12역할, Master 요청함",
       "evidence": [
-        "STATUS/CHECKPOINT 18/518, 12역할·사람 대기 14, Master 요청함 0. 새 미추적 인계/결과 없음, 기존 HANDOFF·ACTIVE_WORK 및 소유 변경 보존.",
-        "Workspace 후보 인계 b8abf8777, 설정 쓰기 조사와 workInbox.ts·db.ts 직접 대조. B2B R3 80/81, C3 시험 수정 전달 msg_3a238e614cdb.",
-        "Front/AG/Mac 계정·제어, Ecom 미배포·자료, Blog T03/T08, Movie DB 순번, Music Lab, Realty C1, SNS C9k 기존 재개 조건 대조."
+        "STATUS/CHECKPOINT 18/521, 12역할·사람 대기 14, Master 요청함 0. 새 미추적 인계/결과 없음. 기존 HANDOFF·ACTIVE_WORK 보존.",
+        "Workspace 74d9d4ae5 국소 수락·7231233d6 점유 해제 및 별도 미배포. 받은 업무 표 비동기 생성 이후 설정 덮어쓰기와 markImported 순서 소스 대조.",
+        "B2B R3 C3 기존 보완·고아 객체 문서, Front/AG/Mac 계정·제어, Ecom 자료·빌드, Blog T03/T08, Movie DB 순번, Music Lab, Realty C1, SNS C9k 조건 대조."
       ],
-      "judgment": "Workspace 콘텐츠 캘린더 최초 생성 로컬 범위만 후속, 비동기 받은 업무 표 및 공용 설정 경로 별도. B2B 시험 기존 배정 유지. Support 직접 전담·Admin 중지. 운영·빌드·배포 없음.",
-      "nextAction": "Workspace 기존 담당에 콘텐츠 캘린더 최초 생성 국소 범위 전달 msg_2ed19e316a89, 수락 대기, CX-QA-01 검수. B2B C3 고정 결과 대기. 다른 역할 개별 재개 조건 유지.",
+      "judgment": "받은 업무 최초 생성은 읽기 설계만 후속. 기존 v1.65·다른 설정 작성자·운영 및 배포 별도. Support 직접 전담·Admin 중지 유지.",
+      "nextAction": "Workspace 기존 담당에 받은 업무 최초 생성 두 안 비교 전달 msg_202564a6d4d8, 수락 대기. B2B 기존 C3 고정 결과 대기. 기타 재개 조건 유지.",
       "unverified": [
-        "콘텐츠 캘린더 경합 직접 실행·받은 업무 경로 방식, Workspace 운영 키/화면/배포, B2B 재검수, SNS C9k, 기타 역할 최신 착수 및 계정·공유 DB 실행 조건."
+        "받은 업무 경합·재시도 실제 실행, Workspace 실제 다중 인스턴스/브라우저/운영 키, B2B C3 재검수, 공유 DB 및 계정과 새 회신 없는 실제 착수."
       ]
     },
     "notifications": [
