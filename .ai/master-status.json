@@ -4,6 +4,17 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "WS-INBOX-RETRY-DESIGN",
+      "parent_task_id": "WS-INBOX-FIRST-CREATE-LOCAL",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "queued",
+      "delivery": "inbox_retry_read_sent",
+      "title": "Workspace 받은 업무 저장 후 재시도 중복 완화 설계",
+      "next": "로컬 표 커밋과 외부 markImported 사이 실패·동시 요청에서 재시도 기준·표와 행 식별 및 권한을 읽기 비교. 구현 별도.",
+      "evidence": "msg_b7f282e598b2 / f549296f7 / workInbox.ts:192,254 / msg_00e559b5185d"
+    },
+    {
       "task_id": "WS-INBOX-FIRST-CREATE-LOCAL",
       "parent_task_id": "WS-INBOX-FIRST-CREATE-DESIGN",
       "owner": "CC-WORKSPACE-01",
@@ -11,8 +22,8 @@
       "status": "done",
       "delivery": "inbox_first_create_a2_local_accepted",
       "title": "Workspace 받은 업무 기본 표 최초 생성 직렬화",
-      "next": "39ee69ba6 로컬 완료·미배포. Mac 정적 PASS, 독립 PG와 실제 복수 인스턴스 미실행, 작성자 15·전체 1385·tsc. 점유 해제·별도 미배포 색인. 고정 v1.65 및 markImported 재시도 별도.",
-      "evidence": "msg_ab9fb202a0dc / workInbox.ts / import.ts:733–800 / msg_237bcd33bfc0 / 4ad145007 / msg_3a148df14a8c / msg_37ac4872c16c / 2fd9bb2b1 / 780f19a78 / msg_fc0a99d56fcc / msg_b488973c0278 / msg_b13cf6afd5a5 / msg_771f0c141d03 / b3905512f / msg_ed0a58de60d2 / 39ee69ba6 / msg_e337d6a942f1 / msg_1a3f3221cd23 / msg_517c2b902d84 / msg_e27c91cb7acf"
+      "next": "f549296f7 별도 미배포 인계·점유 해제 확인. 고정 v1.65 제외, 독립 PG·다중 인스턴스 미검증. markImported 실패 재시도는 별도 읽기 설계.",
+      "evidence": "msg_ab9fb202a0dc / workInbox.ts / import.ts:733–800 / msg_237bcd33bfc0 / 4ad145007 / msg_3a148df14a8c / msg_37ac4872c16c / 2fd9bb2b1 / 780f19a78 / msg_fc0a99d56fcc / msg_b488973c0278 / msg_b13cf6afd5a5 / msg_771f0c141d03 / b3905512f / msg_ed0a58de60d2 / 39ee69ba6 / msg_e337d6a942f1 / msg_1a3f3221cd23 / msg_517c2b902d84 / msg_e27c91cb7acf / msg_b7f282e598b2 / f549296f7"
     },
     {
       "task_id": "WS-INBOX-FIRST-CREATE-DESIGN",
