@@ -761,3 +761,4 @@ WS-ENSURE-MEMBER-FIRST-CREATE A1 CC-WORKSPACE-01: Master task_feb8b5f7a88d(설�
 ECOM-ROLE-A4-PENDING CC-ECOM-01: docs/roles/ecommerce-image.md 미배포 대기 줄에 A4 55815a97b 보강만(1줄). 2026-11-21 착수 보고 msg_7a26d1b34521.
 ECOM-ROLE-A4-PENDING 점유 해제 CC-ECOM-01: b1ef7a181(역할 파일 1줄) 완료. 라벨 reorder.ts 읽기 점검은 수정 없음(시험 47/47).
 MOV-ONESTOP-SHOTS-RECHECK CC-MOVIE-01: 자체 착수(상시 지시) Master 알림 msg_34a88f4947b0. .ai/results/MOV-ONESTOP-SHOTS-RECHECK-CC-MOVIE-01.md(새)만. 소스·빌드·배포·push·DB 0.
+WS-USER-ROOT-SPACE-VIEWS-LOCAL Stage 1 CC-WORKSPACE-01: Master msg_35dd9fdce7d5. ai-work-workspace/src/litpage/server/seed.ts createWorkspace·addMember 본문만(배정문 경로 src/server/seed.ts의 실제 위치), 새 tests/integration/userRootSpaceViews.test.ts, docs/IMPROVEMENTS.md 해당 줄. space·team·user_root 실제 잠금(전역 정렬)·잠금 뒤 재읽기·중복 판정. detachMember/commit·db.ts·UI·DB 구조·운영·빌드·배포·push 제외.
