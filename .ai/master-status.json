@@ -4,6 +4,116 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "RE-TRADE-DIGEST-LOCAL",
+      "owner": "CC-REALTY-01",
+      "reviewer": "CX-QA-01",
+      "status": "reviewing",
+      "delivery": "fixed_sha_received",
+      "title": "실거래 새 거래 알림 회차별 묶음",
+      "next": "합성 5/5·전체 85/85·tsc 작성자 보고. 채널 일부 실패·재시도·문구/길이 독립 검수 필요.",
+      "evidence": "msg_7b208e864f48 / msg_de2aa219ad43 / d4ebff2c9"
+    },
+    {
+      "task_id": "MOV-ILV-RECHECK",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "done",
+      "delivery": "readiness_and_doc_accepted",
+      "title": "무한루프 영상 담당 정정·미배포 근거 대조",
+      "next": "문서 2파일 고정 확인. 작성자 19+4·tsc, 미배포 v1.11 실빌드/배포 별도.",
+      "evidence": "msg_96aaa028d048 / msg_25b336559346 / d15af9bf4"
+    },
+    {
+      "task_id": "B2B-STAFF-GRADES-A11Y",
+      "owner": "AG-UI-01",
+      "reviewer": "CX-QA-01",
+      "status": "reviewing",
+      "delivery": "fixed_sha_reported",
+      "title": "B2B 직원·등급 모바일 접근성",
+      "next": "작성자 staff 3/3 및 정적 6/6·tsc. 제품 2파일 보고, 375px와 포커스 독립 검수 대기.",
+      "evidence": "msg_bb4f7745d496 / msg_31041826b71f / 3daccb1f9"
+    },
+    {
+      "task_id": "B2B-LOGIN-A11Y-LOCAL",
+      "owner": "AG-UI-01",
+      "reviewer": "CX-QA-01",
+      "status": "reviewing",
+      "delivery": "fixed_sha_received",
+      "title": "쇼핑몰 로그인 접근성·중복 제출 경계",
+      "next": "고정 7dc3e39b3 확인. 작성자 타입·정적 통과, Lab 375px·Enter·낭독 및 실패 재제출 독립 검수 대기.",
+      "evidence": "msg_dea49163f0c5 / msg_7070309e8ee6 / msg_5dbc213be065 / 7dc3e39b3"
+    },
+    {
+      "task_id": "ECOM-ORDER-QUICKRANGE-QA",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "reviewing",
+      "delivery": "accepted_order_changed",
+      "title": "주문 리포트 빠른 기간 독립 검수",
+      "next": "B2B C3 고정판 대기 중 먼저 실행하도록 순번 변경 전달. 실제 시험 시작은 미확인.",
+      "evidence": "d6e5be58c / msg_187b0b3e93e4 / msg_3e0ac038edad / msg_194d3a8e279d"
+    },
+    {
+      "task_id": "BLOG-SEO-STALE-BACKLOG",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "done",
+      "delivery": "documentation_completed",
+      "title": "이미 배포한 SEO 확인 제목 백로그 정정",
+      "next": "v2.29 근거에 오래된 한 줄 연결. 운영 화면 재검증 별도.",
+      "evidence": "msg_ed1373065234 / msg_4dcf12139629 / 4fed3f306 / 2d56f8053"
+    },
+    {
+      "task_id": "WS-SUPPORT-ACCESS-EXPIRY-LOCAL",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-QA-01",
+      "status": "queued",
+      "delivery": "a1_sent",
+      "title": "회원 지원 접근 만료 경합 보완",
+      "next": "retention.ts 회원 분기와 전용 PG 시험만. 기존 시한·재동의 보존과 커밋 후 부수 효과 확인. 전달 확인, 수락 대기.",
+      "evidence": "faa60bb10 / msg_55dcc97ea3ad / msg_637c7d11aab4"
+    },
+    {
+      "task_id": "WS-RESIDUAL-SETTINGS-RACE",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "done",
+      "delivery": "design_received",
+      "title": "첫 접속·정기 정리의 설정 경합 설계",
+      "next": "두 경로의 유실 가능성 대조. 회원 설정 만료부터 로컬 보완, 첫 생성과 space 분기는 별도.",
+      "evidence": "faa60bb10 / msg_b0eab43f3046 / msg_55dcc97ea3ad"
+    },
+    {
+      "task_id": "BLOG-IMPROVEMENTS-TRIAGE",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "done",
+      "delivery": "existing_result_reconciled",
+      "title": "블로그 4종 개선 우선순위 기존 배정 재개",
+      "next": "기존 티스토리 49f136fe4 확인, SEO 제목 표시 기능은 v2.29 반영. 중복 구현 대신 백로그 정정 완료.",
+      "evidence": "msg_f3579c6aa91b / msg_8652e6264205 / msg_9fd25b46bb6d / 49f136fe4"
+    },
+    {
+      "task_id": "ECOM-PORTFOLIO-RELEASE-GROUPS",
+      "owner": "CC-ECOM-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "done",
+      "delivery": "read_only_report_received",
+      "title": "이커머스 미배포 묶음 기존 배정 재개",
+      "next": "후보별 검수·자료·빌드 조건 분리. 주문 빠른 기간을 CX-QA-01에 우선 배정.",
+      "evidence": "msg_24704e59eb2c / msg_125ccff22b1a / msg_8a0f68864b10 / msg_be0e530300bf / b38ee7485 / 5c8ce39f1"
+    },
+    {
+      "task_id": "AIF-W00-S5-C9K-DESIGN-FOLLOWUP",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "done",
+      "delivery": "existing_design_reconciled",
+      "title": "SNS 기존 S5 C9k 읽기 보완 마무리",
+      "next": "읽기 회신 수락. 매핑 쓰기 입구 및 사용 중 보호 정책과 실제 DML 권한 근거가 정해질 때까지 C9k 구현과 S5 전체 수락 대기.",
+      "evidence": "97617fded / msg_4183cf0d3d44 / msg_d1842c832dca / msg_910dc1c68cfa"
+    },
+    {
       "task_id": "WS-V165-BUNDLE-SCOPE",
       "parent_task_id": "WS-PREFERENCE-WRITERS-LOCAL",
       "owner": "CC-WORKSPACE-01",
@@ -224,7 +334,7 @@
       "status": "running",
       "delivery": "owner_approval_reported_started",
       "title": "리믹스 가사 저장 통합 체크리스트",
-      "next": "fae29949e 기준 사용자 직접 승인 보고. 1단계 B 격리 Lab 임시 표 확인 중. 이후 빌드 최대 3회·Suno 1~3회·Lab 쓰기/운영 읽기 승인 범위를 단계별 증거로 확인. 자동 연장·지시문 정책 및 운영 쓰기는 별도.",
+      "next": "fae29949e 기준 사용자 직접 승인 보고. 1단계 B 격리 Lab 임시 표 확인 중. 이후 빌드 최대 3회·Suno 1~3회·Lab 쓰기/운영 읽기 승인 범위를 단계별 증거로 확인. 자동 연장·지시문 정책 및 운영 쓰기는 별도. 12:08 Orca 화면에 삭제 가능 SQL 승인 대기. 대상·SQL 원문·기존 Lab 승인 범위 미확인, 담당 전달 주소 stale(3ff97cd5-bfc3-4386-83d6-3b5e658f6bd1). 현재 승인 실행 없음.",
       "evidence": "msg_bbaf1da9b149 / fae29949e",
       "sha": "fae29949e",
       "reviewer": "CX-MASTER-01"
