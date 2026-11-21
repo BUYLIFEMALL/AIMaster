@@ -772,3 +772,4 @@ MOV-SVS-YVS-AVS-RECHECK CC-MOVIE-01: 자체 착수(상시 지시) Master 알림 
 B2B-M3-ORPHAN-CHECK CC-B2B-BACK-01: Master msg_7dcb3779c3a5. 새 mall-builder/docs/checks/0107_applied_orphans.sql(읽기 전용 초안, 0107은 파일 이름일 뿐 마이그레이션 예약 아님)·PLAN_20261119_MAKER_M2_PROPOSALS.md 20-9절만. 실DB·실계정 실행·삭제 0.
 B2B-M3-R4-REJECT-DESIGN CC-B2B-BACK-01: 착수 통보 msg_597693595116. mall-builder/docs/PLAN_20261119_MAKER_M2_PROPOSALS.md 21절만(설계 문서). 마이그레이션·번호 예약·DB·화면 0.
 B2B-M3-ADMINKEY-AUDIT CC-B2B-BACK-01: 착수 통보 msg_c74b262ce4c3. mall-builder/docs/PLAN_20261119_MAKER_M2_PROPOSALS.md 20-10절만(읽기 조사 기록). 코드·환경변수·키 출력 0.
+ECOM-SECTION-IMAGE-OWNPATH CC-ECOM-01: 자체 착수 msg_20ca366c07fa. shop-detail-page/lib/actions/images.ts(addCustomSectionImageAction 한 곳)·lib/customSectionImage.ts(새)·tests/customSectionImage.test.mjs(새)·docs/IMPROVEMENTS.md 상태 한 줄. 상품영상 코드·용량검사·반환메시지 불변, 빌드·배포·push 0. 2026-11-21 시작.
