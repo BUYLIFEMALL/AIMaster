@@ -62,3 +62,5 @@
 - **공용 계약 별도 안건(미배정)**: 공용 기준 `lib/memberIntegrations.ts` `saveMemberAccount` 반환에 형식 검증된 `dbCode`(SQLSTATE) 추가 + 22사본 `--sync` → YouTube·인스타 기록이 실제 오류 번호를 남길 수 있음. Master msg_f5d67388afe2로 이번 범위 제외. 미배포 — v1.52 포함 여부는 검수(CX-QA-01) 뒤 Master 판정.
 
 - 2026-11-21 MOV-SHOTS-IG-NOTICE-PLACE(영상 담당): 인스타 연결 실패 안내가 `PostingSection` 미연결 폼 안에만 있어 연결된 상태의 재연결 실패가 안 보이던 것 → 분기 밖에 1개(`showInstagramNotice` 기본 true). `/videos`는 영상 칸마다 반복되던 안내를 화면 위 1개로(칸은 `showInstagramNotice={false}`, 유튜브 `showConnectCard`와 같은 방식). 문구·코드 매핑·연결/해제/게시 흐름 불변. 시험 `tests/igConnectNotice.test.mjs` 4개(안내 컴포넌트 실제 렌더 + 구조), 브라우저 미검수. 미배포 — 다음 묶음 후보.
+
+- **미배포 대기(2026-11-22, 영상 담당 `claude-win-video`, MOV-SHOTS-NPM-TEST-SCRIPT, Master msg_4fac07b861d8)**: `package.json`에 `test` 스크립트가 없어 `tests/*.test.mjs` 16개는 문서의 수동 `node --test`로만 실행됐음 → `test`에 16개 파일을 이름으로 나열(인자 없는 `node --test`는 `scripts/test-api-keys.cjs`가 기본 탐색 패턴 `test-*.cjs`에 걸려 섞이므로 쓰지 않음). 새 시험 파일을 만들면 이 목록에도 추가할 것. 시험 실행은 배정 범위 밖이라 미실행. 운영 동작 변화 없음 — 다음 shots 배포에 함께.

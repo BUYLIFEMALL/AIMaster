@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:api-keys": "node scripts/test-api-keys.cjs"
+    "test:api-keys": "node scripts/test-api-keys.cjs",
+    "test": "node --test tests/audioDuration.test.mjs tests/bgmModels.test.mjs tests/bgmVolume.test.mjs tests/fmsBgm.test.mjs tests/igConnect.test.mjs tests/igConnectNotice.test.mjs tests/noticeFiles.test.mjs tests/reelCover.test.mjs tests/retentionRows.test.mjs tests/sceneBatch.test.mjs tests/sceneImageCleanup.test.mjs tests/segmentOrder.test.mjs tests/thumbText.test.mjs tests/uploadGuard.test.mjs tests/youtubeInboxContent.test.mjs tests/ytSaveLog.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.3",
