@@ -459,6 +459,25 @@
 
 **완료 기준**: 같은 MP4 1편이 릴스와 유튜브에 각각 실제로 올라가고 주소가 기록된다. AI 제작 표기가 붙는다. 예약 올리기는 R1의 방식을 따른다.
 
+#### R5·R6-원문 대조 — 가져다 쓸 파일 (2026-11-22, `CC-SNS-01`, 읽기 전용)
+
+> R5·R6의 「보조 조사」 칸을 파일을 직접 열어 확인했다. 다른 담당 폴더(`threads`·`shots`)는 읽기만, 편집·호출 0.
+
+| 파일 | 확인한 사실 [원문] | 이 프로그램에 가져올 때 |
+|---|---|---|
+| `threads/src/lib/threads/client.ts`(350줄) | `publishThreadsPost({accessToken, threadsUserId, text, imageUrl, videoUrl, imageUrls, mediaItems})` — 1장은 단일, 2장 이상은 캐러셀(최대 20). 미디어는 `image_url`/`video_url` **주소**로 넘긴다. 컨테이너 준비를 **한 요청 안에서 최대 60초**(2초 간격) 기다린다. `SHARED_MODULES.md`에 없음 = **공용 모듈 아님** | 게시 부분(컨테이너 만들기·준비 대기·게시)만 옮기고 출처를 적는다. 사진만이면 60초 대기로 충분, 영상(숏츠를 쓰레드에)은 60초가 짧을 수 있음 [미확인] |
+| `threads/src/lib/threads/memberAccount.ts` | `getThreadsAccountForUser`: 공용 표 `member_platform_accounts`(`getMemberAccount(…, "threads", {needScopes: ["threads_basic","threads_content_publish"]})`)를 먼저, 없으면 그 프로그램 표 `threads_accounts`를 본다 | 이 앱에는 공용 연결 코드 사본 `src/lib/memberIntegrations.ts`가 **이미 있고 기준·쓰레드 사본과 지문이 같다**(2026-11-22). 인스타 쪽 `src/lib/instagram/memberAccount.ts`와 같은 모양으로 쓰레드용을 만든다. 다른 프로그램 표(`threads_accounts`)는 읽지 않고, 공용 표에 없으면 「쓰레드 자동포스팅에서 한 번 연결해 주세요」 안내 |
+| 이 앱 `src/lib/instagram/posting.ts` | 인스타 게시는 공개 버킷 `insta-post-images`에 올려 `getPublicUrl` 주소를 넘기고, 끝나면 지운다(15·22·37~38줄) | 쓰레드도 같은 버킷·같은 순서로 쓰면 「공개 주소」 조건이 맞는다. 용량 8MB·형식 조건은 [보조 조사] 그대로 — 공식 문서 확인 전 구현하지 않음(§3 v2 조건) |
+| `shots/src/lib/instagram/client.ts`(195줄) | `publishInstagramReel` — `media_type: "REELS"`, `video_url` 주소, `share_to_feed: "false"`. 주소는 `graph.facebook.com` 고정. **컨테이너 준비를 한 요청 안에서 최대 5분(10초 × 30회)** 기다린다. 공용 모듈 아님 | 이 앱은 로그인 방식 두 가지(`graphBaseFor`, `src/lib/instagram/publish.ts` 15줄)를 쓰므로 주소는 이 앱 것을 쓴다(인스타 로그인 방식 릴스 가능 여부는 [미확인] 그대로). **5분 대기는 Vercel 함수 300초 한도를 넘는다** → 「접수 → 나중에 상태 확인 → 게시」로 나눠야 한다(영상 생성의 `submit`/`check` 방식과 같게) |
+| `shots/src/lib/youtube/client.ts`(237줄) | 업로드 두 가지: `uploadYoutubeVideo`(서버가 파일을 multipart로 보냄) · `createYoutubeResumableSession`(서버는 업로드 주소만 만들고 **브라우저가 그 주소로 직접 PUT** — Vercel 4.5MB 한도 회피, 토큰은 브라우저로 안 감, `origin` 필요). 둘 다 `publishAt`(있으면 `private`로 보냄)·`containsSyntheticMedia`·`selfDeclaredMadeForKids:false`. 결과 주소는 항상 `youtube.com/shorts/<id>`로 만든다. **쇼츠 분류 조건(길이·비율) 검사 코드는 없다** | 이 앱의 MP4도 브라우저에서 만들어지므로 **브라우저 직접 업로드(resumable)** 쪽이 맞다. 「쇼츠로 분류되는지」는 여전히 공식 문서 확인 필요 [미확인]. 공용 모듈 아님 → 필요한 함수만 옮김 |
+| `shots/src/lib/youtube/memberAccount.ts`·`actions/youtube.ts` | 유튜브 계정은 공용 표 `getMemberAccount(…, "youtube", {needScopes: 업로드 권한})`. 토큰 갱신·연결에는 회원 본인 `google_client_id`(공용 `user_api_keys`)를 쓴다 | 접근 토큰은 짧게 끝나므로 올리기 직전 갱신이 필요하다 → 회원 본인 구글 앱 키를 이 앱에서도 읽어야 한다(새 등록 화면은 만들지 않고 공용 키 재사용) |
+
+**정리**
+- 공용 모듈로 바로 가져올 것은 없다. 세 게시 코드 모두 필요한 함수만 옮기고 출처를 적는다. 계정 읽기는 이 앱에 이미 있는 공용 연결 코드로 충분하다.
+- 새로 드러난 설계 조건 두 가지: **릴스는 5분 대기를 접수·확인으로 나눠야 한다**(Vercel 300초), **유튜브는 브라우저 직접 업로드 방식을 쓴다**(4.5MB).
+- 그대로 남은 미확인: 인스타 로그인 방식 릴스 가능 여부, 쓰레드 사진 용량·형식, 쓰레드 영상 준비 시간, 유튜브 쇼츠 분류 조건 — 구현 전 공식 문서로 확인한다.
+- 비용·호출 없음.
+
 ## 3. 게시 조건표(무엇을 어디에)
 
 > **구현 전 조건(v2)**: 아래 조건(길이·비율·용량·형식·필요 권한·하루 한도)은 **구현 전에 각 플랫폼 공식 문서로 다시 확인**한다 — 인스타그램(피드·캐러셀·릴스), 쓰레드, 유튜브 쇼츠. 확인 날짜·출처를 표에 붙이고, 확인하지 못한 칸은 [미확인]으로 남긴 채 구현하지 않는다.
