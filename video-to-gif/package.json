@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test lib/eraseRegion.test.ts lib/eta.test.ts lib/gifArgs.test.ts lib/productVideo.test.ts lib/screenRecord.test.ts lib/shopInbox.test.ts lib/shopPayload.test.ts"
   },
   "dependencies": {
     "@ffmpeg/ffmpeg": "^0.12.15",
