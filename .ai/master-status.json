@@ -8,11 +8,11 @@
       "parent_task_id": "WS-PREFERENCE-WRITERS-LOCAL",
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-MASTER-01",
-      "status": "queued",
-      "delivery": "bundle_scope_a1_sent",
+      "status": "done",
+      "delivery": "bundle_scope_a1_read_only_accepted",
       "title": "Workspace v1.65 후속 후보 세 건의 통합 범위 대조",
-      "next": "기존 §24와 고정 해시 기준으로 캘린더·받은 업무·환경설정의 의존성·파일 충돌·조립 순서·재검수 및 승인 필요 범위를 읽기 전용으로 보고. 전달 확인, 수락 대기.",
-      "evidence": "74d9d4ae5 / 39ee69ba6 / faa60bb10 / f3bf2cae3 / msg_605c6151e4ff"
+      "next": "읽기 대조 완료. 고정 강의 단독 v1.65를 현재 배포 후보로 유지. 세 후보는 각각 미배포. 합본이 필요해지면 별도 격리 사본 조립·패치 검사·전체 회귀·CX-QA-01 검수부터.",
+      "evidence": "74d9d4ae5 / 39ee69ba6 / faa60bb10 / f3bf2cae3 / msg_605c6151e4ff / msg_5cfc20bffe58 / 031abe473 / 2fd9bb2b1 / 단독 트리 4d9cb25b"
     },
     {
       "task_id": "WS-PREFERENCE-WRITERS-LOCAL",
