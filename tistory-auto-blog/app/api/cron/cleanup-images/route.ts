@@ -90,6 +90,31 @@ export async function GET(request: NextRequest) {
     .range(0, 9999)
   if (candError) return NextResponse.json({ error: candError.message }, { status: 500 })
 
+  // 2026-11-21 (CC-BLOG-01, P3): 아직 남는 글(published_at이 기준일 이후이거나 비어 있음)이 본문에 쓰는 이미지는 이번에 지우지 않는다.
+  // 글은 published_at, 이미지는 파일 생성 시각으로 따로 판정해, 이미지가 글보다 조금 먼저 만들어지면 정리 날 이미지만 지워져 본문이 깨졌다(2026-11-15 원고 4).
+  // 그 이미지는 글이 기준일을 넘는 날 1)에서 글과 함께 지워진다. 남는 글을 읽지 못하면 아무것도 지우지 않는다.
+  let keptReferencedImages = 0
+  if (toRemove.size > 0) {
+    const owners = [...new Set([...toRemove].map((p) => p.split('/')[0]))]
+    const stillUsed = new Set<string>()
+    for (let i = 0; i < owners.length; i += 100) {
+      for (let offset = 0; ; offset += 1000) {
+        const { data, error } = await supabase
+          .from('tistory_posts')
+          .select('content, published_at')
+          .in('user_id', owners.slice(i, i + 100))
+          .range(offset, offset + 999)
+        if (error) return NextResponse.json({ error: `남는 글을 읽지 못해 정리를 멈췄습니다: ${error.message}` }, { status: 500 })
+        for (const post of data ?? []) {
+          if (post.published_at && new Date(post.published_at) < cutoff) continue
+          for (const match of String(post.content ?? '').matchAll(BLOG_IMAGE_PATH)) stillUsed.add(decodeURIComponent(match[1]))
+        }
+        if (!data || data.length < 1000) break
+      }
+    }
+    for (const p of stillUsed) if (toRemove.delete(p)) keptReferencedImages += 1
+  }
+
   const postIds = (oldPosts ?? []).map((post) => post.id)
   const imagePaths = [...toRemove]
   let removedImages = 0
@@ -120,7 +145,7 @@ export async function GET(request: NextRequest) {
   }
 
   console.log(
-    `[cleanup] retention ${RETENTION_DAYS}d, cutoff ${cutoff.toISOString()}, posts ${postIds.length}, images checked ${checkedImages} / to remove ${imagePaths.length}, candidates ${expiredCandidates ?? 0}, removed posts ${removedPosts} images ${removedImages} candidates ${removedCandidates}${dryRun ? ' (dry-run)' : ''}`,
+    `[cleanup] retention ${RETENTION_DAYS}d, cutoff ${cutoff.toISOString()}, posts ${postIds.length}, images checked ${checkedImages} / to remove ${imagePaths.length}, kept referenced ${keptReferencedImages}, candidates ${expiredCandidates ?? 0}, removed posts ${removedPosts} images ${removedImages} candidates ${removedCandidates}${dryRun ? ' (dry-run)' : ''}`,
   )
   return NextResponse.json({
     retentionDays: RETENTION_DAYS,
@@ -128,6 +153,7 @@ export async function GET(request: NextRequest) {
     expiredPosts: postIds.length,
     checkedImages,
     expiredImages: imagePaths.length,
+    keptReferencedImages,
     removedPosts,
     removedImages,
     expiredCandidates: expiredCandidates ?? 0,
