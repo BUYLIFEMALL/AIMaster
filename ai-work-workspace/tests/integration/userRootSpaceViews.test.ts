@@ -270,3 +270,94 @@ describe('잠금 방향·실패', () => {
     expect(dataOf('team', team.id).membership.map((x: any) => x.user_id)).toContain(invitee.id);
   });
 });
+
+/** 다른 연결이 sql을 커밋하지 않은 채 열어 둔다(우리 쪽 FOR UPDATE는 보이지 않는 새 행을 0행으로 잡는다). commit()으로 커밋. */
+async function openUncommitted(sql: string) {
+  const other = postgres(process.env.AWW_DATABASE_URL!, { max: 1, onnotice: () => {} });
+  let release!: () => void;
+  const gate = new Promise<void>((r) => { release = r; });
+  let inserted!: () => void;
+  const ready = new Promise<void>((r) => { inserted = r; });
+  const done = other.begin(async (t) => {
+    await t.unsafe(sql);
+    inserted();
+    await gate;
+  });
+  await ready;
+  return { async commit() { release(); await done; await other.end(); } };
+}
+const delSql = (tbl: string, id: string) => `DELETE FROM records WHERE tbl = '${tbl}' AND id = '${id}';`;
+const rootInsertSql = (id: string) => `INSERT INTO records (tbl, id, version, space_id, parent_id, parent_table, alive, last_edited_time, data) VALUES ('user_root', '${id}', 1, NULL, NULL, NULL, 1, ${Date.now()}, '${sq(JSON.stringify({ id, version: 1, space_views: ['sv-late'] }))}');`;
+
+describe('P3 필요한 행이 없으면(0행 잠금) 쓰기 전에 거부', () => {
+  it('U9 createWorkspace: user_root가 끝까지 없음 → 거부, 공간·팀·문서·space_view 0쓰기', async () => {
+    const m = mk(++seq, '루트없음');
+    member(m);
+    await exec(delSql('user_root', m.id));
+    const total = totalRows();
+    expect(() => db.withRequestCache(() => seed.createWorkspace(m.id, '거부'))).toThrow(/user_root record missing/);
+    expect(totalRows()).toBe(total);
+    expect(row('user_root', m.id)).toBeUndefined();
+  });
+
+  it('U10 createWorkspace: user_root가 다른 연결에서 생성 중(미커밋) → 거부·0쓰기, 커밋 뒤 다시 부르면 그 행에 덧붙임', async () => {
+    const m = mk(++seq, '루트생성중');
+    member(m);
+    await exec(delSql('user_root', m.id));
+    const total = totalRows();
+    const o = await openUncommitted(rootInsertSql(m.id));
+    try {
+      expect(() => db.withRequestCache(() => seed.createWorkspace(m.id, '거부'))).toThrow(/user_root record missing/);
+    } finally {
+      await o.commit();
+    }
+    expect(totalRows()).toBe(total + 1); // 다른 연결이 넣은 user_root 한 줄뿐
+    const svId = db.withRequestCache(() => seed.createWorkspace(m.id, '재시도')).spaceView.id;
+    expect(dataOf('user_root', m.id).space_views).toEqual(['sv-late', svId]);
+  });
+
+  it('U11 addMember: 초대 대상 user_root 없음·기본 팀 없음·공간 없음 → 각각 거부, 권한·팀·space_view 0쓰기', async () => {
+    const a = fixture('u11a');
+    await exec(delSql('user_root', a.invitee.id));
+    const sv = row('space', a.space.id)!.version;
+    const tv = row('team', a.team.id)!.version;
+    const total = totalRows();
+    expect(() => db.withRequestCache(() => seed.addMember(a.space.id, a.invitee.id, 'editor'))).toThrow(/user_root record missing/);
+    expect([row('space', a.space.id)!.version, row('team', a.team.id)!.version, totalRows()]).toEqual([sv, tv, total]);
+    expect(dataOf('space', a.space.id).permissions.some((p: any) => p.user_id === a.invitee.id)).toBe(false);
+
+    const b = fixture('u11b');
+    await exec(delSql('team', b.team.id));
+    const bsv = row('space', b.space.id)!.version;
+    const btotal = totalRows();
+    const rootB = dataOf('user_root', b.invitee.id);
+    expect(() => db.withRequestCache(() => seed.addMember(b.space.id, b.invitee.id, 'editor'))).toThrow(/team record missing/);
+    expect([row('space', b.space.id)!.version, totalRows()]).toEqual([bsv, btotal]);
+    expect(dataOf('user_root', b.invitee.id)).toEqual(rootB);
+    expect(svCount(b.space.id, b.invitee.id)).toBe(0);
+
+    const total2 = totalRows();
+    expect(() => db.withRequestCache(() => seed.addMember('no-such-space', b.invitee.id, 'editor'))).toThrow(/space record missing/);
+    expect(totalRows()).toBe(total2);
+  });
+
+  it('U12 addMember: 초대 대상 user_root가 생성 중(미커밋) → 거부·0쓰기, 커밋 뒤 재시도는 정상 가입', async () => {
+    const { invitee, space, team } = fixture('u12');
+    await exec(delSql('user_root', invitee.id));
+    const sv = row('space', space.id)!.version;
+    const tv = row('team', team.id)!.version;
+    const total = totalRows();
+    const o = await openUncommitted(rootInsertSql(invitee.id));
+    try {
+      expect(() => db.withRequestCache(() => seed.addMember(space.id, invitee.id, 'editor'))).toThrow(/user_root record missing/);
+    } finally {
+      await o.commit();
+    }
+    expect([row('space', space.id)!.version, row('team', team.id)!.version, totalRows()]).toEqual([sv, tv, total + 1]);
+    expect(svCount(space.id, invitee.id)).toBe(0);
+    db.withRequestCache(() => seed.addMember(space.id, invitee.id, 'editor'));
+    expect(svCount(space.id, invitee.id)).toBe(1);
+    expect((dataOf('user_root', invitee.id).space_views as string[])[0]).toBe('sv-late');
+    expect(dataOf('team', team.id).membership.map((x: any) => x.user_id)).toContain(invitee.id);
+  });
+});

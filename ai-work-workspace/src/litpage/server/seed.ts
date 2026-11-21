@@ -9,6 +9,11 @@ import { indexBlock } from './search.ts';
 import { dayOffset, OpsBuilder, type Spec } from './content/spec.ts';
 import { TEMPLATES } from './content/catalog.ts';
 
+/** 이식판 WS-USER-ROOT-SPACE-VIEWS: lockRecords가 실제로 FOR UPDATE한 행만 직렬화된다 — 필요한 행이 없으면(0행 잠금) 쓰기 전에 거부한다 */
+function requireLocked(locked: ReadonlySet<string>, table: string, id: string) {
+  if (!locked.has(`${table}\u0000${id}`)) throw new Error(`${table} record missing`);
+}
+
 function save(table: any, rec: any) {
   const prev = getRecord(table, rec.id);
   rec.version = (prev?.version ?? 0) + 1;
@@ -123,6 +128,8 @@ export function createWorkspace(
   } = {},
 ): { space: SpaceRecord; spaceView: SpaceViewRecord; team: TeamRecord } {
   return tx(() => {
+    // 이식판 WS-USER-ROOT-SPACE-VIEWS: 쓰기 전에 user_root를 실제로 잠근다. 없으면(가입 전·동시 생성 중) 아무것도 쓰지 않고 거부
+    requireLocked(lockRecords([{ table: 'user_root', id: userId }]), 'user_root', userId);
     const now = Date.now();
     const spaceId = newId();
     const space: SpaceRecord = {
@@ -161,10 +168,10 @@ export function createWorkspace(
       settings: {}, notify_desktop: true, notify_email: true, notify_mobile: true,
     };
     save('space_view', spaceView);
-    // 이식판 WS-USER-ROOT-SPACE-VIEWS: user_root를 실제로 잠근 뒤 최신 값에 덧붙인다(다른 인스턴스의 동시 생성·가입이 넣은 svId 보존)
-    lockRecords([{ table: 'user_root', id: userId }]);
+    // 잠근 최신 user_root에 덧붙인다(다른 인스턴스의 동시 생성·가입이 넣은 svId 보존)
     const root = getRecord<UserRootRecord>('user_root', userId);
-    if (root && !(root.space_views ?? []).includes(svId)) save('user_root', { ...root, space_views: [...(root.space_views ?? []), svId] });
+    if (!root) throw new Error('user_root record missing');
+    if (!(root.space_views ?? []).includes(svId)) save('user_root', { ...root, space_views: [...(root.space_views ?? []), svId] });
     return { space, spaceView, team };
   });
 }
@@ -173,11 +180,14 @@ export function createWorkspace(
 export function addMember(spaceId: string, userId: string, role: string) {
   return tx(() => {
     // 이식판 WS-USER-ROOT-SPACE-VIEWS: 전역 정렬 순서(space < team < user_root)대로 실제 잠금 → 잠근 뒤 최신 값으로 판정·기록
-    lockRecords([{ table: 'space', id: spaceId }]);
+    // 필요한 행(space·기본 team·user_root)이 하나라도 0행 잠금이면 아무것도 쓰지 않고 거부. space를 먼저 잠갔으므로 기본 team 목록은 잠금 중 바뀌지 않는다.
+    requireLocked(lockRecords([{ table: 'space', id: spaceId }]), 'space', spaceId);
     const space = getRecord<SpaceRecord>('space', spaceId);
     if (!space) throw new Error('workspace record missing');
     const defaults = space.default_team_ids ?? [];
-    lockRecords([...defaults.map((id) => ({ table: 'team', id })), { table: 'user_root', id: userId }]);
+    const locked = lockRecords([...defaults.map((id) => ({ table: 'team', id })), { table: 'user_root', id: userId }]);
+    for (const tid of defaults) requireLocked(locked, 'team', tid);
+    requireLocked(locked, 'user_root', userId);
     const perms = (space.permissions ?? []).filter((p) => p.user_id !== userId);
     perms.push({ type: 'user_permission', role: role as any, user_id: userId, added_timestamp: Date.now() });
     save('space', { ...space, permissions: perms });
