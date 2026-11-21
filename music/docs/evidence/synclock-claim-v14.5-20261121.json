@@ -1,0 +1,79 @@
+[
+ {
+  "msg": null,
+  "ago": 60000,
+  "oldGot": true,
+  "newGot": true,
+  "after": "__syncing__"
+ },
+ {
+  "msg": "이전 실패 문구",
+  "ago": 60000,
+  "oldGot": true,
+  "newGot": true,
+  "after": "__syncing__"
+ },
+ {
+  "msg": "__foo",
+  "ago": 60000,
+  "oldGot": true,
+  "newGot": true,
+  "after": "__syncing__"
+ },
+ {
+  "msg": "_rsync__:x",
+  "ago": 60000,
+  "oldGot": true,
+  "newGot": true,
+  "after": "__syncing__"
+ },
+ {
+  "msg": "x__rins__:T0:x",
+  "ago": 60000,
+  "oldGot": true,
+  "newGot": true,
+  "after": "__syncing__"
+ },
+ {
+  "msg": "__syncing__",
+  "ago": 60000,
+  "oldGot": false,
+  "newGot": false,
+  "after": "__syncing__"
+ },
+ {
+  "msg": "__syncing__",
+  "ago": 360000,
+  "oldGot": true,
+  "newGot": true,
+  "after": "__syncing__"
+ },
+ {
+  "msg": "__rsync__:tokA-0001",
+  "ago": 60000,
+  "oldGot": true,
+  "newGot": false,
+  "after": "__rsync__:tokA-0001"
+ },
+ {
+  "msg": "__rsync__:tokA-0001",
+  "ago": 360000,
+  "oldGot": true,
+  "newGot": false,
+  "after": "__rsync__:tokA-0001"
+ },
+ {
+  "msg": "__rins__:T0:tokA-0001",
+  "ago": 60000,
+  "oldGot": true,
+  "newGot": false,
+  "after": "__rins__:T0:tokA-0001"
+ },
+ {
+  "msg": "__rins__:T0:tokA-0001",
+  "ago": 360000,
+  "oldGot": true,
+  "newGot": false,
+  "after": "__rins__:T0:tokA-0001"
+ }
+]

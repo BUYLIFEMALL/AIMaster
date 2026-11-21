@@ -18,6 +18,8 @@ export interface RemixForSync {
   target_duration_seconds: number | null;
   extend_hop_count: number;
   lang: string;
+  /** 조회한 작업 번호(자동 연장 갱신 조건용, 없으면 hop·상태 조건만) */
+  task_id?: string | null;
 }
 
 // 리믹스 초기 생성이 원곡보다 훨씬 짧게(약 30~50초) 나오는 문제(2026-08-17, Suno "duration"
@@ -135,10 +137,16 @@ async function maybeAutoExtendRemix(
       sunoKey,
     );
 
-    await supabase
+    // 2026-11-21 호환 릴리스: 같은 연장 갱신이 두 번 돌아도 한 번만 적용되게(멱등) 조회했던 hop·상태(+ 알면 task_id)를 조건으로 건다.
+    // 조건이 안 맞아 0행이면 다른 처리가 이미 넘겼거나 상태가 바뀐 것 — 이 처리는 완료로 덮지 않고 「진행 중」으로 둔다.
+    let q = supabase
       .from("music_track_remixes")
       .update({ task_id: taskId, status: "generating", error_message: null, extend_hop_count: remix.extend_hop_count + 1 })
-      .eq("id", remix.id);
+      .eq("id", remix.id)
+      .eq("extend_hop_count", remix.extend_hop_count)
+      .eq("status", "generating");
+    if (remix.task_id) q = q.eq("task_id", remix.task_id);
+    await q;
     return true;
   } catch (err) {
     console.error("리믹스 자동 연장 요청 실패, 현재까지 결과로 완료 처리:", err);

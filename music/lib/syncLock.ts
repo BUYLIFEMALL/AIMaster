@@ -12,6 +12,17 @@ const STALE_MS = 5 * 60 * 1000;
 
 type Table = "music_tracks" | "music_track_remixes" | "music_track_mr" | "music_track_media";
 
+/**
+ * 잡을 수 있는 조건(PostgREST or 필터). 2026-11-21 호환 릴리스: 리믹스 새 저장 흐름의 표시
+ * `__rsync__:`(잡기 잠금)·`__rins__:`(insert 직전 영속 표시)는 오래돼도 잡지 않는다 — 옛 코드가 새 표시를 덮어써 중복 저장되는 것을 막음.
+ * 옛 조건 「비었거나 · __syncing__이 아니거나 · 5분 지남」과 새 표시가 없는 행(다른 3개 표 포함)에서는 결과가 같다.
+ * like의 `_`는 한 글자 와일드카드라 `\_`로 escape. 설계: docs/PLAN_20261120_REMIX_LYRICS_PERSISTENCE.md 「출시 순서 제안」 1단계.
+ */
+export function syncLockClaimFilter(staleBefore: string): string {
+  const notNew = String.raw`error_message.not.like.\_\_rsync\_\_:*,error_message.not.like.\_\_rins\_\_:*`;
+  return `error_message.is.null,and(${notNew},or(error_message.neq.${SYNC_LOCK},updated_at.lt.${staleBefore}))`;
+}
+
 export async function claimSyncLock(supabase: SupabaseClient<Database>, table: Table, id: string): Promise<boolean> {
   const staleBefore = new Date(Date.now() - STALE_MS).toISOString();
   const { data, error } = await supabase
@@ -19,7 +30,7 @@ export async function claimSyncLock(supabase: SupabaseClient<Database>, table: T
     .update({ error_message: SYNC_LOCK })
     .eq("id", id)
     .eq("status", "generating")
-    .or(`error_message.is.null,error_message.neq.${SYNC_LOCK},updated_at.lt.${staleBefore}`)
+    .or(syncLockClaimFilter(staleBefore))
     .select("id");
   if (error) return false;
   return (data ?? []).length > 0;

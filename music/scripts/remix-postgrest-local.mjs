@@ -14,9 +14,20 @@ import { randomBytes } from "node:crypto";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const NET = "ccmusic-remix-net", PG = "ccmusic-remix-pg", REST = "ccmusic-remix-rest", PORT = 54399;
 const PG_IMAGE = "postgres:17-alpine";
-const REST_IMAGE = "postgrest/postgrest:v12.2.3";
-const REST_DIGEST = "sha256:729bf65c733b73f5b52777f0e4b853f22ed73aa67a22d38269d289779b0a8401";
+// 확인된 공식 이미지(태그 → digest). --postgrest v14.5 로 Lab과 같은 버전 선택(2026-11-21, Lab = PostgREST 14.5)
+const KNOWN_IMAGES = {
+  "v12.2.3": "sha256:729bf65c733b73f5b52777f0e4b853f22ed73aa67a22d38269d289779b0a8401",
+  "v14.5": "sha256:b574528fe109c8343c1247155734d03df8c34b462f342dca0ccc20244fc36ef9",
+};
 const args = process.argv.slice(2);
+const verIdx = args.indexOf("--postgrest");
+const REST_TAG = verIdx >= 0 ? args[verIdx + 1] : "v12.2.3";
+if (!KNOWN_IMAGES[REST_TAG]) { console.error(`[실측 실행기] 모르는 PostgREST 태그: ${REST_TAG} (허용: ${Object.keys(KNOWN_IMAGES).join(", ")})`); process.exit(2); }
+const REST_IMAGE = `postgrest/postgrest:${REST_TAG}`;
+const REST_DIGEST = KNOWN_IMAGES[REST_TAG];
+// --tests a.mjs,b.mjs (기본: 리믹스 실측). server-only를 불러오는 시험도 돌 수 있게 react-server 조건으로 실행
+const testsIdx = args.indexOf("--tests");
+const TEST_FILES = testsIdx >= 0 ? args[testsIdx + 1].split(",") : ["tests/integration/remixPostgrest.integration.mjs"];
 const keep = args.includes("--keep");
 const evIdx = args.indexOf("--evidence");
 const evidencePath = evIdx >= 0 ? resolve(args[evIdx + 1]) : null;
@@ -78,7 +89,7 @@ try {
 
   // 5) 실측
   const env = { ...process.env, PGIT_SECRETS: secretsPath, ...(evidencePath ? { PGIT_EVIDENCE: evidencePath } : {}) };
-  const r = spawnSync(process.execPath, ["--import", "tsx", "--test", "tests/integration/remixPostgrest.integration.mjs"], { cwd: ROOT, env, stdio: "inherit" });
+  const r = spawnSync(process.execPath, ["--conditions=react-server", "--import", "tsx", "--test", ...TEST_FILES], { cwd: ROOT, env, stdio: "inherit" });
   exitCode = r.status ?? 1;
   log(exitCode === 0 ? "실측 통과" : `실측 실패(종료 ${exitCode})`);
 } catch (e) {

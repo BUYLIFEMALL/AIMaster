@@ -894,3 +894,11 @@ alter table public.music_track_remix_variants
 - 운영 PostgREST 버전: 운영 DB 읽기가 권한 확인에서 막혀 미확인(우회 안 함). Lab 14.5가 갱신+or를 받아들이고 운영 기록도 그렇다는 점에서 운영도 12.2.3보다 새 버전으로 추정.
 - 정리: 업로드 파일 2개는 삭제. 임시 표 3개·저장소 정책 3개·빈 버킷 1개는 남음 — 삭제 SQL이 실행 전 확인 창 대기 시간(10분)을 두 번 넘겨 실행되지 않았고, 버킷은 SQL로 못 지우며(저장소 API 전용) Lab 서버 키가 이 PC에 없음. 주인님 확인 뒤 `drop_program`·정책 삭제 SQL 재실행, 버킷은 Lab 대시보드 Storage에서 삭제 요청.
 - 체크리스트 1단계 진행: [x] Lab 실측 7+갱신+or+버전 / [x] Lab 업로드 응답 모양 / [ ] record-info 곡별 prompt / [ ] 실제 Suno 파일 호스트 / [ ] 운영 실패 문구 표본(운영 읽기 권한 필요).
+
+## 3단계 호환 릴리스 — 구현·실측(배포 전) (2026-11-21, 주인님 「진행해」)
+- 공용 `music/lib/syncLock.ts`: 잡기 조건을 `syncLockClaimFilter`로 꺼내 `error_message.is.null,and(not like __rsync__:*, not like __rins__:*, or(neq __syncing__, updated_at.lt.만료))` — 옛 조건 「비었거나·__syncing__ 아님·만료」에서 새 표시만 빼고(만료돼도) 나머지는 같음. 다른 3개 표(곡·MR·미디어)에는 새 표시가 생기지 않으므로 결과 동일.
+- `music/lib/remixSync.ts` 자동 연장 갱신: `id` + `extend_hop_count`(조회값) + `status=generating` + (알면) `task_id` 조건 — 같은 갱신이 두 번 돌아도 한 번만 적용(멱등). `RemixForSync.task_id` 선택 칸, 웹훅 리믹스 조회에 `task_id` 추가.
+- 실측: Lab 주소 접근이 이 환경에서 막혀(DNS 실패, 우회 안 함) 로컬 Docker에 Lab과 같은 **공식 PostgREST v14.5**(digest `sha256:b574528f…`)를 띄워 실제 `claimSyncLock`을 옛 조건과 나란히 실행 — 11경우 중 다른 것은 `__rsync__:`·`__rins__:` 4경우(옛 잡음 → 새 안 잡음, 신규·만료 모두)뿐, 빈 값·다른 문구·`__foo`·밑줄 하나·`x__rins__` 접두 아님·`__syncing__` 신규/만료·완료/실패 행은 옛과 같음. 시험 `music/tests/integration/syncLockClaim.integration.mjs` 14/14, 증거 `music/docs/evidence/synclock-claim-v14.5-20261121.json`. 실행기에 `--postgrest v14.5`·`--tests` 선택 추가(기본은 12.2.3 그대로).
+- 자동 연장 조건: 서버 시험 `music/tests/server/remixSyncExtendIdempotent.test.mjs` 2개(조건 체인 확인).
+- 검사: music 403+20 종료 0, tsc 0, eslint 0, `npm run build` 통과. **배포 전** — 빌드 1회는 직전 재확인 뒤.
+- Lab 상태: Lab DB 도구 권한이 이후 거부되고 Lab 주소도 막혀, 1단계 임시 자원(표 3·정책 3·빈 버킷 1) 정리를 이 세션에서 못 함 — 주인님 SQL 실행·버킷 삭제 요청 유지.
