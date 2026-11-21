@@ -608,3 +608,47 @@
 - **개발 모드가 아닐 때 개발 출처 값**: 보지 않는다(넣지도 차단하지도 않음 — 운영 설정에 남은 개발 값으로 운영 적용이 멈추지 않게). 이 판단이 맞는지는 Master 확인 항목.
 - 0번 포트 출처 거절.
 - 시험: 루트 비움 3종·localhost 개발/비개발·잘못된 루트 35종×개발 2, 플랫폼 루프백 25종×2, 커스텀 도메인 15종×2, 개발 출처 변형 12종, **개발 외 우회 합성 회귀 13,440 조합**(개발 모드가 아니면 결과에 http·루프백·IP 출처 0), `isPublicDnsName` 단위.
+
+## 21. R4 선행 — 제안 거절 전이 설계(B2B-M3-R4-REJECT-DESIGN, 2026-11-21 — 설계 문서만)
+기준 `d0a5ace50`. 마이그레이션 파일·번호 예약·DB·화면 0. 구현은 번호 예약과 배정 뒤(격리 Docker).
+
+### 21-1. 지금 상태(읽기 근거)
+- 0106 상태값에 `rejected`가 있고 저장소 지우기 정책·정리 목록(`cleanup_list`)이 `rejected` 행 파일을 지울 수 있게 이미 열어 두었다. 그러나 `proposed → rejected`로 바꾸는 함수가 없다(표 쓰기 권한은 회원에게 없음 — 함수로만 전이).
+- 살아 있는 결과 번호 고유 색인은 `reserved·proposed·applied`만 — 거절되면 같은 결과 번호로 다시 제안할 수 있다.
+- 0107 commit은 제안 → 상품 → 슬롯 순서로 잠근 뒤 `pr.status = 'proposed'`를 다시 본다. 그래서 적용 중에 제안이 거절되면 commit은 `gone`(상품 변경 0)으로 끝난다. 다만 그때 이미 쓴 게시 객체는 `uncommitted` 고아가 된다(20-9 점검 ②).
+
+### 21-2. 함수 안: `public.mall_builder_photo_proposal_reject(p_id uuid)` → jsonb
+| 단계 | 내용 |
+|---|---|
+| 0 | `auth.uid()` 없으면 예외(0106 다른 함수와 같음). `p_id` null = `forbidden`. |
+| 1 | 제안 행 `for update`. 없음·`photo_proposal_row_ok` 거짓 = `forbidden`(존재 미노출). |
+| 2 | 권한(매 호출 `photo_proposal_actor`): **operator = 그 몰 상품의 모든 proposed 거절**. supplier = **자기가 만든(`created_by = auth.uid()`) supplier 제안의 철회만**(21-4 결정 1). 그 밖 `forbidden`. |
+| 3 | 상태: `rejected` = 멱등 `{ok, state:'rejected'}`. `reserved` = `not_proposed`(예약은 기존 `abandon`). `applied` = `applied`(되돌리기는 기존 `revert`). `abandoned·expired·reverted` = `not_proposed`. |
+| 4 | 슬롯: 0107 begin과 같이 만료 지난 `applying` 슬롯을 `expired`로 바꾼 뒤, 살아 있는 `applying` 슬롯이 있으면 **`busy`**(21-4 결정 2). 잠금 순서는 제안 → 슬롯(상품은 바꾸지 않으므로 잠그지 않음 — begin/commit/revert의 제안 먼저 순서와 충돌 없음). |
+| 5 | `status='rejected', decided_by=auth.uid(), decided_at=now()`. 반환 `{ok:true, state:'rejected'}`. 파일은 지우지 않는다(정리 목록 → 브라우저가 지우기 정책 아래 삭제, 기존 흐름). |
+- 권한: `revoke … from public, anon` + `grant execute … to authenticated`, `security definer set search_path = ''`(0106·0107과 같음).
+- 상품·사진·가격·승인 쓰기 0. 게시 버킷 접근 0.
+
+### 21-3. 격리 시험 항목(구현 단위, 격리 Docker — 0106·0107 위에)
+| 번호 | 조건 | 기대 |
+|---|---|---|
+| J1 | 운영사, proposed | rejected, decided_by·decided_at 기록, 상품 표 변화 0 |
+| J2 | 같은 호출 다시 | 멱등 rejected |
+| J3 | 공급사 본인 supplier 제안 | rejected(철회) |
+| J4 | 공급사가 운영사 제안·다른 공급사 제안·공급사가 바뀐 상품의 옛 제안 | forbidden, 행 불변 |
+| J5 | 권한 없는 회원·다른 몰 직원·거울 상품 | forbidden(존재 미노출) |
+| J6 | reserved / applied / abandoned·expired·reverted | not_proposed / applied / not_proposed |
+| J7 | 살아 있는 applying 슬롯 | busy, 행 불변 |
+| J8 | 만료된 applying 슬롯 | 슬롯 expired, 제안 rejected |
+| J9 | 거절 뒤 그 제안 apply_begin | not_proposed |
+| J10 | 거절 뒤 같은 결과 번호 다시 begin | 새 예약 가능(고유 색인) |
+| J11 | 거절 뒤 정리 목록·지우기 정책 | 경로 반환·삭제 허용(운영사·볼 수 있는 공급사), 볼 수 없는 회원 삭제 0 |
+| J12 | 동시성: 거절 ∥ apply_begin(두 세션) | 둘 중 하나만 성공(거절 먼저 = begin not_proposed / begin 먼저 = 거절 busy) |
+| J13 | 동시성: 거절 대기 중 commit 진행 | 잠금 순서상 교착 0, commit 성공이면 거절 결과 applied |
+| J14 | anon·authenticated의 표 직접 update | 권한 오류(함수로만 전이) |
+
+### 21-4. 결정 필요(구현 전)
+1. **공급사 철회 허용 여부** — 권장: 허용(자기 제안만, 같은 `rejected` 상태, `decided_by`로 누가 했는지 구분). 막으면 공급사는 잘못 올린 제안을 운영사가 처리할 때까지 못 지운다.
+2. **적용 중 거절** — 권장: `busy`(최대 5분 기다림). 대안은 거절을 우선하고 슬롯을 `expired`로 바꾸는 것인데, 진행 중 쓰기가 고아 객체로 남고 적용하던 사람에게 `gone`이 나간다.
+3. **거절 사유 저장** — 지금 표에 칸이 없다. 권장: 1차는 저장하지 않음(화면은 「거절됨」만). 공급사에게 이유를 보여 주려면 `decision_note text check (char_length ≤ 200)` 칸 추가가 필요하다(표 변경 — 별도 승인).
+4. **마이그레이션 번호** — 다음 빈 번호 예약은 Master(0106·0107과 같은 묶음으로 Lab에 함께 적용할지 포함).
