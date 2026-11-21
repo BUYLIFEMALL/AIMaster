@@ -11,7 +11,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createHash } from 'node:crypto';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getMemberAccount, markMemberAccountNeedsReconnect, updateMemberAccountToken } from '@/lib/memberIntegrations';
-import { db, getRecord, putRecord } from '@/litpage/server/db.ts';
+import { db, getRecord, lockRecords, putRecord, tx } from '@/litpage/server/db.ts';
 import { ApiError, type Ctx } from '@/litpage/server/api/handlers.ts';
 import { setReminderExternalHandler } from '@/litpage/server/reminders.ts';
 import { deliver, esc } from '@/litpage/server/mail.ts';
@@ -201,10 +201,16 @@ export const notifyPrefHandlers: Record<string, (ctx: Ctx, body: any) => unknown
   /** 저장({ reminder: ['email','kakao'] }) */
   awwSaveNotifyPrefs(ctx, body) {
     if (!ctx.userId) throw new ApiError('Unauthorized', 401);
-    const settings = getRecord<UserSettingsRecord>('user_settings', ctx.userId);
-    if (!settings) throw new ApiError('회원 설정을 찾지 못했습니다. 워크스페이스를 한 번 연 뒤 다시 시도해 주세요.', 400);
+    const userId = ctx.userId;
     const reminder = cleanChannels(body?.reminder);
-    putRecord('user_settings', { ...settings, version: (settings.version ?? 0) + 1, settings: { ...settings.settings, [NOTIFY_PREF_KEY]: reminder.join(',') } } as UserSettingsRecord);
+    // 2026-11-21 WS-PREFERENCE-WRITERS-LOCAL: user_settings 줄을 실제로 잡고(FOR UPDATE, 잡을 때 0행이면 지금처럼 400) 잠금 뒤 최신 값에 자기 키만 더한다
+    // — 다른 서버의 강의·캘린더·받은 업무·화면 편집이 바꾼 다른 키를 덮어쓰지 않게.
+    tx(() => {
+      const locked = lockRecords([{ table: 'user_settings', id: userId }]);
+      const settings = locked.has(`user_settings\u0000${userId}`) ? getRecord<UserSettingsRecord>('user_settings', userId) : undefined;
+      if (!settings) throw new ApiError('회원 설정을 찾지 못했습니다. 워크스페이스를 한 번 연 뒤 다시 시도해 주세요.', 400);
+      putRecord('user_settings', { ...settings, version: (settings.version ?? 0) + 1, settings: { ...settings.settings, [NOTIFY_PREF_KEY]: reminder.join(',') } } as UserSettingsRecord);
+    });
     return { reminder };
   },
 };
