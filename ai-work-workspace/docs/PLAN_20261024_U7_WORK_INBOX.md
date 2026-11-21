@@ -77,3 +77,90 @@ create policy work_inbox_delete_own on public.work_inbox for delete using (auth.
 ## 9. 주인님 결정 필요
 1. **공용 DB에 `public.work_inbox` 표 추가**(위 SQL) — 승인 여부
 2. 가져간 줄도 30일 뒤 받은편지함에서 지우는 방식(만든 페이지는 남음) — 추천안 그대로 갈지
+
+## 10. 받은 업무 「표에 넣기」 재시도 중복 방지 — 서버 전용 receipt 설계안 (2026-11-21, WS-INBOX-RECEIPT-DOC, Master `msg_9126a84d07bf`, [역할: workspace])
+
+> 상태: **설계안(읽기 기반)**. 코드·DDL 작성/실행·정책 확정·운영·빌드·배포 없음. 아래 「결정 필요」가 정해진 뒤 별도 승인으로 구현한다.
+> 적용 범위: **기본 표(`aww_work_inbox_db`)로 가는 새 가져오기만**, 같은 회원·같은 받은 업무 항목·같은 기본 표. 회원이 고른 표(`dbId`)·페이지·캘린더 가져오기와 기존 `markImported` 호출자는 그대로.
+
+### 10-1. 왜 필요한가
+- 행 추가(로컬 PG 거래)와 「가져감」 표시(`markImported`, Supabase `work_inbox`, 커밋 뒤 외부 호출)가 한 거래가 아니다.
+- 중복이 생기는 경우: 표시가 `error`를 돌려줌(지금은 확인하지 않아 200으로 넘어감) / 표시 중 예외 / 표시는 됐지만 응답 유실 / 같은 항목 동시 두 요청.
+- 채택하지 않은 근거: `block.format` 숨은 표식(편집자가 쓰고 복제·이동으로 퍼질 수 있음), `imported_ref` 단독 조기 차단(행 존재·권한·출처를 입증하지 못함), 기존 `applied_tx`(클라이언트 거래 재전송 방지용·id를 클라이언트가 정함·2일 정리·재허용 불가), `import_jobs`(큰 ZIP 작업 상태, 의미·정리 주기 다름).
+
+### 10-2. receipt 표(제안 구조 — 실행하지 않음)
+| 열 | 뜻 |
+|---|---|
+| `user_id` | 회원 |
+| `inbox_id` | 받은 업무 항목 id(Supabase `work_inbox.id`) |
+| `table_id` | 넣은 기본 표 블록 id |
+| `row_ids` | 그 거래에서 만든 행 블록 id 목록(JSON 글자) |
+| `created_time` | epoch **밀리초** |
+
+- 기본키 (`user_id`, `inbox_id`, `table_id`). 다른 로컬 표처럼 SQLite 문법으로 쓰면 `pg/translate.ts`가 바꾼다 — `created_time INTEGER`는 **`BIGINT`로 번역**된다(epoch ms는 32비트 정수를 넘으므로 BIGINT여야 함; translate.ts L8·L108 `INTEGER→BIGINT`).
+- 서버 전용: `records` 밖이라 편집 거래·복제(`TreeCopier`)·내보내기·검색에 나오지 않고, 회원 RPC로 읽거나 쓰는 경로를 만들지 않는다.
+
+### 10-3. 실제 잠금과 조건
+- **최초 생성**(이미 구현, `2fd9bb2b1`): 한 거래에서 `space`→`space_view`→`user_settings` FOR UPDATE(`lockRecords` 정렬). 이 거래에서 표·행·receipt를 함께 쓴다. 새 표 id라 receipt 충돌이 없다.
+- **기억된 표·동시 승자에 넣기**: 지금 `mergeCsv` 거래가 표 블록(`block`)→`collection`→보기들(`collection_view`) FOR UPDATE 후 `databaseOrThrow`·`spaceOrThrow`를 다시 확인한다(import.ts L1063~). receipt 판단은 이 잠금 안에서 한다 — 같은 표에 넣는 두 요청은 표 블록 잠금으로 줄을 선다.
+- **행 삭제·이동은 표 잠금을 공유하지 않는다**: 일반 편집 거래(`applyTransactions`)는 연산 대상 포인터만 잠근다(records.ts L268) — 행을 휴지통에 보내거나 다른 표로 옮기면 **그 행 블록**(과 이동 대상)만 잠기고 표 블록은 잠기지 않는다. 그래서 「receipt의 행이 살아 있다」를 표 잠금만으로 판단하면 그 사이 삭제와 경합한다.
+  - 대책: receipt를 먼저 읽어 `row_ids`를 얻고, **표 블록·컬렉션·보기·receipt 행 블록들을 한 번의 `lockRecords`로**(키 정렬 → 전역 순서 유지) 잠근 뒤 receipt를 다시 읽는다. 그사이 receipt가 바뀌었으면 409(되돌림, 다시 시도 안내). 행 삭제·이동 거래는 행 블록 하나만 잠그므로 교착이 없다.
+  - 이 잠금 뒤 판단: receipt가 있고 `row_ids` 중 하나라도 `alive`이고 `parent_id`가 그 표 컬렉션이면 **건너뜀**(행 추가·가져오기 횟수 차감 0) → 표시만 다시.
+- **`ON CONFLICT`는 직렬화를 대신하지 못한다**: 잠금 없이 두 거래가 모두 「receipt 없음」을 보면 둘 다 행을 넣고, `ON CONFLICT DO UPDATE`면 두 번째가 receipt를 덮어써 **행 중복이 그대로 남는다**. 그래서
+  - 새 receipt는 **그냥 INSERT**(충돌하면 거래 전체 실패·되돌림 → 마지막 방어선),
+  - 재허용 때는 **읽은 `row_ids`와 같을 때만 UPDATE**(비교 후 교체, 바뀐 줄 수 0이면 409),
+  - 직렬화의 근거는 어디까지나 표 블록·행 블록 FOR UPDATE다.
+
+### 10-4. 재허용 규칙
+- 다시 넣음: receipt의 행이 모두 **삭제(`alive=false`)** 되었거나 **다른 표로 이동**(`parent_id`가 그 표 컬렉션이 아님)된 것이 확인된 경우에만.
+- **정책 예외(안내만)**: 삭제 뒤 다시 넣은 다음 휴지통에서 옛 행을 **복원**하면 같은 항목 행이 둘이 될 수 있다 — 자동으로 막거나 지우지 않는다.
+- 같은 표 안 복제본: receipt에 없는 행이라 판단에 쓰지 않는다(원본만 지우면 다시 넣음).
+- 기본 표가 지워졌거나 다른 공간으로 옮겨져 새 기본 표가 생기면 `table_id`가 달라 새 receipt.
+
+### 10-5. 보존·정리(고정하지 않음 — 비교만)
+| 항목 | 원본 받은 업무(`work_inbox`) | receipt 후보 |
+|---|---|---|
+| 보존 | 생성 365일(`WORK_INBOX_RETENTION_DAYS`, 2026-11-11 보관 예외) | 원본보다 짧으면 원본이 남아 있는 동안 재시도 중복이 다시 가능 → 원본 이상 필요 |
+| 관리자·시험 계정 | `retention_exempt` 회원은 지우지 않음(`runWorkInboxRetention` exempt) | 같은 예외를 따라야 함(아니면 원본은 남고 receipt만 사라짐) |
+| 탈퇴 | 회원 정리 경로(account.ts 회원 삭제 구간: sessions·passwords 등) | 같은 목록에 추가 필요 |
+
+- 후보: (가) 원본 정리 기준(365일 + exempt)에 맞춰 같이 정리, (나) 원본 행이 이미 없어진 receipt만 정리(외부 조회 필요), (다) 고정 일수(예: 400일). **400일 고정은 보류.**
+
+### 10-6. 권한·비용·오류
+- 권한: 잠근 뒤 `databaseOrThrow`(편집 권한)·`spaceOrThrow`·기억된 표가 지금 공간의 `collection_view_page`인지 다시. 받은 업무 항목은 `loadRow`가 `user_id`로 거른다.
+- 비용: 가져오기 1회당 receipt 기본키 조회 1~2회·행 블록 잠금(보통 1개)·쓰기 1행. 정리 작업은 생성 시각 범위 삭제 1회. AI 호출 없음.
+- 오류: 잠금 뒤 receipt가 바뀜·비교 후 교체 실패 → 409(되돌림, 다시 시도). 기본키 충돌 → 거래 되돌림·409. 그 밖은 지금 오류 계약 그대로.
+
+### 10-7. 응답 계약(기본 경로만, 표시 실패는 200)
+| 경우 | 응답 |
+|---|---|
+| 새로 넣음·표시 성공 | 200 `{ pageId, url, recordMap, status: "imported", marked: true }` |
+| 새로 넣음·표시 실패(`error` 반환 또는 예외) | 200 `{ …, status: "imported", marked: false, notice: "표에 넣었습니다. 받은 업무의 「가져감」 표시는 저장하지 못했습니다. 다시 누르면 행을 더 넣지 않고 표시만 다시 합니다." }` — 중요 안내 |
+| 이미 넣은 항목 | 200 `{ …, status: "already_imported", marked: true 또는 false, notice: "이미 이 표에 넣은 항목입니다(새 행 없음)." }` |
+
+- 기존 선택 표·페이지·캘린더 응답과 기존 `markImported`는 바꾸지 않는다(기본 경로용 확인 버전만 새로). 화면(`InboxBoard`)에 notice를 띄우는 일은 별도.
+
+### 10-8. 구현·공용 변경 최소 경계(승인 대상)
+- `workInbox.ts`: 기본 경로 receipt 조회·판단·응답 상태, 표시 결과 확인.
+- 공용 `import.ts`: `mergeCsv` 거래 본문을 호출자 거래 안에서 동기로 부를 수 있게 나누고(만든 행 id 반환), `mergeCsv` RPC 계약·동작은 그대로 — **별도 승인**. receipt 표 생성 SQL — **새 DB 구조, 별도 승인**.
+- 정리 작업·탈퇴 정리 목록에 receipt 추가 — 보존 결정 뒤.
+
+### 10-9. 시험안
+1. 응답 유실: 같은 요청 두 번 → 행 1·차감 1·같은 pageId·두 번째 `already_imported`.
+2. 표시 `error` 반환·예외 주입 → 200 `marked:false`·행 1 → 다시 → `already_imported`·`marked:true`·행 1.
+3. 동시: 별도 연결이 표 블록을 쥔 채 receipt+행 커밋 → 대기 뒤 건너뜀.
+4. 삭제 경합: 별도 연결이 receipt 행 블록을 쥔 채 휴지통 처리 커밋 → 대기 뒤 재허용으로 넣음(행 1 새로).
+5. receipt 읽은 뒤·잠그기 전 다른 거래가 receipt 교체 → 409·0쓰기.
+6. 다른 표로 이동·삭제 뒤 재허용 / 같은 표 안 복제는 판단 불변 / 복원 시 두 행(정책 예외 확인).
+7. 행 추가 직후 실패 주입 → 행·receipt 모두 없음, 최초 생성 거래 실패 → receipt 없음.
+8. 기본키 충돌 강제 → 되돌림·409.
+9. 다른 회원·다른 표·선택 표·페이지·캘린더·`mergeCsv` RPC 기존 시험 불변.
+10. receipt가 편집 거래·복제·내보내기·검색에 나오지 않음, `created_time`이 BIGINT로 만들어짐.
+11. 정리: 결정된 기준·exempt·탈퇴만 지움.
+
+### 10-10. 결정 필요
+1. receipt 새 로컬 표(새 DB 구조) 승인.
+2. 보존 기준(가·나·다)과 `retention_exempt`·탈퇴 정리 포함.
+3. 재허용(삭제·이동 확인 시)과 복원 시 두 행 정책 예외 수용.
+4. 공용 `mergeCsv` 본문 분리(행 id 반환) 승인.
+5. 응답 `status`·`marked`·`notice` 문구, 화면 notice 표시 여부(별도 UI 작업).
