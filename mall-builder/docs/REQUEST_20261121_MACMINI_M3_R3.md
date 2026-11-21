@@ -11,12 +11,12 @@
 | `src/lib/mallPhotoApply.ts` | `a0271f6f67009c1e` |
 | `src/lib/mallPhotoApplyRoute.ts` | `ef3c4d623449beed` |
 | `src/lib/mallPhotoApplyAssemble.ts`(새) | `c3987799ac1e40ba` |
-| `tests/mallPhotoApplyAssemble.test.mjs`(새) | `2cdc0433271da249` |
+| `tests/mallPhotoApplyAssemble.test.mjs`(새) | `926adb51f0ca6d21` — **C3 보정 `0abe36a3a`**(Master task_f0fcef5199ee, 처음 판 `2cdc0433271da249`) |
 | `tests/mallPhotoApplyRoute.test.mjs` | `421e29e8e275c2a3` |
 
 - 실행(mall-builder 폴더): `node --test tests/mallPhotoApplyAssemble.test.mjs tests/mallPhotoApplyRoute.test.mjs tests/mallPhotoApply.test.mjs tests/mallPhotoApplyOrigins.test.mjs` + 기존 방식의 타입 검사(`npx tsc --noEmit` 등 — 설치가 필요하면 하지 말고 「미실행」으로 회신).
 - 기대
-  1. 새 시험 24개 전부 통과: C1~C16(응답 코드 + 몰·인증·제안·begin·서명·쓰기·fetch·commit 호출 수), 보조 C4b·C4c·C7b·C10b·C15b, `parseOriginList`·`isDevMode`, `expectedStoreId` 단위, 조립 소스 계약.
+  1. 새 시험 25개 전부 통과: C1~C16(C3은 Headers가 그대로 두는 값만, 새 C3b = 앞뒤 공백은 Headers가 정규화해 정상 처리·원문 공백은 판정 함수가 거절)(응답 코드 + 몰·인증·제안·begin·서명·쓰기·fetch·commit 호출 수), 보조 C4b·C4c·C7b·C10b·C15b, `parseOriginList`·`isDevMode`, `expectedStoreId` 단위, 조립 소스 계약.
   2. 기존 Route(수락판 64)·Apply(46)·Origins(수락판) 결과 유지. Route 시험은 소스 계약 정규식 1줄만 `await d.trustedOrigins()` 허용으로 바뀌었다.
 - 독립 반례(권장)
   - Origin이 없거나 정규형이 아니면 몰 행 select 0.
