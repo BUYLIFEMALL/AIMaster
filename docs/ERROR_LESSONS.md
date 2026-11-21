@@ -1,5 +1,13 @@
 # 작업 중요 지침 — 에러 해결 기록 · 점검 체크리스트
 
+
+## 2026-11-21 배포 키트 설치마법사가 운영 프로젝트(`threads`)에 연결돼 운영 Supabase 설정을 덮어씀 — 운영 로그인·예약 게시 중단 (`auto-threads-posting`, [역할: 미지정] `claude-win-20261120-analyzer-kits` 조치)
+- **증상**: 시험 계정 로그인 「이메일 또는 비밀번호가 올바르지 않습니다」. 운영 `auto-threads-posting.buylife.xyz`가 새로 만든 빈 Supabase를 봄(회원 계정 없음).
+- **원인**: 11-21 15:36~15:43 KST, Threads 배포 키트 패키지 설치마법사를 실행할 때 Vercel이 `buylife` 팀 계정으로 로그인돼 있었고, 마법사 ⑧단계가 같은 이름의 기존 운영 프로젝트 `threads`(prj_aOy3s9FqarLxLufrAuIxgu511FwM)에 연결 → 운영 env 8개(Supabase 주소·anon·publishable·secret·service_role, SITE_URL, CRON_SECRET) 덮어쓰기 + `NEXT_PUBLIC_STANDALONE_MODE`·`NEXT_PUBLIC_BRAND_NAME` 추가 + CLI 운영 배포 3회.
+- **조치(주인님 승인)**: ① Vercel 되돌리기 → v1.34 `dpl_9Tx3gh2dSfwhZWXYWhALz5f78PUx`(11-06), 운영 주소 연결 확인·`/login` 200, 빌드 0 ② env 원복: 공개 4개(URL·anon·publishable·SITE_URL)는 `threads/.env.local`·운영 Supabase 공개 키로 넣고 `env pull`로 일치 확인, service_role·CRON_SECRET은 `threads/.env.local` 값(AIMaster DB 200 확인)으로 민감 저장, 새 DB의 `SUPABASE_SECRET_KEY`와 키트 변수 2개 삭제(코드는 service_role로 자동 전환). 값은 파일→stdin으로만 넘기고 출력하지 않음.
+- **남은 것**: 되돌리기 상태라 다음 운영 배포는 자동 연결이 멈춰 있음(다음 배포 때 승격). AIMaster 새 형식 비밀 키(`SUPABASE_SECRET_KEY`)는 사본이 없어 비워 둠 — 필요하면 주인님이 Vercel에서 직접 추가. 키트 마법사 보완(아래) 미구현.
+- **다음부터 확인**: 배포 키트 마법사를 운영자 PC에서 돌리기 전 `vercel whoami`·팀을 확인하고, 다른 계정에 설치할 때는 먼저 Vercel 로그아웃. **마법사 ⑧단계는 `buylife` 팀이거나 이미 있는 프로젝트(운영 도메인이 붙은 프로젝트)에 연결하려 하면 멈춰야 한다**(지침 `docs/DISTRIBUTION_KIT_GUIDE.md` §2-2·§6-3에 반영 필요). Vercel CLI 자동 실행은 변수 삭제에 `--confirm-name <이름>`, `NEXT_PUBLIC_` 키 추가에 `--type config`를 요구함(없으면 조용히 실패 — 결과는 `env ls`로 확인). 민감 변수는 `env pull`로 값이 안 나와(가림 표시 11자) 대조 불가.
+
 ## 2026-11-20 임시 사본의 정션(node_modules 연결) 해제가 실패했는데 다음 삭제 명령이 실행됨 — 실제 node_modules가 지워질 뻔함 (`ai-influencer-studio` 변형 시험, [역할: sns])
 - **증상**: 저장소 밖 임시 사본에 `node_modules` 정션을 만들어 변형 시험을 한 뒤, `powershell -Command "Remove-Item <정션> -Force; (Test-Path …)" && rm -rf <임시 폴더>`로 정리했다. `Remove-Item`이 NullReferenceException으로 실패했는데, 마지막 `Test-Path`가 성공해 PowerShell 종료코드가 0이라 `&&` 뒤의 `rm -rf`가 **정션이 남은 채로** 실행됐다.
 - **결과**: 이번에는 피해 없음 — Git Bash의 `rm -rf`는 정션을 링크로 보고 링크만 지웠다. 확인: `npm ls --depth=0` 종료코드 0, `tsc` 통과, 전체 시험 393/393, `find node_modules -newer <직전 파일>`로 바뀐 폴더 0개. 하지만 다른 삭제 도구(예: `Remove-Item -Recurse`, 탐색기)였다면 연결 너머의 실제 `node_modules`가 지워질 수 있었다.

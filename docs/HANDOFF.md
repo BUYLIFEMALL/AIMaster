@@ -1,6 +1,13 @@
 # 작업 인수인계 현황판 (HANDOFF.md)
 
 
+
+## 2026-11-21 🚨→✅ [역할: 미지정] Claude Code(윈도우) · 세션 `claude-win-20261120-analyzer-kits` — Threads 포스팅 자동화 운영 사고 복구(키트 마법사가 운영 프로젝트에 배포)
+- 주인님 신고(시험 계정 로그인 실패) → 원인: 15:36~15:43 Threads 배포 키트 마법사가 운영 Vercel 프로젝트 `threads`에 연결돼 운영 Supabase 설정을 새 DB로 덮어쓰고 배포. 상세 `docs/ERROR_LESSONS.md` 2026-11-21 맨 위.
+- 조치(주인님 승인): v1.34(`dpl_9Tx3gh2dSfwhZWXYWhALz5f78PUx`)로 되돌리기 + 운영 env 원복(공개 4개 일치 확인, 비밀 2개 `.env.local` 값, 잘못된 3개 삭제). 비용 0(빌드 없음). Master 보고 `msg_0f669036f5bd`.
+- 남은 일: ① 다음 운영 배포 때 「운영으로 승격」 필요(되돌리기 상태) ② 키트 마법사가 `buylife` 팀·기존 프로젝트에 연결되지 않게 막는 수정 ③ 주인님 실제 로그인 확인 ④ 다른 계정 키트 설치는 Vercel 로그아웃 후 그 계정으로.
+- 운영 주소: https://auto-threads-posting.buylife.xyz
+
 ## 2026-11-20 ✅ [역할: 미지정] Claude Code(윈도우) · 세션 `claude-win-20261120-analyzer-kits` — 분석 프로그램 3종 다른 계정 이식용 배포 키트(미배포 대기)
 - 주인님 지시: 이미지·음악·영상 분석 프로그램을 「배포키트 형태로 다른 계정에 이식할 수 있게」, 「aimaster 관련 정보와 내용은 싹 빼」「api키 정보, 연동값도 싹 빼」「원래 이름으로」. 결과물 `D:PDSAIMater_KIT` — `Style_DNA_Analyzer_Kit_v1.01.zip`(`02e71f021`)·`Audio_Analyzer_Kit_v1.01.zip`(`ba067a05f`)·`Shorts_Viral_Studio_Kit_v1.01.zip`(`d60453f18`).
 - 새 공용 도구 `scripts/kit-debrand.mjs` + `make_lecture_kit.py` 연결(`kit.json` `"debrand": true`일 때만 — 기존 키트 영향 없음). 상세 `docs/DISTRIBUTION_KIT_GUIDE.md` §8·§10.
