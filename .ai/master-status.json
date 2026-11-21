@@ -4,15 +4,26 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "WS-PREFERENCE-WRITERS-LOCAL",
+      "parent_task_id": "WS-PREFERENCE-WRITERS-ANALYSIS",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-QA-01",
+      "status": "queued",
+      "delivery": "preference_writers_local_sent",
+      "title": "Workspace 환경설정 세 쓰기 경로 직렬화",
+      "next": "세 저장 함수만 실제 행 잠금/재읽기/자기 키 병합. 부수 효과는 커밋 뒤 유지. 별도 PG 회귀와 Mac 검수. 고정 v1.65·운영 별도.",
+      "evidence": "msg_b20856cbb92c / aiModelPrefs.ts / externalNotify.ts / searchPrefs.ts / msg_2d1e8a1deb9f"
+    },
+    {
       "task_id": "WS-PREFERENCE-WRITERS-ANALYSIS",
       "parent_task_id": "WS-SAVE-SETTING-ANALYSIS",
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-MASTER-01",
-      "status": "queued",
-      "delivery": "preference_writers_read_sent",
+      "status": "done",
+      "delivery": "preference_writers_read_analysis_accepted",
       "title": "Workspace 환경설정 쓰기 경합 경계 조사",
-      "next": "AI 모델·알림·검색 설정의 실제 호출 순서·원자 병합을 읽기 분석. 첫 접속 초기화와 보존 정리는 영향 대조만. 구현 별도.",
-      "evidence": "978c3a272 / WS-SAVE-SETTING-ANALYSIS / msg_08be2f1192b9"
+      "next": "기존 동기 tx+실제 user_settings 잠금과 재읽기 방식 채택. AI 모델·알림·검색만, 현재 부수 효과와 권한 유지.",
+      "evidence": "978c3a272 / WS-SAVE-SETTING-ANALYSIS / msg_08be2f1192b9 / msg_b20856cbb92c"
     },
     {
       "task_id": "WS-INBOX-RETRY-DESIGN",
