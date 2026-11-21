@@ -284,10 +284,29 @@ TEAMS_EOF
     if [ "$PICK" = "0" ]; then VERCEL_ASK=1; else VERCEL_SCOPE=$(printf "%s\n" "$TEAMS" | sed -n "${PICK}p" | cut -d' ' -f1); fi
   fi
 fi
+# 같은 이름 프로젝트가 이미 있으면 그 프로젝트(운영 중인 사이트일 수 있음)에 연결돼 설정을 덮어쓰고 그 위에 배포된다
+# (2026-11-21 운영 사고: 사이트 이름 「threads」 → 운영 프로젝트 threads 에 연결). 처음 설치면 겹치지 않는 이름을 다시 받는다.
+if [ "$UPDATE_MODE" != "1" ] && [ ! -f "$PROGRAM_DIR/.vercel/project.json" ]; then
+  while :; do
+    if [ -n "$VERCEL_SCOPE" ]; then npx --yes vercel@latest project inspect "$PROJECT" --scope "$VERCEL_SCOPE" >/dev/null 2>&1 || break
+    else npx --yes vercel@latest project inspect "$PROJECT" >/dev/null 2>&1 || break; fi
+    warn "Vercel에 이미 「$PROJECT」 프로젝트가 있습니다. 그대로 연결하면 그 사이트(운영 중인 사이트일 수 있음)의 설정을 덮어쓰고 그 위에 배포됩니다."
+    while :; do PROJECT=$(ask "겹치지 않는 새 사이트 이름을 입력하세요 — 영문 소문자·숫자·-" "my-$SHORT-$((RANDOM % 900 + 100))"); printf "%s" "$PROJECT" | grep -Eq '^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$' && break; done
+    env_set VERCEL_PROJECT_NAME "$PROJECT"
+    env_set NEXT_PUBLIC_SITE_URL "https://$PROJECT.vercel.app"
+  done
+fi
 if [ -n "$VERCEL_ASK" ]; then say "  영어 질문이 나옵니다: Set up → Enter, Which scope → 화살표로 개인 계정 선택 후 Enter, Link to existing → n, 이름 → Enter"; LINK_ARGS=(link --project "$PROJECT")
 elif [ -n "$VERCEL_SCOPE" ]; then LINK_ARGS=(link --yes --project "$PROJECT" --scope "$VERCEL_SCOPE")
 else LINK_ARGS=(link --yes --project "$PROJECT"); fi
 npx --yes vercel@latest "${LINK_ARGS[@]}" || { warn "Vercel 프로젝트 연결 실패. 6단계 이름을 바꾸려면 .kit-progress 파일을 지우고 다시 실행하세요."; pause_exit 1; }
+# 연결된 프로젝트가 이번 사이트 이름과 다르면(다른 곳에서 복사된 .vercel, 연결 화면에서 다른 프로젝트 선택 등) 배포하지 않고 멈춘다(2026-11-21 사고).
+LINKED_NAME=$(node -e 'try{console.log(require(process.argv[1]).projectName||"")}catch{console.log("")}' "$PROGRAM_DIR/.vercel/project.json")
+if [ -n "$LINKED_NAME" ] && [ "$LINKED_NAME" != "$PROJECT" ]; then
+  warn "이 폴더는 Vercel 프로젝트 「$LINKED_NAME」에 연결돼 있는데 이번 사이트 이름은 「$PROJECT」입니다. 다른 사이트를 덮어쓰지 않도록 배포하지 않고 멈춥니다."
+  warn "키트 압축을 새 빈 폴더에 다시 풀어 처음부터 실행하세요(이 폴더의 .vercel 폴더가 원인입니다)."
+  pause_exit 1
+fi
 # 폴더가 GitHub 저장소 안이면 Vercel이 그 저장소를 자동 연결해 엉뚱한 코드가 배포될 수 있다(2026-10-19 리허설) → 연결 해제
 npx --yes vercel@latest git disconnect --yes >/dev/null 2>&1 || true
 push_env() { local v; v=$(env_get "$1"); [ -n "$v" ] || return 0; printf "%s" "$v" | npx --yes vercel@latest env add "$1" production --force >/dev/null 2>&1; ok "환경변수 $1"; }

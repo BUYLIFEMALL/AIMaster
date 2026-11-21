@@ -345,6 +345,25 @@ def main():
     os.makedirs(stage)
     for program, kit in kits:
         copy_program(program, kit, stage, args.version)
+    # 독립 모드 고정(2026-11-21 Threads 운영 사고): kit.json "forceStandalone": true 면 압축본 deployment.ts 의 스위치를 true 로 고정한다.
+    # Vercel 환경변수 NEXT_PUBLIC_STANDALONE_MODE 가 빠지거나 빌드에 안 들어가도 운영 사이트로 이동·운영 판정이 켜지지 않게(원본은 그대로).
+    for program, kit in kits:
+        if not kit.get("forceStandalone"):
+            continue
+        targets = [os.path.join(stage, program, *rel) for rel in (("src", "lib", "deployment.ts"), ("lib", "deployment.ts"))]
+        target = next((t for t in targets if os.path.exists(t)), None)
+        if not target:
+            shutil.rmtree(stage)
+            sys.exit(f"[실패] {program}: forceStandalone 인데 deployment.ts 를 찾지 못했습니다(펼친 폴더 삭제).")
+        with io.open(target, encoding="utf-8") as f:
+            src = f.read()
+        fixed, n = re.subn(r"^export const IS_STANDALONE = .*$", "export const IS_STANDALONE = true; // 배포판: 항상 독립 운영(포장 때 고정)", src, count=1, flags=re.M)
+        if n != 1:
+            shutil.rmtree(stage)
+            sys.exit(f"[실패] {program}: deployment.ts 에서 IS_STANDALONE 줄을 찾지 못했습니다(펼친 폴더 삭제).")
+        with io.open(target, "w", encoding="utf-8", newline="") as f:
+            f.write(fixed)
+        print(f"   독립 모드 고정: {program}/{os.path.relpath(target, os.path.join(stage, program))}")
     io.open(os.path.join(stage, "00_START_HERE.md"), "w", encoding="utf-8", newline="\n").write(start_here(args.name, kits, args.version))
 
     problems = scan_secrets(stage)

@@ -33,5 +33,6 @@
   "schema": {
     "mode": "static"
   },
-  "extraEnv": []
+  "extraEnv": [],
+  "forceStandalone": true
 }

@@ -325,12 +325,34 @@ if (-not (Test-Path -LiteralPath (Join-Path $ProgramDir ".vercel\project.json"))
     if ([int]$pick -eq 0) { $vercelAsk = $true } else { $vercelScope = $teams[[int]$pick - 1].slug }
   }
 }
+# 같은 이름 프로젝트가 이미 있으면 그 프로젝트(운영 중인 사이트일 수 있음)에 연결돼 설정을 덮어쓰고 그 위에 배포된다
+# (2026-11-21 운영 사고: 사이트 이름 「threads」 → 운영 프로젝트 threads 에 연결). 처음 설치면 겹치지 않는 이름을 다시 받는다.
+if (-not $UpdateMode -and -not (Test-Path -LiteralPath (Join-Path $ProgramDir ".vercel\project.json"))) {
+  while ($true) {
+    if ($vercelScope) { Native { npx --yes vercel@latest project inspect $project --scope $vercelScope *> $null } } else { Native { npx --yes vercel@latest project inspect $project *> $null } }
+    if ($LASTEXITCODE -ne 0) { break }
+    Warn "Vercel에 이미 「$project」 프로젝트가 있습니다. 그대로 연결하면 그 사이트(운영 중인 사이트일 수 있음)의 설정을 덮어쓰고 그 위에 배포됩니다."
+    do { $project = Ask "겹치지 않는 새 사이트 이름을 입력하세요 — 영문 소문자·숫자·-" "my-$($KitInfo.shortName)-$(Get-Random -Minimum 100 -Maximum 999)" }
+    until ($project -match "^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$")
+    EnvSet "VERCEL_PROJECT_NAME" $project
+    EnvSet "NEXT_PUBLIC_SITE_URL" "https://$project.vercel.app"
+    foreach ($item in $KitInfo.extraEnv) { if ($item.from -eq "siteUrl") { EnvSet $item.name "https://$project.vercel.app" } }
+  }
+}
 if ($vercelAsk) {
   Say "  영어 질문이 나옵니다: Set up → Enter, Which scope → 화살표로 개인 계정 선택 후 Enter, Link to existing → n, 이름 → Enter"
   Native { npx --yes vercel@latest link --project $project }
 } elseif ($vercelScope) { Native { npx --yes vercel@latest link --yes --project $project --scope $vercelScope } }
 else { Native { npx --yes vercel@latest link --yes --project $project } }
 if ($LASTEXITCODE -ne 0) { Warn "Vercel 프로젝트 연결 실패. 6단계 이름을 바꾸려면 .kit-progress 파일을 지우고 다시 실행하세요."; Read-Host "  Enter" | Out-Null; exit 1 }
+# 연결된 프로젝트가 이번 사이트 이름과 다르면(다른 곳에서 복사된 .vercel, 연결 화면에서 다른 프로젝트 선택 등) 배포하지 않고 멈춘다(2026-11-21 사고).
+$linkedName = $null
+try { $linkedName = (Get-Content -LiteralPath (Join-Path $ProgramDir ".vercel\project.json") -Raw | ConvertFrom-Json).projectName } catch {}
+if ($linkedName -and $linkedName -ne $project) {
+  Warn "이 폴더는 Vercel 프로젝트 「$linkedName」에 연결돼 있는데 이번 사이트 이름은 「$project」입니다. 다른 사이트를 덮어쓰지 않도록 배포하지 않고 멈춥니다."
+  Warn "키트 압축을 새 빈 폴더에 다시 풀어 처음부터 실행하세요(이 폴더의 .vercel 폴더가 원인입니다)."
+  Read-Host "  Enter" | Out-Null; exit 1
+}
 # 폴더가 GitHub 저장소 안이면 Vercel이 그 저장소를 자동 연결해 엉뚱한 코드가 배포될 수 있다(2026-10-19 리허설) → 연결 해제
 Native { npx --yes vercel@latest git disconnect --yes *> $null }
 # PowerShell 파이프(`$v | npx …`)는 콘솔이 UTF-8이면 값 앞에 BOM·끝에 줄바꿈을 붙이고, vercel env add 는 끝 줄바꿈만 지워
