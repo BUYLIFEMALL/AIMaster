@@ -4,6 +4,17 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "WS-PREFERENCE-WRITERS-ANALYSIS",
+      "parent_task_id": "WS-SAVE-SETTING-ANALYSIS",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "queued",
+      "delivery": "preference_writers_read_sent",
+      "title": "Workspace 환경설정 쓰기 경합 경계 조사",
+      "next": "AI 모델·알림·검색 설정의 실제 호출 순서·원자 병합을 읽기 분석. 첫 접속 초기화와 보존 정리는 영향 대조만. 구현 별도.",
+      "evidence": "978c3a272 / WS-SAVE-SETTING-ANALYSIS / msg_08be2f1192b9"
+    },
+    {
       "task_id": "WS-INBOX-RETRY-DESIGN",
       "parent_task_id": "WS-INBOX-FIRST-CREATE-LOCAL",
       "owner": "CC-WORKSPACE-01",
@@ -11,8 +22,8 @@
       "status": "done",
       "delivery": "inbox_retry_receipt_design_document_accepted",
       "title": "Workspace 받은 업무 저장 후 재시도 중복 완화 설계",
-      "next": "6b1c94534 U7 §10 설계 문서 완료. 별도 구현 결정: 서버 전용 신규 DB 표, 보존·탈퇴·예외, 복원 예외, 공용 병합·응답/UI. 점유 해제 요청. DDL/운영 대기.",
-      "evidence": "msg_b7f282e598b2 / f549296f7 / workInbox.ts:192,254 / msg_00e559b5185d / msg_9aaeedfd2910 / msg_5e783d0cfd80 / msg_05e925d0fa8e / CC-WORKSPACE-01 receipt 읽기 설계 / msg_9126a84d07bf / msg_57927315a8e6 / 6b1c94534 / ff0e8a892 / msg_e2ee600dba01"
+      "next": "6b1c94534 U7 §10 문서 완료·978c3a272 점유 해제 확인. 신규 DB 표·보존/복원·공용 병합/응답/UI 구현은 별도 결정.",
+      "evidence": "msg_b7f282e598b2 / f549296f7 / workInbox.ts:192,254 / msg_00e559b5185d / msg_9aaeedfd2910 / msg_5e783d0cfd80 / msg_05e925d0fa8e / CC-WORKSPACE-01 receipt 읽기 설계 / msg_9126a84d07bf / msg_57927315a8e6 / 6b1c94534 / ff0e8a892 / msg_e2ee600dba01 / 978c3a272"
     },
     {
       "task_id": "WS-INBOX-FIRST-CREATE-LOCAL",
