@@ -11,7 +11,7 @@ import { newId } from '#shared/ids.ts';
 import type { BlockRecord, SpaceRecord, UserSettingsRecord } from '#shared/records.ts';
 import { toPlainText } from '#shared/richtext.ts';
 import { DEFAULT_RETENTION_DAYS, purgeRetentionDays, trashRetentionDays } from '#shared/retention.ts';
-import { atStartup, db, getRecord, putRecord } from './db.ts';
+import { afterCommit, atStartup, db, getRecord, lockRecords, putRecord, tx } from './db.ts';
 import { childBlocks } from './tree.ts';
 import { onCommit, recordRole } from './records.ts';
 import { realtime } from './realtime.ts';
@@ -144,14 +144,27 @@ export function expireSupportAccess(now = Date.now()): number {
     audit('workspace_data_access_consent_revoked', { spaceId: s.id, actorId: null, targetId: s.id, data: { automatic: true } });
     n++;
   }
-  for (const r of db.prepare(`SELECT data FROM records WHERE tbl = 'user_settings' AND json_true(data, '$.settings.support_access')`).all() as { data: string }[]) {
-    const us = JSON.parse(r.data) as UserSettingsRecord;
-    const since = Number((us.settings as any)?.support_access_granted_time ?? 0);
-    if (!since || since > cutoff) continue;
-    const saved = saveRecord('user_settings', { ...us, settings: { ...(us.settings ?? {}), support_access: false, support_access_granted_time: null } } as any);
-    realtime.notifyUser(us.id, { type: 'records', records: [{ table: 'user_settings', id: us.id, version: saved.version, value: saved, role: recordRole('user_settings', saved, us.id) }] });
-    auditAccount('revoked_support_access', us.id, { data: { automatic: true } });
-    n++;
+  // 2026-11-21 WS-SUPPORT-ACCESS-EXPIRY-LOCAL: 처음 조회는 후보 id만. 줄마다 한 거래에서 그 user_settings 줄을 실제로 잡고(FOR UPDATE)
+  // 잠근 뒤 최신 값을 다시 읽어, 여전히 켜져 있고 기한이 지났을 때만 두 키를 끈다 — 그사이 저장된 다른 키·재동의·이미 해제·삭제를 덮어쓰지 않게.
+  // 알림·감사는 그 줄이 실제로 커밋된 뒤에만. 실패하면 그 줄만 되돌리고 예외는 지금처럼 위로(작업 재시도) — 다시 돌려도 재확인으로 중복 없음.
+  for (const r of db.prepare(`SELECT id FROM records WHERE tbl = 'user_settings' AND json_true(data, '$.settings.support_access') ORDER BY id`).all() as { id: string }[]) {
+    const id = r.id;
+    const turnedOff = tx(() => {
+      const locked = lockRecords([{ table: 'user_settings', id }]);
+      if (!locked.has(`user_settings\u0000${id}`)) return false; // 그사이 삭제됨
+      const us = getRecord<UserSettingsRecord>('user_settings', id);
+      if (!us || !(us.settings as any)?.support_access) return false; // 그사이 회원이 끔
+      const since = Number((us.settings as any)?.support_access_granted_time ?? 0);
+      if (!since || since > cutoff) return false; // 기한 전이거나 그사이 다시 동의함
+      const saved = { ...us, version: (us.version ?? 0) + 1, settings: { ...(us.settings ?? {}), support_access: false, support_access_granted_time: null } } as UserSettingsRecord;
+      putRecord('user_settings', saved);
+      afterCommit(() => {
+        realtime.notifyUser(id, { type: 'records', records: [{ table: 'user_settings', id, version: saved.version, value: saved, role: recordRole('user_settings', saved, id) }] });
+        auditAccount('revoked_support_access', id, { data: { automatic: true } });
+      });
+      return true;
+    });
+    if (turnedOff) n++;
   }
   return n;
 }
