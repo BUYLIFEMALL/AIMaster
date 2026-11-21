@@ -298,7 +298,7 @@ export interface BlockContext extends InlineContext {
   /** image src rewrite (archive-relative images) */
   resolveImage?: (src: string) => string | null;
   /** a paragraph that is only a link to another imported page → that page block (ZIP import) */
-  resolvePageLink?: (href: string) => Spec | null;
+  resolvePageLink?: (href: string, label?: string) => Spec | null;
 }
 
 function parseLines(lines: Line[], ctx: BlockContext): Spec[] {
@@ -544,9 +544,10 @@ function parseLines(lines: Line[], ctx: BlockContext): Spec[] {
       continue;
     }
     const joined = para.join('\n');
-    const onlyLink = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(joined.trim());
+    // 주소 안의 짝 맞는 괄호 한 겹 허용(노션 파일 이름 「…(DB) <id>.csv」)
+    const onlyLink = /^\[([^\]]+)\]\(((?:[^()]|\([^()]*\))+)\)$/.exec(joined.trim());
     if (onlyLink && ctx.resolvePageLink) {
-      const pageSpec = ctx.resolvePageLink(onlyLink[2]);
+      const pageSpec = ctx.resolvePageLink(onlyLink[2], onlyLink[1]);
       if (pageSpec) {
         out.push(pageSpec);
         continue;

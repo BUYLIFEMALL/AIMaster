@@ -255,6 +255,154 @@ interface ZipCtx {
   uid: string;
   spaceId: string;
   storedImages: Map<string, string>;
+  /** 폴더 없이 한 층에 펼쳐진 노션 내보내기(ExportBlock)일 때만 — 링크·속성 줄로 계층과 표 행을 되살린다 */
+  flat?: FlatNotion;
+}
+
+interface FlatNotion {
+  /** 표 데이터 파일(…_all.csv가 있으면 그것) → 행 번호 → 그 행의 문서 */
+  rowPages: Map<string, Map<number, string>>;
+  /** 어느 표 행의 문서로 배정된 파일(링크로 다른 자리에 끼워 넣지 않음) */
+  reserved: Set<string>;
+}
+
+/** 노션 페이지 파일 이름의 끝: 「 <32자리 id>」(+「_all」) */
+const NOTION_ID_NAME = /\s[0-9a-f]{32}(?:_all)?\.[^./]+$/i;
+
+/** 파일 이름 제목 + 퍼센트 인코딩된 이름(노션 첨부 「!%EB%B0%9C….xlsx」)은 풀어서 */
+function zipTitle(name: string): string {
+  const t = titleFromFileName(name);
+  if (!/%[0-9a-f]{2}/i.test(t)) return t;
+  try {
+    return decodeURIComponent(t).trim() || t;
+  } catch {
+    return t;
+  }
+}
+
+/** 링크 글자에서 Markdown 강조 표시만 뺀 제목 */
+function linkLabel(label: string | undefined): string | undefined {
+  const t = (label ?? '').replace(/\*\*|__|`/g, '').trim();
+  return t || undefined;
+}
+
+/** 노션 행 문서 머리: 「# 제목」 + 「속성: 값」 줄들 — 속성 줄을 뺀 본문도 돌려준다 */
+function notionRowHead(text: string): { title?: string; props: [string, string][]; body: string } {
+  const lines = text.split(/\r?\n/);
+  let i = 0;
+  while (i < lines.length && !lines[i].trim()) i++;
+  const m = /^#\s+(.+?)\s*$/.exec(lines[i] ?? '');
+  if (!m) return { props: [], body: text };
+  const title = m[1];
+  i++;
+  while (i < lines.length && !lines[i].trim()) i++;
+  const props: [string, string][] = [];
+  for (; i < lines.length; i++) {
+    const p = /^([^:\n]{1,40}):\s(.*)$/.exec(lines[i]);
+    if (!p) break;
+    props.push([p[1].trim(), p[2].trim()]);
+  }
+  return { title, props, body: `# ${title}\n\n${lines.slice(i).join('\n')}` };
+}
+
+/** 표 행 제목 → 그 행 문서의 제목 후보(노션은 제목이 빈 행의 문서를 「제목 없음」·「Untitled」로 낸다) */
+function rowTitleKeys(cell: string | undefined): string[] {
+  const t = (cell ?? '').trim();
+  return t ? [t] : ['제목 없음', 'Untitled'];
+}
+
+/** 표 파일 → 실제 데이터 파일(노션은 보기 기준 「x.csv」와 전체 행 「x_all.csv」를 함께 낸다) */
+function csvDataPath(path: string, entries: Map<string, unknown>): string {
+  const all = path.replace(/\.csv$/i, '_all.csv');
+  return !/_all\.csv$/i.test(path) && entries.has(all) ? all : path;
+}
+
+/**
+ * 노션 내보내기 CSV → 표(한 층짜리 노션 내보내기에서만; 기존 CSV 가져오기 결과는 그대로 — 강의 플랜 A9).
+ * 한국어 날짜 「2025년 5월 30일[ 오후 7:30 …]」는 날짜 칸으로(시각·범위 끝은 지금 표 날짜 형식처럼 날짜만),
+ * 여러 행이 같은 값을 쉼표로 나눠 쓰는 열은 노션 다중 선택으로.
+ */
+function notionCsvToDb(name: string, text: string) {
+  const rows = parseCsv(text).map((r) => r.map((c) => {
+    const m = /^\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일(?:\s.*)?$/.exec(c);
+    return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : c;
+  }));
+  const types: Record<number, PropertyType | 'skip'> = {};
+  const width = Math.max(0, ...rows.map((r) => r.length));
+  for (let ci = 1; ci < width; ci++) {
+    const vals = rows.slice(1).map((r) => (r[ci] ?? '').trim()).filter(Boolean);
+    if (!vals.some((v) => v.includes(','))) continue;
+    const parts = vals.map((v) => v.split(',').map((p) => p.trim()));
+    if (parts.some((ps) => ps.some((p) => !p || p.length > 30))) continue;
+    const seen = new Map<string, number>();
+    for (const ps of parts) for (const p of new Set(ps)) seen.set(p, (seen.get(p) ?? 0) + 1);
+    if (seen.size <= 50 && [...seen.values()].some((n) => n >= 2)) types[ci] = 'multi_select';
+  }
+  return rowsToDb(name, rows, types);
+}
+
+/** 페이지 파일 본문에서 나가는 링크 주소 */
+function pageHrefs(path: string, text: string): string[] {
+  if (/\.(md|markdown)$/i.test(path)) return [...text.matchAll(/\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g)].map((m) => m[1]);
+  if (/\.html?$/i.test(path)) return [...text.matchAll(/href="([^"]+)"/gi)].map((m) => m[1]);
+  return [];
+}
+
+/**
+ * 한 층짜리 노션 내보내기 판정과 표 행 배정.
+ * 행 문서는 제목이 같고, 문서 머리의 「속성: 값」이 그 행의 CSV 칸과 하나도 어긋나지 않는 것 중 가장 많이 맞는 것에 붙인다.
+ */
+function planFlatNotion(entries: Map<string, AssetEntry>): FlatNotion | undefined {
+  const names = [...entries.keys()];
+  const pages = names.filter((k) => PAGE_EXT.test(k));
+  if (pages.length < 2 || names.some((k) => k.includes('/'))) return undefined;
+  if (pages.filter((k) => NOTION_ID_NAME.test(k)).length * 2 <= pages.length) return undefined;
+  const heads = new Map<string, { title: string; props: [string, string][] }>();
+  const byTitle = new Map<string, string[]>();
+  for (const k of pages.filter((p) => /\.(md|markdown|html?)$/i.test(p)).sort()) {
+    const h = /\.html?$/i.test(k) ? { title: undefined, props: [] as [string, string][] } : notionRowHead(decodeText(entries.get(k)!.data));
+    const title = h.title ?? zipTitle(k);
+    heads.set(k, { title, props: h.props });
+    byTitle.set(title, [...(byTitle.get(title) ?? []), k]);
+  }
+  const reserved = new Set<string>();
+  const rowPages = new Map<string, Map<number, string>>();
+  // 원래 표(전체 행 「_all」 파일이 있는 것)가 행 문서를 먼저 받는다 — 같은 행을 보여 주는 다른 보기 표에 붙지 않게
+  const isAll = (k: string) => (/_all\.csv$/i.test(k) ? 0 : 1);
+  const sources = [...new Set(pages.filter((k) => /\.csv$/i.test(k)).map((k) => csvDataPath(k, entries)))].sort((a, b) => isAll(a) - isAll(b) || (a < b ? -1 : a > b ? 1 : 0));
+  for (const src of sources) {
+    const raw = parseCsv(decodeText(entries.get(src)!.data));
+    const header = (raw[0] ?? []).map((h) => h.trim());
+    const assign = new Map<number, string>();
+    raw.slice(1).forEach((r, i) => {
+      let best: string | undefined;
+      let bestScore = -1;
+      for (const c of rowTitleKeys(r[0]).flatMap((t) => byTitle.get(t) ?? [])) {
+        if (reserved.has(c)) continue;
+        let score = 0;
+        let ok = true;
+        for (const [k, v] of heads.get(c)!.props) {
+          const ci = header.indexOf(k);
+          if (ci < 0) continue;
+          if ((r[ci] ?? '').trim() === v) score++;
+          else {
+            ok = false;
+            break;
+          }
+        }
+        if (ok && score > bestScore) {
+          best = c;
+          bestScore = score;
+        }
+      }
+      if (best) {
+        assign.set(i, best);
+        reserved.add(best);
+      }
+    });
+    rowPages.set(src, assign);
+  }
+  return { rowPages, reserved };
 }
 
 function dirOf(path: string) {
@@ -280,7 +428,7 @@ function resolveRel(fromDir: string, href: string): string | null {
   return out.join('/');
 }
 
-function zipPageSpec(path: string, z: ZipCtx): Spec {
+function zipPageSpec(path: string, z: ZipCtx, label?: string): Spec {
   z.consumed.add(path);
   const entry = z.entries.get(path)!;
   const dir = dirOf(path);
@@ -300,9 +448,12 @@ function zipPageSpec(path: string, z: ZipCtx): Spec {
       if (!z.storedImages.has(p)) z.storedImages.set(p, storeFile(p.split('/').pop()!, e.data, z.uid, z.spaceId, mimeFor(p)).url);
       return z.storedImages.get(p)!;
     },
-    resolvePageLink: (href: string) => {
+    resolvePageLink: (href: string, text?: string) => {
       const p = resolveRel(dir, href);
       if (!p || !z.entries.has(p) || !PAGE_EXT.test(p) || z.consumed.has(p)) return null;
+      // 한 층짜리 노션 내보내기: 링크가 놓인 자리가 곧 노션에서의 하위 페이지·표 자리
+      // 첨부 링크 글자는 파일 이름 그대로(「발주 목록.xlsx」) — 확장자는 뗀다
+      if (z.flat) return z.flat.reserved.has(p) ? null : zipPageSpec(p, z, linkLabel(text)?.replace(/\.(csv|tsv|xlsx|docx|pdf|md|markdown|txt|html?)$/i, ''));
       // only sub-pages (inside this page's folder) are embedded where the link appears
       if (!p.startsWith(childDir)) return null;
       return zipPageSpec(p, z);
@@ -315,7 +466,21 @@ function zipPageSpec(path: string, z: ZipCtx): Spec {
   };
   const text = decodeText(entry.data);
   let spec: Spec;
-  if (/\.csv$/i.test(path)) {
+  if (/\.csv$/i.test(path) && z.flat) {
+    const dataPath = csvDataPath(path, z.entries);
+    z.consumed.add(dataPath);
+    const db = notionCsvToDb(label ?? zipTitle(path), decodeText(z.entries.get(dataPath)!.data));
+    const assign = z.flat.rowPages.get(dataPath);
+    db.rows.forEach((row, i) => {
+      const m = assign?.get(i);
+      if (!m || z.consumed.has(m)) return;
+      z.consumed.add(m);
+      const src = decodeText(z.entries.get(m)!.data);
+      // 속성 줄은 행의 칸에 이미 있으므로 본문에서 뺀다
+      row.children = pageFromText(m, /\.(md|markdown)$/i.test(m) ? notionRowHead(src).body : src, ctx).children ?? [];
+    });
+    spec = { type: 'collection_view_page', db, id };
+  } else if (/\.csv$/i.test(path)) {
     const db = csvToDb(titleFromFileName(path), text);
     // row pages exported next to the CSV ("<db>/<row title> <id>.md") become row content
     for (const row of db.rows) {
@@ -330,8 +495,18 @@ function zipPageSpec(path: string, z: ZipCtx): Spec {
     }
     spec = { type: 'collection_view_page', db, id };
   } else {
-    spec = /\.(docx|pdf|xlsx)$/i.test(path) ? pageFromFile(path, entry.data, z.uid, z.spaceId, ctx) : pageFromText(path, text, ctx);
+    const isFile = /\.(docx|pdf|xlsx)$/i.test(path);
+    try {
+      spec = isFile ? pageFromFile(path, entry.data, z.uid, z.spaceId, ctx) : pageFromText(path, text, ctx);
+    } catch (e) {
+      // 한 층짜리 노션 내보내기의 첨부(예: 옛 .xls·암호 걸린 엑셀)는 그 자리에 안내만 두고 나머지는 계속 가져온다
+      if (!z.flat || !isFile) throw e;
+      const name = label ?? zipTitle(path);
+      spec = { type: 'page', text: name, children: [{ type: 'text', text: `노션 첨부 파일 「${name}」은 표로 바꾸지 못했습니다(${String((e as Error).message).split(': ').pop()}). 원본 파일은 노션에서 내려받아 주세요.` }] };
+    }
     spec.id = id;
+    // 첨부 엑셀 등이 표가 될 때: 노션에 보이던 이름(링크 글자, 없으면 풀어 쓴 파일 이름)
+    if (z.flat && spec.db) spec.db.name = label ?? zipTitle(path);
   }
   // sub-pages not linked from the content are appended (they remain child pages)
   if (spec.type === 'page') {
@@ -372,6 +547,8 @@ function zipSpecs(buf: Buffer, uid: string, spaceId: string, zipName: string, as
   }
   const z: ZipCtx = { entries: new Map(entries.map((e) => [e.name, e])), usedAssets, ids: new Map(), consumed: new Set(), uid, spaceId, storedImages: new Map() };
   for (const k of z.entries.keys()) if (PAGE_EXT.test(k)) z.ids.set(k, newId());
+  z.flat = planFlatNotion(z.entries);
+  if (z.flat) return flatNotionSpecs(z);
   const specs: Spec[] = [];
   const roots = [...z.entries.keys()].filter((k) => PAGE_EXT.test(k) && dirOf(k) === '').sort();
   const preferAll = new Set(roots.filter((k) => /_all\.csv$/i.test(k)).map((k) => k.replace(/_all\.csv$/i, '.csv')));
@@ -389,6 +566,48 @@ function zipSpecs(buf: Buffer, uid: string, spaceId: string, zipName: string, as
     specs.push({ type: 'page', text: titleFromFileName(folder), children });
   }
   if (!specs.length) throw new ApiError(`No Markdown, HTML or CSV files found in ${zipName}`, 400);
+  return specs;
+}
+
+/** 이름이 「짝을 못 찾은 문서」 묶음 페이지 */
+export const FLAT_UNMATCHED_TITLE = '짝을 못 찾은 문서';
+
+/**
+ * 한 층짜리 노션 내보내기: 다른 페이지가 링크하지 않는 페이지만 맨 위로 두고(링크된 페이지는 링크 자리에 들어감),
+ * 표 행 제목과 같은데 어느 행에도 맞지 않은 문서는 「짝을 못 찾은 문서」 한 페이지에 모은다.
+ */
+function flatNotionSpecs(z: ZipCtx): Spec[] {
+  const flat = z.flat!;
+  const pages = [...z.entries.keys()].filter((k) => PAGE_EXT.test(k)).sort();
+  const linked = new Set<string>();
+  for (const k of pages) {
+    for (const href of pageHrefs(k, decodeText(z.entries.get(k)!.data))) {
+      const p = resolveRel('', href);
+      if (!p || p === k || !z.entries.has(p) || !PAGE_EXT.test(p)) continue;
+      linked.add(p);
+      if (/\.csv$/i.test(p)) linked.add(csvDataPath(p, z.entries));
+    }
+  }
+  const rowTitles = new Set<string>();
+  for (const src of flat.rowPages.keys()) for (const r of parseCsv(decodeText(z.entries.get(src)!.data)).slice(1)) for (const t of rowTitleKeys(r[0])) rowTitles.add(t);
+  const preferAll = new Set(pages.filter((k) => /_all\.csv$/i.test(k)).map((k) => k.replace(/_all\.csv$/i, '.csv')));
+  const unmatched: string[] = [];
+  const specs: Spec[] = [];
+  for (const k of pages) {
+    if (linked.has(k) || flat.reserved.has(k) || preferAll.has(k) || z.consumed.has(k)) continue;
+    const title = /\.(md|markdown)$/i.test(k) ? notionRowHead(decodeText(z.entries.get(k)!.data)).title ?? zipTitle(k) : zipTitle(k);
+    if (/\.(md|markdown|html?)$/i.test(k) && rowTitles.has(title)) unmatched.push(k);
+    else specs.push(zipPageSpec(k, z));
+  }
+  // 링크가 서로 돌아 맨 위가 없던 페이지 등 아직 안 들어간 것(행 문서는 제 표가 들어갈 때 이미 소비됨)
+  for (const k of pages) {
+    if (z.consumed.has(k) || flat.reserved.has(k) || unmatched.includes(k)) continue;
+    if (/\.csv$/i.test(k) && z.consumed.has(csvDataPath(k, z.entries))) continue;
+    if (preferAll.has(k) && z.consumed.has(k.replace(/\.csv$/i, '_all.csv'))) continue;
+    specs.push(zipPageSpec(k, z));
+  }
+  const left = [...unmatched, ...[...flat.reserved].filter((k) => !z.consumed.has(k)).sort()].filter((k) => !z.consumed.has(k));
+  if (left.length) specs.push({ type: 'page', text: FLAT_UNMATCHED_TITLE, children: left.map((k) => zipPageSpec(k, z)) });
   return specs;
 }
 

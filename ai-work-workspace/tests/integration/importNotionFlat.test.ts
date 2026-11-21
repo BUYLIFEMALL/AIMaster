@@ -1,0 +1,223 @@
+// 한 층짜리 노션 내보내기(ExportBlock, 폴더 없이 모든 파일이 맨 위) 가져오기 — WS-NOTION-FLAT-EXPORT-IMPORT.
+// 주인님 지시(2026-11-22): 「원래 노션에서 보여지던 그대로 다시 가져왔을 때 구현되어야 돼」.
+// 노션에서 보이던 모양: 맨 위 페이지 → 링크 자리에 하위 페이지·표 → 표의 각 행 안에 그 행 문서 본문.
+// 로컬 Postgres 전용 fixture(AWW_LOCAL_ADMIN_URL·AWW_LOCAL_APP_URL)로만 실행한다.
+import { beforeAll, describe, expect, it } from 'vitest';
+import { setupLocalDb } from '../setup-local-db.mjs';
+
+process.env.AWW_DATABASE_URL = await setupLocalDb({ reset: true });
+
+let runtime: typeof import('../../src/server/runtime');
+let db: typeof import('../../src/litpage/server/db.ts');
+let files: typeof import('../../src/litpage/server/content/files.ts');
+let zip: typeof import('../../src/litpage/server/content/zip.ts');
+
+const kim = { id: '77777777-7777-4777-8777-777777777777', email: 'flat-kim@example.com', name: '김' };
+let spaceId = '';
+
+beforeAll(async () => {
+  runtime = await import('../../src/server/runtime');
+  db = await import('../../src/litpage/server/db.ts');
+  files = await import('../../src/litpage/server/content/files.ts');
+  zip = await import('../../src/litpage/server/content/zip.ts');
+  await runtime.runRpc('loadAccountData', {}, kim);
+  const r = await runtime.runRpc('createWorkspace', { name: '노션 평면 시험' }, kim);
+  expect(r.status).toBe(200);
+  spaceId = (r.body as any).spaceId ?? (r.body as any).space?.id ?? (r.body as any).id;
+  expect(spaceId).toBeTruthy();
+});
+
+const id = (n: number) => String(n).padStart(2, '0').repeat(16);
+const enc = (s: string) => encodeURIComponent(s);
+type E = { name: string; data: string };
+
+const ROOT = `🎓Academy ${id(1)}.md`;
+const SCHED = `🎓드림팀 강의 행사일정 ${id(2)}.md`;
+const CSV = `🎓드림팀 강의 행사일정 ${id(3)}.csv`;
+const CSV_ALL = `🎓드림팀 강의 행사일정 ${id(3)}_all.csv`;
+const DBCSV = `🎓일정(DB) ${id(4)}.csv`;
+const PCT = `${enc('발주 목록')}.csv`; // 노션 첨부처럼 이름 자체가 퍼센트 인코딩된 파일
+// 같은 행을 보여 주는 다른 보기 표(_all 없음) — 이름 순서상 원래 표보다 앞
+const VIEW = `가보기 ${id(12)}.csv`;
+
+/** ExportBlock 모양 표본(모두 맨 위, 이름 끝에 노션 id) */
+const flatExport = (): E[] => [
+  {
+    name: ROOT,
+    data: [
+      '# 🎓Academy', '', '# 바이라이프', '',
+      `[**🎓드림팀** 강의|행사일정](${enc(SCHED)})`, '',
+      `[🎓일정(DB)](${enc(DBCSV)})`, '',
+      '---', '', '# 상품정보', '',
+      `[발주 목록.csv](${enc(PCT)})`, '',
+      `[가보기](${enc(VIEW)})`, '',
+    ].join('\n'),
+  },
+  { name: SCHED, data: `# 🎓드림팀 강의|행사일정\n\n[🎓드림팀 강의|행사일정](${enc(CSV)})\n` },
+  // 보기 기준 파일은 일부 행만, _all 파일이 전체 행
+  { name: CSV, data: '﻿속성,날짜,완료\n특강A,2025년 5월 1일,No\n' },
+  { name: CSV_ALL, data: '﻿속성,날짜,완료,분류\n특강A,2025년 5월 1일,No,"온라인, 특강"\n(휴강),2025년 5월 30일,No,\n(휴강),2025년 6월 6일,No,온라인\n짝없음,2025년 7월 1일 오후 7:30 (GMT+9),No,"특강, 블로그"\n,2025년 9월 1일,No,\n' },
+  { name: VIEW, data: '속성,날짜,완료\n특강A,2025년 5월 1일,No\n(휴강),2025년 5월 30일,No\n,2025년 9월 1일,No\n' },
+  { name: `제목 없음 ${id(13)}.md`, data: '# 제목 없음\n\n날짜: 2025년 9월 1일\n완료: No\n\n빈 제목 행 본문\n' },
+  { name: DBCSV, data: '이름,메모\n준비물,노트북\n' },
+  { name: PCT, data: '품목,수량\n사과,3\n' },
+  { name: `특강A ${id(6)}.md`, data: '# 특강A\n\n날짜: 2025년 5월 1일\n완료: No\n\n특강 본문\n' },
+  // 같은 제목 「(휴강)」 두 개 — 날짜로 갈린다(파일 이름 순서와 행 순서를 일부러 엇갈리게)
+  { name: `(휴강) ${id(7)}.md`, data: '# (휴강)\n\n날짜: 2025년 6월 6일\n완료: No\n\n6월 휴강 사유\n' },
+  { name: `(휴강) ${id(8)}.md`, data: '# (휴강)\n\n날짜: 2025년 5월 30일\n완료: No\n\n5월 휴강 사유\n' },
+  // 표 행 제목과 같지만 어느 행과도 날짜가 맞지 않는 문서
+  { name: `(휴강) ${id(9)}.md`, data: '# (휴강)\n\n날짜: 2025년 8월 8일\n완료: No\n\n어긋난 휴강\n' },
+  { name: `준비물 ${id(10)}.md`, data: '# 준비물\n\n메모: 노트북\n\n충전기도 챙기기\n' },
+  { name: `Loose ${id(11)}.md`, data: '# Loose\n\n따로 있는 문서\n' },
+];
+
+const importZip = async (entries: E[]) => {
+  const data = zip.writeZip(entries);
+  const up = db.withRequestCache(() => files.storeFile('flat.zip', data, kim.id, spaceId, 'application/zip'));
+  return runtime.runRpc('importFiles', { spaceId, parent: { kind: 'private' }, files: [{ name: 'flat.zip', url: up.url }] }, kim);
+};
+
+type N = { type: string; title?: string; text?: string; collection?: { name: string; types: Record<string, string>; rows: { title: string; props: Record<string, string>; body: string[] }[] }; children?: N[] };
+
+function treeOf(body: any): N[] {
+  const table = (t: string) => Object.fromEntries(Object.entries(body.recordMap?.[t] ?? {}).map(([k, v]: [string, any]) => [k, v?.value?.value ?? v?.value ?? v]));
+  const blocks = table('block') as Record<string, any>;
+  const cols = table('collection') as Record<string, any>;
+  const plain = (rt: any) => (rt ?? []).map((d: any) => d[0]).join('');
+  const node = (bid: string): N => {
+    const b = blocks[bid];
+    const out: N = { type: b?.type ?? 'missing' };
+    if (b?.type === 'page') out.title = plain(b.properties?.title);
+    else if (b?.properties?.title) out.text = plain(b.properties.title);
+    if (b?.collection_id) {
+      const c = cols[b.collection_id];
+      const names = Object.fromEntries(Object.entries(c?.schema ?? {}).map(([pid, p]: [string, any]) => [pid, p.name]));
+      const rows = Object.values(blocks).filter((r: any) => r.parent_table === 'collection' && r.parent_id === b.collection_id);
+      out.collection = {
+        name: plain(c?.name),
+        types: Object.fromEntries(Object.values(c?.schema ?? {}).map((p: any) => [p.name, p.type])),
+        rows: rows.map((r: any) => ({
+          title: plain(r.properties?.title),
+          props: Object.fromEntries(Object.entries(r.properties ?? {}).filter(([pid]) => pid !== 'title').map(([pid, v]) => [names[pid], JSON.stringify(v)])),
+          body: (r.content ?? []).map((cid: string) => plain(blocks[cid]?.properties?.title)),
+        })),
+      };
+    }
+    if (b?.content?.length && b.type !== 'collection_view_page') out.children = b.content.map(node);
+    return out;
+  };
+  return (body.pageIds as string[]).map(node);
+}
+
+const find = (nodes: N[], pred: (n: N) => boolean): N | undefined => {
+  for (const n of nodes) {
+    if (pred(n)) return n;
+    const hit = find(n.children ?? [], pred);
+    if (hit) return hit;
+  }
+  return undefined;
+};
+
+describe('한 층짜리 노션 내보내기 → 노션에서 보이던 모양', () => {
+  let roots: N[] = [];
+  beforeAll(async () => {
+    const r = await importZip(flatExport());
+    expect(r.status).toBe(200);
+    roots = treeOf(r.body);
+  });
+
+  it('맨 위에는 노션의 맨 위 페이지·따로 있는 문서·짝을 못 찾은 문서 묶음만', () => {
+    expect(roots.map((n) => n.title ?? n.collection?.name).sort()).toEqual(['Loose', '짝을 못 찾은 문서', '🎓Academy'].sort());
+    // 행 문서가 맨 위에 낱개 페이지로 나오지 않는다
+    expect(roots.some((n) => n.title === '(휴강)' || n.title === '특강A')).toBe(false);
+  });
+
+  it('맨 위 페이지 안에 링크 자리 순서대로 하위 페이지·표가 들어간다', () => {
+    const root = roots.find((n) => n.title === '🎓Academy')!;
+    const kinds = (root.children ?? []).map((c) => c.type === 'page' ? `page:${c.title}` : c.collection ? `db:${c.collection.name}` : c.type);
+    expect(kinds).toEqual(['header', 'page:🎓드림팀 강의|행사일정', 'db:🎓일정(DB)', 'divider', 'header', 'db:발주 목록', 'db:가보기']);
+  });
+
+  it('하위 페이지 안의 표는 전체 행(_all) + 링크 글자 제목, 행마다 그 행 문서 본문', () => {
+    const sched = find(roots, (n) => n.title === '🎓드림팀 강의|행사일정')!;
+    const table = sched.children!.find((c) => c.collection)!.collection!;
+    expect(table.name).toBe('🎓드림팀 강의|행사일정');
+    const rows = table.rows.map((r) => `${r.title}|${r.props['날짜']}|${r.body.join('/')}`).sort();
+    expect(rows).toHaveLength(5);
+    expect(rows.find((x) => x.startsWith('특강A'))).toMatch(/\|특강 본문$/);
+    expect(rows.filter((x) => x.startsWith('(휴강)')).map((x) => x.replace(/\|.*\|/, '|'))).toEqual(['(휴강)|5월 휴강 사유', '(휴강)|6월 휴강 사유'].sort());
+    // 5월 30일 행에는 5월 문서, 6월 6일 행에는 6월 문서
+    for (const r of table.rows.filter((x) => x.title === '(휴강)')) {
+      const may30 = /2025-05-30|5월 30일/.test(r.props['날짜']);
+      expect(r.body.join('')).toBe(may30 ? '5월 휴강 사유' : '6월 휴강 사유');
+    }
+    // 속성 줄(「날짜: …」)은 본문으로 들어오지 않는다
+    expect(table.rows.flatMap((r) => r.body).some((t) => /^(날짜|완료):/.test(t))).toBe(false);
+    expect(table.rows.find((r) => r.title === '짝없음')!.body).toEqual([]);
+  });
+
+  it('노션 표 속성 모양: 한국어 날짜는 날짜 칸, 쉼표로 나눈 값은 다중 선택', () => {
+    const sched = find(roots, (n) => n.title === '🎓드림팀 강의|행사일정')!;
+    const table = sched.children!.find((c) => c.collection)!.collection!;
+    expect(table.types).toMatchObject({ 속성: 'title', 날짜: 'date', 완료: 'checkbox', 분류: 'multi_select' });
+    const may1 = table.rows.find((r) => r.title === '특강A')!;
+    expect(may1.props['날짜']).toContain('2025-05-01');
+    expect(may1.props['분류']).toMatch(/온라인/);
+    expect(may1.props['분류']).toMatch(/특강/);
+    // 시각이 붙은 날짜도 날짜로 들어간다
+    expect(table.rows.find((r) => r.title === '짝없음')!.props['날짜']).toContain('2025-07-01');
+  });
+
+  it('제목이 빈 행은 「제목 없음」 문서와 짝지어지고 맨 위로 나오지 않는다', () => {
+    const sched = find(roots, (n) => n.title === '🎓드림팀 강의|행사일정')!;
+    const table = sched.children!.find((c) => c.collection)!.collection!;
+    expect(table.rows.find((r) => r.title === '')!.body).toEqual(['빈 제목 행 본문']);
+    expect(roots.some((n) => n.title === '제목 없음')).toBe(false);
+  });
+
+  it('다른 보기 표가 이름 순서상 앞이어도 행 문서는 원래 표(_all)에 붙는다', () => {
+    const view = find(roots, (n) => n.collection?.name === '가보기')!.collection!;
+    expect(view.rows).toHaveLength(3);
+    expect(view.rows.every((r) => r.body.length === 0)).toBe(true);
+  });
+
+  it('맨 위 페이지가 링크한 다른 표에도 행 문서가 붙는다', () => {
+    const dbt = find(roots, (n) => n.collection?.name === '🎓일정(DB)')!.collection!;
+    expect(dbt.rows.map((r) => `${r.title}|${r.body.join('/')}`)).toEqual(['준비물|충전기도 챙기기']);
+  });
+
+  it('퍼센트 인코딩된 파일 이름은 풀어서 보인다', () => {
+    expect(find(roots, (n) => n.collection?.name === '발주 목록')).toBeTruthy();
+    expect(JSON.stringify(roots)).not.toMatch(/%EB/);
+  });
+
+  it('어느 행과도 속성이 맞지 않는 문서는 「짝을 못 찾은 문서」 안에 본문 그대로', () => {
+    const box = roots.find((n) => n.title === '짝을 못 찾은 문서')!;
+    expect(box.children!.map((c) => c.title)).toEqual(['(휴강)']);
+    expect(JSON.stringify(box.children![0].children)).toContain('어긋난 휴강');
+  });
+});
+
+describe('판정 경계', () => {
+  it('노션 id가 없는 한 층 ZIP은 예전 방식(링크된 표를 페이지 안으로 끌어오지 않음)', async () => {
+    const r = await importZip([
+      { name: 'Notes.md', data: '# Notes\n\n[표](Tasks.csv)\n' },
+      { name: 'Tasks.csv', data: 'Name,Due\nAlpha,2026-01-02\n' },
+    ]);
+    expect(r.status).toBe(200);
+    const roots = treeOf(r.body);
+    expect(roots.map((n) => n.title ?? n.collection?.name).sort()).toEqual(['Notes', 'Tasks']);
+  });
+
+  it('주소에 괄호가 든 한 줄 링크도 하위 표로 들어간다(폴더형에서도 링크로 인식)', async () => {
+    const H = id(20);
+    const r = await importZip([
+      { name: `Top ${H}.md`, data: `# Top\n\n[일정(DB)](${enc(`Top ${H}`)}/${enc(`일정(DB) ${id(21)}.csv`)})\n` },
+      { name: `Top ${H}/일정(DB) ${id(21)}.csv`, data: '이름\n가\n' },
+    ]);
+    expect(r.status).toBe(200);
+    const roots = treeOf(r.body);
+    expect(roots).toHaveLength(1);
+    expect(roots[0].children?.[0]?.collection?.name).toBe('일정(DB)');
+  });
+});
