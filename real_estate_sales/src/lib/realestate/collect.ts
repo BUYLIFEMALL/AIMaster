@@ -22,6 +22,7 @@ import { sendTelegramMessage } from "@/lib/telegram/client";
 import { sendAlimtalk } from "@/lib/solapi/client";
 import { ensureListingAnalysis } from "@/lib/actions/analysis";
 import { formatDealPrice } from "@/lib/format";
+import { buildTradeDigest, type TradeDigestItem } from "./tradeDigest";
 
 // 실거래 수집 → AI 분석 → 텔레그램 발송의 핵심 로직. cron 기반 예약 조회
 // (api/collect/dispatch)와 사용자가 직접 누르는 수동 "지금 조회하기"
@@ -373,6 +374,9 @@ export async function notifyUserForListings(
     .maybeSingle();
   const autoAnalyze = pref?.auto_analyze_on_notify ?? true;
   let trends: Record<string, DistrictVolume> = {};
+  // 2026-11-21: 거래마다 따로 보내지 않고 문구를 모았다가 회차·지역당 한 번 보낸다(tradeDigest.ts)
+  const items: (TradeDigestItem & { listingId: string })[] = [];
+  let saleTrendSgg: string | null = null;
 
   for (const listingId of listingIds) {
     try {
@@ -393,6 +397,9 @@ export async function notifyUserForListings(
       let message = isSale
         ? `🏠 새 실거래 발견\n\n${sggNm} ${listing.stdg_nm ?? "-"} ${listing.bldg_nm ?? "-"}\n${areaLine}\n거래금액 ${priceEok}억${rank ? `\n${rank}` : ""}${volumeLine(trends[listing.sgg_cd])}`
         : `🏠 새 ${listing.deal_type} 거래 발견\n\n${sggNm} ${listing.stdg_nm ?? "-"} ${listing.bldg_nm ?? "-"}\n${areaLine}\n${formatDealPrice(listing.deal_type, listing.price_amount, listing.monthly_rent)}`;
+      if (isSale) saleTrendSgg ??= listing.sgg_cd;
+      const shortArea = listing.property_type === DETACHED ? `${listing.exclusive_area ?? "-"}m²` : `${listing.exclusive_area ?? "-"}m² ${listing.floor ?? "-"}층`;
+      let summary = `${listing.stdg_nm ?? "-"} ${listing.bldg_nm ?? "-"} · ${shortArea} · ${isSale ? `매매 ${priceEok}억` : formatDealPrice(listing.deal_type, listing.price_amount, listing.monthly_rent)}${rank ? ` · ${rank}` : ""}`;
 
       // 텔레그램으로 알리기 전에, 이 사용자의 등록 키/선호 모델로 AI 투자 분석까지
       // 미리 돌려서 결과를 같이 전달한다 (이미 분석돼 있으면 재호출하지 않음).
@@ -412,52 +419,58 @@ export async function notifyUserForListings(
         if (analysis) {
           message += `\n\n🤖 AI 투자 분석\n투자 매력도 ${analysis.investment_score ?? "-"}점 · 저평가지수 ${analysis.undervaluation_index ?? "-"} · 1년 상승예측률 ${analysis.predicted_growth_pct ?? "-"}%`;
           if (analysis.rationale) message += `\n${analysis.rationale}`;
+          if (analysis.investment_score != null) summary += ` · 🤖${analysis.investment_score}점`;
         }
       } catch (err) {
         console.error(`AI 분석 실패 (user ${userId}):`, err);
       }
 
-      let sentAny = false;
-
-      if (hasTelegram) {
-        try {
-          await sendTelegramMessage({
-            botToken: telegramLink!.bot_token!,
-            chatId: telegramLink!.chat_id!,
-            text: message,
-          });
-          sentAny = true;
-        } catch (err) {
-          console.error(`텔레그램 알림 실패 (user ${userId}):`, err);
-        }
-      }
-
-      if (hasAlimtalk) {
-        try {
-          await sendAlimtalk(solapiAccount!, profile!.phone!, {
-            templateId: kakaoTemplate!.template_id!,
-            variables: { 내용: message },
-          });
-          sentAny = true;
-        } catch (err) {
-          console.error(`카카오 알림톡 알림 실패 (user ${userId}):`, err);
-        }
-      }
-
-      // 이미 분석까지 끝나 "analyzed"로 바뀌어 있을 수 있어, "new" 상태일 때만
-      // "notified"로 올린다 (analyzed 상태를 덮어써서 되돌리지 않도록). 채널 중 하나라도
-      // 성공했을 때만 notified로 표시한다(전부 실패하면 다음 회차에 다시 시도됨).
-      if (sentAny) {
-        await supabase
-          .from("real_estate_user_matches")
-          .update({ status: "notified" })
-          .eq("user_id", userId)
-          .eq("listing_id", listingId)
-          .eq("status", "new");
-      }
+      items.push({ listingId, full: message, summary });
     } catch (err) {
       console.error(`실거래 알림 처리 실패 (user ${userId}):`, err);
     }
+  }
+
+  if (items.length === 0) return;
+  const message = buildTradeDigest(sggNm, items, saleTrendSgg ? volumeLine(trends[saleTrendSgg]) : "");
+  let sentAny = false;
+
+  if (hasTelegram) {
+    try {
+      await sendTelegramMessage({
+        botToken: telegramLink!.bot_token!,
+        chatId: telegramLink!.chat_id!,
+        text: message,
+      });
+      sentAny = true;
+    } catch (err) {
+      console.error(`텔레그램 알림 실패 (user ${userId}):`, err);
+    }
+  }
+
+  if (hasAlimtalk) {
+    try {
+      await sendAlimtalk(solapiAccount!, profile!.phone!, {
+        templateId: kakaoTemplate!.template_id!,
+        variables: { 내용: message },
+      });
+      sentAny = true;
+    } catch (err) {
+      console.error(`카카오 알림톡 알림 실패 (user ${userId}):`, err);
+    }
+  }
+
+  // 이미 분석까지 끝나 "analyzed"로 바뀌어 있을 수 있어, "new" 상태일 때만
+  // "notified"로 올린다 (analyzed 상태를 덮어써서 되돌리지 않도록). 채널 중 하나라도
+  // 성공했을 때만 notified로 표시한다(전부 실패하면 다음 회차에 다시 시도됨).
+  // 묶음 문구의 「외 N건」도 건수로 알렸으므로 묶음에 든 건은 모두 표시한다.
+  if (sentAny) {
+    await supabase
+      .from("real_estate_user_matches")
+      .update({ status: "notified" })
+      .eq("user_id", userId)
+      .in("listing_id", items.map((it) => it.listingId))
+      .eq("status", "new");
   }
 }
 
