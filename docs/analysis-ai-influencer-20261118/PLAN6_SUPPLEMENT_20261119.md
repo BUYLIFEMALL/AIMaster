@@ -415,6 +415,27 @@
 
 **한계를 미리 적는다**: 합성이 브라우저에서 돌므로 **창이 열려 있어야** 한다. 「자동화까지」(R6)를 창이 닫힌 상태에서도 하려면 회원 PC 실행기나 별도 합성 작업자가 필요하다(기존 플랜 §5의 같은 한계). 1차는 「열린 브라우저에서의 자동」으로 표시한다. 완성 MP4는 크기 때문에 서버를 거치지 않고 서명 올리기 주소로 직접 올려야 한다[보조 조사].
 
+#### R4-원문 대조 — 가져다 쓸 파일 (2026-11-21, `CC-SNS-01`, 자체 선정 `msg_54fe8bb596ad`, 읽기 전용)
+
+> 위 「가져다 쓸 것」(보조 조사)을 파일을 직접 열어 확인했다. 다른 담당(Movie) 폴더는 읽기만, 편집·호출·설치 0.
+
+| 파일 | 확인한 사실 [원문] | 이 프로그램에 가져올 때 |
+|---|---|---|
+| `ai-video-studio/lib/video/videoProviders.ts`·`videoModels.ts`·`videoParse.ts` | **공용 모듈 `ai-video-providers`·`ai-video-models`·`ai-video-parse`**(`docs/SHARED_MODULES.md` 55줄). `shorts-onestop-studio/src/lib/` 같은 이름 3개와 파일 지문이 같다(2026-11-21 `git hash-object`). 함수: `submitVideoJob`(접수 → `{job}` 또는 바로 `{bytes}`)·`checkVideoJob`(`running`/`done`+바이트)·오류 `VideoGenError`. 키는 호출마다 받는다(저장소 조회 없음) | 손으로 옮기지 않고 사본 등록 + `node scripts/check-shared-modules.mjs --sync`. 오류 형식만 이 앱 형식으로 바꾼다 |
+| 같은 파일 — 공급자 | 공급자 `gemini`(Interactions, 첫 장면 사진은 **서버가 주소에서 받아 base64**로 넣음, `fetchFrame` 20초·10MB·PNG/JPEG/WEBP) · `fal`(대기열, **사진 주소를 공급자가 나중에 받아감**) · `replicate` · `runway` · `vidu`. 단, 일반 프로그램용 `findVideoModel`은 `runway`·`vidu`를 뺀다(`ProgramVideoModel`, 94~97줄) — 두 회사는 `findStudioVideoModel`로만 | MiniMax H3는 **직접 API가 아니라 fal 재판매(`minimax/h3/image-to-video`, $0.06/초)** 로만 들어 있다 → R3-실사의 「MiniMax 1차 후보」는 회원 fal 키 기준이 된다. 직접 MiniMax API를 쓰려면 공용 모듈에 공급자를 새로 넣어야 함(기준 담당 협의) |
+| 같은 파일 — 모델 표 | Gemini는 `gemini-omni-1.1-flash`($0.10/초, 54줄) 그대로. Seedance 2.0 「실사 인물 사진은 업체가 거절」(68줄) · 오류 해석에 `likeness of real people` 문구를 「실제 사람 얼굴 사진 거절」 안내로 바꾸는 분기(47줄) | 1.2 자동 연결(12-03)은 기준 담당 몫 — 앞 절 알림 그대로. 실사 거절 분기는 이 프로그램에 그대로 쓸모 있음 |
+| 같은 파일 — 사진 전달 | 첫 장면은 **주소(`startUrl`)** 로 받는다. 결과 영상은 30MB 상한 바이트로 돌려준다(`maxBytes` 기본) | 우리 화보는 **비공개 버킷**이라 서명 주소를 넘겨야 한다. Gemini는 서버가 곧바로 받아 문제없지만, **fal은 대기열에서 나중에 받아가므로 서명 주소 유효 시간이 대기 시간보다 길어야 한다**(미확인 — 실행 시 확인). 결과 바이트는 Vercel 응답 4.5MB를 넘으므로 저장소에 넣고 주소만 돌려야 한다 |
+| `shorts-onestop-studio/src/lib/tts.ts` | `server-only`. `synthesize({provider,key,model,voice,text,speed,tone})` → `{bytes,mime,words?}`. 공급자 OpenAI·Gemini·ElevenLabs(회원 키). 원스톱 전용 `createAdminClient`·`BUCKET`·`AiError`·`UserError`·`transcribeModels`를 가져온다 | **공용 모듈이 아니다** → 그대로 복사하면 원스톱 의존이 딸려 온다. 필요한 함수만 옮기고 출처를 적는다. 무료 음성은 별도 공용 모듈 `browser-free-tts`(브라우저, 처음 약 400MB 내려받기)가 있다 |
+| `shorts-onestop-studio/src/lib/voice.ts` | 음성 모델·목소리·자막 모양 목록과 순수 함수(`captionChunks`·`timedCaptionChunks` 등). 기본 `gpt-4o-mini-tts`/`coral`, Gemini는 `gemini-3.8-flash-tts`·`-lite-tts`(옛 미리보기 모델 종료 반영됨, 6줄) | 앞 「음성 기본 모델 종료 예정」 걱정은 이미 반영돼 있다. 목록은 가져올 때 `docs/AI_MODEL_CATALOG.md`와 다시 대조 |
+| `shorts-onestop-studio/src/lib/render/mp4Encoder.ts` | `"use client"`. **공용 모듈 `browser-mp4-encoder`**(기준이 이 파일). `encodeMp4`·`mixVoiceAndBgm`·`assertWebCodecs`(WebCodecs 없으면 「최신 크롬·엣지」 안내) | 사본 등록 + `--sync`. `mp4-muxer` 의존 추가 필요(설치 승인 대상) |
+| `shorts-onestop-studio/src/lib/render/scene.ts`·`export.ts` | 1080×1920·30fps 캔버스 장면 그리기와 MP4 내보내기(`exportMp4`, `"use client"`). 원스톱 전용 `script.ts`(`ShortsScript`)·`disclosure.ts`·`sfx.ts`에 묶여 있다. **공용 모듈 아님** | 그대로 가져오기 어렵다 → 1차 범위(화보 1장 → 클립 1개 → 선택 자막·배경음)에는 영상 클립 위에 자막 띠만 그리는 작은 그리기 함수를 새로 쓰고, `encodeMp4`만 공용으로 쓰는 편이 작다(판단은 구현 배정 때) |
+
+**정리**
+- 바로 공용 사본으로 가져올 수 있는 것: 영상 생성 3파일, MP4 인코더 1파일. 사본 전용이라 이 앱에서 고치지 않는다.
+- 옮겨 써야 하는 것: 음성 합성(`tts.ts`의 함수 부분), 자막 모양 목록(`voice.ts`). 장면 그리기는 새로 작게 쓰는 쪽이 낫다.
+- 새로 드러난 선행 확인 두 가지: **fal 대기열이 비공개 화보 서명 주소를 받아갈 때까지 주소가 살아 있는가**, **MiniMax를 fal 경유로 쓸지 직접 API를 공용 모듈에 넣을지**(기준 담당 Movie 협의).
+- 비용·호출 없음. 실제 영상 생성·실사 인물 수용 여부는 그대로 「회사별 1회 시험(유료·주인님 동행)」.
+
 **완료 기준**: 같은 인물의 화보로 9:16 영상 1편이 만들어져 실제로 재생되고 저장된다. 얼굴 변화·손·움직임을 사람이 본 기록이 있다. 영상 키가 없으면 호출 0·등록 안내.
 
 ### R5. 이미지를 쓰레드에 게시
