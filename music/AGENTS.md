@@ -491,3 +491,9 @@ POST 콜백을 보낸다. 이 라우트는:
 ## 2026-11-20 v1.59 — 리믹스 카드 「플레이리스트 영상 만들기 →」 (Claud(Music) `claude-win-20261024-music`, 주인님 「배포해」 승인 빌드 1회)
 - `lib/remixShortcuts.ts` `playlistRemixUrl(status, variantId)`: 완료된 리믹스 + 올바른 변주 번호(소문자로 맞춤)일 때만 `https://playlist-channel-studio.buylife.xyz/video?remix=<번호>`(공식 app_url playlist-maker와 같은 프로젝트 별칭, 기획 화면 기존 링크와 같은 주소). `RemixCard.tsx` 가사 영상 링크 옆. 시험 `tests/remixShortcuts.test.mjs`(6), Mac 독립 검수 수락. 커밋 `fa1909039`·`56211df73`·버전 `af14ca3e0`.
 - 배포 `music-1l6k8gsjh` Ready, DB v1.59. 운영 ego(시험 계정): 화면 v1.59, 보컬 추가 리믹스 화면 변주 2개마다 「🎬 가사 영상」+「🎞️ 플레이리스트 영상 만들기 →」(새 창, `?remix=<소문자 변주 id>`), 플레이리스트 링크 실제 클릭 → 새 탭 playlist v1.43 「보낸 곡 1개 중 1개를 찾아 미리 선택」·선택 1. 유료 0. 생성 중·실패 리믹스 링크 숨김은 운영 해당 행 0이라 모의 시험만. 받는 쪽 플레이리스트 v1.43(2026-11-19).
+
+## 2026-11-21 v1.60 — 리믹스 저장 호환 릴리스 (Claud(Music) `claude-win-20261024-music`, 주인님 「진행해」 승인 빌드 1회)
+- 공용 `lib/syncLock.ts` 잡기 조건(`syncLockClaimFilter`): 리믹스 새 저장 흐름 표시 `__rsync__:`·`__rins__:`는 만료돼도 잡지 않음 — 나머지는 옛 조건과 같아 곡·MR·미디어 표 동작 변화 없음. 공식 PostgREST v14.5(=Lab 버전) 로컬 Docker로 옛 조건과 나란히 11경우 실측 14/14(`tests/integration/syncLockClaim.integration.mjs`).
+- `lib/remixSync.ts` 자동 연장 갱신에 `extend_hop_count`·`status`·(알면)`task_id` 조건(멱등), 웹훅 리믹스 조회에 `task_id` 추가. 서버 시험 `tests/server/remixSyncExtendIdempotent.test.mjs`.
+- 배포 `music-qo2c0b78r` Ready·운영 주소 연결, DB v1.60. 운영 웹훅에 없는 작업 번호로 시험 요청 → 200 「unknown task_id」 무시 확인. 화면 변화 없음(브라우저 확인 생략). 커밋 `12167a302`(변경)·`86dcf1fd9`(버전).
+- 다음: 진행 중 요청 소진 뒤 4단계 DB 칸 3개(설계 `docs/PLAN_20261120_REMIX_LYRICS_PERSISTENCE.md` 「최종 통합 체크리스트」).
