@@ -29,7 +29,7 @@ beforeAll(async () => {
 
 const id = (n: number) => String(n).padStart(2, '0').repeat(16);
 const enc = (s: string) => encodeURIComponent(s);
-type E = { name: string; data: string };
+type E = { name: string; data: string | Buffer };
 
 const ROOT = `🎓Academy ${id(1)}.md`;
 const SCHED = `🎓드림팀 강의 행사일정 ${id(2)}.md`;
@@ -39,6 +39,9 @@ const DBCSV = `🎓일정(DB) ${id(4)}.csv`;
 const PCT = `${enc('발주 목록')}.csv`; // 노션 첨부처럼 이름 자체가 퍼센트 인코딩된 파일
 // 같은 행을 보여 주는 다른 보기 표(_all 없음) — 이름 순서상 원래 표보다 앞
 const VIEW = `가보기 ${id(12)}.csv`;
+const ATT = enc('견적서.pdf');
+const BIG = enc('큰 자료.docx');
+const PDF = Buffer.from('%PDF-1.4\n% 견적서 원본\n%%EOF\n');
 
 /** ExportBlock 모양 표본(모두 맨 위, 이름 끝에 노션 id) */
 const flatExport = (): E[] => [
@@ -51,6 +54,9 @@ const flatExport = (): E[] => [
       '---', '', '# 상품정보', '',
       `[발주 목록.csv](${enc(PCT)})`, '',
       `[가보기](${enc(VIEW)})`, '',
+      // 노션 첨부: 파일 이름 자체가 퍼센트 인코딩, 링크 주소는 한 번 더 인코딩
+      `[견적서.pdf](${enc(ATT)})`, '',
+      `[큰 자료.docx](${enc(BIG)})`, '',
     ].join('\n'),
   },
   { name: SCHED, data: `# 🎓드림팀 강의|행사일정\n\n[🎓드림팀 강의|행사일정](${enc(CSV)})\n` },
@@ -59,7 +65,10 @@ const flatExport = (): E[] => [
   { name: CSV_ALL, data: '﻿속성,날짜,완료,분류\n특강A,2025년 5월 1일,No,"온라인, 특강"\n(휴강),2025년 5월 30일,No,\n(휴강),2025년 6월 6일,No,온라인\n짝없음,2025년 7월 1일 오후 7:30 (GMT+9),No,"특강, 블로그"\n,2025년 9월 1일,No,\n' },
   { name: VIEW, data: '속성,날짜,완료\n특강A,2025년 5월 1일,No\n(휴강),2025년 5월 30일,No\n,2025년 9월 1일,No\n' },
   { name: `제목 없음 ${id(13)}.md`, data: '# 제목 없음\n\n날짜: 2025년 9월 1일\n완료: No\n\n빈 제목 행 본문\n' },
-  { name: DBCSV, data: '이름,메모\n준비물,노트북\n' },
+  { name: DBCSV, data: '이름,메모,기간\n준비물,노트북,2025년 10월 1일 → 2025년 10월 3일\n' },
+  { name: ATT, data: PDF },
+  // 어느 요금제든 첨부 한도(최대 50MB)를 넘는 첨부
+  { name: BIG, data: Buffer.alloc(51 * 1024 * 1024, 0x41) },
   { name: PCT, data: '품목,수량\n사과,3\n' },
   { name: `특강A ${id(6)}.md`, data: '# 특강A\n\n날짜: 2025년 5월 1일\n완료: No\n\n특강 본문\n' },
   // 같은 제목 「(휴강)」 두 개 — 날짜로 갈린다(파일 이름 순서와 행 순서를 일부러 엇갈리게)
@@ -135,7 +144,7 @@ describe('한 층짜리 노션 내보내기 → 노션에서 보이던 모양', 
   it('맨 위 페이지 안에 링크 자리 순서대로 하위 페이지·표가 들어간다', () => {
     const root = roots.find((n) => n.title === '🎓Academy')!;
     const kinds = (root.children ?? []).map((c) => c.type === 'page' ? `page:${c.title}` : c.collection ? `db:${c.collection.name}` : c.type);
-    expect(kinds).toEqual(['header', 'page:🎓드림팀 강의|행사일정', 'db:🎓일정(DB)', 'divider', 'header', 'db:발주 목록', 'db:가보기']);
+    expect(kinds).toEqual(['header', 'page:🎓드림팀 강의|행사일정', 'db:🎓일정(DB)', 'divider', 'header', 'db:발주 목록', 'db:가보기', 'file', 'text']);
   });
 
   it('하위 페이지 안의 표는 전체 행(_all) + 링크 글자 제목, 행마다 그 행 문서 본문', () => {
@@ -164,8 +173,27 @@ describe('한 층짜리 노션 내보내기 → 노션에서 보이던 모양', 
     expect(may1.props['날짜']).toContain('2025-05-01');
     expect(may1.props['분류']).toMatch(/온라인/);
     expect(may1.props['분류']).toMatch(/특강/);
-    // 시각이 붙은 날짜도 날짜로 들어간다
-    expect(table.rows.find((r) => r.title === '짝없음')!.props['날짜']).toContain('2025-07-01');
+    // 시각이 붙은 날짜는 시각까지(노션 표기 「오후 7:30」 → 19:30, 벽시계 그대로)
+    const timed = table.rows.find((r) => r.title === '짝없음')!.props['날짜'];
+    expect(timed).toContain('2025-07-01');
+    expect(timed).toContain('19:30');
+    expect(timed).toContain('datetime');
+    // 기간 날짜는 끝 날짜까지
+    const span = find(roots, (n) => n.collection?.name === '🎓일정(DB)')!.collection!.rows[0].props['기간'];
+    expect(span).toContain('2025-10-01');
+    expect(span).toContain('2025-10-03');
+    expect(span).toContain('daterange');
+  });
+
+  it('노션 첨부는 원본 파일 첨부로 그 자리에(이름은 노션에 보이던 그대로), 한도를 넘으면 안내만', async () => {
+    const root = roots.find((n) => n.title === '🎓Academy')!;
+    const file = root.children!.find((c) => c.type === 'file')!;
+    expect(file.text).toBe('견적서.pdf');
+    const note = root.children!.find((c) => c.type === 'text' && /큰 자료\.docx/.test(c.text ?? ''))!;
+    expect(note.text).toMatch(/원본이 커서\(51MB\).*첨부 한도 (5|20|50)MB/);
+    // 원본 바이트 그대로 보관(같은 크기의 PDF 파일 한 개), 큰 첨부는 보관하지 않음
+    const rows = db.withRequestCache(() => db.db.prepare('SELECT name, size FROM files WHERE user_id = ? AND name IN (?, ?)').all(kim.id, '견적서.pdf', '큰 자료.docx') as { name: string; size: number }[]);
+    expect(rows).toEqual([{ name: '견적서.pdf', size: PDF.length }]);
   });
 
   it('제목이 빈 행은 「제목 없음」 문서와 짝지어지고 맨 위로 나오지 않는다', () => {

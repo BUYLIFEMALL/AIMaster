@@ -31,6 +31,7 @@ import { enexToDb, trelloToDb } from '../../content/apps.ts';
 import { hit, RateLimitError } from '../../ratelimit.ts';
 import { assembleLectureImport, buildLectureResponse, LECTURE_RESPONSE_BUDGET, responseBytes, type AssembleFileError } from '../../content/lectureImport/assemble.ts';
 import type { ExistingRow } from '../../content/lectureImport/dedupe.ts';
+import { parseLectureDate } from '../../content/lectureImport/lectureDates.ts';
 import { issuePreviewToken, PREVIEW_KEY_MIN_BYTES, sha256Hex, verifyPreviewToken, type PreviewIntent, type PreviewStructure } from '../../content/lectureImport/previewToken.ts';
 import { encodeDate } from '#shared/database/values.ts';
 import { visibleRows } from '../../ai/visibility.ts';
@@ -286,7 +287,32 @@ function linkLabel(label: string | undefined): string | undefined {
   return t || undefined;
 }
 
-/** 노션 행 문서 머리: 「# 제목」 + 「속성: 값」 줄들 — 속성 줄을 뺀 본문도 돌려준다 */
+/** 「발주 목록.csv」 → 「발주 목록」(문서·표 확장자만) */
+function stripDocExt(name: string | undefined): string | undefined {
+  return name?.replace(/\.(csv|tsv|xlsx|docx|pdf|md|markdown|txt|html?)$/i, '') || undefined;
+}
+
+/**
+ * 한 층짜리 노션 내보내기의 첨부 → 노션처럼 원본 파일 첨부 블록.
+ * 회원이 직접 올릴 때와 같은 크기 한도(maxBytesFor)를 넘으면 보관하지 않고 그 자리에 안내를 남긴다.
+ */
+function notionAttachment(path: string, data: Buffer, z: ZipCtx, label?: string): Spec {
+  const ext = /\.[^./]+$/.exec(path)?.[0] ?? '';
+  const name = label && /\.[a-z0-9]{2,5}$/i.test(label) ? label : `${stripDocExt(label) ?? zipTitle(path)}${ext}`;
+  const space = getRecord<SpaceRecord>('space', z.spaceId);
+  const max = space ? maxBytesFor(space, name) : 5 * MB;
+  if (data.length > max) {
+    return { type: 'text', text: `📎 ${name} — 원본이 커서(${Math.round(data.length / MB)}MB) 함께 보관하지 않았습니다(첨부 한도 ${Math.round(max / MB)}MB). 원본은 노션에서 내려받아 주세요.` };
+  }
+  return { type: 'file', url: storeFile(name, data, z.uid, z.spaceId, mimeFor(name)).url, text: name };
+}
+
+/** 맨 위에 놓일 것은 페이지여야 한다 — 첨부 블록·안내는 이름 페이지로 감싼다 */
+function asTopLevel(spec: Spec, path: string): Spec {
+  return spec.type === 'page' || spec.type === 'collection_view_page' ? spec : { type: 'page', text: zipTitle(path), children: [spec] };
+}
+
+/** 노션 행 문서 머리:「# 제목」 + 「속성: 값」 줄들 — 속성 줄을 뺀 본문도 돌려준다 */
 function notionRowHead(text: string): { title?: string; props: [string, string][]; body: string } {
   const lines = text.split(/\r?\n/);
   let i = 0;
@@ -338,7 +364,19 @@ function notionCsvToDb(name: string, text: string) {
     for (const ps of parts) for (const p of new Set(ps)) seen.set(p, (seen.get(p) ?? 0) + 1);
     if (seen.size <= 50 && [...seen.values()].some((n) => n >= 2)) types[ci] = 'multi_select';
   }
-  return rowsToDb(name, rows, types);
+  const db = rowsToDb(name, rows, types);
+  // 날짜 칸: 노션 표기 그대로 시각·기간 끝까지(「2024년 9월 5일 오후 8:00 (GMT+9)」「… → …」) — 벽시계 값 그대로
+  const ids = Object.keys(db.schema);
+  const raw = parseCsv(text).slice(1);
+  ids.forEach((pid, ci) => {
+    if (db.schema[pid]?.type !== 'date') return;
+    db.rows.forEach((row, ri) => {
+      const p = parseLectureDate((raw[ri]?.[ci] ?? '').trim());
+      if (!p.ok) return;
+      row.values[pid] = { date: p.start.date, ...(p.start.time ? { time: p.start.time } : {}), ...(p.end ? { end: p.end.date, ...(p.end.time ? { endTime: p.end.time } : {}) } : {}) };
+    });
+  });
+  return db;
 }
 
 /** 페이지 파일 본문에서 나가는 링크 주소 */
@@ -452,8 +490,8 @@ function zipPageSpec(path: string, z: ZipCtx, label?: string): Spec {
       const p = resolveRel(dir, href);
       if (!p || !z.entries.has(p) || !PAGE_EXT.test(p) || z.consumed.has(p)) return null;
       // 한 층짜리 노션 내보내기: 링크가 놓인 자리가 곧 노션에서의 하위 페이지·표 자리
-      // 첨부 링크 글자는 파일 이름 그대로(「발주 목록.xlsx」) — 확장자는 뗀다
-      if (z.flat) return z.flat.reserved.has(p) ? null : zipPageSpec(p, z, linkLabel(text)?.replace(/\.(csv|tsv|xlsx|docx|pdf|md|markdown|txt|html?)$/i, ''));
+      // 첨부 링크 글자는 노션에 보이던 파일 이름 그대로(「발주 목록.xlsx」)
+      if (z.flat) return z.flat.reserved.has(p) ? null : zipPageSpec(p, z, linkLabel(text));
       // only sub-pages (inside this page's folder) are embedded where the link appears
       if (!p.startsWith(childDir)) return null;
       return zipPageSpec(p, z);
@@ -469,7 +507,7 @@ function zipPageSpec(path: string, z: ZipCtx, label?: string): Spec {
   if (/\.csv$/i.test(path) && z.flat) {
     const dataPath = csvDataPath(path, z.entries);
     z.consumed.add(dataPath);
-    const db = notionCsvToDb(label ?? zipTitle(path), decodeText(z.entries.get(dataPath)!.data));
+    const db = notionCsvToDb(stripDocExt(label) ?? zipTitle(path), decodeText(z.entries.get(dataPath)!.data));
     const assign = z.flat.rowPages.get(dataPath);
     db.rows.forEach((row, i) => {
       const m = assign?.get(i);
@@ -496,17 +534,10 @@ function zipPageSpec(path: string, z: ZipCtx, label?: string): Spec {
     spec = { type: 'collection_view_page', db, id };
   } else {
     const isFile = /\.(docx|pdf|xlsx)$/i.test(path);
-    try {
-      spec = isFile ? pageFromFile(path, entry.data, z.uid, z.spaceId, ctx) : pageFromText(path, text, ctx);
-    } catch (e) {
-      // 한 층짜리 노션 내보내기의 첨부(예: 옛 .xls·암호 걸린 엑셀)는 그 자리에 안내만 두고 나머지는 계속 가져온다
-      if (!z.flat || !isFile) throw e;
-      const name = label ?? zipTitle(path);
-      spec = { type: 'page', text: name, children: [{ type: 'text', text: `노션 첨부 파일 「${name}」은 표로 바꾸지 못했습니다(${String((e as Error).message).split(': ').pop()}). 원본 파일은 노션에서 내려받아 주세요.` }] };
-    }
+    // 한 층짜리 노션 내보내기의 첨부(엑셀·워드·PDF)는 노션처럼 원본 파일 첨부로 그 자리에 둔다(표·문서로 바꾸지 않음)
+    if (z.flat && isFile) return notionAttachment(path, entry.data, z, label);
+    spec = isFile ? pageFromFile(path, entry.data, z.uid, z.spaceId, ctx) : pageFromText(path, text, ctx);
     spec.id = id;
-    // 첨부 엑셀 등이 표가 될 때: 노션에 보이던 이름(링크 글자, 없으면 풀어 쓴 파일 이름)
-    if (z.flat && spec.db) spec.db.name = label ?? zipTitle(path);
   }
   // sub-pages not linked from the content are appended (they remain child pages)
   if (spec.type === 'page') {
@@ -597,14 +628,14 @@ function flatNotionSpecs(z: ZipCtx): Spec[] {
     if (linked.has(k) || flat.reserved.has(k) || preferAll.has(k) || z.consumed.has(k)) continue;
     const title = /\.(md|markdown)$/i.test(k) ? notionRowHead(decodeText(z.entries.get(k)!.data)).title ?? zipTitle(k) : zipTitle(k);
     if (/\.(md|markdown|html?)$/i.test(k) && rowTitles.has(title)) unmatched.push(k);
-    else specs.push(zipPageSpec(k, z));
+    else specs.push(asTopLevel(zipPageSpec(k, z), k));
   }
   // 링크가 서로 돌아 맨 위가 없던 페이지 등 아직 안 들어간 것(행 문서는 제 표가 들어갈 때 이미 소비됨)
   for (const k of pages) {
     if (z.consumed.has(k) || flat.reserved.has(k) || unmatched.includes(k)) continue;
     if (/\.csv$/i.test(k) && z.consumed.has(csvDataPath(k, z.entries))) continue;
     if (preferAll.has(k) && z.consumed.has(k.replace(/\.csv$/i, '_all.csv'))) continue;
-    specs.push(zipPageSpec(k, z));
+    specs.push(asTopLevel(zipPageSpec(k, z), k));
   }
   const left = [...unmatched, ...[...flat.reserved].filter((k) => !z.consumed.has(k)).sort()].filter((k) => !z.consumed.has(k));
   if (left.length) specs.push({ type: 'page', text: FLAT_UNMATCHED_TITLE, children: left.map((k) => zipPageSpec(k, z)) });

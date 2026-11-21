@@ -40,6 +40,8 @@ describe.runIf(!!ZIP)('실제 노션 한 층짜리 내보내기(진단)', () => 
     const walk = (id: string, depth: number) => {
       const b = blocks[id];
       if (!b || depth > 3) return;
+      if (b.type === 'file') outline.push(`${'  '.repeat(depth)}첨부 파일 ${plain(b.properties?.title)}`);
+      if (b.type === 'text' && /^📎/.test(plain(b.properties?.title))) outline.push(`${'  '.repeat(depth)}첨부 안내 ${plain(b.properties?.title)}`);
       if (b.type === 'page') outline.push(`${'  '.repeat(depth)}page ${plain(b.properties?.title)} (블록 ${b.content?.length ?? 0})`);
       if (b.collection_id) {
         const c = cols[b.collection_id];
@@ -47,6 +49,14 @@ describe.runIf(!!ZIP)('실제 노션 한 층짜리 내보내기(진단)', () => 
         const withBody = rows.filter((r: any) => r.content?.length).length;
         const types = Object.values(c?.schema ?? {}).map((p: any) => `${p.name}:${p.type}`).join(', ');
         outline.push(`${'  '.repeat(depth)}표 ${plain(c?.name)} — 행 ${rows.length}, 본문 있는 행 ${withBody} [${types}]`);
+        // 날짜 칸 값 모양(시각·기간 끝 보존 여부) — 종류별 개수만
+        const dateIds = Object.entries(c?.schema ?? {}).filter(([, p]: [string, any]) => p.type === 'date').map(([pid]) => pid);
+        const kinds = new Map<string, number>();
+        for (const r of rows as any[]) for (const pid of dateIds) {
+          const k = /"type":"(\w+)"/.exec(JSON.stringify(r.properties?.[pid] ?? ''))?.[1] ?? (r.properties?.[pid] ? '기타' : '비어 있음');
+          kinds.set(k, (kinds.get(k) ?? 0) + 1);
+        }
+        if (dateIds.length) outline.push(`${'  '.repeat(depth)}  날짜 값: ${[...kinds].map(([k, n]) => `${k} ${n}`).join(', ')}`);
         return;
       }
       for (const c of b.content ?? []) walk(c, depth + 1);
