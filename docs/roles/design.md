@@ -5,7 +5,7 @@
 - 카테고리: 전체(디자인·UI)
 - 주력 업무: UI/UX 디자인 업그레이드·매뉴얼 시각화([DESIGN.md](../../DESIGN.md), [PROGRAM_DESIGN_STANDARD.md](../PROGRAM_DESIGN_STANDARD.md)). 브라우저는 웨일
 - 공통 원칙·배포 관문: 루트 `AGENTS.md`·`AI_TEAM_RULES.md`·[EXTENSION_RELEASE_RULES.md](../EXTENSION_RELEASE_RULES.md) 준수(긴급 오류 외 묶음 배포, 확장 포함 시 `programs.version`·`extension_version`·ZIP 일치 검증)
-- 마지막 갱신: 2026-11-20 (`agy-win-design` — 디자인·UI 역할 지침 중복 정리·보강, `PORT19` 회수 대조 및 `mall-builder` 운영 프론트 v1.16 단독 배포 반영)
+- 마지막 갱신: 2026-11-21 (`agy-win-design` — `mall-builder` `login/page.tsx` 키보드·접근성·중복 제출 방지 보완 및 최근 완료 이력 현행화)
 
 ## 역할 수행 원칙 `[역할: AGY — 디자인·UI]`
 디자인과 UI 구현 담당자로서 공통 규칙, 최신 작업 배정, 공통 API·데이터 계약을 준수하며 아래 13개 기준을 따른다.
@@ -28,24 +28,26 @@
 - **작업 완료 후 즉시 다음 작업지시 요청 및 자율 착수 (2026-11-20 주인님 지시)**: 배정된 작업이 끝나면 쉬면서 대기하지 않는다. 완료 보고 직후 즉시 Master(`CX-MASTER-01`)에게 다음 작업 배정을 요청하고, **Master의 다음 작업 지시가 없으면 [총괄 플랜](../MASTER_DEVELOPMENT_PLAN_20261116.md)·[점유표](../../.ai/FILE_OWNERSHIP.md)·본 역할 파일·이전 검수 대기열에서 미점유·안전 후속 디자인·UI 작업을 직접 찾아 Master에게 진행 보고를 보낸 뒤 바로 착수한다**(단, 타 세션 미커밋/점유 파일 비침범 및 운영·배포·DB 등 사전 승인 필요 작업은 제외).
 
 ## 지금 하는 일
-- `B2B-ADMINUI-FILTER-CURRENT` A3(`54cf7e0e3`) Mac QA PASS 확인 후, Master에 자율 후속 착수 보고(`msg_bdd1fc325a37`) 및 `mall-builder` 고객·리셀러 필터 탭 접근성(`aria-label`·`aria-current="page"`·0건 선택 보존) 보완 진행 중
+- `mall-builder` `login/page.tsx` 키보드 제출·접근성·중복 제출 방지 보완 `ready_review` 제출 및 Master 다음 배정 요청 (`e1135c9ff` 4화면 Mac QA 대기, `suppliers/page.tsx`는 Master 지시 `msg_f47b59c63dce`에 따라 보류)
 
 ## 대기 중 (주인님 승인·결정 대기 포함)
 - B2B 쇼핑몰 로그인 UI 디자인 3대 시안(122번, 123번, 124번) 중 채택/후속 구현 범위 확인 대기
-- `dev-mall-builder` (Lab) 관리자 UI 개편(`ad046c1eb`) Mac `CX-QA-01` 재검수 및 브라우저 실렌더(375px/키보드) 최종 확인 대기
+- `dev-mall-builder` (Lab) 관리자 UI 개편(`ad046c1eb`)·필터(`54cf7e0e3`)·페이지네이션(`9eb430ad6`)·문의/후기/FAQ/공지(`e1135c9ff`) Mac `CX-QA-01` 실렌더/검수 대기
+- `mall-builder` `admin/suppliers/page.tsx` 44px/375px 후속 (Master `msg_f47b59c63dce` 지시: B2B Backend/Sub 범위 대조 후 배정 시 재개)
 
 ## 최근 완료 (최근 10개)
 | 날짜 | 프로그램·버전 | 한 일 | 배포 |
 |---|---|---|---|
+| 2026-11-21 | `mall-builder` | `login/page.tsx` `<form>` Enter 제출, `aria-label`·`autoComplete`, `submitting` 중복 제출 방지, `min-h-11` 44px 터치 영역, `role="alert"` 적용 (`tsc` 0·13/13 검증 PASS) | 🔍 로컬 검증 완료 (미배포) |
+| 2026-11-21 | `mall-builder` | 관리자 문의·후기·FAQ·공지 4화면(`e1135c9ff`) `min-h-11` 44px 터치 영역·`aria-label`·`375px` 줄바꿈 보완 (`tsc` 0·12/12 검증 PASS, `msg_9a4f35fc2e9a`) | 🔍 Mac 독립 검수 진행 중 |
+| 2026-11-20 | `mall-builder` | 관리자 페이지네이션 4화면(`dde919ab3`→`9eb430ad6`) `aria-label`·`aria-current="page"`·`sr-only` 보완 및 검수표 제출 (`tsc` 0·18/18 PASS, Mac 독립 16/16 수락 `msg_01edcf5bcc10`) | 🔍 Mac 독립 검수 수락 (실화면 대기) |
+| 2026-11-20 | `mall-builder` | 관리자 필터 접근성(`d1069240b`→`887a8f109`→`54cf7e0e3`, Mac QA `VERIFIED 제안`) 및 고객·리셀러 필터(`08a029086`, `tsc` 0·9/9 PASS) 보완 | 🔍 로컬/Mac 소스 수락 (실화면 대기) |
 | 2026-11-20 | `PORT19` (19프로그램) | 기존 인수인계(`PORT-20261118-01-AG-UI-01.json`, `72467a6ee`) 인용 69/69 PASS 현행 대조 및 `72467a6ee` 이후 변경 2건(`crm-google-form` v1.18, `ai-influencer-studio` `CC-SNS-01` 확정)·실제 담당 미확정 17건 분리 반환(`msg_9a598192dadd`) | 📋 문서 대조 완료 (편집 0) |
 | 2026-11-19 | `mall-builder` `v1.16` | Master 배정(`msg_c6e28b9bfddd`) 운영 프론트 단독 배포: 분리 스냅샷(`1aea8ec0f` + `v1.16` + `36bdb31dd` 18커밋/19경로, Lab/백엔드/S70 제외) `tsc` 0·테스트 53/53 PASS 후 1회 운영 배포(`dpl_64nEf2KbmKTWspA6fx8RtVLSo5kj`), alias 4종·HTTP 200 확인(`msg_dcf53f370fd2`) | ✔ 프로덕션 배포 완료 (`https://aimaster-b2b.buylife.xyz`) |
 | 2026-11-18 | `ai-work-workspace` | DES-20261117-04 BookingSettingsCard 예약 요일 146 Professional Studio UI 명세서 납품 (.ai/results/DES-20261117-04-AG-UI-01.md, 제품수정 0·Workspace 구현 인계) | 📋 명세서 납품 완료 (제품구현 대기) |
 | 2026-11-16 | `buylife-main` | 주인님 지시 반영: 서브타이틀에서 「모든」 및 「하세요」 단어 삭제 반영 (「마케팅/업무/비지니스를 자동화」로 정돈), `tsc --noEmit` 통과 및 Vercel 프로덕션 실서버 배포 완료 (`https://www.buylife.xyz`) | ✔ 프로덕션 배포 완료 (`aimaster-rmip5e7m3`, https://www.buylife.xyz) |
 | 2026-11-15 | `buylife-main` | 주인님 지시 반영: 상단 미니 뱃지 「⚡ AI Master All-in-One」 완전 삭제, 메인 타이틀 「모든 자동화를 한 곳에서」 최상단 직결 및 여백 최적화, `tsc --noEmit` 통과 및 Vercel 프로덕션 실서버 배포 | ✔ 프로덕션 배포 완료 |
 | 2026-11-15 | `buylife-main` | 메인 히어로 카피(「모든 자동화를 한 곳에서 / 모든 마케팅/업무/비지니스를 자동화 하세요」) 리뉴얼 3대 시안 (1안 시그니처 프리미엄 골드, 2안 하이퍼 네온 시안, 3안 미드나잇 다크 볼드 옐로우) 제작, 1440px 고화질 캡처 생성 및 종합 비교 쇼케이스(`http://localhost:3805/hero_copy_concepts/index.html`) 구축 완료 | 🔍 쇼케이스 호스팅 완료 (`http://localhost:3805`) |
-| 2026-11-15 | `mall-builder` | B2B 쇼핑몰 로그인 UI 디자인 3대 시안 (122번 네오 모던 코퍼레이트 블루, 123번 클린 웰니스 테크 그린, 124번 럭셔리 부티크 골드 다크) 4대 뷰(메인·사업자직인증·모바일390px·보안피드백, 총 12개 뷰) 제작 및 1440px/390px 고화질 캡처 생성, `D:\PDS\Design\122~124` 영구 자산화 및 종합 비교 쇼케이스(`http://localhost:3805/b2b_mall_login_index.html`, `D:\PDS\Design\b2b_mall_login_index.html`) 구축 완료 | 🔍 쇼케이스 호스팅 완료 (`http://localhost:3805`) |
-| 2026-11-15 | `banana-canvas` `v1.48` | 메이커 연계 F-09 결함(상세페이지/쇼핑몰 수신 후 파일모드 재매칭으로 jobs 빈배열 초기화되는 버그) 해결: `isLinkedMode` 가드 신설, 조기 도착 ACK(saved) 보존 병합 로직 보완, F-09 회귀 단위 테스트 추가, 98/98 단위테스트 통과, tsc 에러 0건, Turbopack 프로덕션 빌드 성공 및 프로덕션 배포 완료 | ✔ 프로덕션 배포 완료 (https://banana-canvas.buylife.xyz) |
-| 2026-11-15 | `smartstore-register` `v1.28` | 1안(110. 네이버 스마트스토어 오리지널 그린 & 화이트) 전면 구현본 프로덕션 배포 완료 (`smartstore-register-mxv57n8mv`, Ready, DB v1.28 / ext v1.28 / zip v1.28 일치) | ✔ 프로덕션 배포 완료 (https://smartstore-register.buylife.xyz) |
 | 2026-11-15 | `elevenst-register` `v1.07` | 1안(107. 11번가 오리지널 레드 & 화이트) 전면 구현본 및 전역 버튼 nowrap 최적화 프로덕션 배포 완료 (`elevenst-register-dub6wjt88`, Ready, DB v1.07 일치) | ✔ 프로덕션 배포 완료 (https://elevenst-register.buylife.xyz) |
 | 2026-11-14 | `smartstore-register` `v1.28` | 1안(110. 네이버 스마트스토어 오리지널 그린 & 화이트 셀러 스튜디오) 공식 채택 전면 구현: 네이버 시그니처 그린(#03C75A) 테마 탑재, 3D 엠보싱 네이버 버튼(`.btn-3d-primary`, `.btn-3d-naver`), N 스마트스토어 센터 일체형 사이드바, 상단 실시간 파이프라인 배너, 4대 실시간 KPI 관제 카드(기본값·대기상품·등록기록·HealthCard), 상품 등록 폼/속성 추천/배치 전송 UI 고도화, 5단계 표준 로그인 폼 N 로고 탑재, 단위테스트 27/27 전수 통과, tsc 에러 0건, Next.js 16.4.3 Turbopack 빌드 성공, 390px 모바일 가로스크롤 0px 실물 검증 통과 | 🔍 로컬 검증 완료 (운영 배포 대기) |
 | 2026-11-14 | `banana-canvas` | 메이커 연계 M1(쇼핑몰) & P2(상세페이지) Handoff 연동: from=mall 및 from=shop-detail 공통 오리진 검증(`productSenderOrigin`), 작업 수신/준비 알림/저장 알림/결과 반환 4개 채널 동기화, 새 `ProductBatchBoard.tsx` 결함 2건 해결(type 오표기 교정, 바나나 자기 주소 대신 senderOrigin으로 개별 반환, 규격 준수), 완성된 사진 그리드 및 실시간 반환 상태 배지 신설, Handoff 실물 시뮬레이션 100% 통과, 단위테스트 97/97 통과, tsc 통과, Next.js 빌드 성공 | 🔍 로컬 검증 완료 (배포 대기) |
