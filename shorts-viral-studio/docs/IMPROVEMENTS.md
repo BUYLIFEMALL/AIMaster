@@ -92,3 +92,9 @@ F-005: 쇼츠 프로젝트 직접 조회의 30일 경계 누락 — 제안·미�
 - `KIT/` 신규: `kit.json`(`checkTable` `svs_projects`)·`schema.sql`(키·보관함·프로젝트 3표)·`env.example`·`vercel.json`·`README.md`·`PLATFORMS.md`(YouTube Data API 발급 포함)·`debrand.json`(20규칙)+`debrand/files/`.
 - **이 프로그램을 고칠 때 주의**: `KIT/debrand.json`의 `find` 문장(로그인 화면·사이드바·설정·Analyze/Script 링크 블록·layout 위젯 줄 등)이 바뀌면 다음 포장이 멈춥니다 → 규칙을 맞춘 뒤 `python scripts/make_lecture_kit.py --version v1.02 --name Shorts_Viral_Studio_Kit --programs shorts-viral-studio --out D:\PDS\AIMater_KIT`.
 - 검수: tsc 0, 자동 시험 55/55, 포장(흔적 0줄·비밀값·DB 대조), Lab DB 임시 스키마 실행 후 되돌림(표 3·정책 3), 새 폴더 `npm ci`·`npm run build`·`next start` 응답 확인. 실제 마법사 설치·YouTube/AI 실호출 미실시.
+
+## 2026-11-21 🟡 미배포 대기 — 왼쪽 메뉴 계정·로그아웃 위치 (영상 담당 `claude-win-video`, MOV-SVS-SIDEBAR-SPACING-LOCAL, Master CMD-20261121-035)
+- 문제: 데스크톱 `aside` 안 `nav`가 `flex-1`이라 남는 높이를 모두 차지 → 운영 v2.01 실화면 1585×1274에서 마지막 메뉴와 계정 사이 538px(8aa57b414), 화면 크기 흉내 1365×768에서는 계정·로그아웃이 첫 화면 밖·페이지 133px 스크롤 필요(b9f8113f5, 흉내 값). 틀이 `min-h-screen`이고 `aside`에 고정 높이가 없어 `nav`의 `overflow-y-auto`는 데스크톱에서 작동하지 않았음.
+- 수정: `src/components/layout/Sidebar.tsx` `nav`에 `lg:flex-none` 한 단어 추가 — 데스크톱(`lg` 1024px 이상)에서만 내용 높이만큼만 차지해 계정 묶음(`shrink-0 mt-2`)이 마지막 메뉴 바로 아래 8px에 옴. 모바일 드로어(`lg:hidden`, `fixed inset-y-0 flex-col`)는 `lg:` 폭에서 그려지지 않으므로 기존 `flex-1`·스크롤 그대로. 메뉴·계정 내용·권한·로그아웃 동작 불변. 배포 키트 `KIT/debrand.json` 찾기 문장과 겹치지 않음.
+- 검수: 정적 근거만. 시험·tsc·빌드·실화면 NOT_RUN(배정 범위). 배포 뒤 데스크톱 높은 화면·낮은 화면에서 메뉴-계정 간격 8~16px, 휴대폰 폭 ☰ 드로어 스크롤·계정 표시 확인.
+- 배포: 다음 SVS 배포(v2.02)에 함께, 버전 +0.01은 그때.

@@ -72,7 +72,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto space-y-1 pr-1" onClick={() => setOpen(false)}>
+      <nav className="flex-1 lg:flex-none overflow-y-auto space-y-1 pr-1" onClick={() => setOpen(false)}>
         {/* 3. 대시보드 진입점 */}
         <Link
           href={OVERVIEW_ITEM.href}
