@@ -7,11 +7,11 @@ import { extraHandlers } from '@/litpage/server/api/extra.ts';
 import { realtime } from '@/litpage/server/realtime.ts';
 import { applyTransactions, blockRole, RecordMapBuilder, recordRole, setStrictUserVisibility, UserVisibility } from '@/litpage/server/records.ts';
 import { redactDatabaseRecord } from '@/litpage/server/propaccess.ts';
-import { getRecord, putRecord, withRequestCache } from '@/litpage/server/db.ts';
-import { createUser, createWorkspace } from '@/litpage/server/seed.ts';
+import { getRecord, lockRecords, putRecord, tx, withRequestCache } from '@/litpage/server/db.ts';
+import { createWorkspace } from '@/litpage/server/seed.ts';
 import { KOREAN_TEAM, KOREAN_WELCOME } from './koreanSeed';
 import { isSpaceMember } from '#shared/permissions.ts';
-import type { BlockRecord, SpaceRecord, UserRecord, UserSettingsRecord } from '#shared/records.ts';
+import type { BlockRecord, SpaceRecord, UserRecord, UserRootRecord, UserSettingsRecord } from '#shared/records.ts';
 import { newId } from '#shared/ids.ts';
 import { stageBlock, stageBodyBlock } from './stagePolicy';
 import { installAutofillHook } from '@/litpage/server/ai/autofillAuto.ts';
@@ -61,20 +61,36 @@ export interface Member {
   resolveName?: () => Promise<string>;
 }
 
+/** 같은 회원의 첫 생성을 서버 인스턴스 사이에서 줄 세우는 거래 범위 잠금 키의 앞부분(연결 풀 transaction 모드에서도 안전 — COMMIT/ROLLBACK에 풀림) */
+const MEMBER_CREATE_LOCK_PREFIX = 'aww-member-create:';
+
+/**
+ * 2026-11-21 WS-ENSURE-MEMBER-FIRST-CREATE: 첫 생성은 한 거래에서 — 회원 id 기준 advisory 잠금으로 같은 회원의 생성을 줄 세우고,
+ * lit_user·user_root·user_settings를 잡아(요청 캐시도 비움 — 먼저 읽어 둔 「없음」을 버림) 최신 상태로 다시 확인한 뒤 없는 행만 만든다.
+ * 이미 있는 행·설정은 덮어쓰지 않는다. 새 user_settings는 최종 기본값(한국어·서울 시간대)을 한 번에 쓴다. 실패하면 세 행 모두 되돌린다.
+ */
+function createMemberOnce(member: Member) {
+  const id = member.id;
+  tx(() => {
+    db.prepare('SELECT pg_advisory_xact_lock(hashtext(?))').get(`${MEMBER_CREATE_LOCK_PREFIX}${id}`);
+    const locked = lockRecords([{ table: 'lit_user', id }, { table: 'user_root', id }, { table: 'user_settings', id }]);
+    if (locked.has(`lit_user\u0000${id}`)) return; // 다른 요청·서버가 먼저 만들었다
+    const now = Date.now();
+    const name = member.name;
+    putRecord('lit_user', { id, version: 1, email: member.email.toLowerCase(), name, given_name: name, created_time: now, onboarding_completed: false } as UserRecord);
+    if (!locked.has(`user_root\u0000${id}`)) putRecord('user_root', { id, version: 1, space_views: [] } as UserRootRecord);
+    // AIMaster 회원 기본값: 한국어 화면·서울 시간대(원본 createUser는 영어·서버 시간대 — Vercel 서버는 UTC)
+    if (!locked.has(`user_settings\u0000${id}`)) {
+      putRecord('user_settings', { id, version: 1, settings: { locale: 'ko-KR', time_zone: 'Asia/Seoul', start_day_of_week: 0, preferred_theme: 'system' } } as UserSettingsRecord);
+    }
+  });
+}
+
 /** AIMaster 회원이 처음 들어오면 원본 사용자 레코드(lit_user·user_root·user_settings)를 만든다. 이메일이 바뀌면 맞춘다. */
 export function ensureMember(member: Member) {
   const existing = getRecord<UserRecord>('lit_user', member.id);
   if (!existing) {
-    createUser(member.id, member.email.toLowerCase(), member.name);
-    // AIMaster 회원 기본값: 한국어 화면·서울 시간대(원본은 영어·서버 시간대 — Vercel 서버는 UTC)
-    const settings = getRecord<UserSettingsRecord>('user_settings', member.id);
-    if (settings) {
-      putRecord('user_settings', {
-        ...settings,
-        version: (settings.version ?? 0) + 1,
-        settings: { ...settings.settings, locale: 'ko-KR', time_zone: 'Asia/Seoul' },
-      } as UserSettingsRecord);
-    }
+    createMemberOnce(member);
     return;
   }
   const email = member.email.toLowerCase();
