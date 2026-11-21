@@ -9,10 +9,10 @@
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
       "status": "reviewing",
-      "delivery": "calendar_first_create_a1_qa_acknowledged",
+      "delivery": "calendar_first_create_a2_sent",
       "title": "Workspace 콘텐츠 캘린더 최초 생성 직렬화",
-      "next": "031abe473 고정 3파일 Mac 검수. 작성자 전용 8·관련 28·전체 1367/tsc, 실제 다중 인스턴스 미검증. v1.65 격리 후보 별도.",
-      "evidence": "WS-SAVE-SETTING-ANALYSIS / msg_0123544e1c96 / workInbox.ts:76–89,249,258–288 / msg_2ed19e316a89 / msg_86e47ffc8a1b / 031abe473 / 942eb02bd / msg_19bae6dd5bab / msg_212b67f60962"
+      "next": "P2: 잠금 조회 0행 후 다른 연결이 회원 설정을 만들면 재조회만으로 진행할 수 있음. 실제 잠금 결과 확인과 별도 PG 회귀 보완. 로컬 수락 보류.",
+      "evidence": "WS-SAVE-SETTING-ANALYSIS / msg_0123544e1c96 / workInbox.ts:76–89,249,258–288 / msg_2ed19e316a89 / msg_86e47ffc8a1b / 031abe473 / 942eb02bd / msg_19bae6dd5bab / msg_212b67f60962 / msg_ddc0d49f8f5e / msg_b601817d0f98"
     },
     {
       "task_id": "WS-SAVE-SETTING-ANALYSIS",
