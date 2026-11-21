@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { resolveApiKey } from "@/lib/apiKeys";
 import { generateSectionImageWithGemini, DEFAULT_IMAGE_MODEL } from "@/lib/ai/gemini";
 import { downloadImageAsBase64 } from "@/lib/storageImage";
+import { ownCustomSectionImagePath } from "@/lib/customSectionImage";
 import type { ImageModelKey } from "@/lib/ai/gemini";
 import { applyProductVariables } from "@/lib/ai/promptTemplates";
 import type { ProductStatus } from "@/types/database.types";
@@ -188,12 +189,17 @@ export async function addCustomSectionImageAction(
   imageUrl: string,
 ): Promise<GenerateSectionImageState> {
   const user = await requireProgramAccess();
+  // 본인·그 상품 custom/ 폴더의 우리 버킷 공개 주소만 받는다(다른 회원·외부 주소 저장 방지, ECOM-DETAIL-IMAGE-OWNERSHIP-LOCAL)
+  if (!ownCustomSectionImagePath(imageUrl, process.env.NEXT_PUBLIC_SUPABASE_URL, user.id, productId)) {
+    return { error: "본인이 이 상품에 올린 이미지만 등록할 수 있습니다." };
+  }
   const supabase = await createClient();
 
   const { data: product, error: productError } = await supabase
     .from("shop_products")
     .select("language")
     .eq("id", productId)
+    .eq("user_id", user.id)
     .single();
   if (productError || !product) {
     return { error: "상품을 찾을 수 없습니다." };
