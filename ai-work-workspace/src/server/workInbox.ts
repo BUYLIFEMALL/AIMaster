@@ -79,8 +79,15 @@ export function saveSetting(userId: string, key: string, value: string) {
   putRecord("user_settings", { ...settings, version: (settings.version ?? 0) + 1, settings: { ...settings.settings, [key]: value } } as UserSettingsRecord);
 }
 
-/** 지금 이 트랜잭션이 회원 설정 잠금(withMemberSettingsLock)을 쥐고 있는 회원 — 안쪽에서 다시 부르면 같은 경계를 그대로 쓴다 */
+/** 지금 이 트랜잭션이 회원 설정 잠금(withMemberSettingsLock)을 쥐고 있는 「회원 + 공간」 — 같은 회원·같은 공간으로 안쪽에서 다시 부를 때만
+ *  같은 경계를 그대로 쓴다(다른 공간은 재사용 근거가 아님 — 그 공간의 space_view는 잠그지 않았다) */
 let settingsLockedFor: string | null = null;
+/** 시험 전용: 잠근 직후(잠근 결과 확인 전) 한 번 불림 — 0행 잠금 뒤 다른 연결이 줄을 넣고 커밋하는 창을 명시적으로 만든다 */
+let settingsLockTestHook: (() => void) | undefined;
+export function setSettingsLockTestHook(fn: (() => void) | undefined) {
+  if (process.env.NODE_ENV === "production") throw new Error("test-only");
+  settingsLockTestHook = fn;
+}
 
 /**
  * 2026-11-21(WS-LECTURE-DASHBOARD-LOCAL A2 → WS-CONTENT-CALENDAR-CREATE-LOCAL): 회원 설정에 표 id를 기억하는 「최초 생성」의 공통 경계.
@@ -89,19 +96,23 @@ let settingsLockedFor: string | null = null;
  * fn이 실패하면 생성·설정 쓰기 전부 되돌린다. 이미 같은 회원으로 이 경계 안이면(현황판 → 콘텐츠 캘린더) 다시 잠그지 않고 fn만 돌린다.
  * fn 안에서는 await를 쓰지 않는다(동기 트랜잭션) — 비동기 후속 작업(mergeCsv 등)은 경계 밖에서.
  */
-function withMemberSettingsLock<T>(userId: string, space: SpaceRecord, fn: () => T): T {
-  if (settingsLockedFor === userId && inTransaction()) return fn();
+export function withMemberSettingsLock<T>(userId: string, space: SpaceRecord, fn: () => T): T {
+  const scope = `${userId}\u0000${space.id}`;
+  if (settingsLockedFor === scope && inTransaction()) return fn();
   return tx(() => {
     const sv = spaceViewOf(userId, space.id);
-    // 직렬화 근거가 되는 두 행이 실제로 있어야 한다 — 없으면 아무것도 쓰지 않는다(설정 행은 잠근 뒤 다시 읽어 판정)
     if (!sv) throw new ApiError("회원 설정을 찾지 못했습니다. 페이지를 새로 고친 뒤 다시 해 주세요.", 409);
-    lockRecords([{ table: "space_view", id: sv.id }, { table: "user_settings", id: userId }]);
+    // A2(Mac P2): 직렬화 근거는 「다시 읽어 보이는 줄」이 아니라 이 FOR UPDATE가 실제로 잡은 줄이다. 잡을 때 0행이던 줄은
+    // 그 뒤 다른 연결이 넣고 커밋하면 다시 읽을 때 보이지만 잠기지 않았으므로 — 두 줄을 실제로 잡지 못했으면 409·되돌림(0쓰기)
+    const locked = lockRecords([{ table: "space_view", id: sv.id }, { table: "user_settings", id: userId }]);
+    settingsLockTestHook?.();
+    if (!locked.has(`space_view\u0000${sv.id}`) || !locked.has(`user_settings\u0000${userId}`)) throw new ApiError("회원 설정을 찾지 못했습니다. 페이지를 새로 고친 뒤 다시 해 주세요.", 409);
     const lockedSpace = memberSpace(userId);
     if (lockedSpace.id !== space.id) throw new ApiError("워크스페이스가 바뀌었습니다. 페이지를 새로 고친 뒤 다시 해 주세요.", 409);
     const sv2 = spaceViewOf(userId, space.id);
     if (!sv2 || sv2.id !== sv.id || !getRecord<UserSettingsRecord>("user_settings", userId)) throw new ApiError("회원 설정을 찾지 못했습니다. 페이지를 새로 고친 뒤 다시 해 주세요.", 409);
     const prev = settingsLockedFor;
-    settingsLockedFor = userId;
+    settingsLockedFor = scope;
     try {
       return fn();
     } finally {

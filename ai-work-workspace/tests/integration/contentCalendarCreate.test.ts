@@ -2,7 +2,10 @@
 // ensureCalendarDb 최초 생성: 실제로 있는 space_view → user_settings를 한 트랜잭션에서 잠그고 다시 읽은 뒤 템플릿 생성 + 설정 기억.
 // 별도 DB 연결로: 설정 줄 경합 중 변경 보존·잠금 대기, 동시 첫 생성 1개(이긴 쪽 사용·0쓰기), space_view 잠금 대기, 강의 확정과 같은 잠금 집합을
 // 쥔 연결 뒤 교착 없음. 설정 행 없음 409·0쓰기, 실패 주입 전부 되돌림, 이미 있으면 잠금 없이 같은 id(기존 계약), 현황판 경유 같은 경계.
-import { beforeAll, describe, expect, it } from 'vitest';
+// A2(Mac P2): 잠글 때 0행이던 user_settings를 그 직후 다른 연결이 넣고 커밋해도(시험 전용 신호로 그 창을 정확히 만듦) 409·되돌림,
+// 캘린더·현황판 생성 0·다른 연결이 넣은 값 그대로. 중첩 재사용은 같은 회원 + 같은 공간만.
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
 import postgres from 'postgres';
 import { setupLocalDb } from '../setup-local-db.mjs';
 
@@ -220,5 +223,83 @@ describe('콘텐츠 캘린더 최초 생성', () => {
     expect(rec<any>('block', st.aww_content_calendar_db).type).toBe('collection_view_page');
     expect(st.aww_probe).toBe('other-writer');
     expect(tables(m)).toBe(before + 1); // 콘텐츠 캘린더 하나(현황판은 page, 할 일 표는 현황판 안의 collection_view)
+  });
+});
+
+describe('A2 — 실제로 잡은 줄로 판정(0행 잠금 뒤 다른 연결의 INSERT 커밋 창)', () => {
+  afterEach(() => inbox.setSettingsLockTestHook(undefined));
+
+  /** 별도 node 프로세스(=별도 DB 연결)로 records에 한 줄 넣고 커밋 — 동기 신호 안에서 부를 수 있게 동기 실행 */
+  function insertAndCommit(row: { tbl: string; id: string; version: number; space_id: string | null; parent_id: string | null; parent_table: string | null; data: string }) {
+    const code = `import postgres from 'postgres';
+const sql = postgres(process.env.AWW_DATABASE_URL, { max: 1, onnotice: () => {} });
+const r = JSON.parse(process.env.ROW);
+await sql\`INSERT INTO records (tbl, id, version, space_id, parent_id, parent_table, alive, last_edited_time, data) VALUES (\${r.tbl}, \${r.id}, \${r.version}, \${r.space_id}, \${r.parent_id}, \${r.parent_table}, 1, \${Date.now()}, \${r.data})\`;
+await sql.end();`;
+    execFileSync(process.execPath, ['--input-type=module', '-e', code], { cwd: process.cwd(), env: { ...process.env, ROW: JSON.stringify(row) }, stdio: 'pipe' });
+  }
+  /** 설정 줄을 지우고, 잠근 직후 신호에서 다른 연결이 「B 값」으로 다시 넣고 커밋하게 준비 */
+  function arrangeWindow(m: M) {
+    const raw = db.db.prepare("SELECT version, space_id, parent_id, parent_table, data FROM records WHERE tbl = 'user_settings' AND id = ?").get(m.id) as any;
+    const data = JSON.parse(raw.data);
+    const bData = JSON.stringify({ ...data, settings: { ...(data.settings ?? {}), aww_probe: 'b-writer' } });
+    db.db.prepare("DELETE FROM records WHERE tbl = 'user_settings' AND id = ?").run(m.id);
+    let calls = 0;
+    inbox.setSettingsLockTestHook(() => {
+      calls++;
+      if (calls === 1) insertAndCommit({ tbl: 'user_settings', id: m.id, version: raw.version + 1, space_id: raw.space_id, parent_id: raw.parent_id, parent_table: raw.parent_table, data: bData });
+    });
+    return { bData, calls: () => calls };
+  }
+  const rawSettings = (m: M) => (db.db.prepare("SELECT data FROM records WHERE tbl = 'user_settings' AND id = ?").get(m.id) as { data: string } | undefined)?.data;
+
+  it('캘린더: 잠글 때 0행 → 그 사이 다른 연결이 넣고 커밋 → 409·되돌림, 캘린더 0·B 값 그대로', async () => {
+    const m = await member(11, '창캘린더');
+    const count = tables(m);
+    const w = arrangeWindow(m);
+    expect(() => ensure(m)).toThrow(/회원 설정을 찾지 못했습니다/);
+    expect(w.calls()).toBe(1);
+    expect(tables(m)).toBe(count);
+    expect(rawSettings(m)).toBe(w.bData); // 다른 연결이 넣은 값 그대로(덮어쓰지 않음)
+    expect(JSON.parse(rawSettings(m)!).settings.aww_content_calendar_db).toBeUndefined();
+    // 창이 닫힌 뒤(줄이 있음) 다시 하면 정상
+    inbox.setSettingsLockTestHook(undefined);
+    const id = ensure(m);
+    expect(settings(m).aww_content_calendar_db).toBe(id);
+    expect(settings(m).aww_probe).toBe('b-writer');
+  });
+
+  it('현황판: 같은 창 → 409, 현황판·캘린더 생성 0·B 값 그대로', async () => {
+    const m = await member(12, '창현황판');
+    const count = tables(m);
+    const pages = () => (db.db.prepare("SELECT count(*)::int AS n FROM records WHERE tbl = 'block' AND space_id = ? AND alive = 1 AND (data::jsonb)->>'type' = 'page'").get(spaces.get(m.id)) as { n: number }).n;
+    const p0 = pages();
+    const w = arrangeWindow(m);
+    const r = await runtime.runRpc('workInboxDashboard', {}, m);
+    expect(r.status).toBe(409);
+    expect(w.calls()).toBe(1);
+    expect(tables(m)).toBe(count);
+    expect(pages()).toBe(p0);
+    expect(rawSettings(m)).toBe(w.bData);
+  });
+
+  it('중첩 재사용은 같은 회원 + 같은 공간만: 같은 공간 안쪽 호출은 다시 잠그지 않고, 다른 공간 안쪽 호출은 경계를 새로 거친다', async () => {
+    const m = await member(13, '중첩');
+    const r2 = await runtime.runRpc('createWorkspace', { name: '중첩 둘째' }, m);
+    const other = (r2.body as any).spaceId ?? (r2.body as any).space?.id ?? (r2.body as any).id;
+    expect(other).not.toBe(spaces.get(m.id));
+    let locks = 0;
+    inbox.setSettingsLockTestHook(() => { locks++; });
+    const space = db.withRequestCache(() => inbox.memberSpace(m.id));
+    const otherSpace = rec<any>('space', other);
+    db.withRequestCache(() => inbox.withMemberSettingsLock(m.id, space, () => {
+      expect(locks).toBe(1);
+      inbox.ensureCalendarDb({ userId: m.id } as any, m.id, space); // 같은 공간: 재사용(잠금 0회 추가)
+      expect(locks).toBe(1);
+      // 다른 공간: 재사용하지 않고 경계를 다시 거친다(잠금 신호 +1). 이 회원의 기본 공간이 아니라 409
+      expect(() => inbox.withMemberSettingsLock(m.id, otherSpace, () => 'x')).toThrow();
+      expect(locks).toBe(2);
+      return null;
+    }));
   });
 });
