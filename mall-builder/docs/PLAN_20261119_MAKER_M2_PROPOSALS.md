@@ -600,6 +600,19 @@
 - 중앙 정리와의 관계: 0076 `member_storage_expired_files`는 객체 이름에 회원 id가 들어 있어야 후보가 된다. 게시·제안 버킷 경로는 `<몰 id>/<슬롯·제안 id>…`라 회원 id가 없어 중앙 정리 대상이 아니다(읽기 근거). 몰 id와 회원 id가 우연히 같을 일은 UUID 생성상 없다고 본다.
 - 남은 것: Mac 격리 Docker(0106·0107 적용)에서 합성 객체·슬롯으로 분류별 1건 이상 실행 검수, 이후 Lab 읽기 실행은 별도 승인. 정리(삭제) 절차는 결과를 본 뒤 별도 설계.
 
+### 20-10. 서버 키 사용처 확인(B2B-M3-ADMINKEY-AUDIT, 2026-11-21, 착수 통보 msg_c74b262ce4c3 — 읽기만, 코드·환경변수 확인·키 출력 0)
+20-7 둘째 항목을 닫는다. `src/lib/supabase/admin.ts` `createAdminClient()`(`SUPABASE_SECRET_KEY` 또는 `SUPABASE_SERVICE_ROLE_KEY`)를 부르는 곳은 4곳이고 **모두 운영 모드(`NEXT_PUBLIC_MALL_PLATFORM=aimaster`, `PLATFORM_AIMASTER`)에서만** 실행된다.
+| 사용처 | 읽는 것 | 앞선 회원 권한 확인 |
+|---|---|---|
+| `lib/platform-gate.ts`(`proxy.ts`가 요청마다) | 프로그램 이용 권한(`checkProgramAccess` — profiles·programs·구독·이용 권한) | 로그인 회원 확인 뒤 |
+| `lib/platform-admin.ts` `canCreateStore` | `profiles.is_admin` 한 칸 | 호출 쪽 로그인 회원 |
+| `app/s/[store]/admin/settings/page.tsx` `aiStatus` | 몰 `owner_id` → 그 대표의 `user_api_keys` 제공자 **있음 여부만**(값 미선택) | 관리자 화면(직원) |
+| `lib/ai-client.ts` `ownerSharedKey` | 몰 `owner_id` → 그 대표의 `user_api_keys.api_key`(제공자 1개) | 회원 세션 `mall_builder_ai_can_use` 통과 뒤에만 |
+- **M3 적용 경로는 서버 키를 쓰지 않는다**: 조립(`mallPhotoApplyAssemble.ts`)·처리기·`makeApplyDeps`는 회원 세션 클라이언트만 받는다(20-8 소스 계약 시험이 `SERVICE_ROLE|SECRET_KEY|supabase/admin|createAdminClient` 0을 단언).
+- **정정(16절 비교표 문구)**: B안 단점 「쇼핑몰 앱에 Supabase 서버 키를 새로 넣어야 함 — 『쇼핑몰 서버 키 없음』 원칙을 바꾸는 큰 결정」은 정확하지 않다. 운영 배포에는 이미 서버 키가 있어야 한다(위 4곳, 특히 요청마다 도는 권한 판정). Lab(`PLATFORM_AIMASTER` 아님)에서는 위 4곳이 실행되지 않으므로 없을 수 있다. 실제 원칙은 `admin.ts` 머리말대로 「몰 데이터는 서버 키로 읽지 않는다(로그인한 사람 권한 + 보안 규칙)」에 가깝다 — 단 `aiStatus`·`ownerSharedKey`는 몰 행의 `owner_id` 한 칸을 서버 키로 읽는 예외다(대표 키를 찾기 위한 것, 앞선 회원 권한 확인 있음).
+- 결정 영향: 16-2 결정(A안 + 디코드·재인코딩)은 그대로다. B안을 고르지 않은 다른 근거(사진마다 Vercel 함수·대역폭 비용, 중계 경로 장애 시 상품 사진 전체 불가)는 이 정정과 무관하다. 다만 B안의 「서버 키 추가」 비용은 운영 기준으로 「새 키」가 아니라 「기존 키의 쓰임새 확대(비로그인 손님 요청에서 비공개 파일 읽기)」로 읽어야 한다.
+- 범위 밖으로 남김: `aiStatus`·`ownerSharedKey`의 서버 키 몰 행 읽기가 `admin.ts` 머리말 문구와 어긋나는 점은 AI 기능(D27·D29) 담당 확인 대상이며, 여기서 코드를 바꾸지 않는다.
+
 ### 19-3. R1 A2 보완(Master msg_82ba2ea57877, Mac msg_eb8de2e7340d 49/49 + P2 반례)
 - **비움과 잘못된 값 구분**: undefined·null·빈 글자 = 의도적 미설정(그 출처만 없음). 값이 적혀 있는데 규칙 밖이면 전체 빈 목록. 루트 도메인은 더 이상 `host.ts cleanRoot`의 관대한 정리(앞뒤 점·공백·대문자 제거)에 기대지 않는다 — `" .Malls.Example. "`은 이제 차단(이전 판은 허용).
 - **정규 DNS 이름(`isPublicDnsName`)**: 소문자, 점 하나 이상, 빈 레이블 없음, 레이블 1~63자·하이픈 시작/끝 불가, 마지막 레이블 영문 시작(IPv4 불가), 253자 이하, localhost·*.localhost 불가. 플랫폼 출처 호스트·몰 루트·커스텀 도메인에 모두 적용.
