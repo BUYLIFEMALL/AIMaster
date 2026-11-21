@@ -67,17 +67,22 @@ const MEMBER_CREATE_LOCK_PREFIX = 'aww-member-create:';
 /**
  * 2026-11-21 WS-ENSURE-MEMBER-FIRST-CREATE: 첫 생성은 한 거래에서 — 회원 id 기준 advisory 잠금으로 같은 회원의 생성을 줄 세우고,
  * lit_user·user_root·user_settings를 잡아(요청 캐시도 비움 — 먼저 읽어 둔 「없음」을 버림) 최신 상태로 다시 확인한 뒤 없는 행만 만든다.
- * 이미 있는 행·설정은 덮어쓰지 않는다. 새 user_settings는 최종 기본값(한국어·서울 시간대)을 한 번에 쓴다. 실패하면 세 행 모두 되돌린다.
+ * 세 행은 따로 판정한다 — lit_user가 이미 있어도(다른 서버가 먼저 만들었거나 예전 반쪽 데이터) 빠진 user_root·user_settings는 만든다.
+ * 이미 있는 행·설정은 덮어쓰지 않는다(이미 있는 lit_user의 이메일·이름도 여기서는 건드리지 않음 — 이메일 맞추기는 ensureMember가
+ * 다음 요청에서 최신 행을 다시 읽어 한다). 새 user_settings는 최종 기본값(한국어·서울 시간대)을 한 번에 쓴다. 실패하면 모두 되돌린다.
+ * 경쟁 의미: 같은 회원의 생성은 advisory 잠금으로 한 줄로 서고, 잠금 뒤 다시 읽으므로 먼저 커밋한 쪽의 행이 그대로 남고 뒤쪽은 빠진 행만 채운다.
+ * 행 잠금(lockRecords)은 정해진 순서로 잡으므로 환경설정 저장·강의 확정 잠금과 겹쳐도 기다릴 뿐 교착하지 않는다.
  */
 function createMemberOnce(member: Member) {
   const id = member.id;
   tx(() => {
     db.prepare('SELECT pg_advisory_xact_lock(hashtext(?))').get(`${MEMBER_CREATE_LOCK_PREFIX}${id}`);
     const locked = lockRecords([{ table: 'lit_user', id }, { table: 'user_root', id }, { table: 'user_settings', id }]);
-    if (locked.has(`lit_user\u0000${id}`)) return; // 다른 요청·서버가 먼저 만들었다
     const now = Date.now();
     const name = member.name;
-    putRecord('lit_user', { id, version: 1, email: member.email.toLowerCase(), name, given_name: name, created_time: now, onboarding_completed: false } as UserRecord);
+    if (!locked.has(`lit_user\u0000${id}`)) {
+      putRecord('lit_user', { id, version: 1, email: member.email.toLowerCase(), name, given_name: name, created_time: now, onboarding_completed: false } as UserRecord);
+    }
     if (!locked.has(`user_root\u0000${id}`)) putRecord('user_root', { id, version: 1, space_views: [] } as UserRootRecord);
     // AIMaster 회원 기본값: 한국어 화면·서울 시간대(원본 createUser는 영어·서버 시간대 — Vercel 서버는 UTC)
     if (!locked.has(`user_settings\u0000${id}`)) {
@@ -86,12 +91,13 @@ function createMemberOnce(member: Member) {
   });
 }
 
-/** AIMaster 회원이 처음 들어오면 원본 사용자 레코드(lit_user·user_root·user_settings)를 만든다. 이메일이 바뀌면 맞춘다. */
+/** AIMaster 회원이 처음 들어오면 원본 사용자 레코드(lit_user·user_root·user_settings)를 만든다. 셋 중 하나라도 빠졌으면 빠진 행만 채운다. 이메일이 바뀌면 맞춘다. */
 export function ensureMember(member: Member) {
   const existing = getRecord<UserRecord>('lit_user', member.id);
-  if (!existing) {
+  if (!existing || !getRecord('user_root', member.id) || !getRecord('user_settings', member.id)) {
     createMemberOnce(member);
-    return;
+    // 처음 만든 회원(또는 이번 잠금 안에서 다른 서버가 먼저 만든 회원)은 이메일을 여기서 다시 맞추지 않는다 — 먼저 커밋한 쪽 값을 보존하고 다음 요청에서 맞춘다
+    if (!existing) return;
   }
   const email = member.email.toLowerCase();
   if (email && (existing as { email?: string }).email !== email) {

@@ -348,3 +348,72 @@ describe('첫 접속 회원 생성(ensureMember)', () => {
     expect(changesOf('user_settings', guest.id)).toBe(0);
   });
 });
+
+describe('lit_user만 있고 짝 행이 빠진 회원(Master 검토 지적, 전용 fixture)', () => {
+  const DEFAULT_SETTINGS = { locale: 'ko-KR', time_zone: 'Asia/Seoul', start_day_of_week: 0, preferred_theme: 'system' };
+  const cases = [
+    { label: 'R1 user_root만 빠짐', root: false, settings: true },
+    { label: 'R2 user_settings만 빠짐', root: true, settings: false },
+    { label: 'R3 user_root·user_settings 둘 다 빠짐', root: false, settings: false },
+  ];
+  for (const c of cases) {
+    it(`${c.label} → 기존 lit_user·있는 짝 행은 그대로, 빠진 행만 version 1로 한 번 생성`, async () => {
+      const m = mk(++seq, '반쪽');
+      const user = { id: m.id, version: 4, email: m.email.toLowerCase(), name: '기존이름', given_name: '기존', created_time: 7, onboarding_completed: true, aww_probe: 'keep-user' };
+      const root = { id: m.id, version: 2, space_views: ['sv-keep-r'] };
+      const settings = { id: m.id, version: 5, settings: { locale: 'en-US', time_zone: 'UTC', aww_probe: 'keep-settings' } };
+      await exec(insertSql('lit_user', m.id, user) + (c.root ? insertSql('user_root', m.id, root) : '') + (c.settings ? insertSql('user_settings', m.id, settings) : ''));
+      ensure(m);
+      expect(dataOf('lit_user', m.id)).toEqual(user);
+      expect(row('lit_user', m.id)!.version).toBe(4);
+      expect(changesOf('lit_user', m.id)).toBe(0);
+      if (c.root) {
+        expect(dataOf('user_root', m.id)).toEqual(root);
+        expect(row('user_root', m.id)!.version).toBe(2);
+        expect(changesOf('user_root', m.id)).toBe(0);
+      } else {
+        expect(dataOf('user_root', m.id)).toEqual({ id: m.id, version: 1, space_views: [] });
+        expect(changesOf('user_root', m.id)).toBe(1);
+      }
+      if (c.settings) {
+        expect(dataOf('user_settings', m.id)).toEqual(settings);
+        expect(row('user_settings', m.id)!.version).toBe(5);
+        expect(changesOf('user_settings', m.id)).toBe(0);
+      } else {
+        expect(dataOf('user_settings', m.id)).toEqual({ id: m.id, version: 1, settings: DEFAULT_SETTINGS });
+        expect(changesOf('user_settings', m.id)).toBe(1);
+      }
+      ensure(m); // 다시 불러도 쓰기 0
+      expect(changesOf('lit_user', m.id)).toBe(0);
+      expect(changesOf('user_root', m.id)).toBe(c.root ? 0 : 1);
+      expect(changesOf('user_settings', m.id)).toBe(c.settings ? 0 : 1);
+    });
+  }
+
+  it('R4 캐시된 「없음」 뒤 다른 서버가 lit_user만 만들면 → 잠근 뒤 lit_user는 보존하고 빠진 두 행만 생성', async () => {
+    const m = mk(++seq, '캐시반쪽');
+    const user = { id: m.id, version: 1, email: m.email.toLowerCase(), name: '다른서버', given_name: '다른서버', created_time: 1, onboarding_completed: true };
+    await db.withRequestCache(async () => {
+      expect(db.getRecord('lit_user', m.id)).toBeUndefined();
+      await exec(insertSql('lit_user', m.id, user));
+      runtime.ensureMember(m);
+    });
+    expect(dataOf('lit_user', m.id)).toEqual(user);
+    expect(changesOf('lit_user', m.id)).toBe(0);
+    expect(dataOf('user_root', m.id).space_views).toEqual([]);
+    expect(dataOf('user_settings', m.id).settings).toEqual(DEFAULT_SETTINGS);
+    expect(changesOf('user_root', m.id)).toBe(1);
+    expect(changesOf('user_settings', m.id)).toBe(1);
+  });
+
+  it('R5 짝 행이 빠진 기존 회원의 이메일이 바뀌었으면 → 빠진 행을 채우고 lit_user는 이메일만 한 번 바뀜', async () => {
+    const m = mk(++seq, '반쪽이메일');
+    const user = { id: m.id, version: 3, email: 'old@example.com', name: '기존이름', given_name: '기존', created_time: 7, onboarding_completed: true };
+    await exec(insertSql('lit_user', m.id, user));
+    ensure(m);
+    expect(dataOf('lit_user', m.id)).toEqual({ ...user, email: m.email.toLowerCase(), version: 4 });
+    expect(changesOf('lit_user', m.id)).toBe(1);
+    expect(changesOf('user_root', m.id)).toBe(1);
+    expect(changesOf('user_settings', m.id)).toBe(1);
+  });
+});
