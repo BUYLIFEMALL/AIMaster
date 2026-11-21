@@ -1024,6 +1024,8 @@ Master 마지막 실제 점검: 2026-11-21 10:01:34 KST · Workspace 캘린더 �
 - 10:05 Workspace 공용 export 4개 승인 전달 msg_3a148df14a8c. 편집 전 점유 확장·고정 결과 대기.
 - 10:17 Workspace 받은 업무 최초 생성 A1 2fd9bb2b1 msg_37ac4872c16c 접수. 4파일 중 import.ts 선언 export 4개만 확인. 작성자 PG 전용 10·전체 1,380·tsc, 실제 서버 경합 및 markImported 실패 뒤 재시도 별도. Mac 독립 검수.
 - 10:17 Workspace 받은 업무 A1 Mac 독립 검수 전달 msg_fc0a99d56fcc. 10:18 착수 msg_b488973c0278, 판정 대기.
+- 10:19 Workspace 받은 업무 A1 Mac msg_b13cf6afd5a5, P2로 로컬 수락 보류. 메모리 CSV 최초 생성이 기존 Free 5MB·그 외 CSV 50MB 상한 누락. 정상 잠금·원자성·응답·1회 차감 정적 확인, 독립 PG 미실행.
+- 10:20 Workspace A2 바이트 상한·한도 회귀를 기존 담당에 전달 msg_771f0c141d03. 점유 확장·수락 대기.
 
 ### 11-21 10:00 정기 점검 · 10:01:34 KST
 
