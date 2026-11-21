@@ -329,8 +329,17 @@ if (-not (Test-Path -LiteralPath (Join-Path $ProgramDir ".vercel\project.json"))
 # (2026-11-21 운영 사고: 사이트 이름 「threads」 → 운영 프로젝트 threads 에 연결). 처음 설치면 겹치지 않는 이름을 다시 받는다.
 if (-not $UpdateMode -and -not (Test-Path -LiteralPath (Join-Path $ProgramDir ".vercel\project.json"))) {
   while ($true) {
-    if ($vercelScope) { Native { npx --yes vercel@latest project inspect $project --scope $vercelScope *> $null } } else { Native { npx --yes vercel@latest project inspect $project *> $null } }
-    if ($LASTEXITCODE -ne 0) { break }
+    # 「없음」은 Vercel이 project_not_found 로 확인해 줄 때만 인정한다. 로그인·네트워크·권한 오류 등 그 밖의 실패는 연결 전에 멈춘다(A2).
+    if ($vercelScope) { $inspectOut = Native { npx --yes vercel@latest project inspect $project --scope $vercelScope 2>&1 | ForEach-Object { "$_" } } }
+    else { $inspectOut = Native { npx --yes vercel@latest project inspect $project 2>&1 | ForEach-Object { "$_" } } }
+    $inspectCode = $LASTEXITCODE
+    $inspectText = ($inspectOut | ForEach-Object { "$_" }) -join "`n"
+    if ($inspectCode -ne 0) {
+      if ($inspectText -match 'project_not_found|There is no project for') { break }
+      Warn "Vercel에서 「$project」 프로젝트가 이미 있는지 확인하지 못했습니다(로그인 만료·인터넷 연결·권한 문제일 수 있습니다)."
+      Warn "다른 사이트를 덮어쓰지 않도록 연결하지 않고 멈춥니다. 인터넷과 Vercel 로그인을 확인한 뒤 마법사를 다시 실행하세요."
+      Read-Host "  Enter" | Out-Null; exit 1
+    }
     Warn "Vercel에 이미 「$project」 프로젝트가 있습니다. 그대로 연결하면 그 사이트(운영 중인 사이트일 수 있음)의 설정을 덮어쓰고 그 위에 배포됩니다."
     do { $project = Ask "겹치지 않는 새 사이트 이름을 입력하세요 — 영문 소문자·숫자·-" "my-$($KitInfo.shortName)-$(Get-Random -Minimum 100 -Maximum 999)" }
     until ($project -match "^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$")
@@ -348,7 +357,13 @@ if ($LASTEXITCODE -ne 0) { Warn "Vercel 프로젝트 연결 실패. 6단계 이�
 # 연결된 프로젝트가 이번 사이트 이름과 다르면(다른 곳에서 복사된 .vercel, 연결 화면에서 다른 프로젝트 선택 등) 배포하지 않고 멈춘다(2026-11-21 사고).
 $linkedName = $null
 try { $linkedName = (Get-Content -LiteralPath (Join-Path $ProgramDir ".vercel\project.json") -Raw | ConvertFrom-Json).projectName } catch {}
-if ($linkedName -and $linkedName -ne $project) {
+# 연결 정보를 못 읽거나 이름이 비어 있어도 멈춘다 — 이름이 정확히 같을 때만 배포한다(A2, 대소문자 구분 -cne).
+if ([string]::IsNullOrWhiteSpace($linkedName)) {
+  Warn "Vercel 연결 정보(.vercel\project.json)에서 프로젝트 이름을 읽지 못했습니다. 어느 사이트에 올라갈지 확인할 수 없어 배포하지 않고 멈춥니다."
+  Warn "키트 압축을 새 빈 폴더에 다시 풀어 처음부터 실행하세요."
+  Read-Host "  Enter" | Out-Null; exit 1
+}
+if ($linkedName -cne $project) {
   Warn "이 폴더는 Vercel 프로젝트 「$linkedName」에 연결돼 있는데 이번 사이트 이름은 「$project」입니다. 다른 사이트를 덮어쓰지 않도록 배포하지 않고 멈춥니다."
   Warn "키트 압축을 새 빈 폴더에 다시 풀어 처음부터 실행하세요(이 폴더의 .vercel 폴더가 원인입니다)."
   Read-Host "  Enter" | Out-Null; exit 1

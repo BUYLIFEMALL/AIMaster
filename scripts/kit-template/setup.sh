@@ -288,8 +288,15 @@ fi
 # (2026-11-21 운영 사고: 사이트 이름 「threads」 → 운영 프로젝트 threads 에 연결). 처음 설치면 겹치지 않는 이름을 다시 받는다.
 if [ "$UPDATE_MODE" != "1" ] && [ ! -f "$PROGRAM_DIR/.vercel/project.json" ]; then
   while :; do
-    if [ -n "$VERCEL_SCOPE" ]; then npx --yes vercel@latest project inspect "$PROJECT" --scope "$VERCEL_SCOPE" >/dev/null 2>&1 || break
-    else npx --yes vercel@latest project inspect "$PROJECT" >/dev/null 2>&1 || break; fi
+    # 「없음」은 Vercel이 project_not_found 로 확인해 줄 때만 인정한다. 로그인·네트워크·권한 오류 등 그 밖의 실패는 연결 전에 멈춘다(A2).
+    if [ -n "$VERCEL_SCOPE" ]; then INSPECT_OUT=$(npx --yes vercel@latest project inspect "$PROJECT" --scope "$VERCEL_SCOPE" 2>&1); INSPECT_RC=$?
+    else INSPECT_OUT=$(npx --yes vercel@latest project inspect "$PROJECT" 2>&1); INSPECT_RC=$?; fi
+    if [ "$INSPECT_RC" != "0" ]; then
+      if printf "%s" "$INSPECT_OUT" | grep -Eq 'project_not_found|There is no project for'; then break; fi
+      warn "Vercel에서 「$PROJECT」 프로젝트가 이미 있는지 확인하지 못했습니다(로그인 만료·인터넷 연결·권한 문제일 수 있습니다)."
+      warn "다른 사이트를 덮어쓰지 않도록 연결하지 않고 멈춥니다. 인터넷과 Vercel 로그인을 확인한 뒤 마법사를 다시 실행하세요."
+      pause_exit 1
+    fi
     warn "Vercel에 이미 「$PROJECT」 프로젝트가 있습니다. 그대로 연결하면 그 사이트(운영 중인 사이트일 수 있음)의 설정을 덮어쓰고 그 위에 배포됩니다."
     while :; do PROJECT=$(ask "겹치지 않는 새 사이트 이름을 입력하세요 — 영문 소문자·숫자·-" "my-$SHORT-$((RANDOM % 900 + 100))"); printf "%s" "$PROJECT" | grep -Eq '^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$' && break; done
     env_set VERCEL_PROJECT_NAME "$PROJECT"
@@ -302,7 +309,13 @@ else LINK_ARGS=(link --yes --project "$PROJECT"); fi
 npx --yes vercel@latest "${LINK_ARGS[@]}" || { warn "Vercel 프로젝트 연결 실패. 6단계 이름을 바꾸려면 .kit-progress 파일을 지우고 다시 실행하세요."; pause_exit 1; }
 # 연결된 프로젝트가 이번 사이트 이름과 다르면(다른 곳에서 복사된 .vercel, 연결 화면에서 다른 프로젝트 선택 등) 배포하지 않고 멈춘다(2026-11-21 사고).
 LINKED_NAME=$(node -e 'try{console.log(require(process.argv[1]).projectName||"")}catch{console.log("")}' "$PROGRAM_DIR/.vercel/project.json")
-if [ -n "$LINKED_NAME" ] && [ "$LINKED_NAME" != "$PROJECT" ]; then
+# 연결 정보를 못 읽거나 이름이 비어 있어도 멈춘다 — 이름이 정확히 같을 때만 배포한다(A2).
+if [ -z "$LINKED_NAME" ]; then
+  warn "Vercel 연결 정보(.vercel/project.json)에서 프로젝트 이름을 읽지 못했습니다. 어느 사이트에 올라갈지 확인할 수 없어 배포하지 않고 멈춥니다."
+  warn "키트 압축을 새 빈 폴더에 다시 풀어 처음부터 실행하세요."
+  pause_exit 1
+fi
+if [ "$LINKED_NAME" != "$PROJECT" ]; then
   warn "이 폴더는 Vercel 프로젝트 「$LINKED_NAME」에 연결돼 있는데 이번 사이트 이름은 「$PROJECT」입니다. 다른 사이트를 덮어쓰지 않도록 배포하지 않고 멈춥니다."
   warn "키트 압축을 새 빈 폴더에 다시 풀어 처음부터 실행하세요(이 폴더의 .vercel 폴더가 원인입니다)."
   pause_exit 1
