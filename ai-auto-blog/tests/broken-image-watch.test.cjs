@@ -79,8 +79,10 @@ test('안내 문구는 개수와 30일 보관 삭제 가능성만 알리고 단�
 })
 
 test('글 상세 화면이 본문 칸에 감시를 연결하고 실패가 있을 때만 접근성 안내와 대체 설명을 보여 준다', () => {
-  assert.match(pageSource, /watchBrokenImages\(/)
-  assert.match(pageSource, /ref=\{contentRef\}/)
+  assert.match(pageSource, /useBrokenImageWatch\(contentHtml\)/)
+  assert.match(pageSource, /ref=\{brokenImageRef\}/)
+  assert.match(pageSource, /dangerouslySetInnerHTML=\{contentMarkup\}/)
+  assert.match(pageSource, /useMemo\(\(\) => \(\{ __html: contentHtml \}\), \[contentHtml\]\)/)
   assert.match(pageSource, /brokenImageAlts\.length > 0 &&/)
   assert.match(pageSource, /role="status"/)
   assert.match(pageSource, /aria-live="polite"/)
