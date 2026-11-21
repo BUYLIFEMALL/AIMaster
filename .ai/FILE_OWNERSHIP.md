@@ -756,3 +756,4 @@ WS-SUPPORT-ACCESS-EXPIRY-LOCAL A1 CC-WORKSPACE-01: Master msg_637c7d11aab4. ai-w
 ECOM-ORDER-QUICKRANGE-A4 CC-ECOM-01: Master msg_37d07469fe60(Mac msg_ad65ee1230e2 반례 2건). shop-order-report/src/lib/report/quickRange.ts · src/app/(dashboard)/report/page.tsx · tests/quickRange.test.mjs만. 설치·운영·빌드·배포 없음.
 ECOM-ORDER-QUICKRANGE-A4 점유 해제 CC-ECOM-01: 고정 SHA 55815a97b(3파일). 해제 범위: shop-order-report quickRange.ts·report/page.tsx·tests/quickRange.test.mjs. CX-QA-01 재검수 대기.
 ECOM-A4-DOC-HANDOFF CC-ECOM-01: Master msg_68cbe6961ee2. docs/roles/ecommerce-image.md · shop-order-report/AGENTS.md · shop-order-report/docs/IMPROVEMENTS.md 기록 한 줄씩만.
+ECOM-A4-DOC-HANDOFF 점유 해제 CC-ECOM-01: 고정 SHA 2cac9db3a(3파일). 해제 범위: docs/roles/ecommerce-image.md · shop-order-report/AGENTS.md · shop-order-report/docs/IMPROVEMENTS.md.
