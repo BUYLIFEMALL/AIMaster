@@ -3,6 +3,12 @@
 
 
 
+## 2026-11-21 ✅ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music — music v1.60 리믹스 저장 호환 릴리스
+- 한 일: 공용 `music/lib/syncLock.ts`가 리믹스 새 표시(`__rsync__:`·`__rins__:`)를 잡지 않게, 자동 연장 갱신 멱등 조건. PostgREST v14.5 실측 14/14. 배포 `music-qo2c0b78r`·DB v1.60, 운영 웹훅 무해 시험 요청 200 확인.
+- 1단계 Lab 실측(`999657338`): Lab PostgREST 14.5, 갱신+or 받아들임(로컬 12.2.3은 거절 — 버전 차이), 저장소 응답 path/409/413 어댑터와 일치.
+- 남은 일: Lab 임시 자원 정리(주인님 SQL·버킷 삭제), 운영 DB 읽기 권한(1단계 남은 3), 4단계 DB 칸 3개, 2번 결정(Master). 근거 `music/docs/PLAN_20261120_REMIX_LYRICS_PERSISTENCE.md`.
+- https://music-automation.buylife.xyz
+
 ## 2026-11-21 ✅ [역할: 미지정] Claude Code(윈도우) · 세션 `claude-win-20261120-analyzer-kits` — Threads 배포 키트 v1.03(운영 사고 재발 방지, 주인님 직접 지시)
 - 원인 확정: 사고 배포 안 `설치결과.txt` 「내 사이트: https://threads-buylife.vercel.app」 = ⑥ 사이트 이름 `threads` → `link --project threads --scope buylife` 가 운영 프로젝트에 연결. 사고 배포는 IS_STANDALONE=false 로 빌드(confirm→/login→308 운영 주소).
 - 고친 것(`27c432101`): 마법사 ⑧ 안전장치(ps1·sh), 포장 `forceStandalone`, `threads/KIT/kit.json`·`README.md` 업데이트 내역 v1.03. 결과물 `D:PDSAIMater_KITThreads_Auto_Posting_Kit_v1.03.zip`(v1.02 보존).
