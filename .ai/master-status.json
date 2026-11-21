@@ -8,11 +8,11 @@
       "parent_task_id": "WS-SAVE-SETTING-ANALYSIS",
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
-      "status": "reviewing",
-      "delivery": "calendar_first_create_a2_qa_acknowledged",
+      "status": "done",
+      "delivery": "calendar_first_create_a2_accepted_undeployed",
       "title": "Workspace 콘텐츠 캘린더 최초 생성 직렬화",
-      "next": "74d9d4ae5 4파일, 실제 잠금 키 반환 및 회원·공간 경계. 별도 PG 삽입 경합 409/0생성. 작성자 전용 11·전체 1370·tsc. Mac 독립 재검수, 고정 v1.65 별도.",
-      "evidence": "WS-SAVE-SETTING-ANALYSIS / msg_0123544e1c96 / workInbox.ts:76–89,249,258–288 / msg_2ed19e316a89 / msg_86e47ffc8a1b / 031abe473 / 942eb02bd / msg_19bae6dd5bab / msg_212b67f60962 / msg_ddc0d49f8f5e / msg_b601817d0f98 / msg_95cc4546c013 / 74d9d4ae5 / 8462fb010 / msg_93c2fb269e9f / msg_861febabfb4f"
+      "next": "74d9d4ae5 로컬 완료·미배포. Mac 독립 정적 PASS·PG 미실행, 작성자 시험 11/전체 1370·tsc. 점유 해제·별도 미배포 인계, 고정 v1.65 제외 유지. 다른 공간 중첩/설정 작성자 별도.",
+      "evidence": "WS-SAVE-SETTING-ANALYSIS / msg_0123544e1c96 / workInbox.ts:76–89,249,258–288 / msg_2ed19e316a89 / msg_86e47ffc8a1b / 031abe473 / 942eb02bd / msg_19bae6dd5bab / msg_212b67f60962 / msg_ddc0d49f8f5e / msg_b601817d0f98 / msg_95cc4546c013 / 74d9d4ae5 / 8462fb010 / msg_93c2fb269e9f / msg_861febabfb4f / msg_b15e97e919ec / msg_2f8c657682c0"
     },
     {
       "task_id": "WS-SAVE-SETTING-ANALYSIS",
