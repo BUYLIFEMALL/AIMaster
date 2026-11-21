@@ -289,19 +289,31 @@ async function openUncommitted(sql: string) {
   } catch (e) {
     release();
     await done.catch(() => {});
-    await other.end();
-    throw e;
+    await closeAux(other, { error: e });
   }
   return {
     async commit() {
       release();
+      let primary: { error: unknown } | undefined;
       try {
         await done;
-      } finally {
-        await other.end(); // 커밋이 실패해도 보조 연결은 항상 닫는다
+      } catch (e) {
+        primary = { error: e };
       }
+      await closeAux(other, primary); // 커밋이 실패해도 보조 연결은 항상 닫는다
     },
   };
+}
+
+/** 보조 연결을 제한 시간 안에 닫는다(postgres end({ timeout }): 시간이 지나면 남은 연결을 강제로 끊음). 원래 오류와 닫기 오류를 둘 다 잃지 않는다. */
+async function closeAux(other: ReturnType<typeof postgres>, primary?: { error: unknown }): Promise<void> {
+  try {
+    await other.end({ timeout: 5 });
+  } catch (cleanup) {
+    if (primary) throw new AggregateError([primary.error, cleanup], 'openUncommitted: primary failure and cleanup failure');
+    throw cleanup;
+  }
+  if (primary) throw primary.error;
 }
 const delSql = (tbl: string, id: string) => `DELETE FROM records WHERE tbl = '${tbl}' AND id = '${id}';`;
 const rootInsertSql = (id: string) => `INSERT INTO records (tbl, id, version, space_id, parent_id, parent_table, alive, last_edited_time, data) VALUES ('user_root', '${id}', 1, NULL, NULL, NULL, 1, ${Date.now()}, '${sq(JSON.stringify({ id, version: 1, space_views: ['sv-late'] }))}');`;
