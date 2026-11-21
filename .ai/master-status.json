@@ -4,15 +4,26 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "WS-V165-BUNDLE-SCOPE",
+      "parent_task_id": "WS-PREFERENCE-WRITERS-LOCAL",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "queued",
+      "delivery": "bundle_scope_a1_sent",
+      "title": "Workspace v1.65 후속 후보 세 건의 통합 범위 대조",
+      "next": "기존 §24와 고정 해시 기준으로 캘린더·받은 업무·환경설정의 의존성·파일 충돌·조립 순서·재검수 및 승인 필요 범위를 읽기 전용으로 보고. 전달 확인, 수락 대기.",
+      "evidence": "74d9d4ae5 / 39ee69ba6 / faa60bb10 / f3bf2cae3 / msg_605c6151e4ff"
+    },
+    {
       "task_id": "WS-PREFERENCE-WRITERS-LOCAL",
       "parent_task_id": "WS-PREFERENCE-WRITERS-ANALYSIS",
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
-      "status": "queued",
-      "delivery": "preference_writers_local_sent",
+      "status": "done",
+      "delivery": "preference_writers_a1_handoff_complete",
       "title": "Workspace 환경설정 세 쓰기 경로 직렬화",
-      "next": "세 저장 함수만 실제 행 잠금/재읽기/자기 키 병합. 부수 효과는 커밋 뒤 유지. 별도 PG 회귀와 Mac 검수. 고정 v1.65·운영 별도.",
-      "evidence": "msg_b20856cbb92c / aiModelPrefs.ts / externalNotify.ts / searchPrefs.ts / msg_2d1e8a1deb9f"
+      "next": "로컬 완료·별도 미배포 기록과 점유 해제 확인. 독립 PG·다중 인스턴스 미검증. 고정 v1.65 별도.",
+      "evidence": "msg_b20856cbb92c / aiModelPrefs.ts / externalNotify.ts / searchPrefs.ts / msg_2d1e8a1deb9f / faa60bb10 / 165489c89 / msg_dc5d0c2fb547 / msg_f2207dc0c96e / msg_5e1ca01f3c39 / msg_c99cb5bf5f69 / f3bf2cae3"
     },
     {
       "task_id": "WS-PREFERENCE-WRITERS-ANALYSIS",
@@ -7500,19 +7511,20 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-21T01:32:07.835Z",
+      "at": "2026-11-21T02:03:29.965Z",
       "timezone": "Asia/Seoul",
-      "trigger": "2026-11-21 10:30 Orca 정기 점검 msg_276e34394180, 10:30:14 KST 수신",
-      "scope": "10:01:34 이후 보고·Git·인계·점유·미배포 및 카테고리, STATUS/CHECKPOINT/ownerCoverage 12역할, Master 요청함",
+      "trigger": "2026-11-21 11:00 Orca 정기 점검 msg_3d325efad15a",
+      "scope": "10:32:07 이후 Git·보고·인계와 점유, 카테고리 잔여 및 미배포, STATUS/CHECKPOINT와 ownerCoverage 12역할, Master 요청함",
       "evidence": [
-        "STATUS/CHECKPOINT 18/525, 12역할·사람 대기 14, Master 요청함 0. 새 미추적 인계/결과 없음, 기존 HANDOFF·ACTIVE_WORK 보존.",
-        "Workspace A1 2fd9bb2b1, Mac P2 msg_b13cf6afd5a5, A2 확장 b3905512f 및 고정 39ee69ba6. 작성자 전용 15·전체 1,385·tsc, 전용 최초 생성 초과는 413 우선·차감 0.",
-        "B2B R3 C3 기존 보완·고아 객체 문서, Front/AG/Mac 계정·제어, Ecom 자료·빌드, Blog T03/T08, Movie DB 순번, Music Lab, Realty C1, SNS C9k 조건 유지."
+        "STATUS/CHECKPOINT 18/530, 12역할·사람 대기 14, Master 요청함 0. 새 미추적 인계/결과 없음. 기존 HANDOFF·ACTIVE_WORK 변경 보존.",
+        "Workspace 받은 업무 A2 f549296f7과 receipt 문서 6b1c94534·점유 해제 978c3a272 대조. 환경설정 A1 faa60bb10 5파일·점유 165489c89, 작성자 PG 17·전체 1402·tsc, CX-QA-01 독립 정적 PASS msg_5e1ca01f3c39.",
+        "B2B Backend C3/R1 및 DB 순번, Front 실화면·제어, Ecom 자료·Lab, Blog T03/T08, Movie DB·수신 계약, Music Lab, Realty C1, AG 관리자 화면, SNS C9k, Support 직접 전담 유지.",
+        "환경설정 별도 미배포 인계와 점유 해제 f3bf2cae3 확인."
       ],
-      "judgment": "Workspace A2 고정본 독립 재검수. B2B 등 기배정 범위 유지. 고정 v1.65와 운영 키·배포 별도. Support 직접 전담·Admin 중지.",
-      "nextAction": "Workspace A2 CX-QA-01에 전달 msg_e337d6a942f1, 수락 대기, B2B C3 고정 결과 대기. 다른 역할은 기존 조건 유지.",
+      "judgment": "Workspace 환경설정 A1 로컬 수락·미배포. 고정 v1.65·운영 키·배포 별도. receipt 구현 승인 대기. 타 역할은 기존 선행 조건 유지.",
+      "nextAction": "환경설정 인계 완료. 별도 후보 세 묶음의 재조립·재검수 범위를 읽기 전용으로 대조. CC-WORKSPACE-01에 msg_605c6151e4ff 전달, 수락 대기.",
       "unverified": [
-        "Workspace A2 독립 재검수/실제 다중 인스턴스, B2B C3, 공유 DB 및 계정, 새 회신 없는 실제 착수."
+        "환경설정 독립 PG·실제 다중 인스턴스. 다른 역할의 최신 수락·실제 착수, 실화면·자료·공유 DB 조건은 새 증거 없음."
       ]
     },
     "notifications": [
