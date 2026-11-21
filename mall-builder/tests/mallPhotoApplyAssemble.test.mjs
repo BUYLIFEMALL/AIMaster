@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { assembleApplyRoute, isDevMode, parseOriginList } from "../src/lib/mallPhotoApplyAssemble.ts";
-import { handleApplyPost } from "../src/lib/mallPhotoApplyRoute.ts";
+import { handleApplyPost, normalizeTrustedOrigin, originAllowed } from "../src/lib/mallPhotoApplyRoute.ts";
 import { applyProposal } from "../src/lib/mallPhotoApply.ts";
 
 // 메이커 M3 R3 조립 격리 시험(2026-11-21, B2B-M3-R3-ASSEMBLE — PLAN_20261119_MAKER_M2_PROPOSALS §20-5 C1~C16).
@@ -111,11 +111,27 @@ test("C2: Origin 없음 = 403, 몰 행도 읽지 않음", async () => {
   assert.equal(r.status, 403); assert.equal(r.code, "forbidden"); assert.deepEqual(r.calls, ZERO);
 });
 
-test("C3: Origin 정규형 아님(대문자·끝 /·기본 포트·공백·null) = 403, 호출 0", async () => {
-  for (const origin of [`https://SHOP-A.${ROOT}`, `${SUB_A}/`, `${SUB_A}:443`, ` ${SUB_A}`, "null", "shop-a.malls.example"]) {
+test("C3: Origin 정규형 아님(대문자·끝 /·기본 포트·null·스킴 없음) = 403, 호출 0", async () => {
+  // 표준 Request/Headers가 그대로 전달하는 값만(아래 C3b의 앞뒤 공백은 Headers가 떼므로 여기서 다루지 않음)
+  for (const origin of [`https://SHOP-A.${ROOT}`, `${SUB_A}/`, `${SUB_A}:443`, "null", "shop-a.malls.example"]) {
+    const h = new Headers({ origin });
+    assert.equal(h.get("origin"), origin, `Headers가 바꾸지 않는 값: ${origin}`);
     const r = await run({}, req({ origin }));
     assert.equal(r.status, 403, origin); assert.deepEqual(r.calls, ZERO, origin);
   }
+});
+
+test("C3b: 앞뒤 공백 Origin — 표준 Headers가 공백을 떼므로 실제 요청은 정상 Origin과 같게 처리, 원문 공백 값은 판정 함수가 거절", async () => {
+  // 실제 동작(정규화): Request에 넣으면 공백이 사라져 정상 출처로 판정된다 — 몰 행 1회 읽고 끝까지 진행
+  for (const origin of [` ${SUB_A}`, `${SUB_A} `, `\t${SUB_A}`]) {
+    assert.equal(new Headers({ origin }).get("origin"), SUB_A, JSON.stringify(origin));
+    const r = await run({}, req({ origin }));
+    assert.equal(r.status, 200, JSON.stringify(origin)); assert.equal(r.calls.store, 1);
+  }
+  // 원문 판정(정규화 전 값이 직접 들어오는 경우 — 예: 다른 Headers 구현): 공백이 있으면 정규형 아님 = 거절
+  for (const raw of [` ${SUB_A}`, `${SUB_A} `, `\t${SUB_A}`]) assert.equal(normalizeTrustedOrigin(raw), null, JSON.stringify(raw));
+  const rawHeaders = { get: (n) => (n === "origin" ? ` ${SUB_A}` : null) };
+  assert.equal(originAllowed(rawHeaders, [SUB_A]), false);
 });
 
 test("C4: 몰 이름 없음(행 0) + Origin 정상 모양 = 403, 몰 select 1", async () => {
