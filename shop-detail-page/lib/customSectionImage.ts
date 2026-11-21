@@ -34,7 +34,8 @@ export function ownCustomSectionImagePath(
     return null;
   }
   const folder = `${userId}/products/${productId}/custom/`;
-  if (!path.toLowerCase().startsWith(folder.toLowerCase())) return null;
+  // 저장소 경로는 대소문자를 구분한다 — 올리는 쪽이 만드는 폴더와 글자 그대로 같아야 한다(확장자만 대소문자 무시).
+  if (!path.startsWith(folder)) return null;
   const name = path.slice(folder.length);
   return FILE_NAME.test(name) ? path : null;
 }

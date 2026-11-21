@@ -30,6 +30,18 @@ test("다른 회원·다른 상품·다른 폴더·경로 넘기기는 거절", 
   assert.equal(own(pub(`${U}/products/${P}/custom/`), BASE, U, P), null);
 });
 
+test("폴더는 대소문자까지 정확히 같아야 한다(확장자 대소문자는 허용)", () => {
+  const UA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", PA = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const ok = `${UA}/products/${PA}/custom/a-1.png`;
+  assert.equal(own(pub(ok), BASE, UA, PA), ok);
+  assert.equal(own(pub(`${UA.toUpperCase()}/products/${PA}/custom/a-1.png`), BASE, UA, PA), null); // 회원 번호 대문자
+  assert.equal(own(pub(`${UA}/products/${PA.toUpperCase()}/custom/a-1.png`), BASE, UA, PA), null); // 상품 번호 대문자
+  assert.equal(own(pub(ok), BASE, UA.toUpperCase(), PA), null); // 넘겨받은 회원 번호만 대문자
+  assert.equal(own(pub(`${UA}/Products/${PA}/Custom/a-1.png`), BASE, UA, PA), null); // 폴더 이름 대소문자
+  const upExt = `${UA}/products/${PA}/custom/a-1.PNG`;
+  assert.equal(own(pub(upExt), BASE, UA, PA), upExt);
+});
+
 test("다른 사이트·다른 버킷·서명 주소·쿼리·형식 오류는 거절", () => {
   assert.equal(own(pub(okPath, "https://evil.example"), BASE, U, P), null);
   assert.equal(own(pub(okPath, "http://abc.supabase.co"), BASE, U, P), null);
