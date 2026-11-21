@@ -47,10 +47,10 @@ export default async function AdminStaffPage({ params, searchParams }: { params:
               {s.role !== "owner" && !s.removed_at && (
                 <form action={updateStaffAction.bind(null, store.slug, s.user_id)} className="flex flex-wrap items-center gap-3 text-xs" data-staff-edit>
                   {PERM_GROUPS.map((g) => (
-                    <label key={g.key} className="flex items-center gap-1"><input type="checkbox" name={`perm_${g.key}`} defaultChecked={s.perms?.[g.key] === true} /> {g.label}</label>
+                    <label key={g.key} className="flex min-h-11 items-center gap-1.5"><input type="checkbox" name={`perm_${g.key}`} defaultChecked={s.perms?.[g.key] === true} /> {g.label}</label>
                   ))}
-                  <label className="flex items-center gap-1 text-red-700"><input type="checkbox" name="remove" /> 내보내기</label>
-                  <button className="rounded border px-3 py-1">저장</button>
+                  <label className="flex min-h-11 items-center gap-1.5 text-red-700"><input type="checkbox" name="remove" /> 내보내기</label>
+                  <button className="inline-flex min-h-11 items-center rounded border px-3.5 py-2">저장</button>
                 </form>
               )}
             </li>
@@ -67,7 +67,7 @@ export default async function AdminStaffPage({ params, searchParams }: { params:
                 <b>{i.email}</b>
                 <span className="text-xs text-gray-500">{permsLabel(i.perms)} · {formatDateTime(i.expires_at)}까지</span>
                 <form action={revokeInviteAction.bind(null, store.slug, i.id)} className="ml-auto">
-                  <button className="rounded border px-2 py-1 text-xs">초대 거두기</button>
+                  <button className="inline-flex min-h-11 items-center rounded border px-3 py-2 text-xs">초대 거두기</button>
                 </form>
               </li>
             ))}
