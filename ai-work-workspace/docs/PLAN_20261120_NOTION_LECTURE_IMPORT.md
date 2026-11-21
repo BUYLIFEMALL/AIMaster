@@ -819,3 +819,11 @@
 - **격리 사본에 필요한 시험 보조 파일 전체 목록**(모두 `54183605c` 고정 blob, `git hash-object`로 공급 파일과 같은 값 확인, 사본 앱 바깥 `<사본>/supabase/migrations/`, 배포 입력 밖): `0039_member_integrations.sql` `4ab1b52cad9c6bf22006061d19414cb538b94e3b` · `0074_gmail_catalog_one_account.sql` `b570430fcac9bb5f23b4d7529604e95ba8bfb0d7` · `0075_gmail_inbox_claims.sql` `9e061ef91b88e7dc3d87749c21cf87380a39b157`.
 - **재실행(전용 fixture, 한 파일)**: `gmailF03Db.test.ts` 통과(18개). §24-9-1의 `gmailAddDb.test.ts` 통과(46개)와 합쳐 §24-9의 실패 2개는 모두 격리 폴더 구성 원인이었고 후보 변경과 무관함이 확인됨 → 격리 후보 회귀는 실패 0으로 정리(88파일: 87 통과·1 건너뜀, 단 두 Gmail 파일은 보조 파일 공급 뒤 따로 실행).
 - **불변·정리**: 재실행 뒤 새 부산물 없음(앱 폴더에 실행 뒤 바뀐 파일 0), `node_modules` 연결 해제·시험 캐시 삭제·원본 설치본 유지, 후보 트리 해시 `4d9cb25ba4a3aed1e93e0ba82ad074a6b8893d65ef6842d4b84f15429caa2905`(1,156개) 그대로, 증거 목록 `e9fad3c1…` 그대로.
+
+#### 24-9-3. 격리 후보 로컬 수락·증거 보관 (2026-11-21, Master `msg_7ca997a30ba3`)
+
+- **수락**: 격리 v1.65 후보를 로컬 수락(근거: Mac 독립 재조립 — §24-9 레시피 `6ee62798f` 기준, Gmail 재시험 46+18 — `db0e32e70`). 배포·운영 키 등록·빌드·실계정 저장은 **아직 승인 없음**.
+- **고정값**: 후보 트리 해시 `4d9cb25ba4a3aed1e93e0ba82ad074a6b8893d65ef6842d4b84f15429caa2905`(사본 `ai-work-workspace`, `node_modules` 제외, 1,156개) · 작성자 증거 목록 파일 SHA256 `e9fad3c117e98107e23966651d8d2118e00bdd26327c6965197d2aa9bc71d62b`.
+- **증거 보관 위치(작성자 세션 임시 폴더, 저장소 밖 — 세션 정리 때 사라질 수 있음, Mac에는 전달하지 않음)**: Windows 메인 PC `%TEMP%\claude\79d92c8f8cffe9a2\dea6e4f6-37c0-4be8-ad50-8746e0f1c517\scratchpad\rc\` 아래 `base/`(v1.64 기준 사본) · `cand/`(후보 사본 — 앱 밖 `supabase/migrations/`에 시험 보조 SQL 3개) · `patches/`(A 패치 24개와 적용 기록) · `verify.json`(대조 결과) · `manifest.txt`(증거 목록) · `cand_full.log`(회귀 기록). 대조·목록·해시 스크립트는 같은 `scratchpad\`의 `rc_verify.py`·`rc_manifest.py`·`rc_treehash.py`.
+- **읽기 재현 방법(원문 파일 없이도 같은 값을 얻는 법)**: (1) §24-9의 1~3단계대로 다시 조립(`git archive 54183605c` + `8f93d4a8f`의 `version.ts` → A 24개 `git log --reverse` 순서로 docs 제외 diff `git apply` → `v1.65`). (2) 증거 목록 = 패치 파일마다 SHA256(파일 이름 `NN-<커밋>.patch`, 01~24) 줄 + 바뀐 파일 39개마다 「LF로 맞춘 내용의 SHA256  A|M 경로」 줄을 정렬해 `\n`으로 이은 파일. 그 파일의 SHA256이 위 증거 목록 값과 같아야 함. (3) 트리 해시 = 사본 `ai-work-workspace`의 모든 파일(어느 깊이든 `node_modules` 폴더 제외)에 대해 「원본 바이트 SHA256  상대경로」 줄을 경로 순으로 정렬해 `\n`으로 이은 글자열의 SHA256 — **원본 바이트** 기준이라 `core.autocrlf=true`(CRLF로 꺼냄) PC에서만 같은 값이 나온다. 다른 줄바꿈 설정이면 증거 목록(LF 기준)으로 대조.
+- **점유 마감**: WS-LECTURE-RELEASE-PREP·WS-LECTURE-RELEASE-CANDIDATE-LOCAL. 사본·보조 파일은 지우지 않고 유지(배포 승인 단위에서 그대로 쓰거나 다시 조립).
