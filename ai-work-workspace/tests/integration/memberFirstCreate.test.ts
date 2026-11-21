@@ -416,4 +416,31 @@ describe('lit_user만 있고 짝 행이 빠진 회원(Master 검토 지적, 전�
     expect(changesOf('user_root', m.id)).toBe(1);
     expect(changesOf('user_settings', m.id)).toBe(1);
   });
+
+  it('R6 잠금 전에 읽은 lit_user를 다른 연결이 대기 중에 고치면 → 그 변경은 보존, 빠진 짝 행 생성, 이메일만 한 번 바뀜', async () => {
+    const m = mk(++seq, '대기중변경');
+    const user = { id: m.id, version: 3, email: 'old@example.com', name: '기존이름', given_name: '기존', created_time: 7, onboarding_completed: false };
+    await exec(insertSql('lit_user', m.id, user));
+    // 다른 연결: lit_user를 FOR UPDATE로 쥔 채 이메일이 아닌 칸(name·onboarding_completed)을 바꾸고 version을 4로 올림
+    const concurrent = `UPDATE records SET version = 4, data = jsonb_set(jsonb_set(jsonb_set(data::jsonb, '{name}', '"동시변경"'), '{onboarding_completed}', 'true'), '{version}', '4')::text WHERE tbl = 'lit_user' AND id = '${m.id}';`;
+    const h = holdRows([{ tbl: 'lit_user', id: m.id }], concurrent);
+    try {
+      await h.ready();
+      ensure(m); // 잠금 전에 version 3을 읽고, createMemberOnce에서 lit_user 행 잠금을 기다린다
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    expect(dataOf('lit_user', m.id)).toEqual({ ...user, name: '동시변경', onboarding_completed: true, email: m.email.toLowerCase(), version: 5 });
+    expect(row('lit_user', m.id)!.version).toBe(5);
+    expect(changesOf('lit_user', m.id)).toBe(1); // 이메일 맞추기 한 번(다른 연결의 직접 UPDATE는 changes 기록 없음)
+    expect(dataOf('user_root', m.id)).toEqual({ id: m.id, version: 1, space_views: [] });
+    expect(dataOf('user_settings', m.id)).toEqual({ id: m.id, version: 1, settings: DEFAULT_SETTINGS });
+    expect(changesOf('user_root', m.id)).toBe(1);
+    expect(changesOf('user_settings', m.id)).toBe(1);
+    ensure(m); // 다시 불러도 쓰기 0
+    expect(changesOf('lit_user', m.id)).toBe(1);
+    expect(changesOf('user_root', m.id)).toBe(1);
+    expect(changesOf('user_settings', m.id)).toBe(1);
+  });
 });

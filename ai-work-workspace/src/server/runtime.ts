@@ -94,14 +94,19 @@ function createMemberOnce(member: Member) {
 /** AIMaster 회원이 처음 들어오면 원본 사용자 레코드(lit_user·user_root·user_settings)를 만든다. 셋 중 하나라도 빠졌으면 빠진 행만 채운다. 이메일이 바뀌면 맞춘다. */
 export function ensureMember(member: Member) {
   const existing = getRecord<UserRecord>('lit_user', member.id);
+  let current = existing;
   if (!existing || !getRecord('user_root', member.id) || !getRecord('user_settings', member.id)) {
     createMemberOnce(member);
     // 처음 만든 회원(또는 이번 잠금 안에서 다른 서버가 먼저 만든 회원)은 이메일을 여기서 다시 맞추지 않는다 — 먼저 커밋한 쪽 값을 보존하고 다음 요청에서 맞춘다
     if (!existing) return;
+    // 2026-11-21 Master 검토(stale-row): existing은 잠금을 기다리기 전에 읽은 값이라 그사이 다른 연결이 고친 칸이 빠져 있다.
+    // createMemberOnce의 lockRecords가 요청 캐시를 비웠으므로 여기서 다시 읽으면 잠근 뒤의 최신 lit_user — 이메일·version만 그 위에 바꾼다.
+    current = getRecord<UserRecord>('lit_user', member.id);
+    if (!current) return;
   }
   const email = member.email.toLowerCase();
-  if (email && (existing as { email?: string }).email !== email) {
-    putRecord('lit_user', { ...existing, email, version: (existing.version ?? 0) + 1 } as UserRecord);
+  if (current && email && (current as { email?: string }).email !== email) {
+    putRecord('lit_user', { ...current, email, version: (current.version ?? 0) + 1 } as UserRecord);
   }
 }
 
