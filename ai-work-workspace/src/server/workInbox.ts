@@ -7,7 +7,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ApiError, type Ctx } from "@/litpage/server/api/handlers.ts";
 import { extraHandlers } from "@/litpage/server/api/extra.ts";
-import { getRecord, lockRecords, putRecord, tx } from "@/litpage/server/db.ts";
+import { getRecord, inTransaction, lockRecords, putRecord, tx } from "@/litpage/server/db.ts";
 import { spaceViewOf } from "@/litpage/server/ai/edit.ts";
 import { storeFile } from "@/litpage/server/content/files.ts";
 import { compactId } from "#shared/ids.ts";
@@ -79,14 +79,51 @@ export function saveSetting(userId: string, key: string, value: string) {
   putRecord("user_settings", { ...settings, version: (settings.version ?? 0) + 1, settings: { ...settings.settings, [key]: value } } as UserSettingsRecord);
 }
 
-/** U10 「📅 콘텐츠 캘린더」 표 — 있으면 그것, 없으면 템플릿으로 「내 페이지」에 처음 한 번 만든다(현황판도 같이 씀) */
+/** 지금 이 트랜잭션이 회원 설정 잠금(withMemberSettingsLock)을 쥐고 있는 회원 — 안쪽에서 다시 부르면 같은 경계를 그대로 쓴다 */
+let settingsLockedFor: string | null = null;
+
+/**
+ * 2026-11-21(WS-LECTURE-DASHBOARD-LOCAL A2 → WS-CONTENT-CALENDAR-CREATE-LOCAL): 회원 설정에 표 id를 기억하는 「최초 생성」의 공통 경계.
+ * 한 트랜잭션에서 실제로 있는 space_view·user_settings 두 행을 정렬 순서(space_view → user_settings, 강의 확정 저장의 잠금 순서와
+ * 같은 방향)로 한 번 잠근 뒤(잠금 뒤 요청 캐시 비움) 공간·두 행을 다시 읽고 fn을 돌린다. 두 행 중 하나라도 없으면 409·0쓰기,
+ * fn이 실패하면 생성·설정 쓰기 전부 되돌린다. 이미 같은 회원으로 이 경계 안이면(현황판 → 콘텐츠 캘린더) 다시 잠그지 않고 fn만 돌린다.
+ * fn 안에서는 await를 쓰지 않는다(동기 트랜잭션) — 비동기 후속 작업(mergeCsv 등)은 경계 밖에서.
+ */
+function withMemberSettingsLock<T>(userId: string, space: SpaceRecord, fn: () => T): T {
+  if (settingsLockedFor === userId && inTransaction()) return fn();
+  return tx(() => {
+    const sv = spaceViewOf(userId, space.id);
+    // 직렬화 근거가 되는 두 행이 실제로 있어야 한다 — 없으면 아무것도 쓰지 않는다(설정 행은 잠근 뒤 다시 읽어 판정)
+    if (!sv) throw new ApiError("회원 설정을 찾지 못했습니다. 페이지를 새로 고친 뒤 다시 해 주세요.", 409);
+    lockRecords([{ table: "space_view", id: sv.id }, { table: "user_settings", id: userId }]);
+    const lockedSpace = memberSpace(userId);
+    if (lockedSpace.id !== space.id) throw new ApiError("워크스페이스가 바뀌었습니다. 페이지를 새로 고친 뒤 다시 해 주세요.", 409);
+    const sv2 = spaceViewOf(userId, space.id);
+    if (!sv2 || sv2.id !== sv.id || !getRecord<UserSettingsRecord>("user_settings", userId)) throw new ApiError("회원 설정을 찾지 못했습니다. 페이지를 새로 고친 뒤 다시 해 주세요.", 409);
+    const prev = settingsLockedFor;
+    settingsLockedFor = userId;
+    try {
+      return fn();
+    } finally {
+      settingsLockedFor = prev;
+    }
+  });
+}
+
+/** U10 「📅 콘텐츠 캘린더」 표 — 있으면 그것, 없으면 템플릿으로 「내 페이지」에 처음 한 번 만든다(현황판도 같이 씀).
+ *  2026-11-21: 최초 생성은 withMemberSettingsLock 안 — 잠근 뒤 다시 확인해 그사이 다른 요청이 만들었으면 그 표(캘린더 1개),
+ *  템플릿 생성과 설정 기억이 한 트랜잭션, 설정은 잠금 안 최신 값에 키만 더한다. 이미 있으면 잠그지 않고 바로 돌려준다(기존 성공 계약 그대로). */
 export function ensureCalendarDb(ctx: Ctx, userId: string, space: SpaceRecord): string {
   const saved = savedDbBlock(userId, CAL_SETTINGS_KEY, space);
   if (saved && saved.type === "collection_view_page") return saved.id;
-  const t = templateHandlers.getTemplate(ctx, { templateId: CAL_TEMPLATE_ID, spaceId: space.id }) as { pageId?: string } | undefined;
-  if (!t?.pageId) throw new ApiError("콘텐츠 캘린더를 만들지 못했습니다. 다시 시도해 주세요.", 500);
-  saveSetting(userId, CAL_SETTINGS_KEY, t.pageId);
-  return t.pageId;
+  return withMemberSettingsLock(userId, space, () => {
+    const again = savedDbBlock(userId, CAL_SETTINGS_KEY, space);
+    if (again && again.type === "collection_view_page") return again.id;
+    const t = templateHandlers.getTemplate(ctx, { templateId: CAL_TEMPLATE_ID, spaceId: space.id }) as { pageId?: string } | undefined;
+    if (!t?.pageId) throw new ApiError("콘텐츠 캘린더를 만들지 못했습니다. 다시 시도해 주세요.", 500);
+    saveSetting(userId, CAL_SETTINGS_KEY, t.pageId);
+    return t.pageId;
+  });
 }
 
 /** 받은 업무 표 설정 키(현황판에서 연결 보기로 씀) */
@@ -263,19 +300,10 @@ export const workInboxHandlers: Record<string, Handler> = {
       ensureDashboardFullWidth(ctx, userId, saved);
       return { pageId: saved.id, url: pageUrl(space, saved.id), created: false };
     }
-    // 2026-11-21 WS-LECTURE-DASHBOARD-LOCAL A2: 최초 생성은 한 트랜잭션 — 실제로 있는 space_view·user_settings 두 행을 정렬 순서
-    // (space_view → user_settings, 강의 확정 저장의 잠금 순서와 같은 방향)로 한 번 잠근 뒤 다시 읽어, 그사이 다른 요청이 만들었으면
-    // 그 현황판을 연다(현황판 1개). 설정은 잠금 안에서 최신 값을 읽어 쓰므로 다른 쓰기의 변경을 덮지 않는다. 중간 실패는 전부 되돌린다.
+    // 2026-11-21 WS-LECTURE-DASHBOARD-LOCAL A2: 최초 생성은 withMemberSettingsLock 한 트랜잭션 — 잠근 뒤 다시 읽어, 그사이 다른 요청이
+    // 만들었으면 그 현황판을 연다(현황판 1개). 안쪽 콘텐츠 캘린더 생성(ensureCalendarDb)은 같은 경계를 그대로 쓴다(다시 잠그지 않음).
     // 안쪽 템플릿·applyTransactions는 새 레코드와 이미 잡은 space_view만 잠근다(space·기존 블록 잠금 없음 → 교착 순환 없음).
-    return tx(() => {
-      const sv = spaceViewOf(userId, space.id);
-      // 직렬화 근거가 되는 두 행이 실제로 있어야 한다 — 없으면 아무것도 쓰지 않는다
-      if (!sv || !getRecord<UserSettingsRecord>("user_settings", userId)) throw new ApiError("회원 설정을 찾지 못했습니다. 페이지를 새로 고친 뒤 다시 해 주세요.", 409);
-      lockRecords([{ table: "space_view", id: sv.id }, { table: "user_settings", id: userId }]);
-      const lockedSpace = memberSpace(userId);
-      if (lockedSpace.id !== space.id) throw new ApiError("워크스페이스가 바뀌었습니다. 페이지를 새로 고친 뒤 다시 해 주세요.", 409);
-      const sv2 = spaceViewOf(userId, space.id);
-      if (!sv2 || sv2.id !== sv.id || !getRecord<UserSettingsRecord>("user_settings", userId)) throw new ApiError("회원 설정을 찾지 못했습니다. 페이지를 새로 고친 뒤 다시 해 주세요.", 409);
+    return withMemberSettingsLock(userId, space, () => {
       const again = savedDbBlock(userId, DASHBOARD_SETTINGS_KEY, space);
       if (again && again.type === "page") return { pageId: again.id, url: pageUrl(space, again.id), created: false };
       const calendar = getRecord<BlockRecord>("block", ensureCalendarDb(ctx, userId, space));
