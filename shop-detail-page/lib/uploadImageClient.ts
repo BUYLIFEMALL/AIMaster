@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { isAnimatedWebp } from "@/lib/gifHandoff";
+import { precheckCustomSectionUploadAction } from "@/lib/actions/images";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -71,6 +72,12 @@ export async function uploadCustomSectionImage(
   } = await supabase.auth.getUser();
   if (!user) {
     return { error: "로그인이 필요합니다." };
+  }
+
+  // 올리기 전 판정(권한·본인 상품·저장공간) — 막히면 파일을 올리지 않는다(ECOM-DETAIL-CUSTOM-IMAGE-QUOTA)
+  const pre = await precheckCustomSectionUploadAction(productId, file.size);
+  if (pre.error) {
+    return { error: pre.upgradeUrl ? `${pre.error} (저장공간 보기: ${pre.upgradeUrl})` : pre.error };
   }
 
   const ext = file.type.split("/")[1] ?? "jpg";

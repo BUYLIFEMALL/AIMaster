@@ -12,7 +12,7 @@
 
 ## 2026-11-13 정책 담당께서 — ecommerce-image 담당께 (메이커 P2 반환 전 보완)
 - `addCustomSectionImageAction`(`lib/actions/images.ts:185`)이 넘겨받은 `imageUrl`이 `<본인>/products/<상품>/` 경로인지 검사하지 않음 → 경로 검사 추가. **→ 처리(2026-11-21 ECOM-DETAIL-IMAGE-OWNERSHIP-LOCAL, 로컬·미배포)**: `lib/customSectionImage.ts` `ownCustomSectionImagePath`(우리 Supabase 공개 주소 + `<본인>/products/<상품>/custom/<이름>.(jpg|png|webp|gif)`만) + 상품 조회 `user_id` 조건, 시험 `tests/customSectionImage.test.mjs`. 아래 두 항목은 그대로 미구현.
-- 브라우저 직접 업로드라 용량 사전검사가 없음(`checkStorageQuota` 사용 0곳) → 반환·직접 등록 전 서버 액션에서 소유·`updated_at`(revision)·용량을 한 번에 판정.
+- 브라우저 직접 업로드라 용량 사전검사가 없음(`checkStorageQuota` 사용 0곳) → 반환·직접 등록 전 서버 액션에서 소유·`updated_at`(revision)·용량을 한 번에 판정. **→ 일부 처리(2026-11-22 ECOM-DETAIL-CUSTOM-IMAGE-QUOTA, 로컬·미배포)**: 섹션 이미지 직접 올리기(`uploadCustomSectionImage` — 직접 등록·GIF 받기·문구 고치기·누끼 되돌려 넣기 모두 이 길)가 저장소에 올리기 전에 `precheckCustomSectionUploadAction`(권한 → 본인 상품 → 공용 `storage-quota-client` 사본 `lib/storage/storageQuota.ts`)을 부르고, 막히면 파일을 올리지 않음. 시험 `tests/customImageQuota.test.mjs`. 남은 것: `updated_at`(revision) 판정은 반환 메시지 계약(아래 항목)과 함께, 상품 사진 `uploadImageDirect`·사양서 PDF는 아직 사전검사 없음, 브라우저 직접 업로드라 저장소 정책 자체의 강제는 아님(DB 변경 필요).
 - 반환 메시지(`nukki-handoff`)에 `jobId`·`productId`·`role`·`baseRevision` 추가(기존 단일 섹션 반환 하위 호환).
 - 근거·거절 기준·시험안: `../docs/analysis-ecommerce-bundle-20261024/POLICY_REVIEW_20261113_MAKER.md` §3·§7. 상태: 미구현(구현은 P2 승인 범위에서).
 

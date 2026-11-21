@@ -6,6 +6,8 @@ import { resolveApiKey } from "@/lib/apiKeys";
 import { generateSectionImageWithGemini, DEFAULT_IMAGE_MODEL } from "@/lib/ai/gemini";
 import { downloadImageAsBase64 } from "@/lib/storageImage";
 import { ownCustomSectionImagePath } from "@/lib/customSectionImage";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { checkStorageQuota, STORAGE_FULL_CODE } from "@/lib/storage/storageQuota";
 import type { ImageModelKey } from "@/lib/ai/gemini";
 import { applyProductVariables } from "@/lib/ai/promptTemplates";
 import type { ProductStatus } from "@/types/database.types";
@@ -177,6 +179,45 @@ export async function generateSectionImageAction(
   } catch (err) {
     return { error: err instanceof Error ? err.message : "이미지 생성 중 오류가 발생했습니다." };
   }
+}
+
+/**
+ * 섹션 이미지를 브라우저가 저장소에 직접 올리기 "전에" 부르는 판정(ECOM-DETAIL-CUSTOM-IMAGE-QUOTA, 정책 검토 2026-11-13 §3).
+ * 프로그램 권한 → 상품 본인 소유 → 저장공간(공용 storage-quota-client, DB member_storage_check) 순서.
+ * 관리자·시험·무제한 회원은 DB가 항상 허용하고, 판정 장애(DB 오류)면 회원 작업을 막지 않는다.
+ * 브라우저 직접 업로드라 이 판정은 회원 안내용이다 — 저장소 정책 자체를 막는 강제는 하지 않는다.
+ */
+export async function precheckCustomSectionUploadAction(
+  productId: string,
+  sizeBytes: number,
+): Promise<{ error?: string; code?: string; upgradeUrl?: string }> {
+  const user = await requireProgramAccess();
+  const supabase = await createClient();
+  const { data: product } = await supabase
+    .from("shop_products")
+    .select("id")
+    .eq("id", productId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!product) {
+    return { error: "상품을 찾을 수 없습니다." };
+  }
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch {
+    return {};
+  }
+  const size = Number.isFinite(sizeBytes) && sizeBytes > 0 ? sizeBytes : 0;
+  const q = await checkStorageQuota(admin as unknown as Parameters<typeof checkStorageQuota>[0], user.id, size);
+  if (!q.allowed) {
+    return {
+      error: q.message ?? "저장공간이 가득 찼습니다. 쓰지 않는 자료를 정리하거나 저장 구독을 늘려 주세요.",
+      code: STORAGE_FULL_CODE,
+      upgradeUrl: q.upgradeUrl,
+    };
+  }
+  return {};
 }
 
 /**
