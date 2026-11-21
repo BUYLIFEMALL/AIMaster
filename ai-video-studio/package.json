@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --conditions=react-server --import tsx --test tests/*.test.mjs"
+    "test": "node --conditions=react-server --import tsx --test tests/catalog.test.mjs tests/clipPlan.test.mjs tests/cpuCanvas.test.mjs tests/crossCut.test.mjs tests/librarySongs.test.mjs tests/pcVideo.test.mjs tests/postprocess.test.mjs tests/promptBoard.test.mjs tests/promptPolish.test.mjs tests/renderInfo.test.mjs tests/renderTrace.test.mjs tests/reuse.test.mjs tests/signedUrls.test.mjs tests/timeline.test.mjs tests/transcribe.test.mjs tests/translate.test.mjs tests/trim.test.mjs tests/uploadOrphans.test.mjs"
   },
   "dependencies": {
     "@remotion/google-fonts": "4.0.538",
