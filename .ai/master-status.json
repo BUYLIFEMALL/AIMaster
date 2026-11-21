@@ -8,11 +8,11 @@
       "parent_task_id": "WS-SAVE-SETTING-ANALYSIS",
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
-      "status": "queued",
-      "delivery": "calendar_first_create_local_sent",
+      "status": "reviewing",
+      "delivery": "calendar_first_create_a1_qa_acknowledged",
       "title": "Workspace 콘텐츠 캘린더 최초 생성 직렬화",
-      "next": "workInbox.ts와 국소 PG 회귀에서 동기 생성·설정 변경 원자화, 현재 현황판과 같은 기존 행 잠금 순서. 운영·공용 호출자·고정 배포 후보 별도.",
-      "evidence": "WS-SAVE-SETTING-ANALYSIS / msg_0123544e1c96 / workInbox.ts:76–89,249,258–288 / msg_2ed19e316a89"
+      "next": "031abe473 고정 3파일 Mac 검수. 작성자 전용 8·관련 28·전체 1367/tsc, 실제 다중 인스턴스 미검증. v1.65 격리 후보 별도.",
+      "evidence": "WS-SAVE-SETTING-ANALYSIS / msg_0123544e1c96 / workInbox.ts:76–89,249,258–288 / msg_2ed19e316a89 / msg_86e47ffc8a1b / 031abe473 / 942eb02bd / msg_19bae6dd5bab / msg_212b67f60962"
     },
     {
       "task_id": "WS-SAVE-SETTING-ANALYSIS",
