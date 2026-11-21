@@ -283,8 +283,25 @@ async function openUncommitted(sql: string) {
     inserted();
     await gate;
   });
-  await ready;
-  return { async commit() { release(); await done; await other.end(); } };
+  try {
+    // BEGIN·INSERT가 실패하면 done이 먼저 거부되므로 그 오류를 그대로 호출자에게 넘긴다(멈춤·시간 초과 대신)
+    await Promise.race([ready, done.then(() => { throw new Error('openUncommitted: transaction ended before setup finished'); })]);
+  } catch (e) {
+    release();
+    await done.catch(() => {});
+    await other.end();
+    throw e;
+  }
+  return {
+    async commit() {
+      release();
+      try {
+        await done;
+      } finally {
+        await other.end(); // 커밋이 실패해도 보조 연결은 항상 닫는다
+      }
+    },
+  };
 }
 const delSql = (tbl: string, id: string) => `DELETE FROM records WHERE tbl = '${tbl}' AND id = '${id}';`;
 const rootInsertSql = (id: string) => `INSERT INTO records (tbl, id, version, space_id, parent_id, parent_table, alive, last_edited_time, data) VALUES ('user_root', '${id}', 1, NULL, NULL, NULL, 1, ${Date.now()}, '${sq(JSON.stringify({ id, version: 1, space_views: ['sv-late'] }))}');`;
