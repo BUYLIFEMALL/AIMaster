@@ -8,11 +8,11 @@
       "parent_task_id": "WS-INBOX-FIRST-CREATE-LOCAL",
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-MASTER-01",
-      "status": "queued",
-      "delivery": "inbox_retry_receipt_document_sent",
+      "status": "done",
+      "delivery": "inbox_retry_receipt_design_document_accepted",
       "title": "Workspace 받은 업무 저장 후 재시도 중복 완화 설계",
-      "next": "서버 전용 receipt 우선안. 기존 applied_tx/import_jobs 재사용 제외. 배치 수명·회원 정리와 실제 표/행 잠금·이동/삭제 경계를 기존 U7 플랜에 문서화. 신규 구조·공용 병합·UI 구현 별도.",
-      "evidence": "msg_b7f282e598b2 / f549296f7 / workInbox.ts:192,254 / msg_00e559b5185d / msg_9aaeedfd2910 / msg_5e783d0cfd80 / msg_05e925d0fa8e / CC-WORKSPACE-01 receipt 읽기 설계 / msg_9126a84d07bf"
+      "next": "6b1c94534 U7 §10 설계 문서 완료. 별도 구현 결정: 서버 전용 신규 DB 표, 보존·탈퇴·예외, 복원 예외, 공용 병합·응답/UI. 점유 해제 요청. DDL/운영 대기.",
+      "evidence": "msg_b7f282e598b2 / f549296f7 / workInbox.ts:192,254 / msg_00e559b5185d / msg_9aaeedfd2910 / msg_5e783d0cfd80 / msg_05e925d0fa8e / CC-WORKSPACE-01 receipt 읽기 설계 / msg_9126a84d07bf / msg_57927315a8e6 / 6b1c94534 / ff0e8a892 / msg_e2ee600dba01"
     },
     {
       "task_id": "WS-INBOX-FIRST-CREATE-LOCAL",
