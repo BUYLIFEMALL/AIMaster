@@ -18,7 +18,7 @@ const clean = (value: string) =>
     .replace(/ /g, ' ')
     .replace(/<\/li>\s*<li>/gi, '\n')
     .replace(/<\/?[a-z][^>]*>/gi, '') // "&lt;li&gt;"처럼 글자로 들어간 태그 흔적
-    .replace(/^\s*#{1,6}\s+/gm, '') // 소제목 앞 "## "(뒤에 띄어쓰기가 있을 때만 — #해시태그는 남김)
+    .replace(/^\s*(?:#{1,6}\s+)+/gm, '') // 소제목 앞 "## "(여러 겹 「## ## 」 포함, 뒤에 띄어쓰기가 있을 때만 — #해시태그는 남김)
     .replace(/[ \t]+/g, ' ')
     .replace(/ *\n */g, '\n')
     .trim()
@@ -173,6 +173,15 @@ function tistorySafeHtml($: cheerio.CheerioAPI, node: AnyNode): string {
       $(element).children('li').each((_, li) => { $(li).attr('style', `margin-bottom: ${Number(spaceY[1]) * 0.25}rem; ${$(li).attr('style') || ''}`.trim()) })
     }
     if (styles.length) $(element).attr('style', [...new Set(styles)].join('; ') + ';')
+    // 2026-11-21 (CC-BLOG-01): a27861137 이전에 저장된 옛 원고는 소제목에 「## 」(또는 「## ## 」)가 글자로 들어 있다.
+    // 제목·문단 맨 앞의 글자 「#… 」 묶음만 지운다(띄어쓰기 없는 #해시태그·문장 중간의 #은 그대로). 위 clean()과 같은 규칙이라 확인용 text와 맞는다.
+    if (/^(?:h[1-6]|p)$/.test(tagName)) {
+      const first = $(element).contents().toArray().find((child) => child.type === 'text' ? Boolean((child as unknown as { data: string }).data.trim()) : true)
+      if (first && first.type === 'text') {
+        const textNode = first as unknown as { data: string }
+        textNode.data = textNode.data.replace(/^\s*(?:#{1,6}\s+)+/, '')
+      }
+    }
   })
   copy.find('img, figure, figcaption').remove()
   return $.html(copy).trim()

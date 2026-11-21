@@ -90,3 +90,15 @@ test('borders are drawn only on the sides that have a width and in a light gray 
   assert.ok(!quote.includes('#6366f1') && quote.includes('#cbd5e1'), 'the quote bar is light gray, not the indigo accent');
   assert.ok(h2.includes('border-color: #f1f5f9'));
 });
+
+// 2026-11-21 (CC-BLOG-01): a27861137 이전 옛 원고의 소제목 「## 」·「## ## 」가 티스토리 제목에 글자로 남던 문제.
+test('old drafts: leading "## " (even doubled) is removed from headings and paragraphs, hashtags stay', () => {
+  const { blocks } = htmlToInputBlocks('<h2 class="text-xl">## ## 큰 소제목</h2><h3>### 작은 소제목</h3><p>## 문단 제목</p><p>#해시태그 문장 #중간</p>', '글 제목');
+  const htmls = blocks.map((b) => b.html || '');
+  assert.match(htmls[0], /<h2[^>]*>큰 소제목<\/h2>/);
+  assert.match(htmls[1], /<h3[^>]*>작은 소제목<\/h3>/);
+  assert.match(htmls[2], /<p[^>]*>문단 제목<\/p>/);
+  assert.match(htmls[3], /<p[^>]*>#해시태그 문장 #중간<\/p>/);
+  for (const b of blocks) assert.ok(!/^#{1,6}\s/.test(b.text || ''), `확인용 text에 기호가 남지 않음: ${b.text}`);
+  assert.equal(blocks[3].text, '#해시태그 문장 #중간');
+});
