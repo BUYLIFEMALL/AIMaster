@@ -9,10 +9,10 @@
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
       "status": "reviewing",
-      "delivery": "inbox_first_create_a2_sent",
+      "delivery": "inbox_first_create_a2_qa_sent",
       "title": "Workspace 받은 업무 기본 표 최초 생성 직렬화",
-      "next": "Mac P2: 메모리 CSV 경로가 기존 Free 5MB·그 외 CSV 50MB 바이트 상한 누락. 기존 검사 재사용 및 경계·0쓰기 회귀 보완. 독립 PG 미실행, 로컬 수락 보류.",
-      "evidence": "msg_ab9fb202a0dc / workInbox.ts / import.ts:733–800 / msg_237bcd33bfc0 / 4ad145007 / msg_3a148df14a8c / msg_37ac4872c16c / 2fd9bb2b1 / 780f19a78 / msg_fc0a99d56fcc / msg_b488973c0278 / msg_b13cf6afd5a5 / msg_771f0c141d03"
+      "next": "39ee69ba6 A2 Mac 재검수. UTF-8 상한/공간 재검사, 초과는 한도 차감 없이 413 우선(원래 importFiles와 차이). 작성자 15·전체 1385·tsc. 고정 v1.65 제외.",
+      "evidence": "msg_ab9fb202a0dc / workInbox.ts / import.ts:733–800 / msg_237bcd33bfc0 / 4ad145007 / msg_3a148df14a8c / msg_37ac4872c16c / 2fd9bb2b1 / 780f19a78 / msg_fc0a99d56fcc / msg_b488973c0278 / msg_b13cf6afd5a5 / msg_771f0c141d03 / b3905512f / msg_ed0a58de60d2 / 39ee69ba6 / msg_e337d6a942f1"
     },
     {
       "task_id": "WS-INBOX-FIRST-CREATE-DESIGN",
@@ -7467,19 +7467,19 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-21T01:01:34.860Z",
+      "at": "2026-11-21T01:32:07.835Z",
       "timezone": "Asia/Seoul",
-      "trigger": "2026-11-21 10:00 Orca 정기 점검 msg_c0c5d2e37c64, 10:00:19 KST 수신",
-      "scope": "09:31:50 이후 보고·Git·인계·점유·미배포 및 카테고리, STATUS/CHECKPOINT/ownerCoverage 12역할, Master 요청함",
+      "trigger": "2026-11-21 10:30 Orca 정기 점검 msg_276e34394180, 10:30:14 KST 수신",
+      "scope": "10:01:34 이후 보고·Git·인계·점유·미배포 및 카테고리, STATUS/CHECKPOINT/ownerCoverage 12역할, Master 요청함",
       "evidence": [
-        "STATUS/CHECKPOINT 18/521, 12역할·사람 대기 14, Master 요청함 0. 새 미추적 인계/결과 없음. 기존 HANDOFF·ACTIVE_WORK 보존.",
-        "Workspace 74d9d4ae5 국소 수락·7231233d6 점유 해제 및 별도 미배포. 받은 업무 표 비동기 생성 이후 설정 덮어쓰기와 markImported 순서 소스 대조.",
-        "B2B R3 C3 기존 보완·고아 객체 문서, Front/AG/Mac 계정·제어, Ecom 자료·빌드, Blog T03/T08, Movie DB 순번, Music Lab, Realty C1, SNS C9k 조건 대조."
+        "STATUS/CHECKPOINT 18/525, 12역할·사람 대기 14, Master 요청함 0. 새 미추적 인계/결과 없음, 기존 HANDOFF·ACTIVE_WORK 보존.",
+        "Workspace A1 2fd9bb2b1, Mac P2 msg_b13cf6afd5a5, A2 확장 b3905512f 및 고정 39ee69ba6. 작성자 전용 15·전체 1,385·tsc, 전용 최초 생성 초과는 413 우선·차감 0.",
+        "B2B R3 C3 기존 보완·고아 객체 문서, Front/AG/Mac 계정·제어, Ecom 자료·빌드, Blog T03/T08, Movie DB 순번, Music Lab, Realty C1, SNS C9k 조건 유지."
       ],
-      "judgment": "받은 업무 최초 생성은 읽기 설계만 후속. 기존 v1.65·다른 설정 작성자·운영 및 배포 별도. Support 직접 전담·Admin 중지 유지.",
-      "nextAction": "Workspace 기존 담당에 받은 업무 최초 생성 두 안 비교 전달 msg_202564a6d4d8, 수락 대기. B2B 기존 C3 고정 결과 대기. 기타 재개 조건 유지.",
+      "judgment": "Workspace A2 고정본 독립 재검수. B2B 등 기배정 범위 유지. 고정 v1.65와 운영 키·배포 별도. Support 직접 전담·Admin 중지.",
+      "nextAction": "Workspace A2 CX-QA-01에 전달 msg_e337d6a942f1, 수락 대기, B2B C3 고정 결과 대기. 다른 역할은 기존 조건 유지.",
       "unverified": [
-        "받은 업무 경합·재시도 실제 실행, Workspace 실제 다중 인스턴스/브라우저/운영 키, B2B C3 재검수, 공유 DB 및 계정과 새 회신 없는 실제 착수."
+        "Workspace A2 독립 재검수/실제 다중 인스턴스, B2B C3, 공유 DB 및 계정, 새 회신 없는 실제 착수."
       ]
     },
     "notifications": [
