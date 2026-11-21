@@ -359,6 +359,47 @@ describe('워크스페이스 지원 접근 자동 해제(space)', () => {
     db.db.exec(ids.map((sid) => setSpaceKey(sid, 'support_access', 'false')).join(''));
   });
 
+  it('잠금 대기 중 삭제 표시(deleted_time) → 건너뜀·삭제 표시와 동의 값 그대로·방송·감사 0, 다음 회차도 후보에서 빠짐', async () => {
+    const sid = await newSpace('공간삭제표시');
+    db.db.exec(grantSpaceSql(sid, OLD));
+    const softDelete = `UPDATE records SET version = version + 1, data = jsonb_set(jsonb_set(jsonb_set(data::jsonb, '{deleted_time}', '${NOW}'), '{permissions}', '[]'), '{version}', to_jsonb(version + 1))::text WHERE tbl = 'space' AND id = '${sid}';`;
+    watchSpace();
+    expect(await runWhileSpaceHeld(sid, softDelete)).toBe(0);
+    const after = JSON.parse(spaceRaw(sid)!.data);
+    const v1 = spaceRaw(sid)!.version;
+    expect(after.deleted_time).toBe(NOW);
+    expect(after.permissions).toEqual([]);
+    expect(after.settings.support_access).toBe(true);
+    expect(after.settings.support_access_granted_time).toBe(OLD);
+    expect(spaceAudits(sid)).toBe(0);
+    expect(sent).toEqual([]);
+    expect(run()).toBe(0);
+    expect(spaceRaw(sid)!.version).toBe(v1);
+    expect(spaceAudits(sid)).toBe(0);
+    expect(sent).toEqual([]);
+  });
+
+  it('잘못된 동의 시각(0·"0"·""·"Infinity"·"-Infinity"·true·객체·배열·음수) → 만료하지 않고 값 그대로 보존', async () => {
+    const bad: unknown[] = [0, '0', '', 'Infinity', '-Infinity', true, { t: OLD }, [OLD], -OLD];
+    const sids: string[] = [];
+    for (const [i, v] of bad.entries()) {
+      const sid = await newSpace(`공간시각오류${i}`);
+      db.db.exec(grantSpaceSql(sid, v));
+      sids.push(sid);
+    }
+    const before = sids.map((sid) => spaceRaw(sid)!);
+    watchSpace();
+    expect(run()).toBe(0);
+    sids.forEach((sid, i) => {
+      expect(spaceRaw(sid)!.version).toBe(before[i].version);
+      expect(spaceSettings(sid).support_access).toBe(true);
+      expect(spaceSettings(sid).support_access_granted_time).toEqual(bad[i]);
+    });
+    expect(sids.map(spaceAudits)).toEqual(sids.map(() => 0));
+    expect(sent).toEqual([]);
+    db.db.exec(sids.map((sid) => setSpaceKey(sid, 'support_access', 'false')).join(''));
+  });
+
   it('가운데 줄 쓰기 실패 → 그 줄만 되돌림(방송·감사 0)·앞뒤 줄은 커밋·예외는 끝난 뒤 위로 → 다시 돌리면 그 줄만', async () => {
     const made = [await newSpace('공간실패1'), await newSpace('공간실패2'), await newSpace('공간실패3')].sort();
     const [first, middle, last] = made;

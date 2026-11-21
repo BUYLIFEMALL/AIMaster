@@ -139,16 +139,20 @@ export function expireSupportAccess(now = Date.now()): number {
   // 방송·감사는 커밋 뒤에만, 실패는 그 줄만 되돌리고 다음 줄은 계속. 남은 위험: 잠그지 않는 다른 space 전체 쓰기가 옛 스냅숏으로
   // 덮으면 동의가 옛 시각 그대로 되살아날 수 있다 — 다음 날 이 작업이 다시 끈다(≤24시간, docs/IMPROVEMENTS.md).
   let spaceError: unknown = null;
-  for (const r of db.prepare(`SELECT id FROM records WHERE tbl = 'space' AND json_true(data, '$.settings.support_access') ORDER BY id`).all() as { id: string }[]) {
+  // 삭제 판정은 admin.ts spaceOrThrow와 같다: deleted_time(workspace.ts deleteWorkspace가 남기는 표시)이 참이면 없는 워크스페이스로 본다.
+  // 후보 조회(SQL)와 잠금 뒤 재확인(JS)이 같은 의미가 되도록 SQL에서는 JS 거짓 값(없음·null·0·''·false)만 통과시킨다.
+  for (const r of db.prepare(`SELECT id FROM records WHERE tbl = 'space' AND json_true(data, '$.settings.support_access')
+                              AND COALESCE(json_extract(data, '$.deleted_time'), '') IN ('', '0', 'false') ORDER BY id`).all() as { id: string }[]) {
     const id = r.id;
     try {
       const turnedOff = tx(() => {
         const locked = lockRecords([{ table: 'space', id }]);
-        if (!locked.has(`space\u0000${id}`)) return false; // 그사이 삭제됨
+        if (!locked.has(`space\u0000${id}`)) return false; // 그사이 줄이 지워짐
         const s = getRecord<SpaceRecord>('space', id);
-        if (!s || (s as any).alive === false || !setting(s, 'support_access')) return false; // 없거나 그사이 끔
-        const since = Number(setting(s, 'support_access_granted_time') ?? 0);
-        if (!since || since > cutoff) return false; // 시각 없음·기한 전·그사이 다시 동의함
+        if (!s || (s as any).deleted_time || (s as any).alive === false || !setting(s, 'support_access')) return false; // 없음·그사이 삭제 표시·그사이 끔
+        const raw = setting(s, 'support_access_granted_time');
+        const since = typeof raw === 'number' || typeof raw === 'string' ? Number(raw) : NaN;
+        if (!Number.isFinite(since) || since <= 0 || since > cutoff) return false; // 시각 없음·0·NaN·Infinity·잘못된 값·기한 전·그사이 다시 동의함
         const saved = { ...s, version: (s.version ?? 0) + 1, settings: { ...(s.settings ?? {}), support_access: false, support_access_granted_time: null } } as SpaceRecord;
         putRecord('space', saved);
         afterCommit(() => {
