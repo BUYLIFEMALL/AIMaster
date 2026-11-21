@@ -4,13 +4,24 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "WS-CONTENT-CALENDAR-CREATE-LOCAL",
+      "parent_task_id": "WS-SAVE-SETTING-ANALYSIS",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-QA-01",
+      "status": "queued",
+      "delivery": "calendar_first_create_local_sent",
+      "title": "Workspace 콘텐츠 캘린더 최초 생성 직렬화",
+      "next": "workInbox.ts와 국소 PG 회귀에서 동기 생성·설정 변경 원자화, 현재 현황판과 같은 기존 행 잠금 순서. 운영·공용 호출자·고정 배포 후보 별도.",
+      "evidence": "WS-SAVE-SETTING-ANALYSIS / msg_0123544e1c96 / workInbox.ts:76–89,249,258–288 / msg_2ed19e316a89"
+    },
+    {
       "task_id": "WS-SAVE-SETTING-ANALYSIS",
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-MASTER-01",
-      "status": "queued",
-      "delivery": "save_setting_read_scope_sent",
+      "status": "done",
+      "delivery": "save_setting_read_analysis_accepted",
       "title": "Workspace 설정 쓰기 직렬화 경계 조사",
-      "next": "기존 설정 쓰기 경로와 잠금 순서·권한·실패·검증 경계 읽기 대조. 구현은 별도 결정.",
+      "next": "호출자 조사 수락. 콘텐츠 캘린더 최초 생성 직렬화만 별도 후보. 받은 업무/다른 설정 호출자와 고정 v1.65 후보는 범위 밖.",
       "evidence": "msg_b0302dd68a33 / b8abf8777 / workInbox.ts / msg_0123544e1c96"
     },
     {
@@ -7434,19 +7445,19 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-21T00:04:01.939Z",
+      "at": "2026-11-21T00:31:50.119Z",
       "timezone": "Asia/Seoul",
-      "trigger": "2026-11-21 09:00 Orca 정기 점검 msg_15432da0dcc3, 09:00:34 KST 수신",
-      "scope": "08:31:09 이후 Orca·Git·인계·점유·미배포·전체 및 카테고리 우선순위, STATUS/CHECKPOINT/ownerCoverage 12역할, Master 요청함",
+      "trigger": "2026-11-21 09:30 Orca 정기 점검 msg_31407efc857c, 09:30:13 KST 수신",
+      "scope": "09:04:01 이후 Orca·Git·결과/인수인계·점유·미배포·카테고리 잔여, STATUS/CHECKPOINT/ownerCoverage 12역할, Master 요청함",
       "evidence": [
-        "STATUS/CHECKPOINT 18/516, 12역할·사람 대기 14, Master 요청함 0. 기존 HANDOFF·ACTIVE_WORK 및 성격·운세 16파일 보존. 새 미추적 결과/인계 없음.",
-        "Workspace 조립 6ee62798f·Mac 독립 재조립 msg_3ec41456629f, Gmail Add 46·F03 18 재실행 a0c07ae1e·db0e32e70. 후보 불변, 운영 키·배포 별도.",
-        "B2B R3 1c12f4341 접수, Ecom 역할·라벨 미배포 보완 완료, Realty v1.62 51건 저장 확인. SNS C9k 설계·Front/AG/Mac 계정/제어·Blog T03/T08·Movie DB 순번·Music Lab 기존 재개 조건."
+        "STATUS/CHECKPOINT 18/518, 12역할·사람 대기 14, Master 요청함 0. 새 미추적 인계/결과 없음, 기존 HANDOFF·ACTIVE_WORK 및 소유 변경 보존.",
+        "Workspace 후보 인계 b8abf8777, 설정 쓰기 조사와 workInbox.ts·db.ts 직접 대조. B2B R3 80/81, C3 시험 수정 전달 msg_3a238e614cdb.",
+        "Front/AG/Mac 계정·제어, Ecom 미배포·자료, Blog T03/T08, Movie DB 순번, Music Lab, Realty C1, SNS C9k 기존 재개 조건 대조."
       ],
-      "judgment": "Workspace 격리 후보 로컬 수락, B2B R3 독립 모의 검수. 성격·운세 코드 확대 중지 확인. Support 직접 전담·Admin 중지. 추가 운영·빌드·배포 없음.",
-      "nextAction": "Workspace 문서·점유 마감 전달 msg_7ca997a30ba3, B2B R3 Mac 착수 msg_7c5004a20bb7, 고아 객체 읽기 초안 범위 회신 msg_7dcb3779c3a5. 나머지 기존 재개 조건 유지.",
+      "judgment": "Workspace 콘텐츠 캘린더 최초 생성 로컬 범위만 후속, 비동기 받은 업무 표 및 공용 설정 경로 별도. B2B 시험 기존 배정 유지. Support 직접 전담·Admin 중지. 운영·빌드·배포 없음.",
+      "nextAction": "Workspace 기존 담당에 콘텐츠 캘린더 최초 생성 국소 범위 전달 msg_2ed19e316a89, 수락 대기, CX-QA-01 검수. B2B C3 고정 결과 대기. 다른 역할 개별 재개 조건 유지.",
       "unverified": [
-        "Workspace 실키/실브라우저/다중 인스턴스·빌드, Realty AI 요약/표시 순서, B2B R3 실행, SNS C9k·공유 DB, 기타 역할의 새 회신 없는 실제 착수."
+        "콘텐츠 캘린더 경합 직접 실행·받은 업무 경로 방식, Workspace 운영 키/화면/배포, B2B 재검수, SNS C9k, 기타 역할 최신 착수 및 계정·공유 DB 실행 조건."
       ]
     },
     "notifications": [
