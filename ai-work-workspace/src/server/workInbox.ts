@@ -20,7 +20,7 @@ import { exemptInFilter } from "./retentionExempt";
 import { mdSource } from "@/litpage/server/ai/context.ts";
 import { pageToMarkdown } from "@/litpage/server/ai/prompts.ts";
 import { addLectureCalendar, createDashboard, DashboardLectureError, DASHBOARD_SETTINGS_KEY, ensureDashboardFullWidth, lectureCalendarState } from "./workDashboard";
-import { buildImportResponse, decodeText, importRateLimit, pageFromText, savedLectureTable, spaceOrThrow } from "@/litpage/server/api/modules/import.ts";
+import { buildImportResponse, decodeText, importRateLimit, maxBytesFor, pageFromText, savedLectureTable, spaceOrThrow } from "@/litpage/server/api/modules/import.ts";
 import { applyTransactions, blockRole } from "@/litpage/server/records.ts";
 import { OpsBuilder } from "@/litpage/server/content/spec.ts";
 import { newId } from "#shared/ids.ts";
@@ -283,11 +283,19 @@ export const workInboxHandlers: Record<string, Handler> = {
       // (Buffer → decodeText → pageFromText, 같은 열 유형) — 파일 저장·읽기는 필요 없다(CSV가 이미 메모리에 있음).
       const name = `${INBOX_DB_TITLE}.csv`;
       spaceOrThrow(space.id, userId); // importFiles와 같은 권한 확인(파일·잠금 전에)
-      const spec = pageFromText(name, decodeText(Buffer.from(csv, "utf8")), {}, { 1: "select", 2: "select", 3: "date", 4: "url" });
+      // A2(Mac P2): importFiles(uploadOf)와 같은 크기 한도 — 글자 수가 아니라 실제 UTF-8 바이트를, 해석(파싱) 전에 본다.
+      // 한도를 넘으면 413·표/설정/표시/가져오기 횟수 모두 그대로(importFiles는 횟수를 먼저 깎고 413 — 이 경로는 깎지 않음)
+      const bytes = Buffer.from(csv, "utf8");
+      const tooLarge = (s: SpaceRecord) => {
+        const max = maxBytesFor(s, name);
+        if (bytes.length > max) throw new ApiError(`${name} is larger than ${Math.round(max / (1024 * 1024))} MB`, 413);
+      };
+      tooLarge(space);
+      const spec = pageFromText(name, decodeText(bytes), {}, { 1: "select", 2: "select", 3: "date", 4: "url" });
       // 첫 생성과 설정 기억은 한 트랜잭션: space → space_view → user_settings를 실제로 잡고 다시 확인한 뒤, 그사이 다른 요청이 기억한
       // 표가 있으면 만들지 않고 그 표(승자)로 — 승자에게는 아래 기존 mergeCsv(트랜잭션 밖, 그쪽이 가져오기 횟수 1회)로 넣는다.
       const out: { winner: string } | { created: string; recordMap: unknown } = withMemberSettingsLock<{ winner: string } | { created: string; recordMap: unknown }>(userId, space, (locked) => {
-        spaceOrThrow(space.id, userId); // 잠근 뒤 권한 다시
+        tooLarge(spaceOrThrow(space.id, userId)); // 잠근 뒤 권한과 최신 공간 플랜의 크기 한도 다시(그사이 플랜이 바뀌었을 수 있음)
         const winner = savedDbBlock(userId, SETTINGS_KEY, space);
         if (winner && winner.type === "collection_view_page") return { winner: winner.id };
         importRateLimit(userId, 1); // importFiles와 같은 키·한도, 생성할 때만 1회

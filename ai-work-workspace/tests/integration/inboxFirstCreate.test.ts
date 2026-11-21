@@ -328,3 +328,122 @@ await sql.end();`;
     expect(settings(m).aww_work_inbox_db).toBe((ok.body as any).pageId);
   });
 });
+
+// A2(Mac P2, Master msg_771f0c141d03): importFiles와 같은 CSV 크기 한도 — 실제 UTF-8 바이트를 해석 전에, 잠근 뒤 최신 공간 플랜으로 다시
+describe('CSV 크기 한도(A2)', () => {
+  const MB = 1024 * 1024;
+  /** 그 행의 CSV가 정확히 target 바이트가 되게 제목을 '가'(3바이트)와 'a'로 채운다 — 글자 수는 바이트의 약 1/3 */
+  async function sizedRow(target: number) {
+    const { inboxRowCsv } = await import('../../src/server/workInboxCsv.ts');
+    const id = row('');
+    const base = Buffer.byteLength(inboxRowCsv(h.rows.get(id)), 'utf8');
+    const rest = target - base;
+    const k = Math.floor(rest / 3);
+    h.rows.get(id).title = '가'.repeat(k) + 'a'.repeat(rest - 3 * k);
+    const csv = inboxRowCsv(h.rows.get(id));
+    expect(Buffer.byteLength(csv, 'utf8')).toBe(target);
+    expect(csv.length).toBeLessThan(target / 2); // 글자 수로 재면 한도 안
+    return id;
+  }
+  const setPlan = (m: M, plan: string) => db.db.prepare(`UPDATE records SET data = jsonb_set(data::jsonb, '{plan_type}', '"${plan}"')::text WHERE tbl = 'space' AND id = ?`).run(spaces.get(m.id));
+
+  it('무료 공간: 정확히 5MB는 생성·가져오기 1회, 5MB+1바이트(멀티바이트)는 413·DB 0쓰기·차감 0·표시 0', async () => {
+    const m = await member(13, '경계');
+    setPlan(m, 'free');
+    const over = await sizedRow(5 * MB + 1);
+    const snap = snapshot();
+    const marked0 = h.marked.length;
+    const r = await importRow(m, { id: over });
+    expect(r.status).toBe(413);
+    expect(snapshot()).toEqual(snap);
+    expect(charged(m)).toBe(0);
+    expect(h.marked.length).toBe(marked0);
+    expect(settings(m).aww_work_inbox_db).toBeUndefined();
+    const count = tables(m);
+    const ok = await importRow(m, { id: await sizedRow(5 * MB) });
+    expect(ok.status).toBe(200);
+    expect(tables(m)).toBe(count + 1);
+    expect(charged(m)).toBe(1);
+    expect(settings(m).aww_work_inbox_db).toBe((ok.body as any).pageId);
+  }, 120_000);
+
+  it('잠그기 전엔 유료 플랜(통과), 잠근 뒤 최신 플랜이 무료로 바뀌어 있으면 413·되돌림·차감 0·표시 0', async () => {
+    const m = await member(14, '플랜변경');
+    setPlan(m, 'plus');
+    const id = await sizedRow(6 * MB);
+    const snap = snapshot();
+    const marked0 = h.marked.length;
+    let calls = 0;
+    inbox.setSettingsLockTestHook(() => {
+      if (++calls === 1) setPlan(m, 'free'); // 잠근 거래 안에서 바꿈 — 다른 쓰기가 먼저 커밋된 것과 같은 최신 값
+    });
+    const r = await importRow(m, { id });
+    expect(r.status).toBe(413);
+    expect(calls).toBe(1);
+    expect(snapshot()).toEqual(snap);
+    expect(charged(m)).toBe(0);
+    expect(h.marked.length).toBe(marked0);
+  }, 120_000);
+
+  it('이미 기억된 표(기존 경로, 변경 없음)에 한도 초과 → 기존 mergeCsv가 413 — 표 행 그대로·차감은 기존대로 정확히 1회(이중 차감 없음)', async () => {
+    const m = await member(15, '기존경로초과');
+    setPlan(m, 'free');
+    const saved = (await legacyTable(m, '원래 행')).tableId;
+    db.db.prepare(`UPDATE records SET data = jsonb_set(data::jsonb, '{settings,aww_work_inbox_db}', '"${saved}"')::text WHERE tbl = 'user_settings' AND id = ?`).run(m.id);
+    ratelimit.reset(`import:${m.id}`);
+    const r = await importRow(m, { id: await sizedRow(5 * MB + 1) });
+    expect(r.status).toBe(413);
+    expect(rowsOf(saved)).toHaveLength(1);
+    expect(charged(m)).toBe(1);
+  }, 120_000);
+
+  it('동시 승자: 다른 연결이 승자 표를 기억하는 동안 잠근 뒤 최신 플랜이 무료로 바뀌어 있으면 → 승자 병합 전에 413·승자 행 그대로·차감 0·표시 0', async () => {
+    const m = await member(16, '승자플랜');
+    setPlan(m, 'plus');
+    const winner = (await legacyTable(m, '승자 원래 행')).tableId;
+    ratelimit.reset(`import:${m.id}`);
+    const id = await sizedRow(6 * MB);
+    const marked0 = h.marked.length;
+    let calls = 0;
+    inbox.setSettingsLockTestHook(() => {
+      if (++calls === 1) setPlan(m, 'free');
+    });
+    const h0 = holdRows([{ tbl: 'user_settings', id: m.id }], setKey(m, 'aww_work_inbox_db', `"${winner}"`));
+    let r: any;
+    try {
+      await h0.ready();
+      r = await importRow(m, { id });
+      expect(await h0.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h0.end();
+    }
+    expect(r.status).toBe(413);
+    expect(rowsOf(winner)).toHaveLength(1);
+    expect(charged(m)).toBe(0);
+    expect(h.marked.length).toBe(marked0);
+    expect(settings(m).aww_work_inbox_db).toBe(winner);
+  }, 120_000);
+
+  it('동시 승자 + 유효한 큰 입력(유료 플랜 6MB): 대기 뒤 승자 표에 넣음·새 표 0·차감 정확히 1회', async () => {
+    const m = await member(17, '승자큰입력');
+    setPlan(m, 'plus');
+    const winner = (await legacyTable(m, '승자 원래 행')).tableId;
+    ratelimit.reset(`import:${m.id}`);
+    const count = tables(m);
+    const id = await sizedRow(6 * MB);
+    const h0 = holdRows([{ tbl: 'user_settings', id: m.id }], setKey(m, 'aww_work_inbox_db', `"${winner}"`));
+    let r: any;
+    try {
+      await h0.ready();
+      r = await importRow(m, { id });
+      expect(await h0.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h0.end();
+    }
+    expect(r.status).toBe(200);
+    expect(r.body.pageId).toBe(winner);
+    expect(tables(m)).toBe(count);
+    expect(rowsOf(winner)).toHaveLength(2);
+    expect(charged(m)).toBe(1);
+  }, 120_000);
+});

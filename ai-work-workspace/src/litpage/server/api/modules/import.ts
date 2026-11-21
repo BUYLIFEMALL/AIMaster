@@ -233,7 +233,7 @@ function pageFromFile(name: string, data: Buffer, uid: string, spaceId: string, 
 }
 
 /** Per-file size limit : Free 5 MB, paid plans 50 MB (PDF 20 MB). */
-function maxBytesFor(space: SpaceRecord, name: string): number {
+export function maxBytesFor(space: SpaceRecord, name: string): number {
   if (space.plan_type === 'free') return 5 * MB;
   return /\.pdf$/i.test(name) ? 20 * MB : 50 * MB;
 }
