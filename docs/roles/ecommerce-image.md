@@ -22,7 +22,7 @@
   - **미배포 대기(다음 그 프로그램 배포 때 함께, 버전 +0.01)**:
     - `trending-product-finder`: 알리 검색어 한→영 번역에 회원 본인 Claude 키(`8b8b6fd0a`·`0dd672865`·`a6bffe1ab`, Master msg_578cf59e356e 수락) + 공장 견적 안내 문구 「PDF·CSV」. 배포 뒤 Claude 키만 있는 시험 계정으로 한글 검색 1회 확인.
     - `seller-label-docs`: 미리보기 확대 `7b37c4ecb`·`3134f4bf0`, 0번 고지 경로 통과 `f8b31fde9`, **끌어서 순서 바꾸기 `f3afc2f92`·A2 `d385c07fd`(시험 47, 맥미니 msg_c64acd9686d4 지적 반영) — `docs/PENDING_DEPLOYS.md`에 줄이 아직 없음, 수락 상태와 함께 Master 확인 필요**.
-    - `shop-order-report`: 기간 빠른 선택 `0f68d4245`·A2 `57b0ab51e`·A3 `d6e5be58c`, 고지 `f8b31fde9`.
+    - `shop-order-report`: 기간 빠른 선택 `0f68d4245`·A2 `57b0ab51e`·A3 `d6e5be58c`·A4 날짜 경계 `55815a97b`(맥미니 국소 검증 제안 msg_9a55d1904bc2, 인계 `2cac9db3a`), 고지 `f8b31fde9`. 공용 `docs/PENDING_DEPLOYS.md` 줄 보강은 Master 지시 때.
     - `shop-detail-page`: 쇼츠 주소 이모지 경계 `9243d0edd`. HEAD에 미검수 상품영상 코드가 있어 배포 방식은 Master 결정.
   - **상품영상(MOV-20261119-01)**: A6 송수신 계약(`b3ef840eb`)과 저장 후보 A2 `cb8e2230e` 대조 회신(msg_bfbbfb38f712, 읽기만). 차이 7가지 중 결정이 필요한 것: 공개·일부 공개 + 예약 시각 조합(후보는 거절, 계약은 언급 없음), 100자 초과 제목(계약 거절·후보 자르기). 원스톱 기록 재조회 단계·확인 화면·시험(임의 영상 번호, 기록 변경, 유튜브 호출 0)은 미구현. 선행: 운영 `shorts_onestop_items_select_own` 읽기 확인·교차 앱 읽기 허용(Master).
 
