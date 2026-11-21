@@ -462,7 +462,9 @@ export async function notifyUserForListings(
 
   // 이미 분석까지 끝나 "analyzed"로 바뀌어 있을 수 있어, "new" 상태일 때만
   // "notified"로 올린다 (analyzed 상태를 덮어써서 되돌리지 않도록). 채널 중 하나라도
-  // 성공했을 때만 notified로 표시한다(전부 실패하면 다음 회차에 다시 시도됨).
+  // 성공했을 때만 notified로 표시한다. 전부 실패하면 "new"로 남지만, 매칭 행은 위에서 이미 만들어졌고
+  // findUnmatchedListingIds는 상태와 관계없이 매칭된 거래를 빼므로 같은 거래는 다음 회차에 자동으로 다시
+  // 고르지 않는다(결과가 불확실할 때 중복 발송을 피함). 발송 재시도는 별도 정책으로 정한다.
   // 묶음 문구의 「외 N건」도 건수로 알렸으므로 묶음에 든 건은 모두 표시한다.
   if (sentAny) {
     await supabase
