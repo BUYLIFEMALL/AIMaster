@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
-import { brokenImageNotice, watchBrokenImages } from '@/blog/utils/brokenImageWatch'
+import { useEffect, useState, useMemo, useCallback } from 'react'
+import { brokenImageNotice, useBrokenImageWatch } from '@/blog/utils/brokenImageWatch'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/utils/supabase/client'
@@ -140,8 +140,6 @@ export default function PostDetailPage() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
   const [selectedAlt, setSelectedAlt] = useState<string>('')
   // 2026-11-21 (BLOG-POST-EXPIRED-IMAGE-FALLBACK): 본문 이미지가 불러와지지 않으면 30일 보관 만료 가능성 안내(본문은 그대로)
-  const contentRef = useRef<HTMLDivElement>(null)
-  const [brokenImages, setBrokenImages] = useState(0)
 
   // ESC 키로 이미지 팝업 닫기
   useEffect(() => {
@@ -370,11 +368,12 @@ export default function PostDetailPage() {
     }
   }, [fetchPost, postId, rawId])
 
-  useEffect(() => {
-    const el = contentRef.current
-    if (!el) return
-    return watchBrokenImages(el, setBrokenImages)
-  }, [post?.content])
+  // 2026-11-22 (CC-BLOG-01, TISTORY-IMAGE-NOTICE-RERENDER-FIX): 본문 HTML과 {__html} 객체를 본문이 바뀔 때만 새로 만들고,
+  // 감시는 실제 본문 칸(재조회로 새로 생긴 칸 포함)에 붙인다(ai-auto-blog 2f88499da와 같은 방식).
+  const postContent = post?.content ?? ''
+  const contentHtml = useMemo(() => stripImageGenerationSchema(removeImagePromptSection(postContent)), [postContent])
+  const contentMarkup = useMemo(() => ({ __html: contentHtml }), [contentHtml])
+  const { ref: brokenImageRef, count: brokenImages } = useBrokenImageWatch(contentHtml)
 
   /* ---- Auth state ---- */
   useEffect(() => {
@@ -668,10 +667,10 @@ export default function PostDetailPage() {
 
             {/* Content (클릭 시 라이트박스 팝업 연동) */}
             <div
-              ref={contentRef}
+              ref={brokenImageRef}
               className="post-content"
               onClick={handleContentClick}
-              dangerouslySetInnerHTML={{ __html: stripImageGenerationSchema(removeImagePromptSection(post.content)) }}
+              dangerouslySetInnerHTML={contentMarkup}
             />
 
           </>
