@@ -1020,6 +1020,8 @@ Master 마지막 실제 점검: 2026-11-21 10:01:34 KST · Workspace 캘린더 �
 - 09:59 Workspace 기존 담당에 콘텐츠 캘린더 점유 해제·별도 미배포 인계 전달 msg_2f8c657682c0. 회신 대기.
 - 10:03 Workspace 받은 업무 최초 생성 설계 msg_ab9fb202a0dc 수락. 입력 준비 뒤 space→space_view→user_settings 실제 잠금과 같은 거래에서 최초 생성·설정 기억. 기존 표는 밖에서 병합. 자동 숨김·재시도 정책 변경·운영·v1.65 사본 제외.
 - 10:03 Workspace 기존 담당에 받은 업무 최초 생성 로컬 구현 전달 msg_237bcd33bfc0. 기존 권한·차감·응답 보존, CX-QA-01 검수 예정. 착수 대기.
+- 10:04 Workspace 받은 업무 첫 생성 4ad145007 점유 확인. import.ts의 spaceOrThrow·importRateLimit·decodeText·pageFromText 선언 export만 허용, buildImportResponse는 기존 export 재사용. 기존 응답·한도·권한·정규 CSV 해석 보존.
+- 10:05 Workspace 공용 export 4개 승인 전달 msg_3a148df14a8c. 편집 전 점유 확장·고정 결과 대기.
 
 ### 11-21 10:00 정기 점검 · 10:01:34 KST
 

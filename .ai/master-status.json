@@ -8,11 +8,11 @@
       "parent_task_id": "WS-INBOX-FIRST-CREATE-DESIGN",
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
-      "status": "queued",
-      "delivery": "inbox_first_create_local_sent",
+      "status": "running",
+      "delivery": "inbox_first_create_exports_approved_sent",
       "title": "Workspace 받은 업무 기본 표 최초 생성 직렬화",
-      "next": "입력 준비 밖, space→space_view→user_settings 실잠금·기본 표 생성/설정 원자 처리. 기존 권한·한도·표 모양·선택 표, 외부 표시 흐름 보존. 로컬 검수.",
-      "evidence": "msg_ab9fb202a0dc / workInbox.ts / import.ts:733–800 / msg_237bcd33bfc0"
+      "next": "import.ts 네 함수 export 한정. 기존 공개 buildImportResponse 재사용. 본문/공용 호출자 변경 없이 기본 표 최초 생성 계약 보존.",
+      "evidence": "msg_ab9fb202a0dc / workInbox.ts / import.ts:733–800 / msg_237bcd33bfc0 / 4ad145007 / msg_3a148df14a8c"
     },
     {
       "task_id": "WS-INBOX-FIRST-CREATE-DESIGN",
