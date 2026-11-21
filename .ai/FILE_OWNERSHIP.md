@@ -754,3 +754,4 @@ WS-PREFERENCE-WRITERS-LOCAL 점유 해제 CC-WORKSPACE-01: Master msg_c99cb5bf5f
 MOV-ILV-RECHECK CC-MOVIE-01: 자체 착수(상시 지시) Master 알림 msg_96aaa028d048. infinite-loop-video/docs/IMPROVEMENTS.md 상태 칸 정정 + .ai/results/MOV-ILV-RECHECK-CC-MOVIE-01.md(새). 소스·빌드·배포·push·DB 0.
 WS-SUPPORT-ACCESS-EXPIRY-LOCAL A1 CC-WORKSPACE-01: Master msg_637c7d11aab4. ai-work-workspace/src/litpage/server/retention.ts expireSupportAccess의 user_settings 만료 분기만(줄 잠금·잠근 뒤 재조회·재동의/이미 해제/삭제 건너뜀·자기 두 키·알림/감사 커밋 뒤), 새 tests/integration/supportAccessExpiry.test.ts. ensureMember·space 분기·공용 함수·운영·빌드·배포·push 0.
 ECOM-ORDER-QUICKRANGE-A4 CC-ECOM-01: Master msg_37d07469fe60(Mac msg_ad65ee1230e2 반례 2건). shop-order-report/src/lib/report/quickRange.ts · src/app/(dashboard)/report/page.tsx · tests/quickRange.test.mjs만. 설치·운영·빌드·배포 없음.
+ECOM-ORDER-QUICKRANGE-A4 점유 해제 CC-ECOM-01: 고정 SHA 55815a97b(3파일). 해제 범위: shop-order-report quickRange.ts·report/page.tsx·tests/quickRange.test.mjs. CX-QA-01 재검수 대기.
