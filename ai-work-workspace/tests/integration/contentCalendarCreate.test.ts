@@ -275,12 +275,28 @@ await sql.end();`;
     const pages = () => (db.db.prepare("SELECT count(*)::int AS n FROM records WHERE tbl = 'block' AND space_id = ? AND alive = 1 AND (data::jsonb)->>'type' = 'page'").get(spaces.get(m.id)) as { n: number }).n;
     const p0 = pages();
     const w = arrangeWindow(m);
-    const r = await runtime.runRpc('workInboxDashboard', {}, m);
-    expect(r.status).toBe(409);
+    // 2026-11-21(WS-INBOX-ENSUREMEMBER-EXPECTATIONS): 7a13d538c 뒤 runRpc는 핸들러 전에 ensureMember가 빠진 user_settings를 다시 만든다 →
+    // 0행 잠금 창은 ensureMember를 거치지 않는 핸들러 직접 호출로 재현한다(캘린더 사례의 ensureCalendarDb 직접 호출과 같은 방식)
+    const err = await db.withRequestCache(() => inbox.workInboxHandlers.workInboxDashboard({ userId: m.id, secure: true, setCookie: () => {} } as any, {})).catch((e) => e);
+    expect(err?.status).toBe(409);
     expect(w.calls()).toBe(1);
     expect(tables(m)).toBe(count);
     expect(pages()).toBe(p0);
     expect(rawSettings(m)).toBe(w.bData);
+  });
+
+  it('현황판(runRpc 경로): 설정 행이 없으면 ensureMember가 기본 설정을 먼저 복구 → 현황판·캘린더 1개씩 생성, 두 설정 기억', async () => {
+    const m = await member(20, '현황판복구');
+    const count = tables(m);
+    db.db.prepare("DELETE FROM records WHERE tbl = 'user_settings' AND id = ?").run(m.id);
+    const r = await runtime.runRpc('workInboxDashboard', {}, m);
+    expect(r.status).toBe(200);
+    const st = settings(m);
+    expect([st.locale, st.time_zone]).toEqual(['ko-KR', 'Asia/Seoul']); // ensureMember가 만든 기본값
+    expect(st.aww_work_dashboard).toBe((r.body as any).pageId);
+    expect(rec<any>('block', st.aww_work_dashboard).type).toBe('page');
+    expect(rec<any>('block', st.aww_content_calendar_db).type).toBe('collection_view_page');
+    expect(tables(m)).toBe(count + 1);
   });
 
   it('중첩 재사용은 같은 회원 + 같은 공간만: 같은 공간 안쪽 호출은 다시 잠그지 않고, 다른 공간 안쪽 호출은 경계를 새로 거친다', async () => {

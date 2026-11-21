@@ -63,6 +63,9 @@ function row(title: string) {
   return id;
 }
 const importRow = (m: M, body: Record<string, unknown>) => runtime.runRpc('workInboxImportRow', body, m);
+/** runRpc의 ensureMember를 거치지 않는 핸들러 직접 호출(ensureMember 뒤 설정 행이 사라진 상황 재현용) */
+const directImport = (m: M, body: Record<string, unknown>) =>
+  db.withRequestCache(() => inbox.workInboxHandlers.workInboxImportRow({ userId: m.id, secure: true, setCookie: () => {} } as any, body));
 const rec = <T = any>(table: string, id: string) => db.withRequestCache(() => db.getRecord<T>(table as never, id)) as T | undefined;
 const settings = (m: M) => rec<any>('user_settings', m.id)?.settings ?? {};
 const tables = (m: M) => (db.db.prepare("SELECT count(*)::int AS n FROM records WHERE tbl = 'block' AND space_id = ? AND alive = 1 AND (data::jsonb)->>'type' = 'collection_view_page'").get(spaces.get(m.id)) as { n: number }).n;
@@ -284,8 +287,10 @@ await sql\`INSERT INTO records (tbl, id, version, space_id, parent_id, parent_ta
 await sql.end();`;
       execFileSync(process.execPath, ['--input-type=module', '-e', code], { cwd: process.cwd(), env: { ...process.env, ROW: JSON.stringify({ id: m.id, version: raw.version + 1, space_id: raw.space_id, parent_id: raw.parent_id, parent_table: raw.parent_table, data: bData }) }, stdio: 'pipe' });
     });
-    const r = await importRow(m, { id: row('창 항목') });
-    expect(r.status).toBe(409);
+    // 2026-11-21(WS-INBOX-ENSUREMEMBER-EXPECTATIONS): 7a13d538c 뒤 runRpc는 핸들러 전에 ensureMember가 빠진 user_settings를 다시 만든다 →
+    // 0행 잠금 창은 ensureMember를 거치지 않는 핸들러 직접 호출로 재현한다(회원·공간은 이미 있음)
+    const err = await directImport(m, { id: row('창 항목') }).catch((e) => e);
+    expect(err?.status).toBe(409);
     expect(calls).toBe(1);
     expect(tables(m)).toBe(count);
     expect(charged(m)).toBe(0);
@@ -293,15 +298,34 @@ await sql.end();`;
     expect((db.db.prepare("SELECT data FROM records WHERE tbl = 'user_settings' AND id = ?").get(m.id) as any).data).toBe(bData);
   });
 
-  it('설정 행 없음: 409·0쓰기·가져오기 0', async () => {
+  it('설정 행 없음(핸들러 직접 — ensureMember 뒤 행이 사라진 상황): 409·0쓰기·가져오기 0', async () => {
     const m = await member(11, '설정없음');
     db.db.prepare("DELETE FROM records WHERE tbl = 'user_settings' AND id = ?").run(m.id);
     const id = row('없음 항목');
     const snap = snapshot();
-    const r = await importRow(m, { id });
-    expect(r.status).toBe(409);
+    const err = await directImport(m, { id }).catch((e) => e);
+    expect(err?.status).toBe(409);
     expect(snapshot()).toEqual(snap);
     expect(charged(m)).toBe(0);
+  });
+
+  it('설정 행 없음(runRpc 경로): ensureMember가 기본 설정을 먼저 복구 → 새 표 1개·설정 기억·행 1개·가져오기 1회·표시 기록', async () => {
+    const m = await member(30, '설정복구');
+    db.db.prepare("DELETE FROM records WHERE tbl = 'user_settings' AND id = ?").run(m.id);
+    const before = tables(m);
+    const marked0 = h.marked.length;
+    const r = await importRow(m, { id: row('복구 항목') });
+    expect(r.status).toBe(200);
+    const pageId = (r.body as any).pageId as string;
+    const st = settings(m);
+    expect([st.locale, st.time_zone]).toEqual(['ko-KR', 'Asia/Seoul']); // ensureMember가 만든 기본값
+    expect(st.aww_work_inbox_db).toBe(pageId);
+    expect(rec<any>('block', pageId).type).toBe('collection_view_page');
+    expect(tables(m)).toBe(before + 1);
+    expect(rowsOf(pageId)).toHaveLength(1);
+    expect(charged(m)).toBe(1);
+    expect(h.marked.length).toBe(marked0 + 1);
+    expect(h.marked.at(-1)!.ref).toBe(pageId);
   });
 
   it('표 저장 직전 실패 주입: 표·설정·내 페이지 모두 되돌림(0쓰기)·표시 기록 0 → 다시 하면 정상', async () => {
