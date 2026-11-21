@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState, useMemo, useCallback } from 'react'
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
+import { brokenImageNotice, watchBrokenImages } from '@/blog/utils/brokenImageWatch'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/utils/supabase/client'
@@ -138,6 +139,9 @@ export default function PostDetailPage() {
   // 고화질 이미지 라이트박스 팝업 상태
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
   const [selectedAlt, setSelectedAlt] = useState<string>('')
+  // 2026-11-21 (BLOG-POST-EXPIRED-IMAGE-FALLBACK): 본문 이미지가 불러와지지 않으면 30일 보관 만료 가능성 안내(본문은 그대로)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const [brokenImages, setBrokenImages] = useState(0)
 
   // ESC 키로 이미지 팝업 닫기
   useEffect(() => {
@@ -365,6 +369,12 @@ export default function PostDetailPage() {
       setLoading(false)
     }
   }, [fetchPost, postId, rawId])
+
+  useEffect(() => {
+    const el = contentRef.current
+    if (!el) return
+    return watchBrokenImages(el, setBrokenImages)
+  }, [post?.content])
 
   /* ---- Auth state ---- */
   useEffect(() => {
@@ -646,8 +656,19 @@ export default function PostDetailPage() {
 
             {/* Cover Box Removed - Real Photorealistic AI Header Image render in post-content */}
 
+            {brokenImages > 0 && (
+              <p
+                role="status"
+                aria-live="polite"
+                className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+              >
+                ⚠️ {brokenImageNotice(brokenImages)}
+              </p>
+            )}
+
             {/* Content (클릭 시 라이트박스 팝업 연동) */}
             <div
+              ref={contentRef}
               className="post-content"
               onClick={handleContentClick}
               dangerouslySetInnerHTML={{ __html: stripImageGenerationSchema(removeImagePromptSection(post.content)) }}
