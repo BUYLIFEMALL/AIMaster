@@ -98,3 +98,9 @@ F-005: 쇼츠 프로젝트 직접 조회의 30일 경계 누락 — 제안·미�
 - 수정: `src/components/layout/Sidebar.tsx` `nav`에 `lg:flex-none` 한 단어 추가 — 데스크톱(`lg` 1024px 이상)에서만 내용 높이만큼만 차지해 계정 묶음(`shrink-0 mt-2`)이 마지막 메뉴 바로 아래 8px에 옴. 모바일 드로어(`lg:hidden`, `fixed inset-y-0 flex-col`)는 `lg:` 폭에서 그려지지 않으므로 기존 `flex-1`·스크롤 그대로. 메뉴·계정 내용·권한·로그아웃 동작 불변. 배포 키트 `KIT/debrand.json` 찾기 문장과 겹치지 않음.
 - 검수: 정적 근거만. 시험·tsc·빌드·실화면 NOT_RUN(배정 범위). 배포 뒤 데스크톱 높은 화면·낮은 화면에서 메뉴-계정 간격 8~16px, 휴대폰 폭 ☰ 드로어 스크롤·계정 표시 확인.
 - 배포: 다음 SVS 배포(v2.02)에 함께, 버전 +0.01은 그때.
+
+## 2026-11-21 🟡 미배포 대기 — `npm test`가 시험 6개 중 2개만 실행 (영상 담당 `claude-win-video`, MOV-SVS-TEST-SCRIPT, Master 착수 보고 msg_01206ee6449f)
+- 문제: `package.json` `test`가 `tests/access.test.mjs`·`tests/youtubeData.test.mjs` 2개만 지정 → `noticeFiles`·`promptCopy`·`relevance`·`speechEstimate` 4개는 `npm test`로 돌지 않았음(전체 55개 중 17개만 실행, RECHECK 5211475f5에서 발견).
+- 수정: `"test": "node --test \"tests/*.test.mjs\""` — 파일 묶음은 셸이 아니라 node(22 이상)가 직접 풀어 윈도우 cmd·bash 모두 같게 동작. 새 시험 파일도 자동 포함.
+- 검수: bash `npm test` 55/55, 윈도우 cmd `npm test` 55/55(node v26.13.0). 앱 코드·의존성·lock·version·regions 변경 0. Vercel 빌드는 `test`를 실행하지 않아 배포 영향 없음.
+- 배포: 운영 동작 변화 없음 — 다음 SVS 배포(v2.02)에 함께 나감.
