@@ -4,6 +4,16 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "WS-SAVE-SETTING-ANALYSIS",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "queued",
+      "delivery": "save_setting_read_scope_sent",
+      "title": "Workspace 설정 쓰기 직렬화 경계 조사",
+      "next": "기존 설정 쓰기 경로와 잠금 순서·권한·실패·검증 경계 읽기 대조. 구현은 별도 결정.",
+      "evidence": "msg_b0302dd68a33 / b8abf8777 / workInbox.ts / msg_0123544e1c96"
+    },
+    {
       "task_id": "B2B-M3-ORPHAN-CHECK",
       "parent_task_id": "B2B-M3-R3-ASSEMBLE",
       "owner": "CC-B2B-BACK-01",
@@ -19,10 +29,10 @@
       "owner": "CC-B2B-BACK-01",
       "reviewer": "CX-QA-01",
       "status": "reviewing",
-      "delivery": "r3_candidate_qa_acknowledged",
+      "delivery": "r3_c3_test_fix_sent",
       "title": "B2B M3 몰 일치와 경로 조립 로컬 후보",
-      "next": "1c12f4341 모의 조립 6파일 접수. Mac 고정 검수, 개발 Origin 기본값 없이 유지. R4/활성 라우트/DB 별도 범위.",
-      "evidence": "msg_9586e75b69bf / 6ee62798f / PLAN 20-3·20-5 / msg_65899ba10e06 / msg_90e12789b380 / 0f46290ca / msg_bec06f9ca99a / 1c12f4341 / msg_2dceb511357b / msg_7c5004a20bb7"
+      "next": "Mac 합성 80/81·tsc. C3 표준 Headers 공백 정규화와 원시 입력 시험 분리. 제품/라우트 무변경, 수정 고정본 재검수 후 수락 판단.",
+      "evidence": "msg_9586e75b69bf / 6ee62798f / PLAN 20-3·20-5 / msg_65899ba10e06 / msg_90e12789b380 / 0f46290ca / msg_bec06f9ca99a / 1c12f4341 / msg_2dceb511357b / msg_7c5004a20bb7 / msg_2005f1749348 / msg_3a238e614cdb"
     },
     {
       "task_id": "PERSONALITY-FORTUNE-STATUS-20261121",
@@ -62,8 +72,8 @@
       "status": "done",
       "delivery": "lecture_release_candidate_local_accepted",
       "title": "Workspace 강의 일정 격리 배포 후보 조립·회귀",
-      "next": "Mac 재조립 통과와 작성자 tsc·1,236 회귀 및 Gmail 46+18 재실행을 근거로 격리 후보 수락. 실키·빌드·배포·실브라우저·다중 인스턴스는 별도.",
-      "evidence": "8170b4d4c / PLAN §24 / 54183605c / 6a266567d / msg_060ea161c24e / msg_39f20a9db49d / 6ee62798f / 59873bde0 / msg_58e41cf7ba7a / msg_70060eb9f292 / msg_bc5a6149fd57 / msg_3ec41456629f / msg_74fe6a362aff / a0c07ae1e / msg_70d3ad101b79 / db0e32e70 / 후보 트리 해시 4d9cb25b… / msg_7ca997a30ba3"
+      "next": "b8abf8777 증거 인계·점유 해제. Windows 임시 사본·LF 재현 레시피 보관. 실키·운영·빌드·배포 대기.",
+      "evidence": "8170b4d4c / PLAN §24 / 54183605c / 6a266567d / msg_060ea161c24e / msg_39f20a9db49d / 6ee62798f / 59873bde0 / msg_58e41cf7ba7a / msg_70060eb9f292 / msg_bc5a6149fd57 / msg_3ec41456629f / msg_74fe6a362aff / a0c07ae1e / msg_70d3ad101b79 / db0e32e70 / 후보 트리 해시 4d9cb25b… / msg_7ca997a30ba3 / msg_b0302dd68a33 / b8abf8777"
     },
     {
       "task_id": "WS-LECTURE-RELEASE-PREP",
