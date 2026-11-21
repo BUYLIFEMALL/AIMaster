@@ -4,7 +4,7 @@ import type {
   BlockRecord, BlockType, SpaceRecord, SpaceViewRecord, TeamRecord, UserRecord, UserRootRecord, UserSettingsRecord, ParentTable,
 } from '#shared/records.ts';
 import type { RichText } from '#shared/richtext.ts';
-import { getRecord, putRecord, tx } from './db.ts';
+import { getRecord, lockRecords, putRecord, tx } from './db.ts';
 import { indexBlock } from './search.ts';
 import { dayOffset, OpsBuilder, type Spec } from './content/spec.ts';
 import { TEMPLATES } from './content/catalog.ts';
@@ -161,8 +161,10 @@ export function createWorkspace(
       settings: {}, notify_desktop: true, notify_email: true, notify_mobile: true,
     };
     save('space_view', spaceView);
+    // 이식판 WS-USER-ROOT-SPACE-VIEWS: user_root를 실제로 잠근 뒤 최신 값에 덧붙인다(다른 인스턴스의 동시 생성·가입이 넣은 svId 보존)
+    lockRecords([{ table: 'user_root', id: userId }]);
     const root = getRecord<UserRootRecord>('user_root', userId);
-    if (root) save('user_root', { ...root, space_views: [...(root.space_views ?? []), svId] });
+    if (root && !(root.space_views ?? []).includes(svId)) save('user_root', { ...root, space_views: [...(root.space_views ?? []), svId] });
     return { space, spaceView, team };
   });
 }
@@ -170,8 +172,12 @@ export function createWorkspace(
 /** Add an existing or placeholder user to a workspace with a role (invite). */
 export function addMember(spaceId: string, userId: string, role: string) {
   return tx(() => {
+    // 이식판 WS-USER-ROOT-SPACE-VIEWS: 전역 정렬 순서(space < team < user_root)대로 실제 잠금 → 잠근 뒤 최신 값으로 판정·기록
+    lockRecords([{ table: 'space', id: spaceId }]);
     const space = getRecord<SpaceRecord>('space', spaceId);
     if (!space) throw new Error('workspace record missing');
+    const defaults = space.default_team_ids ?? [];
+    lockRecords([...defaults.map((id) => ({ table: 'team', id })), { table: 'user_root', id: userId }]);
     const perms = (space.permissions ?? []).filter((p) => p.user_id !== userId);
     perms.push({ type: 'user_permission', role: role as any, user_id: userId, added_timestamp: Date.now() });
     save('space', { ...space, permissions: perms });
@@ -179,7 +185,6 @@ export function addMember(spaceId: string, userId: string, role: string) {
     const existing = root?.space_views?.map((id) => getRecord<SpaceViewRecord>('space_view', id)).find((sv) => sv?.space_id === spaceId);
     if (!existing) {
       const svId = newId();
-      const defaults = space.default_team_ids ?? [];
       save('space_view', {
         id: svId, version: 0, space_id: spaceId, parent_id: userId, parent_table: 'user_root', alive: true,
         private_pages: [], bookmarked_pages: [], joined_teams: defaults, first_joined_space_time: Date.now(), settings: {},
