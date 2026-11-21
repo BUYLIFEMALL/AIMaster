@@ -592,6 +592,14 @@
 - 시험 `tests/mallPhotoApplyAssemble.test.mjs`: C1~C16 + 보조(C4b 몰 이름 형식, C4c 행 모양, C7b 플랫폼 출처 정상, C10b 인증 예외, C15b 개발 모드), `expectedStoreId` 단위, 소스 계약. 각 항목이 응답 코드와 호출 수(몰·인증·제안·begin·서명·쓰기·fetch·commit)를 단언하고 C16은 호출 순서까지 단언. `tests/mallPhotoApplyRoute.test.mjs`는 소스 계약 정규식 1줄만 `await` 허용으로 바꿈.
 - 남은 것(20-6): Mac 검수 → sharp 의존성·S1 → 환경변수 승인(`MALL_APPLY_SIGNING_KEY`·`MALL_APP_ORIGINS`·선택 `MALL_APPLY_KID`/`MALL_APP_DEV_ORIGINS`) → Lab 0106·0107 → 활성 `route.ts` 껍데기 → 20-7 공급사 `custom_domain` RLS 읽기 확인.
 
+### 20-9. 게시 버킷 고아 객체 관리자 점검 SQL 초안(B2B-M3-ORPHAN-CHECK, 2026-11-21, Master msg_7dcb3779c3a5 — 문서용 읽기 전용)
+파일 [checks/0107_applied_orphans.sql](checks/0107_applied_orphans.sql). 파일 이름의 0107은 대상 마이그레이션 표시일 뿐 새 마이그레이션 번호 예약·승인이 아니다. 실DB·실계정 실행 0, 삭제문 0.
+- `begin transaction read only … rollback`. 읽기 전용 트랜잭션은 임시 view도 만들 수 없어(CREATE 금지) 분류 CTE를 질의마다 반복한다.
+- 분류: bad_name·no_slot·other_store·in_progress·uncommitted(applying 만료·expired)·other_path(같은 슬롯 앞선 시도)·committed, 그리고 상품 images·detail_images 참조 여부.
+- 질의 7개: ① 분류×참조×1일 요약 ② 삭제 후보(no_slot·uncommitted·other_path, 미참조, 1일 경과 — 보고만) ③ 조사 필요(이름·몰 불일치, 미확정인데 참조) ④ retired(확정이지만 미참조 — 1년 보관 결정 전 삭제 0) ⑤ 확정 슬롯인데 객체 없음 ⑥ 확정 슬롯 크기 ≠ 객체 메타데이터 크기 ⑦ 상품이 가리키는데 객체 또는 확정 슬롯 없음.
+- 중앙 정리와의 관계: 0076 `member_storage_expired_files`는 객체 이름에 회원 id가 들어 있어야 후보가 된다. 게시·제안 버킷 경로는 `<몰 id>/<슬롯·제안 id>…`라 회원 id가 없어 중앙 정리 대상이 아니다(읽기 근거). 몰 id와 회원 id가 우연히 같을 일은 UUID 생성상 없다고 본다.
+- 남은 것: Mac 격리 Docker(0106·0107 적용)에서 합성 객체·슬롯으로 분류별 1건 이상 실행 검수, 이후 Lab 읽기 실행은 별도 승인. 정리(삭제) 절차는 결과를 본 뒤 별도 설계.
+
 ### 19-3. R1 A2 보완(Master msg_82ba2ea57877, Mac msg_eb8de2e7340d 49/49 + P2 반례)
 - **비움과 잘못된 값 구분**: undefined·null·빈 글자 = 의도적 미설정(그 출처만 없음). 값이 적혀 있는데 규칙 밖이면 전체 빈 목록. 루트 도메인은 더 이상 `host.ts cleanRoot`의 관대한 정리(앞뒤 점·공백·대문자 제거)에 기대지 않는다 — `" .Malls.Example. "`은 이제 차단(이전 판은 허용).
 - **정규 DNS 이름(`isPublicDnsName`)**: 소문자, 점 하나 이상, 빈 레이블 없음, 레이블 1~63자·하이픈 시작/끝 불가, 마지막 레이블 영문 시작(IPv4 불가), 253자 이하, localhost·*.localhost 불가. 플랫폼 출처 호스트·몰 루트·커스텀 도메인에 모두 적용.
