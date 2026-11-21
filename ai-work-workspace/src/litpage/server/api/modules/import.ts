@@ -184,13 +184,13 @@ export function titleFromFileName(name: string): string {
   return base.replace(/\s+[0-9a-f]{32}$/i, '').replace(/_all$/, '').trim() || 'Untitled';
 }
 
-function decodeText(buf: Buffer): string {
+export function decodeText(buf: Buffer): string {
   // UTF-8 (with BOM) or UTF-16LE
   if (buf[0] === 0xff && buf[1] === 0xfe) return buf.subarray(2).toString('utf16le');
   return buf.toString('utf8').replace(/^﻿/, '');
 }
 
-function pageFromText(name: string, text: string, ctx: Parameters<typeof parseMarkdown>[1] = {}, csvTypes?: Record<number, PropertyType | 'skip'>): Spec {
+export function pageFromText(name: string, text: string, ctx: Parameters<typeof parseMarkdown>[1] = {}, csvTypes?: Record<number, PropertyType | 'skip'>): Spec {
   const ext = /\.([^.]+)$/.exec(name)?.[1]?.toLowerCase() ?? 'md';
   if (ext === 'csv') return { type: 'collection_view_page', db: csvToDb(titleFromFileName(name), text, csvTypes), icon: undefined };
   if (ext === 'tsv') return { type: 'collection_view_page', db: rowsToDb(titleFromFileName(name), tsvToRows(text), csvTypes) };
@@ -407,7 +407,7 @@ function countPages(specs: Spec[]): { pages: number; databases: number } {
   return { pages, databases };
 }
 
-function spaceOrThrow(spaceId: unknown, uid: string): SpaceRecord {
+export function spaceOrThrow(spaceId: unknown, uid: string): SpaceRecord {
   const space = getRecord<SpaceRecord>('space', String(spaceId ?? ''));
   if (!space || !space.permissions?.some((p) => p.type === 'user_permission' && p.user_id === uid && p.role !== 'none')) throw new ApiError('Not a member of this workspace', 403);
   return space;
@@ -519,7 +519,7 @@ function jobAssets(raw: unknown, job: ImportJob, uid: string, spaceId: string, z
 }
 
 /** : about 120 files per 12 hours per user. */
-function importRateLimit(uid: string, files: number) {
+export function importRateLimit(uid: string, files: number) {
   for (let i = 0; i < files; i++) {
     if (!hit(`import:${uid}`, 120, 12 * 3600_000)) throw new RateLimitError('You’ve imported a lot of files recently. Try again in a few hours.');
   }

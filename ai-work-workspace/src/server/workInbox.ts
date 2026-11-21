@@ -20,8 +20,10 @@ import { exemptInFilter } from "./retentionExempt";
 import { mdSource } from "@/litpage/server/ai/context.ts";
 import { pageToMarkdown } from "@/litpage/server/ai/prompts.ts";
 import { addLectureCalendar, createDashboard, DashboardLectureError, DASHBOARD_SETTINGS_KEY, ensureDashboardFullWidth, lectureCalendarState } from "./workDashboard";
-import { savedLectureTable } from "@/litpage/server/api/modules/import.ts";
-import { blockRole } from "@/litpage/server/records.ts";
+import { buildImportResponse, decodeText, importRateLimit, pageFromText, savedLectureTable, spaceOrThrow } from "@/litpage/server/api/modules/import.ts";
+import { applyTransactions, blockRole } from "@/litpage/server/records.ts";
+import { OpsBuilder } from "@/litpage/server/content/spec.ts";
+import { newId } from "#shared/ids.ts";
 import { roleAtLeast } from "#shared/permissions.ts";
 import { listAllDatabases, ownDatabase } from "./calendarData"; // 2026-11-15 원하는 표에 넣기
 import type { BlockRecord, CollectionRecord, SpaceRecord, SpaceViewRecord, UserRootRecord, UserSettingsRecord } from "#shared/records.ts";
@@ -82,6 +84,8 @@ export function saveSetting(userId: string, key: string, value: string) {
 /** 지금 이 트랜잭션이 회원 설정 잠금(withMemberSettingsLock)을 쥐고 있는 「회원 + 공간」 — 같은 회원·같은 공간으로 안쪽에서 다시 부를 때만
  *  같은 경계를 그대로 쓴다(다른 공간은 재사용 근거가 아님 — 그 공간의 space_view는 잠그지 않았다) */
 let settingsLockedFor: string | null = null;
+/** 그 경계에서 실제로 잡은 줄의 키 — 안쪽 호출은 요청한 줄이 모두 여기 있을 때만 재사용한다 */
+let settingsLockedKeys: ReadonlySet<string> = new Set();
 /** 시험 전용: 잠근 직후(잠근 결과 확인 전) 한 번 불림 — 0행 잠금 뒤 다른 연결이 줄을 넣고 커밋하는 창을 명시적으로 만든다 */
 let settingsLockTestHook: (() => void) | undefined;
 export function setSettingsLockTestHook(fn: (() => void) | undefined) {
@@ -96,27 +100,34 @@ export function setSettingsLockTestHook(fn: (() => void) | undefined) {
  * fn이 실패하면 생성·설정 쓰기 전부 되돌린다. 이미 같은 회원으로 이 경계 안이면(현황판 → 콘텐츠 캘린더) 다시 잠그지 않고 fn만 돌린다.
  * fn 안에서는 await를 쓰지 않는다(동기 트랜잭션) — 비동기 후속 작업(mergeCsv 등)은 경계 밖에서.
  */
-export function withMemberSettingsLock<T>(userId: string, space: SpaceRecord, fn: () => T): T {
+export function withMemberSettingsLock<T>(userId: string, space: SpaceRecord, fn: (locked: ReadonlySet<string>) => T, opts: { lockSpace?: boolean } = {}): T {
   const scope = `${userId}\u0000${space.id}`;
-  if (settingsLockedFor === scope && inTransaction()) return fn();
+  const sv0 = spaceViewOf(userId, space.id);
+  // 잠글 줄: (space →) space_view → user_settings — lockRecords가 키를 정렬해 이 순서로 잡는다(강의 확정 저장과 같은 방향)
+  const want = [...(opts.lockSpace ? [`space\u0000${space.id}`] : []), ...(sv0 ? [`space_view\u0000${sv0.id}`] : []), `user_settings\u0000${userId}`];
+  if (settingsLockedFor === scope && inTransaction() && sv0 && want.every((k) => settingsLockedKeys.has(k))) return fn(settingsLockedKeys);
   return tx(() => {
     const sv = spaceViewOf(userId, space.id);
     if (!sv) throw new ApiError("회원 설정을 찾지 못했습니다. 페이지를 새로 고친 뒤 다시 해 주세요.", 409);
     // A2(Mac P2): 직렬화 근거는 「다시 읽어 보이는 줄」이 아니라 이 FOR UPDATE가 실제로 잡은 줄이다. 잡을 때 0행이던 줄은
-    // 그 뒤 다른 연결이 넣고 커밋하면 다시 읽을 때 보이지만 잠기지 않았으므로 — 두 줄을 실제로 잡지 못했으면 409·되돌림(0쓰기)
-    const locked = lockRecords([{ table: "space_view", id: sv.id }, { table: "user_settings", id: userId }]);
+    // 그 뒤 다른 연결이 넣고 커밋하면 다시 읽을 때 보이지만 잠기지 않았으므로 — 요청한 줄을 실제로 잡지 못했으면 409·되돌림(0쓰기)
+    const ptrs = [...(opts.lockSpace ? [{ table: "space", id: space.id }] : []), { table: "space_view", id: sv.id }, { table: "user_settings", id: userId }];
+    const locked = lockRecords(ptrs);
     settingsLockTestHook?.();
-    if (!locked.has(`space_view\u0000${sv.id}`) || !locked.has(`user_settings\u0000${userId}`)) throw new ApiError("회원 설정을 찾지 못했습니다. 페이지를 새로 고친 뒤 다시 해 주세요.", 409);
+    if (!ptrs.every((p) => locked.has(`${p.table}\u0000${p.id}`))) throw new ApiError("회원 설정을 찾지 못했습니다. 페이지를 새로 고친 뒤 다시 해 주세요.", 409);
     const lockedSpace = memberSpace(userId);
     if (lockedSpace.id !== space.id) throw new ApiError("워크스페이스가 바뀌었습니다. 페이지를 새로 고친 뒤 다시 해 주세요.", 409);
     const sv2 = spaceViewOf(userId, space.id);
     if (!sv2 || sv2.id !== sv.id || !getRecord<UserSettingsRecord>("user_settings", userId)) throw new ApiError("회원 설정을 찾지 못했습니다. 페이지를 새로 고친 뒤 다시 해 주세요.", 409);
     const prev = settingsLockedFor;
+    const prevKeys = settingsLockedKeys;
     settingsLockedFor = scope;
+    settingsLockedKeys = locked;
     try {
-      return fn();
+      return fn(locked);
     } finally {
       settingsLockedFor = prev;
+      settingsLockedKeys = prevKeys;
     }
   });
 }
@@ -268,18 +279,35 @@ export const workInboxHandlers: Record<string, Handler> = {
       dbId = saved.id;
       recordMap = r?.recordMap;
     } else {
+      // 2026-11-21 WS-INBOX-FIRST-CREATE-LOCAL(안 b): 입력(표 스펙)은 트랜잭션 밖에서 importFiles와 같은 순서로 만든다
+      // (Buffer → decodeText → pageFromText, 같은 열 유형) — 파일 저장·읽기는 필요 없다(CSV가 이미 메모리에 있음).
       const name = `${INBOX_DB_TITLE}.csv`;
-      const file = storeFile(name, csv, userId, space.id, "text/csv", { private: true });
-      const r = await extraHandlers.importFiles(ctx, { spaceId: space.id, files: [{ name, url: file.url }], csvTypes: { 1: "select", 2: "select", 3: "date", 4: "url" } });
-      dbId = r?.pageIds?.[0];
-      if (!dbId) throw new ApiError("표를 만들지 못했습니다. 다시 시도해 주세요.", 500);
-      recordMap = r.recordMap;
-      if (settings) {
-        putRecord("user_settings", {
-          ...settings,
-          version: (settings.version ?? 0) + 1,
-          settings: { ...settings.settings, [SETTINGS_KEY]: dbId },
-        } as UserSettingsRecord);
+      spaceOrThrow(space.id, userId); // importFiles와 같은 권한 확인(파일·잠금 전에)
+      const spec = pageFromText(name, decodeText(Buffer.from(csv, "utf8")), {}, { 1: "select", 2: "select", 3: "date", 4: "url" });
+      // 첫 생성과 설정 기억은 한 트랜잭션: space → space_view → user_settings를 실제로 잡고 다시 확인한 뒤, 그사이 다른 요청이 기억한
+      // 표가 있으면 만들지 않고 그 표(승자)로 — 승자에게는 아래 기존 mergeCsv(트랜잭션 밖, 그쪽이 가져오기 횟수 1회)로 넣는다.
+      const out: { winner: string } | { created: string; recordMap: unknown } = withMemberSettingsLock<{ winner: string } | { created: string; recordMap: unknown }>(userId, space, (locked) => {
+        spaceOrThrow(space.id, userId); // 잠근 뒤 권한 다시
+        const winner = savedDbBlock(userId, SETTINGS_KEY, space);
+        if (winner && winner.type === "collection_view_page") return { winner: winner.id };
+        importRateLimit(userId, 1); // importFiles와 같은 키·한도, 생성할 때만 1회
+        const builder = new OpsBuilder(space.id, userId);
+        const rootId = builder.block(spec, space.id, "space", { permissions: [{ type: "user_permission", role: "editor", user_id: userId }] });
+        const sv = spaceViewOf(userId, space.id)!;
+        const ops = [...builder.ops, { pointer: { table: "space_view" as const, id: sv.id, spaceId: space.id }, path: ["private_pages"], command: "listBefore" as const, args: { id: rootId } }];
+        const changes = applyTransactions(userId, [{ id: newId(), spaceId: space.id, debug: { userAction: "importFiles" }, operations: ops }], ctx.clientId, { prelocked: locked });
+        saveSetting(userId, SETTINGS_KEY, rootId);
+        return { created: rootId, recordMap: buildImportResponse(userId, { pageIds: [rootId] }, changes, { table: "space", id: space.id }).recordMap };
+      }, { lockSpace: true });
+      if ("winner" in out) {
+        const mergeName = "받은업무.csv";
+        const file = storeFile(mergeName, csv, userId, space.id, "text/csv", { private: true });
+        const r = await extraHandlers.mergeCsv(ctx, { blockId: out.winner, url: file.url, name: mergeName });
+        dbId = out.winner;
+        recordMap = r?.recordMap;
+      } else {
+        dbId = out.created;
+        recordMap = out.recordMap;
       }
     }
     await markImported(userId, row.id, dbId);
