@@ -8,11 +8,11 @@
       "parent_task_id": "WS-INBOX-FIRST-CREATE-DESIGN",
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
-      "status": "running",
-      "delivery": "inbox_first_create_exports_approved_sent",
+      "status": "reviewing",
+      "delivery": "inbox_first_create_a1_qa_sent",
       "title": "Workspace 받은 업무 기본 표 최초 생성 직렬화",
-      "next": "import.ts 네 함수 export 한정. 기존 공개 buildImportResponse 재사용. 본문/공용 호출자 변경 없이 기본 표 최초 생성 계약 보존.",
-      "evidence": "msg_ab9fb202a0dc / workInbox.ts / import.ts:733–800 / msg_237bcd33bfc0 / 4ad145007 / msg_3a148df14a8c"
+      "next": "2fd9bb2b1 4파일 접수. 작성자 국소 10·전체 1380·tsc, Mac 검수. markImported 실패 재시도·실제 다중 인스턴스 별도; 고정 v1.65 제외.",
+      "evidence": "msg_ab9fb202a0dc / workInbox.ts / import.ts:733–800 / msg_237bcd33bfc0 / 4ad145007 / msg_3a148df14a8c / msg_37ac4872c16c / 2fd9bb2b1 / 780f19a78 / msg_fc0a99d56fcc"
     },
     {
       "task_id": "WS-INBOX-FIRST-CREATE-DESIGN",

@@ -1022,6 +1022,8 @@ Master 마지막 실제 점검: 2026-11-21 10:01:34 KST · Workspace 캘린더 �
 - 10:03 Workspace 기존 담당에 받은 업무 최초 생성 로컬 구현 전달 msg_237bcd33bfc0. 기존 권한·차감·응답 보존, CX-QA-01 검수 예정. 착수 대기.
 - 10:04 Workspace 받은 업무 첫 생성 4ad145007 점유 확인. import.ts의 spaceOrThrow·importRateLimit·decodeText·pageFromText 선언 export만 허용, buildImportResponse는 기존 export 재사용. 기존 응답·한도·권한·정규 CSV 해석 보존.
 - 10:05 Workspace 공용 export 4개 승인 전달 msg_3a148df14a8c. 편집 전 점유 확장·고정 결과 대기.
+- 10:17 Workspace 받은 업무 최초 생성 A1 2fd9bb2b1 msg_37ac4872c16c 접수. 4파일 중 import.ts 선언 export 4개만 확인. 작성자 PG 전용 10·전체 1,380·tsc, 실제 서버 경합 및 markImported 실패 뒤 재시도 별도. Mac 독립 검수.
+- 10:17 Workspace 받은 업무 A1 Mac 독립 검수 전달 msg_fc0a99d56fcc. 수락·판정 대기.
 
 ### 11-21 10:00 정기 점검 · 10:01:34 KST
 
