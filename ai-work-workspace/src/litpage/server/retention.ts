@@ -15,7 +15,6 @@ import { afterCommit, atStartup, db, getRecord, lockRecords, putRecord, tx } fro
 import { childBlocks } from './tree.ts';
 import { onCommit, recordRole } from './records.ts';
 import { realtime } from './realtime.ts';
-import { saveRecord } from './seed.ts';
 import { audit, auditAccount } from './audit.ts';
 import { registerJobHandler, scheduleJob } from './scheduler.ts';
 import { indexBlock } from './search.ts';
@@ -135,14 +134,33 @@ export function runRetention(now = Date.now()): { trashed: number; purged: numbe
 export function expireSupportAccess(now = Date.now()): number {
   let n = 0;
   const cutoff = now - SUPPORT_ACCESS_DAYS * DAY;
-  for (const r of db.prepare(`SELECT data FROM records WHERE tbl = 'space' AND json_true(data, '$.settings.support_access')`).all() as { data: string }[]) {
-    const s = JSON.parse(r.data) as SpaceRecord;
-    const since = Number(setting(s, 'support_access_granted_time') ?? 0);
-    if (!since || since > cutoff) continue;
-    const saved = saveRecord('space', { ...s, settings: { ...(s.settings ?? {}), support_access: false, support_access_granted_time: null } });
-    realtime.broadcastChanges([{ table: 'space', record: saved, spaceId: s.id }] as any);
-    audit('workspace_data_access_consent_revoked', { spaceId: s.id, actorId: null, targetId: s.id, data: { automatic: true } });
-    n++;
+  // 2026-11-21 WS-SUPPORT-ACCESS-EXPIRY-SPACE: 워크스페이스 동의도 같은 방식 — 처음 조회는 후보 id만, 줄마다 한 거래에서 space 줄을 잡고(FOR UPDATE)
+  // 잠근 뒤 최신 값을 다시 읽어, 여전히 있고·켜져 있고·기한이 지났을 때만 두 키를 최신 줄에 덮는다(그사이 저장된 다른 설정·재동의·해제·삭제 보존).
+  // 방송·감사는 커밋 뒤에만, 실패는 그 줄만 되돌리고 다음 줄은 계속. 남은 위험: 잠그지 않는 다른 space 전체 쓰기가 옛 스냅숏으로
+  // 덮으면 동의가 옛 시각 그대로 되살아날 수 있다 — 다음 날 이 작업이 다시 끈다(≤24시간, docs/IMPROVEMENTS.md).
+  let spaceError: unknown = null;
+  for (const r of db.prepare(`SELECT id FROM records WHERE tbl = 'space' AND json_true(data, '$.settings.support_access') ORDER BY id`).all() as { id: string }[]) {
+    const id = r.id;
+    try {
+      const turnedOff = tx(() => {
+        const locked = lockRecords([{ table: 'space', id }]);
+        if (!locked.has(`space\u0000${id}`)) return false; // 그사이 삭제됨
+        const s = getRecord<SpaceRecord>('space', id);
+        if (!s || (s as any).alive === false || !setting(s, 'support_access')) return false; // 없거나 그사이 끔
+        const since = Number(setting(s, 'support_access_granted_time') ?? 0);
+        if (!since || since > cutoff) return false; // 시각 없음·기한 전·그사이 다시 동의함
+        const saved = { ...s, version: (s.version ?? 0) + 1, settings: { ...(s.settings ?? {}), support_access: false, support_access_granted_time: null } } as SpaceRecord;
+        putRecord('space', saved);
+        afterCommit(() => {
+          realtime.broadcastChanges([{ table: 'space', record: saved, spaceId: id }] as any);
+          audit('workspace_data_access_consent_revoked', { spaceId: id, actorId: null, targetId: id, data: { automatic: true } });
+        });
+        return true;
+      });
+      if (turnedOff) n++;
+    } catch (e) {
+      spaceError ??= e; // 그 줄만 되돌렸다 — 남은 줄을 처리한 뒤 위로 알린다(작업 재시도)
+    }
   }
   // 2026-11-21 WS-SUPPORT-ACCESS-EXPIRY-LOCAL: 처음 조회는 후보 id만. 줄마다 한 거래에서 그 user_settings 줄을 실제로 잡고(FOR UPDATE)
   // 잠근 뒤 최신 값을 다시 읽어, 여전히 켜져 있고 기한이 지났을 때만 두 키를 끈다 — 그사이 저장된 다른 키·재동의·이미 해제·삭제를 덮어쓰지 않게.
@@ -166,6 +184,7 @@ export function expireSupportAccess(now = Date.now()): number {
     });
     if (turnedOff) n++;
   }
+  if (spaceError) throw spaceError;
   return n;
 }
 

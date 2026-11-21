@@ -237,14 +237,162 @@ describe('회원 지원 접근 자동 해제(user_settings)', () => {
     expect(notified).toEqual([]);
   });
 
-  it('space 분기는 예전 그대로: 기한 지난 워크스페이스 동의를 끔', async () => {
-    const m = await member('공간');
-    const sid = spaces.get(m.id)!;
-    db.db.exec(`UPDATE records SET version = version + 1, data = jsonb_set(jsonb_set(data::jsonb, '{settings,support_access}', 'true'), '{settings,support_access_granted_time}', '${OLD}')::text WHERE tbl = 'space' AND id = '${sid}';`);
-    watch();
+});
+
+// 2026-11-21 WS-SUPPORT-ACCESS-EXPIRY-SPACE: 워크스페이스 동의(space 분기)도 줄마다 잠그고 최신 값으로 재확인하는지
+describe('워크스페이스 지원 접근 자동 해제(space)', () => {
+  let sent: string[] = [];
+  let bspy: ReturnType<typeof vi.spyOn> | null = null;
+  const watchSpace = () => {
+    sent = [];
+    bspy = vi.spyOn(rt.realtime, 'broadcastChanges').mockImplementation(((changes: { table: string; record: { id: string } }[]) =>
+      void changes.forEach((c) => c.table === 'space' && sent.push(c.record.id))) as any);
+  };
+  afterEach(() => { bspy?.mockRestore(); bspy = null; });
+  const spaceRaw = (sid: string) => db.db.prepare("SELECT version, data FROM records WHERE tbl = 'space' AND id = ?").get(sid) as { version: number; data: string } | undefined;
+  const spaceSettings = (sid: string) => JSON.parse(spaceRaw(sid)!.data).settings ?? {};
+  const setSpaceKey = (sid: string, key: string, json: string) =>
+    `UPDATE records SET version = version + 1, data = jsonb_set(jsonb_set(data::jsonb, '{settings,${key}}', '${json}'), '{version}', to_jsonb(version + 1))::text WHERE tbl = 'space' AND id = '${sid}';`;
+  const grantSpaceSql = (sid: string, since: unknown) => setSpaceKey(sid, 'support_access', 'true') + setSpaceKey(sid, 'support_access_granted_time', JSON.stringify(since));
+  const spaceAudits = (sid: string) => Number((db.db.prepare("SELECT COUNT(*) AS c FROM audit_log WHERE event = 'workspace_data_access_consent_revoked' AND target_id = ?").get(sid) as { c: number }).c);
+  const newSpace = async (name: string) => spaces.get((await member(name)).id)!;
+  async function runWhileSpaceHeld(sid: string, updateSql: string) {
+    const h = holdRows([{ tbl: 'space', id: sid }], updateSql);
+    let n = -1;
+    try {
+      await h.ready();
+      n = run();
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    return n;
+  }
+
+  it('기한 지난 동의: 두 키만 끄고 다른 설정·버전 +1 보존, 방송·감사 1번, 다시 돌리면 0', async () => {
+    const sid = await newSpace('공간기본');
+    db.db.exec(setSpaceKey(sid, 'aww_probe', '"keep"') + grantSpaceSql(sid, OLD));
+    const v0 = spaceRaw(sid)!.version;
+    watchSpace();
     expect(run()).toBe(1);
-    const sp = JSON.parse((db.db.prepare("SELECT data FROM records WHERE tbl = 'space' AND id = ?").get(sid) as { data: string }).data);
-    expect(sp.settings.support_access).toBe(false);
-    expect(sp.settings.support_access_granted_time).toBeNull();
+    const s = spaceSettings(sid);
+    expect(s.support_access).toBe(false);
+    expect(s.support_access_granted_time).toBeNull();
+    expect(s.aww_probe).toBe('keep');
+    expect(spaceRaw(sid)!.version).toBe(v0 + 1);
+    expect(spaceAudits(sid)).toBe(1);
+    expect(sent).toEqual([sid]);
+    bspy?.mockRestore();
+    watchSpace();
+    expect(run()).toBe(0);
+    expect(spaceAudits(sid)).toBe(1);
+    expect(sent).toEqual([]);
+  });
+
+  it('다른 연결이 줄을 쥔 채 다른 설정을 저장 → 대기 뒤 그 설정을 남기고 끔', async () => {
+    const sid = await newSpace('공간경합');
+    db.db.exec(grantSpaceSql(sid, OLD));
+    const v0 = spaceRaw(sid)!.version;
+    watchSpace();
+    expect(await runWhileSpaceHeld(sid, setSpaceKey(sid, 'member_requests', '[{"id":"r1","emails":["x@example.com"]}]'))).toBe(1);
+    const s = spaceSettings(sid);
+    expect(s.member_requests).toEqual([{ id: 'r1', emails: ['x@example.com'] }]);
+    expect(s.support_access).toBe(false);
+    expect(s.support_access_granted_time).toBeNull();
+    expect(spaceRaw(sid)!.version).toBe(v0 + 2);
+    expect(spaceAudits(sid)).toBe(1);
+    expect(sent).toEqual([sid]);
+  });
+
+  it('그사이 다시 동의(새 시각) → 끄지 않음·방송·감사 0', async () => {
+    const sid = await newSpace('공간재동의');
+    db.db.exec(grantSpaceSql(sid, OLD));
+    watchSpace();
+    expect(await runWhileSpaceHeld(sid, setSpaceKey(sid, 'support_access_granted_time', String(FRESH)))).toBe(0);
+    expect(spaceSettings(sid).support_access).toBe(true);
+    expect(spaceSettings(sid).support_access_granted_time).toBe(FRESH);
+    expect(spaceAudits(sid)).toBe(0);
+    expect(sent).toEqual([]);
+  });
+
+  it('그사이 동의를 끔 → 건너뜀·버전 그대로·방송·감사 0', async () => {
+    const sid = await newSpace('공간해제');
+    db.db.exec(grantSpaceSql(sid, OLD));
+    watchSpace();
+    expect(await runWhileSpaceHeld(sid, setSpaceKey(sid, 'support_access', 'false'))).toBe(0);
+    const v1 = spaceRaw(sid)!.version;
+    expect(spaceSettings(sid).support_access).toBe(false);
+    expect(spaceSettings(sid).support_access_granted_time).toBe(OLD);
+    expect(run()).toBe(0);
+    expect(spaceRaw(sid)!.version).toBe(v1);
+    expect(spaceAudits(sid)).toBe(0);
+    expect(sent).toEqual([]);
+  });
+
+  it('그사이 줄이 삭제됨 → 건너뜀·다시 만들지 않음', async () => {
+    const sid = await newSpace('공간삭제');
+    db.db.exec(grantSpaceSql(sid, OLD));
+    watchSpace();
+    expect(await runWhileSpaceHeld(sid, `DELETE FROM records WHERE tbl = 'space' AND id = '${sid}';`)).toBe(0);
+    expect(spaceRaw(sid)).toBeUndefined();
+    expect(spaceAudits(sid)).toBe(0);
+    expect(sent).toEqual([]);
+  });
+
+  it('이미 꺼짐·기한 전·시각 없음·잘못된 시각 → 변화 0', async () => {
+    const [off, fresh, none, bad] = [await newSpace('공간꺼짐'), await newSpace('공간기한전'), await newSpace('공간시각없음'), await newSpace('공간잘못된시각')];
+    db.db.exec(setSpaceKey(off, 'support_access', 'false') + setSpaceKey(off, 'support_access_granted_time', String(OLD)));
+    db.db.exec(grantSpaceSql(fresh, FRESH));
+    db.db.exec(setSpaceKey(none, 'support_access', 'true'));
+    db.db.exec(grantSpaceSql(bad, 'not-a-time'));
+    const ids = [off, fresh, none, bad];
+    const v = ids.map((sid) => spaceRaw(sid)!.version);
+    watchSpace();
+    expect(run()).toBe(0);
+    expect(ids.map((sid) => spaceRaw(sid)!.version)).toEqual(v);
+    expect(spaceSettings(fresh).support_access).toBe(true);
+    expect(spaceSettings(none).support_access).toBe(true);
+    expect(spaceSettings(bad).support_access).toBe(true);
+    expect(ids.map(spaceAudits)).toEqual([0, 0, 0, 0]);
+    expect(sent).toEqual([]);
+    // 다음 시험에 섞이지 않게 끈다
+    db.db.exec(ids.map((sid) => setSpaceKey(sid, 'support_access', 'false')).join(''));
+  });
+
+  it('가운데 줄 쓰기 실패 → 그 줄만 되돌림(방송·감사 0)·앞뒤 줄은 커밋·예외는 끝난 뒤 위로 → 다시 돌리면 그 줄만', async () => {
+    const made = [await newSpace('공간실패1'), await newSpace('공간실패2'), await newSpace('공간실패3')].sort();
+    const [first, middle, last] = made;
+    db.db.exec(made.map((sid) => grantSpaceSql(sid, OLD)).join(''));
+    const vm = spaceRaw(middle)!.version;
+    const other = postgres(process.env.AWW_DATABASE_URL!, { max: 1, onnotice: () => {} });
+    try {
+      await other.unsafe(`
+        CREATE OR REPLACE FUNCTION aww_sae_space_fail() RETURNS trigger AS $f$
+        BEGIN
+          IF NEW.tbl = 'space' AND NEW.id = '${middle}' THEN RAISE EXCEPTION 'injected-space'; END IF;
+          RETURN NEW;
+        END $f$ LANGUAGE plpgsql;
+        DROP TRIGGER IF EXISTS aww_sae_space_fail ON records;
+        CREATE TRIGGER aww_sae_space_fail BEFORE INSERT OR UPDATE ON records FOR EACH ROW EXECUTE FUNCTION aww_sae_space_fail();
+      `).simple();
+      watchSpace();
+      expect(() => run()).toThrow(/injected-space/);
+      expect(spaceSettings(first).support_access).toBe(false);
+      expect(spaceSettings(last).support_access).toBe(false);
+      expect(spaceSettings(middle).support_access).toBe(true);
+      expect(spaceSettings(middle).support_access_granted_time).toBe(OLD);
+      expect(spaceRaw(middle)!.version).toBe(vm);
+      expect([first, middle, last].map(spaceAudits)).toEqual([1, 0, 1]);
+      expect(sent).toEqual([first, last]);
+    } finally {
+      await other.unsafe('DROP TRIGGER IF EXISTS aww_sae_space_fail ON records; DROP FUNCTION IF EXISTS aww_sae_space_fail();').simple();
+      await other.end();
+    }
+    bspy?.mockRestore();
+    watchSpace();
+    expect(run()).toBe(1);
+    expect(spaceSettings(middle).support_access).toBe(false);
+    expect([first, middle, last].map(spaceAudits)).toEqual([1, 1, 1]);
+    expect(sent).toEqual([middle]);
   });
 });
