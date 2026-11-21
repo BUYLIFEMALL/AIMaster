@@ -101,6 +101,6 @@ F-005: 쇼츠 프로젝트 직접 조회의 30일 경계 누락 — 제안·미�
 
 ## 2026-11-21 🟡 미배포 대기 — `npm test`가 시험 6개 중 2개만 실행 (영상 담당 `claude-win-video`, MOV-SVS-TEST-SCRIPT, Master 착수 보고 msg_01206ee6449f)
 - 문제: `package.json` `test`가 `tests/access.test.mjs`·`tests/youtubeData.test.mjs` 2개만 지정 → `noticeFiles`·`promptCopy`·`relevance`·`speechEstimate` 4개는 `npm test`로 돌지 않았음(전체 55개 중 17개만 실행, RECHECK 5211475f5에서 발견).
-- 수정: `"test": "node --test \"tests/*.test.mjs\""` — 파일 묶음은 셸이 아니라 node(22 이상)가 직접 풀어 윈도우 cmd·bash 모두 같게 동작. 새 시험 파일도 자동 포함.
-- 검수: bash `npm test` 55/55, 윈도우 cmd `npm test` 55/55(node v26.13.0). 앱 코드·의존성·lock·version·regions 변경 0. Vercel 빌드는 `test`를 실행하지 않아 배포 영향 없음.
+- 수정: `"test": "node --test"`(인자 없음, Master msg_2f8eb9ff30b8) — node 기본 탐색이 `node_modules` 밖 `*.test.mjs` 등을 찾음. 처음 넣은 `"tests/*.test.mjs"` 글롭 인자(17e5ef557)는 Node 20.10부터라 Next 16 최저 Node 20.9에서 실패할 수 있어 바꿈. 기본 탐색은 Node 20.9에도 있음(공식 문서 기준, 20.9 실측 아님). 새 시험 파일도 자동 포함.
+- 검수: 정적 목록상 탐색 대상은 `tests/` 6개뿐(`node_modules`·`.next` 제외), bash·윈도우 cmd `npm test` 55/55(node v26.13.0). 앱 코드·의존성·lock·version·regions 변경 0. Vercel 빌드는 `test`를 실행하지 않아 배포 영향 없음.
 - 배포: 운영 동작 변화 없음 — 다음 SVS 배포(v2.02)에 함께 나감.
