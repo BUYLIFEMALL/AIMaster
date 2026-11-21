@@ -104,3 +104,5 @@
 - DB SQL 적용 대기 그대로(요청함 DB 항목).
 
 - **미배포 대기(2026-11-20, 영상 담당 `claude-win-video`, MOV-VIDEO-NOTICE-307)**: 0번 규칙 고지 파일 `/robots.txt`·`/ai.txt`가 미들웨어 로그인 검사에 걸려 `/login`으로 307 되던 문제 — `src/lib/noticeFiles.ts`(정확히 두 경로만) + `src/proxy.ts` 맨 앞에서 통과(기준 방식 `f8b31fde9`, ECOM 확인 msg_56591af3321f). 비슷한 이름·하위 경로·대소문자는 통과하지 않음, 로그인·API·공개 경로 경계는 그대로. 시험 `node --test tests/noticeFiles.test.mjs` 4/4. 운영 확인(두 주소가 200·검색 로봇 허용)은 다음 배포 뒤.
+
+- **미배포 대기(2026-11-22, 영상 담당 `claude-win-video`, MOV-YVS-NPM-TEST-SCRIPT, Master msg_a55ca54eadeb)**: `package.json`에 `test` 스크립트가 없어 `tests/*.test.mjs` 10개는 문서의 수동 `node --test`로만 실행됐음 → `"test": "node --test"`(인자 없는 기본 탐색, Node 20.9부터) 추가. 정적 목록상 탐색 대상은 `tests/` 시험 파일 10개뿐(`local.mjs`·`runtime.mjs`·`fixtures.mjs` 미포함). 시험 실행은 배정 범위 밖이라 미실행. 운영 동작 변화 없음 — 다음 YVS 배포에 함께.

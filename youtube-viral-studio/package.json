@@ -9,7 +9,8 @@
     "lint": "eslint",
     "build:verify": "node tests/local.mjs build",
     "test:runtime": "node tests/runtime.mjs",
-    "test:fixtures": "node tests/fixtures.mjs"
+    "test:fixtures": "node tests/fixtures.mjs",
+    "test": "node --test"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.3",
