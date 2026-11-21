@@ -4,6 +4,17 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
+      "task_id": "ECOM-ORDER-QUICKRANGE-A4",
+      "parent_task_id": "ECOM-ORDER-QUICKRANGE-QA",
+      "owner": "CC-ECOM-01",
+      "reviewer": "CX-QA-01",
+      "status": "queued",
+      "delivery": "a4_sent",
+      "title": "주문 리포트 빠른 기간 날짜 경계 보완",
+      "next": "빠른 기간 유효 날짜만, 전체·수동 필터 보존. UTC 연도·4자리 경계와 해당 국소 시험. 전달 확인, 수락 대기.",
+      "evidence": "d6e5be58c / msg_ad65ee1230e2 / msg_37d07469fe60"
+    },
+    {
       "task_id": "RE-TRADE-DIGEST-LOCAL",
       "owner": "CC-REALTY-01",
       "reviewer": "CX-QA-01",
@@ -47,11 +58,11 @@
       "task_id": "ECOM-ORDER-QUICKRANGE-QA",
       "owner": "CX-QA-01",
       "reviewer": "CX-MASTER-01",
-      "status": "reviewing",
-      "delivery": "accepted_order_changed",
+      "status": "done",
+      "delivery": "qa_returned_p3",
       "title": "주문 리포트 빠른 기간 독립 검수",
-      "next": "B2B C3 고정판 대기 중 먼저 실행하도록 순번 변경 전달. 실제 시험 시작은 미확인.",
-      "evidence": "d6e5be58c / msg_187b0b3e93e4 / msg_3e0ac038edad / msg_194d3a8e279d"
+      "next": "독립 호환 실행 18/18, Mac 기존 tsx 직접 실행은 Windows esbuild로 차단. 저연도 UTC/패딩 및 비정규 날짜가 빠른 월 선택에 섞이는 반례로 전체 수락 보류, A4 재검수 대기.",
+      "evidence": "d6e5be58c / msg_187b0b3e93e4 / msg_3e0ac038edad / msg_194d3a8e279d / msg_ad65ee1230e2"
     },
     {
       "task_id": "BLOG-SEO-STALE-BACKLOG",
