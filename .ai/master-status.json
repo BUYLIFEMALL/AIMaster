@@ -4,14 +4,25 @@
   "method": "103개비교목록·19개분류·265개프로그램문서상태표식 수집 + 담당8개정합성회신/현재Git·지정검수대조. 전체기능코드/운영재검증아님.",
   "tasks": [
     {
-      "task_id": "B2B-M3-R3-ASSEMBLE",
+      "task_id": "B2B-M3-ORPHAN-CHECK",
+      "parent_task_id": "B2B-M3-R3-ASSEMBLE",
       "owner": "CC-B2B-BACK-01",
       "reviewer": "CX-QA-01",
       "status": "running",
-      "delivery": "r3_ownership_confirmed",
+      "delivery": "read_only_draft_scope_confirmed",
+      "title": "B2B 고아 객체 점검 SQL 문서 초안",
+      "next": "checks/0107과 플랜 20-9, 문서 초안만. 마이그레이션 번호 예약·DB 실행·삭제 없음.",
+      "evidence": "msg_368753ad8deb / msg_7dcb3779c3a5 / 1c12f4341"
+    },
+    {
+      "task_id": "B2B-M3-R3-ASSEMBLE",
+      "owner": "CC-B2B-BACK-01",
+      "reviewer": "CX-QA-01",
+      "status": "reviewing",
+      "delivery": "r3_candidate_qa_acknowledged",
       "title": "B2B M3 몰 일치와 경로 조립 로컬 후보",
-      "next": "0f46290ca 점유 등록 및 본인 미커밋 대조 완료. 기존 담당의 모의 조립 진행과 CX-QA-01 고정 검수 대기.",
-      "evidence": "msg_9586e75b69bf / 6ee62798f / PLAN 20-3·20-5 / msg_65899ba10e06 / msg_90e12789b380 / 0f46290ca"
+      "next": "1c12f4341 모의 조립 6파일 접수. Mac 고정 검수, 개발 Origin 기본값 없이 유지. R4/활성 라우트/DB 별도 범위.",
+      "evidence": "msg_9586e75b69bf / 6ee62798f / PLAN 20-3·20-5 / msg_65899ba10e06 / msg_90e12789b380 / 0f46290ca / msg_bec06f9ca99a / 1c12f4341 / msg_2dceb511357b / msg_7c5004a20bb7"
     },
     {
       "task_id": "PERSONALITY-FORTUNE-STATUS-20261121",
@@ -48,11 +59,11 @@
       "parent_task_id": "WS-LECTURE-RELEASE-PREP",
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
-      "status": "reviewing",
-      "delivery": "lecture_release_candidate_gmail_f03_pending",
+      "status": "done",
+      "delivery": "lecture_release_candidate_local_accepted",
       "title": "Workspace 강의 일정 격리 배포 후보 조립·회귀",
-      "next": "Mac 독립 재조립 통과. Gmail Add 46 통과, F03의 기준 루트 0039·0074를 시험 보조로 공급해 한 파일 재시험. 후보 제품 트리 불변 확인, 운영 승인 없음.",
-      "evidence": "8170b4d4c / PLAN §24 / 54183605c / 6a266567d / msg_060ea161c24e / msg_39f20a9db49d / 6ee62798f / 59873bde0 / msg_58e41cf7ba7a / msg_70060eb9f292 / msg_bc5a6149fd57 / msg_3ec41456629f / msg_74fe6a362aff / a0c07ae1e / msg_70d3ad101b79"
+      "next": "Mac 재조립 통과와 작성자 tsc·1,236 회귀 및 Gmail 46+18 재실행을 근거로 격리 후보 수락. 실키·빌드·배포·실브라우저·다중 인스턴스는 별도.",
+      "evidence": "8170b4d4c / PLAN §24 / 54183605c / 6a266567d / msg_060ea161c24e / msg_39f20a9db49d / 6ee62798f / 59873bde0 / msg_58e41cf7ba7a / msg_70060eb9f292 / msg_bc5a6149fd57 / msg_3ec41456629f / msg_74fe6a362aff / a0c07ae1e / msg_70d3ad101b79 / db0e32e70 / 후보 트리 해시 4d9cb25b… / msg_7ca997a30ba3"
     },
     {
       "task_id": "WS-LECTURE-RELEASE-PREP",
@@ -343,7 +354,7 @@
       "delivery": "integrated",
       "title": "셀러 라벨 파일명·PDF 카드 순서 변경",
       "next": "로컬 후보 수락. 브라우저 드래그/URL 경계 및 운영 미검증, 배포 별도.",
-      "evidence": "msg_b597177fc30b / msg_12666f457a04 / msg_8fbc4ebf0cee / c0710fb14 / msg_0573c7a2b398 / msg_f3cb68a8d43d / msg_5fa588c14994 / msg_c64acd9686d4 / msg_d7d8ea9c0fbe / msg_b3b8c34240af / msg_d03c2780bd71 / msg_a2f98c94872d / msg_4ccb64219ec8 / msg_c9dbd670f0dc / msg_4015f14e770d",
+      "evidence": "msg_b597177fc30b / msg_12666f457a04 / msg_8fbc4ebf0cee / c0710fb14 / msg_0573c7a2b398 / msg_f3cb68a8d43d / msg_5fa588c14994 / msg_c64acd9686d4 / msg_d7d8ea9c0fbe / msg_b3b8c34240af / msg_d03c2780bd71 / msg_a2f98c94872d / msg_4ccb64219ec8 / msg_c9dbd670f0dc / msg_4015f14e770d / b38ee7485 / 5c8ce39f1 / d33844825",
       "sha": "d385c07fd",
       "reviewer": "CX-QA-01",
       "scopeRef": ".ai/FILE_OWNERSHIP.md",
@@ -7413,19 +7424,19 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-20T23:31:09.463Z",
+      "at": "2026-11-21T00:04:01.939Z",
       "timezone": "Asia/Seoul",
-      "trigger": "2026-11-21 08:30 Orca 정기 점검 msg_f262a73f5ec8, 08:30:10 KST 수신",
-      "scope": "08:01:08 이후 Orca·Git·결과/인수인계·점유·미배포·전체 및 카테고리 우선순위, STATUS/CHECKPOINT/ownerCoverage 12역할, Master 요청함",
+      "trigger": "2026-11-21 09:00 Orca 정기 점검 msg_15432da0dcc3, 09:00:34 KST 수신",
+      "scope": "08:31:09 이후 Orca·Git·인계·점유·미배포·전체 및 카테고리 우선순위, STATUS/CHECKPOINT/ownerCoverage 12역할, Master 요청함",
       "evidence": [
-        "STATUS/CHECKPOINT 18/506, 12역할·사람 대기 14, Master 요청함 0. 신규 미추적 결과/인계 없음. 기존 미커밋 HANDOFF 및 Workspace 실행기 변경 보존.",
-        "Workspace A2 3e6141d4d·4dd2ed176와 P3 8e6e3eac6 국소 완료. 9f964b30c 미배포 색인·점유 해제 확인. 후속 키 연결 msg_32c1de029e48 전달, 담당 점유 59db0f002 및 작업 파일 변경 확인. 고정 결과 없음.",
-        "SNS C9l 국소 수락 유지·C9k 설계 대기. Backend Lab/DB·Front/AG/Mac 계정/제어·Ecom 자료/빌드·Blog T03/T08·Movie Shots 순번·Music Lab·Realty 08:47/C1 개별 조건 유지."
+        "STATUS/CHECKPOINT 18/516, 12역할·사람 대기 14, Master 요청함 0. 기존 HANDOFF·ACTIVE_WORK 및 성격·운세 16파일 보존. 새 미추적 결과/인계 없음.",
+        "Workspace 조립 6ee62798f·Mac 독립 재조립 msg_3ec41456629f, Gmail Add 46·F03 18 재실행 a0c07ae1e·db0e32e70. 후보 불변, 운영 키·배포 별도.",
+        "B2B R3 1c12f4341 접수, Ecom 역할·라벨 미배포 보완 완료, Realty v1.62 51건 저장 확인. SNS C9k 설계·Front/AG/Mac 계정/제어·Blog T03/T08·Movie DB 순번·Music Lab 기존 재개 조건."
       ],
-      "judgment": "Workspace 서명 키 연결 기존 담당 작업 중, 중복 배정 없음. SNS C9k 구현·운영 승인 없음. Support 직접 전담·Admin 중지. 신규 운영 작업 없음.",
-      "nextAction": "Workspace 키 연결 고정 결과 접수 후 CX-QA-01 독립 검수. Realty 예정 회차는 기존 담당 확인. 나머지 역할은 개별 재개 조건 유지.",
+      "judgment": "Workspace 격리 후보 로컬 수락, B2B R3 독립 모의 검수. 성격·운세 코드 확대 중지 확인. Support 직접 전담·Admin 중지. 추가 운영·빌드·배포 없음.",
+      "nextAction": "Workspace 문서·점유 마감 전달 msg_7ca997a30ba3, B2B R3 Mac 착수 msg_7c5004a20bb7, 고아 객체 읽기 초안 범위 회신 msg_7dcb3779c3a5. 나머지 기존 재개 조건 유지.",
       "unverified": [
-        "Workspace 키 연결 실행 결과·운영 키·실브라우저·다중 인스턴스, SNS C9k, B2B·AG·Mac 로그인/제어, Music Lab 실측, Realty 예약 결과·실계정, 공유 DB 실행, 새 회신 없는 역할의 실제 착수."
+        "Workspace 실키/실브라우저/다중 인스턴스·빌드, Realty AI 요약/표시 순서, B2B R3 실행, SNS C9k·공유 DB, 기타 역할의 새 회신 없는 실제 착수."
       ]
     },
     "notifications": [
