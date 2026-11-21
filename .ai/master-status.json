@@ -9,10 +9,10 @@
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-MASTER-01",
       "status": "queued",
-      "delivery": "inbox_retry_read_sent",
+      "delivery": "inbox_retry_design_refinement_sent",
       "title": "Workspace 받은 업무 저장 후 재시도 중복 완화 설계",
-      "next": "로컬 표 커밋과 외부 markImported 사이 실패·동시 요청에서 재시도 기준·표와 행 식별 및 권한을 읽기 비교. 구현 별도.",
-      "evidence": "msg_b7f282e598b2 / f549296f7 / workInbox.ts:192,254 / msg_00e559b5185d"
+      "next": "설계 B를 우선 검토. 기본 표의 같은 항목·목적지에만 새 멱등 근거, 기존 imported_ref 단독 차단 제외, 명시 선택 표와 다른 유형 유지. 잠금·표식 신뢰·부분 성공 응답 세부 읽기 보완 후 구현 판단.",
+      "evidence": "msg_b7f282e598b2 / f549296f7 / workInbox.ts:192,254 / msg_00e559b5185d / msg_9aaeedfd2910"
     },
     {
       "task_id": "WS-INBOX-FIRST-CREATE-LOCAL",
