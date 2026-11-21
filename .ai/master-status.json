@@ -7511,20 +7511,19 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-21T02:31:49.187Z",
+      "at": "2026-11-21T03:01:03.078Z",
       "timezone": "Asia/Seoul",
-      "trigger": "2026-11-21 11:30 Orca 정기 점검 msg_7a375a60dd6e, 11:30:11 KST 수신",
-      "scope": "11:03:29 이후 Git·보고·인계·점유 및 미배포 대조, 카테고리·담당 12역할의 기배정·선행조건·사람 승인과 STATUS/CHECKPOINT/ownerCoverage 확인",
+      "trigger": "2026-11-21 12:00 Orca 정기 점검 msg_0a68cedeadbe, 12:00:12 KST 수신",
+      "scope": "11:31:49 이후 담당 보고·Master 요청·Git·인계·점유·미배포 대조. STATUS/CHECKPOINT ownerCoverage 12역할 및 카테고리 우선순위·기존 재개 조건 확인.",
       "evidence": [
-        "STATUS/CHECKPOINT 18/532, 12역할·사람 대기 14, Master 요청함 0. 새 결과·인계 파일 없음. ACTIVE_WORK·HANDOFF 기존 미커밋과 성격·운세 중지 보존.",
-        "Workspace 합본 범위 읽기 회신 msg_5cfc20bffe58 및 501f5fc9a. 강의 단독 4d9cb25b… 유지. 환경설정 포함 세 후속 후보는 별도 미배포.",
-        "Movie 기존 SVS A2 9b3d91af5의 Mac msg_4f705d9e7753, 격리 10/10. 지정 문구·빈 결과만 로컬 수락. SVS 실브라우저·YouTube·후속 묶음 빌드 미검증. Shots 0078/0079는 기존 순번.",
-        "Backend R1, Front 모바일 메뉴, Ecom 릴리스 그룹, Blog 우선순위, SNS D2는 기전달 상태, 신규 수락·착수 증거 없음. Music Lab·Realty C1 진척 추가 회신 없음. AG 필터 54cf7e0e3 국소 수락 이후 Lab 고정판/로그인 대기. CX-QA ESM·11번가는 수락 기록, 사용자 제어 반환 대기."
+        "STATUS/CHECKPOINT 18/532, 12역할·사람 대기 14. Master 요청 0. 직전 점검 문서 외 새 커밋, 수정·신규 결과/인계 파일 확인 0. 기존 미커밋 ACTIVE_WORK·HANDOFF와 성격·운세 중지 보존.",
+        "Workspace 강의 단독 v1.65와 세 후속 미배포 유지. Movie SVS 국소 수락 및 Shots DB 순번 유지. Music Lab 1단계·Realty C1은 새 결과 증거 대기.",
+        "Backend R1·Front 모바일 메뉴·Ecom 배포 묶음·Blog 개선 정리·SNS D2는 기존 전달 상태, 수락·실제 착수의 새 근거 없음. AG 필터 Lab 판·계정, CX-QA ESM/11번가 사용자 제어 반환이 재개 조건. Support 직접 전담 유지."
       ],
-      "judgment": "기존 배정·중지 유지. 점검 회차의 신규 실행, 중복 배정, 운영 변경 없음.",
-      "nextAction": "Master는 Workspace 단독 후보의 승인 후 키·빌드 순번을 조정. 역할별 결과 회신, Lab 계정·제어 반환, B2B→SNS DB 선행 적용 확인 시 기존 담당이 재개. CC-SUPPORT-01은 사용자 직접 전담.",
+      "judgment": "기존 배정과 선행 조건 유지. 신규 배정·중복 시험·운영 변경 없음.",
+      "nextAction": "각 담당이 기존 배정 결과·수락을 회신하면 확인. Master의 Workspace 승인 후 키·빌드 순번 조정, B2B DB 선행 확인 후 SNS 순번, AG·CX-QA는 Lab 고정판·사용자 제어 반환 뒤 재개.",
       "unverified": [
-        "새 결과가 없는 담당자의 현재 실행 상태와 수락, Workspace 운영 화면·실키, 기배정 Lab 실화면, 공유 DB 및 운영 재검증."
+        "새 회신 없는 담당의 실제 실행 상태, 운영·공유 DB 및 Lab 실화면의 당회 상태."
       ]
     },
     "notifications": [
