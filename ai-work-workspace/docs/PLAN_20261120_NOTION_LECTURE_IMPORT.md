@@ -812,3 +812,10 @@
 - **보조 파일 공급**: `54183605c`의 `supabase/migrations/0075_gmail_inbox_claims.sql`(blob `9e061ef91b88e7dc3d87749c21cf87380a39b157`, `git hash-object`로 같은 값 확인)을 사본 앱 폴더 **바깥**(`<사본>/supabase/migrations/`)에만 둠 — 배포 입력 밖.
 - **재실행(전용 fixture, 두 파일만)**: `gmailAddDb.test.ts` **통과**(46개). `gmailF03Db.test.ts`는 여전히 파일 로드 실패 — 이 시험은 `0075`가 아니라 루트 `supabase/migrations/0039_member_integrations.sql`(blob `4ab1b52cad9c6bf22006061d19414cb538b94e3b`)·`0074_gmail_catalog_one_account.sql`(blob `b570430fcac9bb5f23b4d7529604e95ba8bfb0d7`)을 읽는다. 승인 범위가 `0075` 하나라 공급하지 않고 멈춤(승인 시 같은 방식으로 공급해 재실행).
 - **불변 확인**: 재실행 뒤 트리 해시 같음(`4d9cb25b…`), `node_modules` 연결 해제·시험 캐시 삭제, 원본 설치본 유지. 보조 SQL은 사본 바깥에 남겨 둠(다음 재실행용).
+
+#### 24-9-2. gmailF03Db 보조 파일 후속 (2026-11-21, Master `msg_70d3ad101b79`)
+
+- **의존 확인**: `gmailF03Db.test.ts`가 앱 바깥에서 읽는 것은 루트 `supabase/migrations/0039_member_integrations.sql`·`0074_gmail_catalog_one_account.sql` 두 개뿐(나머지는 앱 안 `src/server/gmailInbox.ts`). 추가 의존 없음.
+- **격리 사본에 필요한 시험 보조 파일 전체 목록**(모두 `54183605c` 고정 blob, `git hash-object`로 공급 파일과 같은 값 확인, 사본 앱 바깥 `<사본>/supabase/migrations/`, 배포 입력 밖): `0039_member_integrations.sql` `4ab1b52cad9c6bf22006061d19414cb538b94e3b` · `0074_gmail_catalog_one_account.sql` `b570430fcac9bb5f23b4d7529604e95ba8bfb0d7` · `0075_gmail_inbox_claims.sql` `9e061ef91b88e7dc3d87749c21cf87380a39b157`.
+- **재실행(전용 fixture, 한 파일)**: `gmailF03Db.test.ts` 통과(18개). §24-9-1의 `gmailAddDb.test.ts` 통과(46개)와 합쳐 §24-9의 실패 2개는 모두 격리 폴더 구성 원인이었고 후보 변경과 무관함이 확인됨 → 격리 후보 회귀는 실패 0으로 정리(88파일: 87 통과·1 건너뜀, 단 두 Gmail 파일은 보조 파일 공급 뒤 따로 실행).
+- **불변·정리**: 재실행 뒤 새 부산물 없음(앱 폴더에 실행 뒤 바뀐 파일 0), `node_modules` 연결 해제·시험 캐시 삭제·원본 설치본 유지, 후보 트리 해시 `4d9cb25ba4a3aed1e93e0ba82ad074a6b8893d65ef6842d4b84f15429caa2905`(1,156개) 그대로, 증거 목록 `e9fad3c1…` 그대로.
