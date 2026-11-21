@@ -18,10 +18,10 @@
       "owner": "claude-win-20261120-analyzer-kits",
       "reviewer": "CX-MASTER-01",
       "status": "reviewing",
-      "delivery": "status_doc_received_expansion_on_hold",
+      "delivery": "status_doc_received_code_paused_uncommitted",
       "title": "성격·운세 4개 프로그램 현황 대조",
-      "next": "현황 문서 1개 접수. 네 프로그램 동시 코드 및 자동 정리/기본 모델 후보는 보류. 담당·점유·제품별 범위와 정책부터 확인.",
-      "evidence": "msg_8e59b8c8e53d / docs/analysis-personality-fortune-20261121/STATUS.md / msg_128dc0647a27 / b1013a7e1 / msg_a8d4a6d0c678"
+      "next": "현황 문서 접수. 코드 확대 중지 확인, 본인 미커밋 16파일 보존. 경로·점유 및 후보별 판정 이후 별도 작업 결정. 자동 정리와 모델 교체 미착수.",
+      "evidence": "msg_8e59b8c8e53d / docs/analysis-personality-fortune-20261121/STATUS.md / msg_128dc0647a27 / b1013a7e1 / msg_a8d4a6d0c678 / msg_78d90f18c40b"
     },
     {
       "task_id": "RE-REAL-V162-NEWS-LIVE-READ",
@@ -49,10 +49,10 @@
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
       "status": "reviewing",
-      "delivery": "lecture_release_candidate_assembly_pass_gmail_pending",
+      "delivery": "lecture_release_candidate_gmail_f03_pending",
       "title": "Workspace 강의 일정 격리 배포 후보 조립·회귀",
-      "next": "Mac 격리 재조립 및 39경로·고정 파일 LF/대표 해시 대조 통과. 작성자 집계 해시 원문 독립 미대조. Gmail 두 파일 재시험 대기, 운영 승인 없음.",
-      "evidence": "8170b4d4c / PLAN §24 / 54183605c / 6a266567d / msg_060ea161c24e / msg_39f20a9db49d / 6ee62798f / 59873bde0 / msg_58e41cf7ba7a / msg_70060eb9f292 / msg_bc5a6149fd57 / msg_3ec41456629f"
+      "next": "Mac 독립 재조립 통과. Gmail Add 46 통과, F03의 기준 루트 0039·0074를 시험 보조로 공급해 한 파일 재시험. 후보 제품 트리 불변 확인, 운영 승인 없음.",
+      "evidence": "8170b4d4c / PLAN §24 / 54183605c / 6a266567d / msg_060ea161c24e / msg_39f20a9db49d / 6ee62798f / 59873bde0 / msg_58e41cf7ba7a / msg_70060eb9f292 / msg_bc5a6149fd57 / msg_3ec41456629f / msg_74fe6a362aff / a0c07ae1e / msg_70d3ad101b79"
     },
     {
       "task_id": "WS-LECTURE-RELEASE-PREP",
