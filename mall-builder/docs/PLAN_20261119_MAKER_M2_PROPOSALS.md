@@ -670,5 +670,5 @@
 - 결정: ① 공급사 본인 제안 철회 허용 ② 살아 있는 applying 슬롯이면 `busy` ③ 거절 사유 칸 1차 없음(표 변경 0) ④ 번호 0108(백엔드 범위 0100~0109, S67 합의, Master 통보 `msg_72823fe98650`).
 - 새 `supabase/migrations/0108_photo_proposal_reject.sql`: 함수 하나 `mall_builder_photo_proposal_reject(uuid)` — 21-2 표 그대로. 표·색인·정책·0106/0107 함수 변경 0, 상품 쓰기 0, 파일 삭제 0.
 - 새 `scripts/scenario-0108-photo-reject.sql`(J00 권한, J01~J11, J05b anon, J05c 로그인 없음, J14 직접 update 불가, J15 상품 사진·공급사 지문 불변 — 16줄) + 새 `scripts/check-0108-local.mjs`(0107 실행기 안전장치 그대로, R1 기존 함수 본문·권한/정책/표 정의 전후 동일, R2 새 함수 하나, R3 재적용 무변화, J12a·J12b·J13 두 세션 경합, E1 외부 호출 0).
-- 실행: Sub PC에 `aww-pg-test` 컨테이너가 없어 미실행(문법 검사만). 메인 PC 또는 맥미니에서 `node mall-builder/scripts/check-0108-local.mjs` — 기대 `합계 24/24 통과`, `qa_m3_* 남은 수 0`.
+- 실행: Sub PC에 `aww-pg-test` 컨테이너가 없어 미실행(문법 검사만). 메인 PC 또는 맥미니에서 `node mall-builder/scripts/check-0108-local.mjs` — 기대 `합계 25/25 통과`(R1 3·R2·R3 + 시나리오 16 + 경합 3 + E1), `qa_m3_* 남은 수 0`.
 - 남은 것: 격리 실행 통과 → Lab 적용은 0106·0107과 같은 묶음(별도 승인) → R4 화면(적용·거절·되돌리기 버튼, 관리자·공급사 화면 경계는 프런트 담당과 조율).
