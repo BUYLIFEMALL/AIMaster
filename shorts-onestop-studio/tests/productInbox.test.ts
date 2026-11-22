@@ -1,0 +1,48 @@
+// 실행: node --test tests/productInbox.test.ts
+// MOV-20261119-01 계약 A6 3-4: 원스톱 업로드 기록 → 상세페이지 상품 화면에 붙이기 링크 표시 조건
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DETAIL_PAGE_FROM, PRIVATE_NOTICE, PRODUCT_INBOX_ENABLED, PRODUCT_INBOX_URL, productInboxAction } from "../src/lib/productInbox.ts";
+
+const ITEM = "11111111-2222-4333-8444-555555555555";
+const PRODUCT = { id: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", from: DETAIL_PAGE_FROM };
+const pub = { videoId: "abcDEF12_-3", privacy: "public" as const };
+
+test("받는 화면 배포 전에는 기본값으로 숨김", () => {
+  assert.equal(PRODUCT_INBOX_ENABLED, false);
+  assert.equal(productInboxAction(ITEM, PRODUCT, pub), null);
+});
+
+test("공개·일부 공개는 일반 링크(항목 번호·영상 번호만)", () => {
+  for (const privacy of ["public", "unlisted"] as const) {
+    const r = productInboxAction(ITEM, PRODUCT, { ...pub, privacy }, true);
+    assert.deepEqual(r, { kind: "link", url: `${PRODUCT_INBOX_URL}?item=${ITEM}&video=abcDEF12_-3` });
+  }
+});
+
+test("예약 공개(private + publishAt)는 링크, 예약 없는 비공개는 안내 글만", () => {
+  assert.equal(productInboxAction(ITEM, PRODUCT, { ...pub, privacy: "private", publishAt: "2026-11-30T09:00:00.000Z" }, true)?.kind, "link");
+  assert.deepEqual(productInboxAction(ITEM, PRODUCT, { ...pub, privacy: "private" }, true), { kind: "notice", text: PRIVATE_NOTICE });
+  assert.deepEqual(productInboxAction(ITEM, PRODUCT, { ...pub, privacy: "private", publishAt: null }, true), { kind: "notice", text: PRIVATE_NOTICE });
+  assert.deepEqual(productInboxAction(ITEM, PRODUCT, { ...pub, privacy: "private", publishAt: "아님" }, true), { kind: "notice", text: PRIVATE_NOTICE });
+});
+
+test("상세페이지 상품 쇼츠가 아니면 아무것도 안 보임", () => {
+  assert.equal(productInboxAction(ITEM, undefined, pub, true), null);
+  assert.equal(productInboxAction(ITEM, { ...PRODUCT, from: "다른 프로그램" }, pub, true), null);
+  assert.equal(productInboxAction(ITEM, { from: DETAIL_PAGE_FROM }, pub, true), null);
+  assert.equal(productInboxAction(ITEM, { ...PRODUCT, id: "not-a-uuid" }, pub, true), null);
+});
+
+test("프로젝트 번호·영상 번호 형식이 틀리면 숨김(주소 조작 값 차단)", () => {
+  assert.equal(productInboxAction(null, PRODUCT, pub, true), null);
+  assert.equal(productInboxAction("../x", PRODUCT, pub, true), null);
+  assert.equal(productInboxAction(ITEM, PRODUCT, { ...pub, videoId: "short" }, true), null);
+  assert.equal(productInboxAction(ITEM, PRODUCT, { ...pub, videoId: "abcDEF12_-3&x=1" }, true), null);
+});
+
+test("출처 문자열이 상세페이지 송신 코드와 같다", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const src = await readFile(new URL("../../shop-detail-page/lib/shortsLink.ts", import.meta.url), "utf8");
+  assert.match(src, new RegExp(`const FROM = "${DETAIL_PAGE_FROM}"`));
+});

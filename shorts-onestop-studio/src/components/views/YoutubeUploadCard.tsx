@@ -5,6 +5,7 @@ import { api, toMsg, type Msg } from "@/components/ui/api";
 import { Message } from "@/components/ui/Message";
 import type { ShortsScript, YoutubeUpload } from "@/lib/script";
 import { SendToWorkspaceButton } from "./SendToWorkspaceButton";
+import { productInboxAction } from "@/lib/productInbox";
 import type { PlanData } from "@/lib/plan";
 import { planSlotIso, toLocalInput, uploadDefaults as defaults, uploadToYoutube } from "@/lib/youtube/browserUpload";
 import { aiMarkOn, allChecked, ensureAdLead, normalizeDisclosure, type CheckKey } from "@/lib/disclosure";
@@ -118,6 +119,13 @@ export function YoutubeUploadCard({ projectId, script, blob, disabled, onUploade
         <div key={d.videoId} className="stack" style={{ gap: 4 }}>
         <a className="list-item" href={d.url} target="_blank" rel="noreferrer"><span>{d.title} · {d.publishAt ? `${new Date(d.publishAt).toLocaleString("ko-KR")} 예약 공개` : PRIVACY_LABEL[d.privacy]} · {new Date(d.uploadedAt).toLocaleDateString("ko-KR")}</span><ExternalLink size={13} /></a>
           {projectId && <SendToWorkspaceButton projectId={projectId} youtubeId={d.videoId} />}
+          {(() => {
+            // MOV-20261119-01: 상세페이지 상품 쇼츠면 그 상품 화면에 붙이는 일반 링크(받는 쪽 서버가 다시 검사, src/lib/productInbox.ts)
+            const act = productInboxAction(projectId, script.product, d);
+            if (!act) return null;
+            if (act.kind === "notice") return <small className="muted">{act.text}</small>;
+            return <span className="row" style={{ gap: 6, flexWrap: "wrap", alignItems: "center" }}><a className="button ghost" href={act.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, padding: "2px 8px" }}>🛍 상품 화면에 붙이기 ↗</a><small className="muted">상세페이지 탭에서 결과를 확인하세요.</small></span>;
+          })()}
         </div>
       ))}</div>}
     </section>

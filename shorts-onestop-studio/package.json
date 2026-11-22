@@ -6,7 +6,7 @@
     "dev": "next dev -p 3066",
     "build": "next build",
     "start": "next start",
-    "test": "node --test tests/video.test.ts tests/reference.test.ts tests/refBlocks.test.ts tests/freeTts.test.ts tests/productShorts.test.ts tests/rewrite.test.ts tests/seoTiers.test.ts tests/fmsBgm.test.ts tests/transcribeModels.test.ts tests/retentionRows.test.ts tests/youtubeInboxContent.test.ts tests/disclosure.test.ts tests/productTemplates.test.ts tests/sfxVersions.test.ts tests/refHandoff.test.ts tests/mp4FileFallback.test.ts",
+    "test": "node --test tests/video.test.ts tests/reference.test.ts tests/refBlocks.test.ts tests/freeTts.test.ts tests/productShorts.test.ts tests/rewrite.test.ts tests/seoTiers.test.ts tests/fmsBgm.test.ts tests/transcribeModels.test.ts tests/retentionRows.test.ts tests/youtubeInboxContent.test.ts tests/disclosure.test.ts tests/productTemplates.test.ts tests/sfxVersions.test.ts tests/refHandoff.test.ts tests/mp4FileFallback.test.ts tests/productInbox.test.ts",
     "predev": "node scripts/copy-ort.mjs",
     "prebuild": "node scripts/copy-ort.mjs"
   },
