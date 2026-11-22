@@ -71,3 +71,5 @@
 - 상태: 플랜 초안만, **범위·순서·비용 승인 전**. 대기 중인 `?remix=`는 배포 1에 함께. [인수인계](IMPROVEMENT_HANDOFF_20261024_LYRICBI_RECHECK.md) · [플랜](PLAN_20261024_LYRICBI_L1_L5.md)
 
 - **발견(2026-11-23, 음악 담당)**: Next.js 16.4.1 로컬 build가 보안 권고로 첫 회 중단(2번 재현, 재실행 통과). 영향 범위·올릴 버전 미확인 — 다음 첫 단계: 권고 원문 확인 뒤 업그레이드 플랜을 주인님께 제시.
+
+- **Next.js 권고 조사 결과(2026-11-23, [역할: music], 읽기만)**: 16.4.1은 권고 7건 모두 중간 등급, 16.4.5에서 해결(최신 16.4.6). Edge runtime·`use cache`·`next/image`·원격 이미지 허용을 쓰지 않아 급하지 않음 → 다음 배포 때 16.4.6으로 함께 올리기 제안(패키지 변경, 미구현). 같은 상태: ai-mastering-studio·playlist-channel-studio·music-video-studio(16.4.2)·free-music-studio(16.4.4).
