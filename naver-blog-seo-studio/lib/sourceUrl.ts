@@ -28,5 +28,6 @@ export function readPaste(text: unknown, link: unknown): { error: string } | { t
   if (!body) return null;
   if (body.length < PASTE_MIN || body.length > PASTE_MAX) return { error: `붙여 넣은 원문은 ${PASTE_MIN}~${PASTE_MAX.toLocaleString("ko-KR")}자로 넣어 주세요.` };
   const href = typeof link === "string" ? link.trim() : "";
-  return { text: body, link: /^https?:\/\//i.test(href) ? href.slice(0, 500) : "" };
+  const cut = /^https?:\/\//i.test(href) ? href.slice(0, 500) : "";
+  return { text: body, link: cut && URL.canParse(cut) ? cut : "" }; // 「http://」처럼 접두어만 맞고 깨진 주소는 출처 없이 원문만 쓴다.
 }

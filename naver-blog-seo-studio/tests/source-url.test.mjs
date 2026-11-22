@@ -27,3 +27,10 @@ test("D-4: paste must be 100~20,000 chars; empty means none; link kept only when
 });
 
 // 사설 주소 차단은 공용 기준 코드 safe-fetch(ghost-scraper) 사본 그대로 — 사본 맨 위 "server-only" 때문에 node 시험에서는 불러오지 않는다(check-shared-modules가 사본 일치를 확인).
+
+test("D-4: malformed http(s) paste link is dropped instead of reaching new URL()", () => {
+  const body = "라".repeat(PASTE_MIN);
+  for (const link of ["http://", "https://", "https://exa mple.com/a", "http://[::1"]) {
+    assert.deepEqual(readPaste(body, link), { text: body, link: "" }, link);
+  }
+});
