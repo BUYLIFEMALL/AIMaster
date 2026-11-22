@@ -1,0 +1,60 @@
+{
+ "date": "2026-11-23",
+ "versions": {
+  "music": "v1.63",
+  "lyricVideo": "v1.19"
+ },
+ "deployments": [
+  "music-9xr1fx4nf",
+  "lyric-video-studio-nlbkbq4t7"
+ ],
+ "account": "시험 계정",
+ "input": "v1.62 실측과 같은 원곡 2개·같은 문구·가사 비움",
+ "remix": {
+  "id": "35f0c3e2-00ff-4b27-a55a-61c7789f353a",
+  "mode": "mashup",
+  "status": "completed",
+  "secondsToComplete": 78,
+  "extendHops": 0,
+  "lyricsLength": 709,
+  "equalsSourceLyrics": true
+ },
+ "variants": [
+  {
+   "seconds": 168,
+   "lyrics_status": "provided_unverified",
+   "lyricsLength": 709,
+   "equalsSent": true,
+   "instruction": false,
+   "stored": true
+  },
+  {
+   "seconds": 161,
+   "lyrics_status": "provided_unverified",
+   "lyricsLength": 709,
+   "equalsSent": true,
+   "instruction": false,
+   "stored": true
+  }
+ ],
+ "timedLyrics": {
+  "variantSeconds": 168,
+  "lines": 45,
+  "koreanLines": 45,
+  "instructionLines": 0,
+  "first": "00:03.46",
+  "last": "02:44.82"
+ },
+ "credits": {
+  "before": 4889.3,
+  "after": 4876.8,
+  "used": 12.5
+ },
+ "notVerified": [
+  "귀로 듣기",
+  "커버·보컬 추가 실호출",
+  "올린 파일·다른 언어의 새 작사 실호출",
+  "자동 연장 실호출",
+  "가사 영상의 옛 곡 지시문 거르기 실호출"
+ ]
+}

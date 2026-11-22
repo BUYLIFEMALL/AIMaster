@@ -948,10 +948,15 @@ alter table public.music_track_remix_variants
 - 원인(2026-11-23 공식 문서 확인: generate-mashup·upload-and-cover-audio·add-vocals): `lyrics`가 없으면 `prompt`가 가사. 우리는 회원 가사가 없으면 `buildDefaultRemixPrompt` 영어 지시문을, 자동 연장에는 `buildExtendContinuationPrompt`를 보낸다.
 - **v1.62의 부작용 위험**: 전에는 3초 지점 때문에 실패(환불)했을 자동 연장이 이제 성공할 수 있어, 커버가 짧으면 연장 구간(최대 3회, 유료)에 영어 지시문이 가사로 들어갈 수 있다. 다른 회원 리믹스 사용 기록 0건.
 
-### 수정 플랜 v1.63(미구현 — 주인님 확인 대기)
+### 수정 플랜 v1.63(✅ 2026-11-23 구현·배포·재실측 — 아래 절)
 1. 실패 시험: 어떤 방식이든 Suno에 지시문을 가사로 보내지 않는다.
 2. 가사 우선순위: 회원 입력 → 내 곡·MR 원곡의 저장 가사(언어가 같을 때, 매시업은 첫 곡) → 직접 올린 파일·언어가 다를 때는 회원 OpenAI 키로 새 가사(기존 `generateLyrics`). 쓴 가사는 리믹스 행에 저장.
 3. 자동 연장: 일반 곡과 같은 `generateExtendLyrics`로 새 구간 가사. 만들 수 없으면 연장하지 않고 완료.
 4. 가사 영상: 시간 가사가 우리 지시문뿐이면 가사로 넣지 않고 안내(이미 만든 곡 대비).
 5. 시험·빌드 → music v1.63, lyric-video-studio v1.19 → 매시업 1회 재실측.
 - 비용: Vercel 빌드 2회 / 재실측 Suno 약 12.5크레딧(시간 가사 포함)+OpenAI 1회 / 회원 부담: 새 가사가 필요할 때 OpenAI gpt-4o-mini 1회, 연장마다 1회.
+
+## v1.63 · 가사 영상 v1.19 — 배포·재실측 통과 (2026-11-23) — 증거 `docs/evidence/remix-v163-retest-20261123.json`
+- 구현: `music/lib/remixLyricsSource.ts`(회원 입력 → 같은 언어 원곡 가사 → 새 작사 / 연장은 새 구간 가사, 못 만들면 요청 0), 듀엣 지시는 스타일로, 보낸 가사를 `music_track_remixes.lyrics`에 저장. 커밋 `a77b9f73b`·`music-9xr1fx4nf`. 가사 영상은 옛 곡의 지시문 줄을 뺌 `3245c7e25`·`lyric-video-studio-nlbkbq4t7`.
+- 재실측(같은 입력 매시업 1회): 78초 완료, 2곡 모두 원곡 가사 709자 그대로·지시문 0, 시간 가사 45줄 전부 한국어(00:03~02:44) → **가사 내용 PASS**. 12.5크레딧.
+- NOT_RUN: 귀로 듣기, 커버·보컬 추가, 새 작사, 자동 연장, 옛 곡 거르기 실호출(단위 시험만).
