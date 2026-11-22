@@ -51,3 +51,22 @@
 ## 이미지 담당께 — 실사 인물 모델 레퍼런스와 fal 어댑터 (2026-11-23, [역할: sns] CC-SNS-01, 대기)
 - 이미지 모델을 추가·교체하기 전에 [실사 인물 이미지 모델 레퍼런스](../../docs/HANDOFF_20261123_IMAGE_REALISM_MODELS.md)를 본다(주인님 지시).
 - `lib/providers/adapters/fal.ts`는 참고 사진(`image_urls`)·`aspect_ratio`·보관 끄기 머리글을 보내지 않는다. MAI 2.7·Seedream 5.0 Pro·Grok 2.0 편집 모델을 넣을 때 보강한다.
+
+## 이미지 담당께 — 실사 모델 연계, 구체 요청 (2026-11-23, [역할: sns] CC-SNS-01, 주인님 「이어 갑니다」 지시, 담당 배정 대기)
+
+위 항목을 구체화한 것이다. 모두 코드와 2026-11-23 공식 명세를 읽어 대조했고 실제 호출은 하지 않았다.
+참고 구현: `ai-influencer-studio/src/lib/hostedImage.ts`(커밋 `6fc2fecaf`), 시험 `ai-influencer-studio/tests/hostedImage.test.mjs`.
+
+| 순서 | 자리 | 지금 | 고칠 것 |
+|---|---|---|---|
+| 1 | `lib/providers/registry.ts` | MAI Image 2.7 없음 | fal `microsoft/mai-image-2.7/text-to-image`·`/edit`(사진 5장) 추가. Replicate에는 없음 |
+| 2 | 같은 파일 Grok 2 | `output_format`·`seed` 선택지가 있고 `quality`·`resolution`이 없음 | 공식 입력대로 `quality`(low·medium)·`resolution`(1k·2k). 앞의 두 칸은 명세에 없음 |
+| 3 | `adapters/replicate.ts` | 참고 사진을 `image_input`으로만 보냄 | Grok 2는 `image` 한 장. 편집 때 비율 칸은 무시된다고 안내 |
+| 4 | Seedream 5 Pro | `size`에 1.5K·auto | 일반 생성은 1K·2K만(나머지는 레이어 분해 때만). 지시문 4000자 |
+| 5 | `adapters/replicate.ts` | 50초에 시간 초과 | 유료 작업이 끝나기 전에 포기할 수 있음. 함수 한도 안에서 늘리고 `Cancel-After`를 맞춤 |
+| 6 | `adapters/replicate.ts` | 응답의 `urls.get`으로 키를 보냄 | 조회 주소를 작업 번호로 직접 만들거나 도메인 확인 |
+| 7 | `adapters/fal.ts` | `image_urls`·`aspect_ratio`를 보내지 않고 `num_inference_steps`·`guidance_scale`을 늘 보냄 | 모델별 입력만 보냄. `X-Fal-No-Retry`·`X-Fal-Store-IO`·파일 만료 머리글 |
+| 8 | `adapters/fal.ts` | `json.images \|\| json.image ? [json.image] : []`의 우선순위 오류 | 괄호로 묶음(지금은 뒤의 보조 조회 덕에만 동작) |
+| 9 | 두 어댑터 | 공급자 오류 원문을 그대로 던짐 | 고정 한국어 문장으로 바꿈 |
+
+검수: 모의 요청 본문 대조 → 회원 본인 키로 모델별 1장(유료, 주인님 승인 뒤). 기준 프로그램이므로 고친 뒤 사본·사용처도 확인.
