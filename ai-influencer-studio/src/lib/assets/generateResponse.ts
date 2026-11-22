@@ -29,9 +29,9 @@ export const OMITTED_SAVE_LINES = {
 
 /** 이미지를 싣지 못한 결과에 덧붙이는 작업 히스토리 저장 상태(2026-11-23) */
 export const OMITTED_HISTORY_LINES = {
-  saved: "원본은 작업 히스토리에 저장됐습니다. 새로고침하면 목록에 보입니다.",
-  not_saved: "작업 히스토리에도 저장하지 못했습니다.",
-  unknown: "작업 히스토리에 저장됐는지는 확인하지 못했습니다. 새로고침해 목록을 확인해 주세요.",
+  saved: "원본은 작업 갤러리에 저장됐습니다. 새로고침하면 목록에 보입니다.",
+  not_saved: "작업 갤러리에도 저장하지 못했습니다.",
+  unknown: "작업 갤러리에 저장됐는지는 확인하지 못했습니다. 새로고침해 목록을 확인해 주세요.",
 } as const;
 
 export type GenerateOutcome =

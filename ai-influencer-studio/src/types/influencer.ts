@@ -62,6 +62,8 @@ export interface GenerationResult {
   error: string | null;
   /** 서버의 히스토리 원본 저장을 확인하지 못했을 때의 안내(2026-11-23) */
   historyNotice?: string | null;
+  /** 이 결과가 저장된 히스토리 번호(2026-11-23). 다시 만든 캡션을 이 줄에 잇는다 */
+  historyId?: string;
   /** 이 사진을 만들 때 고른 카메라·필름(2026-11-23). 지금 패널의 선택이 바뀌어도 사진의 표시는 그대로 */
   shot?: string[];
   finalPrompt?: string;

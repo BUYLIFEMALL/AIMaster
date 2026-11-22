@@ -80,7 +80,7 @@ test("삭제: 원본과 작은 사진을 함께", async () => {
 
 test("화면: 목록 세 곳은 작은 사진, 게시·예약·선택은 원본", () => {
   const read = (f) => readFileSync(new URL(`../src/components/${f}.tsx`, import.meta.url), "utf8");
-  assert.match(read("HistoryDrawer"), /src=\{item\.thumbUrl \?\? item\.imageUrl\}/);
+  assert.match(read("GalleryView"), /src=\{item\.thumbUrl \?\? item\.imageUrl\}/);
   assert.match(read("InstagramPublishPanel"), /src=\{p\.thumb \?\? p\.url\}/);
   assert.match(read("RoutineSchedulePanel"), /src=\{h\.thumbUrl \?\? h\.imageUrl\}/);
   assert.match(read("RoutineSchedulePanel"), /toFeedJpeg\(h\.imageUrl\)/);

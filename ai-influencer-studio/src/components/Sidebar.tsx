@@ -12,7 +12,7 @@ import {
   Send,
   KeyRound,
   BookOpen,
-  Sliders,
+  Images,
   LogOut,
   Menu,
   X,
@@ -25,7 +25,9 @@ interface SidebarProps {
   onSelectStep?: (step: number) => void;
   onOpenApiKeyModal?: () => void;
   onOpenHelpModal?: () => void;
-  onOpenHistory?: () => void;
+  onOpenGallery?: () => void;
+  /** 갤러리 페이지가 열려 있으면 true */
+  galleryActive?: boolean;
   /** 화면 안 매뉴얼이 열려 있으면 true — 매뉴얼 메뉴를 선택 상태로, 단계 메뉴는 선택 해제로 보여 준다. */
   guideActive?: boolean;
   /** 화면 안 API키등록·플랫폼연동이 열려 있으면 true */
@@ -78,7 +80,8 @@ export function Sidebar({
   onSelectStep,
   onOpenApiKeyModal,
   onOpenHelpModal,
-  onOpenHistory,
+  onOpenGallery,
+  galleryActive = false,
   guideActive = false,
   settingsActive = false,
 }: SidebarProps) {
@@ -128,7 +131,7 @@ export function Sidebar({
           type="button"
           onClick={handleOverviewClick}
           className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition-all text-left cursor-pointer ${
-            activeStep === 0 && !guideActive && !settingsActive
+            activeStep === 0 && !guideActive && !settingsActive && !galleryActive
               ? "bg-rose-500/20 text-rose-200 border border-rose-500/40 shadow-xs"
               : "text-slate-400 hover:bg-[#1c202e] hover:text-slate-100"
           }`}
@@ -137,13 +140,28 @@ export function Sidebar({
           <span>{OVERVIEW_ITEM.label}</span>
         </button>
 
+        {/* 작업 갤러리 */}
+        <button
+          type="button"
+          onClick={() => {
+            setMobileOpen(false);
+            onOpenGallery?.();
+          }}
+          className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition-all text-left cursor-pointer ${
+            galleryActive ? "bg-rose-500/20 text-rose-200 border border-rose-500/40" : "text-slate-200 hover:bg-[#1c202e] hover:text-white"
+          }`}
+        >
+          <Images size={15} className="text-pink-400" />
+          <span>🖼️ 작업 갤러리</span>
+        </button>
+
         {/* 3. 번호가 붙은 핵심 작업 흐름: 원형 번호 배지와 세로 연결선 */}
         <div className="relative pt-1">
           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 mb-2">
             에디토리얼 작업 파이프라인
           </p>
           {FLOW_STEPS.map(({ step, id, label, description, icon: Icon }, index) => {
-            const active = activeStep === step && !guideActive && !settingsActive;
+            const active = activeStep === step && !guideActive && !settingsActive && !galleryActive;
             return (
               <div
                 key={id}
@@ -218,18 +236,6 @@ export function Sidebar({
             <span>📖 연동 &amp; 사용 매뉴얼</span>
           </button>
 
-          {/* 작업 히스토리 */}
-          <button
-            type="button"
-            onClick={() => {
-              setMobileOpen(false);
-              onOpenHistory?.();
-            }}
-            className="w-full flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-400 hover:bg-[#1c202e] hover:text-slate-200 transition-all text-left cursor-pointer"
-          >
-            <Sliders size={14} className="text-amber-400" />
-            <span>⚙️ 작업 히스토리</span>
-          </button>
         </div>
 
         {/* 5. 계정 이메일·로그아웃 */}

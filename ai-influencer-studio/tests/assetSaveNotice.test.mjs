@@ -118,7 +118,8 @@ test("생성 화면: 저장 결과는 생성 응답에서 한 번 읽을 뿐이�
   assert.equal(legacy.split("assetNotice").length - 1, 4);
   assert.equal(/if \(\s*!?assetNotice|assetNotice\s*(\?\.|\.)kind|assetNotice\s*===/.test(STUDIO), false, "저장 결과로 다른 동작을 고르지 않는다");
   // 히스토리에서 불러온 결과에는 저장 안내를 싣지 않는다
-  const select = STUDIO.slice(STUDIO.indexOf("const handleSelectHistoryItem"), STUDIO.indexOf("setIsHistoryOpen(false);"));
+  const selectAt = STUDIO.indexOf("const handleSelectHistoryItem");
+  const select = STUDIO.slice(selectAt, STUDIO.indexOf("setShowGallery(false);", selectAt));
   assert.ok(select.length > 0 && !select.includes("assetNotice"));
 });
 

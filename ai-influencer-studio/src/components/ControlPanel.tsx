@@ -339,11 +339,11 @@ export function ControlPanel({
             />
           </button>
 
-          {/* 4. 작업 히스토리 */}
+          {/* 4. 작업 갤러리 */}
           <button
             onClick={onOpenHistory}
             className="p-2 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-[#1c202e] transition-colors relative cursor-pointer"
-            title="작업 히스토리"
+            title="작업 갤러리"
           >
             <Sliders className="w-4 h-4" />
             {historyCount > 0 && (

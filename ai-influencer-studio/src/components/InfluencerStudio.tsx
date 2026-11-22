@@ -7,7 +7,8 @@ import { ImageDisplay } from "@/components/ImageDisplay";
 import { type MaskedKeys } from "@/components/KeyInput";
 import { SettingsView } from "@/components/SettingsView";
 import { GuideView } from "@/components/GuideView";
-import { HistoryDrawer } from "@/components/HistoryDrawer";
+import { GalleryView } from "@/components/GalleryView";
+import { CAPTION_SAVE_FAILED, CAPTION_SET_SIZE, keepCaptions, mergeHistoryList } from "@/lib/gallery";
 import type { InfluencerConfig, GenerationResult, HistoryItem } from "@/types/influencer";
 import { assetSaveNotice } from "@/lib/assets/saveNotice";
 import { CAPTION_REQUEST_FAILED, readCaptionResponse } from "@/lib/captionNotice";
@@ -75,6 +76,16 @@ async function postHistoryJpeg(image: string, captions: string[], config: Influe
   return d.item ? fromServer(d.item) : null;
 }
 
+/** 히스토리 한 줄의 캡션을 바꾼다. 실패는 false(던지지 않는다) */
+async function saveCaptions(id: string, captions: string[]): Promise<boolean> {
+  try {
+    const res = await fetch("/api/history", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, captions }) });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, assetFlow = false }: InfluencerStudioProps) {
   // 인플루언서 설정 기본값 (기본 선택은 아무것도 안 되어 있는 값)
   const [config, setConfig] = useState<InfluencerConfig>({
@@ -106,19 +117,26 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
     error: null,
   });
 
-  // 모달 및 드로어 상태
+  // 본문 화면 전환
   const [showSettings, setShowSettings] = useState(false);
   // 📖 매뉴얼은 팝업 대신 화면 안에서 보여 준다(2026-10-17 디자인 리뉴얼). 입력 패널은 숨기기만 해서 입력값이 유지된다.
   const [showGuide, setShowGuide] = useState(false);
-  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [showGallery, setShowGallery] = useState(false);
   // 플랫폼별 가린 키(2026-11-23). null = 아직 모름 — 그때는 화면에서 막지 않고 서버가 판정한다
   const [keys, setKeys] = useState<MaskedKeys | null>(null);
   // 2026-11-23 주인님 「팝업 띄우지 말고」: 설정은 본문 화면, 키가 없으면 그 페이지의 입력 칸으로
+  const openGallery = () => {
+    setShowGuide(false);
+    setShowSettings(false);
+    setShowGallery(true);
+  };
   const openSettings = () => {
+    setShowGallery(false);
     setShowGuide(false);
     setShowSettings(true);
   };
   const askForKey = (provider: ImageProvider) => {
+    setShowGallery(false);
     setShowGuide(false);
     setShowSettings(true);
     setResult((prev) => ({ ...prev, loading: false, error: `${PROVIDER_NAME[provider]} API 키가 필요합니다. 「API키등록·플랫폼연동」의 ${PROVIDER_NAME[provider]} 입력 칸에 본인 키를 넣어 주세요.` }));
@@ -294,7 +312,10 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
     // 화면에는 바로 보이고, 계정 저장이 끝나면 서버 값(id·보기 주소)으로 바꾼다
     setHistoryItems((cur) => [newItem, ...cur.slice(0, 29)]);
     void postHistory(imageUrl, captions, usedConfig, newItem.summary, alive)
-      .then((saved) => { if (saved && alive()) setHistoryItems((cur) => cur.map((h) => (h.id === newItem.id ? saved : h))); })
+      .then((saved) => {
+        if (saved && alive()) setHistoryItems((cur) => cur.filter((h) => h.id !== saved.id).map((h) => (h.id === newItem.id ? saved : h)));
+        if (saved && alive()) setResult((prev) => (prev.imageUrl === imageUrl ? { ...prev, historyId: saved.id } : prev));
+      })
       .catch((e) => console.warn("히스토리 저장 실패:", e));
   };
 
@@ -303,9 +324,9 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
     const item: HistoryItem = { id: saved.id, timestamp: formatHistoryTime(saved.createdAt), imageUrl: saved.imageUrl || shown, thumbUrl: saved.thumbUrl, captions, config: usedConfig, summary: saved.summary };
     setHistoryItems((cur) => [item, ...cur.slice(0, 29)]);
     if (!captions.length) return;
-    void fetch("/api/history", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: saved.id, captions }) })
-      .then((res) => { if (!res.ok) console.warn("히스토리 캡션 저장 실패"); })
-      .catch((e) => console.warn("히스토리 캡션 저장 실패:", e));
+    void saveCaptions(saved.id, captions).then((ok) => {
+      if (!ok && alive()) setResult((prev) => (prev.historyId === saved.id ? { ...prev, captionNotice: CAPTION_SAVE_FAILED } : prev));
+    });
   };
 
   // 히스토리 항목 선택
@@ -314,27 +335,46 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
     setResult({
       imageUrl: item.imageUrl,
       shot: shotLabels(item.config),
-      captions: item.captions,
+      historyId: item.id.startsWith("hist_") ? undefined : item.id,
+      captions: item.captions.slice(0, CAPTION_SET_SIZE),
       loading: false,
       error: null,
     });
     setConfig({ ...item.config, feedback: undefined, lastResultImage: undefined });
-    setIsHistoryOpen(false);
+    setShowGallery(false);
+    setShowSettings(false);
+    setShowGuide(false);
   };
 
-  // 히스토리 삭제
-  const handleDeleteHistoryItem = (id: string) => {
-    setHistoryItems((cur) => cur.filter((item) => item.id !== id));
-    if (!id.startsWith("hist_")) void fetch(`/api/history?id=${encodeURIComponent(id)}`, { method: "DELETE" }).catch(() => undefined);
+  // 갤러리를 열 때: 목록과 사진 주소를 새로 받는다
+  const refreshHistory = async (): Promise<boolean> => {
+    try {
+      const res = await fetch("/api/history", { cache: "no-store" });
+      if (!res.ok) return false;
+      const d = await res.json();
+      if (!alive()) return true;
+      const fresh = ((d.items ?? []) as ServerHistory[]).map(fromServer);
+      setHistoryItems((cur) => mergeHistoryList(fresh, cur));
+      return true;
+    } catch {
+      return false;
+    }
   };
 
-  // 히스토리 전체 비우기
-  const handleClearAllHistory = () => {
-    if (confirm("모든 작업 히스토리를 삭제하시겠습니까?")) {
+  // 갤러리 삭제: 서버에서 지워진 뒤에 목록에서 뺀다
+  const handleDeleteHistoryItem = async (id: string): Promise<boolean> => {
+    const ok = await fetch(`/api/history?id=${encodeURIComponent(id)}`, { method: "DELETE" }).then((r) => r.ok, () => false);
+    if (ok && alive()) setHistoryItems((cur) => cur.filter((item) => item.id !== id));
+    return ok;
+  };
+
+  const handleClearAllHistory = async (): Promise<boolean> => {
+    const ok = await fetch("/api/history?all=1", { method: "DELETE" }).then((r) => r.ok, () => false);
+    if (ok && alive()) {
       setHistoryItems([]);
       localStorage.removeItem(LOCAL_STORAGE_KEY);
-      void fetch("/api/history?all=1", { method: "DELETE" }).catch(() => undefined);
     }
+    return ok;
   };
 
   // 이미지 & 캡션 생성 실행 함수
@@ -411,6 +451,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
       loading: true,
       error: null,
       imageUrl: isRefining ? prev.imageUrl : null,
+      historyId: isRefining ? prev.historyId : undefined,
       captions: isRefining ? prev.captions : [],
       historyNotice: null,
       assetNotice: null,   // 앞 결과의 저장 안내는 새 생성을 시작할 때 지운다
@@ -439,7 +480,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
       const generatedImageUrl = outcome.imageUrl;
       // 원본 저장 결과 안내(W01v). 응답에 assetSaved가 없으면 null이라 화면이 예전과 같다. 안내만 한다 — 다시 생성·조회를 시작하지 않는다.
       const assetNotice = assetSaveNotice(imgData);
-      const historyNotice = imgData.historySaved === "unknown" ? "작업 히스토리에 저장됐는지 확인하지 못했습니다. 이 사진을 내려받아 두세요." : null;
+      const historyNotice = imgData.historySaved === "unknown" ? "작업 갤러리에 저장됐는지 확인하지 못했습니다. 이 사진을 내려받아 두세요." : null;
       const savedHistory = imgData.history as { id: string; createdAt: string; imageUrl: string; thumbUrl?: string; summary: string } | undefined;
 
       // 2) 캡션 생성 병렬 호출
@@ -468,6 +509,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
         error: null,
         ...(assetNotice ? { assetNotice } : {}),
         ...(historyNotice ? { historyNotice } : {}),
+        ...(savedHistory ? { historyId: savedHistory.id } : {}),
       });
 
       // 직전 결과물 보관 & 히스토리 기록
@@ -593,6 +635,8 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
   // 캡션 단독 재생성 / 피드백
   const handleRegenerateCaption = async (captionFeedback: string) => {
     setIsGeneratingCaption(true);
+    // 기다리는 사이 다른 사진으로 바꿔도 누른 사진에 저장·표시한다
+    const target = { id: result.historyId, imageUrl: result.imageUrl, previous: historyItems.find((h) => h.id === result.historyId)?.captions ?? result.captions };
     try {
       const res = await fetch("/api/generate-caption", {
         method: "POST",
@@ -602,7 +646,14 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
       const { captions, notice } = readCaptionResponse(await res.json());
       if (!alive()) return;
       // 실패하면 지금 캡션은 그대로 두고 사유만 보인다. 받은 캡션이 있으면 바꾸고 그 사유(없으면 지움)를 함께 둔다
-      setResult((prev) => ({ ...prev, ...(captions.length ? { captions } : {}), captionNotice: notice }));
+      setResult((prev) => (prev.imageUrl === target.imageUrl ? { ...prev, ...(captions.length ? { captions } : {}), captionNotice: notice } : prev));
+      // 사유가 있으면(실패·기본 문구로 대신함) 저장된 캡션을 건드리지 않는다
+      if (!captions.length || notice || !target.imageUrl) return;
+      const kept = keepCaptions(captions, target.previous);
+      const saved = target.id ? await saveCaptions(target.id, kept) : false;
+      if (!alive()) return;
+      if (saved) setHistoryItems((cur) => cur.map((h) => (h.id === target.id ? { ...h, captions: kept } : h)));
+      else setResult((prev) => (prev.imageUrl === target.imageUrl ? { ...prev, captionNotice: CAPTION_SAVE_FAILED } : prev));
     } catch (err) {
       console.error("캡션 재생성 실패:", err);
       if (alive()) setResult((prev) => ({ ...prev, captionNotice: CAPTION_REQUEST_FAILED }));
@@ -620,16 +671,19 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
         onSelectStep={(step) => {
           setShowGuide(false);
           setShowSettings(false);
+          setShowGallery(false);
           setActiveStep(step);
         }}
         onOpenApiKeyModal={openSettings}
         settingsActive={showSettings}
-        onOpenHelpModal={() => { setShowSettings(false); setShowGuide(true); }}
-        onOpenHistory={() => setIsHistoryOpen(true)}
+        onOpenHelpModal={() => { setShowGallery(false); setShowSettings(false); setShowGuide(true); }}
+        onOpenGallery={openGallery}
+        galleryActive={showGallery}
         guideActive={showGuide}
       />
 
       {showGuide && <GuideView onStart={() => setShowGuide(false)} />}
+      {showGallery && <GalleryView items={historyItems} onRefresh={refreshHistory} onContinue={handleSelectHistoryItem} onCreate={() => setShowGallery(false)} onDelete={handleDeleteHistoryItem} onClearAll={handleClearAllHistory} />}
       {showSettings && <SettingsView
         keys={keys}
         onSaveKey={handleSaveApiKey}
@@ -641,7 +695,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
       />}
 
       {/* 2. 중앙 옵션 컨트롤 패널 (매뉴얼을 볼 때는 숨기기만 한다) */}
-      <div className={showGuide || showSettings ? "hidden" : "contents"}>
+      <div className={showGuide || showSettings || showGallery ? "hidden" : "contents"}>
         <ControlPanel
           config={config}
           setConfig={assetFlow ? setConfigGuarded : setConfig}
@@ -652,7 +706,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
           onError={(text) => setResult((prev) => ({ ...prev, error: text }))}
           keys={keys}
           onOpenHelpModal={() => setShowGuide(true)}
-          onOpenHistory={() => setIsHistoryOpen(true)}
+          onOpenHistory={openGallery}
           historyCount={historyItems.length}
           hasApiKey={!keys || Object.values(keys).some(Boolean)}
         />
@@ -672,15 +726,6 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
         />
       </div>
 
-      {/* 모달 컴포넌트들 */}
-      <HistoryDrawer
-        isOpen={isHistoryOpen}
-        onClose={() => setIsHistoryOpen(false)}
-        items={historyItems}
-        onSelect={handleSelectHistoryItem}
-        onDelete={handleDeleteHistoryItem}
-        onClearAll={handleClearAllHistory}
-      />
     </div>
   );
 }
