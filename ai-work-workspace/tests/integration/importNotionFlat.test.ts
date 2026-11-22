@@ -2,8 +2,15 @@
 // 주인님 지시(2026-11-22): 「원래 노션에서 보여지던 그대로 다시 가져왔을 때 구현되어야 돼」.
 // 노션에서 보이던 모양: 맨 위 페이지 → 링크 자리에 하위 페이지·표 → 표의 각 행 안에 그 행 문서 본문.
 // 로컬 Postgres 전용 fixture(AWW_LOCAL_ADMIN_URL·AWW_LOCAL_APP_URL)로만 실행한다.
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { setupLocalDb } from '../setup-local-db.mjs';
+
+// 표 열 id(shortPropId)는 무작위 4글자 — 숫자뿐인 id(「9000」)가 나오는 경우를 재현하려고 시험에서만 정해진 id를 앞에 줄 세운다(비어 있으면 원래 함수)
+const propIds = vi.hoisted(() => ({ queue: [] as string[] }));
+vi.mock('../../src/litpage/server/content/spec.ts', async (orig) => {
+  const m = await orig<typeof import('../../src/litpage/server/content/spec.ts')>();
+  return { ...m, shortPropId: () => propIds.queue.shift() ?? m.shortPropId() };
+});
 
 process.env.AWW_DATABASE_URL = await setupLocalDb({ reset: true });
 
@@ -223,6 +230,72 @@ describe('한 층짜리 노션 내보내기 → 노션에서 보이던 모양', 
     const box = roots.find((n) => n.title === '짝을 못 찾은 문서')!;
     expect(box.children!.map((c) => c.title)).toEqual(['(휴강)']);
     expect(JSON.stringify(box.children![0].children)).toContain('어긋난 휴강');
+  });
+});
+
+describe('검수 P2 보완(WS-NOTION-FLAT-EXPORT-IMPORT)', () => {
+  const fileRows = (name: string) => db.withRequestCache(() => (db.db.prepare('SELECT count(*) AS n FROM files WHERE user_id = ? AND name = ?').get(kim.id, name) as { n: number | string }).n);
+
+  it('같은 첨부를 여러 곳에서 링크해도 링크 주소는 실제로 만들어진 첨부 블록을 가리킨다', async () => {
+    const A = enc('반복 자료.pdf');
+    const r = await importZip([
+      { name: `첨부 둘 ${id(30)}.md`, data: `# 첨부 둘\n\n[반복 자료.pdf](${enc(A)})\n\n본문에서 다시 [반복 자료.pdf](${enc(A)}) 보기\n\n[반복 자료.pdf](${enc(A)})\n` },
+      { name: `다른 쪽 ${id(31)}.md`, data: `# 다른 쪽\n\n[반복 자료.pdf](${enc(A)})\n` },
+      { name: A, data: PDF },
+    ]);
+    expect(r.status).toBe(200);
+    const blocks = Object.fromEntries(Object.entries((r.body as any).recordMap?.block ?? {}).map(([k, v]: [string, any]) => [k, v?.value?.value ?? v?.value ?? v])) as Record<string, any>;
+    const byCompact = new Map(Object.keys(blocks).map((k) => [k.replace(/-/g, ''), blocks[k]]));
+    const files = Object.values(blocks).filter((b) => b.type === 'file');
+    expect(files).toHaveLength(1);
+    const hrefs = [...JSON.stringify(Object.values(blocks).map((b) => b.properties?.title ?? null)).matchAll(/\["a","\/([0-9a-f]{32})"\]/g)].map((m) => m[1]);
+    // 두 번째부터의 링크(문장 속·다른 페이지)는 /<id> 링크로 남는다 — 모두 가져온 결과 안에 실제로 있는 첨부 블록
+    expect(hrefs.length).toBeGreaterThanOrEqual(2);
+    for (const h of hrefs) expect(byCompact.get(h)?.type).toBe('file');
+  });
+
+  it('첨부를 저장한 뒤 다른 파일 오류로 가져오기가 거절되면 저장한 첨부 파일 행이 남지 않는다', async () => {
+    const A = enc('고아검사 앞단계.pdf');
+    const z = zip.writeZip([
+      { name: `거절 ${id(32)}.md`, data: `# 거절\n\n[고아검사 앞단계.pdf](${enc(A)})\n` },
+      { name: `거절 짝 ${id(33)}.md`, data: '# 거절 짝\n\n본문\n' },
+      { name: A, data: PDF },
+    ]);
+    const up = db.withRequestCache(() => files.storeFile('reject.zip', z, kim.id, spaceId, 'application/zip'));
+    const bad = db.withRequestCache(() => files.storeFile('run.exe', Buffer.from('MZ'), kim.id, spaceId, 'application/octet-stream'));
+    const r = await runtime.runRpc('importFiles', { spaceId, parent: { kind: 'private' }, files: [{ name: 'reject.zip', url: up.url }, { name: 'run.exe', url: bad.url }] }, kim);
+    expect(r.status).toBe(400);
+    expect(Number(fileRows('고아검사 앞단계.pdf'))).toBe(0);
+  });
+
+  it('첨부를 저장한 뒤 트랜잭션 단계(블록 수 초과)에서 거절돼도 저장한 첨부 파일 행이 남지 않는다', async () => {
+    const A = enc('고아검사 저장단계.pdf');
+    const r = await importZip([
+      { name: `큰 문서 ${id(34)}.md`, data: `# 큰 문서\n\n[고아검사 저장단계.pdf](${enc(A)})\n\n${'줄\n\n'.repeat(20_050)}` },
+      { name: `큰 문서 짝 ${id(35)}.md`, data: '# 큰 문서 짝\n\n본문\n' },
+      { name: A, data: PDF },
+    ]);
+    expect(r.status).toBe(413);
+    expect(Number(fileRows('고아검사 저장단계.pdf'))).toBe(0);
+  });
+
+  it('열 id가 숫자뿐이어도 날짜·기간 값은 제 열에 시각·끝까지 들어간다', async () => {
+    // 시작 열 → 「9000」, 기간 열 → 「1000」: Object.keys는 「1000」을 앞으로 정렬한다(예전 방식이면 기간 열이 이름 칸을 읽어 끝 날짜를 잃음)
+    propIds.queue.push('9000', '1000');
+    const r = await importZip([
+      { name: `숫자열 ${id(36)}.md`, data: `# 숫자열\n\n[숫자 일정](${enc(`숫자 일정 ${id(37)}.csv`)})\n` },
+      { name: `숫자 일정 ${id(37)}.csv`, data: '이름,시작,기간\n가,2025년 7월 1일 오후 7:30 (GMT+9),2025년 10월 1일 → 2025년 10월 3일\n' },
+    ]);
+    expect(r.status).toBe(200);
+    expect(propIds.queue).toEqual([]);
+    const t = find(treeOf(r.body), (n) => n.collection?.name === '숫자 일정')!.collection!;
+    expect(t.types).toEqual({ 이름: 'title', 시작: 'date', 기간: 'date' });
+    const row = t.rows[0];
+    expect(row.props['시작']).toContain('2025-07-01');
+    expect(row.props['시작']).toContain('19:30');
+    expect(row.props['기간']).toContain('2025-10-03');
+    expect(row.props['기간']).toContain('daterange');
+    expect(JSON.stringify(t)).not.toMatch(/[]/);
   });
 });
 

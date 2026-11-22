@@ -256,6 +256,8 @@ interface ZipCtx {
   uid: string;
   spaceId: string;
   storedImages: Map<string, string>;
+  /** 이 가져오기가 새로 저장한 파일 id — 가져오기가 나중에 거절되면 지운다(고아 파일 행 방지) */
+  stored: string[];
   /** 폴더 없이 한 층에 펼쳐진 노션 내보내기(ExportBlock)일 때만 — 링크·속성 줄로 계층과 표 행을 되살린다 */
   flat?: FlatNotion;
 }
@@ -301,10 +303,14 @@ function notionAttachment(path: string, data: Buffer, z: ZipCtx, label?: string)
   const name = label && /\.[a-z0-9]{2,5}$/i.test(label) ? label : `${stripDocExt(label) ?? zipTitle(path)}${ext}`;
   const space = getRecord<SpaceRecord>('space', z.spaceId);
   const max = space ? maxBytesFor(space, name) : 5 * MB;
+  // 블록 id는 이 파일에 미리 정해 둔 id — 다른 곳의 같은 첨부 링크(/<id>)가 실제로 만들어진 이 블록을 가리키게
+  const id = z.ids.get(path);
   if (data.length > max) {
-    return { type: 'text', text: `📎 ${name} — 원본이 커서(${Math.round(data.length / MB)}MB) 함께 보관하지 않았습니다(첨부 한도 ${Math.round(max / MB)}MB). 원본은 노션에서 내려받아 주세요.` };
+    return { type: 'text', id, text: `📎 ${name} — 원본이 커서(${Math.round(data.length / MB)}MB) 함께 보관하지 않았습니다(첨부 한도 ${Math.round(max / MB)}MB). 원본은 노션에서 내려받아 주세요.` };
   }
-  return { type: 'file', url: storeFile(name, data, z.uid, z.spaceId, mimeFor(name)).url, text: name };
+  const f = storeFile(name, data, z.uid, z.spaceId, mimeFor(name));
+  z.stored.push(f.id);
+  return { type: 'file', id, url: f.url, text: name };
 }
 
 /** 맨 위에 놓일 것은 페이지여야 한다 — 첨부 블록·안내는 이름 페이지로 감싼다 */
@@ -343,6 +349,11 @@ function csvDataPath(path: string, entries: Map<string, unknown>): string {
   return !/_all\.csv$/i.test(path) && entries.has(all) ? all : path;
 }
 
+/** 노션 CSV 머리글에 잠깐 붙이는 열 번호 표식(사용 영역 문자 — 실제 머리글에 나오지 않는다) */
+const COL_MARK_OPEN = '';
+const COL_MARK_CLOSE = '';
+const COL_MARK = /(\d+)$/;
+
 /**
  * 노션 내보내기 CSV → 표(한 층짜리 노션 내보내기에서만; 기존 CSV 가져오기 결과는 그대로 — 강의 플랜 A9).
  * 한국어 날짜 「2025년 5월 30일[ 오후 7:30 …]」는 날짜 칸으로(시각·범위 끝은 지금 표 날짜 형식처럼 날짜만),
@@ -364,11 +375,21 @@ function notionCsvToDb(name: string, text: string) {
     for (const ps of parts) for (const p of new Set(ps)) seen.set(p, (seen.get(p) ?? 0) + 1);
     if (seen.size <= 50 && [...seen.values()].some((n) => n >= 2)) types[ci] = 'multi_select';
   }
-  const db = rowsToDb(name, rows, types);
+  // 속성 id → CSV 열 번호: Object.keys 순서에 기대지 않는다(id가 「4821」처럼 숫자뿐이면 그 키가 앞으로 정렬돼 열이 어긋난다).
+  // 머리글 끝에 보이지 않는 열 번호 표식을 붙여 만들고, 만든 뒤 표식으로 열을 찾고 이름은 원래대로 되돌린다.
+  const marked = rows.map((r, ri) => (ri === 0 ? r.map((h, ci) => (ci === 0 ? h : `${h}${COL_MARK_OPEN}${ci}${COL_MARK_CLOSE}`)) : r));
+  const db = rowsToDb(name, marked, types);
+  const colOf = new Map<string, number>();
+  for (const [pid, p] of Object.entries(db.schema)) {
+    const m = COL_MARK.exec(p.name);
+    if (!m) continue;
+    const ci = Number(m[1]);
+    colOf.set(pid, ci);
+    p.name = p.name.slice(0, m.index).trim() || `Column ${ci + 1}`;
+  }
   // 날짜 칸: 노션 표기 그대로 시각·기간 끝까지(「2024년 9월 5일 오후 8:00 (GMT+9)」「… → …」) — 벽시계 값 그대로
-  const ids = Object.keys(db.schema);
   const raw = parseCsv(text).slice(1);
-  ids.forEach((pid, ci) => {
+  colOf.forEach((ci, pid) => {
     if (db.schema[pid]?.type !== 'date') return;
     db.rows.forEach((row, ri) => {
       const p = parseLectureDate((raw[ri]?.[ci] ?? '').trim());
@@ -483,7 +504,11 @@ function zipPageSpec(path: string, z: ZipCtx, label?: string): Spec {
         if (e.fileId) z.usedAssets.add(e.fileId);
         return e.url;
       }
-      if (!z.storedImages.has(p)) z.storedImages.set(p, storeFile(p.split('/').pop()!, e.data, z.uid, z.spaceId, mimeFor(p)).url);
+      if (!z.storedImages.has(p)) {
+        const f = storeFile(p.split('/').pop()!, e.data, z.uid, z.spaceId, mimeFor(p));
+        z.stored.push(f.id);
+        z.storedImages.set(p, f.url);
+      }
       return z.storedImages.get(p)!;
     },
     resolvePageLink: (href: string, text?: string) => {
@@ -551,7 +576,7 @@ function zipPageSpec(path: string, z: ZipCtx, label?: string): Spec {
   return spec;
 }
 
-function zipSpecs(buf: Buffer, uid: string, spaceId: string, zipName: string, assets: AssetEntry[] = [], usedAssets: Set<string> = new Set()): Spec[] {
+function zipSpecs(buf: Buffer, uid: string, spaceId: string, zipName: string, assets: AssetEntry[] = [], usedAssets: Set<string> = new Set(), stored: string[] = []): Spec[] {
   // one decompression budget for the archive and the archives nested in it (zip bombs)
   const budget = { bytes: 256 * 1024 * 1024, entries: 5000 };
   let entries: AssetEntry[];
@@ -576,7 +601,7 @@ function zipSpecs(buf: Buffer, uid: string, spaceId: string, zipName: string, as
     const top = [...tops][0] + '/';
     entries = entries.map((e) => ({ ...e, name: e.name.slice(top.length) }));
   }
-  const z: ZipCtx = { entries: new Map(entries.map((e) => [e.name, e])), usedAssets, ids: new Map(), consumed: new Set(), uid, spaceId, storedImages: new Map() };
+  const z: ZipCtx = { entries: new Map(entries.map((e) => [e.name, e])), usedAssets, ids: new Map(), consumed: new Set(), uid, spaceId, storedImages: new Map(), stored };
   for (const k of z.entries.keys()) if (PAGE_EXT.test(k)) z.ids.set(k, newId());
   z.flat = planFlatNotion(z.entries);
   if (z.flat) return flatNotionSpecs(z);
@@ -1011,16 +1036,33 @@ export const handlers: Record<string, Handler> = {
     }
     const specs: Spec[] = [];
     const usedAssets = new Set<string>();
+    // ZIP 안의 첨부·그림은 변환하면서 바로 저장된다 — 그 뒤 어느 단계에서든 가져오기가 거절되면(다른 파일 오류·권한·크기·동시 작업)
+    // 이 요청이 저장한 파일 행을 지워 아무 블록도 가리키지 않는 파일이 남지 않게 한다(WS-NOTION-FLAT-EXPORT-IMPORT P2)
+    const stored: string[] = [];
+    const dropStored = () => {
+      for (const fid of stored.splice(0)) {
+        try {
+          db.prepare('DELETE FROM files WHERE id = ? AND user_id = ?').run(fid, uid);
+        } catch {
+          /* 원래 오류를 가리지 않는다 */
+        }
+      }
+    };
     // Storage에 둔 큰 파일은 하나씩 읽어 바로 변환한다(여러 개를 한꺼번에 메모리에 올리지 않는다)
     const seen = new Set<string>();
+    try {
     for (const f of list) {
       // 큰 ZIP 작업이면 글 묶음이 이 작업에 등록된 파일인지부터 확인한다(읽어 오기 전에)
       if (job) assertJobPages(f?.url ?? f?.id, job, uid, space.id, String(f?.name ?? 'Untitled').slice(0, 255));
       const { name, file } = await uploadOf(f, uid, space, ctx, seen);
       if (job && !/\.zip$/i.test(name)) throw new ApiError('A large ZIP is imported on its own', 400);
-      if (/\.zip$/i.test(name) || file.mime === 'application/zip') specs.push(...zipSpecs(file.data, uid, space.id, name, job ? jobAssets(jobRef.assets, job, uid, space.id, name) : [], usedAssets));
+      if (/\.zip$/i.test(name) || file.mime === 'application/zip') specs.push(...zipSpecs(file.data, uid, space.id, name, job ? jobAssets(jobRef.assets, job, uid, space.id, name) : [], usedAssets, stored));
       else if (IMPORT_EXT.test(name)) specs.push(pageFromFile(name, file.data, uid, space.id, {}, types));
       else throw new ApiError(`${name}: this file type can’t be imported`, 400);
+    }
+    } catch (e) {
+      dropStored();
+      throw e;
     }
     // 2026-11-19(WS-20261119-02): 파일을 읽는 동안(Storage 대기) 권한·대상이 바뀌었을 수 있다. 네트워크 대기는 여기까지이고,
     // 이 아래는 한 트랜잭션에서 대상을 잠근 뒤(잠그면 요청 캐시가 비워져 최신 값) 다시 확인하고 적용한다.
@@ -1069,6 +1111,8 @@ export const handlers: Record<string, Handler> = {
     return buildImportResponse(uid, { pageIds: rootIds, ...counts }, changes, target);
     });
     } catch (e) {
+      // 트랜잭션은 되돌려졌다 — 이 요청이 미리 저장한 첨부·그림 파일 행도 지운다
+      dropStored();
       // 같은 작업이 그사이 다른 요청으로 끝났다(여기서 만든 것은 되돌려졌다) → 그 결과를 돌려준다. 취소된 작업이면 jobOrThrow가 409
       if (!(e instanceof JobTaken) || !job) throw e;
       const done = JSON.parse(jobOrThrow(job.id, uid, space.id).result ?? '{}') as { pageIds?: string[]; pages?: number; databases?: number };
