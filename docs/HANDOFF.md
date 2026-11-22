@@ -1,3 +1,9 @@
+## 2026-11-22 [역할: sns] Claude Code(윈도우) · 세션 claude-win-20261118-sns — AI 인플루언서 외부 제작자 표기 제거(미배포) · R1 운영 미적용
+- 주인님 지시로 `ControlPanel.tsx` 푸터(외부 제작자 이름 + 외부 사이트 버튼) 삭제. tsc 0·시험 450/450, 화면은 배포 뒤 확인. v1.28 묶음과 함께 배포.
+- 담당께 넘김: `thumbnail-master`(입력 예시 글자)·`ai-slide-builder`(내부 이름) — 각 `docs/IMPROVEMENTS.md`. 분석 기록·출처 문서는 유지.
+- R1 `apply_migration`은 확인 창 만료로 미적용(14:55:27 UTC 읽기 확인: 칸·표·함수·이력 0). 다음 첫 단계: 주인님이 창을 누를 수 있을 때 재실행. D2는 0077 뒤.
+- 링크: https://ai-influencer.buylife.xyz
+
 ## 2026-11-22 ✅ [역할: video] Claude Code(윈도우) · 세션 claude-win-video — 원스톱 v1.60 상품 화면 붙이기 링크 켜기(MOV-20261119-01 3단계)
 
 - CC-ECOM-01 Ready 보고(msg_70a7cebffe37: 운영 DB `shop_product_videos` RLS·정책 2개, 상세페이지 `shop-detail-page-ouugrcorl` Ready) 뒤 `PRODUCT_INBOX_ENABLED=true`·시험 기본값 수정 `ce035b8c4`. 시험 126·tsc 통과.
