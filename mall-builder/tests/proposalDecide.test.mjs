@@ -62,3 +62,29 @@ test("화면 소스 계약: 거절은 제안됨에만, 되돌리기는 적용됨
   assert.ok(!/window\.confirm|confirm\(/.test(btn.replace(/useInlineConfirm/g, "")));
   assert.match(btn, /min-h-11/); // 누르기 크기 44px
 });
+
+test("R4-2 철회 문구: 같은 0108 응답을 공급사 문구로, 거절·되돌리기 문구와 섞이지 않음", () => {
+  assert.deepEqual(decideMessage("withdraw", { data: { ok: true, state: "rejected" } }), { ok: true, message: "제안을 철회했습니다." });
+  for (const reason of ["forbidden", "busy", "applied", "not_proposed"]) {
+    const w = decideMessage("withdraw", { data: { ok: false, reason } }).message;
+    assert.notEqual(w, DECIDE_FAILED, reason);
+    if (reason !== "not_proposed") assert.notEqual(w, decideMessage("reject", { data: { ok: false, reason } }).message, reason);
+  }
+  for (const res of [{ data: { ok: true, state: "reverted" } }, { data: { ok: false, reason: "conflict" } }, { data: { ok: false, reason: "hasOwnProperty" } }, { error: {} }])
+    assert.deepEqual(decideMessage("withdraw", res), { ok: false, message: DECIDE_FAILED }, JSON.stringify(res));
+});
+
+test("R4-2 공급사 화면·액션 소스 계약: 0108 RPC 하나·서버 키 0·표 쓰기 0, 철회는 본인이 만든 제안됨에만, supplier 제안만 읽음", () => {
+  const a = code(src("src/app/s/[store]/supplier/products/proposals/actions.ts"));
+  assert.deepEqual([...a.matchAll(/\.rpc\("([a-z_]+)"/g)].map((m) => m[1]), ["mall_builder_photo_proposal_reject"]);
+  assert.match(a, /decideMessage\("withdraw"/);
+  assert.ok(!/createAdminClient|supabase\/admin|SERVICE_ROLE|SECRET_KEY|\.from\(|\.insert\(|\.update\(|\.delete\(|console\./.test(a));
+  assert.ok(/slugError\(slug\)/.test(a) && /isProposalId\(proposalId\)/.test(a));
+  const p = code(src("src/app/s/[store]/supplier/products/proposals/page.tsx"));
+  assert.match(p, /r\.status === "proposed" && r\.created_by === user\.id && me\.status === "active"/);
+  assert.match(p, /kind="withdraw"/);
+  assert.ok(!/kind="(reject|revert)"/.test(p), "공급사 화면에 거절·되돌리기 단추 0");
+  assert.match(p, /\.eq\("origin", "supplier"\)/);
+  assert.ok(!/\.insert\(|\.update\(|\.delete\(|createAdminClient/.test(p));
+  assert.match(code(src("src/app/s/[store]/supplier/products/page.tsx")), /supplier\/products\/proposals/);
+});

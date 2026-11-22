@@ -7,6 +7,7 @@ import { useInlineConfirm } from "@/app/inline-confirm";
 const TEXT = {
   reject: { label: "거절", ask: "이 사진 제안을 거절할까요? 거절한 제안은 다시 적용할 수 없습니다(같은 사진은 새로 제안하면 됩니다).", cls: "border-red-300 text-red-700" },
   revert: { label: "되돌리기", ask: "대표사진을 적용 전 사진으로 되돌릴까요? 나머지 사진은 그대로 둡니다.", cls: "border-gray-300 text-gray-800" },
+  withdraw: { label: "철회", ask: "이 사진 제안을 철회할까요? 철회한 제안은 운영사가 적용할 수 없습니다(같은 사진은 새로 보내면 됩니다).", cls: "border-red-300 text-red-700" },
 } as const;
 
 function Submit({ kind, productName }: { kind: keyof typeof TEXT; productName: string }) {

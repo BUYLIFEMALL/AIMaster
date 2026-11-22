@@ -39,7 +39,10 @@ export default async function SupplierProductsPage({ params, searchParams }: { p
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-gray-500">내 상품 {products.length}개 · 판매가는 몰 운영사가 정합니다.</p>
+            <p className="text-sm text-gray-500">
+              내 상품 {products.length}개 · 판매가는 몰 운영사가 정합니다. ·{" "}
+              <Link href={`/s/${store.slug}/supplier/products/proposals`} className="underline" data-supplier-proposals-link>내 사진 제안</Link>
+            </p>
             {me.status === "active" ? (
               <Link href={`/s/${store.slug}/supplier/products/new`} className="min-h-11 rounded bg-gray-900 px-4 py-2.5 text-sm text-white" data-supplier-new>+ 상품 올리기</Link>
             ) : (

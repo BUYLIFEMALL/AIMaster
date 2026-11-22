@@ -1,7 +1,7 @@
-// 메이커 M3 R4-1(2026-11-22) — 사진 제안 거절(0108)·되돌리기(0107) 결과를 화면 문구로. 순수 함수(서버 액션·시험 공용).
+// 메이커 M3 R4-1·R4-2(2026-11-22) — 사진 제안 거절·공급사 철회(0108)·되돌리기(0107) 결과를 화면 문구로. 순수 함수(서버 액션·시험 공용).
 // DB 함수가 돌려주는 {ok, state} / {ok:false, reason}만 읽는다. 원문 오류·경로·내부 번호는 문구에 넣지 않는다.
 
-export type DecideKind = "reject" | "revert";
+export type DecideKind = "reject" | "revert" | "withdraw"; // withdraw = 공급사 본인 철회(같은 0108 함수·같은 응답, 문구만 다름)
 export interface DecideResult { ok: boolean; message: string }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -11,6 +11,12 @@ const REJECT_TEXT: Record<string, string> = {
   forbidden: "이 제안을 거절할 권한이 없습니다.",
   busy: "다른 사람이 이 제안을 적용하는 중입니다. 5분쯤 뒤에 다시 시도해 주세요.",
   applied: "이미 적용된 제안입니다. 거절 대신 「되돌리기」를 써 주세요.",
+  not_proposed: "이미 처리된 제안입니다.",
+};
+const WITHDRAW_TEXT: Record<string, string> = {
+  forbidden: "직접 올린 제안만 철회할 수 있습니다.",
+  busy: "운영사가 이 제안을 적용하는 중입니다. 5분쯤 뒤에 다시 확인해 주세요.",
+  applied: "이미 상품에 적용된 제안이라 철회할 수 없습니다. 운영사에 문의해 주세요.",
   not_proposed: "이미 처리된 제안입니다.",
 };
 const REVERT_TEXT: Record<string, string> = {
@@ -28,7 +34,10 @@ export function decideMessage(kind: DecideKind, res: { data?: unknown; error?: u
   if (kind === "reject") {
     if (d.ok === true && d.state === "rejected") return { ok: true, message: "제안을 거절했습니다." };
     if (d.ok === false && typeof d.reason === "string" && Object.hasOwn(REJECT_TEXT, d.reason)) return { ok: false, message: REJECT_TEXT[d.reason] };
-  } else {
+  } else if (kind === "withdraw") {
+    if (d.ok === true && d.state === "rejected") return { ok: true, message: "제안을 철회했습니다." };
+    if (d.ok === false && typeof d.reason === "string" && Object.hasOwn(WITHDRAW_TEXT, d.reason)) return { ok: false, message: WITHDRAW_TEXT[d.reason] };
+  } else if (kind === "revert") {
     if (d.ok === true && d.state === "reverted") return { ok: true, message: "이전 대표사진으로 되돌렸습니다." };
     if (d.ok === false && typeof d.reason === "string" && Object.hasOwn(REVERT_TEXT, d.reason)) return { ok: false, message: REVERT_TEXT[d.reason] };
   }

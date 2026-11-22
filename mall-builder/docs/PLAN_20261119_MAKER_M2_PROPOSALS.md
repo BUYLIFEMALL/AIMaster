@@ -679,3 +679,8 @@
 - 시험 `tests/proposalDecide.test.mjs` 6개(문구 매핑·원문 미노출·번호 형식·서버 액션/화면 소스 계약).
 - 동작 조건: 거절은 0108이 적용된 DB에서만(없으면 고정 실패 문구), 되돌리기는 0107. Lab 반영은 0106·0107·0108 묶음 승인 뒤.
 - 공급사 「내 제안·철회」 화면(R4-2)은 새 경로가 필요해 경계 확인(`msg_cf30dbbc5092`) 뒤.
+
+### 21-7. R4-2 공급사 「내 사진 제안」·철회(2026-11-22, 착수 통보 `msg_a5bee2782cd2` — 로컬 소스만)
+- 새 `supplier/products/proposals/page.tsx`: 회원 세션으로 supplier 제안(제안됨·적용됨·거절됨)만 읽음(0106 RLS가 본인 공급사 행만 허용). 제안됨은 미리보기, **본인이 만든 제안됨 + 활성 공급사**에만 「철회」. 거절 행은 `decided_by = 본인`이면 「철회함」으로 표시. 「내 상품」 머리에 링크 1개.
+- 새 `supplier/products/proposals/actions.ts`: 0108 RPC 하나, 공급사 문구(`decideMessage("withdraw")`), 몰 이름·번호 재검사. 관리자 단추(`decide-button.tsx`)에 「철회」 문구 추가해 공용.
+- 시험 `tests/proposalDecide.test.mjs` 2개 추가(철회 문구·공급사 소스 계약) — 이번에는 Sub 실행 0(Master 지시 대기), 문법 검사만.
