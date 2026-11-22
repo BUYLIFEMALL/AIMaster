@@ -1,0 +1,83 @@
+import { NextResponse } from "next/server";
+import { checkProgramAccessApi } from "@/lib/access";
+import { getUserGeminiApiKey, getUserHostedApiKey } from "@/lib/apiKeys";
+import { BUCKET, TABLE } from "@/lib/historyStore";
+import { loadRetentionExemptIdsStrict } from "@/lib/retentionExempt";
+import { checkStorageQuota } from "@/lib/storage/storageQuota";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { checkVideo, deleteVideo, forgetVideo, listVideos, readVideoModel, saveVideoModel, startVideo, type VideoDeps } from "@/lib/video/aiVideo";
+import { makeVideoFrame } from "@/lib/video/videoFrame";
+import { checkVideoJob, submitVideoJob } from "@/lib/video/videoProviders";
+
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+export const maxDuration = 300;
+
+function deps(userId: string): VideoDeps {
+  const admin = createAdminClient();
+  return {
+    bucket: admin.storage.from(BUCKET),
+    userId,
+    getKey: (provider) => (provider === "gemini" ? getUserGeminiApiKey(userId) : getUserHostedApiKey(userId, provider)),
+    checkQuota: (bytes) => checkStorageQuota(admin, userId, bytes),
+    findPhoto: async (id) => {
+      const { data } = await admin.from(TABLE).select("image_path").eq("user_id", userId).eq("id", id).maybeSingle();
+      return data?.image_path ?? null;
+    },
+    makeFrame: makeVideoFrame,
+    submit: submitVideoJob,
+    check: checkVideoJob,
+    loadExemptIds: () => loadRetentionExemptIdsStrict(admin),
+  };
+}
+
+/** GET — ?view=model 고른 모델 / 없으면 내 영상 목록 */
+export async function GET(request: Request) {
+  const access = await checkProgramAccessApi();
+  if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
+  const d = deps(access.user.id);
+  if (new URL(request.url).searchParams.get("view") === "model") {
+    try {
+      return NextResponse.json({ model: await readVideoModel(d.bucket, d.userId) });
+    } catch {
+      return NextResponse.json({ error: "저장한 영상 모델을 불러오지 못했습니다." }, { status: 502 });
+    }
+  }
+  const r = await listVideos(d);
+  return NextResponse.json(r.body, { status: r.status });
+}
+
+/** POST — { action: "start", photoId, model, seconds, motion, confirmed } / { action: "check" | "forget", id } */
+export async function POST(request: Request) {
+  const access = await checkProgramAccessApi();
+  if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
+  const body = (await request.json().catch(() => null)) as { action?: unknown; id?: unknown } | null;
+  const d = deps(access.user.id);
+  const r =
+    body?.action === "start" ? await startVideo(d, body)
+    : body?.action === "check" ? await checkVideo(d, body.id)
+    : body?.action === "forget" ? await forgetVideo(d, body.id)
+    : { status: 400, body: { error: "요청이 올바르지 않습니다." } };
+  return NextResponse.json(r.body, { status: r.status });
+}
+
+/** PUT — { model } 저장 */
+export async function PUT(request: Request) {
+  const access = await checkProgramAccessApi();
+  if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
+  const body = (await request.json().catch(() => null)) as { model?: unknown } | null;
+  try {
+    const model = await saveVideoModel(createAdminClient().storage.from(BUCKET), access.user.id, body?.model);
+    return model ? NextResponse.json({ model }) : NextResponse.json({ error: "고를 수 없는 모델입니다." }, { status: 400 });
+  } catch {
+    return NextResponse.json({ error: "모델을 저장하지 못했습니다." }, { status: 500 });
+  }
+}
+
+/** DELETE — ?id= 내 영상 한 건 */
+export async function DELETE(request: Request) {
+  const access = await checkProgramAccessApi();
+  if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
+  const r = await deleteVideo(deps(access.user.id), new URL(request.url).searchParams.get("id"));
+  return NextResponse.json(r.body, { status: r.status });
+}

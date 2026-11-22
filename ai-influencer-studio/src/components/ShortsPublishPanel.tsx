@@ -8,9 +8,10 @@ import type { Connection } from "@/lib/connections";
 import { MAX_INSTA_CAPTION, togglePick } from "@/lib/instagram/feedImage";
 import { checkShorts, checkYoutubeMeta, SHORTS_MAX_BYTES } from "@/lib/shorts/plan";
 import { makeShortsVideo } from "@/lib/shorts/makeVideo";
+import { AiVideoMaker } from "./AiVideoMaker";
 import type { HistoryItem } from "@/types/influencer";
 
-type Props = { currentImage: string; caption: string; history: HistoryItem[]; onOpenSettings?: () => void; /** 만들어 둔 유튜브 제목 */ title?: string };
+type Props = { currentImage: string; caption: string; history: HistoryItem[]; onOpenSettings?: () => void; /** 만들어 둔 유튜브 제목 */ title?: string; /** 지금 사진의 갤러리 번호 */ currentHistoryId?: string };
 type Privacy = "private" | "unlisted" | "public";
 type Note = { ok: boolean; text: string; link?: string } | null;
 
@@ -19,7 +20,7 @@ const FIELD = "w-full rounded-lg border border-if-border bg-if-surface px-3 py-2
 const ACTION = "flex w-full items-center justify-center gap-1 rounded-lg if-gradient px-4 py-2 text-xs font-semibold text-white disabled:opacity-50";
 const firstLine = (text: string) => [...(text.split("\n").find((l) => l.trim())?.trim() ?? "").replace(/[<>]/g, "")].slice(0, 100).join("");
 
-export function ShortsPublishPanel({ currentImage, caption, history, onOpenSettings, title: madeTitle }: Props) {
+export function ShortsPublishPanel({ currentImage, caption, history, onOpenSettings, title: madeTitle, currentHistoryId }: Props) {
   const [accounts, setAccounts] = useState<Connection[] | null>(null);
   const [picked, setPicked] = useState<string[]>(["current"]);
   const [seconds, setSeconds] = useState(5);
@@ -78,6 +79,14 @@ export function ShortsPublishPanel({ currentImage, caption, history, onOpenSetti
       setBusy("");
     }
   }
+
+  function takeAiVideo(blob: Blob) {
+    resetVideo();
+    if (blob.size > SHORTS_MAX_BYTES) return setNote({ ok: false, text: "영상이 너무 큽니다." });
+    setVideo({ blob, url: URL.createObjectURL(blob) });
+  }
+  const first = chosen[0];
+  const firstId = first?.id === "current" ? currentHistoryId : first?.id;
 
   async function toYoutube() {
     if (!video) return;
@@ -151,6 +160,8 @@ export function ShortsPublishPanel({ currentImage, caption, history, onOpenSetti
         {busy ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Film className="h-3.5 w-3.5" />} {busy || (video ? "영상 다시 만들기" : "영상 만들기")}
       </button>
       {invalid && <p className="text-[11px] text-red-400">{invalid}</p>}
+
+      <AiVideoMaker photoId={firstId?.startsWith("hist_") ? undefined : firstId} photoUrl={first?.url} disabled={!!busy} onVideo={takeAiVideo} onOpenSettings={onOpenSettings} />
 
       {video && (
         <>

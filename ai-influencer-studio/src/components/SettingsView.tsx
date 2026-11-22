@@ -5,6 +5,7 @@ import { DEFAULT_IMAGE_TIER, IMAGE_MODELS, IMAGE_PROVIDERS, PROVIDER_NAME, curre
 import { KEY_INFO, KeyInput, type MaskedKeys, type SaveKey } from "./KeyInput";
 import { ConnectionsPanel } from "./ConnectionsPanel";
 import { TextModelBox } from "./TextModelBox";
+import { VideoModelBox } from "./VideoModelBox";
 import { ScheduleSettings } from "./ScheduleSettings";
 
 // 🔑 API키등록·플랫폼연동 — 본문 화면(2026-11-23 주인님 「팝업 띄우지 말고」). 예전 ApiKeyModal을 대신한다.
@@ -97,21 +98,13 @@ export function SettingsView({ keys, onSaveKey, onBack, selectedModel, onSelectM
 
         <section data-platform-box="video" className="space-y-3 rounded-3xl border-2 border-amber-500/50 bg-amber-500/10 p-4 md:p-5">
           <h2 className="text-base font-extrabold text-amber-200">🎬 영상 생성 플랫폼</h2>
-          <div className="grid items-start gap-3 sm:grid-cols-2">
-            <div className="space-y-1 rounded-2xl border border-amber-500/25 bg-if-surface p-4">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-if-text">사진으로 쇼츠·릴스 영상</h3>
-                <span className="text-[11px] font-bold text-emerald-400">사용 가능</span>
-              </div>
-              <p className="text-[11px] text-if-muted break-keep">브라우저에서 세로 1080×1920 MP4로 만듭니다. API 키와 추가 비용이 없습니다.</p>
+          <VideoModelBox keys={keys} />
+          <div className="space-y-1 rounded-2xl border border-amber-500/25 bg-if-surface p-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-bold text-if-text">AI 없이 사진으로 쇼츠·릴스 영상</h3>
+              <span className="text-[11px] font-bold text-emerald-400">무료</span>
             </div>
-            <div className="space-y-1 rounded-2xl border border-amber-500/25 bg-if-surface p-4">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-if-text">AI 영상 생성 모델</h3>
-                <span className="text-[11px] font-bold text-if-muted">준비 중</span>
-              </div>
-              <p className="text-[11px] text-if-muted break-keep">사진을 움직이는 AI 영상 모델은 아직 이 프로그램에 연결되어 있지 않습니다.</p>
-            </div>
+            <p className="text-[11px] text-if-muted break-keep">브라우저에서 세로 1080×1920 MP4로 만듭니다. API 키와 추가 비용이 없습니다.</p>
           </div>
         </section>
 

@@ -10,9 +10,10 @@ import type { PlatformTextSet, TextsInput } from "@/lib/platformTexts";
 
 const TARGETS = [["threads", "쓰레드"], ["instagram", "인스타그램"], ["shorts", "쇼츠·릴스"]] as const;
 
-type Props = ComponentProps<typeof InstagramPublishPanel> & { /** 글 만들기에 쓰는 이 사진의 장면 정보 */ scene: Omit<TextsInput, "caption"> };
+type Props = ComponentProps<typeof InstagramPublishPanel> & {
+  /** 지금 사진의 갤러리 번호(AI 영상 첫 장면) */ currentHistoryId?: string; /** 글 만들기에 쓰는 이 사진의 장면 정보 */ scene: Omit<TextsInput, "caption"> };
 
-export function PlatformPublishPanel({ scene, ...props }: Props) {
+export function PlatformPublishPanel({ scene, currentHistoryId, ...props }: Props) {
   // 다른 사진으로 바뀌면 만든 글을 비운다
   const [made, setMade] = useState<{ image: string; texts: PlatformTextSet } | null>(null);
   const texts = made?.image === props.currentImage ? made.texts : null;
@@ -37,7 +38,7 @@ export function PlatformPublishPanel({ scene, ...props }: Props) {
       </div>
       <div hidden={target !== "instagram"}><InstagramPublishPanel {...props} /></div>
       {threadsOpened && <div hidden={target !== "threads"}><ThreadsPublishPanel {...props} caption={texts?.threads ?? props.caption} /></div>}
-      {shortsOpened && <div hidden={target !== "shorts"}><ShortsPublishPanel {...props} caption={texts?.youtubeDescription ?? props.caption} title={texts?.youtubeTitle} /></div>}
+      {shortsOpened && <div hidden={target !== "shorts"}><ShortsPublishPanel {...props} currentHistoryId={currentHistoryId} caption={texts?.youtubeDescription ?? props.caption} title={texts?.youtubeTitle} /></div>}
     </section>
   );
 }
