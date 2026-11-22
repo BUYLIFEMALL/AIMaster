@@ -5,6 +5,7 @@ import { requireProgramAccess, logProgramUsage } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { resolveApiKey } from "@/lib/apiKeys";
 import { generateLyrics, generateRemixStyle } from "@/lib/ai/musicPrompts";
+import { pickSourceDuration } from "@/lib/remixSourceDuration";
 import { planRemixLyrics, styleWithDuet, type RemixSourceSong } from "@/lib/remixLyricsSource";
 import {
   requestSunoRemix,
@@ -92,7 +93,7 @@ export async function createRemixAction(formData: FormData): Promise<CreateRemix
   if (sourceIdInput) {
     const { data: existingSource } = await supabase
       .from("music_remix_sources")
-      .select("id, title, audio_url")
+      .select("id, title, audio_url, track_id")
       .eq("id", sourceIdInput)
       .eq("user_id", user.id)
       .maybeSingle();
@@ -100,6 +101,14 @@ export async function createRemixAction(formData: FormData): Promise<CreateRemix
     sourceRowId = existingSource.id;
     sourceAudioUrl = existingSource.audio_url;
     resolvedSourceTitle = existingSource.title;
+    if (existingSource.track_id) {
+      const { data: sourceVariants } = await supabase
+        .from("music_track_variants")
+        .select("id, audio_url, duration_seconds")
+        .eq("track_id", existingSource.track_id)
+        .eq("user_id", user.id);
+      durationSeconds = clampDuration(pickSourceDuration(existingSource.audio_url, sourceVariants ?? []));
+    }
   } else if (sourceVariantId) {
     const resolved = await sourceFromVariant(supabase, user.id, sourceVariantId, resolvedSourceTitle);
     if ("error" in resolved) return { error: resolved.error };
