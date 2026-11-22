@@ -73,6 +73,7 @@ export function HistoryDrawer({
                   <img
                     src={item.imageUrl}
                     alt="인플루언서 썸네일"
+                    loading="lazy"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 </div>

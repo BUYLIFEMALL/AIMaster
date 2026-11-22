@@ -10,7 +10,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const A = "11111111-1111-1111-1111-111111111111";
 const B = "22222222-2222-2222-2222-222222222222";
 const C = "abcdef01-2345-4789-8abc-def012345678"; // 영문자가 있는 회원 — 대문자 표기 반례용
-const JPEG = "data:image/jpeg;base64," + Buffer.from("fake-jpeg").toString("base64");
+const JPEG = "data:image/jpeg;base64," + Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString("base64");
 
 /** 가짜 Supabase 서비스 클라이언트 — 이 시험이 쓰는 체인만 흉내. profilesMode로 예외 조회 실패를 만든다. */
 function fakeAdmin({ history = [], profiles = [], profilesMode = "ok" } = {}) {

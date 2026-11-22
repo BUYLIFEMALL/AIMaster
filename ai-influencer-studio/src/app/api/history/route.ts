@@ -24,7 +24,7 @@ export async function GET() {
   return NextResponse.json(r.body, { status: r.status });
 }
 
-/** POST — 히스토리 한 건 저장. body: { image: "data:image/jpeg;base64,…", captions: string[], config: object, summary: string } */
+/** POST — 히스토리 한 건 저장. body: { image: "data:image/(png|jpeg|webp);base64,…", captions: string[], config: object, summary: string } */
 export async function POST(request: Request) {
   const access = await checkProgramAccessApi();
   if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });

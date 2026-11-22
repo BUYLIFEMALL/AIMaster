@@ -57,14 +57,33 @@ export function ImageDisplay({
     setTimeout(() => setCopiedIndex(null), 2000);
   };
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
     if (!result.imageUrl) return;
+    let href = result.imageUrl;
+    let ext: string = result.fileExt ?? "png";
+    let copy: string | null = null;
+    try {
+      // 파일을 받아 실제 형식의 확장자로 내려받는다(히스토리의 서명 주소는 download 속성이 듣지 않는다)
+      const res = await fetch(result.imageUrl);
+      if (res.ok) {
+        const blob = await res.blob();
+        ext = ({ "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" } as Record<string, string>)[blob.type] ?? ext;
+        copy = URL.createObjectURL(blob);
+        href = copy;
+      }
+    } catch {
+      /* 받지 못하면 원래 주소로 연다 */
+    }
     const a = document.createElement("a");
-    a.href = result.imageUrl;
-    a.download = `vogue-influencer-${Date.now()}.${result.fileExt ?? "png"}`;
+    a.href = href;
+    a.download = `vogue-influencer-${Date.now()}.${ext}`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
+    if (copy) {
+      const done = copy;
+      setTimeout(() => URL.revokeObjectURL(done), 10_000);
+    }
   };
 
   return (

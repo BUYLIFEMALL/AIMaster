@@ -193,7 +193,7 @@ export function InstagramPublishPanel({ currentImage, caption, history, onOpenSe
                     className={`relative shrink-0 w-14 h-14 rounded-lg overflow-hidden border-2 ${order >= 0 ? "border-pink-500" : "border-if-border opacity-60"}`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={p.url} alt={p.label} className="w-full h-full object-cover" />
+                    <img src={p.url} alt={p.label} loading="lazy" className="w-full h-full object-cover" />
                     {order >= 0 && <span className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-pink-500 text-white text-[10px] font-bold flex items-center justify-center">{order + 1}</span>}
                   </button>
                 );

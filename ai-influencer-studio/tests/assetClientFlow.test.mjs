@@ -838,7 +838,7 @@ test("화면 소스 형태(실행이 아니라 글자 확인): 기존 경로 호
   assert.match(studio, /void bootstrapHistory<HistoryItem, HistoryItem>\(scope, \{/);
   assert.match(studio, /const stillMine = \(\) => alive\(\) && \(!assetFlow \|\|/, "기존 흐름에서도 끝난 인스턴스는 캡션·히스토리를 보내지 않는다");
   assert.match(studio, /void postHistory\(imageUrl, captions, usedConfig, newItem\.summary, alive\)/);
-  assert.match(studio, /const jpeg = await toHistoryJpeg\(imageSrc\);\s*if \(alive && !alive\(\)\) return null;/, "축소본을 만든 뒤, 보내기 전에 범위를 확인한다");
+  assert.match(studio, /const image = originalForHistory\(imageSrc\) \?\? \(await toHistoryJpeg\(imageSrc\)\);\s*if \(alive && !alive\(\)\) return null;/, "원본·사본을 정한 뒤, 보내기 전에 범위를 확인한다");
   assert.match(studio, /setConfig=\{assetFlow \? setConfigGuarded : setConfig\}/);
   assert.match(studio, /onReloadAsset=\{assetFlow \? handleReloadAsset : undefined\}/);
   // 보정은 기존 함수·기존 경로: 사본을 data URL로 바꿔 넘길 뿐이다
@@ -865,7 +865,7 @@ test("화면 소스 형태(실행이 아니라 글자 확인): 기존 경로 호
   // 결과 표시: 버튼은 처리기가 있을 때만, 누를 때만
   assert.match(display, /result\.needsReload && !result\.imageUrl && !result\.loading && onReloadAsset &&/);
   assert.match(display, /onClick=\{onReloadAsset\}\s*disabled=\{isReloadingAsset\}/);
-  assert.match(display, /\$\{result\.fileExt \?\? "png"\}/);
+  assert.match(display, /let ext: string = result\.fileExt \?\? "png";/);
 });
 
 // ───────────── W01-UII 보완(Master msg_b80138e6de86): 화면 적용 순서 — 기다린 뒤의 작업 동일성, 독립 히스토리 축소본 ─────────────

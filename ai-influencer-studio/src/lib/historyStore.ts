@@ -9,6 +9,12 @@ export const BUCKET = "aif-history";
 export const MAX_ITEMS = 30;
 export const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 export const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+/** 저장을 받는 원본 형식(2026-11-23): 선언한 형식과 파일 서명이 같아야 한다 */
+const FORMATS: Record<string, { ext: string; matches: (b: Buffer) => boolean }> = {
+  "image/png": { ext: "png", matches: (b) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) },
+  "image/jpeg": { ext: "jpg", matches: (b) => b.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])) },
+  "image/webp": { ext: "webp", matches: (b) => b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP" },
+};
 /** 설정 중 사진 데이터(얼굴·장소·상품 사진, 직전 결과)는 저장하지 않는다 — 글자 설정만 */
 export const PHOTO_KEYS = ["personImage", "placeImage", "productImages", "lastResultImage"];
 
@@ -63,14 +69,16 @@ export async function getHistory({ admin, userId, loadExemptIds, now = Date.now(
   };
 }
 
-/** POST — 히스토리 한 건 저장. body: { image: "data:image/jpeg;base64,…", captions: string[], config: object, summary: string }
+/** POST — 히스토리 한 건 저장. body: { image: "data:image/(png|jpeg|webp);base64,…"(받은 바이트 그대로 저장), captions: string[], config: object, summary: string }
  *  예외 여부는 쓰기 전에 한 번 확인한다. 확인 실패는 저장을 막지 않고, 저장 뒤 30개 초과 정리만 건너뛴다(쓰기 결과는 늘 확정 상태). */
 export async function postHistory({ admin, userId, loadExemptIds }: Deps, body: unknown, newId: () => string = () => crypto.randomUUID()): Promise<Result> {
   const b = (body && typeof body === "object" ? body : null) as { image?: unknown; captions?: unknown; config?: unknown; summary?: unknown } | null;
-  const m = typeof b?.image === "string" ? /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(b.image) : null;
+  const m = typeof b?.image === "string" ? /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(b.image) : null;
   if (!m) return { status: 400, body: { error: "저장할 이미지가 올바르지 않습니다." } };
-  const bytes = Buffer.from(m[1], "base64");
-  if (bytes.length === 0 || bytes.length > MAX_IMAGE_BYTES) return { status: 400, body: { error: "이미지가 너무 큽니다." } };
+  const mime = m[1];
+  const bytes = Buffer.from(m[2], "base64");
+  if (bytes.length > MAX_IMAGE_BYTES) return { status: 400, body: { error: "이미지가 너무 큽니다." } };
+  if (!FORMATS[mime].matches(bytes)) return { status: 400, body: { error: "저장할 이미지가 올바르지 않습니다." } };
 
   const captions = Array.isArray(b?.captions) ? b.captions.filter((c): c is string => typeof c === "string").slice(0, 10).map((c) => c.slice(0, 3000)) : [];
   const config: Record<string, unknown> = b?.config && typeof b.config === "object" && !Array.isArray(b.config) ? { ...(b.config as Record<string, unknown>) } : {};
@@ -80,8 +88,8 @@ export async function postHistory({ admin, userId, loadExemptIds }: Deps, body: 
   const state = await resolveExemptState(loadExemptIds, userId);
 
   const id = newId();
-  const path = `${userId}/history/${id}.jpg`;
-  const { error: upErr } = await admin.storage.from(BUCKET).upload(path, bytes, { contentType: "image/jpeg", upsert: false });
+  const path = `${userId}/history/${id}.${FORMATS[mime].ext}`;
+  const { error: upErr } = await admin.storage.from(BUCKET).upload(path, bytes, { contentType: mime, upsert: false });
   if (upErr) return { status: 500, body: { error: "이미지를 저장하지 못했습니다." } };
   const { data: row, error } = await admin.from(TABLE).insert({ id, user_id: userId, image_path: path, captions, config, summary }).select("created_at").single();
   if (error || !row) {

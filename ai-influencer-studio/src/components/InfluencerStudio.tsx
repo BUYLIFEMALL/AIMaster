@@ -11,6 +11,7 @@ import type { InfluencerConfig, GenerationResult, HistoryItem } from "@/types/in
 import { assetSaveNotice } from "@/lib/assets/saveNotice";
 import { CAPTION_REQUEST_FAILED, readCaptionResponse } from "@/lib/captionNotice";
 import { imageSizesOf, loadImageTier, saveImageTier } from "@/lib/imageModels";
+import { originalForHistory } from "@/lib/historyImage";
 import { readGenerateResponse } from "@/lib/assets/generateResponse";
 import { collectReferences, fitReferencesForSend, prepareLastResultForRefine, referenceErrorMessage } from "@/lib/referenceImage";
 import { AccountScope, AssetFlowSession, CLIENT_MESSAGES, SESSION_MESSAGES, bootstrapHistory, keepPhotosIfLocked, runViewGeneration, stripPhotoFields } from "@/lib/assets/clientFlow";
@@ -29,13 +30,15 @@ const LOCAL_STORAGE_KEY = "ai_influencer_history_v1"; // v1.20부터는 예전 �
 const formatHistoryTime = (iso: string) =>
   new Date(iso).toLocaleString("ko-KR", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
-/** 저장용으로 긴 변 1440px JPEG로 줄인다(원본 PNG base64는 서버 요청 한도를 넘을 수 있음) */
+/** 원본을 그대로 보낼 수 없을 때(3MB 초과·data URL 아님)만 만드는 사본의 긴 변 */
+const HISTORY_FALLBACK_EDGE = 1920;
+/** 원본을 보낼 수 없을 때의 JPEG 사본 */
 function toHistoryJpeg(src: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => {
-      const scale = Math.min(1, 1440 / Math.max(img.naturalWidth, img.naturalHeight));
+      const scale = Math.min(1, HISTORY_FALLBACK_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(img.naturalWidth * scale);
       canvas.height = Math.round(img.naturalHeight * scale);
@@ -54,12 +57,12 @@ const fromServer = (h: ServerHistory): HistoryItem => ({ id: h.id, timestamp: fo
 
 /** alive(선택): 축소본을 만드는 동안 화면 인스턴스가 끝났으면(계정 전환·이탈) 보내지 않는다 — 새 계정 이름으로 저장되지 않게 */
 async function postHistory(imageSrc: string, captions: string[], config: InfluencerConfig, summary: string, alive?: () => boolean): Promise<HistoryItem | null> {
-  const jpeg = await toHistoryJpeg(imageSrc);
+  const image = originalForHistory(imageSrc) ?? (await toHistoryJpeg(imageSrc));
   if (alive && !alive()) return null;
-  return postHistoryJpeg(jpeg, captions, config, summary);
+  return postHistoryJpeg(image, captions, config, summary);
 }
 
-/** 이미 줄여 둔 JPEG(data URL)를 히스토리로 보낸다 — postHistory의 뒷부분 그대로 */
+/** 원본 또는 대체 사본(data URL)을 히스토리로 보낸다 — postHistory의 뒷부분 그대로 */
 async function postHistoryJpeg(image: string, captions: string[], config: InfluencerConfig, summary: string): Promise<HistoryItem | null> {
   // 사진 데이터(얼굴·장소·상품 사진, 직전 결과)는 보내지 않는다 — 글자 설정만 저장(서버도 한 번 더 뺀다)
   const { personImage: _p, placeImage: _l, productImages: _i, lastResultImage: _r, ...textConfig } = config ?? ({} as InfluencerConfig);
@@ -476,7 +479,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
           return [];
         }
       },
-      // 히스토리용 축소본(긴 변 1440 JPEG data URL) — 화면의 임시 주소(blob:)와 무관한 독립 사본
+      // 히스토리용 축소본(긴 변 1920 JPEG data URL) — 화면의 임시 주소(blob:)와 무관한 독립 사본
       reduce: (src) => toHistoryJpeg(src).catch(() => null),
     });
     if (sessionRef.current !== session || !alive()) return;   // 화면 인스턴스가 끝났거나 세션이 교체됐다 — 화면을 건드리지 않고 히스토리도 보내지 않는다
