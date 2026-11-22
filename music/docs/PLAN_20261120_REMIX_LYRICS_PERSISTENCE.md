@@ -843,13 +843,13 @@ alter table public.music_track_remix_variants
 - 보류 유지: 삭제 권한 변경, 불확실 → 완료 전환(U3), 보충(3차), 0-7 연장 예약 세대(2차)
 
 ### 3. 호환 릴리스(본 연결 전, 빌드 1회 승인) — 「출시 순서 제안」「혼재 위험 근거」
-- [ ] 공용 `lib/syncLock.ts` `claimSyncLock`이 `__rsync__:`·`__rins__:`로 시작하는 값을 잡지 않게(4표 공용 — 다른 3표 회귀 시험 T14)
-- [ ] `remixSync.ts` 자동 연장 갱신에 `task_id`·`extend_hop_count` 조건 추가(멱등)
-- [ ] 1번 B 결과로 운영 PostgREST에서 갱신+or가 되는지 확인한 뒤 변경 방식 확정
-- [ ] 배포 뒤 진행 중 요청 소진까지 대기
+- [x] 공용 `lib/syncLock.ts` `claimSyncLock`이 `__rsync__:`·`__rins__:`로 시작하는 값을 잡지 않게(4표 공용 — 다른 3표 회귀 시험 T14)
+- [x] `remixSync.ts` 자동 연장 갱신에 `task_id`·`extend_hop_count` 조건 추가(멱등)
+- [x] (Lab 14.5 실측 + 운영 v1.60 배포 뒤 웹훅 정상) 1번 B 결과로 운영 PostgREST에서 갱신+or가 되는지 확인한 뒤 변경 방식 확정
+- [x] 배포 뒤 진행 중 요청 소진까지 대기(4단계 직전 generating 0건)
 
 ### 4. DB 스키마(승인)
-- [ ] `music_track_remix_variants`에 칸 3개(`suno_task_id`·`lyrics`·`lyrics_status`, 후보 SQL `docs/migration-candidates/20261120_remix_variant_lyrics.sql`) — 마이그레이션 번호 확정 → Lab 먼저 → 운영. 칸 추가 전 배포돼도 구형 호환 insert가 3칸 빼고 저장
+- [x] (2026-11-21 운영 적용, Lab은 삭제돼 생략) `music_track_remix_variants`에 칸 3개(`suno_task_id`·`lyrics`·`lyrics_status`, 후보 SQL `docs/migration-candidates/20261120_remix_variant_lyrics.sql`) — 마이그레이션 번호 확정 → Lab 먼저 → 운영. 칸 추가 전 배포돼도 구형 호환 insert가 3칸 빼고 저장
 
 ### 5. 30일 정리(본 연결과 같은 릴리스 또는 먼저)
 - [x] `app/api/cron/cleanup/route.ts` 리믹스 단계에 `{user}/remix/{remix}/` 폴더 지우기 추가(2026-11-22 구현, 미배포 — 6단계와 함께) — 토큰 경로 도입 뒤 늦은 처리·미확정 업로드가 남긴 파일 정리(「W4~W8 연결 없이 할 단위」 확인 결과)
