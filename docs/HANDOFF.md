@@ -1,3 +1,13 @@
+## 2026-11-23 ✅ [역할: realty] Claude Code(윈도우) · 세션 claude-win-20261024-realty — 상가·건물·토지 v1.36 배포
+
+- 한 일(주인님 「고치고 배포」): 표 깨짐·글자색 복원, 확장 없음 안내 3화면, 부분 수집 통계, 카카오 콜백 고정 안내, Next.js 16.4.6, 매뉴얼. 버전 `e303ee434`, `commercial-land-trade-alert-6quaj9ow2` Ready, DB·확장·ZIP v1.36 검증 OK.
+- 검수: 운영 8화면×2폭, 표 시험 33/33(윈도우·맥미니 `msg_94a7673aeb73`), 5xx 0, 예약 수집 200. 근거 `.ai/results/RE-COMMERCIAL-V135-NOTICE-FAKE-RESULTS-CC-REALTY-01.md` 7절.
+- 확인 못 함: 실제 확장 설치·수집·발송, 카카오 실계정, 실제 휴대폰.
+- 남은 일·다음 첫 단계: 카카오 알림 403(7일 2건, 배포 전부터) 원인 읽기 확인, 저장공간 위젯 겹침 담당 배정(Master). 상세 `commercial-land-trade-alert/docs/IMPROVEMENTS.md` 맨 위.
+- 확장 사용자: ZIP 다시 받기 → 기존 폴더에 덮어쓰기 → chrome://extensions 새로고침.
+- 비용: 빌드 1회. 유료 API 0·push 0(Master 순번).
+- 링크: https://commercial-land-trade-alert.buylife.xyz
+
 ## 2026-11-23 ✅ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music — AI 음악 스튜디오 v1.17 이미지 변환 잠금
 - 한 일: 모든 도메인 이미지 변환 허용 삭제(`3d534d711`, `ai-music-studio-epw4xmyp5`, DB v1.17). 운영 외부 변환 200 → 400.
 - 남은 일: Next.js 14.2.35 업그레이드 별도 플랜. 다음: 리믹스 지시문 가사화 수정 music v1.63.
