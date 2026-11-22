@@ -718,7 +718,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
       />
 
       {showGuide && <GuideView onStart={() => setShowGuide(false)} />}
-      {showLibrary && <LibraryView history={historyItems} activeId={config.personaId} onApply={handleApplyLibrary} onRelease={handleReleasePersona} />}
+      {showLibrary && <LibraryView history={historyItems} activeId={config.personaId} onApply={handleApplyLibrary} onRelease={handleReleasePersona} persona={{ name: config.personaName, note: config.personaNote }} onOpenSettings={openSettings} />}
       {showGallery && <GalleryView items={historyItems} onRefresh={refreshHistory} onContinue={handleSelectHistoryItem} onCreate={() => setShowGallery(false)} onDelete={handleDeleteHistoryItem} onClearAll={handleClearAllHistory} />}
       {showSettings && <SettingsView
         keys={keys}

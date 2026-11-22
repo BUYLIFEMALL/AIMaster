@@ -4,6 +4,7 @@ import { ExternalLink, Shield } from "lucide-react";
 import { DEFAULT_IMAGE_TIER, IMAGE_MODELS, IMAGE_PROVIDERS, PROVIDER_NAME, currentImageTier, type ImageTier } from "@/lib/imageModels";
 import { KEY_INFO, KeyInput, type MaskedKeys, type SaveKey } from "./KeyInput";
 import { ConnectionsPanel } from "./ConnectionsPanel";
+import { TextKeyCard } from "./TextKeyCard";
 import { ScheduleSettings } from "./ScheduleSettings";
 
 // 🔑 API키등록·플랫폼연동 — 본문 화면(2026-11-23 주인님 「팝업 띄우지 말고」). 예전 ApiKeyModal을 대신한다.
@@ -80,6 +81,9 @@ export function SettingsView({ keys, onSaveKey, onBack, selectedModel, onSelectM
           ))}
         </div>
         <p className="text-[11px] text-sky-300">💡 MAI 2.7과 Grok 2.0(참고 사진 여러 장)은 fal 키를 넣으면 사용할 수 있습니다.</p>
+
+        <h2 className="pt-1 text-sm font-bold text-if-text">글 AI 키</h2>
+        <TextKeyCard />
 
         <ConnectionsPanel />
 

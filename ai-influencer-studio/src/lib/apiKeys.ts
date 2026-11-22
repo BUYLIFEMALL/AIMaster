@@ -33,6 +33,19 @@ export async function saveUserApiKey(userId: string, provider: ApiKeyProvider, a
   return { success: !error };
 }
 
+/** 프롬프트 만들기에 쓰는 회원 본인 Claude 키(공용 provider "anthropic"). 없으면 null */
+export async function getUserAnthropicApiKey(userId: string): Promise<string | null> {
+  const { data } = await createAdminClient().from("user_api_keys").select("api_key").eq("user_id", userId).eq("provider", "anthropic").maybeSingle();
+  return data?.api_key?.trim() || null;
+}
+
+export async function saveUserAnthropicApiKey(userId: string, apiKey: string): Promise<boolean> {
+  const { error } = await createAdminClient()
+    .from("user_api_keys")
+    .upsert({ user_id: userId, provider: "anthropic", api_key: apiKey, updated_at: new Date().toISOString() }, { onConflict: "user_id,provider" });
+  return !error;
+}
+
 /** 유튜브 토큰 갱신에 쓰는 회원 본인 Google 앱(공용 표). 없으면 null */
 export async function getUserGoogleApp(userId: string): Promise<{ clientId: string; clientSecret: string } | null> {
   const { data } = await createAdminClient()

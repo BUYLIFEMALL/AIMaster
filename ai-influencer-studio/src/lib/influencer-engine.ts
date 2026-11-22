@@ -123,7 +123,7 @@ export function buildInfluencerPrompt(config: InfluencerConfig): string {
 [Perspective]
 ${perspectiveBlock}
 [Subject] ${genderDetail}, ${ethnicityDetail}, ${ageDetail}, ${faceDetail}. Hair: ${hairDetail}. Expression: ${config.expression || "natural neutral expression"}. Pose: ${finalPose}.
-[Setting] ${config.placeImage ? "MATCH PROVIDED BACKGROUND" : config.location || "minimalist aesthetic background"}. Outfit: ${config.outfit || "stylish casual chic outfit"}.
+[Setting] ${config.placeImage ? "MATCH PROVIDED BACKGROUND" : config.location || (config.storyContext ? "the place described in SCENE NARRATIVE" : "minimalist aesthetic background")}. Outfit: ${config.outfit || (config.storyContext ? "an outfit matching SCENE NARRATIVE" : "stylish casual chic outfit")}.
 ${narrativeBlock}
 ${adBlock}${identity ? `\n${identity}` : ""}
 [Rules] ${MASTER_NEGATIVE_PROMPT}

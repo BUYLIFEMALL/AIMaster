@@ -8,12 +8,15 @@ import { loadHistoryImage } from "@/lib/historyImage";
 import { KIND_NAME, LIBRARY_KINDS, NAME_MAX, NOTE_MAX, type LibraryItem, type LibraryKind, type Look } from "@/lib/library/model";
 import { fileToReferenceDataUrl } from "@/lib/referenceImage";
 import type { HistoryItem } from "@/types/influencer";
+import { PromptHelper } from "./PromptHelper";
 
 type Props = {
   history: HistoryItem[];
   activeId?: string;
   onApply: (item: LibraryItem, image: string | null) => void;
   onRelease: () => void;
+  persona?: { name?: string; note?: string };
+  onOpenSettings: () => void;
 };
 type Draft = { id?: string; kind: LibraryKind; name: string; note: string; look: Look; /** 새 사진 / null = 빼기 / 없음 = 그대로 */ image?: string | null; preview?: string };
 
@@ -34,7 +37,7 @@ const NOTE_HINT: Record<LibraryKind, string> = {
 };
 const blank = (kind: LibraryKind): Draft => ({ kind, name: "", note: "", look: kind === "persona" ? { ethnicity: "kr" } : {} });
 
-export function LibraryView({ history, activeId, onApply, onRelease }: Props) {
+export function LibraryView({ history, activeId, onApply, onRelease, persona, onOpenSettings }: Props) {
   const [items, setItems] = useState<LibraryItem[] | null>(null);
   const [kind, setKind] = useState<LibraryKind>("persona");
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -184,6 +187,16 @@ export function LibraryView({ history, activeId, onApply, onRelease }: Props) {
             </div>
           </section>
         )}
+
+        {kind === "prompt" && (
+          <PromptHelper
+            persona={persona}
+            onOpenSettings={onOpenSettings}
+            onUse={(idea) => onApply({ id: "", kind: "prompt", look: {}, updatedAt: 0, ...idea }, null)}
+            onEdit={(idea) => edit({ ...blank("prompt"), ...idea })}
+          />
+        )}
+        {kind === "prompt" && shown.length > 0 && <h2 className="pt-2 text-sm font-bold text-if-text">내가 저장한 프롬프트</h2>}
 
         {!items && !error && <p className="text-xs text-if-muted">불러오고 있어요...</p>}
         {items && !shown.length && !draft && <p className="rounded-2xl border border-if-border bg-if-surface p-10 text-center text-xs text-if-muted">아직 등록한 {KIND_NAME[kind]}이(가) 없습니다.</p>}
