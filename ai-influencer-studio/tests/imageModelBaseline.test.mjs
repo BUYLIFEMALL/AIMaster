@@ -13,7 +13,7 @@ const SRC = new URL("../src/", import.meta.url).href;
 const stub = (code) => "data:text/javascript," + encodeURIComponent(code);
 const STUBS = {
   "@/lib/access": stub("export const checkProgramAccessApi = (...a) => globalThis.__img.checkAccess(...a);"),
-  "@/lib/apiKeys": stub("export const getUserGeminiApiKey = (...a) => globalThis.__img.getApiKey(...a); export const getUserOpenAIApiKey = (...a) => (globalThis.__img.getOpenAIKey ? globalThis.__img.getOpenAIKey(...a) : null);"),
+  "@/lib/apiKeys": stub("export const getUserHostedApiKey = () => null; export const getUserGeminiApiKey = (...a) => globalThis.__img.getApiKey(...a); export const getUserOpenAIApiKey = (...a) => (globalThis.__img.getOpenAIKey ? globalThis.__img.getOpenAIKey(...a) : null);"),
   "@/lib/supabase/admin": stub("export const createAdminClient = () => { throw new Error('관리자 클라이언트가 만들어지면 안 됨'); };"),
   "@google/genai": stub("export const Type = {}; export class GoogleGenAI { constructor() { throw new Error('글 생성은 이 시험 대상이 아님'); } }"),
 };
@@ -163,7 +163,7 @@ test("두 경로 모두 같은 생성 함수(generateInfluencerImage)와 같은 
     const s = lf(join(APP, f));
     assert.match(s, /import \{ generateInfluencerImage \} from "@\/lib\/gemini";/, f);
     // 2026-11-20 R3 3-A 뒤: 기존 경로는 고른 회사의 키(OpenAI면 OpenAI, 그 밖은 Gemini), 자산 번호 경로는 지금처럼 Gemini 키만
-    if (f.includes("generate-image")) assert.ok(s.includes('getApiKey: (userId, provider) => (provider === "openai" ? getUserOpenAIApiKey(userId) : getUserGeminiApiKey(userId)),'), f);
+    if (f.includes("generate-image")) assert.ok(s.includes('getApiKey: (userId, provider) => (provider === "openai" ? getUserOpenAIApiKey(userId) : provider === "replicate" || provider === "fal" ? getUserHostedApiKey(userId, provider) : getUserGeminiApiKey(userId)),'), f);
     else assert.match(s, /getApiKey: getUserGeminiApiKey,/, f);
     assert.match(s, /generate: \(apiKey, config\) => generateInfluencerImage\(apiKey, config as unknown as InfluencerConfig\),/, f);
   }

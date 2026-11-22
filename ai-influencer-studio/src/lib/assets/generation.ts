@@ -33,7 +33,7 @@ export const RESPONSE_TOO_LARGE_MESSAGE =
   "이미지는 생성됐지만 파일이 너무 커서 지금 화면으로 전달할 수 없습니다. 생성은 이미 진행됐으며, 사용량이 차감됐을 수 있습니다. 같은 설정으로 다시 생성하면 같은 일이 생길 수 있습니다.";
 
 import { handleGenerateImageRequest, JSON_BODY_MAX_BYTES, readJsonBodyLimited } from "../referenceImage";
-import { imageProviderOf } from "../imageModels";
+import { imageProviderOf, PROVIDER_NAME, type ImageProvider } from "../imageModels";
 import { decodeGeneratedDataUrl, precheckGenerated, saveGeneratedOriginal, type AssetStoreDeps, type SaveResult } from "./store";
 
 export type AccessResult = { allowed: true; user: { id: string } } | { allowed: false; error: string; status: number };
@@ -41,7 +41,7 @@ export type GenerateImagePostDeps = {
   mode: AssetsMode;
   checkAccess: () => Promise<AccessResult>;
   /** provider(2026-11-20 R3 3-A): 사전 검사가 정한 회사. 없으면 Gemini(예전 호출은 인자 하나 그대로) */
-  getApiKey: (userId: string, provider?: "gemini" | "openai") => Promise<string | null>;
+  getApiKey: (userId: string, provider?: ImageProvider) => Promise<string | null>;
   generate: (apiKey: string, config: Record<string, unknown>) => Promise<string>;
   /** shadow일 때만 불린다(off에서는 호출 0 → 관리자 클라이언트·저장소·RPC 생성 0) */
   getAssetDeps?: () => AssetStoreDeps;
@@ -51,7 +51,7 @@ export type GenerateImagePostDeps = {
    * (선택, 2026-11-20 R3 1단계) 권한 확인 뒤·키 조회 전에 요청 설정을 미리 본다. 거절하면 키 조회·모델 호출 없이 그 응답으로 끝낸다.
    * 본문은 사본(req.clone())을 같은 상한으로 읽는다 — 읽지 못하거나 모양이 다르면 미리 보기를 건너뛰고 기존 처리에 맡긴다(기존 오류 응답 그대로).
    */
-  precheckConfig?: (config: Record<string, unknown>) => { ok: true; provider?: "gemini" | "openai" } | { ok: false; status: number; body: Record<string, unknown> };
+  precheckConfig?: (config: Record<string, unknown>) => { ok: true; provider?: ImageProvider } | { ok: false; status: number; body: Record<string, unknown> };
 };
 export type HandlerResult = { status: number; body: Record<string, unknown> };
 
@@ -62,8 +62,9 @@ const PRECHECK_ABORTED_MESSAGE = "요청이 중간에 끊겼습니다. 화면을
 const KEY_PROVIDER_MISMATCH_MESSAGE = "이미지 모델 선택을 확인하지 못해 생성하지 않았습니다. 화면을 새로고침한 뒤 다시 시도해 주세요.";
 
 export const NEED_KEY_MESSAGE = "Google Gemini API 키가 등록되어 있지 않습니다. 우측 상단 'API 키 설정'에서 본인 키를 등록해주세요.";
-/** OpenAI 모델을 골랐는데 본인 OpenAI 키가 없을 때 — 이 앱의 키 창은 Gemini 전용이라 창을 열지 않고(needApiKey 없음) 등록 위치를 알려 준다 */
-export const NEED_OPENAI_KEY_MESSAGE = "OpenAI API 키가 등록되어 있지 않습니다. 메인 사이트 「API 키 설정」(https://www.buylife.xyz/api-settings)에서 본인 OpenAI 키를 등록하거나 Gemini 모델을 골라 주세요.";
+/** Gemini가 아닌 플랫폼을 골랐는데 그 본인 키가 없을 때 — 화면이 그 플랫폼의 키 창을 연다 */
+export const needKeyMessage = (provider: ImageProvider) =>
+  `${PROVIDER_NAME[provider]} API 키가 등록되어 있지 않습니다. 「API키등록·플랫폼연동」에서 본인 키를 등록하거나 다른 모델을 골라 주세요.`;
 const STORAGE_FULL_MESSAGE = "저장공간이 부족해 이미지를 생성하지 않았습니다. 저장공간을 정리하거나 용량을 늘린 뒤 다시 시도해 주세요.";
 const PRECHECK_UNAVAILABLE_MESSAGE = "저장공간을 확인하지 못해 이미지를 생성하지 않았습니다. 잠시 뒤 다시 시도해 주세요.";
 
@@ -103,7 +104,7 @@ export async function handleGenerateImagePost(req: Request, deps: GenerateImageP
   if (!auth.allowed) return { status: auth.status, body: { error: auth.error } };
   const userId = auth.user.id;
 
-  let provider: "gemini" | "openai" = "gemini";
+  let provider: ImageProvider = "gemini";
   if (deps.precheckConfig) {
     // 취소 신호를 넘겨 「상한 초과 때 취소를 기다리지 않는」 방식으로 읽는다 — 사본만 취소하면 원본이 남아 있어 취소가 끝나지 않는다(기다리면 멈춤).
     // Mac msg_d73efbf3e654(P2): 그 신호를 요청의 취소(req.signal)와 읽기 제한 시간에 이어, 본문이 끝없이 열려 있거나 요청이 끊겨도 기다리지 않게 한다.
@@ -135,8 +136,8 @@ export async function handleGenerateImagePost(req: Request, deps: GenerateImageP
   // Mac msg_3daea3d7aefc(P2): 키를 조회하는 사이에 요청이 끊겼으면 여기서 멈춘다(본문 읽기·생성 0). 원본 읽기와 생성 직전에도 같은 신호를 본다(아래 signal).
   if (req.signal.aborted) return { status: 400, body: { error: PRECHECK_ABORTED_MESSAGE, code: "BODY_INVALID" } };
   if (!apiKey) {
-    return provider === "openai"
-      ? { status: 400, body: { error: NEED_OPENAI_KEY_MESSAGE, code: "OPENAI_KEY_REQUIRED" } }
+    return provider !== "gemini"
+      ? { status: 400, body: { error: needKeyMessage(provider), code: `${provider.toUpperCase()}_KEY_REQUIRED`, needApiKey: true } }
       : { status: 400, body: { error: NEED_KEY_MESSAGE, needApiKey: true } };
   }
   const signal = req.signal;

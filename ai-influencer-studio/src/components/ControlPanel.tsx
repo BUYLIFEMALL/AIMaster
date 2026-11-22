@@ -45,7 +45,15 @@ import {
 import type { InfluencerConfig, TimelineScenario } from "@/types/influencer";
 import { IMAGE_READ_FAIL_MESSAGE, splitReadableImages } from "@/lib/imageFileCheck";
 import { fileToReferenceDataUrl } from "@/lib/referenceImage";
-import { IMAGE_MODELS, currentImageTier, imageSizesOf } from "@/lib/imageModels";
+import { IMAGE_MODELS, currentImageTier, imageSizesOf, type ImageProvider } from "@/lib/imageModels";
+import type { MaskedKeys } from "@/components/ApiKeyModal";
+
+const PROVIDER_HEADING: Record<ImageProvider, string> = {
+  gemini: "Google Gemini — 본인 Gemini 키",
+  openai: "OpenAI 직접 — 본인 OpenAI 키 · 사진 없이 첫 인물도 가능",
+  replicate: "Replicate — 본인 Replicate 키",
+  fal: "fal — 본인 fal 키",
+};
 
 interface ControlPanelProps {
   config: InfluencerConfig;
@@ -57,6 +65,8 @@ interface ControlPanelProps {
   onOpenHistory: () => void;
   historyCount: number;
   hasApiKey: boolean;
+  keys: MaskedKeys | null;
+  onOpenProviderKey: (provider: ImageProvider) => void;
 }
 
 export function ControlPanel({
@@ -69,6 +79,8 @@ export function ControlPanel({
   onOpenHistory,
   historyCount,
   hasApiKey,
+  keys,
+  onOpenProviderKey,
 }: ControlPanelProps) {
   // 일과 플래닝 상태
   const [routineInput, setRoutineInput] = useState("");
@@ -307,7 +319,7 @@ export function ControlPanel({
                 ? "text-slate-200 border-[#282e42] bg-[#1c202e] hover:bg-[#252b3d]"
                 : "text-rose-300 border-rose-500/50 bg-rose-500/20 hover:bg-rose-500/30 animate-pulse"
             }`}
-            title="Gemini API 키 및 설정"
+            title="API키등록·플랫폼연동"
           >
             <Settings className="w-4 h-4" />
           </button>
@@ -1077,7 +1089,7 @@ export function ControlPanel({
             })}
           </div>
 
-          {/* 이미지 모델 (2026-11-20, R3 1단계): 최고 품질(기본·지금까지 쓰던 모델) / 균형 / 가성비 — 모두 회원 본인 Gemini 키 */}
+          {/* 이미지 모델 (2026-11-20, R3 1단계): 최고 품질(기본·지금까지 쓰던 모델) / 균형 / 가성비 + 2026-11-23 OpenAI 직접·Replicate·fal — 고른 플랫폼의 회원 본인 키 */}
           <div className="space-y-1.5" role="radiogroup" aria-label="이미지 모델">
             <p className="text-[11px] font-bold text-slate-300">🎨 이미지 모델</p>
             {IMAGE_MODELS.map((m, i) => {
@@ -1086,7 +1098,19 @@ export function ControlPanel({
               return (
                 <div key={m.tier}>
                 {firstOfProvider && (
-                  <p className="text-[10px] font-bold text-slate-500 pt-1">{m.provider === "openai" ? "OpenAI — 본인 OpenAI 키·인물 기준 사진 필요" : "Google Gemini — 본인 Gemini 키"}</p>
+                  <div className="pt-1 pb-1 space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-bold text-slate-400">
+                      <span>{PROVIDER_HEADING[m.provider]}</span>
+                      {keys && (keys[m.provider] ? (
+                        <span className="text-emerald-400">키 등록됨</span>
+                      ) : (
+                        <button type="button" onClick={() => onOpenProviderKey(m.provider)} className="text-rose-300 underline cursor-pointer">키 넣기</button>
+                      ))}
+                    </div>
+                    {m.provider === "replicate" && (
+                      <p className="text-[10px] text-sky-300">💡 MAI 2.7과 Grok 2.0(참고 사진 여러 장)은 fal 키를 넣으면 아래 fal에서 사용할 수 있습니다.</p>
+                    )}
+                  </div>
                 )}
                 <button
                   type="button"

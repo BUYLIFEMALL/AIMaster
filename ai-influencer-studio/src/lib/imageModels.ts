@@ -6,11 +6,24 @@
 // 주인님 결정(2026-11-20): 기본은 최고 품질(지금까지 쓰던 Gemini 3 Pro Image) 유지. Gemini Lite는 Master 판정으로 이번에는 유지(비교 시험 뒤 재검토).
 // Master 판정(msg_fb385d6793d7): 모델을 고르지 않은 요청은 지금과 완전히 같게(3 Pro·화질 값 그대로).
 //   고른 요청은 서버 허용 목록과 모델별 규칙을 통과해야 하고, 통과하지 못하면 키 조회·모델 호출 없이 거절한다(조용히 바꾸지 않는다).
+// 2026-11-23(주인님 「Replicate와 fal 둘다 선택」·「GPT Image는 직접」): Replicate·fal 모델 추가, OpenAI는 사진이 없으면 생성 API.
+//   근거·명세: docs/HANDOFF_20261123_IMAGE_REALISM_MODELS.md. 실제 호출은 ./hostedImage.ts.
 // ★ 각 모델이 인물 참조 사진을 받아 같은 인물을 얼마나 지키는지는 아직 실제로 비교하지 않았다(R3 2단계 비교 예정).
 import { NANO_BANANA_MODEL_CONFIGS, type ImageSizeOption, type NanoBananaModelType } from "./nanoBananaModels";
 
-export type ImageProvider = "gemini" | "openai";
-export type ImageTier = "top" | "balanced" | "value" | "openai-26-sunburst" | "openai-25-sunburst" | "openai-25-flare";
+export const IMAGE_PROVIDERS = ["gemini", "openai", "replicate", "fal"] as const;
+export type ImageProvider = (typeof IMAGE_PROVIDERS)[number];
+export type HostedProvider = "replicate" | "fal";
+export type HostedFamily = "seedream" | "grok" | "mai";
+export const PROVIDER_NAME: Record<ImageProvider, string> = { gemini: "Gemini", openai: "OpenAI", replicate: "Replicate", fal: "fal" };
+/** 플랫폼·모델별 공식 상한(참고 사진 수·지시문 글자 수). 없는 조합은 그 플랫폼에서 제공하지 않는다 */
+export const HOSTED_LIMITS: Record<HostedProvider, Partial<Record<HostedFamily, { maxRefs: number; promptMax: number }>>> = {
+  replicate: { seedream: { maxRefs: 10, promptMax: 4000 }, grok: { maxRefs: 1, promptMax: 8000 } },
+  fal: { mai: { maxRefs: 5, promptMax: 32000 }, seedream: { maxRefs: 10, promptMax: 4000 }, grok: { maxRefs: 5, promptMax: 8000 } },
+};
+export type ImageTier =
+  | "top" | "balanced" | "value" | "openai-26-sunburst" | "openai-25-sunburst" | "openai-25-flare"
+  | "replicate-seedream-5-pro" | "replicate-grok-2" | "fal-mai-27" | "fal-seedream-5-pro" | "fal-grok-2";
 
 type GeminiOption = { tier: ImageTier; provider: "gemini"; nb: NanoBananaModelType; label: string; note: string };
 type OpenAIOption = {
@@ -21,16 +34,24 @@ type OpenAIOption = {
   customSize: boolean;
   label: string; note: string;
 };
-export type ImageModelOption = GeminiOption | OpenAIOption;
+type HostedOption = { tier: ImageTier; provider: HostedProvider; family: HostedFamily; maxRefs: number; label: string; note: string };
+export type ImageModelOption = GeminiOption | OpenAIOption | HostedOption;
+const hosted = (tier: ImageTier, provider: HostedProvider, family: HostedFamily, label: string, note: string): HostedOption =>
+  ({ tier, provider, family, maxRefs: HOSTED_LIMITS[provider][family]!.maxRefs, label: `${PROVIDER_NAME[provider]} · ${label}`, note });
 
-/** 서버 허용 목록이자 화면 순서: Gemini(최고 품질 기본 → 균형 → 가성비) → OpenAI */
+/** 서버 허용 목록이자 화면 순서: Gemini(기본) → OpenAI 직접 → Replicate → fal */
 export const IMAGE_MODELS: readonly ImageModelOption[] = [
-  { tier: "top", provider: "gemini", nb: "nanobanana-pro", label: "최고 품질 · Gemini 3 Pro Image", note: "지금까지 쓰던 모델 · 인물 묘사가 가장 정밀" },
+  { tier: "top", provider: "gemini", nb: "nanobanana-pro", label: "최고 품질 · Gemini 3 Pro Image", note: "지금까지 쓰던 기본 모델" },
   { tier: "balanced", provider: "gemini", nb: "nanobanana-2-2k", label: "균형 · Gemini Nano Banana 2.1", note: "비용이 최고 품질의 약 1/4(1K 기준)" },
   { tier: "value", provider: "gemini", nb: "nanobanana", label: "가성비 · Gemini 3.1 Flash-Lite Image", note: "가장 저렴 · 1K만 지원" },
   { tier: "openai-26-sunburst", provider: "openai", model: "gpt-image-2.6-sunburst", customSize: false, label: "OpenAI · GPT Image 2.6 Sunburst", note: "평가 사이트 생성 1위 · 세로는 2:3(1024x1536)으로 나옴" },
   { tier: "openai-25-sunburst", provider: "openai", model: "gpt-image-2.5-sunburst", customSize: true, label: "OpenAI · GPT Image 2.5 Sunburst", note: "평가 사이트 상위권 · 비율 그대로" },
   { tier: "openai-25-flare", provider: "openai", model: "gpt-image-2.5-flare", customSize: true, label: "OpenAI · GPT Image 2.5 Flare", note: "평가 사이트 상위권 · 비율 그대로" },
+  hosted("replicate-seedream-5-pro", "replicate", "seedream", "Seedream 5.0 Pro", "참고 사진 10장까지 · 약 200만 화소"),
+  hosted("replicate-grok-2", "replicate", "grok", "Grok Imagine 2.0", "참고 사진 1장 · 사진이 있으면 그 사진 비율로 나옴"),
+  hosted("fal-mai-27", "fal", "mai", "MAI Image 2.7", "실사 인물 상위권 · 참고 사진 5장까지 · 미리보기 모델"),
+  hosted("fal-seedream-5-pro", "fal", "seedream", "Seedream 5.0 Pro", "참고 사진 10장까지 · 9:16은 1080x1920"),
+  hosted("fal-grok-2", "fal", "grok", "Grok Imagine 2.0", "참고 사진 5장까지 · 비율 그대로"),
 ];
 
 /** 아무것도 고르지 않은 회원 = 지금까지와 같은 모델 */
@@ -39,8 +60,8 @@ export const DEFAULT_IMAGE_TIER: ImageTier = "top";
 /** 브라우저에 고른 값을 둘 때의 이름 */
 export const IMAGE_TIER_STORAGE_KEY = "aif_image_tier_v1";
 
-/** OpenAI 모델이 받는 화질 칸 — 이 앱의 화질 버튼(1K/2K/4K) 가운데 1K만 쓴다(크기는 아래 표로 정한다) */
-const OPENAI_SIZES: readonly ImageSizeOption[] = ["1K"];
+/** OpenAI·Replicate·fal 모델이 받는 화질 칸 — 이 앱의 화질 버튼(1K/2K/4K) 가운데 1K만 쓴다 */
+const FIXED_SIZES: readonly ImageSizeOption[] = ["1K"];
 /** OpenAI 편집 API 지시문 최대 길이(공식 문서 maxLength 32000) */
 export const OPENAI_PROMPT_MAX = 32000;
 /** OpenAI 화질 값 — 문서상 모든 GPT 이미지 모델이 받는 low/medium/high 가운데 high(인물 세부) */
@@ -85,7 +106,7 @@ export function imageProviderOf(tier: unknown): ImageProvider {
 /** 그 등급이 받는 화질(목록 밖이면 기본 등급의 것) */
 export function imageSizesOf(tier: unknown): readonly ImageSizeOption[] {
   const m = findTier(tier) ?? findTier(DEFAULT_IMAGE_TIER)!;
-  return m.provider === "gemini" ? NANO_BANANA_MODEL_CONFIGS[m.nb].sizes : OPENAI_SIZES;
+  return m.provider === "gemini" ? NANO_BANANA_MODEL_CONFIGS[m.nb].sizes : FIXED_SIZES;
 }
 
 /**
@@ -105,11 +126,12 @@ export function openAISizeFor(customSize: boolean, aspectRatio: unknown): string
 export const IMAGE_SELECTION_MESSAGE = {
   IMAGE_MODEL_INVALID: "이미지 모델 선택값이 올바르지 않습니다. 화면을 새로고침한 뒤 다시 골라 주세요.",
   IMAGE_QUALITY_UNSUPPORTED: "고른 이미지 모델은 이 화질을 지원하지 않습니다. 화질을 바꾸거나 다른 모델을 골라 주세요.",
-  IMAGE_REFERENCE_REQUIRED: "OpenAI 모델은 인물 기준 사진(또는 참고 사진)이 한 장 이상 있어야 합니다. 사진을 올리거나 Gemini 모델을 골라 주세요.",
-  IMAGE_ASPECT_UNSUPPORTED: "고른 OpenAI 모델은 이 화면 비율을 지원하지 않습니다. 1:1·9:16·3:4·16:9 가운데 고르거나 Gemini 모델을 골라 주세요.",
+  IMAGE_REFERENCE_TOO_MANY: "고른 모델이 받는 참고 사진 수를 넘었습니다.",
+  IMAGE_FORMAT_UNSUPPORTED: "Replicate·fal 모델은 HEIC 사진을 받지 않습니다. JPG·PNG·WebP 사진으로 올려 주세요.",
+  IMAGE_ASPECT_UNSUPPORTED: "고른 모델은 이 화면 비율을 지원하지 않습니다. 1:1·9:16·3:4·16:9 가운데 고르거나 Gemini 모델을 골라 주세요.",
 } as const;
 
-/** OpenAI 모델이 받는 화면 비율(이 앱의 비율 버튼 4개). 비우면 9:16. 그 밖의 값은 조용히 바꾸지 않고 거절한다(Mac msg_9e1598f15931) */
+/** OpenAI·Replicate·fal 모델이 받는 화면 비율(이 앱의 비율 버튼 4개). 비우면 9:16. 그 밖의 값은 조용히 바꾸지 않고 거절한다(Mac msg_9e1598f15931) */
 export const OPENAI_ASPECTS = ["1:1", "9:16", "3:4", "16:9"] as const;
 export type ImageSelectionCode = keyof typeof IMAGE_SELECTION_MESSAGE;
 
@@ -117,18 +139,20 @@ export type ImageSelectionCode = keyof typeof IMAGE_SELECTION_MESSAGE;
 const notSelected = (v: unknown) => v === undefined || v === null;
 const present = (v: unknown) => v !== undefined && v !== null && v !== "";
 
-/** 요청에 참고 사진이 한 장이라도 있는가(형식 검사는 referenceImage.ts가 따로 한다) */
-function hasReference(config: Record<string, unknown>): boolean {
-  if (present(config.personImage) || present(config.placeImage)) return true;
-  if (Array.isArray(config.productImages) && config.productImages.some(present)) return true;
-  return Boolean(config.feedback) && present(config.lastResultImage);
+/** 실제로 보내는 참고 사진들 — collectReferences와 같은 조건(형식 검사는 referenceImage.ts가 따로 한다) */
+function sentReferences(config: Record<string, unknown>): unknown[] {
+  return [
+    config.personImage, config.placeImage,
+    ...(config.isAdMode && Array.isArray(config.productImages) ? config.productImages : []),
+    ...(config.feedback ? [config.lastResultImage] : []),
+  ].filter(present);
 }
 
 /**
  * 요청 설정의 모델 선택 검사(키 조회·모델 호출 전에 쓴다).
  * - 고르지 않음: 통과(지금과 같은 동작)
  * - 고름: 등급이 허용 목록에 있어야 하고, 화질은 비었거나(→1K) 그 모델이 받는 값이어야 한다.
- *   OpenAI 모델은 편집 API라 참고 사진이 한 장 이상 있어야 한다(문서: images 최소 1장).
+ *   OpenAI·Replicate·fal은 비율 4개만. Replicate·fal은 모델별 사진 수·형식도 본다.
  */
 export function checkImageSelection(config: Record<string, unknown>): { ok: true; provider: ImageProvider } | { ok: false; code: ImageSelectionCode; message: string } {
   if (notSelected(config.imageModel)) return { ok: true, provider: "gemini" };
@@ -140,13 +164,20 @@ export function checkImageSelection(config: Record<string, unknown>): { ok: true
       return { ok: false, code: "IMAGE_QUALITY_UNSUPPORTED", message: IMAGE_SELECTION_MESSAGE.IMAGE_QUALITY_UNSUPPORTED };
     }
   }
-  if (m.provider === "openai") {
+  if (m.provider !== "gemini") {
     const ar = config.aspectRatio;
     if (!(ar === undefined || ar === null || ar === "") && !(typeof ar === "string" && (OPENAI_ASPECTS as readonly string[]).includes(ar))) {
       return { ok: false, code: "IMAGE_ASPECT_UNSUPPORTED", message: IMAGE_SELECTION_MESSAGE.IMAGE_ASPECT_UNSUPPORTED };
     }
-    if (!hasReference(config)) {
-      return { ok: false, code: "IMAGE_REFERENCE_REQUIRED", message: IMAGE_SELECTION_MESSAGE.IMAGE_REFERENCE_REQUIRED };
+  }
+  if (m.provider === "replicate" || m.provider === "fal") {
+    const refs = sentReferences(config);
+    if (refs.length > m.maxRefs) {
+      const more = m.provider === "replicate" && m.family === "grok" ? " fal 키를 넣고 fal의 Grok을 고르면 5장까지 쓸 수 있습니다." : " 사진을 줄이거나 다른 모델을 골라 주세요.";
+      return { ok: false, code: "IMAGE_REFERENCE_TOO_MANY", message: `${IMAGE_SELECTION_MESSAGE.IMAGE_REFERENCE_TOO_MANY} 이 모델은 ${m.maxRefs}장까지입니다.${more}` };
+    }
+    if (refs.some((r) => typeof r === "string" && /^data:image\/hei[cf]/.test(r))) {
+      return { ok: false, code: "IMAGE_FORMAT_UNSUPPORTED", message: IMAGE_SELECTION_MESSAGE.IMAGE_FORMAT_UNSUPPORTED };
     }
   }
   return { ok: true, provider: m.provider };
@@ -154,7 +185,8 @@ export function checkImageSelection(config: Record<string, unknown>): { ok: true
 
 export type ResolvedImageSelection =
   | { provider: "gemini"; modelName: string; imageSize: string }
-  | { provider: "openai"; modelName: string; size: string; quality: string };
+  | { provider: "openai"; modelName: string; size: string; quality: string }
+  | { provider: HostedProvider; family: HostedFamily; aspectRatio: string };
 
 /**
  * 실제로 보낼 모델·크기. 검사를 통과한 설정에만 쓴다(통과하지 못한 설정이면 던진다 — 호출 전 마지막 방어).
@@ -166,6 +198,9 @@ export function resolveImageSelection(config: Record<string, unknown>): Resolved
   const m = notSelected(config.imageModel) ? findTier(DEFAULT_IMAGE_TIER)! : findTier(config.imageModel)!;
   if (m.provider === "openai") {
     return { provider: "openai", modelName: m.model, size: openAISizeFor(m.customSize, config.aspectRatio), quality: OPENAI_QUALITY };
+  }
+  if (m.provider !== "gemini") {
+    return { provider: m.provider, family: m.family, aspectRatio: typeof config.aspectRatio === "string" && config.aspectRatio ? config.aspectRatio : "9:16" };
   }
   const q = typeof config.quality === "string" && config.quality ? config.quality : "1K";
   return { provider: "gemini", modelName: NANO_BANANA_MODEL_CONFIGS[m.nb].modelName, imageSize: q };

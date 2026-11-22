@@ -1,7 +1,9 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export type ApiKeyProvider = "gemini";
+import type { HostedProvider, ImageProvider } from "./imageModels";
+
+export type ApiKeyProvider = ImageProvider;
 
 /**
  * 로그인한 회원 본인이 user_api_keys 테이블에 등록한 본인 Gemini API 키를 가져온다.
@@ -22,31 +24,13 @@ export async function getUserGeminiApiKey(userId: string): Promise<string | null
 }
 
 /**
- * 회원 본인의 Gemini API 키를 저장하거나 업데이트한다.
+ * 회원 본인의 이미지 플랫폼 키를 공용 표(user_api_keys)에 저장한다 — 다른 프로그램도 같은 키를 쓴다.
  */
-export async function saveUserGeminiApiKey(userId: string, apiKey: string): Promise<{ success: boolean; error?: string }> {
-  const adminClient = createAdminClient();
-  const cleaned = apiKey.trim();
-  if (!cleaned) {
-    return { success: false, error: "API 키를 입력해주세요." };
-  }
-
-  const { error } = await adminClient
+export async function saveUserApiKey(userId: string, provider: ApiKeyProvider, apiKey: string): Promise<{ success: boolean }> {
+  const { error } = await createAdminClient()
     .from("user_api_keys")
-    .upsert(
-      {
-        user_id: userId,
-        provider: "gemini",
-        api_key: cleaned,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id,provider" }
-    );
-
-  if (error) {
-    return { success: false, error: error.message };
-  }
-  return { success: true };
+    .upsert({ user_id: userId, provider, api_key: apiKey, updated_at: new Date().toISOString() }, { onConflict: "user_id,provider" });
+  return { success: !error };
 }
 
 /**
@@ -69,6 +53,21 @@ export async function getUserOpenAIApiKey(userId: string): Promise<string | null
     .select("api_key")
     .eq("user_id", userId)
     .eq("provider", "openai")
+    .maybeSingle();
+
+  return data?.api_key?.trim() || null;
+}
+
+/**
+ * 회원 본인이 user_api_keys에 등록한 Replicate·fal 키(2026-11-23). 다른 프로그램에서 넣은 키를 그대로 쓴다.
+ * 다른 회원·운영자 키로 대신하지 않는다. 없으면 null.
+ */
+export async function getUserHostedApiKey(userId: string, provider: HostedProvider): Promise<string | null> {
+  const { data } = await createAdminClient()
+    .from("user_api_keys")
+    .select("api_key")
+    .eq("user_id", userId)
+    .eq("provider", provider)
     .maybeSingle();
 
   return data?.api_key?.trim() || null;

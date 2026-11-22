@@ -10,7 +10,7 @@ const SRC = new URL("../src/", import.meta.url).href;
 const stub = (code) => "data:text/javascript," + encodeURIComponent(code);
 const STUBS = {
   "@/lib/access": stub("export const checkProgramAccessApi = (...a) => globalThis.__sel.checkAccess(...a);"),
-  "@/lib/apiKeys": stub("export const getUserGeminiApiKey = (...a) => globalThis.__sel.getApiKey(...a); export const getUserOpenAIApiKey = (...a) => (globalThis.__sel.getOpenAIKey ? globalThis.__sel.getOpenAIKey(...a) : null);"),
+  "@/lib/apiKeys": stub("export const getUserHostedApiKey = () => null; export const getUserGeminiApiKey = (...a) => globalThis.__sel.getApiKey(...a); export const getUserOpenAIApiKey = (...a) => (globalThis.__sel.getOpenAIKey ? globalThis.__sel.getOpenAIKey(...a) : null);"),
   "@/lib/supabase/admin": stub("export const createAdminClient = () => { throw new Error('관리자 클라이언트가 만들어지면 안 됨'); };"),
   "@google/genai": stub("export const Type = {}; export class GoogleGenAI { constructor() { throw new Error('글 생성은 대상 아님'); } }"),
 };
@@ -48,11 +48,11 @@ const post = (body) => GenRoute.POST(new Request("http://local/api/generate-imag
 const MODEL = { top: "gemini-3-pro-image", balanced: "gemini-nano-banana-2.1", value: "gemini-3.1-flash-lite-image" };
 
 // ── 순수 규칙 ──
-test("목록: 세 등급, 기본은 최고 품질(3 Pro), 실제 모델 이름은 공용 사본과 같다", () => {
-  assert.deepEqual(M.IMAGE_MODELS.map((m) => m.tier), ["top", "balanced", "value", "openai-26-sunburst", "openai-25-sunburst", "openai-25-flare"]);
+test("목록: Gemini 세 등급 + OpenAI·Replicate·fal, 기본은 최고 품질(3 Pro), 실제 모델 이름은 공용 사본과 같다", () => {
+  assert.deepEqual(M.IMAGE_MODELS.map((m) => m.tier), ["top", "balanced", "value", "openai-26-sunburst", "openai-25-sunburst", "openai-25-flare", "replicate-seedream-5-pro", "replicate-grok-2", "fal-mai-27", "fal-seedream-5-pro", "fal-grok-2"]);
   assert.equal(M.DEFAULT_IMAGE_TIER, "top");
   for (const m of M.IMAGE_MODELS.filter((x) => x.provider === "gemini")) assert.equal(NB.NANO_BANANA_MODEL_CONFIGS[m.nb].modelName, MODEL[m.tier], m.tier);
-  for (const m of M.IMAGE_MODELS) { assert.match(m.label, m.provider === "gemini" ? /^(최고 품질|균형|가성비) · Gemini / : /^OpenAI · GPT Image /); assert.doesNotMatch(m.label + m.note, /\$|달러/); }
+  for (const m of M.IMAGE_MODELS) { assert.match(m.label, { gemini: /^(최고 품질|균형|가성비) · Gemini /, openai: /^OpenAI · GPT Image /, replicate: /^Replicate · /, fal: /^fal · / }[m.provider]); assert.doesNotMatch(m.label + m.note, /\$|달러/); }
 });
 
 test("검사: 고르지 않음(칸 없음·null)은 화질과 상관없이 통과 — 지금 동작 보존", () => {

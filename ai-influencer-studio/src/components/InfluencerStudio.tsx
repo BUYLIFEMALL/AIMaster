@@ -4,13 +4,13 @@ import { useState, useEffect, useRef } from "react";
 import { Sidebar } from "@/components/Sidebar";
 import { ControlPanel } from "@/components/ControlPanel";
 import { ImageDisplay } from "@/components/ImageDisplay";
-import { ApiKeyModal } from "@/components/ApiKeyModal";
+import { ApiKeyModal, type MaskedKeys } from "@/components/ApiKeyModal";
 import { GuideView } from "@/components/GuideView";
 import { HistoryDrawer } from "@/components/HistoryDrawer";
 import type { InfluencerConfig, GenerationResult, HistoryItem } from "@/types/influencer";
 import { assetSaveNotice } from "@/lib/assets/saveNotice";
 import { CAPTION_REQUEST_FAILED, readCaptionResponse } from "@/lib/captionNotice";
-import { imageSizesOf, loadImageTier, saveImageTier } from "@/lib/imageModels";
+import { imageProviderOf, imageSizesOf, loadImageTier, saveImageTier, type ImageProvider } from "@/lib/imageModels";
 import { originalForHistory } from "@/lib/historyImage";
 import { readGenerateResponse } from "@/lib/assets/generateResponse";
 import { collectReferences, fitReferencesForSend, prepareLastResultForRefine, referenceErrorMessage } from "@/lib/referenceImage";
@@ -109,8 +109,13 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
   // 📖 매뉴얼은 팝업 대신 화면 안에서 보여 준다(2026-10-17 디자인 리뉴얼). 입력 패널은 숨기기만 해서 입력값이 유지된다.
   const [showGuide, setShowGuide] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-  const [hasApiKey, setHasApiKey] = useState(false);
-  const [maskedKey, setMaskedKey] = useState<string | null>(null);
+  // 플랫폼별 가린 키(2026-11-23). null = 아직 모름 — 그때는 화면에서 막지 않고 서버가 판정한다
+  const [keys, setKeys] = useState<MaskedKeys | null>(null);
+  const [keyProvider, setKeyProvider] = useState<ImageProvider>("gemini");
+  const openKeyModal = (provider: ImageProvider = "gemini") => {
+    setKeyProvider(provider);
+    setIsApiKeyModalOpen(true);
+  };
 
   // 활성 스텝 (사이드바 1~5 연동)
   const [activeStep, setActiveStep] = useState(1);
@@ -232,25 +237,23 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
     try {
       const res = await fetch("/api/user-key");
       const data = await res.json();
-      setHasApiKey(data.hasKey || false);
-      setMaskedKey(data.maskedKey || null);
+      setKeys(data.keys ?? null);
     } catch (err) {
       console.error("API 키 상태 확인 실패:", err);
     }
   };
 
   // API 키 저장 핸들러
-  const handleSaveApiKey = async (newKey: string): Promise<boolean> => {
+  const handleSaveApiKey = async (provider: ImageProvider, newKey: string): Promise<boolean> => {
     try {
       const res = await fetch("/api/user-key", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ apiKey: newKey }),
+        body: JSON.stringify({ provider, apiKey: newKey }),
       });
       const data = await res.json();
       if (data.success) {
-        setHasApiKey(true);
-        setMaskedKey(data.maskedKey);
+        setKeys((prev) => ({ gemini: null, openai: null, replicate: null, fal: null, ...prev, [provider]: data.maskedKey }));
         return true;
       }
       return false;
@@ -312,8 +315,9 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
 
   // 이미지 & 캡션 생성 실행 함수
   const handleGenerate = async (refinementFeedback?: string) => {
-    if (!hasApiKey) {
-      setIsApiKeyModalOpen(true);
+    const imageProvider = imageProviderOf(config.imageModel);
+    if (keys && !keys[imageProvider]) {
+      openKeyModal(imageProvider);
       return;
     }
 
@@ -399,7 +403,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
       if (!stillMine()) return;   // 떠났거나 바뀐 작업 — 결과를 화면에 적용하지 않고 캡션·히스토리 요청도 보내지 않는다
       if (outcome.kind !== "image") {
         if (outcome.kind === "error" && outcome.needApiKey) {
-          setIsApiKeyModalOpen(true);
+          openKeyModal(imageProvider);
         }
         throw new Error(outcome.message);
       }
@@ -490,7 +494,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
       return;
     }
     if (done.kind === "failed") {
-      if (done.needApiKey) setIsApiKeyModalOpen(true);
+      if (done.needApiKey) openKeyModal();
       // 생성은 됐지만 이미지를 받지 못한 경우(번호가 있으면) [다시 불러오기]만 보여 준다 — 스스로 조회하지 않는다
       setResult((prev) => ({ ...prev, loading: false, error: done.message, assetId: done.assetId, needsReload: done.needsReload, reloadMessage: null }));
       alert(done.message);
@@ -586,7 +590,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
           setShowGuide(false);
           setActiveStep(step);
         }}
-        onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
+        onOpenApiKeyModal={() => openKeyModal()}
         onOpenHelpModal={() => setShowGuide(true)}
         onOpenHistory={() => setIsHistoryOpen(true)}
         guideActive={showGuide}
@@ -601,11 +605,13 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
           setConfig={assetFlow ? setConfigGuarded : setConfig}
           onGenerate={() => handleGenerate()}
           isLoading={result.loading}
-          onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
+          onOpenApiKeyModal={() => openKeyModal()}
+          onOpenProviderKey={openKeyModal}
+          keys={keys}
           onOpenHelpModal={() => setShowGuide(true)}
           onOpenHistory={() => setIsHistoryOpen(true)}
           historyCount={historyItems.length}
-          hasApiKey={hasApiKey}
+          hasApiKey={!keys || Object.values(keys).some(Boolean)}
         />
 
         {/* 3. 우측 뷰어 & 캡션 스튜디오 */}
@@ -615,7 +621,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
           onRegenerateCaption={handleRegenerateCaption}
           isGeneratingCaption={isGeneratingCaption}
           history={historyItems}
-          onOpenSettings={() => setIsApiKeyModalOpen(true)}
+          onOpenSettings={() => openKeyModal()}
           routineScheduleEnabled={routineScheduleEnabled}
           onReloadAsset={assetFlow ? handleReloadAsset : undefined}
           isReloadingAsset={isReloadingAsset}
@@ -624,9 +630,11 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
 
       {/* 모달 컴포넌트들 */}
       <ApiKeyModal
+        key={`${isApiKeyModalOpen}-${keyProvider}`}
         isOpen={isApiKeyModalOpen}
         onClose={() => setIsApiKeyModalOpen(false)}
-        maskedKey={maskedKey}
+        initialProvider={keyProvider}
+        keys={keys}
         onSaveKey={handleSaveApiKey}
       />
       <HistoryDrawer

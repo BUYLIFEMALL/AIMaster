@@ -9,7 +9,7 @@ const SRC = new URL("../src/", import.meta.url).href;
 const stub = (code) => "data:text/javascript," + encodeURIComponent(code);
 const STUBS = {
   "@/lib/access": stub("export const checkProgramAccessApi = (...a) => globalThis.__oai.checkAccess(...a);"),
-  "@/lib/apiKeys": stub("export const getUserGeminiApiKey = (...a) => globalThis.__oai.geminiKey(...a); export const getUserOpenAIApiKey = (...a) => globalThis.__oai.openaiKey(...a);"),
+  "@/lib/apiKeys": stub("export const getUserHostedApiKey = () => null; export const getUserGeminiApiKey = (...a) => globalThis.__oai.geminiKey(...a); export const getUserOpenAIApiKey = (...a) => globalThis.__oai.openaiKey(...a);"),
   "@/lib/supabase/admin": stub("export const createAdminClient = () => { throw new Error('관리자 클라이언트가 만들어지면 안 됨'); };"),
   "@google/genai": stub("export const Type = {}; export class GoogleGenAI { constructor() { throw new Error('글 생성은 대상 아님'); } }"),
 };
@@ -70,9 +70,16 @@ test("호출: 공식 문서 모양 그대로 — 편집 주소·Bearer 회원 �
   assert.deepEqual(c.body, { model: "gpt-image-2.5-sunburst", prompt: "portrait", images: [{ image_url: PERSON }, { image_url: PERSON }], size: "864x1536", quality: "high", n: 1 });
 });
 
-test("호출 전 거절: 키 없음·사진 0장·17장·지시문 32000자 초과 → 호출 0", async () => {
+test("사진 없음: 생성 API로 한 번 — images 칸 없음", async () => {
+  const w = world();
+  await O.generateOpenAIImage({ apiKey: OKEY, model: "gpt-image-2.5-sunburst", prompt: "portrait", images: [], size: "864x1536", quality: "high", fetchImpl: fakeFetch(w, okResponse) });
+  assert.equal(w.n.fetch, 1); assert.equal(w.calls[0].url, "https://api.openai.com/v1/images/generations");
+  assert.deepEqual(w.calls[0].body, { model: "gpt-image-2.5-sunburst", prompt: "portrait", size: "864x1536", quality: "high", n: 1 });
+});
+
+test("호출 전 거절: 키 없음·사진 17장·지시문 32000자 초과 → 호출 0", async () => {
   for (const [req, code] of [
-    [{ apiKey: "  " }, "INVALID_KEY"], [{ images: [] }, "BAD_REQUEST"], [{ images: Array(17).fill(PERSON) }, "BAD_REQUEST"], [{ prompt: "x".repeat(32001) }, "BAD_REQUEST"], [{ prompt: "" }, "BAD_REQUEST"],
+    [{ apiKey: "  " }, "INVALID_KEY"], [{ images: Array(17).fill(PERSON) }, "BAD_REQUEST"], [{ prompt: "x".repeat(32001) }, "BAD_REQUEST"], [{ prompt: "" }, "BAD_REQUEST"],
   ]) {
     const w = world();
     await assert.rejects(O.generateOpenAIImage({ apiKey: OKEY, model: "gpt-image-2.6-sunburst", prompt: "p", images: [PERSON], size: "1024x1536", quality: "high", ...req, fetchImpl: fakeFetch(w, okResponse) }), (e) => e.code === code);
@@ -120,11 +127,9 @@ test("모델 목록: OpenAI 3개의 실제 API 모델 ID는 공식 편집 API �
   assert.equal(M.DEFAULT_IMAGE_TIER, "top");
 });
 
-test("선택 검사: OpenAI는 참고 사진이 1장 이상 있어야 하고, 화질은 1K(또는 비움)만", () => {
+test("선택 검사: OpenAI는 사진이 없어도(첫 인물)·있어도 통과, 화질은 1K(또는 비움)만", () => {
   const t = "openai-25-sunburst";
-  assert.equal(M.checkImageSelection({ imageModel: t }).code, "IMAGE_REFERENCE_REQUIRED");
-  assert.equal(M.checkImageSelection({ imageModel: t, personImage: "" }).code, "IMAGE_REFERENCE_REQUIRED");
-  assert.equal(M.checkImageSelection({ imageModel: t, lastResultImage: PERSON }).code, "IMAGE_REFERENCE_REQUIRED", "직전 결과는 보정(feedback)일 때만 참고 사진");
+  for (const none of [{}, { personImage: "" }, { lastResultImage: PERSON }]) assert.deepEqual(M.checkImageSelection({ imageModel: t, ...none }), { ok: true, provider: "openai" });
   for (const ref of [{ personImage: PERSON }, { placeImage: PERSON }, { productImages: [PERSON] }, { feedback: "더 밝게", lastResultImage: PERSON }])
     assert.deepEqual(M.checkImageSelection({ imageModel: t, ...ref }), { ok: true, provider: "openai" }, JSON.stringify(Object.keys(ref)));
   assert.equal(M.checkImageSelection({ imageModel: t, personImage: PERSON, quality: "2K" }).code, "IMAGE_QUALITY_UNSUPPORTED");
@@ -153,19 +158,19 @@ test("라우트: OpenAI 선택 → 본인 OpenAI 키 1번(Gemini 키 0)·편집 
   assert.ok(typeof w.calls[0].body.prompt === "string" && w.calls[0].body.prompt.length > 0);
 });
 
-test("라우트: OpenAI 키가 없으면 400 OPENAI_KEY_REQUIRED(Gemini 키 창을 여는 needApiKey 없음) — 다른 키로 대신하지 않고 호출 0", async () => {
+test("라우트: OpenAI 키가 없으면 400 OPENAI_KEY_REQUIRED(OpenAI 키 창을 여는 needApiKey) — 다른 키로 대신하지 않고 호출 0", async () => {
   const w = world({ okey: null });
   const r = await withFetch(fakeFetch(w, okResponse), () => post({ imageModel: "openai-26-sunburst", personImage: PERSON }));
   const j = await r.json();
-  assert.equal(r.status, 400); assert.equal(j.code, "OPENAI_KEY_REQUIRED"); assert.equal(j.needApiKey, undefined); assert.match(j.error, /OpenAI API 키/);
+  assert.equal(r.status, 400); assert.equal(j.code, "OPENAI_KEY_REQUIRED"); assert.equal(j.needApiKey, true); assert.match(j.error, /OpenAI API 키/);
   assert.equal(w.n.okey, 1); assert.equal(w.n.gkey, 0); assert.equal(w.n.fetch, 0); assert.equal(w.n.gemini, 0);
 });
 
-test("라우트: 참고 사진 없이 OpenAI → 400 IMAGE_REFERENCE_REQUIRED, 키 조회 0·호출 0", async () => {
+test("라우트: 참고 사진 없이 OpenAI → 생성 API 1번, 본인 OpenAI 키만", async () => {
   const w = world();
   const r = await withFetch(fakeFetch(w, okResponse), () => post({ imageModel: "openai-25-flare" }));
-  assert.equal(r.status, 400); assert.equal((await r.json()).code, "IMAGE_REFERENCE_REQUIRED");
-  assert.deepEqual([w.n.okey, w.n.gkey, w.n.fetch], [0, 0, 0]);
+  assert.equal(r.status, 200); assert.equal(w.calls[0].url, "https://api.openai.com/v1/images/generations"); assert.equal("images" in w.calls[0].body, false);
+  assert.deepEqual([w.n.okey, w.n.gkey, w.n.fetch], [1, 0, 1]);
 });
 
 test("라우트: OpenAI 오류·시간 초과 → 고정 안내(키·원문 없음), 호출 1번(과금 재시도 0)", async () => {
@@ -203,7 +208,7 @@ test("비율 검사: OpenAI는 1:1·9:16·3:4·16:9만 — 비우면(칸 없음�
     for (const ar of ["5:7", "21:9", "9:20", "2:3", "9:16 ", "9-16", "1:1:1", 3, [], {}, true, ["9:16"]])
       assert.equal(M.checkImageSelection({ imageModel: tier, personImage: PERSON, aspectRatio: ar }).code, "IMAGE_ASPECT_UNSUPPORTED", `${tier} ${JSON.stringify(ar)}`);
   }
-  // 비율 검사가 참고 사진 검사보다 먼저 — 둘 다 틀리면 비율 오류
+  // 사진이 없어도 비율은 검사한다
   assert.equal(M.checkImageSelection({ imageModel: "openai-25-flare", aspectRatio: "5:7" }).code, "IMAGE_ASPECT_UNSUPPORTED");
 });
 

@@ -6,6 +6,7 @@ import { generateGeminiImage } from "./geminiImage";
 import { buildReferenceParts, collectReferences, referenceErrorMessage } from "./referenceImage";
 import { resolveImageSelection } from "./imageModels";
 import { generateOpenAIImage, OpenAIImageError } from "./openaiImage";
+import { generateHostedImage, HostedImageError } from "./hostedImage";
 import {
   LIGHTINGS,
   CAMERA_MODES,
@@ -107,6 +108,18 @@ export async function generateInfluencerImage(
     } catch (err: any) {
       console.error("OpenAI Image Generation Error:", err?.code ?? "");
       throw err instanceof OpenAIImageError ? err : new Error("이미지 생성 실패");
+    }
+  }
+
+  // 2026-11-23: Replicate·fal — 같은 사진·같은 지시문. 키는 부르는 쪽이 넘긴 그 플랫폼의 회원 본인 키
+  if (selection.provider !== "gemini") {
+    const images = refs.items.map((i) => `data:${i.image.mime};base64,${i.image.base64}`);
+    try {
+      const image = await generateHostedImage({ apiKey, provider: selection.provider, family: selection.family, prompt: finalPrompt, images, aspectRatio: selection.aspectRatio, timeoutMs: 240_000 });
+      return `data:${image.mimeType};base64,${image.base64}`;
+    } catch (err: any) {
+      console.error("Hosted Image Generation Error:", selection.provider, err?.code ?? "");
+      throw err instanceof HostedImageError ? err : new Error("이미지 생성 실패");
     }
   }
 

@@ -80,10 +80,31 @@ const FEATURES = [
 const PREP = [
   {
     icon: "🔑",
-    title: "Gemini API 키 (꼭 필요)",
-    desc: "왼쪽 「API키등록·플랫폼연동」을 눌러 본인 Gemini 키를 붙여 넣고 저장해요. 화보·캡션·일과 기획이 모두 이 키로 만들어져요.",
+    title: "Gemini API 키 (캡션·일과 기획에 필요)",
+    desc: "왼쪽 「API키등록·플랫폼연동」을 눌러 본인 Gemini 키를 붙여 넣고 저장해요. 기본 화보·캡션·일과 기획이 이 키로 만들어져요.",
     href: "https://www.buylife.xyz/guides/f442cd37-f1e0-42a7-a3de-f9a9acf47cc4",
     linkLabel: "📖 Gemini 키 발급 방법",
+  },
+  {
+    icon: "🤖",
+    title: "OpenAI API 키 (GPT Image를 쓸 때)",
+    desc: "GPT Image는 중간 플랫폼 없이 본인 OpenAI 키로 직접 만들어요. 사진 없이 첫 인물을 만들 수도, 기준 사진으로 같은 인물을 이어 만들 수도 있어요.",
+    href: "https://www.buylife.xyz/guides/1c5c24e2-15d4-49b8-b907-0ac6843dee3a",
+    linkLabel: "📖 OpenAI 키 발급 방법",
+  },
+  {
+    icon: "🔁",
+    title: "Replicate API 키 (Seedream·Grok을 쓸 때)",
+    desc: "Seedream 5.0 Pro는 참고 사진 10장, Grok 2.0은 1장까지 쓸 수 있어요. Grok은 사진을 넣으면 그 사진의 비율로 나와요.",
+    href: "https://www.buylife.xyz/guides/78a00b16-eef5-42be-810b-80c513d57ab4",
+    linkLabel: "📖 Replicate 키 발급 방법",
+  },
+  {
+    icon: "⚡",
+    title: "fal API 키 (MAI·Grok 여러 장을 쓸 때)",
+    desc: "fal 키를 넣으면 MAI 2.7과 Grok 2.0(참고 사진 5장까지)을 쓸 수 있어요. Seedream 5.0 Pro도 fal로 고를 수 있어요.",
+    href: "https://www.buylife.xyz/guides/f5f46fea-6eb4-4886-a006-e89c486cc2f8",
+    linkLabel: "📖 fal 키 발급 방법",
   },
   {
     icon: "📸",
@@ -104,7 +125,7 @@ const PREP = [
 const FAQ = [
   {
     q: "비용은 얼마나 드나요?",
-    a: "화보와 캡션은 회원님 본인 Gemini API 키로 만들어 Google에 요금이 청구됩니다. 운영자 키로 대신 만들지 않아요. 키는 왼쪽 「API키등록·플랫폼연동」에서 등록합니다.",
+    a: "화보는 고른 모델의 플랫폼(Google·OpenAI·Replicate·fal)에, 캡션은 Google에 회원님 본인 키로 요금이 청구됩니다. 운영자 키로 대신 만들지 않아요. 키는 왼쪽 「API키등록·플랫폼연동」에서 등록합니다.",
   },
   {
     q: "만든 화보는 어디에 저장되나요?",
@@ -142,7 +163,7 @@ export function GuideView({ onStart }: { onStart: () => void }) {
           <h1 className="mt-3 text-2xl font-extrabold text-if-text">
             5단계로 만드는 <span className="if-gradient-text">AI 인플루언서 화보</span>
           </h1>
-          <p className="mt-2 text-sm text-if-muted">본인 Gemini 키만 등록하면 화보를 만들 수 있고, 인스타그램 계정을 연결하면 게시·예약까지 이어서 할 수 있어요.</p>
+          <p className="mt-2 text-sm text-if-muted">본인 Gemini 키만 등록해도 화보를 만들 수 있고(다른 모델은 그 플랫폼의 본인 키), 인스타그램 계정을 연결하면 게시·예약까지 이어서 할 수 있어요.</p>
           <button
             type="button"
             onClick={onStart}
@@ -230,7 +251,7 @@ export function GuideView({ onStart }: { onStart: () => void }) {
           <div className="rounded-xl border border-if-warn/40 bg-if-warn/10 p-4">
             <p className="text-sm font-bold text-if-warn">⚠️ 꼭 알아 두세요</p>
             <ul className="mt-2 list-inside list-disc space-y-1 text-xs leading-relaxed text-if-text">
-              <li>Gemini 키는 회원님 <b>본인 것</b>만 사용해요(운영자 키 대신 사용 없음).</li>
+              <li>모든 API 키는 회원님 <b>본인 것</b>만 사용해요(운영자 키 대신 사용 없음).</li>
               <li>「이미지 생성」, 캡션 「다시 작성」, 일과 기획을 누를 때마다 본인 키로 요금이 나가요.</li>
               <li>「지금 게시」와 예약은 본인 인스타그램에 <b>공개</b>로 올라가요. 확인 칸에 체크하기 전에 사진과 캡션을 한 번 더 보세요.</li>
               <li>다른 사람의 얼굴·상표는 허락 없이 쓰지 마세요.</li>

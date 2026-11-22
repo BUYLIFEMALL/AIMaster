@@ -3,23 +3,39 @@
 import { useState } from "react";
 import { X, Key, Shield, ExternalLink, Check, AlertCircle } from "lucide-react";
 import { ScheduleSettings } from "./ScheduleSettings";
+import { IMAGE_PROVIDERS, PROVIDER_NAME, type ImageProvider } from "@/lib/imageModels";
+
+export type MaskedKeys = Record<ImageProvider, string | null>;
+
+const KEY_INFO: Record<ImageProvider, { use: string; placeholder: string; guide: string; console: string }> = {
+  gemini: { use: "Gemini 화보 · 캡션 · 일과 기획", placeholder: "AIzaSy...", guide: "f442cd37-f1e0-42a7-a3de-f9a9acf47cc4", console: "https://aistudio.google.com/app/apikey" },
+  openai: { use: "GPT Image 직접 생성", placeholder: "sk-...", guide: "1c5c24e2-15d4-49b8-b907-0ac6843dee3a", console: "https://platform.openai.com/api-keys" },
+  replicate: { use: "Seedream 5.0 Pro · Grok 2.0(사진 1장)", placeholder: "r8_...", guide: "78a00b16-eef5-42be-810b-80c513d57ab4", console: "https://replicate.com/account/api-tokens" },
+  fal: { use: "MAI 2.7 · Grok 2.0(사진 5장) · Seedream 5.0 Pro", placeholder: "fal 키", guide: "f5f46fea-6eb4-4886-a006-e89c486cc2f8", console: "https://fal.ai/dashboard/keys" },
+};
 
 interface ApiKeyModalProps {
   isOpen: boolean;
   onClose: () => void;
-  maskedKey?: string | null;
-  onSaveKey: (key: string) => Promise<boolean>;
+  /** 처음 보여 줄 플랫폼 */
+  initialProvider: ImageProvider;
+  keys: MaskedKeys | null;
+  onSaveKey: (provider: ImageProvider, key: string) => Promise<boolean>;
 }
 
 export function ApiKeyModal({
   isOpen,
   onClose,
-  maskedKey,
+  initialProvider,
+  keys,
   onSaveKey,
 }: ApiKeyModalProps) {
+  const [provider, setProvider] = useState<ImageProvider>(initialProvider);
   const [inputKey, setInputKey] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const info = KEY_INFO[provider];
+  const maskedKey = keys?.[provider];
 
   if (!isOpen) return null;
 
@@ -33,16 +49,13 @@ export function ApiKeyModal({
     setIsSaving(true);
     setMessage(null);
 
-    const success = await onSaveKey(inputKey.trim());
+    const success = await onSaveKey(provider, inputKey.trim());
     setIsSaving(false);
 
     if (success) {
-      setMessage({ type: "success", text: "Gemini API 키가 성공적으로 저장되었습니다." });
+      // 여러 곳의 키를 이어서 넣을 수 있게 창은 닫지 않는다
+      setMessage({ type: "success", text: `${PROVIDER_NAME[provider]} API 키를 저장했습니다.` });
       setInputKey("");
-      setTimeout(() => {
-        onClose();
-        setMessage(null);
-      }, 1200);
     } else {
       setMessage({ type: "error", text: "키 저장 중 오류가 발생했습니다. 다시 시도해주세요." });
     }
@@ -59,7 +72,7 @@ export function ApiKeyModal({
             </div>
             <div>
               <h3 className="font-bold text-if-text text-sm md:text-base">
-                Google Gemini API 키 설정
+                API키등록·플랫폼연동
               </h3>
               <p className="text-[11px] text-if-muted">회원 본인 키 직접 등록 및 연동</p>
             </div>
@@ -85,6 +98,36 @@ export function ApiKeyModal({
             </p>
           </div>
 
+          {/* 플랫폼 선택 */}
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="API 키 플랫폼">
+            {IMAGE_PROVIDERS.map((p) => (
+              <button
+                key={p}
+                type="button"
+                role="radio"
+                aria-checked={p === provider}
+                disabled={isSaving}
+                onClick={() => {
+                  setProvider(p);
+                  setInputKey("");
+                  setMessage(null);
+                }}
+                className={`px-3 py-2 rounded-lg border text-xs font-bold flex items-center justify-between cursor-pointer ${
+                  p === provider ? "border-pink-500 bg-pink-500/10 text-pink-300" : "border-if-border bg-if-raised text-if-muted"
+                }`}
+              >
+                <span>{PROVIDER_NAME[p]}</span>
+                {keys && <span className={keys[p] ? "text-emerald-400" : "text-if-muted"}>{keys[p] ? "등록됨" : "없음"}</span>}
+              </button>
+            ))}
+          </div>
+          <p className="text-[11px] text-if-muted leading-relaxed">
+            {PROVIDER_NAME[provider]}: {info.use}. 다른 프로그램에서 넣은 키를 그대로 쓰고, 여기서 바꾸면 다른 프로그램에도 바뀐 키가 쓰입니다.
+          </p>
+          {provider !== "fal" && (
+            <p className="text-[11px] text-sky-300">💡 MAI 2.7과 Grok 2.0(참고 사진 여러 장)은 fal 키를 넣으면 사용할 수 있습니다.</p>
+          )}
+
           {/* 현재 등록 상태 */}
           {maskedKey && (
             <div className="p-3 rounded-lg bg-if-raised border border-if-border flex items-center justify-between text-xs">
@@ -96,11 +139,11 @@ export function ApiKeyModal({
           {/* 키 입력창 */}
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-if-text">
-              새로운 Gemini API 키 입력
+              새로운 {PROVIDER_NAME[provider]} API 키 입력
             </label>
             <input
               type="password"
-              placeholder="AIzaSy..."
+              placeholder={info.placeholder}
               value={inputKey}
               onChange={(e) => setInputKey(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-if-border text-if-text text-xs focus:outline-hidden focus:ring-2 focus:ring-pink-500/20 focus:border-pink-500 transition-all font-mono"
@@ -129,7 +172,7 @@ export function ApiKeyModal({
           <div className="pt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-if-muted">
             <span>아직 키가 없으신가요?</span>
             <a
-              href="https://www.buylife.xyz/guides/f442cd37-f1e0-42a7-a3de-f9a9acf47cc4"
+              href={`https://www.buylife.xyz/guides/${info.guide}`}
               target="_blank"
               rel="noopener noreferrer"
               className="text-pink-400 font-semibold hover:underline inline-flex items-center gap-1"
@@ -137,12 +180,12 @@ export function ApiKeyModal({
               📖 발급 방법
             </a>
             <a
-              href="https://aistudio.google.com/app/apikey"
+              href={info.console}
               target="_blank"
               rel="noopener noreferrer"
               className="text-pink-400 font-semibold hover:underline inline-flex items-center gap-1"
             >
-              Google AI Studio 무료 발급
+              {provider === "gemini" ? "Google AI Studio 무료 발급" : `${PROVIDER_NAME[provider]} 키 발급 화면`}
               <ExternalLink className="w-3 h-3" />
             </a>
           </div>
