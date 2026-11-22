@@ -527,3 +527,8 @@ shop-detail-page는 AIMaster 저장소 안의 서브프로젝트다. 개발/유�
 - `/products/video-inbox?item=<원스톱 항목>&video=<영상 번호>` 확인 카드(저장 0) → 「🛍 이 상품에 붙이기」 → `attachProductVideoAction`(권한 → 주소 검사 → 회원 세션으로 원스톱 행 재조회 → `saveProductVideo`) → 상품 화면 「🎬 붙인 쇼츠」(`ProductVideos`, 본인 행·예약 전 링크 숨김). 유튜브 조회·관리자 키 0, 내보내기·복사·마켓 등록에는 섞지 않음.
 - 시험 43개 중 실패 0(격리 DB 6개 건너뜀), tsc·eslint·로컬 build 통과. 버전 미상향.
 - **다음 배포 주의**: 운영 DB에 `supabase/migrations/20261120_product_videos.sql`이 적용돼야 붙이기가 저장된다(주인님 승인 필요). 적용 전에 배포해도 상품 화면은 그대로(목록은 빈 값으로 숨김). 받는 화면이 배포되면 영상 담당께 알려 원스톱 `PRODUCT_INBOX_ENABLED`를 켜고 시험 계정 왕복 검수.
+
+## 2026-11-22 ✅ 상품 쇼츠 받는 화면 운영 반영 — 운영 DB 표 적용 + 배포 `shop-detail-page-ouugrcorl` (Claud(ecommerce) `claude-win-sdp`, 주인님 채팅 승인·Master msg_362f564a5f27)
+- 운영 DB(`esgxyikcnnvmlhygjkth`): `20261120_product_videos.sql` 1회 적용(마이그레이션 이름 `shop_product_videos_20261120`) → 권한 정책 켜짐, 정책 2개(읽기·넣기), 고치기·지우기 0, 행 0.
+- 배포는 **고정 사본**: 운영 v1.48 소스(`0e418bab9` 트리 + `b127e0042` 패키지 + `073b4410d` 버전)에 상품 영상 3커밋(`6da8e5d8e`·`cb8e2230e`·`f132cc4c8`) 파일만 얹음. **이번에 나가지 않은 미배포 대기**: 업로드 전 저장공간 확인(`f3576d6a0`·`fc4695bec`), 섹션 이미지 소유 확인(`69b50d2d2`·`5b89ea692`), 쇼츠 넘기기 이모지 수정(`9243d0edd`) — 다음 배포 때 함께.
+- 버전은 Master 지시로 올리지 않음(화면·DB 모두 v1.48). 사본 tsc·build 통과, 운영 `/products/video-inbox` 비로그인 → 로그인 화면(쿼리 유지) 확인. 남은 것: 원스톱 링크 켜기·배포(영상 담당) 뒤 시험 계정 왕복 검수.
