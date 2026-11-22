@@ -785,3 +785,4 @@ B2B-M3-R4-1-UI CC-B2B-BACK-01: 주인님 「진행해」(2026-11-22). mall-build
 B2B-M3-R4-2-UI CC-B2B-BACK-01: 새 mall-builder/src/app/s/[store]/supplier/products/proposals/page.tsx·actions.ts, supplier/products/page.tsx 링크, src/lib/proposalDecide.ts·tests/proposalDecide.test.mjs, PLAN 21-7. DB·Lab·빌드 0.
 ECOM-DETAIL-UPLOAD-QUOTA-REST CC-ECOM-01: 자체 착수 msg_b60eb915838e. shop-detail-page/lib/actions/images.ts(precheckMemberUploadAction 1개)·lib/uploadImageClient.ts(uploadImageDirect·uploadSpecDocument 호출 한 줄씩)·tests/customImageQuota.test.mjs·docs/IMPROVEMENTS.md 한 줄. 공용 사본·DB·빌드·배포·push 0. 2026-11-22 시작.
 ECOM-DETAIL-UPLOAD-QUOTA-REST CC-ECOM-01 해제: fc4695bec (시험 37 중 실패 0·건너뜀 6, tsc·eslint 0).
+B2B-AUTO-PROGRESS-0109 CC-B2B-BACK-01: 착수 통보 msg_4a3e61f54130. 새 mall-builder/supabase/migrations/0109_auto_progress_real_transition.sql·새 scripts/check-0109-local.mjs·docs/IMPROVEMENTS.md 상태 1줄. Lab·운영 0.
