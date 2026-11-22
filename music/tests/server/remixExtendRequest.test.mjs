@@ -52,7 +52,7 @@ test("remixSync 실제 입력 모양으로도 같은 요청(보컬·혼성·반�
     { source_title: null, style_description: null, vocal_gender: "혼성", suno_model: "V6", instrumental: false, lang: "영어" },
     { source_title: "원곡", style_description: "x", vocal_gender: null, suno_model: "V5_5", instrumental: true, lang: "한국어" },
   ]) {
-    const input = buildRemixExtendInput(remix, plan);
+    const input = buildRemixExtendInput(remix, plan, "[Bridge]\n새 구간");
     assert.equal((await adapterRequest(input)).init.body, (await sharedRequest(input)).init.body);
   }
 });

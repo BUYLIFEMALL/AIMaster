@@ -30,15 +30,6 @@ export interface RemixForExtend {
   lang: string;
 }
 
-/** lib/remixSync.ts buildExtendContinuationPrompt와 같은 문구(시험이 소스 문구를 대조) */
-export function buildExtendContinuationPrompt(lang: string, vocalGender: string | null): string {
-  const base = `Continue this remix naturally into a new section that fits the same style and mood as before, written in ${lang}.`;
-  if (vocalGender === "혼성") {
-    return `${base} Keep alternating between male and female vocals as a duet.`;
-  }
-  return base;
-}
-
 function toSunoVocalGender(gender: string | null): "m" | "f" | undefined {
   if (gender === "남성") return "m";
   if (gender === "여성") return "f";
@@ -59,15 +50,15 @@ export interface ExtendInput {
   model?: string;
 }
 
-/** 지금 maybeAutoExtendRemix가 넘기는 값과 같게(원곡 task·제외 스타일은 지금도 안 보냄) */
-export function buildRemixExtendInput(remix: RemixForExtend, plan: ExtendPlan): ExtendInput {
+/** 원곡 task·제외 스타일은 보내지 않는다. lyrics = 이어 부를 새 구간 가사(v1.63, prepareExtendLyrics) — 지시문을 넣지 않는다 */
+export function buildRemixExtendInput(remix: RemixForExtend, plan: ExtendPlan, lyrics?: string): ExtendInput {
   return {
     audioId: plan.audioId,
     continueAt: plan.continueAt,
     title: `${remix.source_title ?? "리믹스"} Remix`,
     styleDescription: remix.style_description ?? "",
     instrumental: remix.instrumental,
-    prompt: remix.instrumental ? undefined : buildExtendContinuationPrompt(remix.lang, remix.vocal_gender),
+    prompt: remix.instrumental ? undefined : lyrics,
     vocalGender: toSunoVocalGender(remix.vocal_gender),
     model: remix.suno_model,
   };

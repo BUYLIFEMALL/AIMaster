@@ -214,8 +214,11 @@ export function RemixForm({
           <div className="space-y-4 rounded-xl border border-[#272738] bg-[#1a1926] p-4">
             <div>
               <label className="block text-xs font-bold text-zinc-300 mb-1.5">
-                가사 (선택 — 비워두면 원곡 가사를 자연스럽게 계승)
+                가사 (선택)
               </label>
+              <p className="mb-1.5 text-[11px] text-zinc-400 leading-snug">
+                비워두면 내 곡의 원곡 가사를 그대로 부릅니다(매시업은 첫 번째 곡). 올린 파일이거나 언어가 다르면 본인 OpenAI 키로 새 가사를 만듭니다.
+              </p>
               <textarea
                 name="lyrics"
                 rows={5}

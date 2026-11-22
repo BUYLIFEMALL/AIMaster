@@ -2,8 +2,7 @@
 // 공용 requestSunoExtend 본문과의 대조는 tests/server/remixExtendRequest.test.mjs(server-only 조건)에서 한다.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { requestRemixExtend, buildExtendBody, buildRemixExtendInput, buildExtendContinuationPrompt, EXTEND_REJECT_CODES } from "../lib/remixExtendRequest.ts";
+import { requestRemixExtend, buildExtendBody, buildRemixExtendInput, EXTEND_REJECT_CODES } from "../lib/remixExtendRequest.ts";
 import { normalizeExtendResponse, runRemixSaveFlow } from "../lib/remixSaveFlow.ts";
 import { isAcquirable, CasRejectedError, acquire, insertingValue } from "../lib/remixSaveLock.ts";
 import { memoryRemixRow } from "./helpers/remixDoubles.mjs";
@@ -115,41 +114,28 @@ test("로그·원문 없음 — 어떤 경우에도 console 출력 0, 결과에 
   const orig = { log: console.log, error: console.error, warn: console.warn, info: console.info };
   for (const k of Object.keys(orig)) console[k] = (...a) => seen.push(a);
   try {
-    const body = buildExtendBody(buildRemixExtendInput({ source_title: "곡", style_description: "pop", vocal_gender: "여성", suno_model: "V6", instrumental: false, lang: "한국어" }, { audioId: "A1", continueAt: 10 }));
+    const body = buildExtendBody(buildRemixExtendInput({ source_title: "곡", style_description: "pop", vocal_gender: "여성", suno_model: "V6", instrumental: false, lang: "한국어" }, { audioId: "A1", continueAt: 10 }, "secret-lyrics"));
     const results = [];
     for (const res of [{ status: 200, body: { code: 200, data: { taskId: "T1" }, msg: "secret-msg" } }, { status: 401, body: { msg: "secret-msg" } }, { status: 500, body: { msg: "secret-msg" } }, { throw: "secret-msg" }, { status: 200, badJson: true }]) {
       results.push((await call(res, { body })).out);
     }
     const text = JSON.stringify(results);
-    for (const bad of [KEY, "secret-msg", "Continue this remix", "Bearer"]) assert.ok(!text.includes(bad), bad);
+    for (const bad of [KEY, "secret-msg", "secret-lyrics", "Bearer"]) assert.ok(!text.includes(bad), bad);
   } finally {
     Object.assign(console, orig);
   }
   assert.equal(seen.length, 0);
 });
 
-test("인자 — 지금 maybeAutoExtendRemix와 같은 값(보컬·반주·혼성·제목 없음)", () => {
+test("인자 — 새 구간 가사·제목·성별(v1.63)", () => {
   const plan = { audioId: "A1", continueAt: 117 };
   const base = { source_title: "원곡", style_description: "lofi", vocal_gender: "여성", suno_model: "V6", instrumental: false, lang: "한국어" };
-  assert.deepEqual(buildRemixExtendInput(base, plan), { audioId: "A1", continueAt: 117, title: "원곡 Remix", styleDescription: "lofi", instrumental: false, prompt: buildExtendContinuationPrompt("한국어", "여성"), vocalGender: "f", model: "V6" });
-  const inst = buildRemixExtendInput({ ...base, instrumental: true, vocal_gender: null }, plan);
+  assert.deepEqual(buildRemixExtendInput(base, plan, "새 구간"), { audioId: "A1", continueAt: 117, title: "원곡 Remix", styleDescription: "lofi", instrumental: false, prompt: "새 구간", vocalGender: "f", model: "V6" });
+  const inst = buildRemixExtendInput({ ...base, instrumental: true, vocal_gender: null }, plan, "새 구간");
   assert.deepEqual([inst.prompt, inst.vocalGender], [undefined, undefined]);
-  const duet = buildRemixExtendInput({ ...base, vocal_gender: "혼성" }, plan);
-  assert.match(duet.prompt, /duet\.$/);
-  assert.equal(duet.vocalGender, undefined);
+  assert.equal(buildRemixExtendInput({ ...base, vocal_gender: "혼성" }, plan, "새 구간").vocalGender, undefined);
   const noTitle = buildRemixExtendInput({ ...base, source_title: null, style_description: null }, plan);
   assert.deepEqual([noTitle.title, noTitle.styleDescription], ["리믹스 Remix", ""]);
-});
-
-test("인자 — remixSync.ts 원문과 같은 연장 지시문·제목·필드 구성", () => {
-  const src = readFileSync(new URL("../lib/remixSync.ts", import.meta.url), "utf8");
-  assert.ok(src.includes("const base = `Continue this remix naturally into a new section that fits the same style and mood as before, written in ${lang}.`;"));
-  assert.ok(src.includes("return `${base} Keep alternating between male and female vocals as a duet.`;"));
-  assert.ok(src.includes('title: `${remix.source_title ?? "리믹스"} Remix`,'));
-  assert.ok(src.includes('styleDescription: remix.style_description ?? "",'));
-  assert.ok(src.includes("prompt: remix.instrumental ? undefined : buildExtendContinuationPrompt(remix.lang, remix.vocal_gender),"));
-  assert.ok(src.includes("vocalGender: toSunoVocalGender(remix.vocal_gender),"));
-  assert.ok(src.includes("model: remix.suno_model,"));
 });
 
 test("저장 흐름 연결(모의) — 어댑터 결과가 흐름에서 거절 → 완료 1 / 불확실·시간 초과 → 표시 유지 / 성공 → 넘기기, fetch 1번", { timeout: 5000 }, async () => {

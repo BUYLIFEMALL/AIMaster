@@ -58,17 +58,8 @@ function runCase(id) {
 }
 const LONE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
-test("지시문 후보가 실제 요청 코드 문구와 같다(remix.ts·remixSync.ts) — 문구가 바뀌면 이 시험이 먼저 깨진다", () => {
-  const actions = readFileSync(new URL("../lib/actions/remix.ts", import.meta.url), "utf8");
-  const sync = readFileSync(new URL("../lib/remixSync.ts", import.meta.url), "utf8");
-  for (const piece of [
-    "Sing this song in ${lang}, in the new style described above, keeping the same emotional theme and story as the original.",
-    " Alternate between male and female vocals across different sections (verses and chorus), like a duet.",
-  ]) assert.ok(actions.includes(piece), "remix.ts 지시문 문구");
-  for (const piece of [
-    "Continue this remix naturally into a new section that fits the same style and mood as before, written in ${lang}.",
-    " Keep alternating between male and female vocals as a duet.",
-  ]) assert.ok(sync.includes(piece), "remixSync.ts 연장 지시문 문구");
+test("지시문 후보 — v1.62까지 보냈던 문구(저장된 옛 곡 판정용이라 그대로 둔다)", () => {
+  assert.ok(remixInstructionCandidates("한국어", null).includes("Continue this remix naturally into a new section that fits the same style and mood as before, written in 한국어."));
   const [solo] = remixInstructionCandidates("한국어", "여성");
   assert.equal(solo, fx.defaults.instructionSolo);
   assert.ok(remixInstructionCandidates("한국어", "혼성").includes(fx.defaults.instructionDuet));

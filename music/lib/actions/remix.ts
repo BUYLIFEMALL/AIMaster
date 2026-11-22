@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { requireProgramAccess, logProgramUsage } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { resolveApiKey } from "@/lib/apiKeys";
-import { generateRemixStyle } from "@/lib/ai/musicPrompts";
+import { generateLyrics, generateRemixStyle } from "@/lib/ai/musicPrompts";
+import { planRemixLyrics, styleWithDuet, type RemixSourceSong } from "@/lib/remixLyricsSource";
 import {
   requestSunoRemix,
   requestSunoRemixMode,
@@ -26,32 +27,8 @@ export interface CreateRemixState {
 const MAX_REMIX_COUNT = 10;
 const MAX_SOURCE_FILE_BYTES = 50 * 1024 * 1024; // 50MB — Suno가 받는 원곡 업로드 크기 여유
 
-// docs.sunoapi.org 확인 결과, /generate/upload-cover는 customMode:true + instrumental:false일 때
-// prompt가 필수 필드다(비워두면 요청 자체가 거부될 수 있음). 가사를 안 넣은 보컬 리믹스에서도
-// 요청이 막히지 않도록, 가사가 없으면 "원곡의 감정/스토리를 유지하며 새 스타일로 불러달라"는
-// 일반적인 지시문으로 대체한다. 처음엔 언어를 명시하지 않아서 보컬이 영어로 나오는 경향이
-// 있었다(2026-08-17, 사용자 피드백) — 이제 사용자가 고른 언어(lang)를 지시문에 명시하고,
-// "혼성"(듀엣)을 골랐으면 남녀가 번갈아 부르라는 지시도 함께 넣는다(style_description에도
-// generateRemixStyle()이 이미 넣어주지만, 가사/prompt 레벨에서도 한 번 더 보강한다 — 곡 기획
-// 흐름의 buildVocalCompositionNote()와 같은 이유).
-function buildDefaultRemixPrompt(lang: string, vocalGender: VocalGender | null): string {
-  const base = `Sing this song in ${lang}, in the new style described above, keeping the same emotional theme and story as the original.`;
-  if (vocalGender === "혼성") {
-    return `${base} Alternate between male and female vocals across different sections (verses and chorus), like a duet.`;
-  }
-  return base;
-}
-
-/** 사용자가 직접 가사를 입력했으면 그대로 쓰되, "혼성"이면 듀엣 지시를 짧게 덧붙인다. */
-function buildRemixPrompt(userLyrics: string | null, lang: string, vocalGender: VocalGender | null): string {
-  if (userLyrics) {
-    if (vocalGender === "혼성") {
-      return `${userLyrics}\n\n[Sing as a male and female duet, alternating vocals between sections.]`;
-    }
-    return userLyrics;
-  }
-  return buildDefaultRemixPrompt(lang, vocalGender);
-}
+// v1.63(2026-11-23): 리믹스 계열의 prompt·lyrics는 그대로 불리는 「가사」다(매시업 실측·공식 문서).
+// 가사가 비면 지시문이 아니라 원곡 저장 가사 또는 새로 쓴 가사를 보낸다 — 판단은 lib/remixLyricsSource.ts.
 
 // Suno "duration" 파라미터(V5_5+customMode에서만 적용, 10~360초)를 안 넣으면 원곡이 3분짜리여도
 // 결과가 33초로 아주 짧게 나오는 문제를 실사용 테스트로 발견했다(2026-08-17, lib/ai/suno.ts 주석
@@ -228,7 +205,17 @@ export async function createRemixAction(formData: FormData): Promise<CreateRemix
     second = { id: resolved.id, audioUrl: resolved.audioUrl };
   }
 
+  // 가사를 비웠을 때만 원곡(내 곡·MR) 가사를 찾는다. 매시업은 첫 번째 곡.
+  let sourceSong: RemixSourceSong | null = null;
+  if (!lyrics && !instrumental && mode !== "add_instrumental") {
+    const found = await loadSourceSong(supabase, user.id, sourceRowId);
+    if ("error" in found) return { error: found.error };
+    sourceSong = found.song;
+  }
+  const lyricsPlan = planRemixLyrics({ mode, instrumental, memberLyrics: lyrics, lang, source: sourceSong });
+
   try {
+    let songLyrics: string | null = lyricsPlan.kind === "lyrics" ? lyricsPlan.lyrics : null;
     const usedStyles: string[] = [];
 
     for (let i = 0; i < clampedCount; i++) {
@@ -242,6 +229,15 @@ export async function createRemixAction(formData: FormData): Promise<CreateRemix
         openaiKey,
       );
       usedStyles.push(styleResult.styleDescription);
+      const style = styleWithDuet(styleResult.styleDescription, instrumental || mode === "add_instrumental" ? null : vocalGender);
+      // 새 작사는 한 번만(세트로 여러 개 만들어도 같은 가사). 실패하면 Suno를 부르기 전에 멈춘다.
+      if (lyricsPlan.kind === "generate" && !songLyrics) {
+        songLyrics = await generateLyrics(
+          { title: resolvedSourceTitle ?? "리믹스", description: desiredFeel, lang, styleDescription: style, vocalGender },
+          openaiKey,
+        );
+        if (!songLyrics.trim()) return { error: "가사를 만들지 못했습니다. 가사를 직접 넣거나 잠시 후 다시 시도해주세요." };
+      }
 
       const { data: remix, error: insertError } = await supabase
         .from("music_track_remixes")
@@ -251,8 +247,8 @@ export async function createRemixAction(formData: FormData): Promise<CreateRemix
           source_audio_url: sourceAudioUrl,
           source_title: resolvedSourceTitle,
           desired_feel: desiredFeel,
-          lyrics: instrumental || mode === "add_instrumental" ? null : lyrics,
-          style_description: styleResult.styleDescription,
+          lyrics: songLyrics, // 실제로 Suno에 보낸 가사(자동 연장·가사 영상이 쓴다)
+          style_description: style,
           style_weight: styleWeight,
           weirdness_constraint: weirdnessConstraint,
           audio_weight: audioWeight,
@@ -282,8 +278,8 @@ export async function createRemixAction(formData: FormData): Promise<CreateRemix
             {
               uploadUrl: sunoFetchUrl,
               title: `${resolvedSourceTitle ?? "리믹스"} Remix`,
-              styleDescription: styleResult.styleDescription,
-              prompt: instrumental ? undefined : buildRemixPrompt(lyrics, lang, vocalGender),
+              styleDescription: style,
+              prompt: songLyrics ?? undefined,
               instrumental,
               styleWeight: styleWeight ?? undefined,
               weirdnessConstraint: weirdnessConstraint ?? undefined,
@@ -301,9 +297,8 @@ export async function createRemixAction(formData: FormData): Promise<CreateRemix
               mode,
               uploadUrls,
               title: `${resolvedSourceTitle ?? "리믹스"} ${REMIX_TITLE_SUFFIX[mode]}`,
-              style: styleResult.styleDescription,
-              lyrics: mode === "add_instrumental" ? undefined : (lyrics ?? undefined),
-              prompt: mode === "add_instrumental" ? undefined : buildDefaultRemixPrompt(lang, vocalGender),
+              style,
+              lyrics: songLyrics ?? undefined,
               styleWeight: styleWeight ?? undefined,
               weirdnessConstraint: weirdnessConstraint ?? undefined,
               audioWeight: audioWeight ?? undefined,
@@ -383,6 +378,39 @@ async function sourceFromVariant(
     .single();
   if (error || !newSource) return { error: error?.message ?? "리믹스 원본 생성에 실패했습니다." };
   return { id: newSource.id, audioUrl: variant.audio_url, title, durationSeconds: variant.duration_seconds };
+}
+
+/** 리믹스 원곡 묶음이 내 곡(또는 그 곡의 MR)이면 그 곡의 저장 가사·언어. 올린 파일이면 null. */
+async function loadSourceSong(
+  supabase: ServerSupabase,
+  userId: string,
+  sourceRowId: string,
+): Promise<{ song: RemixSourceSong | null } | { error: string }> {
+  const failed = { error: "원곡 가사를 불러오지 못했습니다. 가사를 직접 넣거나 잠시 후 다시 시도해주세요." };
+  const { data: source, error: sourceError } = await supabase
+    .from("music_remix_sources")
+    .select("track_id")
+    .eq("id", sourceRowId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (sourceError) return failed;
+  if (!source?.track_id) return { song: null };
+  const { data: track, error: trackError } = await supabase
+    .from("music_tracks")
+    .select("mode, prompt_text, planning_id")
+    .eq("id", source.track_id)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (trackError) return failed;
+  if (!track) return { song: null };
+  const { data: planning, error: planningError } = await supabase
+    .from("music_plannings")
+    .select("lang")
+    .eq("id", track.planning_id)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (planningError) return failed;
+  return { song: { mode: track.mode, lyrics: track.prompt_text, lang: planning?.lang ?? null } };
 }
 
 function clamp01(value: FormDataEntryValue | null): number | null {
