@@ -1,5 +1,7 @@
 # AI 인플루언서 자동화 — AI 에이전트 인수인계 문서 (AGENTS.md)
 
+> **이미지 모델 작업 전 필독(2026-11-23 주인님 지시)**: [실사 인물 이미지 모델 레퍼런스](../docs/HANDOFF_20261123_IMAGE_REALISM_MODELS.md) · [적용 플랜과 진행 상태](docs/PLAN_20261123_REALISM_MODELS.md)
+
 ## 현재 상태 요약 (2026-11-13 전체 점검)
 - 버전: 코드 `v1.25`(`src/lib/version.ts`) · 운영 주소: https://ai-influencer.buylife.xyz · slug `ai-influencer-studio`. **운영 DB `programs.version`은 `v1.24`**(부모 세션 확인값)로 코드와 다릅니다. v1.25는 커밋 `53cf1273d`(2026-11-13, 세션 `agy-win-inf-v1`, 보그 에디토리얼 디자인 개편 + 저장공간 위젯 + `signOut({ scope: "local" })` + 서버 `User-Agent` 전달)이고, 이 문서 머리말과 `docs/IMPROVEMENTS.md`에는 「배포 완료(`dpl_CDLgDPRuQNDztscJxdz7S2Rj1rXB`)」라고 적혀 있습니다. 실제 배포 여부는 이번 점검에서 확인하지 못했습니다(미확인). 루트 `docs/PENDING_DEPLOYS.md`에 v1.25 대기 줄은 없습니다 — 배포가 맞다면 DB 버전만 안 올린 상태입니다.
 - 한 줄 정의: 인물 외형·하루 일과·연출·상품 사진을 고르면 회원 본인 Gemini 키로 인플루언서 화보 1장과 인스타 캡션 3종을 만들고, 본인 인스타그램에 바로 게시하거나 예약하는 한 화면짜리 프로그램입니다.

@@ -3,7 +3,7 @@
 - 작성: [역할: sns] Claude(SNS) · `claude-win-20261118-sns` · `CC-SNS-01`
 - 주인님 지시: 「AI같지 않은 자연스러운 실제 인물 같은 이미지생성에 특화된 모델이 뭔지 자세히 모든 이미지 생성 플랫폼을 조사하고 분석한 후에 추가할 이미지 생성 모델을 추천해줘 분석결과도 같이 정리해서 보고해」
 - 범위: 웹 문서·공개 데이터·저장소·운영 DB(키 허용 목록과 개수) 읽기만. 유료 생성·코드 수정·DB 쓰기·배포 없음.
-- 상태: **추천. 주인님 결정 대기.** `PLAN6_SUPPLEMENT_20261119.md` 「R3-실사」의 사진 부분을 갱신한다.
+- 상태: **주인님 승인 「추천대로 진행」(2026-11-23). 적용 순서·조건은 `docs/HANDOFF_20261123_IMAGE_REALISM_MODELS.md` 4절.** `PLAN6_SUPPLEMENT_20261119.md` 「R3-실사」의 사진 부분을 갱신한다.
 - 표기: [원자료] 직접 내려받아 계산 · [문서] 공식 문서 원문 · [시험] 제3자 시험 원문 · [검색] 검색 요약만 봄 · [추정] 우리 해석
 
 ## 1. 결론
@@ -45,11 +45,11 @@
 | Gemini 3.1 Flash-Lite Image | 21 | 18 | 20 | 1243 (±11·3,508) | 48% | 보통·보통·좋음 |
 | MiniMax H3-Image | 25 | 23 | 11 | 1201 (±24·573) | 42% | 시험 없음 |
 
-읽을 때 주의: 같은 모델의 다른 판도 순위에 들어 있어 번호가 건너뛴다. 1~4위는 오차가 일부 겹친다. MAI는 표가 598개라 바뀔 수 있다.
+읽을 때 주의: 「기본 대비」는 점수를 Elo 400 척도로 본 어림값이다. 같은 모델의 다른 판도 순위에 들어 있어 번호가 건너뛴다. 1~4위는 오차가 일부 겹친다. MAI는 표가 598개라 바뀔 수 있다.
 
 ## 4. 플랫폼 전수표 (제작사·전문 서비스 29 + 중계 3)
 
-공개적으로 확인되는 주요 플랫폼 기준이다. 지역 전용 소규모 서비스와 개인 배포 파생 모델은 제외했다.
+공개적으로 확인되는 주요 플랫폼 기준이다. **확인 깊이는 같지 않다**: 공식 명세·가격까지 읽은 것은 1~7·9·12·26·27·30, 검색 요약만 본 것은 8·17·19·20·28이다. 나머지는 순위표·제공 목록만 봤고 「API 경로」 칸은 쓰기 전에 다시 확인한다. 지역 전용 소규모 서비스와 개인 배포 파생 모델은 제외했다.
 
 | # | 플랫폼 | 대표 모델 | 실사 인물 근거 | API 경로 | 판정 |
 |--:|---|---|---|---|---|
@@ -93,15 +93,15 @@
 | GPT Image 2.5 Sunburst·Flare | OpenAI 키 | 16 | 정확히 가능(864x1536) | max 약 $0.21 [AA], high는 그보다 낮음 + 입력 사진 | 조직 인증이 필요할 수 있음 |
 | Nano Banana 2.1 | Gemini 키 | 인물 4 | 가능 | 1K $0.0336·2K $0.0504 | 무료 등급 없음 |
 | MAI-Image-2.7 | `microsoft/mai-image-2.7/edit` | 5 | `portrait_16_9` | 1K·사진 1장 약 $0.043 | 미리보기, 인물 정책 미확인 |
-| Seedream 5.0 Pro | `bytedance/seedream/v5/pro/edit` | 10 | `portrait_16_9` | $0.0675(1536² 이하), 추가 사진 $0.0045 | 실제 인물 사진 거절 가능성 [검색] |
+| Seedream 5.0 Pro | `bytedance/seedream/v5/pro/edit` | 10 | `{width:1080,height:1920}` 직접 지정 | $0.0675(1536² 이하, 기본 `auto_2K`는 $0.135 구간 가능), 추가 사진 $0.0045 | 실제 인물 사진 거절 가능성 [검색] |
 | Grok Imagine Image 2.0 | `xai/grok-imagine-image/v2.0/edit` | 5 | `9:16` | 1K medium $0.06 + 사진당 $0.01 | 같은 인물 유지가 약함 |
 | (시험) Kling Image 4.0 | `kling/v4/image-to-image` | 10 | `9:16` | 2K $0.063 + 사진당 $0.003 | 인물 자료 없음 |
-| (시험) FLUX 3 | `blackforestlabs/flux-3/edit-image` | 4 | 시험 때 확인 | 1K $0.048 | 눈이 인형 같다는 시험 결과 |
+| (시험) FLUX 3 | `blackforestlabs/flux-3/edit-image` | 10 | `9:16` | 1K $0.048 | 눈이 인형 같다는 시험 결과 |
 
 ## 6. 연결 전에 해결할 것
 
 1. **첫 인물 만들기**: OpenAI 경로가 편집 API뿐이라 참고 사진 없이는 1위 모델을 못 쓴다. 2.5 Sunburst·Flare에 생성 API 경로를 더해야 한다(새 키 없음).
-2. **fal 키**: 운영 DB는 `fal`을 이미 허용한다(등록 2명). DB 변경 없이 이 앱 설정 화면에 키 칸과 안내만 더한다. 11-20에 보류한 xAI 키 문제도 fal 경유면 사라진다.
+2. **fal 키**: 운영 DB는 `fal`을 이미 허용한다. DB 변경 없이 이 앱 설정 화면에 키 칸과 안내만 더한다. 11-20에 보류한 xAI 키 문제도 fal 경유면 사라진다.
 3. **기준 코드**: `ai-image-studio`의 fal 어댑터는 참고 사진·비율을 보내지 않는다. 기준 담당과 협의한다.
 4. **개인정보**: fal은 요청 내용을 기본 90일 보관한다 [문서]. `X-Fal-Store-IO: 0`과 파일 만료 머리글을 보내고, 결과는 바로 내려받는다. 학습 사용 여부는 미확인이다.
 5. **이중 과금**: 재시도 0. 시간 제한은 300초 안.
@@ -151,3 +151,10 @@
 - 공식: [OpenAI 이미지](https://developers.openai.com/api/docs/guides/image-generation) · [OpenAI 가격](https://developers.openai.com/api/docs/pricing) · [MAI 2.7](https://microsoft.ai/news/introducing-mai-image-2-7/) · [Higgsfield API](https://higgsfield.ai/blog/higgsfield-api) · [fal 보관](https://fal.ai/docs/documentation/model-apis/media-expiration.md) · [OpenRouter 모델](https://openrouter.ai/api/v1/images/models)
 - fal 명세: [MAI](https://fal.ai/models/microsoft/mai-image-2.7/edit/llms.txt) · [Seedream](https://fal.ai/models/bytedance/seedream/v5/pro/edit/llms.txt) · [Grok](https://fal.ai/models/xai/grok-imagine-image/v2.0/edit/llms.txt) · [Kling](https://fal.ai/models/kling/v4/image-to-image/llms.txt) · [FLUX 3](https://fal.ai/models/blackforestlabs/flux-3/edit-image/llms.txt) · [Phota](https://fal.ai/models/fal-ai/phota/edit/llms.txt)
 - 검색으로만 확인: [Midjourney 규칙](https://docs.midjourney.com/docs/community-guidelines) · [Magnific API 요금](https://www.magnific.com/api/pricing) · [Seedream 제한](https://piapi.ai/docs/seedream-api/seedream-5) · [국내 AI 광고 표시](https://koreatechtoday.com/koreas-ai-advertising-rules-could-create-a-new-market-for-creative-compliance/)
+
+## 고정한 근거와 정정 (2026-11-23)
+- 원자료: `tools/image-realism-evidence-20261123.json`(Arena CC BY 4.0). 다시 받기: `tools/refresh-image-realism-evidence.mjs <새 파일>`.
+- 정정 1: FLUX 3 참고 사진은 4장이 아니라 **10장**, 9:16 지원(다른 칸의 범위 0~4를 잘못 읽음).
+- 정정 2: Seedream 9:16은 크기를 직접 지정해야 $0.0675 구간이 보장된다.
+- 정정 3: 32곳 모두의 API 명세·가격을 본 것이 아니다. 확인 깊이를 4절에 적었다.
+- 정정 4: Nano Banana 2.1의 「약 1/4 값」은 1K 기준이다(4K는 약 1/2).

@@ -47,3 +47,7 @@
 - AI 무료음악 엔진 0.7.1부터 회원 PC 그림 모델(stable-diffusion.cpp + Z-Image Turbo·FLUX.2 klein 4B, Apache-2.0)을 음악 모델과 따로 **독립 폴더**에 둔다: 기본 `<음악 모델 폴더 드라이브>\AIMaster\ImageModels`(음악 모델 폴더가 기본이면 `%LOCALAPPDATA%\AIMaster\ImageModels`), 회원이 고르면 `<고른 폴더>\AIMaster-ImageModels`. 위치는 엔진 설정 `%LOCALAPPDATA%\FreeMusicEngine\engine-settings.json`의 `imageDir`.
 - 폴더 구조: `install-state.json`(엔진 `exeRel` 상대 경로·받은 판 `variants`·기본 판 `defaultId`), `runtime/master-956-1b0ba10/<빌드>/sd-cli.exe`, `models/<가족>/…gguf`·`models/text-encoders/…`. 판 목록·SHA-256은 `free-music-studio/engine/src/imageArt.mjs` `IMAGE_FAMILIES`.
 - 이 프로그램에 「내 PC(무료) 그림」을 넣을 때는 같은 폴더·같은 기록 형식을 읽어 **모델을 다시 받지 않게** 하는 것을 권장(검토 대기).
+
+## 이미지 담당께 — 실사 인물 모델 레퍼런스와 fal 어댑터 (2026-11-23, [역할: sns] CC-SNS-01, 대기)
+- 이미지 모델을 추가·교체하기 전에 [실사 인물 이미지 모델 레퍼런스](../../docs/HANDOFF_20261123_IMAGE_REALISM_MODELS.md)를 본다(주인님 지시).
+- `lib/providers/adapters/fal.ts`는 참고 사진(`image_urls`)·`aspect_ratio`·보관 끄기 머리글을 보내지 않는다. MAI 2.7·Seedream 5.0 Pro·Grok 2.0 편집 모델을 넣을 때 보강한다.

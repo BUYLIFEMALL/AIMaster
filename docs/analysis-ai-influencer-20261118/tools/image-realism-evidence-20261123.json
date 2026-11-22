@@ -1,0 +1,1053 @@
+{
+ "fetchedAt": "2026-11-22T15:18:37.607Z",
+ "arena": {
+  "portraits": {
+   "published": [
+    "2026-11-20"
+   ],
+   "columns": [
+    "rank",
+    "model",
+    "organization",
+    "rating",
+    "lower",
+    "upper",
+    "votes"
+   ],
+   "rows": [
+    [1,"GPT-Image-2.5 Sunburst","openai",1463.1433,1453.99,1472.2966,11898],
+    [2,"GPT-Image-2.6 Sunburst (Medium)","openai",1441.0917,1421.9669,1460.2166,1194],
+    [3,"GPT-Image-2.5 Flare","openai",1440.994,1432.0816,1449.9065,11546],
+    [4,"GPT-Image-2.6 Flare (Medium)","openai",1439.0288,1418.0776,1459.9801,1121],
+    [5,"GPT-Image-2 (Medium)","openai",1426.8125,1419.8394,1433.7857,20750],
+    [6,"MAI-Image-2.7","microsoft-ai",1388.0881,1362.5454,1413.6308,598],
+    [7,"MAI-Image-2.6","microsoft-ai",1344.2651,1335.7524,1352.7778,7568],
+    [8,"Grok Imagine Image 2.0","xai",1333.5164,1319.5029,1347.5298,1936],
+    [9,"Grok Imagine Image 2.0 (20260801)","xai",1322.8215,1314.3298,1331.3132,7445],
+    [10,"Reve 2.1","reve",1319.1183,1303.8407,1334.396,1551],
+    [11,"Gemini Nano Banana 2.1","google",1293.2823,1284.999,1301.5657,9140],
+    [12,"Muse Image","meta",1286.0271,1278.7581,1293.2961,11620],
+    [13,"Seedream 5.0 Pro","bytedance",1285.3639,1278.9405,1291.7873,22482],
+    [14,"Reve 2.0","reve",1282.3222,1270.9478,1293.6966,3105],
+    [15,"Qwen-Image-3.0-Pro","alibaba",1281.792,1268.8778,1294.7062,2238],
+    [16,"GPT-Image-1.5 (High Fidelity)","openai",1258.2726,1252.6848,1263.8603,32632],
+    [17,"Qwen-Image-2.1","alibaba",1256.845,1245.9287,1267.7614,3315],
+    [18,"Gemini 3 Pro Image (nano-banana-pro, 2K)","google",1255.2431,1250.0476,1260.4387,40718],
+    [19,"MAI-Image-2.5","microsoft-ai",1255.0738,1248.0417,1262.1058,11211],
+    [20,"Gemini 3.1 Flash Image (nano-banana-2, Web Search)","google",1254.8142,1248.4772,1261.1511,16892],
+    [21,"Gemini 3.1 Flash-Lite Image (nano-banana-2-lite)","google",1243.4015,1232.8604,1253.9427,3508],
+    [22,"Gemini 3 Pro Image Preview (nano-banana-pro)","google",1229.4548,1221.6599,1237.2497,20595],
+    [23,"Qwen-Image-2.0-Pro (2026-06-22)","alibaba",1214.5681,1202.7984,1226.3379,2455],
+    [24,"MAI-Image-2","microsoft-ai",1206.4748,1198.8001,1214.1495,11215],
+    [25,"MiniMax H3-Image","minimax",1201.4702,1177.3961,1225.5444,573],
+    [26,"Ideogram 4.0 (Quality)","ideogram",1192.9192,1186.5875,1199.2509,17435],
+    [27,"Grok Imagine Image","xai",1183.7764,1179.2003,1188.3526,64904],
+    [28,"Cosmos3-Super-Text2Image (Agentic)","nvidia",1183.5097,1171.6245,1195.3949,2448],
+    [29,"UNI-1.1","luma-ai",1174.0222,1167.282,1180.7624,12560],
+    [30,"Recraft V4.1 Utility Pro","recraft",1171.0827,1145.842,1196.3234,497],
+    [31,"Grok Imagine Image Pro","xai",1170.0656,1163.5536,1176.5777,21662],
+    [32,"Seedream 4.5","bytedance",1165.5526,1160.941,1170.1642,67373],
+    [33,"Imagen 4 Ultra (generate-001)","google",1164.1878,1157.6609,1170.7147,110761],
+    [34,"Gemini 2.5 Flash Image Preview (nano-banana)","google",1162.8139,1158.7654,1166.8624,239238],
+    [35,"UNI-1.1 Max","luma-ai",1161.7292,1151.0687,1172.3897,3036],
+    [36,"Cosmos3-Super-Text2Image","nvidia",1161.3963,1151.1754,1171.6171,3715],
+    [37,"Seedream 5.0 Lite","bytedance",1156.2559,1151.0172,1161.4946,31759],
+    [
+     38,
+     "FLUX.2 [max]",
+     "bfl",
+     1156.1646,
+     1150.1362,
+     1162.1929,
+     27234
+    ],
+    [39,"Krea 2 Medium","krea",1149.6112,1142.9406,1156.2818,15501],
+    [40,"Reve v1.5","reve",1148.1081,1140.5819,1155.6342,7540],
+    [41,"HunyuanImage 3.0","tencent",1147.704,1141.7931,1153.615,42323],
+    [42,"Recraft V4.1 Pro","recraft",1144.1653,1120.5969,1167.7336,590],
+    [
+     43,
+     "FLUX.2 [flex]",
+     "bfl",
+     1143.7533,
+     1137.9367,
+     1149.57,
+     34206
+    ],
+    [
+     44,
+     "FLUX.2 [pro]",
+     "bfl",
+     1143.2049,
+     1138.3576,
+     1148.0522,
+     47734
+    ],
+    [45,"Imagen 4 (generate-001)","google",1142.9231,1138.1076,1147.7386,144753],
+    [46,"Qwen-Image (2512)","alibaba",1140.239,1134.4072,1146.0709,20596],
+    [47,"Z-Image-Turbo","alibaba",1139.4192,1130.6002,1148.2382,5471],
+    [48,"Seedream 4.0 (2K)","bytedance",1138.617,1127.338,1149.8961,3513],
+    [49,"Krea 2 Turbo","krea",1137.5462,1130.1632,1144.9293,12588],
+    [50,"Seedream 4.0 (High Res, fal)","bytedance",1133.4964,1127.9939,1138.9989,41751],
+    [51,"Recraft V4.1 Flash V2","recraft",1132.7513,1122.9607,1142.5419,5194],
+    [
+     52,
+     "FLUX.2 [dev]",
+     "bfl",
+     1131.8041,
+     1125.4208,
+     1138.1874,
+     16607
+    ],
+    [53,"Wan 2.7 Image Pro","alibaba",1127.4016,1119.312,1135.4912,7084],
+    [54,"Wan 2.6","alibaba",1126.8812,1122.1218,1131.6407,55396],
+    [55,"Wan 2.7 Image","alibaba",1123.9615,1115.9287,1131.9942,7203],
+    [56,"Recraft V4","recraft",1123.2964,1118.0733,1128.5194,34302],
+    [57,"Recraft V4.1 Flash","recraft",1121.7434,1104.2226,1139.2642,1063],
+    [58,"Krea 2 Large","krea",1121.3439,1114.1869,1128.5009,12728],
+    [59,"Seedream 4.0 (fal)","bytedance",1115.6356,1105.1309,1126.1403,3576],
+    [60,"GPT-Image-1","openai",1114.051,1108.4939,1119.6081,65422],
+    [61,"GPT-Image-1 mini","openai",1110.0111,1104.3181,1115.7041,35091],
+    [62,"HiDream-O1-Image","hidream",1103.8431,1097.3755,1110.3107,15433],
+    [63,"Seedream 3.0","bytedance",1102.5303,1093.9649,1111.0957,10120],
+    [64,"P-Image","",1098.1062,1091.9555,1104.2568,24266],
+    [65,"MAI-Image-1","microsoft-ai",1092.4041,1085.8309,1098.9773,19738],
+    [
+     66,
+     "FLUX.2 [klein] 9B",
+     "bfl",
+     1091.2443,
+     1085.4867,
+     1097.002,
+     33468
+    ],
+    [67,"Wan 2.5 Preview","alibaba",1090.4455,1085.7479,1095.143,62352],
+    [
+     68,
+     "FLUX.1 Kontext [max]",
+     "bfl",
+     1087.6588,
+     1081.5698,
+     1093.7478,
+     19640
+    ],
+    [69,"Qwen-Image","alibaba",1077.8404,1073.1179,1082.563,28631],
+    [70,"Imagen 3 (generate-002)","google",1075.8172,1069.8012,1081.8332,88381],
+    [
+     71,
+     "FLUX.1 Kontext [pro]",
+     "bfl",
+     1066.5035,
+     1060.7607,
+     1072.2462,
+     95721
+    ],
+    [
+     72,
+     "FLUX.2 [klein] 4B",
+     "bfl",
+     1054.727,
+     1048.9157,
+     1060.5384,
+     33604
+    ],
+    [73,"Qwen-Image (Prompt Extend)","alibaba",1052.9282,1048.2235,1057.6329,197981],
+    [74,"Ideogram 3.0 (Quality)","ideogram",1051.5693,1044.9454,1058.1932,28120],
+    [
+     75,
+     "FLUX1.1 [pro]",
+     "bfl",
+     1043.8061,
+     1036.7348,
+     1050.8774,
+     14171
+    ],
+    [76,"Lucid Origin","leonardo-ai",1042.0965,1035.9487,1048.2443,73398],
+    [77,"Recraft V3","recraft",1041.6335,1035.4318,1047.8352,43266],
+    [78,"Luma Photon","luma-ai",1025.0855,1018.5299,1031.6411,31363],
+    [79,"Ideogram 2.0","ideogram",1020.3784,1013.2059,1027.551,14547],
+    [80,"Runway Gen-4","runway",1018.3617,1010.9592,1025.7642,12769],
+    [
+     81,
+     "FLUX.1 [dev] (FP8)",
+     "bfl",
+     999.7912,
+     992.3047,
+     1007.2777,
+     10614
+    ],
+    [82,"GLM-Image","zai",997.9509,980.6982,1015.2035,1059],
+    [83,"Gemini 2.0 Flash Preview Image Generation","google",961.771,955.6418,967.9002,75241],
+    [
+     84,
+     "FLUX.1 Kontext [dev]",
+     "bfl",
+     945.8604,
+     939.5141,
+     952.2067,
+     63564
+    ],
+    [85,"Stable Diffusion 3.5 Large","",942.1815,933.3023,951.0607,5704],
+    [86,"BAGEL","bytedance",926.0059,915.0086,937.0031,3489],
+    [87,"DALL-E 3","openai",925.6689,919.0392,932.2986,60210]
+   ]
+  },
+  "photorealistic": {
+   "published": [
+    "2026-11-20"
+   ],
+   "columns": [
+    "rank",
+    "model",
+    "organization",
+    "rating",
+    "lower",
+    "upper",
+    "votes"
+   ],
+   "rows": [
+    [1,"GPT-Image-2.5 Sunburst","openai",1433.812,1426.4741,1441.1498,24807],
+    [2,"GPT-Image-2.5 Flare","openai",1415.4193,1408.2506,1422.588,24140],
+    [3,"GPT-Image-2.6 Sunburst (Medium)","openai",1410.262,1396.6255,1423.8984,2534],
+    [4,"GPT-Image-2.6 Flare (Medium)","openai",1387.4501,1373.6,1401.3003,2454],
+    [5,"MAI-Image-2.7","microsoft-ai",1379.4735,1362.6569,1396.29,1445],
+    [6,"GPT-Image-2 (Medium)","openai",1377.6114,1372.1935,1383.0292,41574],
+    [7,"MAI-Image-2.6","microsoft-ai",1330.0168,1322.9879,1337.0458,15005],
+    [8,"Grok Imagine Image 2.0","xai",1314.6804,1303.925,1325.4357,3406],
+    [9,"Reve 2.1","reve",1303.6188,1292.6344,1314.6031,3155],
+    [10,"Gemini Nano Banana 2.1","google",1296.7524,1289.7394,1303.7653,16699],
+    [11,"Grok Imagine Image 2.0 (20260801)","xai",1293.7188,1286.7247,1300.713,14647],
+    [12,"Reve 2.0","reve",1277.0016,1268.4543,1285.5489,6295],
+    [13,"Muse Image","meta",1273.806,1267.789,1279.8231,23092],
+    [14,"Seedream 5.0 Pro","bytedance",1271.7914,1266.4423,1277.1404,43615],
+    [15,"Gemini 3.1 Flash Image (nano-banana-2, Web Search)","google",1261.0376,1255.7456,1266.3297,32791],
+    [16,"Gemini 3 Pro Image (nano-banana-pro, 2K)","google",1259.6453,1255.3568,1263.9339,76620],
+    [17,"Qwen-Image-3.0-Pro","alibaba",1259.4087,1249.4573,1269.36,4128],
+    [18,"Gemini 3.1 Flash-Lite Image (nano-banana-2-lite)","google",1258.9299,1250.4744,1267.3854,7052],
+    [19,"MAI-Image-2.5","microsoft-ai",1250.7507,1244.8458,1256.6557,22550],
+    [20,"GPT-Image-1.5 (High Fidelity)","openai",1246.2837,1241.7768,1250.7906,66844],
+    [21,"Gemini 3 Pro Image Preview (nano-banana-pro)","google",1239.8125,1233.3519,1246.273,37457],
+    [22,"Qwen-Image-2.1","alibaba",1230.8046,1222.1685,1239.4407,6172],
+    [23,"MiniMax H3-Image","minimax",1209.1915,1192.1539,1226.2292,1162],
+    [24,"Qwen-Image-2.0-Pro (2026-06-22)","alibaba",1206.7832,1198.0042,1215.5623,5077],
+    [25,"MAI-Image-2","microsoft-ai",1202.9599,1196.4506,1209.4691,20424],
+    [26,"Ideogram 4.0 (Quality)","ideogram",1202.0464,1196.7634,1207.3293,32773],
+    [27,"UNI-1.1 Max","luma-ai",1188.2615,1179.6531,1196.87,5729],
+    [28,"UNI-1.1","luma-ai",1182.0961,1176.6117,1187.5805,24938],
+    [29,"Recraft V4.1 Utility Pro","recraft",1181.6084,1163.7231,1199.4938,997],
+    [30,"Grok Imagine Image","xai",1176.192,1172.4349,1179.9491,119460],
+    [31,"Grok Imagine Image Pro","xai",1169.0767,1163.7875,1174.366,40086],
+    [32,"Seedream 4.5","bytedance",1165.8072,1162.0089,1169.6055,126177],
+    [33,"Cosmos3-Super-Text2Image (Agentic)","nvidia",1165.6424,1155.8081,1175.4767,3873],
+    [
+     34,
+     "FLUX.2 [max]",
+     "bfl",
+     1161.0234,
+     1156.0336,
+     1166.0131,
+     51738
+    ],
+    [35,"Seedream 5.0 Lite","bytedance",1157.9408,1153.5903,1162.2913,60739],
+    [36,"Gemini 2.5 Flash Image Preview (nano-banana)","google",1154.2394,1150.8083,1157.6706,412788],
+    [37,"HunyuanImage 3.0","tencent",1153.3501,1148.7368,1157.9633,77623],
+    [38,"Imagen 4 Ultra (generate-001)","google",1152.6451,1147.1332,1158.1571,185853],
+    [
+     39,
+     "FLUX.2 [pro]",
+     "bfl",
+     1151.8729,
+     1147.8801,
+     1155.8657,
+     91108
+    ],
+    [40,"Seedream 4.0 (2K)","bytedance",1149.8137,1140.9415,1158.686,5805],
+    [41,"Cosmos3-Super-Text2Image","nvidia",1148.7526,1140.2689,1157.2364,6646],
+    [42,"Reve v1.5","reve",1147.2663,1141.1692,1153.3634,15589],
+    [43,"Recraft V4.1 Pro","recraft",1146.9441,1130.0905,1163.7977,1124],
+    [
+     44,
+     "FLUX.2 [flex]",
+     "bfl",
+     1145.5133,
+     1140.6144,
+     1150.4123,
+     65082
+    ],
+    [
+     45,
+     "FLUX.2 [dev]",
+     "bfl",
+     1142.856,
+     1137.4923,
+     1148.2197,
+     31689
+    ],
+    [46,"Krea 2 Medium","krea",1135.1844,1129.6903,1140.6785,30725],
+    [47,"Imagen 4 (generate-001)","google",1133.9457,1129.9589,1137.9324,248272],
+    [48,"Qwen-Image (2512)","alibaba",1132.9574,1128.0908,1137.824,40347],
+    [49,"Wan 2.6","alibaba",1130.6047,1126.6655,1134.5438,102261],
+    [50,"Seedream 4.0 (High Res, fal)","bytedance",1129.6541,1125.0278,1134.2805,77079],
+    [51,"Krea 2 Large","krea",1125.5536,1119.6723,1131.4349,25245],
+    [52,"Wan 2.7 Image Pro","alibaba",1121.8943,1114.9245,1128.8641,11775],
+    [53,"Recraft V4","recraft",1120.6451,1116.2841,1125.0062,63727],
+    [54,"Seedream 4.0 (fal)","bytedance",1120.0794,1111.4181,1128.7408,5585],
+    [55,"Recraft V4.1 Flash V2","recraft",1118.1547,1109.8746,1126.4348,8944],
+    [56,"Krea 2 Turbo","krea",1117.677,1111.51,1123.8441,23828],
+    [57,"Z-Image-Turbo","alibaba",1115.7638,1108.6158,1122.9118,10188],
+    [58,"Wan 2.7 Image","alibaba",1115.7571,1108.957,1122.5573,12273],
+    [59,"Recraft V4.1 Flash","recraft",1113.9239,1101.444,1126.4037,2155],
+    [60,"GPT-Image-1","openai",1113.6044,1109.1638,1118.0451,118132],
+    [61,"GPT-Image-1 mini","openai",1113.4861,1108.7953,1118.1769,69774],
+    [62,"HiDream-O1-Image","hidream",1108.1901,1102.8773,1113.5029,29131],
+    [63,"MAI-Image-1","microsoft-ai",1103.8224,1098.6033,1109.0415,40323],
+    [64,"Seedream 3.0","bytedance",1102.7956,1095.6196,1109.9717,17148],
+    [65,"Wan 2.5 Preview","alibaba",1099.7936,1095.88,1103.7072,117302],
+    [
+     66,
+     "FLUX.2 [klein] 9B",
+     "bfl",
+     1091.6182,
+     1086.8861,
+     1096.3502,
+     61942
+    ],
+    [
+     67,
+     "FLUX.1 Kontext [max]",
+     "bfl",
+     1084.2244,
+     1079.3494,
+     1089.0994,
+     30177
+    ],
+    [68,"Imagen 3 (generate-002)","google",1073.5447,1068.5401,1078.5494,159130],
+    [69,"P-Image","",1072.3097,1067.2343,1077.385,44598],
+    [
+     70,
+     "FLUX.1 Kontext [pro]",
+     "bfl",
+     1066.4464,
+     1061.632,
+     1071.2609,
+     158945
+    ],
+    [71,"Qwen-Image","alibaba",1062.6135,1058.7968,1066.4302,42834],
+    [72,"Recraft V3","recraft",1056.1778,1051.1705,1061.185,80384],
+    [73,"Ideogram 3.0 (Quality)","ideogram",1051.2819,1046.0794,1056.4845,51655],
+    [74,"Qwen-Image (Prompt Extend)","alibaba",1047.9721,1044.0836,1051.8607,334709],
+    [
+     75,
+     "FLUX.2 [klein] 4B",
+     "bfl",
+     1047.2125,
+     1042.4615,
+     1051.9635,
+     62658
+    ],
+    [
+     76,
+     "FLUX1.1 [pro]",
+     "bfl",
+     1043.6985,
+     1038.2889,
+     1049.1081,
+     26892
+    ],
+    [77,"Runway Gen-4","runway",1040.0229,1033.7288,1046.3171,23366],
+    [78,"Lucid Origin","leonardo-ai",1034.8662,1029.9615,1039.7708,132024],
+    [79,"Luma Photon","luma-ai",1034.7778,1029.6,1039.9556,56118],
+    [80,"Ideogram 2.0","ideogram",1019.5293,1014.0044,1025.0542,27531],
+    [81,"GLM-Image","zai",999.5113,986.2007,1012.8219,2035],
+    [
+     82,
+     "FLUX.1 [dev] (FP8)",
+     "bfl",
+     990.4173,
+     984.6238,
+     996.2108,
+     19407
+    ],
+    [83,"Gemini 2.0 Flash Preview Image Generation","google",962.6726,957.3966,967.9486,122519],
+    [84,"DALL-E 3","openai",940.5236,934.9134,946.1337,104166],
+    [
+     85,
+     "FLUX.1 Kontext [dev]",
+     "bfl",
+     936.4676,
+     931.3032,
+     941.6319,
+     104539
+    ],
+    [86,"Stable Diffusion 3.5 Large","",928.3165,921.2672,935.3658,9405],
+    [87,"BAGEL","bytedance",921.9458,913.2186,930.673,5461]
+   ]
+  },
+  "multi_image_edit": {
+   "published": [
+    "2026-11-17"
+   ],
+   "columns": [
+    "rank",
+    "model",
+    "organization",
+    "rating",
+    "lower",
+    "upper",
+    "votes"
+   ],
+   "rows": [
+    [1,"GPT-Image-2.5 Sunburst","openai",1527.1254,1522.2059,1532.045,70812],
+    [2,"GPT-Image-2.5 Flare","openai",1475.3849,1470.7442,1480.0255,69942],
+    [3,"MAI-Image-2.7","microsoft-ai",1457.8858,1447.9139,1467.8577,3647],
+    [4,"GPT-Image-2 (Medium)","openai",1454.976,1451.5064,1458.4456,167372],
+    [5,"GPT-Image-2.6 Flare (Medium)","openai",1441.5542,1434.1588,1448.9496,10635],
+    [6,"Gemini Nano Banana 2.1","google",1431.5009,1424.9008,1438.1009,9631],
+    [7,"Krea 3 Ultra","krea",1430.5061,1423.4377,1437.5746,11506],
+    [8,"Seedream 5.0 Pro","bytedance",1411.5895,1407.8937,1415.2852,119364],
+    [9,"Muse Image","meta",1399.9744,1396.0216,1403.9272,129822],
+    [10,"Gemini 3.1 Flash Image (nano-banana-2, Web Search)","google",1372.0352,1368.6691,1375.4013,146492],
+    [11,"MiniMax H3-Image","minimax",1366.5196,1358.1538,1374.8853,6296],
+    [12,"Gemini 3 Pro Image Preview (nano-banana-pro)","google",1365.6713,1361.5042,1369.8383,293627],
+    [13,"Gemini 3 Pro Image (nano-banana-pro, 2K)","google",1363.9599,1360.7915,1367.1283,278901],
+    [14,"ChatGPT Image Latest (High Fidelity, 20251216)","openai",1350.431,1347.3456,1353.5165,278465],
+    [15,"Reve 2.0","reve",1345.8916,1338.6973,1353.0859,9927],
+    [16,"GPT-Image-1.5 (High Fidelity)","openai",1342.0801,1338.8304,1345.3298,245850],
+    [17,"Ideogram 4.5","ideogram",1335.0169,1329.7931,1340.2407,26104],
+    [18,"UNI-1.1 Max","luma-ai",1307.8652,1302.5444,1313.1859,21241],
+    [19,"Seedream 4.5","bytedance",1290.0586,1287.4501,1292.6672,621695],
+    [20,"Gemini 3.1 Flash-Lite Image (nano-banana-2-lite)","google",1289.9004,1284.8528,1294.9481,28298],
+    [21,"Wan 2.7 Image Pro","alibaba",1289.6563,1284.3029,1295.0097,17515],
+    [22,"UNI-1.1","luma-ai",1287.4808,1283.9223,1291.0394,114816],
+    [23,"Wan 2.7 Image","alibaba",1279.5778,1274.4318,1284.7238,18777],
+    [24,"Seedream 5.0 Lite","bytedance",1265.8248,1263.0587,1268.5909,405500],
+    [25,"Reve v1.1","reve",1261.6913,1257.93,1265.4527,264754],
+    [26,"Kling Image O1","kling",1253.4088,1248.5579,1258.2597,47138],
+    [
+     27,
+     "FLUX.2 [max]",
+     "bfl",
+     1250.1229,
+     1245.9329,
+     1254.3128,
+     142261
+    ],
+    [
+     28,
+     "FLUX.2 [pro]",
+     "bfl",
+     1240.3255,
+     1237.1802,
+     1243.4707,
+     265044
+    ],
+    [
+     29,
+     "FLUX.2 [flex]",
+     "bfl",
+     1234.7501,
+     1230.4703,
+     1239.0299,
+     131132
+    ],
+    [30,"Gemini 2.5 Flash Image Preview (nano-banana)","google",1233.8862,1231.5316,1236.2408,4704334],
+    [31,"Reve v1","reve",1223.988,1215.3718,1232.6041,547185],
+    [32,"Wan 2.6 Image","alibaba",1220.601,1217.3005,1223.9016,240762],
+    [
+     33,
+     "FLUX.2 [klein] 9B",
+     "bfl",
+     1211.6087,
+     1207.7485,
+     1215.4688,
+     155186
+    ],
+    [34,"Seedream 4.0 (High Res, fal)","bytedance",1209.1437,1205.4824,1212.8051,1039361],
+    [
+     35,
+     "FLUX.2 [dev]",
+     "bfl",
+     1202.1818,
+     1197.5981,
+     1206.7655,
+     118265
+    ],
+    [36,"Seedream 4.0 (2K)","bytedance",1197.6928,1186.6655,1208.7202,30030],
+    [37,"Qwen-Image-Edit (2511)","alibaba",1173.6825,1170.174,1177.191,228772],
+    [
+     38,
+     "FLUX.2 [klein] 4B",
+     "bfl",
+     1166.3552,
+     1162.4456,
+     1170.2649,
+     154545
+    ],
+    [39,"Wan 2.5 Preview","alibaba",1165.0898,1161.1321,1169.0475,123175],
+    [40,"Seedream 4.0 (fal)","bytedance",1157.6705,1151.5766,1163.7643,305048],
+    [41,"P-Image-Edit","",1145.5502,1141.8489,1149.2515,132837],
+    [42,"GPT-Image-1","openai",1126.3798,1122.6259,1130.1337,1825646],
+    [43,"GPT-Image-1 mini","openai",1111.1557,1107.3583,1114.9532,631222],
+    [
+     44,
+     "FLUX.1 Kontext [pro]",
+     "bfl",
+     1062.8526,
+     1050.5293,
+     1075.1758,
+     140754
+    ],
+    [
+     45,
+     "FLUX.1 Kontext [max]",
+     "bfl",
+     1061.5138,
+     1052.7405,
+     1070.2872,
+     51921
+    ],
+    [46,"Gemini 2.0 Flash Preview Image Generation","google",1058.0378,1051.7968,1064.2788,3145326],
+    [47,"SeedEdit 3.0","bytedance",1042.0049,1026.07,1057.9398,86777],
+    [
+     48,
+     "FLUX.1 Kontext [dev]",
+     "bfl",
+     1036.0536,
+     1026.0371,
+     1046.0701,
+     129066
+    ]
+   ]
+  }
+ },
+ "fal": {
+  "microsoft/mai-image-2.7/edit": {
+   "source": "https://fal.ai/models/microsoft/mai-image-2.7/edit/llms.txt",
+   "price": "Billing is calculated from token usage at **$5 per million text input tokens**, **$8 per million image input tokens**, and **$34 per million image output tokens**. For **1,024 input image tokens** and **1,024 output image tokens**, image-token charges total **$0.043008**, plus text input tokens. The total request cost is rounded up to the nearest **$0.0001**.",
+   "fields": {
+    "background": {
+     "default": "opaque",
+     "values": [
+      "opaque",
+      "transparent"
+     ]
+    },
+    "image_size": {
+     "values": [
+      "square_hd",
+      "portrait_4_3",
+      "landscape_4_3",
+      "portrait_3_2",
+      "landscape_3_2",
+      "portrait_16_9",
+      "landscape_16_9"
+     ],
+     "customSize": true
+    },
+    "sync_mode": {
+     "default": false
+    },
+    "image_urls": {
+     "required": true,
+     "maxItems": 5
+    },
+    "output_format": {
+     "default": "png",
+     "values": [
+      "jpeg",
+      "png",
+      "webp"
+     ]
+    },
+    "prompt": {
+     "required": true
+    },
+    "resolution": {
+     "default": "1K",
+     "values": [
+      "1K",
+      "2K"
+     ]
+    }
+   }
+  },
+  "bytedance/seedream/v5/pro/edit": {
+   "source": "https://fal.ai/models/bytedance/seedream/v5/pro/edit/llms.txt",
+   "price": "You will be charged for both input and output images. The first input image is not charged, and every additional input image will cost **$0.0045**. Tentative pricing is **$0.0675+ $(0.0045 x number of additional input images)** per output image for images of total area less than or equal to **1536x1536** pixels. For output images with area in between **1536x1536** and **2048x2048** pixels, the price is **$0.135 + $(0.0045 x number of additional input images)** per image.",
+   "fields": {
+    "background": {
+     "default": "opaque",
+     "values": [
+      "opaque",
+      "transparent"
+     ]
+    },
+    "image_size": {
+     "default": "auto_2K",
+     "values": [
+      "square_hd",
+      "square",
+      "portrait_4_3",
+      "portrait_16_9",
+      "landscape_4_3",
+      "landscape_16_9",
+      "auto_1K",
+      "auto_1.5K",
+      "auto_2K"
+     ],
+     "customSize": true
+    },
+    "watermark": {
+     "default": false
+    },
+    "enable_safety_checker": {
+     "default": true
+    },
+    "output_format": {
+     "default": "jpeg",
+     "values": [
+      "jpeg",
+      "png"
+     ]
+    },
+    "enhance_prompt_mode": {
+     "default": "standard",
+     "values": [
+      "standard",
+      "fast"
+     ]
+    },
+    "prompt": {
+     "required": true
+    },
+    "image_urls": {
+     "required": true
+    },
+    "num_images": {
+     "default": 1
+    },
+    "sync_mode": {
+     "default": false
+    }
+   }
+  },
+  "bytedance/seedream/v5.5/edit": {
+   "source": "https://fal.ai/models/bytedance/seedream/v5.5/edit/llms.txt",
+   "price": "Billing is calculated per output image, including an input-image fee for each output generated. Each output costs **$0.03** at **1K** or **1.5K**, or **$0.0405** at **2K**, plus **$0.012 per input image per output**. For custom dimensions, the output rate is **$0.03** up to and including **2,610,000 pixels**, and **$0.0405** above that area. For example, with **2 input images**, one output costs **$0.054** at 1.5K or **$0.0645** at 2K; two outputs cost **$0.108** or **$0.129**, respectively.",
+   "fields": {
+    "background": {
+     "default": "auto",
+     "values": [
+      "auto",
+      "opaque",
+      "transparent"
+     ]
+    },
+    "image_size": {
+     "default": "auto_2K",
+     "values": [
+      "square_hd",
+      "square",
+      "portrait_4_3",
+      "portrait_16_9",
+      "landscape_4_3",
+      "landscape_16_9",
+      "auto_1K",
+      "auto_1.5K",
+      "auto_2K"
+     ],
+     "customSize": true
+    },
+    "watermark": {
+     "default": false
+    },
+    "enable_safety_checker": {
+     "default": true
+    },
+    "output_format": {
+     "default": "png",
+     "values": [
+      "jpeg",
+      "png"
+     ]
+    },
+    "prompt": {
+     "required": true
+    },
+    "image_urls": {
+     "required": true
+    },
+    "num_images": {
+     "default": 1
+    },
+    "sync_mode": {
+     "default": false
+    }
+   }
+  },
+  "xai/grok-imagine-image/v2.0/edit": {
+   "source": "https://fal.ai/models/xai/grok-imagine-image/v2.0/edit/llms.txt",
+   "price": "Your request will cost **$0.04** (low) or **$0.06** (medium) per image for 1K, and **$0.06** (low) or **$0.08** (medium) per image for 2K, plus **$0.01** per input image.",
+   "fields": {
+    "enable_safety_checker": {
+     "default": true
+    },
+    "aspect_ratio": {
+     "default": "auto",
+     "values": [
+      "2:1",
+      "20:9",
+      "19.5:9",
+      "16:9",
+      "4:3",
+      "3:2",
+      "1:1",
+      "2:3",
+      "3:4",
+      "9:16",
+      "9:19.5",
+      "9:20",
+      "1:2",
+      "auto",
+      "21:9",
+      "5:2"
+     ]
+    },
+    "quality": {
+     "default": "medium",
+     "values": [
+      "low",
+      "medium",
+      "auto"
+     ]
+    },
+    "resolution": {
+     "default": "1k",
+     "values": [
+      "1k",
+      "1.5k",
+      "2k"
+     ]
+    },
+    "sync_mode": {
+     "default": false
+    },
+    "image_urls": {},
+    "prompt": {
+     "required": true
+    },
+    "output_format": {
+     "default": "jpeg",
+     "values": [
+      "jpeg",
+      "png",
+      "webp"
+     ]
+    },
+    "num_images": {
+     "default": 1
+    }
+   }
+  },
+  "kling/v4/image-to-image": {
+   "source": "https://fal.ai/models/kling/v4/image-to-image/llms.txt",
+   "price": "Your request will cost **$0.063** per image at 2K, **$0.094** at 4K and **$0.157** at 8K, plus **$0.003** per reference image or element. You pay for each image returned, so a request for 4 images at 2K with 1 reference image costs **$0.255**. Failed requests are not charged.",
+   "fields": {
+    "image_urls": {
+     "required": true,
+     "maxItems": 10
+    },
+    "result_type": {
+     "default": "single",
+     "values": [
+      "single",
+      "series"
+     ]
+    },
+    "sync_mode": {
+     "default": false
+    },
+    "resolution": {
+     "default": "2K",
+     "values": [
+      "2K",
+      "4K",
+      "8K"
+     ]
+    },
+    "series_amount": {
+     "default": 4
+    },
+    "elements": {},
+    "aspect_ratio": {
+     "default": "auto",
+     "values": [
+      "auto",
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4",
+      "3:2",
+      "2:3",
+      "21:9"
+     ]
+    },
+    "num_images": {
+     "default": 1
+    },
+    "prompt": {
+     "required": true
+    }
+   }
+  },
+  "blackforestlabs/flux-3/edit-image": {
+   "source": "https://fal.ai/models/blackforestlabs/flux-3/edit-image/llms.txt",
+   "price": "Image pricing varies by resolution. A 1K (1 MP) image costs **$0.048**.",
+   "fields": {
+    "version": {
+     "default": "latest"
+    },
+    "sync_mode": {
+     "default": false
+    },
+    "output_format": {
+     "default": "jpeg",
+     "values": [
+      "jpeg",
+      "png"
+     ]
+    },
+    "image_urls": {
+     "required": true,
+     "maxItems": 10
+    },
+    "aspect_ratio": {
+     "default": "auto",
+     "values": [
+      "auto",
+      "21:9",
+      "2:1",
+      "16:9",
+      "3:2",
+      "7:5",
+      "4:3",
+      "5:4",
+      "1:1",
+      "4:5",
+      "3:4",
+      "5:7",
+      "2:3",
+      "9:16",
+      "1:2"
+     ]
+    },
+    "safety_tolerance": {
+     "default": 2
+    },
+    "prompt": {
+     "required": true
+    },
+    "enable_prompt_expansion": {
+     "default": false
+    },
+    "resolution": {
+     "default": "1k",
+     "values": [
+      "768sq",
+      "1k",
+      "1.5k",
+      "2k",
+      "4k"
+     ]
+    }
+   }
+  },
+  "krea/v3/edit": {
+   "source": "https://fal.ai/models/krea/v3/edit/llms.txt",
+   "price": "Billed per megapixel at **$0.025**/MP, counting the output image plus each reference image as the model processes it (references larger than the output are counted at the output’s size). 1 MP = 1024×1024 pixels.",
+   "fields": {
+    "output_format": {
+     "default": "png",
+     "values": [
+      "png",
+      "jpeg"
+     ]
+    },
+    "regional_edit": {},
+    "regions": {
+     "maxItems": 24
+    },
+    "enable_safety_checker": {
+     "default": true
+    },
+    "negative_prompt": {
+     "default": ""
+    },
+    "image_urls": {
+     "required": true,
+     "maxItems": 8
+    },
+    "reasoning_level": {
+     "default": "medium",
+     "values": [
+      "medium",
+      "high",
+      "ultra"
+     ]
+    },
+    "prompt": {
+     "default": ""
+    },
+    "sync_mode": {
+     "default": false
+    },
+    "image_size": {
+     "default": "auto",
+     "values": [
+      "square_hd",
+      "square",
+      "portrait_4_3",
+      "portrait_16_9",
+      "landscape_4_3",
+      "landscape_16_9",
+      "auto"
+     ],
+     "customSize": true
+    },
+    "seed": {}
+   }
+  },
+  "meta/muse-image/edit": {
+   "source": "https://fal.ai/models/meta/muse-image/edit/llms.txt",
+   "price": "- **Price**: $0.01 per images",
+   "fields": {
+    "image_urls": {
+     "required": true,
+     "maxItems": 10
+    },
+    "num_images": {
+     "default": 1
+    },
+    "output_format": {
+     "default": "webp",
+     "values": [
+      "jpeg",
+      "png",
+      "webp"
+     ]
+    },
+    "aspect_ratio": {},
+    "prompt": {
+     "required": true
+    },
+    "sync_mode": {
+     "default": false
+    }
+   }
+  },
+  "alibaba/qwen-image-3/edit": {
+   "source": "https://fal.ai/models/alibaba/qwen-image-3/edit/llms.txt",
+   "price": "Your request will cost **$0.04** per generated image at 1K resolution, and **$0.075** per generated image at 2K resolution.",
+   "fields": {
+    "enable_prompt_expansion": {
+     "default": true
+    },
+    "enable_safety_checker": {
+     "default": true
+    },
+    "image_size": {
+     "values": [
+      "square_hd",
+      "square",
+      "portrait_4_3",
+      "portrait_16_9",
+      "landscape_4_3",
+      "landscape_16_9"
+     ],
+     "customSize": true
+    },
+    "output_format": {
+     "default": "png",
+     "values": [
+      "jpeg",
+      "png",
+      "webp"
+     ]
+    },
+    "negative_prompt": {
+     "default": ""
+    },
+    "prompt": {
+     "required": true
+    },
+    "image_urls": {
+     "required": true
+    },
+    "num_images": {
+     "default": 1
+    },
+    "sync_mode": {
+     "default": false
+    },
+    "seed": {}
+   }
+  },
+  "fal-ai/phota/edit": {
+   "source": "https://fal.ai/models/fal-ai/phota/edit/llms.txt",
+   "price": "Your request will cost **$0.09** per 1K image and **$0.18** per 4K image. Each 1K image costs 1 unit, and each 4K image charges 2 units, with each unit costing **$0.09**.",
+   "fields": {
+    "output_format": {
+     "default": "jpeg",
+     "values": [
+      "jpeg",
+      "png"
+     ]
+    },
+    "profile_ids": {},
+    "num_images": {
+     "default": 1
+    },
+    "aspect_ratio": {
+     "default": "auto",
+     "values": [
+      "auto",
+      "1:1",
+      "16:9",
+      "4:3",
+      "3:4",
+      "9:16"
+     ]
+    },
+    "enable_safety_checker": {
+     "default": true
+    },
+    "image_urls": {
+     "required": true
+    },
+    "resolution": {
+     "default": "1K",
+     "values": [
+      "1K",
+      "4K"
+     ]
+    },
+    "base_model": {
+     "default": "nb2",
+     "values": [
+      "nb2",
+      "qwen-image-2",
+      "flux-2",
+      "seedream-5-pro"
+     ]
+    },
+    "prompt": {
+     "required": true
+    },
+    "sync_mode": {
+     "default": false
+    }
+   }
+  }
+ }
+}
