@@ -105,7 +105,7 @@ test("일반 회원 GET: 30일 지난 것·30개 넘는 것을 지운다(기존 
   assert.equal(r.status, 200);
   assert.equal(r.body.items.length, MAX_ITEMS);
   assert.equal(f.db.aif_history.length, MAX_ITEMS);
-  assert.equal(f.log.removedPaths.length, 5);
+  assert.equal(f.log.removedPaths.length, 10, "원본 5 + 작은 사진 5");
 });
 
 for (const [label, profile] of [

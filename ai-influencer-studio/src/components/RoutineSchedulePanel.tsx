@@ -99,7 +99,7 @@ export function RoutineSchedulePanel({ history }: { history: HistoryItem[] }) {
         {cuts.map((h) => (
           <li key={h.id} className="flex items-center gap-2 rounded-lg bg-if-raised px-2 py-1.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={h.imageUrl} alt="" loading="lazy" className="h-10 w-8 rounded object-cover" />
+            <img src={h.thumbUrl ?? h.imageUrl} alt="" loading="lazy" className="h-10 w-8 rounded object-cover" />
             <span className="font-bold">{h.config.routine!.order}. {h.config.routine!.label}</span>
             <input type="time" value={timeOf(h)} onChange={(e) => setTimes((cur) => ({ ...cur, [h.id]: e.target.value }))} disabled={!!busy} aria-label={`${h.config.routine!.label} 게시 시각`}
               className="ml-auto rounded-lg border border-if-border bg-if-surface px-2 py-0.5 text-if-text" />

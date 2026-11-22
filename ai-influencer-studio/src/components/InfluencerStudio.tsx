@@ -53,8 +53,8 @@ function toHistoryJpeg(src: string): Promise<string> {
   });
 }
 
-type ServerHistory = { id: string; createdAt: string; imageUrl: string; captions: string[]; config: InfluencerConfig; summary: string };
-const fromServer = (h: ServerHistory): HistoryItem => ({ id: h.id, timestamp: formatHistoryTime(h.createdAt), imageUrl: h.imageUrl, captions: h.captions ?? [], config: h.config, summary: h.summary });
+type ServerHistory = { id: string; createdAt: string; imageUrl: string; thumbUrl?: string; captions: string[]; config: InfluencerConfig; summary: string };
+const fromServer = (h: ServerHistory): HistoryItem => ({ id: h.id, timestamp: formatHistoryTime(h.createdAt), imageUrl: h.imageUrl, thumbUrl: h.thumbUrl, captions: h.captions ?? [], config: h.config, summary: h.summary });
 
 /** alive(선택): 축소본을 만드는 동안 화면 인스턴스가 끝났으면(계정 전환·이탈) 보내지 않는다 — 새 계정 이름으로 저장되지 않게 */
 async function postHistory(imageSrc: string, captions: string[], config: InfluencerConfig, summary: string, alive?: () => boolean): Promise<HistoryItem | null> {
@@ -287,8 +287,8 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
   };
 
   // 서버가 생성 직후 저장한 줄(2026-11-23): 사진을 다시 올리지 않고 목록에 넣은 뒤 캡션만 잇는다
-  const showSavedHistory = (saved: { id: string; createdAt: string; imageUrl: string; summary: string }, shown: string, captions: string[], usedConfig: InfluencerConfig) => {
-    const item: HistoryItem = { id: saved.id, timestamp: formatHistoryTime(saved.createdAt), imageUrl: saved.imageUrl || shown, captions, config: usedConfig, summary: saved.summary };
+  const showSavedHistory = (saved: { id: string; createdAt: string; imageUrl: string; thumbUrl?: string; summary: string }, shown: string, captions: string[], usedConfig: InfluencerConfig) => {
+    const item: HistoryItem = { id: saved.id, timestamp: formatHistoryTime(saved.createdAt), imageUrl: saved.imageUrl || shown, thumbUrl: saved.thumbUrl, captions, config: usedConfig, summary: saved.summary };
     setHistoryItems((cur) => [item, ...cur.slice(0, 29)]);
     if (!captions.length) return;
     void fetch("/api/history", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: saved.id, captions }) })
@@ -429,7 +429,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
       // 원본 저장 결과 안내(W01v). 응답에 assetSaved가 없으면 null이라 화면이 예전과 같다. 안내만 한다 — 다시 생성·조회를 시작하지 않는다.
       const assetNotice = assetSaveNotice(imgData);
       const historyNotice = imgData.historySaved === "unknown" ? "작업 히스토리에 저장됐는지 확인하지 못했습니다. 이 사진을 내려받아 두세요." : null;
-      const savedHistory = imgData.history as { id: string; createdAt: string; imageUrl: string; summary: string } | undefined;
+      const savedHistory = imgData.history as { id: string; createdAt: string; imageUrl: string; thumbUrl?: string; summary: string } | undefined;
 
       // 2) 캡션 생성 병렬 호출
       let generatedCaptions: string[] = [];

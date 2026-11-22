@@ -82,6 +82,8 @@ export interface HistoryItem {
   id: string;
   timestamp: string;
   imageUrl: string;
+  /** 목록용 작은 사진(없으면 원본) */
+  thumbUrl?: string;
   captions: string[];
   config: InfluencerConfig;
   summary: string;

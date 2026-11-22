@@ -16,7 +16,7 @@ import { INSTA_POSTS_CHANGED } from "./ScheduledSummary";
 // 인스타 연결은 INSTA 포스팅 자동화에서 한 번 한 값을 그대로 쓴다(공용 insta_accounts).
 
 interface Status { connected: boolean; username: string; expired: boolean; connectUrl: string }
-interface Photo { id: string; url: string; label: string }
+interface Photo { id: string; url: string; label: string; thumb?: string }
 interface PostRow {
   id: string;
   title: string;
@@ -119,7 +119,7 @@ export function InstagramPublishPanel({ currentImage, caption, history, onOpenSe
 
   const photos: Photo[] = [
     { id: "current", url: currentImage, label: "지금 사진" },
-    ...history.filter((h) => h.imageUrl && h.imageUrl !== currentImage).map((h) => ({ id: h.id, url: h.imageUrl, label: h.timestamp })),
+    ...history.filter((h) => h.imageUrl && h.imageUrl !== currentImage).map((h) => ({ id: h.id, url: h.imageUrl, thumb: h.thumbUrl, label: h.timestamp })),
   ];
   const chosen = picked.map((id) => photos.find((p) => p.id === id)).filter((p): p is Photo => !!p);
   const pending = posts.filter((p) => p.status === "scheduled");
@@ -204,7 +204,7 @@ export function InstagramPublishPanel({ currentImage, caption, history, onOpenSe
                     className={`relative shrink-0 w-14 h-14 rounded-lg overflow-hidden border-2 ${order >= 0 ? "border-pink-500" : "border-if-border opacity-60"}`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={p.url} alt={p.label} loading="lazy" className="w-full h-full object-cover" />
+                    <img src={p.thumb ?? p.url} alt={p.label} loading="lazy" className="w-full h-full object-cover" />
                     {order >= 0 && <span className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-pink-500 text-white text-[10px] font-bold flex items-center justify-center">{order + 1}</span>}
                   </button>
                 );

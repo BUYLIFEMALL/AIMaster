@@ -15,7 +15,7 @@ const SAVE_TIMEOUT_MS = 30_000;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Admin = any; // Supabase 서비스 키 클라이언트 또는 시험용 가짜
-export type SavedHistory = { id: string; createdAt: string; imageUrl: string; summary: string };
+export type SavedHistory = { id: string; createdAt: string; imageUrl: string; thumbUrl?: string; summary: string };
 export type KeepResult = { status: "saved"; item: SavedHistory } | { status: "failed" } | { status: "unknown" };
 export type GeneratedHistory = {
   check(userId: string, config: Record<string, unknown>): Promise<"allowed" | "denied" | "unavailable">;
@@ -45,6 +45,7 @@ function summaryOf(c: Record<string, unknown>): string {
 export function createGeneratedHistory(opts: {
   getAdmin: () => Admin;
   loadExemptIds: (admin: Admin) => Promise<Set<string>>;
+  makeThumb?: (bytes: Buffer) => Promise<Buffer | null>;
   timeouts?: { checkMs?: number; saveMs?: number };
 }): GeneratedHistory {
   return {
@@ -74,10 +75,10 @@ export function createGeneratedHistory(opts: {
         const admin = opts.getAdmin();
         const summary = summaryOf(config);
         for (let attempt = 0; attempt < 2 && !expired; attempt++) {
-          const r = await saveHistoryRecord({ admin, userId, loadExemptIds: () => opts.loadExemptIds(admin) }, { ...file, captions: [], config, summary });
+          const r = await saveHistoryRecord({ admin, userId, loadExemptIds: () => opts.loadExemptIds(admin), makeThumb: opts.makeThumb }, { ...file, captions: [], config, summary });
           if (r.status === 200) {
-            const { id, createdAt, imageUrl: signed } = r.body.item as SavedHistory;
-            return { status: "saved", item: { id, createdAt, imageUrl: signed, summary } };
+            const { id, createdAt, imageUrl: signed, thumbUrl } = r.body.item as SavedHistory;
+            return { status: "saved", item: { id, createdAt, imageUrl: signed, thumbUrl, summary } };
           }
         }
         return { status: "failed" };

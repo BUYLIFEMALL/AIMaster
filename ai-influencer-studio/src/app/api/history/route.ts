@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { checkProgramAccessApi } from "@/lib/access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { deleteHistory, getHistory, postHistory, updateHistoryCaptions } from "@/lib/historyStore";
+import { makeHistoryThumb } from "@/lib/historyThumb";
 import { loadRetentionExemptIdsStrict } from "@/lib/retentionExempt";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
   const access = await checkProgramAccessApi();
   if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
   const body = await request.json().catch(() => null);
-  const r = await postHistory(deps(access.user.id), body);
+  const r = await postHistory({ ...deps(access.user.id), makeThumb: makeHistoryThumb }, body);
   return NextResponse.json(r.body, { status: r.status });
 }
 

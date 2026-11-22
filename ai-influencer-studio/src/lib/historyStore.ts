@@ -11,6 +11,11 @@ export const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 export const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 /** 서버가 생성 직후 직접 저장하는 원본의 상한(브라우저가 보내는 MAX_IMAGE_BYTES와 별개) */
 export const ORIGINAL_MAX_BYTES = 40 * 1024 * 1024;
+/** 이보다 큰 원본만 작은 사진을 만든다 */
+const THUMB_MIN_BYTES = 300 * 1024;
+/** 작은 사진은 목록을 내릴 때 늦게 불러오므로 원본(1시간)보다 오래 유효하게 */
+const THUMB_URL_SECONDS = 12 * 60 * 60;
+const thumbPathOf = (path: string) => path.replace(/\.[^./]+$/, ".thumb.jpg");
 /** 저장을 받는 원본 형식(2026-11-23): 선언한 형식과 파일 서명이 같아야 한다 */
 const FORMATS: Record<string, { ext: string; matches: (b: Buffer) => boolean }> = {
   "image/png": { ext: "png", matches: (b) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) },
@@ -53,11 +58,11 @@ export function planList(rows: Row[], now: number, state: ExemptState): { visibl
 
 async function removeRows(admin: Admin, userId: string, rows: Pick<Row, "id" | "image_path">[]) {
   if (!rows.length) return;
-  await admin.storage.from(BUCKET).remove(rows.map((r) => r.image_path)).catch(() => undefined);
+  await admin.storage.from(BUCKET).remove(rows.flatMap((r) => [r.image_path, thumbPathOf(r.image_path)])).catch(() => undefined);
   await admin.from(TABLE).delete().eq("user_id", userId).in("id", rows.map((r) => r.id));
 }
 
-type Deps = { admin: Admin; userId: string; loadExemptIds: () => Promise<Set<string>>; now?: number };
+type Deps = { admin: Admin; userId: string; loadExemptIds: () => Promise<Set<string>>; now?: number; /** 작은 사진 만들기(서버가 넘김). 없으면 만들지 않는다 */ makeThumb?: (bytes: Buffer) => Promise<Buffer | null> };
 
 /** GET — 내 히스토리(최근 30개, 이미지는 1시간 서명 주소). 예외 회원이 아니라고 확인된 경우에만 30일·30개 넘는 것을 지운다. */
 export async function getHistory({ admin, userId, loadExemptIds, now = Date.now() }: Deps): Promise<Result> {
@@ -70,15 +75,22 @@ export async function getHistory({ admin, userId, loadExemptIds, now = Date.now(
 
   const signed = visible.length ? (await admin.storage.from(BUCKET).createSignedUrls(visible.map((r) => r.image_path), 60 * 60)).data ?? [] : [];
   const urlOf = new Map((signed as { path: string; signedUrl: string }[]).map((s) => [s.path, s.signedUrl]));
+  const thumbOf = new Map<string, string>();
+  if (visible.length) {
+    try {
+      const { data: thumbs } = await admin.storage.from(BUCKET).createSignedUrls(visible.map((r) => thumbPathOf(r.image_path)), THUMB_URL_SECONDS);
+      for (const t of (thumbs ?? []) as { path: string; signedUrl: string | null }[]) if (t.signedUrl) thumbOf.set(t.path, t.signedUrl);
+    } catch { /* 작은 사진이 없어도 목록은 원본으로 보인다 */ }
+  }
   return {
     status: 200,
-    body: { items: visible.map((r) => ({ id: r.id, createdAt: r.created_at, imageUrl: urlOf.get(r.image_path) ?? "", captions: r.captions, config: r.config, summary: r.summary })) },
+    body: { items: visible.map((r) => ({ id: r.id, createdAt: r.created_at, imageUrl: urlOf.get(r.image_path) ?? "", thumbUrl: thumbOf.get(thumbPathOf(r.image_path)), captions: r.captions, config: r.config, summary: r.summary })) },
   };
 }
 
 /** POST — 히스토리 한 건 저장. body: { image: "data:image/(png|jpeg|webp);base64,…"(받은 바이트 그대로 저장), captions: string[], config: object, summary: string }
  *  예외 여부는 쓰기 전에 한 번 확인한다. 확인 실패는 저장을 막지 않고, 저장 뒤 30개 초과 정리만 건너뛴다(쓰기 결과는 늘 확정 상태). */
-export async function postHistory({ admin, userId, loadExemptIds }: Deps, body: unknown, newId: () => string = () => crypto.randomUUID()): Promise<Result> {
+export async function postHistory({ admin, userId, loadExemptIds, makeThumb }: Deps, body: unknown, newId: () => string = () => crypto.randomUUID()): Promise<Result> {
   const b = (body && typeof body === "object" ? body : null) as { image?: unknown; captions?: unknown; config?: unknown; summary?: unknown } | null;
   const m = typeof b?.image === "string" ? /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(b.image) : null;
   if (!m) return { status: 400, body: { error: "저장할 이미지가 올바르지 않습니다." } };
@@ -87,12 +99,12 @@ export async function postHistory({ admin, userId, loadExemptIds }: Deps, body: 
   if (bytes.length > MAX_IMAGE_BYTES) return { status: 400, body: { error: "이미지가 너무 큽니다." } };
   if (!FORMATS[mime].matches(bytes)) return { status: 400, body: { error: "저장할 이미지가 올바르지 않습니다." } };
 
-  return saveHistoryRecord({ admin, userId, loadExemptIds }, { bytes, mime, captions: b?.captions, config: b?.config, summary: b?.summary }, newId);
+  return saveHistoryRecord({ admin, userId, loadExemptIds, makeThumb }, { bytes, mime, captions: b?.captions, config: b?.config, summary: b?.summary }, newId);
 }
 
 /** 형식·크기를 확인한 바이트 한 건을 저장한다 — 브라우저 저장(postHistory)과 서버의 생성 직후 저장(generatedHistory.ts)이 함께 쓴다 */
 export async function saveHistoryRecord(
-  { admin, userId, loadExemptIds }: Deps,
+  { admin, userId, loadExemptIds, makeThumb }: Deps,
   input: { bytes: Buffer; mime: string; captions: unknown; config: unknown; summary: unknown },
   newId: () => string = () => crypto.randomUUID(),
 ): Promise<Result> {
@@ -120,8 +132,18 @@ export async function saveHistoryRecord(
     await removeRows(admin, userId, (Array.isArray(extra) ? extra : []) as Pick<Row, "id" | "image_path">[]);
   }
 
+  let thumbUrl: string | undefined;
+  if (makeThumb && bytes.length > THUMB_MIN_BYTES) {
+    try {
+      const small = await makeThumb(bytes);
+      const thumbPath = thumbPathOf(path);
+      if (small && !(await admin.storage.from(BUCKET).upload(thumbPath, small, { contentType: "image/jpeg", upsert: false })).error) {
+        thumbUrl = (await admin.storage.from(BUCKET).createSignedUrl(thumbPath, THUMB_URL_SECONDS)).data?.signedUrl;
+      }
+    } catch { /* 작은 사진 실패는 원본 저장을 막지 않는다 */ }
+  }
   const { data: s } = await admin.storage.from(BUCKET).createSignedUrl(path, 60 * 60);
-  return { status: 200, body: { item: { id, createdAt: row.created_at, imageUrl: s?.signedUrl ?? "", captions, config, summary } } };
+  return { status: 200, body: { item: { id, createdAt: row.created_at, imageUrl: s?.signedUrl ?? "", thumbUrl, captions, config, summary } } };
 }
 
 /** PATCH — 서버가 먼저 저장한 줄에 캡션을 잇는다. body: { id, captions }. 본인 줄의 captions만 바꾼다 */
