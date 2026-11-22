@@ -1,3 +1,10 @@
+## 2026-11-23 [역할: sns] Claude Code(윈도우) · 세션 claude-win-20261118-sns — AI 인플루언서 보정·표시·40MB 원본 (미배포)
+- 주인님 승인 4건: `4a0569677` 히스토리 보정 · `bc41151dd` 실제 값 표시 · `77422ce5d` 이미지 담당께 요청 9건(담당 배정 대기) · `55de1180a` 40MB 원본 저장.
+- 시험 505/505·tsc 0. 실제 생성·화면·빌드·배포·push 0. DB 구조 변경 0.
+- 배포 때 확인: 저장소 전체 상한, 실제 2K·4K 저장 시간·메모리 — `ai-influencer-studio/docs/PLAN_20261123_ORIGINAL_LARGE.md`.
+- 다음 첫 단계: `ai-influencer-studio/docs/PLAN_20261123_REALISM_MODELS.md` 3단계(폰 실사 선택지).
+- 링크: https://ai-influencer.buylife.xyz
+
 ## 2026-11-23 [역할: sns] Claude Code(윈도우) · 세션 claude-win-20261118-sns — AI 인플루언서 원본 저장·Replicate/fal 선택·GPT 직접 (미배포)
 - 주인님 지시로 `7ffb75456`(히스토리 3MB 이하 원본 그대로)·`6fc2fecaf`(Replicate 2·fal 3 모델, GPT 첫 인물, 네 곳 키 창)을 커밋했다. 시험 477/477·tsc 0. 실제 유료 호출·화면 확인·빌드·배포·push 0.
 - 조사 자료 정정: Replicate 「보류」는 오판이었다(주요 모델 제공, MAI만 없음).
