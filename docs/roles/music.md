@@ -86,5 +86,7 @@
 3. 새 작업이 오면: `node scripts/dev-requests.mjs list --role music` → 백로그 확인 → 플랜 → 구현. 화면을 크게 바꾼 뒤에는 배포 전에 `next dev`로 「Maximum update depth」 경고를 확인한다(2026-11-09 교훈)
 
 ## 주인님께 여쭐 것
+- (2026-11-23) 리믹스 8단계 실측 추가 비용(OpenAI 스타일 1회·Suno 시간 가사 1회) 확인
+- (2026-11-23) 리믹스 자동 연장 지점 결함 수정 플랜 + music v1.62 빌드 1회 — 근거 `music/docs/PLAN_20261120_REMIX_LYRICS_PERSISTENCE.md` 끝
 - 리믹스 가사 보존 1차 연결: `music_track_remix_variants`에 칸 3개(`suno_task_id`·`lyrics`·`lyrics_status`) 추가 승인 여부 — 더하기만, 옛 코드와 호환. 근거 `music/docs/PLAN_20261120_REMIX_LYRICS_PERSISTENCE.md` 6절·인계표
 - 발견(기존 결함): 리믹스 자동 연장 잠금 경합으로 중복 저장·유료 연장 이중 호출 가능(코드 관찰, 미실측) — 수정 순서 결정(설계 0-3·0-7, 가사 1차와 분리)
