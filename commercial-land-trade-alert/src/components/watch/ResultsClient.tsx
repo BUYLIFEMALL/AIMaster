@@ -34,6 +34,9 @@ function AiText({ text }: { text: string }) {
 }
 
 const MIN_EXTENSION = 1.17;
+const EXTENSION_ZIP = "/downloads/commercial-land-trade-alert-extension-latest.zip";
+// 결과가 없는 까닭. missing = 확장 응답 없음(설치 안 됨·꺼짐·새로고침 전), none = 정상이지만 수집 전
+type NoResult = "missing" | "none" | "failed";
 
 const yieldOf = (v: unknown) => Number.parseFloat(String(v ?? "")) || 0;
 
@@ -59,6 +62,7 @@ function GapCell({ value }: { value: unknown }) {
 export function ResultsClient({ email }: { email: string }) {
   const [res, setRes] = useState<Result | null | undefined>(undefined);
   const [why, setWhy] = useState("");
+  const [noResult, setNoResult] = useState<NoResult>("failed");
   const [attempt, setAttempt] = useState(0);
   const [view, setView] = useState("all");
   const [sort, setSort] = useState("score");
@@ -88,11 +92,12 @@ export function ResultsClient({ email }: { email: string }) {
       // 실패 원인을 나눠 안내한다
       const ping = r ? null : await askExtension<{ ok?: boolean }>("ping", 2000);
       if (!alive) return;
+      setNoResult(r?.ok ? "none" : !r && !ping?.ok ? "missing" : "failed");
       setWhy(
-        r?.ok ? "아직 수집 결과가 없습니다. 확장 팝업에서 「지금 수집」을 눌러 주세요."
+        r?.ok ? "확장 팝업에서 「지금 수집」을 누르면 끝난 뒤 여기에 나옵니다."
         : r ? "확장을 연결한 계정과 지금 로그인한 계정이 다릅니다. API키등록·플랫폼연동에서 「바로 연결」을 다시 눌러 주세요."
         : ping?.ok ? "확장이 결과를 늦게 보냈습니다. 「다시 불러오기」를 눌러 주세요."
-        : "확장과 연결이 끊겼습니다. 이 화면을 새로고침해 주세요. 그래도 안 되면 chrome://extensions에서 ↻ 새로고침한 뒤 이 화면도 새로고침해 주세요.",
+        : "설치하지 않았다면 확장을 받아 설치해 주세요. 이미 설치했다면 chrome://extensions에서 켜져 있는지 보고 ↻ 새로고침해 주세요. 그다음 이 화면도 새로고침해 주세요.",
       );
       setRes(null);
     })();
@@ -167,8 +172,14 @@ export function ResultsClient({ email }: { email: string }) {
   if (res === null) {
     return (
       <div className="mx-card mt-6 text-sm text-mx-muted">
-        <p>결과를 불러오지 못했습니다. {why}</p>
-        <button type="button" onClick={() => { setRes(undefined); setAttempt((n) => n + 1); }} className="mx-btn-ghost mt-3 min-h-[40px] text-sm">다시 불러오기</button>
+        <p className="font-bold text-mx-text">
+          {noResult === "missing" ? "이 브라우저에서 확장을 찾지 못했습니다." : noResult === "none" ? "아직 수집 결과가 없습니다." : "결과를 불러오지 못했습니다."}
+        </p>
+        <p className="mt-1">{why}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {noResult === "missing" && <a href={EXTENSION_ZIP} className="mx-btn-primary inline-flex min-h-[40px] items-center text-sm">⬇ 확장 받기</a>}
+          <button type="button" onClick={() => { setRes(undefined); setAttempt((n) => n + 1); }} className="mx-btn-ghost min-h-[40px] text-sm">다시 불러오기</button>
+        </div>
       </div>
     );
   }

@@ -9,6 +9,9 @@ import { AI_ENGINES, toAiProvider, type AiProvider } from "@/lib/aiEngines";
 import { askExtension } from "@/lib/extensionBridge";
 import { delBtn, editBtn, issueBtn, saveBtn, statusBadge } from "./setupStyles";
 
+const EXTENSION_ZIP = "/downloads/commercial-land-trade-alert-extension-latest.zip";
+const MISSING = "이 브라우저에서 확장을 찾지 못해 모델 선택을 저장할 수 없습니다. 설치하지 않았다면 확장을 받아 설치하고, 이미 설치했다면 chrome://extensions에서 ↻ 새로고침한 뒤 이 화면도 새로고침해 주세요.";
+
 type Choice = { ok?: boolean; provider?: string; models?: Record<string, string>; error?: string };
 
 function Row({ id, tail, model, onModel }: { id: AiProvider; tail: string | null; model: string; onModel: (m: string) => void }) {
@@ -83,7 +86,7 @@ export function AiEngineCard({ email, tails }: { email: string; tails: Record<Ai
     let alive = true;
     void askExtension<Choice>("aiChoice", 2000, { email }).then((r) => {
       if (!alive) return;
-      if (!r?.ok) { setNote(r?.error || "확장이 응답하지 않아 선택을 저장할 수 없습니다. chrome://extensions에서 ↻ 새로고침한 뒤 이 화면도 새로고침해 주세요."); return; }
+      if (!r?.ok) { setNote(r?.error || MISSING); return; }
       setProvider(toAiProvider(r.provider));
       setModels(r.models ?? {});
     });
@@ -94,7 +97,7 @@ export function AiEngineCard({ email, tails }: { email: string; tails: Record<Ai
     setProvider(nextProvider);
     setModels(nextModels);
     const r = await askExtension<Choice>("aiChoice", 2000, { email, set: { provider: nextProvider, models: nextModels } });
-    setNote(r?.ok ? "" : r?.error || "확장이 응답하지 않아 저장하지 못했습니다. 확장을 새로고침한 뒤 이 화면도 새로고침해 주세요.");
+    setNote(r?.ok ? "" : r?.error || MISSING);
   }
 
   return (
@@ -111,7 +114,12 @@ export function AiEngineCard({ email, tails }: { email: string; tails: Record<Ai
           />
         ))}
       </div>
-      {note && <p className="mt-2 text-sm text-mx-danger" role="alert">{note}</p>}
+      {note && (
+        <p className="mt-2 text-sm text-mx-danger" role="alert">
+          {note}
+          {note === MISSING && <a href={EXTENSION_ZIP} className="ml-2 inline-flex min-h-[40px] items-center font-bold text-mx-link underline">⬇ 확장 받기</a>}
+        </p>
+      )}
     </div>
   );
 }
