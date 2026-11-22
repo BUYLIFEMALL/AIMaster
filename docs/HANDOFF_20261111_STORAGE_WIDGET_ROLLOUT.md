@@ -118,3 +118,12 @@ import Script from "next/script";
      - 비공개 외 버킷의 적격 조건 보존: 정의 대조로 확인한다 — 적용 뒤 `pg_get_functiondef` 결과가 적용 전 결과와 **`and o.bucket_id <> 'mall-builder-private'` 한 줄(주석 포함) 말고는 글자 그대로 같아야** 한다(`ext`·`cand`의 기간 계산·`workspace-files` 제외·마지막 `where`·`limit` 불변). 추가로 표본 확인: 적용 뒤 반환된 행 중 임의 몇 건이 `bucket_id`가 `workspace-files`·`mall-builder-private`가 아니고 `created_at`이 그 회원의 보관 기간보다 오래됐는지 본다(적격이 아닌 행이 섞이지 않았는지). 상한을 넉넉히 올려 미도달로 만들 수 있으면 올려서 3번으로 확인해도 된다.
   5. `select proacl from pg_proc where oid = 'public.member_storage_expired_files(integer)'::regprocedure;`가 적용 전과 같은지.
 - **되돌리기**: `0073_storage_expired_skip_workspace_files.sql`의 함수 정의를 다시 실행(자료 변경 없음, 합성 시험에서 복귀 확인).
+
+## 메인 사이트 저장공간 담당께 — 위젯에 「4K 약 몇 장 남음」 제안 (2026-11-23, [역할: sns] `CC-SNS-01`, 주인님 「진행해」, 제안·대기)
+
+- 배경: AI 인플루언서가 원본을 1장 40MB까지 저장하고(`55de1180a`, 미배포), 4K는 남은 용량이 40MB 아래면 생성 전에 멈춘다. 회원이 막히기 전에 남은 장수를 볼 수 있어야 한다.
+- 자리: `public/storage-widget.js`. 이미 받는 `/api/storage/me`의 `usedBytes`·`quotaBytes`로 계산되므로 새 API·DB가 필요 없다.
+- 모든 프로그램에 4K 문구가 뜨지 않게, 스크립트 태그에 `data-image-bytes="41943040" data-image-label="4K"`가 있을 때만 표시한다.
+- 계산: `floor(max(0, quotaBytes - usedBytes) / imageBytes)` → 「4K 최소 약 N장 남음」. 40MB는 보수값이라 실제로는 더 담길 수 있어 「최소」를 붙인다. 무제한 회원은 표시하지 않는다.
+- 0장이면 기존 저장 구독 안내로 잇는다. 사용량은 80% 미만에서 바로 다시 세지 않으므로 어림값임을 밝힌다.
+- 메인 사이트 빌드가 필요하므로 다음 메인 빌드 때 함께. 붙일 때 AI 인플루언서 쪽 태그 속성은 `CC-SNS-01`이 넣는다.
