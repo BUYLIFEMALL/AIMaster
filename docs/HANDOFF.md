@@ -1,3 +1,8 @@
+## 2026-11-23 ⚠️ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music — music v1.62 + 리믹스 실측
+- 한 일: 자동 연장 지점·실패 처리 배포(`music-c7gm1wkql`, DB v1.62, `94f40bd11`), 매시업 실제 생성 1회 — 웹훅 저장·가사 영상 연결 정상.
+- 발견(미해결): 가사를 비운 리믹스·자동 연장이 영어 지시문을 가사로 보냄(시간 가사로 실측). 다음 첫 단계: 주인님 승인 뒤 `music/docs/PLAN_20261120_REMIX_LYRICS_PERSISTENCE.md` 끝 v1.63 플랜.
+- https://music-automation.buylife.xyz
+
 ## 2026-11-23 [역할: sns] Claude Code(윈도우) · 세션 claude-win-20261118-sns — AI 인플루언서 전용 페이지·실제 생성 시험·플랫폼 연동 1단계 (미배포)
 - `d3f9f124e` API키·모델 전용 페이지(팝업 제거) · `0cc2f86db` 작은 사진 뒤채움·용량 안내 · `7b7fd394f` 플랫폼 연결 상태. 시험 531/531·tsc 0·실제 화면 확인.
 - 실제 생성: 2K 2.78MB·4K 9.13MB 원본 저장 성공, 약 $0.17.
