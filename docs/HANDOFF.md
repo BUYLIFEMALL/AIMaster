@@ -1,3 +1,9 @@
+## 2026-11-23 [역할: sns] Claude Code(윈도우) · 세션 claude-win-20261118-sns — AI 인플루언서 페르소나 운영·매뉴얼·AI 영상 (미배포)
+- `a06336559` 페르소나 묶음 · `ef1edcaf5`·`99cc9b771` 매뉴얼 · `e51d41b30`+`8f9c099f0` AI 영상(공용 사본). 시험 653/653·tsc 0·로컬 빌드 통과, 실제 생성·배포·푸시 안 함.
+- 영상 담당 요청: fal Seedance 1.5 Pro 종료(11-11) — `ai-video-studio/docs/IMPROVEMENTS.md`.
+- 다음 첫 단계: 주인님 승인 → 실제 시험 → v1.28 배포. 상세 `ai-influencer-studio/docs/IMPROVEMENT_HANDOFF_20261123.md`.
+- 링크: https://ai-influencer.buylife.xyz
+
 ## 2026-11-23 ✅ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music — music v1.63 · 가사 영상 v1.19 리믹스 가사 결함 해결
 - 한 일: 리믹스·자동 연장에 지시문 대신 실제 가사를 보냄(`a77b9f73b`, `music-9xr1fx4nf`), 가사 영상은 옛 곡 지시문 줄 거름(`3245c7e25`, `lyric-video-studio-nlbkbq4t7`). 매시업 재실측: 시간 가사 45줄 전부 한국어.
 - 남은 일: 커버·새 작사·자동 연장 실호출(유료 승인), 원곡 묶음 경로 목표 길이 180초, Next.js 14 업그레이드. 근거 `music/docs/IMPROVEMENTS.md`.
