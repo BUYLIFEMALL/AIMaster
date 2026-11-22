@@ -1,5 +1,7 @@
 # AI 인플루언서 자동화 — AI 에이전트 인수인계 문서 (AGENTS.md)
 
+> 최근 인수인계(2026-11-23, 미배포 v1.28 묶음): [docs/IMPROVEMENT_HANDOFF_20261123.md](docs/IMPROVEMENT_HANDOFF_20261123.md)
+
 > **이미지 모델 작업 전 필독(2026-11-23 주인님 지시)**: [실사 인물 이미지 모델 레퍼런스](../docs/HANDOFF_20261123_IMAGE_REALISM_MODELS.md) · [적용 플랜과 진행 상태](docs/PLAN_20261123_REALISM_MODELS.md)
 
 ## 현재 상태 요약 (2026-11-13 전체 점검)
