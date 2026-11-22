@@ -448,3 +448,163 @@ describe('쉼표가 든 칸(2026-11-23 실제 ZIP 원본 대조에서 발견)', 
     expect(JSON.stringify((r.body as any).recordMap.collection)).toContain('"number_format":"number_with_commas"');
   });
 });
+
+describe('맥미니 CX-QA 재검수 반례(82b4e2c76 FAIL) — 원문으로 되돌릴 수 있을 때만 열 종류를 바꾼다', () => {
+  const csvCell = (v: string) => `"${v.replace(/"/g, '""')}"`;
+  const val = (v: any) => v?.value?.value ?? v?.value ?? v;
+  /** 표 하나를 가져와 칸마다 { 종류, 화면에 보일 글자, 저장 날짜 }로 */
+  const importTable = async (rows: string[][]) => {
+    const T = `보존 ${id(71)}.csv`;
+    const r = await importZip([
+      { name: `보존 쪽 ${id(70)}.md`, data: `# 보존 쪽\n\n[보존](${enc(T)})\n` },
+      { name: T, data: rows.map((x) => x.map(csvCell).join(',')).join('\n') },
+    ]);
+    expect(r.status).toBe(200);
+    const { formatNumber } = await import('../../src/litpage/shared/database/numbers.ts');
+    const map = (r.body as any).recordMap;
+    const col = Object.values(map.collection).map(val).find((c: any) => c.name?.[0]?.[0] === '보존') as any;
+    const got = (Object.values(map.block).map(val) as any[]).filter((b) => b.parent_table === 'collection' && b.parent_id === col.id);
+    const plain = (rt: any) => (rt ?? []).map((d: any) => d[0]).join('');
+    const props = Object.entries(col.schema) as [string, any][];
+    return {
+      names: props.map(([, p]) => p.name as string),
+      cell(title: string, name: string) {
+        const [pid, p] = props.find(([, q]) => q.name === name)!;
+        const v = got.find((b) => plain(b.properties?.title) === title)?.properties?.[pid];
+        let shown = plain(v);
+        if (p.type === 'number' && shown) shown = formatNumber(Number(shown), p.number_format);
+        if (p.type === 'multi_select') shown = shown.split(',').join(', ');
+        return { type: p.type as string, shown, date: p.type === 'date' ? v?.[0]?.[1]?.[0]?.[1] : undefined };
+      },
+    };
+  };
+
+  it('P2 괄호 안 「, 」 문장은 쪼개지 않는다', async () => {
+    const t = await importTable([['Name', 'Description'], ['A', '권역(서울, 경기)'], ['B', '지역(인천, 경기)']]);
+    expect(t.cell('A', 'Description')).toMatchObject({ type: 'text', shown: '권역(서울, 경기)' });
+  });
+
+  it('P2 정확히 담지 못하는 큰 수는 글자 그대로', async () => {
+    const t = await importTable([['Name', 'Price', 'Plain'], ['A', '9,007,199,254,740,993', '9007199254740993']]);
+    expect(t.cell('A', 'Price')).toMatchObject({ type: 'text', shown: '9,007,199,254,740,993' });
+    expect(t.cell('A', 'Plain')).toMatchObject({ type: 'text', shown: '9007199254740993' });
+  });
+
+  it('P3 첫 열 이름은 표식처럼 생겨도 그대로', async () => {
+    const t = await importTable([['이름1', '메모'], ['A', '가']]);
+    expect(t.names).toContain('이름1');
+  });
+
+  it('한국어 날짜로 시작하는 제목·글자 칸을 날짜로 자르지 않는다', async () => {
+    const title = '2025년 5월 30일 특강 안내';
+    const t = await importTable([['이름', '일정'], [title, '2025년 5월 30일 오후 7:30'], ['B', '미정'], ['C', '2025년 6월 1일 예정 (변동 가능)']]);
+    expect(t.cell(title, '이름').shown).toBe(title);
+    expect(t.cell(title, '일정')).toMatchObject({ type: 'text', shown: '2025년 5월 30일 오후 7:30' });
+    expect(t.cell('C', '일정').shown).toBe('2025년 6월 1일 예정 (변동 가능)');
+  });
+
+  it('노션 「년/월/일」 표기는 날짜 칸(시각·기간 끝까지)', async () => {
+    const t = await importTable([['이름', '시작일', '기간'], ['A', '2025/07/15', '2025/07/15 10:00 → 2025/07/16 18:30'], ['B', '2025/08/01', '']]);
+    expect(t.cell('A', '시작일')).toMatchObject({ type: 'date', date: { start_date: '2025-07-15' } });
+    expect(t.cell('A', '기간')).toMatchObject({ type: 'date', date: { start_date: '2025-07-15', start_time: '10:00', end_date: '2025-07-16', end_time: '18:30' } });
+  });
+
+  it('머리글보다 긴 줄의 칸도 버리지 않는다', async () => {
+    const t = await importTable([['이름', '메모'], ['A', '가', '넘친 값']]);
+    expect(t.cell('A', 'Column 3').shown).toBe('넘친 값');
+  });
+
+  it('보존 속성: 까다로운 값을 어떻게 섞어도 화면 값이 원문과 같다', async () => {
+    const pool = [
+      '12,900', '900', '1000', '007', '01012345678', '12.50', '+5', '-0', '35%', '12.5%', '$1,200.00', '$5', '₩12,900', '1,2', '9,007,199,254,740,993', '0.0000000000001',
+      'Yes', 'No', 'x', '✓', 'true', 'unchecked',
+      '2026-10-20', '2025년 5월 30일', '2025년 2월 30일', '2025년 5월 30일 오후 7:30 (GMT+9)', '2025년 5월 30일 오후 7:30 (GMT-5)', '2025년 5월 30일 예정',
+      '2025년 10월 1일 → 2025년 10월 3일', 'October 20, 2026', 'October 20, 2026 3:00 PM', 'Oct 20, 2026 3:00 PM', '10/20/2026', '2026/10/20 10:00',
+      '빨강,파랑', '쿠팡, 네이버', '쿠팡', '네이버', '쿠팡, 쿠팡', '구성(사과, 배)', '경기)', '서울,  경기', 'https://example.com/a,b', 'a@example.com', '줄1\n줄2',
+    ];
+    let seed = 7;
+    const next = () => (seed = (seed * 48271) % 2147483647);
+    const same = pool.map((v) => [v, v, v, v]); // 값 하나뿐인 열: 종류가 바뀌는 길
+    const pairs = pool.flatMap((v, i) => [[v, v, pool[(i + 1) % pool.length], v]]); // 이웃한 종류와 섞인 열
+    const random = Array.from({ length: 160 }, () => Array.from({ length: 4 }, () => pool[next() % pool.length]));
+    const cols = [...same, ...pairs, ...random];
+    const t = await importTable([['이름', ...cols.map((_, i) => `열${i}`)], ...[0, 1, 2, 3].map((r) => [`행${r}`, ...cols.map((c) => c[r])])]);
+    const { parseLectureDate } = await import('../../src/litpage/server/content/lectureImport/lectureDates.ts');
+    const bad: string[] = [];
+    cols.forEach((c, i) => c.forEach((raw, r) => {
+      const { type, shown, date } = t.cell(`행${r}`, `열${i}`);
+      let ok = shown === raw;
+      if (type === 'checkbox') ok = (raw === 'Yes' || raw === 'No') && shown === raw;
+      if (type === 'date') {
+        const p = parseLectureDate(raw.replace(/(\d{4})\/(\d{1,2})\/(\d{1,2})/g, '$1-$2-$3'));
+        ok = p.ok && [p.start, p.end].every((e) => !e?.zone || e.zone.offsetMinutes === 540)
+          && date?.start_date === p.start.date && date?.start_time === p.start.time && date?.end_date === p.end?.date && date?.end_time === p.end?.time;
+      }
+      if (!ok) bad.push(`열${i} ${type}: ${JSON.stringify(raw)} → ${JSON.stringify(date ?? shown)}`);
+    }));
+    expect([...new Set(bad)].slice(0, 40)).toEqual([]);
+  });
+
+  const outline = (body: any) => JSON.stringify(treeOf(body));
+  const importBoth = async (entries: E[]) => {
+    const small = await importZip(entries);
+    const { prepareLargeZip } = await import('../../src/litpage/web/features/import/largeZipImport.ts');
+    let url = '';
+    const p = await prepareLargeZip(new Blob([new Uint8Array(zip.writeZip(entries))]), 'flat.zip', spaceId, {
+      job: async () => { throw new Error('그림이 없으면 작업을 열지 않아야 한다'); },
+      put: async () => false,
+      uploadPages: async (b: Blob) => {
+        const data = Buffer.from(await b.arrayBuffer());
+        url = db.withRequestCache(() => files.storeFile('flat.zip', data, kim.id, spaceId, 'application/zip')).url;
+        return { url };
+      },
+    });
+    const large = await runtime.runRpc('importFiles', { spaceId, parent: { kind: 'private' }, files: [{ name: 'flat.zip', url, omitted: p.omitted }] }, kim);
+    expect([small.status, large.status]).toEqual([200, 200]);
+    return [small.body, large.body];
+  };
+
+  it('경계: 하위 폴더의 미지원 파일이 있어도 작은/큰 ZIP의 분류가 같다', async () => {
+    const [small, large] = await importBoth([
+      { name: `경계 ${id(72)}.md`, data: `# 경계\n\n[다음](${enc(`경계 다음 ${id(73)}.md`)})\n` },
+      { name: `경계 다음 ${id(73)}.md`, data: '# 경계 다음\n\n본문\n' },
+      { name: 'assets/demo.bin', data: Buffer.alloc(10, 1) },
+    ]);
+    expect(outline(large)).toBe(outline(small));
+  });
+
+  it('경계: 공통 폴더 Export/가 있어도 작은/큰 ZIP 모두 링크 자리에 안내', async () => {
+    const [small, large] = await importBoth([
+      { name: `Export/공통 ${id(74)}.md`, data: '# 공통\n\n앞\n\n[demo.bin](demo.bin)\n' },
+      { name: `Export/공통 짝 ${id(75)}.md`, data: '# 공통 짝\n\n본문\n' },
+      { name: 'Export/demo.bin', data: Buffer.alloc(10, 1) },
+    ]);
+    expect(find(treeOf(large), (n) => n.title === '공통')!.children![1].text).toMatch(/^📎 demo\.bin — /);
+    expect(outline(large)).toBe(outline(small));
+  });
+
+  it('경계: HTML 링크의 빠진 파일은 작은/큰 ZIP 모두 묶음 안내에 남는다', async () => {
+    const [small, large] = await importBoth([
+      { name: `웹 ${id(76)}.html`, data: '<h1>웹</h1><p><a href="doc.hwp">문서</a></p>' },
+      { name: `웹 짝 ${id(77)}.md`, data: '# 웹 짝\n\n본문\n' },
+      { name: 'doc.hwp', data: Buffer.alloc(10, 1) },
+    ]);
+    for (const body of [small, large]) {
+      expect(JSON.stringify(treeOf(body).find((n) => n.title === '가져오지 못한 파일'))).toContain('📎 doc.hwp — ');
+    }
+  });
+
+  it('P3 omitted의 사유·경로 길이가 잘못돼도 가져오기는 되고, 경로는 UTF-8 1024바이트까지', async () => {
+    const up = db.withRequestCache(() => files.storeFile('m.zip', zip.writeZip([
+      { name: `모양 ${id(78)}.md`, data: '# 모양\n\n본문\n' },
+      { name: `모양 짝 ${id(79)}.md`, data: '# 모양 짝\n\n본문\n' },
+    ]), kim.id, spaceId, 'application/zip'));
+    const omitted = [{ name: 'obj.bin', reason: { toString: 1, valueOf: 1 } }, { name: `${'한'.repeat(400)}.bin`, reason: 'path' }];
+    const r = await runtime.runRpc('importFiles', { spaceId, parent: { kind: 'private' }, files: [{ name: 'm.zip', url: up.url, omitted }] }, kim);
+    expect(r.status).toBe(200);
+    const notes = treeOf(r.body).find((n) => n.title === '가져오지 못한 파일')!.children!.map((c) => c.text!);
+    expect(notes).toHaveLength(2);
+    const long = notes.find((n) => n.includes('한한'))!;
+    expect(Buffer.byteLength(long.match(/한+/)![0])).toBeLessThanOrEqual(1024);
+  });
+});

@@ -34,6 +34,7 @@ import type { ExistingRow } from '../../content/lectureImport/dedupe.ts';
 import { parseLectureDate } from '../../content/lectureImport/lectureDates.ts';
 import { issuePreviewToken, PREVIEW_KEY_MIN_BYTES, sha256Hex, verifyPreviewToken, type PreviewIntent, type PreviewStructure } from '../../content/lectureImport/previewToken.ts';
 import { encodeDate } from '#shared/database/values.ts';
+import { formatNumber } from '#shared/database/numbers.ts';
 import { visibleRows } from '../../ai/visibility.ts';
 import type { DateValue, RichText } from '#shared/richtext.ts';
 import { ZIP_IMAGE_EXT, ZIP_IMPORT_LIMITS, ZIP_PAGE_EXT, normalizeZipName, slashZipName, zipNameHidden, zipNameSkipped, zipPathTooLong } from '#shared/zipPath.ts';
@@ -346,9 +347,11 @@ function omittedFiles(raw: unknown, zipName: string): Map<string, MissingFile> {
   if (raw.length > ZIP_IMPORT_LIMITS.entries) throw new ApiError(`${zipName}: Too many files in archive`, 400);
   for (const item of raw) {
     if (typeof item?.name !== 'string') continue;
-    const name = normalizeZipName(slashZipName(item.name.slice(0, ZIP_IMPORT_LIMITS.pathBytes)));
+    // 길이는 UTF-8 바이트로 잰다(잘린 글자 조각은 버림)
+    const cut = Buffer.from(item.name.slice(0, ZIP_IMPORT_LIMITS.pathBytes), 'utf8').subarray(0, ZIP_IMPORT_LIMITS.pathBytes).toString('utf8').replace(/\uFFFD+$/, '');
+    const name = normalizeZipName(slashZipName(cut));
     if (!name || zipNameHidden(name)) continue;
-    out.set(name, { size: Number.isSafeInteger(item.size) && item.size >= 0 ? item.size : undefined, reason: String(item.reason) });
+    out.set(name, { size: Number.isSafeInteger(item.size) && item.size >= 0 ? item.size : undefined, reason: typeof item.reason === 'string' && MISSING_WHY.has(item.reason) ? item.reason : undefined });
   }
   return out;
 }
@@ -401,39 +404,82 @@ const COL_MARK_OPEN = '';
 const COL_MARK_CLOSE = '';
 const COL_MARK = /(\d+)$/;
 
-const GROUPED_NUMBER = /^[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/;
+/** 노션 날짜 칸 읽기 — 강의 해석기에 노션 설정 「년/월/일」(2025/07/15) 표기만 더한다 */
+function notionDate(v: string) {
+  return parseLectureDate(v.replace(/(\d{4})\/(\d{1,2})\/(\d{1,2})/g, '$1-$2-$3'));
+}
+
+/** 노션 날짜 표기 중 벽시계 값 그대로 담아도 잃는 것이 없는 것(시간대 표기는 +9만) */
+function exactDate(v: string): boolean {
+  const p = notionDate(v);
+  return p.ok && [p.start, p.end].every((e) => !e?.zone || e.zone.offsetMinutes === 540);
+}
+
+/** 괄호 짝이 맞는가 — 「권역(서울, 경기)」의 조각 「경기)」는 선택지가 아니다 */
+function balanced(v: string): boolean {
+  let open = 0;
+  for (const c of v) {
+    if ('([{（［｛「『【'.includes(c)) open++;
+    else if (')]}）］｝」』】'.includes(c) && --open < 0) return false;
+  }
+  return open === 0;
+}
+
+/**
+ * 노션 다중 선택으로 볼 근거가 있는가(CSV에는 열 종류가 없다).
+ * 나눈 것을 「, 」로 이으면 원문과 똑같고, 조각이 되풀이되며, 쉼표 칸의 절반 이상에 다른 행에서 혼자 쓰인 조각이 있을 때만.
+ */
+function isMultiSelect(vals: string[]): boolean {
+  if (vals.some((v) => /,(?! )/.test(v))) return false;
+  const parts = vals.map((v) => v.split(', '));
+  if (parts.some((ps) => new Set(ps).size !== ps.length || ps.some((x) => !x || x !== x.trim() || x.length > 30 || !balanced(x)))) return false;
+  const uses = parts.flat();
+  const options = new Set(uses);
+  if (options.size > 50 || options.size === uses.length) return false;
+  const alone = new Set(vals.filter((v) => !v.includes(',')));
+  const joined = parts.filter((ps) => ps.length > 1);
+  return joined.filter((ps) => ps.some((x) => alone.has(x))).length * 2 >= joined.length;
+}
+
+/** 열 하나의 종류. 원칙: 화면에서 원문 그대로 보일 때만 바꾸고, 조금이라도 잃으면 글자 */
+function notionColumn(header: string, vals: string[]): { type: PropertyType; commas?: boolean } {
+  if (!vals.length) return { type: 'text' };
+  if (vals.every(exactDate)) return { type: 'date' };
+  const type = inferColumnType(header, vals);
+  if (type === 'checkbox') return { type: vals.every((v) => v === 'Yes' || v === 'No') ? type : 'text' };
+  if (type === 'number') {
+    // rowsToDb와 같은 계산으로 저장 값을 만든 뒤 화면 글자가 원문과 같은지 본다
+    const percent = vals.some((v) => v.endsWith('%'));
+    const dollar = vals.some((v) => /^[-+]?\$/.test(v));
+    const commas = !percent && !dollar && vals.some((v) => v.includes(','));
+    const format = percent ? 'percent' : dollar ? 'dollar' : commas ? 'number_with_commas' : 'number';
+    const exact = vals.every((v) => {
+      const n = Number(v.replace(/[$€£₩¥,%\s]/g, ''));
+      return Number.isFinite(n) && formatNumber(Number(String(percent ? n / 100 : n)), format) === v;
+    });
+    return exact ? { type, commas } : { type: 'text' };
+  }
+  if (type === 'date') return { type: 'text' }; // 날짜처럼 보여도 exactDate가 아니면 시각·기간 끝을 잃는다
+  if (type === 'url' || type === 'email') return { type };
+  // 선택 칸은 값 속 쉼표를 잃는다
+  if (vals.some((v) => v.includes(','))) return { type: isMultiSelect(vals) ? 'multi_select' : 'text' };
+  return { type };
+}
 
 /**
  * 노션 내보내기 CSV → 표(한 층짜리 노션 내보내기에서만; 기존 CSV 가져오기 결과는 그대로 — 강의 플랜 A9).
- * 한국어 날짜 「2025년 5월 30일[ 오후 7:30 …]」는 날짜 칸으로(시각·범위 끝은 지금 표 날짜 형식처럼 날짜만),
- * 여러 행이 같은 값을 「, 」로 나눠 쓰는 열은 노션 다중 선택으로(노션은 선택지 이름에 쉼표를 허용하지 않고 「, 」로 잇는다).
- * 그 밖에 쉼표가 든 열은 쪼개지 않는다: 「12,900」은 쉼표 보이는 숫자, 나머지는 글자 그대로.
+ * CSV에는 열 종류가 없으므로 원문 값으로 판정한다(notionColumn). 값을 미리 바꿔 놓지 않는다.
  */
 function notionCsvToDb(name: string, text: string) {
-  const rows = parseCsv(text).map((r) => r.map((c) => {
-    const m = /^\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일(?:\s.*)?$/.exec(c);
-    return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : c;
-  }));
-  const types: Record<number, PropertyType | 'skip'> = {};
+  const rows = parseCsv(text);
   const width = Math.max(0, ...rows.map((r) => r.length));
+  if (rows.length) rows[0] = Array.from({ length: width }, (_, ci) => rows[0][ci] ?? ''); // 머리글보다 긴 줄의 칸도 남긴다
+  const types: Record<number, PropertyType | 'skip'> = {};
   const grouped = new Set<number>();
   for (let ci = 1; ci < width; ci++) {
-    const vals = rows.slice(1).map((r) => (r[ci] ?? '').trim()).filter(Boolean);
-    if (!vals.some((v) => v.includes(','))) continue;
-    if (vals.every((v) => GROUPED_NUMBER.test(v))) {
-      types[ci] = 'number';
-      grouped.add(ci);
-      continue;
-    }
-    if (['date', 'url', 'email'].includes(inferColumnType(rows[0]?.[ci] ?? '', vals))) continue;
-    // 선택 칸은 값 속 쉼표를 잃고 숫자 칸은 통화 기호를 잃는다
-    types[ci] = 'text';
-    if (vals.some((v) => /,(?! )/.test(v))) continue;
-    const parts = vals.map((v) => v.split(',').map((p) => p.trim()));
-    if (parts.some((ps) => ps.some((p) => !p || p.length > 30))) continue;
-    const seen = new Map<string, number>();
-    for (const ps of parts) for (const p of new Set(ps)) seen.set(p, (seen.get(p) ?? 0) + 1);
-    if (seen.size <= 50 && [...seen.values()].some((n) => n >= 2)) types[ci] = 'multi_select';
+    const col = notionColumn(rows[0][ci], rows.slice(1).map((r) => (r[ci] ?? '').trim()).filter(Boolean));
+    types[ci] = col.type;
+    if (col.commas) grouped.add(ci);
   }
   // 속성 id → CSV 열 번호: Object.keys 순서에 기대지 않는다(id가 「4821」처럼 숫자뿐이면 그 키가 앞으로 정렬돼 열이 어긋난다).
   // 머리글 끝에 보이지 않는 열 번호 표식을 붙여 만들고, 만든 뒤 표식으로 열을 찾고 이름은 원래대로 되돌린다.
@@ -441,6 +487,7 @@ function notionCsvToDb(name: string, text: string) {
   const db = rowsToDb(name, marked, types);
   const colOf = new Map<string, number>();
   for (const [pid, p] of Object.entries(db.schema)) {
+    if (pid === 'title') continue; // 첫 열에는 표식을 붙이지 않았다
     const m = COL_MARK.exec(p.name);
     if (!m) continue;
     const ci = Number(m[1]);
@@ -449,11 +496,11 @@ function notionCsvToDb(name: string, text: string) {
     p.name = p.name.slice(0, m.index).trim() || `Column ${ci + 1}`;
   }
   // 날짜 칸: 노션 표기 그대로 시각·기간 끝까지(「2024년 9월 5일 오후 8:00 (GMT+9)」「… → …」) — 벽시계 값 그대로
-  const raw = parseCsv(text).slice(1);
+  const raw = rows.slice(1);
   colOf.forEach((ci, pid) => {
     if (db.schema[pid]?.type !== 'date') return;
     db.rows.forEach((row, ri) => {
-      const p = parseLectureDate((raw[ri]?.[ci] ?? '').trim());
+      const p = notionDate((raw[ri]?.[ci] ?? '').trim());
       if (!p.ok) return;
       row.values[pid] = { date: p.start.date, ...(p.start.time ? { time: p.start.time } : {}), ...(p.end ? { end: p.end.date, ...(p.end.time ? { endTime: p.end.time } : {}) } : {}) };
     });
@@ -472,10 +519,11 @@ function pageHrefs(path: string, text: string): string[] {
  * 한 층짜리 노션 내보내기 판정과 표 행 배정.
  * 행 문서는 제목이 같고, 문서 머리의 「속성: 값」이 그 행의 CSV 칸과 하나도 어긋나지 않는 것 중 가장 많이 맞는 것에 붙인다.
  */
-function planFlatNotion(entries: Map<string, AssetEntry>): FlatNotion | undefined {
+function planFlatNotion(entries: Map<string, AssetEntry>, omitted: Map<string, MissingFile>): FlatNotion | undefined {
   const names = [...entries.keys()];
   const pages = names.filter((k) => PAGE_EXT.test(k));
-  if (pages.length < 2 || names.some((k) => k.includes('/'))) return undefined;
+  // 브라우저가 뺀 파일도 원래 ZIP에는 있었다 — 통째로 올렸을 때와 같은 판정이 되도록 함께 본다
+  if (pages.length < 2 || [...names, ...omitted.keys()].some((k) => k.includes('/'))) return undefined;
   if (pages.filter((k) => NOTION_ID_NAME.test(k)).length * 2 <= pages.length) return undefined;
   const heads = new Map<string, { title: string; props: [string, string][] }>();
   const byTitle = new Map<string, string[]>();
@@ -665,15 +713,17 @@ function zipSpecs(buf: Buffer, uid: string, spaceId: string, zipName: string, as
     if (entries.length + assets.length > ZIP_IMPORT_LIMITS.entries) throw new ApiError(`${zipName}: Too many files in archive`, 400);
     entries = [...entries, ...assets];
   }
-  // strip a single shared top folder
-  const tops = new Set(entries.map((e) => e.name.split('/')[0]));
-  if (tops.size === 1 && entries.every((e) => e.name.includes('/'))) {
+  // strip a single shared top folder (브라우저가 뺀 파일까지 넣어서 본다)
+  const paths = [...entries.map((e) => e.name), ...omitted.keys()];
+  const tops = new Set(paths.map((k) => k.split('/')[0]));
+  if (tops.size === 1 && paths.every((k) => k.includes('/'))) {
     const top = [...tops][0] + '/';
     entries = entries.map((e) => ({ ...e, name: e.name.slice(top.length) }));
+    omitted = new Map([...omitted].map(([k, file]) => [k.slice(top.length), file]));
   }
   const z: ZipCtx = { entries: new Map(entries.map((e) => [e.name, e])), usedAssets, ids: new Map(), consumed: new Set(), missing: new Map(), placed: new Set(), uid, spaceId, storedImages: new Map(), stored };
   for (const k of z.entries.keys()) if (PAGE_EXT.test(k)) z.ids.set(k, newId());
-  z.flat = planFlatNotion(z.entries);
+  z.flat = planFlatNotion(z.entries, omitted);
   if (z.flat) {
     for (const [k, file] of omitted) if (!z.entries.has(k)) z.missing.set(k, file);
     for (const [k, e] of z.entries) if (!PAGE_EXT.test(k) && !IMAGE_EXT.test(k)) z.missing.set(k, { size: e.data.length, reason: 'unsupported' });
