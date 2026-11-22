@@ -28,3 +28,31 @@
 | 실제 생성·업로드·붙이기 | 실행 0 | NOT_RUN |
 
 재개 순서: 로그인 계정·채널 확인 → 위 상품 「쇼츠로 만들기」 → 「내 대본으로 만들기」 장면 만들기 → 「AI로 만들기」 탭의 「🛍 지금 대본에 상품 사진·정보 넣기」(AI 호출 0) → 저장 → MP4(음성·음악·사진 없음, AI 표기 켬) → 제목 `[시험]` 시작·일부 공개·예약 끔 → 업로드 1회(실패·불확실하면 재실행 안 함) → 분담 결정대로 붙이기 또는 인계.
+
+## 2026-11-23 01:36 KST 실제 생성·업로드 — 완료, 첫 붙이기는 CX-QA-01로 인계(ready_review)
+
+주인님 「로그인했어 추천대로 진행해」: BUYLIFE ACADEMY에 [시험] 일부 공개 1편, 첫 붙이기·중복은 맥미니.
+
+| 인계 값 | 값 |
+|---|---|
+| item | `c00482e3-c1c0-4e8b-a480-796aacf3b442` |
+| videoId | `UJDJnEsKTdM` |
+| productId | `82deeddc-58c8-4b14-9d59-66728bb876af`(시험용 스테인리스 텀블러 500ml) |
+| 공개 범위 | unlisted, publishAt 없음 |
+| 붙이기 링크 | https://shop-detail-page.buylife.xyz/products/video-inbox?item=c00482e3-c1c0-4e8b-a480-796aacf3b442&video=UJDJnEsKTdM |
+| 영상 | https://youtube.com/shorts/UJDJnEsKTdM |
+
+| 검수(운영, ego, 시험 계정) | 판정 |
+|---|---|
+| 상세페이지 v1.48 「쇼츠로 만들기」 → 원스톱 v1.60: 상품명·장점 3·상품 번호·출처 채움 | PASS |
+| 넘긴 할인가 | FAIL(알려진 결함, 5bdd55254 미배포) |
+| 내 대본 + 상품 정보 넣기 → 저장, DB product.id·from 일치 | PASS(운영은 e11bd8d19 미배포라 우회 경로) |
+| MP4 16.4초 1080×1920, 5장면 눈 확인, AI 표기 | PASS |
+| 유튜브 업로드 1회, 업로드 기록·붙이기 링크 표시(target _blank, noopener noreferrer) | PASS |
+| 유튜브 실제 값: 채널 UCLDCAqEKX838fp7yjH2Bd6w, isUnlisted true, 16초 | PASS |
+| 링크 클릭 → 새 탭 확인 카드(상품명·제목·일부 공개·영상 번호·안내문) | PASS |
+| 확인 카드 열람 뒤 shop_product_videos 0행 | PASS |
+| 원스톱 /render crossOriginIsolated true | PASS(무료 음성 실제 생성은 NOT_RUN) |
+| 첫 붙이기·중복·상품 화면 목록 | NOT_RUN — CX-QA-01(저장 버튼 누르지 않음) |
+
+비용: AI 0, 빌드 0, push 0, 유튜브 업로드 1회(무료 할당량 약 1,600단위). 검수 뒤 영상 삭제 여부는 주인님 결정.

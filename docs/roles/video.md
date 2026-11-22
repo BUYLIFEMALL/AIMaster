@@ -4,7 +4,7 @@
 - 맡은 폴더: `ai-video-studio/` · 공용 `ai-video-*` 기준 코드 · 영상 합치기 공용화(`video-edit-composer` 예정) · `infinite-loop-video/` · 내 PC 렌더러 영상 쪽(`video-to-gif/local-renderer` 영상 명령) · 실제로 함께 맡아 온 폴더: `shorts-onestop-studio/`(v1.59) · `shots/`(v1.51) · `music-video-studio/`(v1.31, 음악 담당과 겹침) · `video-to-gif/`(v1.33) · `youtube-viral-studio/`(v1.30) — 버전은 2026-11-18 코드 `version.ts`·이 파일 배포 기록 기준
 - 카테고리: 유튜브·멀티미디어(영상)
 - 주력 업무: 영상 연동 레퍼런스·영상 합치기·무료 브라우저/내 PC 렌더
-- 마지막 갱신: 2026-11-20 `claude-win-video` (SVS·YVS Next 16.4.6·로컬 빌드, 남은 Next 사전 점검, 보관함 시험 보정, 미배포 대조, 지시 없을 때 자율 진행 규칙)
+- 마지막 갱신: 2026-11-23 `claude-win-video` (MOV-20261119-01 시험 쇼츠 업로드·맥미니 인계, 원스톱 내 대본 상품 출처 수정 미배포)
 
 ## 작업지시 요청 지침 (2026-11-20 주인님 지시: 「왜 쉬고 있지 작업이 끝났으면 master에게 다음 작업지시 요청을 해서 작업을 할당 받거나 너가 해야될 다음 작업을 찾아서 master에게 작업지시 해달라고 요청해 작업지시 요청 지침으로 등록하고 앞으로 지키도록 해」)
 - **작업 결과를 Master에게 보고(ready_review)한 같은 턴 안에서 바로 다음 작업지시를 요청한다. 보고만 하고 대기 상태로 멈추지 않는다.**
@@ -17,6 +17,7 @@
 ## 지금 하는 일
 | 프로그램 | 작업 | 시작 | 상태 |
 |---|---|---|---|
+| `shorts-onestop-studio`↔`shop-detail-page` | MOV-20261119-01 시험 쇼츠 `UJDJnEsKTdM` 일부 공개 업로드·확인 카드까지 통과. 내 대본 상품 출처 수정 `e11bd8d19` 미배포 | 2026-11-23 | ready_review — 첫 붙이기·중복은 맥미니 CX-QA-01, 다음 첫 단계: 그 결과 확인 |
 | `video-to-gif` | **v1.35 배포 완료(2026-11-20)** — 크기 변경 녹화 GIF 고정 캔버스 `389a12a07`+`b4ba68bc5`, `dpl_2uuLRMitXmnAG9vNBzjdFjsm5wGy`, 운영 B1~B3 통과 | 2026-11-20 | 완료 — 내 PC 렌더러 같은 방식은 별도 후보 |
 | `video-to-gif` | **v1.34 배포 완료(2026-11-20)** — 화면 녹화본 0바이트 「완료」 버그(`9d26cf18d`·`e5c092a3f`), `dpl_8V2R6kb81x29Qhn5YcGZ4qvLNZoE`, 운영 합성 2종 통과(Master 수락) | 2026-11-20 | 완료 — 실제 녹화·상세페이지 전송·내 PC 렌더러는 미실행 보존 |
 | `shorts-onestop-studio` | 넘겨받기 이모지 경계·보관 시험·깨진 넘기기 안내 `b3d9d62fa`·A2 `389604fe9`(맥미니 41/41 통과) | 2026-11-20 | 미배포 대기 |
