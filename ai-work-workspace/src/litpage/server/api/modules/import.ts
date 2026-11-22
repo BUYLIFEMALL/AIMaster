@@ -741,7 +741,8 @@ function zipSpecs(buf: Buffer, uid: string, spaceId: string, zipName: string, as
     if (inner && isFlatExport(content.map((k) => k.slice(inner.length)))) top = inner;
   }
   if (top) {
-    const strip = (k: string) => (k.startsWith(top) ? k.slice(top.length) : k);
+    // 폴더 밖 파일은 「../이름」: 벗긴 뒤 안쪽의 같은 이름과 겹쳐 한 건이 사라지지 않게(정규화된 ZIP 이름에는 「..」가 없다)
+    const strip = (k: string) => (k.startsWith(top) ? k.slice(top.length) : `../${k}`);
     entries = entries.map((e) => ({ ...e, name: strip(e.name) }));
     omitted = new Map([...omitted].map(([k, file]) => [strip(k), file]));
   }
@@ -750,7 +751,7 @@ function zipSpecs(buf: Buffer, uid: string, spaceId: string, zipName: string, as
   z.flat = planFlatNotion(z.entries);
   if (z.flat) {
     for (const [k, file] of omitted) if (!z.entries.has(k)) z.missing.set(k, file);
-    for (const [k, e] of z.entries) if (!PAGE_EXT.test(k) && !IMAGE_EXT.test(k)) z.missing.set(k, { size: e.data.length, reason: 'unsupported' });
+    for (const [k, e] of z.entries) if (!PAGE_EXT.test(k) && !IMAGE_EXT.test(k)) z.missing.set(k, { size: e.data.length, reason: /\.zip$/i.test(k) ? 'nested_zip' : 'unsupported' }); // 사유는 큰 ZIP(zipReader)과 같게
     return flatNotionSpecs(z);
   }
   const specs: Spec[] = [];

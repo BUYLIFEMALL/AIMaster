@@ -693,3 +693,83 @@ describe('맥미니 CX-QA 2차(b315a87d8 FAIL) — 화면이 보낸 목록은 �
     expect(at('하루')).toEqual([['2025-07-15 (GMT+9)']]); // 시각 없는 날짜에는 시간대를 담을 수 없어 글자 그대로
   });
 });
+
+describe('맥미니 CX-QA 3차(a7c4be7cb FAIL P3) — 빠진 파일마다 안내 하나', () => {
+  it('P3 공통 폴더 안팎에 같은 이름: 안내 2건(크기도 각각)', async () => {
+    const { prepareLargeZip } = await import('../../src/litpage/web/features/import/largeZipImport.ts');
+    const { reset } = await import('../../src/litpage/server/ratelimit.ts');
+    reset(`import:${kim.id}`);
+    const entries = [
+      { name: `Export/같은 이름 ${id(93)}.md`, data: '# 같은 이름\n\n[안쪽](asset.bin)\n' },
+      { name: `Export/같은 이름 짝 ${id(94)}.md`, data: '# 같은 이름 짝\n\n본문\n' },
+      { name: 'Export/asset.bin', data: Buffer.alloc(3 * 1024) },
+      { name: 'asset.bin', data: Buffer.alloc(9 * 1024) },
+    ];
+    const small = await importZip(entries);
+    let url = '';
+    const p = await prepareLargeZip(new Blob([new Uint8Array(zip.writeZip(entries))]), 'flat.zip', spaceId, {
+      job: async () => { throw new Error('그림이 없으면 작업을 열지 않아야 한다'); },
+      put: async () => false,
+      uploadPages: async (b: Blob) => {
+        const data = Buffer.from(await b.arrayBuffer());
+        url = db.withRequestCache(() => files.storeFile('flat.zip', data, kim.id, spaceId, 'application/zip')).url;
+        return { url };
+      },
+    });
+    const large = await runtime.runRpc('importFiles', { spaceId, parent: { kind: 'private' }, files: [{ name: 'flat.zip', url, omitted: p.omitted }] }, kim);
+    for (const r of [small, large]) {
+      expect(r.status).toBe(200);
+      const roots = treeOf(r.body);
+      // 안쪽 파일은 링크 자리, 바깥 파일은 묶음
+      expect(find(roots, (n) => n.title === '같은 이름')!.children![0].text).toContain('(3KB)');
+      expect(roots.find((n) => n.title === '가져오지 못한 파일')!.children!.map((c) => c.text)).toEqual([expect.stringContaining('(9KB)')]);
+    }
+  });
+
+  it('배치 속성: 어느 폴더 조합이든 빠진 파일 수 = 안내 수, 작은 ZIP = 큰 ZIP', async () => {
+    const { prepareLargeZip } = await import('../../src/litpage/web/features/import/largeZipImport.ts');
+    const { reset } = await import('../../src/litpage/server/ratelimit.ts');
+    // 크기(KB)가 모두 달라 어느 파일의 안내인지 가려진다
+    const pool = ['asset.bin', 'Export/asset.bin', 'sub/asset.bin', 'Export/sub/asset.bin', 'Other/asset.bin', 'inner.zip', 'Export/inner.zip'];
+    const picks: number[][] = [pool.map((_, i) => i)];
+    pool.forEach((_, i) => {
+      picks.push([i]);
+      for (let j = i + 1; j < pool.length; j++) picks.push([i, j]);
+    });
+    const bad: string[] = [];
+    for (const prefix of ['', 'Export/']) {
+      for (const pick of picks) {
+        reset(`import:${kim.id}`);
+        const entries: E[] = [
+          { name: `${prefix}배치 ${id(95)}.md`, data: '# 배치\n\n[자료](asset.bin)\n' },
+          { name: `${prefix}배치 짝 ${id(96)}.md`, data: '# 배치 짝\n\n본문\n' },
+          ...pick.map((i) => ({ name: pool[i], data: Buffer.alloc((i + 2) * 1024) })),
+        ];
+        const small = await importZip(entries);
+        let url = '';
+        const p = await prepareLargeZip(new Blob([new Uint8Array(zip.writeZip(entries))]), 'flat.zip', spaceId, {
+          job: async () => { throw new Error('그림이 없으면 작업을 열지 않아야 한다'); },
+          put: async () => false,
+          uploadPages: async (b: Blob) => {
+            const data = Buffer.from(await b.arrayBuffer());
+            url = db.withRequestCache(() => files.storeFile('flat.zip', data, kim.id, spaceId, 'application/zip')).url;
+            return { url };
+          },
+        });
+        const large = await runtime.runRpc('importFiles', { spaceId, parent: { kind: 'private' }, files: [{ name: 'flat.zip', url, omitted: p.omitted }] }, kim);
+        const label = `${prefix || '(맨 위)'} + ${pick.map((i) => pool[i]).join(', ')}`;
+        if (small.status !== 200 || large.status !== 200) {
+          bad.push(`${label}: 상태 ${small.status}/${large.status}`);
+          continue;
+        }
+        const [s, l] = [JSON.stringify(treeOf(small.body)), JSON.stringify(treeOf(large.body))];
+        if (s !== l) bad.push(`${label}: 작은/큰 결과가 다름`);
+        for (const [which, out] of [['작은', s], ['큰', l]]) {
+          const notes = out.match(/📎[^"]*/g) ?? [];
+          if (notes.length !== pick.length || pick.some((i) => !notes.some((n) => n.includes(`(${i + 2}KB)`)))) bad.push(`${label}: ${which} ZIP 안내 ${notes.length}/${pick.length}`);
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  }, 180_000);
+});
