@@ -33,6 +33,7 @@
     "test:style-strength": "node --test tests/style-strength.test.mjs",
     "test:narrative-structure": "node --test tests/narrative-structure.test.mjs",
     "test:review-apply": "node --test tests/review-apply.test.mjs",
+    "test:token-actions": "node --test tests/token-actions.test.mjs",
     "test:source-url": "node --test tests/source-url.test.mjs",
     "test:zip-store": "node --test tests/zip-store.test.mjs"
   },
