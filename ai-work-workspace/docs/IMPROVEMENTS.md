@@ -1,5 +1,12 @@
 # AI 업무 워크스페이스 자동화 — 개선 제안·발견 사항
 
+> **미해결 — 노션 한 층 ZIP 가져오기: 실제 화면 경로에서 첨부가 빠짐 (2026-11-23 [역할: workspace], `57dde57cb` 기준, 아래 노션 항목의 「117MB는 안내」·「옛 .xls는 안내 페이지」 기술을 정정)**
+> - 재현: 실제 ZIP(122.6MB, 580개 파일)을 `prepareLargeZip`에 업로드만 가짜로 넣어 실행하면 579개만 서버용 묶음에 담기고 117MB xlsx는 `too_large`로 빠진다. 그 링크 줄을 `parseMarkdown`에 넣으면 링크·안내 없는 파일 이름 글자만 남는다(화면에는 일부 파일 누락 토스트).
+> - 원인: `importNotionFlatReal.test.ts`가 원본 ZIP을 `storeFile`로 바로 넣어 50MB 초과 ZIP의 브라우저 전처리(`largeZipImport.ts`)를 건너뛰었다. `notionAttachment`의 안내 줄은 이 경로에서 실행되지 않는다.
+> - 같은 종류(코드로 확인, 실행 안 함): `.xls`·hwp·pptx·동영상 등 `ZIP_PAGE_EXT`·`ZIP_IMAGE_EXT` 밖의 첨부는 ZIP 크기와 무관하게 안내 없이 빠진다. 큰 ZIP에서는 `unsupported`라 토스트에도 나오지 않는다.
+> - 제안: 빠진 파일의 경로·크기·사유를 서버에 함께 보내 링크 자리에 안내 줄을 남기고, 실제 ZIP 진단은 `prepareLargeZip`부터 통과시킨다. 다음 첫 단계: Master 범위 확인 뒤 실패 시험부터 추가.
+> - 미확인: `57dde57cb`로 실제 ZIP 전체 DB 가져오기, 브라우저 화면, 운영 300초 한도. 배포 전에 확인한다.
+
 > **✅ 처리·배포됨(2026-11-12 `e625f1c38`, v1.31 2026-11-13) — 📨 [워크스페이스 담당께 · 2026-11-12 영상 담당 `claude-win-video`] 콘텐츠 캘린더 「보낸 프로그램」 이름표에 유튜브 두 프로그램 추가**
 > - 발견: U10 유튜브 실제 확인(shots 비공개 업로드 → 받은 업무 → 「📅 콘텐츠 캘린더에 넣기」)은 모두 성공했지만, 캘린더 행의 「보낸 프로그램」 칸에 `auto-shorts-posting`이 그대로 저장됐습니다.
 > - 원인: `src/server/workInboxCsv.ts`의 `PROGRAM_LABEL`(캘린더용)에 `auto-shorts-posting`·`shorts-onestop-studio`가 없습니다. 받은 업무 화면용 `InboxBoard.tsx` 이름표에는 이미 있지만 미배포입니다.
