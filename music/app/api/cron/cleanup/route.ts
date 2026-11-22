@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { retentionCutoff } from "@/lib/retention";
 import { addCleanupCount, logCleanupUsage, type CleanupCounts } from "@/lib/cleanupUsageLog";
 import { exemptInFilter, loadRetentionExemptIds } from "@/lib/retentionExempt";
+import { remixCleanupTargets } from "@/lib/remixCleanup";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -115,17 +116,17 @@ export async function GET(request: NextRequest) {
     result.plannings = emptyPlannings.length;
   }
 
-  // 3) 리믹스: 결과 음원·커버 → 리믹스 행(결과 행은 함께 지워짐)
+  // 3) 리믹스: 결과 음원·커버 + 리믹스 폴더 {user}/remix/{remix}/ 전체(2026-11-22, 이전 hop·토큰 경로·미확인 업로드 파일) → 리믹스 행(결과 행은 함께 지워짐)
   const { data: remixes, error: remixesErr } = await notExempt(db
     .from("music_track_remixes")
-    .select("id, music_track_remix_variants(audio_url, image_url)")
+    .select("id, user_id, music_track_remix_variants(audio_url, image_url)")
     .lte("created_at", iso)
     .limit(BATCH));
   if (remixesErr) throw new Error(`remix select failed: ${remixesErr.message}`);
   if (remixes?.length) {
-    const urls: unknown[] = [];
-    for (const r of remixes) for (const v of r.music_track_remix_variants ?? []) urls.push(v.audio_url, v.image_url);
+    const { urls, folders } = remixCleanupTargets(remixes);
     result.files += await removeFiles(db, urls);
+    result.files += await removeFolders(db, folders);
     await db.from("music_track_remixes").delete().in("id", remixes.map((r: { id: string }) => r.id));
     result.remixes = remixes.length;
   }

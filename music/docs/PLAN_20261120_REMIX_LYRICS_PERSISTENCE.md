@@ -852,7 +852,7 @@ alter table public.music_track_remix_variants
 - [ ] `music_track_remix_variants`에 칸 3개(`suno_task_id`·`lyrics`·`lyrics_status`, 후보 SQL `docs/migration-candidates/20261120_remix_variant_lyrics.sql`) — 마이그레이션 번호 확정 → Lab 먼저 → 운영. 칸 추가 전 배포돼도 구형 호환 insert가 3칸 빼고 저장
 
 ### 5. 30일 정리(본 연결과 같은 릴리스 또는 먼저)
-- [ ] `app/api/cron/cleanup/route.ts` 리믹스 단계에 `{user}/remix/{remix}/` 폴더 지우기 추가 — 토큰 경로 도입 뒤 늦은 처리·미확정 업로드가 남긴 파일 정리(「W4~W8 연결 없이 할 단위」 확인 결과)
+- [x] `app/api/cron/cleanup/route.ts` 리믹스 단계에 `{user}/remix/{remix}/` 폴더 지우기 추가(2026-11-22 구현, 미배포 — 6단계와 함께) — 토큰 경로 도입 뒤 늦은 처리·미확정 업로드가 남긴 파일 정리(「W4~W8 연결 없이 할 단위」 확인 결과)
 
 ### 6. 본 연결(music 빌드 1회 승인) — 「호출부 연결 범위 제출」 W3~W7
 - [ ] 웹훅 `app/api/webhooks/suno/route.ts` 리믹스 부분 → `handleRemixCallback`(콜백 작업 번호) + `mapCallbackResult().webhook`(항상 200)
@@ -907,3 +907,9 @@ alter table public.music_track_remix_variants
 - 3단계: music v1.60 배포 `music-qo2c0b78r` Ready, DB `programs.version` v1.60, 운영 웹훅 무해 시험 요청 200(unknown task_id 무시). 커밋 `12167a302`·`86dcf1fd9`.
 - 4단계: 운영 ref `esgxyikcnnvmlhygjkth`에 `music/supabase/migrations/20261120_remix_variant_lyrics.sql` 적용(MCP apply_migration 성공). 적용 전 칸 8개 확인 → 적용 뒤 `suno_task_id` text·`lyrics` text·`lyrics_status` text not null default 'unknown' 확인, 기존 행 6개 모두 unknown, 체크 제약 5값, 정책 3개 그대로, 생성 중 리믹스 0건, 적용 뒤 운영 웹훅 200.
 - 다음: 5단계(30일 정리에 리믹스 폴더) → 6단계 본 연결(인수 항목 2개 포함). 2번 결정(연장 지시문·경합 순서)은 Master 판정 대기.
+
+## 5단계 30일 정리 — 구현(미배포) (2026-11-22, Master 지시 없어 주인님 지침대로 자체 착수, msg_54d4ada9b945)
+- 새 `music/lib/remixCleanup.ts` `remixCleanupTargets`: 결과 행 파일 주소 + 리믹스 폴더 `{user}/remix/{remix}` (경로 조각 `^[A-Za-z0-9-]{1,64}$`일 때만, 중복 제거). 결과 행이 없는 멈춘 리믹스도 폴더는 지움.
+- `music/app/api/cron/cleanup/route.ts` 리믹스 단계: `user_id` 함께 조회 → 파일 지우기 + 기존 `removeFolders`로 폴더 지우기 → 행 삭제. 보관 열외(`retention_exempt`) 회원 제외는 그대로.
+- 시험 `music/tests/remixCleanup.test.mjs` 6개(새 저장 경로 `remixAssetPath`·기존 `remixSync` 경로가 모두 폴더 안인지 포함). music 409+20, tsc 0, eslint 0.
+- 배포: 미배포 대기 — 6단계 본 연결과 같은 배포로(빌드 승인은 그때).

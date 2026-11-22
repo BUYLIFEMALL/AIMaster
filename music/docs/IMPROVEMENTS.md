@@ -117,3 +117,5 @@
 - 원인 미확정: `<main>`의 `overflow-x-clip`을 껐을 때도 같아 v1.45 수정과 무관. 계산값 `body` overflow `hidden/auto`(전역 `body { overflow-x: hidden }` 때문에 y가 auto로 바뀜), 휴대폰 폭에서 좌측 메뉴·본문이 세로로 쌓이는 배치(`flex-col`)와의 관계를 먼저 확인.
 - 다음 첫 단계: 390px에서 `globals.css`의 `body { overflow-x: hidden }`을 화면 안에서만 꺼 보고 막대가 붙는지 확인 → 붙으면 그 줄을 지우고(가로 넘침은 이미 `<main>` `overflow-x-clip`이 막음) 미배포 대기로. 비용 없음(코드), 배포는 다음 music 배포 때.
 - **정정(2026-10-23, 같은 세션)**: 문제 아님. 막대는 목록 묶음(`space-y-3`) 맨 앞에 있어 `sticky`가 그 묶음 안에서만 움직인다. 휴대폰 폭에서는 위쪽 안내가 길어 목록이 1362px부터 시작하므로, 스크롤 0에서는 목록 시작점에 있는 것이 정상. 390px에서 스크롤 1000px → 막대 아래끝 681px(창 697px − 16px)로 화면 아래에 붙음 확인. `body { overflow-x: hidden }`을 꺼도 결과 같음 → 코드 변경 없음. 교훈: sticky 확인은 해당 구역까지 스크롤한 뒤 잰다.
+
+- **미배포 대기(2026-11-22, [역할: music])**: 30일 정리 리믹스 단계에 리믹스 폴더 `{user}/remix/{remix}/` 지우기 추가(`lib/remixCleanup.ts`·`app/api/cron/cleanup/route.ts`, 리믹스 가사 보존 5단계). 6단계 본 연결 배포 때 함께 내보내고 버전 +0.01.
