@@ -1,5 +1,7 @@
 # 네이버 블로그 올인원 자동화(naver-blog-allinone) 개선사항 및 추가 고도화 제안
 
+> **⏳ 미배포 대기(2026-11-23, CC-BLOG-01, 주인님 채팅 요청 · ALLINONE-LOGIN-NOTICE) — 키워드 조회 중 로그인이 풀리면 안내**: 401이면 「조회 실패」 대신 로그인 안내와 「로그인하러 가기」(메인 사이트 로그인 → 지금 주소로 복귀)를 보여 준다(`src/lib/loginNotice.ts`). 시험 4개를 `npm test`에 포함. NOT_RUN: 빌드·브라우저 화면.
+
 > **⏳ 미배포 대기(2026-11-23, CC-BLOG-01, Master 착수 보고 msg_66a80264cce0 · ALLINONE-KEYWORD-ROUTES) — 키워드 조회 API 공통 판정 통일**: `src/app/api/keywords/` 아래 두 API가 다른 API와 같은 `authorize()`·동적 렌더 선언을 쓴다(화면 변경 없음). 시험: `tests/keyword-routes-access.test.mjs` 6개(실패 먼저 확인)를 `npm test`에 포함, 44/44, tsc 0. NOT_RUN: ESLint(이 폴더에 설정 파일 없음), 빌드, 실제 로그인 화면.
 
 > **🗓️ 보관 규칙 「발행 1년 · 생성만 30일」 적용 요청 — 블로그 담당께 (2026-11-11, 세션 `claude-win-rea`, 주인님 지시)**: 발행 칸이 없음 — 에이전트 확장의 발행 결과를 이 표가 받는지 먼저 확인한 뒤 결정(`src/app/api/cron/cleanup/route.ts:31-44`). 관리자·시험 계정(`retention_exempt`) 열외 유지. 다음에 이 프로그램을 손댈 때 적용하고, 끝나면 `docs/TOP_RULE_PERSONAL_ACCOUNT_API.md` §8 「모든 발행형 프로그램 공통」 줄 비고에 「적용: naver-blog-allinone vX.YY(날짜)」를 적어 주세요. 전체 표·공통 주의: `docs/HANDOFF_20261111_RETENTION_PUBLISH_1Y.md`

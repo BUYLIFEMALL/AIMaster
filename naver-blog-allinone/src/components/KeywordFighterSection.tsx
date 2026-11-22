@@ -20,6 +20,7 @@ import {
 import { AppSettings } from "@/lib/storage";
 import { askLlmJson } from "@/lib/blog/askJson";
 import { missingKeyMessage } from "@/lib/blog/models";
+import { LOGIN_REQUIRED_MESSAGE, loginUrl, lookupErrorMessage } from "@/lib/loginNotice";
 
 interface KeywordFighterSectionProps {
   settings: AppSettings;
@@ -175,7 +176,7 @@ export function KeywordFighterSection({
           keyword.trim()
         )}&source=${portalSource}`
       );
-      if (!res.ok) throw new Error("자동완성 조회에 실패했습니다.");
+      if (!res.ok) throw new Error(lookupErrorMessage(res.status, "자동완성 조회에 실패했습니다."));
       const data = await res.json();
       setAutocompleteList(data.keywords || []);
     } catch (e: unknown) {
@@ -243,7 +244,7 @@ export function KeywordFighterSection({
 
     try {
       const res = await fetch(`/api/keywords/news?query=${encodeURIComponent(newsQuery.trim())}`);
-      if (!res.ok) throw new Error("뉴스 수집에 실패했습니다.");
+      if (!res.ok) throw new Error(lookupErrorMessage(res.status, "뉴스 수집에 실패했습니다."));
       const data = await res.json();
       setNewsArticles(data.articles || []);
     } catch (e: unknown) {
@@ -1073,6 +1074,11 @@ export function KeywordFighterSection({
         <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex items-center gap-2">
           <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
           <span>{errorMsg}</span>
+          {errorMsg === LOGIN_REQUIRED_MESSAGE && (
+            <a href={loginUrl(window.location.href)} className="ml-auto shrink-0 font-bold underline">
+              로그인하러 가기
+            </a>
+          )}
         </div>
       )}
     </div>
