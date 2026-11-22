@@ -286,6 +286,16 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
       .catch((e) => console.warn("히스토리 저장 실패:", e));
   };
 
+  // 서버가 생성 직후 저장한 줄(2026-11-23): 사진을 다시 올리지 않고 목록에 넣은 뒤 캡션만 잇는다
+  const showSavedHistory = (saved: { id: string; createdAt: string; imageUrl: string; summary: string }, shown: string, captions: string[], usedConfig: InfluencerConfig) => {
+    const item: HistoryItem = { id: saved.id, timestamp: formatHistoryTime(saved.createdAt), imageUrl: saved.imageUrl || shown, captions, config: usedConfig, summary: saved.summary };
+    setHistoryItems((cur) => [item, ...cur.slice(0, 29)]);
+    if (!captions.length) return;
+    void fetch("/api/history", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: saved.id, captions }) })
+      .then((res) => { if (!res.ok) console.warn("히스토리 캡션 저장 실패"); })
+      .catch((e) => console.warn("히스토리 캡션 저장 실패:", e));
+  };
+
   // 히스토리 항목 선택
   const handleSelectHistoryItem = (item: HistoryItem) => {
     sessionRef.current?.clearResult();   // 화면이 히스토리 항목으로 바뀐다 — 메모리 사본을 놓는다(assetFlow가 아니면 세션이 없다)
@@ -391,6 +401,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
       error: null,
       imageUrl: isRefining ? prev.imageUrl : null,
       captions: isRefining ? prev.captions : [],
+      historyNotice: null,
       assetNotice: null,   // 앞 결과의 저장 안내는 새 생성을 시작할 때 지운다
     }));
 
@@ -417,6 +428,8 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
       const generatedImageUrl = outcome.imageUrl;
       // 원본 저장 결과 안내(W01v). 응답에 assetSaved가 없으면 null이라 화면이 예전과 같다. 안내만 한다 — 다시 생성·조회를 시작하지 않는다.
       const assetNotice = assetSaveNotice(imgData);
+      const historyNotice = imgData.historySaved === "unknown" ? "작업 히스토리에 저장됐는지 확인하지 못했습니다. 이 사진을 내려받아 두세요." : null;
+      const savedHistory = imgData.history as { id: string; createdAt: string; imageUrl: string; summary: string } | undefined;
 
       // 2) 캡션 생성 병렬 호출
       let generatedCaptions: string[] = [];
@@ -443,6 +456,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
         loading: false,
         error: null,
         ...(assetNotice ? { assetNotice } : {}),
+        ...(historyNotice ? { historyNotice } : {}),
       });
 
       // 직전 결과물 보관 & 히스토리 기록
@@ -452,7 +466,8 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
         feedback: undefined,
       }));
 
-      saveToHistory(generatedImageUrl, generatedCaptions, configToSubmit);
+      if (savedHistory) showSavedHistory(savedHistory, generatedImageUrl, generatedCaptions, configToSubmit);
+      else if (imgData.historySaved !== "unknown") saveToHistory(generatedImageUrl, generatedCaptions, configToSubmit);
     } catch (err: any) {
       if (!stillMine()) return;
       setResult((prev) => ({

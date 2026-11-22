@@ -5,7 +5,7 @@
 // 지키는 것
 //  * 부르는 쪽이 넘긴 회원 본인 키만 쓴다. 유료 요청은 한 번 — 실패해도 다시 보내거나 다른 플랫폼으로 넘기지 않는다.
 //  * 돈이 들지 않는 작업 상태 조회만 제한 시간 안에서 되풀이한다. 조회·파일 주소는 우리가 만들거나 정해진 앞부분인지 확인한다.
-//  * 결과는 허용 도메인의 https에서만, 키 없이, 20MB까지 바로 내려받고 파일 서명으로 형식을 정한다.
+//  * 결과는 허용 도메인의 https에서만, 키 없이, 40MB까지 바로 내려받고 파일 서명으로 형식을 정한다.
 //  * 공급자 오류 원문·키는 밖으로 내보내지 않는다.
 // ★ 실제 호출로 확인하지 않았다(유료 — 주인님 동행 시험 전).
 import { HOSTED_LIMITS, type HostedFamily, type HostedProvider } from "./imageModels";
@@ -13,7 +13,7 @@ import { sniffImageKind } from "./referenceImage";
 
 const REPLICATE_API = "https://api.replicate.com/v1";
 const REPLICATE_INLINE_MAX = 256 * 1024;
-const RESULT_MAX_BYTES = 20 * 1024 * 1024;
+const RESULT_MAX_BYTES = 40 * 1024 * 1024;
 const CLEANUP_TIMEOUT_MS = 5_000;
 
 export type HostedImageErrorCode =
@@ -71,7 +71,7 @@ const MAI_SIZE: Record<string, string> = { "1:1": "square_hd", "9:16": "portrait
 
 const REPLICATE_MODEL: Partial<Record<HostedFamily, string>> = { seedream: "bytedance/seedream-5-pro", grok: "xai/grok-imagine-image-2" };
 function replicateInput(family: HostedFamily, prompt: string, images: string[], aspect: string): Record<string, unknown> {
-  if (family === "seedream") return { prompt, size: "1K", aspect_ratio: aspect, output_format: "jpeg", ...(images.length ? { image_input: images } : {}) };
+  if (family === "seedream") return { prompt, size: "1K", aspect_ratio: aspect, output_format: "png", ...(images.length ? { image_input: images } : {}) };
   // Grok: 편집(사진 있음)에서는 비율 칸을 무시하고 사진 비율을 따른다
   return { prompt, quality: "medium", resolution: "1k", ...(images.length ? { image: images[0] } : { aspect_ratio: aspect }) };
 }
@@ -80,8 +80,7 @@ function falRequest(family: HostedFamily, prompt: string, images: string[], aspe
   const base = { prompt, sync_mode: true, ...(images.length ? { image_urls: images } : {}) };
   const op = images.length ? "edit" : "text-to-image";
   if (family === "mai") return { path: `microsoft/mai-image-2.7/${op}`, input: { ...base, image_size: MAI_SIZE[aspect], resolution: "1K", output_format: "png" } };
-  // Seedream은 PNG면 응답 상한(4MB)을 넘기 쉬워 JPEG로 받는다
-  if (family === "seedream") return { path: `bytedance/seedream/v5/pro/${op}`, input: { ...base, image_size: SEEDREAM_SIZE[aspect], output_format: "jpeg", num_images: 1 } };
+  if (family === "seedream") return { path: `bytedance/seedream/v5/pro/${op}`, input: { ...base, image_size: SEEDREAM_SIZE[aspect], output_format: "png", num_images: 1 } };
   return { path: `xai/grok-imagine-image/v2.0/${op}`, input: { ...base, aspect_ratio: aspect, quality: "medium", resolution: "1k", output_format: "png", num_images: 1 } };
 }
 

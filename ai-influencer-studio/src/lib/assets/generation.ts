@@ -34,6 +34,7 @@ export const RESPONSE_TOO_LARGE_MESSAGE =
 
 import { handleGenerateImageRequest, JSON_BODY_MAX_BYTES, readJsonBodyLimited } from "../referenceImage";
 import { imageProviderOf, PROVIDER_NAME, type ImageProvider } from "../imageModels";
+import type { GeneratedHistory, KeepResult } from "../generatedHistory";
 import { decodeGeneratedDataUrl, precheckGenerated, saveGeneratedOriginal, type AssetStoreDeps, type SaveResult } from "./store";
 
 export type AccessResult = { allowed: true; user: { id: string } } | { allowed: false; error: string; status: number };
@@ -43,6 +44,8 @@ export type GenerateImagePostDeps = {
   /** provider(2026-11-20 R3 3-A): 사전 검사가 정한 회사. 없으면 Gemini(예전 호출은 인자 하나 그대로) */
   getApiKey: (userId: string, provider?: ImageProvider) => Promise<string | null>;
   generate: (apiKey: string, config: Record<string, unknown>) => Promise<string>;
+  /** (선택, 2026-11-23) off 모드에서 생성 전 용량 확인과 생성 직후 히스토리 원본 저장. 없으면 예전과 같다 */
+  history?: GeneratedHistory;
   /** shadow일 때만 불린다(off에서는 호출 0 → 관리자 클라이언트·저장소·RPC 생성 0) */
   getAssetDeps?: () => AssetStoreDeps;
   /** precheckReadMs: 선택 사전 검사의 본문 읽기 제한 시간(기본 PRECHECK_READ_TIMEOUT_MS) — 시험에서 줄여 쓴다 */
@@ -68,6 +71,11 @@ export const needKeyMessage = (provider: ImageProvider) =>
 const STORAGE_FULL_MESSAGE = "저장공간이 부족해 이미지를 생성하지 않았습니다. 저장공간을 정리하거나 용량을 늘린 뒤 다시 시도해 주세요.";
 const PRECHECK_UNAVAILABLE_MESSAGE = "저장공간을 확인하지 못해 이미지를 생성하지 않았습니다. 잠시 뒤 다시 시도해 주세요.";
 
+const STORAGE_UPGRADE_LINE = " 용량 확인·추가: https://www.buylife.xyz/storage";
+/** 라우트 한도 300초 안에서 저장까지 끝낼 시각 */
+const KEEP_DEADLINE_MS = 295_000;
+const KEEP_MIN_MS = 5_000;
+
 class PrecheckStop extends Error {
   code = "PRECHECK_STOP";
 }
@@ -91,6 +99,7 @@ export function limitResponseBody(r: HandlerResult): HandlerResult {
   const small: Record<string, unknown> = { error: RESPONSE_TOO_LARGE_MESSAGE, imageOmitted: true, code: RESPONSE_TOO_LARGE_CODE };
   // 값의 모양이 정해진 것만 옮긴다(큰 값이 다시 실리지 않게)
   if (b.assetSaved === true || b.assetSaved === false || b.assetSaved === "unknown") small.assetSaved = b.assetSaved;
+  if (b.historySaved === true || b.historySaved === false || b.historySaved === "unknown") small.historySaved = b.historySaved;
   for (const k of ["assetId", "assetCode"] as const) {
     const v = b[k];
     if (typeof v === "string" && v.length > 0 && v.length <= 64) small[k] = v;
@@ -98,8 +107,40 @@ export function limitResponseBody(r: HandlerResult): HandlerResult {
   return { status: RESPONSE_TOO_LARGE_STATUS, body: small };
 }
 
+/** off 모드 + 히스토리 원본 저장(2026-11-23): 용량 확인 → 생성 1회 → 서버가 저장 → 크면 사진 대신 주소 */
+async function generateAndKeep(
+  req: Request,
+  o: { userId: string; history: GeneratedHistory; generate: (config: Record<string, unknown>) => Promise<string>; signal: AbortSignal; deadline: number },
+): Promise<HandlerResult> {
+  let stop: HandlerResult | null = null;
+  let kept: KeepResult | null = null;
+  const result = await handleGenerateImageRequest(req, async (config) => {
+    const room = await o.history.check(o.userId, config);
+    if (room === "denied") { stop = { status: 507, body: { error: STORAGE_FULL_MESSAGE + STORAGE_UPGRADE_LINE, code: "STORAGE_LIMIT" } }; throw new PrecheckStop(); }
+    if (room !== "allowed") { stop = { status: 503, body: { error: PRECHECK_UNAVAILABLE_MESSAGE, code: "STORAGE_CHECK_UNAVAILABLE" } }; throw new PrecheckStop(); }
+    if (o.signal.aborted) { stop = { status: 400, body: { error: PRECHECK_ABORTED_MESSAGE, code: "BODY_INVALID" } }; throw new PrecheckStop(); }
+    const imageUrl = await o.generate(config);   // 유료 생성 — 정확히 1회
+    kept = await o.history.save(o.userId, config, imageUrl, Math.max(KEEP_MIN_MS, o.deadline - Date.now()));
+    return imageUrl;
+  }, { signal: o.signal });
+
+  if (stop) return stop;
+  if (result.status !== 200 || !kept) return limitResponseBody(result);
+  const k = kept as KeepResult;
+  const body: Record<string, unknown> = k.status === "saved"
+    ? { ...result.body, history: k.item, historySaved: true }
+    : { ...result.body, historySaved: k.status === "unknown" ? "unknown" : false };
+  if (k.status === "saved" && k.item.imageUrl) {
+    // 큰 사진 글자를 통째로 직렬화하지 않고 잰다(base64는 글자 수 = 바이트)
+    const size = String(body.imageUrl).length + new TextEncoder().encode(JSON.stringify({ ...body, imageUrl: "" })).length;
+    if (size > RESPONSE_MAX_BYTES) body.imageUrl = k.item.imageUrl;
+  }
+  return limitResponseBody({ status: 200, body });
+}
+
 /** POST /api/generate-image 처리. 라우트는 이 결과를 그대로 JSON으로 돌려준다. */
 export async function handleGenerateImagePost(req: Request, deps: GenerateImagePostDeps): Promise<HandlerResult> {
+  const startedAt = Date.now();
   const auth = await deps.checkAccess();
   if (!auth.allowed) return { status: auth.status, body: { error: auth.error } };
   const userId = auth.user.id;
@@ -149,7 +190,10 @@ export async function handleGenerateImagePost(req: Request, deps: GenerateImageP
   };
 
   // off: 예전과 같은 경로(요청 검증 → 생성 1회 → 응답). 자산 의존성은 만들지도 부르지도 않는다. 끊긴 요청은 본문 읽기·생성 직전에 멈춘다.
-  if (!assetsEnabled(deps.mode)) return limitResponseBody(await handleGenerateImageRequest(req, generate, { signal }));
+  if (!assetsEnabled(deps.mode)) {
+    if (deps.history) return generateAndKeep(req, { userId, history: deps.history, generate, signal, deadline: startedAt + KEEP_DEADLINE_MS });
+    return limitResponseBody(await handleGenerateImageRequest(req, generate, { signal }));
+  }
 
   // shadow
   let stop: HandlerResult | null = null;

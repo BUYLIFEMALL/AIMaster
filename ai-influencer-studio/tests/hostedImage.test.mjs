@@ -8,6 +8,7 @@ import { register } from "node:module";
 const SRC = new URL("../src/", import.meta.url).href;
 const stub = (code) => "data:text/javascript," + encodeURIComponent(code);
 const STUBS = {
+  "@/lib/generatedHistoryDeps": stub("export const generatedHistory = () => undefined;"),
   "@/lib/access": stub("export const checkProgramAccessApi = (...a) => globalThis.__host.checkAccess(...a);"),
   "@/lib/apiKeys": stub(`const h = () => globalThis.__host;
 export const getUserGeminiApiKey = (u) => h().key(u, "gemini");
@@ -114,7 +115,7 @@ test("Replicate Seedream: 공식 모델 경로·회원 키·1K·비율·사진, 
   assert.equal(create.url, "https://api.replicate.com/v1/models/bytedance/seedream-5-pro/predictions");
   assert.equal(create.init.headers.Authorization, "Bearer " + KEYS.replicate);
   assert.match(create.init.headers["Cancel-After"], /^\d+s$/);
-  assert.deepEqual(create.body, { input: { prompt: "portrait", size: "1K", aspect_ratio: "9:16", output_format: "jpeg", image_input: [REF, REF] } });
+  assert.deepEqual(create.body, { input: { prompt: "portrait", size: "1K", aspect_ratio: "9:16", output_format: "png", image_input: [REF, REF] } });
   assert.equal(down.url, R_OUT);
   assert.equal(JSON.stringify(down.init.headers ?? {}).includes(KEYS.replicate), false);
   assert.equal(down.init.redirect, "error");
@@ -164,8 +165,8 @@ test("fal: 모델별 생성·편집 경로와 입력, 자동 재시도 끔·입�
   for (const [family, images, path, input] of [
     ["mai", [], "microsoft/mai-image-2.7/text-to-image", { image_size: "portrait_16_9", resolution: "1K", output_format: "png" }],
     ["mai", [REF], "microsoft/mai-image-2.7/edit", { image_size: "portrait_16_9", resolution: "1K", output_format: "png" }],
-    ["seedream", [], "bytedance/seedream/v5/pro/text-to-image", { image_size: { width: 1080, height: 1920 }, output_format: "jpeg", num_images: 1 }],
-    ["seedream", [REF, REF], "bytedance/seedream/v5/pro/edit", { image_size: { width: 1080, height: 1920 }, output_format: "jpeg", num_images: 1 }],
+    ["seedream", [], "bytedance/seedream/v5/pro/text-to-image", { image_size: { width: 1080, height: 1920 }, output_format: "png", num_images: 1 }],
+    ["seedream", [REF, REF], "bytedance/seedream/v5/pro/edit", { image_size: { width: 1080, height: 1920 }, output_format: "png", num_images: 1 }],
     ["grok", [], "xai/grok-imagine-image/v2.0/text-to-image", { aspect_ratio: "9:16", quality: "medium", resolution: "1k", output_format: "png", num_images: 1 }],
     ["grok", [REF, REF], "xai/grok-imagine-image/v2.0/edit", { aspect_ratio: "9:16", quality: "medium", resolution: "1k", output_format: "png", num_images: 1 }],
   ]) {
@@ -207,8 +208,8 @@ test("결과 주소: 허용 도메인의 https만 — 그 밖은 받으러 가�
   }
 });
 
-test("결과 파일: 그림이 아니거나 20MB를 넘으면 실패, 다시 생성하지 않는다", async () => {
-  for (const body of [Buffer.from("<html>"), Buffer.alloc(20 * 1024 * 1024 + 1, 0xff)]) {
+test("결과 파일: 그림이 아니거나 40MB를 넘으면 실패, 다시 생성하지 않는다", async () => {
+  for (const body of [Buffer.from("<html>"), Buffer.alloc(40 * 1024 * 1024 + 1, 0xff)]) {
     const n = net((url, init) => (url === R_OUT ? new Response(body) : platform(url, init)));
     await assert.rejects(gen(n), (e) => e instanceof H.HostedImageError);
     assert.equal(n.paid().length, 1);

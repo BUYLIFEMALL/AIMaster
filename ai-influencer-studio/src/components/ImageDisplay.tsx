@@ -192,6 +192,12 @@ export function ImageDisplay({
               </p>
             )}
 
+            {result.historyNotice && !result.loading && (
+              <p role="status" data-history-notice className="px-3 py-2 rounded-lg border text-[11px] leading-relaxed bg-amber-500/10 border-amber-500/30 text-amber-200">
+                ⏳ {result.historyNotice}
+              </p>
+            )}
+
             {/* 인스타그램 캡션 스튜디오 */}
             <div className="p-4 rounded-xl bg-[#1c202e] border border-[#282e42] space-y-3">
               <div className="flex items-center justify-between">

@@ -9,6 +9,7 @@ import { register } from "node:module";
 const SRC = new URL("../src/", import.meta.url).href;
 const stub = (code) => "data:text/javascript," + encodeURIComponent(code);
 const STUBS = {
+  "@/lib/generatedHistoryDeps": stub("export const generatedHistory = () => undefined;"),
   "@/lib/access": stub("export const checkProgramAccessApi = (...a) => globalThis.__sel.checkAccess(...a);"),
   "@/lib/apiKeys": stub("export const getUserHostedApiKey = () => null; export const getUserGeminiApiKey = (...a) => globalThis.__sel.getApiKey(...a); export const getUserOpenAIApiKey = (...a) => (globalThis.__sel.getOpenAIKey ? globalThis.__sel.getOpenAIKey(...a) : null);"),
   "@/lib/supabase/admin": stub("export const createAdminClient = () => { throw new Error('관리자 클라이언트가 만들어지면 안 됨'); };"),

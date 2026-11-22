@@ -9,12 +9,19 @@ export const BUCKET = "aif-history";
 export const MAX_ITEMS = 30;
 export const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 export const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+/** 서버가 생성 직후 직접 저장하는 원본의 상한(브라우저가 보내는 MAX_IMAGE_BYTES와 별개) */
+export const ORIGINAL_MAX_BYTES = 40 * 1024 * 1024;
 /** 저장을 받는 원본 형식(2026-11-23): 선언한 형식과 파일 서명이 같아야 한다 */
 const FORMATS: Record<string, { ext: string; matches: (b: Buffer) => boolean }> = {
   "image/png": { ext: "png", matches: (b) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) },
   "image/jpeg": { ext: "jpg", matches: (b) => b.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])) },
   "image/webp": { ext: "webp", matches: (b) => b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP" },
 };
+/** 파일 서명으로 판정한 저장 형식. 모르면 null */
+export function detectImageMime(bytes: Buffer): string | null {
+  return Object.keys(FORMATS).find((mime) => FORMATS[mime].matches(bytes)) ?? null;
+}
+const cleanCaptions = (v: unknown) => (Array.isArray(v) ? v.filter((c): c is string => typeof c === "string").slice(0, 10).map((c) => c.slice(0, 3000)) : []);
 /** 설정 중 사진 데이터(얼굴·장소·상품 사진, 직전 결과)는 저장하지 않는다 — 글자 설정만 */
 export const PHOTO_KEYS = ["personImage", "placeImage", "productImages", "lastResultImage"];
 
@@ -80,10 +87,20 @@ export async function postHistory({ admin, userId, loadExemptIds }: Deps, body: 
   if (bytes.length > MAX_IMAGE_BYTES) return { status: 400, body: { error: "이미지가 너무 큽니다." } };
   if (!FORMATS[mime].matches(bytes)) return { status: 400, body: { error: "저장할 이미지가 올바르지 않습니다." } };
 
-  const captions = Array.isArray(b?.captions) ? b.captions.filter((c): c is string => typeof c === "string").slice(0, 10).map((c) => c.slice(0, 3000)) : [];
-  const config: Record<string, unknown> = b?.config && typeof b.config === "object" && !Array.isArray(b.config) ? { ...(b.config as Record<string, unknown>) } : {};
+  return saveHistoryRecord({ admin, userId, loadExemptIds }, { bytes, mime, captions: b?.captions, config: b?.config, summary: b?.summary }, newId);
+}
+
+/** 형식·크기를 확인한 바이트 한 건을 저장한다 — 브라우저 저장(postHistory)과 서버의 생성 직후 저장(generatedHistory.ts)이 함께 쓴다 */
+export async function saveHistoryRecord(
+  { admin, userId, loadExemptIds }: Deps,
+  input: { bytes: Buffer; mime: string; captions: unknown; config: unknown; summary: unknown },
+  newId: () => string = () => crypto.randomUUID(),
+): Promise<Result> {
+  const { bytes, mime } = input;
+  const captions = cleanCaptions(input.captions);
+  const config: Record<string, unknown> = input.config && typeof input.config === "object" && !Array.isArray(input.config) ? { ...(input.config as Record<string, unknown>) } : {};
   for (const k of PHOTO_KEYS) delete config[k];
-  const summary = typeof b?.summary === "string" ? b.summary.slice(0, 200) : "";
+  const summary = typeof input.summary === "string" ? input.summary.slice(0, 200) : "";
 
   const state = await resolveExemptState(loadExemptIds, userId);
 
@@ -105,6 +122,18 @@ export async function postHistory({ admin, userId, loadExemptIds }: Deps, body: 
 
   const { data: s } = await admin.storage.from(BUCKET).createSignedUrl(path, 60 * 60);
   return { status: 200, body: { item: { id, createdAt: row.created_at, imageUrl: s?.signedUrl ?? "", captions, config, summary } } };
+}
+
+/** PATCH — 서버가 먼저 저장한 줄에 캡션을 잇는다. body: { id, captions }. 본인 줄의 captions만 바꾼다 */
+export async function updateHistoryCaptions({ admin, userId }: Pick<Deps, "admin" | "userId">, body: unknown): Promise<Result> {
+  const b = (body && typeof body === "object" ? body : null) as { id?: unknown; captions?: unknown } | null;
+  if (typeof b?.id !== "string" || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(b.id) || !Array.isArray(b.captions)) {
+    return { status: 400, body: { error: "저장할 캡션이 올바르지 않습니다." } };
+  }
+  const { data, error } = await admin.from(TABLE).update({ captions: cleanCaptions(b.captions) }).eq("user_id", userId).eq("id", b.id).select("id").maybeSingle();
+  if (error) return { status: 500, body: { error: "캡션을 저장하지 못했습니다." } };
+  if (!data) return { status: 404, body: { error: "히스토리 항목을 찾지 못했습니다." } };
+  return { status: 200, body: { ok: true } };
 }
 
 /** DELETE — ?id=한 건 / ?all=1 전체 (회원이 직접 누른 삭제, 예외 회원도 그대로 지움) */

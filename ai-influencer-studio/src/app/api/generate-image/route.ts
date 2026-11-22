@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { AIF_ASSETS_MODE, handleGenerateImagePost } from "@/lib/assets/generation";
 import { ASSET_BUCKET } from "@/lib/assets/paths";
 import { checkImageSelection } from "@/lib/imageModels";
+import { generatedHistory } from "@/lib/generatedHistoryDeps";
 import type { InfluencerConfig } from "@/types/influencer";
 
 export const maxDuration = 300; // 2026-10-18: Pro 이미지 모델 시간 초과 방지(60 → 300초)
@@ -25,6 +26,8 @@ export async function POST(req: Request) {
       const c = checkImageSelection(config);
       return c.ok ? c : { ok: false, status: 400, body: { error: c.message, code: c.code } };
     },
+    // 2026-11-23: 생성 전 용량 확인 + 생성 직후 히스토리에 원본 저장(40MB까지). 원본 자산 스위치(off)와는 별개
+    history: generatedHistory(),
     // shadow일 때만 실행 시점에 만든다(지연 생성)
     getAssetDeps: () => {
       const admin = createAdminClient();

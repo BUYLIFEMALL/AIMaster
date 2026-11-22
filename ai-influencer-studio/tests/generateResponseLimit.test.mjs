@@ -14,6 +14,7 @@ import { spawnSync } from "node:child_process";
 const SRC = new URL("../src/", import.meta.url).href;
 const stub = (code) => "data:text/javascript," + encodeURIComponent(code);
 const STUBS = {
+  "@/lib/generatedHistoryDeps": stub("export const generatedHistory = () => undefined;"),
   "@/lib/access": stub("export const checkProgramAccessApi = (...a) => globalThis.__aifLimit.checkAccess(...a);"),
   "@/lib/apiKeys": stub("export const getUserHostedApiKey = () => null; export const getUserGeminiApiKey = (...a) => globalThis.__aifLimit.getApiKey(...a); export const getUserOpenAIApiKey = (...a) => (globalThis.__aifLimit.getOpenAIKey ? globalThis.__aifLimit.getOpenAIKey(...a) : null);"),
   "@/lib/gemini": stub("export const generateInfluencerImage = (...a) => globalThis.__aifLimit.generate(...a);"),

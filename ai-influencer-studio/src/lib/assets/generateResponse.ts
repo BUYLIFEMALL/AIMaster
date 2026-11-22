@@ -27,6 +27,13 @@ export const OMITTED_SAVE_LINES = {
   unknown: "원본이 보관됐는지는 아직 확인하지 못했습니다.",
 } as const;
 
+/** 이미지를 싣지 못한 결과에 덧붙이는 작업 히스토리 저장 상태(2026-11-23) */
+export const OMITTED_HISTORY_LINES = {
+  saved: "원본은 작업 히스토리에 저장됐습니다. 새로고침하면 목록에 보입니다.",
+  not_saved: "작업 히스토리에도 저장하지 못했습니다.",
+  unknown: "작업 히스토리에 저장됐는지는 확인하지 못했습니다. 새로고침해 목록을 확인해 주세요.",
+} as const;
+
 export type GenerateOutcome =
   | { kind: "image"; imageUrl: string; body: Record<string, unknown> }
   | { kind: "omitted"; message: string }
@@ -47,7 +54,10 @@ export async function readGenerateResponse(res: ResponseLike): Promise<GenerateO
   if (body.imageOmitted === true && body.code === "RESPONSE_TOO_LARGE") {
     // 원본 저장 결과가 함께 왔으면 그 상태만 전용 문구 한 줄로 덧붙인다(별도 조회 없음). 본문의 error 글은 쓰지 않는다(고정 문구만)
     const saved = assetSaveNotice(body);
-    return { kind: "omitted", message: saved ? `${GENERATE_MESSAGES.omitted} ${OMITTED_SAVE_LINES[saved.kind]}` : GENERATE_MESSAGES.omitted };
+    const h = body.historySaved;
+    const line = saved ? OMITTED_SAVE_LINES[saved.kind]
+      : h === true ? OMITTED_HISTORY_LINES.saved : h === false ? OMITTED_HISTORY_LINES.not_saved : h === "unknown" ? OMITTED_HISTORY_LINES.unknown : "";
+    return { kind: "omitted", message: line ? `${GENERATE_MESSAGES.omitted} ${line}` : GENERATE_MESSAGES.omitted };
   }
   if (!res.ok) {
     // 서버가 만든 안내 문구는 예전처럼 그대로 보여 준다(우리 서버의 한국어 문구다)
