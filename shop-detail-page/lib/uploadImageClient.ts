@@ -2,7 +2,13 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { isAnimatedWebp } from "@/lib/gifHandoff";
-import { precheckCustomSectionUploadAction } from "@/lib/actions/images";
+import { precheckCustomSectionUploadAction, precheckMemberUploadAction } from "@/lib/actions/images";
+
+// 판정 결과를 화면 안내 한 줄로(저장공간이 가득 차면 저장공간 보기 주소를 함께)
+function precheckMessage(pre: { error?: string; upgradeUrl?: string }): string | null {
+  if (!pre.error) return null;
+  return pre.upgradeUrl ? `${pre.error} (저장공간 보기: ${pre.upgradeUrl})` : pre.error;
+}
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -35,6 +41,10 @@ export async function uploadImageDirect(file: File): Promise<UploadImageDirectRe
   if (!user) {
     return { error: "로그인이 필요합니다." };
   }
+
+  // 올리기 전 판정(권한·저장공간) — 막히면 파일을 올리지 않는다(ECOM-DETAIL-UPLOAD-QUOTA-REST)
+  const blocked = precheckMessage(await precheckMemberUploadAction(file.size));
+  if (blocked) return { error: blocked };
 
   const ext = file.type.split("/")[1] ?? "jpg";
   const path = `${user.id}/products/${crypto.randomUUID()}.${ext}`;
@@ -122,6 +132,10 @@ export async function uploadSpecDocument(file: File): Promise<UploadImageDirectR
   if (!user) {
     return { error: "로그인이 필요합니다." };
   }
+
+  // 올리기 전 판정(권한·저장공간) — 막히면 파일을 올리지 않는다(ECOM-DETAIL-UPLOAD-QUOTA-REST)
+  const blocked = precheckMessage(await precheckMemberUploadAction(file.size));
+  if (blocked) return { error: blocked };
 
   const path = `${user.id}/products/docs/${crypto.randomUUID()}.pdf`;
   const { error } = await supabase.storage

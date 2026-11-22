@@ -49,3 +49,25 @@ test("화면 연결 — 판정 액션은 권한·본인 상품·용량 순서, �
   const pre = ufn.indexOf("precheckCustomSectionUploadAction(");
   assert.ok(pre > 0 && pre < ufn.indexOf(".upload(path"), "판정이 저장소 올리기보다 앞");
 });
+
+test("상품 사진·사양서 PDF도 올리기 전에 판정 — 권한 → 용량 순서(ECOM-DETAIL-UPLOAD-QUOTA-REST, 소스 구조)", () => {
+  const act = readFileSync(new URL("../lib/actions/images.ts", import.meta.url), "utf8");
+  const start = act.indexOf("export async function precheckMemberUploadAction");
+  assert.ok(start > 0, "상품 없는 업로드 판정 액션이 있다");
+  const fn = act.slice(start, act.indexOf("export async function addCustomSectionImageAction"));
+  const access = fn.indexOf("requireProgramAccess()");
+  const quota = fn.indexOf("checkStorageQuota(");
+  assert.ok(access > 0 && access < quota, "권한 → 용량");
+
+  const up = readFileSync(new URL("../lib/uploadImageClient.ts", import.meta.url), "utf8");
+  const cut = (from, to) => up.slice(up.indexOf(from), to ? up.indexOf(to) : undefined);
+  for (const [name, body] of [
+    ["uploadImageDirect", cut("export async function uploadImageDirect", "export async function uploadCustomSectionImage")],
+    ["uploadSpecDocument", cut("export async function uploadSpecDocument")],
+  ]) {
+    const pre = body.indexOf("precheckMemberUploadAction(");
+    const upload = body.indexOf(".upload(path");
+    assert.ok(pre > 0 && upload > 0 && pre < upload, `${name}: 판정이 저장소 올리기보다 앞`);
+    assert.ok(body.indexOf("auth.getUser()") < pre, `${name}: 로그인 확인 뒤 판정`);
+  }
+});

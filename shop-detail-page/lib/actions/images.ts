@@ -221,6 +221,33 @@ export async function precheckCustomSectionUploadAction(
 }
 
 /**
+ * 상품 사진·사양서 PDF처럼 아직 상품이 없는 업로드를 브라우저가 올리기 "전에" 부르는 판정(ECOM-DETAIL-UPLOAD-QUOTA-REST).
+ * 프로그램 권한 → 저장공간 순서(본인 폴더 경로는 업로드 함수가 로그인 회원 id로 만든다).
+ * 위 섹션 판정과 같이 관리자·시험·무제한 회원과 판정 장애는 허용하며, 회원 안내용이다(저장소 정책 강제 아님).
+ */
+export async function precheckMemberUploadAction(
+  sizeBytes: number,
+): Promise<{ error?: string; code?: string; upgradeUrl?: string }> {
+  const user = await requireProgramAccess();
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch {
+    return {};
+  }
+  const size = Number.isFinite(sizeBytes) && sizeBytes > 0 ? sizeBytes : 0;
+  const q = await checkStorageQuota(admin as unknown as Parameters<typeof checkStorageQuota>[0], user.id, size);
+  if (!q.allowed) {
+    return {
+      error: q.message ?? "저장공간이 가득 찼습니다. 쓰지 않는 자료를 정리하거나 저장 구독을 늘려 주세요.",
+      code: STORAGE_FULL_CODE,
+      upgradeUrl: q.upgradeUrl,
+    };
+  }
+  return {};
+}
+
+/**
  * 나노바나나로 생성하지 않고, 사용자가 직접 보유한 이미지를 그 섹션의 이력에 추가하고
  * 곧바로 활성 이미지로 지정한다(업로드는 클라이언트에서 uploadCustomSectionImage로 직접 처리).
  */
