@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { UserError } from "@/lib/errors";
 import { linesFromAlignedWords, type SunoWord, type TimedLine } from "@/lib/sunoAlign";
 import { pickRemixLyricText } from "@/lib/remixLyrics";
-import { isMissingLyricsColumnError } from "@/lib/remixVariantInsert";
+import { isMissingLyricsColumnError } from "@/lib/remixLyricsColumns";
 import { remixVariantView } from "@/lib/remixVariantView";
 
 // v1.05 음악(SUNO) 자동화(music/, slug music-automation)에서 회원 본인이 만든 곡을 가져온다.

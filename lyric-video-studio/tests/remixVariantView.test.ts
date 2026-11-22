@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { remixVariantView, REMIX_TIMED_BLOCKED } from "../src/lib/remixVariantView.ts";
 import { pickRemixLyricText } from "../src/lib/remixLyrics.ts";
-import { isMissingLyricsColumnError } from "../src/lib/remixVariantInsert.ts";
+import { isMissingLyricsColumnError } from "../src/lib/remixLyricsColumns.ts";
 
 const NOTICE = "Suno가 준 가사입니다 — 확인해 주세요";
 const R = (o: Partial<{ task_id: string | null; mode: string; lyrics: string | null; instrumental: boolean; extend_hop_count: number | null }> = {}) =>
@@ -13,7 +13,7 @@ const V = (o: Record<string, unknown> = {}) => ({ suno_audio_id: "A1", ...o });
 const view = (r: ReturnType<typeof R>, v: ReturnType<typeof V>) => remixVariantView(r, v, pickRemixLyricText);
 
 test("사본이 기준(music/lib)과 같다 — 첫 줄 사본 표시만 다름", () => {
-  for (const name of ["remixLyrics", "remixVariantInsert"]) {
+  for (const name of ["remixLyrics", "remixLyricsColumns"]) {
     const copy = readFileSync(new URL(`../src/lib/${name}.ts`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
     const base = readFileSync(new URL(`../../music/lib/${name}.ts`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
     assert.ok(copy.startsWith("// 사본 — 기준 music/lib/"), `${name} 사본 표시`);
