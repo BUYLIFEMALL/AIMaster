@@ -3,6 +3,19 @@
 - 발견(미해결): 가사를 비운 리믹스·자동 연장이 영어 지시문을 가사로 보냄(시간 가사로 실측). 다음 첫 단계: 주인님 승인 뒤 `music/docs/PLAN_20261120_REMIX_LYRICS_PERSISTENCE.md` 끝 v1.63 플랜.
 - https://music-automation.buylife.xyz
 
+## 2026-11-23 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp — 쇼츠→상품 붙이기 맥미니 왕복 검수 통과
+
+- 맥미니 CX-QA-01 실제 화면 정상·중복·390px 통과(`.ai/results/MOV-20261119-01-MAC-ROUNDTRIP-CX-QA-01.md`, 961478fa7). 운영 DB 읽기 대조: 01:37:35 0행 → 첫 클릭 01:40:37 → 저장 01:40:41.746 → 중복 클릭 01:41:32 → 01:42:13에도 1행, 저장 시각은 첫 클릭 직후 그대로. 상품·영상·출처 항목·일부 공개 일치, 세 기록의 소유자는 모두 시험 계정.
+- 미실행: 로그인 뒤 복귀, 권한 없는 계정, 실기기 휴대폰.
+- 미배포: 원화 기호 할인가 수정 `5bdd55254`. 다음 첫 단계: 상세페이지 미배포 묶음 독립 검수·배포 순번(Master) → 주인님 빌드 승인.
+- 비용: AI 0·빌드 0·push 0.
+- 링크: https://shop-detail-page.buylife.xyz
+
+## 2026-11-23 ⚠️ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music — music v1.62 + 리믹스 실측
+- 한 일: 자동 연장 지점·실패 처리 배포(`music-c7gm1wkql`, DB v1.62, `94f40bd11`), 매시업 실제 생성 1회 — 웹훅 저장·가사 영상 연결 정상.
+- 발견(미해결): 가사를 비운 리믹스·자동 연장이 영어 지시문을 가사로 보냄(시간 가사로 실측). 다음 첫 단계: 주인님 승인 뒤 `music/docs/PLAN_20261120_REMIX_LYRICS_PERSISTENCE.md` 끝 v1.63 플랜.
+- https://music-automation.buylife.xyz
+
 ## 2026-11-23 [역할: sns] Claude Code(윈도우) · 세션 claude-win-20261118-sns — AI 인플루언서 전용 페이지·실제 생성 시험·플랫폼 연동 1단계 (미배포)
 - `d3f9f124e` API키·모델 전용 페이지(팝업 제거) · `0cc2f86db` 작은 사진 뒤채움·용량 안내 · `7b7fd394f` 플랫폼 연결 상태. 시험 531/531·tsc 0·실제 화면 확인.
 - 실제 생성: 2K 2.78MB·4K 9.13MB 원본 저장 성공, 약 $0.17.
