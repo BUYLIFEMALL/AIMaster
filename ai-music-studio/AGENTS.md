@@ -118,3 +118,8 @@
 
 ## 2026-11-16 v1.16 — 공통 보완 배포 (Claud(Music) `claude-win-20261024-music`, 주인님 「미배포 묶음 배포 진행해」 승인 빌드 5회 중 1회)
 - 내보낸 것: 공통 보완 `b4403e8bd`(로그아웃 local·서버 `User-Agent`·저장공간 위젯). 시험 54·tsc 통과, 배포 `ai-music-studio-m3k7uuwmi` Ready·DB v1.16, ego lite 화면 v1.16·위젯 확인.
+
+## 2026-11-23 v1.17 — 이미지 변환 잠그기 (Claud(Music), 주인님 「둘다 진행해」 빌드 1회)
+- `next.config.mjs`의 `images.remotePatterns hostname "**"` 삭제(모든 외부 이미지를 운영자 Vercel로 변환할 수 있었음). `next/image`는 쓰지 않는다 — 다시 필요하면 호스트를 하나씩만 허용.
+- 커밋 `3d534d711`, 배포 `ai-music-studio-epw4xmyp5` Ready, DB v1.17. 시험 54·tsc·build. 운영: 외부 주소 변환 200 → 400, /create 화면 v1.17.
+- 남음: Next.js 14.2.35 업그레이드(Server Action CPU 소모 권고)는 별도 플랜.
