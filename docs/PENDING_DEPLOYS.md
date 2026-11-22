@@ -15,6 +15,7 @@
 
 ## 대기 중
 
+- **`shorts-onestop-studio` — 「내 대본」으로 만들어도 넘겨받은 상품 출처 유지 `e11bd8d19`(2026-11-23 [역할: video] `claude-win-video`, MOV-ONESTOP-MANUAL-PRODUCT)**: 상품 화면에 붙이기 버튼이 보이지 않던 결함. 시험 127·tsc 통과, 실화면 미검수. 상세 `shorts-onestop-studio/docs/IMPROVEMENTS.md` 맨 위.
 - **공용 `browser-mp4-encoder` 멈춤 대비 `44db8e230`(2026-11-15 [역할: video] `claude-win-video`)**: `shorts-onestop-studio`(기준)·`shots`·~~`lyric-video-studio`~~(v1.15로 배포됨 — `f78967bad` 포함 확인, MUS-07·MOV-06) — 인코더 대기열 대기 중 멈추기·오류 확인, 10초 진행 없으면 오류(메모리 방식은 하드웨어 가속 끄고 1회 다시), flush도 같은 제한. 맥 상품 영상 5% 정지 대응(`video-to-gif` v1.32로 먼저 배포). 시험·tsc 통과. 각 프로그램 다음 배포 때 함께(버전 +0.01).
 - **공용 `browser-mp4-encoder` 「파일로 바로 저장」 그래픽 가속 멈춤 대체 `4936c5e72`(2026-11-16 [역할: video] `claude-win-video`, MOV-20261116-05)**: 선택 `reopenStream`으로 같은 파일 새 스트림에 기본 방식 1회 다시 쓰기. ~~실제 사용처 `lyric-video-studio`~~ → 가사 영상 **v1.16으로 배포 완료**(2026-11-16 음악 담당, 배포 `lyric-video-studio-38f1zi7y1`, 커밋 `d65c40617` — `4936c5e72` 포함 확인, MOV-20261116-08 정정) · **아직 미배포**: 사본 동기화만(동작 변화 없음) `shorts-onestop-studio`(기준)·`shots`·`video-to-gif` — 각 프로그램 다음 배포 때 함께. 회귀 7/7·tsc 4개·MUS-06 독립 PASS.
 

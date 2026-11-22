@@ -793,3 +793,4 @@ MOV-20261119-01-ECOM-RECEIVER-UI CC-ECOM-01 해제: f132cc4c8 (12파일, 시험 
 MOV-20261119-01-ECOM-RECEIVER-RLS-TEST CC-ECOM-01: 자체 착수(위 보고). 새 shop-detail-page/tests/productVideoInboxRls.test.mjs 하나 + docs/IMPROVEMENTS.md 한 줄. 코드·운영 DB·빌드·배포·push 0. 2026-11-22 시작.
 MOV-20261119-01-ECOM-RECEIVER-RLS-TEST CC-ECOM-01 해제: 시험 6개 추가, PGLITE 지정 시 49/실패0. 코드·DB·배포 0.
 MOV-ONESTOP-MANUAL-PRODUCT CC-MOVIE-01: 자체 착수(상시 지시) Master 알림. shorts-onestop-studio/src/components/views/TopicView.tsx(makeManual)·tests/productInbox.test.ts·docs/IMPROVEMENTS.md. 빌드·배포·push·DB 0.
+MOV-ONESTOP-MANUAL-PRODUCT CC-MOVIE-01 해제: e11bd8d19 (npm test 127/127·tsc 0, 미배포).
