@@ -280,7 +280,7 @@
 
 | 기능 | 에이전트 | SEO | BLOG | 올인원 | 작업실 | 키워드 | 티스토리 | 콘텐츠 |
 |---|---|---|---|---|---|---|---|---|
-| 외부 주소 읽기에 공용 `safe-fetch` 사본 | × (`referenceUrls.ts` 사본 없음) | △ PDF·유튜브 제목은 사본(`lib/sharedSafeFetch.ts`), 웹 주소는 자체 코드(`lib/safeFetch.ts`) | 미확인 | 미확인 | 미확인 | 미확인 | ○ 사본 | 미확인 |
+| 외부 주소 읽기에 공용 `safe-fetch` 사본 | × (`referenceUrls.ts` 사본 없음) | △ PDF·유튜브 제목은 사본(`lib/sharedSafeFetch.ts`), 웹 주소는 자체 코드(`lib/safeFetch.ts`) | × 사본 없음 | 해당 없음(고정 호스트만) | 해당 없음(네이버·구글 고정 호스트만) | 해당 없음(네이버·구글 고정 호스트만) | ○ 사본 | 해당 없음(AI API 고정 호스트만) |
 | 이용 안내 화면 | ○ | ○ | ○ | △ 탭 안 | ○ | ○ | ○ | ○ |
 
 ### 2-8. 워드프레스·구글 블로그 공식 API 발행 (`wp-blogger-auto` v1.02)
@@ -338,7 +338,7 @@
 | SNS 공유 문구 | `naver-blog-seo-studio/lib/socialCopy.ts` | |
 | 모바일 미리보기 | `naver-blog-seo-studio/components/studio/QualityPanel.tsx` | |
 | 유튜브 영상을 회원 Gemini로 읽기 | `ai-auto-blog/utils/ai/shortsAnalysis.ts` | 같은 방식 `tistory-auto-blog/utils/ai/shortsAnalysis.ts` |
-| 외부 주소 안전하게 가져오기 | 공용 기준 `ghost-scraper/src/lib/safeFetch.ts` → 사본 `tistory-auto-blog/utils/safeFetch.ts` | `node scripts/check-shared-modules.mjs --sync`로만 사본 갱신 |
+| 외부 주소 안전하게 가져오기 | 공용 기준 `tistory-auto-blog/utils/safeFetch.ts`(2026-11-19 이동) → 사본 `naver-blog-seo-studio/lib/sharedSafeFetch.ts` 등 | `node scripts/check-shared-modules.mjs --sync`로만 사본 갱신 |
 
 ## 5. 병합·독립 방향 (결정된 것)
 
@@ -383,6 +383,8 @@
 | 에이전트 | 글자 넣은 대표 이미지 카드 전체 표시 `9ee3cb3d8` | v2.19 |
 
 ## 7. 변경 이력
+
+- 2026-11-23 BLK-F11: §2-7 「외부 주소 읽기」 미확인 5칸을 코드로 대조해 채우고, §4 공용 기준 경로를 현재 위치로 정정(코드 판독만, 제품 변경 없음). [역할: blog] `CC-BLOG-01`.
 
 - 2026-11-01 SEO v2.22(이미지별 참고 사진·제품 그대로 넣기·문체 20/30개·문체 주제·ZIP), 올인원 v1.56(키 회원 계정 저장) 배포. BLOG 칸 FREE 표시를 DB 기준으로 정정.
 
