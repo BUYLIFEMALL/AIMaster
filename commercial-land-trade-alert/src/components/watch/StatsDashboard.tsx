@@ -11,7 +11,7 @@ import { EventLog, type EventRow } from "./EventLog";
 
 type SaleStat = { n: number; avg: number | null; med: number | null; perPyeong: number | null; gapMed?: number | null; gapN: number; yieldMed?: number | null; yieldN: number };
 type RentStat = { n: number; avg: number | null; rentAvg: number | null };
-type Group = { name: string; watch: string; kind: string; sgg: string | null; total: number; events: { new: number; priceDown: number; priceUp: number; gone: number }; trades: { 매매?: SaleStat; 월세?: RentStat } };
+type Group = { name: string; watch: string; kind: string; sgg: string | null; total: number; partial?: boolean; events: { new: number; priceDown: number; priceUp: number; gone: number }; trades: { 매매?: SaleStat; 월세?: RentStat } };
 type Snap = { at: string; groups: Group[] };
 type Weekly = { text: string; at: string; from: string; to: string };
 type Trade = "매매" | "월세";
@@ -61,7 +61,9 @@ function Seg<T extends string | number>({ options, value, onChange, label }: { o
   );
 }
 
-function LineChart({ title, points, fmt }: { title: string; points: { at: string; v: number }[]; fmt: (v: number) => string }) {
+type Point = { at: string; v: number; partial?: boolean };
+
+function LineChart({ title, points, fmt }: { title: string; points: Point[]; fmt: (v: number) => string }) {
   const [hover, setHover] = useState<number | null>(null);
   if (!points.length) return <figure className="rounded-2xl border border-[#1E293B] bg-[#121824] p-4 text-white"><figcaption className="text-sm font-bold">{title}</figcaption><p className="mt-2 text-xs text-mx-muted">기록이 없습니다.</p></figure>;
   const W = 600, H = 220, L = 86, R = 16, T = 16, B = 30;
@@ -75,7 +77,7 @@ function LineChart({ title, points, fmt }: { title: string; points: { at: string
   const shown = hover ?? points.length - 1;
   return (
     <figure className="rounded-2xl border border-[#1E293B] bg-[#121824] p-4 text-white">
-      <figcaption className="flex flex-wrap justify-between gap-2 text-sm font-bold">{title}<span className="font-normal text-mx-muted">{when(points[shown].at)} · <b>{fmt(points[shown].v)}</b></span></figcaption>
+      <figcaption className="flex flex-wrap justify-between gap-2 text-sm font-bold">{title}<span className="font-normal text-mx-muted">{when(points[shown].at)} · <b>{fmt(points[shown].v)}</b>{points[shown].partial && <b className="text-amber-400"> · ⚠ 앞부분만 읽은 회차</b>}</span></figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title} 추이`} onMouseLeave={() => setHover(null)} className="mt-2 w-full">
         {[lo, (lo + hi) / 2, hi].map((t) => (
           <g key={t}>
@@ -88,8 +90,8 @@ function LineChart({ title, points, fmt }: { title: string; points: { at: string
         {points.length > 1 && <polyline fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinejoin="round" points={points.map((p, i) => `${x(i)},${y(p.v)}`).join(" ")} />}
         {points.map((p, i) => (
           <g key={p.at}>
-            <circle cx={x(i)} cy={y(p.v)} r={i === shown ? 5 : 4} fill="#009b4d" stroke="#fff" strokeWidth="2" />
-            <circle cx={x(i)} cy={y(p.v)} r="14" fill="transparent" onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} tabIndex={0} aria-label={`${when(p.at)} ${fmt(p.v)}`} />
+            <circle cx={x(i)} cy={y(p.v)} r={i === shown ? 5 : 4} fill={p.partial ? "#121824" : "#009b4d"} stroke={p.partial ? "#f59e0b" : "#fff"} strokeWidth="2" />
+            <circle cx={x(i)} cy={y(p.v)} r="14" fill="transparent" onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} tabIndex={0} aria-label={`${when(p.at)} ${fmt(p.v)}${p.partial ? " (앞부분만 읽은 회차)" : ""}`} />
           </g>
         ))}
       </svg>
@@ -156,13 +158,15 @@ export function StatsDashboard({ email, onPick }: { email: string; onPick: (view
   const sum = (k: keyof Group["events"]) => latest.groups.reduce((n, g) => n + g.events[k], 0);
   const total = latest.groups.reduce((n, g) => n + g.total, 0);
   const delta = totalDelta(latest, prev);
+  // 페이지 상한 등으로 앞부분만 읽은 화면이 있으면 매물 수 차이는 실제 변화가 아닐 수 있다
+  const deltaPartial = [latest, prev].some((s) => s?.groups.some((g) => g.partial));
   const selectedGroup = latest.groups.find((g) => g.name === selected);
   const selectedLabel = selectedGroup ? label(selectedGroup) : selected;
   // 고른 화면에 있는 거래 종류만 보여 줘 빈 그래프가 먼저 나오지 않게 한다
   const trades = (["매매", "월세"] as Trade[]).filter((t) => selectedGroup?.trades[t]);
   const shownTrade = trades.includes(trade) ? trade : trades[0] ?? trade;
-  const countPoints = series.flatMap((p) => { const t = p.g?.trades[shownTrade]; return t ? [{ at: p.at, v: t.n }] : []; });
-  const pricePoints = series.flatMap((p) => { const t = p.g?.trades[shownTrade]; const v = shownTrade === "월세" ? (t as RentStat | undefined)?.rentAvg : t?.avg; return v != null ? [{ at: p.at, v }] : []; });
+  const countPoints = series.flatMap((p) => { const t = p.g?.trades[shownTrade]; return t ? [{ at: p.at, v: t.n, partial: !!p.g?.partial }] : []; });
+  const pricePoints = series.flatMap((p) => { const t = p.g?.trades[shownTrade]; const v = shownTrade === "월세" ? (t as RentStat | undefined)?.rentAvg : t?.avg; return v != null ? [{ at: p.at, v, partial: !!p.g?.partial }] : []; });
 
   return (
     <section className="mx-card mt-6 p-5" aria-labelledby="stats-title">
@@ -177,7 +181,7 @@ export function StatsDashboard({ email, onPick }: { email: string; onPick: (view
       )}
 
       <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Tile label="지금 매물" value={`${total.toLocaleString("ko-KR")}건`} sub={!prev ? "직전 회차 없음" : delta === null ? "직전과 감시 화면이 달라 비교 불가" : delta === 0 ? "직전보다 변동 없음" : `직전보다 ${delta > 0 ? "▲" : "▼"} ${Math.abs(delta)}`} />
+        <Tile label="지금 매물" value={`${total.toLocaleString("ko-KR")}건`} sub={!prev ? "직전 회차 없음" : delta === null ? "직전과 감시 화면이 달라 비교 불가" : `${delta === 0 ? "직전보다 변동 없음" : `직전보다 ${delta > 0 ? "▲" : "▼"} ${Math.abs(delta)}`}${deltaPartial ? " · 일부 화면 앞부분만 읽어 참고만" : ""}`} />
         <Tile label="🆕 새 매물" value={`${sum("new")}건`} sub="눌러서 보기 →" onClick={() => onPick("new")} />
         <Tile label="📉 가격 내림" value={`${sum("priceDown")}건`} sub="눌러서 보기 →" onClick={() => onPick("priceDown")} />
         <Tile label="📈 가격 오름" value={`${sum("priceUp")}건`} sub="눌러서 보기 →" onClick={() => onPick("priceUp")} />
@@ -196,6 +200,7 @@ export function StatsDashboard({ email, onPick }: { email: string; onPick: (view
         <LineChart title={`${selectedLabel} · ${shownTrade} 매물 수`} points={countPoints} fmt={(v) => `${v.toLocaleString("ko-KR")}건`} />
         <LineChart title={`${selectedLabel} · ${shownTrade === "월세" ? "평균 월세" : "매매 평균 가격"}`} points={pricePoints} fmt={won} />
       </div>
+      {countPoints.some((p) => p.partial) && <p className="mt-2 text-xs text-amber-700">⚠ 속이 빈 노란 점은 범위가 넓어 앞부분(최대 15페이지)만 읽은 회차입니다. 그 회차의 매물 수·평균은 실제보다 적거나 다를 수 있으니 시장 변화로 보지 마세요. 네이버 화면에서 거래 방식이나 면적을 좁히면 끝까지 읽습니다.</p>}
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-base font-bold">🏢 감시 화면 비교 (이번 회차)</h3>

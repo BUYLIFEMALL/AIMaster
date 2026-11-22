@@ -110,7 +110,7 @@ test("8. 알림·기록 분리: background.js는 알림·통계·수익률에 �
   assert.ok(merged > 0);
   const after = run.slice(merged);
   assert.match(after, /deliver\(\{ settings, perTarget, table, result, errMsg, trigger, limitHit \}\)/);
-  assert.match(after, /summarizeTable\(COLUMNS, table, startedAt, sggByWatch\)/);
+  assert.match(after, /summarizeTable\(COLUMNS, table, startedAt, sggByWatch(\)|, perTarget\.)/); // 다섯째 칸(앞부분만 읽은 화면)도 이번 회차 perTarget에서
   assert.match(after, /pickEvents\(COLUMNS, table, startedAt\)/);
   assert.ok(run.indexOf("applyYields(yieldRows)") < merged, "수익률은 합치기 전 이번 회차 줄로만");
   assert.doesNotMatch(after, /deliver\([^)]*lastResult/);

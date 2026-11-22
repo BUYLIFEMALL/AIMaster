@@ -28,7 +28,12 @@ export function parsePriceCell(text) {
   return { price: man(a), rent: b === undefined ? null : man(b) };
 }
 
-export function summarizeTable(columns, table, at, sggByWatch = {}) {
+/**
+ * partialWatches: 이번 회차에 페이지 상한 등으로 앞부분만 읽은 감시 화면 이름. 그 화면 묶음에 partial:true를 붙여
+ * 추이 그래프가 매물 수 하락을 실제 시장 변화로 보이지 않게 한다(옛 기록엔 칸이 없어 「끝까지 읽음」으로 본다).
+ */
+export function summarizeTable(columns, table, at, sggByWatch = {}, partialWatches = []) {
+  const partialSet = new Set(partialWatches);
   const ix = (c) => columns.indexOf(c);
   const C = { watch: ix("감시 화면"), kind: ix("유형"), trade: ix("거래 종류"), price: ix("가격"), status: ix("변동"), area: ix("면적(㎡)"), gap: ix("시세 대비"), yld: ix("추정 수익률") };
   const groups = new Map();
@@ -59,7 +64,7 @@ export function summarizeTable(columns, table, at, sggByWatch = {}) {
     const trades = {};
     if (sale.length) trades["매매"] = { n: sale.length, avg: avg(salePrices), med: median(salePrices), perPyeong: median(sale.filter((x) => x.price && x.area).map((x) => (x.price / x.area) * PYEONG)), gapAvg: avg(gaps), gapMed: median(gaps), gapN: gaps.length, yieldMed: ylds.length >= MIN_YIELD ? median(ylds.map((y) => y * 10)) / 10 : null, yieldN: ylds.length };
     if (rent.length) trades["월세"] = { n: rent.length, avg: avg(rent.map((x) => x.price).filter(Number.isFinite)), rentAvg: avg(rent.map((x) => x.rent).filter(Number.isFinite)) };
-    return { name: `${g.watch} · ${g.kind}`, watch: g.watch, kind: g.kind, sgg: sggByWatch[g.watch] || null, total: g.total, events: g.events, trades };
+    return { name: `${g.watch} · ${g.kind}`, watch: g.watch, kind: g.kind, sgg: sggByWatch[g.watch] || null, total: g.total, events: g.events, trades, ...(partialSet.has(g.watch) ? { partial: true } : {}) };
   });
   return { at, groups: groupList };
 }

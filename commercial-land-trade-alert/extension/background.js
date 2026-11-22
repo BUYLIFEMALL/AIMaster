@@ -241,7 +241,7 @@ async function runCollection(trigger) {
     });
     if (table.length) {
       const { history = [], eventLog = [] } = await get(["history", "eventLog"]);
-      await set({ history: pushHistory(history, summarizeTable(COLUMNS, table, startedAt, sggByWatch)), eventLog: pushEvents(eventLog, pickEvents(COLUMNS, table, startedAt)) });
+      await set({ history: pushHistory(history, summarizeTable(COLUMNS, table, startedAt, sggByWatch, perTarget.filter((p) => !p.complete).map((p) => p.name))), eventLog: pushEvents(eventLog, pickEvents(COLUMNS, table, startedAt)) });
     }
     await deliver({ settings, perTarget, table, result, errMsg, trigger, limitHit });
     await sendWeekly(settings).catch((e) => addLog(`주간 리포트 실패: ${e.message}`));
