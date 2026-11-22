@@ -5,11 +5,10 @@
 //  * 저장은 받은 바이트 그대로. 확정 실패일 때만 저장을 한 번 더(생성은 다시 하지 않는다). 시간 초과는 불명 — 다시 올리지 않는다.
 //  * 어떤 경우에도 던지지 않는다(이미 과금된 결과를 잃지 않게).
 import { checkStorageQuota } from "./storage/storageQuota";
+import { RESERVE_BYTES } from "./historyImage";
 import { ORIGINAL_MAX_BYTES, detectImageMime, saveHistoryRecord } from "./historyStore";
 
-const MB = 1024 * 1024;
-/** 생성 전에 비어 있어야 하는 용량(화질별 보수값) */
-export const RESERVE_BYTES = { "1K": 6 * MB, "2K": 12 * MB, "4K": 40 * MB } as const;
+export { RESERVE_BYTES };
 const CHECK_TIMEOUT_MS = 10_000;
 const SAVE_TIMEOUT_MS = 30_000;
 
@@ -39,7 +38,9 @@ function decode(imageUrl: string): { bytes: Buffer; mime: string } | null {
 
 function summaryOf(c: Record<string, unknown>): string {
   const text = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
-  return `${text(c.age)}세 ${c.ethnicity === "kr" ? "한국인" : "모델"} · ${text(c.location).slice(0, 15)}`;
+  const who = `${text(c.age) ? `${text(c.age)}세 ` : ""}${c.ethnicity === "kr" ? "한국인" : "모델"}`;
+  const where = text(c.location).slice(0, 15);
+  return where ? `${who} · ${where}` : who;
 }
 
 export function createGeneratedHistory(opts: {

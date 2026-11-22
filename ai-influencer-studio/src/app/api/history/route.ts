@@ -1,7 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { checkProgramAccessApi } from "@/lib/access";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { deleteHistory, getHistory, postHistory, updateHistoryCaptions } from "@/lib/historyStore";
+import { backfillThumbs, deleteHistory, getHistory, postHistory, updateHistoryCaptions } from "@/lib/historyStore";
 import { makeHistoryThumb } from "@/lib/historyThumb";
 import { loadRetentionExemptIdsStrict } from "@/lib/retentionExempt";
 
@@ -21,7 +21,10 @@ function deps(userId: string) {
 export async function GET() {
   const access = await checkProgramAccessApi();
   if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
-  const r = await getHistory(deps(access.user.id));
+  const d = deps(access.user.id);
+  const r = await getHistory(d);
+  // 예전 큰 사진의 작은 사진은 응답을 보낸 뒤에 만든다(다음에 열 때부터 보임)
+  if (r.status === 200) after(async () => { await backfillThumbs({ ...d, makeThumb: makeHistoryThumb }); });
   return NextResponse.json(r.body, { status: r.status });
 }
 

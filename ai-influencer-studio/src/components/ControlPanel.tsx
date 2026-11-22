@@ -45,6 +45,7 @@ import {
 import type { InfluencerConfig, TimelineScenario } from "@/types/influencer";
 import { IMAGE_READ_FAIL_MESSAGE, splitReadableImages } from "@/lib/imageFileCheck";
 import { fileToReferenceDataUrl } from "@/lib/referenceImage";
+import { storageNeedLabel } from "@/lib/historyImage";
 import { IMAGE_MODELS, currentImageTier, imageSizesOf } from "@/lib/imageModels";
 import type { MaskedKeys } from "@/components/KeyInput";
 
@@ -1085,6 +1086,10 @@ export function ControlPanel({
               );
             })}
           </div>
+
+          {storageNeedLabel(config.quality) && (
+            <p role="status" data-storage-need className="text-[11px] text-amber-300 break-keep">💾 {storageNeedLabel(config.quality)}</p>
+          )}
 
           {/* 이미지 모델: 고르기·키 등록은 「API키등록·플랫폼연동」 페이지(2026-11-23 주인님 지시) */}
           <div className="flex items-center gap-2 rounded-lg border border-[#282e42] bg-[#1c202e] px-3 py-2" data-model-summary>

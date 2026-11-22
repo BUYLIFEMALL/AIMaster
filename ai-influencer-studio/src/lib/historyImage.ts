@@ -62,3 +62,12 @@ export async function loadHistoryImage(
     return null;
   }
 }
+
+/** 생성 전에 비어 있어야 하는 용량(화질별 보수값) — 서버 검사와 화면 안내가 같이 쓴다 */
+export const RESERVE_BYTES = { "1K": 6 * 1024 * 1024, "2K": 12 * 1024 * 1024, "4K": 40 * 1024 * 1024 } as const;
+
+/** 큰 화질을 골랐을 때의 안내. 1K·모르는 값은 빈 글 */
+export function storageNeedLabel(quality: unknown): string {
+  if (quality !== "2K" && quality !== "4K") return "";
+  return `${quality}는 생성 전에 저장공간이 ${RESERVE_BYTES[quality] / 1024 / 1024}MB 이상 남아 있어야 합니다.`;
+}

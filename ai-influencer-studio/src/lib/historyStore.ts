@@ -146,6 +146,36 @@ export async function saveHistoryRecord(
   return { status: 200, body: { item: { id, createdAt: row.created_at, imageUrl: s?.signedUrl ?? "", thumbUrl, captions, config, summary } } };
 }
 
+/** 목록을 열 때 한 번에 만드는 예전 사진의 작은 사진 수 */
+const BACKFILL_LIMIT = 3;
+
+/** 작은 사진이 없는 예전 큰 원본에 작은 사진을 만든다(목록 응답을 보낸 뒤). 본인 폴더만, 던지지 않는다. 만든 수를 돌려준다 */
+export async function backfillThumbs({ admin, userId, makeThumb }: Pick<Deps, "admin" | "userId" | "makeThumb">): Promise<number> {
+  if (!makeThumb) return 0;
+  const dir = `${userId}/history`;
+  let made = 0;
+  try {
+    const { data, error } = await admin.storage.from(BUCKET).list(dir, { limit: 1000, sortBy: { column: "created_at", order: "desc" } });
+    if (error || !Array.isArray(data)) return 0;
+    const files = data as { name: string; metadata?: { size?: number } | null }[];
+    const names = new Set(files.map((f) => f.name));
+    const todo = files.filter((f) => {
+      const size = Number(f.metadata?.size);
+      return /\.(png|jpg|webp)$/.test(f.name) && !f.name.endsWith(".thumb.jpg") && !names.has(thumbPathOf(f.name)) && size > THUMB_MIN_BYTES && size <= ORIGINAL_MAX_BYTES;
+    }).slice(0, BACKFILL_LIMIT);
+    for (const f of todo) {
+      try {
+        const path = `${dir}/${f.name}`;
+        const got = await admin.storage.from(BUCKET).download(path);
+        if (got.error || !got.data) continue;
+        const small = await makeThumb(Buffer.from(await got.data.arrayBuffer()));
+        if (small && !(await admin.storage.from(BUCKET).upload(thumbPathOf(path), small, { contentType: "image/jpeg", upsert: false })).error) made++;
+      } catch { /* 이 사진은 원본으로 보인다 */ }
+    }
+  } catch { /* 목록은 이미 보냈다 */ }
+  return made;
+}
+
 /** PATCH — 서버가 먼저 저장한 줄에 캡션을 잇는다. body: { id, captions }. 본인 줄의 captions만 바꾼다 */
 export async function updateHistoryCaptions({ admin, userId }: Pick<Deps, "admin" | "userId">, body: unknown): Promise<Result> {
   const b = (body && typeof body === "object" ? body : null) as { id?: unknown; captions?: unknown } | null;
