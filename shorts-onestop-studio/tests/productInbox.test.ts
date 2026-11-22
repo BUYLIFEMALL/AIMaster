@@ -8,9 +8,10 @@ const ITEM = "11111111-2222-4333-8444-555555555555";
 const PRODUCT = { id: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", from: DETAIL_PAGE_FROM };
 const pub = { videoId: "abcDEF12_-3", privacy: "public" as const };
 
-test("받는 화면 배포 전에는 기본값으로 숨김", () => {
-  assert.equal(PRODUCT_INBOX_ENABLED, false);
-  assert.equal(productInboxAction(ITEM, PRODUCT, pub), null);
+test("받는 화면 배포 뒤 기본값은 켜짐, enabled=false면 숨김", () => {
+  assert.equal(PRODUCT_INBOX_ENABLED, true);
+  assert.equal(productInboxAction(ITEM, PRODUCT, pub)?.kind, "link");
+  assert.equal(productInboxAction(ITEM, PRODUCT, pub, false), null);
 });
 
 test("공개·일부 공개는 일반 링크(항목 번호·영상 번호만)", () => {

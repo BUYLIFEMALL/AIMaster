@@ -4,8 +4,8 @@
 // - 여기 조건은 버튼을 보여 줄지만 정하는 보조 장치다.
 // - 받는 화면(/products/video-inbox)이 상세페이지에 배포되기 전까지 PRODUCT_INBOX_ENABLED=false로 버튼을 숨긴다(배포돼도 죽은 링크 없음).
 
-/** 받는 화면이 상세페이지에 배포된 뒤 true로 바꾼다(그 전에는 버튼을 숨김) */
-export const PRODUCT_INBOX_ENABLED = false;
+/** 받는 화면이 상세페이지에 배포됨(2026-11-22 shop-detail-page-ouugrcorl Ready) — 버튼 표시 */
+export const PRODUCT_INBOX_ENABLED = true;
 export const PRODUCT_INBOX_URL = "https://shop-detail-page.buylife.xyz/products/video-inbox";
 /** 상세페이지 넘기기의 출처 값(shop-detail-page/lib/shortsLink.ts FROM과 같아야 함) */
 export const DETAIL_PAGE_FROM = "AI 상세페이지 자동화";
