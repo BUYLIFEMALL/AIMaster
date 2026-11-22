@@ -773,3 +773,55 @@ describe('맥미니 CX-QA 3차(a7c4be7cb FAIL P3) — 빠진 파일마다 안내
     expect(bad).toEqual([]);
   }, 180_000);
 });
+
+describe('맥미니 CX-QA 4차(3682fd9fa FAIL P3) — 상대 링크는 ZIP 원본 경로 기준', () => {
+  it('링크 속성: 어떤 모양의 상대 링크든 원본 경로가 가리키는 그 파일의 안내', async () => {
+    const { posix } = await import('node:path');
+    const { prepareLargeZip } = await import('../../src/litpage/web/features/import/largeZipImport.ts');
+    const { reset } = await import('../../src/litpage/server/ratelimit.ts');
+    const hrefs = ['asset.bin', './asset.bin', '../asset.bin', '%2E%2E/asset.bin', '../Export/asset.bin', 'sub/../asset.bin', 'sub/asset.bin', '../Export/sub/asset.bin', '../Other/asset.bin', './../asset.bin'];
+    const all = ['Export/asset.bin', 'asset.bin', 'Export/sub/asset.bin', 'Other/asset.bin'];
+    const bad: string[] = [];
+    for (let mask = 1; mask < 1 << all.length; mask++) {
+      const present = all.filter((_, i) => mask & (1 << i));
+      const kb = (name: string) => all.indexOf(name) + 2;
+      const entries: E[] = [
+        {
+          name: `Export/상대 링크 ${id(97)}.md`,
+          data: ['# 상대 링크', ...hrefs.map((h) => `[자료](${h})`), ...hrefs.map((h) => `![그림](${h})`), `[다음](../Export/${enc(`상대 다음 ${id(98)}.md`)})`].join('\n\n'),
+        },
+        { name: `Export/상대 다음 ${id(98)}.md`, data: '# 상대 다음\n\n본문\n' },
+        ...present.map((name) => ({ name, data: Buffer.alloc(kb(name) * 1024) })),
+      ];
+      reset(`import:${kim.id}`);
+      const small = await importZip(entries);
+      let url = '';
+      const p = await prepareLargeZip(new Blob([new Uint8Array(zip.writeZip(entries))]), 'flat.zip', spaceId, {
+        job: async () => { throw new Error('그림이 없으면 작업을 열지 않아야 한다'); },
+        put: async () => false,
+        uploadPages: async (b: Blob) => {
+          const data = Buffer.from(await b.arrayBuffer());
+          url = db.withRequestCache(() => files.storeFile('flat.zip', data, kim.id, spaceId, 'application/zip')).url;
+          return { url };
+        },
+      });
+      const large = await runtime.runRpc('importFiles', { spaceId, parent: { kind: 'private' }, files: [{ name: 'flat.zip', url, omitted: p.omitted }] }, kim);
+      for (const [which, r] of [['작은', small], ['큰', large]] as const) {
+        const label = `${which} [${present.join(', ')}]`;
+        const roots = treeOf(r.body);
+        const page = find(roots, (n) => n.title === '상대 링크')!;
+        const kids = page.children ?? [];
+        // 안내 줄의 크기 순서 = 정답(원본 경로로 푼 파일)의 크기 순서
+        const target = (h: string) => posix.normalize(posix.join('Export', decodeURIComponent(h)));
+        const want = [...hrefs, ...hrefs].map(target).filter((t) => present.includes(t)).map(kb);
+        const got = kids.flatMap((c) => /^📎.*\((\d+)KB\)/.exec(c.text ?? '')?.[1] ?? []).map(Number);
+        if (got.join() !== want.join()) bad.push(`${label}: 안내 ${got.join()} ≠ ${want.join()}`);
+        const boxed = (roots.find((n) => n.title === '가져오지 못한 파일')?.children ?? []).map((c) => Number(/\((\d+)KB\)/.exec(c.text!)![1])).sort();
+        const unlinked = present.filter((t) => !hrefs.map(target).includes(t)).map(kb).sort();
+        if (boxed.join() !== unlinked.join()) bad.push(`${label}: 묶음 ${boxed.join()} ≠ ${unlinked.join()}`);
+        if (!kids.some((c) => c.title === '상대 다음')) bad.push(`${label}: ../Export/ 로 건 하위 페이지가 자리에 없음`);
+      }
+    }
+    expect(bad).toEqual([]);
+  }, 120_000);
+});

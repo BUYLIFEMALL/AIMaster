@@ -256,6 +256,8 @@ interface MissingFile {
 
 interface ZipCtx {
   entries: Map<string, AssetEntry>;
+  /** 벗겨 낸 공통 폴더(「Export/」) — 상대 링크는 이것을 되붙인 원본 경로에서 푼다 */
+  top?: string;
   /** 한 층 노션 ZIP에서 가져오지 못한 파일: 브라우저가 뺐다고 알린 것 + ZIP에 있지만 쓰지 않는 형식 */
   missing: Map<string, MissingFile>;
   /** 본문에 놓였거나 안내가 남은 파일 — 끝까지 여기 없으면 「가져오지 못한 파일」에 모은다 */
@@ -615,6 +617,18 @@ function resolveRel(fromDir: string, href: string): string | null {
   return out.join('/');
 }
 
+/** ZIP 원본 경로 → 공통 폴더를 벗긴 경로. 폴더 밖 파일은 「../이름」(정규화된 ZIP 이름에는 「..」가 없어 안쪽과 겹치지 않음) */
+function stripTop(path: string, top: string): string {
+  return path.startsWith(top) ? path.slice(top.length) : `../${path}`;
+}
+
+/** 본문 상대 링크 → 벗긴 경로. 한 층 내보내기는 원본 경로에서 푼 뒤 벗긴다(「../a」는 폴더 밖 a, 「../Export/a」는 안쪽 a) */
+function resolveIn(z: ZipCtx, fromDir: string, href: string): string | null {
+  if (!z.flat || !z.top) return resolveRel(fromDir, href);
+  const p = resolveRel(z.top + fromDir, href);
+  return p === null ? null : stripTop(p, z.top);
+}
+
 function zipPageSpec(path: string, z: ZipCtx, label?: string): Spec {
   z.consumed.add(path);
   const entry = z.entries.get(path)!;
@@ -624,7 +638,7 @@ function zipPageSpec(path: string, z: ZipCtx, label?: string): Spec {
   const id = z.ids.get(path)!;
   const ctx = {
     resolveImage: (src: string) => {
-      const p = resolveRel(dir, src);
+      const p = resolveIn(z, dir, src);
       if (!p) return /^https?:/i.test(src) ? src : null;
       const e = z.entries.get(p);
       if (!e || !IMAGE_EXT.test(p)) return null;
@@ -641,7 +655,7 @@ function zipPageSpec(path: string, z: ZipCtx, label?: string): Spec {
       return z.storedImages.get(p)!;
     },
     resolvePageLink: (href: string, text?: string) => {
-      const p = resolveRel(dir, href);
+      const p = resolveIn(z, dir, href);
       if (!p || !z.entries.has(p) || !PAGE_EXT.test(p) || z.consumed.has(p)) return null;
       // 한 층짜리 노션 내보내기: 링크가 놓인 자리가 곧 노션에서의 하위 페이지·표 자리
       // 첨부 링크 글자는 노션에 보이던 파일 이름 그대로(「발주 목록.xlsx」)
@@ -651,13 +665,13 @@ function zipPageSpec(path: string, z: ZipCtx, label?: string): Spec {
       return zipPageSpec(p, z);
     },
     resolveLink: (href: string) => {
-      const p = resolveRel(dir, href);
+      const p = resolveIn(z, dir, href);
       if (p && z.ids.has(p)) return `/${compactId(z.ids.get(p)!)}`;
       if (z.flat && p && IMAGE_EXT.test(p) && z.entries.has(p)) return ctx.resolveImage(href);
       return /^(https?:|mailto:)/i.test(href) ? href : null;
     },
     missingLink: (href: string, label: string) => {
-      const p = resolveRel(dir, href);
+      const p = resolveIn(z, dir, href);
       const file = p ? z.missing.get(p) : undefined;
       if (!p || !file) return null;
       z.placed.add(p);
@@ -741,13 +755,13 @@ function zipSpecs(buf: Buffer, uid: string, spaceId: string, zipName: string, as
     if (inner && isFlatExport(content.map((k) => k.slice(inner.length)))) top = inner;
   }
   if (top) {
-    // 폴더 밖 파일은 「../이름」: 벗긴 뒤 안쪽의 같은 이름과 겹쳐 한 건이 사라지지 않게(정규화된 ZIP 이름에는 「..」가 없다)
-    const strip = (k: string) => (k.startsWith(top) ? k.slice(top.length) : `../${k}`);
+    const strip = (k: string) => stripTop(k, top);
     entries = entries.map((e) => ({ ...e, name: strip(e.name) }));
     omitted = new Map([...omitted].map(([k, file]) => [strip(k), file]));
   }
   const z: ZipCtx = { entries: new Map(entries.map((e) => [e.name, e])), usedAssets, ids: new Map(), consumed: new Set(), missing: new Map(), placed: new Set(), uid, spaceId, storedImages: new Map(), stored };
   for (const k of z.entries.keys()) if (PAGE_EXT.test(k)) z.ids.set(k, newId());
+  z.top = top;
   z.flat = planFlatNotion(z.entries);
   if (z.flat) {
     for (const [k, file] of omitted) if (!z.entries.has(k)) z.missing.set(k, file);
@@ -790,7 +804,7 @@ function flatNotionSpecs(z: ZipCtx): Spec[] {
   const linked = new Set<string>();
   for (const k of pages) {
     for (const href of pageHrefs(k, decodeText(z.entries.get(k)!.data))) {
-      const p = resolveRel('', href);
+      const p = resolveIn(z, '', href);
       if (!p || p === k || !z.entries.has(p) || !PAGE_EXT.test(p)) continue;
       linked.add(p);
       if (/\.csv$/i.test(p)) linked.add(csvDataPath(p, z.entries));
