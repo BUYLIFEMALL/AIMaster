@@ -1,3 +1,8 @@
+## 2026-11-23 ✅ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music — music v1.63 · 가사 영상 v1.19 리믹스 가사 결함 해결
+- 한 일: 리믹스·자동 연장에 지시문 대신 실제 가사를 보냄(`a77b9f73b`, `music-9xr1fx4nf`), 가사 영상은 옛 곡 지시문 줄 거름(`3245c7e25`, `lyric-video-studio-nlbkbq4t7`). 매시업 재실측: 시간 가사 45줄 전부 한국어.
+- 남은 일: 커버·새 작사·자동 연장 실호출(유료 승인), 원곡 묶음 경로 목표 길이 180초, Next.js 14 업그레이드. 근거 `music/docs/IMPROVEMENTS.md`.
+- https://music-automation.buylife.xyz
+
 ## 2026-11-23 ✅ [역할: realty] Claude Code(윈도우) · 세션 claude-win-20261024-realty — 상가·건물·토지 v1.36 배포
 
 - 한 일(주인님 「고치고 배포」): 표 깨짐·글자색 복원, 확장 없음 안내 3화면, 부분 수집 통계, 카카오 콜백 고정 안내, Next.js 16.4.6, 매뉴얼. 버전 `e303ee434`, `commercial-land-trade-alert-6quaj9ow2` Ready, DB·확장·ZIP v1.36 검증 OK.

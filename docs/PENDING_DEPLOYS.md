@@ -190,6 +190,8 @@
 | `video-to-gif` | v1.28 · 2026-11-12 ([역할: video] `claude-win-video`, 주인님 「배포해」 승인 연속 배포 4/5, `video-to-agefhwn2u` Ready, DB v1.28) | 변환 남은 시간 표시(`lib/eta.ts`). 저장공간 위젯은 코드에 빠져 있어 나가지 않음 → 대기 줄로 |
 | `lyric-video-studio` | v1.18 · 2026-11-23 ([역할: music] `claude-win-20261024-music`, 주인님 승인 빌드 1회, `lyric-video-studio-fz6mmfpdp`, DB v1.18) | 리믹스 가사 읽기·L5 재생 실패 안내·U3 휴대폰 안내 |
 | `ai-music-studio` | v1.17 · 2026-11-23 ([역할: music] `claude-win-20261024-music`, 주인님 「둘다 진행해」, `ai-music-studio-epw4xmyp5`, DB v1.17) | 외부 이미지 변환 잠금(images 설정 삭제) |
+| `music` | v1.63 · 2026-11-23 ([역할: music] `claude-win-20261024-music`, 주인님 「둘다 진행해」, `music-9xr1fx4nf`, DB v1.63) | 리믹스·자동 연장에 지시문 대신 실제 가사 |
+| `lyric-video-studio` | v1.19 · 2026-11-23 ([역할: music] `claude-win-20261024-music`, 주인님 「둘다 진행해」, `lyric-video-studio-nlbkbq4t7`, DB v1.19) | 옛 리믹스의 지시문 시간 가사 거르기 |
 | `music` | v1.62 · 2026-11-23 ([역할: music] `claude-win-20261024-music`, 주인님 「둘다 진행해」, `music-c7gm1wkql`, DB v1.62) | 리믹스 자동 연장 30초 전·연장 실패 시 저장 곡으로 완료 + 순수 부분 분리 `73e856a39` |
 | `music` | v1.61 · 2026-11-22 ([역할: music] `claude-win-20261024-music`, 주인님 「배포해」, `music-7ondmmite`, DB v1.61) | 리믹스 저장 본 연결(잡기 잠금·CAS, 저장 확인 필요 표시) + 30일 정리 리믹스 폴더 |
 | `music` | v1.60 · 2026-11-21 ([역할: music] `claude-win-20261024-music`, 주인님 「진행해」, `music-qo2c0b78r`, DB v1.60) | 리믹스 저장 호환 릴리스 — 공용 claimSyncLock 새 표시 제외·자동 연장 갱신 멱등 |
