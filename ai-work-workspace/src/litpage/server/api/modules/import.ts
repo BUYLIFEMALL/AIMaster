@@ -247,8 +247,18 @@ interface AssetEntry extends ZipEntry {
   fileId?: string;
 }
 
+/** 가져오지 못한 파일(본문 안내용) */
+interface MissingFile {
+  size?: number;
+  reason?: string;
+}
+
 interface ZipCtx {
   entries: Map<string, AssetEntry>;
+  /** 한 층 노션 ZIP에서 가져오지 못한 파일: 브라우저가 뺐다고 알린 것 + ZIP에 있지만 쓰지 않는 형식 */
+  missing: Map<string, MissingFile>;
+  /** 본문에 놓였거나 안내가 남은 파일 — 끝까지 여기 없으면 「가져오지 못한 파일」에 모은다 */
+  placed: Set<string>;
   /** 실제로 본문에 쓰인 올린 그림(파일 id) — 작업을 마무리할 때 쓰이지 않은 것만 지운다 */
   usedAssets: Set<string>;
   ids: Map<string, string>;
@@ -299,8 +309,7 @@ function stripDocExt(name: string | undefined): string | undefined {
  * 회원이 직접 올릴 때와 같은 크기 한도(maxBytesFor)를 넘으면 보관하지 않고 그 자리에 안내를 남긴다.
  */
 function notionAttachment(path: string, data: Buffer, z: ZipCtx, label?: string): Spec {
-  const ext = /\.[^./]+$/.exec(path)?.[0] ?? '';
-  const name = label && /\.[a-z0-9]{2,5}$/i.test(label) ? label : `${stripDocExt(label) ?? zipTitle(path)}${ext}`;
+  const name = attachmentName(path, label);
   const space = getRecord<SpaceRecord>('space', z.spaceId);
   const max = space ? maxBytesFor(space, name) : 5 * MB;
   // 블록 id는 이 파일에 미리 정해 둔 id — 다른 곳의 같은 첨부 링크(/<id>)가 실제로 만들어진 이 블록을 가리키게
@@ -311,6 +320,44 @@ function notionAttachment(path: string, data: Buffer, z: ZipCtx, label?: string)
   const f = storeFile(name, data, z.uid, z.spaceId, mimeFor(name));
   z.stored.push(f.id);
   return { type: 'file', id, url: f.url, text: name };
+}
+
+/** 노션에 보이던 첨부 이름(링크 글자), 없으면 파일 이름 */
+function attachmentName(path: string, label?: string): string {
+  const ext = /\.[^./]+$/.exec(path)?.[0] ?? '';
+  return label && /\.[a-z0-9]{2,5}$/i.test(label) ? label : `${stripDocExt(label) ?? zipTitle(path)}${ext}`;
+}
+
+const MISSING_WHY = new Map<string, string>([
+  ['too_large', `원본이 커서 함께 보관하지 않았습니다(파일당 ${ZIP_IMPORT_LIMITS.fileBytes / (1024 * 1024)}MB까지).`],
+  ['unsupported', '가져오기가 지원하지 않는 형식이라 보관하지 않았습니다.'],
+  ['nested_zip', '압축 파일 안의 압축 파일이라 보관하지 않았습니다.'],
+  ['encrypted', '암호가 걸려 있어 꺼내지 못했습니다.'],
+  ['bad_method', '지원하지 않는 압축 방식이라 꺼내지 못했습니다.'],
+  ['path', '파일 경로가 너무 길어 꺼내지 못했습니다.'],
+  ['upload_failed', '올리지 못했습니다.'],
+  ['unplaced', '본문에서 놓일 자리를 찾지 못했습니다.'],
+]);
+
+/** 화면이 보낸 「넣지 못한 파일」 — 안내 글에만 쓰지만 모양·개수·길이는 서버가 다시 본다 */
+function omittedFiles(raw: unknown, zipName: string): Map<string, MissingFile> {
+  const out = new Map<string, MissingFile>();
+  if (!Array.isArray(raw)) return out;
+  if (raw.length > ZIP_IMPORT_LIMITS.entries) throw new ApiError(`${zipName}: Too many files in archive`, 400);
+  for (const item of raw) {
+    if (typeof item?.name !== 'string') continue;
+    const name = normalizeZipName(slashZipName(item.name.slice(0, ZIP_IMPORT_LIMITS.pathBytes)));
+    if (!name || zipNameHidden(name)) continue;
+    out.set(name, { size: Number.isSafeInteger(item.size) && item.size >= 0 ? item.size : undefined, reason: String(item.reason) });
+  }
+  return out;
+}
+
+function missingNote(path: string, file: MissingFile, label?: string): string {
+  const { size } = file;
+  const amount = size === undefined ? '' : `(${size >= MB ? `${Math.round(size / MB)}MB` : `${Math.ceil(size / 1024)}KB`}) `;
+  const why = MISSING_WHY.get(file.reason ?? '') ?? '가져오지 못했습니다.';
+  return `📎 ${attachmentName(path, label)} — ${amount}${why} 원본은 노션에서 내려받아 주세요.`;
 }
 
 /** 맨 위에 놓일 것은 페이지여야 한다 — 첨부 블록·안내는 이름 페이지로 감싼다 */
@@ -354,10 +401,13 @@ const COL_MARK_OPEN = '';
 const COL_MARK_CLOSE = '';
 const COL_MARK = /(\d+)$/;
 
+const GROUPED_NUMBER = /^[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/;
+
 /**
  * 노션 내보내기 CSV → 표(한 층짜리 노션 내보내기에서만; 기존 CSV 가져오기 결과는 그대로 — 강의 플랜 A9).
  * 한국어 날짜 「2025년 5월 30일[ 오후 7:30 …]」는 날짜 칸으로(시각·범위 끝은 지금 표 날짜 형식처럼 날짜만),
- * 여러 행이 같은 값을 쉼표로 나눠 쓰는 열은 노션 다중 선택으로.
+ * 여러 행이 같은 값을 「, 」로 나눠 쓰는 열은 노션 다중 선택으로(노션은 선택지 이름에 쉼표를 허용하지 않고 「, 」로 잇는다).
+ * 그 밖에 쉼표가 든 열은 쪼개지 않는다: 「12,900」은 쉼표 보이는 숫자, 나머지는 글자 그대로.
  */
 function notionCsvToDb(name: string, text: string) {
   const rows = parseCsv(text).map((r) => r.map((c) => {
@@ -366,9 +416,19 @@ function notionCsvToDb(name: string, text: string) {
   }));
   const types: Record<number, PropertyType | 'skip'> = {};
   const width = Math.max(0, ...rows.map((r) => r.length));
+  const grouped = new Set<number>();
   for (let ci = 1; ci < width; ci++) {
     const vals = rows.slice(1).map((r) => (r[ci] ?? '').trim()).filter(Boolean);
     if (!vals.some((v) => v.includes(','))) continue;
+    if (vals.every((v) => GROUPED_NUMBER.test(v))) {
+      types[ci] = 'number';
+      grouped.add(ci);
+      continue;
+    }
+    if (['date', 'url', 'email'].includes(inferColumnType(rows[0]?.[ci] ?? '', vals))) continue;
+    // 선택 칸은 값 속 쉼표를 잃고 숫자 칸은 통화 기호를 잃는다
+    types[ci] = 'text';
+    if (vals.some((v) => /,(?! )/.test(v))) continue;
     const parts = vals.map((v) => v.split(',').map((p) => p.trim()));
     if (parts.some((ps) => ps.some((p) => !p || p.length > 30))) continue;
     const seen = new Map<string, number>();
@@ -385,6 +445,7 @@ function notionCsvToDb(name: string, text: string) {
     if (!m) continue;
     const ci = Number(m[1]);
     colOf.set(pid, ci);
+    if (grouped.has(ci)) p.number_format = 'number_with_commas';
     p.name = p.name.slice(0, m.index).trim() || `Column ${ci + 1}`;
   }
   // 날짜 칸: 노션 표기 그대로 시각·기간 끝까지(「2024년 9월 5일 오후 8:00 (GMT+9)」「… → …」) — 벽시계 값 그대로
@@ -500,6 +561,7 @@ function zipPageSpec(path: string, z: ZipCtx, label?: string): Spec {
       if (!p) return /^https?:/i.test(src) ? src : null;
       const e = z.entries.get(p);
       if (!e || !IMAGE_EXT.test(p)) return null;
+      z.placed.add(p);
       if (e.url) {
         if (e.fileId) z.usedAssets.add(e.fileId);
         return e.url;
@@ -524,7 +586,15 @@ function zipPageSpec(path: string, z: ZipCtx, label?: string): Spec {
     resolveLink: (href: string) => {
       const p = resolveRel(dir, href);
       if (p && z.ids.has(p)) return `/${compactId(z.ids.get(p)!)}`;
+      if (z.flat && p && IMAGE_EXT.test(p) && z.entries.has(p)) return ctx.resolveImage(href);
       return /^(https?:|mailto:)/i.test(href) ? href : null;
+    },
+    missingLink: (href: string, label: string) => {
+      const p = resolveRel(dir, href);
+      const file = p ? z.missing.get(p) : undefined;
+      if (!p || !file) return null;
+      z.placed.add(p);
+      return missingNote(p, file, linkLabel(label.replace(/\\([^\w\s])/g, '$1')));
     },
   };
   const text = decodeText(entry.data);
@@ -576,7 +646,7 @@ function zipPageSpec(path: string, z: ZipCtx, label?: string): Spec {
   return spec;
 }
 
-function zipSpecs(buf: Buffer, uid: string, spaceId: string, zipName: string, assets: AssetEntry[] = [], usedAssets: Set<string> = new Set(), stored: string[] = []): Spec[] {
+function zipSpecs(buf: Buffer, uid: string, spaceId: string, zipName: string, assets: AssetEntry[] = [], usedAssets: Set<string> = new Set(), stored: string[] = [], omitted: Map<string, MissingFile> = new Map()): Spec[] {
   // one decompression budget for the archive and the archives nested in it (zip bombs)
   const budget = { bytes: 256 * 1024 * 1024, entries: 5000 };
   let entries: AssetEntry[];
@@ -601,10 +671,14 @@ function zipSpecs(buf: Buffer, uid: string, spaceId: string, zipName: string, as
     const top = [...tops][0] + '/';
     entries = entries.map((e) => ({ ...e, name: e.name.slice(top.length) }));
   }
-  const z: ZipCtx = { entries: new Map(entries.map((e) => [e.name, e])), usedAssets, ids: new Map(), consumed: new Set(), uid, spaceId, storedImages: new Map(), stored };
+  const z: ZipCtx = { entries: new Map(entries.map((e) => [e.name, e])), usedAssets, ids: new Map(), consumed: new Set(), missing: new Map(), placed: new Set(), uid, spaceId, storedImages: new Map(), stored };
   for (const k of z.entries.keys()) if (PAGE_EXT.test(k)) z.ids.set(k, newId());
   z.flat = planFlatNotion(z.entries);
-  if (z.flat) return flatNotionSpecs(z);
+  if (z.flat) {
+    for (const [k, file] of omitted) if (!z.entries.has(k)) z.missing.set(k, file);
+    for (const [k, e] of z.entries) if (!PAGE_EXT.test(k) && !IMAGE_EXT.test(k)) z.missing.set(k, { size: e.data.length, reason: 'unsupported' });
+    return flatNotionSpecs(z);
+  }
   const specs: Spec[] = [];
   const roots = [...z.entries.keys()].filter((k) => PAGE_EXT.test(k) && dirOf(k) === '').sort();
   const preferAll = new Set(roots.filter((k) => /_all\.csv$/i.test(k)).map((k) => k.replace(/_all\.csv$/i, '.csv')));
@@ -627,6 +701,9 @@ function zipSpecs(buf: Buffer, uid: string, spaceId: string, zipName: string, as
 
 /** 이름이 「짝을 못 찾은 문서」 묶음 페이지 */
 export const FLAT_UNMATCHED_TITLE = '짝을 못 찾은 문서';
+
+/** 본문에 자리가 없던 「가져오지 못한 파일」 안내 묶음 페이지 */
+export const FLAT_MISSING_TITLE = '가져오지 못한 파일';
 
 /**
  * 한 층짜리 노션 내보내기: 다른 페이지가 링크하지 않는 페이지만 맨 위로 두고(링크된 페이지는 링크 자리에 들어감),
@@ -664,6 +741,11 @@ function flatNotionSpecs(z: ZipCtx): Spec[] {
   }
   const left = [...unmatched, ...[...flat.reserved].filter((k) => !z.consumed.has(k)).sort()].filter((k) => !z.consumed.has(k));
   if (left.length) specs.push({ type: 'page', text: FLAT_UNMATCHED_TITLE, children: left.map((k) => zipPageSpec(k, z)) });
+  // 어느 본문에서도 자리를 못 찾은 파일(표의 파일 칸·HTML 링크 등)도 조용히 버리지 않는다
+  const unseen = new Map(z.missing);
+  for (const [k, e] of z.entries) if (IMAGE_EXT.test(k) && !PAGE_EXT.test(k)) unseen.set(k, { size: e.url ? undefined : e.data.length, reason: 'unplaced' });
+  for (const k of z.placed) unseen.delete(k);
+  if (unseen.size) specs.push({ type: 'page', text: FLAT_MISSING_TITLE, children: [...unseen].map(([k, file]) => ({ type: 'text', text: [[missingNote(k, file)]] })) });
   return specs;
 }
 
@@ -1056,7 +1138,7 @@ export const handlers: Record<string, Handler> = {
       if (job) assertJobPages(f?.url ?? f?.id, job, uid, space.id, String(f?.name ?? 'Untitled').slice(0, 255));
       const { name, file } = await uploadOf(f, uid, space, ctx, seen);
       if (job && !/\.zip$/i.test(name)) throw new ApiError('A large ZIP is imported on its own', 400);
-      if (/\.zip$/i.test(name) || file.mime === 'application/zip') specs.push(...zipSpecs(file.data, uid, space.id, name, job ? jobAssets(jobRef.assets, job, uid, space.id, name) : [], usedAssets, stored));
+      if (/\.zip$/i.test(name) || file.mime === 'application/zip') specs.push(...zipSpecs(file.data, uid, space.id, name, job ? jobAssets(jobRef.assets, job, uid, space.id, name) : [], usedAssets, stored, omittedFiles(f?.omitted, name)));
       else if (IMPORT_EXT.test(name)) specs.push(pageFromFile(name, file.data, uid, space.id, {}, types));
       else throw new ApiError(`${name}: this file type can’t be imported`, 400);
     }

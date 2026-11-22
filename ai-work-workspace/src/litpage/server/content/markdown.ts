@@ -63,6 +63,8 @@ function findParenEnd(s: string, open: number): number {
 export interface InlineContext {
   /** rewrite link targets (e.g. links to other pages of an imported archive) */
   resolveLink?: (href: string) => string | null;
+  /** 가져오지 못한 파일로 가는 링크·그림 → 그 자리에 대신 넣을 안내 글(없으면 글자만 남는다) */
+  missingLink?: (href: string, label: string) => string | null;
 }
 
 /** Inline markdown → rich text. */
@@ -127,7 +129,10 @@ export function parseInline(src: string, anns: Annotation[] = [], ctx: InlineCon
           const resolved = safeHref(ctx.resolveLink ? ctx.resolveLink(href) : href);
           const label = text || href;
           if (resolved) emit(parseInline(label, [...anns, ['a', resolved]], ctx));
-          else emit(parseInline(label, anns, ctx));
+          else {
+            const note = ctx.missingLink?.(href, text);
+            emit(note ? [[note]] : parseInline(label, anns, ctx));
+          }
           i = pend + 1;
           continue;
         }
@@ -527,6 +532,10 @@ function parseLines(lines: Line[], ctx: BlockContext): Spec[] {
     if (img) {
       const src = ctx.resolveImage ? ctx.resolveImage(img[2]) : img[2];
       if (src) out.push({ type: 'image', url: src, ...(img[1] ? { props: { caption: [[img[1]]] } } : {}) });
+      else {
+        const note = ctx.missingLink?.(img[2], img[1] ?? '');
+        if (note) out.push({ type: 'text', text: [[note]] });
+      }
       i++;
       continue;
     }

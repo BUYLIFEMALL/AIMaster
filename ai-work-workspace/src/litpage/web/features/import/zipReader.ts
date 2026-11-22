@@ -23,7 +23,8 @@ export type SkipReason = 'too_large' | 'unsupported' | 'encrypted' | 'bad_method
 export interface ZipPlan {
   pages: ZipItem[];
   images: ZipItem[];
-  skipped: { name: string; reason: SkipReason }[];
+  /** size: 목록에 적힌 크기(본문 안내용) */
+  skipped: { name: string; reason: SkipReason; size?: number }[];
 }
 
 const u16 = (v: DataView, o: number) => v.getUint16(o, true);
@@ -164,13 +165,13 @@ export async function planLargeZip(file: Blob): Promise<ZipPlan> {
     const isPage = ZIP_PAGE_EXT.test(e.name);
     const isImage = !isPage && ZIP_IMAGE_EXT.test(e.name);
     if (!isPage && !isImage) {
-      skipped.push({ name: e.name, reason: /\.zip$/i.test(e.name) ? 'nested_zip' : 'unsupported' });
+      skipped.push({ name: e.name, reason: /\.zip$/i.test(e.name) ? 'nested_zip' : 'unsupported', size: e.size });
       continue;
     }
     if (zipPathTooLong(e.name)) skipped.push({ name: e.name, reason: 'path' });
     else if (e.encrypted) skipped.push({ name: e.name, reason: 'encrypted' });
     else if (e.method !== 0 && e.method !== 8) skipped.push({ name: e.name, reason: 'bad_method' });
-    else if (isImage && e.size > L.fileBytes) skipped.push({ name: e.name, reason: 'too_large' });
+    else if (isImage && e.size > L.fileBytes) skipped.push({ name: e.name, reason: 'too_large', size: e.size });
     else (isPage ? pages : images).push(e);
   }
   return { pages, images, skipped };

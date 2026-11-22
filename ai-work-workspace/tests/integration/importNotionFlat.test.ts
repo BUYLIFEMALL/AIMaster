@@ -322,3 +322,129 @@ describe('판정 경계', () => {
     expect(roots[0].children?.[0]?.collection?.name).toBe('일정(DB)');
   });
 });
+
+describe('가져오지 못한 첨부는 그 자리에 안내(2026-11-23 주인님 「진행해」)', () => {
+  const texts = (body: any) => Object.values(body.recordMap?.block ?? {}).map((v: any) => v?.value?.value ?? v?.value ?? v).map((b: any) => (b.properties?.title ?? []).map((d: any) => d[0]).join('')) as string[];
+  /** 화면과 같은 순서: 브라우저 전처리(prepareLargeZip) → 글 묶음 올리기 → importFiles */
+  const importLarge = async (entries: E[]) => {
+    const { prepareLargeZip } = await import('../../src/litpage/web/features/import/largeZipImport.ts');
+    let url = '';
+    const p = await prepareLargeZip(new Blob([new Uint8Array(zip.writeZip(entries))]), 'large.zip', spaceId, {
+      job: async () => { throw new Error('그림이 없으면 작업을 열지 않아야 한다'); },
+      put: async () => false,
+      uploadPages: async (b: Blob) => {
+        const data = Buffer.from(await b.arrayBuffer());
+        url = db.withRequestCache(() => files.storeFile('large.zip', data, kim.id, spaceId, 'application/zip')).url;
+        return { url };
+      },
+    });
+    return runtime.runRpc('importFiles', { spaceId, parent: { kind: 'private' }, files: [{ name: p.name, url, omitted: (p as any).omitted }] }, kim);
+  };
+
+  it('큰 ZIP: 브라우저가 뺀 50MB 초과 첨부는 링크 자리에 이름·크기·사유', async () => {
+    const A = enc('추석 특판_2024_가격표.xlsx');
+    const r = await importLarge([
+      { name: `상품 ${id(40)}.md`, data: `# 상품\n\n앞 문단\n\n[추석 특판_2024_가격표.xlsx](${enc(A)})\n\n뒤 문단\n` },
+      { name: `상품 짝 ${id(41)}.md`, data: '# 상품 짝\n\n본문\n' },
+      { name: A, data: Buffer.alloc(51 * 1024 * 1024, 0x42) },
+    ]);
+    expect(r.status).toBe(200);
+    const kids = find(treeOf(r.body), (n) => n.title === '상품')!.children!.map((c) => c.text ?? '');
+    expect(kids[1]).toMatch(/^📎 추석 특판_2024_가격표\.xlsx — .*51MB.*노션에서 내려받아/);
+    expect([kids[0], kids[2]]).toEqual(['앞 문단', '뒤 문단']);
+  });
+
+  it('큰 ZIP: 지원하지 않는 첨부도 크기와 함께, 어디서도 링크하지 않았으면 「가져오지 못한 파일」에', async () => {
+    const r = await importLarge([
+      { name: `지원 ${id(42)}.md`, data: `# 지원\n\n[옛 장부.xls](${enc(enc('옛 장부.xls'))})\n` },
+      { name: `지원 짝 ${id(43)}.md`, data: '# 지원 짝\n\n본문\n' },
+      { name: enc('옛 장부.xls'), data: Buffer.alloc(2048) },
+      { name: enc('떠도는 영상.mp4'), data: Buffer.alloc(4096) },
+    ]);
+    expect(r.status).toBe(200);
+    const roots = treeOf(r.body);
+    expect(find(roots, (n) => n.title === '지원')!.children![0].text).toMatch(/^📎 옛 장부\.xls — .*2KB.*지원하지 않는 형식/);
+    const box = roots.find((n) => n.title === '가져오지 못한 파일')!;
+    expect(box.children!.map((c) => c.text)).toEqual([expect.stringMatching(/^📎 떠도는 영상\.mp4 — .*4KB/)]);
+  });
+
+  it('작은 ZIP: 한 줄·문장 속·목록·표·그림 문법·행 문서 어디에 있어도 안내', async () => {
+    const n = (s: string) => `[${s}](${enc(enc(s))})`;
+    const T = `자료표 ${id(46)}.csv`;
+    const names = ['한 줄.hwp', '문장.pptx', '목록.xls', '칸.zip', '그림자리.mp4', '행.hwp'];
+    const r = await importZip([
+      {
+        name: `여러 자리 ${id(44)}.md`,
+        data: ['# 여러 자리', n(names[0]), `앞 ${n(names[1])} 뒤`, `- ${n(names[2])}`, `| 파일 |\n| --- |\n| ${n(names[3])} |`, `!${n(names[4])}`, `[자료표](${enc(T)})`].join('\n\n'),
+      },
+      { name: T, data: '이름,메모\n행하나,가\n' },
+      { name: `행하나 ${id(45)}.md`, data: `# 행하나\n\n메모: 가\n\n${n(names[5])}\n` },
+      ...names.map((s) => ({ name: enc(s), data: Buffer.alloc(10, 1) })),
+    ]);
+    expect(r.status).toBe(200);
+    const all = JSON.stringify(Object.values((r.body as any).recordMap.block));
+    for (const s of names) expect(all).toContain(`📎 ${s} — `);
+    expect(texts(r.body)).not.toContain('가져오지 못한 파일');
+  });
+
+  it('한 층 ZIP에서 링크로 건 그림은 저장된 파일로 연결', async () => {
+    const r = await importZip([
+      { name: `그림 링크 ${id(47)}.md`, data: '# 그림 링크\n\n원본은 [사진](photo.png) 참고\n' },
+      { name: `그림 링크 짝 ${id(48)}.md`, data: '# 그림 링크 짝\n\n본문\n' },
+      { name: 'photo.png', data: Buffer.from([0x89, 0x50, 0x4e, 0x47]) },
+    ]);
+    expect(r.status).toBe(200);
+    expect(JSON.stringify((r.body as any).recordMap.block)).toMatch(/\["a","\/files\/[^"]+photo\.png"\]/);
+  });
+
+  it('화면이 보낸 빠진 파일 목록은 믿지 않는다: 모양이 틀린 것·이미 들어 있는 파일은 무시, 개수 초과는 거절', async () => {
+    const entries = [
+      { name: `검증 ${id(49)}.md`, data: '# 검증\n\n본문\n' },
+      { name: `검증 짝 ${id(50)}.md`, data: '# 검증 짝\n\n본문\n' },
+    ];
+    const send = (omitted: unknown) => {
+      const up = db.withRequestCache(() => files.storeFile('m.zip', zip.writeZip(entries), kim.id, spaceId, 'application/zip'));
+      return runtime.runRpc('importFiles', { spaceId, parent: { kind: 'private' }, files: [{ name: 'm.zip', url: up.url, omitted }] }, kim);
+    };
+    const ok = await send([null, 7, { name: 5 }, { name: entries[0].name, reason: 'too_large' }, { name: 'x.bin', reason: '__proto__', size: 'huge' }]);
+    expect(ok.status).toBe(200);
+    expect(texts(ok.body).filter((t) => t.startsWith('📎'))).toEqual([expect.stringMatching(/^📎 x\.bin — /)]);
+    expect(JSON.stringify(ok.body)).not.toMatch(/NaN|\[object Object\]|huge/);
+    expect((await send(Array.from({ length: 5001 }, (_, i) => ({ name: `f${i}.bin` })))).status).toBe(400);
+  });
+
+  it('노션 id 없는 ZIP은 예전 그대로(안내를 붙이지 않음)', async () => {
+    const r = await importZip([{ name: 'Plain.md', data: '# Plain\n\n[a.hwp](a.hwp)\n' }, { name: 'a.hwp', data: 'x' }]);
+    expect(r.status).toBe(200);
+    expect(JSON.stringify((r.body as any).recordMap.block)).not.toContain('📎');
+  });
+});
+
+describe('쉼표가 든 칸(2026-11-23 실제 ZIP 원본 대조에서 발견)', () => {
+  it('천 단위 쉼표·괄호 속 쉼표는 쪼개지 않고, 노션 다중 선택(「, 」)만 나눈다', async () => {
+    const T = `쉼표 ${id(61)}.csv`;
+    const r = await importZip([
+      { name: `쉼표 쪽 ${id(60)}.md`, data: `# 쉼표 쪽\n\n[쉼표](${enc(T)})\n` },
+      {
+        name: T,
+        data: [
+          '이름,가격,원화,소구점,태그,판매처,영문날짜',
+          '가,"12,900","₩12,900","구성(사과,배)","빨강,파랑","쿠팡, 네이버","October 20, 2026"',
+          '나,"9,900","₩9,900","구성(사과,배)","빨강,파랑","쿠팡, 네이버","October 20, 2026"',
+          '다,900,"₩1,900",단품,노랑,쿠팡,"October 21, 2026"',
+        ].join('\n'),
+      },
+    ]);
+    expect(r.status).toBe(200);
+    const t = find(treeOf(r.body), (n) => n.collection?.name === '쉼표')!.collection!;
+    expect(t.types).toEqual({ 이름: 'title', 가격: 'number', 원화: 'text', 소구점: 'text', 태그: 'text', 판매처: 'multi_select', 영문날짜: 'date' });
+    const row = t.rows.find((x) => x.title === '가')!.props;
+    expect(row['가격']).toBe('[["12900"]]');
+    expect(row['원화']).toBe('[["₩12,900"]]');
+    expect(row['소구점']).toBe('[["구성(사과,배)"]]');
+    expect(row['태그']).toBe('[["빨강,파랑"]]');
+    expect(row['판매처']).toBe('[["쿠팡,네이버"]]');
+    expect(row['영문날짜']).toContain('2026-10-20');
+    expect(JSON.stringify((r.body as any).recordMap.collection)).toContain('"number_format":"number_with_commas"');
+  });
+});

@@ -99,6 +99,8 @@ export interface Uploaded {
   url: string;
   /** 2026-11-19: 50MB 넘는 ZIP — 그림은 따로 올렸고 이 표로 본문에 다시 연결된다(largeZipImport.ts) */
   job?: { id: string; assets: Record<string, string> };
+  /** 50MB 넘는 ZIP에서 올리지 못한 파일 — 서버가 본문에 안내를 남긴다 */
+  omitted?: { name: string; reason: string; size?: number }[];
 }
 
 /** 큰 ZIP 가져오기가 서버와 주고받는 통로(브라우저) */
@@ -149,7 +151,7 @@ export async function uploadImportFiles(files: File[], onProgress?: (label: stri
       // 가져오기가 쓰지 않는 파일(동영상·첨부)은 예전에도 빠졌다 — 그림·글 파일을 못 넣은 경우만 알린다
       const missed = p.skipped.filter((x) => x.reason !== 'unsupported' && x.reason !== 'hidden' && x.reason !== 'nested_zip');
       if (missed.length) useUI.getState().toast(`${tx('Some files in the ZIP couldn’t be imported')} (${missed.length}): ${missed.slice(0, 3).map((x) => x.name.split('/').pop()).join(', ')}${missed.length > 3 ? ' …' : ''}`);
-      uploaded.push({ name: p.name, url: p.url, job: p.job });
+      uploaded.push({ name: p.name, url: p.url, job: p.job, omitted: p.omitted });
       continue;
     }
     const u = await uploadFile(ok[i], ok[i].name, spaceId);

@@ -24,9 +24,15 @@ export interface PreparedLargeZip {
   url: string;
   /** 그림이 하나도 없으면 작업 없이 예전처럼 가져온다 */
   job?: { id: string; assets: Record<string, string> };
-  skipped: { name: string; reason: SkipReason | 'upload_failed' }[];
+  skipped: Skipped[];
+  /** 서버에 함께 보내는 「넣지 못한 파일」 — 본문의 그 자리에 안내가 남는다(2026-11-23) */
+  omitted: Skipped[];
   images: number;
 }
+
+type Skipped = { name: string; reason: SkipReason | 'upload_failed'; size?: number };
+/** 숨김 파일과 같은 이름의 둘째 항목은 빠진 파일로 알리지 않는다 */
+const omittedOf = (skipped: Skipped[]) => skipped.filter((s) => s.reason !== 'hidden' && s.reason !== 'duplicate');
 
 const IMAGE_MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', bmp: 'image/bmp', avif: 'image/avif' };
 const mimeOf = (name: string) => IMAGE_MIME[/\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? ''] ?? 'application/octet-stream';
@@ -53,7 +59,7 @@ export async function prepareLargeZip(file: Blob, name: string, spaceId: string,
   for (const p of plan.pages) {
     const data = await readZipEntry(p, L.fileBytes);
     if (!data) {
-      skipped.push({ name: p.name, reason: 'too_large' });
+      skipped.push({ name: p.name, reason: 'too_large', size: p.size });
       continue;
     }
     spend(data.length);
@@ -69,7 +75,7 @@ export async function prepareLargeZip(file: Blob, name: string, spaceId: string,
     skipped.push({ name: e.name, reason: 'unsupported' });
     return false;
   });
-  if (!images.length) return { name, url: (await deps.uploadPages(pagesZip, name)).url, skipped, images: 0 };
+  if (!images.length) return { name, url: (await deps.uploadPages(pagesZip, name)).url, skipped, omitted: omittedOf(skipped), images: 0 };
 
   // 글 묶음도 이 작업의 파일로 올리므로 개수·합계에 넣어 알린다
   const beginBody = { step: 'import-begin', spaceId, files: images.length + 1, bytes: images.reduce((a, e) => a + e.size, 0) + pagesZip.size };
@@ -123,7 +129,7 @@ export async function prepareLargeZip(file: Blob, name: string, spaceId: string,
     if (!(await deps.put(pages.uploadUrl, pagesZip, 'application/zip'))) throw new ZipReadError('Couldn’t upload the pages of this ZIP — try again');
     const sent = (await deps.job({ step: 'import-done', jobId, ids: [pages.id] })) as { done: string[] };
     if (!sent.done.includes(pages.id)) throw new ZipReadError('Couldn’t upload the pages of this ZIP — try again');
-    return { name, url: pages.id, job: { id: jobId, assets }, skipped, images: Object.keys(assets).length };
+    return { name, url: pages.id, job: { id: jobId, assets }, skipped, omitted: omittedOf(skipped), images: Object.keys(assets).length };
   } catch (e) {
     // 여기까지는 페이지를 만들기 전이다 — 이 작업이 올린 그림만 지운다(서버가 작업 id와 회원으로 가려낸다)
     await deps.job({ step: 'import-cancel', jobId }).catch(() => {});
