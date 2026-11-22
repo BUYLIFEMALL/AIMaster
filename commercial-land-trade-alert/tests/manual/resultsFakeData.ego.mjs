@@ -52,6 +52,8 @@ const history = ["2026-11-21T01:00:00Z", "2026-11-22T01:00:00Z", "2026-11-23T01:
     group(B, "건물", 5, 5, 820000, i === 2 ? { ...none, gone: 1 } : none, false),
   ],
 }));
+const EVENT_TYPE = { "📉 가격 내림": "priceDown", "🆕 신규": "new", "👋 사라짐": "gone" };
+const events = table.filter((r) => EVENT_TYPE[r[5]]).map((r) => ({ at: history[2].at, type: EVENT_TYPE[r[5]], watch: r[0], kind: r[1], price: r[3], area: r[7], floor: r[9], url: r[15] }));
 const fake = {
   lastResult: {
     ok: true,
@@ -63,7 +65,7 @@ const fake = {
       ],
     },
   },
-  stats: { ok: true, history, weeklyReport: null, events: [] },
+  stats: { ok: true, history, weeklyReport: null, events },
 };
 
 function install(data) {
@@ -98,9 +100,10 @@ function measure() {
   box.scrollLeft = 0;
   const select = document.querySelector('select[aria-label="보기"]').getBoundingClientRect();
   const px = (el, k) => Number.parseFloat(getComputedStyle(el)[k]) || 0;
-  const cells = [...t.querySelector("tbody tr").children];
-  const cellGap = Math.min(...cells.slice(1).map((td, i) => px(cells[i], "paddingRight") + px(td, "paddingLeft")));
-  // 글자색(oklch 포함)은 캔버스로 sRGB로 바꿔 카드 바탕(#121824)과 명암비를 잰다
+  // 수집 결과·감시 화면 비교·변동 기록 표 3개의 머리글과 칸을 모두 본다
+  const tables = [...document.querySelectorAll("main table.mx-table")];
+  const cellGap = Math.min(...tables.flatMap((x) => [...x.querySelectorAll("tr")].flatMap((tr) => [...tr.children].slice(1).map((td, i) => px(tr.children[i], "paddingRight") + px(td, "paddingLeft")))));
+  // 글자색(oklch 포함)은 캔버스로 sRGB로 바꿔, 더 밝은 바탕(줄에 마우스를 올렸을 때·머리글, #1a2234)과 명암비를 잰다
   const ctx = document.createElement("canvas").getContext("2d");
   const lum = (color) => {
     ctx.fillStyle = color;
@@ -108,11 +111,13 @@ function measure() {
     const [r, g, bl] = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
     return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
   };
-  const colored = [...t.querySelectorAll("tbody td:nth-child(5) b")];
-  const bg = lum("#121824");
+  const colored = [...document.querySelectorAll('main [class*="text-blue-"], main [class*="text-red-"], main [class*="text-amber-"], main table.mx-table th, main table.mx-table td')];
+  const bg = lum("#1a2234");
   const contrast = Math.min(...colored.map((el) => (lum(getComputedStyle(el).color) + 0.05) / (bg + 0.05)));
   return {
     cellGap,
+    tables: tables.length,
+    rowHeight: Math.round(Math.max(...[...t.querySelectorAll("tbody tr")].map((r) => r.getBoundingClientRect().height))),
     contrast: Math.round(contrast * 100) / 100,
     width: innerWidth,
     clientWidth: root.clientWidth,
@@ -181,10 +186,12 @@ try {
       check(`${want} 행정동(추정) 열`, m.dong && m.dongKnown);
       check(`${want} 이전 회차·앞부분만 읽음 표시`, m.stale && m.truncated);
       check(`${want} 칸 사이 여백 8px 이상`, m.cellGap >= 8, `${m.cellGap}px`);
-      check(`${want} 시세 대비 글자 명암비 4.5 이상`, m.contrast >= 4.5, `${m.contrast}`);
+      check(`${want} 표 3개 표시`, m.tables === 3, `${m.tables}개`);
+      check(`${want} 표·강조 글자 명암비 4.5 이상`, m.contrast >= 4.5, `${m.contrast}`);
+      check(`${want} 결과 표 한 줄 높이 100px 이하`, m.rowHeight <= 100, `${m.rowHeight}px`);
       check(`${want} 통계 그래프`,m.chart > 0, `svg ${m.chart}`);
 
-      for (const [name, selector] of [["top", "main svg"], ["table", "main table.mx-table tbody tr td:nth-child(9)"]]) {
+      for (const [name, selector] of [["top", "main svg"], ["table", "main table.mx-table tbody tr td:nth-child(9)"], ["events", "#event-log td"]]) {
         try {
           const y = await page.evaluate((s) => {
             const all = document.querySelectorAll(s);

@@ -200,4 +200,45 @@
     font-weight: 800;
     color: #fbbf24;
   }
+  .mx-chip-green {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    background: rgba(16, 185, 129, 0.15);
+    padding: 0.25rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: #34d399;
+  }
+
+  /* 표 (v1.34 리뉴얼에서 빠져 칸 여백이 0이 됐던 것 — 2026-11-23 복원) */
+  .mx-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.8125rem;
+  }
+  .mx-table th {
+    border-bottom: 1px solid var(--color-mx-border);
+    padding: 0.625rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 800;
+    word-break: keep-all;
+    background: var(--color-mx-raised);
+    color: #cbd5e1;
+  }
+  .mx-table td {
+    border-bottom: 1px solid var(--color-mx-border);
+    padding: 0.625rem 0.75rem;
+    vertical-align: middle;
+    color: var(--color-mx-text);
+  }
+  .mx-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .mx-table tbody tr:hover td {
+    background: var(--color-mx-raised);
+  }
 }

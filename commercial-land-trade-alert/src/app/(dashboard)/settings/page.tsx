@@ -70,7 +70,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <section className="mx-card mt-4">
         <h2 className="mx-section-title"><span className={stepBadge()}>두 번째 · 필수</span>📨 알림 받을 곳 <small className="text-sm font-normal text-mx-muted">하나 이상 연결</small></h2>
         <ChannelSwitches telegram={prefs?.notify_telegram ?? true} email={prefs?.notify_email ?? false} emailTo={prefs?.email_to ?? ""} kakao={prefs?.notify_kakao ?? false} />
-        {emailWarn && <p className="mt-2 text-sm font-semibold text-amber-700">⚠️ Resend 키는 등록됐지만 아직 메일이 가지 않아요. {emailWarn}</p>}
+        {emailWarn && <p className="mt-2 text-sm font-semibold text-amber-400">⚠️ Resend 키는 등록됐지만 아직 메일이 가지 않아요. {emailWarn}</p>}
         <SetupTable
           head={["받는 곳", "상태", "연결 정보"]}
           rows={[

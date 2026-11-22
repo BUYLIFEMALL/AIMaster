@@ -102,7 +102,7 @@ function LineChart({ title, points, fmt }: { title: string; points: Point[]; fmt
 function Gap({ s }: { s?: SaleStat }) {
   const v = s?.gapMed;
   if (!s || v == null) return <>—</>;
-  const color = v > 0 ? "text-blue-700" : v < 0 ? "text-red-600" : "";
+  const color = v > 0 ? "text-blue-400" : v < 0 ? "text-red-400" : "";
   return <><b className={color}>{v > 0 ? "▲" : v < 0 ? "▼" : ""} {Math.abs(v)}% {v > 0 ? "높음" : v < 0 ? "낮음" : "같음"}</b> <small className="text-mx-muted">({s.gapN}건)</small></>;
 }
 
@@ -200,7 +200,7 @@ export function StatsDashboard({ email, onPick }: { email: string; onPick: (view
         <LineChart title={`${selectedLabel} · ${shownTrade} 매물 수`} points={countPoints} fmt={(v) => `${v.toLocaleString("ko-KR")}건`} />
         <LineChart title={`${selectedLabel} · ${shownTrade === "월세" ? "평균 월세" : "매매 평균 가격"}`} points={pricePoints} fmt={won} />
       </div>
-      {countPoints.some((p) => p.partial) && <p className="mt-2 text-xs text-amber-700">⚠ 속이 빈 노란 점은 범위가 넓어 앞부분(최대 15페이지)만 읽은 회차입니다. 그 회차의 매물 수·평균은 실제보다 적거나 다를 수 있으니 시장 변화로 보지 마세요. 네이버 화면에서 거래 방식이나 면적을 좁히면 끝까지 읽습니다.</p>}
+      {countPoints.some((p) => p.partial) && <p className="mt-2 text-xs text-amber-400">⚠ 속이 빈 노란 점은 범위가 넓어 앞부분(최대 15페이지)만 읽은 회차입니다. 그 회차의 매물 수·평균은 실제보다 적거나 다를 수 있으니 시장 변화로 보지 마세요. 네이버 화면에서 거래 방식이나 면적을 좁히면 끝까지 읽습니다.</p>}
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-base font-bold">🏢 감시 화면 비교 (이번 회차)</h3>

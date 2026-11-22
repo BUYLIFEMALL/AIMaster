@@ -50,7 +50,7 @@ function GapCell({ value }: { value: unknown }) {
   const m = /^([+-]?\d+)%(?:\((.*)\))?$/.exec(String(value ?? ""));
   if (!m) return <span className="text-mx-muted">—</span>;
   const n = Number(m[1]);
-  const color = n > 0 ? "text-blue-700" : n < 0 ? "text-red-600" : "";
+  const color = n > 0 ? "text-blue-400" : n < 0 ? "text-red-400" : "";
   return (
     <>
       <b className={`whitespace-nowrap ${color}`}>{n > 0 ? "▲" : n < 0 ? "▼" : ""} {Math.abs(n)}% {n > 0 ? "높음" : n < 0 ? "낮음" : "같음"}</b>
@@ -194,13 +194,13 @@ export function ResultsClient({ email }: { email: string }) {
             <p key={t.id ?? `${t.name}-${i}`} className="text-mx-muted">
               <b>{t.name}</b> · {t.total.toLocaleString("ko-KR")}건
               {t.stale && (
-                <b className="text-amber-700">
+                <b className="text-amber-400">
                   {" "}· ⏸ 이번에 못 읽어 이전 회차({t.at ? new Date(t.at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "시각 모름"}) 결과를 보여 줘요 — {STALE_REASON[t.reason ?? "error"]}
                 </b>
               )}
               {t.filterText !== undefined && t.filterText !== null && <> · 네이버 조건: {t.filterText || "없음"}</>}
               {t.filterChanged && <> · 필터가 바뀌어 알림 없이 기준을 다시 저장</>}
-              {!t.complete && <b className="text-amber-700"> · ⚠ 앞 {t.pagesRead ?? ""}페이지까지만 읽음. 네이버 화면에서 거래방식이나 면적을 좁히면 빠짐없이 읽습니다.</b>}
+              {!t.complete && <b className="text-amber-400"> · ⚠ 앞 {t.pagesRead ?? ""}페이지까지만 읽음. 네이버 화면에서 거래방식이나 면적을 좁히면 빠짐없이 읽습니다.</b>}
             </p>
           ))}
           <p className="text-xs text-mx-muted">시세 대비의 「참고」는 같은 동 거래가 부족해 시·군·구 거래와 견준 값입니다. 후보 점수와 평균에는 넣지 않습니다. 근거의 「같은 건물 호가 대비」는 좌표와 총층수가 같은 상가 매물 3건 이상의 호가와 견준 값으로, 실제 거래가가 아니며 전면·안쪽 차이는 현장에서 확인해 주세요. 많이 싼 후보에는 「⚠ 확인 필요」(권리관계·임대차·입지·현장조사, 상가는 대지지분, 건물은 대지면적 기준 가격)를 붙입니다.</p>
@@ -250,7 +250,7 @@ export function ResultsClient({ email }: { email: string }) {
             누른 AI에 회원님 본인 키로 후보·변동 매물 최대 30건의 감시 화면 이름·가격·면적·층·비교값을 보냅니다. 중개사와 링크는 보내지 않고 우리 서버도 거치지 않습니다. 요금은 본인 키에 청구되며, 세부 모델은 API키등록·플랫폼연동에서 고릅니다.
           </p>
         </div>
-        {ai.error && <p className="mt-3 text-sm text-red-600">{ai.error}</p>}
+        {ai.error && <p className="mt-3 text-sm text-red-400">{ai.error}</p>}
         {ai.text && (
           <div className="mt-3 border-t border-mx-border pt-3">
             <AiText text={ai.text} />
@@ -259,7 +259,7 @@ export function ResultsClient({ email }: { email: string }) {
         )}
       </div>
       <div className="mx-card mt-3 overflow-x-auto p-0">
-        <table className="mx-table min-w-[820px] text-sm [&_td]:align-top">
+        <table className="mx-table min-w-[1080px] text-sm xl:min-w-[820px] [&_td]:align-top">
           <thead>
             <tr>
               <th>{hasDong ? "행정동(추정)" : "감시 화면"}</th>
