@@ -105,6 +105,8 @@
 
 ## 미배포 사본 (급하지 않은 기준 변경 — 다음 배포 때 함께 나감)
 
+> **2026-11-23 `safe-fetch` 주소 대역 판정 정리(CC-BLOG-01) — 미배포, 배포 우선순위는 Master 결정**: 기준 `tistory-auto-blog/utils/safeFetch.ts`와 사본 3곳(wp-blogger-auto·insta_auto_poster·naver-blog-seo-studio) 동기화 완료, 네 곳 시험·tsc 통과. 네 프로그램을 다음에 배포할 때 포함 여부를 확인.
+
 | 기준 변경(날짜·내용) | 아직 배포 안 된 프로그램 | 비고 |
 |---|---|---|
 | 2026-10-24 `compatible-chat-*` 7개 등록·G-1 공급자/공용 키 | (없음 — 2026-10-25 문서 챗봇v1.08·Promptv1.10 Ready) | `2d56a117b`·`9ab4f36e0`·`d2b05913b`, 7개 일치·운영 일반 회원 UI 확인. 새 공급자 실호출은 키 등록 후, NVIDIA 비활성. [릴리스](../ai-doc-chatbot/docs/IMPROVEMENT_HANDOFF_20261025_G4.md#최종-운영-배포--2026-10-25) |
