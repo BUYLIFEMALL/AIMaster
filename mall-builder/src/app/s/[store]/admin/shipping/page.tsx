@@ -66,7 +66,7 @@ function PolicyForm({ slug, policy }: { slug: string; policy: ShippingPolicy | n
         <span className="text-xs text-gray-500">교환 배송비(왕복, 원)</span>
         <input name="exchange_fee" defaultValue={policy?.exchange_fee != null ? String(policy.exchange_fee) : ""} inputMode="numeric" placeholder="예: 6,000" className="mt-0.5 w-full rounded border px-2 py-1.5 text-sm" />
       </label>
-      <button className="min-h-10 rounded bg-gray-900 px-4 text-sm text-white sm:col-span-3 sm:w-32">{policy ? "저장" : "정책 추가"}</button>
+      <button className="inline-flex min-h-11 items-center justify-center rounded bg-gray-900 px-4 py-2 text-sm text-white sm:col-span-3 sm:w-32">{policy ? "저장" : "정책 추가"}</button>
     </form>
   );
 }
@@ -105,7 +105,7 @@ export default async function ShippingPage({
               <div className="ml-auto flex gap-1">
                 {!p.is_default && (
                   <form action={makeDefaultAction.bind(null, store.slug, p.id)}>
-                    <button className="rounded border px-2 py-1 text-xs">기본으로</button>
+                    <button className="inline-flex min-h-11 items-center rounded border px-3 py-2 text-xs">기본으로</button>
                   </form>
                 )}
                 {!p.is_default && <DeleteButton name={p.name} noun="배송비 정책" action={deletePolicyAction.bind(null, store.slug, p.id)} />}
