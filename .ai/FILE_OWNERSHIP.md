@@ -786,3 +786,4 @@ B2B-M3-R4-2-UI CC-B2B-BACK-01: 새 mall-builder/src/app/s/[store]/supplier/produ
 ECOM-DETAIL-UPLOAD-QUOTA-REST CC-ECOM-01: 자체 착수 msg_b60eb915838e. shop-detail-page/lib/actions/images.ts(precheckMemberUploadAction 1개)·lib/uploadImageClient.ts(uploadImageDirect·uploadSpecDocument 호출 한 줄씩)·tests/customImageQuota.test.mjs·docs/IMPROVEMENTS.md 한 줄. 공용 사본·DB·빌드·배포·push 0. 2026-11-22 시작.
 ECOM-DETAIL-UPLOAD-QUOTA-REST CC-ECOM-01 해제: fc4695bec (시험 37 중 실패 0·건너뜀 6, tsc·eslint 0).
 B2B-AUTO-PROGRESS-0109 CC-B2B-BACK-01: 착수 통보 msg_4a3e61f54130. 새 mall-builder/supabase/migrations/0109_auto_progress_real_transition.sql·새 scripts/check-0109-local.mjs·docs/IMPROVEMENTS.md 상태 1줄. Lab·운영 0.
+B2B-ANON-EXEC-AUDIT CC-B2B-BACK-01: 착수 통보 msg_e68702f2fa1e. 새 mall-builder/docs/AUDIT_20261122_ANON_EXECUTE.md·새 scripts/audit-anon-execute.mjs·IMPROVEMENTS.md 1줄. DB·revoke·마이그레이션 0.
