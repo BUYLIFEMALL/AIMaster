@@ -1,5 +1,13 @@
 # 개선사항 기록 — 상업용지·토지 실거래가 레이더 (`commercial-land-trade-alert`)
 
+## 2026-11-23 [역할: realty] Claude(RealEstate) — 맥미니 v1.35 시험에서 나온 결함 3건 (**미수정**)
+- 근거: `.ai/results/RE-COMMERCIAL-V135-MAC-MENU-RESULTS-CX-QA-01.md`(`f86447068`), 윈도우 ego lite 10초 대기 재현.
+- 1. `/results`(보통): 확장이 응답하지 않으면 미설치·꺼짐이어도 「확장과 연결이 끊겼습니다」로 안내하고 확장 받기로 이어 주지 않는다. 코드상 수집 전 정상 빈 상태도 「결과를 불러오지 못했습니다」로 시작한다. 제안: 「확장을 찾지 못함 + 받기」와 「아직 수집 전」을 분리(`src/components/watch/ResultsClient.tsx`).
+- 2. `/settings`(낮음): 같은 조건에서 AI 선택 칸이 새로고침만 안내한다. 제안: 설치 안내를 함께 표시(`src/components/settings/AiEngineCard.tsx`).
+- 3. **저장공간 위젯 담당께**(보통, `public/storage-widget.js`): 390×844에서 ☰ 메뉴를 처음 펼치면 위젯(`left:12px; bottom:12px; z-index:2147483000`)이 로그아웃 버튼 왼쪽 약 95×27px의 클릭을 가로챈다. 끝까지 내리면 피할 수 있다. 공용 파일이라 여기서 고치지 않는다. 다른 프로그램 영향은 미확인.
+- 검수 주의: 확장 응답을 기다리는 화면은 제한 시간(여기서는 7초)보다 길게 기다리거나 「불러오는 중」이 사라진 뒤 판정한다. iframe으로 확장 연동을 판정하지 않는다.
+- 다음 첫 단계: 1·2는 문구 수정 플랜을 주인님께 확인받고 다음 배포에 묶음. 3은 Master가 담당 배정.
+
 ## 2026-11-22 [역할: realty] Claude(RealEstate) — 추이 그래프에 「앞부분만 읽은 회차」 표시 (**미배포 대기**, 지시 없음 → 자체 착수, Master `msg_8d369c5b97c8`)
 - 근거: 아래 「v1.26 교체 후 수집 확인」 처리 대기 — 15페이지 상한(`maxPagesPerTarget`)에 닿아 앞부분만 읽은 회차가 추이 그래프에서 실제 하락처럼 보였다(302→280). 수집기는 `complete`를 돌려주고 결과 화면엔 경고가 있었지만, 통계 스냅샷·그래프·「지금 매물」 칸에는 표시가 없었다.
 - 고침: `extension/lib/stats.js` `summarizeTable` 다섯째 칸 `partialWatches` → 그 감시 화면 묶음에만 `partial: true`(옛 기록·끝까지 읽은 회차는 칸 없음 = 모양 그대로). `extension/background.js` 기록 저장 한 줄이 이번 회차 `perTarget` 중 `complete`가 아닌 화면 이름을 넘김. `src/components/watch/StatsDashboard.tsx` 그 회차 점을 속이 빈 노란 점으로, 머리 문구 「⚠ 앞부분만 읽은 회차」, 그래프 아래 안내 한 줄, 「지금 매물」 차이에 「일부 화면 앞부분만 읽어 참고만」.
