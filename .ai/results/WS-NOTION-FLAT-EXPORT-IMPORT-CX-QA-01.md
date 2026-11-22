@@ -41,3 +41,12 @@ PASS · 고정 `prepareLargeZip`를 Node에서 직접 사용했다. 디스크의
 - **P2 · `omitted`가 같은 ZIP의 분류와 가져오기 동작을 바꿈.** [import.ts:522](../../ai-work-workspace/src/litpage/server/api/modules/import.ts:522), [import.ts:717](../../ai-workspace/src/litpage/server/api/modules/import.ts:717). 같은 실제 엔트리 두 Notion 이름의 HTML과 `File.pdf`에서 빈 목록이면 한 층, `omitted: [{name:"fake/missing.bin",reason:"unsupported"}]` 하나를 넘기면 일반 ZIP으로 바뀌는 것을 고정 분류 함수에서 재현했다. 공급된 목록은 작은 ZIP에도 적용되고 해당 이름의 실제 존재는 입증되지 않는다. 정적 대조상 이때 한 층의 첨부 보존 대신 일반 PDF 페이지 변환이 선택되고, 누락 안내도 일반 분기에선 생성되지 않는다. 반대로 실제 폴더 속 미지원 항목도 두 경로를 모두 일반 ZIP으로 분류하면 동일성만 생기고 파일 안내는 사라진다. Windows에서 동일 ZIP으로 목록 유무 두 요청의 첨부 블록과 누락 안내를 대조할 것을 요청한다.
 - **P3 · 날짜 표시와 명시 시간대.** [import.ts:413](../../ai-work-workspace/src/litpage/server/api/modules/import.ts:413), [import.ts:499](../../ai-work-workspace/src/litpage/server/api/modules/import.ts:499). `2025/07/15`는 날짜로 저장되어 기본 화면 포매터에서 `July 15, 2025`로 보인다. `2025-07-15 10:00 (GMT+9)`는 벽시계 10:00을 보존하지만 모델에 시간대가 남지 않고 기본 표시에서도 사라진다. 날짜 지역화가 의도라면 문서에서 문자 보존과 날짜 값 보존을 구분하고, 명시 시간대가 의미 있는 경우 텍스트로 남기거나 모델에 보존할 것을 제안한다.
 - **NOT_RUN** — DB·DOM·실앱 시험. 지정 ZIP 전처리는 소스 변경이 없어 1차 지문 결과를 재사용했다. Windows 통합 시험 결과는 담당자 근거로만 참조했다.
+
+## 3차 · `a7c4be7cb`
+
+2026-11-23 KST · 요청 `msg_4d4ecdca5374`, 수락 `msg_a78ba29f506b`. **FAIL (P3 안내 누락). 앞선 P2 분류 변경과 P3 시간대 저장은 수정 확인.**
+
+- **PASS 5 · ZIP 분류·경로.** 고정 `zipSpecs`·`isFlatExport`·`commonTop`를 발췌하고 ZIP 읽기·최종 블록 생성만 모의 처리했다. 가짜 경로가 있어도 같은 내부 문서 경로와 한 층 분기를 유지하고, 공통 폴더가 같은 방식으로 벗겨졌다. 실제 하위 폴더 미지원 파일과 공통 폴더 밖의 미지원 파일은 각각 안내 대상에 남았다. 폴더 내 그림은 이전 일반 ZIP 분기에 남았다.
+- **PASS 3 · 날짜.** 고정 CSV 변환과 저장 인자 변환에서 시각의 `(GMT+9)`는 `time_zone: Asia/Seoul`을 전달했고, 명시 시간대 없는 시각에는 추가하지 않았다. 시각 없는 날짜의 명시 `(GMT+9)`는 원문 텍스트로 유지했다. 날짜 모양은 화면 포맷에 따른다는 명세 정정을 확인했다.
+- **P3 · 공통 폴더 제거 때 같은 이름 두 파일 중 한 건의 안내가 사라진다.** [import.ts:743](../../ai-work-workspace/src/litpage/server/api/modules/import.ts:743). `Export/` 아래 Notion 문서 2개·PDF와 `Export/asset.bin`(3바이트), 바깥의 `asset.bin`(9바이트)을 넣는다. 공통 폴더 제거 뒤 작은 ZIP은 `entries` Map, 큰 ZIP은 `omitted` Map에서 두 경로가 모두 `asset.bin`으로 합쳐진다. 양쪽에서 안내 후보 1건(9바이트)만 남는 것을 국소 실행으로 재현했다. 본문 링크 확인용 상대 경로와 누락 파일 식별용 원본 경로를 따로 유지하거나, 충돌 시 원본 경로별 두 안내를 남길 것을 제안한다.
+- 두 커밋 경계 앞뒤의 ZIP 재해시, 운영, DB·DOM·실앱은 실행하지 않았다. `git show --check` 종료 0. 제품 코드 미수정.
