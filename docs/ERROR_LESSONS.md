@@ -1,6 +1,11 @@
 # 작업 중요 지침 — 에러 해결 기록 · 점검 체크리스트
 
 
+## 2026-11-23 재발 — 배포 시작 때 뜬 기준 사본으로 30분 뒤 커밋해 다른 세션 줄이 섞임 (`lyric-video-studio` v1.18, [역할: music])
+- 증상: 공용 문서 커밋 `5b21fae8b`에 SNS 세션의 미커밋 줄이 들어감(`HANDOFF.md` 항목 1개 · `PENDING_DEPLOYS.md` ai-influencer 1줄). 되돌리지 않음, 가리키는 커밋 2개·문서는 HEAD에 있어 깨진 참조 없음, SNS 세션·Master에 통지.
+- 원인: `scripts/deploy.mjs --go`가 배포 시작 때 기준 사본을 떠 둔다. 화면 검수·실측 준비를 한 뒤 그 사본(`--as deploy-<폴더>`)으로 커밋하자, 사이에 다른 세션이 쓴 줄이 내 변경으로 계산됐다.
+- 다음부터: ① 배포 도우미가 뜬 사본은 배포 직후 바로 커밋할 때만 쓴다 ② 시간이 지났으면 문서를 고치기 직전에 `--begin`을 다시 하고, 고침·커밋을 한 명령으로 잇는다 ③ 커밋 전에 공용 문서 `git diff`를 파일마다 열고, 커밋 뒤 줄 수를 내가 쓴 양과 대조한다.
+
 ## 2026-11-21 배포 키트 설치마법사가 운영 프로젝트(`threads`)에 연결돼 운영 Supabase 설정을 덮어씀 — 운영 로그인·예약 게시 중단 (`auto-threads-posting`, [역할: 미지정] `claude-win-20261120-analyzer-kits` 조치)
 - **증상**: 시험 계정 로그인 「이메일 또는 비밀번호가 올바르지 않습니다」. 운영 `auto-threads-posting.buylife.xyz`가 새로 만든 빈 Supabase를 봄(회원 계정 없음).
 - **원인**: 11-21 15:36~15:43 KST, Threads 배포 키트 패키지 설치마법사를 실행할 때 Vercel이 `buylife` 팀 계정으로 로그인돼 있었고, 마법사 ⑧단계가 같은 이름의 기존 운영 프로젝트 `threads`(prj_aOy3s9FqarLxLufrAuIxgu511FwM)에 연결 → 운영 env 8개(Supabase 주소·anon·publishable·secret·service_role, SITE_URL, CRON_SECRET) 덮어쓰기 + `NEXT_PUBLIC_STANDALONE_MODE`·`NEXT_PUBLIC_BRAND_NAME` 추가 + CLI 운영 배포 3회.
