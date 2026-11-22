@@ -21,9 +21,9 @@
 | 용도 | 1순위 | 다음 | 회원 본인 키 |
 |---|---|---|---|
 | 최고 실사 인물 | `gpt-image-2.5-sunburst` | `gpt-image-2.5-flare` | `openai` |
-| 가성비 실사·기본값 | `gemini-nano-banana-2.1` | `microsoft/mai-image-2.7/edit` | `gemini` / `fal` |
-| 같은 얼굴 유지 | GPT 2.5 · Nano Banana 2.1 | `bytedance/seedream/v5/pro/edit` | `openai`·`gemini` / `fal` |
-| 다른 느낌의 실사 | `xai/grok-imagine-image/v2.0/edit` | 시험 뒤 Kling 4.0·FLUX 3 | `fal` |
+| 가성비 실사·기본값 | `gemini-nano-banana-2.1` | `microsoft/mai-image-2.7/edit` | `gemini` / `fal`(MAI는 fal만) |
+| 같은 얼굴 유지 | GPT 2.5 · Nano Banana 2.1 | `bytedance/seedream/v5/pro/edit` | `openai`·`gemini` / `replicate` 또는 `fal` |
+| 다른 느낌의 실사 | `xai/grok-imagine-image/v2.0/edit` | 시험 뒤 Kling 4.0·FLUX 3 | `replicate`(사진 1장) 또는 `fal`(5장) |
 | 실사 인물에 쓰지 않음 | Gemini Flash-Lite, 구형 GPT·FLUX·Qwen, Z-Image | — | — |
 
 `AI_MODEL_CATALOG.md`의 「최상급」(Gemini 3 Pro·GPT Image 2)은 일반 등급이다. **실사 인물에서는 이 표가 더 구체적인 기준**이다.
@@ -51,6 +51,14 @@
 | 「폰으로 찍은 실사」 지시문 | AI 인플루언서 전용, 회원 선택형 |
 
 운영 배포(빌드)는 승인에 포함되지 않는다.
+
+**뒤이은 주인님 결정(같은 날, 위 표보다 우선)**: Replicate 중심 + fal 선택, GPT Image는 OpenAI 키로 직접, MAI·Grok 여러 장은 fal 키 안내. 첫 구현은 `ai-influencer-studio/src/lib/hostedImage.ts`(모의 시험만, 실제 호출 미확인).
+
+이 구현에서 배운 호출 규칙:
+- fal 동기 호출은 `X-Fal-No-Retry: 1`을 보낸다. `sync_mode: true`면 결과가 data URI로 온다.
+- Replicate는 256KB 넘는 사진을 `POST /v1/files`로 올리고 끝나면 지운다. 조회 주소는 응답 값을 믿지 말고 직접 만든다.
+- 결과 주소는 `replicate.delivery`·`fal.media` 계열 https만 받는다.
+- Vercel 응답 4.5MB 때문에 base64로 돌려주는 사진은 약 3MB가 한계다. 큰 원본은 `ai-influencer-studio/docs/PLAN_20261123_ORIGINAL_LARGE.md`.
 
 ## 5. 진행 상태와 다음 첫 단계
 

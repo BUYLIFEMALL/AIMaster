@@ -10,7 +10,7 @@
 
 1. 근거가 가장 강한 모델은 **GPT Image 2.5 Sunburst**(인물 1위·실사 1위·여러 장 편집 1위)와 **2.5 Flare**(인물 3위·실사 2위)다. 둘 다 저장소에는 연결됐고 미배포다. 단 지금은 참고 사진이 있어야만 쓸 수 있다.
 2. 가성비는 **Nano Banana 2.1**이다. 지금 기본인 Gemini 3 Pro보다 세 분야 순위가 모두 높고 1K 값은 약 1/4이다.
-3. 새로 추가할 모델은 **MAI-Image-2.7 → Seedream 5.0 Pro → Grok Imagine Image 2.0** 순으로 추천한다. 셋 다 회원 본인 `fal` 키 하나로 쓸 수 있다.
+3. 새로 추가할 모델은 **MAI-Image-2.7 → Seedream 5.0 Pro → Grok Imagine Image 2.0** 순으로 추천한다. 셋 다 `fal`에 있고, Seedream·Grok은 Replicate에도 있다(MAI는 fal만).
 4. 「실사 인물 전용」을 내세우는 Higgsfield Soul·Phota·Magnific Mystic·Enhancor가 상위 범용 모델보다 낫다는 독립 근거는 찾지 못했다.
 5. 최신 모델별로 「사람이 실제 사진으로 착각한 비율」을 잰 공개 연구는 찾지 못했다. 아래 순위는 선호도와 제3자 시험이므로 **최종 확정은 블라인드 비교 시험**으로 한다.
 
@@ -56,8 +56,8 @@
 | 1 | OpenAI | GPT Image 2.5·2.6 | 인물 1~4위 | 직접·fal·OpenRouter | **채택(연결됨)** |
 | 2 | Google | Nano Banana 2.1·Pro·Lite | 11·18·21위 | 직접 | **2.1 채택**, Pro 유지, Lite 제외 |
 | 3 | Microsoft | MAI-Image-2.7 | 6위, AA 편집 1위 | Foundry·fal·OpenRouter(미리보기) | **추가 1순위** |
-| 4 | ByteDance | Seedream 5.0 Pro·5.5 | 13위·인물 유지 최상 / 5.5 인물 자료 없음 | fal·OpenRouter | **5.0 Pro 추가 2순위**, 5.5 보류 |
-| 5 | xAI | Grok Imagine Image 2.0 | 8위, 인물 유지 보통 | 직접·fal | **추가 3순위** |
+| 4 | ByteDance | Seedream 5.0 Pro·5.5 | 13위·인물 유지 최상 / 5.5 인물 자료 없음 | Replicate·fal·OpenRouter | **5.0 Pro 추가 2순위**, 5.5 보류 |
+| 5 | xAI | Grok Imagine Image 2.0 | 8위, 인물 유지 보통 | 직접·Replicate(사진 1장)·fal(5장) | **추가 3순위** |
 | 6 | Kling | Image 4.0 | AA 생성 7·편집 6위, 인물 자료 없음 | fal | 시험 후보 |
 | 7 | Black Forest Labs | FLUX 3·FLUX.2 max | 유지 최상, 피부 보통 / max 38위 | 직접·fal | 시험 후보 |
 | 8 | Reve | 2.1 | 10위 | 중계, 약 $0.20~0.25 [검색] | 보류(값·경로 불확실) |
@@ -82,9 +82,9 @@
 | 27 | Phota Labs | Phota | 독립 점수 없음 | fal $0.09, 학습 $2.90·사진 30~50장 [문서] | 보류(바탕이 남의 모델) |
 | 28 | Magnific(옛 Freepik) | Mystic·Skin Enhancer | 독립 점수 없음 | 선불·기업 요금제로 변경 [검색] | 제외 |
 | 29 | Enhancor | 피부 보정 | 근거·공식 명세 못 찾음 | 미확인 | 제외 |
-| 30 | 중계 fal | 위 상위 모델 다수 | — | `fal` 키, 운영 DB 허용됨 | **추가 경로로 추천** |
+| 30 | 중계 fal | 위 상위 모델 다수 | — | `fal` 키, 운영 DB 허용됨 | **선택 경로로 채택** |
 | 31 | 중계 OpenRouter | 다수(Kling 없음) | — | `openrouter` 키, 운영 DB 허용됨 | 예비 |
-| 32 | 중계 Replicate | 구형·파생 다수 | — | `replicate` 키, 운영 DB 허용됨 | 보류 |
+| 32 | 중계 Replicate | GPT 2.5·Nano 2.1·Seedream 5 Pro·Grok 2.0·FLUX 3(MAI 없음) | — | `replicate` 키, 운영 DB 허용됨 | **중심 경로로 채택** |
 
 ## 5. 추천 모델 명세
 
@@ -158,3 +158,6 @@
 - 정정 2: Seedream 9:16은 크기를 직접 지정해야 $0.0675 구간이 보장된다.
 - 정정 3: 32곳 모두의 API 명세·가격을 본 것이 아니다. 확인 깊이를 4절에 적었다.
 - 정정 4: Nano Banana 2.1의 「약 1/4 값」은 1K 기준이다(4K는 약 1/2).
+- 정정 5: **Replicate를 확인 없이 「구형·파생 다수·보류」로 적은 것은 오판**이었다. 공식 모델 페이지에서 GPT 2.5·Nano Banana 2.1·Seedream 5.0 Pro·Grok 2.0·FLUX 3을 확인했다. 없는 것은 MAI 2.7이다.
+- 정정 6: 결과를 바로 내려받아 저장하므로 플랫폼 보관 기간은 선택 이유가 아니다(주인님 지적).
+- 정정 7: Replicate는 256KB 넘는 입력 사진을 파일 API로 올린 주소로 받는다. Seedream 지시문은 4000자까지, Grok 편집은 사진 1장이고 비율 칸을 무시한다.
