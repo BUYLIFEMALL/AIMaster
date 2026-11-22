@@ -7,6 +7,7 @@ import { kindsText } from "@/lib/watchTargets";
 import { targetSgg, type SggSource } from "@/lib/rowSgg";
 
 const initial: WatchState = {};
+const EXTENSION_ZIP = "/downloads/commercial-land-trade-alert-extension-latest.zip";
 const input = "mx-input min-h-[40px] py-2 text-sm";
 const check = "flex min-h-[40px] items-center gap-2 rounded-lg border border-[#1E293B] bg-[#0E1420] px-3 text-sm text-slate-200";
 
@@ -65,6 +66,13 @@ export function TargetCards({ rows, email }: { rows: TargetRow[]; email: string 
   }, [email]);
   return (
     <div className="space-y-3">
+      {noExtension && rows.length > 0 && (
+        <div role="status" className="rounded-xl border border-amber-500/30 p-3 text-sm text-mx-muted">
+          <p className="font-bold text-mx-text">이 브라우저에서 확장을 찾지 못했습니다.</p>
+          <p className="mt-1">설치하지 않았다면 확장을 받아 설치해 주세요. 이미 설치했다면 chrome://extensions에서 켜져 있는지 보고 ↻ 새로고침해 주세요. 그다음 이 화면도 새로고침해 주세요.</p>
+          <a href={EXTENSION_ZIP} className="mx-btn-primary mt-3 inline-flex min-h-[40px] items-center text-sm">⬇ 확장 받기</a>
+        </div>
+      )}
       {rows.map((t) => (
         <TargetCard key={t.id} t={t} sgg={targetSgg(sggSrc, t.id, t.name)} loading={sggSrc === null} noExtension={noExtension} />
       ))}
@@ -86,7 +94,7 @@ function DongPicker({ t, sgg, loading, noExtension }: { t: TargetRow; sgg: strin
     return (
       <p className="mt-3 text-xs text-mx-muted">
         🏘 알림 받을 행정동: {label}
-        {loading ? " · 확장 확인 중…" : noExtension ? " · 확장과 연결되지 않았어요. 이 화면을 새로고침해 주세요(확장을 새로 고친 뒤라면 꼭)." : " · 확장에서 이 화면을 한 번 수집하면 행정동을 고를 수 있어요."}
+        {loading ? " · 확장 확인 중…" : noExtension ? " · 확장이 있어야 행정동을 고를 수 있어요." : " · 확장에서 이 화면을 한 번 수집하면 행정동을 고를 수 있어요."}
       </p>
     );
   }

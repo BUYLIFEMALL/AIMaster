@@ -33,6 +33,6 @@ test("수집 저장은 complete가 아닌 감시 화면 이름을 넘기고, 그
   assert.match(bg, /summarizeTable\(COLUMNS, table, startedAt, sggByWatch, perTarget\.filter\(\(p\) => !p\.complete\)\.map\(\(p\) => p\.name\)\)/);
   const ui = readFileSync(new URL("../src/components/watch/StatsDashboard.tsx", import.meta.url), "utf8");
   assert.match(ui, /partial: !!p\.g\?\.partial/);
-  assert.match(ui, /앞부분만 읽은 회차/);
+  assert.match(ui, /일부만 읽은 회차/);
   assert.match(ui, /deltaPartial/);
 });
