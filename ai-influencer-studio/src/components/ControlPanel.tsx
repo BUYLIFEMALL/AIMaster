@@ -1114,7 +1114,7 @@ export function ControlPanel({
         </div>
       </div>
 
-      {/* 3. 하단 대형 생성 버튼 & 푸터 */}
+      {/* 3. 하단 대형 생성 버튼 */}
       <div className="p-4 border-t border-[#282e42] bg-[#141721] shrink-0 space-y-2.5">
         <button
           onClick={onGenerate}
@@ -1143,19 +1143,6 @@ export function ControlPanel({
             </>
           )}
         </button>
-
-        {/* 푸터 */}
-        <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1">
-          <span>개발자 : GPT PARK</span>
-          <a
-            href="https://pure-glow-pro-99gg.vercel.app"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white font-bold transition-colors inline-flex items-center gap-1 cursor-pointer"
-          >
-            <span>바로가기</span>
-          </a>
-        </div>
       </div>
     </aside>
   );
