@@ -78,7 +78,7 @@ test('붙여넣기는 비면 null, 100자 미만·2만 자 초과는 오류, 출
 
 test('출처 주소가 http:// 처럼 깨져도 예외 없이 출처 없는 원문으로 쓴다(회귀)', () => {
   const pasted = su.readPaste(LONG, 'http://');
-  assert.equal(pasted.link, 'http://', 'readPaste는 형식만 보고 통과시킴(기준 그대로)');
+  assert.equal(pasted.link, '', 'readPaste가 해석되지 않는 주소를 버림(기준 1a3c4456d와 같음)');
   assert.throws(() => new URL('http://'));
   for (const link of ['http://', 'https://', 'http:// bad host', '']) {
     const source = su.pasteSource({ text: LONG, link });
