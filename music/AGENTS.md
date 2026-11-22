@@ -498,3 +498,8 @@ POST 콜백을 보낸다. 이 라우트는:
 - 배포 `music-qo2c0b78r` Ready·운영 주소 연결, DB v1.60. 운영 웹훅에 없는 작업 번호로 시험 요청 → 200 「unknown task_id」 무시 확인. 화면 변화 없음(브라우저 확인 생략). 커밋 `12167a302`(변경)·`86dcf1fd9`(버전).
 - 다음: 진행 중 요청 소진 뒤 4단계 DB 칸 3개(설계 `docs/PLAN_20261120_REMIX_LYRICS_PERSISTENCE.md` 「최종 통합 체크리스트」).
 - 2026-11-21 4단계 DB 칸: 운영 `music_track_remix_variants`에 `suno_task_id`·`lyrics`·`lyrics_status`(기본 unknown, 5값 체크) 추가 — `supabase/migrations/20261120_remix_variant_lyrics.sql`, 기존 6행 unknown·정책 그대로·웹훅 200 확인. 코드는 아직 이 칸을 쓰지 않음(6단계 본 연결에서).
+
+## 2026-11-22 v1.61 — 리믹스 저장 본 연결 + 30일 정리 폴더 (Claud(Music), 주인님 「배포해」 빌드 1회)
+- 웹훅·수동 「상태 새로고침」이 잡기 잠금·CAS 핵심(`lib/remixEntry.ts`·`lib/remixCallbackWiring.ts`)으로 저장 — 겹쳐도 한 번만 저장·연장. 카드 「저장 확인 필요」 표시(`remixDisplayState`). 30일 정리가 `{user}/remix/{remix}/` 폴더도 지움(`lib/remixCleanup.ts`).
+- 배포 `music-7ondmmite` Ready·운영 주소 연결, DB v1.61. 운영 확인: 웹훅 완료 콜백(없는 작업 번호) 200 1.4초·중간 콜백 200·리믹스 화면 로그인 이동 307·정리 작업 비밀값 없이 401. ego로 로그인 상태 리믹스 화면 열림·v1.61 표시·내부 표시 노출 없음(관리자 계정은 리믹스 0건이라 카드 없음, 시험 계정 3건 화면은 미확인). 커밋 `c3349327b`·`047aad92b`·`2681d9d1a`.
+- 다음: 7단계 가사 영상 릴리스(빌드 1회 승인), 8단계 실제 리믹스 실측(Suno 유료 승인).
