@@ -47,3 +47,17 @@ test("출처 문자열이 상세페이지 송신 코드와 같다", async () => 
   const src = await readFile(new URL("../../shop-detail-page/lib/shortsLink.ts", import.meta.url), "utf8");
   assert.match(src, new RegExp(`const FROM = "${DETAIL_PAGE_FROM}"`));
 });
+
+test("내 대본으로 만들어도 넘겨받은 상품 출처가 남아 링크가 보인다", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { scriptFromLines } = await import("../src/lib/script.ts");
+  const { applyProduct, normalizeProductExtra } = await import("../src/lib/productShorts.ts");
+  const made = scriptFromLines("첫 장면\n둘째\n셋째\n넷째\n마무리", { topic: "시험 상품", firstAsIntro: true, lastAsOutro: true });
+  assert.ok(made);
+  const saved = applyProduct(made, { name: "시험 상품", points: [], offer: "", ...normalizeProductExtra({ id: PRODUCT.id }), from: PRODUCT.from, photos: 0 }, []);
+  assert.equal(productInboxAction(ITEM, saved.product, pub, true)?.kind, "link");
+  // 화면 함수는 React 안에 있어 원본에서 상품 기록 단계를 거치는지 확인
+  const view = await readFile(new URL("../src/components/views/TopicView.tsx", import.meta.url), "utf8");
+  const body = view.slice(view.indexOf("function makeManual()"), view.indexOf("async function save()"));
+  assert.match(body, /setScript\(isProduct && product\.name\.trim\(\) \? withProduct\(s\) : s\)/);
+});

@@ -266,7 +266,7 @@ export function TopicView() {
   function makeManual() {
     const s = scriptFromLines(manual, { topic, firstAsIntro: firstIntro, lastAsOutro: lastOutro });
     if (!s) { setMsg({ text: `장면이 ${MIN_CARDS}줄 이상 필요합니다(인트로·아웃트로 줄 제외). 한 줄에 한 장면씩 적어 주세요.` }); return; }
-    setScript(s); setItemId(null); setGuardRef(""); setMsg({ text: "장면을 만들었습니다. 화면에 보일 제목을 다듬은 뒤 저장하세요.", ok: true });
+    setScript(isProduct && product.name.trim() ? withProduct(s) : s); setItemId(null); setGuardRef(""); setMsg({ text: "장면을 만들었습니다. 화면에 보일 제목을 다듬은 뒤 저장하세요.", ok: true });
   }
 
   async function save() {
