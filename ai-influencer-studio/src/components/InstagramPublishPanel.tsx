@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { MAX_INSTA_CAPTION, MAX_INSTA_PHOTOS, feedCrop, togglePick } from "@/lib/instagram/feedImage";
 import { formatKst, kstLocalToIso } from "@/lib/instagram/schedule";
 import { SchedulePublishingControl } from "./SchedulePublishingControl";
+import { historyObjectPath, loadHistoryImage } from "@/lib/historyImage";
 import type { HistoryItem } from "@/types/influencer";
 import { markCanceled, postTimeLabel, useScheduledPostCancel } from "@/lib/instagram/postsClient";
 import { INSTA_POSTS_CHANGED } from "./ScheduledSummary";
@@ -47,13 +48,23 @@ function defaultLocal(): string {
 
 /** 사진을 인스타 피드 비율에 맞춰 잘라 JPEG로(인스타 API는 JPEG만 받음) */
 export async function toFeedJpeg(url: string): Promise<Blob> {
+  // 히스토리 주소는 1시간이면 만료된다 — 새 주소까지 시도해 받는다(2026-11-23)
+  const fresh = await loadHistoryImage(url);
+  if (!fresh && historyObjectPath(url, process.env.NEXT_PUBLIC_SUPABASE_URL ?? "")) {
+    throw new Error("히스토리 사진을 불러오지 못했습니다. 화면을 새로고침한 뒤 다시 선택해 주세요.");
+  }
+  const src = fresh ? URL.createObjectURL(fresh) : url;
   const img = new Image();
   img.crossOrigin = "anonymous";
-  await new Promise<void>((resolve, reject) => {
-    img.onload = () => resolve();
-    img.onerror = () => reject(new Error("사진을 읽지 못했습니다."));
-    img.src = url;
-  });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error("사진을 읽지 못했습니다."));
+      img.src = src;
+    });
+  } finally {
+    if (fresh) URL.revokeObjectURL(src);
+  }
   const crop = feedCrop(img.naturalWidth, img.naturalHeight);
   const scale = Math.min(1, MAX_EDGE / Math.max(crop.sw, crop.sh));
   const canvas = document.createElement("canvas");
