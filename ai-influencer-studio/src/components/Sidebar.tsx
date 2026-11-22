@@ -191,20 +191,25 @@ export function Sidebar({
 
         {/* 4. 구분선 아래: 연동 및 유틸리티 */}
         <div className="border-t border-[#282e42] pt-2.5 space-y-1">
-          {/* 작업 갤러리 */}
+          {/* 작업 갤러리 — 눈에 띄게 크게, 아래 구분선(2026-11-23 주인님) */}
           <button
             type="button"
             onClick={() => {
               setMobileOpen(false);
               onOpenGallery?.();
             }}
-            className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all text-left cursor-pointer ${
-              galleryActive ? "bg-rose-500/20 text-rose-200 border border-rose-500/40" : "text-slate-200 hover:bg-[#1c202e] hover:text-white"
+            className={`w-full flex items-center gap-2.5 rounded-xl border px-3 py-4 text-sm font-extrabold transition-all text-left cursor-pointer ${
+              galleryActive
+                ? "border-rose-400 bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow-lg shadow-rose-500/30"
+                : "border-rose-500/60 bg-gradient-to-r from-rose-500/25 to-amber-500/20 text-rose-100 hover:from-rose-500/40 hover:to-amber-500/30"
             }`}
           >
-            <Images size={14} className="text-pink-400" />
+            <Images size={19} />
             <span>🖼️ 작업 갤러리</span>
           </button>
+          <div aria-hidden className="py-2">
+            <div className="border-t border-[#282e42]" />
+          </div>
 
           {/* API키등록·플랫폼연동 */}
           <button
