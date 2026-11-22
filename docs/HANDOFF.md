@@ -1,3 +1,9 @@
+## 2026-11-23 [역할: sns] Claude Code(윈도우) · 세션 claude-win-20261118-sns — AI 인플루언서 전용 페이지·실제 생성 시험·플랫폼 연동 1단계 (미배포)
+- `d3f9f124e` API키·모델 전용 페이지(팝업 제거) · `0cc2f86db` 작은 사진 뒤채움·용량 안내 · `7b7fd394f` 플랫폼 연결 상태. 시험 531/531·tsc 0·실제 화면 확인.
+- 실제 생성: 2K 2.78MB·4K 9.13MB 원본 저장 성공, 약 $0.17.
+- 주인님 결정 대기: 플랫폼 올리기 세 가지 — `ai-influencer-studio/docs/PLAN_20261123_PLATFORM_PUBLISH.md`. 다음 첫 단계: 승인되면 게시 기록 표 SQL을 보여 드린 뒤 쓰레드부터.
+- 링크: https://ai-influencer.buylife.xyz
+
 ## 2026-11-23 [역할: video] Claude Code(윈도우) · 세션 claude-win-video — 상품 쇼츠 왕복 검수: 업로드까지 완료, 붙이기는 맥미니 인계
 
 - 주인님 승인: BUYLIFE ACADEMY에 [시험] 일부 공개 1편, 첫 붙이기·중복은 맥미니. 업로드 `UJDJnEsKTdM`(item c00482e3-c1c0-4e8b-a480-796aacf3b442, product 82deeddc-58c8-4b14-9d59-66728bb876af).
