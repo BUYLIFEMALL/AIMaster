@@ -52,7 +52,7 @@
 
 | 프로그램 | 무엇(작은 소스 수정) | 커밋 | 날짜 · CLI | 상세 위치 | 다음 배포 때 |
 |---|---|---|---|---|---|
-| ai-influencer-studio | 원본 저장(40MB까지) · Replicate/fal 선택 · GPT 첫 인물 · 히스토리 보정 · 실제 값 표시(v1.28 묶음) | `7ffb75456` `6fc2fecaf` `4a0569677` `bc41151dd` `55de1180a` | 2026-11-23 / claude-win-20261118-sns | `ai-influencer-studio/docs/IMPROVEMENTS.md` | v1.28로 함께. 빌드 승인 뒤, 실제 생성·화면 확인 |
+| ai-influencer-studio | 원본 저장(40MB까지) · Replicate/fal 선택 · GPT 첫 인물 · 히스토리 보정 · 실제 값 표시 · 만료 주소 갱신 · 작은 사진(v1.28 묶음) | `7ffb75456` `6fc2fecaf` `4a0569677` `bc41151dd` `55de1180a` `68e24fa6a` `d56fa56d2` | 2026-11-23 / claude-win-20261118-sns | `ai-influencer-studio/docs/IMPROVEMENTS.md` | v1.28로 함께. 빌드 승인 뒤, 실제 생성·화면 확인 |
 | `trending-product-finder` | 알리 검색어 한→영 번역에 회원 본인 Claude 키(저가 `claude-haiku-5-5`, 1회·재시도·다른 제공자 전환 0, 요청·본문 15초 마감과 취소 신호), 없으면 기존 OpenAI→Gemini. 호출 4곳 키 전달·안내 문구 | `8b8b6fd0a` · `0dd672865` · `a6bffe1ab` | 2026-11-21 · [역할: ecommerce-image] `claude-win-sdp`(Master msg_578cf59e356e 국소 수락, Mac 독립 12/12·타이머 7/7) | `trending-product-finder/AGENTS.md` 2026-11-21 · IMPROVEMENTS #11 | 다음 상품소싱 배포 때 함께(버전 +0.01). 실제 네트워크·실제 AI 번역은 미확인 — 배포 뒤 Claude 키만 있는 시험 계정으로 한글 검색 1회 확인 |
 | `coupang-ops` | 할인 기준가 변경 성공 문구에 「쿠팡 반영까지 몇 초 걸려 잠시 옛 값이 보일 수 있습니다」 안내(백로그 119행) + 소스 구조 시험 1개 | `727ac8704` | 2026-11-21 · [역할: ecommerce-image] `claude-win-sdp` (Master msg_7c0021a21494 로컬 수락, Mac 국소 13/13) | `coupang-ops/AGENTS.md` 2026-11-21 | 다음 쿠팡 운영 배포 때 함께(버전 +0.01 한 번), 화면 확인은 배포 뒤 |
 | `commercial-land-trade-alert` | 카카오 연결 콜백: 연결 계정 저장 실패(반환 오류·reject/throw)를 고정 안내로 — DB 오류 원문 주소·화면 비노출. **실계정·운영 미확인** | `64f2c76da`(A2, A1 `24962777b`) | 2026-11-21 · [역할: realty] Claude(RealEstate) `claude-win-20261024-realty` | `commercial-land-trade-alert/docs/IMPROVEMENTS.md` 맨 위 | 다음 상가 배포에 동행(단독 배포 없음) |
@@ -187,6 +187,7 @@
 | `shots` | v1.49 · 2026-11-12 ([역할: video] `claude-win-video`, 주인님 「배포해」 승인 연속 배포 5/5, `shots-ppso8bsvk` Ready, DB v1.49) | 장면 순서 ▲▼ · 렌더링 중 장면 미리보기 · 무료 썸네일 만들기(1280×720 PNG). 시험 27·tsc 통과 |
 | `video-to-gif` | v1.29 · 2026-11-15 ([역할: video] `claude-win-video`, 주인님 「배포하고 ego lite에서 확인해」 빌드 1회, `video-to-lbnh8gr5q` Ready, DB v1.29, `check-extension-release` OK) | 다운로드 센터 선택 표시·접기 `d5bc5ccd1` + 렌더러 연결 4개 브라우저 등록 `dc237c2da` + 로그인 정책 2건 + 저장공간 위젯 + 렌더러·확장 ZIP v1.29. ego lite에서 확장 설치·「가동 중」·실제 GIF 변환(5초 → 6초) 확인 |
 | `video-to-gif` | v1.28 · 2026-11-12 ([역할: video] `claude-win-video`, 주인님 「배포해」 승인 연속 배포 4/5, `video-to-agefhwn2u` Ready, DB v1.28) | 변환 남은 시간 표시(`lib/eta.ts`). 저장공간 위젯은 코드에 빠져 있어 나가지 않음 → 대기 줄로 |
+| `lyric-video-studio` | v1.18 · 2026-11-23 ([역할: music] `claude-win-20261024-music`, 주인님 승인 빌드 1회, `lyric-video-studio-fz6mmfpdp`, DB v1.18) | 리믹스 가사 읽기·L5 재생 실패 안내·U3 휴대폰 안내 |
 | `music` | v1.61 · 2026-11-22 ([역할: music] `claude-win-20261024-music`, 주인님 「배포해」, `music-7ondmmite`, DB v1.61) | 리믹스 저장 본 연결(잡기 잠금·CAS, 저장 확인 필요 표시) + 30일 정리 리믹스 폴더 |
 | `music` | v1.60 · 2026-11-21 ([역할: music] `claude-win-20261024-music`, 주인님 「진행해」, `music-qo2c0b78r`, DB v1.60) | 리믹스 저장 호환 릴리스 — 공용 claimSyncLock 새 표시 제외·자동 연장 갱신 멱등 |
 | `music-video-studio` | v1.30 · 2026-11-12 ([역할: video] `claude-win-video`, 주인님 「배포해」 승인 연속 배포 3/5, `music-video-studio-79fiamka3` Ready, DB v1.30) | 「내 자료함」 곡·이미지 가져오기 + 공용 `video-edit-timeline`·`ai-video-client` 사본 + 서울 지역(`icn1::icn1` 확인). 저장공간 위젯은 코드에 빠져 있어 나가지 않음 → 대기 줄로 |

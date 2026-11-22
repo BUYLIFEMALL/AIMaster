@@ -1,3 +1,14 @@
+## 2026-11-23 [역할: sns] Claude Code(윈도우) · 세션 claude-win-20261118-sns — AI 인플루언서 만료 주소·작은 사진, 저장공간 위젯 제안 (미배포)
+- `68e24fa6a` 게시·일과 예약 만료 주소 갱신 · `d56fa56d2` 히스토리 작은 사진. 시험 515/515·tsc 0.
+- 저장공간 담당께: `docs/HANDOFF_20261111_STORAGE_WIDGET_ROLLOUT.md` 맨 끝 「4K 약 몇 장 남음」 제안.
+- 주인님 「시험 진행」: 내 PC에서 Nano Banana 2.1 2K·4K 각 1장(약 $0.17, 시험 계정 본인 키). 로그인은 주인님.
+- 링크: https://ai-influencer.buylife.xyz
+
+## 2026-11-23 ✅ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music — 가사 영상 v1.18 배포
+- 한 일: 리믹스 가사 읽기·L5·U3 배포(`lyric-video-studio-fz6mmfpdp`, DB v1.18, `f8ea2e531`). 시험 56·운영 데스크톱/390px 확인.
+- 남은 일: 8단계 실제 리믹스 실측 1회(표에 없던 OpenAI·시간 가사 비용 재확인 뒤), L5 실물, Next.js 16.4.1 보안 권고 검토. 근거 `music/docs/PLAN_20261120_REMIX_LYRICS_PERSISTENCE.md` 끝.
+- https://lyric-video-studio.buylife.xyz
+
 ## 2026-11-23 [역할: sns] Claude Code(윈도우) · 세션 claude-win-20261118-sns — AI 인플루언서 보정·표시·40MB 원본 (미배포)
 - 주인님 승인 4건: `4a0569677` 히스토리 보정 · `bc41151dd` 실제 값 표시 · `77422ce5d` 이미지 담당께 요청 9건(담당 배정 대기) · `55de1180a` 40MB 원본 저장.
 - 시험 505/505·tsc 0. 실제 생성·화면·빌드·배포·push 0. DB 구조 변경 0.
