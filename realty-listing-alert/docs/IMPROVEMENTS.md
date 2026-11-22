@@ -2,6 +2,13 @@
 
 양식: 발견 근거 · 영향 · 우선순위 · 상태 · 관련 파일 · 다음 단계. 미구현 제안을 완료로 적지 않는다.
 
+## 2026-11-22 [역할: realty] Claude(RealEstate) — 통계 추이에 「앞부분만 읽은 회차」 표시 (**미배포 대기**, 주인님 「진행해」, 상가 `42a2eddfd`와 같은 보완)
+- 문제: 감시 범위가 넓어 수집이 페이지 상한(`maxPagesPerTarget`)에서 멈춘 회차는 매물 수가 줄어든 것처럼 추이 그래프·「지금 매물」 직전 대비에 찍혀 시장 하락과 구분되지 않았다.
+- 변경: `extension/lib/stats.js` `summarizeTable(…, partialNames = [])` — 상한에 걸린 단지 요약에만 `partial: true`(빈 배열·옛 호출은 예전 모양 그대로). `extension/background.js`가 `perTarget`의 `!complete` 이름을 넘김. `app/results/StatsDashboard.tsx` — 그 회차 점을 속이 빈 노란 점으로, 머리 문구·aria-label에 「⚠ 앞부분만 읽은 회차」, 그래프 아래 안내 한 줄, 직전 대비 칸에 「일부 단지 앞부분만 읽어 참고만」.
+- 수집 규칙·알림·서버·DB 변경 없음. 표시는 배포 뒤 새로 쌓이는 회차부터(옛 기록엔 칸 없음).
+- 시험: `tests/statsPartial.test.mjs` 3개, `npm test` 157/157, tsc 0. 실화면 미확인(NOT_RUN) — 배포 뒤 상한에 걸리는 넓은 지역 감시 회차에서 확인.
+- 확장 코드가 바뀌었으므로 다음 배포 때 manifest·ZIP·DB 버전을 함께 올린다(원칙 10).
+
 ## 2026-11-21 [역할: realty] Claude(RealEstate) — 카카오 연결 저장 실패 원문 비노출 (**미배포 대기**, Master `msg_1d2544655d4d`·`msg_b447ae5405df`, Mac `msg_86d444dec4c0` 로컬 후보 수락)
 - `api/kakao/callback/route.ts`: 연결 계정 저장(`saveMemberAccount`)의 반환 오류·예외(reject/throw) 모두 고정 안내 「카카오 연결 정보를 저장하지 못했어요. 잠시 뒤 「카카오 연결하기」를 다시 눌러 주세요.」로 설정 화면 redirect — DB 오류 원문이 주소·화면에 나가지 않음. 저장 구간만 내부 try, 정상·동의 누락·권한·공급자(토큰) 오류 분기·쿠키 정리·순서 그대로. A1 `f20a612ea`, A2 `397cc9f3d`.
 - 시험: `tests/kakaoCallbackSaveError.test.mjs`(구조) + `tests/kakaoCallbackGet.test.mjs`(모의 의존성으로 실제 GET 호출 7개 — 반환 오류·비동기 reject·동기 throw 원문 비노출, 쿠키 정리, 다른 분기 유지), 전체 141/141, tsc 0, build 0. 실제 카카오 계정·운영 미검증, 공급자 오류 문구 원문 전달은 별도 범위. 다음 배포 때 함께(단독 배포 없음).

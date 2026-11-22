@@ -16,8 +16,9 @@ import { buildTradeListLink } from "@/lib/tradeLink";
 const DRAFT_TARGET_KEY = "ra-draft-target"; // v1.37: 「📝 글로 쓰기」 갈 곳(이 브라우저에만 기억)
 
 type TradeStat = { n: number; avg: number | null; med: number | null; min: number | null; max: number | null; perM2: number | null; rentAvg?: number | null; tradeGapAvg?: number | null; tradeGapN?: number; bands: { label: string; n: number; avg: number }[] };
-type ComplexSnap = { name: string; total: number; events: { new: number; priceDown: number; priceUp: number; gone: number }; trades: Partial<Record<Trade, TradeStat>> };
+type ComplexSnap = { name: string; total: number; events: { new: number; priceDown: number; priceUp: number; gone: number }; trades: Partial<Record<Trade, TradeStat>>; partial?: boolean };
 type Snap = { at: string; complexes: ComplexSnap[]; realtors: { name: string; n: number }[] };
+type Point = { at: string; v: number; partial?: boolean };
 type Trade = "매매" | "전세" | "월세";
 type EvType = "new" | "priceDown" | "priceUp" | "gone";
 type Period = "last" | "7" | "30" | "90" | "180" | "365";
@@ -126,6 +127,8 @@ export default function StatsDashboard({ email }: { email: string }) {
     return {
       total: sum((c) => c.total, latest),
       delta: prev && common.length ? totalOf(latest) - totalOf(prev) : null,
+      // 두 회차 중 하나라도 앞부분만 읽은 단지가 있으면 증감은 참고만(2026-11-22)
+      deltaPartial: [latest, prev].some((s) => s?.complexes.some((c) => c.partial && common.includes(c.name))),
       fresh: sum((c) => c.events.new, latest),
       down: sum((c) => c.events.priceDown, latest),
       up: sum((c) => c.events.priceUp, latest),
@@ -138,8 +141,8 @@ export default function StatsDashboard({ email }: { email: string }) {
     const cut = last - Number(range) * 24 * 3600 * 1000; // 마지막 수집 시각 기준
     return (history ?? [])
       .filter((h) => new Date(h.at).getTime() >= cut)
-      .map((h) => ({ at: h.at, t: h.complexes.find((c) => c.name === selected)?.trades[trade] }))
-      .filter((p): p is { at: string; t: TradeStat } => !!p.t);
+      .map((h) => { const c = h.complexes.find((x) => x.name === selected); return { at: h.at, t: c?.trades[trade], partial: !!c?.partial }; })
+      .filter((p): p is { at: string; t: TradeStat; partial: boolean } => !!p.t);
   }, [history, selected, trade, range]);
 
   const current = latest?.complexes.find((c) => c.name === selected)?.trades[trade];
@@ -196,7 +199,7 @@ export default function StatsDashboard({ email }: { email: string }) {
             )}
           </div>
           <div className="ra-stat-tiles">
-            <div className="ra-stat"><small>지금 매물</small><strong>{tiles.total.toLocaleString("ko-KR")}건</strong><span>{tiles.delta === null ? "직전 회차 없음" : `직전보다 ${signed(tiles.delta)}`}</span></div>
+            <div className="ra-stat"><small>지금 매물</small><strong>{tiles.total.toLocaleString("ko-KR")}건</strong><span>{tiles.delta === null ? "직전 회차 없음" : `직전보다 ${signed(tiles.delta)}${tiles.deltaPartial ? " · 일부 단지 앞부분만 읽어 참고만" : ""}`}</span></div>
             <button type="button" className="ra-stat link" onClick={() => openEvents("new")}><small>🆕 새 매물</small><strong>{tiles.fresh.toLocaleString("ko-KR")}건</strong><span>이번 회차 · 눌러서 보기 →</span></button>
             <div className="ra-stat split">
               <button type="button" className="link" onClick={() => openEvents("priceDown")}><small>📉 가격 내림</small><strong>{tiles.down}건</strong></button>
@@ -227,9 +230,12 @@ export default function StatsDashboard({ email }: { email: string }) {
             <p className="card-caption">추이 그래프는 이 단지·{trade} 기록이 2회 이상 쌓이면 선으로 이어져요(지금 {series.length}회). 예약 수집이 돌 때마다 하나씩 쌓여요.</p>
           )}
           <div className="ra-chart-grid">
-            <LineChart title={`${selected} · ${trade} 매물 수`} points={series.map((p) => ({ at: p.at, v: p.t.n }))} fmt={(v) => `${v.toLocaleString("ko-KR")}건`} />
-            <LineChart title={`${selected} · ${trade} 평균 ${trade === "월세" ? "보증금" : "가격"}`} points={series.filter((p) => p.t.avg != null).map((p) => ({ at: p.at, v: p.t.avg! }))} fmt={won} />
+            <LineChart title={`${selected} · ${trade} 매물 수`} points={series.map((p) => ({ at: p.at, v: p.t.n, partial: p.partial }))} fmt={(v) => `${v.toLocaleString("ko-KR")}건`} />
+            <LineChart title={`${selected} · ${trade} 평균 ${trade === "월세" ? "보증금" : "가격"}`} points={series.filter((p) => p.t.avg != null).map((p) => ({ at: p.at, v: p.t.avg!, partial: p.partial }))} fmt={won} />
           </div>
+          {series.some((p) => p.partial) && (
+            <p className="card-caption">속이 빈 노란 점은 감시 범위가 넓어 페이지 상한에서 멈춘(앞부분만 읽은) 회차예요. 그 회차의 매물 수·평균은 실제와 다를 수 있으니 시장 변화로 보지 마세요.</p>
+          )}
 
           <h3 className="ra-stat-h">🏢 단지 비교 (이번 회차)</h3>
           <div className="ra-stat-filters">
@@ -318,7 +324,7 @@ export default function StatsDashboard({ email }: { email: string }) {
 }
 
 /** 선 하나짜리 추이 그래프(축 하나). 점에 마우스를 올리면 값이 보인다. */
-function LineChart({ title, points, fmt }: { title: string; points: { at: string; v: number }[]; fmt: (v: number) => string }) {
+function LineChart({ title, points, fmt }: { title: string; points: Point[]; fmt: (v: number) => string }) {
   const [hover, setHover] = useState<number | null>(null);
   const W = 600, H = 220, L = 70, R = 16, T = 16, B = 30;
   if (!points.length) return <figure className="ra-chart"><figcaption>{title}</figcaption><p className="card-caption">기록이 없어요.</p></figure>;
@@ -333,7 +339,7 @@ function LineChart({ title, points, fmt }: { title: string; points: { at: string
   const shown = hover ?? points.length - 1;
   return (
     <figure className="ra-chart">
-      <figcaption>{title}<span>{when(points[shown].at)} · <b>{fmt(points[shown].v)}</b></span></figcaption>
+      <figcaption>{title}<span>{when(points[shown].at)} · <b>{fmt(points[shown].v)}</b>{points[shown].partial ? " · ⚠ 앞부분만 읽은 회차" : ""}</span></figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title} 추이`} onMouseLeave={() => setHover(null)}>
         {ticks.map((t) => (
           <g key={t}>
@@ -347,8 +353,8 @@ function LineChart({ title, points, fmt }: { title: string; points: { at: string
         {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} stroke="var(--muted)" strokeDasharray="3 3" />}
         {points.map((p, i) => (
           <g key={p.at}>
-            <circle cx={x(i)} cy={y(p.v)} r={i === shown ? 5 : 4} fill="var(--accent)" stroke="#fff" strokeWidth="2" />
-            <circle cx={x(i)} cy={y(p.v)} r="14" fill="transparent" onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} tabIndex={0} aria-label={`${when(p.at)} ${fmt(p.v)}`} />
+            <circle cx={x(i)} cy={y(p.v)} r={i === shown ? 5 : 4} fill={p.partial ? "var(--panel)" : "var(--accent)"} stroke={p.partial ? "#f59e0b" : "#fff"} strokeWidth="2" />
+            <circle cx={x(i)} cy={y(p.v)} r="14" fill="transparent" onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} tabIndex={0} aria-label={`${when(p.at)} ${fmt(p.v)}${p.partial ? " (앞부분만 읽은 회차)" : ""}`} />
           </g>
         ))}
       </svg>

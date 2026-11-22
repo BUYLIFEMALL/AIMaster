@@ -380,7 +380,7 @@ async function runCollection(trigger) {
     if (table.length) {
       const { history = [], eventLog = [] } = await get(["history", "eventLog"]);
       // 변동 기록: 새 매물·가격 내림/오름·사라짐 줄만 따로 1년(중개사 전화번호도 그대로 — 주인님 「필요하면 중개사한테 전화해야 하니 없애면 안 된다」) — 「변동 기록」 탭용. 통계 요약도 1년(주인님 결정 2026-10-25)
-      const nextHistory = pushHistory(history, summarizeTable(COLUMNS, table, startedAt));
+      const nextHistory = pushHistory(history, summarizeTable(COLUMNS, table, startedAt, perTarget.filter((p) => !p.complete).map((p) => p.name)));
       await assertOwner(ownerAtStart);
       await set({ history: nextHistory, eventLog: pushEvents(eventLog, pickEvents(COLUMNS, table, startedAt)) });
       // 🤖 AI 시세 요약(v1.22): 켠 회원만, 그날 첫 수집 때 1번 — 회원 본인 AI 키로 회원 PC에서 직접 부른다(통계 숫자만 보냄). 실패해도 알림은 평소대로.

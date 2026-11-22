@@ -23,7 +23,10 @@ export function parsePriceCell(text) {
 }
 
 /** 표(columns + table) → { at, complexes: [{ name, total, events, trades: { 매매: {...} } }], realtors: [{ name, n }] } */
-export function summarizeTable(columns, table, at) {
+// partialNames(2026-11-22): 페이지 상한에 걸려 앞부분만 읽은 감시 화면(단지명) — 그 단지 요약에 partial: true를 붙여
+// 추이 그래프가 줄어든 매물 수를 시장 하락처럼 보이지 않게 한다. 비우면 예전 모양 그대로.
+export function summarizeTable(columns, table, at, partialNames = []) {
+  const partialSet = new Set(partialNames);
   const ix = (c) => columns.indexOf(c);
   const C = { name: ix("단지명"), trade: ix("거래 종류"), price: ix("가격(만 원)"), area: ix("전용면적(㎡)"), realtor: ix("중개사 상호"), status: ix("상태"), gap: ix("실거래 대비") };
   const groups = new Map();
@@ -68,7 +71,7 @@ export function summarizeTable(columns, table, at) {
       }
       trades[trade] = t;
     }
-    return { name: g.name, total: g.total, events: g.events, trades };
+    return { name: g.name, total: g.total, events: g.events, trades, ...(partialSet.has(g.name) ? { partial: true } : {}) };
   });
 
   const realtors = [...realtorCount].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, n]) => ({ name, n }));
