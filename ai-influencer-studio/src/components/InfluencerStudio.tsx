@@ -11,7 +11,7 @@ import type { InfluencerConfig, GenerationResult, HistoryItem } from "@/types/in
 import { assetSaveNotice } from "@/lib/assets/saveNotice";
 import { CAPTION_REQUEST_FAILED, readCaptionResponse } from "@/lib/captionNotice";
 import { imageProviderOf, imageSizesOf, loadImageTier, saveImageTier, type ImageProvider } from "@/lib/imageModels";
-import { originalForHistory } from "@/lib/historyImage";
+import { loadHistoryImage, originalForHistory } from "@/lib/historyImage";
 import { readGenerateResponse } from "@/lib/assets/generateResponse";
 import { collectReferences, fitReferencesForSend, prepareLastResultForRefine, referenceErrorMessage } from "@/lib/referenceImage";
 import { AccountScope, AssetFlowSession, CLIENT_MESSAGES, SESSION_MESSAGES, bootstrapHistory, keepPhotosIfLocked, runViewGeneration, stripPhotoFields } from "@/lib/assets/clientFlow";
@@ -294,7 +294,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
       loading: false,
       error: null,
     });
-    setConfig(item.config);
+    setConfig({ ...item.config, feedback: undefined, lastResultImage: undefined });
     setIsHistoryOpen(false);
   };
 
@@ -339,10 +339,13 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
         setResult((prev) => ({ ...prev, loading: false, error: SESSION_MESSAGES.NO_COPY }));
         return;
       }
-      const prepared = await prepareLastResultForRefine(refineSource);
+      // 보정 사진을 준비하는 동안 잠근다 — 큰 사진을 받는 사이 다시 누르면 유료 생성이 두 번 나간다
+      setResult((prev) => ({ ...prev, loading: true, error: null }));
+      const prepared = await prepareLastResultForRefine(refineSource, loadHistoryImage);
       if (!stillMine()) return;
       if (!prepared.ok) {
         setResult((prev) => ({ ...prev, loading: false, error: prepared.message }));
+        alert(prepared.message);
         return;
       }
       lastResultImage = prepared.dataUrl;

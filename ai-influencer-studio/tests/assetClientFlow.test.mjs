@@ -842,7 +842,7 @@ test("화면 소스 형태(실행이 아니라 글자 확인): 기존 경로 호
   assert.match(studio, /setConfig=\{assetFlow \? setConfigGuarded : setConfig\}/);
   assert.match(studio, /onReloadAsset=\{assetFlow \? handleReloadAsset : undefined\}/);
   // 보정은 기존 함수·기존 경로: 사본을 data URL로 바꿔 넘길 뿐이다
-  assert.match(studio, /const prepared = await prepareLastResultForRefine\(refineSource\);/);
+  assert.match(studio, /const prepared = await prepareLastResultForRefine\(refineSource, loadHistoryImage\);/);
   // 화면 코드에 자산 경로·서명 주소·브라우저 저장소의 번호 보관이 없다
   for (const src of [studio, display]) for (const bad of ["/api/aif/", "signedUrl", "token="]) assert.equal(src.includes(bad), false, bad);
   assert.equal(/localStorage\.setItem|sessionStorage/.test(studio), false);

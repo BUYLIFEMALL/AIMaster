@@ -14,6 +14,7 @@ import {
   Flame,
   Radio,
 } from "lucide-react";
+import { loadHistoryImage } from "@/lib/historyImage";
 import type { GenerationResult, HistoryItem } from "@/types/influencer";
 import { InstagramPublishPanel } from "./InstagramPublishPanel";
 import { INSTA_POSTS_CHANGED, ScheduledSummary } from "./ScheduledSummary";
@@ -64,9 +65,13 @@ export function ImageDisplay({
     let copy: string | null = null;
     try {
       // 파일을 받아 실제 형식의 확장자로 내려받는다(히스토리의 서명 주소는 download 속성이 듣지 않는다)
-      const res = await fetch(result.imageUrl);
-      if (res.ok) {
-        const blob = await res.blob();
+      // 히스토리 주소(1시간)가 만료됐으면 새 주소로 받는다
+      let blob = await loadHistoryImage(result.imageUrl);
+      if (!blob) {
+        const res = await fetch(result.imageUrl);
+        if (res.ok) blob = await res.blob();
+      }
+      if (blob) {
         ext = ({ "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" } as Record<string, string>)[blob.type] ?? ext;
         copy = URL.createObjectURL(blob);
         href = copy;

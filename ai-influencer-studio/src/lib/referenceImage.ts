@@ -255,7 +255,7 @@ export async function handleGenerateImageRequest(
 }
 
 // ───────────── 브라우저 ─────────────
-export const HISTORY_REFINE_MESSAGE = "히스토리에서 불러온 결과는 바로 보정할 수 없습니다. 같은 설정으로 새로 생성한 뒤 보정해 주세요.";
+export const HISTORY_REFINE_MESSAGE = "보정할 사진을 불러오지 못했습니다. 화면을 새로고침한 뒤 히스토리에서 다시 선택해 주세요.";
 const CONVERT_FAIL_MESSAGE = "사진을 1MB 이하로 줄이지 못했습니다. 더 작은 사진으로 다시 올려 주세요.";
 const MAX_EDGE = 2048;
 
@@ -308,8 +308,16 @@ export async function fileToReferenceDataUrl(file: File): Promise<{ ok: true; da
 }
 
 /** 보정용 직전 결과(data URL)를 상한 안으로 맞춘다. data URL이 아니면(히스토리 서명 주소) 보내지 않고 안내 */
-export async function prepareLastResultForRefine(src: string | null | undefined): Promise<{ ok: true; dataUrl: string } | { ok: false; message: string }> {
-  if (!src || !src.startsWith("data:")) return { ok: false, message: HISTORY_REFINE_MESSAGE };
+export async function prepareLastResultForRefine(
+  src: string | null | undefined,
+  /** 히스토리 사진(서명 주소)을 받는 함수 — 2026-11-23. 주소는 이 함수가 검사하고, 서버로는 여전히 data URL만 보낸다 */
+  load?: (src: string) => Promise<Blob | null>,
+): Promise<{ ok: true; dataUrl: string } | { ok: false; message: string }> {
+  if (!src) return { ok: false, message: HISTORY_REFINE_MESSAGE };
+  if (!src.startsWith("data:")) {
+    const blob = load ? await load(src).catch(() => null) : null;
+    return blob ? fileToReferenceDataUrl(blob as File) : { ok: false, message: HISTORY_REFINE_MESSAGE };
+  }
   if (parseImageDataUrl(src).ok) return { ok: true, dataUrl: src };
   const jpeg = await drawToJpeg(src);
   if (!jpeg) return { ok: false, message: CONVERT_FAIL_MESSAGE };
