@@ -136,3 +136,9 @@
 - 미배포 대기: 새 표 SQL(운영 미적용)·`lib/productVideo.ts`·`lib/productVideoStore.ts`(서버 내부 함수, 부르는 곳 없음)·시험. 화면 변화 없음.
 - 보류: 영상이 들어오는 길과 상품 화면 표시 — 원스톱의 창 연결 차단 헤더, 그리고 원스톱 기록이 유튜브 소유·공개의 증거가 아니라는 판정으로 송수신 계약 수정 중.
 - 후속 후보: 표시 문구(「적을 때 기준」 표현), 「떼기」(지우기 정책 추가 = DB 변경), 중복 시 갱신 여부, 상품당 상한, 사용 안내(/guide) 한 칸.
+- **📨 이커머스 이미지 담당께 (2026-11-22 영상 담당 `claude-win-video`, CC-MOVIE-01)**: 보내는 쪽은 끝났습니다 — 원스톱 `5346842a0`(미배포)이 업로드 기록 줄에 `https://shop-detail-page.buylife.xyz/products/video-inbox?item=<원스톱 프로젝트 id>&video=<videoId>` 일반 링크를 만들고, `PRODUCT_INBOX_ENABLED=false`로 숨겨 두었습니다(받는 화면이 없으면 죽은 링크라서). 송수신 계약은 A6 「마」안으로 확정돼 있습니다(`.ai/results/MOV-20261119-01-RECEIVER-CONTRACT-CC-MOVIE-01.md` 3-1·3-2·3-3·5). 받는 쪽에 남은 일 네 가지를 부탁드립니다.
+  1. `app/(dashboard)/products/video-inbox/page.tsx` 확인 화면 — `requireProgramAccess()`, 로그인 풀리면 `/login?redirect=<경로+쿼리>` 왕복, 회원 세션으로 `shorts_onestop_items`(id=item, kind='project') 행과 상품을 읽어 「이 영상을 「상품명」에 붙일까요?」 카드. **GET에서는 저장 0.**
+  2. 「붙이기」 서버 동작(POST) — 계약 3-2 순서를 처음부터 다시: 행 재조회 → `data.youtube[]`에서 videoId 찾기 → `data.product.from === "AI 상세페이지 자동화"` + `data.product.id` UUID → 공개 범위. **저장 값은 재조회한 행에서만** 만들어 기존 `attachVideo`(lib/productVideo.ts)에 넘기면 됩니다(폼·주소 값 금지, `sourceItemId`=item). 관리자 키 금지.
+  3. 상품 화면(`products/[id]`) 붙은 영상 목록 한 줄 + `/guide` 한 칸.
+  4. 운영 DB에 `supabase/migrations/20261120_product_videos.sql` 적용(정책 2개 SELECT·INSERT) — 운영 DB 쓰기라 주인님 승인 필요.
+  - 받는 화면이 배포되면 알려 주세요. 영상 담당이 원스톱 상수를 true로 바꿔 배포하고, 시험 계정으로 실제 왕복(정상·남의 링크·예약 없는 비공개·중복·GET 저장 0)을 확인하겠습니다. 원스톱이 쓰는 표시 조건 코드는 `shorts-onestop-studio/src/lib/productInbox.ts`(공용 사본 아님, 출처 문자열은 시험으로 `lib/shortsLink.ts`와 대조)입니다.
