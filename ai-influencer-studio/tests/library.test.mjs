@@ -1,0 +1,131 @@
+// 페르소나·소재 시험(가짜 저장소) — 2026-11-23, CC-SNS-01, 주인님 「가상의 캐릭터(페르소나)를 설정」·「캐릭터 일관성」.
+// 운영 DB·저장소·유료 호출 0. ★ 이 시험으로 알 수 없는 것: 실제로 같은 얼굴이 나오는지(유료 생성 시험 필요).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { applyItem, checkLibraryInput, identityBlock, keepLook, personaCaptionLine, LIBRARY_MAX } from "../src/lib/library/model.ts";
+import { register } from "node:module";
+
+// 확장자 없는 상대 경로 불러오기
+register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, n) {
+  try { return await n(s, c); } catch (e) { if (s.startsWith(".")) return n(s + ".ts", c); throw e; }
+}`));
+const { deleteLibrary, getLibraryItem, listLibrary, saveLibrary } = await import("../src/lib/library/store.ts");
+
+const U = "11111111-1111-1111-1111-111111111111";
+const OTHER = "22222222-2222-2222-2222-222222222222";
+const id = (n) => `aaaaaaaa-0000-0000-0000-${String(n).padStart(12, "0")}`;
+const JPG = `data:image/jpeg;base64,${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64)]).toString("base64")}`;
+const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
+const persona = { kind: "persona", name: "하린", note: "밝고 다정한 말투", look: { gender: "female", ethnicity: "kr", age: "24", hairStyle: "l_str_b", faceStyle: "elegant" }, image: JPG };
+
+function fake({ allow = true, failJson = false } = {}) {
+  const files = new Map();
+  const bucket = {
+    upload: async (path, bytes, opts) => {
+      if (failJson && path.endsWith(".json")) return { error: { message: "x" } };
+      if (!opts.upsert && files.has(path)) return { error: { message: "있음" } };
+      files.set(path, Buffer.from(bytes));
+      return { error: null };
+    },
+    download: async (path) => (files.has(path) ? { data: new Blob([files.get(path)]), error: null } : { data: null, error: { message: "없음" } }),
+    list: async (dir) => ({ data: [...files.keys()].filter((p) => p.startsWith(`${dir}/`)).map((p) => ({ name: p.slice(dir.length + 1) })), error: null }),
+    remove: async (paths) => { paths.forEach((p) => files.delete(p)); return { error: null }; },
+    createSignedUrls: async (paths) => ({ data: paths.map((path) => ({ path, signedUrl: `https://s/${path}` })), error: null }),
+  };
+  let n = 0;
+  return { files, deps: (userId = U) => ({ bucket, userId, checkQuota: async () => ({ allowed: allow, message: "가득" }), newId: () => id(++n), now: () => 1000 + n }) };
+}
+
+test("입력: 종류·이름·길이, 공간과 프롬프트는 내용이 있어야", () => {
+  assert.equal(checkLibraryInput(persona).ok, true);
+  for (const bad of [{ ...persona, kind: "x" }, { ...persona, name: " " }, { ...persona, note: "가".repeat(601) }, { kind: "prompt", name: "빈 글", note: "" }]) {
+    assert.equal(checkLibraryInput(bad).ok, false);
+  }
+});
+
+test("저장 → 목록 → 사진까지 불러오기", async () => {
+  const f = fake();
+  const saved = await saveLibrary(f.deps(), persona);
+  assert.equal(saved.status, 200);
+  const { items } = (await listLibrary(f.deps())).body;
+  assert.equal(items.length, 1); assert.equal(items[0].name, "하린"); assert.match(items[0].imageUrl, /^https:\/\/s\//);
+  const one = await getLibraryItem(f.deps(), saved.body.item.id);
+  assert.equal(one.body.image, JPG);
+  for (const p of f.files.keys()) assert.ok(p.startsWith(`${U}/library/`));
+});
+
+test("남의 것은 읽기·수정·삭제 모두 안 된다", async () => {
+  const f = fake();
+  const { item } = (await saveLibrary(f.deps(), persona)).body;
+  assert.equal((await getLibraryItem(f.deps(OTHER), item.id)).status, 404);
+  assert.equal((await saveLibrary(f.deps(OTHER), { ...persona, id: item.id })).status, 404);
+  assert.equal((await deleteLibrary(f.deps(OTHER), item.id)).status, 404);
+  assert.equal((await getLibraryItem(f.deps(), "../../x")).status, 404);
+  assert.equal(f.files.size, 2);
+});
+
+test("수정: 사진을 안 보내면 유지, 새 사진이면 옛 파일을 지운다", async () => {
+  const f = fake();
+  const { item } = (await saveLibrary(f.deps(), persona)).body;
+  const keep = (await saveLibrary(f.deps(), { ...persona, id: item.id, name: "서연", image: undefined })).body.item;
+  assert.equal(keep.name, "서연"); assert.equal(keep.photo, item.photo);
+  const next = (await saveLibrary(f.deps(), { ...persona, id: item.id })).body.item;
+  assert.notEqual(next.photo, item.photo);
+  assert.equal(f.files.size, 2);
+});
+
+test("정보 저장에 실패하면 새 사진을 남기지 않는다", async () => {
+  const f = fake({ failJson: true });
+  assert.equal((await saveLibrary(f.deps(), persona)).status, 500);
+  assert.equal(f.files.size, 0);
+});
+
+test("용량 부족·개수 상한이면 저장 0", async () => {
+  const full = fake({ allow: false });
+  assert.equal((await saveLibrary(full.deps(), persona)).status, 403);
+  assert.equal(full.files.size, 0);
+  const many = fake();
+  for (let i = 0; i < LIBRARY_MAX; i++) await saveLibrary(many.deps(), { kind: "prompt", name: `p${i}`, note: "글" });
+  assert.equal((await saveLibrary(many.deps(), { kind: "prompt", name: "더", note: "글" })).status, 400);
+});
+
+test("삭제: 사진과 정보 함께", async () => {
+  const f = fake();
+  const { item } = (await saveLibrary(f.deps(), persona)).body;
+  assert.equal((await deleteLibrary(f.deps(), item.id)).status, 200);
+  assert.equal(f.files.size, 0);
+});
+
+test("적용: 페르소나는 외형·얼굴, 공간·프롬프트는 페르소나를 유지", () => {
+  const p = applyItem({ outfit: "니트" }, { id: "p", ...persona }, JPG);
+  assert.equal(p.personaId, "p"); assert.equal(p.personImage, JPG); assert.equal(p.age, "24"); assert.equal(p.outfit, "니트");
+  const q = applyItem(p, { id: "q", kind: "place", name: "거실", note: "햇살 드는 거실" }, JPG);
+  assert.equal(q.personaId, "p"); assert.equal(q.placeImage, JPG); assert.equal(q.location, "햇살 드는 거실");
+  assert.equal(applyItem(q, { id: "r", kind: "prompt", name: "아침", note: "커피 내리는 아침" }, null).storyContext, "커피 내리는 아침");
+});
+
+test("페르소나를 쓰는 동안 랜덤·일과 기획이 외형을 바꾸지 않는다", () => {
+  assert.deepEqual(keepLook({ gender: "female", age: "24" }), {});
+  assert.equal(keepLook({ personaId: "p", gender: "female", age: "24" }).age, "24");
+  assert.equal((read("components/ControlPanel.tsx").match(/\.\.\.keepLook\(prev\)/g) ?? []).length, 2);
+});
+
+test("프롬프트: 같은 얼굴 지시는 페르소나 + 기준 사진일 때, 없으면 예전과 같다", () => {
+  assert.equal(identityBlock({ personImage: JPG }), "");
+  assert.match(identityBlock({ personaId: "p", personImage: JPG }), /IMAGE 1/);
+  assert.equal(identityBlock({ personaId: "p" }).includes("IMAGE 1"), false);
+  assert.match(identityBlock({ personaId: "p", personaNote: "밝은 성격" }), /밝은 성격/);
+  assert.equal(personaCaptionLine({}), "");
+  assert.match(personaCaptionLine({ personaName: "하린", personaNote: "다정한 말투" }), /하린[\s\S]*다정한 말투/);
+  assert.match(read("lib/influencer-engine.ts"), /identityBlock\(config\)/);
+  assert.match(read("lib/gemini.ts"), /personaCaptionLine\(config\)/);
+});
+
+test("연결: 권한, 좌측 메뉴, 팝업 없음, 캡션 입력 상한", () => {
+  const route = read("app/api/library/route.ts");
+  assert.equal((route.match(/await checkProgramAccessApi\(\)/g) ?? []).length, 3);
+  assert.match(read("components/Sidebar.tsx"), /👤 페르소나·소재/);
+  assert.equal(/fixed inset-0|\balert\(|\bconfirm\(/.test(read("components/LibraryView.tsx")), false);
+  assert.match(read("app/api/generate-caption/route.ts"), /personaNote: c\.personaNote/);
+});

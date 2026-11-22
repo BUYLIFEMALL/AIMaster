@@ -45,6 +45,7 @@ import {
 import type { InfluencerConfig, TimelineScenario } from "@/types/influencer";
 import { IMAGE_READ_FAIL_MESSAGE, splitReadableImages } from "@/lib/imageFileCheck";
 import { fileToReferenceDataUrl } from "@/lib/referenceImage";
+import { keepLook } from "@/lib/library/model";
 import { storageNeedLabel } from "@/lib/historyImage";
 import { IMAGE_MODELS, currentImageTier, imageSizesOf } from "@/lib/imageModels";
 import type { MaskedKeys } from "@/components/KeyInput";
@@ -148,6 +149,7 @@ export function ControlPanel({
         storyContext: undefined,
         routine: undefined,
         isAdMode: false,
+        ...keepLook(prev),
       }));
     } catch (err) {
       console.error("랜덤 설정 실패:", err);
@@ -279,6 +281,7 @@ export function ControlPanel({
       camera: sc.config.camera || prev.camera,
       hairStyle: sc.config.hairStyle || prev.hairStyle,
       faceStyle: sc.config.faceStyle || prev.faceStyle,
+      ...keepLook(prev),
       filmStock: sc.config.filmStock || prev.filmStock,
       skin: sc.config.skin?.length ? sc.config.skin : prev.skin,
       storyContext: sc.story || prev.storyContext,
@@ -295,7 +298,7 @@ export function ControlPanel({
         <div className="flex items-center gap-2">
           <span className="text-[11px] font-extrabold text-slate-200">에디토리얼 패널</span>
           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/40">
-            {config.personImage ? "기준 사진 참고 중" : "기준 사진 없음"}
+            {config.personaId ? `페르소나 ${config.personaName ?? ""}` : config.personImage ? "기준 사진 참고 중" : "기준 사진 없음"}
           </span>
         </div>
         {/* 우측 툴바 아이콘 도구 */}

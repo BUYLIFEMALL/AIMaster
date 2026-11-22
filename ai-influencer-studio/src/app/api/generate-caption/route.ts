@@ -38,7 +38,7 @@ export async function POST(req: Request) {
     const c = config as Record<string, unknown>;
     const input = checkTextInputs({
       refinementRequest: body.refinementRequest, productName: c.productName, location: c.location,
-      storyContext: c.storyContext, outfit: c.outfit,
+      storyContext: c.storyContext, outfit: c.outfit, personaNote: c.personaNote, personaName: c.personaName,
     });
     if (!input.ok) return NextResponse.json({ error: input.message, field: input.field }, { status: 400 });
     // 지시문 맨 앞에 들어가는 나이·성별(2026-11-20, Mac msg_97490a26a4d2): 화면은 목록 값(성별 최대 9자·나이 최대 2자)이나 빈 글만 보낸다.

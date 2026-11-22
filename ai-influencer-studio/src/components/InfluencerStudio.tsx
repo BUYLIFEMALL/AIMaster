@@ -8,6 +8,8 @@ import { type MaskedKeys } from "@/components/KeyInput";
 import { SettingsView } from "@/components/SettingsView";
 import { GuideView } from "@/components/GuideView";
 import { GalleryView } from "@/components/GalleryView";
+import { LibraryView } from "@/components/LibraryView";
+import { applyItem, type LibraryItem } from "@/lib/library/model";
 import { CAPTION_SAVE_FAILED, CAPTION_SET_SIZE, keepCaptions, mergeHistoryList } from "@/lib/gallery";
 import type { InfluencerConfig, GenerationResult, HistoryItem } from "@/types/influencer";
 import { assetSaveNotice } from "@/lib/assets/saveNotice";
@@ -122,20 +124,24 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
   // 📖 매뉴얼은 팝업 대신 화면 안에서 보여 준다(2026-10-17 디자인 리뉴얼). 입력 패널은 숨기기만 해서 입력값이 유지된다.
   const [showGuide, setShowGuide] = useState(false);
   const [showGallery, setShowGallery] = useState(false);
+  const [showLibrary, setShowLibrary] = useState(false);
   // 플랫폼별 가린 키(2026-11-23). null = 아직 모름 — 그때는 화면에서 막지 않고 서버가 판정한다
   const [keys, setKeys] = useState<MaskedKeys | null>(null);
   // 2026-11-23 주인님 「팝업 띄우지 말고」: 설정은 본문 화면, 키가 없으면 그 페이지의 입력 칸으로
   const openGallery = () => {
+    setShowLibrary(false);
     setShowGuide(false);
     setShowSettings(false);
     setShowGallery(true);
   };
   const openSettings = () => {
+    setShowLibrary(false);
     setShowGallery(false);
     setShowGuide(false);
     setShowSettings(true);
   };
   const askForKey = (provider: ImageProvider) => {
+    setShowLibrary(false);
     setShowGallery(false);
     setShowGuide(false);
     setShowSettings(true);
@@ -341,9 +347,35 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
       error: null,
     });
     setConfig({ ...item.config, feedback: undefined, lastResultImage: undefined });
+    void restorePersonaPhoto(item.config.personaId);
     setShowGallery(false);
     setShowSettings(false);
     setShowGuide(false);
+  };
+
+  // 페르소나·소재
+  const openLibrary = () => {
+    setShowGallery(false);
+    setShowGuide(false);
+    setShowSettings(false);
+    setShowLibrary(true);
+  };
+  const handleApplyLibrary = (item: LibraryItem, image: string | null) => {
+    setConfigGuarded((prev) => applyItem(prev, item, image));
+    setShowLibrary(false);
+  };
+  const handleReleasePersona = () =>
+    setConfigGuarded((prev) => ({ ...prev, personaId: undefined, personaName: undefined, personaNote: undefined, personImage: undefined }));
+  // 갤러리에서 이어서 작업: 사진은 히스토리에 없으므로 페르소나에서 다시 붙인다
+  const restorePersonaPhoto = async (id?: string) => {
+    if (!id) return;
+    const data = await fetch(`/api/library?id=${encodeURIComponent(id)}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null);
+    if (!alive()) return;
+    if (!data) {
+      setResult((prev) => ({ ...prev, error: "이 사진의 페르소나를 불러오지 못했습니다. 「페르소나·소재」에서 다시 골라 주세요." }));
+      return;
+    }
+    if (data.image) setConfigGuarded((prev) => (prev.personaId === id ? { ...prev, personImage: data.image } : prev));
   };
 
   // 갤러리를 열 때: 목록과 사진 주소를 새로 받는다
@@ -672,17 +704,21 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
           setShowGuide(false);
           setShowSettings(false);
           setShowGallery(false);
+          setShowLibrary(false);
           setActiveStep(step);
         }}
         onOpenApiKeyModal={openSettings}
         settingsActive={showSettings}
-        onOpenHelpModal={() => { setShowGallery(false); setShowSettings(false); setShowGuide(true); }}
+        onOpenHelpModal={() => { setShowLibrary(false); setShowGallery(false); setShowSettings(false); setShowGuide(true); }}
         onOpenGallery={openGallery}
         galleryActive={showGallery}
+        onOpenLibrary={openLibrary}
+        libraryActive={showLibrary}
         guideActive={showGuide}
       />
 
       {showGuide && <GuideView onStart={() => setShowGuide(false)} />}
+      {showLibrary && <LibraryView history={historyItems} activeId={config.personaId} onApply={handleApplyLibrary} onRelease={handleReleasePersona} />}
       {showGallery && <GalleryView items={historyItems} onRefresh={refreshHistory} onContinue={handleSelectHistoryItem} onCreate={() => setShowGallery(false)} onDelete={handleDeleteHistoryItem} onClearAll={handleClearAllHistory} />}
       {showSettings && <SettingsView
         keys={keys}
@@ -695,7 +731,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
       />}
 
       {/* 2. 중앙 옵션 컨트롤 패널 (매뉴얼을 볼 때는 숨기기만 한다) */}
-      <div className={showGuide || showSettings || showGallery ? "hidden" : "contents"}>
+      <div className={showGuide || showSettings || showGallery || showLibrary ? "hidden" : "contents"}>
         <ControlPanel
           config={config}
           setConfig={assetFlow ? setConfigGuarded : setConfig}

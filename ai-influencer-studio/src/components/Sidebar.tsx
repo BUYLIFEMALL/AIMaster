@@ -13,6 +13,7 @@ import {
   KeyRound,
   BookOpen,
   Images,
+  UserRound,
   LogOut,
   Menu,
   X,
@@ -26,6 +27,9 @@ interface SidebarProps {
   onOpenApiKeyModal?: () => void;
   onOpenHelpModal?: () => void;
   onOpenGallery?: () => void;
+  onOpenLibrary?: () => void;
+  /** 페르소나·소재 페이지가 열려 있으면 true */
+  libraryActive?: boolean;
   /** 갤러리 페이지가 열려 있으면 true */
   galleryActive?: boolean;
   /** 화면 안 매뉴얼이 열려 있으면 true — 매뉴얼 메뉴를 선택 상태로, 단계 메뉴는 선택 해제로 보여 준다. */
@@ -81,6 +85,8 @@ export function Sidebar({
   onOpenApiKeyModal,
   onOpenHelpModal,
   onOpenGallery,
+  onOpenLibrary,
+  libraryActive = false,
   galleryActive = false,
   guideActive = false,
   settingsActive = false,
@@ -131,7 +137,7 @@ export function Sidebar({
           type="button"
           onClick={handleOverviewClick}
           className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition-all text-left cursor-pointer ${
-            activeStep === 0 && !guideActive && !settingsActive && !galleryActive
+            activeStep === 0 && !guideActive && !settingsActive && !galleryActive && !libraryActive
               ? "bg-rose-500/20 text-rose-200 border border-rose-500/40 shadow-xs"
               : "text-slate-400 hover:bg-[#1c202e] hover:text-slate-100"
           }`}
@@ -146,7 +152,7 @@ export function Sidebar({
             에디토리얼 작업 파이프라인
           </p>
           {FLOW_STEPS.map(({ step, id, label, description, icon: Icon }, index) => {
-            const active = activeStep === step && !guideActive && !settingsActive && !galleryActive;
+            const active = activeStep === step && !guideActive && !settingsActive && !galleryActive && !libraryActive;
             return (
               <div
                 key={id}
@@ -191,6 +197,23 @@ export function Sidebar({
 
         {/* 4. 구분선 아래: 연동 및 유틸리티 */}
         <div className="border-t border-[#282e42] pt-2.5 space-y-1">
+          {/* 페르소나·소재 */}
+          <button
+            type="button"
+            onClick={() => {
+              setMobileOpen(false);
+              onOpenLibrary?.();
+            }}
+            className={`mb-2 w-full flex items-center gap-2.5 rounded-xl border px-3 py-4 text-sm font-extrabold transition-all text-left cursor-pointer ${
+              libraryActive
+                ? "border-violet-400 bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-lg shadow-violet-500/30"
+                : "border-violet-500/60 bg-gradient-to-r from-violet-500/25 to-rose-500/15 text-violet-100 hover:from-violet-500/40"
+            }`}
+          >
+            <UserRound size={19} />
+            <span>👤 페르소나·소재</span>
+          </button>
+
           {/* 작업 갤러리 — 눈에 띄게 크게, 아래 구분선(2026-11-23 주인님) */}
           <button
             type="button"

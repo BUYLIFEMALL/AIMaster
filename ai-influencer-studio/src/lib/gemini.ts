@@ -2,6 +2,7 @@
 // 실제 이미지 생성 시험은 하지 않았음 — 이미지 생성 오류가 나면 그때 테스트 검증한다(주인님 지시).
 import { GoogleGenAI, Type } from "@google/genai";
 import { buildInfluencerPrompt } from "./influencer-engine";
+import { personaCaptionLine } from "./library/model";
 import { generateGeminiImage } from "./geminiImage";
 import { buildReferenceParts, collectReferences, referenceErrorMessage } from "./referenceImage";
 import { resolveImageSelection } from "./imageModels";
@@ -176,8 +177,9 @@ Context: At ${config.location || "an aesthetic lifestyle spot"}, wearing ${confi
 Story: ${config.storyContext || "Casual aesthetic day."}`;
   }
 
+  const personaLine = personaCaptionLine(config);
   const promptText = `
-Role: You are a famous Korean Instagram Influencer (${config.age || "20s"}-year-old ${config.gender || "female"}).
+Role: You are a famous Korean Instagram Influencer (${config.age || "20s"}-year-old ${config.gender || "female"}).${personaLine ? `\n${personaLine}` : ""}
 Task: Write 3 DISTINCT caption options in natural, trendy Korean for this Instagram post.
 ${situationContext}
 ${refinementRequest ? `Refinement / Feedback Request: ${refinementRequest}` : ""}

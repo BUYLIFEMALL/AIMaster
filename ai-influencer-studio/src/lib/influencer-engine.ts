@@ -11,6 +11,7 @@ import {
   MASTER_NEGATIVE_PROMPT,
 } from "@/data/influencer-options";
 import type { InfluencerConfig } from "@/types/influencer";
+import { identityBlock } from "@/lib/library/model";
 
 /**
  * AI 인플루언서 초정밀 이미지 프롬프트 빌더 (PureGlow PRO Engine 기반)
@@ -112,6 +113,9 @@ export function buildInfluencerPrompt(config: InfluencerConfig): string {
   // 씬 내러티브
   const narrativeBlock = config.storyContext ? `[SCENE NARRATIVE: ${config.storyContext}]` : "";
 
+  // 페르소나 일관성(없으면 프롬프트는 예전과 같다)
+  const identity = identityBlock(config);
+
   // 최종 결합 프롬프트
   const finalPrompt = `
 [Year: ${currentYear} Modern Instagram Aesthetics]
@@ -121,7 +125,7 @@ ${perspectiveBlock}
 [Subject] ${genderDetail}, ${ethnicityDetail}, ${ageDetail}, ${faceDetail}. Hair: ${hairDetail}. Expression: ${config.expression || "natural neutral expression"}. Pose: ${finalPose}.
 [Setting] ${config.placeImage ? "MATCH PROVIDED BACKGROUND" : config.location || "minimalist aesthetic background"}. Outfit: ${config.outfit || "stylish casual chic outfit"}.
 ${narrativeBlock}
-${adBlock}
+${adBlock}${identity ? `\n${identity}` : ""}
 [Rules] ${MASTER_NEGATIVE_PROMPT}
   `.trim();
 
