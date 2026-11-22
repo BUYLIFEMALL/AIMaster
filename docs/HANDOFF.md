@@ -1,3 +1,11 @@
+## 2026-11-22 ✅ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music — music v1.61 리믹스 저장 본 연결
+- 한 일: 리믹스 가사 보존 5·6단계 배포 — 웹훅·수동 확인을 잡기 잠금·CAS 핵심으로(중복 저장·연장 이중 호출 해소), 카드 「저장 확인 필요」, 30일 정리에 리믹스 폴더. 4단계 운영 DB 칸 3개는 11-21 적용. 시험 424+23, 배포 `music-7ondmmite`·DB v1.61, 운영 웹훅·화면 확인.
+- 참고: BUYLIFE-DEV 조직의 Lab `AIMaster_dev`·`threads_auto` 모두 주인님이 삭제(DB까지 410·주소 없음) — Lab 지침 ref 갱신은 Master 조정.
+- 남은 일: 7단계 가사 영상(빌드 승인), 8단계 실측(유료 승인). 근거 `music/docs/PLAN_20261120_REMIX_LYRICS_PERSISTENCE.md`.
+- https://music-automation.buylife.xyz
+
+
+
 # 작업 인수인계 현황판 (HANDOFF.md)
 
 
