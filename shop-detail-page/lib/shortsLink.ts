@@ -36,7 +36,7 @@ export function shortsPoints(keyFeatures: string | null): string[] {
 }
 
 export function shortsOffer(p: Pick<ShortsProduct, "price" | "sale_price" | "currency">): string {
-  if (!p.sale_price || (p.currency && p.currency !== "KRW")) return "";
+  if (!p.sale_price || (p.currency && p.currency !== "KRW" && p.currency !== "₩")) return ""; // "₩" = DB 기본값
   const sale = `${p.sale_price.toLocaleString("ko-KR")}원`;
   return clean(p.price && p.price > p.sale_price ? `정가 ${p.price.toLocaleString("ko-KR")}원 → 할인가 ${sale}` : `판매가 ${sale}`, LIMITS.offer);
 }

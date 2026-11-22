@@ -23,6 +23,8 @@ test("할인가가 없으면 혜택 문구를 만들지 않고, 정가보다 높
   assert.equal(shortsOffer({ price: null, sale_price: 19900, currency: "KRW" }), "판매가 19,900원");
   assert.equal(shortsOffer({ price: 19900, sale_price: 19900, currency: "KRW" }), "판매가 19,900원");
   assert.equal(shortsOffer({ price: 30, sale_price: 20, currency: "USD" }), "");
+  // DB 기본값은 "₩"(0001_multitenancy.sql) — 원화로 본다
+  assert.equal(shortsOffer({ price: 19900, sale_price: 15900, currency: "₩" }), "정가 19,900원 → 할인가 15,900원");
   const hash = shortsProductUrl({ ...base, sale_price: null }).split("#")[1];
   assert.ok(!hash.includes("product-offer="));
 });

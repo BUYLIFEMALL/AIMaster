@@ -28,7 +28,7 @@ export function threadsDraftText(product: {
     const currency = product.currency ?? "KRW";
     lines.push(
       "",
-      currency === "KRW"
+      currency === "KRW" || currency === "₩"
         ? `💰 ${product.sale_price.toLocaleString("ko-KR")}원`
         : `💰 ${product.sale_price.toLocaleString("en-US")} ${currency}`,
     );
