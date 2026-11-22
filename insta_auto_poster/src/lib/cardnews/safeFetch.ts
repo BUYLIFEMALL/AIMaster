@@ -80,12 +80,16 @@ async function resolvePublicUrl(raw: string) {
   return { url, addresses };
 }
 
-/** 공개 주소만 허용하는 fetch. 리디렉트를 직접 따라가며 매번 주소를 검사한다. */
-export async function safeFetch(raw: string, init: RequestInit = {}): Promise<{ response: Response; finalUrl: URL }> {
+/**
+ * 공개 주소만 허용하는 fetch. 리디렉트를 직접 따라가며 매번 주소를 검사한다.
+ * extraCheck: 프로그램만의 추가 규칙(예: 포트 제한). 요청마다 불리며, 던지면 요청하지 않는다.
+ */
+export async function safeFetch(raw: string, init: RequestInit = {}, extraCheck?: (url: URL) => void): Promise<{ response: Response; finalUrl: URL }> {
   let current = raw;
   const signal = init.signal ?? AbortSignal.timeout(20_000);
   for (let i = 0; i <= MAX_REDIRECTS; i++) {
     const { url, addresses } = await resolvePublicUrl(current);
+    extraCheck?.(url);
     const pinned = addresses.find((value) => value.family === 4) ?? addresses[0];
     // fetch가 DNS를 다시 조회하면 검사 뒤 사설 IP로 바꾸는 rebinding이 가능하다.
     // 원래 hostname/TLS 검증은 유지하고 연결의 lookup만 검사한 주소에 고정한다.

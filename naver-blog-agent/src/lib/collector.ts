@@ -1,6 +1,4 @@
 import "server-only";
-import dns from "node:dns/promises";
-import net from "node:net";
 import * as cheerio from "cheerio";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import OpenAI from "openai";
@@ -19,84 +17,29 @@ import { sanitizeYear } from "@/lib/yearPolicy";
 import { DEFAULT_MODELS } from "@/lib/ai/models";
 import { runWithProviderFallback, type FallbackProvider, type ProviderCaller } from "@/lib/ai/providerFallback";
 import { youtubeRequest } from "./youtubeData";
+import { assertPublicUrl, safeFetch } from "./safeFetch";
 export { sanitizeYear };
 
 // ---------------------------------------------------------------------------
-// SSRF 방어
+// 외부 주소 읽기 — 내부 주소 판정·연결 고정은 공용 safe-fetch 사본, 여기는 이 프로그램만의 추가 규칙
 // ---------------------------------------------------------------------------
-function isPrivateIPv4(ip: string): boolean {
-  const [a, b, c] = ip.split(".").map(Number);
-  if ([a, b].some((n) => Number.isNaN(n))) return true;
-  return (
-    a === 0 || a === 10 || a === 127 || a >= 224 ||
-    (a === 100 && b >= 64 && b <= 127) ||
-    (a === 169 && b === 254) ||
-    (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && b === 168) ||
-    // 192.0.66.x 같은 공개 호스트까지 192.0/16 전체로 막지 않는다.
-    (a === 192 && b === 0 && (c === 0 || c === 2)) ||
-    (a === 198 && (b === 18 || b === 19))
-  );
-}
-
-function isPrivateIp(ip: string): boolean {
-  if (net.isIPv4(ip)) return isPrivateIPv4(ip);
-  if (net.isIPv6(ip)) {
-    const lower = ip.toLowerCase();
-    const first = parseInt(lower.split(":")[0] || "0", 16);
-    if (!(first >= 0x2000 && first <= 0x3fff)) return true;
-    if (first === 0x2002) return true;
-    if (lower.startsWith("2001:0:") || lower.startsWith("2001::") || lower.startsWith("2001:db8")) return true;
-    return false;
-  }
-  return true;
-}
-
-export async function assertPublicHttpUrl(rawUrl: string): Promise<URL> {
-  let url: URL;
-  try {
-    url = new URL(rawUrl.trim());
-  } catch {
-    throw new Error("주소 형식을 확인해 주세요. https://로 시작하는 전체 주소를 입력해야 합니다.");
-  }
-  if (url.protocol !== "https:" && url.protocol !== "http:") {
-    throw new Error("http 또는 https 주소만 사용할 수 있습니다.");
-  }
-  if (url.username || url.password) {
-    throw new Error("로그인 정보가 포함된 주소는 사용할 수 없습니다.");
-  }
+function checkAgentUrlRules(url: URL) {
   if (url.port && url.port !== "80" && url.port !== "443") {
     throw new Error("표준 포트(80, 443)가 아닌 주소는 사용할 수 없습니다.");
   }
+  if (url.hostname.toLowerCase().endsWith(".lan")) {
+    throw new Error("내부 주소는 사용할 수 없습니다.");
+  }
+}
 
-  const host = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
-  if (
-    host === "localhost" ||
-    host.endsWith(".localhost") ||
-    host.endsWith(".local") ||
-    host.endsWith(".internal") ||
-    host.endsWith(".lan")
-  ) {
-    throw new Error("내부 주소는 사용할 수 없습니다.");
-  }
-  if (net.isIP(host)) {
-    if (isPrivateIp(host)) throw new Error("내부 주소는 사용할 수 없습니다.");
-    return url;
-  }
-  let addresses: { address: string }[];
-  try {
-    addresses = await dns.lookup(host, { all: true });
-  } catch {
-    throw new Error("주소의 서버를 찾지 못했습니다. 주소를 확인해 주세요.");
-  }
-  if (!addresses.length || addresses.some((entry) => isPrivateIp(entry.address))) {
-    throw new Error("내부 주소는 사용할 수 없습니다.");
-  }
+export async function assertPublicHttpUrl(rawUrl: string): Promise<URL> {
+  const url = await assertPublicUrl(rawUrl.trim());
+  checkAgentUrlRules(url);
   return url;
 }
 
 const MAX_BODY_BYTES = 2_000_000;
-const MAX_REDIRECTS = 3;
+const FETCH_TIMEOUT_MS = 15_000; // 리디렉트를 합친 전체 시간
 
 async function readLimited(response: Response): Promise<ArrayBuffer> {
   const reader = response.body?.getReader();
@@ -119,43 +62,39 @@ async function readLimited(response: Response): Promise<ArrayBuffer> {
 
 /** 공개 웹 페이지의 HTML을 가져온다(리다이렉트 재검사, 크기·시간 제한, 인코딩 감지). */
 export async function fetchPublicHtml(rawUrl: string): Promise<{ html: string; finalUrl: string }> {
-  let current = (await assertPublicHttpUrl(rawUrl)).toString();
-  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    const response = await fetch(current, {
+  const { response, finalUrl } = await safeFetch(
+    rawUrl.trim(),
+    {
       headers: {
         "User-Agent":
           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
         Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
       },
-      redirect: "manual",
       cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (response.status >= 300 && response.status < 400) {
-      const location = response.headers.get("location");
-      if (!location) throw new Error("페이지 이동 정보를 확인하지 못했습니다.");
-      current = (await assertPublicHttpUrl(new URL(location, current).toString())).toString();
-      continue;
-    }
-    if (!response.ok) throw new Error(`페이지를 가져오지 못했습니다. (${response.status})`);
-    const buffer = await readLimited(response);
-    const contentType = response.headers.get("content-type") ?? "";
-    let charset = contentType.match(/charset=([^;]+)/i)?.[1]?.trim().toLowerCase();
-    if (!charset) {
-      charset = new TextDecoder("utf-8")
-        .decode(buffer.slice(0, 2000))
-        .match(/<meta[^>]+charset=["']?([a-zA-Z0-9-]+)/i)?.[1]
-        ?.toLowerCase();
-    }
-    let html: string;
-    try {
-      html = new TextDecoder(charset || "utf-8").decode(buffer);
-    } catch {
-      html = new TextDecoder("utf-8").decode(buffer);
-    }
-    return { html, finalUrl: current };
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    },
+    checkAgentUrlRules,
+  );
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(`페이지를 가져오지 못했습니다. (${response.status})`);
   }
-  throw new Error("페이지가 너무 많이 이동합니다. 주소를 확인해 주세요.");
+  const buffer = await readLimited(response);
+  const contentType = response.headers.get("content-type") ?? "";
+  let charset = contentType.match(/charset=([^;]+)/i)?.[1]?.trim().toLowerCase();
+  if (!charset) {
+    charset = new TextDecoder("utf-8")
+      .decode(buffer.slice(0, 2000))
+      .match(/<meta[^>]+charset=["']?([a-zA-Z0-9-]+)/i)?.[1]
+      ?.toLowerCase();
+  }
+  let html: string;
+  try {
+    html = new TextDecoder(charset || "utf-8").decode(buffer);
+  } catch {
+    html = new TextDecoder("utf-8").decode(buffer);
+  }
+  return { html, finalUrl: finalUrl.toString() };
 }
 
 // ---------------------------------------------------------------------------
