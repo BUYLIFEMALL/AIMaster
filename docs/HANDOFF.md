@@ -1,3 +1,14 @@
+## 2026-11-23 [역할: realty] Claude Code(윈도우) · 세션 claude-win-20261024-realty — 상가·건물·토지 v1.35 표 깨짐·확장 안내 수정 (미배포)
+
+- 한 일(주인님 「고치고 1번으로 진행해」·「표도 고쳐」): 확장 없음·수집 전 안내 `c82afffde`, v1.34 리뉴얼에서 빠진 `mx-table`·초록 칩과 어두운 바탕 글자색 복원 `20db29648`. **둘 다 미배포 — 운영 표는 아직 칸 여백 0.**
+- 검수: 격리 렌더 표 33/33·안내 8/8, 단위 110/110, tsc·eslint 0. 실거래 50줄은 운영 화면 그 탭에만 새 CSS를 얹어 확인. 근거 `.ai/results/RE-COMMERCIAL-V135-NOTICE-FAKE-RESULTS-CC-REALTY-01.md`.
+- 정정: 2026-11-22 「8개 화면 PASS」는 틀림 — `/watch`·`/settings`·`/results` 안내 FAIL, `/trades` 표 모양 FAIL.
+- 확인 못 함: next build, 배포 뒤 운영 화면, 실제 확장·수집, 실제 휴대폰.
+- 남은 일: `/watch` 안내(`WatchForms.tsx`, 주인님 확인), 저장공간 위젯 겹침(`public/storage-widget.js`, Master 담당 배정 대기).
+- 다음 첫 단계: 주인님 빌드 승인 → `node scripts/pending-check.mjs commercial-land-trade-alert` → 버전·manifest·ZIP·DB 함께 올려 배포 → `commercial-land-trade-alert/tests/manual/resultsFakeData.ego.mjs`를 윈도우·맥미니에서 재실행.
+- 비용: 유료 API 0·빌드 0·push 0.
+- 링크: https://commercial-land-trade-alert.buylife.xyz
+
 ## 2026-11-23 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp — 쇼츠→상품 붙이기 맥미니 왕복 검수 통과
 
 - 맥미니 CX-QA-01 실제 화면 정상·중복·390px 통과(`.ai/results/MOV-20261119-01-MAC-ROUNDTRIP-CX-QA-01.md`, 961478fa7). 운영 DB 읽기 대조: 01:37:35 0행 → 첫 클릭 01:40:37 → 저장 01:40:41.746 → 중복 클릭 01:41:32 → 01:42:13에도 1행, 저장 시각은 첫 클릭 직후 그대로. 상품·영상·출처 항목·일부 공개 일치, 세 기록의 소유자는 모두 시험 계정.
