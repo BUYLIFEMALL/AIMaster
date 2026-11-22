@@ -1,16 +1,22 @@
 # 개선사항 기록 — 상업용지·토지 실거래가 레이더 (`commercial-land-trade-alert`)
 
-## 2026-11-23 [역할: realty] Claude(RealEstate) — 감시 화면의 확장 없음 안내 (**보통, 미수정 — 주인님 확인 대기**)
+## 2026-11-23 [역할: realty] Claude(RealEstate) — v1.36 배포 뒤 남은 것
+- **카카오톡 알림 실패(보통, 원인 미확인)**: 예약 실거래 알림 `/api/collect/dispatch`에서 `403: insufficient scopes` 7일간 2건(11-22 13:45·11-23 01:55 KST, 둘 다 v1.35 때). 저장된 연결은 `talk_message`가 있다고 판정해 보내지만 카카오가 거부. 다음 첫 단계: 어느 연결인지 읽기로 확인 → 그 회원에게 「다시 연결」 안내가 뜨는지 확인.
+- **저장공간 위젯 담당께**: v1.36에서도 390px 표·메뉴와 높이 844px 데스크톱의 로그아웃 버튼 일부를 가린다(`public/storage-widget.js`, Master 배정 대기).
+- 미확인: 실제 확장 v1.36 설치·수집, 카카오 콜백 실계정, 실제 휴대폰, 설정 메일 경고(조건부 표시).
+- 낮음: 390px 추이 그래프 축 글자가 매우 작음.
+
+## 2026-11-23 [역할: realty] Claude(RealEstate) — 감시 화면의 확장 없음 안내 (고침 `4281facf9`, **배포 완료 v1.36 2026-11-23**)
 - `src/components/watch/WatchForms.tsx` 89줄: 확장이 없어도 「확장과 연결되지 않았어요. 새로고침」만 카드마다 표시. `c82afffde`와 같은 문구(찾지 못함 + 설치)로 맞출 것.
 - 남은 낮은 명암비 후보(미측정): `SetupTable.tsx` rose-600, 로그인 gray-600, `RegionPicker.tsx` gray-500.
 
-## 2026-11-23 [역할: realty] Claude(RealEstate) — v1.34 리뉴얼에서 빠진 표 스타일·글자색 (**높음, 고침 `20db29648` 미배포 대기 — 운영에는 아직 있음**)
+## 2026-11-23 [역할: realty] Claude(RealEstate) — v1.34 리뉴얼에서 빠진 표 스타일·글자색 (**높음, 고침 `20db29648` **, **배포 완료 v1.36 2026-11-23**)
 - 근거: `.ai/results/RE-COMMERCIAL-V135-NOTICE-FAKE-RESULTS-CC-REALTY-01.md`. 재현 `tests/manual/resultsFakeData.ego.mjs`.
 - 표 4개(수집 결과·감시 화면 비교·변동 기록·실거래 내역): `mx-table` 정의가 `910a83ed1`에서 빠져 칸 여백 0, 글자가 붙는다(`/trades` 실제 50줄 확인).
 - 글자색: `text-blue-700` 명암비 2.6(기준 4.5). `text-red-600`·`text-amber-700`도 밝은 테마용이다.
 - 수정(`docs/PLAN_20261123_TABLE_STYLE_RESTORE.md`, 1280px 미만 결과 표 최소 폭 1080px 추가): `src/app/globals.css`에 `mx-table`(머리글은 어두운 테마 색)·`mx-chip-green` 복원 + ResultsClient·StatsDashboard·설정 화면 글자색을 밝은 단계로. 위 재현 스크립트로 확인.
 
-## 2026-11-23 [역할: realty] Claude(RealEstate) — 맥미니 v1.35 시험에서 나온 결함 3건 (**1·2 고침 `c82afffde` 미배포 대기 / 3 위젯 미수정**)
+## 2026-11-23 [역할: realty] Claude(RealEstate) — 맥미니 v1.35 시험에서 나온 결함 3건 (**1·2 고침 `c82afffde` 배포 완료 v1.36 / 3 위젯 미수정**)
 - 근거: `.ai/results/RE-COMMERCIAL-V135-MAC-MENU-RESULTS-CX-QA-01.md`(`f86447068`), 윈도우 ego lite 10초 대기 재현.
 - 1. `/results`(보통): 확장이 응답하지 않으면 미설치·꺼짐이어도 「확장과 연결이 끊겼습니다」로 안내하고 확장 받기로 이어 주지 않는다. 코드상 수집 전 정상 빈 상태도 「결과를 불러오지 못했습니다」로 시작한다. 제안: 「확장을 찾지 못함 + 받기」와 「아직 수집 전」을 분리(`src/components/watch/ResultsClient.tsx`).
 - 2. `/settings`(낮음): 같은 조건에서 AI 선택 칸이 새로고침만 안내한다. 제안: 설치 안내를 함께 표시(`src/components/settings/AiEngineCard.tsx`).
@@ -18,21 +24,21 @@
 - 검수 주의: 확장 응답을 기다리는 화면은 제한 시간(여기서는 7초)보다 길게 기다리거나 「불러오는 중」이 사라진 뒤 판정한다. iframe으로 확장 연동을 판정하지 않는다.
 - 처리: 1·2는 주인님 승인으로 고침(`docs/PLAN_20261123_EXTENSION_MISSING_NOTICE.md`), 다음 배포에 묶음. 3은 Master가 담당 배정.
 
-## 2026-11-22 [역할: realty] Claude(RealEstate) — 추이 그래프에 「앞부분만 읽은 회차」 표시 (**미배포 대기**, 지시 없음 → 자체 착수, Master `msg_8d369c5b97c8`)
+## 2026-11-22 [역할: realty] Claude(RealEstate) — 추이 그래프에 「앞부분만 읽은 회차」 표시 (**배포 완료 v1.36 2026-11-23**, 지시 없음 → 자체 착수, Master `msg_8d369c5b97c8`)
 - 근거: 아래 「v1.26 교체 후 수집 확인」 처리 대기 — 15페이지 상한(`maxPagesPerTarget`)에 닿아 앞부분만 읽은 회차가 추이 그래프에서 실제 하락처럼 보였다(302→280). 수집기는 `complete`를 돌려주고 결과 화면엔 경고가 있었지만, 통계 스냅샷·그래프·「지금 매물」 칸에는 표시가 없었다.
 - 고침: `extension/lib/stats.js` `summarizeTable` 다섯째 칸 `partialWatches` → 그 감시 화면 묶음에만 `partial: true`(옛 기록·끝까지 읽은 회차는 칸 없음 = 모양 그대로). `extension/background.js` 기록 저장 한 줄이 이번 회차 `perTarget` 중 `complete`가 아닌 화면 이름을 넘김. `src/components/watch/StatsDashboard.tsx` 그 회차 점을 속이 빈 노란 점으로, 머리 문구 「⚠ 앞부분만 읽은 회차」, 그래프 아래 안내 한 줄, 「지금 매물」 차이에 「일부 화면 앞부분만 읽어 참고만」.
 - 검수: 새 시험 `tests/statsPartial.test.mjs` 3, 기존 `keepResult` 8번 기대값만 다섯째 칸 허용으로(이번 회차 `perTarget`에서 오는지 그대로 검사), 전체 110/110, tsc 0. 수집 규칙·알림·서버·DB 변경 0. 실화면은 다음 상가 배포 뒤 상한에 닿는 넓은 화면 회차에서 확인(이 판은 새로 쌓이는 회차부터 표시, 옛 회차는 표시 없음).
 - 배포: 확장 코드가 바뀌므로 다음 상가 배포 때 manifest·ZIP·DB 버전을 함께 올린다. 같은 보완이 기준 프로그램 `realty-listing-alert` 통계에도 없음 — 후속 후보.
 
-## 2026-11-21 [역할: realty] Claude(RealEstate) — 카카오 연결 저장 실패 원문 비노출 (**미배포 대기**, Master `msg_1d2544655d4d`·`msg_b447ae5405df`, Mac `msg_86d444dec4c0` 로컬 후보 수락)
+## 2026-11-21 [역할: realty] Claude(RealEstate) — 카카오 연결 저장 실패 원문 비노출 (**배포 완료 v1.36 2026-11-23**, Master `msg_1d2544655d4d`·`msg_b447ae5405df`, Mac `msg_86d444dec4c0` 로컬 후보 수락)
 - `api/kakao/callback/route.ts`: 연결 계정 저장(`saveMemberAccount`)의 반환 오류·예외(reject/throw) 모두 고정 안내 「카카오 연결 정보를 저장하지 못했어요. 잠시 뒤 「카카오 연결하기」를 다시 눌러 주세요.」로 설정 화면 redirect — DB 오류 원문이 주소·화면에 나가지 않음. 저장 구간만 내부 try, 정상·동의 누락·권한·공급자(토큰) 오류 분기·쿠키 정리·순서 그대로. A1 `24962777b`, A2 `64f2c76da`.
 - 시험: `tests/kakaoCallbackSaveError.test.mjs`(구조) + `tests/kakaoCallbackGet.test.mjs`(모의 의존성으로 실제 GET 호출 7개 — 반환 오류·비동기 reject·동기 throw 원문 비노출, 쿠키 정리, 다른 분기 유지), 전체 94/94, tsc 0, build 0. 실제 카카오 계정·운영 미검증, 공급자 오류 문구 원문 전달은 별도 범위. 다음 배포 때 함께(단독 배포 없음).
 - 보완(2026-11-21, 주인님 「다음작업 진행해」 자체 착수): 외부 오류 문구도 고정 안내로 — 콜백 주소의 `error_description`(누구나 링크로 임의 문구를 넣어 설정 화면에 띄울 수 있던 반사 문구)은 쓰지 않고 `access_denied`·코드 없음 → 「카카오 동의가 취소됐어요.」, 그 밖 → 「카카오 연결이 끝나지 않았어요…」. 토큰 발급 실패는 카카오 `error_code`(KOE+숫자 3자리 형식만)별 안내(KOE006 리다이렉트 URI·KOE010 Client Secret·KOE101 REST 키·KOE320 코드 만료), 모르는 코드는 코드만 붙인 일반 안내. `tests/kakaoCallbackGet.test.mjs` 9개. 미배포 대기.
 
-## 2026-11-20 [역할: realty] Claude(RealEstate) — Next.js 보안 패치 16.4.2 → 16.4.6 (**미배포 대기**, 주인님 「진행해」)
+## 2026-11-20 [역할: realty] Claude(RealEstate) — Next.js 보안 패치 16.4.2 → 16.4.6 (**배포 완료 v1.36 2026-11-23**, 주인님 「진행해」)
 - `3c823239c`: `next`·`eslint-config-next` 16.4.6 고정, `package.json`·`package-lock.json`만. `npm audit --omit=dev` 0건(전: moderate 7개 공지 ≤16.4.4), tsc 0, 시험 84/84, `npm run build` 2회 모두 `SecurityFatalError` 없이 통과. 조사 `.ai/results/RE-NEXT-UPGRADE-READBACK-CC-REALTY-01.md`. 다음 배포 때 함께(이것만으로 따로 배포하지 않음).
 
-## 2026-11-19 [역할: realty] Claude(RealEstate) — 매뉴얼에 확장 새 버전 받기·「이전 회차」 설명 추가 (**미배포 대기**, 주인님 지시 「사용자 매뉴얼에도 관련 내용 정리해서 보시 쉽게 추가해놔」)
+## 2026-11-19 [역할: realty] Claude(RealEstate) — 매뉴얼에 확장 새 버전 받기·「이전 회차」 설명 추가 (**배포 완료 v1.36 2026-11-23**, 주인님 지시 「사용자 매뉴얼에도 관련 내용 정리해서 보시 쉽게 추가해놔」)
 - `src/app/(dashboard)/guide/page.tsx`: 「🔄 확장 새 버전 받기」 3단계 카드(받아 덮어쓰기 → chrome://extensions 새로고침 → 팝업 버전 확인) + 「⬇ 확장 vX.YY 받기」 버튼(최신 ZIP) + 💡 같은 폴더면 연결·설정·통계 그대로 안내, 자주 묻는 질문 2개(새 버전 아는 법, 「⏸ 이전 회차 결과」 뜻). 팝업에 새 버전 알림 기능은 없어 「팝업 버전 vs 왼쪽 메뉴 버전 비교」로 안내. tsc 0·시험 84/84·eslint 0. 다음 상가 배포 때 함께(문구만이라 단독 빌드 안 함).
 
 ## 2026-11-19 [역할: realty] Claude(RealEstate) — 일부만 읽은 회차에도 못 읽은 감시 화면의 이전 결과 보존 (**배포 완료 v1.35 2026-11-19**, 주인님 결정: 7일·막힘/오류도 보존·v1.35 묶음)
