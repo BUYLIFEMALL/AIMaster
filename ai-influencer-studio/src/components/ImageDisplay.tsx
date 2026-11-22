@@ -15,7 +15,8 @@ import {
   Radio,
 } from "lucide-react";
 import { loadHistoryImage } from "@/lib/historyImage";
-import type { GenerationResult, HistoryItem } from "@/types/influencer";
+import { imageSizeLabel, shotLabels } from "@/lib/shotInfo";
+import type { GenerationResult, HistoryItem, InfluencerConfig } from "@/types/influencer";
 import { InstagramPublishPanel } from "./InstagramPublishPanel";
 import { INSTA_POSTS_CHANGED, ScheduledSummary } from "./ScheduledSummary";
 import { InstaWeekPosts } from "@/components/weekChart/InstaWeekPosts";
@@ -23,6 +24,8 @@ import { RoutineSchedulePanel } from "./RoutineSchedulePanel";
 
 interface ImageDisplayProps {
   result: GenerationResult;
+  /** 생성 전 대기 화면에 보여 줄 지금 선택 */
+  config: InfluencerConfig;
   onRefineImage: (feedback: string) => void;
   onRegenerateCaption: (feedback: string) => void;
   isGeneratingCaption?: boolean;
@@ -38,6 +41,7 @@ interface ImageDisplayProps {
 
 export function ImageDisplay({
   result,
+  config,
   onRefineImage,
   onRegenerateCaption,
   isGeneratingCaption = false,
@@ -51,6 +55,10 @@ export function ImageDisplay({
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [captionFeedback, setCaptionFeedback] = useState("");
   const [imageFeedback, setImageFeedback] = useState("");
+  // 브라우저가 읽은 실제 화소 수 — 다른 사진의 값이 남지 않게 주소와 함께 둔다
+  const [loaded, setLoaded] = useState<{ src: string; size: string } | null>(null);
+  const shownSpecs = [loaded && loaded.src === result.imageUrl ? loaded.size : "", ...(result.shot ?? [])].filter(Boolean);
+  const pickedShot = shotLabels(config);
 
   const handleCopyCaption = (text: string, index: number) => {
     navigator.clipboard.writeText(text);
@@ -142,6 +150,7 @@ export function ImageDisplay({
               <div className="w-full max-h-[60vh] flex items-center justify-center relative">
                 <img
                   src={result.imageUrl}
+                  onLoad={(e) => setLoaded({ src: result.imageUrl!, size: imageSizeLabel(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight) })}
                   alt="AI 인플루언서 생성 화보"
                   className="max-h-[60vh] w-auto object-contain mx-auto transition-transform duration-300 group-hover:scale-[1.01]"
                 />
@@ -149,13 +158,11 @@ export function ImageDisplay({
 
               {/* 하단 카메라 HUD & 다운로드 버튼 */}
               <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between z-10">
-                <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md border border-white/10 text-[10px] font-mono text-slate-300">
-                  <span>4K UHD</span>
-                  <span className="text-slate-600">|</span>
-                  <span>85mm F1.4</span>
-                  <span className="text-slate-600">|</span>
-                  <span>ISO 100</span>
-                </div>
+                {shownSpecs.length > 0 && (
+                  <div className="hidden sm:block min-w-0 truncate mr-2 px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md border border-white/10 text-[10px] font-mono text-slate-300">
+                    {shownSpecs.join(" | ")}
+                  </div>
+                )}
                 <button
                   onClick={handleDownload}
                   className="px-3.5 py-2 rounded-xl btn-3d btn-3d-rose text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-lg ml-auto"
@@ -347,7 +354,7 @@ export function ImageDisplay({
                 LIVE STUDIO REC 00:00:00
               </span>
               <span className="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[11px] font-mono font-bold">
-                4K UHD 60FPS
+                {config.quality || "1K"} · {config.aspectRatio || "9:16"}
               </span>
             </div>
 
@@ -374,10 +381,7 @@ export function ImageDisplay({
 
               {/* 뷰파인더 하단 카메라 메타 */}
               <div className="w-full flex items-center justify-between text-[9px] font-mono text-slate-500 border-t border-[#1c202e] pt-2">
-                <span>ISO 100</span>
-                <span>F1.4 85mm</span>
-                <span>1/250s</span>
-                <span>HDR 10-BIT</span>
+                <span className="truncate">{pickedShot.length ? pickedShot.join(" | ") : "카메라·필름 선택 전"}</span>
               </div>
             </div>
 
@@ -403,7 +407,7 @@ export function ImageDisplay({
                 💄 3. 룩북 & 씬 연출
               </span>
               <span className="px-2.5 py-1 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px] font-bold">
-                ✨ 4. 4K 화보 & 캡션
+                ✨ 4. 화보 & 캡션
               </span>
             </div>
           </div>

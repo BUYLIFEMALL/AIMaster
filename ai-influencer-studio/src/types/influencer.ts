@@ -60,6 +60,8 @@ export interface GenerationResult {
   captions: string[];
   loading: boolean;
   error: string | null;
+  /** 이 사진을 만들 때 고른 카메라·필름(2026-11-23). 지금 패널의 선택이 바뀌어도 사진의 표시는 그대로 */
+  shot?: string[];
   finalPrompt?: string;
   /** 캡션을 AI가 만들지 못해 기본 문구를 넣었거나 캡션을 만들지 못했을 때의 사유(2026-11-20, R2 3단계). 없으면 화면은 예전과 같다 */
   captionNotice?: string | null;

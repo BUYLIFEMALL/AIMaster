@@ -12,6 +12,7 @@ import { assetSaveNotice } from "@/lib/assets/saveNotice";
 import { CAPTION_REQUEST_FAILED, readCaptionResponse } from "@/lib/captionNotice";
 import { imageProviderOf, imageSizesOf, loadImageTier, saveImageTier, type ImageProvider } from "@/lib/imageModels";
 import { loadHistoryImage, originalForHistory } from "@/lib/historyImage";
+import { shotLabels } from "@/lib/shotInfo";
 import { readGenerateResponse } from "@/lib/assets/generateResponse";
 import { collectReferences, fitReferencesForSend, prepareLastResultForRefine, referenceErrorMessage } from "@/lib/referenceImage";
 import { AccountScope, AssetFlowSession, CLIENT_MESSAGES, SESSION_MESSAGES, bootstrapHistory, keepPhotosIfLocked, runViewGeneration, stripPhotoFields } from "@/lib/assets/clientFlow";
@@ -290,6 +291,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
     sessionRef.current?.clearResult();   // 화면이 히스토리 항목으로 바뀐다 — 메모리 사본을 놓는다(assetFlow가 아니면 세션이 없다)
     setResult({
       imageUrl: item.imageUrl,
+      shot: shotLabels(item.config),
       captions: item.captions,
       loading: false,
       error: null,
@@ -435,6 +437,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
       sessionRef.current?.clearResult();   // 기존 경로의 결과(data URL)로 바뀐다 — 앞 결과의 메모리 사본을 놓는다(assetFlow가 아니면 세션이 없다)
       setResult({
         imageUrl: generatedImageUrl,
+        shot: shotLabels(configToSubmit),
         captions: generatedCaptions,
         captionNotice,
         loading: false,
@@ -506,6 +509,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
 
     const assetNotice = done.assetSaved === null ? null : assetSaveNotice({ assetSaved: done.assetSaved });
     setResult({
+      shot: shotLabels(configToSubmit),
       imageUrl: done.imageUrl,
       captions: done.captions,
       captionNotice: flowCaptionNotice,
@@ -620,6 +624,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
         {/* 3. 우측 뷰어 & 캡션 스튜디오 */}
         <ImageDisplay
           result={result}
+          config={config}
           onRefineImage={(feedback) => handleGenerate(feedback)}
           onRegenerateCaption={handleRegenerateCaption}
           isGeneratingCaption={isGeneratingCaption}

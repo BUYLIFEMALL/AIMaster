@@ -374,7 +374,7 @@ export function ControlPanel({
         <span className="text-slate-600">➔</span>
         <div className="flex items-center gap-1.5 text-slate-400">
           <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#1c202e] text-slate-400 text-[9px] font-mono border border-[#282e42]">4</span>
-          <span>4K 화보</span>
+          <span>화보</span>
         </div>
       </div>
 
