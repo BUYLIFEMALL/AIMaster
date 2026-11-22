@@ -66,6 +66,8 @@
 
 모델·엔드포인트·호출 방식·이미지 받아오기의 기준은 **ai-image-studio `lib/providers/adapters/`**(루트 `CLAUDE.md` 「이미지 생성 레퍼런스 규칙」). 각 프로그램의 호출 코드는 아직 각자 구현이며, 2026-10-17에 44곳의 모델 값만 일괄 교체했다(`IMAGE_MODEL_AUDIT_20261017.md`). **프롬프트 내용·스타일은 공용화하지 않는다**(`IMAGE_PROMPT_RULES.md`).
 
+실사 인물 모델을 고를 때는 [실사 인물 이미지 모델 레퍼런스](HANDOFF_20261123_IMAGE_REALISM_MODELS.md)를 먼저 본다(2026-11-23 주인님 지시).
+
 | 묶음 | 프로그램 · 파일 | 상태 |
 |---|---|---|
 | 기준 | ai-image-studio · 호출 모듈 `lib/providers/geminiImage.ts`(+ `tests/geminiImage.test.mjs`) · 어댑터 `lib/providers/adapters/{gemini,openai,replicate,fal}.ts`·`registry.ts` | 🟢 기준(v1.13) — 호출·대기·이미지 받아오기 |

@@ -1,3 +1,9 @@
+## 2026-11-23 [역할: sns] Claude Code(윈도우) · 세션 claude-win-20261118-sns — 실사 인물 이미지 모델 레퍼런스(모든 CLI 참고) · 추천안 승인
+- 주인님 지시로 조사·원자료·재수집 도구·인수인계를 남겼다. **이미지 모델 작업은 [레퍼런스](HANDOFF_20261123_IMAGE_REALISM_MODELS.md)부터.** 모델표·지시문 규칙·기능 지도·카테고리 지도에 연결.
+- 주인님 「추천대로 진행」: GPT 첫 인물 경로, fal 3개 모델, 실사 지시문, 비교 시험 약 $3.5. 기본값 변경은 시험 뒤, 배포는 별도 승인.
+- 다음 첫 단계: `ai-influencer-studio/docs/PLAN_20261123_REALISM_MODELS.md` 「진행」 표에서 완료가 아닌 첫 줄.
+- 링크: https://ai-influencer.buylife.xyz
+
 ## 2026-11-22 [역할: sns] Claude Code(윈도우) · 세션 claude-win-20261118-sns — AI 인플루언서 외부 제작자 표기 제거(미배포) · R1 운영 미적용
 - 주인님 지시로 `ControlPanel.tsx` 푸터(외부 제작자 이름 + 외부 사이트 버튼) 삭제. tsc 0·시험 450/450, 화면은 배포 뒤 확인. v1.28 묶음과 함께 배포.
 - 담당께 넘김: `thumbnail-master`(입력 예시 글자)·`ai-slide-builder`(내부 이름) — 각 `docs/IMPROVEMENTS.md`. 분석 기록·출처 문서는 유지.
