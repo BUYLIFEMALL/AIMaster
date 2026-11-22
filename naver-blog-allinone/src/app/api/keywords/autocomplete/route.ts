@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { authorize } from "@/lib/apiAccess";
+
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 export async function GET(request: NextRequest) {
+  const gate = await authorize();
+  if (!gate.ok) return gate.response;
+
   const { searchParams } = new URL(request.url);
   const query = searchParams.get("query") || "";
   const source = searchParams.get("source") || "naver"; // "naver" | "google"
