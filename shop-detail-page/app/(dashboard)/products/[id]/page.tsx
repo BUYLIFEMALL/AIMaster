@@ -13,6 +13,7 @@ import { LAYOUT_PRESETS, toLayoutPreset } from "@/lib/layoutPresets";
 import { applySectionSequence } from "@/lib/sectionOrder";
 import { MarketRegisterPanel } from "@/components/products/MarketRegisterPanel";
 import { ShortsHandoffCard } from "@/components/products/ShortsHandoffCard";
+import { ProductVideos } from "@/components/products/ProductVideos";
 import { MARKETS, pickCoupangResult, pickElevenstResult, pickMarketResult, type MarketResult } from "@/lib/markets";
 
 export const dynamic = "force-dynamic";
@@ -252,6 +253,7 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
 
         {/* 상품 → AI 쇼츠 원스톱 넘기기 */}
         <ShortsHandoffCard product={product} />
+        <ProductVideos productId={product.id} userId={user.id} />
       </div>
 
     </div>

@@ -521,3 +521,9 @@ shop-detail-page는 AIMaster 저장소 안의 서브프로젝트다. 개발/유�
 
 ## 2026-11-20 (미배포 대기) — 쇼츠 넘기기 주소 이모지 경계 오류 수정 `9243d0edd` (Claud(ecommerce) `claude-win-sdp`, Master `msg_0b933c823983`)
 - `lib/shortsLink.ts` `clean()`이 길이 제한으로 이모지 가운데를 자르면 반쪽 글자가 남아 `encodeURIComponent`가 `URIError`로 멈추던 것(원스톱 조사 `dc52806a9` H8) — 자른 뒤 짝 없는 반쪽 글자를 뺀다. 길이 단위·제한(이름 100·장점 60·혜택 80)은 받는 쪽과 같고 그대로. 시험 3개 추가(수정 전 코드는 3개 모두 `URIError`로 실패 확인). **다음 배포 주의**: HEAD에는 미검수 상품 영상 코드가 있으므로 v1.48처럼 고정 사본으로 낼지 Master 결정.
+
+## 2026-11-22 (미배포·운영 DB 미적용) — 원스톱 쇼츠 받는 화면·붙이기·상품 화면 목록 (Claud(ecommerce) `claude-win-sdp` [역할: ecommerce-image], MOV-20261119-01-ECOM-RECEIVER-UI, 착수 보고 msg_b7fa12a47ff0)
+- 영상 담당 요청(msg_36860ece8069, `docs/IMPROVEMENTS.md` 끝) 1~3. 계약 `.ai/results/MOV-20261119-01-RECEIVER-CONTRACT-CC-MOVIE-01.md` A6.
+- `/products/video-inbox?item=<원스톱 항목>&video=<영상 번호>` 확인 카드(저장 0) → 「🛍 이 상품에 붙이기」 → `attachProductVideoAction`(권한 → 주소 검사 → 회원 세션으로 원스톱 행 재조회 → `saveProductVideo`) → 상품 화면 「🎬 붙인 쇼츠」(`ProductVideos`, 본인 행·예약 전 링크 숨김). 유튜브 조회·관리자 키 0, 내보내기·복사·마켓 등록에는 섞지 않음.
+- 시험 43개 중 실패 0(격리 DB 6개 건너뜀), tsc·eslint·로컬 build 통과. 버전 미상향.
+- **다음 배포 주의**: 운영 DB에 `supabase/migrations/20261120_product_videos.sql`이 적용돼야 붙이기가 저장된다(주인님 승인 필요). 적용 전에 배포해도 상품 화면은 그대로(목록은 빈 값으로 숨김). 받는 화면이 배포되면 영상 담당께 알려 원스톱 `PRODUCT_INBOX_ENABLED`를 켜고 시험 계정 왕복 검수.

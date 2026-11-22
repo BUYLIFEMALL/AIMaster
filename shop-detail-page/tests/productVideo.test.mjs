@@ -1,5 +1,5 @@
 // MOV-20261119-01 상품에 쇼츠 참조 저장 — 받는 쪽 검사·저장 순서 시험(A2). 실행: node --test tests/
-// 이번 범위는 표 SQL·서버 내부 저장 경계뿐이다. 영상이 들어오는 길(화면·공개 서버 동작)과 상품 화면 표시는 없다.
+// A2는 표 SQL·서버 내부 저장 경계였고, 2026-11-22 받는 화면·붙이기·상품 화면 목록을 붙였다(경계는 아래 「소스 경계」, 흐름은 productVideoInbox.test.mjs).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, access } from "node:fs/promises";
@@ -92,20 +92,25 @@ test("서버 순서 — 본인 상품이 아니면 저장을 시도하지 않고
   assert.equal(calls.length, 0, "검사에서 떨어지면 DB를 건드리지 않는다");
 });
 
-test("소스 경계 — 표 SQL과 서버 내부 저장 함수만 있다. 화면·공개 서버 동작·표시는 없고, 기존 화면과 내보내기는 그대로다", async () => {
+test("소스 경계 — 영상은 받는 화면·붙이기·상품 화면 목록에서만 다루고, 내보내기·복사·마켓·정리에는 섞이지 않는다", async () => {
   const read = (rel) => readFile(new URL(`../${rel}`, import.meta.url), "utf8");
   const missing = (rel) => assert.rejects(access(new URL(`../${rel}`, import.meta.url)), rel);
-  // 표를 읽거나 쓰는 화면·경로가 없다
-  for (const rel of ["app/(dashboard)/products/[id]/page.tsx", "app/(dashboard)/products/page.tsx", "app/api/products/[id]/export/route.ts", "app/api/products/[id]/export-html/route.ts", "app/api/products/[id]/export-zip/route.ts", "app/api/products/[id]/copy/route.ts", "app/api/cron/cleanup-generated/route.ts", "lib/ai/copyTonePrompt.ts", "lib/markets.ts"]) {
+  // 내보내기·복사·마켓 등록·정리에는 영상이 섞이지 않는다(계약 3-6)
+  for (const rel of ["app/(dashboard)/products/page.tsx", "app/api/products/[id]/export/route.ts", "app/api/products/[id]/export-html/route.ts", "app/api/products/[id]/export-zip/route.ts", "app/api/products/[id]/copy/route.ts", "app/api/cron/cleanup-generated/route.ts", "lib/ai/copyTonePrompt.ts", "lib/markets.ts"]) {
     assert.ok(!/shop_product_videos|productVideo/i.test(await read(rel)), `${rel} 에 영상 참조가 섞이지 않는다`);
   }
-  await missing("app/(dashboard)/products/video-inbox/page.tsx");
+  // 상품 화면은 목록 컴포넌트 한 줄만(표를 직접 읽지 않음)
+  const detail = await read("app/(dashboard)/products/[id]/page.tsx");
+  assert.ok(!/shop_product_videos/.test(detail));
+  assert.equal((detail.match(/<ProductVideos /g) ?? []).length, 1);
   await missing("components/products/VideoInbox.tsx");
-  await missing("components/products/ProductVideos.tsx");
-  await missing("lib/actions/productVideos.ts");
   assert.match(await read("components/products/ShortsHandoffCard.tsx"), /rel="noopener noreferrer"/, "보내는 링크는 그대로 둔다");
-  // 순수 모듈은 검사·저장 순서만 내보낸다(주소 만들기·공개 상태 표시 없음)
-  assert.deepEqual(Object.keys(productVideo).sort(), ["NOT_OWN_PRODUCT", "VIDEO_TITLE_MAX", "attachVideo", "checkVideoInput", "isUuid", "isVideoId"]);
+  // 순수 모듈이 내보내는 것
+  assert.deepEqual(Object.keys(productVideo).sort(), [
+    "DETAIL_PAGE_FROM", "INBOX_BAD_URL", "INBOX_CONFIRM_NOTE", "INBOX_NOT_DETAIL", "INBOX_NOT_FOUND", "INBOX_TITLE_TOO_LONG",
+    "NOT_OWN_PRODUCT", "PRODUCT_VIDEOS_NOTE", "VIDEO_TITLE_MAX", "attachVideo", "checkInboxQuery", "checkVideoInput",
+    "isUuid", "isVideoId", "kstLabel", "pickProjectVideo", "shortsUrl", "videoDisplay",
+  ]);
   // 저장 함수는 서버 내부 전용이다 — 공개 서버 동작이 아니고, 스스로 관리자 연결을 만들지 않는다
   const store = await read("lib/productVideoStore.ts");
   assert.match(store, /^import "server-only";/, "브라우저 묶음에 들어가면 빌드가 실패한다");
@@ -114,7 +119,7 @@ test("소스 경계 — 표 SQL과 서버 내부 저장 함수만 있다. 화면
   assert.match(store, /from\("shop_products"\)[^\n]*\.eq\("id", productId\)\.eq\("user_id", uid\)/);
   assert.match(store, /ignoreDuplicates: true/);
   assert.ok(!/createAdminClient|createServiceClient|createClient\(|SERVICE_ROLE|SECRET_KEY|process\.env/.test(store), "DB 연결을 스스로 만들지 않는다(부르는 쪽이 회원 세션 연결을 넘긴다)");
-  // 프로그램 안 어디에서도 아직 부르지 않는다
+  // 저장 함수를 부르는 곳은 붙이기 서버 동작 하나뿐이다(서버 내부 함수 파일을 불러오는 곳은 받는 화면·붙이기·목록)
   const { readdir } = await import("node:fs/promises");
   const callers = [];
   for (const dir of ["app", "components", "lib"]) {
@@ -122,10 +127,13 @@ test("소스 경계 — 표 SQL과 서버 내부 저장 함수만 있다. 화면
       if (!e.isFile() || !/.(ts|tsx|mjs|js)$/.test(e.name)) continue;
       const rel = `${e.parentPath ?? e.path}/${e.name}`.split("\\").join("/");
       const text = await readFile(rel, "utf8");
-      if (text.includes("saveProductVideo(") || text.includes("@/lib/productVideoStore")) callers.push(rel.slice(rel.lastIndexOf("/lib/") + 1));
+      if (text.includes("saveProductVideo(")) callers.push(["save", rel]);
+      if (text.includes("@/lib/productVideoStore")) callers.push(["import", rel]);
     }
   }
-  assert.deepEqual(callers, ["lib/productVideoStore.ts"], "저장 함수는 정의만 있고 부르는 곳이 없다");
+  const tail = (rel) => rel.replace(/^.*?\/(app|components|lib)\//, "$1/");
+  assert.deepEqual(callers.filter(([k]) => k === "save").map(([, r]) => tail(r)).sort(), ["lib/actions/productVideos.ts", "lib/productVideoStore.ts"], "저장은 붙이기 서버 동작에서만");
+  assert.deepEqual(callers.filter(([k]) => k === "import").map(([, r]) => tail(r)).sort(), ["app/(dashboard)/products/video-inbox/page.tsx", "components/products/ProductVideos.tsx", "lib/actions/productVideos.ts"]);
   const sql = await read("supabase/migrations/20261120_product_videos.sql");
   assert.equal((sql.match(/^create policy/gm) ?? []).length, 2, "정책은 읽기·넣기 두 개");
   assert.ok(!/for (update|delete|all)\b/i.test(sql) && !/update public\.programs/i.test(sql), "고치기·지우기 정책과 버전 갱신은 넣지 않는다");
