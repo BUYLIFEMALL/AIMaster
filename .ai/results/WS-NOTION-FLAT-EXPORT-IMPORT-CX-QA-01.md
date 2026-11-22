@@ -58,3 +58,11 @@ PASS · 고정 `prepareLargeZip`를 Node에서 직접 사용했다. 디스크의
 - **PASS · 같은 이름 두 파일의 안내 후보 보존.** 고정 `zipSpecs`·`resolveRel`을 발췌하고 ZIP 읽기·최종 블록 생성만 모의 처리했다. 작은 ZIP(실제 엔트리)·큰 ZIP(누락 목록) 모두 `Export/asset.bin` 3바이트를 `asset.bin`, 바깥의 `asset.bin` 9바이트를 `../asset.bin`으로 보존한다. 안쪽 문서의 `asset.bin` 링크는 3바이트 후보를 찾는다. 가짜 누락 경로로 한 층 분류가 바뀌지 않았고, 폴더 내 그림은 일반 경로에 남았다. 중첩 ZIP 안내 사유는 두 경로 모두 `nested_zip`.
 - **FAIL · 안쪽 문서에서 바깥 파일을 상대 링크하면 잘못 연결됨.** [import.ts:600](../../ai-work-workspace/src/litpage/server/api/modules/import.ts:600), [import.ts:745](../../ai-work-workspace/src/litpage/server/api/modules/import.ts:745). 위 합성 자료의 `Export/Parent … .md`에 `[바깥 파일](../asset.bin)`을 넣으면, `resolveRel('', '../asset.bin')`가 빈 경로에서 `..`을 지워 안쪽 `asset.bin`(3바이트)을 선택한다. 의도한 파일은 바깥 9바이트다. 같은 이름의 안쪽 파일이 없으면 링크 자리에 안내가 없고 바깥 파일은 별도 목록에만 남는다. 작은·큰 경로 양쪽에서 조회 후보를 독립 재현했다. 원본 경로 기준으로 상대 링크를 풀고 안내용 식별자를 매칭하는 회귀를 요청한다.
 - **NOT_RUN** · DB·운영·실앱·DOM 및 실제 ZIP 재처리. 기존 범위의 이전 근거를 재사용했다. `git show --check` 종료 0.
+
+## 5차 · `e7c42d11d`
+
+2026-11-23 KST · 요청 `msg_215cf01dc580`, 수락 `msg_10cffbc0b54c`. **누적 `d5a730a91`~`e7c42d11d` PASS (독립 검수 범위). 재현한 결함 기준 새 배포 차단 사항 없음.**
+
+- **PASS · 4차 반례.** 고정 커밋의 경로 함수를 발췌해 실행했다. 안쪽 `asset.bin`은 3바이트, 바깥 `../asset.bin`은 9바이트, `../Export/asset.bin`은 다시 3바이트를 찾았다. 바깥 파일만 있는 경우에도 9바이트를 찾았다.
+- **PASS · 경로·호환.** ZIP 원본 경로에서 계산한 독립 POSIX 기준과 14개 링크를 대조했다. 인코딩, 쿼리·앵커, 외부 주소, 중첩 상대 경로를 포함했다. 공통 폴더가 없는 한 층과 일반 ZIP은 기존 함수와 각각 같아 대조 28개 통과. 이미지, 하위 페이지, 일반 링크, 누락 안내, 최상위 링크 탐색의 5곳 연결을 정적으로 확인했다.
+- **NOT_RUN** · DB·DOM·실앱·운영 및 ZIP 재처리. 담당자 Windows 44/44·관련 397건·실제 ZIP 셀 비교는 독립 실행에 합산하지 않았다. `git show --check` 종료 0.
