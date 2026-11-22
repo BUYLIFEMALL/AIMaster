@@ -1,12 +1,18 @@
 # 개선사항 기록 — 상업용지·토지 실거래가 레이더 (`commercial-land-trade-alert`)
 
-## 2026-11-23 [역할: realty] Claude(RealEstate) — 맥미니 v1.35 시험에서 나온 결함 3건 (**미수정**)
+## 2026-11-23 [역할: realty] Claude(RealEstate) — v1.34 리뉴얼에서 빠진 표 스타일·글자색 (**높음, 운영에 있음, 미수정 — 주인님 확인 대기**)
+- 근거: `.ai/results/RE-COMMERCIAL-V135-NOTICE-FAKE-RESULTS-CC-REALTY-01.md`. 재현 `tests/manual/resultsFakeData.ego.mjs`.
+- 표 4개(수집 결과·감시 화면 비교·변동 기록·실거래 내역): `mx-table` 정의가 `910a83ed1`에서 빠져 칸 여백 0, 글자가 붙는다(`/trades` 실제 50줄 확인).
+- 글자색: `text-blue-700` 명암비 2.6(기준 4.5). `text-red-600`·`text-amber-700`도 밝은 테마용이다.
+- 수정안: `src/app/globals.css`에 `mx-table`(머리글은 어두운 테마 색)·`mx-chip-green` 복원 + ResultsClient·StatsDashboard·설정 화면 글자색을 밝은 단계로. 위 재현 스크립트로 확인.
+
+## 2026-11-23 [역할: realty] Claude(RealEstate) — 맥미니 v1.35 시험에서 나온 결함 3건 (**1·2 고침 `c82afffde` 미배포 대기 / 3 위젯 미수정**)
 - 근거: `.ai/results/RE-COMMERCIAL-V135-MAC-MENU-RESULTS-CX-QA-01.md`(`f86447068`), 윈도우 ego lite 10초 대기 재현.
 - 1. `/results`(보통): 확장이 응답하지 않으면 미설치·꺼짐이어도 「확장과 연결이 끊겼습니다」로 안내하고 확장 받기로 이어 주지 않는다. 코드상 수집 전 정상 빈 상태도 「결과를 불러오지 못했습니다」로 시작한다. 제안: 「확장을 찾지 못함 + 받기」와 「아직 수집 전」을 분리(`src/components/watch/ResultsClient.tsx`).
 - 2. `/settings`(낮음): 같은 조건에서 AI 선택 칸이 새로고침만 안내한다. 제안: 설치 안내를 함께 표시(`src/components/settings/AiEngineCard.tsx`).
 - 3. **저장공간 위젯 담당께**(보통, `public/storage-widget.js`): 390×844에서 ☰ 메뉴를 처음 펼치면 위젯(`left:12px; bottom:12px; z-index:2147483000`)이 로그아웃 버튼 왼쪽 약 95×27px의 클릭을 가로챈다. 끝까지 내리면 피할 수 있다. 공용 파일이라 여기서 고치지 않는다. 다른 프로그램 영향은 미확인.
 - 검수 주의: 확장 응답을 기다리는 화면은 제한 시간(여기서는 7초)보다 길게 기다리거나 「불러오는 중」이 사라진 뒤 판정한다. iframe으로 확장 연동을 판정하지 않는다.
-- 다음 첫 단계: 1·2는 문구 수정 플랜을 주인님께 확인받고 다음 배포에 묶음. 3은 Master가 담당 배정.
+- 처리: 1·2는 주인님 승인으로 고침(`docs/PLAN_20261123_EXTENSION_MISSING_NOTICE.md`), 다음 배포에 묶음. 3은 Master가 담당 배정.
 
 ## 2026-11-22 [역할: realty] Claude(RealEstate) — 추이 그래프에 「앞부분만 읽은 회차」 표시 (**미배포 대기**, 지시 없음 → 자체 착수, Master `msg_8d369c5b97c8`)
 - 근거: 아래 「v1.26 교체 후 수집 확인」 처리 대기 — 15페이지 상한(`maxPagesPerTarget`)에 닿아 앞부분만 읽은 회차가 추이 그래프에서 실제 하락처럼 보였다(302→280). 수집기는 `complete`를 돌려주고 결과 화면엔 경고가 있었지만, 통계 스냅샷·그래프·「지금 매물」 칸에는 표시가 없었다.
