@@ -4,8 +4,15 @@ import { createClient } from "@/lib/supabase/client";
 import { isAnimatedWebp } from "@/lib/gifHandoff";
 import { precheckCustomSectionUploadAction, precheckMemberUploadAction } from "@/lib/actions/images";
 
-// 판정 결과를 화면 안내 한 줄로(저장공간이 가득 차면 저장공간 보기 주소를 함께)
-function precheckMessage(pre: { error?: string; upgradeUrl?: string }): string | null {
+const PRECHECK_FAILED = "업로드 준비를 확인하지 못했습니다. 새로고침한 뒤 다시 시도해 주세요.";
+
+// 판정을 부르고 결과를 화면 안내 한 줄로(저장공간이 가득 차면 저장공간 보기 주소를 함께).
+// 서버 동작은 네트워크 오류면 거부되고 5xx·배포 교체·redirect면 값 없이 끝난다 — 둘 다 예외 대신 안내로 돌려준다.
+async function precheckMessage(
+  run: () => Promise<{ error?: string; upgradeUrl?: string } | undefined>,
+): Promise<string | null> {
+  const pre = await run().catch(() => undefined);
+  if (!pre) return PRECHECK_FAILED;
   if (!pre.error) return null;
   return pre.upgradeUrl ? `${pre.error} (저장공간 보기: ${pre.upgradeUrl})` : pre.error;
 }
@@ -43,7 +50,7 @@ export async function uploadImageDirect(file: File): Promise<UploadImageDirectRe
   }
 
   // 올리기 전 판정(권한·저장공간) — 막히면 파일을 올리지 않는다(ECOM-DETAIL-UPLOAD-QUOTA-REST)
-  const blocked = precheckMessage(await precheckMemberUploadAction(file.size));
+  const blocked = await precheckMessage(() => precheckMemberUploadAction(file.size));
   if (blocked) return { error: blocked };
 
   const ext = file.type.split("/")[1] ?? "jpg";
@@ -85,10 +92,8 @@ export async function uploadCustomSectionImage(
   }
 
   // 올리기 전 판정(권한·본인 상품·저장공간) — 막히면 파일을 올리지 않는다(ECOM-DETAIL-CUSTOM-IMAGE-QUOTA)
-  const pre = await precheckCustomSectionUploadAction(productId, file.size);
-  if (pre.error) {
-    return { error: pre.upgradeUrl ? `${pre.error} (저장공간 보기: ${pre.upgradeUrl})` : pre.error };
-  }
+  const blocked = await precheckMessage(() => precheckCustomSectionUploadAction(productId, file.size));
+  if (blocked) return { error: blocked };
 
   const ext = file.type.split("/")[1] ?? "jpg";
   // 2026-11-15: 움직이는 WebP는 이름 끝을 -anim.webp로 — 화면·ZIP이 주소만 보고 GIF처럼 원본을 지킨다(isAnimatedImageUrl)
@@ -134,7 +139,7 @@ export async function uploadSpecDocument(file: File): Promise<UploadImageDirectR
   }
 
   // 올리기 전 판정(권한·저장공간) — 막히면 파일을 올리지 않는다(ECOM-DETAIL-UPLOAD-QUOTA-REST)
-  const blocked = precheckMessage(await precheckMemberUploadAction(file.size));
+  const blocked = await precheckMessage(() => precheckMemberUploadAction(file.size));
   if (blocked) return { error: blocked };
 
   const path = `${user.id}/products/docs/${crypto.randomUUID()}.pdf`;
