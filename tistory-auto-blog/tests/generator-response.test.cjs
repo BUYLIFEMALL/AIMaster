@@ -18,6 +18,7 @@ function loadTs(file, requireMap = {}) {
 const headingDedupe = loadTs('utils/news/headingDedupe.ts');
 const lengthPlan = loadTs('utils/news/lengthPlan.ts');
 const narrativeStructure = loadTs('utils/news/narrativeStructure.ts');
+const sourceUrl = loadTs('utils/news/sourceUrl.ts');
 
 function loadGenerator(aiResponse) {
   const calls = { ai: 0, images: 0 };
@@ -34,6 +35,7 @@ function loadGenerator(aiResponse) {
     './headingDedupe': headingDedupe,
     './lengthPlan': lengthPlan,
     './narrativeStructure': narrativeStructure,
+    './sourceUrl': sourceUrl,
   });
   return { gen, calls };
 }

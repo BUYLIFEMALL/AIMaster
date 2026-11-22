@@ -32,6 +32,7 @@ import {
 import { ImageStorageNotice } from '@/blog/components/settings/ImageStorageNotice'
 import { getErrorMessage } from '@/utils/errorMessage'
 import { NARRATIVE_STRUCTURES, readNarrativeStructure, type NarrativeStructure } from '@/blog/utils/news/narrativeStructure'
+import { PASTE_MAX, PASTE_MIN } from '@/blog/utils/news/sourceUrl'
 
 interface CategoryOption {
   id: number
@@ -115,6 +116,8 @@ function AiFormPageInner() {
     return raw ? raw.split(',').map((k) => k.trim()).filter(Boolean) : []
   })
   const [referenceUrls, setReferenceUrls] = useState<string[]>(['', '', ''])
+  const [sourcePaste, setSourcePaste] = useState('') // BLK-F4: 원문 붙여넣기(선택)
+  const [sourcePasteLink, setSourcePasteLink] = useState('')
   // v1.87: 글감에서 넘어온 경우 출처(원본 주소·모은 날짜·만료일)를 보여 주고 생성 때 함께 저장한다(본인 글감만 — 화면은 RLS, 서버는 user_id로 다시 확인).
   const candidateId = isCandidateId(searchParams.get('candidate')) ? searchParams.get('candidate') : null
   const [postSource, setPostSource] = useState<PostSource | null>(null)
@@ -243,6 +246,11 @@ function AiFormPageInner() {
       alert('⚠️ 블로그 주제를 입력해주세요!\n(상단의 [추천 예시 주제] 칩 버튼을 클릭하시면 간편하게 선택하실 수 있습니다.)')
       return
     }
+    const pasteLength = sourcePaste.trim().length
+    if (pasteLength > 0 && (pasteLength < PASTE_MIN || pasteLength > PASTE_MAX)) {
+      alert(`붙여 넣은 원문은 ${PASTE_MIN}~${PASTE_MAX.toLocaleString('ko-KR')}자로 넣어 주세요. (지금 ${pasteLength.toLocaleString('ko-KR')}자)`)
+      return
+    }
 
     try {
       setLoading(true)
@@ -261,6 +269,8 @@ function AiFormPageInner() {
         target_word_count: targetWordCount,
         keywords,
         reference_urls: validUrls,
+        source_paste: sourcePaste.trim() || undefined,
+        source_paste_link: sourcePaste.trim() ? normalizeUrl(sourcePasteLink) || undefined : undefined,
         contentProvider,
         contentModel,
         imageModel,
@@ -290,6 +300,9 @@ function AiFormPageInner() {
         throw new Error(data.error || 'AI 포스팅 생성에 실패했습니다.')
       }
 
+      if (Array.isArray(data.sourceWarnings) && data.sourceWarnings.length) {
+        window.alert(`글은 만들었지만 일부 참고 자료를 읽지 못했습니다.\n\n${data.sourceWarnings.join('\n')}`)
+      }
       const createdId = data.data?.postId || data.postId
       if (createdId) {
         router.push(`${getBlogBasePath()}/posts/${createdId}`)
@@ -613,6 +626,37 @@ function AiFormPageInner() {
                   />
                 ))}
               </div>
+              <p className="text-xs text-slate-500">유튜브 영상 주소를 넣으면 본인 Gemini API 키로 영상 내용을 읽어 글의 근거로 씁니다(영상 1개당 Gemini 요금 별도). 다른 웹 주소는 지금처럼 참고 주소로만 전달됩니다.</p>
+            </div>
+            {/* BLK-F4: 원문 붙여넣기(선택) — 읽기 어려운 자료를 직접 근거로 넣는다 */}
+            <div className="space-y-2">
+              <div className="flex justify-between items-center text-xs font-bold text-slate-700">
+                <label htmlFor="source-paste">원문 붙여넣기 (선택)</label>
+                <span className="text-slate-400 font-normal">{sourcePaste.trim().length.toLocaleString('ko-KR')} / {PASTE_MAX.toLocaleString('ko-KR')}자</span>
+              </div>
+              <textarea
+                id="source-paste"
+                value={sourcePaste}
+                onChange={(e) => setSourcePaste(e.target.value)}
+                rows={5}
+                maxLength={PASTE_MAX}
+                placeholder="기사·자료·영상 자막처럼 글의 근거로 쓸 원문을 붙여 넣으세요(100자 이상). 비워 두면 쓰지 않습니다."
+                style={{ color: '#000000', backgroundColor: '#ffffff', border: '1.5px solid #cbd5e1' }}
+                className="w-full p-3.5 rounded-xl focus:outline-none focus:border-indigo-600 text-sm text-black placeholder-slate-400 shadow-sm"
+              />
+              {sourcePaste.trim() && (
+                <input
+                  type="text"
+                  value={sourcePasteLink}
+                  onChange={(e) => setSourcePasteLink(e.target.value)}
+                  onBlur={(e) => setSourcePasteLink(normalizeUrl(e.target.value))}
+                  inputMode="url"
+                  aria-label="붙여 넣은 원문의 출처 주소(선택)"
+                  placeholder="출처 주소(선택) https://..."
+                  style={{ color: '#000000', backgroundColor: '#ffffff', border: '1.5px solid #cbd5e1' }}
+                  className="w-full p-3 rounded-xl focus:outline-none focus:border-indigo-600 text-sm text-black placeholder-slate-400 shadow-sm"
+                />
+              )}
             </div>
           </div>
 
