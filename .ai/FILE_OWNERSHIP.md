@@ -791,3 +791,4 @@ B2B-SETTINGS-UNSAVED CC-B2B-BACK-01: mall-builder/src/app/s/[store]/admin/settin
 MOV-20261119-01-ECOM-RECEIVER-UI CC-ECOM-01: 자체 착수 msg_b7fa12a47ff0(영상 담당 msg_36860ece8069 1~3). shop-detail-page/ 새 app/(dashboard)/products/video-inbox/{page.tsx,AttachVideoButton.tsx}·새 lib/productVideoInbox.ts·새 lib/actions/productVideos.ts·새 components/products/ProductVideos.tsx·app/(dashboard)/products/[id]/page.tsx 한 줄·guide 한 칸·새 tests/productVideoInbox.test.mjs·docs/IMPROVEMENTS.md·PENDING_DEPLOYS. 운영 DB·빌드·배포·push 0. 2026-11-22 시작.
 MOV-20261119-01-ECOM-RECEIVER-UI CC-ECOM-01 해제: f132cc4c8 (12파일, 시험 43/실패0·tsc·eslint·build, lib/productVideoStore.ts 함께 수정, 미배포·운영 DB 미적용).
 MOV-20261119-01-ECOM-RECEIVER-RLS-TEST CC-ECOM-01: 자체 착수(위 보고). 새 shop-detail-page/tests/productVideoInboxRls.test.mjs 하나 + docs/IMPROVEMENTS.md 한 줄. 코드·운영 DB·빌드·배포·push 0. 2026-11-22 시작.
+MOV-20261119-01-ECOM-RECEIVER-RLS-TEST CC-ECOM-01 해제: 시험 6개 추가, PGLITE 지정 시 49/실패0. 코드·DB·배포 0.
