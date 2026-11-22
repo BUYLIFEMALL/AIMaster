@@ -26,6 +26,13 @@ vi.mock('../../src/litpage/web/lib/api.ts', () => {
   };
 });
 
+// 50MB 넘는 ZIP의 전처리만 모의(내용 검사는 importNotionFlat.test.ts) — 여기서는 화면이 빠진 파일 목록을 서버로 넘기는지만 본다
+const OMITTED = [{ name: 'big.xlsx', reason: 'too_large', size: 117 * 1024 * 1024 }];
+vi.mock('../../src/litpage/web/features/import/largeZipImport.ts', async (orig) => ({
+  ...(await orig<object>()),
+  prepareLargeZip: async () => ({ name: 'big.zip', url: '/files/z1/big.zip', skipped: OMITTED, omitted: OMITTED, images: 0 }),
+}));
+
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 // jsdom에는 matchMedia가 없다(테마 저장소가 불러올 때 쓴다)
 if (!window.matchMedia) (window as any).matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
@@ -42,7 +49,7 @@ const fetched = (params: any) => {
 };
 
 /** 패널을 그리고 파일 하나를 넣어 완료(또는 오류) 화면까지 기다린 뒤 화면 값을 읽는다 */
-async function importOneFile() {
+async function importOneFile(file: File = new File(['# 안녕하세요\n본문'], 'note.md', { type: 'text/markdown' })) {
   const { ImportPanel } = await import('../../src/litpage/web/features/import/ImportPanel.tsx');
   const { useSession } = await import('../../src/litpage/web/lib/store/session.ts');
   useSession.setState({ spaceId: 's1' } as any);
@@ -53,7 +60,7 @@ async function importOneFile() {
     root.render(createElement(ImportPanel, {}));
   });
   const input = host.querySelector('input[type=file]') as HTMLInputElement;
-  Object.defineProperty(input, 'files', { value: [new File(['# 안녕하세요\n본문'], 'note.md', { type: 'text/markdown' })], configurable: true });
+  Object.defineProperty(input, 'files', { value: [file], configurable: true });
   await act(async () => {
     input.dispatchEvent(new Event('change', { bubbles: true }));
   });
@@ -114,5 +121,12 @@ describe('가져오기 완료 화면: 응답 모양별 안내와 추가 조회',
     answer = (name, params) => (name === 'importFiles' ? imported({ partial: true, pending: [ptr('b1')], pendingOmitted: 7 }) : fetched(params));
     const seen = await importOneFile();
     expect(seen).toEqual({ done: true, title: '가져오기 완료', notice: NOTICE, importCalls: 1, fetchedIds: ['b1'] });
+  });
+
+  it('50MB 넘는 ZIP: 넣지 못한 파일 목록을 importFiles에 함께 보낸다', async () => {
+    answer = (name) => (name === 'importFiles' ? imported() : {});
+    const big = Object.defineProperty(new File(['z'], 'big.zip', { type: 'application/zip' }), 'size', { value: 60 * 1024 * 1024 });
+    await importOneFile(big);
+    expect(calls.find((c) => c.name === 'importFiles')!.params.files).toEqual([{ name: 'big.zip', url: '/files/z1/big.zip', job: undefined, omitted: OMITTED }]);
   });
 });
