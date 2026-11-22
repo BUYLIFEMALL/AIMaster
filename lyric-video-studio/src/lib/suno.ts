@@ -5,6 +5,7 @@ import { linesFromAlignedWords, type SunoWord, type TimedLine } from "@/lib/suno
 import { pickRemixLyricText } from "@/lib/remixLyrics";
 import { isMissingLyricsColumnError } from "@/lib/remixLyricsColumns";
 import { remixVariantView } from "@/lib/remixVariantView";
+import { withoutRemixInstructions } from "@/lib/remixInstructionLines";
 
 // v1.05 음악(SUNO) 자동화(music/, slug music-automation)에서 회원 본인이 만든 곡을 가져온다.
 // 공용 DB의 music_tracks·music_track_variants를 읽기만 하고(쓰기 없음), 모든 조회를 회원 user_id로 거른다.
@@ -128,7 +129,9 @@ export async function fetchSunoTimedLines(userId: string, variantId: string): Pr
   if (res.status === 401 || body?.code === 401) throw new UserError(400, "Suno API 키가 맞지 않습니다. 음악(SUNO) 자동화에서 본인 키를 다시 확인해 주세요.", { needSunoKey: true });
   if (res.status === 429 || body?.code === 429 || body?.code === 430) throw new UserError(429, "Suno 크레딧이 부족하거나 요청이 많습니다. 잠시 후 다시 시도해 주세요.");
   if (!res.ok || body?.code !== 200) throw new UserError(502, `Suno가 시간 가사를 주지 않았습니다${body?.msg ? `(${String(body.msg).slice(0, 80)})` : ""}. 가사 글로 넣고 싱크 화면에서 맞춰 주세요.`);
-  const lines = linesFromAlignedWords(body.data?.alignedWords ?? []);
+  const aligned = linesFromAlignedWords(body.data?.alignedWords ?? []);
+  const lines = v.remix ? withoutRemixInstructions(aligned) : aligned;
+  if (aligned.length && !lines.length) throw new UserError(422, "이 리믹스에는 가사 대신 제작용 영어 안내문이 들어가 있어 넣지 않았습니다(2026-11-23 이전에 만든 곡). 가사를 직접 넣거나 음악(SUNO) 자동화에서 리믹스를 다시 만들어 주세요.");
   if (!lines.length) throw new UserError(422, "Suno 시간 가사가 비어 있습니다. 가사 글로 넣고 싱크 화면에서 맞춰 주세요.");
   return lines;
 }

@@ -95,3 +95,16 @@ test("K3 suno.ts — fallback 조회도 소유자 조건 두 개 유지, 리믹�
   assert.match(src, /select\("task_id, mode, source_title, lyrics, instrumental, extend_hop_count"\)\s*\.eq\("id", rv\.remix_id\)\.eq\("user_id", userId\)/);
   assert.match(src, /if \(v\.remix\?\.timedBlockedReason\) throw new UserError\(400, v\.remix\.timedBlockedReason\);[^\n]*\n\s*const taskId/, "키 조회·호출보다 먼저 차단");
 });
+
+test("v1.19 리믹스 시간 가사 — 우리 지시문 줄만 빼고 실제 가사는 남김", async () => {
+  const { withoutRemixInstructions } = await import("../src/lib/remixInstructionLines.ts");
+  const solo = "Sing this song in 한국어, in the new style described above, keeping the same emotional theme and story as the original.";
+  const duet = `${solo} Alternate between male and female vocals across different sections (verses and chorus), like a duet.`;
+  const extend = "Continue this remix naturally into a new section that fits the same style and mood as before, written in 한국어.";
+  const line = (text: string) => ({ text });
+  assert.deepEqual(withoutRemixInstructions([solo, solo, duet, extend].map(line)), [], "지시문뿐이면 0줄");
+  assert.deepEqual(withoutRemixInstructions([line("가을바람 속으로"), line(extend), line("천천히 걸어가")]), [line("가을바람 속으로"), line("천천히 걸어가")]);
+  for (const text of ["Sing this song with me tonight", "Continue this dream", "Like a duet", "한국어로 불러요"]) {
+    assert.deepEqual(withoutRemixInstructions([line(text)]), [line(text)], text);
+  }
+});
