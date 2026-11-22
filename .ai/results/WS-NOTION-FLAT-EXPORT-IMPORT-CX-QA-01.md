@@ -50,3 +50,11 @@ PASS · 고정 `prepareLargeZip`를 Node에서 직접 사용했다. 디스크의
 - **PASS 3 · 날짜.** 고정 CSV 변환과 저장 인자 변환에서 시각의 `(GMT+9)`는 `time_zone: Asia/Seoul`을 전달했고, 명시 시간대 없는 시각에는 추가하지 않았다. 시각 없는 날짜의 명시 `(GMT+9)`는 원문 텍스트로 유지했다. 날짜 모양은 화면 포맷에 따른다는 명세 정정을 확인했다.
 - **P3 · 공통 폴더 제거 때 같은 이름 두 파일 중 한 건의 안내가 사라진다.** [import.ts:743](../../ai-work-workspace/src/litpage/server/api/modules/import.ts:743). `Export/` 아래 Notion 문서 2개·PDF와 `Export/asset.bin`(3바이트), 바깥의 `asset.bin`(9바이트)을 넣는다. 공통 폴더 제거 뒤 작은 ZIP은 `entries` Map, 큰 ZIP은 `omitted` Map에서 두 경로가 모두 `asset.bin`으로 합쳐진다. 양쪽에서 안내 후보 1건(9바이트)만 남는 것을 국소 실행으로 재현했다. 본문 링크 확인용 상대 경로와 누락 파일 식별용 원본 경로를 따로 유지하거나, 충돌 시 원본 경로별 두 안내를 남길 것을 제안한다.
 - 두 커밋 경계 앞뒤의 ZIP 재해시, 운영, DB·DOM·실앱은 실행하지 않았다. `git show --check` 종료 0. 제품 코드 미수정.
+
+## 4차 · `3682fd9fa`
+
+2026-11-23 KST · 요청 `msg_161ec066202a`, 수락 `msg_216ef308a799`. **누적 범위 `d5a730a91`~`3682fd9fa` FAIL (P3 링크의 파일 크기 오표기).** 3차의 안내 건수 충돌과 안쪽 링크 오표기는 수정 확인.
+
+- **PASS · 같은 이름 두 파일의 안내 후보 보존.** 고정 `zipSpecs`·`resolveRel`을 발췌하고 ZIP 읽기·최종 블록 생성만 모의 처리했다. 작은 ZIP(실제 엔트리)·큰 ZIP(누락 목록) 모두 `Export/asset.bin` 3바이트를 `asset.bin`, 바깥의 `asset.bin` 9바이트를 `../asset.bin`으로 보존한다. 안쪽 문서의 `asset.bin` 링크는 3바이트 후보를 찾는다. 가짜 누락 경로로 한 층 분류가 바뀌지 않았고, 폴더 내 그림은 일반 경로에 남았다. 중첩 ZIP 안내 사유는 두 경로 모두 `nested_zip`.
+- **FAIL · 안쪽 문서에서 바깥 파일을 상대 링크하면 잘못 연결됨.** [import.ts:600](../../ai-work-workspace/src/litpage/server/api/modules/import.ts:600), [import.ts:745](../../ai-work-workspace/src/litpage/server/api/modules/import.ts:745). 위 합성 자료의 `Export/Parent … .md`에 `[바깥 파일](../asset.bin)`을 넣으면, `resolveRel('', '../asset.bin')`가 빈 경로에서 `..`을 지워 안쪽 `asset.bin`(3바이트)을 선택한다. 의도한 파일은 바깥 9바이트다. 같은 이름의 안쪽 파일이 없으면 링크 자리에 안내가 없고 바깥 파일은 별도 목록에만 남는다. 작은·큰 경로 양쪽에서 조회 후보를 독립 재현했다. 원본 경로 기준으로 상대 링크를 풀고 안내용 식별자를 매칭하는 회귀를 요청한다.
+- **NOT_RUN** · DB·운영·실앱·DOM 및 실제 ZIP 재처리. 기존 범위의 이전 근거를 재사용했다. `git show --check` 종료 0.
