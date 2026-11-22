@@ -35,3 +35,10 @@
 - PostgREST GET: `programs`(slug·version·extension_*·badges), 시험 계정 `subscriptions`·`user_program_access`(만료일만)
 - `curl` 운영 ZIP 내려받기 → `unzip` → `diff -rq`(scratchpad)
 - ego lite 읽기 스크립트(scratchpad `ver-read.mjs`, `ver-read2.mjs`)
+
+## 후속 — 시험 계정 상가 이용기간 14일 연장(2026-11-22, 주인님 채팅 승인)
+- 주인님 선택: 「이용기간 14일 연장」(운영 DB 쓰기 승인, 관리자 테스트 기본 14일 규칙).
+- 대상: 운영 DB `esgxyikcnnvmlhygjkth` `user_program_access` 1줄(시험 계정 × `commercial-land-trade-alert`). 바꾼 칸은 `expires_at` 하나.
+- 바꾸기 전 2026-11-14 02:21 UTC → 바꾼 뒤 **2026-12-06 04:41 UTC**. 결제 주문·구독·다른 회원·다른 프로그램은 건드리지 않음. 바꾸기 전 줄은 저장소 밖 사본(scratchpad `access-extend/backup.json`)에 보관.
+- 확인: ego lite 시험 계정으로 `https://commercial-land-trade-alert.buylife.xyz/dashboard` → 결제 안내로 넘어가지 않고 대시보드(v1.35, 로그인 상태) 표시 → PASS. 작업 공간은 `finish({keep:[]})`로 닫음.
+- 이제 상가 실화면 검수(통계 앞부분만 읽음 표시 등 배포 뒤 항목)를 시험 계정으로 할 수 있다. 2026-12-06 이후 다시 막히면 같은 방법으로 연장 승인 필요.
