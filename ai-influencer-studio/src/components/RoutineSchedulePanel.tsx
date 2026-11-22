@@ -59,7 +59,7 @@ export function RoutineSchedulePanel({ history }: { history: HistoryItem[] }) {
         setBusy(`${label} — 사진 준비 중...`);
         const blob = await toFeedJpeg(h.imageUrl);
         setBusy(`${label} — 사진 올리는 중...`);
-        const up = await fetch("/api/instagram/upload", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ count: 1 }) });
+        const up = await fetch("/api/instagram/upload", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ count: 1, personaId: h.config.personaId }) });
         const upData = await up.json().catch(() => ({}));
         if (!up.ok) throw new Error(upData.error || "사진을 올릴 준비를 하지 못했습니다.");
         const u = (upData.uploads as { path: string; token: string }[])[0];

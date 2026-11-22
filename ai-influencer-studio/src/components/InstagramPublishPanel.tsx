@@ -10,13 +10,14 @@ import { historyObjectPath, loadHistoryImage } from "@/lib/historyImage";
 import type { HistoryItem } from "@/types/influencer";
 import { markCanceled, postTimeLabel, useScheduledPostCancel } from "@/lib/instagram/postsClient";
 import { INSTA_POSTS_CHANGED } from "./ScheduledSummary";
+import { sharedPersona } from "@/lib/personaGroups";
 
 // v1.14 인스타 자동 포스팅 1차(즉시 게시) — 기준: cardnews-studio InstagramPublishPanel(v1.18).
 // v1.15 2차(예약 게시·게시 기록) — 기준: cardnews-studio InstagramPublishPanel(v1.19~v1.24).
 // 인스타 연결은 INSTA 포스팅 자동화에서 한 번 한 값을 그대로 쓴다(공용 insta_accounts).
 
 interface Status { connected: boolean; username: string; expired: boolean; connectUrl: string }
-interface Photo { id: string; url: string; label: string; thumb?: string }
+interface Photo { id: string; url: string; label: string; thumb?: string; personaId?: string }
 interface PostRow {
   id: string;
   title: string;
@@ -79,7 +80,7 @@ export async function toFeedJpeg(url: string, shape: "feed" | "original" = "feed
   );
 }
 
-export function InstagramPublishPanel({ currentImage, caption, history, onOpenSettings }: { currentImage: string; caption: string; history: HistoryItem[]; onOpenSettings?: () => void }) {
+export function InstagramPublishPanel({ currentImage, caption, history, onOpenSettings, currentPersonaId }: { currentImage: string; caption: string; history: HistoryItem[]; onOpenSettings?: () => void; /** 지금 사진을 만든 페르소나 */ currentPersonaId?: string }) {
   const [status, setStatus] = useState<Status | null>(null);
   const [text, setText] = useState(caption);
   const [picked, setPicked] = useState<string[]>(["current"]);
@@ -119,8 +120,8 @@ export function InstagramPublishPanel({ currentImage, caption, history, onOpenSe
   useEffect(() => { setPicked(["current"]); setDone(null); setConfirmed(false); }, [currentImage]);
 
   const photos: Photo[] = [
-    { id: "current", url: currentImage, label: "지금 사진" },
-    ...history.filter((h) => h.imageUrl && h.imageUrl !== currentImage).map((h) => ({ id: h.id, url: h.imageUrl, thumb: h.thumbUrl, label: h.timestamp })),
+    { id: "current", url: currentImage, label: "지금 사진", personaId: currentPersonaId },
+    ...history.filter((h) => h.imageUrl && h.imageUrl !== currentImage).map((h) => ({ id: h.id, url: h.imageUrl, thumb: h.thumbUrl, label: h.timestamp, personaId: h.config?.personaId })),
   ];
   const chosen = picked.map((id) => photos.find((p) => p.id === id)).filter((p): p is Photo => !!p);
   const pending = posts.filter((p) => p.status === "scheduled");
@@ -134,7 +135,7 @@ export function InstagramPublishPanel({ currentImage, caption, history, onOpenSe
       const blobs = [];
       for (const p of chosen) blobs.push(await toFeedJpeg(p.url));
       setBusy("사진 올리는 중...");
-      const up = await fetch("/api/instagram/upload", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ count: blobs.length }) });
+      const up = await fetch("/api/instagram/upload", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ count: blobs.length, personaId: sharedPersona(chosen.map((p) => p.personaId)) }) });
       const upData = await up.json().catch(() => ({}));
       if (!up.ok) throw new Error(upData.error || "사진을 올릴 준비를 하지 못했습니다.");
       const uploads = upData.uploads as { path: string; token: string }[];

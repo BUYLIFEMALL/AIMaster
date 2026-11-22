@@ -350,6 +350,7 @@ export function ImageDisplay({
                   personaName: config.personaName ?? "", personaNote: config.personaNote ?? "", productName: config.isAdMode ? config.productName ?? "" : "",
                 }}
                 currentImage={result.imageUrl}
+                currentPersonaId={history.find((h) => h.id === result.historyId || h.imageUrl === result.imageUrl)?.config?.personaId}
                 caption={result.captions[selectedCaptionTab] || ""}
                 history={history.filter((h) => h.id !== result.historyId)}
                 onOpenSettings={onOpenSettings}

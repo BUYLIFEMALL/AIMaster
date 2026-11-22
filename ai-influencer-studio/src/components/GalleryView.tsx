@@ -7,6 +7,8 @@ import type { HistoryItem } from "@/types/influencer";
 import { captionSets, gallerySummary } from "@/lib/gallery";
 import { loadHistoryImage } from "@/lib/historyImage";
 import { shotLabels } from "@/lib/shotInfo";
+import { NO_PERSONA, inGroup, personaGroups, personaOfPost } from "@/lib/personaGroups";
+import { PersonaPosts, type GalleryPost } from "./PersonaPosts";
 
 type GalleryViewProps = {
   items: HistoryItem[];
@@ -17,13 +19,15 @@ type GalleryViewProps = {
   /** 서버에서 지워졌을 때만 true */
   onDelete: (id: string) => Promise<boolean>;
   onClearAll: () => Promise<boolean>;
+  /** 페르소나를 불러와 새 콘텐츠 만들기. 불러오지 못하면 false */
+  onUsePersona: (id: string) => Promise<boolean>;
 };
 
 const DANGER = "inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-200 disabled:opacity-40 cursor-pointer";
 const CAPTION_LABELS = ["감성/스토리", "위트/트렌디", "질문/소통"];
 const BUTTON = "inline-flex items-center justify-center gap-1.5 rounded-xl border border-if-border bg-if-raised px-3 py-2 text-xs font-bold text-if-text hover:border-pink-500/40 disabled:opacity-40 cursor-pointer disabled:cursor-default";
 
-export function GalleryView({ items, onRefresh, onContinue, onCreate, onDelete, onClearAll }: GalleryViewProps) {
+export function GalleryView({ items: allItems, onRefresh, onContinue, onCreate, onDelete, onClearAll, onUsePersona }: GalleryViewProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
@@ -34,6 +38,34 @@ export function GalleryView({ items, onRefresh, onContinue, onCreate, onDelete, 
   const mainRef = useRef<HTMLElement>(null);
   const listScroll = useRef(0);
   const retried = useRef(new Set<string>());
+  const [group, setGroup] = useState<string | null>(null);
+  const [library, setLibrary] = useState<{ id: string; name: string; kind: string }[]>([]);
+  const [posts, setPosts] = useState<GalleryPost[] | null>(null);
+  const [starting, setStarting] = useState(false);
+  const items = allItems.filter((i) => inGroup(i.config?.personaId, group));
+  const groups = personaGroups(allItems, posts ?? [], library);
+  const selected = groups.find((g) => g.id === group);
+
+  useEffect(() => {
+    let alive = true;
+    const get = (url: string) => fetch(url, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null);
+    void get("/api/library").then((d) => {
+      if (!alive) return;
+      if (d?.items) setLibrary(d.items);
+      else setMessage("페르소나 목록을 불러오지 못했습니다.");
+    });
+    void get("/api/instagram/posts").then((d) => { if (alive && d?.posts) setPosts(d.posts); });
+    return () => { alive = false; };
+  }, []);
+
+  const startWith = async (id: string) => {
+    setStarting(true);
+    setMessage("");
+    if (!(await onUsePersona(id))) {
+      setStarting(false);
+      setMessage("페르소나를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.");
+    }
+  };
 
   const refresh = async () => {
     if (!(await onRefresh())) setMessage("갤러리를 새로 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.");
@@ -119,7 +151,7 @@ export function GalleryView({ items, onRefresh, onContinue, onCreate, onDelete, 
             <p className="mt-1 text-[11px] text-if-muted break-keep">만든 사진과 캡션은 자동으로 저장됩니다. 최근 30장까지 보이며, 일반 회원은 30일이 지나면 지워집니다.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-          {!open && items.length > 0 && (
+          {!open && allItems.length > 0 && (
             <button type="button" onClick={() => setAsking("all")} className={DANGER}><Trash2 className="h-4 w-4" /> 전체 삭제</button>
           )}
           <button type="button" onClick={onCreate} className="rounded-xl btn-3d btn-3d-rose px-4 py-2 text-xs font-bold text-white cursor-pointer">← 화보 만들기로</button>
@@ -139,6 +171,29 @@ export function GalleryView({ items, onRefresh, onContinue, onCreate, onDelete, 
         )}
 
         {message && <p role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200 break-keep">{message}</p>}
+
+        {!open && groups.some((g) => g.id !== NO_PERSONA) && (
+          <div data-persona-filter className="space-y-2">
+            <div role="group" aria-label="페르소나별로 보기" className="flex flex-wrap gap-1.5">
+              {[{ id: null, name: "전체", photos: allItems.length, posts: posts?.length ?? 0 }, ...groups].map((g) => (
+                <button key={g.id ?? "all"} type="button" data-persona-group={g.id ?? "all"} aria-pressed={group === g.id} onClick={() => setGroup(g.id)}
+                  className={`max-w-full truncate rounded-full border px-3 py-1.5 text-[11px] font-bold cursor-pointer ${group === g.id ? "border-violet-400 bg-violet-500/20 text-violet-200" : "border-if-border bg-if-raised text-if-muted"}`}>
+                  {g.name} · 사진 {g.photos} · 게시 {g.posts}
+                </button>
+              ))}
+            </div>
+            {selected?.registered && (
+              <button type="button" data-persona-start disabled={starting} onClick={() => void startWith(selected.id)} className="w-full rounded-xl btn-3d btn-3d-rose px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50 cursor-pointer sm:w-auto">
+                {starting ? "불러오는 중..." : `${selected.name}(으)로 새 콘텐츠 만들기`}
+              </button>
+            )}
+            {group && <PersonaPosts posts={posts?.filter((p) => inGroup(personaOfPost(p.image_paths), group)) ?? null} />}
+          </div>
+        )}
+
+        {!open && !groups.some((g) => g.id !== NO_PERSONA) && allItems.length > 0 && (
+          <p data-persona-hint className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-3 text-[11px] text-violet-200 break-keep">「페르소나·소재」에 캐릭터를 등록하고 화보를 만들면, 여기서 캐릭터별 사진과 게시 기록을 모아 볼 수 있습니다.</p>
+        )}
 
         {open ? (
           <article data-gallery-detail className="mx-auto max-w-3xl space-y-3 pb-10">
@@ -201,7 +256,7 @@ export function GalleryView({ items, onRefresh, onContinue, onCreate, onDelete, 
           </article>
         ) : items.length === 0 ? (
           <p className="rounded-2xl border border-if-border bg-if-surface p-10 text-center text-xs text-if-muted">
-            {loading ? "갤러리를 불러오고 있어요..." : "아직 저장된 사진이 없습니다. 화보를 만들면 여기에 자동으로 쌓입니다."}
+            {loading ? "갤러리를 불러오고 있어요..." : group ? "이 묶음에는 저장된 사진이 없습니다." : "아직 저장된 사진이 없습니다. 화보를 만들면 여기에 자동으로 쌓입니다."}
           </p>
         ) : (
           <div data-gallery-grid className="grid grid-cols-2 gap-3 pb-10 sm:grid-cols-3 xl:grid-cols-4">

@@ -364,6 +364,13 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
     setConfigGuarded((prev) => applyItem(prev, item, image));
     setShowLibrary(false);
   };
+  const handleUsePersona = async (id: string): Promise<boolean> => {
+    const data = await fetch(`/api/library?id=${encodeURIComponent(id)}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null);
+    if (!alive() || !data?.item) return false;
+    handleApplyLibrary(data.item, data.image ?? null);
+    setShowGallery(false);
+    return true;
+  };
   const handleReleasePersona = () =>
     setConfigGuarded((prev) => ({ ...prev, personaId: undefined, personaName: undefined, personaNote: undefined, personImage: undefined }));
   // 갤러리에서 이어서 작업: 사진은 히스토리에 없으므로 페르소나에서 다시 붙인다
@@ -719,7 +726,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
 
       {showGuide && <GuideView onStart={() => setShowGuide(false)} />}
       {showLibrary && <LibraryView history={historyItems} activeId={config.personaId} onApply={handleApplyLibrary} onRelease={handleReleasePersona} persona={{ name: config.personaName, note: config.personaNote }} onOpenSettings={openSettings} />}
-      {showGallery && <GalleryView items={historyItems} onRefresh={refreshHistory} onContinue={handleSelectHistoryItem} onCreate={() => setShowGallery(false)} onDelete={handleDeleteHistoryItem} onClearAll={handleClearAllHistory} />}
+      {showGallery && <GalleryView items={historyItems} onRefresh={refreshHistory} onContinue={handleSelectHistoryItem} onCreate={() => setShowGallery(false)} onDelete={handleDeleteHistoryItem} onClearAll={handleClearAllHistory} onUsePersona={handleUsePersona} />}
       {showSettings && <SettingsView
         keys={keys}
         onSaveKey={handleSaveApiKey}
