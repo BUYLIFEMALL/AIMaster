@@ -1,5 +1,7 @@
 # 개선사항 기록 (shorts-onestop-studio)
 
+> **🔎 발견·미수정 (2026-11-23, 영상 담당 `claude-win-video`, MOV-20261119-01)**: 상세페이지에서 상품을 넘겨받은 뒤 「내 대본으로 만들기 → 장면 만들기」로 저장하면 `data.product`가 빠져 「상품 화면에 붙이기」가 보이지 않는다(`src/components/views/TopicView.tsx` `makeManual`이 `withProduct`를 부르지 않음, 코드·모의 실행으로 확인). 우회: 「AI로 만들기」 탭의 「🛍 지금 대본에 상품 사진·정보 넣기」 뒤 저장(AI 호출 0). 다음 첫 단계: 상품 구성일 때 `setScript(withProduct(s))` + 회귀 시험, 다음 배포 묶음.
+
 > **⏳ 미배포 대기 공용 사본 (2026-11-16, 영상 담당 `claude-win-video` MOV-20261116-05, `4936c5e72`)**: 공용 `browser-mp4-encoder`의 「파일로 바로 저장」(`encodeMp4ToFile`)에 그래픽 가속 멈춤 시 같은 파일로 기본 방식 1회 다시 쓰기(선택 `reopenStream`) 추가. 이 프로그램은 기준 파일이지만 `encodeMp4ToFile`을 부르지 않아 **동작 변화 없음**(기준 코드 반영만). 시험 `shorts-onestop-studio/tests/mp4FileFallback.test.ts` 7/7·tsc 통과, 실제 브라우저 미검수(음악 담당 독립 검증 예정). 다음 배포 때 함께(이것만으로 배포·버전 올리지 않음).
 
 > ✅ **v1.59 배포됨(2026-11-15, `a61100cdb`)** — 아래 Gemini 낱말 시각(B안)과 공용 사본 2개(`storage-quota-client`·`browser-mp4-encoder` 11-14 안정화)가 함께 나감, 운영 `icn1` 확인. Gemini 낱말 시각 운영 시험 **PASS(2026-11-19)** — 낱말 12/12·7.52초 안·쉼 구간 대조 0.3초 이내, 요청함 32673863 승인완료(상세 `docs/PLAN_20261111_WORD_TIMING_AFTER_WHISPER.md`). 다음 배포 대기: 공용 `browser-mp4-encoder` 멈춤 대비(`44db8e230`).
