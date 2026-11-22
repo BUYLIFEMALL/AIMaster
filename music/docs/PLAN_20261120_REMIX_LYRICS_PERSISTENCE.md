@@ -855,14 +855,14 @@ alter table public.music_track_remix_variants
 - [x] `app/api/cron/cleanup/route.ts` 리믹스 단계에 `{user}/remix/{remix}/` 폴더 지우기 추가(2026-11-22 구현, 미배포 — 6단계와 함께) — 토큰 경로 도입 뒤 늦은 처리·미확정 업로드가 남긴 파일 정리(「W4~W8 연결 없이 할 단위」 확인 결과)
 
 ### 6. 본 연결(music 빌드 1회 승인) — 「호출부 연결 범위 제출」 W3~W7
-- [ ] 웹훅 `app/api/webhooks/suno/route.ts` 리믹스 부분 → `handleRemixCallback`(콜백 작업 번호) + `mapCallbackResult().webhook`(항상 200)
-- [ ] 수동 `lib/actions/remix.ts` `syncRemixStatusAction` → 같은 핵심(null) + `mapCallbackResult().manual.state`(지금 카드 형식)
-- [ ] 주입 연결: `cas` = `makeRemixCas`(관리자/회원 클라이언트) · `poll` = `requestRemixRecordInfo`(회원 본인 Suno 키) · `persist` = `makeRemixPersist`(저장소·fetch) · `insert` = 변주 표 insert(응답 `{error,status}` 그대로) · `requestExtend` = `requestRemixExtend(buildExtendBody(buildRemixExtendInput(...)))` · `failMessage` = `translateSunoErrorMessage` · `newToken` = `crypto.randomUUID()`(TOKEN_PATTERN 충족) · `now`
-- [ ] 카드 `components/remix/RemixCard.tsx` → `remixDisplayState`(저장 확인 필요 표시, 실패 문구 가림)
-- [ ] 옛 `saveSunoRemixResult`·`maybeAutoExtendRemix` 대체, 곡 생성 경로(`music_tracks`)·공용 `suno.ts`·다른 표는 그대로
-- [ ] 연결 뒤 기존 시험 + W8 끝단 시험을 실제 주입 모양으로 한 번 더(모의)
-- [ ] 웹훅 실제 HTTP 조기 응답과 백그라운드 완료를 따로 검증(2026-11-20 Master `msg_05ba454c7ae9`, Mac `msg_b702cf9e8842`): 라우트가 저장 완료를 기다리지 않고 15초 안에 200 `{ok:true,…}`를 돌려주는지(응답 시점) / `waitUntil` 뒤의 저장·완료·불확실 표시가 끝까지 끝나는지(완료 시점)를 각각 단언 — W6 매핑의 웹훅 결과는 백그라운드 결과이므로 조기 응답 본문과 섞지 않음
-- [ ] 미확정 재알림은 실제 진입점(웹훅 라우트 함수·`syncRemixStatusAction`) 대역에서 조회·insert·연장·파일 복사 추가 호출 0을 다시 확인 — W8 끝단 시험은 핵심 함수 수준이라 진입점(요청 파싱·행 조회·권한·응답 변환)을 거친 결과로 한 번 더
+- [x] 웹훅 `app/api/webhooks/suno/route.ts` 리믹스 부분 → `handleRemixCallback`(콜백 작업 번호) + `mapCallbackResult().webhook`(항상 200)
+- [x] 수동 `lib/actions/remix.ts` `syncRemixStatusAction` → 같은 핵심(null) + `mapCallbackResult().manual.state`(지금 카드 형식)
+- [x] 주입 연결: `cas` = `makeRemixCas`(관리자/회원 클라이언트) · `poll` = `requestRemixRecordInfo`(회원 본인 Suno 키) · `persist` = `makeRemixPersist`(저장소·fetch) · `insert` = 변주 표 insert(응답 `{error,status}` 그대로) · `requestExtend` = `requestRemixExtend(buildExtendBody(buildRemixExtendInput(...)))` · `failMessage` = `translateSunoErrorMessage` · `newToken` = `crypto.randomUUID()`(TOKEN_PATTERN 충족) · `now`
+- [x] 카드 `components/remix/RemixCard.tsx` → `remixDisplayState`(저장 확인 필요 표시, 실패 문구 가림)
+- [x] 옛 `saveSunoRemixResult`·`maybeAutoExtendRemix` 대체, 곡 생성 경로(`music_tracks`)·공용 `suno.ts`·다른 표는 그대로
+- [x] 연결 뒤 기존 시험 + W8 끝단 시험을 실제 주입 모양으로 한 번 더(모의)
+- [x] 웹훅 실제 HTTP 조기 응답과 백그라운드 완료를 따로 검증(2026-11-20 Master `msg_05ba454c7ae9`, Mac `msg_b702cf9e8842`): 라우트가 저장 완료를 기다리지 않고 15초 안에 200 `{ok:true,…}`를 돌려주는지(응답 시점) / `waitUntil` 뒤의 저장·완료·불확실 표시가 끝까지 끝나는지(완료 시점)를 각각 단언 — W6 매핑의 웹훅 결과는 백그라운드 결과이므로 조기 응답 본문과 섞지 않음
+- [x] 미확정 재알림은 실제 진입점(웹훅 라우트 함수·`syncRemixStatusAction`) 대역에서 조회·insert·연장·파일 복사 추가 호출 0을 다시 확인 — W8 끝단 시험은 핵심 함수 수준이라 진입점(요청 파싱·행 조회·권한·응답 변환)을 거친 결과로 한 번 더
 
 ### 7. 가사 영상 릴리스(6 뒤, 빌드 1회 승인)
 - [ ] `lyric-video-studio` `18cf482cd`(+ 미배포 L5·U3 `8f1eae339`) — 리믹스 가사 원문 우선·미검증 안내
@@ -913,3 +913,12 @@ alter table public.music_track_remix_variants
 - `music/app/api/cron/cleanup/route.ts` 리믹스 단계: `user_id` 함께 조회 → 파일 지우기 + 기존 `removeFolders`로 폴더 지우기 → 행 삭제. 보관 열외(`retention_exempt`) 회원 제외는 그대로.
 - 시험 `music/tests/remixCleanup.test.mjs` 6개(새 저장 경로 `remixAssetPath`·기존 `remixSync` 경로가 모두 폴더 안인지 포함). music 409+20, tsc 0, eslint 0.
 - 배포: 미배포 대기 — 6단계 본 연결과 같은 배포로(빌드 승인은 그때).
+
+## 6단계 본 연결 — 구현(미배포) (2026-11-22, 자체 착수 Master msg_0a1a0a69fd77)
+- 새 `music/lib/remixEntry.ts`: `remixWebhookEntry`(행 찾기 → 상태·회원 키 확인 → 바로 `{ok:true}` 응답, 핵심은 `schedule`(운영 `waitUntil`) 뒤에서) · `remixManualEntry`(본인 행·키 → 핵심(콜백 번호 null) → `mapCallbackResult().manual.state` 지금 카드 형식) · `REMIX_CALLBACK_SELECT`·`toCallbackRemix`.
+- 새 `music/lib/remixCallbackWiring.ts`(server-only): `buildRemixCallbackDeps` — cas=`makeRemixCas`, poll=`requestRemixRecordInfo`(회원 키), persist=`makeRemixPersist`(upsert 끔), insert=변주 표 `{error,status}`, requestExtend=`requestRemixExtend(buildExtendBody(buildRemixExtendInput))`, failMessage=`translateSunoErrorMessage`, newToken=`crypto.randomUUID()`, now.
+- 웹훅 라우트·`syncRemixStatusAction`은 위 진입점을 부르는 얇은 껍데기로. 리믹스에는 옛 공용 잠금(`claimSyncLock`)·`saveSunoRemixResult`를 더 쓰지 않음(곡 경로·공용 `suno.ts`·다른 표는 그대로). `remixSync.ts`의 옛 함수는 요청 실패 처리(`markRemixFailed`)만 계속 쓰고 나머지는 남겨 둠(정리는 별도).
+- 카드 `RemixCard.tsx`: `remixDisplayState`로 이름표(「저장 확인 필요」)·안내 문구·실패 문구 가림·새로고침·보관 배지·연장 표시. 삭제 버튼은 보류대로 그대로.
+- 2번 결정: 연장 지시문은 지금 동작 그대로(`buildRemixExtendInput` 한 곳), 잠금 경합은 본 연결(잡기 잠금+CAS)로 해소.
+- 시험: `tests/remixEntry.test.mjs` 15(조기 응답 vs 백그라운드 완료 분리, 무시 경우 핵심 0, 실제 핵심+메모리 행으로 정상·미확정 재알림 즉시/5분/하루 추가 호출 0), `tests/server/remixCallbackWiring.test.mjs` 3(변주 표·회원 키·연장 본문 동일), `remixDisplayState` 카드 원문 대조를 연결 모양으로 갱신. music 424+23, tsc 0, eslint 0, 로컬 빌드 통과.
+- 배포: 5단계와 함께 music v1.61 — 빌드 1회 주인님 승인 대기. 배포 뒤 8단계 실측(유료, 별도 승인).

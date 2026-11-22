@@ -9,6 +9,7 @@ import { RetentionBadge } from "@/components/RetentionBadge";
 import { REMIX_MODE_OPTIONS } from "@/components/remix/RemixForm";
 import { TemporaryStorageNotice } from "@/components/StorageNotice";
 import { playlistRemixUrl } from "@/lib/remixShortcuts";
+import { remixDisplayState } from "@/lib/remixDisplayState";
 
 export interface RemixVariant {
   id: string;
@@ -37,6 +38,11 @@ function latestBatch(variants: RemixVariant[]): RemixVariant[] {
   const maxTime = Math.max(...variants.map((v) => new Date(v.created_at).getTime()));
   return variants.filter((v) => maxTime - new Date(v.created_at).getTime() < 2000);
 }
+
+const SAVE_UNKNOWN_BADGE = {
+  label: "저장 확인 필요",
+  className: "bg-amber-500/10 text-amber-300 border border-amber-500/30",
+};
 
 const STATUS_LABEL: Record<RemixStatus, { label: string; className: string }> = {
   generating: {
@@ -95,11 +101,13 @@ export function RemixCard({ remix }: { remix: RemixCardData }) {
     }
   }
 
-  const badge = STATUS_LABEL[remix.status];
+  // 표시 판정(2026-11-22 본 연결, lib/remixDisplayState.ts): 저장 결과를 확인하지 못한 리믹스는 「저장 확인 필요」, 실패 문구의 내부 표시는 가림
+  const display = remixDisplayState(remix);
+  const badge = display.kind === "save_unknown" ? SAVE_UNKNOWN_BADGE : STATUS_LABEL[remix.status];
   const visibleVariants = latestBatch(remix.music_track_remix_variants);
   const currentDuration = visibleVariants.reduce((max, v) => Math.max(max, v.duration_seconds ?? 0), 0);
   const target = remix.target_duration_seconds;
-  const isExtending = remix.status === "generating" && remix.extend_hop_count > 0;
+  const isExtending = display.isExtending;
 
   return (
     <>
@@ -113,7 +121,7 @@ export function RemixCard({ remix }: { remix: RemixCardData }) {
             </span>
           </p>
           <span className="flex items-center gap-1.5 shrink-0">
-            {remix.status !== "generating" && <RetentionBadge createdAt={remix.created_at} />}
+            {display.showRetention && <RetentionBadge createdAt={remix.created_at} />}
             <span className={`px-2.5 py-1 rounded-full text-xs font-bold shrink-0 ${badge.className}`}>
               {badge.label}
             </span>
@@ -143,13 +151,19 @@ export function RemixCard({ remix }: { remix: RemixCardData }) {
           )}
         </div>
 
-        {remix.status === "failed" && remix.error_message && (
+        {display.kind === "failed" && display.message && (
           <p className="mb-3 text-xs text-rose-300 bg-rose-950/40 border border-rose-500/30 rounded-xl px-3 py-2">
-            ⚠️ {remix.error_message}
+            ⚠️ {display.message}
           </p>
         )}
 
-        {remix.status === "generating" && (
+        {display.kind === "save_unknown" && display.message && (
+          <p className="mb-3 text-xs text-amber-200 bg-amber-950/30 border border-amber-500/30 rounded-xl px-3 py-2">
+            ℹ️ {display.message}
+          </p>
+        )}
+
+        {display.showRefresh && (
           <div className="mb-4">
             <button
               type="button"

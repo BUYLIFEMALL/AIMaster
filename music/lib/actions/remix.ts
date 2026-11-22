@@ -10,10 +10,10 @@ import {
   requestSunoRemixMode,
   toSunoVocalGender,
   DEFAULT_SUNO_MODEL,
-  checkSunoGenerationStatus,
 } from "@/lib/ai/suno";
-import { saveSunoRemixResult, markRemixFailed } from "@/lib/remixSync";
-import { claimSyncLock, releaseSyncLock } from "@/lib/syncLock";
+import { markRemixFailed } from "@/lib/remixSync";
+import { runRemixCallback } from "@/lib/remixCallbackWiring";
+import { REMIX_CALLBACK_SELECT, remixManualEntry } from "@/lib/remixEntry";
 import type { RemixMode, RemixStatus, VocalGender } from "@/types/database.types";
 import { signStorageUrl, SUNO_FETCH_TTL_SECONDS } from "@/lib/storageSign";
 
@@ -401,53 +401,17 @@ export interface SyncRemixStatusState {
 export async function syncRemixStatusAction(remixId: string): Promise<SyncRemixStatusState> {
   const user = await requireProgramAccess();
   const supabase = await createClient();
-
-  const { data: remix, error: remixError } = await supabase
-    .from("music_track_remixes")
-    .select(
-      "id, user_id, task_id, status, source_title, style_description, vocal_gender, suno_model, instrumental, target_duration_seconds, extend_hop_count, lang",
-    )
-    .eq("id", remixId)
-    .eq("user_id", user.id)
-    .single();
-  if (remixError || !remix) return { error: "리믹스를 찾을 수 없습니다." };
-  if (remix.status !== "generating") return { status: remix.status };
-  if (!remix.task_id) return { error: "이 리믹스는 아직 Suno에 생성 요청이 전달되지 않았습니다." };
-
-  const sunoKey = await resolveApiKey(supabase, user.id, "suno");
-  if (!sunoKey) return { error: "Suno API 키가 없습니다. 설정 페이지에서 본인 키를 등록해주세요." };
-
-  try {
-    const result = await checkSunoGenerationStatus(remix.task_id, sunoKey);
-
-    if (result.state === "processing") return { status: "generating" };
-    if (result.state === "failed") {
-      await markRemixFailed(supabase, remix, result.error);
-      revalidatePath("/remix");
-      return { status: "failed" };
-    }
-
-    // 웹훅이 같은 리믹스를 저장하는 중이면 겹쳐 저장하지 않는다(lib/syncLock.ts).
-    if (!(await claimSyncLock(supabase, "music_track_remixes", remix.id))) return { status: "generating" };
-    let saved: Awaited<ReturnType<typeof saveSunoRemixResult>>;
-    try {
-      saved = await saveSunoRemixResult(supabase, remix, result.tracks);
-    } catch (err) {
-      await releaseSyncLock(supabase, "music_track_remixes", remix.id);
-      throw err;
-    }
-    const { savedCount, stillExtending } = saved;
-    if (savedCount === 0) {
-      await markRemixFailed(supabase, remix, "Suno가 오디오 URL을 반환하지 않았습니다.");
-      revalidatePath("/remix");
-      return { status: "failed" };
-    }
-
-    revalidatePath("/remix");
-    return { status: stillExtending ? "generating" : "completed" };
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : "상태 확인 중 오류가 발생했습니다." };
-  }
+  // 2026-11-22 본 연결(리믹스 가사 보존 6단계): 웹훅과 같은 핵심 — 잡기 잠금·CAS 승격으로 웹훅과 겹쳐도 한 번만 저장(lib/remixEntry.ts).
+  return (await remixManualEntry(
+    {
+      findOwn: async (id) =>
+        ((await supabase.from("music_track_remixes").select(REMIX_CALLBACK_SELECT).eq("id", id).eq("user_id", user.id).maybeSingle()).data as Record<string, unknown> | null) ?? null,
+      getKey: () => resolveApiKey(supabase, user.id, "suno"),
+      run: (remix, key) => runRemixCallback(supabase, key, remix, null),
+      revalidate: () => revalidatePath("/remix"),
+    },
+    remixId,
+  )) as SyncRemixStatusState;
 }
 
 export interface DeleteRemixState {

@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { waitUntil } from "@vercel/functions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { saveSunoTrackResult, markTrackFailed } from "@/lib/trackSync";
-import { saveSunoRemixResult, markRemixFailed } from "@/lib/remixSync";
 import { checkSunoGenerationStatus, type SunoCallbackPayload, type SunoPollResult } from "@/lib/ai/suno";
 import { getUserApiKey } from "@/lib/apiKeys";
 import { waitForSettled } from "@/lib/sunoVerify";
 import { claimSyncLock, releaseSyncLock } from "@/lib/syncLock";
+import { runRemixCallback } from "@/lib/remixCallbackWiring";
+import { REMIX_CALLBACK_SELECT, remixWebhookEntry } from "@/lib/remixEntry";
 
 export const dynamic = "force-dynamic";
 // 응답은 바로 보내고 저장(커버 생성·파일 복사)은 waitUntil로 뒤에서 한다 — 그 뒤처리에 쓸 시간.
@@ -99,46 +100,21 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true });
   }
 
-  const { data: remix } = await admin
-    .from("music_track_remixes")
-    .select(
-      "id, user_id, task_id, status, source_title, style_description, vocal_gender, suno_model, instrumental, target_duration_seconds, extend_hop_count, lang",
-    )
-    .eq("task_id", taskId)
-    .maybeSingle();
-
-  if (!remix) {
-    // 우리 DB에 없는 taskId(다른 환경 콜백 등) — 크래시 없이 안전하게 무시한다.
-    return NextResponse.json({ ok: true, ignored: "unknown task_id" });
-  }
-  if (remix.status !== "generating") {
-    return NextResponse.json({ ok: true, ignored: "already processed" });
-  }
-  if (!(await claimSyncLock(admin, "music_track_remixes", remix.id))) {
-    return NextResponse.json({ ok: true, ignored: "already processing" });
-  }
-  waitUntil(
-    (async () => {
-      try {
-        const result = await verifiedResult(admin, remix.user_id, taskId);
-        if (!result || result.state === "processing") {
-          await releaseSyncLock(admin, "music_track_remixes", remix.id);
-        } else if (result.state === "failed") {
-          await markRemixFailed(admin, remix, result.error);
-        } else {
-          const { savedCount } = await saveSunoRemixResult(admin, remix, result.tracks);
-          if (savedCount === 0) {
-            await markRemixFailed(admin, remix, "Suno가 오디오 URL을 반환하지 않았습니다.");
-          }
-        }
-      } catch (err) {
-        console.error("Suno 리믹스 저장 실패:", err);
-        await releaseSyncLock(admin, "music_track_remixes", remix.id);
-      }
-    })(),
+  // 리믹스(2026-11-22 본 연결, 리믹스 가사 보존 6단계): 잡기 잠금·CAS 승격 핵심(lib/remixCallbackWiring.ts)으로 저장한다.
+  // 응답은 바로 200을 돌려주고(15초 재전송 방지), 잠금·회원 키 재조회·저장·연장은 waitUntil 뒤에서 핵심이 한다.
+  // 겹쳐 온 콜백은 핵심의 잡기 잠금이 하나만 통과시킨다(옛 공용 잠금 claimSyncLock은 리믹스에 쓰지 않음).
+  const reply = await remixWebhookEntry(
+    {
+      findByTask: async (id) =>
+        ((await admin.from("music_track_remixes").select(REMIX_CALLBACK_SELECT).eq("task_id", id).maybeSingle()).data as Record<string, unknown> | null) ?? null,
+      getKey: (userId) => getUserApiKey(admin, userId, "suno"),
+      run: (remix, key, callbackTaskId) => runRemixCallback(admin, key, remix, callbackTaskId),
+      schedule: (work) => waitUntil(work),
+      log: (level, message, detail) => (level === "error" ? console.error : console.warn)(`${message}: ${detail}`),
+    },
+    taskId,
   );
-
-  return NextResponse.json({ ok: true });
+  return NextResponse.json(reply);
 }
 
 /** 회원 본인 Suno 키로 결과를 다시 조회한다. 키가 없으면(지웠으면) null — 아무것도 바꾸지 않는다. */

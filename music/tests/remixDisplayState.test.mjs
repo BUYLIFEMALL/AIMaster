@@ -60,11 +60,13 @@ test("기존 호환 — 새 표시가 없는 옛 행은 지금 카드와 같은 
     assert.match(src, new RegExp(`${k}: \\{\\s*label: "${label.replace(/\./g, "\\.")}"`), `카드 이름표 ${k}`);
     assert.equal(DISPLAY_LABEL[k], label);
   }
-  // 카드: 생성 중일 때만 새로고침, 실패이고 error_message가 있을 때만 문구, 생성 중이 아닐 때만 보관 배지, 연장 = generating && hop>0
-  assert.match(src, /\{remix\.status === "generating" && \(\s*<div className="mb-4">\s*<button/);
-  assert.match(src, /\{remix\.status === "failed" && remix\.error_message && \(/);
-  assert.match(src, /\{remix\.status !== "generating" && <RetentionBadge/);
-  assert.match(src, /const isExtending = remix\.status === "generating" && remix\.extend_hop_count > 0;/);
+  // 2026-11-22 본 연결: 카드가 이 판정을 그대로 쓴다(새로고침·실패 문구·보관 배지·연장 표시). 옛 행이 지금과 같게 보이는지는 아래 표가 확인한다.
+  assert.match(src, /const display = remixDisplayState\(remix\);/);
+  assert.match(src, /\{display\.showRefresh && \(\s*<div className="mb-4">\s*<button/);
+  assert.match(src, /\{display\.kind === "failed" && display\.message && \(/);
+  assert.match(src, /\{display\.showRetention && <RetentionBadge/);
+  assert.match(src, /const isExtending = display\.isExtending;/);
+  assert.ok(!/\{remix\.error_message\}/.test(src), "카드는 error_message 원문을 직접 보이지 않음(내부 표시 노출 방지)");
   const legacy = [
     [row("generating"), { kind: "generating", showRefresh: true, message: null, showRetention: false, isExtending: false }],
     [row("generating", null, 2), { kind: "generating", showRefresh: true, message: null, showRetention: false, isExtending: true }],

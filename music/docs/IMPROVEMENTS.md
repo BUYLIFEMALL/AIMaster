@@ -119,3 +119,4 @@
 - **정정(2026-10-23, 같은 세션)**: 문제 아님. 막대는 목록 묶음(`space-y-3`) 맨 앞에 있어 `sticky`가 그 묶음 안에서만 움직인다. 휴대폰 폭에서는 위쪽 안내가 길어 목록이 1362px부터 시작하므로, 스크롤 0에서는 목록 시작점에 있는 것이 정상. 390px에서 스크롤 1000px → 막대 아래끝 681px(창 697px − 16px)로 화면 아래에 붙음 확인. `body { overflow-x: hidden }`을 꺼도 결과 같음 → 코드 변경 없음. 교훈: sticky 확인은 해당 구역까지 스크롤한 뒤 잰다.
 
 - **미배포 대기(2026-11-22, [역할: music])**: 30일 정리 리믹스 단계에 리믹스 폴더 `{user}/remix/{remix}/` 지우기 추가(`lib/remixCleanup.ts`·`app/api/cron/cleanup/route.ts`, 리믹스 가사 보존 5단계). 6단계 본 연결 배포 때 함께 내보내고 버전 +0.01.
+- **미배포 대기(2026-11-22, [역할: music])**: 리믹스 저장 본 연결(6단계) — 웹훅·수동 확인을 잡기 잠금·CAS 핵심으로, 카드 「저장 확인 필요」 표시(`lib/remixEntry.ts`·`lib/remixCallbackWiring.ts`·웹훅·`lib/actions/remix.ts`·`RemixCard.tsx`). 5단계와 함께 v1.61로.
