@@ -120,3 +120,4 @@
 
 - ~~미배포 대기~~ ✅ v1.61(2026-11-22)에 실림: 30일 정리 리믹스 단계에 리믹스 폴더 `{user}/remix/{remix}/` 지우기 추가(`lib/remixCleanup.ts`·`app/api/cron/cleanup/route.ts`, 리믹스 가사 보존 5단계). 6단계 본 연결 배포 때 함께 내보내고 버전 +0.01.
 - ~~미배포 대기~~ ✅ v1.61(2026-11-22)에 실림: 리믹스 저장 본 연결(6단계) — 웹훅·수동 확인을 잡기 잠금·CAS 핵심으로, 카드 「저장 확인 필요」 표시(`lib/remixEntry.ts`·`lib/remixCallbackWiring.ts`·웹훅·`lib/actions/remix.ts`·`RemixCard.tsx`). 5단계와 함께 v1.61로.
+- **미배포 대기(2026-11-23, [역할: music])**: `73e856a39` 가사 칸 판정 순수 부분을 `lib/remixLyricsColumns.ts`로 분리(동작 같음). 다음 music 배포 때 함께.

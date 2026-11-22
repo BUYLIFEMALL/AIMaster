@@ -3,7 +3,7 @@
 # AI 가사영상 자동화 (`lyric-video-studio`) — 에이전트 인수인계
 
 > 루트 `CLAUDE.md`·`AGENTS.md`를 먼저 읽는다. 대상: ① AIMaster 운영(DB ref `esgxyikcnnvmlhygjkth`).
-> 서비스: https://lyric-video-studio.buylife.xyz · Vercel 프로젝트 `lyric-video-studio`(팀 `buylife`) · 현재 **v1.14**
+> 서비스: https://lyric-video-studio.buylife.xyz · Vercel 프로젝트 `lyric-video-studio`(팀 `buylife`) · 현재 **v1.18**
 > 출발점: 외부 상용 앱 Lyricbi 1.9.0 분석([`docs/analysis-lyricbi-20261021/REPORT.md`](../docs/analysis-lyricbi-20261021/REPORT.md)) — **코드는 옮기지 않고** 기능·흐름만 참고해 새로 만들었다.
 
 ## 1. 사용 목적과 대상
@@ -100,3 +100,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - 내보낸 것: 공용 `browser-mp4-encoder` 사본 수정 `4936c5e72`(영상 담당 MOV-20261116-05) — 파일 저장 방식에서 그래픽 가속 인코더가 멈추면 이전 쓰기를 버리고 같은 파일 핸들에 새 쓰기를 열어 기본 방식으로 1번 다시 쓴다(`export.ts` `reopenStream`). 취소·멈춤 아닌 오류는 다시 시도하지 않음. 버전 커밋 `d65c40617`.
 - 검증: 시험 36·tsc·로컬 build, 독립 검증 MUS-20261116-06(격리 시험 페이지 A/B/D/E/F/G·작성자 시험 7/7). 배포 `lyric-video-studio-38f1zi7y1` Ready·DB v1.16. **운영 ego(시험 계정·6초 합성음)**: 메모리 MP4 180프레임·디코드 0 / 파일 저장 open1→close1 180프레임·디코드 0 / 파일 저장+가속 멈춤 흉내 open1→abort1→open2→close2, hardware→software, 11.4초, 180프레임·디코드 0(v1.15에서 실패하던 조건) / 저장 중 취소 abort1·0바이트.
 - 미검증: 실제 저장 위치 창·사용자 폴더(OPFS로 대체), 맥 실제 하드웨어, 30분 곡, 소리 인코더 멈춤.
+
+## 2026-11-23 v1.18 — 리믹스 가사 읽기·L5·U3 배포 (Claud(Music), 주인님 승인 빌드 1회)
+- 내보낸 것: `18cf482cd` 리믹스 가사(회원 원문 우선, Suno 미검증 가사 안내) · `8f1eae339` L5 재생 실패 안내·U3 휴대폰 안내 · `f8ea2e531` 사본을 `src/lib/remixLyricsColumns.ts`(기준 `music/lib/remixLyricsColumns.ts`)로 교체.
+- 검증: 시험 56·tsc·eslint·로컬 build. 배포 `lyric-video-studio-fz6mmfpdp` Ready·DB v1.18. 운영 ego(관리자): /source v1.18, 1594px 안내 숨김·390px 안내 표시·가로 넘침 없음. 비로그인 /source 307·/api/suno/tracks 401.
+- 미검증: 새 칸에 가사가 든 실제 리믹스 가져오기(8단계 실측), L5 재생 차단 상황 실물.
+- 주의: 로컬 build 첫 회가 Next.js 16.4.1 보안 권고로 멈추는 일이 2번 있었음(다시 돌리면 통과). 업그레이드는 하지 않음 — 별도 작업·승인 필요.

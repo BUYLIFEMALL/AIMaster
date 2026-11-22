@@ -865,7 +865,7 @@ alter table public.music_track_remix_variants
 - [x] 미확정 재알림은 실제 진입점(웹훅 라우트 함수·`syncRemixStatusAction`) 대역에서 조회·insert·연장·파일 복사 추가 호출 0을 다시 확인 — W8 끝단 시험은 핵심 함수 수준이라 진입점(요청 파싱·행 조회·권한·응답 변환)을 거친 결과로 한 번 더
 
 ### 7. 가사 영상 릴리스(6 뒤, 빌드 1회 승인)
-- [ ] `lyric-video-studio` `18cf482cd`(+ 미배포 L5·U3 `8f1eae339`) — 리믹스 가사 원문 우선·미검증 안내
+- [x] (2026-11-23 v1.18) `lyric-video-studio` `18cf482cd`(+ 미배포 L5·U3 `8f1eae339`) — 리믹스 가사 원문 우선·미검증 안내
 
 ### 8. 배포 후 실측(유료 승인)
 - [ ] 시험 계정 리믹스 1회(보컬 추가): 웹훅 저장·가사 3칸·카드 표시·수동 새로고침·불확실 표시 없음 확인, 가사 영상 시간 가사 확인
@@ -922,3 +922,8 @@ alter table public.music_track_remix_variants
 - 2번 결정: 연장 지시문은 지금 동작 그대로(`buildRemixExtendInput` 한 곳), 잠금 경합은 본 연결(잡기 잠금+CAS)로 해소.
 - 시험: `tests/remixEntry.test.mjs` 15(조기 응답 vs 백그라운드 완료 분리, 무시 경우 핵심 0, 실제 핵심+메모리 행으로 정상·미확정 재알림 즉시/5분/하루 추가 호출 0), `tests/server/remixCallbackWiring.test.mjs` 3(변주 표·회원 키·연장 본문 동일), `remixDisplayState` 카드 원문 대조를 연결 모양으로 갱신. music 424+23, tsc 0, eslint 0, 로컬 빌드 통과.
 - 배포: 5단계와 함께 music v1.61 — 빌드 1회 주인님 승인 대기. 배포 뒤 8단계 실측(유료, 별도 승인).
+
+## 7단계 가사 영상 — 배포 완료 / 8단계 실측 — 실행 전 (2026-11-23)
+- 7단계: `lyric-video-studio-fz6mmfpdp` Ready·DB v1.18, 운영 화면 1594px·390px 확인. 순수 부분 분리 `73e856a39`(music 동작 변화 없음 — 다음 music 배포 때 함께).
+- 8단계: 주인님 「둘다 진행해」(Suno 생성 1회). 실행 전 점검에서 표에 없던 비용 2개 발견 — 스타일 생성 OpenAI `gpt-4o-mini` 1회(`createRemixAction`이 Suno 전에 항상 호출), 가사 영상 `?remix=` 자동 시간 가사 조회 1회 → 실행 직전 재확인. 아직 유료 호출 0.
+- 방식: 스타일 커버는 가사를 비우면 우리 지시문이 가사 칸으로 가고(2번 결정) 목표 길이 때문에 연장이 붙을 수 있음. 매시업은 목표 길이가 없어 연장 0이고 지시문이 prompt로 감. 관리자 원곡 4개(138·148·164·177초) 파일 존재 확인.
