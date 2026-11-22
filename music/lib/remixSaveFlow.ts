@@ -7,10 +7,11 @@ import { promote, release, finish, failFromLock, extendFromInserting, type CasFn
 import { insertRemixVariantsWithFallback, type InsertFn } from "./remixVariantInsert";
 import { matchRemixLyricsByAudioId, type RemixLyricsContext } from "./remixLyrics";
 
-// 자동 연장 판단 — lib/remixSync.ts maybeAutoExtendRemix와 같은 값(시험이 두 파일 값을 대조한다)
+// 자동 연장 판단 — 횟수·허용 비율은 lib/remixSync.ts, 이어 붙일 지점은 lib/actions/tracks.ts와 같은 값(시험이 대조한다)
 export const MAX_AUTO_EXTEND_HOPS = 3;
 export const AUTO_EXTEND_TOLERANCE = 0.9;
-export const EXTEND_TAIL_MARGIN_SECONDS = 3;
+// v1.62: 3초 → 30초. 끝 3초 전(페이드아웃)에서 이으면 V6가 실패한다(2026-10-21 실제 호출, lib/actions/tracks.ts와 같은 규칙)
+export const EXTEND_TAIL_MARGIN_SECONDS = 30;
 
 export const NO_AUDIO_MESSAGE = "Suno가 오디오 URL을 반환하지 않았습니다.";
 export const SAVE_FAILED_MESSAGE = "곡을 저장하지 못했습니다.";
@@ -107,14 +108,16 @@ export interface RemixFlowResult {
   end: RemixEnd;
 }
 
-/** 행 만들기 전에 쓰는 순수 판단 — 가장 긴 곡이 목표 길이의 90% 미만이고 상한 전이면 그 곡 끝 3초 전부터 연장 */
+/** 행 만들기 전에 쓰는 순수 판단 — 가장 긴 곡이 목표 길이의 90% 미만이고 상한 전이면 그 곡 끝 30초 전(1분 이하면 절반)부터 연장 */
 export function autoExtendPlan(remix: Pick<RemixFlowRemix, "target_duration_seconds" | "extend_hop_count">, rows: { suno_audio_id: string | null; duration_seconds: number | null }[]): ExtendPlan | null {
   if (!remix.target_duration_seconds || !rows.length) return null;
   if (remix.extend_hop_count >= MAX_AUTO_EXTEND_HOPS) return null;
   const longest = rows.reduce((best, v) => ((v.duration_seconds ?? 0) > (best.duration_seconds ?? 0) ? v : best));
   if (!longest.suno_audio_id || !longest.duration_seconds) return null;
   if (longest.duration_seconds >= remix.target_duration_seconds * AUTO_EXTEND_TOLERANCE) return null;
-  return { audioId: longest.suno_audio_id, continueAt: Math.max(1, longest.duration_seconds - EXTEND_TAIL_MARGIN_SECONDS) };
+  const d = longest.duration_seconds;
+  const continueAt = d > EXTEND_TAIL_MARGIN_SECONDS * 2 ? Math.round(d - EXTEND_TAIL_MARGIN_SECONDS) : Math.max(1, Math.round(d / 2));
+  return { audioId: longest.suno_audio_id, continueAt };
 }
 
 const endOf = (r: StepResult, okEnd: RemixEnd, notAppliedEnd: RemixEnd): RemixEnd => (r === "ok" ? okEnd : r === "uncertain" ? "unknown" : notAppliedEnd);

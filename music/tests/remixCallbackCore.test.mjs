@@ -295,3 +295,23 @@ test("희소 배열 → 조회 불확실(빈칸은 map·every가 건너뛰어 �
   // 빈칸 없는 정상 배열은 그대로 ready
   assert.equal(normalizePoll({ state: "ready", tracks: [{ id: "A1", audio_url: OK }, { id: "A2", audio_url: OK }] }).state, "ready");
 });
+
+// v1.62 — 연장(hop 1 이상)만 실패하면 앞 단계에서 저장된 곡으로 완료
+for (const [hop, status, stage, step] of [[0, "failed", "provider_failed", "fail_from_lock"], [1, "completed", "extend_failed_kept", "complete_from_lock"], [3, "completed", "extend_failed_kept", "complete_from_lock"]]) {
+  test(`제공자 실패 hop ${hop} → ${status}`, async () => {
+    const { EXTEND_FAILED_KEPT_MESSAGE } = await import("../lib/remixSaveLock.ts");
+    const mem = row({ extend_hop_count: hop });
+    const { d, inserts, extendCalls } = deps(mem, { poll: { state: "failed", error: "Task failed" } });
+    const r = await handleRemixCallback(d, { ...REMIX, extend_hop_count: hop }, "T0");
+    assert.deepEqual([r.stage, names(r), mem.row.status], [stage, ["acquire:ok", step + ":ok"], status]);
+    assert.equal(mem.row.error_message, hop ? EXTEND_FAILED_KEPT_MESSAGE : "Task failed");
+    assert.deepEqual([inserts.length, extendCalls.length], [0, 0], "추가 저장·유료 요청 0");
+  });
+}
+
+test("연장 실패 완료 갱신이 불확실하면 실패로 덮지 않고 완료로도 단정하지 않음", async () => {
+  const mem = row({ extend_hop_count: 1 }, [undefined, "uncertain"]);
+  const { d } = deps(mem, { poll: { state: "failed", error: "Task failed" } });
+  const r = await handleRemixCallback(d, { ...REMIX, extend_hop_count: 1 }, "T0");
+  assert.deepEqual([names(r), mem.row.status], [["acquire:ok", "complete_from_lock:uncertain"], "generating"]);
+});

@@ -188,3 +188,12 @@ test("경계 — 구분자로 둘러싸인 알려진 이름·이름__:만 가림
     assert.equal(remixDisplayState(row("failed", em)).message, em, em);
   }
 });
+
+test("v1.62 연장만 실패해 완료 — 정해진 안내만 보이고 다른 완료 문구는 계속 숨김", async () => {
+  const { EXTEND_FAILED_KEPT_MESSAGE } = await import("../lib/remixSaveLock.ts");
+  const d = remixDisplayState(row("completed", EXTEND_FAILED_KEPT_MESSAGE, 1));
+  assert.deepEqual([d.kind, d.message, d.showRetention], ["completed", EXTEND_FAILED_KEPT_MESSAGE, true]);
+  assert.equal(remixDisplayState(row("completed", "다른 문구", 1)).message, null);
+  const src = readFileSync(new URL("../components/remix/RemixCard.tsx", import.meta.url), "utf8");
+  assert.ok(src.includes('display.kind === "completed") && display.message'), "카드가 완료 안내를 그림");
+});

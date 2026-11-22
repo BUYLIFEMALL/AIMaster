@@ -8,6 +8,9 @@ export const INSERTING_PREFIX = "__rins__:"; // insert를 보내기 직전 영�
 export const LEGACY_LOCK = "__syncing__"; // 기존 공용 잠금 값(배포 전환 중 남아 있을 수 있음)
 export const STALE_MS = 5 * 60 * 1000;
 
+/** v1.62: 연장만 실패해 앞 단계 곡으로 완료했을 때 error_message에 남기는 안내(카드는 이 문구만 완료 상태에서 보여 준다) */
+export const EXTEND_FAILED_KEPT_MESSAGE = "자동 연장에 실패해 먼저 저장된 곡으로 완료했습니다.";
+
 export const lockValue = (token: string) => `${LOCK_PREFIX}${token}`;
 export const insertingValue = (taskId: string, token: string) => `${INSERTING_PREFIX}${taskId}:${token}`;
 
@@ -80,6 +83,13 @@ export function finish(fn: CasFn, c: LockCtx, status: "completed" | "failed", me
  */
 export function failFromLock(fn: CasFn, c: LockCtx, message: string): Promise<StepResult> {
   return cas(fn, { error_message: message, status: "failed", updated_at: c.now().toISOString() }, { ...base(c), errorMessage: { eq: lockValue(c.token) } });
+}
+
+/**
+ * v1.62 연장만 실패: hop 1 이상의 작업이 실패했을 때(앞 단계 insert 성공 뒤에만 hop이 오른다), 내 잡기 잠금일 때만 안내와 함께 completed로.
+ */
+export function completeFromLock(fn: CasFn, c: LockCtx, note: string): Promise<StepResult> {
+  return cas(fn, { error_message: note, status: "completed", updated_at: c.now().toISOString() }, { ...base(c), errorMessage: { eq: lockValue(c.token) } });
 }
 
 /**

@@ -118,7 +118,7 @@ test("W3 연장 — 짧으면 유료 연장 1회 → 연장 넘기기(task_id �
   const r = await runRemixSaveFlow(d, { ...REMIX, target_duration_seconds: 200 }, ctx(), ITEMS);
   assert.deepEqual(names(r), ["promote:ok", "extend_handoff:ok"]);
   assert.deepEqual([r.extend, r.extendRequested, r.end], ["handed_off", 1, "extending"]);
-  assert.deepEqual(extendCalls, [{ audioId: "A1", continueAt: 117 }], "가장 긴 곡 끝 3초 전");
+  assert.deepEqual(extendCalls, [{ audioId: "A1", continueAt: 90 }], "가장 긴 곡 끝 30초 전");
   assert.deepEqual([mem.row.task_id, mem.row.extend_hop_count, mem.row.status, mem.row.error_message], ["T1", 1, "generating", null]);
 });
 
@@ -282,16 +282,22 @@ test("단계별 허용 쓰기 표 — 결과 7종 공용 계약(CALLER_OUTCOMES)
   }
 });
 
-test("자동 연장 판단 — remixSync.ts와 같은 상수·조건", () => {
+test("자동 연장 판단 — 횟수·비율은 remixSync.ts, 지점은 tracks.ts와 같게", () => {
   const src = readFileSync(new URL("../lib/remixSync.ts", import.meta.url), "utf8");
   assert.match(src, new RegExp(`MAX_AUTO_EXTEND_HOPS = ${MAX_AUTO_EXTEND_HOPS};`));
   assert.match(src, new RegExp(`AUTO_EXTEND_TOLERANCE = ${AUTO_EXTEND_TOLERANCE};`));
-  assert.match(src, new RegExp(`EXTEND_TAIL_MARGIN_SECONDS = ${EXTEND_TAIL_MARGIN_SECONDS};`));
+  // v1.62: 이어 붙일 지점은 실제 호출로 확인된 일반 곡 연장(lib/actions/tracks.ts)과 같게(옛 remixSync의 3초는 실패한 값)
+  const trackSrc = readFileSync(new URL("../lib/actions/tracks.ts", import.meta.url), "utf8");
+  assert.equal(EXTEND_TAIL_MARGIN_SECONDS, 30);
+  assert.ok(trackSrc.includes(`EXTEND_TAIL_MARGIN_SECONDS = ${EXTEND_TAIL_MARGIN_SECONDS};`));
+  for (const [dur, want] of [[181, 151], [61, 31], [60, 30], [45, 23], [1, 1]]) {
+    assert.equal(autoExtendPlan({ target_duration_seconds: 300, extend_hop_count: 0 }, [{ suno_audio_id: "A1", duration_seconds: dur }]).continueAt, want, `${dur}초`);
+  }
   const rows = [{ suno_audio_id: "A1", duration_seconds: 100 }, { suno_audio_id: "A2", duration_seconds: 90 }];
   assert.equal(autoExtendPlan({ target_duration_seconds: null, extend_hop_count: 0 }, rows), null);
   assert.equal(autoExtendPlan({ target_duration_seconds: 200, extend_hop_count: 3 }, rows), null, "상한");
   assert.equal(autoExtendPlan({ target_duration_seconds: 111, extend_hop_count: 0 }, rows), null, "90% 이상");
-  assert.deepEqual(autoExtendPlan({ target_duration_seconds: 112, extend_hop_count: 0 }, rows), { audioId: "A1", continueAt: 97 });
+  assert.deepEqual(autoExtendPlan({ target_duration_seconds: 112, extend_hop_count: 0 }, rows), { audioId: "A1", continueAt: 70 });
   assert.equal(autoExtendPlan({ target_duration_seconds: 200, extend_hop_count: 0 }, [{ suno_audio_id: null, duration_seconds: 100 }]), null, "번호 없는 곡은 연장 안 함");
   assert.deepEqual(autoExtendPlan({ target_duration_seconds: 200, extend_hop_count: 0 }, [{ suno_audio_id: "A1", duration_seconds: 2 }]), { audioId: "A1", continueAt: 1 });
 });

@@ -2,7 +2,7 @@
 // 순서: ⓪ 스냅샷(행 상태 generating·콜백 작업 번호 = 행 task_id·새 토큰 형식) → ① 잡기(새 토큰) → ② 상태 조회(주입, 형식 모름으로 받아 정규화)
 //       → 진행 중: 해제 / 제공자 실패: 승격 전 실패 표시 / 완료: 저장 흐름(runRemixSaveFlow) / 조회 예외·형식 이상: 해제(승격 전이라 안전).
 // 잡기가 안 되면(남의 잠금·영속 표시·신규 기존 잠금) 조회·쓰기 0 — 알려진 표시는 그대로 둔다.
-import { acquire, release, failFromLock, type CasFn, type LockCtx, type StepResult } from "./remixSaveLock";
+import { acquire, release, failFromLock, completeFromLock, EXTEND_FAILED_KEPT_MESSAGE, type CasFn, type LockCtx, type StepResult } from "./remixSaveLock";
 import { runRemixSaveFlow, TOKEN_PATTERN, type RemixFlowDeps, type RemixFlowItem, type RemixFlowRemix, type RemixFlowResult } from "./remixSaveFlow";
 
 export const PROVIDER_FAILED_FALLBACK = "Suno 생성에 실패했습니다.";
@@ -102,11 +102,12 @@ export type CallbackStage =
   | "acquire_uncertain"
   | "processing"
   | "provider_failed"
+  | "extend_failed_kept"
   | "poll_uncertain"
   | "saved_flow";
 
 export interface CallbackStep {
-  name: "acquire" | "release" | "fail_from_lock";
+  name: "acquire" | "release" | "fail_from_lock" | "complete_from_lock";
   result: StepResult;
 }
 
@@ -160,6 +161,11 @@ export async function handleRemixCallback(deps: CallbackDeps, remix: CallbackRem
     return out("poll_uncertain");
   }
   if (polled.state === "failed") {
+    // 연장 단계(hop 1 이상)만 실패 — 앞 단계 곡은 저장돼 있으므로 실패로 덮지 않고 그 곡으로 완료
+    if (remix.extend_hop_count > 0) {
+      await step("complete_from_lock", completeFromLock(deps.cas, c, EXTEND_FAILED_KEPT_MESSAGE));
+      return out("extend_failed_kept");
+    }
     const msg = deps.failMessage ? deps.failMessage(polled.error) : polled.error;
     await step("fail_from_lock", failFromLock(deps.cas, c, msg));
     return out("provider_failed");

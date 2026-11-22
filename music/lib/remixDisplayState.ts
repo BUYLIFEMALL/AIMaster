@@ -3,7 +3,7 @@
 // - 영속 표시 `__rins__:`(insert를 보냈거나 보냈을 수 있음)만 「저장 결과 미확정」 — 새로고침 버튼 대신 U2 문구(곡이 보이면 정상 저장).
 // - 잡기 잠금 `__rsync__:`·옛 공용 잠금 `__syncing__`·빈 값·그 밖 문구는 지금 카드와 같은 「생성 중」(새로고침 버튼, 문구 숨김) — 기존 호환.
 // - 실패 문구에 내부 표시(`__`로 시작)가 있으면 그 글자를 보이지 않고 일반 실패 문구로 바꾼다. 완료는 error_message를 보지 않는다(지금과 같음).
-import { INSERTING_PREFIX } from "./remixSaveLock";
+import { INSERTING_PREFIX, EXTEND_FAILED_KEPT_MESSAGE } from "./remixSaveLock";
 import { UNCERTAIN_SAVE_MESSAGE } from "./remixCallbackView";
 
 export type DisplayKind = "generating" | "save_unknown" | "failed" | "completed";
@@ -54,7 +54,9 @@ const isInternal = containsInternalMarker;
 export function remixDisplayState(row: RemixDisplayInput): RemixDisplay {
   const em = typeof row.error_message === "string" ? row.error_message : null;
   if (row.status === "completed") {
-    return { kind: "completed", label: DISPLAY_LABEL.completed, showRefresh: false, message: null, showRetention: true, isExtending: false };
+    // 완료에서는 정해진 안내 하나만 보인다(그 밖 error_message는 숨김)
+    const note = em === EXTEND_FAILED_KEPT_MESSAGE ? em : null;
+    return { kind: "completed", label: DISPLAY_LABEL.completed, showRefresh: false, message: note, showRetention: true, isExtending: false };
   }
   if (row.status === "failed") {
     // 지금 카드: error_message가 있을 때만 문구. 내부 표시가 섞여 있으면 일반 문구로 가림

@@ -77,6 +77,10 @@ export function mapCallbackResult(r: CallbackResult, snapshotStatus: string): { 
       // 실패 표시가 실제로 적용됐을 때만 failed — 안 됐거나 모르면 화면은 불확실(재확인 유도)
       return fail?.result === "ok" ? { manual: manual("failed"), webhook: { ok: true, result: "failed" } } : { manual: manual("uncertain"), webhook: { ok: true, result: "uncertain" } };
     }
+    case "extend_failed_kept": {
+      const done = r.steps.find((s) => s.name === "complete_from_lock");
+      return done?.result === "ok" ? { manual: manual("completed"), webhook: { ok: true, result: "saved" } } : { manual: manual("uncertain"), webhook: { ok: true, result: "uncertain" } };
+    }
     case "saved_flow": {
       const f = r.flow;
       if (!f) return { manual: manual("uncertain"), webhook: { ok: true, result: "uncertain" } };

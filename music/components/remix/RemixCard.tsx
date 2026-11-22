@@ -157,7 +157,7 @@ export function RemixCard({ remix }: { remix: RemixCardData }) {
           </p>
         )}
 
-        {display.kind === "save_unknown" && display.message && (
+        {(display.kind === "save_unknown" || display.kind === "completed") && display.message && (
           <p className="mb-3 text-xs text-amber-200 bg-amber-950/30 border border-amber-500/30 rounded-xl px-3 py-2">
             ℹ️ {display.message}
           </p>

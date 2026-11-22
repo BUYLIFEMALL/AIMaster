@@ -219,3 +219,9 @@ test("구분 — 공용 계약 CALLER_OUTCOMES의 저장 결과와 진행 입력
   assert.notDeepEqual(kinds.lockLost.state, kinds.processing.state);
   assert.notDeepEqual(kinds.lockLost.state, { error: UNCERTAIN_SAVE_MESSAGE }, "저장했을 수 있다는 문구도 아님(insert 0)");
 });
+
+test("v1.62 연장만 실패 — 갱신 적용이면 완료, 아니면 불확실", () => {
+  const view = (result) => mapCallbackResult({ stage: "extend_failed_kept", pollCalls: 1, steps: [{ name: "complete_from_lock", result }] }, "generating");
+  assert.deepEqual([view("ok").manual.state, view("ok").webhook.result], [{ status: "completed" }, "saved"]);
+  for (const r of ["lost", "rejected", "uncertain"]) assert.deepEqual([view(r).manual.kind, view(r).webhook.result], ["uncertain", "uncertain"], r);
+});
