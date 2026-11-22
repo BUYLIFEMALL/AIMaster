@@ -140,21 +140,6 @@ export function Sidebar({
           <span>{OVERVIEW_ITEM.label}</span>
         </button>
 
-        {/* 작업 갤러리 */}
-        <button
-          type="button"
-          onClick={() => {
-            setMobileOpen(false);
-            onOpenGallery?.();
-          }}
-          className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition-all text-left cursor-pointer ${
-            galleryActive ? "bg-rose-500/20 text-rose-200 border border-rose-500/40" : "text-slate-200 hover:bg-[#1c202e] hover:text-white"
-          }`}
-        >
-          <Images size={15} className="text-pink-400" />
-          <span>🖼️ 작업 갤러리</span>
-        </button>
-
         {/* 3. 번호가 붙은 핵심 작업 흐름: 원형 번호 배지와 세로 연결선 */}
         <div className="relative pt-1">
           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 mb-2">
@@ -206,6 +191,21 @@ export function Sidebar({
 
         {/* 4. 구분선 아래: 연동 및 유틸리티 */}
         <div className="border-t border-[#282e42] pt-2.5 space-y-1">
+          {/* 작업 갤러리 */}
+          <button
+            type="button"
+            onClick={() => {
+              setMobileOpen(false);
+              onOpenGallery?.();
+            }}
+            className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all text-left cursor-pointer ${
+              galleryActive ? "bg-rose-500/20 text-rose-200 border border-rose-500/40" : "text-slate-200 hover:bg-[#1c202e] hover:text-white"
+            }`}
+          >
+            <Images size={14} className="text-pink-400" />
+            <span>🖼️ 작업 갤러리</span>
+          </button>
+
           {/* API키등록·플랫폼연동 */}
           <button
             type="button"

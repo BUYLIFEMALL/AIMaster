@@ -61,9 +61,9 @@ test("연결: 좌측 메뉴·전용 화면·다시 만든 캡션 저장", () => 
   const side = read("components/Sidebar.tsx");
   assert.match(side, /🖼️ 작업 갤러리/);
   assert.equal(side.includes("작업 히스토리"), false);
-  // 대시보드 바로 아래, 1~5단계보다 위
-  assert.ok(side.indexOf("{OVERVIEW_ITEM.label}") < side.indexOf("🖼️ 작업 갤러리"));
-  assert.ok(side.indexOf("🖼️ 작업 갤러리") < side.indexOf("에디토리얼 작업 파이프라인"));
+  // 1~5단계 아래, API키등록보다 위
+  assert.ok(side.indexOf("FLOW_STEPS.map") < side.indexOf("🖼️ 작업 갤러리"));
+  assert.ok(side.indexOf("🖼️ 작업 갤러리") < side.indexOf("<span className=\"font-bold\">🔑"));
   const s = read("components/InfluencerStudio.tsx");
   assert.match(s, /<GalleryView/);
   const regen = s.slice(s.indexOf("const handleRegenerateCaption"), s.indexOf("return (", s.indexOf("const handleRegenerateCaption")));
