@@ -28,6 +28,8 @@ interface SidebarProps {
   onOpenHistory?: () => void;
   /** 화면 안 매뉴얼이 열려 있으면 true — 매뉴얼 메뉴를 선택 상태로, 단계 메뉴는 선택 해제로 보여 준다. */
   guideActive?: boolean;
+  /** 화면 안 API키등록·플랫폼연동이 열려 있으면 true */
+  settingsActive?: boolean;
 }
 
 // 공식 표준 작업 흐름 (docs/SIDEBAR_LAYOUT_STANDARD.md): 번호는 실제 사용 순서와 같다.
@@ -65,7 +67,7 @@ const FLOW_STEPS = [
     step: 5,
     id: "step-5-generate",
     label: "화보 & 캡션 생성",
-    description: "Gemini 3 Pro 화보 & 3종 캡션",
+    description: "고른 모델로 화보 & 3종 캡션",
     icon: Send,
   },
 ];
@@ -78,6 +80,7 @@ export function Sidebar({
   onOpenHelpModal,
   onOpenHistory,
   guideActive = false,
+  settingsActive = false,
 }: SidebarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -125,7 +128,7 @@ export function Sidebar({
           type="button"
           onClick={handleOverviewClick}
           className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition-all text-left cursor-pointer ${
-            activeStep === 0 && !guideActive
+            activeStep === 0 && !guideActive && !settingsActive
               ? "bg-rose-500/20 text-rose-200 border border-rose-500/40 shadow-xs"
               : "text-slate-400 hover:bg-[#1c202e] hover:text-slate-100"
           }`}
@@ -140,7 +143,7 @@ export function Sidebar({
             에디토리얼 작업 파이프라인
           </p>
           {FLOW_STEPS.map(({ step, id, label, description, icon: Icon }, index) => {
-            const active = activeStep === step && !guideActive;
+            const active = activeStep === step && !guideActive && !settingsActive;
             return (
               <div
                 key={id}
@@ -192,7 +195,9 @@ export function Sidebar({
               setMobileOpen(false);
               onOpenApiKeyModal?.();
             }}
-            className="w-full flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-[#1c202e] hover:text-white transition-all text-left cursor-pointer"
+            className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all text-left cursor-pointer ${
+              settingsActive ? "bg-rose-500/20 text-rose-200 border border-rose-500/40" : "text-slate-200 hover:bg-[#1c202e] hover:text-white"
+            }`}
           >
             <KeyRound size={14} className="text-emerald-400" />
             <span className="font-bold">🔑 API키등록·플랫폼연동</span>

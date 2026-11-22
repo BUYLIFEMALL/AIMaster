@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
+import { SECRET_INPUT } from "./secretInput";
 
-// ⏰ 예약 발행 설정(v1.15) — 「🔑 API키등록·플랫폼연동」 창 안. 실행 방식 선택 + cron-job.org API 키 한 줄(공용 연동, 다른 프로그램에서 넣었으면 그대로 「등록됨」).
+// ⏰ 예약 발행 설정(v1.15) — 「🔑 API키등록·플랫폼연동」 화면 안. 실행 방식 선택 + cron-job.org API 키 한 줄(공용 연동, 다른 프로그램에서 넣었으면 그대로 「등록됨」).
 // 기준: cardnews-studio SchedulerModePicker + 설정 화면 「⏰ 예약 발행」(v1.24). 주기 선택·켜기/끄기는 두지 않는다(지침 docs/SCHEDULER_POLICY.md §2).
 type Mode = "vercel" | "cronjob";
 type State = { mode: Mode; platformAvailable: boolean; maskedKey: string | null };
@@ -92,8 +93,8 @@ export function ScheduleSettings() {
           </div>
         )}
         <div className="flex gap-2">
-          <input type="password" value={keyInput} onChange={(e) => setKeyInput(e.target.value)} placeholder={hasKey ? "새 키로 바꾸기" : "cron-job.org 콘솔에서 만든 API 키"} aria-label="cron-job.org API 키"
-            className="min-w-0 flex-1 rounded-lg border border-if-border px-3 py-2 font-mono text-xs text-if-text focus:border-pink-500 focus:outline-hidden" />
+          <input {...SECRET_INPUT} name="aif-cronjob-key" value={keyInput} onChange={(e) => setKeyInput(e.target.value)} placeholder={hasKey ? "새 키로 바꾸기" : "cron-job.org 콘솔에서 만든 API 키"} aria-label="cron-job.org API 키"
+            className="min-w-0 flex-1 rounded-lg border border-if-border bg-if-raised px-3 py-2 font-mono text-xs text-if-text focus:border-pink-500 focus:outline-hidden" />
           <button type="button" disabled={busy || !keyInput.trim()} onClick={() => void saveKey()} className="shrink-0 rounded-lg bg-pink-500 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{busy ? "처리 중…" : "저장"}</button>
         </div>
       </div>

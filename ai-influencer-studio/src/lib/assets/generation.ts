@@ -65,7 +65,7 @@ const PRECHECK_ABORTED_MESSAGE = "요청이 중간에 끊겼습니다. 화면을
 const KEY_PROVIDER_MISMATCH_MESSAGE = "이미지 모델 선택을 확인하지 못해 생성하지 않았습니다. 화면을 새로고침한 뒤 다시 시도해 주세요.";
 
 export const NEED_KEY_MESSAGE = "Google Gemini API 키가 등록되어 있지 않습니다. 우측 상단 'API 키 설정'에서 본인 키를 등록해주세요.";
-/** Gemini가 아닌 플랫폼을 골랐는데 그 본인 키가 없을 때 — 화면이 그 플랫폼의 키 창을 연다 */
+/** Gemini가 아닌 플랫폼을 골랐는데 그 본인 키가 없을 때 — 화면이 그 플랫폼의 입력 칸으로 옮긴다 */
 export const needKeyMessage = (provider: ImageProvider) =>
   `${PROVIDER_NAME[provider]} API 키가 등록되어 있지 않습니다. 「API키등록·플랫폼연동」에서 본인 키를 등록하거나 다른 모델을 골라 주세요.`;
 const STORAGE_FULL_MESSAGE = "저장공간이 부족해 이미지를 생성하지 않았습니다. 저장공간을 정리하거나 용량을 늘린 뒤 다시 시도해 주세요.";

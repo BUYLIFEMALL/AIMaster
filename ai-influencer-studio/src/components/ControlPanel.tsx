@@ -45,15 +45,8 @@ import {
 import type { InfluencerConfig, TimelineScenario } from "@/types/influencer";
 import { IMAGE_READ_FAIL_MESSAGE, splitReadableImages } from "@/lib/imageFileCheck";
 import { fileToReferenceDataUrl } from "@/lib/referenceImage";
-import { IMAGE_MODELS, currentImageTier, imageSizesOf, type ImageProvider } from "@/lib/imageModels";
-import type { MaskedKeys } from "@/components/ApiKeyModal";
-
-const PROVIDER_HEADING: Record<ImageProvider, string> = {
-  gemini: "Google Gemini — 본인 Gemini 키",
-  openai: "OpenAI 직접 — 본인 OpenAI 키 · 사진 없이 첫 인물도 가능",
-  replicate: "Replicate — 본인 Replicate 키",
-  fal: "fal — 본인 fal 키",
-};
+import { IMAGE_MODELS, currentImageTier, imageSizesOf } from "@/lib/imageModels";
+import type { MaskedKeys } from "@/components/KeyInput";
 
 interface ControlPanelProps {
   config: InfluencerConfig;
@@ -66,7 +59,9 @@ interface ControlPanelProps {
   historyCount: number;
   hasApiKey: boolean;
   keys: MaskedKeys | null;
-  onOpenProviderKey: (provider: ImageProvider) => void;
+  /** 생성·기획 오류(팝업 대신 화면 안) */
+  error: string | null;
+  onError: (text: string | null) => void;
 }
 
 export function ControlPanel({
@@ -80,8 +75,10 @@ export function ControlPanel({
   historyCount,
   hasApiKey,
   keys,
-  onOpenProviderKey,
+  error,
+  onError,
 }: ControlPanelProps) {
+  const selectedModel = IMAGE_MODELS.find((m) => m.tier === currentImageTier(config.imageModel))!;
   // 일과 플래닝 상태
   const [routineInput, setRoutineInput] = useState("");
   const [fileError, setFileError] = useState<{ field: "product" | "reference"; text: string } | null>(null);
@@ -222,10 +219,10 @@ export function ControlPanel({
           applyScenario(data.scenarios[0], "day", planId);
         }
       } else {
-        alert(data.error || "일과 플래닝 실패");
+        onError(data.error || "일과 플래닝 실패");
       }
     } catch (err: any) {
-      alert("플래닝 요청 중 오류 발생: " + err.message);
+      onError("플래닝 요청 중 오류 발생: " + err.message);
     } finally {
       setIsPlanningRoutine(false);
     }
@@ -259,10 +256,10 @@ export function ControlPanel({
           applyScenario(data.scenarios[0], "event");
         }
       } else {
-        alert(data.error || "이벤트 변형 생성 실패");
+        onError(data.error || "이벤트 변형 생성 실패");
       }
     } catch (err: any) {
-      alert("이벤트 변형 요청 중 오류: " + err.message);
+      onError("이벤트 변형 요청 중 오류: " + err.message);
     } finally {
       setIsPlanningEvent(false);
     }
@@ -1089,57 +1086,28 @@ export function ControlPanel({
             })}
           </div>
 
-          {/* 이미지 모델 (2026-11-20, R3 1단계): 최고 품질(기본·지금까지 쓰던 모델) / 균형 / 가성비 + 2026-11-23 OpenAI 직접·Replicate·fal — 고른 플랫폼의 회원 본인 키 */}
-          <div className="space-y-1.5" role="radiogroup" aria-label="이미지 모델">
-            <p className="text-[11px] font-bold text-slate-300">🎨 이미지 모델</p>
-            {IMAGE_MODELS.map((m, i) => {
-              const isSelected = currentImageTier(config.imageModel) === m.tier;
-              const firstOfProvider = i === 0 || IMAGE_MODELS[i - 1].provider !== m.provider;
-              return (
-                <div key={m.tier}>
-                {firstOfProvider && (
-                  <div className="pt-1 pb-1 space-y-1">
-                    <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-bold text-slate-400">
-                      <span>{PROVIDER_HEADING[m.provider]}</span>
-                      {keys && (keys[m.provider] ? (
-                        <span className="text-emerald-400">키 등록됨</span>
-                      ) : (
-                        <button type="button" onClick={() => onOpenProviderKey(m.provider)} className="text-rose-300 underline cursor-pointer">키 넣기</button>
-                      ))}
-                    </div>
-                    {m.provider === "replicate" && (
-                      <p className="text-[10px] text-sky-300">💡 MAI 2.7과 Grok 2.0(참고 사진 여러 장)은 fal 키를 넣으면 아래 fal에서 사용할 수 있습니다.</p>
-                    )}
-                  </div>
-                )}
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  data-image-tier={m.tier}
-                  onClick={() => {
-                    // 그 모델이 받지 않는 화질이면 1K로 맞춘다(가성비는 1K만)
-                    const sizes = imageSizesOf(m.tier) as readonly string[];
-                    setConfig({ ...config, imageModel: m.tier, quality: sizes.includes(config.quality) ? config.quality : "1K" });
-                  }}
-                  className={`w-full text-left px-3 py-2 rounded-lg border transition-all cursor-pointer ${
-                    isSelected
-                      ? "bg-rose-500/15 border-rose-500/50 text-rose-200"
-                      : "bg-[#1c202e] border-[#282e42] text-slate-400 hover:text-slate-100 hover:border-slate-600"
-                  }`}
-                >
-                  <span className="block text-xs font-bold">{m.label}{m.tier === "top" ? " (기본)" : ""}</span>
-                  <span className="block text-[10px] text-slate-500">{m.note} · 결제 연결된 키 필요</span>
-                </button>
-                </div>
-              );
-            })}
+          {/* 이미지 모델: 고르기·키 등록은 「API키등록·플랫폼연동」 페이지(2026-11-23 주인님 지시) */}
+          <div className="flex items-center gap-2 rounded-lg border border-[#282e42] bg-[#1c202e] px-3 py-2" data-model-summary>
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] text-slate-400">🎨 이미지 모델</p>
+              <p className="truncate text-xs font-bold text-rose-200">{selectedModel.label}</p>
+              {keys && !keys[selectedModel.provider] && <p className="text-[10px] text-rose-300">이 플랫폼의 API 키가 필요합니다.</p>}
+            </div>
+            <button type="button" onClick={onOpenApiKeyModal} className="shrink-0 rounded-lg border border-rose-500/40 px-3 py-1.5 text-[11px] font-bold text-rose-200 hover:bg-rose-500/15 cursor-pointer">
+              변경
+            </button>
           </div>
         </div>
       </div>
 
       {/* 3. 하단 대형 생성 버튼 */}
       <div className="p-4 border-t border-[#282e42] bg-[#141721] shrink-0 space-y-2.5">
+        {error && (
+          <div role="alert" className="flex items-start gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-[11px] leading-relaxed text-rose-200">
+            <span className="flex-1 break-keep">{error}</span>
+            <button type="button" onClick={() => onError(null)} aria-label="안내 닫기" className="font-bold cursor-pointer">×</button>
+          </div>
+        )}
         <button
           onClick={onGenerate}
           disabled={isLoading}

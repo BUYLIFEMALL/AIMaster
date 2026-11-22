@@ -103,6 +103,11 @@ export function ImageDisplay({
     <main className="flex-1 bg-[#07080c] flex flex-col h-screen overflow-hidden">
       {/* 본문 콘텐츠 스크롤 영역 */}
       <div className="flex-1 overflow-y-auto p-4 lg:p-6 flex flex-col items-center justify-start">
+        {result.error && !result.loading && (
+          <p role="alert" className="w-full max-w-2xl mb-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs leading-relaxed text-rose-200 break-keep">
+            ⚠️ {result.error}
+          </p>
+        )}
         <ScheduledSummary />
         {/* 2026-10-22 최근 7일 게시 */}
         <InstaWeekPosts
