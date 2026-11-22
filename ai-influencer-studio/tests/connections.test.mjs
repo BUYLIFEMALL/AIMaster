@@ -11,7 +11,7 @@ const row = (platform, over = {}) => ({ platform, username: "me", granted_scopes
 const one = (rows, key, ig = IG) => buildConnections(rows, [], ig, NOW).find((c) => c.key === key);
 
 test("다섯 곳을 정한 순서로, 기록이 없으면 연결 안 됨", () => {
-  assert.deepEqual([...CONNECTION_PLATFORMS], ["instagram", "threads", "wordpress", "blogger", "youtube"]);
+  assert.deepEqual([...CONNECTION_PLATFORMS], ["threads", "instagram", "youtube", "wordpress", "blogger"]);
   for (const c of buildConnections([], [], IG, NOW)) assert.equal(c.state, "none", c.key);
 });
 
@@ -51,7 +51,7 @@ test("연결 주소는 카탈로그의 https만, 올리기 가능 표시는 인�
   const out = buildConnections([], [{ key: "threads", connect_program_url: "https://auto-threads-posting.buylife.xyz" }, { key: "blogger", connect_program_url: "javascript:alert(1)" }], IG, NOW);
   assert.equal(out.find((c) => c.key === "threads").connectUrl, "https://auto-threads-posting.buylife.xyz");
   assert.equal(out.find((c) => c.key === "blogger").connectUrl, null);
-  assert.deepEqual(out.filter((c) => c.canPost).map((c) => c.key), ["instagram", "threads", "youtube"]);
+  assert.deepEqual(out.filter((c) => c.canPost).map((c) => c.key), ["threads", "instagram", "youtube"]);
 });
 
 test("경로: 이용 권한 확인 뒤 본인 줄만", () => {

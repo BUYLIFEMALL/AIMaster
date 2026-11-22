@@ -1,7 +1,7 @@
 // 콘텐츠 올릴 플랫폼의 연결 상태 — 2026-11-23, CC-SNS-01, 플랜 docs/PLAN_20261123_PLATFORM_PUBLISH.md 1단계.
 // 연결은 각 전용 프로그램에서 한 번(공용 member_platform_accounts). 여기서는 토큰을 읽지 않고 상태만 판정한다.
 
-export const CONNECTION_PLATFORMS = ["instagram", "threads", "wordpress", "blogger", "youtube"] as const;
+export const CONNECTION_PLATFORMS = ["threads", "instagram", "youtube", "wordpress", "blogger"] as const;
 export type ConnectionKey = (typeof CONNECTION_PLATFORMS)[number];
 /** 토큰·extra를 뺀 칸만 */
 export const CONNECTION_COLUMNS = "platform, username, granted_scopes, token_expires_at, needs_reconnect";

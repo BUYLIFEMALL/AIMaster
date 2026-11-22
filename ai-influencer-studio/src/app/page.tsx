@@ -1,6 +1,8 @@
 import { requireProgramAccess } from "@/lib/access";
 import { InfluencerStudio } from "@/components/InfluencerStudio";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { startWithOwnCron } from "@/lib/instagram/defaultMode";
+import { SCHEDULER_TABLE, countRemainingWork } from "@/lib/instagram/schedulerConfig";
 import { ROUTINE_SCHEDULE_MODE } from "@/lib/routineSchedule";
 import { AIF_ASSETS_MODE, assetFlowEnabled } from "@/lib/assets/generation";
 
@@ -8,11 +10,13 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const user = await requireProgramAccess();
+  const admin = createAdminClient();
+  await startWithOwnCron(admin, user.id, SCHEDULER_TABLE, () => countRemainingWork(admin, user.id));
 
   // v1.21 「🗓 하루 일과 자동 예약」 켜고 끄기(src/lib/routineSchedule.ts) — admin이면 관리자에게만
   let routineScheduleEnabled = ROUTINE_SCHEDULE_MODE === "on";
   if (ROUTINE_SCHEDULE_MODE === "admin") {
-    const { data: profile } = await createAdminClient().from("profiles").select("is_admin").eq("id", user.id).maybeSingle();
+    const { data: profile } = await admin.from("profiles").select("is_admin").eq("id", user.id).maybeSingle();
     routineScheduleEnabled = Boolean(profile?.is_admin);
   }
 

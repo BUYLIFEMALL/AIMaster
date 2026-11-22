@@ -37,7 +37,7 @@ export function ScheduleSettings() {
     if (!state || next === state.mode || busy) return;
     if (!(await send("POST", { action: "mode", mode: next }))) return;
     setState({ ...state, mode: next });
-    setMessage(next === "vercel" ? "AIMaster 기본(Vercel)으로 바꿨습니다. 예약만 하면 자동으로 게시됩니다." : "내 cron-job.org로 바꿨습니다. 예약하면 내 cron-job.org에 작업이 자동으로 켜집니다.");
+    setMessage(next === "vercel" ? "AIMaster 사이트 예약(Vercel)으로 바꿨습니다. 예약만 하면 자동으로 게시됩니다." : "내 cron-job.org로 바꿨습니다. 예약하면 내 cron-job.org에 작업이 자동으로 켜집니다.");
   }
 
   async function saveKey() {
@@ -51,7 +51,7 @@ export function ScheduleSettings() {
 
   async function removeKey() {
     if (!(await send("DELETE"))) return;
-    setMessage("cron-job.org API 키를 지웠습니다. 실행 방식은 AIMaster 기본(Vercel)으로 돌아갑니다.");
+    setMessage("cron-job.org API 키를 지웠습니다. 실행 방식은 AIMaster 사이트 예약(Vercel)으로 돌아갑니다.");
     load();
   }
 
@@ -72,15 +72,15 @@ export function ScheduleSettings() {
       <div>
         <h4 className="text-sm font-bold text-if-text">⏰ 예약 발행</h4>
         <p className="mt-1 text-[11px] leading-relaxed text-if-muted">
-          인스타 예약 게시를 정한 시각에 자동으로 올리는 방식을 고릅니다. 기본은 「AIMaster 기본(Vercel)」이라 따로 할 일이 없고, 본인 계정으로 돌리고 싶으면 「내 cron-job.org」를 고르세요. 예약은 결과 화면의 「📤 인스타그램에 게시」에서 합니다.
+          인스타 예약 게시를 정한 시각에 자동으로 올리는 방식을 고릅니다. 기본은 「내 cron-job.org」이며 본인 API 키를 한 번 넣으면 됩니다. 예약은 결과 화면의 「📤 인스타그램에 게시」에서 합니다.
         </p>
       </div>
       <div role="radiogroup" aria-label="실행 방식 선택" className="grid gap-2">
-        {option("vercel", "AIMaster 기본 (Vercel) · 기본값", state?.platformAvailable === false ? "지금은 관리자가 사이트 예약 호출을 꺼 두었습니다. 「내 cron-job.org」를 선택해 주세요." : "키 없이 예약만 하면 됩니다. 사이트의 Vercel 예약 호출이 5분마다 확인해 게시합니다.", state?.platformAvailable === false && state.mode !== "vercel")}
-        {option("cronjob", "내 cron-job.org (본인 계정)", hasKey ? "본인 무료 cron-job.org가 1분마다 확인합니다. 예약하면 자동으로 켜지고, 예약이 없으면 자동으로 멈춥니다." : "아래에 본인 cron-job.org API 키를 먼저 저장하면 선택할 수 있습니다.", !hasKey && state?.mode !== "cronjob")}
+        {option("cronjob", "내 cron-job.org (본인 계정) · 기본값", hasKey ? "본인 무료 cron-job.org가 1분마다 확인합니다. 예약하면 자동으로 켜지고, 예약이 없으면 자동으로 멈춥니다." : "아래에 본인 cron-job.org API 키를 먼저 저장하면 선택할 수 있습니다.", !hasKey && state?.mode !== "cronjob")}
+        {option("vercel", "AIMaster 사이트 예약 (Vercel)", state?.platformAvailable === false ? "지금은 관리자가 사이트 예약 호출을 꺼 두었습니다. 「내 cron-job.org」를 선택해 주세요." : "키 없이 예약만 하면 됩니다. 사이트의 Vercel 예약 호출이 5분마다 확인해 게시합니다.", state?.platformAvailable === false && state.mode !== "vercel")}
       </div>
       <div className="space-y-1.5 rounded-xl border border-if-border bg-if-raised p-3">
-        <p className="text-xs font-semibold text-if-text">cron-job.org API 키 <span className="font-normal text-if-muted">(선택 · 「내 cron-job.org」 방식에서만 필요)</span></p>
+        <p className="text-xs font-semibold text-if-text">cron-job.org API 키 <span className="font-normal text-if-muted">(기본 방식에 필요)</span></p>
         <ol className="list-decimal space-y-0.5 pl-4 text-[11px] text-if-muted">
           <li><a href="https://console.cron-job.org/signup" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-semibold text-pink-400 hover:underline">cron-job.org 무료 가입 <ExternalLink className="h-3 w-3" /></a></li>
           <li>콘솔 Settings → API에서 API 키 만들기(IP 제한은 두지 않기)</li>

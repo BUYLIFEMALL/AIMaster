@@ -6,12 +6,12 @@ import { InstagramPublishPanel } from "./InstagramPublishPanel";
 import { ThreadsPublishPanel } from "./ThreadsPublishPanel";
 import { ShortsPublishPanel } from "./ShortsPublishPanel";
 
-const TARGETS = [["instagram", "인스타그램"], ["threads", "쓰레드"], ["shorts", "쇼츠·릴스"]] as const;
+const TARGETS = [["threads", "쓰레드"], ["instagram", "인스타그램"], ["shorts", "쇼츠·릴스"]] as const;
 
 export function PlatformPublishPanel(props: ComponentProps<typeof InstagramPublishPanel>) {
-  const [target, setTarget] = useState<(typeof TARGETS)[number][0]>("instagram");
+  const [target, setTarget] = useState<(typeof TARGETS)[number][0]>("threads");
   // 한 번 연 칸은 감추기만 한다(쓰던 글·진행 상태 유지)
-  const [threadsOpened, setThreadsOpened] = useState(false);
+  const [threadsOpened, setThreadsOpened] = useState(true);
   const [shortsOpened, setShortsOpened] = useState(false);
   return (
     <section data-platform-publish className="space-y-2">
