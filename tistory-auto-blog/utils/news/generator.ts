@@ -8,6 +8,7 @@ import { sanitizeBodyYear, sanitizeYear } from '@/blog/utils/yearPolicy'
 import { sourceMaterialRule, type SourceMaterial } from '@/blog/utils/postSource'
 import { dropRepeatedHeading, plainHeading } from './headingDedupe'
 import { lengthPlan } from './lengthPlan'
+import { narrativeStructureRule } from './narrativeStructure'
 
 /** 한국 시간 기준 현재 연·월 지침(계절 착오 방지, docs/ERROR_LESSONS.md 2026-10-14). 서버가 UTC여도 한국 날짜를 쓴다. */
 function koreaNowRule(now: Date = new Date()): string {
@@ -41,6 +42,8 @@ export interface AutoPostOptions {
   referenceUrls?: string[]
   sourceMaterial?: SourceMaterial // 2026-10-23: 글감 출처를 본문 근거로
   customInstructions?: string
+  /** 2026-11-22 BLK-F2: 글을 풀어 가는 순서(utils/news/narrativeStructure.ts). 없거나 「기본」이면 지시문 변화 없음 */
+  narrativeStructure?: string
   /** 본문 생성 플랫폼·모델·본인 키 (SEO 스튜디오와 같은 선택지, utils/ai/contentModels.ts) */
   contentProvider?: ContentProvider
   contentModel?: string
@@ -149,6 +152,7 @@ async function generateWithContentModel(
   const { totalChars, perSection: minPerParagraph, unitsPerSection } = lengthPlan(options.wordCount)
   const wordCountRule = options.wordCount ? `- 목표 분량: 공백 제외 약 ${totalChars}자(문단 4개 × 약 ${minPerParagraph}자)로 풍부하게 작성하세요.` : ''
   const referenceRule = options.referenceUrls && options.referenceUrls.length > 0 ? `- 참고 URL: ${options.referenceUrls.join(', ')}` : ''
+  const structureRule = narrativeStructureRule(options.narrativeStructure)
   const customRule = options.customInstructions ? `- 추가 필수 지시사항 (Custom Instructions): ${options.customInstructions} (★ 이 지침을 최우선으로 반영할 것)` : ''
 
   const prompt = `
@@ -167,7 +171,7 @@ ${newsData.summaryPromptContext}
 
 [사용자 세부 맞춤 옵션 지침]:
 ${toneRule}
-${audienceRule}
+${audienceRule}${structureRule ? `\n${structureRule}` : ''}
 ${wordCountRule}
 ${referenceRule}
 ${sourceMaterialRule(options.sourceMaterial)}

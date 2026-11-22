@@ -15,6 +15,7 @@ import {
 } from '@/blog/utils/ai/contentModels'
 import { getErrorMessage } from '@/utils/errorMessage'
 import { buildPostSource, isCandidateId, type CandidateRow, type SourceMaterial } from '@/blog/utils/postSource'
+import { readNarrativeStructure } from '@/blog/utils/news/narrativeStructure'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
@@ -97,6 +98,7 @@ export async function POST(request: NextRequest) {
       keywords: Array.isArray(body.keywords) ? body.keywords : body.keywords ? [body.keywords] : undefined,
       referenceUrls: Array.isArray(body.referenceUrls) ? body.referenceUrls : Array.isArray(body.reference_urls) ? body.reference_urls : body.referenceUrl ? [body.referenceUrl] : undefined,
       customInstructions: body.customInstructions || body.custom_prompt,
+      narrativeStructure: readNarrativeStructure(body.narrativeStructure ?? body.narrative_structure),
       contentProvider,
       contentModel,
       contentApiKey,

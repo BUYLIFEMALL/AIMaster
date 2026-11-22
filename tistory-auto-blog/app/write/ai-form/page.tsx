@@ -31,6 +31,7 @@ import {
 } from '@/blog/utils/ai/contentModels'
 import { ImageStorageNotice } from '@/blog/components/settings/ImageStorageNotice'
 import { getErrorMessage } from '@/utils/errorMessage'
+import { NARRATIVE_STRUCTURES, readNarrativeStructure, type NarrativeStructure } from '@/blog/utils/news/narrativeStructure'
 
 interface CategoryOption {
   id: number
@@ -106,6 +107,7 @@ function AiFormPageInner() {
   const [topic, setTopic] = useState(() => searchParams.get('topic') ?? '')
   const [tone, setTone] = useState('전문적')
   const [targetAudience, setTargetAudience] = useState('')
+  const [narrativeStructure, setNarrativeStructure] = useState<NarrativeStructure>('default')
   const [targetWordCount, setTargetWordCount] = useState(1000)
   const [keywordInput, setKeywordInput] = useState('')
   const [keywords, setKeywords] = useState<string[]>(() => {
@@ -255,6 +257,7 @@ function AiFormPageInner() {
         category_slug: categorySlugs[0],
         tone,
         target_audience: targetAudience.trim() || undefined,
+        narrative_structure: narrativeStructure,
         target_word_count: targetWordCount,
         keywords,
         reference_urls: validUrls,
@@ -500,6 +503,27 @@ function AiFormPageInner() {
                   style={{ color: '#000000', backgroundColor: '#ffffff', border: '1.5px solid #cbd5e1' }}
                   className="w-full p-3.5 rounded-xl focus:outline-none focus:border-indigo-600 text-sm font-extrabold text-black placeholder-slate-400 shadow-sm"
                 />
+              </div>
+
+              {/* 글 전개 구조 (2026-11-22 BLK-F2) */}
+              <div className="space-y-2 sm:col-span-2">
+                <label htmlFor="narrative-structure" className="text-xs font-bold text-slate-700">글 전개 구조</label>
+                <select
+                  id="narrative-structure"
+                  value={narrativeStructure}
+                  onChange={(e) => setNarrativeStructure(readNarrativeStructure(e.target.value))}
+                  style={{ color: '#000000', backgroundColor: '#ffffff', border: '1.5px solid #cbd5e1' }}
+                  className="w-full p-3.5 rounded-xl focus:outline-none focus:border-indigo-600 text-sm font-extrabold text-black bg-white shadow-sm"
+                >
+                  {NARRATIVE_STRUCTURES.map((item) => (
+                    <option key={item.key} value={item.key} style={{ color: '#000000', backgroundColor: '#ffffff' }}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-slate-500">
+                  {NARRATIVE_STRUCTURES.find((item) => item.key === narrativeStructure)?.hint} 소제목 4개·분량은 그대로이고 글을 풀어 가는 순서만 바뀝니다.
+                </p>
               </div>
             </div>
 
