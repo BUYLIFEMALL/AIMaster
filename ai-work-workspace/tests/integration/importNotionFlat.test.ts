@@ -608,3 +608,88 @@ describe('맥미니 CX-QA 재검수 반례(82b4e2c76 FAIL) — 원문으로 되�
     expect(Buffer.byteLength(long.match(/한+/)![0])).toBeLessThanOrEqual(1024);
   });
 });
+
+describe('맥미니 CX-QA 2차(b315a87d8 FAIL) — 화면이 보낸 목록은 안내 글에만 쓴다', () => {
+  const val = (v: any) => v?.value?.value ?? v?.value ?? v;
+  const send = async (entries: E[], omitted?: unknown) => {
+    const up = db.withRequestCache(() => files.storeFile('v.zip', zip.writeZip(entries), kim.id, spaceId, 'application/zip'));
+    const r = await runtime.runRpc('importFiles', { spaceId, parent: { kind: 'private' }, files: [{ name: 'v.zip', url: up.url, omitted }] }, kim);
+    expect(r.status).toBe(200);
+    return r.body as any;
+  };
+  const large = async (entries: E[]) => {
+    const { prepareLargeZip } = await import('../../src/litpage/web/features/import/largeZipImport.ts');
+    let bundle = Buffer.alloc(0);
+    const p = await prepareLargeZip(new Blob([new Uint8Array(zip.writeZip(entries))]), 'v.zip', spaceId, {
+      job: async () => { throw new Error('그림이 없으면 작업을 열지 않아야 한다'); },
+      put: async () => false,
+      uploadPages: async (b: Blob) => {
+        bundle = Buffer.from(await b.arrayBuffer());
+        return { url: 'unused' };
+      },
+    });
+    const up = db.withRequestCache(() => files.storeFile('v.zip', bundle, kim.id, spaceId, 'application/zip'));
+    const r = await runtime.runRpc('importFiles', { spaceId, parent: { kind: 'private' }, files: [{ name: 'v.zip', url: up.url, omitted: p.omitted }] }, kim);
+    expect(r.status).toBe(200);
+    return r.body as any;
+  };
+  /** 안내 묶음 페이지만 뺀 결과 모양 */
+  const shape = (body: any) => JSON.stringify(treeOf(body).filter((n) => n.title !== '가져오지 못한 파일'));
+  const html = (n: number, body = '') => ({ name: `웹문서 ${id(n)}.html`, data: `<h1>웹문서 ${n}</h1><p>${body}본문</p>` });
+
+  const cases: [string, E[]][] = [
+    ['한 층(HTML 2 + PDF)', [html(81), html(82), { name: 'File.pdf', data: PDF }]],
+    ['공통 폴더', [{ ...html(83), name: `Export/웹문서 ${id(83)}.html` }, { ...html(84), name: `Export/웹문서 ${id(84)}.html` }, { name: 'Export/File.pdf', data: PDF }]],
+    ['일반(id 없음)', [{ name: 'A.md', data: '# A\n\n본문\n' }, { name: 'B.md', data: '# B\n\n본문\n' }]],
+  ];
+  it.each(cases)('P2 %s: 목록에 무엇을 넣어도 변환 결과가 같다', async (_label, entries) => {
+    const base = shape(await send(entries));
+    for (const name of ['fake/missing.bin', 'missing.bin', 'Export/x/y.bin', 'other/fake.png', 'fake/page.md']) {
+      expect(shape(await send(entries, [{ name, reason: 'unsupported' }]))).toBe(base);
+    }
+  });
+
+  it('P2 실제 폴더 속 미지원 파일: 작은/큰 ZIP 모두 첨부 보존 + 그 자리 안내', async () => {
+    const entries = [
+      { name: `폴더첨부 ${id(85)}.md`, data: `# 폴더첨부\n\n[demo.bin](assets/demo.bin)\n\n[File.pdf](File.pdf)\n` },
+      { name: `폴더첨부 짝 ${id(86)}.md`, data: '# 폴더첨부 짝\n\n본문\n' },
+      { name: 'assets/demo.bin', data: Buffer.alloc(10, 1) },
+      { name: 'File.pdf', data: PDF },
+    ];
+    for (const body of [await send(entries), await large(entries)]) {
+      const kids = find(treeOf(body), (n) => n.title === '폴더첨부')!.children!;
+      expect(kids[0].text).toMatch(/^📎 demo\.bin — /);
+      expect(kids[1].type).toBe('file');
+    }
+  });
+
+  it('P2 공통 폴더 밖에 미지원 파일이 끼어도 작은/큰 ZIP이 같다', async () => {
+    const entries = [
+      { name: `Export/끼임 ${id(87)}.md`, data: '# 끼임\n\n본문\n' },
+      { name: `Export/끼임 짝 ${id(88)}.md`, data: '# 끼임 짝\n\n본문\n' },
+      { name: 'readme.bin', data: Buffer.alloc(10, 1) },
+    ];
+    const [s, l] = [await send(entries), await large(entries)];
+    expect(JSON.stringify(treeOf(l))).toBe(JSON.stringify(treeOf(s)));
+    expect(JSON.stringify(treeOf(s))).toContain('📎 readme.bin — ');
+  });
+
+  it('그림이 폴더에 든 일반 내보내기는 예전 경로 그대로', async () => {
+    const body = await send([html(89), html(90), { name: 'assets/photo.png', data: Buffer.from([0x89, 0x50]) }, { name: 'note.bin', data: 'x' }]);
+    expect(JSON.stringify(treeOf(body))).not.toContain('📎');
+  });
+
+  it('P3 시각에 붙은 (GMT+9)는 시간대로 남고, 벽시계 시각은 그대로', async () => {
+    const T = `시간대 ${id(92)}.csv`;
+    const body = await send([
+      { name: `시간대 쪽 ${id(91)}.md`, data: `# 시간대 쪽\n\n[시간대](${enc(T)})\n` },
+      { name: T, data: '이름,표기,표기없음,하루\n가,2025-07-15 10:00 (GMT+9),2025-07-15 10:00,2025-07-15 (GMT+9)\n' },
+    ]);
+    const col = Object.values(body.recordMap.collection).map(val).find((c: any) => c.name?.[0]?.[0] === '시간대') as any;
+    const row = (Object.values(body.recordMap.block).map(val) as any[]).find((b) => b.parent_table === 'collection' && b.parent_id === col.id);
+    const at = (name: string) => row.properties[Object.entries(col.schema).find(([, p]: [string, any]) => p.name === name)![0]];
+    expect(at('표기')[0][1][0][1]).toEqual({ type: 'datetime', start_date: '2025-07-15', start_time: '10:00', time_zone: 'Asia/Seoul' });
+    expect(at('표기없음')[0][1][0][1]).toEqual({ type: 'datetime', start_date: '2025-07-15', start_time: '10:00' });
+    expect(at('하루')).toEqual([['2025-07-15 (GMT+9)']]); // 시각 없는 날짜에는 시간대를 담을 수 없어 글자 그대로
+  });
+});

@@ -409,10 +409,14 @@ function notionDate(v: string) {
   return parseLectureDate(v.replace(/(\d{4})\/(\d{1,2})\/(\d{1,2})/g, '$1-$2-$3'));
 }
 
-/** 노션 날짜 표기 중 벽시계 값 그대로 담아도 잃는 것이 없는 것(시간대 표기는 +9만) */
+/**
+ * 노션 날짜 표기 중 날짜 칸에 담아도 값(날짜·시각·기간·시간대)을 잃지 않는 것.
+ * 글자 모양까지 같다는 뜻은 아니다: 날짜 칸은 화면 언어의 날짜 모양으로 보인다(「2025/07/15」 → 「2025년 7월 15일」).
+ * 시간대는 시각이 있을 때 +9만 담는다(시각 없는 날짜에는 담을 칸이 없다).
+ */
 function exactDate(v: string): boolean {
   const p = notionDate(v);
-  return p.ok && [p.start, p.end].every((e) => !e?.zone || e.zone.offsetMinutes === 540);
+  return p.ok && [p.start, p.end].every((e) => !e?.zone || (!!e.time && e.zone.offsetMinutes === 540));
 }
 
 /** 괄호 짝이 맞는가 — 「권역(서울, 경기)」의 조각 「경기)」는 선택지가 아니다 */
@@ -441,7 +445,7 @@ function isMultiSelect(vals: string[]): boolean {
   return joined.filter((ps) => ps.some((x) => alone.has(x))).length * 2 >= joined.length;
 }
 
-/** 열 하나의 종류. 원칙: 화면에서 원문 그대로 보일 때만 바꾸고, 조금이라도 잃으면 글자 */
+/** 열 하나의 종류. 원칙: 원문 값을 잃지 않을 때만 바꾸고(숫자·선택은 화면 글자까지 같을 때), 조금이라도 잃으면 글자 */
 function notionColumn(header: string, vals: string[]): { type: PropertyType; commas?: boolean } {
   if (!vals.length) return { type: 'text' };
   if (vals.every(exactDate)) return { type: 'date' };
@@ -502,7 +506,7 @@ function notionCsvToDb(name: string, text: string) {
     db.rows.forEach((row, ri) => {
       const p = notionDate((raw[ri]?.[ci] ?? '').trim());
       if (!p.ok) return;
-      row.values[pid] = { date: p.start.date, ...(p.start.time ? { time: p.start.time } : {}), ...(p.end ? { end: p.end.date, ...(p.end.time ? { endTime: p.end.time } : {}) } : {}) };
+      row.values[pid] = { date: p.start.date, ...(p.start.time ? { time: p.start.time } : {}), ...(p.start.zone || p.end?.zone ? { timeZone: 'Asia/Seoul' } : {}), ...(p.end ? { end: p.end.date, ...(p.end.time ? { endTime: p.end.time } : {}) } : {}) };
     });
   });
   return db;
@@ -515,16 +519,31 @@ function pageHrefs(path: string, text: string): string[] {
   return [];
 }
 
+/** 분류에 쓰는 파일: 문서·그림뿐. 쓰지 않는 파일은 작은 ZIP에만 남아 있으므로(큰 ZIP은 브라우저가 뺌) 분류에 넣으면 둘이 갈린다 */
+const isContent = (k: string) => PAGE_EXT.test(k) || IMAGE_EXT.test(k);
+
+/** 한 층 노션 내보내기인가 — 서버가 실제로 받은 문서·그림만 본다(화면이 보낸 omitted는 안내 글에만 쓴다) */
+function isFlatExport(names: string[]): boolean {
+  const pages = names.filter((k) => PAGE_EXT.test(k));
+  if (pages.length < 2 || names.some((k) => isContent(k) && k.includes('/'))) return false;
+  return pages.filter((k) => NOTION_ID_NAME.test(k)).length * 2 > pages.length;
+}
+
+/** 모두가 같은 맨 위 폴더 안이면 그 폴더(「Export/」) */
+function commonTop(names: string[]): string | undefined {
+  if (!names.length || !names.every((k) => k.includes('/'))) return undefined;
+  const top = `${names[0].split('/')[0]}/`;
+  return names.every((k) => k.startsWith(top)) ? top : undefined;
+}
+
 /**
  * 한 층짜리 노션 내보내기 판정과 표 행 배정.
  * 행 문서는 제목이 같고, 문서 머리의 「속성: 값」이 그 행의 CSV 칸과 하나도 어긋나지 않는 것 중 가장 많이 맞는 것에 붙인다.
  */
-function planFlatNotion(entries: Map<string, AssetEntry>, omitted: Map<string, MissingFile>): FlatNotion | undefined {
+function planFlatNotion(entries: Map<string, AssetEntry>): FlatNotion | undefined {
   const names = [...entries.keys()];
+  if (!isFlatExport(names)) return undefined;
   const pages = names.filter((k) => PAGE_EXT.test(k));
-  // 브라우저가 뺀 파일도 원래 ZIP에는 있었다 — 통째로 올렸을 때와 같은 판정이 되도록 함께 본다
-  if (pages.length < 2 || [...names, ...omitted.keys()].some((k) => k.includes('/'))) return undefined;
-  if (pages.filter((k) => NOTION_ID_NAME.test(k)).length * 2 <= pages.length) return undefined;
   const heads = new Map<string, { title: string; props: [string, string][] }>();
   const byTitle = new Map<string, string[]>();
   for (const k of pages.filter((p) => /\.(md|markdown|html?)$/i.test(p)).sort()) {
@@ -713,17 +732,22 @@ function zipSpecs(buf: Buffer, uid: string, spaceId: string, zipName: string, as
     if (entries.length + assets.length > ZIP_IMPORT_LIMITS.entries) throw new ApiError(`${zipName}: Too many files in archive`, 400);
     entries = [...entries, ...assets];
   }
-  // strip a single shared top folder (브라우저가 뺀 파일까지 넣어서 본다)
-  const paths = [...entries.map((e) => e.name), ...omitted.keys()];
-  const tops = new Set(paths.map((k) => k.split('/')[0]));
-  if (tops.size === 1 && paths.every((k) => k.includes('/'))) {
-    const top = [...tops][0] + '/';
-    entries = entries.map((e) => ({ ...e, name: e.name.slice(top.length) }));
-    omitted = new Map([...omitted].map(([k, file]) => [k.slice(top.length), file]));
+  // strip a single shared top folder
+  let top = commonTop(entries.map((e) => e.name));
+  if (!top) {
+    // 쓰지 않는 파일만 폴더 밖에 있는 한 층 내보내기: 그 파일이 빠진 채 오는 큰 ZIP과 같게 문서·그림의 폴더를 벗긴다
+    const content = entries.map((e) => e.name).filter(isContent);
+    const inner = commonTop(content);
+    if (inner && isFlatExport(content.map((k) => k.slice(inner.length)))) top = inner;
+  }
+  if (top) {
+    const strip = (k: string) => (k.startsWith(top) ? k.slice(top.length) : k);
+    entries = entries.map((e) => ({ ...e, name: strip(e.name) }));
+    omitted = new Map([...omitted].map(([k, file]) => [strip(k), file]));
   }
   const z: ZipCtx = { entries: new Map(entries.map((e) => [e.name, e])), usedAssets, ids: new Map(), consumed: new Set(), missing: new Map(), placed: new Set(), uid, spaceId, storedImages: new Map(), stored };
   for (const k of z.entries.keys()) if (PAGE_EXT.test(k)) z.ids.set(k, newId());
-  z.flat = planFlatNotion(z.entries, omitted);
+  z.flat = planFlatNotion(z.entries);
   if (z.flat) {
     for (const [k, file] of omitted) if (!z.entries.has(k)) z.missing.set(k, file);
     for (const [k, e] of z.entries) if (!PAGE_EXT.test(k) && !IMAGE_EXT.test(k)) z.missing.set(k, { size: e.data.length, reason: 'unsupported' });

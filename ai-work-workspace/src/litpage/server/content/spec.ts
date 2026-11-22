@@ -8,7 +8,7 @@ import { defaultStatusSchema } from '#shared/database/schema.ts';
 import { canRestrictProperty, DEFAULT_ACCESS_OPTIONS, DYNAMIC_OVERRIDE_ROLE_OPTIONS, MAX_RESTRICTED_PROPERTIES, type PropertyPermissions, type PropertyRole } from '#shared/database/propertyAccess.ts';
 import { encodeCheckbox, encodeDate, encodeNumber, encodeSelect, encodeText } from '#shared/database/values.ts';
 
-export type RowValue = string | number | boolean | string[] | { date: string; end?: string } | null | undefined;
+export type RowValue = string | number | boolean | string[] | { date: string; end?: string; timeZone?: string } | null | undefined;
 
 /**
  * 2026-11-17 WS-20261117-24 E3-3: 코드에 적은 템플릿만 붙일 수 있는 속성 접근 규칙 표지.
@@ -350,11 +350,12 @@ export function encodeRowValue(prop: PropertySchema, v: RowValue): RichText | un
       return encodeSelect(Array.isArray(v) ? v.map(String) : String(v).split(',').map((s) => s.trim()));
     case 'date': {
       if (typeof v === 'object' && !Array.isArray(v)) {
-        const d = v as { date: string; end?: string; time?: string; endTime?: string };
+        const d = v as { date: string; end?: string; time?: string; endTime?: string; timeZone?: string };
         // 이식판(2026-11-11): 시간이 있으면 시간 있는 날짜로(CSV 「2026-11-12 10:00」·구글 일정 가져오기)
         // 2026-11-17 E1: 시작·끝 시각이 다 있으면 시각 범위(작업 시간 기록 예시 행)
         const val: DateValue = d.end && d.time && d.endTime ? ({ type: 'datetimerange', start_date: d.date, start_time: d.time, end_date: d.end, end_time: d.endTime } as DateValue) : d.end ? { type: 'daterange', start_date: d.date, end_date: d.end } : d.time ? ({ type: 'datetime', start_date: d.date, start_time: d.time } as DateValue) : { type: 'date', start_date: d.date };
-        return encodeDate(val);
+        // 원문에 시간대가 적혀 있었으면 시각과 함께 남긴다(화면의 벽시계 시각은 그대로)
+        return encodeDate(d.timeZone && d.time ? { ...val, time_zone: d.timeZone } : val);
       }
       return encodeDate({ type: 'date', start_date: String(v) });
     }
