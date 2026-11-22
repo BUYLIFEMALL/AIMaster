@@ -1,3 +1,10 @@
+## 2026-11-22 ✅ [역할: video] Claude Code(윈도우) · 세션 claude-win-video — 원스톱 v1.60 상품 화면 붙이기 링크 켜기(MOV-20261119-01 3단계)
+
+- CC-ECOM-01 Ready 보고(msg_70a7cebffe37: 운영 DB `shop_product_videos` RLS·정책 2개, 상세페이지 `shop-detail-page-ouugrcorl` Ready) 뒤 `PRODUCT_INBOX_ENABLED=true`·시험 기본값 수정 `ce035b8c4`. 시험 126·tsc 통과.
+- 배포 `shorts-onestop-studio-6ih5u1eyq` Ready(빌드 1회, 주인님 4단계 승인), DB v1.60, `icn1`, robots.txt·ai.txt 200. 대기 3건(Next 16.4.6·넘겨받기·글자 배치 안내) 함께 나감.
+- 남은 일: 시험 계정 왕복 검수 5종(정상·남의 링크·예약 없는 비공개·중복·GET만 저장 0).
+- 링크: https://shorts-onestop-studio.buylife.xyz
+
 ## 2026-11-22 ✅ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music — music v1.61 리믹스 저장 본 연결
 - 한 일: 리믹스 가사 보존 5·6단계 배포 — 웹훅·수동 확인을 잡기 잠금·CAS 핵심으로(중복 저장·연장 이중 호출 해소), 카드 「저장 확인 필요」, 30일 정리에 리믹스 폴더. 4단계 운영 DB 칸 3개는 11-21 적용. 시험 424+23, 배포 `music-7ondmmite`·DB v1.61, 운영 웹훅·화면 확인.
 - 참고: BUYLIFE-DEV 조직의 Lab `AIMaster_dev`·`threads_auto` 모두 주인님이 삭제(DB까지 410·주소 없음) — Lab 지침 ref 갱신은 Master 조정.
