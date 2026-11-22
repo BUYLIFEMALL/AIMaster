@@ -68,6 +68,16 @@ const FEATURES = [
     ],
   },
   {
+    icon: "🎬",
+    title: "AI로 움직이는 쇼츠",
+    points: [
+      "「API키등록·플랫폼연동」의 노란 박스에서 영상 모델을 한 번 골라요.",
+      "「올리기 → 쇼츠·릴스」에서 사진·길이·움직임을 정하고 예상 금액을 확인한 뒤 만들어요. 보통 1~5분 걸려요.",
+      "완성되면 「이 영상 쓰기」로 유튜브 쇼츠·인스타 릴스에 바로 올려요. 접수가 불확실하면 자동으로 다시 만들지 않아요.",
+      "만든 영상은 일반 회원 기준 30일 뒤 지워져요.",
+    ],
+  },
+  {
     icon: "🗂️",
     title: "작업 갤러리 · 화질",
     points: [
@@ -170,7 +180,6 @@ export function GuideView({ onStart, onGo }: { onStart: () => void; onGo: (targe
             <span className="if-chip">📖 연동 & 사용 매뉴얼</span>
             <span className="if-chip">👤 캐릭터 일관성</span>
             <span className="if-chip">⏱️ 처음 약 8분</span>
-            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" className="ml-auto text-[11px] font-semibold text-pink-400 hover:underline">Gemini 키 콘솔 ↗</a>
           </div>
           <h1 className="mt-3 text-2xl font-extrabold text-if-text">
             캐릭터 하나로 계속 만드는 <span className="if-gradient-text">AI 인플루언서</span>

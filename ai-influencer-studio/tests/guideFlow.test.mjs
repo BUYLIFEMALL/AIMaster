@@ -27,3 +27,8 @@ test("예약 기본값·연결 위치의 낡은 안내가 남아 있지 않다",
     assert.equal(guide.includes(stale), false, stale);
   }
 });
+
+// 주인님 2026-11-23 「API키등록쪽에 다 모여 있어」
+test("매뉴얼 머리에 키 콘솔 바로가기를 두지 않는다", () => {
+  assert.equal(guide.includes("Gemini 키 콘솔"), false);
+});
