@@ -16,8 +16,8 @@ import {
 import { getErrorMessage } from '@/utils/errorMessage'
 import { buildPostSource, isCandidateId, type CandidateRow, type SourceMaterial } from '@/blog/utils/postSource'
 import { readNarrativeStructure } from '@/blog/utils/news/narrativeStructure'
-import { classifySourceUrl, readPaste, READ_VIDEO_MAX, type ReadSource } from '@/blog/utils/news/sourceUrl'
-import { readYoutube } from '@/blog/utils/news/sourceReaders'
+import { classifySourceUrl, pasteSource, readPaste, READ_PDF_MAX, READ_VIDEO_MAX, type ReadSource } from '@/blog/utils/news/sourceUrl'
+import { readPdf, readYoutube } from '@/blog/utils/news/sourceReaders'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
@@ -95,6 +95,8 @@ export async function POST(request: NextRequest) {
     const referenceUrls: string[] | undefined = Array.isArray(body.referenceUrls) ? body.referenceUrls : Array.isArray(body.reference_urls) ? body.reference_urls : body.referenceUrl ? [body.referenceUrl] : undefined
     // 참고 주소 중 유튜브 영상만 회원 본인 Gemini 키로 읽는다(최대 3개). 일반 웹 주소는 지금처럼 주소만 지시문에 넘긴다.
     const videoIds = [...new Set((referenceUrls ?? []).filter((u): u is string => typeof u === 'string').map((u) => classifySourceUrl(u)).flatMap((k) => (k.kind === 'youtube' ? [k.videoId] : [])))].slice(0, READ_VIDEO_MAX)
+    // BLK-F4 2안: 주소가 .pdf로 끝나면 텍스트 PDF로 읽는다(최대 3개, 키 불필요, 3MB·12초 제한은 readPdf 안에서).
+    const pdfUrls = [...new Set((referenceUrls ?? []).filter((u): u is string => typeof u === 'string' && classifySourceUrl(u).kind === 'pdf').map((u) => u.trim()))].slice(0, READ_PDF_MAX)
 
     // 단일 topic 또는 세부 options 객체 수신 지원
     const options: AutoPostOptions = {
@@ -130,16 +132,21 @@ export async function POST(request: NextRequest) {
     // 1. 최근 24시간 뉴스 수집 및 4대 신호 분석 + (BLK-F4) 유튜브 참고 영상 읽기를 동시에 — 실패한 영상은 경고만 남기고 글은 계속 만든다.
     const sourceWarnings: string[] = []
     if (videoIds.length && !resolvedApiKey) sourceWarnings.push('유튜브 참고 영상은 본인 Gemini API 키가 있어야 읽을 수 있어 주소만 참고했습니다. 자막·내용을 「원문 붙여넣기」에 넣어 주세요.')
-    const [newsData, videoResults] = await Promise.all([
+    const [newsData, videoResults, pdfResults] = await Promise.all([
       collect24HourNews(options.topic.trim()),
       resolvedApiKey ? Promise.allSettled(videoIds.map((id) => readYoutube(resolvedApiKey, id))) : Promise.resolve([] as PromiseSettledResult<{ title: string; link: string; text: string }>[]),
+      Promise.allSettled(pdfUrls.map((url) => readPdf(url))),
     ])
     const readSources: ReadSource[] = []
     videoResults.forEach((r, i) => {
       if (r.status === 'fulfilled') readSources.push({ kind: 'video', ...r.value })
       else sourceWarnings.push(`https://www.youtube.com/watch?v=${videoIds[i]}: ${getErrorMessage(r.reason) || '영상을 읽지 못했습니다.'}`)
     })
-    if (pasted) readSources.push({ kind: 'paste', title: pasted.link ? `붙여 넣은 원문 (${new URL(pasted.link).hostname})` : '붙여 넣은 원문', link: pasted.link, text: pasted.text })
+    pdfResults.forEach((r, i) => {
+      if (r.status === 'fulfilled') readSources.push({ kind: 'pdf', ...r.value })
+      else sourceWarnings.push(`${pdfUrls[i]}: ${getErrorMessage(r.reason) || 'PDF를 읽지 못했습니다.'}`)
+    })
+    if (pasted) readSources.push(pasteSource(pasted))
     options.readSources = readSources
 
     // 2. 벤치마킹 옵션 반영 SEO 최적화 포스트 생성

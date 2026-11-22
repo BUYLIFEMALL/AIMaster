@@ -626,7 +626,7 @@ function AiFormPageInner() {
                   />
                 ))}
               </div>
-              <p className="text-xs text-slate-500">유튜브 영상 주소를 넣으면 본인 Gemini API 키로 영상 내용을 읽어 글의 근거로 씁니다(영상 1개당 Gemini 요금 별도). 다른 웹 주소는 지금처럼 참고 주소로만 전달됩니다.</p>
+              <p className="text-xs text-slate-500">유튜브 영상 주소를 넣으면 본인 Gemini API 키로 영상 내용을 읽어 글의 근거로 씁니다(영상 1개당 Gemini 요금 별도). 주소가 .pdf로 끝나면 PDF의 글자를 읽어 근거로 씁니다(3MB 이하, 그림으로 된 PDF는 「원문 붙여넣기」 이용). 다른 웹 주소는 지금처럼 참고 주소로만 전달됩니다.</p>
             </div>
             {/* BLK-F4: 원문 붙여넣기(선택) — 읽기 어려운 자료를 직접 근거로 넣는다 */}
             <div className="space-y-2">

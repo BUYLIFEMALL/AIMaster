@@ -34,15 +34,23 @@ export function readPaste(text: unknown, link: unknown): { error: string } | { t
 
 // ── 여기부터 티스토리 추가(2026-11-22, BLK-F4 1안) ──
 // 읽어 온 자료(유튜브 영상 정리·붙여 넣은 원문)를 AI 지시문의 근거 자료 줄로 만든다. 자료가 없으면 빈 문자열(지시문 그대로).
-export type ReadSource = { kind: "video" | "paste"; title: string; link: string; text: string };
+export type ReadSource = { kind: "video" | "pdf" | "paste"; title: string; link: string; text: string };
 export const READ_SOURCE_TEXT_MAX = 3_000;
 export const READ_VIDEO_MAX = 3;
+export const READ_PDF_MAX = 3; // 2026-11-22 BLK-F4 2안: 참고 주소 중 .pdf(텍스트 PDF)도 읽는다
+
+/** 붙여 넣은 원문을 자료로. 출처 주소가 `http://`처럼 형식만 맞고 깨졌으면 예외 없이 출처 없이 쓴다. */
+export function pasteSource(pasted: { text: string; link: string }): ReadSource {
+  let host = "";
+  try { host = pasted.link ? new URL(pasted.link).hostname : ""; } catch { host = ""; }
+  return { kind: "paste", title: host ? `붙여 넣은 원문 (${host})` : "붙여 넣은 원문", link: host ? pasted.link : "", text: pasted.text };
+}
 
 export function readSourcesRule(sources: ReadSource[] | null | undefined): string {
   if (!sources?.length) return "";
   const clip = (value: string, max: number) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
-  const lines = sources.slice(0, READ_VIDEO_MAX + 1).map((s, i) => {
-    const label = s.kind === "video" ? "유튜브 영상 정리" : "회원이 붙여 넣은 원문";
+  const lines = sources.slice(0, READ_VIDEO_MAX + READ_PDF_MAX + 1).map((s, i) => {
+    const label = s.kind === "video" ? "유튜브 영상 정리" : s.kind === "pdf" ? "PDF 문서" : "회원이 붙여 넣은 원문";
     const from = clip(s.link, 300);
     return `- 읽어 온 참고 자료 ${i + 1}(${label}${from ? `, 출처: ${from}` : ""}): 제목 「${clip(s.title, 200)}」 / 내용 「${clip(s.text, READ_SOURCE_TEXT_MAX)}」`;
   });

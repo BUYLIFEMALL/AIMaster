@@ -1,12 +1,45 @@
 import "server-only";
-// 2026-11-22 (CC-BLOG-01, BLK-F4 1안): 기준 naver-blog-seo-studio/lib/sourceReaders.ts(D-4)의 유튜브 읽기만 옮김.
-// PDF 읽기(readPdf)는 unpdf 패키지가 필요해 1안에서 뺐다(package.json 변경 없음).
+// 2026-11-22 (CC-BLOG-01, BLK-F4): 기준 naver-blog-seo-studio/lib/sourceReaders.ts(D-4)를 옮김.
+// 1안에서 유튜브 읽기만, 2안(주인님 채팅 승인)에서 PDF 읽기(readPdf, unpdf 1.8.1 — 기준과 같은 판)를 그대로 추가.
+// PDF: 티스토리 utils/safeFetch.ts(리디렉트마다 재검사·DNS 고정)로 3MB·12초까지만 받고 unpdf로 글자만 뽑는다(그림 PDF는 실패 안내).
 // 유튜브: 회원 본인 Gemini 키로 영상을 직접 읽혀 요점만 정리(자막 주소 긁기는 서버에서 막힐 수 있어 쓰지 않음).
+import { extractText, getDocumentProxy } from "unpdf";
 import { safeFetch } from "../safeFetch";
+
+const PDF_MAX_BYTES = 3 * 1024 * 1024;
+const PDF_TIMEOUT_MS = 12_000;
 
 // utils/ai/shortsAnalysis.ts와 같은 모델(운영에서 YouTube fileData 확인됨).
 const VIDEO_MODEL = "gemini-3.7-flash";
 const VIDEO_TIMEOUT_MS = 110_000;
+
+export async function readPdf(url: string): Promise<{ title: string; link: string; text: string }> {
+  const { response, finalUrl } = await safeFetch(url, { signal: AbortSignal.timeout(PDF_TIMEOUT_MS) });
+  if (!response.ok) throw new Error(`PDF를 받지 못했습니다(${response.status}).`);
+  const declared = Number(response.headers.get("content-length") || 0);
+  if (declared > PDF_MAX_BYTES) throw new Error("PDF가 3MB를 넘어 읽지 않았습니다.");
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("PDF 내용을 받지 못했습니다.");
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > PDF_MAX_BYTES) { await reader.cancel().catch(() => {}); throw new Error("PDF가 3MB를 넘어 읽지 않았습니다."); }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const c of chunks) { bytes.set(c, offset); offset += c.byteLength; }
+  if (String.fromCharCode(...bytes.slice(0, 5)) !== "%PDF-") throw new Error("PDF 파일이 아닙니다.");
+  const pdf = await getDocumentProxy(bytes);
+  const { text } = await extractText(pdf, { mergePages: true });
+  const clean = String(text || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  if (clean.replace(/\s/g, "").length < 50) throw new Error("PDF에서 글자를 찾지 못했습니다(그림으로 된 PDF일 수 있습니다). 내용을 「원문 붙여넣기」에 넣어 주세요.");
+  const name = decodeURIComponent(finalUrl.pathname.split("/").pop() || "PDF 문서").replace(/\.pdf$/i, "");
+  return { title: name.slice(0, 120), link: finalUrl.toString(), text: clean };
+}
 
 export async function readYoutube(apiKey: string, videoId: string): Promise<{ title: string; link: string; text: string }> {
   const year = new Date().getFullYear();
