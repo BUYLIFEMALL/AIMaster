@@ -1,6 +1,6 @@
 # RE-COMMERCIAL-V136-RELEASE — Master 보고
 
-- 2026-11-23 02:45 KST · 전달 상태: **prepared** (Orca runtime_unavailable로 첫 전송 실패). 보낼 곳: run:run_6e348395e1fe
+- 2026-11-23 02:45 KST · 전달 상태: **queued** `msg_10f1cd2ae791` (첫 전송은 Orca runtime_unavailable, 재전송 성공. Master 읽음은 미확인). 보낼 곳: run:run_6e348395e1fe
 
 CAT realty · ROLE CC-REALTY-01 · WORKSPACE D:\AIMaster · 상태 ready_review
 주인님 승인 「고치고 배포」로 commercial-land-trade-alert v1.36을 배포했습니다.
