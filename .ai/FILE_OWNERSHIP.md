@@ -781,3 +781,4 @@ ECOM-DETAIL-CUSTOM-IMAGE-QUOTA CC-ECOM-01 해제: f3576d6a0(상세페이지 5파
 MOV-GIF-NPM-TEST-SCRIPT CC-MOVIE-01: 상시 지시 자체 선택, Master 보고 msg_dbf65dcb4614. video-to-gif/package.json(test 한 줄)·docs/IMPROVEMENTS.md(미배포 한 줄), 결과 파일. 버전·빌드·배포·설치 없음.
 MOV-AVS-NPM-TEST-SCRIPT CC-MOVIE-01: 주인님 채팅 지시(2026-11-22). ai-video-studio/package.json(test 한 줄)·docs/IMPROVEMENTS.md(미배포 한 줄), 결과 파일. 버전·빌드·배포·설치 없음.
 B2B-M3-R4-LAB-PREP CC-B2B-BACK-01: mall-builder/docs/PREP_20261119_0106_0107_LAB_APPLY.md에 0108 10절 추가만(문서). Lab 실행 0.
+B2B-M3-R4-1-UI CC-B2B-BACK-01: 주인님 「진행해」(2026-11-22). mall-builder/src/app/s/[store]/admin/products/proposals/page.tsx·새 actions.ts·새 decide-button.tsx·새 src/lib/proposalDecide.ts·새 tests/proposalDecide.test.mjs·PLAN 21-6. 빌드·배포·Lab 0.

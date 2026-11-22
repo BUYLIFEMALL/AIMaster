@@ -672,3 +672,10 @@
 - 새 `scripts/scenario-0108-photo-reject.sql`(J00 권한, J01~J11, J05b anon, J05c 로그인 없음, J14 직접 update 불가, J15 상품 사진·공급사 지문 불변 — 16줄) + 새 `scripts/check-0108-local.mjs`(0107 실행기 안전장치 그대로, R1 기존 함수 본문·권한/정책/표 정의 전후 동일, R2 새 함수 하나, R3 재적용 무변화, J12a·J12b·J13 두 세션 경합, E1 외부 호출 0).
 - 실행: Sub PC에 `aww-pg-test` 컨테이너가 없어 미실행(문법 검사만). 메인 PC 또는 맥미니에서 `node mall-builder/scripts/check-0108-local.mjs` — 기대 `합계 25/25 통과`(R1 3·R2·R3 + 시나리오 16 + 경합 3 + E1), `qa_m3_* 남은 수 0`.
 - 남은 것: 격리 실행 통과 → Lab 적용은 0106·0107과 같은 묶음(별도 승인) → R4 화면(적용·거절·되돌리기 버튼, 관리자·공급사 화면 경계는 프런트 담당과 조율).
+
+### 21-6. R4-1 관리자 거절·되돌리기 단추(2026-11-22, 주인님 「진행해」 — 로컬 소스만)
+- 화면: `admin/products/proposals/page.tsx` 목록에 `applied`도 표시. 제안됨 = 「거절」(0108), 적용됨 = 「되돌리기」(0107 revert). 적용 단추는 적용 서버 경로 승인 뒤. 「그사이 상품이 바뀜」 표시는 제안됨에만.
+- 새 `proposals/actions.ts`(서버 액션 2개, 회원 세션 RPC만, 몰 이름·제안 번호 재검사, 고정 문구로 `?ok`·`?error`), 새 `proposals/decide-button.tsx`(화면 안 확인 상자 `inline-confirm`·보내는 동안 막기·44px), 새 `src/lib/proposalDecide.ts`(DB 응답 → 고정 문구, 기본 속성 이름 사유 차단 `Object.hasOwn`).
+- 시험 `tests/proposalDecide.test.mjs` 6개(문구 매핑·원문 미노출·번호 형식·서버 액션/화면 소스 계약).
+- 동작 조건: 거절은 0108이 적용된 DB에서만(없으면 고정 실패 문구), 되돌리기는 0107. Lab 반영은 0106·0107·0108 묶음 승인 뒤.
+- 공급사 「내 제안·철회」 화면(R4-2)은 새 경로가 필요해 경계 확인(`msg_cf30dbbc5092`) 뒤.
