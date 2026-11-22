@@ -1,0 +1,62 @@
+{
+ "date": "2026-11-23",
+ "version": "v1.62",
+ "deployment": "music-c7gm1wkql",
+ "account": "시험 계정",
+ "remix": {
+  "id": "d5589187-3857-4df5-a4f5-4db0f0cc97e6",
+  "mode": "mashup",
+  "memberLyrics": false,
+  "status": "completed",
+  "secondsToComplete": 77,
+  "extendHops": 0,
+  "via": "webhook(수동 새로고침 안 누름)"
+ },
+ "variants": [
+  {
+   "seconds": 162,
+   "lyrics_status": "empty",
+   "task_matches": true,
+   "audio_bytes": 3909077
+  },
+  {
+   "seconds": 161,
+   "lyrics_status": "empty",
+   "task_matches": true,
+   "audio_bytes": 3934325
+  }
+ ],
+ "timedLyrics": [
+  {
+   "start": "00:18.24",
+   "end": "00:37.54",
+   "text": "Sing this song in 한국어, in the new style described above, keeping the same emotional theme and story as the original."
+  },
+  {
+   "start": "00:37.60",
+   "end": "00:56.13",
+   "text": "Sing this song in 한국어, in the new style described above, keeping the same emotional theme and story as the original."
+  },
+  {
+   "start": "00:56.24",
+   "end": "01:15.31",
+   "text": "Sing this song in 한국어, in the new style described above, keeping the same emotional theme and story as the original."
+  },
+  {
+   "start": "01:15.41",
+   "end": "01:36.12",
+   "text": "Sing this song in 한국어, in the new style described above, keeping the same emotional theme and story as the original."
+  }
+ ],
+ "credits": {
+  "before": 4901.8,
+  "after": 4889.3,
+  "used": 12.5
+ },
+ "notVerified": [
+  "귀로 듣기",
+  "커버·보컬 추가에서의 재현",
+  "자동 연장 실호출",
+  "실제 Suno 파일 호스트(응답 원문을 남기지 않음)"
+ ]
+}

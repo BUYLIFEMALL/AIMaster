@@ -95,3 +95,7 @@
 | 🟠7 | 리믹스 | `customMode`는 스키마에 없음, `taskId`+`audioId` 지정 가능 | 정리 |
 | 🟡8~11 | 형식·오류 안내·글자 수·빠진 파라미터(`variety` 등) | | 보완 |
 | ✅ | WAV·크레딧·MR 콜백·Bearer·자체 저장 | 문서와 일치 | |
+
+## 2026-11-23 재확인 — 리믹스 계열의 `prompt`
+- `generate/mashup`·`generate/upload-cover`·`generate/add-vocals`: `lyrics`가 없으면 **`prompt`가 가사로 쓰인다**(공식 문서 + 매시업 실측: 지시문이 시간 가사 4줄로 돌아옴). 지시·분위기는 `style`에만 넣는다.
+- 실측 사용량: 매시업 1회(2곡) + 시간 가사 1회 = 12.5크레딧.
