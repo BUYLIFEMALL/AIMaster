@@ -379,7 +379,7 @@ const MODULES = [
     // 브라우저 안 MP4 만들기(WebCodecs + mp4-muxer, 내레이션·배경음악 섞기). 2026-10-21 엔진 공유 2번 — Shots 「브라우저에서 만들기(무료)」에 사용
     id: "browser-mp4-encoder",
     source: "shorts-onestop-studio/src/lib/render/mp4Encoder.ts",
-    copies: ["shots/src/lib/render/mp4Encoder.ts", "lyric-video-studio/src/lib/render/mp4Encoder.ts", "video-to-gif/lib/mp4Encoder.ts"], // 2026-11-15 video-to-gif 「상품 사진 영상」(메이커 후속 M2)
+    copies: ["shots/src/lib/render/mp4Encoder.ts", "lyric-video-studio/src/lib/render/mp4Encoder.ts", "video-to-gif/lib/mp4Encoder.ts", "ai-influencer-studio/src/lib/render/mp4Encoder.ts"], // 2026-11-15 video-to-gif 「상품 사진 영상」(메이커 후속 M2)
   },
   {
     // 가사 시간표 읽기·쓰기(.srt·.lrc·붙여넣기, 형식 오류에 너그러움, 탭 싱크·줄 끝·파형 끌기 규칙). 2026-10-21 — 기준 시험 lyric-video-studio/tests/lyrics.test.ts
@@ -416,7 +416,7 @@ const MODULES = [
     // 유튜브 연결·토큰 갱신·업로드(한 번에 올리기 + 재개 가능 업로드 주소). 2026-10-21 엔진 공유 1번 — 쇼츠 원스톱이 브라우저에서 만든 MP4를 올릴 때 사용
     id: "youtube-upload-client",
     source: "shots/src/lib/youtube/client.ts",
-    copies: ["shorts-onestop-studio/src/lib/youtube/client.ts", "lyric-video-studio/src/lib/youtube/client.ts", "playlist-channel-studio/src/lib/youtube/client.ts"],
+    copies: ["shorts-onestop-studio/src/lib/youtube/client.ts", "lyric-video-studio/src/lib/youtube/client.ts", "playlist-channel-studio/src/lib/youtube/client.ts", "ai-influencer-studio/src/lib/youtube/client.ts"],
   },
   {
     // OpenAI 모델별 요청 규칙(추론 모델 GPT-5·GPT-6·o는 temperature 제외·max_completion_tokens) + 모델 안내·거부 이유 문구. 2026-10-20
