@@ -1,3 +1,12 @@
+## 2026-11-23 [역할: video] Claude Code(윈도우) · 세션 claude-win-video — 상품 쇼츠 왕복 검수: 업로드까지 완료, 붙이기는 맥미니 인계
+
+- 주인님 승인: BUYLIFE ACADEMY에 [시험] 일부 공개 1편, 첫 붙이기·중복은 맥미니. 업로드 `UJDJnEsKTdM`(item c00482e3-c1c0-4e8b-a480-796aacf3b442, product 82deeddc-58c8-4b14-9d59-66728bb876af).
+- 운영 ego 확인: 넘겨받기·저장·MP4·업로드·링크·확인 카드 통과, 붙은 영상 0행 유지. 첫 저장·중복·상품 화면 목록은 미실행.
+- 미배포 수정 2건: 원스톱 내 대본 상품 출처 `e11bd8d19`, 상세페이지 원화 할인가 `5bdd55254`(이커머스 담당).
+- 상세: `.ai/results/MOV-20261119-01-STAGE3-CC-MOVIE-01.md`. 다음 첫 단계: CX-QA-01 결과 확인 뒤 두 수정은 각 다음 배포 묶음.
+- 비용: AI 0·빌드 0·push 0, 유튜브 업로드 1회.
+- 링크: https://shorts-onestop-studio.buylife.xyz
+
 ## 2026-11-23 [역할: sns] Claude Code(윈도우) · 세션 claude-win-20261118-sns — AI 인플루언서 만료 주소·작은 사진, 저장공간 위젯 제안 (미배포)
 - `68e24fa6a` 게시·일과 예약 만료 주소 갱신 · `d56fa56d2` 히스토리 작은 사진. 시험 515/515·tsc 0.
 - 저장공간 담당께: `docs/HANDOFF_20261111_STORAGE_WIDGET_ROLLOUT.md` 맨 끝 「4K 약 몇 장 남음」 제안.
