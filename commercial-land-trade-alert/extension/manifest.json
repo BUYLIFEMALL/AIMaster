@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "상가·건물·토지 매물 알림",
-  "version": "1.35.0",
-  "version_name": "v1.35",
+  "version": "1.36.0",
+  "version_name": "v1.36",
   "description": "회원 PC에서 회원 본인 계정으로 네이버 상가·건물·토지 매물 화면을 읽어 변동을 본인 텔레그램·이메일·카카오톡으로 알려 줍니다.",
   "permissions": [
     "debugger",
