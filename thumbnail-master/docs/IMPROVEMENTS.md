@@ -75,3 +75,8 @@
 - 서버 로그인 기기 정보: 경고 없음.
 - 30일 정리 예외 회원: 적용됨(`src/lib/retentionExempt.ts`, v2.01 배포).
 - **pending-check의 [대기] 2줄은 이미 배포된 것 (낮음·대기)**: 루트 `docs/PENDING_DEPLOYS.md` 54·58번째 줄에 thumbnail-master가 남아 있지만 같은 줄에 「11-06 v2.01 배포에 함께 나감」이 적혀 있습니다. 루트 문서 담당이 줄을 정리하면 경고가 사라집니다.
+
+## 썸네일(이미지) 담당께 — 외부 제작자 표기 교체 (2026-11-22, [역할: sns] CC-SNS-01, 대기)
+- 주인님 지시: 「"GPT PARK" 찾아서 싹 빼」·「부득이하게 넣어야 하면 BUYLIFE 로 바꿔」·「빼버리거나 수정해도 되」.
+- 회원에게 보이는 곳: `src/components/studio/Studio.tsx` 362줄 채널명 입력 예시 `예: GPTPARK` → `예: BUYLIFE`.
+- 시험 표본: `tests/tmb.test.mjs` 22·31·89·91줄의 같은 이름도 BUYLIFE로 바꾸고 시험 실행. 다음 배포 때 함께.
