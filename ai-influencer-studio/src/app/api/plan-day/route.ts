@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { checkProgramAccessApi } from "@/lib/access";
-import { getUserGeminiApiKey } from "@/lib/apiKeys";
+import { resolveTextAccess } from "@/lib/textAccess";
 import { planInfluencerDay } from "@/lib/gemini";
 import { checkTextInputs } from "@/lib/textOutput";
 import { readJsonObject, textErrorResponse } from "@/lib/textRoute";
 
-export const maxDuration = 30;
+export const maxDuration = 90;
 
 export async function POST(req: Request) {
   const auth = await checkProgramAccessApi();
@@ -13,16 +13,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
-  const apiKey = await getUserGeminiApiKey(auth.user.id);
-  if (!apiKey) {
-    return NextResponse.json(
-      {
-        error: "Google Gemini API 키가 등록되어 있지 않습니다.",
-        needApiKey: true,
-      },
-      { status: 400 }
-    );
+  const text = await resolveTextAccess(auth.user.id);
+  if (!text.ok) {
+    return NextResponse.json({ error: text.error, ...(text.needApiKey ? { needApiKey: true } : {}) }, { status: text.status });
   }
+  const { apiKey, choice } = text;
 
   try {
     const body = await readJsonObject(req);
@@ -37,7 +32,7 @@ export async function POST(req: Request) {
     if (!input.ok) return NextResponse.json({ error: input.message, field: input.field }, { status: 400 });
 
     // 응답은 서버에서 모양·선택지 값을 검사한 뒤 돌려준다(gemini.ts runPlan)
-    const scenarios = await planInfluencerDay(apiKey, routinePrompt, typeof persona === "string" ? persona : "");
+    const scenarios = await planInfluencerDay(apiKey, routinePrompt, typeof persona === "string" ? persona : "", choice);
 
     return NextResponse.json({ success: true, scenarios });
   } catch (err: unknown) {

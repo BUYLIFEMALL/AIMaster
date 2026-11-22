@@ -3,6 +3,8 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { buildInfluencerPrompt } from "./influencer-engine";
 import { personaCaptionLine } from "./library/model";
+import { textClient, type TextTarget } from "./textClient";
+import { TEXT_PROVIDER_LABEL } from "./textModels";
 import { generateGeminiImage } from "./geminiImage";
 import { buildReferenceParts, collectReferences, referenceErrorMessage } from "./referenceImage";
 import { resolveImageSelection } from "./imageModels";
@@ -32,8 +34,8 @@ import {
 /** 글 생성 실패(회원에게 보일 문장과 종류). 라우트가 종류로 응답 상태를 정한다. 원문 오류 글·키는 담지 않는다(2026-11-20, R2 3단계). */
 export class TextGenerationError extends Error {
   readonly kind: TextFailureKind;
-  constructor(kind: TextFailureKind) {
-    super(textFailureMessage(kind, "Google Gemini"));
+  constructor(kind: TextFailureKind, providerLabel: string = "Google Gemini") {
+    super(textFailureMessage(kind, providerLabel));
     this.name = "TextGenerationError";
     this.kind = kind;
   }
@@ -46,7 +48,7 @@ const SCENARIO_OPTION_SETS = buildScenarioOptionSets({
 });
 
 /** 기획 호출 한 번 + 응답 검사. 실패는 종류를 가려 TextGenerationError로 던진다(자동 재시도 없음) */
-async function runPlan(call: () => Promise<{ text?: string }>): Promise<TimelineScenario[]> {
+async function runPlan(call: () => Promise<{ text?: string }>, label: string): Promise<TimelineScenario[]> {
   let raw: unknown;
   try {
     const res = await call();
@@ -54,16 +56,19 @@ async function runPlan(call: () => Promise<{ text?: string }>): Promise<Timeline
   } catch (err) {
     const kind = classifyTextFailure(err);
     console.error("Plan generation error:", kind);
-    throw new TextGenerationError(kind);
+    throw new TextGenerationError(kind, label);
   }
   const scenarios = parseScenarios(raw, SCENARIO_OPTION_SETS);
-  if (!scenarios) throw new TextGenerationError("format");
+  if (!scenarios) throw new TextGenerationError("format", label);
   return scenarios as TimelineScenario[];
 }
 
 /** 글 생성(캡션·하루 일과 기획·이벤트 변형) 모델 — docs/AI_MODEL_CATALOG.md의 Gemini 「중가 균형(기본값)」.
  *  2026-11-20 주인님 지시로 미리보기 모델 gemini-3-flash-preview(선택표에 없음)에서 교체. 실제 호출 시험은 하지 않았다. */
 export const TEXT_MODEL = "gemini-3.8-flash";
+
+// 2026-11-23: 세 글 기능은 회원이 고른 모델(target)로 보낸다. 고르지 않았으면 TEXT_MODEL.
+const labelOf = (target?: TextTarget) => TEXT_PROVIDER_LABEL[target?.provider ?? "gemini"];
 
 /** Korea-time current month rule (prevents season mistakes, docs/ERROR_LESSONS.md 2026-10-14). */
 function koreaNowRule(now: Date = new Date()): string {
@@ -147,13 +152,14 @@ export async function generateInfluencerImage(
 export async function generateInstagramCaption(
   apiKey: string,
   config: InfluencerConfig,
-  refinementRequest?: string
+  refinementRequest?: string,
+  target?: TextTarget
 ): Promise<{ captions: string[]; notice: string | null }> {
   if (!apiKey || !apiKey.trim()) {
     throw new Error("Gemini API 키가 필요합니다.");
   }
 
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = textClient(apiKey, target);
   const currentYear = new Date().getFullYear();
   const prodName = config.productName || "이 제품";
   const locShort = config.location?.includes(" ")
@@ -216,7 +222,7 @@ General Rules:
     // 키·인증 문제는 기본 문구로 감추지 않는다 — 회원이 키를 고쳐야 한다(2026-11-20, R2-상세 라-1)
     const kind = classifyTextFailure(err);
     console.warn("Caption generation fallback triggered:", kind);
-    if (!allowsCaptionFallback(kind)) throw new TextGenerationError(kind);
+    if (!allowsCaptionFallback(kind)) throw new TextGenerationError(kind, labelOf(target));
     const notice = captionFallbackNotice(kind);
     // 시간대별 안정적인 폴백 캡션
     const hour = new Date().getHours();
@@ -259,13 +265,14 @@ Return a JSON array of scenarios.`;
 export async function planInfluencerDay(
   apiKey: string,
   routinePrompt: string,
-  persona: string = ""
+  persona: string = "",
+  target?: TextTarget
 ): Promise<TimelineScenario[]> {
   if (!apiKey || !apiKey.trim()) {
     throw new Error("Gemini API 키가 필요합니다.");
   }
 
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = textClient(apiKey, target);
 
   return runPlan(() => ai.models.generateContent({
     model: TEXT_MODEL,
@@ -307,7 +314,7 @@ export async function planInfluencerDay(
         },
       },
     },
-  }));
+  }), labelOf(target));
 }
 
 /**
@@ -316,13 +323,14 @@ export async function planInfluencerDay(
 export async function planEventVariations(
   apiKey: string,
   eventPrompt: string,
-  persona: string = ""
+  persona: string = "",
+  target?: TextTarget
 ): Promise<TimelineScenario[]> {
   if (!apiKey || !apiKey.trim()) {
     throw new Error("Gemini API 키가 필요합니다.");
   }
 
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = textClient(apiKey, target);
 
   return runPlan(() => ai.models.generateContent({
     model: TEXT_MODEL,
@@ -364,5 +372,5 @@ export async function planEventVariations(
         },
       },
     },
-  }));
+  }), labelOf(target));
 }

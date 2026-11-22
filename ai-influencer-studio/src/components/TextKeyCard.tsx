@@ -1,6 +1,6 @@
 "use client";
 
-// Claude 키 칸(2026-11-23) — 「프롬프트 AI로 만들기」용. 팝업 없이 전용 페이지 안.
+// Claude 키 칸(2026-11-23) — 텍스트·분석 박스 안. 팝업 없이 전용 페이지 안.
 import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { SECRET_INPUT } from "./secretInput";
@@ -36,12 +36,12 @@ export function TextKeyCard() {
   }
 
   return (
-    <section data-text-key className="space-y-2 rounded-2xl border border-if-border bg-if-surface p-4">
+    <div data-text-key className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-if-text">Claude (Anthropic)</h3>
         {saved !== undefined && <span className={`text-[11px] font-bold ${saved ? "text-emerald-400" : "text-rose-300"}`}>{saved ? "등록됨" : "키 필요"}</span>}
       </div>
-      <p className="text-[11px] text-if-muted">주제·키워드로 프롬프트 만들기</p>
+      <p className="text-[11px] text-if-muted">캡션 · 일과 기획 · 프롬프트 만들기</p>
       <div className="flex gap-1.5">
         <input {...SECRET_INPUT} name="aif-anthropic-key" value={value} onChange={(e) => setValue(e.target.value)} aria-label="Claude API 키"
           placeholder={saved ? `등록됨 ${saved} · 바꾸려면 새 키 입력` : "Claude API 키 입력 (sk-ant-...)"}
@@ -52,6 +52,6 @@ export function TextKeyCard() {
       <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-pink-400 hover:underline">
         Claude 키 발급 화면 <ExternalLink className="h-3 w-3" />
       </a>
-    </section>
+    </div>
   );
 }

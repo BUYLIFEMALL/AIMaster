@@ -63,10 +63,10 @@ test("거절·잘림·깨진 응답은 실패, 다시 부르지 않는다", asyn
   }
 });
 
-test("경로: 본인 anthropic 키만, 재시도 0, 키 원문은 내보내지 않는다", () => {
+test("경로: 고른 회사의 본인 키만, 재시도 0, 키 원문은 내보내지 않는다", () => {
   const r = read("app/api/prompt-ideas/route.ts");
-  assert.match(r, /maxRetries: 0/);
-  assert.match(r, /getUserAnthropicApiKey\(access\.user\.id\)/);
+  assert.match(read("lib/textClient.ts"), /maxRetries: 0/);
+  assert.match(r, /resolveTextAccess\(access\.user\.id/);
   assert.equal(/process\.env/.test(r), false);
   assert.match(r, /maskApiKey\(/);
 });
@@ -76,7 +76,8 @@ test("화면: 템플릿·AI 만들기, 설정 페이지에 Claude 키 칸", () =
   const h = read("components/PromptHelper.tsx");
   assert.match(h, /PROMPT_TEMPLATES/);
   assert.equal(/fixed inset-0|\balert\(|\bconfirm\(/.test(h), false);
-  assert.match(read("components/SettingsView.tsx"), /<TextKeyCard \/>/);
+  assert.match(read("components/SettingsView.tsx"), /<TextModelBox/);
+  assert.match(read("components/TextModelBox.tsx"), /<TextKeyCard \/>/);
   assert.match(read("components/TextKeyCard.tsx"), /\{\.\.\.SECRET_INPUT\}/);
 });
 

@@ -1,11 +1,11 @@
 "use client";
 
 // 프롬프트 탭의 도우미(2026-11-23): AI로 만들기 + 상황별 템플릿. 어느 쪽이든 「바로 사용」·「고쳐서 저장」.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { PROMPT_TEMPLATES, TEMPLATE_CATEGORIES } from "@/data/promptTemplates";
-import { IDEA_MODELS, TOPIC_MAX, ideaModel, type Idea } from "@/lib/promptIdeas";
-import { textModelLabel } from "@/lib/textModels";
+import { TOPIC_MAX, ideaModel, type Idea } from "@/lib/promptIdeas";
+import { findTextChoice } from "@/lib/textChoice";
 
 type Props = {
   persona?: { name?: string; note?: string };
@@ -34,7 +34,13 @@ function IdeaGrid({ ideas, onUse, onEdit }: { ideas: readonly Idea[]; onUse: (id
 
 export function PromptHelper({ persona, onUse, onEdit, onOpenSettings }: Props) {
   const [topic, setTopic] = useState("");
-  const [model, setModel] = useState(() => ideaModel(undefined));
+  const [model, setModel] = useState("");
+  useEffect(() => {
+    fetch("/api/text-model", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => setModel(d.model ?? ideaModel(undefined)))
+      .catch(() => undefined);
+  }, []);
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; needKey: boolean } | null>(null);
@@ -45,7 +51,7 @@ export function PromptHelper({ persona, onUse, onEdit, onOpenSettings }: Props) 
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/prompt-ideas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic, model, personaName: persona?.name, personaNote: persona?.note }) });
+      const res = await fetch("/api/prompt-ideas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic, personaName: persona?.name, personaNote: persona?.note }) });
       const data = await res.json().catch(() => ({}));
       if (res.ok) setIdeas(data.ideas ?? []);
       else setError({ text: data.error || "만들지 못했습니다.", needKey: !!data.needApiKey });
@@ -64,13 +70,13 @@ export function PromptHelper({ persona, onUse, onEdit, onOpenSettings }: Props) 
           <input value={topic} maxLength={TOPIC_MAX} disabled={busy} aria-label="주제나 키워드" placeholder="주제나 키워드 — 예: 겨울 캠핑, 신상 립 공동구매, 월요일 출근"
             onChange={(e) => setTopic(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) void make(); }}
             className="min-w-0 flex-1 rounded-lg border border-if-border bg-if-raised px-3 py-2 text-xs text-if-text" />
-          <select value={model} disabled={busy} aria-label="Claude 모델" onChange={(e) => setModel(e.target.value)} className="rounded-lg border border-if-border bg-if-raised px-2 py-2 text-xs text-if-text">
-            {IDEA_MODELS.map((m) => <option key={m.id} value={m.id}>{textModelLabel(m)}</option>)}
-          </select>
+          <button type="button" data-prompt-model onClick={onOpenSettings} className="rounded-lg border border-if-border px-3 py-2 text-[11px] font-bold text-if-text cursor-pointer">
+            {findTextChoice(model)?.name ?? "텍스트·분석 모델"} · 바꾸기
+          </button>
           <button type="button" data-prompt-make onClick={() => void make()} disabled={busy || !topic.trim()} className="rounded-xl if-gradient px-4 py-2 text-xs font-bold text-white disabled:opacity-40 cursor-pointer">{busy ? "만드는 중..." : "프롬프트 5개 만들기"}</button>
         </div>
         <p className="text-[11px] text-if-muted break-keep">
-          회원 본인 Claude 키로 한 번 호출하며 요금이 청구됩니다.{persona?.name ? ` 지금 쓰는 페르소나 「${persona.name}」에 맞춰 만듭니다.` : ""}
+          고른 모델의 회원 본인 키로 한 번 호출하며 요금이 청구됩니다.{persona?.name ? ` 지금 쓰는 페르소나 「${persona.name}」에 맞춰 만듭니다.` : ""}
         </p>
         {error && (
           <p role="alert" className="text-xs text-rose-300">

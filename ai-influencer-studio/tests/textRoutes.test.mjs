@@ -10,6 +10,7 @@ const stub = (code) => "data:text/javascript," + encodeURIComponent(code);
 const STUBS = {
   "@/lib/access": stub("export const checkProgramAccessApi = (...a) => globalThis.__aif.checkAccess(...a);"),
   "@/lib/apiKeys": stub("export const getUserGeminiApiKey = (...a) => globalThis.__aif.getApiKey(...a);"),
+  "@/lib/textAccess": stub("export const resolveTextAccess = async (...a) => { const apiKey = await globalThis.__aif.getApiKey(...a); return apiKey ? { ok: true, apiKey, choice: { provider: 'gemini', id: 'gemini-3.8-flash' } } : { ok: false, status: 400, error: '키 없음', needApiKey: true }; };"),
   "@google/genai": stub(`
 export const Type = { ARRAY: "ARRAY", STRING: "STRING", OBJECT: "OBJECT", INTEGER: "INTEGER" };
 export class GoogleGenAI {

@@ -83,7 +83,7 @@ const FEATURES = [
 const PREP = [
   {
     icon: "🔑",
-    title: "Gemini API 키 (캡션·일과 기획에 필요)",
+    title: "Gemini API 키 (기본 글·화보 모델)",
     desc: "왼쪽 「API키등록·플랫폼연동」을 눌러 본인 Gemini 키를 붙여 넣고 저장해요. 기본 화보·캡션·일과 기획이 이 키로 만들어져요.",
     href: "https://www.buylife.xyz/guides/f442cd37-f1e0-42a7-a3de-f9a9acf47cc4",
     linkLabel: "📖 Gemini 키 발급 방법",
@@ -128,7 +128,7 @@ const PREP = [
 const FAQ = [
   {
     q: "비용은 얼마나 드나요?",
-    a: "화보는 고른 모델의 플랫폼(Google·OpenAI·Replicate·fal)에, 캡션은 Google에 회원님 본인 키로 요금이 청구됩니다. 운영자 키로 대신 만들지 않아요. 키는 왼쪽 「API키등록·플랫폼연동」에서 등록합니다.",
+    a: "화보는 고른 모델의 플랫폼(Google·OpenAI·Replicate·fal)에, 캡션·기획은 고른 텍스트·분석 플랫폼에 회원님 본인 키로 요금이 청구됩니다. 운영자 키로 대신 만들지 않아요. 키는 왼쪽 「API키등록·플랫폼연동」에서 등록합니다.",
   },
   {
     q: "만든 화보는 어디에 저장되나요?",

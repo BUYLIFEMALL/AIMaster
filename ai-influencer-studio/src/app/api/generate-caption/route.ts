@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { checkProgramAccessApi } from "@/lib/access";
-import { getUserGeminiApiKey } from "@/lib/apiKeys";
+import { resolveTextAccess } from "@/lib/textAccess";
 import { generateInstagramCaption } from "@/lib/gemini";
 import { checkTextInputs } from "@/lib/textOutput";
 import { readJsonObject, textErrorResponse } from "@/lib/textRoute";
 import type { InfluencerConfig } from "@/types/influencer";
 
-export const maxDuration = 30;
+export const maxDuration = 90;
 
 /** 나이·성별 칸의 최대 글자 수 — 지금 목록 값보다 넉넉하게, 긴 글이 지시문에 끼어들지 않을 만큼만 */
 const PERSONA_FIELD_LIMIT = 40;
@@ -17,16 +17,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
-  const apiKey = await getUserGeminiApiKey(auth.user.id);
-  if (!apiKey) {
-    return NextResponse.json(
-      {
-        error: "Google Gemini API 키가 등록되어 있지 않습니다.",
-        needApiKey: true,
-      },
-      { status: 400 }
-    );
+  const text = await resolveTextAccess(auth.user.id);
+  if (!text.ok) {
+    return NextResponse.json({ error: text.error, ...(text.needApiKey ? { needApiKey: true } : {}) }, { status: text.status });
   }
+  const { apiKey, choice } = text;
 
   try {
     // 2026-11-20(R2 3단계): 본문·입력 길이를 호출 전에 확인한다 — 회원 본인 키의 비용이 한 번에 커지지 않게
@@ -47,7 +42,7 @@ export async function POST(req: Request) {
     if (!persona.ok) return NextResponse.json({ error: persona.message, field: persona.field }, { status: 400 });
 
     const refinementRequest = typeof body.refinementRequest === "string" ? body.refinementRequest : undefined;
-    const { captions, notice } = await generateInstagramCaption(apiKey, config as InfluencerConfig, refinementRequest);
+    const { captions, notice } = await generateInstagramCaption(apiKey, config as InfluencerConfig, refinementRequest, choice);
 
     // 기본 문구로 대신했으면 그 사유를 함께 보낸다(captionNotice). 정상이면 예전과 같은 모양
     return NextResponse.json({ success: true, captions, ...(notice ? { captionNotice: notice } : {}) });
