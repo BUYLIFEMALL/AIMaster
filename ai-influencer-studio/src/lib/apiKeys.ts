@@ -33,6 +33,19 @@ export async function saveUserApiKey(userId: string, provider: ApiKeyProvider, a
   return { success: !error };
 }
 
+/** 유튜브 토큰 갱신에 쓰는 회원 본인 Google 앱(공용 표). 없으면 null */
+export async function getUserGoogleApp(userId: string): Promise<{ clientId: string; clientSecret: string } | null> {
+  const { data } = await createAdminClient()
+    .from("user_api_keys")
+    .select("provider, api_key")
+    .eq("user_id", userId)
+    .in("provider", ["google_client_id", "google_client_secret"]);
+  const value = (name: string) => data?.find((r: { provider: string; api_key: string | null }) => r.provider === name)?.api_key?.trim();
+  const clientId = value("google_client_id");
+  const clientSecret = value("google_client_secret");
+  return clientId && clientSecret ? { clientId, clientSecret } : null;
+}
+
 /**
  * 마스킹된 키 문자열 (보안용)
  */
