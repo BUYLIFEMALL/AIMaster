@@ -46,8 +46,8 @@ function defaultLocal(): string {
   return new Date(Date.now() + 60 * 60 * 1000 + 9 * 60 * 60 * 1000).toISOString().slice(0, 16);
 }
 
-/** 사진을 인스타 피드 비율에 맞춰 잘라 JPEG로(인스타 API는 JPEG만 받음) */
-export async function toFeedJpeg(url: string): Promise<Blob> {
+/** 게시용 JPEG로. feed = 인스타 피드 비율로 자름, original = 자르지 않음(쓰레드: 가로 1440까지) */
+export async function toFeedJpeg(url: string, shape: "feed" | "original" = "feed"): Promise<Blob> {
   // 히스토리 주소는 1시간이면 만료된다 — 새 주소까지 시도해 받는다(2026-11-23)
   const fresh = await loadHistoryImage(url);
   if (!fresh && historyObjectPath(url, process.env.NEXT_PUBLIC_SUPABASE_URL ?? "")) {
@@ -65,8 +65,9 @@ export async function toFeedJpeg(url: string): Promise<Blob> {
   } finally {
     if (fresh) URL.revokeObjectURL(src);
   }
-  const crop = feedCrop(img.naturalWidth, img.naturalHeight);
-  const scale = Math.min(1, MAX_EDGE / Math.max(crop.sw, crop.sh));
+  const keep = shape === "original";
+  const crop = keep ? { sx: 0, sy: 0, sw: img.naturalWidth, sh: img.naturalHeight } : feedCrop(img.naturalWidth, img.naturalHeight);
+  const scale = Math.min(1, MAX_EDGE / (keep ? crop.sw : Math.max(crop.sw, crop.sh)));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(crop.sw * scale);
   canvas.height = Math.round(crop.sh * scale);

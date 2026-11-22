@@ -17,7 +17,7 @@ import {
 import { loadHistoryImage } from "@/lib/historyImage";
 import { imageSizeLabel, shotLabels } from "@/lib/shotInfo";
 import type { GenerationResult, HistoryItem, InfluencerConfig } from "@/types/influencer";
-import { InstagramPublishPanel } from "./InstagramPublishPanel";
+import { PlatformPublishPanel } from "./PlatformPublishPanel";
 import { INSTA_POSTS_CHANGED, ScheduledSummary } from "./ScheduledSummary";
 import { InstaWeekPosts } from "@/components/weekChart/InstaWeekPosts";
 import { RoutineSchedulePanel } from "./RoutineSchedulePanel";
@@ -342,12 +342,12 @@ export function ImageDisplay({
               </div>
             </div>
 
-            {/* 인스타그램 발행 패널 */}
+            {/* 플랫폼을 고르는 올리기 칸 */}
             {result.imageUrl && !result.loading && (
-              <InstagramPublishPanel
+              <PlatformPublishPanel
                 currentImage={result.imageUrl}
                 caption={result.captions[selectedCaptionTab] || ""}
-                history={history}
+                history={history.filter((h) => h.id !== result.historyId)}
                 onOpenSettings={onOpenSettings}
               />
             )}

@@ -47,7 +47,7 @@ export function ConnectionsPanel() {
               <span className={`text-[11px] font-bold ${STATE[c.state].cls}`}>{STATE[c.state].text}</span>
             </div>
             {c.username && <p className="truncate text-[11px] text-if-muted">{c.username}</p>}
-            <p className="text-[11px] text-if-muted">{c.canPost ? "이 프로그램에서 바로 게시·예약 가능" : "연결 확인만 가능 · 여기서 올리기는 준비 중"}</p>
+            <p className="text-[11px] text-if-muted">{c.canPost ? (c.key === "threads" ? "이 프로그램에서 바로 게시 가능 · 예약은 준비 중" : "이 프로그램에서 바로 게시·예약 가능") : "연결 확인만 가능 · 여기서 올리기는 준비 중"}</p>
             {c.connectUrl && (
               <a href={c.connectUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-pink-400 hover:underline">
                 {STATE[c.state].action} <ExternalLink className="h-3 w-3" />

@@ -47,11 +47,11 @@ test("여러 계정이면 먼저 온 줄(기본 계정), 토큰 칸이 섞여 �
   assert.equal(JSON.stringify(out).includes("SECRET"), false);
 });
 
-test("연결 주소는 카탈로그의 https만, 올리기 가능 표시는 인스타만", () => {
+test("연결 주소는 카탈로그의 https만, 올리기 가능 표시는 인스타·쓰레드", () => {
   const out = buildConnections([], [{ key: "threads", connect_program_url: "https://auto-threads-posting.buylife.xyz" }, { key: "blogger", connect_program_url: "javascript:alert(1)" }], IG, NOW);
   assert.equal(out.find((c) => c.key === "threads").connectUrl, "https://auto-threads-posting.buylife.xyz");
   assert.equal(out.find((c) => c.key === "blogger").connectUrl, null);
-  assert.deepEqual(out.filter((c) => c.canPost).map((c) => c.key), ["instagram"]);
+  assert.deepEqual(out.filter((c) => c.canPost).map((c) => c.key), ["instagram", "threads"]);
 });
 
 test("경로: 이용 권한 확인 뒤 본인 줄만", () => {

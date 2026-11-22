@@ -18,7 +18,7 @@ type Rule = {
 };
 const RULES: Record<ConnectionKey, Rule> = {
   instagram: { label: "인스타그램", scopes: [], expiryEnds: true, canPost: true },
-  threads: { label: "쓰레드", scopes: [["threads_basic", "threads_content_publish"]], expiryEnds: true, canPost: false },
+  threads: { label: "쓰레드", scopes: [["threads_basic", "threads_content_publish"]], expiryEnds: true, canPost: true },
   wordpress: { label: "워드프레스", scopes: [], expiryEnds: false, canPost: false },
   blogger: { label: "구글 블로그", scopes: [[G + "blogger"]], expiryEnds: false, canPost: false },
   youtube: { label: "유튜브", scopes: [[G + "youtube.upload"], [G + "youtube"], [G + "youtube.force-ssl"]], expiryEnds: false, canPost: false },

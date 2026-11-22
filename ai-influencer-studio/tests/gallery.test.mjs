@@ -70,3 +70,7 @@ test("연결: 좌측 메뉴·전용 화면·다시 만든 캡션 저장", () => 
   assert.match(regen, /keepCaptions\(/);
   assert.match(regen, /saveCaptions\(/);
 });
+
+test("올리기 칸: 지금 사진이 목록에 한 번 더 나오지 않는다(주소가 바뀌어도 번호로 뺀다)", () => {
+  assert.match(read("components/ImageDisplay.tsx"), /history=\{history\.filter\(\(h\) => h\.id !== result\.historyId\)\}/);
+});
