@@ -1,3 +1,10 @@
+## 2026-11-23 [역할: sns] Claude Code(윈도우) · 세션 claude-win-20261118-sns — AI 인플루언서 원본 저장·Replicate/fal 선택·GPT 직접 (미배포)
+- 주인님 지시로 `7ffb75456`(히스토리 3MB 이하 원본 그대로)·`6fc2fecaf`(Replicate 2·fal 3 모델, GPT 첫 인물, 네 곳 키 창)을 커밋했다. 시험 477/477·tsc 0. 실제 유료 호출·화면 확인·빌드·배포·push 0.
+- 조사 자료 정정: Replicate 「보류」는 오판이었다(주요 모델 제공, MAI만 없음).
+- 주인님 결정 대기: 3MB 넘는 원본 저장 — `ai-influencer-studio/docs/PLAN_20261123_ORIGINAL_LARGE.md`.
+- 다음 첫 단계: `ai-influencer-studio/docs/PLAN_20261123_REALISM_MODELS.md` 3단계(폰 실사 선택지).
+- 링크: https://ai-influencer.buylife.xyz
+
 ## 2026-11-23 [역할: sns] Claude Code(윈도우) · 세션 claude-win-20261118-sns — 실사 인물 이미지 모델 레퍼런스(모든 CLI 참고) · 추천안 승인
 - 주인님 지시로 조사·원자료·재수집 도구·인수인계를 남겼다. **이미지 모델 작업은 [레퍼런스](HANDOFF_20261123_IMAGE_REALISM_MODELS.md)부터.** 모델표·지시문 규칙·기능 지도·카테고리 지도에 연결.
 - 주인님 「추천대로 진행」: GPT 첫 인물 경로, fal 3개 모델, 실사 지시문, 비교 시험 약 $3.5. 기본값 변경은 시험 뒤, 배포는 별도 승인.
