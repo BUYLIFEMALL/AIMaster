@@ -1,5 +1,8 @@
 "use client";
 
+import { GuideFlow } from "./GuideFlow";
+import type { GuideTarget } from "@/lib/guideFlow";
+
 // 연동 & 사용 매뉴얼 (2026-10-17 디자인 리뉴얼) — 예전 팝업(HelpModal)의 내용을 화면 안 매뉴얼로 옮겨 시각화했다.
 // 사이드바는 그대로 두고 가운데·오른쪽 영역만 이 화면으로 바뀐다. 문구는 입력 패널의 실제 기능과 맞춘다.
 const STEPS = [
@@ -70,6 +73,7 @@ const FEATURES = [
     points: [
       "만든 화보·캡션·글자 설정은 왼쪽 「작업 갤러리」에 자동으로 쌓여요. 썸네일을 누르면 큰 사진과 캡션이 보이고, 「이 사진으로 이어서 작업」으로 다시 불러올 수 있어요. 다시 만든 캡션도 처음 것과 최근 두 번까지 남아요.",
       "만든 화보는 1장 40MB까지 원본 그대로 저장돼요. 2K·4K는 용량이 커서, 남은 저장공간이 모자라면 만들기 전에 알려 드려요.",
+      "갤러리 위쪽에서 캐릭터를 고르면 그 캐릭터의 사진과 인스타 게시·예약 기록만 모아 보고, 바로 새 콘텐츠를 만들 수 있어요.",
       "「페르소나·소재」에 가상 캐릭터·공간·프롬프트를 등록해 두면 한 번에 불러와요. 페르소나를 쓰는 동안에는 랜덤·일과 기획도 외형을 바꾸지 않아요.",
       "갤러리에서 불러온 화보도 「리터칭 요청」으로 바로 보정할 수 있어요.",
       "올린 얼굴·장소·상품 사진은 갤러리에 저장하지 않아요. 자주 쓸 얼굴·공간 사진은 「페르소나·소재」에 등록해 두세요.",
@@ -112,14 +116,14 @@ const PREP = [
   {
     icon: "📸",
     title: "인스타그램 연결 (게시할 때만)",
-    desc: "인스타에 올리려면 「INSTA 포스팅 자동화」 설정에서 본인 인스타그램 계정을 한 번 연결해요. 연결해 두면 이 프로그램에서 그대로 써요.",
+    desc: "「API키등록·플랫폼연동」의 「포스팅 발행 플랫폼」에서 본인 인스타그램을 바로 연결해요(INSTA 포스팅 자동화 이용 권한 필요). 쓰레드·유튜브도 같은 곳에서 연결해요.",
     href: "https://www.buylife.xyz/guides/6cdae259-b9d2-45ae-9c21-e5f498f78956",
     linkLabel: "📖 인스타그램 연동 방법",
   },
   {
     icon: "⏰",
-    title: "예약 실행 방식 (선택)",
-    desc: "기본값은 사이트가 5분마다 확인해 올리는 방식이라 따로 할 일이 없어요. 본인 cron-job.org 키를 같은 설정 창에 넣으면 1분마다 확인하는 방식으로 바꿀 수 있어요.",
+    title: "예약 실행 방식 (예약할 때만)",
+    desc: "기본값은 「내 cron-job.org」예요. 본인 키를 한 번 넣으면 1분마다 확인해 올려요. 같은 곳에서 AIMaster 사이트 예약(5분 확인)으로 바꿀 수도 있어요.",
     href: "",
     linkLabel: "",
   },
@@ -144,11 +148,11 @@ const FAQ = [
   },
   {
     q: "인스타그램에 게시하려면 무엇이 필요한가요?",
-    a: "본인 인스타그램 계정 연결이 필요해요. 결과 아래 「인스타그램에 게시」 칸에 「아직 연결된 계정이 없어요」가 보이면 「INSTA에서 연결하기」를 눌러 INSTA 포스팅 자동화 설정에서 한 번 연결하세요. 연결이 끝나면 이 칸에 「연결됨 @계정」이 보이고 바로 게시·예약할 수 있어요.",
+    a: "본인 인스타그램 계정 연결이 필요해요. 결과 아래 「인스타그램에 게시」 칸에 「아직 연결된 계정이 없어요」가 보이면 「API키등록·플랫폼연동」의 초록 박스에서 한 번 연결하세요. 연결이 끝나면 이 칸에 「연결됨 @계정」이 보이고 바로 게시·예약할 수 있어요.",
   },
   {
     q: "예약한 글이 정한 시각에 안 올라가요.",
-    a: "기본 방식은 예약 시각 뒤 5분 안에, 「내 cron-job.org」 방식은 1분 안에 올라가요. 일시적인 오류면 10분 뒤 한 번 더 시도해요. 「인스타그램에 게시」 칸의 게시 기록에서 「실패」와 사유를 확인하고, 인스타그램 연결이 만료됐다면 INSTA 포스팅 자동화에서 다시 연결해 주세요.",
+    a: "「내 cron-job.org」(기본)는 1분 안에, AIMaster 사이트 예약은 5분 안에 올라가요. 일시적인 오류면 10분 뒤 한 번 더 시도해요. 「인스타그램에 게시」 칸의 게시 기록에서 「실패」와 사유를 확인하고, 인스타그램 연결이 만료됐다면 「API키등록·플랫폼연동」에서 다시 연결해 주세요.",
   },
   {
     q: "PC와 휴대폰에서 같이 쓸 수 있나요?",
@@ -156,17 +160,22 @@ const FAQ = [
   },
 ];
 
-export function GuideView({ onStart }: { onStart: () => void }) {
+export function GuideView({ onStart, onGo }: { onStart: () => void; onGo: (target: GuideTarget) => void }) {
   return (
     <main className="flex-1 h-screen overflow-y-auto bg-if-bg">
       <div className="mx-auto max-w-5xl space-y-6 p-6">
         <div className="relative overflow-hidden rounded-2xl border border-if-border bg-if-surface p-6">
           <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full if-gradient opacity-20 blur-3xl" />
-          <span className="if-chip">📖 연동 & 사용 매뉴얼</span>
+          <div className="relative flex flex-wrap items-center gap-2">
+            <span className="if-chip">📖 연동 & 사용 매뉴얼</span>
+            <span className="if-chip">👤 캐릭터 일관성</span>
+            <span className="if-chip">⏱️ 처음 약 8분</span>
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" className="ml-auto text-[11px] font-semibold text-pink-400 hover:underline">Gemini 키 콘솔 ↗</a>
+          </div>
           <h1 className="mt-3 text-2xl font-extrabold text-if-text">
-            5단계로 만드는 <span className="if-gradient-text">AI 인플루언서 화보</span>
+            캐릭터 하나로 계속 만드는 <span className="if-gradient-text">AI 인플루언서</span>
           </h1>
-          <p className="mt-2 text-sm text-if-muted">본인 Gemini 키만 등록해도 화보를 만들 수 있고(다른 모델은 그 플랫폼의 본인 키), 인스타그램 계정을 연결하면 게시·예약까지 이어서 할 수 있어요.</p>
+          <p className="mt-2 text-sm text-if-muted">본인 Gemini 키만 등록해도 화보를 만들 수 있고(다른 모델은 그 플랫폼의 본인 키), 본인 계정을 연결하면 쓰레드·인스타그램·쇼츠·릴스까지 이어서 올릴 수 있어요.</p>
           <button
             type="button"
             onClick={onStart}
@@ -185,6 +194,8 @@ export function GuideView({ onStart }: { onStart: () => void }) {
             </p>
           </div>
         </div>
+
+        <GuideFlow onGo={onGo} />
 
         <section className="if-card">
           <h2 className="if-section-title">🧰 시작 전 준비</h2>
@@ -206,7 +217,7 @@ export function GuideView({ onStart }: { onStart: () => void }) {
         </section>
 
         <section className="if-card">
-          <h2 className="if-section-title">🧭 사용 순서</h2>
+          <h2 className="if-section-title">🧭 화보 만들기 화면 5단계</h2>
           <ol className="grid gap-3 md:grid-cols-5">
             {STEPS.map((s, i) => (
               <li key={s.title} className="relative">
@@ -256,7 +267,7 @@ export function GuideView({ onStart }: { onStart: () => void }) {
             <ul className="mt-2 list-inside list-disc space-y-1 text-xs leading-relaxed text-if-text">
               <li>모든 API 키는 회원님 <b>본인 것</b>만 사용해요(운영자 키 대신 사용 없음).</li>
               <li>「이미지 생성」, 캡션 「다시 작성」, 일과 기획을 누를 때마다 본인 키로 요금이 나가요.</li>
-              <li>「지금 게시」와 예약은 본인 인스타그램에 <b>공개</b>로 올라가요. 확인 칸에 체크하기 전에 사진과 캡션을 한 번 더 보세요.</li>
+              <li>쓰레드·인스타그램·릴스는 본인 계정에 <b>공개</b>로 올라가고, 유튜브는 고른 공개 범위로 올라가요(기본 비공개). 확인 칸에 체크하기 전에 사진과 캡션을 한 번 더 보세요.</li>
               <li>다른 사람의 얼굴·상표는 허락 없이 쓰지 마세요.</li>
             </ul>
           </div>
