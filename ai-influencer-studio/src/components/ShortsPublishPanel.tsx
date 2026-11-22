@@ -10,7 +10,7 @@ import { checkShorts, checkYoutubeMeta, SHORTS_MAX_BYTES } from "@/lib/shorts/pl
 import { makeShortsVideo } from "@/lib/shorts/makeVideo";
 import type { HistoryItem } from "@/types/influencer";
 
-type Props = { currentImage: string; caption: string; history: HistoryItem[]; onOpenSettings?: () => void };
+type Props = { currentImage: string; caption: string; history: HistoryItem[]; onOpenSettings?: () => void; /** 만들어 둔 유튜브 제목 */ title?: string };
 type Privacy = "private" | "unlisted" | "public";
 type Note = { ok: boolean; text: string; link?: string } | null;
 
@@ -19,13 +19,13 @@ const FIELD = "w-full rounded-lg border border-if-border bg-if-surface px-3 py-2
 const ACTION = "flex w-full items-center justify-center gap-1 rounded-lg if-gradient px-4 py-2 text-xs font-semibold text-white disabled:opacity-50";
 const firstLine = (text: string) => [...(text.split("\n").find((l) => l.trim())?.trim() ?? "").replace(/[<>]/g, "")].slice(0, 100).join("");
 
-export function ShortsPublishPanel({ currentImage, caption, history, onOpenSettings }: Props) {
+export function ShortsPublishPanel({ currentImage, caption, history, onOpenSettings, title: madeTitle }: Props) {
   const [accounts, setAccounts] = useState<Connection[] | null>(null);
   const [picked, setPicked] = useState<string[]>(["current"]);
   const [seconds, setSeconds] = useState(5);
   const [video, setVideo] = useState<{ blob: Blob; url: string } | null>(null);
   const [text, setText] = useState(caption);
-  const [title, setTitle] = useState(() => firstLine(caption));
+  const [title, setTitle] = useState(() => firstLine(madeTitle ?? caption));
   const [privacy, setPrivacy] = useState<Privacy>("private");
   const [ytOk, setYtOk] = useState(false);
   const [reelOk, setReelOk] = useState(false);
@@ -49,7 +49,7 @@ export function ShortsPublishPanel({ currentImage, caption, history, onOpenSetti
 
   const resetApproval = () => { setYtOk(false); setReelOk(false); };
   const resetVideo = () => { abortRef.current?.abort(); setVideo(null); resetApproval(); setNote(null); };
-  useEffect(() => { setText(caption); setTitle(firstLine(caption)); resetApproval(); }, [caption]);
+  useEffect(() => { setText(caption); setTitle(firstLine(madeTitle ?? caption)); resetApproval(); }, [caption, madeTitle]);
   useEffect(() => { setPicked(["current"]); resetVideo(); }, [currentImage]);
 
   const photos = [

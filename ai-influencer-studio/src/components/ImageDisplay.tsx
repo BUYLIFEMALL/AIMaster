@@ -345,6 +345,10 @@ export function ImageDisplay({
             {/* 플랫폼을 고르는 올리기 칸 */}
             {result.imageUrl && !result.loading && (
               <PlatformPublishPanel
+                scene={{
+                  story: config.storyContext ?? "", location: config.location ?? "", outfit: config.outfit ?? "",
+                  personaName: config.personaName ?? "", personaNote: config.personaNote ?? "", productName: config.isAdMode ? config.productName ?? "" : "",
+                }}
                 currentImage={result.imageUrl}
                 caption={result.captions[selectedCaptionTab] || ""}
                 history={history.filter((h) => h.id !== result.historyId)}

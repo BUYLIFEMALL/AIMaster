@@ -1,20 +1,30 @@
 "use client";
 
 // 플랫폼을 고르는 「올리기」 한 칸(2026-11-23). 실제로 올릴 수 있는 곳만 고를 수 있게 둔다.
-import { useState, type ComponentProps } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { InstagramPublishPanel } from "./InstagramPublishPanel";
 import { ThreadsPublishPanel } from "./ThreadsPublishPanel";
 import { ShortsPublishPanel } from "./ShortsPublishPanel";
+import { PlatformTexts } from "./PlatformTexts";
+import type { PlatformTextSet, TextsInput } from "@/lib/platformTexts";
 
 const TARGETS = [["threads", "쓰레드"], ["instagram", "인스타그램"], ["shorts", "쇼츠·릴스"]] as const;
 
-export function PlatformPublishPanel(props: ComponentProps<typeof InstagramPublishPanel>) {
+type Props = ComponentProps<typeof InstagramPublishPanel> & { /** 글 만들기에 쓰는 이 사진의 장면 정보 */ scene: Omit<TextsInput, "caption"> };
+
+export function PlatformPublishPanel({ scene, ...props }: Props) {
+  // 다른 사진으로 바뀌면 만든 글을 비운다
+  const [made, setMade] = useState<{ image: string; texts: PlatformTextSet } | null>(null);
+  const texts = made?.image === props.currentImage ? made.texts : null;
+  const image = props.currentImage;
+  useEffect(() => { setMade(null); }, [image]);
   const [target, setTarget] = useState<(typeof TARGETS)[number][0]>("threads");
   // 한 번 연 칸은 감추기만 한다(쓰던 글·진행 상태 유지)
   const [threadsOpened, setThreadsOpened] = useState(true);
   const [shortsOpened, setShortsOpened] = useState(false);
   return (
     <section data-platform-publish className="space-y-2">
+      <PlatformTexts key={image} source={{ ...scene, caption: props.caption }} texts={texts} onTexts={(t) => setMade({ image, texts: t })} />
       <div role="group" aria-label="올릴 플랫폼" className="flex flex-wrap items-center gap-1.5">
         <span className="mr-1 text-xs font-bold text-if-text">올리기</span>
         {TARGETS.map(([key, label]) => (
@@ -26,8 +36,8 @@ export function PlatformPublishPanel(props: ComponentProps<typeof InstagramPubli
         ))}
       </div>
       <div hidden={target !== "instagram"}><InstagramPublishPanel {...props} /></div>
-      {threadsOpened && <div hidden={target !== "threads"}><ThreadsPublishPanel {...props} /></div>}
-      {shortsOpened && <div hidden={target !== "shorts"}><ShortsPublishPanel {...props} /></div>}
+      {threadsOpened && <div hidden={target !== "threads"}><ThreadsPublishPanel {...props} caption={texts?.threads ?? props.caption} /></div>}
+      {shortsOpened && <div hidden={target !== "shorts"}><ShortsPublishPanel {...props} caption={texts?.youtubeDescription ?? props.caption} title={texts?.youtubeTitle} /></div>}
     </section>
   );
 }
