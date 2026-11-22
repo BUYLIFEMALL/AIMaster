@@ -46,6 +46,12 @@ function harness(route, { allowed = true, status = 401, admin = false, posts, fa
     if (name.endsWith('/supabase/admin')) return { createAdminClient() { clients++; return client; } };
     if (name.endsWith('/access')) return { checkProgramAccessApi: requestAccess };
     if (name.endsWith('/markdown')) return { mdLiteToHtml: value => value };
+    if (name.endsWith('/editContentFormat')) { // 2026-11-22 코드 모드 저장 방어: 실제 순수 함수 그대로
+      const formatModule = { exports: {} };
+      const formatSource = fs.readFileSync(path.resolve(__dirname, '../utils/editContentFormat.ts'), 'utf8');
+      vm.runInNewContext(ts.transpileModule(formatSource, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { module: formatModule, exports: formatModule.exports });
+      return formatModule.exports;
+    }
     if (name.endsWith('/privateResponse')) {
       const privateModule = { exports: {} };
       const privateSource = fs.readFileSync(path.resolve(__dirname, '../utils/privateResponse.ts'), 'utf8');

@@ -3,6 +3,7 @@ import { privateJson } from '@/utils/privateResponse'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { checkProgramAccessApi } from '@/blog/utils/access'
 import { mdLiteToHtml } from '@/utils/markdown'
+import { HTML_AS_MARKDOWN_ERROR, isHtmlBlockContent } from '@/utils/editContentFormat'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
@@ -116,6 +117,10 @@ export async function PUT(
 
     if (!title || !title.trim()) {
       return privateJson({ error: '제목을 입력해 주세요.' }, { status: 400 })
+    }
+    // 2026-11-22: HTML 본문을 마크다운으로 보내면 mdLiteToHtml이 태그를 글자로 바꿔 본문이 깨진 채 덮어써진다 → 저장 전에 거절
+    if (contentFormat !== 'html' && isHtmlBlockContent(content)) {
+      return privateJson({ error: HTML_AS_MARKDOWN_ERROR }, { status: 400 })
     }
 
     const supabase = createAdminClient()

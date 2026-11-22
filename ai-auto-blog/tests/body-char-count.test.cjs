@@ -213,10 +213,11 @@ test('목표 대비는 목표가 있을 때만', () => {
 
 test('편집 화면 연결: DB 원본 첨부는 불러올 때 한 번만 보관하고 코드 모드 계수에 전달 — 저장 흐름·목표 대비 없음', () => {
   const page = read('app/posts/[id]/edit/page.tsx')
-  assert.match(page, /import \{ bodyCharCount, markdownBodyCharCount, extractAttachmentSources \} from '@\/blog\/utils\/bodyCharCount'/)
+  // 2026-11-22: 코드 모드는 HTML 원문 편집·'html' 저장이 되어 HTML 계수 함수로 센다(tests/code-mode-save.test.cjs)
+  assert.match(page, /import \{ bodyCharCount, htmlCodeBodyCharCount, extractAttachmentSources \} from '@\/blog\/utils\/bodyCharCount'/)
   assert.match(page, /setDbAttachments\(extractAttachmentSources\(postData\.content \|\| ''\)\)/)
   assert.equal((page.match(/setDbAttachments\(/g) || []).length, 1, '편집 중에는 목록을 바꾸지 않음')
-  assert.match(page, /editorMode === 'code' \? markdownBodyCharCount\(removeImagePromptSection\(codeContent\), dbAttachments\) : bodyCharCount\(visualMainContent\)/)
+  assert.match(page, /editorMode === 'code' \? htmlCodeBodyCharCount\(codeContent, dbAttachments\) : bodyCharCount\(visualMainContent\)/)
   assert.match(page, /본문 글자수\(공백 제외\) \{editorBodyChars\.toLocaleString\('ko-KR'\)\}자/)
   assert.doesNotMatch(page, /targetPercent\(|import \{[^}]*targetPercent/)
   const src = read('utils/bodyCharCount.ts')

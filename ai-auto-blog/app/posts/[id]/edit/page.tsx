@@ -21,7 +21,7 @@ import {
 import { getBlogBasePath } from '@/blog/utils/basePath'
 import { stripImageGenerationSchema, splitImagePromptSection, removeImagePromptSection } from '@/blog/utils/stripImageSchema'
 import RichTextEditor from '@/blog/components/RichTextEditor'
-import { bodyCharCount, markdownBodyCharCount, extractAttachmentSources } from '@/blog/utils/bodyCharCount'
+import { bodyCharCount, htmlCodeBodyCharCount, extractAttachmentSources } from '@/blog/utils/bodyCharCount'
 
 import { MAIN_SITE_URL } from '@/lib/deployment'
 
@@ -155,7 +155,7 @@ export default function PostEditPage() {
     )
   }
 
-  // 에디터 서식 삽입 도구 유틸리티 — 코드 모드 전용(마크다운 문법 삽입). 비주얼 모드는
+  // 에디터 서식 삽입 도구 유틸리티 — 코드 모드 전용(2026-11-22부터 HTML 태그 삽입, 저장도 'html'). 비주얼 모드는
   // RichTextEditor(Tiptap) 자체 툴바가 서식을 전담하므로 이 함수를 거치지 않는다
   // (2026-09-16, kakao_auto_poster의 RichTextEditor 전체 이식에 맞춰 execCommand 분기 제거).
   const insertFormatting = (prefix: string, suffix = '') => {
@@ -175,8 +175,8 @@ export default function PostEditPage() {
     }, 0)
   }
 
-  // 링크 삽입 — 코드 모드 전용, 기존 서식 버튼들(## , > , - 등)과 동일하게 마크다운 문법
-  // ([텍스트](URL))으로 넣는다. 비주얼 모드는 RichTextEditor 자체 링크 버튼(실제 <a href>)을 쓴다.
+  // 링크 삽입 — 코드 모드 전용. 2026-11-22부터 코드 모드는 HTML 원문 편집이라 다른 서식 버튼처럼
+  // HTML 태그(<a href="URL">텍스트</a>)로 넣는다. 비주얼 모드는 RichTextEditor 자체 링크 버튼을 쓴다.
   const insertLink = () => {
     const raw = linkUrlInput.trim()
     if (!raw || !textareaRef.current) return
@@ -186,7 +186,7 @@ export default function PostEditPage() {
     const start = textarea.selectionStart
     const end = textarea.selectionEnd
     const selectedText = codeContent.substring(start, end) || '링크'
-    const replacement = `[${selectedText}](${href})`
+    const replacement = `<a href="${href.replace(/"/g, '%22')}">${selectedText}</a>`
     const newContent = codeContent.substring(0, start) + replacement + codeContent.substring(end)
     setCodeContent(newContent)
     setTimeout(() => {
@@ -227,8 +227,8 @@ export default function PostEditPage() {
       // 비주얼 모드(RichTextEditor/Tiptap)는 이미 완성된 진짜 HTML을 만들어내므로 서버가
       // mdLiteToHtml(마크다운→HTML 변환기)에 다시 통과시키면 안 된다 — 통과시키면 <, > 문자가
       // 전부 escape되어 태그가 그대로 화면에 텍스트로 보이는 버그가 있었다(2026-09-16, 사용자
-      // 스크린샷으로 발견). 코드 모드는 기존처럼 마크다운 라이트 문법을 입력하므로 그대로
-      // 변환이 필요하다.
+      // 스크린샷으로 발견). 2026-11-22: 코드 모드도 저장된 HTML을 그대로 편집하는 「코드 (HTML)」라
+      // 같은 이유로 'html'로 보낸다(예전에는 마크다운 형식으로 보내 본문 전체가 태그 글자로 깨졌음).
       const res = await fetch(`/api/posts/${postId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -236,7 +236,7 @@ export default function PostEditPage() {
           title,
           excerpt,
           content: finalContent,
-          contentFormat: editorMode === 'visual' ? 'html' : 'markdown',
+          contentFormat: 'html',
           category_ids: selectedCategoryIds
         })
       })
@@ -272,7 +272,7 @@ export default function PostEditPage() {
   // 2026-11-20 편집기 글자수(공백 제외, 생성 목표와 같은 단위). 이미지 프롬프트 섹션·이미지 설명·[첨부이미지 N]은 세지 않는다.
   // 이 화면에는 저장된 목표 글자수가 없으므로 목표 대비는 표시하지 않는다(targetPercent는 목표가 있을 때만 값).
   const editorBodyChars = useMemo(
-    () => (editorMode === 'code' ? markdownBodyCharCount(removeImagePromptSection(codeContent), dbAttachments) : bodyCharCount(visualMainContent)),
+    () => (editorMode === 'code' ? htmlCodeBodyCharCount(codeContent, dbAttachments) : bodyCharCount(visualMainContent)),
     [editorMode, codeContent, visualMainContent, dbAttachments],
   )
 
@@ -452,7 +452,7 @@ export default function PostEditPage() {
             </>
           )}
 
-          {/* Code Mode: [첨부이미지 N] 태그로 경량화된 소스코드 에디터 — 마크다운 서식
+          {/* Code Mode: [첨부이미지 N] 태그로 경량화된 소스코드 에디터 — HTML 서식
               버튼은 이 모드 전용이다(비주얼 모드는 RichTextEditor 툴바가 대신한다). */}
           {editorMode === 'code' && (
             <>
@@ -460,14 +460,14 @@ export default function PostEditPage() {
                 <span className="text-xs font-bold text-neutral-500 mr-1 flex items-center gap-1">
                   🛠️ 서식:
                 </span>
-                <button type="button" onClick={() => insertFormatting('**', '**')} className="flex items-center gap-1 rounded-md px-2.5 py-1.5 text-neutral-600 text-xs font-bold hover:bg-neutral-200 hover:text-neutral-900 transition-colors" title="굵게"><Bold size={14} /> 굵게</button>
-                <button type="button" onClick={() => insertFormatting('*', '*')} className="flex items-center gap-1 rounded-md px-2.5 py-1.5 text-neutral-600 text-xs font-bold hover:bg-neutral-200 hover:text-neutral-900 transition-colors" title="기울임"><Italic size={14} /> 기울임</button>
+                <button type="button" onClick={() => insertFormatting('<strong>', '</strong>')} className="flex items-center gap-1 rounded-md px-2.5 py-1.5 text-neutral-600 text-xs font-bold hover:bg-neutral-200 hover:text-neutral-900 transition-colors" title="굵게"><Bold size={14} /> 굵게</button>
+                <button type="button" onClick={() => insertFormatting('<em>', '</em>')} className="flex items-center gap-1 rounded-md px-2.5 py-1.5 text-neutral-600 text-xs font-bold hover:bg-neutral-200 hover:text-neutral-900 transition-colors" title="기울임"><Italic size={14} /> 기울임</button>
                 <span className="mx-1 h-4 w-px bg-neutral-300" />
-                <button type="button" onClick={() => insertFormatting('## ')} className="flex items-center gap-1 rounded-md px-2.5 py-1.5 text-neutral-600 text-xs font-bold hover:bg-neutral-200 hover:text-neutral-900 transition-colors" title="H2"><Heading2 size={14} /> H2</button>
-                <button type="button" onClick={() => insertFormatting('### ')} className="flex items-center gap-1 rounded-md px-2.5 py-1.5 text-neutral-600 text-xs font-bold hover:bg-neutral-200 hover:text-neutral-900 transition-colors" title="H3"><Heading3 size={14} /> H3</button>
+                <button type="button" onClick={() => insertFormatting('<h2>', '</h2>')} className="flex items-center gap-1 rounded-md px-2.5 py-1.5 text-neutral-600 text-xs font-bold hover:bg-neutral-200 hover:text-neutral-900 transition-colors" title="H2"><Heading2 size={14} /> H2</button>
+                <button type="button" onClick={() => insertFormatting('<h3>', '</h3>')} className="flex items-center gap-1 rounded-md px-2.5 py-1.5 text-neutral-600 text-xs font-bold hover:bg-neutral-200 hover:text-neutral-900 transition-colors" title="H3"><Heading3 size={14} /> H3</button>
                 <span className="mx-1 h-4 w-px bg-neutral-300" />
-                <button type="button" onClick={() => insertFormatting('> ')} className="flex items-center gap-1 rounded-md px-2.5 py-1.5 text-neutral-600 text-xs font-bold hover:bg-neutral-200 hover:text-neutral-900 transition-colors" title="인용구"><Quote size={14} /> 인용</button>
-                <button type="button" onClick={() => insertFormatting('- ')} className="flex items-center gap-1 rounded-md px-2.5 py-1.5 text-neutral-600 text-xs font-bold hover:bg-neutral-200 hover:text-neutral-900 transition-colors" title="목록"><List size={14} /> 목록</button>
+                <button type="button" onClick={() => insertFormatting('<blockquote><p>', '</p></blockquote>')} className="flex items-center gap-1 rounded-md px-2.5 py-1.5 text-neutral-600 text-xs font-bold hover:bg-neutral-200 hover:text-neutral-900 transition-colors" title="인용구"><Quote size={14} /> 인용</button>
+                <button type="button" onClick={() => insertFormatting('<ul><li>', '</li></ul>')} className="flex items-center gap-1 rounded-md px-2.5 py-1.5 text-neutral-600 text-xs font-bold hover:bg-neutral-200 hover:text-neutral-900 transition-colors" title="목록"><List size={14} /> 목록</button>
 
                 <div className="relative">
                   <button
@@ -515,7 +515,7 @@ export default function PostEditPage() {
                   rows={20}
                   value={codeContent}
                   onChange={(e) => setCodeContent(e.target.value)}
-                  placeholder="HTML 또는 마크다운 코드를 입력하세요..."
+                  placeholder="HTML 코드를 입력하세요..."
                   className="w-full p-6 pt-12 bg-white text-neutral-800 font-mono text-sm leading-relaxed outline-none focus:outline-none resize-y min-h-[500px]"
                 />
               </div>

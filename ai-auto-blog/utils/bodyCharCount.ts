@@ -71,6 +71,18 @@ function substituteAttachments(markdown: string, sources: string[], pick: (src: 
   return out
 }
 
+/** 2026-11-22: 코드 (HTML) 모드 원고 — 이제 서버가 HTML 그대로 저장하므로, 서버와 같은 첨부 치환만 한 뒤 HTML로 센다
+ *  (기존 프롬프트 섹션 분리 규칙 적용). 어떤 입력이든 예외 없이 숫자를 돌려준다. */
+export function htmlCodeBodyCharCount(html: unknown, attachments: unknown = []): number {
+  try {
+    const sources = Array.isArray(attachments) ? attachments.filter((item): item is string => typeof item === 'string') : []
+    const original = typeof html === 'string' ? html : ''
+    return bodyCharCount(removeImagePromptSection(substituteAttachments(original, sources, (src) => src)))
+  } catch {
+    return 0
+  }
+}
+
 /** 코드 모드 원고(마크다운 라이트) — 서버 PUT과 같은 변환(첨부 표시 → DB 원본 주소, mdLiteToHtml)을 거친 뒤,
  *  변환된 HTML에 기존 프롬프트 섹션 분리 규칙(removeImagePromptSection)을 적용한 본문 의미로 센다. */
 export function markdownBodyCharCount(markdown: unknown, attachments: unknown = []): number {
