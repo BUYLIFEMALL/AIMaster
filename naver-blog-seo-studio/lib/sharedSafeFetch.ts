@@ -9,7 +9,7 @@ import { Agent } from "undici";
 const MAX_REDIRECTS = 5;
 
 function isPrivateIPv4(ip: string): boolean {
-  const [a, b] = ip.split(".").map(Number);
+  const [a, b, c] = ip.split(".").map(Number);
   return (
     a === 0 ||
     a === 10 ||
@@ -17,7 +17,9 @@ function isPrivateIPv4(ip: string): boolean {
     (a === 100 && b >= 64 && b <= 127) ||
     (a === 169 && b === 254) ||
     (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && (b === 0 || b === 168)) ||
+    (a === 192 && b === 168) ||
+    // 특수 대역은 192.0.0.0/24·192.0.2.0/24뿐이다(192.0.64.0/18 등은 공개 호스트).
+    (a === 192 && b === 0 && (c === 0 || c === 2)) ||
     (a === 198 && (b === 18 || b === 19)) ||
     a >= 224
   );
@@ -34,8 +36,12 @@ function isPrivateIP(ip: string): boolean {
     return isPrivateIPv4([words[0] >> 8, words[0] & 255, words[1] >> 8, words[1] & 255].join("."));
   }
   if (v6.startsWith("::")) return true;
-  const first = parseInt(v6.split(":")[0], 16);
-  return (first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80 || (first & 0xff00) === 0xff00;
+  // 일반 공개 주소(2000::/3)만 허용하고, 그 안의 변환·문서용 대역(6to4·Teredo·2001:db8)은 막는다.
+  const [head, next] = v6.split(":");
+  const first = parseInt(head, 16);
+  const second = parseInt(next || "0", 16);
+  if (!(first >= 0x2000 && first <= 0x3fff)) return true;
+  return first === 0x2002 || (first === 0x2001 && (second === 0 || second === 0xdb8));
 }
 
 export class BlockedUrlError extends Error {}
