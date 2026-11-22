@@ -30,6 +30,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { guestOrderEnabled } from "@/lib/guest";
 import NotifyLog, { loadNotifyLog } from "@/app/notify-log";
 import { digits } from "@/lib/notify";
+import { UnsavedGuard } from "./unsaved-guard";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -195,6 +196,7 @@ export default async function StoreSettingsPage({ params }: { params: Promise<{ 
 
   return (
     <AdminShell slug={store.slug} storeName={store.name} active="/settings">
+      <UnsavedGuard>
       <SettingsForm slug={store.slug} name={store.name} info={readBusinessInfo(store.business_info)} />
       <div className="mt-6">
         <PaymentForm slug={store.slug} status={payment} resale={store.kind === "resale"} />
@@ -241,6 +243,7 @@ export default async function StoreSettingsPage({ params }: { params: Promise<{ 
       <div className="mt-6">
         <RestockForm slug={store.slug} status={restock} />
       </div>
+      </UnsavedGuard>
       <section className="mt-6">
         <h3 className="mb-2 text-sm font-semibold">최근 알림 기록</h3>
         <NotifyLog rows={log} empty="아직 보낸 알림이 없습니다." />
