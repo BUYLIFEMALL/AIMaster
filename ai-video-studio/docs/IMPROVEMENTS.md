@@ -1,5 +1,7 @@
 # AI 영상 스튜디오 — 개선 제안 (IMPROVEMENTS)
 
+> **📚 영상 담당께 — 참고 자료(2026-11-23, SNS 담당 `CC-SNS-01`)**: 사진 → 실사 인물 영상 모델 비교 레퍼런스 [`docs/HANDOFF_20261123_VIDEO_REALISM_MODELS.md`](../../docs/HANDOFF_20261123_VIDEO_REALISM_MODELS.md). 공용 영상 목록 정리 때 참고: Sora 2 API 9-24 종료, fal Veo 11-17 종료, Seedance 2.5·Kling 3.0·Hailuo H3가 인물 사실감 상위(직접 비교 시험 전).
+
 > **📮 영상 담당께 — 다른 프로그램이 만든 영상 받기 입구 (2026-11-23, SNS 담당 `CC-SNS-01`, 요청만·코드 변경 없음)**: 주인님 승인 개선 「AI 인플루언서 영상을 영상 스튜디오 『영상 합치기』로 보내 배경음악·내레이션을 붙인다」. 지금은 AI 인플루언서 v1.28이 MP4를 내려받게 하고 https://ai-video-studio.buylife.xyz/edit 를 새 탭으로 여는 데까지만 합니다(`ai-influencer-studio/src/lib/platformPosts.ts` `VIDEO_MERGE_URL`). 회원이 파일을 다시 고르지 않도록, 로그인 회원 본인 저장소의 영상을 받아 합치기 목록에 넣는 입구(예: `/edit?from=` 같은 본인 소유 확인 주소)를 검토해 주세요. 생기면 SNS 담당이 버튼을 바꿉니다.
 
 > **🚨 영상 담당께 — fal Seedance 1.5 Pro 종료, 공용 목록에서 빼 주세요 (2026-11-23, SNS 담당 `CC-SNS-01`, 요청만·코드 변경 없음)**: fal 공식 페이지(https://fal.ai/models/fal-ai/bytedance/seedance/v1.5/pro/image-to-video )에 2026-11-11 제거·API 요청 불가로 나옵니다. 공용 기준 `lib/video/videoModels.ts`와 사본(ai-image-studio·shorts-onestop-studio·shots·music-video-studio·ai-influencer-studio)에 남아 있어, 화면에서 고르는 프로그램은 실패할 수 있습니다(급한 수정 후보, 실제 호출로는 확인하지 않음). 함께: 첫째, Kling O3 Standard 단가는 현재 $0.084/초(소리 끔)인데 목록은 $0.14 , 둘째, Gemini Omni 1.1은 12-03부터 1.2로 자동 전환. AI 인플루언서는 사본을 그대로 두고 `src/lib/video/videoChoices.ts`에서만 빼고 덮었으니, 기준을 고치면 알려 주세요.
