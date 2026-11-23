@@ -42,6 +42,10 @@ test("분류: 401·403 = 다시 연결, 400 = 거절, 응답 코드 없음 = 네
 
 test("안내 문구: 401은 다시 연결 안내, 400·네트워크는 다음 회차 안내", () => {
   assert.match(kakaoFailMessage(kakaoFailState(httpErr(401), "x")), /코드 401.*카카오 연결하기/);
+  // 403은 동의 누락 — 「끊겼어요」가 아니라 동의 체크 안내(2026-11-23)
+  const m403 = kakaoFailMessage(kakaoFailState(httpErr(403), "x"));
+  assert.match(m403, /메시지 전송 동의가 없어요\(코드 403\).*카카오톡 메시지 전송」에 체크/);
+  assert.ok(!m403.includes("끊겼어요"));
   assert.match(kakaoFailMessage(kakaoFailState(httpErr(400), "x")), /코드 400.*다음 회차/);
   assert.match(kakaoFailMessage(kakaoFailState(new Error("x"), "x")), /인터넷 연결.*다음 회차/);
   assert.equal(kakaoFailMessage(null), "");

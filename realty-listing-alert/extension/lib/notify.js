@@ -91,6 +91,8 @@ export function shouldSkipKakao(failed, fingerprint) {
 /** 회원에게 보여 줄 한 줄(코드 번호만, 카카오 응답 원문은 넣지 않음) */
 export function kakaoFailMessage(failed) {
   if (!failed) return "";
+  // 403 = 「카카오톡 메시지 전송」 동의 없음 — 다시 연결만 하고 동의 칸을 안 켜면 또 실패한다(2026-11-23 상가 403 사고)
+  if (failed.kind === "reconnect" && failed.status === 403) return "카카오톡 메시지 전송 동의가 없어요(코드 403) — 웹 「📨 받는 방법」에서 「💬 카카오 연결하기」를 눌러 동의 화면에서 「카카오톡 메시지 전송」에 체크해 주세요";
   if (failed.kind === "reconnect") return `카카오 연결이 끊겼어요(코드 ${failed.status}) — 웹 「📨 받는 방법」에서 「💬 카카오 연결하기」를 다시 눌러 주세요`;
   if (failed.kind === "rejected") return `카카오가 메시지를 받지 않았어요(코드 ${failed.status}) — 다음 회차에 다시 보내요`;
   return "카카오 서버에 닿지 못했어요(인터넷 연결) — 다음 회차에 다시 보내요";
