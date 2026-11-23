@@ -10,7 +10,7 @@
     "test:own-meta": "node scripts/test-own-meta-app.cjs",
     "test:import": "node --import tsx --test tests/importImage.test.mjs",
     "test:work-inbox": "node --import tsx --test tests/workInboxContent.test.mjs",
-    "test:cardnews": "node --import tsx --test tests/cardnews/cardnews.test.mjs tests/cardnews/access.test.mjs tests/cardnews/remake.test.mjs tests/cardnews/imageFileCheck.test.mjs tests/cardnews/schedule.test.mjs tests/cardnews/photoSearch.test.mjs"
+    "test:cardnews": "node --import tsx --test tests/cardnews/cardnews.test.mjs tests/cardnews/access.test.mjs tests/cardnews/remake.test.mjs tests/cardnews/imageFileCheck.test.mjs tests/cardnews/schedule.test.mjs tests/cardnews/photoSearch.test.mjs tests/cardnews/referenceHandoff.test.mjs"
   },
   "dependencies": {
     "@fontsource/black-han-sans": "^5.3.0",
