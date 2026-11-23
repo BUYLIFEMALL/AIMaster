@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { checkTextsInput, makeTexts, textsRequest, TEXT_FIELDS } from "../src/lib/platformTexts.ts";
+import * as M from "../src/lib/platformTexts.ts";
 
 const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
 const input = { caption: "오늘의 카페", story: "창가에서 커피", location: "성수 카페", outfit: "니트", personaName: "하린", personaNote: "다정한 말투", productName: "" };
@@ -41,4 +42,15 @@ test("연결: 저장한 모델, 올리기 칸에 자동으로 채움", () => {
   assert.match(p, /<PlatformTexts/);
   assert.match(p, /caption=\{texts\?\.threads \?\? props\.caption\}/);
   assert.match(p, /title=\{texts\?\.youtubeTitle\}/);
+});
+
+// 주인님 결정(2026-11-23) 「네이버·티스토리는 블로그 자동화로 보내기」 — 글은 웹에서 완성하고 블로그 프로그램 확장이 입력한다.
+test("블로그로 보내기: 네이버·티스토리 두 곳, 우리 프로그램 주소만", () => {
+  assert.deepEqual(M.BLOG_TARGETS.map((t) => t.key), ["naver", "tistory"]);
+  for (const t of M.BLOG_TARGETS) assert.match(t.url, /^https:\/\/[a-z-]+\.buylife\.xyz$/);
+});
+
+test("블로그로 보내기: 제목과 본문을 한 덩어리로 복사한다", () => {
+  assert.equal(M.blogClipboardText(full), "블로그 제목\n\n블로그 본문");
+  assert.equal(M.blogClipboardText({ ...full, blogTitle: "  " }), "블로그 본문");
 });

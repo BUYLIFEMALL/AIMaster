@@ -69,3 +69,15 @@ export async function makeTexts(
   }
   return { ok: false, error: "응답을 읽지 못했습니다. 다시 눌러 주세요(사용량은 차감됐을 수 있습니다)." };
 }
+
+// 주인님 결정(2026-11-23) 「네이버·티스토리는 블로그 자동화로 보내기」: 블로그 글(제목+본문)을 복사하고 블로그 프로그램을 새 탭으로 연다.
+// 그 프로그램이 글을 받아 확장으로 입력·발행한다(블로그 핵심 지침). 바로 받아 주는 입구는 블로그 담당께 요청(ai-auto-blog·tistory-auto-blog IMPROVEMENTS).
+export const BLOG_TARGETS = [
+  { key: "naver", name: "네이버 블로그 자동화", url: "https://ai-auto-blog.buylife.xyz" },
+  { key: "tistory", name: "티스토리 자동화", url: "https://tistory-auto-blog.buylife.xyz" },
+] as const;
+
+/** 블로그로 보낼 글 한 덩어리(제목이 비면 본문만) */
+export function blogClipboardText(texts: Pick<PlatformTextSet, "blogTitle" | "blogBody">): string {
+  return [texts.blogTitle.trim(), texts.blogBody.trim()].filter(Boolean).join("\n\n");
+}

@@ -2,8 +2,8 @@
 
 // 플랫폼별 글 한 번에(2026-11-23). 만들면 쓰레드·쇼츠 올리기 칸에 채워지고, 블로그 글은 복사해서 쓴다.
 import { useState } from "react";
-import { Copy, Sparkles } from "lucide-react";
-import { TEXT_FIELDS, type PlatformTextSet, type TextsInput } from "@/lib/platformTexts";
+import { Copy, ExternalLink, Sparkles } from "lucide-react";
+import { BLOG_TARGETS, blogClipboardText, TEXT_FIELDS, type PlatformTextSet, type TextsInput } from "@/lib/platformTexts";
 
 type Props = { source: Partial<TextsInput>; texts: PlatformTextSet | null; onTexts: (texts: PlatformTextSet) => void };
 
@@ -36,6 +36,18 @@ export function PlatformTexts({ source, texts, onTexts }: Props) {
     }
   }
 
+  async function sendBlog(name: string, url: string) {
+    if (!texts) return;
+    // 새 탭은 클릭 직후 바로 연다(복사를 기다리면 팝업 차단에 걸릴 수 있음)
+    window.open(url, "_blank", "noopener,noreferrer");
+    try {
+      await navigator.clipboard.writeText(blogClipboardText(texts));
+      setMessage(`블로그 글을 복사하고 ${name}을(를) 새 탭으로 열었습니다. 글쓰기 칸에 붙여 넣으세요.`);
+    } catch {
+      setMessage(`${name}을(를) 열었습니다. 블로그 제목·본문은 위에서 직접 복사해 주세요.`);
+    }
+  }
+
   return (
     <div data-platform-texts className="space-y-2 rounded-xl border border-sky-500/40 bg-sky-500/10 p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -56,6 +68,18 @@ export function PlatformTexts({ source, texts, onTexts }: Props) {
           </button>
         </details>
       ))}
+      {texts && (
+        <div data-blog-send className="flex flex-wrap items-center gap-1.5 rounded-lg border border-if-border bg-if-surface p-2.5">
+          <span className="text-[11px] font-bold text-if-text">블로그로 보내기</span>
+          {BLOG_TARGETS.map((t) => (
+            <button key={t.key} type="button" data-blog-target={t.key} onClick={() => void sendBlog(t.name, t.url)}
+              className="inline-flex items-center gap-1 rounded-lg border border-sky-500/50 px-2.5 py-1 text-[11px] font-semibold text-sky-200 cursor-pointer">
+              <ExternalLink className="h-3 w-3" /> {t.name}
+            </button>
+          ))}
+          <span className="w-full text-[11px] text-if-muted break-keep">제목·본문을 복사하고 그 프로그램을 새 탭으로 엽니다. 거기서 붙여 넣고 회원님이 고른 방식(발행 전까지·바로·예약)으로 올리세요.</span>
+        </div>
+      )}
     </div>
   );
 }
