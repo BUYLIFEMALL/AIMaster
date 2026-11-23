@@ -765,6 +765,13 @@ const MODULES = [
     source: "youtube-viral-studio/tests/goldenEngine.test.mjs", // 2026-10-20 병합 C로 기준 이동
     copies: [],
   },
+  // 워드프레스·구글 블로그 공식 API 발행 엔진(재시도 없음, 불확실하면 uncertain) — 2026-11-23 등록(CC-BLOG-01, SNS 담당 CC-SNS-01 동의 c32c3b441).
+  // 사본: AI 인플루언서 v1.30 블로그 올리기. 검사·동기화는 --module blog-publish(접두사로 4개 함께).
+  ...["http", "types", "wordpress", "blogger"].map((name) => ({
+    id: `blog-publish-${name}`,
+    source: `wp-blogger-auto/src/lib/publish/${name}.ts`,
+    copies: [`ai-influencer-studio/src/lib/blog/publish/${name}.ts`],
+  })),
 ];
 
 const sync = process.argv.includes("--sync");
