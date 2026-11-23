@@ -1,5 +1,7 @@
 # 🚀 [개선사항 & 아이디어] 쇼츠 떡상 분석·대본 자동화 (shorts-viral-studio)
 
+> **⏳ 미배포 대기 (2026-11-23, 영상 담당 `claude-win-video`, MOV-VIRAL-REF-COPY-SYNC, Master msg_08219aa83bee)**: `src/lib/reference.ts`를 원스톱 기준(`389604fe9`, blob 663bfb32)과 맞춤 — 레퍼런스 대사·보낸 곳 이름을 자를 때 이모지 반쪽(짝 없는 서로게이트)이 남으면 `encodeURIComponent`가 URIError로 멈추던 결함(넘기기 버튼을 그리는 중 멈추면 화면 전체가 멈출 수 있음, 코드 판단). 수정 전 새 시험 `tests/referenceHandoff.test.mjs` 3개 실패 → 수정 뒤 통과, npm test 62/62, tsc 0. 옛 주소·정상 이모지·길이 경계 회귀 포함. 다음 배포 때 함께 나감(빌드·배포 0). 실화면 미검수.
+
 > **작성일**: 2026-10-18  
 > **작성자**: Antigravity CLI (agy, 윈도우)  
 > **프로그램**: 쇼츠 떡상 분석·대본 자동화 (`shorts-viral-studio`, `v1.11`)
