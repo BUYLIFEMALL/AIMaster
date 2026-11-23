@@ -13,14 +13,20 @@ const FIX: Record<string, Partial<ProgramVideoModel>> = {
   "gemini-omni-1.1-flash": { note: "본인 Gemini 키(결제 연결 필요) · 12월 3일부터 1.2로 자동 전환" },
   "bytedance/seedance-1-lite": { durations: [5, 10], note: "가장 저렴 · 720p · 단가는 10월 22일 확인값" },
   "fal-ai/kling-video/o3/standard/image-to-video": { perSec: 0.084, note: "고품질 · 본인 fal 키" },
+  "fal-ai/kling-video/v3/standard/image-to-video": { note: "추천 · 실사 인물 비교 시험 1위(얼굴 유지·자연스러움) · 본인 fal 키" },
+  "minimax/h3/image-to-video": { note: "가성비 · 실사 인물 비교 시험 2위 · 본인 fal 키" },
 };
 
 /** 2026-11-23 실사 인물 비교 후보(영상 스튜디오 추가 목록에서 세 개만). fal Veo는 11-17 종료라 넣지 않음. 레퍼런스 docs/HANDOFF_20261123_VIDEO_REALISM_MODELS.md */
-const REALISM_EXTRAS = new Set(["fal-ai/kling-video/v3/standard/image-to-video", "bytedance/seedance-2.0/image-to-video", "minimax/h3/image-to-video"]);
+// Seedance 2.x는 실사 인물 사진(AI 얼굴 포함)을 업체 정책으로 거절해 넣지 않음(2026-11-23 실측·주인님 결정)
+const REALISM_EXTRAS = new Set(["fal-ai/kling-video/v3/standard/image-to-video", "minimax/h3/image-to-video"]);
+/** 맨 위(추천) — 2026-11-23 같은 사진 비교 시험 1위 */
+const RECOMMENDED = "fal-ai/kling-video/v3/standard/image-to-video";
 
 export const VIDEO_CHOICES: readonly ProgramVideoModel[] = [...VIDEO_MODELS, ...STUDIO_EXTRA_MODELS.filter((m) => REALISM_EXTRAS.has(m.id))]
   .filter((m): m is ProgramVideoModel => m.provider !== "runway" && m.provider !== "vidu" && !REMOVED.has(m.id))
-  .map((m) => ({ ...m, ...FIX[m.id] }));
+  .map((m) => ({ ...m, ...FIX[m.id] }))
+  .sort((a, b) => Number(b.id === RECOMMENDED) - Number(a.id === RECOMMENDED));
 
 export function findVideoChoice(id: unknown): ProgramVideoModel | undefined {
   return VIDEO_CHOICES.find((m) => m.id === id);

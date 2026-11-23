@@ -69,9 +69,13 @@ test("종료된 모델은 고를 수 없고, 나머지 세 회사 모델은 있�
 });
 
 // 2026-11-23 주인님 「영상 비교 시험해」 — 실사 인물 비교 후보(레퍼런스 docs/HANDOFF_20261123_VIDEO_REALISM_MODELS.md)를 고를 수 있게
-test("실사 인물 비교 후보 Kling 3.0·Seedance 2.0·MiniMax H3를 고를 수 있고, 종료된 fal Veo는 없다", () => {
+// 주인님 「그렇게 진행해」(같은 날): 실사 인물을 거절하는 Seedance 2.0은 빼고, 비교 시험 1위 Kling 3.0을 맨 위에 추천으로
+test("Kling 3.0 Standard가 맨 위 추천, MiniMax H3 있음, Seedance 2.0·종료된 fal Veo는 없다", () => {
   const ids = VIDEO_CHOICES.map((m) => m.id);
-  for (const id of ["fal-ai/kling-video/v3/standard/image-to-video", "bytedance/seedance-2.0/image-to-video", "minimax/h3/image-to-video"]) assert.ok(ids.includes(id), id);
+  assert.equal(ids[0], "fal-ai/kling-video/v3/standard/image-to-video");
+  assert.match(VIDEO_CHOICES[0].note, /^추천/);
+  assert.ok(ids.includes("minimax/h3/image-to-video"));
+  assert.equal(ids.includes("bytedance/seedance-2.0/image-to-video"), false);
   assert.equal(ids.includes("fal-ai/veo3.1/image-to-video"), false);
   assert.equal(videoCost("minimax/h3/image-to-video", 5), 0.3);
 });

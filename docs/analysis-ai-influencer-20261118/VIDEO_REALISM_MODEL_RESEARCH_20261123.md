@@ -72,6 +72,13 @@
 - 결론: **실사 인물 셀카 영상 기본값 후보는 Kling 3.0 Standard**, 저렴한 대안 MiniMax H3. Seedance 2.x는 실사 인물 사진에 쓰지 않는다. 기본값 변경은 주인님 결정 뒤.
 - 앱 반영: 세 모델을 선택지에 추가(`8814dc2b3`, 미배포). 시험 중 발견: 작업 갤러리에 영상이 있으면 자동 조작 도구의 화면 캡처가 「페이지 이동 대기」로 막힘(회원 사용에는 영향 미확인, 조사 필요).
 
+## 6-2. Seedance 2.x가 실사 인물을 거절하는 이유 (2026-11-23 조사)
+
+- 바이트댄스 공식 문서(BytePlus ModelArk)를 인용한 여러 자료: 「Seedance 2.5·2.0 계열은 실제 사람 얼굴이 담긴 참고 사진·영상을 직접 올리는 것을 지원하지 않는다」. 목적은 딥페이크·초상 무단 사용 방지. 정교한 AI 얼굴도 걸린다는 보고(우리 실측과 같음). Seedance 1.x는 해당 없음.
+- 예외(인용 기준): 같은 ModelArk 계정에서 30일 안에 바이트댄스 모델로 만든 얼굴 결과물, 실존 인물 인증을 거친 자료. → 쓰려면 fal이 아닌 BytePlus 직접 연동 + 같은 계정 생성이 필요(미확인).
+- 우리 앱 판정: `ai-influencer-studio/src/lib/video/videoProviders.ts`가 업체 문구 「likeness of real people」을 쉬운 안내로 바꿈. **결정(주인님 2026-11-23)**: Seedance 2.0을 선택지에서 빼고 Kling 3.0 Standard를 맨 위 추천으로.
+- 출처: [Yingtu](https://yingtu.ai/en/blog/seedance-2-0-human-face) · [SeedRouter](https://seedrouter.ai/blog/seedance-real-person-error) · [Sume](https://www.sume.com/blog/seedance-real-human-face-reference-images-rejected-2-5-and-2-0-what-to-do-on-sume) · [Ruoqijin](https://ruoqijin.com/blog/seedance-access-and-face-policy) · [Seedance.tv(Firefly)](https://www.seedance.tv/blog/seedance-firefly-real-faces-blocked) · [ReAPI](https://reapi.ai/blog/seedance-not-eligible-explained)
+
 ## 7. 출처(2026-11-23 조회)
 
 - 순위: [Artificial Analysis I2V](https://artificialanalysis.ai/video/leaderboard/image-to-video) · [AA 공개 모델](https://artificialanalysis.ai/video/leaderboard/image-to-video/open-weights) · [Arena](https://arena.ai/leaderboard/video/image-to-video?license=open-source) · [Magic Hour](https://magichour.ai/model-leaderboard/image-to-video) · [Lumenfall](https://lumenfall.ai/arena/image-to-video) · [BenchmarkList](https://benchmarklist.com/arenas/artificial_analysis_image_to_video/)

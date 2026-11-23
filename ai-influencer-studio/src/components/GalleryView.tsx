@@ -11,6 +11,7 @@ import { NO_PERSONA, inGroup, personaGroups, personaOfPost } from "@/lib/persona
 import { PersonaPosts, type GalleryPost } from "./PersonaPosts";
 import { PersonaActivity } from "./PersonaActivity";
 import { ImageGenerationInfo } from "./GenerationInfo";
+import { imageGenInfo } from "@/lib/generationInfo";
 
 type GalleryViewProps = {
   items: HistoryItem[];
@@ -216,8 +217,8 @@ export function GalleryView({ items: allItems, onRefresh, onContinue, onCreate, 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-sm font-bold text-if-text">{gallerySummary(open.summary)}</p>
-                <p className="text-[11px] text-if-muted">
-                  {[open.timestamp, open.config?.aspectRatio, open.config?.quality, ...shotLabels(open.config ?? {})].filter(Boolean).join(" · ")}
+                <p data-gen-model-line className="text-[11px] text-if-muted">
+                  {[open.timestamp, imageGenInfo(open.config as unknown as Record<string, unknown>).model, open.config?.aspectRatio, open.config?.quality, ...shotLabels(open.config ?? {})].filter(Boolean).join(" · ")}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -270,6 +271,7 @@ export function GalleryView({ items: allItems, onRefresh, onContinue, onCreate, 
                 <img src={item.thumbUrl ?? item.imageUrl} alt={gallerySummary(item.summary)} loading="lazy" className="aspect-[3/4] w-full bg-if-raised object-cover" />
                 <span className="block w-full space-y-1 p-3">
                   <span className="block text-[11px] text-if-muted">{item.timestamp} · {item.config?.quality || "1K"}</span>
+                  <span data-gen-model-line className="block truncate text-[10px] text-pink-300">{imageGenInfo(item.config as unknown as Record<string, unknown>).model}</span>
                   <span className="line-clamp-3 text-xs leading-relaxed text-if-text">{item.captions[0] || "저장된 캡션 없음"}</span>
                 </span>
               </button>

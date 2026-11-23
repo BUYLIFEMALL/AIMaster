@@ -34,3 +34,10 @@ test("영상: 모델 이름과 저장된 프롬프트, 예전 영상은 기본 �
   assert.equal(old.promptSaved, false);
   assert.match(old.prompt, /Keep the same face, hairstyle and outfit as the first frame\./);
 });
+
+// 주인님 「이미지쪽엔 생성 모델이 반영 안되어 있네?」 — 목록 카드와 사진 아래 정보 줄에도 모델 이름
+test("갤러리 목록 카드와 사진 정보 줄이 이미지 모델 이름을 보여 준다", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../src/components/GalleryView.tsx", import.meta.url), "utf8");
+  assert.ok((src.match(/data-gen-model-line/g) ?? []).length >= 2);
+});
