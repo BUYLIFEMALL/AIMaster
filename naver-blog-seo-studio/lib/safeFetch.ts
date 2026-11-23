@@ -1,37 +1,21 @@
-// BLC-08a (2026-10-22): drafts/extract에서 그대로 옮긴 공개 주소 검사(SSRF 방어)·본문 추출 — 자료 수집(app/api/research)도 함께 쓴다.
-import { lookup } from "node:dns/promises";
-import { isIP } from "node:net";
+// BLC-08a (2026-10-22): 본문 추출 — 글 가져오기(app/api/drafts/extract)·자료 수집(app/api/research)이 함께 쓴다.
+// 2026-11-23: 내부 주소 판정·리디렉트 재검사·검사한 IP로 연결 고정은 공용 safe-fetch 사본
+// (sharedSafeFetch.ts, 직접 고치지 않음)으로. 여기에는 이 프로그램만의 규칙(80·443 포트)만 둔다.
+import { assertPublicUrl as assertSharedPublicUrl, safeFetch } from "./sharedSafeFetch";
 
 export const MAX_HTML_BYTES = 2_000_000;
 export const MAX_TEXT_LENGTH = 20_000;
 
-export function isPrivateAddress(address: string) {
-  const version = isIP(address);
-  if (version === 4) {
-    const [first, second] = address.split(".").map(Number);
-    return first === 0 || first === 10 || first === 127 || first >= 224
-      || (first === 169 && second === 254)
-      || (first === 172 && second >= 16 && second <= 31)
-      || (first === 192 && second === 168);
+/** 이 프로그램만의 추가 규칙 — 일반 웹 포트만. 리디렉트마다 공용 검사와 함께 불린다. */
+export function checkSeoUrlRules(url: URL) {
+  if (url.port && url.port !== "80" && url.port !== "443") {
+    throw new Error("http 또는 https의 일반 웹 주소만 사용할 수 있습니다.");
   }
-  const normalized = address.toLowerCase();
-  return normalized === "::1" || normalized.startsWith("fc") || normalized.startsWith("fd")
-    || normalized.startsWith("fe80:") || normalized.startsWith("::ffff:127.")
-    || normalized.startsWith("::ffff:10.") || normalized.startsWith("::ffff:192.168.");
 }
 
 export async function assertPublicUrl(rawUrl: string) {
-  const url = new URL(rawUrl);
-  if (!/^https?:$/.test(url.protocol) || (url.port && !["80", "443"].includes(url.port))) {
-    throw new Error("http 또는 https의 일반 웹 주소만 사용할 수 있습니다.");
-  }
-  if (url.username || url.password || url.hostname === "localhost" || isIP(url.hostname) && isPrivateAddress(url.hostname)) {
-    throw new Error("공개 블로그 주소만 사용할 수 있습니다.");
-  }
-  const addresses = await lookup(url.hostname, { all: true, verbatim: true });
-  if (!addresses.length || addresses.some((entry) => isPrivateAddress(entry.address))) {
-    throw new Error("공개 인터넷 주소만 가져올 수 있습니다.");
-  }
+  const url = await assertSharedPublicUrl(rawUrl);
+  checkSeoUrlRules(url);
   return url;
 }
 
@@ -104,30 +88,51 @@ export function findNaverMainFrame(html: string) {
 
 const UA = { "User-Agent": "AIMaster-SEO-Studio/1.0 (+https://www.buylife.xyz)" };
 
-/** 공개 글 주소의 제목·본문을 읽는다(리디렉션 4회까지, 네이버 mainFrame 처리). drafts/extract와 같은 규칙. */
-export async function fetchPublicArticle(rawUrl: string, timeoutMs = 12_000) {
-  let url = await assertPublicUrl(/^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`);
-  for (let redirects = 0; redirects < 4; redirects += 1) {
-    const response = await fetch(url, { redirect: "manual", headers: UA, signal: AbortSignal.timeout(timeoutMs) });
-    if (response.status >= 300 && response.status < 400) {
-      const location = response.headers.get("location");
-      if (!location) throw new Error("리디렉션 주소를 확인할 수 없습니다.");
-      url = await assertPublicUrl(new URL(location, url).toString());
-      continue;
-    }
-    if (!response.ok) throw new Error(`글을 가져오지 못했습니다. (${response.status})`);
-    if (!response.headers.get("content-type")?.includes("text/html")) throw new Error("HTML 글 주소만 가져올 수 있습니다.");
-    const html = await readLimited(response);
-    let article = extractArticle(html);
-    if (article.body.length < 50) {
-      const frameSource = findNaverMainFrame(html);
-      if (frameSource) {
-        const frameUrl = await assertPublicUrl(new URL(frameSource, url).toString());
-        const frame = await fetch(frameUrl, { redirect: "manual", headers: UA, signal: AbortSignal.timeout(timeoutMs) });
-        if (frame.ok && frame.headers.get("content-type")?.includes("text/html")) article = extractArticle(await readLimited(frame));
+type ArticleOptions = {
+  /** mainFrame을 읽지 못하면 오류로 알린다(글 가져오기 화면). 끄면 바깥 글로 계속한다(자료 수집). */
+  strictFrame?: boolean;
+  /** 단계 기록(로그용). 주소·상태만 넘기고 본문은 넘기지 않는다. */
+  onStage?: (stage: string, detail: Record<string, unknown>) => void;
+};
+
+async function readHtmlPage(rawUrl: string, timeoutMs: number) {
+  const { response, finalUrl } = await safeFetch(
+    rawUrl,
+    { headers: UA, cache: "no-store", signal: AbortSignal.timeout(timeoutMs) },
+    checkSeoUrlRules,
+  );
+  return { response, url: finalUrl };
+}
+
+/** 공개 글 주소의 제목·본문을 읽는다(리디렉트마다 재검사·검사한 IP로 연결 고정, 네이버 mainFrame 처리). */
+export async function fetchPublicArticle(rawUrl: string, timeoutMs = 12_000, options: ArticleOptions = {}) {
+  const { strictFrame = false, onStage } = options;
+  const { response, url } = await readHtmlPage(/^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`, timeoutMs);
+  onStage?.("response", { host: url.hostname, status: response.status, contentType: response.headers.get("content-type") ?? "" });
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(`글을 가져오지 못했습니다. (${response.status})`);
+  }
+  if (!response.headers.get("content-type")?.includes("text/html")) {
+    await response.body?.cancel();
+    throw new Error("HTML 글 주소만 가져올 수 있습니다.");
+  }
+  const html = await readLimited(response);
+  let article = extractArticle(html);
+  if (article.body.length < 50) {
+    const frameSource = findNaverMainFrame(html);
+    if (frameSource) {
+      const frame = await readHtmlPage(new URL(frameSource, url).toString(), timeoutMs);
+      onStage?.("naver-main-frame", { host: frame.url.hostname, status: frame.response.status, contentType: frame.response.headers.get("content-type") ?? "" });
+      if (frame.response.ok && frame.response.headers.get("content-type")?.includes("text/html")) {
+        article = extractArticle(await readLimited(frame.response));
+      } else {
+        await frame.response.body?.cancel();
+        if (strictFrame) {
+          throw new Error(frame.response.ok ? "네이버 글 본문이 HTML 형식이 아닙니다." : `네이버 글 본문을 가져오지 못했습니다. (${frame.response.status})`);
+        }
       }
     }
-    return { ...article, url: url.toString() };
   }
-  throw new Error("리디렉션이 너무 많습니다.");
+  return { ...article, url: url.toString() };
 }

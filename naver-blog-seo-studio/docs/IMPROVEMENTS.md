@@ -1,3 +1,5 @@
+> **⏳ 미배포 대기(2026-11-23, CC-BLOG-01, 주인님 채팅 요청 · SAFE-FETCH-SEO) — 글 가져오기·자료 수집의 주소 읽기를 공용 `safe-fetch` 사본으로**: `lib/safeFetch.ts`의 자체 내부 주소 판정·DNS 조회를 없애고 이미 있던 사본 `lib/sharedSafeFetch.ts`(직접 고치지 않음)를 쓰게 함. 이 프로그램만의 규칙(80·443 포트)은 `checkSeoUrlRules`로 리디렉트마다 적용. 좋아진 점: 검사한 IP로 연결을 고정해 검사 뒤 주소가 바뀌는 우회를 막고, 내부 대역 판정이 공용과 같아짐. 달라진 점: 이동 4회→5회, 제한 시간이 요청마다 12초→한 번 읽기 전체 12초, 주소 오류 문구는 공용 문구. `app/api/drafts/extract/route.ts`는 직접 fetch하던 반복문을 `fetchPublicArticle(…, { strictFrame: true })`로 바꾸고 단계 기록·오류 문구 유지. 본문 추출 함수는 그대로. 시험 `tests/safe-fetch-article.test.cjs` 9개(옛 코드에서 7개 실패), 전체 205 통과·tsc·ESLint 0. NOT_RUN: 빌드, 실제 네트워크 연결.
+
 # 개선사항 원장 — 네이버 블로그 SEO 스튜디오 (naver-blog-seo-studio)
 
 > **⏳ 미배포 대기(2026-11-23, CC-BLOG-01, 주인님 채팅 요청 · BLOG-API-ACCESS-CHECK) — 확장 연결 코드 서버 액션 공통 판정 통일**: `lib/tokenActions.ts`의 세 액션이 다른 API와 같은 `checkProgramAccessApi()`를 쓴다. 블로그 10개 프로그램의 API·서버 액션을 `node --test scripts/check-blog-api-access.test.mjs`로 자동 검사(새 API를 만들면 실행). 시험 `tests/token-actions.test.mjs` 6개. NOT_RUN: 빌드·실제 로그인 화면.
