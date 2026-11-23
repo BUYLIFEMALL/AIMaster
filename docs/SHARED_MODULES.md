@@ -105,6 +105,8 @@
 
 ## 미배포 사본 (급하지 않은 기준 변경 — 다음 배포 때 함께 나감)
 
+> **2026-11-23 `reference-copy-guard` 사본 2곳 동기화(CC-MOVIE-01, MOV-VIRAL-REF-COPY-SYNC) — 미배포**: `shorts-viral-studio/src/lib/reference.ts`·`youtube-viral-studio/src/lib/reference.ts`를 기준 `389604fe9`(이모지 반쪽 자르기 `cutText`·`dropLoneSurrogates`)와 맞춤, 각 `tests/referenceHandoff.test.mjs` 추가(두 곳 시험·tsc 통과). 검사 OK 2·DIFF 2 — INSTA `referenceCopy.ts`·thumbnail-master는 각 담당 대조 전이라 그대로(일괄 `--sync` 금지: 네 곳을 모두 덮음).
+
 > **2026-11-23 `safe-fetch` 사본 2곳 추가(CC-BLOG-01) — 미배포**: `naver-blog-agent/src/lib/safeFetch.ts`·`ai-auto-blog/utils/safeFetch.ts`(합계 사본 5곳). 기준에 선택 인자 `extraCheck`(프로그램별 추가 주소 규칙, 리디렉트마다 호출) 추가 — 넘기지 않으면 기존 동작 그대로.
 
 > **2026-11-23 `safe-fetch` 주소 대역 판정 정리(CC-BLOG-01) — 미배포, 배포 우선순위는 Master 결정**: 기준 `tistory-auto-blog/utils/safeFetch.ts`와 사본 3곳(wp-blogger-auto·insta_auto_poster·naver-blog-seo-studio) 동기화 완료, 네 곳 시험·tsc 통과. 네 프로그램을 다음에 배포할 때 포함 여부를 확인.
