@@ -20,7 +20,7 @@ async function memberKey(db: Db, userId: string, provider: string): Promise<stri
 }
 
 export type KakaoState =
-  | { status: "ok"; accessToken: string; nickname: string | null }
+  | { status: "ok"; accessToken: string; nickname: string | null; accountId: string }
   | { status: "not_connected" | "app_missing" | "app_mismatch" | "reconnect"; message: string };
 
 /** 회원 본인 카카오 「나에게 보내기」 토큰. 만료 직전이면 회원 본인 REST 키로 갱신한다. withToken=false면 상태만(화면 표시용, 갱신 안 함). */
@@ -36,7 +36,7 @@ export async function getKakaoState(db: Db, userId: string, withToken = true): P
   if (account.appRef !== restApiKey) return { status: "app_mismatch", message: "카카오 앱 키가 바뀌었어요. 「💬 카카오 연결하기」를 다시 눌러 주세요." };
 
   const expiresAt = account.tokenExpiresAt ? new Date(account.tokenExpiresAt).getTime() : 0;
-  if (!withToken || expiresAt - Date.now() > EXPIRY_BUFFER_MS) return { status: "ok", accessToken: withToken ? account.accessToken : "", nickname: account.username };
+  if (!withToken || expiresAt - Date.now() > EXPIRY_BUFFER_MS) return { status: "ok", accessToken: withToken ? account.accessToken : "", nickname: account.username, accountId: account.id };
 
   const form: Record<string, string> = { grant_type: "refresh_token", client_id: restApiKey, refresh_token: account.refreshToken! };
   const clientSecret = await memberKey(db, userId, "kakao_client_secret");
@@ -56,7 +56,7 @@ export async function getKakaoState(db: Db, userId: string, withToken = true): P
     tokenExpiresAt: new Date(Date.now() + (body.expires_in ?? 21599) * 1000).toISOString(),
     refreshToken: body.refresh_token ?? null,
   });
-  return { status: "ok", accessToken: body.access_token, nickname: account.username };
+  return { status: "ok", accessToken: body.access_token, nickname: account.username, accountId: account.id };
 }
 
 /** 카카오 앱 REST API 키를 저장해 두었는지(화면 표시용 — 키 값은 화면으로 보내지 않음) */

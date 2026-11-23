@@ -6,6 +6,7 @@ import { requireProgramAccess } from "@/lib/access";
 import { createServiceClient } from "@/lib/supabase/service";
 import { AI_KEY_PROVIDER, getKakaoState, getResendKey } from "@/lib/notifyChannels";
 import { RESEND_FROM, sendKakaoMemo, sendResendMail } from "@/lib/notifySend";
+import { markMemberAccountNeedsReconnect } from "@/lib/memberIntegrations";
 import { cookies } from "next/headers";
 import { isClientSecret, isRestApiKey, kakaoAuthorizeUrl, makeState, STATE_COOKIE } from "@/lib/kakaoOAuth";
 
@@ -81,13 +82,21 @@ export async function sendTestEmailAction(): Promise<Result> {
 
 export async function sendTestKakaoAction(): Promise<Result> {
   const user = await requireProgramAccess();
-  const state = await getKakaoState(createServiceClient(), user.id);
+  const admin = createServiceClient();
+  const state = await getKakaoState(admin, user.id);
   if (state.status !== "ok") return { error: state.message };
   const r = await sendKakaoMemo(state.accessToken, {
     text: "🏠 [매물 알림] 카톡 받기가 연결됐어요. 새 매물·가격 변동이 있으면 요약을 보내 드려요(엑셀 파일은 텔레그램·이메일로).",
     url: "https://realty-listing-alert.buylife.xyz/dashboard",
   });
-  if (!r.ok) return { error: r.error };
+  if (!r.ok) {
+    // 401·403이면 「연결됨」으로 남겨 두지 않는다 — 화면과 확장이 「다시 연결」로 본다
+    if (r.reconnect) {
+      await markMemberAccountNeedsReconnect(admin, user.id, state.accountId);
+      revalidatePath("/settings");
+    }
+    return { error: r.error };
+  }
   return { success: "카카오톡 「나와의 채팅」으로 시험 메시지를 보냈어요." };
 }
 

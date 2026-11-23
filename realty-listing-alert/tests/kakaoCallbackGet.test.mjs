@@ -39,15 +39,20 @@ before(async () => {
 });
 
 /** 공급자 응답 모의 */
-function mockFetch({ tokenOk = true, scope = "talk_message", providerError, providerCode, tokenThrow, tokenBadJson, meThrow, meStatus = 200, meBadJson, meNoId } = {}) {
+function mockFetch({ tokenOk = true, scope = "talk_message", noScope, scopesStatus = 200, scopesAgreed, scopesThrow, providerError, providerCode, tokenThrow, tokenBadJson, meThrow, meStatus = 200, meBadJson, meNoId } = {}) {
   globalThis.fetch = async (url) => {
     KM.fetchCalls = (KM.fetchCalls ?? 0) + 1;
     if (String(url).includes("oauth/token")) {
       if (tokenThrow) throw new TypeError(tokenThrow);
       if (tokenBadJson) return new Response("<html>" + tokenBadJson + "</html>", { status: 200 });
       return tokenOk
-        ? new Response(JSON.stringify({ access_token: "at", refresh_token: "rt", expires_in: 100, scope }), { status: 200 })
+        ? new Response(JSON.stringify({ access_token: "at", refresh_token: "rt", expires_in: 100, scope: noScope ? undefined : scope }), { status: 200 })
         : new Response(JSON.stringify({ error_description: providerError, error_code: providerCode }), { status: 400 });
+    }
+    if (String(url).includes("/v2/user/scopes")) {
+      KM.scopesCalls = (KM.scopesCalls ?? 0) + 1;
+      if (scopesThrow) throw new TypeError(scopesThrow);
+      return new Response(JSON.stringify({ id: 123, scopes: [{ id: "talk_message", agreed: scopesAgreed === true }] }), { status: scopesStatus });
     }
     if (meThrow) throw new TypeError(meThrow);
     if (meBadJson) return new Response("<html>" + meBadJson + "</html>", { status: meStatus });
@@ -122,9 +127,44 @@ test("정상 저장 + talk_message → kakao=connected, 쿠키 정리", async ()
   assert.equal(saved.connectedVia, PROGRAM_SLUG);
 });
 
-test("정상 저장 + 메시지 동의 누락 → 기존 동의 안내 그대로", async () => {
+const CONSENT_MISSING = "「카카오톡 메시지 전송」 동의가 빠졌어요. 「카카오 연결하기」를 다시 눌러 동의 화면에서 그 항목에 체크해 주세요(항목이 안 보이면 카카오 개발자 콘솔 동의항목에서 켜 주세요).";
+
+// 2026-11-23 403 사고: 토큰 응답에 scope가 없으면 「있음」으로 넘겨짚지 않고 동의 내역(/v2/user/scopes)을 묻는다
+test("scope 없음 + 동의 내역 「동의함」 → talk_message 저장, kakao=connected", async () => {
+  let saved;
+  KM.scopesCalls = 0;
+  const r = await call(async (a) => { saved = a; return { error: null }; }, { noScope: true, scopesAgreed: true });
+  assert.equal(r.q.get("kakao"), "connected");
+  assert.deepEqual(saved.grantedScopes, ["talk_message"]);
+  assert.equal(KM.scopesCalls, 1);
+});
+
+test("scope 없음 + 동의 내역 「동의 안 함」 → 빈 목록 저장, 동의 안내(이전엔 talk_message로 저장됐음)", async () => {
+  let saved;
+  const r = await call(async (a) => { saved = a; return { error: null }; }, { noScope: true, scopesAgreed: false });
+  assert.deepEqual(saved.grantedScopes, []);
+  assert.equal(r.q.get("kakao_error"), CONSENT_MISSING);
+  assert.equal(r.q.get("kakao"), null);
+});
+
+test("scope 없음 + 동의 내역 조회 실패(500·예외) → 빈 목록, 동의 안내", async () => {
+  for (const opts of [{ scopesStatus: 500 }, { scopesThrow: "network down" }]) {
+    let saved;
+    const r = await call(async (a) => { saved = a; return { error: null }; }, { noScope: true, scopesAgreed: true, ...opts });
+    assert.deepEqual(saved.grantedScopes, [], JSON.stringify(opts));
+    assert.equal(r.q.get("kakao_error"), CONSENT_MISSING);
+  }
+});
+
+test("scope 있음 → 동의 내역을 따로 묻지 않음(호출 1회 줄임)", async () => {
+  KM.scopesCalls = 0;
+  await call(async () => ({ error: null }));
+  assert.equal(KM.scopesCalls, 0);
+});
+
+test("정상 저장 + 메시지 동의 누락 → 동의 안내", async () => {
   const r = await call(async () => ({ error: null }), { scope: "profile_nickname" });
-  assert.equal(r.q.get("kakao_error"), "「카카오톡 메시지 전송」 동의가 빠졌어요. 카카오 개발자 동의항목에서 켠 뒤 다시 연결해 주세요.");
+  assert.equal(r.q.get("kakao_error"), CONSENT_MISSING);
 });
 
 // 2026-11-21: 외부 오류 문구 고정 안내 — 콜백 주소 error_description·토큰 오류 원문 비노출
