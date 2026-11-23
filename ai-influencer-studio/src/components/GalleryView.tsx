@@ -9,6 +9,7 @@ import { loadHistoryImage } from "@/lib/historyImage";
 import { shotLabels } from "@/lib/shotInfo";
 import { NO_PERSONA, inGroup, personaGroups, personaOfPost } from "@/lib/personaGroups";
 import { PersonaPosts, type GalleryPost } from "./PersonaPosts";
+import { PersonaActivity } from "./PersonaActivity";
 
 type GalleryViewProps = {
   items: HistoryItem[];
@@ -188,6 +189,7 @@ export function GalleryView({ items: allItems, onRefresh, onContinue, onCreate, 
               </button>
             )}
             {group && <PersonaPosts posts={posts?.filter((p) => inGroup(personaOfPost(p.image_paths), group)) ?? null} />}
+            <PersonaActivity group={group} items={allItems} insta={posts} />
           </div>
         )}
 

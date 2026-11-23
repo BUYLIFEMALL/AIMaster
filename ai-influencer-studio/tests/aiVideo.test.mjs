@@ -132,6 +132,15 @@ test("정상 접수: 세로로 한 번, 작업 번호 저장, 키는 저장하�
   assert.equal(JSON.stringify(t.record()).includes("KEY-SECRET"), false);
 });
 
+// 2026-11-23 주인님 「완성한 AI 영상도 작업 갤러리에서 캐릭터별로」 — 어떤 사진으로 만들었는지 남겨 갤러리가 페르소나로 묶는다
+test("만든 영상 기록과 목록에 원본 사진 id가 남는다", async () => {
+  const t = setup();
+  assert.equal((await startVideo(t.deps, INPUT)).status, 200);
+  assert.equal(t.record().photoId, PHOTO);
+  const list = await listVideos(t.deps);
+  assert.equal(list.body.items[0].photoId, PHOTO);
+});
+
 test("만드는 중에는 두 번째 요청을 받지 않는다", async () => {
   const t = setup();
   await startVideo(t.deps, INPUT);

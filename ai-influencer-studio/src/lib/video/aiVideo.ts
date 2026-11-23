@@ -122,7 +122,7 @@ export async function startVideo(d: VideoDeps, body: unknown): Promise<Result> {
     return fail(status, error);
   };
 
-  let rec: Rec = { id, state: "starting", model: model.id, seconds, createdAt: at };
+  let rec: Rec = { id, state: "starting", model: model.id, seconds, createdAt: at, photoId: b.photoId };
   let startUrl: string;
   try {
     const got = await d.bucket.download(photo);

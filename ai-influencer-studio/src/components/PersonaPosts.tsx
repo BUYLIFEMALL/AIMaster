@@ -21,7 +21,7 @@ export function PersonaPosts({ posts }: { posts: GalleryPost[] | null }) {
   return (
     <section data-persona-posts className="space-y-2 rounded-2xl border border-if-border bg-if-surface p-3">
       <h2 className="text-sm font-bold text-if-text">인스타 게시·예약 기록</h2>
-      <p className="text-[11px] text-if-muted break-keep">최근 30건 중에서 보여 줍니다. 쓰레드·유튜브·릴스 기록은 아직 저장되지 않습니다.</p>
+      <p className="text-[11px] text-if-muted break-keep">최근 30건 중에서 보여 줍니다. 쓰레드·유튜브·릴스 기록은 아래에 따로 있습니다.</p>
       {posts === null ? (
         <p className="text-xs text-if-muted">게시 기록을 확인하지 못했거나 불러오는 중입니다.</p>
       ) : posts.length === 0 ? (

@@ -25,4 +25,4 @@ export function videoCost(id: string, seconds: number): number {
 
 export type VideoState = "starting" | "running" | "done" | "failed" | "unknown";
 /** 화면에 주는 값(업체 작업 정보 없음) */
-export type VideoItem = { id: string; state: VideoState; model: string; seconds: number; createdAt: number; error?: string; url?: string };
+export type VideoItem = { id: string; state: VideoState; model: string; seconds: number; createdAt: number; error?: string; url?: string; photoId?: string };

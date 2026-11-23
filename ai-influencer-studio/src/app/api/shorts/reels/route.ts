@@ -7,6 +7,7 @@ import { graphBaseFor } from "@/lib/instagram/publish";
 import { findSameRecentPost } from "@/lib/instagram/schedule";
 import { validReelPath } from "@/lib/shorts/plan";
 import { publishReelOnce } from "@/lib/shorts/reels";
+import { recordPlatformPost } from "@/lib/platformPostsStore";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
   const access = await checkProgramAccessApi();
   if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
   const userId = access.user.id;
-  const body = (await request.json().catch(() => null)) as { action?: unknown; path?: unknown; caption?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { action?: unknown; path?: unknown; caption?: unknown; personaId?: unknown } | null;
   const storage = createAdminClient().storage.from(INSTA_BUCKET);
 
   if (body?.action === "upload") {
@@ -48,6 +49,8 @@ export async function POST(request: Request) {
         },
       },
     );
+    // 게시 기록(2026-11-23). 실패도 남긴다. 기록 실패는 결과를 바꾸지 않는다
+    await recordPlatformPost(userId, { platform: "reels", personaId: body.personaId, text: caption, accountName: account.username, ...("error" in out ? { status: "failed", error: out.error } : { status: "published", postUrl: out.permalink }) });
     if ("error" in out) return NextResponse.json({ error: out.error, state: out.state }, { status: 502 });
     return NextResponse.json({ state: out.state, permalink: out.permalink });
   } finally {

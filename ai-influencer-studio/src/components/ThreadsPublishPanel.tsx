@@ -1,6 +1,6 @@
 "use client";
 
-// 쓰레드 바로 올리기(2026-11-23). 예약·게시 기록은 게시 기록 표가 생긴 뒤에 붙는다.
+// 쓰레드 바로 올리기(2026-11-23). 게시 기록은 서버(api/threads/publish)가 표 aif_platform_posts에 남긴다. 예약은 아직 없음.
 import { useEffect, useState } from "react";
 import { Check, RefreshCw, Send } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -8,11 +8,12 @@ import type { Connection } from "@/lib/connections";
 import { MAX_INSTA_PHOTOS, togglePick } from "@/lib/instagram/feedImage";
 import { THREADS_MAX_TEXT, threadsTextLength } from "@/lib/threads/text";
 import type { HistoryItem } from "@/types/influencer";
+import { sharedPersona } from "@/lib/personaGroups";
 import { toFeedJpeg } from "./InstagramPublishPanel";
 
-type Props = { currentImage: string; caption: string; history: HistoryItem[]; onOpenSettings?: () => void };
+type Props = { currentImage: string; caption: string; history: HistoryItem[]; onOpenSettings?: () => void; /** 지금 사진의 페르소나(게시 기록용) */ currentPersonaId?: string };
 
-export function ThreadsPublishPanel({ currentImage, caption, history, onOpenSettings }: Props) {
+export function ThreadsPublishPanel({ currentImage, caption, history, onOpenSettings, currentPersonaId }: Props) {
   const [account, setAccount] = useState<Connection | null>(null);
   const [text, setText] = useState(caption);
   const [picked, setPicked] = useState<string[]>(["current"]);
@@ -36,10 +37,12 @@ export function ThreadsPublishPanel({ currentImage, caption, history, onOpenSett
   useEffect(() => { setPicked(["current"]); setDone(null); setConfirmed(false); }, [currentImage]);
 
   const photos = [
-    { id: "current", url: currentImage, thumb: undefined as string | undefined, label: "지금 사진" },
-    ...history.filter((h) => h.imageUrl && h.imageUrl !== currentImage).map((h) => ({ id: h.id, url: h.imageUrl, thumb: h.thumbUrl, label: h.timestamp })),
+    { id: "current", url: currentImage, thumb: undefined as string | undefined, label: "지금 사진", personaId: currentPersonaId },
+    ...history.filter((h) => h.imageUrl && h.imageUrl !== currentImage).map((h) => ({ id: h.id, url: h.imageUrl, thumb: h.thumbUrl, label: h.timestamp, personaId: h.config?.personaId })),
   ];
   const chosen = picked.map((id) => photos.find((p) => p.id === id)).filter((p): p is (typeof photos)[number] => !!p);
+  /** 게시 기록에 남길 페르소나: 고른 사진이 모두 같은 페르소나일 때만 */
+  const personaId = sharedPersona(chosen.map((p) => p.personaId));
   const length = threadsTextLength(text.trim());
 
   async function submit() {
@@ -61,7 +64,7 @@ export function ThreadsPublishPanel({ currentImage, caption, history, onOpenSett
       }
       setBusy("쓰레드에 올리는 중... (최대 3분)");
       setConfirmed(false);
-      const res = await fetch("/api/threads/publish", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths: uploads.map((u) => u.path), text }) })
+      const res = await fetch("/api/threads/publish", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths: uploads.map((u) => u.path), text, personaId }) })
         .catch(() => { throw new Error("응답이 끊겨 결과를 모릅니다. 다시 누르기 전에 쓰레드에서 확인해 주세요."); });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "올라갔는지 확인하지 못했습니다. 쓰레드에서 먼저 확인해 주세요.");

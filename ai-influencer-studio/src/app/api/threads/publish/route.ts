@@ -3,6 +3,7 @@ import { checkProgramAccessApi } from "@/lib/access";
 import { validInstaPaths } from "@/lib/instagram/feedImage";
 import { INSTA_BUCKET, removeImages } from "@/lib/instagram/posting";
 import { getMemberAccount } from "@/lib/memberIntegrations";
+import { recordPlatformPost } from "@/lib/platformPostsStore";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { publishThreadsOnce } from "@/lib/threads/publish";
 import { THREADS_MAX_TEXT, threadsTextLength } from "@/lib/threads/text";
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
   const access = await checkProgramAccessApi();
   if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
   const userId = access.user.id;
-  const body = (await request.json().catch(() => null)) as { paths?: unknown; text?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { paths?: unknown; text?: unknown; personaId?: unknown } | null;
   const paths = Array.isArray(body?.paths) ? body.paths.filter((p): p is string => typeof p === "string") : [];
   if (!validInstaPaths(userId, paths)) return NextResponse.json({ error: "올릴 사진 정보가 올바르지 않습니다." }, { status: 400 });
 
@@ -37,6 +38,8 @@ export async function POST(request: Request) {
 
     const storage = admin.storage.from(INSTA_BUCKET);
     const out = await publishThreadsOnce({ userId: externalId, accessToken, text, imageUrls: paths.map((p) => storage.getPublicUrl(p).data.publicUrl) });
+    // 게시 기록(2026-11-23). 실패도 남긴다. 기록 실패는 결과를 바꾸지 않는다
+    await recordPlatformPost(userId, { platform: "threads", personaId: body?.personaId, text, accountName: username, ...("error" in out ? { status: "failed", error: out.error } : { status: "published", postUrl: out.permalink }) });
     if ("error" in out) return NextResponse.json({ error: out.error, state: out.state }, { status: 502 });
     return NextResponse.json({ state: out.state, permalink: out.permalink, username });
   } finally {
