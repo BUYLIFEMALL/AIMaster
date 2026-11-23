@@ -147,11 +147,23 @@ export async function dispatchDuePosts(limit = 10, options: DispatchOptions = {}
   return results;
 }
 
-/** 30일 지난 기록·남은 사진 정리, 30분 넘게 「게시 중」에 멈춘 글은 실패 처리 */
+/** 30일 자동 삭제 예외 회원(관리자·시험 계정·보관 연장 — profiles.retention_exempt = true) id. 읽지 못하면 null(그때는 아무것도 지우지 않음) */
+async function loadExemptUserIds(admin: ReturnType<typeof createAdminClient>): Promise<string[] | null> {
+  const { data, error } = await admin.from("profiles").select("id").eq("retention_exempt", true);
+  if (error || !Array.isArray(data)) return null;
+  const ids = data.map((r: { id?: unknown }) => r?.id);
+  return ids.every((id): id is string => typeof id === "string" && /^[0-9a-f-]{36}$/.test(id)) ? ids : null;
+}
+
+/** 30일 지난 기록·남은 사진 정리(예외 회원 제외, 2026-11-23 주인님 지시), 30분 넘게 「게시 중」에 멈춘 글은 실패 처리 */
 export async function cleanupOldPosts(): Promise<{ deleted: number; unstuck: number }> {
   const admin = createAdminClient();
   const cutoff = new Date(Date.now() - RETENTION_MS).toISOString();
-  const { data: old } = await admin.from(POSTS_TABLE).select("id, image_paths").lt("created_at", cutoff).limit(200);
+  const exempt = await loadExemptUserIds(admin);
+  const old = exempt
+    ? (await admin.from(POSTS_TABLE).select("id, user_id, image_paths").lt("created_at", cutoff)
+        .not("user_id", "in", `(${exempt.length ? exempt.join(",") : "00000000-0000-0000-0000-000000000000"})`).limit(200)).data
+    : [];
   for (const o of old ?? []) await removeImages(o.image_paths ?? []);
   if (old?.length) await admin.from(POSTS_TABLE).delete().in("id", old.map((o) => o.id));
   const { data: stuck } = await admin
