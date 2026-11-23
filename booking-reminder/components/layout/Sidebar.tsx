@@ -57,10 +57,12 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
         <button
           type="button"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 focus:outline-none"
-          aria-label="메뉴 열기"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          aria-label={mobileMenuOpen ? "메뉴 닫기" : "메뉴 열기"}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="mobile-nav-menu"
         >
-          <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             {mobileMenuOpen ? (
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             ) : (
@@ -72,16 +74,17 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
 
       {/* 모바일 드롭다운 메뉴 */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-b border-slate-200 bg-white px-4 py-3 space-y-3 z-30">
-          <nav className="space-y-1">
+        <div id="mobile-nav-menu" className="md:hidden border-b border-slate-200 bg-white px-4 py-3 space-y-3 z-30">
+          <nav aria-label="모바일 주요 메뉴" className="space-y-1">
             {FLOW_STEPS.map((item) => {
               const isActive = pathname === item.href || (item.href === "/reservations" && pathname === "/");
               return (
                 <Link
                   key={item.label}
                   href={item.href}
+                  aria-current={isActive ? "page" : undefined}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold ${
+                  className={`flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold ${
                     isActive ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-50"
                   }`}
                 >
@@ -93,15 +96,16 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
               );
             })}
           </nav>
-          <div className="border-t border-slate-100 pt-2 space-y-1">
+          <nav aria-label="모바일 설정 및 도움말" className="border-t border-slate-100 pt-2 space-y-1">
             {UTILITY_ITEMS.map((item) => {
               const isActive = pathname?.startsWith(item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={isActive ? "page" : undefined}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium ${
+                  className={`flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium ${
                     isActive ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-50"
                   }`}
                 >
@@ -110,11 +114,11 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
                 </Link>
               );
             })}
-          </div>
+          </nav>
           <div className="border-t border-slate-100 pt-2 text-[11px] text-slate-500">
             <p className="truncate mb-1">{userEmail}</p>
             <form action={signOutAction}>
-              <button type="submit" className="text-red-500 font-semibold hover:underline">
+              <button type="submit" className="inline-flex min-h-11 items-center text-red-500 font-semibold hover:underline">
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 6 }}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
                 로그아웃
               </button>
@@ -159,7 +163,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
             <div className="mb-2 px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
               리마인드 자동화 플로우
             </div>
-            <nav className="relative flex flex-col space-y-1">
+            <nav aria-label="리마인드 자동화 플로우" className="relative flex flex-col space-y-1">
               {FLOW_STEPS.map((item, idx) => {
                 const isActive = pathname === item.href || (item.href === "/reservations" && pathname === "/");
                 const isLast = idx === FLOW_STEPS.length - 1;
@@ -167,6 +171,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
                   <Link
                     key={item.label}
                     href={item.href}
+                    aria-current={isActive ? "page" : undefined}
                     className="group relative flex gap-3 p-2 rounded-xl transition-all hover:bg-slate-50"
                   >
                     {/* 스텝 인디케이터 + 라인 */}
@@ -206,14 +211,15 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
             <div className="mb-2 px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
               설정 & 도움말
             </div>
-            <div className="space-y-1">
+            <nav aria-label="설정 및 도움말" className="space-y-1">
               {UTILITY_ITEMS.map((item) => {
                 const isActive = pathname?.startsWith(item.href);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
+                    aria-current={isActive ? "page" : undefined}
+                    className={`flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
                       isActive
                         ? "bg-blue-50 text-blue-700 font-bold border border-blue-100"
                         : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
@@ -224,7 +230,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
                   </Link>
                 );
               })}
-            </div>
+            </nav>
           </div>
         </div>
 
@@ -237,7 +243,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
           <form action={signOutAction} className="mt-2">
             <button
               type="submit"
-              className="w-full rounded-lg px-2.5 py-1.5 text-center text-xs font-medium text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors"
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-lg px-2.5 py-2 text-center text-xs font-medium text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors"
             >
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 6 }}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
               로그아웃

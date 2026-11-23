@@ -100,14 +100,14 @@ export default async function ReservationsPage() {
           <div className="flex flex-wrap md:flex-col gap-2 shrink-0">
             <Link
               href="/guide"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 hover:border-blue-300 transition-all"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-white border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 hover:border-blue-300 transition-all"
             >
               <span>📖</span>
               <span>연동 & 사용 매뉴얼</span>
             </Link>
             <Link
               href="/settings"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-blue-700 transition-all"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-blue-700 transition-all"
             >
               <span>🔑</span>
               <span>발송 계정 설정</span>
