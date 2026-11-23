@@ -33,6 +33,7 @@ import { ImageStorageNotice } from '@/blog/components/settings/ImageStorageNotic
 import { getErrorMessage } from '@/utils/errorMessage'
 import { NARRATIVE_STRUCTURES, readNarrativeStructure, type NarrativeStructure } from '@/blog/utils/news/narrativeStructure'
 import { PASTE_MAX, PASTE_MIN } from '@/blog/utils/news/sourceUrl'
+import { sourceWarningNotice } from '@/blog/utils/news/sourceWarning'
 
 interface CategoryOption {
   id: number
@@ -300,8 +301,19 @@ function AiFormPageInner() {
         throw new Error(data.error || 'AI 포스팅 생성에 실패했습니다.')
       }
 
-      if (Array.isArray(data.sourceWarnings) && data.sourceWarnings.length) {
-        window.alert(`글은 만들었지만 일부 참고 자료를 읽지 못했습니다.\n\n${data.sourceWarnings.join('\n')}`)
+      const notice = sourceWarningNotice(data.sourceWarnings, Boolean(sourcePaste.trim()))
+      if (notice?.offerPaste) {
+        // 확인 = 이 화면에 남아 「원문 붙여넣기」 칸으로(만든 글은 보관함에 그대로 있음).
+        if (window.confirm(notice.message)) {
+          setTimeout(() => {
+            const box = document.getElementById('source-paste')
+            box?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            box?.focus()
+          }, 0)
+          return
+        }
+      } else if (notice) {
+        window.alert(notice.message)
       }
       const createdId = data.data?.postId || data.postId
       if (createdId) {
