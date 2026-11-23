@@ -123,3 +123,8 @@
 - `next.config.mjs`의 `images.remotePatterns hostname "**"` 삭제(모든 외부 이미지를 운영자 Vercel로 변환할 수 있었음). `next/image`는 쓰지 않는다 — 다시 필요하면 호스트를 하나씩만 허용.
 - 커밋 `3d534d711`, 배포 `ai-music-studio-epw4xmyp5` Ready, DB v1.17. 시험 54·tsc·build. 운영: 외부 주소 변환 200 → 400, /create 화면 v1.17.
 - 남음: Next.js 14.2.35 업그레이드(Server Action CPU 소모 권고)는 별도 플랜.
+
+## 2026-11-23 v1.18 — Next.js 15.5.29·React 19 보안 업그레이드 (Claud(Music), 주인님 「업그레이드 진행해」 빌드 1회)
+- 바꾼 것: `next`·`eslint-config-next` 15.5.29, `react`·`react-dom`·타입 19. `create`·`compare` 페이지 `searchParams`, `api/generations/[id]`·`api/webhooks/[provider]` `params`를 Promise로, `lib/access.ts` `headers()`를 await. 플랜 `../music/docs/PLAN_20261123_NEXT15_UPGRADE.md`.
+- 커밋 `42852f9ab`(+`f80e05840` 빌드가 만든 `next-env.d.ts`), 배포 `ai-music-studio-lt9kp235a` Ready, DB v1.18. 시험 54·tsc·eslint 종료 0·build.
+- 확인: 로컬 운영 모드와 운영 모두 `/create`·`/compare` 로그인 이동, 곡 삭제·정리 작업 401, 웹훅 없는 제공자 404·번호 없음 무시, 외부 이미지 변환 400 유지. ego(시험 계정) 만들기·비교·보관함(13곡)·설정 v1.18 오류 0.

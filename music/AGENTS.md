@@ -512,3 +512,10 @@ POST 콜백을 보낸다. 이 라우트는:
 - **규칙: Suno의 `prompt`·`lyrics`에는 부를 글만, 지시는 `style`에.** 판단은 `lib/remixLyricsSource.ts` 한 곳(회원 입력 → 같은 언어 원곡 가사 → 회원 OpenAI 새 작사). 자동 연장은 새 구간 가사를 만들고 못 만들면 요청 없이 완료.
 - 커밋 `a77b9f73b`, 배포 `music-9xr1fx4nf`, DB v1.63, 시험 439+24. 재실측: 매시업 가사 709자 = 원곡, 시간 가사 45줄 전부 한국어.
 - 미확인: 커버·보컬 추가·새 작사·자동 연장 실호출, 귀로 듣기.
+
+## 2026-11-23 v1.64 — Next.js 15.5.29·React 19 보안 업그레이드 (Claud(Music), 주인님 「업그레이드 진행해」 빌드 1회)
+- 왜: 14.2.35에 남은 Server Action CPU 소모 권고(높음, 우회책 없음). 플랜 `docs/PLAN_20261123_NEXT15_UPGRADE.md`.
+- 바꾼 것: `next`·`eslint-config-next` 15.5.29, `react`·`react-dom`·타입 19. `plannings/[id]`·`remix/new`·`remix/[sourceId]` 페이지의 `params`·`searchParams`를 Promise로. 미배포였던 `88711f7f9`(원곡 묶음 리믹스 목표 길이)도 함께 나감.
+- 커밋 `281f48a4c`, 배포 `music-kixfw5if3` Ready, DB `music-automation` v1.64. 시험 444+24·tsc·eslint 종료 0·build.
+- 운영 확인: 비로그인 6개 화면 → 로그인 이동, 정리 작업·스튜디오 생성 401, 웹훅 4종 빈 본문 200 무시. ego(시험 계정) 기획 목록·상세(음원 2)·스튜디오·리믹스 목록·원곡 묶음(음원 4)·매시업 새로 만들기·설정·도움말 v1.64 오류 0.
+- 한계: 유료 생성은 안 함 — 웹훅 뒤 저장(`waitUntil`)은 다음 실제 생성 때 확인. **내 PC `.env.local`에는 Supabase 값이 없어(9월부터 Vercel 연결 토큰 한 줄) 로컬 운영 모드에서 DB 화면은 500** — 업그레이드와 무관, 운영에서 확인함.
