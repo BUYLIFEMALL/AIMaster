@@ -1,6 +1,7 @@
 "use client";
 // U3: 키 입력·저장·삭제 + 📖 연동 매뉴얼 상자(팝업). 서버: /api/keys
-import { useEffect, useRef, useState } from "react";
+// 2026-11-23 주인님 지시(D:\PDS\Design\@API키 등록폼.png): 쓰임별 색 상자 + 「지금 쓰는 모델」 띠 + 회사 카드(키 입력·발급 링크·모델 고르기)로 다시 구성.
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AccountChangedError, rpc } from "@/lib/standaloneRpc";
 
 type Provider = "anthropic" | "openai" | "gemini" | "cronjob_org_api_key" | "google_client_id" | "google_client_secret" | "bolta_api_key" | "bolta_webhook_secret" | "naver_client_id" | "naver_client_secret" | "kakao_rest_api_key" | "tavily" | "perplexity" | "serpapi";
@@ -23,17 +24,24 @@ const ITEMS: { provider: Provider; name: string; placeholder: string; desc: stri
   { provider: "perplexity", name: "Perplexity API 키", placeholder: "pplx-…", desc: "검색 + 답 요약. 사용량 과금.", guideUrl: "https://www.perplexity.ai/settings/api" },
   { provider: "serpapi", name: "SerpAPI 키 (구글 검색 결과)", placeholder: "SerpAPI › Dashboard › API Key", desc: "구글 검색 결과를 그대로 가져옵니다. 무료 한도가 작습니다.", guideUrl: "https://serpapi.com/manage-api-key" },
 ];
-// 2026-11-14 주인님 「그룹별 박스로 묶어줘」: 쓰는 곳별로 묶어 상자 하나씩
-const GROUPS: { title: string; desc: string; providers: Provider[] }[] = [
-  { title: "🤖 AI 비서", desc: "AI 질문·글쓰기·블록 자동 채우기·회의록 요약에 씁니다. 하나만 있어도 됩니다.", providers: ["anthropic", "openai", "gemini"] },
-  { title: "⏰ 정시 자동화", desc: "「매일 9시」 같은 정시 자동화와 날짜 리마인더를 제시간에 돌립니다.", providers: ["cronjob_org_api_key"] },
-  { title: "📅 구글 캘린더 연결", desc: "「📅 캘린더 연동 › 구글 계정 연결」에 씁니다. 두 칸을 함께 넣어 주세요.", providers: ["google_client_id", "google_client_secret"] },
-  { title: "🧾 세금계산서 바로 발급 (볼타)", desc: "「영수증·세금계산서 › 볼타로 바로 발급」에 씁니다. 서명 키는 선택(발급 결과 자동 기록).", providers: ["bolta_api_key", "bolta_webhook_secret"] },
-  { title: "🔎 AI 비서 웹 검색", desc: "AI 비서·에이전트가 웹 검색을 할 때 쓸 서비스와 그 키입니다. 키는 한 번 넣으면 다른 AIMaster 프로그램과 같이 씁니다.", providers: ["naver_client_id", "naver_client_secret", "kakao_rest_api_key", "tavily", "perplexity", "serpapi"] },
+// 2026-11-14 주인님 「그룹별 박스로 묶어줘」: 쓰는 곳별로 묶어 상자 하나씩. 2026-11-23 상자마다 강조색(accent)
+type GroupId = "ai" | "search" | "cron" | "calendar" | "bolta";
+const GROUPS: { id: GroupId; title: string; desc: string; accent: string; providers: Provider[] }[] = [
+  { id: "ai", title: "🤖 AI 비서 · 텍스트 플랫폼", desc: "AI 질문·글쓰기·블록 자동 채우기·회의록 요약에 씁니다. 하나만 있어도 됩니다.", accent: "#22b8cf", providers: ["anthropic", "openai", "gemini"] },
+  { id: "search", title: "🔎 AI 비서 웹 검색", desc: "AI 비서·에이전트가 웹 검색을 할 때 쓸 서비스와 그 키입니다. 키는 한 번 넣으면 다른 AIMaster 프로그램과 같이 씁니다.", accent: "#ec4899", providers: ["naver_client_id", "naver_client_secret", "kakao_rest_api_key", "tavily", "perplexity", "serpapi"] },
+  { id: "cron", title: "⏰ 정시 자동화", desc: "「매일 9시」 같은 정시 자동화와 날짜 리마인더를 제시간에 돌립니다.", accent: "#f59e0b", providers: ["cronjob_org_api_key"] },
+  { id: "calendar", title: "📅 구글 캘린더 연결", desc: "「📅 캘린더 연동 › 구글 계정 연결」에 씁니다. 두 칸을 함께 넣어 주세요.", accent: "#3b82f6", providers: ["google_client_id", "google_client_secret"] },
+  { id: "bolta", title: "🧾 세금계산서 바로 발급 (볼타)", desc: "「영수증·세금계산서 › 볼타로 바로 발급」에 씁니다. 서명 키는 선택(발급 결과 자동 기록).", accent: "#8b5cf6", providers: ["bolta_api_key", "bolta_webhook_secret"] },
 ];
 const GUIDE_URL = (id: string) => `https://www.buylife.xyz/guides/${id}`;
 const openGuide = (it: { guideId?: string; guideUrl?: string }) => window.open(it.guideUrl ?? GUIDE_URL(it.guideId ?? ""), "platform-guide-popup", "width=720,height=860,scrollbars=yes,resizable=yes");
 const EMPTY: Record<Provider, string> = { anthropic: "", openai: "", gemini: "", cronjob_org_api_key: "", google_client_id: "", google_client_secret: "", bolta_api_key: "", bolta_webhook_secret: "", naver_client_id: "", naver_client_secret: "", kakao_rest_api_key: "", tavily: "", perplexity: "", serpapi: "" };
+const accentStyle = (accent: string) => ({ "--kp": accent }) as CSSProperties;
+
+// 플랫폼별 모델(서버 awwAiModelPrefs) — 2026-11-14 「플랫폼별 모델을 선택할 수 있게」, 2026-11-23 회사 카드 안 동그라미 목록으로 옮김
+type ModelProvider = { id: string; name: string; registered: boolean; options: { id: string; label: string; recommended: boolean }[]; def: string; selected: string };
+interface SearchOpt { id: string; label: string; note: string; ready: boolean }
+const AUTO_ORDER = ["anthropic", "openai", "gemini"]; // KeysTip: 「자동」은 Claude → OpenAI → Gemini 순서
 
 // 2026-11-17 WS-20261117-18 QA018: accountKey = 서버(page.tsx requireProgramAccess)가 확인한 회원 id — 캘린더 상태 읽기의 기대 계정
 export function KeysForm({ accountKey }: { accountKey?: string } = {}) {
@@ -41,6 +49,13 @@ export function KeysForm({ accountKey }: { accountKey?: string } = {}) {
   const [inputs, setInputs] = useState<Record<Provider, string>>(EMPTY);
   const [msg, setMsg] = useState<Record<Provider, string>>(EMPTY);
   const [busy, setBusy] = useState<Provider | null>(null);
+  const [models, setModels] = useState<ModelProvider[] | null>(null);
+  const [modelMsg, setModelMsg] = useState("");
+  const [modelBusy, setModelBusy] = useState(false);
+  const [search, setSearch] = useState<{ sel: string; opts: SearchOpt[] } | null>(null);
+  const [searchMsg, setSearchMsg] = useState("");
+  const [searchBusy, setSearchBusy] = useState(false);
+  const reloadTag = JSON.stringify(keys);
 
   const load = async () => {
     const r = await fetch("/api/keys", { cache: "no-store" });
@@ -48,6 +63,11 @@ export function KeysForm({ accountKey }: { accountKey?: string } = {}) {
     if (r.ok) setKeys(j.keys);
   };
   useEffect(() => { void load(); }, []);
+  // 키가 바뀌면 모델 목록·검색 도구 준비 상태를 다시 읽는다
+  useEffect(() => {
+    rpc<{ providers: ModelProvider[] }>("awwAiModelPrefs", {}).then((r) => setModels(r.providers)).catch(() => setModels([]));
+    rpc<{ selected: string; options: SearchOpt[] }>("awwSearchPrefs", {}).then((r) => setSearch({ sel: r.selected, opts: r.options })).catch(() => setSearch({ sel: "auto", opts: [] }));
+  }, [reloadTag]);
 
   const save = async (provider: Provider) => {
     setBusy(provider);
@@ -66,6 +86,100 @@ export function KeysForm({ accountKey }: { accountKey?: string } = {}) {
     if (r.ok) await load();
     setBusy(null);
   };
+  // 모델은 누르면 바로 저장(다른 플랫폼에서 고른 값은 그대로 함께 보냄)
+  const pickModel = async (providerId: string, modelId: string) => {
+    if (!models) return;
+    const next = models.map((p) => (p.id === providerId ? { ...p, selected: modelId } : p));
+    setModelBusy(true);
+    setModelMsg("");
+    try {
+      await rpc("awwSaveAiModelPrefs", { models: Object.fromEntries(next.map((p) => [p.id, p.selected])) });
+      setModels(next);
+      const p = next.find((x) => x.id === providerId);
+      setModelMsg(`${p?.options.find((o) => o.id === modelId)?.label ?? modelId}(으)로 저장했습니다.`);
+    } catch (e) {
+      setModelMsg((e as Error).message);
+    } finally {
+      setModelBusy(false);
+    }
+  };
+  const pickSearch = async (id: string) => {
+    setSearchBusy(true);
+    setSearchMsg("");
+    try {
+      const r = await rpc<{ selected: string }>("awwSaveSearchPrefs", { choice: id });
+      setSearch((s) => (s ? { ...s, sel: r.selected } : s));
+      setSearchMsg("저장했습니다. 다음 대화부터 이 검색을 씁니다.");
+    } catch (e) {
+      setSearchMsg((e as Error).message);
+    } finally {
+      setSearchBusy(false);
+    }
+  };
+
+  // 「지금 쓰는 텍스트 모델」: 자동 순서에서 키가 있는 첫 플랫폼의 고른 모델(없으면 기본값)
+  const activeText = (() => {
+    if (!models) return null;
+    const p = AUTO_ORDER.map((id) => models.find((m) => m.id === id)).find((m) => m?.registered);
+    if (!p) return { label: "키 없음", note: "아래 세 곳 중 한 곳에 키를 넣으면 AI 비서를 쓸 수 있습니다." };
+    const id = p.selected || p.def;
+    return { label: `${p.name} · ${p.options.find((o) => o.id === id)?.label ?? (id || "기본값")}`, note: "AI 비서가 「자동」일 때 씁니다. 채팅에서 모델을 직접 고르면 그것이 우선입니다." };
+  })();
+  const activeSearch = search?.opts.find((o) => o.id === search.sel);
+
+  const keyCard = (it: (typeof ITEMS)[number], extra?: ReactNode) => {
+    const masked = keys?.[it.provider];
+    return (
+      <div key={it.provider} className="aww-kp-card">
+        <div className="aww-kp-card-head">
+          <b>{it.name}</b>
+          <span className={`aww-kp-badge${masked ? " on" : ""}`}>{keys === null ? "확인 중…" : masked ? "등록됨" : "등록 안 됨"}</span>
+        </div>
+        <p className="aww-kp-desc">{it.desc}</p>
+        <div className="aww-kp-keyrow">
+          <input
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={masked ? `등록됨 ${masked} · 바꾸려면 새 키 입력` : it.placeholder}
+            value={inputs[it.provider]}
+            onChange={(e) => setInputs((v) => ({ ...v, [it.provider]: e.target.value }))}
+            aria-label={`${it.name} API 키`}
+          />
+          <button className="aww-kp-save" disabled={busy !== null || !inputs[it.provider].trim()} onClick={() => void save(it.provider)}>
+            {masked ? "바꾸기" : "저장"}
+          </button>
+        </div>
+        <div className="aww-kp-links">
+          <button type="button" className="aww-kp-link" onClick={() => openGuide(it)}>{it.name.replace(/\s*\(.*\)$/, "").replace(/\s*(API\s*)?키$/, "")} 키 발급 화면 ↗</button>
+          {masked && <button type="button" className="aww-kp-remove" disabled={busy !== null} onClick={() => void remove(it.provider)}>지우기</button>}
+        </div>
+        {msg[it.provider] && <p className="aww-kp-msg">{msg[it.provider]}</p>}
+        {extra}
+      </div>
+    );
+  };
+
+  const modelList = (providerId: string) => {
+    const p = models?.find((m) => m.id === providerId);
+    if (!p) return <p className="aww-kp-desc aww-kp-sep">모델 목록 불러오는 중…</p>;
+    if (!p.registered) return <p className="aww-kp-desc aww-kp-sep">키를 넣으면 이 회사 모델을 고를 수 있습니다.</p>;
+    const cur = p.selected || p.def;
+    const opts = [...p.options.filter((o) => o.recommended), ...p.options.filter((o) => !o.recommended)];
+    return (
+      <div className="aww-kp-opts aww-kp-sep" role="radiogroup" aria-label={`${p.name} 모델`}>
+        {opts.map((o) => (
+          <label key={o.id} className={`aww-kp-opt${cur === o.id ? " on" : ""}`}>
+            <input type="radio" name={`aww-model-${p.id}`} checked={cur === o.id} disabled={modelBusy} onChange={() => void pickModel(p.id, o.id)} />
+            <span>
+              <b>{o.label}</b>
+              <small>{[o.id === p.def ? "기본값" : "", o.recommended ? "추천" : ""].filter(Boolean).join(" · ") || o.id}</small>
+            </span>
+          </label>
+        ))}
+      </div>
+    );
+  };
 
   return (
     <>
@@ -73,47 +187,51 @@ export function KeysForm({ accountKey }: { accountKey?: string } = {}) {
         const items = ITEMS.filter((it) => g.providers.includes(it.provider));
         const done = items.filter((it) => keys?.[it.provider]).length;
         return (
-      <section key={g.title} className="aww-key-group">
-        <div className="aww-key-group-head">
-          <h2>{g.title}</h2>
-          <span className={`aww-key-group-count ${keys && done === items.length ? "on" : ""}`}>{keys === null ? "" : `등록 ${done}/${items.length}`}</span>
-        </div>
-        <p className="aww-key-group-desc">{g.desc}</p>
-      <div className="aww-keys">
-        {items.map((it) => (
-          <div key={it.provider} className="aww-key-card">
-            <div className="aww-key-head">
-              <b>{it.name}</b>
-              <span className={`aww-key-state ${keys?.[it.provider] ? "on" : ""}`}>{keys === null ? "확인 중…" : keys[it.provider] ? `등록됨 · ${keys[it.provider]}` : "등록 안 됨"}</span>
+          <section key={g.id} className="aww-kp" style={accentStyle(g.accent)}>
+            <div className="aww-kp-head">
+              <h2>{g.title}</h2>
+              <span className={`aww-kp-count${keys && done === items.length ? " on" : ""}`}>{keys === null ? "" : `등록 ${done}/${items.length}`}</span>
             </div>
-            <p className="aww-key-desc">{it.desc}</p>
-            <div className="aww-key-row">
-              <input
-                type="password"
-                autoComplete="off"
-                spellCheck={false}
-                placeholder={it.placeholder}
-                value={inputs[it.provider]}
-                onChange={(e) => setInputs((v) => ({ ...v, [it.provider]: e.target.value }))}
-                aria-label={`${it.name} API 키`}
-              />
-              <button className="aww-btn primary small" disabled={busy !== null || !inputs[it.provider].trim()} onClick={() => void save(it.provider)}>
-                {keys?.[it.provider] ? "바꾸기" : "저장"}
-              </button>
-              {keys?.[it.provider] && (
-                <button className="aww-btn small" disabled={busy !== null} onClick={() => void remove(it.provider)}>
-                  지우기
-                </button>
-              )}
+            <p className="aww-kp-groupdesc">{g.desc}</p>
+
+            {g.id === "ai" && activeText && (
+              <div className="aww-kp-now" role="status">
+                <small>지금 쓰는 텍스트 모델</small>
+                <b>{activeText.label}</b>
+                <span>{modelMsg || activeText.note}</span>
+              </div>
+            )}
+            {g.id === "search" && activeSearch && (
+              <div className="aww-kp-now" role="status">
+                <small>지금 쓰는 웹 검색</small>
+                <b>{activeSearch.label}</b>
+                <span>{searchMsg || (activeSearch.ready ? "키가 준비되어 바로 씁니다." : "이 서비스의 키가 없어 내장 검색 → 등록된 다른 검색 순서로 대신합니다.")}</span>
+              </div>
+            )}
+
+            <div className={`aww-kp-grid${g.id === "ai" ? " three" : ""}`}>
+              {items.map((it) => keyCard(it, g.id === "ai" ? modelList(it.provider) : undefined))}
+              {g.id === "calendar" && <CalendarConnStatus reloadTag={reloadTag} accountKey={accountKey} />}{/* 2026-11-17 주인님 지시: 연결 상태 + 캘린더 연동 화면 열기 */}
             </div>
-            {msg[it.provider] && <p className="aww-key-msg">{msg[it.provider]}</p>}
-          </div>
-        ))}
-        {g.providers.includes("anthropic") && <AiModelPrefs reloadTag={JSON.stringify(keys)} />}
-        {g.providers.includes("naver_client_id") && <SearchToolPrefs reloadTag={JSON.stringify(keys)} />}
-        {g.providers.includes("google_client_id") && <CalendarConnStatus reloadTag={JSON.stringify(keys)} accountKey={accountKey} />}{/* 2026-11-17 주인님 지시: 연결 상태 + 캘린더 연동 화면 열기 */}
-      </div>
-      </section>
+
+            {g.id === "search" && !!search?.opts.length && (
+              <div className="aww-kp-card aww-kp-wide">
+                <div className="aww-kp-card-head"><b>검색 도구 고르기</b></div>
+                <p className="aww-kp-desc">모두 회원님 본인 키로 검색하고, 요금은 그 서비스가 회원님 계정에 청구합니다. 키가 없는 서비스를 고르면 내장 검색 → 등록된 다른 검색 순서로 대신합니다.</p>
+                <div className="aww-kp-opts cols" role="radiogroup" aria-label="웹 검색 도구">
+                  {search.opts.map((o) => (
+                    <label key={o.id} className={`aww-kp-opt${search.sel === o.id ? " on" : ""}`}>
+                      <input type="radio" name="aww-search" checked={search.sel === o.id} disabled={searchBusy} onChange={() => void pickSearch(o.id)} />
+                      <span>
+                        <b>{o.label} <em className={o.ready ? "ok" : ""}>{o.ready ? "사용 가능" : "키 없음"}</em></b>
+                        <small>{o.note}</small>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
         );
       })}
 
@@ -155,150 +273,39 @@ function NotifyPrefs() {
     }
   };
   return (
-    <section className="aww-key-group">
-      <div className="aww-key-group-head"><h2>🔔 알림 받기</h2></div>
-      <p className="aww-key-group-desc">일정 리마인더를 앱 알림과 함께 내 메일·카카오톡으로도 받습니다(선택).</p>
-      <div className="aww-key-card">
-        <div className="aww-key-head"><b>일정 리마인더</b></div>
-        <p>표의 날짜에 걸어 둔 리마인더가 울릴 때 앱 알림과 함께 아래로도 보냅니다. 받는 사람은 나 한 명이고, 채널마다 하루 100건까지입니다.</p>
-        {(["email", "kakao"] as const).map((k) => (
-          <label key={k} style={{ display: "flex", alignItems: "center", gap: 6, margin: "4px 0" }}>
-            <input type="checkbox" disabled={on === null} checked={(on ?? []).includes(k)} onChange={() => void toggle(k)} />
-            {k === "email" ? "내 메일로도 받기" : "내 카카오톡(나에게 보내기)으로도 받기"}
-          </label>
-        ))}
-        <p style={{ fontSize: 12, opacity: 0.75 }}>💡 메일은 「예약(취소)방지 리마인드 자동화」 등에서 등록한 내 메일 계정으로, 카카오톡은 「부동산 실시간 매물 알림」 등에서 연결한 내 카카오로 보냅니다. 연결이 없으면 보내지 않고 앱 알림으로 이유를 알려 드립니다. 자동화의 「알림 보내기」는 자동화마다 따로 켭니다.</p>
-        {msg && <p className="aww-key-msg">{msg}</p>}
-      </div>
-      {usage.length > 0 && (
-        <div className="aww-key-card">
-          <div className="aww-key-head"><b>오늘 쓴 횟수</b></div>
-          <p>자동화·버튼이 오늘(한국 시간) 쓴 양입니다. 하루 한도에 닿으면 그날은 보내지 않고 다음 날 0부터 다시 셉니다.</p>
-          {usage.map((u) => (
-            <div key={u.key} style={{ display: "flex", justifyContent: "space-between", margin: "4px 0", color: u.used >= u.limit ? "#c4554d" : undefined }}>
-              <span>{u.label}</span>
-              <b>{u.used.toLocaleString("ko-KR")} / {u.limit.toLocaleString("ko-KR")}{u.used >= u.limit ? " · 오늘 한도 도달" : ""}</b>
-            </div>
-          ))}
-          <p style={{ fontSize: 12, opacity: 0.75 }}>💡 웹훅은 1분에 20번, 같은 내용의 알림은 1분 안에 한 번만 보냅니다. MCP 연결은 1분에 60번까지입니다.</p>
+    <section className="aww-kp" style={accentStyle("#10b981")}>
+      <div className="aww-kp-head"><h2>🔔 알림 받기</h2></div>
+      <p className="aww-kp-groupdesc">일정 리마인더를 앱 알림과 함께 내 메일·카카오톡으로도 받습니다(선택).</p>
+      <div className="aww-kp-grid">
+        <div className="aww-kp-card">
+          <div className="aww-kp-card-head"><b>일정 리마인더</b></div>
+          <p className="aww-kp-desc">표의 날짜에 걸어 둔 리마인더가 울릴 때 앱 알림과 함께 아래로도 보냅니다. 받는 사람은 나 한 명이고, 채널마다 하루 100건까지입니다.</p>
+          <div className="aww-kp-opts">
+            {(["email", "kakao"] as const).map((k) => (
+              <label key={k} className={`aww-kp-opt${(on ?? []).includes(k) ? " on" : ""}`}>
+                <input type="checkbox" disabled={on === null} checked={(on ?? []).includes(k)} onChange={() => void toggle(k)} />
+                <span><b>{k === "email" ? "내 메일로도 받기" : "내 카카오톡(나에게 보내기)으로도 받기"}</b></span>
+              </label>
+            ))}
+          </div>
+          <p className="aww-kp-desc">💡 메일은 「예약(취소)방지 리마인드 자동화」 등에서 등록한 내 메일 계정으로, 카카오톡은 「부동산 실시간 매물 알림」 등에서 연결한 내 카카오로 보냅니다. 연결이 없으면 보내지 않고 앱 알림으로 이유를 알려 드립니다. 자동화의 「알림 보내기」는 자동화마다 따로 켭니다.</p>
+          {msg && <p className="aww-kp-msg">{msg}</p>}
         </div>
-      )}
+        {usage.length > 0 && (
+          <div className="aww-kp-card">
+            <div className="aww-kp-card-head"><b>오늘 쓴 횟수</b></div>
+            <p className="aww-kp-desc">자동화·버튼이 오늘(한국 시간) 쓴 양입니다. 하루 한도에 닿으면 그날은 보내지 않고 다음 날 0부터 다시 셉니다.</p>
+            {usage.map((u) => (
+              <div key={u.key} className="aww-kp-usage" style={{ color: u.used >= u.limit ? "#c4554d" : undefined }}>
+                <span>{u.label}</span>
+                <b>{u.used.toLocaleString("ko-KR")} / {u.limit.toLocaleString("ko-KR")}{u.used >= u.limit ? " · 오늘 한도 도달" : ""}</b>
+              </div>
+            ))}
+            <p className="aww-kp-desc">💡 웹훅은 1분에 20번, 같은 내용의 알림은 1분 안에 한 번만 보냅니다. MCP 연결은 1분에 60번까지입니다.</p>
+          </div>
+        )}
+      </div>
     </section>
-  );
-}
-
-// 2026-11-14 주인님 「플랫폼별 모델을 선택할 수 있게」 — 기준 naver-blog-agent 「기본 모델 설정」·free-music-studio AiModelsCard.
-// 키가 없는 플랫폼은 「API 미등록」. 고른 모델은 AI 비서가 「자동」일 때 그 플랫폼에서 쓴다(채팅에서 직접 고르면 그것이 우선).
-type ModelProvider = { id: string; name: string; registered: boolean; options: { id: string; label: string; recommended: boolean }[]; def: string; selected: string };
-function AiModelPrefs({ reloadTag }: { reloadTag: string }) {
-  const [list, setList] = useState<ModelProvider[] | null>(null);
-  const [draft, setDraft] = useState<Record<string, string>>({});
-  const [msg, setMsg] = useState("");
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    rpc<{ providers: ModelProvider[] }>("awwAiModelPrefs", {})
-      .then((r) => { setList(r.providers); setDraft(Object.fromEntries(r.providers.map((p) => [p.id, p.selected]))); })
-      .catch(() => setList([]));
-  }, [reloadTag]);
-  const changed = !!list && list.some((p) => (draft[p.id] ?? "") !== p.selected);
-  const save = async () => {
-    setBusy(true);
-    try {
-      await rpc("awwSaveAiModelPrefs", { models: draft });
-      setList((l) => l?.map((p) => ({ ...p, selected: draft[p.id] ?? "" })) ?? l);
-      setMsg("저장했습니다. AI 비서가 「자동」일 때 이 모델을 씁니다.");
-    } catch (e) {
-      setMsg((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="aww-key-card">
-      <div className="aww-key-head"><b>플랫폼별 기본 모델</b></div>
-      <p className="aww-key-desc">플랫폼마다 쓸 모델을 고릅니다. AI 비서가 「자동」일 때 이 모델을 쓰고, 채팅의 모델 목록에서 직접 고르면 그것이 우선입니다. 빠른 짧은 작업(제목 짓기 등)은 비용을 줄이려고 가벼운 모델을 그대로 씁니다.</p>
-      {list === null && <p className="aww-key-desc">불러오는 중…</p>}
-      {list?.map((p) => (
-        <div key={p.id} className="aww-key-row" style={{ alignItems: "center", margin: "6px 0" }}>
-          <span style={{ flex: "0 0 150px", fontSize: 13, fontWeight: 600 }}>{p.name}</span>
-          {p.registered ? (
-            <select
-              value={draft[p.id] ?? ""}
-              onChange={(e) => setDraft((d) => ({ ...d, [p.id]: e.target.value }))}
-              aria-label={`${p.name} 기본 모델`}
-              style={{ flex: "1 1 220px", minWidth: 0, height: 36, padding: "0 8px", borderRadius: 8, border: "1px solid var(--lp-border-primary, rgba(127,127,127,0.35))", background: "transparent", color: "inherit", font: "inherit" }}
-            >
-              <option value="">기본값 ({p.options.find((o) => o.id === p.def)?.label ?? (p.def || "자동")})</option>
-              {p.options.filter((o) => o.recommended).length > 0 && (
-                <optgroup label="추천">
-                  {p.options.filter((o) => o.recommended).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-                </optgroup>
-              )}
-              {p.options.filter((o) => !o.recommended).length > 0 && (
-                <optgroup label="다른 모델">
-                  {p.options.filter((o) => !o.recommended).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-                </optgroup>
-              )}
-            </select>
-          ) : (
-            <span className="aww-key-state">API 미등록 — 위에서 키를 넣으면 고를 수 있습니다</span>
-          )}
-        </div>
-      ))}
-      {list && list.some((p) => p.registered) && (
-        <div className="aww-key-row" style={{ marginTop: 8 }}>
-          <button className="aww-btn primary small" disabled={busy || !changed} onClick={() => void save()}>{busy ? "저장 중…" : "모델 저장"}</button>
-        </div>
-      )}
-      {msg && <p className="aww-key-msg">{msg}</p>}
-    </div>
-  );
-}
-
-// 2026-11-15 AI 비서 「🔎 웹 검색 도구」 고르기 — 키는 공용 저장소에 등록된 것 그대로(다른 프로그램에서 등록한 키 포함)
-interface SearchOpt { id: string; label: string; note: string; ready: boolean }
-function SearchToolPrefs({ reloadTag }: { reloadTag: string }) {
-  const [opts, setOpts] = useState<SearchOpt[] | null>(null);
-  const [sel, setSel] = useState("auto");
-  const [msg, setMsg] = useState("");
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    rpc<{ selected: string; options: SearchOpt[] }>("awwSearchPrefs", {})
-      .then((r) => { setOpts(r.options); setSel(r.selected); })
-      .catch(() => setOpts([]));
-  }, [reloadTag]);
-  const save = async (id: string) => {
-    setBusy(true);
-    setMsg("");
-    try {
-      const r = await rpc<{ selected: string }>("awwSaveSearchPrefs", { choice: id });
-      setSel(r.selected);
-      setMsg("저장했습니다. 다음 대화부터 이 검색을 씁니다.");
-    } catch (e) {
-      setMsg((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  if (!opts?.length) return null;
-  return (
-    <div className="aww-key-card aww-search-card">
-      <div className="aww-key-head"><b>🔎 AI 비서 웹 검색 도구</b></div>
-      <p className="aww-key-desc">AI 비서·에이전트가 「웹 검색」을 할 때 쓸 서비스를 고르세요. 모두 회원님 본인 키로 검색하고, 요금은 그 서비스가 회원님 계정에 청구합니다. 키가 없는 서비스를 고르면 내장 검색 → 등록된 다른 검색 순서로 대신합니다.</p>
-      <div className="aww-search-opts" role="radiogroup" aria-label="웹 검색 도구">
-        {opts.map((o) => (
-          <label key={o.id} className={`aww-search-opt${sel === o.id ? " on" : ""}`}>
-            <input type="radio" name="aww-search" checked={sel === o.id} disabled={busy} onChange={() => void save(o.id)} />
-            <span>
-              <b>{o.label}</b> <span className={o.ready ? "aww-search-ok" : "aww-search-no"}>{o.ready ? "✅ 사용 가능" : "키 없음"}</span>
-              <small>{o.note}</small>
-            </span>
-          </label>
-        ))}
-      </div>
-      <p className="aww-key-desc">각 서비스의 키는 위 칸에 넣으면 됩니다. 다른 AIMaster 프로그램에서 이미 넣었다면 「등록됨」으로 보이고 그대로 씁니다.</p>
-      {msg && <p className="aww-key-msg">{msg}</p>}
-    </div>
   );
 }
 
@@ -347,15 +354,15 @@ export function CalendarConnStatus({ reloadTag, accountKey }: { reloadTag: strin
                 ? `✅ 구글 계정 연결됨${g.email ? ` · ${g.email}` : ""}`
                 : "⚪ 아직 연결 안 됨 — 캘린더 연동 화면에서 「구글 연결」을 눌러 주세요.";
   return (
-    <div className="aww-key-card aww-cal-status" role="status">
-      <div className="aww-key-head">
+    <div className="aww-kp-card aww-kp-wide aww-cal-status" role="status">
+      <div className="aww-kp-card-head">
         <b>지금 연결 상태</b>
         <a className="aww-btn small" href="/calendar-sync">📅 캘린더 연동 화면 열기</a>
       </div>
-      <p className="aww-key-desc">{text}</p>
+      <p className="aww-kp-desc">{text}</p>
       {cur?.kind === "error" && <button type="button" className="aww-btn small" onClick={() => setRetry((n) => n + 1)}>🔄 다시 확인</button>}
       {(!account || cur?.kind === "changed") && <button type="button" className="aww-btn small" onClick={() => location.reload()}>🔄 새로고침</button>}
-      {st?.feed && <p className="aww-key-desc">🔗 간편 구독 켜짐(표 {st.feed.dbs.length}개)</p>}
+      {st?.feed && <p className="aww-kp-desc">🔗 간편 구독 켜짐(표 {st.feed.dbs.length}개)</p>}
     </div>
   );
 }
