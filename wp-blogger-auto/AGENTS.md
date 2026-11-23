@@ -16,6 +16,7 @@ Next.js 16(App Router) + Supabase 공용 DB + Tailwind 4. 뼈대는 `naver-cafe-
   - `wordpress.ts` 주소 정리(https만), REST 주소 방식 찾기(`/wp-json` → 안 되면 `?rest_route=`), 연결 확인(`users/me`+`publish_posts`), 카테고리, 태그 이름→ID(없으면 만들기), 미디어 업로드, 글 만들기(draft/publish/future+`date_gmt`), 예약 취소. 401 `rest_not_logged_in` = 호스팅이 인증 머리글을 지움 → 전용 안내
   - `blogger.ts` 내 블로그 목록, 글 만들기(초안 `isDraft=true` / 발행 / 예약 = 초안 저장 → `posts/{id}/publish?publishDate=`), 예약 걸기 실패 시 이미 저장된 초안을 `partial`로 알림, https 아닌 이미지는 보내기 전에 거절, 라벨 정리(쉼표 제거·200자), 초안 되돌리기(`revert`)
 - 시험 `tests/publish.test.mjs` 17개(WP01~10, BL01~07) — 가짜 응답만, 실제 호출 없음
+- **사본 사용처(고치면 함께 맞출 것)**: `ai-influencer-studio/src/lib/blog/publish/{http,types,wordpress,blogger}.ts`(2026-11-23 SNS 담당 CC-SNS-01, AI 인플루언서 v1.30 워드프레스·구글 블로그 올리기). 네 파일 모두 맨 위 출처 주석 한 줄만 다르고 내용은 같음(2026-11-23 CC-BLOG-01 확인). 원본을 고치면 SNS 담당께 알리고 사본도 같이 고친다. 공용 기준 등록(`check-shared-modules.mjs` 모듈 `blog-publish`)은 사본 머리 주석을 빼야 바이트 일치가 되므로 SNS 담당 동의 뒤 진행.
 
 ## 4. 버전
 - v1.01(2026-11-10, 미배포): 뼈대 + 공용 발행 엔진 + 시험 17개 통과, tsc 0
