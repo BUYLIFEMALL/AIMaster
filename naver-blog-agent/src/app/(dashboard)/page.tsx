@@ -55,7 +55,7 @@ import { CategoryManagementModal } from "@/components/collector/CategoryManageme
 import { WRITING_TONES, WRITING_STYLES, getWritingStyleExample, type WritingTone, type WritingStyle } from "@/lib/ai/writingStyles";
 import { ARTICLE_FORMATS, type ArticleFormat } from "@/lib/ai/articleFormats";
 import { MAX_SHOPPING_LINKS, SHOPPING_DISCLOSURE } from "@/lib/shoppingLinks";
-import { MAX_REFERENCE_URLS, MAX_EXTRA_INSTRUCTIONS } from "@/lib/referenceUrls";
+import { MAX_REFERENCE_URLS, MAX_EXTRA_INSTRUCTIONS, PASTE_MIN, PASTE_MAX } from "@/lib/referenceUrls";
 import { CUSTOM_PERSONA_ID, MAX_CUSTOM_PERSONA_NAME, MAX_CUSTOM_PERSONA_DESC, MAX_EXPERIENCE } from "@/lib/memberVoice";
 import SourceEvidence from "@/components/SourceEvidence";
 import { openAIModelBadge, openAIModelTierHint, openAIModelNotice } from "@/lib/ai/openaiRequestParams";
@@ -91,6 +91,9 @@ export default function MainPage() {
   // 병합 A-1(v2.16 후보): 참고 URL(본문을 읽어 근거로)·추가 지시
   const [referenceUrlsInput, setReferenceUrlsInput] = useState("");
   const [extraInstructions, setExtraInstructions] = useState("");
+  // 2026-11-23: 원문 붙여넣기(주소로 읽지 못하는 글의 본문을 직접 넣어 근거로) — 티스토리 BLK-F4와 같은 규칙
+  const [sourcePaste, setSourcePaste] = useState("");
+  const [sourcePasteLink, setSourcePasteLink] = useState("");
   // 병합 A-2(v2.16 후보): 주제로 최근 뉴스 근거(기본 꺼짐, 저장하지 않음)
   const [topicNews, setTopicNews] = useState(false);
   // 병합 A-4(v2.17 후보): 화자 직접 입력·본인 경험 메모·경험 질문
@@ -566,6 +569,8 @@ export default function MainPage() {
           shoppingLinks: shoppingLinksInput.split(/\s+/).map((link) => link.trim()).filter(Boolean),
           referenceUrls: referenceUrlsInput.split(/\s+/).map((link) => link.trim()).filter(Boolean),
           extraInstructions: extraInstructions.trim() || undefined,
+          sourcePaste: sourcePaste.trim() || undefined,
+          sourcePasteLink: sourcePaste.trim() ? sourcePasteLink.trim() || undefined : undefined,
           topicNews,
           experience: experience.trim() || undefined,
           targetLength: targetCharCount,
@@ -605,7 +610,7 @@ export default function MainPage() {
       if(data.saveError)setError(data.saveError);
       else {
         const notices=[
-          ...(Array.isArray(data.referenceFailed) && data.referenceFailed.length?[`참고 URL ${data.referenceFailed.length}개는 본문을 읽지 못해 근거에서 뺐습니다: ${data.referenceFailed.join(", ")}`]:[]),
+          ...(Array.isArray(data.referenceFailed) && data.referenceFailed.length?[`참고 URL ${data.referenceFailed.length}개는 본문을 읽지 못해 근거에서 뺐습니다: ${data.referenceFailed.join(", ")}${sourcePaste.trim() ? "" : " — 그 글의 본문을 아래 「원문 붙여넣기」 칸에 넣고 다시 만들면 근거로 씁니다(새 원고가 하나 더 생기고 AI 요금이 다시 듭니다)."}`]:[]),
           ...(data.topicNewsFailed?["주제로 찾은 최근 72시간 뉴스가 없거나 읽지 못해 뉴스 근거 없이 썼습니다."]:[]),
         ];
         if(notices.length)setError(notices.join(" "));
@@ -1587,6 +1592,21 @@ export default function MainPage() {
                 placeholder="https://news.example.com/article/123"
                 className="mt-2 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none" />
               <p className="mt-1 text-[11px] text-neutral-500">공개 웹페이지의 본문을 읽어 사실 근거로 씁니다. 읽지 못한 주소는 알려 드리고 빼고 씁니다.</p>
+            </div>
+            <div>
+              <label htmlFor="source-paste" className="text-xs font-semibold text-neutral-700">
+                원문 붙여넣기 <span className="font-normal text-neutral-500">(선택 · {sourcePaste.trim().length.toLocaleString("ko-KR")}/{PASTE_MAX.toLocaleString("ko-KR")}자, {PASTE_MIN}자 이상)</span>
+              </label>
+              <textarea id="source-paste" rows={4} value={sourcePaste} maxLength={PASTE_MAX}
+                onChange={(e) => setSourcePaste(e.target.value)}
+                placeholder="로그인이 필요하거나 주소로 읽지 못하는 글은 본문을 복사해 여기에 붙여 넣어 주세요."
+                className="mt-2 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none" />
+              {sourcePaste.trim() ? (
+                <input type="url" value={sourcePasteLink} onChange={(e) => setSourcePasteLink(e.target.value)} aria-label="붙여 넣은 원문의 출처 주소(선택)"
+                  placeholder="출처 주소(선택) https://…"
+                  className="mt-2 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none" />
+              ) : null}
+              <p className="mt-1 text-[11px] text-neutral-500">붙여 넣은 글은 사실 근거로만 쓰고 문장을 그대로 옮기지 않습니다. 본인이 쓸 권리가 있는 글만 넣어 주세요.</p>
             </div>
             <label className="flex items-start gap-2 text-xs text-neutral-700">
               <input type="checkbox" checked={topicNews} onChange={(e) => setTopicNews(e.target.checked)} className="mt-0.5" />

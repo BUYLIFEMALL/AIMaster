@@ -51,12 +51,42 @@ export async function readReferencePages(urls: string[], read: (url: string) => 
   return { pages, failed };
 }
 
-/** 글감 자료(있으면 먼저)와 참고 URL 본문을 근거 자료 하나로 합친다(전체 4,000자 이내). */
-export function mergeReferenceMaterial(sourceMaterial: string | undefined, pages: ReferencePage[], tail = ""): string {
+// 2026-11-23 (CC-BLOG-01): 원문 붙여넣기 — 티스토리 BLK-F4(utils/news/sourceUrl.ts readPaste)와 같은 규칙.
+// 주소를 읽지 못하는 글(로그인·차단 사이트)은 회원이 본문을 직접 붙여 넣어 근거로 쓴다.
+export const PASTE_MIN = 100;
+export const PASTE_MAX = 20_000;
+const PASTE_GROUNDING_CHARS = 3000;
+export interface SourcePaste { text: string; link: string }
+
+/** 붙여 넣은 원문을 검사한다. 비어 있으면 null(넣지 않음), 길이가 맞지 않으면 오류. 출처 주소는 http(s)만, 깨졌으면 뺀다. */
+export function normalizeSourcePaste(text: unknown, link?: unknown): SourcePaste | null {
+  if (text !== undefined && text !== null && typeof text !== "string") throw new ReferenceInputError("붙여 넣은 원문 형식을 확인해 주세요.");
+  const body = typeof text === "string" ? text.replace(/\r\n/g, "\n").trim() : "";
+  if (!body) return null;
+  if (body.length < PASTE_MIN || body.length > PASTE_MAX) throw new ReferenceInputError(`붙여 넣은 원문은 ${PASTE_MIN}~${PASTE_MAX.toLocaleString("ko-KR")}자로 넣어 주세요.`);
+  const href = typeof link === "string" ? link.trim() : "";
+  const cut = /^https?:\/\//i.test(href) ? href.slice(0, 500) : "";
+  let ok = false;
+  try { ok = Boolean(cut && new URL(cut).hostname); } catch { ok = false; }
+  return { text: body, link: ok ? cut : "" };
+}
+
+/** 글감 자료(있으면 먼저)·붙여 넣은 원문·참고 URL 본문을 근거 자료 하나로 합친다(전체 4,000자 이내). */
+export function mergeReferenceMaterial(sourceMaterial: string | undefined, pages: ReferencePage[], tail = "", paste: SourcePaste | null = null): string {
   // tail(A-2 주제 뉴스)은 끝에 붙이되 잘리지 않게 그 몫을 먼저 비워 둔다.
   const end = tail.trim() ? `\n\n${tail.trim()}` : "";
   const limit = Math.max(0, MAX_SOURCE_CHARS - end.length);
   const head = String(sourceMaterial || "").trim();
+  if (paste) {
+    // 붙여 넣은 원문은 회원이 직접 고른 자료라 참고 URL보다 앞에, 더 큰 몫(최대 3,000자, URL이 있으면 남은 칸의 절반까지)으로 넣는다.
+    const label = `[회원이 붙여 넣은 원문]${paste.link ? ` ${paste.link}` : ""}\n`;
+    const room = Math.max(0, limit - head.length - (head ? 2 : 0) - label.length);
+    const share = Math.min(PASTE_GROUNDING_CHARS, pages.length ? Math.floor(room / 2) : room);
+    const block = label + paste.text.replace(/\s+/g, " ").trim().slice(0, share);
+    const lead = head ? `${head}\n\n${block}` : block;
+    if (!pages.length) return (lead.slice(0, limit) + end).trim().slice(0, MAX_SOURCE_CHARS);
+    return mergeReferenceMaterial(lead, pages, tail);
+  }
   if (!pages.length) return (head.slice(0, limit) + end).trim().slice(0, MAX_SOURCE_CHARS);
   const room = Math.max(0, limit - head.length - 2);
   const per = Math.max(200, Math.min(PER_PAGE_CHARS, Math.floor(room / pages.length) - 60));

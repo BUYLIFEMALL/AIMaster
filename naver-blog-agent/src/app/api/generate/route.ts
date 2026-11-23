@@ -13,7 +13,7 @@ import { savedPost } from "@/lib/postSaveProtocol";
 import { newNaverDraftSummary } from "@/lib/naverPublishing";
 import { loadCollected, SourceError } from "@/lib/collectedMaterials";
 import { fetchPublicHtml, extractMainText } from "@/lib/collector";
-import { normalizeReferenceUrls, normalizeExtraInstructions, readReferencePages, mergeReferenceMaterial, ReferenceInputError } from "@/lib/referenceUrls";
+import { normalizeReferenceUrls, normalizeExtraInstructions, readReferencePages, mergeReferenceMaterial, ReferenceInputError, normalizeSourcePaste, type SourcePaste } from "@/lib/referenceUrls";
 import { topicNewsFeedUrl, parseTopicNews, buildTopicNewsMaterial, type TopicNewsItem } from "@/lib/topicNews";
 import { normalizePersona, normalizeExperience, VoiceInputError, type PersonaInput } from "@/lib/memberVoice";
 
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     // E-4: 간편 범위 회원은 간편 모드 요청만(글감·참고 URL·쇼핑 링크 같은 전체 기능 입력은 받지 않음)
     const quick = body?.mode === QUICK_POST_MODE;
-    if (access.scope === "quick" && (!quick || body.source_id || body.sourceMaterial || (Array.isArray(body.referenceUrls) && body.referenceUrls.length) || (Array.isArray(body.shoppingLinks) && body.shoppingLinks.length))) return NextResponse.json({ error: "이 기능은 에이전트 전체 기능 회원만 쓸 수 있습니다. 간편 모드에서 만들어 주세요." }, { status: 403 });
+    if (access.scope === "quick" && (!quick || body.source_id || body.sourceMaterial || (Array.isArray(body.referenceUrls) && body.referenceUrls.length) || (typeof body.sourcePaste === "string" && body.sourcePaste.trim()) || (Array.isArray(body.shoppingLinks) && body.shoppingLinks.length))) return NextResponse.json({ error: "이 기능은 에이전트 전체 기능 회원만 쓸 수 있습니다. 간편 모드에서 만들어 주세요." }, { status: 403 });
     const blogId=typeof body.blogId==="string"?body.blogId.trim():"";
     const {
       topic,
@@ -57,8 +57,9 @@ export async function POST(req: Request) {
     if(shopping.rejected.length)return NextResponse.json({error:`네이버 쇼핑 커넥트 링크(https://naver.me/… 등)만 넣을 수 있습니다. 확인할 주소: ${shopping.rejected.slice(0,3).join(", ")}`},{status:400});
 
     // 병합 A-1(v2.16 후보): 참고 URL 본문을 실제로 읽어 근거에 합치고, 추가 지시를 기획·작성에 반영
-    let referenceUrls:string[], extraInstructions:string;
-    try{referenceUrls=normalizeReferenceUrls(body.referenceUrls);extraInstructions=normalizeExtraInstructions(body.extraInstructions);}
+    let referenceUrls:string[], extraInstructions:string, sourcePaste:SourcePaste|null;
+    // 2026-11-23: 원문 붙여넣기(선택, 100~20,000자) — 길이가 틀리면 AI 호출 전에 멈춘다(티스토리 BLK-F4 규칙).
+    try{referenceUrls=normalizeReferenceUrls(body.referenceUrls);extraInstructions=normalizeExtraInstructions(body.extraInstructions);sourcePaste=normalizeSourcePaste(body.sourcePaste,body.sourcePasteLink);}
     catch(error){if(error instanceof ReferenceInputError)return NextResponse.json({error:error.message},{status:400});throw error;}
     // 병합 A-4(v2.17 후보): 화자 검사(직접 입력 포함)·본인 경험 메모
     let checkedPersona:PersonaInput|undefined, experience:string;
@@ -97,7 +98,7 @@ export async function POST(req: Request) {
       try{const {html}=await fetchPublicHtml(topicNewsFeedUrl(topic));topicNews=parseTopicNews(html);}catch{topicNewsFailed=true;}
       if(!topicNews.length)topicNewsFailed=true;
     }
-    const groundingMaterial=mergeReferenceMaterial(source ? normalizeSourceMaterial(source.material) : undefined,references.pages,buildTopicNewsMaterial(topicNews));
+    const groundingMaterial=mergeReferenceMaterial(source ? normalizeSourceMaterial(source.material) : undefined,references.pages,buildTopicNewsMaterial(topicNews),sourcePaste);
 
     // 2. 5단계 AI 글 생성 파이프라인 실행
     const result = await runBlogGenerationPipeline({
