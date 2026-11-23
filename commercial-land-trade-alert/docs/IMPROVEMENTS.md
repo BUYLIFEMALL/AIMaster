@@ -1,7 +1,15 @@
 # 개선사항 기록 — 상업용지·토지 실거래가 레이더 (`commercial-land-trade-alert`)
 
+## 2026-11-23 [역할: realty] Claude(RealEstate) — 카카오 동의 확인(A)·403 「다시 연결」 표시(B) (**미배포 대기**, 주인님 「진행해」)
+- A `src/app/api/kakao/callback/route.ts`: 토큰 응답에 `scope`가 없으면 `talk_message`로 넘겨짚지 않고 카카오 동의 내역(`GET kapi.kakao.com/v2/user/scopes`, 회원 본인 토큰)을 물어 실제 동의 항목만 저장. 묻지 못하면 빈 목록 → 「동의가 빠졌어요 — 다시 연결해 동의 화면에서 체크」 안내. 안내 문구는 `src/lib/kakaoNotice.ts` 허용 목록에 추가(예전 문구도 남김).
+- B `src/lib/notifySend.ts`: 카카오 보내기 401·403이면 `reconnect: true` + 동의 체크 안내. 시험 버튼(`src/lib/actions/channels.ts`)과 실제 실거래 알림(`src/lib/trades/collect.ts`)이 그때 `markMemberAccountNeedsReconnect`로 연결을 「다시 연결 필요」 표시 → 설정 화면이 「연결됨」 대신 재연결 안내, 다음 회차는 헛발송하지 않음. `KakaoState` ok에 `accountId` 추가(`src/lib/notifyChannels.ts`).
+- 근거: 11-23 19:49 체크 없이 재연결 → DB `talk_message` 저장 + 발송 403(결함 A 실제 재현), 19:59 체크 후 재연결 → 발송 성공(`.ai/results/RE-KAKAO-SCOPE-403-CC-REALTY-01.md`).
+- 검사: `npm test` 118/118(콜백 새 경우 4개, `tests/kakaoSendReconnect.test.mjs` 4개), `tsc --noEmit` 통과. 실제 카카오 동의 내역 API 호출은 다음 배포 뒤 실계정 재연결 1회로 확인.
+- 남은 것: C(텔레그램이 성공하면 실패한 카톡을 그 회차에 다시 보내지 않음) — 채널별 기록이 필요해 별도 플랜. 카카오 뉴스레터·쿠팡 운영 콜백은 각 담당 몫.
+- 낮음(같은 날 주인님 화면에서 발견): 대시보드 「02 알림 채널 연결」 카드가 「텔레그램 봇 연결됨」만 표시 — 카카오톡·이메일 연결도 함께 보이게 다음 배포 때.
+
 ## 2026-11-23 [역할: realty] Claude(RealEstate) — v1.36 배포 뒤 남은 것
-- **카카오톡 알림 실패 → 원인 확인(2026-11-23, `.ai/results/RE-KAKAO-SCOPE-403-CC-REALTY-01.md`)**: 시험 계정 연결에 「카카오톡 메시지 전송」 동의가 없는데 콜백이 `tok.scope || "talk_message"`로 「있음」 저장(모의 재현 8/8). 일반 회원 영향 0. 남은 결함 A 콜백 저장, B 403 표시 없음, C 다른 채널 성공 시 카톡 재발송 없음 — 수정은 주인님 승인 대기. 복구는 주인님 재연결(동의 체크) + 「시험 메시지 보내기」.
+- **카카오톡 알림 실패 → 원인 확인(2026-11-23, `.ai/results/RE-KAKAO-SCOPE-403-CC-REALTY-01.md`)**: 시험 계정 연결에 「카카오톡 메시지 전송」 동의가 없는데 콜백이 `tok.scope || "talk_message"`로 「있음」 저장(모의 재현 8/8). 일반 회원 영향 0. 남은 결함 A 콜백 저장, B 403 표시 없음, C 다른 채널 성공 시 카톡 재발송 없음 — A·B는 같은 날 수정(맨 위 항목, 미배포), C는 대기. 복구는 주인님 재연결(동의 체크) + 「시험 메시지 보내기」.
 - **저장공간 위젯 담당께**: v1.36에서도 390px 표·메뉴와 높이 844px 데스크톱의 로그아웃 버튼 일부를 가린다(`public/storage-widget.js`, Master 배정 대기).
 - 미확인: 실제 확장 v1.36 설치·수집, 카카오 콜백 실계정, 실제 휴대폰, 설정 메일 경고(조건부 표시).
 - 낮음: 390px 추이 그래프 축 글자가 매우 작음.

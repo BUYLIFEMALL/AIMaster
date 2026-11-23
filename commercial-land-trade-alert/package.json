@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --no-warnings --experimental-strip-types --test tests/parse.test.mjs tests/extension.test.mjs tests/floorProbe.test.mjs tests/crossWatch.test.mjs tests/keepResult.test.mjs tests/kakaoCallbackSaveError.test.mjs tests/kakaoCallbackGet.test.mjs tests/kakaoNotice.test.mjs tests/statsPartial.test.mjs",
+    "test": "node --no-warnings --experimental-strip-types --test tests/parse.test.mjs tests/extension.test.mjs tests/floorProbe.test.mjs tests/crossWatch.test.mjs tests/keepResult.test.mjs tests/kakaoCallbackSaveError.test.mjs tests/kakaoCallbackGet.test.mjs tests/kakaoSendReconnect.test.mjs tests/kakaoNotice.test.mjs tests/statsPartial.test.mjs",
     "prebuild": "node scripts/build-extension-archive.mjs"
   },
   "dependencies": {

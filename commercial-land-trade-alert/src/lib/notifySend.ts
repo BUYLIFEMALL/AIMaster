@@ -3,7 +3,7 @@
 
 export const RESEND_FROM = "상가·건물·토지 매물 알림 <onboarding@resend.dev>";
 
-export async function sendKakaoMemo(accessToken: string, msg: { text: string; url: string }): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function sendKakaoMemo(accessToken: string, msg: { text: string; url: string }): Promise<{ ok: true } | { ok: false; error: string; reconnect?: boolean }> {
   const template = {
     object_type: "text",
     text: msg.text.slice(0, 200),
@@ -17,7 +17,13 @@ export async function sendKakaoMemo(accessToken: string, msg: { text: string; ur
   });
   if (res.ok) return { ok: true };
   const body = (await res.json().catch(() => ({}))) as { msg?: string };
-  return { ok: false, error: `카카오 보내기에 실패했어요(${res.status}${body.msg ? `: ${body.msg}` : ""}).` };
+  const head = `카카오 보내기에 실패했어요(${res.status}${body.msg ? `: ${body.msg}` : ""}).`;
+  // 401(연결 만료)·403(메시지 전송 동의 없음)은 같은 연결로 다시 보내도 계속 실패한다 — 「다시 연결 필요」로 돌려준다(2026-11-23 403 사고)
+  if (res.status === 401 || res.status === 403) {
+    const why = res.status === 403 ? "「카카오톡 메시지 전송」 동의가 없어요" : "카카오 연결이 만료됐어요";
+    return { ok: false, reconnect: true, error: `${head} ${why}. 「카카오 연결하기」를 다시 눌러 동의 화면에서 「카카오톡 메시지 전송」에 체크해 주세요.` };
+  }
+  return { ok: false, error: head };
 }
 
 export async function sendResendMail(

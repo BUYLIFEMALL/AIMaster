@@ -44,6 +44,20 @@ function back(q: string) {
   return res;
 }
 
+/** 카카오 동의 내역에서 실제로 동의한 항목만 돌려준다. 묻지 못하면 빈 목록(= 동의 확인 안 됨 → 「다시 연결」 안내) */
+async function agreedScopes(accessToken: string): Promise<string[]> {
+  try {
+    const res = await fetch(`https://kapi.kakao.com/v2/user/scopes?scopes=${encodeURIComponent(JSON.stringify(KAKAO_SCOPES))}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!res.ok) return [];
+    const body = (await res.json().catch(() => ({}))) as { scopes?: { id?: string; agreed?: boolean }[] };
+    return (body.scopes ?? []).filter((s) => s.agreed === true && typeof s.id === "string").map((s) => s.id as string);
+  } catch {
+    return [];
+  }
+}
+
 export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
   const code = sp.get("code");
@@ -82,8 +96,9 @@ export async function GET(request: NextRequest) {
     const me = (await meRes.json().catch(() => ({}))) as { id?: number; properties?: { nickname?: string } };
     if (!meRes.ok || !me.id) return back("kakao_error=" + encodeURIComponent(PROFILE_FAILED));
 
-    // 이번에 받은 권한만 적는다(공용 규칙) — 「카카오톡 메시지 전송」에 동의하지 않았으면 talk_message가 빠져 카톡 받기가 「다시 연결」로 보인다
-    const granted = (tok.scope || KAKAO_SCOPES.join(" ")).split(/[\s,]+/).filter(Boolean);
+    // 이번에 받은 권한만 적는다(공용 규칙) — 「카카오톡 메시지 전송」에 동의하지 않았으면 talk_message가 빠져 카톡 받기가 「다시 연결」로 보인다.
+    // 토큰 응답의 scope는 카카오 선택 값이라, 없으면 「있음」으로 넘겨짚지 않고 동의 내역을 직접 묻는다(2026-11-23 403 사고 — 체크 없이 연결됐는데 「연결됨」 저장)
+    const granted = tok.scope ? tok.scope.split(/[\s,]+/).filter(Boolean) : await agreedScopes(tok.access_token);
     // 저장 구간만 따로 잡는다 — 반환 오류든 예외(reject/throw)든 같은 고정 안내, 원문은 주소·화면으로 보내지 않음(A2, Mac msg_31990e055b35)
     let saveFailed = false;
     try {
@@ -105,7 +120,7 @@ export async function GET(request: NextRequest) {
       saveFailed = true;
     }
     if (saveFailed) return back("kakao_error=" + encodeURIComponent(SAVE_FAILED));
-    if (!granted.includes("talk_message")) return back("kakao_error=" + encodeURIComponent("「카카오톡 메시지 전송」 동의가 빠졌어요. 카카오 개발자 동의항목에서 켠 뒤 다시 연결해 주세요."));
+    if (!granted.includes("talk_message")) return back("kakao_error=" + encodeURIComponent("「카카오톡 메시지 전송」 동의가 빠졌어요. 「카카오 연결하기」를 다시 눌러 동의 화면에서 그 항목에 체크해 주세요(항목이 안 보이면 카카오 개발자 콘솔 동의항목에서 켜 주세요)."));
     return back("kakao=connected");
   } catch {
     // 고정 이벤트만 기록 — 예외 객체의 이름·메시지는 읽지도 출력하지도 않음(이름도 임의로 바꿀 수 있어서, A3 Master msg_8147cd5d0d55)

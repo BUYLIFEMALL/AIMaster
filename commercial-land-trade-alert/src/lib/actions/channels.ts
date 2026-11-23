@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { aiEngine, toAiProvider } from "@/lib/aiEngines";
 import { getKakaoState, getResendKey } from "@/lib/notifyChannels";
 import { sendKakaoMemo, sendResendMail } from "@/lib/notifySend";
+import { markMemberAccountNeedsReconnect } from "@/lib/memberIntegrations";
 import { isClientSecret, isRestApiKey, kakaoAuthorizeUrl, makeState, STATE_COOKIE } from "@/lib/kakaoOAuth";
 
 // 받는 곳 설정(텔레그램 → 이메일 → 카카오톡). 회원 본인 행만, 공용 user_api_keys를 재사용한다.
@@ -118,9 +119,17 @@ export async function startKakaoConnectAction(): Promise<ChannelResult & { url?:
 
 export async function sendTestKakaoAction(): Promise<ChannelResult> {
   const user = await requireProgramAccess();
-  const state = await getKakaoState(db(), user.id);
+  const admin = db();
+  const state = await getKakaoState(admin, user.id);
   if (state.status !== "ok") return { error: state.message };
   const r = await sendKakaoMemo(state.accessToken, { text: "[상가·건물·토지 매물] 카톡 받기가 연결됐어요. 새 매물과 가격 변동, 새 실거래가 있으면 요약을 보내 드려요.", url: `${SITE}/dashboard` });
-  if (!r.ok) return { error: r.error };
+  if (!r.ok) {
+    // 401·403이면 「연결됨」으로 남겨 두지 않는다 — 화면과 다음 알림 회차가 「다시 연결」로 본다
+    if (r.reconnect) {
+      await markMemberAccountNeedsReconnect(admin, user.id, state.accountId);
+      revalidatePath("/settings");
+    }
+    return { error: r.error };
+  }
   return { success: "카카오톡 「나와의 채팅」으로 시험 메시지를 보냈어요." };
 }

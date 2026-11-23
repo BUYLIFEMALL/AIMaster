@@ -5,6 +5,7 @@ import { alertText, kakaoAlertText, matchesPrefs, normalizePrefs, kindLabel } fr
 import { sendTelegramMessage } from "@/lib/telegram/client";
 import { getKakaoState, getResendKey } from "@/lib/notifyChannels";
 import { sendKakaoMemo, sendResendMail } from "@/lib/notifySend";
+import { markMemberAccountNeedsReconnect } from "@/lib/memberIntegrations";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Admin = any;
@@ -218,6 +219,8 @@ export async function notifyUser(admin: Admin, userId: string, siteUrl: string, 
   if (kakaoToken) {
     await attempt("카카오톡", async () => {
       const r = await sendKakaoMemo(kakaoToken, { text: kakaoAlertText(toSend), url: `${siteUrl}/trades` });
+      // 401·403은 다음 회차에도 같은 토큰으로 실패한다 — 「다시 연결 필요」로 표시해 설정 화면에 알리고 헛발송을 멈춘다
+      if (!r.ok && r.reconnect && kakao?.status === "ok") await markMemberAccountNeedsReconnect(admin, userId, kakao.accountId);
       if (!r.ok) throw new Error(r.error);
     });
   }
