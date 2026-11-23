@@ -23,12 +23,12 @@
 |---|---|---|---|
 | AI Influencer | R1 운영 `apply_migration` 1회 → 확인 조회·기록 커밋 / 한도(D2)는 0077 뒤 | 주인님 지시는 받음(2026-11-22). 확인 창이 만료돼 미적용 — 주인님이 10분 안에 누를 수 있을 때 재실행. 순서는 Master 확인 요청(`msg_7e963a2dd233`) | W00_BASELINE §14-BF, `ai-influencer-studio/docs/PLAN_20261119_R1_SCHEDULER_DEFAULT.md` |
 | AI Influencer | R1 뒤 단계: 공용 기준 3파일 실제 반영 + `--sync` → 이 앱 연결점·화면 → 배포 v1.28(빌드 승인 필요, 미배포 대기 W01a·W01b·W01-FIT·W01-NEXT 포함) → 실제 게시 1회 | DB 적용 완료 + Master 배정. 주인님 정한 순서: Mac 독립 검수 → DB 승인 → 공용 코드 → 화면 → 배포 → 실제 게시 시험 | PLAN6_SUPPLEMENT_20261119.md |
-| AI Influencer | 주인님 요구 6건의 나머지: 글 모델 선택 → 이미지 모델 선택(예산은 그때 승인) → 숏츠 → 쓰레드 → 릴스·유튜브 쇼츠 | 앞 단계(R1) 완료 뒤 순서대로 하나씩 | PLAN6_SUPPLEMENT_20261119.md |
 | AI Influencer | C9k-2: 청구 판정(S4) 결합 잠금 전 사전 후보가 흔들릴 때 다시 시도 3회, 소진 시 `AIF01 RESOLUTION_UNSTABLE`(호출 전체 0쓰기) — S4 함수 덮어쓰기라 C9k-1 검토 뒤 | Master의 C9k-1 검토 | 설계 `msg_910dc1c68cfa`, 후보 768595cb3 |
 | 메인 사이트(다른 담당) | 관리자 회원 삭제(`app/api/admin/members/route.ts` `deleteOneMember`) 사전 확인에 인플루언서 청구 연결 개수 추가 — 청구 표가 운영에 적용될 때 함께 | Master의 담당 배정(제 범위 밖, 편집 안 함) | 회신 `msg_4d566748dffa` |
+| AI Influencer·웹툰·4컷·INSTA | 미배포 대기: `844da8083`(구글 블로그 자동 선택) · `e371b56ff`+`522baac4c` 웹툰·4컷 공용 게시 코드 · `fcc753214` INSTA referenceCopy · `c32c3b441`(동작 변화 없음) | 다음 배포 때(빌드 승인) | docs/PENDING_DEPLOYS.md |
+| 공용 등록 | `blog-publish` 모듈 등록 | 블로그 담당이 등록부에 추가(동의 완료) | 채팅 회신 |
 | 저장소 | 미푸시 커밋 푸시 방식(요청함 `b48e1c53…`) | Master 보류 — push는 Master 순번 | 요청함 |
 | AI Influencer | 상위 모델 품질 비교(P0) | 프로그램 완성 후 최종 테스트 때 진행(주인님 결정 2026-11-18). 개발 중은 저렴한 모델 | W00_BASELINE §6 |
-| AI Influencer | `cleanupOldPosts` 보관 예외 | `insta-posting` 기준 담당 수정 | W00_BASELINE §8 |
 | AI Influencer | 원본 저장 운영 ON | 선행 조건 15개 미해결(W00_BASELINE §14-B) — 특히 일반 회원 30일 보관 정리 실행자 미구현이라 ON 차단. migration·버킷·실 통합 검증은 별도 승인 | W00_BASELINE §14-B |
 
 ## 최근 완료 (최근 10개)
