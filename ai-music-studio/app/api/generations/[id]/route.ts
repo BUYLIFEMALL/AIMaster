@@ -7,7 +7,8 @@ export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
 /** 회원 본인 곡 삭제 — 저장소 파일을 먼저 지우고 행을 지운다 */
-export async function DELETE(_request: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { user, errorResponse } = await checkProgramAccessApi();
   if (errorResponse) return errorResponse;
   if (!/^[0-9a-f-]{36}$/i.test(params.id)) return NextResponse.json({ error: "잘못된 요청입니다." }, { status: 400 });
@@ -27,7 +28,8 @@ export async function DELETE(_request: Request, { params }: { params: { id: stri
 }
 
 /** v1.05 별 표시·메모 — 회원 본인 행의 options에 star·memo만 합쳐 저장(다른 칸은 바꾸지 않음) */
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { user, errorResponse } = await checkProgramAccessApi();
   if (errorResponse) return errorResponse;
   if (!/^[0-9a-f-]{36}$/i.test(params.id)) return NextResponse.json({ error: "잘못된 요청입니다." }, { status: 400 });

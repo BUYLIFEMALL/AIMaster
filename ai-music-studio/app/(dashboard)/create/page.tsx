@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
 // v1.12 「이 설정으로 다시 만들기」 — ?from=<곡 번호>면 본인 곡만 읽어 화면에 미리 채운다(자동 생성 없음).
-export default async function CreatePage({ searchParams }: { searchParams: { from?: string; fms?: string } }) {
+export default async function CreatePage(props: { searchParams: Promise<{ from?: string; fms?: string }> }) {
+  const searchParams = await props.searchParams;
   let preset: CreatePreset | null = null;
   if (isGenerationId(searchParams.from)) {
     const { user } = await requireProgramAccess();

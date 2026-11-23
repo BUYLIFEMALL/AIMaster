@@ -20,7 +20,7 @@ async function getSessionUser() {
 export async function requireUser() {
   const user = await getSessionUser();
   if (!user) {
-    const currentPath = headers().get("x-pathname") ?? "/create";
+    const currentPath = (await headers()).get("x-pathname") ?? "/create";
     redirect(`/login?redirect=${encodeURIComponent(currentPath)}`);
   }
   return user;

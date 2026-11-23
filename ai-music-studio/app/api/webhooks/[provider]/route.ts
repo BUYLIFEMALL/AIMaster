@@ -24,7 +24,8 @@ function taskIdOf(provider: Hook, body: Record<string, unknown>): string | null 
   return s(data?.task_id) ?? s(data?.taskId);
 }
 
-export async function POST(request: Request, { params }: { params: { provider: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ provider: string }> }) {
+  const params = await props.params;
   const provider = params.provider as Hook;
   if (!["fal", "replicate", "suno"].includes(provider)) return NextResponse.json({ ok: false }, { status: 404 });
   let body: Record<string, unknown>;
