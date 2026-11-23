@@ -1,3 +1,8 @@
+## 2026-11-23 ✅ [역할: sns] Claude Code(윈도우) · 세션 claude-win-20261118-sns — AI 인플루언서 v1.32(생성 정보·영상 모델 정리)
+- 실사 인물 영상 비교 시험(약 $1.40): Kling 3.0 1위, MiniMax H3 2위, Gemini Omni 3위, Seedance 1 Lite 얼굴 흔들림, Seedance 2.0 실사 거절(바이트댄스 정책). 레퍼런스 `docs/HANDOFF_20261123_VIDEO_REALISM_MODELS.md`.
+- v1.32: 갤러리에서 사진·영상의 모델·프롬프트 확인, Kling 3.0 추천·Seedance 2.0 제외. 빌드 1회 Ready·DB v1.32·운영 화면 확인.
+- 링크: https://ai-influencer.buylife.xyz
+
 ## 2026-11-23 ✅ [역할: sns] Claude Code(윈도우) · 세션 claude-win-20261118-sns — SNS 미배포 묶음 4개 배포
 - AI 인플루언서 v1.31 · 웹툰 v1.34 · 4컷 v1.38 · INSTA v1.75. 각 빌드 1회 순차, Ready·DB 버전 일치, 운영 주소 응답 확인.
 - 함께 넣은 공통 항목: 세 곳 로그아웃 `signOut({ scope: "local" })`, 4컷·INSTA 저장공간 위젯(INSTA는 독립 키트 모드 제외). 웹툰 모델 선택지 갱신 등 각 폴더의 다른 대기 커밋도 함께 나감.
