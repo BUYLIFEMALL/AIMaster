@@ -1,7 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkProgramAccess } from "@/lib/programAccess";
-import { SCHEDULER_POSTS_TABLE, SCHEDULER_PROGRAM_SLUG } from "./schedulerConfig";
+import { dispatchProgramExtras, SCHEDULER_POSTS_TABLE, SCHEDULER_PROGRAM_SLUG } from "./schedulerConfig";
 import { getMemberInstagramAccount } from "./memberAccount";
 import { graphBaseFor, publishInstagramCarousel, publishInstagramPost } from "./publish";
 import { findSameRecentPost, isTooLate, isTransientPublishError, RETRY_DELAY_MS, TOO_LATE_MESSAGE, type RecentMedia } from "./schedule";
@@ -143,6 +143,12 @@ export async function dispatchDuePosts(limit = 10, options: DispatchOptions = {}
     await finish(out.ok ? { status: "published", published_at: new Date().toISOString(), permalink: out.permalink, ig_username: out.username, error_message: null } : { status: "failed", error_message: out.error });
     await (out.ok ? removeImagesKeepThumb : removeImages)(post.image_paths ?? []);
     results.push({ id: post.id, status: out.ok ? "published" : "failed" });
+  }
+  // 2026-11-23 프로그램 추가 실행(예: AI 인플루언서의 쓰레드·릴스 예약). 값 파일 schedulerConfig.ts가 정한다. 실패해도 인스타 결과는 그대로
+  try {
+    results.push(...(await dispatchProgramExtras(options)));
+  } catch (error) {
+    console.error("[dispatchProgramExtras]", error instanceof Error ? error.message : error);
   }
   return results;
 }

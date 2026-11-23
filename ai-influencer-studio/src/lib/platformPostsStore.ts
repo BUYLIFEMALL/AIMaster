@@ -32,7 +32,7 @@ export async function recordPlatformPost(userId: string, input: Omit<PlatformPos
   }
 }
 
-const COLUMNS = "id, platform, persona_id, persona_name, status, privacy, text_excerpt, post_url, account_name, error_message, published_at, created_at";
+const COLUMNS = "id, platform, persona_id, persona_name, status, privacy, text_excerpt, post_url, account_name, error_message, published_at, scheduled_at, created_at";
 
 /** 내 게시 기록(최신 100건). 먼저 예외가 아닌 회원의 30일 지난 기록을 지운다 */
 export async function listPlatformPosts(userId: string) {
@@ -44,7 +44,8 @@ export async function listPlatformPosts(userId: string) {
     exempt = "unknown";
   }
   if (shouldCleanup(exempt)) {
-    await admin.from(PLATFORM_POSTS_TABLE).delete().eq("user_id", userId).lt("created_at", new Date(Date.now() - RETENTION_MS).toISOString());
+    await admin.from(PLATFORM_POSTS_TABLE).delete().eq("user_id", userId).lt("created_at", new Date(Date.now() - RETENTION_MS).toISOString())
+      .not("status", "in", "(scheduled,publishing)"); // 아직 올라가지 않은 예약은 지우지 않는다
   }
   const { data, error } = await admin.from(PLATFORM_POSTS_TABLE).select(COLUMNS).eq("user_id", userId).order("created_at", { ascending: false }).limit(100);
   return error ? null : data ?? [];

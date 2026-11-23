@@ -31,3 +31,9 @@ export async function countRemainingWork(service: SupabaseClient, userId: string
   const { count } = await service.from(SCHEDULER_POSTS_TABLE).select("id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "scheduled");
   return count ?? 0;
 }
+
+/** 2026-11-23 공용 예약 실행(posting.ts dispatchDuePosts)이 인스타 예약 다음에 부르는 「프로그램 추가 실행」. 이 프로그램은 없음 */
+export async function dispatchProgramExtras(_options: { userId?: string; excludeUserIds?: string[]; failWithMessage?: string } = {}): Promise<{ id: string; status: string }[]> {
+  void _options;
+  return [];
+}

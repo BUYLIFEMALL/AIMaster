@@ -21,6 +21,8 @@ export function ThreadsPublishPanel({ currentImage, caption, history, onOpenSett
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState<{ text: string; permalink: string } | null>(null);
+  /** 예약 시각(내 PC 시간, datetime-local 값). 비우면 바로 올리기만 */
+  const [at, setAt] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -45,7 +47,8 @@ export function ThreadsPublishPanel({ currentImage, caption, history, onOpenSett
   const personaId = sharedPersona(chosen.map((p) => p.personaId));
   const length = threadsTextLength(text.trim());
 
-  async function submit() {
+  /** when이 있으면 예약(2026-11-23), 없으면 바로 올리기 */
+  async function submit(when?: string) {
     setError("");
     setDone(null);
     try {
@@ -53,7 +56,7 @@ export function ThreadsPublishPanel({ currentImage, caption, history, onOpenSett
       const blobs: Blob[] = [];
       for (const p of chosen) blobs.push(await toFeedJpeg(p.url, "original"));
       setBusy("사진 올리는 중...");
-      const up = await fetch("/api/instagram/upload", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ count: blobs.length }) });
+      const up = await fetch("/api/instagram/upload", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ count: blobs.length, personaId }) });
       const upData = await up.json().catch(() => ({}));
       if (!up.ok) throw new Error(upData.error || "사진을 올릴 준비를 하지 못했습니다.");
       const uploads = upData.uploads as { path: string; token: string }[];
@@ -62,8 +65,17 @@ export function ThreadsPublishPanel({ currentImage, caption, history, onOpenSett
         const { error: e } = await supabase.storage.from("insta-post-images").uploadToSignedUrl(uploads[i].path, uploads[i].token, blobs[i], { contentType: "image/jpeg" });
         if (e) throw new Error("사진을 올리지 못했습니다. 네트워크를 확인해 주세요.");
       }
-      setBusy("쓰레드에 올리는 중... (최대 3분)");
       setConfirmed(false);
+      if (when) {
+        setBusy("예약 저장 중...");
+        const res = await fetch("/api/platform-posts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "schedule", platform: "threads", paths: uploads.map((u) => u.path), text, personaId, scheduledAt: new Date(when).toISOString() }) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "예약을 저장하지 못했습니다.");
+        setDone({ text: `${new Date(data.scheduledAt).toLocaleString("ko-KR")}에 올리도록 예약했습니다. 작업 갤러리에서 확인·취소할 수 있습니다.`, permalink: "" });
+        setAt("");
+        return;
+      }
+      setBusy("쓰레드에 올리는 중... (최대 3분)");
       const res = await fetch("/api/threads/publish", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths: uploads.map((u) => u.path), text, personaId }) })
         .catch(() => { throw new Error("응답이 끊겨 결과를 모릅니다. 다시 누르기 전에 쓰레드에서 확인해 주세요."); });
       const data = await res.json().catch(() => ({}));
@@ -109,17 +121,24 @@ export function ThreadsPublishPanel({ currentImage, caption, history, onOpenSett
           <textarea value={text} onChange={(e) => { setText(e.target.value); setConfirmed(false); }} rows={5} disabled={!!busy} aria-label="쓰레드 글"
             className="w-full bg-if-surface border border-if-border rounded-lg px-3 py-2 text-xs text-if-text" />
           <p className={`text-[11px] ${length > THREADS_MAX_TEXT ? "text-red-400" : "text-if-muted"}`}>
-            {length}/{THREADS_MAX_TEXT}자{length > THREADS_MAX_TEXT && " — 줄여야 올릴 수 있어요"} · 바로 올리기만 가능(예약·기록은 준비 중)
+            {length}/{THREADS_MAX_TEXT}자{length > THREADS_MAX_TEXT && " — 줄여야 올릴 수 있어요"} · 바로 올리기 또는 아래에서 예약
           </p>
           <label className="flex items-start gap-1.5 text-[11px] text-if-text">
             <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} disabled={!!busy} className="mt-0.5" />
             <span>@{account.username} 계정에 바로 공개로 올리는 것을 확인했어요.</span>
           </label>
-          <button type="button" onClick={submit} disabled={!confirmed || !!busy || !chosen.length || !length || length > THREADS_MAX_TEXT}
+          <button type="button" onClick={() => void submit()} disabled={!confirmed || !!busy || !chosen.length || !length || length > THREADS_MAX_TEXT}
             className="w-full px-4 py-2 rounded-lg if-gradient text-white font-semibold text-xs disabled:opacity-50 flex items-center justify-center gap-1">
             {busy ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
             <span>{busy || `쓰레드에 올리기 (${chosen.length}장)`}</span>
           </button>
+          {/* 2026-11-23 예약: 정한 시각에 회원 예약 실행(cron-job.org·Vercel)이 올린다 */}
+          <div data-threads-schedule className="flex flex-wrap items-center gap-1.5">
+            <input type="datetime-local" value={at} disabled={!!busy} aria-label="쓰레드 예약 시각" onChange={(e) => setAt(e.target.value)}
+              className="min-w-0 flex-1 rounded-lg border border-if-border bg-if-surface px-2 py-1.5 text-[11px] text-if-text" />
+            <button type="button" onClick={() => void submit(at)} disabled={!at || !confirmed || !!busy || !chosen.length || !length || length > THREADS_MAX_TEXT}
+              className="rounded-lg border border-pink-500/60 px-3 py-1.5 text-[11px] font-semibold text-pink-300 disabled:opacity-40">예약하기</button>
+          </div>
         </>
       )}
 

@@ -35,6 +35,8 @@ export function ShortsPublishPanel({ currentImage, caption, history, onOpenSetti
   const [privacy, setPrivacy] = useState<Privacy>("private");
   const [ytOk, setYtOk] = useState(false);
   const [reelOk, setReelOk] = useState(false);
+  /** 릴스 예약 시각(내 PC 시간). 비우면 바로 올리기 */
+  const [reelAt, setReelAt] = useState("");
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState<Note>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -120,7 +122,8 @@ export function ShortsPublishPanel({ currentImage, caption, history, onOpenSetti
     }
   }
 
-  async function toReels() {
+  /** when이 있으면 예약(2026-11-23), 없으면 바로 올리기 */
+  async function toReels(when?: string) {
     if (!video) return;
     setReelOk(false); setNote(null); setBusy("릴스 영상 올리는 중...");
     try {
@@ -130,6 +133,15 @@ export function ShortsPublishPanel({ currentImage, caption, history, onOpenSetti
       if (!start.ok) throw new Error(ready.error || "영상 올릴 준비를 하지 못했습니다.");
       const { error } = await createClient().storage.from("insta-post-images").uploadToSignedUrl(ready.path, ready.token, video.blob, { contentType: "video/mp4" });
       if (error) throw new Error("영상을 올리지 못했습니다. 네트워크를 확인해 주세요.");
+      if (when) {
+        setBusy("예약 저장 중...");
+        const r = await fetch("/api/platform-posts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "schedule", platform: "reels", path: ready.path, text, personaId, scheduledAt: new Date(when).toISOString() }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || "예약을 저장하지 못했습니다.");
+        setNote({ ok: true, text: `${new Date(d.scheduledAt).toLocaleString("ko-KR")}에 릴스로 올리도록 예약했습니다. 작업 갤러리에서 확인·취소할 수 있습니다.` });
+        setReelAt("");
+        return;
+      }
       setBusy("릴스로 게시하는 중... (최대 4분)");
       const unknown = "릴스로 올라갔는지 확인하지 못했습니다. 다시 누르기 전에 인스타그램에서 확인해 주세요.";
       const res = await send({ action: "publish", path: ready.path, caption: text, personaId }).catch(() => { throw new Error(unknown); });
@@ -213,11 +225,15 @@ export function ShortsPublishPanel({ currentImage, caption, history, onOpenSetti
                   <input type="checkbox" checked={reelOk} disabled={!!busy} onChange={(e) => setReelOk(e.target.checked)} className="mt-0.5" />
                   <span>이 계정에 바로 공개 게시하고 AI로 만든 콘텐츠로 표시하는 것을 확인했어요.</span>
                 </label>
-                <button type="button" onClick={toReels} disabled={!!busy || !reelOk || !text.trim()} className={ACTION}><Send className="h-3.5 w-3.5" /> 인스타 릴스로 올리기</button>
+                <button type="button" onClick={() => void toReels()} disabled={!!busy || !reelOk || !text.trim()} className={ACTION}><Send className="h-3.5 w-3.5" /> 인스타 릴스로 올리기</button>
+                <div data-reels-schedule className="flex flex-wrap items-center gap-1.5">
+                  <input type="datetime-local" value={reelAt} disabled={!!busy} aria-label="릴스 예약 시각" onChange={(e) => setReelAt(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-if-border bg-if-surface px-2 py-1.5 text-[11px] text-if-text" />
+                  <button type="button" onClick={() => void toReels(reelAt)} disabled={!reelAt || !!busy || !reelOk || !text.trim()} className="rounded-lg border border-pink-500/60 px-3 py-1.5 text-[11px] font-semibold text-pink-300 disabled:opacity-40">예약하기</button>
+                </div>
               </>
             ) : connect}
           </section>
-          <p className="text-[11px] text-if-muted">바로 올리기만 가능합니다. 예약·기록은 준비 중입니다.</p>
+          <p className="text-[11px] text-if-muted">릴스는 예약할 수 있습니다. 유튜브는 바로 올리기만 됩니다(예약은 다음 단계).</p>
         </>
       )}
 

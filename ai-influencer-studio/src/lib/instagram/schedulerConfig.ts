@@ -29,5 +29,13 @@ export const SCHEDULER_IS_STANDALONE = false;
 /** 「남은 일」 = 남은 예약 게시 수(0이면 회원 cron-job.org 작업을 끈다) */
 export async function countRemainingWork(service: SupabaseClient, userId: string): Promise<number> {
   const { count } = await service.from(SCHEDULER_POSTS_TABLE).select("id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "scheduled");
-  return count ?? 0;
+  // 2026-11-23 쓰레드·릴스 예약(aif_platform_posts)도 남은 일로 센다 — 남아 있으면 회원 cron-job.org 작업을 끄지 않는다
+  const { count: platform } = await service.from("aif_platform_posts").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "scheduled");
+  return (count ?? 0) + (platform ?? 0);
+}
+
+/** 2026-11-23 공용 예약 실행(posting.ts dispatchDuePosts)이 인스타 예약 다음에 부르는 「프로그램 추가 실행」 — 쓰레드·릴스 예약. 순환 불러오기를 피해 실행 때 불러온다 */
+export async function dispatchProgramExtras(options: { userId?: string; excludeUserIds?: string[]; failWithMessage?: string } = {}): Promise<{ id: string; status: string }[]> {
+  const { dispatchDuePlatformPosts } = await import("@/lib/platformSchedule");
+  return dispatchDuePlatformPosts(options);
 }

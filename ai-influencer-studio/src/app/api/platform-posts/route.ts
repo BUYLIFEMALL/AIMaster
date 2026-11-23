@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { checkProgramAccessApi } from "@/lib/access";
 import { listPlatformPosts, recordPlatformPost } from "@/lib/platformPostsStore";
+import { cancelPlatformPost, schedulePlatformPost } from "@/lib/platformSchedule";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -21,6 +22,11 @@ export async function POST(request: Request) {
   const access = await checkProgramAccessApi();
   if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
   const b = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  // 2026-11-23 쓰레드·릴스 예약 등록·취소(플랜 docs/PLAN_20261123_THREADS_REELS_SCHEDULE.md)
+  if (b?.action === "schedule" || b?.action === "cancel") {
+    const r = b.action === "schedule" ? await schedulePlatformPost(access.user.id, b) : await cancelPlatformPost(access.user.id, b.id);
+    return NextResponse.json(r.body, { status: r.status });
+  }
   if (!b || b.platform !== "youtube") return NextResponse.json({ error: "기록할 정보가 올바르지 않습니다." }, { status: 400 });
   await recordPlatformPost(access.user.id, {
     platform: "youtube", personaId: b.personaId, status: b.status, privacy: b.privacy, text: b.text,
