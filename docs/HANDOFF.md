@@ -4,6 +4,12 @@
 - 함께: insta_auto_poster referenceCopy 맞춤(`fcc753214`, 미배포), 웹툰·4컷 SNS 담당 편입. 푸시는 Master 순번.
 - 링크: https://ai-influencer.buylife.xyz
 
+## 2026-11-23 ✅ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music — 옛 remixSync 죽은 코드 정리(미배포)
+- 한 일: `music/lib/remixSync.ts`에서 v1.61 뒤 부르지 않던 `saveSunoRemixResult`·자동 연장(끝 3초 전·영어 지시문)·상수·타입 삭제, `markRemixFailed`만 남김. 전용 시험 1개 파일 삭제, 상수 대조는 값 직접 확인으로, 주석 6곳 정리. 커밋 `46e211648`.
+- 검수: 시험 444+22 통과, tsc·eslint 종료 0, 지운 이름이 제품 코드에 없음. 동작 변화 없음 → 미배포 대기(다음 music 배포 때 v1.65).
+- 플랜: `music/docs/PLAN_20261123_REMIXSYNC_DEAD_CODE.md`
+- https://music-automation.buylife.xyz (운영은 v1.64 그대로)
+
 ## 2026-11-23 ✅ [역할: sns] Claude Code(윈도우) · 세션 claude-win-20261118-sns — AI 인플루언서 v1.28 배포
 - 주인님 「진행해」: 실제 시험 전부 성공(AI 영상 Seedance 1 Lite 5초·같은 얼굴 1K 2장·AI 프롬프트·유튜브 비공개·쓰레드·인스타 릴스 각 1회). 게시 기록 표 `aif_platform_posts` 운영 적용(RLS 본인 읽기, anon 없음).
 - 새 기능: 쓰레드·유튜브·릴스 게시 기록과 캐릭터별 최근 7일 플랫폼 그래프·AI 영상(작업 갤러리), 블로그 글 → 네이버/티스토리 자동화로 보내기, 영상 → 영상 스튜디오 「영상 합치기」로 보내기, 유튜브 제목 첫 문장 60자. 관리자·시험 계정 인스타 기록 30일 정리 제외(공용 기준 `e371b56ff`, 웹툰·4컷 사본은 미배포).
