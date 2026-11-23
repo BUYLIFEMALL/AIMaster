@@ -18,13 +18,12 @@ export const dynamic = "force-dynamic";
 // 이 페이지의 Server Action으로 실행되므로, 기본 함수 제한 시간보다 넉넉하게 잡아둔다.
 export const maxDuration = 300;
 
-export default async function PlanningDetailPage({
-  params,
-  searchParams,
-}: {
-  params: { id: string };
-  searchParams?: { lyrics?: string };
+export default async function PlanningDetailPage(props: {
+  params: Promise<{ id: string }>;
+  searchParams?: Promise<{ lyrics?: string }>;
 }) {
+  const params = await props.params;
+  const searchParams = await props.searchParams;
   const user = await requireProgramAccess();
   const supabase = await createClient();
 

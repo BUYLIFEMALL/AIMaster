@@ -16,11 +16,10 @@ interface RemixSource {
 
 const MODES: RemixMode[] = ["cover", "add_vocals", "add_instrumental", "mashup"];
 
-export default async function NewRemixPage({
-  searchParams,
-}: {
-  searchParams: { fromVariantId?: string; sourceId?: string; fromMrId?: string; part?: string; mode?: string };
+export default async function NewRemixPage(props: {
+  searchParams: Promise<{ fromVariantId?: string; sourceId?: string; fromMrId?: string; part?: string; mode?: string }>;
 }) {
+  const searchParams = await props.searchParams;
   const user = await requireProgramAccess();
   const supabase = await createClient();
 

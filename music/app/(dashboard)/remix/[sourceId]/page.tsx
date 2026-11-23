@@ -10,10 +10,11 @@ import { SongListExport } from "@/components/SongListExport";
 export const dynamic = "force-dynamic";
 
 interface PageProps {
-  params: { sourceId: string };
+  params: Promise<{ sourceId: string }>;
 }
 
-export default async function RemixSourceDetailPage({ params }: PageProps) {
+export default async function RemixSourceDetailPage(props: PageProps) {
+  const params = await props.params;
   const user = await requireProgramAccess();
   const supabase = await createClient();
 
