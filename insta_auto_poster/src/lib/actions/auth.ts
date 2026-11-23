@@ -76,6 +76,6 @@ export async function signUpAction(
 
 export async function signOutAction() {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" }); // 이 기기만 — docs/HANDOFF_20261113_LOGIN_POLICY_ROLLOUT.md
   redirect("/login");
 }
