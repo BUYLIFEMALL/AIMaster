@@ -55,6 +55,23 @@
 
 같은 화보 1장으로 5초 세로 영상을 4개 만들어 나란히 비교: Seedance 2.5(약 $0.75~1.5) · Kling 3.0 Pro(약 $0.56) · Hailuo H3(약 $0.4) · Veo 3.1 소리 없음(약 $1.0) → **합계 약 $3**. 판정: 얼굴 유지, 피부 질감, 몸동작 자연스러움, 세로 비율·릴스 호환, 거절 여부. 이긴 모델을 앱 선택지에 추가.
 
+## 6-1. 실제 비교 시험 결과 (2026-11-23 21:17~21:27, 주인님 「영상 비교 시험해」)
+
+같은 화보 1장(AI로 만든 한국인 여성 셀카, 페르소나 「하린」)·5초·세로·소리 없음·움직임 지시 없음. AI 인플루언서 앱 정상 경로(내 PC 개발 서버, 운영 DB, 시험 계정 본인 키), 모델마다 1회·재시도 0. 영상은 시험 계정에 보관(30일 예외 계정).
+
+| 모델 | 걸린 시간 | 크기 | 얼굴 유지 | 움직임 | 요금 | 판정 |
+|---|---|---|---|---|---|---|
+| Kling 3.0 Standard (fal) | 100초 | 720×1280 | **가장 좋음** — 끝까지 같은 얼굴 | 작고 자연스러움(고개 기울임·입 움직임), 셀카 구도·손 유지 | $0.42 | **1순위(사람다움)** |
+| MiniMax H3 768P (fal) | 120초 | 768×1344 | 좋음 | 셀카 팔이 사라지고 앉은 자세로 바뀜, 미소 자연스러움 | $0.30 | 2순위(가성비) |
+| Gemini Omni Flash (구글) | 51초 | 720×1280 | 비슷함(얼굴이 약간 둥글어짐) | 카메라가 다가가며 미소 | $0.50 | 3순위(가장 빠름) |
+| Seedance 1 Lite (Replicate) | 70초 | 1088×1920 | 약함 — 옆얼굴에서 다른 사람처럼 보임 | 가장 큼(옆 보기·팔짱), 셀카 구도 깨짐 | $0.18 | 움직임 큰 장면용 |
+| Seedance 2.0 720p (fal) | 30초 | — | — | **업체 거절**: 「실제 사람 얼굴이 담긴 사진은 시작 장면으로 받지 않음」(AI 인물도 실제 사람으로 판정) | 거절(청구 없을 것으로 봄, 사용 내역 확인 필요) | 실사 인물 불가 |
+
+- 판정은 장면 3개(0.3·2.5·4.7초) 정지 화면 비교 기준이다. 움직임의 매끄러움은 영상을 직접 봐야 한다(시험 계정 작업 갤러리 「AI 영상」).
+- 비교 그림은 시험 인물 사진이라 공개 저장소에 넣지 않았다(주인님 PC `D:PDS인물영상_비교시험_장면_20261123.jpg`).
+- 결론: **실사 인물 셀카 영상 기본값 후보는 Kling 3.0 Standard**, 저렴한 대안 MiniMax H3. Seedance 2.x는 실사 인물 사진에 쓰지 않는다. 기본값 변경은 주인님 결정 뒤.
+- 앱 반영: 세 모델을 선택지에 추가(`8814dc2b3`, 미배포). 시험 중 발견: 작업 갤러리에 영상이 있으면 자동 조작 도구의 화면 캡처가 「페이지 이동 대기」로 막힘(회원 사용에는 영향 미확인, 조사 필요).
+
 ## 7. 출처(2026-11-23 조회)
 
 - 순위: [Artificial Analysis I2V](https://artificialanalysis.ai/video/leaderboard/image-to-video) · [AA 공개 모델](https://artificialanalysis.ai/video/leaderboard/image-to-video/open-weights) · [Arena](https://arena.ai/leaderboard/video/image-to-video?license=open-source) · [Magic Hour](https://magichour.ai/model-leaderboard/image-to-video) · [Lumenfall](https://lumenfall.ai/arena/image-to-video) · [BenchmarkList](https://benchmarklist.com/arenas/artificial_analysis_image_to_video/)

@@ -16,11 +16,16 @@
 
 | 필요 | 1순위 | 다음 |
 |---|---|---|
-| 같은 캐릭터 얼굴 유지 | Seedance 2.5 | Kling 3.0 |
-| 얼굴 클로즈업·피부 | Kling 3.0 | Seedance 2.5 |
-| 저렴·표정 | MiniMax Hailuo H3 | Seedance 1 Lite(앱에 있음) |
+| 같은 캐릭터 얼굴 유지(실측) | **Kling 3.0 Standard** | MiniMax H3 |
+| 얼굴 클로즈업·피부 | Kling 3.0 | MiniMax H3 |
+| 저렴·표정 | MiniMax Hailuo H3 | Seedance 1 Lite(움직임 큼, 얼굴 흔들림) |
+| 실사 인물 사진에 못 씀 | Seedance 2.x(fal) — 업체가 「실제 사람 얼굴」로 거절(2026-11-23 실측) | 조사 자료의 Seedance 2.5 평가는 실사 인물 사진에는 해당 안 됨 |
 | 고급·소리·입모양 | Veo 3.1(구글 직접) | Gemini Omni Flash(앱에 있음) |
 | 쓰지 않음 | Sora 2(API 종료), fal Veo(11-17 종료), fal Seedance 1.5 Pro(11-11 종료) | — |
+
+## 실제 비교 시험(2026-11-23)
+
+같은 사진 5초: **Kling 3.0 Standard가 얼굴 유지·자연스러움 1위**, MiniMax H3 2위(가성비), Gemini Omni Flash 3위(가장 빠름), Seedance 1 Lite는 얼굴이 흔들림, **Seedance 2.0은 실사 인물 사진을 업체가 거절**. 상세는 보고서 6-1절.
 
 ## 주의
 
