@@ -14,6 +14,8 @@ function loadGenerator(requests) {
     return module.exports;
   }
   const models = compile('src/lib/ai/contentModels.ts', () => ({}));
+  // 실제 공용 모델표·Gemini 호출 코드를 그대로 싣는다(가짜로 바꾸면 실제 요청 모양을 검사하지 못함).
+  const nanoBanana = compile('src/lib/ai/nanoBananaModels.ts', () => ({}));
   const fetch = async (url, options) => {
     url = String(url);
     requests.push({ url, options });
@@ -25,9 +27,12 @@ function loadGenerator(requests) {
       : url.includes('api.openai.com') ? { data: [{ b64_json: 'AQID' }] }
       : { status: 'succeeded', output: 'https://replicate.delivery/test.png' } };
   };
+  const geminiImage = compile('src/lib/ai/geminiImage.ts', () => ({}), fetch);
   return compile('src/lib/ai/imageGenerator.ts', id => {
     if (id === 'server-only') return {};
     if (id === './contentModels') return models;
+    if (id === './nanoBananaModels') return nanoBanana;
+    if (id === './geminiImage') return geminiImage;
     throw new Error('Unexpected import: ' + id);
   }, fetch);
 }
