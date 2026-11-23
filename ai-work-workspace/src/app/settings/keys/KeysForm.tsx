@@ -38,6 +38,24 @@ const openGuide = (it: { guideId?: string; guideUrl?: string }) => window.open(i
 const EMPTY: Record<Provider, string> = { anthropic: "", openai: "", gemini: "", cronjob_org_api_key: "", google_client_id: "", google_client_secret: "", bolta_api_key: "", bolta_webhook_secret: "", naver_client_id: "", naver_client_secret: "", kakao_rest_api_key: "", tavily: "", perplexity: "", serpapi: "" };
 const accentStyle = (accent: string) => ({ "--kp": accent }) as CSSProperties;
 
+/** 이름이 아이디 그대로(예: gpt-6.2-sol)면 읽기 쉽게(GPT-6.2 Sol) 바꿉니다. 이미 사람이 읽는 이름이면 그대로 둡니다. */
+const modelLabel = (label: string, id: string) => {
+  const raw = label.trim() || id;
+  if (raw !== id && !/^[a-z0-9][a-z0-9.\-_:]*$/.test(raw)) return raw;
+  const parts = raw.split(/[-_]/).filter(Boolean);
+  const out: string[] = [];
+  for (const t of parts) {
+    if (/^\d{4}$/.test(t) && out.length && /^\d{4}(-\d{2}){0,2}$/.test(out[out.length - 1])) out.push(t);
+    else if (/^\d/.test(t) && out.length === 1 && out[0] === "GPT") out[0] = `${out[0]}-${t}`;
+    else if (/^\d{2}$/.test(t) && out.length && /^\d{4}(-\d{2})?$/.test(out[out.length - 1])) out[out.length - 1] += `-${t}`;
+    else if (t === "gpt") out.push("GPT");
+    else if (/^o\d+$/.test(t)) out.push(t);
+    else if (/^\d/.test(t)) out.push(t);
+    else out.push(t[0].toUpperCase() + t.slice(1));
+  }
+  return out.join(" ");
+};
+
 // 플랫폼별 모델(서버 awwAiModelPrefs) — 2026-11-14 「플랫폼별 모델을 선택할 수 있게」, 2026-11-23 회사 카드 안 동그라미 목록으로 옮김
 type ModelProvider = { id: string; name: string; registered: boolean; options: { id: string; label: string; recommended: boolean }[]; def: string; selected: string };
 interface SearchOpt { id: string; label: string; note: string; ready: boolean }
@@ -55,6 +73,7 @@ export function KeysForm({ accountKey }: { accountKey?: string } = {}) {
   const [search, setSearch] = useState<{ sel: string; opts: SearchOpt[] } | null>(null);
   const [searchMsg, setSearchMsg] = useState("");
   const [searchBusy, setSearchBusy] = useState(false);
+  const [moreModels, setMoreModels] = useState<Record<string, boolean>>({});
   const reloadTag = JSON.stringify(keys);
 
   const load = async () => {
@@ -165,18 +184,27 @@ export function KeysForm({ accountKey }: { accountKey?: string } = {}) {
     if (!p) return <p className="aww-kp-desc aww-kp-sep">모델 목록 불러오는 중…</p>;
     if (!p.registered) return <p className="aww-kp-desc aww-kp-sep">키를 넣으면 이 회사 모델을 고를 수 있습니다.</p>;
     const cur = p.selected || p.def;
-    const opts = [...p.options.filter((o) => o.recommended), ...p.options.filter((o) => !o.recommended)];
+    const main = (o: { id: string; recommended: boolean }) => o.recommended || o.id === cur || o.id === p.def;
+    const top = p.options.filter(main);
+    const rest = p.options.filter((o) => !main(o));
+    const open = !!moreModels[p.id] || top.length === 0;
+    const opts = open ? [...top, ...rest] : top;
     return (
       <div className="aww-kp-opts aww-kp-sep" role="radiogroup" aria-label={`${p.name} 모델`}>
         {opts.map((o) => (
           <label key={o.id} className={`aww-kp-opt${cur === o.id ? " on" : ""}`}>
             <input type="radio" name={`aww-model-${p.id}`} checked={cur === o.id} disabled={modelBusy} onChange={() => void pickModel(p.id, o.id)} />
             <span>
-              <b>{o.label}</b>
+              <b>{modelLabel(o.label, o.id)}</b>
               <small>{[o.id === p.def ? "기본값" : "", o.recommended ? "추천" : ""].filter(Boolean).join(" · ") || o.id}</small>
             </span>
           </label>
         ))}
+        {rest.length > 0 && top.length > 0 && (
+          <button type="button" className="aww-kp-link" onClick={() => setMoreModels((s) => ({ ...s, [p.id]: !open }))}>
+            {open ? "추천 모델만 보기 ▲" : `다른 모델 ${rest.length}개 더 보기 ▼`}
+          </button>
+        )}
       </div>
     );
   };
