@@ -4,6 +4,12 @@
 - 다음 첫 단계: 주인님 승인 → 실제 시험 → v1.28 배포. 상세 `ai-influencer-studio/docs/IMPROVEMENT_HANDOFF_20261123.md`.
 - 링크: https://ai-influencer.buylife.xyz
 
+## 2026-11-23 ✅ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music — Next.js 15.5.29 업그레이드: AI 음악 스튜디오 v1.18 · music v1.64
+- 한 일: 두 프로그램 Next 14.2.35 → 15.5.29·React 19(Server Action CPU 소모 권고 해결). AI 음악 스튜디오 `42852f9ab`(`ai-music-studio-lt9kp235a`) 확인 뒤 music `281f48a4c`(`music-kixfw5if3`, 대기 `88711f7f9` 합류). DB 두 곳 버전 반영.
+- 검수: 시험 54·444+24, tsc·eslint 종료 0, build. 운영 비로그인 이동·401·웹훅 무해 요청, ego(시험 계정) 주요 화면 오류 0. 유료 생성은 안 함(웹훅 뒤 저장은 다음 실제 생성 때 확인).
+- 특이사항: `music/.env.local`에 Supabase 값이 없어 로컬 운영 모드 DB 화면 500(원래 상태) — `music/docs/IMPROVEMENTS.md` 끝. 남은 일: 메인 사이트 등 다른 14.x 프로그램은 Master 배정 대기.
+- https://music-automation.buylife.xyz · https://ai-music-studio.buylife.xyz
+
 ## 2026-11-23 ✅ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music — music v1.63 · 가사 영상 v1.19 리믹스 가사 결함 해결
 - 한 일: 리믹스·자동 연장에 지시문 대신 실제 가사를 보냄(`a77b9f73b`, `music-9xr1fx4nf`), 가사 영상은 옛 곡 지시문 줄 거름(`3245c7e25`, `lyric-video-studio-nlbkbq4t7`). 매시업 재실측: 시간 가사 45줄 전부 한국어.
 - 남은 일: 커버·새 작사·자동 연장 실호출(유료 승인), 원곡 묶음 경로 목표 길이 180초, Next.js 14 업그레이드. 근거 `music/docs/IMPROVEMENTS.md`.

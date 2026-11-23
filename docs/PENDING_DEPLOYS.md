@@ -53,7 +53,6 @@
 
 | 프로그램 | 무엇(작은 소스 수정) | 커밋 | 날짜 · CLI | 상세 위치 | 다음 배포 때 |
 |---|---|---|---|---|---|
-| music | 기존 원곡 묶음에 리믹스 추가 시 목표 길이를 180초 고정 대신 실제 원곡 길이로(불필요한 유료 연장 방지) | `88711f7f9` | 2026-11-23 / claude-win-20261024-music | `music/docs/IMPROVEMENTS.md` | 버전 v1.64 |
 | ai-influencer-studio | 원본 저장(40MB까지) · Replicate/fal 선택 · GPT 첫 인물 · 히스토리 보정 · 실제 값 표시 · 만료 주소 갱신 · 작은 사진 · API키/모델 페이지 · 플랫폼 연결 상태 · 작업 갤러리 · 쓰레드/쇼츠/릴스 올리기 · 페르소나 · cron-job 기본 · 프롬프트 · 텍스트 모델 · 플랫폼별 글 · 페르소나 묶음 · 매뉴얼 · AI 영상(v1.28 묶음) | `7ffb75456` `6fc2fecaf` `4a0569677` `bc41151dd` `55de1180a` `68e24fa6a` `d56fa56d2` `d3f9f124e` `0cc2f86db` `7b7fd394f` `7f2e03ce4` `90e9fc74e` `e8dde2049` `06bec4b7e` `d6461994f` `46ad46c48` `05b6f8ab2` `282701de5` `dd1ab96a0` `a06336559` `ef1edcaf5` `e51d41b30` `99cc9b771` | 2026-11-23 / claude-win-20261118-sns | `ai-influencer-studio/docs/IMPROVEMENTS.md` | v1.28로 함께. 빌드 승인 뒤, 실제 생성·화면 확인 |
 | `trending-product-finder` | 알리 검색어 한→영 번역에 회원 본인 Claude 키(저가 `claude-haiku-5-5`, 1회·재시도·다른 제공자 전환 0, 요청·본문 15초 마감과 취소 신호), 없으면 기존 OpenAI→Gemini. 호출 4곳 키 전달·안내 문구 | `8b8b6fd0a` · `0dd672865` · `a6bffe1ab` | 2026-11-21 · [역할: ecommerce-image] `claude-win-sdp`(Master msg_578cf59e356e 국소 수락, Mac 독립 12/12·타이머 7/7) | `trending-product-finder/AGENTS.md` 2026-11-21 · IMPROVEMENTS #11 | 다음 상품소싱 배포 때 함께(버전 +0.01). 실제 네트워크·실제 AI 번역은 미확인 — 배포 뒤 Claude 키만 있는 시험 계정으로 한글 검색 1회 확인 |
 | `coupang-ops` | 할인 기준가 변경 성공 문구에 「쿠팡 반영까지 몇 초 걸려 잠시 옛 값이 보일 수 있습니다」 안내(백로그 119행) + 소스 구조 시험 1개 | `727ac8704` | 2026-11-21 · [역할: ecommerce-image] `claude-win-sdp` (Master msg_7c0021a21494 로컬 수락, Mac 국소 13/13) | `coupang-ops/AGENTS.md` 2026-11-21 | 다음 쿠팡 운영 배포 때 함께(버전 +0.01 한 번), 화면 확인은 배포 뒤 |
@@ -190,6 +189,8 @@
 | `video-to-gif` | v1.29 · 2026-11-15 ([역할: video] `claude-win-video`, 주인님 「배포하고 ego lite에서 확인해」 빌드 1회, `video-to-lbnh8gr5q` Ready, DB v1.29, `check-extension-release` OK) | 다운로드 센터 선택 표시·접기 `d5bc5ccd1` + 렌더러 연결 4개 브라우저 등록 `dc237c2da` + 로그인 정책 2건 + 저장공간 위젯 + 렌더러·확장 ZIP v1.29. ego lite에서 확장 설치·「가동 중」·실제 GIF 변환(5초 → 6초) 확인 |
 | `video-to-gif` | v1.28 · 2026-11-12 ([역할: video] `claude-win-video`, 주인님 「배포해」 승인 연속 배포 4/5, `video-to-agefhwn2u` Ready, DB v1.28) | 변환 남은 시간 표시(`lib/eta.ts`). 저장공간 위젯은 코드에 빠져 있어 나가지 않음 → 대기 줄로 |
 | `lyric-video-studio` | v1.18 · 2026-11-23 ([역할: music] `claude-win-20261024-music`, 주인님 승인 빌드 1회, `lyric-video-studio-fz6mmfpdp`, DB v1.18) | 리믹스 가사 읽기·L5 재생 실패 안내·U3 휴대폰 안내 |
+| `music` | v1.64 · 2026-11-23 ([역할: music] `claude-win-20261024-music`, 주인님 「업그레이드 진행해」, `music-kixfw5if3`, DB v1.64) | Next.js 15.5.29·React 19 + 대기 `88711f7f9` 원곡 묶음 목표 길이 |
+| `ai-music-studio` | v1.18 · 2026-11-23 ([역할: music] `claude-win-20261024-music`, 주인님 「업그레이드 진행해」, `ai-music-studio-lt9kp235a`, DB v1.18) | Next.js 15.5.29·React 19 |
 | `ai-music-studio` | v1.17 · 2026-11-23 ([역할: music] `claude-win-20261024-music`, 주인님 「둘다 진행해」, `ai-music-studio-epw4xmyp5`, DB v1.17) | 외부 이미지 변환 잠금(images 설정 삭제) |
 | `music` | v1.63 · 2026-11-23 ([역할: music] `claude-win-20261024-music`, 주인님 「둘다 진행해」, `music-9xr1fx4nf`, DB v1.63) | 리믹스·자동 연장에 지시문 대신 실제 가사 |
 | `lyric-video-studio` | v1.19 · 2026-11-23 ([역할: music] `claude-win-20261024-music`, 주인님 「둘다 진행해」, `lyric-video-studio-nlbkbq4t7`, DB v1.19) | 옛 리믹스의 지시문 시간 가사 거르기 |
