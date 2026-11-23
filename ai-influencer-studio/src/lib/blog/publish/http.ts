@@ -1,4 +1,3 @@
-// 출처: wp-blogger-auto/src/lib/publish/http.ts 그대로 복사(2026-11-23, SNS 담당 CC-SNS-01, 주인님 「워드프레스와 구글 블로그 연결해줘」). 고칠 일은 원본(블로그 담당)과 함께 맞춘다.
 // 공용 발행 엔진 — 통신 공통(시간 제한·오류 분류). 재시도는 하지 않는다(이중 발행 방지).
 import { PublishError, type PublishErrorCode } from "./types";
 

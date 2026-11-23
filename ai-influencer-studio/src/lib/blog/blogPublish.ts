@@ -1,6 +1,7 @@
 import "server-only";
 // AI 인플루언서 → 워드프레스·구글 블로그 올리기(서버) — 2026-11-23, SNS 담당 CC-SNS-01, 주인님 「워드프레스와 구글 블로그 연결해줘」「진행해」.
 // 연결 값은 「AI 워드프레스·구글블로그 자동화」(wp-blogger-auto)가 공용 member_platform_accounts에 저장한 회원 본인 것만 쓴다(다시 묻지 않음, 대신 쓰기 없음).
+// ./publish/* 4개는 wp-blogger-auto/src/lib/publish 원본과 바이트까지 같은 사본(공용 기준 blog-publish 등록 예정, 블로그 담당 동의 2026-11-23 — 직접 고치지 않음).
 // 연결 읽기·구글 토큰 갱신은 wp-blogger-auto/src/lib/wordpressConnect.ts·googleConnect.ts에서 옮김(같은 규칙). 재시도 0 — 결과가 불확실하면 다시 올리지 않는다.
 import { createAdminClient } from "@/lib/supabase/admin";
 import { BUCKET, TABLE } from "@/lib/historyStore";

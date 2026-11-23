@@ -1,4 +1,3 @@
-// 출처: wp-blogger-auto/src/lib/publish/wordpress.ts 그대로 복사(2026-11-23, SNS 담당 CC-SNS-01, 주인님 「워드프레스와 구글 블로그 연결해줘」). 고칠 일은 원본(블로그 담당)과 함께 맞춘다.
 // 공용 발행 엔진 — 워드프레스(설치형) REST API + 응용 비밀번호
 // 회원 본인 사이트·본인 계정의 응용 비밀번호만 쓴다(최상위 규칙). 재시도 없음.
 import { http, codeForStatus, type FetchLike } from "./http";
