@@ -3,11 +3,12 @@
 // 플랫폼별 글 한 번에(2026-11-23). 만들면 쓰레드·쇼츠 올리기 칸에 채워지고, 블로그 글은 복사해서 쓴다.
 import { useState } from "react";
 import { Copy, ExternalLink, Sparkles } from "lucide-react";
+import { BlogPublishPanel } from "./BlogPublishPanel";
 import { BLOG_TARGETS, blogClipboardText, TEXT_FIELDS, type PlatformTextSet, type TextsInput } from "@/lib/platformTexts";
 
-type Props = { source: Partial<TextsInput>; texts: PlatformTextSet | null; onTexts: (texts: PlatformTextSet) => void };
+type Props = { source: Partial<TextsInput>; texts: PlatformTextSet | null; onTexts: (texts: PlatformTextSet) => void; /** 지금 사진의 갤러리 번호·페르소나(블로그 올리기) */ photoId?: string; personaId?: string };
 
-export function PlatformTexts({ source, texts, onTexts }: Props) {
+export function PlatformTexts({ source, texts, onTexts, photoId, personaId }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -80,6 +81,7 @@ export function PlatformTexts({ source, texts, onTexts }: Props) {
           <span className="w-full text-[11px] text-if-muted break-keep">제목·본문을 복사하고 그 프로그램을 새 탭으로 엽니다. 거기서 붙여 넣고 회원님이 고른 방식(발행 전까지·바로·예약)으로 올리세요.</span>
         </div>
       )}
+      {texts && <BlogPublishPanel title={texts.blogTitle} body={texts.blogBody} photoId={photoId} personaId={personaId} />}
     </div>
   );
 }

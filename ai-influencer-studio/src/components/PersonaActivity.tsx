@@ -20,8 +20,9 @@ const BARS: { key: keyof WeekCounts; name: string; color: string }[] = [
   { key: "threads", name: "쓰레드", color: "bg-slate-300" },
   { key: "youtube", name: "유튜브", color: "bg-red-500" },
   { key: "reels", name: "릴스", color: "bg-violet-500" },
+  { key: "blog", name: "블로그", color: "bg-sky-500" },
 ];
-const NAME: Record<string, string> = { threads: "쓰레드", youtube: "유튜브", reels: "릴스" };
+const NAME: Record<string, string> = { threads: "쓰레드", youtube: "유튜브", reels: "릴스", wordpress: "워드프레스", blogger: "구글 블로그" };
 const PRIVACY: Record<string, string> = { private: "비공개", unlisted: "일부 공개", public: "공개" };
 const STATE: Record<string, { name: string; color: string }> = {
   scheduled: { name: "예약됨", color: "text-sky-300" }, publishing: { name: "게시 중", color: "text-amber-300" },
@@ -64,7 +65,7 @@ export function PersonaActivity({ group, items, insta }: Props) {
     <section data-persona-activity className="space-y-3 rounded-2xl border border-if-border bg-if-surface p-3">
       <div>
         <h2 className="text-sm font-bold text-if-text">최근 7일 플랫폼별 게시</h2>
-        <div data-week-bars className="mt-2 grid grid-cols-4 gap-2">
+        <div data-week-bars className="mt-2 grid grid-cols-5 gap-2">
           {BARS.map((b) => (
             <div key={b.key} data-week-bar={b.key} className="flex flex-col items-center gap-1">
               <div className="flex h-16 w-full items-end justify-center rounded-lg bg-if-raised">
@@ -78,7 +79,7 @@ export function PersonaActivity({ group, items, insta }: Props) {
       </div>
 
       <div>
-        <h2 className="text-sm font-bold text-if-text">쓰레드·유튜브·릴스 기록·예약</h2>
+        <h2 className="text-sm font-bold text-if-text">쓰레드·유튜브·릴스·블로그 기록·예약</h2>
         {message && <p role="status" className="mt-1 text-[11px] text-if-text">{message}</p>}
         {mine.length === 0 ? (
           <p className="mt-1 text-xs text-if-muted">아직 기록이 없습니다. 이 앱에서 올리면 여기에 쌓입니다(30일 보관).</p>

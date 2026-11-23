@@ -56,9 +56,9 @@ test("주간 집계: 최근 7일, 고른 페르소나만, 플랫폼별", () => {
     { platform: "threads", persona_id: P, status: "published", published_at: new Date(NOW - 9 * day).toISOString() },
   ];
   const insta = [{ status: "published", published_at: new Date(NOW - day).toISOString(), image_paths: [`${U}/influencer-insta/p-${P}/b/01.jpg`] }];
-  assert.deepEqual(M.weekCounts(rows, insta, P, NOW), { instagram: 1, threads: 1, youtube: 0, reels: 1 });
-  assert.deepEqual(M.weekCounts(rows, insta, null, NOW), { instagram: 1, threads: 1, youtube: 1, reels: 1 });
-  assert.deepEqual(M.weekCounts(rows, insta, "none", NOW), { instagram: 0, threads: 0, youtube: 1, reels: 0 });
+  assert.deepEqual(M.weekCounts(rows, insta, P, NOW), { instagram: 1, threads: 1, youtube: 0, reels: 1, blog: 0 });
+  assert.deepEqual(M.weekCounts(rows, insta, null, NOW), { instagram: 1, threads: 1, youtube: 1, reels: 1, blog: 0 });
+  assert.deepEqual(M.weekCounts(rows, insta, "none", NOW), { instagram: 0, threads: 0, youtube: 1, reels: 0, blog: 0 });
 });
 
 test("30일 정리 계획: 예외 회원이거나 확인 못 하면 지우지 않는다", () => {

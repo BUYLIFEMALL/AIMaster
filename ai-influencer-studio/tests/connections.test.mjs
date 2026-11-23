@@ -51,7 +51,7 @@ test("연결 주소는 카탈로그의 https만, 올리기 가능 표시는 인�
   const out = buildConnections([], [{ key: "threads", connect_program_url: "https://auto-threads-posting.buylife.xyz" }, { key: "blogger", connect_program_url: "javascript:alert(1)" }], IG, NOW);
   assert.equal(out.find((c) => c.key === "threads").connectUrl, "https://auto-threads-posting.buylife.xyz");
   assert.equal(out.find((c) => c.key === "blogger").connectUrl, null);
-  assert.deepEqual(out.filter((c) => c.canPost).map((c) => c.key), ["threads", "instagram", "youtube"]);
+  assert.deepEqual(out.filter((c) => c.canPost).map((c) => c.key), ["threads", "instagram", "youtube", "wordpress", "blogger"]); // 2026-11-23 블로그 두 곳 올리기 추가
 });
 
 test("경로: 이용 권한 확인 뒤 본인 줄만", () => {

@@ -30,7 +30,7 @@ export const SCHEDULER_IS_STANDALONE = false;
 export async function countRemainingWork(service: SupabaseClient, userId: string): Promise<number> {
   const { count } = await service.from(SCHEDULER_POSTS_TABLE).select("id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "scheduled");
   // 2026-11-23 쓰레드·릴스 예약(aif_platform_posts)도 남은 일로 센다 — 남아 있으면 회원 cron-job.org 작업을 끄지 않는다
-  const { count: platform } = await service.from("aif_platform_posts").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "scheduled");
+  const { count: platform } = await service.from("aif_platform_posts").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "scheduled").in("platform", ["threads", "reels"]); // 워드프레스·블로거 예약은 각 플랫폼이 직접 올림
   return (count ?? 0) + (platform ?? 0);
 }
 

@@ -25,7 +25,7 @@ export function PlatformPublishPanel({ scene, currentHistoryId, ...props }: Prop
   const [shortsOpened, setShortsOpened] = useState(false);
   return (
     <section data-platform-publish className="space-y-2">
-      <PlatformTexts key={image} source={{ ...scene, caption: props.caption }} texts={texts} onTexts={(t) => setMade({ image, texts: t })} />
+      <PlatformTexts key={image} source={{ ...scene, caption: props.caption }} texts={texts} onTexts={(t) => setMade({ image, texts: t })} photoId={currentHistoryId} personaId={props.currentPersonaId} />
       <div role="group" aria-label="올릴 플랫폼" className="flex flex-wrap items-center gap-1.5">
         <span className="mr-1 text-xs font-bold text-if-text">올리기</span>
         {TARGETS.map(([key, label]) => (

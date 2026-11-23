@@ -2,7 +2,7 @@
 // 이 파일은 순수 함수만(시험에서 바로 불러옴). DB 읽기·쓰기는 platformPostsStore.ts.
 import { NO_PERSONA, personaOfPost } from "./personaGroups";
 
-export const PLATFORM_POST_PLATFORMS = ["threads", "youtube", "reels"] as const;
+export const PLATFORM_POST_PLATFORMS = ["threads", "youtube", "reels", "wordpress", "blogger"] as const;
 export type PlatformPostPlatform = (typeof PLATFORM_POST_PLATFORMS)[number];
 export const PLATFORM_POSTS_TABLE = "aif_platform_posts";
 
@@ -14,6 +14,8 @@ const HOSTS: Record<PlatformPostPlatform, RegExp> = {
   threads: /^https:\/\/(www\.)?threads\.(com|net)\//,
   youtube: /^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//,
   reels: /^https:\/\/(www\.)?instagram\.com\//,
+  wordpress: /^https:\/\//, // 회원 본인 사이트 주소(정해진 도메인 없음)
+  blogger: /^https:\/\//, // 회원 블로그 주소(blogspot·개인 도메인)
 };
 const cut = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const orNull = (v: string) => v || null;
@@ -57,7 +59,7 @@ export function youtubeTitle(text: string, max = 60): string {
   return `${(space > max / 2 ? room.slice(0, space) : room).trim()}…`;
 }
 
-export type WeekCounts = { instagram: number; threads: number; youtube: number; reels: number };
+export type WeekCounts = { instagram: number; threads: number; youtube: number; reels: number; blog: number };
 type Row = { platform: string; persona_id: string | null; status: string; published_at: string | null };
 type InstaRow = { status: string; published_at: string | null; image_paths?: string[] | null };
 
@@ -66,8 +68,12 @@ export function weekCounts(rows: readonly Row[], insta: readonly InstaRow[], gro
   const from = now - 7 * 86_400_000;
   const recent = (status: string, at: string | null) => status === "published" && !!at && Date.parse(at) >= from && Date.parse(at) <= now;
   const mine = (id: string | null | undefined) => group === null || (id || NO_PERSONA) === group;
-  const out: WeekCounts = { instagram: 0, threads: 0, youtube: 0, reels: 0 };
-  for (const r of rows) if (recent(r.status, r.published_at) && mine(r.persona_id) && r.platform in out) out[r.platform as keyof WeekCounts]++;
+  const out: WeekCounts = { instagram: 0, threads: 0, youtube: 0, reels: 0, blog: 0 };
+  for (const r of rows) {
+    if (!recent(r.status, r.published_at) || !mine(r.persona_id)) continue;
+    const key = r.platform === "wordpress" || r.platform === "blogger" ? "blog" : r.platform; // 2026-11-23 블로그 두 곳은 한 칸
+    if (key in out) out[key as keyof WeekCounts]++;
+  }
   for (const r of insta) if (recent(r.status, r.published_at) && mine(personaOfPost(r.image_paths))) out.instagram++;
   return out;
 }

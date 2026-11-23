@@ -25,7 +25,7 @@ const fail = (status: number, error: string, extra: Record<string, unknown> = {}
 
 /** 남은 쓰레드·릴스 예약 수(회원 cron-job.org 작업을 끌지 정할 때 인스타 예약 수에 더함) */
 export async function countScheduledPlatformPosts(service: SupabaseClient, userId: string): Promise<number> {
-  const { count } = await service.from(PLATFORM_POSTS_TABLE).select("id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "scheduled");
+  const { count } = await service.from(PLATFORM_POSTS_TABLE).select("id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "scheduled").in("platform", ["threads", "reels"]);
   return count ?? 0;
 }
 
@@ -67,7 +67,7 @@ export async function schedulePlatformPost(userId: string, body: Record<string, 
   const ready = await scheduleReady(userId);
   if (ready.error) return drop(fail(400, ready.error));
   const admin = createAdminClient();
-  const { count } = await admin.from(PLATFORM_POSTS_TABLE).select("id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "scheduled");
+  const { count } = await admin.from(PLATFORM_POSTS_TABLE).select("id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "scheduled").in("platform", ["threads", "reels"]);
   if ((count ?? 0) >= MAX_PENDING_PER_USER) return drop(fail(400, `대기 중인 쓰레드·릴스 예약이 ${MAX_PENDING_PER_USER}건이라 더 예약할 수 없습니다.`));
   const row = buildScheduledRow(userId, { platform, text, mediaPaths: media, personaId: body.personaId, at: when.at });
   if (!row) return drop(fail(400, "예약할 수 있는 곳은 쓰레드와 릴스입니다."));
@@ -132,7 +132,7 @@ export async function dispatchDuePlatformPosts(options: { userId?: string; exclu
     now: Date.now,
     due: async () => {
       let q = admin.from(PLATFORM_POSTS_TABLE).select("id, user_id, platform, media_paths, text_excerpt, scheduled_at")
-        .eq("status", "scheduled").lte("scheduled_at", new Date().toISOString());
+        .eq("status", "scheduled").in("platform", ["threads", "reels"]).lte("scheduled_at", new Date().toISOString()); // 워드프레스·블로거 예약은 각 플랫폼이 직접 올림
       if (options.userId) q = q.eq("user_id", options.userId);
       if (options.excludeUserIds?.length) q = q.not("user_id", "in", `(${options.excludeUserIds.join(",")})`);
       const { data } = await q.order("scheduled_at", { ascending: true }).limit(5);
