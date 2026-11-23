@@ -77,6 +77,12 @@ export default async function DashboardPage() {
     supabase.from("commercial_land_listing_targets").select("id").eq("user_id", user.id),
   ]);
   const regions = (watches ?? []) as { sgg_cd: string; sgg_nm: string }[];
+  // 받는 곳 — 실제 발송(collect.ts notifyUser)과 같은 조건: 텔레그램은 봇 연결 + 끄지 않음, 이메일은 켬 + 주소, 카톡은 켬(연결 상태는 설정 화면에서)
+  const channels = [
+    (links ?? []).length > 0 && prefRow?.notify_telegram !== false ? "텔레그램" : null,
+    prefRow?.notify_email && prefRow?.email_to ? "이메일" : null,
+    prefRow?.notify_kakao ? "카카오톡" : null,
+  ].filter(Boolean) as string[];
   const codes = regions.map((r) => r.sgg_cd);
   const prefs = normalizePrefs(prefRow);
   const { data: states } = await supabase.from("commercial_land_region_state").select("*").in("sgg_cd", codes.length ? codes : [""]);
@@ -113,10 +119,10 @@ export default async function DashboardPage() {
         />
         <StepCard
           stepNumber={2}
-          done={(links ?? []).length > 0}
+          done={channels.length > 0}
           href="/settings"
           title="알림 채널 연결"
-          note={(links ?? []).length ? "텔레그램 봇 연결됨" : "텔레그램/이메일/카카오톡 연결"}
+          note={channels.length ? `${channels.join("·")} 받는 중` : "텔레그램/이메일/카카오톡 연결"}
         />
         <StepCard
           stepNumber={3}
