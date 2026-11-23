@@ -56,6 +56,7 @@ function generator(modelJson) {
     '@/blog/utils/yearPolicy': policy,
     './promptRules': rules,
     './headingDedupe': load('utils/news/headingDedupe.ts', none),
+    './sourcePaste': load('utils/news/sourcePaste.ts', none),
   };
   const exports = load('utils/news/generator.ts', (name) => { if (name in mocks) return mocks[name]; return none(name); });
   return { exports, captured };

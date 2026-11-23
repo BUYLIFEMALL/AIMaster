@@ -3,6 +3,7 @@ import { createAdminClient } from '@/blog/utils/supabase/admin'
 import { collect24HourNews } from '@/blog/utils/news/collector'
 import { resolveTargetChars } from '@/blog/utils/news/promptRules'
 import { sanitizeYear } from '@/blog/utils/yearPolicy'
+import { readPaste } from '@/blog/utils/news/sourcePaste'
 import { generateSeoPost, AutoPostOptions } from '@/blog/utils/news/generator'
 import { mdLiteToHtml, estimateReadingMinutes } from '@/blog/utils/markdown'
 import { checkProgramAccessApi } from '@/blog/utils/access'
@@ -260,6 +261,10 @@ export async function POST(request: NextRequest) {
     }
 
     // 단일 topic 또는 세부 options 객체 수신 지원
+    // 2026-11-23: 원문 붙여넣기(선택, 100~20,000자) — 길이가 틀리면 AI 호출 전에 멈춘다(티스토리 BLK-F4와 같은 규칙).
+    const pasted = readPaste(body.sourcePaste ?? body.source_paste, body.sourcePasteLink ?? body.source_paste_link)
+    if (pasted && 'error' in pasted) return NextResponse.json({ error: pasted.error }, { status: 400 })
+
     const options: AutoPostOptions = {
       // 주제의 과거 연도는 올해로 바꿔 뉴스 검색과 생성 모두 당해 연도 기준이 되게 한다(핵심 원칙 8번)
       topic: sanitizeYear(String(body.topic || body.keyword || body.query || ''), new Date().getFullYear()),
@@ -271,6 +276,7 @@ export async function POST(request: NextRequest) {
       keywords: Array.isArray(body.keywords) ? body.keywords : body.keywords ? [body.keywords] : undefined,
       referenceUrls: Array.isArray(body.referenceUrls) ? body.referenceUrls : Array.isArray(body.reference_urls) ? body.reference_urls : body.referenceUrl ? [body.referenceUrl] : undefined,
       customInstructions: body.customInstructions || body.custom_prompt,
+      sourcePaste: pasted,
       contentProvider,
       contentModel,
       contentApiKey,

@@ -57,6 +57,7 @@ import { ImageStorageNotice } from '@/blog/components/settings/ImageStorageNotic
 import NaverCategoryPicker from '@/blog/components/NaverCategoryPicker'
 import { EXTENSION_ENABLED } from '@/lib/deployment'
 import type { NaverCategory } from '@/blog/utils/naverCategory'
+import { PASTE_MIN, PASTE_MAX } from '@/blog/utils/news/sourcePaste'
 
 interface CategoryOption {
   id: number
@@ -158,6 +159,9 @@ function AiFormPageInner() {
     return raw ? raw.split(',').map((k) => k.trim()).filter(Boolean) : []
   })
   const [referenceUrls, setReferenceUrls] = useState<string[]>(['', '', ''])
+  // 2026-11-23: 원문 붙여넣기(주소로 읽지 못하는 글의 본문을 직접 넣어 근거로) — 티스토리 BLK-F4와 같은 규칙
+  const [sourcePaste, setSourcePaste] = useState('')
+  const [sourcePasteLink, setSourcePasteLink] = useState('')
 
   // AI 본문 및 이미지 설정
   const [imageModel, setImageModel] = useState<string>(DEFAULT_IMAGE_MODEL)
@@ -321,6 +325,8 @@ function AiFormPageInner() {
         targetChars: targetWordCount, // 공백 제외 글자 수(화면의 "목표 글자수"와 같은 단위)
         keywords,
         reference_urls: validUrls,
+        sourcePaste: sourcePaste.trim() || undefined,
+        sourcePasteLink: sourcePaste.trim() ? normalizeUrl(sourcePasteLink) || undefined : undefined,
         contentProvider,
         contentModel,
         imageModel,
@@ -916,6 +922,35 @@ function AiFormPageInner() {
                   />
                 ))}
               </div>
+            </div>
+
+            {/* 원문 붙여넣기 (선택) */}
+            <div className="space-y-1.5">
+              <label htmlFor="source-paste" className="text-xs font-bold text-slate-700">
+                원문 붙여넣기 (선택 · {sourcePaste.trim().length.toLocaleString('ko-KR')}/{PASTE_MAX.toLocaleString('ko-KR')}자, {PASTE_MIN}자 이상)
+              </label>
+              <textarea
+                id="source-paste"
+                rows={4}
+                value={sourcePaste}
+                maxLength={PASTE_MAX}
+                onChange={(e) => setSourcePaste(e.target.value)}
+                placeholder="로그인이 필요하거나 주소로 읽지 못하는 글은 본문을 복사해 여기에 붙여 넣어 주세요."
+                className="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-600 shadow-xs"
+              />
+              {sourcePaste.trim() ? (
+                <input
+                  type="text"
+                  inputMode="url"
+                  aria-label="붙여 넣은 원문의 출처 주소(선택)"
+                  value={sourcePasteLink}
+                  onChange={(e) => setSourcePasteLink(e.target.value)}
+                  onBlur={(e) => setSourcePasteLink(normalizeUrl(e.target.value))}
+                  placeholder="출처 주소(선택) https://…"
+                  className="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-600 shadow-xs"
+                />
+              ) : null}
+              <p className="text-[11px] text-slate-500">붙여 넣은 글은 사실 근거로만 쓰고 문장을 그대로 옮기지 않습니다. 본인이 쓸 권리가 있는 글만 넣어 주세요.</p>
             </div>
           </div>
 

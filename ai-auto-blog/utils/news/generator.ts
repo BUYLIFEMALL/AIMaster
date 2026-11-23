@@ -1,3 +1,4 @@
+import { pasteRule } from './sourcePaste'
 import { CollectedNewsResult } from './collector'
 import { mdLiteToHtml, estimateReadingMinutes, extractExcerpt, formatReadableParagraphs } from '@/blog/utils/markdown'
 import { generateSegmentImages } from './imageGenerator'
@@ -58,6 +59,8 @@ export interface AutoPostOptions {
   wordCount?: number
   keywords?: string[]
   referenceUrls?: string[]
+  /** 회원이 붙여 넣은 원문(선택, 100~20,000자 — utils/news/sourcePaste.ts readPaste로 검사한 값) */
+  sourcePaste?: { text: string; link: string } | null
   customInstructions?: string
   /** 본문 생성 플랫폼·모델·본인 키 (SEO 스튜디오와 같은 선택지, utils/ai/contentModels.ts) */
   contentProvider?: ContentProvider
@@ -173,6 +176,7 @@ async function generateWithContentModel(
   const audienceRule = options.targetAudience ? `- 대상 독자 (Target Audience): '${options.targetAudience}' 독자층을 염두에 두고 맞춤형 용어와 어조로 작성하세요.` : ''
   const wordCountRule = lengthRules.option
   const referenceRule = options.referenceUrls && options.referenceUrls.length > 0 ? `- 참고 URL: ${options.referenceUrls.join(', ')}` : ''
+  const pasteRuleText = pasteRule(options.sourcePaste)
   const customRule = options.customInstructions ? `- 추가 필수 지시사항 (Custom Instructions): ${options.customInstructions} (★ 이 지침을 최우선으로 반영할 것)` : ''
 
   const prompt = `
@@ -196,6 +200,7 @@ ${toneRule}
 ${audienceRule}
 ${wordCountRule}
 ${referenceRule}
+${pasteRuleText}
 ${customRule}
 
 [★ 글쓰기 필수 요구 규칙]:

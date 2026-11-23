@@ -13,6 +13,7 @@
     "test:extension-api": "node --test tests/extension-api.test.cjs",
     "test:shorts": "node --test tests/shorts-collection.test.cjs",
     "test:generation": "node --test tests/generation-rules.test.cjs",
+    "test:source-paste": "node --test tests/source-paste.test.cjs",
     "test:models": "node --test tests/model-preference.test.cjs tests/save-notice.test.cjs tests/openai-request.test.cjs",
     "test:work-inbox": "node --test tests/work-inbox-content.test.cjs",
     "test:body-char-count": "node --test tests/body-char-count.test.cjs",
