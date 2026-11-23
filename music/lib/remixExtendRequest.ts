@@ -1,6 +1,6 @@
 // 리믹스 자동 연장 요청 어댑터 W4(2026-11-20 Master msg_3a5fdb8b53b1) — 미연결. 공용 호출 경로(lib/ai/suno.ts requestSunoExtend)를 부르지 않고,
 // 같은 요청 본문을 만들어 주입받은 fetch로 1번만 보낸 뒤 응답 원본을 accepted / rejected / uncertain 셋으로만 돌려준다(판정 뒤 remixSaveFlow의 normalizeExtendResponse가 다시 정규화).
-// - 인자: 지금 lib/remixSync.ts maybeAutoExtendRemix가 requestSunoExtend에 넘기는 값과 같게(buildRemixExtendInput) — 서버 시험이 공용 함수의 실제 본문과 대조.
+// - 인자: 옛 lib/remixSync.ts maybeAutoExtendRemix(2026-11-23 삭제)가 requestSunoExtend에 넘기던 값과 같게(buildRemixExtendInput) — 서버 시험이 공용 함수의 실제 본문과 대조.
 // - 자동 재시도 0(시간 초과·불확실·확정 거절 모두 1번만). 로그 없음 — 결과에는 키·토큰·가사·응답 원문을 담지 않고 숫자 코드만.
 // 런타임에 다른 모듈을 불러오지 않는다(server-only 파일과 분리, 시험에서 바로 불러오기 위해).
 import type { ExtendPlan } from "./remixSaveFlow";

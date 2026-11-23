@@ -45,7 +45,7 @@ for (const [label, input] of INPUTS) {
   });
 }
 
-test("remixSync 실제 입력 모양으로도 같은 요청(보컬·혼성·반주)", async () => {
+test("옛 자동 연장(remixSync) 입력 모양으로도 같은 요청(보컬·혼성·반주)", async () => {
   const plan = { audioId: "A1", continueAt: 117 };
   for (const remix of [
     { source_title: "원곡", style_description: "lofi", vocal_gender: "여성", suno_model: "V6", instrumental: false, lang: "한국어" },

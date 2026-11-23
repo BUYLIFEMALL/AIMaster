@@ -28,7 +28,7 @@ export interface RemixLyricsResult {
 
 /**
  * 우리가 Suno에 보내는 영어 지시문 후보. 원문은 lib/actions/remix.ts `buildDefaultRemixPrompt`와
- * lib/remixSync.ts `buildExtendContinuationPrompt` — 시험(tests/remixLyrics.test.mjs)이 두 파일의 문구와 같은지 확인한다.
+ * 옛 lib/remixSync.ts `buildExtendContinuationPrompt`(2026-11-23 삭제, 예전 리믹스 가사 판정에 계속 필요) — 시험(tests/remixLyrics.test.mjs)이 문구를 확인한다.
  */
 export function remixInstructionCandidates(lang: string, vocalGender: string | null): string[] {
   const solo = `Sing this song in ${lang}, in the new style described above, keeping the same emotional theme and story as the original.`;

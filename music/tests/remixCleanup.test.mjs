@@ -44,5 +44,5 @@ test("새 저장 흐름 경로(remixAssetPath)와 기존 저장 경로가 모두
   const { remixAssetPath } = await import("../lib/remixSaveFlow.ts");
   const [folder] = remixCleanupTargets([{ id: R1, user_id: U }]).folders;
   assert.ok(remixAssetPath(U, R1, 2, "tokA-0001", 0, "mp3").startsWith(`${folder}/`));
-  assert.ok(`${U}/remix/${R1}/h1-0.mp3`.startsWith(`${folder}/`)); // lib/remixSync.ts 기존 경로 모양
+  assert.ok(`${U}/remix/${R1}/h1-0.mp3`.startsWith(`${folder}/`)); // 옛 lib/remixSync.ts(삭제됨)가 쓰던 경로 모양 — 예전 파일도 폴더 안
 });

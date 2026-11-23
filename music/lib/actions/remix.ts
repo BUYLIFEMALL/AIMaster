@@ -264,7 +264,7 @@ export async function createRemixAction(formData: FormData): Promise<CreateRemix
           vocal_gender: instrumental || mode === "add_instrumental" ? null : vocalGender,
           suno_model: DEFAULT_SUNO_MODEL,
           status: "generating",
-          // 자동 연장(lib/remixSync.ts)은 스타일 커버에서만 — 다른 방식은 목표 길이를 비워 연장하지 않는다.
+          // 자동 연장(lib/remixSaveFlow.ts)은 스타일 커버에서만 — 다른 방식은 목표 길이를 비워 연장하지 않는다.
           target_duration_seconds: mode === "cover" ? durationSeconds : null,
           instrumental,
           lang,

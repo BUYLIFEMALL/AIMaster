@@ -1,4 +1,4 @@
-// 리믹스 저장 흐름 W3(2026-11-20 Master msg_480afc5f019f) — 미연결 순수 모듈. 지금 제품 코드(remixSync·웹훅·수동 동기화)는 이 파일을 부르지 않는다.
+// 리믹스 저장 흐름 W3(2026-11-20 Master msg_480afc5f019f) — 미연결 순수 모듈. 제품 코드는 lib/remixCallbackWiring.ts를 거쳐 이 파일을 부른다(v1.61, 옛 remixSync 저장은 2026-11-23 삭제).
 // 외부 호출(파일 복사·insert·유료 연장 요청·DB 조건부 갱신)은 모두 넘겨받은 함수로만 한다. 잠금은 호출부(W5/W6)가 이미 잡았다고 본다.
 // 순서: ① 파일 복사(승격 전 — 실패하면 내 잡기 잠금 해제) ② 행 만들기 + 곡별 가사(오디오 번호로 짝) ③ 승격(영속 표시) ④ insert(구형 호환)
 //       ⑤ 결과 7종별 허용 쓰기: 완료 계열 → 연장 필요 없으면 완료, 필요하면 유료 연장 요청 1회 → 성공 시 연장 넘기기 / 확정 실패 → 실패 덮기 / 불확실 → 아무것도 안 씀.
@@ -7,7 +7,7 @@ import { promote, release, finish, failFromLock, extendFromInserting, type CasFn
 import { insertRemixVariantsWithFallback, type InsertFn } from "./remixVariantInsert";
 import { matchRemixLyricsByAudioId, type RemixLyricsContext } from "./remixLyrics";
 
-// 자동 연장 판단 — 횟수·허용 비율은 lib/remixSync.ts, 이어 붙일 지점은 lib/actions/tracks.ts와 같은 값(시험이 대조한다)
+// 자동 연장 판단 — 횟수 3·허용 비율 0.9(옛 remixSync와 같은 값), 이어 붙일 지점은 lib/actions/tracks.ts와 같은 값(시험이 대조한다)
 export const MAX_AUTO_EXTEND_HOPS = 3;
 export const AUTO_EXTEND_TOLERANCE = 0.9;
 // v1.62: 3초 → 30초. 끝 3초 전(페이드아웃)에서 이으면 V6가 실패한다(2026-10-21 실제 호출, lib/actions/tracks.ts와 같은 규칙)

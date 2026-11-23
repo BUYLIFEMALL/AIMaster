@@ -282,11 +282,11 @@ test("단계별 허용 쓰기 표 — 결과 7종 공용 계약(CALLER_OUTCOMES)
   }
 });
 
-test("자동 연장 판단 — 횟수·비율은 remixSync.ts, 지점은 tracks.ts와 같게", () => {
-  const src = readFileSync(new URL("../lib/remixSync.ts", import.meta.url), "utf8");
-  assert.match(src, new RegExp(`MAX_AUTO_EXTEND_HOPS = ${MAX_AUTO_EXTEND_HOPS};`));
-  assert.match(src, new RegExp(`AUTO_EXTEND_TOLERANCE = ${AUTO_EXTEND_TOLERANCE};`));
-  // v1.62: 이어 붙일 지점은 실제 호출로 확인된 일반 곡 연장(lib/actions/tracks.ts)과 같게(옛 remixSync의 3초는 실패한 값)
+test("자동 연장 판단 — 횟수 3·비율 0.9, 지점은 tracks.ts와 같게", () => {
+  // 옛 lib/remixSync.ts(2026-11-23 삭제)와 같던 값을 그대로 지킨다.
+  assert.equal(MAX_AUTO_EXTEND_HOPS, 3);
+  assert.equal(AUTO_EXTEND_TOLERANCE, 0.9);
+  // v1.62: 이어 붙일 지점은 실제 호출로 확인된 일반 곡 연장(lib/actions/tracks.ts)과 같게(옛 remixSync의 3초는 실패한 값, 삭제됨)
   const trackSrc = readFileSync(new URL("../lib/actions/tracks.ts", import.meta.url), "utf8");
   assert.equal(EXTEND_TAIL_MARGIN_SECONDS, 30);
   assert.ok(trackSrc.includes(`EXTEND_TAIL_MARGIN_SECONDS = ${EXTEND_TAIL_MARGIN_SECONDS};`));
