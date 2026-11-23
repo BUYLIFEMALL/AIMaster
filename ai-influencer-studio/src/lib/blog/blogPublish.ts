@@ -7,7 +7,7 @@ import { BUCKET, TABLE } from "@/lib/historyStore";
 import { getMemberAccount, markMemberAccountNeedsReconnect, updateMemberAccountToken, type MemberAccount, type MemberPlatform } from "@/lib/memberIntegrations";
 import { PLATFORM_POSTS_TABLE } from "@/lib/platformPosts";
 import { safeFetch, BlockedUrlError } from "./safeFetch";
-import { createPost as bloggerCreate } from "./publish/blogger";
+import { createPost as bloggerCreate, listBlogs } from "./publish/blogger";
 import type { FetchLike } from "./publish/http";
 import { PublishError, type PublishResult } from "./publish/types";
 import { createPost as wpCreate, uploadMedia, type WpConnection } from "./publish/wordpress";
@@ -110,9 +110,15 @@ export async function publishToBlog(userId: string, req: BlogRequest): Promise<R
       result = await wpCreate(conn, { title: req.title, html: textToHtml(req.body, media?.url), mode: req.mode, scheduledAt: req.scheduledAt, featuredMediaId: media?.id }, deps);
     } else {
       const { token, account: acc } = await bloggerToken(admin, userId);
-      const blogId = (acc.extra as { blog_id?: string }).blog_id;
-      if (!blogId) throw new PublishError("bad_request", `올릴 구글 블로그가 정해지지 않았습니다. ${CONNECT_URL} 에서 블로그를 골라 주세요.`);
+      let blogId = (acc.extra as { blog_id?: string }).blog_id;
       account = (acc.extra as { blog_name?: string }).blog_name ?? acc.username ?? null;
+      if (!blogId) {
+        // 2026-11-23 보완: 고른 블로그가 없고 내 블로그가 하나뿐이면 그 블로그로(여러 개면 고르도록 안내). 저장은 하지 않는다
+        const blogs = await listBlogs(token);
+        if (blogs.length !== 1) throw new PublishError("bad_request", `올릴 구글 블로그가 정해지지 않았습니다. ${CONNECT_URL} 에서 블로그를 골라 주세요.`);
+        blogId = blogs[0].id;
+        account = blogs[0].name;
+      }
       // 구글 블로그는 공개 https 이미지만 보이므로 1차는 글만(사진은 워드프레스만)
       result = await bloggerCreate(token, blogId, { title: req.title, html: textToHtml(req.body), mode: req.mode, scheduledAt: req.scheduledAt });
     }
