@@ -25,6 +25,8 @@ export async function createClient() {
           }
         },
       },
+      // 서버가 대신 로그인할 때 브라우저 기기 정보를 넘겨 동시 접속 제한(PC 1·모바일 1)에 맞게 기록한다(2026-11-13 로그인 정책).
+      global: { headers: { "User-Agent": headerStore.get("user-agent") ?? "" } },
     }
   );
 }

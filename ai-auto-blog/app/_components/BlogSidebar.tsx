@@ -55,7 +55,7 @@ export default function BlogSidebar() {
   }, []);
 
   const handleLogout = async () => {
-    await createClient().auth.signOut();
+    await createClient().auth.signOut({ scope: "local" });
     router.push("/auth");
     router.refresh();
   };

@@ -73,7 +73,7 @@ export async function signup(formData: FormData): Promise<{ error?: string; noti
 
 export async function signout() {
   const supabase = await createClient()
-  await supabase.auth.signOut()
+  await supabase.auth.signOut({ scope: 'local' })
   revalidatePath('/', 'layout')
   redirect('/')
 }

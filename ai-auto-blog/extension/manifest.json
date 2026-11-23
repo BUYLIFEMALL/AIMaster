@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "블로그 포스팅 네이버 입력기 · AIMaster",
-  "version": "1.90.0",
-  "version_name": "v1.90",
+  "version": "1.91.0",
+  "version_name": "v1.91",
   "description": "블로그 포스팅 자동화에서 보낸 글을 네이버 블로그 글쓰기 화면에 사람처럼 입력하는 확장 프로그램",
   "minimum_chrome_version": "120",
   "permissions": [
