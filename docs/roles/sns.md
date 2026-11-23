@@ -2,6 +2,7 @@
 
 - 담당: Claude Code(윈도우 메인 PC `GT1_Mega`) `claude-win-20261118-sns` · 호칭 Claude(SNS)
 - 맡은 폴더: `ai-influencer-studio/`(공식 표시명 「AI Influencer」), 분석 문서 `docs/analysis-ai-influencer-20261118/`
+- 담당 범위(2026-11-23 주인님 「너가 SNS담당자야」): SNS 분야 프로그램 담당. 담당이 비어 있던 `ai-webtoon-studio/`(공용 인스타 게시 코드 기준)·`four-cut-comics/`도 이 역할이 맡는다 — 다른 담당 배정을 요청하지 않고 직접 처리한다.
 - 재사용 대상(다른 담당 폴더, 읽기 전용·협의 후 사본): `ai-video-studio/`(Movie), `shorts-onestop-studio/`(Movie)
 - 카테고리: 인스타·SNS
 - 주력 업무: 실사형 가상 인물 이미지·쇼츠 자동 제작(W00~W09) 설계·구현
@@ -33,6 +34,7 @@
 ## 최근 완료 (최근 10개)
 | 날짜 | 프로그램·버전 | 한 일 | 배포 |
 |---|---|---|---|
+| 2026-11-23 | AI Influencer v1.28 배포 | 실제 시험 전부 성공, 게시 기록 표 적용, 캐릭터별 주간 그래프·갤러리 AI 영상·블로그/영상 합치기 보내기. 빌드 1회 `ai-influencer-studio-mkjv5sd22` | 운영 v1.28 |
 | 2026-11-23 | AI Influencer(미배포) | 페르소나 묶음(a06336559) · 매뉴얼 4단계(ef1edcaf5·99cc9b771) · AI 영상(e51d41b30). 시험 653/653·로컬 빌드 통과 | 미배포 대기(v1.28) |
 | 2026-11-23 | AI Influencer(미배포) | 프롬프트 템플릿·AI(05b6f8ab2) · 텍스트 모델 선택·네 박스(282701de5) · 플랫폼별 글(dd1ab96a0). 시험 610/610·로컬 빌드 통과 | 미배포 대기(v1.28) |
 | 2026-11-23 | AI Influencer(미배포) | 작업 갤러리(7f2e03ce4) · 쓰레드(90e9fc74e) · 쇼츠·릴스(e8dde2049) · 페르소나(06bec4b7e) · cron-job 기본(d6461994f) · 화면 안 연결(46ad46c48) · 틱톡 조사. tsc 0·시험 584/584 | 미배포 대기(v1.28) |

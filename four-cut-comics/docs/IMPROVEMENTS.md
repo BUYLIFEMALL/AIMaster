@@ -1,5 +1,7 @@
 # AI 4컷 만화 자동화 — 개선 제안서
 
+> **미배포 대기(2026-11-23, SNS 담당 `CC-SNS-01`, 주인님 지시 「관리자,테스트 계정은 데이터 저장 30일 규칙 예외로」)** — 공용 기준 `insta-posting`의 `cleanupOldPosts`가 관리자·시험 계정(profiles.retention_exempt) 기록을 지우지 않게, 예외 목록을 읽지 못하면 아무것도 지우지 않게 수정(`e371b56ff`). 다음 배포 때 함께. 시험: 웹툰 28/28·4컷 `npm test` 65/65·tsc 0.
+
 > **🗓️ 보관 규칙 「발행 1년 · 생성만 30일」 적용 요청 — 인스타 담당께 (2026-11-11, 세션 `claude-win-rea`, 주인님 지시)**: **급함**: 게시 직후 사진 삭제 중단 + `src/lib/instagram/posting.ts:151` 정리 조건 발행 1년 / 나머지 30일 + 열외 추가(작품 보관함 정리는 발행물이 아니라 30일 유지). 관리자·시험 계정(`retention_exempt`) 열외 유지. 다음에 이 프로그램을 손댈 때 적용하고, 끝나면 `docs/TOP_RULE_PERSONAL_ACCOUNT_API.md` §8 「모든 발행형 프로그램 공통」 줄 비고에 「적용: four-cut-comics vX.YY(날짜)」를 적어 주세요. 전체 표·공통 주의: `docs/HANDOFF_20261111_RETENTION_PUBLISH_1Y.md`
 > **❌ 위 「발행 1년」 요청 취소 (2026-11-11 주인님 최종 결정, 세션 `claude-win-rea`)**: 일반 회원은 **발행 여부와 상관없이 30일**, 연장은 **저장 구독·등급·관리자 지정**으로 DB가 자동 처리한다(연장 회원은 `profiles.retention_exempt`가 매일 자동으로 켜짐, 기간 초과 파일은 메인 사이트 중앙 정리). **이 프로그램의 30일 정리 코드는 지금처럼 「`retention_exempt` 회원 제외」만 유지하면 되고 발행 1년 조건을 넣지 않는다.** 단 **게시 직후 사진을 바로 지우는 동작은 여전히 규칙 위반**(30일·열외 회원 무시)이므로 다음에 손댈 때 고친다. 근거: `docs/TOP_RULE_PERSONAL_ACCOUNT_API.md` §0 ⚠️ 최종 개정, `docs/PLAN_20261111_MEMBER_STORAGE_QUOTA.md`.
 
