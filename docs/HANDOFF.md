@@ -1,3 +1,7 @@
+## 2026-11-23 ✅ [역할: ecommerce-image] Claud(ecommerce) · 세션 claude-win-sdp — 상세페이지 v1.49 배포
+- 주인님 「배포 승인」 빌드 1회, `shop-detail-page-q9fb8nwc7` Ready · DB v1.49. 원화 기호 할인가 `5bdd55254` · 이모지 경계 `9243d0edd` · 섹션 이미지 소유 확인 `69b50d2d2`·`5b89ea692` · 업로드 전 저장공간 확인 `f3576d6a0`·`fc4695bec` · 사전 검사 실패 처리 `d3e199f94`.
+- 운영 확인(ego 시험 계정): 사이드바 v1.49, 시험 상품 섹션 2번 직접등록 1장 정상 표시(버전 1개 추가), 쇼츠 링크에 「정가 19,900원 → 할인가 15,900원」 포함. 상세: `shop-detail-page/AGENTS.md` 2026-11-23.
+
 ## 2026-11-23 [역할: sns] Claude Code(윈도우) · 세션 claude-win-20261118-sns — AI 인플루언서 페르소나 운영·매뉴얼·AI 영상 (미배포)
 - `a06336559` 페르소나 묶음 · `ef1edcaf5`·`99cc9b771` 매뉴얼 · `e51d41b30`+`8f9c099f0` AI 영상(공용 사본). 시험 653/653·tsc 0·로컬 빌드 통과, 실제 생성·배포·푸시 안 함.
 - 영상 담당 요청: fal Seedance 1.5 Pro 종료(11-11) — `ai-video-studio/docs/IMPROVEMENTS.md`.
