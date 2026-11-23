@@ -65,7 +65,15 @@ function setup(over = {}) {
 test("종료된 모델은 고를 수 없고, 나머지 세 회사 모델은 있다", () => {
   const ids = VIDEO_CHOICES.map((m) => m.id);
   assert.equal(ids.some((id) => id.includes("seedance/v1.5")), false);
-  assert.deepEqual(VIDEO_CHOICES.map((m) => m.provider).sort(), ["fal", "gemini", "replicate"]);
+  assert.deepEqual([...new Set(VIDEO_CHOICES.map((m) => m.provider))].sort(), ["fal", "gemini", "replicate"]);
+});
+
+// 2026-11-23 주인님 「영상 비교 시험해」 — 실사 인물 비교 후보(레퍼런스 docs/HANDOFF_20261123_VIDEO_REALISM_MODELS.md)를 고를 수 있게
+test("실사 인물 비교 후보 Kling 3.0·Seedance 2.0·MiniMax H3를 고를 수 있고, 종료된 fal Veo는 없다", () => {
+  const ids = VIDEO_CHOICES.map((m) => m.id);
+  for (const id of ["fal-ai/kling-video/v3/standard/image-to-video", "bytedance/seedance-2.0/image-to-video", "minimax/h3/image-to-video"]) assert.ok(ids.includes(id), id);
+  assert.equal(ids.includes("fal-ai/veo3.1/image-to-video"), false);
+  assert.equal(videoCost("minimax/h3/image-to-video", 5), 0.3);
 });
 
 test("Kling O3 5초는 2026-11-23 확인한 단가로 계산한다", () => {

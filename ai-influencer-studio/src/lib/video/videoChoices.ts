@@ -1,6 +1,6 @@
 // 이 앱에서 고를 수 있는 AI 영상 모델 — 화면·서버 공용(2026-11-23, CC-SNS-01).
 // 공용 프로그램용 목록(VIDEO_MODELS)을 쓰고, 2026-11-23 공식 문서로 확인한 차이만 여기서 덮는다(사본은 고치지 않는다).
-import { sceneCost, VIDEO_MODELS, type ProgramVideoModel } from "./videoModels";
+import { sceneCost, STUDIO_EXTRA_MODELS, VIDEO_MODELS, type ProgramVideoModel } from "./videoModels";
 
 /** fal 공식 페이지: 2026-11-11 제거, API 요청 불가 */
 const REMOVED = new Set(["fal-ai/bytedance/seedance/v1.5/pro/image-to-video"]);
@@ -10,7 +10,10 @@ const FIX: Record<string, Partial<ProgramVideoModel>> = {
   "fal-ai/kling-video/o3/standard/image-to-video": { perSec: 0.084, note: "고품질 · 본인 fal 키" },
 };
 
-export const VIDEO_CHOICES: readonly ProgramVideoModel[] = VIDEO_MODELS
+/** 2026-11-23 실사 인물 비교 후보(영상 스튜디오 추가 목록에서 세 개만). fal Veo는 11-17 종료라 넣지 않음. 레퍼런스 docs/HANDOFF_20261123_VIDEO_REALISM_MODELS.md */
+const REALISM_EXTRAS = new Set(["fal-ai/kling-video/v3/standard/image-to-video", "bytedance/seedance-2.0/image-to-video", "minimax/h3/image-to-video"]);
+
+export const VIDEO_CHOICES: readonly ProgramVideoModel[] = [...VIDEO_MODELS, ...STUDIO_EXTRA_MODELS.filter((m) => REALISM_EXTRAS.has(m.id))]
   .filter((m): m is ProgramVideoModel => m.provider !== "runway" && m.provider !== "vidu" && !REMOVED.has(m.id))
   .map((m) => ({ ...m, ...FIX[m.id] }));
 
