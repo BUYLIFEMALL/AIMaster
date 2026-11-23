@@ -1,6 +1,11 @@
 // 이 앱에서 고를 수 있는 AI 영상 모델 — 화면·서버 공용(2026-11-23, CC-SNS-01).
 // 공용 프로그램용 목록(VIDEO_MODELS)을 쓰고, 2026-11-23 공식 문서로 확인한 차이만 여기서 덮는다(사본은 고치지 않는다).
-import { sceneCost, STUDIO_EXTRA_MODELS, VIDEO_MODELS, type ProgramVideoModel } from "./videoModels";
+import { motionPrompt, sceneCost, STUDIO_EXTRA_MODELS, VIDEO_MODELS, type ProgramVideoModel } from "./videoModels";
+
+/** 업체로 보내는 영상 프롬프트(생성·갤러리 「생성 정보」가 같이 씀). 움직임 지시 + 같은 얼굴·머리·옷 유지 */
+export function videoPromptFor(motion: string): string {
+  return motionPrompt(`${motion ? `${motion}. ` : ""}Keep the same face, hairstyle and outfit as the first frame.`, false);
+}
 
 /** fal 공식 페이지: 2026-11-11 제거, API 요청 불가 */
 const REMOVED = new Set(["fal-ai/bytedance/seedance/v1.5/pro/image-to-video"]);
@@ -28,4 +33,4 @@ export function videoCost(id: string, seconds: number): number {
 
 export type VideoState = "starting" | "running" | "done" | "failed" | "unknown";
 /** 화면에 주는 값(업체 작업 정보 없음) */
-export type VideoItem = { id: string; state: VideoState; model: string; seconds: number; createdAt: number; error?: string; url?: string; photoId?: string };
+export type VideoItem = { id: string; state: VideoState; model: string; seconds: number; createdAt: number; error?: string; url?: string; photoId?: string; /** 업체로 보낸 프롬프트·움직임 지시(2026-11-23부터) */ prompt?: string; motion?: string };

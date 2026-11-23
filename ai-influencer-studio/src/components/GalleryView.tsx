@@ -10,6 +10,7 @@ import { shotLabels } from "@/lib/shotInfo";
 import { NO_PERSONA, inGroup, personaGroups, personaOfPost } from "@/lib/personaGroups";
 import { PersonaPosts, type GalleryPost } from "./PersonaPosts";
 import { PersonaActivity } from "./PersonaActivity";
+import { ImageGenerationInfo } from "./GenerationInfo";
 
 type GalleryViewProps = {
   items: HistoryItem[];
@@ -234,6 +235,8 @@ export function GalleryView({ items: allItems, onRefresh, onContinue, onCreate, 
                 </button>
               </div>
             </div>
+
+            <ImageGenerationInfo config={open.config as unknown as Record<string, unknown> | undefined} />
 
             <section data-gallery-captions className="space-y-4">
               {open.captions.length === 0 && <p className="rounded-xl border border-if-border bg-if-surface p-3 text-xs text-if-muted">이 사진에는 저장된 캡션이 없습니다.</p>}

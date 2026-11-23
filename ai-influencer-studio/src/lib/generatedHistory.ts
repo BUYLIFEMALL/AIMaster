@@ -48,6 +48,8 @@ export function createGeneratedHistory(opts: {
   loadExemptIds: (admin: Admin) => Promise<Set<string>>;
   makeThumb?: (bytes: Buffer) => Promise<Buffer | null>;
   timeouts?: { checkMs?: number; saveMs?: number };
+  /** 2026-11-23: 실제로 모델에 보낸 프롬프트(갤러리 「생성 정보」). 실패하면 남기지 않는다 */
+  promptOf?: (config: Record<string, unknown>) => string;
 }): GeneratedHistory {
   return {
     check(userId, config) {
@@ -75,8 +77,11 @@ export function createGeneratedHistory(opts: {
         if (!file) return { status: "failed" };
         const admin = opts.getAdmin();
         const summary = summaryOf(config);
+        let usedPrompt: string | undefined;
+        try { usedPrompt = opts.promptOf?.(config)?.slice(0, 20_000); } catch { usedPrompt = undefined; }
+        const keep = usedPrompt ? { ...config, usedPrompt } : config;
         for (let attempt = 0; attempt < 2 && !expired; attempt++) {
-          const r = await saveHistoryRecord({ admin, userId, loadExemptIds: () => opts.loadExemptIds(admin), makeThumb: opts.makeThumb }, { ...file, captions: [], config, summary });
+          const r = await saveHistoryRecord({ admin, userId, loadExemptIds: () => opts.loadExemptIds(admin), makeThumb: opts.makeThumb }, { ...file, captions: [], config: keep, summary });
           if (r.status === 200) {
             const { id, createdAt, imageUrl: signed, thumbUrl } = r.body.item as SavedHistory;
             return { status: "saved", item: { id, createdAt, imageUrl: signed, thumbUrl, summary } };

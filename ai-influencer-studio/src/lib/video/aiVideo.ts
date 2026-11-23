@@ -2,8 +2,8 @@
 // 저장: 비공개 버킷 aif-history의 {회원}/videos/ (<id>.json · <id>.frame.jpg · <id>.mp4 · 잠금 active.json). 표를 만들지 않는다.
 // 이중 과금 방지: 금액 확인, 동시 1건, 업체에 보내기 전에 기록, 재시도 0, 접수 여부를 모르면 unknown.
 // 업체 호출 함수는 호출부가 넘긴다(시험에서 바꿔 끼움).
-import { motionPrompt, type ProgramVideoModel, type VideoJob } from "./videoModels";
-import { findVideoChoice, type VideoItem, type VideoState } from "./videoChoices";
+import type { ProgramVideoModel, VideoJob } from "./videoModels";
+import { findVideoChoice, videoPromptFor, type VideoItem, type VideoState } from "./videoChoices";
 
 export { VIDEO_CHOICES, videoCost } from "./videoChoices";
 
@@ -122,7 +122,9 @@ export async function startVideo(d: VideoDeps, body: unknown): Promise<Result> {
     return fail(status, error);
   };
 
-  let rec: Rec = { id, state: "starting", model: model.id, seconds, createdAt: at, photoId: b.photoId };
+  // 2026-11-23 갤러리 「생성 정보」: 업체로 보낼 프롬프트와 움직임 지시를 기록에 처음부터 남긴다
+  const prompt = videoPromptFor(motion);
+  let rec: Rec = { id, state: "starting", model: model.id, seconds, createdAt: at, photoId: b.photoId, prompt, ...(motion ? { motion } : {}) };
   let startUrl: string;
   try {
     const got = await d.bucket.download(photo);
@@ -140,7 +142,6 @@ export async function startVideo(d: VideoDeps, body: unknown): Promise<Result> {
 
   let out: { job: VideoJob } | { bytes: Buffer };
   try {
-    const prompt = motionPrompt(`${motion ? `${motion}. ` : ""}Keep the same face, hairstyle and outfit as the first frame.`, false);
     out = await d.submit({ key, model, prompt, startUrl, seconds, maxBytes: MAX_VIDEO_BYTES, aspectRatio: "9:16" });
   } catch (e) {
     const refused = known(e, REFUSED);

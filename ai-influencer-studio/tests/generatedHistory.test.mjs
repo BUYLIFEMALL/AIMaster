@@ -240,3 +240,12 @@ test("화면: 서버가 저장했으면 다시 올리지 않고 캡션만 잇는
   assert.match(s, /else if \(imgData\.historySaved !== "unknown"\) saveToHistory\(/);
   assert.match(s, /method: "PATCH"/);
 });
+
+// 2026-11-23 주인님 「작업갤러리에 … 사용된 생성 모델과 프롬프트를 확인할수 있도록」
+test("저장할 때 실제 보낸 프롬프트를 설정에 함께 남긴다", async () => {
+  const w = world();
+  const h = GH.createGeneratedHistory({ getAdmin: () => w.admin, loadExemptIds: async () => new Set([U]), promptOf: (c) => "PROMPT:" + c.location });
+  const r = await h.save(U, { location: "서울 카페", age: 25 }, url(SMALL), 30000);
+  assert.equal(r.status, "saved");
+  assert.equal(w.n.rows[0].config.usedPrompt, "PROMPT:서울 카페");
+});

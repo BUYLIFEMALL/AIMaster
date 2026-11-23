@@ -149,6 +149,15 @@ test("만든 영상 기록과 목록에 원본 사진 id가 남는다", async ()
   assert.equal(list.body.items[0].photoId, PHOTO);
 });
 
+// 2026-11-23 주인님 「사용된 생성 모델과 프롬프트를 확인할수 있도록」
+test("영상 기록에 업체로 보낸 프롬프트와 움직임 지시가 남는다", async () => {
+  const t = setup();
+  assert.equal((await startVideo(t.deps, INPUT)).status, 200);
+  assert.equal(t.record().prompt, t.calls.submit[0].prompt);
+  assert.equal(t.record().motion, INPUT.motion);
+  assert.equal((await listVideos(t.deps)).body.items[0].prompt, t.calls.submit[0].prompt);
+});
+
 test("만드는 중에는 두 번째 요청을 받지 않는다", async () => {
   const t = setup();
   await startVideo(t.deps, INPUT);

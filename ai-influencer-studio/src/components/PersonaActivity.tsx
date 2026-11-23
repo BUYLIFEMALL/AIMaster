@@ -8,6 +8,7 @@ import { videosForGroup, weekCounts, type WeekCounts } from "@/lib/platformPosts
 import { inGroup } from "@/lib/personaGroups";
 import type { VideoItem } from "@/lib/video/videoChoices";
 import type { GalleryPost } from "./PersonaPosts";
+import { VideoGenerationInfo } from "./GenerationInfo";
 
 type PlatformPost = {
   id: string; platform: string; persona_id: string | null; status: string; privacy: string | null;
@@ -112,7 +113,10 @@ export function PersonaActivity({ group, items, insta }: Props) {
             {clips.map((v) => (
               <figure key={v.id} data-gallery-video className="min-w-0 space-y-1">
                 <video src={v.url} controls muted playsInline preload="metadata" className="aspect-[9/16] w-full rounded-lg bg-black object-cover" />
-                <figcaption className="truncate text-[10px] text-if-muted">{v.seconds}초 · {new Date(v.createdAt).toLocaleDateString("ko-KR")}</figcaption>
+                <figcaption className="space-y-0.5">
+                  <VideoGenerationInfo item={v} />
+                  <p className="text-[10px] text-if-muted">{new Date(v.createdAt).toLocaleDateString("ko-KR")}</p>
+                </figcaption>
               </figure>
             ))}
           </div>
