@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "AIMaster Naver Blog SEO Studio",
-  "version": "2.29.0",
-  "version_name": "v2.29",
+  "version": "2.30.0",
+  "version_name": "v2.30",
   "description": "SEO Studio 전송 콘텐츠를 네이버 블로그에 입력하는 확장 프로그램",
   "permissions": [
     "sidePanel",
