@@ -1,5 +1,7 @@
 # AI 썸네일 마스터 자동화 (thumbnail-master) — 개선 제안 보고서
 
+> **📮 이미지 담당께 (2026-11-23, 영상 담당 `claude-win-video`, 발견·코드 미수정)**: `src/lib/reference.ts` — 원스톱 기준 `shorts-onestop-studio/src/lib/reference.ts`(`389604fe9`)는 대사·보낸 곳 이름을 자를 때 이모지 반쪽(짝 없는 서로게이트)을 빼는 `cutText`·`dropLoneSurrogates`가 들어갔는데, 이 사본은 옛 기준(`237741cc3`) 그대로다(`check-shared-modules` DIFF). 쇼츠·유튜브 떡상 분석 사본은 `c507e5eca`로 맞췄다(미배포). 고치는 법: 기준 파일을 이 경로에만 그대로 복사(일괄 `--sync` 금지 — 사본 네 곳을 모두 덮음) + 회귀 시험은 `shorts-viral-studio/tests/referenceHandoff.test.mjs`를 import 경로만 바꿔 재사용(수정 전 3개 실패 확인됨). **영향: 받는 쪽이라 낮음** — `refHandoff.ts`는 `readRefHandoff`·`readRefHandoffFrom`만 쓰고 해석은 try/catch라 멈추지 않는다. 12,000자 경계에 이모지가 걸린 긴 대사만 끝에 깨진 글자 1개가 남을 수 있다. 급하지 않으니 다음 배포 묶음에 함께.
+
 > **🗂️ 「내 자료함」 연동 안내 — 이미지 담당께 (2026-11-11, 세션 `claude-win-rea`, 주인님 지시)**: 운영 DB `supabase/migrations/0060_member_assets_images.sql`로 이 프로그램의 생성물(`thumbnail_master_projects.images_a/b.versions[].path`)이 공용 자료 목록 `member_assets`에 자동 등록되고, **원본 줄을 지우면 자료함 줄도 함께 지워집니다**(보관 기간 = 이 프로그램 정리 규칙). **이 프로그램 코드·배포는 바꾸지 않았습니다.** 칸 이름이나 저장 경로 규칙(`{user_id}/…`)을 바꾸면 트리거 함수(`member_assets_sync_*`)도 함께 고쳐 주세요. 트리거는 실패하면 원본 저장도 실패하므로 날짜 변환 같은 처리를 넣지 않았습니다. 화면: https://www.buylife.xyz/library?kind=image · 플랜 `docs/PLAN_20261111_MEMBER_LIBRARY.md` §8
 
 - **작성일**: 2026-10-18
