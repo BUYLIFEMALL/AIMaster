@@ -4,6 +4,7 @@
 
 ## 2026-11-23 카카오 뉴스레터 담당께 — [역할: realty] 공용 카카오 연결 권한을 고정 값으로 저장 (발견만, 코드 수정 안 함, `.ai/results/RE-KAKAO-SCOPE-403-CC-REALTY-01.md`)
 - `src/lib/kakao/memberAccount.ts` `saveSharedKakaoAccount`가 실제 동의와 상관없이 `grantedScopes: ["talk_message"]`로 저장하고, 2026-10-20 이관 SQL(`supabase/migrations/20261020220000_member_integrations_v1_24.sql`)도 `'{talk_message}'` 고정이다. 동의가 빠진 연결도 다른 프로그램(상가·매물 알림·쿠팡 운영)에서 「연결됨」으로 보이고 발송은 403으로 실패한다.
+  - 참고 구현(2026-11-23 상가 `4371650d2`·매물 알림 `3af1a3a92`): 토큰 응답 `scope`를 쓰고, 없으면 `GET https://kapi.kakao.com/v2/user/scopes`(회원 본인 토큰)로 실제 동의만 `grantedScopes`에 저장. 못 물으면 빈 목록. 이관 SQL 고정 값은 이미 지난 일이라 그대로 두고, 남은 연결은 실제 발송 403 때 「다시 연결 필요」로 바뀌게 하는 것이 안전하다.
 - 제안: 토큰 응답의 `scope`(없으면 빈 목록)를 그대로 저장. 지금 운영 공용 연결은 주인님 계정 2개뿐이라 급하지 않다.
 
 ## 1. 최근 적용 완료 내역 (v1.20 - 2026-10-19)
