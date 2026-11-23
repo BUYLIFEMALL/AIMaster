@@ -2,6 +2,11 @@
 
 양식: 발견 근거 · 영향 · 우선순위 · 상태 · 관련 파일 · 다음 단계. 미구현 제안을 완료로 적지 않는다.
 
+## 2026-11-23 [역할: realty] Claude(RealEstate) — 카카오 「메시지 전송」 동의 없이도 「연결됨」 (**미수정, 주인님 승인 대기**, `.ai/results/RE-KAKAO-SCOPE-403-CC-REALTY-01.md`)
+- `app/api/kakao/callback/route.ts` 84줄 `tok.scope || KAKAO_SCOPES.join(" ")`: 카카오가 `scope`를 주지 않으면 동의가 없어도 `talk_message` 있음으로 저장(모의 재현). 11-17 L-6 재연결 뒤 상가 서버 발송 2/2 실패(403 insufficient scopes)로 드러남.
+- 확장 `extension/lib/notify.js` L-6 분류는 403도 「연결 끊김」 — 동의 누락은 재연결만으로 안 풀릴 수 있어 「메시지 전송 동의 필요」로 따로 안내할 후보.
+- 다음 첫 단계: 주인님 재연결 후 시험 메시지 1회 → 콜백 수정 플랜(상가와 함께).
+
 ## 2026-11-22 [역할: realty] Claude(RealEstate) — 통계 추이에 「앞부분만 읽은 회차」 표시 (**미배포 대기**, 주인님 「진행해」, 상가 `42a2eddfd`와 같은 보완)
 - 문제: 감시 범위가 넓어 수집이 페이지 상한(`maxPagesPerTarget`)에서 멈춘 회차는 매물 수가 줄어든 것처럼 추이 그래프·「지금 매물」 직전 대비에 찍혀 시장 하락과 구분되지 않았다.
 - 변경: `extension/lib/stats.js` `summarizeTable(…, partialNames = [])` — 상한에 걸린 단지 요약에만 `partial: true`(빈 배열·옛 호출은 예전 모양 그대로). `extension/background.js`가 `perTarget`의 `!complete` 이름을 넘김. `app/results/StatsDashboard.tsx` — 그 회차 점을 속이 빈 노란 점으로, 머리 문구·aria-label에 「⚠ 앞부분만 읽은 회차」, 그래프 아래 안내 한 줄, 직전 대비 칸에 「일부 단지 앞부분만 읽어 참고만」.
