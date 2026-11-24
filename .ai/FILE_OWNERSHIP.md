@@ -894,3 +894,4 @@ THREADS-SETTINGS-META-CONSOLIDATION-SNS / CC-SNS-01: Master msg_b2cd3460acd0 인
 THREADS-SETTINGS-META-CONSOLIDATION-SNS / CC-SNS-01 해제: be23813e6. proxy.ts는 Master 몫으로 미커밋 그대로.
 THREADS-SETTINGS-TITLE-SHORT / CC-SNS-01: 주인님 「이름이 너무 길다」. threads/src/app/(dashboard)/settings/page.tsx 카드 제목 한 줄만.
 THREADS-SETTINGS-TITLE-SHORT / CC-SNS-01 해제: 587d78613.
+FMS-ENGINE-NAME-REQ / CC-SNS-01: 주인님 「AIMaster-MyPC-Engine 정도면 될듯」「다음 프로그램 배포에 적용해」. free-music-studio/docs/IMPROVEMENTS.md에 음악 담당께 요청 절 추가만(코드 무수정).
