@@ -1,4 +1,4 @@
-// AIMaster 내 PC 엔진 — 바깥 껍데기(2026-11-04, 플랜 docs/PLAN_20261104_ENGINE_INSTALLER.md · 2026-11-24 공용 표시명·음악/이미지 탭 FMS-20261124-COMMON-ENGINE-UI).
+// AIMaster-MyPC-Engine(이전 표시명: AIMaster 내 PC 엔진) — 바깥 껍데기(2026-11-04, 플랜 docs/PLAN_20261104_ENGINE_INSTALLER.md · 2026-11-24 공용 표시명·음악/이미지 탭 FMS-20261124-COMMON-ENGINE-UI).
 // 하는 일: 작업 표시줄 아이콘·상태 창, 한 번만 실행, PC 켤 때 자동 실행, 엔진(../engine/src/main.mjs)을 Electron 안의 Node로 띄우기,
 // 꺼지면 다시 띄우기, 예전에 손으로 켠 엔진 정리, 새 버전 알림, 끌 때 엔진이 띄운 음악 엔진(ACE-Step·YuE2)까지 함께 끄기.
 // 엔진 코드는 고치지 않고 그대로 담는다 — 기능은 engine/src에서 계속 추가한다.
@@ -11,7 +11,7 @@ const SITE = "https://free-music-studio.buylife.xyz";
 // 엔진 0.8.6부터 격리 범위로 연결되는 그림 사이트(engine/src/security.mjs SCOPED_SITE_ORIGINS)
 const IMAGE_SITE = "https://free-image-studio.buylife.xyz";
 // 보이는 이름만 바꾼다. 앱 ID·패키지 name·실행 파일·프로토콜·설치/userData 폴더·build.productName(맥 앱 번들·기본 앱 ID)은 그대로 — 덮어쓰기 호환
-const DISPLAY_NAME = "AIMaster 내 PC 엔진"; // 2026-11-24 주인님 결정(기능이 늘어도 쓰는 짧은 이름)
+const DISPLAY_NAME = "AIMaster-MyPC-Engine"; // 2026-11-25 주인님 결정(「이름이 너무 길다」 → 짧은 영문 표시명, 11-24 「AIMaster 내 PC 엔진」 대체). 표시 전용 — 식별자는 그대로
 // 윈도우 자동 실행 등록(HKCU Run) 값 이름·인수 — 0.8.6까지 기본값으로 쓰인 그 값에 고정해 표시명과 분리(이름이 바뀌어 옛 등록이 남는 일 방지)
 const AUTOSTART = { name: "electron.app.AI 무료음악 자동화 엔진", args: ["--hidden"] };
 const LATEST_URL = `${SITE}/downloads/engine-latest.json`;

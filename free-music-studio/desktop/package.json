@@ -53,7 +53,7 @@
     ],
     "protocols": [
       {
-        "name": "AIMaster 내 PC 엔진",
+        "name": "AIMaster-MyPC-Engine",
         "schemes": [
           "freemusic-engine"
         ]
@@ -75,8 +75,8 @@
       "perMachine": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "AIMaster 내 PC 엔진",
-      "uninstallDisplayName": "AIMaster 내 PC 엔진 ${version}",
+      "shortcutName": "AIMaster-MyPC-Engine",
+      "uninstallDisplayName": "AIMaster-MyPC-Engine ${version}",
       "deleteAppDataOnUninstall": false,
       "include": "build/installer.nsh",
       "artifactName": "AI-Free-Music-Engine-Setup-${version}.${ext}"
