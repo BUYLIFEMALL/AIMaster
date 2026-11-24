@@ -869,3 +869,4 @@ IMG-ACCEPT-CONTRACT-DOC / CC-ECOM-01 해제: 00894eb40(IMPROVEMENTS 한 줄).
 AIF-PLAN6-REEL-RANGE / CC-SNS-01: Master msg_d45d70dd3914. 새 ai-influencer-studio/src/lib/shorts/reelCheck.ts · tests/reelCheck.test.mjs(미연결·모의 전용), 추가 읽기 판단 최소 변경 src/lib/mp4Inspect.ts · tests/mp4Inspect.test.mjs. 라우트·예약·크론·화면·삭제·로그 연결 0, 실제 HTTP·업로드·DB·빌드·배포 0.
 AIF-PLAN6-REEL-RANGE / CC-SNS-01 해제: 94a61671e(reelCheck 미연결 후보·시험 16, mp4MoreBytesNeeded·시험 34, 전체 785, tsc 0). 연결·HTTP·DB·배포 0.
 AIF-PLAN6-REEL-RANGE-2 / CC-SNS-01: Master msg_625219a557fd. ai-influencer-studio/src/lib/shorts/reelCheck.ts · src/lib/mp4Inspect.ts · tests/reelCheck.test.mjs · tests/mp4Inspect.test.mjs. 연결·HTTP·DB·배포 0.
+AIF-PLAN6-REEL-RANGE-2 / CC-SNS-01 해제: 77a5a61de(필수/선택 바이트 분리, 경계 시험, reelCheck 22·mp4Inspect 35·전체 792, tsc 0). 연결·HTTP·DB·배포 0.
