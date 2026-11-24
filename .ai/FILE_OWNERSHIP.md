@@ -929,3 +929,4 @@ EW-DEPLOY-PREP-DOC2 / CC-ECOM-01 해제: bfd5d3476.
 ECOM-STALE-MARKS-DOC / CC-ECOM-01: Master msg_4126cf91fc56. shop-detail-page/docs/IMPROVEMENTS.md(69b50d2d2·5b89ea692 등 옛 미배포 표기 → v1.49/v1.50 근거)·smartstore-register/docs/IMPROVEMENTS.md 17행(발행 1년 대기 → 30일 정책으로 요청 종료)만. 제품·DB·빌드·배포·push 0, elevenst·PENDING 보류.
 ECOM-STALE-MARKS-DOC / CC-ECOM-01 해제: 0dcc62914(shop-detail)·6514bb67b(smartstore).
 THREADS-V136-VERSION / CC-SNS-01: Master msg_d356116964d5. threads/src/lib/version.ts v1.35→v1.36 한 줄만(배포 후보 0041c757e 위 버전 고정). 빌드는 무료 이미지 v1.04 Ready 뒤 1회.
+IMG-V104-RELEASE / CC-ECOM-01: 주인님 직접 승인(2026-11-25 「순서대로 진행」·「진행요청」). free-image-studio/src/lib/studio/notices.ts KEY_GUIDES Claude guideId 한 줄(+시험 기대값) → src/lib/version.ts v1.04 → 빌드 1회 배포·DB 버전 동기화 → free-image-studio/docs·AGENTS.md 배포 기록·백로그 정리. 다른 세션 미커밋 docs 2개는 제외(--from-head). push 0.
