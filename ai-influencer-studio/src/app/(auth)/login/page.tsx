@@ -51,7 +51,7 @@ function LoginCard() {
 
       <div className="bg-[#0c101d] rounded-2xl border border-[#1c2a3a] p-8 shadow-2xl">
         {error && (
-          <div className="mb-6 rounded-xl bg-emerald-500/10 border border-emerald-500/40 p-3.5 text-xs text-emerald-300 font-medium">
+          <div role="alert" className="mb-6 rounded-xl bg-red-500/10 border border-red-500/40 p-3.5 text-xs text-red-300 font-medium">
             {error}
           </div>
         )}

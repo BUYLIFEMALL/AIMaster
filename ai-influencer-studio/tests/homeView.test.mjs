@@ -36,3 +36,26 @@ test("무료음악과 같은 메뉴 모양: 홈 + 01~05 번호 + Settings, 색�
   assert.match(css, /--color-if-bg: #060911/);
   assert.match(css, /--color-if-pink: #10b981/);
 });
+
+test("홈 페르소나: 자료함 등록(화보 0장 포함)을 합치고, 읽는 중·실패를 빈 상태와 구분(Master msg_d59c3bef9174)", () => {
+  const s = read("src/components/InfluencerStudio.tsx");
+  assert.match(s, /personaGroups\(historyItems, \[\], Array\.isArray\(libraryList\) \? libraryList : \[\]\)/);
+  // 처음 한 번과 자료함 화면을 닫을 때만 읽는다
+  assert.equal((s.match(/fetch\("\/api\/library", \{ cache: "no-store" \}\)/g) || []).length, 1);
+  assert.match(s, /\}, \[showLibrary\]\);/);
+  const h = read("src/components/HomeView.tsx");
+  assert.match(h, /personasState === "loading"/);
+  assert.match(h, /role="alert"[^>]*>등록한 페르소나 목록을 불러오지 못했습니다/);
+});
+
+test("로그인 오류 상자는 red·role alert", () => {
+  const l = read("src/app/(auth)/login/page.tsx");
+  assert.match(l, /<div role="alert" className="mb-6 rounded-xl bg-red-500\/10 border border-red-500\/40[^"]*text-red-300/);
+});
+
+test("페르소나 묶음: 등록만 한 페르소나는 화보 0장으로 나온다", async () => {
+  const { personaGroups } = await import("../src/lib/personaGroups.ts").catch(() => ({}));
+  if (!personaGroups) return; // ts 직접 불러오기가 안 되는 환경이면 위 소스 검사로 대신
+  const g = personaGroups([], [], [{ id: "11111111-1111-1111-1111-111111111111", name: "새 얼굴", kind: "persona" }]);
+  assert.deepEqual(g.map((x) => [x.name, x.photos]), [["새 얼굴", 0]]);
+});

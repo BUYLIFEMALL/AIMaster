@@ -165,6 +165,9 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
   // v1.36: 처음 화면은 홈(0). 1~5는 작업 단계
   const [activeStep, setActiveStep] = useState(0);
   const [galleryGroup, setGalleryGroup] = useState<string | null>(null);
+  // 홈·좌측 메뉴의 페르소나: 등록만 하고 화보 0장인 페르소나도 보이게 자료함 목록을 읽는다(Master msg_d59c3bef9174).
+  // 처음 열 때와 자료함 화면을 닫을 때만 읽는다(중복 요청 없음). null = 읽는 중, "error" = 실패
+  const [libraryList, setLibraryList] = useState<{ id: string; name: string; kind: string }[] | null | "error">(null);
 
   // 작업 히스토리 목록
   const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
@@ -246,6 +249,17 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
 
     return () => { scope.end(); };
   }, []);
+
+  // 자료함 목록(페르소나 이름·종류만): 처음 한 번, 그리고 자료함 화면을 닫을 때 다시
+  useEffect(() => {
+    if (showLibrary) return;
+    let live = true;
+    fetch("/api/library", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d) => { if (live) setLibraryList(Array.isArray(d?.items) ? d.items : []); })
+      .catch(() => { if (live) setLibraryList((cur) => (Array.isArray(cur) ? cur : "error")); });
+    return () => { live = false; };
+  }, [showLibrary]);
 
   // 컨트롤 패널 내 스텝 스크롤 위치 감지 (사이드바 활성화 동기화)
   useEffect(() => {
@@ -713,9 +727,9 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
     }
   };
 
-  // v1.36 홈: 다른 화면이 열려 있지 않고 단계가 0일 때. 페르소나 묶음은 갤러리 기록 기준(이름 없는 묶음은 빼고)
+  // v1.36 홈: 다른 화면이 열려 있지 않고 단계가 0일 때. 페르소나 묶음은 갤러리 기록 + 자료함에 등록한 페르소나(이름 없는 묶음은 빼고)
   const showHome = activeStep === 0 && !showGuide && !showSettings && !showGallery && !showLibrary;
-  const homePersonas = personaGroups(historyItems, [], [])
+  const homePersonas = personaGroups(historyItems, [], Array.isArray(libraryList) ? libraryList : [])
     .filter((g) => g.id !== NO_PERSONA)
     .map((g) => ({ id: g.id, name: g.name, photos: g.photos }));
   const goToStep = (step: number) => {
@@ -752,6 +766,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
         <HomeView
           items={historyItems}
           personas={homePersonas}
+          personasState={libraryList === null ? "loading" : libraryList === "error" ? "error" : "ok"}
           onCreate={() => goToStep(1)}
           onOpenGallery={() => openGallery()}
           onOpenPersona={(id) => openGallery(id)}

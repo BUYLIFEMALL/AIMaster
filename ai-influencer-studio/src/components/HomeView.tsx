@@ -9,6 +9,8 @@ import type { SidebarPersona } from "./Sidebar";
 type Props = {
   items: HistoryItem[];
   personas: SidebarPersona[];
+  /** 자료함 목록 읽기 상태 — 읽는 중·실패를 「페르소나 없음」과 구분 */
+  personasState?: "loading" | "error" | "ok";
   onCreate: () => void;
   onOpenGallery: () => void;
   onOpenPersona: (id: string) => void;
@@ -24,7 +26,7 @@ export function recentItems(items: readonly HistoryItem[], limit = HOME_RECENT_L
   return items.slice(0, limit);
 }
 
-export function HomeView({ items, personas, onCreate, onOpenGallery, onOpenPersona, onOpenLibrary, onContinue }: Props) {
+export function HomeView({ items, personas, personasState = "ok", onCreate, onOpenGallery, onOpenPersona, onOpenLibrary, onContinue }: Props) {
   const recent = recentItems(items);
   return (
     <main data-home className="min-w-0 flex-1 overflow-y-auto bg-[#060911]">
@@ -51,7 +53,12 @@ export function HomeView({ items, personas, onCreate, onOpenGallery, onOpenPerso
               <Plus className="h-3.5 w-3.5" /> 새 페르소나
             </button>
           </div>
-          {personas.length === 0 ? (
+          {personasState === "error" && (
+            <p role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-200 break-keep">등록한 페르소나 목록을 불러오지 못했습니다. 화보가 있는 페르소나만 보입니다. 잠시 뒤 새로고침해 주세요.</p>
+          )}
+          {personas.length === 0 && personasState === "loading" ? (
+            <p role="status" className={`${card} text-center text-xs text-slate-500`}>페르소나를 불러오는 중…</p>
+          ) : personas.length === 0 && personasState === "error" ? null : personas.length === 0 ? (
             <div className={`${card} text-center text-xs text-slate-400 break-keep`}>
               아직 페르소나가 없습니다.{" "}
               <button type="button" onClick={onOpenLibrary} className="font-semibold text-emerald-300 underline underline-offset-2 cursor-pointer">페르소나·소재</button>
