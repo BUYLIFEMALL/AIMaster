@@ -5,6 +5,7 @@ import { PageHero } from "@/components/ui/PageHero";
 import { normalizePrefs } from "@/lib/trades/prefs";
 import { applyTradeFilter } from "@/lib/trades/query";
 import { daysAgoIso } from "@/lib/trades/parse";
+import { DailyUsage } from "@/components/dashboard/DailyUsage";
 
 const fmt = (iso: string | null | undefined) =>
   iso
@@ -139,6 +140,9 @@ export default async function DashboardPage() {
           note={prefRow ? "맞춤 조건 저장됨" : "기본 조건으로 동작 중"}
         />
       </div>
+
+      {/* 오늘 매물 수집 사용량(확장이 알려 준 숫자만) */}
+      <DailyUsage />
 
       {/* 실시간 지역별 수집 상태 섹션 */}
       <section className="rounded-2xl border border-[#1E293B] bg-[#121824] p-6 shadow-xl">

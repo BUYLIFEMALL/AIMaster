@@ -1,5 +1,13 @@
 # 개선사항 기록 — 상업용지·토지 실거래가 레이더 (`commercial-land-trade-alert`)
 
+## 2026-11-24 [역할: realty] Claude(RealEstate) — 대시보드 「오늘 수집 n/200페이지」 표시 (**별도 후보, v1.37 고정 묶음 밖** — Master msg_9d0c4ed7b6a6)
+- 문제: 하루 200페이지 상한에 닿으면 확장이 쉬는데(11월 206페이지 사례, 아래 184행 근처) 웹에서는 이유가 안 보였다. 숫자는 확장 팝업에만 있었다. 매물 알림 v1.28 `DailyUsage`를 옮김.
+- 확장: `background.js` 새 `usage` 메시지 — `pagesToday`·`maxPages`(`RULES.maxPagesPerDay`)·`limitToday` 숫자 세 개만(계정·기록·설정 넘기지 않음). 수집 한도 판정 코드는 그대로. `web-bridge.js` `ping`이 연결된 경우에만 그 숫자를 검사해 `usage`로 담고, 실패하면 `null`. 출처 제한(우리 사이트·같은 창) 그대로.
+- 웹: 순수 함수 `src/lib/dailyUsage.ts` `readDailyUsage` — 확장 없음(missing)·연결 안 됨(disconnected)·옛 확장/잘못된 값(unknown)·정상(ok)을 나눔. unknown은 「확장을 최신으로 바꾸면 보여요」 한 줄이고 0으로 그리지 않음. 새 `src/components/dashboard/DailyUsage.tsx`를 대시보드 단계 카드 아래에 연결.
+- 검사: `tests/dailyUsage.test.mjs` 7개(값 모름 vs 실제 0, 100% 자르기, 확장 응답 칸 제한, 출처 제한 유지), `npm test` 133/133, `tsc --noEmit` 0, `node --check` 확장 2파일. 앱 빌드·ZIP 교체·버전 변경·배포·DB 0.
+- **ZIP 영향(별도 후보)**: 확장 파일 2개가 바뀌므로 이 후보를 넣는 배포는 확장 ZIP을 다시 만들고 회원에게 「ZIP 다시 받기」 안내가 필요하다. v1.37 준비 문서(`docs/RELEASE_PREP_V137.md`, 「확장 코드 변경 없음」)의 고정 묶음에는 넣지 않았다 — 함께 낼지는 Master 판정.
+- 미확인: 실제 화면(390px·데스크톱)·실설치 확장 응답. 후속 후보: 결과 화면(`/results`)에도 같은 줄(이번 점유 범위 밖이라 안 함).
+
 ## 2026-11-24 [역할: realty] Claude(RealEstate) — 층 진단 요약 카드 관리자 화면 (**미배포 대기**, 주인님 「권장안대로 진행해」)
 - 새 `/admin/floor-probe`(메뉴 없음, 관리자 아니면 404, 검색 제외): 표본 10·30·50 고르고 「진단 1회 실행」 → 찾음·여러 층·없음·큰 지번·건너뜀·오류·시도 안 함 7칸, 맞춤률(분모 찾음+여러 층+없음), 멈춤 사유, 50% 이상이면 다음 단계 표시, 거래별 표(접힘). 같은 날 두 번째 실행은 확인창. 연결 끊김은 자동 재호출 없이 「바로 다시 누르지 마세요」.
 - 파일: `src/app/(dashboard)/admin/floor-probe/page.tsx`, `src/components/admin/FloorProbeCard.tsx`, 순수 함수 `src/lib/trades/floorProbeSummary.ts` + `tests/floorProbeSummary.test.mjs` 4개. API·DB 변경 없음, 결과 저장 없음.

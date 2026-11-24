@@ -366,6 +366,12 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         loadSettings().catch(() => {});
         return reply({ ok: true, count: r.count, name: r.name });
       }
+      if (msg.type === "usage") {
+        // 웹 화면용 오늘 사용량 — 숫자 세 개만(기록·계정·설정은 넘기지 않는다). 판정은 수집과 같은 값.
+        const { pagesDay, limitDate } = await get(["pagesDay", "limitDate"]);
+        const today = kstDate();
+        return reply({ pagesToday: pagesDay?.date === today ? pagesDay.count : 0, maxPages: RULES.maxPagesPerDay, limitToday: limitDate === today });
+      }
       if (msg.type === "state") {
         const s = await get(["extToken", "connectedEmail", "consentAt", "stoppedDate", "limitDate", "nextDueAt", "pagesDay", "running", "lastResult", "settingsCache", "log", "weeklyOn"]);
         if (s.running && !busy) { s.running = null; await set({ running: null }); } // 끊긴 수집 정리
