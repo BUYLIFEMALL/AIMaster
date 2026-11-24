@@ -125,3 +125,4 @@
 - C(회차 상한) 기본안: 회차당 묶음 200개 — Master 확인 대기.
 - D(검사 실패 return) 기본안: 즉시 삭제하지 않고 정리 작업에 맡김(현재 설계 6절) — Master 확인 대기.
 - 4-2: A = 30일이면 검사→첫 참조 최대 300초에 비해 여유가 매우 크지만, 「300초 뒤 강제 종료되면 참조를 쓰지 않음」 증명 또는 방법 1 표가 확보되기 전까지 실제 삭제 0, 후보 집계 전용은 그대로.
+- B 근거(Master `msg_091fc2e1f7d6`): 관리자·시험 계정 보호는 공용 표시 `profiles.retention_exempt` 하나로 판정 — [`docs/PLAN_20261031_RETENTION_EXEMPT_ACCOUNTS.md`](../../docs/PLAN_20261031_RETENTION_EXEMPT_ACCOUNTS.md)(마이그레이션 `0052_retention_exempt_accounts.sql`, 코드에 이메일 없음), 읽기는 이 앱의 `src/lib/retentionExempt.ts` `loadRetentionExemptIdsStrict()`(오류·형식 이상 시 throw). **표시 조회가 실패하면 그 회차는 삭제 0으로 끝낸다**(3절과 같음). C = 회차당 최대 200묶음, D = 검사 실패 즉시 삭제 없음·정리 대기 — Master 수락.

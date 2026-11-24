@@ -24,3 +24,20 @@
 ## 남은 결정(주인님)
 - 1순위로 진행할지(초안 보내기), 아니면 공용 앱 감사(2순위)까지 볼지.
 - 시험용 틱톡 개발자 앱 만들기·로그인(주인님 직접).
+
+## 주인님 결정과 함께 할 단계 (2026-11-25, CC-SNS-01)
+- 결정: **1순위 초안 보내기(`video.upload`) + 회원 본인 앱**(주인님 「진행해」·「같이 해보는 것으로 하자」). Master `msg_091fc2e1f7d6`: 이번엔 단계 정리만 — **앱 생성·키 저장·업로드는 아직 시작하지 않음**(시작 시점은 별도 승인).
+- 공식 문서 재확인(2026-11-25): Content Posting API 시작 안내·앱 만들기·Sandbox·Login Kit Web(developers.tiktok.com).
+
+| 단계 | 누가 | 할 일 | 넣는 값·주의 |
+|---|---|---|---|
+| 1 | 주인님 | developers.tiktok.com 로그인(시험용 틱톡 계정) | 비밀번호는 주인님 직접 |
+| 2 | 주인님(SNS 안내) | Manage apps → Connect an app | 앱 이름 예: AI 인플루언서 자동화 |
+| 3 | 주인님(SNS 안내) | 기본 정보 | 아이콘 1024×1024 PNG/JPG 5MB 이하 · Web · 웹사이트 `https://ai-influencer.buylife.xyz` · 약관 `https://www.buylife.xyz/terms` · 개인정보 `https://www.buylife.xyz/privacy`(둘 다 11-25 응답 200) |
+| 4 | 주인님(Cloudflare) | URL properties → Domain `buylife.xyz` 소유 확인 TXT 등록 | Content Posting API는 Sandbox에서도 URL 확인 필요 |
+| 5 | 주인님(SNS 안내) | Add products: Login Kit · Content Posting API / 권한 `user.info.basic`·`video.upload` | 바로 게시(`video.publish`)는 고르지 않음 |
+| 6 | 주인님(SNS 안내) | Login Kit Redirect URI | `https://ai-influencer.buylife.xyz/api/tiktok/callback` — https·쿼리/# 없음·최대 10개. **이 주소는 아직 구현 전**(구현·빌드는 별도 승인) |
+| 7 | 주인님 | Sandbox 만들기 → Target users에 시험 계정 추가(최대 10명) | Sandbox는 공개 게시 불가, 받은편지함 초안만 시험 |
+| 8 | 주인님 | Credentials의 Client key·secret을 시험 계정 API 설정에 저장 | 채팅·문서·로그에 값 남기지 않음. 저장 화면은 구현 단계에서 만듦 |
+| 9 | SNS(승인 뒤) | 콜백·연결·초안 보내기 구현 → Mac 검수 → 빌드 1회 → 시험 계정 초안 1회 | AI 호출 0, 이미 만든 영상 사용. 확인: 받은편지함 도착·비공개 제한 여부·공개 게시 가능 |
+| 10 | 주인님 | 정식 공개 전 TikTok 앱 심사 제출 | 시연 영상 1~5개(각 50MB 이하) |
