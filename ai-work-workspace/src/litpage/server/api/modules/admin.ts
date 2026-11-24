@@ -592,24 +592,31 @@ export const handlers: Record<string, Handler> = {
     const uid = requireUser(ctx);
     const space0 = spaceOrThrow(spaceId);
     requireOwnerTool(space0, uid, 'content search');
-    // WS-SPACE-ADMIN-RESTORE-LOCK: 한 거래에서 space를 먼저 잠그고(다른 space 쓰기와 같은 순서) 소유자 도구 권한을 최신 값으로 재판정 →
-    // 되살릴 페이지·원래 상위(페이지/팀)·관련 사이드바(space_view)를 잠근 뒤 최신 값으로 계산·저장. 잠금 없이 읽은 space·팀·사이드바를
-    // 통째로 저장해 그사이 바뀐 페이지 목록·권한·설정을 덮지 않는다. 알림은 COMMIT 뒤, 감사 기록은 거래 뒤.
+    // WS-SPACE-ADMIN-RESTORE-LOCK + WS-RESTORE-GUEST-LOCK-ORDER: 한 거래에서 관련 레코드 전체(space·되살릴 페이지·원래 상위 페이지/팀·
+    // 행위자/소유자/그 페이지를 개인 페이지로 가진 사이드바)를 키 정렬 lockRecords 한 번으로 잠근다(block → space → space_view → team,
+    // 편집기 applyTransactions·게스트 초대 결정과 같은 순서 — 예전 space 단독 선잠금은 편집 거래와 역순이 될 수 있었음). 잠근 뒤 최신 값으로
+    // 소유자 도구 권한·페이지·대상 집합을 다시 계산하고, 잠그지 못한 기존 레코드가 새로 필요해졌으면 거래 안에서 역순으로 더 잠그지 않고
+    // 쓰기 0으로 409(전체 다시 시도). 알림은 COMMIT 뒤, 감사 기록은 거래 뒤.
+    const targetsOf = (sp: SpaceRecord, p: BlockRecord): { table: string; id: string }[] => {
+      const out: { table: string; id: string }[] = [{ table: 'space', id: sp.id }, { table: 'block', id: p.id }];
+      if (p.parent_table === 'block' || p.parent_table === 'team') out.push({ table: p.parent_table, id: p.parent_id });
+      const owner = (p.permissions ?? []).find((x) => x.type === 'user_permission' && x.user_id)?.user_id;
+      for (const who of [uid, owner]) {
+        const v = who ? spaceViewOf(who, sp.id) : undefined;
+        if (v) out.push({ table: 'space_view', id: v.id });
+      }
+      for (const r of db.prepare(`SELECT id FROM records WHERE tbl = 'space_view' AND space_id = ? AND data LIKE ?`).all(sp.id, `%"${p.id}"%`) as { id: string }[]) out.push({ table: 'space_view', id: r.id });
+      return out;
+    };
     const { space, page } = tx(() => {
-      if (!lockRecords([{ table: 'space', id: space0.id }]).has(`space\u0000${space0.id}`)) throw new ApiError('Workspace could not be found', 404);
+      const locked = lockRecords(targetsOf(space0, adminPage(space0, pageId)));
+      if (!locked.has(`space\u0000${space0.id}`)) throw new ApiError('Workspace could not be found', 404);
       const space = spaceOrThrow(space0.id);
       requireOwnerTool(space, uid, 'content search');
-      const p0 = adminPage(space, pageId);
-      const ptrs: { table: string; id: string }[] = [{ table: 'block', id: p0.id }];
-      if (p0.parent_table === 'block' || p0.parent_table === 'team') ptrs.push({ table: p0.parent_table, id: p0.parent_id });
-      const owner0 = (p0.permissions ?? []).find((p) => p.type === 'user_permission' && p.user_id)?.user_id;
-      for (const who of [uid, owner0]) {
-        const v = who ? spaceViewOf(who, space.id) : undefined;
-        if (v) ptrs.push({ table: 'space_view', id: v.id });
-      }
-      for (const r of db.prepare(`SELECT id FROM records WHERE tbl = 'space_view' AND space_id = ? AND data LIKE ?`).all(space.id, `%"${p0.id}"%`) as { id: string }[]) ptrs.push({ table: 'space_view', id: r.id });
-      lockRecords(ptrs);
       const page = adminPage(space, pageId);
+      for (const t of targetsOf(space, page)) {
+        if (!locked.has(`${t.table}\u0000${t.id}`) && getRecord(t.table as any, t.id)) throw new ApiError('This page changed while it was being restored. Try again.', 409);
+      }
       const items: { table: any; record: any }[] = [];
       const now = Date.now();
       if (page.alive !== false) throw new ApiError('This page isn’t in Trash.');

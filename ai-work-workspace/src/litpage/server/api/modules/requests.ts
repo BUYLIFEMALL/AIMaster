@@ -301,6 +301,10 @@ function resolveGuestInvite(req: AccessRequest, uid: string, approve: boolean, r
     const page = getRecord<BlockRecord>('block', page0.id);
     const space = getRecord<SpaceRecord>('space', page0.space_id);
     if (!page || !space || (space as { deleted_time?: number }).deleted_time) throw new ApiError('Not found', 404);
+    // WS-RESTORE-GUEST-LOCK-ORDER: 최신 페이지가 잠근 페이지·공간, 원 요청의 대상·소속과 일치해야 한다(대기 중 다른 공간으로 옮겨졌으면
+    // 잠그지 않은 공간 기준 판정이 되므로 쓰기 0·요청 대기 유지). 휴지통 페이지는 승인만 거부, 거절은 기존 의미 그대로.
+    if (page.space_id !== space.id || cur.targetId !== page.id || (cur.spaceId && cur.spaceId !== page.space_id)) throw new ApiError('Not found', 404);
+    if (approve && page.alive === false) throw new ApiError('Not found', 404);
     if (!isSpaceAdmin(space, uid)) throw new ApiError('Only workspace owners can respond to this request.', 403);
     const emails = cur.data?.emails ?? [];
     const role = (PAGE_ROLES.has(String(roleIn)) ? roleIn : cur.role ?? 'reader') as Role;

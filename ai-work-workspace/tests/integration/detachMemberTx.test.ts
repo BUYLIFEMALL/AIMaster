@@ -1098,3 +1098,142 @@ describe('C13 게스트 초대 요청 — 한 요청 한 결정·최신 페이�
     expect(notes('access_granted', editor.id)).toBe(1);
   });
 });
+
+describe('C14 휴지통 되살리기·게스트 초대 — 정렬 단일 잠금과 잠근 뒤 재검증 (WS-RESTORE-GUEST-LOCK-ORDER)', () => {
+  const adminCall = async (uid: string, body: Record<string, unknown>) => {
+    const adm = await import('../../src/litpage/server/api/modules/admin.ts');
+    return db.withRequestCache(() => (adm.handlers as any).adminRestorePage({ userId: uid, ip: '127.0.0.1' }, body));
+  };
+  const rcall = async (name: string, uid: string, body: Record<string, unknown>) => {
+    const m = await import('../../src/litpage/server/api/modules/requests.ts');
+    return db.withRequestCache(() => (m.handlers as any)[name]({ userId: uid, ip: '127.0.0.1' }, body));
+  };
+  const reqStatus = (id: string) => (db.db.prepare('SELECT status FROM access_requests WHERE id = ?').get(id) as { status: string }).status;
+  const permUsers = (blockId: string) => ((dataOf('block', blockId).permissions ?? []) as any[]).filter((p) => p.type === 'user_permission').map((p) => p.user_id as string);
+  let n14 = 0;
+  const idFor = (tag: string, kind: string) => `${kind}${String(++n14).padStart(6, '0')}-0000-4000-8000-${tag.replace(/[^0-9a-f]/g, 'a').padEnd(12, 'a').slice(0, 12)}`;
+  async function insertBlock(id: string, spaceId: string, alive: boolean, permissions: unknown[]) {
+    const b = { id, version: 1, type: 'page', space_id: spaceId, parent_id: spaceId, parent_table: 'space', alive, properties: { title: [['페이지']] }, permissions };
+    await exec(`INSERT INTO records (tbl, id, version, space_id, parent_id, parent_table, alive, last_edited_time, data) VALUES ('block', '${id}', 1, '${spaceId}', '${spaceId}', 'space', ${alive ? 1 : 0}, ${Date.now()}, '${sq(JSON.stringify(b))}');`);
+  }
+  /** 엔터프라이즈 공간 + 휴지통의 소유자 개인 페이지 */
+  async function trashedPage(tag: string) {
+    const f = fixture(tag);
+    await exec(setSql('space', f.space.id, 'plan_type', '"enterprise"'));
+    const pid = idFor(tag, 'a1');
+    await insertBlock(pid, f.space.id, false, [{ type: 'user_permission', role: 'editor', user_id: f.owner.id, added_timestamp: 1 }]);
+    return { ...f, pid };
+  }
+  /** 대기 중인 게스트 초대 요청(합성) */
+  async function guestRequest(tag: string) {
+    const f = fixture(tag);
+    const pid = idFor(tag, 'b2');
+    await insertBlock(pid, f.space.id, true, [{ type: 'user_permission', role: 'editor', user_id: f.editor.id, added_timestamp: 1 }]);
+    const requestId = `gr14-${tag}-${n14}`;
+    await exec(`INSERT INTO access_requests (id, kind, target_id, space_id, requester_id, message, role, status, created_time, data) VALUES ('${requestId}', 'guest_invite', '${pid}', '${f.space.id}', '${f.editor.id}', '', 'reader', 'pending', ${Date.now()}, '${sq(JSON.stringify({ emails: [`g14-${tag}-${n14}@guestmail.test`] }))}');`);
+    return { ...f, pid, requestId };
+  }
+  async function whileBlockHeld(blockId: string, sql: string, fn: () => Promise<unknown>) {
+    const h = holdRows([{ tbl: 'block', id: blockId }], sql);
+    let res: any;
+    let err: unknown;
+    try {
+      await h.ready();
+      try {
+        res = await fn();
+      } catch (e) {
+        err = e;
+      }
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    return { res, err };
+  }
+
+  it('D49 되살리기는 페이지 블록을 기다리는 동안 space를 잡고 있지 않음(정렬 순서 block → space)', async () => {
+    const { owner, space, pid } = await trashedPage('d49');
+    const other = postgres(process.env.AWW_DATABASE_URL!, { max: 1, onnotice: () => {} });
+    // 다른 연결이 블록을 쥔 채 우리 쪽 대기를 확인한 뒤, 그 순간 space가 비어 있는지(SKIP LOCKED로 잡히는지) 기록하고 커밋
+    const held = other.unsafe(`
+      BEGIN;
+      SELECT id FROM records WHERE tbl = 'block' AND id = '${pid}' FOR UPDATE;
+      CREATE TEMP TABLE probe (seen boolean, space_free boolean);
+      DO $w$
+      DECLARE i int := 0; w text; free int;
+      BEGIN
+        LOOP
+          SELECT a.wait_event_type INTO w FROM pg_stat_activity a WHERE pg_backend_pid() = ANY(pg_blocking_pids(a.pid)) LIMIT 1;
+          EXIT WHEN w IS NOT NULL OR i >= 200;
+          PERFORM pg_sleep(0.05);
+          i := i + 1;
+        END LOOP;
+        SELECT count(*) INTO free FROM (SELECT id FROM records WHERE tbl = 'space' AND id = '${space.id}' FOR UPDATE SKIP LOCKED) s;
+        INSERT INTO probe VALUES (w IS NOT NULL, free = 1);
+      END
+      $w$;
+      COMMIT;
+      SELECT seen, space_free FROM probe;
+    `).simple().execute();
+    let err: unknown;
+    try {
+      const probe = postgres(process.env.AWW_DATABASE_URL!, { max: 1, onnotice: () => {} });
+      try {
+        let busy = [{}] as unknown[];
+        for (let i = 0; i < 100 && busy.length; i++) {
+          busy = await probe.unsafe(`SELECT id FROM records WHERE tbl = 'block' AND id = '${pid}' FOR UPDATE SKIP LOCKED`);
+          if (busy.length) await new Promise((r) => setTimeout(r, 30));
+        }
+      } finally {
+        await probe.end();
+      }
+      try {
+        await adminCall(owner.id, { spaceId: space.id, pageId: pid, to: 'original' });
+      } catch (e) {
+        err = e;
+      }
+      const sets = (await held) as unknown as Record<string, unknown>[][];
+      expect(sets[sets.length - 1][0]).toEqual({ seen: true, space_free: true });
+    } finally {
+      await other.end();
+    }
+    expect(err).toBeUndefined();
+    expect(dataOf('block', pid).alive).toBe(true);
+  });
+
+  it('D50 대기 중 그 페이지를 개인 페이지로 가진 사이드바가 새로 생김 → 409·쓰기 0, 다시 시도하면 성공', async () => {
+    const { owner, space, pid } = await trashedPage('d50');
+    const third = mk(++seq, '셋째-d50');
+    member(third);
+    const svId = idFor('d50', 'c3');
+    const sv = { id: svId, version: 1, space_id: space.id, parent_id: third.id, parent_table: 'user_root', alive: true, private_pages: [pid], bookmarked_pages: [], joined_teams: [], settings: {} };
+    const ins = `INSERT INTO records (tbl, id, version, space_id, parent_id, parent_table, alive, last_edited_time, data) VALUES ('space_view', '${svId}', 1, '${space.id}', '${third.id}', 'user_root', 1, ${Date.now()}, '${sq(JSON.stringify(sv))}');`;
+    const { err } = await whileBlockHeld(pid, ins, () => adminCall(owner.id, { spaceId: space.id, pageId: pid, to: 'private' }));
+    expect((err as { status?: number })?.status).toBe(409);
+    expect(dataOf('block', pid).alive).toBe(false);
+    expect(dataOf('space_view', svId).private_pages).toEqual([pid]);
+    await adminCall(owner.id, { spaceId: space.id, pageId: pid, to: 'private' });
+    expect(dataOf('block', pid).alive).toBe(true);
+    expect(dataOf('space_view', svId).private_pages).toEqual([]);
+    expect(svOf(owner.id, space.id).private_pages).toContain(pid);
+  });
+
+  it('D51 게스트 초대 승인 대기 중 페이지가 다른 공간으로 옮겨짐 → 404·쓰기 0·요청 대기', async () => {
+    const { owner, editor, pid, requestId } = await guestRequest('d51');
+    const { err } = await whileBlockHeld(pid, setSql('block', pid, 'space_id', '"moved-elsewhere-d51"'), () => rcall('decideAccessRequest', owner.id, { requestId, approve: true }));
+    expect((err as { status?: number })?.status).toBe(404);
+    expect(reqStatus(requestId)).toBe('pending');
+    expect(permUsers(pid)).toEqual([editor.id]);
+  });
+
+  it('D52 게스트 초대 승인 대기 중 페이지가 휴지통으로 감 → 승인은 404·쓰기 0·대기, 거절은 그대로 처리', async () => {
+    const { owner, editor, pid, requestId } = await guestRequest('d52');
+    const { err } = await whileBlockHeld(pid, setSql('block', pid, 'alive', 'false'), () => rcall('decideAccessRequest', owner.id, { requestId, approve: true }));
+    expect((err as { status?: number })?.status).toBe(404);
+    expect(reqStatus(requestId)).toBe('pending');
+    expect(permUsers(pid)).toEqual([editor.id]);
+    const denied = await rcall('decideAccessRequest', owner.id, { requestId, approve: false });
+    expect(denied.status).toBe('denied');
+    expect(reqStatus(requestId)).toBe('denied');
+  });
+});
