@@ -571,18 +571,23 @@ export const handlers: Record<string, Handler> = {
     const space = spaceOrThrow(spaceId);
     if (roleOf(space, uid) !== 'owner') throw new ApiError('Only workspace owners can change allowed email domains.', 403);
     const list = [...new Set((Array.isArray(domains) ? domains : []).map((d) => String(d).trim().toLowerCase().replace(/^@/, '')))].filter(Boolean).slice(0, 50);
-    // only domains that members of this workspace already use 
-    const memberDomains = new Set((space.permissions ?? []).filter((p) => p.user_id && p.role !== 'none')
+    // only domains that members of this workspace already use
+    const memberDomainsOf = (s: SpaceRecord) => new Set((s.permissions ?? []).filter((p) => p.user_id && p.role !== 'none')
       .map((p) => String(getRecord<any>('lit_user', p.user_id!)?.email ?? '').split('@')[1]).filter(Boolean));
+    const notMember = (d: string) => new ApiError(`Add a domain that a member of this workspace uses (“${d}” isn’t one).`);
+    const memberDomains = memberDomainsOf(space);
     for (const d of list) {
       if (!/^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/.test(d)) throw new ApiError(`“${d}” is not a valid domain.`);
       if (PUBLIC_EMAIL_DOMAINS.has(d)) throw new ApiError('That domain is not allowed');
-      if (!memberDomains.has(d)) throw new ApiError(`Add a domain that a member of this workspace uses (“${d}” isn’t one).`);
+      if (!memberDomains.has(d)) throw notMember(d);
     }
-    // WS-SPACE-SETTINGS-LOCK: 소유자 확인과 이전 목록은 잠근 최신 space로, 한 칸만 바꿈, 감사는 거래 뒤
+    // WS-SPACE-SETTINGS-LOCK: 소유자 확인·이전 목록·「소속 회원이 쓰는 도메인인가」는 잠근 최신 space로 다시 판정(그사이 그 도메인의 마지막
+    // 회원이 빠졌으면 거절·이전 설정 그대로), 한 칸만 바꿈, 감사는 거래 뒤. 형식·공용 도메인 검사는 공간 값과 무관해 바깥에 둠.
     let before = new Set<string>();
     const recordMap = updateSpace(uid, space.id, (s) => {
       if (roleOf(s, uid) !== 'owner') throw new ApiError('Only workspace owners can change allowed email domains.', 403);
+      const fresh = memberDomainsOf(s);
+      for (const d of list) if (!fresh.has(d)) throw notMember(d);
       before = new Set<string>(((s.settings as any)?.allowed_email_domains ?? []) as string[]);
       return { settings: { ...(s.settings ?? {}), allowed_email_domains: list } };
     });

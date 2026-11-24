@@ -773,3 +773,30 @@ describe('C10 관리자 휴지통 페이지 되살리기 — 잠근 최신 space
     expect(dataOf('block', pid).alive).toBe(true);
   });
 });
+
+describe('C9-2 허용 도메인 — 소속 회원 도메인도 잠근 최신 권한으로 재판정 (WS-SPACE-SETTINGS-LOCK, 맥미니 검토 msg_61b5844c1e33)', () => {
+  it('D38 허용 도메인 추가 중 그 도메인의 마지막 회원이 내보내짐 → 거절·이전 설정 그대로', async () => {
+    const { owner, space } = fixture('d38');
+    const corp: M = { ...mk(++seq, '회사-d38'), email: `d38-${seq}@d38corp.com` };
+    member(corp);
+    db.withRequestCache(() => seed.addMember(space.id, corp.id, 'editor'));
+    call('setAllowedEmailDomains', owner.id, { spaceId: space.id, domains: ['example.com'] });
+    const keep = JSON.stringify((dataOf('space', space.id).permissions ?? []).filter((p: any) => p.user_id !== corp.id));
+    const h = holdRows([{ tbl: 'space', id: space.id }], setSql('space', space.id, 'permissions', keep));
+    let err: unknown;
+    try {
+      await h.ready();
+      try {
+        call('setAllowedEmailDomains', owner.id, { spaceId: space.id, domains: ['example.com', 'd38corp.com'] });
+      } catch (e) {
+        err = e;
+      }
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    expect(String((err as Error)?.message)).toContain('d38corp.com');
+    expect(dataOf('space', space.id).settings.allowed_email_domains).toEqual(['example.com']);
+    expect(permIds(space.id)).not.toContain(corp.id);
+  });
+});
