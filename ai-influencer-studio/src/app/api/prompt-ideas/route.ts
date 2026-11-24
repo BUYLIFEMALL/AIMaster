@@ -37,7 +37,9 @@ export async function PUT(request: Request) {
 export async function DELETE() {
   const access = await checkProgramAccessApi();
   if (!access.allowed) return fail(access.error, access.status);
-  if (!(await deleteUserAnthropicApiKey(access.user.id))) return fail("키를 지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.", 500);
+  // 저장소 준비 예외도 원문 없이 같은 고정 문구로
+  const ok = await deleteUserAnthropicApiKey(access.user.id).catch(() => false);
+  if (!ok) return fail("키를 지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.", 500);
   return NextResponse.json({ key: null });
 }
 

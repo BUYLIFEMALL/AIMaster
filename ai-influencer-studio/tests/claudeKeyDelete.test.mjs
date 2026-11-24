@@ -139,6 +139,7 @@ function mount(Component) {
   const effects = [];
   let i = 0;
   let tree = null;
+  globalThis.__ck ??= {};
   const render = () => {
     i = 0;
     tree = Component();
@@ -264,3 +265,86 @@ for (const [name, del, msg] of [
     assert.ok(find(m, "data-claude-key-delete"), "다시 지울 수 있음");
   });
 }
+
+// ── 보완(2026-11-24, Master msg_3cdda02cbd31, CX-QA-01 반례) ──
+/** 가짜 fetch 2: GET은 직접 풀어 주는 약속, PUT은 저장 성공, DELETE는 plan대로 */
+function lateFetch({ del } = {}) {
+  const calls = [];
+  const get = {};
+  globalThis.fetch = async (url, init = {}) => {
+    const method = init.method ?? "GET";
+    calls.push({ url, method, body: init.body });
+    if (method === "GET") return new Promise((res, rej) => { get.ok = (key) => res(new Response(JSON.stringify({ key }), { status: 200 })); get.fail = () => rej(new TypeError("Failed to fetch")); });
+    if (method === "PUT") return new Response(JSON.stringify({ key: "sk-ant••••••••0new" }), { status: 200 });
+    if (method === "DELETE") return del();
+    throw new Error("예상 밖 요청");
+  };
+  return { calls, get };
+}
+const typeKey = (m, v) => walk(m.tree).find((n) => n.type === "input").props.onChange({ target: { value: v } });
+const saveBtn = (m) => walk(m.tree).find((n) => n.type === "button" && ["저장", "저장 중"].includes(text(n)));
+
+test("반례: 초기 조회가 저장 뒤 늦게 성공(null)해도 저장 결과·안내를 덮지 않는다", async () => {
+  const { get } = lateFetch();
+  const m = mount(TextKeyCard);
+  typeKey(m, "sk-ant-api03-new");
+  await saveBtn(m).props.onClick();
+  await flush();
+  assert.ok(allText(m).includes("저장했습니다"));
+  get.ok(null);
+  await flush();
+  assert.ok(allText(m).includes("등록됨"), "늦은 null이 등록 표시를 지우면 안 됨");
+  assert.ok(allText(m).includes("저장했습니다"), "안내 유지");
+  assert.ok(find(m, "data-claude-key-delete"), "지우기 버튼 유지");
+});
+
+test("반례: 초기 조회가 저장 뒤 늦게 실패해도 안내를 덮지 않는다", async () => {
+  const { get } = lateFetch();
+  const m = mount(TextKeyCard);
+  typeKey(m, "sk-ant-api03-new");
+  await saveBtn(m).props.onClick();
+  await flush();
+  get.fail();
+  await flush();
+  assert.ok(allText(m).includes("저장했습니다"));
+  assert.equal(allText(m).includes("불러오지 못했습니다"), false);
+});
+
+test("반례: 저장 → 삭제 성공 뒤 초기 조회가 옛 키로 늦게 와도 「키 필요」 유지", async () => {
+  const { get } = lateFetch({ del: () => new Response(JSON.stringify({ key: null }), { status: 200 }) });
+  const m = mount(TextKeyCard);
+  typeKey(m, "sk-ant-api03-new");
+  await saveBtn(m).props.onClick();
+  await flush();
+  find(m, "data-claude-key-delete").props.onClick();
+  await find(m, "data-claude-key-delete-confirm").props.onClick();
+  await flush();
+  get.ok("sk-ant••••••••0old");
+  await flush();
+  assert.ok(allText(m).includes("키 필요"));
+  assert.ok(allText(m).includes("지웠습니다"));
+  assert.equal(find(m, "data-claude-key-delete"), undefined);
+});
+
+for (const [name, body] of [["비JSON 200", "<html>ok</html>"], ["모양이 다른 JSON 200", JSON.stringify({ success: true })], ["key가 남은 JSON 200", JSON.stringify({ key: "sk-ant••••••••abcd" })]]) {
+  test(`반례: ${name}는 삭제 성공으로 보지 않고 등록 표시 유지`, async () => {
+    fakeFetch({ del: () => new Response(body, { status: 200 }) });
+    const m = mount(TextKeyCard);
+    await flush();
+    find(m, "data-claude-key-delete").props.onClick();
+    await find(m, "data-claude-key-delete-confirm").props.onClick();
+    await flush();
+    assert.ok(allText(m).includes("등록됨"));
+    assert.ok(allText(m).includes("확인하지 못했습니다"));
+    assert.equal(allText(m).includes("지웠습니다"), false);
+    assert.ok(find(m, "data-claude-key-delete"));
+  });
+}
+
+test("반례: 서버 저장소 준비가 예외를 던져도 DELETE는 원문 없는 고정 500 JSON", async () => {
+  serverWorld();
+  globalThis.__ck.db = () => { throw new Error("SUPABASE_SECRET_KEY is required: secret-xyz"); };
+  const res = await Route.DELETE(new Request("http://local/api/prompt-ideas", { method: "DELETE" }));
+  assert.equal(res.status, 500);
+  assert.deepEqual(await res.json(), { error: "키를 지우지 못했습니다. 잠시 뒤 다시 시도해 주세요." });
+});

@@ -14,15 +14,18 @@ export function TextKeyCard() {
   const [confirming, setConfirming] = useState(false);
   /** 다시 그리기 전에 빠르게 두 번 눌러도 요청은 한 번만 */
   const deleting = useRef(false);
+  /** 저장·삭제를 한 번이라도 시작했으면, 그 뒤 늦게 도착한 첫 조회 결과(값·실패 안내)는 버린다 */
+  const touched = useRef(false);
 
   useEffect(() => {
     fetch("/api/prompt-ideas", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d) => setSaved(d.key))
-      .catch(() => setMessage("Claude 키 상태를 불러오지 못했습니다."));
+      .then((d) => { if (!touched.current) setSaved(d.key); })
+      .catch(() => { if (!touched.current) setMessage("Claude 키 상태를 불러오지 못했습니다."); });
   }, []);
 
   async function save() {
+    touched.current = true;
     setBusy(true);
     setMessage("");
     try {
@@ -42,12 +45,15 @@ export function TextKeyCard() {
   async function remove() {
     if (deleting.current) return;
     deleting.current = true;
+    touched.current = true;
     setBusy(true);
     setMessage("");
     try {
       const res = await fetch("/api/prompt-ideas", { method: "DELETE" });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(typeof data.error === "string" && data.error ? data.error : "지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(typeof data?.error === "string" && data.error ? data.error : "지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+      // 정상 JSON의 key: null을 확인한 경우만 지운 것으로 본다. 아니면 등록 표시를 그대로 둔다
+      if (!data || typeof data !== "object" || !("key" in data) || data.key !== null) throw new Error("지워졌는지 확인하지 못했습니다. 새로고침해 확인해 주세요.");
       setSaved(null);
       setValue("");
       setMessage("Claude API 키를 지웠습니다.");
