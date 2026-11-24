@@ -9,6 +9,13 @@ import { generateContentAction, generateImageAction } from "@/lib/actions/ai";
 import { createClient } from "@/lib/supabase/client";
 import { FreePhotoPicker } from "@/components/posts/FreePhotoPicker";
 import type { ThreadsTone } from "@/lib/ai/generator";
+import { NANO_BANANA_MODEL_OPTIONS, type NanoBananaModelType } from "@/lib/ai/nanoBananaModels";
+import {
+  DEFAULT_THREADS_TEXT_MODEL,
+  resolveThreadsTextModel,
+  THREADS_TEXT_MODEL_OPTIONS,
+  type ThreadsTextModelId,
+} from "@/lib/ai/textModels";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -33,13 +40,7 @@ const SUGGESTED_TOPICS = [
   "브랜드 스토리 한 조각",
 ];
 
-// blog(AutoBlog)의 나노바나나 4종 모델 옵션과 동일하게 맞춘 구성
-const IMAGE_MODEL_OPTIONS = [
-  { value: "nanobanana-2-2k", label: "NanoBanana 2-2K (2K 고화질 비주얼 - 추천)" },
-  { value: "nanobanana-2-4k", label: "NanoBanana 2-4K (4K 울트라 HD)" },
-  { value: "nanobanana-pro", label: "NanoBanana Pro (프로페셔널 인포그래픽)" },
-  { value: "nanobanana", label: "NanoBanana Standard (기본 모델)" },
-] as const;
+const IMAGE_MODEL_OPTIONS = NANO_BANANA_MODEL_OPTIONS;
 
 interface PostFormProps {
   action: (prevState: PostActionState, formData: FormData) => Promise<PostActionState>;
@@ -152,6 +153,7 @@ export function PostForm({
 
   const [topic, setTopic] = useState(initialTopic);
   const [tone, setTone] = useState<Tone>("친근함");
+  const [textModel, setTextModel] = useState<ThreadsTextModelId>(DEFAULT_THREADS_TEXT_MODEL);
   const [keywordInput, setKeywordInput] = useState("");
   const [keywords, setKeywords] = useState<string[]>(initialKeywords);
   const [referenceUrls, setReferenceUrls] = useState<string[]>(["", "", ""]);
@@ -159,6 +161,7 @@ export function PostForm({
   const [ctaUrl, setCtaUrl] = useState("");
   const [openaiApiKey, setOpenaiApiKey] = useState("");
   const [aiError, setAiError] = useState<string | null>(null);
+  const selectedTextModelMeta = resolveThreadsTextModel(textModel);
 
   const handleReferenceUrlChange = (index: number, value: string) => {
     setReferenceUrls((prev) => {
@@ -188,7 +191,7 @@ export function PostForm({
   };
 
   const [imagePrompt, setImagePrompt] = useState("");
-  const [imageModel, setImageModel] = useState<(typeof IMAGE_MODEL_OPTIONS)[number]["value"]>(
+  const [imageModel, setImageModel] = useState<NanoBananaModelType>(
     "nanobanana-2-2k",
   );
   const [aiMultiCut, setAiMultiCut] = useState(false);
@@ -246,10 +249,11 @@ export function PostForm({
       const textResult = await generateContentAction({
         topic,
         tone,
+        model: textModel,
         keywords,
         referenceUrls: validReferenceUrls,
         cta: ctaUrl.trim() ? { text: ctaText.trim(), url: ctaUrl.trim() } : undefined,
-        apiKey: openaiApiKey,
+        apiKey: selectedTextModelMeta.provider === "gemini" ? geminiApiKey : openaiApiKey,
       });
       if (textResult.error) {
         setAiError(textResult.error);
@@ -380,7 +384,8 @@ export function PostForm({
             <select
               value={tone}
               onChange={(e) => setTone(e.target.value as Tone)}
-              className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-700"
+              style={{ colorScheme: "light" }}
+              className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900"
             >
               {TONE_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -389,6 +394,25 @@ export function PostForm({
               ))}
             </select>
           </div>
+        </div>
+
+        <div>
+          <label htmlFor="threads-text-model" className="mb-1 block text-xs font-medium text-neutral-600">
+            글 생성 AI 모델 (최신 엔진)
+          </label>
+          <select
+            id="threads-text-model"
+            value={textModel}
+            onChange={(e) => setTextModel(e.target.value as ThreadsTextModelId)}
+            style={{ colorScheme: "light" }}
+            className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900"
+          >
+            {THREADS_TEXT_MODEL_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -505,7 +529,11 @@ export function PostForm({
           autoComplete="new-password"
           value={openaiApiKey}
           onChange={(e) => setOpenaiApiKey(e.target.value)}
-          placeholder="내 OpenAI API 키 (선택, 비워두면 설정에 저장된 키 사용)"
+          placeholder={
+            selectedTextModelMeta.provider === "gemini"
+              ? "Gemini 모델 선택됨 — 아래 Gemini API 키 칸(또는 설정 저장 키) 사용"
+              : "내 OpenAI API 키 (선택, 비워두면 설정에 저장된 키 사용)"
+          }
           className="text-xs"
           style={{ WebkitTextSecurity: "disc" } as React.CSSProperties}
         />
@@ -513,7 +541,7 @@ export function PostForm({
       </div>
 
       <div>
-        <label className="mb-1 block text-sm font-medium text-neutral-700">게시글 내용</label>
+        <label className="mb-1 block text-sm font-semibold text-neutral-200">게시글 내용</label>
         {aiGenerateOnSubmit && (
           <p className="mb-1 text-xs text-neutral-400">
             {`"${submitLabel}" 클릭 시 위 AI 설정으로 자동 생성되어 채워집니다.`}
@@ -527,21 +555,22 @@ export function PostForm({
           onChange={(e) => setContent(e.target.value)}
           placeholder="Threads에 게시할 내용을 입력하세요."
         />
-        <p className="mt-1 text-right text-xs text-neutral-400">{content.length} / 450</p>
+        <p className="mt-1 text-right text-xs text-neutral-300">{content.length} / 450</p>
       </div>
 
       <div>
-        <label className="mb-1 block text-sm font-medium text-neutral-700">이미지 & 캐러셀 (최대 20장)</label>
+        <label className="mb-1 block text-sm font-semibold text-neutral-200">이미지 & 캐러셀 (최대 20장)</label>
 
         <div className="mb-2 space-y-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
-          <label className="block text-sm font-medium text-neutral-700">
+          <label className="block text-sm font-medium text-neutral-800">
             AI로 이미지 생성 (나노바나나, 선택)
           </label>
           <div className="flex flex-wrap gap-2">
             <select
               value={imageModel}
-              onChange={(e) => setImageModel(e.target.value as typeof imageModel)}
-              className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-700"
+              onChange={(e) => setImageModel(e.target.value as NanoBananaModelType)}
+              style={{ colorScheme: "light" }}
+              className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900"
             >
               {IMAGE_MODEL_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -582,7 +611,8 @@ export function PostForm({
                 <select
                   value={aiCutCount}
                   onChange={(e) => setAiCutCount(Number(e.target.value))}
-                  className="rounded border border-neutral-300 px-2 py-0.5 text-xs text-neutral-700"
+                  style={{ colorScheme: "light" }}
+                  className="rounded border border-neutral-300 bg-white px-2 py-0.5 text-xs text-neutral-900"
                 >
                   {[2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
                     <option key={num} value={num}>
@@ -690,7 +720,7 @@ export function PostForm({
       </div>
 
       <div>
-        <label className="mb-2 block text-sm font-medium text-neutral-700">게시방식 결정</label>
+        <label className="mb-2 block text-sm font-semibold text-neutral-200">게시방식 결정</label>
         <div className="flex flex-wrap gap-2">
           {(
             [
@@ -701,10 +731,10 @@ export function PostForm({
           ).map((option) => (
             <label
               key={option.value}
-              className={`cursor-pointer rounded-lg border px-3 py-2 text-sm ${
+              className={`cursor-pointer rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
                 publishMode === option.value
-                  ? "border-neutral-900 bg-neutral-900 text-white"
-                  : "border-neutral-300 text-neutral-600"
+                  ? "border-white bg-white font-semibold text-neutral-950 shadow-sm"
+                  : "border-neutral-600 bg-neutral-800 text-neutral-200 hover:bg-neutral-700"
               }`}
             >
               <input
@@ -720,7 +750,7 @@ export function PostForm({
           ))}
         </div>
         {publishMode === "now" && !hasThreadsAccount && (
-          <p className="mt-2 text-xs text-red-600">
+          <p className="mt-2 text-xs text-red-400">
             Threads 계정이 연결되어 있지 않아 즉시 게시할 수 없습니다. 계정 연결 후 이용해주세요.
           </p>
         )}
@@ -728,13 +758,13 @@ export function PostForm({
 
       {publishMode === "schedule" && (
         <div>
-          <label className="mb-1 block text-sm font-medium text-neutral-700">예약 시각</label>
+          <label className="mb-1 block text-sm font-semibold text-neutral-200">예약 시각</label>
           <Input
             type="datetime-local"
             value={scheduledAtLocal}
             onChange={(e) => setScheduledAtLocal(e.target.value)}
           />
-          <p className="mt-1 text-xs text-neutral-500">예약 시각 후 5분 안에 자동으로 발행됩니다(「내 cron-job.org」 방식은 1분 안에). 실행 방식은 설정 → ⏰ 예약 발행에서 고릅니다.</p>
+          <p className="mt-1 text-xs text-neutral-300">예약 시각 후 5분 안에 자동으로 발행됩니다(「내 cron-job.org」 방식은 1분 안에). 실행 방식은 설정 → ⏰ 예약 발행에서 고릅니다.</p>
         </div>
       )}
       <input type="hidden" name="scheduledAt" value={scheduledAtIso} />

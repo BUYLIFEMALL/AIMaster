@@ -4,6 +4,11 @@ import "server-only";
 import { ensureParagraphBreaks } from "./formatContent";
 import { getNanoBananaConfig, type NanoBananaModelType } from "./nanoBananaModels";
 import { generateGeminiImage } from "./geminiImage";
+import {
+  openAiGenerationParams,
+  resolveThreadsTextModel,
+  type ThreadsTextModelId,
+} from "./textModels";
 
 // blog(AutoBlog) AI 글쓰기 폼의 5가지 톤 옵션과 동일하게 맞춘다.
 export type ThreadsTone = "전문적" | "친근함" | "설득력있는" | "격식있는" | "위트있는";
@@ -11,6 +16,7 @@ export type ThreadsTone = "전문적" | "친근함" | "설득력있는" | "격�
 export interface GeneratePostInput {
   topic: string;
   tone?: ThreadsTone;
+  model?: ThreadsTextModelId | string;
   keywords?: string[];
   referenceUrls?: string[];
   cta?: { text: string; url: string };
@@ -85,8 +91,10 @@ export async function generatePostContent(
   input: GeneratePostInput,
   apiKey: string,
 ): Promise<GeneratePostResult> {
+  const modelMeta = resolveThreadsTextModel(input.model);
   if (!apiKey) {
-    throw new Error("OpenAI API 키가 없습니다. 설정에서 본인 키를 등록하거나 관리자에게 문의해주세요.");
+    const providerLabel = modelMeta.provider === "gemini" ? "Gemini" : "OpenAI";
+    throw new Error(`${providerLabel} API 키가 없습니다. 설정에서 본인 키를 등록하거나 관리자에게 문의해주세요.`);
   }
 
   const toneInstruction = TONE_INSTRUCTIONS[input.tone ?? "친근함"];
@@ -110,39 +118,73 @@ export async function generatePostContent(
       ? `\n\n[CTA 지시사항] 게시글 맨 마지막 줄에 아래 문구와 URL을 "👉 {문구}\n{URL}" 형태로 자연스럽게 추가하세요 (450자 제한에 포함되니 본문 분량을 그만큼 줄여서 넣으세요).\nCTA 문구: ${input.cta.text?.trim() || "자세히 보기"}\nCTA URL: ${input.cta.url.trim()}`
       : "";
 
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: "gpt-4o-mini",
-      messages: [
-        {
-          role: "system",
-          content: THREADS_SYSTEM_PROMPT,
-        },
-        {
-          role: "user",
-          content: `상품/주제 정보: ${input.topic}\n(참고 톤: ${toneInstruction})${keywordLine}${referenceLine}${ctaLine}`,
-        },
-      ],
-      max_tokens: 600,
-      temperature: 0.8,
-    }),
-  });
+  const userPrompt = `상품/주제 정보: ${input.topic}\n(참고 톤: ${toneInstruction})${keywordLine}${referenceLine}${ctaLine}`;
 
-  if (!response.ok) {
-    const errorBody = await response.text();
-    throw new Error(`AI 생성 요청이 실패했습니다. (${response.status}) ${errorBody}`);
+  let rawContent: string | undefined;
+
+  if (modelMeta.provider === "gemini") {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${modelMeta.value}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: THREADS_SYSTEM_PROMPT }] },
+          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+          generationConfig: { temperature: 0.8, maxOutputTokens: 1024 },
+        }),
+      },
+    );
+
+    if (!response.ok) {
+      const errorBody = await response.text();
+      throw new Error(`Gemini AI 생성 요청이 실패했습니다. (${response.status}) ${errorBody}`);
+    }
+
+    const data = (await response.json()) as {
+      candidates?: { content?: { parts?: { text?: string }[] } }[];
+    };
+    rawContent = data.candidates?.[0]?.content?.parts
+      ?.map((p) => p.text ?? "")
+      .join("")
+      .trim();
+  } else {
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: modelMeta.value,
+        messages: [
+          {
+            role: "system",
+            content: THREADS_SYSTEM_PROMPT,
+          },
+          {
+            role: "user",
+            content: userPrompt,
+          },
+        ],
+        ...openAiGenerationParams(modelMeta.value, 0.8, 600),
+      }),
+    });
+
+    if (!response.ok) {
+      const errorBody = await response.text();
+      throw new Error(`AI 생성 요청이 실패했습니다. (${response.status}) ${errorBody}`);
+    }
+
+    const data = (await response.json()) as {
+      choices?: { message?: { content?: string } }[];
+    };
+    rawContent = data.choices?.[0]?.message?.content?.trim();
   }
 
-  const data = (await response.json()) as {
-    choices?: { message?: { content?: string } }[];
-  };
-
-  const rawContent = data.choices?.[0]?.message?.content?.trim();
   if (!rawContent) {
     throw new Error("AI가 빈 응답을 반환했습니다.");
   }

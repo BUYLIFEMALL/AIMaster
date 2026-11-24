@@ -1,6 +1,7 @@
 import "server-only";
 import * as cheerio from "cheerio";
 import { ensureParagraphBreaks } from "./formatContent";
+import { COLLECTOR_STRUCTURE_MODEL, openAiGenerationParams } from "./textModels";
 
 export interface ThreadsCandidateDraft {
   title: string;
@@ -344,7 +345,7 @@ export async function structureThreadsCandidates(params: {
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: "gpt-4o-mini",
+      model: COLLECTOR_STRUCTURE_MODEL,
       messages: [
         { role: "system", content: STRUCTURE_SYSTEM_PROMPT },
         {
@@ -353,7 +354,7 @@ export async function structureThreadsCandidates(params: {
         },
       ],
       response_format: { type: "json_object" },
-      temperature: 0.6,
+      ...openAiGenerationParams(COLLECTOR_STRUCTURE_MODEL, 0.6, 2000),
     }),
   });
 

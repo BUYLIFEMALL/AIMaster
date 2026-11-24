@@ -7,6 +7,7 @@ import {
   type GeneratePostInput,
   type NanoBananaModelType,
 } from "@/lib/ai/generator";
+import { resolveThreadsTextModel } from "@/lib/ai/textModels";
 import { logProgramUsage, requireProgramAccess } from "@/lib/access";
 import { resolveApiKey } from "@/lib/apiKeys";
 
@@ -30,17 +31,19 @@ export async function generateContentAction(
   }
 
   try {
+    const modelMeta = resolveThreadsTextModel(input.model);
     const supabase = await createClient();
-    const apiKey = input.apiKey?.trim() || (await resolveApiKey(supabase, user.id, "openai"));
+    const apiKey = input.apiKey?.trim() || (await resolveApiKey(supabase, user.id, modelMeta.provider));
     if (!apiKey) {
-      return { error: "OpenAI API 키가 없습니다. 설정 페이지에서 본인 키를 등록해주세요." };
+      const providerLabel = modelMeta.provider === "gemini" ? "Gemini" : "OpenAI";
+      return { error: `${providerLabel} API 키가 없습니다. 설정 페이지에서 본인 키를 등록해주세요.` };
     }
 
-    const result = await generatePostContent(input, apiKey);
+    const result = await generatePostContent({ ...input, model: modelMeta.value }, apiKey);
     await logProgramUsage({
       userId: user.id,
       action: "ai_generate_post",
-      metadata: { topic: input.topic, tone: input.tone, keywords: input.keywords },
+      metadata: { topic: input.topic, tone: input.tone, model: modelMeta.value, keywords: input.keywords },
     });
     return { content: result.content };
   } catch (err) {
