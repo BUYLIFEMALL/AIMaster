@@ -35,9 +35,28 @@ export function photoCaption(captions: unknown): string {
   return fitThreadsText(first ?? "");
 }
 
-/** 묶음 예약 한 줄이 서버로 보낼 만한가(사진 하나·글 1~500자) */
-export function dailyItemOk(item: { path?: unknown; text?: unknown }): boolean {
+/** 묶음 예약 플랫폼(2026-11-24: 쓰레드 → 인스타 피드 추가. 릴스는 하루 영상 하나가 필요해 다음 단계) */
+export type DailyPlatform = "threads" | "insta";
+export const DAILY_PLATFORMS: readonly DailyPlatform[] = ["threads", "insta"];
+/** 인스타 캡션 상한(공용 schedulerConfig MAX_INSTA_CAPTION과 같은 값) */
+export const INSTA_MAX_TEXT = 2200;
+
+export function dailyTextLength(platform: DailyPlatform, text: string): number {
+  return platform === "threads" ? threadsTextLength(text) : Array.from(text).length;
+}
+export function dailyTextMax(platform: DailyPlatform): number {
+  return platform === "threads" ? THREADS_MAX_TEXT : INSTA_MAX_TEXT;
+}
+/** 플랫폼 글 상한에 맞게 자른다 */
+export function fitDailyText(platform: DailyPlatform, text: unknown): string {
+  if (platform === "threads") return fitThreadsText(text);
+  const s = typeof text === "string" ? text.trim() : "";
+  return Array.from(s).slice(0, INSTA_MAX_TEXT).join("").trimEnd();
+}
+
+/** 묶음 예약 한 줄이 서버로 보낼 만한가(사진 하나·글 1자~플랫폼 상한) */
+export function dailyItemOk(item: { path?: unknown; text?: unknown }, platform: DailyPlatform = "threads"): boolean {
   if (typeof item.path !== "string" || !item.path) return false;
   const text = typeof item.text === "string" ? item.text.trim() : "";
-  return !!text && threadsTextLength(text) <= THREADS_MAX_TEXT;
+  return !!text && dailyTextLength(platform, text) <= dailyTextMax(platform);
 }

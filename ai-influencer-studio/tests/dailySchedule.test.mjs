@@ -50,14 +50,17 @@ test("게시물마다 다른 글: 사진의 저장된 첫 캡션, 없으면 빈 
 
 test("서버 묶음 예약: 전부 검사 → 한 번의 insert(모두 아니면 0), 실패면 올린 사진 모두 삭제, 시각 순서·한도·연결 확인", () => {
   const s = read("lib/platformSchedule.ts");
-  const fn = s.slice(s.indexOf("export async function scheduleDailyThreads"), s.indexOf("export const CANCELABLE_PLATFORMS"));
+  // 2026-11-24 인스타 피드 확장 뒤: 공통 검사 checkDailyBatch + 플랫폼별 함수(같은 구간을 함께 본다)
+  const fn = s.slice(s.indexOf("async function checkDailyBatch"), s.indexOf("export const CANCELABLE_PLATFORMS"));
+  const threadsFn = s.slice(s.indexOf("export async function scheduleDailyThreads"), s.indexOf("export const CANCELABLE_PLATFORMS"));
+  assert.match(threadsFn, /checkDailyBatch\(userId, body, "threads"\)/);
   assert.match(fn, /items\.length > DAILY_MAX_DAYS \|\| slots\.length !== items\.length/);
   assert.match(fn, /new Set\(media\)\.size !== media\.length/);
   assert.match(fn, /validateScheduleTime\(slot\)/);
   assert.match(fn, /when\.at\.getTime\(\) <= times\[times\.length - 1\]\.getTime\(\)/);
   assert.match(fn, /\(count \?\? 0\) \+ items\.length > MAX_PENDING_PER_USER/);
   assert.match(fn, /\.insert\(valid\)\.select\("id, scheduled_at"\)/);
-  assert.equal((fn.match(/\.insert\(/g) || []).length, 1, "insert는 한 번");
+  assert.equal((threadsFn.match(/\.insert\(/g) || []).length, 1, "insert는 한 번");
   assert.match(fn, /예약을 모두 취소했습니다/);
   assert.match(read("app/api/platform-posts/route.ts"), /b\?\.action === "schedule_daily"/);
 });
@@ -67,7 +70,32 @@ test("화면: 쓰레드 칸에 붙고, AI 글은 누를 때만(글 없는 사진
   assert.match(ui, /async function makeMissing\(\)/);
   assert.match(ui, /for \(let i = 0; i < missing\.length; i\+\+\)/);
   assert.match(ui, /i \+= MAX_INSTA_PHOTOS/);
-  assert.match(ui, /action: "schedule_daily", items, slots: plan\.slots/);
+  assert.match(ui, /action: "schedule_daily", platform, items, slots: plan\.slots/);
   assert.match(ui, /const canSubmit = !!chosen\.length && !!plan\?\.ok && !missing\.length && !tooLong && confirmed && !busy;/);
   assert.match(read("components/ThreadsPublishPanel.tsx"), /<DailyThreadsSchedule[\s\S]*caption: h\.captions\?\.\[0\] \?\? ""/);
+});
+
+test("인스타 피드 확장: 글 상한 2200자(글자 수), 쓰레드는 500(이모지 바이트), 플랫폼별 자르기·검사", () => {
+  assert.deepEqual([...D.DAILY_PLATFORMS], ["threads", "insta"]);
+  assert.equal(D.dailyTextMax("insta"), 2200); assert.equal(D.dailyTextMax("threads"), 500);
+  assert.equal(D.fitDailyText("insta", "가".repeat(2500)).length, 2200);
+  assert.equal(D.fitDailyText("threads", "가".repeat(2500)).length, 500);
+  assert.equal(D.dailyItemOk({ path: "u/a.jpg", text: "가".repeat(1000) }, "insta"), true);
+  assert.equal(D.dailyItemOk({ path: "u/a.jpg", text: "가".repeat(1000) }, "threads"), false);
+  assert.equal(D.dailyItemOk({ path: "u/a.jpg", text: "가".repeat(2201) }, "insta"), false);
+});
+
+test("서버: 묶음 입구가 platform insta면 인스타 피드, 공통 검사 재사용, 공용 사본 라우트는 그대로(같은 표·같은 행 모양 한 번 insert)", () => {
+  const s = read("lib/platformSchedule.ts");
+  assert.match(s, /return body\.platform === "insta" \? scheduleDailyInsta\(userId, body\) : scheduleDailyThreads\(userId, body\);/);
+  const fn = s.slice(s.indexOf("export async function scheduleDailyInsta"), s.indexOf("export async function scheduleDailyThreads"));
+  assert.match(fn, /checkDailyBatch\(userId, body, "insta"\)/);
+  assert.match(fn, /\.from\(INSTA_POSTS_TABLE\)\.insert\(rows\)\.select\("id, scheduled_at"\)/);
+  assert.equal((fn.match(/\.insert\(/g) || []).length, 1);
+  assert.match(fn, /image_paths: \[String\(i\.path\)\], page_count: 1, caption,/);
+  assert.match(fn, /\(count \?\? 0\) \+ items\.length > MAX_PENDING_PER_USER/);
+  assert.match(read("app/api/platform-posts/route.ts"), /await scheduleDaily\(access\.user\.id, b\)/);
+  const ui = read("components/DailyThreadsSchedule.tsx");
+  assert.match(ui, /action: "schedule_daily", platform, items, slots: plan\.slots/);
+  assert.match(ui, /data-daily-platform=\{k\}/);
 });

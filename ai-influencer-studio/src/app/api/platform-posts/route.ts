@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { checkProgramAccessApi } from "@/lib/access";
 import { listPlatformPosts, recordPlatformPost } from "@/lib/platformPostsStore";
-import { cancelPlatformPost, scheduleDailyThreads, schedulePlatformPost } from "@/lib/platformSchedule";
+import { cancelPlatformPost, scheduleDaily, schedulePlatformPost } from "@/lib/platformSchedule";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   }
   // 2026-11-24 매일 같은 시각 묶음 예약(쓰레드, 플랜 docs/PLAN_20261124_DAILY_REPEAT_SCHEDULE.md)
   if (b?.action === "schedule_daily") {
-    const r = await scheduleDailyThreads(access.user.id, b);
+    const r = await scheduleDaily(access.user.id, b); // platform: threads(기본) | insta(피드)
     return NextResponse.json(r.body, { status: r.status });
   }
   if (!b || b.platform !== "youtube") return NextResponse.json({ error: "기록할 정보가 올바르지 않습니다." }, { status: 400 });

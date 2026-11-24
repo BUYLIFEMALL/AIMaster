@@ -7,8 +7,7 @@ import { useMemo, useState } from "react";
 import { CalendarDays, RefreshCw, Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { MAX_INSTA_PHOTOS } from "@/lib/instagram/feedImage";
-import { DAILY_MAX_DAYS, dailySlots, fitThreadsText } from "@/lib/dailySchedule";
-import { THREADS_MAX_TEXT, threadsTextLength } from "@/lib/threads/text";
+import { DAILY_MAX_DAYS, dailySlots, dailyTextLength, dailyTextMax, fitDailyText, type DailyPlatform } from "@/lib/dailySchedule";
 import { readCaptionResponse } from "@/lib/captionNotice";
 import { textOnlyConfig } from "@/lib/requestBody";
 import type { InfluencerConfig } from "@/types/influencer";
@@ -26,6 +25,9 @@ function tomorrowKst(): string {
 
 export function DailyThreadsSchedule({ photos, username }: Props) {
   const [open, setOpen] = useState(false);
+  /** 2026-11-24 인스타 피드 추가(릴스는 하루 영상 하나가 필요해 다음 단계) */
+  const [platform, setPlatform] = useState<DailyPlatform>("threads");
+  const where = platform === "threads" ? `@${username} 쓰레드` : "연결된 인스타그램 피드";
   const [picked, setPicked] = useState<string[]>([]);
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [startDate, setStartDate] = useState(tomorrowKst);
@@ -36,10 +38,11 @@ export function DailyThreadsSchedule({ photos, username }: Props) {
   const [done, setDone] = useState("");
 
   const chosen = picked.map((id) => photos.find((p) => p.id === id)).filter((p): p is DailyPhoto => !!p);
-  const textOf = (p: DailyPhoto) => texts[p.id] ?? fitThreadsText(p.caption);
+  const textOf = (p: DailyPhoto) => texts[p.id] ?? fitDailyText(platform, p.caption);
+  const max = dailyTextMax(platform);
   const plan = useMemo(() => (chosen.length ? dailySlots(startDate, time, chosen.length) : null), [chosen.length, startDate, time]);
   const missing = chosen.filter((p) => !textOf(p).trim());
-  const tooLong = chosen.some((p) => threadsTextLength(textOf(p).trim()) > THREADS_MAX_TEXT);
+  const tooLong = chosen.some((p) => dailyTextLength(platform, textOf(p).trim()) > max);
   const canSubmit = !!chosen.length && !!plan?.ok && !missing.length && !tooLong && confirmed && !busy;
 
   const toggle = (id: string) => {
@@ -57,7 +60,7 @@ export function DailyThreadsSchedule({ photos, username }: Props) {
         const res = await fetch("/api/generate-caption", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ config: textOnlyConfig(p.config ?? {}) }) });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || "글을 만들지 못했습니다.");
-        const text = fitThreadsText(readCaptionResponse(data).captions[0] ?? "");
+        const text = fitDailyText(platform, readCaptionResponse(data).captions[0] ?? "");
         if (!text) throw new Error("AI가 글을 돌려주지 않았습니다. 직접 적어 주세요.");
         setTexts((cur) => ({ ...cur, [p.id]: text }));
       }
@@ -95,11 +98,11 @@ export function DailyThreadsSchedule({ photos, username }: Props) {
       setBusy("예약 저장 중...");
       setConfirmed(false);
       const items = chosen.map((p, i) => ({ path: paths[i], text: textOf(p).trim(), personaId: p.personaId }));
-      const res = await fetch("/api/platform-posts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "schedule_daily", items, slots: plan.slots }) });
+      const res = await fetch("/api/platform-posts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "schedule_daily", platform, items, slots: plan.slots }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "예약을 저장하지 못했습니다.");
       const first = new Date(plan.slots[0]).toLocaleString("ko-KR");
-      setDone(`${chosen.length}일 예약했습니다 — ${first}부터 매일 ${time}에 하나씩 올라갑니다. 작업 갤러리 활동 기록에서 하나씩 확인·취소할 수 있습니다.`);
+      setDone(`${where}에 ${chosen.length}일 예약했습니다 — ${first}부터 매일 ${time}에 하나씩 올라갑니다. ${platform === "threads" ? "작업 갤러리 활동 기록" : "인스타 게시 칸의 게시 기록"}에서 확인·취소할 수 있습니다.`);
       setPicked([]);
       setTexts({});
     } catch (e) {
@@ -120,6 +123,15 @@ export function DailyThreadsSchedule({ photos, username }: Props) {
   return (
     <div data-daily-schedule className="space-y-2 rounded-xl border border-pink-500/40 bg-pink-500/5 p-3">
       <p className="text-[11px] font-bold text-if-text flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5 text-pink-400" /> 매일 예약 — 고른 순서대로 하루 한 장씩, 사진마다 다른 글</p>
+      <div role="radiogroup" aria-label="매일 예약 플랫폼" className="flex gap-1.5 text-[11px]">
+        {(["threads", "insta"] as const).map((k) => (
+          <button key={k} type="button" role="radio" aria-checked={platform === k} data-daily-platform={k} disabled={!!busy}
+            onClick={() => { setPlatform(k); setTexts({}); setConfirmed(false); }}
+            className={`rounded-lg border px-2.5 py-1 font-semibold ${platform === k ? "border-pink-500 bg-pink-500/15 text-pink-200" : "border-if-border text-if-muted"}`}>
+            {k === "threads" ? "쓰레드" : "인스타 피드"}
+          </button>
+        ))}
+      </div>
       <p className="text-[11px] text-if-muted">같은 글을 매일 반복하지 않습니다. 글은 그 사진을 만들 때 저장된 캡션을 쓰고, 고칠 수 있습니다. ({chosen.length}/{DAILY_MAX_DAYS}일)</p>
       <div className="flex gap-1.5 overflow-x-auto pb-1">
         {photos.map((p) => {
@@ -143,7 +155,7 @@ export function DailyThreadsSchedule({ photos, username }: Props) {
         <ol data-daily-preview className="space-y-1.5">
           {chosen.map((p, i) => {
             const t = textOf(p);
-            const len = threadsTextLength(t.trim());
+            const len = dailyTextLength(platform, t.trim());
             return (
               <li key={p.id} className="flex gap-2 rounded-lg border border-if-border bg-if-surface p-1.5">
                 <img src={p.thumb ?? p.url} alt="" className="h-10 w-10 shrink-0 rounded object-cover" />
@@ -151,7 +163,7 @@ export function DailyThreadsSchedule({ photos, username }: Props) {
                   <p className="text-[10px] text-if-muted">{new Date(plan.slots[i]).toLocaleString("ko-KR", { month: "numeric", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit" })}</p>
                   <textarea value={t} rows={2} disabled={!!busy} aria-label={`${i + 1}일째 글`} onChange={(e) => { setTexts((cur) => ({ ...cur, [p.id]: e.target.value })); setConfirmed(false); }}
                     placeholder="글이 없습니다 — 직접 쓰거나 아래 「AI로 만들기」" className="w-full rounded border border-if-border bg-if-raised px-2 py-1 text-[11px] text-if-text" />
-                  {len > THREADS_MAX_TEXT && <p className="text-[10px] text-red-400">{len}/{THREADS_MAX_TEXT}자 — 줄여 주세요</p>}
+                  {len > max && <p className="text-[10px] text-red-400">{len}/{max}자 — 줄여 주세요</p>}
                 </div>
               </li>
             );
@@ -165,7 +177,7 @@ export function DailyThreadsSchedule({ photos, username }: Props) {
       )}
       <label className="flex items-start gap-1.5 text-[11px] text-if-text">
         <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} disabled={!!busy || !chosen.length} className="mt-0.5" />
-        <span>@{username} 쓰레드에 위 {chosen.length}개가 정한 날짜·시각에 하나씩 공개로 올라가는 것을 확인했어요.</span>
+        <span>{where}에 위 {chosen.length}개가 정한 날짜·시각에 하나씩 공개로 올라가는 것을 확인했어요.</span>
       </label>
       <div className="flex gap-1.5">
         <button type="button" data-daily-submit onClick={() => void submit()} disabled={!canSubmit}
