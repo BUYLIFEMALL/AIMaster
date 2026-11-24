@@ -1,3 +1,5 @@
+> **✅ R1 운영 적용 완료(2026-11-24 16:51 KST, 마이그레이션 버전 20261124075137 `aif_r1_scheduler_default`)** — Master 단독 회차 `msg_3f142cdff6b1`, 적용판 파일 글자 그대로(SHA-256 c943332b…4c68). 사후 확인: state applied·applied_ok true·새 칸 2·표 2·함수 7·인덱스 2·제약 2+2·cascade FK 1·aif_member_scheduler 2행 그대로·기존 행 변경 0. 첫 회차(같은 날)는 확인 창 만료로 0변경·순번 반환. 기록 `supabase/migrations/20261124075137_aif_r1_scheduler_default.sql`. 다음: 0078 → 0077 → D2(다른 담당·별도 순번).
+
 # 운영 DB 적용 준비표 — R1 회원 예약 기본값 · D2 저장 한도 판정 (2026-11-24, SNS 담당 `CC-SNS-01`)
 
 > Master 요청 `msg_99bddc68da48`: 「실행 전 고정 SQL 파일·SHA, 적용/충돌 사전 확인, 각 회차 성공 기준과 중단/복구, 실제 공유 창 10분 가능 시각」.
