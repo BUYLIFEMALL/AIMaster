@@ -255,7 +255,8 @@ function quitAll() {
 ipcMain.handle("action", async (_e, name, value) => {
   if (name === "site") return shell.openExternal(SITE);
   if (name === "engine-page") return shell.openExternal(`${SITE}/engine`);
-  if (name === "image-engine-page") return shell.openExternal(`${IMAGE_SITE}/engine`);
+  // 운영 v1.01부터 있는 연결 시작 화면(/start) — /engine은 아직 다음 버전 후보라, 설치판이 웹보다 먼저 나가도 열리는 주소로
+  if (name === "image-engine-page") return shell.openExternal(`${IMAGE_SITE}/start`);
   if (name === "library") return openLibrary();
   if (name === "logs") return shell.openPath(DATA_DIR);
   if (name === "restart") return restartEngine();

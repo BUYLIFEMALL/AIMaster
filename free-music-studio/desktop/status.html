@@ -58,12 +58,12 @@
   </div>
 
   <!-- 탭 이동은 화면만 바꾼다(엔진·연결·작업은 그대로) -->
-  <div class="tabs" role="tablist">
-    <button role="tab" id="tabMusic" aria-selected="true" data-tab="music">🎵 음악</button>
-    <button role="tab" id="tabImage" aria-selected="false" data-tab="image">🖼️ 이미지</button>
+  <div class="tabs" role="tablist" aria-label="엔진 사용처">
+    <button role="tab" id="tabMusic" aria-selected="true" aria-controls="panelMusic" tabindex="0" data-tab="music">🎵 음악</button>
+    <button role="tab" id="tabImage" aria-selected="false" aria-controls="panelImage" tabindex="-1" data-tab="image">🖼️ 이미지</button>
   </div>
 
-  <div class="panel" id="panelMusic" role="tabpanel">
+  <div class="panel" id="panelMusic" role="tabpanel" aria-labelledby="tabMusic">
     <div class="card">
       <div class="row"><b>음악 엔진</b><span class="badge wait" id="musicBadge">켜는 중</span></div>
       <div class="stage" id="stage">엔진을 켜고 있습니다…</div>
@@ -75,7 +75,7 @@
     </div>
   </div>
 
-  <div class="panel" id="panelImage" role="tabpanel" hidden>
+  <div class="panel" id="panelImage" role="tabpanel" aria-labelledby="tabImage" hidden>
     <div class="card">
       <div class="row"><b>내 PC 그림</b><span class="badge wait" id="imageBadge">켜는 중</span></div>
       <div class="stage" id="imageStage">엔진을 켜고 있습니다…</div>
@@ -106,15 +106,26 @@
   document.querySelectorAll("button[data-a]").forEach((b) => b.addEventListener("click", () => window.engine.action(b.dataset.a)));
   $("dl").addEventListener("click", () => window.engine.action("download"));
   $("auto").addEventListener("change", (e) => window.engine.action("autostart", e.target.checked));
-  document.querySelectorAll("button[data-tab]").forEach((b) =>
-    b.addEventListener("click", () => {
-      const music = b.dataset.tab === "music";
-      $("tabMusic").setAttribute("aria-selected", String(music));
-      $("tabImage").setAttribute("aria-selected", String(!music));
-      $("panelMusic").hidden = !music;
-      $("panelImage").hidden = music;
-    })
-  );
+  // 탭 — 화면만 바꾼다(엔진 action 호출 없음). 활성 탭만 Tab 키로 들어가고(tabindex 0), 좌우 화살표·Home·End로 옮긴다.
+  const tabs = [...document.querySelectorAll("button[role=tab]")];
+  function selectTab(tab, focus) {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      $(t.getAttribute("aria-controls")).hidden = !on;
+    }
+    if (focus) tab.focus();
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => selectTab(t, false));
+    t.addEventListener("keydown", (e) => {
+      const next = e.key === "ArrowRight" ? tabs[(i + 1) % tabs.length] : e.key === "ArrowLeft" ? tabs[(i - 1 + tabs.length) % tabs.length] : e.key === "Home" ? tabs[0] : e.key === "End" ? tabs[tabs.length - 1] : null;
+      if (!next) return;
+      e.preventDefault();
+      selectTab(next, true);
+    });
+  });
   const setBadge = (el, text, kind) => { el.textContent = text; el.className = "badge " + kind; };
   window.engine.onState((s) => {
     $("ver").textContent = `엔진 ${s.version}`;
