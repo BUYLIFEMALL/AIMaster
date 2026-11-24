@@ -959,3 +959,4 @@ AIF-ORPHAN-TEMP-DESIGN-RACE / CC-SNS-01: Master msg_092da9e8bd5c. ai-influencer-
 FMS-ENGINE-TAB-ORDER / CC-MUSIC-01: 주인님 지시(ECOM msg_e55b4c718bab 「두 버튼 탭 이미지 | 음악 순서 바꿔」). free-music-studio/desktop/status.html 탭 버튼 순서만(기본 선택은 음악 유지) + 0.8.8 재빌드 후보(기존 2af843dc 빌드 보존, 채택은 Master). 공개·배포 0.
 AIF-ORPHAN-TEMP-DESIGN-RACE 해제 / CC-SNS-01: 6d76309fa.
 AIF-ORPHAN-TEMP-DESIGN-SERIAL / CC-SNS-01: Master msg_2ac733b8fbe2. ai-influencer-studio/docs/DESIGN_20261125_ORPHAN_TEMP_PHOTOS.md 4-2절 추가만.
+FMS-ENGINE-TAB-ORDER / CC-MUSIC-01 해제: 71df25040(재빌드 없음, 다음 설치 후보 — Master msg_25b96aab939f).
