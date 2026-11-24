@@ -2,6 +2,9 @@
 // 입력 검사는 ai-image-studio/lib/prompts/customStylePrompts.ts와 같은 규칙이다 — 두 프로그램이 같은 표(ais_user_style_prompts)에 쓰므로
 // 한쪽에서 저장한 행을 다른 쪽이 그대로 읽을 수 있어야 한다.
 import { isStyleId } from "./styles.ts";
+import { PROMPT_LIMIT } from "../engine.ts";
+import { PRESETS } from "../studio/presets.ts";
+import { ART_STYLES } from "../studio/artStyles.ts";
 
 export type PresetPrompt = { id: string; style_id: string; label: string; prompt: string; display_order: number };
 export type CustomPrompt = PresetPrompt & { source_prompt_id: string | null; created_at: string; updated_at: string; expires_at: string };
@@ -28,9 +31,12 @@ export function validateCustomPrompt(body: unknown):
 }
 
 // ── 내 PC 엔진에 맞게 다듬기 ──
-// 엔진(free-music-studio/engine/src/imageArt.mjs cleanArtPrompt)은 영문 ASCII만 읽고 900자에서 자른다.
-// 웹에서 먼저 같은 규칙으로 다듬어, 잘리거나 지워지는 글자를 회원이 미리 알 수 있게 한다.
-export const ENGINE_PROMPT_LIMIT = 900;
+// 엔진(free-music-studio/engine/src/imageArt.mjs cleanArtPrompt)은 영문 ASCII만 읽고 900자(PROMPT_LIMIT)까지 받는다.
+// 이미지 생성 칸의 한 줄은 용도 틀(preset.frame)·화풍 문구·「Korean people」로 감싸져 엔진에 가므로(src/lib/studio/presets.ts buildPrompt),
+// 한 줄에 넣을 수 있는 길이는 900자에서 가장 긴 틀·화풍 문구를 뺀 값이다. 틀이 바뀌면 이 값도 저절로 바뀐다.
+const FRAME_MAX = Math.max(...PRESETS.map((p) => p.frame.length - "{subject}".length));
+const STYLE_MAX = Math.max(...ART_STYLES.map((a) => a.en.length));
+export const ENGINE_PROMPT_LIMIT = PROMPT_LIMIT - FRAME_MAX - STYLE_MAX - ", ".length - ", Korean people".length;
 const COPIES_MARK = /\s+[x×*]\s*(\d+)\s*$/i; // 이미지 생성 칸의 줄 끝 장수 표시(src/lib/studio/batch.ts)와 같은 모양
 
 export type EngineFit = { text: string; removedNonAscii: boolean; truncated: boolean; tooShort: boolean };

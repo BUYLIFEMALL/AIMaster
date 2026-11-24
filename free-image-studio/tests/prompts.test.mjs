@@ -176,3 +176,12 @@ test("화면·경로 연결: 메뉴, 권한 확인, 캐시 끔, 회원 번호", 
   const board = await read("components/studio/PromptBoard.tsx");
   assert.ok(board.includes("appendToCompose(window.localStorage, memberId, p.prompt)") && board.includes('router.push("/create")'));
 });
+
+test("한 줄 상한: 가장 긴 프롬프트를 어떤 용도 틀·화풍으로 감싸도 엔진 900자 안", async () => {
+  const { PRESETS, buildPrompt } = await import("../src/lib/studio/presets.ts");
+  const { ART_STYLES } = await import("../src/lib/studio/artStyles.ts");
+  const { PROMPT_LIMIT } = await import("../src/lib/engine.ts");
+  const line = fitForEngine(Array.from({ length: 400 }, () => "portrait").join(" ")).text;
+  assert.ok(line.length <= ENGINE_PROMPT_LIMIT && line.length > ENGINE_PROMPT_LIMIT - 12);
+  for (const p of PRESETS) for (const st of [undefined, ...ART_STYLES.map((a) => a.id)]) assert.ok(buildPrompt(p, line, st).length <= PROMPT_LIMIT, `${p.id}/${st}`);
+});

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PROMPT_STYLES, findStyle } from "@/lib/prompts/styles";
-import { appendToCompose, fitForEngine, type CustomPrompt, type PresetPrompt } from "@/lib/prompts/board";
+import { ENGINE_PROMPT_LIMIT, appendToCompose, fitForEngine, type CustomPrompt, type PresetPrompt } from "@/lib/prompts/board";
 import { deleteCustomPrompt, loadPromptBoard, saveCustomPrompt, type BoardData } from "@/lib/prompts/client";
 
 // 화풍 프롬프트 게시판 — AI 이미지 스튜디오 「화풍 프롬프트 게시판」과 같은 공용 표를 쓴다.
@@ -190,8 +190,8 @@ export function PromptBoard({ memberId }: { memberId: string }) {
           </label>
           {fit && (fit.removedNonAscii || fit.truncated) && (
             <p className="text-xs text-[var(--warn)]">
-              ⚠️ 내 PC 엔진은 영문만 읽고 900자까지 씁니다.{fit.removedNonAscii ? " 영문이 아닌 글자는 넣을 때 빠집니다." : ""}
-              {fit.truncated ? " 900자를 넘는 뒷부분은 잘립니다." : ""}
+              ⚠️ 이미지 생성 칸 한 줄에는 영문 {ENGINE_PROMPT_LIMIT}자까지 들어갑니다(용도 틀·화풍 문구를 붙여 엔진의 900자 안에 맞춤).{fit.removedNonAscii ? " 영문이 아닌 글자는 넣을 때 빠집니다." : ""}
+              {fit.truncated ? ` ${ENGINE_PROMPT_LIMIT}자를 넘는 뒷부분은 잘립니다.` : ""}
             </p>
           )}
           <div className="flex flex-wrap gap-2">
@@ -229,7 +229,7 @@ export function PromptBoard({ memberId }: { memberId: string }) {
                   {mine && <span className="shrink-0 text-[11px] text-[var(--muted)]">~{mine.expires_at.slice(0, 10)}까지</span>}
                 </div>
                 <p className="line-clamp-5 font-mono text-xs leading-5 text-[var(--muted)]">{p.prompt}</p>
-                {(f.removedNonAscii || f.truncated) && <p className="text-[11px] text-[var(--warn)]">⚠️ 넣을 때 {[f.truncated && "900자 뒤가 잘립니다", f.removedNonAscii && "영문이 아닌 글자가 빠집니다"].filter(Boolean).join(" · ")}.</p>}
+                {(f.removedNonAscii || f.truncated) && <p className="text-[11px] text-[var(--warn)]">⚠️ 넣을 때 {[f.truncated && `${ENGINE_PROMPT_LIMIT}자 뒤가 잘립니다`, f.removedNonAscii && "영문이 아닌 글자가 빠집니다"].filter(Boolean).join(" · ")}.</p>}
                 <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
                   <button type="button" onClick={() => putInCreate(p)} className="rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-bold text-black">
                     🎨 이미지 생성에 넣기
