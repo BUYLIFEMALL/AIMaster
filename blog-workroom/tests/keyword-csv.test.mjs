@@ -30,6 +30,26 @@ test("neutralizes spreadsheet formulas", () => {
   }
 });
 
+// 2026-11-24 BLOG-WORKROOM-CSV-GUARD(Master msg_a98419c0c2d0): 앞쪽 공백·탭·줄바꿈 뒤 수식, 탭·줄바꿈으로 시작하는 칸도 글자로 고정.
+const body = (keyword) => keywordCsv([row({ keyword })]).slice(1).split("\r\n").slice(1).join("\r\n");
+
+test("formula after leading whitespace and cells starting with tab or line break are neutralized", () => {
+  assert.ok(body(" =SUM(A1)").startsWith("' =SUM(A1),"), body(" =SUM(A1)"));
+  assert.ok(body("  +1").startsWith("'  +1,"));
+  assert.ok(body("\t=1").startsWith("'\t=1,"));
+  assert.ok(body("\t평문").startsWith("'\t평문,"));
+  assert.ok(body("\n@x").startsWith(`"'\n@x",`));
+  assert.ok(body("\r\n-2").startsWith(`"'\r\n-2",`));
+});
+
+test("plain text, leading-space plain text and numbers are unchanged", () => {
+  assert.ok(body("캠핑 의자").startsWith("캠핑 의자,"));
+  assert.ok(body(" 캠핑 의자").startsWith(" 캠핑 의자,"));
+  assert.ok(body("A=B").startsWith("A=B,"));
+  const line = keywordCsv([row({ ratio: -0.5 })]).slice(1).split("\r\n")[1];
+  assert.equal(line.split(",")[6], "-0.5");
+});
+
 test("empty values stay blank and an empty list still has the header", () => {
   const line = keywordCsv([row({ docs: null, ratio: null, compIdx: null })]).slice(1).split("\r\n")[1];
   assert.equal(line, "캠핑 의자,골드,10000,1200,8800,,,,탐색,2026-11-20,");

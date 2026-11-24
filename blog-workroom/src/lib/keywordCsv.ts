@@ -8,7 +8,8 @@ const HEADER = ["키워드", "등급", "월간 검색수", "PC", "모바일", "�
 function cell(v: string | number | null | undefined): string {
   if (v === null || v === undefined) return "";
   let s = typeof v === "number" ? String(v) : v;
-  if (typeof v === "string" && /^[=+\-@]/.test(s)) s = `'${s}`;
+  // 수식 문자로 시작하거나, 공백·탭·줄바꿈 뒤에 수식 문자가 오거나, 탭·줄바꿈으로 시작하는 글자 칸은 '를 붙여 글자로 고정(2026-11-24 CSV-GUARD)
+  if (typeof v === "string" && (/^\s*[=+\-@]/.test(s) || /^[\t\r\n]/.test(s))) s = `'${s}`;
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
