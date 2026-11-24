@@ -5,6 +5,11 @@
 - 다음: Admin PC 테스터 실물 설치(트레이 0.8.6·free-image-studio 연결·그림 1장·음악 사이트 연결 유지), ECOM 2단계는 Master 판단 뒤.
 - 링크: https://free-music-studio.buylife.xyz
 
+## 2026-11-24 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp — free-image-studio v1.02 배포
+- 주인님 「무료 이미지 배포 진행해」 빌드 1회 `free-image-studio-oncpoiz3t` Ready, DB v1.02(`b429226bc`). 함께: 엔진 받기 직행 `e02a050c9`, 화풍 9종 `dfc3dfff5`, 내 PC 엔진 메뉴 `b3fa2bd97`, 내 그림 카드 그리드 `dac1dd44f`, 공용 엔진 이름 `aa8cb546d`, 디자인 로그인 `b0419e3a9`(Master는 맥미니 검수 뒤 포함 판단 예정이었으나 주인님 직접 지시로 함께 나감 — Master께 알림).
+- 운영 확인: `/login` v1.02·새 로그인 디자인·위젯·오류 없음(ego 앞 창), 그 밖 화면 로그인 307, `/api/engine-latest` 200. 엔진을 부르는 화면은 「로컬 네트워크 접근」 권한 창 때문에 ego로 열지 않음(실물은 Admin PC 시험).
+- 남은 일: 엔진 0.8.7 설치판(음악 담당) 뒤 PC 검사·모델 지우기·폴더 옮기기 화면 연결, Admin PC 실물 시험, 썸네일.
+
 ## 2026-11-24 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp — esm-register v1.03 배포
 - 주인님 「진행해」 빌드 1회 `esm-register-6ocmkcq5h` Ready, DB v1.03·`extension_version` v1.03(`87762fe41`, manifest 1.3.0은 `scripts/build-extension-archive.mjs`로 동기화). 함께: Next 16.4.6 `f5bc0fef9`, 0번 고지 경로 `f8b31fde9`. tsc 0·시험 18/18.
 - 운영 확인: `check-extension-release esm-register` OK, `robots.txt`·`ai.txt` 200, ego 앞 창 v1.03·위젯·오류 없음. 확장 내용 변화는 없음(버전만) — 회원은 다시 받지 않아도 동작 같음.
