@@ -822,3 +822,4 @@ IMG-20261124-ENGINE-PRC-F1 / CC-ECOM-01: Master msg_6501ac474239 후속. free-mu
 IMG-20261124-ENGINE-PRC-F1 / CC-ECOM-01 해제: f139839ba(gateway·security·scopedImage.test 세 파일). 범위 시험 27/27. 버전·설치판·배포·push 없음.
 ENGINE-NAME-WEB-COPY / CC-ECOM-01: Master msg_c6256b8c6417. free-music-studio/src/app/(dashboard)/engine/page.tsx, free-image-studio/src/components/studio/EngineScreen.tsx 두 파일 문구만(공용 엔진 표시명·이전 이름 병기). 기능·링크·버전·설치판·빌드·배포·push 없음. 2026-11-24 착수(기준 f34355e20, 두 파일 status 0).
 ENGINE-NAME-WEB-COPY / CC-ECOM-01 해제: aa8cb546d(두 파일 한 줄씩). tsc 0 두 곳, 시험 free-image 158·free-music 143 통과. 미배포.
+IMG-WEB-PRC-CONNECT / CC-ECOM-01: 주인님 남은 일 2번(0.8.7 대비 미리). free-image-studio/src/lib/engine.ts(엔진 호출 4개), src/components/studio/EngineScreen.tsx(PC 검사·모델 지우기·폴더 옮기기 칸, features image-manage 있을 때만), tests/engineScreen.test.mjs·tests/mockEngine.mjs만. Sidebar·globals·login(디자인 7b07d3bf0) 비접촉. 빌드·배포·push 없음. 2026-11-24 착수.
