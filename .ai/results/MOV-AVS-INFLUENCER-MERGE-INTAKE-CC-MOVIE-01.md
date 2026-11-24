@@ -28,3 +28,9 @@
 4. 실패 처리: 본인 것이 아니거나 지워졌거나 받기 실패 → 「영상을 가져오지 못했습니다. 인플루언서 화면에서 MP4를 내려받아 『영상 넣기』로 넣어 주세요」 안내 + 기존 파일 고르기 유지. 지금의 「MP4 내려받기 + 새 탭」 흐름은 대체용으로 남김.
 
 미검증: 운영 DB 트리거 실제 유무, 저장소 교차 출처 허용(`aif-assets`), 실화면. 비용 0.
+
+## 구현 (2026-11-24, 주인님 채팅 승인 「추천대로 진행해」)
+
+- 영상 담당 몫 완료(미배포 대기): `ai-video-studio/app/api/library/asset/route.ts`(새) + `components/edit/EditStudio.tsx` `?asset=` 처리. 커밋 `76082cf10`. 시험 113·tsc 통과. 빌드·배포·DB·비용 0.
+- SNS 담당께 트리거(`aif_assets`→`member_assets`, DB 승인 필요)와 버튼 교체 요청: `ai-influencer-studio/docs/IMPROVEMENTS.md` 맨 위.
+- 남은 확인: 트리거 적용 뒤 영상 스튜디오 배포(v1.36 묶음) → 시험 계정 실화면, `aif-assets` 교차 출처.
