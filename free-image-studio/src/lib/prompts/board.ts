@@ -55,7 +55,12 @@ export function fitForEngine(raw: string): EngineFit {
   let text = plain.normalize("NFKD").replace(/[^\x20-\x7e]/g, "").replace(/\s+/g, " ").trim();
   let truncated = false;
   if (text.length > ENGINE_PROMPT_LIMIT) {
-    text = text.slice(0, ENGINE_PROMPT_LIMIT).replace(/[,;\s][^,;]*$/, "").trim();
+    // 뒤쪽 1/4 안에 쉼표·세미콜론이 있으면 거기서, 없으면 마지막 띄어쓰기에서 자른다(단어 중간에서 끊지 않는다).
+    // 엔진 cleanArtPrompt의 정규식(/[,;\s][^,;]*$/)은 쉼표가 없는 글이면 첫 띄어쓰기 뒤를 모두 지우므로 쓰지 않는다.
+    const head = text.slice(0, ENGINE_PROMPT_LIMIT);
+    const comma = Math.max(head.lastIndexOf(","), head.lastIndexOf(";"));
+    const cut = comma >= ENGINE_PROMPT_LIMIT * 0.75 ? comma : head.lastIndexOf(" ");
+    text = (cut > 0 ? head.slice(0, cut) : head).replace(/[,;\s]+$/, "").trim();
     truncated = true;
   }
   // 끝이 「x 3」처럼 보이면 장수 표시로 읽히므로 마침표를 붙인다
