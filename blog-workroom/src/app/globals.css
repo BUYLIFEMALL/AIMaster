@@ -770,3 +770,13 @@ tr:hover td { background: #f8fafc; }
   margin: 0;
   line-height: 1.4;
 }
+
+/* 2026-11-24 IMP-03: 단계 화면 위 「이전 · n/8 · 다음」 막대 */
+.step-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 14px; }
+.step-bar-now { color: var(--foreground); }
+.step-bar-now b { color: var(--brand); margin-right: 4px; }
+@media (max-width: 767px) {
+  .step-bar { flex-wrap: wrap; font-size: 13px; }
+  .step-bar-now { order: -1; width: 100%; text-align: center; }
+  .step-bar .link-button { min-height: 32px; display: inline-flex; align-items: center; }
+}

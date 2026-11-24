@@ -2,18 +2,10 @@
 import { useState } from "react";
 import { BookOpen, KeyRound, LogOut, Menu, NotebookPen, X } from "lucide-react";
 import { APP_NAME, APP_VERSION, MAIN_SITE } from "@/lib/version";
+import { STEPS } from "@/lib/steps";
 
-// 작업 흐름 순서(내 블로그 → 키워드 발견 → 자료 → 작성 → 검수 → 이미지)
-export const STEPS = [
-  { href: "/style", name: "내 블로그 스타일", detail: "문체·주제 분석 · 승인" },
-  { href: "/keywords", name: "키워드 탐색", detail: "검색량 · 문서수 · 보관함" },
-  { href: "/trends", name: "트렌드 관측", detail: "최신 자료 · 급상승 검색어" },
-  { href: "/benchmark", name: "블로그 벤치마킹", detail: "같은 주제 블로그 분석" },
-  { href: "/research", name: "글 작성 준비", detail: "상위 글 자료 · 승인" },
-  { href: "/write", name: "글 작성", detail: "내 문체로 구간별 초안" },
-  { href: "/review", name: "최종 검수", detail: "점검 · 수정 · 최종본" },
-  { href: "/images", name: "이미지 제작", detail: "대표 1장 + 본문 이미지" },
-];
+// 작업 흐름 순서는 src/lib/steps.ts 한 곳에서 관리(화면 위 단계 막대와 공유, 2026-11-24 IMP-03)
+export { STEPS };
 
 export function Sidebar({ userEmail, currentPath }: { userEmail?: string; currentPath: string }) {
   const [open, setOpen] = useState(false), [error, setError] = useState("");
