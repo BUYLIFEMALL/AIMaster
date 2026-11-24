@@ -40,7 +40,7 @@ import { generatedDraftImages, type DraftImage } from "@/lib/draftImages";
 import BlogSmartEditorModal from "@/components/BlogSmartEditorModal";
 import NaverPublishSettings from "@/components/NaverPublishSettings";
 import { bodyImageAt } from "@/lib/draftImages";
-import { publishedBadge } from "@/lib/reservedBadge";
+import { nextBadgeChange, publishedBadge } from "@/lib/reservedBadge";
 import { PostSaveClient, mergeSavedPosts } from "@/lib/postSaveClient";
 import { buildScheduleSlots, SCHEDULE_INTERVAL_OPTIONS } from "@/lib/scheduleSlots";
 import PostReviewGate from "@/components/PostReviewGate";
@@ -79,6 +79,15 @@ export default function QueuePage() {
   const listEpoch=useRef(0);
   const savers=useRef(new Map<string,PostSaveClient>());
   const [posts, setPosts] = useState<SavedPostItem[]>([]);
+  const [badgeTick, setBadgeTick] = useState(0);
+  // 예약 배지 다시 그리기(2026-11-24 Master msg_837cd011c019): 보관함을 연 채 예약 시각이 지나면 「예약 완료」를 「발행완료」로 바꾼다.
+  // 서버 호출 없이 가장 가까운 예약 시각에 화면만 다시 그린다. setTimeout 최대치(약 24.8일)를 넘으면 그때 다시 계산한다.
+  useEffect(() => {
+    const wait = nextBadgeChange(posts, Date.now());
+    if (wait === null) return;
+    const timer = setTimeout(() => setBadgeTick((n) => n + 1), Math.min(wait + 500, 2_000_000_000));
+    return () => clearTimeout(timer);
+  }, [posts, badgeTick]);
   const [selectedPost, setSelectedPost] = useState<SavedPostItem | null>(null);
   const [viewingDetailPost, setViewingDetailPost] = useState<SavedPostItem | null>(null);
   const [publishingBlocked, setPublishingBlocked] = useState(false);

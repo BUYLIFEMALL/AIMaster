@@ -20,3 +20,15 @@ export function publishedBadge(post: BadgePost, now: number): PublishedBadge | n
   }
   return { kind: "published", label: "발행완료" };
 }
+
+/** 지금 「예약 완료」로 보이는 글 중 가장 먼저 예약 시각이 오는 글까지 남은 시간(ms). 바뀔 글이 없으면 null.
+ *  보관함은 이 시간 뒤 화면만 다시 그린다(서버 호출 없음, 2026-11-24 Master msg_837cd011c019). */
+export function nextBadgeChange(posts: BadgePost[], now: number): number | null {
+  let soonest: number | null = null;
+  for (const post of posts) {
+    if (publishedBadge(post, now)?.kind !== "reserved") continue;
+    const wait = Date.parse(post.scheduled_at as string) - now;
+    if (soonest === null || wait < soonest) soonest = wait;
+  }
+  return soonest;
+}
