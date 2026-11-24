@@ -5,6 +5,12 @@
 - 다음: Admin PC 테스터 실물 설치(트레이 0.8.6·free-image-studio 연결·그림 1장·음악 사이트 연결 유지), ECOM 2단계는 Master 판단 뒤.
 - 링크: https://free-music-studio.buylife.xyz
 
+## 2026-11-24 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp — free-image-studio v1.01 첫 배포
+- 한 일: 주인님 표 2단계 「진행해」. 운영 DB 등록(`programs` 1행·`pricing_plans` 3행, SQL `7b512d122`, Master께 쓰기 시작·종료 알림), Vercel 프로젝트 생성·도메인 `free-image-studio.buylife.xyz`·환경변수, 빌드 → `free-image-studio-o6qb5e3bm` Ready.
+- 사고: 환경변수를 `free-music-studio`에서 `vercel env pull`로 옮겼더니 민감 값이라 자리표시만 들어가 첫 빌드 500(`Invalid supabaseUrl`). 공개 값 3개는 직접, 서버 키는 주인님 지시로 로컬 `coupang-ops`·`emotion-writer` 설정의 같은 값을 값 비노출로 옮김 → 재빌드로 해결. 교훈 `docs/ERROR_LESSONS.md` 2026-11-24.
+- 운영 확인: 화면들 로그인 307, `/login` 200·저장공간 위젯, 메인 상세 200. ego `/start`가 로컬 엔진에 접근하려다 브라우저 「로컬 네트워크 접근」 권한 창 → 실제 엔진 연결은 미확인.
+- 남은 일: 썸네일(이미지 생성 비용 승인 필요), Admin PC 실물 시험(`free-image-studio/docs/REQUEST_20261124_ADMIN_PC_REALTEST.md`, Master 배정), 한글 변환 실호출 1~2회(실행 직전 승인).
+
 ## 2026-11-24 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp — coupang-ops v1.20 배포
 - 한 일: 주인님 「쿠팡 배포해」 → 빌드 1회 `coupang-jte1zf5pj` Ready, DB v1.20(`a1263fa5c`). 함께 나감: `alertStatus` 본인만 읽기 `2730a1749`, 쿠폰 결과 문구 `b1dc51f5f`, 할인 기준가 안내 `727ac8704`, Next 16.4.6 `f5bc0fef9`, 0번 고지 경로 `f8b31fde9`, 공통 3종 `af6a123c9`.
 - 운영 확인: `robots.txt`·`ai.txt` 200 text/plain, `/login` 200·저장공간 위젯 있음. ego(권한 없는 회원 계정)로 `/home`·`/alerts`·`/coupons` → 메인 「프리미엄 프로그램」 안내(v1.20 표시, 오류 없음). 프로그램 안쪽 화면·쿠폰 결과 문구 실화면은 미확인(권한 계정 필요). 쿠팡 쓰기 0회.
