@@ -53,3 +53,14 @@ test("화면: noopener 없이 열고, 준비 신호 뒤 정확한 출처로 1회
   assert.match(ui, /IMPORT_WAIT_MS/);
   assert.match(ui, /navigator\.clipboard\.writeText\(blogClipboardText\(texts\)\)/);
 });
+
+test("순서(맥미니 검수 2026-11-24): 받는 창을 연 뒤 준비 신호 듣기를 먼저 시작하고, 대비용 클립보드 복사는 그 뒤에 한다", () => {
+  const ui = read("src/components/PlatformTexts.tsx");
+  const fn = ui.slice(ui.indexOf("async function sendBlog"), ui.indexOf("async function sendBlog") + 4000);
+  const listen = fn.indexOf('window.addEventListener("message", onMessage)');
+  const lateCopy = fn.indexOf("paste = pasteOf(await copyText())");
+  assert.ok(listen > 0 && lateCopy > listen, "듣기 등록이 복사 기다림보다 앞이어야 합니다");
+  // 정상 경로(창 열림·글 규칙 통과)에서 듣기 등록 전에 복사를 기다리지 않는다
+  const beforeListen = fn.slice(fn.indexOf('setMessage(`${name} 받는 화면을 열었습니다'), listen);
+  assert.doesNotMatch(beforeListen, /await copyText\(\)/);
+});

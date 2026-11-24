@@ -53,10 +53,13 @@ export function PlatformTexts({ source, texts, onTexts, photoId, personaId }: Pr
     const target = importTarget(url);
     // 새 창은 클릭 직후 바로 연다(복사를 기다리면 팝업 차단에 걸릴 수 있음). 글이 규칙에 맞지 않으면 예전처럼 홈을 열고 복사만
     const win = window.open(payload.ok ? target.url : url, "_blank");
-    const copied = await navigator.clipboard.writeText(blogClipboardText(texts)).then(() => true, () => false);
-    const paste = copied ? "복사해 둔 글을 붙여 넣어 주세요." : "블로그 제목·본문을 위에서 직접 복사해 주세요.";
-    if (!payload.ok) return setMessage(`${payload.error} 그래서 ${name}을(를) 열기만 했습니다. ${paste}`);
-    if (!win) return setMessage(`새 창이 막혀 ${name}을(를) 열지 못했습니다. 브라우저의 팝업 허용 뒤 다시 누르거나, ${paste}`);
+    const copyText = () => navigator.clipboard.writeText(blogClipboardText(texts)).then(() => true, () => false);
+    const pasteOf = (copied: boolean) => (copied ? "복사해 둔 글을 붙여 넣어 주세요." : "블로그 제목·본문을 위에서 직접 복사해 주세요.");
+    if (!payload.ok) return setMessage(`${payload.error} 그래서 ${name}을(를) 열기만 했습니다. ${pasteOf(await copyText())}`);
+    if (!win) return setMessage(`새 창이 막혀 ${name}을(를) 열지 못했습니다. 브라우저의 팝업 허용 뒤 다시 누르거나, ${pasteOf(await copyText())}`);
+    // 2026-11-24 맥미니 검수(msg_17cb063e968c): 준비 신호를 듣는 일을 클립보드 복사보다 먼저 시작한다.
+    // 예전에는 복사(권한 확인 창이 뜨면 오래 걸림)를 기다린 뒤에야 듣기 시작해 그 사이 온 준비 신호를 놓쳤다.
+    let paste = pasteOf(false);
     setMessage(`${name} 받는 화면을 열었습니다. 준비되면 글을 보냅니다...`);
     let sent = false;
     const onMessage = (event: MessageEvent) => {
@@ -78,6 +81,8 @@ export function PlatformTexts({ source, texts, onTexts, photoId, personaId }: Pr
     }
     stopWaiting.current = stop;
     window.addEventListener("message", onMessage);
+    // 대비용 복사는 듣기를 시작한 뒤에(결과는 30초 안내 문구에만 쓴다)
+    paste = pasteOf(await copyText());
   }
 
   return (
