@@ -235,8 +235,15 @@ export const handlers: Record<string, Handler> = {
     if (!DOMAIN_RE.test(d)) throw new ApiError('Domains can only contain lowercase letters, numbers and hyphens.');
     const row = db.prepare(`SELECT id FROM records WHERE tbl = 'space' AND json_extract(data, '$.domain') = ?`).get(d) as { id: string } | undefined;
     if (row && row.id !== space.id) throw new ApiError('This domain is already taken.');
-    if (d !== space.domain) audit('workspace_domain_changed', { spaceId: space.id, actorId: uid, targetId: space.id, ip: ctx.ip, data: { oldValue: space.domain, newValue: d } });
-    return { recordMap: commit(uid, [{ table: 'space', record: { ...space, domain: d } }]) };
+    // WS-SPACE-SETTINGS-LOCK: 소유자 확인은 잠근 최신 space로 다시, 도메인 한 칸만 바꿔 동시에 바뀐 권한·설정을 덮지 않음, 감사는 거래 뒤
+    let oldDomain: string | undefined;
+    const recordMap = updateSpace(uid, space.id, (s) => {
+      if (roleOf(s, uid) !== 'owner') throw new ApiError('Only workspace owners can change the domain', 403);
+      oldDomain = s.domain;
+      return { domain: d };
+    });
+    if (d !== oldDomain) audit('workspace_domain_changed', { spaceId: space.id, actorId: uid, targetId: space.id, ip: ctx.ip, data: { oldValue: oldDomain, newValue: d } });
+    return { recordMap };
   },
   leaveSpace(ctx, { spaceId }) {
     const uid = requireUser(ctx);
@@ -310,16 +317,27 @@ export const handlers: Record<string, Handler> = {
     const space = spaceOrThrow(spaceId);
     requireAdmin(space, uid);
     const code = randomBytes(15).toString('base64url');
+    // WS-SPACE-SETTINGS-LOCK: 관리자 확인은 잠근 최신 space로, 코드 한 칸만 바꿈
+    const recordMap = updateSpace(uid, space.id, (s) => {
+      requireAdmin(s, uid);
+      return { invite_link_code: code };
+    });
     audit('invite_link_reset', { spaceId: space.id, actorId: uid, targetId: space.id, ip: ctx.ip });
-    return { code, recordMap: commit(uid, [{ table: 'space', record: { ...space, invite_link_code: code } }]) };
+    return { code, recordMap };
   },
   setInviteLinkEnabled(ctx, { spaceId, enabled }) {
     const uid = requireUser(ctx);
     const space = spaceOrThrow(spaceId);
     requireAdmin(space, uid);
-    const settings = { ...(space.settings ?? {}), invite_link_enabled: !!enabled };
-    if ((space.settings as any)?.invite_link_enabled !== false !== !!enabled) audit('invite_link_toggled', { spaceId: space.id, actorId: uid, targetId: space.id, ip: ctx.ip, data: { enabled: !!enabled } });
-    return { recordMap: commit(uid, [{ table: 'space', record: { ...space, settings, invite_link_code: space.invite_link_code || randomBytes(15).toString('base64url') } }]) };
+    // WS-SPACE-SETTINGS-LOCK: 잠근 최신 설정에 한 칸만 바꿈(동시에 바뀐 다른 설정 보존), 감사는 거래 뒤
+    let changed = false;
+    const recordMap = updateSpace(uid, space.id, (s) => {
+      requireAdmin(s, uid);
+      changed = (s.settings as any)?.invite_link_enabled !== false !== !!enabled;
+      return { settings: { ...(s.settings ?? {}), invite_link_enabled: !!enabled }, invite_link_code: s.invite_link_code || randomBytes(15).toString('base64url') };
+    });
+    if (changed) audit('invite_link_toggled', { spaceId: space.id, actorId: uid, targetId: space.id, ip: ctx.ip, data: { enabled: !!enabled } });
+    return { recordMap };
   },
   joinSpaceByInviteLink(ctx, { code }) {
     const uid = requireUser(ctx);
@@ -366,25 +384,33 @@ export const handlers: Record<string, Handler> = {
     const space = spaceOrThrow(spaceId);
     requireAdmin(space, uid);
     const ids = [...new Set((Array.isArray(teamIds) ? teamIds : []).map(String))];
-    const teams = ids.map((id) => getRecord<TeamRecord>('team', id)).filter((tm): tm is TeamRecord => !!tm && tm.space_id === space.id && tm.alive !== false && !tm.archived_by);
-    if (!teams.length) throw new ApiError('Select at least one default team');
-    const before = new Set(space.default_team_ids ?? []);
-    const members = (space.permissions ?? []).filter((p) => p.type === 'user_permission' && p.user_id && p.role !== 'none').map((p) => p.user_id!);
-    const items: { table: Table; record: BaseRecord }[] = [{ table: 'space', record: { ...space, default_team_ids: teams.map((tm) => tm.id) } }];
-    const views = new Map<string, SpaceViewRecord>();
-    const now = Date.now();
-    for (const team of teams) {
-      if (before.has(team.id)) continue;
-      const have = new Set((team.membership ?? []).map((m) => m.user_id));
-      const membership = [...(team.membership ?? []), ...members.filter((m) => !have.has(m)).map((m) => ({ user_id: m, role: 'member' as const, added_time: now }))];
-      items.push({ table: 'team', record: { ...team, membership, settings: { ...(team.settings ?? {}), type: 'open' } } });
-      for (const m of members) {
-        const sv = views.get(m) ?? spaceViewOf(m, space.id);
-        if (sv && !(sv.joined_teams ?? []).includes(team.id)) views.set(m, { ...sv, joined_teams: [...(sv.joined_teams ?? []), team.id] });
+    // WS-SPACE-SETTINGS-LOCK: 한 거래에서 space를 먼저 잠그고(회원 내보내기·삭제와 같은 순서) 관리자·회원 목록을 최신 값으로 → 대상 팀·회원 사이드바를
+    // 잠근 뒤 최신 값에 덧붙임. 옛 값 통째 저장으로 동시에 바뀐 권한·팀 멤버·사이드바를 덮거나 그사이 나간 회원을 팀에 넣지 않는다.
+    return tx(() => {
+      const s = lockSpace(space.id);
+      requireAdmin(s, uid);
+      const members = (s.permissions ?? []).filter((p) => p.type === 'user_permission' && p.user_id && p.role !== 'none').map((p) => p.user_id!);
+      const svIds = members.map((m) => spaceViewOf(m, s.id)?.id).filter((id): id is string => !!id);
+      lockRecords([...ids.map((id) => ({ table: 'team', id })), ...svIds.map((id) => ({ table: 'space_view', id }))]);
+      const teams = ids.map((id) => getRecord<TeamRecord>('team', id)).filter((tm): tm is TeamRecord => !!tm && tm.space_id === s.id && tm.alive !== false && !tm.archived_by);
+      if (!teams.length) throw new ApiError('Select at least one default team');
+      const before = new Set(s.default_team_ids ?? []);
+      const items: { table: Table; record: BaseRecord }[] = [{ table: 'space', record: { ...s, default_team_ids: teams.map((tm) => tm.id) } }];
+      const views = new Map<string, SpaceViewRecord>();
+      const now = Date.now();
+      for (const team of teams) {
+        if (before.has(team.id)) continue;
+        const have = new Set((team.membership ?? []).map((m) => m.user_id));
+        const membership = [...(team.membership ?? []), ...members.filter((m) => !have.has(m)).map((m) => ({ user_id: m, role: 'member' as const, added_time: now }))];
+        items.push({ table: 'team', record: { ...team, membership, settings: { ...(team.settings ?? {}), type: 'open' } } });
+        for (const m of members) {
+          const sv = views.get(m) ?? spaceViewOf(m, s.id);
+          if (sv && !(sv.joined_teams ?? []).includes(team.id)) views.set(m, { ...sv, joined_teams: [...(sv.joined_teams ?? []), team.id] });
+        }
       }
-    }
-    for (const sv of views.values()) items.push({ table: 'space_view', record: sv });
-    return { recordMap: commit(uid, items) };
+      for (const sv of views.values()) items.push({ table: 'space_view', record: sv });
+      return { recordMap: commit(uid, items) };
+    });
   },
 
   // ---------------- requests (Settings › Requests; members ask, admins approve) ----------------
@@ -553,11 +579,16 @@ export const handlers: Record<string, Handler> = {
       if (PUBLIC_EMAIL_DOMAINS.has(d)) throw new ApiError('That domain is not allowed');
       if (!memberDomains.has(d)) throw new ApiError(`Add a domain that a member of this workspace uses (“${d}” isn’t one).`);
     }
-    const before = new Set<string>(((space.settings as any)?.allowed_email_domains ?? []) as string[]);
+    // WS-SPACE-SETTINGS-LOCK: 소유자 확인과 이전 목록은 잠근 최신 space로, 한 칸만 바꿈, 감사는 거래 뒤
+    let before = new Set<string>();
+    const recordMap = updateSpace(uid, space.id, (s) => {
+      if (roleOf(s, uid) !== 'owner') throw new ApiError('Only workspace owners can change allowed email domains.', 403);
+      before = new Set<string>(((s.settings as any)?.allowed_email_domains ?? []) as string[]);
+      return { settings: { ...(s.settings ?? {}), allowed_email_domains: list } };
+    });
     for (const d of list) if (!before.has(d)) audit('allowed_email_domain_added', { spaceId: space.id, actorId: uid, targetId: space.id, ip: ctx.ip, data: { addedValue: d } });
     for (const d of before) if (!list.includes(d)) audit('allowed_email_domain_removed', { spaceId: space.id, actorId: uid, targetId: space.id, ip: ctx.ip, data: { removedValue: d } });
-    const settings = { ...(space.settings ?? {}), allowed_email_domains: list };
-    return { domains: list, recordMap: commit(uid, [{ table: 'space', record: { ...space, settings } }]) };
+    return { domains: list, recordMap };
   },
 
   // ---------------- People › Add members: who an email belongs to ----------------
@@ -734,44 +765,54 @@ export const handlers: Record<string, Handler> = {
   addCustomEmoji(ctx, { spaceId, name, url }) {
     const uid = requireUser(ctx);
     const space = spaceOrThrow(spaceId);
-    if (!isSpaceMember(space, uid)) throw new ApiError('Not a member', 403);
-    if ((space.settings as any)?.emoji_admin_only && !isSpaceAdmin(space, uid)) throw new ApiError('Only workspace owners can add custom emojis.', 403);
     const n = String(name ?? '').trim().toLowerCase().replace(/\s+/g, '-');
     if (!EMOJI_NAME_RE.test(n)) throw new ApiError('Emoji names can only contain letters, numbers, dashes and underscores.');
-    const list = ((space.settings as any)?.custom_emojis ?? []) as { id: string; name: string }[];
-    if (list.some((e) => e.name === n)) throw new ApiError(`An emoji named “${n}” already exists.`);
     if (!/^(\/files\/|https?:\/\/|data:image\/)/.test(String(url ?? ''))) throw new ApiError('Upload an image first.');
     const emoji = { id: newId(), name: n, url: String(url), created_by_id: uid, created_time: Date.now() };
-    const settings = { ...(space.settings ?? {}), custom_emojis: [emoji, ...list] };
+    // WS-SPACE-SETTINGS-LOCK: 자격·이름 중복은 잠근 최신 목록으로 판정하고 거기에 덧붙임(동시에 추가된 이모지 보존·같은 이름 두 번 방지), 감사는 거래 뒤
+    const recordMap = updateSpace(uid, space.id, (s) => {
+      if (!isSpaceMember(s, uid)) throw new ApiError('Not a member', 403);
+      if ((s.settings as any)?.emoji_admin_only && !isSpaceAdmin(s, uid)) throw new ApiError('Only workspace owners can add custom emojis.', 403);
+      const list = ((s.settings as any)?.custom_emojis ?? []) as { id: string; name: string }[];
+      if (list.some((e) => e.name === n)) throw new ApiError(`An emoji named “${n}” already exists.`);
+      return { settings: { ...(s.settings ?? {}), custom_emojis: [emoji, ...list] } };
+    });
     audit('workspace.custom_emoji.created', { spaceId: space.id, actorId: uid, targetId: emoji.id, ip: ctx.ip, data: { name: n } });
-    return { emoji, recordMap: commit(uid, [{ table: 'space', record: { ...space, settings } }]) };
+    return { emoji, recordMap };
   },
   editCustomEmoji(ctx, { spaceId, emojiId, name, url }) {
     const uid = requireUser(ctx);
     const space = spaceOrThrow(spaceId);
-    const list = ((space.settings as any)?.custom_emojis ?? []) as { id: string; name: string; url: string; created_by_id: string }[];
-    const e = list.find((x) => x.id === emojiId);
-    if (!e) throw new ApiError('Emoji not found', 404);
-    if (e.created_by_id !== uid && !isSpaceAdmin(space, uid)) throw new ApiError('You cannot change this emoji', 403);
-    const n = String(name ?? e.name).trim().toLowerCase().replace(/\s+/g, '-');
-    if (!EMOJI_NAME_RE.test(n)) throw new ApiError('Emoji names can only contain letters, numbers, dashes and underscores.');
-    if (list.some((x) => x.name === n && x.id !== e.id)) throw new ApiError('That name is already in use');
-    const u = String(url ?? e.url);
-    if (!/^(\/files\/|https?:\/\/|data:image\/)/.test(u)) throw new ApiError('Upload an image first.');
-    const settings = { ...(space.settings ?? {}), custom_emojis: list.map((x) => (x.id === e.id ? { ...x, name: n, url: u } : x)) };
-    audit('workspace.custom_emoji.updated', { spaceId: space.id, actorId: uid, targetId: e.id, ip: ctx.ip, data: { name: n } });
-    return { recordMap: commit(uid, [{ table: 'space', record: { ...space, settings } }]) };
+    // WS-SPACE-SETTINGS-LOCK: 잠근 최신 목록으로 권한·이름 중복 판정, 그 이모지만 바꿈, 감사는 거래 뒤
+    let n = '';
+    const recordMap = updateSpace(uid, space.id, (s) => {
+      const list = ((s.settings as any)?.custom_emojis ?? []) as { id: string; name: string; url: string; created_by_id: string }[];
+      const e = list.find((x) => x.id === emojiId);
+      if (!e) throw new ApiError('Emoji not found', 404);
+      if (e.created_by_id !== uid && !isSpaceAdmin(s, uid)) throw new ApiError('You cannot change this emoji', 403);
+      n = String(name ?? e.name).trim().toLowerCase().replace(/\s+/g, '-');
+      if (!EMOJI_NAME_RE.test(n)) throw new ApiError('Emoji names can only contain letters, numbers, dashes and underscores.');
+      if (list.some((x) => x.name === n && x.id !== e.id)) throw new ApiError('That name is already in use');
+      const u = String(url ?? e.url);
+      if (!/^(\/files\/|https?:\/\/|data:image\/)/.test(u)) throw new ApiError('Upload an image first.');
+      return { settings: { ...(s.settings ?? {}), custom_emojis: list.map((x) => (x.id === e.id ? { ...x, name: n, url: u } : x)) } };
+    });
+    audit('workspace.custom_emoji.updated', { spaceId: space.id, actorId: uid, targetId: String(emojiId), ip: ctx.ip, data: { name: n } });
+    return { recordMap };
   },
   removeCustomEmoji(ctx, { spaceId, emojiId }) {
     const uid = requireUser(ctx);
     const space = spaceOrThrow(spaceId);
-    const list = ((space.settings as any)?.custom_emojis ?? []) as { id: string; created_by_id: string }[];
-    const e = list.find((x) => x.id === emojiId);
-    if (!e) throw new ApiError('Emoji not found', 404);
-    if (e.created_by_id !== uid && !isSpaceAdmin(space, uid)) throw new ApiError('Only the person who added this emoji or a workspace owner can remove it.', 403);
-    const settings = { ...(space.settings ?? {}), custom_emojis: list.filter((x) => x.id !== emojiId) };
-    audit('workspace.custom_emoji.deleted', { spaceId: space.id, actorId: uid, targetId: e.id, ip: ctx.ip });
-    return { recordMap: commit(uid, [{ table: 'space', record: { ...space, settings } }]) };
+    // WS-SPACE-SETTINGS-LOCK: 잠근 최신 목록에서 그 이모지만 뺌(동시에 추가된 이모지 보존), 감사는 거래 뒤
+    const recordMap = updateSpace(uid, space.id, (s) => {
+      const list = ((s.settings as any)?.custom_emojis ?? []) as { id: string; created_by_id: string }[];
+      const e = list.find((x) => x.id === emojiId);
+      if (!e) throw new ApiError('Emoji not found', 404);
+      if (e.created_by_id !== uid && !isSpaceAdmin(s, uid)) throw new ApiError('Only the person who added this emoji or a workspace owner can remove it.', 403);
+      return { settings: { ...(s.settings ?? {}), custom_emojis: list.filter((x) => x.id !== emojiId) } };
+    });
+    audit('workspace.custom_emoji.deleted', { spaceId: space.id, actorId: uid, targetId: String(emojiId), ip: ctx.ip });
+    return { recordMap };
   },
 };
 

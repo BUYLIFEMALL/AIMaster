@@ -661,3 +661,88 @@ describe('C8 권한·권한 그룹·임시 회원 기한 — 잠근 최신 space
     expect(roleIn(space.id, third.id)).toBe('editor');
   });
 });
+
+describe('C9 도메인·초대 링크·이모지·기본 팀·허용 도메인 — 잠근 최신 space로 (WS-SPACE-SETTINGS-LOCK)', () => {
+  const settingsAppend = (spaceId: string, field: string, json: string) =>
+    `UPDATE records SET version = version + 1, data = jsonb_set(jsonb_set(data::jsonb, '{settings,${field}}', COALESCE(data::jsonb#>'{settings,${field}}', '[]'::jsonb) || '${sq(json)}'::jsonb, true), '{version}', to_jsonb(version + 1))::text WHERE tbl = 'space' AND id = '${spaceId}';`;
+  const permJson = (userId: string) => JSON.stringify([{ type: 'user_permission', role: 'editor', user_id: userId, added_timestamp: 1 }]);
+  const emojiJson = (id: string, name: string, by: string) => JSON.stringify([{ id, name, url: '/files/x.png', created_by_id: by, created_time: 1 }]);
+  const emojis = (spaceId: string) => (dataOf('space', spaceId).settings?.custom_emojis ?? []) as { id: string; name: string }[];
+  async function whileHeld(spaceId: string, sql: string, fn: () => unknown) {
+    const h = holdRows([{ tbl: 'space', id: spaceId }], sql);
+    let err: unknown;
+    try {
+      await h.ready();
+      try {
+        fn();
+      } catch (e) {
+        err = e;
+      }
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    return err;
+  }
+  const newThird = (tag: string) => {
+    const m = mk(++seq, tag);
+    member(m);
+    return m;
+  };
+
+  it('D31 도메인 변경 중 다른 연결이 새 회원 권한을 넣음 → 도메인 바뀌고 권한 보존', async () => {
+    const { owner, space } = fixture('d31');
+    const third = newThird('셋째-d31');
+    const err = await whileHeld(space.id, appendSql('space', space.id, 'permissions', permJson(third.id)), () => call('setSpaceDomain', owner.id, { spaceId: space.id, domain: `d31-${seq}` }));
+    expect(err).toBeUndefined();
+    expect(dataOf('space', space.id).domain).toBe(`d31-${seq}`);
+    expect(permIds(space.id)).toContain(third.id);
+  });
+
+  it('D32 초대 링크 끄기 중 다른 이모지가 들어옴 → 꺼지고 이모지 보존', async () => {
+    const { owner, space } = fixture('d32');
+    const err = await whileHeld(space.id, settingsAppend(space.id, 'custom_emojis', emojiJson('em-d32', 'other-d32', owner.id)), () => call('setInviteLinkEnabled', owner.id, { spaceId: space.id, enabled: false }));
+    expect(err).toBeUndefined();
+    expect(dataOf('space', space.id).settings.invite_link_enabled).toBe(false);
+    expect(emojis(space.id).map((e) => e.id)).toContain('em-d32');
+  });
+
+  it('D33 같은 이름 이모지가 그사이 먼저 들어옴 → 잠근 뒤 중복으로 거절, 하나만 남음', async () => {
+    const { owner, editor, space } = fixture('d33');
+    const err = await whileHeld(space.id, settingsAppend(space.id, 'custom_emojis', emojiJson('em-d33', 'party', owner.id)), () => call('addCustomEmoji', editor.id, { spaceId: space.id, name: 'party', url: '/files/p.png' }));
+    expect(String((err as Error)?.message)).toContain('already exists');
+    expect(emojis(space.id).filter((e) => e.name === 'party').length).toBe(1);
+  });
+
+  it('D34 이모지 삭제 중 다른 이모지가 들어옴 → 지운 것만 빠짐', async () => {
+    const { owner, space } = fixture('d34');
+    const { emoji } = call('addCustomEmoji', owner.id, { spaceId: space.id, name: 'gone-d34', url: '/files/g.png' });
+    const err = await whileHeld(space.id, settingsAppend(space.id, 'custom_emojis', emojiJson('em-d34', 'late-d34', owner.id)), () => call('removeCustomEmoji', owner.id, { spaceId: space.id, emojiId: emoji.id }));
+    expect(err).toBeUndefined();
+    const ids = emojis(space.id).map((e) => e.id);
+    expect(ids).toContain('em-d34');
+    expect(ids).not.toContain(emoji.id);
+  });
+
+  it('D35 기본 팀 지정 중 다른 관리자가 편집자를 내보냄 → 새 기본 팀에 넣지 않고 권한도 되살리지 않음', async () => {
+    const { owner, editor, space, team } = fixture('d35');
+    const t2 = `d35d35d3-5d35-4d35-8d35-${'d35'.repeat(4)}`;
+    const data = { id: t2, version: 1, space_id: space.id, parent_id: space.id, parent_table: 'space', alive: true, name: '두 번째 팀', membership: [{ user_id: owner.id, role: 'owner', added_time: 1 }], settings: { type: 'open' } };
+    await exec(`INSERT INTO records (tbl, id, version, space_id, parent_id, parent_table, alive, last_edited_time, data) VALUES ('team', '${t2}', 1, '${space.id}', '${space.id}', 'space', 1, ${Date.now()}, '${sq(JSON.stringify(data))}');`);
+    const keep = JSON.stringify((dataOf('space', space.id).permissions ?? []).filter((p: any) => p.user_id !== editor.id));
+    const err = await whileHeld(space.id, setSql('space', space.id, 'permissions', keep), () => call('setDefaultTeams', owner.id, { spaceId: space.id, teamIds: [team.id, t2] }));
+    expect(err).toBeUndefined();
+    expect((dataOf('team', t2).membership ?? []).map((m: any) => m.user_id)).not.toContain(editor.id);
+    expect(permIds(space.id)).not.toContain(editor.id);
+    expect(dataOf('space', space.id).default_team_ids).toEqual([team.id, t2]);
+  });
+
+  it('D36 허용 도메인 지정 중 다른 연결이 새 회원 권한을 넣음 → 목록 바뀌고 권한 보존', async () => {
+    const { owner, space } = fixture('d36');
+    const third = newThird('셋째-d36');
+    const err = await whileHeld(space.id, appendSql('space', space.id, 'permissions', permJson(third.id)), () => call('setAllowedEmailDomains', owner.id, { spaceId: space.id, domains: ['example.com'] }));
+    expect(err).toBeUndefined();
+    expect(dataOf('space', space.id).settings.allowed_email_domains).toEqual(['example.com']);
+    expect(permIds(space.id)).toContain(third.id);
+  });
+});
