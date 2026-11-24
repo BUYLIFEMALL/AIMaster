@@ -57,10 +57,10 @@
     <div class="hint">음악·이미지 사이트의 「내 PC 엔진」 화면에 이 6자리를 넣고 [PC 연결]을 누르세요.<br />사이트마다 한 번 연결하면 다음부터는 넣지 않아도 됩니다.</div>
   </div>
 
-  <!-- 탭 이동은 화면만 바꾼다(엔진·연결·작업은 그대로) -->
+  <!-- 탭 이동은 화면만 바꾼다(엔진·연결·작업은 그대로). 순서 이미지 | 음악(2026-11-25 주인님 지시), 처음 고른 탭은 음악 그대로 -->
   <div class="tabs" role="tablist" aria-label="엔진 사용처">
-    <button role="tab" id="tabMusic" aria-selected="true" aria-controls="panelMusic" tabindex="0" data-tab="music">🎵 음악</button>
     <button role="tab" id="tabImage" aria-selected="false" aria-controls="panelImage" tabindex="-1" data-tab="image">🖼️ 이미지</button>
+    <button role="tab" id="tabMusic" aria-selected="true" aria-controls="panelMusic" tabindex="0" data-tab="music">🎵 음악</button>
   </div>
 
   <div class="panel" id="panelMusic" role="tabpanel" aria-labelledby="tabMusic">
