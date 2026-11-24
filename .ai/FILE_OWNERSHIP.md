@@ -970,3 +970,4 @@ AIF-MARKPOSTED-TIME-SCOPE / CC-SNS-01: Master msg_84439e96e20e. ai-influencer-st
 AIF-MARKPOSTED-TIME-SCOPE 해제 / CC-SNS-01: 1dbac094b.
 IMG-ENHANCE-EXCLUSION-2 / CC-ECOM-01: Master msg_904596eb63ed(Mac adc3fcae7 반례). free-image-studio/src/lib/enhance/protocol.ts ensureExclusion + tests/enhance.test.mjs만. 실제 호출 0.
 IMG-ENHANCE-EXCLUSION-2 / CC-ECOM-01 해제.
+IMG-ENHANCE-EXCLUSION-3 / CC-ECOM-01: Master msg_2291a43c165a(끝 제외 문장 연속 2회). free-image-studio/src/lib/enhance/protocol.ts 조기 반환 분기 + tests/enhance.test.mjs만. 호출·빌드 0.
