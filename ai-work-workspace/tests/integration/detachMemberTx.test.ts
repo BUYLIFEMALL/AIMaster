@@ -1237,3 +1237,126 @@ describe('C14 휴지통 되살리기·게스트 초대 — 정렬 단일 잠금�
     expect(reqStatus(requestId)).toBe('denied');
   });
 });
+
+describe('C15 페이지 접근·편집 요청 — 한 요청 한 결정·의도 구분·최신 권한 (WS-PAGE-REQUEST-DECISION)', () => {
+  const rcall = async (uid: string, body: Record<string, unknown>) => {
+    const m = await import('../../src/litpage/server/api/modules/requests.ts');
+    return db.withRequestCache(() => (m.handlers as any).decideAccessRequest({ userId: uid, ip: '127.0.0.1' }, body));
+  };
+  const reqRow = (id: string) => db.db.prepare('SELECT status, role FROM access_requests WHERE id = ?').get(id) as { status: string; role: string | null };
+  const userPerm = (blockId: string, userId: string) =>
+    ((dataOf('block', blockId).permissions ?? []) as any[]).find((p) => p.type === 'user_permission' && p.user_id === userId)?.role as string | undefined;
+  const granted = (requestId: string) =>
+    (db.db.prepare(`SELECT count(*) AS n FROM records WHERE tbl = 'notification' AND json_extract(data, '$.activity.request_id_resolved') = ?`).get(requestId) as { n: number | string }).n;
+  let n15 = 0;
+  /** 소유자만 권한이 있는 개인 페이지 + 편집자(공간 회원)의 page_access 대기 요청 — 편집자는 이 페이지에 권한 없음 */
+  async function pageRequest(tag: string, kind: 'page_access' | 'page_edit' = 'page_access') {
+    const f = fixture(tag);
+    const pid = `c15${String(++n15).padStart(5, '0')}-0000-4000-8000-${tag.replace(/[^0-9a-f]/g, 'a').padEnd(12, 'a').slice(0, 12)}`;
+    const b = { id: pid, version: 1, type: 'page', space_id: f.space.id, parent_id: f.space.id, parent_table: 'space', alive: true, properties: { title: [['요청 페이지']] }, permissions: [{ type: 'user_permission', role: 'editor', user_id: f.owner.id, added_timestamp: 1 }] };
+    await exec(`INSERT INTO records (tbl, id, version, space_id, parent_id, parent_table, alive, last_edited_time, data) VALUES ('block', '${pid}', 1, '${f.space.id}', '${f.space.id}', 'space', 1, ${Date.now()}, '${sq(JSON.stringify(b))}');`);
+    const requestId = `pr15-${tag}-${n15}`;
+    const role = kind === 'page_edit' ? 'read_and_write' : 'reader';
+    await exec(`INSERT INTO access_requests (id, kind, target_id, space_id, requester_id, message, role, status, created_time, data) VALUES ('${requestId}', '${kind}', '${pid}', '${f.space.id}', '${f.editor.id}', '', '${role}', 'pending', ${Date.now()}, NULL);`);
+    return { ...f, pid, requestId };
+  }
+  async function whileBlockHeld(blockId: string, sql: string, fn: () => Promise<unknown>) {
+    const h = holdRows([{ tbl: 'block', id: blockId }], sql);
+    let res: any;
+    let err: unknown;
+    try {
+      await h.ready();
+      try {
+        res = await fn();
+      } catch (e) {
+        err = e;
+      }
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    return { res, err };
+  }
+
+  it('D53 기존 화면 호출(Inbox: requestId·approve·role) — 대기 요청 승인, 권한 1줄·상태·통지 1', async () => {
+    const { owner, editor, pid, requestId } = await pageRequest('d53');
+    const r = await rcall(owner.id, { requestId, approve: true, role: 'read_and_write' });
+    expect(r).toMatchObject({ status: 'approved', role: 'read_and_write', requestId });
+    expect(userPerm(pid, editor.id)).toBe('read_and_write');
+    expect(reqRow(requestId)).toEqual({ status: 'approved', role: 'read_and_write' });
+    expect(Number(granted(requestId))).toBe(1);
+  });
+
+  it('D54 기존 화면 호출(역할 없이 거절) — denied, 권한 쓰기 0', async () => {
+    const { owner, editor, pid, requestId } = await pageRequest('d54');
+    const r = await rcall(owner.id, { requestId, approve: false });
+    expect(r).toMatchObject({ status: 'denied', role: null });
+    expect(userPerm(pid, editor.id)).toBeUndefined();
+    expect(reqRow(requestId).status).toBe('denied');
+  });
+
+  it('D55 R1 승인이 페이지를 기다리는 동안 다른 서버가 거절을 커밋 → 승인은 already, 권한 0·상태 denied 유지', async () => {
+    const { owner, editor, pid, requestId } = await pageRequest('d55');
+    const deny = `UPDATE access_requests SET status = 'denied', resolved_by = '${owner.id}', resolved_time = ${Date.now()} WHERE id = '${requestId}';`;
+    const { res, err } = await whileBlockHeld(pid, deny, () => rcall(owner.id, { requestId, approve: true, role: 'reader' }));
+    expect(err).toBeUndefined();
+    expect(res).toMatchObject({ status: 'denied', already: true });
+    expect(userPerm(pid, editor.id)).toBeUndefined();
+    expect(reqRow(requestId).status).toBe('denied');
+  });
+
+  it('D56 R2 늦은 승인(intent 없음·다른 역할) — 이미 승인된 요청은 already, 역할·권한·통지 그대로', async () => {
+    const { owner, editor, pid, requestId } = await pageRequest('d56');
+    await rcall(owner.id, { requestId, approve: true, role: 'reader' });
+    const late = await rcall(owner.id, { requestId, approve: true, role: 'read_and_write' });
+    expect(late).toMatchObject({ status: 'approved', role: 'reader', already: true });
+    expect(userPerm(pid, editor.id)).toBe('reader');
+    expect(reqRow(requestId)).toEqual({ status: 'approved', role: 'reader' });
+    expect(Number(granted(requestId))).toBe(1);
+  });
+
+  it('D57 R3 승인이 기다리는 동안 다른 사람의 공유가 추가됨 → 최신 권한 목록에서 요청자 줄만 바꿔 둘 다 보존', async () => {
+    const { owner, editor, space, pid, requestId } = await pageRequest('d57');
+    const third = joinNew(space.id, '셋째-d57');
+    const perm = JSON.stringify([{ type: 'user_permission', role: 'comment_only', user_id: third.id, added_timestamp: 2 }]);
+    const { err } = await whileBlockHeld(pid, appendSql('block', pid, 'permissions', perm), () => rcall(owner.id, { requestId, approve: true, role: 'reader' }));
+    expect(err).toBeUndefined();
+    expect(userPerm(pid, editor.id)).toBe('reader');
+    expect(userPerm(pid, third.id)).toBe('comment_only');
+    expect(userPerm(pid, owner.id)).toBe('editor');
+  });
+
+  it('D58 R4 바꾸기(change_role): 본 역할이 맞으면 변경, 그사이 다른 바꾸기가 커밋됐으면 409·쓰기 0', async () => {
+    const { owner, editor, pid, requestId } = await pageRequest('d58');
+    await rcall(owner.id, { requestId, approve: true, role: 'reader' });
+    const ok = await rcall(owner.id, { requestId, intent: 'change_role', role: 'comment_only', expectRole: 'reader' });
+    expect(ok).toMatchObject({ status: 'approved', role: 'comment_only' });
+    expect(userPerm(pid, editor.id)).toBe('comment_only');
+    // 다른 서버가 역할을 read_and_write로 바꾸고 커밋하는 동안 기다린 바꾸기(본 역할 comment_only) → 409
+    const other = `UPDATE access_requests SET role = 'read_and_write' WHERE id = '${requestId}';`;
+    const { err } = await whileBlockHeld(pid, other, () => rcall(owner.id, { requestId, intent: 'change_role', role: 'reader', expectRole: 'comment_only' }));
+    expect((err as { status?: number })?.status).toBe(409);
+    expect(userPerm(pid, editor.id)).toBe('comment_only');
+    expect(reqRow(requestId).role).toBe('read_and_write');
+  });
+
+  it('D59 바꾸기 입력 검사 — 대기 요청 409, 허용 밖 역할 400, 알 수 없는 intent 400, 같은 역할 already(모두 쓰기 0)', async () => {
+    const { owner, editor, pid, requestId } = await pageRequest('d59', 'page_edit');
+    let e: any;
+    try { await rcall(owner.id, { requestId, intent: 'change_role', role: 'reader', expectRole: 'read_and_write' }); } catch (x) { e = x; }
+    expect(e?.status).toBe(409);
+    e = undefined;
+    try { await rcall(owner.id, { requestId, intent: 'change_role', role: 'owner', expectRole: 'read_and_write' }); } catch (x) { e = x; }
+    expect(e?.status).toBe(400);
+    e = undefined;
+    try { await rcall(owner.id, { requestId, intent: 'whatever', approve: true }); } catch (x) { e = x; }
+    expect(e?.status).toBe(400);
+    expect(reqRow(requestId).status).toBe('pending');
+    expect(userPerm(pid, editor.id)).toBeUndefined();
+    const ok = await rcall(owner.id, { requestId, intent: 'decide', approve: true, role: ' read_and_write ' }); // 앞뒤 공백만 정리
+    expect(ok).toMatchObject({ status: 'approved', role: 'read_and_write' });
+    const same = await rcall(owner.id, { requestId, intent: 'change_role', role: 'read_and_write', expectRole: 'read_and_write' });
+    expect(same).toMatchObject({ already: true, role: 'read_and_write' });
+    expect(Number(granted(requestId))).toBe(1);
+  });
+});

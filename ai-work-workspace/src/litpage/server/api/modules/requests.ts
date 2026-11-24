@@ -192,34 +192,64 @@ function pageAccessState(uid: string | null, pageId: string) {
   };
 }
 
-function resolvePage(req: AccessRequest, uid: string, approve: boolean, roleIn: unknown, ctx: Ctx) {
-  const page = getRecord<BlockRecord>('block', req.targetId);
-  if (!page) throw new ApiError('Not found', 404);
-  if (blockRole(page.id, uid) !== 'editor') throw new ApiError('Only people with full access can respond to this request.', 403);
-  if (!approve) {
-    setStatus(req.id, 'denied', uid, null);
-    markResolved(req, 'denied', uid, null);
-    return { status: 'denied' as const, role: null };
-  }
-  const fallback: Role = req.kind === 'page_edit' ? 'read_and_write' : 'reader';
-  const role = (PAGE_ROLES.has(String(roleIn)) ? roleIn : fallback) as Role;
-  const current = blockRole(page.id, req.requesterId);
-  if (current !== role) {
-    const perms: Permission[] = (page.permissions ?? []).filter((p) => !(p.type === 'user_permission' && p.user_id === req.requesterId));
-    perms.push({ type: 'user_permission', role, user_id: req.requesterId, added_timestamp: Date.now() });
-    // as the approver: full access + the workspace's guest policy are checked like any Share-menu change
-    applyTransactions(uid, [{
-      id: newId(), spaceId: page.space_id, debug: { userAction: 'approveAccessRequest' },
-      operations: [{ pointer: { table: 'block', id: page.id, spaceId: page.space_id }, path: ['permissions'], command: 'set', args: perms }],
-    }], ctx.clientId);
-  }
-  setStatus(req.id, 'approved', uid, role);
-  markResolved(req, 'approved', uid, role);
-  pushNotification({
-    user_id: req.requesterId, space_id: page.space_id, type: 'access_granted', navigable_block_id: page.id, actor_id: uid,
-    activity: { page_id: page.id, role, kind: req.kind, request_id_resolved: req.id },
+/** 페이지 요청 결정 의도(WS-PAGE-REQUEST-DECISION): 대기 요청의 승인/거절(decide) 또는 이미 승인된 요청의 역할 바꾸기(change_role). */
+type PageDecision = { intent: 'decide'; approve: boolean; roleIn: unknown } | { intent: 'change_role'; roleIn: unknown; expectRole: unknown };
+
+function pageRoleOf(v: unknown): Role | null {
+  const s = typeof v === 'string' ? v.trim() : '';
+  return PAGE_ROLES.has(s) ? (s as Role) : null;
+}
+
+/**
+ * WS-PAGE-REQUEST-DECISION: 페이지 접근·편집 요청의 한 요청 한 결정. 한 거래에서 block·space를 한 번에(키 정렬 block → space, 게스트 초대 결정과
+ * 같은 순서) 잠그고 → 요청 행(access_requests FOR UPDATE). 결정자 전체 권한·요청 상태·요청자 현재 역할·페이지 권한 목록은 잠근 최신 값으로
+ * 다시 판정·계산한다(다른 사람이 그사이 바꾼 공유를 덮지 않음). 「결정」은 대기일 때만 한 번(아니면 쓰기 0·already — 늦게 도착한 승인이 역할 변경이
+ * 되지 않음), 「바꾸기」는 잠근 요청이 approved이고 저장 역할이 호출자가 본 역할(expectRole)과 같을 때만. 권한 쓰기는 잠근 키 집합을 넘겨
+ * (prelocked) 안쪽에서 다시 잠그지 않으며, 실시간 통지는 COMMIT 뒤(applyTransactions·deferPush). 응답 모양은 예전 그대로.
+ */
+function resolvePage(req: AccessRequest, uid: string, d: PageDecision, ctx: Ctx) {
+  const page0 = getRecord<BlockRecord>('block', req.targetId);
+  if (!page0) throw new ApiError('Not found', 404);
+  if (d.intent === 'change_role' && !pageRoleOf(d.roleIn)) throw new ApiError('Choose a valid role.', 400);
+  return tx(() => {
+    const locked = lockRecords([{ table: 'block', id: page0.id }, { table: 'space', id: page0.space_id }]);
+    if (!locked.has(`block\u0000${page0.id}`)) throw new ApiError('Not found', 404);
+    const cur = lockRequest(req.id);
+    if (!cur) throw new ApiError('Request not found', 404);
+    const page = getRecord<BlockRecord>('block', page0.id);
+    if (!page || page.space_id !== page0.space_id || cur.targetId !== page.id) throw new ApiError('Not found', 404);
+    if (d.intent === 'decide' && cur.status !== 'pending') return { status: cur.status, role: cur.role, already: true as const };
+    if (d.intent === 'change_role' && (cur.status !== 'approved' || cur.role !== pageRoleOf(d.expectRole))) {
+      throw new ApiError('This request changed. Refresh and try again.', 409);
+    }
+    if (blockRole(page.id, uid) !== 'editor') throw new ApiError('Only people with full access can respond to this request.', 403);
+    if (d.intent === 'decide' && !d.approve) {
+      decidePending(cur.id, 'denied', uid, null);
+      markResolved(cur, 'denied', uid, null, { deferPush: true });
+      return { status: 'denied' as const, role: null };
+    }
+    const fallback: Role = cur.kind === 'page_edit' ? 'read_and_write' : 'reader';
+    const role = pageRoleOf(d.roleIn) ?? fallback;
+    if (d.intent === 'change_role' && role === cur.role) return { status: cur.status, role: cur.role, already: true as const };
+    const current = blockRole(page.id, cur.requesterId);
+    if (current !== role) {
+      const perms: Permission[] = (page.permissions ?? []).filter((p) => !(p.type === 'user_permission' && p.user_id === cur.requesterId));
+      perms.push({ type: 'user_permission', role, user_id: cur.requesterId, added_timestamp: Date.now() });
+      // as the approver: full access + the workspace's guest policy are checked like any Share-menu change
+      applyTransactions(uid, [{
+        id: newId(), spaceId: page.space_id, debug: { userAction: 'approveAccessRequest' },
+        operations: [{ pointer: { table: 'block', id: page.id, spaceId: page.space_id }, path: ['permissions'], command: 'set', args: perms }],
+      }], ctx.clientId, { prelocked: locked });
+    }
+    if (d.intent === 'decide') decidePending(cur.id, 'approved', uid, role);
+    else setStatus(cur.id, 'approved', uid, role); // 잠근 행이 approved임을 위에서 확인함
+    markResolved(cur, 'approved', uid, role, { deferPush: true });
+    pushNotification({
+      user_id: cur.requesterId, space_id: page.space_id, type: 'access_granted', navigable_block_id: page.id, actor_id: uid,
+      activity: { page_id: page.id, role, kind: cur.kind, request_id_resolved: cur.id },
+    }, { deferPush: true });
+    return { status: 'approved' as const, role };
   });
-  return { status: 'approved' as const, role };
 }
 
 // ---------------------------------------------------------------- teamspaces
@@ -442,18 +472,20 @@ export const handlers: Record<string, Handler> = {
   },
 
   /** Inbox "Approve" (with the chosen role) / "Change" / "Deny" for page and teamspace requests. */
-  decideAccessRequest(ctx, { requestId, approve, role }) {
+  decideAccessRequest(ctx, { requestId, approve, role, intent, expectRole }) {
     const uid = requireUser(ctx);
     const req = getRequest(String(requestId ?? ''));
     if (!req) throw new ApiError('Request not found', 404);
-    if (req.status !== 'pending') {
-      // an already-resolved request can still be changed to another role by someone with full access ("Change")
-      if ((req.kind === 'page_access' || req.kind === 'page_edit') && approve && req.status === 'approved' && role && role !== req.role) {
-        return { ...resolvePage({ ...req, status: 'pending' }, uid, true, role, ctx), requestId: req.id };
-      }
-      return { status: req.status, role: req.role, requestId: req.id, already: true };
+    // WS-PAGE-REQUEST-DECISION: 페이지 요청은 의도로 구분한다 — intent가 없거나 'decide'면 결정(대기일 때만, 화면 Inbox·설정의 기존 호출),
+    // 'change_role'이면 이미 승인된 요청의 역할 바꾸기(expectRole = 호출자가 본 현재 역할). 예전의 「approved + 다른 역할 = 바꾸기」
+    // 암묵 분기는 없앴다(오래된 화면의 늦은 승인이 역할을 바꾸던 경로). 상태 판정은 resolvePage가 잠근 최신 값으로 한다.
+    if (req.kind === 'page_access' || req.kind === 'page_edit') {
+      if (intent !== undefined && intent !== 'decide' && intent !== 'change_role') throw new ApiError('Invalid request.', 400);
+      const d: PageDecision = intent === 'change_role' ? { intent, roleIn: role, expectRole } : { intent: 'decide', approve: !!approve, roleIn: role };
+      return { ...resolvePage(req, uid, d, ctx), requestId: req.id };
     }
-    const res = req.kind === 'team_join' ? resolveTeam(req, uid, !!approve) : req.kind === 'guest_invite' ? resolveGuestInvite(req, uid, !!approve, role) : resolvePage(req, uid, !!approve, role, ctx);
+    if (req.status !== 'pending') return { status: req.status, role: req.role, requestId: req.id, already: true };
+    const res = req.kind === 'team_join' ? resolveTeam(req, uid, !!approve) : resolveGuestInvite(req, uid, !!approve, role);
     return { ...res, requestId: req.id };
   },
 
