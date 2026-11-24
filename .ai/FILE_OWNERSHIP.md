@@ -841,3 +841,4 @@ AIF-CLEANUP-KEYDEL-HEADER-CP / CC-SNS-01: 주인님 「진행해」(2026-11-24, 
 IMG-WEB-ENGINE-NAME / CC-ECOM-01 해제: 22b0c33fa(엔진 이름)·1b54c05a1(v1.03) → 배포 free-image-studio-npflt2bcy Ready·DB v1.03, 문서 d510a1593·6f2336ee4.
 AIF-CLEANUP-KEYDEL-HEADER-CP / CC-SNS-01 해제: 3dc8aeb2c(키 지우기)·aa2655da2(Header.tsx 삭제)·b1e275fb5(ControlPanel 분리)·문서. 미배포 대기, 빌드·배포·DB·push 0.
 AIF-PLATFORM-TEXTS-STORE / CC-SNS-01: 주인님 「DB표 새로 만들어」(2026-11-24). 새 파일 ai-influencer-studio/supabase/migrations/20261124120000_aif_platform_texts.sql(미적용, 운영 적용은 Master 순번+주인님 확인 창) · src/lib/platformTextsStore.ts · tests/platformTextsStore.test.mjs · docs/PLAN_20261124_PLATFORM_TEXTS_STORE.md, 수정 src/app/api/platform-texts/route.ts · src/components/PlatformPublishPanel.tsx · src/components/PlatformTexts.tsx · docs/IMPROVEMENTS.md. 빌드·배포·운영 DB 쓰기·push 0.
+AIF-PLATFORM-TEXTS-STORE / CC-SNS-01 해제: 4fd11c42d(표 SQL 미적용·규칙 platformTextsRow.ts 추가·저장·경로·화면·시험·플랜) + 문서. 운영 적용은 Master 순번 대기. 빌드·배포·운영 DB 쓰기·push 0.
