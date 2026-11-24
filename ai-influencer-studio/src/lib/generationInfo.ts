@@ -2,7 +2,7 @@
 // 사진: 2026-11-23부터 저장 때 남긴 usedPrompt를 그대로. 그 전 기록은 저장된 설정으로 다시 만든 참고용(참고 사진은 저장하지 않아 실제와 조금 다를 수 있음).
 import { buildInfluencerPrompt } from "@/lib/influencer-engine";
 import { DEFAULT_IMAGE_TIER, IMAGE_MODELS } from "@/lib/imageModels";
-import { findVideoChoice, videoPromptFor } from "@/lib/video/videoChoices";
+import { findVideoChoice, legacyVideoPromptFor } from "@/lib/video/videoChoices";
 import type { InfluencerConfig } from "@/types/influencer";
 
 export type ImageGenInfo = { model: string; quality: string; ratio: string; prompt: string; promptSaved: boolean };
@@ -24,5 +24,5 @@ export function imageGenInfo(config: Record<string, unknown> | null | undefined)
 
 export function videoGenInfo(item: { model: string; seconds: number; prompt?: string; motion?: string }): VideoGenInfo {
   // 예전 영상(프롬프트 기록 전)은 이 앱의 기본 틀로 다시 만든 참고용 — 그때 움직임 지시를 적었다면 실제와 다를 수 있다
-  return { model: findVideoChoice(item.model)?.name ?? item.model, seconds: item.seconds, prompt: item.prompt ?? videoPromptFor(item.motion ?? ""), motion: item.motion ?? null, promptSaved: !!item.prompt };
+  return { model: findVideoChoice(item.model)?.name ?? item.model, seconds: item.seconds, prompt: item.prompt ?? legacyVideoPromptFor(item.motion ?? ""), motion: item.motion ?? null, promptSaved: !!item.prompt };
 }

@@ -3,7 +3,7 @@
 // 사진 → AI 영상(2026-11-23). 만든 영상은 쇼츠·릴스 올리기 칸으로 넘긴다. 자동으로 다시 만들지 않는다.
 import { useCallback, useEffect, useState } from "react";
 import { Film, RefreshCw } from "lucide-react";
-import { findVideoChoice, videoCost, type VideoItem } from "@/lib/video/videoChoices";
+import { findVideoChoice, MOTION_PRESETS, videoCost, type VideoItem } from "@/lib/video/videoChoices";
 import { wonLabel } from "@/lib/video/videoModels";
 
 const POLL_MS = 10_000;
@@ -124,7 +124,13 @@ export function AiVideoMaker({ photoId, photoUrl, disabled, onVideo, onOpenSetti
           <div className="flex min-w-0 gap-2.5">
             {photoUrl && <img src={photoUrl} alt="영상 첫 장면(가운데 기준 9:16으로 잘림)" className="aspect-[9/16] w-16 shrink-0 rounded-lg object-cover" />}
             <div className="min-w-0 flex-1 space-y-1.5">
-              <textarea value={motion} rows={2} maxLength={300} disabled={!!busy} aria-label="영상 움직임" placeholder="움직임(선택): 고개를 살짝 돌리며 웃는다"
+              <div className="flex flex-wrap gap-1" aria-label="움직임 예시">
+                {MOTION_PRESETS.map((p) => (
+                  <button key={p.label} type="button" data-motion-preset disabled={!!busy} onClick={() => setMotion(p.label)}
+                    className={`rounded-full border px-2 py-0.5 text-[11px] ${motion.trim() === p.label ? "border-amber-300 bg-amber-300/15 text-amber-200" : "border-if-border text-if-muted"}`}>{p.label}</button>
+                ))}
+              </div>
+              <textarea value={motion} rows={2} maxLength={300} disabled={!!busy} aria-label="영상 움직임" placeholder="예시를 누르거나 직접 쓰기(선택): 고개를 살짝 돌리며 웃는다"
                 onChange={(e) => setMotion(e.target.value)} className="w-full rounded-lg border border-if-border bg-if-surface px-2 py-1.5 text-xs text-if-text" />
               <select value={length} disabled={!!busy} aria-label="영상 길이" onChange={(e) => setSeconds(Number(e.target.value))} className="rounded-lg border border-if-border bg-if-surface px-2 py-1 text-[11px] text-if-text">
                 {choice.durations.map((s) => <option key={s} value={s}>{s}초</option>)}

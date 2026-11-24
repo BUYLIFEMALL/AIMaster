@@ -2,8 +2,26 @@
 // 공용 프로그램용 목록(VIDEO_MODELS)을 쓰고, 2026-11-23 공식 문서로 확인한 차이만 여기서 덮는다(사본은 고치지 않는다).
 import { motionPrompt, sceneCost, STUDIO_EXTRA_MODELS, VIDEO_MODELS, type ProgramVideoModel } from "./videoModels";
 
-/** 업체로 보내는 영상 프롬프트(생성·갤러리 「생성 정보」가 같이 씀). 움직임 지시 + 같은 얼굴·머리·옷 유지 */
+/** 움직임 예시(2026-11-24 주인님 지시) — 화면은 한국어 이름, 업체에는 모델이 잘 알아듣는 영어 지시 */
+export const MOTION_PRESETS: { label: string; prompt: string }[] = [
+  { label: "셀카 유지", prompt: "Handheld selfie shot, she holds the phone steady at arm's length and looks into the lens, tiny natural hand shake" },
+  { label: "살짝 미소", prompt: "She looks at the camera and slowly breaks into a soft, natural smile" },
+  { label: "머리 넘기기", prompt: "She gently tucks her hair behind her ear with one hand, then looks back at the camera" },
+  { label: "고개 돌리기", prompt: "She slowly turns her head from a slight side angle toward the camera and smiles" },
+  { label: "걸어오기", prompt: "She walks slowly toward the camera with relaxed, natural steps, camera gently tracking backward" },
+  { label: "눈 맞추기", prompt: "She holds eye contact with the camera, blinks naturally and breathes calmly, almost still" },
+];
+const REALISM = "Photorealistic real person, natural blinking and subtle breathing, stable facial features, no face morphing, no distorted hands.";
+
+/** 업체로 보내는 영상 프롬프트(생성·갤러리 「생성 정보」가 같이 씀). 예시는 영어 지시로 바꾸고, 같은 얼굴·머리·옷 유지 + 실사 인물 고정 문장 */
 export function videoPromptFor(motion: string): string {
+  const m = motion.trim();
+  const preset = MOTION_PRESETS.find((p) => p.label === m)?.prompt ?? m;
+  return motionPrompt(`${preset ? `${preset}. ` : ""}Keep the same face, hairstyle and outfit as the first frame. ${REALISM}`, false);
+}
+
+/** 2026-11-24 전 틀 — 프롬프트를 저장하지 않던 예전 영상의 「참고용」 표시에만 씀 */
+export function legacyVideoPromptFor(motion: string): string {
   return motionPrompt(`${motion ? `${motion}. ` : ""}Keep the same face, hairstyle and outfit as the first frame.`, false);
 }
 
