@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import postgres from 'postgres';
-import { requireTestDb } from './testDbGuard.mjs';
+import { assertCurrentDatabase, requireTestDb } from './testDbGuard.mjs';
 
 async function canConnect(url) {
   const sql = postgres(url, { max: 1, onnotice: () => {}, connect_timeout: 5 });
@@ -23,9 +23,10 @@ async function canConnect(url) {
 }
 
 export async function setupLocalDb({ reset = false } = {}) {
-  const { adminUrl, appUrl } = requireTestDb();
+  const { adminUrl, appUrl, db } = requireTestDb();
   const sql = postgres(adminUrl, { max: 1, onnotice: () => {} });
   try {
+    await assertCurrentDatabase(sql, db); // 초기화·마이그레이션 전에 같은 세션에서 실제 접속 DB 확인
     if (reset) await sql.unsafe('drop schema if exists aww cascade');
     const migration = readFileSync(join(import.meta.dirname, '..', 'supabase', 'migrations', '20261024000000_ai_work_workspace_init.sql'), 'utf8');
     await sql.unsafe(migration).simple();
@@ -35,6 +36,7 @@ export async function setupLocalDb({ reset = false } = {}) {
   if (!(await canConnect(appUrl))) {
     const admin = postgres(adminUrl, { max: 1, onnotice: () => {} });
     try {
+      await assertCurrentDatabase(admin, db);
       await admin.unsafe("alter role aww_app password 'awwapp'");
     } finally {
       await admin.end();

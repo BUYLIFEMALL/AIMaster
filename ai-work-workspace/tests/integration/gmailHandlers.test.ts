@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import postgres from 'postgres';
-import { requireTestDb, withDbName } from '../testDbGuard.mjs';
+import { assertCurrentDatabase, requireTestDb, withDbName } from '../testDbGuard.mjs';
 import { inspect } from 'node:util';
 
 // WS-TEST-ENTRY: 관리 주소는 확인된 내 시험 DB 주소, 보조 DB 이름은 그 이름에서 파생
@@ -67,11 +67,13 @@ const reset = (on: boolean) => {
 
 beforeAll(async () => {
   const admin = postgres(ADMIN, { max: 1, onnotice: () => {} });
+  await assertCurrentDatabase(admin, T.db); // 보조 DB 삭제·생성 전 관리 세션이 내 시험 DB인지
   await admin.unsafe(`drop database if exists ${DB}`);
   await admin.unsafe(`create database ${DB}`);
   await admin.end();
   const find = (rel: string) => ['.', '..'].map((d) => resolve(process.cwd(), d, rel)).find((f) => existsSync(f))!;
   const su = postgres(withDbName(T.adminUrl, DB), { max: 1, onnotice: () => {} });
+  await assertCurrentDatabase(su, DB);
   await su.unsafe(readFileSync(find('ai-work-workspace/supabase/migrations/20261024000000_ai_work_workspace_init.sql'), 'utf8')).simple();
   await su.end();
   ({ POST } = await import('../../src/app/api/rpc/[name]/route.ts'));
@@ -83,6 +85,7 @@ afterAll(async () => {
   gm?.setGmailStoreForTests(null);
   gm?.setGmailFetch(undefined);
   const admin = postgres(ADMIN, { max: 1, onnotice: () => {} });
+  await assertCurrentDatabase(admin, T.db); // 보조 DB 삭제·생성 전 관리 세션이 내 시험 DB인지
   await admin.unsafe(`drop database if exists ${DB} with (force)`);
   await admin.end();
 });

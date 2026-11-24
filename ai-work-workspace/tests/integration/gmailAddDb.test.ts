@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import postgres from 'postgres';
-import { requireTestDb, withDbName } from '../testDbGuard.mjs';
+import { assertCurrentDatabase, requireTestDb, withDbName } from '../testDbGuard.mjs';
 
 const rpcMock = vi.hoisted(() => ({ reply: { data: null as unknown, error: null as null | { code?: string; message: string } }, calls: [] as { name: string; args: any }[], throwIt: null as unknown, real: null as null | ((name: string, args: any) => unknown), realFrom: null as null | ((t: string) => any) }));
 vi.mock('@/lib/supabase/admin', () => ({
@@ -41,10 +41,12 @@ const count = async (sql: string) => (await su.unsafe(sql))[0].n as number;
 
 beforeAll(async () => {
   const admin = postgres(ADMIN, { max: 1, onnotice: () => {} });
+  await assertCurrentDatabase(admin, T.db); // 보조 DB 삭제·생성 전 관리 세션이 내 시험 DB인지
   await admin.unsafe(`drop database if exists ${DB}`);
   await admin.unsafe(`create database ${DB}`);
   await admin.end();
   su = postgres(URL_DB, { max: 1, onnotice: () => {} });
+  await assertCurrentDatabase(su, DB);
   await su.unsafe(`create schema if not exists auth;
     create table if not exists auth.users (id uuid primary key);
     create or replace function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;`).simple();
@@ -64,6 +66,7 @@ afterAll(async () => {
   await b?.end();
   await su?.end();
   const admin = postgres(ADMIN, { max: 1, onnotice: () => {} });
+  await assertCurrentDatabase(admin, T.db); // 보조 DB 삭제·생성 전 관리 세션이 내 시험 DB인지
   await admin.unsafe(`drop database if exists ${DB} with (force)`);
   await admin.end();
 });

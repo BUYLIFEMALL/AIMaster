@@ -9,26 +9,28 @@ import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import postgres from 'postgres';
-import { describeFailure, validateTestDb } from '../tests/testDbGuard.mjs';
+import { assertCurrentDatabase, buildUrl, describeFailure, validateTestDb } from '../tests/testDbGuard.mjs';
 
 const args = process.argv.slice(2);
 const checkOnly = args.includes('--check');
 const passArgs = args.filter((a) => a !== '--check');
 const env = process.env;
 
-const r = validateTestDb({ admin: env.AWW_LOCAL_ADMIN_URL, app: env.AWW_LOCAL_APP_URL, claim: env.AWW_TEST_DB_CLAIM });
+const r = validateTestDb({ admin: env.AWW_LOCAL_ADMIN_URL, app: env.AWW_LOCAL_APP_URL, claim: env.AWW_TEST_DB_CLAIM, env });
 if (!r.ok) {
   console.error(describeFailure(r.code));
   process.exit(2);
 }
 const target = `${r.db} @ ${r.host}:${r.port}`;
 
-const lockSql = postgres(env.AWW_LOCAL_ADMIN_URL.trim(), { max: 1, onnotice: () => {}, connect_timeout: 5 });
+const lockSql = postgres(buildUrl({ host: r.host, port: r.port, db: r.db, ...r.admin }), { max: 1, onnotice: () => {}, connect_timeout: 5 });
 let got = false;
 try {
+  await assertCurrentDatabase(lockSql, r.db); // 잠금·자식 실행 전에 같은 세션에서 실제 접속 DB 확인
   [{ got }] = await lockSql`select pg_try_advisory_lock(hashtextextended(${'aww-integration-test:' + r.db}, 0)) as got`;
 } catch (e) {
-  console.error(`[시험 DB 거부 CONNECT] 대상 ${target}에 관리 계정으로 접속하지 못했습니다(${e?.code ?? 'error'}).`);
+  const wrong = String(e?.message ?? '').includes('WRONG_TARGET');
+  console.error(wrong ? describeFailure('WRONG_TARGET') : `[시험 DB 거부 CONNECT] 대상 ${target}에 관리 계정으로 접속하지 못했습니다(${e?.code ?? 'error'}).`);
   await lockSql.end({ timeout: 1 }).catch(() => {});
   process.exit(2);
 }

@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import postgres from 'postgres';
-import { requireTestDb, withDbName } from '../testDbGuard.mjs';
+import { assertCurrentDatabase, requireTestDb, withDbName } from '../testDbGuard.mjs';
 
 const upserts = vi.hoisted(() => ({ calls: [] as { table: string; payload: any; opts: any }[], nextError: null as null | { message: string } }));
 vi.mock('@/lib/supabase/admin', () => {
@@ -61,11 +61,13 @@ const gmailRows = async (user: string) => a`select external_id, access_token, re
 
 beforeAll(async () => {
   const admin = postgres(ADMIN, { max: 1, onnotice: () => {} });
+  await assertCurrentDatabase(admin, T.db); // 보조 DB 삭제·생성 전 관리 세션이 내 시험 DB인지
   await admin.unsafe(`drop database if exists ${DB}`);
   await admin.unsafe(`create database ${DB}`);
   await admin.end();
   a = postgres(URL_DB, { max: 1, onnotice: () => {} });
   b = postgres(URL_DB, { max: 1, onnotice: () => {} });
+  await assertCurrentDatabase(a, DB);
   // Supabase가 주는 auth 스키마 최소 흉내(0039가 참조하는 것만)
   await a.unsafe(`create schema if not exists auth;
     create table if not exists auth.users (id uuid primary key);
@@ -78,6 +80,7 @@ afterAll(async () => {
   await a?.end();
   await b?.end();
   const admin = postgres(ADMIN, { max: 1, onnotice: () => {} });
+  await assertCurrentDatabase(admin, T.db); // 보조 DB 삭제·생성 전 관리 세션이 내 시험 DB인지
   await admin.unsafe(`drop database if exists ${DB} with (force)`);
   await admin.end();
 });
