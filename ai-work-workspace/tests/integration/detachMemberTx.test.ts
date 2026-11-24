@@ -362,3 +362,83 @@ describe('C4 도메인 가입 요청 — space 잠금 뒤 최신 값에 덧붙�
     expect(requests(space.id).some((r) => r.emails.includes(asker.email))).toBe(true);
   });
 });
+
+describe('C5 MCP 클라이언트 정책 — space 잠금 뒤 최신 정책으로 계산', () => {
+  const approvedKeys = (spaceId: string) => ((dataOf('space', spaceId).settings?.mcp_clients_approved ?? []) as { key: string }[]).map((a) => a.key);
+  /** settings 안 배열(mcp_clients_approved)에 항목을 덧붙이는 SQL(다른 관리자의 동시 승인 흉내) */
+  const approveSql = (spaceId: string, key: string) => {
+    const item = JSON.stringify([{ key, name: key, approved_by: 'other', approved_time: 1 }]);
+    return `UPDATE records SET version = version + 1, data = jsonb_set(jsonb_set(data::jsonb, '{settings,mcp_clients_approved}', COALESCE(data::jsonb #> '{settings,mcp_clients_approved}', '[]'::jsonb) || '${sq(item)}'::jsonb), '{version}', to_jsonb(version + 1))::text WHERE tbl = 'space' AND id = '${spaceId}';`;
+  };
+  const mcp = () => import('../../src/litpage/server/ai/litMcp.ts');
+
+  it('D15 다른 관리자가 승인을 넣고 커밋하는 사이 승인 → 대기 뒤 둘 다 남음', async () => {
+    const { owner, space } = fixture('d15');
+    const m = await mcp();
+    const h = holdRows([{ tbl: 'space', id: space.id }], approveSql(space.id, 'cursor'));
+    let n = 0;
+    try {
+      await h.ready();
+      n = db.withRequestCache(() => m.approveClients(owner.id, space.id, ['claude']));
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    expect(n).toBe(1);
+    expect(approvedKeys(space.id)).toEqual(expect.arrayContaining(['cursor', 'claude']));
+  });
+
+  it('D16 다른 관리자가 「승인된 클라이언트만」을 켜고 커밋하는 사이 이름 변경 → 켜짐 보존', async () => {
+    const { owner, space } = fixture('d16');
+    const m = await mcp();
+    db.withRequestCache(() => m.approveClients(owner.id, space.id, ['claude']));
+    const h = holdRows([{ tbl: 'space', id: space.id }], setSql('space', space.id, 'settings,mcp_clients_restricted', 'true'));
+    try {
+      await h.ready();
+      db.withRequestCache(() => m.renameClient(owner.id, space.id, 'claude', '우리 클로드'));
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    const st = dataOf('space', space.id).settings;
+    expect(st.mcp_clients_restricted).toBe(true);
+    expect(st.mcp_client_names.claude).toBe('우리 클로드');
+  });
+
+  it('D17 다른 관리자가 승인을 넣고 커밋하는 사이 다른 승인 제거 → 새 승인은 남고 대상만 빠짐', async () => {
+    const { owner, space } = fixture('d17');
+    const m = await mcp();
+    db.withRequestCache(() => m.approveClients(owner.id, space.id, ['claude']));
+    const h = holdRows([{ tbl: 'space', id: space.id }], approveSql(space.id, 'github'));
+    try {
+      await h.ready();
+      db.withRequestCache(() => m.removeApprovedClient(owner.id, space.id, 'claude'));
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    expect(approvedKeys(space.id)).toContain('github');
+    expect(approvedKeys(space.id)).not.toContain('claude');
+  });
+
+  it('D18 다른 연결이 소유자를 편집자로 바꾸고 커밋하는 사이 제한 켜기 → 잠근 뒤 재확인으로 거부·쓰기 0', async () => {
+    const { owner, space } = fixture('d18');
+    const m = await mcp();
+    const demoted = dataOf('space', space.id).permissions.map((p: any) => (p.user_id === owner.id ? { ...p, role: 'editor' } : p));
+    const h = holdRows([{ tbl: 'space', id: space.id }], setSql('space', space.id, 'permissions', JSON.stringify(demoted)));
+    let err: unknown;
+    try {
+      await h.ready();
+      try {
+        db.withRequestCache(() => m.setClientRestriction(owner.id, space.id, true));
+      } catch (e) {
+        err = e;
+      }
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    expect(String((err as Error)?.message)).toContain('Only workspace owners');
+    expect(dataOf('space', space.id).settings?.mcp_clients_restricted).not.toBe(true);
+  });
+});

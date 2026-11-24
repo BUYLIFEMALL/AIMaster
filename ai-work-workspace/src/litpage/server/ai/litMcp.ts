@@ -15,7 +15,7 @@ import { newId } from '#shared/ids.ts';
 import { isSpaceMember } from '#shared/permissions.ts';
 import { isSpaceOwner } from '../policy.ts';
 import type { BlockRecord, SpaceRecord, UserRecord, UserSettingsRecord } from '#shared/records.ts';
-import { db, getRecord } from '../db.ts';
+import { afterCommit, db, getRecord, lockRecords, tx } from '../db.ts';
 import { audit } from '../audit.ts';
 import { realtime } from '../realtime.ts';
 import { saveRecord } from '../seed.ts';
@@ -191,8 +191,31 @@ export function saveClientPolicy(space: SpaceRecord, patch: Partial<McpClientPol
   const next = { ...cur, ...patch };
   const settings = { ...(space.settings ?? {}), mcp_clients_restricted: next.restricted, mcp_clients_approved: next.approved, mcp_client_names: next.names };
   const saved = saveRecord('space', { ...space, settings }) as SpaceRecord;
-  realtime.broadcastChanges([{ table: 'space', record: saved, spaceId: saved.id }] as never);
+  // 거래 안이면 COMMIT 뒤에만 알린다(거래 밖이면 예전처럼 바로)
+  afterCommit(() => realtime.broadcastChanges([{ table: 'space', record: saved, spaceId: saved.id }] as never));
   return saved;
+}
+
+/**
+ * 이식판 WS-USER-ROOT-SPACE-VIEWS 2단계 후속(MCP 클라이언트 정책): 한 거래에서 space를 실제로 잠그고, 잠근 뒤의 최신 space·정책으로
+ * `change`가 바꿀 내용을 계산해 저장한다 — 잠금 없이 읽은 옛 space로 목록을 계산해 통째 저장하면 동시에 승인·이름 변경·권한 변경이
+ * 사라졌다. `change`가 null을 돌려주면(바꿀 것 없음) 쓰지 않는다. 권한 재확인 등으로 던진 오류는 그대로 전해지고 아무것도 쓰지 않는다.
+ */
+function updateClientPolicy(spaceId: string, change: (space: SpaceRecord, pol: McpClientPolicy) => Partial<McpClientPolicy> | null): boolean {
+  return tx(() => {
+    const locked = lockRecords([{ table: 'space', id: spaceId }]);
+    const space = locked.has(`space\u0000${spaceId}`) ? getRecord<SpaceRecord>('space', spaceId) : undefined;
+    if (!space) throw new AiError('forbidden', 'Only workspace owners can manage MCP clients.', 403);
+    const patch = change(space, clientPolicy(space));
+    if (!patch) return false;
+    saveClientPolicy(space, patch);
+    return true;
+  });
+}
+
+/** 잠근 뒤의 최신 space로 소유자 권한을 다시 확인한다 */
+function recheckOwner(space: SpaceRecord, userId: string) {
+  if (!isSpaceOwner(space, userId)) throw new AiError('forbidden', 'Only workspace owners can manage MCP clients.', 403);
 }
 
 function tokenClient(tokenId: string): { key: string | null; name: string | null } {
@@ -211,12 +234,13 @@ function noteClient(auth: McpAuth, clientInfo: unknown) {
     audit('workspace_mcp_server_connected', { spaceId: auth.spaceId, actorId: auth.userId, targetId: auth.tokenId, data: { client: reported ? id.name : null } });
   }
   const space = getRecord<SpaceRecord>('space', auth.spaceId);
-  if (space && isSpaceOwner(space, auth.userId)) {
-    const pol = clientPolicy(space);
-    if (!pol.approved.some((a) => a.key === id.key)) {
-      saveClientPolicy(space, { approved: [...pol.approved, { key: id.key, name: id.name, approved_by: auth.userId, approved_time: now }] });
-      audit('workspace_mcp_client_added_to_allowlist', { spaceId: auth.spaceId, actorId: auth.userId, data: { client: id.name, automatic: true } });
-    }
+  if (space && isSpaceOwner(space, auth.userId) && !clientPolicy(space).approved.some((a) => a.key === id.key)) {
+    // 잠근 뒤 최신 값으로 소유자·이미 승인 여부를 다시 보고 덧붙인다(동시에 들어온 다른 승인을 덮지 않음)
+    const added = updateClientPolicy(auth.spaceId, (fresh, pol) => {
+      if (!isSpaceOwner(fresh, auth.userId) || pol.approved.some((a) => a.key === id.key)) return null;
+      return { approved: [...pol.approved, { key: id.key, name: id.name, approved_by: auth.userId, approved_time: now }] };
+    });
+    if (added) audit('workspace_mcp_client_added_to_allowlist', { spaceId: auth.spaceId, actorId: auth.userId, data: { client: id.name, automatic: true } });
   }
 }
 
@@ -342,47 +366,62 @@ export function disableMyClient(userId: string, spaceId: string, client: { id?: 
 
 /** "Approved MCP clients only" on/off. */
 export function setClientRestriction(userId: string, spaceId: string, restricted: boolean) {
-  const space = requireAdmin(userId, spaceId);
-  saveClientPolicy(space, { restricted });
+  requireAdmin(userId, spaceId);
+  updateClientPolicy(spaceId, (fresh) => {
+    recheckOwner(fresh, userId);
+    return { restricted };
+  });
   audit(restricted ? 'workspace_mcp_allowlist_enabled' : 'workspace_mcp_allowlist_disabled', { spaceId, actorId: userId });
 }
 
 /** Approve MCP clients (catalog keys or connected clients' keys). */
 export function approveClients(userId: string, spaceId: string, keys: string[]): number {
-  const space = requireAdmin(userId, spaceId);
-  const pol = clientPolicy(space);
+  requireAdmin(userId, spaceId);
   const known = new Map(listClients(userId, spaceId).clients.map((c) => [c.key, c.name]));
-  const add: ApprovedMcpClient[] = [];
-  for (const k of [...new Set(keys)].slice(0, 100)) {
-    if (pol.approved.some((a) => a.key === k) || add.some((a) => a.key === k)) continue;
-    const name = MCP_CLIENT_CATALOG.find((c) => c.key === k)?.name ?? known.get(k);
-    if (!name) continue;
-    add.push({ key: k, name, approved_by: userId, approved_time: Date.now() });
-    audit('workspace_mcp_client_added_to_allowlist', { spaceId, actorId: userId, data: { client: name } });
-  }
-  if (add.length) saveClientPolicy(space, { approved: [...pol.approved, ...add] });
+  let add: ApprovedMcpClient[] = [];
+  // 잠근 뒤 최신 승인 목록 기준으로 새로 넣을 것만 계산(다른 관리자가 그사이 넣은 승인·이름 변경 보존)
+  updateClientPolicy(spaceId, (fresh, pol) => {
+    recheckOwner(fresh, userId);
+    add = [];
+    for (const k of [...new Set(keys)].slice(0, 100)) {
+      if (pol.approved.some((a) => a.key === k) || add.some((a) => a.key === k)) continue;
+      const name = MCP_CLIENT_CATALOG.find((c) => c.key === k)?.name ?? known.get(k);
+      if (!name) continue;
+      add.push({ key: k, name, approved_by: userId, approved_time: Date.now() });
+    }
+    return add.length ? { approved: [...pol.approved, ...add] } : null;
+  });
+  for (const a of add) audit('workspace_mcp_client_added_to_allowlist', { spaceId, actorId: userId, data: { client: a.name } });
   return add.length;
 }
 
 export function removeApprovedClient(userId: string, spaceId: string, key: string) {
-  const space = requireAdmin(userId, spaceId);
-  const pol = clientPolicy(space);
-  const gone = pol.approved.find((a) => a.key === key);
-  if (!gone) return;
-  saveClientPolicy(space, { approved: pol.approved.filter((a) => a.key !== key) });
-  audit('workspace_mcp_client_removed_from_allowlist', { spaceId, actorId: userId, data: { client: pol.names[key] || gone.name } });
+  requireAdmin(userId, spaceId);
+  let label = '';
+  const removed = updateClientPolicy(spaceId, (fresh, pol) => {
+    recheckOwner(fresh, userId);
+    const gone = pol.approved.find((a) => a.key === key);
+    if (!gone) return null;
+    label = pol.names[key] || gone.name;
+    return { approved: pol.approved.filter((a) => a.key !== key) };
+  });
+  if (removed) audit('workspace_mcp_client_removed_from_allowlist', { spaceId, actorId: userId, data: { client: label } });
 }
 
 /** Rename a client for this workspace (custom or unknown clients); empty name restores the default. */
 export function renameClient(userId: string, spaceId: string, key: string, name: string) {
-  const space = requireAdmin(userId, spaceId);
-  const pol = clientPolicy(space);
+  requireAdmin(userId, spaceId);
   const clean = name.replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, 60);
-  const names = { ...pol.names };
-  const before = names[key] ?? null;
-  if (clean) names[key] = clean;
-  else delete names[key];
-  saveClientPolicy(space, { names, approved: pol.approved.map((a) => (a.key === key && clean ? { ...a, name: clean } : a)) });
+  let before: string | null = null;
+  // 잠근 뒤 최신 이름·승인 목록에서 이 클라이언트만 바꾼다(다른 클라이언트의 동시 이름 변경·승인 보존)
+  updateClientPolicy(spaceId, (fresh, pol) => {
+    recheckOwner(fresh, userId);
+    const names = { ...pol.names };
+    before = names[key] ?? null;
+    if (clean) names[key] = clean;
+    else delete names[key];
+    return { names, approved: pol.approved.map((a) => (a.key === key && clean ? { ...a, name: clean } : a)) };
+  });
   audit('workspace_mcp_client_renamed', { spaceId, actorId: userId, data: { client: clean || key, from: before } });
 }
 
