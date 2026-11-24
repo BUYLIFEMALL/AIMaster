@@ -100,3 +100,7 @@ node ../scripts/apply-source-notice.mjs --check free-image-studio
 ## 2026-11-24 v1.01 첫 운영 배포 ([역할: ecommerce-image] `claude-win-sdp`)
 - 등록(`programs`+`pricing_plans`, SQL `supabase/migrations/20261124_register_free_image_studio.sql`), Vercel 프로젝트 `free-image-studio`·도메인·환경변수(`NEXT_PUBLIC_SUPABASE_URL`·`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`·`NEXT_PUBLIC_MAIN_SITE_URL`·`SUPABASE_SERVICE_ROLE_KEY`(민감)), `free-image-studio-o6qb5e3bm` Ready. 엔진은 0.8.6 이상이 이 운영 주소를 허용한다.
 - 위 「지금 상태(2026-11-19)」의 미배포·미등록은 이 배포로 바뀌었다. 남은 것: 썸네일, Admin PC 실물 시험(`docs/REQUEST_20261124_ADMIN_PC_REALTEST.md`), 한글 변환 실호출.
+
+## 2026-11-24 v1.02 운영 배포 ([역할: ecommerce-image] `claude-win-sdp`)
+- `free-image-studio-oncpoiz3t` Ready, DB v1.02. 화풍 9종(용도는 구도, 화풍은 문체), 💻 내 PC 엔진 메뉴(설치 센터·그림 모델 목록·기본 판), 🖼 내 그림 카드 그리드, 엔진 받기 공개 설치 파일 직행, 공용 엔진 이름 문구, 디자인 로그인(`b0419e3a9`). 한글 자동 변환은 하지 않음(명시 동의 유지, `docs/PLAN_20261124_MUSIC_STYLE_PORT.md`).
+- 엔진 PR-C(`92651cfa2`·`f139839ba`)는 0.8.7 설치판 공개 뒤 화면 연결 예정.
