@@ -19,6 +19,7 @@ import { percentAt } from "@/lib/bnc/compare";
 import { withVia } from "@/lib/bnc/linkMark";
 import { EMPTY_FLOW, computeFlow, publishFlow } from "@/lib/flowProgress";
 import { ZoomViewer } from "./ZoomViewer";
+import { resultJumpLabel } from "@/lib/resultJump";
 
 // 이미지 변환 스튜디오(브라우저 처리)로 결과를 넘겨 형식·크기를 바꾼다(v1.14)
 const CONVERT_URL = "https://image-convert-studio.buylife.xyz/convert";
@@ -187,6 +188,15 @@ export function Studio({ fromId, fromIndex, importUrl, initialIdea, ideaSource }
   const fileRef = useRef<HTMLInputElement>(null);
   const srcRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLElement>(null);
+  // 휴대폰에서 결과 카드가 화면 밖이면 떠 있는 「결과 보기」 버튼을 보여 준다(넓은 화면은 CSS로 숨김)
+  const [resultInView, setResultInView] = useState(true);
+  useEffect(() => {
+    const el = resultRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setResultInView(e.isIntersecting), { threshold: 0.15 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const basePathRef = useRef<string | null>(null);
   basePathRef.current = base?.path ?? null;
 
@@ -658,6 +668,12 @@ export function Studio({ fromId, fromIndex, importUrl, initialIdea, ideaSource }
       </div>
 
       {zoom && <ZoomViewer key={zoom} src={zoom} onClose={closeZoom} />}
+      {(() => {
+        const label = resultJumpLabel({ running: flowRunning, count: result?.outputs.filter((o) => o.url).length ?? 0, resultInView, zoomOpen: !!zoom });
+        return label ? (
+          <button type="button" className="bc-result-fab" onClick={() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>{label}</button>
+        ) : null;
+      })()}
     </div>
   );
 }

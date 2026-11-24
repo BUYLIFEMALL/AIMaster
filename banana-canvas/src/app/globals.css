@@ -1464,3 +1464,9 @@ button[aria-pressed=true] {
 .bc-zoom>img{will-change:transform;user-select:none}
 .bc-zoom-tip{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.72);color:#fff;font-size:12px;padding:5px 12px;border-radius:999px;white-space:nowrap;pointer-events:none}
 @media (max-width:767px){.bc-zoom-tip{font-size:11px}}
+
+/* 휴대폰 결과 바로가기 떠 있는 버튼(2026-11-24) — 767px 이하에서만, 손가락으로 누르기 쉬운 크기 */
+.bc-result-fab{display:none}
+@media (max-width:767px){
+  .bc-result-fab{display:inline-flex;align-items:center;gap:6px;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:90;min-height:48px;padding:0 18px;border-radius:999px;border:2px solid #d97706;background:linear-gradient(135deg,#fde047 0%,#f59e0b 100%);color:#451a03;font-weight:800;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+}
