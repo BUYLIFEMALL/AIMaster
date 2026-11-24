@@ -301,6 +301,19 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
     }
   };
 
+  // API 키 지우기(2026-11-24) — 공용 표에서 본인 키 한 줄만. 화면에서 두 번 확인한 뒤 부른다
+  const handleDeleteApiKey = async (provider: ImageProvider): Promise<boolean> => {
+    try {
+      const res = await fetch(`/api/user-key?provider=${encodeURIComponent(provider)}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) return false;
+      setKeys((prev) => (prev ? { ...prev, [provider]: null } : prev));
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   // 히스토리 로컬스토리지 저장
   const saveToHistory = (imageUrl: string, captions: string[], usedConfig: InfluencerConfig) => {
     const newItem: HistoryItem = {
@@ -732,6 +745,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
       {showSettings && <SettingsView
         keys={keys}
         onSaveKey={handleSaveApiKey}
+        onDeleteKey={handleDeleteApiKey}
         onBack={() => setShowSettings(false)}
         notice={result.error}
         selectedModel={config.imageModel}

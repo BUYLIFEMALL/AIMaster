@@ -2,7 +2,7 @@
 
 import { ExternalLink, Shield } from "lucide-react";
 import { DEFAULT_IMAGE_TIER, IMAGE_MODELS, IMAGE_PROVIDERS, PROVIDER_NAME, currentImageTier, type ImageTier } from "@/lib/imageModels";
-import { KEY_INFO, KeyInput, type MaskedKeys, type SaveKey } from "./KeyInput";
+import { KEY_INFO, KeyInput, type DeleteKey, type MaskedKeys, type SaveKey } from "./KeyInput";
 import { ConnectionsPanel } from "./ConnectionsPanel";
 import { TextModelBox } from "./TextModelBox";
 import { VideoModelBox } from "./VideoModelBox";
@@ -12,6 +12,8 @@ import { ScheduleSettings } from "./ScheduleSettings";
 type SettingsViewProps = {
   keys: MaskedKeys | null;
   onSaveKey: SaveKey;
+  /** 등록한 키 지우기(공용 키 — 두 번 확인) */
+  onDeleteKey: DeleteKey;
   onBack: () => void;
   selectedModel: string | undefined;
   onSelectModel: (tier: ImageTier) => void;
@@ -19,7 +21,7 @@ type SettingsViewProps = {
   notice: string | null;
 };
 
-export function SettingsView({ keys, onSaveKey, onBack, selectedModel, onSelectModel, notice }: SettingsViewProps) {
+export function SettingsView({ keys, onSaveKey, onDeleteKey, onBack, selectedModel, onSelectModel, notice }: SettingsViewProps) {
   const current = IMAGE_MODELS.find((m) => m.tier === currentImageTier(selectedModel))!;
   return (
     <main className="flex-1 min-w-0 h-screen overflow-y-auto bg-if-bg">
@@ -38,7 +40,7 @@ export function SettingsView({ keys, onSaveKey, onBack, selectedModel, onSelectM
 
         <section data-platform-box="text" className="space-y-3 rounded-3xl border-2 border-sky-500/50 bg-sky-500/10 p-4 md:p-5">
           <h2 className="text-base font-extrabold text-sky-200">📝 텍스트·분석 플랫폼</h2>
-          <TextModelBox keys={keys} onSaveKey={onSaveKey} />
+          <TextModelBox keys={keys} onSaveKey={onSaveKey} onDeleteKey={onDeleteKey} />
         </section>
 
         <section data-platform-box="image" className="space-y-3 rounded-3xl border-2 border-pink-500/50 bg-pink-500/10 p-4 md:p-5">
@@ -60,7 +62,7 @@ export function SettingsView({ keys, onSaveKey, onBack, selectedModel, onSelectM
                 <p className="text-[11px] text-sky-300">키는 위 「텍스트·분석 플랫폼」의 {PROVIDER_NAME[p]} 키를 함께 씁니다.</p>
               ) : (
                 <>
-                  <KeyInput provider={p} masked={keys?.[p]} onSave={onSaveKey} id={`aif-settings-key-${p}`} />
+                  <KeyInput provider={p} masked={keys?.[p]} onSave={onSaveKey} onDelete={onDeleteKey} id={`aif-settings-key-${p}`} />
                   <a href={KEY_INFO[p].console} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-pink-400 hover:underline">
                     {PROVIDER_NAME[p]} 키 발급 화면 <ExternalLink className="h-3 w-3" />
                   </a>

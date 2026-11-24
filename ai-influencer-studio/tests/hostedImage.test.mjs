@@ -15,6 +15,7 @@ export const getUserGeminiApiKey = (u) => h().key(u, "gemini");
 export const getUserOpenAIApiKey = (u) => h().key(u, "openai");
 export const getUserHostedApiKey = (u, p) => h().key(u, p);
 export const saveUserApiKey = (...a) => h().save(...a);
+export const deleteUserApiKey = async () => ({ success: true });
 export const maskApiKey = (k) => "masked:" + k.length;`),
   "@/lib/supabase/admin": stub("export const createAdminClient = () => { throw new Error('관리자 클라이언트가 만들어지면 안 됨'); };"),
   "@google/genai": stub("export const Type = {}; export class GoogleGenAI { constructor() { throw new Error('글 생성은 대상 아님'); } }"),

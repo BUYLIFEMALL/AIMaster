@@ -4,12 +4,12 @@
 import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { TEXT_CHOICES, TEXT_CHOICE_PROVIDERS, findTextChoice, type TextChoice } from "@/lib/textChoice";
-import { KEY_INFO, KeyInput, type MaskedKeys, type SaveKey } from "./KeyInput";
+import { KEY_INFO, KeyInput, type DeleteKey, type MaskedKeys, type SaveKey } from "./KeyInput";
 import { TextKeyCard } from "./TextKeyCard";
 
 const NAME = { openai: "OpenAI", gemini: "Gemini" } as const;
 
-export function TextModelBox({ keys, onSaveKey }: { keys: MaskedKeys | null; onSaveKey: SaveKey }) {
+export function TextModelBox({ keys, onSaveKey, onDeleteKey }: { keys: MaskedKeys | null; onSaveKey: SaveKey; onDeleteKey?: DeleteKey }) {
   const [saved, setSaved] = useState<string | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -56,7 +56,7 @@ export function TextModelBox({ keys, onSaveKey }: { keys: MaskedKeys | null; onS
                   {keys && <span className={`text-[11px] font-bold ${keys[p] ? "text-emerald-400" : "text-rose-300"}`}>{keys[p] ? "등록됨" : "키 필요"}</span>}
                 </div>
                 <p className="text-[11px] text-if-muted">글·분석과 이미지가 같은 키를 씁니다</p>
-                <KeyInput provider={p} masked={keys?.[p]} onSave={onSaveKey} id={`aif-settings-key-${p}`} />
+                <KeyInput provider={p} masked={keys?.[p]} onSave={onSaveKey} onDelete={onDeleteKey} id={`aif-settings-key-${p}`} />
                 <a href={KEY_INFO[p].console} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-300 hover:underline">
                   {NAME[p]} 키 발급 화면 <ExternalLink className="h-3 w-3" />
                 </a>
