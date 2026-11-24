@@ -6,6 +6,12 @@
 
 > **🗂️ 「내 자료함」 연동 안내 (2026-11-11, 세션 `claude-win-rea` 작성·주인님 승인 → 음악 담당 확인·옮김)**: 운영 DB에 `member_assets`(공용 자료 목록)와 트리거 `member_assets_sync_fms`를 달았습니다(루트 `supabase/migrations/0059_member_assets.sql`). `free_music_tracks` 곡(휴지통 제외)이 생기거나 제목·휴지통 상태가 바뀌면 자료함 줄이 자동으로 생기거나 지워지고, **원본 곡 줄을 지우면 자료함 줄도 함께 지워집니다**(30일 정리·관리자/시험 계정 제외 그대로). **이 프로그램 코드·배포 변경 없음.** 자료함(https://www.buylife.xyz/library 「🎵 음악」)에서는 음원이 회원 PC에만 있어 재생하지 않고 「음원은 내 PC(무료음악 프로그램)에 있습니다」로 보입니다(`meta.local_only = true`). 운영 적용 결과 57곡 = 원본 57곡 일치. **주의**: `free_music_tracks`의 `title`·`trashed_at`·`style_prompt`·`lyrics`·`duration_sec`·`user_id` 칸 이름을 바꾸거나 표를 옮기기 전에 `public.member_assets_sync_fms()`를 함께 고칠 것(트리거 오류 = 원본 곡 저장 실패). 나중에 음원을 서버 저장소에도 올리면 트리거에 `bucket`·`path`(`{user_id}/…`)를 채워 자료함에서 바로 재생되게 할 수 있음. 플랜 루트 `docs/PLAN_20261111_MEMBER_LIBRARY.md`.
 
+## 2026-11-25 음악 담당께 — 엔진 표시명 「AIMaster 내 PC 엔진」 → 「AIMaster-MyPC-Engine」 (🟡 다음 배포 때 적용)
+- **주인님 지시(2026-11-25, Claude(SNS) 세션에서)**: 「프로그램 이름이 너무 길다」 → 「AIMaster-MyPC-Engine 정도면 될듯」 → 「다음 프로그램 배포에 적용해」. 이것만을 위해 따로 빌드·배포하지 않고, 다음 엔진 설치판·웹 배포에 함께 넣는다.
+- **바꿀 표시 위치(2026-11-25 `git grep` 기준)**: `desktop/main.cjs` `DISPLAY_NAME` · `desktop/package.json` 표시 이름·`shortcutName`·`uninstallDisplayName` · `desktop/build/installer.nsh` 설치 창 제목·하단 문구 · `desktop/status.html` `<title>`·제목 · 웹 `src/app/(dashboard)/engine/page.tsx`(제목·설치 안내 「이전 이름」 문구) · `src/app/(dashboard)/guide/page.tsx`(3단계·소개).
+- **주의**: 11-24 결정대로 **식별자는 그대로**(`appId`·설치 폴더·실행 파일 이름·트레이/자동 실행 등록 키·업데이트 확인 주소). `package.json`의 `name`/`productName` 중 설치 경로·실행 파일명을 정하는 값을 바꾸면 기존 설치본 덮어쓰기·자동 실행이 깨질 수 있으니 표시 전용 칸만 바꾸고, 설치 뒤 바로가기·제어판 「프로그램 제거」 이름·트레이 글자를 실물로 확인할 것. 설치 안내에 「이전 이름: AIMaster 내 PC 엔진」을 한동안 함께 적으면 회원이 덜 헷갈림.
+- **함께 볼 다른 프로그램(각 담당 몫)**: `free-image-studio` `src/components/studio/EngineScreen.tsx` 첫 안내 「엔진은 「AIMaster 내 PC 엔진」(이전 이름: AI 무료음악 자동화 엔진)…」(이커머스 담당, 같은 날 그쪽 IMPROVEMENTS에 요청), `ai-image-studio` `LocalPcImagePanel.tsx`·`lib/localEngine.ts`의 옛 이름 「AI 무료음악 엔진」.
+
 ## 2026-11-12 음악 담당께 — Admin PC 실물 확인 1·2번 (요청서 `REQUEST_20261111_ADMIN_PC_MUSIC.md`)
 - 세션 `claude-admin-20261112-music`(Admin PC, ego lite, 시험 계정 `buylifemall@naver.com`, 주인님 「진행해」·「묻지 말고 작업해」).
 - **1. 마스터링 「AI 설정 제안」 — (가) 통과.** 곡 「트로트 시험 A 정통」, 입력 「구성진 꺾기 보컬이 앞에 나오고 아코디언과 브라스가 흥겨운 정통 트로트」 → 「설정 만들기」 1번 → 오류 없이 보라색 설명 「1.5kHz 대역을 부드럽게 올리고 가벼운 컴프레션을 더해 … -12 LUFS로 힘 있게 마무리했습니다.」 입력 내용(보컬·아코디언·브라스)이 설명에 반영됨. (나) 값 변경 전후 비교·(라) 끝까지 저장은 로그인이 두 번 풀려 **미완**(아래 특이사항). (다) 이 창에는 「미리 듣기」가 없음(`MasteringDialog.tsx`에 버튼 없음) — 저장 뒤 새 곡으로 듣는 것으로 대신해야 함.
