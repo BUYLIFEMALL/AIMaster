@@ -856,3 +856,4 @@ AIF-MARKPOSTED-GATE-ISOLATED / CC-SNS-01: Master msg_982702049aef. 시험 파일
 AIF-MARKPOSTED-GATE-ISOLATED / CC-SNS-01 해제: fc184928e(시험 10/10·후보 2·대역 1·설계 v3). 격리 DB 삭제 확인, 운영 쓰기·배포 0.
 AIF-MARKPOSTED-GATE-ISOLATED-2 / CC-SNS-01: Master msg_e76c0970ecaf. 시험 폴더만: ai-influencer-studio/tests/sql/markposted_gate.test.mjs · tests/sql/candidates/markposted_activate_fixed.sql, 설계 문서 docs/DESIGN_20261124_MARKPOSTED_RECORD_ACTIVATE_SPLIT.md. 격리 DB만, 운영·제품 코드·배포 0.
 AIF-MARKPOSTED-GATE-ISOLATED-2 / CC-SNS-01 해제: 4d71067f3(활성화 틀 v2·시험 14/14·설계 §10). 격리 DB 삭제 확인, 운영·배포 0.
+AIF-MARKPOSTED-GATE-ISOLATED-3 / CC-SNS-01: Master msg_967eaf00ab1c. 시험 전용: ai-influencer-studio/tests/sql/markposted_gate.test.mjs · tests/sql/candidates/markposted_activate_fixed.sql · tests/sql/candidates/markposted_gate_candidate.sql, 설계 docs/DESIGN_20261124_MARKPOSTED_RECORD_ACTIVATE_SPLIT.md. 격리 DB만, 운영·공용 코드·배포 0.
