@@ -10,7 +10,7 @@ import { useSearchParams } from "next/navigation";
 import { Download, ImageIcon, Images, Music2, Pencil, Trash2, X } from "lucide-react";
 import { AlbumArtPanel } from "@/components/songs/AlbumArtPanel";
 import { ImageModelPanel } from "@/components/engine/ImageModelPanel";
-import { useAlbums, type AlbumItem } from "@/components/albums/useAlbums";
+import { albumCardMessage, useAlbums, type AlbumItem } from "@/components/albums/useAlbums";
 import { deleteAlbumImage, saveAlbumImage, setTrackArt } from "@/lib/engine";
 import { ALBUM_SONG_KEY, ALBUM_TITLE_MAX, type AlbumSongContext } from "@/lib/albums";
 import type { Track } from "@/lib/tracks";
@@ -20,7 +20,7 @@ const field =
 
 export default function AlbumsPage() {
   const params = useSearchParams();
-  const { engine, ok, albums, thumbs, loading, error, reload, forget } = useAlbums();
+  const { engine, ok, albums, thumbs, loading, error, reload, forget, pcState, engineVersion, thumbFailed } = useAlbums();
   const [title, setTitle] = useState(params.get("title") ?? "");
   const [art, setArt] = useState(params.get("art") ?? "");
   const trackId = params.get("track");
@@ -151,7 +151,11 @@ export default function AlbumsPage() {
 
       {!engine.checking && !ok && (
         <p className="rounded-xl border border-amber-500/30 bg-amber-950/30 p-4 text-xs leading-relaxed text-amber-200">
-          {!engine.online ? "내 PC 엔진이 꺼져 있어 앨범 그림을 보거나 저장할 수 없습니다." : "앨범 그림을 보관하려면 내 PC 엔진 0.7.3 이상이 필요합니다."}{" "}
+          {pcState === "offline"
+            ? "내 PC 엔진이 꺼져 있어 앨범 그림을 보거나 저장할 수 없습니다."
+            : pcState === "unpaired"
+              ? "내 PC 엔진이 이 사이트와 연결되어 있지 않습니다. 엔진 화면에서 연결해 주세요."
+              : `지금 엔진은 ${engineVersion || "구버전"}입니다. 앨범 그림을 보고 보관하려면 엔진 0.7.3 이상으로 업데이트해 주세요.`}{" "}
           <Link href="/engine" className="underline underline-offset-2">
             내 PC 엔진
           </Link>
@@ -225,9 +229,24 @@ export default function AlbumsPage() {
                       <img src={thumbs[a.id]} alt={a.title} className="h-full w-full object-cover transition-transform duration-200 hover:scale-105" />
                     </button>
                   ) : (
-                    <span className="flex h-full items-center justify-center p-3 text-center text-[11px] text-slate-500">
-                      {a.onPc === false ? "이 PC에 그림이 없습니다(다른 PC에서 만들었거나 지움)" : "그림을 읽는 중…"}
-                    </span>
+                    (() => {
+                      const m = albumCardMessage(pcState, a.onPc, thumbFailed.includes(a.id), engineVersion);
+                      return (
+                        <span className="flex h-full flex-col items-center justify-center gap-2 p-3 text-center text-[11px] text-slate-500">
+                          {m.text}
+                          {m.retry && (
+                            <button type="button" onClick={() => void reload()} className="rounded-lg border border-slate-700 px-2.5 py-1 text-[11px] text-slate-300 hover:bg-slate-800">
+                              다시 시도
+                            </button>
+                          )}
+                          {(pcState === "oldEngine" || pcState === "unpaired") && (
+                            <Link href="/engine" className="text-[11px] text-fuchsia-300 underline underline-offset-2">
+                              내 PC 엔진
+                            </Link>
+                          )}
+                        </span>
+                      );
+                    })()
                   )}
                 </div>
                 <p className="truncate text-xs font-semibold text-slate-100" title={a.title}>
