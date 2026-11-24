@@ -5,6 +5,11 @@
 - 다음: Admin PC 테스터 실물 설치(트레이 0.8.6·free-image-studio 연결·그림 1장·음악 사이트 연결 유지), ECOM 2단계는 Master 판단 뒤.
 - 링크: https://free-music-studio.buylife.xyz
 
+## 2026-11-24 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp — smartstore-register v1.29 배포
+- 주인님 「스마트스토어 배포해」 빌드 1회 `smartstore-register-goh0fc2cp` Ready, DB v1.29(`b6dab1106`). 함께: Next 16.4.6 `f5bc0fef9`, 0번 고지 경로 `f8b31fde9`. tsc 0·시험 32/32.
+- 운영 확인(ego 앞 창, 시험 계정): 대시보드 v1.29·저장공간 위젯·오류 없음, `robots.txt`·`ai.txt` 200 text/plain. 확장 실등록은 미실행.
+- 다음: `esm-register` Next 16.4.6 배포(빌드 1회 승인 대기).
+
 ## 2026-11-24 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp — free-image-studio v1.01 첫 배포
 - 한 일: 주인님 표 2단계 「진행해」. 운영 DB 등록(`programs` 1행·`pricing_plans` 3행, SQL `7b512d122`, Master께 쓰기 시작·종료 알림), Vercel 프로젝트 생성·도메인 `free-image-studio.buylife.xyz`·환경변수, 빌드 → `free-image-studio-o6qb5e3bm` Ready.
 - 사고: 환경변수를 `free-music-studio`에서 `vercel env pull`로 옮겼더니 민감 값이라 자리표시만 들어가 첫 빌드 500(`Invalid supabaseUrl`). 공개 값 3개는 직접, 서버 키는 주인님 지시로 로컬 `coupang-ops`·`emotion-writer` 설정의 같은 값을 값 비노출로 옮김 → 재빌드로 해결. 교훈 `docs/ERROR_LESSONS.md` 2026-11-24.
