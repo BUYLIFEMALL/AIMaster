@@ -42,6 +42,8 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   const [askDelete, setAskDelete] = useState<string | null>(null);
   const [picked, setPicked] = useState<{ pickId: string; name: string; drive: string } | null>(null);
   const [moveMode, setMoveMode] = useState<"move" | "fresh">("move");
+  // 폴더 옮기기는 엔진이 뒤에서 한다 — 접수 직후부터 끝·실패·연결 해제·화면 이탈까지 상태만 읽는다(GET만, 다시 보내지 않음)
+  const [watchMove, setWatchMove] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -103,6 +105,36 @@ export function EngineScreen({ memberId }: { memberId: string }) {
 
   const outdated = !!(latest && mine && newerThan(latest.version, mine));
   const manage = paired && features.includes("image-manage");
+  const moving = !!models?.moving;
+
+  // 옮기는 중(또는 접수 직후 첫 확인 전)에만 2초마다 그림 모델 상태를 읽는다. 끝·실패·연결 해제·화면 이탈이면 멈춘다.
+  useEffect(() => {
+    if (!engine || !manage || !(watchMove || moving)) return;
+    let stopped = false;
+    const t = window.setInterval(() => {
+      void (async () => {
+        try {
+          const m = (await engine.getImageModels()) as EngineModels;
+          if (stopped) return;
+          setModels(m);
+          if (!m.moving) {
+            setWatchMove(false);
+            setMsg(m.moveFailed ? { ok: false, text: "그림 모델 폴더를 옮기지 못했습니다. 엔진 창을 확인한 뒤 다시 골라 주세요." } : { ok: true, text: "그림 모델 폴더를 바꿨습니다." });
+          }
+        } catch (e) {
+          if (stopped) return;
+          setWatchMove(false);
+          if (isKind(e, "needPair")) setPaired(false);
+          const text = messageOf(e, "엔진 상태를 읽지 못해 진행 확인을 멈췄습니다. 「다시 확인」을 눌러 주세요.");
+          if (text) setMsg({ ok: false, text });
+        }
+      })();
+    }, 2000);
+    return () => {
+      stopped = true;
+      window.clearInterval(t);
+    };
+  }, [engine, manage, watchMove, moving]);
 
   /** 버튼 하나를 누르는 동안 다른 버튼을 막고, 결과·오류 한 줄을 보인다 */
   const act = async (key: string, fn: () => Promise<string | void>, fail: string) => {
@@ -138,6 +170,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       if (!picked) return;
       await engine!.moveModelFolder(picked.pickId, moveMode);
       setPicked(null);
+      setWatchMove(true);
       await refresh();
       return moveMode === "move" ? "그림 모델을 옮기기 시작했습니다. 끝날 때까지 그림 만들기는 잠시 쉬어 주세요." : "새 폴더로 바꿨습니다. 다음에 그릴 때 그 폴더로 모델을 다시 받습니다.";
     }, "그림 모델 폴더를 옮기지 못했습니다.");

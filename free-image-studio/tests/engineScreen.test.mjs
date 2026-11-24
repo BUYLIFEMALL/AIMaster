@@ -74,3 +74,17 @@ test("내 PC 엔진 화면: 세 기능은 엔진이 image-manage를 알려 줄 �
   assert.match(s, /정말 지우기/);
   assert.ok(!/fetch\(/.test(s));
 });
+
+test("폴더 옮기기 진행 보기: 옮기는 중·접수 직후에만 2초마다 읽기만 하고, 끝·실패·연결 해제·화면 이탈이면 멈춘다", () => {
+  const s = readFileSync(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
+  const start = s.indexOf("// 옮기는 중(또는 접수 직후 첫 확인 전)에만");
+  const body = s.slice(start, s.indexOf("}, [engine, manage, watchMove, moving]);", start));
+  assert.ok(start > 0 && body.length > 0);
+  assert.match(body, /if \(!engine \|\| !manage \|\| !\(watchMove \|\| moving\)\) return;/, "0.8.6·옮기는 중 아님이면 돌지 않는다");
+  assert.match(body, /engine\.getImageModels\(\)/, "읽기만");
+  assert.ok(!/deleteImageModel|moveModelFolder|pickModelFolder|setDefaultImageModel/.test(body), "지우기·옮기기를 다시 보내지 않는다");
+  assert.match(body, /if \(!m\.moving\) \{\s*setWatchMove\(false\);/, "끝나면 멈춤");
+  assert.match(body, /isKind\(e, "needPair"\)\) setPaired\(false\)/, "연결이 끊기면 멈춤");
+  assert.match(body, /stopped = true;\s*window\.clearInterval\(t\);/, "화면을 떠나면 멈춤");
+  assert.match(s, /setWatchMove\(true\);/, "옮기기 접수 직후부터 지켜본다");
+});
