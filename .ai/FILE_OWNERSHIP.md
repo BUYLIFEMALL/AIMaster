@@ -928,3 +928,4 @@ EW-DEPLOY-PREP-DOC2 / CC-ECOM-01: Master msg_ac521f6143ae. emotion-writer/docs/I
 EW-DEPLOY-PREP-DOC2 / CC-ECOM-01 해제: bfd5d3476.
 ECOM-STALE-MARKS-DOC / CC-ECOM-01: Master msg_4126cf91fc56. shop-detail-page/docs/IMPROVEMENTS.md(69b50d2d2·5b89ea692 등 옛 미배포 표기 → v1.49/v1.50 근거)·smartstore-register/docs/IMPROVEMENTS.md 17행(발행 1년 대기 → 30일 정책으로 요청 종료)만. 제품·DB·빌드·배포·push 0, elevenst·PENDING 보류.
 ECOM-STALE-MARKS-DOC / CC-ECOM-01 해제: 0dcc62914(shop-detail)·6514bb67b(smartstore).
+THREADS-V136-VERSION / CC-SNS-01: Master msg_d356116964d5. threads/src/lib/version.ts v1.35→v1.36 한 줄만(배포 후보 0041c757e 위 버전 고정). 빌드는 무료 이미지 v1.04 Ready 뒤 1회.
