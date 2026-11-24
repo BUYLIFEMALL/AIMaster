@@ -4,6 +4,10 @@
 - 분석: `ai-influencer-studio/docs/ANALYSIS_20261124_SNS_FOLLOWUPS.md`. 남은 일: 블로그 받는 쪽 배포 뒤 두 창 확인, 구글 블로그 실제 사진 표시, markPosted 연결, 매일 반복 예약.
 - 링크: https://ai-influencer.buylife.xyz
 
+## 2026-11-24 ✅ [역할: video] Claude Code(윈도우) · 세션 claude-win-video (CC-MOVIE-01) — 영상 4개 배포(영상 스튜디오 v1.37·원스톱 v1.61·Shots v1.52·뮤직비디오 v1.32)
+- 한 일: 공용 영상 목록 Seedance 1.5 Pro 제거·Kling O3 단가 $0.084·Gemini Omni 1.2 대비(길이 `response_format.duration`, 1.1 이름은 1.2로 연결) + `/edit?asset=` 입구 + 뮤직비디오 Next 16.4.6(보안 차단 해소). 주인님 승인 빌드 4회 순차, 모두 Ready·DB 버전 일치.
+- 확인: 시험 계정 실화면 Omni 1.2 5초 생성 성공(실제 5.03초, 35초, 약 490원 — 길이 칸 동작) · 그 영상으로 `/edit?asset` 장면 1개 들어감 · 분석 요약은 시험 계정 편집 기록 「[시험 2026-11-24] Omni 1.2 …」로 저장. 근거 `.ai/results/MOV-VIDEO-OMNI-12-PREP-CC-MOVIE-01.md`·`MOV-VIDEO-DEPLOY-PREFLIGHT-20261124-CC-MOVIE-01.md`.
+- 남은 일: 이미지 스튜디오·인플루언서 영상 공용 사본 맞추기(각 담당 IMPROVEMENTS), 뮤직비디오 음악 설정의 Omni 표기(음악 담당), 가사 영상 Next 16.4.1(음악 담당), 인플루언서 `aif_assets`→`member_assets` 트리거(SNS 담당), 영상 스튜디오 갤러리에서 목록에서 빠진 모델 카드가 원래 모델 번호로 보이는 표시(영상 담당 다음 수정).
 ## 2026-11-24 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp — auto-detail-page v1.22 배포(Next 15.5.29)
 - 한 일: Next 15 `4c88c39f8` + 공통 3종 `9ceb5f88e`(저장공간 위젯 한 줄·`signOut({ scope: "local" })`·서버 클라이언트 User-Agent) → 빌드 1회 `auto-detail-page-i0la3vq03` Ready, DB v1.22. EC-W12 `4e660826a`도 함께 나감.
 - 운영 확인(ego, 닫음): 첫 화면 v1.22·위젯 스크립트 있음, `/guide`·`/settings` → 첫 화면(설계대로), `/api/generate` 410.
