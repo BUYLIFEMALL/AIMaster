@@ -22,7 +22,7 @@
 ---
 
 ## 2. 향후 추가 과제 및 아이디어 (To-Do & Backlog)
-- [ ] (준비 끝·DB 적용 승인 대기 2026-11-24 — 앱 크론 대신 DB 예약 작업 `supabase/migrations/0010_retention_30d.sql`, `svs_projects`·`svs_saved_prompts` 30일, 열외 계정 제외) **오래된 프로젝트 30일 경과 자동 삭제 크론 (`/api/cron/cleanup-projects`) 구축**:
+- [ ] (준비 끝·DB 적용 승인 대기 2026-11-24 — 앱 크론 대신 DB 예약 작업 `supabase/migrations/0010_retention_30d.sql`, `svs_projects`만 30일, 열외 계정 제외 — 프롬프트 보관함은 0004대로 회원이 지울 때까지 보관) **오래된 프로젝트 30일 경과 자동 삭제 크론 (`/api/cron/cleanup-projects`) 구축**:
   - 유튜브 개발자 정책에 따른 휴면 사용자 데이터 주기적 정리.
 - [x] (미배포 대기 2026-11-20 — 씬마다 「N자 · 약 X초」, 전체 합계와 목표 길이 비교, `src/lib/speechEstimate.ts`) **대본 씬별 글자 수 및 실시간 예상 발화 시간 인디케이터**:
   - 음절 수 기반 약 N초 표기 인디케이터 추가.

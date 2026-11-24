@@ -1,6 +1,7 @@
--- 쇼츠 떡상 분석·대본(SVS) — 회원 생성 데이터 30일 자동 삭제 (2026-11-24, 영상 담당 CC-MOVIE-01)
+-- 쇼츠 떡상 분석·대본(SVS) — 분석·대본 프로젝트 30일 자동 삭제 (2026-11-24, 영상 담당 CC-MOVIE-01)
 -- 근거: 최상위 규칙 「일반 회원 생성 데이터는 30일 뒤 자동 삭제」, 관리자·시험 계정(profiles.retention_exempt) 열외.
--- 대상: svs_projects(분석·대본 프로젝트), svs_saved_prompts(저장한 프롬프트). 저장소 파일 없음(SVS는 DB만 씀).
+-- 대상: svs_projects만. svs_saved_prompts(프롬프트 보관함)는 0004에서 「회원이 직접 삭제할 때까지 보관」으로 정해져 있어
+--       대상이 아니다(바꾸려면 주인님 결정 필요 — Master msg_083012ba2739). 저장소 파일 없음(SVS는 DB만 씀).
 -- 본보기: youtube-viral-studio cleanup_yvs_expired_favorites. 매시 41분 실행(다른 정리 작업과 시각을 겹치지 않게).
 -- 적용: 운영 DB 변경·회원 데이터 삭제라 주인님 승인 뒤에만(2026-11-24 기준 30일 넘은 일반 회원 프로젝트 2건이 첫 실행에서 지워짐).
 
@@ -10,18 +11,12 @@ language plpgsql
 security definer
 set search_path to ''
 as $function$
-declare removed bigint := 0; n bigint;
+declare removed bigint;
 begin
   delete from public.svs_projects t
     where t.created_at <= now() - interval '30 days'
       and not exists (select 1 from public.profiles p where p.id = t.user_id and p.retention_exempt);
-  get diagnostics n = row_count; removed := removed + n;
-
-  delete from public.svs_saved_prompts t
-    where t.created_at <= now() - interval '30 days'
-      and not exists (select 1 from public.profiles p where p.id = t.user_id and p.retention_exempt);
-  get diagnostics n = row_count; removed := removed + n;
-
+  get diagnostics removed = row_count;
   return removed;
 end;
 $function$;
