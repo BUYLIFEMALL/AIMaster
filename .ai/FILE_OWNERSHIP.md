@@ -853,3 +853,4 @@ AIF-PLATFORM-TEXTS-APPLY-PREP / CC-SNS-01 해제: 격리 시험 5/5·준비 문�
 IMG-LEDGER-DECISION-DOC / CC-ECOM-01: Master msg_9f91c3206e66(저장 방식 유지). free-image-studio/docs/IMPROVEMENTS.md 여러 탭 접수 기록 항목 한 줄만.
 IMG-LEDGER-DECISION-DOC / CC-ECOM-01 해제: 6b4248a37(IMPROVEMENTS 한 항목).
 AIF-MARKPOSTED-GATE-ISOLATED / CC-SNS-01: Master msg_982702049aef. 시험 파일만: ai-influencer-studio/tests/sql/markposted_gate.test.mjs · tests/sql/markposted_baseline.sql(운영 0068·현행 정의 대역) · tests/sql/candidates/markposted_gate_candidate.sql · tests/sql/candidates/markposted_activate_fixed.sql, 설계 문서 docs/DESIGN_20261124_MARKPOSTED_RECORD_ACTIVATE_SPLIT.md. 로컬 도커 격리 DB qa_aif_mpgate_20261124만. 운영 마이그레이션·공용 제품 코드·회원 데이터·게시·배포 0.
+AIF-MARKPOSTED-GATE-ISOLATED / CC-SNS-01 해제: fc184928e(시험 10/10·후보 2·대역 1·설계 v3). 격리 DB 삭제 확인, 운영 쓰기·배포 0.
