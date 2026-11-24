@@ -217,7 +217,7 @@ ${researchData.subsections.map((s: any, idx: number) => `${idx + 1}. ${s.title}:
 검색 키워드는 제목·소제목·본문에 억지스럽지 않게 자연스럽게 녹이고, 발행 목적에 맞는 관점과 마무리를 갖춰줘.${sourceBlock}${extraBlock}${experienceBlock}`;
 
   const writerRaw = await callAI(aiConfig, `${writerSystemPrompt}${buildFormatWriterRule(articleFormat)}\n\n${writingStylePrompt}`, writerUserPrompt);
-  const draftArticle = sanitizeBodyYear(cleanGeneratedBody(writerRaw), currentYear);
+  const draftArticle = sanitizeBodyYear(cleanGeneratedBody(writerRaw, researchData.finalTitle), currentYear);
 
   stepsLog.push({
     step: "2. Writer Agent",
@@ -333,7 +333,7 @@ ${humanizedArticle}
   // [3단계 안전망: 최종 반환 직전 정규식 Safe-guard 교정]
   const finalTitle = sanitizeYear(researchData.finalTitle, currentYear);
   // 쇼핑 링크·대가성 문구는 AI 단계가 끝난 뒤 코드로 넣어 바뀌거나 빠지지 않게 한다.
-  const finalContent = applyShoppingLinks(sanitizeBodyYear(cleanGeneratedBody(humanizedArticle), currentYear), input.shoppingLinks ?? []);
+  const finalContent = applyShoppingLinks(sanitizeBodyYear(cleanGeneratedBody(humanizedArticle, researchData.finalTitle), currentYear), input.shoppingLinks ?? []);
   const finalTags = tags.map((t: string) => sanitizeYear(t, currentYear));
   const finalImages = imagePrompts.map((img) => ({
     ...img,
