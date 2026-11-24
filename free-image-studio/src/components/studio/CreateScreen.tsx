@@ -408,7 +408,7 @@ function CreateBody({ memberId }: { memberId: string }) {
             {result.remaining > 0 && ` 남은 ${result.remaining}장은 위에서 이어서 맡길 수 있습니다.`}
           </p>
           <Link href="/jobs" className={`${button} mt-3 inline-block`}>
-            📋 작업 기록 보기
+            🖼 내 그림 보기
           </Link>
         </section>
       )}

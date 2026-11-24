@@ -232,11 +232,11 @@ export function JobsScreen({ memberId }: { memberId: string }) {
   const activeJobs = (jobs ?? []).filter((j) => j.status === "queued" || j.status === "running").length;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
+    <div className="mx-auto max-w-6xl space-y-4">
       <LedgerNotice key={memberId} engine={engine} onChange={() => void refresh()} />
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold">📋 작업 기록</h1>
+          <h1 className="text-xl font-bold">🖼 내 그림</h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
             전체 {sum.total} · 완료 {sum.done} · 진행 {sum.active} · 실패·취소 {sum.failed}
             {sum.needCheck > 0 && ` · 확인 필요 ${sum.needCheck}`}
@@ -297,10 +297,11 @@ export function JobsScreen({ memberId }: { memberId: string }) {
           </Link>
         </section>
       ) : (
-        <ul className="space-y-3">
+        // 카드 그리드(무료음악 「내 앨범」 방식, 2026-11-24 주인님 결정 B) — 기능·버튼은 예전 줄 목록과 같다
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {rows.map((r) => (
-            <li key={r.requestId} className={`${card} flex flex-col gap-3 md:flex-row`}>
-              <div className="flex h-28 w-full shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[var(--line)] md:w-44">
+            <li key={r.requestId} className={`${card} flex flex-col gap-3`}>
+              <div className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-[var(--line)]">
                 {thumbs[r.requestId] ? (
                   // eslint-disable-next-line @next/next/no-img-element -- 엔진에서 받은 그림(blob 주소)이라 이미지 최적화 대상이 아니다
                   <img src={thumbs[r.requestId]} alt={`${r.title} 미리보기`} className="h-full w-full object-contain" />
@@ -319,7 +320,9 @@ export function JobsScreen({ memberId }: { memberId: string }) {
                   )}
                   {saved[r.requestId] && <span className="text-xs text-[var(--accent)]">저장함</span>}
                 </div>
-                <p className="mt-1 break-words text-xs text-[var(--muted)]">{r.prompt}</p>
+                <p className="mt-1 line-clamp-2 break-words text-xs text-[var(--muted)]" title={r.prompt}>
+                  {r.prompt}
+                </p>
                 {r.stage && (r.phase === "queued" || r.phase === "running") && <p className="mt-1 text-xs">{r.stage}</p>}
                 {r.phase === "done" && r.result?.seconds != null && <p className="mt-1 text-xs text-[var(--muted)]">{r.result.model ? `${r.result.model} · ` : ""}{r.result.seconds}초</p>}
                 {r.error && <p className="mt-1 text-xs text-red-300">{r.error}</p>}
