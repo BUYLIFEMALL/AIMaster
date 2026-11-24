@@ -4,6 +4,12 @@
 - 분석: `ai-influencer-studio/docs/ANALYSIS_20261124_SNS_FOLLOWUPS.md`. 남은 일: 블로그 받는 쪽 배포 뒤 두 창 확인, 구글 블로그 실제 사진 표시, markPosted 연결, 매일 반복 예약.
 - 링크: https://ai-influencer.buylife.xyz
 
+## 2026-11-24 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp — banana-canvas v1.50 배포 + 상세페이지 Next 15 로컬
+- 한 일: banana 백로그 4건(마스크 단축키 `cccaff5f0`, 메뉴 3단계 진행 체크 `d0a4c5eb8`, 결과 확대·이동 `7df6e7b03`, 휴대폰 결과 바로가기 `0294aa8c6`) + Next 16.4.6 `f5bc0fef9` → v1.50 빌드 1회(`banana-canvas-91f1zgse9` Ready, DB v1.50).
+- 운영 확인(ego 공간 38, 닫음): 사이드바 v1.50, 원본 올림 → 1단계 ✓, 확대 창 휠 182%·0 키·Esc, 마스크 편집기 `]` `]` `[` → 4→6→5·붓질 뒤 Ctrl+Z 되돌림·취소로 닫음. AI 호출 0. 시험 그림 1장(400×300 격자)을 원본으로 올린 임시 파일이 남음.
+- 미확인: 휴대폰 결과 바로가기(결과가 있어야 보여 AI 호출 필요), 실기기 터치 확대.
+- 로컬·미배포: `shop-detail-page` Next 15.5.29 `8ee26e4f9`, `auto-detail-page` `4c88c39f8`(각 빌드 1회 승인 필요). `free-image-studio` 등록 값 확정 `509170096`.
+
 ## 2026-11-23 ✅ [역할: sns] Claude Code(윈도우) · 세션 claude-win-20261118-sns — AI 인플루언서 v1.32(생성 정보·영상 모델 정리)
 - 실사 인물 영상 비교 시험(약 $1.40): Kling 3.0 1위, MiniMax H3 2위, Gemini Omni 3위, Seedance 1 Lite 얼굴 흔들림, Seedance 2.0 실사 거절(바이트댄스 정책). 레퍼런스 `docs/HANDOFF_20261123_VIDEO_REALISM_MODELS.md`.
 - v1.32: 갤러리에서 사진·영상의 모델·프롬프트 확인, Kling 3.0 추천·Seedance 2.0 제외. 빌드 1회 Ready·DB v1.32·운영 화면 확인.
