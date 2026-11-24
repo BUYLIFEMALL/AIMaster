@@ -772,6 +772,16 @@ const MODULES = [
     source: `wp-blogger-auto/src/lib/publish/${name}.ts`,
     copies: [`ai-influencer-studio/src/lib/blog/publish/${name}.ts`],
   })),
+  {
+    // 2026-11-24 CC-BLOG-01: 참고 주소 읽기 실패 안내 문장(화면 모양은 각 프로그램, 문장만 공용)
+    id: "read-fail-copy",
+    source: "tistory-auto-blog/utils/news/readFailCopy.ts",
+    copies: [
+      "naver-blog-agent/src/lib/readFailCopy.ts",
+      "naver-blog-seo-studio/lib/readFailCopy.ts",
+      "wp-blogger-auto/src/lib/readFailCopy.ts",
+    ],
+  },
 ];
 
 const sync = process.argv.includes("--sync");

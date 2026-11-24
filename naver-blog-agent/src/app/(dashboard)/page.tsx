@@ -56,6 +56,7 @@ import { WRITING_TONES, WRITING_STYLES, getWritingStyleExample, type WritingTone
 import { ARTICLE_FORMATS, type ArticleFormat } from "@/lib/ai/articleFormats";
 import { MAX_SHOPPING_LINKS, SHOPPING_DISCLOSURE } from "@/lib/shoppingLinks";
 import { MAX_REFERENCE_URLS, MAX_EXTRA_INSTRUCTIONS, PASTE_MIN, PASTE_MAX } from "@/lib/referenceUrls";
+import { READ_FAIL_HEAD, READ_FAIL_SKIPPED, READ_FAIL_PASTE_HINT, READ_FAIL_REGEN_COST } from "@/lib/readFailCopy";
 import { CUSTOM_PERSONA_ID, MAX_CUSTOM_PERSONA_NAME, MAX_CUSTOM_PERSONA_DESC, MAX_EXPERIENCE } from "@/lib/memberVoice";
 import SourceEvidence from "@/components/SourceEvidence";
 import { openAIModelBadge, openAIModelTierHint, openAIModelNotice } from "@/lib/ai/openaiRequestParams";
@@ -610,7 +611,7 @@ export default function MainPage() {
       if(data.saveError)setError(data.saveError);
       else {
         const notices=[
-          ...(Array.isArray(data.referenceFailed) && data.referenceFailed.length?[`참고 URL ${data.referenceFailed.length}개는 본문을 읽지 못해 근거에서 뺐습니다: ${data.referenceFailed.join(", ")}${sourcePaste.trim() ? "" : " — 그 글의 본문을 아래 「원문 붙여넣기」 칸에 넣고 다시 만들면 근거로 씁니다(새 원고가 하나 더 생기고 AI 요금이 다시 듭니다)."}`]:[]),
+          ...(Array.isArray(data.referenceFailed) && data.referenceFailed.length?[`${READ_FAIL_HEAD} (참고 URL ${data.referenceFailed.length}개: ${data.referenceFailed.join(", ")}) ${READ_FAIL_SKIPPED}${sourcePaste.trim() ? "" : ` ${READ_FAIL_PASTE_HINT} ${READ_FAIL_REGEN_COST}`}`]:[]),
           ...(data.topicNewsFailed?["주제로 찾은 최근 72시간 뉴스가 없거나 읽지 못해 뉴스 근거 없이 썼습니다."]:[]),
         ];
         if(notices.length)setError(notices.join(" "));

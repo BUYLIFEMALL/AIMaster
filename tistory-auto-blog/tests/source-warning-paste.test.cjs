@@ -12,7 +12,8 @@ function loadTs(file) {
   const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
   const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const module = { exports: {} };
-  vm.runInThisContext(`(function (exports, require, module) { ${output}\n})`)(module.exports, () => ({}), module);
+  const req = (name) => (name === './readFailCopy' ? loadTs('utils/news/readFailCopy.ts') : {});
+  vm.runInThisContext(`(function (exports, require, module) { ${output}\n})`)(module.exports, req, module);
   return module.exports;
 }
 

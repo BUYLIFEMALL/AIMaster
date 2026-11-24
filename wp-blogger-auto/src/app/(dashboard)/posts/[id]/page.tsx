@@ -6,6 +6,7 @@ import { STATUS_LABEL, PLATFORM_LABEL } from "@/lib/dashboard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { loadWordpressConnection } from "@/lib/wordpressConnect";
 import { loadBloggerAccount } from "@/lib/googleConnect";
+import { READ_FAIL_HEAD, READ_FAIL_SKIPPED, READ_FAIL_REASON } from "@/lib/readFailCopy";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -36,7 +37,7 @@ export default async function PostPage({ params, searchParams }: { params: Promi
         <span className={`lp-tag ${cls}`}>{label}</span>
         <span className={`lp-tag ${post.platform === "wordpress" ? "lp-tag-wp" : "lp-tag-blogger"}`}>{PLATFORM_LABEL[post.platform]}</span>
       </div>
-      {sp.skipped && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">참고 주소 중 읽지 못한 곳이 있어, 읽은 자료만으로 원고를 만들었습니다.</p>}
+      {sp.skipped && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">{READ_FAIL_HEAD} {READ_FAIL_SKIPPED} {READ_FAIL_REASON}</p>}
       <DraftEditor key={data.updated_at} post={post} publish={publish} connected={connected} siteUrl={siteUrl} />
     </div>
   );

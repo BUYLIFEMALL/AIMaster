@@ -17,6 +17,7 @@ Next.js 16(App Router) + Supabase 공용 DB + Tailwind 4. 뼈대는 `naver-cafe-
   - `blogger.ts` 내 블로그 목록, 글 만들기(초안 `isDraft=true` / 발행 / 예약 = 초안 저장 → `posts/{id}/publish?publishDate=`), 예약 걸기 실패 시 이미 저장된 초안을 `partial`로 알림, https 아닌 이미지는 보내기 전에 거절, 라벨 정리(쉼표 제거·200자), 초안 되돌리기(`revert`)
 - 시험 `tests/publish.test.mjs` 17개(WP01~10, BL01~07) — 가짜 응답만, 실제 호출 없음
 - **사본 사용처(고치면 함께 맞출 것)**: `ai-influencer-studio/src/lib/blog/publish/{http,types,wordpress,blogger}.ts`(2026-11-23 SNS 담당 CC-SNS-01, AI 인플루언서 v1.30 워드프레스·구글 블로그 올리기). 네 파일 모두 맨 위 출처 주석 한 줄만 다르고 내용은 같음(2026-11-23 CC-BLOG-01 확인). 원본을 고치면 SNS 담당께 알리고 사본도 같이 고친다. 공용 기준 등록(`check-shared-modules.mjs` 모듈 `blog-publish`)은 사본 머리 주석을 빼야 바이트 일치가 되므로 SNS 담당 동의 뒤 진행.
+- **⏳ 미배포 대기(2026-11-24, CC-BLOG-01, READ-FAIL-COPY)**: 원고 화면의 참고 주소 읽기 실패 안내를 공용 기준 `read-fail-copy`(기준 `tistory-auto-blog/utils/news/readFailCopy.ts`, 사본 에이전트 `src/lib/`·SEO `lib/`·워드프레스 `src/lib/` — 문장 상수 5개+`readFailList`, 화면 모양은 각자·문장만 공용, 사본 직접 수정 금지·`--sync --module read-fail-copy`)으로 — 「일부 참고 자료를 읽지 못했습니다. 읽지 못한 자료는 빼고, 읽은 자료만으로 썼습니다. 로그인이 필요하거나 자동 읽기를 막아 둔 페이지일 수 있습니다.」(`src/app/(dashboard)/posts/[id]/page.tsx`, 이 프로그램엔 붙여넣기 칸이 없어 이유만 안내). 시험 `tests/read-fail-copy.test.mjs` 1개, 전체 77 통과·tsc 0·ESLint 0. `src/lib/readFailCopy.ts`는 사본이라 직접 고치지 않는다. 다음 배포 때 버전 +0.01과 함께(`docs/IMPROVEMENTS.md`는 다른 세션 미커밋 변경이 있어 여기에 기록).
 
 ## 4. 버전
 - v1.01(2026-11-10, 미배포): 뼈대 + 공용 발행 엔진 + 시험 17개 통과, tsc 0

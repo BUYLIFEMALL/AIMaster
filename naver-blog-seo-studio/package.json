@@ -36,7 +36,8 @@
     "test:token-actions": "node --test tests/token-actions.test.mjs",
     "test:source-url": "node --test tests/source-url.test.mjs",
     "test:zip-store": "node --test tests/zip-store.test.mjs",
-    "test:extract-paste-fallback": "node --test tests/extract-paste-fallback.test.mjs"
+    "test:extract-paste-fallback": "node --test tests/extract-paste-fallback.test.mjs",
+    "test:read-fail-copy": "node --test tests/read-fail-copy.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.7.0",

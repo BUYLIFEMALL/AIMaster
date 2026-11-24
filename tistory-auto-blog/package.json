@@ -22,7 +22,8 @@
     "test:generator-response": "node --test tests/generator-response.test.cjs",
     "test:openai-request": "node --test tests/openai-request.test.cjs",
     "test:cleanup-images": "node --test tests/cleanup-referenced-images.test.cjs tests/retention-exempt.test.cjs",
-    "test:broken-image": "node --test tests/broken-image-watch.test.cjs"
+    "test:broken-image": "node --test tests/broken-image-watch.test.cjs",
+    "test:read-fail-copy": "node --test tests/read-fail-copy.test.cjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.3",

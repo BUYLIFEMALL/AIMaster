@@ -7,6 +7,7 @@ import { CONTENT_PROVIDER_LABELS, CONTENT_PROVIDERS, getContentModels, getDefaul
 import type { GroundPoint, ResearchSource } from "@/lib/grounding";
 import { KeywordHandoffCard } from "./KeywordHandoffCard";
 import { SectionWriter } from "./SectionWriter";
+import { READ_FAIL_HEAD, READ_FAIL_PASTE_HINT } from "@/lib/readFailCopy";
 import { StyleSelect } from "./StyleSelect";
 import type { Studio } from "./useStudio";
 
@@ -60,7 +61,7 @@ export function ResearchView({ s }: { s: Studio }) {
     const urls = urlText.split(/\s+/).filter(Boolean);
     const result = await post("/api/research", { keyword, urls, memo, paste, pasteLink });
     load(result.research!); setRecent((list) => [result.research!, ...list.filter((r) => r.id !== result.research!.id)]);
-    setNotice(`자료 ${result.research!.sources.length}건을 모았습니다.${result.warnings?.length ? ` (${result.warnings.join(" / ")})` : ""}`);
+    setNotice(`자료 ${result.research!.sources.length}건을 모았습니다.${result.warnings?.length ? ` ${READ_FAIL_HEAD} (${result.warnings.join(" / ")}) ${READ_FAIL_PASTE_HINT}` : ""}`);
   });
   const analyze = () => research && run("analyze", async () => {
     const result = await post(`/api/research/${research.id}/analyze`, { provider: contentProvider, model: contentModel });
