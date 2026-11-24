@@ -1359,4 +1359,37 @@ describe('C15 페이지 접근·편집 요청 — 한 요청 한 결정·의도 
     expect(same).toMatchObject({ already: true, role: 'read_and_write' });
     expect(Number(granted(requestId))).toBe(1);
   });
+
+  it('D60 A2 expectRole 경계 — 빠짐·허용 밖·저장 역할 null·정상 불일치는 모두 쓰기·상태·알림 0, 정상 바꾸기는 그대로', async () => {
+    const { owner, editor, pid, requestId } = await pageRequest('d60');
+    await rcall(owner.id, { requestId, approve: true, role: 'reader' });
+    const before = { perm: userPerm(pid, editor.id), row: reqRow(requestId), notes: Number(granted(requestId)) };
+    const fail = async (body: Record<string, unknown>) => {
+      try {
+        await rcall(owner.id, { requestId, intent: 'change_role', ...body });
+      } catch (e) {
+        return (e as { status?: number }).status;
+      }
+      return 'no-error';
+    };
+    expect(await fail({ role: 'comment_only' })).toBe(400); // expectRole 빠짐
+    expect(await fail({ role: 'comment_only', expectRole: '' })).toBe(400);
+    expect(await fail({ role: 'comment_only', expectRole: 'owner' })).toBe(400); // 허용 밖
+    expect(await fail({ role: 'comment_only', expectRole: null })).toBe(400);
+    expect(await fail({ role: 'comment_only', expectRole: 'read_and_write' })).toBe(409); // 정상 불일치
+    // 과거 데이터: 승인 상태인데 저장 역할이 null — 무효 expectRole은 400, 허용 역할이어도 불일치 409
+    await exec(`UPDATE access_requests SET role = NULL WHERE id = '${requestId}';`);
+    expect(await fail({ role: 'comment_only' })).toBe(400);
+    expect(await fail({ role: 'comment_only', expectRole: 'nonsense' })).toBe(400);
+    expect(await fail({ role: 'comment_only', expectRole: 'reader' })).toBe(409);
+    expect(userPerm(pid, editor.id)).toBe(before.perm);
+    expect(reqRow(requestId)).toEqual({ status: 'approved', role: null });
+    expect(Number(granted(requestId))).toBe(before.notes);
+    // 정상 바꾸기·정상 결정은 유지
+    await exec(`UPDATE access_requests SET role = 'reader' WHERE id = '${requestId}';`);
+    const ok = await rcall(owner.id, { requestId, intent: 'change_role', role: ' comment_only ', expectRole: ' reader ' });
+    expect(ok).toMatchObject({ status: 'approved', role: 'comment_only' });
+    expect(userPerm(pid, editor.id)).toBe('comment_only');
+    expect(Number(granted(requestId))).toBe(before.notes + 1);
+  });
 });

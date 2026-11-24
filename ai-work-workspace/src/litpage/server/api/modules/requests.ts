@@ -210,7 +210,10 @@ function pageRoleOf(v: unknown): Role | null {
 function resolvePage(req: AccessRequest, uid: string, d: PageDecision, ctx: Ctx) {
   const page0 = getRecord<BlockRecord>('block', req.targetId);
   if (!page0) throw new ApiError('Not found', 404);
-  if (d.intent === 'change_role' && !pageRoleOf(d.roleIn)) throw new ApiError('Choose a valid role.', 400);
+  // A2(Master msg_60772098474c): 바꾸기는 새 역할과 호출자가 본 역할(expectRole) 둘 다 허용 역할이어야 한다 — 빠짐·잘못된 expectRole이
+  // null로 바뀌어 저장 역할이 null인 과거 데이터와 「일치」하는 일이 없게, 비교 전에 400(쓰기·알림 0)
+  const expectRole = d.intent === 'change_role' ? pageRoleOf(d.expectRole) : null;
+  if (d.intent === 'change_role' && (!pageRoleOf(d.roleIn) || !expectRole)) throw new ApiError('Choose a valid role.', 400);
   return tx(() => {
     const locked = lockRecords([{ table: 'block', id: page0.id }, { table: 'space', id: page0.space_id }]);
     if (!locked.has(`block\u0000${page0.id}`)) throw new ApiError('Not found', 404);
@@ -219,7 +222,7 @@ function resolvePage(req: AccessRequest, uid: string, d: PageDecision, ctx: Ctx)
     const page = getRecord<BlockRecord>('block', page0.id);
     if (!page || page.space_id !== page0.space_id || cur.targetId !== page.id) throw new ApiError('Not found', 404);
     if (d.intent === 'decide' && cur.status !== 'pending') return { status: cur.status, role: cur.role, already: true as const };
-    if (d.intent === 'change_role' && (cur.status !== 'approved' || cur.role !== pageRoleOf(d.expectRole))) {
+    if (d.intent === 'change_role' && (cur.status !== 'approved' || cur.role !== expectRole)) {
       throw new ApiError('This request changed. Refresh and try again.', 409);
     }
     if (blockRole(page.id, uid) !== 'editor') throw new ApiError('Only people with full access can respond to this request.', 403);
