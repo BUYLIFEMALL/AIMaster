@@ -923,3 +923,4 @@ FMS-ENGINE-ART-PROMPT-CUT / CC-MUSIC-01 해제: 7a771bf99.
 IMG-ENGINE-VIEW-UNKNOWN / CC-ECOM-01: Master msg_e12ce8a93d64(MacMini b674630b4 검수). free-image-studio/src/lib/studio/engineView.ts·src/components/studio/EnginePanels.tsx·tests/engineView.test.mjs만 — 사양 누락은 확인 불가, 모델 목록 미확인 vs 0개 구분, 속도 근거(RTX 반복 가운데값 / Arc 모델별 1회) 분리. 설치·실제 엔진·빌드·배포 0.
 IMG-ENGINE-VIEW-UNKNOWN / CC-ECOM-01 해제: 414c86e89.
 EW-DEPLOY-PREP-DOC / CC-ECOM-01: Master msg_090b85030ba3. emotion-writer/docs/IMPROVEMENTS.md만 — 61ba818d2 배포 순서 계획(후보 고정→1회 빌드→Ready·별칭·화면 버전→DB 동기화·재읽기)과 57ef016cd 조상으로 확인된 옛 미배포 표시 교정. 제품 파일·DB·빌드·배포·push 0, PENDING_DEPLOYS 미수정.
+EW-DEPLOY-PREP-DOC / CC-ECOM-01 해제: a90c9809e.
