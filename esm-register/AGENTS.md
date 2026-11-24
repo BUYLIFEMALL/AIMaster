@@ -42,3 +42,6 @@ Next.js 16(App Router, `src/proxy.ts`) · React 19 · Tailwind 4 · Supabase 공
 
 ## 6. 디자인
 스마트스토어 등록기의 「스토어 등록 워크벤치 스타일」 그대로(초록). G마켓 색으로 다듬기는 디자인 담당(agy)에게.
+
+## 2026-11-24 v1.03 운영 배포 ([역할: ecommerce-image] `claude-win-sdp`)
+- `esm-register-6ocmkcq5h` Ready, DB v1.03·확장 v1.03(manifest 1.3.0). Next 16.4.6 `f5bc0fef9`, 0번 고지 경로 `f8b31fde9` 함께. `check-extension-release` OK. 확장 코드 변화 없음(버전만).
