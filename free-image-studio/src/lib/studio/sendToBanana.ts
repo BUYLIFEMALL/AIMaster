@@ -9,7 +9,10 @@ export const BANANA_MAX_B64 = 3_000_000;
 /** 한도를 넘으면 이 품질로 차례로 다시 줄인다(WebP) */
 export const SHRINK_QUALITIES = [0.9, 0.75] as const;
 
-export const b64Length = (bytes: number) => Math.ceil(bytes / 3) * 4;
+/** 받는 쪽 기록 번호(banana_canvas_results.id, uuid) */
+const SAVED_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const b64Length =(bytes: number) => Math.ceil(bytes / 3) * 4;
 
 export async function toBase64(blob: Blob): Promise<string> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -59,7 +62,18 @@ export async function sendToBanana(fetcher: typeof fetch, blob: Blob, label: str
   } catch {
     return { ok: false, unsure: true, error: "바나나 캔버스의 응답을 받지 못했습니다. 저장됐을 수 있으니 다시 보내기 전에 바나나 기록을 먼저 확인해 주세요." };
   }
-  if (res.ok) return { ok: true };
+  if (res.ok) {
+    // 받는 쪽은 저장에 성공하면 { id: <기록 번호(uuid)> }를 돌려준다. 그 번호를 확인한 경우에만 성공으로 본다 —
+    // HTML·잘못된 JSON·번호 없음/이상한 값인 2xx는 저장됐는지 알 수 없으므로 다시 보내지 않고 기록 확인을 안내(MacMini msg_c721121b29fb).
+    let id: unknown = null;
+    try {
+      id = ((await res.json()) as { id?: unknown } | null)?.id;
+    } catch {
+      // 아래에서 불확실
+    }
+    if (typeof id === "string" && SAVED_ID.test(id)) return { ok: true };
+    return { ok: false, unsure: true, error: "바나나 캔버스가 저장 결과를 알려 주지 않았습니다. 저장됐을 수 있으니 다시 보내기 전에 바나나 기록을 먼저 확인해 주세요." };
+  }
   let msg = "";
   try {
     msg = String(((await res.json()) as { error?: unknown }).error ?? "");

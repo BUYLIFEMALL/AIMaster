@@ -8,12 +8,13 @@ const png = (size) => new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x
 const noShrink = async () => {
   throw new Error("줄이지 말아야 함");
 };
-function fakeFetch(status = 200, body = { id: "x" }, { throwNet = false } = {}) {
+const ID = "11111111-2222-4333-8444-555555555555";
+function fakeFetch(status = 200, body = { id: ID }, { throwNet = false, raw } = {}) {
   const calls = [];
   const fetcher = async (url, init) => {
     calls.push({ url, init });
     if (throwNet) throw new TypeError("network");
-    return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+    return new Response(raw ?? JSON.stringify(body), { status, headers: { "content-type": raw ? "text/html" : "application/json" } });
   };
   return { calls, fetcher };
 }
@@ -70,4 +71,18 @@ test("화면 연결 — 완료 그림에만 버튼, 누를 때만 보냄, 보낸
   assert.ok(s.includes("sendToBanana(fetch, await engine.fetchArt(jobId), r.title, reencodeWebp)"));
   assert.ok(s.includes("회원님 저장공간에 포함됩니다"));
   assert.ok(s.includes("href={BANANA_HISTORY_URL}"));
+});
+
+test("200이어도 저장 번호(uuid)가 없으면 성공이 아님 — HTML·잘못된 JSON·번호 없음·이상한 값은 불확실, 재전송 0 (MacMini msg_c721121b29fb)", async () => {
+  for (const [opts, body] of [[{ raw: "<html>login</html>" }, null], [{ raw: "{not json" }, null], [{}, {}], [{}, { id: 123 }], [{}, { id: "x" }], [{}, { ok: true }]]) {
+    const f = fakeFetch(200, body, opts);
+    const r = await sendToBanana(f.fetcher, png(500), "a", noShrink);
+    assert.equal(r.ok, false, JSON.stringify(opts) + JSON.stringify(body));
+    assert.equal(r.unsure, true);
+    assert.match(r.error, /바나나 기록을 먼저 확인/);
+    assert.equal(f.calls.length, 1);
+  }
+  assert.deepEqual(await sendToBanana(fakeFetch(200, { id: ID }).fetcher, png(500), "a", noShrink), { ok: true });
+  const s = await readFile(new URL("../src/components/studio/JobsScreen.tsx", import.meta.url), "utf8");
+  assert.ok(s.includes("if (res.unsure) setBananaSent(true);"), "불확실이면 기록 확인 링크를 보여 준다");
 });

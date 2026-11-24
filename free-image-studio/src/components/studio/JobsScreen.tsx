@@ -265,7 +265,10 @@ export function JobsScreen({ memberId }: { memberId: string }) {
     setBananaSent(false);
     void withRow(`banana:${r.requestId}`, async () => {
       const res = await sendToBanana(fetch, await engine.fetchArt(jobId), r.title, reencodeWebp);
-      if (!res.ok) return res.error;
+      if (!res.ok) {
+        if (res.unsure) setBananaSent(true); // 저장됐는지 모르면 바나나 기록을 열어 확인하게 링크를 보여 준다
+        return res.error;
+      }
       setBananaSent(true);
       return `「${r.title}」을(를) 바나나 캔버스 기록에 보냈습니다. 보낸 그림은 바나나 캔버스 서버에 저장되어 회원님 저장공간에 포함됩니다.`;
     });
