@@ -24,6 +24,7 @@ const [S1, S2, S3, S4, S5] = ["s1", "s2", "s3", "s4", "s5"].map((s) => rd("candi
 const C9K = rd("candidates", "aif_w02_c9k_candidate.sql");
 const CANDIDATE = rd("candidates", "aif_w02_c9k2_candidate.sql");
 const ROLLBACK = rd("candidates", "aif_w02_c9k2_rollback.sql");
+const C9K_ROLLBACK = rd("candidates", "aif_w02_c9k_rollback.sql");
 if (/^\s*(begin|commit)\s*;/im.test(CANDIDATE) || /^\s*(begin|commit)\s*;/im.test(ROLLBACK)) throw new Error("C9k-2 후보·원복에 최상위 BEGIN/COMMIT이 있습니다 — 시험을 시작하지 않습니다.");
 
 const EXTRA_FIXTURE = `
@@ -276,6 +277,16 @@ test("두 연결: 백필이 먼저 결합 잠금 행을 쥐면 사전 후보 없
   assert.equal(lineOf(acct, "D-2"), "applied:-"); assert.equal(driftRows(), "0|0");
 });
 
+test("되돌리기 순서(P3): C9k-2가 적용된 채 C9k-1만 원복하면 거절, 모양·기록·매핑 FK 그대로", SKIP, () => {
+  const before = shape();
+  const fk = () => q(`select pg_get_constraintdef(oid) from pg_constraint where conrelid = 'public.aif_billing_accounts'::regclass and conname = 'aif_billing_accounts_user_id_fkey';`);
+  const fkBefore = fk();
+  const r = run(`begin;\n${C9K_ROLLBACK}\ncommit;`);
+  assert.equal(r.ok, false); assert.match(errOf(r), /AIF_W02_C9K_ROLLBACK_REFUSED: C9k-2 is applied - roll back C9k-2 first/);
+  assert.equal(shape(), before); assert.equal(fk(), fkBefore); assert.equal(fkBefore, "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE RESTRICT");
+  assert.equal(q(`select (select count(*) from public.aif_w02_c9k_objects) || '|' || (select count(*) from public.aif_w02_c9k2_objects);`), "10|3");
+});
+
 test("C9k-2 원복: 함수가 적용 뒤 바뀌면 거절(0변경) / 정상 원복 → S4 기록 지문으로 복원·C9k-2 표 0·모양 = 적용 전, 흔들림은 다시 drift로 기록(이전 규칙)", SKIP, () => {
   q(`alter function public.aif_w02_s4_reconcile_invoice_line(text, text, text, jsonb, text, numeric, text) set work_mem = '64kB';`);
   const r1 = run(`begin;\n${ROLLBACK}\ncommit;`);
@@ -290,4 +301,15 @@ test("C9k-2 원복: 함수가 적용 뒤 바뀌면 거절(0변경) / 정상 원�
   flip([2]);
   const o = recon4(acct, "B-1", sig(a.rk)); unflip();
   assert.equal(o.outcome, "ambiguous"); assert.equal(o.reason, "drift"); assert.equal(calls(), "2");
+});
+
+test("되돌리기 순서(P3): C9k-2 원복 뒤에는 C9k-1 원복이 정상 → C9k 물건 0·매핑 FK cascade 복원, 매핑 행은 그대로", SKIP, () => {
+  assert.equal(q(`select to_regclass('public.aif_w02_c9k2_objects') is null;`), "t");
+  const maps = q(`select count(*) from public.aif_billing_accounts;`);
+  q(`begin;\n${C9K_ROLLBACK}\ncommit;`);
+  assert.equal(q(`select to_regclass('public.aif_w02_c9k_objects') is null and to_regclass('public.aif_w02_c9k_map_plan') is null;`), "t");
+  assert.equal(q(`select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'aif\_w02\_c9k\_%';`), "0");
+  assert.equal(q(`select pg_get_constraintdef(oid) from pg_constraint where conrelid = 'public.aif_billing_accounts'::regclass and conname = 'aif_billing_accounts_user_id_fkey';`),
+    "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE");
+  assert.equal(q(`select count(*) from public.aif_billing_accounts;`), maps);
 });

@@ -8,6 +8,10 @@ begin
   if to_regclass('public.aif_w02_c9k_objects') is null then
     raise exception 'AIF_W02_C9K_ROLLBACK_REFUSED: candidate is not applied' using errcode = 'P0001';
   end if;
+  -- 되돌리기 순서(2026-11-24 독립 검수 P3): C9k-2는 C9k-1 위에 얹힌다 — C9k-2가 남아 있으면 C9k-1만 되돌리지 않는다(0변경). C9k-2 원복을 먼저 한다.
+  if to_regclass('public.aif_w02_c9k2_objects') is not null or to_regclass('public.aif_w02_c9k2_s4_backup') is not null then
+    raise exception 'AIF_W02_C9K_ROLLBACK_REFUSED: C9k-2 is applied - roll back C9k-2 first' using errcode = 'P0001';
+  end if;
 end $$;
 lock table public.aif_billing_accounts, public.aif_w02_c9k_map_plan, public.aif_w02_c9k_objects in access exclusive mode nowait;
 lock table public.aif_step_billing_targets in share row exclusive mode nowait;
