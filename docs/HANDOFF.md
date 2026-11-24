@@ -1,3 +1,10 @@
+## 2026-11-25 ✅ [역할: video] Claude Code(윈도우) · 세션 claude-win-video (CC-MOVIE-01) — AI 영상 스튜디오 v1.38 배포
+- 주인님 「v1.38 배포 진행해」 빌드 1회: `ai-video-studio-6okspetxt` Ready, DB v1.38, 프로그램 비교표 버전 2곳 v1.38.
+- 함께 나감: 종료 모델 이름표(`22a0319ce`·`2e72f08af`), `/edit?asset=` 500 때 MP4 대체 안내(`5bd73aec2`, Master `msg_dbcec916692f`, CX-QA-01 독립 검수 대기), 버전 `2cad0a4e1`. 로컬 npm test 122/122·tsc 0·build 통과.
+- 운영 확인: 시험 계정 갤러리·합치기에서 종료 모델 이름표(필터 3건, 합치기 완료 2건), 원래 번호 0, 현재 모델 이름 그대로. 500 안내는 실제 500을 만들 수 없어 화면 미확인(시험으로만 확인).
+- 남은 일: SNS 담당 둘째 요청(영상 스튜디오 권한 없는 회원 안내) 설계 결정. 결과 `.ai/results/MOV-AVS-V138-DEPLOY-CC-MOVIE-01.md`
+- 링크: https://ai-video-studio.buylife.xyz
+
 ## 2026-11-24 ✅ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music (CC-MUSIC-01) — 무료음악 앨범 표시 보완 · 공용 엔진 표시명·탭 · 엔진 0.8.7 검수용 설치판(모두 미공개)
 - 앨범 화면(MUS-20261124-ALBUM-STATUS): 엔진 꺼짐·미연결·구버전(버전·0.7.3 기준)·목록/썸네일 실패(다시 시도) 구분, 늦은 응답은 캐시·상태에 안 남김 — `008d64fec`·`8097f733b`, npm test 143. 원인 사례: 메인 PC 엔진 0.5.0(앨범 기능 0.7.3+ 없음). 다음 무료음악 배포 때 함께.
 - 공용 엔진(FMS-20261124-COMMON-ENGINE-UI): 표시명 「AI 무료음악·이미지 공용 엔진」, 상태 창 공통+음악/이미지 탭(키보드·aria), 이미지 링크 /start, 자동 실행 Run 값 이름 고정 — `ce3ca535a`·`f34355e20`. productName·appId·name·exe·scheme·폴더·파일명 그대로(덮어쓰기 호환, Mac 번들 중복 방지).
