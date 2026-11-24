@@ -15,6 +15,17 @@ const card = "rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5";
 const button = "rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-black disabled:opacity-40";
 const ghost = "rounded-xl border border-[var(--line)] px-3 py-1.5 text-xs disabled:opacity-40";
 
+/** 엔진 0.8.7부터 오는 폴더 옮기기 진행 칸(0.8.6에는 없음) */
+type EngineModels = ModelState & { moving?: { done?: number; total?: number } | null; moveFailed?: boolean };
+type PcInfo = { gpu: string; vram: number | null; ram: number | null; cpu: string; os: string; free: number | null };
+/** 엔진의 /image-system 응답에서 보여 줄 칸만 꺼낸다(모양이 다르면 빈 값) */
+function parsePc(d: Record<string, unknown>): PcInfo {
+  const s = (d?.system && typeof d.system === "object" ? d.system : {}) as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === "string" ? v : "");
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  return { gpu: str(s.gpu), vram: num(s.vramGb), ram: num(s.ramGb), cpu: str(s.cpu), os: str(s.os), free: num(s.freeGb) };
+}
+
 const gb = (bytes?: number) => (typeof bytes === "number" && bytes > 0 ? `${(bytes / 1024 ** 3).toFixed(1)}GB` : "크기 모름");
 
 export function EngineScreen({ memberId }: { memberId: string }) {
@@ -22,9 +33,15 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   const [latest, setLatest] = useState<LatestEngine | null | undefined>(undefined);
   const [mine, setMine] = useState<string | null | undefined>(undefined);
   const [paired, setPaired] = useState(false);
-  const [models, setModels] = useState<ModelState | null>(null);
+  const [models, setModels] = useState<EngineModels | null>(null);
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // 엔진 0.8.7(PR-C)부터: PC 검사·모델 지우기·폴더 옮기기 — 엔진이 features에 image-manage를 알려 줄 때만 칸을 연다
+  const [features, setFeatures] = useState<string[]>([]);
+  const [pc, setPc] = useState<PcInfo | null>(null);
+  const [askDelete, setAskDelete] = useState<string | null>(null);
+  const [picked, setPicked] = useState<{ pickId: string; name: string; drive: string } | null>(null);
+  const [moveMode, setMoveMode] = useState<"move" | "fresh">("move");
 
   useEffect(() => {
     let alive = true;
@@ -41,11 +58,12 @@ export function EngineScreen({ memberId }: { memberId: string }) {
     try {
       const s = await engine.getStatus();
       setMine(s?.version ?? null);
+      setFeatures(Array.isArray(s?.features) ? s.features.filter((f): f is string => typeof f === "string") : []);
       let isPaired = engine.isPaired();
-      let m: ModelState | null = null;
+      let m: EngineModels | null = null;
       if (s && isPaired) {
         try {
-          m = (await engine.getImageModels()) as ModelState;
+          m = (await engine.getImageModels()) as EngineModels;
         } catch (e) {
           if (isKind(e, "needPair")) isPaired = false;
           else {
@@ -84,6 +102,45 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   };
 
   const outdated = !!(latest && mine && newerThan(latest.version, mine));
+  const manage = paired && features.includes("image-manage");
+
+  /** 버튼 하나를 누르는 동안 다른 버튼을 막고, 결과·오류 한 줄을 보인다 */
+  const act = async (key: string, fn: () => Promise<string | void>, fail: string) => {
+    if (!engine || busy) return;
+    setBusy(key);
+    setMsg(null);
+    try {
+      const ok = await fn();
+      if (ok) setMsg({ ok: true, text: ok });
+    } catch (e) {
+      const text = messageOf(e, fail);
+      if (text) setMsg({ ok: false, text });
+    } finally {
+      setBusy("");
+    }
+  };
+  const checkPc = () => act("pc", async () => setPc(parsePc(await engine!.getImageSystem())), "PC 정보를 읽지 못했습니다.");
+  const removeModel = (v: ModelVariant, familyName: string) =>
+    act(`del:${v.id}`, async () => {
+      setAskDelete(null);
+      await engine!.deleteImageModel(v.id);
+      await refresh();
+      return `${familyName} ${v.quant ?? ""} 모델 파일을 지웠습니다. 다른 판이 같이 쓰는 파일은 남겨 둡니다. 다시 그리면 그때 다시 받습니다.`;
+    }, "모델을 지우지 못했습니다.");
+  const pickFolder = () =>
+    act("pick", async () => {
+      const p = await engine!.pickModelFolder();
+      setPicked(p);
+      return p ? undefined : "폴더 고르기를 취소했습니다.";
+    }, "폴더 창을 열지 못했습니다.");
+  const moveFolder = () =>
+    act("move", async () => {
+      if (!picked) return;
+      await engine!.moveModelFolder(picked.pickId, moveMode);
+      setPicked(null);
+      await refresh();
+      return moveMode === "move" ? "그림 모델을 옮기기 시작했습니다. 끝날 때까지 그림 만들기는 잠시 쉬어 주세요." : "새 폴더로 바꿨습니다. 다음에 그릴 때 그 폴더로 모델을 다시 받습니다.";
+    }, "그림 모델 폴더를 옮기지 못했습니다.");
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -196,6 +253,20 @@ export function EngineScreen({ memberId }: { memberId: string }) {
                               {busy === v.id ? "바꾸는 중…" : "기본 판으로"}
                             </button>
                           )}
+                          {manage && v.installed && (askDelete === v.id ? (
+                            <span role="group" aria-label="모델 지우기 확인" className="flex gap-1">
+                              <button type="button" disabled={!!busy} onClick={() => void removeModel(v, f.name ?? f.id)} className={`${ghost} border-red-500/60 text-red-200`}>
+                                {busy === `del:${v.id}` ? "지우는 중…" : "정말 지우기"}
+                              </button>
+                              <button type="button" autoFocus onClick={() => setAskDelete(null)} className={ghost}>
+                                그만두기
+                              </button>
+                            </span>
+                          ) : (
+                            <button type="button" disabled={!!busy} onClick={() => setAskDelete(v.id)} className={ghost}>
+                              지우기…
+                            </button>
+                          ))}
                         </li>
                       );
                     })}
@@ -214,9 +285,58 @@ export function EngineScreen({ memberId }: { memberId: string }) {
 
       <section className={card}>
         <h2 className="text-base font-bold">🔍 PC 사양 검사 · 모델 지우기 · 모델 폴더 옮기기</h2>
-        <p className="mt-2 text-sm text-[var(--muted)]">
-          이 화면에서 바로 할 수 있도록 엔진 새 버전을 준비하고 있습니다. 준비되면 위 「엔진 설치 센터」에 새 버전이 표시되고, 설치하면 이 칸이 열립니다.
-        </p>
+        {!manage ? (
+          <p className="mt-2 text-sm text-[var(--muted)]">
+            이 화면에서 바로 할 수 있도록 엔진 새 버전을 준비하고 있습니다. 준비되면 위 「엔진 설치 센터」에 새 버전이 표시되고, 설치하면 이 칸이 열립니다.
+          </p>
+        ) : (
+          <div className="mt-3 space-y-4 text-sm">
+            <div>
+              <button type="button" disabled={!!busy} onClick={() => void checkPc()} className={ghost}>
+                {busy === "pc" ? "검사하는 중…" : "🔍 PC 사양 검사"}
+              </button>
+              {pc && (
+                <dl className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+                  <div className="rounded-xl border border-[var(--line)] p-2"><dt className="text-[var(--muted)]">그래픽카드</dt><dd>{pc.gpu || "확인 못 함"}</dd></div>
+                  <div className="rounded-xl border border-[var(--line)] p-2"><dt className="text-[var(--muted)]">그래픽 메모리</dt><dd>{pc.vram != null ? `${pc.vram}GB` : "확인 못 함"}</dd></div>
+                  <div className="rounded-xl border border-[var(--line)] p-2"><dt className="text-[var(--muted)]">메모리(RAM)</dt><dd>{pc.ram != null ? `${pc.ram}GB` : "확인 못 함"}</dd></div>
+                  <div className="rounded-xl border border-[var(--line)] p-2"><dt className="text-[var(--muted)]">CPU</dt><dd>{pc.cpu || "확인 못 함"}</dd></div>
+                  <div className="rounded-xl border border-[var(--line)] p-2"><dt className="text-[var(--muted)]">운영체제</dt><dd>{pc.os || "확인 못 함"}</dd></div>
+                  <div className="rounded-xl border border-[var(--line)] p-2"><dt className="text-[var(--muted)]">모델 폴더 여유 공간</dt><dd>{pc.free != null ? `${pc.free}GB` : "확인 못 함"}</dd></div>
+                </dl>
+              )}
+            </div>
+            <div>
+              <p className="font-bold">📁 그림 모델 폴더 옮기기</p>
+              <p className="mt-1 text-xs text-[var(--muted)]">버튼을 누르면 회원님 PC에 폴더 선택 창이 뜹니다. 고른 폴더는 5분 안에 한 번만 쓸 수 있습니다. 그림을 그리는 중에는 옮길 수 없습니다.</p>
+              {models?.moving && <p className="mt-2 text-xs">옮기는 중… {typeof models.moving.total === "number" && models.moving.total > 0 ? `${Math.round(((models.moving.done ?? 0) / models.moving.total) * 100)}%` : ""}</p>}
+              {models?.moveFailed && <p className="mt-2 text-xs text-amber-200">지난번 폴더 옮기기가 끝나지 못했습니다. 엔진 창을 확인한 뒤 다시 골라 주세요.</p>}
+              {!picked ? (
+                <button type="button" disabled={!!busy || !!models?.moving} onClick={() => void pickFolder()} className={`${ghost} mt-2`}>
+                  {busy === "pick" ? "PC에서 폴더를 고르는 중…" : "폴더 고르기"}
+                </button>
+              ) : (
+                <div className="mt-2 space-y-2 rounded-xl border border-[var(--line)] p-3 text-xs">
+                  <p>
+                    고른 폴더: <b>{picked.drive}…\{picked.name}</b>
+                  </p>
+                  <div role="radiogroup" aria-label="옮기는 방법" className="flex flex-wrap gap-2">
+                    <button type="button" role="radio" aria-checked={moveMode === "move"} onClick={() => setMoveMode("move")} className={ghost}>받아 둔 모델 옮기기</button>
+                    <button type="button" role="radio" aria-checked={moveMode === "fresh"} onClick={() => setMoveMode("fresh")} className={ghost}>새 폴더에서 다시 받기</button>
+                  </div>
+                  <div className="flex gap-2">
+                    <button type="button" disabled={!!busy} onClick={() => void moveFolder()} className={button}>
+                      {busy === "move" ? "옮기는 중…" : "이 폴더로 바꾸기"}
+                    </button>
+                    <button type="button" onClick={() => setPicked(null)} className={ghost}>
+                      그만두기
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );

@@ -24,6 +24,8 @@ const PATH = /^\/[A-Za-z0-9/-]*$/;
 const VARIANT_ID = /^(?!\.+$)[A-Za-z0-9_.:-]{1,80}$/;
 /** 판 이름에 점·콜론이 들어가므로 PATH를 넓히지 않고 기본 판 주소 한 가지만 따로 허용한다 */
 const DEFAULT_MODEL_PATH = /^\/image-models\/(?!\.+\/)[A-Za-z0-9_.:-]{1,80}\/default$/;
+/** 엔진 0.8.7(PR-C) 그림 모델 지우기 주소 — 같은 판 이름 규칙 */
+const MODEL_PATH = /^\/image-models\/(?!\.+$)[A-Za-z0-9_.:-]{1,80}$/;
 const LEDGER_MAX = 300;
 // 엔진이 작업을 목록에 넣기 **전에** 돌려주는 400(e8e52b505 gateway.mjs handleScopedQueue · queue.mjs add).
 // 엔진은 목록에 넣은 뒤 파일 저장을 기다리므로, 이 문구가 아닌 400은 「받았는지 모름」으로 본다.
@@ -238,7 +240,7 @@ export function createEngineClient(opts: EngineClientOptions) {
   /** init.token: 부르는 쪽이 이미 읽어 검증한 연결의 토큰. 주면 저장소를 다시 읽지 않고 그 토큰으로 보낸다 */
   async function request(path: string, init: { method?: string; body?: unknown; auth?: boolean; timeoutMs?: number; token?: string } = {}): Promise<Response> {
     if (disposed) throw unsent(new EngineError("stale", "연결이 바뀌어 요청을 보내지 않았습니다."));
-    if (!(PATH.test(path) || DEFAULT_MODEL_PATH.test(path)) || path.includes("//")) throw unsent(new EngineError("invalid", "엔진 주소가 올바르지 않습니다."));
+    if (!(PATH.test(path) || DEFAULT_MODEL_PATH.test(path) || MODEL_PATH.test(path)) || path.includes("//")) throw unsent(new EngineError("invalid", "엔진 주소가 올바르지 않습니다."));
     const e0 = epoch;
     const token = init.auth === false ? null : (init.token ?? readToken());
     const headers: Record<string, string> = {};
@@ -513,6 +515,29 @@ export function createEngineClient(opts: EngineClientOptions) {
     async setDefaultImageModel(id: string): Promise<void> {
       if (!VARIANT_ID.test(id)) throw new EngineError("invalid", "그림 모델 이름이 올바르지 않습니다.");
       await requestJson(`/image-models/${id}/default`, { method: "POST" });
+    },
+
+    // ── 엔진 0.8.7(PR-C, features "image-manage")부터 — 화면은 그 표시가 있을 때만 부른다 ──
+    /** 그림에 필요한 PC 정보(엔진이 정한 칸만, 경로 없음) */
+    getImageSystem: () => requestJson("/image-system"),
+
+    /** 받아 둔 그림 모델 판 지우기(그림 작업 중·폴더 옮기는 중이면 엔진이 거절). 재시도하지 않는다 */
+    async deleteImageModel(id: string): Promise<void> {
+      if (!VARIANT_ID.test(id)) throw new EngineError("invalid", "그림 모델 이름이 올바르지 않습니다.");
+      await requestJson(`/image-models/${id}`, { method: "DELETE" });
+    },
+
+    /** PC에 폴더 선택 창을 띄운다(사람이 고름). 취소하면 null. 사이트에는 폴더 이름과 드라이브만 온다 */
+    async pickModelFolder(): Promise<{ pickId: string; name: string; drive: string } | null> {
+      const d = await requestJson("/image-models/pick-folder", { method: "POST", timeoutMs: 600_000 });
+      if (typeof d.pickId !== "string" || !d.pickId) return null;
+      return { pickId: d.pickId, name: typeof d.name === "string" ? d.name : "", drive: typeof d.drive === "string" ? d.drive : "" };
+    },
+
+    /** 고른 폴더로 그림 모델 옮기기(move) 또는 새 폴더에 다시 받기(fresh). 선택 번호는 한 번만 쓸 수 있다 */
+    async moveModelFolder(pickId: string, mode: "move" | "fresh"): Promise<void> {
+      if (!/^[0-9a-f]{32}$/.test(pickId) || (mode !== "move" && mode !== "fresh")) throw new EngineError("invalid", "폴더를 다시 골라 주세요.");
+      await requestJson("/image-models/folder", { method: "POST", body: { pickId, mode } });
     },
 
     /** 자기 범위의 작업 목록 */

@@ -40,3 +40,37 @@ test("내 PC 엔진 메뉴: 화면·메뉴가 있고 설치는 /api/engine-downl
   const sidebar = readFileSync(new URL("../src/components/Sidebar.tsx", import.meta.url), "utf8");
   assert.match(sidebar, /\{ href: "\/engine", label: "💻 내 PC 엔진" \}/);
 });
+
+test("엔진 0.8.7 연결: PC 검사·지우기·폴더 고르기/옮기기 — 이상한 값은 보내지 않고, 실패해도 다시 보내지 않는다", async () => {
+  const engine = createMockEngine();
+  const c = createEngineClient({ memberId: A, storage: memoryStorage(), fetch: engine.fetch });
+  await c.pair(engine.st.codes[0]);
+  const sys = await c.getImageSystem();
+  assert.equal(sys.system.gpu, "RTX 5080");
+  await c.deleteImageModel("z-image-turbo:q4_k");
+  const before = engine.st.calls.length;
+  for (const bad of ["..", "a/b", ""]) await assert.rejects(c.deleteImageModel(bad), (e) => e.kind === "invalid");
+  await assert.rejects(c.moveModelFolder("not-a-pick", "move"), (e) => e.kind === "invalid");
+  await assert.rejects(c.moveModelFolder("a".repeat(32), "copy"), (e) => e.kind === "invalid");
+  assert.equal(engine.st.calls.length, before, "막힌 값은 엔진에 보내지 않는다");
+  engine.st.deleteFails = true;
+  const n = engine.st.calls.length;
+  await assert.rejects(c.deleteImageModel("flux2-klein-4b:q4_0"));
+  assert.equal(engine.st.calls.length, n + 1, "실패해도 다시 보내지 않는다");
+  engine.st.pickCancel = true;
+  assert.equal(await c.pickModelFolder(), null, "취소하면 null");
+  engine.st.pickCancel = false;
+  const p = await c.pickModelFolder();
+  assert.deepEqual(Object.keys(p).sort(), ["drive", "name", "pickId"]);
+  await c.moveModelFolder(p.pickId, "move");
+  await assert.rejects(c.moveModelFolder(p.pickId, "move"), "같은 번호는 한 번만");
+});
+
+test("내 PC 엔진 화면: 세 기능은 엔진이 image-manage를 알려 줄 때만, 지우기는 두 번 확인", () => {
+  const s = readFileSync(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
+  assert.match(s, /const manage = paired && features\.includes\("image-manage"\);/);
+  assert.match(s, /\{!manage \? \(/, "0.8.6이면 안내만");
+  assert.match(s, /manage && v\.installed && \(askDelete === v\.id/, "지우기는 받아 둔 판에만, 확인 단계");
+  assert.match(s, /정말 지우기/);
+  assert.ok(!/fetch\(/.test(s));
+});

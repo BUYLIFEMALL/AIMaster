@@ -50,6 +50,22 @@ export function createMockEngine({ codes = ["123456", "654321", "111222", "33344
     const parts = path.split("/").filter(Boolean);
 
     if (parts[0] === "image-models" && method === "GET" && parts.length === 1) return json(200, { build: { id: "win-cuda12", label: "NVIDIA" }, reason: "", recommendedId: "flux2-klein-4b:q4_0", families: [], engineInstalled: true, installed: [], defaultId: st.defaultId ?? null });
+    // 엔진 0.8.7(PR-C) 흉내 — PC 검사(칸만)·지우기·폴더 고르기(1회용 번호)·옮기기
+    if (method === "GET" && path === "/image-system") return json(200, { system: { gpu: "RTX 5080", vramGb: 16, ramGb: 32, cpu: "Test CPU", os: "Windows", freeGb: 500 }, image: { build: { id: "win-cuda12", label: "NVIDIA" }, recommendedId: null, reason: "" } });
+    if (parts[0] === "image-models" && method === "DELETE" && parts.length === 2) {
+      if (st.deleteFails) return json(500, { error: "그림 모델을 지우지 못했습니다. 엔진 창을 확인해 주세요." });
+      return /^[A-Za-z0-9_.:-]{1,80}$/.test(parts[1]) ? json(200, { ok: true }) : json(403, { error: "막힘" });
+    }
+    if (method === "POST" && path === "/image-models/pick-folder") {
+      if (st.pickCancel) return json(200, { pickId: null });
+      st.pickId = "a".repeat(31) + String(st.calls.length % 10);
+      return json(200, { pickId: st.pickId, name: "ImageModels", drive: "D:\\" });
+    }
+    if (method === "POST" && path === "/image-models/folder") {
+      if (!body?.pickId || body.pickId !== st.pickId) return json(400, { error: "폴더를 다시 골라 주세요." });
+      st.pickId = null;
+      return json(200, { ok: true });
+    }
     // 엔진 security.mjs DEFAULT와 같은 규칙(그림 사이트에 허용된 기본 판 바꾸기)
     if (parts[0] === "image-models" && method === "POST" && parts.length === 3 && parts[2] === "default" && /^[A-Za-z0-9_.:-]{1,80}$/.test(parts[1])) {
       st.defaultId = parts[1];
