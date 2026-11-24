@@ -12,6 +12,7 @@ import { AiVideoMaker } from "./AiVideoMaker";
 import { sharedPersona } from "@/lib/personaGroups";
 import { VIDEO_MERGE_URL, youtubeTitle } from "@/lib/platformPosts";
 import { videoMergeHref } from "@/lib/video/videoLibrary";
+import { youtubePublishAt } from "@/lib/youtube/schedule";
 import type { HistoryItem } from "@/types/influencer";
 
 type Props = { currentImage: string; caption: string; history: HistoryItem[]; onOpenSettings?: () => void; /** 만들어 둔 유튜브 제목 */ title?: string; /** 지금 사진의 갤러리 번호 */ currentHistoryId?: string; /** 지금 사진의 페르소나 */ currentPersonaId?: string };
@@ -71,7 +72,9 @@ export function ShortsPublishPanel({ currentImage, caption, history, onOpenSetti
   const invalid = checkShorts(chosen.length, seconds);
   const youtube = accounts?.find((c) => c.key === "youtube");
   const instagram = accounts?.find((c) => c.key === "instagram");
-  const ytInvalid = checkYoutubeMeta(title, text);
+  // 2026-11-24 맥미니 검수: 예약 시각(5분 뒤~1년 안)도 입력하자마자 검사해 문구를 보이고 버튼을 잠근다(서버도 같은 함수로 다시 검사)
+  const ytAtCheck = ytAt ? youtubePublishAt(ytAt) : null;
+  const ytInvalid = checkYoutubeMeta(title, text) || (ytAtCheck && !ytAtCheck.ok ? ytAtCheck.error : null);
 
   async function make() {
     resetVideo();

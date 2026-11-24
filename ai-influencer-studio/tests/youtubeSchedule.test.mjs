@@ -56,3 +56,14 @@ test("예약 취소는 우리가 직접 올리는 쓰레드·릴스만 — 서�
   assert.match(act, /블로그 관리 화면에서/);
   assert.match(act, /공개 예약/);
 });
+
+test("화면도 입력하자마자 예약 시각을 검사: 4분 뒤면 오류 문구·버튼 잠금(맥미니 검수 2026-11-24)", async () => {
+  const { youtubePublishAt } = await import("../src/lib/youtube/schedule.ts");
+  const now = Date.parse("2026-11-24T06:00:00Z");
+  const r = youtubePublishAt(new Date(now + 4 * 60_000).toISOString(), now);
+  assert.equal(r.ok, false); assert.match(r.error, /5분 뒤 이후/);
+  const ui = readFileSync(new URL("../src/components/ShortsPublishPanel.tsx", import.meta.url), "utf8");
+  assert.match(ui, /const ytAtCheck = ytAt \? youtubePublishAt\(ytAt\) : null;/);
+  assert.match(ui, /const ytInvalid = checkYoutubeMeta\(title, text\) \|\| \(ytAtCheck && !ytAtCheck\.ok \? ytAtCheck\.error : null\);/);
+  assert.match(ui, /disabled=\{!!busy \|\| !ytOk \|\| !!ytInvalid\}/);
+});
