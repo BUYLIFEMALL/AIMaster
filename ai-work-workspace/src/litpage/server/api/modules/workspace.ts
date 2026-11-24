@@ -5,7 +5,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { newId } from '#shared/ids.ts';
 import { isSpaceAdmin, isSpaceMember, publicLinksOff } from '#shared/permissions.ts';
 import type { BaseRecord, BlockRecord, SpaceRecord, SpaceViewRecord, Table, TeamRecord, UserRootRecord } from '#shared/records.ts';
-import { atStartup, db, findUserIdByEmail, getRecord } from '../../db.ts';
+import { afterCommit, atStartup, db, findUserIdByEmail, getRecord, lockRecords, tx } from '../../db.ts';
 import { ApiError, handlers as coreHandlers, type Ctx } from '../handlers.ts';
 import { memberRequestResolved, type MemberRequest } from './membership.ts';
 import { RecordMapBuilder, blockRole, lookup } from '../../records.ts';
@@ -66,8 +66,47 @@ function commit(uid: string, items: { table: Table; record: BaseRecord }[]) {
     changes.push({ table: it.table, record: saved, spaceId });
     rm.add(it.table, saved);
   }
-  realtime.broadcastChanges(changes as any);
+  // 이식판 WS-USER-ROOT-SPACE-VIEWS 2단계: 거래 안에서 부르면 COMMIT 뒤에만 알린다(되돌려진 변경을 알리지 않음). 거래 밖이면 예전처럼 바로.
+  afterCommit(() => realtime.broadcastChanges(changes as any));
   return rm.map;
+}
+
+/**
+ * 이식판 WS-USER-ROOT-SPACE-VIEWS 2단계: space를 잠근 뒤(호출자) 이 공간의 team 전부와 대상 회원들의 user_root·이 공간 space_view를
+ * 한 번에 잠근다 — lockRecords가 키를 정렬하므로 space_view < team < user_root 순서가 회원 설정 쓰기(applyChanges)·addMember와 같다.
+ * space를 쥐고 있는 동안에는 addMember(이 공간의 space_view를 만드는 유일한 경로)가 기다리므로 대상 space_view 목록은 바뀌지 않는다.
+ */
+function lockDetachRows(spaceId: string, userIds: string[]) {
+  if (!userIds.length) return;
+  const teams = db.prepare(`SELECT id FROM records WHERE tbl = 'team' AND space_id = ?`).all(spaceId) as { id: string }[];
+  const marks = userIds.map(() => '?').join(', ');
+  const views = db.prepare(`SELECT id FROM records WHERE tbl = 'space_view' AND space_id = ? AND parent_id IN (${marks})`).all(spaceId, ...userIds) as { id: string }[];
+  lockRecords([
+    ...teams.map((r) => ({ table: 'team', id: r.id })),
+    ...userIds.map((id) => ({ table: 'user_root', id })),
+    ...views.map((r) => ({ table: 'space_view', id: r.id })),
+  ]);
+}
+
+/** space 행을 실제로 잠그고 잠근 뒤의 최신 값을 돌려준다(0행이면 404) */
+function lockSpace(spaceId: string): SpaceRecord {
+  const locked = lockRecords([{ table: 'space', id: spaceId }]);
+  const space = locked.has(`space\u0000${spaceId}`) ? getRecord<SpaceRecord>('space', spaceId) : undefined;
+  if (!space) throw new ApiError('Workspace could not be found', 404);
+  return space;
+}
+
+/**
+ * 이식판 WS-USER-ROOT-SPACE-VIEWS 2단계: 회원 내보내기·나가기를 한 거래로 — space 잠금 → 최신 값으로 `guard`(권한·소유자 수) 재판정 →
+ * team·user_root·space_view 잠금 → 최신 값으로 detachMember·저장. 잠금 전에 읽은 옛 값으로 다른 서버의 동시 변경(권한·팀 멤버·사이드바)을 덮지 않는다.
+ */
+export function detachMemberLocked(uid: string, spaceId: string, userId: string, guard?: (space: SpaceRecord) => void) {
+  return tx(() => {
+    const space = lockSpace(spaceId);
+    guard?.(space);
+    lockDetachRows(space.id, [userId]);
+    return commit(uid, detachMember(getRecord<SpaceRecord>('space', space.id) ?? space, userId));
+  });
 }
 
 /** The page or one of its ancestors is published to the web as a site (Share › Publish), not just "anyone with the link". */
@@ -108,16 +147,24 @@ export function detachMember(space: SpaceRecord, userId: string): { table: Table
 }
 
 /** Delete a workspace: every member is detached (sidebars, teamspaces) and the space is marked deleted. */
-export function deleteWorkspace(space: SpaceRecord, uid: string) {
-  const members = (space.permissions ?? []).filter((p) => p.type === 'user_permission' && p.user_id).map((p) => p.user_id!);
-  let current = space;
-  for (const m of members) {
-    const items = detachMember(current, m);
-    const sp = items.find((i) => i.table === 'space');
-    if (sp) current = sp.record as SpaceRecord;
-    commit(uid, items.filter((i) => i.table !== 'space'));
-  }
-  commit(uid, [{ table: 'space', record: { ...current, permissions: [], deleted_time: Date.now(), deleted_by_id: uid } as SpaceRecord }]);
+// 이식판 WS-USER-ROOT-SPACE-VIEWS 2단계: 한 거래 — space 잠금 → 최신 값으로 `guard` 재판정 → 최신 회원 전원의 team·user_root·space_view 잠금 →
+// 회원별 정리와 삭제 표시. 이미 삭제된 공간이면(동시 삭제의 뒤쪽) 아무것도 쓰지 않는다. 중간에 실패하면 전부 되돌린다.
+export function deleteWorkspace(space: SpaceRecord, uid: string, guard?: (space: SpaceRecord) => void) {
+  tx(() => {
+    const fresh = lockSpace(space.id);
+    guard?.(fresh);
+    if (fresh.deleted_time) return;
+    const members = (fresh.permissions ?? []).filter((p) => p.type === 'user_permission' && p.user_id).map((p) => p.user_id!);
+    lockDetachRows(fresh.id, members);
+    let current = getRecord<SpaceRecord>('space', fresh.id) ?? fresh;
+    for (const m of members) {
+      const items = detachMember(current, m);
+      const sp = items.find((i) => i.table === 'space');
+      if (sp) current = sp.record as SpaceRecord;
+      commit(uid, items.filter((i) => i.table !== 'space'));
+    }
+    commit(uid, [{ table: 'space', record: { ...current, permissions: [], deleted_time: Date.now(), deleted_by_id: uid } as SpaceRecord }]);
+  });
 }
 
 /** Consumer email providers can't be allowed domains (anyone could join). */
@@ -182,21 +229,27 @@ export const handlers: Record<string, Handler> = {
   leaveSpace(ctx, { spaceId }) {
     const uid = requireUser(ctx);
     const space = spaceOrThrow(spaceId);
-    if (!isSpaceMember(space, uid)) throw new ApiError('You are not a member of this workspace.', 403);
-    const os = owners(space);
-    if (os.length === 1 && os[0] === uid && (space.permissions ?? []).filter((p) => p.type === 'user_permission').length > 1) {
-      throw new ApiError('Make someone else a workspace owner before leaving.');
-    }
+    // 2단계: 판정·기록·감사를 잠근 뒤의 최신 space로(동시에 다른 소유자가 나가도 마지막 소유자 규칙이 지켜진다)
+    detachMemberLocked(uid, space.id, uid, (fresh) => {
+      if (!isSpaceMember(fresh, uid)) throw new ApiError('You are not a member of this workspace.', 403);
+      const os = owners(fresh);
+      if (os.length === 1 && os[0] === uid && (fresh.permissions ?? []).filter((p) => p.type === 'user_permission').length > 1) {
+        throw new ApiError('Make someone else a workspace owner before leaving.');
+      }
+    });
+    // 감사 기록은 거래 밖(COMMIT 뒤) — 기록 실패가 거래를 깨뜨리지 않게, 되돌려진 나가기는 기록하지 않게
     audit('member_left', { spaceId: space.id, actorId: uid, targetId: uid, ip: ctx.ip });
-    commit(uid, detachMember(space, uid));
     return {};
   },
   deleteWorkspace(ctx, { spaceId, confirmName }) {
     const uid = requireUser(ctx);
     const space = spaceOrThrow(spaceId);
-    if (roleOf(space, uid) !== 'owner') throw new ApiError('Only workspace owners can delete a workspace.', 403);
-    if (String(confirmName ?? '').trim() !== space.name.trim()) throw new ApiError('Workspace name does not match.');
-    deleteWorkspace(space, uid);
+    const check = (s: SpaceRecord) => {
+      if (roleOf(s, uid) !== 'owner') throw new ApiError('Only workspace owners can delete a workspace.', 403);
+      if (String(confirmName ?? '').trim() !== s.name.trim()) throw new ApiError('Workspace name does not match.');
+    };
+    check(space);
+    deleteWorkspace(space, uid, check);
     return {};
   },
 
@@ -221,13 +274,18 @@ export const handlers: Record<string, Handler> = {
   removeMember(ctx, { spaceId, userId }) {
     const uid = requireUser(ctx);
     const space = spaceOrThrow(spaceId);
-    requireAdmin(space, uid);
     const target = String(userId);
-    if (roleOf(space, uid) !== 'owner' && roleOf(space, target) === 'owner') throw new ApiError('Only workspace owners can remove owners.', 403);
-    const os = owners(space);
-    if (os.length === 1 && os[0] === target) throw new ApiError('A workspace needs at least one owner.');
-    audit('member_removed', { spaceId: space.id, actorId: uid, targetId: target, ip: ctx.ip, data: { oldRole: roleOf(space, target) } });
-    return { recordMap: commit(uid, detachMember(space, target)) };
+    // 2단계: 관리자·소유자 규칙을 잠근 뒤의 최신 space로 다시 판정(동시 역할 변경·내보내기와 겹쳐도 소유자 0명이 되지 않음)
+    let oldRole = 'none';
+    const recordMap = detachMemberLocked(uid, space.id, target, (fresh) => {
+      requireAdmin(fresh, uid);
+      if (roleOf(fresh, uid) !== 'owner' && roleOf(fresh, target) === 'owner') throw new ApiError('Only workspace owners can remove owners.', 403);
+      const os = owners(fresh);
+      if (os.length === 1 && os[0] === target) throw new ApiError('A workspace needs at least one owner.');
+      oldRole = roleOf(fresh, target);
+    });
+    audit('member_removed', { spaceId: space.id, actorId: uid, targetId: target, ip: ctx.ip, data: { oldRole } });
+    return { recordMap };
   },
   resetInviteLink(ctx, { spaceId }) {
     const uid = requireUser(ctx);

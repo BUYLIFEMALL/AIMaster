@@ -17,7 +17,7 @@ import {
   BACKUP_CODE_COUNT, MAX_AUTHENTICATORS, MfaError, backupCodesRemaining, completeLoginChallenge, completeTotpEnrollment, deleteFactor, disableMfa,
   listFactors, mfaEnabled, regenerateBackupCodes, renameFactor, startTotpEnrollment, verifySecondFactor,
 } from '../../mfa.ts';
-import { deleteWorkspace, detachMember, commitRecords } from './workspace.ts';
+import { deleteWorkspace, detachMemberLocked } from './workspace.ts';
 import {
   PasskeyError, deleteAllPasskeys, deletePasskey, listPasskeys, loginOptions as passkeyLoginOpts, registrationOptions, renamePasskey,
   verifyAssertion, verifyRegistration,
@@ -371,8 +371,7 @@ export const handlers: Record<string, Handler> = {
     auditAccount('user_deleted', uid, { ip: ctx.ip, data: { workspacesDeleted: toDelete.length } });
     for (const d of toDelete) deleteWorkspace(getRecord<SpaceRecord>('space', d.space.id) ?? d.space, uid);
     for (const s of toLeave) {
-      const fresh = getRecord<SpaceRecord>('space', s.id) ?? s;
-      commitRecords(uid, detachMember(fresh, uid));
+      detachMemberLocked(uid, s.id, uid);
       audit('member_left', { spaceId: s.id, actorId: uid, targetId: uid, ip: ctx.ip });
     }
     db.prepare('DELETE FROM sessions WHERE user_id = ?').run(uid);

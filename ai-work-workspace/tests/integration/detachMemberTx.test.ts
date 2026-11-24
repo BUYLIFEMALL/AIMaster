@@ -1,0 +1,299 @@
+// 회원 내보내기·나가기·워크스페이스 삭제의 거래화·잠금(2026-11-24 WS-USER-ROOT-SPACE-VIEWS 2단계, [역할: workspace])
+// — 로컬 전용 fixture만. workspace.ts detachMemberLocked·deleteWorkspace가 space를 먼저 실제로 잠그고, 잠근 뒤 최신 값으로
+// 권한·소유자 수를 다시 판정하고, team·user_root·space_view를 잠근 뒤 최신 값으로 정리하는지, 중간 실패 때 전부 되돌리는지 확인한다.
+import { beforeAll, describe, expect, it } from 'vitest';
+import postgres from 'postgres';
+import { setupLocalDb } from '../setup-local-db.mjs';
+
+process.env.AWW_DATABASE_URL = await setupLocalDb({ reset: true });
+
+let runtime: typeof import('../../src/server/runtime');
+let db: typeof import('../../src/litpage/server/db.ts');
+let seed: typeof import('../../src/litpage/server/seed.ts');
+let ws: typeof import('../../src/litpage/server/api/modules/workspace.ts');
+type M = { id: string; email: string; name: string };
+const mk = (n: number, name: string): M => ({ id: `e${n}e${n}e${n}e${n}-e${n}e${n}-4e${n}e-8e${n}e-e${n}e${n}e${n}e${n}e${n}e${n}`, email: `detach-${n}@example.com`, name });
+const sq = (v: string) => v.replace(/'/g, "''");
+
+beforeAll(async () => {
+  runtime = await import('../../src/server/runtime');
+  db = await import('../../src/litpage/server/db.ts');
+  seed = await import('../../src/litpage/server/seed.ts');
+  ws = await import('../../src/litpage/server/api/modules/workspace.ts');
+});
+
+const row = (tbl: string, id: string) => db.db.prepare('SELECT version, data FROM records WHERE tbl = ? AND id = ?').get(tbl, id) as { version: number; data: string } | undefined;
+const dataOf = (tbl: string, id: string) => JSON.parse(row(tbl, id)!.data);
+const member = (m: M) => db.withRequestCache(() => runtime.ensureMember(m));
+const call = (name: string, uid: string, body: Record<string, unknown>) => db.withRequestCache(() => (ws.handlers as any)[name]({ userId: uid, ip: '127.0.0.1' }, body));
+const permIds = (spaceId: string) => (dataOf('space', spaceId).permissions ?? []).map((p: any) => p.user_id);
+const svOf = (userId: string, spaceId: string) => (dataOf('user_root', userId).space_views as string[]).map((id) => dataOf('space_view', id)).find((v: any) => v.space_id === spaceId);
+
+/** jsonb 배열 칸에 값을 덧붙이고 열·데이터 version을 함께 올리는 SQL(다른 서버의 쓰기 흉내) */
+const appendSql = (tbl: string, id: string, field: string, json: string) =>
+  `UPDATE records SET version = version + 1, data = jsonb_set(jsonb_set(data::jsonb, '{${field}}', COALESCE(data::jsonb->'${field}', '[]'::jsonb) || '${sq(json)}'::jsonb), '{version}', to_jsonb(version + 1))::text WHERE tbl = '${tbl}' AND id = '${id}';`;
+/** 칸 값을 통째로 바꾸는 SQL */
+const setSql = (tbl: string, id: string, field: string, json: string) =>
+  `UPDATE records SET version = version + 1, data = jsonb_set(jsonb_set(data::jsonb, '{${field}}', '${sq(json)}'::jsonb), '{version}', to_jsonb(version + 1))::text WHERE tbl = '${tbl}' AND id = '${id}';`;
+const insertSvSql = (svId: string, spaceId: string, userId: string) => {
+  const data = { id: svId, version: 1, space_id: spaceId, parent_id: userId, parent_table: 'user_root', alive: true, private_pages: [], bookmarked_pages: [], joined_teams: [], settings: {} };
+  return `INSERT INTO records (tbl, id, version, space_id, parent_id, parent_table, alive, last_edited_time, data) VALUES ('space_view', '${svId}', 1, '${spaceId}', '${userId}', 'user_root', 1, ${Date.now()}, '${sq(JSON.stringify(data))}');`;
+};
+
+/** 다른 연결이 rows를 FOR UPDATE로 쥔 채 updateSql을 실행하고, 우리 쪽 대기를 서버에서 확인한 뒤 커밋한다(1단계 시험과 같은 방식) */
+function holdRows(rows: { tbl: string; id: string }[], updateSql = '') {
+  const other = postgres(process.env.AWW_DATABASE_URL!, { max: 1, onnotice: () => {} });
+  const locks = rows.map((r) => `SELECT id FROM records WHERE tbl = '${r.tbl}' AND id = '${r.id}' FOR UPDATE;`).join('\n');
+  const held = other.unsafe(`
+    BEGIN;
+    ${locks}
+    ${updateSql}
+    CREATE TEMP TABLE lock_signal (seen boolean, wait_type text);
+    DO $wait$
+    DECLARE i int := 0; w record;
+    BEGIN
+      LOOP
+        SELECT a.wait_event_type INTO w FROM pg_stat_activity a WHERE pg_backend_pid() = ANY(pg_blocking_pids(a.pid)) LIMIT 1;
+        EXIT WHEN w.wait_event_type IS NOT NULL OR i >= 200;
+        PERFORM pg_sleep(0.05);
+        i := i + 1;
+      END LOOP;
+      INSERT INTO lock_signal VALUES (w.wait_event_type IS NOT NULL, w.wait_event_type);
+    END
+    $wait$;
+    COMMIT;
+    SELECT seen, wait_type FROM lock_signal;
+  `).simple().execute();
+  return {
+    async signal() {
+      const sets = (await held) as unknown as Record<string, unknown>[][];
+      return sets[sets.length - 1][0] as { seen: boolean; wait_type: string };
+    },
+    async ready() {
+      const probe = postgres(process.env.AWW_DATABASE_URL!, { max: 1, onnotice: () => {} });
+      try {
+        const r0 = rows[rows.length - 1];
+        let free = [{}] as unknown[];
+        for (let i = 0; i < 100 && free.length; i++) {
+          free = await probe.unsafe(`SELECT id FROM records WHERE tbl = '${r0.tbl}' AND id = '${r0.id}' FOR UPDATE SKIP LOCKED`);
+          if (free.length) await new Promise((r) => setTimeout(r, 30));
+        }
+        expect(free.length).toBe(0);
+      } finally {
+        await probe.end();
+      }
+    },
+    end: () => other.end(),
+  };
+}
+
+async function exec(sql: string) {
+  const other = postgres(process.env.AWW_DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    await other.unsafe(sql).simple();
+  } finally {
+    await other.end();
+  }
+}
+
+/** 지정한 행이 쓰일 때 오류를 내는 트리거(중간 실패 흉내) */
+async function withFailTrigger(tbl: string, id: string, fn: () => void | Promise<void>) {
+  await exec(`
+    CREATE OR REPLACE FUNCTION aww_dmt_fail() RETURNS trigger AS $f$
+    BEGIN
+      IF NEW.tbl = '${tbl}' AND NEW.id = '${id}' THEN RAISE EXCEPTION 'injected'; END IF;
+      RETURN NEW;
+    END $f$ LANGUAGE plpgsql;
+    DROP TRIGGER IF EXISTS aww_dmt_fail ON records;
+    CREATE TRIGGER aww_dmt_fail BEFORE INSERT OR UPDATE ON records FOR EACH ROW EXECUTE FUNCTION aww_dmt_fail();
+  `);
+  try {
+    await fn();
+  } finally {
+    await exec('DROP TRIGGER IF EXISTS aww_dmt_fail ON records; DROP FUNCTION IF EXISTS aww_dmt_fail();');
+  }
+}
+
+let seq = 0;
+/** 소유자 하나와 편집자 하나가 있는 워크스페이스 */
+function fixture(tag: string) {
+  const owner = mk(++seq, `소유-${tag}`);
+  const editor = mk(++seq, `편집-${tag}`);
+  member(owner);
+  member(editor);
+  const { space, team } = seed.createWorkspace(owner.id, `공간-${tag}`);
+  db.withRequestCache(() => seed.addMember(space.id, editor.id, 'editor'));
+  return { owner, editor, space, team };
+}
+/** 새 회원을 만들어 같은 공간에 넣는다 */
+function joinNew(spaceId: string, tag: string, role = 'editor') {
+  const m = mk(++seq, tag);
+  member(m);
+  db.withRequestCache(() => seed.addMember(spaceId, m.id, role));
+  return m;
+}
+
+describe('C1 내보내기·나가기 — 잠근 뒤 최신 값으로 정리', () => {
+  it('D1 기본 내보내기: 권한·팀 멤버·사이드바 항목이 빠지고 space_view는 죽은 표시', () => {
+    const { owner, editor, space, team } = fixture('d1');
+    const sv = svOf(editor.id, space.id);
+    call('removeMember', owner.id, { spaceId: space.id, userId: editor.id });
+    expect(permIds(space.id)).not.toContain(editor.id);
+    expect(dataOf('team', team.id).membership.map((x: any) => x.user_id)).not.toContain(editor.id);
+    expect(dataOf('user_root', editor.id).space_views).not.toContain(sv.id);
+    expect(dataOf('user_root', editor.id).left_spaces).toContain(space.id);
+    expect(dataOf('space_view', sv.id).alive).toBe(false);
+  });
+
+  it('D2 다른 연결이 space를 쥔 채 새 회원 권한을 넣고 커밋 → 대기 뒤 그 권한 보존', async () => {
+    const { owner, editor, space } = fixture('d2');
+    const third = mk(++seq, '셋째-d2');
+    member(third);
+    const perm = JSON.stringify([{ type: 'user_permission', role: 'editor', user_id: third.id, added_timestamp: 1 }]);
+    const h = holdRows([{ tbl: 'space', id: space.id }], appendSql('space', space.id, 'permissions', perm));
+    try {
+      await h.ready();
+      call('removeMember', owner.id, { spaceId: space.id, userId: editor.id });
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    expect(permIds(space.id)).toEqual(expect.arrayContaining([owner.id, third.id]));
+    expect(permIds(space.id)).not.toContain(editor.id);
+  });
+
+  it('D3 다른 연결이 team을 쥔 채 새 팀 멤버를 넣고 커밋 → 대기 뒤 그 팀 멤버 보존', async () => {
+    const { owner, editor, space, team } = fixture('d3');
+    const third = mk(++seq, '셋째-d3');
+    member(third);
+    const mem = JSON.stringify([{ user_id: third.id, role: 'member', added_time: 1 }]);
+    const h = holdRows([{ tbl: 'team', id: team.id }], appendSql('team', team.id, 'membership', mem));
+    try {
+      await h.ready();
+      call('removeMember', owner.id, { spaceId: space.id, userId: editor.id });
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    const members = dataOf('team', team.id).membership.map((x: any) => x.user_id);
+    expect(members).toContain(third.id);
+    expect(members).not.toContain(editor.id);
+  });
+
+  it('D4 다른 연결이 대상 user_root를 쥔 채 다른 사이드바 항목을 넣고 커밋 → 대기 뒤 그 항목 보존', async () => {
+    const { owner, editor, space } = fixture('d4');
+    const sv = svOf(editor.id, space.id);
+    const h = holdRows([{ tbl: 'user_root', id: editor.id }], appendSql('user_root', editor.id, 'space_views', '["sv-other-d4"]'));
+    try {
+      await h.ready();
+      call('removeMember', owner.id, { spaceId: space.id, userId: editor.id });
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    const svs = dataOf('user_root', editor.id).space_views as string[];
+    expect(svs).toContain('sv-other-d4');
+    expect(svs).not.toContain(sv.id);
+  });
+
+  it('D5 다른 연결이 둘째 소유자를 빼고 커밋하는 사이 첫 소유자가 나가기 → 잠근 뒤 재판정으로 거부(소유자 0명 방지)', async () => {
+    const { owner, editor, space } = fixture('d5');
+    const second = joinNew(space.id, '둘째소유-d5', 'owner');
+    const without = dataOf('space', space.id).permissions.filter((p: any) => p.user_id !== second.id);
+    const h = holdRows([{ tbl: 'space', id: space.id }], setSql('space', space.id, 'permissions', JSON.stringify(without)));
+    let err: unknown;
+    try {
+      await h.ready();
+      try {
+        call('leaveSpace', owner.id, { spaceId: space.id });
+      } catch (e) {
+        err = e;
+      }
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    expect(String((err as Error)?.message)).toContain('Make someone else a workspace owner');
+    expect(permIds(space.id)).toEqual(expect.arrayContaining([owner.id, editor.id]));
+    expect(svOf(owner.id, space.id).alive).toBe(true);
+  });
+
+  it('D6 team 저장 중 실패 → 권한·사이드바·space_view 모두 되돌림(반쪽 저장 없음)', async () => {
+    const { owner, editor, space, team } = fixture('d6');
+    const before = { space: row('space', space.id)!.version, root: row('user_root', editor.id)!.version, team: row('team', team.id)!.version };
+    const sv = svOf(editor.id, space.id);
+    await withFailTrigger('team', team.id, () => {
+      expect(() => call('removeMember', owner.id, { spaceId: space.id, userId: editor.id })).toThrow();
+    });
+    expect(permIds(space.id)).toContain(editor.id);
+    expect(row('space', space.id)!.version).toBe(before.space);
+    expect(row('user_root', editor.id)!.version).toBe(before.root);
+    expect(row('team', team.id)!.version).toBe(before.team);
+    expect(dataOf('space_view', sv.id).alive).toBe(true);
+  });
+});
+
+describe('C2 워크스페이스 삭제 — 최신 회원 전원을 한 거래로', () => {
+  it('D7 다른 연결이 space를 쥔 채 새 회원을 가입시키고 커밋 → 삭제가 그 회원까지 정리', async () => {
+    const { owner, editor, space } = fixture('d7');
+    const late = mk(++seq, '늦게-d7');
+    member(late);
+    const perm = JSON.stringify([{ type: 'user_permission', role: 'editor', user_id: late.id, added_timestamp: 1 }]);
+    const h = holdRows([{ tbl: 'space', id: space.id }],
+      insertSvSql('sv-late-d7', space.id, late.id)
+      + appendSql('user_root', late.id, 'space_views', '["sv-late-d7"]')
+      + appendSql('space', space.id, 'permissions', perm));
+    try {
+      await h.ready();
+      call('deleteWorkspace', owner.id, { spaceId: space.id, confirmName: `공간-d7` });
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    const s = dataOf('space', space.id);
+    expect(s.deleted_time).toBeTruthy();
+    expect(s.permissions).toEqual([]);
+    expect(dataOf('space_view', 'sv-late-d7').alive).toBe(false);
+    expect(dataOf('user_root', late.id).space_views).not.toContain('sv-late-d7');
+    expect(dataOf('user_root', editor.id).left_spaces).toContain(space.id);
+  });
+
+  it('D8 다른 연결이 소유자 역할을 편집자로 바꾸고 커밋하는 사이 삭제 → 잠근 뒤 재판정으로 거부', async () => {
+    const { owner, space } = fixture('d8');
+    const demoted = dataOf('space', space.id).permissions.map((p: any) => (p.user_id === owner.id ? { ...p, role: 'editor' } : p));
+    const h = holdRows([{ tbl: 'space', id: space.id }], setSql('space', space.id, 'permissions', JSON.stringify(demoted)));
+    let err: unknown;
+    try {
+      await h.ready();
+      try {
+        call('deleteWorkspace', owner.id, { spaceId: space.id, confirmName: `공간-d8` });
+      } catch (e) {
+        err = e;
+      }
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    expect(String((err as Error)?.message)).toContain('Only workspace owners can delete');
+    expect(dataOf('space', space.id).deleted_time).toBeFalsy();
+  });
+
+  it('D9 둘째 회원 정리 중 실패 → 삭제 표시·첫 회원 정리 모두 되돌림', async () => {
+    const { owner, editor, space } = fixture('d9');
+    const before = row('space', space.id)!.version;
+    await withFailTrigger('user_root', editor.id, () => {
+      expect(() => call('deleteWorkspace', owner.id, { spaceId: space.id, confirmName: `공간-d9` })).toThrow();
+    });
+    expect(row('space', space.id)!.version).toBe(before);
+    expect(dataOf('space', space.id).deleted_time).toBeFalsy();
+    expect(svOf(owner.id, space.id).alive).toBe(true);
+  });
+
+  it('D10 이미 삭제된 공간을 계정 삭제 경로가 다시 지우면 아무것도 쓰지 않음', () => {
+    const { owner, space } = fixture('d10');
+    call('deleteWorkspace', owner.id, { spaceId: space.id, confirmName: `공간-d10` });
+    const v = row('space', space.id)!.version;
+    db.withRequestCache(() => ws.deleteWorkspace(dataOf('space', space.id), owner.id));
+    expect(row('space', space.id)!.version).toBe(v);
+  });
+});
