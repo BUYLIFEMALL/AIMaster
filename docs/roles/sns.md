@@ -8,30 +8,35 @@
 - 주력 업무: 실사형 가상 인물 이미지·쇼츠 자동 제작(W00~W09) 설계·구현
 - 지정: 2026-11-18 주인님 직접 지시(호칭·개발 담당). Master 작업표 등록은 Master 몫
 - 팀 ID: `CC-SNS-01` (Master `CX-MASTER-01` 지휘, 공통 절차 `harness/README.md`·`harness/roles/CLAUDE_CODER.md`)
-- 마지막 갱신: 2026-11-23 (claude-win-20261118-sns)
+- 마지막 갱신: 2026-11-24 (claude-win-20261118-sns)
 
 ## 지금 하는 일
 | 프로그램 | 작업 | 시작 | 상태 |
 |---|---|---|---|
-| AI Influencer(미배포) | 실사 인물 모델 적용 6단계 — 주인님 「추천대로 진행」. 진행 상태는 `ai-influencer-studio/docs/PLAN_20261123_REALISM_MODELS.md` | 2026-11-23 | 1·2 완료(6fc2fecaf), 원본 40MB 완료(55de1180a), 보정·표시 완료(4a0569677·bc41151dd) → 3 지시문 → 4 비교 시험(주인님 동행) → 배포는 별도 승인 |
-| AI Influencer(격리 후보만) | W02-W00 C9k — 주인님 결정 2026-11-22(네 가지 모두 추천안: 재시도 3회·소진 `AIF01 RESOLUTION_UNSTABLE` / 사용 중 연결 거절 / 전용 함수 하나 + 직접 DML 회수 / 회원 삭제 restrict). C9k-1(결정 2·3·4번) 격리 후보·원복·시험 12/12 두 번 완료(768595cb3), Master 검토 요청. 다음 C9k-2(결정 1번: 청구 판정 재시도 3회) | 2026-11-22 | C9k-1 Master 검토 대기 · C9k-2 준비 |
-| AI Influencer(운영 v1.27, 원본 저장 스위치 off) | 운영 DB SQL 두 건의 적용 준비 — 저장 한도 판정 수정(D2)과 예약 기본값 R1. 주인님 승인 받음(2026-11-20 채팅). 운영 사전 읽기·17개 점검·적용 회차용 읽기 전용 확인 조회문과 격리 시험 10/10까지 끝냄(W00_BASELINE §14-BF, 커밋 fa18a7640). **운영 쓰기 0** | 2026-11-20 | 공유 DB 순번 대기(Master) |
-| AI Influencer(미배포) | 요구 6건 2·3번 — 글 모델(교체·검사 연결 완료, 회사 선택은 SDK·실호출 승인 대기) · 이미지 모델(Gemini 3개 + OpenAI 3개 로컬 연결 완료, Mac 수락). 다음: 주인님과 같은 인물 비교 시험(Gemini 3장 ≈$0.20, OpenAI는 시험 계정 키 등록 뒤) — 준비 기록 PLAN6 「R3-2단계 준비 상태」 | 2026-11-20 | 비교 시험은 주인님 참여 때만 · 영상(숏츠) 공급자는 별도 후속 |
+| AI Influencer(운영 v1.33) | 맥미니 시험 위임 — 화면 검수 7가지, 구글 블로그 실제 발행 사진, Kling 「걸어오기」 1회(약 $0.42, 주인님 승인). 영상·분석 자료는 시험 계정 저장소에 남김(주인님 지시) | 2026-11-24 | 맥미니 Claude Code(`term_042d0608`)에 전달, 회신 대기. 맥미니 불가 항목은 윈도우 Claude(Tester, `term_89839382`)로 |
+| AI Influencer(격리 후보만) | W02-W00 C9k — C9k-1(768595cb3, 결정 2·3·4번) · C9k-2(2f5eb3237, 결정 1번 다시 시도 3회·소진 `AIF01 RESOLUTION_UNSTABLE`) 격리 후보 완료 | 2026-11-22 | 독립 검수 대기(윈도우 Tester 배정 요청 `msg_19bfac3676d6`·`msg_9c8881d12b4e`) |
+| AI 웹툰(미배포) | 설정 창 모델 선택이 실제로 쓰이게(글 모델 전달·허용 목록, 무료 렌더러 선택 시 유료 그림 호출 건너뜀, 외부 전달 안내) | 2026-11-24 | 시험 32/32·tsc 0, 미배포 대기(다음 웹툰 배포 때) |
 
 ## 대기 중 (주인님 승인·결정 대기 포함)
 | 프로그램 | 작업 | 기다리는 것 | 근거 문서 |
 |---|---|---|---|
-| AI Influencer | R1 운영 `apply_migration` 1회 → 확인 조회·기록 커밋 / 한도(D2)는 0077 뒤 | 주인님 지시는 받음(2026-11-22). 확인 창이 만료돼 미적용 — 주인님이 10분 안에 누를 수 있을 때 재실행. 순서는 Master 확인 요청(`msg_7e963a2dd233`) | W00_BASELINE §14-BF, `ai-influencer-studio/docs/PLAN_20261119_R1_SCHEDULER_DEFAULT.md` |
-| AI Influencer | R1 뒤 단계: 공용 기준 3파일 실제 반영 + `--sync` → 이 앱 연결점·화면 → 배포 v1.28(빌드 승인 필요, 미배포 대기 W01a·W01b·W01-FIT·W01-NEXT 포함) → 실제 게시 1회 | DB 적용 완료 + Master 배정. 주인님 정한 순서: Mac 독립 검수 → DB 승인 → 공용 코드 → 화면 → 배포 → 실제 게시 시험 | PLAN6_SUPPLEMENT_20261119.md |
-| AI Influencer | C9k-2 격리 후보 완료(2026-11-24, 주인님 「진행해」): S4 청구 판정 drift 3곳 → 시도 하위 블록 되돌림·최대 3회, 소진 시 바깥에서 `AIF01 RESOLUTION_UNSTABLE`(호출 전체 0쓰기). 격리 PG 7/7 두 번, 변이 2종(상한 2·drift 기록) 실패 확인 | C9k-1·C9k-2 독립 검수(윈도우 Tester 배정 요청 `msg_19bfac3676d6`) | `tests/sql/candidates/aif_w02_c9k2_*.sql`, `tests/sql/w02_c9k2.test.mjs` |
-| 메인 사이트(다른 담당) | 관리자 회원 삭제(`app/api/admin/members/route.ts` `deleteOneMember`) 사전 확인에 인플루언서 청구 연결 개수 추가 — 청구 표가 운영에 적용될 때 함께 | Master의 담당 배정(제 범위 밖, 편집 안 함) | 회신 `msg_4d566748dffa` |
-| 저장소 | 미푸시 커밋 푸시 방식(요청함 `b48e1c53…`) | Master 보류 — push는 Master 순번 | 요청함 |
-| AI Influencer | 상위 모델 품질 비교(P0) | 프로그램 완성 후 최종 테스트 때 진행(주인님 결정 2026-11-18). 개발 중은 저렴한 모델 | W00_BASELINE §6 |
-| AI Influencer | 원본 저장 운영 ON | 선행 조건 15개 미해결(W00_BASELINE §14-B) — 특히 일반 회원 30일 보관 정리 실행자 미구현이라 ON 차단. migration·버킷·실 통합 검증은 별도 승인 | W00_BASELINE §14-B |
+| AI Influencer | R1 회원 예약 기본값 운영 SQL(`apply_migration` 1회 → 확인 조회 → 기록 커밋). 2026-11-24 운영 마이그레이션 목록 확인: 미적용 | 주인님이 확인 창을 누를 수 있는 회차 + 순번 R1 → 0078 → 0077 → D2(Master `msg_debf9af98198`) | 마스터 플랜 AIF-20261119-R1-SCHEDULER·SNS-R1-PRODUCTION-PATH |
+| AI Influencer | 저장 한도 판정 수정 D2 운영 SQL. 2026-11-24 확인: 미적용 | R1·0078·0077 뒤, 쇼핑몰 쪽 검증 뒤 순차 | AIF-20261119-D2-READINESS |
+| AI Influencer | PLAN6(직접 요구 6건) 보완 문서 d7634ceb3 | 독립 재검수, 그 뒤 구현 | AIF-20261119-PLAN6 |
+| AI Influencer | 블로그로 보내기 두 창 전달 실제 확인 | 블로그 담당의 받는 화면(/write/import, e567e5e22) 배포 — 2026-11-24 두 곳 모두 404 | docs/PENDING_DEPLOYS.md 57행 |
+| AI Influencer | 「포스팅됨」 표시(markPosted) 연결 | 공유 버킷 insta-post-images를 쓰는 프로그램이 같은 배포 묶음에서 함께 붙이도록 Master 조정(운영 member_posted_assets 0건, 피해 없음) | ai-influencer-studio/docs/IMPROVEMENTS.md 맨 위 |
+| AI Influencer | 매일 반복 예약 | DB 변경·빌드라 착수 전 주인님 승인 | docs/ANALYSIS_20261124_SNS_FOLLOWUPS.md |
+| AI 웹툰 | 무료 대체 그림이 외부 서비스로 줄거리를 보냄(쓸지 회원이 고르게), 원고가 브라우저에만 저장(저장 실패 알림) | 정책 판단(주인님) — 이번엔 외부 전달 안내 문구만 붙임 | ai-webtoon-studio/docs/IMPROVEMENTS.md 2026-11-13 |
+| 메인 사이트(다른 담당) | 관리자 회원 삭제 사전 확인에 인플루언서 청구 연결 개수 추가 — 청구 표가 운영에 적용될 때 함께 | Master의 담당 배정(제 범위 밖) | 회신 `msg_4d566748dffa` |
+| 저장소 | 미푸시 커밋 푸시 | Master 순번 | 요청함 |
+| AI Influencer | 상위 모델 품질 비교(P0) · 원본 저장 운영 ON | 프로그램 완성 후 최종 시험 / 선행 조건 15개(W00_BASELINE §14-B) | W00_BASELINE |
 
 ## 최근 완료 (최근 10개)
 | 날짜 | 프로그램·버전 | 한 일 | 배포 |
 |---|---|---|---|
+| 2026-11-24 | AI 웹툰(미배포) | 설정 창 모델 선택 적용(글 모델·무료 렌더러 선택 시 유료 그림 건너뜀·외부 전달 안내), 시험 32/32·tsc 0 | 미배포 대기 |
+| 2026-11-24 | AI Influencer(격리 후보, 미적용) | C9k-2(2f5eb3237): S4 drift 기록 → 시도 되돌림·최대 3회, 소진 시 RESOLUTION_UNSTABLE 0쓰기. 격리 PG 7/7 두 번, 변이 2종 검출 | 미적용 |
+| 2026-11-24 | AI Influencer v1.33 | 구글 블로그 사진(공개 저장소·발행 1년) · 블로그로 보내기 A안 · 유튜브 예약 공개 · 블로그 예약 취소 오류 수정(피해 0) · W01y · 움직임 예시 6개. 유튜브 예약 실제 1회 → 12:52 공개 전환 확인(13:03) | 운영 v1.33 |
 | 2026-11-23 | AI Influencer v1.32 | 갤러리 생성 정보(모델·프롬프트), 영상 Kling 3.0 추천·Seedance 2.0 제외, 실사 인물 영상 비교 시험·레퍼런스. blog-publish 공용 등록 확인(블로그 담당) | 운영 v1.32 |
 | 2026-11-23 | SNS 묶음 4개 배포 | AI 인플루언서 v1.31 · 웹툰 v1.34 · 4컷 v1.38 · INSTA v1.75(로그아웃 범위·저장공간 위젯 포함) | 운영 |
 | 2026-11-23 | AI Influencer v1.30 | 워드프레스·구글 블로그 올리기(초안·발행·예약), 워드프레스 초안 실제 성공 | 운영 v1.30 |
