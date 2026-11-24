@@ -6,6 +6,7 @@ import { sendTelegramMessage } from "@/lib/telegram/client";
 import { getKakaoState, getResendKey } from "@/lib/notifyChannels";
 import { sendKakaoMemo, sendResendMail } from "@/lib/notifySend";
 import { markMemberAccountNeedsReconnect } from "@/lib/memberIntegrations";
+import { pendingByChannel, recordRows, type Channel, type SentRow } from "./channelRetry";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Admin = any;
@@ -186,49 +187,48 @@ export async function notifyUser(admin: Admin, userId: string, siteUrl: string, 
   });
   if (!candidates.length) return 0;
 
-  const sent = new Set<string>();
+  // 결함 C(2026-11-24): 받는 곳마다 따로 기록한다 — 텔레그램이 성공해도 카톡만 실패한 거래는 다음 회차에 카톡으로만 다시 간다
+  const sentRows: SentRow[] = [];
   for (let i = 0; i < candidates.length; i += 100) {
     const { data } = await admin
       .from("commercial_land_user_trades")
-      .select("trade_id")
+      .select("trade_id, notified_at, notified_channels")
       .eq("user_id", userId)
-      .not("notified_at", "is", null)
       .in("trade_id", candidates.slice(i, i + 100).map((c) => c.id));
-    for (const r of (data ?? []) as { trade_id: string }[]) sent.add(r.trade_id);
+    sentRows.push(...((data ?? []) as SentRow[]));
   }
-  const toSend = candidates.filter((c) => !sent.has(c.id)).slice(0, MAX_ALERTS_PER_RUN);
-  if (!toSend.length) return 0;
+  const channels: Channel[] = [];
+  if (link?.bot_token) channels.push("telegram");
+  if (resend) channels.push("email");
+  if (kakaoToken) channels.push("kakao");
+  const pending = pendingByChannel(candidates, sentRows, channels, MAX_ALERTS_PER_RUN);
+  if (!pending.size) return 0;
 
-  const text = alertText(toSend, siteUrl);
-  let sent2 = 0;
-  const attempt = async (name: string, run: () => Promise<unknown>) => {
+  const succeeded = new Map<Channel, { id: string }[]>();
+  const attempt = async (ch: Channel, name: string, run: (list: typeof candidates) => Promise<unknown>) => {
+    const list = pending.get(ch);
+    if (!list) return;
     try {
-      await run();
-      sent2++;
+      await run(list);
+      succeeded.set(ch, list);
     } catch (err) {
       console.error(`${name} 알림 실패:`, err);
     }
   };
-  if (link?.bot_token) await attempt("텔레그램", () => sendTelegramMessage({ botToken: link.bot_token!, chatId: link.chat_id, text }));
-  if (resend) {
-    await attempt("이메일", async () => {
-      const r = await sendResendMail(resend, { to: prefRow.email_to, subject: `🏢 [상가·건물·토지] 새 실거래 ${toSend.length}건`, text });
-      if (!r.ok) throw new Error(r.error);
-    });
-  }
-  if (kakaoToken) {
-    await attempt("카카오톡", async () => {
-      const r = await sendKakaoMemo(kakaoToken, { text: kakaoAlertText(toSend), url: `${siteUrl}/trades` });
-      // 401·403은 다음 회차에도 같은 토큰으로 실패한다 — 「다시 연결 필요」로 표시해 설정 화면에 알리고 헛발송을 멈춘다
-      if (!r.ok && r.reconnect && kakao?.status === "ok") await markMemberAccountNeedsReconnect(admin, userId, kakao.accountId);
-      if (!r.ok) throw new Error(r.error);
-    });
-  }
-  if (!sent2) return 0; // 모두 실패하면 기록하지 않아 다음 회차에 다시 보낸다
-  const stamp = new Date().toISOString();
-  await admin.from("commercial_land_user_trades").upsert(
-    toSend.map((t) => ({ user_id: userId, trade_id: t.id, notified_at: stamp })),
-    { onConflict: "user_id,trade_id" },
-  );
-  return toSend.length;
+  await attempt("telegram", "텔레그램", (list) => sendTelegramMessage({ botToken: link!.bot_token!, chatId: link!.chat_id, text: alertText(list, siteUrl) }));
+  await attempt("email", "이메일", async (list) => {
+    const r = await sendResendMail(resend!, { to: prefRow.email_to, subject: `🏢 [상가·건물·토지] 새 실거래 ${list.length}건`, text: alertText(list, siteUrl) });
+    if (!r.ok) throw new Error(r.error);
+  });
+  await attempt("kakao", "카카오톡", async (list) => {
+    const r = await sendKakaoMemo(kakaoToken!, { text: kakaoAlertText(list), url: `${siteUrl}/trades` });
+    // 401·403은 다음 회차에도 같은 토큰으로 실패한다 — 「다시 연결 필요」로 표시해 설정 화면에 알리고 헛발송을 멈춘다
+    if (!r.ok && r.reconnect && kakao?.status === "ok") await markMemberAccountNeedsReconnect(admin, userId, kakao.accountId);
+    if (!r.ok) throw new Error(r.error);
+  });
+  // 모두 실패하면 기록하지 않아 다음 회차에 다시 보낸다
+  const record = recordRows(userId, sentRows, succeeded, new Date().toISOString());
+  if (!record.length) return 0;
+  await admin.from("commercial_land_user_trades").upsert(record, { onConflict: "user_id,trade_id" });
+  return record.length;
 }

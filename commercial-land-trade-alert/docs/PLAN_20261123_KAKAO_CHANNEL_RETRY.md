@@ -1,7 +1,7 @@
 # 플랜 — 실거래 알림을 채널별로 기록해, 실패한 채널만 다음 회차에 다시 보내기 (결함 C)
 
 - 작성: 2026-11-23 · [역할: realty] Claude(RealEstate) `claude-win-20261024-realty`
-- 상태: **주인님 결정 대기**(DB 칸 추가가 있어 승인 필요). 코드는 아직 고치지 않음.
+- 상태: **구현 끝·미배포 대기(2026-11-24)** — 주인님 채팅 승인(결정 1 「추가」, 결정 2는 권장안 「7일치 한 번에 요약 1통」). 운영 DB 칸 추가 적용(`supabase/migrations/20261124010000_user_trades_notified_channels.sql`, 기존 행 null 확인), 코드 `src/lib/trades/channelRetry.ts`·`collect.ts`, 시험 `tests/channelRetry.test.mjs` 4개(전체 122/122), tsc 0. 다음 상가 배포 때 함께 나감.
 - 근거: `.ai/results/RE-KAKAO-SCOPE-403-CC-REALTY-01.md` 결함 C, 11-17~11-23 시험 계정 카톡 40건 누락
 
 ## 1. 문제

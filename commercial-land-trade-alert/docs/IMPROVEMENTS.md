@@ -1,5 +1,12 @@
 # 개선사항 기록 — 상업용지·토지 실거래가 레이더 (`commercial-land-trade-alert`)
 
+## 2026-11-24 [역할: realty] Claude(RealEstate) — 결함 C: 받는 곳별 발송 기록·실패한 곳만 다시 보내기 (**미배포 대기**, 주인님 채팅 승인)
+- 운영 DB: `commercial_land_user_trades.notified_channels text[]` 추가(적용·확인 끝, 기존 행 null = 「모든 받는 곳에 보냄」으로 봐서 옛 거래를 다시 보내지 않음). 지금 운영 코드는 이 칸을 읽지 않아 배포 전에도 동작 변화 없음.
+- 코드: 새 순수 함수 `src/lib/trades/channelRetry.ts`(`pendingByChannel`·`recordRows`), `src/lib/trades/collect.ts` `notifyUser`가 받는 곳마다 보낼 거래를 따로 골라 글도 따로 만들고, 성공한 받는 곳만 거래별로 합쳐 저장(처음 성공 시각 유지). 모두 실패하면 기록 없음(예전과 같음). 받는 곳마다 한 회차 20건 상한.
+- 효과: 텔레그램은 갔는데 카톡만 일시 오류(카카오 5xx·네트워크)로 실패한 거래가 다음 회차에 카톡으로만 다시 감. 다시 연결한 카톡은 최근 7일 처음 본 거래 중 못 받은 것을 한 통으로 받음.
+- 검사: `npm test` 122/122(새 `tests/channelRetry.test.mjs` 4개), `tsc --noEmit` 0. 실제 발송은 배포 뒤 다음 회차 DB 대조(`notified_channels` 값)로 확인.
+- 근거: `docs/PLAN_20261123_KAKAO_CHANNEL_RETRY.md`.
+
 ## 2026-11-23 [역할: realty] Claude(RealEstate) — 카카오 동의 확인(A)·403 「다시 연결」 표시(B) (**미배포 대기**, 주인님 「진행해」)
 - A `src/app/api/kakao/callback/route.ts`: 토큰 응답에 `scope`가 없으면 `talk_message`로 넘겨짚지 않고 카카오 동의 내역(`GET kapi.kakao.com/v2/user/scopes`, 회원 본인 토큰)을 물어 실제 동의 항목만 저장. 묻지 못하면 빈 목록 → 「동의가 빠졌어요 — 다시 연결해 동의 화면에서 체크」 안내. 안내 문구는 `src/lib/kakaoNotice.ts` 허용 목록에 추가(예전 문구도 남김).
 - B `src/lib/notifySend.ts`: 카카오 보내기 401·403이면 `reconnect: true` + 동의 체크 안내. 시험 버튼(`src/lib/actions/channels.ts`)과 실제 실거래 알림(`src/lib/trades/collect.ts`)이 그때 `markMemberAccountNeedsReconnect`로 연결을 「다시 연결 필요」 표시 → 설정 화면이 「연결됨」 대신 재연결 안내, 다음 회차는 헛발송하지 않음. `KakaoState` ok에 `accountId` 추가(`src/lib/notifyChannels.ts`).
