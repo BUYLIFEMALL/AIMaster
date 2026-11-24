@@ -2,10 +2,11 @@
 
 발견한 즉시 적는다. 여기 적힌 것은 **제안**이며 구현 승인이 아니다.
 
-## 2026-11-25 이커머스 담당께 — 엔진 표시명 「AIMaster 내 PC 엔진」 → 「AIMaster-MyPC-Engine」 (🟡 다음 배포 때 적용)
+## 2026-11-25 이커머스 담당께 — 엔진 표시명 「AIMaster 내 PC 엔진」 → 「AIMaster-MyPC-Engine」 (🟢 로컬 후보 준비 — 미배포, 다음 승인 배포에 함께)
 - **주인님 지시(2026-11-25, Claude(SNS) 세션, 이 프로그램 `/engine` 화면 캡처와 함께)**: 「프로그램 이름이 너무 길다」 → 「AIMaster-MyPC-Engine 정도면 될듯」 → 「다음 프로그램 배포에 적용해」. 이것만을 위해 따로 배포하지 않는다.
 - **바꿀 곳**: `src/components/studio/EngineScreen.tsx` 첫 안내의 「엔진은 「AIMaster 내 PC 엔진」(이전 이름: AI 무료음악 자동화 엔진)으로…」 — 새 이름으로 바꾸고 이전 이름 안내는 「AIMaster 내 PC 엔진」으로. 메뉴·화면 제목 「💻 내 PC 엔진」은 기능 이름이라 그대로 두어도 됨(주인님 확인 필요하면 여쭐 것).
 - 엔진 설치 파일·트레이 등 실제 이름은 음악 담당(`free-music-studio/docs/IMPROVEMENTS.md` 같은 날 요청)이 바꾸므로, 두 배포가 어긋나지 않게 순서를 맞출 것(엔진 설치판이 먼저 나가거나 같이).
+- **처리(2026-11-25, CC-ECOM-01, Master msg_2b7fccaee4d4)**: `EngineScreen.tsx` 첫 안내를 「엔진은 「AIMaster-MyPC-Engine」(이전 이름: AIMaster 내 PC 엔진)으로…」로 바꿈(한 줄). 메뉴·화면 제목 「💻 내 PC 엔진」, 연결·키·모델·관리 동작은 그대로. tsc 0·시험 164/164. 빌드·배포·운영 변경 없음 — **다음 승인 배포 때 함께 내보내고, 엔진 설치판(음악 담당)이 먼저 또는 같이 나간다(Master 순서).** `tests/mockEngine.mjs`의 `/status` 이름은 엔진이 돌려주는 값 흉내라 그대로 둠.
 
 ## 미배포 대기
 
