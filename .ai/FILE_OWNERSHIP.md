@@ -943,3 +943,4 @@ THREADS-V136-DEPLOY-NOTE 해제 / CC-SNS-01: 4a10b16e0 기록 완료.
 FMS-ENGINE-088-ADMIN-REQ / CC-MUSIC-01: 주인님 채팅 승인(2026-11-25 「Admin 검수 통과하면 배포까지 진행해」). free-music-studio/docs/REQUEST_20261125_ADMIN_ENGINE_088.md 새 요청서만. 설치 파일·웹·배포 0(검수 통과 뒤 별도 줄로 등록).
 FMS-ENGINE-088-ADMIN-REQ / CC-MUSIC-01 해제: 231bbc5e8.
 IMG-QUEUE-CONTRACT-NOTE / CC-ECOM-01: Master msg_4cf0f68df1b5. free-image-studio/docs/IMPROVEMENTS.md 33행(접수 결과 구분) 상태 칸에 수락된 다음 엔진 계약 기록만. 코드 0.
+IMG-QUEUE-CONTRACT-NOTE / CC-ECOM-01 해제: 0f243ee17.
