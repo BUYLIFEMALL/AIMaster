@@ -16,8 +16,6 @@ export const TEXT_MODELS: TextModel[] = [
   { id: "gpt-6-astra", provider: "openai", label: "GPT-6 Astra (최고 품질)", inPer1M: 10, outPer1M: 50 },
   { id: "gpt-6.1-terra", provider: "openai", label: "GPT-6.1 Terra (빠름)", inPer1M: 1, outPer1M: 5 },
   { id: "gpt-6-luna", provider: "openai", label: "GPT-6 Luna (저렴)", inPer1M: 0.1, outPer1M: 0.5 },
-  { id: "gpt-4o-mini", provider: "openai", label: "GPT-4o mini (이전 모델)", inPer1M: 0.15, outPer1M: 0.6 },
-  { id: "gpt-4o", provider: "openai", label: "GPT-4o (이전 모델)", inPer1M: 2.5, outPer1M: 10 },
   { id: "claude-sonnet-5-5", provider: "anthropic", label: "Claude Sonnet 5.5 (고품질)", inPer1M: 2, outPer1M: 10 },
   { id: "claude-opus-5-5", provider: "anthropic", label: "Claude Opus 5.5 (더 높은 품질)", inPer1M: 4, outPer1M: 20 },
   { id: "claude-fable-5-1", provider: "anthropic", label: "Claude Fable 5.1 (최고 품질)", inPer1M: 10, outPer1M: 50 },
@@ -44,6 +42,8 @@ export const DEFAULT_IMAGE_MODEL = "gemini-3.1-flash-lite-image";
 // 2026-11-03 종료·자동 연결되는 옛 글 모델(Gemini 2.5, 12-01)은 새 모델로 바꿔 찾는다 — 저장된 옛 값도 새 모델로 호출된다.
 const LEGACY_TEXT_MODEL: Record<string, string> = {
   "gemini-2.5-flash": "gemini-3.8-flash", "gemini-2.5-pro": "gemini-3.8-flash", "gemini-2.5-flash-lite": "gemini-3.5-flash-lite",
+  // 2026-11-24: gpt-4o 계열은 2027-01-14 종료(docs/AI_MODEL_CATALOG.md 4절) — 목록에서 빼고 저장된 값은 새 모델로 호출
+  "gpt-4o-mini": "gpt-6-luna", "gpt-4o": "gpt-6.1-terra",
 };
 export const textModelById = (id: string) => TEXT_MODELS.find((m) => m.id === (LEGACY_TEXT_MODEL[id] ?? id));
 // 2026-10-17 이전에 저장된 구형 모델 값은 새 모델로 바꿔 찾는다(구형 모델 지원 종료 대비).

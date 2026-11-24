@@ -8,6 +8,7 @@ import {
   VOICES,
   STRUCTURES,
   MODELS,
+  LEGACY_MODEL,
   isProvider,
   type Brief,
   type Track,
@@ -69,6 +70,8 @@ export function styleIssues(style: string): string[] {
 export function validateBrief(raw: unknown, requireConcept = true): Brief {
   const b = { ...DEFAULT_BRIEF, ...record(raw) };
   const customModel = bool(b.customModel);
+  // 목록에서 뺀 종료 예정 모델을 저장해 둔 회원도 오류 없이 새 모델로 이어 쓴다(2026-11-24).
+  if (!customModel && typeof b.model === "string" && LEGACY_MODEL[b.model]) b.model = LEGACY_MODEL[b.model];
   const modelPrefix = {
     gemini: /^gemini-[a-z0-9][a-z0-9._-]{0,98}$/i,
     openai: /^(?:gpt|o[1-9]|chatgpt)-[a-z0-9][a-z0-9._-]{0,98}$/i,

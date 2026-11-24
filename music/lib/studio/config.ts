@@ -5,8 +5,6 @@ export const MODELS = [
   { provider: "openai", id: "gpt-6-astra", name: "GPT-6 Astra (최고 품질)" },
   { provider: "openai", id: "gpt-6.1-terra", name: "GPT-6.1 Terra (빠름)" },
   { provider: "openai", id: "gpt-6-luna", name: "GPT-6 Luna (저렴)" },
-  { provider: "openai", id: "gpt-4.1", name: "GPT-4.1 (이전 모델)" },
-  { provider: "openai", id: "gpt-4.1-mini", name: "GPT-4.1 mini (이전 모델)" },
   { provider: "anthropic", id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5 (고품질)" },
   { provider: "anthropic", id: "claude-opus-5-5", name: "Claude Opus 5.5 (더 높은 품질)" },
   { provider: "anthropic", id: "claude-fable-5-1", name: "Claude Fable 5.1 (최고 품질)" },
@@ -18,6 +16,13 @@ export const MODELS = [
     name: "Gemini 3.5 Flash-Lite (저렴)",
   },
 ] as const;
+// 2026-11-24: gpt-4.1 계열은 2027-01-14 종료(docs/AI_MODEL_CATALOG.md 4절) — 목록에서 빼고, 이미 저장된 값은 새 모델로 바꿔 호출한다.
+export const LEGACY_MODEL: Record<string, string> = {
+  "gpt-4.1": "gpt-6.1-terra",
+  "gpt-4.1-mini": "gpt-6-luna",
+  "gpt-4o": "gpt-6.1-terra",
+  "gpt-4o-mini": "gpt-6-luna",
+};
 export function isProvider(v: unknown): v is Provider {
   return PROVIDERS.some((p) => p === v);
 }

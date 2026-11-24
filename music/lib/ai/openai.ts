@@ -1,4 +1,8 @@
 import "server-only";
+import { openAiGenerationParams } from "./openaiParams";
+
+// 2026-11-24: gpt-4o-mini는 2027-01-14 종료(docs/AI_MODEL_CATALOG.md 4절) → 공식 대체 gpt-6-luna(music/docs/PLAN_20261124_GPT4O_RETIREMENT.md, 주인님 승인).
+export const DEFAULT_OPENAI_TEXT_MODEL = "gpt-6-luna";
 
 /** OpenAI Chat Completions을 JSON 모드로 호출해서 파싱된 객체를 반환한다. */
 export async function callOpenAiJson<T>(
@@ -10,19 +14,19 @@ export async function callOpenAiJson<T>(
   if (!apiKey) {
     throw new Error("OpenAI API 키가 없습니다. 설정에서 본인 키를 등록해주세요.");
   }
+  const model = options?.model ?? DEFAULT_OPENAI_TEXT_MODEL;
 
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
-      model: options?.model ?? "gpt-4o-mini",
+      model,
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
       ],
       response_format: { type: "json_object" },
-      temperature: options?.temperature ?? 1,
-      max_tokens: options?.maxTokens ?? 2000,
+      ...openAiGenerationParams(model, options?.temperature ?? 1, options?.maxTokens ?? 2000),
     }),
   });
 
@@ -52,18 +56,18 @@ export async function callOpenAiText(
   if (!apiKey) {
     throw new Error("OpenAI API 키가 없습니다. 설정에서 본인 키를 등록해주세요.");
   }
+  const model = options?.model ?? DEFAULT_OPENAI_TEXT_MODEL;
 
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
-      model: options?.model ?? "gpt-4o-mini",
+      model,
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
       ],
-      temperature: options?.temperature ?? 1,
-      max_tokens: options?.maxTokens ?? 2000,
+      ...openAiGenerationParams(model, options?.temperature ?? 1, options?.maxTokens ?? 2000),
     }),
   });
 

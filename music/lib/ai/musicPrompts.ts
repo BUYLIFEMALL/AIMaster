@@ -1,5 +1,5 @@
 import "server-only";
-import { callOpenAiJson, callOpenAiText } from "./openai";
+import { callOpenAiJson, callOpenAiText, DEFAULT_OPENAI_TEXT_MODEL } from "./openai";
 import type { VocalGender } from "@/types/database.types";
 import { cleanLyrics } from "@/lib/lyricsClean";
 
@@ -92,7 +92,7 @@ export async function generateStyleAndExclude(
     : "";
   const userPrompt = `# 요청\n${input.songDescription}${vocalLine}${genreLine}${moodLine}${instrumentLine}${vocalToneLine}${tempoLine}${avoidLine}`;
   return callOpenAiJson<StyleAndExcludeResult>(STYLE_SYSTEM_PROMPT, userPrompt, apiKey, {
-    model: "gpt-4o-mini",
+    model: DEFAULT_OPENAI_TEXT_MODEL,
     temperature,
   });
 }
@@ -144,7 +144,7 @@ export async function generateRemixStyle(
     : "";
   const userPrompt = `# 요청\n원하는 느낌: ${input.desiredFeel}${sourceLine}${vocalLine}${avoidLine}`;
   return callOpenAiJson<RemixStyleResult>(REMIX_STYLE_SYSTEM_PROMPT, userPrompt, apiKey, {
-    model: "gpt-4o-mini",
+    model: DEFAULT_OPENAI_TEXT_MODEL,
     temperature: 1.1,
   });
 }
@@ -187,7 +187,7 @@ export async function generateTitleAndDescription(
   const vocalLine = input.vocalGender ? `\n보컬: ${input.vocalGender}` : "";
   const userPrompt = `# 요청\n${input.songDescription}${vocalLine}\n언어: ${input.lang}`;
   return callOpenAiJson<TitleAndDescriptionResult>(TITLE_SYSTEM_PROMPT, userPrompt, apiKey, {
-    model: "gpt-4o-mini",
+    model: DEFAULT_OPENAI_TEXT_MODEL,
   });
 }
 
@@ -257,7 +257,7 @@ export async function generateLyrics(
   const directives = input.directives?.trim() ? `\n\n# 세부 지시(반드시 반영)\n${input.directives.trim()}` : "";
   const userPrompt = `# 요청\n제목: ${input.title}\n주제 설명: "${input.description}"${original}\n언어 설정: ${input.lang}\n곡 설명: ${input.styleDescription}${directives}`;
   return cleanLyrics(
-    await callOpenAiText(systemPrompt, userPrompt, apiKey, { model: "gpt-4o-mini", maxTokens: 1800, temperature: 0.8 }),
+    await callOpenAiText(systemPrompt, userPrompt, apiKey, { model: DEFAULT_OPENAI_TEXT_MODEL, maxTokens: 1800, temperature: 0.8 }),
   );
 }
 
@@ -293,7 +293,7 @@ export async function generateInstrumentalPrompt(
   apiKey: string,
 ): Promise<string> {
   const userPrompt = `제목:\n${input.title}\n\n설명:\n${input.description}\n\n이 내용을 기반으로 Suno에서 사용할 BGM 프롬프트를 만들어줘`;
-  return callOpenAiText(INSTRUMENTAL_SYSTEM_PROMPT, userPrompt, apiKey, { model: "gpt-4o-mini", temperature: 1 });
+  return callOpenAiText(INSTRUMENTAL_SYSTEM_PROMPT, userPrompt, apiKey, { model: DEFAULT_OPENAI_TEXT_MODEL, temperature: 1 });
 }
 
 const RECONCILE_GENDER_SYSTEM_PROMPT = `당신은 텍스트 편집자입니다. 사용자가 준 "곡 설명" 텍스트에서 **리드(메인) 보컬**의 성별에
@@ -328,7 +328,7 @@ export async function reconcileSongDescriptionWithVocalGender(
   if (!vocalGender) return songDescription;
   const userPrompt = `새 보컬 성별: ${vocalGender}\n\n곡 설명:\n${songDescription}`;
   const result = await callOpenAiText(RECONCILE_GENDER_SYSTEM_PROMPT, userPrompt, apiKey, {
-    model: "gpt-4o-mini",
+    model: DEFAULT_OPENAI_TEXT_MODEL,
     temperature: 0.3,
   });
   return result.trim();
@@ -359,7 +359,7 @@ export async function generateAlbumCoverPrompt(
   apiKey: string,
 ): Promise<string> {
   const userPrompt = `제목: ${input.title}\n스타일: ${input.styleDescription}\n가사/설명:\n${input.lyricsOrDescription.slice(0, 1500)}`;
-  return callOpenAiText(ALBUM_COVER_SYSTEM_PROMPT, userPrompt, apiKey, { model: "gpt-4o-mini", temperature: 0.9 });
+  return callOpenAiText(ALBUM_COVER_SYSTEM_PROMPT, userPrompt, apiKey, { model: DEFAULT_OPENAI_TEXT_MODEL, temperature: 0.9 });
 }
 
 // 2026-10-21(docs/SUNOAPI_REFERENCE.md §5): sunoapi.org 곡 연장(/generate/extend)의 prompt·lyrics는 이제 「가사」로
@@ -379,5 +379,5 @@ export async function generateExtendLyrics(
   apiKey: string,
 ): Promise<string> {
   const userPrompt = `# 요청\n제목: ${input.title}\n언어 설정: ${input.lang}\n곡 스타일: ${input.styleDescription}\n\n# 원곡 가사\n${input.lyrics.slice(0, 4000)}`;
-  return cleanLyrics(await callOpenAiText(EXTEND_LYRICS_SYSTEM_PROMPT, userPrompt, apiKey, { model: "gpt-4o-mini", maxTokens: 900 }));
+  return cleanLyrics(await callOpenAiText(EXTEND_LYRICS_SYSTEM_PROMPT, userPrompt, apiKey, { model: DEFAULT_OPENAI_TEXT_MODEL, maxTokens: 900 }));
 }

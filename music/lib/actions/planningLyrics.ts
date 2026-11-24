@@ -19,7 +19,7 @@ export interface PlanningLyricsState {
   lyrics?: string;
 }
 
-/** AI로 가사를 만들어 바로 저장한다(회원 본인 OpenAI 키, gpt-4o-mini 1회, 재시도 없음). */
+/** AI로 가사를 만들어 바로 저장한다(회원 본인 OpenAI 키, gpt-6-luna 1회, 재시도 없음). */
 export async function generatePlanningLyricsAction(
   planningId: string,
   options: { vocalGender?: string | null; lang?: string } = {},

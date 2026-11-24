@@ -9,7 +9,8 @@ export const maxDuration = 60;
 // AI 가사 쓰기 — 회원 본인 Gemini 키(우선) 또는 OpenAI 키로 가사·제목을 만든다(다른 회원·운영자 키 없음).
 // 이 프로그램 고유의 가사 지시문이다(다른 프로그램과 공유하지 않음).
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
-const OPENAI_MODEL = "gpt-4o-mini";
+// 2026-11-24: gpt-4o-mini는 2027-01-14 종료(docs/AI_MODEL_CATALOG.md 4절) → 공식 대체 gpt-6-luna(music/docs/PLAN_20261124_GPT4O_RETIREMENT.md). 이 호출은 temperature·max_tokens를 보내지 않아 GPT-6 규칙에 맞는다.
+const OPENAI_MODEL = "gpt-6-luna";
 
 const LANG_KO: Record<string, string> = { auto: "곡 설명과 같은 언어", Korean: "한국어", English: "영어", Japanese: "일본어", Chinese: "중국어", Spanish: "스페인어" };
 
