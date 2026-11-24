@@ -860,3 +860,4 @@ AIF-MARKPOSTED-GATE-ISOLATED-3 / CC-SNS-01: Master msg_967eaf00ab1c. 시험 전�
 AIF-MARKPOSTED-GATE-ISOLATED-3 / CC-SNS-01 해제: c4fbe1397(길이 접두어 식별값·빈 이름 거절·열 단위 권한 검사·회수, 시험 16/16, 설계 §11). 격리 DB 삭제 확인, 운영·배포 0.
 EW-PENDING-61BA / CC-ECOM-01: Master msg_50d4d3881aa1. emotion-writer/docs/IMPROVEMENTS.md 미배포 한 줄만(61ba818d2). 제품 코드·공용 대기표 보존.
 AIF-MARKPOSTED-GATE-FIXTURE-SHA / CC-SNS-01: Master msg_d9e8988e4916. ai-influencer-studio/tests/sql/markposted_gate.test.mjs 한 경로만(FIXED에 a1_fixture.sql 추가). 대역·후보 변경 0, 격리 DB만.
+EW-PENDING-61BA / CC-ECOM-01 해제: 35b15263d(IMPROVEMENTS 한 줄).
