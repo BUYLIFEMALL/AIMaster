@@ -57,6 +57,7 @@
 | free-music-studio | 0번 규칙: /robots.txt·/ai.txt 로그인 예외 — 운영 307 확인(2026-11-24) | `0a4bed812` | 2026-11-24 / [역할: music] claude-win-20261024-music | `free-music-studio/src/proxy.ts` | 배포 뒤 curl 200 확인 |
 | playlist-channel-studio | 0번 규칙: /robots.txt·/ai.txt 로그인 예외 — 운영 307 확인(2026-11-24) · 소스는 11-20 수정, 운영 미반영 | `34b3994ec` | 2026-11-24 / [역할: music] claude-win-20261024-music | `playlist-channel-studio/src/proxy.ts` | 배포 뒤 curl 200 확인 |
 | music-video-studio | 0번 규칙: /robots.txt·/ai.txt 로그인 예외 — 운영 307 확인(2026-11-24) · 소스는 11-20 수정, 운영 미반영 | `34b3994ec` | 2026-11-24 / [역할: music] claude-win-20261024-music | `music-video-studio/src/proxy.ts` | 배포 뒤 curl 200 확인 |
+| music-video-studio | 음악 글 모델 이름 `gemini-3.7-flash`→`gemini-3.8-flash`(자동 연결 이전 모델 정리, 동작 같음) | `37bd270a1` | 2026-11-24 / [역할: music] claude-win-20261024-music | `music-video-studio/docs/IMPROVEMENTS.md` 끝 | 다음 배포 때 버전 +0.01 |
 | music-player | 공통 보완: 저장공간 위젯 한 줄·로그아웃 scope local | `f01f976d7` | 2026-11-24 / [역할: music] claude-win-20261024-music | `music-player/docs/IMPROVEMENTS.md` 끝 | 다음 배포 때 버전 +0.01 |
 | vinyl-lp-studio | 공통 보완: 저장공간 위젯 한 줄·로그아웃 scope local·서버 로그인 기기 정보(User-Agent) | `f01f976d7` | 2026-11-24 / [역할: music] claude-win-20261024-music | `vinyl-lp-studio/docs/IMPROVEMENTS.md` 끝 | 다음 배포 때 버전 +0.01 |
 | ai-audio-analyzer | 공통 보완: 저장공간 위젯 한 줄·로그아웃 scope local·서버 로그인 기기 정보(User-Agent) | `f01f976d7` | 2026-11-24 / [역할: music] claude-win-20261024-music | `ai-audio-analyzer/docs/IMPROVEMENTS.md` 끝 | 다음 배포 때 버전 +0.01 |
