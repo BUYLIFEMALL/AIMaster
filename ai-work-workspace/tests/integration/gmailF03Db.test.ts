@@ -1,12 +1,12 @@
 // WS-20261117-25 E4 F03 — 「회원당 Gmail 연결 1개」 부분 고유 인덱스(루트 supabase/migrations/0074) 실제 DB 시험.
-// 대상: Docker aww-pg-test(127.0.0.1:55432) 안의 **전용 DB <내 시험 DB>_gmail_f03**(이 시험이 만들고 끝에 지움). aww·aww_dev는 건드리지 않음.
+// 대상: Docker aww-pg-test(127.0.0.1:55432) 안의 **전용 보조 DB awwaux_<내 시험 DB 뒷부분>__gmail_f03**(이 시험이 만들고 끝에 지움). aww·aww_dev는 건드리지 않음.
 // 실제 0039(공용 연결 표·카탈로그·외래 키·고유 조건) 원문과 0074 원문을 그대로 적용하고, **서로 독립된 연결 2개**로 실제 upsert를 보낸다.
 // PostgREST(Supabase API)는 없음 — 기본 저장 경로(공용 saveMemberAccount)는 요청 모양·오류 문구 대응만 모의로 확인(실제 PostgREST 동작은 미검증).
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import postgres from 'postgres';
-import { assertCurrentDatabase, requireTestDb, withDbName } from '../testDbGuard.mjs';
+import { assertCurrentDatabase, auxDbFor, createAuxDb, dropAuxDb, requireTestDb } from '../testDbGuard.mjs';
 
 const upserts = vi.hoisted(() => ({ calls: [] as { table: string; payload: any; opts: any }[], nextError: null as null | { message: string } }));
 vi.mock('@/lib/supabase/admin', () => {
@@ -25,8 +25,10 @@ vi.mock('@/lib/supabase/admin', () => {
 // WS-TEST-ENTRY: 관리 주소는 확인된 내 시험 DB 주소, 보조 DB 이름은 그 이름에서 파생(동시 작업자끼리 서로 지우지 않음)
 const T = requireTestDb();
 const ADMIN = T.adminUrl;
-const DB = `${T.db}_gmail_f03`;
-const URL_DB = withDbName(T.adminUrl, DB);
+const AUX = auxDbFor(T, 'gmail_f03'); // 보조 DB = awwaux_<내 DB 뒷부분>__gmail_f03(주 DB 이름 공간과 분리)
+const DB = AUX.name;
+const URL_DB = AUX.adminUrl;
+let created = false;
 const find = (rel: string) => ['.', '..', '../..'].map((d) => resolve(process.cwd(), d, rel)).find((f) => existsSync(f))!;
 const M0039 = readFileSync(find('supabase/migrations/0039_member_integrations.sql'), 'utf8');
 const M0074 = readFileSync(find('supabase/migrations/0074_gmail_catalog_one_account.sql'), 'utf8');
@@ -61,10 +63,11 @@ const gmailRows = async (user: string) => a`select external_id, access_token, re
 
 beforeAll(async () => {
   const admin = postgres(ADMIN, { max: 1, onnotice: () => {} });
-  await assertCurrentDatabase(admin, T.db); // 보조 DB 삭제·생성 전 관리 세션이 내 시험 DB인지
-  await admin.unsafe(`drop database if exists ${DB}`);
-  await admin.unsafe(`create database ${DB}`);
-  await admin.end();
+  try {
+    created = await createAuxDb(admin, T, DB); // A3: 관리 세션 확인 → 같은 이름이 있으면 지우지 않고 중단 → 생성
+  } finally {
+    await admin.end();
+  }
   a = postgres(URL_DB, { max: 1, onnotice: () => {} });
   b = postgres(URL_DB, { max: 1, onnotice: () => {} });
   await assertCurrentDatabase(a, DB);
@@ -80,9 +83,11 @@ afterAll(async () => {
   await a?.end();
   await b?.end();
   const admin = postgres(ADMIN, { max: 1, onnotice: () => {} });
-  await assertCurrentDatabase(admin, T.db); // 보조 DB 삭제·생성 전 관리 세션이 내 시험 DB인지
-  await admin.unsafe(`drop database if exists ${DB} with (force)`);
-  await admin.end();
+  try {
+    await dropAuxDb(admin, T, DB, created); // A3: 이번 실행이 만든 보조 DB만 지움
+  } finally {
+    await admin.end();
+  }
 });
 
 describe('0074 적용 전 — 실제 0039 제약 그대로', () => {

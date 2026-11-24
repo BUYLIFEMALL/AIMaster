@@ -1,7 +1,7 @@
 // WS-TEST-ENTRY: 시험 DB 안전 확인 표 시험(DB 연결 없음). 거부 사유 코드만 확인한다.
 // 교정(Master msg_9cf822593dde): 주소 매개변수·PG* 환경변수 거부, 검증 값으로 주소 재구성, 같은 세션 current_database 확인.
 import { describe, expect, it } from 'vitest';
-import { assertCurrentDatabase, buildUrl, requireTestDb, validateTestDb, withDbName } from '../testDbGuard.mjs';
+import { assertCurrentDatabase, auxDbFor, auxDbName, buildUrl, createAuxDb, dropAuxDb, findAuxLeftovers, requireTestDb, validateTestDb } from '../testDbGuard.mjs';
 
 const A = (db: string, host = '127.0.0.1', port = '55432') => `postgres://postgres:pw@${host}:${port}/${db}`;
 const P = (db: string, host = '127.0.0.1', port = '55432') => `postgres://aww_app:pw2@${host}:${port}/${db}`;
@@ -69,16 +69,118 @@ describe('requireTestDb', () => {
   });
 });
 
-describe('buildUrl · withDbName', () => {
+describe('buildUrl', () => {
   it('IPv6 루프백은 대괄호로 감쌈', () => {
     expect(buildUrl({ host: '::1', port: '55432', db: 'aww_t1', user: 'u', password: 'p' })).toBe('postgres://u:p@[::1]:55432/aww_t1');
   });
-  it('보조 DB는 같은 서버·계정, 이름은 시험 DB 이름 + _ 로 시작할 때만', () => {
-    expect(withDbName(A('aww_t1'), 'aww_t1_gmail_a2')).toBe(A('aww_t1_gmail_a2'));
-    expect(() => withDbName(A('aww_t1'), 'aww_t2_gmail_a2')).toThrow(/BAD_AUX_NAME/);
-    expect(() => withDbName(A('aww_t1'), 'aww')).toThrow(/BAD_AUX_NAME/);
-    expect(() => withDbName(A('aww_t1'), 'aww_t1_x; drop')).toThrow(/BAD_AUX_NAME/);
-    expect(() => withDbName(`${A('aww_t1')}?host=/x`, 'aww_t1_a')).toThrow(/BAD_AUX_NAME/);
+});
+
+// A3(Master msg_210852494972·Mac msg_426536dd4389): 보조 DB 이름 공간 분리 + 기존 이름이 있으면 만들기·지우기 전에 중단
+describe('A3 이름 공간 분리', () => {
+  const T1 = { db: 'aww_t1', adminUrl: A('aww_t1'), appUrl: P('aww_t1') };
+  it('보조 DB = awwaux_<뒷부분>__<용도>, 같은 서버·계정 주소', () => {
+    expect(auxDbName('aww_zip1119_wf', 'gmail_a2')).toBe('awwaux_zip1119_wf__gmail_a2');
+    expect(auxDbFor(T1, 'gmail_wire')).toEqual({ name: 'awwaux_t1__gmail_wire', adminUrl: A('awwaux_t1__gmail_wire'), appUrl: P('awwaux_t1__gmail_wire') });
+  });
+  it('Mac 반례: 시험 DB aww_t1의 보조 DB가 다른 작업자의 주 DB aww_t1_gmail_a2와 같아지지 않음', () => {
+    const other = 'aww_t1_gmail_a2';
+    expect(validateTestDb({ admin: A(other), app: P(other), claim: other }).ok).toBe(true); // 다른 작업자는 이 이름을 쓸 수 있음
+    expect(auxDbName('aww_t1', 'gmail_a2')).not.toBe(other);
+    expect(auxDbName(other, 'gmail_a2')).not.toBe(auxDbName('aww_t1', 'gmail_a2'));
+  });
+  it('보조 DB 이름은 주 DB로 통과하지 못함(두 이름 공간이 겹치지 않음)', () => {
+    for (const aux of ['awwaux_t1__gmail_a2', 'awwaux_zip1119_wf__gmail_wire']) {
+      expect(validateTestDb({ admin: A(aux), app: P(aux), claim: aux })).toEqual({ ok: false, code: 'BAD_DB_NAME' });
+    }
+  });
+  it('(주 DB, 용도) → 보조 이름이 일대일: 표본 조합에서 같은 이름 0', () => {
+    const mains = ['aww_t1', 'aww_t1_a', 'aww_t1_a_b', 'aww_a_t1', 'aww_zip1119_wf'];
+    const tags = ['gmail_a2', 'gmail_f03', 'gmail_wire', 'a', 'a_b'];
+    const seen = new Map<string, string>();
+    for (const m of mains) for (const t of tags) {
+      const n = auxDbName(m, t);
+      expect(seen.get(n), `${m}+${t}`).toBeUndefined();
+      seen.set(n, `${m}+${t}`);
+    }
+  });
+  it('주 DB 이름: 밑줄 두 개·끝 밑줄·40자 초과 거부', () => {
+    for (const db of ['aww_a__b', 'aww_a_', `aww_${'a'.repeat(37)}`]) {
+      expect(validateTestDb({ admin: A(db), app: P(db), claim: db })).toEqual({ ok: false, code: 'BAD_DB_NAME' });
+    }
+  });
+  it('잘못된 용도·이름은 BAD_AUX_NAME', () => {
+    expect(() => auxDbName('aww_t1', 'a__b')).toThrow(/BAD_AUX_NAME/);
+    expect(() => auxDbName('aww_t1', 'x; drop')).toThrow(/BAD_AUX_NAME/);
+    expect(() => auxDbName('aww', 'gmail_a2')).toThrow(/BAD_AUX_NAME/);
+  });
+  it('잘못된 % 인코딩 주소는 BAD_URL로 통일', () => {
+    expect(validateTestDb({ admin: 'postgres://u:%zz@127.0.0.1:55432/aww_x', app: P('aww_x'), claim: 'aww_x' })).toEqual({ ok: false, code: 'BAD_URL' });
+    expect(validateTestDb({ admin: A('aww_x'), app: 'postgres://aww_app:p@127.0.0.1:55432/aww_%E0', claim: 'aww_x' })).toEqual({ ok: false, code: 'BAD_URL' });
+  });
+});
+
+/** 모의 관리 세션: 실행한 질의를 기록하고, current_database()·pg_database 응답을 정해 둔다(실제 DB 연결 0). */
+function mockAdmin(current: string, existing: string[]) {
+  const calls: string[] = [];
+  const sql = (async (strings: TemplateStringsArray, ...vals: unknown[]) => {
+    const text = strings.join('$');
+    calls.push(`q:${text.replace(/\s+/g, ' ').trim()}|${vals.join(',')}`);
+    if (text.includes('current_database()')) return [{ db: current }];
+    if (text.includes('datname = ')) return existing.includes(String(vals[0])) ? [{ '?column?': 1 }] : [];
+    if (text.includes('starts_with')) return existing.filter((n) => n.startsWith(String(vals[0]))).sort().map((datname) => ({ datname }));
+    return [];
+  }) as any;
+  sql.unsafe = async (text: string) => {
+    calls.push(`ddl:${text}`);
+    return [];
+  };
+  return { sql, calls, ddl: () => calls.filter((c) => c.startsWith('ddl:')) };
+}
+
+describe('A3 차단 회귀(모의 — 만들기·지우기·자식 실행 전에 중단)', () => {
+  const T1 = { db: 'aww_t1', adminUrl: A('aww_t1'), appUrl: P('aww_t1') };
+  const AUX = 'awwaux_t1__gmail_a2';
+  it('기존 같은 이름 보조 DB가 있으면 AUX_EXISTS, create·drop 0', async () => {
+    const m = mockAdmin('aww_t1', [AUX]);
+    await expect(createAuxDb(m.sql, T1, AUX)).rejects.toThrow(/AUX_EXISTS/);
+    expect(m.ddl()).toEqual([]);
+  });
+  it('관리 세션이 다른 DB면 WRONG_TARGET, 존재 확인·DDL 0', async () => {
+    const m = mockAdmin('aww', []);
+    await expect(createAuxDb(m.sql, T1, AUX)).rejects.toThrow(/WRONG_TARGET/);
+    expect(m.calls).toHaveLength(1);
+  });
+  it('내 보조 이름 형식이 아니면(다른 작업자 주 DB 이름 등) BAD_AUX_NAME, DDL 0', async () => {
+    for (const name of ['aww_t1_gmail_a2', 'awwaux_t2__gmail_a2', 'awwaux_t1__a__b']) {
+      const m = mockAdmin('aww_t1', []);
+      await expect(createAuxDb(m.sql, T1, name)).rejects.toThrow(/BAD_AUX_NAME/);
+      await expect(dropAuxDb(m.sql, T1, name, true)).rejects.toThrow(/BAD_AUX_NAME/);
+      expect(m.ddl()).toEqual([]);
+    }
+  });
+  it('정상: 없으면 큰따옴표 이름으로 한 번 생성', async () => {
+    const m = mockAdmin('aww_t1', ['aww_t1_gmail_a2']); // 다른 작업자의 주 DB가 있어도 영향 없음
+    await expect(createAuxDb(m.sql, T1, AUX)).resolves.toBe(true);
+    expect(m.ddl()).toEqual([`ddl:create database "${AUX}"`]);
+  });
+  it('정리: 이번 실행이 만들지 않았으면(created=false) 아무것도 안 함', async () => {
+    const m = mockAdmin('aww_t1', [AUX]);
+    await expect(dropAuxDb(m.sql, T1, AUX, false)).resolves.toBe(false);
+    expect(m.calls).toEqual([]);
+  });
+  it('정리: 만든 것만, 같은 세션 확인 뒤 drop', async () => {
+    const m = mockAdmin('aww_t1', [AUX]);
+    await expect(dropAuxDb(m.sql, T1, AUX, true)).resolves.toBe(true);
+    expect(m.ddl()).toEqual([`ddl:drop database if exists "${AUX}" with (force)`]);
+    const w = mockAdmin('aww', [AUX]);
+    await expect(dropAuxDb(w.sql, T1, AUX, true)).rejects.toThrow(/WRONG_TARGET/);
+    expect(w.ddl()).toEqual([]);
+  });
+  it('실행기 사전 점검: 내 보조 DB 잔여만 찾음(다른 작업자 주 DB·다른 시험 DB 보조는 제외)', async () => {
+    const m = mockAdmin('aww_t1', ['aww_t1_gmail_a2', 'awwaux_t1_x__gmail_a2', AUX, 'awwaux_t1__gmail_wire']);
+    await expect(findAuxLeftovers(m.sql, 'aww_t1')).resolves.toEqual([AUX, 'awwaux_t1__gmail_wire']);
+    const w = mockAdmin('aww', [AUX]);
+    await expect(findAuxLeftovers(w.sql, 'aww_t1')).rejects.toThrow(/WRONG_TARGET/);
   });
 });
 

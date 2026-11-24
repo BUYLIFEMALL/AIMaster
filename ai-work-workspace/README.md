@@ -25,6 +25,8 @@ npm test                                         # DB 없는 시험만(초기화
 #   AWW_TEST_DB_CLAIM=aww_<내이름>
 npm run test:integration:check                   # 판정만(초기화·실행 0)
 npm run test:integration [-- <파일 이름>]         # 공용 aww·원격·다른 작업자 사용 중이면 실행 전 거부
+# DB 이름: aww_<조각>(_<조각>…) — 밑줄 두 개·끝 밑줄 금지, 40자 이하. 주소에 ?·# 금지, PGHOST·PGPORT 등 비움.
+# Gmail 시험 보조 DB는 awwaux_<내 DB 뒷부분>__<용도>(주 DB 이름과 겹치지 않음). 같은 이름이 남아 있으면 실행 전 거부 — 확인 뒤 직접 지움.
 npx vitest run --config upstream-tests/vitest.config.mjs server/ --exclude "**/demo-mode.test.ts"   # 원본 서버 시험 522개
 npm run build
 ```

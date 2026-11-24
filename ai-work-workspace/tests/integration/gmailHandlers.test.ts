@@ -1,18 +1,20 @@
 // WS-20261117-25 E4 Gmail OFF 배선 — 실제 /api/rpc/[name] POST 처리기 + 실제 runtime(runRpc) + gmailHandlers.
-// 워크스페이스 DB: Docker aww-pg-test 안 **전용 <내 시험 DB>_gmail_wire**(이 시험이 만들고 끝에 지움, aww·aww_dev 초기화 0).
+// 워크스페이스 DB: Docker aww-pg-test 안 **전용 보조 DB awwaux_<내 시험 DB 뒷부분>__gmail_wire**(이 시험이 만들고 끝에 지움, aww·aww_dev 초기화 0).
 // Supabase(createAdminClient)는 불리면 실패하도록 막고, Gmail 저장소·구글 호출은 gmailInbox.ts의 시험용 주입(가짜)만. 실키·실네트워크 0.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import postgres from 'postgres';
-import { assertCurrentDatabase, requireTestDb, withDbName } from '../testDbGuard.mjs';
+import { assertCurrentDatabase, auxDbFor, createAuxDb, dropAuxDb, requireTestDb } from '../testDbGuard.mjs';
 import { inspect } from 'node:util';
 
 // WS-TEST-ENTRY: 관리 주소는 확인된 내 시험 DB 주소, 보조 DB 이름은 그 이름에서 파생
 const T = requireTestDb();
 const ADMIN = T.adminUrl;
-const DB = `${T.db}_gmail_wire`;
-process.env.AWW_DATABASE_URL = withDbName(T.appUrl, DB);
+const AUX = auxDbFor(T, 'gmail_wire'); // 보조 DB = awwaux_<내 DB 뒷부분>__gmail_wire(주 DB 이름 공간과 분리)
+const DB = AUX.name;
+let created = false;
+process.env.AWW_DATABASE_URL = AUX.appUrl;
 
 const h = vi.hoisted(() => ({ sessionUser: 'e5555555-5555-4555-8555-555555555555', adminCalls: 0, pre: { aiKeys: 0, warm: 0, after: 0 } }));
 vi.mock('next/server', async (orig) => ({ ...(await orig<typeof import('next/server')>()), after: () => { h.pre.after++; } }));
@@ -67,12 +69,13 @@ const reset = (on: boolean) => {
 
 beforeAll(async () => {
   const admin = postgres(ADMIN, { max: 1, onnotice: () => {} });
-  await assertCurrentDatabase(admin, T.db); // 보조 DB 삭제·생성 전 관리 세션이 내 시험 DB인지
-  await admin.unsafe(`drop database if exists ${DB}`);
-  await admin.unsafe(`create database ${DB}`);
-  await admin.end();
+  try {
+    created = await createAuxDb(admin, T, DB); // A3: 관리 세션 확인 → 같은 이름이 있으면 지우지 않고 중단 → 생성
+  } finally {
+    await admin.end();
+  }
   const find = (rel: string) => ['.', '..'].map((d) => resolve(process.cwd(), d, rel)).find((f) => existsSync(f))!;
-  const su = postgres(withDbName(T.adminUrl, DB), { max: 1, onnotice: () => {} });
+  const su = postgres(AUX.adminUrl, { max: 1, onnotice: () => {} });
   await assertCurrentDatabase(su, DB);
   await su.unsafe(readFileSync(find('ai-work-workspace/supabase/migrations/20261024000000_ai_work_workspace_init.sql'), 'utf8')).simple();
   await su.end();
@@ -85,9 +88,11 @@ afterAll(async () => {
   gm?.setGmailStoreForTests(null);
   gm?.setGmailFetch(undefined);
   const admin = postgres(ADMIN, { max: 1, onnotice: () => {} });
-  await assertCurrentDatabase(admin, T.db); // 보조 DB 삭제·생성 전 관리 세션이 내 시험 DB인지
-  await admin.unsafe(`drop database if exists ${DB} with (force)`);
-  await admin.end();
+  try {
+    await dropAuxDb(admin, T, DB, created); // A3: 이번 실행이 만든 보조 DB만 지움
+  } finally {
+    await admin.end();
+  }
 });
 
 describe('꺼짐(기본) — 4명령 모두 off 봉투, Gmail 저장소·구글·OAuth 호출 0(공통 전처리는 그대로 실행됨)', () => {

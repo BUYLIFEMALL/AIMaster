@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import postgres from 'postgres';
-import { assertCurrentDatabase, buildUrl, describeFailure, validateTestDb } from '../tests/testDbGuard.mjs';
+import { assertCurrentDatabase, buildUrl, describeFailure, findAuxLeftovers, validateTestDb } from '../tests/testDbGuard.mjs';
 
 const args = process.argv.slice(2);
 const checkOnly = args.includes('--check');
@@ -38,6 +38,14 @@ if (!got) {
   console.error(`[시험 DB 거부 IN_USE] ${target}을(를) 다른 작업자가 시험 중입니다. 끝난 뒤 다시 실행하거나 다른 전용 DB를 쓰십시오.`);
   await lockSql.end({ timeout: 1 });
   process.exit(3);
+}
+
+// A3: 내 보조 DB 이름(awwaux_<뒷부분>__*)이 이미 있으면 자식 실행 전에 중단(시험이 지우지 않음 — 잔여는 사람이 확인 후 정리)
+const leftovers = await findAuxLeftovers(lockSql, r.db);
+if (leftovers.length) {
+  console.error(`${describeFailure('AUX_EXISTS')} 대상: ${leftovers.join(', ')}`);
+  await lockSql.end({ timeout: 1 });
+  process.exit(4);
 }
 
 if (checkOnly) {

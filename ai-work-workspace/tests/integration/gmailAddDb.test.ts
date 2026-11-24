@@ -1,5 +1,5 @@
 // WS-20261117-25 E4 A2-1 — 고른 Gmail 메일 → 받은 업무, DB 함수 public.gmail_inbox_add(루트 supabase/migrations/0075) 실제 DB 시험.
-// 대상: Docker aww-pg-test(127.0.0.1:55432) 안의 **전용 DB <내 시험 DB>_gmail_a2**(이 시험이 만들고 끝에 지움). aww·aww_dev는 건드리지 않음.
+// 대상: Docker aww-pg-test(127.0.0.1:55432) 안의 **전용 보조 DB awwaux_<내 시험 DB 뒷부분>__gmail_a2**(이 시험이 만들고 끝에 지움). aww·aww_dev는 건드리지 않음.
 // 받은 업무 표는 원본 마이그레이션(ai-work-workspace/supabase/migrations/20261024001700·20261025000100) 그대로, 0075도 원문 그대로 적용.
 // Supabase 기본 권한(public 표에 anon·authenticated·service_role 모두 권한, service_role은 RLS 건너뜀)은 시험 DB에서 같은 모양으로 흉내 냄.
 // 실제 PostgREST(rpc) 호출은 없음 — 서버의 rpc 결과 해석은 모의로만 확인(미검증 표시).
@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import postgres from 'postgres';
-import { assertCurrentDatabase, requireTestDb, withDbName } from '../testDbGuard.mjs';
+import { assertCurrentDatabase, auxDbFor, createAuxDb, dropAuxDb, requireTestDb } from '../testDbGuard.mjs';
 
 const rpcMock = vi.hoisted(() => ({ reply: { data: null as unknown, error: null as null | { code?: string; message: string } }, calls: [] as { name: string; args: any }[], throwIt: null as unknown, real: null as null | ((name: string, args: any) => unknown), realFrom: null as null | ((t: string) => any) }));
 vi.mock('@/lib/supabase/admin', () => ({
@@ -17,8 +17,10 @@ vi.mock('@/lib/supabase/admin', () => ({
 // WS-TEST-ENTRY: 관리 주소는 확인된 내 시험 DB 주소, 보조 DB 이름은 그 이름에서 파생(동시 작업자끼리 서로 지우지 않음)
 const T = requireTestDb();
 const ADMIN = T.adminUrl;
-const DB = `${T.db}_gmail_a2`;
-const URL_DB = withDbName(T.adminUrl, DB);
+const AUX = auxDbFor(T, 'gmail_a2'); // 보조 DB = awwaux_<내 DB 뒷부분>__gmail_a2(주 DB 이름 공간과 분리)
+const DB = AUX.name;
+const URL_DB = AUX.adminUrl;
+let created = false;
 const find = (rel: string) => ['.', '..', '../..'].map((d) => resolve(process.cwd(), d, rel)).find((f) => existsSync(f))!;
 const SQL_INBOX = readFileSync(find('ai-work-workspace/supabase/migrations/20261024001700_work_inbox.sql'), 'utf8');
 const SQL_TARGET = readFileSync(find('ai-work-workspace/supabase/migrations/20261025000100_work_inbox_target.sql'), 'utf8');
@@ -41,10 +43,11 @@ const count = async (sql: string) => (await su.unsafe(sql))[0].n as number;
 
 beforeAll(async () => {
   const admin = postgres(ADMIN, { max: 1, onnotice: () => {} });
-  await assertCurrentDatabase(admin, T.db); // 보조 DB 삭제·생성 전 관리 세션이 내 시험 DB인지
-  await admin.unsafe(`drop database if exists ${DB}`);
-  await admin.unsafe(`create database ${DB}`);
-  await admin.end();
+  try {
+    created = await createAuxDb(admin, T, DB); // A3: 관리 세션 확인 → 같은 이름이 있으면 지우지 않고 중단 → 생성
+  } finally {
+    await admin.end();
+  }
   su = postgres(URL_DB, { max: 1, onnotice: () => {} });
   await assertCurrentDatabase(su, DB);
   await su.unsafe(`create schema if not exists auth;
@@ -66,9 +69,11 @@ afterAll(async () => {
   await b?.end();
   await su?.end();
   const admin = postgres(ADMIN, { max: 1, onnotice: () => {} });
-  await assertCurrentDatabase(admin, T.db); // 보조 DB 삭제·생성 전 관리 세션이 내 시험 DB인지
-  await admin.unsafe(`drop database if exists ${DB} with (force)`);
-  await admin.end();
+  try {
+    await dropAuxDb(admin, T, DB, created); // A3: 이번 실행이 만든 보조 DB만 지움
+  } finally {
+    await admin.end();
+  }
 });
 
 describe('0075 보안 정의', () => {
