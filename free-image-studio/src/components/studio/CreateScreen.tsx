@@ -165,7 +165,7 @@ function CreateBody({ memberId }: { memberId: string }) {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <header>
-        <h1 className="text-xl font-bold">🎨 만들기</h1>
+        <h1 className="text-xl font-bold">🎨 이미지 생성</h1>
         <p className="mt-1 text-sm text-[var(--muted)]">용도를 고르고 그림 설명을 한 줄에 하나씩 적으면, 내 PC가 차례로 그립니다. 한 번에 {BATCH_MAX}장까지 맡길 수 있습니다.</p>
       </header>
 

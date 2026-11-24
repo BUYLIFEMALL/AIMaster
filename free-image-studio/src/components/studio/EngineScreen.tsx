@@ -110,7 +110,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
     setMsg(null);
     try {
       await engine.setDefaultImageModel(v.id);
-      setMsg({ ok: true, text: `${familyName} ${v.quant ?? ""}을(를) 기본 판으로 했습니다. 만들기에서 「엔진이 정함」을 고르면 이 판으로 그립니다.` });
+      setMsg({ ok: true, text: `${familyName} ${v.quant ?? ""}을(를) 기본 판으로 했습니다. 이미지 생성에서 「엔진이 정함」을 고르면 이 판으로 그립니다.` });
       await refresh();
     } catch (e) {
       const text = messageOf(e, "기본 판을 바꾸지 못했습니다.");
@@ -133,7 +133,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
     try {
       await engine.pair(code);
       setCode("");
-      setMsg({ ok: true, text: "PC 연결을 마쳤습니다. 이제 만들기 화면에서 그림을 맡길 수 있습니다." });
+      setMsg({ ok: true, text: "PC 연결을 마쳤습니다. 이제 이미지 생성 화면에서 그림을 맡길 수 있습니다." });
       await refresh();
     } catch (e) {
       const text = messageOf(e, "연결하지 못했습니다.");
@@ -283,11 +283,11 @@ export function EngineScreen({ memberId }: { memberId: string }) {
           {/* 준비가 안 됐을 때는 링크가 아니라 꺼진 버튼으로 둔다(키보드로도 넘어가지 못하게) */}
           {ready ? (
             <Link href="/create" className={`${button} inline-block`}>
-              🎨 만들기로 가기
+              🎨 이미지 생성으로 가기
             </Link>
           ) : (
             <button type="button" disabled aria-describedby="not-ready" className={button}>
-              🎨 만들기로 가기
+              🎨 이미지 생성으로 가기
             </button>
           )}
           {paired && (
@@ -301,7 +301,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
         </div>
         {!ready && (
           <p id="not-ready" className="mt-2 text-xs text-[var(--muted)]">
-            엔진을 켜고 연결하면 만들기로 갈 수 있습니다.
+            엔진을 켜고 연결하면 이미지 생성으로 갈 수 있습니다.
           </p>
         )}
         {paired && <p className="mt-2 text-xs text-[var(--muted)]">연결을 끊으면 이 브라우저의 연결 정보만 지워집니다. 엔진에 남은 작업은 엔진 창에서 볼 수 있고, 앞서 맡긴 작업은 이 화면에서 더 볼 수 없게 됩니다.</p>}
@@ -338,7 +338,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
             <b className="block text-xs text-[var(--accent)]">STEP 2</b>엔진 창의 연결 코드 6자리를 위 「내 PC 엔진 연결」 칸에 넣습니다.
           </li>
           <li className="rounded-xl border border-[var(--line)] p-3 text-sm">
-            <b className="block text-xs text-[var(--accent)]">STEP 3</b>「연결됨」이 되면 만들기에서 그림을 맡깁니다. 첫 그림은 모델을 받느라 오래 걸립니다(진행은 작업 결과 갤러리에 보임).
+            <b className="block text-xs text-[var(--accent)]">STEP 3</b>「연결됨」이 되면 이미지 생성에서 그림을 맡깁니다. 첫 그림은 모델을 받느라 오래 걸립니다(진행은 작업 결과 갤러리에 보임).
           </li>
         </ol>
         <p className="mt-3 rounded-xl border border-[var(--line)] p-3 text-xs">ℹ️ {SPEC_NOTICE_8GB}</p>
@@ -377,7 +377,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
         ) : (
           <>
             <p className="mt-2 text-xs text-[var(--muted)]">
-              모델 파일은 처음 그릴 때 엔진이 알아서 받습니다(수 GB, 진행 상황은 작업 기록에 보입니다). 「기본 판」은 만들기에서 「엔진이 정함」일 때 쓰는 판입니다.
+              모델 파일은 처음 그릴 때 엔진이 알아서 받습니다(수 GB, 진행 상황은 작업 기록에 보입니다). 「기본 판」은 이미지 생성에서 「엔진이 정함」일 때 쓰는 판입니다.
             </p>
             <ul className="mt-3 space-y-4">
               {(models.families ?? []).map((f) => (

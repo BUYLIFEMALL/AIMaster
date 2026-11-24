@@ -8,12 +8,23 @@ import { signOutAction } from "@/lib/actions/auth";
 import { useDismiss } from "@/components/studio/useDismiss";
 
 // 메뉴는 화면이 생길 때마다 여기에 한 줄씩 넣는다(데스크톱과 위쪽 접는 메뉴가 같은 목록을 쓴다).
-const MENU = [
-  { href: "/create", label: "🎨 만들기" },
-  { href: "/jobs", label: "🖼 작업 결과 갤러리" },
-  { href: "/engine", label: "💻 내 PC 엔진" },
-  { href: "/settings", label: "⚙ API키등록·플랫폼연동" },
-  { href: "/guide", label: "📖 연동 & 사용 매뉴얼" },
+// 묶음 제목 + 아이콘 + 제목 + 한 줄 설명 — AI 이미지 스튜디오와 같은 좌측 메뉴 방식(2026-11-25 주인님 지시).
+const MENU_GROUPS = [
+  {
+    title: "이미지 작업",
+    items: [
+      { href: "/create", icon: "🎨", label: "이미지 생성", desc: "그림 설명 입력 & 내 PC로 그리기" },
+      { href: "/jobs", icon: "🖼", label: "작업 결과 갤러리", desc: "진행 확인 및 완성 그림 저장" },
+      { href: "/engine", icon: "💻", label: "내 PC 엔진", desc: "엔진 연결·설치 & 모델 관리" },
+    ],
+  },
+  {
+    title: "도움말 & 설정",
+    items: [
+      { href: "/guide", icon: "📖", label: "연동 & 사용 매뉴얼", desc: "" },
+      { href: "/settings", icon: "🔑", label: "API키등록·플랫폼연동", desc: "" },
+    ],
+  },
 ];
 
 export function Sidebar({ email }: { email: string }) {
@@ -24,47 +35,60 @@ export function Sidebar({ email }: { email: string }) {
 
   const nav = (
     <div className="flex h-full flex-col overflow-y-auto p-4">
-      <div className="border-b border-[var(--line)] pb-3.5">
-        <Link href="/engine" onClick={() => setOpen(false)} className="flex items-center gap-2.5 text-sm font-extrabold text-[var(--ink)]">
-          <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-[#0891b2] via-[#22d3ee] to-[#a3e635] text-sm text-[#082f49] shadow-sm shadow-cyan-500/20">
+      <div className="border-b border-[var(--line)] pb-4">
+        <Link href="/engine" onClick={() => setOpen(false)} className="flex items-center gap-3 text-[var(--ink)]">
+          <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-[#0891b2] via-[#22d3ee] to-[#a3e635] text-xl text-[#082f49] shadow-sm shadow-cyan-500/20">
             🎨
           </span>
-          <span className="min-w-0 truncate">{APP_NAME}</span>
+          <span className="min-w-0">
+            <span className="block truncate text-base font-extrabold">{APP_NAME}</span>
+            <span className="mt-1 inline-block rounded-full border border-[var(--accent)]/35 bg-[var(--accent)]/12 px-2 py-0.5 text-[11px] font-bold text-[var(--accent)]">{APP_VERSION}</span>
+          </span>
         </Link>
-        <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[var(--muted)]">
-          <span className="rounded-full border border-[var(--accent)]/35 bg-[var(--accent)]/12 px-2 py-0.5 font-bold text-[var(--accent)]">{APP_VERSION}</span>
-          <span>GPU Forge HUD</span>
-        </div>
-        <a href="https://www.buylife.xyz/programs" className="mt-2.5 block text-[11px] text-[var(--muted)] transition-colors hover:text-[var(--accent)]">
+        <a href="https://www.buylife.xyz/programs" className="mt-3 block text-xs text-[var(--muted)] transition-colors hover:text-[var(--accent)]">
           ← 다른 프로그램 보기
         </a>
       </div>
 
       {/* 메뉴만 늘어나고 줄어든다. 계정은 마지막 메뉴 바로 아래에 붙인다(SIDEBAR_LAYOUT_STANDARD). */}
-      <nav aria-label="주 메뉴" className="mt-3 min-h-0 space-y-1 overflow-y-auto">
-        {MENU.map((m) => (
-          <Link
-            key={m.href}
-            href={m.href}
-            onClick={() => setOpen(false)}
-            aria-current={pathname === m.href ? "page" : undefined}
-            className={`flex min-h-11 items-center rounded-xl border px-3 py-2 text-sm transition-colors ${
-              pathname === m.href
-                ? "border-[var(--accent)]/35 bg-[var(--accent)]/12 font-bold text-[var(--accent)] shadow-xs"
-                : "border-transparent text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
-            }`}
-          >
-            {m.label}
-          </Link>
+      <nav aria-label="주 메뉴" className="mt-3 min-h-0 overflow-y-auto">
+        {MENU_GROUPS.map((g, gi) => (
+          <div key={g.title} className={gi > 0 ? "mt-3 border-t border-[var(--line)] pt-3" : ""}>
+            <p className="px-2 pb-1.5 text-xs font-semibold text-[var(--muted)]">{g.title}</p>
+            <div className="space-y-1">
+              {g.items.map((m) => (
+                <Link
+                  key={m.href}
+                  href={m.href}
+                  onClick={() => setOpen(false)}
+                  aria-current={pathname === m.href ? "page" : undefined}
+                  className={`flex min-h-11 items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-colors ${
+                    pathname === m.href ? "border-[var(--accent)]/35 bg-[var(--accent)]/12 shadow-xs" : "border-transparent hover:bg-[var(--surface-2)]"
+                  }`}
+                >
+                  <span aria-hidden="true" className="mt-0.5 w-5 shrink-0 text-center text-base leading-5">
+                    {m.icon}
+                  </span>
+                  <span className="min-w-0">
+                    <span className={`block text-[15px] font-bold leading-5 ${pathname === m.href ? "text-[var(--accent)]" : "text-[var(--ink)]"}`}>{m.label}</span>
+                    {m.desc && <span className="mt-0.5 block text-xs leading-4 text-[var(--muted)]">{m.desc}</span>}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
         ))}
       </nav>
 
-      <div className="mt-3 flex shrink-0 items-center justify-between gap-2 border-t border-[var(--line)] pt-3 text-[11px] text-[var(--muted)]">
-        <span className="truncate" title={email}>
+      <div className="mt-3 shrink-0 border-t border-[var(--line)] pt-3">
+        <p className="truncate px-2 text-xs text-[var(--muted)]" title={email}>
           {email || "로그인 계정"}
-        </span>
-        <form action={signOutAction}>
-          <button type="submit" className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2.5 py-1 font-semibold hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">
+        </p>
+        <form action={signOutAction} className="mt-1">
+          <button type="submit" className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-[var(--ink)] hover:bg-[var(--surface-2)]">
+            <span aria-hidden="true" className="w-5 text-center">
+              ↪
+            </span>
             로그아웃
           </button>
         </form>
@@ -74,7 +98,7 @@ export function Sidebar({ email }: { email: string }) {
 
   return (
     <>
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-[var(--line)] bg-[var(--surface)] md:flex">{nav}</aside>
+      <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col border-r border-[var(--line)] bg-[var(--surface)] md:flex">{nav}</aside>
 
       <div className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--surface)]/95 backdrop-blur md:hidden">
         <div className="flex h-14 items-center justify-between px-4">

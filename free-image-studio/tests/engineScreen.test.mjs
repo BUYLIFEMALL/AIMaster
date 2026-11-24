@@ -39,7 +39,7 @@ test("내 PC 엔진 메뉴: 화면·메뉴가 있고 설치는 /api/engine-downl
   assert.match(readFileSync(new URL("../src/lib/studio/engineDownload.ts", import.meta.url), "utf8"), /fetch\("\/api\/engine-latest"/);
   assert.ok(!/free-music-studio\.buylife\.xyz\/engine/.test(screen), "무료음악 로그인 화면으로 보내지 않는다");
   const sidebar = readFileSync(new URL("../src/components/Sidebar.tsx", import.meta.url), "utf8");
-  assert.match(sidebar, /\{ href: "\/engine", label: "💻 내 PC 엔진" \}/);
+  assert.match(sidebar, /\{ href: "\/engine", icon: "💻", label: "내 PC 엔진"/);
 });
 
 test("엔진 0.8.7 연결: PC 검사·지우기·폴더 고르기/옮기기 — 이상한 값은 보내지 않고, 실패해도 다시 보내지 않는다", async () => {

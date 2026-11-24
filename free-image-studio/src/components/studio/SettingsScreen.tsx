@@ -106,11 +106,11 @@ export function SettingsScreen() {
           한글로 적고 영문으로 바꾸기 (선택)
         </h2>
         <p className="mt-1 text-sm text-[var(--muted)]">
-          켜고 끄기와 AI 고르기는 「만들기」의 설명 칸 바로 아래에 있습니다. 켜면 회원님이 등록한 키로 유료 호출이 되고, 버튼을 누를 때 한 번만 부릅니다.
+          켜고 끄기와 AI 고르기는 「이미지 생성」의 설명 칸 바로 아래에 있습니다. 켜면 회원님이 등록한 키로 유료 호출이 되고, 버튼을 누를 때 한 번만 부릅니다.
           {status && (status.defaultModel ? ` 지금 등록된 키 기준으로 가장 저렴한 등급이 기본으로 골라집니다.` : " 지금은 등록된 키가 없어 켤 수 없습니다.")}
         </p>
         <Link href="/create" className={`${ghost} mt-3 inline-block`}>
-          🎨 만들기 열기
+          🎨 이미지 생성 열기
         </Link>
       </section>
 
