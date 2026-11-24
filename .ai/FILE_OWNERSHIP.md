@@ -862,3 +862,4 @@ EW-PENDING-61BA / CC-ECOM-01: Master msg_50d4d3881aa1. emotion-writer/docs/IMPRO
 AIF-MARKPOSTED-GATE-FIXTURE-SHA / CC-SNS-01: Master msg_d9e8988e4916. ai-influencer-studio/tests/sql/markposted_gate.test.mjs 한 경로만(FIXED에 a1_fixture.sql 추가). 대역·후보 변경 0, 격리 DB만.
 EW-PENDING-61BA / CC-ECOM-01 해제: 35b15263d(IMPROVEMENTS 한 줄).
 AIF-MARKPOSTED-GATE-FIXTURE-SHA / CC-SNS-01 해제: 92407f6a3(FIXED에 a1_fixture 추가, 시험 16/16). 대역·후보 변경 0, 격리 DB 삭제 확인.
+AIF-PLAN6-MP4-INSPECT-2 / CC-SNS-01: Master msg_f33c4957906c. ai-influencer-studio/src/lib/mp4Inspect.ts · tests/mp4Inspect.test.mjs 두 경로만. 연결·HTTP·게시·배포 0.
