@@ -950,3 +950,4 @@ IMG-GALLERY-BATCH / CC-ECOM-01 해제: 264c79e9c.
 IMG-SEND-BANANA / CC-ECOM-01: 주인님 「바나나 캔버스만 먼저」(플랜 9e9aea05d B). banana-canvas: 새 src/lib/bnc/importSave.ts·새 src/app/api/import-free-image/route.ts(무료 이미지 주소만 CORS)·src/app/api/import-result/route.ts 저장부를 함수로(동작 같음)·tests. free-image-studio: 새 src/lib/studio/sendToBanana.ts·JobsScreen 버튼·tests. 공용 resave-receiver 사본·banana docs/IMPROVEMENTS.md(다른 세션 미커밋)는 안 건드림. 배포 0.
 IMG-SEND-BANANA / CC-ECOM-01 해제: banana 8e571c5bd · free-image 17db7a5a3 · 문서 IMPROVEMENTS.
 MOV-AVS-V138-DEPLOY 해제 / CC-MOVIE-01: ai-video-studio-6okspetxt Ready·DB v1.38, 기록 08a0d61f1·8896881a5.
+IMG-SEND-BANANA-ID / CC-ECOM-01: Master msg_61aedf197f57(MacMini msg_c721121b29fb). free-image-studio/src/lib/studio/sendToBanana.ts 성공 판정(저장 id 확인)·JobsScreen 불확실 안내·tests/sendToBanana.test.mjs만. 수신 서버·배포 0.
