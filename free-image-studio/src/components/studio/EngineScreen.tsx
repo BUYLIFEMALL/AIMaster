@@ -4,11 +4,12 @@
 // 그림 사이트가 쓸 수 있는 부분만 옮겼다(2026-11-24 주인님 「무료음악 자동화 어떻게 구현했나 참고해」).
 // PC 사양 검사·그림 모델 지우기·모델 폴더 옮기기는 엔진이 그림 사이트에 아직 열지 않았다(엔진 PR-C 대기).
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { ModelState, ModelVariant } from "@/lib/studio/presets";
 import { SPEC_NOTICE_8GB } from "@/lib/studio/notices";
 import { loadLatestEngine, newerThan, type LatestEngine } from "@/lib/studio/engineDownload";
+import { createModelReader } from "@/lib/studio/modelReader";
 import { isKind, messageOf, useEngine } from "./useEngine";
 
 const card = "rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5";
@@ -46,8 +47,10 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   const [watchMove, setWatchMove] = useState(false);
   // 진행 보기를 실패로 멈췄는가(엔진이 아직 「옮기는 중」이라고 남겨 둬도 다시 돌지 않게). 「다시 확인」·새 옮기기 때 푼다
   const [pollOff, setPollOff] = useState(false);
-  // 그림 모델 상태 읽기 순번 — 늦게 온 예전 응답이 최신 상태를 덮지 않게 마지막으로 보낸 읽기의 응답만 쓴다
-  const modelSeq = useRef(0);
+  // 그림 모델 상태 읽기 공유기 — 자동 진행 보기와 「다시 확인」이 진행 중 GET 하나를 함께 기다리고,
+  // 연결 해제·회원 전환·화면 이탈 때 세대를 바꿔 그 전에 나간 읽기의 늦은 응답을 버린다(lib/studio/modelReader.ts)
+  const [reader] = useState(() => createModelReader<EngineModels>());
+  useEffect(() => () => reader.reset(), [reader, engine]);
   // 연결 코드(2026-11-24 주인님 「시작하기는 불필요한 메뉴」 → 무료음악 내 PC 엔진처럼 연결을 이 화면에)
   const [code, setCode] = useState("");
 
@@ -63,32 +66,32 @@ export function EngineScreen({ memberId }: { memberId: string }) {
 
   const refresh = useCallback(async () => {
     if (!engine) return;
-    const my = ++modelSeq.current;
+    const g = reader.generation;
     try {
       const s = await engine.getStatus();
-      if (my !== modelSeq.current) return; // 그사이 더 새 읽기가 나갔다
+      if (g !== reader.generation) return; // 그사이 연결을 끊었거나 화면을 떠났다
       setMine(s?.version ?? null);
       setFeatures(Array.isArray(s?.features) ? s.features.filter((f): f is string => typeof f === "string") : []);
       let isPaired = engine.isPaired();
       let m: EngineModels | null = null;
       if (s && isPaired) {
-        try {
-          m = (await engine.getImageModels()) as EngineModels;
-        } catch (e) {
-          if (isKind(e, "needPair")) isPaired = false;
-          else {
-            const text = messageOf(e, "그림 모델 목록을 읽지 못했습니다.");
-            if (text) setMsg({ ok: false, text });
-          }
+        const r = await reader.read(() => engine.getImageModels() as Promise<EngineModels>);
+        if (r.stale) return; // 연결 해제 뒤 늦게 온 응답 — 화면을 되돌리지 않는다
+        if (r.ok) m = r.value;
+        else if (isKind(r.error, "needPair")) isPaired = false;
+        else {
+          const text = messageOf(r.error, "그림 모델 목록을 읽지 못했습니다.");
+          if (text) setMsg({ ok: false, text });
         }
       }
-      if (my !== modelSeq.current) return;
+      if (g !== reader.generation) return;
+      isPaired = isPaired && engine.isPaired(); // 기다리는 동안 연결이 끊겼으면 끊긴 상태 그대로
       setPaired(isPaired);
       setModels(m);
     } catch {
       // 화면이 바뀐 뒤의 응답은 버린다
     }
-  }, [engine]);
+  }, [engine, reader]);
   /** 「다시 확인」 — 실패로 멈춘 진행 보기도 다시 연다 */
   const recheck = () => {
     setPollOff(false);
@@ -141,6 +144,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   };
   const disconnect = () => {
     if (!engine) return;
+    reader.reset(); // 이미 나간 읽기의 응답이 「연결됨」으로 되돌리지 않게
     engine.disconnect();
     setModels(null);
     setPaired(false);
@@ -158,18 +162,19 @@ export function EngineScreen({ memberId }: { memberId: string }) {
     const t = window.setInterval(() => {
       if (inFlight) return;
       inFlight = true;
-      const my = ++modelSeq.current;
       void (async () => {
         try {
-          const m = (await engine.getImageModels()) as EngineModels;
-          if (stopped || my !== modelSeq.current) return; // 화면을 떠났거나 더 새 읽기가 있으면 버린다
+          const r = await reader.read(() => engine.getImageModels() as Promise<EngineModels>);
+          if (stopped || r.stale) return; // 화면을 떠났거나 연결을 끊었으면 버린다
+          if (!r.ok) throw r.error;
+          const m = r.value;
           setModels(m);
           if (!m.moving) {
             setWatchMove(false);
             setMsg(m.moveFailed ? { ok: false, text: "그림 모델 폴더를 옮기지 못했습니다. 엔진 창을 확인한 뒤 다시 골라 주세요." } : { ok: true, text: "그림 모델 폴더를 바꿨습니다." });
           }
         } catch (e) {
-          if (stopped || my !== modelSeq.current) return;
+          if (stopped) return;
           // 실패하면 진행 보기를 실제로 끝낸다(엔진이 「옮기는 중」을 남겨 둬도 다시 돌지 않음). 「다시 확인」으로 다시 연다
           setWatchMove(false);
           setPollOff(true);
@@ -185,7 +190,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       stopped = true;
       window.clearInterval(t);
     };
-  }, [engine, manage, pollOff, watchMove, moving]);
+  }, [engine, reader, manage, pollOff, watchMove, moving]);
 
   /** 버튼 하나를 누르는 동안 다른 버튼을 막고, 결과·오류 한 줄을 보인다 */
   const act = async (key: string, fn: () => Promise<string | void>, fail: string) => {
