@@ -32,6 +32,7 @@
 ## 최근 완료 (최근 10개)
 | 날짜 | 프로그램·버전 | 한 일 | 배포 |
 |---|---|---|---|
+| 2026-11-24 | 미배포 대기 7개(music-player·vinyl·audio·mastering·free-music·playlist·music-video) | 배포 전 무료 점검: tsc 7개 종료 0, 단위 시험 5개 309/309 통과(vinyl·audio는 시험 없음), pending-check 빠진 공통 항목 0, Next 14.x 음악 프로그램 0 | 미배포 대기(빌드 별도 승인) |
 | 2026-11-24 | music-player·vinyl-lp-studio·ai-audio-analyzer / ai-mastering-studio·free-music-studio | 공통 보완(위젯·signOut local·서버 UA) `f01f976d7`, robots.txt·ai.txt 로그인 예외(운영 307 확인) `0a4bed812` | 미배포 대기(PENDING_DEPLOYS) |
 | 11-23 | music v1.64 · AI 음악 스튜디오 v1.18 | Next.js 14.2.35 → 15.5.29·React 19(Server Action CPU 소모 권고 해결), 원곡 묶음 목표 길이 `88711f7f9` 합류 | `music-kixfw5if3` · `ai-music-studio-lt9kp235a` |
 | 11-23 | music v1.63 · 가사 영상 v1.19 | 리믹스 지시문 가사화 해결·재실측 통과 | `music-9xr1fx4nf` · `lyric-video-studio-nlbkbq4t7` |
