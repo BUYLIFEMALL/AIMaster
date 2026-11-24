@@ -283,42 +283,57 @@ function spaceAdmins(space: SpaceRecord): string[] {
 }
 
 function resolveGuestInvite(req: AccessRequest, uid: string, approve: boolean, roleIn: unknown) {
-  const page = getRecord<BlockRecord>('block', req.targetId);
-  const space = page ? getRecord<SpaceRecord>('space', page.space_id) : undefined;
-  if (!page || !space) throw new ApiError('Not found', 404);
-  if (!isSpaceAdmin(space, uid)) throw new ApiError('Only workspace owners can respond to this request.', 403);
-  const emails = req.data?.emails ?? [];
-  const role = (PAGE_ROLES.has(String(roleIn)) ? roleIn : req.role ?? 'reader') as Role;
-  if (approve) {
-    // workspace owners may always invite guests: the permission is written server-side (the owner may not have
-    // access to the page itself), on behalf of the requester who still needs full access to it
-    if (blockRole(page.id, req.requesterId) !== 'editor') throw new ApiError('The requester no longer has full access to this page.');
-    const ids: string[] = [];
-    for (const e of emails) {
-      let id = findUserIdByEmail(e);
-      if (!id) {
-        id = newId();
-        createUser(id, e);
+  const page0 = getRecord<BlockRecord>('block', req.targetId);
+  const space0 = page0 ? getRecord<SpaceRecord>('space', page0.space_id) : undefined;
+  if (!page0 || !space0) throw new ApiError('Not found', 404);
+  if (!isSpaceAdmin(space0, uid)) throw new ApiError('Only workspace owners can respond to this request.', 403);
+  // WS-GUEST-INVITE-DECISION: 한 요청 한 결정 — 한 거래에서 block·space를 한 번에(키 정렬 = block → space, 편집기 applyTransactions의
+  // lockRecords 정렬 순서와 같음) 잠그고 → 요청 행(access_requests FOR UPDATE). 잠근 요청이 대기일 때만 결정(아니면 쓰기 0·알림 0,
+  // already 응답). 관리자 여부·요청자의 페이지 전체 권한·페이지 권한 목록은 잠근 최신 값으로 다시 판정·계산해 다른 회원의 권한을 보존.
+  // 새 사용자 생성(createUser — DB 레코드만)·권한·요청 상태·인박스 갱신·초대/결과 알림 저장은 같은 거래(함께 커밋/되돌림),
+  // 실시간 통지는 COMMIT 뒤(deferPush·commit의 afterCommit).
+  return tx(() => {
+    const locked = lockRecords([{ table: 'block', id: page0.id }, { table: 'space', id: page0.space_id }]);
+    if (!locked.has(`block\u0000${page0.id}`) || !locked.has(`space\u0000${page0.space_id}`)) throw new ApiError('Not found', 404);
+    const cur = lockRequest(req.id);
+    if (!cur) throw new ApiError('Request not found', 404);
+    if (cur.status !== 'pending') return { status: cur.status, role: cur.role, already: true as const };
+    const page = getRecord<BlockRecord>('block', page0.id);
+    const space = getRecord<SpaceRecord>('space', page0.space_id);
+    if (!page || !space || (space as { deleted_time?: number }).deleted_time) throw new ApiError('Not found', 404);
+    if (!isSpaceAdmin(space, uid)) throw new ApiError('Only workspace owners can respond to this request.', 403);
+    const emails = cur.data?.emails ?? [];
+    const role = (PAGE_ROLES.has(String(roleIn)) ? roleIn : cur.role ?? 'reader') as Role;
+    if (approve) {
+      // workspace owners may always invite guests: the permission is written server-side (the owner may not have
+      // access to the page itself), on behalf of the requester who still needs full access to it
+      if (blockRole(page.id, cur.requesterId) !== 'editor') throw new ApiError('The requester no longer has full access to this page.');
+      const ids: string[] = [];
+      for (const e of emails) {
+        let id = findUserIdByEmail(e);
+        if (!id) {
+          id = newId();
+          createUser(id, e);
+        }
+        ids.push(id);
       }
-      ids.push(id);
+      const now = Date.now();
+      const perms = (page.permissions ?? []).filter((p) => !(p.type === 'user_permission' && p.user_id && ids.includes(p.user_id)));
+      for (const id of ids) perms.push({ type: 'user_permission', role, user_id: id, added_timestamp: now });
+      commit([{ table: 'block', record: { ...page, permissions: perms, last_edited_time: now } as BaseRecord }]);
+      for (const id of ids) {
+        pushNotification({ user_id: id, space_id: page.space_id, type: 'invite', navigable_block_id: page.id, actor_id: cur.requesterId, activity: { page_id: page.id, role, title: pageTitleOf(page) } }, { deferPush: true });
+      }
     }
-    const fresh = getRecord<BlockRecord>('block', page.id)!;
-    const now = Date.now();
-    const perms = (fresh.permissions ?? []).filter((p) => !(p.type === 'user_permission' && p.user_id && ids.includes(p.user_id)));
-    for (const id of ids) perms.push({ type: 'user_permission', role, user_id: id, added_timestamp: now });
-    commit([{ table: 'block', record: { ...fresh, permissions: perms, last_edited_time: now } as BaseRecord }]);
-    for (const id of ids) {
-      pushNotification({ user_id: id, space_id: page.space_id, type: 'invite', navigable_block_id: page.id, actor_id: req.requesterId, activity: { page_id: page.id, role, title: pageTitleOf(page) } });
-    }
-  }
-  const status: RequestStatus = approve ? 'approved' : 'denied';
-  setStatus(req.id, status, uid, approve ? role : null);
-  markResolved(req, status, uid, approve ? role : null);
-  pushNotification({
-    user_id: req.requesterId, space_id: page.space_id, type: 'access_granted', navigable_block_id: page.id, actor_id: uid,
-    activity: { page_id: page.id, kind: 'guest_invite', status, for_emails: emails, role, request_id_resolved: req.id, ...(req.data?.restricted ? { restricted: true } : {}) },
+    const status: RequestStatus = approve ? 'approved' : 'denied';
+    decidePending(cur.id, status, uid, approve ? role : null);
+    markResolved(cur, status, uid, approve ? role : null, { deferPush: true });
+    pushNotification({
+      user_id: cur.requesterId, space_id: page.space_id, type: 'access_granted', navigable_block_id: page.id, actor_id: uid,
+      activity: { page_id: page.id, kind: 'guest_invite', status, for_emails: emails, role, request_id_resolved: cur.id, ...(cur.data?.restricted ? { restricted: true } : {}) },
+    }, { deferPush: true });
+    return { status, role: approve ? role : null };
   });
-  return { status, role: approve ? role : null };
 }
 
 export const handlers: Record<string, Handler> = {

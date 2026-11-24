@@ -979,3 +979,122 @@ describe('C12 팀 가입 요청 — 한 요청 한 결정·상태·멤버십·�
     expect(joinedCount()).toBe(1);
   });
 });
+
+describe('C13 게스트 초대 요청 — 한 요청 한 결정·최신 페이지 권한·원자성 (WS-GUEST-INVITE-DECISION)', () => {
+  const rcall = async (name: string, uid: string, body: Record<string, unknown>) => {
+    const m = await import('../../src/litpage/server/api/modules/requests.ts');
+    return db.withRequestCache(() => (m.handlers as any)[name]({ userId: uid, ip: '127.0.0.1' }, body));
+  };
+  const reqRow = (id: string) => db.db.prepare('SELECT status, resolved_by FROM access_requests WHERE id = ?').get(id) as { status: string; resolved_by: string | null };
+  const permUsers = (blockId: string) => ((dataOf('block', blockId).permissions ?? []) as any[]).filter((p) => p.type === 'user_permission').map((p) => p.user_id as string);
+  const userIdOf = (email: string) => (db.db.prepare(`SELECT id FROM records WHERE tbl = 'lit_user' AND data LIKE ?`).get(`%"email":"${email}"%`) as { id: string } | undefined)?.id;
+  const notes = (type: string, userId: string) => Number((db.db.prepare(`SELECT COUNT(*) AS n FROM records WHERE tbl = 'notification' AND data LIKE ? AND data LIKE ?`).get(`%"type":"${type}"%`, `%${userId}%`) as { n: number | string }).n);
+  const inbox = (noteId: string) => dataOf('notification', noteId).activity?.status as string;
+  let gseq = 0;
+  /** 편집자가 전체 권한을 가진 페이지 + 대기 중인 게스트 초대 요청 + 소유자 인박스 항목(합성) */
+  async function guestRequest(tag: string) {
+    const f = fixture(tag);
+    const n = ++gseq;
+    const pageId = `9a${String(n).padStart(6, '0')}-0000-4000-8000-${tag.padEnd(12, '0').slice(0, 12).replace(/[^0-9a-f]/g, 'a')}`;
+    const page = { id: pageId, version: 1, type: 'page', space_id: f.space.id, parent_id: f.space.id, parent_table: 'space', alive: true, properties: { title: [['초대 페이지']] }, permissions: [{ type: 'user_permission', role: 'editor', user_id: f.editor.id, added_timestamp: 1 }] };
+    await exec(`INSERT INTO records (tbl, id, version, space_id, parent_id, parent_table, alive, last_edited_time, data) VALUES ('block', '${pageId}', 1, '${f.space.id}', '${f.space.id}', 'space', 1, ${Date.now()}, '${sq(JSON.stringify(page))}');`);
+    const email = `guest-${tag}-${n}@guestmail.test`;
+    const requestId = `gr-${tag}-${n}`;
+    await exec(`INSERT INTO access_requests (id, kind, target_id, space_id, requester_id, message, role, status, created_time, data) VALUES ('${requestId}', 'guest_invite', '${pageId}', '${f.space.id}', '${f.editor.id}', '', 'reader', 'pending', ${Date.now()}, '${sq(JSON.stringify({ emails: [email] }))}');`);
+    const noteId = `note-${tag}-${n}`;
+    const note = { id: noteId, version: 1, user_id: f.owner.id, space_id: f.space.id, type: 'guest_invite_requested', read: false, archived: false, created_time: 1, activity: { request_id: requestId, kind: 'guest_invite', status: 'pending' } };
+    await exec(`INSERT INTO records (tbl, id, version, space_id, parent_id, parent_table, alive, last_edited_time, data) VALUES ('notification', '${noteId}', 1, '${f.space.id}', NULL, NULL, 1, ${Date.now()}, '${sq(JSON.stringify(note))}');`);
+    return { ...f, pageId, email, requestId, noteId };
+  }
+  async function decideWhileHeld(pageId: string, sql: string, ownerId: string, requestId: string, approve: boolean) {
+    const h = holdRows([{ tbl: 'block', id: pageId }], sql);
+    let res: any;
+    let err: unknown;
+    try {
+      await h.ready();
+      try {
+        res = await rcall('decideAccessRequest', ownerId, { requestId, approve });
+      } catch (e) {
+        err = e;
+      }
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    return { res, err };
+  }
+  const decideSql = (requestId: string, status: string, by: string) =>
+    `UPDATE access_requests SET status = '${status}', resolved_by = '${by}', resolved_time = 1 WHERE id = '${requestId}';`;
+
+  it('D45 승인하는 사이 다른 서버가 거절함 → 이미 처리됨, 게스트 권한·새 사용자·초대 알림 없음', async () => {
+    const { owner, pageId, email, requestId } = await guestRequest('d45');
+    const { res, err } = await decideWhileHeld(pageId, decideSql(requestId, 'denied', 'other-admin-d45'), owner.id, requestId, true);
+    expect(err).toBeUndefined();
+    expect(res).toMatchObject({ status: 'denied', already: true, requestId });
+    expect(reqRow(requestId)).toEqual({ status: 'denied', resolved_by: 'other-admin-d45' });
+    expect(userIdOf(email)).toBeUndefined();
+    expect(permUsers(pageId).length).toBe(1);
+  });
+
+  it('D46 거절하는 사이 다른 서버가 승인함 → 이미 처리됨, 승인 유지', async () => {
+    const { owner, pageId, requestId } = await guestRequest('d46');
+    const { res, err } = await decideWhileHeld(pageId, decideSql(requestId, 'approved', 'other-admin-d46'), owner.id, requestId, false);
+    expect(err).toBeUndefined();
+    expect(res).toMatchObject({ status: 'approved', already: true });
+    expect(reqRow(requestId)).toEqual({ status: 'approved', resolved_by: 'other-admin-d46' });
+  });
+
+  it('D47 승인하는 사이 다른 연결이 다른 회원의 페이지 권한을 넣음 → 그 권한과 게스트 권한 둘 다 남음', async () => {
+    const { owner, editor, pageId, email, requestId } = await guestRequest('d47');
+    const third = mk(++seq, '셋째-d47');
+    member(third);
+    const perm = JSON.stringify([{ type: 'user_permission', role: 'reader', user_id: third.id, added_timestamp: 2 }]);
+    const { res, err } = await decideWhileHeld(pageId, appendSql('block', pageId, 'permissions', perm), owner.id, requestId, true);
+    expect(err).toBeUndefined();
+    expect(res).toMatchObject({ status: 'approved', role: 'reader' });
+    const guest = userIdOf(email)!;
+    expect(guest).toBeTruthy();
+    expect(permUsers(pageId)).toEqual(expect.arrayContaining([editor.id, third.id, guest]));
+    expect(permUsers(pageId).filter((id) => id === guest).length).toBe(1);
+    expect(notes('invite', guest)).toBe(1);
+  });
+
+  it('D48 결과 알림 저장이 실패하면 새 사용자·권한·상태·인박스 전부 되돌림 → 다시 시도하면 한 번에 반영', async () => {
+    const { owner, editor, pageId, email, requestId, noteId } = await guestRequest('d48');
+    expect(inbox(noteId)).toBe('pending');
+    await exec(`
+      CREATE OR REPLACE FUNCTION aww_dmt_fail_guest() RETURNS trigger AS $f$
+      BEGIN
+        IF NEW.tbl = 'notification' AND NEW.data LIKE '%"type":"access_granted"%' THEN RAISE EXCEPTION 'injected'; END IF;
+        RETURN NEW;
+      END $f$ LANGUAGE plpgsql;
+      DROP TRIGGER IF EXISTS aww_dmt_fail_guest ON records;
+      CREATE TRIGGER aww_dmt_fail_guest BEFORE INSERT OR UPDATE ON records FOR EACH ROW EXECUTE FUNCTION aww_dmt_fail_guest();
+    `);
+    let err: unknown;
+    try {
+      try {
+        await rcall('decideAccessRequest', owner.id, { requestId, approve: true });
+      } catch (e) {
+        err = e;
+      }
+    } finally {
+      await exec('DROP TRIGGER IF EXISTS aww_dmt_fail_guest ON records; DROP FUNCTION IF EXISTS aww_dmt_fail_guest();');
+    }
+    expect(String((err as Error)?.message)).toContain('injected');
+    expect(reqRow(requestId).status).toBe('pending');
+    expect(userIdOf(email)).toBeUndefined();
+    expect(permUsers(pageId)).toEqual([editor.id]);
+    expect(inbox(noteId)).toBe('pending');
+    expect(notes('access_granted', editor.id)).toBe(0);
+    const retry = await rcall('decideAccessRequest', owner.id, { requestId, approve: true });
+    expect(retry).toMatchObject({ status: 'approved', role: 'reader' });
+    const guest = userIdOf(email)!;
+    expect(guest).toBeTruthy();
+    expect(permUsers(pageId).filter((id) => id === guest).length).toBe(1);
+    expect(reqRow(requestId).status).toBe('approved');
+    expect(inbox(noteId)).toBe('approved');
+    expect(notes('invite', guest)).toBe(1);
+    expect(notes('access_granted', editor.id)).toBe(1);
+  });
+});
