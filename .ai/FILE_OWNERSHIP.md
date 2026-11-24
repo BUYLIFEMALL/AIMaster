@@ -978,3 +978,4 @@ AIF-MARKPOSTED-DECISION-A / CC-SNS-01: ai-influencer-studio/docs/DESIGN_20261124
 AIF-MARKPOSTED-DECISION-A 해제 / CC-SNS-01: d5e262fff.
 AIF-P0-COMPARE-DROP / CC-SNS-01: docs/analysis-ai-influencer-20261118/W00_BASELINE.md 6절 머리에 결정 한 줄 추가만.
 AIF-P0-COMPARE-DROP 해제 / CC-SNS-01: 064e25190.
+AIF-P0-TABLE-REMOVE / CC-SNS-01: docs/analysis-ai-influencer-20261118/W00_BASELINE.md 6절 비교 조건표·비용 설명 삭제(결정 줄만 남김).
