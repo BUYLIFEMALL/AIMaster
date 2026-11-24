@@ -847,3 +847,4 @@ IMG-WEB-V103-REVIEW-DOC / CC-ECOM-01: Master msg_95a50c62b6b7(Admin msg_53ee2511
 IMG-WEB-V103-REVIEW-DOC / CC-ECOM-01 해제: d0d7d2b14(IMPROVEMENTS 한 줄).
 IMG-LEDGER-TABS-QA / CC-ECOM-01: Master msg_0c63ec4cfacf. 새 파일만 — free-image-studio/docs/qa/ledger-two-tabs.html(실제 브라우저 두 탭 시험 페이지), docs/REQUEST_20261124_MAC_LEDGER_TWO_TABS.md, docs/PLAN_20261124_LEDGER_STORAGE_OPTIONS.md. 제품 코드·저장 형식 편집 없음.
 AIF-PLAN6-MP4-INSPECT / CC-SNS-01 해제: dbb69002d(mp4Inspect.ts·시험 24·PLAN6 §3-1 구현 기록 한 줄). 연결·Range·업로드·게시 0, 빌드·배포·DB·push 0.
+IMG-LEDGER-TABS-QA / CC-ECOM-01 해제: cde236967(새 문서 3개). 제품 코드 편집 없음.
