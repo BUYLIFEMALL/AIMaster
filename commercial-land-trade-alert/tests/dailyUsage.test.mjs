@@ -127,3 +127,10 @@ test("화면 문구는 0시 즉시 시작을 약속하지 않고, 컴포넌트�
   const page = readFileSync(new URL("../src/app/(dashboard)/dashboard/page.tsx", import.meta.url), "utf8");
   assert.match(page, /<DailyUsage email=\{user\.email \?\? ""\} \/>/);
 });
+
+test("계정이 바뀌면 새 응답 전에도 이전 계정 결과를 그리지 않는다(Mac 검수 경계)", () => {
+  const c = readFileSync(new URL("../src/components/dashboard/DailyUsage.tsx", import.meta.url), "utf8");
+  assert.match(c, /setAnswer\(\{ email, view: readDailyUsage\(p\) \}\)/);
+  assert.match(c, /const view = answer && answer\.email === email \? answer\.view : null;/);
+  assert.doesNotMatch(c, /setView\(/);
+});

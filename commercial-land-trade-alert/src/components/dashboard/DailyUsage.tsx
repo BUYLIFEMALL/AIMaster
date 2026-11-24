@@ -8,17 +8,19 @@ import { askExtension } from "@/lib/extensionBridge";
 import { readDailyUsage, type DailyUsageView, type UsagePing } from "@/lib/dailyUsage";
 
 export function DailyUsage({ email }: { email: string }) {
-  const [view, setView] = useState<DailyUsageView | null>(null);
+  // 받은 결과에 물어본 계정을 붙여 둔다 — 화면 계정이 바뀌면 새 응답이 오기 전에도 이전 계정 숫자를 그리지 않는다(Mac 검수 msg_d8ff5b9621e5)
+  const [answer, setAnswer] = useState<{ email: string; view: DailyUsageView } | null>(null);
   useEffect(() => {
     let alive = true;
     void askExtension<UsagePing>("ping", 2500, { email }).then((p) => {
-      if (alive) setView(readDailyUsage(p));
+      if (alive) setAnswer({ email, view: readDailyUsage(p) });
     });
     return () => {
       alive = false;
     };
   }, [email]);
 
+  const view = answer && answer.email === email ? answer.view : null;
   if (!view || view.kind === "missing" || view.kind === "disconnected" || view.kind === "mismatch" || view.kind === "unavailable") return null;
   if (view.kind === "unknown") {
     return (
