@@ -43,6 +43,42 @@ export function publicImageSystem(sys, art) {
 }
 
 /**
+ * PR-C 후속(Master msg_6501ac474239): 새 그림 사이트에 보낼 그림 모델 상태 — 웹(free-image-studio ModelState)이 쓰는 칸만 하나씩 옮겨 담는다.
+ * dir·isDefault·moveError 글(경로가 섞일 수 있음)·hardware·라이선스 설명 등은 넣지 않는다(옮기기 실패는 참·거짓 moveFailed만).
+ */
+const VARIANT_FIELDS = ["id", "family", "familyName", "quant", "note", "minVramGB", "recVramGB", "status", "reason", "tight", "installed", "downloadBytes", "recommended", "familyRecommended"];
+const ID_LIKE = /^[A-Za-z0-9_.:-]{1,80}$/;
+export function publicImageModels(st) {
+  const s = st && typeof st === "object" ? st : {};
+  const b = s.build && typeof s.build === "object" ? s.build : null;
+  const flag = (v) => (typeof v === "boolean" ? v : undefined);
+  const families = (Array.isArray(s.families) ? s.families : []).map((f) => ({
+    id: plain(f?.id),
+    name: plain(f?.name),
+    variants: (Array.isArray(f?.variants) ? f.variants : []).map((v) => {
+      const out = {};
+      for (const k of VARIANT_FIELDS) {
+        const x = typeof v?.[k] === "boolean" ? flag(v[k]) : plain(v?.[k]);
+        if (x !== null && x !== undefined) out[k] = x;
+      }
+      return out;
+    }),
+  }));
+  const moving = s.moving && typeof s.moving === "object" ? { done: plain(s.moving.done), total: plain(s.moving.total) } : null;
+  return {
+    engineInstalled: s.engineInstalled === true,
+    installed: (Array.isArray(s.installed) ? s.installed : []).filter((x) => typeof x === "string" && ID_LIKE.test(x)),
+    defaultId: typeof s.defaultId === "string" && ID_LIKE.test(s.defaultId) ? s.defaultId : null,
+    recommendedId: typeof s.recommendedId === "string" && ID_LIKE.test(s.recommendedId) ? s.recommendedId : null,
+    reason: plain(s.reason),
+    build: b ? { id: plain(b.id), label: plain(b.label) } : null,
+    families,
+    moving,
+    moveFailed: !!s.moveError,
+  };
+}
+
+/**
  * 모델 폴더 옮기기용 일회용 선택 번호(pickId) — 엔진이 PC에 띄운 폴더 창에서 사람이 고른 경로를 그 번호로만 쓴다(사이트는 경로를 정하지 못함).
  * 발급한 출처·범위·토큰이 모두 같아야 쓸 수 있고, 한 번 쓰면 지워진다(동시 재사용 불가), 기본 5분 뒤 만료, 같은 범위에서 다시 고르면 앞 번호는 버린다.
  * 엔진 메모리에만 있다(엔진을 끄면 사라짐).

@@ -11,7 +11,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createGateway } from "../src/gateway.mjs";
 import { createQueue, sharedTurn } from "../src/queue.mjs";
-import { createPickStore, createScopedTokens, publicImageSystem, SCOPED_SITE_ORIGINS, scopedImageAllows, imageSiteAllows } from "../src/security.mjs";
+import { createPickStore, createScopedTokens, publicImageModels, publicImageSystem, SCOPED_SITE_ORIGINS, scopedImageAllows, imageSiteAllows } from "../src/security.mjs";
 import { IMAGE_SIZES, createImageArt, imageRenderSize, isImageSize, isScopedArtJob } from "../src/imageArt.mjs";
 
 const MUSIC = "https://free-music-studio.buylife.xyz";
@@ -935,6 +935,106 @@ test("PR-C 폴더 옮기기: 그림 작업이 진행 중이면 409(번호는 쓰
     assert.deepEqual(r.body, { ok: true }, "엔진이 돌려준 경로는 사이트로 보내지 않는다");
   } finally {
     gate.resolve();
+    await e.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+// ── PR-C 후속(Master msg_6501ac474239): 그림 모델 목록 칸 고르기·음악 출처 /image-system 닫힘·고정 오류 문구 ──
+const LEAKY_STATE = {
+  build: { id: "win-cuda12", label: "NVIDIA CUDA", path: "C:\\Users\\someone\\x" },
+  reason: "",
+  hardware: { gpu: "RTX", storageDir: "C:\\Users\\someone\\models" },
+  recommendedId: "z-image-turbo:q8_0",
+  families: [{ id: "z-image-turbo", name: "Z-Image Turbo", license: "Apache-2.0", description: "desc", variants: [{ id: "z-image-turbo:q8_0", family: "z-image-turbo", familyName: "Z-Image Turbo", quant: "Q8_0", note: "n", minVramGB: 8, recVramGB: 12, steps: 8, cfgScale: 1, modelBytes: 1, weightsGB: 1, status: "available", reason: "", tight: false, installed: true, downloadBytes: 10, recommended: true, secretPath: "C:\\Users\\someone\\m.gguf" }] }],
+  engineInstalled: true,
+  installed: ["z-image-turbo:q8_0", "C:\\evil"],
+  defaultId: "z-image-turbo:q8_0",
+  dir: "C:\\Users\\someone\\ImageModels",
+  isDefault: false,
+  moving: { done: 1, total: 2, from: "C:\\Users\\someone\\old" },
+  moveError: "C:\\Users\\someone\\ImageModels 폴더에 쓸 수 없습니다",
+};
+
+test("PR-C 후속: 새 출처 그림 모델 목록은 웹이 쓰는 칸만, 기존 음악·이미지 자동화 응답은 그대로", async () => {
+  const pub = publicImageModels(LEAKY_STATE);
+  assert.deepEqual(Object.keys(pub).sort(), ["build", "defaultId", "engineInstalled", "families", "installed", "moveFailed", "moving", "reason", "recommendedId"]);
+  assert.deepEqual(pub.installed, ["z-image-turbo:q8_0"]);
+  assert.deepEqual(pub.moving, { done: 1, total: 2 });
+  assert.equal(pub.moveFailed, true);
+  assert.deepEqual(Object.keys(pub.families[0]).sort(), ["id", "name", "variants"]);
+  assert.ok(!("secretPath" in pub.families[0].variants[0]) && pub.families[0].variants[0].recommended === true);
+  assert.ok(!NOPATH.test(JSON.stringify(pub)), "경로·사용자 이름 없음");
+  const dir = await tmp();
+  const e = await engine(dir, { ctxExtra: { imageArt: { resultFile: () => "", state: async () => LEAKY_STATE } } });
+  try {
+    const t = (await e.pair(NEW)).body.token;
+    const r = await e.call("GET", "/image-models", { origin: NEW, token: t });
+    assert.equal(r.status, 200);
+    assert.ok(!NOPATH.test(JSON.stringify(r.body)));
+    assert.equal(r.body.defaultId, "z-image-turbo:q8_0");
+    const legacy = (await e.pair(MUSIC)).body.token;
+    for (const o of [MUSIC, STUDIO]) {
+      const old = await e.call("GET", "/image-models", { origin: o, token: legacy });
+      assert.equal(old.status, 200);
+      assert.equal(old.body.dir, LEAKY_STATE.dir, `${o}: 기존 응답은 그대로(이번 범위 밖)`);
+    }
+  } finally {
+    await e.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("PR-C 후속: /image-system은 음악·기존 이미지 자동화·출처 없는 요청에 403으로 닫히고 음악 엔진으로 넘어가지 않는다", async () => {
+  const dir = await tmp();
+  let called = 0;
+  const e = await engine(dir, { ctxExtra: { imageSystemPublic: async () => (called++, publicImageSystem(SYS, {})) } });
+  try {
+    const legacy = (await e.pair(MUSIC)).body.token;
+    for (const o of [MUSIC, STUDIO, undefined]) {
+      const r = await e.call("GET", "/image-system", { origin: o, token: legacy });
+      assert.equal(r.status, 403, `${o ?? "출처 없음"}`);
+      assert.match(r.body.error, /새 그림 사이트에서만/);
+    }
+    assert.equal((await e.call("GET", "/image-system", { origin: MUSIC })).status, 403, "토큰이 없어도 같은 닫힘");
+    assert.equal(called, 0, "PC 정보 함수도 부르지 않는다");
+  } finally {
+    await e.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("PR-C 후속: 새 출처의 지우기·폴더 오류는 고정 문구(파일 경로를 내보내지 않음)", async () => {
+  const dir = await tmp();
+  const boom = () => {
+    throw new Error("EPERM: C:\\Users\\someone\\ImageModels\\models\\a.gguf 를 지울 수 없음");
+  };
+  const e = await engine(dir, {
+    ctxExtra: {
+      imageArt: { resultFile: () => "", state: async () => ({}), isMoving: () => false, remove: async () => boom() },
+      pickFolder: async () => path.join(dir, "T"),
+      moveImageModels: async () => boom(),
+    },
+  });
+  try {
+    const t = (await e.pair(NEW)).body.token;
+    const d = await e.call("DELETE", "/image-models/z-image-turbo:q4_k", { origin: NEW, token: t });
+    assert.equal(d.status, 500);
+    assert.ok(!NOPATH.test(JSON.stringify(d.body)) && !/EPERM/.test(d.body.error));
+    const p = (await e.call("POST", "/image-models/pick-folder", { origin: NEW, token: t })).body;
+    const f = await e.call("POST", "/image-models/folder", { origin: NEW, token: t, body: { pickId: p.pickId, mode: "move" } });
+    assert.equal(f.status, 400);
+    assert.ok(!NOPATH.test(JSON.stringify(f.body)) && !/EPERM/.test(f.body.error));
+    const e2 = await engine(await tmp(), { ctxExtra: { pickFolder: async () => boom() } });
+    try {
+      const t2 = (await e2.pair(NEW)).body.token;
+      const pf = await e2.call("POST", "/image-models/pick-folder", { origin: NEW, token: t2 });
+      assert.equal(pf.status, 500);
+      assert.ok(!NOPATH.test(JSON.stringify(pf.body)));
+    } finally {
+      await e2.close();
+    }
+  } finally {
     await e.close();
     await rm(dir, { recursive: true, force: true });
   }

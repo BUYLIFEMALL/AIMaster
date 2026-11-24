@@ -1,7 +1,7 @@
 // 연결 문 — 우리 사이트(브라우저)가 부르는 유일한 입구. 허용 주소만 받고, 생성 관련 요청은
 // 짝짓기 토큰을 확인한 뒤 내부 ACE-Step 서버로 그대로 넘긴다(파일 업로드 포함, 본문을 해석하지 않음).
 import http from "node:http";
-import { bearer, corsHeaders, createPickStore, IMAGE_SITE, imageSiteAllows, isAllowedOrigin, newPairCode, newToken, sameSecret, scopedImageAllows } from "./security.mjs";
+import { bearer, corsHeaders, createPickStore, IMAGE_SITE, imageSiteAllows, isAllowedOrigin, newPairCode, newToken, publicImageModels, sameSecret, scopedImageAllows } from "./security.mjs";
 import { ART_TYPES, AUDIO_TYPES, extOfAudioRef, isTrackId } from "./library.mjs";
 import { pickFolder, revealFolder } from "./folderDialog.mjs";
 import { browseDir, browseRoots, makeDir } from "./folderBrowse.mjs";
@@ -174,13 +174,32 @@ export function createGateway(ctx) {
         }
       }
       if (url.pathname === "/image-models/pick-folder" || url.pathname === "/image-models/folder") return handleScopedFolder(req, res, url, origin, ctx, json, { scope, token, picks });
-      // PR-C: 그림 모델 지우기는 옮기는 중이면 막는다(진행 중 그림 작업 409는 아래 공용 처리에 이미 있음 — 공용 처리는 바꾸지 않는다)
-      if (req.method === "DELETE" && isImage && ctx.imageArt.isMoving?.()) return json(res, 409, { error: "그림 모델 폴더를 옮기는 중입니다. 끝난 뒤에 지워 주세요." }, origin);
+      // PR-C 후속: 그림 모델 목록은 웹이 쓰는 칸만(폴더 경로·옮기기 오류 글 없음). 기존 음악·이미지 자동화 응답은 아래 공용 처리 그대로
+      if (key === "GET /image-models") {
+        try {
+          return json(res, 200, publicImageModels(await ctx.imageArt.state()), origin);
+        } catch {
+          return json(res, 500, { error: "그림 모델 상태를 읽지 못했습니다." }, origin);
+        }
+      }
+      // PR-C: 그림 모델 지우기 — 그림 작업 중·옮기는 중이면 409, 오류는 고정 문구(파일 경로를 내보내지 않음). 공용 처리는 바꾸지 않는다
+      if (req.method === "DELETE" && isImage) {
+        if (ctx.imageArt.isMoving?.()) return json(res, 409, { error: "그림 모델 폴더를 옮기는 중입니다. 끝난 뒤에 지워 주세요." }, origin);
+        if (artBusyIn(ctx)) return json(res, 409, { error: "그림 작업이 끝난 뒤에 지울 수 있습니다." }, origin);
+        try {
+          const ok = await ctx.imageArt.remove(decodeURIComponent(url.pathname.split("/")[2] || ""));
+          return ok ? json(res, 200, { ok: true }, origin) : json(res, 404, { error: "없는 그림 모델입니다." }, origin);
+        } catch {
+          return json(res, 500, { error: "그림 모델을 지우지 못했습니다. 엔진 창을 확인해 주세요." }, origin);
+        }
+      }
       if (isImage && url.pathname.startsWith("/image-art/")) return handleScopedArt(req, res, url, origin, ctx, json, scope);
       if (isImage) return handleImage(req, res, url, origin, ctx, json);
       if (isQueue) return handleScopedQueue(req, res, url, origin, ctx, json, scope);
       return json(res, 404, { error: "없는 주소입니다." }, origin);
     }
+    // PR-C 후속: 그림용 PC 검사는 새 그림 사이트 범위 전용 — 음악·기존 이미지 자동화·출처 없는 요청은 여기서 닫는다(음악 엔진으로 넘기지 않음)
+    if (isImageSystem) return json(res, 403, { error: "이 주소는 새 그림 사이트에서만 쓸 수 있습니다." }, origin);
     if (!token || ![...ctx.tokens].some((t) => sameSecret(t, token))) {
       return json(res, 401, { error: "PC 연결이 필요합니다.", needPair: true }, origin);
     }
@@ -664,9 +683,14 @@ async function handleScopedQueue(req, res, url, origin, ctx, json, scope) {
  * - POST /image-models/folder { pickId, mode: "move"|"fresh" } → 그 출처·범위·토큰이 발급받은 번호만, 한 번만. 본문의 path는 쓰지 않는다.
  *   그림 작업이 대기·진행 중이거나 이미 옮기는 중이면 409(번호는 쓰지 않고 그대로 둔다).
  */
+/** 두 대기열(기존·새 범위) 어느 쪽이든 그림 작업이 대기·진행 중인가 */
+function artBusyIn(ctx) {
+  const busy = (q) => !!q?.list().some((j) => j.kind === "art" && (j.status === "queued" || j.status === "running"));
+  return busy(ctx.queue) || busy(ctx.scoped?.queue);
+}
+
 async function handleScopedFolder(req, res, url, origin, ctx, json, { scope, token, picks }) {
-  const artBusy = (q) => !!q?.list().some((j) => j.kind === "art" && (j.status === "queued" || j.status === "running"));
-  const blocked = () => (ctx.imageArt?.isMoving?.() ? "그림 모델 폴더를 이미 옮기는 중입니다." : artBusy(ctx.queue) || artBusy(ctx.scoped?.queue) ? "그림 작업이 끝난 뒤에 옮길 수 있습니다." : "");
+  const blocked = () => (ctx.imageArt?.isMoving?.() ? "그림 모델 폴더를 이미 옮기는 중입니다." : artBusyIn(ctx) ? "그림 작업이 끝난 뒤에 옮길 수 있습니다." : "");
   try {
     if (url.pathname === "/image-models/pick-folder") {
       const why = blocked();
@@ -687,10 +711,11 @@ async function handleScopedFolder(req, res, url, origin, ctx, json, { scope, tok
     if (!dir) return json(res, 400, { error: "폴더를 다시 골라 주세요(고른 지 5분이 지났거나 이미 쓴 선택입니다)." }, origin);
     const r = await ctx.moveImageModels(dir, mode);
     return json(res, 200, { ok: !!r?.ok }, origin);
-  } catch (e) {
-    // 오류 문구에 PC 경로가 섞여 사이트로 나가지 않게 경로 모양은 지운다
-    const msg = e instanceof Error ? e.message.replace(/[A-Za-z]:[\\/][^\s"'()]*|\\\\[^\s"'()]+|\/(?:Users|home|Volumes)\/[^\s"'()]*/g, "(폴더)") : "";
-    return json(res, 400, { error: msg || "그림 모델 폴더를 처리하지 못했습니다." }, origin);
+  } catch {
+    // PR-C 후속: 원문 오류(PC 경로가 섞일 수 있음)는 사이트로 보내지 않고 고정 문구만
+    return url.pathname === "/image-models/pick-folder"
+      ? json(res, 500, { error: "폴더 창을 열지 못했습니다. 엔진 창을 확인해 주세요." }, origin)
+      : json(res, 400, { error: "그 폴더로 옮길 수 없습니다. 다른 폴더를 골라 다시 시도해 주세요(모델 폴더 안쪽·같은 폴더는 고를 수 없습니다)." }, origin);
   }
 }
 
