@@ -51,6 +51,34 @@ export function buildPlatformPostRow(userId: string, input: PlatformPostInput, n
   };
 }
 
+// 구글 블로그 사진(2026-11-24, 주인님 결정 「공개 저장소 + 발행 1년 보관」, 기준 wp-blogger-auto publishFlow.ts와 같은 규칙).
+const DAY_MS = 24 * 60 * 60 * 1000;
+const ROW_KEEP_MS = 30 * DAY_MS;
+export const BLOG_PHOTO_KEEP_MS = 365 * DAY_MS;
+
+/** 구글 블로그에 넣을 사진의 공개 저장소 경로. 첫 폴더는 회원 번호(용량 집계·소유 확인 기준) */
+export function blogPhotoPath(userId: string, rowId: string, mime: string): string | null {
+  if (!UUID.test(userId) || !UUID.test(rowId)) return null;
+  const ext = mime.includes("png") ? "png" : mime.includes("webp") ? "webp" : "jpg";
+  return `${userId}/aif-blog/${rowId}.${ext}`;
+}
+
+export type PostRetentionRow = { platform: string; status: string; media_paths: string[] | null; created_at: string; published_at: string | null; scheduled_at: string | null };
+
+/** 게시 기록 한 줄을 지울 때가 됐는가. 사진이 걸린 구글 블로그 글은 발행(또는 예약 시각)+1년, 나머지는 예전 그대로 30일(예약·게시 중은 지우지 않음) */
+export function postRowExpired(r: PostRetentionRow, now = Date.now()): boolean {
+  const at = (v: string | null) => (v ? Date.parse(v) : Number.NaN);
+  const created = at(r.created_at);
+  if (r.status === "publishing") return false;
+  if (r.platform === "blogger" && (r.media_paths?.length ?? 0) > 0) {
+    if (r.status === "published" && !Number.isNaN(at(r.published_at))) return at(r.published_at) + BLOG_PHOTO_KEEP_MS <= now;
+    if (r.status === "scheduled" && !Number.isNaN(at(r.scheduled_at))) return at(r.scheduled_at) + BLOG_PHOTO_KEEP_MS <= now;
+    return !Number.isNaN(created) && created + ROW_KEEP_MS <= now;
+  }
+  if (r.status === "scheduled") return false;
+  return !Number.isNaN(created) && created + ROW_KEEP_MS <= now;
+}
+
 /** 유튜브 제목: 해시태그를 빼고 첫 문장, 60자 안에서 단어 단위로 자르고 「…」 */
 export function youtubeTitle(text: string, max = 60): string {
   const clean = text.replace(/#[^\s#]+/g, " ").replace(/\s+/g, " ").trim();

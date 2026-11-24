@@ -6,7 +6,8 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { BUCKET, TABLE } from "@/lib/historyStore";
 import { getMemberAccount, markMemberAccountNeedsReconnect, updateMemberAccountToken, type MemberAccount, type MemberPlatform } from "@/lib/memberIntegrations";
-import { PLATFORM_POSTS_TABLE } from "@/lib/platformPosts";
+import { INSTA_BUCKET } from "@/lib/instagram/posting";
+import { blogPhotoPath, PLATFORM_POSTS_TABLE } from "@/lib/platformPosts";
 import { safeFetch, BlockedUrlError } from "./safeFetch";
 import { createPost as bloggerCreate, listBlogs } from "./publish/blogger";
 import type { FetchLike } from "./publish/http";
@@ -100,6 +101,7 @@ export async function publishToBlog(userId: string, req: BlogRequest): Promise<R
 
   let result: PublishResult;
   let account: string | null = null;
+  let photoPath: string | null = null; // 구글 블로그용으로 공개 저장소에 올린 사진(2026-11-24)
   try {
     const photo = await photoBytes(admin, userId, req.photoId);
     if (req.platform === "wordpress") {
@@ -120,10 +122,25 @@ export async function publishToBlog(userId: string, req: BlogRequest): Promise<R
         blogId = blogs[0].id;
         account = blogs[0].name;
       }
-      // 구글 블로그는 공개 https 이미지만 보이므로 1차는 글만(사진은 워드프레스만)
-      result = await bloggerCreate(token, blogId, { title: req.title, html: textToHtml(req.body), mode: req.mode, scheduledAt: req.scheduledAt });
+      // 구글 블로그는 사진 올리기 API가 없어 공개 주소 사진만 보인다 → 공개 저장소에 올려 본문 맨 위에 넣는다(2026-11-24 주인님 결정, 발행 글은 1년 보관).
+      // 초안은 기록을 남기지 않아 사진을 정리할 수 없으므로 글만 보낸다.
+      let photoUrl: string | null = null;
+      const path = photo && req.mode !== "draft" ? blogPhotoPath(userId, row.id, photo.mime) : null;
+      if (photo && path) {
+        const up = await admin.storage.from(INSTA_BUCKET).upload(path, photo.bytes, { contentType: photo.mime, upsert: false });
+        if (up.error) throw new PublishError("bad_request", "사진을 올리지 못해 보내지 않았습니다. 잠시 뒤 다시 시도해 주세요.");
+        photoPath = path;
+        await finish({ media_paths: [photoPath] }); // 먼저 기록해 둬야 실패·확인 필요여도 정리 대상이 된다
+        photoUrl = admin.storage.from(INSTA_BUCKET).getPublicUrl(path).data.publicUrl as string;
+      }
+      result = await bloggerCreate(token, blogId, { title: req.title, html: textToHtml(req.body, photoUrl), mode: req.mode, scheduledAt: req.scheduledAt });
     }
   } catch (e) {
+    // 확실한 실패면 올린 사진을 지운다(확인 필요는 글이 올라갔을 수 있어 남기고 30일 정리에 맡긴다)
+    if (photoPath && e instanceof PublishError && e.code !== "uncertain") {
+      await admin.storage.from(INSTA_BUCKET).remove([photoPath]).catch(() => undefined);
+      await finish({ media_paths: [] });
+    }
     const message = e instanceof PublishError ? e.message : `${BLOG_NAME[req.platform]}에 올라갔는지 확인하지 못했습니다. 블로그 관리 화면에서 먼저 확인해 주세요.`;
     await finish({ status: "failed", error_message: message.slice(0, 300) });
     return { status: e instanceof PublishError && e.code !== "uncertain" ? 400 : 502, body: { error: message } };

@@ -1,6 +1,6 @@
 "use client";
 
-// 워드프레스·구글 블로그 올리기(2026-11-23, SNS 담당 CC-SNS-01) — 「플랫폼별 글」의 블로그 제목·본문 + 지금 사진(워드프레스만).
+// 워드프레스·구글 블로그 올리기(2026-11-23, SNS 담당 CC-SNS-01) — 「플랫폼별 글」의 블로그 제목·본문 + 지금 사진(워드프레스 대표 이미지, 구글 블로그 본문 맨 위 — 2026-11-24).
 // 블로그 핵심 지침: 회원이 고른 방식(발행 전까지=초안 / 바로 발행 / 예약)으로만. 연결은 wp-blogger-auto에서 한 번(공용 연결 재사용).
 import { useState } from "react";
 import { ExternalLink, Send } from "lucide-react";
@@ -75,7 +75,7 @@ export function BlogPublishPanel({ title, body, photoId, personaId }: Props) {
         <Send className="h-3 w-3" /> {busy ? "보내는 중..." : `${BLOG_NAME[platform]}에 ${MODE_NAME[mode]}`}
       </button>
       <p className="text-[11px] text-if-muted break-keep">
-        연결은 <a href={CONNECT_URL} target="_blank" rel="noopener noreferrer" className="text-sky-300 underline">AI 워드프레스·구글블로그 자동화</a>에서 한 번 하면 됩니다. 워드프레스는 지금 사진을 대표 이미지로 함께 올리고, 구글 블로그는 글만 올립니다. 실패해도 자동으로 다시 보내지 않습니다.
+        연결은 <a href={CONNECT_URL} target="_blank" rel="noopener noreferrer" className="text-sky-300 underline">AI 워드프레스·구글블로그 자동화</a>에서 한 번 하면 됩니다. 지금 사진을 워드프레스는 대표 이미지로, 구글 블로그는 본문 맨 위에 함께 올립니다(구글 블로그 초안에는 사진이 들어가지 않습니다 — 발행·예약 때 함께, 발행한 글의 사진은 1년 보관). 실패해도 자동으로 다시 보내지 않습니다.
       </p>
       {note && (
         <p role={note.ok ? "status" : "alert"} className={`text-[11px] break-keep ${note.ok ? "text-emerald-400" : "text-red-400"}`}>

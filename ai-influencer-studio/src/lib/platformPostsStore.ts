@@ -5,7 +5,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { BUCKET } from "@/lib/historyStore";
 import { listLibrary } from "@/lib/library/store";
 import { loadRetentionExemptIdsStrict } from "@/lib/retentionExempt";
-import { buildPlatformPostRow, PLATFORM_POSTS_TABLE, shouldCleanup, type PlatformPostInput } from "./platformPosts";
+import { INSTA_BUCKET } from "@/lib/instagram/posting";
+import { buildPlatformPostRow, PLATFORM_POSTS_TABLE, postRowExpired, shouldCleanup, type PlatformPostInput, type PostRetentionRow } from "./platformPosts";
 
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -44,8 +45,17 @@ export async function listPlatformPosts(userId: string) {
     exempt = "unknown";
   }
   if (shouldCleanup(exempt)) {
-    await admin.from(PLATFORM_POSTS_TABLE).delete().eq("user_id", userId).lt("created_at", new Date(Date.now() - RETENTION_MS).toISOString())
-      .not("status", "in", "(scheduled,publishing)"); // 아직 올라가지 않은 예약은 지우지 않는다
+    // 30일 지난 줄 중 지울 때가 된 것만(구글 블로그 사진 글은 발행+1년, 2026-11-24). 아직 올라가지 않은 예약·게시 중은 지우지 않는다
+    const { data: old } = await admin.from(PLATFORM_POSTS_TABLE).select("id, platform, status, media_paths, created_at, published_at, scheduled_at")
+      .eq("user_id", userId).lt("created_at", new Date(Date.now() - RETENTION_MS).toISOString()).limit(200);
+    const expired = ((old ?? []) as (PostRetentionRow & { id: string })[]).filter((r) => postRowExpired(r));
+    let gone = expired;
+    const media = expired.flatMap((r) => r.media_paths ?? []).filter((p) => p.startsWith(`${userId}/`));
+    if (media.length) {
+      const removed = await admin.storage.from(INSTA_BUCKET).remove(media);
+      if (removed.error) gone = expired.filter((r) => !(r.media_paths ?? []).length); // 사진을 못 지웠으면 그 줄은 남겨 다음에 다시
+    }
+    if (gone.length) await admin.from(PLATFORM_POSTS_TABLE).delete().eq("user_id", userId).in("id", gone.map((r) => r.id));
   }
   const { data, error } = await admin.from(PLATFORM_POSTS_TABLE).select(COLUMNS).eq("user_id", userId).order("created_at", { ascending: false }).limit(100);
   return error ? null : data ?? [];

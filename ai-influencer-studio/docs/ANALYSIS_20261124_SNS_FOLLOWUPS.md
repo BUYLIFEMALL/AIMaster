@@ -46,6 +46,14 @@
 - 수정: 서버 `CANCELABLE_PLATFORMS = ["threads", "reels"]`로 한정, 화면도 같은 목록일 때만 버튼. 블로그 예약 줄은 「취소는 블로그 관리 화면에서」. (블로그 쪽 예약 취소 API 연동은 다음 후보.)
 - 회원 피해 확인(2026-11-24 운영 읽기 조회, ref `esgxyikcnnvmlhygjkth`): `aif_platform_posts`의 워드프레스·구글 블로그 줄은 구글 블로그 실패 1건(11-23 담당 시험)뿐 — 예약·취소 줄 0건. **피해 회원 없음.**
 
+## 5-2. 구글 블로그 사진 함께 올리기 (Master task_21f578f5cace 1단계)
+
+- 주인님 결정(2026-11-24): 공개 저장소 + 발행 1년 보관 — 기준 프로그램 `wp-blogger-auto/src/lib/publishFlow.ts`의 `keepPublishedImages`·`imageExpiresAt`(발행일+1년)과 같은 규칙.
+- 흐름: 발행·예약이면 지금 사진을 `insta-post-images/{회원}/aif-blog/{기록 번호}.{확장자}`에 올림 → 기록 `media_paths`에 먼저 적음 → 공개 주소를 본문 맨 위 `<img>`로 → 구글 블로그 발행. 확실한 실패면 사진 삭제, 확인 필요면 남겨 30일 정리.
+- 정리(`listPlatformPosts`): 30일 지난 줄 중 `postRowExpired`가 참인 것만, 사진을 먼저 지우고 실패한 줄은 남김. INSTA 공용 정리는 `insta_posts` 기록 경로만 지우므로 `aif-blog/`는 건드리지 않음(확인).
+- 초안: 기록을 남기지 않는 구조라 사진을 정리할 방법이 없어 글만 보냄(화면 안내).
+- 한계: 저장 구독 연장 회원은 메인 중앙 정리(`member_storage_expired_files`)가 파일 날짜로 지울 수 있음 → 공용 `markPosted` 연결 필요(다음 후보).
+
 ## 6. 남은 일
 
 1. 다음 배포(빌드 승인)에 위 미배포 묶음을 함께 — 블로그 취소 오류가 회원 영향이 있어 먼저 내보내는 것을 권함.
