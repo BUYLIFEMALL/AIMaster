@@ -896,3 +896,4 @@ THREADS-SETTINGS-TITLE-SHORT / CC-SNS-01: 주인님 「이름이 너무 길다�
 THREADS-SETTINGS-TITLE-SHORT / CC-SNS-01 해제: 587d78613.
 FMS-ENGINE-NAME-REQ / CC-SNS-01: 주인님 「AIMaster-MyPC-Engine 정도면 될듯」「다음 프로그램 배포에 적용해」. free-music-studio/docs/IMPROVEMENTS.md에 음악 담당께 요청 절 추가만(코드 무수정).
 FMS-ENGINE-NAME-REQ / CC-SNS-01 추가: free-image-studio/docs/IMPROVEMENTS.md 이커머스 담당께 요청 절 추가만.
+FMS-ENGINE-NAME-REQ / CC-SNS-01 해제: f5c13b0f0.
