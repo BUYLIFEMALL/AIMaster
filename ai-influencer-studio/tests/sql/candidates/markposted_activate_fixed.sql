@@ -1,7 +1,8 @@
--- insta-post-images 게시 표식 활성화 — 관리자 승인 회차 전용 고정 SQL 후보 v2 (2026-11-24, CC-SNS-01, Master msg_e76c0970ecaf)
+-- insta-post-images 게시 표식 활성화 — 관리자 승인 회차 전용 고정 SQL 후보 v3 (2026-11-24, CC-SNS-01, Master msg_e76c0970ecaf·msg_967eaf00ab1c)
 -- ★ 후보. 앱·RPC로 부르지 않는다. 이 파일은 **틀**이다: 승인 회차가 아래 세 자리표시를 채운 사본을 만들고, 그 사본의 SHA를 승인 기록에 고정한 뒤 한 번 실행한다.
 --   __EXPECTED_COUNT__  : 승인된 근거 파일 개수(0 이상 정수)
---   __EXPECTED_DIGEST__ : 근거 파일 이름을 바이트 순서(C 정렬)로 정렬해 줄바꿈(\n)으로 이은 문자열의 SHA-256 16진수 소문자 64자
+--   __EXPECTED_DIGEST__ : 근거 파일 이름을 바이트 순서(C 정렬)로 정렬한 뒤, 각 이름을 「UTF-8 바이트 길이(10진수) + ':' + 이름」으로 적어
+--                         구분자 없이 이은 문자열의 SHA-256 16진수 소문자 64자(길이 접두어라 이름에 줄바꿈·':'이 있어도 모호하지 않음)
 --                         (0건이면 빈 문자열의 SHA-256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855)
 --   __APPROVED_ZERO__   : 0건을 승인했으면 true, 아니면 false — 「검증을 빠뜨린 빈 목록」과 「승인된 0건」을 구별한다
 -- 자리표시를 채우지 않은 틀을 그대로 실행하면 실행 오류(column "__expected_count__" does not exist)로 아무것도 바뀌지 않는다.
@@ -28,11 +29,17 @@ begin
   if to_regprocedure('public.member_record_posted(uuid, text, text[], text, text, timestamptz)') is null then
     raise exception 'AIF_GATE_NO_RECORD_FN';
   end if;
-  -- 3) 앱 역할이 등록 표에 어떤 쓰기 권한도 다시 갖고 있지 않아야 한다
+  -- 3) 앱 역할이 등록 표에 어떤 쓰기 권한도 다시 갖고 있지 않아야 한다(표 단위 + 열 단위 INSERT·UPDATE)
+  --    has_table_privilege는 열 단위 권한을 보지 않으므로 has_any_column_privilege로 따로 본다(PostgreSQL functions-info, privilege inquiry)
   foreach r in array array['anon', 'authenticated', 'service_role'] loop
     foreach p in array array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE'] loop
       if has_table_privilege(r, 'public.storage_posting_tracked_buckets', p) then
         raise exception 'AIF_GATE_APP_CAN_WRITE: % 역할이 % 권한을 갖고 있습니다', r, p;
+      end if;
+    end loop;
+    foreach p in array array['INSERT', 'UPDATE'] loop
+      if has_any_column_privilege(r, 'public.storage_posting_tracked_buckets', p) then
+        raise exception 'AIF_GATE_APP_CAN_WRITE: % 역할이 열 단위 % 권한을 갖고 있습니다', r, p;
       end if;
     end loop;
   end loop;
@@ -53,8 +60,13 @@ begin
   if to_regclass('pg_temp.mp_gate_evidence') is null then
     raise exception 'AIF_GATE_NO_EVIDENCE: 사전 확인 목록(pg_temp.mp_gate_evidence)이 없습니다';
   end if;
+  execute $q$select count(*) from pg_temp.mp_gate_evidence where object_name is null or object_name = ''$q$ into total;
+  if total <> 0 then
+    raise exception 'AIF_GATE_EVIDENCE_BLANK: 근거 목록에 빈 이름 % 줄', total;
+  end if;
   execute $q$select count(*), count(distinct object_name),
-      encode(sha256(convert_to(coalesce(string_agg(object_name, E'\n' order by object_name collate "C"), ''), 'UTF8')), 'hex')
+      encode(sha256(convert_to(coalesce(string_agg(
+        octet_length(convert_to(object_name, 'UTF8'))::text || ':' || object_name, '' order by object_name collate "C"), ''), 'UTF8')), 'hex')
     from pg_temp.mp_gate_evidence$q$ into total, distinct_n, digest;
   if total <> distinct_n then
     raise exception 'AIF_GATE_EVIDENCE_DUPLICATE: 근거 목록에 중복 % 줄', total - distinct_n;

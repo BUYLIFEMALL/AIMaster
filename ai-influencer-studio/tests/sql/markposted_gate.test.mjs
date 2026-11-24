@@ -24,8 +24,8 @@ const CANDIDATE = load("candidates", "markposted_gate_candidate.sql");
 const ACTIVATE = load("candidates", "markposted_activate_fixed.sql");
 const FIXED = {
   baseline: "6666CD44C8642EB2376E33979422C29C731C9EE2B2547EC00B4A33C6C66391A3",
-  candidate: "7FA0389DA59EBBA8B2CDD973F0B26556F95802EF38B745AA8DAA526F424B8E1B",
-  activate: "B42A21B08833E74F4F81204666C034CAFB700660AA41C47429F8F69CA740BA45",
+  candidate: "9455D5EBFF13E39E8BDF68F2E956820F1017D1DD7366AE4956266B659DCC0983",
+  activate: "45F41A4E4ECC297633019F65A1478CF51B2F2D4961FE4375E1ABA738E9E50D55",
 };
 for (const [k, f] of [["baseline", BASELINE], ["candidate", CANDIDATE], ["activate", ACTIVATE]]) {
   if (f.sha !== FIXED[k]) throw new Error(`${k} 파일이 고정 SHA와 다릅니다(${f.sha}) — 시험을 시작하지 않습니다.`);
@@ -125,6 +125,20 @@ test("권한: 앱 역할은 등록 표에 쓰지 못하고(읽기는 유지), �
     for (const p of ["INSERT", "UPDATE", "DELETE", "TRUNCATE"]) assert.equal(has(role, "public.storage_posting_tracked_buckets", p), "f", `${role} ${p}`);
   }
   assert.equal(has("service_role", "public.storage_posting_tracked_buckets", "SELECT"), "t");
+  // 열 단위 권한(has_table_privilege가 보지 않는 것): 후보 적용 전 운영 기본값에서 열 단위 INSERT·UPDATE가 남아 있었다면 후보가 지워야 한다
+  const col = (role, p) => q(`select has_any_column_privilege('${role}', 'public.storage_posting_tracked_buckets', '${p}');`);
+  for (const role of ["anon", "authenticated", "service_role"]) q(`grant insert (bucket_id, program_slug), update (program_slug) on public.storage_posting_tracked_buckets to ${role};`);
+  for (const role of ["anon", "authenticated", "service_role"]) {
+    for (const p of ["INSERT", "UPDATE"]) {
+      assert.equal(col(role, p), "t", `재현: ${role} 열 단위 ${p}`);
+      assert.equal(has(role, "public.storage_posting_tracked_buckets", p), "f", `재현: 표 단위 검사로는 ${role} ${p}가 안 보임`);
+    }
+  }
+  const colBypass = run(`begin; set local role service_role; insert into public.storage_posting_tracked_buckets (bucket_id, program_slug) values ('${T}', 'bypass'); select 'probe=' || count(*) from public.storage_posting_tracked_buckets where bucket_id = '${T}'; rollback;`);
+  assert.equal(colBypass.ok, true, colBypass.err);
+  assert.match(colBypass.out, /probe=1/, "재현: 열 단위 INSERT만으로 직접 등록 가능(롤백)");
+  q(CANDIDATE.text);
+  for (const role of ["anon", "authenticated", "service_role"]) for (const p of ["INSERT", "UPDATE"]) assert.equal(col(role, p), "f", `후보 재적용 뒤 ${role} 열 단위 ${p} 없음`);
   const direct = as("service_role", `insert into public.storage_posting_tracked_buckets (bucket_id, program_slug) values ('${T}', 'bypass')`);
   assert.equal(direct.ok, false);
   assert.match(errOf(direct), /permission denied/);
@@ -182,7 +196,11 @@ test("게이트 전 정리 목록: 미등록 대상 버킷은 포스팅 기간(3
 
 // ── 2. 활성화 고정 SQL(틀 v2: 승인 개수·식별값·0건 승인 대조) ──
 /** 승인 회차의 식별값: 이름을 바이트 순서로 정렬해 \n으로 이은 문자열의 SHA-256(16진수 소문자) */
-const digestOf = (names) => createHash("sha256").update([...names].sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b))).join("\n"), "utf8").digest("hex");
+const sortBytes = (names) => [...names].sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
+/** v3 식별값: 바이트 정렬 뒤 「UTF-8 바이트 길이 + ':' + 이름」을 구분자 없이 이은 문자열의 SHA-256(줄바꿈이 든 이름도 모호하지 않음) */
+const digestOf = (names) => createHash("sha256").update(sortBytes(names).map((n) => `${Buffer.byteLength(n, "utf8")}:${n}`).join(""), "utf8").digest("hex");
+/** 폐기한 v2 식별값(줄바꿈 결합) — 충돌 재현용 */
+const digestV2 = (names) => createHash("sha256").update(sortBytes(names).join("\n"), "utf8").digest("hex");
 const EMPTY_DIGEST = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 const APPROVED = [OBJ.e_marked20, OBJ.e_old40_postedNow];
 /** 틀의 자리표시를 채운 승인 회차 사본 */
@@ -190,7 +208,7 @@ const filled = ({ count = APPROVED.length, digest = digestOf(APPROVED), zero = f
   ACTIVATE.text.replace(":= __EXPECTED_COUNT__;", `:= ${count};`).replace("'__EXPECTED_DIGEST__'", `'${digest}'`).replace(":= __APPROVED_ZERO__;", `:= ${zero};`);
 const activate = ({ evidence = APPROVED, sql = filled(), role = null, end = "commit", probe = "" } = {}) => run(`begin; ${role ? `set local role ${role};` : ""}
   create temp table mp_gate_evidence (object_name text) on commit drop;
-  ${evidence === null ? "drop table mp_gate_evidence;" : evidence.length ? `insert into mp_gate_evidence values ${evidence.map((e) => `(${lit(e)})`).join(",")};` : ""}
+  ${evidence === null ? "drop table mp_gate_evidence;" : evidence.length ? `insert into mp_gate_evidence values ${evidence.map((e) => (e === null ? "(null)" : `(${lit(e)})`)).join(",")};` : ""}
   ${sql}
   ${probe}
   ${end};`);
@@ -243,6 +261,38 @@ test("앱 역할 쓰기 권한 재취득(INSERT·UPDATE·DELETE·TRUNCATE × ano
   for (const role of ["anon", "authenticated", "service_role"]) {
     for (const p of ["INSERT", "UPDATE", "DELETE", "TRUNCATE"]) assert.equal(q(`select has_table_privilege('${role}', 'public.storage_posting_tracked_buckets', '${p}');`), "f");
   }
+  assert.equal(tracked(), BEFORE);
+});
+
+test("열 단위 권한 재취득(INSERT·UPDATE × anon·authenticated·service_role 6가지) → 모두 중단", SKIP, () => {
+  for (const role of ["anon", "authenticated", "service_role"]) {
+    for (const p of ["INSERT", "UPDATE"]) {
+      q(`grant ${p} (program_slug) on public.storage_posting_tracked_buckets to ${role};`);
+      try {
+        assert.equal(q(`select has_table_privilege('${role}', 'public.storage_posting_tracked_buckets', '${p}');`), "f", "표 단위 검사로는 안 보이는 경우");
+        refused(activate(), new RegExp(`AIF_GATE_APP_CAN_WRITE: ${role} 역할이 열 단위 ${p}`), `${role} 열 ${p}`);
+      } finally {
+        q(`revoke ${p} (program_slug) on public.storage_posting_tracked_buckets from ${role};`);
+      }
+    }
+  }
+  for (const role of ["anon", "authenticated", "service_role"]) {
+    for (const p of ["INSERT", "UPDATE"]) assert.equal(q(`select has_any_column_privilege('${role}', 'public.storage_posting_tracked_buckets', '${p}');`), "f");
+  }
+  assert.equal(tracked(), BEFORE);
+});
+
+test("식별값 인코딩: 줄바꿈 결합이면 같아지는 두 목록이 길이 접두어로는 다르고, 바뀐 목록은 거절 · 빈/null 이름 거절", SKIP, () => {
+  const X = ["a\nb", "c"];
+  const Y = ["a", "b\nc"];
+  assert.equal(digestV2(X), digestV2(Y), "재현: v2(줄바꿈 결합)는 충돌");
+  assert.notEqual(digestOf(X), digestOf(Y), "v3(길이 접두어)는 구별");
+  refused(activate({ evidence: Y, sql: filled({ count: 2, digest: digestOf(X) }) }), /AIF_GATE_EVIDENCE_DIGEST/, "충돌 목록으로 바꿔치기");
+  const sqlDigest = (names) => last(q(`create temp table t_d (object_name text); ${names.length ? `insert into t_d values ${names.map((n) => `(${lit(n)})`).join(",")};` : ""}
+    select encode(sha256(convert_to(coalesce(string_agg(octet_length(convert_to(object_name, 'UTF8'))::text || ':' || object_name, '' order by object_name collate "C"), ''), 'UTF8')), 'hex') from t_d;`));
+  for (const names of [[], APPROVED, X, Y, ["한글/사진.jpg", "b:1", "a"]]) assert.equal(sqlDigest(names), digestOf(names), `SQL과 같은 식별값: ${JSON.stringify(names)}`);
+  refused(activate({ evidence: [OBJ.e_marked20, ""] }), /AIF_GATE_EVIDENCE_BLANK: .* 1/, "빈 이름");
+  refused(activate({ evidence: [OBJ.e_marked20, null] }), /AIF_GATE_EVIDENCE_BLANK: .* 1/, "null 이름");
   assert.equal(tracked(), BEFORE);
 });
 

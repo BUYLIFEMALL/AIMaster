@@ -50,3 +50,6 @@ revoke all on function public.member_mark_posted(uuid, text, text[], text, text)
 grant execute on function public.member_mark_posted(uuid, text, text[], text, text) to service_role;
 
 revoke insert, update, delete, truncate on public.storage_posting_tracked_buckets from anon, authenticated, service_role;
+-- 표 단위 회수는 열 단위 권한을 지우지 않는다(2026-11-24 Master msg_967eaf00ab1c) — 열 단위 INSERT·UPDATE도 회수
+revoke insert (bucket_id, program_slug, since), update (bucket_id, program_slug, since)
+  on public.storage_posting_tracked_buckets from anon, authenticated, service_role;
