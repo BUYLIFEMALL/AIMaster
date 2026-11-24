@@ -804,3 +804,7 @@ MOV-VIDEO-MODELS-SEEDANCE15-REMOVE CC-MOVIE-01: 주인님 채팅 지시(2026-11-
 MOV-VIDEO-OMNI-12-PREP CC-MOVIE-01: 마스터 플랜 자율 착수(Master 보고 msg_6d14da549091). 공용 기준 ai-video-studio/lib/video/videoModels.ts·videoProviders.ts + 사본 shorts-onestop-studio·shots·music-video-studio 같은 두 파일, 각 tests, IMPROVEMENTS 「담당께」. 이미지·인플루언서 사본은 담당께 요청. 유료 호출·빌드·배포 0.
 
 MOV-MV-NEXT-SECURITY CC-MOVIE-01: 로컬 사전 점검 중 발견(next build SecurityFatalError, next 16.4.2). music-video-studio/package.json·package-lock.json만 next 16.4.6(원스톱·Shots 9446ef0b2와 같게). 배포·push 0.
+
+
+
+MOV-SVS-RETENTION-30D CC-MOVIE-01: Master msg_c20bf798b908 무비용 백로그. shorts-viral-studio/supabase/migrations/0010_retention_30d.sql(새)·docs/IMPROVEMENT_BACKLOG.md·docs/IMPROVEMENTS.md. 운영 DB 적용·데이터 삭제는 주인님 승인 뒤. 빌드·배포 0.
