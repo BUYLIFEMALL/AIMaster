@@ -5,6 +5,10 @@
 - 남은 일: gpt-4o-mini 교체 결정(`music/docs/PLAN_20261124_GPT4O_RETIREMENT.md`), music v1.65 remixSync 대기.
 - 링크: https://music-player.buylife.xyz · https://lp-turntable.buylife.xyz · https://audio.buylife.xyz · https://ai-mastering-studio.buylife.xyz · https://free-music-studio.buylife.xyz · https://playlist-maker.buylife.xyz
 
+## 2026-11-24 ✅ [역할: video] Claude Code(윈도우) · 세션 claude-win-video (CC-MOVIE-01) — 쇼츠 떡상 분석(SVS) v2.02 배포
+- 한 일: v2.01 뒤 17건 묶어 배포(주인님 「SVS 배포해」 빌드 1회, Ready·DB v2.02, 시험 62·tsc·로컬 빌드 통과, 운영 독립 모드 변수 없음 확인).
+- 확인: 흉내 1365×768에서 로그아웃 713~739 화면 안(간격 35px, nav flex `0 0 auto`). 높은 화면에서도 같은 위치라 화면 높이와 무관 — 안쪽 높이 740px 이상이면 실제 창에서도 보임. ego·「Browser 4」(ego에 설치된 Claude 확장, Chrome 156)는 AI 조작 탭 화면 크기가 고정돼 실제 창 줄이기 측정은 불가(창 원복).
+- 남은 일: 없음(낮은 화면 항목 종료 제안). 근거 `.ai/results/MOV-SVS-SIDEBAR-LOW-HEIGHT-READONLY-CC-MOVIE-01.md`.
 ## 2026-11-24 ✅ [역할: sns] Claude Code(윈도우) · 세션 claude-win-20261118-sns — AI 인플루언서 v1.33
 - 배포: 구글 블로그 사진(주인님 결정 공개 저장소+발행 1년), 블로그로 보내기 A안(Master task_21f578f5cace, 받는 쪽은 블로그 담당 미배포), 유튜브 예약 공개, 블로그 예약 취소 오류 수정(v1.30부터, 운영 조회로 피해 0), W01y, 움직임 예시. 빌드 1회 Ready·DB v1.33.
 - 실제 시험: Kling 「살짝 미소」 1회($0.42, 예시 효과 있음), 유튜브 예약 공개 1회(JTTZWA5IPmk, 12:52 공개 예정).
