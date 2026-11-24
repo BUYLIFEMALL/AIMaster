@@ -97,23 +97,35 @@
     ```
   - 고유 식: `aww.json_extract(data, '$.domain')`(문자 값, 없는 경로는 NULL → 고유 대상 아님). 조건: `tbl = 'space'`(같은 표의 다른 종류 행은 대상 밖).
   - 조회 일치: 서버 조회(`workspace.ts` 226·236·540)의 `json_extract(data, '$.domain') = ?`는 같은 함수·같은 상수로 해석되므로 플래너가 이 부분 색인을 쓸 수 있다(조건 `tbl = 'space'`도 조회에 있음). 함수 이름을 바꾸거나 `lower()`를 씌우면 일치가 깨지므로 둘을 함께 바꾼다.
-  - 색인 소유: 관리 계정으로 만들면 소유자가 달라진다 → 만든 뒤 `ALTER INDEX aww.idx_records_space_domain OWNER TO aww_app;`(표 소유자와 맞춤, 이후 앱의 `DROP`/부팅 DDL 판단과 일치).
+  - 색인 소유(A3 정정, Master `msg_3db0f29c171c`): PostgreSQL 17의 `ALTER INDEX`는 `OWNER TO`를 지원하지 않고, 색인은 만들 때 **표의 소유자(`relowner`)를 그대로 물려받는다**(관리 계정이 만들어도 표 `aww.records`의 소유자). 그래서 소유권 변경 지시는 두지 않고, 아래 확인 SQL에서 **표와 색인의 `relowner`가 같은지**만 확인한다(다르면 예상 밖 상태 → 판정 단계로).
 - **주의**: 기존 중복이 남아 있으면 부팅 DDL이 실패해 서버 전체가 멈춘다 → 반드시 2단계 점검 결과 0건 확인 뒤, 또는 부팅 DDL 대신 운영에서 `CREATE UNIQUE INDEX CONCURRENTLY`를 먼저 수동 적용하고 부팅 DDL은 `IF NOT EXISTS`로 따라가게. 부팅 DDL의 일반 `CREATE INDEX`는 만드는 동안 `records` 쓰기를 막으므로(큰 표) 운영 첫 생성은 `CONCURRENTLY`가 원칙.
 - **INVALID 잔여(검수 반영 ③)**
   - 정의: `CREATE UNIQUE INDEX CONCURRENTLY`가 도중에 실패(그사이 새 중복 발생·취소·교착·연결 끊김)하면 색인이 지워지지 않고 `pg_index.indisvalid = false`로 남는다. 조회에는 쓰이지 않지만 이후 쓰기 때 계속 갱신 비용이 들고, 고유 색인은 남은 상태에서도 새 쓰기에 고유 검사를 걸 수 있다(어느 쪽이든 「제약이 있다」고 믿으면 안 되는 상태).
   - 함정: 부팅 DDL의 `CREATE UNIQUE INDEX IF NOT EXISTS`는 **이름만 보고** 건너뛰므로, INVALID 색인이 남아 있으면 부팅은 성공하고 보장은 없는 상태가 된다.
   - 유효·준비 확인(읽기, 스키마 지정 — 다른 스키마의 같은 이름 색인을 잘못 보지 않게):
     ```sql
-    select n.nspname, c.relname, t.relname as table_name, i.indisunique, i.indisvalid, i.indisready,
+    select n.nspname, c.relname, i.indisunique, i.indisvalid, i.indisready,
+           c.relowner = t.relowner as owner_same,
            pg_get_indexdef(i.indexrelid) as def
     from pg_index i
     join pg_class c on c.oid = i.indexrelid
     join pg_namespace n on n.oid = c.relnamespace
     join pg_class t on t.oid = i.indrelid
-    where n.nspname = 'aww' and c.relname = 'idx_records_space_domain';
+    where i.indrelid = 'aww.records'::regclass          -- 대상 표 OID 고정(A3)
+      and n.nspname = 'aww' and c.relname = 'idx_records_space_domain';
     ```
-    적용 완료 = 행 1개, `table_name = 'records'`, `indisunique`·`indisvalid`·`indisready` 모두 `true`, `def`에 `json_extract(data, '$.domain'::text)`와 `WHERE (tbl = 'space'::text)`가 함께 보임(이름만 같고 식·조건이 다른 색인을 걸러냄).
-  - 복구 기준(스키마 지정): (1) 위 확인에서 행이 있고 `indisvalid = false`이거나 `def`가 다르면 `DROP INDEX CONCURRENTLY IF EXISTS aww.idx_records_space_domain` (2) 2단계 중복 점검을 다시 돌려 0건 확인(실패 원인이 새 중복이면 그 공간도 정리) (3) 위 스키마 지정 `CREATE UNIQUE INDEX CONCURRENTLY` 재시도 (4) 다시 유효·준비 확인 통과 (5) 소유자 맞춤 (6) 그 뒤에만 부팅 DDL 줄을 코드에 넣어 배포. 부팅 시 같은 유효성 확인을 읽기로 한 번 돌려 `false`면 오류 기록(서버는 계속 동작 — 1단계 잠금이 여전히 중복을 막음)하는 안을 함께 둔다.
+    적용 완료 = 행 1개, `indisunique`·`indisvalid`·`indisready`·`owner_same` 모두 `true`, `def`에 `json_extract(data, '$.domain'::text)`와 `WHERE (tbl = 'space'::text)`가 함께 보임. 같은 이름이 다른 표에 붙어 있으면 `indrelid` 조건 때문에 0행으로 나오므로, 0행이면 이름만으로 한 번 더 조회해(`c.relname`만 조건) 다른 표의 같은 이름 색인인지 구분한다.
+  - **판정 단계(A3: 정의 불일치를 곧바로 지우지 않음)** — 확인 결과를 아래로 분류한 뒤에만 복구로 넘긴다.
+
+    | 분류 | 조건 | 처리 |
+    |---|---|---|
+    | 완료 | 위 적용 완료 조건 모두 참 | 없음 |
+    | 우리 색인·미완료 | `def`가 예상과 같고 `indisvalid = false` 또는 `indisready = false` | 복구 기준으로 |
+    | 예상 밖 정의 | 같은 이름·같은 표인데 `def`(식·조건·고유 여부)가 다름 | **지우지 않고 멈춤** — 누가·언제 만들었는지 확인(감사·배포 기록), Master·주인님 판단 뒤 이름을 바꿔 보존하거나 지움 |
+    | 예상 밖 소유 | `owner_same = false` | 지우지 않고 멈춤(표·색인 소유 상태 조사) |
+    | 다른 표 같은 이름 | `indrelid` 조건 0행, 이름만 조회 1행 | 그 색인은 건드리지 않음, 우리 색인 이름을 바꿔 진행할지 판단 |
+
+  - 복구 기준(「우리 색인·미완료」 분류일 때만, 스키마 지정): (1) `DROP INDEX CONCURRENTLY IF EXISTS aww.idx_records_space_domain` (2) 2단계 중복 점검을 다시 돌려 0건 확인(실패 원인이 새 중복이면 그 공간도 정리) (3) 위 스키마 지정 `CREATE UNIQUE INDEX CONCURRENTLY` 재시도 (4) 다시 확인해 「완료」 분류 (5) 그 뒤에만 부팅 DDL 줄을 코드에 넣어 배포. 부팅 시 같은 유효성 확인을 읽기로 한 번 돌려 `false`면 오류 기록(서버는 계속 동작 — 1단계 잠금이 여전히 중복을 막음)하는 안을 함께 둔다.
   - `CONCURRENTLY`는 거래 블록 안에서 실행할 수 없으므로(PG 규칙) 운영 적용은 서버 코드가 아니라 별도 관리 실행으로 한다.
 - 위반 처리: `setSpaceDomain`·`createWorkspace`에서 PG `23505`(이 색인 이름)를 잡아 각각 「이미 사용 중인 도메인」·재시도로 변환(1단계 잠금이 있으면 정상 경로에선 거의 안 남).
 - 조회 이득: `getSiteHome`·`checkSpaceDomain`의 `json_extract` 비교가 이 색인을 써서 전체 스캔이 사라짐(식이 같아야 함 — 현재 식과 동일).
@@ -137,5 +149,6 @@
 
 ## 9. 보완 이력
 
+- 2026-11-25 A3 정정(Master `msg_3db0f29c171c`): PG17 `ALTER INDEX`에 `OWNER TO` 없음·색인은 표 `relowner`를 복사 → 소유권 변경 지시 삭제, 표·색인 `relowner` 동일 확인으로 교체. 확인 SQL을 `indrelid = 'aww.records'::regclass`로 고정. 정의 불일치는 곧바로 DROP하지 않고 판정 표(완료/우리 색인·미완료/예상 밖 정의/예상 밖 소유/다른 표 같은 이름)를 거쳐 「우리 색인·미완료」만 복구로.
 - 2026-11-25 A2 Mac 독립 결과 반영(Master `msg_38fdd32b2546`·Mac `msg_5e5467f802e2`): 스키마 `aww`·대상 표 `aww.records`·고유 식·조건 명시, 관리 계정 수동 실행은 스키마 지정·소유자 맞춤, 유효·준비 확인 SQL을 스키마·식·조건까지 대조, 스키마 지정 복구 6단계, 고정 ID 외 `templates` 단독 선점 읽기 점검.
 - 2026-11-25 Mac 독립 검수 3건 반영(Master `msg_80c475d0ef65`): ① 후보 재시도는 비대기 `try` 잠금·기다리는 잠금은 거래당 하나·교차 순서 검증안 ② `templates` 예약·시드 동시 실행·옛 주소가 남은 보유자에게 연결되는 한계 ③ `CONCURRENTLY` 실패 뒤 INVALID 잔여 정의·`IF NOT EXISTS` 함정·유효성 확인 SQL·복구 순서.
