@@ -272,16 +272,22 @@ export const handlers: Record<string, Handler> = {
     requireAdmin(space, uid);
     const r = String(role);
     if (!['owner', 'membership_admin', 'editor', 'restricted_member'].includes(r)) throw new ApiError('Unknown role');
-    // Restricted members (only what's shared with them) are an Enterprise feature
-    if (r === 'restricted_member' && space.plan_type !== 'enterprise') throw new ApiError('Upgrade your plan to add restricted members', 403);
-    // membership admins can't create or demote owners
-    if (roleOf(space, uid) !== 'owner' && (r === 'owner' || roleOf(space, String(userId)) === 'owner')) throw new ApiError('Only workspace owners can change owner roles.', 403);
-    const os = owners(space);
-    if (os.length === 1 && os[0] === userId && r !== 'owner') throw new ApiError('A workspace needs at least one owner.');
-    const permissions = (space.permissions ?? []).map((p) => (p.type === 'user_permission' && p.user_id === userId ? { ...p, role: r as any } : p));
-    const oldRole = roleOf(space, String(userId));
+    // WS-SPACE-PERMISSIONS-LOCK: 권한·소유자 규칙은 잠근 최신 space로 다시 판정하고 그 권한 목록에서만 바꾼다 — 옛 목록 통째 저장으로
+    // 동시에 바뀐 다른 회원 권한을 덮거나, 그사이 내려진 관리자의 변경이 저장되거나, 소유자 0명이 되는 것을 막는다. 감사 기록은 거래 뒤.
+    let oldRole: ReturnType<typeof roleOf> | undefined;
+    const recordMap = updateSpace(uid, space.id, (s) => {
+      requireAdmin(s, uid);
+      // Restricted members (only what's shared with them) are an Enterprise feature
+      if (r === 'restricted_member' && s.plan_type !== 'enterprise') throw new ApiError('Upgrade your plan to add restricted members', 403);
+      // membership admins can't create or demote owners
+      if (roleOf(s, uid) !== 'owner' && (r === 'owner' || roleOf(s, String(userId)) === 'owner')) throw new ApiError('Only workspace owners can change owner roles.', 403);
+      const os = owners(s);
+      if (os.length === 1 && os[0] === userId && r !== 'owner') throw new ApiError('A workspace needs at least one owner.');
+      oldRole = roleOf(s, String(userId));
+      return { permissions: (s.permissions ?? []).map((p) => (p.type === 'user_permission' && p.user_id === userId ? { ...p, role: r as any } : p)) };
+    });
     if (oldRole !== r) audit('member_role_updated', { spaceId: space.id, actorId: uid, targetId: String(userId), ip: ctx.ip, data: { oldRole, newRole: r } });
-    return { recordMap: commit(uid, [{ table: 'space', record: { ...space, permissions } }]) };
+    return { recordMap };
   },
   removeMember(ctx, { spaceId, userId }) {
     const uid = requireUser(ctx);
@@ -602,69 +608,86 @@ export const handlers: Record<string, Handler> = {
   createGroup(ctx, { spaceId, name, memberIds }) {
     const uid = requireUser(ctx);
     const space = spaceOrThrow(spaceId);
-    if (!isSpaceMember(space, uid)) throw new ApiError('Not a member', 403);
-    if ((space.settings as any)?.restrict_group_creation && !isSpaceAdmin(space, uid)) throw new ApiError('Only workspace owners or membership admins can add a permission group.', 403);
     const n = String(name ?? '').trim().slice(0, 100);
     if (!n) throw new ApiError('Give the group a name.');
-    const members = new Set((space.permissions ?? []).filter((p) => p.user_id && p.role !== 'none').map((p) => p.user_id!));
-    const list = ((space.settings as any)?.groups ?? []) as any[];
-    const group = { id: newId(), name: n, member_ids: (Array.isArray(memberIds) ? memberIds : []).map(String).filter((id) => members.has(id)), owner_ids: [uid], created_time: Date.now(), created_by_id: uid };
-    const settings = { ...(space.settings ?? {}), groups: [...list, group] };
+    // WS-SPACE-PERMISSIONS-LOCK: 잠근 최신 space로 자격 판정·그룹 목록에 덧붙임(동시에 만든 다른 그룹·설정 보존), 감사 기록은 거래 뒤
+    let group!: { id: string; name: string; member_ids: string[]; owner_ids: string[]; created_time: number; created_by_id: string };
+    const recordMap = updateSpace(uid, space.id, (s) => {
+      if (!isSpaceMember(s, uid)) throw new ApiError('Not a member', 403);
+      if ((s.settings as any)?.restrict_group_creation && !isSpaceAdmin(s, uid)) throw new ApiError('Only workspace owners or membership admins can add a permission group.', 403);
+      const members = new Set((s.permissions ?? []).filter((p) => p.user_id && p.role !== 'none').map((p) => p.user_id!));
+      const list = ((s.settings as any)?.groups ?? []) as any[];
+      group = { id: newId(), name: n, member_ids: (Array.isArray(memberIds) ? memberIds : []).map(String).filter((id) => members.has(id)), owner_ids: [uid], created_time: Date.now(), created_by_id: uid };
+      return { settings: { ...(s.settings ?? {}), groups: [...list, group] } };
+    });
     audit('workspace.group.created', { spaceId: space.id, actorId: uid, targetId: group.id, ip: ctx.ip, data: { groupName: n } });
-    return { group, recordMap: commit(uid, [{ table: 'space', record: { ...space, settings } }]) };
+    return { group, recordMap };
   },
   /** Rename / members / owners. Workspace admins and the group's owners (Make group owner). */
   updateGroup(ctx, { spaceId, groupId, name, memberIds, ownerIds }) {
     const uid = requireUser(ctx);
     const space = spaceOrThrow(spaceId);
-    const list = ((space.settings as any)?.groups ?? []) as { id: string; name: string; member_ids: string[]; owner_ids?: string[]; created_by_id?: string }[];
-    const g = list.find((x) => x.id === groupId);
-    if (!g) throw new ApiError('Group not found', 404);
-    const groupOwner = (g.owner_ids ?? (g.created_by_id ? [g.created_by_id] : [])).includes(uid);
-    if (!isSpaceAdmin(space, uid) && !groupOwner) throw new ApiError('Only group owners and workspace admins can manage this group.', 403);
-    const members = new Set((space.permissions ?? []).filter((p) => p.user_id && p.role !== 'none').map((p) => p.user_id!));
-    const next = { ...g };
-    if (name !== undefined) {
-      const n = String(name).trim().slice(0, 100);
-      if (!n) throw new ApiError('Give the group a name.');
-      next.name = n;
-    }
-    if (Array.isArray(memberIds)) next.member_ids = [...new Set(memberIds.map(String))].filter((id) => members.has(id));
-    if (Array.isArray(ownerIds)) next.owner_ids = [...new Set(ownerIds.map(String))].filter((id) => members.has(id) && next.member_ids.includes(id) || id === uid);
-    const settings = { ...(space.settings ?? {}), groups: list.map((x) => (x.id === g.id ? next : x)) };
-    return { group: next, recordMap: commit(uid, [{ table: 'space', record: { ...space, settings } }]) };
+    type Group = { id: string; name: string; member_ids: string[]; owner_ids?: string[]; created_by_id?: string };
+    // WS-SPACE-PERMISSIONS-LOCK: 잠근 최신 space의 그룹·권한으로 판정·계산(동시에 바뀐 다른 그룹·멤버를 덮지 않음)
+    let next!: Group;
+    const recordMap = updateSpace(uid, space.id, (s) => {
+      const list = ((s.settings as any)?.groups ?? []) as Group[];
+      const g = list.find((x) => x.id === groupId);
+      if (!g) throw new ApiError('Group not found', 404);
+      const groupOwner = (g.owner_ids ?? (g.created_by_id ? [g.created_by_id] : [])).includes(uid);
+      if (!isSpaceAdmin(s, uid) && !groupOwner) throw new ApiError('Only group owners and workspace admins can manage this group.', 403);
+      const members = new Set((s.permissions ?? []).filter((p) => p.user_id && p.role !== 'none').map((p) => p.user_id!));
+      next = { ...g };
+      if (name !== undefined) {
+        const n = String(name).trim().slice(0, 100);
+        if (!n) throw new ApiError('Give the group a name.');
+        next.name = n;
+      }
+      if (Array.isArray(memberIds)) next.member_ids = [...new Set(memberIds.map(String))].filter((id) => members.has(id));
+      if (Array.isArray(ownerIds)) next.owner_ids = [...new Set(ownerIds.map(String))].filter((id) => members.has(id) && next.member_ids.includes(id) || id === uid);
+      return { settings: { ...(s.settings ?? {}), groups: list.map((x) => (x.id === g.id ? next : x)) } };
+    });
+    return { group: next, recordMap };
   },
   deleteGroup(ctx, { spaceId, groupId }) {
     const uid = requireUser(ctx);
     const space = spaceOrThrow(spaceId);
-    const list = ((space.settings as any)?.groups ?? []) as { id: string; owner_ids?: string[]; created_by_id?: string }[];
-    const g = list.find((x) => x.id === groupId);
-    if (!g) throw new ApiError('Group not found', 404);
-    if (!isSpaceAdmin(space, uid) && !(g.owner_ids ?? (g.created_by_id ? [g.created_by_id] : [])).includes(uid)) throw new ApiError('Only group owners and workspace admins can delete this group.', 403);
-    const settings = { ...(space.settings ?? {}), groups: list.filter((x) => x.id !== groupId) };
-    return { recordMap: commit(uid, [{ table: 'space', record: { ...space, settings } }]) };
+    // WS-SPACE-PERMISSIONS-LOCK: 잠근 최신 그룹 목록에서 이 그룹만 뺀다(동시에 만든·고친 다른 그룹 보존)
+    const recordMap = updateSpace(uid, space.id, (s) => {
+      const list = ((s.settings as any)?.groups ?? []) as { id: string; owner_ids?: string[]; created_by_id?: string }[];
+      const g = list.find((x) => x.id === groupId);
+      if (!g) throw new ApiError('Group not found', 404);
+      if (!isSpaceAdmin(s, uid) && !(g.owner_ids ?? (g.created_by_id ? [g.created_by_id] : [])).includes(uid)) throw new ApiError('Only group owners and workspace admins can delete this group.', 403);
+      return { settings: { ...(s.settings ?? {}), groups: list.filter((x) => x.id !== groupId) } };
+    });
+    return { recordMap };
   },
 
   // ---------------- temporary members (Add members › Temporary member, Edit expiration date) ----------------
   setMemberExpiration(ctx, { spaceId, userId, expiry }) {
     const uid = requireUser(ctx);
     const space = spaceOrThrow(spaceId);
-    if (roleOf(space, uid) !== 'owner') throw new ApiError('Only workspace owners can manage temporary members.', 403);
     const target = String(userId ?? '');
-    if (roleOf(space, target) === 'owner') throw new ApiError('Workspace owners can’t be temporary members.');
     const ms = expiry === null ? null : Number(expiry);
     if (ms !== null && (!Number.isFinite(ms) || ms <= Date.now() || ms > Date.now() + 366 * 86_400_000)) throw new ApiError('Choose an expiration date within the next year.');
-    let found = false;
-    const permissions = (space.permissions ?? []).map((p) => {
-      if (p.type !== 'user_permission' || p.user_id !== target || p.role === 'none') return p;
-      found = true;
-      const { expires_at: _old, ...rest } = p as any;
-      return ms === null ? rest : { ...rest, expires_at: ms };
+    // WS-SPACE-PERMISSIONS-LOCK: 소유자 확인·대상 역할·기한은 잠근 최신 권한으로 판정하고 그 목록에서만 바꾼다, 감사 기록은 거래 뒤
+    let oldDate: number | null = null;
+    const recordMap = updateSpace(uid, space.id, (s) => {
+      if (roleOf(s, uid) !== 'owner') throw new ApiError('Only workspace owners can manage temporary members.', 403);
+      if (roleOf(s, target) === 'owner') throw new ApiError('Workspace owners can’t be temporary members.');
+      let found = false;
+      const permissions = (s.permissions ?? []).map((p) => {
+        if (p.type !== 'user_permission' || p.user_id !== target || p.role === 'none') return p;
+        found = true;
+        const { expires_at: _old, ...rest } = p as any;
+        return ms === null ? rest : { ...rest, expires_at: ms };
+      });
+      if (!found) throw new ApiError('Not a member', 404);
+      oldDate = ((s.permissions ?? []).find((p) => p.user_id === target) as any)?.expires_at ?? null;
+      return { permissions };
     });
-    if (!found) throw new ApiError('Not a member', 404);
-    const old = (space.permissions ?? []).find((p) => p.user_id === target) as any;
-    audit('workspace.member.expiry.updated', { spaceId: space.id, actorId: uid, targetId: target, ip: ctx.ip, data: { oldDate: old?.expires_at ?? null, newDate: ms } });
-    return { recordMap: commit(uid, [{ table: 'space', record: { ...space, permissions } }]) };
+    audit('workspace.member.expiry.updated', { spaceId: space.id, actorId: uid, targetId: target, ip: ctx.ip, data: { oldDate, newDate: ms } });
+    return { recordMap };
   },
 
   // ---------------- People › Recently left (Enterprise): transfer a former member's private pages ----------------

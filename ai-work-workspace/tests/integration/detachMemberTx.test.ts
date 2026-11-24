@@ -578,3 +578,86 @@ describe('C7 게스트 회원 요청 — 잠근 최신 space로 자격 재판정
     expect(Number(notes())).toBe(before);
   });
 });
+
+describe('C8 권한·권한 그룹·임시 회원 기한 — 잠근 최신 space로 판정·계산 (WS-SPACE-PERMISSIONS-LOCK)', () => {
+  const groupsAppendSql = (spaceId: string, json: string) =>
+    `UPDATE records SET version = version + 1, data = jsonb_set(jsonb_set(data::jsonb, '{settings,groups}', COALESCE(data::jsonb#>'{settings,groups}', '[]'::jsonb) || '${sq(json)}'::jsonb, true), '{version}', to_jsonb(version + 1))::text WHERE tbl = 'space' AND id = '${spaceId}';`;
+  const groupIds = (spaceId: string) => ((dataOf('space', spaceId).settings?.groups ?? []) as { id: string; name: string }[]).map((g) => g.id);
+  const roleIn = (spaceId: string, userId: string) => (dataOf('space', spaceId).permissions ?? []).find((p: any) => p.user_id === userId)?.role;
+  const otherGroup = (id: string, by: string) => JSON.stringify([{ id, name: `다른 그룹 ${id}`, member_ids: [], owner_ids: [by], created_time: 1, created_by_id: by }]);
+  const permJson = (userId: string) => JSON.stringify([{ type: 'user_permission', role: 'editor', user_id: userId, added_timestamp: 1 }]);
+  /** 다른 연결이 space를 쥔 채 sql을 실행·커밋하는 동안 fn을 부르고, 대기(Lock)를 확인한 뒤 fn의 오류를 돌려준다 */
+  async function whileHeld(spaceId: string, sql: string, fn: () => unknown) {
+    const h = holdRows([{ tbl: 'space', id: spaceId }], sql);
+    let err: unknown;
+    try {
+      await h.ready();
+      try {
+        fn();
+      } catch (e) {
+        err = e;
+      }
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    return err;
+  }
+
+  it('D25 두 소유자가 동시에 서로를 내림 → 먼저 내려진 쪽의 변경은 잠근 뒤 403, 되살아나지 않음', async () => {
+    const { owner, space } = fixture('d25');
+    const o2 = joinNew(space.id, '둘째소유-d25', 'owner');
+    const demoted = JSON.stringify((dataOf('space', space.id).permissions ?? []).map((p: any) => (p.user_id === o2.id ? { ...p, role: 'editor' } : p)));
+    const err = await whileHeld(space.id, setSql('space', space.id, 'permissions', demoted), () => call('setMemberRole', o2.id, { spaceId: space.id, userId: owner.id, role: 'editor' }));
+    expect((err as { status?: number })?.status).toBe(403);
+    expect(roleIn(space.id, owner.id)).toBe('owner');
+    expect(roleIn(space.id, o2.id)).toBe('editor');
+  });
+
+  it('D26 역할 변경 중 다른 연결이 새 회원 권한을 넣음 → 둘 다 남음', async () => {
+    const { owner, editor, space } = fixture('d26');
+    const third = mk(++seq, '셋째-d26');
+    member(third);
+    const err = await whileHeld(space.id, appendSql('space', space.id, 'permissions', permJson(third.id)), () => call('setMemberRole', owner.id, { spaceId: space.id, userId: editor.id, role: 'membership_admin' }));
+    expect(err).toBeUndefined();
+    expect(roleIn(space.id, editor.id)).toBe('membership_admin');
+    expect(roleIn(space.id, third.id)).toBe('editor');
+  });
+
+  it('D27 그룹 만들기 중 다른 그룹이 들어옴 → 둘 다 남음', async () => {
+    const { owner, space } = fixture('d27');
+    let made: { group: { id: string } } | undefined;
+    const err = await whileHeld(space.id, groupsAppendSql(space.id, otherGroup('g-d27-other', owner.id)), () => { made = call('createGroup', owner.id, { spaceId: space.id, name: '새 그룹' }); });
+    expect(err).toBeUndefined();
+    expect(groupIds(space.id)).toEqual(expect.arrayContaining(['g-d27-other', made!.group.id]));
+  });
+
+  it('D28 그룹 이름 바꾸기 중 다른 그룹이 들어옴 → 다른 그룹 보존·이름 바뀜', async () => {
+    const { owner, space } = fixture('d28');
+    const { group } = call('createGroup', owner.id, { spaceId: space.id, name: '처음 이름' });
+    const err = await whileHeld(space.id, groupsAppendSql(space.id, otherGroup('g-d28-other', owner.id)), () => call('updateGroup', owner.id, { spaceId: space.id, groupId: group.id, name: '바뀐 이름' }));
+    expect(err).toBeUndefined();
+    expect(groupIds(space.id)).toEqual(expect.arrayContaining(['g-d28-other', group.id]));
+    expect((dataOf('space', space.id).settings.groups as any[]).find((g) => g.id === group.id).name).toBe('바뀐 이름');
+  });
+
+  it('D29 그룹 지우기 중 다른 그룹이 들어옴 → 지운 그룹만 빠짐', async () => {
+    const { owner, space } = fixture('d29');
+    const { group } = call('createGroup', owner.id, { spaceId: space.id, name: '지울 그룹' });
+    const err = await whileHeld(space.id, groupsAppendSql(space.id, otherGroup('g-d29-other', owner.id)), () => call('deleteGroup', owner.id, { spaceId: space.id, groupId: group.id }));
+    expect(err).toBeUndefined();
+    expect(groupIds(space.id)).toContain('g-d29-other');
+    expect(groupIds(space.id)).not.toContain(group.id);
+  });
+
+  it('D30 임시 회원 기한 지정 중 다른 연결이 새 회원 권한을 넣음 → 둘 다 남음', async () => {
+    const { owner, editor, space } = fixture('d30');
+    const third = mk(++seq, '셋째-d30');
+    member(third);
+    const until = Date.now() + 7 * 86_400_000;
+    const err = await whileHeld(space.id, appendSql('space', space.id, 'permissions', permJson(third.id)), () => call('setMemberExpiration', owner.id, { spaceId: space.id, userId: editor.id, expiry: until }));
+    expect(err).toBeUndefined();
+    expect((dataOf('space', space.id).permissions as any[]).find((p) => p.user_id === editor.id).expires_at).toBe(until);
+    expect(roleIn(space.id, third.id)).toBe('editor');
+  });
+});
