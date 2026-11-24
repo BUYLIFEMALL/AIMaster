@@ -114,16 +114,40 @@
     where i.indrelid = 'aww.records'::regclass          -- 대상 표 OID 고정(A3)
       and n.nspname = 'aww' and c.relname = 'idx_records_space_domain';
     ```
-    적용 완료 = 행 1개, `indisunique`·`indisvalid`·`indisready`·`owner_same` 모두 `true`, `def`에 `json_extract(data, '$.domain'::text)`와 `WHERE (tbl = 'space'::text)`가 함께 보임. 같은 이름이 다른 표에 붙어 있으면 `indrelid` 조건 때문에 0행으로 나오므로, 0행이면 이름만으로 한 번 더 조회해(`c.relname`만 조건) 다른 표의 같은 이름 색인인지 구분한다.
-  - **판정 단계(A3: 정의 불일치를 곧바로 지우지 않음)** — 확인 결과를 아래로 분류한 뒤에만 복구로 넘긴다.
+    적용 완료 = 아래 「정확 일치」 조건이 모두 참.
+  - **이름 점유 확인(A4, Mac `msg_e48ecd005b52`)** — 색인 이름은 스키마 안에서 표·시퀀스·뷰와 **같은 이름 공간**을 쓴다. `aww` 안에 같은 이름의 **다른 종류 relation**이 있으면 `CREATE … IF NOT EXISTS`는 알림만 내고 건너뛰어 「있다」고 착각하게 된다:
+    ```sql
+    select c.oid, c.relkind, c.relowner, n.nspname
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where c.relname = 'idx_records_space_domain';     -- 모든 스키마
+    ```
+    `aww`에 행이 있고 `relkind <> 'i'`(표·뷰·시퀀스 등) → 중단. **다른 스키마에만** 같은 이름이 있으면 허용(이름 공간이 스키마마다 따로라 충돌 없음, 대상 판정은 항상 `nspname = 'aww'`).
+  - **정확 일치 조건(A4)** — 이름만이 아니라 구조를 대조:
+    ```sql
+    select i.indisunique, i.indisvalid, i.indisready, i.indnatts, i.indnkeyatts, i.indkey::text,
+           c.relowner = t.relowner as owner_same,
+           pg_get_expr(i.indexprs, i.indrelid) as expr,
+           pg_get_expr(i.indpred, i.indrelid) as pred,
+           am.amname
+    from pg_index i
+    join pg_class c on c.oid = i.indexrelid
+    join pg_namespace n on n.oid = c.relnamespace
+    join pg_class t on t.oid = i.indrelid
+    join pg_am am on am.oid = c.relam
+    where i.indrelid = 'aww.records'::regclass and n.nspname = 'aww' and c.relname = 'idx_records_space_domain';
+    ```
+    참이어야 하는 것: `indisunique`·`indisvalid`·`indisready`, **키 하나**(`indnatts = 1`, `indnkeyatts = 1`, `indkey = '0'` — 0은 표 칼럼이 아닌 식), `expr`이 `json_extract(data, '$.domain'::text)`와 문자 그대로 같음, `pred`가 `(tbl = 'space'::text)`와 같음, `amname = 'btree'`, `owner_same`. 하나라도 다르면 아래 판정으로.
+  - **판정 단계(A3·A4: 정의 불일치를 곧바로 지우지 않음, 위에서부터 첫 일치로 분류)**
 
-    | 분류 | 조건 | 처리 |
-    |---|---|---|
-    | 완료 | 위 적용 완료 조건 모두 참 | 없음 |
-    | 우리 색인·미완료 | `def`가 예상과 같고 `indisvalid = false` 또는 `indisready = false` | 복구 기준으로 |
-    | 예상 밖 정의 | 같은 이름·같은 표인데 `def`(식·조건·고유 여부)가 다름 | **지우지 않고 멈춤** — 누가·언제 만들었는지 확인(감사·배포 기록), Master·주인님 판단 뒤 이름을 바꿔 보존하거나 지움 |
-    | 예상 밖 소유 | `owner_same = false` | 지우지 않고 멈춤(표·색인 소유 상태 조사) |
-    | 다른 표 같은 이름 | `indrelid` 조건 0행, 이름만 조회 1행 | 그 색인은 건드리지 않음, 우리 색인 이름을 바꿔 진행할지 판단 |
+    | 순서 | 분류 | 조건 | 처리 |
+    |---|---|---|---|
+    | 1 | 이름 점유(다른 종류) | `aww`에 같은 이름, `relkind <> 'i'` | 중단 — 그 relation은 건드리지 않음, 색인 이름 변경 여부 판단 |
+    | 2 | **예상 밖 소유** | 색인 행 있음, `owner_same = false` | **가장 먼저 중단**(소유 상태 조사, 다른 판정·복구 진행 안 함) |
+    | 3 | 예상 밖 정의 | 같은 이름·같은 표, 고유·키 수·식·조건·방식 중 하나라도 다름 | 중단 — 만든 주체·시각 확인(감사·배포 기록), Master·주인님 판단 뒤 이름을 바꿔 보존하거나 지움 |
+    | 4 | 다른 표에 같은 이름 색인 | `aww`에 `relkind = 'i'`인데 `indrelid`가 `aww.records`가 아님 | 그 색인은 건드리지 않음, 우리 색인 이름 변경 판단 |
+    | 5 | 우리 색인·미완료 | 정의 정확 일치, `indisvalid` 또는 `indisready`가 거짓 | 복구 기준으로 |
+    | 6 | 완료 | 정확 일치 조건 모두 참 | 없음 |
+    | — | 다른 스키마에만 같은 이름 | `aww`에 0행 | 허용(아직 없음 → 새로 만듦) |
 
   - 복구 기준(「우리 색인·미완료」 분류일 때만, 스키마 지정): (1) `DROP INDEX CONCURRENTLY IF EXISTS aww.idx_records_space_domain` (2) 2단계 중복 점검을 다시 돌려 0건 확인(실패 원인이 새 중복이면 그 공간도 정리) (3) 위 스키마 지정 `CREATE UNIQUE INDEX CONCURRENTLY` 재시도 (4) 다시 확인해 「완료」 분류 (5) 그 뒤에만 부팅 DDL 줄을 코드에 넣어 배포. 부팅 시 같은 유효성 확인을 읽기로 한 번 돌려 `false`면 오류 기록(서버는 계속 동작 — 1단계 잠금이 여전히 중복을 막음)하는 안을 함께 둔다.
   - `CONCURRENTLY`는 거래 블록 안에서 실행할 수 없으므로(PG 규칙) 운영 적용은 서버 코드가 아니라 별도 관리 실행으로 한다.
@@ -149,6 +173,7 @@
 
 ## 9. 보완 이력
 
+- 2026-11-25 A4(Master `msg_8222a8bee580`·Mac `msg_e48ecd005b52`): `aww` 안 같은 이름 relation 종류(`relkind`) 확인, 다른 스키마에만 같은 이름은 허용, 키 하나(`indnatts`·`indnkeyatts`·`indkey`)·식(`pg_get_expr(indexprs)`)·부분 조건(`pg_get_expr(indpred)`)·방식(btree) 정확 일치, 판정 순서에서 예상 밖 소유를 우선 중단으로.
 - 2026-11-25 A3 정정(Master `msg_3db0f29c171c`): PG17 `ALTER INDEX`에 `OWNER TO` 없음·색인은 표 `relowner`를 복사 → 소유권 변경 지시 삭제, 표·색인 `relowner` 동일 확인으로 교체. 확인 SQL을 `indrelid = 'aww.records'::regclass`로 고정. 정의 불일치는 곧바로 DROP하지 않고 판정 표(완료/우리 색인·미완료/예상 밖 정의/예상 밖 소유/다른 표 같은 이름)를 거쳐 「우리 색인·미완료」만 복구로.
 - 2026-11-25 A2 Mac 독립 결과 반영(Master `msg_38fdd32b2546`·Mac `msg_5e5467f802e2`): 스키마 `aww`·대상 표 `aww.records`·고유 식·조건 명시, 관리 계정 수동 실행은 스키마 지정·소유자 맞춤, 유효·준비 확인 SQL을 스키마·식·조건까지 대조, 스키마 지정 복구 6단계, 고정 ID 외 `templates` 단독 선점 읽기 점검.
 - 2026-11-25 Mac 독립 검수 3건 반영(Master `msg_80c475d0ef65`): ① 후보 재시도는 비대기 `try` 잠금·기다리는 잠금은 거래당 하나·교차 순서 검증안 ② `templates` 예약·시드 동시 실행·옛 주소가 남은 보유자에게 연결되는 한계 ③ `CONCURRENTLY` 실패 뒤 INVALID 잔여 정의·`IF NOT EXISTS` 함정·유효성 확인 SQL·복구 순서.
