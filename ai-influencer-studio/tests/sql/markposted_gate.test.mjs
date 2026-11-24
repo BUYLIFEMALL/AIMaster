@@ -5,7 +5,7 @@
 // 대역: a1_fixture.sql(profiles·정책 대역·storage.objects 대역) + markposted_baseline.sql(운영 0068 표·구 RPC + 운영 현행 정리 함수 원문)
 //       + 운영 public 표 기본 권한(anon·authenticated·service_role 전부, 2026-11-24 운영에서 두 표 모두 확인).
 // 정책 대역: 생성 보관 = qa_quota.retention_days(여기선 10일), 포스팅 보관 = 30일 고정.
-// 고정 SHA: 후보·활성화·대역 파일이 바뀌면 시험을 시작하지 않는다(값은 이 파일 아래 FIXED).
+// 고정 SHA: 이 시험이 읽는 SQL 네 개(공용 대역 a1_fixture.sql·현행 대역·후보·활성화 틀) 중 하나라도 바뀌면 DB를 만들기 전에 시험을 시작하지 않는다(값은 아래 FIXED).
 // ★ 한계: 대역 위 통과다. Supabase 실제 역할 속성·PostgREST·실제 요금제 정책은 재현하지 않는다.
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -23,11 +23,12 @@ const BASELINE = load("markposted_baseline.sql");
 const CANDIDATE = load("candidates", "markposted_gate_candidate.sql");
 const ACTIVATE = load("candidates", "markposted_activate_fixed.sql");
 const FIXED = {
+  fixture: "476A1E667FDF5F3279D75AA08B50D4CC093054BB8747DA8FB95FAACBA8C8F28D",
   baseline: "6666CD44C8642EB2376E33979422C29C731C9EE2B2547EC00B4A33C6C66391A3",
   candidate: "9455D5EBFF13E39E8BDF68F2E956820F1017D1DD7366AE4956266B659DCC0983",
   activate: "45F41A4E4ECC297633019F65A1478CF51B2F2D4961FE4375E1ABA738E9E50D55",
 };
-for (const [k, f] of [["baseline", BASELINE], ["candidate", CANDIDATE], ["activate", ACTIVATE]]) {
+for (const [k, f] of [["fixture", FIXTURE], ["baseline", BASELINE], ["candidate", CANDIDATE], ["activate", ACTIVATE]]) {
   if (f.sha !== FIXED[k]) throw new Error(`${k} 파일이 고정 SHA와 다릅니다(${f.sha}) — 시험을 시작하지 않습니다.`);
 }
 if (/^\s*(begin|commit)\s*;/im.test(CANDIDATE.text) || /^\s*(begin|commit)\s*;/im.test(ACTIVATE.text)) throw new Error("후보에 최상위 BEGIN/COMMIT이 있습니다.");
