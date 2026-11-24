@@ -4,6 +4,11 @@
 - 분석: `ai-influencer-studio/docs/ANALYSIS_20261124_SNS_FOLLOWUPS.md`. 남은 일: 블로그 받는 쪽 배포 뒤 두 창 확인, 구글 블로그 실제 사진 표시, markPosted 연결, 매일 반복 예약.
 - 링크: https://ai-influencer.buylife.xyz
 
+## 2026-11-24 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp — shop-detail-page v1.50 배포(Next 15.5.29)
+- 한 일: Next 14.2.35 → 15.5.29·React 19 `8ee26e4f9` + 버전 `d65acdff7` → 빌드 1회 `shop-detail-page-5za6o8s2r` Ready, DB v1.50.
+- 운영 확인(ego 공간 40, 닫음, 시험 계정): 상품 목록·상품 편집(`/products/[id]`)·새 상품·영상 보관함 모두 v1.50·오류 없음, 내보내기 `export`(image/png)·`export-zip`(application/zip) 200. AI 호출·쓰기 0.
+- 미확인: 로그아웃 상태에서 로그인 뒤 복귀, `copy`·`export-html`(POST) 실제 실행.
+
 ## 2026-11-24 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp — banana-canvas v1.50 배포 + 상세페이지 Next 15 로컬
 - 한 일: banana 백로그 4건(마스크 단축키 `cccaff5f0`, 메뉴 3단계 진행 체크 `d0a4c5eb8`, 결과 확대·이동 `7df6e7b03`, 휴대폰 결과 바로가기 `0294aa8c6`) + Next 16.4.6 `f5bc0fef9` → v1.50 빌드 1회(`banana-canvas-91f1zgse9` Ready, DB v1.50).
 - 운영 확인(ego 공간 38, 닫음): 사이드바 v1.50, 원본 올림 → 1단계 ✓, 확대 창 휠 182%·0 키·Esc, 마스크 편집기 `]` `]` `[` → 4→6→5·붓질 뒤 Ctrl+Z 되돌림·취소로 닫음. AI 호출 0. 시험 그림 1장(400×300 격자)을 원본으로 올린 임시 파일이 남음.
