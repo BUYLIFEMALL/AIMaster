@@ -28,7 +28,24 @@ export type ReelReaderDeps = {
   storageOrigin: string;
   fetch: typeof fetch;
   timeoutMs?: number;
+  /**
+   * 바깥 마감(선택, 2026-11-24 Master msg_1969399eef86). 끊기면 서명 대기·진행 중 읽기를 멈추고 다음 요청을 보내지 않는다.
+   * 없으면 기존 규약 그대로(요청마다 timeoutMs).
+   */
+  signal?: AbortSignal;
 };
+
+/** 바깥 신호가 끊기면 TIMEOUT으로 풀리는 약속. dispose로 듣기를 그만둔다 */
+function onAbort(signal: AbortSignal | undefined): { promise: Promise<typeof TIMEOUT>; dispose: () => void } {
+  if (!signal) return { promise: new Promise(() => {}), dispose: () => undefined };
+  let listener: (() => void) | undefined;
+  const promise = new Promise<typeof TIMEOUT>((resolve) => {
+    if (signal.aborted) return resolve(TIMEOUT);
+    listener = () => resolve(TIMEOUT);
+    signal.addEventListener("abort", listener, { once: true });
+  });
+  return { promise, dispose: () => { if (listener) signal.removeEventListener("abort", listener); } };
+}
 
 type ResLike = {
   status: number;
@@ -136,15 +153,22 @@ async function readCapped(res: ResLike, limit: number, deadline: Deadline): Prom
 
 /** 검증된 회원 경로에 묶인 읽기 함수를 만든다. 경로·서명 주소가 맞지 않으면 만들지 않는다 */
 export async function makeReelRangeReader(deps: ReelReaderDeps): Promise<
-  { ok: true; read: ReelRangeReader; issue: () => ReelReaderIssue | null } | { ok: false; issue: "bad_path" | "bad_signed_url" }
+  { ok: true; read: ReelRangeReader; issue: () => ReelReaderIssue | null } | { ok: false; issue: "bad_path" | "bad_signed_url" | "timeout" }
 > {
   if (!validReelPath(deps.userId, deps.path)) return { ok: false, issue: "bad_path" };
   const path = deps.path;
+  if (deps.signal?.aborted) return { ok: false, issue: "timeout" };
+  // 서명 대기도 바깥 마감과 경쟁 — 마감이면 늦게 온 서명은 버리고(거부도 삼킴) 요청을 보내지 않는다
+  const outer = onAbort(deps.signal);
   let signed: string | null;
   try {
-    signed = await deps.signUrl(path);
-  } catch {
-    signed = null;
+    const signP = Promise.resolve().then(() => deps.signUrl(path));
+    signP.catch(() => undefined);
+    const got = await Promise.race([signP.then((v) => ({ v }), () => ({ v: null })), outer.promise]);
+    if (got === TIMEOUT) return { ok: false, issue: "timeout" };
+    signed = got.v;
+  } finally {
+    outer.dispose();
   }
   if (!signedUrlOk(signed, deps.storageOrigin, path)) return { ok: false, issue: "bad_signed_url" };
   const url = signed;
@@ -164,14 +188,21 @@ export async function makeReelRangeReader(deps: ReelReaderDeps): Promise<
     calls++;
     // 2번째부터는 첫 응답의 강한 ETag가 있어야 같은 버전인지 확인할 수 있다 — 없으면 요청하지 않는다
     if (calls > 1 && firstEtag === null) stop("version_unverified");
+    // 바깥 마감이 이미 지났으면 요청을 보내지 않는다
+    if (deps.signal?.aborted) stop("timeout");
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    // 마감: 시간이 되면 신호를 보내고(협조하는 fetch용) 경쟁에서 이긴다(신호를 무시하는 fetch용)
+    // 마감: 요청 시간(timeoutMs) 또는 바깥 마감 중 먼저 오는 것. 신호를 보내고(협조하는 fetch용) 경쟁에서 이긴다(신호를 무시하는 fetch용)
+    const outer = onAbort(deps.signal);
     const deadline: Deadline = new Promise((resolve) => {
       timer = setTimeout(() => {
         controller.abort();
         resolve(TIMEOUT);
       }, timeoutMs);
+      outer.promise.then(() => {
+        controller.abort();
+        resolve(TIMEOUT);
+      });
     });
     try {
       const fetchP = Promise.resolve(
@@ -242,6 +273,7 @@ export async function makeReelRangeReader(deps: ReelReaderDeps): Promise<
       return { status: 206, contentRange, body: body.bytes };
     } finally {
       clearTimeout(timer);
+      outer.dispose();
     }
   };
   return { ok: true, read, issue: () => issue };

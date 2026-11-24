@@ -1,7 +1,7 @@
 // 즉시 릴스 게시 경로의 관찰 연결 시험(2026-11-24, CC-SNS-01, Master msg_6b6eef3b9fa9). 실제 HTTP·저장소·인스타·DB 0.
 // 실제 라우트 파일(src/app/api/shorts/reels/route.ts)을 불러오고, 외부와 닿는 모듈만 가짜로 바꾼다.
 // 관찰은 서버 환경 변수 AIF_REEL_CHECK = "observe"일 때만 켜지고, 판정은 버려 기존 흐름·응답을 바꾸지 않아야 한다.
-import test from "node:test";
+import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
 
@@ -16,7 +16,8 @@ const STUBS = {
   "@/lib/instagram/publish": stub(`export const graphBaseFor = () => "https://graph.example";`),
   "@/lib/shorts/reels": stub(`export const publishReelOnce = (...a) => ${G}.publish(...a);`),
   "@/lib/platformPostsStore": stub(`export const recordPlatformPost = (...a) => ${G}.record(...a);`),
-  "@/lib/shorts/reelRangeReader": stub(`export const checkStoredReel = (...a) => ${G}.check(...a);`),
+  // 판정(check)을 지정하면 가짜, 아니면 진짜 어댑터(실제 서명·Range 흐름을 모의 저장소·fetch로)
+  "@/lib/shorts/reelRangeReader": stub(`import * as real from ${JSON.stringify(SRC + "lib/shorts/reelRangeReader.ts")}; export const REEL_READ_TIMEOUT_MS = real.REEL_READ_TIMEOUT_MS; export const checkStoredReel = (...a) => (${G}.check ? ${G}.check(...a) : real.checkStoredReel(...a));`),
 };
 register(stub(`
 const SRC = ${JSON.stringify(SRC)}; const STUBS = ${JSON.stringify(STUBS)};
@@ -34,7 +35,7 @@ const PATH = `${U}/influencer-insta/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/reel.mp
 const SIGNED = `https://proj.supabase.co/storage/v1/object/sign/insta-post-images/${PATH}?token=SECRETTOKEN`;
 
 /** 가짜 세계. order에 호출 순서를, n에 횟수를 남긴다. check(관찰 판정)는 behaviour로 바꾼다 */
-function world({ check = async () => ({ result: { kind: "pass" }, issue: null }), account = { igUserId: "ig1", accessToken: "AT", authMethod: "facebook", username: "me", expired: false }, publishOut = { state: "published", permalink: "https://ig/p/1" } } = {}) {
+function world({ real = false, sign = null, check = async () => ({ result: { kind: "pass" }, issue: null }), account = { igUserId: "ig1", accessToken: "AT", authMethod: "facebook", username: "me", expired: false }, publishOut = { state: "published", permalink: "https://ig/p/1" } } = {}) {
   const order = [];
   const n = { check: 0, sign: 0, publish: 0, record: 0, remove: 0 };
   const checkArgs = [];
@@ -46,7 +47,7 @@ function world({ check = async () => ({ result: { kind: "pass" }, issue: null })
           bucket,
           createSignedUploadUrl: async (p) => ({ data: { token: "UPTOKEN", path: p }, error: null }),
           getPublicUrl: (p) => ({ data: { publicUrl: `https://proj.supabase.co/storage/v1/object/public/${bucket}/${p}` } }),
-          createSignedUrl: async (p, ttl) => { n.sign++; order.push("sign"); return { data: { signedUrl: SIGNED }, error: null, ttl }; },
+          createSignedUrl: async (p, ttl) => { n.sign++; order.push("sign"); return sign ? sign(p, ttl) : { data: { signedUrl: SIGNED }, error: null, ttl }; },
         }),
       },
     }),
@@ -55,7 +56,7 @@ function world({ check = async () => ({ result: { kind: "pass" }, issue: null })
     remove: async (paths) => { n.remove++; order.push(`remove:${paths.join(",")}`); },
     publish: async () => { n.publish++; order.push("publish"); return publishOut; },
     record: async () => { n.record++; order.push("record"); },
-    check: async (deps) => { n.check++; order.push("check"); checkArgs.push(deps); return check(deps); },
+    check: real ? null : async (deps) => { n.check++; order.push("check"); checkArgs.push(deps); return check(deps); },
   };
   return { order, n, checkArgs };
 }
@@ -78,15 +79,15 @@ async function withEnv(value, fn) {
 }
 
 // 기준: 관찰 꺼짐 상태의 응답·호출 순서
-let BASE;
+// 기준 응답(관찰 꺼짐·게시 성공). 시험 하나만 골라 돌려도 비지 않게 고정값으로 둔다
+const BASE = { status: 200, json: { state: "published", permalink: "https://ig/p/1" } };
 test("기본 꺼짐: 서명·Range 검사 0, 기존 게시 → 기록 → 정리 순서 그대로", async () => {
   await withEnv(undefined, async () => {
     const w = world();
     const out = await call(publishBody());
     assert.deepEqual(w.n, { check: 0, sign: 0, publish: 1, record: 1, remove: 1 });
     assert.deepEqual(w.order, ["publish", "record", `remove:${PATH}`]);
-    assert.equal(out.status, 200);
-    BASE = out;
+    assert.deepEqual(out, BASE);
   });
 });
 
@@ -142,7 +143,9 @@ test("관찰 켜짐: 검사에 넘기는 값 — 검증된 회원 id·경로, �
     assert.equal(typeof d.fetch, "function");
     assert.equal(seen, SIGNED);
     assert.equal(w.n.sign, 1);
-    assert.deepEqual(Object.keys(d).sort(), ["fetch", "path", "signUrl", "storageOrigin", "userId"]);
+    assert.deepEqual(Object.keys(d).sort(), ["fetch", "path", "signUrl", "signal", "storageOrigin", "userId"]);
+    assert.equal(d.signal instanceof AbortSignal, true, "관찰 전체 마감 신호");
+    assert.equal(d.signal.aborted, true, "관찰이 끝나면 신호를 끊음(남은 작업 중단)");
   });
 });
 
@@ -201,4 +204,138 @@ test("게시 실패 응답도 관찰 여부와 무관하게 같음", async () =>
     assert.equal(on.status, 502);
     assert.deepEqual([w.n.publish, w.n.record, w.n.remove], [1, 1, 1]);
   });
+});
+
+// ---------- 관찰 전체 마감(실제 어댑터 + 모의 저장소·fetch, 가짜 타이머로 10초 진행) — Master msg_1969399eef86, CX-QA-01 msg_9c980283be09 ----------
+
+const flush = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r)); };
+
+/** 가짜 fetch: Range 요청마다 기록. plan(n)으로 응답을 정한다 */
+function fakeGlobalFetch(plan) {
+  const calls = [];
+  const fn = (url, init) => { calls.push({ url, range: init.headers.Range }); return plan(calls.length, init); };
+  return { fn, calls };
+}
+
+/** 정상 206 응답 하나(본문 취소 여부 기록) */
+function okRes(bytes, start, end, total) {
+  const st = { cancelled: false };
+  let sent = false;
+  const reader = { async read() { if (st.cancelled || sent) return { done: true }; sent = true; return { done: false, value: bytes.slice(start, end + 1) }; }, async cancel() { st.cancelled = true; }, releaseLock() {} };
+  const h = new Map([["content-range", `bytes ${start}-${end}/${total}`], ["etag", '"v1"']]);
+  return { res: { status: 206, headers: { get: (k) => h.get(k.toLowerCase()) ?? null }, body: { getReader: () => reader, cancel: reader.cancel }, redirected: false, url: SIGNED }, st };
+}
+
+/** 간단한 정상 MP4(목차 앞·AAC·12초) */
+function tinyMp4() {
+  const enc = new TextEncoder();
+  const cat = (...p) => { const n = p.reduce((a, x) => a + x.length, 0); const o = new Uint8Array(n); let i = 0; for (const x of p) { o.set(x, i); i += x.length; } return o; };
+  const u32 = (v) => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v); return b; };
+  const box = (t, ...k) => { const b = cat(...k); return cat(u32(8 + b.length), enc.encode(t), b); };
+  const z = (n) => new Uint8Array(n);
+  const hdlr = (k) => box("hdlr", z(4), z(4), enc.encode(k), z(12), new Uint8Array([0]));
+  const trak = (k, e) => box("trak", box("tkhd", z(84)), box("mdia", box("mdhd", z(24)), hdlr(k), box("minf", box("stbl", box("stsd", z(4), u32(1), box(e, z(28)))))));
+  return cat(box("ftyp", enc.encode("isom"), z(4), enc.encode("isommp41")), box("moov", box("mvhd", new Uint8Array([0, 0, 0, 0]), z(8), u32(1000), u32(12000), z(80)), trak("vide", "avc1"), trak("soun", "mp4a")), u32(8 + 100), enc.encode("mdat"), z(100));
+}
+
+async function withObserveAndTimers(fetchFn, fn) {
+  const prevFetch = globalThis.fetch;
+  globalThis.fetch = fetchFn;
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    return await withEnv("observe", fn);
+  } finally {
+    mock.timers.reset();
+    globalThis.fetch = prevFetch;
+  }
+}
+
+test("마감(실제 어댑터): 서명이 영영 안 오면 10초에 기존 게시로 한 번만 복귀 — 게시·기록·정리 각 1, 응답 동일, Range 0", async () => {
+  const f = fakeGlobalFetch(() => { throw new Error("Range를 보내면 안 됨"); });
+  await withObserveAndTimers(f.fn, async () => {
+    const w = world({ real: true, sign: () => new Promise(() => {}) });
+    let done = null;
+    const p = call(publishBody()).then((v) => (done = v));
+    await flush();
+    assert.equal(done, null, "마감 전에는 대기");
+    assert.equal(w.n.publish, 0);
+    mock.timers.tick(10_000);
+    await flush();
+    await p;
+    assert.deepEqual([w.n.publish, w.n.record, w.n.remove], [1, 1, 1]);
+    assert.deepEqual(done, BASE);
+    assert.equal(f.calls.length, 0);
+  });
+});
+
+test("마감(실제 어댑터): 서명이 마감 뒤 늦게 오거나 늦게 거부돼도 첫 Range 0·추가 호출 0", async () => {
+  for (const late of ["resolve", "reject"]) {
+    const f = fakeGlobalFetch(() => { throw new Error("Range를 보내면 안 됨"); });
+    await withObserveAndTimers(f.fn, async () => {
+      let settle;
+      const w = world({ real: true, sign: () => new Promise((res, rej) => { settle = late === "resolve" ? () => res({ data: { signedUrl: SIGNED }, error: null }) : () => rej(new Error("late")); }) });
+      const p = call(publishBody());
+      await flush();
+      mock.timers.tick(10_000);
+      const out = await p;
+      assert.deepEqual(out, BASE);
+      settle();
+      await flush();
+      assert.equal(f.calls.length, 0, `${late}: 늦은 서명 뒤 첫 Range 0`);
+      assert.deepEqual([w.n.publish, w.n.record, w.n.remove], [1, 1, 1], late);
+    });
+  }
+});
+
+test("마감(실제 어댑터): 서명에 6초 걸린 뒤 첫 Range가 진행 중(신호 무시)이면 관찰 전체 10초에 복귀(요청별 10초가 아님), 늦게 풀린 응답은 본문 취소·후속 Range 0", async () => {
+  const mp4 = tinyMp4();
+  let release;
+  const late = okRes(mp4, 0, mp4.length - 1, mp4.length);
+  const f = fakeGlobalFetch(() => new Promise((r) => { release = () => r(late.res); }));
+  await withObserveAndTimers(f.fn, async () => {
+    const w = world({ real: true, sign: () => new Promise((r) => setTimeout(() => r({ data: { signedUrl: SIGNED }, error: null }), 6_000)) });
+    let done = null;
+    const p = call(publishBody()).then((v) => (done = v));
+    await flush();
+    mock.timers.tick(6_000);
+    await flush();
+    assert.equal(f.calls.length, 1, "6초에 서명 → 첫 Range 시작");
+    mock.timers.tick(3_999);
+    await flush();
+    assert.equal(done, null, "관찰 시작 9.999초: 아직 대기");
+    mock.timers.tick(1);
+    await flush();
+    assert.notEqual(done, null, "관찰 시작 10초: 기존 게시로 복귀(첫 Range 시작 4초 뒤)");
+    const out = await p;
+    assert.deepEqual(out, BASE);
+    assert.deepEqual([w.n.publish, w.n.record, w.n.remove], [1, 1, 1]);
+    release();
+    await flush();
+    assert.equal(late.st.cancelled, true, "늦은 응답 본문 취소");
+    assert.equal(f.calls.length, 1, "후속 Range 0");
+  });
+});
+
+test("마감 전에 끝나는 정상 관찰(실제 어댑터): Range 1번, 게시 흐름·응답 동일", async () => {
+  const mp4 = tinyMp4();
+  const f = fakeGlobalFetch((n, init) => {
+    const m = /^bytes=(\d+)-(\d+)$/.exec(init.headers.Range);
+    const s = Number(m[1]);
+    const e = Math.min(Number(m[2]), mp4.length - 1);
+    return Promise.resolve(okRes(mp4, s, e, mp4.length).res);
+  });
+  const prevFetch = globalThis.fetch;
+  globalThis.fetch = f.fn;
+  try {
+    await withEnv("observe", async () => {
+      const w = world({ real: true });
+      const out = await call(publishBody());
+      assert.deepEqual(out, BASE);
+      assert.deepEqual([w.n.sign, w.n.publish, w.n.record, w.n.remove], [1, 1, 1, 1]);
+      assert.equal(f.calls.length, 1);
+      assert.equal(f.calls[0].url, SIGNED);
+    });
+  } finally {
+    globalThis.fetch = prevFetch;
+  }
 });

@@ -9,7 +9,7 @@ import { validReelPath } from "@/lib/shorts/plan";
 import { publishReelOnce } from "@/lib/shorts/reels";
 import { recordPlatformPost } from "@/lib/platformPostsStore";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { checkStoredReel } from "@/lib/shorts/reelRangeReader";
+import { checkStoredReel, REEL_READ_TIMEOUT_MS } from "@/lib/shorts/reelRangeReader";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -28,16 +28,31 @@ async function observeReel(userId: string, path: string, storage: ReelStorage): 
   if (process.env[REEL_CHECK_ENV] !== "observe") return;
   const origin = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!origin) return;
+  // 관찰 한 번 전체(서명~최대 2 Range)의 앱 마감 = 요청 하나의 기본 시간(10초). 마감 신호는 어댑터까지 전파되어
+  // 서명 대기·진행 중 읽기를 멈추고 다음 요청을 보내지 않는다. 마감이든 끝났든 신호를 끊어 남은 작업이 이어지지 않게 한다.
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<void>((resolve) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve();
+    }, REEL_READ_TIMEOUT_MS);
+  });
   try {
-    await checkStoredReel({
+    const run = checkStoredReel({
       userId,
       path,
       storageOrigin: origin,
       fetch,
       signUrl: async (p) => (await storage.createSignedUrl(p, 60)).data?.signedUrl ?? null,
-    });
+      signal: controller.signal,
+    }).then(() => undefined, () => undefined); // 관찰 실패·늦은 거부는 무시(게시 흐름에 영향 없음)
+    await Promise.race([run, deadline]);
   } catch {
-    // 관찰 실패는 무시(게시 흐름에 영향 없음)
+    // 무시
+  } finally {
+    clearTimeout(timer);
+    controller.abort();
   }
 }
 

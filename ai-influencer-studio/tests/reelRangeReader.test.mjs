@@ -442,3 +442,77 @@ test("+1: 두 번째 요청(정상 6MiB 본문)에 정확히 1바이트가 더 �
   assert.deepEqual([out.result.kind, out.result.detail], ["unknown", "length_mismatch"]);
   assert.equal(g.streams[1].cancelled, true);
 });
+
+// ---------- 바깥 마감 신호 전파(Master msg_1969399eef86, CX-QA-01 msg_9c980283be09) ----------
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test("신호: 이미 끊긴 신호면 서명·fetch 0, issue timeout", async () => {
+  const f = fakeFetch(mp4());
+  let signed = 0;
+  const ac = new AbortController();
+  ac.abort();
+  const out = await A.checkStoredReel(deps(f, { signal: ac.signal, signUrl: async () => { signed++; return SIGNED; } }));
+  assert.deepEqual([out.result, out.issue], [null, "timeout"]);
+  assert.equal(signed, 0);
+  assert.equal(f.calls.length, 0);
+});
+
+test("신호: 서명이 안 오면 마감에 timeout으로 반환, Range 0 — 늦게 온 서명·거부도 Range 0", async () => {
+  for (const late of [null, "resolve", "reject"]) {
+    const f = fakeFetch(mp4());
+    const ac = new AbortController();
+    let settle;
+    const signUrl = () => new Promise((res, rej) => { settle = late === "reject" ? () => rej(new Error("late")) : () => res(SIGNED); });
+    setTimeout(() => ac.abort(), 20);
+    const t0 = Date.now();
+    const out = await A.checkStoredReel(deps(f, { signal: ac.signal, signUrl, timeoutMs: 5000 }));
+    assert.deepEqual([out.result, out.issue], [null, "timeout"], String(late));
+    assert.ok(Date.now() - t0 < 300);
+    if (late) settle();
+    await sleep(30);
+    assert.equal(f.calls.length, 0, `${late}: 늦은 서명 뒤 Range 0`);
+  }
+});
+
+test("신호: 첫 Range가 진행 중(신호 무시)일 때 마감 → 바로 timeout, 늦게 풀린 첫 응답은 본문 취소, 2번째 Range 0", async () => {
+  const f = fakeFetch(mp4(3 * MiB), { lateResolveAt: [1, 60] });
+  const ac = new AbortController();
+  setTimeout(() => ac.abort(), 20);
+  const t0 = Date.now();
+  const out = await A.checkStoredReel(deps(f, { signal: ac.signal, timeoutMs: 5000 }));
+  assert.equal(out.issue, "timeout");
+  assert.notEqual(out.result.kind, "pass");
+  assert.ok(Date.now() - t0 < 300);
+  await sleep(80);
+  assert.equal(f.calls.length, 1, "2번째 Range 0");
+  assert.equal(f.streams[0].cancelled, true, "늦은 첫 응답 본문 취소");
+});
+
+test("신호: 첫 Range 본문을 읽는 중 마감 → 읽기 취소, 2번째 Range 0", async () => {
+  const f = fakeFetch(mp4(3 * MiB), { bodyHangAt: 1 });
+  const ac = new AbortController();
+  setTimeout(() => ac.abort(), 20);
+  const t0 = Date.now();
+  const out = await A.checkStoredReel(deps(f, { signal: ac.signal, timeoutMs: 5000 }));
+  assert.ok(Date.now() - t0 < 300, "요청 시간(5초)이 아니라 바깥 마감에 반환");
+  assert.equal(out.issue, "timeout");
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.streams[0].cancelled, true);
+});
+
+test("신호: 첫 Range가 끝난 뒤 마감되면 2번째 Range를 보내지 않음", async () => {
+  const ac = new AbortController();
+  const base = fakeFetch(mp4(3 * MiB));
+  const fn = async (url, init) => { const r = await base.fn(url, init); ac.abort(); return r; }; // 첫 응답 직후 마감
+  const out = await A.checkStoredReel(deps({ fn }, { fetch: fn, signal: ac.signal, timeoutMs: 5000 }));
+  assert.equal(out.issue, "timeout");
+  assert.notEqual(out.result.kind, "pass");
+  assert.equal(base.calls.length, 1);
+});
+
+test("신호: 마감 전에 끝나면 기존과 같은 결과(pass·2요청)", async () => {
+  const f = fakeFetch(mp4(3 * MiB));
+  const ac = new AbortController();
+  const out = await A.checkStoredReel(deps(f, { signal: ac.signal }));
+  assert.deepEqual([out.result.kind, out.issue, f.calls.length], ["pass", null, 2]);
+});
