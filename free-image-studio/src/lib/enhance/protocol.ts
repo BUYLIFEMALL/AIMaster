@@ -17,19 +17,22 @@ export const ENHANCE_ITEM_ID = "p1";
 export const ENHANCE_TARGET = ENGINE_PROMPT_LIMIT - 140;
 /** 결과 끝에 꼭 남길 제외 문장 — 빠졌거나 잘렸으면 본문을 줄여 다시 붙인다(추가 호출 없음) */
 export const EXCLUSION = "No text, letters, logos or watermarks.";
-const HAS_EXCLUSION = /\bno (visible )?text\b/i;
-
-/** 결과에 제외 문장이 없으면 상한 안에서 본문을 단어 경계로 줄이고 끝에 붙인다 */
+/**
+ * 결과 끝에 제외 문장이 **글자 그대로 온전히** 있을 때만 그대로 둔다(본문 속 「no text」 같은 일부 표현은 인정하지 않음 — MacMini 반례, Master msg_904596eb63ed).
+ * 아니면: 본문 안의 같은 문장은 빼고(중복 방지) → 「본문 + 마침표 + 공백 + 제외 문장」이 한 줄 상한(560자) 안에 들도록 본문을 단어 경계로 줄여 끝에 붙인다.
+ */
 export function ensureExclusion(text: string): { text: string; added: boolean } {
-  if (HAS_EXCLUSION.test(text)) return { text, added: false };
-  const room = ENGINE_PROMPT_LIMIT - EXCLUSION.length - 1;
-  let body = text.replace(/[\s,;]+$/, "");
+  const t = text.trim();
+  if (t.endsWith(EXCLUSION) && t.length <= ENGINE_PROMPT_LIMIT) return { text: t, added: false };
+  let body = t.split(EXCLUSION).join(" ").replace(/\s+/g, " ").replace(/[\s,;]+$/, "").trim();
+  // 마침표 1자 + 공백 1자를 미리 빼 둔다(종결 부호를 붙여도 상한을 넘지 않게)
+  const room = ENGINE_PROMPT_LIMIT - EXCLUSION.length - 2;
   if (body.length > room) {
     const cut = body.slice(0, room).lastIndexOf(" ");
     body = (cut > 0 ? body.slice(0, cut) : body.slice(0, room)).replace(/[\s,;]+$/, "");
   }
-  if (!/[.!?]$/.test(body)) body += ".";
-  return { text: `${body} ${EXCLUSION}`, added: true };
+  if (body && !/[.!?]$/.test(body)) body += ".";
+  return { text: body ? `${body} ${EXCLUSION}` : EXCLUSION, added: true };
 }
 export type EnhanceRequest = { model: string; idea: string; styleId: string };
 

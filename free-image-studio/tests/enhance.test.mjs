@@ -193,3 +193,33 @@ test("제외 문장 보장 — 빠졌거나 잘렸으면 상한 안에서 본문
   const out = parseEnhanceResponse(JSON.stringify({ items: [{ id: ENHANCE_ITEM_ID, en: long }] }));
   assert.ok(out.prompt.endsWith(EXCLUSION) && out.prompt.length <= ENGINE_PROMPT_LIMIT);
 });
+
+test("제외 문장 — 끝에 온전한 문장만 인정, 일부 표현은 복구, 중복 없음, 마침표 포함 560자·모든 틀 900자 안 (Master msg_904596eb63ed)", async () => {
+  const { ensureExclusion, EXCLUSION } = await import("../src/lib/enhance/protocol.ts");
+  const { PRESETS, buildPrompt } = await import("../src/lib/studio/presets.ts");
+  const { ART_STYLES } = await import("../src/lib/studio/artStyles.ts");
+  const { PROMPT_LIMIT } = await import("../src/lib/engine.ts");
+  const count = (s) => s.split(EXCLUSION).length - 1;
+  // 본문 속 「no text」 일부 표현은 인정하지 않는다 → 끝에 온전한 문장
+  const partial = ensureExclusion("A clean poster with no text overlay in the center, soft light");
+  assert.ok(partial.added && partial.text.endsWith(EXCLUSION) && count(partial.text) === 1);
+  assert.ok(ensureExclusion("A cat. No text on the wall").text.endsWith(EXCLUSION));
+  // 끝에 정확히 있으면 그대로
+  const exact = `A cat on a sofa. ${EXCLUSION}`;
+  assert.deepEqual(ensureExclusion(exact), { text: exact, added: false });
+  // 가운데에만 있으면 옮겨 붙이고 한 번만
+  const mid = ensureExclusion(`A cat. ${EXCLUSION} Warm light`);
+  assert.equal(count(mid.text), 1);
+  assert.ok(mid.text.endsWith(EXCLUSION));
+  // 경계: 마침표가 붙는 길이(본문 끝이 문장부호 아님)에서도 560 이하
+  for (const n of [500, 519, 520, 521, 522, 530, 560, 600]) {
+    const body = "a".repeat(5) + " " + Array.from({ length: n }, (_, i) => "w" + (i % 10)).join(" ").slice(0, n);
+    const r = ensureExclusion(body);
+    assert.ok(r.text.length <= ENGINE_PROMPT_LIMIT, `${n} → ${r.text.length}`);
+    assert.ok(r.text.endsWith(EXCLUSION) && count(r.text) === 1);
+    for (const p of PRESETS) for (const st of [undefined, ...ART_STYLES.map((a) => a.id)]) assert.ok(buildPrompt(p, r.text, st).length <= PROMPT_LIMIT, `${n}/${p.id}/${st}`);
+  }
+  // 응답 검사 경로에서도 같은 규칙, 호출·재시도 없음(순수 함수)
+  const out = parseEnhanceResponse(JSON.stringify({ items: [{ id: ENHANCE_ITEM_ID, en: "A studio shot with no text on screen, 85mm lens" }] }));
+  assert.ok(out.prompt.endsWith(EXCLUSION) && count(out.prompt) === 1 && out.prompt.length <= ENGINE_PROMPT_LIMIT);
+});
