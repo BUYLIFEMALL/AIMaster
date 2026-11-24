@@ -17,7 +17,7 @@
   const LOGIN_WAIT_MS = 5 * 60 * 1000;
 
   function createTistoryAdapter({ chrome, TaskError, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), random = Math.random, now = Date.now, loginWaitMs = LOGIN_WAIT_MS, probeTimeoutMs = 8000 }) {
-    const state = { tabId: null, blogName: "", bodyFrame: null, say: () => {}, shouldStop: () => false, onTopics: () => {} };
+    const state = { tabId: null, blogName: "", bodyFrame: null, representativeUrl: null, say: () => {}, shouldStop: () => false, onTopics: () => {} };
     const say = (message) => { try { state.say(message); } catch { /* 상태 표시 실패는 입력에 영향이 없다 */ } };
     const between = (min, max) => Math.floor(random() * (max - min + 1)) + min;
     const isMissingTab = (error) => /No tab with id|Invalid tab ID|tab was closed/i.test(String(error?.message || error));
@@ -953,24 +953,38 @@
       async containsText(value, attempts = 12) { return tistoryEditorContainsText(state.tabId, state.bodyFrame, value, attempts); },
       async insertHtml(html) { await insertTistoryHtml(state.tabId, state.bodyFrame, html, "본문 서식 입력 중…"); },
       async keepsStructure(html) { return tistoryEditorKeepsStructure(state.tabId, state.bodyFrame, html); },
-      async pasteImage(url, order, total) { await pasteTistoryImage(state.tabId, state.bodyFrame, url, order, total); await styleTistoryImage(state.tabId, state.bodyFrame, order); },
+      async pasteImage(url, order, total) {
+        await pasteTistoryImage(state.tabId, state.bodyFrame, url, order, total);
+        if (!state.representativeUrl) state.representativeUrl = url;
+        await styleTistoryImage(state.tabId, state.bodyFrame, order);
+      },
       async syncForPublish(expectedGroups) { return synchronizeTistoryEditorForPublish(state.tabId, state.bodyFrame, expectedGroups); },
       async closePublishSettings() { await closePublishSettings(state.tabId); },
       async chooseCategory(name) { await chooseTistoryCategory(state.tabId, name); },
       async addTags(tags) { return addTistoryTags(state.tabId, state.bodyFrame, tags); },
 
-      // 발행 설정(공개 범위·댓글·홈주제·발행 시점). 기본값이면 발행 설정창을 열지 않는다. 최종 발행 버튼은 누르지 않는다.
+      // 발행 설정(공개 범위·댓글·홈주제·발행 시점·대표 이미지). 대표 확인 뒤 발행 창은 회원에게 그대로 보여 준다.
       async applyPublish(publish, automatic = false) {
         const settings = { visibility: publish.visibility, password: "", comment: publish.comment, topic: publish.topic || "", timing: publish.timing, reserveDate: publish.reserveDate || "", reserveTime: publish.reserveTime || "" };
-        if (!automatic && !Core.needsPublishDialog(settings)) return { skipped: true, visibility: "공개", timing: "현재" };
+        const needsSettings = automatic || Core.needsPublishDialog(settings);
+        if (!needsSettings && !state.representativeUrl) return { skipped: true, visibility: "공개", timing: "현재" };
         await openPublishSettings(state.tabId);
+        let applied;
         if (!automatic && settings.topic && settings.visibility === "public" && settings.comment === "allow" && settings.timing === "now") {
           // 티스토리는 직전 글의 비공개 선택을 발행창에 유지할 수 있으므로, 홈주제만 고르지 않고 공개 범위도 실제 포인터 클릭으로 확정한다.
           await ensureTistoryPublicWithTrustedClick(state.tabId);
           await applyTistoryTopicWithTrustedClicks(state.tabId, settings.topic);
-          return { visibility: "공개", timing: "현재", topic: settings.topic };
+          applied = { visibility: "공개", timing: "현재", topic: settings.topic };
+        } else {
+          // Setting the representative now opens the modal even for defaults. Apply defaults
+          // explicitly since Tistory can otherwise retain the preceding post's visibility.
+          applied = await applyTistoryPublishSettings(state.tabId, settings);
         }
-        return applyTistoryPublishSettings(state.tabId, settings);
+        if (state.representativeUrl) {
+          say("티스토리 대표 이미지를 지정하는 중…");
+          await publicationAdapter.setRepresentativeImage(state.representativeUrl);
+        }
+        return applied;
       },
 
       // 내 블로그의 카테고리 이름 목록(웹에서 카테고리를 고르기 위함). 열린 목록은 읽은 뒤 닫는다. 아무것도 선택하지 않는다.

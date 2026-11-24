@@ -39,6 +39,37 @@
       return { ok: heading, url: location.href };
     }
     if (!/\/manage\/newpost\/?$/.test(location.pathname)) return { ok: false };
+    const dialogs = [...document.querySelectorAll(".editor_layer[role='dialog'],.editor_layer.ReactModal__Content--after-open")].filter(visible);
+    const representativeSelected = box => {
+      if (!box) return false;
+      if (visible(box.querySelector(".mce-ico.ico_delete"))) return true;
+      if (norm(box.querySelector(".txt_thumb")?.textContent) === "대표이미지 추가") return false;
+      return [...box.querySelectorAll("img[src], [style*='background-image']")].some(node =>
+        visible(node) && (node.tagName === "IMG" ? Boolean(node.naturalWidth) : getComputedStyle(node).backgroundImage.startsWith("url(")));
+    };
+    if (command === "representative-upload" || command === "representative-read") {
+      const box = dialogs.length === 1 ? dialogs[0].querySelector(".box_thumb") : null;
+      if (command === "representative-read") return { ok: representativeSelected(box) };
+      const input = box?.querySelector("input[type='file'].inp_g");
+      if (!input || input.files.length || representativeSelected(box)
+        || norm(box.querySelector(".txt_thumb")?.textContent) !== "대표이미지 추가") return { ok: false };
+      return (async () => {
+        const url = new URL(args.imageUrl);
+        if (!["https:", "http:"].includes(url.protocol)) return { ok: false };
+        const response = await fetch(url.href, { signal: AbortSignal.timeout(10000) });
+        if (!response.ok) return { ok: false };
+        const blob = await response.blob();
+        const extension = /^image\/([a-z0-9]+)(?:\+.*)?$/i.exec(blob.type)?.[1];
+        // The user may have closed the dialog or selected a file while the original was loading.
+        if (!blob.size || !extension || !input.isConnected || input.files.length || representativeSelected(box)
+          || norm(box.querySelector(".txt_thumb")?.textContent) !== "대표이미지 추가") return { ok: false };
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([blob], `tistory-representative.${extension}`, { type: blob.type }));
+        input.files = transfer.files;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+        return { ok: true };
+      })();
+    }
     const editor = (window.tinymce || window.tinyMCE)?.activeEditor;
     const body = editor?.getBody?.();
     const structure = body ? [...body.querySelectorAll("h1,h2,h3,h4,ul,ol,li,blockquote,table,a")].map(e => [e.tagName, e.tagName === "A" ? e.getAttribute("href") : null]) : [];
@@ -52,9 +83,9 @@
     const compact = value => norm(value).normalize("NFKC").replace(/\s/g, "");
     const savedStructure = [...saved.querySelectorAll("h1,h2,h3,h4,ul,ol,li,blockquote,table,a")].map(e => [e.tagName, e.tagName === "A" ? e.getAttribute("href") : null]);
     if (!serialized || compact(saved.textContent) !== compact(snapshot.body) || JSON.stringify(savedStructure) !== JSON.stringify(snapshot.structure)) return { ok: false };
-    const dialogs = [...document.querySelectorAll(".editor_layer[role='dialog'],.editor_layer.ReactModal__Content--after-open")].filter(visible);
     if (dialogs.length !== 1) return { ok: false };
     const dialog = dialogs[0];
+    if (args.representative && !representativeSelected(dialog.querySelector(".box_thumb"))) return { ok: false };
     const labels = { public: "공개", private: "비공개" };
     const radio = [...dialog.querySelectorAll("input[name='basicSet'][type='radio']")].find(input =>
       norm(dialog.querySelector(`label[for='${input.id}']`)?.textContent) === labels[args.publish.visibility]);
@@ -75,6 +106,8 @@
 
   function createAdapter({ chrome, state, TaskError, sleep, attachDebugger }) {
     let watch = null;
+    let representativeAttempted = false;
+    let representativeReady = false;
     async function stopWatch() {
       if (!watch) return;
       chrome.debugger.onEvent.removeListener(watch.listener);
@@ -82,6 +115,33 @@
       watch = null;
     }
     const methods = {
+      async setRepresentativeImage(imageUrl) {
+        const stopped = () => {
+          if (state.shouldStop?.()) throw new TaskError("CANCELLED", "사용자가 입력을 중지했습니다. 티스토리 편집기의 입력은 그대로 남아 있습니다.");
+        };
+        const step = async (command, args) => {
+          const result = await chrome.scripting.executeScript({
+            target: { tabId: state.tabId, frameIds: [0] }, func: pageStep,
+            args: [command, { blogName: state.blogName, ...args }],
+          }).catch(() => []);
+          return result[0]?.result?.ok === true;
+        };
+        const failed = () => new TaskError("REPRESENTATIVE_NOT_SET", "티스토리 대표 이미지가 선택되었는지 확인하지 못했습니다. 발행 창에서 대표 이미지를 직접 확인해 주세요.");
+        stopped();
+        if (representativeAttempted) throw failed();
+        representativeAttempted = true;
+        if (!await step("representative-upload", { imageUrl })) throw failed();
+        for (let attempt = 0; attempt < 20; attempt += 1) {
+          await sleep(500);
+          stopped();
+          if (await step("representative-read")) {
+            stopped();
+            representativeReady = true;
+            return;
+          }
+        }
+        throw failed();
+      },
       async publicationSnapshot() {
         const result = await chrome.scripting.executeScript({ target: { tabId: state.tabId, frameIds: [0] }, world: "MAIN", func: pageStep, args: ["snapshot", { blogName: state.blogName }] });
         if (!result[0]?.result?.snapshot) throw new TaskError("FINAL_CHECK_FAILED", "발행 직전 편집기 본문을 읽지 못했습니다.");
@@ -131,7 +191,7 @@
       async finalPublication(snapshot, publish, runId, final = false) {
         if (final && watch) watch.armed = true;
         const result = await chrome.scripting.executeScript({ target: { tabId: state.tabId, frameIds: [0] }, world: "MAIN", func: pageStep,
-          args: [final ? "final" : "check", { blogName: state.blogName, snapshot, publish, runId }] });
+          args: [final ? "final" : "check", { blogName: state.blogName, snapshot, publish, runId, representative: representativeReady }] });
         return result[0]?.result || { ok: false };
       },
       async publicationResult(title, savedPostId) {
