@@ -1,3 +1,11 @@
+## 2026-11-25 ✅ [역할: realty] Claude Code(윈도우) · 세션 claude-win-20261024-realty (CC-REALTY-01) — 상가 v1.37 · 매물 알림 v1.48 순차 배포
+- 승인: 주인님 채팅 「진행해」(빌드 2회). 주인님 결정: 오늘 수집 사용량 후보(`d877af5ac`·`ee0eedf05`·`07f65eaed`·`ac31a59ee`)를 v1.37에 포함, 맥미니 정적 검수(`msg_dd598af6ed6f`) 회신을 기다리지 않음.
+- 상가 v1.37: 버전 `298d0fabb`, `commercial-land-trade-alert-62o9yfuwi` Ready, 운영 DB 버전 SQL, `check-extension-release` OK. 로컬 tsc 0·시험 139/139·build 통과.
+- 매물 알림 v1.48: 버전 `c02a1a7a4`, `realty-listing-alert-62btv0fel` Ready, DB 버전 SQL, `check-extension-release` OK. tsc 0·시험 171/171·`node --check`·build 통과.
+- 배포 뒤 확인(ego lite 시험 계정, 읽기만): 두 웹 v1.37·v1.48 표시, 저장소 폴더에서 불러온 시험 계정 확장 두 개 새로고침 → v1.48·v1.37·오류 0, 상가 대시보드·결과 화면 「오늘 수집 사용량 0/200페이지」 표시(새로고침 전에는 옛 확장 안내가 맞게 나옴).
+- 미확인·남은 일: 카카오 실계정 재연결 1회로 동의 내역 확인(주인님 손, 두 프로그램), 결함 C·재발송은 다음 실제 회차 뒤 DB·확장 기록 읽기, 층 진단 화면 관리자 열기(실행 버튼은 별도 승인), 회원 PC 확장은 ZIP 다시 받기 안내. 문서: `docs/PENDING_DEPLOYS.md` 내보낸 기록, 각 `docs/IMPROVEMENTS.md`·`docs/RELEASE_PREP_V137.md`·`RELEASE_PREP_V148.md`.
+- https://commercial-land-trade-alert.buylife.xyz · https://realty-listing-alert.buylife.xyz
+
 ## 2026-11-25 ✅ [역할: video] Claude Code(윈도우) · 세션 claude-win-video (CC-MOVIE-01) — AI 영상 스튜디오 v1.38 배포
 - 주인님 「v1.38 배포 진행해」 빌드 1회: `ai-video-studio-6okspetxt` Ready, DB v1.38, 프로그램 비교표 버전 2곳 v1.38.
 - 함께 나감: 종료 모델 이름표(`22a0319ce`·`2e72f08af`), `/edit?asset=` 500 때 MP4 대체 안내(`5bd73aec2`, Master `msg_dbcec916692f`, CX-QA-01 독립 검수 대기), 버전 `2cad0a4e1`. 로컬 npm test 122/122·tsc 0·build 통과.
