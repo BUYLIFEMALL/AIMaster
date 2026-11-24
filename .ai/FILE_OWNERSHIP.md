@@ -951,3 +951,4 @@ IMG-SEND-BANANA / CC-ECOM-01: 주인님 「바나나 캔버스만 먼저」(플�
 IMG-SEND-BANANA / CC-ECOM-01 해제: banana 8e571c5bd · free-image 17db7a5a3 · 문서 IMPROVEMENTS.
 MOV-AVS-V138-DEPLOY 해제 / CC-MOVIE-01: ai-video-studio-6okspetxt Ready·DB v1.38, 기록 08a0d61f1·8896881a5.
 IMG-SEND-BANANA-ID / CC-ECOM-01: Master msg_61aedf197f57(MacMini msg_c721121b29fb). free-image-studio/src/lib/studio/sendToBanana.ts 성공 판정(저장 id 확인)·JobsScreen 불확실 안내·tests/sendToBanana.test.mjs만. 수신 서버·배포 0.
+IMG-SEND-BANANA-ID / CC-ECOM-01 해제: aaeb6dc10.
