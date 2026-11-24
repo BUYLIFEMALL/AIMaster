@@ -820,3 +820,4 @@ IMG-20261124-ENGINE-PRC / CC-ECOM-01: Master msg_c4553c206e9e 공유 작성 순�
 IMG-20261124-ENGINE-PRC / CC-ECOM-01 해제: 92651cfa2(security·gateway·main·scopedImage.test 네 파일). 범위 시험 24/24·엔진 전체 155/155. 엔진 버전·설치판·빌드·배포·push 없음 — 0.8.7 번호·설치판은 CC-MUSIC-01 순번.
 IMG-20261124-ENGINE-PRC-F1 / CC-ECOM-01: Master msg_6501ac474239 후속. free-music-studio/engine/src/{gateway,security}.mjs, engine/tests/scopedImage.test.mjs 세 파일만 — 범위 출처 GET /image-models 허용 칸만, 음악 출처 /image-system 명시 닫힘, 범위 폴더·삭제 오류 고정 문구. 버전·설치판·실파일·배포·push 없음. 2026-11-24 착수(HEAD 0340cf913, 세 파일 status 0).
 IMG-20261124-ENGINE-PRC-F1 / CC-ECOM-01 해제: f139839ba(gateway·security·scopedImage.test 세 파일). 범위 시험 27/27. 버전·설치판·배포·push 없음.
+ENGINE-NAME-WEB-COPY / CC-ECOM-01: Master msg_c6256b8c6417. free-music-studio/src/app/(dashboard)/engine/page.tsx, free-image-studio/src/components/studio/EngineScreen.tsx 두 파일 문구만(공용 엔진 표시명·이전 이름 병기). 기능·링크·버전·설치판·빌드·배포·push 없음. 2026-11-24 착수(기준 f34355e20, 두 파일 status 0).
