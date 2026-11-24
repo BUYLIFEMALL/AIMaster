@@ -2,7 +2,7 @@
 // 구성을 그림용으로 옮긴 것(2026-11-25 주인님 지시: 「무료 이미지 자동화 프로그램에 맞게 기능 구현해서 넣어줘」).
 // 값 계산은 src/lib/studio/engineView.ts(시험 대상), 이 파일은 그리기만 한다.
 import type { ModelState } from "@/lib/studio/presets";
-import { SPEED_ROWS, gb, recommended, storageSummary, systemRows, type PcInfo, type RowState } from "@/lib/studio/engineView";
+import { SPEED_ROWS, gb, pcVerdict, recommended, storageSummary, systemRows, type PcInfo, type RowState } from "@/lib/studio/engineView";
 
 const card = "rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5";
 
@@ -58,12 +58,17 @@ export function PcCheckView({ pc, models }: { pc: PcInfo; models: ModelState | n
   const rec = recommended(models, pc);
   const need = rec && !rec.variant.installed ? rec.variant.downloadBytes : 0;
   const rows = systemRows(pc, need || undefined);
-  const anyCheck = rows.some((r) => r.state === "check");
+  const verdict = pcVerdict(rows);
   const st = storageSummary(models, pc);
+  const head = {
+    ok: { box: "border-emerald-500/40 bg-emerald-950/10", text: "text-emerald-200", title: "✅ 이 PC에서 그릴 수 있습니다" },
+    check: { box: "border-amber-500/50 bg-amber-950/10", text: "text-amber-200", title: "⚠️ 그릴 수 있습니다(확인할 점이 있습니다)" },
+    unknown: { box: "border-[var(--line)]", text: "text-[var(--muted)]", title: "• PC 정보를 다 읽지 못해 확인 불가입니다 — 엔진을 다시 켠 뒤 「PC 사양 검사」를 다시 눌러 주세요" },
+  }[verdict];
   return (
     <div className="space-y-3">
-      <div className={`rounded-xl border p-4 ${anyCheck ? "border-amber-500/50 bg-amber-950/10" : "border-emerald-500/40 bg-emerald-950/10"}`} role="status">
-        <p className={`font-bold ${anyCheck ? "text-amber-200" : "text-emerald-200"}`}>{anyCheck ? "⚠️ 그릴 수 있습니다(확인할 점이 있습니다)" : "✅ 이 PC에서 그릴 수 있습니다"}</p>
+      <div className={`rounded-xl border p-4 ${head.box}`} role="status">
+        <p className={`font-bold ${head.text}`}>{head.title}</p>
         <p className="mt-1 text-xs text-[var(--muted)]">{[pc.gpu, pc.ram != null ? `메모리 ${pc.ram}GB` : ""].filter(Boolean).join(" · ") || "PC 정보를 일부 읽지 못했습니다"}</p>
       </div>
 
@@ -77,7 +82,7 @@ export function PcCheckView({ pc, models }: { pc: PcInfo; models: ModelState | n
             ["처음 받을 모델", rec ? (rec.variant.installed ? "받아 둠" : gb(rec.variant.downloadBytes)) : "—"],
             ["그리는 방식", pc.build || "확인 불가"],
             ["기본 판", (models?.families ?? []).flatMap((f) => (f.variants ?? []).map((v) => ({ f: f.name ?? f.id, v }))).find((x) => x.v.id === models?.defaultId)?.f ?? "엔진이 정함"],
-            ["받아 둔 모델", `${st.installedCount}개`],
+            ["받아 둔 모델", st.known ? `${st.installedCount}개` : "모델 목록 확인 전"],
           ].map(([k, v]) => (
             <div key={k} className="flex justify-between gap-3 border-b border-[var(--line)] py-1">
               <dt className="text-[var(--muted)]">{k}</dt>
@@ -113,9 +118,9 @@ export function PcCheckView({ pc, models }: { pc: PcInfo; models: ModelState | n
 export function StorageView({ pc, models }: { pc: PcInfo | null; models: ModelState | null }) {
   const st = storageSummary(models, pc);
   const cells: [string, string, string?][] = [
-    ["받아 둔 그림 모델", st.installedCount ? `${gb(st.installedBytes)} · ${st.installedCount}개` : "없음"],
+    ["받아 둔 그림 모델", !st.known ? "모델 목록 확인 전" : st.installedCount ? `${gb(st.installedBytes)} · ${st.installedCount}개` : "없음(0개)"],
     ["모델 폴더 남은 공간", st.free != null ? `${Math.round(st.free * 10) / 10}GB` : "「PC 사양 검사」 뒤 표시"],
-    ["지워서 돌려받을 수 있는 공간", st.removableBytes ? gb(st.removableBytes) : "없음", "text-emerald-300"],
+    ["지워서 돌려받을 수 있는 공간", !st.known ? "모델 목록 확인 전" : st.removableBytes ? gb(st.removableBytes) : "없음", "text-emerald-300"],
   ];
   return (
     <div>
@@ -139,12 +144,13 @@ export function SpeedTable() {
     <section className={card}>
       <h2 className="text-base font-bold">⏱ 그림 한 장 그리는 데 얼마나 걸리나요?</h2>
       <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[520px] text-left text-xs">
+        <table className="w-full min-w-[640px] text-left text-xs">
           <thead className="text-[var(--muted)]">
             <tr className="border-b border-[var(--line)]">
               <th className="py-2 pr-3 font-normal">PC 종류</th>
               <th className="py-2 pr-3 font-normal">동작 방식</th>
-              <th className="py-2 font-normal">한 장 (1024×1024)</th>
+              <th className="py-2 pr-3 font-normal">한 장 (1024×1024)</th>
+              <th className="py-2 font-normal">측정 근거</th>
             </tr>
           </thead>
           <tbody>
@@ -152,13 +158,14 @@ export function SpeedTable() {
               <tr key={r.pc} className="border-b border-[var(--line)]">
                 <td className="py-2 pr-3">{r.pc}</td>
                 <td className="py-2 pr-3">{r.mode}</td>
-                <td className={`py-2 ${r.speed === "아직 측정 전" ? "text-[var(--muted)]" : "font-bold text-[var(--accent)]"}`}>{r.speed}</td>
+                <td className={`py-2 pr-3 ${r.speed === "아직 측정 전" ? "text-[var(--muted)]" : "font-bold text-[var(--accent)]"}`}>{r.speed}</td>
+                <td className="py-2 text-[var(--muted)]">{r.basis}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-[11px] leading-relaxed text-[var(--muted)]">🛡 운영팀이 직접 잰 값입니다(같은 그림을 여러 장 그린 가운데값). 첫 그림은 모델을 받는 시간이 더해지고, 크기·화풍에 따라 조금 달라집니다. 측정하지 않은 PC는 「아직 측정 전」으로 둡니다.</p>
+      <p className="mt-3 text-[11px] leading-relaxed text-[var(--muted)]">🛡 운영팀이 직접 잰 값입니다. RTX 5080은 모델마다 48장을 반복해 그린 가운데값, 내장 그래픽(Arc)은 모델마다 1장씩 한 번 잰 값이라 실제와 차이가 더 클 수 있습니다. 첫 그림은 모델을 받는 시간이 더해지고, 크기·화풍에 따라 조금 달라집니다. 측정하지 않은 PC는 「아직 측정 전」으로 둡니다.</p>
     </section>
   );
 }

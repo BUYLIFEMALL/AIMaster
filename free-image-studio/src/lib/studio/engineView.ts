@@ -75,6 +75,17 @@ export function systemRows(pc: PcInfo, needBytes?: number): SystemRow[] {
   ];
 }
 
+/**
+ * 이 PC 검사 첫 줄 판정. 정보가 비거나 부족하면(운영체제·그래픽카드를 못 읽음) 「그릴 수 있음」으로 단정하지 않고 확인 불가.
+ * (MacMini 검수 msg_e12ce8a93d64)
+ */
+export type PcVerdict = "ok" | "check" | "unknown";
+export function pcVerdict(rows: SystemRow[]): PcVerdict {
+  const by = (label: string) => rows.find((r) => r.label === label);
+  if (by("운영체제")?.state === "unknown" || by("그래픽카드")?.state === "unknown") return "unknown";
+  return rows.some((r) => r.state === "check") ? "check" : "ok";
+}
+
 /** 엔진이 추천한 구성(없으면 기본 판, 그것도 없으면 쓸 수 있는 첫 구성) */
 export function recommended(models: ModelState | null, pc: PcInfo | null): { family: string; variant: ModelVariant } | null {
   if (!models) return null;
@@ -83,7 +94,8 @@ export function recommended(models: ModelState | null, pc: PcInfo | null): { fam
   return all.find((x) => x.variant.id === want) ?? all.find((x) => x.variant.status === "available") ?? null;
 }
 
-export type StorageSummary = { installedCount: number; installedBytes: number; removableBytes: number; free: number | null };
+/** known: 그림 모델 목록을 읽었는가. 못 읽었으면 개수·크기는 0이 아니라 「확인 전」으로 보여 준다(확인된 0개와 구분) */
+export type StorageSummary = { known: boolean; installedCount: number; installedBytes: number; removableBytes: number; free: number | null };
 
 /** 받아 둔 그림 모델 크기 합(받을 때 크기 기준 어림)·기본 판이 아닌 것(지워서 돌려받을 수 있는 공간)·여유 공간 */
 export function storageSummary(models: ModelState | null, pc: PcInfo | null): StorageSummary {
@@ -91,6 +103,7 @@ export function storageSummary(models: ModelState | null, pc: PcInfo | null): St
   const variants = (models?.families ?? []).flatMap((f) => f.variants ?? []).filter((v) => v.installed || installed.has(v.id));
   const size = (v: ModelVariant) => (typeof v.downloadBytes === "number" && v.downloadBytes > 0 ? v.downloadBytes : 0);
   return {
+    known: !!models && Array.isArray(models.families),
     installedCount: variants.length,
     installedBytes: variants.reduce((n, v) => n + size(v), 0),
     removableBytes: variants.filter((v) => v.id !== models?.defaultId).reduce((n, v) => n + size(v), 0),
@@ -98,10 +111,14 @@ export function storageSummary(models: ModelState | null, pc: PcInfo | null): St
   };
 }
 
-/** 「그림 한 장 그리는 데 얼마나 걸리나요?」 — P0 실측(docs/analysis-free-image-automation-20261119/P0_RESULTS.md)만 적는다 */
-export const SPEED_ROWS: readonly { pc: string; mode: string; speed: string }[] = [
-  { pc: "NVIDIA 고성능 그래픽카드 (예: RTX 5080)", mode: "그래픽카드로 그림 (CUDA)", speed: "FLUX.2 klein 약 8초 · Z-Image Turbo 약 14초" },
-  { pc: "NVIDIA 보급형 그래픽카드 (예: RTX 4060)", mode: "그래픽카드로 그림 (CUDA)", speed: "아직 측정 전" },
-  { pc: "Intel 내장 그래픽 (예: Arc)", mode: "내장 그래픽으로 그림 (Vulkan)", speed: "FLUX.2 klein 약 3분 20초 · Z-Image Turbo 약 8분 20초" },
-  { pc: "맥 (Apple Silicon)", mode: "—", speed: "아직 측정 전" },
+/**
+ * 「그림 한 장 그리는 데 얼마나 걸리나요?」 — P0 실측(docs/analysis-free-image-automation-20261119/P0_RESULTS.md)만 적는다.
+ * 근거가 다르므로 칸을 나눠 밝힌다: RTX 5080은 Q8 모델별 48장 반복 측정의 가운데값(8.30초·13.90초),
+ * Arc는 Q4 모델별 1024×1024 1장씩 1회 측정(200.1초·498.7초, 첫 실행).
+ */
+export const SPEED_ROWS: readonly { pc: string; mode: string; speed: string; basis: string }[] = [
+  { pc: "NVIDIA 고성능 그래픽카드 (예: RTX 5080)", mode: "그래픽카드로 그림 (CUDA)", speed: "FLUX.2 klein 약 8초 · Z-Image Turbo 약 14초", basis: "모델마다 48장 반복 측정의 가운데값" },
+  { pc: "NVIDIA 보급형 그래픽카드 (예: RTX 4060)", mode: "그래픽카드로 그림 (CUDA)", speed: "아직 측정 전", basis: "—" },
+  { pc: "Intel 내장 그래픽 (예: Arc)", mode: "내장 그래픽으로 그림 (Vulkan)", speed: "FLUX.2 klein 약 3분 20초 · Z-Image Turbo 약 8분 20초", basis: "모델마다 1장씩 1회 측정" },
+  { pc: "맥 (Apple Silicon)", mode: "—", speed: "아직 측정 전", basis: "—" },
 ];

@@ -61,7 +61,7 @@ test("저장 공간 요약 — 받아 둔 것 합·기본 판이 아닌 것(돌�
   assert.equal(st.installedBytes, 14 * GiB);
   assert.equal(st.removableBytes, 8 * GiB);
   assert.equal(st.free, 530);
-  assert.deepEqual(storageSummary(null, null), { installedCount: 0, installedBytes: 0, removableBytes: 0, free: null });
+  assert.deepEqual(storageSummary(null, null), { known: false, installedCount: 0, installedBytes: 0, removableBytes: 0, free: null });
 });
 
 test("속도 표 — 실측값과 「아직 측정 전」만", () => {
@@ -76,4 +76,38 @@ test("화면 연결 — 묶음 머리 두 개, PC 보호 카드, 검사 결과·
   assert.ok(s.includes("<PcCheckView pc={pc} models={models} />") && s.includes("<StorageView pc={pc} models={models} />") && s.includes("<SpeedTable />"));
   assert.ok(s.indexOf("<PcCheckView") > s.indexOf("{!manage ? ("), "PC 검사는 관리 기능이 있는 엔진(0.8.7)에서만");
   assert.ok(!/function parsePc/.test(s), "사양 해석은 engineView 한 곳");
+});
+
+test("누락값: 사양 {}·정보 부족은 확인 불가, 모델 목록 미확인과 확인된 0개를 구분 (msg_e12ce8a93d64)", async () => {
+  const { pcVerdict } = await import("../src/lib/studio/engineView.ts");
+  assert.equal(pcVerdict(systemRows(parsePc({}))), "unknown", "빈 사양");
+  assert.equal(pcVerdict(systemRows(parsePc({ system: { os: "Windows 11", ramGb: 32 } }))), "unknown", "그래픽카드 모름");
+  assert.equal(pcVerdict(systemRows(parsePc({ system: { gpu: "RTX 5080", gpuVendor: "NVIDIA" } }))), "unknown", "운영체제 모름");
+  assert.equal(pcVerdict(systemRows(parsePc(SYS))), "ok");
+  assert.equal(pcVerdict(systemRows(parsePc({ system: { ...SYS.system, gpu: "Intel Arc", gpuVendor: "Intel" } }))), "check");
+  // 목록 미확인(null·families 없음) vs 확인된 0개
+  assert.equal(storageSummary(null, null).known, false);
+  assert.equal(storageSummary({ recommendedId: "x" }, null).known, false);
+  const empty = storageSummary({ families: [], installed: [] }, null);
+  assert.equal(empty.known, true);
+  assert.equal(empty.installedCount, 0);
+  assert.equal(storageSummary(MODELS, null).known, true);
+  const ui = await readFile(new URL("../src/components/studio/EnginePanels.tsx", import.meta.url), "utf8");
+  assert.ok(ui.includes("const verdict = pcVerdict(rows);") && ui.includes("확인 불가입니다"));
+  assert.equal((ui.match(/!st\.known \? "모델 목록 확인 전"/g) ?? []).length, 2, "저장·회수 칸 둘 다");
+  assert.ok(ui.includes("st.known ? `${st.installedCount}개` : \"모델 목록 확인 전\""), "추천 구성 카드의 받아 둔 모델");
+});
+
+test("속도 근거: RTX는 반복 측정 가운데값, Arc는 모델별 1회 측정 — 수치는 그대로", async () => {
+  const rtx = SPEED_ROWS.find((r) => r.pc.includes("RTX 5080"));
+  const arc = SPEED_ROWS.find((r) => r.pc.includes("Arc"));
+  assert.equal(rtx.speed, "FLUX.2 klein 약 8초 · Z-Image Turbo 약 14초");
+  assert.match(rtx.basis, /48장 반복 측정의 가운데값/);
+  assert.equal(arc.speed, "FLUX.2 klein 약 3분 20초 · Z-Image Turbo 약 8분 20초");
+  assert.match(arc.basis, /1장씩 1회 측정/);
+  assert.ok(!/가운데값/.test(arc.basis));
+  for (const r of SPEED_ROWS.filter((x) => x.speed === "아직 측정 전")) assert.equal(r.basis, "—");
+  const ui = await readFile(new URL("../src/components/studio/EnginePanels.tsx", import.meta.url), "utf8");
+  assert.ok(ui.includes(">측정 근거</th>") && ui.includes("{r.basis}</td>"));
+  assert.ok(!ui.includes("같은 그림을 여러 장 그린 가운데값)"), "표 전체를 가운데값이라고 말하지 않는다");
 });
