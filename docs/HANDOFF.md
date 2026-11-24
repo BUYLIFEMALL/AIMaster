@@ -4,6 +4,11 @@
 - 분석: `ai-influencer-studio/docs/ANALYSIS_20261124_SNS_FOLLOWUPS.md`. 남은 일: 블로그 받는 쪽 배포 뒤 두 창 확인, 구글 블로그 실제 사진 표시, markPosted 연결, 매일 반복 예약.
 - 링크: https://ai-influencer.buylife.xyz
 
+## 2026-11-24 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp — auto-detail-page v1.22 배포(Next 15.5.29)
+- 한 일: Next 15 `4c88c39f8` + 공통 3종 `9ceb5f88e`(저장공간 위젯 한 줄·`signOut({ scope: "local" })`·서버 클라이언트 User-Agent) → 빌드 1회 `auto-detail-page-i0la3vq03` Ready, DB v1.22. EC-W12 `4e660826a`도 함께 나감.
+- 운영 확인(ego, 닫음): 첫 화면 v1.22·위젯 스크립트 있음, `/guide`·`/settings` → 첫 화면(설계대로), `/api/generate` 410.
+- 미배포: `next.config.mjs` `serverExternalPackages` 이름 변경 `7d663b40a`(빌드 경고만, 동작 영향 없음).
+
 ## 2026-11-24 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp — shop-detail-page v1.50 배포(Next 15.5.29)
 - 한 일: Next 14.2.35 → 15.5.29·React 19 `8ee26e4f9` + 버전 `d65acdff7` → 빌드 1회 `shop-detail-page-5za6o8s2r` Ready, DB v1.50.
 - 운영 확인(ego 공간 40, 닫음, 시험 계정): 상품 목록·상품 편집(`/products/[id]`)·새 상품·영상 보관함 모두 v1.50·오류 없음, 내보내기 `export`(image/png)·`export-zip`(application/zip) 200. AI 호출·쓰기 0.
