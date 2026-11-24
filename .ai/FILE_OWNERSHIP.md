@@ -987,3 +987,4 @@ AIF-IMP-STALE-LABELS 해제 / CC-SNS-01: 665277c3c.
 AIF-ORPHAN-DECISIONS / CC-SNS-01: ai-influencer-studio/docs/DESIGN_20261125_ORPHAN_TEMP_PHOTOS.md 8절에 주인님 결정 A·B와 C·D 기본안 기록만.
 AIF-ORPHAN-DECISIONS 해제 / CC-SNS-01: 0c80fa29d.
 AIF-DOCS-0125B / CC-SNS-01: Master msg_091fc2e1f7d6. ai-influencer-studio/docs/DESIGN_20261125_ORPHAN_TEMP_PHOTOS.md 8-1 근거 한 줄, 새 문서 ai-influencer-studio/docs/DESIGN_20261125_PERSONA_RETENTION.md, ai-influencer-studio/docs/RESEARCH_20261124_TIKTOK_OFFICIAL_API.md 끝에 함께 할 단계 절 추가. 문서만.
+AIF-DOCS-0125B 해제 / CC-SNS-01: cc85feb7e.
