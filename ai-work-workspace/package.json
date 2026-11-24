@@ -7,7 +7,9 @@
     "build": "node scripts/gen-registry.mjs && next build",
     "start": "next start",
     "typecheck": "node scripts/gen-registry.mjs && tsc --noEmit",
-    "test": "node --test tests/*.test.mjs"
+    "test": "vitest run -c tests/vitest.unit.config.mjs",
+    "test:integration": "node scripts/test-integration.mjs",
+    "test:integration:check": "node scripts/test-integration.mjs --check"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.135.0",

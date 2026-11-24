@@ -16,10 +16,16 @@
 ```bash
 npm install
 docker run -d --name aww-pg-test -e POSTGRES_PASSWORD=awwlocal -e POSTGRES_DB=aww -p 127.0.0.1:55432:5432 postgres:17-alpine
-node tests/setup-local-db.mjs --reset           # 로컬 시험 DB (운영과 같은 마이그레이션)
 npm run typecheck
+npm test                                         # DB 없는 시험만(초기화 0, tests/vitest.unit.config.mjs)
+# 통합 시험(대상 DB의 aww 스키마를 지웁니다) — 내 전용 DB(aww_로 시작)를 만들고 세 값을 모두 지정:
+#   create database aww_<내이름>;  (같은 Docker 서버 안)
+#   AWW_LOCAL_ADMIN_URL=postgres://postgres:…@127.0.0.1:55432/aww_<내이름>
+#   AWW_LOCAL_APP_URL=postgres://aww_app:…@127.0.0.1:55432/aww_<내이름>
+#   AWW_TEST_DB_CLAIM=aww_<내이름>
+npm run test:integration:check                   # 판정만(초기화·실행 0)
+npm run test:integration [-- <파일 이름>]         # 공용 aww·원격·다른 작업자 사용 중이면 실행 전 거부
 npx vitest run --config upstream-tests/vitest.config.mjs server/ --exclude "**/demo-mode.test.ts"   # 원본 서버 시험 522개
-npx vitest run --config tests/vitest.config.mjs  # 연결부 시험 13개
 npm run build
 ```
 배포(단독 실행): `vercel deploy --prod --yes --scope buylife --cwd "D:/Antigravity/AIMaster/ai-work-workspace"`

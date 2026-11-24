@@ -1,15 +1,18 @@
 // WS-20261117-25 E4 Gmail OFF 배선 — 실제 /api/rpc/[name] POST 처리기 + 실제 runtime(runRpc) + gmailHandlers.
-// 워크스페이스 DB: Docker aww-pg-test 안 **전용 qa_gmail_wire**(이 시험이 만들고 끝에 지움, aww·aww_dev 초기화 0).
+// 워크스페이스 DB: Docker aww-pg-test 안 **전용 <내 시험 DB>_gmail_wire**(이 시험이 만들고 끝에 지움, aww·aww_dev 초기화 0).
 // Supabase(createAdminClient)는 불리면 실패하도록 막고, Gmail 저장소·구글 호출은 gmailInbox.ts의 시험용 주입(가짜)만. 실키·실네트워크 0.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import postgres from 'postgres';
+import { requireTestDb, withDbName } from '../testDbGuard.mjs';
 import { inspect } from 'node:util';
 
-const ADMIN = 'postgres://postgres:awwlocal@127.0.0.1:55432/aww';
-const DB = 'qa_gmail_wire';
-process.env.AWW_DATABASE_URL = `postgres://aww_app:awwapp@127.0.0.1:55432/${DB}`;
+// WS-TEST-ENTRY: 관리 주소는 확인된 내 시험 DB 주소, 보조 DB 이름은 그 이름에서 파생
+const T = requireTestDb();
+const ADMIN = T.adminUrl;
+const DB = `${T.db}_gmail_wire`;
+process.env.AWW_DATABASE_URL = withDbName(T.appUrl, DB);
 
 const h = vi.hoisted(() => ({ sessionUser: 'e5555555-5555-4555-8555-555555555555', adminCalls: 0, pre: { aiKeys: 0, warm: 0, after: 0 } }));
 vi.mock('next/server', async (orig) => ({ ...(await orig<typeof import('next/server')>()), after: () => { h.pre.after++; } }));
@@ -68,7 +71,7 @@ beforeAll(async () => {
   await admin.unsafe(`create database ${DB}`);
   await admin.end();
   const find = (rel: string) => ['.', '..'].map((d) => resolve(process.cwd(), d, rel)).find((f) => existsSync(f))!;
-  const su = postgres(`postgres://postgres:awwlocal@127.0.0.1:55432/${DB}`, { max: 1, onnotice: () => {} });
+  const su = postgres(withDbName(T.adminUrl, DB), { max: 1, onnotice: () => {} });
   await su.unsafe(readFileSync(find('ai-work-workspace/supabase/migrations/20261024000000_ai_work_workspace_init.sql'), 'utf8')).simple();
   await su.end();
   ({ POST } = await import('../../src/app/api/rpc/[name]/route.ts'));

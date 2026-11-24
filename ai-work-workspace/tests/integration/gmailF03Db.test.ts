@@ -1,11 +1,12 @@
 // WS-20261117-25 E4 F03 — 「회원당 Gmail 연결 1개」 부분 고유 인덱스(루트 supabase/migrations/0074) 실제 DB 시험.
-// 대상: Docker aww-pg-test(127.0.0.1:55432) 안의 **전용 DB qa_gmail_f03**(이 시험이 만들고 끝에 지움). aww·aww_dev는 건드리지 않음.
+// 대상: Docker aww-pg-test(127.0.0.1:55432) 안의 **전용 DB <내 시험 DB>_gmail_f03**(이 시험이 만들고 끝에 지움). aww·aww_dev는 건드리지 않음.
 // 실제 0039(공용 연결 표·카탈로그·외래 키·고유 조건) 원문과 0074 원문을 그대로 적용하고, **서로 독립된 연결 2개**로 실제 upsert를 보낸다.
 // PostgREST(Supabase API)는 없음 — 기본 저장 경로(공용 saveMemberAccount)는 요청 모양·오류 문구 대응만 모의로 확인(실제 PostgREST 동작은 미검증).
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import postgres from 'postgres';
+import { requireTestDb, withDbName } from '../testDbGuard.mjs';
 
 const upserts = vi.hoisted(() => ({ calls: [] as { table: string; payload: any; opts: any }[], nextError: null as null | { message: string } }));
 vi.mock('@/lib/supabase/admin', () => {
@@ -21,9 +22,11 @@ vi.mock('@/lib/supabase/admin', () => {
   return { createAdminClient: () => ({ from: (t: string) => chain(t) }) };
 });
 
-const ADMIN = 'postgres://postgres:awwlocal@127.0.0.1:55432/aww';
-const DB = 'qa_gmail_f03';
-const URL_DB = `postgres://postgres:awwlocal@127.0.0.1:55432/${DB}`;
+// WS-TEST-ENTRY: 관리 주소는 확인된 내 시험 DB 주소, 보조 DB 이름은 그 이름에서 파생(동시 작업자끼리 서로 지우지 않음)
+const T = requireTestDb();
+const ADMIN = T.adminUrl;
+const DB = `${T.db}_gmail_f03`;
+const URL_DB = withDbName(T.adminUrl, DB);
 const find = (rel: string) => ['.', '..', '../..'].map((d) => resolve(process.cwd(), d, rel)).find((f) => existsSync(f))!;
 const M0039 = readFileSync(find('supabase/migrations/0039_member_integrations.sql'), 'utf8');
 const M0074 = readFileSync(find('supabase/migrations/0074_gmail_catalog_one_account.sql'), 'utf8');
