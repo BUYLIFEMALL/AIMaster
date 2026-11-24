@@ -1,5 +1,11 @@
 # 개선사항 기록 — 상업용지·토지 실거래가 레이더 (`commercial-land-trade-alert`)
 
+## 2026-11-24 [역할: realty] Claude(RealEstate) — 층 진단 요약 카드 관리자 화면 (**미배포 대기**, 주인님 「권장안대로 진행해」)
+- 새 `/admin/floor-probe`(메뉴 없음, 관리자 아니면 404, 검색 제외): 표본 10·30·50 고르고 「진단 1회 실행」 → 찾음·여러 층·없음·큰 지번·건너뜀·오류·시도 안 함 7칸, 맞춤률(분모 찾음+여러 층+없음), 멈춤 사유, 50% 이상이면 다음 단계 표시, 거래별 표(접힘). 같은 날 두 번째 실행은 확인창. 연결 끊김은 자동 재호출 없이 「바로 다시 누르지 마세요」.
+- 파일: `src/app/(dashboard)/admin/floor-probe/page.tsx`, `src/components/admin/FloorProbeCard.tsx`, 순수 함수 `src/lib/trades/floorProbeSummary.ts` + `tests/floorProbeSummary.test.mjs` 4개. API·DB 변경 없음, 결과 저장 없음.
+- 검사: tsc 0·eslint 0·`npm test` 126/126·로컬 build 통과. 미확인: 실제 화면·관리자 실행·시험 계정 404(배포 뒤). 재측정 실행은 별도 승인.
+- 플랜: `docs/PLAN_20261124_FLOOR_PROBE_CARD.md`.
+
 ## 2026-11-24 [역할: realty] Claude(RealEstate) — 남은 낮은 명암비 글자 3곳 (**미배포 대기**, 주인님 「다음 작업 진행해」 자체 착수)
 - 측정(배경 #0b0f17·#121824, 기준 4.5): 설정 경고 `SetupTable.tsx` rose-600 4.08/3.78, 감시 출처 `RegionPicker.tsx` gray-500 3.97/3.68, 로그인 하단 문구 gray-500 3.97, 로그인 입력칸 안내 `placeholder:text-gray-600` 2.54.
 - 수정: rose-600 → rose-400(7.13/6.60), gray-500 → gray-400(7.55/7.00), 입력칸 안내 gray-600 → gray-400(7.55). 로그인 칸 안 아이콘 gray-500(3.97)은 글자가 아니라 그래픽 기준 3 이상이라 그대로 둠.

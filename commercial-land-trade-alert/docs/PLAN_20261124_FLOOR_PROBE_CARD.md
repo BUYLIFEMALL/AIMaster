@@ -2,7 +2,7 @@
 
 - 작성: 2026-11-24 Claude(RealEstate) `CC-REALTY-01`
 - 근거: Master `msg_5a6ef83ddad5`(문서만, 구현·배포 없음), `docs/IMPROVEMENTS.md` 「층 진단 결과 요약 카드」 후보, `docs/PLAN_20261112_FLOOR_PROBE_RATE.md`
-- 상태: **플랜 초안 — 주인님·Master 결정 전 구현하지 않음**
+- 상태: **구현 끝·미배포 대기(2026-11-24)** — 주인님 채팅 「권장안대로 진행해」: 상가 안 관리자 화면·결과 보관 안 함·다음 상가 배포에 묶음. 재측정 실행은 별도 승인. 검사 tsc 0·eslint 0·`npm test` 126/126(새 4)·로컬 build 통과(`/admin/floor-probe` ƒ). 실제 화면·관리자 실행은 배포 뒤 미확인
 
 ## 1. 문제
 
