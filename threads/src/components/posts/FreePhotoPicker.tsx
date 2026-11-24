@@ -19,16 +19,35 @@ export function FreePhotoPicker({ defaultQuery, disabled, remaining, onPicked }:
   // 「🔤 영어로」 바꾸기 전 한국어 검색어 — 영어 결과가 0장이면 「한국어로 다시 찾기」로 되돌린다
   const [koreanBefore, setKoreanBefore] = useState("");
 
-  // v1.31: 한국어 주제 → 사진 검색용 영어 키워드(AI 없이 사전으로)
-  const toEnglish = () => {
+  // 한국어 주제 → 사진 검색용 영어 키워드 자동 번역(내장 사전 우선 → 없는 단어는 본인 AI 키로 자동 번역) 후 바로 검색
+  const toEnglish = async () => {
     const source = (query || defaultQuery).trim();
-    const english = toEnglishKeywords(source);
+    if (!source || busy) return;
+    setTranslateNote("");
+    setError(null);
+    let english = toEnglishKeywords(source);
+    let sourceLabel = "사전";
+
+    if (!english) {
+      setBusy("translate");
+      try {
+        const res = await call({ action: "translate", query: source });
+        english = typeof res.english === "string" ? res.english.trim() : "";
+        if (res.source === "gemini" || res.source === "openai") sourceLabel = "AI 자동 번역";
+      } catch {
+        english = "";
+      } finally {
+        setBusy(null);
+      }
+    }
+
     if (english) {
       setKoreanBefore(/[가-힣]/.test(source) ? source : ""); // 한글이 있을 때만 「한국어로 다시 찾기」 대상
       setQuery(english);
-      setTranslateNote("");
+      setTranslateNote(`「${source}」 → 「${english}」 (${sourceLabel})로 바꿔 검색했습니다.`);
+      await search(english);
     } else {
-      setTranslateNote("사전에 없는 말이에요. 검색어를 직접 영어로 적어 주세요(예: coffee, office).");
+      setTranslateNote("자동 번역할 AI 키(Gemini·OpenAI)가 없거나 변환하지 못했습니다. 검색어를 직접 영어로 적어 주세요(예: coffee, automation).");
     }
   };
 
@@ -78,7 +97,7 @@ export function FreePhotoPicker({ defaultQuery, disabled, remaining, onPicked }:
   return (
     <div className="w-full space-y-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3" data-free-photo>
       <div className="flex gap-2">
-        <select aria-label="사진 제공처" value={provider} onChange={(e) => setProvider(e.target.value as PhotoProvider)} className="w-28 shrink-0 rounded-lg border border-neutral-300 px-2 py-2 text-sm text-neutral-700">
+        <select aria-label="사진 제공처" value={provider} onChange={(e) => setProvider(e.target.value as PhotoProvider)} style={{ colorScheme: "light" }} className="w-28 shrink-0 rounded-lg border border-neutral-300 bg-white px-2 py-2 text-sm text-neutral-900">
           {PHOTO_PROVIDERS.map((p) => (
             <option key={p.value} value={p.value}>
               {p.label}
@@ -89,23 +108,23 @@ export function FreePhotoPicker({ defaultQuery, disabled, remaining, onPicked }:
           aria-label="사진 검색어"
           value={query}
           maxLength={100}
-          placeholder={defaultQuery ? `비워두면 「${defaultQuery.slice(0, 20)}」로 검색` : "예: 커피, office, 바다"}
+          placeholder={defaultQuery ? `비워두면 「${defaultQuery.slice(0, 20)}」로 검색` : "예: 커피, AI자동화, office"}
           onChange={(e) => { setQuery(e.target.value); setKoreanBefore(""); }}
           onKeyDown={(e) => {
             if (e.key !== "Enter") return;
             e.preventDefault();
             void search();
           }}
-          className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900"
+          className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400"
         />
-        <button type="button" data-photo-english disabled={!!busy || !(query || defaultQuery).trim()} onClick={toEnglish} className="shrink-0 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-2.5 py-2 text-sm text-neutral-700 hover:bg-neutral-100 disabled:opacity-50">
-          🔤 영어로
+        <button type="button" data-photo-english disabled={!!busy || !(query || defaultQuery).trim()} onClick={() => void toEnglish()} className="shrink-0 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-2.5 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-100 disabled:opacity-50">
+          {busy === "translate" ? "번역 중…" : "🔤 영어로 검색"}
         </button>
         <button type="button" aria-label="사진 검색" disabled={!!busy || !(query || defaultQuery).trim()} onClick={() => void search()} className="shrink-0 whitespace-nowrap rounded-lg bg-neutral-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50">
           {busy === "search" ? "검색 중…" : "검색"}
         </button>
       </div>
-      <p className="text-xs text-neutral-500">본인 {provider === "pixabay" ? "Pixabay" : "Pexels"} 키로 검색합니다(무료). 영어로 찾으면 결과가 더 많아요(예: 「커피」 → coffee). 누르면 이미지 목록에 추가됩니다(남은 {remaining}장).</p>
+      <p className="text-xs text-neutral-600">본인 {provider === "pixabay" ? "Pixabay" : "Pexels"} 키로 검색합니다(무료). 「🔤 영어로 검색」을 누르면 한글을 영어로 자동 번역해 바로 검색합니다(사전 우선 → 없는 말은 본인 AI 키로 번역). 누르면 이미지 목록에 추가됩니다(남은 {remaining}장).</p>
       {translateNote && <p className="text-xs text-amber-700">{translateNote}</p>}
       {error && (
         <p className="text-xs text-red-600">

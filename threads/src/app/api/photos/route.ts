@@ -1,14 +1,84 @@
 import { NextResponse } from "next/server";
 import { checkProgramAccessApi } from "@/lib/access";
-import { getUserApiKey } from "@/lib/apiKeys";
+import { getUserApiKey, resolveApiKey } from "@/lib/apiKeys";
+import { toEnglishKeywords } from "@/lib/photoKeywords";
 import { downloadPhoto, isPhotoProvider, PhotoError, providerLabel, searchPhotos } from "@/lib/photoSearch";
 import { createClient } from "@/lib/supabase/server";
+import { openAiGenerationParams } from "@/lib/ai/textModels";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 export const maxDuration = 60;
 
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
+
+function cleanEnglishKeywords(raw: string): string {
+  return raw
+    .replace(/["'`\n\r]/g, " ")
+    .replace(/[^a-zA-Z0-9\s-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(" ")
+    .slice(0, 4)
+    .join(" ");
+}
+
+async function translatePhotoQueryWithAi(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  query: string,
+): Promise<{ english: string; source: "gemini" | "openai" | "none" }> {
+  const prompt = `Translate this Korean stock-photo search query into 2 to 4 concise English keywords for Pixabay/Pexels. Output ONLY lowercase English words separated by spaces, no punctuation or explanation.\nQuery: ${query}`;
+
+  const geminiKey = await resolveApiKey(supabase, userId, "gemini");
+  if (geminiKey) {
+    try {
+      const res = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.2, maxOutputTokens: 32 },
+          }),
+        },
+      );
+      if (res.ok) {
+        const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+        const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+        const cleaned = cleanEnglishKeywords(text);
+        if (cleaned) return { english: cleaned.toLowerCase(), source: "gemini" };
+      }
+    } catch {
+      // OpenAI 폴백 시도
+    }
+  }
+
+  const openaiKey = await resolveApiKey(supabase, userId, "openai");
+  if (openaiKey) {
+    try {
+      const res = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${openaiKey}` },
+        body: JSON.stringify({
+          model: "gpt-6-luna",
+          messages: [{ role: "user", content: prompt }],
+          ...openAiGenerationParams("gpt-6-luna", 0.2, 64),
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+        const cleaned = cleanEnglishKeywords(data.choices?.[0]?.message?.content ?? "");
+        if (cleaned) return { english: cleaned.toLowerCase(), source: "openai" };
+      }
+    } catch {
+      // 번역 실패 시 빈 값 반환
+    }
+  }
+
+  return { english: "", source: "none" };
+}
 
 /**
  * 글 첨부 이미지 무료 사진(v1.29) — 공용 기준 코드 `free-photo-search` 사본(@/lib/photoSearch) 사용.
@@ -23,6 +93,15 @@ export async function POST(request: Request) {
     const userId = access.user.id;
     const body = rec(await request.json());
     const supabase = await createClient();
+
+    if (body.action === "translate") {
+      const query = typeof body.query === "string" ? body.query.trim().slice(0, 100) : "";
+      if (!query) return NextResponse.json({ error: "번역할 검색어를 넣어주세요." }, { status: 400 });
+      const fromDict = toEnglishKeywords(query);
+      if (fromDict) return NextResponse.json({ english: fromDict, source: "dict" });
+      const ai = await translatePhotoQueryWithAi(supabase, userId, query);
+      return NextResponse.json(ai);
+    }
 
     if (body.action === "pick") {
       const photo = await downloadPhoto(body.url);
