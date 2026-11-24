@@ -973,3 +973,4 @@ IMG-ENHANCE-EXCLUSION-2 / CC-ECOM-01 해제.
 IMG-ENHANCE-EXCLUSION-3 / CC-ECOM-01: Master msg_2291a43c165a(끝 제외 문장 연속 2회). free-image-studio/src/lib/enhance/protocol.ts 조기 반환 분기 + tests/enhance.test.mjs만. 호출·빌드 0.
 IMG-ENHANCE-EXCLUSION-3 / CC-ECOM-01 해제: 12385902a.
 THREADS-V137-VERSION / CC-SNS-01: 주인님 승인. threads/src/lib/version.ts v1.36→v1.37 한 줄만.
+THREADS-V137-VERSION 해제 / CC-SNS-01: 2fb899f11.
