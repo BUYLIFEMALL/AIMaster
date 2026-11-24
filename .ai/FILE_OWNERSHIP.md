@@ -996,3 +996,4 @@ AIF-PERSONA-PATH-DESIGN / CC-SNS-01: Master msg_5fd58bb54c91. ai-influencer-stud
 AIF-PERSONA-PATH-DESIGN 해제 / CC-SNS-01: 56c17e90f.
 AIF-PERSONA-PATH-MAC / CC-SNS-01: Master msg_ab32863e51ae. ai-influencer-studio/docs/DESIGN_20261125_PERSONA_RETENTION.md 끝에 5-7절(Mac 지적 반영) 추가만.
 AIF-PERSONA-PATH-MAC 해제 / CC-SNS-01: 2b876eaca.
+AIF-PERSONA-PATH-ATOMIC / CC-SNS-01: Master msg_708149b80eca. ai-influencer-studio/docs/DESIGN_20261125_PERSONA_RETENTION.md 끝에 5-8절 추가만.
