@@ -550,9 +550,9 @@ export function PostForm({
       </div>
 
       <div>
-        <label htmlFor="post-content" className="mb-1 block text-sm font-semibold text-neutral-200">게시글 내용</label>
+        <label htmlFor="post-content" className="mb-1 block text-sm font-semibold text-slate-800">게시글 내용</label>
         {aiGenerateOnSubmit && (
-          <p className="mb-1 text-xs text-neutral-400">
+          <p className="mb-1 text-xs text-slate-600">
             {`"${submitLabel}" 클릭 시 위 AI 설정으로 자동 생성되어 채워집니다.`}
           </p>
         )}
@@ -565,11 +565,11 @@ export function PostForm({
           onChange={(e) => setContent(e.target.value)}
           placeholder="Threads에 게시할 내용을 입력하세요."
         />
-        <p className="mt-1 text-right text-xs text-neutral-300">{content.length} / 450</p>
+        <p className="mt-1 text-right text-xs text-slate-600">{content.length} / 450</p>
       </div>
 
       <div>
-        <p className="mb-1 block text-sm font-semibold text-neutral-200">이미지 & 캐러셀 (최대 20장)</p>
+        <p className="mb-1 block text-sm font-semibold text-slate-800">이미지 & 캐러셀 (최대 20장)</p>
 
         <div className="mb-2 space-y-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
           <label htmlFor="post-image-model" className="block text-sm font-medium text-neutral-800">
@@ -731,7 +731,7 @@ export function PostForm({
       </div>
 
       <fieldset>
-        <legend className="mb-2 block text-sm font-semibold text-neutral-200">게시방식 결정</legend>
+        <legend className="mb-2 block text-sm font-semibold text-slate-800">게시방식 결정</legend>
         <div className="flex flex-wrap gap-2">
           {(
             [
@@ -742,10 +742,10 @@ export function PostForm({
           ).map((option) => (
             <label
               key={option.value}
-              className={`cursor-pointer rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-amber-400 focus-within:ring-offset-2 focus-within:ring-offset-[#171717] ${
+              className={`cursor-pointer rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-indigo-500 focus-within:ring-offset-2 focus-within:ring-offset-[#f1f5f9] ${
                 publishMode === option.value
-                  ? "border-white bg-white font-semibold text-neutral-950 shadow-sm"
-                  : "border-neutral-600 bg-neutral-800 text-neutral-200 hover:bg-neutral-700"
+                  ? "border-indigo-600 bg-indigo-600 font-semibold text-white shadow-sm"
+                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
               }`}
             >
               <input
@@ -761,7 +761,7 @@ export function PostForm({
           ))}
         </div>
         {publishMode === "now" && !hasThreadsAccount && (
-          <p className="mt-2 text-xs text-red-400">
+          <p className="mt-2 text-xs text-red-600">
             Threads 계정이 연결되어 있지 않아 즉시 게시할 수 없습니다. 계정 연결 후 이용해주세요.
           </p>
         )}
@@ -769,14 +769,14 @@ export function PostForm({
 
       {publishMode === "schedule" && (
         <div>
-          <label htmlFor="post-scheduled-at" className="mb-1 block text-sm font-semibold text-neutral-200">예약 시각</label>
+          <label htmlFor="post-scheduled-at" className="mb-1 block text-sm font-semibold text-slate-800">예약 시각</label>
           <Input
             id="post-scheduled-at"
             type="datetime-local"
             value={scheduledAtLocal}
             onChange={(e) => setScheduledAtLocal(e.target.value)}
           />
-          <p className="mt-1 text-xs text-neutral-300">예약 시각 후 5분 안에 자동으로 발행됩니다(「내 cron-job.org」 방식은 1분 안에). 실행 방식은 설정 → ⏰ 예약 발행에서 고릅니다.</p>
+          <p className="mt-1 text-xs text-slate-600">예약 시각 후 5분 안에 자동으로 발행됩니다(「내 cron-job.org」 방식은 1분 안에). 실행 방식은 설정 → ⏰ 예약 발행에서 고릅니다.</p>
         </div>
       )}
       <input type="hidden" name="scheduledAt" value={scheduledAtIso} />

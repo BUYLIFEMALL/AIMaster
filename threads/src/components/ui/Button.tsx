@@ -8,10 +8,10 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<Variant, string> = {
-  primary: "bg-white text-neutral-950 border border-neutral-300 font-semibold hover:bg-neutral-200 disabled:border-neutral-600 disabled:bg-neutral-700 disabled:text-neutral-100 shadow-sm",
-  secondary: "bg-neutral-800 text-neutral-200 border border-neutral-700 hover:bg-neutral-700 hover:text-white disabled:opacity-50",
+  primary: "bg-indigo-600 text-white border border-indigo-600 font-semibold hover:bg-indigo-700 disabled:border-slate-500 disabled:bg-slate-500 disabled:text-white shadow-sm",
+  secondary: "bg-white text-slate-800 border border-slate-300 hover:bg-slate-100 hover:text-slate-950 disabled:opacity-50",
   danger: "bg-red-600 text-white hover:bg-red-500 disabled:opacity-50",
-  ghost: "bg-transparent text-neutral-400 hover:bg-neutral-800 hover:text-white",
+  ghost: "bg-transparent text-slate-600 hover:bg-slate-200 hover:text-slate-900",
   amber: "bg-gradient-to-r from-amber-500 to-amber-600 text-white font-semibold hover:from-amber-400 hover:to-amber-500 disabled:opacity-50 shadow-xs",
 };
 

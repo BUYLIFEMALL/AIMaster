@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Geist, Geist_Mono } from "next/font/google";
+import { IS_STANDALONE } from "@/lib/deployment";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -25,9 +27,14 @@ export default function RootLayout({
   return (
     <html
       lang="ko"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#171717] text-neutral-100">{children}</body>
+      <body className="min-h-full flex flex-col bg-[#f1f5f9] text-slate-900">
+        {children}
+        {!IS_STANDALONE && (
+          <Script src="https://www.buylife.xyz/storage-widget.js" strategy="afterInteractive" />
+        )}
+      </body>
     </html>
   );
 }
