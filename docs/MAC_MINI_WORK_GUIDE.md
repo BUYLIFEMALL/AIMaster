@@ -1,7 +1,7 @@
 # 맥미니 원격 작업 지침 (MAC_MINI_WORK_GUIDE.md)
 
 > **▶ 맥미니 작업 플레이북(2026-10-17, 세 CLI 공통)**: 하는 일/윈도우에 요청할 일/여쭐 일·표준 작업 루프·커밋 방법·CLI별 브라우저는 [`MAC_MINI_AGENT_PLAYBOOK.md`](MAC_MINI_AGENT_PLAYBOOK.md).
-> **▶ 맥미니에서 다시 시작할 때(2026-10-17 추가)**: 직전 Claude Code 맥미니 세션의 실제 작업 방식·환경 값·이력·남은 일은 [`MAC_MINI_CLAUDE_RESUME_20261017.md`](MAC_MINI_CLAUDE_RESUME_20261017.md), 커밋은 `node scripts/commit-paths.mjs`(공용 문서는 `safe-commit.mjs`) — `commit-gate.sh`는 2026-11-03 사용 중지(공용 인덱스 직접 쓰기).
+> **▶ 맥미니에서 다시 시작할 때(2026-10-17 추가)**: 직전 Claude Code 맥미니 세션의 실제 작업 방식·환경 값·이력·남은 일은 [`MAC_MINI_CLAUDE_RESUME_20261017.md`](MAC_MINI_CLAUDE_RESUME_20261017.md), 커밋 절차는 [`MAC_MINI_AGENT_PLAYBOOK.md` §4](MAC_MINI_AGENT_PLAYBOOK.md)와 [`MULTI_AGENT_SESSION_RULES.md` §5](MULTI_AGENT_SESSION_RULES.md)를 따른다. 공용 스테이징을 직접 다루는 `git add`·`git commit` 절차는 사용하지 않는다.
 
 > **적용 대상: 맥미니에서 이 저장소를 네트워크 공유(SMB)로 열어 작업하는 모든 에이전트 세션(Antigravity CLI·Codex·Claude Code). (2026-10-16 개정)**
 > 윈도우 PC의 메인 Claude Code·Codex·Gemini 지침(`CLAUDE.md`, `AGENTS.md`)은 이 문서 때문에 바뀌지 않는다. 메인 지침과 충돌하면 메인 지침(`CLAUDE.md`)이 우선하되, 아래 "실행 금지"와 "경로 해석"은 맥미니에서 항상 추가로 지킨다.
@@ -33,7 +33,7 @@
 
 - **폴더 분담**: 주인님이 에이전트마다 폴더를 지정한다. 같은 폴더를 두 에이전트(장비가 달라도)가 동시에 맡지 않는다. 시작 전에 `docs/HANDOFF.md` 맨 위 항목과 `git status`로 다른 에이전트의 미커밋 변경을 확인한다.
 - **브라우저 선택**: `list_connected_browsers`에서 `osPlatform`이 자기 장비(macOS/Windows)인 항목 중 자기 에이전트에 정해진 브라우저만 고른다. 다른 장비의 브라우저는 보이더라도 고르지 않는다.
-- **Git**: 인덱스(스테이징)는 두 장비의 모든 에이전트가 공유한다. `git add`는 커밋 직전에 내 파일만 경로를 지정하고 바로 커밋한다. `.git/index.lock`이 있으면 지우지 말고 잠시 뒤 다시 한다. 푸시가 거절되면 원격을 받아 합치되 다른 에이전트의 미커밋 변경은 건드리지 않는다.
+- **Git**: 인덱스(스테이징)는 두 장비의 모든 에이전트가 공유한다. 일반 파일은 `node scripts/commit-paths.mjs`를, 공용 문서·공용 스크립트는 `node scripts/safe-commit.mjs`를 사용한다. `git add`·`git commit`으로 공유 인덱스를 직접 수정하지 않는다. `.git/index.lock`이 있으면 지우지 말고 실행 중인 Git 작업을 확인한다. 푸시가 거절되면 원격과 선행 커밋을 확인하고 다른 에이전트의 미커밋 변경을 건드리지 않는다.
 - **사용 한도**: Claude는 두 장비 모두 같은 계정이라 5시간·주간 한도를 함께 쓴다. 무거운 작업을 동시에 몰지 않는다.
 
 ### 맥미니 등록 점검표 (처음 한 번, 장비 바뀌면 다시)
@@ -47,7 +47,7 @@
 ## 2. 하는 일 / 안 하는 일 (2026-10-15 주인님 지시로 개정)
 작업 방식은 메인 PC와 같다: 에이전트마다 **주인님이 지정한 프로젝트 폴더**를 맡아 작업하고, 끝나면 인수인계 문서를 남기며, 다음 CLI는 그 문서를 먼저 읽고 이어간다.
 - **한다**: 파일 읽기·편집·분석, 문서 작성, 브라우저 검수, **맡은 프로젝트 파일만 골라 `git` 커밋·푸시**.
-  - 커밋 전에 `git status`·`git diff --cached --name-only`로 스테이징 목록을 확인해 다른 에이전트의 파일이 섞이지 않게 한다(파일을 지정해 `git add <경로>` 후 바로 커밋). 푸시가 거절되면 원격을 받아 합치되 다른 CLI의 미커밋 변경을 건드리지 않는다.
+  - 커밋 전에 대상 파일의 `git status`·`git diff`와 도우미의 미리보기를 확인한다. 일반 파일은 `node scripts/commit-paths.mjs "<메시지>" <경로>... --as <세션명>`, 공용 문서·스크립트는 수정 전에 `safe-commit.mjs --begin`을 하고 같은 세션명으로 커밋한다. 푸시가 거절되면 원격을 대조하고 다른 CLI의 미커밋 변경을 건드리지 않는다.
   - 프로젝트 `AGENTS.md`의 사전 승인 규칙(푸시·배포 전 승인 등)은 그대로 지킨다.
   - 공용 문서(`docs/HANDOFF.md`·`docs/ERROR_LESSONS.md`)는 내 항목만 추가하고, 다른 CLI의 미커밋 수정이 섞이지 않게 커밋한다.
 - **하지 않는다 → 윈도우(메인 PC) 세션에 요청**: `npm install`·`npm run build/dev`·Vercel 배포·배포 후 확인 등 **실행 단계**. 이유: 윈도우용 `node_modules`를 맥에서 덮어쓰면 윈도우 빌드가 깨지고, 네트워크 드라이브라 느리다. 주인님이 그 프로젝트에서 맥 실행을 직접 시키면 예외로 하고, 끝나면 "윈도우에서 `npm install` 재실행" 안내를 남긴다.
