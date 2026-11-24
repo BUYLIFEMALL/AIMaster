@@ -24,7 +24,7 @@ const FLOW_STEPS = [
   { step: 5, href: "/albums", label: "음악앨범", description: "앨범 그림 만들기·모아 두기", icon: Images },
   { step: 6, href: "/video", label: "영상 만들기", description: "플레이리스트 유튜브 영상(MP4)", icon: Clapperboard },
   // 엔진은 처음 한 번 연결하고 나면 자주 가지 않아 맨 아래로(2026-11-07 주인님 「위치 이동시켜줘」)
-  { step: 7, href: "/engine", label: "내 PC 엔진", description: "키 없이 내 PC에서 노래 생성", icon: Cpu },
+  { step: 7, href: "/engine", label: "내 PC 엔진", description: "키 없이 내 PC에서 노래·그림 생성", icon: Cpu },
 ];
 
 const UTILITY_ITEMS = [
