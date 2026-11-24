@@ -13,6 +13,7 @@ import { probeClip, readDuration, reencodeSoftware } from "@/components/edit/pro
 import { createClient } from "@/lib/supabase/client";
 import type { ClientGeneration } from "@/lib/generationTypes";
 import { TTS_MODELS, TTS_VOICES, ttsModelById, type TtsProvider } from "@/lib/edit/voice";
+import { ASSET_FETCH_FAILED, assetIntakeError } from "@/lib/edit/assetIntakeError";
 import { compressCommand, normalizeCommand, SHRINK_QUALITIES, toMb, type ShrinkQuality } from "@/lib/edit/pcVideo";
 import { CLEANING_HINT_MS, STALL_MS, STOP_GRACE_MS, etaFromProgress, formatEta, isSlowRender, isStalled, renderCanvasFromParam, renderDecodeFromParam, renderDiagnostics, renderHwFromParam, renderTestSwitches, renderVerboseFromParam } from "@/lib/edit/renderInfo";
 import { PHASE_NAMES, RenderTrace, TRACE_WATCH_MS, setActiveTrace } from "@/lib/edit/renderTrace";
@@ -227,12 +228,13 @@ export function EditStudio() {
       try {
         const res = await fetch(`/api/library/asset?ref=${encodeURIComponent(ref)}`, { cache: "no-store" });
         const data = (await res.json().catch(() => ({}))) as { url?: string; title?: string; error?: string };
-        if (!res.ok || !data.url) { setError(data.error ?? "영상을 가져오지 못했습니다. 원래 화면에서 MP4를 내려받아 「영상 넣기」로 넣어 주세요."); return; }
+        const failed = assetIntakeError(res.status, res.ok, data);
+        if (failed || !data.url) { setError(failed ?? ASSET_FETCH_FAILED); return; }
         const url = data.url;
         const ok = await addVideo(() => fetchBlob(url), data.title || "가져온 영상", { source: { kind: "local" }, trusted: false });
         if (ok) setNotice("내 자료함 영상을 넣었습니다. 다른 영상·자막·배경음악을 더한 뒤 MP4를 만드세요.");
       } catch {
-        setError("영상을 가져오지 못했습니다. 원래 화면에서 MP4를 내려받아 「영상 넣기」로 넣어 주세요.");
+        setError(ASSET_FETCH_FAILED);
       }
     })();
   }, [params, addVideo]);
