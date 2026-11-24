@@ -976,3 +976,4 @@ THREADS-V137-VERSION / CC-SNS-01: 주인님 승인. threads/src/lib/version.ts v
 THREADS-V137-VERSION 해제 / CC-SNS-01: 2fb899f11.
 AIF-MARKPOSTED-DECISION-A / CC-SNS-01: ai-influencer-studio/docs/DESIGN_20261124_MARKPOSTED_RECORD_ACTIVATE_SPLIT.md 10-4절 1번 결정 기록 한 줄만.
 AIF-MARKPOSTED-DECISION-A 해제 / CC-SNS-01: d5e262fff.
+AIF-P0-COMPARE-DROP / CC-SNS-01: docs/analysis-ai-influencer-20261118/W00_BASELINE.md 6절 머리에 결정 한 줄 추가만.
