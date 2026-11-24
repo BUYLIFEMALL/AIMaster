@@ -197,6 +197,11 @@ export function SettingsModal({
               <option value="nano-banana-2">Nano Banana 2 (정식 gemini-nano-banana-2.1 고품질 웹툰 렌더링)</option>
               <option value="pollinations-flux">Flux Comic Engine (무료 대체 렌더러)</option>
             </select>
+            {imageModel === "pollinations-flux" && (
+              <p className="text-[11px] text-amber-300 mt-0.5">
+                유료 그림 생성을 부르지 않고 바로 무료 렌더러로 그립니다. 컷 설명 앞부분이 외부 무료 서비스(pollinations.ai)로 전달되고, 캐릭터 참고 그림은 쓰이지 않습니다.
+              </p>
+            )}
           </div>
         </div>
 

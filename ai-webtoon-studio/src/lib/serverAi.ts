@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { DEFAULT_TEXT_MODEL, pickTextModel } from "@/lib/aiModels";
 
 // 회원 본인 Gemini 키는 서버에서만 읽는다(브라우저로 보내지 않음 — v1.27, 최상위 규칙). 없으면 null(운영자 키 폴백 없음).
 export async function getMemberGeminiKey(userId: string): Promise<string | null> {
@@ -17,9 +18,10 @@ export const NO_KEY_MESSAGE = "Gemini API 키가 등록되지 않았습니다. [
 
 const GEMINI_API_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
 
-// 글 생성(시놉시스·캐릭터·콘티). 예전 브라우저 호출과 같은 모델·값이며, 키는 주소가 아니라 머리글로 보낸다.
-export async function callGeminiTextServer(apiKey: string, prompt: string): Promise<string> {
-  const res = await fetch(`${GEMINI_API_ENDPOINT}/gemini-3.8-flash:generateContent`, {
+// 글 생성(시놉시스·캐릭터·콘티). 키는 주소가 아니라 머리글로 보낸다.
+// 2026-11-24: 설정 창에서 고른 글 모델을 쓴다. 허용 목록 밖 값은 기본 모델로(pickTextModel).
+export async function callGeminiTextServer(apiKey: string, prompt: string, model: unknown = DEFAULT_TEXT_MODEL): Promise<string> {
+  const res = await fetch(`${GEMINI_API_ENDPOINT}/${pickTextModel(model)}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
     body: JSON.stringify({

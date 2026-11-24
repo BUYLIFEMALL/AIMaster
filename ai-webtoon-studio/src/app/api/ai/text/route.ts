@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
   if (!apiKey) return NextResponse.json({ error: NO_KEY_MESSAGE, noKey: true }, { status: 400 });
 
   try {
-    const text = await callGeminiTextServer(apiKey, prompt);
+    const text = await callGeminiTextServer(apiKey, prompt, body?.model); // 설정 창 글 모델(허용 목록 밖이면 기본 모델)
     return NextResponse.json({ text });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "글 생성에 실패했습니다." }, { status: 502 });

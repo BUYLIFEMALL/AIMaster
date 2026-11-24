@@ -1,6 +1,8 @@
 import { ArtStyle, CharacterInfo, CutScene, WebtoonProject } from "./types";
 import { ART_STYLE_PROMPT_MAP } from "./gemini";
 import { pickCutRefUrls, type CutRef } from "./cutRefs";
+import { usesPaidImageModel } from "./aiModels";
+import { getStoredSettings } from "./storage";
 
 // 1. 캐릭터 시트 이미지 생성 (턴어라운드 모델 시트)
 export async function generateCharacterSheetImage(
@@ -82,7 +84,8 @@ async function requestImageGeneration(
   // 2026-10-18: 호출·대기·이미지 받기는 공용 기준 코드 gemini-image-client(./geminiImage — 기준은 ai-image-studio), v1.27부터 서버 경로에서 사용.
   // v1.27: 서버(/api/ai/image)가 회원 본인 키로 Gemini를 부른다(키를 브라우저에 두지 않음). 모델·비율·화질·시간 제한·재시도 없음은 예전과 같고,
   // 키가 없거나 실패하면(한도·시간 초과 등) 기존처럼 아래 무료 렌더러로 넘어가며 원인을 화면에 알린다.
-  try {
+  // 2026-11-24: 설정 창에서 「무료 대체 렌더러」를 골랐으면 유료 Gemini 그림 호출을 건너뛰고 바로 아래 무료 렌더러로 간다.
+  if (usesPaidImageModel(getStoredSettings().imageModel)) try {
     const res = await fetch("/api/ai/image", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

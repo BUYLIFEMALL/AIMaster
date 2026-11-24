@@ -1,4 +1,5 @@
 import { ArtStyle, BalloonStyle, WebtoonProject, CutScene } from "./types";
+import { getStoredSettings } from "./storage";
 
 /** 한국 시간 기준 현재 연·월 지침(계절 착오 방지, docs/ERROR_LESSONS.md 2026-10-14). 서버가 UTC여도 한국 날짜를 쓴다. */
 function koreaNowRule(now: Date = new Date()): string {
@@ -201,7 +202,7 @@ async function callGeminiText(prompt: string): Promise<string> {
   const res = await fetch("/api/ai/text", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt }),
+    body: JSON.stringify({ prompt, model: getStoredSettings().textModel }), // 설정 창에서 고른 글 모델(2026-11-24)
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
