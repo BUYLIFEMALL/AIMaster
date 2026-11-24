@@ -35,6 +35,7 @@ Next.js 16(App Router, `src/proxy.ts`) · React 19 · Tailwind 4 · Supabase 공
 - v1.02 (2026-11-17 **운영 배포** `esm-register-rl1ce5afz` Ready, 주인님 「진행해」 빌드 1회): 매뉴얼 보완·홈 4단계/0건 「기록 없음」(`27ae7af4c`·`c909b67e6`) + QA016 수정 — 모바일 메뉴 닫기 X가 겹침막에 가림(`a6e36da2a`), 가격 오류 뒤 입력 되돌아감(제어 입력 `a6e36da2a`), 상품별 폼 새로 시작 `key`(`d970a2a40`), 오류·성공 뒤 동의 상자 해제(`3208d290e`). 확장은 코드 변경 없이 manifest만 1.2.0/v1.02(회원 재설치 불필요). DB version·extension_version v1.02, ZIP 검증 OK. ego 운영 확인: 홈·매뉴얼·확장 안내 문구, 375 메뉴 X 실제 클릭 지점=버튼·X/배경/링크로 닫힘, 가격 abc 오류 뒤 abc 유지, 상품 B 이동 시 B 값, 작업 0건.
 
 ## 5. 남은 일 (다음 첫 단계)
+> **2026-11-24 주인님 지시**: 「이게 왜 백업으로 가있어 이커머스 쪽으로 이동」 → 운영 DB `programs.category_id`를 `backup` → `ecommerce`로 옮김(공개 상세 200·목록 노출 확인). 이어서 「무료 이미지 자동화 완성하는게 우선」「다음 작업 대기 리스트로 지마켓,옥션 등록기는 미루고」 → **이 프로그램은 다음 작업 대기**. 다시 시작할 때 첫 단계: 상세페이지 자동화 `shop-detail-page/lib/markets.ts`에 G마켓·옥션 한 줄(`esm_register_jobs`는 스마트스토어와 같은 모양이라 `pickMarketResult` 그대로, `registerUrl` = `/products/<id>?flow=shop`) → 아래 2번 실물 시험.
 1. ~~2단계 확장 다시 쓰기~~ 끝(`0df59a455`). ~~DB 적용·Vercel 프로젝트·도메인·환경변수·첫 배포~~ 끝(2026-11-16, `esm-register-7xufzg73q`).
 2. **지금**: 맥미니 「입력만」 실물 시험 결과 대기(요청서 `docs/REQUEST_20261116_MACMINI_EXTENSION_TEST.md`). 결과로 확장 칸 찾기 보정 — Master 지시(ECOM-20261116-01): 결과 전까지 저장·임시저장·등록 시험 하지 않음.
 3. 보정 뒤 임시저장 1건·실제 등록 1건(등록 직후 판매중지) 시험(주인님 승인 받음) → 등록 결과 화면에서 상품번호 읽기.
