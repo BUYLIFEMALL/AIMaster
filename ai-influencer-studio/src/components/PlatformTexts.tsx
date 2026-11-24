@@ -22,11 +22,14 @@ export function PlatformTexts({ source, texts, onTexts, photoId, personaId }: Pr
     setBusy(true);
     setMessage("");
     try {
-      const res = await fetch("/api/platform-texts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(source) });
+      const res = await fetch("/api/platform-texts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...source, historyId: photoId }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "만들지 못했습니다.");
       onTexts(data.texts);
-      setMessage("만든 글을 쓰레드·쇼츠 칸에 넣었습니다. 이 글은 갤러리에 저장되지 않으니 필요하면 복사해 두세요.");
+      // 2026-11-24 갤러리 사진이면 글이 이 사진에 저장된다(표 aif_platform_texts) — 다시 고르면 그대로 나온다
+      setMessage(data.saved
+        ? "만든 글을 쓰레드·쇼츠 칸에 넣고, 이 사진의 글로 저장했습니다."
+        : "만든 글을 쓰레드·쇼츠 칸에 넣었습니다. 이번 글은 저장하지 못했으니 필요하면 복사해 두세요.");
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "만들지 못했습니다.");
     } finally {

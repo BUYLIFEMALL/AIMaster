@@ -14,11 +14,23 @@ type Props = ComponentProps<typeof InstagramPublishPanel> & {
   /** 지금 사진의 갤러리 번호(AI 영상 첫 장면) */ currentHistoryId?: string; /** 글 만들기에 쓰는 이 사진의 장면 정보 */ scene: Omit<TextsInput, "caption"> };
 
 export function PlatformPublishPanel({ scene, currentHistoryId, ...props }: Props) {
-  // 다른 사진으로 바뀌면 만든 글을 비운다
+  // 다른 사진으로 바뀌면 만든 글을 비우고, 그 사진에 저장된 글이 있으면 불러온다(2026-11-24, 표 aif_platform_texts)
   const [made, setMade] = useState<{ image: string; texts: PlatformTextSet } | null>(null);
   const texts = made?.image === props.currentImage ? made.texts : null;
   const image = props.currentImage;
-  useEffect(() => { setMade(null); }, [image]);
+  useEffect(() => {
+    setMade(null);
+    if (!currentHistoryId || currentHistoryId.startsWith("hist_")) return;
+    let alive = true;
+    fetch(`/api/platform-texts?historyId=${encodeURIComponent(currentHistoryId)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { texts?: PlatformTextSet | null } | null) => {
+        // 그사이 새로 만든 글이 있으면 덮지 않는다
+        if (alive && d?.texts) setMade((prev) => prev ?? { image, texts: d.texts as PlatformTextSet });
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [image, currentHistoryId]);
   const [target, setTarget] = useState<(typeof TARGETS)[number][0]>("threads");
   // 한 번 연 칸은 감추기만 한다(쓰던 글·진행 상태 유지)
   const [threadsOpened, setThreadsOpened] = useState(true);
