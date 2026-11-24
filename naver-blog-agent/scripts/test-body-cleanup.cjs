@@ -73,3 +73,31 @@ test('pipeline passes the final title at both call sites', () => {
   assert.match(pipe, /cleanGeneratedBody\(writerRaw, researchData\.finalTitle\)/);
   assert.match(pipe, /cleanGeneratedBody\(humanizedArticle, researchData\.finalTitle\)/);
 });
+
+// 2026-11-24 Master msg_764c3503ed94 · Mac msg_547126f44749: pipeline.ts는 작성 직후(220줄)와 최종(336줄) 두 번 정리한다.
+// 두 번 정리해도 한 번 정리한 것과 같아야 하고(원래 둘째 줄이 지워지지 않음), 진짜 제목 반복 줄은 한 번만 지워진다.
+const twice = (body, t) => clean(clean(body, t), t);
+
+test('pipeline double cleanup removes a real echo exactly once', () => {
+  const raw = `${title}\n\n첫 문단입니다.\n둘째 문단입니다.`;
+  assert.equal(clean(raw, title), '첫 문단입니다.\n둘째 문단입니다.');
+  assert.equal(twice(raw, title), '첫 문단입니다.\n둘째 문단입니다.');
+});
+
+test('double cleanup equals single cleanup for every risky shape', () => {
+  const shapes = [
+    `${title}\n${title}!\n첫 문단`,
+    `${title}\n\n**${title}**\n본문`,
+    `**${title}**\n본문 첫 줄\n${title}`,
+    `${title}`,
+    `${title}\n`,
+    `C# 입문 가이드\nC++ 입문 가이드\n본문`,
+    `부산🚉 여행\n본문`,
+    `예.\n예\n본문`,
+  ];
+  for (const s of shapes) {
+    for (const t of [title, 'C++ 입문 가이드', '부산🏖️ 여행', '예']) {
+      assert.equal(twice(s, t), clean(s, t), JSON.stringify({ s, t }));
+    }
+  }
+});
