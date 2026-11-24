@@ -45,3 +45,6 @@
 ## 2026-11-24 ✅ 배포됨(v1.18, 같은 날 운영 robots/ai.txt 200 확인) — 0번 규칙 고지 파일 로그인 예외 ([역할: music] `claude-win-20261024-music`)
 - 운영에서 `/robots.txt`·`/ai.txt`가 로그인 화면으로 넘어감(307) 확인 → `src/proxy.ts` matcher 제외 목록에 `robots\.txt$|ai\.txt$` 추가(playlist·music-video `34b3994ec`와 같은 방식).
 - 검수: `apply-source-notice --check` 0건, `tsc` 0. 배포 뒤 `curl -sI <주소>/robots.txt`·`/ai.txt` 200 확인. 다음 배포 때 함께, 버전 +0.01.
+
+## 2026-11-24 ⏳ 미배포 대기 — gpt-4o 계열 종료 대비 교체 ([역할: music] `claude-win-20261024-music`, 커밋 `6cbab7a4f`)
+- 2027-01-14 종료 예정 OpenAI 모델을 정리했습니다(플랜·결과 `music/docs/PLAN_20261124_GPT4O_RETIREMENT.md` 7절). 다음 배포 때 버전 +0.01로 함께 나갑니다. 2026-12 말까지 배포가 없으면 종료 전에 묶어서 배포를 요청합니다.

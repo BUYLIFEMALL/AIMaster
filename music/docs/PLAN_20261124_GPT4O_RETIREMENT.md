@@ -1,6 +1,6 @@
 # 플랜: 음악 프로그램 `gpt-4o`·`gpt-4o-mini` 종료 대비 교체 (2026-11-24, Claud(Music) `CC-MUSIC-01`)
 
-> 상태: **플랜 — 주인님·Master 결정 대기(코드 수정 전)**. 대상 ① AIMaster 운영 코드. 종료일 2027-01-14(공식, [`docs/AI_MODEL_CATALOG.md`](../../docs/AI_MODEL_CATALOG.md) 4절).
+> 상태: **✅ 구현·검수 완료(2026-11-24 주인님 「진행해」: gpt-6-luna·시험 호출 3회 승인)** — 커밋 `6cbab7a4f`. music은 v1.65로 배포(`music-4lo8qtc7t`), ai-music-studio·ai-mastering-studio·playlist-channel-studio는 미배포 대기(`docs/PENDING_DEPLOYS.md`). 결과는 맨 아래 7절. 대상 ① AIMaster 운영 코드. 종료일 2027-01-14(공식, [`docs/AI_MODEL_CATALOG.md`](../../docs/AI_MODEL_CATALOG.md) 4절).
 
 ## 1. 문제
 - 음악 프로그램 무비용 점검(2026-11-24)에서 종료 예정 모델이 **실제 호출에 쓰이는 곳**을 찾았다. 옛 저장값 변환표(Gemini 2.5·옛 TTS·`gpt-image-1`)는 정상이라 대상이 아니다.
@@ -33,3 +33,10 @@
 ## 6. 결정 항목
 1. 대체 모델을 `gpt-6-luna`(저가)로 할지, 품질을 위해 `gpt-6.1-terra`(중가, 비용 약 10배)로 할지.
 2. 시험 호출 3회 승인.
+
+## 7. 결과 (2026-11-24)
+- **새로 알게 된 것**: GPT-6 계열은 생각 단계가 있는 모델이라 `temperature`·`max_tokens`를 보내면 400으로 거절한다(공용 기준 `openai-request-params` 기록). 이름만 바꿨으면 music의 모든 AI 호출이 실패했을 것 → `music/lib/ai/openaiParams.ts`(같은 규칙: `max_completion_tokens` 최소 4000, temperature 뺌)로 맞춤. ai-music-studio는 이미 `max_completion_tokens`만 보내 이름만 바꿈.
+- **선택지**: music 스튜디오 `gpt-4.1`·`gpt-4.1-mini` 제거 + `LEGACY_MODEL`(검사 직전 새 모델로 바꿈, 직접 입력 모델은 그대로). 마스터링·플레이리스트 `gpt-4o`·`gpt-4o-mini` 제거 + 기존 `LEGACY_TEXT_MODEL`에 추가.
+- **검수**: music 시험 447(새 `tests/gptRetirement.test.mjs` 3개)·ai-music-studio 54·마스터링 22·플레이리스트 92, tsc 4개 0, eslint 0, music 로컬 build.
+- **실제 호출 3회(시험 계정 본인 OpenAI 키, 값 출력 없음)**: music 스타일(JSON) 4.4초 · music 가사 9.7초(구간 표시 있는 한국어 83줄) · ai-music-studio 같은 요청 형태(JSON·50초 제한) 4.7초 365토큰. 모두 200·형식 정상. 비용 1센트 미만.
+- **알려진 변화**: GPT-6은 온도 지정을 받지 않아 예전 `temperature 1.1`(다양하게) 같은 조절은 모델 기본값으로 대신된다. 결과 다양성은 회원 사용 중에 지켜본다.

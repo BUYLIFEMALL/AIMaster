@@ -519,3 +519,9 @@ POST 콜백을 보낸다. 이 라우트는:
 - 커밋 `281f48a4c`, 배포 `music-kixfw5if3` Ready, DB `music-automation` v1.64. 시험 444+24·tsc·eslint 종료 0·build.
 - 운영 확인: 비로그인 6개 화면 → 로그인 이동, 정리 작업·스튜디오 생성 401, 웹훅 4종 빈 본문 200 무시. ego(시험 계정) 기획 목록·상세(음원 2)·스튜디오·리믹스 목록·원곡 묶음(음원 4)·매시업 새로 만들기·설정·도움말 v1.64 오류 0.
 - 한계: 유료 생성은 안 함 — 웹훅 뒤 저장(`waitUntil`)은 다음 실제 생성 때 확인. **내 PC `.env.local`에는 Supabase 값이 없어(9월부터 Vercel 연결 토큰 한 줄) 로컬 운영 모드에서 DB 화면은 500** — 업그레이드와 무관, 운영에서 확인함.
+
+## 2026-11-24 v1.65 — gpt-4o-mini 종료 대비 gpt-6-luna 교체 + 리믹스 동기화 정리 (Claud(Music), 주인님 「진행해」 빌드 1회)
+- 플랜·결과: [docs/PLAN_20261124_GPT4O_RETIREMENT.md](docs/PLAN_20261124_GPT4O_RETIREMENT.md) 7절. 기본 OpenAI 글 모델 `DEFAULT_OPENAI_TEXT_MODEL = "gpt-6-luna"`(`lib/ai/openai.ts`), GPT-5·6·o 계열 매개변수 규칙 `lib/ai/openaiParams.ts`(temperature 빼고 `max_completion_tokens` 최소 4000). 스튜디오 `gpt-4.1` 계열 선택지 제거, 저장값은 `LEGACY_MODEL`로 새 모델(`lib/studio/config.ts`·`validation.ts`).
+- 함께 나감: `lib/remixSync.ts` 죽은 코드 정리 `46e211648`(동작 변화 없음).
+- 검수: 시험 447·tsc·eslint·build, 실제 호출 3회 통과(스타일 4.4초·가사 9.7초 등), 배포 `music-4lo8qtc7t` Ready·DB v1.65, 운영 robots/ai.txt 200·웹훅 200·정리 401·화면 로그인 이동. 브라우저 화면 확인은 안 함. 커밋 `6cbab7a4f`·`1645d287f`.
+- **주의(다음 CLI)**: OpenAI 새 모델로 바꿀 때 `temperature`·`max_tokens`를 직접 보내지 말고 `openAiGenerationParams`를 거친다.
