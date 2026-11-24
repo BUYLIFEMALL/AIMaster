@@ -830,3 +830,4 @@ IMG-WEB-START-MERGE / CC-ECOM-01: 주인님 「연결 코드 입력을 내 PC �
 IMG-WEB-START-MERGE / CC-ECOM-01 해제: 2ab818386(시작하기→내 PC 엔진 합치기 + 진행 보기 보완). tsc 0·시험 161/161·린트 오류 0·로컬 빌드 통과. 미배포.
 IMG-WEB-ENGINE-RACE / CC-ECOM-01: Master msg_602e9e97281b(Mac msg_68555c8caac7 반례 2건). free-image-studio/src/components/studio/EngineScreen.tsx, tests/engineScreen.test.mjs + 새 src/lib/studio/modelReader.ts(공유 진행 중 읽기·세대, 동작 시험용 — Master께 알림). 빌드·배포·실엔진·push 없음. 2026-11-24 착수(HEAD 71b7f0583).
 IMG-WEB-ENGINE-RACE / CC-ECOM-01 해제: accf15c1f(세 파일). tsc 0·시험 164/164·린트 오류 0·로컬 빌드 통과. 미배포.
+IMG-WEB-V103-PENDING-DOC / CC-ECOM-01: Master msg_5f17ba0cc9a9. free-image-studio/docs/IMPROVEMENTS.md 「미배포 대기」 문구만(v1.02 운영·v1.03 후보 accf15c1f). docs/PENDING_DEPLOYS.md는 건드리지 않음. 2026-11-24 착수.
