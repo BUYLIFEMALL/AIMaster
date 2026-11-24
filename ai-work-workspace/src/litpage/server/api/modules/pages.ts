@@ -13,7 +13,7 @@ import { getSnapshot, listSnapshots, serializePage, takeSnapshot, type DatabaseS
 import { redactVersionData, restorableProperties } from '../../versionAccess.ts';
 import { deletedSchemaOf } from '../../propaccess.ts';
 import { pageViewsEnabled } from '../../policy.ts';
-import { createIdleSnapshotQueue, type IdleOutcome, type IdleScanRow, type IdleTickStats } from './idleSnapshotQueue.ts';
+import { createIdleSnapshotQueue, type IdleOutcome, type IdleScanRow, type IdleTickStats } from '../idleSnapshotQueue.ts';
 import { noteSearchClick } from '../../searchLog.ts';
 
 type Handler = (ctx: Ctx, body: any) => any;
@@ -98,7 +98,7 @@ export function scanIdleActivity(now: number): unknown[] {
 function convertIdleRows(raw: unknown[]): IdleScanRow[] {
   return (raw as any[]).map((r) => ({ pageId: String(r.page_id), last: Number(r.last) || 0 }));
 }
-/** 한 쪽의 판정 — 2026-11-20 이전 idleSnapshotTick의 조건을 그대로 옮김(1시간 경계는 등록에만 쓴다, idleSnapshotQueue.ts) */
+/** 한 쪽의 판정 — 2026-11-20 이전 idleSnapshotTick의 조건을 그대로 옮김(1시간 경계는 등록에만 쓴다, ../idleSnapshotQueue.ts) */
 function judgeIdleSnapshot(pageId: string, last: number, now: number): IdleOutcome {
   const snap = latestSnapshotRow(pageId);
   if (snap && snap.created_time >= last) return 'newest'; // nothing new since the latest version

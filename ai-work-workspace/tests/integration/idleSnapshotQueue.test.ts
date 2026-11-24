@@ -7,7 +7,7 @@ import postgres from 'postgres';
 import { setupLocalDb } from '../setup-local-db.mjs';
 import {
   IDLE_QUEUE_DEFAULTS, createIdleSnapshotQueue, type IdleOutcome, type IdleQueueLimits, type IdleScanRow,
-} from '../../src/litpage/server/api/modules/idleSnapshotQueue.ts';
+} from '../../src/litpage/server/api/idleSnapshotQueue.ts';
 
 const HOUR = 3600_000;
 const T0 = 1_800_000_000_000;
