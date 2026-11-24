@@ -64,3 +64,10 @@
 - 붙여 쓴 말은 두 글자 이상 사전 단어로만 나눔 — 한 글자로 자르면 「비용」→비(rain), 「약속」→약(medicine)으로 틀렸음. 「정리」→organize.
 - `src/lib/photoKeywords.ts`가 공용 기준 코드 `photo-keywords`의 기준(사본 INSTA). 다음 쓰레드 배포 때 함께, 버전 +0.01.
 - 감시 항목: 30일 동안 손대지 않은 초안 삭제는 지금 대상 0개(30일 지난 초안 없음) — 생기면 데이터 현황을 보고 범위를 주인님께 여쭐 것.
+
+
+## 2026-11-22 설정 화면 중복 통합 — 로컬 미커밋
+- Meta 앱 등록 주소·앱 ID/시크릿 입력·Threads 계정 연결을 한 설정 카드 안에 배치해, 아래 계정 연결 카드에 반복되던 콜백 주소와 안내를 제거했다. 연결·해제·재연결 동작 및 API 키 행은 유지한다.
+- `ThreadsMetaAddressSummary`에 카드 내부 콘텐츠 슬롯을 추가했고, `proxy.ts`는 정확한 `/robots.txt`·`/ai.txt` 경로를 로그인 검사 전에 통과시킨다. `node scripts/apply-source-notice.mjs --check threads` 결과 고칠 곳 0개.
+- 변경 파일: `src/app/(dashboard)/settings/page.tsx`, `src/components/settings/ThreadsMetaAddressSummary.tsx`(설정 통합) / `src/proxy.ts`(공개 고지 통과 — Master 별도 점유·배포 승인 대기, 설정 통합 커밋에는 넣지 않음).
+- 2026-11-25 CC-SNS-01 인계(Master `msg_b2cd3460acd0`) 마무리: 카드 제목을 내용에 맞게 「🧵 Threads 연결 설정」(연결되면 「· 연결됨」)으로 바꿈(컴포넌트에 선택 항목 `title`, 기본 제목은 그대로). 안쪽 두 단락은 위 ④·⑤ 반복 대신 짧은 다음 할 일만 남김. `meta_app_missing` 오류 문구를 「아래 Threads 연결 설정에서」로 고침. 연결·해제·새 주소 재연결 동작, API 키 행, 운영/설치(독립) 모드 주소 분기는 그대로. 미배포 — 다음 배포 때 버전 +0.01.

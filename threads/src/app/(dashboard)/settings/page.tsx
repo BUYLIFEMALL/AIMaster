@@ -9,7 +9,6 @@ import { connectThreadsAccountAction, connectThreadsAccountNewCallbackAction, di
 import { SITE_ORIGIN, THREADS_REDIRECT_NEW, THREADS_REDIRECT_OLD } from "@/lib/oauthRedirect";
 import { IS_STANDALONE } from "@/lib/deployment";
 import { GuideLinkButton } from "@/components/settings/GuideLinkButton";
-import { CopyAddress } from "@/components/settings/CopyAddress";
 import { ThreadsMetaAddressSummary } from "@/components/settings/ThreadsMetaAddressSummary";
 import type { ApiKeyProvider } from "@/types/database.types";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -68,7 +67,7 @@ export default async function SettingsPage({
       )}
       {error === "meta_app_missing" && (
         <div className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800">
-          설정 페이지에서 본인의 Threads 앱 ID / Threads 앱 시크릿 코드를 먼저 등록해주세요.
+          아래 「Threads 연결 설정」에서 본인의 Threads 앱 ID / Threads 앱 시크릿 코드를 먼저 저장해 주세요.
         </div>
       )}
       {error && error !== "meta_app_missing" && (
@@ -81,7 +80,81 @@ export default async function SettingsPage({
       <ThreadsMetaAddressSummary
         uninstallUrl={IS_STANDALONE ? `${SITE_ORIGIN}/api/threads/uninstall` : "https://threads-affiliate-poster.buylife.xyz/api/threads/uninstall"}
         deleteUrl={IS_STANDALONE ? `${SITE_ORIGIN}/api/threads/delete` : "https://threads-affiliate-poster.buylife.xyz/api/threads/delete"}
-      />
+        title={account ? "🧵 Threads 연결 설정 · 연결됨" : "🧵 Threads 연결 설정 — 위에서부터 순서대로 따라 하세요"}
+      >
+        <div className="mt-5 space-y-5 border-t border-blue-200 pt-4">
+          <div>
+            <h3 className="text-sm font-bold text-neutral-900">Threads 앱 ID · 시크릿 코드 입력</h3>
+            <p className="mt-1 text-xs text-neutral-600">
+              위 ④에서 찾은 두 값을 넣고 저장하세요.
+            </p>
+            <div className="mt-3 space-y-3">
+              {META_PROVIDERS.map((provider) => (
+                <ApiKeyRow
+                  key={provider}
+                  provider={provider}
+                  label={PROVIDER_LABELS[provider]}
+                  maskedValue={keyMap.has(provider) ? maskApiKey(keyMap.get(provider)!) : null}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-sm font-bold text-neutral-900">Threads 계정 연결</h3>
+            <p className="mt-1 text-xs text-neutral-600">
+              위 ①~⑤를 마치고 두 값을 저장했다면 연결 버튼을 누르세요. 테스터로 추가한 계정만 연결됩니다.
+            </p>
+            <div className="mt-3 rounded-lg border border-blue-200 bg-white p-4">
+              {account ? (
+                <div>
+                  <p className="text-sm text-neutral-500">연결된 계정</p>
+                  <p className="mt-1 text-lg font-medium text-neutral-900">
+                    @{account.username ?? account.threads_user_id}
+                  </p>
+                  {account.source === "shared" && account.connected_via && account.connected_via !== "auto-threads-posting" && (
+                    <p className="mt-1 text-xs text-neutral-500">다른 프로그램({account.connected_via})에서 연결한 계정을 함께 사용 중입니다.</p>
+                  )}
+                  {account.token_expires_at && (
+                    <p className="mt-1 text-xs text-neutral-500">
+                      토큰 만료: {new Date(account.token_expires_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}
+                    </p>
+                  )}
+                  <p className="mt-3 text-xs text-neutral-500">연결을 해제하면 이 계정을 함께 쓰는 다른 Threads 프로그램에서도 해제됩니다.</p>
+                  <form action={disconnectThreadsAccountAction} className="mt-2">
+                    <Button type="submit" variant="danger">
+                      연결 해제
+                    </Button>
+                  </form>
+                  {THREADS_REDIRECT_OLD() !== THREADS_REDIRECT_NEW && (
+                    <form action={connectThreadsAccountNewCallbackAction} className="mt-2">
+                      <Button type="submit" variant="secondary">
+                        새 주소로 다시 연결 (위에 새 콜백 주소를 등록한 경우)
+                      </Button>
+                    </form>
+                  )}
+                </div>
+              ) : (
+                <div>
+                  <p className="mb-4 text-sm text-neutral-600">
+                    게시글을 자동으로 게시하려면 Threads 계정을 연결해야 합니다.
+                  </p>
+                  <form action={connectThreadsAccountAction}>
+                    <Button type="submit">Threads 계정 연결하기</Button>
+                  </form>
+                  {THREADS_REDIRECT_OLD() !== THREADS_REDIRECT_NEW && (
+                    <form action={connectThreadsAccountNewCallbackAction} className="mt-2">
+                      <Button type="submit" variant="secondary">
+                        새 주소로 연결 (위에 새 콜백 주소를 등록한 경우)
+                      </Button>
+                    </form>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </ThreadsMetaAddressSummary>
 
       <section className="rounded-2xl border-2 border-neutral-300 bg-neutral-100 p-5 shadow-sm">
         <div className="mb-3">
@@ -125,92 +198,6 @@ export default async function SettingsPage({
             .map((provider) => (
               <PhotoKeyCheckButton key={`check-${provider}`} provider={provider} />
             ))}
-        </div>
-      </section>
-
-      <section className="rounded-2xl border-2 border-neutral-300 bg-neutral-100 p-5 shadow-sm">
-        <div className="mb-4">
-          <h2 className="text-sm font-bold text-neutral-900">🧵 Threads 계정 연결</h2>
-          <p className="text-xs text-neutral-500">게시글을 자동으로 게시할 Threads 계정을 연결합니다(OAuth).</p>
-        </div>
-
-        <div className="mb-4 space-y-2 text-xs text-neutral-500">
-          <p>
-            Meta 앱이 아직 개발(Development) 모드이기 때문에, 그 앱의 &quot;역할&quot; 메뉴에서
-            테스터(tester)로 등록된 계정만 연결이 됩니다. 본인 명의로 Meta 앱을 직접 만들고
-            아래 두 값(Threads 앱 ID / Threads 앱 시크릿 코드)을 등록한 뒤, 그 앱의 유효한 OAuth 리디렉션 URI에
-            아래 콜백 주소를 추가하고, &quot;역할&quot; 메뉴에서 본인 쓰레드 계정을 테스터로
-            추가해주셔야 연결할 수 있습니다.
-          </p>
-          {THREADS_REDIRECT_OLD() !== THREADS_REDIRECT_NEW && (
-            <p className="font-semibold text-neutral-700">아래 두 주소를 모두 등록해주세요(기존 주소는 곧 정리될 예정이라 새 주소도 꼭 추가).</p>
-          )}
-          <CopyAddress value={THREADS_REDIRECT_OLD()} />
-          {THREADS_REDIRECT_OLD() !== THREADS_REDIRECT_NEW && (
-            <>
-              <CopyAddress value={THREADS_REDIRECT_NEW} />
-              <p>새 주소를 등록한 뒤에는 아래 [새 주소로 연결] 버튼으로 연결해 보세요.</p>
-            </>
-          )}
-        </div>
-
-        <div className="mb-4 space-y-3">
-          {META_PROVIDERS.map((provider) => (
-            <ApiKeyRow
-              key={provider}
-              provider={provider}
-              label={PROVIDER_LABELS[provider]}
-              maskedValue={keyMap.has(provider) ? maskApiKey(keyMap.get(provider)!) : null}
-            />
-          ))}
-        </div>
-
-        <div className="rounded-lg border border-neutral-200 bg-white p-4">
-          {account ? (
-            <div>
-              <p className="text-sm text-neutral-500">연결된 계정</p>
-              <p className="mt-1 text-lg font-medium text-neutral-900">
-                @{account.username ?? account.threads_user_id}
-              </p>
-              {account.source === "shared" && account.connected_via && account.connected_via !== "auto-threads-posting" && (
-                <p className="mt-1 text-xs text-neutral-500">다른 프로그램({account.connected_via})에서 연결한 계정을 함께 사용 중입니다.</p>
-              )}
-              {account.token_expires_at && (
-                <p className="mt-1 text-xs text-neutral-500">
-                  토큰 만료: {new Date(account.token_expires_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}
-                </p>
-              )}
-              <p className="mt-3 text-xs text-neutral-500">연결을 해제하면 이 계정을 함께 쓰는 다른 Threads 프로그램에서도 해제됩니다.</p>
-              <form action={disconnectThreadsAccountAction} className="mt-2">
-                <Button type="submit" variant="danger">
-                  연결 해제
-                </Button>
-              </form>
-              {THREADS_REDIRECT_OLD() !== THREADS_REDIRECT_NEW && (
-                <form action={connectThreadsAccountNewCallbackAction} className="mt-2">
-                  <Button type="submit" variant="secondary">
-                    새 주소로 다시 연결 (Meta 앱에 새 콜백 주소를 등록한 경우)
-                  </Button>
-                </form>
-              )}
-            </div>
-          ) : (
-            <div>
-              <p className="mb-4 text-sm text-neutral-600">
-                게시글을 자동으로 게시하려면 먼저 Threads 계정을 연결해야 합니다.
-              </p>
-              <form action={connectThreadsAccountAction}>
-                <Button type="submit">Threads 계정 연결하기</Button>
-              </form>
-              {THREADS_REDIRECT_OLD() !== THREADS_REDIRECT_NEW && (
-                <form action={connectThreadsAccountNewCallbackAction} className="mt-2">
-                  <Button type="submit" variant="secondary">
-                    새 주소로 연결 (Meta 앱에 새 콜백 주소를 등록한 경우)
-                  </Button>
-                </form>
-              )}
-            </div>
-          )}
         </div>
       </section>
 

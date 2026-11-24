@@ -1,16 +1,27 @@
 import { CopyAddress } from "@/components/settings/CopyAddress";
 import { THREADS_REDIRECT_NEW, THREADS_REDIRECT_OLD } from "@/lib/oauthRedirect";
+import type { ReactNode } from "react";
 
 // 2026-10-17: 회원이 본인 Meta 앱(Threads API 액세스)에 넣어야 할 값을 메뉴 위치별로 한곳에 모아 보여준다(주소마다 복사 버튼).
 // 같은 카드가 threads·threads-affiliate-poster·threads-comment-reply에 있다(INSTA 포스팅 v1.14와 같은 형식).
-export function ThreadsMetaAddressSummary({ uninstallUrl, deleteUrl }: { uninstallUrl?: string; deleteUrl?: string } = {}) {
+export function ThreadsMetaAddressSummary({
+  uninstallUrl,
+  deleteUrl,
+  title = "🧭 내 Meta 앱에 등록할 주소 한눈에 보기",
+  children,
+}: {
+  uninstallUrl?: string;
+  deleteUrl?: string;
+  title?: string;
+  children?: ReactNode;
+} = {}) {
   const oldRedirect = THREADS_REDIRECT_OLD();
   const oldHost = new URL(oldRedirect).host;
   // 독립 배포본(자기 주소 운영)은 그 주소가 앱 도메인이다
   const newHost = new URL(THREADS_REDIRECT_NEW).host;
   return (
     <section className="rounded-2xl border-2 border-blue-200 bg-blue-50 p-5 shadow-sm">
-      <h2 className="text-sm font-bold text-neutral-900">🧭 내 Meta 앱에 등록할 주소 한눈에 보기</h2>
+      <h2 className="text-sm font-bold text-neutral-900">{title}</h2>
       <p className="mb-3 text-xs text-neutral-700 leading-relaxed">
         Meta 개발자 센터(developers.facebook.com › 내 앱)에서 아래 위치에 그대로 붙여넣고, 각 화면의 [저장]을 꼭 눌러주세요.
         <br />
@@ -61,6 +72,7 @@ export function ThreadsMetaAddressSummary({ uninstallUrl, deleteUrl }: { uninsta
           </p>
         </li>
       </ol>
+      {children}
     </section>
   );
 }
