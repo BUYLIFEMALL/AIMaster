@@ -325,3 +325,40 @@ describe('C3 임시 회원 만료 — 후보 목록 뒤 잠근 값으로 재확�
     expect(svOf(editor.id, space.id).alive).toBe(true);
   });
 });
+
+describe('C4 도메인 가입 요청 — space 잠금 뒤 최신 값에 덧붙임', () => {
+  const requests = (spaceId: string) => (dataOf('space', spaceId).settings?.member_requests ?? []) as { emails: string[] }[];
+
+  it('D13 요청은 한 번만 쌓이고 같은 이메일을 다시 보내면 쓰기 0', async () => {
+    const { space } = fixture('d13');
+    const asker = mk(++seq, '요청-d13');
+    member(asker);
+    const dj = await import('../../src/litpage/server/domainJoin.ts');
+    db.withRequestCache(() => dj.requestDomainMembership(space, asker.id, asker.email));
+    const v = row('space', space.id)!.version;
+    db.withRequestCache(() => dj.requestDomainMembership(space, asker.id, asker.email.toUpperCase()));
+    expect(requests(space.id).filter((r) => r.emails.includes(asker.email))).toHaveLength(1);
+    expect(row('space', space.id)!.version).toBe(v);
+  });
+
+  it('D14 다른 연결이 space를 쥔 채 새 회원 권한을 넣고 커밋 → 대기 뒤 권한과 요청 둘 다 남음', async () => {
+    const { owner, space } = fixture('d14');
+    const asker = mk(++seq, '요청-d14');
+    const third = mk(++seq, '셋째-d14');
+    member(asker);
+    member(third);
+    const dj = await import('../../src/litpage/server/domainJoin.ts');
+    const perm = JSON.stringify([{ type: 'user_permission', role: 'editor', user_id: third.id, added_timestamp: 1 }]);
+    const stale = dataOf('space', space.id);
+    const h = holdRows([{ tbl: 'space', id: space.id }], appendSql('space', space.id, 'permissions', perm));
+    try {
+      await h.ready();
+      db.withRequestCache(() => dj.requestDomainMembership(stale, asker.id, asker.email));
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    expect(permIds(space.id)).toEqual(expect.arrayContaining([owner.id, third.id]));
+    expect(requests(space.id).some((r) => r.emails.includes(asker.email))).toBe(true);
+  });
+});

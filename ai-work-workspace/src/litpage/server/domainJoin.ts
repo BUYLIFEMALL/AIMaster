@@ -6,7 +6,7 @@
 // space.settings.allowed_email_domain_join: 'auto' (default) | 'request' | 'none'
 import { newId } from '#shared/ids.ts';
 import type { SpaceRecord } from '#shared/records.ts';
-import { db, getRecord } from './db.ts';
+import { afterCommit, db, getRecord, lockRecords, tx } from './db.ts';
 import { addMember, saveRecord } from './seed.ts';
 import { audit } from './audit.ts';
 import { realtime } from './realtime.ts';
@@ -40,14 +40,21 @@ export function hasPendingDomainRequest(space: SpaceRecord, email: string): bool
 
 /** "Request to join": a member request admins approve (Settings › Requests, their Inbox). Idempotent per email. */
 export function requestDomainMembership(s: SpaceRecord, userId: string, email: string): void {
-  const space = getRecord<SpaceRecord>('space', s.id) ?? s;
-  if (hasPendingDomainRequest(space, email)) return;
   const e = String(email).trim().toLowerCase();
-  const list = ((space.settings as any)?.member_requests ?? []) as unknown[];
-  const req = { id: newId(), emails: [e], requested_by: userId, created_time: Date.now(), via: 'allowed_email_domain' };
-  const saved = saveRecord('space', { ...space, settings: { ...(space.settings ?? {}), member_requests: [...list, req] } });
-  realtime.broadcastChanges([{ table: 'space', record: saved, spaceId: space.id }] as any);
-  notifyWorkspaceRequest({ spaceId: space.id, requesterId: userId, kind: 'member', emails: [e], requestId: req.id });
+  // 이식판 WS-USER-ROOT-SPACE-VIEWS 2단계 후속: space를 실제로 잠근 뒤 최신 값으로 중복 요청을 판정하고 덧붙인다 — 잠금 없이 읽은 옛 space를
+  // 통째로 저장해 동시에 들어온 다른 요청·권한·설정 변경을 덮지 않는다. 공간 행이 없으면 아무것도 쓰지 않는다.
+  const req = tx(() => {
+    if (!lockRecords([{ table: 'space', id: s.id }]).has(`space\u0000${s.id}`)) return null;
+    const space = getRecord<SpaceRecord>('space', s.id);
+    if (!space || hasPendingDomainRequest(space, e)) return null;
+    const list = ((space.settings as any)?.member_requests ?? []) as unknown[];
+    const r = { id: newId(), emails: [e], requested_by: userId, created_time: Date.now(), via: 'allowed_email_domain' };
+    const saved = saveRecord('space', { ...space, settings: { ...(space.settings ?? {}), member_requests: [...list, r] } });
+    afterCommit(() => realtime.broadcastChanges([{ table: 'space', record: saved, spaceId: space.id }] as any));
+    return r;
+  });
+  // 관리자 알림은 COMMIT 뒤(거래 밖) — 되돌려진 요청을 알리지 않게
+  if (req) notifyWorkspaceRequest({ spaceId: s.id, requesterId: userId, kind: 'member', emails: [e], requestId: req.id });
 }
 
 /**
