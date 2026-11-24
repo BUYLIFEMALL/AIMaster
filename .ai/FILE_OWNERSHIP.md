@@ -898,3 +898,4 @@ FMS-ENGINE-NAME-REQ / CC-SNS-01: 주인님 「AIMaster-MyPC-Engine 정도면 될
 FMS-ENGINE-NAME-REQ / CC-SNS-01 추가: free-image-studio/docs/IMPROVEMENTS.md 이커머스 담당께 요청 절 추가만.
 FMS-ENGINE-NAME-REQ / CC-SNS-01 해제: f5c13b0f0.
 THREADS-META-DOMAIN-SUFFIX / CC-SNS-01: Master msg_c3a35d0e9af4. threads/src/components/settings/ThreadsMetaAddressSummary.tsx 앱 도메인 축약 조건만(buylife.xyz·.buylife.xyz 하위만).
+THREADS-META-DOMAIN-SUFFIX / CC-SNS-01 해제: 8252bfffa.
