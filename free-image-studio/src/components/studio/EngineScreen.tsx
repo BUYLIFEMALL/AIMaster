@@ -10,6 +10,8 @@ import type { ModelState, ModelVariant } from "@/lib/studio/presets";
 import { SPEC_NOTICE_8GB } from "@/lib/studio/notices";
 import { loadLatestEngine, newerThan, type LatestEngine } from "@/lib/studio/engineDownload";
 import { createModelReader } from "@/lib/studio/modelReader";
+import { gb, parsePc, type PcInfo } from "@/lib/studio/engineView";
+import { PcCheckView, PcProtectionNotice, SectionHead, SpeedTable, StorageView } from "./EnginePanels";
 import { isKind, messageOf, useEngine } from "./useEngine";
 
 const card = "rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5";
@@ -18,16 +20,7 @@ const ghost = "rounded-xl border border-[var(--line)] px-3 py-1.5 text-xs disabl
 
 /** 엔진 0.8.7부터 오는 폴더 옮기기 진행 칸(0.8.6에는 없음) */
 type EngineModels = ModelState & { moving?: { done?: number; total?: number } | null; moveFailed?: boolean };
-type PcInfo = { gpu: string; vram: number | null; ram: number | null; cpu: string; os: string; free: number | null };
-/** 엔진의 /image-system 응답에서 보여 줄 칸만 꺼낸다(모양이 다르면 빈 값) */
-function parsePc(d: Record<string, unknown>): PcInfo {
-  const s = (d?.system && typeof d.system === "object" ? d.system : {}) as Record<string, unknown>;
-  const str = (v: unknown) => (typeof v === "string" ? v : "");
-  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
-  return { gpu: str(s.gpu), vram: num(s.vramGb), ram: num(s.ramGb), cpu: str(s.cpu), os: str(s.os), free: num(s.freeGb) };
-}
 
-const gb = (bytes?: number) => (typeof bytes === "number" && bytes > 0 ? `${(bytes / 1024 ** 3).toFixed(1)}GB` : "크기 모름");
 
 export function EngineScreen({ memberId }: { memberId: string }) {
   const engine = useEngine(memberId);
@@ -246,6 +239,8 @@ export function EngineScreen({ memberId }: { memberId: string }) {
         </span>
       </header>
 
+      <SectionHead title="⚙️ 공통 — 엔진 설치·연결" sub="AI 무료음악 자동화와 같은 엔진 하나로 그림을 그립니다" />
+
       <section className={card}>
         <h2 className="text-base font-bold">🔗 내 PC 엔진 연결</h2>
         {!online ? (
@@ -344,6 +339,8 @@ export function EngineScreen({ memberId }: { memberId: string }) {
         <p className="mt-3 rounded-xl border border-[var(--line)] p-3 text-xs">ℹ️ {SPEC_NOTICE_8GB}</p>
       </section>
 
+      <PcProtectionNotice />
+
       <section className="space-y-3 rounded-2xl border border-rose-500/30 bg-rose-950/10 p-5">
         <h2 className="text-sm font-bold text-rose-200">🛑 「스마트 앱 컨트롤이 … 앱을 차단했습니다」 창이 뜨면</h2>
         <p className="text-xs leading-relaxed">
@@ -361,6 +358,8 @@ export function EngineScreen({ memberId }: { memberId: string }) {
         </ol>
         <p className="text-[11px] leading-relaxed text-amber-200/90">⚠️ 윈도우 버전에 따라 한 번 끄면 다시 켜기 어려울 수 있습니다. 바이러스 검사는 그대로 동작합니다. 회사 PC라면 관리자에게 요청해 주세요.</p>
       </section>
+
+      <SectionHead title="🎨 그림용" sub="그림 모델 · 이 PC 검사 · 저장 공간 · 그리는 시간" />
 
       <section className={card}>
         <h2 className="text-base font-bold">🎨 그림 모델</h2>
@@ -446,16 +445,12 @@ export function EngineScreen({ memberId }: { memberId: string }) {
                 {busy === "pc" ? "검사하는 중…" : "🔍 PC 사양 검사"}
               </button>
               {pc && (
-                <dl className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
-                  <div className="rounded-xl border border-[var(--line)] p-2"><dt className="text-[var(--muted)]">그래픽카드</dt><dd>{pc.gpu || "확인 못 함"}</dd></div>
-                  <div className="rounded-xl border border-[var(--line)] p-2"><dt className="text-[var(--muted)]">그래픽 메모리</dt><dd>{pc.vram != null ? `${pc.vram}GB` : "확인 못 함"}</dd></div>
-                  <div className="rounded-xl border border-[var(--line)] p-2"><dt className="text-[var(--muted)]">메모리(RAM)</dt><dd>{pc.ram != null ? `${pc.ram}GB` : "확인 못 함"}</dd></div>
-                  <div className="rounded-xl border border-[var(--line)] p-2"><dt className="text-[var(--muted)]">CPU</dt><dd>{pc.cpu || "확인 못 함"}</dd></div>
-                  <div className="rounded-xl border border-[var(--line)] p-2"><dt className="text-[var(--muted)]">운영체제</dt><dd>{pc.os || "확인 못 함"}</dd></div>
-                  <div className="rounded-xl border border-[var(--line)] p-2"><dt className="text-[var(--muted)]">모델 폴더 여유 공간</dt><dd>{pc.free != null ? `${pc.free}GB` : "확인 못 함"}</dd></div>
-                </dl>
+                <div className="mt-3">
+                  <PcCheckView pc={pc} models={models} />
+                </div>
               )}
             </div>
+            <StorageView pc={pc} models={models} />
             <div>
               <p className="font-bold">📁 그림 모델 폴더 옮기기</p>
               <p className="mt-1 text-xs text-[var(--muted)]">버튼을 누르면 회원님 PC에 폴더 선택 창이 뜹니다. 고른 폴더는 5분 안에 한 번만 쓸 수 있습니다. 그림을 그리는 중에는 옮길 수 없습니다.</p>
@@ -488,6 +483,8 @@ export function EngineScreen({ memberId }: { memberId: string }) {
           </div>
         )}
       </section>
+
+      <SpeedTable />
     </div>
   );
 }

@@ -1,0 +1,164 @@
+// 내 PC 엔진 화면 조각 — 무료음악 /engine 화면(free-music-studio/src/components/engine/PcCheckPanel·StoragePanel·다운로드 센터 안내)의
+// 구성을 그림용으로 옮긴 것(2026-11-25 주인님 지시: 「무료 이미지 자동화 프로그램에 맞게 기능 구현해서 넣어줘」).
+// 값 계산은 src/lib/studio/engineView.ts(시험 대상), 이 파일은 그리기만 한다.
+import type { ModelState } from "@/lib/studio/presets";
+import { SPEED_ROWS, gb, recommended, storageSummary, systemRows, type PcInfo, type RowState } from "@/lib/studio/engineView";
+
+const card = "rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5";
+
+/** 「⚙️ 공통 — 엔진 설치·연결」 「🎨 그림용」 같은 묶음 머리 */
+export function SectionHead({ title, sub }: { title: string; sub: string }) {
+  return (
+    <div className="flex flex-wrap items-baseline gap-2 border-b border-[var(--line)] pb-2 pt-3">
+      <h2 className="text-lg font-extrabold">{title}</h2>
+      <span className="text-xs text-[var(--muted)]">{sub}</span>
+    </div>
+  );
+}
+
+/** 「Windows의 PC 보호」 창 — 추가 정보 → 실행 두 단계를 그림으로 */
+export function PcProtectionNotice() {
+  return (
+    <section className="space-y-3 rounded-2xl border border-amber-500/30 bg-amber-950/10 p-5">
+      <h2 className="text-sm font-bold text-amber-200">⚠️ 「Windows의 PC 보호」 창이 뜨면</h2>
+      <p className="text-xs leading-relaxed">
+        새로 나온 프로그램이라 윈도우가 처음 한 번 확인 창을 띄웁니다. 창 안의 <b>[추가 정보]</b>를 누른 뒤 <b>[실행]</b>을 누르면 설치됩니다. 바이러스 검사 프로그램이 막으면 「허용」을 눌러 주세요.
+      </p>
+      <ol className="grid gap-3 sm:grid-cols-2" aria-label="PC 보호 창 넘기는 순서">
+        <li className="rounded-xl bg-[#0b5cad] p-4 text-white shadow">
+          <p className="text-base font-bold">Windows의 PC 보호</p>
+          <p className="mt-1 text-[11px] opacity-90">Microsoft Defender SmartScreen에서 인식할 수 없는 앱의 시작을 차단했습니다…</p>
+          <span className="mt-2 inline-block rounded bg-amber-300 px-1.5 py-0.5 text-[11px] font-bold text-black underline">1단계 · 추가 정보</span>
+          <div className="mt-4 flex justify-end">
+            <span className="rounded border border-white/70 px-3 py-1 text-xs">실행 안 함</span>
+          </div>
+        </li>
+        <li className="rounded-xl bg-[#0b5cad] p-4 text-white shadow">
+          <p className="text-base font-bold">Windows의 PC 보호</p>
+          <p className="mt-1 text-[11px] opacity-90">앱: AI-Free-Music-Engine-Setup.exe · 게시자: 알 수 없는 게시자</p>
+          <div className="mt-4 flex justify-end gap-2">
+            <span className="rounded bg-amber-300 px-3 py-1 text-xs font-bold text-black">2단계 · 실행</span>
+            <span className="rounded border border-white/70 px-3 py-1 text-xs">실행 안 함</span>
+          </div>
+        </li>
+      </ol>
+      <p className="text-[11px] text-[var(--muted)]">그림 엔진은 AI 무료음악 자동화와 같은 설치 파일이라 파일 이름이 위와 같습니다.</p>
+    </section>
+  );
+}
+
+const ICON: Record<RowState, { mark: string; cls: string; label: string }> = {
+  ok: { mark: "✓", cls: "border-emerald-400/60 text-emerald-300", label: "좋음" },
+  check: { mark: "!", cls: "border-amber-400/70 text-amber-300", label: "확인할 점 있음" },
+  unknown: { mark: "•", cls: "border-[var(--line)] text-[var(--muted)]", label: "확인 불가" },
+};
+
+/** 이 PC에 맞는 추천 구성 + 시스템 정보·점검 표 */
+export function PcCheckView({ pc, models }: { pc: PcInfo; models: ModelState | null }) {
+  const rec = recommended(models, pc);
+  const need = rec && !rec.variant.installed ? rec.variant.downloadBytes : 0;
+  const rows = systemRows(pc, need || undefined);
+  const anyCheck = rows.some((r) => r.state === "check");
+  const st = storageSummary(models, pc);
+  return (
+    <div className="space-y-3">
+      <div className={`rounded-xl border p-4 ${anyCheck ? "border-amber-500/50 bg-amber-950/10" : "border-emerald-500/40 bg-emerald-950/10"}`} role="status">
+        <p className={`font-bold ${anyCheck ? "text-amber-200" : "text-emerald-200"}`}>{anyCheck ? "⚠️ 그릴 수 있습니다(확인할 점이 있습니다)" : "✅ 이 PC에서 그릴 수 있습니다"}</p>
+        <p className="mt-1 text-xs text-[var(--muted)]">{[pc.gpu, pc.ram != null ? `메모리 ${pc.ram}GB` : ""].filter(Boolean).join(" · ") || "PC 정보를 일부 읽지 못했습니다"}</p>
+      </div>
+
+      <div className="rounded-2xl border border-[var(--accent)]/50 bg-gradient-to-br from-[var(--accent)]/10 to-transparent p-4">
+        <p className="text-xs text-[var(--muted)]">이 PC에 맞는 추천 구성</p>
+        <p className="mt-1 text-base font-extrabold">✨ {rec ? `${rec.family} ${rec.variant.quant ?? ""}`.trim() : "엔진이 정함"}</p>
+        <dl className="mt-3 grid gap-x-6 gap-y-1.5 text-xs sm:grid-cols-2">
+          {[
+            ["그림 모델", rec ? rec.family : "엔진이 정함"],
+            ["모델 판", rec?.variant.quant ?? "—"],
+            ["처음 받을 모델", rec ? (rec.variant.installed ? "받아 둠" : gb(rec.variant.downloadBytes)) : "—"],
+            ["그리는 방식", pc.build || "확인 불가"],
+            ["기본 판", (models?.families ?? []).flatMap((f) => (f.variants ?? []).map((v) => ({ f: f.name ?? f.id, v }))).find((x) => x.v.id === models?.defaultId)?.f ?? "엔진이 정함"],
+            ["받아 둔 모델", `${st.installedCount}개`],
+          ].map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-3 border-b border-[var(--line)] py-1">
+              <dt className="text-[var(--muted)]">{k}</dt>
+              <dd className="text-right font-bold">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        {(pc.reason || models?.reason) && <p className="mt-3 text-[11px] text-[var(--muted)]">엔진 판단: {pc.reason || models?.reason}</p>}
+      </div>
+
+      <div className="rounded-2xl border border-[var(--line)] p-4">
+        <p className="mb-2 text-sm font-bold">💻 시스템 정보·점검</p>
+        <ul className="grid gap-x-6 sm:grid-cols-2">
+          {rows.map((r) => (
+            <li key={r.label} className="flex gap-2 border-b border-[var(--line)] py-2 text-xs">
+              <span aria-label={ICON[r.state].label} className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold ${ICON[r.state].cls}`}>
+                {ICON[r.state].mark}
+              </span>
+              <span className="w-28 shrink-0 font-bold text-[var(--accent)]">{r.label}</span>
+              <span className="min-w-0">
+                {r.value}
+                {r.note && <span className="mt-0.5 block text-[11px] text-[var(--muted)]">{r.note}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/** 그림 모델 저장 공간 요약 — 받아 둔 모델(받을 때 크기 기준 어림)·여유 공간·지워서 돌려받을 수 있는 공간 */
+export function StorageView({ pc, models }: { pc: PcInfo | null; models: ModelState | null }) {
+  const st = storageSummary(models, pc);
+  const cells: [string, string, string?][] = [
+    ["받아 둔 그림 모델", st.installedCount ? `${gb(st.installedBytes)} · ${st.installedCount}개` : "없음"],
+    ["모델 폴더 남은 공간", st.free != null ? `${Math.round(st.free * 10) / 10}GB` : "「PC 사양 검사」 뒤 표시"],
+    ["지워서 돌려받을 수 있는 공간", st.removableBytes ? gb(st.removableBytes) : "없음", "text-emerald-300"],
+  ];
+  return (
+    <div>
+      <p className="font-bold">💾 그림 모델 저장 공간</p>
+      <p className="mt-1 text-xs text-[var(--muted)]">그림 모델이 쌓이는 곳입니다. 완성한 그림 파일은 여기가 아니라 「작업 결과 갤러리」에서 고른 폴더(또는 내려받기)에 저장됩니다. 기본 판이 아닌 모델은 위 「그림 모델」 목록의 「지우기」로 공간을 돌려받습니다.</p>
+      <div className="mt-2 grid gap-2 sm:grid-cols-3">
+        {cells.map(([k, v, cls]) => (
+          <div key={k} className="rounded-xl border border-[var(--line)] p-3">
+            <p className="text-[11px] text-[var(--muted)]">{k}</p>
+            <p className={`mt-0.5 font-bold ${cls ?? ""}`}>{v}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** 「그림 한 장 그리는 데 얼마나 걸리나요?」 — 실측한 것만 */
+export function SpeedTable() {
+  return (
+    <section className={card}>
+      <h2 className="text-base font-bold">⏱ 그림 한 장 그리는 데 얼마나 걸리나요?</h2>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[520px] text-left text-xs">
+          <thead className="text-[var(--muted)]">
+            <tr className="border-b border-[var(--line)]">
+              <th className="py-2 pr-3 font-normal">PC 종류</th>
+              <th className="py-2 pr-3 font-normal">동작 방식</th>
+              <th className="py-2 font-normal">한 장 (1024×1024)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {SPEED_ROWS.map((r) => (
+              <tr key={r.pc} className="border-b border-[var(--line)]">
+                <td className="py-2 pr-3">{r.pc}</td>
+                <td className="py-2 pr-3">{r.mode}</td>
+                <td className={`py-2 ${r.speed === "아직 측정 전" ? "text-[var(--muted)]" : "font-bold text-[var(--accent)]"}`}>{r.speed}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-[11px] leading-relaxed text-[var(--muted)]">🛡 운영팀이 직접 잰 값입니다(같은 그림을 여러 장 그린 가운데값). 첫 그림은 모델을 받는 시간이 더해지고, 크기·화풍에 따라 조금 달라집니다. 측정하지 않은 PC는 「아직 측정 전」으로 둡니다.</p>
+    </section>
+  );
+}
