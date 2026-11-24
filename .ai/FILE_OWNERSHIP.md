@@ -870,3 +870,4 @@ AIF-PLAN6-REEL-RANGE / CC-SNS-01: Master msg_d45d70dd3914. 새 ai-influencer-stu
 AIF-PLAN6-REEL-RANGE / CC-SNS-01 해제: 94a61671e(reelCheck 미연결 후보·시험 16, mp4MoreBytesNeeded·시험 34, 전체 785, tsc 0). 연결·HTTP·DB·배포 0.
 AIF-PLAN6-REEL-RANGE-2 / CC-SNS-01: Master msg_625219a557fd. ai-influencer-studio/src/lib/shorts/reelCheck.ts · src/lib/mp4Inspect.ts · tests/reelCheck.test.mjs · tests/mp4Inspect.test.mjs. 연결·HTTP·DB·배포 0.
 AIF-PLAN6-REEL-RANGE-2 / CC-SNS-01 해제: 77a5a61de(필수/선택 바이트 분리, 경계 시험, reelCheck 22·mp4Inspect 35·전체 792, tsc 0). 연결·HTTP·DB·배포 0.
+AIF-PLAN6-REEL-RANGE-3 / CC-SNS-01: Master msg_5badcaa8bc47. ai-influencer-studio/src/lib/mp4Inspect.ts · tests/reelCheck.test.mjs · tests/mp4Inspect.test.mjs. 연결·HTTP·DB·배포 0.
