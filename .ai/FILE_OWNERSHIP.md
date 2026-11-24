@@ -981,3 +981,4 @@ AIF-P0-COMPARE-DROP 해제 / CC-SNS-01: 064e25190.
 AIF-P0-TABLE-REMOVE / CC-SNS-01: docs/analysis-ai-influencer-20261118/W00_BASELINE.md 6절 비교 조건표·비용 설명 삭제(결정 줄만 남김).
 AIF-P0-TABLE-REMOVE 해제 / CC-SNS-01: 90afa5293.
 AIF-P0-TABLE-REF-FIX / CC-SNS-01: docs/analysis-ai-influencer-20261118/W00_BASELINE.md 6절 안내 문장의 이력 번호 한 곳 정정.
+AIF-P0-TABLE-REF-FIX 해제 / CC-SNS-01: 6805ca2ad.
