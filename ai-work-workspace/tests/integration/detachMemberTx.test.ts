@@ -746,3 +746,30 @@ describe('C9 도메인·초대 링크·이모지·기본 팀·허용 도메인 �
     expect(permIds(space.id)).toContain(third.id);
   });
 });
+
+describe('C10 관리자 휴지통 페이지 되살리기 — 잠근 최신 space로 (WS-SPACE-ADMIN-RESTORE-LOCK)', () => {
+  it('D37 원래 위치(워크스페이스 목록)로 되살리는 중 다른 연결이 다른 페이지를 목록에 넣음 → 둘 다 목록에 남음', async () => {
+    const { owner, space } = fixture('d37');
+    await exec(setSql('space', space.id, 'plan_type', '"enterprise"'));
+    const pid = `d37d37d3-7d37-4d37-8d37-${'d37'.repeat(4)}`;
+    const block = { id: pid, version: 1, type: 'page', space_id: space.id, parent_id: space.id, parent_table: 'space', alive: false, properties: { title: [['되살릴 페이지']] }, permissions: [{ type: 'space_permission', role: 'editor' }] };
+    await exec(`INSERT INTO records (tbl, id, version, space_id, parent_id, parent_table, alive, last_edited_time, data) VALUES ('block', '${pid}', 1, '${space.id}', '${space.id}', 'space', 0, ${Date.now()}, '${sq(JSON.stringify(block))}');`);
+    const adm = await import('../../src/litpage/server/api/modules/admin.ts');
+    const h = holdRows([{ tbl: 'space', id: space.id }], appendSql('space', space.id, 'pages', JSON.stringify(['other-page-d37'])));
+    let err: unknown;
+    try {
+      await h.ready();
+      try {
+        db.withRequestCache(() => (adm.handlers as any).adminRestorePage({ userId: owner.id, ip: '127.0.0.1' }, { spaceId: space.id, pageId: pid, to: 'original' }));
+      } catch (e) {
+        err = e;
+      }
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    expect(err).toBeUndefined();
+    expect(dataOf('space', space.id).pages).toEqual(expect.arrayContaining(['other-page-d37', pid]));
+    expect(dataOf('block', pid).alive).toBe(true);
+  });
+});

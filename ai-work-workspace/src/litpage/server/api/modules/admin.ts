@@ -6,7 +6,7 @@
 import { isSpaceAdmin, isSpaceMember } from '#shared/permissions.ts';
 import type { BlockRecord, CollectionRecord, Permission, SpaceRecord, SpaceViewRecord, TeamRecord, UserRecord, UserRootRecord } from '#shared/records.ts';
 import { toPlainText } from '#shared/richtext.ts';
-import { db, getRecord } from '../../db.ts';
+import { afterCommit, db, getRecord, lockRecords, tx } from '../../db.ts';
 import { ApiError, type Ctx } from '../handlers.ts';
 import { RecordMapBuilder, blockRole } from '../../records.ts';
 import { saveRecord } from '../../seed.ts';
@@ -275,7 +275,8 @@ function spaceViewOf(userId: string, spaceId: string): SpaceViewRecord | undefin
 
 function persist(items: { table: any; record: any }[]) {
   const changes = items.map((it) => ({ table: it.table, record: saveRecord(it.table, it.record), spaceId: it.record.space_id ?? null }));
-  realtime.broadcastChanges(changes as any);
+  // WS-SPACE-ADMIN-RESTORE-LOCK: 거래 안이면 COMMIT 뒤에만 알린다(되돌려진 변경을 알리지 않음), 거래 밖이면 바로
+  afterCommit(() => realtime.broadcastChanges(changes as any));
   return changes;
 }
 
@@ -589,53 +590,72 @@ export const handlers: Record<string, Handler> = {
    *  (or the retention store), as expected — a live page is never moved by them. */
   adminRestorePage(ctx, { spaceId, pageId, to }) {
     const uid = requireUser(ctx);
-    const space = spaceOrThrow(spaceId);
-    requireOwnerTool(space, uid, 'content search');
-    const page = adminPage(space, pageId);
-    const items: { table: any; record: any }[] = [];
-    const now = Date.now();
-    if (page.alive !== false) throw new ApiError('This page isn’t in Trash.');
-    if (to === 'private') {
-      const sv = spaceViewOf(uid, space.id);
-      if (!sv) throw new ApiError('Workspace could not be found', 404);
-      if (page.parent_table === 'collection') throw new ApiError('Database pages can only be restored to their database.');
-      // detach from every list that still shows it: the old parent, the teamspace, the Workspace section and anyone's
-      // Private pages, then attach it under the acting owner's Private section
-      if (page.parent_table === 'block') {
-        const parent = getRecord<BlockRecord>('block', page.parent_id);
-        if (parent && (parent.content ?? []).includes(page.id)) items.push({ table: 'block', record: { ...parent, content: (parent.content ?? []).filter((id) => id !== page.id) } });
-      } else if (page.parent_table === 'team') {
-        const team = getRecord<TeamRecord>('team', page.parent_id);
-        if (team && (team.team_pages ?? []).includes(page.id)) items.push({ table: 'team', record: { ...team, team_pages: (team.team_pages ?? []).filter((id) => id !== page.id) } });
+    const space0 = spaceOrThrow(spaceId);
+    requireOwnerTool(space0, uid, 'content search');
+    // WS-SPACE-ADMIN-RESTORE-LOCK: 한 거래에서 space를 먼저 잠그고(다른 space 쓰기와 같은 순서) 소유자 도구 권한을 최신 값으로 재판정 →
+    // 되살릴 페이지·원래 상위(페이지/팀)·관련 사이드바(space_view)를 잠근 뒤 최신 값으로 계산·저장. 잠금 없이 읽은 space·팀·사이드바를
+    // 통째로 저장해 그사이 바뀐 페이지 목록·권한·설정을 덮지 않는다. 알림은 COMMIT 뒤, 감사 기록은 거래 뒤.
+    const { space, page } = tx(() => {
+      if (!lockRecords([{ table: 'space', id: space0.id }]).has(`space\u0000${space0.id}`)) throw new ApiError('Workspace could not be found', 404);
+      const space = spaceOrThrow(space0.id);
+      requireOwnerTool(space, uid, 'content search');
+      const p0 = adminPage(space, pageId);
+      const ptrs: { table: string; id: string }[] = [{ table: 'block', id: p0.id }];
+      if (p0.parent_table === 'block' || p0.parent_table === 'team') ptrs.push({ table: p0.parent_table, id: p0.parent_id });
+      const owner0 = (p0.permissions ?? []).find((p) => p.type === 'user_permission' && p.user_id)?.user_id;
+      for (const who of [uid, owner0]) {
+        const v = who ? spaceViewOf(who, space.id) : undefined;
+        if (v) ptrs.push({ table: 'space_view', id: v.id });
       }
-      if ((space.pages ?? []).includes(page.id)) items.push({ table: 'space', record: { ...space, pages: (space.pages ?? []).filter((id) => id !== page.id) } });
-      const listing = db.prepare(`SELECT data FROM records WHERE tbl = 'space_view' AND space_id = ? AND data LIKE ?`).all(space.id, `%"${page.id}"%`) as { data: string }[];
-      for (const r of listing) {
-        const other = JSON.parse(r.data) as SpaceViewRecord;
-        if (other.id === sv.id || !(other.private_pages ?? []).includes(page.id)) continue;
-        items.push({ table: 'space_view', record: { ...other, private_pages: (other.private_pages ?? []).filter((id) => id !== page.id) } });
+      for (const r of db.prepare(`SELECT id FROM records WHERE tbl = 'space_view' AND space_id = ? AND data LIKE ?`).all(space.id, `%"${p0.id}"%`) as { id: string }[]) ptrs.push({ table: 'space_view', id: r.id });
+      lockRecords(ptrs);
+      const page = adminPage(space, pageId);
+      const items: { table: any; record: any }[] = [];
+      const now = Date.now();
+      if (page.alive !== false) throw new ApiError('This page isn’t in Trash.');
+      if (to === 'private') {
+        const sv = spaceViewOf(uid, space.id);
+        if (!sv) throw new ApiError('Workspace could not be found', 404);
+        if (page.parent_table === 'collection') throw new ApiError('Database pages can only be restored to their database.');
+        // detach from every list that still shows it: the old parent, the teamspace, the Workspace section and anyone's
+        // Private pages, then attach it under the acting owner's Private section
+        if (page.parent_table === 'block') {
+          const parent = getRecord<BlockRecord>('block', page.parent_id);
+          if (parent && (parent.content ?? []).includes(page.id)) items.push({ table: 'block', record: { ...parent, content: (parent.content ?? []).filter((id) => id !== page.id) } });
+        } else if (page.parent_table === 'team') {
+          const team = getRecord<TeamRecord>('team', page.parent_id);
+          if (team && (team.team_pages ?? []).includes(page.id)) items.push({ table: 'team', record: { ...team, team_pages: (team.team_pages ?? []).filter((id) => id !== page.id) } });
+        }
+        if ((space.pages ?? []).includes(page.id)) items.push({ table: 'space', record: { ...space, pages: (space.pages ?? []).filter((id) => id !== page.id) } });
+        const listing = db.prepare(`SELECT data FROM records WHERE tbl = 'space_view' AND space_id = ? AND data LIKE ?`).all(space.id, `%"${page.id}"%`) as { data: string }[];
+        for (const r of listing) {
+          const other = JSON.parse(r.data) as SpaceViewRecord;
+          if (other.id === sv.id || !(other.private_pages ?? []).includes(page.id)) continue;
+          items.push({ table: 'space_view', record: { ...other, private_pages: (other.private_pages ?? []).filter((id) => id !== page.id) } });
+        }
+        items.push({ table: 'block', record: { ...page, alive: true, deleted_time: undefined, deleted_by_id: undefined, parent_id: space.id, parent_table: 'space', permissions: [{ type: 'user_permission', role: 'editor', user_id: uid, added_timestamp: now }], last_edited_time: now, last_edited_by_id: uid } });
+        items.push({ table: 'space_view', record: { ...sv, private_pages: [page.id, ...(sv.private_pages ?? []).filter((id) => id !== page.id)] } });
+      } else {
+        items.push({ table: 'block', record: { ...page, alive: true, deleted_time: undefined, deleted_by_id: undefined } });
+        if (page.parent_table === 'block') {
+          const parent = getRecord<BlockRecord>('block', page.parent_id);
+          if (!parent || parent.alive === false) throw new ApiError('The original location is in Trash. Restore it to Private pages instead.');
+          if (!(parent.content ?? []).includes(page.id)) items.push({ table: 'block', record: { ...parent, content: [...(parent.content ?? []), page.id] } });
+        } else if (page.parent_table === 'team') {
+          const team = getRecord<TeamRecord>('team', page.parent_id);
+          if (team && !(team.team_pages ?? []).includes(page.id)) items.push({ table: 'team', record: { ...team, team_pages: [...(team.team_pages ?? []), page.id] } });
+        } else if (page.parent_table === 'space') {
+          const owner = (page.permissions ?? []).find((p) => p.type === 'user_permission' && p.user_id)?.user_id;
+          const isPrivate = !!owner && !(page.permissions ?? []).some((p) => p.type === 'space_permission');
+          const sv = owner ? spaceViewOf(owner, space.id) : undefined;
+          if (isPrivate && sv) {
+            if (!(sv.private_pages ?? []).includes(page.id)) items.push({ table: 'space_view', record: { ...sv, private_pages: [page.id, ...(sv.private_pages ?? [])] } });
+          } else if (!(space.pages ?? []).includes(page.id)) items.push({ table: 'space', record: { ...space, pages: [...(space.pages ?? []), page.id] } });
+        }
       }
-      items.push({ table: 'block', record: { ...page, alive: true, deleted_time: undefined, deleted_by_id: undefined, parent_id: space.id, parent_table: 'space', permissions: [{ type: 'user_permission', role: 'editor', user_id: uid, added_timestamp: now }], last_edited_time: now, last_edited_by_id: uid } });
-      items.push({ table: 'space_view', record: { ...sv, private_pages: [page.id, ...(sv.private_pages ?? []).filter((id) => id !== page.id)] } });
-    } else {
-      items.push({ table: 'block', record: { ...page, alive: true, deleted_time: undefined, deleted_by_id: undefined } });
-      if (page.parent_table === 'block') {
-        const parent = getRecord<BlockRecord>('block', page.parent_id);
-        if (!parent || parent.alive === false) throw new ApiError('The original location is in Trash. Restore it to Private pages instead.');
-        if (!(parent.content ?? []).includes(page.id)) items.push({ table: 'block', record: { ...parent, content: [...(parent.content ?? []), page.id] } });
-      } else if (page.parent_table === 'team') {
-        const team = getRecord<TeamRecord>('team', page.parent_id);
-        if (team && !(team.team_pages ?? []).includes(page.id)) items.push({ table: 'team', record: { ...team, team_pages: [...(team.team_pages ?? []), page.id] } });
-      } else if (page.parent_table === 'space') {
-        const owner = (page.permissions ?? []).find((p) => p.type === 'user_permission' && p.user_id)?.user_id;
-        const isPrivate = !!owner && !(page.permissions ?? []).some((p) => p.type === 'space_permission');
-        const sv = owner ? spaceViewOf(owner, space.id) : undefined;
-        if (isPrivate && sv) {
-          if (!(sv.private_pages ?? []).includes(page.id)) items.push({ table: 'space_view', record: { ...sv, private_pages: [page.id, ...(sv.private_pages ?? [])] } });
-        } else if (!(space.pages ?? []).includes(page.id)) items.push({ table: 'space', record: { ...space, pages: [...(space.pages ?? []), page.id] } });
-      }
-    }
-    persist(items);
+      persist(items);
+      return { space, page };
+    });
     audit('page_restored', { spaceId: space.id, actorId: uid, targetId: page.id, teamId: teamOfBlock(page.id)?.id ?? null, ip: ctx.ip, data: { pageName: pageTitle(page), withAdminPerms: true, to: to === 'private' ? 'private' : 'original' } });
     return { ok: true };
   },
