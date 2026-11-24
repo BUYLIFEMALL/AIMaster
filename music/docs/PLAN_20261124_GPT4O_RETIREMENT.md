@@ -9,13 +9,14 @@
 | 프로그램 | 위치 | 쓰는 방식 | 영향 기능 |
 |---|---|---|---|
 | 음악(SUNO)자동화 `music` | `lib/ai/musicPrompts.ts` 8곳, `lib/ai/openai.ts` 기본값 2곳 | **코드에 고정** | 스타일·제외 스타일, 가사, 연주곡 설명, 앨범 커버 문구, 연장 가사 등 |
+| 음악(SUNO)자동화 `music` | `lib/studio/config.ts` | 회원 선택지 「이전 모델」 `gpt-4.1`·`gpt-4.1-mini`(같은 2027-01-14 종료, 11-24 추가 발견) | 그 모델을 고른 회원만 |
 | AI 음악 스튜디오 `ai-music-studio` | `app/api/lyrics/route.ts` `OPENAI_MODEL` | **코드에 고정**(Gemini 키가 없을 때) | AI 가사 쓰기 |
 | AI 마스터링 스튜디오 `ai-mastering-studio` | `src/lib/mastering/models.ts` | 회원 선택지 「이전 모델」 2개 | 그 모델을 고른 회원만 |
 | YOUTUBE 플레이리스트 `playlist-channel-studio` | `src/lib/playlist/types.ts` | 회원 선택지 「이전 모델」 2개 | 그 모델을 고른 회원만 |
 
 ## 2. 바꿀 것 (권장안)
 1. 고정값(`music`·`ai-music-studio`): `gpt-4o-mini` → **`gpt-6-luna`**(모델 선택표의 공식 대체, 저가 가성비 — 지금보다 싸다: 입력 $0.15→$0.10, 출력 $0.60→$0.50 /100만 토큰).
-2. 선택지(마스터링·플레이리스트): 「이전 모델」 두 줄을 목록에서 빼고, 이미 저장된 값은 기존 변환표(`LEGACY_TEXT_MODEL`)에 `gpt-4o-mini`→`gpt-6-luna`, `gpt-4o`→`gpt-6.1-terra`를 더해 새 모델로 호출되게 한다(회원이 다시 고를 필요 없음).
+2. 선택지(마스터링·플레이리스트, 음악 자동화 `gpt-4.1` 계열 포함 — `gpt-4.1`→`gpt-6.1-terra`, `gpt-4.1-mini`→`gpt-6-luna`): 「이전 모델」 줄을 목록에서 빼고, 이미 저장된 값은 기존 변환표(`LEGACY_TEXT_MODEL`)에 `gpt-4o-mini`→`gpt-6-luna`, `gpt-4o`→`gpt-6.1-terra`를 더해 새 모델로 호출되게 한다(회원이 다시 고를 필요 없음).
 3. **호출 매개변수 확인 필요**: `music/lib/ai/openai.ts`는 `max_tokens`·`temperature`를 보낸다. 새 모델이 이것을 받는지 공식 문서와 실제 호출 1회로 확인하고, 안 받으면 `max_completion_tokens` 등으로 같은 파일 안에서만 맞춘다.
 
 ## 3. 하지 않는 것

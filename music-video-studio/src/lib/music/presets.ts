@@ -58,7 +58,8 @@ export const ASPECT_RATIOS: Option<AspectRatioId>[] = [
   { value: "9:16", label: "9:16 세로" },
 ];
 
-export const TEXT_MODEL = "gemini-3.7-flash";
+// 2026-11-24: gemini-3.7-flash는 구글 문서에서 빠지고 3.8-flash로 자동 연결되는 이전 모델(docs/AI_MODEL_CATALOG.md 5절) → 실제 호출 모델 이름으로 정리(동작 같음)
+export const TEXT_MODEL = "gemini-3.8-flash";
 // 2026-10-17: 장면 이미지 모델 이름은 공용 기준 코드 gemini-image-models(@/lib/ai/nanoBananaModels — 기준은 ai-image-studio)의 기본 등급(주인님 지시로 통합). 화질·온도는 이 프로그램이 정한다(1K·0.7).
 export const IMAGE_MODEL = getNanoBananaConfig(DEFAULT_NANO_BANANA_MODEL).modelName;
 

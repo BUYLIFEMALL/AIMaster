@@ -112,3 +112,6 @@
 > **2026-11-01 미처리 인수인계:** 배포 전 필독: `Composition.tsx` 사본이 없는 `renderTrace`를 불러옴(배포 실패 위험), API 키 암호화 문구 점검. 상세: [`docs/HANDOFF_20261101_MVS_DEPLOY_AND_API_KEY_WORDING.md`](../../docs/HANDOFF_20261101_MVS_DEPLOY_AND_API_KEY_WORDING.md)
 
 - **⚪ 미처리(2026-11-03 발견, Claude Code 윈도우 [역할: music])**: `src/lib/actions/auth.ts`의 `sanitizeRedirect`가 이동할 곳이 없을 때 `/convert`(이 프로그램에 없는 주소)로 보냄, `src/lib/auth.ts`의 기본값도 `/convert` — `redirect` 값 없이 로그인하면 404가 날 수 있음. `/music`으로 바꾸면 됨(한 줄씩). 다음 배포 때 함께. `free-music-studio`는 뼈대 복사 때 `/songs`로 고침.
+
+## 2026-11-24 ⏳ 미배포 대기 — 음악 글 모델 이름 정리 ([역할: music])
+- `src/lib/music/presets.ts` `TEXT_MODEL` `gemini-3.7-flash` → `gemini-3.8-flash`(3.7은 구글 문서에서 빠지고 3.8로 자동 연결되는 이전 모델, `docs/AI_MODEL_CATALOG.md` 5절). 실제 호출 모델은 같아 동작 변화 없음. tsc 0. 다음 배포 때 함께, 버전 +0.01.
