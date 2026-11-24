@@ -1,7 +1,7 @@
 // AI 프롬프트 생성기 — 브라우저 쪽 연결 함수와 회원별 설정(브라우저 보관).
 // 화면은 fetch를 직접 쓰지 않고 이 함수만 부른다.
 import type { KeyValueStore } from "../prompts/board.ts";
-import { findConvertModel } from "../convert/models.ts";
+import { isEnhanceModel } from "./protocol.ts";
 
 export type EnhanceResult = { prompt: string; truncated: boolean; removedNonAscii: boolean };
 
@@ -35,14 +35,14 @@ export type EnhanceSettings = { consent: boolean; model: string | null };
 export function loadEnhanceSettings(storage: KeyValueStore, memberId: string): EnhanceSettings {
   try {
     const d = JSON.parse(storage.getItem(key(memberId)) ?? "null") as { consent?: unknown; model?: unknown } | null;
-    return { consent: d?.consent === true, model: findConvertModel(d?.model)?.id ?? null };
+    return { consent: d?.consent === true, model: isEnhanceModel(d?.model) ? d.model : null };
   } catch {
     return { consent: false, model: null };
   }
 }
 export function saveEnhanceSettings(storage: KeyValueStore, memberId: string, s: EnhanceSettings): void {
   try {
-    storage.setItem(key(memberId), JSON.stringify({ v: 1, consent: s.consent, model: findConvertModel(s.model)?.id ?? null }));
+    storage.setItem(key(memberId), JSON.stringify({ v: 1, consent: s.consent, model: isEnhanceModel(s.model) ? s.model : null }));
   } catch {
     // 설정 보관은 편의 기능
   }

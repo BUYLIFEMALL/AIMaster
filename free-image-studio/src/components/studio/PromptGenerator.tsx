@@ -7,7 +7,7 @@ import { ENGINE_PROMPT_LIMIT, fitForEngine, type PresetPrompt } from "@/lib/prom
 import { loadPromptBoard } from "@/lib/prompts/client";
 import { findConvertModel } from "@/lib/convert/models";
 import { fetchConvertStatus, singleFlight, type ConvertStatus } from "@/lib/convert/client";
-import { IDEA_LIMIT } from "@/lib/enhance/protocol";
+import { ENHANCE_PROVIDER, IDEA_LIMIT } from "@/lib/enhance/protocol";
 import { loadEnhanceSettings, requestEnhance, saveEnhanceSettings, type EnhanceResult } from "@/lib/enhance/client";
 
 // ✨ AI 프롬프트 생성기 — AI 이미지 스튜디오 「AI 프롬프트 최적화 생성기」를 이 프로그램에 맞게 옮긴 것(2026-11-25 주인님 지시).
@@ -44,8 +44,9 @@ export function PromptGenerator({ memberId, disabled, onInsert }: { memberId: st
   };
 
   const tags = useMemo(() => (examples ?? []).filter((p) => p.style_id === styleId).slice(0, 12), [examples, styleId]);
-  const models = status?.models ?? [];
-  const modelId = settings.model && models.some((m) => m.id === settings.model) ? settings.model : status?.defaultModel ?? null;
+  // Claude 모델만(회원 본인 Claude 키가 있을 때). 기본은 Claude 가성비 모델
+  const models = (status?.models ?? []).filter((m) => m.provider === ENHANCE_PROVIDER);
+  const modelId = settings.model && models.some((m) => m.id === settings.model) ? settings.model : ((models.find((m) => m.tier === "low") ?? models[0])?.id ?? null);
   const model = findConvertModel(modelId);
   const update = (next: typeof settings) => {
     setSettings(next);
@@ -139,9 +140,9 @@ export function PromptGenerator({ memberId, disabled, onInsert }: { memberId: st
             <p className="text-[var(--muted)]">등록된 AI 키를 확인하는 중…</p>
           ) : models.length === 0 ? (
             <p>
-              AI로 만들려면 회원님 본인의 OpenAI·Claude·Gemini 키 가운데 하나가 필요합니다.{" "}
+              AI로 만들려면 회원님 본인의 Claude API 키가 필요합니다.{" "}
               <a href={`${MAIN_SITE_URL}/api-settings`} target="_blank" rel="noreferrer" className="font-bold text-[var(--accent)] underline">
-                키 등록하러 가기
+                Claude 키 등록하러 가기
               </a>{" "}
               (추천 예시는 키 없이도 쓸 수 있습니다)
             </p>

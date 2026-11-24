@@ -133,3 +133,25 @@ test("화면 연결: 이미지 생성 화면 안, 설명 칸에 한 줄로, 동�
   const route = await readFile(new URL("../src/app/api/enhance-prompt/route.ts", import.meta.url), "utf8");
   assert.ok(route.includes('export const dynamic = "force-dynamic";') && route.includes("checkProgramAccessApi()") && route.includes("getUserApiKey"));
 });
+
+test("Claude 전용: OpenAI·Gemini 모델 요청은 키를 읽기 전에 거절, 호출 0 (Master msg_6f9d84e7a16c)", async () => {
+  for (const model of ["gpt-6-luna", "gpt-6.1-terra", "gemini-3.5-flash-lite", "gemini-3.8-flash"]) {
+    const t = deps();
+    const r = await handleEnhancePost(post({ ...BODY, model }), t.d);
+    assert.equal(r.status, 400, model);
+    assert.equal(r.body.code, "model");
+    assert.equal(t.keyReads.length + t.provider.calls.length, 0, model);
+  }
+  for (const model of ["claude-haiku-5-5", "claude-sonnet-5-5"]) {
+    const t = deps();
+    assert.equal((await handleEnhancePost(post({ ...BODY, model }), t.d)).status, 200, model);
+    assert.deepEqual(t.keyReads, [[A, "anthropic"]]);
+    assert.equal(t.provider.calls.length, 1);
+  }
+  const s = memoryStorage();
+  saveEnhanceSettings(s, A, { consent: true, model: "gpt-6-luna" });
+  assert.equal(loadEnhanceSettings(s, A).model, null, "다른 플랫폼 모델은 설정에도 남기지 않는다");
+  const gen = await readFile(new URL("../src/components/studio/PromptGenerator.tsx", import.meta.url), "utf8");
+  assert.ok(gen.includes(".filter((m) => m.provider === ENHANCE_PROVIDER)") && gen.includes("회원님 본인의 Claude API 키가 필요합니다"));
+  assert.ok(!/OpenAI|Gemini/.test(gen), "화면에 다른 플랫폼 안내가 없다");
+});

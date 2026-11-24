@@ -9,13 +9,17 @@ import { ENGINE_PROMPT_LIMIT, fitForEngine } from "../prompts/board.ts";
 import { findStyle, isStyleId } from "../prompts/styles.ts";
 
 export const IDEA_LIMIT = 500;
+/** 생성기가 쓰는 플랫폼 — Claude만(새 회원 AI 기능은 회원 본인 Claude 키, AGENTS.md 기본 AI = Claude, Master msg_6f9d84e7a16c) */
+export const ENHANCE_PROVIDER = "anthropic" as const;
+export const isEnhanceModel = (id: unknown): id is string => findConvertModel(id)?.provider === ENHANCE_PROVIDER;
 export const ENHANCE_ITEM_ID = "p1";
 export type EnhanceRequest = { model: string; idea: string; styleId: string };
 
 export function validateEnhance(body: unknown): EnhanceRequest {
   if (!body || typeof body !== "object" || Array.isArray(body)) throw new ConvertError("invalid", "요청 내용을 확인해 주세요.", 400);
   const b = body as Record<string, unknown>;
-  if (!findConvertModel(b.model)) throw new ConvertError("model", "AI 모델을 다시 골라 주세요.", 400);
+  // 다른 플랫폼 모델은 키를 읽기 전에 거절한다
+  if (!isEnhanceModel(b.model)) throw new ConvertError("model", "프롬프트 생성기는 Claude 모델만 쓸 수 있습니다. 모델을 다시 골라 주세요.", 400);
   const idea = typeof b.idea === "string" ? b.idea.replace(/\s+/g, " ").trim() : "";
   if (!idea) throw new ConvertError("invalid", "만들고 싶은 그림을 적어 주세요.", 400);
   if (idea.length > IDEA_LIMIT) throw new ConvertError("invalid", `아이디어는 ${IDEA_LIMIT}자까지 적을 수 있습니다.`, 400);
