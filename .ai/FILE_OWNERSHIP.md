@@ -935,3 +935,4 @@ FMS-ENGINE-088-BUILD / CC-MUSIC-01: 주인님 채팅 승인(2026-11-25 「두 �
 VIDEO-ASSET-QA-REQUEST / CC-SNS-01: ai-video-studio/docs/IMPROVEMENTS.md 맨 위 「영상 담당께」 절 1개 추가만(CX-QA-01 msg_39d1f909e9c2 결과). 코드 변경 없음.
 VIDEO-ASSET-QA-REQUEST 해제 / CC-SNS-01: 2159dcc33 기록 완료.
 FMS-ENGINE-088-BUILD / CC-MUSIC-01 해제: 1d0c36e50·46b52779e.
+IMG-V104-RELEASE / CC-ECOM-01 해제: 8a5387032·090fb9e87·배포 free-image-studio-m2tjw329h·DB v1.04·비교표 deploy-free-image-studio·문서 5f2058cfc.
