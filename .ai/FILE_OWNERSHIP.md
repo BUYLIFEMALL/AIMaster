@@ -925,3 +925,4 @@ IMG-ENGINE-VIEW-UNKNOWN / CC-ECOM-01 해제: 414c86e89.
 EW-DEPLOY-PREP-DOC / CC-ECOM-01: Master msg_090b85030ba3. emotion-writer/docs/IMPROVEMENTS.md만 — 61ba818d2 배포 순서 계획(후보 고정→1회 빌드→Ready·별칭·화면 버전→DB 동기화·재읽기)과 57ef016cd 조상으로 확인된 옛 미배포 표시 교정. 제품 파일·DB·빌드·배포·push 0, PENDING_DEPLOYS 미수정.
 EW-DEPLOY-PREP-DOC / CC-ECOM-01 해제: a90c9809e.
 EW-DEPLOY-PREP-DOC2 / CC-ECOM-01: Master msg_ac521f6143ae. emotion-writer/docs/IMPROVEMENTS.md 배포 순서 단락의 명령 설명만 정정. 명령 실행·버전·DB·배포 0.
+EW-DEPLOY-PREP-DOC2 / CC-ECOM-01 해제: bfd5d3476.
