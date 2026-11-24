@@ -3,9 +3,9 @@
 // 아이디어·결과를 저장하거나 기록(log)에 남기지 않는다. 키는 서버에서만 읽고 응답에 넣지 않는다.
 import { callModel } from "../convert/llm.ts";
 import { ConvertError } from "../convert/protocol.ts";
-import { findConvertModel, missingKeyMessage, type ConvertProvider } from "../convert/models.ts";
+import { CONVERT_MODELS, findConvertModel, missingKeyMessage, type ConvertProvider } from "../convert/models.ts";
 import { readLimitedText, sameOrigin } from "../convert/handler.ts";
-import { buildEnhanceMessages, parseEnhanceResponse, validateEnhance } from "./protocol.ts";
+import { ENHANCE_PROVIDER, buildEnhanceMessages, parseEnhanceResponse, validateEnhance } from "./protocol.ts";
 
 const MAX_BODY_BYTES = 8_000;
 type Reply = { status: number; body: Record<string, unknown> };
@@ -47,5 +47,24 @@ export async function handleEnhancePost(request: Request, deps: EnhanceDeps): Pr
   } catch (e) {
     if (e instanceof ConvertError) return fail(e.message, e.status, e.code);
     return fail("프롬프트를 만들지 못했습니다. 잠시 뒤 직접 다시 시도해 주세요.", 500, "error");
+  }
+}
+
+/**
+ * 생성기를 펼칠 때 보는 상태 — 로그인한 회원의 **Claude 키 등록 여부만**(값은 주지 않는다)과 고를 수 있는 Claude 모델.
+ * 다른 플랫폼 키는 조회하지 않는다(MacMini 검수 msg_8814cc070b25: /api/convert GET은 3사 키를 읽으므로 생성기에서 쓰지 않음).
+ */
+export async function handleEnhanceStatus(deps: {
+  checkAccess: EnhanceDeps["checkAccess"];
+  hasClaudeKey: (userId: string) => Promise<boolean>;
+}): Promise<Reply> {
+  const access = await deps.checkAccess();
+  if (!access.allowed) return fail(access.error, access.status, "access");
+  try {
+    const hasKey = await deps.hasClaudeKey(access.userId);
+    const models = CONVERT_MODELS.filter((m) => m.provider === ENHANCE_PROVIDER).map((m) => ({ id: m.id, tier: m.tier, label: m.label }));
+    return { status: 200, body: { hasKey, models } };
+  } catch {
+    return fail("등록된 Claude 키를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.", 500, "error");
   }
 }

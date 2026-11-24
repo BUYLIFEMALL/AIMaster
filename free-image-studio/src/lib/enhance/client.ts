@@ -28,6 +28,22 @@ export async function requestEnhance(fetcher: typeof fetch, input: { model: stri
   return { prompt: d.prompt, truncated: d.truncated === true, removedNonAscii: d.removedNonAscii === true };
 }
 
+export type EnhanceStatus = { hasKey: boolean; models: { id: string; tier: string; label: string }[] };
+
+/** 생성기 상태 읽기(/api/enhance-prompt GET) — 회원 Claude 키 여부와 Claude 모델만 */
+export async function fetchEnhanceStatus(fetcher: typeof fetch): Promise<EnhanceStatus> {
+  const res = await fetcher("/api/enhance-prompt", { cache: "no-store" });
+  let d: Record<string, unknown> = {};
+  try {
+    d = (await res.json()) as Record<string, unknown>;
+  } catch {
+    // 아래에서 기본 문구
+  }
+  if (!res.ok || !Array.isArray(d.models)) throw new Error(typeof d.error === "string" && d.error ? d.error : "등록된 Claude 키를 확인하지 못했습니다.");
+  const models = (d.models as Record<string, unknown>[]).filter((m) => isEnhanceModel(m?.id)).map((m) => ({ id: String(m.id), tier: String(m.tier), label: String(m.label) }));
+  return { hasKey: d.hasKey === true, models };
+}
+
 // 회원별 설정 — 유료 호출 안내 동의와 고른 모델(값은 이 브라우저에만)
 const key = (memberId: string) => `fis.enhance.v1:${memberId}`;
 export type EnhanceSettings = { consent: boolean; model: string | null };

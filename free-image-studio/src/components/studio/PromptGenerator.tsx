@@ -6,9 +6,9 @@ import { PROMPT_STYLES, findStyle } from "@/lib/prompts/styles";
 import { ENGINE_PROMPT_LIMIT, fitForEngine, type PresetPrompt } from "@/lib/prompts/board";
 import { loadPromptBoard } from "@/lib/prompts/client";
 import { findConvertModel } from "@/lib/convert/models";
-import { fetchConvertStatus, singleFlight, type ConvertStatus } from "@/lib/convert/client";
-import { ENHANCE_PROVIDER, IDEA_LIMIT } from "@/lib/enhance/protocol";
-import { loadEnhanceSettings, requestEnhance, saveEnhanceSettings, type EnhanceResult } from "@/lib/enhance/client";
+import { singleFlight } from "@/lib/convert/client";
+import { IDEA_LIMIT } from "@/lib/enhance/protocol";
+import { fetchEnhanceStatus, loadEnhanceSettings, requestEnhance, saveEnhanceSettings, type EnhanceResult, type EnhanceStatus } from "@/lib/enhance/client";
 
 // ✨ AI 프롬프트 생성기 — AI 이미지 스튜디오 「AI 프롬프트 최적화 생성기」를 이 프로그램에 맞게 옮긴 것(2026-11-25 주인님 지시).
 // - 화풍 16가지 + 그 화풍의 추천 예시(화풍 프롬프트 게시판의 기본 예시·나만의 프롬프트): 누르면 AI 호출 없이 바로 결과 칸에(비용 0)
@@ -25,7 +25,7 @@ export function PromptGenerator({ memberId, disabled, onInsert }: { memberId: st
   const [styleId, setStyleId] = useState("photorealistic");
   const [idea, setIdea] = useState("");
   const [examples, setExamples] = useState<PresetPrompt[] | null>(null);
-  const [status, setStatus] = useState<ConvertStatus | null>(null);
+  const [status, setStatus] = useState<EnhanceStatus | null>(null);
   const [statusError, setStatusError] = useState("");
   const [settings, setSettings] = useState(() => loadEnhanceSettings(window.localStorage, memberId));
   const [result, setResult] = useState<(EnhanceResult & { from: string }) | null>(null);
@@ -33,11 +33,11 @@ export function PromptGenerator({ memberId, disabled, onInsert }: { memberId: st
   const [error, setError] = useState("");
   const gate = useRef(singleFlight()).current;
 
-  // 카드를 처음 펼칠 때 한 번: 등록된 키(있음·없음만)와 화풍별 예시
+  // 카드를 처음 펼칠 때 한 번: 회원 Claude 키(있음·없음만 — 다른 플랫폼 키는 조회하지 않음)와 화풍별 예시
   const onOpen = (open: boolean) => {
     setOpened(open);
     if (!open || status || statusError) return;
-    void fetchConvertStatus(fetch)
+    void fetchEnhanceStatus(fetch)
       .then((s) => setStatus(s))
       .catch((e: unknown) => setStatusError(e instanceof Error ? e.message : "등록된 키를 확인하지 못했습니다."));
     void loadPromptBoard(fetch).then((b) => setExamples([...(b.personal ?? []), ...(b.defaults ?? [])]));
@@ -45,7 +45,7 @@ export function PromptGenerator({ memberId, disabled, onInsert }: { memberId: st
 
   const tags = useMemo(() => (examples ?? []).filter((p) => p.style_id === styleId).slice(0, 12), [examples, styleId]);
   // Claude 모델만(회원 본인 Claude 키가 있을 때). 기본은 Claude 가성비 모델
-  const models = (status?.models ?? []).filter((m) => m.provider === ENHANCE_PROVIDER);
+  const models = status?.hasKey ? status.models : [];
   const modelId = settings.model && models.some((m) => m.id === settings.model) ? settings.model : ((models.find((m) => m.tier === "low") ?? models[0])?.id ?? null);
   const model = findConvertModel(modelId);
   const update = (next: typeof settings) => {

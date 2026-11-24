@@ -152,6 +152,32 @@ test("Claude 전용: OpenAI·Gemini 모델 요청은 키를 읽기 전에 거절
   saveEnhanceSettings(s, A, { consent: true, model: "gpt-6-luna" });
   assert.equal(loadEnhanceSettings(s, A).model, null, "다른 플랫폼 모델은 설정에도 남기지 않는다");
   const gen = await readFile(new URL("../src/components/studio/PromptGenerator.tsx", import.meta.url), "utf8");
-  assert.ok(gen.includes(".filter((m) => m.provider === ENHANCE_PROVIDER)") && gen.includes("회원님 본인의 Claude API 키가 필요합니다"));
+  assert.ok(gen.includes("const models = status?.hasKey ? status.models : [];") && gen.includes("회원님 본인의 Claude API 키가 필요합니다"));
   assert.ok(!/OpenAI|Gemini/.test(gen), "화면에 다른 플랫폼 안내가 없다");
+});
+
+test("생성기 열기 상태: 로그인한 회원의 Claude 키 여부만 조회, 권한 없으면 조회 0, 응답에 키 없음 (msg_82b676d62212)", async () => {
+  const { handleEnhanceStatus } = await import("../src/lib/enhance/handler.ts");
+  for (const [error, status] of [["로그인이 필요합니다.", 401], ["이 프로그램 이용 권한이 없습니다.", 403]]) {
+    const reads = [];
+    const r = await handleEnhanceStatus({ checkAccess: async () => ({ allowed: false, error, status }), hasClaudeKey: async (u) => (reads.push(u), true) });
+    assert.equal(r.status, status);
+    assert.equal(reads.length, 0);
+  }
+  const reads = [];
+  const ok = await handleEnhanceStatus({ checkAccess: async () => ({ allowed: true, userId: A }), hasClaudeKey: async (u) => (reads.push(u), true) });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(reads, [A], "한 번, 로그인한 회원만");
+  assert.equal(ok.body.hasKey, true);
+  assert.deepEqual(ok.body.models.map((m) => m.id), ["claude-haiku-5-5", "claude-sonnet-5-5"]);
+  assert.ok(!JSON.stringify(ok.body).includes(FAKE_KEY) && !("keys" in ok.body), "키 값·다른 플랫폼 상태를 담지 않는다");
+  const no = await handleEnhanceStatus({ checkAccess: async () => ({ allowed: true, userId: A }), hasClaudeKey: async () => false });
+  assert.equal(no.body.hasKey, false);
+  // 경로·화면 연결: GET은 anthropic 한 플랫폼만 읽고, 생성기 화면은 변환 상태 경로(/api/convert)를 부르지 않는다
+  const route = await readFile(new URL("../src/app/api/enhance-prompt/route.ts", import.meta.url), "utf8");
+  assert.ok(route.includes('getUserApiKey(userId, "anthropic")') && !route.includes("getRegisteredConvertKeys"));
+  const gen = await readFile(new URL("../src/components/studio/PromptGenerator.tsx", import.meta.url), "utf8");
+  assert.ok(gen.includes("fetchEnhanceStatus(fetch)") && !gen.includes("fetchConvertStatus"));
+  const client = await readFile(new URL("../src/lib/enhance/client.ts", import.meta.url), "utf8");
+  assert.ok(client.includes('fetcher("/api/enhance-prompt", { cache: "no-store" })') && !client.includes("/api/convert"));
 });
