@@ -899,3 +899,5 @@ FMS-ENGINE-NAME-REQ / CC-SNS-01 추가: free-image-studio/docs/IMPROVEMENTS.md �
 FMS-ENGINE-NAME-REQ / CC-SNS-01 해제: f5c13b0f0.
 THREADS-META-DOMAIN-SUFFIX / CC-SNS-01: Master msg_c3a35d0e9af4. threads/src/components/settings/ThreadsMetaAddressSummary.tsx 앱 도메인 축약 조건만(buylife.xyz·.buylife.xyz 하위만).
 THREADS-META-DOMAIN-SUFFIX / CC-SNS-01 해제: 8252bfffa.
+
+IMG-ENGINE-DISPLAY-NAME / CC-ECOM-01: Master msg_2b7fccaee4d4(인수인계 f5c13b0f0). free-image-studio/src/components/studio/EngineScreen.tsx 첫 안내의 엔진 이름 한 줄 + tests/engineScreen 기대값(있으면) + docs/IMPROVEMENTS.md 요청 절 상태만. 메뉴·기능명·연결·키·모델·관리 동작 유지, 빌드·배포·운영 0.
