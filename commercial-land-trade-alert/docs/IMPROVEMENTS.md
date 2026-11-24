@@ -1,6 +1,6 @@
 # 개선사항 기록 — 상업용지·토지 실거래가 레이더 (`commercial-land-trade-alert`)
 
-## 2026-11-24 [역할: realty] Claude(RealEstate) — 대시보드 「오늘 수집 n/200페이지」 표시 (**별도 후보, v1.37 고정 묶음 밖** — Master msg_9d0c4ed7b6a6)
+## 2026-11-24 [역할: realty] Claude(RealEstate) — 대시보드 「오늘 수집 n/200페이지」 표시 (✅ **주인님 결정으로 v1.37에 포함 배포(2026-11-25, `62o9yfuwi`) — 운영 시험 계정 대시보드·결과 화면 「0/200페이지」 확인**; 처음엔 별도 후보, v1.37 고정 묶음 밖 — Master msg_9d0c4ed7b6a6)
 - 문제: 하루 200페이지 상한에 닿으면 확장이 쉬는데(11월 206페이지 사례, 아래 184행 근처) 웹에서는 이유가 안 보였다. 숫자는 확장 팝업에만 있었다. 매물 알림 v1.28 `DailyUsage`를 옮김.
 - 확장: `background.js` 새 `usage` 메시지 — `pagesToday`·`maxPages`(`RULES.maxPagesPerDay`)·`limitToday` 숫자 세 개만(계정·기록·설정 넘기지 않음). 수집 한도 판정 코드는 그대로. `web-bridge.js` `ping`이 연결된 경우에만 그 숫자를 검사해 `usage`로 담고, 실패하면 `null`. 출처 제한(우리 사이트·같은 창) 그대로.
 - 웹: 순수 함수 `src/lib/dailyUsage.ts` `readDailyUsage` — 확장 없음(missing)·연결 안 됨(disconnected)·옛 확장/잘못된 값(unknown)·정상(ok)을 나눔. unknown은 「확장을 최신으로 바꾸면 보여요」 한 줄이고 0으로 그리지 않음. 새 `src/components/dashboard/DailyUsage.tsx`를 대시보드 단계 카드 아래에 연결.
@@ -12,25 +12,25 @@
 - 보완 검사: 시험 11개 — 실제 web-bridge 코드를 가짜 확장·페이지에서 실행해 계정 일치/불일치/계정 미전송/연결 이메일 없음/응답 실패/실제 0/옛 확장(`d877af5ac^` 실제 판)/출처 검사 확인. `npm test` 137/137, tsc 0, `node --check` 2파일. ZIP·버전·빌드·배포·DB 0.
 - **Mac 독립 검수(msg_d8ff5b9621e5)**: `ee0eedf05` 시험 11/11·Chromium 390/1280px 대역 확인 통과. 경계 1건 — 같은 컴포넌트에서 email이 바뀌고 확장 응답이 늦으면 이전 계정 숫자가 응답까지 남음. 보완: 결과에 물어본 계정을 붙여 저장하고 지금 계정과 다르면 그리지 않음(`DailyUsage.tsx`, 렌더 즉시 숨김). 시험 12/12·전체 138/138·tsc 0·eslint 0. 실 앱의 계정 전환 시 컴포넌트 유지 여부는 미검수.
 
-## 2026-11-24 [역할: realty] Claude(RealEstate) — 층 진단 요약 카드 관리자 화면 (**미배포 대기**, 주인님 「권장안대로 진행해」)
+## 2026-11-24 [역할: realty] Claude(RealEstate) — 층 진단 요약 카드 관리자 화면 (✅ **v1.37 배포(2026-11-25, `62o9yfuwi`)**, 주인님 「권장안대로 진행해」)
 - 새 `/admin/floor-probe`(메뉴 없음, 관리자 아니면 404, 검색 제외): 표본 10·30·50 고르고 「진단 1회 실행」 → 찾음·여러 층·없음·큰 지번·건너뜀·오류·시도 안 함 7칸, 맞춤률(분모 찾음+여러 층+없음), 멈춤 사유, 50% 이상이면 다음 단계 표시, 거래별 표(접힘). 같은 날 두 번째 실행은 확인창. 연결 끊김은 자동 재호출 없이 「바로 다시 누르지 마세요」.
 - 파일: `src/app/(dashboard)/admin/floor-probe/page.tsx`, `src/components/admin/FloorProbeCard.tsx`, 순수 함수 `src/lib/trades/floorProbeSummary.ts` + `tests/floorProbeSummary.test.mjs` 4개. API·DB 변경 없음, 결과 저장 없음.
 - 검사: tsc 0·eslint 0·`npm test` 126/126·로컬 build 통과. 미확인: 실제 화면·관리자 실행·시험 계정 404(배포 뒤). 재측정 실행은 별도 승인.
 - 플랜: `docs/PLAN_20261124_FLOOR_PROBE_CARD.md`.
 
-## 2026-11-24 [역할: realty] Claude(RealEstate) — 남은 낮은 명암비 글자 3곳 (**미배포 대기**, 주인님 「다음 작업 진행해」 자체 착수)
+## 2026-11-24 [역할: realty] Claude(RealEstate) — 남은 낮은 명암비 글자 3곳 (✅ **v1.37 배포(2026-11-25, `62o9yfuwi`)**, 주인님 「다음 작업 진행해」 자체 착수)
 - 측정(배경 #0b0f17·#121824, 기준 4.5): 설정 경고 `SetupTable.tsx` rose-600 4.08/3.78, 감시 출처 `RegionPicker.tsx` gray-500 3.97/3.68, 로그인 하단 문구 gray-500 3.97, 로그인 입력칸 안내 `placeholder:text-gray-600` 2.54.
 - 수정: rose-600 → rose-400(7.13/6.60), gray-500 → gray-400(7.55/7.00), 입력칸 안내 gray-600 → gray-400(7.55). 로그인 칸 안 아이콘 gray-500(3.97)은 글자가 아니라 그래픽 기준 3 이상이라 그대로 둠.
 - 검사: `tsc --noEmit` 0, `npm test` 122/122. 화면 캡처 대조는 안 함(색 단계만 바꿈). 다음 상가 배포 때 함께.
 
-## 2026-11-24 [역할: realty] Claude(RealEstate) — 결함 C: 받는 곳별 발송 기록·실패한 곳만 다시 보내기 (**미배포 대기**, 주인님 채팅 승인)
+## 2026-11-24 [역할: realty] Claude(RealEstate) — 결함 C: 받는 곳별 발송 기록·실패한 곳만 다시 보내기 (✅ **v1.37 배포(2026-11-25, `62o9yfuwi`)**, 주인님 채팅 승인)
 - 운영 DB: `commercial_land_user_trades.notified_channels text[]` 추가(적용·확인 끝, 기존 행 null = 「모든 받는 곳에 보냄」으로 봐서 옛 거래를 다시 보내지 않음). 지금 운영 코드는 이 칸을 읽지 않아 배포 전에도 동작 변화 없음.
 - 코드: 새 순수 함수 `src/lib/trades/channelRetry.ts`(`pendingByChannel`·`recordRows`), `src/lib/trades/collect.ts` `notifyUser`가 받는 곳마다 보낼 거래를 따로 골라 글도 따로 만들고, 성공한 받는 곳만 거래별로 합쳐 저장(처음 성공 시각 유지). 모두 실패하면 기록 없음(예전과 같음). 받는 곳마다 한 회차 20건 상한.
 - 효과: 텔레그램은 갔는데 카톡만 일시 오류(카카오 5xx·네트워크)로 실패한 거래가 다음 회차에 카톡으로만 다시 감. 다시 연결한 카톡은 최근 7일 처음 본 거래 중 못 받은 것을 한 통으로 받음.
 - 검사: `npm test` 122/122(새 `tests/channelRetry.test.mjs` 4개), `tsc --noEmit` 0. 실제 발송은 배포 뒤 다음 회차 DB 대조(`notified_channels` 값)로 확인.
 - 근거: `docs/PLAN_20261123_KAKAO_CHANNEL_RETRY.md`.
 
-## 2026-11-23 [역할: realty] Claude(RealEstate) — 카카오 동의 확인(A)·403 「다시 연결」 표시(B) (**미배포 대기**, 주인님 「진행해」)
+## 2026-11-23 [역할: realty] Claude(RealEstate) — 카카오 동의 확인(A)·403 「다시 연결」 표시(B) (✅ **v1.37 배포(2026-11-25, `62o9yfuwi`)**, 주인님 「진행해」)
 - A `src/app/api/kakao/callback/route.ts`: 토큰 응답에 `scope`가 없으면 `talk_message`로 넘겨짚지 않고 카카오 동의 내역(`GET kapi.kakao.com/v2/user/scopes`, 회원 본인 토큰)을 물어 실제 동의 항목만 저장. 묻지 못하면 빈 목록 → 「동의가 빠졌어요 — 다시 연결해 동의 화면에서 체크」 안내. 안내 문구는 `src/lib/kakaoNotice.ts` 허용 목록에 추가(예전 문구도 남김).
 - B `src/lib/notifySend.ts`: 카카오 보내기 401·403이면 `reconnect: true` + 동의 체크 안내. 시험 버튼(`src/lib/actions/channels.ts`)과 실제 실거래 알림(`src/lib/trades/collect.ts`)이 그때 `markMemberAccountNeedsReconnect`로 연결을 「다시 연결 필요」 표시 → 설정 화면이 「연결됨」 대신 재연결 안내, 다음 회차는 헛발송하지 않음. `KakaoState` ok에 `accountId` 추가(`src/lib/notifyChannels.ts`).
 - 근거: 11-23 19:49 체크 없이 재연결 → DB `talk_message` 저장 + 발송 403(결함 A 실제 재현), 19:59 체크 후 재연결 → 발송 성공(`.ai/results/RE-KAKAO-SCOPE-403-CC-REALTY-01.md`).

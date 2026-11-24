@@ -2,7 +2,7 @@
 
 양식: 발견 근거 · 영향 · 우선순위 · 상태 · 관련 파일 · 다음 단계. 미구현 제안을 완료로 적지 않는다.
 
-## 2026-11-24 [역할: realty] Claude(RealEstate) — (조사만) 한 받는 곳만 실패한 회차의 변동은 다시 안 감 — 상가 결함 C와 같은 틈 (**구현 끝·미배포 대기 2026-11-24**, 주인님 「권장안대로 진행해」)
+## 2026-11-24 [역할: realty] Claude(RealEstate) — (조사만) 한 받는 곳만 실패한 회차의 변동은 다시 안 감 — 상가 결함 C와 같은 틈 (✅ **v1.48 배포(2026-11-25, `62btv0fel`) — 구현 끝 2026-11-24**, 주인님 「권장안대로 진행해」)
 - **구현(2026-11-24, 주인님 「권장안대로 진행해」)**: 새 `extension/lib/resend.js` — 확실한 실패(429·5xx)일 때만 그 받는 곳으로 보내려던 변동을 확장 저장소 `resendPending`에 받는 곳마다 24시간·50건까지 모으고, 다음 회차에 그 받는 곳 글 맨 위 「⏪ 지난 회차에 이 받는 곳으로 못 보낸 변동 N건을 함께 보내요」(카톡은 「⏪ 못 보낸 N건 포함 · 」)와 함께 이번 변동과 한 통으로 보낸다. 변동 없는 회차도 모아 둔 게 있으면 그 받는 곳만 보낸다. 성공·네트워크(결과 불확실)·401·403·400 등은 비운다(자동 재실행 금지 지침). 텔레그램은 글이 간 뒤 파일만 실패하면 모으지 않음. 처음 실패 시각을 유지해 24시간 뒤 버림. `resendPending`은 계정별 칸(`lib/ownership.js` ACCOUNT_KEYS)이라 계정 전환 때 지워진다. 텔레그램·이메일 오류에 `status` 붙임(`lib/telegram.js`·`lib/notify.js`), `deliver()`가 받는 곳마다 `mergePending`으로 글을 만든다. 상태(`states`) 저장 순서는 그대로.
 - 검사: `npm test` 171/171(새 `tests/resend.test.ts` 6개), `tsc` 0, `node --check background.js` 통과. 미확인: 실제 5xx 실패 재현·다음 회차 실물 발송(확장 설치 회원 PC). **확장 파일이 바뀌었으므로 다음 배포 때 manifest·ZIP·DB 확장 버전을 함께 맞춘다.**
 - 근거(코드 읽기): `extension/background.js` 378줄에서 이번 회차 `states`(비교 기준)를 먼저 저장한 뒤 `deliver()`(484줄~)가 텔레그램·카톡·이메일을 따로 보낸다. 실패 처리는 `telegramFailed`·`kakaoFailed` 표시와 로그뿐이고, 실패한 받는 곳의 새 매물·가격 변동을 보관했다가 다음 회차에 다시 보내는 길이 없다.
@@ -15,20 +15,20 @@
   - 보관 규칙: 이 프로그램은 관리자 지정 1년 보관(`docs/TOP_RULE_PERSONAL_ACCOUNT_API.md` §8, 회원 PC 전용·중개사 전화번호 포함)이라 「못 보낸 변동」 보관 칸을 확장 저장소에 두는 것은 기간 면에서 규칙 안이다. 단 계정 전환 격리(`lib/ownership.js` 9줄의 계정별 키 목록)에 새 칸을 넣어야 다른 계정으로 새지 않는다.
   - 동의: 카톡 다시 보내기는 「카카오톡 메시지 전송」 동의가 있을 때만 의미가 있고 403(동의 없음)은 재발송 대상이 아니다(재연결 안내로 처리 중). 새 동의 항목은 필요 없음.
 
-## 2026-11-23 [역할: realty] Claude(RealEstate) — 카카오 「메시지 전송」 동의 없이도 「연결됨」 (**A·B 수정 완료, 미배포 대기**, 주인님 「진행해」, `.ai/results/RE-KAKAO-SCOPE-403-CC-REALTY-01.md`)
+## 2026-11-23 [역할: realty] Claude(RealEstate) — 카카오 「메시지 전송」 동의 없이도 「연결됨」 (✅ **A·B·D v1.48 배포(2026-11-25, `62btv0fel`)**, 주인님 「진행해」, `.ai/results/RE-KAKAO-SCOPE-403-CC-REALTY-01.md`)
 - 수정(상가와 같은 내용): 콜백은 `scope`가 없으면 카카오 동의 내역(`/v2/user/scopes`)으로 확인해 실제 동의만 저장, 못 물으면 빈 목록 + 재연결 안내(`lib/kakaoNotice.ts` 허용 목록 추가). `lib/notifySend.ts` 401·403 → `reconnect: true`, 시험 버튼(`lib/actions/notify.ts`)이 연결을 「다시 연결 필요」로 표시. 검사 `npm test` 165/165, `tsc` 통과. 확장 D도 같은 날 고침: `extension/lib/notify.js` `kakaoFailMessage`가 403이면 「연결이 끊겼어요」 대신 「메시지 전송 동의가 없어요 — 카카오 연결하기에서 그 항목에 체크」(401은 그대로), `tests/kakaoFail.test.ts` 보강. **확장 파일이 바뀌었으므로 다음 배포 때 manifest·ZIP·DB 확장 버전을 함께 맞춘다.**
 - `app/api/kakao/callback/route.ts` 84줄 `tok.scope || KAKAO_SCOPES.join(" ")`: 카카오가 `scope`를 주지 않으면 동의가 없어도 `talk_message` 있음으로 저장(모의 재현). 11-17 L-6 재연결 뒤 상가 서버 발송 2/2 실패(403 insufficient scopes)로 드러남.
 - 확장 `extension/lib/notify.js` L-6 분류는 403도 「연결 끊김」 — 동의 누락은 재연결만으로 안 풀릴 수 있어 「메시지 전송 동의 필요」로 따로 안내할 후보.
 - 11-23 주인님 재연결(동의 체크) 뒤 시험 메시지 도착 확인. 다음 첫 단계: 다음 배포 뒤 실계정 재연결 1회로 동의 내역 API 확인, D는 반영됨(미배포).
 
-## 2026-11-22 [역할: realty] Claude(RealEstate) — 통계 추이에 「앞부분만 읽은 회차」 표시 (**미배포 대기**, 주인님 「진행해」, 상가 `42a2eddfd`와 같은 보완)
+## 2026-11-22 [역할: realty] Claude(RealEstate) — 통계 추이에 「앞부분만 읽은 회차」 표시 (✅ **v1.48 배포(2026-11-25, `62btv0fel`)**, 주인님 「진행해」, 상가 `42a2eddfd`와 같은 보완)
 - 문제: 감시 범위가 넓어 수집이 페이지 상한(`maxPagesPerTarget`)에서 멈춘 회차는 매물 수가 줄어든 것처럼 추이 그래프·「지금 매물」 직전 대비에 찍혀 시장 하락과 구분되지 않았다.
 - 변경: `extension/lib/stats.js` `summarizeTable(…, partialNames = [])` — 상한에 걸린 단지 요약에만 `partial: true`(빈 배열·옛 호출은 예전 모양 그대로). `extension/background.js`가 `perTarget`의 `!complete` 이름을 넘김. `app/results/StatsDashboard.tsx` — 그 회차 점을 속이 빈 노란 점으로, 머리 문구·aria-label에 「⚠ 앞부분만 읽은 회차」, 그래프 아래 안내 한 줄, 직전 대비 칸에 「일부 단지 앞부분만 읽어 참고만」.
 - 수집 규칙·알림·서버·DB 변경 없음. 표시는 배포 뒤 새로 쌓이는 회차부터(옛 기록엔 칸 없음).
 - 시험: `tests/statsPartial.test.mjs` 3개, `npm test` 157/157, tsc 0. 실화면 미확인(NOT_RUN) — 배포 뒤 상한에 걸리는 넓은 지역 감시 회차에서 확인.
 - 확장 코드가 바뀌었으므로 다음 배포 때 manifest·ZIP·DB 버전을 함께 올린다(원칙 10).
 
-## 2026-11-21 [역할: realty] Claude(RealEstate) — 카카오 연결 저장 실패 원문 비노출 (**미배포 대기**, Master `msg_1d2544655d4d`·`msg_b447ae5405df`, Mac `msg_86d444dec4c0` 로컬 후보 수락)
+## 2026-11-21 [역할: realty] Claude(RealEstate) — 카카오 연결 저장 실패 원문 비노출 (✅ **v1.48 배포(2026-11-25, `62btv0fel`)**, Master `msg_1d2544655d4d`·`msg_b447ae5405df`, Mac `msg_86d444dec4c0` 로컬 후보 수락)
 - `api/kakao/callback/route.ts`: 연결 계정 저장(`saveMemberAccount`)의 반환 오류·예외(reject/throw) 모두 고정 안내 「카카오 연결 정보를 저장하지 못했어요. 잠시 뒤 「카카오 연결하기」를 다시 눌러 주세요.」로 설정 화면 redirect — DB 오류 원문이 주소·화면에 나가지 않음. 저장 구간만 내부 try, 정상·동의 누락·권한·공급자(토큰) 오류 분기·쿠키 정리·순서 그대로. A1 `f20a612ea`, A2 `397cc9f3d`.
 - 시험: `tests/kakaoCallbackSaveError.test.mjs`(구조) + `tests/kakaoCallbackGet.test.mjs`(모의 의존성으로 실제 GET 호출 7개 — 반환 오류·비동기 reject·동기 throw 원문 비노출, 쿠키 정리, 다른 분기 유지), 전체 141/141, tsc 0, build 0. 실제 카카오 계정·운영 미검증, 공급자 오류 문구 원문 전달은 별도 범위. 다음 배포 때 함께(단독 배포 없음).
 - 보완(2026-11-21, 주인님 「다음작업 진행해」 자체 착수): 외부 오류 문구도 고정 안내로 — 콜백 주소의 `error_description`(누구나 링크로 임의 문구를 넣어 설정 화면에 띄울 수 있던 반사 문구)은 쓰지 않고 `access_denied`·코드 없음 → 「카카오 동의가 취소됐어요.」, 그 밖 → 「카카오 연결이 끝나지 않았어요…」. 토큰 발급 실패는 카카오 `error_code`(KOE+숫자 3자리 형식만)별 안내(KOE006 리다이렉트 URI·KOE010 Client Secret·KOE101 REST 키·KOE320 코드 만료), 모르는 코드는 코드만 붙인 일반 안내. `tests/kakaoCallbackGet.test.mjs` 9개. 미배포 대기.
