@@ -17,6 +17,7 @@ import { checkImageFile } from "@/lib/imageFileCheck";
 import { presetIdForSize } from "@/lib/bnc/postPresets";
 import { percentAt } from "@/lib/bnc/compare";
 import { withVia } from "@/lib/bnc/linkMark";
+import { EMPTY_FLOW, computeFlow, publishFlow } from "@/lib/flowProgress";
 
 // 이미지 변환 스튜디오(브라우저 처리)로 결과를 넘겨 형식·크기를 바꾼다(v1.14)
 const CONVERT_URL = "https://image-convert-studio.buylife.xyz/convert";
@@ -118,6 +119,12 @@ export function Studio({ fromId, fromIndex, importUrl, initialIdea, ideaSource }
   const [error, setError] = useState<{ text: string; needKey: boolean } | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [zoom, setZoom] = useState<string | null>(null);
+  // 좌측 메뉴 「스튜디오 작업 흐름」 ✓ 표시용 — 원본·실행 중·결과 상태를 알린다(화면을 떠나면 처음으로)
+  const flowRunning = busy !== "" && busy !== "upload" && busy !== "suggest";
+  useEffect(() => {
+    publishFlow(computeFlow({ hasSource: !!base || sources.length > 0, running: flowRunning, hasResult: !!result }));
+  }, [base, sources.length, flowRunning, result]);
+  useEffect(() => () => publishFlow(EMPTY_FLOW), []);
   const [maskMode, setMaskMode] = useState(false);
   const [over, setOver] = useState(false);
 

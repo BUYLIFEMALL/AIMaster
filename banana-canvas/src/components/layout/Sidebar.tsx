@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   BookOpen,
   Eraser,
@@ -15,6 +15,17 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { APP_NAME, APP_VERSION, MAIN_SITE } from "@/lib/version";
+import { getFlow, getServerFlow, subscribeFlow, type StepState } from "@/lib/flowProgress";
+
+function StepBadge({ n, state }: { n: number; state: StepState }) {
+  const label = state === "done" ? "완료" : state === "running" ? "진행 중" : "대기";
+  const cls = state === "todo" ? "step-number" : "step-number is-" + state;
+  return (
+    <span className={cls} aria-label={n + "단계 " + label} title={n + "단계 " + label}>
+      {state === "done" ? "✓" : n}
+    </span>
+  );
+}
 
 function BananaEmblem({ size = 28 }: { size?: number }) {
   return (
@@ -51,6 +62,7 @@ export function Sidebar({
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
+  const flow = useSyncExternalStore(subscribeFlow, getFlow, getServerFlow);
 
   async function logout() {
     setError("");
@@ -107,21 +119,21 @@ export function Sidebar({
           aria-current={currentPath === "/studio" ? "page" : undefined}
           href="/studio#source"
         >
-          <span className="step-number">1</span>
+          <StepBadge n={1} state={flow.source} />
           <div>
             <strong>🖼️ 원본 이미지</strong>
             <small>업로드 · 드래그 앤 드롭</small>
           </div>
         </a>
         <a className="flow-item" href="/studio#card-generate">
-          <span className="step-number">2</span>
+          <StepBadge n={2} state={flow.run} />
           <div>
             <strong>🪄 AI 작업 카드 실행</strong>
             <small>생성 · 합성 · 복원 · 만화</small>
           </div>
         </a>
         <a className="flow-item" href="/studio#result">
-          <span className="step-number">3</span>
+          <StepBadge n={3} state={flow.result} />
           <div>
             <strong>✨ 완성 및 저장</strong>
             <small>고화질 다운로드 · 연속 편집</small>
