@@ -192,7 +192,7 @@ export default function EnginePage() {
           )}
         </div>
         <p className="text-xs leading-relaxed text-slate-400">
-          🪟 윈도우 10·11(64비트)용 「AI 무료음악 자동화 엔진」 설치 파일입니다. 설치하면 바탕화면·작업 표시줄 🎵 아이콘으로 켜지고, PC를 켤 때 저절로 켜집니다. 예전에
+          🪟 윈도우 10·11(64비트)용 「AI 무료음악·이미지 공용 엔진」(이전 이름: AI 무료음악 자동화 엔진) 설치 파일입니다. 음악과 AI 무료 이미지 자동화의 그림을 이 엔진 하나로 만듭니다. 설치하면 바탕화면·작업 표시줄 🎵 아이콘으로 켜지고, PC를 켤 때 저절로 켜집니다. 예전에
           PowerShell로 켜던 엔진이 있으면 설치 파일이 알아서 끄고 이어서 씁니다(받아 둔 모델·노래·연결 그대로).
         </p>
         <div className="flex flex-wrap items-center gap-2">

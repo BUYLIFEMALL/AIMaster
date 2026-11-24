@@ -90,7 +90,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       <header>
         <h1 className="text-xl font-bold">💻 내 PC 엔진</h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
-          그림은 회원님 PC의 엔진이 그래픽카드로 그립니다(서버·AI 이미지 비용이 들지 않습니다). 엔진은 AI 무료음악 자동화와 같은 프로그램이라, 이미 설치했다면 다시 설치하지 않아도 됩니다.
+          그림은 회원님 PC의 엔진이 그래픽카드로 그립니다(서버·AI 이미지 비용이 들지 않습니다). 엔진은 「AI 무료음악·이미지 공용 엔진」(이전 이름: AI 무료음악 자동화 엔진)으로, AI 무료음악 자동화와 같은 프로그램이라 이미 설치했다면 다시 설치하지 않아도 됩니다. 작업 표시줄 🎵 아이콘이 이 엔진입니다.
         </p>
       </header>
 
