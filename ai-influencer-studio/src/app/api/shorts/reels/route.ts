@@ -9,10 +9,37 @@ import { validReelPath } from "@/lib/shorts/plan";
 import { publishReelOnce } from "@/lib/shorts/reels";
 import { recordPlatformPost } from "@/lib/platformPostsStore";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { checkStoredReel } from "@/lib/shorts/reelRangeReader";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 export const maxDuration = 300;
+
+/** 서버 환경 변수 이름. 값이 정확히 "observe"일 때만 관찰한다(기본 꺼짐, 요청 본문으로 켤 수 없음) */
+const REEL_CHECK_ENV = "AIF_REEL_CHECK";
+
+type ReelStorage = { createSignedUrl(path: string, expiresIn: number): Promise<{ data: { signedUrl: string } | null }> };
+
+/**
+ * PLAN6 릴스 영상 머리 관찰(2026-11-24, Master msg_6b6eef3b9fa9). 판정은 버린다 — 게시를 막거나 저장·기록·정리·재시도하지 않는다.
+ * 어떤 결과·예외도 기존 흐름과 응답을 바꾸지 않는다. 토큰·주소·회원 정보를 남기지 않는다.
+ */
+async function observeReel(userId: string, path: string, storage: ReelStorage): Promise<void> {
+  if (process.env[REEL_CHECK_ENV] !== "observe") return;
+  const origin = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!origin) return;
+  try {
+    await checkStoredReel({
+      userId,
+      path,
+      storageOrigin: origin,
+      fetch,
+      signUrl: async (p) => (await storage.createSignedUrl(p, 60)).data?.signedUrl ?? null,
+    });
+  } catch {
+    // 관찰 실패는 무시(게시 흐름에 영향 없음)
+  }
+}
 
 /** POST — { action: "upload" } 영상 올릴 주소 / { action: "publish", path, caption } 본인 계정 릴스로 게시(영상은 끝나면 지움) */
 export async function POST(request: Request) {
@@ -36,6 +63,9 @@ export async function POST(request: Request) {
     if (!caption || caption.length > MAX_INSTA_CAPTION) return NextResponse.json({ error: "릴스 글은 1~2200자로 적어 주세요." }, { status: 400 });
     const account = await getMemberInstagramAccount(userId);
     if (!account || account.expired) return NextResponse.json({ error: "인스타그램 연결이 필요합니다. 「API키등록·플랫폼연동」에서 연결해 주세요." }, { status: 400 });
+
+    // PLAN6 관찰(기본 꺼짐): 권한·경로·글·연결 확인 뒤, 게시 직전에 한 번. 결과는 쓰지 않는다
+    await observeReel(userId, path, storage);
 
     const startedAt = Date.now();
     const out = await publishReelOnce(
