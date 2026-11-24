@@ -49,12 +49,15 @@
 - 값 형식: 쓰는 경로가 모두 소문자 ASCII(`DOMAIN_RE`·`slugDomain`·hex·`templates`)라 대소문자 접기 불필요. 다만 색인은 `lower()`를 씌워 앞으로의 실수를 막는 안(조회 쪽도 같은 식으로 맞춰야 색인을 씀)과 값 그대로 쓰는 안 중, **값 그대로 + 쓰는 쪽 정규화 유지**를 권장(조회 코드 변경 최소).
 - 도메인이 없는 공간(`null`)은 고유 제약에서 빠짐(PG는 NULL끼리 같지 않음) — 현재 생성 경로는 항상 값을 넣음.
 - 예약어(범위 밖, 관련 발견): 앱 고정 경로(`src/app`: `api` `book` `calendar-sync` `files` `form` `guide` `inbox` `login` `portal` `public` `receipts` `settings` `v1`)와 같은 도메인은 공간 주소가 막힘 → `DOMAIN_RE` 옆에 예약어 목록을 두는 후속 제안.
+- **`templates` 예약(검수 반영 ②-1)**: 템플릿 공간은 시드(`seed.ts` 291)가 고정 id로 `upsert`하며 도메인 `templates`를 쓴다. 지금은 회원이 `setSpaceDomain('templates')`를 시도하면 템플릿 공간이 이미 있을 때만 거부된다 — **새로 설치해 템플릿 시드가 아직 돌지 않은 순간**에는 회원 공간이 먼저 `templates`를 가질 수 있고, 그 뒤 시드가 같은 도메인으로 저장된다(현재는 조용히 중복, 고유 색인 뒤에는 **시드 저장이 23505로 실패**). 대책: `templates`를 예약어로 두어 회원 경로(`setSpaceDomain`·`checkSpaceDomain`)에서 항상 거부, 시드는 예약어 검사 밖(고정 id 공간만 그 값 사용). 서버 여러 대가 동시에 시드를 돌려도 같은 id `upsert`라 도메인 충돌은 없음(행 하나). 2단계 점검에서 `templates`를 가진 회원 공간이 나오면 그 공간을 정리 대상(이름 변경)으로 둔다.
 
 ## 6. 단계별 구현 초안(코드·SQL 초안, 적용 0)
 
 ### 1단계 — 코드만(스키마 변경 없음)
-- 도메인 단위 직렬화: `setSpaceDomain`에서 `updateSpace` 거래 안 첫머리에 `select pg_advisory_xact_lock(hashtextextended('aww-space-domain:' || $1, 0))`(새 도메인 기준) → 잠근 뒤 같은 조회(삭제 포함)로 다른 공간이 쓰고 있으면 거부 → 저장. 같은 도메인을 노리는 두 요청이 차례로만 판정됨.
-- 생성 중복 회피: `createWorkspace` 거래 안에서 후보 도메인마다 같은 advisory 잠금 → 조회 → 비어 있으면 사용, 차 있으면 새 난수로 최대 N회(예: 8) → 그래도 실패하면 접미를 길게(예: base36 6자리) 한 번 더. 바탕이 `workspace`로 떨어지는 경우(한글 이름 등)는 처음부터 긴 접미를 쓰는 안도 함께 제시(새 공간 주소 모양만 바뀜, 기존 공간 영향 0).
+- 도메인 단위 직렬화: `setSpaceDomain`에서 `updateSpace` 거래 안 첫머리(어떤 행 잠금보다 먼저)에 `select pg_advisory_xact_lock(hashtextextended('aww-space-domain:' || $1, 0))`(새 도메인 기준) → 잠근 뒤 같은 조회(삭제 포함)로 다른 공간이 쓰고 있으면 거부 → 저장. 같은 도메인을 노리는 두 요청이 차례로만 판정됨.
+- 생성 중복 회피: `createWorkspace` 거래 안에서 후보 도메인마다 **기다리지 않는** `pg_try_advisory_xact_lock(같은 키)` → 못 잡으면(다른 거래가 같은 후보를 판정 중) 그 후보는 버리고 다음 난수 → 잡았으면 조회 → 비어 있으면 사용, 차 있으면 다음 후보. 최대 N회(예: 8) → 그래도 실패하면 접미를 길게(예: base36 6자리) 한 번 더, 그것도 실패하면 거래 전체 오류(재시도 안내). 바탕이 `workspace`로 떨어지는 경우(한글 이름 등)는 처음부터 긴 접미를 쓰는 안도 함께 제시(새 공간 주소 모양만 바뀜, 기존 공간 영향 0).
+- **교착 회피 규칙(검수 반영 ①)**: 한 거래가 **기다리는** advisory 잠금은 최대 하나(`setSpaceDomain`의 새 도메인 키)이고, 그것도 행 잠금보다 먼저 잡는다. 생성은 후보 키를 여러 개 시도하되 모두 비대기(`try`)라 남의 키를 기다리는 일이 없다. 따라서 「A가 후보1 보유→후보2 대기, B가 후보2 보유→후보1 대기」 같은 교차 순서 순환이 생기지 않는다. 생성은 새 space 행만 만들고 `user_root` 등은 기존 정렬 잠금 규칙을 따르며, 도메인 키를 쥔 채 그 행들을 기다리는 쪽(`setSpaceDomain`)은 `user_root`를 잡지 않으므로 둘 사이 순환도 없다. 잠금 해제는 거래 끝(xact 잠금)이라 실패 경로에서도 남지 않는다.
+- 교차 순서 검증(전용 일회성 DB): (가) 생성 두 거래에 난수 순서를 반대로 고정 주입(A: x1→x2, B: x2→x1)하고 첫 후보 판정 뒤 멈추게 해 겹침 → 둘 다 교착 오류 없이 끝나고 서로 다른 도메인 (나) `setSpaceDomain('x')`가 키를 쥔 채 멈춘 동안 생성이 후보 `x`를 시도 → 생성은 `x`를 건너뛰고 다른 도메인 (다) `setSpaceDomain` 두 개가 같은 값 → 하나만 성공, 다른 하나 「이미 사용 중」 (라) `pg_locks`에 거래 끝 뒤 advisory 잔여 0.
 - 데모: `demoSandbox.ts` 127도 같은 확인 함수를 거치게(또는 생성 때 바로 `demo-…`를 넘겨 한 번에).
 - 시험(전용 DB): 동시 두 `setSpaceDomain` 같은 값 → 하나만 성공(holdRows 기법), 생성 충돌 강제(난수 고정 주입) → 재시도로 다른 도메인, 삭제 공간 도메인은 여전히 거부.
 
@@ -68,6 +71,7 @@
   ```
 - 정리 원칙: 가장 먼저 만든(살아 있는) 공간이 도메인 유지, 나머지는 `<도메인>-<hex4>`로 변경. **원시 `UPDATE` 금지** — 서버의 `updateSpace` 경로로 바꿔 `version`·`changes` 기록(열린 화면 동기화)과 `workspace_domain_changed` 감사가 남게 한다(일회성 관리 스크립트, 전용 DB에서 먼저 합성 중복으로 시험).
 - 부작용: 바뀐 공간의 옛 주소·북마크·공개 사이트 주소가 끊김 → 소유자 알림 문구 또는 옛 도메인 기억(`previous_domains`) 후속 여부를 결정 항목으로.
+- **한계(검수 반영 ②-2): 옛 주소가 다른 보유자에게 남는다.** 정리 뒤 옛 도메인 `d`는 유지된 공간 K의 것이므로, 이름이 바뀐 공간 R의 회원이 가진 옛 링크 `/d/<페이지>`·`d.litpage.site`는 「끊김」이 아니라 **K로 연결**된다. 페이지 주소는 페이지 id를 담아 권한 판정이 R의 내용을 K 쪽에 보여 주지는 않지만(권한 밖 노출 없음), 공개 사이트 주소는 K의 공개 홈을 보여 주고 R 회원에게는 「다른 워크스페이스」로 이동한 것처럼 보인다. `previous_domains`로 돌려보내기는 `d`의 현재 주인 K와 겹치므로 불가 — 그래서 **어느 공간이 `d`를 유지할지가 곧 제품 결정**이다(기본안: 가장 오래된 살아 있는 공간, 대안: 공개 사이트를 켠 공간 우선). 정리 대상 두 소유자 모두에게 알림을 보내는 안을 결정 항목에 둔다.
 
 ### 3단계 — 고유 색인(최종 보장)
 - 위치: 이 앱은 표·색인을 부팅 DDL(`db.ts` 218 `db.exec`)로 만든다 → 같은 블록에 한 줄 초안:
@@ -76,7 +80,13 @@
     ON records ((json_extract(data, '$.domain'))) WHERE tbl = 'space';
   ```
   `aww.json_extract`는 `immutable`(init 마이그레이션 41행)이라 식 색인 가능.
-- **주의**: 기존 중복이 남아 있으면 부팅 DDL이 실패해 서버 전체가 멈춘다 → 반드시 2단계 점검 결과 0건 확인 뒤, 또는 부팅 DDL 대신 운영에서 `CREATE UNIQUE INDEX CONCURRENTLY`를 먼저 수동 적용하고 부팅 DDL은 `IF NOT EXISTS`로 따라가게.
+- **주의**: 기존 중복이 남아 있으면 부팅 DDL이 실패해 서버 전체가 멈춘다 → 반드시 2단계 점검 결과 0건 확인 뒤, 또는 부팅 DDL 대신 운영에서 `CREATE UNIQUE INDEX CONCURRENTLY`를 먼저 수동 적용하고 부팅 DDL은 `IF NOT EXISTS`로 따라가게. 부팅 DDL의 일반 `CREATE INDEX`는 만드는 동안 `records` 쓰기를 막으므로(큰 표) 운영 첫 생성은 `CONCURRENTLY`가 원칙.
+- **INVALID 잔여(검수 반영 ③)**
+  - 정의: `CREATE UNIQUE INDEX CONCURRENTLY`가 도중에 실패(그사이 새 중복 발생·취소·교착·연결 끊김)하면 색인이 지워지지 않고 `pg_index.indisvalid = false`로 남는다. 조회에는 쓰이지 않지만 이후 쓰기 때 계속 갱신 비용이 들고, 고유 색인은 남은 상태에서도 새 쓰기에 고유 검사를 걸 수 있다(어느 쪽이든 「제약이 있다」고 믿으면 안 되는 상태).
+  - 함정: 부팅 DDL의 `CREATE UNIQUE INDEX IF NOT EXISTS`는 **이름만 보고** 건너뛰므로, INVALID 색인이 남아 있으면 부팅은 성공하고 보장은 없는 상태가 된다.
+  - 유효성 확인(읽기): `select c.relname, i.indisvalid, i.indisready from pg_index i join pg_class c on c.oid = i.indexrelid where c.relname = 'idx_records_space_domain';` — `indisvalid = true` 그리고 `indisready = true`여야 적용 완료.
+  - 복구 기준: (1) 위 확인에서 행이 있고 `indisvalid = false`면 `DROP INDEX CONCURRENTLY IF EXISTS idx_records_space_domain` (2) 2단계 중복 점검을 다시 돌려 0건 확인(실패 원인이 새 중복이면 그 공간도 정리) (3) `CREATE UNIQUE INDEX CONCURRENTLY` 재시도 (4) 다시 유효성 확인 `true/true` (5) 그 뒤에만 부팅 DDL 줄을 코드에 넣어 배포. 부팅 시 같은 유효성 확인을 읽기로 한 번 돌려 `false`면 오류 기록(서버는 계속 동작 — 1단계 잠금이 여전히 중복을 막음)하는 안을 함께 둔다.
+  - `CONCURRENTLY`는 거래 블록 안에서 실행할 수 없으므로(PG 규칙) 운영 적용은 서버 코드가 아니라 별도 관리 실행으로 한다.
 - 위반 처리: `setSpaceDomain`·`createWorkspace`에서 PG `23505`(이 색인 이름)를 잡아 각각 「이미 사용 중인 도메인」·재시도로 변환(1단계 잠금이 있으면 정상 경로에선 거의 안 남).
 - 조회 이득: `getSiteHome`·`checkSpaceDomain`의 `json_extract` 비교가 이 색인을 써서 전체 스캔이 사라짐(식이 같아야 함 — 현재 식과 동일).
 
@@ -86,7 +96,7 @@
 |---|---|---|
 | 1 | 코드 커밋 되돌리기 | 없음(새로 만든 공간의 도메인 모양만 남음) |
 | 2 | 감사 기록 `workspace_domain_changed`의 `oldValue`로 `setSpaceDomain` 다시(옛 값이 비어 있을 때) | 되돌리면 중복이 다시 생김 — 3단계 전이어야 함 |
-| 3 | `DROP INDEX IF EXISTS idx_records_space_domain` + 부팅 DDL 줄 제거 | 없음 |
+| 3 | `DROP INDEX CONCURRENTLY IF EXISTS idx_records_space_domain` + 부팅 DDL 줄 제거(INVALID 잔여도 같은 명령) | 없음 |
 
 ## 8. 결정 항목(Master·주인님)
 
@@ -94,4 +104,9 @@
 2. 한글·기본 이름 공간의 새 도메인 모양(권장: 바탕 `workspace` 대신 긴 무작위 접미).
 3. 2단계 정리 때 옛 주소 처리(알림만 / 옛 도메인 기억 후속).
 4. 3단계 적용 방식(부팅 DDL / 운영 `CONCURRENTLY` 선적용).
-5. 예약어 목록 추가를 같은 묶음으로 할지.
+5. 예약어 목록 추가를 같은 묶음으로 할지(`templates`는 예약 권장).
+6. 정리 때 옛 도메인을 유지할 공간 기준(가장 오래된 / 공개 사이트를 켠 공간)과 두 소유자 알림 여부.
+
+## 9. 보완 이력
+
+- 2026-11-25 Mac 독립 검수 3건 반영(Master `msg_80c475d0ef65`): ① 후보 재시도는 비대기 `try` 잠금·기다리는 잠금은 거래당 하나·교차 순서 검증안 ② `templates` 예약·시드 동시 실행·옛 주소가 남은 보유자에게 연결되는 한계 ③ `CONCURRENTLY` 실패 뒤 INVALID 잔여 정의·`IF NOT EXISTS` 함정·유효성 확인 SQL·복구 순서.
