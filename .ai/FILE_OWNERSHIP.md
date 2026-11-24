@@ -944,3 +944,4 @@ FMS-ENGINE-088-ADMIN-REQ / CC-MUSIC-01: 주인님 채팅 승인(2026-11-25 「Ad
 FMS-ENGINE-088-ADMIN-REQ / CC-MUSIC-01 해제: 231bbc5e8.
 IMG-QUEUE-CONTRACT-NOTE / CC-ECOM-01: Master msg_4cf0f68df1b5. free-image-studio/docs/IMPROVEMENTS.md 33행(접수 결과 구분) 상태 칸에 수락된 다음 엔진 계약 기록만. 코드 0.
 IMG-QUEUE-CONTRACT-NOTE / CC-ECOM-01 해제: 0f243ee17.
+IMG-GALLERY-BATCH / CC-ECOM-01: 주인님 「진행해」, 플랜 9e9aea05d A. free-image-studio/ 새 src/lib/studio/gallery.ts·tests/gallery.test.mjs + src/components/studio/JobsScreen.tsx(묶음별 보기·묶음 일괄 저장). 서버·DB·AI·배포 0.
