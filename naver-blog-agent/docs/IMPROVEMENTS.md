@@ -386,4 +386,4 @@
 
 | # | 내용 | 영향 | 우선순위 | 상태 | 관련 파일 | 다음 첫 단계 |
 |---|---|---|---|---|---|---|
-| 3 | 예약 성공 원고가 보관함에서 「발행완료」로 표시됨(예약 시각 표시는 있으나 상태 배지가 발행완료) | 회원이 이미 올라간 글로 오해 | 낮음 | 미구현(제안) | 보관함 카드 상태 배지(`src/app/(workspace)/queue` 계열) | `is_reserved && scheduled_at > published_at`이면 「예약 완료 · 11.2 18:00 발행 예정」으로 표시 |
+| 3 | 예약 성공 원고가 보관함에서 「발행완료」로 표시됨(예약 시각 표시는 있으나 상태 배지가 발행완료) | 회원이 이미 올라간 글로 오해 | 낮음 | 완료(⏳ 미배포 대기, 2026-11-24 CC-BLOG-01: `src/lib/reservedBadge.ts` `publishedBadge` — 예약 시각 전이면 하늘색 「예약 완료 · M.D HH:MM 발행 예정」(한국 시간), 지나면 「발행완료」. 시험 `scripts/test-reserved-badge.cjs` 5개(`npm run test:reserved-badge`). 화면 확인은 배포 뒤 맥미니) | 보관함 카드 상태 배지(`src/app/(workspace)/queue` 계열) | `is_reserved && scheduled_at > published_at`이면 「예약 완료 · 11.2 18:00 발행 예정」으로 표시 |

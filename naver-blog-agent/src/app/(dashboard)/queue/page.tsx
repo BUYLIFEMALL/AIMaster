@@ -40,6 +40,7 @@ import { generatedDraftImages, type DraftImage } from "@/lib/draftImages";
 import BlogSmartEditorModal from "@/components/BlogSmartEditorModal";
 import NaverPublishSettings from "@/components/NaverPublishSettings";
 import { bodyImageAt } from "@/lib/draftImages";
+import { publishedBadge } from "@/lib/reservedBadge";
 import { PostSaveClient, mergeSavedPosts } from "@/lib/postSaveClient";
 import { buildScheduleSlots, SCHEDULE_INTERVAL_OPTIONS } from "@/lib/scheduleSlots";
 import PostReviewGate from "@/components/PostReviewGate";
@@ -996,12 +997,22 @@ export default function QueuePage() {
                       <div className="flex items-center gap-2 flex-wrap">
                         {post.status === "prepared" && <span className="text-xs text-sky-700">발행 전 준비 완료 · 열린 네이버 탭에서 직접 최종 발행</span>}
                         {post.status === "prepared" && <PreparedPublishRecord id={post.id} blogId={post.blog_id} onRecorded={()=>{fetchPosts(true);}} />}
-                        {post.status === "published" && (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                            <CheckCircle2 className="w-3 h-3" />
-                            <span>발행완료</span>
-                          </span>
-                        )}
+                        {(() => {
+                          // 예약 발행 원고는 예약 시각 전까지 「예약 완료 · M.D HH:MM 발행 예정」(2026-11-24, IMPROVEMENTS 표 3번)
+                          const badge = publishedBadge(post, Date.now());
+                          if (!badge) return null;
+                          return badge.kind === "reserved" ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] text-sky-800 font-bold bg-sky-50 px-2 py-0.5 rounded-full border border-sky-200">
+                              <Clock className="w-3 h-3" />
+                              <span>{badge.label}</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                              <CheckCircle2 className="w-3 h-3" />
+                              <span>{badge.label}</span>
+                            </span>
+                          );
+                        })()}
                         {post.status === "queued" && (
                           <span className="inline-flex items-center gap-1 text-[11px] text-amber-700 font-bold bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200 animate-pulse">
                             <Clock className="w-3 h-3" />
