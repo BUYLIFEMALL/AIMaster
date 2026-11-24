@@ -905,3 +905,4 @@ IMG-ENGINE-DISPLAY-NAME / CC-ECOM-01: Master msg_2b7fccaee4d4(인수인계 f5c13
 FMS-ENGINE-NAME-MYPC / CC-MUSIC-01: Master msg_f85d6b57f17f(인수인계 f5c13b0f0). free-music-studio/desktop/main.cjs·desktop/package.json(표시 칸만)·desktop/build/installer.nsh·desktop/status.html 표시명 + free-music-studio/docs/IMPROVEMENTS.md·docs/patches/(웹 후보 패치). 식별자·appId·폴더·실행 파일명·자동 실행 키·업데이트 주소·0.8.7 설치판·웹 소스 유지, 빌드·배포·운영 0.
 IMG-ENGINE-DISPLAY-NAME / CC-ECOM-01 해제: 43143a02b.
 FMS-ENGINE-NAME-MYPC / CC-MUSIC-01 해제: 8cb4add04.
+IMG-MENU-GALLERY-NAME / CC-ECOM-01: 주인님 직접 지시 「내 그림 메뉴명을 작업 결과 갤러리로」. free-image-studio/src(Sidebar·CreateScreen·EngineScreen·JobsScreen·lib/studio/notices.ts)·tests/screens.test.mjs의 「내 그림」 표시 문구만. 주소 /jobs·동작 유지, 빌드·배포 0.
