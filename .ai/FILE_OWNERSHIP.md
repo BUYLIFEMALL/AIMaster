@@ -934,3 +934,4 @@ THREADS-V136-VERSION 해제 / CC-SNS-01: d1908c437 버전 한 줄 커밋 완료,
 FMS-ENGINE-088-BUILD / CC-MUSIC-01: 주인님 채팅 승인(2026-11-25 「두 번째 안으로 0.8.8 빌드 진행해」) + Master msg_18447301363c. free-music-studio/desktop/package.json version·free-music-studio/engine/src/main.mjs VERSION(0.8.8) + free-music-studio/docs/IMPROVEMENTS.md 계획 기록. 로컬 빌드(git archive 깨끗한 사본)만, 0.8.7 정본 보존, public/downloads·engine-latest·웹 패치·배포 0.
 VIDEO-ASSET-QA-REQUEST / CC-SNS-01: ai-video-studio/docs/IMPROVEMENTS.md 맨 위 「영상 담당께」 절 1개 추가만(CX-QA-01 msg_39d1f909e9c2 결과). 코드 변경 없음.
 VIDEO-ASSET-QA-REQUEST 해제 / CC-SNS-01: 2159dcc33 기록 완료.
+FMS-ENGINE-088-BUILD / CC-MUSIC-01 해제: 1d0c36e50·46b52779e.
