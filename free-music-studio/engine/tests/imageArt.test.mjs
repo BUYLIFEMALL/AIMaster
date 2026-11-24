@@ -43,6 +43,40 @@ test("영어 설명문 — 따옴표·한글은 빼고 ASCII만, 너무 짧으�
   assert.ok(long.length <= 900 && long.endsWith("a quiet lakeside at dawn"));
 });
 
+// 2026-11-25 FMS-ENGINE-ART-PROMPT-CUT(Master msg_774c443ba3df): 예전 자르기는 쉼표·세미콜론이 없으면 첫 띄어쓰기 뒤를 전부 지워
+// 한 단어만 남고 「3단어」 오류로 작업이 실패했다(ai-image-studio는 최종 프롬프트를 길이 제한 없이 보냄).
+test("900자 넘는 산문 — 쉼표가 없어도 단어 경계에서 자르고 그림을 그린다", () => {
+  const words = Array.from({ length: 250 }, (_, i) => `word${i}`).join(" "); // 쉼표·마침표 없음, 약 1,700자
+  const out = cleanArtPrompt(words);
+  assert.ok(out.length <= 900 && out.length > 800, `길이 ${out.length}`);
+  assert.ok(words.startsWith(out + " "), "단어 중간에서 잘리지 않음");
+  assert.ok(out.split(" ").length >= 3);
+});
+
+test("900자 넘는 문장형 — 뒤쪽 마침표에서 문장째 자른다", () => {
+  const sentence = "A lone lighthouse stands on a rocky cliff under a stormy violet sky. ";
+  const out = cleanArtPrompt(sentence.repeat(20));
+  assert.ok(out.length <= 900 && out.endsWith("violet sky."), out.slice(-40));
+});
+
+test("900자 넘는 공백 없는 글 — 900자 그대로 두고 3단어 검사로 안내", () => {
+  assert.throws(() => cleanArtPrompt("x".repeat(1200)), /영어로 3단어/);
+  const out = cleanArtPrompt(`misty forest path ${"y".repeat(1200)}`);
+  assert.equal(out, "misty forest path"); // 마지막 띄어쓰기 앞까지(긴 토막은 버림)
+});
+
+test("자르기 길이는 한글·특수 따옴표를 뺀 뒤의 길이로 판정", () => {
+  const ascii = Array.from({ length: 120 }, (_, i) => `tree${i}`).join(" "); // 약 700자
+  const out = cleanArtPrompt(`${"가을".repeat(400)} ${ascii}`); // 원문은 900자를 넘지만 정리 뒤에는 넘지 않음
+  assert.equal(out, ascii);
+});
+
+test("정확히 단어 끝에서 900자가 되면 마지막 단어를 버리지 않는다", () => {
+  const base = "abcd ".repeat(180).trim(); // 899자
+  const text = `${base}e more words here`; // 900번째 글자 e 다음이 띄어쓰기
+  assert.equal(cleanArtPrompt(text), `${base}e`);
+});
+
 test("PNG 확인 — 머리·크기", () => {
   const png = Buffer.alloc(33);
   Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(png);

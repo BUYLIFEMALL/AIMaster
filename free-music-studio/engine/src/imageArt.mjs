@@ -247,6 +247,23 @@ export function checkPng(buf) {
 
 /** 영어 설명문을 엔진이 읽을 수 있게 — 윈도우 sd-cli는 인자를 ANSI로 읽어 ASCII만 남긴다(원본 cleanArtPrompt) */
 export const ART_PROMPT_LIMIT = 900;
+/**
+ * 900자 넘는 설명문 자르기(2026-11-25 FMS-ENGINE-ART-PROMPT-CUT, Master msg_774c443ba3df) — 예전 정규식 /[,;\s][^,;]*$/는
+ * 쉼표·세미콜론이 없으면 첫 띄어쓰기 뒤를 전부 지워 한 단어만 남겼다. 뒤쪽 40% 안의 마지막 쉼표·세미콜론(앞까지)·마침표(포함)에서,
+ * 없으면 마지막 띄어쓰기에서(900번째 글자 다음이 띄어쓰기면 그대로), 띄어쓰기도 없으면 900자 그대로 자른다.
+ */
+function cutArtPrompt(v) {
+  if (v.length <= ART_PROMPT_LIMIT) return v;
+  const cut = v.slice(0, ART_PROMPT_LIMIT);
+  const floor = Math.floor(ART_PROMPT_LIMIT * 0.6);
+  const clause = Math.max(cut.lastIndexOf(","), cut.lastIndexOf(";"));
+  const period = cut.lastIndexOf(".");
+  if (period >= floor && period > clause) return cut.slice(0, period + 1).trim();
+  if (clause >= floor) return cut.slice(0, clause).trim();
+  if (v[ART_PROMPT_LIMIT] === " ") return cut.trim();
+  const space = cut.lastIndexOf(" ");
+  return (space > 0 ? cut.slice(0, space) : cut).trim();
+}
 export function cleanArtPrompt(text) {
   let v = String(text || "")
     .replace(/```[a-z]*\n?|```/gi, "")
@@ -256,7 +273,7 @@ export function cleanArtPrompt(text) {
     .replace(/^["'“”]+|["'“”]+$/g, "")
     .trim();
   v = v.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").normalize("NFKD").replace(/[^\x20-\x7e]/g, "").replace(/\s+/g, " ").trim();
-  if (v.length > ART_PROMPT_LIMIT) v = v.slice(0, ART_PROMPT_LIMIT).replace(/[,;\s][^,;]*$/, "");
+  v = cutArtPrompt(v);
   if (v.split(" ").length < 3) throw new Error("그림 설명을 영어로 3단어 이상 적어 주세요(내 PC 그림 모델은 영어만 읽습니다).");
   return v;
 }
