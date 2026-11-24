@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Eraser, Undo2, X } from "lucide-react";
+import { BRUSH_MAX, BRUSH_MIN, maskShortcut, nextBrush } from "@/lib/maskShortcut";
 
 interface Stroke { size: number; pts: [number, number][] }
 
@@ -16,6 +17,28 @@ export function MaskEditor({ src, onApply, onCancel, busy }: { src: string; onAp
   const rootRef = useRef<HTMLDivElement>(null);
   // [빠른 작업] 카드에서 열면 편집기는 위쪽 원본 카드 안이라 화면 밖일 수 있음 → 열릴 때 보이게 스크롤
   useEffect(() => { rootRef.current?.scrollIntoView?.({ block: "center" }); }, []);
+
+  // 단축키: [ / ] 브러시 크기, Ctrl/⌘+Z 마지막 붓질 되돌리기(입력 칸·처리 중·되돌릴 것 없음이면 가로채지 않음)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      const action = maskShortcut({
+        key: e.key, code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey,
+        isComposing: e.isComposing, targetTag: t?.tagName, targetType: (t as HTMLInputElement | null)?.type, targetEditable: !!t?.isContentEditable,
+      }, busy);
+      if (!action) return;
+      if (action === "undo") {
+        if (!strokes.current.length || current.current) return;
+        e.preventDefault();
+        strokes.current.pop(); setCount(strokes.current.length);
+        return;
+      }
+      e.preventDefault();
+      setBrush((b) => nextBrush(b, action));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [busy]);
 
   function onLoad() {
     const im = imgRef.current;
@@ -79,9 +102,10 @@ export function MaskEditor({ src, onApply, onCancel, busy }: { src: string; onAp
     <div className="bc-mask" ref={rootRef}>
       <div className="actions">
         <b>지울 영역을 브러시로 칠하세요</b>
-        <label className="bc-inline">브러시 크기
-          <input type="range" min={1} max={15} value={brush} onChange={(e) => setBrush(Number(e.target.value))} />
+        <label className="bc-inline" title="단축키: [ 작게 · ] 크게 · Ctrl+Z 되돌리기">브러시 크기
+          <input type="range" min={BRUSH_MIN} max={BRUSH_MAX} value={brush} onChange={(e) => setBrush(Number(e.target.value))} />
         </label>
+        <small style={{ fontSize: 12, color: "var(--muted)" }}>단축키 [ ] 크기 · Ctrl+Z 되돌리기</small>
         <button type="button" disabled={!count || busy} onClick={() => { strokes.current.pop(); setCount(strokes.current.length); }}><Undo2 size={14} />되돌리기</button>
         <button type="button" disabled={!count || busy} onClick={() => { strokes.current = []; setCount(0); }}><Eraser size={14} />모두 지우기</button>
       </div>
