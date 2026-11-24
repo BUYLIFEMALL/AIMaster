@@ -835,3 +835,4 @@ IMG-WEB-V103-PENDING-DOC / CC-ECOM-01 해제: 문서 19614df66(IMPROVEMENTS.md �
 IMG-WEB-V103-PENDING-DOC2 / CC-ECOM-01: Master msg_e94a4b5f7671. free-image-studio/docs/IMPROVEMENTS.md 세 표기만(수치·검수 출처·순서 확정 주체). 2026-11-24 착수.
 IMG-WEB-V103-PENDING-DOC2 / CC-ECOM-01 해제: 문서 8b0f3e3ca·9edac783a(IMPROVEMENTS.md 한 경로). 소스 후보 accf15c1f 그대로. PENDING_DEPLOYS 보존.
 ECOM-ESM-PUBLIC-MARKET-BTN / CC-ECOM-01: 주인님 「G마켓·옥션 등록기 이커머스로 이동시켜서 작업 계속 진행해」(운영 DB programs.category_id backup→ecommerce 적용 완료). shop-detail-page/lib/markets.ts(G마켓·옥션 한 줄) + 필요 시 시험 기대값. 2026-11-24 착수.
+ECOM-ESM-PUBLIC-MARKET-BTN / CC-ECOM-01 해제: 파일 수정 없음(주인님 「무료 이미지 자동화 완성하는게 우선」으로 보류). 운영 DB esm-register category backup→ecommerce는 적용된 그대로. 상세페이지 마켓 버튼은 다음 순서.
