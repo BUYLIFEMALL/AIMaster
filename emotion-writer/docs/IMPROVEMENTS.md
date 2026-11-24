@@ -1,5 +1,7 @@
 # 감성 글귀 이미지 (emotion-writer) — 개선사항 및 고도화 제안 (IMPROVEMENTS)
 
+> **⏸ 미배포 — 로그아웃 이 기기만·서버 요청 User-Agent(`61ba818d2`, 2026-11-24, `claude-win-sdp`)**: `src/app/api/auth/logout/route.ts`·`src/lib/actions/auth.ts`의 `signOut`을 `{ scope: "local" }`로(다른 기기 세션 유지), `src/lib/supabase/server.ts`에 User-Agent 한 줄. 운영은 v1.37(2026-11-18 `57ef016cd`, 마지막 운영 배포 6일 전)이라 미포함. 다음 배포 때 함께 내보내고 이 줄을 지운다. 참고: 운영 DB `programs.version`은 v1.30으로 남아 v1.37과 어긋남(이번 범위 밖, DB 쓰기 안 함).
+
 > **🔄 정정(11-18 16시, Master 대조 기준)**: 아래 두 줄의 「⏸ 미배포」·토큰 실패는 당시 기록. 주인님 지시로 AGY가 배포한 v1.37(`dpl_CHF7WKQQgSGngidFcVLbmJ8Zwa1i`, READY, 메타 SHA `57ef016cd`)에 Cloudflare 서버·프롬프트 보완이 소스 기준으로 포함 — `services.ts` git blob `6c36f176`가 `9ccfc8dfa`와 동일, `config.ts`는 AGY 화면 순서·이름 차이(`162da25be`)뿐이고 `FREE_IMAGE_ENGINE_ENABLED = false` 포함. 토큰은 이후 새 사용자 토큰으로 바뀌어 active(실패는 과거 시점). 미검수: 운영 무료 경로 거절 실제 응답·업로드 트리 최종 대조. 메인 「API 설정」 Cloudflare 카드는 미배포 그대로.
 >
 > **결정(2026-11-24, 주인님 「넣어」, `claude-win-sdp`)**: 무료(Cloudflare) 이미지에 **인물을 넣는다**(기본 제외하지 않음). 지금 무료 프롬프트는 인물을 막지 않으므로 코드 변경 없음. 11-18 재생성 1장에서 인물이 크게 나와 글귀 여백이 적었던 점은 실제 카드 합성 화면 검수 때 함께 본다(글귀 자리 확보가 부족하면 그때 구도 지시만 보완 제안).
