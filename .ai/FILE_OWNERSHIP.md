@@ -985,3 +985,4 @@ AIF-P0-TABLE-REF-FIX 해제 / CC-SNS-01: 6805ca2ad.
 AIF-IMP-STALE-LABELS / CC-SNS-01: 주인님 「미배포 표시 정리 진행해」. ai-influencer-studio/docs/IMPROVEMENTS.md 미배포 대기 표시 30줄 앞머리만 배포 버전으로 정정(본문·남은 확인 유지).
 AIF-IMP-STALE-LABELS 해제 / CC-SNS-01: 665277c3c.
 AIF-ORPHAN-DECISIONS / CC-SNS-01: ai-influencer-studio/docs/DESIGN_20261125_ORPHAN_TEMP_PHOTOS.md 8절에 주인님 결정 A·B와 C·D 기본안 기록만.
+AIF-ORPHAN-DECISIONS 해제 / CC-SNS-01: 0c80fa29d.
