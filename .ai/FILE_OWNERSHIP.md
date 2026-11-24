@@ -916,3 +916,5 @@ IMG-PROMPT-STUDIO / CC-ECOM-01 해제: 1단계 dfec0af74·f9ced9e15·3173f473f, 
 IMG-PRESET-REPLACE-FIX / CC-ECOM-01: Master msg_35d38beca2aa(MacMini 3173f473f 반례). free-image-studio/src/lib/studio/presets.ts buildPrompt 콜백 치환 + tests 회귀 시험만. AI·운영 DB·배포 0.
 IMG-PRESET-REPLACE-FIX / CC-ECOM-01 해제: 75bfdf063.
 IMG-ENHANCE-STATUS-CLAUDE / CC-ECOM-01: MacMini CX-QA-01 msg_8814cc070b25 2단계 반례(생성기가 /api/convert GET으로 3사 키 조회). free-image-studio/src/lib/enhance/{handler,client}.ts·src/app/api/enhance-prompt/route.ts GET(회원 Claude 키 여부만)·PromptGenerator.tsx·tests/enhance.test.mjs만. 기존 변환 경로 유지, 실제 AI·DB 쓰기·배포 0.
+
+FMS-ENGINE-ART-PROMPT-CUT / CC-MUSIC-01: Master msg_774c443ba3df. free-music-studio/engine/src/imageArt.mjs cleanArtPrompt 900자 장문 경계만 + free-music-studio/engine/tests/imageArt.test.mjs 회귀. 두 파일 미커밋 0·고지 정상 확인(11-19 IMG-20261119-P1-PRA 범위와 겹치나 Master가 이번 두 파일만 재배정). 0.8.7 설치본·버전·빌드·배포·저장 공간 주소 변경 0.
