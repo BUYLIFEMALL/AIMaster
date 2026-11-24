@@ -3,7 +3,7 @@
 // 통계·추이 대시보드. 기준: realty-listing-alert/app/results/StatsDashboard.tsx
 // 요약 기록은 확장에만 있고, 같은 계정일 때 이 화면에만 건넨다. 그래프는 한 그래프에 선 하나다.
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { buildDraftLink, DRAFT_TARGETS, isDraftTarget, type DraftTarget } from "@/lib/blogDraft";
 import { askExtension } from "@/lib/extensionBridge";
 import { totalDelta } from "@/lib/resultRows";
@@ -65,8 +65,19 @@ type Point = { at: string; v: number; partial?: boolean };
 
 function LineChart({ title, points, fmt }: { title: string; points: Point[]; fmt: (v: number) => string }) {
   const [hover, setHover] = useState<number | null>(null);
+  // 그래프를 실제 칸 폭으로 그린다(2026-11-24): 600 기준으로 그린 뒤 줄이면 390px 화면에서 축 글자 11이 약 6px로 작아졌다
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [boxW, setBoxW] = useState(600);
+  const hasPoints = points.length > 0;
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => setBoxW(Math.round(e.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [hasPoints]);
   if (!points.length) return <figure className="rounded-2xl border border-[#1E293B] bg-[#121824] p-4 text-white"><figcaption className="text-sm font-bold">{title}</figcaption><p className="mt-2 text-xs text-mx-muted">기록이 없습니다.</p></figure>;
-  const W = 600, H = 220, L = 86, R = 16, T = 16, B = 30;
+  const W = Math.min(600, Math.max(280, boxW || 600)), H = 220, L = W < 420 ? 64 : 86, R = 16, T = 16, B = 30;
   const vs = points.map((p) => p.v);
   let lo = Math.min(...vs), hi = Math.max(...vs);
   if (lo === hi) { lo *= 0.9; hi = hi * 1.1 || 1; }
@@ -78,7 +89,8 @@ function LineChart({ title, points, fmt }: { title: string; points: Point[]; fmt
   return (
     <figure className="rounded-2xl border border-[#1E293B] bg-[#121824] p-4 text-white">
       <figcaption className="flex flex-wrap justify-between gap-2 text-sm font-bold">{title}<span className="font-normal text-mx-muted">{when(points[shown].at)} · <b>{fmt(points[shown].v)}</b>{points[shown].partial && <b className="text-amber-400"> · ⚠ 일부만 읽은 회차</b>}</span></figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title} 추이`} onMouseLeave={() => setHover(null)} className="mt-2 w-full">
+      <div ref={boxRef} className="mt-2 w-full">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title} 추이`} onMouseLeave={() => setHover(null)} className="w-full">
         {[lo, (lo + hi) / 2, hi].map((t) => (
           <g key={t}>
             <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="#1E293B" />
@@ -95,6 +107,7 @@ function LineChart({ title, points, fmt }: { title: string; points: Point[]; fmt
           </g>
         ))}
       </svg>
+      </div>
     </figure>
   );
 }
