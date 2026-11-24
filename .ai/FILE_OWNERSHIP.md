@@ -796,3 +796,5 @@ MOV-ONESTOP-MANUAL-PRODUCT CC-MOVIE-01: 자체 착수(상시 지시) Master 알�
 MOV-ONESTOP-MANUAL-PRODUCT CC-MOVIE-01 해제: e11bd8d19 (npm test 127/127·tsc 0, 미배포).
 MOV-VIRAL-REF-COPY-SYNC A1 CC-MOVIE-01: Master msg_08219aa83bee(기준 389604fe9 blob 663bfb32). shorts-viral-studio/src/lib/reference.ts·tests/referenceHandoff.test.mjs·docs/IMPROVEMENTS.md, youtube-viral-studio/src/lib/reference.ts·tests/referenceHandoff.test.mjs·docs/IMPROVEMENTS.md, docs/SHARED_MODULES.md 두 항목(비어 있을 때만). INSTA·thumbnail·일괄 sync·빌드·배포·DB·push 0.
 MOV-VIRAL-REF-COPY-SYNC CC-MOVIE-01 해제: c507e5eca(두 앱 reference.ts·시험·IMPROVEMENTS 6파일)+fe75b076f(SHARED_MODULES 1항목). 새 시험 수정 전 3실패→7/7, npm test 62/62·91/91, tsc 0, 검사 OK2·DIFF2. 빌드·배포·DB·push 0.
+
+MOV-AVS-EDIT-ASSET-INTAKE CC-MOVIE-01: 주인님 채팅 승인(2026-11-24 「추천대로 진행해」). ai-video-studio/app/api/library/asset/route.ts(새)·components/edit/EditStudio.tsx(?asset= 처리)·docs/IMPROVEMENTS.md(미배포·SNS 담당께), 결과 파일. 버전·빌드·배포·DB 0.
