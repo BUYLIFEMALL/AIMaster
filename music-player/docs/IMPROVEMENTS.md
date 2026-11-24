@@ -120,3 +120,7 @@
 ### ⑧ 재생목록 메타데이터 JSON 내보내기/가져오기 (Export/Import)
 - **현재 상황**: PC를 변경하거나 시크릿 창을 닫으면 곡 리스트가 이전되지 않음.
 - **개선 방안**: 음원 바이너리 파일은 저작권 및 용량상 공유하지 않더라도, 곡명·가수·EQ 프리셋 설정값 일체를 `music-player-backup.json`으로 내보내고 가져오는 백업 기능 추가.
+
+## 2026-11-24 ⏳ 미배포 대기 — 공통 보완 3가지 ([역할: music] `claude-win-20261024-music`)
+- 저장공간 위젯 한 줄(`src/app/layout.tsx`), 로그아웃 `signOut({ scope: "local" })`, 서버 Supabase 클라이언트에 로그인 기기 정보(`User-Agent`) 전달(해당 시). 기준: `docs/HANDOFF_20261111_STORAGE_WIDGET_ROLLOUT.md`·`docs/HANDOFF_20261113_LOGIN_POLICY_ROLLOUT.md`.
+- 검수: `tsc --noEmit` 종료 0, `pending-check` 공통 경고 0. 빌드·배포 0 — 다음 이 프로그램 배포 때 함께 나가며 그때 버전 +0.01.

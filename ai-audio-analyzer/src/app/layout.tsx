@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import "./globals.css";
 import { brandTitle } from "@/lib/deployment";
 
@@ -16,6 +17,7 @@ export default function RootLayout({
     <html lang="ko">
       <body className="antialiased min-h-screen bg-[#060911] text-slate-100 selection:bg-[#00f0ff]/20 selection:text-[#00f0ff]">
         {children}
+        <Script src="https://www.buylife.xyz/storage-widget.js" strategy="afterInteractive" />
       </body>
     </html>
   );

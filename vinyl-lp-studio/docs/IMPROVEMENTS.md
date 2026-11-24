@@ -32,3 +32,7 @@
 ## 2. 해결 완료 내역
 - (v1.05) 초기 턴테이블 WebCodecs 인코딩 및 기본 텍스처 합성 엔진 구축.
 - (v1.08) 1번, 2번, 3번, 4번, 5번, 6번 과제 완료: 크리에이티브 아틀리에 스타일(바이닐 다크 레트로 콘솔 변형) 전면 리뉴얼, 비주얼 가이드북 신설, 사이드바 표준화, 로그인/회원가입 표준 탭 토글 레이아웃 적용, RPM 프리셋 칩 탑재, Vercel 프로덕션 배포 완료.
+
+## 2026-11-24 ⏳ 미배포 대기 — 공통 보완 3가지 ([역할: music] `claude-win-20261024-music`)
+- 저장공간 위젯 한 줄(`src/app/layout.tsx`), 로그아웃 `signOut({ scope: "local" })`, 서버 Supabase 클라이언트에 로그인 기기 정보(`User-Agent`) 전달(해당 시). 기준: `docs/HANDOFF_20261111_STORAGE_WIDGET_ROLLOUT.md`·`docs/HANDOFF_20261113_LOGIN_POLICY_ROLLOUT.md`.
+- 검수: `tsc --noEmit` 종료 0, `pending-check` 공통 경고 0. 빌드·배포 0 — 다음 이 프로그램 배포 때 함께 나가며 그때 버전 +0.01.
