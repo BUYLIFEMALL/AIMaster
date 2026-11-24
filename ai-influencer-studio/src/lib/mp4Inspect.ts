@@ -187,7 +187,10 @@ const MIN_HEADER = 8;
 export function mp4MoreBytes(bytes: Uint8Array, totalSize: number): { need: number; want: number } | null {
   if (!Number.isSafeInteger(totalSize) || totalSize < bytes.length || bytes.length < 8) return null;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const pair = (pos: number) => ({ need: Math.min(pos + MIN_HEADER, totalSize), want: Math.min(pos + HEADER_SLACK, totalSize) });
+  // 잘린 머리의 기본 8바이트가 이미 읽혀 있고 size32 = 1(64비트 크기 확장 머리)이면 그 위치에는 16바이트가 필요하다
+  // (2026-11-24 CX-QA-01 회귀 — 이걸 놓치면 need가 이미 채워졌다고 보고 추가 요청을 건너뜀)
+  const headerLen = (pos: number) => (pos + 8 <= bytes.length && view.getUint32(pos) === 1 ? 16 : MIN_HEADER);
+  const pair = (pos: number) => ({ need: Math.min(pos + headerLen(pos), totalSize), want: Math.min(pos + HEADER_SLACK, totalSize) });
   try {
     let at = 0;
     let moovDone = false;

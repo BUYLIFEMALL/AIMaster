@@ -298,3 +298,13 @@ test("두 값 버전: need = 머리 8바이트 필수, want = 여유 32, 둘 다
   const f = file(moov(video, trak("soun", "mp4a")), 5000);
   assert.equal(M.mp4MoreBytes(f.bytes, f.total), null);
 });
+
+test("두 값 버전: 잘린 위치에 기본 8바이트가 읽혀 있고 size32=1(확장 머리)이면 need = 위치+16", () => {
+  const m = moov(video, trak("soun", "mp4a"));
+  const ext = cat(u32(1), enc.encode("mdat"), u64(16 + 64), zeros(64));
+  const full = cat(ftyp, m, ext);
+  const pos = ftyp.length + m.length;
+  for (const k of [8, 11, 15]) assert.deepEqual(M.mp4MoreBytes(full.slice(0, pos + k), full.length), { need: pos + 16, want: pos + 32 }, `${k}바이트`);
+  assert.deepEqual(M.mp4MoreBytes(full.slice(0, pos + 7), full.length), { need: pos + 8, want: pos + 32 }, "7바이트는 크기 미확인 → +8");
+  assert.equal(M.mp4MoreBytes(full.slice(0, pos + 16), full.length), null, "16바이트면 mdat 머리 확인 — 충분");
+});

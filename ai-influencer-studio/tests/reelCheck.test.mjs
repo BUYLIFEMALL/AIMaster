@@ -248,3 +248,31 @@ test("경계: moov 끝 8MiB−4(일반 머리 필수 바이트가 상한 4바이
   assert.deepEqual([out.kind, out.detail], ["unknown", "head_too_large"]);
   assert.equal(calls.length, 1);
 });
+
+// ---------- 2MiB 첫 응답에서 잘린 확장 머리(CX-QA-01 msg_c967ed974a11·msg_0a00cb7f4f6c, Master msg_5badcaa8bc47) ----------
+test("첫 2MiB에 확장 mdat 머리가 8·9·11·15바이트만 → 2번째 요청으로 이어 읽고 pass", async () => {
+  for (const k of [8, 9, 11, 15]) {
+    const f = cat(headEndingAt(2 * MiB - k), extendedMdat(1000));
+    const { out, calls } = await run(f);
+    assert.equal(out.kind, "pass", `${k}바이트: ${JSON.stringify(out)}`);
+    assert.equal(calls.length, 2, `${k}바이트`);
+    assert.equal(calls[1][0], 2 * MiB);
+  }
+});
+
+test("첫 2MiB에 확장 머리 7바이트만 → 2회 pass, 16바이트 전부 → 1회 pass(기존 유지)", async () => {
+  const a = await run(cat(headEndingAt(2 * MiB - 7), extendedMdat(1000)));
+  assert.deepEqual([a.out.kind, a.calls.length], ["pass", 2]);
+  const b = await run(cat(headEndingAt(2 * MiB - 16), extendedMdat(1000)));
+  assert.deepEqual([b.out.kind, b.calls.length], ["pass", 1]);
+});
+
+test("첫 2MiB에 확장 free 머리가 8·11·15바이트만, 뒤에 일반 mdat → 2회 pass(CX-QA-01 msg_37b218ad6b3d)", async () => {
+  const extFree = cat(u32(1), enc.encode("free"), u64(16));
+  for (const k of [7, 8, 11, 15, 16]) {
+    const f = cat(headEndingAt(2 * MiB - k), extFree, normalMdat(1000));
+    const { out, calls } = await run(f);
+    assert.equal(out.kind, "pass", `${k}바이트: ${JSON.stringify(out)}`);
+    assert.equal(calls.length, 2, `${k}바이트`);
+  }
+});
