@@ -12,6 +12,8 @@ type Props = { source: Partial<TextsInput>; texts: PlatformTextSet | null; onTex
 export function PlatformTexts({ source, texts, onTexts, photoId, personaId }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  /** 블로그로 보내기가 실패했을 때만 「제목·본문 복사」 버튼을 보여 준다 */
+  const [blogFallback, setBlogFallback] = useState(false);
   /** 기다리는 중인 받는 창 신호 정리(새로 보내거나 화면을 떠날 때) */
   const stopWaiting = useRef<(() => void) | null>(null);
   useEffect(() => () => stopWaiting.current?.(), []);
@@ -53,13 +55,18 @@ export function PlatformTexts({ source, texts, onTexts, photoId, personaId }: Pr
     const target = importTarget(url);
     // 새 창은 클릭 직후 바로 연다(복사를 기다리면 팝업 차단에 걸릴 수 있음). 글이 규칙에 맞지 않으면 예전처럼 홈을 열고 복사만
     const win = window.open(payload.ok ? target.url : url, "_blank");
-    const copyText = () => navigator.clipboard.writeText(blogClipboardText(texts)).then(() => true, () => false);
-    const pasteOf = (copied: boolean) => (copied ? "복사해 둔 글을 붙여 넣어 주세요." : "블로그 제목·본문을 위에서 직접 복사해 주세요.");
-    if (!payload.ok) return setMessage(`${payload.error} 그래서 ${name}을(를) 열기만 했습니다. ${pasteOf(await copyText())}`);
-    if (!win) return setMessage(`새 창이 막혀 ${name}을(를) 열지 못했습니다. 브라우저의 팝업 허용 뒤 다시 누르거나, ${pasteOf(await copyText())}`);
-    // 2026-11-24 맥미니 검수(msg_17cb063e968c): 준비 신호를 듣는 일을 클립보드 복사보다 먼저 시작한다.
-    // 예전에는 복사(권한 확인 창이 뜨면 오래 걸림)를 기다린 뒤에야 듣기 시작해 그 사이 온 준비 신호를 놓쳤다.
-    let paste = pasteOf(false);
+    // 2026-11-24 주인님 「클립보드 자동 복사 빼는 개선 진행해」: 보내기 때 자동으로 복사하지 않는다(브라우저가 권한 확인 창을 띄워
+    // 회원도 매번 보고 맥미니 자동 검수도 멈췄다). 실패했을 때만 아래 「제목·본문 복사」 버튼을 보여 주고, 회원이 직접 누를 때 복사한다.
+    setBlogFallback(false);
+    const copyHint = "아래 「제목·본문 복사」를 눌러 복사한 뒤 붙여 넣어 주세요.";
+    if (!payload.ok) {
+      setBlogFallback(true);
+      return setMessage(`${payload.error} 그래서 ${name}을(를) 열기만 했습니다. ${copyHint}`);
+    }
+    if (!win) {
+      setBlogFallback(true);
+      return setMessage(`새 창이 막혀 ${name}을(를) 열지 못했습니다. 브라우저의 팝업 허용 뒤 다시 누르거나, ${copyHint}`);
+    }
     setMessage(`${name} 받는 화면을 열었습니다. 준비되면 글을 보냅니다...`);
     let sent = false;
     const onMessage = (event: MessageEvent) => {
@@ -72,7 +79,10 @@ export function PlatformTexts({ source, texts, onTexts, photoId, personaId }: Pr
     };
     const timer = window.setTimeout(() => {
       stop();
-      if (!sent) setMessage(`${name} 받는 화면이 30초 안에 응답하지 않아 글을 보내지 못했습니다. ${paste}`);
+      if (!sent) {
+        setBlogFallback(true);
+        setMessage(`${name} 받는 화면이 30초 안에 응답하지 않아 글을 보내지 못했습니다. ${copyHint}`);
+      }
     }, IMPORT_WAIT_MS);
     function stop() {
       window.removeEventListener("message", onMessage);
@@ -81,8 +91,6 @@ export function PlatformTexts({ source, texts, onTexts, photoId, personaId }: Pr
     }
     stopWaiting.current = stop;
     window.addEventListener("message", onMessage);
-    // 대비용 복사는 듣기를 시작한 뒤에(결과는 30초 안내 문구에만 쓴다)
-    paste = pasteOf(await copyText());
   }
 
   return (
@@ -114,7 +122,13 @@ export function PlatformTexts({ source, texts, onTexts, photoId, personaId }: Pr
               <ExternalLink className="h-3 w-3" /> {t.name}
             </button>
           ))}
-          <span className="w-full text-[11px] text-if-muted break-keep">그 프로그램의 「받은 글」 화면을 새 창으로 열어 제목·본문을 보내고, 만약을 위해 복사도 해 둡니다. 거기서 「원고로 저장」을 누른 뒤 회원님이 고른 방식(발행 전까지·바로·예약)으로 올리세요.</span>
+          {blogFallback && (
+            <button type="button" data-blog-copy onClick={() => void copy("블로그 제목·본문", blogClipboardText(texts))}
+              className="inline-flex items-center gap-1 rounded-lg bg-sky-500 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer">
+              <Copy className="h-3 w-3" /> 제목·본문 복사
+            </button>
+          )}
+          <span className="w-full text-[11px] text-if-muted break-keep">그 프로그램의 「받은 글」 화면을 새 창으로 열어 제목·본문을 보냅니다. 거기서 「원고로 저장」을 누른 뒤 회원님이 고른 방식(발행 전까지·바로·예약)으로 올리세요. 보내지 못하면 「제목·본문 복사」 버튼이 나타납니다.</span>
         </div>
       )}
       {texts && <BlogPublishPanel title={texts.blogTitle} body={texts.blogBody} photoId={photoId} personaId={personaId} />}

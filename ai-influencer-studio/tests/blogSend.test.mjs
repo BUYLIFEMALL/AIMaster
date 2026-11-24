@@ -42,25 +42,29 @@ test("준비 신호: 연 창·정확한 출처·약속한 모양일 때만 참",
   assert.equal(S.isReadySignal({ source: win, origin, data: null }, win, origin), false);
 });
 
-test("화면: noopener 없이 열고, 준비 신호 뒤 정확한 출처로 1회만 보내며, 30초 대기·복사 대비를 둔다", () => {
+test("화면: noopener 없이 열고, 준비 신호 뒤 정확한 출처로 1회만 보내며, 30초 대기를 둔다", () => {
   const ui = read("src/components/PlatformTexts.tsx");
-  assert.match(ui, /window\.open\(payload\.ok \? target\.url : url, "_blank"\)/);
+  assert.ok(ui.includes('window.open(payload.ok ? target.url : url, "_blank")'));
   assert.doesNotMatch(ui, /window\.open\([^)]*noopener/);
-  assert.match(ui, /isReadySignal\(event, win, target\.origin\)/);
-  assert.match(ui, /win\.postMessage\(payload\.message, target\.origin\)/);
+  assert.ok(ui.includes("isReadySignal(event, win, target.origin)"));
+  assert.ok(ui.includes("win.postMessage(payload.message, target.origin)"));
   assert.doesNotMatch(ui, /postMessage\([^)]*"\*"/);
-  assert.match(ui, /if \(sent\) return;/);
-  assert.match(ui, /IMPORT_WAIT_MS/);
-  assert.match(ui, /navigator\.clipboard\.writeText\(blogClipboardText\(texts\)\)/);
+  assert.ok(ui.includes("if (sent) return;"));
+  assert.ok(ui.includes("IMPORT_WAIT_MS"));
 });
 
-test("순서(맥미니 검수 2026-11-24): 받는 창을 연 뒤 준비 신호 듣기를 먼저 시작하고, 대비용 클립보드 복사는 그 뒤에 한다", () => {
+test("클립보드(2026-11-24 주인님 「클립보드 자동 복사 빼는 개선 진행해」): 보내기 때 자동 복사 없음, 실패했을 때만 「제목·본문 복사」 버튼", () => {
   const ui = read("src/components/PlatformTexts.tsx");
-  const fn = ui.slice(ui.indexOf("async function sendBlog"), ui.indexOf("async function sendBlog") + 4000);
-  const listen = fn.indexOf('window.addEventListener("message", onMessage)');
-  const lateCopy = fn.indexOf("paste = pasteOf(await copyText())");
-  assert.ok(listen > 0 && lateCopy > listen, "듣기 등록이 복사 기다림보다 앞이어야 합니다");
-  // 정상 경로(창 열림·글 규칙 통과)에서 듣기 등록 전에 복사를 기다리지 않는다
-  const beforeListen = fn.slice(fn.indexOf('setMessage(`${name} 받는 화면을 열었습니다'), listen);
-  assert.doesNotMatch(beforeListen, /await copyText\(\)/);
+  const start = ui.indexOf("async function sendBlog");
+  const fn = ui.slice(start, ui.indexOf("\n  return (", start));
+  assert.ok(start > 0 && fn.length > 200);
+  // 보내기 흐름 안에서는 클립보드를 건드리지 않는다(권한 확인 창이 뜨지 않게)
+  assert.ok(!fn.includes("clipboard"), "보내기 흐름에 clipboard가 없어야 합니다");
+  assert.ok(!fn.includes("copyText"), "보내기 흐름에 자동 복사가 없어야 합니다");
+  // 실패 경로(글 규칙·팝업 차단·30초 무응답)는 대비 복사 버튼을 켠다
+  assert.ok(fn.split("setBlogFallback(true)").length - 1 >= 3, "실패 경로 3곳");
+  assert.ok(fn.includes("setBlogFallback(false)"), "새로 보낼 때 버튼을 끈다");
+  // 버튼은 회원이 직접 누를 때만 복사한다
+  assert.ok(ui.includes('onClick={() => void copy("블로그 제목·본문", blogClipboardText(texts))}'));
+  assert.ok(ui.includes("data-blog-copy"));
 });
