@@ -8,12 +8,13 @@
 - 주력 업무: 실사형 가상 인물 이미지·쇼츠 자동 제작(W00~W09) 설계·구현
 - 지정: 2026-11-18 주인님 직접 지시(호칭·개발 담당). Master 작업표 등록은 Master 몫
 - 팀 ID: `CC-SNS-01` (Master `CX-MASTER-01` 지휘, 공통 절차 `harness/README.md`·`harness/roles/CLAUDE_CODER.md`)
-- 마지막 갱신: 2026-11-24 (claude-win-20261118-sns) — v1.36 배포·R1·0078 반영
+- 마지막 갱신: 2026-11-24 (claude-win-20261118-sns) — v1.37 배포·블로그 두 창 실검수·남은 작업 1~5·글 저장 표·PLAN6 MP4·게시 표식 게이트 반영
 
 ## 지금 하는 일
 | 프로그램 | 작업 | 시작 | 상태 |
 |---|---|---|---|
-| AI Influencer(운영 v1.36) | 맥미니(CX-QA-01) 블로그로 보내기 두 창 재시험(주인님 「다시 요청해」, 원고 AI 1회 승인 범위, msg_4cd85d27bf17) | 2026-11-24 | 회신 대기. 단계 표시·매일 예약 화면은 v1.36 PASS(msg_194fe367498c) |
+| AI Influencer(PLAN6 순수 검사기) | MP4 머리 검사 `src/lib/mp4Inspect.ts`(dbb69002d → 맥미니 반례 2건 보완 556adf3cb, 시험 29·전체 764) | 2026-11-24 | 맥미니 경계 재검수 대기. 업로드·HTTP 연결은 이후 별도 배정 |
+| AI Influencer(미배포) | 남은 작업 1~4: 키 지우기 3dc8aeb2c · Header.tsx 삭제 aa2655da2 · ControlPanel 분리 b1e275fb5 · 플랫폼별 글 저장 표 aif_platform_texts 4fd11c42d(운영 SQL 미적용, 적용 준비 3a2b8b69c 격리 5/5) | 2026-11-24 | 다음 인플루언서 배포 때 함께. 표 적용은 D2 뒤 별도 순번 + 주인님 확인 창 |
 | AI Influencer(격리 후보만) | W02-W00 C9k — C9k-1(768595cb3, 결정 2·3·4번) · C9k-2(2f5eb3237, 결정 1번 다시 시도 3회·소진 `AIF01 RESOLUTION_UNSTABLE`) 격리 후보 완료 | 2026-11-22 | 윈도우 독립 검수 통과(C9k-1 12/12·C9k-2 7/7, 두 번) → P3 두 건 반영(원복 순서 eee2e99d8 · C9k-1 지문 대조 e946e26af) → 독립 재검수 PASS·두 지적 종료(2026-11-24, `.ai/results/QA-AIF-W00-S5-C9K-P3-CX-QA-WIN-01.md`). 격리 검수 범위 끝, 운영 적용은 별도 단계(승인 범위 밖) |
 | AI 웹툰(미배포) | 설정 창 모델 선택이 실제로 쓰이게(글 모델 전달·허용 목록, 무료 렌더러 선택 시 유료 그림 호출 건너뜀, 외부 전달 안내) | 2026-11-24 | 0a4a5b12b · 시험 32/32·tsc 0, 미배포 대기(다음 웹툰 배포 때) |
 
@@ -21,14 +22,21 @@
 | 프로그램 | 작업 | 기다리는 것 | 근거 문서 |
 |---|---|---|---|
 | AI Influencer | 저장 한도 판정 수정 D2 운영 SQL(적용판 aif_quota_state_apply.sql 준비됨, 격리 6/6) | Master 순번: 0077(다른 담당) 뒤 D2 단독 회차 + 주인님 확인 창 | docs/APPLY_PREP_20261124_R1_D2.md |
-| AI Influencer | PLAN6(직접 요구 6건) 보완 문서 d7634ceb3 | 독립 재검수, 그 뒤 구현 | AIF-20261119-PLAN6 |
-| AI Influencer | 「포스팅됨」 표시(markPosted) 연결 | 공유 버킷 insta-post-images를 쓰는 프로그램이 같은 배포 묶음에서 함께 붙이도록 Master 조정(운영 member_posted_assets 0건, 피해 없음) | ai-influencer-studio/docs/IMPROVEMENTS.md 맨 위 |
+| AI Influencer | 플랫폼별 글 저장 표 aif_platform_texts 운영 적용(SHA A30FEC24…7B34) | D2 뒤 별도 순번 + 주인님 확인 창 | ai-influencer-studio/docs/APPLY_PREP_20261124_PLATFORM_TEXTS.md |
+| AI Influencer | 블로그 두 창 — 티스토리 재확인 | 블로그 담당 티스토리 v2.02(/write/import) 배포 뒤 합성 원고로(AI 0) | IMPROVEMENTS.md 2026-11-24 |
+| AI Influencer | 틱톡 올리기 — 공식 API 초안 보내기(video.upload) 방식 | 주인님 결정 + 시험용 틱톡 개발자 앱(주인님 로그인) | ai-influencer-studio/docs/RESEARCH_20261124_TIKTOK_OFFICIAL_API.md |
+| 공용(insta-post-images) | 「포스팅됨」 표식 기록/활성화 분리 — 시험 후보 완료(c4fbe1397·92407f6a3, 격리 16/16, Mac 정적·Windows 독립 통과) | 운영 SQL·백필·활성화 순번은 Master가 아직 열지 않음 | ai-influencer-studio/docs/DESIGN_20261124_MARKPOSTED_RECORD_ACTIVATE_SPLIT.md |
+| AI Influencer | 매일 예약 둘째 날(11/25 15:56) 게시 확인 | 시각 경과 뒤 운영 DB 읽기 | — |
 | AI 웹툰 | 무료 대체 그림이 외부 서비스로 줄거리를 보냄(쓸지 회원이 고르게), 원고가 브라우저에만 저장(저장 실패 알림) | 정책 판단(주인님) — 이번엔 외부 전달 안내 문구만 붙임 | ai-webtoon-studio/docs/IMPROVEMENTS.md 2026-11-13 |
 | 메인 사이트(다른 담당) | 관리자 회원 삭제 사전 확인에 인플루언서 청구 연결 개수 추가 — 청구 표가 운영에 적용될 때 함께 | Master의 담당 배정(제 범위 밖) | 회신 `msg_4d566748dffa` |
 | 저장소 | 미푸시 커밋 푸시 | Master 순번 | 요청함 |
 | AI Influencer | 상위 모델 품질 비교(P0) · 원본 저장 운영 ON | 프로그램 완성 후 최종 시험 / 선행 조건 15개(W00_BASELINE §14-B) | W00_BASELINE |
 
 ## 최근 완료 (최근 10개)
+- 2026-11-24 공용 「포스팅됨」 게이트 시험 후보 완료(Master 수락 msg_555d31d58ac3): 기록 전용 함수·구 RPC 대상 버킷 자동 등록 생략·등록 표 앱 역할 표/열 쓰기 회수, 활성화는 승인 회차 고정 SQL 틀(개수·길이 접두어 식별값·0건 승인·권한 재취득 중단). 운영 읽기로 service_role 직접 등록 우회 경로 발견·차단 설계.
+- 2026-11-24 AI Influencer PLAN6 MP4 순수 검사기(dbb69002d, 실제 mp4-muxer 대조) + 맥미니 반례 보완(556adf3cb).
+- 2026-11-24 AI Influencer **v1.37 배포**(클립보드 자동 복사 제거) · 블로그 두 창 실검수(승인 APR-SNS-20261124-BLOG2 1회 사용): 네이버 PASS, 티스토리 받는 쪽 미배포 404.
+- 2026-11-24 AI Influencer 남은 작업 1~4 커밋(키 지우기·Header 삭제·ControlPanel 분리·글 저장 표) + 틱톡 공식 API 조사(61823f538) + 푸시 읽기 점검(1,658커밋 중 SNS 143, 대량 삭제 없음).
 - 2026-11-24 AI Influencer **v1.36 운영 배포**(ai-influencer-studio-prwnkasu8, 버전 d634fb458·문서 fad92f16b): 인스타 피드 매일 예약·블로그 보내기 준비 신호 수정·단계 표시 수정·저장 용량 검사 사본. 맥미니 단계 표시·매일 예약 화면 PASS.
 - 2026-11-24 디자인 「무료음악과 같은 UI」 구현(65b361b3e·aa8f9cf3e) → 주인님 선택으로 배포 전 취소·원래 디자인 복원(b805d5761).
 - 2026-11-24 운영 DB **R1**(20261124075137, applied_ok, f99c761d8 기록)·**0078** xAI 키 허용(20261124075515, 값 67·xai 위치 확인·키 336행 불변) 적용, 순번 반환.
