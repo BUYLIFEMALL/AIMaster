@@ -885,3 +885,4 @@ AIF-PLAN6-REEL-OBSERVE-2 / CC-SNS-01 해제: c7df3179c(관찰 전체 10초 마�
 AIF-PLAN6-DOC / CC-SNS-01: Master msg_360cdb3f6f13 승인 기록. ai-influencer-studio/docs/IMPROVEMENTS.md 한 항목만. 코드·설정·배포 0.
 AIF-PLAN6-DOC / CC-SNS-01 해제: 93a2aaf3c.
 AIF-CLAUDE-KEY-DELETE / CC-SNS-01: Master msg_93e1be0a614b. ai-influencer-studio/src/components/TextKeyCard.tsx · src/app/api/prompt-ideas/route.ts · src/lib/apiKeys.ts · tests/claudeKeyDelete.test.mjs. 실제 키 읽기/삭제·운영 DB·유료 호출·배포 0.
+AIF-CLAUDE-KEY-DELETE / CC-SNS-01 해제: b6999f894(직접 12, 전체 854, tsc 0). 실제 키·DB·유료·배포 0.
