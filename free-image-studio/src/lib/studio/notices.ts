@@ -28,11 +28,11 @@ export const mainSiteUrl = (base: string | undefined, path: string) => `${(base 
 
 /**
  * 하단 「연동 매뉴얼」 버튼. 메인 사이트 매뉴얼 게시판(platform_guides)의 글 번호 — 다른 프로그램(naver-cafe-poster 등)이 이미 쓰는 번호만 적는다.
- * Claude 키 발급 글은 번호를 확인하지 못해 매뉴얼 목록으로 연결한다(확인되면 guideId를 채운다).
+ * Claude 키 발급 글: 「Anthropic Claude API 키 발급받기」(LLM AI) — 운영 platform_guides에서 2026-11-25 확인.
  */
 export const KEY_GUIDES: readonly { provider: "openai" | "anthropic" | "gemini"; label: string; guideId: string | null }[] = [
   { provider: "openai", label: "OpenAI API 키 발급받기", guideId: "1c5c24e2-15d4-49b8-b907-0ac6843dee3a" },
-  { provider: "anthropic", label: "Claude API 키 발급받기(매뉴얼 목록)", guideId: null },
+  { provider: "anthropic", label: "Claude API 키 발급받기", guideId: "d03f65c2-efbb-421f-a041-a075562e3b7a" },
   { provider: "gemini", label: "Google Gemini API 키 발급받기", guideId: "f442cd37-f1e0-42a7-a3de-f9a9acf47cc4" },
 ];
 export const guidePath = (guideId: string | null) => (guideId ? `/guides/${guideId}` : "/guides");

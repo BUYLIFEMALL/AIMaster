@@ -203,6 +203,7 @@ test("연동 메뉴 — 키 입력 칸 없이 등록 여부만, 등록은 메인
   assert.equal(mainSiteUrl(undefined, API_SETTINGS_PATH), "https://www.buylife.xyz/api-settings");
   assert.equal(mainSiteUrl("https://example.test/", "/guides"), "https://example.test/guides");
   assert.deepEqual(KEY_GUIDES.map((g) => g.provider), CONVERT_PROVIDER_ORDER, "선택 칸과 같은 순서");
+  assert.equal(KEY_GUIDES.find((g) => g.provider === "anthropic").guideId, "d03f65c2-efbb-421f-a041-a075562e3b7a", "Claude 키 안내는 매뉴얼 글로 바로(목록 아님)");
   for (const g of KEY_GUIDES) assert.ok(g.guideId === null || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(g.guideId), g.label);
   assert.equal(guidePath(null), "/guides");
   assert.equal(guidePath(KEY_GUIDES[0].guideId), `/guides/${KEY_GUIDES[0].guideId}`);
