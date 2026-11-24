@@ -915,3 +915,4 @@ IMG-PROMPT-STUDIO / CC-ECOM-01: 주인님 직접 지시(프롬프트 생성기·
 IMG-PROMPT-STUDIO / CC-ECOM-01 해제: 1단계 dfec0af74·f9ced9e15·3173f473f, 2단계 aef1cab90·6ad342ce8(Claude 전용 교정), 3단계 b674630b4, 문서 IMPROVEMENTS. 미배포.
 IMG-PRESET-REPLACE-FIX / CC-ECOM-01: Master msg_35d38beca2aa(MacMini 3173f473f 반례). free-image-studio/src/lib/studio/presets.ts buildPrompt 콜백 치환 + tests 회귀 시험만. AI·운영 DB·배포 0.
 IMG-PRESET-REPLACE-FIX / CC-ECOM-01 해제: 75bfdf063.
+IMG-ENHANCE-STATUS-CLAUDE / CC-ECOM-01: MacMini CX-QA-01 msg_8814cc070b25 2단계 반례(생성기가 /api/convert GET으로 3사 키 조회). free-image-studio/src/lib/enhance/{handler,client}.ts·src/app/api/enhance-prompt/route.ts GET(회원 Claude 키 여부만)·PromptGenerator.tsx·tests/enhance.test.mjs만. 기존 변환 경로 유지, 실제 AI·DB 쓰기·배포 0.
