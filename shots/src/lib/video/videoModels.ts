@@ -17,7 +17,7 @@ export interface VideoModel {
   /** 끝 화면(다음 장면과 이어 붙이기) 지원 */
   endFrame: boolean;
   /** v1.25 고를 수 있는 영상 길이(초). 업체 문서 기준: Seedance 4~12초, Kling O3 3~15초, Kling v2.1 5·10초.
-   *  Gemini Omni는 길이 칸이 없어 지시문으로 요청(실제 길이는 시험으로 확인) */
+   *  Gemini Omni 1.2는 response_format.duration으로 요청(3~15초, 처음+끝 장면이면 3~10초 — 2026-11-24 공식 문서) */
   durations: readonly number[];
   note: string;
   /** 2026-10-23 fal 입력 칸 규칙(모델마다 이름·형식이 달라 표로 적는다). 없으면 예전 방식(image_url·duration 문자·generate_audio:false) */
@@ -51,7 +51,8 @@ export const LENGTH_CHOICES = [5, 8, 10] as const;
 export interface VideoJob { provider: VideoProvider; model: string; id: string; statusUrl?: string; responseUrl?: string; withEnd: boolean; startedAt: string; seconds?: number }
 
 export const VIDEO_MODELS: readonly VideoModel[] = [
-  { id: "gemini-omni-1.1-flash", provider: "gemini", name: "Gemini Omni Flash", perSec: 0.1, endFrame: true, durations: [5, 8, 10], note: "기본 · 구글 키 그대로(결제 연결된 키 필요) · 720p" },
+  // 2026-11-24 1.1 → 1.2(구글이 12-03부터 1.1 요청을 1.2로 자동 연결·1.2 단가 청구). 720p 5,792토큰/초 × $12/100만 ≈ $0.07/초. 예전 1.1 이름은 OMNI_LEGACY_ID로 찾아도 이 줄이 나온다
+  { id: "gemini-omni-1.2-flash", provider: "gemini", name: "Gemini Omni Flash", perSec: 0.07, endFrame: true, durations: [5, 8, 10], note: "기본 · 구글 키 그대로(결제 연결된 키 필요) · 720p" },
   // 2026-10-22 Shots v1.33: 끝 화면(last_frame_image)을 넣으면 E006으로 2회 거절(같은 사진 끝 화면 없이 성공) — 이어 붙이기 끔
   { id: "bytedance/seedance-1-lite", provider: "replicate", name: "Seedance 1 Lite (Replicate)", perSec: 0.036, endFrame: false, durations: [5, 8, 10], note: "가장 저렴 · 720p · 이어 붙이기 없음" },
   // 2026-10-24 Replicate `kwaivgi/kling-v2.1` 제거 — 업체 서비스 종료(오류 1203 discontinued, AI 영상 스튜디오 v1.13 실생성으로 확인). 같은 계열은 fal Kling O3·Kling 3.0
@@ -81,8 +82,13 @@ export const STUDIO_EXTRA_MODELS: readonly VideoModel[] = [
 /** AI 영상 스튜디오 전체 목록(기존 + 최신) */
 export const STUDIO_VIDEO_MODELS: readonly VideoModel[] = [...VIDEO_MODELS, ...STUDIO_EXTRA_MODELS];
 
+/** 예전 Omni 1.1 이름 — 저장된 프로젝트·작업이 이 이름을 갖고 있어도 1.2 줄로 찾는다(2026-11-24) */
+export const OMNI_LEGACY_ID = "gemini-omni-1.1-flash";
+const modelId = (id: unknown) => (id === OMNI_LEGACY_ID ? "gemini-omni-1.2-flash" : id);
+
 export function findStudioVideoModel(id: unknown): VideoModel | undefined {
-  return STUDIO_VIDEO_MODELS.find((m) => m.id === id);
+  const want = modelId(id);
+  return STUDIO_VIDEO_MODELS.find((m) => m.id === want);
 }
 
 /** 고른 해상도의 초당 단가(해상도별 단가가 없으면 perSec) */
@@ -96,7 +102,8 @@ export type ProgramVideoModel = VideoModel & { provider: Exclude<VideoProvider, 
 const isProgramModel = (m: VideoModel): m is ProgramVideoModel => m.provider !== "runway" && m.provider !== "vidu";
 
 export function findVideoModel(id: unknown): ProgramVideoModel | undefined {
-  const m = VIDEO_MODELS.find((x) => x.id === id);
+  const want = modelId(id);
+  const m = VIDEO_MODELS.find((x) => x.id === want);
   return m && isProgramModel(m) ? m : undefined;
 }
 

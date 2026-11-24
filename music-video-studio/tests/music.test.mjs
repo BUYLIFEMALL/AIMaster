@@ -61,8 +61,9 @@ test("Omni Flash 요청: 글만 · 가로 비율 · 백그라운드 작업", asy
   const { result, calls } = await captureGemini({ aspectRatio: "16:9" });
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, "https://generativelanguage.googleapis.com/v1beta/interactions");
-  assert.equal(calls[0].body.model, "gemini-omni-1.1-flash");
+  assert.equal(calls[0].body.model, "gemini-omni-1.2-flash"); // 2026-11-24 예전 1.1 이름은 1.2로 연결
   assert.equal(calls[0].body.response_format.aspect_ratio, "16:9");
+  assert.equal(calls[0].body.response_format.duration, "6s"); // 1.2는 길이 칸이 없으면 10초로 만들고 청구
   assert.equal(calls[0].body.background, true);
   assert.deepEqual(calls[0].body.input.map((i) => i.type), ["text"]);
   assert.match(calls[0].body.input[0].text, /About 6 seconds long/);

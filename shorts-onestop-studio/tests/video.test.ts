@@ -14,7 +14,7 @@ test("장면 비용·단가 표시", () => {
   const lite = findVideoModel("bytedance/seedance-1-lite")!;
   assert.equal(sceneCost(lite, false), 0.18);
   assert.equal(priceLabel(lite), "초당 $0.036 · 5초 약 $0.18");
-  assert.equal(priceLabel(findVideoModel(DEFAULT_VIDEO_MODEL)!), "초당 $0.10 · 5초 약 $0.50");
+  assert.equal(priceLabel(findVideoModel(DEFAULT_VIDEO_MODEL)!), "초당 $0.07 · 5초 약 $0.35"); // 2026-11-24 Omni 1.2 단가
   assert.equal(priceLabel(findVideoModel("fal-ai/kling-video/o3/standard/image-to-video")!), "초당 $0.084 · 5초 약 $0.42");
   // 끝 화면 단가가 따로 있는 모델(옛 Kling v2.1 값) — 2026-10-24 업체 종료로 목록에서 빠져 시험용 객체로 규칙만 확인
   const kling = { ...lite, perSec: 0.05, perSecEnd: 0.09, endFrame: true };
@@ -36,7 +36,7 @@ test("v1.25 영상 길이: 장면에 맞춤·고정·모델 제한", () => {
   assert.equal(pickSeconds(kling21, "fit", 6.5), 10); // 5·10초만
   assert.equal(pickSeconds(kling21, 8), 10); // 못 받는 길이는 가장 가까운 값(8 → 10이 5보다 가까움)
   assert.equal(pickSeconds(gem, 8), 8);
-  assert.equal(sceneCost(gem, false, 8), 0.8);
+  assert.equal(sceneCost(gem, false, 8), 0.56);
   assert.equal(sceneCost(kling21, true, 10), 0.9);
 });
 

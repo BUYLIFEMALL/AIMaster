@@ -103,7 +103,7 @@ export const MODEL_EXAMPLES = new Set<string>([
   "fal-ai-kling-video-o3-standard-image-to-video",
   "fal-ai-kling-video-v3-standard-image-to-video",
   "fal-ai-veo3-1-image-to-video",
-  "gemini-omni-1-1-flash",
+  "gemini-omni-1-2-flash",
   "minimax-h3-image-to-video",
 ]);
 

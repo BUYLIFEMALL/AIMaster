@@ -30,7 +30,7 @@ test("길이: 모델이 받는 값만, 아니면 첫 값", () => {
 });
 
 test("예상 비용: 초당 단가 × 길이, 끝 장면 단가 따로", () => {
-  assert.equal(estCostUsd(findModel("gemini-omni-1.1-flash"), 5, false), 0.5);
+  assert.equal(estCostUsd(findModel("gemini-omni-1.1-flash"), 5, false), 0.35); // 예전 1.1 이름도 1.2(초당 $0.07)로 찾는다
   // 끝 장면 단가가 따로 있는 모델(옛 Kling v2.1 값) — 지금 목록에는 없어 시험용 객체로 규칙만 확인
   const withEndRate = { ...findModel("fal-ai/kling-video/o3/standard/image-to-video"), perSec: 0.05, perSecEnd: 0.09 };
   assert.equal(estCostUsd(withEndRate, 5, true), 0.45);
