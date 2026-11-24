@@ -70,11 +70,12 @@ function LoginCard() {
         <div className="grid grid-cols-2 p-1 bg-slate-100 rounded-xl mb-6 text-xs font-semibold text-slate-600 border border-slate-200/60">
           <button
             type="button"
+            aria-pressed={activeTab === "login"}
             onClick={() => {
               setActiveTab("login");
               setError(null);
             }}
-            className={`py-2 rounded-lg transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`min-h-11 py-2 rounded-lg transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === "login"
                 ? "bg-white text-slate-900 shadow-xs font-bold"
                 : "text-slate-500 hover:text-slate-800"
@@ -85,11 +86,12 @@ function LoginCard() {
           </button>
           <button
             type="button"
+            aria-pressed={activeTab === "signup"}
             onClick={() => {
               setActiveTab("signup");
               setError(null);
             }}
-            className={`py-2 rounded-lg transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`min-h-11 py-2 rounded-lg transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === "signup"
                 ? "bg-white text-slate-900 shadow-xs font-bold"
                 : "text-slate-500 hover:text-slate-800"
@@ -101,7 +103,7 @@ function LoginCard() {
         </div>
 
         {error && (
-          <div className="mb-5 rounded-xl bg-rose-50 border border-rose-200/80 p-3.5 text-xs text-rose-700 font-medium">
+          <div role="alert" aria-live="polite" className="mb-5 rounded-xl bg-rose-50 border border-rose-200/80 p-3.5 text-xs text-rose-700 font-medium">
             {error}
           </div>
         )}
@@ -112,15 +114,17 @@ function LoginCard() {
             <input type="hidden" name="redirect" value={redirectTo} />
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label htmlFor="email" className="block text-xs font-semibold text-slate-700 mb-1.5">
                 이메일 주소
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
+                  id="email"
                   type="email"
                   name="email"
                   required
+                  autoComplete="email"
                   placeholder="name@example.com"
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-violet-500 focus:border-transparent text-sm text-slate-900 placeholder:text-slate-400 bg-white transition-all"
                 />
@@ -129,7 +133,7 @@ function LoginCard() {
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="password" className="block text-xs font-semibold text-slate-700">
                   비밀번호
                 </label>
                 <a
@@ -144,9 +148,11 @@ function LoginCard() {
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
+                  id="password"
                   type="password"
                   name="password"
                   required
+                  autoComplete="current-password"
                   placeholder="••••••••"
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-violet-500 focus:border-transparent text-sm text-slate-900 placeholder:text-slate-400 bg-white transition-all"
                 />
@@ -156,7 +162,7 @@ function LoginCard() {
             <button
               type="submit"
               disabled={isPending}
-              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-indigo-700 hover:from-violet-500 hover:to-indigo-500 active:from-violet-700 active:to-indigo-700 text-white font-semibold text-sm transition-all shadow-md shadow-violet-600/20 disabled:opacity-50 flex items-center justify-center gap-2 mt-2 cursor-pointer"
+              className="w-full min-h-11 py-2.5 px-4 rounded-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-indigo-700 hover:from-violet-500 hover:to-indigo-500 active:from-violet-700 active:to-indigo-700 text-white font-semibold text-sm transition-all shadow-md shadow-violet-600/20 disabled:opacity-50 flex items-center justify-center gap-2 mt-2 cursor-pointer"
             >
               <span>{isPending ? "로그인 중..." : "로그인하고 프롬프트 스튜디오 시작"}</span>
               <ArrowRight className="w-4 h-4" />

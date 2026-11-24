@@ -94,12 +94,13 @@ export function Sidebar({
       </div>
 
       {/* 2. 네비게이션 메뉴 본문 */}
-      <div className="overflow-y-auto p-3 space-y-3 min-h-0 shrink">
+      <nav aria-label="프롬프트 스튜디오 메뉴" className="overflow-y-auto p-3 space-y-3 min-h-0 shrink">
         {/* 대시보드 진입점 */}
         <button
           type="button"
+          aria-current={currentTab === "mode" ? "page" : undefined}
           onClick={() => handleStepClick("mode")}
-          className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition-all text-left ${
+          className={`w-full min-h-11 flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition-all text-left ${
             currentTab === "mode"
               ? "bg-violet-50 text-violet-700 font-black shadow-2xs"
               : "text-neutral-700 hover:bg-neutral-100"
@@ -115,14 +116,16 @@ export function Sidebar({
             핵심 작업 흐름
           </p>
 
-          {FLOW_STEPS.map(({ step, id, label, description, icon: Icon }) => {
+          {FLOW_STEPS.map(({ step, id, label, description }) => {
             const isActive = currentTab === id;
 
             return (
-              <div
+              <button
                 key={id}
+                type="button"
+                aria-current={isActive ? "page" : undefined}
                 onClick={() => handleStepClick(id)}
-                className={`group flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs cursor-pointer transition-all ${
+                className={`group w-full min-h-11 flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-left cursor-pointer transition-all ${
                   isActive
                     ? "bg-violet-600 text-white shadow-xs"
                     : "text-neutral-700 hover:bg-neutral-100"
@@ -165,7 +168,7 @@ export function Sidebar({
                     {description}
                   </p>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -173,8 +176,9 @@ export function Sidebar({
         {/* 📁 내 템플릿 보관함 (2026-10-21 병합 C — 옛 AI 프롬프트 템플릿 자동화) */}
         <button
           type="button"
+          aria-current={currentTab === "templates" ? "page" : undefined}
           onClick={() => handleStepClick("templates")}
-          className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition-all text-left cursor-pointer ${
+          className={`w-full min-h-11 flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition-all text-left cursor-pointer ${
             currentTab === "templates" ? "bg-violet-600 text-white shadow-xs" : "text-neutral-700 hover:bg-neutral-100"
           }`}
         >
@@ -187,8 +191,9 @@ export function Sidebar({
           {/* 📖 연동 & 사용 매뉴얼 (표준 지침 7번 준수) */}
           <button
             type="button"
+            aria-current={currentTab === "guide" ? "page" : undefined}
             onClick={() => handleStepClick("guide")}
-            className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition-all text-left cursor-pointer ${
+            className={`w-full min-h-11 flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition-all text-left cursor-pointer ${
               currentTab === "guide"
                 ? "bg-violet-600 text-white shadow-xs"
                 : "text-neutral-700 hover:bg-neutral-100"
@@ -205,7 +210,7 @@ export function Sidebar({
               setMobileOpen(false);
               onOpenApiKey();
             }}
-            className="w-full flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 transition-all text-left cursor-pointer"
+            className="w-full min-h-11 flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 transition-all text-left cursor-pointer"
           >
             <KeyRound size={14} className="text-emerald-600" />
             <span className="font-bold">🔑 API키등록·플랫폼연동</span>
@@ -218,7 +223,7 @@ export function Sidebar({
               setMobileOpen(false);
               onOpenHelp();
             }}
-            className="w-full flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-medium text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700 transition-all text-left cursor-pointer"
+            className="w-full min-h-11 flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700 transition-all text-left cursor-pointer"
           >
             <Sparkles size={14} className="text-amber-500" />
             <span>💡 퀵 도움말 모달</span>
@@ -236,14 +241,14 @@ export function Sidebar({
           <form action="/api/auth/logout" method="POST">
             <button
               type="submit"
-              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-neutral-600 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+              className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-2 text-xs font-medium text-neutral-600 hover:bg-rose-50 hover:text-rose-600 transition-colors"
             >
               <LogOut size={14} />
               <span>로그아웃</span>
             </button>
           </form>
         </div>
-      </div>
+      </nav>
     </div>
   );
 
@@ -270,8 +275,10 @@ export function Sidebar({
         <button
           type="button"
           onClick={() => setMobileOpen(!mobileOpen)}
-          className="p-1.5 rounded-lg text-neutral-600 hover:bg-neutral-100"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-neutral-600 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
           aria-label={mobileOpen ? "메뉴 닫기" : "메뉴 열기"}
+          aria-expanded={mobileOpen}
+          aria-controls="mobile-prompt-drawer"
         >
           {mobileOpen ? <X size={18} /> : <Menu size={18} />}
         </button>
@@ -279,13 +286,14 @@ export function Sidebar({
 
       {/* 모바일 펼침 메뉴 모달 */}
       {mobileOpen && (
-        <div className="md:hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex">
+        <div id="mobile-prompt-drawer" role="dialog" aria-modal="true" aria-label="모바일 메뉴" className="md:hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex">
           <div className="w-72 bg-white h-full shadow-xl flex flex-col">
             <div className="flex justify-end p-2 border-b border-neutral-100">
               <button
                 type="button"
+                aria-label="메뉴 닫기"
                 onClick={() => setMobileOpen(false)}
-                className="p-1.5 rounded-lg text-neutral-500 hover:bg-neutral-100"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-neutral-500 hover:bg-neutral-100"
               >
                 <X size={18} />
               </button>

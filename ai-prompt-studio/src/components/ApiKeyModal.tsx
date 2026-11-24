@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Key, Shield, ExternalLink, Check, AlertCircle } from "lucide-react";
 import { ProviderKeys } from "@/lib/compatibleChat/ProviderKeys";
 
@@ -20,6 +20,15 @@ export function ApiKeyModal({
   const [inputKey, setInputKey] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -49,8 +58,8 @@ export function ApiKeyModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-2xl">
+    <div onClick={onClose} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-200">
+      <div role="dialog" aria-modal="true" aria-labelledby="apikey-modal-title" onClick={(e) => e.stopPropagation()} className="bg-white border border-slate-200 rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-2xl">
         {/* 모달 헤더 */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50">
           <div className="flex items-center gap-2">
@@ -58,15 +67,17 @@ export function ApiKeyModal({
               <Key className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 text-sm md:text-base">
+              <h3 id="apikey-modal-title" className="font-bold text-slate-900 text-sm md:text-base">
                 API키등록·플랫폼연동
               </h3>
               <p className="text-[11px] text-slate-500">본인 계정의 키로 독립 운영됩니다</p>
             </div>
           </div>
           <button
+            type="button"
+            aria-label="닫기"
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -100,10 +111,11 @@ export function ApiKeyModal({
           {/* 입력 폼 */}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label htmlFor="gemini-api-key" className="block text-xs font-semibold text-slate-700 mb-1.5">
                 Google Gemini API Key 등록 / 변경
               </label>
               <input
+                id="gemini-api-key"
                 type="password"
                 placeholder="AIzaSy..."
                 value={inputKey}
@@ -114,6 +126,8 @@ export function ApiKeyModal({
 
             {message && (
               <div
+                role="alert"
+                aria-live="polite"
                 className={`p-3 rounded-xl text-xs flex items-center gap-2 ${
                   message.type === "success"
                     ? "bg-emerald-50 text-emerald-700 border border-emerald-200"

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { X, BookOpen, Sparkles, Layers, Wand2, ShieldCheck, CheckCircle2 } from "lucide-react";
 
 interface HelpModalProps {
@@ -8,11 +9,20 @@ interface HelpModalProps {
 }
 
 export function HelpModal({ isOpen, onClose }: HelpModalProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-2xl max-h-[85vh] shadow-2xl flex flex-col overflow-hidden">
+    <div onClick={onClose} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-200">
+      <div role="dialog" aria-modal="true" aria-labelledby="help-modal-title" onClick={(e) => e.stopPropagation()} className="bg-white border border-slate-200 rounded-2xl w-full max-w-2xl max-h-[85vh] shadow-2xl flex flex-col overflow-hidden">
         {/* 헤더 */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50 shrink-0">
           <div className="flex items-center gap-2">
@@ -20,7 +30,7 @@ export function HelpModal({ isOpen, onClose }: HelpModalProps) {
               <BookOpen className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 text-sm md:text-base">
+              <h3 id="help-modal-title" className="font-bold text-slate-900 text-sm md:text-base">
                 💡 AI Prompt 자동화 사용 가이드
               </h3>
               <p className="text-[11px] text-slate-500">
@@ -29,8 +39,10 @@ export function HelpModal({ isOpen, onClose }: HelpModalProps) {
             </div>
           </div>
           <button
+            type="button"
+            aria-label="닫기"
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
