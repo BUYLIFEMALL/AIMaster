@@ -932,3 +932,4 @@ THREADS-V136-VERSION / CC-SNS-01: Master msg_d356116964d5. threads/src/lib/versi
 IMG-V104-RELEASE / CC-ECOM-01: 주인님 직접 승인(2026-11-25 「순서대로 진행」·「진행요청」). free-image-studio/src/lib/studio/notices.ts KEY_GUIDES Claude guideId 한 줄(+시험 기대값) → src/lib/version.ts v1.04 → 빌드 1회 배포·DB 버전 동기화 → free-image-studio/docs·AGENTS.md 배포 기록·백로그 정리. 다른 세션 미커밋 docs 2개는 제외(--from-head). push 0.
 THREADS-V136-VERSION 해제 / CC-SNS-01: d1908c437 버전 한 줄 커밋 완료, threads 트리 9ea47e70b.
 FMS-ENGINE-088-BUILD / CC-MUSIC-01: 주인님 채팅 승인(2026-11-25 「두 번째 안으로 0.8.8 빌드 진행해」) + Master msg_18447301363c. free-music-studio/desktop/package.json version·free-music-studio/engine/src/main.mjs VERSION(0.8.8) + free-music-studio/docs/IMPROVEMENTS.md 계획 기록. 로컬 빌드(git archive 깨끗한 사본)만, 0.8.7 정본 보존, public/downloads·engine-latest·웹 패치·배포 0.
+VIDEO-ASSET-QA-REQUEST / CC-SNS-01: ai-video-studio/docs/IMPROVEMENTS.md 맨 위 「영상 담당께」 절 1개 추가만(CX-QA-01 msg_39d1f909e9c2 결과). 코드 변경 없음.
