@@ -4,8 +4,6 @@ import { useCallback, useSyncExternalStore } from "react";
 import { EngineError, createEngineClient, type EngineClient } from "@/lib/engine";
 import { createClientRegistry } from "@/lib/studio/clientRegistry";
 
-/** 엔진 설치 안내 주소(엔진은 AI 무료음악 자동화와 같은 프로그램이다) */
-export const ENGINE_DOWNLOAD_URL = "https://free-music-studio.buylife.xyz/engine";
 
 // 회원별 엔진 연결 계층. 화면이 쓰는 동안만 살아 있다(브라우저에서만 만들어진다 — 사용 등록은 화면이 뜬 뒤에 일어난다).
 const engines = createClientRegistry<EngineClient>((memberId) => createEngineClient({ memberId, storage: window.localStorage }));

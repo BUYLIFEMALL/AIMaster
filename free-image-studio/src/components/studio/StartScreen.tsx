@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { ModelState } from "@/lib/studio/presets";
 import { SPEC_NOTICE_8GB } from "@/lib/studio/notices";
-import { ENGINE_DOWNLOAD_URL, isKind, messageOf, useEngine } from "./useEngine";
+import { isKind, messageOf, useEngine } from "./useEngine";
 
 type Status = { version?: string; features?: string[] } | null;
 
@@ -111,7 +111,7 @@ export function StartScreen({ memberId }: { memberId: string }) {
               <li>설치한 엔진을 실행합니다(창에 연결 코드 6자리가 보입니다).</li>
               <li>이 화면에서 「다시 확인」을 누릅니다.</li>
             </ol>
-            <a href={ENGINE_DOWNLOAD_URL} target="_blank" rel="noreferrer" className={`${button} inline-block`}>
+            <a href="/api/engine-download" target="_blank" rel="noreferrer" className={`${button} inline-block`}>
               엔진 받기
             </a>
           </>
