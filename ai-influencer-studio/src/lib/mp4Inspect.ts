@@ -160,6 +160,43 @@ export function inspectMp4Head(bytes: Uint8Array, totalSize: number): Mp4HeadRes
   }
 }
 
+/** 추가 읽기 때 다음 상자 머리(크기 1이면 16바이트)를 두 개까지 볼 여유 */
+const HEADER_SLACK = 32;
+
+/**
+ * 앞부분만 읽어 판정이 끝나지 않았을 때 「파일 앞에서부터 모두 몇 바이트를 읽어야 하는지」(2026-11-24, 릴스 Range 읽기용).
+ * 더 읽어도 소용없거나 이미 충분하면 null — 판정 자체는 inspectMp4Head가 한다(이 함수는 PASS를 만들지 않는다).
+ * - 최상위에서 moov 머리를 찾았는데 moov 끝이 읽은 범위를 넘으면: moov 끝 + 머리 여유
+ * - moov는 다 읽었는데 그 뒤 mdat 머리를 아직 못 봤고 다음 상자 머리가 읽은 범위 밖이면: 그 머리 위치 + 머리 여유
+ * - moov 머리를 못 찾았거나(목차 뒤 파일) 규격 위반·조각 MP4면: null
+ * 결과는 파일 전체 크기를 넘지 않는다.
+ */
+export function mp4MoreBytesNeeded(bytes: Uint8Array, totalSize: number): number | null {
+  if (!Number.isSafeInteger(totalSize) || totalSize < bytes.length || bytes.length < 8) return null;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const cap = (n: number) => Math.min(n, totalSize);
+  try {
+    let at = 0;
+    let moovDone = false;
+    while (at < totalSize) {
+      const box = readBox(bytes, view, at, totalSize, true);
+      if (!box) return moovDone ? cap(at + HEADER_SLACK) : null; // 머리가 읽은 범위 밖
+      if (box.type === "moof") return null;
+      if (box.type === "moov") {
+        if (box.end > bytes.length) return cap(box.end + HEADER_SLACK);
+        moovDone = true;
+      } else if (box.type === "mdat" && moovDone) {
+        return null; // moov 뒤 mdat 머리까지 봤음 — 충분
+      }
+      at = box.end;
+    }
+    return null;
+  } catch (e) {
+    if (e instanceof Bad || e instanceof RangeError) return null;
+    throw e;
+  }
+}
+
 /** 목적지별 소리 판정표: 릴스·쓰레드가 있으면 AAC만(소리 없음은 [미확인] 통과), 유튜브만이면 AAC·Opus. unknown·목적지 없음은 불합격 */
 export function audioOkFor(audio: Mp4Audio, destinations: readonly Mp4Destination[]): boolean {
   if (destinations.length === 0 || audio === "unknown") return false;

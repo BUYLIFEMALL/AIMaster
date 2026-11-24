@@ -248,3 +248,40 @@ test("반례 2-2: stsd 첫 항목 크기가 8 미만이면 unknown, 정확히 �
   const f2 = file(moov(video, trakWithStsd(exact)));
   assert.equal(M.inspectMp4Head(f2.bytes, f2.total).audio, "aac");
 });
+
+// ---------- 한 번 더 읽을 길이(2026-11-24 Master msg_d45d70dd3914, 릴스 Range 읽기용) ----------
+const padBox = (n) => box("udta", zeros(n));
+const moovBig = (pad) => box("moov", mvhd0(1000, 12_000), video, trak("soun", "mp4a"), padBox(pad));
+
+test("추가 읽기: moov가 읽은 범위 밖으로 잘리면 moov 끝 + 머리 여유(32)까지", () => {
+  const m = moovBig(5000);
+  const full = cat(ftyp, m, mdatHead(64));
+  const cut = full.slice(0, ftyp.length + 100);
+  assert.equal(M.mp4MoreBytesNeeded(cut, full.length + 64), ftyp.length + m.length + 32);
+});
+
+test("추가 읽기: moov는 다 읽었는데 다음 상자 머리가 잘리면 그 머리 위치 + 32", () => {
+  const m = moov(video, trak("soun", "mp4a"));
+  const full = cat(ftyp, m, mdatHead(64));
+  const cut = full.slice(0, ftyp.length + m.length + 3);
+  assert.equal(M.mp4MoreBytesNeeded(cut, full.length + 64), ftyp.length + m.length + 32);
+});
+
+test("추가 읽기: 이미 moov 뒤 mdat 머리를 봤으면 null(충분)", () => {
+  const f = file(moov(video, trak("soun", "mp4a")), 5000);
+  assert.equal(M.mp4MoreBytesNeeded(f.bytes, f.total), null);
+});
+
+test("추가 읽기: moov 머리를 못 찾으면(목차 뒤 파일) null — 더 읽지 않음", () => {
+  const bytes = cat(ftyp, mdatHead(5000), zeros(100));
+  assert.equal(M.mp4MoreBytesNeeded(bytes, ftyp.length + 8 + 5000 + 300), null);
+});
+
+test("추가 읽기: 필요한 길이는 파일 전체 크기를 넘지 않음, 규격 위반·조각 MP4는 null", () => {
+  const m = moovBig(5000);
+  const full = cat(ftyp, m); // 파일 끝이 moov 끝
+  assert.equal(M.mp4MoreBytesNeeded(full.slice(0, 200), full.length), full.length);
+  assert.equal(M.mp4MoreBytesNeeded(cat(ftyp, u32(4), enc.encode("free")), 1000), null, "size<8");
+  assert.equal(M.mp4MoreBytesNeeded(cat(ftyp, box("moof", zeros(8))), 2000), null, "moof");
+  assert.equal(M.mp4MoreBytesNeeded(ftyp, -1), null);
+});
