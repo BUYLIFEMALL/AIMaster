@@ -21,6 +21,62 @@ export function imageSiteAllows(method, pathname) {
   if (method === "DELETE") return JOB.test(pathname);
   return false;
 }
+// IMG-P1 PR-C(2026-11-24, 주인님 「무료 이미지 쪽에서 직접 처리해」): 새 그림 사이트 범위 전용 — 위 imageSiteAllows 전부 +
+// 그림용 PC 검사(GET /image-system)·그림 모델 지우기·모델 폴더 고르기/옮기기. 기존 이미지 자동화(IMAGE_SITE)·음악 사이트에는 쓰지 않는다.
+const MODEL = /^\/image-models\/(?!\.+$)[A-Za-z0-9_.:-]{1,80}$/;
+export function scopedImageAllows(method, pathname) {
+  if (imageSiteAllows(method, pathname)) return true;
+  if (method === "GET") return pathname === "/image-system";
+  if (method === "POST") return pathname === "/image-models/pick-folder" || pathname === "/image-models/folder";
+  if (method === "DELETE") return MODEL.test(pathname);
+  return false;
+}
+
+/** 그림 사이트에 보여 줄 PC 정보 — 정해진 칸만 하나씩 옮겨 담는다(경로·사용자 이름·음악 엔진 정보는 넣지 않는다) */
+const SYSTEM_FIELDS = ["os", "arch", "cpu", "cores", "ramGb", "gpu", "gpuVendor", "vramGb", "driver", "freeGb"];
+const plain = (v) => (typeof v === "string" ? v.slice(0, 200) : typeof v === "number" && Number.isFinite(v) ? v : null);
+export function publicImageSystem(sys, art) {
+  const system = {};
+  for (const k of SYSTEM_FIELDS) system[k] = plain(sys?.[k]);
+  const b = art?.build && typeof art.build === "object" ? art.build : null;
+  return { system, image: { build: b ? { id: plain(b.id), label: plain(b.label) } : null, recommendedId: plain(art?.recommendedId), reason: plain(art?.reason) } };
+}
+
+/**
+ * 모델 폴더 옮기기용 일회용 선택 번호(pickId) — 엔진이 PC에 띄운 폴더 창에서 사람이 고른 경로를 그 번호로만 쓴다(사이트는 경로를 정하지 못함).
+ * 발급한 출처·범위·토큰이 모두 같아야 쓸 수 있고, 한 번 쓰면 지워진다(동시 재사용 불가), 기본 5분 뒤 만료, 같은 범위에서 다시 고르면 앞 번호는 버린다.
+ * 엔진 메모리에만 있다(엔진을 끄면 사라짐).
+ */
+export function createPickStore({ ttlMs = 5 * 60_000, now = () => Date.now() } = {}) {
+  const picks = new Map();
+  const sweep = () => {
+    const t = now();
+    for (const [id, p] of picks) if (p.expires <= t) picks.delete(id);
+  };
+  const same = (p, { origin, scope, token }) => p.origin === origin && p.scope === scope && sameSecret(p.token, token);
+  return {
+    issue({ origin, scope, token, dir }) {
+      sweep();
+      for (const [id, p] of picks) if (p.origin === origin && p.scope === scope) picks.delete(id);
+      const id = randomBytes(16).toString("hex");
+      picks.set(id, { origin, scope, token, dir, expires: now() + ttlMs });
+      return id;
+    },
+    /** 맞으면 경로를 돌려주고 번호를 지운다. 다른 출처·범위·토큰이면 null(그 번호는 그대로 둔다) */
+    take(id, who) {
+      sweep();
+      const p = typeof id === "string" ? picks.get(id) : undefined;
+      if (!p || !same(p, who)) return null;
+      picks.delete(id);
+      return p.dir;
+    },
+    get size() {
+      sweep();
+      return picks.size;
+    },
+  };
+}
+
 // 개발 중 내 PC에서 띄운 웹(next dev)도 허용
 const DEV_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1):\d{2,5}$/;
 

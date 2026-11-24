@@ -23,7 +23,7 @@ import { createVideoStudio } from "./video.mjs";
 import { createStems, stemDevice } from "./stems.mjs";
 import { createImageArt, defaultImageDir, isScopedArtJob, settleImageDir } from "./imageArt.mjs";
 import { createLyricAligner } from "./lyricAlign.mjs";
-import { createScopedTokens, newToken, SCOPED_SITE_ORIGINS } from "./security.mjs";
+import { createScopedTokens, newToken, publicImageSystem, SCOPED_SITE_ORIGINS } from "./security.mjs";
 import { ensureTools, useTools } from "./tools.mjs";
 import { runYue2, yue2Installed, yue2MissingBytes, yue2Paths, yue2Support, YUE2_LICENSE } from "./yue2.mjs";
 import { pyCatalog, pyEngine, pyErrorCause, pyInstalled, pyMissingGb, pyPaths, pySupport, removePyEngine, runPyEngine } from "./pyengines.mjs";
@@ -475,7 +475,7 @@ let pendingPairCode = "";
 const showPairCode = (code) => logLine(`\n  🔑 연결 코드: ${code}  (사이트 「내 PC 엔진」 화면에 입력)\n`);
 const gateway = createGateway({
   version: VERSION,
-  getState: () => ({ ...state, paired: tokens.size > 0, features: ["library", "folder", "browse", "quality", "system", "queue", "engines", "pyengines", "storage", "art", "cover", "waveform", "safe-delete", "local-art", "albums", ...(ffmpeg ? ["master", "master-tone", "video", "extend"] : []), ...(yue2.ok ? ["yue2cover"] : []), ...(stemDev().ok ? ["stems", ...(ffmpeg ? ["align"] : [])] : []), ...(yue2.ok ? ["yue2"] : []), ...pyOk], libraryDir: library.dir, modelsDir: heavyDir, quality: { ...profile, vramGb, ffmpeg } }),
+  getState: () => ({ ...state, paired: tokens.size > 0, features: ["library", "folder", "browse", "quality", "system", "queue", "engines", "pyengines", "storage", "art", "cover", "waveform", "safe-delete", "local-art", "albums", "image-manage", ...(ffmpeg ? ["master", "master-tone", "video", "extend"] : []), ...(yue2.ok ? ["yue2cover"] : []), ...(stemDev().ok ? ["stems", ...(ffmpeg ? ["align"] : [])] : []), ...(yue2.ok ? ["yue2"] : []), ...pyOk], libraryDir: library.dir, modelsDir: heavyDir, quality: { ...profile, vramGb, ffmpeg } }),
   systemReport,
   // 엔진 이름 → 분류(없는 엔진·이 PC에서 안 되는 엔진은 null)
   engineLicense: (id) => (id === "yue2" ? (yue2.ok ? YUE2_LICENSE : null) : pyOk.includes(id) ? pyEngine(id).license : null),
@@ -497,6 +497,9 @@ const gateway = createGateway({
   lyrics: lyricAligner,
   imageArt,
   moveImageModels,
+  // IMG-P1 PR-C: 새 그림 사이트용 PC 정보(정해진 칸만)·폴더 창 시작 위치
+  imageSystemPublic: async () => publicImageSystem(await imageSystem(), await imageArt.state()),
+  imageDirNow: () => imageDir,
   get ffmpeg() {
     return ffmpeg;
   },

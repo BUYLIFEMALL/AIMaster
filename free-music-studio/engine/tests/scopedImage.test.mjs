@@ -11,8 +11,8 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createGateway } from "../src/gateway.mjs";
 import { createQueue, sharedTurn } from "../src/queue.mjs";
-import { createScopedTokens, SCOPED_SITE_ORIGINS } from "../src/security.mjs";
-import { IMAGE_SIZES, imageRenderSize, isImageSize, isScopedArtJob } from "../src/imageArt.mjs";
+import { createPickStore, createScopedTokens, publicImageSystem, SCOPED_SITE_ORIGINS, scopedImageAllows, imageSiteAllows } from "../src/security.mjs";
+import { IMAGE_SIZES, createImageArt, imageRenderSize, isImageSize, isScopedArtJob } from "../src/imageArt.mjs";
 
 const MUSIC = "https://free-music-studio.buylife.xyz";
 const STUDIO = "https://ai-image-studio.buylife.xyz";
@@ -27,7 +27,7 @@ const until = async (fn, ms = 4000) => {
 const readOrNull = (f) => readFile(f).catch(() => null);
 
 /** 엔진 한 벌(자료 폴더 dir) — 기존 대기열·새 범위 대기열·연결 문. gate를 주면 실행이 그 약속을 기다린다 */
-async function engine(dir, { gate = null, origins = [NEW, NEW2], block = { legacy: false } } = {}) {
+async function engine(dir, { gate = null, origins = [NEW, NEW2], block = { legacy: false }, ctxExtra = {} } = {}) {
   const files = { paired: path.join(dir, "paired.json"), pairedScoped: path.join(dir, "paired-scoped.json"), queue: path.join(dir, "queue.json"), queueScoped: path.join(dir, "queue-scoped.json") };
   let tokens = new Set();
   try {
@@ -80,6 +80,7 @@ async function engine(dir, { gate = null, origins = [NEW, NEW2], block = { legac
     acestepPort: 1,
     acestepKey: "k",
     onPairCode: (c) => (code = c),
+    ...ctxExtra, // PR-C 시험: 실제 imageArt·가짜 폴더 창·PC 정보·선택 번호 보관소를 바꿔 끼운다
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const port = server.address().port;
@@ -754,5 +755,187 @@ test("검수 잔여 2: 값의 형태가 이상해 검증 도중 예외가 나도
   } finally {
     await e.close();
     await rm(okDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});
+
+// ── IMG-P1 PR-C(2026-11-24): 새 그림 사이트에서 PC 검사·그림 모델 지우기·모델 폴더 옮기기 ──
+const SYS = { platform: "win32", arch: "x64", os: "Windows_NT 10.0", cpu: "Test CPU", cores: 8, ramGb: 32, gpu: "RTX 5080", gpuVendor: "NVIDIA", vramGb: 16, driver: "1.0", freeGb: 500, storageDir: "C:\\Users\\someone\\secret", user: "someone" };
+const NOPATH = /[A-Za-z]:\\|\\\\|someone|ImageModels|fms-prc/;
+
+test("PR-C 권한: 새 출처만 세 기능이 열리고, 기존 이미지 자동화·음악 사이트 판정은 그대로", () => {
+  const added = [["GET", "/image-system"], ["DELETE", "/image-models/z-image-turbo:q4_k"], ["POST", "/image-models/pick-folder"], ["POST", "/image-models/folder"]];
+  for (const [m, p] of added) {
+    assert.equal(scopedImageAllows(m, p), true, `${m} ${p}`);
+    assert.equal(imageSiteAllows(m, p), false, `기존 IMAGE_SITE는 그대로 막힘: ${m} ${p}`);
+  }
+  for (const [m, p] of [["GET", "/system"], ["GET", "/library"], ["GET", "/storage"], ["DELETE", "/image-models/.."], ["DELETE", "/image-models/a/b"], ["DELETE", "/image-models/."]]) assert.equal(scopedImageAllows(m, p), false, `${m} ${p}`);
+  for (const [m, p] of [["GET", "/image-models"], ["GET", "/queue"], ["POST", "/queue"]]) assert.equal(scopedImageAllows(m, p), imageSiteAllows(m, p), "기존 허용은 새 출처에도 그대로");
+});
+
+test("PR-C PC 검사: 정해진 칸만(경로·사용자 이름·음악 정보 없음), 새 출처에서만 200", async () => {
+  const pub = publicImageSystem(SYS, { build: { id: "win-cuda12", label: "NVIDIA", path: "C:\\x" }, recommendedId: "z-image-turbo:q8_0", reason: "", dir: "C:\\Users\\someone\\ImageModels" });
+  assert.deepEqual(Object.keys(pub.system).sort(), ["arch", "cores", "cpu", "driver", "freeGb", "gpu", "gpuVendor", "os", "ramGb", "vramGb"]);
+  assert.deepEqual(Object.keys(pub.image).sort(), ["build", "reason", "recommendedId"]);
+  assert.deepEqual(Object.keys(pub.image.build).sort(), ["id", "label"]);
+  assert.ok(!NOPATH.test(JSON.stringify(pub)));
+  const dir = await tmp();
+  const e = await engine(dir, { ctxExtra: { imageSystemPublic: async () => publicImageSystem(SYS, { recommendedId: "x" }) } });
+  try {
+    const t = (await e.pair(NEW)).body.token;
+    const r = await e.call("GET", "/image-system", { origin: NEW, token: t });
+    assert.equal(r.status, 200);
+    assert.ok(!NOPATH.test(JSON.stringify(r.body)));
+    assert.equal((await e.call("GET", "/image-system", { origin: NEW })).status, 401, "연결 없으면 401");
+    assert.equal((await e.call("GET", "/system", { origin: NEW, token: t })).status, 403, "음악용 PC 검사는 계속 막힘");
+    const legacy = (await e.pair(MUSIC)).body.token;
+    assert.equal((await e.call("GET", "/image-system", { origin: STUDIO, token: legacy })).status, 403, "기존 이미지 자동화는 막힘");
+    assert.notEqual((await e.call("GET", "/image-system", { origin: MUSIC, token: legacy })).status, 200, "음악 사이트에는 열지 않음");
+  } finally {
+    await e.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+/** 실제 그림 모델 관리(임시 폴더) — 두 판이 텍스트 인코더 하나를 같이 쓴다 */
+async function realArt(base) {
+  let custom = "";
+  const art = createImageArt({ dataDir: () => path.join(base, "models"), getCustomDir: () => custom, getSystem: async () => SYS });
+  const root = art.paths().root;
+  const files = ["z-image-turbo/z_image_turbo-Q4_K.gguf", "z-image-turbo/ae.safetensors", "text-encoders/Qwen3-4B-Q4_K_M.gguf", "flux2-klein-4b/flux-2-klein-4b-Q4_0.gguf", "flux2-klein-4b/flux2-vae.safetensors"];
+  for (const f of files) {
+    await mkdir(path.dirname(path.join(root, "models", f)), { recursive: true });
+    await writeFile(path.join(root, "models", f), "x");
+  }
+  await writeFile(path.join(root, "install-state.json"), JSON.stringify({ variants: ["z-image-turbo:q4_k", "flux2-klein-4b:q4_0"], defaultId: "z-image-turbo:q4_k" }));
+  const moveImageModels = (target, mode) => art.moveTo(target, mode, { saveDir: async (d) => (custom = d), busy: () => false, forbid: [] });
+  return { art, root, moveImageModels };
+}
+const exists = (f) => readFile(f).then(() => true, () => false);
+
+test("PR-C 그림 모델 지우기: 같이 쓰는 파일은 남기고, 그림 작업 중이면 409", async () => {
+  const base = await mkdtemp(path.join(os.tmpdir(), "fms-prc-"));
+  const gate = Promise.withResolvers();
+  const { art, root } = await realArt(base);
+  const e = await engine(base, { gate, ctxExtra: { imageArt: { ...art, resultFile: (id) => path.join(base, "r", `${id}.png`) } } });
+  try {
+    const t = (await e.pair(NEW)).body.token;
+    const job = (await e.call("POST", "/queue", { origin: NEW, token: t, body: artBody() })).body.job;
+    assert.ok(await until(() => e.scopedQueue.get(job.id)?.status === "running"));
+    assert.equal((await e.call("DELETE", "/image-models/z-image-turbo:q4_k", { origin: NEW, token: t })).status, 409);
+    gate.resolve();
+    assert.ok(await until(() => e.scopedQueue.get(job.id)?.status === "done"));
+    // 「..」은 주소 해석에서 「/」로 정리돼 없는 주소(404)로 막힌다 — 지우기 처리에 닿지 않으면 된다
+    assert.ok([403, 404].includes((await e.call("DELETE", "/image-models/..", { origin: NEW, token: t })).status));
+    assert.equal((await e.call("DELETE", "/image-models/no-such", { origin: NEW, token: t })).status, 404);
+    assert.equal((await e.call("DELETE", "/image-models/z-image-turbo:q4_k", { origin: NEW, token: t })).status, 200);
+    const m = (f) => path.join(root, "models", f);
+    assert.equal(await exists(m("z-image-turbo/z_image_turbo-Q4_K.gguf")), false);
+    assert.equal(await exists(m("z-image-turbo/ae.safetensors")), false);
+    assert.equal(await exists(m("text-encoders/Qwen3-4B-Q4_K_M.gguf")), true, "다른 판이 같이 쓰는 파일은 남김");
+    assert.equal(await exists(m("flux2-klein-4b/flux-2-klein-4b-Q4_0.gguf")), true);
+    assert.deepEqual(JSON.parse(await readFile(path.join(root, "install-state.json"), "utf8")).variants, ["flux2-klein-4b:q4_0"]);
+    const legacy = (await e.pair(MUSIC)).body.token;
+    assert.equal((await e.call("DELETE", "/image-models/flux2-klein-4b:q4_0", { origin: STUDIO, token: legacy })).status, 403, "기존 이미지 자동화는 여전히 못 지움");
+  } finally {
+    gate.resolve();
+    await e.close();
+    await rm(base, { recursive: true, force: true });
+  }
+});
+
+test("PR-C 옮기는 중이면 지우기·폴더 고르기 409", async () => {
+  const dir = await tmp();
+  let moving = true;
+  const e = await engine(dir, { ctxExtra: { imageArt: { resultFile: () => "", state: async () => ({}), isMoving: () => moving, remove: async () => true }, pickFolder: async () => "C:\\x" } });
+  try {
+    const t = (await e.pair(NEW)).body.token;
+    assert.equal((await e.call("DELETE", "/image-models/z-image-turbo:q4_k", { origin: NEW, token: t })).status, 409);
+    assert.equal((await e.call("POST", "/image-models/pick-folder", { origin: NEW, token: t })).status, 409);
+    moving = false;
+    assert.equal((await e.call("POST", "/image-models/pick-folder", { origin: NEW, token: t })).status, 200);
+  } finally {
+    await e.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("PR-C 선택 번호: 이름만 보냄, 같은 출처·범위·토큰에서 한 번만, 만료·취소·다시 연결·동시 사용", async () => {
+  const base = await mkdtemp(path.join(os.tmpdir(), "fms-prc-"));
+  const { art, root, moveImageModels } = await realArt(base);
+  const target = path.join(base, "D-drive");
+  let nextPick = target;
+  let clock = 1_000;
+  const picks = createPickStore({ ttlMs: 300_000, now: () => clock });
+  const moved = [];
+  const e = await engine(base, {
+    ctxExtra: {
+      imageArt: { ...art, resultFile: () => "" },
+      pickFolder: async () => nextPick,
+      imageDirNow: () => root,
+      picks,
+      moveImageModels: async (d, mode) => {
+        moved.push([d, mode]);
+        return moveImageModels(d, mode);
+      },
+    },
+  });
+  try {
+    const t = (await e.pair(NEW)).body.token;
+    const pick = async (tok = t, origin = NEW) => (await e.call("POST", "/image-models/pick-folder", { origin, token: tok })).body;
+    const folder = (body, tok = t, origin = NEW) => e.call("POST", "/image-models/folder", { origin, token: tok, body });
+    nextPick = null;
+    assert.deepEqual(await pick(), { pickId: null }, "취소하면 번호 없음");
+    nextPick = target;
+    const p1 = await pick();
+    assert.match(p1.pickId, /^[0-9a-f]{32}$/);
+    assert.equal(p1.name, "D-drive");
+    assert.ok(!JSON.stringify(p1).includes(base), "전체 경로는 보내지 않는다");
+    assert.equal((await folder({ path: target, mode: "move" })).status, 400, "본문 경로만으로는 못 옮김");
+    assert.equal((await folder({ pickId: p1.pickId, mode: "copy" })).status, 400);
+    const other = (await e.pair(NEW)).body.token;
+    assert.equal((await folder({ pickId: p1.pickId, mode: "move" }, other)).status, 400, "다른 범위는 못 씀");
+    const legacy = (await e.pair(MUSIC)).body.token;
+    assert.equal((await folder({ pickId: p1.pickId, mode: "move" }, legacy, STUDIO)).status, 403);
+    const [a, b] = await Promise.all([folder({ pickId: p1.pickId, mode: "move" }), folder({ pickId: p1.pickId, mode: "move" })]);
+    assert.deepEqual([a.status, b.status].sort(), [200, 400], "동시에 두 번이면 하나만");
+    assert.ok(!JSON.stringify(a.body).includes(base) && !JSON.stringify(b.body).includes(base));
+    assert.deepEqual(moved, [[target, "move"]]);
+    for (let i = 0; i < 100 && art.isMoving(); i++) await sleep(20);
+    assert.equal(await exists(path.join(target, "ImageModels", "models", "text-encoders", "Qwen3-4B-Q4_K_M.gguf")), true, "임시 폴더로 옮겨짐");
+    assert.equal((await folder({ pickId: p1.pickId, mode: "move" })).status, 400, "다시 쓰면 거절");
+    const p2 = await pick();
+    clock += 300_001;
+    assert.equal((await folder({ pickId: p2.pickId, mode: "fresh" })).status, 400, "만료");
+    const p3 = await pick();
+    const p4 = await pick();
+    assert.equal((await folder({ pickId: p3.pickId, mode: "fresh" })).status, 400, "다시 고르면 앞 번호는 버려짐");
+    const renewed = (await e.pair(NEW, { prevToken: t })).body.token;
+    assert.equal((await folder({ pickId: p4.pickId, mode: "fresh" })).status, 401, "이전 토큰은 끊김");
+    assert.equal((await folder({ pickId: p4.pickId, mode: "fresh" }, renewed)).status, 400, "토큰이 바뀌면 그 번호는 못 씀");
+  } finally {
+    await e.close();
+    await rm(base, { recursive: true, force: true });
+  }
+});
+
+test("PR-C 폴더 옮기기: 그림 작업이 진행 중이면 409(번호는 쓰지 않음), 응답에 경로 없음", async () => {
+  const dir = await tmp();
+  const gate = Promise.withResolvers();
+  const e = await engine(dir, { gate, ctxExtra: { imageArt: { resultFile: () => "", state: async () => ({}), isMoving: () => false }, pickFolder: async () => path.join(dir, "T"), moveImageModels: async () => ({ ok: true, dir: "C:\\secret" }) } });
+  try {
+    const t = (await e.pair(NEW)).body.token;
+    const p = (await e.call("POST", "/image-models/pick-folder", { origin: NEW, token: t })).body;
+    const job = (await e.call("POST", "/queue", { origin: NEW, token: t, body: artBody() })).body.job;
+    assert.ok(await until(() => e.scopedQueue.get(job.id)?.status === "running"));
+    assert.equal((await e.call("POST", "/image-models/folder", { origin: NEW, token: t, body: { pickId: p.pickId, mode: "move" } })).status, 409);
+    gate.resolve();
+    assert.ok(await until(() => e.scopedQueue.get(job.id)?.status === "done"));
+    const r = await e.call("POST", "/image-models/folder", { origin: NEW, token: t, body: { pickId: p.pickId, mode: "move" } });
+    assert.equal(r.status, 200, "작업이 끝나면 같은 번호로 옮길 수 있다");
+    assert.deepEqual(r.body, { ok: true }, "엔진이 돌려준 경로는 사이트로 보내지 않는다");
+  } finally {
+    gate.resolve();
+    await e.close();
+    await rm(dir, { recursive: true, force: true });
   }
 });
