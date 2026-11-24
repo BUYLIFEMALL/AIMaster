@@ -4,6 +4,9 @@ import type { ReactNode } from "react";
 
 // 2026-10-17: 회원이 본인 Meta 앱(Threads API 액세스)에 넣어야 할 값을 메뉴 위치별로 한곳에 모아 보여준다(주소마다 복사 버튼).
 // 같은 카드가 threads·threads-affiliate-poster·threads-comment-reply에 있다(INSTA 포스팅 v1.14와 같은 형식).
+
+// buylife.xyz 자신과 그 하위 주소만 공용 앱 도메인으로 줄인다 — notbuylife.xyz 같은 독립 설치 주소는 그대로(2026-11-25)
+const isBuylifeHost = (host: string) => host === "buylife.xyz" || host.endsWith(".buylife.xyz");
 export function ThreadsMetaAddressSummary({
   uninstallUrl,
   deleteUrl,
@@ -30,8 +33,8 @@ export function ThreadsMetaAddressSummary({
       <ol className="space-y-4 text-xs text-neutral-900">
         <li className="space-y-1.5">
           <p className="font-semibold text-neutral-900">① 앱 설정 › 기본 설정 › 앱 도메인</p>
-          <CopyAddress value={newHost.endsWith("buylife.xyz") ? "buylife.xyz" : newHost} />
-          {oldHost !== newHost && !oldHost.endsWith("buylife.xyz") && <CopyAddress value={oldHost} />}
+          <CopyAddress value={isBuylifeHost(newHost) ? "buylife.xyz" : newHost} />
+          {oldHost !== newHost && !isBuylifeHost(oldHost) && <CopyAddress value={oldHost} />}
         </li>
         <li className="space-y-1.5">
           <p className="font-semibold text-neutral-900">② 이용 사례 › Threads API 액세스 › 맞춤 설정 › 설정 › 리디렉션 콜백 URL</p>
