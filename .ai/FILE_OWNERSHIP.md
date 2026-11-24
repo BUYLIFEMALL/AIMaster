@@ -832,3 +832,4 @@ IMG-WEB-ENGINE-RACE / CC-ECOM-01: Master msg_602e9e97281b(Mac msg_68555c8caac7 �
 IMG-WEB-ENGINE-RACE / CC-ECOM-01 해제: accf15c1f(세 파일). tsc 0·시험 164/164·린트 오류 0·로컬 빌드 통과. 미배포.
 IMG-WEB-V103-PENDING-DOC / CC-ECOM-01: Master msg_5f17ba0cc9a9. free-image-studio/docs/IMPROVEMENTS.md 「미배포 대기」 문구만(v1.02 운영·v1.03 후보 accf15c1f). docs/PENDING_DEPLOYS.md는 건드리지 않음. 2026-11-24 착수.
 IMG-WEB-V103-PENDING-DOC / CC-ECOM-01 해제: 문서 19614df66(IMPROVEMENTS.md 한 경로). 소스 후보 accf15c1f 그대로. PENDING_DEPLOYS 보존.
+IMG-WEB-V103-PENDING-DOC2 / CC-ECOM-01: Master msg_e94a4b5f7671. free-image-studio/docs/IMPROVEMENTS.md 세 표기만(수치·검수 출처·순서 확정 주체). 2026-11-24 착수.
