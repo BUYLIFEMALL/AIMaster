@@ -18,9 +18,35 @@ test('first line equal to the title is removed', () => {
   assert.equal(clean(`${title}\n\n첫 문단입니다.`, title), '첫 문단입니다.');
 });
 
-test('punctuation, spacing, bold and quotes do not matter', () => {
-  assert.equal(clean('**2026년 캠핑의자 고르는 법 — 이것만 보세요!**\n첫 문단입니다.', title), '첫 문단입니다.');
+test('outer bold, outer quotes, spacing and sentence-end marks do not matter', () => {
+  assert.equal(clean('**2026년 캠핑의자 고르는 법, 이것만 보세요!**\n첫 문단입니다.', title), '첫 문단입니다.');
   assert.equal(clean('「2026년 캠핑 의자 고르는 법, 이것만 보세요」\n첫 문단입니다.', title), '첫 문단입니다.');
+  assert.equal(clean('"2026년 캠핑 의자 고르는 법, 이것만 보세요."\n첫 문단입니다.', title), '첫 문단입니다.');
+});
+
+// 2026-11-24 Master msg_ef3d3eb90576 · Mac msg_760ff5051673 반례: 의미가 다른 첫 줄은 지우지 않는다.
+test('inner symbols, decimals and emoji are compared as they are', () => {
+  assert.equal(clean('C# 입문 가이드\n본문', 'C++ 입문 가이드'), 'C# 입문 가이드\n본문');
+  assert.equal(clean('버전 12 정리\n본문', '버전 1.2 정리'), '버전 12 정리\n본문');
+  assert.equal(clean('부산🚉 여행\n본문', '부산🏖️ 여행'), '부산🚉 여행\n본문');
+  assert.equal(clean('2026년 캠핑 의자 고르는 법 — 이것만 보세요\n본문', title), '2026년 캠핑 의자 고르는 법 — 이것만 보세요\n본문', 'different inner punctuation is kept');
+  assert.equal(clean('C++ 입문 가이드\n본문', 'C++ 입문 가이드'), '본문', 'exact symbols still match');
+});
+
+test('very short titles are never used for removal', () => {
+  assert.equal(clean('예.\n본문', '예'), '예.\n본문');
+  assert.equal(clean('끝\n끝!\n첫 문단', '끝'), '끝\n끝!\n첫 문단');
+});
+
+test('two title-like lines in a row are both kept, even when cleaned twice', () => {
+  const body = `${title}\n${title}!\n첫 문단`;
+  assert.equal(clean(body, title), body);
+  assert.equal(clean(clean(body, title), title), body);
+});
+
+test('a body that is only the title is not emptied', () => {
+  assert.equal(clean(title, title), title);
+  assert.equal(clean(`**${title}**\n\n`, title), `**${title}**`);
 });
 
 test('a markdown heading and then the title are both handled once', () => {
