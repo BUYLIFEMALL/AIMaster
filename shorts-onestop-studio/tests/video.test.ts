@@ -15,7 +15,7 @@ test("장면 비용·단가 표시", () => {
   assert.equal(sceneCost(lite, false), 0.18);
   assert.equal(priceLabel(lite), "초당 $0.036 · 5초 약 $0.18");
   assert.equal(priceLabel(findVideoModel(DEFAULT_VIDEO_MODEL)!), "초당 $0.10 · 5초 약 $0.50");
-  assert.equal(priceLabel(findVideoModel("fal-ai/kling-video/o3/standard/image-to-video")!), "초당 $0.14 · 5초 약 $0.70");
+  assert.equal(priceLabel(findVideoModel("fal-ai/kling-video/o3/standard/image-to-video")!), "초당 $0.084 · 5초 약 $0.42");
   // 끝 화면 단가가 따로 있는 모델(옛 Kling v2.1 값) — 2026-10-24 업체 종료로 목록에서 빠져 시험용 객체로 규칙만 확인
   const kling = { ...lite, perSec: 0.05, perSecEnd: 0.09, endFrame: true };
   assert.equal(findVideoModel("kwaivgi/kling-v2.1"), undefined);
