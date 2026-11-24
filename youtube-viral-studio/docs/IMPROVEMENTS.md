@@ -1,6 +1,6 @@
 # 개선사항 원장 — YOUTUBE VIRAL FINDER (youtube-viral-studio)
 
-> **⏳ 미배포 대기 (2026-11-23, 영상 담당 `claude-win-video`, MOV-VIRAL-REF-COPY-SYNC, Master msg_08219aa83bee)**: `src/lib/reference.ts`를 원스톱 기준(`389604fe9`, blob 663bfb32)과 맞춤 — 레퍼런스 대사·보낸 곳 이름을 자를 때 이모지 반쪽(짝 없는 서로게이트)이 남으면 `encodeURIComponent`가 URIError로 멈추던 결함(넘기기 버튼을 그리는 중 멈추면 화면 전체가 멈출 수 있음, 코드 판단). 수정 전 새 시험 `tests/referenceHandoff.test.mjs` 3개 실패 → 수정 뒤 통과, npm test 91/91, tsc 0. 옛 주소·정상 이모지·길이 경계 회귀 포함. 다음 배포 때 함께 나감(빌드·배포 0). 실화면 미검수.
+> **✅ v1.31(2026-11-24)에 실려 나감 — 원래: 미배포 대기 (2026-11-23, 영상 담당 `claude-win-video`, MOV-VIRAL-REF-COPY-SYNC, Master msg_08219aa83bee)**: `src/lib/reference.ts`를 원스톱 기준(`389604fe9`, blob 663bfb32)과 맞춤 — 레퍼런스 대사·보낸 곳 이름을 자를 때 이모지 반쪽(짝 없는 서로게이트)이 남으면 `encodeURIComponent`가 URIError로 멈추던 결함(넘기기 버튼을 그리는 중 멈추면 화면 전체가 멈출 수 있음, 코드 판단). 수정 전 새 시험 `tests/referenceHandoff.test.mjs` 3개 실패 → 수정 뒤 통과, npm test 91/91, tsc 0. 옛 주소·정상 이모지·길이 경계 회귀 포함. 다음 배포 때 함께 나감(빌드·배포 0). 실화면 미검수.
 
 | # | 발견일 | 구분 | 내용 | 근거 | 우선순위 | 상태 |
 |---|---|---|---|---|---|---|
@@ -79,11 +79,11 @@
 - 함께 해결: 쇼츠 길이 기준 60·90·180초 혼재 → 통일 여부 결정. 위 #8(검색 결과 임시 저장)·#9(정렬 토글)와 겹침.
 - 인수인계: [`HANDOFF_20261116_BOKS_FINDER_PORT.md`](HANDOFF_20261116_BOKS_FINDER_PORT.md) · 분석: [`ANALYSIS_20261116_BOKS_YOUTUBE_FINDER.md`](ANALYSIS_20261116_BOKS_YOUTUBE_FINDER.md)
 
-### 2026-11-20 미배포 대기 — 2단계 2-1 첫 단위: 관련성·언어·종교 거르기 기준 모듈 분리 (영상 담당 `claude-win-video`, MOV-VIDEO-VIRAL-PHASE2-SCOPE A2)
+### 2026-11-20 미배포 대기 → ✅ v1.31(2026-11-24) 배포 — 2단계 2-1 첫 단위: 관련성·언어·종교 거르기 기준 모듈 분리 (영상 담당 `claude-win-video`, MOV-VIDEO-VIRAL-PHASE2-SCOPE A2)
 - `src/lib/youtube/boks/core.ts`의 `relevanceIssue`·`languageMismatch`·`isReligious`·`isReligiousQuery`와 보조 함수를 **그대로** 새 파일 `src/lib/youtube/relevanceFilter.ts`로 옮기고, core.ts는 같은 이름으로 다시 내보냄 → 동작·YouTube 호출 수 변화 0. 입력 타입 `RelevanceInput`만 `RawFinderVideo`에서 뽑던 것을 같은 필드의 독립 정의로.
 - 시험: `tests/relevanceFilter.test.mjs` 새 5개 + 기존 `boks.test.mjs` 11개(시험에서만 확장자 없는 경로를 `.ts`로 찾게 `registerHooks` — creatorFinder 시험과 같은 방식) 통과, `tsc --noEmit` 통과. 전체 71 중 67 통과·실패 4는 기존 `favorites.test.mjs`(11-16 기록, 정책 담당 몫).
 - 배포: 동작 변화가 없어 다음 YVS 배포 때 함께(버전은 그때 +0.01). 공용 등록·SVS 연결은 별도 배정.
-- **미배포 대기(2026-11-20, MOV-SVS-YVS-LOCAL-DEPS)**: Next.js 보안 업그레이드 `next`·`eslint-config-next` `16.4.2` → `16.4.6`(고정값 유지, `package.json`·`package-lock.json`만, 커밋 `77987f7f2`). 내 PC `npm run build` exit 0(`SecurityFatalError` 정지 해소)·`tsc` 0·단위 시험 67/71 — 실패 4건은 기존 `tests/favorites.test.mjs`(업그레이드 전과 동일, 정책 담당 `0a91cba19` 원인, 이번 변경과 무관)라 별도 처리. 맥미니 정적 검수 PASS. 운영 배포·Vercel 빌드 미실행 — 다음 YVS 배포 때 함께.
+- ✅ **v1.31(2026-11-24)에 실려 나감** — 원래: **미배포 대기(2026-11-20, MOV-SVS-YVS-LOCAL-DEPS)**: Next.js 보안 업그레이드 `next`·`eslint-config-next` `16.4.2` → `16.4.6`(고정값 유지, `package.json`·`package-lock.json`만, 커밋 `77987f7f2`). 내 PC `npm run build` exit 0(`SecurityFatalError` 정지 해소)·`tsc` 0·단위 시험 67/71 — 실패 4건은 기존 `tests/favorites.test.mjs`(업그레이드 전과 동일, 정책 담당 `0a91cba19` 원인, 이번 변경과 무관)라 별도 처리. 맥미니 정적 검수 PASS. 운영 배포·Vercel 빌드 미실행 — 다음 YVS 배포 때 함께.
 
 ### 2026-11-16 처리 결과 (영상 담당 `video`, 세션 `claude-win-video`) — **미배포 대기(v1.30 예정)**
 - 주인님 결정(채팅 선택): 1단계만 · 평소 대비 중앙값을 기본 배수로 · 쇼츠 180초 통일 · 종교 기본 제외 · DB 표 2개 승인 · AI 기획안은 별도 버튼. 플랜: [`PLAN_20261116_BOKS_FINDER_PORT.md`](PLAN_20261116_BOKS_FINDER_PORT.md)
@@ -105,6 +105,6 @@
 - **미검수**: ego에 로그인된 계정이 관리자 계정이라 시험 계정 규칙대로 실제 YouTube 검색·차트 실행은 하지 않음 → 시험 계정(`buylifemall@naver.com`)으로 다시 로그인되면 인기 차트(검색 횟수 0, 약 80유닛) → 키워드 검색 순서로 확인. AI 기획안 실호출 1회는 그 뒤 승인 받아서.
 - DB SQL 적용 대기 그대로(요청함 DB 항목).
 
-- **미배포 대기(2026-11-20, 영상 담당 `claude-win-video`, MOV-VIDEO-NOTICE-307)**: 0번 규칙 고지 파일 `/robots.txt`·`/ai.txt`가 미들웨어 로그인 검사에 걸려 `/login`으로 307 되던 문제 — `src/lib/noticeFiles.ts`(정확히 두 경로만) + `src/proxy.ts` 맨 앞에서 통과(기준 방식 `f8b31fde9`, ECOM 확인 msg_56591af3321f). 비슷한 이름·하위 경로·대소문자는 통과하지 않음, 로그인·API·공개 경로 경계는 그대로. 시험 `node --test tests/noticeFiles.test.mjs` 4/4. 운영 확인(두 주소가 200·검색 로봇 허용)은 다음 배포 뒤.
+- ✅ **v1.31(2026-11-24)에 실려 나감** — 원래: **미배포 대기(2026-11-20, 영상 담당 `claude-win-video`, MOV-VIDEO-NOTICE-307)**: 0번 규칙 고지 파일 `/robots.txt`·`/ai.txt`가 미들웨어 로그인 검사에 걸려 `/login`으로 307 되던 문제 — `src/lib/noticeFiles.ts`(정확히 두 경로만) + `src/proxy.ts` 맨 앞에서 통과(기준 방식 `f8b31fde9`, ECOM 확인 msg_56591af3321f). 비슷한 이름·하위 경로·대소문자는 통과하지 않음, 로그인·API·공개 경로 경계는 그대로. 시험 `node --test tests/noticeFiles.test.mjs` 4/4. 운영 확인(두 주소가 200·검색 로봇 허용)은 다음 배포 뒤.
 
-- **미배포 대기(2026-11-22, 영상 담당 `claude-win-video`, MOV-YVS-NPM-TEST-SCRIPT, Master msg_a55ca54eadeb)**: `package.json`에 `test` 스크립트가 없어 `tests/*.test.mjs` 10개는 문서의 수동 `node --test`로만 실행됐음 → `"test": "node --test"`(인자 없는 기본 탐색, Node 20.9부터) 추가. 정적 목록상 탐색 대상은 `tests/` 시험 파일 10개뿐(`local.mjs`·`runtime.mjs`·`fixtures.mjs` 미포함). 시험 실행은 배정 범위 밖이라 미실행. 운영 동작 변화 없음 — 다음 YVS 배포에 함께.
+- ✅ **v1.31(2026-11-24)에 실려 나감** — 원래: **미배포 대기(2026-11-22, 영상 담당 `claude-win-video`, MOV-YVS-NPM-TEST-SCRIPT, Master msg_a55ca54eadeb)**: `package.json`에 `test` 스크립트가 없어 `tests/*.test.mjs` 10개는 문서의 수동 `node --test`로만 실행됐음 → `"test": "node --test"`(인자 없는 기본 탐색, Node 20.9부터) 추가. 정적 목록상 탐색 대상은 `tests/` 시험 파일 10개뿐(`local.mjs`·`runtime.mjs`·`fixtures.mjs` 미포함). 시험 실행은 배정 범위 밖이라 미실행. 운영 동작 변화 없음 — 다음 YVS 배포에 함께.
