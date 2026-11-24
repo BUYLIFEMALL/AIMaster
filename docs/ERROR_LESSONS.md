@@ -1,6 +1,12 @@
 # 작업 중요 지침 — 에러 해결 기록 · 점검 체크리스트
 
 
+## 2026-11-24 「커밋본만 배포」(`deploy.mjs --from-head`)가 git 제외 설치 파일을 빠뜨려 운영 다운로드 404 (`free-music-studio` v1.68, [역할: music])
+- **증상**: v1.68(고지 수정) 배포 뒤 `/downloads/AI-Free-Music-Engine-Setup-0.8.5.exe` 404. `engine-latest.json`은 200이라 회원 다운로드·설치된 엔진 업데이트 확인이 그 파일을 가리켜 실패. 약 3시간 뒤 Master 배정(0.8.6 준비 조사) 중 발견.
+- **원인**: 설치 파일은 `.gitignore`(`public/downloads/*.exe`)로 git 밖이고, 예전 릴리스는 작업 폴더에서 배포해 함께 올라갔다. `--from-head`는 `git archive HEAD`라 git 밖 파일을 경고 없이 뺀다. 배포 뒤 `engine-latest.json`만 200을 보고 exe는 확인하지 않았다.
+- **해결**: 커밋본을 임시 폴더로 꺼내고 exe만 복사해 재배포(주인님 승인 빌드 1회, `free-music-studio-ormw3l20z`) → exe 200·크기 111,967,729·sha256 `eac2cc56…` = engine-latest.json. 같은 날 `--from-head`로 배포한 다른 6개는 git 제외 public 파일 0개(영향 없음).
+- **다음부터 확인**: `--from-head` 전에 `git ls-files --others --ignored --exclude-standard -- <폴더>/public`이 비었는지 본다. 있으면 그 파일을 임시 폴더에 복사하거나 작업 폴더 배포. 설치판·다운로드가 있는 프로그램은 배포 뒤 **버전 파일이 가리키는 실제 파일**까지 200·해시를 확인. 공용 스크립트 담당께: `deploy.mjs --from-head`가 git 제외 public 파일이 있으면 멈추거나 복사하도록 보강 제안.
+
 ## 2026-11-23 사본 불일치를 보고 「--sync」를 첫 단계로 잘못 안내 (공용 `reference-copy-guard`, [역할: music])
 - 증상: 음악 담당이 `check-shared-modules`의 DIFF 4건을 영상 담당께 넘기며 차이를 보지 않고 `--sync`를 적음 → 영상 담당이 막음(실행 0, `fc1a205be`로 정정).
 - 원인: 점검기의 안내 문구를 그대로 옮김. `--sync`는 사본을 통째로 덮고, `--module`이 없으면 어긋난 모든 모듈을 덮는다.

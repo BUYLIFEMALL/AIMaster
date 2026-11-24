@@ -1,3 +1,7 @@
+## 2026-11-24 ⚠→✅ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music — 무료음악 엔진 설치 파일 404 복구 + 엔진 0.8.6 설치판 준비 조사
+- 사고: 오늘 v1.68을 `deploy.mjs --from-head`로 배포해 git 제외 설치 파일(0.8.5 exe)이 빠짐 → 운영 다운로드 404. 커밋본+exe 임시 폴더로 재배포(`free-music-studio-ormw3l20z`, 주인님 승인 빌드 1회) → exe 200·sha256 일치. 교훈 `docs/ERROR_LESSONS.md` 2026-11-24.
+- Master 배정 msg_8a90639b684a(읽기 전용): PR-B 미커밋(엔진 4파일·engine/NOTICE·desktop/package.json 0.8.6), 엔진 시험 149/149. **설치판에 engine/NOTICE가 안 들어감**(extraResources 누락), icon.png는 `npm run dist`가 매번 다시 만드는 부산물(PR-B 커밋에서 제외), desktop lockfile 0.7.5(빌드 영향 없음). 순서·명령은 Master 보고 msg_04c69077f647.
+
 ## 2026-11-24 ✅ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music (CC-MUSIC-01) — gpt-4o-mini 종료 대비 gpt-6-luna 교체 + music v1.65 배포
 - 한 일: 음악 4개 프로그램의 2027-01-14 종료 예정 OpenAI 모델 정리(`6cbab7a4f`). music 고정값 → `gpt-6-luna`, GPT-6은 `temperature`·`max_tokens`를 거절(400)하므로 `music/lib/ai/openaiParams.ts`로 매개변수 맞춤. 스튜디오·마스터링·플레이리스트 옛 선택지 제거 + 저장값 변환표.
 - 확인: 시험 music 447·AI 음악 스튜디오 54·마스터링 22·플레이리스트 92, tsc 4개 0, eslint 0, music 로컬 build. 실제 호출 3회(시험 계정 본인 키): 스타일 4.4초·가사 9.7초·AI 음악 스튜디오 요청 형태 4.7초, 모두 형식 정상.
