@@ -81,6 +81,7 @@ function fakeFetch(file, mode = {}) {
     let status = 206;
     if (mode.status200At === n) { status = 200; payload = file; headers.delete("content-range"); }
     if (mode.overflowAt === n) payload = cat(payload, zeros(3 * CHUNK));
+    if (mode.plusOneAt === n) payload = cat(payload, zeros(1));
     const { body, st } = streamOf(payload, { hang: mode.bodyHangAt === n, cancelHangs: !!mode.cancelHangs });
     streams.push(st);
     const res = { status, headers: h, body, redirected: mode.redirectAt === n, url: mode.redirectAt === n ? "https://evil.example/x" : url };
@@ -334,4 +335,110 @@ test("ETag: RFC 강한 검증값 형식만 같은 버전 근거 — 정상 형�
     assert.equal(out.issue, "version_unverified", bad);
     assert.equal(f.calls.length, 1, bad);
   }
+});
+
+// ---------- 예상 길이 +1 즉시 취소(CX-QA-01 msg_bfa189298942·msg_90e4a707beba, Master msg_96c2695272b4) ----------
+/** 조각 길이(chunks)와 끝 동작(tail: eof|hang)을 정한 206 응답 하나. reads = read() 호출 수 */
+function chunkFetch(chunks, tail) {
+  const st = { reads: 0, cancelled: false };
+  const fn = async (url, init) => {
+    const m = /^bytes=(\d+)-(\d+)$/.exec(init.headers.Range);
+    const [s, e] = [Number(m[1]), Number(m[2])];
+    let i = 0;
+    const reader = {
+      async read() {
+        st.reads++;
+        if (st.cancelled) return { done: true };
+        if (i < chunks.length) return { done: false, value: new Uint8Array(chunks[i++]) };
+        if (tail === "hang") return new Promise(() => {});
+        return { done: true };
+      },
+      async cancel() { st.cancelled = true; },
+      releaseLock() {},
+    };
+    const headers = new Map([["content-range", `bytes ${s}-${e}/100000`], ["etag", '"v1"']]);
+    return { status: 206, headers: { get: (k) => headers.get(k.toLowerCase()) ?? null }, body: { getReader: () => reader, cancel: reader.cancel }, redirected: false, url };
+  };
+  return { fn, st };
+}
+const readOnce = async (f, timeoutMs = 50) => {
+  const made = await A.makeReelRangeReader({ userId: USER, path: PATH, signUrl: async () => SIGNED, storageOrigin: ORIGIN, fetch: f.fn, timeoutMs });
+  assert.equal(made.ok, true);
+  const t0 = Date.now();
+  let res = null;
+  let err = null;
+  try { res = await made.read(0, 639); } catch (e) { err = e; }
+  return { res, err, issue: made.issue(), ms: Date.now() - t0 };
+};
+
+test("+1: 640+1 두 조각이면 두 번째 조각에서 즉시 취소·overflow, 추가 read 0 — 뒤가 EOF든 미응답이든 같은 결과", async () => {
+  for (const tail of ["eof", "hang"]) {
+    const f = chunkFetch([640, 1], tail);
+    const r = await readOnce(f);
+    assert.equal(r.err, null, `${tail}: ${r.err}`);
+    assert.equal(r.issue, "overflow", tail);
+    assert.equal(r.res.body.length, 641, tail);
+    assert.equal(f.st.reads, 2, `${tail}: 세 번째 read 없음`);
+    assert.equal(f.st.cancelled, true, tail);
+    assert.ok(r.ms < 40, `${tail}: 마감 전에 반환(${r.ms}ms)`);
+  }
+});
+
+test("+1: 641 한 조각이면 즉시 취소·overflow, read 1번", async () => {
+  for (const tail of ["eof", "hang"]) {
+    const f = chunkFetch([641], tail);
+    const r = await readOnce(f);
+    assert.deepEqual([r.issue, r.res.body.length, f.st.reads, f.st.cancelled], ["overflow", 641, 1, true], tail);
+  }
+});
+
+test("+1: 정확히 예상 길이(640)는 EOF를 확인한 뒤 정상 — overflow·취소 없음", async () => {
+  for (const chunks of [[640], [320, 320], [639, 1]]) {
+    const f = chunkFetch(chunks, "eof");
+    const r = await readOnce(f);
+    assert.equal(r.err, null);
+    assert.equal(r.issue, null, JSON.stringify(chunks));
+    assert.equal(r.res.body.length, 640);
+    assert.equal(f.st.cancelled, false);
+    assert.equal(f.st.reads, chunks.length + 1, "마지막 read가 EOF 확인");
+  }
+});
+
+test("+1: 정확히 예상 길이인데 EOF 없이 멈추면 마감 timeout(정상으로 보지 않음)", async () => {
+  const f = chunkFetch([640], "hang");
+  const r = await readOnce(f, 30);
+  assert.equal(r.issue, "timeout");
+  assert.ok(r.err);
+});
+
+test("+1: checkStoredReel 경로에서도 640+1 → unknown(range length_mismatch)·issue overflow", async () => {
+  // 실제 MP4 앞 640바이트 + 1바이트를 보내는 가짜(요청 범위를 640바이트로 맞추기 위해 파일 전체를 640으로)
+  const file = mp4().slice(0, 640);
+  const st = { cancelled: false, reads: 0 };
+  const fn = async (url, init) => {
+    const m = /^bytes=(\d+)-(\d+)$/.exec(init.headers.Range);
+    const s = Number(m[1]);
+    const e = Math.min(Number(m[2]), file.length - 1);
+    const parts = [file.slice(s, e + 1), new Uint8Array(1)];
+    let i = 0;
+    const reader = { async read() { st.reads++; return i < parts.length ? { done: false, value: parts[i++] } : new Promise(() => {}); }, async cancel() { st.cancelled = true; }, releaseLock() {} };
+    const headers = new Map([["content-range", `bytes ${s}-${e}/${file.length}`], ["etag", '"v1"']]);
+    return { status: 206, headers: { get: (k) => headers.get(k.toLowerCase()) ?? null }, body: { getReader: () => reader, cancel: reader.cancel }, redirected: false, url };
+  };
+  const out = await A.checkStoredReel(deps({ fn }, { fetch: fn, timeoutMs: 50 }));
+  assert.equal(out.issue, "overflow");
+  assert.deepEqual([out.result.kind, out.result.detail], ["unknown", "length_mismatch"]);
+  assert.equal(st.reads, 2);
+  assert.equal(st.cancelled, true);
+});
+
+test("+1: 두 번째 요청(정상 6MiB 본문)에 정확히 1바이트가 더 붙으면 즉시 취소·overflow, PASS 아님(CX-QA-01 msg_5b8027869ec2)", async () => {
+  const f = fakeFetch(mp4(7 * MiB));
+  const ok = await A.checkStoredReel(deps(f));
+  assert.equal(ok.result.kind, "pass", "덧붙임 없으면 정상");
+  const g = fakeFetch(mp4(7 * MiB), { plusOneAt: 2 });
+  const out = await A.checkStoredReel(deps(g));
+  assert.equal(out.issue, "overflow");
+  assert.deepEqual([out.result.kind, out.result.detail], ["unknown", "length_mismatch"]);
+  assert.equal(g.streams[1].cancelled, true);
 });

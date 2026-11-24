@@ -121,10 +121,10 @@ async function readCapped(res: ResLike, limit: number, deadline: Deadline): Prom
     const { done, value } = step.v;
     if (done) break;
     if (!value) continue;
+    // 예상 길이(limit−1)를 1바이트라도 넘는 순간 초과 확정 — 정확히 +1이어도 더 읽지 않고 즉시 취소(2026-11-24 CX-QA-01 반례)
     const room = limit - n;
-    if (value.length > room) {
-      out.set(value.subarray(0, room), n);
-      n += room;
+    if (value.length >= room) {
+      out.set(value.subarray(0, room), n); // 예상 길이 + 1바이트까지 채움
       cancelReaderSoon(reader);
       return { bytes: out, overflow: true };
     }
