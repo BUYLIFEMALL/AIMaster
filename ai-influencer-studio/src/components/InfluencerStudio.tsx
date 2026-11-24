@@ -13,6 +13,7 @@ import { applyItem, type LibraryItem } from "@/lib/library/model";
 import { CAPTION_SAVE_FAILED, CAPTION_SET_SIZE, keepCaptions, mergeHistoryList } from "@/lib/gallery";
 import type { InfluencerConfig, GenerationResult, HistoryItem } from "@/types/influencer";
 import { assetSaveNotice } from "@/lib/assets/saveNotice";
+import { historyRequestBody, textOnlyConfig } from "@/lib/requestBody";
 import { CAPTION_REQUEST_FAILED, readCaptionResponse } from "@/lib/captionNotice";
 import { PROVIDER_NAME, imageProviderOf, imageSizesOf, loadImageTier, saveImageTier, type ImageProvider } from "@/lib/imageModels";
 import { loadHistoryImage, originalForHistory } from "@/lib/historyImage";
@@ -61,18 +62,22 @@ type ServerHistory = { id: string; createdAt: string; imageUrl: string; thumbUrl
 const fromServer = (h: ServerHistory): HistoryItem => ({ id: h.id, timestamp: formatHistoryTime(h.createdAt), imageUrl: h.imageUrl, thumbUrl: h.thumbUrl, captions: h.captions ?? [], config: h.config, summary: h.summary });
 
 /** alive(선택): 축소본을 만드는 동안 화면 인스턴스가 끝났으면(계정 전환·이탈) 보내지 않는다 — 새 계정 이름으로 저장되지 않게 */
-async function postHistory(imageSrc: string, captions: string[], config: InfluencerConfig, summary: string, alive?: () => boolean): Promise<HistoryItem | null> {
+async function postHistory(imageSrc: string, captions: string[], config: InfluencerConfig, summary: string, alive?: () => boolean, onTooLarge?: () => void): Promise<HistoryItem | null> {
   const image = originalForHistory(imageSrc) ?? (await toHistoryJpeg(imageSrc));
   if (alive && !alive()) return null;
-  return postHistoryJpeg(image, captions, config, summary);
+  return postHistoryJpeg(image, captions, config, summary, onTooLarge);
 }
 
+/** 기록 본문이 상한을 넘어 보내지 않았을 때 한 번 보이는 안내(W01y) */
+const HISTORY_TOO_LARGE_NOTICE = "사진이 너무 커서 작업 갤러리에 저장하지 못했습니다. 이 사진을 내려받아 두세요.";
+
 /** 원본 또는 대체 사본(data URL)을 히스토리로 보낸다 — postHistory의 뒷부분 그대로 */
-async function postHistoryJpeg(image: string, captions: string[], config: InfluencerConfig, summary: string): Promise<HistoryItem | null> {
+/** onTooLarge(선택): 본문이 상한을 넘어 보내지 않았을 때(W01y) — 화면 결과·내 PC 임시 기록은 그대로 둔다 */
+async function postHistoryJpeg(image: string, captions: string[], config: InfluencerConfig, summary: string, onTooLarge?: () => void): Promise<HistoryItem | null> {
   // 사진 데이터(얼굴·장소·상품 사진, 직전 결과)는 보내지 않는다 — 글자 설정만 저장(서버도 한 번 더 뺀다)
-  const { personImage: _p, placeImage: _l, productImages: _i, lastResultImage: _r, ...textConfig } = config ?? ({} as InfluencerConfig);
-  void _p; void _l; void _i; void _r;
-  const res = await fetch("/api/history", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image, captions, config: textConfig, summary }) });
+  const body = historyRequestBody({ image, captions, config, summary });
+  if (body === null) { onTooLarge?.(); return null; }
+  const res = await fetch("/api/history", { method: "POST", headers: { "Content-Type": "application/json" }, body });
   if (!res.ok) return null;
   const d = await res.json();
   return d.item ? fromServer(d.item) : null;
@@ -317,7 +322,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
 
     // 화면에는 바로 보이고, 계정 저장이 끝나면 서버 값(id·보기 주소)으로 바꾼다
     setHistoryItems((cur) => [newItem, ...cur.slice(0, 29)]);
-    void postHistory(imageUrl, captions, usedConfig, newItem.summary, alive)
+    void postHistory(imageUrl, captions, usedConfig, newItem.summary, alive, () => { if (alive()) setResult((prev) => (prev.imageUrl === imageUrl ? { ...prev, historyNotice: HISTORY_TOO_LARGE_NOTICE } : prev)); })
       .then((saved) => {
         if (saved && alive()) setHistoryItems((cur) => cur.filter((h) => h.id !== saved.id).map((h) => (h.id === newItem.id ? saved : h)));
         if (saved && alive()) setResult((prev) => (prev.imageUrl === imageUrl ? { ...prev, historyId: saved.id } : prev));
@@ -529,7 +534,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
         const capRes = await fetch("/api/generate-caption", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ config: configToSubmit, refinementRequest: refinementFeedback }),
+          body: JSON.stringify({ config: textOnlyConfig(configToSubmit), refinementRequest: refinementFeedback }),
         });
         ({ captions: generatedCaptions, notice: captionNotice } = readCaptionResponse(await capRes.json()));
       } catch (capErr) {
@@ -586,7 +591,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
       // 캡션: 기존과 같은 호출. 캡션은 사진을 쓰지 않으므로 글자 설정만 보낸다
       captions: async (textConfig) => {
         try {
-          const capRes = await fetch("/api/generate-caption", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ config: textConfig }) });
+          const capRes = await fetch("/api/generate-caption", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ config: textOnlyConfig(textConfig) }) });
           const { captions, notice } = readCaptionResponse(await capRes.json());
           flowCaptionNotice = notice;
           return captions;
@@ -644,7 +649,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
     };
     if (!alive()) return;
     setHistoryItems((cur) => [newItem, ...cur.slice(0, 29)]);
-    void postHistoryJpeg(jpeg, captions, usedConfig, newItem.summary)
+    void postHistoryJpeg(jpeg, captions, usedConfig, newItem.summary, () => { if (alive() && sessionRef.current === session) setResult((prev) => ({ ...prev, historyNotice: HISTORY_TOO_LARGE_NOTICE })); })
       .then((saved) => { if (saved && alive() && sessionRef.current === session) setHistoryItems((cur) => cur.map((h) => (h.id === newItem.id ? saved : h))); })
       .catch((e) => console.warn("히스토리 저장 실패:", e));
   };
@@ -680,7 +685,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
       const res = await fetch("/api/generate-caption", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ config, refinementRequest: captionFeedback }),
+        body: JSON.stringify({ config: textOnlyConfig(config), refinementRequest: captionFeedback }),
       });
       const { captions, notice } = readCaptionResponse(await res.json());
       if (!alive()) return;

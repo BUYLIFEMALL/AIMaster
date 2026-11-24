@@ -837,7 +837,7 @@ test("화면 소스 형태(실행이 아니라 글자 확인): 기존 경로 호
   assert.match(studio, /return \(\) => \{ scope\.end\(\); \};/);
   assert.match(studio, /void bootstrapHistory<HistoryItem, HistoryItem>\(scope, \{/);
   assert.match(studio, /const stillMine = \(\) => alive\(\) && \(!assetFlow \|\|/, "기존 흐름에서도 끝난 인스턴스는 캡션·히스토리를 보내지 않는다");
-  assert.match(studio, /void postHistory\(imageUrl, captions, usedConfig, newItem\.summary, alive\)/);
+  assert.match(studio, /void postHistory\(imageUrl, captions, usedConfig, newItem\.summary, alive[,)]/);   // W01y(2026-11-24): 상한 초과 안내 인자가 뒤에 붙음
   assert.match(studio, /const image = originalForHistory\(imageSrc\) \?\? \(await toHistoryJpeg\(imageSrc\)\);\s*if \(alive && !alive\(\)\) return null;/, "원본·사본을 정한 뒤, 보내기 전에 범위를 확인한다");
   assert.match(studio, /setConfig=\{assetFlow \? setConfigGuarded : setConfig\}/);
   assert.match(studio, /onReloadAsset=\{assetFlow \? handleReloadAsset : undefined\}/);
