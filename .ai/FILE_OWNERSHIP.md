@@ -817,3 +817,4 @@ MOV-SVS-RETENTION-30D CC-MOVIE-01: Master msg_c20bf798b908 무비용 백로그. 
 
 
 IMG-20261124-ENGINE-PRC / CC-ECOM-01: Master msg_c4553c206e9e 공유 작성 순번. free-music-studio/engine/src/{security,gateway,main}.mjs, engine/tests/scopedImage.test.mjs 네 파일만 — 범위 출처 전용 scopedImageAllows, GET /image-system(허용 칸만), DELETE /image-models/<id>·pick-folder/folder(출처·페어링 묶은 일회용 pickId, 작업·이동 중 409), features image-manage. 기존 음악 경로·엔진 버전·설치판·빌드·배포·실파일 조작·push 없음. 2026-11-24 착수(HEAD 2e72f08af, 네 파일 status·diff 0).
+IMG-20261124-ENGINE-PRC / CC-ECOM-01 해제: 92651cfa2(security·gateway·main·scopedImage.test 네 파일). 범위 시험 24/24·엔진 전체 155/155. 엔진 버전·설치판·빌드·배포·push 없음 — 0.8.7 번호·설치판은 CC-MUSIC-01 순번.
