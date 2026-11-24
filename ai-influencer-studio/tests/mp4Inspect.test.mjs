@@ -210,3 +210,41 @@ test("mp4-muxer 실물 구조: 내 PC 저장용(fastStart false, 목차 뒤) →
   assert.equal(r.audio, "unknown");
   assert.equal(r.moovBeforeMdat, false);
 });
+
+// ---------- Mac 독립 검수 반례(2026-11-24 msg_ccf48763cad7, Master msg_f33c4957906c) ----------
+test("반례 1: 파일 전체에 mdat가 없으면 목차 앞 판정 거짓(소리 형식은 그대로 읽음)", () => {
+  const whole = cat(ftyp, moov(video, trak("soun", "mp4a")));
+  const r = M.inspectMp4Head(whole, whole.length);
+  assert.equal(r.moovBeforeMdat, false, "실제 mdat 머리를 보지 못함");
+  assert.equal(r.audio, "aac");
+});
+
+test("반례 1-2: moov 끝까지만 읽어 mdat 머리를 못 봤으면 목차 앞 판정 거짓(추측하지 않음)", () => {
+  const f = file(moov(video, trak("soun", "mp4a")), 5000);
+  const cut = f.bytes.slice(0, f.bytes.length - 8); // mdat 머리 8바이트 직전에서 끊음
+  assert.equal(M.inspectMp4Head(cut, f.total).moovBeforeMdat, false);
+});
+
+test("유지: moov 뒤 free 상자를 지나 mdat 머리를 보면 목차 앞 참, 큰 mdat는 머리만 읽음", () => {
+  const head = cat(ftyp, moov(video, trak("soun", "mp4a")), box("free", zeros(16)), mdatHead(50 * 1024 * 1024));
+  const r = M.inspectMp4Head(head, head.length + 50 * 1024 * 1024);
+  assert.equal(r.moovBeforeMdat, true);
+  assert.equal(r.audio, "aac");
+});
+
+const trakWithStsd = (stsdBox) => box("trak", box("tkhd", zeros(84)), box("mdia", box("mdhd", zeros(24)), hdlr("soun"), box("minf", box("stbl", stsdBox))));
+
+test("반례 2: stsd 첫 항목의 선언 크기가 stsd 경계를 넘으면 unknown", () => {
+  const over = box("stsd", zeros(4), u32(1), cat(u32(1000), enc.encode("mp4a"), zeros(28)));
+  const f = file(moov(video, trakWithStsd(over)));
+  assert.equal(M.inspectMp4Head(f.bytes, f.total).audio, "unknown");
+});
+
+test("반례 2-2: stsd 첫 항목 크기가 8 미만이면 unknown, 정확히 맞으면 aac", () => {
+  const tiny = box("stsd", zeros(4), u32(1), cat(u32(4), enc.encode("mp4a"), zeros(28)));
+  const f1 = file(moov(video, trakWithStsd(tiny)));
+  assert.equal(M.inspectMp4Head(f1.bytes, f1.total).audio, "unknown");
+  const exact = box("stsd", zeros(4), u32(1), cat(u32(8 + 28), enc.encode("mp4a"), zeros(28)));
+  const f2 = file(moov(video, trakWithStsd(exact)));
+  assert.equal(M.inspectMp4Head(f2.bytes, f2.total).audio, "aac");
+});

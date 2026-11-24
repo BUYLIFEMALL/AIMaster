@@ -99,6 +99,10 @@ function trackAudio(b: Uint8Array, view: DataView, trak: Box): Mp4Audio | null {
   const stsd = stbl && child(b, view, stbl, "stsd");
   if (!stsd || stsd.end - stsd.content < 16) return "unknown";
   if (view.getUint32(stsd.content + 4) < 1) return "unknown";
+  // 첫 항목 상자의 선언 크기가 8 이상이고 stsd 경계 안이어야 한다(2026-11-24 Mac 검수 반례 — 넘으면 형식을 믿지 않음)
+  const entryStart = stsd.content + 8;
+  const entrySize = view.getUint32(entryStart);
+  if (entrySize < 8 || entryStart + entrySize > stsd.end) return "unknown";
   const entry = type4(b, stsd.content + 12);
   return entry === "mp4a" ? "aac" : entry === "Opus" ? "opus" : "unknown";
 }
@@ -123,18 +127,22 @@ export function inspectMp4Head(bytes: Uint8Array, totalSize: number): Mp4HeadRes
     let at = 0;
     let moov: Box | null = null;
     let seenMdat = false;
-    let moovBeforeMdat = false;
+    let moovFirst = false; // mdat보다 moov를 먼저 만났는가
+    let moovBeforeMdat = false; // 그리고 moov 뒤에서 실제 mdat 머리를 확인했는가(2026-11-24 Mac 검수 반례 — mdat 없음은 거짓)
     while (at < totalSize) {
       const box = readBox(bytes, view, at, totalSize, true);
       if (!box) break; // 읽은 범위 끝 — 더 읽지 않음
       if (box.type === "moof") return UNKNOWN; // 조각 MP4는 게시 경로에서 쓰지 않음
       if (box.type === "moov") {
         if (box.end > bytes.length) return UNKNOWN; // 목차가 읽은 범위 밖으로 잘림
-        if (!seenMdat) moovBeforeMdat = true;
+        if (!seenMdat) moovFirst = true;
         moov = box;
       } else if (box.type === "mdat") {
         seenMdat = true;
-        if (moov) break; // 목차를 다 읽고 mdat 머리까지 확인 — mdat 내용은 읽지 않는다
+        if (moov) {
+          moovBeforeMdat = moovFirst;
+          break; // 목차를 다 읽고 mdat 머리까지 확인 — mdat 내용은 읽지 않는다
+        }
       }
       at = box.end;
     }
