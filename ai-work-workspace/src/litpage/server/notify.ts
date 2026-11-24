@@ -10,7 +10,7 @@
 import { newId, pageSlug } from '#shared/ids.ts';
 import type { BlockRecord, NotificationRecord, SpaceRecord, SpaceViewRecord, TeamRecord, UserRecord, UserRootRecord, UserSettingsRecord } from '#shared/records.ts';
 import { toPlainText } from '#shared/richtext.ts';
-import { getRecord } from './db.ts';
+import { afterCommit, getRecord } from './db.ts';
 import { saveRecord } from './seed.ts';
 import { realtime } from './realtime.ts';
 import { registerJobHandler, scheduleJob, cancelJob } from './scheduler.ts';
@@ -86,22 +86,31 @@ function pushRecord(rec: NotificationRecord) {
   realtime.notifyUser(rec.user_id, { type: 'records', records: [{ table: 'notification', id: rec.id, version: rec.version, value: rec, role: 'editor' }] });
 }
 
-export function pushNotification(n: NotificationInput, opts: { email?: boolean } = {}): NotificationRecord {
+/**
+ * WS-TEAM-JOIN-REQUEST-DECISION: `deferPush`를 켠 호출만 실시간 통지를 COMMIT 뒤로 미룬다(거래 밖이면 바로). DB 저장과 메일 예약
+ * (scheduleJob — 작업 행 저장)은 그대로 호출한 거래 안에서 해 결정·멤버십과 함께 커밋/되돌림된다. 옵션을 주지 않는 기존 호출자는 그대로.
+ */
+function pushRecordWhen(rec: NotificationRecord, deferPush?: boolean) {
+  if (deferPush) afterCommit(() => pushRecord(rec));
+  else pushRecord(rec);
+}
+
+export function pushNotification(n: NotificationInput, opts: { email?: boolean; deferPush?: boolean } = {}): NotificationRecord {
   const rec: NotificationRecord = { id: newId(), version: 0, read: false, archived: false, created_time: Date.now(), ...n };
   saveRecord('notification', rec);
-  pushRecord(rec);
+  pushRecordWhen(rec, opts.deferPush);
   if (opts.email !== false) queueNotificationEmail(rec);
   return rec;
 }
 
 /** Update a stored notification (server-owned fields such as activity) and push it to its owner. */
-export function updateNotification(id: string, patch: Partial<NotificationRecord> | ((n: NotificationRecord) => Partial<NotificationRecord>)): NotificationRecord | null {
+export function updateNotification(id: string, patch: Partial<NotificationRecord> | ((n: NotificationRecord) => Partial<NotificationRecord>), opts: { deferPush?: boolean } = {}): NotificationRecord | null {
   const cur = getRecord<NotificationRecord>('notification', id);
   if (!cur) return null;
   const p = typeof patch === 'function' ? patch(cur) : patch;
   const next = { ...cur, ...p, activity: p.activity ? { ...(cur.activity ?? {}), ...p.activity } : cur.activity } as NotificationRecord;
   saveRecord('notification', next);
-  pushRecord(next);
+  pushRecordWhen(next, opts.deferPush);
   return next;
 }
 

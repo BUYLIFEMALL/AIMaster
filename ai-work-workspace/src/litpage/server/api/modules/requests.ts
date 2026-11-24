@@ -108,11 +108,22 @@ function requestNotifications(requestId: string): NotificationRecord[] {
     .map((r) => JSON.parse(r.data) as NotificationRecord);
 }
 
-function markResolved(req: AccessRequest, status: RequestStatus, by: string, role: string | null) {
+function markResolved(req: AccessRequest, status: RequestStatus, by: string, role: string | null, opts: { deferPush?: boolean } = {}) {
   const now = Date.now();
   for (const n of requestNotifications(req.id)) {
-    updateNotification(n.id, { activity: { status, resolved_by_id: by, resolved_time: now, granted_role: role } });
+    updateNotification(n.id, { activity: { status, resolved_by_id: by, resolved_time: now, granted_role: role } }, opts);
   }
+}
+
+/** WS-TEAM-JOIN-REQUEST-DECISION: 거래 안에서 요청 행을 실제로 잠그고 최신 값을 돌려준다(없으면 null). */
+function lockRequest(id: string): AccessRequest | null {
+  const r = db.prepare('SELECT * FROM access_requests WHERE id = ? FOR UPDATE').get(id);
+  return r ? rowToRequest(r) : null;
+}
+
+/** 대기 중일 때만 결정을 적는다(잠근 뒤에도 조건을 남겨 두 번 결정되지 않게). */
+function decidePending(id: string, status: RequestStatus, by: string, role: string | null) {
+  db.prepare("UPDATE access_requests SET status = ?, resolved_by = ?, resolved_time = ?, role = COALESCE(?, role) WHERE id = ? AND status = 'pending'").run(status, by, Date.now(), role, id);
 }
 
 /** Persist server-side record changes and broadcast them (memberships the requester can't write themselves). */
@@ -228,24 +239,27 @@ function resolveTeam(req: AccessRequest, uid: string, approve: boolean) {
   const team = getRecord<TeamRecord>('team', req.targetId);
   if (!team || team.alive === false) throw new ApiError('Teamspace not found', 404);
   if (!canManageTeam(team, uid)) throw new ApiError('Only team owners can respond to this request.', 403);
-  if (!approve) {
-    setStatus(req.id, 'denied', uid, null);
-    markResolved(req, 'denied', uid, null);
-    return { status: 'denied' as const };
-  }
-  // WS-TEAM-JOIN-REQUEST-LOCK: 한 거래에서 space를 먼저 잠그고(회원 내보내기·나가기·삭제와 같은 순서) 요청자가 아직 회원인지·승인자가 아직
-  // 팀을 관리할 수 있는지를 최신 값으로 재판정 → team·요청자 space_view 잠금 → 최신 팀 멤버·사이드바에 덧붙여 저장. 잠금 없이 읽은 팀을
-  // 통째로 저장해 동시에 바뀐 팀 멤버를 덮거나, 그사이 워크스페이스를 나간 사람을 팀에 되살리지 않는다.
-  tx(() => {
+  // WS-TEAM-JOIN-REQUEST-DECISION: 한 요청 한 결정 — 승인·거절 모두 한 거래에서 space → 요청 행 → team·space_view 순서로 잠그고, 잠근 요청이
+  // 아직 대기일 때만 결정한다(이미 결정됐으면 쓰기 0·알림 0, 기존 already 응답). 요청 상태·멤버십·인박스 갱신·요청자 알림 저장은 같은 거래라
+  // 함께 커밋/되돌림(되돌려지면 요청은 대기 그대로 → 다시 시도 안전), 실시간 통지는 COMMIT 뒤(deferPush·commit의 afterCommit).
+  return tx(() => {
     if (!lockRecords([{ table: 'space', id: team.space_id }]).has(`space\u0000${team.space_id}`)) throw new ApiError('Teamspace not found', 404);
+    const cur = lockRequest(req.id);
+    if (!cur) throw new ApiError('Request not found', 404);
+    if (cur.status !== 'pending') return { status: cur.status, role: cur.role, already: true as const };
     const space = getRecord<SpaceRecord>('space', team.space_id);
     if (!space || (space as { deleted_time?: number }).deleted_time) throw new ApiError('Teamspace not found', 404);
-    if (!isSpaceMember(space, req.requesterId)) throw new ApiError('This person is no longer a member of the workspace.');
-    const sv0 = spaceViewOf(req.requesterId, team.space_id);
+    if (approve && !isSpaceMember(space, req.requesterId)) throw new ApiError('This person is no longer a member of the workspace.');
+    const sv0 = approve ? spaceViewOf(req.requesterId, team.space_id) : undefined;
     lockRecords([{ table: 'team', id: team.id }, ...(sv0 ? [{ table: 'space_view', id: sv0.id }] : [])]);
     const fresh = getRecord<TeamRecord>('team', team.id);
     if (!fresh || fresh.alive === false || fresh.space_id !== space.id) throw new ApiError('Teamspace not found', 404);
     if (!canManageTeam(fresh, uid)) throw new ApiError('Only team owners can respond to this request.', 403);
+    if (!approve) {
+      decidePending(cur.id, 'denied', uid, null);
+      markResolved(cur, 'denied', uid, null, { deferPush: true });
+      return { status: 'denied' as const };
+    }
     const items: { table: Table; record: BaseRecord }[] = [];
     if (!teamMembership(fresh, req.requesterId)) {
       items.push({ table: 'team', record: { ...fresh, membership: [...(fresh.membership ?? []), { user_id: req.requesterId, role: 'member', added_time: Date.now() }] } });
@@ -253,14 +267,14 @@ function resolveTeam(req: AccessRequest, uid: string, approve: boolean) {
     const sv = sv0 ? getRecord<SpaceViewRecord>('space_view', sv0.id) : undefined;
     if (sv && sv.alive !== false && !(sv.joined_teams ?? []).includes(team.id)) items.push({ table: 'space_view', record: { ...sv, joined_teams: [...(sv.joined_teams ?? []), team.id] } as SpaceViewRecord });
     if (items.length) commit(items);
+    decidePending(cur.id, 'approved', uid, 'member');
+    markResolved(cur, 'approved', uid, 'member', { deferPush: true });
+    pushNotification({
+      user_id: req.requesterId, space_id: team.space_id, type: 'team_join_approved', actor_id: uid,
+      activity: { team_id: team.id, kind: 'team_join', request_id_resolved: req.id },
+    }, { deferPush: true });
+    return { status: 'approved' as const };
   });
-  setStatus(req.id, 'approved', uid, 'member');
-  markResolved(req, 'approved', uid, 'member');
-  pushNotification({
-    user_id: req.requesterId, space_id: team.space_id, type: 'team_join_approved', actor_id: uid,
-    activity: { team_id: team.id, kind: 'team_join', request_id_resolved: req.id },
-  });
-  return { status: 'approved' as const };
 }
 
 // ---------------------------------------------------------------- guest invite requests 

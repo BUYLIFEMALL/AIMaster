@@ -854,3 +854,111 @@ describe('C11 닫힌 팀 가입 요청 승인 — space 먼저 잠그고 최신 
     expect(teamIds(team.id)).not.toContain(editor.id);
   });
 });
+
+describe('C12 팀 가입 요청 — 한 요청 한 결정·상태·멤버십·알림 원자성 (WS-TEAM-JOIN-REQUEST-DECISION)', () => {
+  const rcall = async (name: string, uid: string, body: Record<string, unknown>) => {
+    const m = await import('../../src/litpage/server/api/modules/requests.ts');
+    return db.withRequestCache(() => (m.handlers as any)[name]({ userId: uid, ip: '127.0.0.1' }, body));
+  };
+  const teamIds = (teamId: string) => (dataOf('team', teamId).membership ?? []).map((x: any) => x.user_id);
+  const reqRow = (id: string) => db.db.prepare('SELECT status, resolved_by FROM access_requests WHERE id = ?').get(id) as { status: string; resolved_by: string | null };
+  const approvals = (requesterId: string) => Number((db.db.prepare(`SELECT COUNT(*) AS n FROM records WHERE tbl = 'notification' AND data LIKE '%team_join_approved%' AND data LIKE ?`).get(`%${requesterId}%`) as { n: number | string }).n);
+  /** 승인자 인박스 항목(team_join_requested)의 현재 결정 표시 */
+  const inboxStatus = (requestId: string) => ((db.db.prepare(`SELECT data FROM records WHERE tbl = 'notification' AND data LIKE '%team_join_requested%' AND data LIKE ?`).all(`%${requestId}%`) as { data: string }[])
+    .map((r) => JSON.parse(r.data).activity?.status));
+  async function closedTeamRequest(tag: string) {
+    const f = fixture(tag);
+    await exec(setSql('team', f.team.id, 'settings,type', '"closed"'));
+    const owners = (dataOf('team', f.team.id).membership ?? []).filter((x: any) => x.user_id === f.owner.id);
+    await exec(setSql('team', f.team.id, 'membership', JSON.stringify(owners)));
+    const r = await rcall('requestJoinTeam', f.editor.id, { teamId: f.team.id });
+    return { ...f, requestId: r.requestId as string };
+  }
+  /** 다른 연결이 space를 쥔 채 sql(다른 서버의 결정 흉내)을 커밋하는 동안 결정하고, 대기(Lock)를 확인한다 */
+  async function decideWhileHeld(spaceId: string, sql: string, ownerId: string, requestId: string, approve: boolean) {
+    const h = holdRows([{ tbl: 'space', id: spaceId }], sql);
+    let res: any;
+    let err: unknown;
+    try {
+      await h.ready();
+      try {
+        res = await rcall('decideAccessRequest', ownerId, { requestId, approve });
+      } catch (e) {
+        err = e;
+      }
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    return { res, err };
+  }
+  const decideSql = (requestId: string, status: string, by: string) =>
+    `UPDATE access_requests SET status = '${status}', resolved_by = '${by}', resolved_time = 1 WHERE id = '${requestId}';`;
+
+  it('D41 승인하는 사이 다른 서버가 거절함 → 이미 처리됨, 팀 가입·승인 알림 없음', async () => {
+    const { owner, editor, space, team, requestId } = await closedTeamRequest('d41');
+    const { res, err } = await decideWhileHeld(space.id, decideSql(requestId, 'denied', 'other-admin-d41'), owner.id, requestId, true);
+    expect(err).toBeUndefined();
+    expect(res).toMatchObject({ status: 'denied', already: true, requestId });
+    expect(reqRow(requestId)).toEqual({ status: 'denied', resolved_by: 'other-admin-d41' });
+    expect(teamIds(team.id)).not.toContain(editor.id);
+    expect(approvals(editor.id)).toBe(0);
+  });
+
+  it('D42 거절하는 사이 다른 서버가 승인함 → 이미 처리됨, 승인·팀 가입 유지', async () => {
+    const { owner, editor, space, team, requestId } = await closedTeamRequest('d42');
+    const add = JSON.stringify([{ user_id: editor.id, role: 'member', added_time: 1 }]);
+    const sql = decideSql(requestId, 'approved', 'other-admin-d42') + appendSql('team', team.id, 'membership', add);
+    const { res, err } = await decideWhileHeld(space.id, sql, owner.id, requestId, false);
+    expect(err).toBeUndefined();
+    expect(res).toMatchObject({ status: 'approved', already: true });
+    expect(reqRow(requestId).status).toBe('approved');
+    expect(teamIds(team.id)).toContain(editor.id);
+  });
+
+  it('D43 같은 요청을 다른 서버가 먼저 승인하고 커밋하는 사이 두 번째 승인 → 이미 처리됨, 중복 알림 없음·첫 승인자 기록 유지', async () => {
+    const { owner, editor, space, team, requestId } = await closedTeamRequest('d43');
+    const add = JSON.stringify([{ user_id: editor.id, role: 'member', added_time: 1 }]);
+    const sql = decideSql(requestId, 'approved', 'first-approver-d43') + appendSql('team', team.id, 'membership', add);
+    const { res, err } = await decideWhileHeld(space.id, sql, owner.id, requestId, true);
+    expect(err).toBeUndefined();
+    expect(res).toMatchObject({ status: 'approved', already: true });
+    expect(reqRow(requestId).resolved_by).toBe('first-approver-d43');
+    expect(approvals(editor.id)).toBe(0); // 이 결정자는 알림을 보내지 않음(첫 승인자 쪽 몫)
+    expect(teamIds(team.id).filter((id: string) => id === editor.id).length).toBe(1);
+  });
+
+  it('D44 승인 알림 저장이 실패하면 전부 되돌림(대기·팀 미가입·인박스 대기) → 다시 시도하면 한 번에 반영', async () => {
+    const { owner, editor, team, requestId } = await closedTeamRequest('d44');
+    await exec(`
+      CREATE OR REPLACE FUNCTION aww_dmt_fail_note() RETURNS trigger AS $f$
+      BEGIN
+        IF NEW.tbl = 'notification' AND NEW.data LIKE '%team_join_approved%' THEN RAISE EXCEPTION 'injected'; END IF;
+        RETURN NEW;
+      END $f$ LANGUAGE plpgsql;
+      DROP TRIGGER IF EXISTS aww_dmt_fail_note ON records;
+      CREATE TRIGGER aww_dmt_fail_note BEFORE INSERT OR UPDATE ON records FOR EACH ROW EXECUTE FUNCTION aww_dmt_fail_note();
+    `);
+    let err: unknown;
+    try {
+      try {
+        await rcall('decideAccessRequest', owner.id, { requestId, approve: true });
+      } catch (e) {
+        err = e;
+      }
+    } finally {
+      await exec('DROP TRIGGER IF EXISTS aww_dmt_fail_note ON records; DROP FUNCTION IF EXISTS aww_dmt_fail_note();');
+    }
+    expect(String((err as Error)?.message)).toContain('injected');
+    expect(reqRow(requestId).status).toBe('pending');
+    expect(teamIds(team.id)).not.toContain(editor.id);
+    expect(approvals(editor.id)).toBe(0);
+    expect(inboxStatus(requestId).every((s) => s === 'pending')).toBe(true);
+    const retry = await rcall('decideAccessRequest', owner.id, { requestId, approve: true });
+    expect(retry.status).toBe('approved');
+    expect(reqRow(requestId).status).toBe('approved');
+    expect(teamIds(team.id)).toContain(editor.id);
+    expect(approvals(editor.id)).toBe(1);
+    expect(inboxStatus(requestId).every((s) => s === 'approved')).toBe(true);
+  });
+});
