@@ -965,3 +965,4 @@ IMG-BANANA-V151-FREEIMG-V105 / CC-ECOM-01 해제: banana v1.51 9cea6b091·dpl_8a
 IMG-CREATE-STEP-LAYOUT / CC-ECOM-01: 주인님 직접 지시 「이미지 생성 작업실 기능 추가해 줘」(AI 이미지 스튜디오 Step1·Step2 캡처). free-image-studio/src/components/studio/{PromptGenerator,CreateScreen}.tsx 배치·모양 + tests 기대값만. 저장·엔진·AI 호출 방식 변경 0, 배포 0.
 IMG-CREATE-STEP-LAYOUT / CC-ECOM-01 해제: 3da027e77·5d2fa5225.
 IMG-ENHANCE-EXCLUSION / CC-ECOM-01: 주인님 「프롬프트 작업건」(실호출 발견: 끝 제외 문장 잘림). free-image-studio/src/lib/enhance/protocol.ts 지시 길이·제외 문장 보장 + tests/enhance.test.mjs만. 추가 AI 호출 0.
+IMG-ENHANCE-EXCLUSION / CC-ECOM-01 해제: adc3fcae7.
