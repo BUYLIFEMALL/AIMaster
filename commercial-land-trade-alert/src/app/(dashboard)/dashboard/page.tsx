@@ -142,7 +142,7 @@ export default async function DashboardPage() {
       </div>
 
       {/* 오늘 매물 수집 사용량(확장이 알려 준 숫자만) */}
-      <DailyUsage />
+      <DailyUsage email={user.email ?? ""} />
 
       {/* 실시간 지역별 수집 상태 섹션 */}
       <section className="rounded-2xl border border-[#1E293B] bg-[#121824] p-6 shadow-xl">

@@ -9,15 +9,17 @@
     let result;
     if (m.type === "ping") {
       const { extToken, connectedEmail } = await chrome.storage.local.get(["extToken", "connectedEmail"]).catch(() => ({}));
-      // 오늘 사용량은 숫자만. 못 받으면 null(화면은 「모름」으로 보고 0으로 그리지 않는다).
+      // 오늘 사용량은 숫자만, 확장 연결 계정과 지금 로그인 계정이 같을 때만(lastResult와 같은 대조).
+      // 다르거나 화면이 계정을 안 보냈으면 usageAccount "mismatch", 못 받으면 null — 화면은 어느 쪽도 0으로 그리지 않는다.
       let usage = null;
-      if (extToken) {
+      const same = !!connectedEmail && String(m.email || "").toLowerCase() === String(connectedEmail).toLowerCase();
+      if (extToken && same) {
         try {
           const u = await chrome.runtime.sendMessage({ type: "usage" });
           if (u && Number.isInteger(u.pagesToday) && Number.isInteger(u.maxPages) && typeof u.limitToday === "boolean") usage = { pagesToday: u.pagesToday, maxPages: u.maxPages, limitToday: u.limitToday };
         } catch { usage = null; }
       }
-      result = { ok: true, version: chrome.runtime.getManifest().version_name || "", connected: !!extToken, email: connectedEmail || null, usage };
+      result = { ok: true, version: chrome.runtime.getManifest().version_name || "", connected: !!extToken, email: connectedEmail || null, usage, usageAccount: same ? "same" : "mismatch" };
     } else if (m.type === "lastResult") {
       // 확장 연결 계정과 지금 로그인 계정이 같을 때만, 같은 화면에만 돌려준다. 서버로 가지 않는다.
       const { connectedEmail, lastResult } = await chrome.storage.local.get(["connectedEmail", "lastResult"]).catch(() => ({}));

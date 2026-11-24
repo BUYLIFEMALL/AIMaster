@@ -1,24 +1,25 @@
 "use client";
 
 // 오늘 수집 사용량(2026-11-24) — 하루 상한에 닿으면 확장이 쉬는데 웹에서는 이유가 안 보이던 문제.
-// 이 브라우저의 확장에 숫자만 물어본다. 확장이 없거나 연결 전이면 아무것도 그리지 않는다(다른 안내가 이미 있음).
+// 이 브라우저의 확장에 숫자만 물어본다(로그인 계정을 함께 보내 확장 연결 계정과 같을 때만 받음).
+// 확장이 없음·연결 전·다른 계정·숫자 못 받음이면 아무것도 그리지 않는다(숫자를 지어내지 않음).
 import { useEffect, useState } from "react";
 import { askExtension } from "@/lib/extensionBridge";
 import { readDailyUsage, type DailyUsageView, type UsagePing } from "@/lib/dailyUsage";
 
-export function DailyUsage() {
+export function DailyUsage({ email }: { email: string }) {
   const [view, setView] = useState<DailyUsageView | null>(null);
   useEffect(() => {
     let alive = true;
-    void askExtension<UsagePing>("ping", 2500).then((p) => {
+    void askExtension<UsagePing>("ping", 2500, { email }).then((p) => {
       if (alive) setView(readDailyUsage(p));
     });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [email]);
 
-  if (!view || view.kind === "missing" || view.kind === "disconnected") return null;
+  if (!view || view.kind === "missing" || view.kind === "disconnected" || view.kind === "mismatch" || view.kind === "unavailable") return null;
   if (view.kind === "unknown") {
     return (
       <div className="rounded-xl border border-[#1E293B] bg-[#0E1420] px-4 py-3 text-xs text-gray-400">
@@ -40,7 +41,7 @@ export function DailyUsage() {
       </span>
       <span>
         {view.limitToday
-          ? "오늘 한도에 닿아 쉬어요 — 내일 0시에 다시 시작해요"
+          ? "오늘 한도에 닿아 쉬어요 — 날짜가 바뀐 뒤(한국 시간) 다음 예약 회차부터 다시 모아요"
           : "네이버 이용 제한을 막으려고 하루 상한을 둬요"}
       </span>
     </div>
