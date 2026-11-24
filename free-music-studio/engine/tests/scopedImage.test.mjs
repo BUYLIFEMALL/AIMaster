@@ -16,7 +16,7 @@ import { IMAGE_SIZES, imageRenderSize, isImageSize, isScopedArtJob } from "../sr
 
 const MUSIC = "https://free-music-studio.buylife.xyz";
 const STUDIO = "https://ai-image-studio.buylife.xyz";
-const NEW = "https://new-image.test"; // 시험용 새 범위 출처(운영 목록에는 없다)
+const NEW = "https://free-image-studio.buylife.xyz"; // PR-B 운영 출처
 const NEW2 = "https://other-image.test";
 const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452000004000000040008020000002686aa5d", "hex");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -109,8 +109,8 @@ const artBody = (over = {}, task = {}) => ({ kind: "art", title: "시험 그림"
 const legacyArt = () => ({ kind: "art", title: "기존 그림", track: { id: randomUUID() }, task: { prompt: "a blue cup on a white desk" } });
 const tmp = () => mkdtemp(path.join(os.tmpdir(), "fms-scoped-"));
 
-test("운영 출처 목록은 비어 있다 — 새 범위 갈래는 PR-B 전까지 열리지 않는다", () => {
-  assert.deepEqual([...SCOPED_SITE_ORIGINS], []);
+test("운영 출처 목록은 free-image-studio 한 곳만 포함한다", () => {
+  assert.deepEqual([...SCOPED_SITE_ORIGINS], [NEW]);
 });
 
 test("V1: 새 범위 토큰·작업을 만들어도 paired.json·queue.json이 바이트 단위로 그대로다", async () => {

@@ -6,9 +6,9 @@ import path from "node:path";
 // 엔진 0.8.1(D-3, 2026-11-09 주인님 「1안으로 진행해」): 이미지 자동화도 같은 엔진의 내 PC 그림을 쓴다 — 그림 주소만(imageSiteAllows)
 export const IMAGE_SITE = "https://ai-image-studio.buylife.xyz";
 export const SITE_ORIGINS = ["https://free-music-studio.buylife.xyz", IMAGE_SITE];
-// IMG-P1 PR-A(2026-11-19): 새 그림 사이트 범위(토큰·대기열·결과를 기존과 나눠 저장)의 출처. 운영 등록은 PR-B에서 —
-// 지금은 비워 두고 시험에서만 연결 문에 출처를 넣어 확인한다(새 출처를 단독으로 먼저 열지 않는다).
-export const SCOPED_SITE_ORIGINS = Object.freeze([]);
+// IMG-P1 PR-B(2026-11-24): 새 그림 사이트 범위(토큰·대기열·결과를 기존과 나눠 저장)의 운영 출처.
+// 정확히 이 HTTPS origin만 허용하며, SITE_ORIGINS의 기존 사이트와 권한·경로 제한은 그대로 유지한다.
+export const SCOPED_SITE_ORIGINS = Object.freeze(["https://free-image-studio.buylife.xyz"]);
 
 const ART = /^\/image-art\/[0-9a-f-]{36}$/;
 const CANCEL = /^\/queue\/[0-9a-f-]{36}\/cancel$/;

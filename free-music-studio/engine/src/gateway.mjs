@@ -84,7 +84,7 @@ export function createGateway(ctx) {
   let lockedUntil = 0;
   ctx.onPairCode?.(pairCode);
   // IMG-P1 PR-A: 새 그림 사이트 범위 — ctx.scoped { origins, tokens(createScopedTokens), queue(failClosed 대기열) }가 있을 때만.
-  // 운영 main.mjs는 origins를 비워 두므로(PR-B 전) 이 갈래는 시험에서만 열린다.
+  // 운영 main.mjs는 security.mjs의 SCOPED_SITE_ORIGINS를 전달한다(현재 free-image-studio 한 곳).
   const scopedOrigins = ctx.scoped?.origins ?? [];
   const isScopedOrigin = (o) => !!o && scopedOrigins.includes(o);
 
