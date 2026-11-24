@@ -889,3 +889,4 @@ AIF-CLAUDE-KEY-DELETE / CC-SNS-01 해제: b6999f894(직접 12, 전체 854, tsc 0
 AIF-CLAUDE-KEY-DELETE-2 / CC-SNS-01: Master msg_3cdda02cbd31. ai-influencer-studio/src/components/TextKeyCard.tsx · src/app/api/prompt-ideas/route.ts · tests/claudeKeyDelete.test.mjs (lib는 필요 시만). 실제 키/DB·유료·배포 0.
 AIF-CLAUDE-KEY-DELETE-2 / CC-SNS-01 해제: 64858cc58(직접 19, 전체 861, tsc 0, lib 변경 0).
 AIF-CLAUDE-KEY-DOC / CC-SNS-01: Master msg_525c5674dc34. ai-influencer-studio/docs/IMPROVEMENTS.md 「남은 작업 1~3」 항목의 Claude 키 부분만.
+AIF-CLAUDE-KEY-DOC / CC-SNS-01 해제: 4f3e7e602.
