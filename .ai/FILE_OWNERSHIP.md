@@ -851,3 +851,4 @@ IMG-LEDGER-TABS-QA / CC-ECOM-01 해제: cde236967(새 문서 3개). 제품 코�
 AIF-PLATFORM-TEXTS-APPLY-PREP / CC-SNS-01: Master msg_951de1819573 ③. 새 파일 ai-influencer-studio/tests/sql/platform_texts.test.mjs(로컬 도커 aww-pg-test 격리 DB qa_aif_ptexts_20261124만 생성·삭제) · docs/APPLY_PREP_20261124_PLATFORM_TEXTS.md. 고정 SQL(SHA A30FEC24…) 변경 0, 운영 읽기만, apply·빌드·배포·push 0.
 AIF-PLATFORM-TEXTS-APPLY-PREP / CC-SNS-01 해제: 격리 시험 5/5·준비 문서 커밋. 운영 읽기만, apply 0, 격리 DB 삭제 확인.
 IMG-LEDGER-DECISION-DOC / CC-ECOM-01: Master msg_9f91c3206e66(저장 방식 유지). free-image-studio/docs/IMPROVEMENTS.md 여러 탭 접수 기록 항목 한 줄만.
+IMG-LEDGER-DECISION-DOC / CC-ECOM-01 해제: 6b4248a37(IMPROVEMENTS 한 항목).
