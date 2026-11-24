@@ -1,6 +1,6 @@
 # 상세페이지 자동생성기 v1 (auto-detail-page) 개선사항 관리대장 (IMPROVEMENTS.md)
 
-> **⏸ 미배포 대기 — Next 14.2.35 → 15.5.29·React 19 (2026-11-24 [역할: ecommerce-image] `claude-win-sdp`, 주인님 「진행해」로 15.5.x 방향 결정)**: 14 계열에 보안 수정판이 없어 올림. 이 프로그램은 상세페이지로 합쳐진 이동 안내 전용이라 주소 값을 받는 코드가 없어 패키지만 바꿈(`next`·`eslint-config-next` 15.5.29 고정, React 19). 빌드가 `tsconfig.json`에 `target: ES2017` 추가. 검사: tsc 0·eslint 0·로컬 build 통과. 미확인: 운영 화면(이동 안내) — 다음 배포 때(빌드 1회 승인).
+> **✅ v1.22 배포(2026-11-24, `auto-detail-page-i0la3vq03` · DB v1.22, 공통 3종 `9ceb5f88e` 함께) · 남은 미배포: `next.config.mjs` 이름 변경 `7d663b40a` — Next 14.2.35 → 15.5.29·React 19 (2026-11-24 [역할: ecommerce-image] `claude-win-sdp`, 주인님 「진행해」로 15.5.x 방향 결정)**: 14 계열에 보안 수정판이 없어 올림. 이 프로그램은 상세페이지로 합쳐진 이동 안내 전용이라 주소 값을 받는 코드가 없어 패키지만 바꿈(`next`·`eslint-config-next` 15.5.29 고정, React 19). 빌드가 `tsconfig.json`에 `target: ES2017` 추가. 검사: tsc 0·eslint 0·로컬 build 통과. 미확인: 운영 화면(이동 안내) — 다음 배포 때(빌드 1회 승인).
 
 > **프로그램**: 상세페이지 자동생성기 v1 (`auto-detail-page`)  
 > **현재 버전**: `v1.20`  
