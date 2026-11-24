@@ -939,3 +939,4 @@ IMG-V104-RELEASE / CC-ECOM-01 해제: 8a5387032·090fb9e87·배포 free-image-st
 MOV-AVS-ASSET-500-FALLBACK / CC-MOVIE-01: Master msg_dbcec916692f. ai-video-studio/components/edit/EditStudio.tsx(?asset= 오류 표시만)·lib/edit/assetIntakeError.ts(새)·tests/assetIntakeError.test.mjs(새)·package.json test 한 줄·docs/IMPROVEMENTS.md(미배포·SNS 절 처리 표시), 결과 파일. API·권한·레이트리밋·서명·생산자·버전·빌드·배포·DB 0.
 MOV-AVS-ASSET-500-FALLBACK 해제 / CC-MOVIE-01: 5bd73aec2 커밋 완료.
 THREADS-V136-DEPLOY-NOTE / CC-SNS-01: threads/docs/IMPROVEMENTS.md 설정 통합 절의 미배포 표시를 v1.36 배포됨으로 한 곳만.
+THREADS-V136-DEPLOY-NOTE 해제 / CC-SNS-01: 4a10b16e0 기록 완료.
