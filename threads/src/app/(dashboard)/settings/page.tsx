@@ -80,7 +80,7 @@ export default async function SettingsPage({
       <ThreadsMetaAddressSummary
         uninstallUrl={IS_STANDALONE ? `${SITE_ORIGIN}/api/threads/uninstall` : "https://threads-affiliate-poster.buylife.xyz/api/threads/uninstall"}
         deleteUrl={IS_STANDALONE ? `${SITE_ORIGIN}/api/threads/delete` : "https://threads-affiliate-poster.buylife.xyz/api/threads/delete"}
-        title={account ? "🧵 Threads 연결 설정 · 연결됨" : "🧵 Threads 연결 설정 — 위에서부터 순서대로 따라 하세요"}
+        title={account ? "🧵 Threads 연결 설정 · 연결됨" : "🧵 Threads 연결 설정"}
       >
         <div className="mt-5 space-y-5 border-t border-blue-200 pt-4">
           <div>
