@@ -11,6 +11,60 @@ interface ApiKeyModalProps {
   onSaveKey: (key: string) => Promise<boolean>;
 }
 
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function isElementVisible(el: HTMLElement | null): el is HTMLElement {
+  if (!el || !el.isConnected) return false;
+  const style = window.getComputedStyle(el);
+  if (style.display === "none" || style.visibility === "hidden") return false;
+  return el.getClientRects().length > 0;
+}
+
+function lockBackground(overlay: HTMLElement | null): () => void {
+  if (!overlay) return () => {};
+  const locked: HTMLElement[] = [];
+  let current: HTMLElement | null = overlay;
+  while (current && current !== document.body) {
+    const parent: HTMLElement | null = current.parentElement;
+    if (!parent) break;
+    for (const child of Array.from(parent.children)) {
+      if (child === current || !(child instanceof HTMLElement)) continue;
+      const count = Number(child.dataset.a11yModalInertCount || "0");
+      if (count === 0) {
+        child.dataset.a11yPrevInert = child.hasAttribute("inert") ? "1" : "0";
+        child.dataset.a11yPrevAriaHidden = child.getAttribute("aria-hidden") ?? "__none__";
+        child.inert = true;
+        child.setAttribute("inert", "");
+        child.setAttribute("aria-hidden", "true");
+      }
+      child.dataset.a11yModalInertCount = String(count + 1);
+      locked.push(child);
+    }
+    current = parent;
+  }
+  return () => {
+    for (const child of locked) {
+      const next = Number(child.dataset.a11yModalInertCount || "1") - 1;
+      if (next <= 0) {
+        const hadInert = child.dataset.a11yPrevInert === "1";
+        child.inert = hadInert;
+        if (!hadInert) child.removeAttribute("inert");
+        const prevAria = child.dataset.a11yPrevAriaHidden;
+        if (!prevAria || prevAria === "__none__") {
+          child.removeAttribute("aria-hidden");
+        } else {
+          child.setAttribute("aria-hidden", prevAria);
+        }
+        delete child.dataset.a11yModalInertCount;
+        delete child.dataset.a11yPrevInert;
+        delete child.dataset.a11yPrevAriaHidden;
+      } else {
+        child.dataset.a11yModalInertCount = String(next);
+      }
+    }
+  };
+}
+
 export function ApiKeyModal({
   isOpen,
   onClose,
@@ -21,23 +75,49 @@ export function ApiKeyModal({
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
+  const overlayRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
     const prev = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const dialog = dialogRef.current;
-    const selector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-    const focusables = () => Array.from(dialog?.querySelectorAll<HTMLElement>(selector) ?? []);
+    const unlockBackground = lockBackground(overlayRef.current);
+    const focusables = () =>
+      Array.from(dialog?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).filter(isElementVisible);
     (focusables()[0] ?? dialog)?.focus();
+
+    const onFocusIn = (e: FocusEvent) => {
+      if (!dialog) return;
+      const target = e.target instanceof Node ? e.target : null;
+      if (target && !dialog.contains(target)) {
+        e.stopImmediatePropagation();
+        (focusables()[0] ?? dialog).focus();
+      }
+    };
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        onClose();
+        e.stopPropagation();
+        onCloseRef.current();
         return;
       }
-      if (e.key !== "Tab" || !dialog) return;
+      if (!dialog) return;
+      const target = e.target instanceof Node ? e.target : null;
+      const active = document.activeElement;
+      if ((e.key === "Enter" || e.key === " ") && ((target && !dialog.contains(target)) || (active && !dialog.contains(active)))) {
+        e.preventDefault();
+        e.stopPropagation();
+        (focusables()[0] ?? dialog).focus();
+        return;
+      }
+      if (e.key !== "Tab") return;
       const list = focusables();
       if (list.length === 0) {
         e.preventDefault();
@@ -46,7 +126,6 @@ export function ApiKeyModal({
       }
       const first = list[0];
       const last = list[list.length - 1];
-      const active = document.activeElement;
       if (!dialog.contains(active)) {
         e.preventDefault();
         first.focus();
@@ -58,12 +137,15 @@ export function ApiKeyModal({
         first.focus();
       }
     };
-    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("focusin", onFocusIn, true);
+    window.addEventListener("keydown", onKeyDown, true);
     return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      if (prev && prev.isConnected) prev.focus();
+      document.removeEventListener("focusin", onFocusIn, true);
+      window.removeEventListener("keydown", onKeyDown, true);
+      unlockBackground();
+      if (isElementVisible(prev)) prev.focus();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -84,7 +166,7 @@ export function ApiKeyModal({
       setMessage({ type: "success", text: "Gemini API 키가 성공적으로 저장되었습니다." });
       setInputKey("");
       setTimeout(() => {
-        onClose();
+        onCloseRef.current();
         setMessage(null);
       }, 1200);
     } else {
@@ -93,7 +175,7 @@ export function ApiKeyModal({
   };
 
   return (
-    <div onClick={onClose} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-200">
+    <div ref={overlayRef} onClick={onClose} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-200">
       <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="apikey-modal-title" onClick={(e) => e.stopPropagation()} className="bg-white border border-slate-200 rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-2xl outline-none">
         {/* 모달 헤더 */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50">

@@ -52,6 +52,60 @@ const FLOW_STEPS = [
   },
 ];
 
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function isElementVisible(el: HTMLElement | null): el is HTMLElement {
+  if (!el || !el.isConnected) return false;
+  const style = window.getComputedStyle(el);
+  if (style.display === "none" || style.visibility === "hidden") return false;
+  return el.getClientRects().length > 0;
+}
+
+function lockBackground(overlay: HTMLElement | null): () => void {
+  if (!overlay) return () => {};
+  const locked: HTMLElement[] = [];
+  let current: HTMLElement | null = overlay;
+  while (current && current !== document.body) {
+    const parent: HTMLElement | null = current.parentElement;
+    if (!parent) break;
+    for (const child of Array.from(parent.children)) {
+      if (child === current || !(child instanceof HTMLElement)) continue;
+      const count = Number(child.dataset.a11yModalInertCount || "0");
+      if (count === 0) {
+        child.dataset.a11yPrevInert = child.hasAttribute("inert") ? "1" : "0";
+        child.dataset.a11yPrevAriaHidden = child.getAttribute("aria-hidden") ?? "__none__";
+        child.inert = true;
+        child.setAttribute("inert", "");
+        child.setAttribute("aria-hidden", "true");
+      }
+      child.dataset.a11yModalInertCount = String(count + 1);
+      locked.push(child);
+    }
+    current = parent;
+  }
+  return () => {
+    for (const child of locked) {
+      const next = Number(child.dataset.a11yModalInertCount || "1") - 1;
+      if (next <= 0) {
+        const hadInert = child.dataset.a11yPrevInert === "1";
+        child.inert = hadInert;
+        if (!hadInert) child.removeAttribute("inert");
+        const prevAria = child.dataset.a11yPrevAriaHidden;
+        if (!prevAria || prevAria === "__none__") {
+          child.removeAttribute("aria-hidden");
+        } else {
+          child.setAttribute("aria-hidden", prevAria);
+        }
+        delete child.dataset.a11yModalInertCount;
+        delete child.dataset.a11yPrevInert;
+        delete child.dataset.a11yPrevAriaHidden;
+      } else {
+        child.dataset.a11yModalInertCount = String(next);
+      }
+    }
+  };
+}
+
 export function Sidebar({
   currentTab,
   setTab,
@@ -67,19 +121,59 @@ export function Sidebar({
 
   useEffect(() => {
     if (!mobileOpen) return;
+    const mql = window.matchMedia("(min-width: 768px)");
+    if (mql.matches) {
+      setMobileOpen(false);
+      return;
+    }
     const prev = document.activeElement instanceof HTMLElement ? document.activeElement : mobileTriggerRef.current;
     const drawer = mobileDrawerRef.current;
-    const selector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-    const focusables = () => Array.from(drawer?.querySelectorAll<HTMLElement>(selector) ?? []);
+    const isDrawerVisible = () => !mql.matches && isElementVisible(drawer);
+    if (!isDrawerVisible()) {
+      setMobileOpen(false);
+      return;
+    }
+    const unlockBackground = lockBackground(drawer);
+    const focusables = () =>
+      Array.from(drawer?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).filter(isElementVisible);
     (focusables()[0] ?? drawer)?.focus();
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
+    const onMediaChange = (e: MediaQueryListEvent) => {
+      if (e.matches) setMobileOpen(false);
+    };
+
+    const onFocusIn = (e: FocusEvent) => {
+      if (!drawer || !isDrawerVisible()) {
         setMobileOpen(false);
         return;
       }
-      if (e.key !== "Tab" || !drawer) return;
+      const target = e.target instanceof Node ? e.target : null;
+      if (target && !drawer.contains(target)) {
+        e.stopImmediatePropagation();
+        (focusables()[0] ?? drawer).focus();
+      }
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!drawer || !isDrawerVisible()) {
+        setMobileOpen(false);
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        setMobileOpen(false);
+        return;
+      }
+      const target = e.target instanceof Node ? e.target : null;
+      const active = document.activeElement;
+      if ((e.key === "Enter" || e.key === " ") && ((target && !drawer.contains(target)) || (active && !drawer.contains(active)))) {
+        e.preventDefault();
+        e.stopPropagation();
+        (focusables()[0] ?? drawer).focus();
+        return;
+      }
+      if (e.key !== "Tab") return;
       const list = focusables();
       if (list.length === 0) {
         e.preventDefault();
@@ -88,7 +182,6 @@ export function Sidebar({
       }
       const first = list[0];
       const last = list[list.length - 1];
-      const active = document.activeElement;
       if (!drawer.contains(active)) {
         e.preventDefault();
         first.focus();
@@ -100,10 +193,22 @@ export function Sidebar({
         first.focus();
       }
     };
-    window.addEventListener("keydown", onKeyDown);
+    mql.addEventListener("change", onMediaChange);
+    document.addEventListener("focusin", onFocusIn, true);
+    window.addEventListener("keydown", onKeyDown, true);
     return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      if (prev && prev.isConnected) prev.focus();
+      mql.removeEventListener("change", onMediaChange);
+      document.removeEventListener("focusin", onFocusIn, true);
+      window.removeEventListener("keydown", onKeyDown, true);
+      unlockBackground();
+      if (mql.matches) return;
+      const anotherModal = document.querySelector('[role="dialog"][aria-modal="true"]');
+      if (anotherModal && anotherModal !== drawer) return;
+      if (isElementVisible(prev)) {
+        prev.focus();
+      } else if (isElementVisible(mobileTriggerRef.current)) {
+        mobileTriggerRef.current.focus();
+      }
     };
   }, [mobileOpen]);
 
