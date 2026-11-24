@@ -926,3 +926,4 @@ EW-DEPLOY-PREP-DOC / CC-ECOM-01: Master msg_090b85030ba3. emotion-writer/docs/IM
 EW-DEPLOY-PREP-DOC / CC-ECOM-01 해제: a90c9809e.
 EW-DEPLOY-PREP-DOC2 / CC-ECOM-01: Master msg_ac521f6143ae. emotion-writer/docs/IMPROVEMENTS.md 배포 순서 단락의 명령 설명만 정정. 명령 실행·버전·DB·배포 0.
 EW-DEPLOY-PREP-DOC2 / CC-ECOM-01 해제: bfd5d3476.
+ECOM-STALE-MARKS-DOC / CC-ECOM-01: Master msg_4126cf91fc56. shop-detail-page/docs/IMPROVEMENTS.md(69b50d2d2·5b89ea692 등 옛 미배포 표기 → v1.49/v1.50 근거)·smartstore-register/docs/IMPROVEMENTS.md 17행(발행 1년 대기 → 30일 정책으로 요청 종료)만. 제품·DB·빌드·배포·push 0, elevenst·PENDING 보류.
