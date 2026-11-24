@@ -829,3 +829,4 @@ IMG-WEB-PRC-MOVEPOLL / CC-ECOM-01 해제: b6e42e846(두 파일). tsc 0·시험 1
 IMG-WEB-START-MERGE / CC-ECOM-01: 주인님 「연결 코드 입력을 내 PC 엔진 화면으로 옮길 수도… 이걸로 해」. free-image-studio의 src/components/Sidebar.tsx(시작하기 메뉴 빼기·로고 링크), src/app/(dashboard)/{page,start/page}.tsx(첫 화면·옛 주소 → /engine), src/components/studio/{StartScreen,EngineScreen,GuideScreen,JobsScreen}.tsx, src/lib/studio/{notices,batch}.ts(안내 문구), tests 중 기대값만. 빌드·배포·push 없음. 2026-11-24 착수.
 IMG-WEB-START-MERGE / CC-ECOM-01 해제: 2ab818386(시작하기→내 PC 엔진 합치기 + 진행 보기 보완). tsc 0·시험 161/161·린트 오류 0·로컬 빌드 통과. 미배포.
 IMG-WEB-ENGINE-RACE / CC-ECOM-01: Master msg_602e9e97281b(Mac msg_68555c8caac7 반례 2건). free-image-studio/src/components/studio/EngineScreen.tsx, tests/engineScreen.test.mjs + 새 src/lib/studio/modelReader.ts(공유 진행 중 읽기·세대, 동작 시험용 — Master께 알림). 빌드·배포·실엔진·push 없음. 2026-11-24 착수(HEAD 71b7f0583).
+IMG-WEB-ENGINE-RACE / CC-ECOM-01 해제: accf15c1f(세 파일). tsc 0·시험 164/164·린트 오류 0·로컬 빌드 통과. 미배포.
