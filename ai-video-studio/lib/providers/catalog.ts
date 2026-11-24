@@ -107,6 +107,15 @@ export const MODEL_EXAMPLES = new Set<string>([
   "minimax-h3-image-to-video",
 ]);
 
+/** 업체 종료로 목록에서 뺀 모델 — 예전 생성 기록의 갤러리·합치기·필터에 원래 모델 번호 대신 보일 이름(2026-11-24) */
+const RETIRED_MODEL_NAMES: Readonly<Record<string, string>> = {
+  "fal-ai/bytedance/seedance/v1.5/pro/image-to-video": "Seedance 1.5 Pro (fal · 서비스 종료)",
+  "kwaivgi/kling-v2.1": "Kling v2.1 (Replicate · 서비스 종료)",
+};
+export function retiredModelName(id: string): string | undefined {
+  return RETIRED_MODEL_NAMES[id];
+}
+
 export function findModel(id: unknown): StudioModel | undefined {
   const m = findStudioVideoModel(id);
   return m ? studioOf(m) : undefined;

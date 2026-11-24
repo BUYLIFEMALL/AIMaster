@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MODELS, PROVIDERS, clampSeconds, estCostUsd, findModel, pickResolution } from "../lib/providers/catalog.ts";
+import { MODELS, PROVIDERS, clampSeconds, estCostUsd, findModel, pickResolution, retiredModelName } from "../lib/providers/catalog.ts";
 import { STUDIO_VIDEO_MODELS, VIDEO_MODELS } from "../lib/video/videoModels.ts";
 import { falInput } from "../lib/video/videoProviders.ts";
 
@@ -215,4 +215,13 @@ test("v1.34 만들기 화면이 보내는 값 이름 = 서버가 읽는 이름(v
   assert.ok(!/startImageUrl|endImageUrl/.test(sent), "옛 잘못된 이름");
   assert.ok(/data\.generations/.test(ui) && /generations:/.test(api), "응답은 generations 배열");
   assert.ok(/MODELS\.filter\(\(m\) => m\.provider === providerId\)/.test(ui), "모델 고르기 칸");
+});
+
+test("종료로 목록에서 뺀 모델은 원래 번호 대신 이름표로 보인다(2026-11-24)", () => {
+  for (const id of ["fal-ai/bytedance/seedance/v1.5/pro/image-to-video", "kwaivgi/kling-v2.1"]) {
+    assert.equal(findModel(id), undefined, id);
+    assert.match(retiredModelName(id) ?? "", /서비스 종료/);
+  }
+  assert.equal(retiredModelName("gemini-omni-1.2-flash"), undefined);
+  for (const m of MODELS) assert.equal(retiredModelName(m.id), undefined, `지금 목록 모델에 종료 이름표가 있음: ${m.id}`);
 });

@@ -1,5 +1,7 @@
 # AI 영상 스튜디오 — 개선 제안 (IMPROVEMENTS)
 
+> **⏳ 미배포 대기 — 종료 모델 이름 표시 (2026-11-24, 영상 담당 `CC-MOVIE-01`, Master msg_6e17f091d1aa)**: 원인 `lib/generations.ts:171` `modelName`이 지금 목록(`findModel`)에서만 이름을 찾아, 목록에서 뺀 모델(Seedance 1.5 Pro·Kling v2.1) 기록은 원래 모델 번호 원문이 보였음 — 갤러리 카드·영상 합치기 갤러리·합치기 장면 이름·보관함 모델 필터 4곳. `lib/providers/catalog.ts` `retiredModelName()` 이름표(「… · 서비스 종료」)를 대체값 앞에 추가. 시험 114·tsc 통과. 다음 배포(v1.38) 때 함께.
+
 > **🚀 다음 배포 v1.37 묶음 — 사전 점검 끝 (2026-11-24, 영상 담당 `CC-MOVIE-01`)**: v1.36 배포(`0c95c7982`) 뒤 코드 변경 6건 — `756c51b93` 로그아웃 local·서버 User-Agent, `63ce2ba9b` 시험 명령, `76082cf10` `/edit?asset=` 입구, `620b52a18` Seedance 1.5 Pro 제거, `6fbf1dcaa` Kling O3 단가, `b2bff264f` Omni 1.2 대비. 내 PC 점검: 시험 113·tsc 0·`next build` 통과(새 API `/api/library/asset` 포함), 0번 규칙 고지 고칠 곳 0, 저장공간 위젯 있음, 보관 예외 코드 있음.
 >
 > 배포 순서(승인 뒤): 첫째 Omni 1.2 실제 요청 1회 확인(요청함 `270dbb52`, 약 500원) → 둘째 Vercel 빌드 중 다른 배포 없음 확인 → 셋째 `lib/version.ts` v1.37 + DB `programs.version` → 넷째 배포 → 다섯째 Ready 뒤 시험 계정으로 만들기 화면 모델 목록(Seedance 1.5 없음·Omni 1.2 단가)과 `/edit` 확인. 12-03 전에 나가야 Omni 대비가 효과 있음. 같은 공용 사본을 쓰는 원스톱·Shots·뮤직비디오도 각자 다음 배포 때 함께.

@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { findModel, type StudioModel } from "@/lib/providers/catalog";
+import { findModel, retiredModelName, type StudioModel } from "@/lib/providers/catalog";
 import type { VideoJob } from "@/lib/video/videoModels";
 import { checkVideoJob, submitVideoJob, VideoGenError } from "@/lib/video/videoProviders";
 import type { ClientGeneration, ClientOutput, GenerationRow, OutputFile } from "@/lib/generationTypes";
@@ -168,7 +168,7 @@ export async function toClient(admin: Admin, rows: GenerationRow[], exempt = fal
     return {
       ...rest,
       outputs,
-      modelName: modelOf(r)?.name ?? postName(r.model) ?? r.model,
+      modelName: modelOf(r)?.name ?? postName(r.model) ?? retiredModelName(r.model) ?? r.model,
       expiresAt: exempt ? null : new Date(new Date(r.created_at).getTime() + RETENTION_DAYS * 86_400_000).toISOString(),
       startImageUrl: (start_image && urls.get(start_image)) || null,
     };
