@@ -189,3 +189,62 @@ test("계약: 최대 요청 2번·합계 8MiB, 요청 범위는 늘 0 이상·�
   assert.equal(R.REEL_READ_LIMITS.maxRequests, 2);
   assert.equal(R.REEL_READ_LIMITS.maxTotalBytes, 8 * MiB);
 });
+
+// ---------- 8MiB 경계(CX-QA-01 반례 msg_6189214dd8ae, Master msg_625219a557fd) ----------
+/** 파일 앞에서 정확히 T 바이트에서 끝나는 moov(ftyp 포함)를 만든다 */
+function headEndingAt(T) {
+  const tr = [video, trak("soun", "mp4a")];
+  const base = box("moov", mvhd(1000, 12000), ...tr).length;
+  const pad = T - ftyp.length - base - 8;
+  const head = cat(ftyp, box("moov", mvhd(1000, 12000), ...tr, box("udta", zeros(pad))));
+  assert.equal(head.length, T);
+  return head;
+}
+const normalMdat = (len) => cat(u32(8 + len), enc.encode("mdat"), zeros(len));
+const extendedMdat = (len) => cat(u32(1), enc.encode("mdat"), u64(16 + len), zeros(len));
+const EIGHT = 8 * MiB;
+
+test("경계 반례 1: moov 끝 8MiB−8 + 일반 mdat 머리 8B → 2번째 요청으로 정확히 8MiB까지 읽고 pass", async () => {
+  const f = cat(headEndingAt(EIGHT - 8), normalMdat(1000));
+  const { out, calls } = await run(f);
+  assert.equal(out.kind, "pass", JSON.stringify(out));
+  assert.equal(calls.length, 2);
+  assert.equal(readBytes(calls), EIGHT);
+});
+
+test("경계 반례 2: moov 끝 8MiB−16 + 확장 mdat 머리 16B → 정확히 8MiB까지 읽고 pass", async () => {
+  const f = cat(headEndingAt(EIGHT - 16), extendedMdat(1000));
+  const { out, calls } = await run(f);
+  assert.equal(out.kind, "pass", JSON.stringify(out));
+  assert.equal(calls.length, 2);
+  assert.equal(readBytes(calls), EIGHT);
+});
+
+test("경계: 일반 머리 필수 바이트가 상한을 1바이트 넘음(moov 끝 8MiB−7) → 2번째 요청 없이 unknown head_too_large", async () => {
+  const f = cat(headEndingAt(EIGHT - 7), normalMdat(1000));
+  const { out, calls } = await run(f);
+  assert.deepEqual([out.kind, out.detail], ["unknown", "head_too_large"]);
+  assert.equal(calls.length, 1);
+});
+
+test("경계: 확장 머리가 8MiB에서 1바이트 잘림(moov 끝 8MiB−15) → 8MiB까지 읽어도 PASS 아님(mdat_header_not_reached)", async () => {
+  const f = cat(headEndingAt(EIGHT - 15), extendedMdat(1000));
+  const { out, calls } = await run(f);
+  assert.deepEqual([out.kind, out.detail], ["unknown", "mdat_header_not_reached"]);
+  assert.ok(readBytes(calls) <= EIGHT);
+});
+
+test("경계: moov 끝 8MiB−8인데 확장 머리(16B 필요) → 8바이트만 들어와 PASS 아님", async () => {
+  const f = cat(headEndingAt(EIGHT - 8), extendedMdat(1000));
+  const { out, calls } = await run(f);
+  assert.notEqual(out.kind, "pass", JSON.stringify(out));
+  assert.equal(out.detail, "mdat_header_not_reached");
+  assert.ok(readBytes(calls) <= EIGHT);
+});
+
+test("경계: moov 끝 8MiB−4(일반 머리 필수 바이트가 상한 4바이트 초과) → 2번째 요청 없이 PASS 아님", async () => {
+  const f = cat(headEndingAt(EIGHT - 4), normalMdat(1000));
+  const { out, calls } = await run(f);
+  assert.deepEqual([out.kind, out.detail], ["unknown", "head_too_large"]);
+  assert.equal(calls.length, 1);
+});

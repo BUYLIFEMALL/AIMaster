@@ -9,7 +9,7 @@
 //    받다가 끊어야 한다(이 함수도 길이를 대조해 거절한다). 네트워크·시간 초과는 예외로 던진다.
 //  - 요청은 최대 2번, 읽는 바이트는 합계 8MiB 이하. 200(전체 응답)·잘못된 Content-Range·길이 불일치면 더 읽지 않고 unknown.
 //  - 결과의 reason: "format"(영상 형식 판정) / "range"(응답 모양 이상) / "transport"(읽기 실패)를 구분한다.
-import { audioOkFor, inspectMp4Head, mp4MoreBytesNeeded, type Mp4HeadResult } from "../mp4Inspect";
+import { audioOkFor, inspectMp4Head, mp4MoreBytes, mp4MoreBytesNeeded, type Mp4HeadResult } from "../mp4Inspect";
 
 export type ReelRangeResponse = { status: number; contentRange: string | null; body: Uint8Array };
 export type ReelRangeReader = (start: number, endInclusive: number) => Promise<ReelRangeResponse>;
@@ -95,12 +95,15 @@ export async function checkReelObject(read: ReelRangeReader): Promise<ReelCheckR
     if (first.total > L.maxFileBytes) return { kind: "fail", reason: "format", detail: "size_over", ...meta };
     let bytes = first.body;
 
-    // 2번째(필요할 때만 한 번): moov 끝 또는 moov 뒤 다음 머리까지
-    const need = mp4MoreBytesNeeded(bytes, first.total);
-    if (need !== null && need > bytes.length) {
-      if (need > L.maxTotalBytes) return { kind: "unknown", reason: "format", detail: "head_too_large", ...meta };
+    // 2번째(필요할 때만 한 번): moov 끝 또는 moov 뒤 다음 머리까지.
+    // 필수(머리 8바이트)가 한도 안이면 읽고, 끝은 min(여유 포함 길이, 한도) — 여유가 한도를 넘는 것만으로 거절하지 않는다(2026-11-24 CX-QA-01 반례).
+    // 그 범위에서 머리가 잘리면(확장 머리 등) inspectMp4Head가 PASS를 주지 않는다.
+    const more_ = mp4MoreBytes(bytes, first.total);
+    if (more_ !== null && more_.need > bytes.length) {
+      if (more_.need > L.maxTotalBytes) return { kind: "unknown", reason: "format", detail: "head_too_large", ...meta };
+      const end = Math.min(more_.want, L.maxTotalBytes);
       meta.requests++;
-      const more = verify(await read(bytes.length, need - 1), bytes.length, need - 1, first.total);
+      const more = verify(await read(bytes.length, end - 1), bytes.length, end - 1, first.total);
       meta.bytesRead += more.body.length;
       bytes = concat(bytes, more.body);
     }

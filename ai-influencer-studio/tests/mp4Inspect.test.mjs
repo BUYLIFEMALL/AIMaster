@@ -285,3 +285,16 @@ test("추가 읽기: 필요한 길이는 파일 전체 크기를 넘지 않음, 
   assert.equal(M.mp4MoreBytesNeeded(cat(ftyp, box("moof", zeros(8))), 2000), null, "moof");
   assert.equal(M.mp4MoreBytesNeeded(ftyp, -1), null);
 });
+
+test("두 값 버전: need = 머리 8바이트 필수, want = 여유 32, 둘 다 전체 크기 상한, 기존 함수는 want", () => {
+  const m = moovBig(5000);
+  const full = cat(ftyp, m, mdatHead(64));
+  const cut = full.slice(0, ftyp.length + 100);
+  const end = ftyp.length + m.length;
+  assert.deepEqual(M.mp4MoreBytes(cut, full.length + 64), { need: end + 8, want: end + 32 });
+  assert.equal(M.mp4MoreBytesNeeded(cut, full.length + 64), end + 32);
+  const fileEnd = cat(ftyp, m);
+  assert.deepEqual(M.mp4MoreBytes(fileEnd.slice(0, 200), fileEnd.length), { need: fileEnd.length, want: fileEnd.length });
+  const f = file(moov(video, trak("soun", "mp4a")), 5000);
+  assert.equal(M.mp4MoreBytes(f.bytes, f.total), null);
+});

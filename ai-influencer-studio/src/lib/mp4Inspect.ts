@@ -172,18 +172,31 @@ const HEADER_SLACK = 32;
  * 결과는 파일 전체 크기를 넘지 않는다.
  */
 export function mp4MoreBytesNeeded(bytes: Uint8Array, totalSize: number): number | null {
+  return mp4MoreBytes(bytes, totalSize)?.want ?? null;
+}
+
+/** 일반 상자 머리 길이(크기 1인 확장 머리는 16바이트 — 그건 읽어 본 뒤 판단) */
+const MIN_HEADER = 8;
+
+/**
+ * mp4MoreBytesNeeded의 두 값 버전(2026-11-24 CX-QA-01 경계 반례):
+ *  need = 다음 상자 머리 하나(8바이트)라도 보려면 반드시 읽어야 하는 길이(필수)
+ *  want = 머리 두 개까지 볼 여유를 더한 길이(선택, need ≤ want ≤ 전체 크기)
+ * 읽기 한도가 있으면 need가 한도 안일 때만 읽고, 끝은 min(want, 한도)로 자른다 — 머리가 잘리면 판정이 PASS를 주지 않는다.
+ */
+export function mp4MoreBytes(bytes: Uint8Array, totalSize: number): { need: number; want: number } | null {
   if (!Number.isSafeInteger(totalSize) || totalSize < bytes.length || bytes.length < 8) return null;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const cap = (n: number) => Math.min(n, totalSize);
+  const pair = (pos: number) => ({ need: Math.min(pos + MIN_HEADER, totalSize), want: Math.min(pos + HEADER_SLACK, totalSize) });
   try {
     let at = 0;
     let moovDone = false;
     while (at < totalSize) {
       const box = readBox(bytes, view, at, totalSize, true);
-      if (!box) return moovDone ? cap(at + HEADER_SLACK) : null; // 머리가 읽은 범위 밖
+      if (!box) return moovDone ? pair(at) : null; // 머리가 읽은 범위 밖
       if (box.type === "moof") return null;
       if (box.type === "moov") {
-        if (box.end > bytes.length) return cap(box.end + HEADER_SLACK);
+        if (box.end > bytes.length) return pair(box.end);
         moovDone = true;
       } else if (box.type === "mdat" && moovDone) {
         return null; // moov 뒤 mdat 머리까지 봤음 — 충분
