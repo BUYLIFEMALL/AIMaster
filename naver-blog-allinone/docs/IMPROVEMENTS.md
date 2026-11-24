@@ -1,5 +1,7 @@
 # 네이버 블로그 올인원 자동화(naver-blog-allinone) 개선사항 및 추가 고도화 제안
 
+> **⏳ 미배포 대기(2026-11-24, CC-BLOG-01 · 공통 로그인 정책 2-1·2-2, `docs/HANDOFF_20261113_LOGIN_POLICY_ROLLOUT.md`)**: 로그아웃은 이 기기만(`src/lib/actions/auth.ts` `signOut({ scope: "local" })`), 서버 Supabase 클라이언트가 브라우저 User-Agent를 넘긴다(`src/lib/supabase/server.ts`). 시험 `tests/login-policy.test.mjs` 2개(실패 먼저 확인)를 `npm test`에 포함, tsc 0. NOT_RUN: 빌드·브라우저 로그아웃 화면. 다음 배포 때 함께(저장공간 위젯 한 줄도 그때).
+
 > **⏳ 미배포 대기(2026-11-23, CC-BLOG-01, 주인님 채팅 요청 · ALLINONE-LOGIN-NOTICE) — 키워드 조회 중 로그인이 풀리면 안내**: 401이면 「조회 실패」 대신 로그인 안내와 「로그인하러 가기」(메인 사이트 로그인 → 지금 주소로 복귀)를 보여 준다(`src/lib/loginNotice.ts`). 시험 4개를 `npm test`에 포함. NOT_RUN: 빌드·브라우저 화면.
 
 > **⏳ 미배포 대기(2026-11-23, CC-BLOG-01, Master 착수 보고 msg_66a80264cce0 · ALLINONE-KEYWORD-ROUTES) — 키워드 조회 API 공통 판정 통일**: `src/app/api/keywords/` 아래 두 API가 다른 API와 같은 `authorize()`·동적 렌더 선언을 쓴다(화면 변경 없음). 시험: `tests/keyword-routes-access.test.mjs` 6개(실패 먼저 확인)를 `npm test`에 포함, 44/44, tsc 0. NOT_RUN: ESLint(이 폴더에 설정 파일 없음), 빌드, 실제 로그인 화면.

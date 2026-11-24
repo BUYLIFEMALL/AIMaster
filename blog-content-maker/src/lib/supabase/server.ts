@@ -32,6 +32,8 @@ export async function createClient() {
           }
         },
       },
+      // 2026-11-24: 서버가 대신 로그인할 때 브라우저 기기 정보를 넘긴다(공통 로그인 정책 2-2, ai-auto-blog와 같은 방식).
+      global: { headers: { "User-Agent": headerStore.get("user-agent") ?? "" } },
     }
   );
 }

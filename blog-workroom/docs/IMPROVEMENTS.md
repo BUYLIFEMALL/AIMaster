@@ -1,5 +1,7 @@
 # AI 블로그 작업실 자동화 (`blog-workroom`) — 개선 과제 대장 (IMPROVEMENTS.md)
 
+> **⏳ 미배포 대기(2026-11-24, CC-BLOG-01 · 공통 로그인 정책 2-1·2-2, `docs/HANDOFF_20261113_LOGIN_POLICY_ROLLOUT.md`)**: 로그아웃은 이 기기만(`src/app/api/auth/logout/route.ts` `signOut({ scope: "local" })`), 서버 Supabase 클라이언트가 브라우저 User-Agent를 넘긴다(`src/lib/supabase/server.ts`). 시험 `tests/login-policy.test.mjs` 2개(실패 먼저 확인)를 `npm test`에 포함, tsc 0. NOT_RUN: 빌드·브라우저 로그아웃 화면. 다음 배포 때 함께(저장공간 위젯 한 줄도 그때).
+
 > **원칙**: 작업 중 발견한 모든 오류·기능·성능·편의성·디자인 개선사항을 즉시 기록한다.  
 > 상태: `제안` | `진행중` | `완료` | `보류`
 

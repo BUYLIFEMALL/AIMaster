@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --import tsx --test tests/blog.test.mjs tests/retention.test.mjs tests/key-storage.test.mjs tests/moved-notice.test.mjs tests/keyword-routes-access.test.mjs tests/login-notice.test.mjs",
+    "test": "node --import tsx --test tests/blog.test.mjs tests/retention.test.mjs tests/key-storage.test.mjs tests/moved-notice.test.mjs tests/keyword-routes-access.test.mjs tests/login-notice.test.mjs tests/login-policy.test.mjs",
     "prebuild": "node scripts/build-extension-archive.mjs"
   },
   "dependencies": {

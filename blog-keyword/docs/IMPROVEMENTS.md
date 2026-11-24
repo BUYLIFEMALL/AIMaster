@@ -1,5 +1,7 @@
 # 개선사항 기록 — AI 블로그 키워드 자동화 (`blog-keyword`)
 
+> **⏳ 미배포 대기(2026-11-24, CC-BLOG-01 · 공통 로그인 정책 2-1·2-2, `docs/HANDOFF_20261113_LOGIN_POLICY_ROLLOUT.md`)**: 로그아웃은 이 기기만(`src/app/api/auth/logout/route.ts` `signOut({ scope: "local" })`), 서버 Supabase 클라이언트가 브라우저 User-Agent를 넘긴다(`src/lib/supabase/server.ts`). 시험 `tests/login-policy.test.mjs` 2개(실패 먼저 확인)를 `npm test`에 포함, tsc 0. NOT_RUN: 빌드·브라우저 로그아웃 화면. 다음 배포 때 함께(저장공간 위젯 한 줄도 그때).
+
 형식: 발견 근거 · 영향 · 우선순위 · 상태 · 관련 파일 · 다음 첫 단계
 
 ## 2026-11-07 ✅ 배포됨(v1.13, 2026-11-10 — ego 운영 확인: 보내기 → 받은 업무 → 페이지 통과) — 분석 결과 「📨 워크스페이스로」 (U10 2차, [역할: workspace] Claude Code 윈도우, 주인님 결정 1번 「버튼·라우트만」)
