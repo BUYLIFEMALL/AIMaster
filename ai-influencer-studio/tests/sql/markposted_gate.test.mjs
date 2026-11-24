@@ -25,7 +25,7 @@ const ACTIVATE = load("candidates", "markposted_activate_fixed.sql");
 const FIXED = {
   baseline: "6666CD44C8642EB2376E33979422C29C731C9EE2B2547EC00B4A33C6C66391A3",
   candidate: "7FA0389DA59EBBA8B2CDD973F0B26556F95802EF38B745AA8DAA526F424B8E1B",
-  activate: "377BB1E1E324DFFBAE762C843B0FAECD783E17BC99D959C420D1962B733CE475",
+  activate: "B42A21B08833E74F4F81204666C034CAFB700660AA41C47429F8F69CA740BA45",
 };
 for (const [k, f] of [["baseline", BASELINE], ["candidate", CANDIDATE], ["activate", ACTIVATE]]) {
   if (f.sha !== FIXED[k]) throw new Error(`${k} 파일이 고정 SHA와 다릅니다(${f.sha}) — 시험을 시작하지 않습니다.`);
@@ -180,33 +180,82 @@ test("게이트 전 정리 목록: 미등록 대상 버킷은 포스팅 기간(3
   assert.ok(list.includes(`${SHOP}:${OBJ.e_shop20}`), "상품 버킷은 등록됐고 표식 없음 → 생성 10일 기준");
 });
 
-// ── 2. 활성화 고정 SQL ──
-const activate = (evidence, role = null) => run(`begin; ${role ? `set local role ${role};` : ""}
+// ── 2. 활성화 고정 SQL(틀 v2: 승인 개수·식별값·0건 승인 대조) ──
+/** 승인 회차의 식별값: 이름을 바이트 순서로 정렬해 \n으로 이은 문자열의 SHA-256(16진수 소문자) */
+const digestOf = (names) => createHash("sha256").update([...names].sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b))).join("\n"), "utf8").digest("hex");
+const EMPTY_DIGEST = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+const APPROVED = [OBJ.e_marked20, OBJ.e_old40_postedNow];
+/** 틀의 자리표시를 채운 승인 회차 사본 */
+const filled = ({ count = APPROVED.length, digest = digestOf(APPROVED), zero = false } = {}) =>
+  ACTIVATE.text.replace(":= __EXPECTED_COUNT__;", `:= ${count};`).replace("'__EXPECTED_DIGEST__'", `'${digest}'`).replace(":= __APPROVED_ZERO__;", `:= ${zero};`);
+const activate = ({ evidence = APPROVED, sql = filled(), role = null, end = "commit", probe = "" } = {}) => run(`begin; ${role ? `set local role ${role};` : ""}
   create temp table mp_gate_evidence (object_name text) on commit drop;
   ${evidence === null ? "drop table mp_gate_evidence;" : evidence.length ? `insert into mp_gate_evidence values ${evidence.map((e) => `(${lit(e)})`).join(",")};` : ""}
-  ${ACTIVATE.text}
-  commit;`);
+  ${sql}
+  ${probe}
+  ${end};`);
+const refused = (r, re, label) => { assert.equal(r.ok, false, label); assert.match(errOf(r), re, label); };
+const BEFORE = `${SHOP}=smartstore-register`;
 
-test("활성화: 근거 목록 없음·미표식 근거·앱 역할 실행은 거절(등록 0줄)", SKIP, () => {
-  const none = activate(null);
-  assert.equal(none.ok, false);
-  assert.match(errOf(none), /AIF_GATE_NO_EVIDENCE/);
-  const unmarked = activate([OBJ.e_marked20, OBJ.e_unmarked20]);
-  assert.equal(unmarked.ok, false);
-  assert.match(errOf(unmarked), /AIF_GATE_UNMARKED: .* 1/);
-  const app = activate([OBJ.e_marked20], "service_role");
-  assert.equal(app.ok, false, "service_role로는 활성화 불가");
-  assert.match(errOf(app), /permission denied/);
-  assert.equal(tracked(), `${SHOP}=smartstore-register`, "대상 버킷 등록 0");
+test("활성화 틀: 자리표시를 채우지 않으면 실행 오류(없는 열·문법)로 아무것도 바뀌지 않음", SKIP, () => {
+  assert.equal(digestOf([]), EMPTY_DIGEST);
+  const raw = activate({ sql: ACTIVATE.text });
+  assert.equal(raw.ok, false);
+  assert.match(raw.err, /syntax error|__expected_count__|__EXPECTED_COUNT__/i);
+  assert.equal(tracked(), BEFORE);
 });
 
-test("활성화: 사전 상태가 맞으면 한 줄 등록, 다시 실행하면 거절", SKIP, () => {
-  const ok = activate([OBJ.e_marked20, OBJ.e_old40_postedNow]);
+test("활성화 거절: 근거 목록 없음·빈 목록·일부만·내용 다름·중복·표식 없는 근거·상수 이상", SKIP, () => {
+  refused(activate({ evidence: null }), /AIF_GATE_NO_EVIDENCE/, "목록 없음");
+  refused(activate({ evidence: [] }), /AIF_GATE_EVIDENCE_COUNT: 근거 0개, 승인 2개/, "빈 목록(검증 누락)");
+  refused(activate({ evidence: [OBJ.e_marked20] }), /AIF_GATE_EVIDENCE_COUNT: 근거 1개, 승인 2개/, "일부만");
+  refused(activate({ evidence: [OBJ.e_marked20, OBJ.e_unmarked20] }), /AIF_GATE_EVIDENCE_DIGEST/, "개수 같고 내용 다름");
+  refused(activate({ evidence: [OBJ.e_marked20, OBJ.e_marked20, OBJ.e_old40_postedNow] }), /AIF_GATE_EVIDENCE_DUPLICATE/, "중복");
+  const withUnmarked = [OBJ.e_marked20, OBJ.e_unmarked20];
+  refused(activate({ evidence: withUnmarked, sql: filled({ count: 2, digest: digestOf(withUnmarked) }) }), /AIF_GATE_UNMARKED: .* 1/, "승인 목록에 표식 없는 파일");
+  refused(activate({ sql: filled({ digest: "not-a-digest" }) }), /AIF_GATE_BAD_CONST: expected_digest/, "식별값 모양");
+  refused(activate({ sql: filled({ count: -1 }) }), /AIF_GATE_BAD_CONST: expected_count/, "개수 음수");
+  assert.equal(tracked(), BEFORE, "대상 버킷 등록 0");
+});
+
+test("0건: 승인 표시 없이는 빈 목록 거절, 승인된 0건만 통과(롤백으로 확인), 표시와 개수 불일치 거절", SKIP, () => {
+  refused(activate({ evidence: [], sql: filled({ count: 0, digest: EMPTY_DIGEST, zero: false }) }), /AIF_GATE_EMPTY_NOT_APPROVED/, "0건 미승인");
+  refused(activate({ sql: filled({ zero: true }) }), /AIF_GATE_ZERO_FLAG_MISMATCH/, "0건 표시인데 개수 2");
+  refused(activate({ evidence: [OBJ.e_marked20], sql: filled({ count: 0, digest: EMPTY_DIGEST, zero: true }) }), /AIF_GATE_EVIDENCE_COUNT: 근거 1개, 승인 0개/, "0건 승인인데 목록 있음");
+  const zeroOk = activate({ evidence: [], sql: filled({ count: 0, digest: EMPTY_DIGEST, zero: true }), end: "rollback",
+    probe: `select 'probe=' || count(*) from public.storage_posting_tracked_buckets where bucket_id = '${T}';` });
+  assert.equal(zeroOk.ok, true, zeroOk.err);
+  assert.match(zeroOk.out, /probe=1/, "승인된 0건은 그 트랜잭션 안에서 등록됨");
+  assert.equal(tracked(), BEFORE, "롤백 — 실제 등록 0");
+});
+
+test("앱 역할 쓰기 권한 재취득(INSERT·UPDATE·DELETE·TRUNCATE × anon·authenticated·service_role 12가지) → 모두 중단", SKIP, () => {
+  for (const role of ["anon", "authenticated", "service_role"]) {
+    for (const p of ["INSERT", "UPDATE", "DELETE", "TRUNCATE"]) {
+      q(`grant ${p} on public.storage_posting_tracked_buckets to ${role};`);
+      try {
+        refused(activate(), new RegExp(`AIF_GATE_APP_CAN_WRITE: ${role} 역할이 ${p}`), `${role} ${p}`);
+      } finally {
+        q(`revoke ${p} on public.storage_posting_tracked_buckets from ${role};`);
+      }
+    }
+  }
+  for (const role of ["anon", "authenticated", "service_role"]) {
+    for (const p of ["INSERT", "UPDATE", "DELETE", "TRUNCATE"]) assert.equal(q(`select has_table_privilege('${role}', 'public.storage_posting_tracked_buckets', '${p}');`), "f");
+  }
+  assert.equal(tracked(), BEFORE);
+});
+
+test("활성화: service_role로 실행하면 거절(등록 표 쓰기 권한 없음)", SKIP, () => {
+  refused(activate({ role: "service_role" }), /permission denied/, "앱 역할 실행");
+  assert.equal(tracked(), BEFORE);
+});
+
+test("활성화: 승인 목록과 개수·내용이 같고 모두 표식이면 한 줄 등록(입력 순서 무관), 다시 실행하면 거절", SKIP, () => {
+  const ok = activate({ evidence: [...APPROVED].reverse() });
   assert.equal(ok.ok, true, ok.err);
   assert.equal(tracked(), `${T}=insta_auto_poster,${SHOP}=smartstore-register`);
-  const again = activate([OBJ.e_marked20]);
-  assert.equal(again.ok, false);
-  assert.match(errOf(again), /AIF_GATE_ALREADY/);
+  refused(activate(), /AIF_GATE_ALREADY/, "두 번째 실행");
 });
 
 // ── 3. 게이트 뒤 ──
