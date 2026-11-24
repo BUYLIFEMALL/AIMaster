@@ -72,7 +72,7 @@ export function LoginForm({
               required
               disabled={pending}
               placeholder="buylife@example.com"
-              className="w-full min-h-11 rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--muted)]/70 transition-colors focus:border-[var(--accent)] focus:outline-none disabled:opacity-60"
+              className="w-full min-h-11 rounded-xl border border-[#64748b] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--muted)]/70 transition-colors focus:border-[var(--accent)] focus:outline-none disabled:opacity-60"
             />
           </div>
           <div>
@@ -97,7 +97,7 @@ export function LoginForm({
               required
               disabled={pending}
               placeholder="••••••••"
-              className="w-full min-h-11 rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--muted)]/70 transition-colors focus:border-[var(--accent)] focus:outline-none disabled:opacity-60"
+              className="w-full min-h-11 rounded-xl border border-[#64748b] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--muted)]/70 transition-colors focus:border-[var(--accent)] focus:outline-none disabled:opacity-60"
             />
           </div>
 
