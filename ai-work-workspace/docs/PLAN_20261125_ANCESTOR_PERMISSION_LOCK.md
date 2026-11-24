@@ -152,7 +152,7 @@
 **R2·R4 회귀 분리(시험)**
 
 - R2(늦은 승인): 요청 대기 → 승인자 A가 `reader`로 승인 → 오래된 화면의 B가 `decide`·`read_and_write`로 승인(또는 `intent` 없는 옛 모양) → 기대: B는 `already`, 권한 줄 `reader` 그대로, 알림 1개. 현재 코드는 B가 역할을 `read_and_write`로 바꿈(실패해야 할 수정 전 기준).
-- R4(바꾸기 경합): 승인됨(`reader`) → A·B가 동시에 `change_role`(`expectRole: 'reader'`)로 각각 `comment_only`·`read_and_write` → 기대: 먼저 잠근 쪽만 반영, 다른 쪽 409·쓰기 0. 
+- R4(바꾸기 경합): 승인됨(`reader`) → A·B가 동시에 `change_role`(`expectRole: 'reader'`)로 각각 `comment_only`·`read_and_write` → 기대: 먼저 잠근 쪽만 반영, 다른 쪽 409·쓰기 0.
 - R1(승인∥거절)·R3(권한 목록 잃어버린 갱신)은 §6-2-1 표 기준으로 별도 시험. 네 시험은 서로 의존하지 않게 각자 요청·페이지를 만든다.
 
 ### 6-3. 관리자 되살리기는 별도 범위
