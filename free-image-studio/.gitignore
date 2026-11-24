@@ -7,3 +7,4 @@ node_modules/
 next-env.d.ts
 docs/reference/
 supabase/.temp/
+.vercel
