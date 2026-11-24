@@ -114,6 +114,8 @@ export default async function ProgramDetailPage({ params }: PageProps) {
   }
 
   const isAccessAllowed = !!accessResult?.allowed && !reachedLimit;
+  const hasThreadsIndividualAccess = slug === "auto-threads-posting" &&
+    isAccessAllowed && accessResult?.reason === "individual_grant" && !!program.app_url;
 
   const activePlans = sortPlansByPeriod<PricingPlan>((program.pricing_plans ?? []).filter((p: PricingPlan) => p.is_active));
 
@@ -212,7 +214,10 @@ export default async function ProgramDetailPage({ params }: PageProps) {
           )}
 
           {/* Quick pricing summary */}
-          {activePlans.length > 0 && (
+          {hasThreadsIndividualAccess && (
+            <p className="mb-4 text-sm text-subtext">관리자가 등록한 이용권으로 바로 이용할 수 있습니다.</p>
+          )}
+          {activePlans.length > 0 && !hasThreadsIndividualAccess && (
             <div className="glass-card rounded-xl p-5 mb-6">
               <p className="text-sm text-subtext mb-3">이용 요금</p>
               <div className="flex flex-wrap gap-3">
@@ -443,7 +448,7 @@ export default async function ProgramDetailPage({ params }: PageProps) {
       </section>
 
       {/* Pricing */}
-      {activePlans.length > 0 && (
+      {activePlans.length > 0 && !hasThreadsIndividualAccess && (
         <section id="pricing" className="mb-16">
           <h2 className="text-2xl font-bold text-white mb-2">
             요금 <GoldGradientText>플랜</GoldGradientText>
