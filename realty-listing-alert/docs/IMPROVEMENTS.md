@@ -7,6 +7,11 @@
 - 영향: 카톡만 잠깐(카카오 5xx·네트워크) 실패하면 그 회차 변동은 카톡으로 영영 안 간다. 다른 받는 곳이 성공했거나 결과 화면 변동 기록(`eventLog`, 1년)에 남아 있어 완전 유실은 아니다. 연결 끊김(401·403)은 L-6 안내로 이미 알린다.
 - 상가와 다른 점: 상가는 서버가 거래별 기록(`notified_channels`)을 가져 칸 하나로 해결했지만, 매물 알림은 회원 PC 확장 저장소에서 돌아 「받는 곳별 못 보낸 변동」 보관 칸(예: `pendingByChannel`, 보관 상한·기간)을 확장 저장소에 새로 둬야 한다. DB 변경 없음, 확장 버전 올림 필요.
 - 우선순위: 중간. 결정 필요(주인님): 다시 보낼지, 보낸다면 얼마나 오래(예: 24시간)·몇 건까지 모아 한 통으로. 결정 전에는 구현하지 않는다.
+- 보완(Master `msg_2da10b7d2e58` 읽기 조사 범위, 코드·발송·보관 변경 없음):
+  - 경로: 비교·상태 저장 `extension/background.js` 377~378줄(`assertOwner` 뒤 `states`·`lastResult`) → 변동 기록 `pushEvents`(`lib/stats.js` 94줄, 1년·5만 줄) → 발송 `deliver()` 484~550줄. 텔레그램 실패는 `telegramFailed`, 카톡은 `makeKakaoSender`(`lib/notify.js` 104~120줄)의 `kakaoFailed`, 이메일은 로그만. 어떤 받는 곳도 실패한 변동을 다시 고르지 않는다(다음 회차는 새 `states` 기준 비교).
+  - 실패 종류(`lib/notify.js` 81줄): 401·403 `reconnect`(같은 토큰이면 다음 회차 건너뜀) / 응답 코드 있음 `rejected` / 응답 코드 없음 `network`. **`network`는 결과 불확실**(전송됐는데 응답만 못 받았을 수 있음) — 자동화 최상위 지침 「결과가 불확실하면 자동 재실행 금지」에 따라 다시 보내기 대상은 응답 코드가 확실한 실패(5xx 등)로만 좁혀야 하고, `network`는 재발송하면 중복 위험.
+  - 보관 규칙: 이 프로그램은 관리자 지정 1년 보관(`docs/TOP_RULE_PERSONAL_ACCOUNT_API.md` §8, 회원 PC 전용·중개사 전화번호 포함)이라 「못 보낸 변동」 보관 칸을 확장 저장소에 두는 것은 기간 면에서 규칙 안이다. 단 계정 전환 격리(`lib/ownership.js` 9줄의 계정별 키 목록)에 새 칸을 넣어야 다른 계정으로 새지 않는다.
+  - 동의: 카톡 다시 보내기는 「카카오톡 메시지 전송」 동의가 있을 때만 의미가 있고 403(동의 없음)은 재발송 대상이 아니다(재연결 안내로 처리 중). 새 동의 항목은 필요 없음.
 
 ## 2026-11-23 [역할: realty] Claude(RealEstate) — 카카오 「메시지 전송」 동의 없이도 「연결됨」 (**A·B 수정 완료, 미배포 대기**, 주인님 「진행해」, `.ai/results/RE-KAKAO-SCOPE-403-CC-REALTY-01.md`)
 - 수정(상가와 같은 내용): 콜백은 `scope`가 없으면 카카오 동의 내역(`/v2/user/scopes`)으로 확인해 실제 동의만 저장, 못 물으면 빈 목록 + 재연결 안내(`lib/kakaoNotice.ts` 허용 목록 추가). `lib/notifySend.ts` 401·403 → `reconnect: true`, 시험 버튼(`lib/actions/notify.ts`)이 연결을 「다시 연결 필요」로 표시. 검사 `npm test` 165/165, `tsc` 통과. 확장 D도 같은 날 고침: `extension/lib/notify.js` `kakaoFailMessage`가 403이면 「연결이 끊겼어요」 대신 「메시지 전송 동의가 없어요 — 카카오 연결하기에서 그 항목에 체크」(401은 그대로), `tests/kakaoFail.test.ts` 보강. **확장 파일이 바뀌었으므로 다음 배포 때 manifest·ZIP·DB 확장 버전을 함께 맞춘다.**
