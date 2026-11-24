@@ -892,3 +892,4 @@ AIF-CLAUDE-KEY-DOC / CC-SNS-01: Master msg_525c5674dc34. ai-influencer-studio/do
 AIF-CLAUDE-KEY-DOC / CC-SNS-01 해제: 4f3e7e602.
 THREADS-SETTINGS-META-CONSOLIDATION-SNS / CC-SNS-01: Master msg_b2cd3460acd0 인계. threads/src/app/(dashboard)/settings/page.tsx, threads/src/components/settings/ThreadsMetaAddressSummary.tsx, threads/docs/IMPROVEMENTS.md 해당 절만. proxy.ts·version.ts·KIT 범위 밖.
 THREADS-SETTINGS-META-CONSOLIDATION-SNS / CC-SNS-01 해제: be23813e6. proxy.ts는 Master 몫으로 미커밋 그대로.
+THREADS-SETTINGS-TITLE-SHORT / CC-SNS-01: 주인님 「이름이 너무 길다」. threads/src/app/(dashboard)/settings/page.tsx 카드 제목 한 줄만.
