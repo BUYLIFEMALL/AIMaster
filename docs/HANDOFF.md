@@ -1,3 +1,10 @@
+## 2026-11-24 ✅ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music (CC-MUSIC-01) — 무료음악 앨범 표시 보완 · 공용 엔진 표시명·탭 · 엔진 0.8.7 검수용 설치판(모두 미공개)
+- 앨범 화면(MUS-20261124-ALBUM-STATUS): 엔진 꺼짐·미연결·구버전(버전·0.7.3 기준)·목록/썸네일 실패(다시 시도) 구분, 늦은 응답은 캐시·상태에 안 남김 — `008d64fec`·`8097f733b`, npm test 143. 원인 사례: 메인 PC 엔진 0.5.0(앨범 기능 0.7.3+ 없음). 다음 무료음악 배포 때 함께.
+- 공용 엔진(FMS-20261124-COMMON-ENGINE-UI): 표시명 「AI 무료음악·이미지 공용 엔진」, 상태 창 공통+음악/이미지 탭(키보드·aria), 이미지 링크 /start, 자동 실행 Run 값 이름 고정 — `ce3ca535a`·`f34355e20`. productName·appId·name·exe·scheme·폴더·파일명 그대로(덮어쓰기 호환, Mac 번들 중복 방지).
+- 엔진 0.8.7 검수용 설치판: 기준 `6616e2a75`(PR-C 92651cfa2·f139839ba + 위 두 커밋), `free-music-studio/desktop/release/AI-Free-Music-Engine-Setup-0.8.7.exe` 111,981,596B sha256 `77c732c5…c6bb`, 설치판 안 엔진 42파일 커밋 대조 0 차이, 엔진 시험 158. 운영 다운로드(0.8.5·0.8.6)·engine-latest.json(0.8.6) 그대로.
+- 다음: Admin PC 0.8.6 위 덮어쓰기 실물 검수(Master 배정) → 통과 뒤 공개 승인 시 세 exe 포함 배포. 교훈: 후속 보완도 편집 전 ACTIVE_WORK 등록.
+- 링크: https://free-music-studio.buylife.xyz
+
 ## 2026-11-24 ✅ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music — 무료음악 v1.69 · 엔진 0.8.6 설치판 공개(IMG-P1 PR-B)
 - 소스 `9e67c6647`(PR-B 6경로, 설치판 NOTICE 포함) → 커밋본을 임시 폴더에서 `npm run dist`(로컬) → `desktop/release/AI-Free-Music-Engine-Setup-0.8.6.exe` 111,976,749B·sha256 `c41093ca…af41`, 설치판 안 NOTICE·VERSION 0.8.6·출처 1곳·엔진 소스 42파일 커밋과 같음(줄 끝만 CRLF).
 - 공개: `f90e62127`(engine-latest.json 0.8.6·웹 v1.69) → 커밋본+0.8.6 exe로 배포 `free-music-studio-qkrqt5yxh` Ready·DB v1.69. 운영 exe 200·크기·전체 해시 일치, robots/ai.txt 200.
