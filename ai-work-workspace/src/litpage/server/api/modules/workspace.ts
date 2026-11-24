@@ -731,14 +731,26 @@ export const handlers: Record<string, Handler> = {
 export function expireTemporaryMembers(now = Date.now()): number {
   let n = 0;
   const rows = db.prepare(`SELECT data FROM records WHERE tbl = 'space' AND data LIKE '%"expires_at"%'`).all() as { data: string }[];
+  const expired = (s: SpaceRecord, userId: string) => (s.permissions ?? []).some((p: any) => p.type === 'user_permission' && p.user_id === userId && typeof p.expires_at === 'number' && p.expires_at <= now);
   for (const r of rows) {
-    let space = JSON.parse(r.data) as SpaceRecord;
+    const space = JSON.parse(r.data) as SpaceRecord;
     for (const p of [...(space.permissions ?? [])] as any[]) {
-      if (p.type !== 'user_permission' || !p.user_id || typeof p.expires_at !== 'number' || p.expires_at > now) continue;
-      const items = detachMember(space, p.user_id);
-      commit(p.user_id, items);
+      if (p.type !== 'user_permission' || !p.user_id || !expired(space, p.user_id)) continue;
+      // 이식판 WS-USER-ROOT-SPACE-VIEWS 2단계 후속: 회원마다 한 거래 — space를 잠근 뒤 최신 값으로 아직 만료인지 다시 보고(그사이 기한 연장·
+      // 정식 회원 전환·이미 나감이면 건너뜀), 최신 값으로 정리한다. 처음 목록은 후보일 뿐이다.
+      let skip = false;
+      try {
+        detachMemberLocked(p.user_id, space.id, p.user_id, (fresh) => {
+          if (!expired(fresh, p.user_id)) {
+            skip = true;
+            throw new ApiError('not expired', 409);
+          }
+        });
+      } catch (e) {
+        if (skip || (e instanceof ApiError && e.status === 404)) continue;
+        throw e;
+      }
       audit('member_removed', { spaceId: space.id, actorId: null, targetId: p.user_id, data: { reason: 'temporary_member_expired' } });
-      space = (items.find((i) => i.table === 'space')?.record as SpaceRecord) ?? space;
       n++;
     }
   }

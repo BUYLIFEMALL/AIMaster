@@ -297,3 +297,31 @@ describe('C2 워크스페이스 삭제 — 최신 회원 전원을 한 거래로
     expect(row('space', space.id)!.version).toBe(v);
   });
 });
+
+describe('C3 임시 회원 만료 — 후보 목록 뒤 잠근 값으로 재확인', () => {
+  const withExpiry = (spaceId: string, userId: string, at: number) =>
+    dataOf('space', spaceId).permissions.map((p: any) => (p.user_id === userId ? { ...p, expires_at: at } : p));
+
+  it('D11 기한이 지난 임시 회원은 정리(권한·space_view·팀)', async () => {
+    const { editor, space, team } = fixture('d11');
+    await exec(setSql('space', space.id, 'permissions', JSON.stringify(withExpiry(space.id, editor.id, 1000))));
+    db.withRequestCache(() => ws.expireTemporaryMembers(5000));
+    expect(permIds(space.id)).not.toContain(editor.id);
+    expect(dataOf('team', team.id).membership.map((x: any) => x.user_id)).not.toContain(editor.id);
+  });
+
+  it('D12 다른 연결이 space를 쥔 채 기한을 늘리고 커밋 → 대기 뒤 정리하지 않음(옛 목록으로 내보내지 않음)', async () => {
+    const { owner, editor, space } = fixture('d12');
+    await exec(setSql('space', space.id, 'permissions', JSON.stringify(withExpiry(space.id, editor.id, 1000))));
+    const h = holdRows([{ tbl: 'space', id: space.id }], setSql('space', space.id, 'permissions', JSON.stringify(withExpiry(space.id, editor.id, 9_000_000_000_000))));
+    try {
+      await h.ready();
+      db.withRequestCache(() => ws.expireTemporaryMembers(5000));
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    expect(permIds(space.id)).toEqual(expect.arrayContaining([owner.id, editor.id]));
+    expect(svOf(editor.id, space.id).alive).toBe(true);
+  });
+});
