@@ -223,3 +223,34 @@ test("제외 문장 — 끝에 온전한 문장만 인정, 일부 표현은 복�
   const out = parseEnhanceResponse(JSON.stringify({ items: [{ id: ENHANCE_ITEM_ID, en: "A studio shot with no text on screen, 85mm lens" }] }));
   assert.ok(out.prompt.endsWith(EXCLUSION) && count(out.prompt) === 1 && out.prompt.length <= ENGINE_PROMPT_LIMIT);
 });
+
+test("제외 문장 — 끝에 연속 두 번이어도 한 번으로, 560자 경계·중간 문장 이동 회귀 (Master msg_2291a43c165a)", async () => {
+  const { ensureExclusion, EXCLUSION } = await import("../src/lib/enhance/protocol.ts");
+  const { PRESETS, buildPrompt } = await import("../src/lib/studio/presets.ts");
+  const { ART_STYLES } = await import("../src/lib/studio/artStyles.ts");
+  const { PROMPT_LIMIT } = await import("../src/lib/engine.ts");
+  const count = (s) => s.split(EXCLUSION).length - 1;
+  const twice = ensureExclusion(`A cat on a sofa. ${EXCLUSION} ${EXCLUSION}`);
+  assert.equal(twice.text, `A cat on a sofa. ${EXCLUSION}`);
+  assert.equal(ensureExclusion(`A cat. ${EXCLUSION}${EXCLUSION}`).text, `A cat. ${EXCLUSION}`);
+  // 정확히 560자로 끝 문장 한 번 → 그대로
+  const body560 = "a".repeat(ENGINE_PROMPT_LIMIT - EXCLUSION.length - 2) + ".";
+  const exact560 = `${body560} ${EXCLUSION}`;
+  assert.equal(exact560.length, ENGINE_PROMPT_LIMIT);
+  assert.deepEqual(ensureExclusion(exact560), { text: exact560, added: false });
+  // 560자를 넘으면(끝 문장 포함) 줄여서 560 이하
+  const over = ensureExclusion(`${"word ".repeat(120)}. ${EXCLUSION}`);
+  assert.ok(over.text.length <= ENGINE_PROMPT_LIMIT && count(over.text) === 1 && over.text.endsWith(EXCLUSION));
+  // 중간 문장 이동 + 끝 중복이 함께 있어도 한 번
+  const mixed = ensureExclusion(`A cat. ${EXCLUSION} Warm light. ${EXCLUSION} ${EXCLUSION}`);
+  assert.equal(count(mixed.text), 1);
+  assert.ok(mixed.text.endsWith(EXCLUSION));
+  // 모든 용도 틀 × 화풍에서 900 이하(560자 결과 = 최장 조합 899자 근처)
+  let max = 0;
+  for (const r of [twice, over, mixed, { text: exact560 }]) for (const p of PRESETS) for (const st of [undefined, ...ART_STYLES.map((x) => x.id)]) {
+    const n = buildPrompt(p, r.text, st).length;
+    max = Math.max(max, n);
+    assert.ok(n <= PROMPT_LIMIT, `${p.id}/${st}/${n}`);
+  }
+  console.log("최장 조합 길이", max);
+});

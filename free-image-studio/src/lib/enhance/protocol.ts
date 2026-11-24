@@ -23,7 +23,8 @@ export const EXCLUSION = "No text, letters, logos or watermarks.";
  */
 export function ensureExclusion(text: string): { text: string; added: boolean } {
   const t = text.trim();
-  if (t.endsWith(EXCLUSION) && t.length <= ENGINE_PROMPT_LIMIT) return { text: t, added: false };
+  // 끝에 한 번만 있을 때만 그대로(연속 두 번 등 중복이면 아래에서 한 번으로 정리 — Master msg_2291a43c165a)
+  if (t.endsWith(EXCLUSION) && t.split(EXCLUSION).length === 2 && t.length <= ENGINE_PROMPT_LIMIT) return { text: t, added: false };
   let body = t.split(EXCLUSION).join(" ").replace(/\s+/g, " ").replace(/[\s,;]+$/, "").trim();
   // 마침표 1자 + 공백 1자를 미리 빼 둔다(종결 부호를 붙여도 상한을 넘지 않게)
   const room = ENGINE_PROMPT_LIMIT - EXCLUSION.length - 2;
