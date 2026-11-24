@@ -798,3 +798,5 @@ MOV-VIRAL-REF-COPY-SYNC A1 CC-MOVIE-01: Master msg_08219aa83bee(기준 389604fe9
 MOV-VIRAL-REF-COPY-SYNC CC-MOVIE-01 해제: c507e5eca(두 앱 reference.ts·시험·IMPROVEMENTS 6파일)+fe75b076f(SHARED_MODULES 1항목). 새 시험 수정 전 3실패→7/7, npm test 62/62·91/91, tsc 0, 검사 OK2·DIFF2. 빌드·배포·DB·push 0.
 
 MOV-AVS-EDIT-ASSET-INTAKE CC-MOVIE-01: 주인님 채팅 승인(2026-11-24 「추천대로 진행해」). ai-video-studio/app/api/library/asset/route.ts(새)·components/edit/EditStudio.tsx(?asset= 처리)·docs/IMPROVEMENTS.md(미배포·SNS 담당께), 결과 파일. 버전·빌드·배포·DB 0.
+
+MOV-VIDEO-MODELS-SEEDANCE15-REMOVE CC-MOVIE-01: 주인님 채팅 지시(2026-11-24). ai-video-studio/lib/video/videoModels.ts(기준)·tests/catalog.test.mjs, 사본 shorts-onestop-studio·shots·music-video-studio의 videoModels.ts, IMPROVEMENTS 「담당께」, docs/SHARED_MODULES.md 미배포 줄. 이미지·인플루언서 사본은 각 담당께 요청. 빌드·배포 0.
