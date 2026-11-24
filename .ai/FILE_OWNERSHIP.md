@@ -827,3 +827,4 @@ IMG-WEB-PRC-CONNECT / CC-ECOM-01 해제: 7af923213(네 파일). tsc 0·시험 16
 IMG-WEB-PRC-MOVEPOLL / CC-ECOM-01: Master msg_ebe31d1d84b8. free-image-studio/src/components/studio/EngineScreen.tsx, tests/engineScreen.test.mjs만 — 폴더 옮기는 중·접수 직후 읽기 조회로 상태 갱신, 완료·실패·연결 해제·화면 이탈 시 종료. DELETE/POST 재시도 0, 0.8.6 화면 유지. 빌드·배포·push 없음. 2026-11-24 착수(HEAD 0e2d94854).
 IMG-WEB-PRC-MOVEPOLL / CC-ECOM-01 해제: b6e42e846(두 파일). tsc 0·시험 161/161. 미배포.
 IMG-WEB-START-MERGE / CC-ECOM-01: 주인님 「연결 코드 입력을 내 PC 엔진 화면으로 옮길 수도… 이걸로 해」. free-image-studio의 src/components/Sidebar.tsx(시작하기 메뉴 빼기·로고 링크), src/app/(dashboard)/{page,start/page}.tsx(첫 화면·옛 주소 → /engine), src/components/studio/{StartScreen,EngineScreen,GuideScreen,JobsScreen}.tsx, src/lib/studio/{notices,batch}.ts(안내 문구), tests 중 기대값만. 빌드·배포·push 없음. 2026-11-24 착수.
+IMG-WEB-START-MERGE / CC-ECOM-01 해제: 2ab818386(시작하기→내 PC 엔진 합치기 + 진행 보기 보완). tsc 0·시험 161/161·린트 오류 0·로컬 빌드 통과. 미배포.
