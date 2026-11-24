@@ -23,6 +23,8 @@ const orNull = (v: string) => v || null;
 export type PlatformPostInput = {
   platform: unknown; personaId?: unknown; personaName?: unknown; status: unknown; privacy?: unknown;
   text?: unknown; postUrl?: unknown; externalId?: unknown; accountName?: unknown; error?: unknown;
+  /** 유튜브 예약 공개 시각(2026-11-24). 올라간 것(published)·비공개로 남기고 공개 예정만 적는다 */
+  scheduledAt?: unknown;
 };
 
 /** 표에 넣을 한 줄. 허용하지 않는 값은 버리고, 플랫폼·상태가 틀리면 null */
@@ -45,6 +47,7 @@ export function buildPlatformPostRow(userId: string, input: PlatformPostInput, n
     account_name: orNull(cut(input.accountName, 100)),
     error_message: status === "failed" ? orNull(cut(input.error, 300)) : null,
     published_at: status === "published" ? new Date(now).toISOString() : null,
+    scheduled_at: platform === "youtube" && typeof input.scheduledAt === "string" && !Number.isNaN(Date.parse(input.scheduledAt)) ? new Date(input.scheduledAt).toISOString() : null,
   };
 }
 

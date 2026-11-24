@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   if (!b || b.platform !== "youtube") return NextResponse.json({ error: "기록할 정보가 올바르지 않습니다." }, { status: 400 });
   await recordPlatformPost(access.user.id, {
     platform: "youtube", personaId: b.personaId, status: b.status, privacy: b.privacy, text: b.text,
-    postUrl: b.postUrl, externalId: b.externalId, accountName: b.accountName, error: b.error,
+    postUrl: b.postUrl, externalId: b.externalId, accountName: b.accountName, error: b.error, scheduledAt: b.scheduledAt,
   });
   return NextResponse.json({ ok: true });
 }

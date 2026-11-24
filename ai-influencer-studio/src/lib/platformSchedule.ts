@@ -85,13 +85,16 @@ export async function schedulePlatformPost(userId: string, body: Record<string, 
   return { status: 200, body: { id: data.id, scheduledAt: when.at.toISOString() } };
 }
 
-/** 예약 취소(본인·예약 상태만). 보관한 사진·영상도 지운다 */
+/** 우리 서버가 예약 시각에 직접 올리는 것만 취소할 수 있다. 워드프레스·구글 블로그 예약은 그 플랫폼에 걸려 있어 우리 기록만 바꾸면 글은 그대로 공개된다(2026-11-24 발견) */
+export const CANCELABLE_PLATFORMS = ["threads", "reels"];
+
+/** 예약 취소(본인·예약 상태·쓰레드/릴스만). 보관한 사진·영상도 지운다 */
 export async function cancelPlatformPost(userId: string, id: unknown): Promise<Result> {
   if (typeof id !== "string") return fail(400, "취소할 예약을 찾지 못했습니다.");
   const admin = createAdminClient();
   const { data } = await admin.from(PLATFORM_POSTS_TABLE).update({ status: "canceled", updated_at: new Date().toISOString() })
-    .eq("id", id).eq("user_id", userId).eq("status", "scheduled").select("media_paths").maybeSingle();
-  if (!data) return fail(404, "이미 게시됐거나 취소된 예약입니다.");
+    .eq("id", id).eq("user_id", userId).eq("status", "scheduled").in("platform", CANCELABLE_PLATFORMS).select("media_paths").maybeSingle();
+  if (!data) return fail(404, "이미 게시됐거나 취소된 예약입니다. 블로그 예약은 그 블로그 관리 화면에서 취소해 주세요.");
   await removeImages(data.media_paths ?? []);
   return { status: 200, body: { ok: true } };
 }

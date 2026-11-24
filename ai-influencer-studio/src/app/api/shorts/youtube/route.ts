@@ -5,6 +5,7 @@ import { getMemberAccount, markMemberAccountNeedsReconnect, updateMemberAccountT
 import { checkYoutubeMeta, SHORTS_MAX_BYTES } from "@/lib/shorts/plan";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createYoutubeResumableSession, refreshYoutubeAccessToken } from "@/lib/youtube/client";
+import { youtubePublishAt } from "@/lib/youtube/schedule";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
   const access = await checkProgramAccessApi();
   if (!access.allowed) return fail(access.error, access.status);
   const userId = access.user.id;
-  const body = (await request.json().catch(() => null)) as { title?: unknown; description?: unknown; privacy?: unknown; size?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { title?: unknown; description?: unknown; privacy?: unknown; size?: unknown; publishAt?: unknown } | null;
   const title = typeof body?.title === "string" ? body.title.trim() : "";
   const description = typeof body?.description === "string" ? body.description : "";
   const invalid = checkYoutubeMeta(title, description);
@@ -28,6 +29,9 @@ export async function POST(request: Request) {
   const privacy = PRIVACY.find((p) => p === body?.privacy);
   const size = Number(body?.size);
   if (!privacy || !Number.isSafeInteger(size) || size <= 0 || size > SHORTS_MAX_BYTES) return fail("올릴 영상 정보가 올바르지 않습니다.");
+  // 예약 공개(2026-11-24): 비공개로 올린 뒤 그 시각에 유튜브가 직접 공개한다 — 우리 서버가 다시 올리지 않는다
+  const when = youtubePublishAt(body?.publishAt);
+  if (!when.ok) return fail(when.error);
 
   const admin = createAdminClient();
   const found = await getMemberAccount(admin, userId, "youtube");
@@ -53,7 +57,7 @@ export async function POST(request: Request) {
 
   try {
     const uploadUrl = await createYoutubeResumableSession({
-      accessToken, title, description, categoryId: "22", privacyStatus: privacy, contentLength: size,
+      accessToken, title, description, categoryId: "22", privacyStatus: privacy, contentLength: size, publishAt: when.value,
       containsSyntheticMedia: true,
       origin: request.headers.get("origin") ?? undefined,
     });

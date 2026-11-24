@@ -25,6 +25,8 @@ const BARS: { key: keyof WeekCounts; name: string; color: string }[] = [
 ];
 const NAME: Record<string, string> = { threads: "쓰레드", youtube: "유튜브", reels: "릴스", wordpress: "워드프레스", blogger: "구글 블로그" };
 const PRIVACY: Record<string, string> = { private: "비공개", unlisted: "일부 공개", public: "공개" };
+/** 우리 서버가 직접 올리는 예약만 여기서 취소(서버 CANCELABLE_PLATFORMS와 같게) */
+const CANCELABLE = new Set(["threads", "reels"]);
 const STATE: Record<string, { name: string; color: string }> = {
   scheduled: { name: "예약됨", color: "text-sky-300" }, publishing: { name: "게시 중", color: "text-amber-300" },
   failed: { name: "실패", color: "text-red-400" }, canceled: { name: "취소", color: "text-if-muted" },
@@ -92,7 +94,11 @@ export function PersonaActivity({ group, items, insta }: Props) {
                 <span className={STATE[p.status]?.color ?? "text-emerald-400"}>{STATE[p.status]?.name ?? (p.privacy ? PRIVACY[p.privacy] : "게시됨")}</span>
                 <span className="text-if-muted">{formatKst(p.published_at ?? p.scheduled_at ?? p.created_at)}</span>
                 <span className="min-w-0 flex-1 truncate text-if-text">{p.status === "failed" ? p.error_message : p.text_excerpt}</span>
-                {p.status === "scheduled" && (
+                {p.platform === "youtube" && p.scheduled_at && Date.parse(p.scheduled_at) > Date.now() && (
+                  <span className="text-amber-300">공개 예약 {formatKst(p.scheduled_at)}(취소는 유튜브 스튜디오에서)</span>
+                )}
+                {p.status === "scheduled" && !CANCELABLE.has(p.platform) && <span className="text-if-muted">취소는 블로그 관리 화면에서</span>}
+                {p.status === "scheduled" && CANCELABLE.has(p.platform) && (
                   <button type="button" data-cancel-schedule disabled={!!canceling} onClick={() => void cancel(p.id)} className="rounded border border-if-border px-2 py-0.5 text-[10px] font-semibold text-if-text disabled:opacity-50">{canceling === p.id ? "취소 중..." : "예약 취소"}</button>
                 )}
                 {p.post_url?.startsWith("https://") && (

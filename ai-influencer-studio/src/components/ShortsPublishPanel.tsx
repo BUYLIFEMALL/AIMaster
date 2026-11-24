@@ -35,6 +35,8 @@ export function ShortsPublishPanel({ currentImage, caption, history, onOpenSetti
   const [privacy, setPrivacy] = useState<Privacy>("private");
   const [ytOk, setYtOk] = useState(false);
   const [reelOk, setReelOk] = useState(false);
+  /** 유튜브 예약 공개 시각(내 PC 시간, 2026-11-24). 비우면 고른 공개 범위로 바로 올리기 */
+  const [ytAt, setYtAt] = useState("");
   /** 릴스 예약 시각(내 PC 시간). 비우면 바로 올리기 */
   const [reelAt, setReelAt] = useState("");
   const [busy, setBusy] = useState("");
@@ -102,7 +104,7 @@ export function ShortsPublishPanel({ currentImage, caption, history, onOpenSetti
     if (!video) return;
     setYtOk(false); setNote(null); setBusy("유튜브에 올리는 중...");
     try {
-      const start = await fetch("/api/shorts/youtube", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, description: text, privacy, size: video.blob.size }) });
+      const start = await fetch("/api/shorts/youtube", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, description: text, privacy, size: video.blob.size, publishAt: ytAt ? new Date(ytAt).toISOString() : undefined }) });
       const ready = await start.json().catch(() => ({}));
       if (!start.ok) throw new Error(ready.error || "유튜브 업로드를 준비하지 못했습니다.");
       const unknown = "유튜브에 올라갔는지 확인하지 못했습니다. 다시 누르기 전에 유튜브 스튜디오에서 확인해 주세요.";
@@ -110,11 +112,12 @@ export function ShortsPublishPanel({ currentImage, caption, history, onOpenSetti
       const done = await put.json().catch(() => null);
       if (!put.ok || !done?.id) throw new Error(put.status >= 400 && put.status < 500 ? `유튜브가 업로드를 거절했습니다(${put.status}).` : unknown);
       const real = done.status?.privacyStatus as Privacy | undefined;
+      const publishAt = (done.status?.publishAt as string | undefined) ?? (ytAt ? new Date(ytAt).toISOString() : undefined);
       const changed = real && real !== privacy ? ` 유튜브가 「${PRIVACY_NAME[real] ?? real}」로 처리했습니다.` : "";
       const link = `https://www.youtube.com/shorts/${done.id}`;
-      setNote({ ok: true, text: `유튜브에 올렸습니다.${changed}`, link });
+      setNote({ ok: true, text: ytAt ? `유튜브에 비공개로 올렸습니다. ${new Date(publishAt ?? ytAt).toLocaleString("ko-KR")}에 유튜브가 공개합니다(취소·변경은 유튜브 스튜디오에서).` : `유튜브에 올렸습니다.${changed}`, link });
       // 게시 기록(2026-11-23). 기록 실패는 무시(이미 올라감)
-      void fetch("/api/platform-posts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ platform: "youtube", status: "published", privacy: real ?? privacy, postUrl: link, externalId: done.id, text: title, accountName: youtube?.username, personaId }) }).catch(() => undefined);
+      void fetch("/api/platform-posts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ platform: "youtube", status: "published", privacy: real ?? privacy, postUrl: link, externalId: done.id, text: title, accountName: youtube?.username, personaId, scheduledAt: publishAt }) }).catch(() => undefined);
     } catch (e) {
       setNote({ ok: false, text: e instanceof Error ? e.message : "처리하지 못했습니다." });
     } finally {
@@ -204,15 +207,22 @@ export function ShortsPublishPanel({ currentImage, caption, history, onOpenSetti
             {youtube?.state === "ok" ? (
               <>
                 <input value={title} disabled={!!busy} aria-label="유튜브 제목" onChange={(e) => { setTitle(e.target.value); setYtOk(false); }} className={FIELD} />
-                <select value={privacy} disabled={!!busy} aria-label="유튜브 공개 범위" onChange={(e) => { setPrivacy(e.target.value as Privacy); setYtOk(false); }} className={FIELD}>
+                <label className="flex items-center gap-1.5 text-[11px] text-if-muted">
+                  예약 공개(선택)
+                  <input type="datetime-local" data-youtube-publish-at value={ytAt} disabled={!!busy} aria-label="유튜브 예약 공개 시각" onChange={(e) => { setYtAt(e.target.value); setYtOk(false); }} className="min-w-0 flex-1 rounded-lg border border-if-border bg-if-surface px-2 py-1 text-[11px] text-if-text" />
+                  {ytAt && <button type="button" disabled={!!busy} onClick={() => { setYtAt(""); setYtOk(false); }} className="text-[11px] text-sky-300">지우기</button>}
+                </label>
+                <select value={privacy} disabled={!!busy || !!ytAt} aria-label="유튜브 공개 범위" onChange={(e) => { setPrivacy(e.target.value as Privacy); setYtOk(false); }} className={FIELD}>
                   {(Object.keys(PRIVACY_NAME) as Privacy[]).map((p) => <option key={p} value={p}>{PRIVACY_NAME[p]}</option>)}
                 </select>
                 {ytInvalid && <p className="text-[11px] text-red-400">{ytInvalid}</p>}
                 <label className="flex items-start gap-1.5 text-[11px] text-if-text">
                   <input type="checkbox" checked={ytOk} disabled={!!busy} onChange={(e) => setYtOk(e.target.checked)} className="mt-0.5" />
-                  <span>이 채널에 「{PRIVACY_NAME[privacy]}」로 올리고 AI로 만든 콘텐츠로 표시하는 것을 확인했어요.</span>
+                  <span>{ytAt
+                    ? <>이 채널에 비공개로 올리고 {new Date(ytAt).toLocaleString("ko-KR")}에 공개되도록 예약하며, AI로 만든 콘텐츠로 표시하는 것을 확인했어요.</>
+                    : <>이 채널에 「{PRIVACY_NAME[privacy]}」로 올리고 AI로 만든 콘텐츠로 표시하는 것을 확인했어요.</>}</span>
                 </label>
-                <button type="button" onClick={toYoutube} disabled={!!busy || !ytOk || !!ytInvalid} className={ACTION}><Send className="h-3.5 w-3.5" /> 유튜브 쇼츠로 올리기</button>
+                <button type="button" onClick={toYoutube} disabled={!!busy || !ytOk || !!ytInvalid} className={ACTION}><Send className="h-3.5 w-3.5" /> {ytAt ? "유튜브 예약 공개로 올리기" : "유튜브 쇼츠로 올리기"}</button>
               </>
             ) : connect}
           </section>
@@ -233,7 +243,7 @@ export function ShortsPublishPanel({ currentImage, caption, history, onOpenSetti
               </>
             ) : connect}
           </section>
-          <p className="text-[11px] text-if-muted">릴스는 예약할 수 있습니다. 유튜브는 바로 올리기만 됩니다(예약은 다음 단계).</p>
+          <p className="text-[11px] text-if-muted">릴스와 유튜브 모두 예약할 수 있습니다. 유튜브 예약은 지금 비공개로 올라가고, 정한 시각에 유튜브가 공개합니다.</p>
         </>
       )}
 
