@@ -995,3 +995,4 @@ AIF-PERSONA-SCOPE-FIX 해제 / CC-SNS-01: 294cc3959.
 AIF-PERSONA-PATH-DESIGN / CC-SNS-01: Master msg_5fd58bb54c91. ai-influencer-studio/docs/DESIGN_20261125_PERSONA_RETENTION.md 끝에 5절(유형별 경로 읽기 설계) 추가만.
 AIF-PERSONA-PATH-DESIGN 해제 / CC-SNS-01: 56c17e90f.
 AIF-PERSONA-PATH-MAC / CC-SNS-01: Master msg_ab32863e51ae. ai-influencer-studio/docs/DESIGN_20261125_PERSONA_RETENTION.md 끝에 5-7절(Mac 지적 반영) 추가만.
+AIF-PERSONA-PATH-MAC 해제 / CC-SNS-01: 2b876eaca.
