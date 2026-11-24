@@ -116,6 +116,7 @@ export function useStudio() {
   const [sourceUrl, setSourceUrl] = useState("");
   const [sourceTitle, setSourceTitle] = useState("");
   const [sourcePending, setSourcePending] = useState(false);
+  const [extractFailed, setExtractFailed] = useState(false); // 2026-11-24: 글 가져오기 실패 → 「직접 붙여넣기로 이동」 버튼
   const [analysisPending, setAnalysisPending] = useState(false);
   const [contentAnalysis, setContentAnalysis] = useState<ContentAnalysis | null>(null);
   const [analysisTopic, setAnalysisTopic] = useState("");
@@ -406,6 +407,7 @@ export function useStudio() {
   async function extractFromUrl() {
     if (!sourceUrl.trim()) return setMessage("가져올 블로그 주소를 입력해주세요.");
     setSourcePending(true);
+    setExtractFailed(false);
     try {
       const response = await fetch("/api/drafts/extract", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: sourceUrl }) });
       const result = await response.json() as { article?: { title: string; body: string; url: string }; error?: string };
@@ -416,8 +418,17 @@ export function useStudio() {
       setContentAnalysis(null);
       setMessage("글을 가져왔습니다. 핵심 분석 후 새 글 만들기를 진행하세요.");
     } catch (error) {
+      setExtractFailed(true);
       setMessage(error instanceof Error ? error.message : "글을 가져오는 중 오류가 발생했습니다.");
     } finally { setSourcePending(false); }
+  }
+
+  /** 가져오기 실패 뒤: 「붙여넣기 분석 후 재작성」 탭으로 옮기고 붙여넣기 칸에 커서를 둔다(AI 호출 없음). */
+  function goToPasteFromUrl() {
+    setExtractFailed(false);
+    setOptimizeMode("analyze");
+    setMessage("원래 글을 열어 본문을 복사한 뒤 아래 칸에 붙여 넣고 「핵심 주제·키워드 분석하기」를 눌러 주세요.");
+    requestAnimationFrame(() => { const box = document.getElementById("analyze-paste"); box?.scrollIntoView({ behavior: "smooth", block: "center" }); box?.focus(); });
   }
 
   async function analyzeExisting() {
@@ -1026,6 +1037,8 @@ export function useStudio() {
     setSourceTitle,
     sourcePending,
     setSourcePending,
+    extractFailed,
+    goToPasteFromUrl,
     analysisPending,
     setAnalysisPending,
     contentAnalysis,

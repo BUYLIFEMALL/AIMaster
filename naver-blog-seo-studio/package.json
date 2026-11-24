@@ -35,7 +35,8 @@
     "test:review-apply": "node --test tests/review-apply.test.mjs",
     "test:token-actions": "node --test tests/token-actions.test.mjs",
     "test:source-url": "node --test tests/source-url.test.mjs",
-    "test:zip-store": "node --test tests/zip-store.test.mjs"
+    "test:zip-store": "node --test tests/zip-store.test.mjs",
+    "test:extract-paste-fallback": "node --test tests/extract-paste-fallback.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.7.0",

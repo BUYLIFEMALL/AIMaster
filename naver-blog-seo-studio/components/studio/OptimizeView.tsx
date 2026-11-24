@@ -5,7 +5,7 @@ import { SEO_PERSONAS } from "@/lib/ai/personas";
 import type { Studio } from "./useStudio";
 
 export function OptimizeView({ s }: { s: Studio }) {
-  const { topic, keywords, pending, personaId, setPersonaId, customPersona, setCustomPersona, generateImageWithDraft, setGenerateImageWithDraft, existingBody, setExistingBody, optimizeMode, setOptimizeMode, optimizationKeywords, setOptimizationKeywords, optimizationDraftId, sourceUrl, setSourceUrl, sourceTitle, sourcePending, analysisPending, contentAnalysis, analysisTopic, setAnalysisTopic, analysisKeywords, setAnalysisKeywords, optimizePending, optimized, history, draftSaving, imagePending, optimizeExisting, loadGeneratedDraftForOptimization, extractFromUrl, analyzeExisting, saveOptimizationAsDraft, createDraftFromAnalysis } = s;
+  const { topic, keywords, pending, personaId, setPersonaId, customPersona, setCustomPersona, generateImageWithDraft, setGenerateImageWithDraft, existingBody, setExistingBody, optimizeMode, setOptimizeMode, optimizationKeywords, setOptimizationKeywords, optimizationDraftId, sourceUrl, setSourceUrl, sourceTitle, sourcePending, extractFailed, goToPasteFromUrl, analysisPending, contentAnalysis, analysisTopic, setAnalysisTopic, analysisKeywords, setAnalysisKeywords, optimizePending, optimized, history, draftSaving, imagePending, optimizeExisting, loadGeneratedDraftForOptimization, extractFromUrl, analyzeExisting, saveOptimizationAsDraft, createDraftFromAnalysis } = s;
   return (
     <section className="optimize-card card" id="draft">
           <div className="card-head"><div><h2 className="card-title">기존 글 최적화</h2><p className="section-description">내 글을 다듬거나, 권한 있는 외부 글을 분석해 새로운 SEO 블로그(원문)을 만듭니다.</p></div><span className="card-caption">3가지 작업 방식</span></div>
@@ -19,6 +19,7 @@ export function OptimizeView({ s }: { s: Studio }) {
             <div className="field"><label htmlFor="source-url">블로그 글 주소</label><input id="source-url" type="url" value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} placeholder="https://blog.naver.com/..." /></div>
             <p className="freshness-note">본문은 주제·키워드·구조 분석에만 임시 사용하며 서버에 원문을 보관하거나 문장을 그대로 복제하지 않습니다. 로그인·유료벽·접근 제한 글은 직접 붙여넣어주세요.</p>
             <button type="button" className="secondary" onClick={() => void extractFromUrl()} disabled={sourcePending}>{sourcePending ? "글 가져오는 중..." : "글 가져오기"}</button>
+            {extractFailed && <p className="freshness-note" role="status">이 주소의 본문을 읽지 못했습니다. 원래 글을 열어 본문을 복사해 붙여 넣으면 같은 분석을 이어서 할 수 있습니다. <button type="button" className="secondary" onClick={goToPasteFromUrl}>직접 붙여넣기로 이동</button></p>}
             {sourceTitle && <p className="source-result">가져온 글: <strong>{sourceTitle}</strong></p>}
             {existingBody && <><textarea className="optimize-input" value={existingBody} onChange={(event) => setExistingBody(event.target.value)} aria-label="가져온 글 본문" /><button type="button" className="primary" onClick={() => void analyzeExisting()} disabled={analysisPending}>{analysisPending ? "핵심 분석 중..." : "핵심 분석 후 새 글 만들기"}</button></>}
           </div>}
@@ -35,7 +36,7 @@ export function OptimizeView({ s }: { s: Studio }) {
 
           {optimizeMode === "analyze" && <div className="optimize-mode-panel">
             <p className="freshness-note">원문에서 핵심 주제·핵심/연관 키워드·검색 의도·보완점을 먼저 추출합니다. 분석 결과는 수정할 수 있고, 원문을 그대로 복제하지 않는 새 블로그(원문)을 생성합니다.</p>
-            <textarea className="optimize-input" value={existingBody} onChange={(event) => setExistingBody(event.target.value)} placeholder="분석할 기존 글을 붙여넣으세요 (50자 이상)" />
+            <textarea id="analyze-paste" className="optimize-input" value={existingBody} onChange={(event) => setExistingBody(event.target.value)} placeholder="분석할 기존 글을 붙여넣으세요 (50자 이상)" />
             <button type="button" className="secondary" onClick={() => void analyzeExisting()} disabled={analysisPending}>{analysisPending ? "핵심 분석 중..." : "핵심 주제·키워드 분석하기"}</button>
           </div>}
 
