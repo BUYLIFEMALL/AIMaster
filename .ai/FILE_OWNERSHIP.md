@@ -844,3 +844,4 @@ AIF-PLATFORM-TEXTS-STORE / CC-SNS-01: 주인님 「DB표 새로 만들어」(202
 AIF-PLATFORM-TEXTS-STORE / CC-SNS-01 해제: 4fd11c42d(표 SQL 미적용·규칙 platformTextsRow.ts 추가·저장·경로·화면·시험·플랜) + 문서. 운영 적용은 Master 순번 대기. 빌드·배포·운영 DB 쓰기·push 0.
 AIF-PLAN6-MP4-INSPECT / CC-SNS-01: Master msg_951de1819573 ①. 새 파일 ai-influencer-studio/src/lib/mp4Inspect.ts(순수 파서·목적지별 판정) · tests/mp4Inspect.test.mjs(합성 MP4 국소 시험) · 근거 문서 PLAN6_SUPPLEMENT §3-1 구현 기록 한 줄. HTTP Range·업로드·게시 연결·외부 API·화면 연결 제외. 빌드·배포·DB·push 0.
 IMG-WEB-V103-REVIEW-DOC / CC-ECOM-01: Master msg_95a50c62b6b7(Admin msg_53ee2511a516 실물 통과). free-image-studio/docs/IMPROVEMENTS.md 「남은 검수」 한 줄만.
+IMG-WEB-V103-REVIEW-DOC / CC-ECOM-01 해제: d0d7d2b14(IMPROVEMENTS 한 줄).
