@@ -1,11 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: {
-    serverComponentsExternalPackages: [
+  serverExternalPackages: [
       "puppeteer-core",
       "@sparticuz/chromium-min",
     ],
-  },
 };
 
 export default nextConfig;
