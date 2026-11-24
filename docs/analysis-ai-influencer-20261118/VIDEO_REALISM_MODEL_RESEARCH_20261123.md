@@ -79,6 +79,28 @@
 - 우리 앱 판정: `ai-influencer-studio/src/lib/video/videoProviders.ts`가 업체 문구 「likeness of real people」을 쉬운 안내로 바꿈. **결정(주인님 2026-11-23)**: Seedance 2.0을 선택지에서 빼고 Kling 3.0 Standard를 맨 위 추천으로.
 - 출처: [Yingtu](https://yingtu.ai/en/blog/seedance-2-0-human-face) · [SeedRouter](https://seedrouter.ai/blog/seedance-real-person-error) · [Sume](https://www.sume.com/blog/seedance-real-human-face-reference-images-rejected-2-5-and-2-0-what-to-do-on-sume) · [Ruoqijin](https://ruoqijin.com/blog/seedance-access-and-face-policy) · [Seedance.tv(Firefly)](https://www.seedance.tv/blog/seedance-firefly-real-faces-blocked) · [ReAPI](https://reapi.ai/blog/seedance-not-eligible-explained)
 
+## 6-3. 움직임 예시 「살짝 미소」 시험 (2026-11-24 10:53, 주인님 승인 「진행하고」)
+
+6-1과 같은 사진(작업 갤러리 첫 장, 11-23 Kling 영상의 원본 사진 번호로 확인)·Kling 3.0 Standard·5초·세로. 차이는 움직임 지시 하나: 11-23은 지시 없음, 11-24는 앱의 새 예시 「살짝 미소」(커밋 `7fa7a4a80`, 미배포 — 내 PC 개발 서버). 시험 계정 본인 fal 키, 1회·재시도 0, 100초, 720×1280, 약 $0.42.
+
+업체로 간 프롬프트(작업 갤러리 「생성 정보」에 저장됨):
+
+```
+She looks at the camera and slowly breaks into a soft, natural smile. Keep the same face, hairstyle and outfit as the first frame. Photorealistic real person, natural blinking and subtle breathing, stable facial features, no face morphing, no distorted hands. Bring the still image to life with natural, subtle motion. Gentle cinematic camera movement, vertical 9:16 short-form video, no text, no captions, no logos.
+```
+
+| 장면(초) | 11-23 지시 없음 | 11-24 살짝 미소 |
+|---|---|---|
+| 0.3 | 정면, 무표정 | 자연스러운 눈 깜빡임 |
+| 1.5 | **입이 벌어져 말하는 듯한 모양** | 정면, 입 다묾 |
+| 2.5 | 입 조금 벌어짐 | 정면, 차분함 |
+| 3.5 | 고개 살짝 기울임, 옅은 미소 | **또렷한 자연스러운 미소 시작** |
+| 4.7 | 고개 기울임 유지 | 미소 유지 |
+
+- 판정: 지시대로 움직임(미소가 천천히 번짐), 지시 없음 때의 「말하는 입 모양」이 사라짐, 얼굴·머리·옷·셀카 팔 구도는 두 영상 모두 끝까지 같음. **움직임 예시는 효과 있음.** 다만 1회 비교라 다른 예시(걸어오기 등 큰 움직임)는 아직 확인하지 못함.
+- 비교 그림은 시험 인물 사진이라 저장소에 넣지 않음(주인님 PC `D:PDS인물영상_Kling_살짝미소_비교_20261124.jpg`). 영상은 시험 계정 작업 갤러리 「AI 영상」에 보관.
+- 시험 중 확인: 자동 조작 캡처의 「페이지 이동 대기」 막힘은 시험 스크립트가 따로 만든 영상 요소로 장면을 뽑을 때만 생김(앱 갤러리 화면은 정상). 장면은 페이지 안 캔버스로 합쳐 파일로 저장하는 방식으로 우회.
+
 ## 7. 출처(2026-11-23 조회)
 
 - 순위: [Artificial Analysis I2V](https://artificialanalysis.ai/video/leaderboard/image-to-video) · [AA 공개 모델](https://artificialanalysis.ai/video/leaderboard/image-to-video/open-weights) · [Arena](https://arena.ai/leaderboard/video/image-to-video?license=open-source) · [Magic Hour](https://magichour.ai/model-leaderboard/image-to-video) · [Lumenfall](https://lumenfall.ai/arena/image-to-video) · [BenchmarkList](https://benchmarklist.com/arenas/artificial_analysis_image_to_video/)
