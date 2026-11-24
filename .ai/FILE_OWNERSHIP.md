@@ -908,3 +908,4 @@ FMS-ENGINE-NAME-MYPC / CC-MUSIC-01 해제: 8cb4add04.
 IMG-MENU-GALLERY-NAME / CC-ECOM-01: 주인님 직접 지시 「내 그림 메뉴명을 작업 결과 갤러리로」. free-image-studio/src(Sidebar·CreateScreen·EngineScreen·JobsScreen·lib/studio/notices.ts)·tests/screens.test.mjs의 「내 그림」 표시 문구만. 주소 /jobs·동작 유지, 빌드·배포 0.
 IMG-MENU-GALLERY-NAME 해제: e991c0563.
 IMG-SIDEBAR-GROUPED / CC-ECOM-01: 주인님 직접 지시 「좌측 메뉴 방식으로 바꿔주고」(AI 이미지 스튜디오 캡처). free-image-studio/src/components/Sidebar.tsx(묶음 제목·아이콘·제목·한 줄 설명) + tests/screens·engineScreen 메뉴 기대값만. 주소·동작 유지, 빌드·배포 0.
+AIF-DEPLOYED-LABELS / CC-SNS-01: Master msg_794b03c950c0. ai-influencer-studio/docs/IMPROVEMENTS.md 36·40행 「미배포 대기」 표시 두 곳만.
