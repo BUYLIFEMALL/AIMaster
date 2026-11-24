@@ -946,3 +946,4 @@ IMG-QUEUE-CONTRACT-NOTE / CC-ECOM-01: Master msg_4cf0f68df1b5. free-image-studio
 IMG-QUEUE-CONTRACT-NOTE / CC-ECOM-01 해제: 0f243ee17.
 IMG-GALLERY-BATCH / CC-ECOM-01: 주인님 「진행해」, 플랜 9e9aea05d A. free-image-studio/ 새 src/lib/studio/gallery.ts·tests/gallery.test.mjs + src/components/studio/JobsScreen.tsx(묶음별 보기·묶음 일괄 저장). 서버·DB·AI·배포 0.
 MOV-AVS-V138-DEPLOY / CC-MOVIE-01: 주인님 채팅 승인(2026-11-25 「v1.38 배포 진행해」) 빌드 1회. ai-video-studio/lib/version.ts(v1.38)·docs/IMPROVEMENTS.md(대기 표시 정리)·docs/PENDING_DEPLOYS.md·운영 DB programs.version(ai-video-studio). 출처 22a0319ce+2e72f08af+5bd73aec2.
+IMG-GALLERY-BATCH / CC-ECOM-01 해제: 264c79e9c.
