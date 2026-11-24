@@ -7,7 +7,11 @@
 
 ; 2026-11-24 설치 창 제목·하단 문구만 표시명 「AIMaster 내 PC 엔진」으로 — common.nsh의 Name·BrandingText(PRODUCT_NAME) 뒤에 다시 정한다.
 ; PRODUCT_NAME(=build.productName)은 맥 앱 번들·기본 앱 ID·자동 실행 값 이름과 이어져 있어 바꾸지 않는다. 한글은 파일에 쓰지 않고 SHORTCUT_NAME(nsis.shortcutName) 정의를 쓴다.
+; 다시 정하면 makensis가 경고 6029(specified multiple times)를 내고, electron-builder는 경고를 오류(-WX)로 다룬다 → 이 두 줄에서만 끄고 바로 되돌린다.
 !macro customHeader
+  !pragma warning push
+  !pragma warning disable 6029
   Name "${SHORTCUT_NAME}"
   BrandingText "${SHORTCUT_NAME} ${VERSION}"
+  !pragma warning pop
 !macroend
