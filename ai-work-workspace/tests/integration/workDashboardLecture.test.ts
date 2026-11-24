@@ -377,8 +377,21 @@ describe('별도 연결 경합', () => {
   it('직렬화 근거인 회원 설정 행이 없으면 409·0쓰기(현황판·콘텐츠 캘린더 만들지 않음)', async () => {
     const m = await member(1, '설정없음');
     db.db.prepare("DELETE FROM records WHERE tbl = 'user_settings' AND id = ?").run(m.id);
-    const r = await zeroWrites(() => runtime.runRpc('workInboxDashboard', {}, m));
-    expect(r.status).toBe(409);
+    // 2026-11-24(WS-INBOX-ENSUREMEMBER-EXPECTATIONS 후속, 98649f9a7과 같은 정리): 7a13d538c 뒤 runRpc는 핸들러 전에 ensureMember가
+    // 빠진 user_settings를 다시 만든다 → 409·0쓰기는 ensureMember를 거치지 않는 핸들러 직접 호출로 확인한다
+    const { workInboxHandlers } = await import('../../src/server/workInbox.ts');
+    const err = await zeroWrites(() => db.withRequestCache(() => workInboxHandlers.workInboxDashboard({ userId: m.id, secure: true, setCookie: () => {} } as any, {})).catch((e) => e));
+    expect(err?.status).toBe(409);
+  });
+
+  it('설정 행이 없어도 runRpc 경로는 ensureMember가 기본 설정을 먼저 복구 → 현황판·콘텐츠 캘린더 생성, 두 설정 기억', async () => {
+    const m = await member(5, '설정복구');
+    db.db.prepare("DELETE FROM records WHERE tbl = 'user_settings' AND id = ?").run(m.id);
+    const r = await runtime.runRpc('workInboxDashboard', {}, m);
+    expect(r.status).toBe(200);
+    const st = rec<any>('user_settings', m.id).settings;
+    expect(st.aww_work_dashboard).toBe((r.body as any).pageId);
+    expect(rec<any>('block', st.aww_content_calendar_db).type).toBe('collection_view_page');
   });
 
   it('중간 실패(현황판 저장 직전 실패 주입): 반쪽 생성 없음 — 콘텐츠 캘린더·현황판·설정 모두 0쓰기, 다음 시도는 정상', async () => {
