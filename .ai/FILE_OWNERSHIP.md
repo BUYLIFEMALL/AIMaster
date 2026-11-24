@@ -883,3 +883,4 @@ AIF-PLAN6-REEL-OBSERVE / CC-SNS-01 해제: 396532029(즉시 publish 관찰·기�
 AIF-PLAN6-REEL-OBSERVE-2 / CC-SNS-01: Master msg_1969399eef86. ai-influencer-studio/src/app/api/shorts/reels/route.ts · src/lib/shorts/reelRangeReader.ts · tests/reelsObserveRoute.test.mjs · tests/reelRangeReader.test.mjs. 설정 등록·HTTP·DB·배포 0.
 AIF-PLAN6-REEL-OBSERVE-2 / CC-SNS-01 해제: c7df3179c(관찰 전체 10초 마감·신호 전파, 라우트 13·어댑터 33·전체 842, tsc 0). 설정 등록·HTTP·DB·배포 0.
 AIF-PLAN6-DOC / CC-SNS-01: Master msg_360cdb3f6f13 승인 기록. ai-influencer-studio/docs/IMPROVEMENTS.md 한 항목만. 코드·설정·배포 0.
+AIF-PLAN6-DOC / CC-SNS-01 해제: 93a2aaf3c.
