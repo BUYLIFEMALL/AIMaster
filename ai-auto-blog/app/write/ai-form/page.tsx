@@ -53,6 +53,7 @@ import {
   savePreferredContentModel,
   type ContentProvider,
 } from '@/blog/utils/ai/contentModels'
+import { openAIModelBadge, openAIModelTierHint, openAIModelNotice } from '@/blog/utils/ai/openaiRequestParams'
 import { ImageStorageNotice } from '@/blog/components/settings/ImageStorageNotice'
 import NaverCategoryPicker from '@/blog/components/NaverCategoryPicker'
 import { EXTENSION_ENABLED } from '@/lib/deployment'
@@ -998,6 +999,16 @@ function AiFormPageInner() {
                     ))}
                   </select>
                 </div>
+                {/* 모델 성격·상대 비용·GPT-5 계열 지연 안내(2026-10-20 주인님 결정, 티스토리와 같은 공용 사본 함수) */}
+                {contentProvider === 'openai' && openAIModelBadge(contentModel) && (
+                  <div className="text-[11px] text-slate-600 space-y-0.5">
+                    <details title={openAIModelTierHint(contentModel)}>
+                      <summary className="cursor-pointer">모델 성격: {openAIModelBadge(contentModel)} ⓘ</summary>
+                      <p>{openAIModelTierHint(contentModel)}</p>
+                    </details>
+                    {openAIModelNotice(contentModel) && <p>{openAIModelNotice(contentModel)}</p>}
+                  </div>
+                )}
                 <p className="text-[11px] text-slate-500">
                   선택한 AI 플랫폼에 등록된 본인 API 키를 사용합니다.
                 </p>
