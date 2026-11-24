@@ -880,3 +880,4 @@ AIF-PLAN6-REEL-READER-3 / CC-SNS-01: Master msg_96c2695272b4. ai-influencer-stud
 AIF-PLAN6-REEL-READER-3 / CC-SNS-01 해제: b3932120a(예상+1 즉시 취소, 시험 27·전체 823). 연결·HTTP·DB·배포 0.
 AIF-PLAN6-REEL-OBSERVE / CC-SNS-01: Master msg_6b6eef3b9fa9. ai-influencer-studio/src/app/api/shorts/reels/route.ts(즉시 publish 분기 관찰만) · 새 tests/reelsObserveRoute.test.mjs. 설정 등록·저장·차단·정리·재시도·예약/크론/화면·HTTP·DB·빌드·배포 0.
 AIF-PLAN6-REEL-OBSERVE / CC-SNS-01 해제: 396532029(즉시 publish 관찰·기본 꺼짐, 시험 9·전체 832, tsc 0). 설정 등록·HTTP·DB·배포 0.
+AIF-PLAN6-REEL-OBSERVE-2 / CC-SNS-01: Master msg_1969399eef86. ai-influencer-studio/src/app/api/shorts/reels/route.ts · src/lib/shorts/reelRangeReader.ts · tests/reelsObserveRoute.test.mjs · tests/reelRangeReader.test.mjs. 설정 등록·HTTP·DB·배포 0.
