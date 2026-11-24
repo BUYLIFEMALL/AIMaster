@@ -50,7 +50,7 @@ test("지시문 — 당해 연도, 한국인 기본, 영문 ASCII·한 줄 상�
   const { system, user } = buildEnhanceMessages(validateEnhance(BODY), 2026);
   assert.ok(system.includes("Current year: 2026"));
   assert.ok(system.includes("describe them as Korean"));
-  assert.ok(system.includes(`at most ${ENGINE_PROMPT_LIMIT - 40} characters`));
+  assert.ok(system.includes(`at most ${ENGINE_PROMPT_LIMIT - 140} characters`));
   assert.ok(system.includes("Do not add a negative prompt"));
   assert.ok(user.includes("photorealistic") && user.includes("커피"));
 });
@@ -58,7 +58,7 @@ test("지시문 — 당해 연도, 한국인 기본, 영문 ASCII·한 줄 상�
 test("응답 검사 — 한 개만, 영문으로 다듬고, 너무 짧거나 모양이 다르면 쓰지 않는다", () => {
   assert.equal(parseEnhanceResponse(JSON.stringify({ items: [{ id: ENHANCE_ITEM_ID, en: `"${GOOD}"` }] })).prompt, GOOD);
   const ko = parseEnhanceResponse(JSON.stringify({ items: [{ id: ENHANCE_ITEM_ID, en: "카페 A cozy cafe interior at dusk" }] }));
-  assert.equal(ko.prompt, "A cozy cafe interior at dusk");
+  assert.equal(ko.prompt, "A cozy cafe interior at dusk. No text, letters, logos or watermarks.", "제외 문장이 없으면 끝에 붙인다");
   assert.equal(ko.removedNonAscii, true);
   assert.throws(() => parseEnhanceResponse("not json"));
   assert.throws(() => parseEnhanceResponse(JSON.stringify({ items: [] })));
@@ -180,4 +180,16 @@ test("생성기 열기 상태: 로그인한 회원의 Claude 키 여부만 조�
   assert.ok(gen.includes("fetchEnhanceStatus(fetch)") && !gen.includes("fetchConvertStatus"));
   const client = await readFile(new URL("../src/lib/enhance/client.ts", import.meta.url), "utf8");
   assert.ok(client.includes('fetcher("/api/enhance-prompt", { cache: "no-store" })') && !client.includes("/api/convert"));
+});
+
+test("제외 문장 보장 — 빠졌거나 잘렸으면 상한 안에서 본문을 줄여 끝에 붙임, 있으면 그대로 (2026-11-25 실호출 발견)", async () => {
+  const { ensureExclusion, EXCLUSION } = await import("../src/lib/enhance/protocol.ts");
+  assert.deepEqual(ensureExclusion("A cat on a sofa, warm light. No text, letters, logos or watermarks."), { text: "A cat on a sofa, warm light. No text, letters, logos or watermarks.", added: false });
+  assert.equal(ensureExclusion("A cat on a sofa, warm light").text, `A cat on a sofa, warm light. ${EXCLUSION}`);
+  const long = Array.from({ length: 200 }, (_, i) => "word" + i).join(" ");
+  const r = ensureExclusion(long);
+  assert.ok(r.added && r.text.endsWith(EXCLUSION) && r.text.length <= ENGINE_PROMPT_LIMIT, String(r.text.length));
+  // 응답 검사 경로: 긴 응답이 잘려도 끝에 제외 문장
+  const out = parseEnhanceResponse(JSON.stringify({ items: [{ id: ENHANCE_ITEM_ID, en: long }] }));
+  assert.ok(out.prompt.endsWith(EXCLUSION) && out.prompt.length <= ENGINE_PROMPT_LIMIT);
 });

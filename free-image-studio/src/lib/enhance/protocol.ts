@@ -13,6 +13,24 @@ export const IDEA_LIMIT = 500;
 export const ENHANCE_PROVIDER = "anthropic" as const;
 export const isEnhanceModel = (id: unknown): id is string => findConvertModel(id)?.provider === ENHANCE_PROVIDER;
 export const ENHANCE_ITEM_ID = "p1";
+/** 모델에 지시하는 길이(한 줄 상한 ENGINE_PROMPT_LIMIT보다 140자 짧게 — 지금 420자) */
+export const ENHANCE_TARGET = ENGINE_PROMPT_LIMIT - 140;
+/** 결과 끝에 꼭 남길 제외 문장 — 빠졌거나 잘렸으면 본문을 줄여 다시 붙인다(추가 호출 없음) */
+export const EXCLUSION = "No text, letters, logos or watermarks.";
+const HAS_EXCLUSION = /\bno (visible )?text\b/i;
+
+/** 결과에 제외 문장이 없으면 상한 안에서 본문을 단어 경계로 줄이고 끝에 붙인다 */
+export function ensureExclusion(text: string): { text: string; added: boolean } {
+  if (HAS_EXCLUSION.test(text)) return { text, added: false };
+  const room = ENGINE_PROMPT_LIMIT - EXCLUSION.length - 1;
+  let body = text.replace(/[\s,;]+$/, "");
+  if (body.length > room) {
+    const cut = body.slice(0, room).lastIndexOf(" ");
+    body = (cut > 0 ? body.slice(0, cut) : body.slice(0, room)).replace(/[\s,;]+$/, "");
+  }
+  if (!/[.!?]$/.test(body)) body += ".";
+  return { text: `${body} ${EXCLUSION}`, added: true };
+}
 export type EnhanceRequest = { model: string; idea: string; styleId: string };
 
 export function validateEnhance(body: unknown): EnhanceRequest {
@@ -30,7 +48,8 @@ export function validateEnhance(body: unknown): EnhanceRequest {
 /** 모델에 보낼 지시문과 입력. 연도는 그때그때 넣는다(당해 연도 원칙) */
 export function buildEnhanceMessages(req: EnhanceRequest, year: number): { system: string; user: string } {
   const style = findStyle(req.styleId);
-  const target = ENGINE_PROMPT_LIMIT - 40;
+  // 실호출(2026-11-25)에서 모델이 지시보다 길게 써 끝의 제외 문장이 잘렸다 → 지시는 한 줄 상한보다 넉넉히 짧게
+  const target = ENHANCE_TARGET;
   const system = [
     "You are a master image prompt engineer for a small local text-to-image model (FLUX.2 klein / Z-Image Turbo) that reads plain English only.",
     `Current year: ${year}. Never describe the present as an earlier year.`,
@@ -62,5 +81,6 @@ export function parseEnhanceResponse(text: string): { prompt: string; truncated:
   if (!first || first.id !== ENHANCE_ITEM_ID || typeof first.en !== "string") throw new ConvertError("mismatch", "AI 응답 모양이 달라 쓰지 않았습니다. 잠시 뒤 직접 다시 시도해 주세요.", 502);
   const fit = fitForEngine(first.en);
   if (fit.tooShort) throw new ConvertError("mismatch", "AI가 쓸 수 있는 영문 프롬프트를 주지 않았습니다. 아이디어를 조금 더 자세히 적어 주세요.", 502);
-  return { prompt: fit.text, truncated: fit.truncated, removedNonAscii: fit.removedNonAscii };
+  const fixed = ensureExclusion(fit.text);
+  return { prompt: fixed.text, truncated: fit.truncated, removedNonAscii: fit.removedNonAscii };
 }
