@@ -14,7 +14,7 @@ import { randomBytes } from 'node:crypto';
 import { newId } from '#shared/ids.ts';
 import { isRestrictedMember, isSpaceAdmin, isSpaceMember, teamMembership } from '#shared/permissions.ts';
 import type { BaseRecord, NotificationRecord, SpaceRecord, SpaceViewRecord, Table, TeamRecord, UserRecord } from '#shared/records.ts';
-import { db, getRecord } from '../../db.ts';
+import { afterCommit, db, getRecord, lockRecords, tx } from '../../db.ts';
 import { saveRecord } from '../../seed.ts';
 import { realtime } from '../../realtime.ts';
 import { hit, RateLimitError } from '../../ratelimit.ts';
@@ -66,7 +66,8 @@ function commit(items: { table: Table; record: BaseRecord }[]) {
     const saved = saveRecord(it.table, it.record);
     return { table: it.table, record: saved, spaceId: (saved as { space_id?: string }).space_id ?? (it.table === 'space' ? saved.id : null) };
   });
-  realtime.broadcastChanges(changes as never);
+  // WS-MEMBER-REQUESTS-LOCK: 거래 안이면 COMMIT 뒤에만 알린다(되돌려진 변경을 알리지 않음), 거래 밖이면 바로
+  afterCommit(() => realtime.broadcastChanges(changes as never));
   return changes;
 }
 
@@ -91,16 +92,26 @@ function spaceAdmins(space: SpaceRecord): string[] {
 
 /** File a self request ("requested to be added as a workspace member") and tell the workspace's admins. */
 function fileSelfRequest(space: SpaceRecord, userId: string, opts: { via: 'guest' | 'team_invite_link'; message?: string; teamId?: string }): MemberRequest {
-  const existing = pendingSelfRequest(space, userId);
-  if (existing) return existing;
-  const email = emailOf(userId);
-  if (!email) throw new ApiError('Add an email address to your account first.');
-  const req: MemberRequest = {
-    id: newId(), emails: [email], requested_by: userId, created_time: Date.now(), via: opts.via, self: true,
-    ...(opts.message ? { message: opts.message } : {}), ...(opts.teamId ? { team_id: opts.teamId } : {}),
-  };
-  const fresh = getRecord<SpaceRecord>('space', space.id) ?? space;
-  commit([{ table: 'space', record: { ...fresh, settings: { ...(fresh.settings ?? {}), member_requests: [...memberRequests(fresh), req] } } as BaseRecord }]);
+  // 이식판 WS-MEMBER-REQUESTS-LOCK: 한 거래에서 space를 실제로 잠근 뒤 최신 값으로 중복 요청을 판정하고 덧붙인다 — 잠금 없이 읽은
+  // space를 통째로 저장해 그사이 들어온 다른 요청·권한·설정을 덮지 않는다. 관리자 알림은 새 요청이 실제로 저장된 뒤(거래 밖)에만.
+  let created = false;
+  const req = tx(() => {
+    if (!lockRecords([{ table: 'space', id: space.id }]).has(`space\u0000${space.id}`)) throw new ApiError('Not found', 404);
+    const fresh = getRecord<SpaceRecord>('space', space.id);
+    if (!fresh) throw new ApiError('Not found', 404);
+    const existing = pendingSelfRequest(fresh, userId);
+    if (existing) return existing;
+    const email = emailOf(userId);
+    if (!email) throw new ApiError('Add an email address to your account first.');
+    const r: MemberRequest = {
+      id: newId(), emails: [email], requested_by: userId, created_time: Date.now(), via: opts.via, self: true,
+      ...(opts.message ? { message: opts.message } : {}), ...(opts.teamId ? { team_id: opts.teamId } : {}),
+    };
+    commit([{ table: 'space', record: { ...fresh, settings: { ...(fresh.settings ?? {}), member_requests: [...memberRequests(fresh), r] } } as BaseRecord }]);
+    created = true;
+    return r;
+  });
+  if (!created) return req;
   for (const a of spaceAdmins(space).filter((x) => x !== userId).slice(0, MAX_APPROVERS)) {
     pushNotification({
       user_id: a, space_id: space.id, type: 'space_member_requested', actor_id: userId,
@@ -110,13 +121,28 @@ function fileSelfRequest(space: SpaceRecord, userId: string, opts: { via: 'guest
   return req;
 }
 
-function addToTeam(team: TeamRecord, userId: string) {
-  const items: { table: Table; record: BaseRecord }[] = [];
-  const fresh = getRecord<TeamRecord>('team', team.id) ?? team;
-  if (!teamMembership(fresh, userId)) items.push({ table: 'team', record: { ...fresh, membership: [...(fresh.membership ?? []), { user_id: userId, role: 'member', added_time: Date.now() }] } });
-  const sv = spaceViewOf(userId, team.space_id);
-  if (sv && !(sv.joined_teams ?? []).includes(team.id)) items.push({ table: 'space_view', record: { ...sv, joined_teams: [...(sv.joined_teams ?? []), team.id] } as SpaceViewRecord });
-  if (items.length) commit(items);
+/**
+ * 이식판 WS-MEMBER-REQUESTS-LOCK: 팀 가입을 한 거래로 — space를 먼저 잠그고(회원 내보내기·나가기·삭제와 같은 순서) 최신 값으로 아직 회원인지
+ * 재판정 → team·space_view 잠금 → 최신 값에 덧붙여 저장. 잠금 없이 읽은 팀을 통째로 저장해 동시에 바뀐 팀 멤버를 덮거나, 그사이 나간 사람을
+ * 팀에 되살리지 않는다. 'joined' 새로 들어감 / 'already' 이미 팀 멤버 / 'gone' 회원이 아니거나 공간·팀이 없어져 쓰기 0.
+ */
+function addToTeam(team: TeamRecord, userId: string): 'joined' | 'already' | 'gone' {
+  return tx(() => {
+    if (!lockRecords([{ table: 'space', id: team.space_id }]).has(`space\u0000${team.space_id}`)) return 'gone';
+    const space = getRecord<SpaceRecord>('space', team.space_id);
+    if (!space || (space as { deleted_time?: number }).deleted_time || !isSpaceMember(space, userId)) return 'gone';
+    const sv0 = spaceViewOf(userId, team.space_id);
+    lockRecords([{ table: 'team', id: team.id }, ...(sv0 ? [{ table: 'space_view', id: sv0.id }] : [])]);
+    const fresh = getRecord<TeamRecord>('team', team.id);
+    if (!fresh || fresh.alive === false || fresh.space_id !== space.id) return 'gone';
+    const sv = sv0 ? getRecord<SpaceViewRecord>('space_view', sv0.id) : undefined;
+    const items: { table: Table; record: BaseRecord }[] = [];
+    const joined = !teamMembership(fresh, userId);
+    if (joined) items.push({ table: 'team', record: { ...fresh, membership: [...(fresh.membership ?? []), { user_id: userId, role: 'member', added_time: Date.now() }] } });
+    if (sv && sv.alive !== false && !(sv.joined_teams ?? []).includes(team.id)) items.push({ table: 'space_view', record: { ...sv, joined_teams: [...(sv.joined_teams ?? []), team.id] } as SpaceViewRecord });
+    if (items.length) commit(items);
+    return joined ? 'joined' : 'already';
+  });
 }
 
 /**
@@ -258,8 +284,9 @@ export const handlers: Record<string, Handler> = {
     if (state === 'disabled') throw new ApiError('That invite link is disabled. Ask an administrator to invite you directly.', 403);
   if (state !== 'join' && state !== 'member') throw new ApiError('You cannot join this team with this link.', 403);
     if (state === 'join') {
-      addToTeam(team, uid);
-      audit('member_joined_team', { spaceId: space.id, actorId: uid, targetId: uid, teamId: team.id, data: { teamName: team.name ?? '', teamRole: 'member', via: 'team_invite_link' } });
+      const r = addToTeam(team, uid);
+      if (r === 'gone') throw new ApiError('You cannot join this team with this link.', 403);
+      if (r === 'joined') audit('member_joined_team', { spaceId: space.id, actorId: uid, targetId: uid, teamId: team.id, data: { teamName: team.name ?? '', teamRole: 'member', via: 'team_invite_link' } });
     }
     const rm = new RecordMapBuilder(uid);
     rm.add('team', getRecord<TeamRecord>('team', team.id));

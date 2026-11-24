@@ -442,3 +442,108 @@ describe('C5 MCP 클라이언트 정책 — space 잠금 뒤 최신 정책으로
     expect(dataOf('space', space.id).settings?.mcp_clients_restricted).not.toBe(true);
   });
 });
+
+describe('C6 회원·업그레이드 요청과 팀 초대 링크 가입 — space 잠금 뒤 최신 값으로 (WS-MEMBER-REQUESTS-LOCK)', () => {
+  const memberReqs = (spaceId: string) => (dataOf('space', spaceId).settings?.member_requests ?? []) as { id: string; emails: string[] }[];
+  const upgradeReqs = (spaceId: string) => (dataOf('space', spaceId).settings?.upgrade_requests ?? []) as { id: string; plan: string }[];
+  /** settings 안 배열 칸에 항목을 덧붙이는 SQL(다른 서버의 동시 요청 흉내) */
+  const settingsAppendSql = (spaceId: string, field: string, json: string) =>
+    `UPDATE records SET version = version + 1, data = jsonb_set(jsonb_set(data::jsonb, '{settings,${field}}', COALESCE(data::jsonb#>'{settings,${field}}', '[]'::jsonb) || '${sq(json)}'::jsonb, true), '{version}', to_jsonb(version + 1))::text WHERE tbl = 'space' AND id = '${spaceId}';`;
+  const reqJson = (id: string, email: string, by: string) => JSON.stringify([{ id, emails: [email], requested_by: by, created_time: 1 }]);
+  const mcall = async (name: string, uid: string, body: Record<string, unknown>) => {
+    const ms = await import('../../src/litpage/server/api/modules/membership.ts');
+    return db.withRequestCache(() => (ms.handlers as any)[name]({ userId: uid, ip: '127.0.0.1' }, body));
+  };
+  /** 편집자를 팀 멤버에서 빼 둔다(초대 링크로 다시 들어오게) */
+  async function leaveTeamOnly(teamId: string, ownerId: string) {
+    const owners = (dataOf('team', teamId).membership ?? []).filter((x: any) => x.user_id === ownerId);
+    await exec(setSql('team', teamId, 'membership', JSON.stringify(owners)));
+  }
+  const teamIds = (teamId: string) => (dataOf('team', teamId).membership ?? []).map((x: any) => x.user_id);
+
+  it('D19 다른 연결이 회원 요청을 넣고 커밋하는 사이 회원 요청 등록 → 대기 뒤 둘 다 남음', async () => {
+    const { owner, editor, space } = fixture('d19');
+    const h = holdRows([{ tbl: 'space', id: space.id }], settingsAppendSql(space.id, 'member_requests', reqJson('req-d19-other', 'other-d19@example.com', owner.id)));
+    try {
+      await h.ready();
+      call('requestMembers', editor.id, { spaceId: space.id, emails: ['new-d19@example.com'] });
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    const emails = memberReqs(space.id).flatMap((r) => r.emails);
+    expect(emails).toEqual(expect.arrayContaining(['other-d19@example.com', 'new-d19@example.com']));
+  });
+
+  it('D20 요청 하나를 거절하는 사이 다른 요청이 들어옴 → 거절한 것만 빠지고 새 요청은 남음', async () => {
+    const { owner, editor, space } = fixture('d20');
+    call('requestMembers', editor.id, { spaceId: space.id, emails: ['a-d20@example.com'] });
+    const target = memberReqs(space.id).find((r) => r.emails.includes('a-d20@example.com'))!;
+    const h = holdRows([{ tbl: 'space', id: space.id }], settingsAppendSql(space.id, 'member_requests', reqJson('req-d20-late', 'late-d20@example.com', editor.id)));
+    try {
+      await h.ready();
+      call('resolveMemberRequest', owner.id, { spaceId: space.id, requestId: target.id, approve: false });
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    const ids = memberReqs(space.id).map((r) => r.id);
+    expect(ids).not.toContain(target.id);
+    expect(ids).toContain('req-d20-late');
+  });
+
+  it('D21 요금제를 바꾸는 사이 아직 못 채운 업그레이드 요청이 들어옴 → 그 요청은 남고 요금제는 바뀜', async () => {
+    const { owner, space } = fixture('d21');
+    const late = JSON.stringify([{ id: 'up-d21-late', plan: 'enterprise', note: '', requested_by: owner.id, created_time: 1 }]);
+    const h = holdRows([{ tbl: 'space', id: space.id }], settingsAppendSql(space.id, 'upgrade_requests', late));
+    try {
+      await h.ready();
+      call('changePlan', owner.id, { spaceId: space.id, plan: 'plus' });
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    expect(dataOf('space', space.id).plan_type).toBe('plus');
+    expect(upgradeReqs(space.id).map((r) => r.id)).toContain('up-d21-late');
+  });
+
+  it('D22 다른 연결이 팀 멤버를 넣고 커밋하는 사이 초대 링크로 팀 가입 → 대기 뒤 둘 다 팀 멤버', async () => {
+    const { owner, editor, space, team } = fixture('d22');
+    const third = joinNew(space.id, '셋째-d22');
+    await leaveTeamOnly(team.id, owner.id);
+    const { code } = await mcall('getTeamInviteLink', owner.id, { teamId: team.id });
+    const add = JSON.stringify([{ user_id: third.id, role: 'member', added_time: 1 }]);
+    const h = holdRows([{ tbl: 'team', id: team.id }], appendSql('team', team.id, 'membership', add));
+    try {
+      await h.ready();
+      await mcall('joinTeamByInviteLink', editor.id, { code });
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    expect(teamIds(team.id)).toEqual(expect.arrayContaining([owner.id, third.id, editor.id]));
+    expect(svOf(editor.id, space.id).joined_teams).toContain(team.id);
+  });
+
+  it('D23 초대 링크 가입 도중 다른 관리자가 그 사람을 내보냄 → 거부·팀에 들어가지 않음', async () => {
+    const { owner, editor, space, team } = fixture('d23');
+    await leaveTeamOnly(team.id, owner.id);
+    const { code } = await mcall('getTeamInviteLink', owner.id, { teamId: team.id });
+    const keep = JSON.stringify((dataOf('space', space.id).permissions ?? []).filter((p: any) => p.user_id !== editor.id));
+    const h = holdRows([{ tbl: 'space', id: space.id }], setSql('space', space.id, 'permissions', keep));
+    let err: unknown;
+    try {
+      await h.ready();
+      try {
+        await mcall('joinTeamByInviteLink', editor.id, { code });
+      } catch (e) {
+        err = e;
+      }
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    expect((err as { status?: number })?.status).toBe(403);
+    expect(teamIds(team.id)).not.toContain(editor.id);
+  });
+});

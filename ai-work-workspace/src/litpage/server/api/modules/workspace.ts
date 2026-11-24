@@ -97,6 +97,18 @@ function lockSpace(spaceId: string): SpaceRecord {
 }
 
 /**
+ * 이식판 WS-MEMBER-REQUESTS-LOCK: space 한 행을 바꾸는 처리 — 한 거래에서 space를 실제로 잠근 뒤 최신 값으로 `change`가 바꿀 내용을 계산해 저장.
+ * 잠금 전에 읽은 옛 space를 통째로 저장해 다른 서버가 그사이 바꾼 설정·권한을 덮지 않는다. `change`가 null이면 쓰기 0.
+ */
+function updateSpace(uid: string, spaceId: string, change: (space: SpaceRecord) => Partial<SpaceRecord> | null) {
+  return tx(() => {
+    const space = lockSpace(spaceId);
+    const patch = change(space);
+    return patch ? commit(uid, [{ table: 'space', record: { ...space, ...patch } as SpaceRecord }]) : null;
+  });
+}
+
+/**
  * 이식판 WS-USER-ROOT-SPACE-VIEWS 2단계: 회원 내보내기·나가기를 한 거래로 — space 잠금 → 최신 값으로 `guard`(권한·소유자 수) 재판정 →
  * team·user_root·space_view 잠금 → 최신 값으로 detachMember·저장. 잠금 전에 읽은 옛 값으로 다른 서버의 동시 변경(권한·팀 멤버·사이드바)을 덮지 않는다.
  */
@@ -378,8 +390,11 @@ export const handlers: Record<string, Handler> = {
     const list = [...new Set((Array.isArray(emails) ? emails : []).map((e) => String(e).trim().toLowerCase()).filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)))];
     if (!list.length) throw new ApiError('Enter at least one valid email address.');
     const req = { id: newId(), emails: list, requested_by: uid, created_time: Date.now() };
-    const settings = { ...(space.settings ?? {}), member_requests: [...(((space.settings as any)?.member_requests ?? []) as unknown[]), req] };
-    const recordMap = commit(uid, [{ table: 'space', record: { ...space, settings } }]);
+    // WS-MEMBER-REQUESTS-LOCK: 잠근 뒤 최신 요청 목록에 덧붙인다(그사이 들어온 다른 요청·설정을 덮지 않음), 알림은 거래 뒤
+    const recordMap = updateSpace(uid, space.id, (s) => {
+      if (!isSpaceMember(s, uid)) throw new ApiError('Not a member', 403);
+      return { settings: { ...(s.settings ?? {}), member_requests: [...(((s.settings as any)?.member_requests ?? []) as unknown[]), req] } };
+    });
     notifyWorkspaceRequest({ spaceId: space.id, requesterId: uid, kind: 'member', emails: list, requestId: req.id });
     return { request: req, recordMap };
   },
@@ -395,10 +410,12 @@ export const handlers: Record<string, Handler> = {
     // : admins' Inbox items show the outcome; teamspace-invite requests also join that teamspace
     memberRequestResolved(space, req, !!approve, uid, userIds);
     for (const email of req.emails) audit('membership_request_resolved', { spaceId: space.id, actorId: uid, ip: ctx.ip, data: { email, status: approve ? 'approved' : 'declined' } });
-    const fresh = getRecord<SpaceRecord>('space', space.id) ?? space;
-    const settings = { ...(fresh.settings ?? {}), member_requests: reqs.filter((r) => r.id !== requestId) };
+    // WS-MEMBER-REQUESTS-LOCK: 잠근 뒤 최신 목록에서 이 요청만 뺀다(예전엔 처음 읽은 목록으로 저장해 그사이 들어온 요청이 사라졌음)
     const rm = new RecordMapBuilder(uid);
-    rm.map = commit(uid, [{ table: 'space', record: { ...fresh, settings } }]);
+    rm.map = updateSpace(uid, space.id, (s) => {
+      const cur = ((s.settings as any)?.member_requests ?? []) as MemberRequest[];
+      return { settings: { ...(s.settings ?? {}), member_requests: cur.filter((r) => r.id !== requestId) } };
+    }) ?? rm.map;
     for (const id of userIds) rm.add('lit_user', getRecord('lit_user', id), 'reader');
     if (req.requested_by) notifyWorkspaceRequestResolved({ spaceId: space.id, requesterId: req.requested_by, actorId: uid, kind: 'member', status: approve ? 'approved' : 'denied', emails: req.emails, self: !!req.self, spaceName: space.name ?? '' });
     return { userIds, recordMap: rm.map };
@@ -413,8 +430,12 @@ export const handlers: Record<string, Handler> = {
     const list = ((space.settings as any)?.upgrade_requests ?? []) as { plan: string; requested_by: string }[];
     if (list.some((r) => r.plan === p && r.requested_by === uid)) throw new ApiError('You already requested this upgrade.');
     const req = { id: newId(), plan: p, note: String(note ?? '').slice(0, 500), requested_by: uid, created_time: Date.now() };
-    const settings = { ...(space.settings ?? {}), upgrade_requests: [...list, req] };
-    const recordMap = commit(uid, [{ table: 'space', record: { ...space, settings } }]);
+    // WS-MEMBER-REQUESTS-LOCK: 잠근 뒤 최신 목록으로 중복 판정·덧붙임
+    const recordMap = updateSpace(uid, space.id, (s) => {
+      const cur = ((s.settings as any)?.upgrade_requests ?? []) as { plan: string; requested_by: string }[];
+      if (cur.some((r) => r.plan === p && r.requested_by === uid)) throw new ApiError('You already requested this upgrade.');
+      return { settings: { ...(s.settings ?? {}), upgrade_requests: [...cur, req] } };
+    });
     notifyWorkspaceRequest({ spaceId: space.id, requesterId: uid, kind: 'upgrade', plan: p, message: req.note, requestId: req.id });
     return { request: req, recordMap };
   },
@@ -425,12 +446,16 @@ export const handlers: Record<string, Handler> = {
     if (roleOf(space, uid) !== 'owner') throw new ApiError('Only workspace owners can change the plan.', 403);
     const p = String(plan ?? '');
     if (!['free', 'plus', 'business', 'enterprise'].includes(p)) throw new ApiError('Unknown plan');
-    const reqs = ((space.settings as any)?.upgrade_requests ?? []) as { plan: string; requested_by?: string }[];
     // a request is met once the workspace has that plan or a higher one; AI comes with Business and Enterprise
     const rank: Record<string, number> = { free: 0, plus: 1, business: 2, enterprise: 3 };
     const met = (r: { plan: string }) => (r.plan === 'lit_ai' ? rank[p] >= rank.business : (rank[r.plan] ?? 99) <= rank[p]);
-    const settings = { ...(space.settings ?? {}), upgrade_requests: reqs.filter((r) => !met(r)), plan_changed_time: Date.now() };
-    const recordMap = commit(uid, [{ table: 'space', record: { ...space, plan_type: p as SpaceRecord['plan_type'], settings } }]);
+    // WS-MEMBER-REQUESTS-LOCK: 잠근 뒤 최신 값으로 소유자 재확인·충족된 요청 계산(그사이 들어온 요청·설정 보존)
+    let reqs: { plan: string; requested_by?: string }[] = [];
+    const recordMap = updateSpace(uid, space.id, (s) => {
+      if (roleOf(s, uid) !== 'owner') throw new ApiError('Only workspace owners can change the plan.', 403);
+      reqs = ((s.settings as any)?.upgrade_requests ?? []) as { plan: string; requested_by?: string }[];
+      return { plan_type: p as SpaceRecord['plan_type'], settings: { ...(s.settings ?? {}), upgrade_requests: reqs.filter((r) => !met(r)), plan_changed_time: Date.now() } };
+    });
     for (const r of reqs) {
       if (met(r) && r.requested_by) notifyWorkspaceRequestResolved({ spaceId: space.id, requesterId: r.requested_by, actorId: uid, kind: 'upgrade', status: 'approved', plan: r.plan });
     }
