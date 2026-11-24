@@ -190,6 +190,20 @@ test("적용 전제: 원복은 「적용돼 있지 않다」 / S4 청구 함수�
   assert.equal(r1.ok, false); assert.match(errOf(r1), /AIF_W02_C9K2_PREREQ_DRIFT: S4 reconcile/);
   q(`alter function public.aif_w02_s4_reconcile_invoice_line(text, text, text, jsonb, text, numeric, text) reset work_mem;`);
   assert.equal(shape(), PRE); assert.equal(fp4(), fp4Recorded());
+  // P3(2026-11-24 독립 검수): C9k-1 물건이 기록과 다르면(행 수 10은 그대로) 0쓰기 거절 — 함수 하나·트리거 하나를 각각 바꿔 본다
+  for (const [change, undo] of [
+    [`alter function public.aif_w02_c9k_set_mapping(jsonb) set work_mem = '64kB';`, `alter function public.aif_w02_c9k_set_mapping(jsonb) reset work_mem;`],
+    [`alter table public.aif_billing_accounts disable trigger aif_billing_accounts_c9k_guard;`, `alter table public.aif_billing_accounts enable trigger aif_billing_accounts_c9k_guard;`],
+  ]) {
+    q(change);
+    assert.equal(q(`select count(*) from public.aif_w02_c9k_objects;`), "10");
+    const rc = run(`begin;\n${CANDIDATE}\ncommit;`);
+    assert.equal(rc.ok, false); assert.match(errOf(rc), /AIF_W02_C9K2_PREREQ_DRIFT: C9k-1$/);
+    q(undo);
+    assert.equal(q(`select to_regclass('public.aif_w02_c9k2_objects') is null and to_regclass('public.aif_w02_c9k2_s4_backup') is null;`), "t");
+    assert.equal(fp4(), fp4Recorded());
+  }
+  assert.equal(shape(), PRE);
   const acl = q(`select coalesce(proacl::text, '-') || '|' || pg_get_userbyid(proowner) from pg_proc where oid = ${REG4};`);
   q(`begin;\n${CANDIDATE}\ncommit;`);
   assert.equal(q(`select count(*) from public.aif_w02_c9k2_objects;`), "3");

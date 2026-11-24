@@ -22,6 +22,28 @@ begin
   if to_regclass('public.aif_w02_c9k_objects') is null or (select count(*) from public.aif_w02_c9k_objects) <> 10 then
     raise exception 'AIF_W02_C9K2_PREREQ_MISSING: C9k-1' using errcode = 'P0001';
   end if;
+  -- C9k-1 물건의 지금 지문이 C9k-1 기록과 양방향 일치(2026-11-24 독립 검수 P3). 계산식은 C9k-1 원복(aif_w02_c9k_rollback.sql)과 같다.
+  create temporary table qa_c9k2_c9k_now (object_kind text, object_name text, fingerprint text) on commit drop;
+  insert into qa_c9k2_c9k_now (object_kind, object_name, fingerprint)
+select 'function', p.proname::text, md5(pg_get_functiondef(p.oid)) || '|' || pg_get_userbyid(p.proowner) || '|' || coalesce(p.proacl::text, '-')
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('aif_w02_c9k_mapping_guard', 'aif_w02_c9k_target_bind_share', 'aif_w02_c9k_set_mapping')
+union all
+select 'table', c.relname::text, md5(coalesce(c.relacl::text, '-') || '|' || c.relrowsecurity::text || '|' || c.relforcerowsecurity::text || '|' || pg_get_userbyid(c.relowner)
+    || '|' || (select string_agg(a.attname || ':' || format_type(a.atttypid, a.atttypmod) || ':' || a.attnotnull::text, ',' order by a.attnum)
+               from pg_attribute a where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped)
+    || '|' || (select coalesce(string_agg(x.conname || ':' || pg_get_constraintdef(x.oid), ',' order by x.conname), '-') from pg_constraint x where x.conrelid = c.oid))
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname in ('aif_w02_c9k_map_plan', 'aif_w02_c9k_objects')
+union all
+select 'constraint', conname::text, md5(pg_get_constraintdef(oid)) from pg_constraint
+  where conrelid = 'public.aif_billing_accounts'::regclass and conname = 'aif_billing_accounts_user_id_fkey'
+union all
+select 'trigger', tgname::text, md5(tgenabled::text || ':' || pg_get_triggerdef(oid)) from pg_trigger
+  where tgname in ('aif_billing_accounts_c9k_guard', 'aif_billing_accounts_c9k_no_truncate', 'aif_step_billing_targets_zc9k_bind_share') and not tgisinternal;
+  if (select count(*) from qa_c9k2_c9k_now) <> 9
+     or exists (select object_kind, object_name, fingerprint from public.aif_w02_c9k_objects where object_kind <> 'constraint_before' except select * from qa_c9k2_c9k_now)
+     or exists (select * from qa_c9k2_c9k_now except select object_kind, object_name, fingerprint from public.aif_w02_c9k_objects where object_kind <> 'constraint_before') then
+    raise exception 'AIF_W02_C9K2_PREREQ_DRIFT: C9k-1' using errcode = 'P0001';
+  end if;
   if to_regclass('public.aif_w02_s4_objects') is null
      or (select fingerprint from public.aif_w02_s4_objects where object_kind = 'function' and object_name = 'aif_w02_s4_reconcile_invoice_line')
         is distinct from (select md5(pg_get_functiondef(p.oid)) || '|' || pg_get_userbyid(p.proowner) || '|' || coalesce(p.proacl::text, '-') from pg_proc p where p.oid = 'public.aif_w02_s4_reconcile_invoice_line(text, text, text, jsonb, text, numeric, text)'::regprocedure) then
