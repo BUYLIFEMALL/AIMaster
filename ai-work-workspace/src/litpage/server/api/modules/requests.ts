@@ -11,7 +11,7 @@
 import { newId } from '#shared/ids.ts';
 import { isRestrictedMember, isSpaceAdmin, isSpaceMember, roleAtLeast, teamJoinMode, teamMembership } from '#shared/permissions.ts';
 import type { BaseRecord, BlockRecord, NotificationRecord, Permission, Role, SpaceRecord, SpaceViewRecord, Table, TeamRecord } from '#shared/records.ts';
-import { db, findUserIdByEmail, getRecord } from '../../db.ts';
+import { afterCommit, db, findUserIdByEmail, getRecord, lockRecords, tx } from '../../db.ts';
 import { createUser, saveRecord } from '../../seed.ts';
 import { ApiError, type Ctx } from '../handlers.ts';
 import { RecordMapBuilder, applyTransactions, blockRole } from '../../records.ts';
@@ -121,7 +121,8 @@ function commit(items: { table: Table; record: BaseRecord }[]) {
     const saved = saveRecord(it.table, it.record);
     return { table: it.table, record: saved, spaceId: (saved as any).space_id ?? (it.table === 'space' ? saved.id : null) };
   });
-  realtime.broadcastChanges(changes as any);
+  // WS-TEAM-JOIN-REQUEST-LOCK: 거래 안이면 COMMIT 뒤에만 알린다(되돌려진 변경을 알리지 않음), 거래 밖이면 바로
+  afterCommit(() => realtime.broadcastChanges(changes as any));
   return changes;
 }
 
@@ -232,15 +233,27 @@ function resolveTeam(req: AccessRequest, uid: string, approve: boolean) {
     markResolved(req, 'denied', uid, null);
     return { status: 'denied' as const };
   }
-  const space = getRecord<SpaceRecord>('space', team.space_id);
-  if (!isSpaceMember(space, req.requesterId)) throw new ApiError('This person is no longer a member of the workspace.');
-  const items: { table: Table; record: BaseRecord }[] = [];
-  if (!teamMembership(team, req.requesterId)) {
-    items.push({ table: 'team', record: { ...team, membership: [...(team.membership ?? []), { user_id: req.requesterId, role: 'member', added_time: Date.now() }] } });
-  }
-  const sv = spaceViewOf(req.requesterId, team.space_id);
-  if (sv && !(sv.joined_teams ?? []).includes(team.id)) items.push({ table: 'space_view', record: { ...sv, joined_teams: [...(sv.joined_teams ?? []), team.id] } as SpaceViewRecord });
-  if (items.length) commit(items);
+  // WS-TEAM-JOIN-REQUEST-LOCK: 한 거래에서 space를 먼저 잠그고(회원 내보내기·나가기·삭제와 같은 순서) 요청자가 아직 회원인지·승인자가 아직
+  // 팀을 관리할 수 있는지를 최신 값으로 재판정 → team·요청자 space_view 잠금 → 최신 팀 멤버·사이드바에 덧붙여 저장. 잠금 없이 읽은 팀을
+  // 통째로 저장해 동시에 바뀐 팀 멤버를 덮거나, 그사이 워크스페이스를 나간 사람을 팀에 되살리지 않는다.
+  tx(() => {
+    if (!lockRecords([{ table: 'space', id: team.space_id }]).has(`space\u0000${team.space_id}`)) throw new ApiError('Teamspace not found', 404);
+    const space = getRecord<SpaceRecord>('space', team.space_id);
+    if (!space || (space as { deleted_time?: number }).deleted_time) throw new ApiError('Teamspace not found', 404);
+    if (!isSpaceMember(space, req.requesterId)) throw new ApiError('This person is no longer a member of the workspace.');
+    const sv0 = spaceViewOf(req.requesterId, team.space_id);
+    lockRecords([{ table: 'team', id: team.id }, ...(sv0 ? [{ table: 'space_view', id: sv0.id }] : [])]);
+    const fresh = getRecord<TeamRecord>('team', team.id);
+    if (!fresh || fresh.alive === false || fresh.space_id !== space.id) throw new ApiError('Teamspace not found', 404);
+    if (!canManageTeam(fresh, uid)) throw new ApiError('Only team owners can respond to this request.', 403);
+    const items: { table: Table; record: BaseRecord }[] = [];
+    if (!teamMembership(fresh, req.requesterId)) {
+      items.push({ table: 'team', record: { ...fresh, membership: [...(fresh.membership ?? []), { user_id: req.requesterId, role: 'member', added_time: Date.now() }] } });
+    }
+    const sv = sv0 ? getRecord<SpaceViewRecord>('space_view', sv0.id) : undefined;
+    if (sv && sv.alive !== false && !(sv.joined_teams ?? []).includes(team.id)) items.push({ table: 'space_view', record: { ...sv, joined_teams: [...(sv.joined_teams ?? []), team.id] } as SpaceViewRecord });
+    if (items.length) commit(items);
+  });
   setStatus(req.id, 'approved', uid, 'member');
   markResolved(req, 'approved', uid, 'member');
   pushNotification({

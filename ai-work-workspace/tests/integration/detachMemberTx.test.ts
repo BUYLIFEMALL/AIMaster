@@ -800,3 +800,57 @@ describe('C9-2 허용 도메인 — 소속 회원 도메인도 잠근 최신 권
     expect(permIds(space.id)).not.toContain(corp.id);
   });
 });
+
+describe('C11 닫힌 팀 가입 요청 승인 — space 먼저 잠그고 최신 값으로 (WS-TEAM-JOIN-REQUEST-LOCK)', () => {
+  const rq = async () => import('../../src/litpage/server/api/modules/requests.ts');
+  const rcall = async (name: string, uid: string, body: Record<string, unknown>) => {
+    const m = await rq();
+    return db.withRequestCache(() => (m.handlers as any)[name]({ userId: uid, ip: '127.0.0.1' }, body));
+  };
+  const teamIds = (teamId: string) => (dataOf('team', teamId).membership ?? []).map((x: any) => x.user_id);
+  /** 팀을 닫힌 팀으로 바꾸고 편집자를 팀에서 뺀 뒤, 편집자가 가입을 요청한다 */
+  async function closedTeamRequest(tag: string) {
+    const f = fixture(tag);
+    await exec(setSql('team', f.team.id, 'settings,type', '"closed"'));
+    const owners = (dataOf('team', f.team.id).membership ?? []).filter((x: any) => x.user_id === f.owner.id);
+    await exec(setSql('team', f.team.id, 'membership', JSON.stringify(owners)));
+    const r = await rcall('requestJoinTeam', f.editor.id, { teamId: f.team.id });
+    expect(r.requested).toBe(true);
+    return { ...f, requestId: r.requestId as string };
+  }
+  async function approveWhileHeld(rows: { tbl: string; id: string }[], sql: string, ownerId: string, requestId: string) {
+    const h = holdRows(rows, sql);
+    let err: unknown;
+    try {
+      await h.ready();
+      try {
+        await rcall('decideAccessRequest', ownerId, { requestId, approve: true });
+      } catch (e) {
+        err = e;
+      }
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    return err;
+  }
+
+  it('D39 승인 중 다른 연결이 팀 멤버를 넣고 커밋 → 대기 뒤 둘 다 팀 멤버', async () => {
+    const { owner, editor, team, requestId } = await closedTeamRequest('d39');
+    // joinNew는 기본 팀에도 넣으므로 쓰지 않는다 — 셋째는 다른 연결의 쓰기로만 팀에 들어가야 옛 값 덮어쓰기를 잡아낸다
+    const third = mk(++seq, '셋째-d39');
+    member(third);
+    const add = JSON.stringify([{ user_id: third.id, role: 'member', added_time: 1 }]);
+    const err = await approveWhileHeld([{ tbl: 'team', id: team.id }], appendSql('team', team.id, 'membership', add), owner.id, requestId);
+    expect(err).toBeUndefined();
+    expect(teamIds(team.id)).toEqual(expect.arrayContaining([owner.id, third.id, editor.id]));
+  });
+
+  it('D40 승인 중 다른 관리자가 요청자를 워크스페이스에서 내보냄 → 거절·팀에 들어가지 않음', async () => {
+    const { owner, editor, space, team, requestId } = await closedTeamRequest('d40');
+    const keep = JSON.stringify((dataOf('space', space.id).permissions ?? []).filter((p: any) => p.user_id !== editor.id));
+    const err = await approveWhileHeld([{ tbl: 'space', id: space.id }], setSql('space', space.id, 'permissions', keep), owner.id, requestId);
+    expect(String((err as Error)?.message)).toContain('no longer a member');
+    expect(teamIds(team.id)).not.toContain(editor.id);
+  });
+});
