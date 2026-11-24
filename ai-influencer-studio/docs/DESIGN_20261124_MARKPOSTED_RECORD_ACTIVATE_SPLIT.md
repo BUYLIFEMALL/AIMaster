@@ -86,4 +86,32 @@
 - 게이트 대상 버킷 목록을 표로 둘지 함수 안 상수로 둘지(구현 단계 결정).
 - 연결 안 된 16개 파일의 정체(감성 글귀 추정, 이번 판정으로 백필 대상 아님).
 - 인플루언서 임시 사진 1개(11-19)가 남은 원인(인플루언서 담당 별도 확인).
-- 활성화 함수의 「승인 표시」 형식(승인 번호 칸·사유 칸 — 구현 단계 결정).
+- 활성화 함수의 「승인 표시」 형식(승인 번호 칸·사유 칸 — 구현 단계 결정). → v3에서 「활성화 RPC 없음, 승인 회차 고정 SQL」로 정리됨.
+
+## 9. 격리 호환 검증 결과(v3, 2026-11-24, Master msg_982702049aef)
+- Master 추가 판정: 대상은 상수 `insta-post-images` 하나(새 설정 표 없음), **앱의 service_role에 활성화 권한 없음**, 활성화는 **관리자 승인 회차의 별도 고정 SQL**(승인 번호 문자열로 실행되는 RPC는 만들지 않음).
+- 운영 읽기로 새로 확인(2026-11-24): `storage_posting_tracked_buckets`·`member_posted_assets` 모두 anon·authenticated·service_role에 SELECT·INSERT·UPDATE·DELETE가 열려 있음. anon·authenticated는 RLS(등록 표는 정책 0, 표식 표는 본인 읽기만)에 막히지만 **service_role은 RLS를 건너뛰어 등록 표에 직접 한 줄을 넣을 수 있음 → 게이트 우회 경로**. 앱 코드에는 두 표를 함수 밖에서 직접 쓰는 곳이 없음(저장소 검색).
+- 후보 파일(시험 자산, 운영 마이그레이션 아님):
+
+  | 파일 | 내용 | SHA-256 |
+  |---|---|---|
+  | `tests/sql/markposted_baseline.sql` | 운영 0068 표·구 RPC 원문 + 운영 현행 정리 함수 원문 | `6666CD44C8642EB2376E33979422C29C731C9EE2B2547EC00B4A33C6C66391A3` |
+  | `tests/sql/candidates/markposted_gate_candidate.sql` | 새 `member_record_posted`(대상 버킷 전용·프로그램 필수·등록 미접촉) + 구 RPC 대상 버킷 자동 등록 생략 + 등록 표 앱 역할 쓰기 권한 회수 | `7FA0389DA59EBBA8B2CDD973F0B26556F95802EF38B745AA8DAA526F424B8E1B` |
+  | `tests/sql/candidates/markposted_activate_fixed.sql` | 승인 회차 고정 SQL: 미등록·기록 함수 있음·앱 역할 쓰기 불가·근거 목록(`pg_temp.mp_gate_evidence`) 전부 표식 확인 뒤 한 줄 등록(주인 `insta_auto_poster`) | `377BB1E1E324DFFBAE762C843B0FAECD783E17BC99D959C420D1962B733CE475` |
+
+- 시험 `tests/sql/markposted_gate.test.mjs`(로컬 도커 aww-pg-test, 새 DB `qa_aif_mpgate_20261124` 생성·삭제, 고정 SHA 아니면 시작 안 함) **10/10 통과**:
+
+  | 단계 | 확인 |
+  |---|---|
+  | 현행 재현 | 구 RPC 첫 호출이 대상 버킷 자동 등록 · service_role 직접 등록 가능(막아야 할 위험이 실제로 있음) |
+  | 후보 적용 | 두 번 실행 안전 · 활성화 RPC 0개 |
+  | 권한 | anon·authenticated·service_role 등록 표 INSERT·UPDATE·DELETE·TRUNCATE 없음(SELECT 유지) · service_role 직접 등록 `permission denied` · 회원·anon은 두 함수 실행 불가 |
+  | 새 기록 | 대상 버킷만(다른 버킷 거절) · 프로그램 null·빈 값 거절 · 등록 0줄 · 게시 시각 최초값 유지 · 귀속 기록 |
+  | 구 RPC | 대상 버킷 게이트 전 등록 0(표식은 남음) · 상품 버킷은 기존대로 첫 호출 등록·첫 프로그램 유지 |
+  | 게이트 전 정리 | 미등록 대상 버킷은 포스팅 30일 · 일반 회원·수동 연장 제외 · 나이는 업로드 시각(게시 어제라도 업로드 40일이면 대상) |
+  | 활성화 거절 | 근거 목록 없음 · 표식 없는 근거 1개 · service_role로 실행(`permission denied`) → 모두 등록 0줄 |
+  | 활성화 | 조건 맞으면 한 줄 등록 · 다시 실행 `AIF_GATE_ALREADY` |
+  | 게이트 뒤 정리 | 대상 버킷 미표식 → 생성 10일 · 표식 → 포스팅 30일 · 업로드 시각 기준 유지 · 일반·수동 연장 제외 |
+  | 게이트 뒤 호출 | 구 RPC·새 기록 모두 주인 프로그램 불변 · 표식 귀속은 실제 게시 프로그램 · 상품 버킷 그대로 |
+
+- 한계: 대역 위 통과(정책 함수는 qa 대역, Supabase 실제 역할 속성·PostgREST 미재현). 표식 표(`member_posted_assets`)의 service_role 직접 쓰기 권한은 이번 후보에서 회수하지 않음(게이트 우회와 무관, 별도 결정). 활성화 SQL의 주인 프로그램 이름 `insta_auto_poster`는 가안.
