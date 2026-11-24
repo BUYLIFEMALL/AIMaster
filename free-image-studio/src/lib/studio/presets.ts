@@ -1,5 +1,8 @@
 // 용도 프리셋 — 이 프로그램 고유의 그림 설명 틀(다른 프로그램과 공유하지 않는다). 엔진은 영문만 읽으므로 틀도 영문이다.
 // 기본 모델 가족은 P0 평가 결과(docs/analysis-free-image-automation-20261119/P0_RESULTS.md 8·11절)를 따른다.
+// v1.02(2026-11-24): 틀은 구도·여백만 맡고, 문체(실사·일러스트 등)는 화풍(artStyles.ts)이 맡는다. 화풍을 고르지 않으면 용도의 기본 화풍.
+
+import { findArtStyle, type ArtStyleId } from "./artStyles.ts";
 
 export type PresetId = "photo" | "product" | "thumbnail" | "illustration";
 
@@ -10,7 +13,9 @@ export type Preset = {
   hint: string;
   /** 기본 모델 가족(엔진의 family id) */
   family: "z-image-turbo" | "flux2-klein-4b";
-  /** {subject} 자리에 사용자가 적은 영문 설명이 들어간다 */
+  /** 화풍을 따로 고르지 않았을 때 쓰는 화풍 */
+  style: ArtStyleId;
+  /** {subject} 자리에 사용자가 적은 영문 설명(+화풍)이 들어간다 — 구도·여백만 적는다 */
   frame: string;
   /** 설명 칸에 보여 줄 영문 예시 */
   example: string;
@@ -23,7 +28,8 @@ export const PRESETS: readonly Preset[] = [
     emoji: "📷",
     hint: "글 대표 사진처럼 자연스러운 실제 사진 느낌",
     family: "z-image-turbo",
-    frame: "{subject}, realistic photograph, natural light, sharp focus, true-to-life colors, no text, no watermark",
+    style: "photo",
+    frame: "{subject}, natural everyday scene, sharp focus, true-to-life colors, no text, no watermark",
     example: "a cozy cafe table with a latte and an open notebook by the window",
   },
   {
@@ -32,6 +38,7 @@ export const PRESETS: readonly Preset[] = [
     emoji: "🛍",
     hint: "상품을 올려 둘 깔끔한 배경, 가운데는 비워 둠",
     family: "flux2-klein-4b",
+    style: "photo",
     frame: "{subject}, clean product backdrop, empty space in the center for a product, soft studio lighting, uncluttered, no text, no watermark",
     example: "a light marble tabletop with soft green leaves at the edges",
   },
@@ -41,6 +48,7 @@ export const PRESETS: readonly Preset[] = [
     emoji: "🎬",
     hint: "제목을 얹을 빈 자리가 있는 강한 구도",
     family: "flux2-klein-4b",
+    style: "cinematic",
     frame: "{subject}, bold eye-catching composition, strong contrast, large empty area on one side for a title, no text, no watermark",
     example: "a surprised chef holding a steaming pot in a bright kitchen",
   },
@@ -50,7 +58,8 @@ export const PRESETS: readonly Preset[] = [
     emoji: "🎨",
     hint: "단순한 모양과 부드러운 색의 그림",
     family: "flux2-klein-4b",
-    frame: "{subject}, clean flat illustration, simple shapes, soft harmonious colors, no text, no watermark",
+    style: "illustration",
+    frame: "{subject}, simple shapes, soft harmonious colors, no text, no watermark",
     example: "a small house on a hill under a starry night sky",
   },
 ];
@@ -75,10 +84,12 @@ export function withKoreanDefault(subject: string): string {
   return PERSON.test(subject) && !ORIGIN.test(subject) ? `${subject}, Korean people` : subject;
 }
 
-/** 프리셋 틀에 사용자 설명을 끼워 엔진에 보낼 영문 설명을 만든다. */
-export function buildPrompt(preset: Preset, subject: string): string {
+/** 프리셋 틀에 사용자 설명과 화풍을 끼워 엔진에 보낼 영문 설명을 만든다(화풍을 안 고르거나 모르는 값이면 용도의 기본 화풍). */
+export function buildPrompt(preset: Preset, subject: string, styleId?: unknown): string {
   const clean = subject.replace(/\s+/g, " ").trim().replace(/[.,;\s]+$/, "");
-  return preset.frame.replace("{subject}", withKoreanDefault(clean));
+  const style = findArtStyle(styleId) ?? findArtStyle(preset.style);
+  const head = style ? `${withKoreanDefault(clean)}, ${style.en}` : withKoreanDefault(clean);
+  return preset.frame.replace("{subject}", head);
 }
 
 /** 엔진의 /image-models 응답에서 쓰는 부분 */

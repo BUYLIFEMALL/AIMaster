@@ -74,6 +74,8 @@ const randomSeed = (): number => {
 export function buildPlan(input: {
   text: string;
   preset: Preset;
+  /** 화풍 id(artStyles.ts). 비우거나 모르는 값이면 용도의 기본 화풍 */
+  styleId?: string | null;
   width: number;
   height: number;
   /** 장수 표시가 없는 줄의 기본 장수(1~2, 기본 1). 예전의 「묶음 전체 장수」 값도 이렇게 읽는다 */
@@ -102,7 +104,7 @@ export function buildPlan(input: {
       while (fixed == null && seen.has(seed)) seed = random();
       seen.add(seed);
       const title = `${input.preset.label} ${i + 1}번${entry.copies > 1 ? `-${copy}` : ""}`.slice(0, TITLE_LIMIT);
-      const item: PlanItem = { line: i + 1, copy, source, title, prompt: buildPrompt(input.preset, source), width: input.width, height: input.height, seed };
+      const item: PlanItem = { line: i + 1, copy, source, title, prompt: buildPrompt(input.preset, source, input.styleId), width: input.width, height: input.height, seed };
       if (input.variantId) item.variantId = input.variantId;
       if (copy === 1) {
         const problem = !source ? "그림 설명을 적어 주세요." : /[^\x20-\x7e]/.test(source) ? "영문으로 적어 주세요(내 PC 그림 모델은 영어만 읽습니다)." : source.split(" ").length < 2 ? "조금 더 자세히 적어 주세요(두 단어 이상)." : checkArtInput(item);
@@ -117,12 +119,13 @@ export function buildPlan(input: {
 // ── 만들기 화면에 적던 내용(브라우저 보관, 회원별) — 새로고침해도 적던 줄과 줄마다 장수가 그대로 돌아온다 ──
 const composeKey = (memberId: string) => `fis.compose.v1:${memberId}`;
 const COMPOSE_TEXT_MAX = 40_000;
-export type Compose = { text: string; presetId: string; sizeId: string };
+/** styleId: 화풍(빈 값 = 용도 기본 화풍) — v1.02에 추가, 예전 저장값에는 없다 */
+export type Compose = { text: string; presetId: string; sizeId: string; styleId?: string };
 
 export function saveCompose(storage: KeyValueStore, memberId: string, compose: Compose): void {
   try {
     if (!compose.text.trim()) storage.removeItem(composeKey(memberId));
-    else storage.setItem(composeKey(memberId), JSON.stringify({ v: 2, text: compose.text.slice(0, COMPOSE_TEXT_MAX), presetId: compose.presetId, sizeId: compose.sizeId }));
+    else storage.setItem(composeKey(memberId), JSON.stringify({ v: 2, text: compose.text.slice(0, COMPOSE_TEXT_MAX), presetId: compose.presetId, sizeId: compose.sizeId, styleId: compose.styleId ?? "" }));
   } catch {
     // 적던 내용 보관은 편의 기능이라 실패해도 화면을 막지 않는다
   }
@@ -133,14 +136,14 @@ export function saveCompose(storage: KeyValueStore, memberId: string, compose: C
  */
 export function loadCompose(storage: KeyValueStore, memberId: string): Compose | null {
   try {
-    const d = JSON.parse(storage.getItem(composeKey(memberId)) ?? "null") as { text?: unknown; presetId?: unknown; sizeId?: unknown; copies?: unknown } | null;
+    const d = JSON.parse(storage.getItem(composeKey(memberId)) ?? "null") as { text?: unknown; presetId?: unknown; sizeId?: unknown; styleId?: unknown; copies?: unknown } | null;
     if (!d || typeof d !== "object" || typeof d.text !== "string" || d.text.length > COMPOSE_TEXT_MAX) return null;
     let text = d.text;
     if (validCopies(d.copies) && d.copies !== 1) {
       const legacy = d.copies;
       text = parseEntries(d.text, 1).reduce((t, _e, i) => (COPIES_MARK.test(parseLines(t)[i] ?? "") ? t : setLineCopies(t, i, legacy, 1)), d.text);
     }
-    return { text, presetId: typeof d.presetId === "string" ? d.presetId : "", sizeId: typeof d.sizeId === "string" ? d.sizeId : "" };
+    return { text, presetId: typeof d.presetId === "string" ? d.presetId : "", sizeId: typeof d.sizeId === "string" ? d.sizeId : "", styleId: typeof d.styleId === "string" ? d.styleId : "" };
   } catch {
     return null;
   }

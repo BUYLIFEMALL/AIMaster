@@ -158,7 +158,7 @@ test("적던 내용 복원: 줄과 줄마다 장수·용도·비율이 회원별
   const storage = memoryStorage();
   const text = "a red apple on a table\na blue bird on a branch x2\n\na green hill at dawn";
   saveCompose(storage, A, { text, presetId: "thumbnail", sizeId: "tall" });
-  assert.deepEqual(loadCompose(storage, A), { text, presetId: "thumbnail", sizeId: "tall" });
+  assert.deepEqual(loadCompose(storage, A), { text, presetId: "thumbnail", sizeId: "tall", styleId: "" });
   assert.deepEqual(parseEntries(loadCompose(storage, A).text).map((e) => e.copies), [1, 2, 1]);
   assert.equal(loadCompose(storage, B), null, "다른 회원에게는 보이지 않는다");
   // 비우면 보관한 것도 지운다(맡기고 난 뒤 빈 칸)
@@ -175,7 +175,7 @@ test("적던 내용 복원: 줄과 줄마다 장수·용도·비율이 회원별
   set({ v: 1, text: "a red apple on a table", presetId: "photo", sizeId: "wide", copies: 1 });
   assert.equal(loadCompose(storage, A).text, "a red apple on a table");
   set({ text: "a red apple on a table", copies: 7 });
-  assert.deepEqual(loadCompose(storage, A), { text: "a red apple on a table", presetId: "", sizeId: "" }, "이상한 장수는 무시(1장)");
+  assert.deepEqual(loadCompose(storage, A), { text: "a red apple on a table", presetId: "", sizeId: "", styleId: "" }, "이상한 장수는 무시(1장)");
   // 손상된 값
   for (const bad of ["{broken", "null", "[]", JSON.stringify({ text: 5 }), JSON.stringify({ text: "x".repeat(40_001) })]) {
     storage.map.set(`fis.compose.v1:${A}`, bad);
@@ -191,13 +191,13 @@ test("만들기 화면: 줄마다 장수 버튼이 글의 표시를 고치고, �
   assert.match(s, /const entries = useMemo\(\(\) => parseEntries\(text\), \[text\]\);/);
   assert.match(s, /onClick=\{\(\) => setText\(\(t\) => setLineCopies\(t, i, n\)\)\}/);
   assert.match(s, /aria-label=\{`\$\{i \+ 1\}번째 줄 장수`\}/);
-  assert.match(s, /buildPlan\(\{ text, preset, width: size\.width, height: size\.height, variantId, fixedSeed \}\)/, "묶음 전체 장수를 따로 두지 않는다(기본 1장)");
+  assert.match(s, /buildPlan\(\{ text, preset, styleId, width: size\.width, height: size\.height, variantId, fixedSeed \}\)/, "묶음 전체 장수를 따로 두지 않는다(기본 1장)");
   assert.ok(!/\bsetCopies\b|useState\(1\)/.test(s), "묶음 전체 장수 상태가 남아 있지 않다");
   assert.match(s, /지금 \{plan\.total\}장 · \{BATCH_MAX\}장까지/);
   // 회원마다 화면을 새로 만들고(key), 만들 때 그 회원의 적던 내용을 한 번 읽는다. 보관은 그 회원 칸에만(tests/boundary.test.mjs).
   assert.match(s, /return <CreateBody key=\{memberId\} memberId=\{memberId\} \/>;/);
   assert.match(s, /const \[initial\] = useState\(\(\) => loadCompose\(window\.localStorage, memberId\)\);/);
   assert.match(s, /const \[text, setTextState\] = useState\(\(\) => initial\?\.text \?\? ""\);/);
-  assert.match(s, /saveCompose\(window\.localStorage, memberId, \{ text, presetId, sizeId \}\);/);
+  assert.match(s, /saveCompose\(window\.localStorage, memberId, \{ text, presetId, sizeId, styleId \}\);/);
   assert.ok(!/restoredFor/.test(s), "되돌린 회원을 따로 기억하는 상태가 필요 없다");
 });

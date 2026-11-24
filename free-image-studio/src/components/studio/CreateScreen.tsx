@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { BATCH_MAX, COPIES_MAX, adoptDraft, buildPlan, clearDraft, confirmUncertain, discardUncertain, draftStatus, loadCompose, parseEntries, saveCompose, saveDraft, setLineCopies, submitRemaining, type DraftStatus, type RunResult } from "@/lib/studio/batch";
 import { PRESETS, SIZE_CHOICES, findPreset, findSize, pickVariantId, type ModelState, type PresetId } from "@/lib/studio/presets";
+import { ART_STYLES, findArtStyle } from "@/lib/studio/artStyles";
 import { createTextCell } from "@/lib/convert/client";
 import { ConvertPanel } from "./ConvertPanel";
 import { LedgerNotice } from "./LedgerNotice";
@@ -36,6 +37,8 @@ function CreateBody({ memberId }: { memberId: string }) {
   const [initial] = useState(() => loadCompose(window.localStorage, memberId));
   const [presetId, setPresetId] = useState<PresetId>(() => (initial && findPreset(initial.presetId) ? (initial.presetId as PresetId) : "photo"));
   const [sizeId, setSizeId] = useState<(typeof SIZE_CHOICES)[number]["id"]>(() => (initial ? findSize(initial.sizeId) : null)?.id ?? "wide");
+  // 화풍 — 빈 값이면 용도의 기본 화풍(무료음악 음악앨범의 화풍 9종과 같은 목록)
+  const [styleId, setStyleId] = useState<string>(() => (initial?.styleId && findArtStyle(initial.styleId) ? initial.styleId : ""));
   const [text, setTextState] = useState(() => initial?.text ?? "");
   // 설명 칸의 글을 고치는 길은 setText 하나다. 「지금 이 순간의 글」(textCell)과 화면의 글을 함께 바꾼다 —
   // 늦게 도착한 변환 응답이 그 순간의 글에 반영되도록(기다리는 동안 고친 것을 덮지 않게).
@@ -68,14 +71,14 @@ function CreateBody({ memberId }: { memberId: string }) {
   const fixedSeed = seedText.trim() === "" ? null : Number(seedText);
   // 장수는 줄마다 정한다(줄 끝 「x2」, 표시가 없으면 1장). 아래 줄 목록의 버튼이 그 표시를 고쳐 준다.
   const entries = useMemo(() => parseEntries(text), [text]);
-  const plan = useMemo(() => buildPlan({ text, preset, width: size.width, height: size.height, variantId, fixedSeed }), [text, preset, size, variantId, fixedSeed]);
+  const plan = useMemo(() => buildPlan({ text, preset, styleId, width: size.width, height: size.height, variantId, fixedSeed }), [text, preset, styleId, size, variantId, fixedSeed]);
 
   const readLeft = useCallback(() => setLeftTick((n) => n + 1), []);
 
   // 적는 대로 이 회원 칸에 보관한다(이 화면은 이 회원의 것으로만 만들어졌다).
   useEffect(() => {
-    saveCompose(window.localStorage, memberId, { text, presetId, sizeId });
-  }, [memberId, text, presetId, sizeId]);
+    saveCompose(window.localStorage, memberId, { text, presetId, sizeId, styleId });
+  }, [memberId, text, presetId, sizeId, styleId]);
 
   useEffect(() => {
     if (!engine) return;
@@ -270,7 +273,23 @@ function CreateBody({ memberId }: { memberId: string }) {
       </section>
 
       <section className={card}>
-        <h2 className="text-sm font-bold">2. 비율</h2>
+        <h2 className="text-sm font-bold">
+          2. 화풍 <span className="font-normal text-[var(--muted)]">· 고르지 않으면 용도에 맞는 기본 화풍({findArtStyle(preset.style)?.label})</span>
+        </h2>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" aria-pressed={styleId === ""} onClick={() => setStyleId("")} disabled={running} className={chip(styleId === "")}>
+            용도 기본
+          </button>
+          {ART_STYLES.map((s) => (
+            <button key={s.id} type="button" aria-pressed={s.id === styleId} onClick={() => setStyleId(s.id)} disabled={running} className={chip(s.id === styleId)}>
+              {s.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className={card}>
+        <h2 className="text-sm font-bold">3. 비율</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           {SIZE_CHOICES.map((s) => (
             <button key={s.id} type="button" aria-pressed={s.id === sizeId} onClick={() => setSizeId(s.id)} className={chip(s.id === sizeId)}>
@@ -282,7 +301,7 @@ function CreateBody({ memberId }: { memberId: string }) {
 
       <section className={card}>
         <label htmlFor="lines" className="text-sm font-bold">
-          3. 그림 설명 — 한 줄에 그림 하나(영문)
+          4. 그림 설명 — 한 줄에 그림 하나(영문)
         </label>
         <textarea
           id="lines"
@@ -293,7 +312,7 @@ function CreateBody({ memberId }: { memberId: string }) {
           placeholder={`${preset.example}\n(한 줄 더 적으면 그림이 하나 더 만들어집니다)`}
           className="mt-3 w-full rounded-xl border border-[var(--line)] bg-transparent p-3 text-sm leading-relaxed"
         />
-        <p className="mt-2 text-xs text-[var(--muted)]">내 PC 그림 모델은 영어만 읽습니다. 고른 용도에 맞는 표현(조명·구도·글자 없음 등)은 자동으로 덧붙습니다.</p>
+        <p className="mt-2 text-xs text-[var(--muted)]">내 PC 그림 모델은 영어만 읽습니다. 고른 화풍과 용도에 맞는 표현(화풍·구도·글자 없음 등)은 자동으로 덧붙습니다.</p>
         <ConvertPanel key={memberId} memberId={memberId} text={text} getText={textCell.get} onText={setText} disabled={running} />
         <p className="mt-2 text-xs text-[var(--muted)]">
           한 줄에 한 장을 그립니다. 같은 설명으로 두 장이 필요하면 아래에서 그 줄을 {COPIES_MAX}장으로 바꾸거나, 줄 끝에 <code>x2</code>를 적어 주세요.
