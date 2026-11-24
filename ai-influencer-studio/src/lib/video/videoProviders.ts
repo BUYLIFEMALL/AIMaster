@@ -6,6 +6,7 @@
 // 이중 과금 방지: 자동 재시도 없음. 키를 실어 보내는 주소는 업체 공식 호스트만(isHost).
 // 외부 무료배포 shorts-auto(라이선스 없음)의 코드는 쓰지 않고 새로 만들었다(docs/analysis-shorts-auto-20261022).
 import type { FalInputSpec, VideoJob, VideoModel, VideoProvider } from "./videoModels";
+import { OMNI_LEGACY_ID } from "./videoModels";
 import { falState, findGeminiVideo, geminiState, isHost, isJobId, replicateOutputUrl, replicateState, runwayOutputUrl, runwayRatio, runwayState, viduOutputUrl, viduState } from "./videoParse";
 
 const GEMINI = "https://generativelanguage.googleapis.com/v1beta";
@@ -114,7 +115,9 @@ export async function submitVideoJob(o: { key: string; model: VideoModel; prompt
     const body = (background: boolean) => JSON.stringify({
       model: o.model.id,
       input: [...frames.map((f) => ({ type: "image", data: f.data, mime_type: f.mime })), { type: "text", text: `${o.prompt} About ${o.seconds} seconds long.` }],
-      response_format: { type: "video", aspect_ratio: aspect, resolution: "720p" },
+      // 2026-11-24 Omni 1.2: 길이는 response_format.duration("5s", 3~15초·처음+끝 장면이면 3~10초)으로 받고, 빠지면 10초로 만든다(공식 문서).
+      // 1.1은 이 칸을 문서로 확인하지 못해 예전처럼 지시문으로만 요청한다.
+      response_format: { type: "video", aspect_ratio: aspect, resolution: "720p", ...(o.model.id === OMNI_LEGACY_ID ? {} : { duration: `${o.seconds}s` }) },
       ...(background ? { background: true, store: true } : {}),
     });
     const headers = { "x-goog-api-key": o.key, "Content-Type": "application/json" };

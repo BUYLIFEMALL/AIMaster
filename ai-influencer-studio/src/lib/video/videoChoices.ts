@@ -1,6 +1,6 @@
 // 이 앱에서 고를 수 있는 AI 영상 모델 — 화면·서버 공용(2026-11-23, CC-SNS-01).
 // 공용 프로그램용 목록(VIDEO_MODELS)을 쓰고, 2026-11-23 공식 문서로 확인한 차이만 여기서 덮는다(사본은 고치지 않는다).
-import { motionPrompt, sceneCost, STUDIO_EXTRA_MODELS, VIDEO_MODELS, type ProgramVideoModel } from "./videoModels";
+import { motionPrompt, OMNI_LEGACY_ID, sceneCost, STUDIO_EXTRA_MODELS, VIDEO_MODELS, type ProgramVideoModel } from "./videoModels";
 
 /** 움직임 예시(2026-11-24 주인님 지시) — 화면은 한국어 이름, 업체에는 모델이 잘 알아듣는 영어 지시 */
 export const MOTION_PRESETS: { label: string; prompt: string }[] = [
@@ -28,7 +28,7 @@ export function legacyVideoPromptFor(motion: string): string {
 /** fal 공식 페이지: 2026-11-11 제거, API 요청 불가 */
 const REMOVED = new Set(["fal-ai/bytedance/seedance/v1.5/pro/image-to-video"]);
 const FIX: Record<string, Partial<ProgramVideoModel>> = {
-  "gemini-omni-1.1-flash": { note: "본인 Gemini 키(결제 연결 필요) · 12월 3일부터 1.2로 자동 전환" },
+  "gemini-omni-1.2-flash": { note: "본인 Gemini 키(결제 연결 필요) · 720p · 2026-12-03부터 구글이 1.1을 1.2로 자동 전환" },
   "bytedance/seedance-1-lite": { durations: [5, 10], note: "가장 저렴 · 720p · 단가는 10월 22일 확인값" },
   "fal-ai/kling-video/o3/standard/image-to-video": { perSec: 0.084, note: "고품질 · 본인 fal 키" },
   "fal-ai/kling-video/v3/standard/image-to-video": { note: "추천 · 실사 인물 비교 시험 1위(얼굴 유지·자연스러움) · 본인 fal 키" },
@@ -47,7 +47,9 @@ export const VIDEO_CHOICES: readonly ProgramVideoModel[] = [...VIDEO_MODELS, ...
   .sort((a, b) => Number(b.id === RECOMMENDED) - Number(a.id === RECOMMENDED));
 
 export function findVideoChoice(id: unknown): ProgramVideoModel | undefined {
-  return VIDEO_CHOICES.find((m) => m.id === id);
+  // 예전 Omni 1.1 이름(저장된 기록·오래 열린 화면)은 1.2 줄로 찾는다 — 공용 기준 videoModels.ts의 OMNI_LEGACY_ID와 같은 규칙(2026-11-24)
+  const want = id === OMNI_LEGACY_ID ? "gemini-omni-1.2-flash" : id;
+  return VIDEO_CHOICES.find((m) => m.id === want);
 }
 
 export function videoCost(id: string, seconds: number): number {
