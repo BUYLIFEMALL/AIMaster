@@ -134,3 +134,15 @@ test("계정이 바뀌면 새 응답 전에도 이전 계정 결과를 그리지
   assert.match(c, /const view = answer && answer\.email === email \? answer\.view : null;/);
   assert.doesNotMatch(c, /setView\(/);
 });
+
+test("결과 화면(/results)도 같은 DailyUsage에 로그인 계정을 넘기고, 감춤 상태는 빈 칸을 남기지 않는다(2026-11-25)", () => {
+  const r = readFileSync(new URL("../src/app/(dashboard)/results/page.tsx", import.meta.url), "utf8");
+  assert.match(r, /import \{ DailyUsage \} from "@\/components\/dashboard\/DailyUsage";/);
+  assert.match(r, /<div className="mb-4 empty:hidden">\s*<DailyUsage email=\{user\.email \?\? ""\} \/>\s*<\/div>/);
+  // 기존 결과 화면 경로는 그대로
+  assert.match(r, /const user = await requireUser\(\);/);
+  assert.match(r, /<ResultsClient email=\{user\.email \?\? ""\} \/>/);
+  assert.ok(r.indexOf("<DailyUsage") < r.indexOf("<ResultsClient"), "사용량 줄은 결과 표 위");
+  // 화면 전용 사본을 만들지 않는다(계정 전환·늦은 응답 방어는 컴포넌트 한 곳)
+  assert.doesNotMatch(r, /askExtension|readDailyUsage|useState/);
+});
