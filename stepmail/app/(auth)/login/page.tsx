@@ -35,28 +35,30 @@ function LoginCard() {
       <div className="mb-6 flex rounded-xl bg-[#e8effd]/60 p-1">
         <button
           type="button"
+          aria-pressed={mode === "login"}
           onClick={() => {
             setMode("login");
             setError(null);
           }}
-          className={`flex-1 rounded-lg py-2.5 text-center text-xs font-semibold transition-all duration-200 ${mode === "login" ? "bg-[#005acc] text-white shadow-sm" : "text-zinc-600 hover:text-zinc-900"}`}
+          className={`min-h-11 flex-1 rounded-lg py-2.5 text-center text-xs font-semibold transition-all duration-200 ${mode === "login" ? "bg-[#005acc] text-white shadow-sm" : "text-zinc-600 hover:text-zinc-900"}`}
         >
           로그인
         </button>
         <button
           type="button"
+          aria-pressed={mode === "signup"}
           onClick={() => {
             setMode("signup");
             setError(null);
           }}
-          className={`flex-1 rounded-lg py-2.5 text-center text-xs font-semibold transition-all duration-200 ${mode === "signup" ? "bg-[#005acc] text-white shadow-sm" : "text-zinc-600 hover:text-zinc-900"}`}
+          className={`min-h-11 flex-1 rounded-lg py-2.5 text-center text-xs font-semibold transition-all duration-200 ${mode === "signup" ? "bg-[#005acc] text-white shadow-sm" : "text-zinc-600 hover:text-zinc-900"}`}
         >
           회원가입
         </button>
       </div>
 
       {error && (
-        <div className="mb-4 rounded-lg border border-red-100 bg-red-50 p-3 text-center text-xs font-medium text-red-600">{error}</div>
+        <div role="alert" aria-live="polite" className="mb-4 rounded-lg border border-red-100 bg-red-50 p-3 text-center text-xs font-medium text-red-600">{error}</div>
       )}
 
       {mode === "signup" ? (
@@ -129,14 +131,17 @@ function LoginCard() {
           <button
             type="submit"
             disabled={isPending}
-            className={`flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#005acc] py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#004bb9] focus:outline-none ${isPending ? "cursor-not-allowed opacity-80" : ""}`}
+            className={`flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#005acc] py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#004bb9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#005acc] ${isPending ? "cursor-not-allowed opacity-80" : ""}`}
           >
             {isPending ? (
-              <span className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <>
+                <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                <span className="sr-only">로그인 처리 중</span>
+              </>
             ) : (
               <>
                 로그인
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor" className="h-4 w-4"><path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" /></svg>
+                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor" className="h-4 w-4"><path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" /></svg>
               </>
             )}
           </button>
