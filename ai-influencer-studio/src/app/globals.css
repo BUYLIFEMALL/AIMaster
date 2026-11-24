@@ -1,21 +1,20 @@
 @import "tailwindcss";
 
 /*
- * 63. 사이버 DAW 네온 스튜디오 덱 스타일 — AI 무료음악 자동화(free-music-studio)와 같은 UI (v1.36, 2026-11-24 주인님 지시 「AI 무료음악 자동화와 같이 UI를 맞추어」, 에메랄드 통일)
- * 딥 옵시디언 블랙(#060911) + 매트 덱 서피스(#0C101D) + 사이버 에메랄드(#10B981) + 네온 틸(#06B6D4)
- * 이전: 101. 보그 하이엔드 뷰티 에디토리얼(로즈) — v1.35까지. 클래스 이름(if-pink·btn-3d-rose)은 호환을 위해 그대로 두고 값만 에메랄드로 바꿨다.
+ * 101. 보그 하이엔드 뷰티 & 패션 에디토리얼 아틀리에 (v1.25 디자인 전면 개편)
+ * 딥 옵시디언 차콜 + 샴페인 로즈골드 + 럭셔리 골드 앰버
+ * 3:4 인스타 화보 뷰파인더 덱 & 3D 엠보싱 버튼 시스템
  */
 @theme {
-  --color-if-bg: #060911;
-  --color-if-canvas: #04060c;
-  --color-if-surface: #0c101d;
-  --color-if-raised: #111827;
-  --color-if-border: #1c2a3a;
+  --color-if-bg: #0c0e14;
+  --color-if-canvas: #07080c;
+  --color-if-surface: #141721;
+  --color-if-raised: #1c202e;
+  --color-if-border: #282e42;
   --color-if-text: #f8fafc;
   --color-if-muted: #94a3b8;
-  --color-if-pink: #10b981;
-  --color-if-rose: #10b981;
-  --color-if-teal: #06b6d4;
+  --color-if-pink: #f43f5e;
+  --color-if-rose: #f43f5e;
   --color-if-amber: #f59e0b;
   --color-if-purple: #c084fc;
   --color-if-success: #10b981;
@@ -42,7 +41,7 @@ body {
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #2b3d52;
+  background: #3b4461;
 }
 
 select option {
@@ -58,10 +57,10 @@ select option {
     padding: 1.25rem;
   }
   .if-gradient {
-    background-image: linear-gradient(135deg, #10b981 0%, #059669 55%, #0891b2 100%);
+    background-image: linear-gradient(135deg, #f43f5e 0%, #fb7185 50%, #f59e0b 100%);
   }
   .if-gradient-text {
-    background-image: linear-gradient(90deg, #34d399, #10b981, #22d3ee);
+    background-image: linear-gradient(90deg, #fb7185, #f43f5e, #f59e0b);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -103,24 +102,18 @@ select option {
     transform: translateY(2px);
   }
 
-  /* 무료음악 .btn-3d-emerald와 같은 값(DESIGN_HANDOFF §2). 옛 이름 btn-3d-rose도 같은 모양 */
-  .btn-3d-rose,
-  .btn-3d-emerald {
-    background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+  .btn-3d-rose {
+    background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
     color: #ffffff;
-    font-weight: 800;
-    border: 1px solid #047857;
-    box-shadow: 0 4px 0 #064e3b, 0 6px 14px rgba(16, 185, 129, 0.35);
+    border: 1px solid #fb7185;
+    box-shadow: 0 4px 0 #9f1239, 0 8px 16px rgba(244, 63, 94, 0.35);
   }
-  .btn-3d-rose:hover,
-  .btn-3d-emerald:hover {
-    transform: translateY(-1.5px);
-    box-shadow: 0 5.5px 0 #064e3b, 0 8px 18px rgba(16, 185, 129, 0.45);
+  .btn-3d-rose:hover {
+    background: linear-gradient(135deg, #fb7185 0%, #f43f5e 100%);
+    box-shadow: 0 4px 0 #9f1239, 0 10px 20px rgba(244, 63, 94, 0.45);
   }
-  .btn-3d-rose:active,
-  .btn-3d-emerald:active {
-    transform: translateY(2px);
-    box-shadow: 0 1px 0 #064e3b;
+  .btn-3d-rose:active {
+    box-shadow: 0 1px 0 #9f1239, 0 4px 8px rgba(244, 63, 94, 0.25);
   }
 
   .btn-3d-amber {
@@ -138,17 +131,17 @@ select option {
   }
 
   .btn-3d-dark {
-    background: linear-gradient(135deg, #111827 0%, #0c101d 100%);
+    background: linear-gradient(135deg, #1c202e 0%, #141721 100%);
     color: #f1f5f9;
-    border: 1px solid #1c2a3a;
-    box-shadow: 0 4px 0 #04060c, 0 6px 12px rgba(0, 0, 0, 0.4);
+    border: 1px solid #282e42;
+    box-shadow: 0 4px 0 #07080c, 0 6px 12px rgba(0, 0, 0, 0.4);
   }
   .btn-3d-dark:hover {
-    background: linear-gradient(135deg, #162033 0%, #111827 100%);
-    border-color: rgba(16, 185, 129, 0.35);
-    box-shadow: 0 4px 0 #04060c, 0 8px 16px rgba(0, 0, 0, 0.5);
+    background: linear-gradient(135deg, #242a3d 0%, #1c202e 100%);
+    border-color: #3b4461;
+    box-shadow: 0 4px 0 #07080c, 0 8px 16px rgba(0, 0, 0, 0.5);
   }
   .btn-3d-dark:active {
-    box-shadow: 0 1px 0 #04060c, 0 2px 4px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 1px 0 #07080c, 0 2px 4px rgba(0, 0, 0, 0.3);
   }
 }

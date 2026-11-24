@@ -159,7 +159,7 @@ export function WeekReplyPanel({
                 return (
                   <li key={it.key}>
                     {it.href ? (
-                      <a href={it.href} {...(/^https?:/.test(it.href) ? { target: "_blank", rel: "noreferrer" } : {})} className={`block rounded-xl border px-3 py-2 transition hover:border-emerald-500/40 ${classes.border} ${classes.item}`}>
+                      <a href={it.href} {...(/^https?:/.test(it.href) ? { target: "_blank", rel: "noreferrer" } : {})} className={`block rounded-xl border px-3 py-2 transition hover:border-pink-500/40 ${classes.border} ${classes.item}`}>
                         {body}
                       </a>
                     ) : (

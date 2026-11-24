@@ -216,7 +216,7 @@ export function GuideView({ onStart, onGo }: { onStart: () => void; onGo: (targe
                 </p>
                 <p className="mt-2 flex-1 text-xs leading-relaxed text-if-muted">{p.desc}</p>
                 {p.href && (
-                  <a href={p.href} target="_blank" rel="noopener noreferrer" className="mt-3 text-xs font-semibold text-emerald-400 hover:underline">
+                  <a href={p.href} target="_blank" rel="noopener noreferrer" className="mt-3 text-xs font-semibold text-pink-400 hover:underline">
                     {p.linkLabel}
                   </a>
                 )}

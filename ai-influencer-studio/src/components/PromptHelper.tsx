@@ -65,7 +65,7 @@ export function PromptHelper({ persona, onUse, onEdit, onOpenSettings }: Props) 
   return (
     <>
       <section data-prompt-ai className={CARD}>
-        <h2 className="flex items-center gap-1.5 text-sm font-bold text-if-text"><Sparkles className="h-4 w-4 text-emerald-400" /> AI로 프롬프트 만들기</h2>
+        <h2 className="flex items-center gap-1.5 text-sm font-bold text-if-text"><Sparkles className="h-4 w-4 text-pink-400" /> AI로 프롬프트 만들기</h2>
         <div className="flex flex-col gap-2 md:flex-row">
           <input value={topic} maxLength={TOPIC_MAX} disabled={busy} aria-label="주제나 키워드" placeholder="주제나 키워드 — 예: 겨울 캠핑, 신상 립 공동구매, 월요일 출근"
             onChange={(e) => setTopic(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) void make(); }}
@@ -79,7 +79,7 @@ export function PromptHelper({ persona, onUse, onEdit, onOpenSettings }: Props) 
           고른 모델의 회원 본인 키로 한 번 호출하며 요금이 청구됩니다.{persona?.name ? ` 지금 쓰는 페르소나 「${persona.name}」에 맞춰 만듭니다.` : ""}
         </p>
         {error && (
-          <p role="alert" className="text-xs text-red-300">
+          <p role="alert" className="text-xs text-rose-300">
             {error.text} {error.needKey && <button type="button" onClick={onOpenSettings} className="font-bold underline cursor-pointer">키 넣으러 가기</button>}
           </p>
         )}
@@ -91,7 +91,7 @@ export function PromptHelper({ persona, onUse, onEdit, onOpenSettings }: Props) 
         <div className="flex flex-wrap gap-1.5">
           {TEMPLATE_CATEGORIES.map((c) => (
             <button key={c} type="button" data-template-category aria-pressed={category === c} onClick={() => setCategory(c)}
-              className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold cursor-pointer ${category === c ? "border-emerald-500 bg-emerald-500 text-white" : "border-if-border text-if-muted"}`}>
+              className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold cursor-pointer ${category === c ? "border-pink-500 bg-pink-500 text-white" : "border-if-border text-if-muted"}`}>
               {c}
             </button>
           ))}

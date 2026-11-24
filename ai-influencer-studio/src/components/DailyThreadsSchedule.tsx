@@ -114,20 +114,20 @@ export function DailyThreadsSchedule({ photos, username }: Props) {
 
   if (!open) {
     return (
-      <button type="button" data-daily-open onClick={() => setOpen(true)} className="w-full rounded-lg border border-dashed border-emerald-500/50 px-3 py-2 text-[11px] font-semibold text-emerald-300 flex items-center justify-center gap-1">
+      <button type="button" data-daily-open onClick={() => setOpen(true)} className="w-full rounded-lg border border-dashed border-pink-500/50 px-3 py-2 text-[11px] font-semibold text-pink-300 flex items-center justify-center gap-1">
         <CalendarDays className="h-3.5 w-3.5" /> 매일 같은 시각으로 며칠 치 한 번에 예약 (최대 {DAILY_MAX_DAYS}일)
       </button>
     );
   }
 
   return (
-    <div data-daily-schedule className="space-y-2 rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-3">
-      <p className="text-[11px] font-bold text-if-text flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5 text-emerald-400" /> 매일 예약 — 고른 순서대로 하루 한 장씩, 사진마다 다른 글</p>
+    <div data-daily-schedule className="space-y-2 rounded-xl border border-pink-500/40 bg-pink-500/5 p-3">
+      <p className="text-[11px] font-bold text-if-text flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5 text-pink-400" /> 매일 예약 — 고른 순서대로 하루 한 장씩, 사진마다 다른 글</p>
       <div role="radiogroup" aria-label="매일 예약 플랫폼" className="flex gap-1.5 text-[11px]">
         {(["threads", "insta"] as const).map((k) => (
           <button key={k} type="button" role="radio" aria-checked={platform === k} data-daily-platform={k} disabled={!!busy}
             onClick={() => { setPlatform(k); setTexts({}); setConfirmed(false); }}
-            className={`rounded-lg border px-2.5 py-1 font-semibold ${platform === k ? "border-emerald-500 bg-emerald-500/15 text-emerald-200" : "border-if-border text-if-muted"}`}>
+            className={`rounded-lg border px-2.5 py-1 font-semibold ${platform === k ? "border-pink-500 bg-pink-500/15 text-pink-200" : "border-if-border text-if-muted"}`}>
             {k === "threads" ? "쓰레드" : "인스타 피드"}
           </button>
         ))}
@@ -138,9 +138,9 @@ export function DailyThreadsSchedule({ photos, username }: Props) {
           const order = picked.indexOf(p.id);
           return (
             <button key={p.id} type="button" data-daily-photo title={p.label} disabled={!!busy} onClick={() => toggle(p.id)}
-              className={`relative shrink-0 w-12 h-12 rounded-lg overflow-hidden border-2 ${order >= 0 ? "border-emerald-500" : "border-if-border opacity-60"}`}>
+              className={`relative shrink-0 w-12 h-12 rounded-lg overflow-hidden border-2 ${order >= 0 ? "border-pink-500" : "border-if-border opacity-60"}`}>
               <img src={p.thumb ?? p.url} alt={p.label} loading="lazy" className="w-full h-full object-cover" />
-              {order >= 0 && <span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center">{order + 1}</span>}
+              {order >= 0 && <span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-0.5 rounded-full bg-pink-500 text-white text-[10px] font-bold flex items-center justify-center">{order + 1}</span>}
             </button>
           );
         })}

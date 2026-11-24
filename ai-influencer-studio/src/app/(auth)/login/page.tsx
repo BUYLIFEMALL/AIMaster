@@ -35,12 +35,12 @@ function LoginCard() {
     <div className="w-full max-w-md mx-auto">
       {/* 헤더 로고 & 101 보그 에디토리얼 테마 */}
       <div className="text-center mb-8">
-        <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-emerald-500 via-emerald-600 to-cyan-500 text-white shadow-xl shadow-emerald-500/25 mb-3 border border-emerald-400/30">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-rose-500 via-rose-600 to-amber-500 text-white shadow-xl shadow-rose-500/25 mb-3 border border-rose-400/30">
           <Sparkles className="w-7 h-7 animate-pulse" />
         </div>
         <div className="flex items-center justify-center gap-2">
           <h1 className="text-xl font-extrabold text-slate-100 tracking-tight">{APP_NAME}</h1>
-          <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">
+          <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/40">
             {APP_VERSION} PRO
           </span>
         </div>
@@ -49,9 +49,9 @@ function LoginCard() {
         </p>
       </div>
 
-      <div className="bg-[#0c101d] rounded-2xl border border-[#1c2a3a] p-8 shadow-2xl">
+      <div className="bg-[#141721] rounded-2xl border border-[#282e42] p-8 shadow-2xl">
         {error && (
-          <div role="alert" className="mb-6 rounded-xl bg-red-500/10 border border-red-500/40 p-3.5 text-xs text-red-300 font-medium">
+          <div className="mb-6 rounded-xl bg-rose-500/10 border border-rose-500/40 p-3.5 text-xs text-rose-300 font-medium">
             {error}
           </div>
         )}
@@ -70,7 +70,7 @@ function LoginCard() {
                 name="email"
                 required
                 placeholder="example@naver.com"
-                className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#111827] border border-[#1c2a3a] text-slate-100 placeholder:text-slate-500 text-xs focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all outline-hidden"
+                className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#1c202e] border border-[#282e42] text-slate-100 placeholder:text-slate-500 text-xs focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 transition-all outline-hidden"
               />
             </div>
           </div>
@@ -86,7 +86,7 @@ function LoginCard() {
                 name="password"
                 required
                 placeholder="••••••••"
-                className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#111827] border border-[#1c2a3a] text-slate-100 placeholder:text-slate-500 text-xs focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all outline-hidden"
+                className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#1c202e] border border-[#282e42] text-slate-100 placeholder:text-slate-500 text-xs focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 transition-all outline-hidden"
               />
             </div>
           </div>
@@ -102,13 +102,13 @@ function LoginCard() {
         </form>
 
         {/* 2026-11-01 표준 1행 약관 및 계정 링크 */}
-        <div className="mt-6 pt-5 border-t border-[#1c2a3a] text-center text-xs text-slate-400">
+        <div className="mt-6 pt-5 border-t border-[#282e42] text-center text-xs text-slate-400">
           <div className="flex items-center justify-center gap-3 text-[11px] mb-3">
             <a
               href={`${MAIN_SITE_URL}/terms`}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-emerald-300 transition-colors"
+              className="hover:text-rose-300 transition-colors"
             >
               이용약관
             </a>
@@ -117,7 +117,7 @@ function LoginCard() {
               href={`${MAIN_SITE_URL}/privacy`}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-emerald-300 transition-colors"
+              className="hover:text-rose-300 transition-colors"
             >
               개인정보처리방침
             </a>
@@ -126,7 +126,7 @@ function LoginCard() {
               href={`${MAIN_SITE_URL}/signup`}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-bold text-emerald-400 hover:text-emerald-300 transition-colors"
+              className="font-bold text-rose-400 hover:text-rose-300 transition-colors"
             >
               회원가입
             </a>
@@ -143,7 +143,7 @@ function LoginCard() {
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen bg-[#060911] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[#0c0e14] flex items-center justify-center p-4">
       <Suspense fallback={<div className="text-xs text-slate-400">로딩 중...</div>}>
         <LoginCard />
       </Suspense>

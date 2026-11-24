@@ -292,12 +292,12 @@ export function ControlPanel({
   const selectedAdType = AD_TYPES.find((a) => a.id === config.adType) || AD_TYPES[0];
 
   return (
-    <aside className="w-full lg:w-[460px] xl:w-[490px] bg-[#0c101d] border-r border-[#1c2a3a] flex flex-col h-screen shrink-0 overflow-hidden shadow-xl">
+    <aside className="w-full lg:w-[460px] xl:w-[490px] bg-[#141721] border-r border-[#282e42] flex flex-col h-screen shrink-0 overflow-hidden shadow-xl">
       {/* 1. 상단 툴바 (도구 아이콘: 가이드 / 설정 / 주사위 랜덤 믹스 / 히스토리) */}
-      <div className="px-5 py-2.5 border-b border-[#1c2a3a] flex items-center justify-between bg-[#0c101d] shrink-0">
+      <div className="px-5 py-2.5 border-b border-[#282e42] flex items-center justify-between bg-[#141721] shrink-0">
         <div className="flex items-center gap-2">
           <span className="text-[11px] font-extrabold text-slate-200">에디토리얼 패널</span>
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/40">
             {config.personaId ? `페르소나 ${config.personaName ?? ""}` : config.personImage ? "기준 사진 참고 중" : "기준 사진 없음"}
           </span>
         </div>
@@ -306,10 +306,10 @@ export function ControlPanel({
           {/* 1. 가이드 (물음표) */}
           <button
             onClick={onOpenHelpModal}
-            className="p-2 rounded-lg text-slate-400 hover:text-emerald-300 hover:bg-[#111827] transition-colors cursor-pointer"
+            className="p-2 rounded-lg text-slate-400 hover:text-rose-300 hover:bg-[#1c202e] transition-colors cursor-pointer"
             title="사용 가이드"
           >
-            <HelpCircle className="w-4 h-4 text-slate-400 hover:text-emerald-400" />
+            <HelpCircle className="w-4 h-4 text-slate-400 hover:text-rose-400" />
           </button>
 
           {/* 2. API 키 / 환경 설정 (톱니바퀴) */}
@@ -317,8 +317,8 @@ export function ControlPanel({
             onClick={onOpenApiKeyModal}
             className={`p-2 rounded-lg border transition-all cursor-pointer ${
               hasApiKey
-                ? "text-slate-200 border-[#1c2a3a] bg-[#111827] hover:bg-[#162033]"
-                : "text-red-300 border-red-500/50 bg-red-500/20 hover:bg-red-500/30 animate-pulse"
+                ? "text-slate-200 border-[#282e42] bg-[#1c202e] hover:bg-[#252b3d]"
+                : "text-rose-300 border-rose-500/50 bg-rose-500/20 hover:bg-rose-500/30 animate-pulse"
             }`}
             title="API키등록·플랫폼연동"
           >
@@ -330,14 +330,14 @@ export function ControlPanel({
             onClick={handleRandomize}
             className={`p-2 rounded-lg border transition-all cursor-pointer ${
               isRandomRolling
-                ? "border-emerald-400 bg-emerald-500/20 text-emerald-300 scale-105 shadow-sm"
-                : "border-[#1c2a3a] bg-[#0c101d] hover:border-emerald-500/40 hover:bg-emerald-500/15 text-slate-200 hover:text-emerald-300 shadow-xs"
+                ? "border-rose-400 bg-rose-500/20 text-rose-300 scale-105 shadow-sm"
+                : "border-[#282e42] bg-[#141721] hover:border-rose-500/40 hover:bg-rose-500/15 text-slate-200 hover:text-rose-300 shadow-xs"
             }`}
             title="랜덤 설정값 옵션 (클릭 시 전체 설정 랜덤 믹스)"
           >
             <Dices
               className={`w-4 h-4 transition-transform duration-500 ${
-                isRandomRolling ? "rotate-180 scale-110 text-emerald-400" : ""
+                isRandomRolling ? "rotate-180 scale-110 text-rose-400" : ""
               }`}
             />
           </button>
@@ -345,36 +345,36 @@ export function ControlPanel({
           {/* 4. 작업 갤러리 */}
           <button
             onClick={onOpenHistory}
-            className="p-2 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-[#111827] transition-colors relative cursor-pointer"
+            className="p-2 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-[#1c202e] transition-colors relative cursor-pointer"
             title="작업 갤러리"
           >
             <Sliders className="w-4 h-4" />
             {historyCount > 0 && (
-              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500"></span>
             )}
           </button>
         </div>
       </div>
 
       {/* 4단계 에디토리얼 파이프라인 인디케이터 배너 (101번 시안) */}
-      <div className="px-5 py-2.5 bg-[#0e111a] border-b border-[#1c2a3a] flex items-center justify-between text-[11px] font-bold shrink-0">
-        <div className="flex items-center gap-1.5 text-emerald-300">
-          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-white text-[9px] font-mono">1</span>
+      <div className="px-5 py-2.5 bg-[#0e111a] border-b border-[#282e42] flex items-center justify-between text-[11px] font-bold shrink-0">
+        <div className="flex items-center gap-1.5 text-rose-300">
+          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-white text-[9px] font-mono">1</span>
           <span>모델</span>
         </div>
         <span className="text-slate-600">➔</span>
         <div className="flex items-center gap-1.5 text-slate-400">
-          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#111827] text-slate-400 text-[9px] font-mono border border-[#1c2a3a]">2</span>
+          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#1c202e] text-slate-400 text-[9px] font-mono border border-[#282e42]">2</span>
           <span>스타일링</span>
         </div>
         <span className="text-slate-600">➔</span>
         <div className="flex items-center gap-1.5 text-slate-400">
-          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#111827] text-slate-400 text-[9px] font-mono border border-[#1c2a3a]">3</span>
+          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#1c202e] text-slate-400 text-[9px] font-mono border border-[#282e42]">3</span>
           <span>씬 연출</span>
         </div>
         <span className="text-slate-600">➔</span>
         <div className="flex items-center gap-1.5 text-slate-400">
-          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#111827] text-slate-400 text-[9px] font-mono border border-[#1c2a3a]">4</span>
+          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#1c202e] text-slate-400 text-[9px] font-mono border border-[#282e42]">4</span>
           <span>화보</span>
         </div>
       </div>
@@ -383,7 +383,7 @@ export function ControlPanel({
       <div className="flex-1 overflow-y-auto px-5 py-4 space-y-6 text-xs text-slate-200">
         {/* [섹션 1] 기본 외형 설정 (2x2 그리드) */}
         <div id="step-1-appearance" className="space-y-3 scroll-mt-4">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-400">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-pink-400">
             <User className="w-3.5 h-3.5" />
             <span>기본 외형 설정</span>
           </div>
@@ -397,7 +397,7 @@ export function ControlPanel({
               <select
                 value={config.gender || ""}
                 onChange={(e) => setConfig({ ...config, gender: e.target.value })}
-                className="w-full bg-if-raised border border-if-border rounded-lg p-2 text-xs text-if-text font-medium focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
+                className="w-full bg-if-raised border border-if-border rounded-lg p-2 text-xs text-if-text font-medium focus:ring-1 focus:ring-pink-500 focus:border-pink-500"
               >
                 <option value="">성별 선택...</option>
                 {GENDERS.map((g) => (
@@ -416,7 +416,7 @@ export function ControlPanel({
               <select
                 value={config.ethnicity || ""}
                 onChange={(e) => setConfig({ ...config, ethnicity: e.target.value })}
-                className="w-full bg-if-raised border border-if-border rounded-lg p-2 text-xs text-if-text font-medium focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
+                className="w-full bg-if-raised border border-if-border rounded-lg p-2 text-xs text-if-text font-medium focus:ring-1 focus:ring-pink-500 focus:border-pink-500"
               >
                 <option value="">국적 선택...</option>
                 {ETHNICITIES.map((eth) => (
@@ -435,7 +435,7 @@ export function ControlPanel({
               <select
                 value={config.age || ""}
                 onChange={(e) => setConfig({ ...config, age: e.target.value })}
-                className="w-full bg-if-raised border border-if-border rounded-lg p-2 text-xs text-if-text font-medium focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
+                className="w-full bg-if-raised border border-if-border rounded-lg p-2 text-xs text-if-text font-medium focus:ring-1 focus:ring-pink-500 focus:border-pink-500"
               >
                 <option value="">나이 선택...</option>
                 {AGES.map((a) => (
@@ -454,7 +454,7 @@ export function ControlPanel({
               <select
                 value={config.hairStyle || ""}
                 onChange={(e) => setConfig({ ...config, hairStyle: e.target.value })}
-                className="w-full bg-if-raised border border-if-border rounded-lg p-2 text-xs text-if-text font-medium focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
+                className="w-full bg-if-raised border border-if-border rounded-lg p-2 text-xs text-if-text font-medium focus:ring-1 focus:ring-pink-500 focus:border-pink-500"
               >
                 <option value="">헤어스타일 선택...</option>
                 {HAIR_STYLES.map((h) => (
@@ -543,7 +543,7 @@ export function ControlPanel({
 
         {/* [섹션 3] 단일 이벤트 변형 (EVENT VARIATIONS) */}
         <div className="space-y-2">
-          <span className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider block">
+          <span className="text-[11px] font-bold text-pink-400 uppercase tracking-wider block">
             단일 이벤트 변형 (EVENT VARIATIONS)
           </span>
           <div className="relative flex items-center">
@@ -553,12 +553,12 @@ export function ControlPanel({
               value={eventInput}
               onChange={(e) => setEventInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handlePlanEvent()}
-              className="w-full bg-if-raised border border-if-border rounded-xl p-2.5 pr-10 text-xs text-if-text focus:border-emerald-500 focus:bg-if-raised outline-hidden transition-all placeholder:text-if-muted"
+              className="w-full bg-if-raised border border-if-border rounded-xl p-2.5 pr-10 text-xs text-if-text focus:border-pink-500 focus:bg-if-raised outline-hidden transition-all placeholder:text-if-muted"
             />
             <button
               onClick={() => handlePlanEvent()}
               disabled={isPlanningEvent || !eventInput.trim()}
-              className="absolute right-1.5 p-1.5 rounded-lg bg-emerald-500 text-white hover:bg-emerald-600 disabled:opacity-40 transition-colors"
+              className="absolute right-1.5 p-1.5 rounded-lg bg-pink-500 text-white hover:bg-pink-600 disabled:opacity-40 transition-colors"
               title="변형 설계 실행"
             >
               {isPlanningEvent ? (
@@ -651,7 +651,7 @@ export function ControlPanel({
 
               {/* 상품 사진 (최대 3장) */}
               <div className="space-y-1.5">
-                {fileError?.field === "product" && <p role="alert" className="text-[11px] text-red-300">{fileError.text}</p>}
+                {fileError?.field === "product" && <p role="alert" className="text-[11px] text-rose-300">{fileError.text}</p>}
                 <div className="flex items-center justify-between text-[10px]">
                   <span className="text-if-muted font-bold uppercase">상품 사진 (최대 3장)</span>
                   <span className="text-amber-300 font-semibold">
@@ -673,7 +673,7 @@ export function ControlPanel({
                             productImages: prev.productImages?.filter((_, i) => i !== idx),
                           }))
                         }
-                        className="absolute top-0.5 right-0.5 bg-black/70 text-white rounded-full p-0.5 hover:bg-red-600 transition-colors"
+                        className="absolute top-0.5 right-0.5 bg-black/70 text-white rounded-full p-0.5 hover:bg-rose-600 transition-colors"
                       >
                         <X className="w-3 h-3" />
                       </button>
@@ -701,7 +701,7 @@ export function ControlPanel({
 
         {/* [섹션 5] 일관성 유지 (레퍼런스 이미지) */}
         <div className="space-y-3">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-400">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-pink-400">
             <Camera className="w-3.5 h-3.5" />
             <span>일관성 유지 (레퍼런스 이미지)</span>
           </div>
@@ -721,13 +721,13 @@ export function ControlPanel({
                   />
                   <button
                     onClick={() => setConfig({ ...config, personImage: undefined })}
-                    className="absolute top-1 right-1 bg-black/70 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
+                    className="absolute top-1 right-1 bg-black/70 text-white rounded-full p-1 hover:bg-rose-600 transition-colors"
                   >
                     <X className="w-3 h-3" />
                   </button>
                 </div>
               ) : (
-                <label className="w-full aspect-square rounded-xl border-2 border-dashed border-if-border hover:border-emerald-500/40 bg-if-raised hover:bg-emerald-500/20 flex flex-col items-center justify-center cursor-pointer transition-colors text-if-muted">
+                <label className="w-full aspect-square rounded-xl border-2 border-dashed border-if-border hover:border-pink-500/40 bg-if-raised hover:bg-pink-500/20 flex flex-col items-center justify-center cursor-pointer transition-colors text-if-muted">
                   <User className="w-6 h-6 mb-1 text-if-muted" />
                   <span className="text-[11px] font-semibold text-if-muted">사진 업로드</span>
                   <input
@@ -754,13 +754,13 @@ export function ControlPanel({
                   />
                   <button
                     onClick={() => setConfig({ ...config, placeImage: undefined })}
-                    className="absolute top-1 right-1 bg-black/70 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
+                    className="absolute top-1 right-1 bg-black/70 text-white rounded-full p-1 hover:bg-rose-600 transition-colors"
                   >
                     <X className="w-3 h-3" />
                   </button>
                 </div>
               ) : (
-                <label className="w-full aspect-square rounded-xl border-2 border-dashed border-if-border hover:border-emerald-500/40 bg-if-raised hover:bg-emerald-500/20 flex flex-col items-center justify-center cursor-pointer transition-colors text-if-muted">
+                <label className="w-full aspect-square rounded-xl border-2 border-dashed border-if-border hover:border-pink-500/40 bg-if-raised hover:bg-pink-500/20 flex flex-col items-center justify-center cursor-pointer transition-colors text-if-muted">
                   <Camera className="w-6 h-6 mb-1 text-if-muted" />
                   <span className="text-[11px] font-semibold text-if-muted">장소 업로드</span>
                   <input
@@ -773,12 +773,12 @@ export function ControlPanel({
               )}
             </div>
           </div>
-          {fileError?.field === "reference" && <p role="alert" className="text-[11px] text-red-300">{fileError.text}</p>}
+          {fileError?.field === "reference" && <p role="alert" className="text-[11px] text-rose-300">{fileError.text}</p>}
         </div>
 
         {/* [섹션 6] 표정 및 포즈 (셀카 특화) */}
         <div id="step-3-styling" className="space-y-2.5 scroll-mt-4">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-400">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-pink-400">
             <Smile className="w-3.5 h-3.5" />
             <span>표정 및 포즈 (셀카 특화)</span>
           </div>
@@ -853,7 +853,7 @@ export function ControlPanel({
 
         {/* [섹션 7] 의상 및 장소 */}
         <div className="space-y-2.5">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-400">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-pink-400">
             <Shirt className="w-3.5 h-3.5" />
             <span>의상 및 장소</span>
           </div>
@@ -932,7 +932,7 @@ export function ControlPanel({
 
         {/* [섹션 8] 조명 및 카메라 촬영 */}
         <div className="space-y-3">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-400">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-pink-400">
             <Sun className="w-3.5 h-3.5" />
             <span>조명 및 카메라 촬영</span>
           </div>
@@ -1002,7 +1002,7 @@ export function ControlPanel({
 
         {/* [섹션 9] 피부 텍스처 디테일 (2열 체크박스 그리드) */}
         <div className="space-y-2.5">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-400">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-pink-400">
             <Palette className="w-3.5 h-3.5" />
             <span>피부 텍스처 디테일</span>
           </div>
@@ -1017,14 +1017,14 @@ export function ControlPanel({
                   onClick={() => toggleSkinTexture(st.id)}
                   className={`flex items-center gap-2 p-2 rounded-lg border text-[11px] font-medium transition-all text-left ${
                     isChecked
-                      ? "bg-emerald-500/10 border-emerald-400 text-emerald-300 font-bold"
+                      ? "bg-pink-500/10 border-pink-400 text-pink-300 font-bold"
                       : "bg-if-raised border-if-border text-if-muted hover:bg-if-raised"
                   }`}
                 >
                   <div
                     className={`w-3.5 h-3.5 rounded-xs border flex items-center justify-center shrink-0 transition-colors ${
                       isChecked
-                        ? "bg-emerald-500 border-emerald-500 text-white"
+                        ? "bg-pink-500 border-pink-500 text-white"
                         : "border-if-border bg-if-surface"
                     }`}
                   >
@@ -1039,7 +1039,7 @@ export function ControlPanel({
 
         {/* [섹션 10] 출력 설정 */}
         <div id="step-5-generate" className="space-y-3 scroll-mt-4">
-          <span className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider block">
+          <span className="text-[11px] font-bold text-pink-400 uppercase tracking-wider block">
             출력 설정
           </span>
 
@@ -1055,7 +1055,7 @@ export function ControlPanel({
                   className={`py-2 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
                     isSelected
                       ? "btn-3d btn-3d-rose text-white shadow-xs"
-                      : "bg-[#111827] border-[#1c2a3a] text-slate-400 hover:text-slate-100 hover:border-slate-600"
+                      : "bg-[#1c202e] border-[#282e42] text-slate-400 hover:text-slate-100 hover:border-slate-600"
                   }`}
                 >
                   {ar.id}
@@ -1078,10 +1078,10 @@ export function ControlPanel({
                   onClick={() => setConfig({ ...config, quality: q.id })}
                   className={`py-2 rounded-lg text-xs font-bold border transition-all ${
                     !supported
-                      ? "bg-[#111827] border-[#1c2a3a] text-slate-600 opacity-50 cursor-not-allowed"
+                      ? "bg-[#1c202e] border-[#282e42] text-slate-600 opacity-50 cursor-not-allowed"
                       : isSelected
                         ? "btn-3d btn-3d-amber text-white shadow-xs cursor-pointer"
-                        : "bg-[#111827] border-[#1c2a3a] text-slate-400 hover:text-slate-100 hover:border-slate-600 cursor-pointer"
+                        : "bg-[#1c202e] border-[#282e42] text-slate-400 hover:text-slate-100 hover:border-slate-600 cursor-pointer"
                   }`}
                 >
                   {q.id}
@@ -1095,13 +1095,13 @@ export function ControlPanel({
           )}
 
           {/* 이미지 모델: 고르기·키 등록은 「API키등록·플랫폼연동」 페이지(2026-11-23 주인님 지시) */}
-          <div className="flex items-center gap-2 rounded-lg border border-[#1c2a3a] bg-[#111827] px-3 py-2" data-model-summary>
+          <div className="flex items-center gap-2 rounded-lg border border-[#282e42] bg-[#1c202e] px-3 py-2" data-model-summary>
             <div className="min-w-0 flex-1">
               <p className="text-[10px] text-slate-400">🎨 이미지 모델</p>
-              <p className="truncate text-xs font-bold text-emerald-200">{selectedModel.label}</p>
-              {keys && !keys[selectedModel.provider] && <p className="text-[10px] text-red-300">이 플랫폼의 API 키가 필요합니다.</p>}
+              <p className="truncate text-xs font-bold text-rose-200">{selectedModel.label}</p>
+              {keys && !keys[selectedModel.provider] && <p className="text-[10px] text-rose-300">이 플랫폼의 API 키가 필요합니다.</p>}
             </div>
-            <button type="button" onClick={onOpenApiKeyModal} className="shrink-0 rounded-lg border border-emerald-500/40 px-3 py-1.5 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/15 cursor-pointer">
+            <button type="button" onClick={onOpenApiKeyModal} className="shrink-0 rounded-lg border border-rose-500/40 px-3 py-1.5 text-[11px] font-bold text-rose-200 hover:bg-rose-500/15 cursor-pointer">
               변경
             </button>
           </div>
@@ -1109,9 +1109,9 @@ export function ControlPanel({
       </div>
 
       {/* 3. 하단 대형 생성 버튼 */}
-      <div className="p-4 border-t border-[#1c2a3a] bg-[#0c101d] shrink-0 space-y-2.5">
+      <div className="p-4 border-t border-[#282e42] bg-[#141721] shrink-0 space-y-2.5">
         {error && (
-          <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-[11px] leading-relaxed text-red-200">
+          <div role="alert" className="flex items-start gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-[11px] leading-relaxed text-rose-200">
             <span className="flex-1 break-keep">{error}</span>
             <button type="button" onClick={() => onError(null)} aria-label="안내 닫기" className="font-bold cursor-pointer">×</button>
           </div>

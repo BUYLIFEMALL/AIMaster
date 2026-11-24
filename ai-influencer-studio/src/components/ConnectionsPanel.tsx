@@ -11,7 +11,7 @@ const STATE: Record<ConnectionState, { text: string; cls: string; action: string
   ok: { text: "연결됨", cls: "text-emerald-400", action: "연결 관리" },
   scope: { text: "게시 권한 추가 필요", cls: "text-amber-300", action: "권한 추가" },
   reconnect: { text: "다시 연결 필요", cls: "text-amber-300", action: "다시 연결" },
-  none: { text: "연결 안 됨", cls: "text-red-300", action: "연결하기" },
+  none: { text: "연결 안 됨", cls: "text-rose-300", action: "연결하기" },
 };
 
 export function ConnectionsPanel() {
@@ -46,7 +46,7 @@ export function ConnectionsPanel() {
     <section className="space-y-2" data-connections>
       <h2 className="pt-1 text-sm font-bold text-if-text">콘텐츠 올릴 플랫폼 연동</h2>
       <p className="text-[11px] text-if-muted break-keep">회원 본인 계정을 한 번 연결하면 AIMaster 프로그램들이 함께 씁니다. 쓰레드·인스타·유튜브는 여기서 바로 연결하며, 동의 화면은 새 탭에서 열립니다.</p>
-      {error && <p role="alert" className="text-[11px] text-red-300">{error}</p>}
+      {error && <p role="alert" className="text-[11px] text-rose-300">{error}</p>}
       {!items && !error && <p className="text-[11px] text-if-muted">연결 상태를 확인하고 있어요...</p>}
       <div className="grid items-start gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {items?.map((c) => (
@@ -60,7 +60,7 @@ export function ConnectionsPanel() {
             {isConnectKey(c.key) ? (
               <ConnectForm platform={c.key} app={apps[c.key]} connected={c.state !== "none"} programUrl={c.connectUrl} onSaved={() => void loadApps()} />
             ) : c.connectUrl && (
-              <a href={c.connectUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400 hover:underline">
+              <a href={c.connectUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-pink-400 hover:underline">
                 {STATE[c.state].action} <ExternalLink className="h-3 w-3" />
               </a>
             )}

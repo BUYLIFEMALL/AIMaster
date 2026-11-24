@@ -63,7 +63,7 @@ export function ConnectForm({ platform, app, connected, programUrl, onSaved }: P
 
       {editing && (
         <div className="space-y-1.5">
-          <a href={meta.consoleUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400 hover:underline">
+          <a href={meta.consoleUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-pink-400 hover:underline">
             1. 개발자 콘솔에서 본인 앱 열기 <ExternalLink className="h-3 w-3" />
           </a>
           <p className="text-[11px] text-if-muted">2. 앱의 리디렉션 URI에 아래 주소 등록</p>
@@ -74,11 +74,11 @@ export function ConnectForm({ platform, app, connected, programUrl, onSaved }: P
           <p className="text-[11px] text-if-muted">3. 앱 값 저장(다른 프로그램과 함께 쓰며, 바꾸면 다시 연결이 필요합니다)</p>
           <input value={id} onChange={(e) => setId(e.target.value)} autoComplete="off" name={`aif-app-id-${platform}`} aria-label={meta.idLabel} placeholder={app?.id ? `${meta.idLabel}: ${app.id}` : meta.idLabel} className={FIELD} />
           <input {...SECRET_INPUT} value={secret} onChange={(e) => setSecret(e.target.value)} name={`aif-app-secret-${platform}`} aria-label={meta.secretLabel} placeholder={app?.hasSecret ? `${meta.secretLabel}: 등록됨` : meta.secretLabel} className={FIELD} />
-          <button type="button" onClick={save} disabled={busy || (!id.trim() && !secret.trim())} className="rounded-lg bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-40 cursor-pointer">{busy ? "저장 중..." : "저장"}</button>
+          <button type="button" onClick={save} disabled={busy || (!id.trim() && !secret.trim())} className="rounded-lg bg-pink-500 px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-40 cursor-pointer">{busy ? "저장 중..." : "저장"}</button>
           {programUrl && (
             <p className="text-[11px] text-if-muted break-keep">
               예전 콜백 주소로 등록한 앱{platform === "instagram" ? "이나 Facebook 페이지 방식" : ""}은{" "}
-              <a href={`${programUrl.replace(/\/$/, "")}/settings`} target="_blank" rel="noopener noreferrer" className="text-emerald-400 underline">전용 프로그램 연결 화면</a>에서 연결하면 여기서도 쓸 수 있습니다.
+              <a href={`${programUrl.replace(/\/$/, "")}/settings`} target="_blank" rel="noopener noreferrer" className="text-pink-400 underline">전용 프로그램 연결 화면</a>에서 연결하면 여기서도 쓸 수 있습니다.
             </p>
           )}
         </div>

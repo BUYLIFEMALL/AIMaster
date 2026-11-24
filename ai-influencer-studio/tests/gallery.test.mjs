@@ -63,7 +63,7 @@ test("연결: 좌측 메뉴·전용 화면·다시 만든 캡션 저장", () => 
   assert.equal(side.includes("작업 히스토리"), false);
   // 1~5단계 아래, API키등록보다 위
   assert.ok(side.indexOf("FLOW_STEPS.map") < side.indexOf("🖼️ 작업 갤러리"));
-  assert.ok(side.indexOf("🖼️ 작업 갤러리") < side.indexOf("🔑 API키등록·플랫폼연동"));
+  assert.ok(side.indexOf("🖼️ 작업 갤러리") < side.indexOf("<span className=\"font-bold\">🔑"));
   const s = read("components/InfluencerStudio.tsx");
   assert.match(s, /<GalleryView/);
   const regen = s.slice(s.indexOf("const handleRegenerateCaption"), s.indexOf("return (", s.indexOf("const handleRegenerateCaption")));

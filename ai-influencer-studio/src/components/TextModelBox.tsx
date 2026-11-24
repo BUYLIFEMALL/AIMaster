@@ -44,7 +44,7 @@ export function TextModelBox({ keys, onSaveKey }: { keys: MaskedKeys | null; onS
         <p className="text-sm font-bold text-sky-200" data-current-text-model>
           {saved === undefined ? "확인 중..." : findTextChoice(saved)?.name ?? "아직 고르지 않음 — 캡션·일과는 Gemini 3.8 Flash, 프롬프트는 Claude Sonnet 5.5"}
         </p>
-        {message && <p role="status" className={`mt-1 text-[11px] ${message.ok ? "text-emerald-400" : "text-red-300"}`}>{message.text}</p>}
+        {message && <p role="status" className={`mt-1 text-[11px] ${message.ok ? "text-emerald-400" : "text-rose-300"}`}>{message.text}</p>}
       </div>
       <div className="grid items-start gap-3 lg:grid-cols-3">
         {TEXT_CHOICE_PROVIDERS.map((p) => (
@@ -53,7 +53,7 @@ export function TextModelBox({ keys, onSaveKey }: { keys: MaskedKeys | null; onS
               <>
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-bold text-if-text">{NAME[p]}</h3>
-                  {keys && <span className={`text-[11px] font-bold ${keys[p] ? "text-emerald-400" : "text-red-300"}`}>{keys[p] ? "등록됨" : "키 필요"}</span>}
+                  {keys && <span className={`text-[11px] font-bold ${keys[p] ? "text-emerald-400" : "text-rose-300"}`}>{keys[p] ? "등록됨" : "키 필요"}</span>}
                 </div>
                 <p className="text-[11px] text-if-muted">글·분석과 이미지가 같은 키를 씁니다</p>
                 <KeyInput provider={p} masked={keys?.[p]} onSave={onSaveKey} id={`aif-settings-key-${p}`} />

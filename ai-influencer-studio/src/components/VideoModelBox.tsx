@@ -39,7 +39,7 @@ export function VideoModelBox({ keys }: { keys: MaskedKeys | null }) {
       <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3">
         <p className="text-[11px] text-if-muted">지금 쓰는 AI 영상 모델</p>
         <p data-current-video-model className="text-sm font-bold text-amber-200">{saved === undefined ? "확인 중..." : findVideoChoice(saved)?.name ?? "아직 고르지 않음"}</p>
-        {message && <p role="status" className={`mt-1 text-[11px] ${message.ok ? "text-emerald-400" : "text-red-300"}`}>{message.text}</p>}
+        {message && <p role="status" className={`mt-1 text-[11px] ${message.ok ? "text-emerald-400" : "text-rose-300"}`}>{message.text}</p>}
       </div>
       <div role="radiogroup" aria-label="AI 영상 모델" className="grid items-stretch gap-2 md:grid-cols-3">
         {VIDEO_CHOICES.map((m) => (
@@ -47,7 +47,7 @@ export function VideoModelBox({ keys }: { keys: MaskedKeys | null }) {
             className={`space-y-1 rounded-2xl border p-3 text-left cursor-pointer ${saved === m.id ? "border-amber-400 bg-amber-500/15" : "border-if-border bg-if-surface hover:border-if-muted"}`}>
             <span className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-if-text">{m.name}</span>
-              {keys && <span className={`shrink-0 text-[11px] font-bold ${keys[m.provider] ? "text-emerald-400" : "text-red-300"}`}>{PROVIDER_NAME[m.provider]} {keys[m.provider] ? "등록됨" : "키 필요"}</span>}
+              {keys && <span className={`shrink-0 text-[11px] font-bold ${keys[m.provider] ? "text-emerald-400" : "text-rose-300"}`}>{PROVIDER_NAME[m.provider]} {keys[m.provider] ? "등록됨" : "키 필요"}</span>}
             </span>
             <span className="block text-[11px] text-if-muted break-keep">{m.note}</span>
             <span className="block text-[11px] text-amber-200">5초 약 ${videoCost(m.id, 5).toFixed(2)} · {wonLabel(videoCost(m.id, 5))}</span>

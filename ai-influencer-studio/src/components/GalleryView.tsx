@@ -24,15 +24,13 @@ type GalleryViewProps = {
   onClearAll: () => Promise<boolean>;
   /** 페르소나를 불러와 새 콘텐츠 만들기. 불러오지 못하면 false */
   onUsePersona: (id: string) => Promise<boolean>;
-  /** 처음 열 때 고를 페르소나(홈·좌측 메뉴의 페르소나에서 열 때, v1.36) */
-  initialGroup?: string | null;
 };
 
-const DANGER = "inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs font-bold text-red-200 disabled:opacity-40 cursor-pointer";
+const DANGER = "inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-200 disabled:opacity-40 cursor-pointer";
 const CAPTION_LABELS = ["감성/스토리", "위트/트렌디", "질문/소통"];
-const BUTTON = "inline-flex items-center justify-center gap-1.5 rounded-xl border border-if-border bg-if-raised px-3 py-2 text-xs font-bold text-if-text hover:border-emerald-500/40 disabled:opacity-40 cursor-pointer disabled:cursor-default";
+const BUTTON = "inline-flex items-center justify-center gap-1.5 rounded-xl border border-if-border bg-if-raised px-3 py-2 text-xs font-bold text-if-text hover:border-pink-500/40 disabled:opacity-40 cursor-pointer disabled:cursor-default";
 
-export function GalleryView({ items: allItems, onRefresh, onContinue, onCreate, onDelete, onClearAll, onUsePersona, initialGroup = null }: GalleryViewProps) {
+export function GalleryView({ items: allItems, onRefresh, onContinue, onCreate, onDelete, onClearAll, onUsePersona }: GalleryViewProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
@@ -43,7 +41,7 @@ export function GalleryView({ items: allItems, onRefresh, onContinue, onCreate, 
   const mainRef = useRef<HTMLElement>(null);
   const listScroll = useRef(0);
   const retried = useRef(new Set<string>());
-  const [group, setGroup] = useState<string | null>(initialGroup);
+  const [group, setGroup] = useState<string | null>(null);
   const [library, setLibrary] = useState<{ id: string; name: string; kind: string }[]>([]);
   const [posts, setPosts] = useState<GalleryPost[] | null>(null);
   const [starting, setStarting] = useState(false);
@@ -164,8 +162,8 @@ export function GalleryView({ items: allItems, onRefresh, onContinue, onCreate, 
         </div>
 
         {asking && (
-          <div role="status" data-gallery-confirm className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-500/40 bg-red-500/10 p-3">
-            <p className="text-xs font-bold text-red-200 break-keep">
+          <div role="status" data-gallery-confirm className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3">
+            <p className="text-xs font-bold text-rose-200 break-keep">
               {asking === "all" ? "저장된 사진과 캡션을 모두 지울까요? 목록에 안 보이는 예전 작업까지 지워지며 되돌릴 수 없습니다." : "이 사진과 캡션을 지울까요? 되돌릴 수 없습니다."}
             </p>
             <div className="flex gap-2">
@@ -175,7 +173,7 @@ export function GalleryView({ items: allItems, onRefresh, onContinue, onCreate, 
           </div>
         )}
 
-        {message && <p role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-200 break-keep">{message}</p>}
+        {message && <p role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200 break-keep">{message}</p>}
 
         {!open && groups.some((g) => g.id !== NO_PERSONA) && (
           <div data-persona-filter className="space-y-2">
@@ -251,7 +249,7 @@ export function GalleryView({ items: allItems, onRefresh, onContinue, onCreate, 
                     return (
                       <div key={key} className="rounded-xl border border-if-border bg-if-surface p-3">
                         <div className="mb-2 flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold text-emerald-300">{CAPTION_LABELS[i]}</span>
+                          <span className="text-[11px] font-bold text-pink-300">{CAPTION_LABELS[i]}</span>
                           <button type="button" onClick={() => void copy(key, text)} className={BUTTON}><Copy className="h-3.5 w-3.5" /> {copied === key ? "복사 완료" : "복사"}</button>
                         </div>
                         <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-if-text">{text}</p>
@@ -269,11 +267,11 @@ export function GalleryView({ items: allItems, onRefresh, onContinue, onCreate, 
         ) : (
           <div data-gallery-grid className="grid grid-cols-2 gap-3 pb-10 sm:grid-cols-3 xl:grid-cols-4">
             {items.map((item) => (
-              <button key={item.id} type="button" data-gallery-item onClick={() => show(item.id)} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-if-border bg-if-surface text-left hover:border-emerald-500/50 cursor-pointer">
+              <button key={item.id} type="button" data-gallery-item onClick={() => show(item.id)} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-if-border bg-if-surface text-left hover:border-pink-500/50 cursor-pointer">
                 <img src={item.thumbUrl ?? item.imageUrl} alt={gallerySummary(item.summary)} loading="lazy" className="aspect-[3/4] w-full bg-if-raised object-cover" />
                 <span className="block w-full space-y-1 p-3">
                   <span className="block text-[11px] text-if-muted">{item.timestamp} · {item.config?.quality || "1K"}</span>
-                  <span data-gen-model-line className="block truncate text-[10px] text-emerald-300">{imageGenInfo(item.config as unknown as Record<string, unknown>).model}</span>
+                  <span data-gen-model-line className="block truncate text-[10px] text-pink-300">{imageGenInfo(item.config as unknown as Record<string, unknown>).model}</span>
                   <span className="line-clamp-3 text-xs leading-relaxed text-if-text">{item.captions[0] || "저장된 캡션 없음"}</span>
                 </span>
               </button>

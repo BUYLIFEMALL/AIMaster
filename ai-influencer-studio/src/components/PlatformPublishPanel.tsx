@@ -31,7 +31,7 @@ export function PlatformPublishPanel({ scene, currentHistoryId, ...props }: Prop
         {TARGETS.map(([key, label]) => (
           <button key={key} type="button" data-publish-target={key} aria-pressed={target === key}
             onClick={() => { setTarget(key); if (key === "threads") setThreadsOpened(true); if (key === "shorts") setShortsOpened(true); }}
-            className={`rounded-lg border px-3 py-1.5 text-[11px] font-bold cursor-pointer ${target === key ? "border-emerald-500 bg-emerald-500 text-white" : "border-if-border text-if-muted hover:bg-if-raised"}`}>
+            className={`rounded-lg border px-3 py-1.5 text-[11px] font-bold cursor-pointer ${target === key ? "border-pink-500 bg-pink-500 text-white" : "border-if-border text-if-muted hover:bg-if-raised"}`}>
             {label}
           </button>
         ))}

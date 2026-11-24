@@ -11,8 +11,8 @@ const STATE_TONE: Record<SchedulerStateKey, string> = {
   running: "text-emerald-400",
   idle: "text-if-text",
   paused: "text-amber-400",
-  "platform-off": "text-red-400",
-  "no-key": "text-red-400",
+  "platform-off": "text-rose-400",
+  "no-key": "text-rose-400",
 };
 
 /** refreshKey가 바뀌면(예약·취소 뒤) 다시 불러온다 */
@@ -27,7 +27,7 @@ export function SchedulePublishingControl({ refreshKey = 0, onOpenSettings }: { 
         <p className="font-semibold text-if-text">⏰ 예약 발행: <span className={text.tone}>{text.label}</span> <span className="font-normal text-if-muted">· 예약 대기 {info.scheduled}건</span></p>
         <p className="mt-0.5 text-if-muted">
           {text.help}{" "}
-          {onOpenSettings && <button type="button" onClick={onOpenSettings} className="font-semibold text-emerald-400 underline">실행 방식 바꾸기</button>}
+          {onOpenSettings && <button type="button" onClick={onOpenSettings} className="font-semibold text-pink-400 underline">실행 방식 바꾸기</button>}
         </p>
         {message && <p className="mt-1 text-if-text" role="status">{message}</p>}
       </div>
@@ -35,7 +35,7 @@ export function SchedulePublishingControl({ refreshKey = 0, onOpenSettings }: { 
         <button type="button" disabled={busy} onClick={() => void toggle(true)} className="shrink-0 rounded-lg border border-if-border bg-if-raised px-2.5 py-1 font-semibold text-if-text disabled:opacity-40">{busy ? "처리 중…" : "⏸ 일시정지"}</button>
       )}
       {info.state === "paused" && (
-        <button type="button" disabled={busy} onClick={() => void toggle(false)} className="shrink-0 rounded-lg bg-emerald-500 px-2.5 py-1 font-semibold text-white disabled:opacity-40">{busy ? "처리 중…" : "▶ 재개"}</button>
+        <button type="button" disabled={busy} onClick={() => void toggle(false)} className="shrink-0 rounded-lg bg-pink-500 px-2.5 py-1 font-semibold text-white disabled:opacity-40">{busy ? "처리 중…" : "▶ 재개"}</button>
       )}
     </div>
   );

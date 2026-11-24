@@ -171,7 +171,7 @@ export function InstagramPublishPanel({ currentImage, caption, history, onOpenSe
   return (
     <div className="p-3.5 rounded-xl bg-if-raised border border-if-border space-y-2.5">
       <div className="flex items-center gap-1.5 text-xs font-bold text-if-text">
-        <Send className="w-3.5 h-3.5 text-emerald-500" />
+        <Send className="w-3.5 h-3.5 text-pink-500" />
         <span>인스타그램에 게시</span>
         {status && ready && <span className="ml-auto font-normal text-[11px] text-emerald-400">연결됨 @{status.username}</span>}
       </div>
@@ -203,11 +203,11 @@ export function InstagramPublishPanel({ currentImage, caption, history, onOpenSe
                     onClick={() => setPicked((cur) => togglePick(cur, p.id))}
                     disabled={!!busy}
                     title={p.label}
-                    className={`relative shrink-0 w-14 h-14 rounded-lg overflow-hidden border-2 ${order >= 0 ? "border-emerald-500" : "border-if-border opacity-60"}`}
+                    className={`relative shrink-0 w-14 h-14 rounded-lg overflow-hidden border-2 ${order >= 0 ? "border-pink-500" : "border-if-border opacity-60"}`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={p.thumb ?? p.url} alt={p.label} loading="lazy" className="w-full h-full object-cover" />
-                    {order >= 0 && <span className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center">{order + 1}</span>}
+                    {order >= 0 && <span className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-pink-500 text-white text-[10px] font-bold flex items-center justify-center">{order + 1}</span>}
                   </button>
                 );
               })}
@@ -217,7 +217,7 @@ export function InstagramPublishPanel({ currentImage, caption, history, onOpenSe
           <div className="grid grid-cols-2 gap-1 rounded-lg border border-if-border bg-if-surface p-1" role="group" aria-label="게시 방식">
             {([["now", "지금 게시", Send], ["schedule", "예약 게시", CalendarClock]] as const).map(([v, label, Icon]) => (
               <button key={v} type="button" aria-pressed={mode === v} disabled={!!busy} onClick={() => setMode(v)}
-                className={`inline-flex items-center justify-center gap-1 rounded-md py-1.5 text-[11px] font-bold ${mode === v ? "bg-emerald-500 text-white" : "text-if-muted hover:bg-if-raised"}`}>
+                className={`inline-flex items-center justify-center gap-1 rounded-md py-1.5 text-[11px] font-bold ${mode === v ? "bg-pink-500 text-white" : "text-if-muted hover:bg-if-raised"}`}>
                 <Icon className="w-3 h-3" /> {label}
               </button>
             ))}
@@ -227,7 +227,7 @@ export function InstagramPublishPanel({ currentImage, caption, history, onOpenSe
               <label className="block">
                 <span className="mb-1 block text-[11px] font-semibold text-if-text">예약 날짜·시간 (한국 시간 · 10분 뒤~60일 안)</span>
                 <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} disabled={!!busy} aria-label="예약 날짜와 시간"
-                  className="w-full max-w-64 bg-if-surface border border-if-border rounded-lg px-3 py-1.5 text-xs text-if-text focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500" />
+                  className="w-full max-w-64 bg-if-surface border border-if-border rounded-lg px-3 py-1.5 text-xs text-if-text focus:ring-1 focus:ring-pink-500 focus:border-pink-500" />
               </label>
               <SchedulePublishingControl refreshKey={pending.length} onOpenSettings={onOpenSettings} />
             </>
@@ -239,7 +239,7 @@ export function InstagramPublishPanel({ currentImage, caption, history, onOpenSe
             rows={4}
             disabled={!!busy}
             aria-label="인스타 게시 캡션"
-            className="w-full bg-if-surface border border-if-border rounded-lg px-3 py-2 text-xs text-if-text focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
+            className="w-full bg-if-surface border border-if-border rounded-lg px-3 py-2 text-xs text-if-text focus:ring-1 focus:ring-pink-500 focus:border-pink-500"
           />
           <div className="flex items-center justify-between text-[11px] text-if-muted">
             <span>{text.length}/{MAX_INSTA_CAPTION}자</span>
@@ -276,7 +276,7 @@ export function InstagramPublishPanel({ currentImage, caption, history, onOpenSe
                 <span className={`rounded-full px-1.5 py-0.5 font-bold ${STATUS_LABEL[p.status].cls}`}>{STATUS_LABEL[p.status].text}</span>
                 <span>{postTimeLabel(p)}</span>
                 <span className="text-if-muted">· {p.page_count}장{p.ig_username ? ` · @${p.ig_username}` : ""}</span>
-                {p.permalink && <a href={p.permalink} target="_blank" rel="noopener noreferrer" className="font-bold text-emerald-400 underline">게시물 보기</a>}
+                {p.permalink && <a href={p.permalink} target="_blank" rel="noopener noreferrer" className="font-bold text-pink-400 underline">게시물 보기</a>}
                 {p.status === "scheduled" && (
                   <button type="button" disabled={!!canceling} onClick={() => void cancel(p.id)} className="ml-auto inline-flex items-center gap-0.5 rounded-md border border-if-border px-1.5 py-0.5 text-if-muted hover:text-if-text"><X className="w-3 h-3" /> {canceling === p.id ? "취소하는 중..." : "예약 취소"}</button>
                 )}
