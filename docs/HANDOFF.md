@@ -1,3 +1,9 @@
+## 2026-11-24 ✅ [역할: sns] Claude Code(윈도우) · 세션 claude-win-20261118-sns — AI 인플루언서 v1.33
+- 배포: 구글 블로그 사진(주인님 결정 공개 저장소+발행 1년), 블로그로 보내기 A안(Master task_21f578f5cace, 받는 쪽은 블로그 담당 미배포), 유튜브 예약 공개, 블로그 예약 취소 오류 수정(v1.30부터, 운영 조회로 피해 0), W01y, 움직임 예시. 빌드 1회 Ready·DB v1.33.
+- 실제 시험: Kling 「살짝 미소」 1회($0.42, 예시 효과 있음), 유튜브 예약 공개 1회(JTTZWA5IPmk, 12:52 공개 예정).
+- 분석: `ai-influencer-studio/docs/ANALYSIS_20261124_SNS_FOLLOWUPS.md`. 남은 일: 블로그 받는 쪽 배포 뒤 두 창 확인, 구글 블로그 실제 사진 표시, markPosted 연결, 매일 반복 예약.
+- 링크: https://ai-influencer.buylife.xyz
+
 ## 2026-11-23 ✅ [역할: sns] Claude Code(윈도우) · 세션 claude-win-20261118-sns — AI 인플루언서 v1.32(생성 정보·영상 모델 정리)
 - 실사 인물 영상 비교 시험(약 $1.40): Kling 3.0 1위, MiniMax H3 2위, Gemini Omni 3위, Seedance 1 Lite 얼굴 흔들림, Seedance 2.0 실사 거절(바이트댄스 정책). 레퍼런스 `docs/HANDOFF_20261123_VIDEO_REALISM_MODELS.md`.
 - v1.32: 갤러리에서 사진·영상의 모델·프롬프트 확인, Kling 3.0 추천·Seedance 2.0 제외. 빌드 1회 Ready·DB v1.32·운영 화면 확인.
