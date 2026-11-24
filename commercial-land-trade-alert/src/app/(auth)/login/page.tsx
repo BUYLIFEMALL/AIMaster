@@ -99,7 +99,7 @@ function LoginCard() {
                 required
                 autoComplete="email"
                 placeholder="developer@example.com"
-                className="w-full rounded-xl border border-[#1E293B] bg-[#0B0F17] py-3 pl-10 pr-4 text-sm text-white placeholder:text-gray-600 transition-all focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500/30"
+                className="w-full rounded-xl border border-[#1E293B] bg-[#0B0F17] py-3 pl-10 pr-4 text-sm text-white placeholder:text-gray-400 transition-all focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500/30"
               />
             </div>
           </div>
@@ -130,7 +130,7 @@ function LoginCard() {
                 required
                 autoComplete="current-password"
                 placeholder="••••••••"
-                className="w-full rounded-xl border border-[#1E293B] bg-[#0B0F17] py-3 pl-10 pr-4 text-sm text-white placeholder:text-gray-600 transition-all focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500/30"
+                className="w-full rounded-xl border border-[#1E293B] bg-[#0B0F17] py-3 pl-10 pr-4 text-sm text-white placeholder:text-gray-400 transition-all focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500/30"
               />
             </div>
           </div>
@@ -154,7 +154,7 @@ function LoginCard() {
       )}
 
       {/* 5. [맨 아래] 약관 문구 1행 축소 처리 (2026-11-01 주인님 절대 지시) */}
-      <p className="mt-6 text-center text-xs whitespace-nowrap text-gray-500">
+      <p className="mt-6 text-center text-xs whitespace-nowrap text-gray-400">
         진행 시{" "}
         <a href={`${MAIN_SITE_URL}/terms`} target="_blank" rel="noreferrer" className="text-amber-400/80 hover:text-amber-300 underline font-medium">
           이용약관

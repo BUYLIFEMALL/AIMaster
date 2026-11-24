@@ -1,5 +1,10 @@
 # 개선사항 기록 — 상업용지·토지 실거래가 레이더 (`commercial-land-trade-alert`)
 
+## 2026-11-24 [역할: realty] Claude(RealEstate) — 남은 낮은 명암비 글자 3곳 (**미배포 대기**, 주인님 「다음 작업 진행해」 자체 착수)
+- 측정(배경 #0b0f17·#121824, 기준 4.5): 설정 경고 `SetupTable.tsx` rose-600 4.08/3.78, 감시 출처 `RegionPicker.tsx` gray-500 3.97/3.68, 로그인 하단 문구 gray-500 3.97, 로그인 입력칸 안내 `placeholder:text-gray-600` 2.54.
+- 수정: rose-600 → rose-400(7.13/6.60), gray-500 → gray-400(7.55/7.00), 입력칸 안내 gray-600 → gray-400(7.55). 로그인 칸 안 아이콘 gray-500(3.97)은 글자가 아니라 그래픽 기준 3 이상이라 그대로 둠.
+- 검사: `tsc --noEmit` 0, `npm test` 122/122. 화면 캡처 대조는 안 함(색 단계만 바꿈). 다음 상가 배포 때 함께.
+
 ## 2026-11-24 [역할: realty] Claude(RealEstate) — 결함 C: 받는 곳별 발송 기록·실패한 곳만 다시 보내기 (**미배포 대기**, 주인님 채팅 승인)
 - 운영 DB: `commercial_land_user_trades.notified_channels text[]` 추가(적용·확인 끝, 기존 행 null = 「모든 받는 곳에 보냄」으로 봐서 옛 거래를 다시 보내지 않음). 지금 운영 코드는 이 칸을 읽지 않아 배포 전에도 동작 변화 없음.
 - 코드: 새 순수 함수 `src/lib/trades/channelRetry.ts`(`pendingByChannel`·`recordRows`), `src/lib/trades/collect.ts` `notifyUser`가 받는 곳마다 보낼 거래를 따로 골라 글도 따로 만들고, 성공한 받는 곳만 거래별로 합쳐 저장(처음 성공 시각 유지). 모두 실패하면 기록 없음(예전과 같음). 받는 곳마다 한 회차 20건 상한.
@@ -23,7 +28,7 @@
 
 ## 2026-11-23 [역할: realty] Claude(RealEstate) — 감시 화면의 확장 없음 안내 (고침 `4281facf9`, **배포 완료 v1.36 2026-11-23**)
 - `src/components/watch/WatchForms.tsx` 89줄: 확장이 없어도 「확장과 연결되지 않았어요. 새로고침」만 카드마다 표시. `c82afffde`와 같은 문구(찾지 못함 + 설치)로 맞출 것.
-- 남은 낮은 명암비 후보(미측정): `SetupTable.tsx` rose-600, 로그인 gray-600, `RegionPicker.tsx` gray-500.
+- ~~남은 낮은 명암비 후보~~ → 2026-11-24 측정·고침(맨 위 항목 참고).
 
 ## 2026-11-23 [역할: realty] Claude(RealEstate) — v1.34 리뉴얼에서 빠진 표 스타일·글자색 (**높음, 고침 `20db29648` **, **배포 완료 v1.36 2026-11-23**)
 - 근거: `.ai/results/RE-COMMERCIAL-V135-NOTICE-FAKE-RESULTS-CC-REALTY-01.md`. 재현 `tests/manual/resultsFakeData.ego.mjs`.

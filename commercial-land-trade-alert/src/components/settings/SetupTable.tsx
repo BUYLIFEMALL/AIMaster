@@ -73,7 +73,7 @@ export function ConfirmButton({ label, confirm, warn, action }: { label: string;
     <>
       <button type="button" className={delBtn} title={confirm} disabled={busy} onClick={() => start(async () => { await action(); setAsk(false); router.refresh(); })}>{busy ? "처리 중..." : `정말 ${label}`}</button>
       <button type="button" className={editBtn} onClick={() => setAsk(false)}>취소</button>
-      {warn && <small className="basis-full text-right text-xs text-rose-600">{warn}</small>}
+      {warn && <small className="basis-full text-right text-xs text-rose-400">{warn}</small>}
     </>
   );
 }

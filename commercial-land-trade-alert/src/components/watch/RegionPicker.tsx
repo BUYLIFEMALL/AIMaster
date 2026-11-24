@@ -112,7 +112,7 @@ export function RegionPicker({ email, disabled }: { email: string; disabled: boo
             ))}
           </ul>
         )}
-        {adminDongs.asOf && <p className="mt-2 text-xs text-gray-500 font-mono">출처: 행정안전부 행정기관·관할구역 코드({adminDongs.asOf} 기준)</p>}
+        {adminDongs.asOf && <p className="mt-2 text-xs text-gray-400 font-mono">출처: 행정안전부 행정기관·관할구역 코드({adminDongs.asOf} 기준)</p>}
       </div>
 
       <p className={stepTitle}><span>📍</span> 1. 시·도</p>
