@@ -92,13 +92,16 @@ export function getStoredProject(): WebtoonProject {
   }
 }
 
-export function saveStoredProject(project: WebtoonProject): void {
-  if (typeof window === "undefined") return;
+/** 원고를 이 브라우저에 저장한다. 성공 true, 실패(저장 공간 가득 참 등) false — 2026-11-24부터 화면이 실패를 회원에게 알린다 */
+export function saveStoredProject(project: WebtoonProject): boolean {
+  if (typeof window === "undefined") return true;
   try {
     const toSave = { ...project, updatedAt: new Date().toISOString() };
     localStorage.setItem(PROJECT_KEY, JSON.stringify(toSave));
+    return true;
   } catch (e) {
     console.error("Failed to save project:", e);
+    return false;
   }
 }
 

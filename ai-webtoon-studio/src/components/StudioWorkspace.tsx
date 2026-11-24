@@ -33,6 +33,12 @@ export default function StudioWorkspace({ userEmail }: StudioWorkspaceProps) {
   const [activeTab, setActiveTab] = useState<ActiveTab>("concept");
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  // 브라우저 저장 실패(저장 공간 가득 참 등) 안내 — 2026-11-24. 다음 저장이 성공하면 사라진다
+  const [saveFailed, setSaveFailed] = useState(false);
+  const saveAndReport = (p: WebtoonProject) => {
+    const ok = saveStoredProject(p);
+    queueMicrotask(() => setSaveFailed(!ok));
+  };
 
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [hasKey, setHasKey] = useState(false);
@@ -68,7 +74,7 @@ export default function StudioWorkspace({ userEmail }: StudioWorkspaceProps) {
   const handleUpdateProject = (updated: Partial<WebtoonProject>) => {
     setProject((prev) => {
       const merged = { ...prev, ...updated };
-      saveStoredProject(merged);
+      saveAndReport(merged);
       return merged;
     });
   };
@@ -91,7 +97,7 @@ export default function StudioWorkspace({ userEmail }: StudioWorkspaceProps) {
         if (parsed.title || parsed.synopsis || parsed.cuts) {
           const merged = { ...DEFAULT_PROJECT, ...parsed };
           setProject(merged);
-          saveStoredProject(merged);
+          saveAndReport(merged);
           alert(`'${merged.title}' 프로젝트를 성공적으로 불러왔습니다!`);
         } else {
           alert(`올바른 ${APP_NAME} 프로젝트 파일이 아닙니다.`);
@@ -160,6 +166,16 @@ export default function StudioWorkspace({ userEmail }: StudioWorkspaceProps) {
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
           {/* v1.24 메인 사이트 공지 중 이 프로그램이 연결된 최근 공지 1건 */}
           <ProgramNoticeBanner programSlug="ai-webtoon-studio" />
+          {saveFailed && (
+            <div role="alert" data-save-failed className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+              <span>
+                ⚠️ 이 브라우저의 저장 공간이 가득 차 최근 변경을 저장하지 못했습니다(컷 그림이 많으면 생깁니다). 지금 「프로젝트 저장 (JSON)」으로 내려받아 두시면 나중에 불러와 이어서 작업할 수 있습니다.
+              </span>
+              <button type="button" onClick={handleExportProject} className="shrink-0 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-900 hover:bg-amber-400">
+                지금 내려받기
+              </button>
+            </div>
+          )}
           {/* STEP 1: 기획 & 시놉시스 */}
           {/* v1.17 인스타 예약 대기 요약 — 컷이 없는 새 원고에서도 지난 예약을 알아볼 수 있게 */}
           {activeTab === "concept" && (
