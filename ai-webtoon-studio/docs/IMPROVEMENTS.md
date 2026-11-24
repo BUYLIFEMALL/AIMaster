@@ -1,5 +1,7 @@
 # ai-webtoon-studio 개선사항 (IMPROVEMENTS.md)
 
+> **미배포 대기(2026-11-24, SNS 담당 `CC-SNS-01`)** — 설정 창(API키등록·플랫폼연동)에 인스타그램 연결 상태 한 줄: 게시 칸과 같은 `/api/instagram`으로 「연결됨 · @계정 / 만료 / 미연결」, 미연결·만료면 「INSTA에서 연결하기」. 새 `src/components/InstagramStatusLine.tsx`·`src/lib/instaStatus.ts`, 시험 36/36·tsc 0. 화면 미확인.
+>
 > **미배포 대기(2026-11-24, SNS 담당 `CC-SNS-01`)** — 원고 브라우저 저장 실패 안내: `saveStoredProject`가 성공 여부를 돌려주고, 실패하면 작업 화면 맨 위에 「저장 공간이 가득 차 최근 변경을 저장하지 못했습니다」 띠 + 「지금 내려받기」(JSON). 다음 저장 성공 때 사라짐. 시험 `tests/saveFailure.test.mjs`, 전체 34/34·tsc 0. 실제 브라우저의 가득 참 상황은 화면으로 확인하지 않음(가짜 저장소 시험).
 >
 > **미배포 대기(2026-11-24, SNS 담당 `CC-SNS-01`)** — 설정 창 모델 선택이 실제로 쓰이게 함: 글은 고른 모델(`gemini-3.8-flash`/`gemini-3.5-flash-lite`, 목록 밖 값은 기본)로 서버가 호출, 그림은 「무료 대체 렌더러」를 고르면 유료 `/api/ai/image`를 건너뜀 + 외부 전달 안내 문구. 새 `src/lib/aiModels.ts`·시험 `tests/aiModels.test.mjs`. 시험 32/32·tsc 0. 다음 배포 때 함께(버전은 배포 때).
@@ -83,7 +85,7 @@ F-012: 웹툰 생성 실패/키 미등록 뒤 다른 외부 엔진 자동 호출
 - 그림 화질이 1K 고정입니다(`src/app/api/ai/image/route.ts:38`). 우선순위 낮음. 상태: 제안(화질 선택은 비용 안내와 함께).
 
 ### 2) 화면·가독성·사용 편의
-- **설정 창에 인스타그램 연결 상태가 없음** — 메뉴 이름은 「API키등록·플랫폼연동」인데 창에는 Gemini 키·모델·예약 방식만 있고, 인스타 연결 여부는 STEP 4 아래 게시 칸에서야 보입니다(`src/components/InstagramPublishPanel.tsx:149-158`). 우선순위 중간. 상태: 제안(창 안에 연결 상태 한 줄 + 연동 매뉴얼 버튼). 이번에는 매뉴얼 탭 「시작 전 준비」에 안내와 매뉴얼 링크만 넣었습니다.
+- **설정 창에 인스타그램 연결 상태가 없음** — 메뉴 이름은 「API키등록·플랫폼연동」인데 창에는 Gemini 키·모델·예약 방식만 있고, 인스타 연결 여부는 STEP 4 아래 게시 칸에서야 보입니다(`src/components/InstagramPublishPanel.tsx:149-158`). 우선순위 중간. 상태: 제안(창 안에 연결 상태 한 줄 + 연동 매뉴얼 버튼). **→ 연결 상태 한 줄 처리됨·미배포(2026-11-24, CC-SNS-01). 인스타 매뉴얼 버튼은 매뉴얼 글 id 확인 뒤** 이번에는 매뉴얼 탭 「시작 전 준비」에 안내와 매뉴얼 링크만 넣었습니다.
 - 그림 실패·콘티 실패 안내가 `alert` 팝업입니다(`src/components/WebtoonCanvasSection.tsx:49·66·118`, `ScriptEditorSection.tsx:41·54`). 우선순위 낮음. 상태: 제안(화면 안 안내로).
 - 매뉴얼 탭 머리 문구 「공식 비주얼 가이드북」, 「BYOK」 같은 표현은 처음 쓰는 회원에게 어렵습니다(`src/components/GuideSection.tsx`). 우선순위 낮음. 상태: 제안(문구만, 디자인 담당 영역).
 

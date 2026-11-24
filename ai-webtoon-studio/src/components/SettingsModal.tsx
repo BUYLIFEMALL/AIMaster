@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { KeyRound, X, CheckCircle2, AlertCircle, Sparkles } from "lucide-react";
 import { AppSettings, saveStoredSettings } from "@/lib/storage";
 import { ScheduleSettings } from "./ScheduleSettings";
+import { InstagramStatusLine } from "./InstagramStatusLine";
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -203,6 +204,9 @@ export function SettingsModal({
               </p>
             )}
           </div>
+
+          {/* 인스타그램 연결 상태 한 줄(2026-11-24) */}
+          <InstagramStatusLine />
         </div>
 
         {/* ⏰ 예약 발행(v1.16) — 실행 방식 선택 + cron-job.org 키 한 줄(지침 docs/SCHEDULER_POLICY.md) */}
