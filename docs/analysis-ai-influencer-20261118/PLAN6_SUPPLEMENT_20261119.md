@@ -548,6 +548,7 @@
 - 시험(구현 때): 이 앱 시험 폴더에 작은 합성 MP4 머리 바이트(`mp4a`/`Opus`/소리 없음/목차 뒤/잘린 파일) 5종으로 순수 함수 시험. 2026-11-24 검수 반영으로 경계 시험을 더한다: `size=1`+`largesize<16`, `largesize` > 2^53−1, `moov` 안 `size=0`, `mvhd` version 0·1 각각의 `timescale` 위치, `timescale=0`·길이 모름, 앞 2MB만 읽은 정상 파일(뒤 `mdat`가 길어도 합격 — `totalSize` 사용), 소리 트랙 2개(하나가 `Opus`), 목적지별 판정표 4행 × 2열. 실제 브라우저 렌더 시험은 화면 검수 때 별도.
 - 소리 없는 영상(`none`): 릴스·쓰레드 규격상 소리 트랙 필수 문장은 없으므로 통과로 둔다 — 단 [미확인]으로 표시하고 실제 1회 게시 때 확인.
 - 이 설계는 R4(숏츠 MP4)·R6(릴스·유튜브) 구현 묶음에 함께 들어가며, 단독 배포하지 않는다.
+- **구현 1단계(2026-11-24, CC-SNS-01, Master msg_951de1819573 ①)**: 순수 함수만 — `ai-influencer-studio/src/lib/mp4Inspect.ts`(`inspectMp4Head(bytes, totalSize)`·`audioOkFor(audio, destinations)`), 시험 `tests/mp4Inspect.test.mjs` 24개(위 경계 목록 전부 + 실제 `mp4-muxer` 5.2.2로 만든 AAC·Opus·목차 뒤 파일 대조). 보존: mvhd version 0·1 위치·길이 모름·안전 정수 초과, largesize·size=0·size<8·부모 범위 초과, 소리 트랙 여러 개(가장 엄격한 쪽), 목차 위치(moof 거절). HTTP Range·업로드·게시·화면 연결은 이 결과 검토 뒤 별도(미구현).
 
 - 올리는 방식은 회원이 고른다: 만들어 두기만 / 지금 올리기 / 예약. 고르지 않은 방식으로 올리지 않는다. 결과가 불확실하면 자동으로 다시 올리지 않는다.
 
