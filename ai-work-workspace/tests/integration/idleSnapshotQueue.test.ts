@@ -510,6 +510,47 @@ describe('편집 우선 차선 — 설계 §3-4(86ca4fa6d) 인수 사례(WS-IDLE
     expect(q.order()).toContain('X'); // B 자리는 그대로
   });
 
+  it('실패 하한 기준(Master msg_c0cf15eafc17): 20초 걸린 P 실패 뒤 하한은 끝난 시각+15초, 두 번째는 끝난 시각+30초, B 실패는 하한 무관, 성공하면 초기화', () => {
+    const { w, q } = harness({ limits: { maxAttempts: 1 }, judgeMs: (id) => (id === 'X' ? 20_000 : 0) });
+    fillers(w, 4, T0 - 3 * HOUR);
+    w.rows.set('X', T0 - 2 * HOUR);
+    w.verdict.set('X', 'throw');
+    q.tick();
+    step(w);
+    w.rows.set('X', w.now - 61_000);
+    q.tick(); // P 참조, B:F0
+    step(w);
+    const t2 = w.now;
+    expect(q.tick().evaluated).toEqual([['X', 'failed']]); // P에서 20초 걸려 실패
+    expect(q.meta('X')).toMatchObject({ failNotBefore: t2 + 20_000 + 15_000, pFailures: 1 });
+    // 다음 P 실패까지 주기를 돌린다: 하한 전에는 P로 시도되지 않고, B 차례 실패는 하한을 바꾸지 않는다
+    let second: number | undefined;
+    for (let i = 0; i < 20 && second === undefined; i++) {
+      step(w);
+      const tick = w.now;
+      const before = q.meta('X')!.failNotBefore;
+      const s = q.tick();
+      const k = s.evaluated.findIndex(([id]) => id === 'X');
+      if (k < 0) continue;
+      if (s.lanes[k] === 'P') {
+        expect(tick).toBeGreaterThanOrEqual(before); // 하한이 지난 뒤에만 P 재시도
+        second = tick;
+      } else {
+        expect(q.meta('X')!.failNotBefore).toBe(before); // B 실패: 기존 정책(하한 무관)
+      }
+    }
+    expect(second).toBeDefined();
+    expect(second!).toBeGreaterThanOrEqual(t2 + 35_000); // 시작 기준(t2+15초)이었다면 더 일찍 시도됐음
+    expect(q.meta('X')).toMatchObject({ failNotBefore: second! + 20_000 + 30_000, pFailures: 2 });
+    // 성공하면 하한·실패 수 초기화
+    w.verdict.set('X', 'newest');
+    for (let i = 0; i < 30 && q.meta('X')!.pFailures !== 0; i++) {
+      step(w);
+      q.tick();
+    }
+    expect(q.meta('X')).toMatchObject({ failNotBefore: 0, pFailures: 0 });
+  });
+
   it('보류 재방문 없음(§3-4-5 10): 판정 가능 시각 전의 P 참조는 시도·시도 수 0', () => {
     const { w, q } = harness();
     w.rows.set('X', T0 - 50 * MIN);

@@ -366,7 +366,9 @@ export function createIdleSnapshotQueue(deps: IdleQueueDeps, limits: IdleQueueLi
         m.editNotBefore = now + L.idleMs; // P 보류: 60초 뒤 다시(B 자리는 그대로)
       } else {
         m.pFailures++;
-        m.failNotBefore = now + Math.min(L.failBackoffMaxMs, L.failBackoffBaseMs * 2 ** (m.pFailures - 1));
+        // 하한은 「실패가 끝난 시각」부터(Master msg_c0cf15eafc17): 주기 시작 벽시계 now + 주기 안 경과(clock) — 오래 걸린 실패 뒤에도 15/30초…가 실제로 남게
+        const failedAt = now + Math.max(0, deps.clock() - t0);
+        m.failNotBefore = failedAt + Math.min(L.failBackoffMaxMs, L.failBackoffBaseMs * 2 ** (m.pFailures - 1));
         if (m.pFailures >= L.repeatedFailureFrom) deps.log?.('repeated-failure', undefined, m.pFailures);
       }
     }
