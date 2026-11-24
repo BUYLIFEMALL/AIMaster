@@ -101,10 +101,10 @@ Gemini 이미지 모델은 모두 **무료 등급 없음**(회원 결제 연결 
 | `gpt-5-mini` | 2026-12-11 | `gpt-5.6-terra`·`gpt-6-luna` | 0 |
 | `o3` | 2026-12-11 | `gpt-5.6-sol` | **0** — real_estate_sales v1.42 배포됨, threads-affiliate-poster `0caadc5ee` 배포 대기(12-05 점검) |
 | `tts-1`·`gpt-4o-mini-tts` | 2027-01-06 | `gpt-realtime-2.1-mini`(음성 합성 전용 모델 없음) | 3·4: ai-video-studio, music-video-studio(사본), shorts-onestop-studio, (+`gpt-4o-mini-tts`만 shots) |
-| `gpt-4o` | 2027-01-14 | `gpt-6-luna`·`gpt-6.1-terra` | 18 |
-| `gpt-4o-mini` | 2027-01-14 | `gpt-6-luna` | 32 (타로 기본값 포함) |
-| `gpt-4.1` | 2027-01-14 | `gpt-6.1-terra` | 21 |
-| `gpt-4.1-mini` | 2027-01-14 | `gpt-6-luna` | 2: blog-content-maker, music |
+| `gpt-4o` | 2027-01-14 | `gpt-6-luna`·`gpt-6.1-terra` | 18 · **음악 몫 정리(2026-11-24 `6cbab7a4f`, music v1.65 배포·나머지 미배포 대기)**: 마스터링·플레이리스트 선택지 제거(저장값 → `gpt-6.1-terra`) |
+| `gpt-4o-mini` | 2027-01-14 | `gpt-6-luna` | 32 (타로 기본값 포함) · **음악 몫 정리(2026-11-24 `6cbab7a4f`, music v1.65 배포·나머지 미배포 대기)**: music 고정 10곳·AI 음악 스튜디오 가사·마스터링·플레이리스트 선택지. ⚠️ **GPT-6은 `temperature`·`max_tokens`를 보내면 400** — 이름만 바꾸지 말고 공용 `openai-request-params` 규칙(`max_completion_tokens`, 온도 빼기)으로 맞출 것(music `lib/ai/openaiParams.ts`). 실제 호출 3회 통과(4.4~9.7초) |
+| `gpt-4.1` | 2027-01-14 | `gpt-6.1-terra` | 21 · **음악 몫 정리(2026-11-24 `6cbab7a4f`, music v1.65 배포·나머지 미배포 대기)**: music 스튜디오 선택지 제거(저장값 변환) |
+| `gpt-4.1-mini` | 2027-01-14 | `gpt-6-luna` | 1: blog-content-maker (music은 2026-11-24 정리 `6cbab7a4f`) |
 | `whisper-1` | 2027-02-26 | `gpt-transcribe` | 3: ai-video-studio, insta_auto_poster, shorts-onestop-studio |
 | `claude-haiku-4-5` | 2026-10-15 이후 언제든 가능 | `claude-haiku-5-5` | 17 |
 | `claude-3-*` | 이미 종료 | `claude-haiku-5-5`·`sonnet-5-5` | (이번 집계 제외 — 필요 시 같은 방법으로) |
