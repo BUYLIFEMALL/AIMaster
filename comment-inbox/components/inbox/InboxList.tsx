@@ -135,7 +135,7 @@ export function InboxList({ items, empty }: { items: InboxItem[]; empty: ReactNo
               </tbody>
             </table>
             <p className="mt-3 text-[11px] text-ig-muted">휴대폰에서는 접힌 카드를 왼쪽으로 밀면 건너뛰기예요.</p>
-            <button type="button" onClick={() => setHelpOpen(false)} className="mt-4 w-full rounded-xl bg-ig-primary py-2 text-sm font-bold text-white hover:bg-ig-primary-hover">
+            <button type="button" onClick={() => setHelpOpen(false)} className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-ig-primary py-2 text-sm font-bold text-white hover:bg-ig-primary-hover">
               닫기
             </button>
           </div>

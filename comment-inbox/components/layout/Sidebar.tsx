@@ -53,7 +53,7 @@ export function Sidebar({ userEmail, counts }: { userEmail: string; counts: Reco
   const navLinks = (
     <>
       <div className="mb-2 px-2 text-[11px] font-semibold text-ig-muted">📥 받은편지함</div>
-      <nav className="flex flex-col space-y-1">
+      <nav aria-label="받은편지함 필터" className="flex flex-col space-y-1">
         {FILTERS.map((f) => {
           const active = current === f.key;
           const count = counts[f.key] ?? 0;
@@ -61,7 +61,8 @@ export function Sidebar({ userEmail, counts }: { userEmail: string; counts: Reco
             <Link
               key={f.key}
               href={f.key === "all" ? "/inbox" : `/inbox?p=${f.key}`}
-              className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-all ${
+              aria-current={active ? "page" : undefined}
+              className={`flex min-h-11 items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-all ${
                 active
                   ? "border border-pink-500/40 bg-gradient-to-r from-pink-500/15 via-rose-500/15 to-purple-600/15 text-pink-300 shadow-sm"
                   : "text-slate-300 hover:bg-ig-raised hover:text-ig-text"
@@ -83,7 +84,7 @@ export function Sidebar({ userEmail, counts }: { userEmail: string; counts: Reco
             href={s.href}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-ig-muted transition-all hover:bg-ig-raised hover:text-slate-200"
+            className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-ig-muted transition-all hover:bg-ig-raised hover:text-slate-200"
           >
             <span>↗</span>
             <span>{s.label}</span>
@@ -95,7 +96,8 @@ export function Sidebar({ userEmail, counts }: { userEmail: string; counts: Reco
         <div className="mb-1.5 px-2 text-[11px] font-semibold text-ig-muted">도움말</div>
         <Link
           href="/guide"
-          className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
+          aria-current={pathname === "/guide" ? "page" : undefined}
+          className={`flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
             pathname === "/guide" ? "border border-pink-500/30 bg-pink-500/10 font-bold text-pink-300" : "text-ig-muted hover:bg-ig-raised hover:text-slate-200"
           }`}
         >
@@ -112,7 +114,7 @@ export function Sidebar({ userEmail, counts }: { userEmail: string; counts: Reco
       <form action={signOutAction}>
         <button
           type="submit"
-          className="w-full rounded-xl border border-ig-border bg-ig-bg px-3 py-2 text-left text-xs font-semibold text-slate-300 transition-colors hover:bg-ig-raised hover:text-white"
+          className="inline-flex min-h-11 w-full items-center rounded-xl border border-ig-border bg-ig-bg px-3 py-2 text-left text-xs font-semibold text-slate-300 transition-colors hover:bg-ig-raised hover:text-white"
         >
           ↪ 로그아웃
         </button>
@@ -146,15 +148,16 @@ export function Sidebar({ userEmail, counts }: { userEmail: string; counts: Reco
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            aria-label="메뉴 열기"
+            aria-label={open ? "메뉴 닫기" : "메뉴 열기"}
             aria-expanded={open}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-ig-border bg-ig-bg text-slate-300 hover:text-white"
+            aria-controls="mobile-inbox-nav"
+            className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-ig-border bg-ig-bg text-slate-300 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-400"
           >
             {open ? "✕" : "☰"}
           </button>
         </div>
         {open && (
-          <div className="max-h-[calc(100vh-56px)] overflow-y-auto border-t border-ig-border px-3 pb-4 pt-3">
+          <div id="mobile-inbox-nav" className="max-h-[calc(100vh-56px)] overflow-y-auto border-t border-ig-border px-3 pb-4 pt-3">
             {brandBlock}
             {navLinks}
             {account}
