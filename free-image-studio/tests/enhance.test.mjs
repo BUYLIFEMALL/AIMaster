@@ -1,0 +1,135 @@
+// AI 프롬프트 생성기 — 가짜 응답(합성 대역)만 쓴다. 실제 AI 호출·실제 키·DB 없음.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { handleEnhancePost } from "../src/lib/enhance/handler.ts";
+import { ENHANCE_ITEM_ID, IDEA_LIMIT, buildEnhanceMessages, parseEnhanceResponse, validateEnhance } from "../src/lib/enhance/protocol.ts";
+import { loadEnhanceSettings, saveEnhanceSettings } from "../src/lib/enhance/client.ts";
+import { ENGINE_PROMPT_LIMIT } from "../src/lib/prompts/board.ts";
+import { memoryStorage } from "./mockEngine.mjs";
+
+const A = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+const ORIGIN = "https://free-image-studio.buylife.xyz";
+const FAKE_KEY = "synthetic-test-key-not-real";
+const GOOD = "A Korean woman in her thirties sipping coffee by a rainy window, soft warm tungsten light, 50mm lens, shallow depth of field. No text, letters, logos or watermarks.";
+
+function fakeProvider(text = JSON.stringify({ items: [{ id: ENHANCE_ITEM_ID, en: GOOD }] }), { throwNet = false } = {}) {
+  const calls = [];
+  const fetcher = async (url, init) => {
+    calls.push({ url: String(url), init });
+    if (throwNet) throw new TypeError("network");
+    return new Response(JSON.stringify({ content: [{ type: "text", text }], stop_reason: "end_turn" }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  return { calls, fetcher };
+}
+function deps({ allowed = true, key = FAKE_KEY, provider = fakeProvider() } = {}) {
+  const keyReads = [];
+  return {
+    provider,
+    keyReads,
+    d: {
+      checkAccess: async () => (allowed ? { allowed: true, userId: A } : { allowed: false, error: "로그인이 필요합니다.", status: 401 }),
+      getKey: async (userId, p) => (keyReads.push([userId, p]), key),
+      fetcher: provider.fetcher,
+      now: () => new Date("2026-11-25T00:00:00Z"),
+    },
+  };
+}
+const post = (body, origin = ORIGIN) => new Request(`${ORIGIN}/api/enhance-prompt`, { method: "POST", headers: { "content-type": "application/json", ...(origin ? { origin } : {}) }, body: JSON.stringify(body) });
+const BODY = { consent: true, model: "claude-haiku-5-5", idea: "비 오는 날 창가에서 커피 마시는 여성", styleId: "photorealistic" };
+
+test("요청 검사 — 모델·아이디어·화풍", () => {
+  assert.equal(validateEnhance(BODY).styleId, "photorealistic");
+  assert.throws(() => validateEnhance({ ...BODY, model: "gpt-x" }));
+  assert.throws(() => validateEnhance({ ...BODY, idea: "  " }));
+  assert.throws(() => validateEnhance({ ...BODY, idea: "가".repeat(IDEA_LIMIT + 1) }));
+  assert.throws(() => validateEnhance({ ...BODY, styleId: "anime" }));
+});
+
+test("지시문 — 당해 연도, 한국인 기본, 영문 ASCII·한 줄 상한, 부정어 칸 없음", () => {
+  const { system, user } = buildEnhanceMessages(validateEnhance(BODY), 2026);
+  assert.ok(system.includes("Current year: 2026"));
+  assert.ok(system.includes("describe them as Korean"));
+  assert.ok(system.includes(`at most ${ENGINE_PROMPT_LIMIT - 40} characters`));
+  assert.ok(system.includes("Do not add a negative prompt"));
+  assert.ok(user.includes("photorealistic") && user.includes("커피"));
+});
+
+test("응답 검사 — 한 개만, 영문으로 다듬고, 너무 짧거나 모양이 다르면 쓰지 않는다", () => {
+  assert.equal(parseEnhanceResponse(JSON.stringify({ items: [{ id: ENHANCE_ITEM_ID, en: `"${GOOD}"` }] })).prompt, GOOD);
+  const ko = parseEnhanceResponse(JSON.stringify({ items: [{ id: ENHANCE_ITEM_ID, en: "카페 A cozy cafe interior at dusk" }] }));
+  assert.equal(ko.prompt, "A cozy cafe interior at dusk");
+  assert.equal(ko.removedNonAscii, true);
+  assert.throws(() => parseEnhanceResponse("not json"));
+  assert.throws(() => parseEnhanceResponse(JSON.stringify({ items: [] })));
+  assert.throws(() => parseEnhanceResponse(JSON.stringify({ items: [{ id: "x", en: GOOD }] })));
+  assert.throws(() => parseEnhanceResponse(JSON.stringify({ items: [{ id: ENHANCE_ITEM_ID, en: "only two" }] })));
+});
+
+test("권한이 없거나 다른 사이트 요청이면 키도 읽지 않고 호출 0", async () => {
+  for (const [opts, req, status] of [
+    [{ allowed: false }, post(BODY), 401],
+    [{}, post(BODY, "https://evil.example"), 403],
+    [{}, post(BODY, null), 403],
+  ]) {
+    const t = deps(opts);
+    const r = await handleEnhancePost(req, t.d);
+    assert.equal(r.status, status);
+    assert.equal(t.keyReads.length, 0);
+    assert.equal(t.provider.calls.length, 0);
+  }
+});
+
+test("동의 표시가 없거나 요청이 잘못되면 키도 읽지 않고 호출 0", async () => {
+  for (const body of [{ ...BODY, consent: false }, { ...BODY, consent: "true" }, { ...BODY, model: "nope" }, { ...BODY, idea: "" }]) {
+    const t = deps();
+    const r = await handleEnhancePost(post(body), t.d);
+    assert.equal(r.status, 400);
+    assert.equal(t.keyReads.length + t.provider.calls.length, 0);
+  }
+});
+
+test("본인 키가 없으면 등록 안내, 호출 0", async () => {
+  const t = deps({ key: null });
+  const r = await handleEnhancePost(post(BODY), t.d);
+  assert.equal(r.status, 400);
+  assert.equal(r.body.code, "needKey");
+  assert.deepEqual(t.keyReads, [[A, "anthropic"]], "로그인한 회원의 고른 플랫폼 키만 읽는다");
+  assert.equal(t.provider.calls.length, 0);
+});
+
+test("정상: 호출은 정확히 한 번, 키는 응답에 없다", async () => {
+  const t = deps();
+  const r = await handleEnhancePost(post(BODY), t.d);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.prompt, GOOD);
+  assert.equal(t.provider.calls.length, 1);
+  assert.ok(!JSON.stringify(r.body).includes(FAKE_KEY));
+});
+
+test("응답을 못 받아도 다시 부르지 않는다(재시도 0)", async () => {
+  const t = deps({ provider: fakeProvider(undefined, { throwNet: true }) });
+  const r = await handleEnhancePost(post(BODY), t.d);
+  assert.ok(r.status >= 400);
+  assert.equal(t.provider.calls.length, 1);
+});
+
+test("설정은 회원별로 브라우저에 — 동의·모델(모르는 모델은 버림)", () => {
+  const s = memoryStorage();
+  assert.deepEqual(loadEnhanceSettings(s, A), { consent: false, model: null });
+  saveEnhanceSettings(s, A, { consent: true, model: "claude-haiku-5-5" });
+  assert.deepEqual(loadEnhanceSettings(s, A), { consent: true, model: "claude-haiku-5-5" });
+  saveEnhanceSettings(s, A, { consent: true, model: "made-up" });
+  assert.equal(loadEnhanceSettings(s, A).model, null);
+  assert.deepEqual(loadEnhanceSettings(s, "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb"), { consent: false, model: null });
+});
+
+test("화면 연결: 이미지 생성 화면 안, 설명 칸에 한 줄로, 동의·키가 있어야 버튼이 켜진다", async () => {
+  const create = await readFile(new URL("../src/components/studio/CreateScreen.tsx", import.meta.url), "utf8");
+  assert.ok(create.includes("<PromptGenerator key={memberId} memberId={memberId} disabled={running} onInsert={(line) => setText("));
+  const gen = await readFile(new URL("../src/components/studio/PromptGenerator.tsx", import.meta.url), "utf8");
+  assert.ok(gen.includes("disabled={disabled || busy || !model || !settings.consent || !idea.trim()}"));
+  assert.ok(gen.includes("await gate.run("), "빠르게 두 번 눌러도 한 번");
+  const route = await readFile(new URL("../src/app/api/enhance-prompt/route.ts", import.meta.url), "utf8");
+  assert.ok(route.includes('export const dynamic = "force-dynamic";') && route.includes("checkProgramAccessApi()") && route.includes("getUserApiKey"));
+});

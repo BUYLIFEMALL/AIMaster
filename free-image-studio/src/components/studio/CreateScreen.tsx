@@ -7,6 +7,7 @@ import { PRESETS, SIZE_CHOICES, findPreset, findSize, pickVariantId, type ModelS
 import { ART_STYLES, findArtStyle } from "@/lib/studio/artStyles";
 import { createTextCell } from "@/lib/convert/client";
 import { ConvertPanel } from "./ConvertPanel";
+import { PromptGenerator } from "./PromptGenerator";
 import { LedgerNotice } from "./LedgerNotice";
 import { useDismiss } from "./useDismiss";
 import { messageOf, useEngine, useHydrated } from "./useEngine";
@@ -298,6 +299,10 @@ function CreateBody({ memberId }: { memberId: string }) {
           ))}
         </div>
       </section>
+
+      {/* 프롬프트 생성기·게시판 결과는 설명 칸 맨 아래 한 줄로 들어간다(설명 칸을 고치는 길은 setText 하나) */}
+      <PromptGenerator key={memberId} memberId={memberId} disabled={running} onInsert={(line) => setText((t) => (t.trimEnd() ? `${t.trimEnd()}
+${line}` : line))} />
 
       <section className={card}>
         <label htmlFor="lines" className="text-sm font-bold">

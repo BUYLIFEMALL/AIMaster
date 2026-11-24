@@ -93,14 +93,15 @@ test("작업 기록: 목록 갱신은 읽기만, 새 접수가 생기는 동작�
   assert.match(s, /disabled=\{working\.has\(r\.requestId\)\}/);
 });
 
-test("화면 문구: 결정 전 항목이 없다 — 사양 지원 문구·요금. 한글 변환·AI 키 문구는 변환 칸과 변환 경로에만 있다", async () => {
+test("화면 문구: 결정 전 항목이 없다 — 사양 지원 문구·요금. 한글 변환·AI 키 문구는 변환 칸·프롬프트 생성기와 그 경로에만 있다", async () => {
   for (const file of [...(await walk(new URL("../src/components/", import.meta.url))), ...(await walk(new URL("../src/lib/studio/", import.meta.url))), ...(await walk(new URL("../src/app/", import.meta.url)))]) {
     const text = await readFile(file, "utf8");
     // 확정된 8GB 안내는 문구 모음(notices.ts)에만 있다. 화면 파일은 그 값을 가져다 쓸 뿐 숫자를 직접 적지 않는다.
     const noticeFile = /\/lib\/studio\/notices\.ts$/.test(file.pathname);
     assert.ok(!/\b\d+\s?GB\b|그래픽 메모리 \d|권장 사양|최소 사양/.test(text.replace(/수 GB/g, "").replace(noticeFile ? /\b8GB\b/g : /$^/, "")), `${file.pathname}: 사양 지원 문구`);
     // 한글 변환(5-4)은 변환 칸(ConvertPanel)과 변환 경로(api/convert)에만 둔다. 그 밖의 화면·로직에는 여전히 없어야 한다.
-    const convertFile = noticeFile || /\/components\/studio\/ConvertPanel\.tsx$|\/app\/api\/convert\//.test(file.pathname);
+    // 2026-11-25 주인님 지시로 AI 프롬프트 생성기(PromptGenerator·api/enhance-prompt)도 회원 키를 쓰는 선택 칸이 됐다 — 같은 규칙을 따른다.
+    const convertFile = noticeFile || /\/components\/studio\/(ConvertPanel|PromptGenerator)\.tsx$|\/app\/api\/(convert|enhance-prompt)\//.test(file.pathname);
     assert.ok(!/gpt-|claude-|gemini-/.test(text), `${file.pathname}: 글 모델 이름`);
     if (!convertFile) assert.ok(!/OpenAI|Anthropic|한글.{0,6}변환|번역/.test(text), `${file.pathname}: 한글 변환`);
     assert.ok(!/무료 배지|요금|결제|구독/.test(text), `${file.pathname}: 요금`);
