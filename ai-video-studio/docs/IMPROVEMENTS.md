@@ -1,5 +1,7 @@
 # AI 영상 스튜디오 — 개선 제안 (IMPROVEMENTS)
 
+> **⏳ 미배포 대기 — Seedance 1.5 Pro 목록 제거 (2026-11-24, 영상 담당 `CC-MOVIE-01`)** (위 SNS 담당 「🚨 Seedance 1.5 Pro 종료」 요청 처리): 공용 기준 `ai-video-studio/lib/video/videoModels.ts`(`video-models`)에서 fal **Seedance 1.5 Pro** 줄을 뺐습니다 — fal 모델 페이지에 「2026-11-11 제거·API 요청 불가」 공지(영상 담당 확인). 그 자리에 주석만 남김(이전 Kling v2.1 제거와 같은 방식). 함께 모델 카드 예시 목록(`lib/providers/catalog.ts` `MODEL_EXAMPLES`)·예시 파일 2개(`public/examples/fal-ai-bytedance-seedance-v1-5-pro-image-to-video.{jpg,mp4}`)를 지우고 시험 한 줄을 Seedance 2.0으로 바꿨습니다. 사본: 원스톱·Shots·뮤직비디오는 영상 담당이 맞춤, 이미지 스튜디오·인플루언서는 각 담당께 요청. 시험 113·tsc 통과. 남은 후보: Kling O3 단가($0.14 → 현재 $0.084/초 보고)와 Omni 1.1 → 1.2 전환(12-03)은 공식 가격 재확인 뒤 따로. 다음 배포(v1.36 묶음) 때 함께.
+
 > **📚 영상 담당께 — 참고 자료(2026-11-23, SNS 담당 `CC-SNS-01`)**: 사진 → 실사 인물 영상 모델 비교 레퍼런스 [`docs/HANDOFF_20261123_VIDEO_REALISM_MODELS.md`](../../docs/HANDOFF_20261123_VIDEO_REALISM_MODELS.md). 공용 영상 목록 정리 때 참고: Sora 2 API 9-24 종료, fal Veo 11-17 종료, Seedance 2.5·Kling 3.0·Hailuo H3가 인물 사실감 상위(직접 비교 시험 전).
 
 > **📮 영상 담당께 — 다른 프로그램이 만든 영상 받기 입구 (2026-11-23, SNS 담당 `CC-SNS-01`, 요청만·코드 변경 없음)**: 주인님 승인 개선 「AI 인플루언서 영상을 영상 스튜디오 『영상 합치기』로 보내 배경음악·내레이션을 붙인다」. 지금은 AI 인플루언서 v1.28이 MP4를 내려받게 하고 https://ai-video-studio.buylife.xyz/edit 를 새 탭으로 여는 데까지만 합니다(`ai-influencer-studio/src/lib/platformPosts.ts` `VIDEO_MERGE_URL`). 회원이 파일을 다시 고르지 않도록, 로그인 회원 본인 저장소의 영상을 받아 합치기 목록에 넣는 입구(예: `/edit?from=` 같은 본인 소유 확인 주소)를 검토해 주세요. 생기면 SNS 담당이 버튼을 바꿉니다.

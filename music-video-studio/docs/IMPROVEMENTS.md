@@ -1,5 +1,7 @@
 # 뮤직비디오 자동화 (music-video-studio) — 개선사항 및 고도화 제안 (IMPROVEMENTS)
 
+> **⏳ 미배포 대기 — Seedance 1.5 Pro 목록 제거 (2026-11-24, 영상 담당 `CC-MOVIE-01`)**: 공용 기준 `ai-video-studio/lib/video/videoModels.ts`(`video-models`)에서 fal **Seedance 1.5 Pro** 줄을 뺐습니다 — fal 모델 페이지에 「2026-11-11 제거·API 요청 불가」 공지(영상 담당 확인). 그 자리에 주석만 남김(이전 Kling v2.1 제거와 같은 방식). 이 프로그램 사본도 기준과 같게 맞췄습니다. 시험·tsc 통과. 화면에서 이 모델이 사라지는 것 말고는 바뀌는 점 없음. 다음 배포 때 함께.
+
 > **✅ 배포됨 v1.31 (2026-11-15 `music-video-studio-orc0gu481`, 주인님 채팅 승인) — 버그 (영상 담당 `claude-win-video`)** · 운영 확인: 시험 계정 자료함 음악 8곡(Suno·AI 음악 스튜디오) 목록·미리 듣기 주소 표시: 「🗂️ 내 자료함 음악에서 고르기」 자료함 번호 검사식에 역슬래시가 빠져(`:d{1,4}$` → 끝 순번이 숫자가 아니라 글자 d여야 통과) **자료함 곡이 목록에 하나도 안 나오고 고를 수도 없던 문제** — `src/lib/music/amsSongs.ts` `LIBRARY_REF`를 `:\d{1,4}$`로 `70528df0f`. 11-12 `626c01d61`(자료함 음악 넓히기) 때 생긴 것으로 보임, 원스톱·뮤직비디오 두 곳 같음(저장소의 다른 곳에는 없음). 회원 기능이 안 되는 버그라 따로 배포를 주인님께 여쭘.
 
 > **✅ 배포됨 v1.31(2026-11-15 영상 담당 `dfe032124` 「storage widget + login policy」, 2026-11-16 음악 담당 확인)** — 원래 표시: **⏳ 미배포 대기 — 영상 담당께 (2026-11-13, [역할: music] `claude-win-20261024-music`, 커밋 `b4403e8bd`)**: 공통 보완 — 로그아웃 `signOut({ scope: "local" })` 2곳 · 서버 클라이언트 `User-Agent` 전달. tsc·기존 시험 통과, 버전은 올리지 않음. 다음에 이 프로그램을 배포할 때 함께 나가며 그때 버전 +0.01. 근거 `docs/HANDOFF_20261113_LOGIN_POLICY_ROLLOUT.md` · `docs/HANDOFF_20261111_STORAGE_WIDGET_ROLLOUT.md`.

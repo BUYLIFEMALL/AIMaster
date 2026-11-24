@@ -18,7 +18,7 @@ test("Gemini와 글→영상 주소가 있는 fal 모델만 글만으로 생성,
 });
 
 test("비율 선택: Gemini·Seedance만, Kling은 사진 비율을 따름", () => {
-  assert.deepEqual(findModel("fal-ai/bytedance/seedance/v1.5/pro/image-to-video").aspects, ["16:9", "9:16"]);
+  assert.deepEqual(findModel("bytedance/seedance-2.0/image-to-video").aspects, ["16:9", "9:16"]);
   assert.deepEqual(findModel("fal-ai/kling-video/o3/standard/image-to-video").aspects, []);
 });
 

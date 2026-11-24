@@ -100,7 +100,6 @@ export const MODEL_EXAMPLES = new Set<string>([
   "alibaba-wan-3-0-image-to-video",
   "bytedance-seedance-1-lite",
   "bytedance-seedance-2-0-image-to-video",
-  "fal-ai-bytedance-seedance-v1-5-pro-image-to-video",
   "fal-ai-kling-video-o3-standard-image-to-video",
   "fal-ai-kling-video-v3-standard-image-to-video",
   "fal-ai-veo3-1-image-to-video",

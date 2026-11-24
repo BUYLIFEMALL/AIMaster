@@ -55,7 +55,7 @@ export const VIDEO_MODELS: readonly VideoModel[] = [
   // 2026-10-22 Shots v1.33: 끝 화면(last_frame_image)을 넣으면 E006으로 2회 거절(같은 사진 끝 화면 없이 성공) — 이어 붙이기 끔
   { id: "bytedance/seedance-1-lite", provider: "replicate", name: "Seedance 1 Lite (Replicate)", perSec: 0.036, endFrame: false, durations: [5, 8, 10], note: "가장 저렴 · 720p · 이어 붙이기 없음" },
   // 2026-10-24 Replicate `kwaivgi/kling-v2.1` 제거 — 업체 서비스 종료(오류 1203 discontinued, AI 영상 스튜디오 v1.13 실생성으로 확인). 같은 계열은 fal Kling O3·Kling 3.0
-  { id: "fal-ai/bytedance/seedance/v1.5/pro/image-to-video", provider: "fal", name: "Seedance 1.5 Pro (fal)", perSec: 0.05, endFrame: true, durations: [5, 8, 10], note: "가성비 · 720p" },
+  // 2026-11-24 fal `seedance/v1.5/pro` 제거 — 업체가 2026-11-11 삭제·API 요청 불가(fal 모델 페이지 공지, SNS 담당 보고 후 영상 담당 확인)
   { id: "fal-ai/kling-video/o3/standard/image-to-video", provider: "fal", name: "Kling O3 Standard (fal)", perSec: 0.14, endFrame: true, durations: [5, 8, 10], note: "고품질" },
 ];
 

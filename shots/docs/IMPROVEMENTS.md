@@ -1,5 +1,7 @@
 # `shots` (YOUTUBE Shots 자동화) 개선 제안서 (v1.44)
 
+> **⏳ 미배포 대기 — Seedance 1.5 Pro 목록 제거 (2026-11-24, 영상 담당 `CC-MOVIE-01`)**: 공용 기준 `ai-video-studio/lib/video/videoModels.ts`(`video-models`)에서 fal **Seedance 1.5 Pro** 줄을 뺐습니다 — fal 모델 페이지에 「2026-11-11 제거·API 요청 불가」 공지(영상 담당 확인). 그 자리에 주석만 남김(이전 Kling v2.1 제거와 같은 방식). 이 프로그램 사본도 기준과 같게 맞췄습니다. 시험·tsc 통과. 화면에서 이 모델이 사라지는 것 말고는 바뀌는 점 없음. 다음 배포 때 함께.
+
 > **⏳ 미배포 대기 공용 사본 (2026-11-16, 영상 담당 `claude-win-video` MOV-20261116-05, `4936c5e72`)**: 공용 `browser-mp4-encoder`의 「파일로 바로 저장」(`encodeMp4ToFile`)에 그래픽 가속 멈춤 시 같은 파일로 기본 방식 1회 다시 쓰기(선택 `reopenStream`) 추가. 이 프로그램은 `encodeMp4ToFile`을 부르지 않아 **동작 변화 없음**(사본 동기화만). 시험 `shorts-onestop-studio/tests/mp4FileFallback.test.ts` 7/7·tsc 통과, 실제 브라우저 미검수(음악 담당 독립 검증 예정). 다음 배포 때 함께(이것만으로 배포·버전 올리지 않음).
 
 > **✅ 배포됨 v1.51 (2026-11-14 `shots-3w5bgz2bb`) — 백로그 6 「모든 장면 영상으로」 (영상 담당 `claude-win-video`)** · 운영 확인: 상자·5개 약 $2.50·확인 창·취소(유료 실행 안 함), 공용 인코더 안정화도 함께: 스크립트 화면 장면 목록 위 상자(`src/components/candidates/SceneVideoBatch.tsx`). 이미지가 있고 영상이 없는 장면을 모델·길이·이어지게를 골라 **합계 금액을 먼저 보여 주고 「확인하고 시작」을 눌러야** 시작 → 한 장면씩 차례로 기존 `/api/video/scene` submit → 15초마다 check(최대 10분) → 다음 장면. 동시 실행 없음 · 자동 다시 보내기 없음 · 멈추기(지금 장면 끝난 뒤) · 실패 목록 + 「실패한 장면만 다시」(다시 확인 거침) · 작업 번호는 장면 카드와 같은 `localStorage` 칸이라 창을 닫아도 카드가 이어서 확인. 끝나면 화면을 새로 읽고 영상이 생긴 장면 카드는 다시 그림(`ScriptEditor` key). 순서 로직 `src/lib/sceneBatch.ts`, **가짜 응답 시험** `tests/sceneBatch.test.mjs` 5개(주인님 11-12 결정: 유료 실제 시험 안 함 — 회원이 처음 쓸 때 오류가 나면 그때 시험). 전체 시험 34·tsc·build 통과. 린트 경고 1건(`SceneVideoBox` 36번째 줄 효과 안 setState)은 원래 있던 것.
