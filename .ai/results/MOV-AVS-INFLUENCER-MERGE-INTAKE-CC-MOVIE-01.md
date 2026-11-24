@@ -33,4 +33,4 @@
 
 - 영상 담당 몫 완료(미배포 대기): `ai-video-studio/app/api/library/asset/route.ts`(새) + `components/edit/EditStudio.tsx` `?asset=` 처리. 커밋 `76082cf10`. 시험 113·tsc 통과. 빌드·배포·DB·비용 0.
 - SNS 담당께 트리거(`aif_assets`→`member_assets`, DB 승인 필요)와 버튼 교체 요청: `ai-influencer-studio/docs/IMPROVEMENTS.md` 맨 위.
-- 남은 확인: 트리거 적용 뒤 영상 스튜디오 배포(v1.36 묶음) → 시험 계정 실화면, `aif-assets` 교차 출처.
+- 남은 확인: 트리거 적용 뒤 영상 스튜디오 배포(v1.37 묶음 — v1.36은 11-12 이미 배포) → 시험 계정 실화면, `aif-assets` 교차 출처.
