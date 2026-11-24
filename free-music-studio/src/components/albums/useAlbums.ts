@@ -42,6 +42,29 @@ export function albumCardMessage(state: AlbumPcState, onPc: boolean | null, thum
   }
 }
 
+/**
+ * 아직 캐시에 없는 앨범 그림만 받는다. 응답이 온 뒤 isCurrent()가 거짓이면(연결 변경·새 읽기·화면 떠남) URL을 만들지 않고
+ * 그대로 멈춘다(stale: true) — 늦은 옛 응답이 캐시에 남아 다음 읽기에 재사용되지 않게. 그 사이 같은 키가 캐시에 생겼으면 기존 URL을 보존한다.
+ */
+export async function loadAlbumThumbs(
+  ids: string[],
+  cache: Record<string, string>,
+  fetchImage: (id: string) => Promise<Blob>,
+  isCurrent: () => boolean,
+  makeUrl: (blob: Blob) => string,
+): Promise<{ failed: string[]; stale: boolean }> {
+  const failed: string[] = [];
+  for (const id of ids) {
+    if (cache[id]) continue;
+    const blob = await fetchImage(id).catch(() => null);
+    if (!isCurrent()) return { failed, stale: true };
+    if (cache[id]) continue;
+    if (blob) cache[id] = makeUrl(blob);
+    else failed.push(id);
+  }
+  return { failed, stale: false };
+}
+
 export function useAlbums() {
   const engine = useEngine(10000);
   const albumsFeature = hasAlbums(engine.status);
@@ -71,14 +94,8 @@ export function useAlbums() {
       setListFailed(ids === null);
       setPcIds(ids);
       // 새로 생긴(또는 바뀐) 그림만 다시 받는다 — 바뀐 그림은 forget()으로 먼저 지운다
-      const failed: string[] = [];
-      for (const id of ids ?? []) {
-        if (urls.current[id]) continue;
-        const blob = await fetchAlbumImage(id).catch(() => null);
-        if (blob) urls.current[id] = URL.createObjectURL(blob);
-        else failed.push(id);
-      }
-      if (my !== seq.current) return;
+      const { failed, stale } = await loadAlbumThumbs(ids ?? [], urls.current, fetchAlbumImage, () => my === seq.current, (b) => URL.createObjectURL(b));
+      if (stale) return;
       setThumbFailed(failed);
       setThumbs({ ...urls.current });
     } else {
@@ -101,7 +118,14 @@ export function useAlbums() {
   useEffect(() => {
     void reload();
   }, [reload]);
-  useEffect(() => () => Object.values(urls.current).forEach((u) => URL.revokeObjectURL(u)), []);
+  // 화면을 떠나면 진행 중인 읽기를 무효화하고(seq 증가 — 늦은 응답은 URL을 만들지 않음) 만든 URL을 놓아 준다
+  useEffect(
+    () => () => {
+      seq.current++;
+      Object.values(urls.current).forEach((u) => URL.revokeObjectURL(u));
+    },
+    [],
+  );
 
   /** 그림을 바꾸거나 지운 앨범의 작은 그림을 버린다(다음 reload에서 다시 받음) */
   const forget = (id: string) => {
