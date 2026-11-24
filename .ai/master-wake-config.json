@@ -3,7 +3,7 @@
   "taskName": "AIMaster-Master-30Min-Wake",
   "orcaExe": "C:/Users/Administrator/AppData/Local/Programs/orca/resources/bin/orca.exe",
   "targetRunId": "run_6e348395e1fe",
-  "targetTerminal": "term_d8c5d7ed-7c8e-4a20-a22f-8f3919ad3a5a",
+  "targetTerminal": "term_c428b903-df6c-401a-9d87-35adac063e9a",
   "subject": "기존 Master 터미널 30분 점검",
   "body": "주인님이 승인한 30분 정기 점검 시각입니다. 현재 Master 터미널·기존 대화에서 AI_TEAM_RULES.md의 Codex Master 정기 점검 및 작업 지휘 지침 1~5절과 점검 완료 조건을 적용하세요. 각 담당 보고/요청, 전체·카테고리 남은 작업/우선순위/선행조건/미배포, 담당별 상태/점유/검수/사람단계, 미등록 신규·수정 인수인계, 주인님 직접지시와 충돌·중복을 마지막 실제 점검 이후 변경부터 확인하세요. SHA·변경·시험·배포 근거를 대조해 판정하고, 승인된 실행 가능 후속 작업은 한 책임자에게 범위·완료조건·검증담당과 함께 실제 전달하세요. 불가능하면 이유·해소담당·재개조건을 기록하세요. 실제 완료시각·확인범위·근거·판정·후속배정·미확인은 monitoring.lastInspection과 총괄표에 남기세요. 설정/전송/수신/실제점검을 구분하세요. 새 Codex 창·에이전트·worktree 생성0, 중복시험/배정0, 추가 배포·운영DB·유료호출 승인0."
 }
