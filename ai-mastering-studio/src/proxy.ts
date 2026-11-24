@@ -59,6 +59,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|api/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    // robots.txt·ai.txt: 0번 규칙 고지·검색엔진 허용 — 로그인 없이 열려야 한다(2026-11-24)
+    "/((?!_next/static|_next/image|favicon.ico|robots\\.txt$|ai\\.txt$|api/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

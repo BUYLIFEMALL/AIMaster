@@ -59,7 +59,8 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    // robots.txt·ai.txt: 0번 규칙 고지·검색엔진 허용 — 로그인 없이 열려야 한다(2026-11-24)
     // downloads/: 엔진 설치 파일·engine-latest.json — 엔진 실행 프로그램이 로그인 없이 새 버전을 확인한다(2026-11-04)
-    "/((?!_next/static|_next/image|favicon.ico|api/|downloads/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|robots\\.txt$|ai\\.txt$|api/|downloads/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

@@ -129,3 +129,7 @@
 ## 2026-11-10 ⚠ 엔진 0.8.3 — 끝 이어 만들기·끝 자동 줄이기가 ffmpeg 값을 참·거짓으로 넘겨 동작하지 않음 ([역할: workspace] Admin PC 실물 시험)
 - `engine/src/gateway.mjs` 621줄·`engine/src/main.mjs` 140줄이 `hasFfmpeg()` 결과(true)를 ffmpeg 실행 파일로 넘김 → 이어 만들기는 「The "file" argument must be of type string. Received type boolean (true)」, 끝 줄이기는 조용히 건너뜀. 276줄처럼 `"ffmpeg"`로 넘기는 수정 제안. 상세: [`docs/HANDOFF_20261109_SHORTS_BGM_FROM_FMS.md`](HANDOFF_20261109_SHORTS_BGM_FROM_FMS.md) 20절. 상태: **고침·실물 확인**(엔진 0.8.4, 커밋 `fad5caf4e`, v1.64 배포 2026-11-10 — Admin PC 재시험 두 기능 모두 통과, 인수인계서 23절). 주인님 이음새 듣기 「자연스럽게 넘어가」(2026-11-10) — 음량 보정 안 함. 다음 엔진 묶음 후보: 끝 줄이기 곡선 0까지 보강·가사 칸 `[Outro]` 한 줄.
 - 끝 이어 만들기 가사 미리 채우기가 빈 `[Outro]` 태그만 가져옴 — 같은 20절. 상태: 제안.
+
+## 2026-11-24 ⏳ 미배포 대기 — 0번 규칙 고지 파일 로그인 예외 ([역할: music] `claude-win-20261024-music`)
+- 운영에서 `/robots.txt`·`/ai.txt`가 로그인 화면으로 넘어감(307) 확인 → `src/proxy.ts` matcher 제외 목록에 `robots\.txt$|ai\.txt$` 추가(playlist·music-video `34b3994ec`와 같은 방식).
+- 검수: `apply-source-notice --check` 0건, `tsc` 0. 배포 뒤 `curl -sI <주소>/robots.txt`·`/ai.txt` 200 확인. 다음 배포 때 함께, 버전 +0.01.
