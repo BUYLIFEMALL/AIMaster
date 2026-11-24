@@ -13,6 +13,7 @@
 | R1 | `aif_r1_scheduler_postcheck.sql` | 적용 전·후 읽기 전용 확인 | — | `fa4da3530917086b26db4ae69e2820c04d5218ea9e130fceb09efa6b60e3e897` | `d8ed5823793dc7d1070baa1af5108f83004c4a54` |
 | R1 | `aif_r1_scheduler_rollback.sql` | 원복(자료가 남아 있으면 멈춤) | — | `05160971aa22bb87534f3aeba2f1b979da2714bd7b5f50e05defff90ef861dac` | `fddfb0704bfd9de7ba86563fa636ff2508ea1558` |
 | D2 | `aif_quota_state_candidate.sql` | 후보(최상위 begin/commit **있음** → D2 차례 전에 R1과 같은 방식의 적용판을 따로 만들고 격리 시험) | c1c5c92e5 | `005afeaf550ed5e5f47683effada8f1a64e68d4093a90403423bf668dd2ec060` | `907e2d0e0d2c6969793d943d61eca3549d40af95` |
+| D2 | `aif_quota_state_apply.sql` | **적용판(2026-11-24 추가)** — 후보에서 최상위 begin/commit을 빼고 그 자리에 안전 장치 2줄(`set local lock_timeout`·`lock table public.aif_assets in share row exclusive mode`)을 넣음. 원본엔 「감싸기 없으면 멈추는」 문장이 없어 문장마다 확정·반쯤 적용될 수 있었음(판별력 시험으로 실측). 격리 `d2_apply_txn.test.mjs` 6/6 두 번 | 이 커밋 | `0635f8ffb5f4f50de6b6289e7d7bed69cbbf776f3cb4492d18abbc2a828b4d60` | `82fafbfcc7782ba1b895a84bbb83e03bbe48829a` |
 | D2 | `aif_quota_state_postcheck.sql` | 읽기 전용 확인 | — | `d8954ac66a072283d888e4836e991736895c30af0798051f19f28a3ed137fcb7` | `40e4076f385cf015aeed88243f28966191eebb80` |
 | D2 | `aif_quota_state_rollback.sql` | 원복 | — | `31edfc9530aa1e56a76ecbd3ace3d5d7bae07dd46451192e1584bc1e88785b08` | `f8f12ab3b13d79852fea148070cf8f641b3dd043` |
 
@@ -39,9 +40,9 @@
 6. 기록: `ai-influencer-studio/supabase/migrations/`에 적용본 저장·커밋(push는 Master 순번).
 
 ### D2
-0. 차례 전(무비용): 후보에서 최상위 begin/commit 두 줄만 뺀 `aif_quota_state_apply.sql` 작성 + 격리 트랜잭션 시험(R1 `r1_apply_txn.test.mjs` 방식) → 파일·SHA를 이 표에 추가해 Master 확인.
+0. ✅ 2026-11-24 적용판 `aif_quota_state_apply.sql` 작성·격리 시험 6/6 두 번(감싸기 안 정상=원본 지문, 끝 실패 전체 취소, 감싸기 없으면 lock table에서 멈춤·0변경, 장치 없으면 반쯤 확정됨을 판별). 적용 때는 이 적용판을 쓴다.
 1. 직전 확인: postcheck `state = original`, `original_ok = true`.
-2. 적용: `apply_migration` 1회, 확인 창 10분 안.
+2. 적용: `apply_migration` 1회(본문 = 적용판 파일 그대로), 확인 창 10분 안. 잠금 대기 10초를 넘기면 0변경으로 멈춤 → 다시 시도는 다음 창.
 3. 성공 기준: postcheck `state = candidate`, `candidate_ok = true`(본문 지문 4개·표식·권한·소유자 실행 권한).
 4. 중단: 실패면 0변경, `original` 재확인.
 5. 복구: `candidate_ok = false` → 원복 파일 → `original_ok = true` 확인.
