@@ -940,3 +940,4 @@ MOV-AVS-ASSET-500-FALLBACK / CC-MOVIE-01: Master msg_dbcec916692f. ai-video-stud
 MOV-AVS-ASSET-500-FALLBACK 해제 / CC-MOVIE-01: 5bd73aec2 커밋 완료.
 THREADS-V136-DEPLOY-NOTE / CC-SNS-01: threads/docs/IMPROVEMENTS.md 설정 통합 절의 미배포 표시를 v1.36 배포됨으로 한 곳만.
 THREADS-V136-DEPLOY-NOTE 해제 / CC-SNS-01: 4a10b16e0 기록 완료.
+FMS-ENGINE-088-ADMIN-REQ / CC-MUSIC-01: 주인님 채팅 승인(2026-11-25 「Admin 검수 통과하면 배포까지 진행해」). free-music-studio/docs/REQUEST_20261125_ADMIN_ENGINE_088.md 새 요청서만. 설치 파일·웹·배포 0(검수 통과 뒤 별도 줄로 등록).
