@@ -1,6 +1,12 @@
 # 작업 중요 지침 — 에러 해결 기록 · 점검 체크리스트
 
 
+## 2026-11-24 [역할: ecommerce-image] 새 Vercel 프로젝트에 환경변수를 `vercel env pull`로 옮기면 민감 값은 자리표시만 들어간다 (free-image-studio v1.01)
+- 증상: 첫 배포 Ready인데 `robots.txt`만 200, 모든 화면 500 — 로그 `Invalid supabaseUrl: Must be a valid HTTP or HTTPS URL`.
+- 원인: 다른 프로젝트(`free-music-studio`)에서 `vercel env pull`로 받은 값이 「민감(Sensitive)」 변수라 실제 값이 아닌 11자 자리표시였고, 그대로 `vercel env add`로 넣음. 값을 출력하지 않아 넣을 때 알아채지 못함.
+- 해결: 공개 값(Supabase URL·publishable 키·메인 주소)은 MCP `get_publishable_keys`·알려진 주소로 다시 넣고, 서버 비밀 키는 주인님이 대시보드에서 직접 입력. 그 뒤 재빌드.
+- 다음부터: 새 프로젝트 환경변수는 `vercel env pull`로 복사하지 않는다. 공개 값은 직접 넣고 비밀 값은 주인님 입력으로 받는다. 넣은 뒤 값 대신 **길이**만이라도 확인한다(자리표시는 모두 같은 길이).
+
 ## 2026-11-24 「커밋본만 배포」(`deploy.mjs --from-head`)가 git 제외 설치 파일을 빠뜨려 운영 다운로드 404 (`free-music-studio` v1.68, [역할: music])
 - **증상**: v1.68(고지 수정) 배포 뒤 `/downloads/AI-Free-Music-Engine-Setup-0.8.5.exe` 404. `engine-latest.json`은 200이라 회원 다운로드·설치된 엔진 업데이트 확인이 그 파일을 가리켜 실패. 약 3시간 뒤 Master 배정(0.8.6 준비 조사) 중 발견.
 - **원인**: 설치 파일은 `.gitignore`(`public/downloads/*.exe`)로 git 밖이고, 예전 릴리스는 작업 폴더에서 배포해 함께 올라갔다. `--from-head`는 `git archive HEAD`라 git 밖 파일을 경고 없이 뺀다. 배포 뒤 `engine-latest.json`만 200을 보고 exe는 확인하지 않았다.
