@@ -53,8 +53,8 @@ export default async function SettingsPage({
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="mb-2 text-2xl font-bold text-white tracking-tight">API키등록·플랫폼연동</h1>
-        <p className="text-sm text-neutral-400">
+        <h1 className="mb-2 text-2xl font-bold text-slate-900 tracking-tight">API키등록·플랫폼연동</h1>
+        <p className="text-sm text-slate-600">
           게시글/이미지 생성요청 전 본인의 API키를 등록하고, 게시글을 올릴 Threads 계정을
           연결해주세요.
         </p>
@@ -156,10 +156,10 @@ export default async function SettingsPage({
         </div>
       </ThreadsMetaAddressSummary>
 
-      <section className="rounded-2xl border-2 border-neutral-300 bg-neutral-100 p-5 shadow-sm">
+      <section className="rounded-2xl border-2 border-indigo-200 bg-indigo-50/70 p-5 shadow-sm">
         <div className="mb-3">
-          <h2 className="text-sm font-bold text-neutral-900">🤖 콘텐츠 생성 AI 키</h2>
-          <p className="text-xs text-neutral-500">게시글 작성, 카드뉴스 이미지 생성, 실시간 주제 수집에 쓰이는 AI 키입니다</p>
+          <h2 className="text-sm font-bold text-indigo-950">🤖 콘텐츠 생성 AI 키</h2>
+          <p className="text-xs text-indigo-900/75">게시글 작성, 카드뉴스 이미지 생성, 실시간 주제 수집에 쓰이는 AI 키입니다</p>
         </div>
         <div className="space-y-3">
           {PROVIDERS.map((provider) => (
@@ -174,10 +174,10 @@ export default async function SettingsPage({
       </section>
 
       {/* v1.29: 글 첨부 이미지 무료 사진 키(공용 user_api_keys — 감성 글귀·INSTA에서 넣은 키 그대로 재사용) */}
-      <section className="rounded-2xl border-2 border-neutral-300 bg-neutral-100 p-5 shadow-sm" data-photo-keys>
+      <section className="rounded-2xl border-2 border-emerald-200 bg-emerald-50/70 p-5 shadow-sm" data-photo-keys>
         <div className="mb-3">
-          <h2 className="text-sm font-bold text-neutral-900">📷 글 첨부 무료 사진 (선택)</h2>
-          <p className="text-xs text-neutral-500">
+          <h2 className="text-sm font-bold text-emerald-950">📷 글 첨부 무료 사진 (선택)</h2>
+          <p className="text-xs text-emerald-900/75">
             새 글의 「무료 사진으로 추가」에서 씁니다. 둘 중 하나만 있어도 됩니다 — 둘 다 무료 발급:{" "}
             <a href="https://pixabay.com/api/docs/" target="_blank" rel="noopener noreferrer" className="underline">Pixabay 키 받기</a>
             {" · "}
@@ -201,18 +201,18 @@ export default async function SettingsPage({
         </div>
       </section>
 
-      <section className="rounded-2xl border-2 border-neutral-300 bg-neutral-100 p-5 shadow-sm">
+      <section className="rounded-2xl border-2 border-amber-200 bg-amber-50/70 p-5 shadow-sm">
         <div className="mb-3">
-          <h2 className="text-sm font-bold text-neutral-900">⏰ 예약 발행</h2>
-          <p className="text-xs text-neutral-500">
+          <h2 className="text-sm font-bold text-amber-950">⏰ 예약 발행</h2>
+          <p className="text-xs text-amber-900/80">
             {IS_STANDALONE
               ? "예약한 글을 정한 시각에 자동으로 올리는 방식을 고릅니다. 기본은 「내 cron-job.org」입니다(Vercel 무료 요금제는 하루 1번만 실행돼 예약에 쓸 수 없음). 아래에 cron-job.org 키를 넣고 고르세요."
               : "예약한 글을 정한 시각에 자동으로 올리는 방식을 고릅니다. 기본은 「AIMaster 기본(Vercel)」이라 따로 할 일이 없고, 본인 계정으로 돌리고 싶으면 「내 cron-job.org」를 고르세요."} 예약은 새 게시글 작성·수정 화면에서 하고, 즉시 게시는 방식과 상관없이 됩니다.
           </p>
         </div>
         <SchedulerModePicker initialMode={scheduler.mode} platformAvailable={scheduler.platformAvailable} hasKey={scheduler.hasKey} />
-        <p className="mb-2 text-xs font-semibold text-neutral-800">cron-job.org API 키 (「내 cron-job.org」를 쓸 때만)</p>
-        <ol className="mb-3 list-decimal space-y-1 pl-4 text-xs text-neutral-600">
+        <p className="mb-2 text-xs font-semibold text-amber-950">cron-job.org API 키 (「내 cron-job.org」를 쓸 때만)</p>
+        <ol className="mb-3 list-decimal space-y-1 pl-4 text-xs text-amber-900/80">
           <li><a className="font-semibold underline" href="https://console.cron-job.org/signup" target="_blank" rel="noopener noreferrer">cron-job.org</a> 무료 가입 → 이메일 인증 → 로그인</li>
           <li>콘솔 <strong>Settings → API</strong> → <strong>Create API key</strong> → 키 복사 (<strong>IP 제한은 켜지 마세요</strong>)</li>
           <li>아래에 붙여 넣고 저장 → 위에서 「내 cron-job.org」 선택. 이 키는 예약 기능이 있는 다른 프로그램에서도 그대로 씁니다.</li>
@@ -226,10 +226,10 @@ export default async function SettingsPage({
 
       {/* 매뉴얼은 AIMaster 메인 사이트 글이라 독립 운영(배포 키트)에서는 숨긴다 — 배포판 안내는 KIT/README.md */}
       {!IS_STANDALONE && (
-      <section className="rounded-2xl border-2 border-neutral-300 bg-neutral-100 p-5 shadow-sm">
+      <section className="rounded-2xl border-2 border-violet-200 bg-violet-50/70 p-5 shadow-sm">
         <div className="mb-4">
-          <h2 className="text-sm font-bold text-neutral-900">📖 연동 매뉴얼</h2>
-          <p className="text-xs text-neutral-500">
+          <h2 className="text-sm font-bold text-violet-950">📖 연동 매뉴얼</h2>
+          <p className="text-xs text-violet-900/75">
             이 프로그램에서 사용하는 API 키·플랫폼 연동 방법을 팝업창으로 열어 옆에 두고 그대로
             따라 할 수 있습니다.
           </p>
