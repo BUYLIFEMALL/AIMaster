@@ -45,7 +45,8 @@
     "test:memo-source": "node --test scripts/test-memo-source.cjs",
     "test:quick-mode": "node --test scripts/test-quick-mode.cjs",
     "test:publish-choice": "node --test scripts/test-publish-choice.cjs",
-    "test:read-fail-copy": "node --test scripts/test-read-fail-copy.cjs"
+    "test:read-fail-copy": "node --test scripts/test-read-fail-copy.cjs",
+    "test:login-policy": "node --test scripts/test-login-policy.cjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.128.0",

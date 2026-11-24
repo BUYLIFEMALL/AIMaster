@@ -1,3 +1,5 @@
+> **⏳ 미배포 대기(2026-11-24, CC-BLOG-01, 무비용 자율 · LOGIN-POLICY) — 공통 로그인 정책 2가지**: `src/lib/actions/auth.ts` 로그아웃을 `signOut({ scope: "local" })`(이 기기만, 다른 기기 세션 유지)로, `src/lib/supabase/server.ts` 서버 클라이언트에 브라우저 `User-Agent` 전달(서버가 대신 로그인할 때 기기 정보 남김) — 루트 `docs/HANDOFF_20261113_LOGIN_POLICY_ROLLOUT.md` 2-1·2-2, ai-auto-blog v1.91과 같은 방식. `pending-check` 공통 목록에서 빠짐 확인. 시험 `scripts/test-login-policy.cjs` 2개(옛 코드 실패 확인), 전체 313 통과·tsc 0·ESLint 0. 비밀번호 재설정 흐름은 해당 없음(이 프로그램엔 없음). 다음 배포(v2.31 묶음) 때 함께.
+
 > **⏳ 미배포 대기(2026-11-24, CC-BLOG-01, 주인님 채팅 「진행해」 · READ-FAIL-COPY) — 참고 URL 읽기 실패 알림 문구 통일**: 공용 기준 `read-fail-copy`(기준 `tistory-auto-blog/utils/news/readFailCopy.ts`, 사본 에이전트 `src/lib/`·SEO `lib/`·워드프레스 `src/lib/` — 문장 상수 5개+`readFailList`, 화면 모양은 각자·문장만 공용, 사본 직접 수정 금지·`--sync --module read-fail-copy`). 글 생성 화면 알림이 「일부 참고 자료를 읽지 못했습니다. (참고 URL N개: …) 읽지 못한 자료는 빼고, 읽은 자료만으로 썼습니다.」+(붙여 넣지 않았으면) 붙여넣기 안내·다시 만들 때 새 글·AI 요금 안내로 바뀜. 시험 `scripts/test-read-fail-copy.cjs` 2개(옛 코드 실패 확인), 전체 311 통과·tsc 0·ESLint 0. 확장 변경 없음. 다음 배포 때 버전 +0.01과 함께.
 
 # 네이버 블로그 에이전트(naver-blog-agent) 개선사항 및 추가 고도화 제안
