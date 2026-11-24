@@ -4,7 +4,7 @@
 // 그림 사이트가 쓸 수 있는 부분만 옮겼다(2026-11-24 주인님 「무료음악 자동화 어떻게 구현했나 참고해」).
 // PC 사양 검사·그림 모델 지우기·모델 폴더 옮기기는 엔진이 그림 사이트에 아직 열지 않았다(엔진 PR-C 대기).
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { ModelState, ModelVariant } from "@/lib/studio/presets";
 import { SPEC_NOTICE_8GB } from "@/lib/studio/notices";
@@ -44,6 +44,12 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   const [moveMode, setMoveMode] = useState<"move" | "fresh">("move");
   // 폴더 옮기기는 엔진이 뒤에서 한다 — 접수 직후부터 끝·실패·연결 해제·화면 이탈까지 상태만 읽는다(GET만, 다시 보내지 않음)
   const [watchMove, setWatchMove] = useState(false);
+  // 진행 보기를 실패로 멈췄는가(엔진이 아직 「옮기는 중」이라고 남겨 둬도 다시 돌지 않게). 「다시 확인」·새 옮기기 때 푼다
+  const [pollOff, setPollOff] = useState(false);
+  // 그림 모델 상태 읽기 순번 — 늦게 온 예전 응답이 최신 상태를 덮지 않게 마지막으로 보낸 읽기의 응답만 쓴다
+  const modelSeq = useRef(0);
+  // 연결 코드(2026-11-24 주인님 「시작하기는 불필요한 메뉴」 → 무료음악 내 PC 엔진처럼 연결을 이 화면에)
+  const [code, setCode] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -57,8 +63,10 @@ export function EngineScreen({ memberId }: { memberId: string }) {
 
   const refresh = useCallback(async () => {
     if (!engine) return;
+    const my = ++modelSeq.current;
     try {
       const s = await engine.getStatus();
+      if (my !== modelSeq.current) return; // 그사이 더 새 읽기가 나갔다
       setMine(s?.version ?? null);
       setFeatures(Array.isArray(s?.features) ? s.features.filter((f): f is string => typeof f === "string") : []);
       let isPaired = engine.isPaired();
@@ -74,12 +82,18 @@ export function EngineScreen({ memberId }: { memberId: string }) {
           }
         }
       }
+      if (my !== modelSeq.current) return;
       setPaired(isPaired);
       setModels(m);
     } catch {
       // 화면이 바뀐 뒤의 응답은 버린다
     }
   }, [engine]);
+  /** 「다시 확인」 — 실패로 멈춘 진행 보기도 다시 연다 */
+  const recheck = () => {
+    setPollOff(false);
+    void refresh();
+  };
 
   // 엔진 상태는 화면이 열릴 때 한 번 읽는다(그 뒤는 「다시 확인」). 떠난 화면의 확인은 시작하지 않는다(시작하기 화면과 같은 방식).
   useEffect(() => {
@@ -104,29 +118,66 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   };
 
   const outdated = !!(latest && mine && newerThan(latest.version, mine));
+  const online = !!mine;
+  const canDraw = online && features.includes("local-art");
+  const ready = online && paired && canDraw && !!models && !models.reason;
   const manage = paired && features.includes("image-manage");
+
+  const pair = async () => {
+    if (!engine || busy) return;
+    setBusy("pair");
+    setMsg(null);
+    try {
+      await engine.pair(code);
+      setCode("");
+      setMsg({ ok: true, text: "PC 연결을 마쳤습니다. 이제 만들기 화면에서 그림을 맡길 수 있습니다." });
+      await refresh();
+    } catch (e) {
+      const text = messageOf(e, "연결하지 못했습니다.");
+      if (text) setMsg({ ok: false, text });
+    } finally {
+      setBusy("");
+    }
+  };
+  const disconnect = () => {
+    if (!engine) return;
+    engine.disconnect();
+    setModels(null);
+    setPaired(false);
+    setPc(null);
+    setPicked(null);
+    setWatchMove(false);
+  };
   const moving = !!models?.moving;
 
   // 옮기는 중(또는 접수 직후 첫 확인 전)에만 2초마다 그림 모델 상태를 읽는다. 끝·실패·연결 해제·화면 이탈이면 멈춘다.
   useEffect(() => {
-    if (!engine || !manage || !(watchMove || moving)) return;
+    if (!engine || !manage || pollOff || !(watchMove || moving)) return;
     let stopped = false;
+    let inFlight = false; // 한 번에 읽기 하나만(느린 응답이 겹치지 않게)
     const t = window.setInterval(() => {
+      if (inFlight) return;
+      inFlight = true;
+      const my = ++modelSeq.current;
       void (async () => {
         try {
           const m = (await engine.getImageModels()) as EngineModels;
-          if (stopped) return;
+          if (stopped || my !== modelSeq.current) return; // 화면을 떠났거나 더 새 읽기가 있으면 버린다
           setModels(m);
           if (!m.moving) {
             setWatchMove(false);
             setMsg(m.moveFailed ? { ok: false, text: "그림 모델 폴더를 옮기지 못했습니다. 엔진 창을 확인한 뒤 다시 골라 주세요." } : { ok: true, text: "그림 모델 폴더를 바꿨습니다." });
           }
         } catch (e) {
-          if (stopped) return;
+          if (stopped || my !== modelSeq.current) return;
+          // 실패하면 진행 보기를 실제로 끝낸다(엔진이 「옮기는 중」을 남겨 둬도 다시 돌지 않음). 「다시 확인」으로 다시 연다
           setWatchMove(false);
+          setPollOff(true);
           if (isKind(e, "needPair")) setPaired(false);
           const text = messageOf(e, "엔진 상태를 읽지 못해 진행 확인을 멈췄습니다. 「다시 확인」을 눌러 주세요.");
           if (text) setMsg({ ok: false, text });
+        } finally {
+          inFlight = false;
         }
       })();
     }, 2000);
@@ -134,7 +185,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       stopped = true;
       window.clearInterval(t);
     };
-  }, [engine, manage, watchMove, moving]);
+  }, [engine, manage, pollOff, watchMove, moving]);
 
   /** 버튼 하나를 누르는 동안 다른 버튼을 막고, 결과·오류 한 줄을 보인다 */
   const act = async (key: string, fn: () => Promise<string | void>, fail: string) => {
@@ -170,6 +221,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       if (!picked) return;
       await engine!.moveModelFolder(picked.pickId, moveMode);
       setPicked(null);
+      setPollOff(false);
       setWatchMove(true);
       await refresh();
       return moveMode === "move" ? "그림 모델을 옮기기 시작했습니다. 끝날 때까지 그림 만들기는 잠시 쉬어 주세요." : "새 폴더로 바꿨습니다. 다음에 그릴 때 그 폴더로 모델을 다시 받습니다.";
@@ -177,48 +229,111 @@ export function EngineScreen({ memberId }: { memberId: string }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <header>
-        <h1 className="text-xl font-bold">💻 내 PC 엔진</h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">
-          그림은 회원님 PC의 엔진이 그래픽카드로 그립니다(서버·AI 이미지 비용이 들지 않습니다). 엔진은 「AI 무료음악·이미지 공용 엔진」(이전 이름: AI 무료음악 자동화 엔진)으로, AI 무료음악 자동화와 같은 프로그램이라 이미 설치했다면 다시 설치하지 않아도 됩니다. 작업 표시줄 🎵 아이콘이 이 엔진입니다.
-        </p>
+      <header className={`${card} flex flex-wrap items-center gap-3`}>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-xl font-bold">💻 내 PC 엔진</h1>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            그림은 회원님 PC의 엔진이 그래픽카드로 그리고, 그림 파일도 회원님 PC에만 저장됩니다(서버·AI 이미지 비용이 들지 않습니다). 엔진은 「AI 무료음악·이미지 공용 엔진」(이전 이름: AI 무료음악 자동화 엔진)으로, AI 무료음악 자동화와 같은 프로그램이라 이미 설치했다면 다시 설치하지 않아도 됩니다. 작업 표시줄 🎵 아이콘이 이 엔진입니다.
+          </p>
+        </div>
+        <span role="status" className="rounded-full border border-[var(--line)] px-3 py-1 text-xs font-bold">
+          {mine === undefined ? "확인 중…" : !online ? "엔진 꺼짐" : !paired ? "연결 코드 입력 필요" : !canDraw ? "그림 기능 없는 엔진" : "연결됨"}
+        </span>
       </header>
 
       <section className={card}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-bold">📥 엔진 설치 센터</h2>
-          <span className="rounded-full border border-[var(--line)] px-3 py-1 text-xs">
-            최신 {latest === undefined ? "확인 중…" : latest ? `v${latest.version}${latest.releasedAt ? ` · ${latest.releasedAt}` : ""}` : "확인 못 함"}
-          </span>
-        </div>
-        <p className="mt-3 text-sm">
-          내 PC 엔진:{" "}
-          <b>{mine === undefined ? "확인 중…" : mine ? `v${mine}` : "응답 없음(설치하지 않았거나 꺼져 있음)"}</b>
-          {outdated && <span className="ml-2 rounded-full bg-amber-500/20 px-2 py-0.5 text-xs text-amber-200">새 버전이 있습니다 — 아래에서 받아 설치하면 됩니다(설정·모델은 그대로)</span>}
-          {latest && mine && !outdated && <span className="ml-2 rounded-full bg-[var(--accent)]/15 px-2 py-0.5 text-xs">최신입니다</span>}
-        </p>
+        <h2 className="text-base font-bold">🔗 내 PC 엔진 연결</h2>
+        {!online ? (
+          <p className="mt-2 text-sm text-[var(--muted)]">
+            엔진이 꺼져 있거나 브라우저가 연결을 막고 있습니다. 엔진을 켠 뒤 「다시 확인」을 눌러 주세요. 브라우저가 「로컬 네트워크 접근」을 물으면 허용해 주세요(주소창 왼쪽 사이트 설정에서도 바꿀 수 있습니다).
+          </p>
+        ) : (
+          <p className="mt-2 text-sm text-[var(--muted)]">
+            엔진 버전 <b className="text-[var(--ink)]">v{mine}</b> · {canDraw ? "그림 기능 있음" : "이 엔진은 그림 기능이 없습니다. 아래에서 최신 엔진을 받아 설치해 주세요."}
+          </p>
+        )}
+        {online && !paired && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <input
+              id="pair-code"
+              aria-label="연결 코드 6자리"
+              inputMode="numeric"
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && code.length === 6) void pair();
+              }}
+              disabled={!!busy}
+              placeholder="연결 코드 6자리"
+              className="w-44 rounded-xl border border-[var(--line)] bg-transparent px-3 py-2.5 text-center text-lg tracking-widest"
+            />
+            <button type="button" onClick={() => void pair()} disabled={!!busy || code.length !== 6} className={button}>
+              {busy === "pair" ? "연결 중…" : "PC 연결"}
+            </button>
+            <p className="w-full text-xs text-[var(--muted)]">엔진 창에 보이는 숫자 6자리를 넣어 주세요. 브라우저마다 한 번만 하면 됩니다.</p>
+          </div>
+        )}
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <a href="/api/engine-download" target="_blank" rel="noreferrer" className={`${button} inline-block`}>
-            ⬇ 엔진 받기 (Windows){latest?.sizeMb ? ` · ${latest.sizeMb}MB` : ""}
-          </a>
-          <button type="button" onClick={() => void refresh()} className={ghost}>
+          {/* 준비가 안 됐을 때는 링크가 아니라 꺼진 버튼으로 둔다(키보드로도 넘어가지 못하게) */}
+          {ready ? (
+            <Link href="/create" className={`${button} inline-block`}>
+              🎨 만들기로 가기
+            </Link>
+          ) : (
+            <button type="button" disabled aria-describedby="not-ready" className={button}>
+              🎨 만들기로 가기
+            </button>
+          )}
+          {paired && (
+            <button type="button" onClick={disconnect} className={ghost}>
+              이 브라우저 연결 끊기
+            </button>
+          )}
+          <button type="button" onClick={recheck} className={ghost}>
             다시 확인
           </button>
         </div>
+        {!ready && (
+          <p id="not-ready" className="mt-2 text-xs text-[var(--muted)]">
+            엔진을 켜고 연결하면 만들기로 갈 수 있습니다.
+          </p>
+        )}
+        {paired && <p className="mt-2 text-xs text-[var(--muted)]">연결을 끊으면 이 브라우저의 연결 정보만 지워집니다. 엔진에 남은 작업은 엔진 창에서 볼 수 있고, 앞서 맡긴 작업은 이 화면에서 더 볼 수 없게 됩니다.</p>}
+      </section>
+
+      <section className={card}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-base font-bold">📥 원클릭 다운로드 센터</h2>
+          <span className="flex flex-wrap gap-1.5 text-xs">
+            {mine && <span className="rounded-lg border border-[var(--line)] px-2.5 py-1">설치된 엔진 v{mine}</span>}
+            {latest && mine && outdated && <span className="rounded-lg bg-amber-400 px-2.5 py-1 font-bold text-black">⬆ 새 버전 v{latest.version} 나옴</span>}
+            {latest && mine && !outdated && <span className="rounded-lg bg-[var(--accent)] px-2.5 py-1 font-bold text-black">✓ 최신</span>}
+            {latest && !mine && <span className="rounded-lg border border-[var(--line)] px-2.5 py-1">최신 v{latest.version}{latest.releasedAt ? ` · ${latest.releasedAt}` : ""}</span>}
+            {latest === undefined && <span>최신 버전 확인 중…</span>}
+          </span>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <a href="/api/engine-download" target="_blank" rel="noreferrer" className={`${button} inline-block`}>
+            ⬇ 설치 파일 받기 (Windows){latest ? ` · 엔진 ${latest.version}` : ""}{latest?.sizeMb ? ` (${latest.sizeMb}MB)` : ""}
+          </a>
+          {!online && (
+            <a href="freemusic-engine://start" className={`${ghost} inline-block`}>
+              ▶ 설치한 엔진 켜기
+            </a>
+          )}
+        </div>
+        {!online && <p className="mt-2 text-[11px] text-[var(--muted)]">「설치한 엔진 켜기」는 설치 파일로 설치한 뒤에 쓸 수 있습니다. 브라우저가 「열기」를 물으면 허용해 주세요.</p>}
         {latest?.sha256 && <p className="mt-2 break-all text-[11px] text-[var(--muted)]">파일 확인값(SHA-256): {latest.sha256}</p>}
         <ol className="mt-4 grid gap-3 sm:grid-cols-3">
           <li className="rounded-xl border border-[var(--line)] p-3 text-sm">
-            <b className="block text-xs text-[var(--accent)]">STEP 1</b>받은 설치 파일을 더블클릭해 설치합니다.
+            <b className="block text-xs text-[var(--accent)]">STEP 1</b>받은 설치 파일을 더블클릭해 설치합니다. 설치하면 엔진이 바로 켜집니다.
           </li>
           <li className="rounded-xl border border-[var(--line)] p-3 text-sm">
-            <b className="block text-xs text-[var(--accent)]">STEP 2</b>엔진을 켜면 창에 연결 코드 6자리가 보입니다.
+            <b className="block text-xs text-[var(--accent)]">STEP 2</b>엔진 창의 연결 코드 6자리를 위 「내 PC 엔진 연결」 칸에 넣습니다.
           </li>
           <li className="rounded-xl border border-[var(--line)] p-3 text-sm">
-            <b className="block text-xs text-[var(--accent)]">STEP 3</b>
-            <Link href="/start" className="underline">
-              시작하기
-            </Link>
-            에서 그 코드로 연결합니다. 브라우저가 「로컬 네트워크 접근」을 물으면 허용해 주세요.
+            <b className="block text-xs text-[var(--accent)]">STEP 3</b>「연결됨」이 되면 만들기에서 그림을 맡깁니다. 첫 그림은 모델을 받느라 오래 걸립니다(진행은 내 그림에 보임).
           </li>
         </ol>
         <p className="mt-3 rounded-xl border border-[var(--line)] p-3 text-xs">ℹ️ {SPEC_NOTICE_8GB}</p>
@@ -248,10 +363,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
           <p className="mt-3 text-sm text-[var(--muted)]">엔진을 켜면 이 PC에서 쓸 수 있는 그림 모델이 보입니다.</p>
         ) : !paired ? (
           <p className="mt-3 text-sm text-[var(--muted)]">
-            <Link href="/start" className="underline">
-              시작하기
-            </Link>
-            에서 엔진과 연결하면 그림 모델 목록이 보입니다.
+            위 「내 PC 엔진 연결」에서 엔진과 연결하면 그림 모델 목록이 보입니다.
           </p>
         ) : !models ? (
           <p className="mt-3 text-sm text-[var(--muted)]">그림 모델 목록을 읽는 중입니다…</p>

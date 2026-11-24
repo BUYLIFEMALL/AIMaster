@@ -1,8 +1,7 @@
-import { requireProgramAccess } from "@/lib/access";
-import { StartScreen } from "@/components/studio/StartScreen";
+import { redirect } from "next/navigation";
 
-export default async function Page() {
-  // 회원 번호를 화면에 넘겨 연결 정보·작업 기록·저장 기록을 회원별로 나눈다(레이아웃의 판정과 같은 요청에서 한 번만 읽는다).
-  const user = await requireProgramAccess();
-  return <StartScreen memberId={user.id} />;
+// 옛 「시작하기」 주소 — 엔진 데스크톱의 이미지 탭·북마크가 여는 주소라 지우지 않고 「내 PC 엔진」으로 보낸다(2026-11-24).
+// 로그인·사용 권한은 /engine 페이지가 그대로 확인한다.
+export default function Page() {
+  redirect("/engine");
 }

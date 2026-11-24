@@ -455,7 +455,7 @@ test("반례 P3 — 화면(저장 기록 객체)이 둘이어도 같은 그림�
 });
 
 test("반례 P3(접근성) — 준비 전에는 링크가 아니라 꺼진 버튼, 확인 창은 포커스를 옮기고 돌려준다", async () => {
-  const start = await readFile(new URL("../src/components/studio/StartScreen.tsx", import.meta.url), "utf8");
+  const start = await readFile(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
   assert.ok(!/aria-disabled/.test(start), "꺼진 것처럼 보이는 링크를 두지 않는다");
   assert.ok(!/pointer-events-none/.test(start));
   const tail = start.slice(start.indexOf("{ready ? ("));

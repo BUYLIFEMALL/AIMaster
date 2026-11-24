@@ -78,9 +78,19 @@ test("내 PC 엔진 화면: 세 기능은 엔진이 image-manage를 알려 줄 �
 test("폴더 옮기기 진행 보기: 옮기는 중·접수 직후에만 2초마다 읽기만 하고, 끝·실패·연결 해제·화면 이탈이면 멈춘다", () => {
   const s = readFileSync(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
   const start = s.indexOf("// 옮기는 중(또는 접수 직후 첫 확인 전)에만");
-  const body = s.slice(start, s.indexOf("}, [engine, manage, watchMove, moving]);", start));
-  assert.ok(start > 0 && body.length > 0);
-  assert.match(body, /if \(!engine \|\| !manage \|\| !\(watchMove \|\| moving\)\) return;/, "0.8.6·옮기는 중 아님이면 돌지 않는다");
+  const end = s.indexOf("}, [engine, manage, pollOff, watchMove, moving]);", start);
+  const body = s.slice(start, end);
+  assert.ok(start > 0 && end > start);
+  assert.match(body, /if \(!engine \|\| !manage \|\| pollOff \|\| !\(watchMove \|\| moving\)\) return;/, "0.8.6·옮기는 중 아님·실패로 멈춤이면 돌지 않는다");
+  // Master msg_f4a7054df1dd: 실패하면 실제로 멈춤(엔진이 moving을 남겨도), 한 번에 GET 하나, 예전 응답이 최신을 덮지 않음, 「다시 확인」으로 다시 열기
+  assert.match(body, /setWatchMove\(false\);\s*setPollOff\(true\);/, "실패하면 진행 보기를 끝낸다");
+  assert.match(body, /if \(inFlight\) return;\s*inFlight = true;/, "한 번에 읽기 하나만");
+  assert.match(body, /finally \{\s*inFlight = false;/);
+  assert.match(body, /const my = \+\+modelSeq\.current;/);
+  assert.match(body, /if \(stopped \|\| my !== modelSeq\.current\) return;/, "늦은 예전 응답은 버린다");
+  assert.match(s, /const recheck = \(\) => \{\s*setPollOff\(false\);\s*void refresh\(\);/, "다시 확인하면 다시 연다");
+  assert.match(s, /onClick=\{recheck\}/);
+  assert.match(s, /setPollOff\(false\);\s*setWatchMove\(true\);/, "새로 옮기면 다시 연다");
   assert.match(body, /engine\.getImageModels\(\)/, "읽기만");
   assert.ok(!/deleteImageModel|moveModelFolder|pickModelFolder|setDefaultImageModel/.test(body), "지우기·옮기기를 다시 보내지 않는다");
   assert.match(body, /if \(!m\.moving\) \{\s*setWatchMove\(false\);/, "끝나면 멈춤");

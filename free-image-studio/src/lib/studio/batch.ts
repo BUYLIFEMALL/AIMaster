@@ -206,7 +206,7 @@ function writeDraft(storage: KeyValueStore, memberId: string, draft: Draft): voi
  */
 export function saveDraft(storage: KeyValueStore, memberId: string, items: PlanItem[], opts: { now?: () => number; uuid?: () => string } = {}): Draft {
   const link = currentLink(storage, memberId);
-  if (!link) throw new EngineError("needPair", "엔진과 연결한 뒤에 맡길 수 있습니다. 「시작하기」에서 연결해 주세요.", 401);
+  if (!link) throw new EngineError("needPair", "엔진과 연결한 뒤에 맡길 수 있습니다. 「내 PC 엔진」에서 연결해 주세요.", 401);
   const uuid = opts.uuid ?? newId;
   const draft: Draft = { v: 3, batchId: uuid(), link, startedAt: (opts.now ?? Date.now)(), items: items.map((it) => ({ ...it, key: uuid(), requestId: uuid() })) };
   if (!draft.items.every((it) => REQUEST_ID.test(it.requestId)) || new Set(draft.items.map((it) => it.requestId)).size !== draft.items.length) throw new EngineError("invalid", "접수 번호를 만들지 못했습니다.");

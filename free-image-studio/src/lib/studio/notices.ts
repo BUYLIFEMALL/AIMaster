@@ -39,10 +39,10 @@ export const guidePath = (guideId: string | null) => (guideId ? `/guides/${guide
 
 /** 사용 매뉴얼의 네 단계(화면의 실제 메뉴 순서) */
 export const MANUAL_STEPS: readonly { no: number; emoji: string; title: string; minutes: string; lines: string[]; href: string; action: string }[] = [
-  { no: 1, emoji: "🖥️", title: "내 PC 엔진 켜기", minutes: "처음 한 번 · 5분", lines: ["「시작하기」에서 엔진 프로그램을 받아 설치합니다.", "엔진을 실행하면 창에 연결 코드 6자리가 보입니다."], href: "/start", action: "시작하기 열기" },
-  { no: 2, emoji: "🔗", title: "엔진과 연결하기", minutes: "처음 한 번 · 1분", lines: ["엔진 창의 숫자 6자리를 「시작하기」에 넣습니다.", "이 브라우저와 엔진이 연결되고, 다음부터는 묻지 않습니다."], href: "/start", action: "연결하러 가기" },
+  { no: 1, emoji: "🖥️", title: "내 PC 엔진 켜기", minutes: "처음 한 번 · 5분", lines: ["「내 PC 엔진」의 다운로드 센터에서 엔진 프로그램을 받아 설치합니다.", "엔진을 실행하면 창에 연결 코드 6자리가 보입니다."], href: "/engine", action: "내 PC 엔진 열기" },
+  { no: 2, emoji: "🔗", title: "엔진과 연결하기", minutes: "처음 한 번 · 1분", lines: ["엔진 창의 숫자 6자리를 「내 PC 엔진」의 연결 칸에 넣습니다.", "이 브라우저와 엔진이 연결되고, 다음부터는 묻지 않습니다."], href: "/engine", action: "연결하러 가기" },
   { no: 3, emoji: "🎨", title: "용도 고르고 설명 적기", minutes: "매번 · 1분", lines: ["용도와 비율을 고르고, 그림 설명을 한 줄에 하나씩 적습니다.", "「일괄 시작」을 한 번 누르면 최대 24장을 차례로 맡깁니다."], href: "/create", action: "만들기 열기" },
-  { no: 4, emoji: "📋", title: "결과 보고 저장하기", minutes: "그리는 동안 자유", lines: ["「작업 기록」에서 진행 상황과 완성된 그림을 봅니다.", "마음에 드는 그림을 내 PC에 저장합니다."], href: "/jobs", action: "작업 기록 열기" },
+  { no: 4, emoji: "📋", title: "결과 보고 저장하기", minutes: "그리는 동안 자유", lines: ["「내 그림」에서 진행 상황과 완성된 그림을 봅니다.", "마음에 드는 그림을 내 PC에 저장합니다."], href: "/jobs", action: "내 그림 열기" },
 ];
 
 export const MANUAL_TIPS: readonly string[] = [
@@ -58,8 +58,8 @@ export const MANUAL_CAUTIONS: readonly string[] = [
 ];
 
 export const MANUAL_FAQ: readonly { q: string; a: string }[] = [
-  { q: "엔진은 어디서 받나요?", a: "「시작하기」 1단계의 「엔진 받기」 버튼으로 받습니다. 설치한 뒤 실행하면 창에 연결 코드가 보입니다. 엔진을 켠 채로 「다시 확인」을 눌러 주세요." },
-  { q: "내 PC에서 되는지 어떻게 아나요?", a: `엔진과 연결하면 「시작하기」 3단계에 엔진이 이 PC에 고른 구성이 보입니다. ${SPEC_NOTICE_8GB}` },
+  { q: "엔진은 어디서 받나요?", a: "「내 PC 엔진」의 「설치 파일 받기」 버튼으로 받습니다. 설치한 뒤 실행하면 창에 연결 코드가 보입니다. 엔진을 켠 채로 「다시 확인」을 눌러 주세요." },
+  { q: "내 PC에서 되는지 어떻게 아나요?", a: `엔진과 연결하면 「내 PC 엔진」의 그림 모델 칸에 엔진이 이 PC에 고른 구성이 보입니다. ${SPEC_NOTICE_8GB}` },
   { q: "그리다가 실패했어요. 메모리가 부족하다고 나옵니다.", a: MEMORY_FAIL_NOTICE + " 구성은 「만들기」의 「고급 설정」에서 바꿀 수 있습니다." },
   { q: "첫 그림이 오래 걸려요.", a: "모델 파일이 아직 없으면 첫 그림을 맡길 때 엔진이 알아서 받습니다. 파일이 커서 시간이 걸리고, 받는 동안 진행 상황이 「작업 기록」에 보입니다. 두 번째부터는 받지 않습니다." },
   { q: "화면을 닫으면 그림이 멈추나요?", a: "멈추지 않습니다. 맡긴 그림은 엔진이 차례로 그립니다. 다만 아직 엔진에 맡기지 않은 줄은 화면을 닫으면 맡겨지지 않으니, 「일괄 시작」 뒤 「맡겼습니다」 안내를 확인하고 닫아 주세요." },

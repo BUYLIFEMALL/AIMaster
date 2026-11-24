@@ -19,6 +19,6 @@ test("모양이 다르거나 다른 곳을 가리키면 null", () => {
 });
 
 test("시작 화면 「엔진 받기」는 무료음악 /engine 대신 /api/engine-download로 간다", () => {
-  const src = readFileSync(new URL("../src/components/studio/StartScreen.tsx", import.meta.url), "utf8");
+  const src = readFileSync(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
   assert.match(src, /href="\/api\/engine-download"/);
 });

@@ -30,7 +30,7 @@ test("8GB 안내 — 주인님이 확정한 문구 그대로, 한 곳에만 두�
     assert.ok(!/한 대|1대|지원합니다|보장|권장 사양|최소 사양/.test(t), t.slice(0, 40));
     assert.ok(!/\b(10|12|16|24)\s?GB\b/.test(t), t.slice(0, 40));
   }
-  const start = await read("components/studio/StartScreen.tsx");
+  const start = await read("components/studio/EngineScreen.tsx");
   assert.ok(start.includes('import { SPEC_NOTICE_8GB } from "@/lib/studio/notices";') && start.includes("{SPEC_NOTICE_8GB}"));
   assert.ok(!/\b8\s?GB\b/.test(start), "시작 화면은 숫자를 직접 적지 않는다(값 이름은 제외)");
   assert.ok(MANUAL_CAUTIONS.includes(SPEC_NOTICE_8GB));
@@ -224,7 +224,7 @@ test("연동 메뉴 — 키 입력 칸 없이 등록 여부만, 등록은 메인
 
 test("사용 매뉴얼 — 네 단계 카드·팁·주의·자주 묻는 질문, 실제 메뉴로 이어진다", async () => {
   assert.deepEqual(MANUAL_STEPS.map((s) => s.no), [1, 2, 3, 4]);
-  assert.deepEqual(MANUAL_STEPS.map((s) => s.href), ["/start", "/start", "/create", "/jobs"]);
+  assert.deepEqual(MANUAL_STEPS.map((s) => s.href), ["/engine", "/engine", "/create", "/jobs"]);
   for (const s of MANUAL_STEPS) assert.ok(s.emoji && s.title && s.minutes && s.lines.length >= 2 && s.action, s.title);
   assert.ok(MANUAL_TIPS.length >= 3 && MANUAL_CAUTIONS.length >= 3 && MANUAL_FAQ.length >= 6);
   assert.equal(new Set(MANUAL_FAQ.map((f) => f.q)).size, MANUAL_FAQ.length);
@@ -282,10 +282,10 @@ test("좁은 화면·키보드 — 위쪽 접는 메뉴, 초점 표시, 눌림·
   assert.ok(panel.includes('htmlFor="convert-model"') && panel.includes('role="alertdialog"') && panel.includes('aria-live="polite"'));
   const jobs = await read("components/studio/JobsScreen.tsx");
   assert.ok(/role="alert"|aria-live=/.test(jobs));
-  const start = await read("components/studio/StartScreen.tsx");
+  const start = await read("components/studio/EngineScreen.tsx");
   assert.ok(start.includes('aria-label="연결 코드 6자리"') && start.includes('aria-describedby="not-ready"'));
   // 꺼진 동작은 링크가 아니라 꺼진 버튼으로(키보드로 넘어가지 못하게) — 화면 전체에서 클릭만 되는 div·span 버튼이 없다
-  for (const file of ["CreateScreen", "JobsScreen", "StartScreen", "ConvertPanel", "SettingsScreen", "LedgerNotice"]) {
+  for (const file of ["CreateScreen", "JobsScreen", "EngineScreen", "ConvertPanel", "SettingsScreen", "LedgerNotice"]) {
     const src = await read(`components/studio/${file}.tsx`);
     assert.ok(!/<(div|span|p|li)[^>]*\sonClick=/.test(src), `${file}: 누를 수 있는 것은 button·a만`);
     assert.ok(!/tabIndex=\{?-1/.test(src), `${file}: 키보드에서 빠진 조작이 없다`);

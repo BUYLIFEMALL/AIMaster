@@ -146,7 +146,7 @@ test("그리는 경계 — 브라우저 저장소는 화면이 붙은 뒤, 회�
   assert.match(panel, /useState<ConvertSettings>\(\(\) => loadConvertSettings\(window\.localStorage, memberId\)\);/);
   assert.match(panel, /const update = \(next: ConvertSettings\) => \{\s*setSettings\(next\);\s*saveConvertSettings\(window\.localStorage, memberId, next\);\s*\};/);
   // 변환 칸은 만들기 본문 안에서만 쓰인다(붙은 뒤에만 그려진다)
-  for (const other of ["StartScreen", "JobsScreen", "SettingsScreen", "GuideScreen", "LedgerNotice"]) assert.ok(!(await read(`components/studio/${other}.tsx`)).includes("<ConvertPanel"), other);
+  for (const other of ["EngineScreen", "JobsScreen", "SettingsScreen", "GuideScreen", "LedgerNotice"]) assert.ok(!(await read(`components/studio/${other}.tsx`)).includes("<ConvertPanel"), other);
   // 등록 상태 읽기: 화면이 닫힌 뒤에 온 응답은 버린다(늦은 복원 방지), 이미 읽었으면 다시 읽지 않는다
   assert.match(panel, /if \(!enabled \|\| status\) return;[^\n]*\n\s*let gone = false;/);
   assert.ok(panel.includes("if (!gone) setStatus(s);") && panel.includes("gone = true;"));
@@ -157,7 +157,7 @@ test("그리는 경계 — 브라우저 저장소는 화면이 붙은 뒤, 회�
   assert.match(notice, /const broken = useMemo\(\(\) => \(tick >= 0 && engine \? engine\.ledgerBroken\(\) : false\), \[engine, tick\]\);/);
   assert.ok(!/setBroken/.test(notice));
   // 시작하기: 떠난 화면의 확인은 시작하지 않는다
-  const start = await read("components/studio/StartScreen.tsx");
+  const start = await read("components/studio/EngineScreen.tsx");
   assert.match(start, /const t = window\.setTimeout\(\(\) => void refresh\(\), 0\);\s*return \(\) => window\.clearTimeout\(t\);/);
   // 그리는 도중 ref에 값을 쓰지 않는다(그린 뒤 효과에서 바꾼다)
   const dismiss = await read("components/studio/useDismiss.ts");

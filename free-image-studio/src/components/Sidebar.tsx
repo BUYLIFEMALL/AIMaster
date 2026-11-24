@@ -9,7 +9,6 @@ import { useDismiss } from "@/components/studio/useDismiss";
 
 // 메뉴는 화면이 생길 때마다 여기에 한 줄씩 넣는다(데스크톱과 위쪽 접는 메뉴가 같은 목록을 쓴다).
 const MENU = [
-  { href: "/start", label: "🚀 시작하기" },
   { href: "/create", label: "🎨 만들기" },
   { href: "/jobs", label: "🖼 내 그림" },
   { href: "/engine", label: "💻 내 PC 엔진" },
@@ -26,7 +25,7 @@ export function Sidebar({ email }: { email: string }) {
   const nav = (
     <div className="flex h-full flex-col overflow-y-auto p-4">
       <div className="border-b border-[var(--line)] pb-3.5">
-        <Link href="/start" onClick={() => setOpen(false)} className="flex items-center gap-2.5 text-sm font-extrabold text-[var(--ink)]">
+        <Link href="/engine" onClick={() => setOpen(false)} className="flex items-center gap-2.5 text-sm font-extrabold text-[var(--ink)]">
           <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-[#0891b2] via-[#22d3ee] to-[#a3e635] text-sm text-[#082f49] shadow-sm shadow-cyan-500/20">
             🎨
           </span>
@@ -79,7 +78,7 @@ export function Sidebar({ email }: { email: string }) {
 
       <div className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--surface)]/95 backdrop-blur md:hidden">
         <div className="flex h-14 items-center justify-between px-4">
-          <Link href="/start" className="flex items-center gap-2 text-sm font-extrabold text-[var(--ink)]">
+          <Link href="/engine" className="flex items-center gap-2 text-sm font-extrabold text-[var(--ink)]">
             <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--accent)] text-xs text-[#082f49]">🎨</span>
             <span>{APP_NAME}</span>
           </Link>

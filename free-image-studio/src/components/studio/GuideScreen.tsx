@@ -15,8 +15,8 @@ export function GuideScreen() {
         </div>
         <h1 className="mt-3 text-xl font-bold">내 PC가 그리는 무료 이미지, 네 단계면 됩니다</h1>
         <p className="mt-1 text-sm text-[var(--muted)]">엔진을 한 번 연결해 두면, 그다음부터는 용도를 고르고 설명을 적은 뒤 「일괄 시작」 한 번으로 여러 장을 맡길 수 있습니다.</p>
-        <Link href="/start" className="mt-4 inline-block rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-black">
-          🚀 시작하기로 가기
+        <Link href="/engine" className="mt-4 inline-block rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-black">
+          💻 내 PC 엔진으로 가기
         </Link>
       </header>
 

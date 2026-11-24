@@ -124,7 +124,7 @@ test("훅은 Esc를 한 곳에서만 듣고 맨 위 하나만 닫는다 — 닫�
   assert.ok(hook.includes("closeRef.current = close;"), "닫는 함수는 늘 최신 것을 부른다");
   assert.equal(dismissStack.size, 0);
   // 화면 파일들은 Esc를 직접 듣지 않는다(모두 이 훅을 거친다)
-  for (const rel of ["components/Sidebar.tsx", "components/studio/CreateScreen.tsx", "components/studio/ConvertPanel.tsx", "components/studio/LedgerNotice.tsx", "components/studio/JobsScreen.tsx", "components/studio/StartScreen.tsx", "components/studio/SettingsScreen.tsx"]) {
+  for (const rel of ["components/Sidebar.tsx", "components/studio/CreateScreen.tsx", "components/studio/ConvertPanel.tsx", "components/studio/LedgerNotice.tsx", "components/studio/JobsScreen.tsx", "components/studio/EngineScreen.tsx", "components/studio/SettingsScreen.tsx"]) {
     const src = await readFile(new URL(`../src/${rel}`, import.meta.url), "utf8");
     assert.ok(!/"Escape"|addEventListener\("keydown"/.test(src), `${rel}: Esc를 따로 듣지 않는다`);
   }

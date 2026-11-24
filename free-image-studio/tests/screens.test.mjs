@@ -7,7 +7,7 @@ const read = (p) => readFile(new URL(`../src/${p}`, import.meta.url), "utf8");
 const walk = async (dir) => (await Promise.all((await readdir(dir, { withFileTypes: true })).map((e) => (e.isDirectory() ? walk(new URL(`${e.name}/`, dir)) : [new URL(e.name, dir)])))).flat();
 
 test("세 화면은 작업 화면 묶음 안에 있고, 회원 번호를 서버에서 받아 넘긴다", async () => {
-  for (const [route, comp] of [["start", "StartScreen"], ["create", "CreateScreen"], ["jobs", "JobsScreen"]]) {
+  for (const [route, comp] of [["engine", "EngineScreen"], ["create", "CreateScreen"], ["jobs", "JobsScreen"]]) {
     const page = await read(`app/(dashboard)/${route}/page.tsx`);
     assert.match(page, /const user = await requireProgramAccess\(\);/, route);
     assert.match(page, new RegExp(`<${comp} memberId=\\{user\\.id\\} />`), route);
@@ -16,7 +16,9 @@ test("세 화면은 작업 화면 묶음 안에 있고, 회원 번호를 서버�
     assert.match(screen, /^"use client";/);
     assert.match(screen, /const engine = useEngine\(memberId\);/, "엔진 연결은 회원 번호로 만든 연결 계층 하나로만");
   }
-  assert.match(await read("app/(dashboard)/page.tsx"), /redirect\("\/start"\)/);
+  // 2026-11-24 「시작하기」를 「내 PC 엔진」으로 합침 — 첫 화면과 옛 /start 주소(엔진 데스크톱 이미지 탭·북마크)는 /engine으로
+  assert.match(await read("app/(dashboard)/page.tsx"), /redirect\("\/engine"\)/);
+  assert.match(await read("app/(dashboard)/start/page.tsx"), /redirect\("\/engine"\)/);
 });
 
 test("화면은 엔진 주소를 직접 부르지 않고, 회원 전환 때 연결 계층을 버린다", async () => {
@@ -36,7 +38,7 @@ test("화면은 엔진 주소를 직접 부르지 않고, 회원 전환 때 연�
 
 test("좌측 메뉴: 다섯 화면 + 다른 프로그램 보기 고정 주소, 데스크톱·모바일이 같은 목록", async () => {
   const sidebar = await read("components/Sidebar.tsx");
-  assert.deepEqual([...sidebar.matchAll(/\{ href: "(\/[a-z]+)", label: "([^"]+)" \}/g)].map((m) => [m[1], m[2]]), [["/start", "🚀 시작하기"], ["/create", "🎨 만들기"], ["/jobs", "🖼 내 그림"], ["/engine", "💻 내 PC 엔진"], ["/settings", "⚙ API키등록·플랫폼연동"], ["/guide", "📖 연동 & 사용 매뉴얼"]]);
+  assert.deepEqual([...sidebar.matchAll(/\{ href: "(\/[a-z]+)", label: "([^"]+)" \}/g)].map((m) => [m[1], m[2]]), [["/create", "🎨 만들기"], ["/jobs", "🖼 내 그림"], ["/engine", "💻 내 PC 엔진"], ["/settings", "⚙ API키등록·플랫폼연동"], ["/guide", "📖 연동 & 사용 매뉴얼"]]);
   assert.match(sidebar, /href="https:\/\/www\.buylife\.xyz\/programs"/);
   assert.match(sidebar, /hidden h-screen[^"]*md:flex/);
   assert.match(sidebar, /md:hidden/);

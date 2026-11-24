@@ -61,7 +61,7 @@ export function JobsScreen({ memberId }: { memberId: string }) {
       if (saves) setSaved(saves.all());
       if (!engine.isPaired()) {
         setJobs(null);
-        setListError("엔진과 연결돼 있지 않습니다. 「시작하기」에서 연결해 주세요.");
+        setListError("엔진과 연결돼 있지 않습니다. 「내 PC 엔진」에서 연결해 주세요.");
         return;
       }
       try {
@@ -261,8 +261,8 @@ export function JobsScreen({ memberId }: { memberId: string }) {
       {listError && (
         <p role="alert" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-100">
           {listError}{" "}
-          <Link href="/start" className="underline">
-            시작하기로 가기
+          <Link href="/engine" className="underline">
+            내 PC 엔진으로 가기
           </Link>
         </p>
       )}
