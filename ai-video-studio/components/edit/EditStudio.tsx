@@ -217,6 +217,26 @@ export function EditStudio() {
     if (g) addGallery(g);
   }, [params, gallery, addGallery]);
 
+  // 다른 프로그램(AI 인플루언서 등)이 만든 영상 → /edit?asset=<자료함 sourceRef>. 서버가 본인 영상인지 확인해 서명 주소를 준다.
+  // 다른 업체 인코딩이라 형식 시험(trusted: false)을 거친다. 실패하면 파일 고르기로 넣도록 안내한다.
+  useEffect(() => {
+    const ref = params?.get("asset");
+    if (!ref || autoAdded.current) return;
+    autoAdded.current = true;
+    void (async () => {
+      try {
+        const res = await fetch(`/api/library/asset?ref=${encodeURIComponent(ref)}`, { cache: "no-store" });
+        const data = (await res.json().catch(() => ({}))) as { url?: string; title?: string; error?: string };
+        if (!res.ok || !data.url) { setError(data.error ?? "영상을 가져오지 못했습니다. 원래 화면에서 MP4를 내려받아 「영상 넣기」로 넣어 주세요."); return; }
+        const url = data.url;
+        const ok = await addVideo(() => fetchBlob(url), data.title || "가져온 영상", { source: { kind: "local" }, trusted: false });
+        if (ok) setNotice("내 자료함 영상을 넣었습니다. 다른 영상·자막·배경음악을 더한 뒤 MP4를 만드세요.");
+      } catch {
+        setError("영상을 가져오지 못했습니다. 원래 화면에서 MP4를 내려받아 「영상 넣기」로 넣어 주세요.");
+      }
+    })();
+  }, [params, addVideo]);
+
   // v1.27(V1) 「긴 영상 → 쇼츠」에서 넘긴 영상·구간(/edit?from=clip, 같은 탭 메모리)
   useEffect(() => {
     if (params?.get("from") !== "clip" || autoAdded.current) return;
