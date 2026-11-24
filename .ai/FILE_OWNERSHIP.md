@@ -839,3 +839,4 @@ ECOM-ESM-PUBLIC-MARKET-BTN / CC-ECOM-01 해제: 파일 수정 없음(주인님 �
 IMG-WEB-ENGINE-NAME / CC-ECOM-01: Master msg_b03a3f0dba46·Music msg_0548a6f53949(엔진 이름 「AIMaster 내 PC 엔진」). free-image-studio/src/components/studio/EngineScreen.tsx 표시 문구만. 이어서 주인님 직접 지시로 v1.03 배포(lib/version.ts·DB).
 AIF-CLEANUP-KEYDEL-HEADER-CP / CC-SNS-01: 주인님 「진행해」(2026-11-24, 남은 작업 1~3). ai-influencer-studio/src/app/api/user-key/route.ts(삭제 추가) · 키 창 컴포넌트(KeyInput.tsx·SettingsView.tsx 중 삭제 버튼 쓰는 곳) · src/components/Header.tsx(미사용 삭제) · src/components/ControlPanel.tsx 및 새 하위 컴포넌트 파일(기능 변화 없는 분리) · tests/ 해당 시험 · docs/IMPROVEMENTS.md. 빌드·배포·DB 변경·push 0.
 IMG-WEB-ENGINE-NAME / CC-ECOM-01 해제: 22b0c33fa(엔진 이름)·1b54c05a1(v1.03) → 배포 free-image-studio-npflt2bcy Ready·DB v1.03, 문서 d510a1593·6f2336ee4.
+AIF-CLEANUP-KEYDEL-HEADER-CP / CC-SNS-01 해제: 3dc8aeb2c(키 지우기)·aa2655da2(Header.tsx 삭제)·b1e275fb5(ControlPanel 분리)·문서. 미배포 대기, 빌드·배포·DB·push 0.
