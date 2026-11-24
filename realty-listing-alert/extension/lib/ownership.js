@@ -7,7 +7,7 @@
 /** 계정마다 따로인 기록 칸 — 다른 계정으로 바꾸면 지운다 */
 export const ACCOUNT_KEYS = [
   "lastResult", "states", "history", "eventLog", "aiSummary", "weeklyReport", "weeklySentKey", "aiSentDate",
-  "tradeMissing", "phones", "settingsCache", "kakaoFailed", "telegramFailed", "runCursor", "consentAt", "log",
+  "tradeMissing", "phones", "settingsCache", "kakaoFailed", "telegramFailed", "runCursor", "consentAt", "log", "resendPending",
 ];
 
 /** 기기 공용 칸 — 계정을 바꿔도 남긴다(시험에서 ACCOUNT_KEYS와 겹치지 않는지 확인) */

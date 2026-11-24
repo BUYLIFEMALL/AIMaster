@@ -7,6 +7,7 @@ import { compareComplex, filterEvents } from "./lib/compare.js";
 import { computeNextDue, kstDate, pickRunSlice, shouldRunScheduled } from "./lib/guard.js";
 import { COLUMNS, toCsv, toTable, toXlsx } from "./lib/sheet.js";
 import { buildSummary, sendDocument, sendMessage } from "./lib/telegram.js";
+import { CHANNELS, RESEND_KEY, errStatus, freshPending, mergePending, nextPending, pendingLine } from "./lib/resend.js";
 import { buildKakaoText, buildMailHtml, buildMailSubject, kakaoButtonFor, kakaoFailMessage, kakaoLinkFor, makeKakaoSender, sendKakaoMemo, sendResendMail } from "./lib/notify.js";
 import { pickEvents, pushEvents, pushHistory, summarizeTable } from "./lib/stats.js";
 import { compareToTrades, gapText } from "./lib/tradeCompare.js";
@@ -511,15 +512,24 @@ async function deliver({ settings, perTarget, table, result, errMsg, trigger, li
     }
   }
   const changed = perTarget.some((t) => t.events.length || t.firstRun);
-  if (!changed && trigger !== "manual") return;
+  // 받는 곳별 못 보낸 변동(2026-11-24, lib/resend.js): 확실한 실패(429·5xx)만 24시간 모아 다음 회차에 그 받는 곳으로 한 통에 함께
+  const now = Date.now();
+  const { [RESEND_KEY]: stored = {} } = await get(RESEND_KEY);
+  const on = { telegram: !!tg, kakao: !!kakao, email: !!email };
+  const pend = Object.fromEntries(CHANNELS.map((ch) => [ch, on[ch] ? freshPending(stored?.[ch], now) : []]));
+  const anyPending = CHANNELS.some((ch) => pend[ch].length);
+  if (!changed && !anyPending && trigger !== "manual") return;
+  const go = (ch) => changed || trigger === "manual" || pend[ch].length > 0;
+  const mergedFor = (ch) => mergePending(perTarget, pend[ch]);
+  const next = { telegram: [], kakao: [], email: [] };
 
   // 🤖 AI 요약은 하루 1번만 텔레그램·메일 맨 위에 붙인다(카톡은 글자 수가 짧아 빼고, 결과 보기 화면에서 봄)
   const { aiSummary, aiSentDate } = await get(["aiSummary", "aiSentDate"]);
   const aiLine = settings.ai?.apiKey && aiSummary?.date === kstDate() && aiSentDate !== kstDate() ? aiSummary.text : "";
-  const summary = (aiLine ? `🤖 AI 한 줄 요약
+  const summaryFor = (m) => (aiLine ? `🤖 AI 한 줄 요약
 ${aiLine}
 
-` : "") + buildSummary(perTarget, { failedBefore: telegramFailed, kakaoNotice });
+` : "") + (m.count ? `${pendingLine(m.count)}\n` : "") + buildSummary(m.perTarget, { failedBefore: telegramFailed, kakaoNotice });
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const aiHtml = aiLine ? `<div style="background:#eef6ff;border:1px solid #cfe0ff;border-radius:10px;padding:10px 14px;margin:0 0 14px"><b>🤖 AI 한 줄 요약</b><br>${esc(aiLine)}</div>` : "";
   let file = null;
@@ -530,23 +540,37 @@ ${aiLine}
       : { bytes: toXlsx(table), filename: `매물알림_${stamp}.xlsx`, mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" };
   }
 
-  if (tg) {
+  if (tg && go("telegram")) {
+    const m = mergedFor("telegram");
+    let msgSent = d.deliverTelegram === false; // 요약 글을 안 받는 회원은 파일만 — 못 보낸 변동을 모으지 않음
     try {
-      if (d.deliverTelegram !== false) await sendMessage(tg.botToken, tg.chatId, summary);
+      if (d.deliverTelegram !== false) { await sendMessage(tg.botToken, tg.chatId, summaryFor(m)); msgSent = true; }
       if (file) await sendDocument(tg.botToken, tg.chatId, file.bytes, file.filename, file.mime, "🏠 [매물 알림] 정리 파일");
       await set({ telegramFailed: false, ...(aiLine ? { aiSentDate: kstDate() } : {}) });
     } catch (e) {
       await set({ telegramFailed: true });
       await addLog(`텔레그램 보내기 실패: ${e.message}`);
+      // 글은 갔고 파일만 실패했으면 변동은 전달된 것 — 모으지 않음
+      if (!msgSent) next.telegram = nextPending(false, errStatus(e), m.perTarget, now);
     }
   }
-  if (kakao) await sendKakao(kakao, "카톡 보내기", buildKakaoText(perTarget), kakaoLinkFor(perTarget), kakaoButtonFor(perTarget));
-  if (email) {
+  if (kakao && go("kakao")) {
+    const m = mergedFor("kakao");
+    const text = (m.count ? `⏪ 못 보낸 ${m.count}건 포함 · ` : "") + buildKakaoText(m.perTarget);
+    const ok = await sendKakao(kakao, "카톡 보내기", text, kakaoLinkFor(m.perTarget), kakaoButtonFor(m.perTarget));
+    if (!ok) { const { kakaoFailed: f = null } = await get("kakaoFailed"); next.kakao = nextPending(false, f?.status || 0, m.perTarget, now); }
+  }
+  if (email && go("email")) {
+    const m = mergedFor("email");
     if (aiLine) await set({ aiSentDate: kstDate() });
     const kakaoHtml = kakaoNotice ? `<div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px 14px;margin:0 0 14px">⚠ 카톡: ${esc(kakaoNotice)}</div>` : "";
-    await sendResendMail(email.apiKey, { to: email.to, subject: buildMailSubject(perTarget), text: summary, html: kakaoHtml + aiHtml + buildMailHtml(perTarget), file })
-      .catch((e) => addLog(`이메일 보내기 실패: ${e.message}`));
+    const pendHtml = m.count ? `<div style="background:#fef9c3;border:1px solid #fde68a;border-radius:10px;padding:10px 14px;margin:0 0 14px">${esc(pendingLine(m.count))}</div>` : "";
+    await sendResendMail(email.apiKey, { to: email.to, subject: buildMailSubject(m.perTarget), text: summaryFor(m), html: pendHtml + kakaoHtml + aiHtml + buildMailHtml(m.perTarget), file })
+      .catch(async (e) => { await addLog(`이메일 보내기 실패: ${e.message}`); next.email = nextPending(false, errStatus(e), m.perTarget, now); });
   }
+  // 이번에 보내지 않은 받는 곳(변동 없음)은 모아 둔 것을 그대로 둔다(24시간 지나면 freshPending이 버림)
+  for (const ch of CHANNELS) if (on[ch] && !go(ch)) next[ch] = pend[ch];
+  await set({ [RESEND_KEY]: next });
 }
 
 // 📅 주간 리포트(D, 2026-10-26): 고른 요일의 그날 첫 수집 뒤 1번(놓치면 그 주 다음 수집 때). 같은 주에는 다시 보내지 않는다.

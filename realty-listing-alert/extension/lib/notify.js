@@ -200,6 +200,6 @@ export async function sendResendMail(apiKey, { to, subject, text, html, file }) 
   });
   if (!res.ok) {
     const j = await res.json().catch(() => ({}));
-    throw new Error(`메일 보내기 실패(${res.status}) ${j.message || ""}`.trim());
+    throw Object.assign(new Error(`메일 보내기 실패(${res.status}) ${j.message || ""}`.trim()), { status: res.status }); // status: 다시 보내기 판정용(lib/resend.js)
   }
 }

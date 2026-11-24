@@ -43,7 +43,7 @@ export async function sendMessage(token, chatId, text) {
     body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
   });
   const j = await res.json().catch(() => ({}));
-  if (!res.ok || !j.ok) throw new Error(`텔레그램 메시지 실패(${res.status}) ${j.description || ""}`.trim());
+  if (!res.ok || !j.ok) throw Object.assign(new Error(`텔레그램 메시지 실패(${res.status}) ${j.description || ""}`.trim()), { status: res.status }); // status: 다시 보내기 판정용(lib/resend.js)
 }
 
 export async function sendDocument(token, chatId, bytes, filename, mime, caption) {
@@ -53,5 +53,5 @@ export async function sendDocument(token, chatId, bytes, filename, mime, caption
   fd.append("document", new Blob([bytes], { type: mime }), filename);
   const res = await fetch(`https://api.telegram.org/bot${token}/sendDocument`, { method: "POST", body: fd });
   const j = await res.json().catch(() => ({}));
-  if (!res.ok || !j.ok) throw new Error(`텔레그램 파일 실패(${res.status}) ${j.description || ""}`.trim());
+  if (!res.ok || !j.ok) throw Object.assign(new Error(`텔레그램 파일 실패(${res.status}) ${j.description || ""}`.trim()), { status: res.status });
 }
