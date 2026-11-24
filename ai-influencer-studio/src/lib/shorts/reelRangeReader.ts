@@ -71,44 +71,61 @@ function signedUrlOk(raw: unknown, origin: string, path: string): raw is string 
   return pathname === `/storage/v1/object/sign/${REEL_BUCKET}/${path}`;
 }
 
-async function cancelBody(res: ResLike): Promise<void> {
+/** 취소를 시도만 하고 기다리지 않는다 — 취소 약속이 끝나지 않거나 거부돼도 결과 반환을 막지 않는다 */
+function cancelSoon(res: ResLike | null | undefined): void {
   try {
-    await res.body?.cancel?.();
+    const p = res?.body?.cancel?.();
+    if (p) Promise.resolve(p).catch(() => undefined);
   } catch {
-    // 취소 실패는 무시(이미 닫힘)
+    // 이미 닫힘 등 — 무시
   }
 }
 
+type BodyReader = ReturnType<NonNullable<ResLike["body"]>["getReader"]>;
+function cancelReaderSoon(reader: BodyReader): void {
+  try {
+    Promise.resolve(reader.cancel()).catch(() => undefined);
+  } catch {
+    // 무시
+  }
+}
+
+/** RFC 9110 강한 엔터티 태그: 큰따옴표로 감싼 etagc(0x21, 0x23–0x7E, 0x80–0xFF) — 약한(W/)·따옴표 없음·공백·안쪽 따옴표는 아님 */
+const STRONG_ETAG = /^"[\x21\x23-\x7E\x80-\xFF]*"$/;
+
+const TIMEOUT = Symbol("timeout");
+type Deadline = Promise<typeof TIMEOUT>;
+
 /**
- * 본문을 최대 limit바이트까지만 읽는다. 넘으면 취소하고 overflow 표시와 함께 limit바이트를 돌려준다.
- * 읽기마다 시간 초과 신호와 경쟁시킨다 — fetch 구현이 본문 스트림을 스스로 끊지 않아도 멈추지 않게.
+ * 본문을 최대 limit바이트까지만 읽는다. 넘으면 취소(기다리지 않음)하고 overflow와 함께 limit바이트를 돌려준다.
+ * 읽기마다 마감과 경쟁 — fetch 구현이 스트림을 끊지 않아도, 취소가 끝나지 않아도 마감에 돌아온다.
  */
-async function readCapped(res: ResLike, limit: number, signal: AbortSignal): Promise<{ bytes: Uint8Array; overflow: boolean }> {
+async function readCapped(res: ResLike, limit: number, deadline: Deadline): Promise<{ bytes: Uint8Array; overflow: boolean } | typeof TIMEOUT> {
   if (!res.body) return { bytes: EMPTY, overflow: false };
   const reader = res.body.getReader();
-  const aborted = new Promise<never>((_, reject) => {
-    if (signal.aborted) reject(new Error("aborted"));
-    signal.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
-  });
-  aborted.catch(() => undefined); // 끝까지 안 쓰여도 처리 안 된 거부로 남지 않게
   const out = new Uint8Array(limit);
   let n = 0;
   for (;;) {
-    let step: { done: boolean; value?: Uint8Array };
-    try {
-      step = await Promise.race([reader.read(), aborted]);
-    } catch (err) {
-      try { await reader.cancel(); } catch { /* 무시 */ }
-      throw err;
+    const step = await Promise.race([
+      reader.read().then((v) => ({ v }), (err: unknown) => ({ err })),
+      deadline,
+    ]);
+    if (step === TIMEOUT) {
+      cancelReaderSoon(reader);
+      return TIMEOUT;
     }
-    const { done, value } = step;
+    if ("err" in step) {
+      cancelReaderSoon(reader);
+      throw step.err;
+    }
+    const { done, value } = step.v;
     if (done) break;
     if (!value) continue;
     const room = limit - n;
     if (value.length > room) {
       out.set(value.subarray(0, room), n);
       n += room;
-      try { await reader.cancel(); } catch { /* 무시 */ }
+      cancelReaderSoon(reader);
       return { bytes: out, overflow: true };
     }
     out.set(value, n);
@@ -136,8 +153,9 @@ export async function makeReelRangeReader(deps: ReelReaderDeps): Promise<
 
   let calls = 0;
   let firstEtag: string | null = null;
+  let firstTotal: number | null = null;
   let issue: ReelReaderIssue | null = null;
-  const stop = (i: ReelReaderIssue): never => {
+  const stop: (i: ReelReaderIssue) => never = (i) => {
     issue = issue ?? i;
     throw new ReaderStop(i);
   };
@@ -147,56 +165,81 @@ export async function makeReelRangeReader(deps: ReelReaderDeps): Promise<
     // 2번째부터는 첫 응답의 강한 ETag가 있어야 같은 버전인지 확인할 수 있다 — 없으면 요청하지 않는다
     if (calls > 1 && firstEtag === null) stop("version_unverified");
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // 마감: 시간이 되면 신호를 보내고(협조하는 fetch용) 경쟁에서 이긴다(신호를 무시하는 fetch용)
+    const deadline: Deadline = new Promise((resolve) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        resolve(TIMEOUT);
+      }, timeoutMs);
+    });
     try {
-      let res: ResLike;
-      try {
-        res = (await deps.fetch(url, {
+      const fetchP = Promise.resolve(
+        deps.fetch(url, {
           method: "GET",
           headers: { Range: `bytes=${start}-${endInclusive}` },
           redirect: "error",
           cache: "no-store",
           signal: controller.signal,
-        })) as unknown as ResLike;
-      } catch (e) {
-        if (controller.signal.aborted) stop("timeout");
-        throw e;
+        }) as unknown as Promise<ResLike>,
+      );
+      const got = await Promise.race([fetchP.then((r) => ({ r }), (err: unknown) => ({ err })), deadline]);
+      if (got === TIMEOUT) {
+        // 마감 뒤 늦게 온 응답은 본문을 취소하고, 늦게 온 거부는 삼킨다
+        fetchP.then((late) => cancelSoon(late), () => undefined);
+        stop("timeout");
       }
+      if ("err" in got) {
+        if (controller.signal.aborted) stop("timeout");
+        throw got.err;
+      }
+      const res = got.r;
       if (res.redirected || (res.url && new URL(res.url).origin !== origin)) {
-        await cancelBody(res);
+        cancelSoon(res);
         stop("redirect");
       }
       const contentRange = res.headers.get("content-range");
       // 상태·Content-Range를 본문보다 먼저 본다. 아니면 본문을 읽지 않고 취소(판정은 reelCheck가 range로)
       if (res.status !== 206) {
-        await cancelBody(res);
+        cancelSoon(res);
         return { status: res.status, contentRange, body: EMPTY } satisfies ReelRangeResponse;
       }
       const m = contentRange ? CONTENT_RANGE.exec(contentRange.trim()) : null;
       const s = m ? Number(m[1]) : NaN;
       const e = m ? Number(m[2]) : NaN;
-      if (!m || !Number.isSafeInteger(s) || !Number.isSafeInteger(e) || s !== start || e > endInclusive || e < s) {
-        await cancelBody(res);
+      const t = m ? Number(m[3]) : NaN;
+      const rangeOk =
+        m !== null &&
+        [s, e, t].every(Number.isSafeInteger) &&
+        t >= 1 &&
+        s === start &&
+        e === Math.min(endInclusive, t - 1) && // 요청 끝 또는 파일 끝(EOF)과 정확히 같은 끝
+        e >= s &&
+        (firstTotal === null || t === firstTotal); // 2번째는 전체 크기가 같아야 한다
+      if (!rangeOk) {
+        cancelSoon(res);
         return { status: 206, contentRange, body: EMPTY };
       }
-      // 같은 객체 버전: 첫 응답의 강한 ETag를 기억하고, 2번째는 같아야 한다
+      if (firstTotal === null) firstTotal = t;
+      // 같은 객체 버전: 첫 응답의 RFC 강한 ETag를 기억하고, 2번째는 같아야 한다
       const etag = res.headers.get("etag");
-      const strong = etag && !etag.startsWith("W/") ? etag : null;
+      const strong = etag !== null && STRONG_ETAG.test(etag) ? etag : null;
       if (calls === 1) {
         firstEtag = strong;
       } else if (strong === null || strong !== firstEtag) {
-        await cancelBody(res);
+        cancelSoon(res);
         stop("version_changed");
       }
-      let got: { bytes: Uint8Array; overflow: boolean };
+      let body: { bytes: Uint8Array; overflow: boolean } | typeof TIMEOUT;
       try {
-        got = await readCapped(res, e - s + 2, controller.signal); // 예상 길이 + 1바이트까지만
+        body = await readCapped(res, e - s + 2, deadline); // 예상 길이 + 1바이트까지만
       } catch (err) {
         if (controller.signal.aborted) stop("timeout");
         throw err;
       }
-      if (got.overflow) issue = issue ?? "overflow";
-      return { status: 206, contentRange, body: got.bytes };
+      if (body === TIMEOUT) stop("timeout");
+      if (body.overflow) issue = issue ?? "overflow";
+      return { status: 206, contentRange, body: body.bytes };
     } finally {
       clearTimeout(timer);
     }

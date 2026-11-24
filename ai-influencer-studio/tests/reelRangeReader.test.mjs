@@ -32,8 +32,9 @@ const SIGNED = `${ORIGIN}/storage/v1/object/sign/insta-post-images/${PATH}?token
 const CHUNK = 64 * 1024;
 
 /** 조각으로 흘려보내는 본문. pulled = 실제로 내보낸 바이트, cancelled = 취소됨 */
-function streamOf(bytes, { hang = false } = {}) {
+function streamOf(bytes, { hang = false, cancelHangs = false } = {}) {
   const st = { pulled: 0, cancelled: false };
+  const cancel = async () => { st.cancelled = true; if (cancelHangs) return new Promise(() => {}); };
   let i = 0;
   const body = {
     getReader() {
@@ -47,11 +48,11 @@ function streamOf(bytes, { hang = false } = {}) {
           st.pulled += part.length;
           return { done: false, value: part };
         },
-        async cancel() { st.cancelled = true; },
+        cancel,
         releaseLock() {},
       };
     },
-    async cancel() { st.cancelled = true; },
+    cancel,
   };
   return { body, st };
 }
@@ -67,20 +68,26 @@ function fakeFetch(file, mode = {}) {
     if (mode.hangAt === n) {
       return new Promise((_, rej) => init.signal.addEventListener("abort", () => rej(new DOMException("aborted", "AbortError"))));
     }
+    if (mode.ignoreSignalAt === n) return new Promise(() => {}); // 신호를 무시하고 영원히 안 끝남
     const m = /^bytes=(\d+)-(\d+)$/.exec(init.headers.Range);
     const [s, e0] = [Number(m[1]), Number(m[2])];
     const e = Math.min(e0, file.length - 1);
-    const etag = mode.noEtag ? null : mode.weakEtag ? 'W/"v1"' : mode.etagChangeAt === n ? '"v2"' : '"v1"';
-    const headers = new Map([["content-range", mode.badStartAt === n ? `bytes ${s + 1}-${e}/${file.length}` : `bytes ${s}-${e}/${file.length}`]]);
+    const etag = mode.etag !== undefined ? mode.etag : mode.noEtag ? null : mode.weakEtag ? 'W/"v1"' : mode.etagChangeAt === n ? '"v2"' : '"v1"';
+    const crOverride = mode.crFn?.(n, s, e, file.length) ?? (mode.cr && mode.cr[n]);
+    const headers = new Map([["content-range", crOverride ?? (mode.badStartAt === n ? `bytes ${s + 1}-${e}/${file.length}` : `bytes ${s}-${e}/${file.length}`)]]);
     if (etag) headers.set("etag", etag);
     const h = { get: (k) => headers.get(k.toLowerCase()) ?? null };
     let payload = file.slice(s, e + 1);
     let status = 206;
     if (mode.status200At === n) { status = 200; payload = file; headers.delete("content-range"); }
     if (mode.overflowAt === n) payload = cat(payload, zeros(3 * CHUNK));
-    const { body, st } = streamOf(payload, { hang: mode.bodyHangAt === n });
+    const { body, st } = streamOf(payload, { hang: mode.bodyHangAt === n, cancelHangs: !!mode.cancelHangs });
     streams.push(st);
-    return { status, headers: h, body, redirected: mode.redirectAt === n, url: mode.redirectAt === n ? "https://evil.example/x" : url };
+    const res = { status, headers: h, body, redirected: mode.redirectAt === n, url: mode.redirectAt === n ? "https://evil.example/x" : url };
+    // 신호를 무시하고 늦게 응답·거부
+    if (mode.lateResolveAt?.[0] === n) return new Promise((r) => setTimeout(() => r(res), mode.lateResolveAt[1]));
+    if (mode.lateRejectAt?.[0] === n) return new Promise((_, rej) => setTimeout(() => rej(new TypeError("late")), mode.lateRejectAt[1]));
+    return res;
   };
   return { fn, calls, streams };
 }
@@ -236,4 +243,95 @@ test("계약: 요청은 최대 2번·합계 8MiB, 시간 초과 기본값은 양
     assert.ok(sum <= 8 * MiB, String(sum));
   }
   assert.ok(A.REEL_READ_TIMEOUT_MS > 0);
+});
+
+// ---------- 보완 반례(Master msg_4515007f4614) ----------
+test("본문 전 판정: 전체 크기 5·0·안전정수 초과, 끝이 요청/EOF와 안 맞는 bytes 0-9/100 → 0바이트 읽고 취소, unknown(range)", async () => {
+  for (const cr of ["bytes 0-9/5", "bytes 0-0/0", `bytes 0-9/${2 ** 53 + 10}`, "bytes 0-9/100"]) {
+    const f = fakeFetch(mp4(), { cr: { 1: cr } });
+    const out = await A.checkStoredReel(deps(f));
+    assert.equal(out.result.kind, "unknown", cr);
+    assert.equal(out.result.reason, "range", cr);
+    assert.equal(f.streams[0].pulled, 0, `${cr}: 본문을 읽지 않음`);
+    assert.equal(f.streams[0].cancelled, true, cr);
+  }
+});
+
+test("본문 전 판정: 2번째 응답의 전체 크기가 첫 응답과 다르면 0바이트 읽고 취소, unknown(range total_changed)", async () => {
+  const file = mp4(3 * MiB);
+  const f = fakeFetch(file, { crFn: (n, s, e, t) => (n === 2 ? `bytes ${s}-${e}/${t + 1}` : undefined) });
+  const out = await A.checkStoredReel(deps(f));
+  assert.deepEqual([out.result.kind, out.result.detail], ["unknown", "total_changed"]);
+  assert.equal(f.calls.length, 2);
+  assert.equal(f.streams[1].pulled, 0);
+  assert.equal(f.streams[1].cancelled, true);
+});
+
+/** 걸린 시간을 재며 실행(마감 뒤에도 결과가 없으면 실패로 끝나게 1초 상한) */
+async function timed(f, over) {
+  const t0 = Date.now();
+  const out = await Promise.race([A.checkStoredReel(deps(f, over)), new Promise((r) => setTimeout(() => r("NO_RESULT"), 1000))]);
+  return { out, ms: Date.now() - t0 };
+}
+
+test("마감: fetch가 시간 초과 신호를 무시해도 마감(20ms)에 timeout으로 반환", async () => {
+  const f = fakeFetch(mp4(), { ignoreSignalAt: 1 });
+  const { out, ms } = await timed(f, { timeoutMs: 20 });
+  assert.notEqual(out, "NO_RESULT");
+  assert.equal(out.issue, "timeout");
+  assert.deepEqual([out.result.kind, out.result.reason], ["unknown", "transport"]);
+  assert.ok(ms < 300, String(ms));
+});
+
+test("마감: 취소(cancel)가 끝나지 않아도 기다리지 않음 — 200 응답·범위 오류·본문 초과·본문 멈춤 모두 바로 반환", async () => {
+  const cases = [
+    [{ status200At: 1, cancelHangs: true }, "not_partial"],
+    [{ badStartAt: 1, cancelHangs: true }, "range_mismatch"],
+    [{ overflowAt: 1, cancelHangs: true }, "length_mismatch"],
+    [{ redirectAt: 1, cancelHangs: true }, null],
+    [{ bodyHangAt: 1, cancelHangs: true }, null],
+  ];
+  for (const [mode, detail] of cases) {
+    const f = fakeFetch(mp4(), mode);
+    const { out, ms } = await timed(f, { timeoutMs: 20 });
+    assert.notEqual(out, "NO_RESULT", JSON.stringify(mode));
+    assert.notEqual(out.result?.kind, "pass", JSON.stringify(mode));
+    if (detail) assert.equal(out.result.detail, detail, JSON.stringify(mode));
+    assert.ok(ms < 300, `${JSON.stringify(mode)} ${ms}ms`);
+  }
+});
+
+test("마감 뒤 늦게 온 응답은 본문을 취소하고, 늦게 온 거부는 처리되지 않은 거부로 남지 않음", async () => {
+  const unhandled = [];
+  const onUnhandled = (e) => unhandled.push(e);
+  process.on("unhandledRejection", onUnhandled);
+  try {
+    const late = fakeFetch(mp4(), { lateResolveAt: [1, 60] });
+    const r1 = await timed(late, { timeoutMs: 20 });
+    assert.equal(r1.out.issue, "timeout");
+    const rej = fakeFetch(mp4(), { lateRejectAt: [1, 60] });
+    const r2 = await timed(rej, { timeoutMs: 20 });
+    assert.equal(r2.out.issue, "timeout");
+    await new Promise((r) => setTimeout(r, 120));
+    assert.equal(late.streams[0].cancelled, true, "늦게 온 응답 본문 취소");
+    assert.equal(late.streams[0].pulled, 0);
+    assert.equal(unhandled.length, 0, String(unhandled[0]));
+  } finally {
+    process.off("unhandledRejection", onUnhandled);
+  }
+});
+
+test("ETag: RFC 강한 검증값 형식만 같은 버전 근거 — 정상 형식은 2요청 pass, 이상한 형식은 2번째 요청 없이 version_unverified", async () => {
+  for (const ok of ['"abc"', '"5f3b-1a2"', '""', '"a!#~"']) {
+    const f = fakeFetch(mp4(3 * MiB), { etag: ok });
+    const out = await A.checkStoredReel(deps(f));
+    assert.equal(out.result.kind, "pass", `${ok} ${JSON.stringify(out)}`);
+    assert.equal(f.calls.length, 2);
+  }
+  for (const bad of ["abc", '"a"b"', '"a b"', 'W/"x"', 'w/"x"', ' "x"', '"x" ', '"x', "*", '"a\\"b"']) {
+    const f = fakeFetch(mp4(3 * MiB), { etag: bad });
+    const out = await A.checkStoredReel(deps(f));
+    assert.equal(out.issue, "version_unverified", bad);
+    assert.equal(f.calls.length, 1, bad);
+  }
 });
