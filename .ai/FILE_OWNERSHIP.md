@@ -993,3 +993,4 @@ AIF-DOCS-0125C 해제 / CC-SNS-01: 6b1bd4384.
 AIF-PERSONA-SCOPE-FIX / CC-SNS-01: ai-influencer-studio/docs/DESIGN_20261125_PERSONA_RETENTION.md 3절 범위 문장 한 줄만 4절(persona 한정)과 맞춤.
 AIF-PERSONA-SCOPE-FIX 해제 / CC-SNS-01: 294cc3959.
 AIF-PERSONA-PATH-DESIGN / CC-SNS-01: Master msg_5fd58bb54c91. ai-influencer-studio/docs/DESIGN_20261125_PERSONA_RETENTION.md 끝에 5절(유형별 경로 읽기 설계) 추가만.
+AIF-PERSONA-PATH-DESIGN 해제 / CC-SNS-01: 56c17e90f.
