@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Sparkles,
   LayoutDashboard,
@@ -62,6 +62,50 @@ export function Sidebar({
   userEmail,
 }: SidebarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const mobileTriggerRef = useRef<HTMLButtonElement>(null);
+  const mobileDrawerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prev = document.activeElement instanceof HTMLElement ? document.activeElement : mobileTriggerRef.current;
+    const drawer = mobileDrawerRef.current;
+    const selector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const focusables = () => Array.from(drawer?.querySelectorAll<HTMLElement>(selector) ?? []);
+    (focusables()[0] ?? drawer)?.focus();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setMobileOpen(false);
+        return;
+      }
+      if (e.key !== "Tab" || !drawer) return;
+      const list = focusables();
+      if (list.length === 0) {
+        e.preventDefault();
+        drawer.focus();
+        return;
+      }
+      const first = list[0];
+      const last = list[list.length - 1];
+      const active = document.activeElement;
+      if (!drawer.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      } else if (e.shiftKey && (active === first || active === drawer)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      if (prev && prev.isConnected) prev.focus();
+    };
+  }, [mobileOpen]);
 
   const handleStepClick = (tabId: "mode" | "build" | "result" | "guide" | "templates") => {
     setTab(tabId);
@@ -273,6 +317,7 @@ export function Sidebar({
           </div>
         </div>
         <button
+          ref={mobileTriggerRef}
           type="button"
           onClick={() => setMobileOpen(!mobileOpen)}
           className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-neutral-600 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
@@ -286,7 +331,7 @@ export function Sidebar({
 
       {/* 모바일 펼침 메뉴 모달 */}
       {mobileOpen && (
-        <div id="mobile-prompt-drawer" role="dialog" aria-modal="true" aria-label="모바일 메뉴" className="md:hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex">
+        <div id="mobile-prompt-drawer" ref={mobileDrawerRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="모바일 메뉴" className="md:hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex outline-none">
           <div className="w-72 bg-white h-full shadow-xl flex flex-col">
             <div className="flex justify-end p-2 border-b border-neutral-100">
               <button
