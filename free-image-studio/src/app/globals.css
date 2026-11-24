@@ -1,13 +1,17 @@
 @import "tailwindcss";
 
-/* 프로그램 전체가 같은 배경·같은 테마를 쓴다(DESIGN.md 11번). 템플릿 이름과 토큰 확정은 화면 구현 단계(5-3)에서 한다. */
+/* 2안(156. GPU Forge Dark HUD) — 프로그램 전체 동일 다크 HUD 테마(DESIGN.md 11번). */
 :root {
-  --bg: #0d1117;
-  --surface: #161b22;
-  --line: #2a313c;
-  --ink: #e6edf3;
-  --muted: #9aa5b1;
-  --accent: #4f9cf9;
+  --bg: #0b0f19;
+  --surface: #131a29;
+  --surface-2: #1b253b;
+  --line: #26344f;
+  --ink: #f1f5f9;
+  --muted: #94a3b8;
+  --accent: #22d3ee;
+  --accent-fg: #082f49;
+  --ok: #a3e635;
+  --warn: #fbbf24;
 }
 
 html,
@@ -15,6 +19,13 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif;
+}
+
+body {
+  background-image:
+    radial-gradient(circle at 18% 0%, rgba(34, 211, 238, 0.09), transparent 42%),
+    radial-gradient(circle at 85% 12%, rgba(163, 230, 53, 0.05), transparent 36%);
+  background-attachment: fixed;
 }
 
 .app-shell {

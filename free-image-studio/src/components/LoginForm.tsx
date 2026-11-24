@@ -84,7 +84,7 @@ export function LoginForm({
                 href={`${mainSiteUrl}/forgot-password`}
                 target="_blank"
                 rel="noreferrer"
-                className="text-[11px] font-semibold text-[#7cc0ff] hover:underline"
+                className="text-[11px] font-semibold text-[var(--accent)] hover:underline"
               >
                 비밀번호 찾기
               </a>
