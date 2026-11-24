@@ -162,19 +162,19 @@ export function ShortsPublishPanel({ currentImage, caption, history, onOpenSetti
     }
   }
 
-  const connect = <button type="button" onClick={onOpenSettings} className="text-[11px] font-semibold text-pink-400 underline">연결 화면으로</button>;
+  const connect = <button type="button" onClick={onOpenSettings} className="text-[11px] font-semibold text-emerald-400 underline">연결 화면으로</button>;
 
   return (
     <div data-shorts-publish className="space-y-2.5 rounded-xl border border-if-border bg-if-raised p-3.5">
-      <p className="flex items-center gap-1.5 text-xs font-bold text-if-text"><Film className="h-3.5 w-3.5 text-pink-500" /> 쇼츠·릴스 영상</p>
+      <p className="flex items-center gap-1.5 text-xs font-bold text-if-text"><Film className="h-3.5 w-3.5 text-emerald-500" /> 쇼츠·릴스 영상</p>
       <div className="flex gap-1.5 overflow-x-auto pb-1">
         {photos.map((p) => {
           const order = picked.indexOf(p.id);
           return (
             <button key={p.id} type="button" title={p.label} disabled={!!busy} onClick={() => { setPicked((cur) => togglePick(cur, p.id)); resetVideo(); }}
-              className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 ${order >= 0 ? "border-pink-500" : "border-if-border opacity-60"}`}>
+              className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 ${order >= 0 ? "border-emerald-500" : "border-if-border opacity-60"}`}>
               <img src={p.thumb ?? p.url} alt={p.label} loading="lazy" className="h-full w-full object-cover" />
-              {order >= 0 && <span className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-pink-500 text-[10px] font-bold text-white">{order + 1}</span>}
+              {order >= 0 && <span className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-bold text-white">{order + 1}</span>}
             </button>
           );
         })}
@@ -242,7 +242,7 @@ export function ShortsPublishPanel({ currentImage, caption, history, onOpenSetti
                 <button type="button" onClick={() => void toReels()} disabled={!!busy || !reelOk || !text.trim()} className={ACTION}><Send className="h-3.5 w-3.5" /> 인스타 릴스로 올리기</button>
                 <div data-reels-schedule className="flex flex-wrap items-center gap-1.5">
                   <input type="datetime-local" value={reelAt} disabled={!!busy} aria-label="릴스 예약 시각" onChange={(e) => setReelAt(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-if-border bg-if-surface px-2 py-1.5 text-[11px] text-if-text" />
-                  <button type="button" onClick={() => void toReels(reelAt)} disabled={!reelAt || !!busy || !reelOk || !text.trim()} className="rounded-lg border border-pink-500/60 px-3 py-1.5 text-[11px] font-semibold text-pink-300 disabled:opacity-40">예약하기</button>
+                  <button type="button" onClick={() => void toReels(reelAt)} disabled={!reelAt || !!busy || !reelOk || !text.trim()} className="rounded-lg border border-emerald-500/60 px-3 py-1.5 text-[11px] font-semibold text-emerald-300 disabled:opacity-40">예약하기</button>
                 </div>
               </>
             ) : connect}

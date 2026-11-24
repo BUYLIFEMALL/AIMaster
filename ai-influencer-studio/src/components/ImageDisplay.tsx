@@ -100,11 +100,11 @@ export function ImageDisplay({
   };
 
   return (
-    <main className="flex-1 bg-[#07080c] flex flex-col h-screen overflow-hidden">
+    <main className="flex-1 bg-[#04060c] flex flex-col h-screen overflow-hidden">
       {/* 본문 콘텐츠 스크롤 영역 */}
       <div className="flex-1 overflow-y-auto p-4 lg:p-6 flex flex-col items-center justify-start">
         {result.error && !result.loading && (
-          <p role="alert" className="w-full max-w-2xl mb-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs leading-relaxed text-rose-200 break-keep">
+          <p role="alert" className="w-full max-w-2xl mb-4 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs leading-relaxed text-red-200 break-keep">
             ⚠️ {result.error}
           </p>
         )}
@@ -113,8 +113,8 @@ export function ImageDisplay({
         <InstaWeekPosts
           postsUrl="/api/instagram/posts"
           refreshEvent={INSTA_POSTS_CHANGED}
-          cardClassName="w-full max-w-2xl mb-4 rounded-2xl border border-[#282e42] bg-[#141721] px-4 py-3 text-slate-100 shadow-md"
-          classes={{ border: "border-[#282e42]", item: "bg-[#1c202e]", muted: "text-slate-400", danger: "text-rose-400" }}
+          cardClassName="w-full max-w-2xl mb-4 rounded-2xl border border-[#1c2a3a] bg-[#0c101d] px-4 py-3 text-slate-100 shadow-md"
+          classes={{ border: "border-[#1c2a3a]", item: "bg-[#111827]", muted: "text-slate-400", danger: "text-red-400" }}
         />
         {routineScheduleEnabled && <RoutineSchedulePanel history={history} />}
 
@@ -137,16 +137,16 @@ export function ImageDisplay({
         )}
 
         {result.imageUrl ? (
-          <div className="w-full max-w-2xl bg-[#141721] rounded-2xl border border-[#282e42] shadow-2xl p-4 space-y-4">
+          <div className="w-full max-w-2xl bg-[#0c101d] rounded-2xl border border-[#1c2a3a] shadow-2xl p-4 space-y-4">
             {/* 101번 시안: 3:4 인스타 화보 뷰파인더 덱 (결과 화면) */}
-            <div className="relative rounded-xl overflow-hidden bg-[#07080c] border border-[#282e42] group">
+            <div className="relative rounded-xl overflow-hidden bg-[#04060c] border border-[#1c2a3a] group">
               {/* 상단 타임코드 & LIVE 덱 오버레이 */}
               <div className="absolute top-3 left-3 right-3 flex items-center justify-between z-10 pointer-events-none">
-                <div className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-rose-500/40 text-[10px] font-mono text-rose-300 font-bold">
-                  <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping inline-block"></span>
+                <div className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-emerald-500/40 text-[10px] font-mono text-emerald-300 font-bold">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping inline-block"></span>
                   <span>VOGUE STUDIO RENDER</span>
                 </div>
-                <div className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-[#282e42] text-[10px] font-mono text-amber-300 font-bold">
+                <div className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-[#1c2a3a] text-[10px] font-mono text-amber-300 font-bold">
                   <span>동일 얼굴 보장 아님</span>
                 </div>
               </div>
@@ -189,7 +189,7 @@ export function ImageDisplay({
                     ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-200"
                     : result.assetNotice.kind === "unknown"
                       ? "bg-amber-500/10 border-amber-500/30 text-amber-200"
-                      : "bg-[#1c202e] border-[#282e42] text-slate-300"
+                      : "bg-[#111827] border-[#1c2a3a] text-slate-300"
                 }`}
               >
                 {result.assetNotice.kind === "saved" ? "💾 " : result.assetNotice.kind === "unknown" ? "⏳ " : "ℹ️ "}
@@ -204,22 +204,22 @@ export function ImageDisplay({
             )}
 
             {/* 인스타그램 캡션 스튜디오 */}
-            <div className="p-4 rounded-xl bg-[#1c202e] border border-[#282e42] space-y-3">
+            <div className="p-4 rounded-xl bg-[#111827] border border-[#1c2a3a] space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <MessageSquare className="w-4 h-4 text-rose-400" />
+                  <MessageSquare className="w-4 h-4 text-emerald-400" />
                   <h4 className="font-extrabold text-slate-100 text-xs md:text-sm">
                     인스타그램 에디토리얼 캡션
                   </h4>
                 </div>
-                <div className="flex items-center gap-1 bg-[#141721] p-1 rounded-lg text-[11px] border border-[#282e42]">
+                <div className="flex items-center gap-1 bg-[#0c101d] p-1 rounded-lg text-[11px] border border-[#1c2a3a]">
                   {["감성/스토리", "위트/트렌디", "질문/소통"].map((label, idx) => (
                     <button
                       key={idx}
                       onClick={() => setSelectedCaptionTab(idx)}
                       className={`px-2.5 py-1 rounded-md font-bold transition-all cursor-pointer ${
                         selectedCaptionTab === idx
-                          ? "bg-rose-500/20 text-rose-300 border border-rose-500/40 shadow-xs"
+                          ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-xs"
                           : "text-slate-400 hover:text-slate-200"
                       }`}
                     >
@@ -241,11 +241,11 @@ export function ImageDisplay({
               )}
 
               {/* 캡션 본문 & 복사 버튼 */}
-              <div className="p-3.5 rounded-lg bg-[#141721] border border-[#282e42] relative group">
+              <div className="p-3.5 rounded-lg bg-[#0c101d] border border-[#1c2a3a] relative group">
                 <div className="text-xs text-slate-200 whitespace-pre-wrap leading-relaxed max-h-[180px] overflow-y-auto">
                   {result.captions[selectedCaptionTab] || "캡션을 작성하고 있습니다..."}
                 </div>
-                <div className="pt-2 mt-2 border-t border-[#282e42] flex justify-end">
+                <div className="pt-2 mt-2 border-t border-[#1c2a3a] flex justify-end">
                   <button
                     onClick={() =>
                       handleCopyCaption(
@@ -283,7 +283,7 @@ export function ImageDisplay({
                       setCaptionFeedback("");
                     }
                   }}
-                  className="flex-1 bg-[#141721] border border-[#282e42] rounded-lg px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:ring-1 focus:ring-rose-500 focus:border-rose-500 outline-hidden"
+                  className="flex-1 bg-[#0c101d] border border-[#1c2a3a] rounded-lg px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 outline-hidden"
                 />
                 <button
                   onClick={() => {
@@ -304,9 +304,9 @@ export function ImageDisplay({
             </div>
 
             {/* 이미지 수정 요청 (Refinement) */}
-            <div className="p-3.5 rounded-xl bg-[#1c202e] border border-[#282e42] space-y-2">
+            <div className="p-3.5 rounded-xl bg-[#111827] border border-[#1c2a3a] space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-200">
-                <Wand2 className="w-3.5 h-3.5 text-rose-400" />
+                <Wand2 className="w-3.5 h-3.5 text-emerald-400" />
                 <span>에디토리얼 화보 리터칭 요청</span>
               </div>
               <p className="text-[11px] text-slate-400">
@@ -324,7 +324,7 @@ export function ImageDisplay({
                       setImageFeedback("");
                     }
                   }}
-                  className="flex-1 bg-[#141721] border border-[#282e42] rounded-lg px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:ring-1 focus:ring-rose-500 focus:border-rose-500 outline-hidden"
+                  className="flex-1 bg-[#0c101d] border border-[#1c2a3a] rounded-lg px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 outline-hidden"
                 />
                 <button
                   onClick={() => {
@@ -360,14 +360,14 @@ export function ImageDisplay({
           </div>
         ) : (
           /* 101번 시안: 3:4 인스타 화보 뷰파인더 덱 (생성 전 대기 화면) */
-          <div className="w-full max-w-xl p-8 rounded-2xl border border-[#282e42] bg-[#141721] shadow-2xl flex flex-col items-center justify-center text-center space-y-6 relative overflow-hidden">
+          <div className="w-full max-w-xl p-8 rounded-2xl border border-[#1c2a3a] bg-[#0c101d] shadow-2xl flex flex-col items-center justify-center text-center space-y-6 relative overflow-hidden">
             {/* 배경 은은한 앰버-로즈 오버레이 */}
-            <div className="pointer-events-none absolute -top-24 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full bg-gradient-to-tr from-rose-500/20 via-pink-500/15 to-amber-500/20 blur-3xl" />
+            <div className="pointer-events-none absolute -top-24 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full bg-gradient-to-tr from-emerald-500/20 via-emerald-500/15 to-cyan-500/20 blur-3xl" />
 
             {/* 상단 상태 태그 */}
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-mono font-bold">
-                <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-mono font-bold">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
                 LIVE STUDIO REC 00:00:00
               </span>
               <span className="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[11px] font-mono font-bold">
@@ -376,28 +376,28 @@ export function ImageDisplay({
             </div>
 
             {/* 3:4 뷰파인더 목업 프레임 */}
-            <div className="w-64 h-84 rounded-2xl border-2 border-dashed border-[#3b4461] bg-[#0c0e14] relative flex flex-col items-center justify-between p-4 shadow-inner">
+            <div className="w-64 h-84 rounded-2xl border-2 border-dashed border-[#2b3d52] bg-[#060911] relative flex flex-col items-center justify-between p-4 shadow-inner">
               {/* 모서리 브래킷 */}
-              <div className="absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-rose-400"></div>
-              <div className="absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-rose-400"></div>
-              <div className="absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 border-rose-400"></div>
-              <div className="absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-rose-400"></div>
+              <div className="absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-emerald-400"></div>
+              <div className="absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-emerald-400"></div>
+              <div className="absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 border-emerald-400"></div>
+              <div className="absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-emerald-400"></div>
 
               {/* 중앙 십자선 포커스 */}
               <div className="flex-1 flex flex-col items-center justify-center text-center space-y-2">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-rose-500 via-rose-600 to-amber-500 flex items-center justify-center text-white shadow-lg shadow-rose-500/25 border border-rose-400/30">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-emerald-500 via-emerald-600 to-cyan-500 flex items-center justify-center text-white shadow-lg shadow-emerald-500/25 border border-emerald-400/30">
                   <Camera className="w-7 h-7" />
                 </div>
                 <div className="text-[11px] font-mono text-slate-400 font-bold">
                   PORTRAIT VIEWFINDER
                 </div>
-                <div className="text-[10px] text-rose-300 font-bold bg-rose-500/10 px-2 py-0.5 rounded-full border border-rose-500/30">
+                <div className="text-[10px] text-emerald-300 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/30">
                   기준 얼굴 사진을 넣으면 참고해 생성
                 </div>
               </div>
 
               {/* 뷰파인더 하단 카메라 메타 */}
-              <div className="w-full flex items-center justify-between text-[9px] font-mono text-slate-500 border-t border-[#1c202e] pt-2">
+              <div className="w-full flex items-center justify-between text-[9px] font-mono text-slate-500 border-t border-[#111827] pt-2">
                 <span className="truncate">{pickedShot.length ? pickedShot.join(" | ") : "카메라·필름 선택 전"}</span>
               </div>
             </div>
@@ -405,25 +405,25 @@ export function ImageDisplay({
             {/* 안내 텍스트 */}
             <div className="space-y-1.5 max-w-md">
               <h3 className="font-extrabold text-slate-100 text-lg tracking-tight">
-                보그 감성 <span className="text-transparent bg-clip-text bg-gradient-to-r from-rose-400 via-pink-400 to-amber-400">AI 인플루언서 화보</span> 렌더링 준비 완료
+                보그 감성 <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-emerald-400 to-cyan-400">AI 인플루언서 화보</span> 렌더링 준비 완료
               </h3>
               <p className="text-xs text-slate-400 leading-relaxed">
-                좌측 패널에서 모델 페르소나, 스타일링, 룩북 착장 및 씬 연출을 선택하신 뒤 <span className="text-rose-300 font-bold">「보그 에디토리얼 화보 생성」</span> 버튼을 눌러주세요.
+                좌측 패널에서 모델 페르소나, 스타일링, 룩북 착장 및 씬 연출을 선택하신 뒤 <span className="text-emerald-300 font-bold">「보그 에디토리얼 화보 생성」</span> 버튼을 눌러주세요.
               </p>
             </div>
 
             {/* 4단계 파이프라인 칩 */}
             <div className="flex flex-wrap justify-center gap-2 pt-1">
-              <span className="px-2.5 py-1 rounded-full bg-[#1c202e] border border-[#282e42] text-slate-300 text-[11px] font-bold">
+              <span className="px-2.5 py-1 rounded-full bg-[#111827] border border-[#1c2a3a] text-slate-300 text-[11px] font-bold">
                 👗 1. 모델 페르소나
               </span>
-              <span className="px-2.5 py-1 rounded-full bg-[#1c202e] border border-[#282e42] text-slate-300 text-[11px] font-bold">
+              <span className="px-2.5 py-1 rounded-full bg-[#111827] border border-[#1c2a3a] text-slate-300 text-[11px] font-bold">
                 🗓️ 2. 스타일링·앵글
               </span>
-              <span className="px-2.5 py-1 rounded-full bg-[#1c202e] border border-[#282e42] text-slate-300 text-[11px] font-bold">
+              <span className="px-2.5 py-1 rounded-full bg-[#111827] border border-[#1c2a3a] text-slate-300 text-[11px] font-bold">
                 💄 3. 룩북 & 씬 연출
               </span>
-              <span className="px-2.5 py-1 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px] font-bold">
+              <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold">
                 ✨ 4. 화보 & 캡션
               </span>
             </div>

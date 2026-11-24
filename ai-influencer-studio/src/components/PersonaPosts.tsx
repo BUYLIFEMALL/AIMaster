@@ -30,7 +30,7 @@ export function PersonaPosts({ posts }: { posts: GalleryPost[] | null }) {
         <ul className="max-h-64 space-y-1.5 overflow-y-auto">
           {posts.map((p) => (
             <li key={p.id} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-if-raised px-3 py-2 text-[11px]">
-              <span className="font-bold text-pink-300">{STATUS[p.status] ?? p.status}</span>
+              <span className="font-bold text-emerald-300">{STATUS[p.status] ?? p.status}</span>
               <span className="text-if-muted">{formatKst(p.published_at ?? p.scheduled_at ?? p.created_at)}</span>
               <span className="min-w-0 flex-1 truncate text-if-text">{p.caption}</span>
               {p.permalink?.startsWith("https://") && (

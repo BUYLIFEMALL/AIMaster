@@ -20,7 +20,7 @@ type Props = {
 };
 type Draft = { id?: string; kind: LibraryKind; name: string; note: string; look: Look; /** 새 사진 / null = 빼기 / 없음 = 그대로 */ image?: string | null; preview?: string };
 
-const BUTTON = "inline-flex items-center justify-center gap-1.5 rounded-xl border border-if-border bg-if-raised px-3 py-2 text-xs font-bold text-if-text hover:border-pink-500/40 disabled:opacity-40 cursor-pointer";
+const BUTTON = "inline-flex items-center justify-center gap-1.5 rounded-xl border border-if-border bg-if-raised px-3 py-2 text-xs font-bold text-if-text hover:border-emerald-500/40 disabled:opacity-40 cursor-pointer";
 const PRIMARY = "inline-flex items-center justify-center gap-1.5 rounded-xl if-gradient px-3 py-2 text-xs font-bold text-white disabled:opacity-40 cursor-pointer";
 const FIELD = "w-full rounded-lg border border-if-border bg-if-raised px-3 py-2 text-xs text-if-text";
 const LOOKS = [
@@ -125,15 +125,15 @@ export function LibraryView({ history, activeId, onApply, onRelease, persona, on
         <div className="flex flex-wrap items-center gap-2">
           {LIBRARY_KINDS.map((k) => (
             <button key={k} type="button" data-library-kind={k} aria-pressed={kind === k} onClick={() => { setKind(k); edit(null); }}
-              className={`rounded-xl border px-4 py-2 text-xs font-bold cursor-pointer ${kind === k ? "border-pink-500 bg-pink-500 text-white" : "border-if-border text-if-muted"}`}>
+              className={`rounded-xl border px-4 py-2 text-xs font-bold cursor-pointer ${kind === k ? "border-emerald-500 bg-emerald-500 text-white" : "border-if-border text-if-muted"}`}>
               {KIND_NAME[k]}
             </button>
           ))}
           {!draft && <button type="button" data-library-new onClick={() => edit(blank(kind))} className={`${PRIMARY} ml-auto`}><Plus className="h-4 w-4" /> {KIND_NAME[kind]} 등록</button>}
         </div>
 
-        {error && <p role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">{error}</p>}
-        {busy && <p role="status" className="text-xs text-pink-300">{busy}</p>}
+        {error && <p role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-200">{error}</p>}
+        {busy && <p role="status" className="text-xs text-emerald-300">{busy}</p>}
 
         {draft && (
           <section data-library-form className="grid gap-4 rounded-2xl border border-if-border bg-if-surface p-4 md:grid-cols-[220px_1fr]">
@@ -203,14 +203,14 @@ export function LibraryView({ history, activeId, onApply, onRelease, persona, on
 
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((item) => (
-            <article key={item.id} data-library-item className={`flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-if-surface ${item.id === activeId ? "border-pink-500" : "border-if-border"}`}>
+            <article key={item.id} data-library-item className={`flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-if-surface ${item.id === activeId ? "border-emerald-500" : "border-if-border"}`}>
               {item.imageUrl && <img src={item.imageUrl} alt={item.name} loading="lazy" className="aspect-[4/3] w-full bg-if-canvas object-contain" />}
               <div className="flex flex-1 flex-col gap-2 p-3">
-                <h2 className="break-words text-sm font-bold text-if-text">{item.name}{item.id === activeId && <span className="ml-1.5 text-[11px] text-pink-300">사용 중</span>}</h2>
+                <h2 className="break-words text-sm font-bold text-if-text">{item.name}{item.id === activeId && <span className="ml-1.5 text-[11px] text-emerald-300">사용 중</span>}</h2>
                 <p className="line-clamp-4 flex-1 whitespace-pre-wrap break-words text-xs text-if-muted">{item.note}</p>
                 {removeId === item.id ? (
                   <div className="space-y-2">
-                    <p className="text-[11px] font-bold text-rose-200">지울까요? 되돌릴 수 없습니다.</p>
+                    <p className="text-[11px] font-bold text-red-200">지울까요? 되돌릴 수 없습니다.</p>
                     <div className="flex gap-2">
                       <button type="button" disabled={!!busy} onClick={() => void remove(item)} className={BUTTON}>지우기</button>
                       <button type="button" onClick={() => setRemoveId("")} className={BUTTON}>취소</button>

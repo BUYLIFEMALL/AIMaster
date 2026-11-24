@@ -44,18 +44,18 @@ export function KeyInput({ provider, masked, onSave, id }: { provider: ImageProv
           onKeyDown={(e) => { if (e.key === "Enter") void save(); }}
           placeholder={masked ? `등록됨 ${masked} · 바꾸려면 새 키 입력` : `${name} API 키 입력 (${KEY_INFO[provider].placeholder})`}
           aria-label={`${name} API 키`}
-          className="min-w-0 flex-1 rounded-lg border border-if-border bg-if-raised px-2.5 py-1.5 font-mono text-[11px] text-if-text placeholder:text-if-muted focus:border-pink-500 focus:outline-hidden"
+          className="min-w-0 flex-1 rounded-lg border border-if-border bg-if-raised px-2.5 py-1.5 font-mono text-[11px] text-if-text placeholder:text-if-muted focus:border-emerald-500 focus:outline-hidden"
         />
         <button
           type="button"
           onClick={() => void save()}
           disabled={busy || !value.trim()}
-          className="shrink-0 rounded-lg bg-pink-500 px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          className="shrink-0 rounded-lg bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
         >
           {busy ? "저장 중" : "저장"}
         </button>
       </div>
-      {message && <p role="status" className={`text-[11px] ${message.ok ? "text-emerald-400" : "text-rose-300"}`}>{message.text}</p>}
+      {message && <p role="status" className={`text-[11px] ${message.ok ? "text-emerald-400" : "text-red-300"}`}>{message.text}</p>}
     </div>
   );
 }

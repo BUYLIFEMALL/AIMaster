@@ -87,7 +87,7 @@ export function RoutineSchedulePanel({ history }: { history: HistoryItem[] }) {
   return (
     <div className="w-full max-w-2xl mb-4 rounded-2xl border border-if-border bg-if-surface p-4 space-y-3 text-xs text-if-text" aria-label="하루 일과 자동 예약">
       <div className="flex items-center gap-2 font-bold text-sm">
-        <CalendarClock className="h-4 w-4 text-pink-400" /> 🗓 하루 일과 자동 예약
+        <CalendarClock className="h-4 w-4 text-emerald-400" /> 🗓 하루 일과 자동 예약
         <span className="ml-auto text-[11px] font-normal text-if-muted">최근 일과 장면 컷 {cuts.length}개</span>
       </div>
       <p className="text-if-muted break-keep">일과 플래닝으로 만든 장면마다 그림을 만든 뒤, 날짜와 시각만 정하면 한 번에 인스타그램 예약을 걸어 둡니다. 그림을 새로 만들지는 않습니다.</p>
@@ -117,7 +117,7 @@ export function RoutineSchedulePanel({ history }: { history: HistoryItem[] }) {
           </label>
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" onClick={() => void scheduleAll()} disabled={!confirmed || !!busy || !!timeProblem}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-pink-500 px-4 py-2 font-bold text-white disabled:opacity-50">
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 font-bold text-white disabled:opacity-50">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarClock className="h-4 w-4" />} {cuts.length}개 컷 일과대로 예약
             </button>
             {busy && <span className="text-if-muted">{busy}</span>}

@@ -96,7 +96,7 @@ export function GuideFlow({ onGo }: { onGo: (target: GuideTarget) => void }) {
           <li key={s.key} data-guide-step={s.key} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-if-border bg-if-raised">
             <svg viewBox="0 0 240 140" role="img" aria-label={s.title} className="block w-full">{ART[s.key]}</svg>
             <div className="flex flex-1 flex-col p-3">
-              <p className="text-[11px] font-bold text-pink-300">STEP {i + 1} · 약 {s.minutes}분</p>
+              <p className="text-[11px] font-bold text-emerald-300">STEP {i + 1} · 약 {s.minutes}분</p>
               <h3 className="mt-1 text-sm font-extrabold text-if-text">{s.title}</h3>
               <p className="mt-1 flex-1 text-xs text-if-muted break-keep">{s.summary}</p>
               <button type="button" onClick={() => onGo(s.go)} className="mt-3 w-full rounded-lg if-gradient px-2 py-2 text-[11px] font-bold text-white cursor-pointer">{s.button}</button>

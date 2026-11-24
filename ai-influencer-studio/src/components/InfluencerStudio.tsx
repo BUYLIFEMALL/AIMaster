@@ -8,6 +8,8 @@ import { type MaskedKeys } from "@/components/KeyInput";
 import { SettingsView } from "@/components/SettingsView";
 import { GuideView } from "@/components/GuideView";
 import { GalleryView } from "@/components/GalleryView";
+import { HomeView } from "@/components/HomeView";
+import { NO_PERSONA, personaGroups } from "@/lib/personaGroups";
 import { LibraryView } from "@/components/LibraryView";
 import { applyItem, type LibraryItem } from "@/lib/library/model";
 import { CAPTION_SAVE_FAILED, CAPTION_SET_SIZE, keepCaptions, mergeHistoryList } from "@/lib/gallery";
@@ -133,7 +135,8 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
   // 플랫폼별 가린 키(2026-11-23). null = 아직 모름 — 그때는 화면에서 막지 않고 서버가 판정한다
   const [keys, setKeys] = useState<MaskedKeys | null>(null);
   // 2026-11-23 주인님 「팝업 띄우지 말고」: 설정은 본문 화면, 키가 없으면 그 페이지의 입력 칸으로
-  const openGallery = () => {
+  const openGallery = (group: string | null = null) => {
+    setGalleryGroup(group);
     setShowLibrary(false);
     setShowGuide(false);
     setShowSettings(false);
@@ -159,7 +162,9 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
   };
 
   // 활성 스텝 (사이드바 1~5 연동)
-  const [activeStep, setActiveStep] = useState(1);
+  // v1.36: 처음 화면은 홈(0). 1~5는 작업 단계
+  const [activeStep, setActiveStep] = useState(0);
+  const [galleryGroup, setGalleryGroup] = useState<string | null>(null);
 
   // 작업 히스토리 목록
   const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
@@ -254,14 +259,13 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
 
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const idx = stepIds.indexOf(entry.target.id);
-            if (idx !== -1) {
-              setActiveStep(idx + 1);
-            }
-          }
-        });
+        // 한 번에 여러 단계가 걸리면(작업 화면이 다시 보일 때 등) 가장 위의 단계를 켠다(v1.36 — 전에는 마지막 것이 켜져 01을 눌러도 04가 켜졌다)
+        const top = entries
+          .filter((e) => e.isIntersecting && stepIds.includes(e.target.id))
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (!top) return;
+        const step = stepIds.indexOf(top.target.id) + 1;
+        setActiveStep((s) => (s === 0 ? s : step)); // 홈(0)에서는 바꾸지 않는다
       },
       { threshold: 0.3, rootMargin: "-10% 0px -50% 0px" }
     );
@@ -356,6 +360,8 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
     setShowGallery(false);
     setShowSettings(false);
     setShowGuide(false);
+    // 홈에서 왔으면 결과가 보이는 5단계로(v1.36)
+    setActiveStep((s) => (s === 0 ? 5 : s));
   };
 
   // 페르소나·소재
@@ -368,6 +374,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
   const handleApplyLibrary = (item: LibraryItem, image: string | null) => {
     setConfigGuarded((prev) => applyItem(prev, item, image));
     setShowLibrary(false);
+    setActiveStep((s) => (s === 0 ? 1 : s));
   };
   const handleUsePersona = async (id: string): Promise<boolean> => {
     const data = await fetch(`/api/library?id=${encodeURIComponent(id)}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null);
@@ -706,32 +713,53 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
     }
   };
 
+  // v1.36 홈: 다른 화면이 열려 있지 않고 단계가 0일 때. 페르소나 묶음은 갤러리 기록 기준(이름 없는 묶음은 빼고)
+  const showHome = activeStep === 0 && !showGuide && !showSettings && !showGallery && !showLibrary;
+  const homePersonas = personaGroups(historyItems, [], [])
+    .filter((g) => g.id !== NO_PERSONA)
+    .map((g) => ({ id: g.id, name: g.name, photos: g.photos }));
+  const goToStep = (step: number) => {
+    setShowGuide(false);
+    setShowSettings(false);
+    setShowGallery(false);
+    setShowLibrary(false);
+    setActiveStep(step);
+  };
+
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-if-bg overflow-hidden font-sans">
       {/* 1. AIMaster 표준 좌측 사이드바 (지침 준수) */}
       <Sidebar
         userEmail={userEmail}
         activeStep={activeStep}
-        onSelectStep={(step) => {
-          setShowGuide(false);
-          setShowSettings(false);
-          setShowGallery(false);
-          setShowLibrary(false);
-          setActiveStep(step);
-        }}
+        onSelectStep={goToStep}
         onOpenApiKeyModal={openSettings}
         settingsActive={showSettings}
         onOpenHelpModal={() => { setShowLibrary(false); setShowGallery(false); setShowSettings(false); setShowGuide(true); }}
-        onOpenGallery={openGallery}
+        onOpenGallery={() => openGallery()}
         galleryActive={showGallery}
+        personas={homePersonas}
+        onOpenPersona={(id) => openGallery(id)}
+        galleryCount={historyItems.length}
         onOpenLibrary={openLibrary}
         libraryActive={showLibrary}
         guideActive={showGuide}
       />
 
-      {showGuide && <GuideView onStart={() => setShowGuide(false)} onGo={(to) => (to === "library" ? openLibrary() : to === "gallery" ? openGallery() : to === "settings" ? openSettings() : setShowGuide(false))} />}
+      {showGuide && <GuideView onStart={() => { setShowGuide(false); setActiveStep((s) => s || 1); }} onGo={(to) => (to === "library" ? openLibrary() : to === "gallery" ? openGallery() : to === "settings" ? openSettings() : setShowGuide(false))} />}
       {showLibrary && <LibraryView history={historyItems} activeId={config.personaId} onApply={handleApplyLibrary} onRelease={handleReleasePersona} persona={{ name: config.personaName, note: config.personaNote }} onOpenSettings={openSettings} />}
-      {showGallery && <GalleryView items={historyItems} onRefresh={refreshHistory} onContinue={handleSelectHistoryItem} onCreate={() => setShowGallery(false)} onDelete={handleDeleteHistoryItem} onClearAll={handleClearAllHistory} onUsePersona={handleUsePersona} />}
+      {showHome && (
+        <HomeView
+          items={historyItems}
+          personas={homePersonas}
+          onCreate={() => goToStep(1)}
+          onOpenGallery={() => openGallery()}
+          onOpenPersona={(id) => openGallery(id)}
+          onOpenLibrary={openLibrary}
+          onContinue={handleSelectHistoryItem}
+        />
+      )}
+      {showGallery && <GalleryView key={galleryGroup ?? "all"} initialGroup={galleryGroup} items={historyItems} onRefresh={refreshHistory} onContinue={handleSelectHistoryItem} onCreate={() => { setShowGallery(false); setActiveStep((s) => s || 1); }} onDelete={handleDeleteHistoryItem} onClearAll={handleClearAllHistory} onUsePersona={handleUsePersona} />}
       {showSettings && <SettingsView
         keys={keys}
         onSaveKey={handleSaveApiKey}
@@ -743,7 +771,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
       />}
 
       {/* 2. 중앙 옵션 컨트롤 패널 (매뉴얼을 볼 때는 숨기기만 한다) */}
-      <div className={showGuide || showSettings || showGallery || showLibrary ? "hidden" : "contents"}>
+      <div className={showGuide || showSettings || showGallery || showLibrary || showHome ? "hidden" : "contents"}>
         <ControlPanel
           config={config}
           setConfig={assetFlow ? setConfigGuarded : setConfig}
@@ -754,7 +782,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
           onError={(text) => setResult((prev) => ({ ...prev, error: text }))}
           keys={keys}
           onOpenHelpModal={() => setShowGuide(true)}
-          onOpenHistory={openGallery}
+          onOpenHistory={() => openGallery()}
           historyCount={historyItems.length}
           hasApiKey={!keys || Object.values(keys).some(Boolean)}
         />

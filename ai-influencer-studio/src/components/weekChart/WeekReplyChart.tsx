@@ -57,9 +57,9 @@ export function WeekReplyChart({
           const rest = d.count - parts.reduce((s, p) => s + p.n, 0);
           const bar = (
             <>
-              <span className={`text-sm font-bold ${today || selected ? "text-pink-400" : "opacity-80"}`}>{d.count}</span>
+              <span className={`text-sm font-bold ${today || selected ? "text-emerald-400" : "opacity-80"}`}>{d.count}</span>
               <div
-                className={`flex w-full max-w-[40px] flex-col-reverse overflow-hidden rounded-t-md ${selected ? "ring-2 ring-pink-400 ring-offset-1 ring-offset-transparent" : ""}`}
+                className={`flex w-full max-w-[40px] flex-col-reverse overflow-hidden rounded-t-md ${selected ? "ring-2 ring-emerald-400 ring-offset-1 ring-offset-transparent" : ""}`}
                 style={{ height: `${height}%` }}
               >
                 {d.count === 0 ? (
@@ -69,7 +69,7 @@ export function WeekReplyChart({
                     {parts.map((p) => (
                       <div key={p.s.key} style={{ flexGrow: p.n, backgroundColor: p.s.color }} />
                     ))}
-                    {rest > 0 && <div className={today ? "bg-gradient-to-t from-rose-500 to-pink-400" : "bg-current opacity-30"} style={{ flexGrow: rest }} />}
+                    {rest > 0 && <div className={today ? "bg-gradient-to-t from-emerald-500 to-emerald-400" : "bg-current opacity-30"} style={{ flexGrow: rest }} />}
                   </>
                 )}
               </div>
@@ -83,7 +83,7 @@ export function WeekReplyChart({
               aria-pressed={selected}
               aria-label={`${describe(d)} — 눌러서 그날 목록 보기`}
               title={describe(d)}
-              className="flex h-full flex-1 flex-col items-center justify-end gap-1 rounded-md transition hover:bg-pink-500/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-400"
+              className="flex h-full flex-1 flex-col items-center justify-end gap-1 rounded-md transition hover:bg-emerald-500/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
             >
               {bar}
             </button>
@@ -98,7 +98,7 @@ export function WeekReplyChart({
         {days.map((d, i) => (
           <p
             key={d.key}
-            className={`flex-1 text-center text-xs leading-snug ${i === days.length - 1 || selectedKey === d.key ? "font-bold text-pink-400" : "opacity-80"}`}
+            className={`flex-1 text-center text-xs leading-snug ${i === days.length - 1 || selectedKey === d.key ? "font-bold text-emerald-400" : "opacity-80"}`}
           >
             {i === days.length - 1 ? "오늘" : d.label}
             <br />

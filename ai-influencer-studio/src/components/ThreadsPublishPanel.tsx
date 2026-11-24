@@ -92,7 +92,7 @@ export function ThreadsPublishPanel({ currentImage, caption, history, onOpenSett
   return (
     <div data-threads-publish className="p-3.5 rounded-xl bg-if-raised border border-if-border space-y-2.5">
       <div className="flex items-center gap-1.5 text-xs font-bold text-if-text">
-        <Send className="w-3.5 h-3.5 text-pink-500" />
+        <Send className="w-3.5 h-3.5 text-emerald-500" />
         <span>쓰레드에 올리기</span>
         {account?.state === "ok" && <span className="ml-auto font-normal text-[11px] text-emerald-400">연결됨 @{account.username}</span>}
       </div>
@@ -112,9 +112,9 @@ export function ThreadsPublishPanel({ currentImage, caption, history, onOpenSett
               const order = picked.indexOf(p.id);
               return (
                 <button key={p.id} type="button" title={p.label} disabled={!!busy} onClick={() => { setPicked((cur) => togglePick(cur, p.id)); setConfirmed(false); }}
-                  className={`relative shrink-0 w-14 h-14 rounded-lg overflow-hidden border-2 ${order >= 0 ? "border-pink-500" : "border-if-border opacity-60"}`}>
+                  className={`relative shrink-0 w-14 h-14 rounded-lg overflow-hidden border-2 ${order >= 0 ? "border-emerald-500" : "border-if-border opacity-60"}`}>
                   <img src={p.thumb ?? p.url} alt={p.label} loading="lazy" className="w-full h-full object-cover" />
-                  {order >= 0 && <span className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-pink-500 text-white text-[10px] font-bold flex items-center justify-center">{order + 1}</span>}
+                  {order >= 0 && <span className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center">{order + 1}</span>}
                 </button>
               );
             })}
@@ -138,7 +138,7 @@ export function ThreadsPublishPanel({ currentImage, caption, history, onOpenSett
             <input type="datetime-local" value={at} disabled={!!busy} aria-label="쓰레드 예약 시각" onChange={(e) => setAt(e.target.value)}
               className="min-w-0 flex-1 rounded-lg border border-if-border bg-if-surface px-2 py-1.5 text-[11px] text-if-text" />
             <button type="button" onClick={() => void submit(at)} disabled={!at || !confirmed || !!busy || !chosen.length || !length || length > THREADS_MAX_TEXT}
-              className="rounded-lg border border-pink-500/60 px-3 py-1.5 text-[11px] font-semibold text-pink-300 disabled:opacity-40">예약하기</button>
+              className="rounded-lg border border-emerald-500/60 px-3 py-1.5 text-[11px] font-semibold text-emerald-300 disabled:opacity-40">예약하기</button>
           </div>
           {/* 2026-11-24 매일 같은 시각 묶음 예약(A안): 사진마다 저장된 캡션을 글로, 하루 하나씩 */}
           <DailyThreadsSchedule

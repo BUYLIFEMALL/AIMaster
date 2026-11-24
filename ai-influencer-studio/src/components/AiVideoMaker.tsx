@@ -151,7 +151,7 @@ export function AiVideoMaker({ photoId, photoUrl, disabled, onVideo, onOpenSetti
         </>
       )}
 
-      {message && <p role="alert" className="text-[11px] text-rose-300 break-keep">{message}</p>}
+      {message && <p role="alert" className="text-[11px] text-red-300 break-keep">{message}</p>}
 
       {items.length > 0 && (
         <ul data-ai-video-list className="max-h-56 space-y-1.5 overflow-y-auto">
@@ -166,7 +166,7 @@ export function AiVideoMaker({ photoId, photoUrl, disabled, onVideo, onOpenSetti
                   <button type="button" onClick={() => (removing === i.id ? void change(i, "delete") : setRemoving(i.id))} className={SMALL}>{removing === i.id ? "한 번 더 누르면 삭제" : "삭제"}</button>
                 )}
               </div>
-              {i.error && <p className="text-rose-300 break-keep">{i.error}</p>}
+              {i.error && <p className="text-red-300 break-keep">{i.error}</p>}
             </li>
           ))}
         </ul>
