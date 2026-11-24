@@ -53,6 +53,9 @@
 
 | 프로그램 | 무엇(작은 소스 수정) | 커밋 | 날짜 · CLI | 상세 위치 | 다음 배포 때 |
 |---|---|---|---|---|---|
+| music-player | 공통 보완: 저장공간 위젯 한 줄·로그아웃 scope local | `f01f976d7` | 2026-11-24 / [역할: music] claude-win-20261024-music | `music-player/docs/IMPROVEMENTS.md` 끝 | 다음 배포 때 버전 +0.01 |
+| vinyl-lp-studio | 공통 보완: 저장공간 위젯 한 줄·로그아웃 scope local·서버 로그인 기기 정보(User-Agent) | `f01f976d7` | 2026-11-24 / [역할: music] claude-win-20261024-music | `vinyl-lp-studio/docs/IMPROVEMENTS.md` 끝 | 다음 배포 때 버전 +0.01 |
+| ai-audio-analyzer | 공통 보완: 저장공간 위젯 한 줄·로그아웃 scope local·서버 로그인 기기 정보(User-Agent) | `f01f976d7` | 2026-11-24 / [역할: music] claude-win-20261024-music | `ai-audio-analyzer/docs/IMPROVEMENTS.md` 끝 | 다음 배포 때 버전 +0.01 |
 | music | 옛 리믹스 저장·자동 연장 죽은 코드 삭제(`lib/remixSync.ts`는 `markRemixFailed`만), 전용 시험 삭제 — 동작 변화 없음 | `46e211648` | 2026-11-23 / [역할: music] claude-win-20261024-music | `music/docs/PLAN_20261123_REMIXSYNC_DEAD_CODE.md` | 버전 v1.65 |
 | `trending-product-finder` | 알리 검색어 한→영 번역에 회원 본인 Claude 키(저가 `claude-haiku-5-5`, 1회·재시도·다른 제공자 전환 0, 요청·본문 15초 마감과 취소 신호), 없으면 기존 OpenAI→Gemini. 호출 4곳 키 전달·안내 문구 | `8b8b6fd0a` · `0dd672865` · `a6bffe1ab` | 2026-11-21 · [역할: ecommerce-image] `claude-win-sdp`(Master msg_578cf59e356e 국소 수락, Mac 독립 12/12·타이머 7/7) | `trending-product-finder/AGENTS.md` 2026-11-21 · IMPROVEMENTS #11 | 다음 상품소싱 배포 때 함께(버전 +0.01). 실제 네트워크·실제 AI 번역은 미확인 — 배포 뒤 Claude 키만 있는 시험 계정으로 한글 검색 1회 확인 |
 | `coupang-ops` | 할인 기준가 변경 성공 문구에 「쿠팡 반영까지 몇 초 걸려 잠시 옛 값이 보일 수 있습니다」 안내(백로그 119행) + 소스 구조 시험 1개 | `727ac8704` | 2026-11-21 · [역할: ecommerce-image] `claude-win-sdp` (Master msg_7c0021a21494 로컬 수락, Mac 국소 13/13) | `coupang-ops/AGENTS.md` 2026-11-21 | 다음 쿠팡 운영 배포 때 함께(버전 +0.01 한 번), 화면 확인은 배포 뒤 |
