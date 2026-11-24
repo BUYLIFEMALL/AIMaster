@@ -164,10 +164,10 @@ function CreateBody({ memberId }: { memberId: string }) {
   const canStart = !!engine && !running && left === 0 && stuck === 0 && pending.uncertain === 0 && plan.items.length > 0;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="mx-auto max-w-6xl space-y-5">
       <header>
         <h1 className="text-xl font-bold">🎨 이미지 생성</h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">용도를 고르고 그림 설명을 한 줄에 하나씩 적으면, 내 PC가 차례로 그립니다. 한 번에 {BATCH_MAX}장까지 맡길 수 있습니다.</p>
+        <p className="mt-1 text-sm text-[var(--muted)]">Step 1에서 프롬프트를 만들고, Step 2에서 그림 모델·용도·비율을 고르면 내 PC가 차례로 그립니다. 한 번에 {BATCH_MAX}장까지 맡길 수 있습니다(서버·AI 이미지 비용 없음).</p>
       </header>
 
       <LedgerNotice key={memberId} engine={engine} onChange={readLeft} />
@@ -260,6 +260,40 @@ function CreateBody({ memberId }: { memberId: string }) {
         </section>
       )}
 
+      {/* 프롬프트 생성기·게시판 결과는 설명 칸 맨 아래 한 줄로 들어간다(설명 칸을 고치는 길은 setText 하나) */}
+      <PromptGenerator key={memberId} memberId={memberId} disabled={running} onInsert={(line) => setText((t) => (t.trimEnd() ? `${t.trimEnd()}
+${line}` : line))} />
+
+      <section aria-labelledby="step2-title" className="space-y-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
+        <div className="flex items-start gap-3">
+          <span className="shrink-0 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent)]/12 px-3 py-2 text-sm font-bold text-[var(--accent)]">Step 2</span>
+          <div className="min-w-0">
+            <h2 id="step2-title" className="text-lg font-extrabold">
+              🧩 내 PC 그림 모델 & 세부 옵션 선택 생성
+            </h2>
+            <p className="mt-1 text-sm text-[var(--muted)]">회원님 PC의 엔진이 그래픽카드로 그립니다. 그림 모델과 용도·화풍·비율을 고르고 최종 프롬프트를 확인한 뒤 일괄 시작을 누르세요.</p>
+          </div>
+        </div>
+
+        <div className={card}>
+          <h3 className="text-sm font-bold">그림 모델 선택 <span className="font-normal text-[var(--muted)]">· 내 PC(무료, 키 불필요)</span></h3>
+          <div className="mt-3 grid gap-2 sm:grid-cols-3">
+            {(
+              [
+                ["auto", "✨ 용도에 맞게(권장)", "고른 용도에 맞는 모델을 자동으로"],
+                ["z-image-turbo", "📷 Z-Image Turbo", "실사·인물에 강함 · 상업용 가능"],
+                ["flux2-klein-4b", "⚡ FLUX.2 klein 4B", "빠름 · 일러스트·상품에 강함 · 상업용 가능"],
+              ] as const
+            ).map(([id, label, desc]) => (
+              <button key={id} type="button" aria-pressed={family === id} onClick={() => setFamily(id)} className={`${chip(family === id)} text-left`}>
+                <span className="block">{label}</span>
+                <span className="mt-1 block text-xs font-normal text-[var(--muted)]">{desc}</span>
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-[var(--muted)]">{variantId ? `쓸 구성: ${variantId} (이 PC에 맞는 구성을 엔진이 골랐습니다)` : "구성은 엔진이 정합니다."}</p>
+        </div>
+
       <section className={card}>
         <h2 className="text-sm font-bold">1. 용도</h2>
         <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
@@ -300,13 +334,10 @@ function CreateBody({ memberId }: { memberId: string }) {
         </div>
       </section>
 
-      {/* 프롬프트 생성기·게시판 결과는 설명 칸 맨 아래 한 줄로 들어간다(설명 칸을 고치는 길은 setText 하나) */}
-      <PromptGenerator key={memberId} memberId={memberId} disabled={running} onInsert={(line) => setText((t) => (t.trimEnd() ? `${t.trimEnd()}
-${line}` : line))} />
 
       <section className={card}>
         <label htmlFor="lines" className="text-sm font-bold">
-          4. 그림 설명 — 한 줄에 그림 하나(영문)
+          4. 최종 프롬프트 — 한 줄에 그림 하나(영문)
         </label>
         <textarea
           id="lines"
@@ -359,25 +390,8 @@ ${line}` : line))} />
       </section>
 
       <details className={card}>
-        <summary className="cursor-pointer text-sm font-bold">고급 설정</summary>
+        <summary className="cursor-pointer text-sm font-bold">⚙ 세부 옵션(시드)</summary>
         <div className="mt-3 space-y-4 text-sm">
-          <div>
-            <p className="font-bold">그림 모델</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {(
-                [
-                  ["auto", "용도에 맞게(권장)"],
-                  ["z-image-turbo", "Z-Image Turbo"],
-                  ["flux2-klein-4b", "FLUX.2 klein 4B"],
-                ] as const
-              ).map(([id, label]) => (
-                <button key={id} type="button" aria-pressed={family === id} onClick={() => setFamily(id)} className={chip(family === id)}>
-                  {label}
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-xs text-[var(--muted)]">{variantId ? `쓸 구성: ${variantId} (이 PC에 맞는 구성을 엔진이 골랐습니다)` : "구성은 엔진이 정합니다."}</p>
-          </div>
           <div>
             <label htmlFor="seed" className="font-bold">
               시드(비워 두면 그림마다 무작위)
@@ -417,6 +431,7 @@ ${line}` : line))} />
           </Link>
         </section>
       )}
+      </section>
     </div>
   );
 }
