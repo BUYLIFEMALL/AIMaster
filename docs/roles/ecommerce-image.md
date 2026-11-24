@@ -35,7 +35,7 @@
   - 운영 DB `0076_storage_expired_skip_mall_private` 적용 완료(주인님 「0076 적용 허용」, 기록 `20261120015854`, 정리 후보 0건). `0077_storage_measure_mall_owner`는 사전 점검만 PASS(`msg_decba1798677`) — 적용은 배정·주인님 허용 대기, 파일 안 `begin;…commit;` 처리 방법은 Master 결정 대기.
   - `seller-label-docs`·`shop-order-report`: Next 16.4.3 → 16.4.6 `12057155d`(공지 `GHSA-mfr8-8qww-v76h`·`GHSA-vc7v-qv4w-wrv8`, 16.4.3 로컬 빌드가 `SecurityFatalError`로 멈추던 것 해소). tsc·시험·로컬 빌드 통과, Mac 정적 PASS. 배포 범위 초안 제출(`msg_a3fa93bebd84`): 라벨 v1.05 → 주문 v1.07, 빌드 2회 승인 대기. `48b67dd5c`(흐름 띠)는 주문 리포트에서 이미 v1.05로 나갔으므로 라벨에만 해당.
   - `shop-detail-page`: sharp 0.33.5 → 0.35.5 `b127e0042`(회원이 올린 이미지를 서버 라우트 3곳이 해독, 높음 등급 공지 3건). tsc·시험·sharp 동작 시험·로컬 빌드 통과, 운영 Node 24.x 호환 확인. **배포는 「운영 트리 `0e418bab9` + package 두 파일만」 조합으로**(미검수 상품영상 `6da8e5d8e`·`cb8e2230e`는 넣지 않음, Master 지시) — 임시 폴더 조합 검증 배정 대기.
-  - 내 담당 Next 16.4.x 4개(`smartstore-register`·`coupang-ops`·`esm-register`·`banana-canvas`): 사전 표 제출(`msg_9a0873336ec3`), 승인 취합 전 읽기만. `shop-detail-page`·`auto-detail-page`의 Next 14.2.35는 같은 계열 수정판이 없어 팀 결정 사안(`msg_66b3f02775cb`).
+  - 내 담당 Next 16.4.x 4개(`smartstore-register`·`coupang-ops`·`esm-register`·`banana-canvas`): 사전 표 제출(`msg_9a0873336ec3`), 승인 취합 전 읽기만. `shop-detail-page`·`auto-detail-page`의 Next 14.2.35는 **주인님 「진행해」(11-24)로 15.5.29·React 19 전환 완료(로컬)** — `8ee26e4f9`(params 비동기 7파일)·`4c88c39f8`, tsc·시험·lint·build 통과, 미배포 대기(각 빌드 1회 승인).
 
 - **상세페이지 「상품에 붙인 쇼츠」(MOV-20261119-01, Master 배정)**: 저장 쪽 로컬 후보 A1 `6da8e5d8e` → **A2 `cb8e2230e` 제출·맥미니 검수 대기**(표 SQL·서버 내부 저장 함수·격리 DB 시험만. 화면·공개 서버 동작·표시는 뺌, 공개 범위와 예약 시각 모순 값 거절. 미배포·운영 DB 미적용). 영상이 들어오는 길과 표시는 송수신 계약 재결정 대기. 주인님 DB 표 추가 승인 받음(2026-11-20).
 | 프로그램 | 작업 | 시작 | 상태 |
