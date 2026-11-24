@@ -2,6 +2,12 @@
 
 양식: 발견 근거 · 영향 · 우선순위 · 상태 · 관련 파일 · 다음 단계. 미구현 제안을 완료로 적지 않는다.
 
+## 2026-11-24 [역할: realty] Claude(RealEstate) — (조사만) 한 받는 곳만 실패한 회차의 변동은 다시 안 감 — 상가 결함 C와 같은 틈 (**제안, 코드 변경 없음**)
+- 근거(코드 읽기): `extension/background.js` 378줄에서 이번 회차 `states`(비교 기준)를 먼저 저장한 뒤 `deliver()`(484줄~)가 텔레그램·카톡·이메일을 따로 보낸다. 실패 처리는 `telegramFailed`·`kakaoFailed` 표시와 로그뿐이고, 실패한 받는 곳의 새 매물·가격 변동을 보관했다가 다음 회차에 다시 보내는 길이 없다.
+- 영향: 카톡만 잠깐(카카오 5xx·네트워크) 실패하면 그 회차 변동은 카톡으로 영영 안 간다. 다른 받는 곳이 성공했거나 결과 화면 변동 기록(`eventLog`, 1년)에 남아 있어 완전 유실은 아니다. 연결 끊김(401·403)은 L-6 안내로 이미 알린다.
+- 상가와 다른 점: 상가는 서버가 거래별 기록(`notified_channels`)을 가져 칸 하나로 해결했지만, 매물 알림은 회원 PC 확장 저장소에서 돌아 「받는 곳별 못 보낸 변동」 보관 칸(예: `pendingByChannel`, 보관 상한·기간)을 확장 저장소에 새로 둬야 한다. DB 변경 없음, 확장 버전 올림 필요.
+- 우선순위: 중간. 결정 필요(주인님): 다시 보낼지, 보낸다면 얼마나 오래(예: 24시간)·몇 건까지 모아 한 통으로. 결정 전에는 구현하지 않는다.
+
 ## 2026-11-23 [역할: realty] Claude(RealEstate) — 카카오 「메시지 전송」 동의 없이도 「연결됨」 (**A·B 수정 완료, 미배포 대기**, 주인님 「진행해」, `.ai/results/RE-KAKAO-SCOPE-403-CC-REALTY-01.md`)
 - 수정(상가와 같은 내용): 콜백은 `scope`가 없으면 카카오 동의 내역(`/v2/user/scopes`)으로 확인해 실제 동의만 저장, 못 물으면 빈 목록 + 재연결 안내(`lib/kakaoNotice.ts` 허용 목록 추가). `lib/notifySend.ts` 401·403 → `reconnect: true`, 시험 버튼(`lib/actions/notify.ts`)이 연결을 「다시 연결 필요」로 표시. 검사 `npm test` 165/165, `tsc` 통과. 확장 D도 같은 날 고침: `extension/lib/notify.js` `kakaoFailMessage`가 403이면 「연결이 끊겼어요」 대신 「메시지 전송 동의가 없어요 — 카카오 연결하기에서 그 항목에 체크」(401은 그대로), `tests/kakaoFail.test.ts` 보강. **확장 파일이 바뀌었으므로 다음 배포 때 manifest·ZIP·DB 확장 버전을 함께 맞춘다.**
 - `app/api/kakao/callback/route.ts` 84줄 `tok.scope || KAKAO_SCOPES.join(" ")`: 카카오가 `scope`를 주지 않으면 동의가 없어도 `talk_message` 있음으로 저장(모의 재현). 11-17 L-6 재연결 뒤 상가 서버 발송 2/2 실패(403 insufficient scopes)로 드러남.
