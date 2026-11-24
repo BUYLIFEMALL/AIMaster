@@ -6,6 +6,7 @@
     "test:queue-filter": "node --test scripts/test-queue-filter.cjs",
     "test:reserved-badge": "node --test scripts/test-reserved-badge.cjs",
     "test:body-cleanup": "node --test scripts/test-body-cleanup.cjs",
+    "test:quick-refresh": "node --test scripts/test-quick-refresh.cjs",
     "test:work-inbox": "node --test scripts/test-work-inbox-content.cjs",
     "test:post-save": "node --test scripts/test-post-save.cjs",
     "test:post-review": "node --test scripts/test-post-review.cjs scripts/test-queue-confirmation.cjs",

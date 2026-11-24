@@ -1,22 +1,42 @@
 "use client";
 
 import React, { useState } from "react";
-import { Send, Loader2, CheckCircle2 } from "lucide-react";
+import { Send, Loader2, CheckCircle2, RefreshCw } from "lucide-react";
 import NaverPublishSettings from "@/components/NaverPublishSettings";
 import PostReviewGate from "@/components/PostReviewGate";
 import { postReviewSnapshot } from "@/lib/postReviewSnapshot";
-import { bodyImageAt, generatedDraftImages, type DraftImage } from "@/lib/draftImages";
+import { bodyImageAt, generatedDraftImages } from "@/lib/draftImages";
 import type { PostSaveClient } from "@/lib/postSaveClient";
+import { latestQuickPost, type QuickPost, type QuickPostState } from "@/lib/quickPostRefresh";
 
-export interface QuickPost { id: string; blog_id: string; category_name: string; title: string; content: string; tags: string[]; images: DraftImage[]; save_revision?: string }
+export type { QuickPost } from "@/lib/quickPostRefresh";
 
 // E-4 간편 결과 화면: 미리보기 → 발행 설정 → 최종 확인 → 확장 작업 대기 전송. 세부 편집은 전체 기능(콘텐츠 생성 화면).
-export default function QuickResult({ post, saver, onChange }: { post: QuickPost; saver: PostSaveClient; onChange: (post: QuickPost) => void }) {
+// 2026-11-25: 「최신 상태 불러오기」 — 확장이 상태를 바꾼 뒤(실패·완료) 최신 원고와 저장 번호를 다시 받아 재전송 충돌을 풀고 확장 결과를 한 줄로 보여 줌.
+export default function QuickResult({ post, saver, onChange, onReload }: { post: QuickPost; saver: PostSaveClient; onChange: (post: QuickPost) => void; onReload: (post: QuickPost) => void }) {
   const [publishingBlocked, setPublishingBlocked] = useState(true);
   const [reviewBlocked, setReviewBlocked] = useState(true);
   const [publishSummary, setPublishSummary] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [state, setState] = useState<Pick<QuickPostState, "text" | "tone"> | null>(null);
+  const refresh = async (afterConflict = false) => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      const response = await fetch("/api/posts", { cache: "no-store" });
+      const latest = latestQuickPost(response.ok ? (await response.json())?.posts : null, post.id);
+      if (!latest) { setNotice({ ok: false, text: "최신 원고를 불러오지 못했습니다. 잠시 뒤 「최신 상태 불러오기」를 다시 눌러 주세요." }); return; }
+      onReload(latest.post);
+      setState({ text: latest.text, tone: latest.tone });
+      setNotice(afterConflict ? { ok: false, text: "확장 작업으로 원고 상태가 바뀌어 최신 원고를 다시 불러왔습니다. 확인한 뒤 다시 전송해 주세요." } : null);
+    } catch {
+      setNotice({ ok: false, text: "최신 원고를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요." });
+    } finally {
+      setRefreshing(false);
+    }
+  };
   const shown = generatedDraftImages(post.images);
   const thumb = shown.find((image) => image.type === "thumbnail");
   // 작성 화면 미리보기와 같은 표시 기호 두 가지: [SECTION - 소제목], [IMAGE INSERT - 설명](본문 이미지 자리)
@@ -46,9 +66,12 @@ export default function QuickResult({ post, saver, onChange }: { post: QuickPost
     try {
       const saved = await saver.save({ blog_id: post.blog_id, category_name: post.category_name, title: post.title, content: post.content, tags: post.tags, images: post.images, status: "queued" });
       onChange({ ...post, save_revision: saved.save_revision });
+      setState({ text: "확장 작업 대기 중입니다. 크롬이 열려 있으면 곧 입력을 시작합니다.", tone: "info" });
       setNotice({ ok: true, text: "크롬 확장의 작업 대기에 등록했습니다. 크롬이 열려 있으면 확장이 스마트에디터에 입력을 시작합니다(발행 설정의 진행 방식대로)." });
     } catch (error) {
-      setNotice({ ok: false, text: error instanceof Error ? error.message : "작업 대기 등록에 실패했습니다." });
+      const message = error instanceof Error ? error.message : "작업 대기 등록에 실패했습니다.";
+      setNotice({ ok: false, text: message });
+      if (message.includes("원고가 변경됐습니다")) await refresh(true);
     } finally {
       setBusy(false);
     }
@@ -80,6 +103,13 @@ export default function QuickResult({ post, saver, onChange }: { post: QuickPost
           className="sm:ml-auto inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-40">
           {busy ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />} ⑥ 네이버 확장 작업 대기에 전송
         </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <button type="button" onClick={() => refresh()} disabled={refreshing || busy}
+          className="inline-flex items-center gap-1 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 font-semibold text-neutral-700 disabled:opacity-40">
+          <RefreshCw size={13} className={refreshing ? "animate-spin" : ""} /> 최신 상태 불러오기
+        </button>
+        {state && <span className={state.tone === "warn" ? "text-rose-600" : state.tone === "ok" ? "text-emerald-700" : "text-neutral-600"}>{state.text}</span>}
       </div>
       {notice && <p className={`flex items-start gap-1.5 text-xs ${notice.ok ? "text-emerald-700" : "text-rose-600"}`}>{notice.ok && <CheckCircle2 size={14} className="mt-0.5 shrink-0" />}{notice.text}</p>}
     </section>
