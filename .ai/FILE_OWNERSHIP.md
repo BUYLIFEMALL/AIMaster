@@ -877,3 +877,4 @@ AIF-PLAN6-REEL-READER / CC-SNS-01 해제: 2fb6db0e1(reelRangeReader 미연결·�
 AIF-PLAN6-REEL-READER-2 / CC-SNS-01: Master msg_4515007f4614. ai-influencer-studio/src/lib/shorts/reelRangeReader.ts · tests/reelRangeReader.test.mjs 두 파일만. 연결·HTTP·DB·배포 0.
 AIF-PLAN6-REEL-READER-2 / CC-SNS-01 해제: 4c500a06f(본문 전 범위 판정·마감 경쟁·취소 비대기·RFC 강한 ETag, 시험 21·전체 817, tsc 0). 연결·HTTP·DB·배포 0.
 AIF-PLAN6-REEL-READER-3 / CC-SNS-01: Master msg_96c2695272b4. ai-influencer-studio/src/lib/shorts/reelRangeReader.ts · tests/reelRangeReader.test.mjs 두 파일만. 연결·HTTP·DB·배포 0.
+AIF-PLAN6-REEL-READER-3 / CC-SNS-01 해제: b3932120a(예상+1 즉시 취소, 시험 27·전체 823). 연결·HTTP·DB·배포 0.
