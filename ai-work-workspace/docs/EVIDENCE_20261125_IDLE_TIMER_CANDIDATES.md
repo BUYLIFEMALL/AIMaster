@@ -46,6 +46,6 @@
 
 ## 4. 남은 검수(새 실행은 배정 뒤에만)
 
-- C-1단계·편집 우선·A 타이머: CX-QA-01 독립 검수.
+- C-1단계·편집 우선·A 타이머: Mac 독립 검수 회신됨(A 31/31 `msg_5fdb56e9eef7`, C-1 23 관찰 `msg_0b9940eddf49`, 편집 우선 7/7 `msg_c6933857c80a`, P 실패 하한 7/7 `msg_9dcbd0138bbf` — v1.67 범위 문서 §10-2).
 - C 반복 부담: `collabPollPerfDiag` 수치로 개선 확정 여부 판정(설계 문서 기준).
 - 운영 반영 뒤: 운영 로그에서 `idle snapshot failed`·`schedule sync failed` 줄의 분류 낱말 확인.
