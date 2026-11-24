@@ -14,7 +14,7 @@
 | IMP-01 | 디자인 | P1 | 완료 (`v1.05`) | **포커스 스튜디오 스타일(Focus Studio Style) 디자인 시스템 적용**: 단조로운 틸 톤에서 소프트 화이트/크림 + 딥 인디고 & 바이올렛 토큰으로 전면 리뉴얼 | `src/app/globals.css`, `src/components/layout/Sidebar.tsx` |
 | IMP-02 | 매뉴얼 | P1 | 완료 (`v1.05`) | **사용 매뉴얼(/guide) 전면 시각화 비주얼 가이드북 개편**: 단순 텍스트 줄글 카드를 8단계 올인원 파이프라인 인포그래픽, 네이버 API 연동 가이드, 등급 치트시트, FAQ 아코디언으로 전면 개편 | `src/app/(workspace)/guide/page.tsx` |
 | IMP-03 | 편의성 | P2 | 제안 | **작업 흐름 상단 프로그레스 네비게이터(Quick Jump) 추가**: 1~8단계 각 작업 화면 상단에 현재 단계 위치 및 다음 단계 바로가기 버튼 제공 | `src/components/layout/Shell.tsx` |
-| IMP-04 | 기능 | P2 | 제안 | **키워드 탐색 결과 CSV / 엑셀 다운로드 기능**: 발굴된 골드키워드 목록을 엑셀로 내려받아 엑셀 기반 블로그 캘린더에 활용할 수 있도록 지원 | `src/components/views/KeywordsView.tsx` |
+| IMP-04 | 기능 | P2 | 완료(⏳ 미배포 대기, 2026-11-24 CC-BLOG-01: 보관함 「CSV 내려받기」 — 등급 필터대로·BOM·특수문자 감싸기·수식 막기, `src/lib/keywordCsv.ts`·시험 `tests/keyword-csv.test.mjs` 5개, AI 0. 엑셀 .xlsx·탐색 결과 탭은 범위 밖) | **키워드 탐색 결과 CSV / 엑셀 다운로드 기능**: 발굴된 골드키워드 목록을 엑셀로 내려받아 엑셀 기반 블로그 캘린더에 활용할 수 있도록 지원 | `src/components/views/KeywordsView.tsx` |
 | IMP-05 | 편의성 | P3 | 제안 | **작성 글 미리보기(네이버 블로그 에디터 뷰) 모드 지원**: 최종 검수 완료본을 실제 네이버 스마트에디터 ONE 레이아웃과 유사한 폭 720px 뷰어로 볼 수 있는 미리보기 모드 | `src/components/views/ReviewView.tsx` |
 | IMP-06 | 성능 | P2 | 제안 | **키워드 대량 분석 시 클라이언트 메모리 캐싱**: 이미 조회한 검색어의 검색량/문서수를 세션 동안 캐싱하여 중복 API 호출 방지 | `src/lib/metrics.ts` |
 

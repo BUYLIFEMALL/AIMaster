@@ -1,10 +1,20 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Archive, Search, Sparkles, Trash2 } from "lucide-react";
+import { Archive, Download, Search, Sparkles, Trash2 } from "lucide-react";
 import { deleteItem, listItems, run, type Item } from "@/components/ui/api";
 import { Busy, GradeHelp, Message, MetricTable, toMsg, type Msg } from "@/components/ui/parts";
 import { BlogPicker, useBlogs } from "@/components/ui/useBlogs";
 import type { KeywordData, KeywordMetric } from "@/lib/types";
+import { keywordCsv, keywordCsvFileName } from "@/lib/keywordCsv";
+
+// 보관함(현재 등급 필터)을 CSV 파일로 저장 — 브라우저 안에서만 만들고 서버·AI 호출 없음(IMP-04).
+function downloadCsv(rows: KeywordData[], grade: string) {
+  const url = URL.createObjectURL(new Blob([keywordCsv(rows)], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = keywordCsvFileName(grade);
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 type Cand = KeywordMetric & { reason?: string; saved?: boolean };
 const TABS = ["주제로 탐색", "직접 키워드 분석", "보관함"] as const;
@@ -75,7 +85,7 @@ export function KeywordsView() {
       </section>}
 
       {tab === "보관함" && <section className="card stack">
-        <div className="row"><label className="row" style={{ gap: 8 }}>등급<select style={{ width: 140 }} value={grade} onChange={(e) => setGrade(e.target.value)}>{["전체", "골드", "실버", "일반", "경쟁", "검색 적음"].map((g) => <option key={g}>{g}</option>)}</select></label><small className="muted">보관 당시 수치입니다. 다시 확인하려면 직접 키워드 분석을 이용하세요.</small></div>
+        <div className="row"><label className="row" style={{ gap: 8 }}>등급<select style={{ width: 140 }} value={grade} onChange={(e) => setGrade(e.target.value)}>{["전체", "골드", "실버", "일반", "경쟁", "검색 적음"].map((g) => <option key={g}>{g}</option>)}</select></label><button disabled={!libRows.length} onClick={() => downloadCsv(libRows.map((k) => k.data), grade)}><Download size={14} />CSV 내려받기{libRows.length ? ` (${libRows.length})` : ""}</button><small className="muted">보관 당시 수치입니다. 다시 확인하려면 직접 키워드 분석을 이용하세요.</small></div>
         {library === null ? <p className="muted">불러오는 중…</p> : <MetricTable rows={libRows.map((k) => ({ ...k.data, reason: `${k.data.source} · ${k.data.checkedAt.slice(0, 10)}${k.data.reason ? ` · ${k.data.reason}` : ""}` }))} extra={(r) => {
           const it = libRows.find((x) => x.data.keyword === r.keyword)!;
           return <span className="row" style={{ gap: 2, flexWrap: "nowrap" }}><a className="link-button" href={`/research?keyword=${encodeURIComponent(r.keyword)}`}>글 작성 준비 →</a><button className="link-button danger" aria-label={`${r.keyword} 삭제`} onClick={() => void removeKw(it)}><Trash2 size={13} /></button></span>;
