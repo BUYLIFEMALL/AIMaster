@@ -272,6 +272,20 @@ const PERPLEXITY_SYSTEM_PROMPT = `당신은 최근 72시간 이내 한국어권�
 - 왜 지금 화제인지
 를 정리해서 알려주세요. 확인되지 않은 내용을 지어내지 마세요.`;
 
+export type CollectorProvider = "perplexity" | "openai";
+
+export class CollectorProviderError extends Error {
+  readonly provider: CollectorProvider;
+  readonly status: number;
+
+  constructor(provider: CollectorProvider, status: number, message: string) {
+    super(message);
+    this.name = "CollectorProviderError";
+    this.provider = provider;
+    this.status = status;
+  }
+}
+
 function formatCollectorProviderError(providerLabel: string, status: number): string {
   if (status === 401 || status === 403) {
     return `${providerLabel} 인증에 실패했습니다 (${status}). 설정에서 본인 API 키를 확인해주세요.`;
@@ -308,7 +322,11 @@ export async function searchPerplexityTrending(topic: string, apiKey: string): P
   });
 
   if (!response.ok) {
-    throw new Error(formatCollectorProviderError("Perplexity", response.status));
+    throw new CollectorProviderError(
+      "perplexity",
+      response.status,
+      formatCollectorProviderError("Perplexity", response.status),
+    );
   }
 
   const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
@@ -371,7 +389,11 @@ export async function structureThreadsCandidates(params: {
   });
 
   if (!response.ok) {
-    throw new Error(formatCollectorProviderError("OpenAI 구조화", response.status));
+    throw new CollectorProviderError(
+      "openai",
+      response.status,
+      formatCollectorProviderError("OpenAI 구조화", response.status),
+    );
   }
 
   const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };

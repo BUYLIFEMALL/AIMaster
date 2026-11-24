@@ -14,6 +14,7 @@ import {
   fetchNewsblurStories,
   searchPerplexityTrending,
   structureThreadsCandidates,
+  CollectorProviderError,
   type ThreadsCandidateDraft,
 } from "@/lib/ai/collector";
 import type { ThreadsSourceType } from "@/types/database.types";
@@ -204,12 +205,20 @@ export async function collectFromPerplexityAction(
     revalidatePath("/candidates");
     return { success: true, count: drafts.length };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "알 수 없는 오류가 발생했습니다.";
-    if (msg.includes("401") || msg.includes("invalid_api_key") || msg.includes("Invalid API key")) {
-      return {
-        error: "Perplexity API 키가 유효하지 않습니다(401). [설정 페이지](/settings)에서 발급받으신 Perplexity API 키(pplx-...)를 다시 입력해 주세요.",
-      };
+    if (err instanceof CollectorProviderError) {
+      if (err.provider === "perplexity" && (err.status === 401 || err.status === 403)) {
+        return {
+          error: `Perplexity API 키가 유효하지 않거나 권한이 없습니다(${err.status}). [설정 페이지](/settings)에서 발급받으신 Perplexity API 키(pplx-...)를 다시 입력해 주세요.`,
+        };
+      }
+      if (err.provider === "openai" && (err.status === 401 || err.status === 403)) {
+        return {
+          error: `OpenAI API 키가 유효하지 않거나 권한이 없습니다(${err.status}). [설정 페이지](/settings)에서 본인 OpenAI API 키를 다시 확인해 주세요.`,
+        };
+      }
+      return { error: err.message };
     }
+    const msg = err instanceof Error ? err.message : "알 수 없는 오류가 발생했습니다.";
     return { error: msg };
   }
 }
