@@ -874,3 +874,4 @@ AIF-PLAN6-REEL-RANGE-3 / CC-SNS-01: Master msg_5badcaa8bc47. ai-influencer-studi
 AIF-PLAN6-REEL-RANGE-3 / CC-SNS-01 해제: 322a1418f(잘린 확장 머리 need+16, reelCheck 25·mp4Inspect 36). 연결·HTTP·DB·배포 0.
 AIF-PLAN6-REEL-READER / CC-SNS-01: Master msg_d194df2f12cb. 새 ai-influencer-studio/src/lib/shorts/reelRangeReader.ts · tests/reelRangeReader.test.mjs(미연결·모의 fetch). 기존 경로·라우트·예약·크론·화면·로그/삭제 연결 0, 실제 HTTP·저장소·빌드·배포 0.
 AIF-PLAN6-REEL-READER / CC-SNS-01 해제: 2fb6db0e1(reelRangeReader 미연결·시험 15, 전체 811, tsc 0). 연결·HTTP·DB·배포 0.
+AIF-PLAN6-REEL-READER-2 / CC-SNS-01: Master msg_4515007f4614. ai-influencer-studio/src/lib/shorts/reelRangeReader.ts · tests/reelRangeReader.test.mjs 두 파일만. 연결·HTTP·DB·배포 0.
