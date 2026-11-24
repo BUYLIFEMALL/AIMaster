@@ -108,12 +108,13 @@ export const MODEL_EXAMPLES = new Set<string>([
 ]);
 
 /** 업체 종료로 목록에서 뺀 모델 — 예전 생성 기록의 갤러리·합치기·필터에 원래 모델 번호 대신 보일 이름(2026-11-24) */
-const RETIRED_MODEL_NAMES: Readonly<Record<string, string>> = {
-  "fal-ai/bytedance/seedance/v1.5/pro/image-to-video": "Seedance 1.5 Pro (fal · 서비스 종료)",
-  "kwaivgi/kling-v2.1": "Kling v2.1 (Replicate · 서비스 종료)",
-};
+// Map으로 둬서 `toString`·`constructor`·`__proto__` 같은 상속 이름이 이름표로 잡히지 않게 한다(2026-11-24 Mac 독립 검수 P3).
+const RETIRED_MODEL_NAMES: ReadonlyMap<string, string> = new Map([
+  ["fal-ai/bytedance/seedance/v1.5/pro/image-to-video", "Seedance 1.5 Pro (fal · 서비스 종료)"],
+  ["kwaivgi/kling-v2.1", "Kling v2.1 (Replicate · 서비스 종료)"],
+]);
 export function retiredModelName(id: string): string | undefined {
-  return RETIRED_MODEL_NAMES[id];
+  return RETIRED_MODEL_NAMES.get(id);
 }
 
 export function findModel(id: unknown): StudioModel | undefined {

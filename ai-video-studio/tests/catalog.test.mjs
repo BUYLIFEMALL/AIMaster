@@ -225,3 +225,10 @@ test("종료로 목록에서 뺀 모델은 원래 번호 대신 이름표로 보
   assert.equal(retiredModelName("gemini-omni-1.2-flash"), undefined);
   for (const m of MODELS) assert.equal(retiredModelName(m.id), undefined, `지금 목록 모델에 종료 이름표가 있음: ${m.id}`);
 });
+
+test("종료 이름표는 등록한 번호만 — 상속 이름(toString 등)은 원래 번호 그대로 남는다(Mac 독립 검수 P3)", () => {
+  for (const id of ["toString", "constructor", "__proto__", "hasOwnProperty", "valueOf"]) {
+    assert.equal(retiredModelName(id), undefined, id);
+    assert.equal(retiredModelName(id) ?? id, id, `기존 대체 경로(원래 번호) 유지: ${id}`);
+  }
+});
