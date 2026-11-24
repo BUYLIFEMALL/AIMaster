@@ -20,6 +20,7 @@ import { withVia } from "@/lib/bnc/linkMark";
 import { EMPTY_FLOW, computeFlow, publishFlow } from "@/lib/flowProgress";
 import { ZoomViewer } from "./ZoomViewer";
 import { resultJumpLabel } from "@/lib/resultJump";
+import { eraseLinkFor } from "@/lib/eraseSrc";
 
 // 이미지 변환 스튜디오(브라우저 처리)로 결과를 넘겨 형식·크기를 바꾼다(v1.14)
 const CONVERT_URL = "https://image-convert-studio.buylife.xyz/convert";
@@ -652,6 +653,7 @@ export function Studio({ fromId, fromIndex, importUrl, initialIdea, ideaSource }
                           <button type="button" onClick={() => setZoom(o.url)}><Maximize2 size={13} />크게 보기{o.w ? ` (${o.w}×${o.h})` : ""}</button>
                           <button type="button" onClick={() => useAsBase(o)}><RefreshCw size={13} />이 결과로 계속 편집</button>
                           <a className="button" href={withVia(`${CONVERT_URL}?src=${encodeURIComponent(o.url)}${convertPreset(o.w, o.h)}`, "banana-canvas")} target="_blank" rel="noopener noreferrer" onClick={() => markHandoff(result.id, "convert")}>🔁 형식 바꾸기(WebP·PNG·JPG)</a>
+                          {(() => { const href = eraseLinkFor(o.url!, process.env.NEXT_PUBLIC_SUPABASE_URL); return href ? <a className="button" href={href} target="_blank" rel="noopener noreferrer" title="이 결과의 글자·잡티를 브라우저 안에서 무료로 지웁니다(AI 비용 없음)">🧽 무료 지우기로</a> : null; })()}
                           <a className="button" href={withVia(`${STORYBOARD_URL}?src=${encodeURIComponent(o.url)}`, "banana-canvas")} target="_blank" rel="noopener noreferrer" onClick={() => markHandoff(result.id, "storyboard")} title="이 결과로 9컷 영화 스토리보드·영상 프롬프트 만들기(시네마틱 스토리보드)">🎬 스토리보드로</a>
                         </div>
                       )}

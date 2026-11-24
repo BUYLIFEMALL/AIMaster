@@ -8,6 +8,7 @@ import { detectTextBoxes, eraseRegion, freeEraseBackend, loadFreeErase, maskFrom
 import { FREE_ERASE_CACHE, FREE_ERASE_MODELS, fillBoxes } from "@/lib/freeErase/protocol";
 import { NUKKI_RESULT_MAX_BYTES } from "@/lib/nukkiHandoff";
 import { useNukkiReceive } from "@/lib/nukkiReceive";
+import { eraseSrcFrom } from "@/lib/eraseSrc";
 
 const MAX_ITEMS = 50;
 const PAINT = "rgb(236,72,153)";
@@ -64,6 +65,27 @@ export function FreeEraseBoard() {
     if ("error" in got) { setNotice(got.error); return; }
     void addFiles([got.file]).then(() => setNotice(`📥 ${got.label}에서 「${got.file.name}」을 받았습니다. 지울 곳을 칠하거나 「문구 찾기」 → 「지우기」 뒤 「↩ ${got.label}에 넣기」를 누르세요.`));
   });
+  // 스튜디오 결과 카드의 「🧽 무료 지우기로」(/erase?src=) — 우리 저장소 주소만 받아 사진으로 추가
+  useEffect(() => {
+    const src = eraseSrcFrom(window.location.search, process.env.NEXT_PUBLIC_SUPABASE_URL);
+    if (!src) return;
+    let off = false;
+    void (async () => {
+      try {
+        const res = await fetch(src);
+        if (!res.ok) throw new Error(String(res.status));
+        const blob = await res.blob();
+        if (off) return;
+        const ext = blob.type.includes("jpeg") ? "jpg" : blob.type.includes("webp") ? "webp" : "png";
+        await addFiles([new File([blob], `스튜디오_결과.${ext}`, { type: blob.type || "image/png" })]);
+        if (!off) setNotice("📥 스튜디오 결과를 받았습니다. 지울 곳을 칠하거나 「문구 찾기」 → 「지우기」를 누르세요.");
+      } catch {
+        if (!off) setNotice("스튜디오 결과를 불러오지 못했습니다. 주소가 만료됐을 수 있으니 결과 카드에서 다시 눌러 주세요.");
+      }
+    })();
+    return () => { off = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const returnToSender = () => run(`${link?.label ?? ""}로 보내기`, async () => {
     if (!cur?.result || !link) return;
     let blob = cur.result.blob;
