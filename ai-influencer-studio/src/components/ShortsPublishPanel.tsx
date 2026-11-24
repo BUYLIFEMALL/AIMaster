@@ -11,6 +11,7 @@ import { makeShortsVideo } from "@/lib/shorts/makeVideo";
 import { AiVideoMaker } from "./AiVideoMaker";
 import { sharedPersona } from "@/lib/personaGroups";
 import { VIDEO_MERGE_URL, youtubeTitle } from "@/lib/platformPosts";
+import { videoMergeHref } from "@/lib/video/videoLibrary";
 import type { HistoryItem } from "@/types/influencer";
 
 type Props = { currentImage: string; caption: string; history: HistoryItem[]; onOpenSettings?: () => void; /** 만들어 둔 유튜브 제목 */ title?: string; /** 지금 사진의 갤러리 번호 */ currentHistoryId?: string; /** 지금 사진의 페르소나 */ currentPersonaId?: string };
@@ -28,7 +29,7 @@ export function ShortsPublishPanel({ currentImage, caption, history, onOpenSetti
   const [accounts, setAccounts] = useState<Connection[] | null>(null);
   const [picked, setPicked] = useState<string[]>(["current"]);
   const [seconds, setSeconds] = useState(5);
-  const [video, setVideo] = useState<{ blob: Blob; url: string } | null>(null);
+  const [video, setVideo] = useState<{ blob: Blob; url: string; aiId?: string } | null>(null);
   const [text, setText] = useState(caption);
   const [title, setTitle] = useState(() => titleOf(madeTitle, caption));
   const [fromAi, setFromAi] = useState(false);
@@ -89,10 +90,10 @@ export function ShortsPublishPanel({ currentImage, caption, history, onOpenSetti
     }
   }
 
-  function takeAiVideo(blob: Blob) {
+  function takeAiVideo(blob: Blob, aiId?: string) {
     resetVideo();
     if (blob.size > SHORTS_MAX_BYTES) return setNote({ ok: false, text: "영상이 너무 큽니다." });
-    setVideo({ blob, url: URL.createObjectURL(blob) });
+    setVideo({ blob, url: URL.createObjectURL(blob), aiId });
     setFromAi(true);
   }
   /** 게시 기록에 남길 페르소나: AI 영상은 지금 사진, 사진 영상은 고른 사진이 모두 같은 페르소나일 때 */
@@ -195,8 +196,8 @@ export function ShortsPublishPanel({ currentImage, caption, history, onOpenSetti
           <a href={video.url} download="ai-influencer-shorts.mp4" className="flex items-center justify-center gap-1 rounded-lg border border-if-border py-2 text-xs font-semibold text-if-text">
             <Download className="h-3.5 w-3.5" /> MP4 내려받기 <span className="text-if-muted">(틱톡은 이 파일로 직접 올리기)</span>
           </a>
-          {/* 2026-11-23 영상 합치기 연계: 파일을 내려받고 영상 스튜디오 「영상 합치기」를 새 탭으로 연다(그곳에서 배경음악·내레이션을 붙임) */}
-          <a data-video-merge href={video.url} download="ai-influencer-shorts.mp4" onClick={() => window.open(VIDEO_MERGE_URL, "_blank", "noopener,noreferrer")}
+          {/* 2026-11-23 영상 합치기 연계: 파일을 내려받고 영상 스튜디오 「영상 합치기」를 새 탭으로 연다(그곳에서 배경음악·내레이션을 붙임). 2026-11-24 AI 영상이면 내 자료함 번호(?asset=)도 실어 바로 열리게 — 내려받기는 대체용으로 그대로 */}
+          <a data-video-merge href={video.url} download="ai-influencer-shorts.mp4" onClick={() => window.open(videoMergeHref(VIDEO_MERGE_URL, video.aiId), "_blank", "noopener,noreferrer")}
             className="flex items-center justify-center gap-1 rounded-lg border border-sky-500/50 py-2 text-xs font-semibold text-sky-200">
             <Film className="h-3.5 w-3.5" /> 영상 합치기로 보내기 <span className="text-if-muted">(내려받은 파일을 열린 탭에 넣고 음악·내레이션 추가)</span>
           </a>

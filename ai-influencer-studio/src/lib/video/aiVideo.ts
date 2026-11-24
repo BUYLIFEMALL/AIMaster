@@ -34,10 +34,12 @@ export type VideoDeps = {
   submit: (o: { key: string; model: ProgramVideoModel; prompt: string; startUrl: string; seconds: number; maxBytes: number; aspectRatio: "9:16" }) => Promise<{ job: VideoJob } | { bytes: Buffer }>;
   check: (o: { key: string; job: VideoJob; maxBytes: number }) => Promise<{ state: "running" } | { state: "done"; bytes: Buffer }>;
   loadExemptIds: () => Promise<Set<string>>;
+  /** 메인 사이트 「내 자료함」 색인(2026-11-24). 실패해도 영상 흐름을 막지 않는다 — 없으면(시험) 건너뜀 */
+  library?: { add: (recs: Rec[], bytes: number | null) => Promise<void>; remove: (ids: string[]) => Promise<void> };
   newId?: () => string;
   now?: () => number;
 };
-type Rec = Omit<VideoItem, "url"> & { job?: VideoJob };
+export type Rec = Omit<VideoItem, "url"> & { job?: VideoJob };
 type Result = { status: number; body: Record<string, unknown> };
 
 const fail = (status: number, error: string, extra: Record<string, unknown> = {}): Result => ({ status, body: { error, ...extra } });
@@ -87,9 +89,20 @@ async function finish(d: VideoDeps, rec: Rec, state: VideoState, error?: string)
   return ok(next);
 }
 
-async function saveMp4(d: VideoDeps, id: string, bytes: Buffer): Promise<boolean> {
-  const { error } = await d.bucket.upload(`${dirOf(d)}/${id}.mp4`, bytes, { contentType: "video/mp4", upsert: true });
+async function saveMp4(d: VideoDeps, rec: Rec, bytes: Buffer): Promise<boolean> {
+  const { error } = await d.bucket.upload(`${dirOf(d)}/${rec.id}.mp4`, bytes, { contentType: "video/mp4", upsert: true });
+  if (!error) await libraryAdd(d, [rec], bytes.length);
   return !error;
+}
+
+/** 자료함 색인 넣기·빼기 — 실패는 삼킨다(원본은 버킷, 색인은 다음 목록 조회 때 다시 맞춘다) */
+async function libraryAdd(d: VideoDeps, recs: Rec[], bytes: number | null = null): Promise<void> {
+  if (!d.library || !recs.length) return;
+  await d.library.add(recs, bytes).catch(() => undefined);
+}
+async function libraryRemove(d: VideoDeps, ids: string[]): Promise<void> {
+  if (!d.library || !ids.length) return;
+  await d.library.remove(ids).catch(() => undefined);
 }
 
 export async function startVideo(d: VideoDeps, body: unknown): Promise<Result> {
@@ -149,7 +162,7 @@ export async function startVideo(d: VideoDeps, body: unknown): Promise<Result> {
   }
 
   if ("bytes" in out) {
-    return (await saveMp4(d, id, out.bytes)) ? finish(d, rec, "done") : finish(d, rec, "unknown", "영상은 만들어졌지만 저장하지 못했습니다. 업체에서 요금이 나갔을 수 있습니다.");
+    return (await saveMp4(d, rec, out.bytes)) ? finish(d, rec, "done") : finish(d, rec, "unknown", "영상은 만들어졌지만 저장하지 못했습니다. 업체에서 요금이 나갔을 수 있습니다.");
   }
   rec = { ...rec, state: "running", job: out.job };
   // 작업 번호를 잃으면 찾을 수 없으므로 한 번 더 쓴다(업체 호출은 다시 하지 않음)
@@ -168,7 +181,7 @@ export async function checkVideo(d: VideoDeps, id: unknown): Promise<Result> {
   try {
     const out = await d.check({ key, job: rec.job, maxBytes: MAX_VIDEO_BYTES });
     if (out.state === "running") return ok(rec);
-    if (await saveMp4(d, rec.id, out.bytes)) return finish(d, rec, "done");
+    if (await saveMp4(d, rec, out.bytes)) return finish(d, rec, "done");
     return ok({ ...rec, error: "완성된 영상을 저장하지 못해 잠시 뒤 다시 받습니다." });
   } catch (e) {
     const notMade = known(e, NOT_MADE);
@@ -198,7 +211,10 @@ export async function listVideos(d: VideoDeps): Promise<Result> {
     exempt = !(ids instanceof Set) || ids.has(d.userId);
   } catch { /* 그대로 둔다 */ }
   const expired = exempt ? [] : files.filter((f) => UUID.test(f.name.slice(0, 36)) && Date.parse(f.created_at ?? "") <= now - RETENTION_MS).map((f) => f.name);
-  if (expired.length) await d.bucket.remove(expired.map((name) => `${dir}/${name}`));
+  if (expired.length) {
+    await d.bucket.remove(expired.map((name) => `${dir}/${name}`));
+    await libraryRemove(d, [...new Set(expired.map((name) => name.slice(0, 36)))]);
+  }
 
   const ids = files
     .filter((f) => !expired.includes(f.name) && f.name.endsWith(".json") && UUID.test(f.name.slice(0, -5)))
@@ -214,6 +230,8 @@ export async function listVideos(d: VideoDeps): Promise<Result> {
     if (lock && (ended || (!holder && now - lock.at > STALE_MS))) await unlock(d, lock.id);
   }
 
+  // 이번 수정 전에 만든 완성 영상도 자료함에 있게 한다(이미 있으면 그대로 — 중복 무시)
+  await libraryAdd(d, recs.filter((r) => r.state === "done"));
   const paths = recs.filter((r) => r.state === "done").map((r) => `${dir}/${r.id}.mp4`);
   const signed = paths.length ? ((await d.bucket.createSignedUrls(paths, 60 * 60)).data ?? []) : [];
   const urlOf = new Map((signed as { path: string; signedUrl: string }[]).map((s) => [s.path, s.signedUrl]));
@@ -226,7 +244,9 @@ export async function deleteVideo(d: VideoDeps, id: unknown): Promise<Result> {
   if (rec.state === "starting" || rec.state === "running") return fail(409, "만드는 중인 영상은 지울 수 없습니다.");
   const base = `${dirOf(d)}/${rec.id}`;
   const { error } = await d.bucket.remove([`${base}.json`, `${base}.mp4`, `${base}.frame.jpg`]);
-  return error ? fail(500, "영상을 지우지 못했습니다.") : { status: 200, body: { ok: true } };
+  if (error) return fail(500, "영상을 지우지 못했습니다.");
+  await libraryRemove(d, [rec.id]);
+  return { status: 200, body: { ok: true } };
 }
 
 const CHOICE_FILE = "video-model.json";

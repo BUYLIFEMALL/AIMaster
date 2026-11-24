@@ -8,6 +8,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { checkVideo, deleteVideo, forgetVideo, listVideos, readVideoModel, saveVideoModel, startVideo, type VideoDeps } from "@/lib/video/aiVideo";
 import { makeVideoFrame } from "@/lib/video/videoFrame";
 import { checkVideoJob, submitVideoJob } from "@/lib/video/videoProviders";
+import { findVideoChoice } from "@/lib/video/videoChoices";
+import { VIDEO_SOURCE_TABLE, videoAssetRow, type VideoAssetRow } from "@/lib/video/videoLibrary";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -28,6 +30,16 @@ function deps(userId: string): VideoDeps {
     submit: submitVideoJob,
     check: checkVideoJob,
     loadExemptIds: () => loadRetentionExemptIdsStrict(admin),
+    // 메인 사이트 「내 자료함」 색인(서버 키, 0059 「쓰기는 트리거·서버 키만」) — 영상 스튜디오 「영상 합치기로 바로 보내기」용(2026-11-24)
+    library: {
+      add: async (recs, bytes) => {
+        const rows = recs.map((r) => videoAssetRow(userId, r, { bytes: recs.length === 1 ? bytes : null, modelName: findVideoChoice(r.model)?.name })).filter((x): x is VideoAssetRow => !!x);
+        if (rows.length) await admin.from("member_assets").upsert(rows, { onConflict: "source_table,source_id,source_index", ignoreDuplicates: true });
+      },
+      remove: async (ids) => {
+        await admin.from("member_assets").delete().eq("user_id", userId).eq("source_table", VIDEO_SOURCE_TABLE).in("source_id", ids);
+      },
+    },
   };
 }
 

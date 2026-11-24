@@ -15,7 +15,8 @@ type Props = {
   photoId?: string;
   photoUrl?: string;
   disabled: boolean;
-  onVideo: (blob: Blob) => void;
+  /** id: 만든 영상 번호 — 영상 합치기로 바로 보내기(내 자료함 번호)에 쓴다(2026-11-24) */
+  onVideo: (blob: Blob, id?: string) => void;
   onOpenSettings?: () => void;
 };
 
@@ -92,7 +93,7 @@ export function AiVideoMaker({ photoId, photoUrl, disabled, onVideo, onOpenSetti
     try {
       const res = await fetch(item.url);
       if (!res.ok) throw new Error();
-      onVideo(new Blob([await res.arrayBuffer()], { type: "video/mp4" }));
+      onVideo(new Blob([await res.arrayBuffer()], { type: "video/mp4" }), item.id);
     } catch {
       setMessage("영상을 불러오지 못해 목록을 새로 받았습니다. 다시 눌러 주세요.");
       await loadList();
