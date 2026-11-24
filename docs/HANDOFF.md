@@ -1,3 +1,10 @@
+## 2026-11-24 ✅ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music (CC-MUSIC-01) — gpt-4o-mini 종료 대비 gpt-6-luna 교체 + music v1.65 배포
+- 한 일: 음악 4개 프로그램의 2027-01-14 종료 예정 OpenAI 모델 정리(`6cbab7a4f`). music 고정값 → `gpt-6-luna`, GPT-6은 `temperature`·`max_tokens`를 거절(400)하므로 `music/lib/ai/openaiParams.ts`로 매개변수 맞춤. 스튜디오·마스터링·플레이리스트 옛 선택지 제거 + 저장값 변환표.
+- 확인: 시험 music 447·AI 음악 스튜디오 54·마스터링 22·플레이리스트 92, tsc 4개 0, eslint 0, music 로컬 build. 실제 호출 3회(시험 계정 본인 키): 스타일 4.4초·가사 9.7초·AI 음악 스튜디오 요청 형태 4.7초, 모두 형식 정상.
+- 배포: music v1.65(`music-4lo8qtc7t` Ready·DB v1.65, 리믹스 동기화 정리 `46e211648` 함께) — 운영 robots 200·웹훅 200·정리 401. 브라우저 화면 확인은 안 함. AI 음악 스튜디오·마스터링·플레이리스트는 미배포 대기(2026-12 말까지 배포 없으면 묶어서 요청).
+- 기록: 플랜 `music/docs/PLAN_20261124_GPT4O_RETIREMENT.md` 7절, PENDING `c582e9b0b`, 문서 `76a411a2f`. 푸시 안 함(Master 순번). 비용: OpenAI 3회(1센트 미만) + 빌드 1회.
+- 링크: https://music-automation.buylife.xyz
+
 ## 2026-11-24 ✅ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music (CC-MUSIC-01) — 음악 6개 배포(뮤직 플레이어 v1.10·LP 턴테이블 v1.16·AI Audio분석 v1.16·AI 마스터링 v1.18·무료음악 v1.68 사이트만·플레이리스트 v1.44)
 - 한 일: 미배포 대기였던 공통 보완 `f01f976d7`(저장공간 위젯·로그아웃 local·서버 UA)과 0번 규칙 고지 로그인 예외 `0a4bed812`·`34b3994ec`를 한 번에 하나씩 배포(주인님 「배포 승인할게 하나씩 진행해」). 뮤직비디오는 제 모델 이름 정리 `37bd270a1`이 영상 담당 v1.32에 이미 포함돼 빌드하지 않음.
 - 확인: 배포 전 tsc 7개 0·시험 309/309. 배포마다 빌드 대기열 0 확인 → Ready → DB 버전 갱신 → 운영 `/robots.txt`·`/ai.txt` 200(전 404/307) · 위젯 스크립트 포함(3개) · 무료음악 `engine-latest.json` 200. 실제 화면(브라우저) 확인은 하지 않음(주소 응답 확인만).
