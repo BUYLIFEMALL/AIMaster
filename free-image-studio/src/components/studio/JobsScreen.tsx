@@ -6,6 +6,7 @@ import type { EngineJob, Submission } from "@/lib/engine";
 import { dropFromDraft } from "@/lib/studio/batch";
 import { PHASE_LABEL, again, buildRows, cancelAll, cancelRow, dismissRow, replace, restart, sendMessage, summarize, type Action, type Row } from "@/lib/studio/jobsView";
 import { createSaveStore, hasCrossTabLock, type SavedInfo, type Writer } from "@/lib/studio/saveStore";
+import { bulkTargets, groupByBatch, type BatchGroup } from "@/lib/studio/gallery";
 import { LedgerNotice } from "./LedgerNotice";
 import { useDismiss } from "./useDismiss";
 import { isKind, messageOf, useEngine } from "./useEngine";
@@ -42,6 +43,8 @@ export function JobsScreen({ memberId }: { memberId: string }) {
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [dir, setDir] = useState<DirHandle | null>(null);
   const [confirmReplace, setConfirmReplace] = useState<string | null>(null);
+  // 보기: 묶음별(기본) / 전체 — 플랜 docs/PLAN_20261125_GALLERY_SEND_OVERLAY.md A
+  const [view, setView] = useState<"batch" | "all">("batch");
   // 탭 사이 잠금을 쓸 수 있는 브라우저인가(화면이 뜬 뒤에 본다 — 서버에서 그릴 때는 알 수 없다)
   const crossTab = useSyncExternalStore(
     noSubscribe,
@@ -95,6 +98,7 @@ export function JobsScreen({ memberId }: { memberId: string }) {
 
   const rows = useMemo(() => (engine ? buildRows(subs, jobs, { inScope: (id) => engine.inCurrentScope(id), canResend: (id) => engine.canResend(id), busy: (id) => working.has(id) }) : []), [engine, subs, jobs, working]);
   const sum = summarize(rows);
+  const groups = useMemo(() => groupByBatch(rows, subs), [rows, subs]);
 
   // 완료된 그림의 미리보기(엔진에서 받아 이 화면에서만 본다 — 서버로 보내지 않는다)
   useEffect(() => {
@@ -229,7 +233,72 @@ export function JobsScreen({ memberId }: { memberId: string }) {
     });
   };
 
+  const saveGroup = (g: BatchGroup) => {
+    if (!engine || !saves) return;
+    const targets = bulkTargets(g, saved);
+    if (!targets.length) return;
+    void withRow(`__bulk__${g.key}`, async () => {
+      let ok = 0;
+      let skip = 0;
+      let fail = 0;
+      for (const r of targets) {
+        const jobId = r.jobId!;
+        try {
+          const res = await saves.saveOnce(r, () => engine.fetchArt(jobId), write);
+          if (res.saved) ok++;
+          else skip++;
+        } catch {
+          fail++; // 한 장이 실패해도 나머지는 계속 저장한다
+        }
+      }
+      return `「${g.label}」 묶음: ${ok}장 저장${skip ? ` · 이미 저장한 ${skip}장 건너뜀` : ""}${fail ? ` · ${fail}장 저장 실패(그 장의 「저장」을 다시 눌러 주세요)` : ""}`;
+    });
+  };
+
   const activeJobs = (jobs ?? []).filter((j) => j.status === "queued" || j.status === "running").length;
+
+  const renderCard = (r: Row) => (
+    <li key={r.requestId} className={`${card} flex flex-col gap-3`}>
+      <div className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-[var(--line)]">
+        {thumbs[r.requestId] ? (
+          // eslint-disable-next-line @next/next/no-img-element -- 엔진에서 받은 그림(blob 주소)이라 이미지 최적화 대상이 아니다
+          <img src={thumbs[r.requestId]} alt={`${r.title} 미리보기`} className="h-full w-full object-contain" />
+        ) : (
+          <span className="text-xs text-[var(--muted)]">{PHASE_LABEL[r.phase]}</span>
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <b className="text-sm">{r.title}</b>
+          <span className="rounded-full border border-[var(--line)] px-2 py-0.5 text-xs">{PHASE_LABEL[r.phase]}</span>
+          {r.width && r.height && (
+            <span className="text-xs text-[var(--muted)]">
+              {r.width}×{r.height}
+            </span>
+          )}
+          {saved[r.requestId] && <span className="text-xs text-[var(--accent)]">저장함</span>}
+        </div>
+        <p className="mt-1 line-clamp-2 break-words text-xs text-[var(--muted)]" title={r.prompt}>
+          {r.prompt}
+        </p>
+        {r.stage && (r.phase === "queued" || r.phase === "running") && <p className="mt-1 text-xs">{r.stage}</p>}
+        {r.phase === "done" && r.result?.seconds != null && <p className="mt-1 text-xs text-[var(--muted)]">{r.result.model ? `${r.result.model} · ` : ""}{r.result.seconds}초</p>}
+        {r.error && <p className="mt-1 text-xs text-red-300">{r.error}</p>}
+        {r.phase === "unknown" && <p className="mt-1 text-xs text-amber-200">엔진이 이 그림을 받았는지 확인하지 못했습니다. 자동으로 다시 맡기지 않습니다.</p>}
+        {r.phase === "gone" && !r.error && <p className="mt-1 text-xs text-amber-200">엔진 목록에서 지워졌거나 정리된 작업입니다.</p>}
+        <div className="mt-3 flex flex-wrap gap-2">
+          {r.actions.map((a) => {
+            const resave = a === "save" && !!saved[r.requestId];
+            return (
+              <button key={a} type="button" onClick={() => act(r, a, resave)} disabled={working.has(r.requestId)} className={a === "save" || a === "confirm" || a === "resend" ? button : ghost}>
+                {resave ? "다시 저장" : ACTION_LABEL[a]}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </li>
+  );
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
@@ -243,6 +312,13 @@ export function JobsScreen({ memberId }: { memberId: string }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <span role="group" aria-label="보기" className="inline-flex overflow-hidden rounded-lg border border-[var(--line)] text-xs">
+            {(["batch", "all"] as const).map((v) => (
+              <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`px-3 py-2 ${view === v ? "bg-[var(--accent)] font-bold text-black" : ""}`}>
+                {v === "batch" ? "🗂 묶음별" : "▦ 전체"}
+              </button>
+            ))}
+          </span>
           <button type="button" onClick={() => void pickFolder()} className={ghost}>
             📁 {dir ? `저장 폴더: ${dir.name}` : "저장 폴더 고르기"}
           </button>
@@ -297,51 +373,34 @@ export function JobsScreen({ memberId }: { memberId: string }) {
           </Link>
         </section>
       ) : (
-        // 카드 그리드(무료음악 「내 앨범」 방식, 2026-11-24 주인님 결정 B) — 기능·버튼은 예전 줄 목록과 같다
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {rows.map((r) => (
-            <li key={r.requestId} className={`${card} flex flex-col gap-3`}>
-              <div className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-[var(--line)]">
-                {thumbs[r.requestId] ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- 엔진에서 받은 그림(blob 주소)이라 이미지 최적화 대상이 아니다
-                  <img src={thumbs[r.requestId]} alt={`${r.title} 미리보기`} className="h-full w-full object-contain" />
-                ) : (
-                  <span className="text-xs text-[var(--muted)]">{PHASE_LABEL[r.phase]}</span>
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <b className="text-sm">{r.title}</b>
-                  <span className="rounded-full border border-[var(--line)] px-2 py-0.5 text-xs">{PHASE_LABEL[r.phase]}</span>
-                  {r.width && r.height && (
-                    <span className="text-xs text-[var(--muted)]">
-                      {r.width}×{r.height}
-                    </span>
-                  )}
-                  {saved[r.requestId] && <span className="text-xs text-[var(--accent)]">저장함</span>}
-                </div>
-                <p className="mt-1 line-clamp-2 break-words text-xs text-[var(--muted)]" title={r.prompt}>
-                  {r.prompt}
-                </p>
-                {r.stage && (r.phase === "queued" || r.phase === "running") && <p className="mt-1 text-xs">{r.stage}</p>}
-                {r.phase === "done" && r.result?.seconds != null && <p className="mt-1 text-xs text-[var(--muted)]">{r.result.model ? `${r.result.model} · ` : ""}{r.result.seconds}초</p>}
-                {r.error && <p className="mt-1 text-xs text-red-300">{r.error}</p>}
-                {r.phase === "unknown" && <p className="mt-1 text-xs text-amber-200">엔진이 이 그림을 받았는지 확인하지 못했습니다. 자동으로 다시 맡기지 않습니다.</p>}
-                {r.phase === "gone" && !r.error && <p className="mt-1 text-xs text-amber-200">엔진 목록에서 지워졌거나 정리된 작업입니다.</p>}
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {r.actions.map((a) => {
-                    const resave = a === "save" && !!saved[r.requestId];
-                    return (
-                      <button key={a} type="button" onClick={() => act(r, a, resave)} disabled={working.has(r.requestId)} className={a === "save" || a === "confirm" || a === "resend" ? button : ghost}>
-                        {resave ? "다시 저장" : ACTION_LABEL[a]}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
+        // 카드 그리드(무료음악 「내 앨범」 방식, 2026-11-24 주인님 결정 B) — 기능·버튼은 예전 줄 목록과 같다.
+        // 묶음별 보기(2026-11-25): 맡길 때 적은 묶음 표시로 묶고, 묶음마다 완성 그림을 한꺼번에 저장한다.
+        view === "all" ? (
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{rows.map(renderCard)}</ul>
+        ) : (
+          <div className="space-y-6">
+            {groups.map((g) => {
+              const n = bulkTargets(g, saved).length;
+              return (
+                <section key={g.key} aria-label={`${g.label} 묶음`} className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] pb-2">
+                    <div>
+                      <h2 className="text-sm font-bold">🗂 {g.label}</h2>
+                      <p className="text-xs text-[var(--muted)]">
+                        {new Date(g.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })} · 전체 {g.counts.total} · 완료 {g.counts.done} · 진행 {g.counts.active} · 실패·취소 {g.counts.failed}
+                        {g.counts.needCheck > 0 && ` · 확인 필요 ${g.counts.needCheck}`}
+                      </p>
+                    </div>
+                    <button type="button" onClick={() => saveGroup(g)} disabled={!n || working.has(`__bulk__${g.key}`)} className={button}>
+                      {working.has(`__bulk__${g.key}`) ? "저장하는 중…" : n ? `✅ 완성 그림 모두 저장(${n}장)` : "저장할 새 그림 없음"}
+                    </button>
+                  </div>
+                  <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{g.rows.map(renderCard)}</ul>
+                </section>
+              );
+            })}
+          </div>
+        )
       )}
 
       {!crossTab && (
