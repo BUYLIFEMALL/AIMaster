@@ -10,6 +10,7 @@ import { THREADS_MAX_TEXT, threadsTextLength } from "@/lib/threads/text";
 import type { HistoryItem } from "@/types/influencer";
 import { sharedPersona } from "@/lib/personaGroups";
 import { toFeedJpeg } from "./InstagramPublishPanel";
+import { DailyThreadsSchedule } from "./DailyThreadsSchedule";
 
 type Props = { currentImage: string; caption: string; history: HistoryItem[]; onOpenSettings?: () => void; /** 지금 사진의 페르소나(게시 기록용) */ currentPersonaId?: string };
 
@@ -139,6 +140,15 @@ export function ThreadsPublishPanel({ currentImage, caption, history, onOpenSett
             <button type="button" onClick={() => void submit(at)} disabled={!at || !confirmed || !!busy || !chosen.length || !length || length > THREADS_MAX_TEXT}
               className="rounded-lg border border-pink-500/60 px-3 py-1.5 text-[11px] font-semibold text-pink-300 disabled:opacity-40">예약하기</button>
           </div>
+          {/* 2026-11-24 매일 같은 시각 묶음 예약(A안): 사진마다 저장된 캡션을 글로, 하루 하나씩 */}
+          <DailyThreadsSchedule
+            username={account.username ?? ""}
+            photos={[
+              { id: "current", url: currentImage, label: "지금 사진", personaId: currentPersonaId, caption },
+              ...history.filter((h) => h.imageUrl && h.imageUrl !== currentImage)
+                .map((h) => ({ id: h.id, url: h.imageUrl, thumb: h.thumbUrl, label: h.timestamp, personaId: h.config?.personaId, caption: h.captions?.[0] ?? "", config: h.config })),
+            ]}
+          />
         </>
       )}
 

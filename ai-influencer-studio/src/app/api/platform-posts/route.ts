@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { checkProgramAccessApi } from "@/lib/access";
 import { listPlatformPosts, recordPlatformPost } from "@/lib/platformPostsStore";
-import { cancelPlatformPost, schedulePlatformPost } from "@/lib/platformSchedule";
+import { cancelPlatformPost, scheduleDailyThreads, schedulePlatformPost } from "@/lib/platformSchedule";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -25,6 +25,11 @@ export async function POST(request: Request) {
   // 2026-11-23 쓰레드·릴스 예약 등록·취소(플랜 docs/PLAN_20261123_THREADS_REELS_SCHEDULE.md)
   if (b?.action === "schedule" || b?.action === "cancel") {
     const r = b.action === "schedule" ? await schedulePlatformPost(access.user.id, b) : await cancelPlatformPost(access.user.id, b.id);
+    return NextResponse.json(r.body, { status: r.status });
+  }
+  // 2026-11-24 매일 같은 시각 묶음 예약(쓰레드, 플랜 docs/PLAN_20261124_DAILY_REPEAT_SCHEDULE.md)
+  if (b?.action === "schedule_daily") {
+    const r = await scheduleDailyThreads(access.user.id, b);
     return NextResponse.json(r.body, { status: r.status });
   }
   if (!b || b.platform !== "youtube") return NextResponse.json({ error: "기록할 정보가 올바르지 않습니다." }, { status: 400 });

@@ -18,6 +18,7 @@ import { publishThreadsOnce } from "@/lib/threads/publish";
 import { THREADS_MAX_TEXT, threadsTextLength } from "@/lib/threads/text";
 import { PLATFORM_POSTS_TABLE } from "./platformPosts";
 import { buildScheduledRow, runDuePlatformPosts, type DueRow, type PublishOut } from "./platformScheduleCore";
+import { DAILY_MAX_DAYS, dailyItemOk } from "./dailySchedule";
 
 const THREADS_SCOPES = ["threads_basic", "threads_content_publish"];
 type Result = { status: number; body: Record<string, unknown> };
@@ -83,6 +84,52 @@ export async function schedulePlatformPost(userId: string, body: Record<string, 
     }
   }
   return { status: 200, body: { id: data.id, scheduledAt: when.at.toISOString() } };
+}
+
+/**
+ * 매일 같은 시각 묶음 예약(쓰레드, A안 — 2026-11-24 주인님 결정, 플랜 docs/PLAN_20261124_DAILY_REPEAT_SCHEDULE.md).
+ * body: { items: [{ path, text, personaId? }], slots: [ISO…] } — 줄 i가 slots[i]에 올라간다(하루 하나, 게시물마다 다른 글).
+ * 전부 검사한 뒤 한 번의 insert로 저장한다(모두 아니면 0). 어느 단계든 실패하면 올려 둔 사진을 모두 지운다.
+ */
+export async function scheduleDailyThreads(userId: string, body: Record<string, unknown>): Promise<Result> {
+  const items = Array.isArray(body.items) ? (body.items as { path?: unknown; text?: unknown; personaId?: unknown }[]) : [];
+  const slots = Array.isArray(body.slots) ? body.slots : [];
+  const media = items.map((i) => (typeof i?.path === "string" ? i.path : "")).filter(Boolean);
+  const drop = async (r: Result) => { await removeImages(media.filter((p) => p.startsWith(`${userId}/`))); return r; };
+  if (!items.length || items.length > DAILY_MAX_DAYS || slots.length !== items.length) return drop(fail(400, `한 번에 1~${DAILY_MAX_DAYS}일까지 예약할 수 있습니다.`));
+  if (!items.every((i) => i && dailyItemOk(i)) || !validInstaPaths(userId, media) || new Set(media).size !== media.length) {
+    return drop(fail(400, "예약할 사진이나 글이 올바르지 않습니다. 글은 1~500자여야 합니다."));
+  }
+  const times: Date[] = [];
+  for (const slot of slots) {
+    const when = validateScheduleTime(slot);
+    if (!when.ok) return drop(fail(400, when.error));
+    if (times.length && when.at.getTime() <= times[times.length - 1].getTime()) return drop(fail(400, "예약 시각이 날짜 순서가 아닙니다."));
+    times.push(when.at);
+  }
+  const found = await getMemberAccount(createAdminClient(), userId, "threads", { needScopes: THREADS_SCOPES });
+  if (found.status !== "ok" || found.account.needsReconnect) return drop(fail(400, "쓰레드 연결과 게시 권한이 필요합니다. 「API키등록·플랫폼연동」에서 연결해 주세요."));
+  const ready = await scheduleReady(userId);
+  if (ready.error) return drop(fail(400, ready.error));
+  const admin = createAdminClient();
+  const { count } = await admin.from(PLATFORM_POSTS_TABLE).select("id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "scheduled").in("platform", ["threads", "reels"]);
+  if ((count ?? 0) + items.length > MAX_PENDING_PER_USER) {
+    return drop(fail(400, `대기 중인 쓰레드·릴스 예약이 ${count ?? 0}건이라 ${items.length}일을 더하면 한도(${MAX_PENDING_PER_USER}건)를 넘습니다.`));
+  }
+  const rows = items.map((i, n) => buildScheduledRow(userId, { platform: "threads", text: String(i.text), mediaPaths: [String(i.path)], personaId: i.personaId, at: times[n] }));
+  const valid = rows.filter((r): r is NonNullable<typeof r> => !!r);
+  if (valid.length !== rows.length) return drop(fail(400, "예약을 만들지 못했습니다."));
+  const { data, error } = await admin.from(PLATFORM_POSTS_TABLE).insert(valid).select("id, scheduled_at");
+  if (error || !data || data.length !== items.length) return drop(fail(500, "예약을 저장하지 못했습니다."));
+  if (ready.cronjobKey) {
+    try {
+      await ensureMemberSchedulerRunning(admin as unknown as SupabaseClient, userId, ready.cronjobKey);
+    } catch {
+      await admin.from(PLATFORM_POSTS_TABLE).update({ status: "canceled", updated_at: new Date().toISOString() }).in("id", data.map((d) => d.id)).eq("status", "scheduled");
+      return drop(fail(502, "내 cron-job.org 예약 작업을 켜지 못해 예약을 모두 취소했습니다. 키를 확인한 뒤 다시 예약해 주세요."));
+    }
+  }
+  return { status: 200, body: { ids: data.map((d) => d.id), slots: data.map((d) => d.scheduled_at) } };
 }
 
 /** 우리 서버가 예약 시각에 직접 올리는 것만 취소할 수 있다. 워드프레스·구글 블로그 예약은 그 플랫폼에 걸려 있어 우리 기록만 바꾸면 글은 그대로 공개된다(2026-11-24 발견) */
