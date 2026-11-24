@@ -45,7 +45,7 @@ export const analyze: Handler = async ({ userId, body }) => {
   const [ai, ads, naver] = await Promise.all([aiConfig(userId), adsAuth(userId), naverAuth(userId)]);
   const r = await generateJson(ai, { system: SYS_JSON("블로그 벤치마킹 분석가"), prompt: benchPrompt(own?.data.style ?? null, feed.name || id, recent.map((p, i) => ({ title: p.title, text: texts[i] ?? "" }))), maxTokens: 4000 });
   const kws = objArr(r.keywords, 10).map((k) => ({ keyword: str(k.keyword, 40), why: str(k.why, 200) })).filter((k) => k.keyword);
-  const { metrics } = kws.length ? await keywordMetrics(ads, naver, kws.map((k) => k.keyword)) : { metrics: [] };
+  const { metrics } = kws.length ? await keywordMetrics(ads, naver, kws.map((k) => k.keyword), { userId }) : { metrics: [] };
   const byKey = new Map(metrics.map((m) => [m.keyword.replace(/\s+/g, ""), m]));
   const analysis = { blogId: id, name: feed.name || id, titles: recent.map((p) => p.title), pattern: str(r.pattern, 1000), strengths: strArr(r.strengths, 4, 150), keywords: kws.map((k) => ({ ...k, metric: byKey.get(k.keyword.replace(/\s+/g, "")) ?? null })), at: new Date().toISOString() };
   const analyses = [analysis, ...item.data.analyses.filter((a) => a.blogId !== id)].slice(0, 12);

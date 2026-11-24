@@ -61,7 +61,7 @@ export const verify: Handler = async ({ userId, body }) => {
       t.series = series; t.change = r.change; t.surging = r.surging;
     }
   }
-  const { metrics } = await keywordMetrics(ads, naver, terms.map((t) => t.term));
+  const { metrics } = await keywordMetrics(ads, naver, terms.map((t) => t.term), { userId });
   const byKey = new Map(metrics.map((m) => [m.keyword.replace(/\s+/g, ""), m]));
   for (const t of terms) t.metric = byKey.get(t.term.replace(/\s+/g, "")) ?? null;
   terms.sort((a, b) => Number(!!b.surging) - Number(!!a.surging) || (b.change ?? -9) - (a.change ?? -9));

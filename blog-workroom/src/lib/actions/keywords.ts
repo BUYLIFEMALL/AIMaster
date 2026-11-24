@@ -23,14 +23,14 @@ export const discover: Handler = async ({ userId, body }) => {
   const r = await generateJson(ai, { system: SYS_JSON("네이버 블로그 키워드 기획자"), prompt: seedPrompt(blog?.data.style ?? null, categories, subtopics, saved), maxTokens: 4000 });
   const seeds = objArr(r.seeds, 12).map((x) => ({ keyword: str(x.keyword, 40), why: str(x.why, 200) })).filter((x) => x.keyword);
   if (!seeds.length) throw new UserError(502, "후보 검색어를 만들지 못했습니다. 다시 시도해 주세요.");
-  const { metrics, related: rel1 } = await keywordMetrics(ads, naver, seeds.map((x) => x.keyword), { withRelated: true });
+  const { metrics, related: rel1 } = await keywordMetrics(ads, naver, seeds.map((x) => x.keyword), { withRelated: true, userId });
   const related = [...rel1, ...(await shortRelated(ads, [...subtopics, ...categories]))];
   // 연관 검색어 중 주제 단어가 들어간 것만 추가 검증(최대 15개)
   const tokens = [...categories, ...subtopics, ...seeds.map((x) => x.keyword)].flatMap((t) => t.split(/\s+/)).filter((t) => t.length >= 2);
   const savedSet = new Set(saved.map(norm));
   const extra = related.filter((k) => k.total >= 100 && tokens.some((t) => k.keyword.includes(t.replace(/\s+/g, ""))) && !savedSet.has(norm(k.keyword)))
     .sort((a, b) => b.total - a.total).slice(0, 15).map((k) => k.keyword);
-  const more = extra.length ? (await keywordMetrics(ads, naver, extra)).metrics : [];
+  const more = extra.length ? (await keywordMetrics(ads, naver, extra, { userId })).metrics : [];
   const why = new Map(seeds.map((x) => [norm(x.keyword), x.why]));
   const all = sortMetrics([...metrics, ...more].filter((m, i, a) => a.findIndex((x) => norm(x.keyword) === norm(m.keyword)) === i));
   return { candidates: all.map((m) => ({ ...m, reason: why.get(norm(m.keyword)) ?? "검색광고 연관 검색어", saved: savedSet.has(norm(m.keyword)) })) };
@@ -41,7 +41,7 @@ export const metrics: Handler = async ({ userId, body }) => {
   const keywords = arr(body.keywords, 20, 40);
   if (!keywords.length) throw new UserError(400, "분석할 검색어를 입력해 주세요(줄마다 하나, 최대 20개).");
   const [ads, naver] = await Promise.all([adsAuth(userId), naverAuth(userId)]);
-  return { metrics: (await keywordMetrics(ads, naver, keywords)).metrics };
+  return { metrics: (await keywordMetrics(ads, naver, keywords, { userId })).metrics };
 };
 
 /** 보관함에 저장(이미 있으면 건너뜀) */
@@ -68,7 +68,7 @@ export const related: Handler = async ({ userId, body }) => {
   if (!keyword) throw new UserError(400, "검색어를 입력해 주세요.");
   const [ads, naver] = await Promise.all([adsAuth(userId), naverAuth(userId)]);
   const words = keyword.split(/\s+/).filter((w) => w.length >= 2);
-  const [auto, rel, short] = await Promise.all([autocomplete("naver", keyword), keywordMetrics(ads, naver, [keyword], { withRelated: true }), shortRelated(ads, [keyword])]);
+  const [auto, rel, short] = await Promise.all([autocomplete("naver", keyword), keywordMetrics(ads, naver, [keyword], { withRelated: true, userId }), shortRelated(ads, [keyword])]);
   const self = norm(keyword);
   const pool = [...rel.related, ...short.filter((k) => words.some((w) => k.keyword.includes(w)))];
   const relWords = [...new Map(pool.filter((k) => norm(k.keyword) !== self).sort((a, b) => b.total - a.total).map((k) => [norm(k.keyword), k.keyword])).values()].slice(0, 15);
