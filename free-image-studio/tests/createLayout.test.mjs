@@ -10,7 +10,7 @@ test("Step 1 생성기가 맨 위, Step 2 안에 그림 모델 카드·용도·�
   const at = (t) => s.indexOf(t);
   assert.ok(at("<PromptGenerator") > 0 && at("<PromptGenerator") < at('id="step2-title"'), "Step 1이 Step 2보다 먼저");
   assert.ok(at('id="step2-title"') < at("그림 모델 선택") && at("그림 모델 선택") < at("1. 용도"));
-  assert.ok(at("1. 용도") < at("4. 최종 프롬프트") && at("4. 최종 프롬프트") < at("일괄 시작"));
+  assert.ok(at("1. 용도") < at("4. 최종 프롬프트") && at("4. 최종 프롬프트") < at("▶ 일괄 시작"));
   assert.ok(at("그림 모델 선택") < at("세부 옵션(시드)"), "그림 모델은 세부 옵션 밖");
   assert.ok(!s.includes('<summary className="cursor-pointer text-sm font-bold">고급 설정</summary>'));
 });
