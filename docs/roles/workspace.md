@@ -96,6 +96,7 @@
 | 2026-10-24 | `ai-work-workspace` v1.07 | 로그인·회원가입 화면을 공식 표준 2탭으로 교체 + 회원가입 버튼 404 수정(`/signup` → `/register`) | 배포 |
 
 ## 다음 첫 단계
+- **(2026-11-24 회원·업그레이드 요청·팀 초대 링크 가입 잠금 로컬 완료 `d4fa77aee`)** 새 `updateSpace` 도우미 + `addToTeam` 잠금 순서, 시험 D19~D23(수정 전 코드로 5건 실패), 전체 1,517 통과. 다음 첫 단계: Master 배정 뒤(지시 없으면) `workspace.ts` 권한 바꾸기 2곳·권한 그룹 3곳을 `updateSpace`로 옮기고 같은 방식 경합 시험 → 설정 저장 2곳 → 나머지(목록: `ai-work-workspace/docs/IMPROVEMENTS.md` 맨 위 「남은 후보」). v1.67 후보 미배포 커밋 7개, 배포 묶음·독립 검수는 Master 결정.
 - **(2026-11-24 워크스페이스 목록 쓰기 2단계 로컬 완료)** 내보내기·나가기·삭제 거래화·잠금(`workspace.ts`·`account.ts`, 시험 `detachMemberTx.test.ts` D1~D10, 수정 전 코드 9/10 실패 확인). 개선 문서 「미배포 대기」 맨 위. 다음: Master 검토·독립 검수, 배포 묶음은 Master 결정. 1단계 후보 `29fe78918`·`ccb02c046`도 같은 묶음 후보.
 - **(2026-11-21 지원 접근 space 분기 구현 뒤)** 로컬 완료 `704e31a6f` + 검토 수정 `391debdb5`(삭제 표시·동의 시각 유효성, 전용 PG 16/16; IMPROVEMENTS 「WS-SUPPORT-ACCESS-EXPIRY-SPACE」). 시험은 항상 전용 fixture `aww_zip1119_wf`를 환경변수로 명시하고 대상 이름 확인 뒤 실행 — 기본 `aww` 연결·reset 금지(2026-11-21 사고). 작성자 실행: 전용 PG fixture `aww_zip1119_wf` `supportAccessExpiry.test.ts` 14/14, tsc 0, 수정 전 코드 변이로 space 시험 5건 실패 확인. 전체 회귀·독립 PG·빌드·배포 미실행. 다음: Master 검토·수용 판단, 배포 묶음은 Master 결정. 남은 위험(범위 밖): 잠그지 않는 다른 space 통째 쓰기가 옛 스냅숏으로 동의를 되살릴 수 있음(다음 날 다시 꺼짐, ≤24시간) — 서버가 이 값을 접근 허가에 쓰거나 「되살아남 0건」이 기준이 되면 `expireTemporaryMembers`·`requestDomainMembership`·`saveClientPolicy`부터 잠금 전환 재검토.
 - **(2026-11-21 첫 접속 회원 생성 — Master 로컬 수용)** `f2aa9a5ff`·`7a13d538c`·`2eb00aac3` 로컬 범위 수용·점유 해제. 한계: Mac 독립 PG 통합·전체 회귀·운영 확인·배포 없음 → 독립 VERIFIED 아님. 배포 묶음은 Master 결정.
