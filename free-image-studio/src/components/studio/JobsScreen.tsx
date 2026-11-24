@@ -7,6 +7,7 @@ import { dropFromDraft } from "@/lib/studio/batch";
 import { PHASE_LABEL, again, buildRows, cancelAll, cancelRow, dismissRow, replace, restart, sendMessage, summarize, type Action, type Row } from "@/lib/studio/jobsView";
 import { createSaveStore, hasCrossTabLock, type SavedInfo, type Writer } from "@/lib/studio/saveStore";
 import { bulkTargets, groupByBatch, type BatchGroup } from "@/lib/studio/gallery";
+import { BANANA_HISTORY_URL, reencodeWebp, sendToBanana } from "@/lib/studio/sendToBanana";
 import { LedgerNotice } from "./LedgerNotice";
 import { useDismiss } from "./useDismiss";
 import { isKind, messageOf, useEngine } from "./useEngine";
@@ -45,6 +46,8 @@ export function JobsScreen({ memberId }: { memberId: string }) {
   const [confirmReplace, setConfirmReplace] = useState<string | null>(null);
   // 보기: 묶음별(기본) / 전체 — 플랜 docs/PLAN_20261125_GALLERY_SEND_OVERLAY.md A
   const [view, setView] = useState<"batch" | "all">("batch");
+  // 바나나 캔버스로 보낸 뒤 「바나나 기록 열기」 링크를 보여 준다(새 창은 회원이 누를 때만)
+  const [bananaSent, setBananaSent] = useState(false);
   // 탭 사이 잠금을 쓸 수 있는 브라우저인가(화면이 뜬 뒤에 본다 — 서버에서 그릴 때는 알 수 없다)
   const crossTab = useSyncExternalStore(
     noSubscribe,
@@ -255,6 +258,19 @@ export function JobsScreen({ memberId }: { memberId: string }) {
     });
   };
 
+  // 완성 그림 1장을 바나나 캔버스로(회원이 누를 때만, 한 번만 보냄 — 응답을 못 받아도 다시 보내지 않음)
+  const sendBanana = (r: Row) => {
+    if (!engine || !r.jobId) return;
+    const jobId = r.jobId;
+    setBananaSent(false);
+    void withRow(`banana:${r.requestId}`, async () => {
+      const res = await sendToBanana(fetch, await engine.fetchArt(jobId), r.title, reencodeWebp);
+      if (!res.ok) return res.error;
+      setBananaSent(true);
+      return `「${r.title}」을(를) 바나나 캔버스 기록에 보냈습니다. 보낸 그림은 바나나 캔버스 서버에 저장되어 회원님 저장공간에 포함됩니다.`;
+    });
+  };
+
   const activeJobs = (jobs ?? []).filter((j) => j.status === "queued" || j.status === "running").length;
 
   const renderCard = (r: Row) => (
@@ -295,6 +311,11 @@ export function JobsScreen({ memberId }: { memberId: string }) {
               </button>
             );
           })}
+        {r.phase === "done" && r.jobId && (
+          <button type="button" onClick={() => sendBanana(r)} disabled={working.has(`banana:${r.requestId}`)} className={ghost} title="이 그림을 바나나 캔버스 기록으로 보내 편집합니다">
+            {working.has(`banana:${r.requestId}`) ? "보내는 중…" : "🍌 바나나 캔버스로"}
+          </button>
+        )}
         </div>
       </div>
     </li>
@@ -345,6 +366,14 @@ export function JobsScreen({ memberId }: { memberId: string }) {
       {notice && (
         <p aria-live="polite" className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 text-sm">
           {notice}
+          {bananaSent && (
+            <>
+              {" "}
+              <a href={BANANA_HISTORY_URL} target="_blank" rel="noreferrer" className="font-bold text-[var(--accent)] underline">
+                🍌 바나나 기록 열기
+              </a>
+            </>
+          )}
         </p>
       )}
 
