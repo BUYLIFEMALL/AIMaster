@@ -371,9 +371,10 @@ export function PostForm({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-neutral-500">주제 (필수)</label>
+          <label htmlFor="post-topic" className="mb-1 block text-xs font-medium text-neutral-600">주제 (필수)</label>
           <div className="flex flex-wrap gap-2">
             <Input
+              id="post-topic"
               className="min-w-[200px] flex-1"
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
@@ -382,6 +383,8 @@ export function PostForm({
               name="ai_topic_field"
             />
             <select
+              id="post-tone"
+              aria-label="글 톤 선택"
               value={tone}
               onChange={(e) => setTone(e.target.value as Tone)}
               style={{ colorScheme: "light" }}
@@ -429,8 +432,9 @@ export function PostForm({
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-xs font-medium text-neutral-500">키워드 (선택)</label>
+          <label htmlFor="post-keyword" className="block text-xs font-medium text-neutral-600">키워드 (선택)</label>
           <Input
+            id="post-keyword"
             value={keywordInput}
             onChange={(e) => setKeywordInput(e.target.value)}
             onKeyDown={handleKeywordKeyDown}
@@ -462,13 +466,15 @@ export function PostForm({
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <label className="block text-xs font-medium text-neutral-500">참고 웹페이지 링크 (선택)</label>
-            <span className="text-[11px] text-neutral-400">최대 3개</span>
+            <label htmlFor="post-ref-1" className="block text-xs font-medium text-neutral-600">참고 웹페이지 링크 (선택)</label>
+            <span className="text-[11px] text-neutral-500">최대 3개</span>
           </div>
           <div className="space-y-1.5">
             {referenceUrls.map((url, idx) => (
               <Input
                 key={idx}
+                id={`post-ref-${idx + 1}`}
+                aria-label={`참고 웹페이지 링크 ${idx + 1}`}
                 type="text"
                 name={`ai_reference_url_field_${idx + 1}`}
                 autoComplete="off"
@@ -482,11 +488,12 @@ export function PostForm({
         </div>
 
         <div className="space-y-1.5 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
-          <label className="block text-xs font-medium text-neutral-500">
+          <label htmlFor="post-cta-text" className="block text-xs font-medium text-neutral-600">
             🔗 홍보 링크 (선택) — 게시글 하단에 자연스럽게 삽입됩니다
           </label>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <Input
+              id="post-cta-text"
               type="text"
               name="cta_text_field"
               autoComplete="off"
@@ -496,6 +503,8 @@ export function PostForm({
               className="text-sm"
             />
             <Input
+              id="post-cta-url"
+              aria-label="홍보 링크 URL"
               type="url"
               name="cta_url_field"
               autoComplete="off"
@@ -541,13 +550,14 @@ export function PostForm({
       </div>
 
       <div>
-        <label className="mb-1 block text-sm font-semibold text-neutral-200">게시글 내용</label>
+        <label htmlFor="post-content" className="mb-1 block text-sm font-semibold text-neutral-200">게시글 내용</label>
         {aiGenerateOnSubmit && (
           <p className="mb-1 text-xs text-neutral-400">
             {`"${submitLabel}" 클릭 시 위 AI 설정으로 자동 생성되어 채워집니다.`}
           </p>
         )}
         <Textarea
+          id="post-content"
           name="content"
           rows={6}
           maxLength={450}
@@ -559,14 +569,15 @@ export function PostForm({
       </div>
 
       <div>
-        <label className="mb-1 block text-sm font-semibold text-neutral-200">이미지 & 캐러셀 (최대 20장)</label>
+        <p className="mb-1 block text-sm font-semibold text-neutral-200">이미지 & 캐러셀 (최대 20장)</p>
 
         <div className="mb-2 space-y-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
-          <label className="block text-sm font-medium text-neutral-800">
+          <label htmlFor="post-image-model" className="block text-sm font-medium text-neutral-800">
             AI로 이미지 생성 (나노바나나, 선택)
           </label>
           <div className="flex flex-wrap gap-2">
             <select
+              id="post-image-model"
               value={imageModel}
               onChange={(e) => setImageModel(e.target.value as NanoBananaModelType)}
               style={{ colorScheme: "light" }}
@@ -719,8 +730,8 @@ export function PostForm({
         )}
       </div>
 
-      <div>
-        <label className="mb-2 block text-sm font-semibold text-neutral-200">게시방식 결정</label>
+      <fieldset>
+        <legend className="mb-2 block text-sm font-semibold text-neutral-200">게시방식 결정</legend>
         <div className="flex flex-wrap gap-2">
           {(
             [
@@ -731,7 +742,7 @@ export function PostForm({
           ).map((option) => (
             <label
               key={option.value}
-              className={`cursor-pointer rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+              className={`cursor-pointer rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-amber-400 focus-within:ring-offset-2 focus-within:ring-offset-[#171717] ${
                 publishMode === option.value
                   ? "border-white bg-white font-semibold text-neutral-950 shadow-sm"
                   : "border-neutral-600 bg-neutral-800 text-neutral-200 hover:bg-neutral-700"
@@ -754,12 +765,13 @@ export function PostForm({
             Threads 계정이 연결되어 있지 않아 즉시 게시할 수 없습니다. 계정 연결 후 이용해주세요.
           </p>
         )}
-      </div>
+      </fieldset>
 
       {publishMode === "schedule" && (
         <div>
-          <label className="mb-1 block text-sm font-semibold text-neutral-200">예약 시각</label>
+          <label htmlFor="post-scheduled-at" className="mb-1 block text-sm font-semibold text-neutral-200">예약 시각</label>
           <Input
+            id="post-scheduled-at"
             type="datetime-local"
             value={scheduledAtLocal}
             onChange={(e) => setScheduledAtLocal(e.target.value)}

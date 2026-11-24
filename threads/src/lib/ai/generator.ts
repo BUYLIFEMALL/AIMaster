@@ -87,6 +87,19 @@ async function fetchUrlExcerpt(url: string): Promise<string | null> {
   }
 }
 
+function formatProviderHttpError(providerLabel: string, status: number): string {
+  if (status === 401 || status === 403) {
+    return `${providerLabel} 인증에 실패했습니다 (${status}). 설정에서 본인 API 키와 권한을 확인해주세요.`;
+  }
+  if (status === 429) {
+    return `${providerLabel} 요청 한도 또는 잔액이 부족합니다 (${status}). 잠시 후 다시 시도하거나 API 요금제·한도를 확인해주세요.`;
+  }
+  if (status >= 500) {
+    return `${providerLabel} 서버에 일시적인 오류가 발생했습니다 (${status}). 잠시 후 다시 시도해주세요.`;
+  }
+  return `${providerLabel} 요청이 처리되지 않았습니다 (${status}). 입력 내용이나 설정을 확인한 뒤 다시 시도해주세요.`;
+}
+
 export async function generatePostContent(
   input: GeneratePostInput,
   apiKey: string,
@@ -140,8 +153,7 @@ export async function generatePostContent(
     );
 
     if (!response.ok) {
-      const errorBody = await response.text();
-      throw new Error(`Gemini AI 생성 요청이 실패했습니다. (${response.status}) ${errorBody}`);
+      throw new Error(formatProviderHttpError("Gemini AI", response.status));
     }
 
     const data = (await response.json()) as {
@@ -175,8 +187,7 @@ export async function generatePostContent(
     });
 
     if (!response.ok) {
-      const errorBody = await response.text();
-      throw new Error(`AI 생성 요청이 실패했습니다. (${response.status}) ${errorBody}`);
+      throw new Error(formatProviderHttpError("OpenAI", response.status));
     }
 
     const data = (await response.json()) as {

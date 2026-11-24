@@ -272,6 +272,19 @@ const PERPLEXITY_SYSTEM_PROMPT = `당신은 최근 72시간 이내 한국어권�
 - 왜 지금 화제인지
 를 정리해서 알려주세요. 확인되지 않은 내용을 지어내지 마세요.`;
 
+function formatCollectorProviderError(providerLabel: string, status: number): string {
+  if (status === 401 || status === 403) {
+    return `${providerLabel} 인증에 실패했습니다 (${status}). 설정에서 본인 API 키를 확인해주세요.`;
+  }
+  if (status === 429) {
+    return `${providerLabel} 요청 한도 또는 잔액이 부족합니다 (${status}). 잠시 후 다시 시도하거나 한도를 확인해주세요.`;
+  }
+  if (status >= 500) {
+    return `${providerLabel} 서버에 일시적인 오류가 발생했습니다 (${status}). 잠시 후 다시 시도해주세요.`;
+  }
+  return `${providerLabel} 요청이 처리되지 않았습니다 (${status}). 잠시 후 다시 시도해주세요.`;
+}
+
 /** 퍼플렉시티 방식: 주어진 시드 주제로 현재 트렌딩 앵글을 검색한다. */
 export async function searchPerplexityTrending(topic: string, apiKey: string): Promise<string> {
   if (!apiKey) {
@@ -295,8 +308,7 @@ export async function searchPerplexityTrending(topic: string, apiKey: string): P
   });
 
   if (!response.ok) {
-    const errorBody = await response.text();
-    throw new Error(`Perplexity 검색 요청이 실패했습니다. (${response.status}) ${errorBody}`);
+    throw new Error(formatCollectorProviderError("Perplexity", response.status));
   }
 
   const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
@@ -359,8 +371,7 @@ export async function structureThreadsCandidates(params: {
   });
 
   if (!response.ok) {
-    const errorBody = await response.text();
-    throw new Error(`AI 구조화 요청이 실패했습니다. (${response.status}) ${errorBody}`);
+    throw new Error(formatCollectorProviderError("OpenAI 구조화", response.status));
   }
 
   const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };

@@ -134,7 +134,7 @@ export function FreePhotoPicker({ defaultQuery, disabled, remaining, onPicked }:
             e.preventDefault();
             void search();
           }}
-          className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400"
+          className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-500"
         />
         <button type="button" data-photo-english disabled={!!busy || !(query || defaultQuery).trim()} onClick={() => void toEnglish()} className="shrink-0 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-2.5 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-100 disabled:opacity-50">
           {busy === "translate" ? "번역 중…" : "🔤 영어로 검색"}

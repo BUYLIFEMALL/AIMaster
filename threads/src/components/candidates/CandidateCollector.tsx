@@ -68,8 +68,9 @@ export function CandidateCollector({
         </div>
         {categories.length > 0 && (
           <div className="flex items-center gap-2">
-            <label className="text-xs font-medium text-neutral-700">저장할 카테고리</label>
+            <label htmlFor="collector-category" className="text-xs font-medium text-neutral-700">저장할 카테고리</label>
             <select
+              id="collector-category"
               value={selectedCategoryId}
               onChange={(e) => setSelectedCategoryId(e.target.value)}
               style={{ colorScheme: "light" }}
@@ -114,8 +115,8 @@ function HttpForm({ categoryId }: { categoryId: string }) {
     <form action={formAction} className="space-y-3">
       <input type="hidden" name="categoryId" value={categoryId} />
       <div>
-        <label className="mb-1 block text-sm font-medium text-neutral-700">대상 페이지 URL</label>
-        <Input name="url" type="url" required placeholder="https://example.com/article/123" />
+        <label htmlFor="collector-http-url" className="mb-1 block text-sm font-medium text-neutral-700">대상 페이지 URL</label>
+        <Input id="collector-http-url" name="url" type="url" required placeholder="https://example.com/article/123" />
         <p className="mt-1 text-xs text-neutral-500">
           특정 게시글 URL이면 그 글로 1건, 카테고리/목록 페이지 URL이면 그 안의 게시글 중 무작위로
           최대 5건을 골라 각각 게시글 주제를 생성합니다.
@@ -154,12 +155,12 @@ function NewsblurForm({
         </p>
         <form action={saveAction} className="space-y-3">
           <div>
-            <label className="mb-1 block text-sm font-medium text-neutral-700">NewsBlur 아이디</label>
-            <Input name="username" required autoComplete="off" />
+            <label htmlFor="newsblur-username" className="mb-1 block text-sm font-medium text-neutral-700">NewsBlur 아이디</label>
+            <Input id="newsblur-username" name="username" required autoComplete="off" />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-neutral-700">NewsBlur 비밀번호</label>
-            <Input name="password" type="password" required autoComplete="off" />
+            <label htmlFor="newsblur-password" className="mb-1 block text-sm font-medium text-neutral-700">NewsBlur 비밀번호</label>
+            <Input id="newsblur-password" name="password" type="password" required autoComplete="off" />
           </div>
           <Button type="submit" disabled={isSaving}>
             {isSaving ? "연결 확인 중..." : "NewsBlur 계정 연결"}
@@ -191,8 +192,9 @@ function NewsblurForm({
         <form action={formAction} className="space-y-3">
           <input type="hidden" name="categoryId" value={categoryId} />
           <div>
-            <label className="mb-1 block text-sm font-medium text-neutral-700">구독 피드 선택</label>
+            <label htmlFor="newsblur-feed" className="mb-1 block text-sm font-medium text-neutral-700">구독 피드 선택</label>
             <select
+              id="newsblur-feed"
               style={{ colorScheme: "light" }}
               className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 outline-none focus:border-neutral-900"
               value={selectedFeed?.id ?? ""}
@@ -224,8 +226,8 @@ function PerplexityForm({ categoryId }: { categoryId: string }) {
     <form action={formAction} className="space-y-3">
       <input type="hidden" name="categoryId" value={categoryId} />
       <div>
-        <label className="mb-1 block text-sm font-medium text-neutral-700">시드 주제</label>
-        <Input name="topic" required placeholder="예: 다이어트 보조제" />
+        <label htmlFor="collector-perplexity-topic" className="mb-1 block text-sm font-medium text-neutral-700">시드 주제</label>
+        <Input id="collector-perplexity-topic" name="topic" required placeholder="예: 다이어트 보조제" />
       </div>
       <Button type="submit" disabled={isPending}>
         {isPending ? "수집 중..." : "글감 수집"}
