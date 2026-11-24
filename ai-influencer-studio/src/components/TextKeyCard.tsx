@@ -1,7 +1,7 @@
 "use client";
 
 // Claude 키 칸(2026-11-23) — 텍스트·분석 박스 안. 팝업 없이 전용 페이지 안.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { SECRET_INPUT } from "./secretInput";
 
@@ -10,6 +10,10 @@ export function TextKeyCard() {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  /** 지우기는 두 번 눌러야 한다(공용 키라 다른 프로그램에서도 사라짐). 브라우저 확인 창은 쓰지 않는다 */
+  const [confirming, setConfirming] = useState(false);
+  /** 다시 그리기 전에 빠르게 두 번 눌러도 요청은 한 번만 */
+  const deleting = useRef(false);
 
   useEffect(() => {
     fetch("/api/prompt-ideas", { cache: "no-store" })
@@ -35,6 +39,28 @@ export function TextKeyCard() {
     }
   }
 
+  async function remove() {
+    if (deleting.current) return;
+    deleting.current = true;
+    setBusy(true);
+    setMessage("");
+    try {
+      const res = await fetch("/api/prompt-ideas", { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(typeof data.error === "string" && data.error ? data.error : "지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+      setSaved(null);
+      setValue("");
+      setMessage("Claude API 키를 지웠습니다.");
+    } catch (e) {
+      // 등록 표시는 그대로 둔다. 네트워크 오류 원문은 보이지 않는다
+      setMessage(e instanceof TypeError || !(e instanceof Error) ? "지우지 못했습니다. 잠시 뒤 다시 시도해 주세요." : e.message);
+    } finally {
+      deleting.current = false;
+      setConfirming(false);
+      setBusy(false);
+    }
+  }
+
   return (
     <div data-text-key className="space-y-2">
       <div className="flex items-center justify-between gap-2">
@@ -48,6 +74,26 @@ export function TextKeyCard() {
           className="min-w-0 flex-1 rounded-lg border border-if-border bg-if-raised px-2.5 py-1.5 font-mono text-[11px] text-if-text" />
         <button type="button" onClick={() => void save()} disabled={busy || !value.trim()} className="shrink-0 rounded-lg bg-pink-500 px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-40 cursor-pointer">{busy ? "저장 중" : "저장"}</button>
       </div>
+      {saved && (
+        confirming ? (
+          <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 p-2">
+            <span className="w-full text-[11px] text-rose-200 break-keep">이 키는 다른 AIMaster 프로그램에서도 함께 쓰는 키라, 지우면 그 프로그램들에서도 사라집니다.</span>
+            <button type="button" data-claude-key-delete-confirm onClick={() => remove()} disabled={busy}
+              className="rounded-lg bg-rose-500 px-2.5 py-1 text-[11px] font-bold text-white disabled:opacity-40 cursor-pointer">
+              {busy ? "지우는 중" : "정말 지우기"}
+            </button>
+            <button type="button" data-claude-key-delete-cancel onClick={() => setConfirming(false)} disabled={busy}
+              className="rounded-lg border border-if-border px-2.5 py-1 text-[11px] font-semibold text-if-text cursor-pointer">
+              취소
+            </button>
+          </div>
+        ) : (
+          <button type="button" data-claude-key-delete onClick={() => { setMessage(""); setConfirming(true); }} disabled={busy}
+            className="text-[11px] font-semibold text-rose-300 hover:underline cursor-pointer">
+            등록한 키 지우기
+          </button>
+        )
+      )}
       {message && <p role="status" className="text-[11px] text-if-text">{message}</p>}
       <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-pink-400 hover:underline">
         Claude 키 발급 화면 <ExternalLink className="h-3 w-3" />

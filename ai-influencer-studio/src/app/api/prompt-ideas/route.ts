@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { checkProgramAccessApi } from "@/lib/access";
-import { getUserAnthropicApiKey, maskApiKey, saveUserAnthropicApiKey } from "@/lib/apiKeys";
+import { deleteUserAnthropicApiKey, getUserAnthropicApiKey, maskApiKey, saveUserAnthropicApiKey } from "@/lib/apiKeys";
 import { checkIdeaInput, ideaModel, makeIdeas } from "@/lib/promptIdeas";
 import { providerLabel } from "@/lib/textChoice";
 import { resolveTextAccess } from "@/lib/textAccess";
@@ -31,6 +31,14 @@ export async function PUT(request: Request) {
   if (!key.startsWith("sk-ant-") || key.length > 300 || /\s/.test(key)) return fail("Claude API 키(sk-ant-…)를 확인해 주세요.", 400);
   if (!(await saveUserAnthropicApiKey(access.user.id, key))) return fail("키를 저장하지 못했습니다.", 500);
   return NextResponse.json({ key: maskApiKey(key) });
+}
+
+/** DELETE — 본인 Claude 키 지우기(공용 표라 다른 프로그램에서도 사라짐). 요청 내용은 읽지 않는다 — 로그인 회원·anthropic만 */
+export async function DELETE() {
+  const access = await checkProgramAccessApi();
+  if (!access.allowed) return fail(access.error, access.status);
+  if (!(await deleteUserAnthropicApiKey(access.user.id))) return fail("키를 지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.", 500);
+  return NextResponse.json({ key: null });
 }
 
 /** POST — 주제·키워드로 장면 프롬프트 5개. 저장한 텍스트·분석 모델(없으면 Claude 균형)과 회원 본인 키로 한 번만 */

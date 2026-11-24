@@ -36,7 +36,7 @@ export async function saveUserApiKey(userId: string, provider: ApiKeyProvider, a
 /**
  * 회원 본인 키 한 줄을 공용 표(user_api_keys)에서 지운다(2026-11-24). 공용 표라 다른 프로그램에서도 사라진다 — 화면에서 두 번 확인한다.
  */
-export async function deleteUserApiKey(userId: string, provider: ApiKeyProvider): Promise<{ success: boolean }> {
+export async function deleteUserApiKey(userId: string, provider: ApiKeyProvider | "anthropic"): Promise<{ success: boolean }> {
   const { error } = await createAdminClient()
     .from("user_api_keys")
     .delete()
@@ -49,6 +49,11 @@ export async function deleteUserApiKey(userId: string, provider: ApiKeyProvider)
 export async function getUserAnthropicApiKey(userId: string): Promise<string | null> {
   const { data } = await createAdminClient().from("user_api_keys").select("api_key").eq("user_id", userId).eq("provider", "anthropic").maybeSingle();
   return data?.api_key?.trim() || null;
+}
+
+/** 회원 본인 Claude 키(공용 provider "anthropic") 지우기(2026-11-24). 기존 삭제 로직 그대로 — 본인 행·이 제공자만 */
+export async function deleteUserAnthropicApiKey(userId: string): Promise<boolean> {
+  return (await deleteUserApiKey(userId, "anthropic")).success;
 }
 
 export async function saveUserAnthropicApiKey(userId: string, apiKey: string): Promise<boolean> {
