@@ -983,3 +983,4 @@ AIF-P0-TABLE-REMOVE 해제 / CC-SNS-01: 90afa5293.
 AIF-P0-TABLE-REF-FIX / CC-SNS-01: docs/analysis-ai-influencer-20261118/W00_BASELINE.md 6절 안내 문장의 이력 번호 한 곳 정정.
 AIF-P0-TABLE-REF-FIX 해제 / CC-SNS-01: 6805ca2ad.
 AIF-IMP-STALE-LABELS / CC-SNS-01: 주인님 「미배포 표시 정리 진행해」. ai-influencer-studio/docs/IMPROVEMENTS.md 미배포 대기 표시 30줄 앞머리만 배포 버전으로 정정(본문·남은 확인 유지).
+AIF-IMP-STALE-LABELS 해제 / CC-SNS-01: 665277c3c.
