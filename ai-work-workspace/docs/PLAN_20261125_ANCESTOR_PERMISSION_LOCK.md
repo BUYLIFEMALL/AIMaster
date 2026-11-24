@@ -112,6 +112,49 @@
 
 판정 규칙 제안(구현 시 시험으로 고정): 대기→승인/거절은 한 번(`decidePending`), 승인→승인(다른 역할)만 허용하되 잠근 요청 행이 `approved`이고 역할이 다를 때만, 승인→거절·거절→무엇이든은 `already` 유지, 권한 목록은 항상 잠근 최신 페이지에서 계산(R3). 조상 잠금(안 1)과 **분리해 먼저** 할 수 있다(Master 우선 검토 방향).
 
+### 6-2-2. 결정과 변경의 의도 분리(A4, Master `msg_8222a8bee580`·Mac `msg_e48ecd005b52`)
+
+**문제**: 지금 「승인」과 「바꾸기」는 같은 요청 모양 `{ requestId, approve: true, role }`이다. 서버는 저장된 상태로만 구분한다(449~452행: `approved`이고 역할이 다르면 바꾸기). 그래서 **잠금만 넣어서는** 「대기 중이라 믿고 누른 늦은 승인」(오래된 화면)과 「승인된 것을 알고 일부러 바꾼 변경」을 구분할 수 없다 — 늦은 승인이 조용히 역할 변경으로 바뀐다(R2의 실제 경로).
+
+**기존 호출자(저장소 근거)**
+
+| # | 위치 | 보내는 값 | 화면 조건 | 의도 |
+|---|---|---|---|---|
+| C1 | `web/features/shell/inbox/rows.tsx` 552 `AccessRequestActions` → `access.ts` 27 | `requestId`, `approve`, `role`(역할 선택 상자) | 알림의 `status`가 `pending`일 때만 버튼(544행) | 결정(대기 → 승인/거절) |
+| C2 | `rows.tsx` 664 | `requestId`, `approve`(역할 없음) | 그 행의 대기 표시 | 결정 |
+| C3 | `web/features/settings/sections/workspace.tsx` 1115 `resolveGuest` | `requestId`, `approve` | 설정 › 게스트 요청 목록(대기만 조회 488행) | 결정(게스트 초대) |
+| — | 서버·API·에이전트 | 호출 0(`grep` 결과 `demo.ts` 116은 데모 허용 목록 문자열) | — | — |
+
+→ **현재 화면에는 「바꾸기」 의도로 부르는 곳이 없다.** 바꾸기 경로(451~452행)에 닿는 것은 사실상 C1의 늦은 승인뿐이다.
+
+**제안 계약(구현은 검토 뒤)**
+
+- 요청에 의도와 기대 상태를 명시: `{ requestId, intent: 'decide', approve, role?, expectStatus: 'pending' }` / `{ requestId, intent: 'change_role', role, expectStatus: 'approved', expectRole: <현재 표시 역할> }`.
+- 서버 판정(요청 행 잠금 뒤 최신 값):
+
+| intent | 잠근 상태 | 결과 |
+|---|---|---|
+| `decide` | `pending` | 승인/거절 한 번(`decidePending`) |
+| `decide` | `approved`·`denied` | `already` + 최신 `status`·`role` 반환(**역할 변경 0**) — 늦은 승인은 변경이 되지 않음 |
+| `change_role` | `approved`이고 저장 역할 = `expectRole` | 새 역할로 교체(같으면 `already`) |
+| `change_role` | `approved`인데 저장 역할 ≠ `expectRole` | 409 「그사이 바뀜, 새로고침」(쓰기 0) — R4 경합 방지 |
+| `change_role` | `pending`·`denied` | 409(쓰기 0) |
+
+- 이행(옛 호출자 호환): `intent`가 없는 옛 요청은 **`decide`로 해석**(늦은 승인이 변경으로 바뀌는 현재 동작을 없앰). 화면에 바꾸기 기능이 없으므로 사용자에게 보이는 기능 손실 0. C1·C2·C3은 다음 배포 때 `intent: 'decide'`, `expectStatus: 'pending'`을 붙이고, 나중에 바꾸기 화면을 만들면 그때 `change_role`을 쓴다. 옛 확장·캐시된 화면이 보내는 요청도 같은 해석이라 안전.
+
+**정규화·허용 역할**
+
+- 허용 역할: `PAGE_ROLES` = `editor`·`read_and_write`·`comment_only`·`reader`(66행). 그 밖(`none`, 빈 값, 대소문자 다른 값, `owner` 등)은 `decide`에서는 요청 종류 기본값(`page_access`→`reader`, `page_edit`→`read_and_write`)으로, `change_role`에서는 400(조용한 대체 없음).
+- 정규화: 문자열 `trim`만, 대소문자 변환 없음(정확 일치). `expectRole`도 같은 집합.
+- 효과 없는 값: 상속 역할보다 낮은 역할은 직접 줄만 바뀌고 실제 역할은 그대로(§6-2-1 사례 2·4) — 응답에 「실제 역할」(요청자 `effectiveRole` 재계산 값)을 함께 돌려 화면이 오해하지 않게.
+- `editor`(전체 권한) 부여는 결정자 자신이 `editor`일 때만(현재 197행 조건 유지), 게스트 정책은 `applyTransactions` 가드가 그대로 판정.
+
+**R2·R4 회귀 분리(시험)**
+
+- R2(늦은 승인): 요청 대기 → 승인자 A가 `reader`로 승인 → 오래된 화면의 B가 `decide`·`read_and_write`로 승인(또는 `intent` 없는 옛 모양) → 기대: B는 `already`, 권한 줄 `reader` 그대로, 알림 1개. 현재 코드는 B가 역할을 `read_and_write`로 바꿈(실패해야 할 수정 전 기준).
+- R4(바꾸기 경합): 승인됨(`reader`) → A·B가 동시에 `change_role`(`expectRole: 'reader'`)로 각각 `comment_only`·`read_and_write` → 기대: 먼저 잠근 쪽만 반영, 다른 쪽 409·쓰기 0. 
+- R1(승인∥거절)·R3(권한 목록 잃어버린 갱신)은 §6-2-1 표 기준으로 별도 시험. 네 시험은 서로 의존하지 않게 각자 요청·페이지를 만든다.
+
 ### 6-3. 관리자 되살리기는 별도 범위
 
 - `adminRestorePage`(`admin.ts`, 최근 `e70752d2a`)의 판정은 **공간 소유자 도구 권한**(`requireOwnerTool`, space 단위)과 페이지 자체 권한 목록의 소유자이며, 조상 사슬의 상속 권한에 기대지 않는다. 잠금 대상(space·페이지·원래 상위 1단계·사이드바)과 잠근 뒤 재계산·409는 이미 들어가 있다.
@@ -152,5 +195,6 @@
 
 ## 9. 보완 이력
 
+- 2026-11-25 A4(Master `msg_8222a8bee580`·Mac `msg_e48ecd005b52`): §6-2-2 결정·변경 의도 분리 — 같은 요청 모양 문제, 기존 호출자 C1~C3(바꾸기 의도 호출 0), `intent`·`expectStatus`·`expectRole` 계약과 판정 표, 옛 요청은 `decide`로 해석하는 이행, 허용 역할·정규화(트림만, `change_role` 잘못된 역할 400), R2·R4 회귀 분리.
 - 2026-11-25 A3(Master `msg_3db0f29c171c`): §6-2-1 기존 요청 상태 변경·역할 변경 판정 사례 8개와 경합 사례 R1~R5 정리(새 발견 R3 — 승인 때 잠그기 전 읽은 권한 목록 전체를 덮어써 다른 공유 변경을 잃을 수 있음). 한 번 결정 보장을 조상 잠금과 분리해 먼저 하는 방향 표시. 코드·DB 0.
 - 2026-11-25 A2 Mac 독립 결과 반영(Master `msg_38fdd32b2546`·Mac `msg_5e5467f802e2`): §6-1 기존 잠금 순서·권한 데이터 의존성 표, §6-2 `resolvePage` 거래 경계(바깥 거래 없음·`setStatus` 대기 조건 없음)와 `prelocked` 계약, §6-3 되살리기 별도 범위(대상 3곳→2곳), §6-4 실제 SQL 수(잠금은 키마다 한 문장 — 앞선 「잠금 문 1개」 정정), §7 V1~V3 준비·실행·기대 명시, 결정 항목 4 추가.
