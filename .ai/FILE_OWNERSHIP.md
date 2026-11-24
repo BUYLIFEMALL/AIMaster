@@ -921,3 +921,4 @@ FMS-ENGINE-ART-PROMPT-CUT / CC-MUSIC-01: Master msg_774c443ba3df. free-music-stu
 IMG-ENHANCE-STATUS-CLAUDE / CC-ECOM-01 해제: d51a590ab.
 FMS-ENGINE-ART-PROMPT-CUT / CC-MUSIC-01 해제: 7a771bf99.
 IMG-ENGINE-VIEW-UNKNOWN / CC-ECOM-01: Master msg_e12ce8a93d64(MacMini b674630b4 검수). free-image-studio/src/lib/studio/engineView.ts·src/components/studio/EnginePanels.tsx·tests/engineView.test.mjs만 — 사양 누락은 확인 불가, 모델 목록 미확인 vs 0개 구분, 속도 근거(RTX 반복 가운데값 / Arc 모델별 1회) 분리. 설치·실제 엔진·빌드·배포 0.
+IMG-ENGINE-VIEW-UNKNOWN / CC-ECOM-01 해제: 414c86e89.
