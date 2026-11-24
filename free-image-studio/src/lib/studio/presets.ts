@@ -93,7 +93,7 @@ export function buildPrompt(preset: Preset, subject: string, styleId?: unknown):
 }
 
 /** 엔진의 /image-models 응답에서 쓰는 부분 */
-export type ModelVariant = { id: string; family: string; status: string; installed?: boolean; recommended?: boolean; familyRecommended?: boolean; tight?: boolean; reason?: string; quant?: string; familyName?: string };
+export type ModelVariant = { id: string; family: string; status: string; installed?: boolean; recommended?: boolean; familyRecommended?: boolean; tight?: boolean; reason?: string; quant?: string; familyName?: string; note?: string; recVramGB?: number; downloadBytes?: number };
 export type ModelState = { recommendedId?: string | null; defaultId?: string | null; installed?: string[]; reason?: string; families?: { id: string; name?: string; variants?: ModelVariant[] }[] };
 
 /**

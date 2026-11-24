@@ -12,6 +12,7 @@ const MENU = [
   { href: "/start", label: "🚀 시작하기" },
   { href: "/create", label: "🎨 만들기" },
   { href: "/jobs", label: "📋 작업 기록" },
+  { href: "/engine", label: "💻 내 PC 엔진" },
   { href: "/settings", label: "⚙ API키등록·플랫폼연동" },
   { href: "/guide", label: "📖 연동 & 사용 매뉴얼" },
 ];

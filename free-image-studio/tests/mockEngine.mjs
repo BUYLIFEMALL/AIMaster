@@ -49,7 +49,12 @@ export function createMockEngine({ codes = ["123456", "654321", "111222", "33344
     const own = (j) => !!j && j.scope === scope;
     const parts = path.split("/").filter(Boolean);
 
-    if (parts[0] === "image-models" && method === "GET" && parts.length === 1) return json(200, { build: { id: "win-cuda12", label: "NVIDIA" }, reason: "", recommendedId: "flux2-klein-4b:q4_0", families: [], engineInstalled: true, installed: [], defaultId: null });
+    if (parts[0] === "image-models" && method === "GET" && parts.length === 1) return json(200, { build: { id: "win-cuda12", label: "NVIDIA" }, reason: "", recommendedId: "flux2-klein-4b:q4_0", families: [], engineInstalled: true, installed: [], defaultId: st.defaultId ?? null });
+    // 엔진 security.mjs DEFAULT와 같은 규칙(그림 사이트에 허용된 기본 판 바꾸기)
+    if (parts[0] === "image-models" && method === "POST" && parts.length === 3 && parts[2] === "default" && /^[A-Za-z0-9_.:-]{1,80}$/.test(parts[1])) {
+      st.defaultId = parts[1];
+      return json(200, { ok: true, defaultId: parts[1] });
+    }
 
     if (parts[0] === "image-art" && method === "GET" && parts.length === 2) {
       const job = st.jobs.find((j) => j.id === parts[1]);
