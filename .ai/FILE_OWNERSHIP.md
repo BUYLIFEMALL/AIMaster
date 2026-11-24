@@ -912,3 +912,4 @@ AIF-DEPLOYED-LABELS / CC-SNS-01: Master msg_794b03c950c0. ai-influencer-studio/d
 AIF-DEPLOYED-LABELS / CC-SNS-01 해제: 8a3a15b0d.
 IMG-SIDEBAR-GROUPED 해제: 0e04c8fd9.
 IMG-PROMPT-STUDIO / CC-ECOM-01: 주인님 직접 지시(프롬프트 생성기·화풍 프롬프트 게시판·내 PC 엔진 화면 음악 방식). free-image-studio/ 안에서만 — 새 src/app/(dashboard)/prompts·src/app/api/prompts·src/app/api/enhance-prompt·src/lib/prompts/*·src/components/studio/{PromptBoard,PromptGenerator}*, Sidebar·CreateScreen·EngineScreen 연결, tests·docs. 플랜 docs/PLAN_20261125_PROMPT_STUDIO_AND_ENGINE.md. 기존 공용 표 ais_user_style_prompts·style_preset_prompts 읽기·본인 행 쓰기만(스키마 변경 0), 실제 AI 호출·빌드·배포·push 0.
+IMG-PROMPT-STUDIO / CC-ECOM-01 해제: 1단계 dfec0af74·f9ced9e15·3173f473f, 2단계 aef1cab90·6ad342ce8(Claude 전용 교정), 3단계 b674630b4, 문서 IMPROVEMENTS. 미배포.
