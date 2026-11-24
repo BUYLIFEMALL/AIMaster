@@ -13,7 +13,8 @@ export const fetchCache = "force-no-store";
 // 로그인이 풀려 있으면 requireProgramAccess → requireUser가 /login?redirect=<경로+쿼리>로 보내고 다시 이 카드로 돌아온다.
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-export default async function VideoInboxPage({ searchParams }: { searchParams: { item?: string | string[]; video?: string | string[] } }) {
+export default async function VideoInboxPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ item?: string | string[]; video?: string | string[] }> }) {
+  const searchParams = await searchParamsPromise;
   const user = await requireProgramAccess();
   const q = checkInboxQuery(one(searchParams.item), one(searchParams.video));
   const ids = "error" in q ? null : q;

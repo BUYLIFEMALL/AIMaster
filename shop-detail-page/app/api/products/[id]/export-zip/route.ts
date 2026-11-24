@@ -18,7 +18,8 @@ export const fetchCache = "force-no-store";
  * 쿠팡·스마트스토어에 긴 한 장 대신 여러 장으로 올릴 때 쓴다. AI 호출 없음.
  * ZIP은 공용 기준 코드 store-zip 사본 `lib/zip.ts`(직접 고치지 말 것). 결과는 회원 본인 상품 폴더(merged/)에 저장하고 서명 주소로 내려받게 한다(30일 정리 대상 폴더).
  */
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const access = await checkProgramAccessApi();
   if (!access.allowed) {
     return NextResponse.json({ error: access.error }, { status: access.status });

@@ -16,7 +16,8 @@ export const maxDuration = 300;
  * 응답 한도(4.5MB) 때문에 이미지는 서버에서 넣지 않고 [IMAGE_N] 자리와 이미지 주소(/api/image) 목록을 돌려준다.
  * 브라우저가 이미지를 860px로 줄여 HTML 안에 넣고 파일로 내려받는다. 결과는 서버에 저장하지 않는다.
  */
-export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(request: NextRequest, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const access = await checkProgramAccessApi();
   if (!access.allowed) {
     return NextResponse.json({ error: access.error }, { status: access.status });

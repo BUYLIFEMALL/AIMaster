@@ -17,10 +17,11 @@ function firstParam(value: string | string[] | undefined, max: number): string {
 }
 
 export default async function NewProductPage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { [key: string]: string | string[] | undefined };
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const user = await requireProgramAccess();
   const supabase = await createClient();
   const registeredProviders = await getRegisteredProviders(supabase, user.id);

@@ -36,7 +36,8 @@ const STATUS_BADGE_CLASSES: Record<string, string> = {
   error: "bg-rose-50 text-rose-700 border-rose-200",
 };
 
-export default async function ProductDetailPage({ params }: { params: { id: string } }) {
+export default async function ProductDetailPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const user = await requireProgramAccess();
   const supabase = await createClient();
 

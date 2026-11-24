@@ -14,7 +14,8 @@ export const maxDuration = 120;
  * v1.37(E3): 상품 문구 말투 5종 — 회원 본인 Gemini 키로 글 1회. 결과는 저장하지 않고 화면에서 복사만 한다.
  * 상품 정보에 없는 판매량·후기·임상·재촉 문구는 프롬프트로 막고, 결과에서도 그런 문장을 한 번 더 뺀다(cleanCopy).
  */
-export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(request: NextRequest, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const access = await checkProgramAccessApi();
   if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
   const user = access.user;
