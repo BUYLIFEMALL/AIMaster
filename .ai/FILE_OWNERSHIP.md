@@ -961,3 +961,4 @@ AIF-ORPHAN-TEMP-DESIGN-RACE 해제 / CC-SNS-01: 6d76309fa.
 AIF-ORPHAN-TEMP-DESIGN-SERIAL / CC-SNS-01: Master msg_2ac733b8fbe2. ai-influencer-studio/docs/DESIGN_20261125_ORPHAN_TEMP_PHOTOS.md 4-2절 추가만.
 FMS-ENGINE-TAB-ORDER / CC-MUSIC-01 해제: 71df25040(재빌드 없음, 다음 설치 후보 — Master msg_25b96aab939f).
 AIF-ORPHAN-TEMP-DESIGN-SERIAL 해제 / CC-SNS-01: 2942195a3.
+IMG-BANANA-V151-FREEIMG-V105 / CC-ECOM-01 해제: banana v1.51 9cea6b091·dpl_8aVcNUr66ixpV7owZBTxxdKDtgj3·DB v1.51, free-image v1.05 c4551ec84·free-image-studio-omu56cvyb·DB v1.05, 문서 930a2bcad.
