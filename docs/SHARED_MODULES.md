@@ -1,5 +1,7 @@
 # 공용 기준 코드 목록 (SHARED_MODULES.md)
 
+> **미배포 대기 — `video-models` (2026-11-24, 영상 담당 `CC-MOVIE-01`)**: Seedance 1.5 Pro 제거(업체 2026-11-11 삭제). 사본 반영: shorts-onestop-studio·shots·music-video-studio 완료 / ai-image-studio·ai-influencer-studio는 각 담당께 요청(각 폴더 IMPROVEMENTS). 급한 수정이지만 화면에서 고를 때만 실패하므로 각 프로그램 다음 배포 때 함께.
+
 > 2026-10-17 주인님 지시로 만든 기준 문서다. 모든 CLI(Claude Code·Codex·Antigravity)가 따른다.
 > **비슷한 프로그램끼리 같은 기능이 있으면, 자동화가 가장 쉽고 결과물 품질이 높은 쪽 코드를 「기준」으로 정한다. 다른 프로그램은 그 기준 코드의 사본을 그대로 가져다 쓰고, 기준이 바뀌면 함께 업데이트한다.**
 
