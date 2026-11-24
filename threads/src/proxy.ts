@@ -15,6 +15,9 @@ export async function proxy(request: NextRequest) {
   if (!IS_STANDALONE && reqHost.endsWith(".vercel.app") && !request.nextUrl.pathname.startsWith("/api")) {
     return NextResponse.redirect(`${NEW_ORIGIN}${request.nextUrl.pathname}${request.nextUrl.search}`, 308);
   }
+  if (request.nextUrl.pathname === "/robots.txt" || request.nextUrl.pathname === "/ai.txt") {
+    return NextResponse.next();
+  }
   // 데이터 삭제 안내(Meta 삭제 콜백 확인 주소, 독립 운영 모드)는 로그인 없이 연다.
   if (request.nextUrl.pathname.startsWith("/data-deletion")) return NextResponse.next();
   const cookieDomain = cookieDomainForHost(reqHost);
