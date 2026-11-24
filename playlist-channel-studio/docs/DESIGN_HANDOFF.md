@@ -2,7 +2,7 @@
 
 > **일시**: 2026-10-25
 > **버전**: `v1.32` (이전 v1.31)
-> **서비스 주소**: https://playlist.buylife.xyz (https://playlist-maker.buylife.xyz)
+> **서비스 주소**: https://playlist-maker.buylife.xyz (2026-11-24 정정: 예전에 적힌 `playlist.buylife.xyz`는 연결되지 않음)
 > **Vercel 프로덕션**: `https://playlist-channel-studio-lswunya9c-buylife.vercel.app`
 
 ---
