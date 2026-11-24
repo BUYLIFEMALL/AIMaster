@@ -28,7 +28,7 @@
    - 기준 사본 없이 파일 전체가 내 것이면 `--mine`(최근 2시간 다른 커밋 줄을 지우게 되면 멈춤). pre-commit 훅 대신 같은 되돌림 점검을 안에서 합니다.
    - **`--mine` 보호(2026-10-23)**: 최근 2시간 안 같은 파일을 고친 다른 커밋이 있으면 그 목록을 보여 주고, `--push`가 있어도 **푸시를 미룬다** — 「바뀐 줄」 미리 보기가 모두 내 것인지 확인한 뒤 `git push origin master`. 내 것이 아닌 줄이 섞였으면 다음 커밋으로 되돌리고 그 세션에 알린다.
    - **겹침 자동 처리(2026-10-23)**: 기준 사본에 다른 세션 미커밋 줄이 섞여 3방향 병합이 겹치면, 먼저 내 변경 덩어리를 HEAD의 같은 자리에 얹는다(「ℹ … 덩어리 방식」). 자리를 정확히 못 찾을 때만 예전처럼 「둘 다 남기기」 또는 중단. 결과 미리 보기에서 줄 순서도 확인.
-   - **일반 파일 커밋 도우미(2026-10-23, 선택)**: `node scripts/commit-paths.mjs "<메시지>" <경로>... [--push]` — 최신 HEAD에서 시작한 임시 스테이징에 `git add -A -- <경로>`(새 파일·삭제·폴더·이미지 가능)로 담아 커밋, 공용 스테이징은 읽지 않고 정상일 때만 내 경로를 맞춘다. 대량 삭제 검사·OpenAI 모델·되돌림 경고를 직접 실행. 공용 문서는 거부(→ safe-commit). 경로 지정 커밋(`git commit -- <경로>`)의 대안이며 최상위 규칙 ①은 그대로.
+   - **일반 파일용 격리 커밋 도우미**: `node scripts/commit-paths.mjs "<메시지>" <경로>... --as <세션명> [--push]` — 최신 HEAD의 임시 인덱스로 내 경로를 커밋하고 공용 스테이징은 정상일 때만 맞춘다. 공용 문서·공용 스크립트는 거부하므로 `safe-commit.mjs`를 쓴다. 내부에서 경로별 `git add`를 수행하지만 사용자는 공유 인덱스에 직접 `git add`·`git commit`하지 않는다.
    - 시험(2026-10-23 임시 저장소): 같은 자리 추가·미커밋 줄 제외·진짜 충돌 멈춤·미커밋 줄 옆 수정·묵은/실제 스테이징 5가지 통과.
    - **HANDOFF 맨 위에 항목 하나 넣기(가장 흔한 경우)**: 항목을 파일로 써 두고 `node scripts/safe-commit.mjs --handoff <항목.md> "<메시지>" --as <세션이름> --push` 한 번이면 사본 뜨기·맨 위 넣기·커밋까지 끝(항목은 `## 날짜 에이전트(장비) — 제목`으로 시작, 같은 제목이 있으면 중복으로 멈춤).
    - **배포는 `node scripts/deploy.mjs <폴더> --go`로(2026-10-23 주인님 승인 제안)**: 확인(미배포 대기·작업 중 표) → 빌드 1회 → 이번 배포 Ready·운영 주소 연결 확인 → DB 버전 비교 → 프로그램 비교표 그 프로그램 한 줄 자동 수정 → 관리자 「운영 상태」 숫자 갱신 → 문서 커밋 명령 안내까지 한 번에 한다. 작업 중 표에 내 줄이 있으면 `--owner "<내 줄 일부>"`. `vercel deploy`를 직접 쓰면 지도 버전 칸·대기 표·관리자 숫자가 어긋난다(2026-10-23 지도 버전 칸 8곳 어긋남 사례). DB 버전은 이어서 `--version-only --set-version`.
@@ -47,4 +47,4 @@
 ## 10. 저장소 대량 삭제 사고 재발 방지 (2026-10-23 주인님 지시)
 
 - 사고: 공용 스테이징(`.git/index`)이 65개 항목으로 쪼그라든 채 3번 커밋·푸시돼 원격 master에서 파일 10,464개가 지워짐(`c2e7c4db2`, 복구 `237741cc3`). 같은 날 공용 스테이징 경합으로 다른 세션 파일이 엉뚱한 커밋에 섞인 일도 여러 번.
-- 규칙(루트 `CLAUDE.md`·`AGENTS.md`·`GEMINI.md` 최상단과 같음): ① 경로 지정 커밋만(`git commit -- <경로>`·`safe-commit`), 경로 없는 `git commit`·`-a`·`git add -A`/`.` 금지 ② 커밋 직후 `git show --stat HEAD | tail -1` 확인 ③ pre-commit·pre-push 훅 `scripts/check-index-health.mjs`(50개 넘는 삭제·스테이징 절반 아래면 차단)를 끄지 않음, 새 장비는 `node scripts/git-hooks/install.mjs`, 승인된 대량 삭제만 `AIMASTER_ALLOW_MASS_DELETE=1` ④ 이상하면 멈추고 주인님께 — 인덱스 삭제·`reset --hard`·`checkout .`·`stash`·force-push 금지, 복구는 승인 뒤 임시 인덱스로 위에 얹는 커밋 ⑤ git 명령 중간에 끊지 않기(특히 맥미니 SMB).
+- 규칙(루트 `CLAUDE.md`·`AGENTS.md`·`GEMINI.md` 최상단과 같음): ① 격리 도우미만 사용(`commit-paths.mjs`·`safe-commit.mjs`), 공유 인덱스 직접 수정·경로 없는 커밋·`-a`·`git add -A`/`.` 금지 ② 커밋 직후 `git show --stat HEAD | tail -1` 확인 ③ pre-commit·pre-push 훅 `scripts/check-index-health.mjs`(50개 넘는 삭제·스테이징 절반 아래면 차단)를 끄지 않음, 새 장비는 `node scripts/git-hooks/install.mjs`, 승인된 대량 삭제만 `AIMASTER_ALLOW_MASS_DELETE=1` ④ 이상하면 멈추고 주인님께 — 인덱스 삭제·`reset --hard`·`checkout .`·`stash`·force-push 금지, 복구는 승인 뒤 임시 인덱스로 위에 얹는 커밋 ⑤ git 명령 중간에 끊지 않기(특히 맥미니 SMB)
