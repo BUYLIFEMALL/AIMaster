@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>접수 기록 두 탭 시험</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 16px; max-width: 760px; }
+  button { padding: 6px 12px; margin: 4px 4px 4px 0; }
+  pre { background: #f3f3f3; padding: 8px; white-space: pre-wrap; }
+  label { margin-right: 12px; }
+</style>
+</head>
+<body>
+<!--
+  AI 무료 이미지 자동화 — 여러 탭 접수 기록 경합 실제 브라우저 시험(2026-11-24, Master msg_0c63ec4cfacf).
+  지금 엔진 코드(free-image-studio/src/lib/engine.ts의 mutate: 탭 간 잠금 navigator.locks 안에서
+  readLedgerStrict → 한 건 고침 → writeLedger로 기록 전체 한 칸을 통째로 씀)를 같은 방식으로 흉내 낸다.
+  실제 접수 기록 칸(fis.submissions.v1:*)은 건드리지 않고 시험용 칸 fis.qa.ledger만 쓴다. 네트워크·엔진·AI 없음.
+  쓰는 법: 같은 주소를 두 탭(가능하면 서로 다른 창)에서 ?tab=A / ?tab=B로 열고, 두 탭 모두 「준비」를 누르면
+  다음 5초 경계에서 동시에 시작한다. 끝나면 아무 탭에서 「결과 보기」.
+-->
+<h1>접수 기록 두 탭 시험</h1>
+<p>탭 이름: <b id="tab"></b> · Web Locks: <b id="locks"></b></p>
+<p>
+  <label>방식
+    <select id="mode">
+      <option value="lock">잠금 + 통째로 쓰기(지금 엔진과 같음)</option>
+      <option value="nolock">잠금 없이 통째로 쓰기(비교용)</option>
+    </select>
+  </label>
+  <label>횟수 <input id="n" type="number" value="200" min="1" max="2000" style="width:70px" /></label>
+  <label>한 건 크기(바이트) <input id="pad" type="number" value="600" min="0" max="5000" style="width:70px" /></label>
+</p>
+<button id="reset">시험 칸 비우기</button>
+<button id="ready">준비(다음 5초 경계에 시작)</button>
+<button id="show">결과 보기</button>
+<pre id="out">대기 중</pre>
+<script>
+  const KEY = "fis.qa.ledger";
+  const LOCK = "fis.ledger:qa"; // 엔진의 잠금 이름 규칙 fis.ledger:<회원>과 같은 모양(시험용 이름)
+  const tab = new URLSearchParams(location.search).get("tab") || "A";
+  const $ = (id) => document.getElementById(id);
+  $("tab").textContent = tab;
+  $("locks").textContent = navigator.locks ? "있음" : "없음";
+  let storageEvents = 0;
+  addEventListener("storage", (e) => { if (e.key === KEY) storageEvents++; });
+  const log = (t) => ($("out").textContent = t);
+
+  function readStrict() {
+    const raw = localStorage.getItem(KEY);
+    const list = JSON.parse(raw ?? "[]");
+    if (!Array.isArray(list)) throw new Error("기록 손상");
+    return list;
+  }
+  function addOne(i, pad) {
+    const list = readStrict();
+    list.push({ tab, i, at: performance.timeOrigin + performance.now(), pad: "x".repeat(pad) });
+    localStorage.setItem(KEY, JSON.stringify(list));
+  }
+
+  $("reset").onclick = () => { localStorage.removeItem(KEY); localStorage.removeItem(KEY + ".done"); log("시험 칸을 비웠습니다. 다른 탭도 새로 고침한 뒤 「준비」를 누르세요."); };
+  $("ready").onclick = async () => {
+    const mode = $("mode").value, n = Number($("n").value), pad = Number($("pad").value);
+    if (mode === "lock" && !navigator.locks) return log("이 브라우저에는 Web Locks가 없어 잠금 방식을 시험할 수 없습니다.");
+    const start = Math.ceil((Date.now() + 1000) / 5000) * 5000;
+    log(`준비: ${new Date(start).toLocaleTimeString()}에 시작합니다(${mode}, ${n}회).`);
+    await new Promise((r) => setTimeout(r, start - Date.now()));
+    const t0 = performance.now();
+    for (let i = 0; i < n; i++) {
+      if (mode === "lock") await navigator.locks.request(LOCK, async () => addOne(i, pad));
+      else { addOne(i, pad); await new Promise((r) => setTimeout(r, 0)); }
+    }
+    const ms = Math.round(performance.now() - t0);
+    const done = JSON.parse(localStorage.getItem(KEY + ".done") || "{}");
+    done[tab] = { n, mode, ms, storageEvents, ua: navigator.userAgent };
+    localStorage.setItem(KEY + ".done", JSON.stringify(done));
+    log(`탭 ${tab} 끝: ${n}건 시도, ${ms}ms, 이 탭이 받은 storage 이벤트 ${storageEvents}개. 다른 탭이 끝난 뒤 「결과 보기」.`);
+  };
+  $("show").onclick = () => {
+    const list = readStrict();
+    const done = JSON.parse(localStorage.getItem(KEY + ".done") || "{}");
+    const by = {};
+    for (const r of list) by[r.tab] = (by[r.tab] || 0) + 1;
+    const tried = Object.values(done).reduce((s, d) => s + d.n, 0);
+    const lost = tried - list.length;
+    log(JSON.stringify({ 시도: tried, 남은기록: list.length, 사라진기록: lost, 탭별남은수: by, 탭별: done, 판정: lost === 0 ? "보존" : "유실" }, null, 2));
+  };
+</script>
+</body>
+</html>
