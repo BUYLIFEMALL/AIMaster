@@ -13,7 +13,7 @@ export type { QuickPost } from "@/lib/quickPostRefresh";
 
 // E-4 간편 결과 화면: 미리보기 → 발행 설정 → 최종 확인 → 확장 작업 대기 전송. 세부 편집은 전체 기능(콘텐츠 생성 화면).
 // 2026-11-25: 「최신 상태 불러오기」 — 확장이 상태를 바꾼 뒤(실패·완료) 최신 원고와 저장 번호를 다시 받아 재전송 충돌을 풀고 확장 결과를 한 줄로 보여 줌.
-export default function QuickResult({ post, saver, onChange, onReload }: { post: QuickPost; saver: PostSaveClient; onChange: (post: QuickPost) => void; onReload: (post: QuickPost, from: PostSaveClient) => boolean }) {
+export default function QuickResult({ post, saver, onChange, onReload }: { post: QuickPost; saver: PostSaveClient; onChange: (post: QuickPost) => void; onReload: (post: QuickPost, from: PostSaveClient, fromRevision: string | undefined) => boolean }) {
   const [publishingBlocked, setPublishingBlocked] = useState(true);
   const [reviewBlocked, setReviewBlocked] = useState(true);
   const [publishSummary, setPublishSummary] = useState("");
@@ -25,11 +25,12 @@ export default function QuickResult({ post, saver, onChange, onReload }: { post:
     if (refreshing) return;
     setRefreshing(true);
     const from = saver;
+    const fromRevision = saver.revision;
     try {
       const response = await fetch("/api/posts", { cache: "no-store" });
       const latest = latestQuickPost(response.ok ? (await response.json())?.posts : null, post.id);
       if (!latest) { setNotice({ ok: false, text: "최신 원고를 불러오지 못했습니다. 잠시 뒤 「최신 상태 불러오기」를 다시 눌러 주세요." }); return; }
-      if (!onReload(latest.post, from)) return; // 그사이 새 원고가 만들어졌으면 늦은 응답은 버림
+      if (!onReload(latest.post, from, fromRevision)) return; // 그사이 새 원고가 만들어졌으면 늦은 응답은 버림
       setState({ text: latest.text, tone: latest.tone });
       setNotice(afterConflict ? { ok: false, text: "확장 작업으로 원고 상태가 바뀌어 최신 원고를 다시 불러왔습니다. 확인한 뒤 다시 전송해 주세요." } : null);
     } catch {

@@ -76,3 +76,12 @@ test('a late reload applies only to the same save helper and post', () => {
   assert.equal(accept({ saver: null, postId: undefined }, a, 'p1'), false, 'generation in progress cleared the result');
   assert.equal(accept({ saver: a, postId: 'p1' }, a, 'p9'), false, 'response for another post');
 });
+
+// 2026-11-25 Mac msg_a209b1b119ac 추가 경계: 같은 원고·같은 저장 도우미라도 발행 설정 저장으로 저장 번호가 A5→A6으로 나간 뒤
+// 먼저 보낸 다시 불러오기의 A5 응답이 오면 옛 태그·옛 번호로 되돌리면 안 된다 — 요청 때 번호와 지금 번호가 같을 때만 받는다.
+test('a reload started before a local save is ignored', () => {
+  const accept = mod.exports.acceptReload;
+  const a = {};
+  assert.equal(accept({ saver: a, postId: 'p1', revision: 'A6' }, a, 'p1', 'A5'), false, 'publish settings saved meanwhile');
+  assert.equal(accept({ saver: a, postId: 'p1', revision: 'A5' }, a, 'p1', 'A5'), true);
+});

@@ -216,8 +216,8 @@ export default function QuickModePage() {
       )}
 
       {stage && <p className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-800"><Loader2 size={16} className="animate-spin" />{stage}</p>}
-      {post && saver && <QuickResult post={post} saver={saver} onChange={setPost} onReload={(next, from) => {
-        if (!acceptReload({ saver: saverRef.current, postId: postRef.current?.id }, from, next.id)) return false;
+      {post && saver && <QuickResult post={post} saver={saver} onChange={setPost} onReload={(next, from, fromRevision) => {
+        if (!acceptReload({ saver: saverRef.current, postId: postRef.current?.id, revision: saverRef.current?.revision }, from, next.id, fromRevision)) return false;
         const client = new PostSaveClient(next); saverRef.current = client; postRef.current = next; setSaver(client); setPost(next); return true;
       }} />}
     </div>

@@ -11,9 +11,10 @@ const str = (value: unknown) => (typeof value === "string" ? value : "");
 const isImage = (item: unknown) => typeof item === "object" && item !== null && !Array.isArray(item)
   && ((item as Record<string, unknown>).url === undefined || typeof (item as Record<string, unknown>).url === "string");
 
-/** 늦게 도착한 다시 불러오기 응답은 요청 때의 저장 도우미가 지금 화면의 것이고 원고 id도 같을 때만 받는다(새 원고 B를 A로 되돌리지 않음 — 재현 1). */
-export function acceptReload(current: { saver: unknown; postId: string | undefined }, requestSaver: unknown, nextId: string): boolean {
-  return Boolean(requestSaver) && current.saver === requestSaver && current.postId === nextId;
+/** 늦게 도착한 다시 불러오기 응답은 요청 때의 저장 도우미가 지금 화면의 것이고 원고 id도 같을 때만 받는다(새 원고 B를 A로 되돌리지 않음 — 재현 1).
+ *  요청 뒤 같은 원고를 저장해 저장 번호가 바뀌었으면(발행 설정 저장 A5→A6) 옛 응답도 버린다 — Mac msg_a209b1b119ac. */
+export function acceptReload(current: { saver: unknown; postId: string | undefined; revision?: string }, requestSaver: unknown, nextId: string, requestRevision?: string): boolean {
+  return Boolean(requestSaver) && current.saver === requestSaver && current.postId === nextId && current.revision === requestRevision;
 }
 
 function describe(status: string, row: Record<string, unknown>): Pick<QuickPostState, "text" | "tone"> {
