@@ -845,3 +845,4 @@ AIF-PLATFORM-TEXTS-STORE / CC-SNS-01 해제: 4fd11c42d(표 SQL 미적용·규칙
 AIF-PLAN6-MP4-INSPECT / CC-SNS-01: Master msg_951de1819573 ①. 새 파일 ai-influencer-studio/src/lib/mp4Inspect.ts(순수 파서·목적지별 판정) · tests/mp4Inspect.test.mjs(합성 MP4 국소 시험) · 근거 문서 PLAN6_SUPPLEMENT §3-1 구현 기록 한 줄. HTTP Range·업로드·게시 연결·외부 API·화면 연결 제외. 빌드·배포·DB·push 0.
 IMG-WEB-V103-REVIEW-DOC / CC-ECOM-01: Master msg_95a50c62b6b7(Admin msg_53ee2511a516 실물 통과). free-image-studio/docs/IMPROVEMENTS.md 「남은 검수」 한 줄만.
 IMG-WEB-V103-REVIEW-DOC / CC-ECOM-01 해제: d0d7d2b14(IMPROVEMENTS 한 줄).
+IMG-LEDGER-TABS-QA / CC-ECOM-01: Master msg_0c63ec4cfacf. 새 파일만 — free-image-studio/docs/qa/ledger-two-tabs.html(실제 브라우저 두 탭 시험 페이지), docs/REQUEST_20261124_MAC_LEDGER_TWO_TABS.md, docs/PLAN_20261124_LEDGER_STORAGE_OPTIONS.md. 제품 코드·저장 형식 편집 없음.
