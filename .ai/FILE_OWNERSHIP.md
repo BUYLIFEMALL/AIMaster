@@ -969,3 +969,4 @@ IMG-ENHANCE-EXCLUSION / CC-ECOM-01 해제: adc3fcae7.
 AIF-MARKPOSTED-TIME-SCOPE / CC-SNS-01: Master msg_84439e96e20e. ai-influencer-studio/docs/DESIGN_20261124_MARKPOSTED_RECORD_ACTIVATE_SPLIT.md 끝에 10절 추가만(설계, 코드·운영 0).
 AIF-MARKPOSTED-TIME-SCOPE 해제 / CC-SNS-01: 1dbac094b.
 IMG-ENHANCE-EXCLUSION-2 / CC-ECOM-01: Master msg_904596eb63ed(Mac adc3fcae7 반례). free-image-studio/src/lib/enhance/protocol.ts ensureExclusion + tests/enhance.test.mjs만. 실제 호출 0.
+IMG-ENHANCE-EXCLUSION-2 / CC-ECOM-01 해제.
