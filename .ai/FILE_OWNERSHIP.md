@@ -962,3 +962,4 @@ AIF-ORPHAN-TEMP-DESIGN-SERIAL / CC-SNS-01: Master msg_2ac733b8fbe2. ai-influence
 FMS-ENGINE-TAB-ORDER / CC-MUSIC-01 해제: 71df25040(재빌드 없음, 다음 설치 후보 — Master msg_25b96aab939f).
 AIF-ORPHAN-TEMP-DESIGN-SERIAL 해제 / CC-SNS-01: 2942195a3.
 IMG-BANANA-V151-FREEIMG-V105 / CC-ECOM-01 해제: banana v1.51 9cea6b091·dpl_8aVcNUr66ixpV7owZBTxxdKDtgj3·DB v1.51, free-image v1.05 c4551ec84·free-image-studio-omu56cvyb·DB v1.05, 문서 930a2bcad.
+IMG-CREATE-STEP-LAYOUT / CC-ECOM-01: 주인님 직접 지시 「이미지 생성 작업실 기능 추가해 줘」(AI 이미지 스튜디오 Step1·Step2 캡처). free-image-studio/src/components/studio/{PromptGenerator,CreateScreen}.tsx 배치·모양 + tests 기대값만. 저장·엔진·AI 호출 방식 변경 0, 배포 0.
