@@ -7,6 +7,14 @@ export interface QuickPost { id: string; blog_id: string; category_name: string;
 export interface QuickPostState { post: QuickPost; status: string; text: string; tone: "info" | "ok" | "warn" }
 
 const str = (value: unknown) => (typeof value === "string" ? value : "");
+// 배열 안 원소가 깨졌으면(이미지가 객체가 아님·url이 글자가 아님, 태그가 글자가 아님) 응답 전체를 받지 않는다 — Mac msg_5bcd18588da2 재현 2.
+const isImage = (item: unknown) => typeof item === "object" && item !== null && !Array.isArray(item)
+  && ((item as Record<string, unknown>).url === undefined || typeof (item as Record<string, unknown>).url === "string");
+
+/** 늦게 도착한 다시 불러오기 응답은 요청 때의 저장 도우미가 지금 화면의 것이고 원고 id도 같을 때만 받는다(새 원고 B를 A로 되돌리지 않음 — 재현 1). */
+export function acceptReload(current: { saver: unknown; postId: string | undefined }, requestSaver: unknown, nextId: string): boolean {
+  return Boolean(requestSaver) && current.saver === requestSaver && current.postId === nextId;
+}
 
 function describe(status: string, row: Record<string, unknown>): Pick<QuickPostState, "text" | "tone"> {
   switch (status) {
@@ -24,6 +32,8 @@ export function latestQuickPost(posts: unknown, id: string): QuickPostState | nu
   if (!Array.isArray(posts)) return null;
   const row = posts.find((item) => Boolean(item) && (item as Record<string, unknown>).id === id) as Record<string, unknown> | undefined;
   if (!row || typeof row.save_revision !== "string" || !row.save_revision) return null;
+  if (Array.isArray(row.images) && !row.images.every(isImage)) return null;
+  if (Array.isArray(row.tags) && !row.tags.every((tag) => typeof tag === "string")) return null;
   const status = str(row.status) || "draft";
   return {
     post: {

@@ -55,3 +55,24 @@ test('odd field types fall back to safe empty values', () => {
   const r = pick([{ ...row, tags: 'x', images: null, title: null, content: undefined }], 'p1');
   assert.deepEqual([r.post.tags, r.post.images, r.post.title, r.post.content], [[], [], '', '']);
 });
+
+// 2026-11-25 Mac msg_5bcd18588da2 재현 2: 배열 안 원소가 깨진 응답(images:[null], tags:[{}])은 화면을 멈추게 하므로
+// 최신 원고로 받지 않고(null) 지금 원고를 그대로 둔다.
+test('broken array items are rejected so the current copy is kept', () => {
+  assert.equal(pick([{ ...row, images: [null] }], 'p1'), null);
+  assert.equal(pick([{ ...row, images: [{ url: 5, type: 'body' }] }], 'p1'), null);
+  assert.equal(pick([{ ...row, images: ['https://x/1.png'] }], 'p1'), null);
+  assert.equal(pick([{ ...row, tags: [{}] }], 'p1'), null);
+  assert.ok(pick([{ ...row, images: [{ type: 'body', caption: '', prompt: '' }] }], 'p1'), 'image without url is still a valid draft slot');
+});
+
+// 2026-11-25 Mac msg_5bcd18588da2 재현 1: A를 다시 불러오는 중에 새 원고 B가 만들어지면 늦게 온 A 응답이 B를 덮으면 안 된다.
+// 요청을 보낸 때의 저장 도우미가 지금 화면의 저장 도우미이고 원고 id도 같을 때만 받아들인다.
+test('a late reload applies only to the same save helper and post', () => {
+  const accept = mod.exports.acceptReload;
+  const a = {}; const b = {};
+  assert.equal(accept({ saver: a, postId: 'p1' }, a, 'p1'), true);
+  assert.equal(accept({ saver: b, postId: 'p2' }, a, 'p1'), false, 'new post B was generated meanwhile');
+  assert.equal(accept({ saver: null, postId: undefined }, a, 'p1'), false, 'generation in progress cleared the result');
+  assert.equal(accept({ saver: a, postId: 'p1' }, a, 'p9'), false, 'response for another post');
+});

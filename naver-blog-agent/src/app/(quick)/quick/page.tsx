@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Zap, Loader2, CheckCircle2, AlertCircle, RefreshCw } from "lucide-react";
 import { BLOG_PERSONAS } from "@/types/persona";
@@ -9,6 +9,7 @@ import { PostSaveClient } from "@/lib/postSaveClient";
 import { mergeDraftImage, pendingDraftImages, type DraftImage } from "@/lib/draftImages";
 import { DEFAULT_IMAGE_MODELS, DEFAULT_IMAGE_PLATFORM, findImageModel, restoreEngine } from "@/lib/ai/contentModels";
 import QuickResult, { type QuickPost } from "@/components/quick/QuickResult";
+import { acceptReload } from "@/lib/quickPostRefresh";
 
 // E-3 간편 모드: 주제 → 키워드·화자 추천 → 에이전트 생성 API(기획·작성·윤문) → 이미지 → 저장 → 간편 결과 화면(E-4). 새 생성 엔진 없음.
 export default function QuickModePage() {
@@ -25,6 +26,10 @@ export default function QuickModePage() {
   const [stage, setStage] = useState<string | null>(null);
   const [post, setPost] = useState<QuickPost | null>(null);
   const [saver, setSaver] = useState<PostSaveClient | null>(null);
+  // 늦게 온 다시 불러오기 응답 판정용 — 렌더와 상관없이 지금 화면의 원고·저장 도우미를 바로 읽는다.
+  const postRef = useRef<QuickPost | null>(null);
+  const saverRef = useRef<PostSaveClient | null>(null);
+  useEffect(() => { postRef.current = post; saverRef.current = saver; }, [post, saver]);
   const [error, setError] = useState<string | null>(null);
   const [needKey, setNeedKey] = useState(false);
 
@@ -73,7 +78,7 @@ export default function QuickModePage() {
     const persona = preset
       ? { id: preset.id, name: preset.name, badge: preset.badge, tonePrompt: preset.tonePrompt }
       : { id: QUICK_CUSTOM_PERSONA_ID, name: suggestion.persona.name, badge: "직접 입력", tonePrompt: suggestion.persona.desc };
-    setError(null); setNeedKey(false); setPost(null); setSaver(null);
+    setError(null); setNeedKey(false); setPost(null); setSaver(null); postRef.current = null; saverRef.current = null;
     try {
       setStage("원고를 만드는 중입니다(기획 → 작성 → 윤문, 1~2분).");
       const res = await fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
@@ -102,7 +107,7 @@ export default function QuickModePage() {
           failures.push(`${item.caption}: ${e instanceof Error ? e.message : "통신 오류"}`);
         }
       }
-      setSaver(client); setPost(current);
+      postRef.current = current; saverRef.current = client; setSaver(client); setPost(current);
       if (failures.length) setError(`이미지 ${failures.length}장을 만들지 못했습니다(원고는 저장됨). ${failures.join(" / ")}`);
       setTimeout(() => document.getElementById("quick-result")?.scrollIntoView({ behavior: "smooth" }), 150);
     } catch (e) {
@@ -211,7 +216,10 @@ export default function QuickModePage() {
       )}
 
       {stage && <p className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-800"><Loader2 size={16} className="animate-spin" />{stage}</p>}
-      {post && saver && <QuickResult post={post} saver={saver} onChange={setPost} onReload={(next) => { setSaver(new PostSaveClient(next)); setPost(next); }} />}
+      {post && saver && <QuickResult post={post} saver={saver} onChange={setPost} onReload={(next, from) => {
+        if (!acceptReload({ saver: saverRef.current, postId: postRef.current?.id }, from, next.id)) return false;
+        const client = new PostSaveClient(next); saverRef.current = client; postRef.current = next; setSaver(client); setPost(next); return true;
+      }} />}
     </div>
   );
 }
