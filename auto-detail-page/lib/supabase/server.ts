@@ -14,6 +14,7 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim())!,
     {
+      global: { headers: { "User-Agent": headerStore.get("user-agent") ?? "" } },
       cookies: {
         getAll() {
           return cookieStore.getAll();
