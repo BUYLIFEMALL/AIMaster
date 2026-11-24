@@ -5,6 +5,18 @@
 - 다음: Admin PC 테스터 실물 설치(트레이 0.8.6·free-image-studio 연결·그림 1장·음악 사이트 연결 유지), ECOM 2단계는 Master 판단 뒤.
 - 링크: https://free-music-studio.buylife.xyz
 
+## 2026-11-24 ✅ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music — 무료음악 v1.69 · 엔진 0.8.6 설치판 공개(IMG-P1 PR-B)
+- 소스 `9e67c6647`(PR-B 6경로, 설치판 NOTICE 포함) → 커밋본을 임시 폴더에서 `npm run dist`(로컬) → `desktop/release/AI-Free-Music-Engine-Setup-0.8.6.exe` 111,976,749B·sha256 `c41093ca…af41`, 설치판 안 NOTICE·VERSION 0.8.6·출처 1곳·엔진 소스 42파일 커밋과 같음(줄 끝만 CRLF).
+- 공개: `f90e62127`(engine-latest.json 0.8.6·웹 v1.69) → 커밋본+0.8.6 exe로 배포 `free-music-studio-qkrqt5yxh` Ready·DB v1.69. 운영 exe 200·크기·전체 해시 일치, robots/ai.txt 200.
+- 주의: Master 지시(msg_2e024ac27532 「0.8.5 유지」「쿠팡 Ready 뒤」)가 배포 뒤 도착 → 0.8.5 exe 404(직접 링크만 영향), 쿠팡 배포와 시간 겹쳤을 수 있음. Master 보고 msg_49e2c988405b, 복원은 결정 대기. 비교표 무료음악 줄 v1.69는 다른 세션 미커밋 줄과 섞여 커밋 안 함.
+- 다음: Admin PC 테스터 실물 설치(트레이 0.8.6·free-image-studio 연결·그림 1장·음악 사이트 연결 유지), ECOM 2단계는 Master 판단 뒤.
+- 링크: https://free-music-studio.buylife.xyz
+
+## 2026-11-24 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp — coupang-ops v1.20 배포
+- 한 일: 주인님 「쿠팡 배포해」 → 빌드 1회 `coupang-jte1zf5pj` Ready, DB v1.20(`a1263fa5c`). 함께 나감: `alertStatus` 본인만 읽기 `2730a1749`, 쿠폰 결과 문구 `b1dc51f5f`, 할인 기준가 안내 `727ac8704`, Next 16.4.6 `f5bc0fef9`, 0번 고지 경로 `f8b31fde9`, 공통 3종 `af6a123c9`.
+- 운영 확인: `robots.txt`·`ai.txt` 200 text/plain, `/login` 200·저장공간 위젯 있음. ego(권한 없는 회원 계정)로 `/home`·`/alerts`·`/coupons` → 메인 「프리미엄 프로그램」 안내(v1.20 표시, 오류 없음). 프로그램 안쪽 화면·쿠폰 결과 문구 실화면은 미확인(권한 계정 필요). 쿠팡 쓰기 0회.
+- 다음: `smartstore-register`·`esm-register` Next 16.4.6 배포(각 빌드 1회, 승인 대기).
+
 ## 2026-11-24 ⚠→✅ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music — 무료음악 엔진 설치 파일 404 복구 + 엔진 0.8.6 설치판 준비 조사
 - 사고: 오늘 v1.68을 `deploy.mjs --from-head`로 배포해 git 제외 설치 파일(0.8.5 exe)이 빠짐 → 운영 다운로드 404. 커밋본+exe 임시 폴더로 재배포(`free-music-studio-ormw3l20z`, 주인님 승인 빌드 1회) → exe 200·sha256 일치. 교훈 `docs/ERROR_LESSONS.md` 2026-11-24.
 - Master 배정 msg_8a90639b684a(읽기 전용): PR-B 미커밋(엔진 4파일·engine/NOTICE·desktop/package.json 0.8.6), 엔진 시험 149/149. **설치판에 engine/NOTICE가 안 들어감**(extraResources 누락), icon.png는 `npm run dist`가 매번 다시 만드는 부산물(PR-B 커밋에서 제외), desktop lockfile 0.7.5(빌드 영향 없음). 순서·명령은 Master 보고 msg_04c69077f647.
