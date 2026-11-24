@@ -127,3 +127,5 @@
 - ~~정리 대상~~ **⏳ 미배포 대기(2026-11-23, [역할: music], 다음 music 배포 때 v1.65로 함께)**: `lib/remixSync.ts`의 옛 `saveSunoRemixResult`·자동 연장(3초·영어 지시문) 삭제, `markRemixFailed`만 남김. 전용 시험 `tests/server/remixSyncExtendIdempotent.test.mjs` 삭제, 상수 대조는 값 직접 확인으로. 동작 변화 없음(제품 코드가 부르지 않던 함수). [플랜](PLAN_20261123_REMIXSYNC_DEAD_CODE.md).
 - ~~플랜·미구현~~ **✅ v1.64 배포(2026-11-23, `281f48a4c`, [역할: music])**: Next.js 14.2.35 → 15.5.29 업그레이드(Server Action CPU 소모 권고) — [플랜](PLAN_20261123_NEXT15_UPGRADE.md). 주인님 확인·빌드 2회 승인 대기.
 - **발견(2026-11-23, [역할: music], 낮음 — 주인님 몫)**: `music/.env.local`에 Supabase 주소·키가 없어(Vercel 연결 토큰 한 줄뿐) 내 PC 운영 모드에서 DB 화면 검수가 안 됨. 세션은 `.env*`를 쓰지 않으므로, 필요하면 주인님이 `vercel env pull`로 채워 주시면 다음 업그레이드 때 로컬 검수가 가능.
+
+- **플랜·결정 대기(2026-11-24, [역할: music])**: `gpt-4o-mini`(2027-01-14 종료)가 `lib/ai/musicPrompts.ts`·`lib/ai/openai.ts`에 고정 — 대체 `gpt-6-luna` 권장, 시험 호출 3회 승인 대기. 마스터링·플레이리스트·AI 음악 스튜디오 포함. [플랜](PLAN_20261124_GPT4O_RETIREMENT.md).
