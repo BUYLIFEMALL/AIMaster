@@ -910,3 +910,5 @@ IMG-MENU-GALLERY-NAME 해제: e991c0563.
 IMG-SIDEBAR-GROUPED / CC-ECOM-01: 주인님 직접 지시 「좌측 메뉴 방식으로 바꿔주고」(AI 이미지 스튜디오 캡처). free-image-studio/src/components/Sidebar.tsx(묶음 제목·아이콘·제목·한 줄 설명) + tests/screens·engineScreen 메뉴 기대값만. 주소·동작 유지, 빌드·배포 0.
 AIF-DEPLOYED-LABELS / CC-SNS-01: Master msg_794b03c950c0. ai-influencer-studio/docs/IMPROVEMENTS.md 36·40행 「미배포 대기」 표시 두 곳만.
 AIF-DEPLOYED-LABELS / CC-SNS-01 해제: 8a3a15b0d.
+IMG-SIDEBAR-GROUPED 해제: 0e04c8fd9.
+IMG-PROMPT-STUDIO / CC-ECOM-01: 주인님 직접 지시(프롬프트 생성기·화풍 프롬프트 게시판·내 PC 엔진 화면 음악 방식). free-image-studio/ 안에서만 — 새 src/app/(dashboard)/prompts·src/app/api/prompts·src/app/api/enhance-prompt·src/lib/prompts/*·src/components/studio/{PromptBoard,PromptGenerator}*, Sidebar·CreateScreen·EngineScreen 연결, tests·docs. 플랜 docs/PLAN_20261125_PROMPT_STUDIO_AND_ENGINE.md. 기존 공용 표 ais_user_style_prompts·style_preset_prompts 읽기·본인 행 쓰기만(스키마 변경 0), 실제 AI 호출·빌드·배포·push 0.
