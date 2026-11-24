@@ -967,3 +967,4 @@ IMG-CREATE-STEP-LAYOUT / CC-ECOM-01 해제: 3da027e77·5d2fa5225.
 IMG-ENHANCE-EXCLUSION / CC-ECOM-01: 주인님 「프롬프트 작업건」(실호출 발견: 끝 제외 문장 잘림). free-image-studio/src/lib/enhance/protocol.ts 지시 길이·제외 문장 보장 + tests/enhance.test.mjs만. 추가 AI 호출 0.
 IMG-ENHANCE-EXCLUSION / CC-ECOM-01 해제: adc3fcae7.
 AIF-MARKPOSTED-TIME-SCOPE / CC-SNS-01: Master msg_84439e96e20e. ai-influencer-studio/docs/DESIGN_20261124_MARKPOSTED_RECORD_ACTIVATE_SPLIT.md 끝에 10절 추가만(설계, 코드·운영 0).
+AIF-MARKPOSTED-TIME-SCOPE 해제 / CC-SNS-01: 1dbac094b.
