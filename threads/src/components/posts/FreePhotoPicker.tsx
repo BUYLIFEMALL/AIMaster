@@ -16,38 +16,57 @@ export function FreePhotoPicker({ defaultQuery, disabled, remaining, onPicked }:
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<{ message: string; needKey?: boolean } | null>(null);
   const [translateNote, setTranslateNote] = useState("");
+  const [aiTranslateCandidate, setAiTranslateCandidate] = useState("");
   // 「🔤 영어로」 바꾸기 전 한국어 검색어 — 영어 결과가 0장이면 「한국어로 다시 찾기」로 되돌린다
   const [koreanBefore, setKoreanBefore] = useState("");
 
-  // 한국어 주제 → 사진 검색용 영어 키워드 자동 번역(내장 사전 우선 → 없는 단어는 본인 AI 키로 자동 번역) 후 바로 검색
+  // 1단계: 무료 내장 사전으로 즉시 영어 변환 후 검색(AI 호출 0회). 사전에 없으면 명시 AI 번역 버튼을 제시한다.
   const toEnglish = async () => {
     const source = (query || defaultQuery).trim();
     if (!source || busy) return;
     setTranslateNote("");
+    setAiTranslateCandidate("");
     setError(null);
-    let english = toEnglishKeywords(source);
-    let sourceLabel = "사전";
 
-    if (!english) {
-      setBusy("translate");
-      try {
-        const res = await call({ action: "translate", query: source });
-        english = typeof res.english === "string" ? res.english.trim() : "";
-        if (res.source === "gemini" || res.source === "openai") sourceLabel = "AI 자동 번역";
-      } catch {
-        english = "";
-      } finally {
-        setBusy(null);
-      }
-    }
-
+    const english = toEnglishKeywords(source);
     if (english) {
-      setKoreanBefore(/[가-힣]/.test(source) ? source : ""); // 한글이 있을 때만 「한국어로 다시 찾기」 대상
+      setKoreanBefore(/[가-힣]/.test(source) ? source : "");
       setQuery(english);
-      setTranslateNote(`「${source}」 → 「${english}」 (${sourceLabel})로 바꿔 검색했습니다.`);
+      setTranslateNote(`「${source}」 → 「${english}」 (무료 사전)로 바꿔 검색했습니다.`);
       await search(english);
     } else {
-      setTranslateNote("자동 번역할 AI 키(Gemini·OpenAI)가 없거나 변환하지 못했습니다. 검색어를 직접 영어로 적어 주세요(예: coffee, automation).");
+      setAiTranslateCandidate(source);
+      setTranslateNote("내장 사전에 없는 말입니다. 직접 영어로 입력(예: coffee, office)하거나 아래 버튼으로 본인 AI 키를 1회 호출해 번역할 수 있습니다.");
+    }
+  };
+
+  // 2단계: 사용자가 명시적으로 클릭했을 때만 회원 본인 키로 한 공급자 1회만 AI 번역 호출(자동 폴백 없음).
+  const translateWithAi = async () => {
+    const source = (aiTranslateCandidate || query || defaultQuery).trim();
+    if (!source || busy) return;
+    setBusy("translate");
+    setError(null);
+    try {
+      const res = await call({ action: "translate", query: source, allowAi: true });
+      const english = typeof res.english === "string" ? res.english.trim() : "";
+      setAiTranslateCandidate("");
+      if (english) {
+        const providerName = res.source === "gemini" ? "Gemini" : res.source === "openai" ? "OpenAI" : "사전";
+        setKoreanBefore(/[가-힣]/.test(source) ? source : "");
+        setQuery(english);
+        setTranslateNote(`「${source}」 → 「${english}」 (${providerName} 1회 번역)로 바꿔 검색했습니다.`);
+        await search(english);
+      } else if (res.failed) {
+        const providerName = res.attemptedProvider === "gemini" ? "Gemini" : "OpenAI";
+        setTranslateNote(`${providerName} 1회 번역 응답을 받지 못했습니다(추가 재호출 없음). 검색어를 직접 영어로 입력해 주세요(예: coffee, automation).`);
+      } else {
+        setTranslateNote("등록된 Gemini 또는 OpenAI 키가 없습니다. 검색어를 직접 영어로 입력해 주세요(예: coffee, automation).");
+      }
+    } catch {
+      setAiTranslateCandidate("");
+      setTranslateNote("AI 번역을 완료하지 못했습니다(추가 재호출 없음). 검색어를 직접 영어로 입력해 주세요(예: coffee, automation).");
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -109,7 +128,7 @@ export function FreePhotoPicker({ defaultQuery, disabled, remaining, onPicked }:
           value={query}
           maxLength={100}
           placeholder={defaultQuery ? `비워두면 「${defaultQuery.slice(0, 20)}」로 검색` : "예: 커피, AI자동화, office"}
-          onChange={(e) => { setQuery(e.target.value); setKoreanBefore(""); }}
+          onChange={(e) => { setQuery(e.target.value); setKoreanBefore(""); setAiTranslateCandidate(""); }}
           onKeyDown={(e) => {
             if (e.key !== "Enter") return;
             e.preventDefault();
@@ -124,8 +143,21 @@ export function FreePhotoPicker({ defaultQuery, disabled, remaining, onPicked }:
           {busy === "search" ? "검색 중…" : "검색"}
         </button>
       </div>
-      <p className="text-xs text-neutral-600">본인 {provider === "pixabay" ? "Pixabay" : "Pexels"} 키로 검색합니다(무료). 「🔤 영어로 검색」을 누르면 한글을 영어로 자동 번역해 바로 검색합니다(사전 우선 → 없는 말은 본인 AI 키로 번역). 누르면 이미지 목록에 추가됩니다(남은 {remaining}장).</p>
+      <p className="text-xs text-neutral-600">본인 {provider === "pixabay" ? "Pixabay" : "Pexels"} 키로 검색합니다(무료). 「🔤 영어로 검색」은 무료 내장 사전으로 즉시 변환·검색하며, 사전에 없는 단어는 원하실 때만 본인 AI 키로 1회 번역할 수 있습니다(남은 {remaining}장).</p>
       {translateNote && <p className="text-xs text-amber-700">{translateNote}</p>}
+      {aiTranslateCandidate && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-photo-ai-translate
+            disabled={!!busy}
+            onClick={() => void translateWithAi()}
+            className="rounded-lg border border-amber-400 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+          >
+            {busy === "translate" ? "AI 번역 중…" : `✨ 본인 AI 키로 1회 영어 번역 (요금 발생 가능): 「${aiTranslateCandidate.slice(0, 20)}」`}
+          </button>
+        </div>
+      )}
       {error && (
         <p className="text-xs text-red-600">
           {error.message}

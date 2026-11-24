@@ -27,9 +27,10 @@ async function translatePhotoQueryWithAi(
   supabase: Awaited<ReturnType<typeof createClient>>,
   userId: string,
   query: string,
-): Promise<{ english: string; source: "gemini" | "openai" | "none" }> {
+): Promise<{ english: string; source: "gemini" | "openai" | "none"; attemptedProvider?: "gemini" | "openai"; failed?: boolean }> {
   const prompt = `Translate this Korean stock-photo search query into 2 to 4 concise English keywords for Pixabay/Pexels. Output ONLY lowercase English words separated by spaces, no punctuation or explanation.\nQuery: ${query}`;
 
+  // 한 공급자만 1회 호출한다(실패·빈 응답 시 다른 공급자로 자동 폴백하지 않음).
   const geminiKey = await resolveApiKey(supabase, userId, "gemini");
   if (geminiKey) {
     try {
@@ -48,11 +49,12 @@ async function translatePhotoQueryWithAi(
         const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
         const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
         const cleaned = cleanEnglishKeywords(text);
-        if (cleaned) return { english: cleaned.toLowerCase(), source: "gemini" };
+        if (cleaned) return { english: cleaned.toLowerCase(), source: "gemini", attemptedProvider: "gemini" };
       }
     } catch {
-      // OpenAI 폴백 시도
+      // 자동 폴백 금지: 1회 실패로 종료
     }
+    return { english: "", source: "none", attemptedProvider: "gemini", failed: true };
   }
 
   const openaiKey = await resolveApiKey(supabase, userId, "openai");
@@ -70,11 +72,12 @@ async function translatePhotoQueryWithAi(
       if (res.ok) {
         const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
         const cleaned = cleanEnglishKeywords(data.choices?.[0]?.message?.content ?? "");
-        if (cleaned) return { english: cleaned.toLowerCase(), source: "openai" };
+        if (cleaned) return { english: cleaned.toLowerCase(), source: "openai", attemptedProvider: "openai" };
       }
     } catch {
-      // 번역 실패 시 빈 값 반환
+      // 자동 폴백 금지: 1회 실패로 종료
     }
+    return { english: "", source: "none", attemptedProvider: "openai", failed: true };
   }
 
   return { english: "", source: "none" };
@@ -99,6 +102,9 @@ export async function POST(request: Request) {
       if (!query) return NextResponse.json({ error: "번역할 검색어를 넣어주세요." }, { status: 400 });
       const fromDict = toEnglishKeywords(query);
       if (fromDict) return NextResponse.json({ english: fromDict, source: "dict" });
+      if (body.allowAi !== true) {
+        return NextResponse.json({ english: "", source: "none", aiConfirmRequired: true });
+      }
       const ai = await translatePhotoQueryWithAi(supabase, userId, query);
       return NextResponse.json(ai);
     }

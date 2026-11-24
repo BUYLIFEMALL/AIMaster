@@ -32,11 +32,16 @@ export function SchedulerModePicker({ initialMode, platformAvailable, hasKey }: 
     </button>;
   };
 
+  const defaultLabel = IS_STANDALONE ? "내 cron-job.org" : "AIMaster 기본(Vercel)";
+  const currentLabel = mode === "cronjob" ? "내 cron-job.org (본인 계정)" : (IS_STANDALONE ? "Vercel 예약 호출" : "AIMaster 기본 (Vercel)");
+
   return <div className="mb-4">
-    <p className="mb-2 text-xs font-semibold text-neutral-800">실행 방식 선택 (기본: 내 cron-job.org)</p>
+    <p className="mb-2 text-xs font-semibold text-neutral-800">
+      실행 방식 선택 · 현재: {currentLabel} (초기 기본값: {defaultLabel})
+    </p>
     <div role="radiogroup" className="grid gap-2 sm:grid-cols-2">
-      {option("cronjob", "내 cron-job.org (본인 계정) · 기본값", hasKey ? "본인 무료 cron-job.org가 1분마다 확인합니다. 예약하면 자동으로 켜지고, 예약이 없으면 자동으로 멈춥니다." : "아래에 본인 cron-job.org API 키를 먼저 저장하면 선택할 수 있습니다.", !hasKey && mode !== "cronjob")}
-      {option("vercel", IS_STANDALONE ? "Vercel 예약 호출" : "AIMaster 보조 (Vercel)", platformAvailable ? "키 없이 예약만 하면 됩니다. 사이트의 Vercel 예약 호출이 5분마다 확인해 발행합니다." : "지금은 관리자가 사이트 예약 호출을 꺼 두었습니다. 「내 cron-job.org」를 선택해 주세요.", !platformAvailable && mode !== "vercel")}
+      {option("cronjob", IS_STANDALONE ? "내 cron-job.org (본인 계정) · 기본값" : "내 cron-job.org (본인 계정) · 권장", hasKey ? "본인 무료 cron-job.org가 1분마다 확인합니다. 예약하면 자동으로 켜지고, 예약이 없으면 자동으로 멈춥니다." : "아래에 본인 cron-job.org API 키를 먼저 저장하면 선택할 수 있습니다.", !hasKey && mode !== "cronjob")}
+      {option("vercel", IS_STANDALONE ? "Vercel 예약 호출" : "AIMaster 기본 (Vercel) · 운영 기본값", platformAvailable ? "키 없이 예약만 하면 됩니다. 사이트의 Vercel 예약 호출이 5분마다 확인해 발행합니다." : "지금은 관리자가 사이트 예약 호출을 꺼 두었습니다. 「내 cron-job.org」를 선택해 주세요.", !platformAvailable && mode !== "vercel")}
     </div>
     {message && <p className="mt-2 text-xs text-neutral-700" role="status">{message}</p>}
   </div>;
