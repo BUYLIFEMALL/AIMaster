@@ -165,8 +165,139 @@ function patchOnto(head, base, work) {
   return crlf ? out.replace(/\n/g, "\r\n") : out;
 }
 
+/** 2026-11-25 빈 줄 누출 교정: 충돌 덩어리 안에서 위치(LCS)로 「기준에서 이어진 줄」과 「새로 넣은 줄」을 구분.
+ *  내 쪽: 새로 넣은 줄은 모두 남기고(빈 줄 포함 = 내 문단 간격), 기준에서 이어진 줄은 HEAD에도 남아 있을 때만(개수만큼) 남김.
+ *  HEAD 쪽: 기준에 없던 줄(빈 줄 포함 = HEAD 기존 간격)을 뒤에 붙이되, 내가 똑같이 넣은 줄과 겹치는 것은 한 번만. */
+const LCS_MAX_CELLS = 2_000_000;
+function inheritedLines(base, edited) {
+  const inherited = new Array(edited.length).fill(false);
+  let prefix = 0;
+  while (prefix < base.length && prefix < edited.length && base[prefix] === edited[prefix]) {
+    inherited[prefix++] = true;
+  }
+  let baseEnd = base.length;
+  let editedEnd = edited.length;
+  while (baseEnd > prefix && editedEnd > prefix && base[baseEnd - 1] === edited[editedEnd - 1]) {
+    baseEnd--;
+    inherited[--editedEnd] = true;
+  }
+  const rows = baseEnd - prefix;
+  const columns = editedEnd - prefix;
+  if (!rows || !columns) return inherited;
+  if ((rows + 1) * (columns + 1) > LCS_MAX_CELLS) return null;
+
+  // 한 칸씩 보관하는 최장 공통 부분 수열. 큰 충돌은 기존 충돌 처리로 넘긴다.
+  const lengths = new Int32Array((rows + 1) * (columns + 1));
+  const stride = columns + 1;
+  for (let i = rows - 1; i >= 0; i--) {
+    for (let j = columns - 1; j >= 0; j--) {
+      const cell = i * stride + j;
+      lengths[cell] = base[prefix + i] === edited[prefix + j]
+        ? lengths[cell + stride + 1] + 1
+        : Math.max(lengths[cell + stride], lengths[cell + 1]);
+    }
+  }
+  for (let i = 0, j = 0; i < rows && j < columns;) {
+    if (base[prefix + i] === edited[prefix + j]) {
+      inherited[prefix + j] = true;
+      i++;
+      j++;
+      continue;
+    }
+    const cell = i * stride + j;
+    if (lengths[cell + stride] >= lengths[cell + 1]) i++;
+    else j++;
+  }
+  return inherited;
+}
+
+function countLines(lines) {
+  const counts = new Map();
+  for (const line of lines) counts.set(line, (counts.get(line) ?? 0) + 1);
+  return counts;
+}
+
+function resolveBlock(block) {
+  const carriedMine = inheritedLines(block.base, block.mine);
+  const carriedHead = inheritedLines(block.base, block.head);
+  if (!carriedMine || !carriedHead) return null;
+  const headLeft = countLines(block.head);
+  const mineNew = new Map();
+  const out = [];
+  block.mine.forEach((line, index) => {
+    if (!carriedMine[index]) {
+      out.push(line);
+      mineNew.set(line, (mineNew.get(line) ?? 0) + 1);
+    } else if (headLeft.get(line) > 0) {
+      out.push(line);
+      headLeft.set(line, headLeft.get(line) - 1);
+    }
+  });
+  block.head.forEach((line, index) => {
+    if (carriedHead[index]) return;
+    if (line.trim() && mineNew.get(line) > 0) mineNew.set(line, mineNew.get(line) - 1);
+    else out.push(line);
+  });
+  return out;
+}
+
+function markdownLocations(lines) {
+  const locations = new Array(lines.length);
+  let heading = "";
+  let ordinal = 0;
+  for (let i = 0; i < lines.length;) {
+    if (!lines[i].startsWith("|")) {
+      locations[i] = { heading };
+      if (/^#{1,6} /.test(lines[i])) {
+        heading = lines[i];
+        ordinal = 0;
+      }
+      i++;
+      continue;
+    }
+    const start = i;
+    let hasSeparator = false;
+    while (i < lines.length && lines[i].startsWith("|")) {
+      if (/^\|[\s:|-]*-[\s:|-]*\|?\s*$/.test(lines[i])) hasSeparator = true;
+      i++;
+    }
+    const location = hasSeparator ? { heading, header: lines[start], ordinal: ++ordinal } : { heading };
+    locations.fill(location, start, i);
+  }
+  return locations;
+}
+
+/** 2026-11-25 Markdown 표 소속 검사: 자동 풀이·patchOnto로 합친 결과에서, 내가 새로 넣은(기준에 없던) 비어 있지 않은 줄마다
+ *  작업 파일과 결과의 「자리 열쇠」가 같은지 본다 — 바로 위 제목(# 줄), 그리고 그 줄이 표 안(구분줄 있는 연속 | 줄)이면
+ *  그 표의 머리글 행과 같은 제목 아래 몇 번째 표인지. 다르거나 결과에 그 줄이 없거나 여러 개면 판별 불가 → 중단. */
+function sectionGuard(base, work, out) {
+  const baseline = countLines(toLF(base).split("\n"));
+  const edited = toLF(work).split("\n");
+  const merged = toLF(out).split("\n");
+  const editedLocations = markdownLocations(edited);
+  const mergedLocations = markdownLocations(merged);
+  const mergedPositions = new Map();
+  merged.forEach((line, index) => mergedPositions.set(line, mergedPositions.has(line) ? -1 : index));
+
+  for (const [index, line] of edited.entries()) {
+    if (baseline.get(line) > 0) {
+      baseline.set(line, baseline.get(line) - 1);
+      continue;
+    }
+    if (!line.trim()) continue;
+    const position = mergedPositions.get(line);
+    if (position === undefined || position === -1) return false;
+    const before = editedLocations[index];
+    const after = mergedLocations[position];
+    if (before.heading !== after.heading) return false;
+    if (before.header !== undefined && (before.header !== after.header || before.ordinal !== after.ordinal)) return false;
+  }
+  return true;
+}
+
 /** 3방향 병합: HEAD 내용 + (기준 → 지금) 차이. 줄바꿈은 HEAD 저장 형식에 맞춤 */
-function mergeOnto(head, base, work) {
+function mergeOnto(head, base, work, file = "") {
+  const isMd = /\.(md|markdown)$/i.test(file);
   const crlf = head !== null && head.includes("\r\n");
   const norm = (s) => { const t = toLF(s); return crlf ? t.replace(/\n/g, "\r\n") : t; };
   const tmp = join(GITDIR, "safe-commit", `.tmp-${process.pid}`);
@@ -181,7 +312,9 @@ function mergeOnto(head, base, work) {
     // 2026-10-23: 겹침이 있으면 먼저 「내 변경 덩어리를 HEAD의 정확한 자리에」 얹어 본다 — 아래 자동 풀이는 「내 줄 → HEAD 줄」로 이어 붙여
     // 줄 순서가 바뀔 수 있었다(임시 저장소 재현: A B C D2 E2 F2 → A B E2 F2 C D2). 덩어리 자리를 못 찾을 때만(예: 두 세션이 맨 위에 각자 추가) 아래로.
     const p = patchOnto(head, base, work);
-    if (p !== null) return { out: p, conflicts: 0, patched: true };
+    // Markdown은 표 소속(제목·머리글·순번)이 같을 때만 받아들이고, 판별할 수 없으면 기존 충돌 중단으로 보낸다(2026-11-25)
+    if (p !== null && (!isMd || sectionGuard(base, work, p))) return { out: p, conflicts: 0, patched: true };
+    if (p !== null) return { out: "", conflicts: 1 };
     // 겹친 곳이 「양쪽 모두 같은 자리에 새 줄을 넣기만 한 것」(기준 쪽이 비어 있음)이면 둘 다 남김: 내 줄 위, HEAD 줄 아래
     // (HANDOFF 맨 위에 두 세션이 각자 항목을 넣는 흔한 경우). 기존 줄을 서로 다르게 고친 진짜 충돌은 그대로 충돌.
     const M = "".padEnd(17, "<"), B = "".padEnd(17, "|"), E = "".padEnd(17, "="), Z = "".padEnd(17, ">");
@@ -200,11 +333,13 @@ function mergeOnto(head, base, work) {
       }
       // 줄 단위 판단: 기준의 (빈 줄 아닌) 같은 줄을 HEAD도 나도 없앴으면 = 둘 다 고침 → 진짜 충돌.
       // 아니면 내 결과에서 「기준엔 있고 HEAD엔 없는 줄」(다른 세션 미커밋 줄·다른 세션이 지운 줄)을 빼고, HEAD에만 새로 생긴 줄을 뒤에 붙임
-      const hs = new Set(blk.head), bs = new Set(blk.base), ms = new Set(blk.mine);
+      const hs = new Set(blk.head), ms = new Set(blk.mine);
       const both = blk.base.some((l) => l.trim() && !hs.has(l) && !ms.has(l));
-      if (!both) res.push(...blk.mine.filter((l) => !l.trim() || !bs.has(l) || hs.has(l)), ...blk.head.filter((l) => l.trim() && !bs.has(l) && !ms.has(l)));
+      const rb = both ? null : resolveBlock(blk);
+      if (rb) res.push(...rb);
       else { left += 1; res.push(M + " HEAD", ...blk.head, B + " base", ...blk.base, E, ...blk.mine, Z + " mine"); }
     }
+    if (!left && isMd && !sectionGuard(base, work, res.join(eol))) return { out: "", conflicts: 1 };
     return { out: res.join(eol), conflicts: left };
   }
   return { out, conflicts };
@@ -282,7 +417,7 @@ for (let attempt = 1; attempt <= 5 && !done; attempt++) {
         }
       } else {
         const base = readFileSync(snapPath(f), "utf8");
-        const m = mergeOnto(head, base, work);
+        const m = mergeOnto(head, base, work, f);
         if (m.conflicts) {
           console.log(`✖ ${f}: 최신 HEAD와 내 변경이 같은 자리에서 겹칩니다(충돌 ${m.conflicts}곳) — 중단(파일·커밋 그대로).`);
           console.log("  최신 HEAD를 다시 읽고 그 위에 다시 고친 뒤 --begin부터 다시 하세요.");
@@ -366,7 +501,7 @@ for (const r of done.changed) {
     continue;
   }
   if (staged === r.text) continue;
-  const m = mergeOnto(staged, r.head ?? "", r.text);
+  const m = mergeOnto(staged, r.head ?? "", r.text, r.f);
   if (m.conflicts) { console.log(`⚠ ${r.f}: 다른 세션이 스테이징해 둔 내용과 겹쳐 공용 스테이징은 그대로 뒀습니다 — 그 세션 커밋 때 내 줄이 빠질 수 있으니 확인하세요.`); continue; }
   const sha = run(["hash-object", "-w", "--stdin"], { input: m.out }).trim();
   if (indexOp(["update-index", "--cacheinfo", `100644,${sha},${r.f}`])) console.log(`  ${r.f}: 다른 세션 스테이징 내용 위에 내 변경도 반영`);

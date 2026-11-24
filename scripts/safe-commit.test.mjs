@@ -32,6 +32,70 @@ function repo() {
   return { dir, git, write, read, head, helper, commit, done: () => rmSync(dir, { recursive: true, force: true }) };
 }
 
+test("다른 세션의 미커밋 빈 줄은 커밋에 섞이지 않는다", () => {
+  const r = repo();
+  try {
+    const original = ["| a |", "| b |", "| c |"];
+    const baseline = [...original, "", "", "| otherA |", "| otherB |"];
+    r.commit("work.md", original, "처음 기록");
+    r.write("work.md", baseline);
+    assert.equal(r.helper("--begin", "work.md", "--as", "me").status, 0);
+    r.commit("work.md", [...original, "| theirs |"], "다른 세션 변경");
+    r.write("work.md", [...baseline, "| mine |"]);
+    const out = r.helper("내 변경", "work.md", "--as", "me");
+    assert.equal(out.status, 0, out.stdout + out.stderr);
+    assert.deepEqual(r.head("work.md"), [...original, "| mine |", "| theirs |"]);
+  } finally { r.done(); }
+});
+
+const tableIntro = ["# 작업 상태", "", "기존 기록"];
+const draftTables = [...tableIntro, "", "| Other Header |", "|---|", "| other |", "", "| Third Header |", "|---|"];
+const concurrentTable = [...tableIntro, "", "| HEAD Header |", "|---|", "| theirs |"];
+const draftWithMine = [...draftTables, "| mine |"];
+
+test("반복 표 구분줄 때문에 내 행이 다른 표로 이동하면 커밋을 중단한다", () => {
+  const r = repo();
+  try {
+    r.commit("work.md", tableIntro, "처음 기록");
+    r.write("work.md", draftTables);
+    assert.equal(r.helper("--begin", "work.md", "--as", "me").status, 0);
+    r.commit("work.md", concurrentTable, "다른 세션의 표");
+    r.write("work.md", draftWithMine);
+    const headBefore = r.git("rev-parse", "HEAD");
+    const indexBefore = readFileSync(join(r.dir, ".git", "index"));
+    const workBefore = r.read("work.md");
+
+    const out = r.helper("내 행", "work.md", "--as", "me");
+    assert.equal(out.status, 1, out.stdout + out.stderr);
+    assert.match(out.stdout, /충돌.*중단/);
+    assert.equal(r.git("rev-parse", "HEAD"), headBefore);
+    assert.deepEqual(readFileSync(join(r.dir, ".git", "index")), indexBefore);
+    assert.equal(r.read("work.md"), workBefore);
+  } finally { r.done(); }
+});
+
+test("다른 세션이 스테이징한 표와 겹치면 내 커밋을 보존하고 스테이징을 그대로 둔다", () => {
+  const r = repo();
+  try {
+    r.commit("work.md", draftTables, "내 행을 넣을 표");
+    assert.equal(r.helper("--begin", "work.md", "--as", "me").status, 0);
+    r.write("work.md", concurrentTable);
+    r.git("add", "work.md");
+    r.write("work.md", draftWithMine);
+    const stagedBefore = r.git("show", ":work.md");
+    const indexBefore = readFileSync(join(r.dir, ".git", "index"));
+    const workBefore = r.read("work.md");
+
+    const out = r.helper("내 행", "work.md", "--as", "me");
+    assert.equal(out.status, 0, out.stdout + out.stderr);
+    assert.match(out.stdout, /공용 스테이징은 그대로/);
+    assert.deepEqual(r.head("work.md"), draftWithMine);
+    assert.equal(r.git("show", ":work.md"), stagedBefore);
+    assert.deepEqual(readFileSync(join(r.dir, ".git", "index")), indexBefore);
+    assert.equal(r.read("work.md"), workBefore);
+  } finally { r.done(); }
+});
+
 test("① 옆자리 겹침: 내 변경은 제자리에, 다른 세션 미커밋 줄은 빠진다", () => {
   const r = repo();
   try {
