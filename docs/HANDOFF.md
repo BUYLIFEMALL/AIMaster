@@ -5,6 +5,15 @@
 - 다음: Admin PC 0.8.6 위 덮어쓰기 실물 검수(Master 배정) → 통과 뒤 공개 승인 시 세 exe 포함 배포. 교훈: 후속 보완도 편집 전 ACTIVE_WORK 등록.
 - 링크: https://free-music-studio.buylife.xyz
 
+## 2026-11-24 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp — free-image-studio v1.03 배포·썸네일
+- 주인님 「무료 이미지 자동화 완성하는게 우선」「작업부터 마무리 해」, 질문 창에서 v1.03 「지금 배포」·썸네일 「만들기」. Master msg_782e33e8786f 기록(Admin 0.8.7 덮어쓰기·그림 1장 통과 msg_412f0b651c5d).
+- 배포: 빌드 1회 `free-image-studio-npflt2bcy` Ready, DB v1.03. 포함: 시작하기 → 💻 내 PC 엔진 합침, PR-C 관리 칸(엔진 0.8.7부터 보임 — 운영 engine-latest는 아직 0.8.6), 옮기기 진행 보기, 조회 경합 보완, 엔진 이름 「AIMaster 내 PC 엔진」, 디자인 테마·로그인 대비.
+- 운영 확인: `/login` 200·v1.03·저장공간 위젯, `/engine`·옛 `/start` → 로그인 307, `/api/engine-latest` 200.
+- 썸네일: 관리자 Gemini 키 gemini-3-pro-image 2회. 첫 장은 화면 메뉴 글자·브랜드 같은 무늬로 버리고 두 번째 등록(책 옆면에 아주 작은 뜻 없는 글자 — 카드 크기에서 안 보임). 로컬 흐림 처리는 얼룩이 져서 쓰지 않음.
+- G마켓·옥션 등록기: 주인님 지시로 카테고리 backup → ecommerce 이동, 다음 작업 대기(`571b87dcb`).
+- 남은 일: 로그인 화면 검수(ego 앞 창), 엔진 0.8.7 공개(음악 담당) 뒤 관리 칸 실제 화면 검수.
+- 링크: https://free-image-studio.buylife.xyz
+
 ## 2026-11-24 ✅ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music — 무료음악 v1.69 · 엔진 0.8.6 설치판 공개(IMG-P1 PR-B)
 - 소스 `9e67c6647`(PR-B 6경로, 설치판 NOTICE 포함) → 커밋본을 임시 폴더에서 `npm run dist`(로컬) → `desktop/release/AI-Free-Music-Engine-Setup-0.8.6.exe` 111,976,749B·sha256 `c41093ca…af41`, 설치판 안 NOTICE·VERSION 0.8.6·출처 1곳·엔진 소스 42파일 커밋과 같음(줄 끝만 CRLF).
 - 공개: `f90e62127`(engine-latest.json 0.8.6·웹 v1.69) → 커밋본+0.8.6 exe로 배포 `free-music-studio-qkrqt5yxh` Ready·DB v1.69. 운영 exe 200·크기·전체 해시 일치, robots/ai.txt 200.
