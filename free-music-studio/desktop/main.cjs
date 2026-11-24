@@ -1,4 +1,4 @@
-// AI 무료음악 자동화 엔진 — 바깥 껍데기(2026-11-04, 플랜 docs/PLAN_20261104_ENGINE_INSTALLER.md).
+// AI 무료음악·이미지 공용 엔진 — 바깥 껍데기(2026-11-04, 플랜 docs/PLAN_20261104_ENGINE_INSTALLER.md · 2026-11-24 공용 표시명·음악/이미지 탭 FMS-20261124-COMMON-ENGINE-UI).
 // 하는 일: 작업 표시줄 아이콘·상태 창, 한 번만 실행, PC 켤 때 자동 실행, 엔진(../engine/src/main.mjs)을 Electron 안의 Node로 띄우기,
 // 꺼지면 다시 띄우기, 예전에 손으로 켠 엔진 정리, 새 버전 알림, 끌 때 엔진이 띄운 음악 엔진(ACE-Step·YuE2)까지 함께 끄기.
 // 엔진 코드는 고치지 않고 그대로 담는다 — 기능은 engine/src에서 계속 추가한다.
@@ -8,6 +8,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const SITE = "https://free-music-studio.buylife.xyz";
+// 엔진 0.8.6부터 격리 범위로 연결되는 그림 사이트(engine/src/security.mjs SCOPED_SITE_ORIGINS)
+const IMAGE_SITE = "https://free-image-studio.buylife.xyz";
+// 보이는 이름만 바꾼다. 앱 ID·패키지 name·실행 파일·프로토콜·설치/userData 폴더·build.productName(맥 앱 번들·기본 앱 ID)은 그대로 — 덮어쓰기 호환
+const DISPLAY_NAME = "AI 무료음악·이미지 공용 엔진";
+// 윈도우 자동 실행 등록(HKCU Run) 값 이름·인수 — 0.8.6까지 기본값으로 쓰인 그 값에 고정해 표시명과 분리(이름이 바뀌어 옛 등록이 남는 일 방지)
+const AUTOSTART = { name: "electron.app.AI 무료음악 자동화 엔진", args: ["--hidden"] };
 const LATEST_URL = `${SITE}/downloads/engine-latest.json`;
 const PORT = 47821;
 const STATUS_URL = `http://127.0.0.1:${PORT}/status`;
@@ -44,9 +50,16 @@ function writeSettings(s) {
   fs.mkdirSync(path.dirname(settingsFile()), { recursive: true });
   fs.writeFileSync(settingsFile(), JSON.stringify(s, null, 2));
 }
-const autoStart = () => app.getLoginItemSettings().openAtLogin;
+// 켜짐 판정과 켜기/끄기를 같은 등록(이름·인수)에 묶는다 — 윈도우는 그 이름의 등록이 있고 시작 프로그램에서 꺼져 있지 않을 때만 켜짐
+function autoStart() {
+  const s = app.getLoginItemSettings({ args: AUTOSTART.args });
+  if (process.platform !== "win32") return s.openAtLogin;
+  const item = (s.launchItems ?? []).find((i) => i.name === AUTOSTART.name);
+  return item ? item.enabled !== false : s.openAtLogin;
+}
 function setAutoStart(on) {
-  if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: on, args: ["--hidden"] });
+  if (!app.isPackaged) return;
+  app.setLoginItemSettings({ openAtLogin: on, args: AUTOSTART.args, ...(process.platform === "win32" ? { name: AUTOSTART.name } : {}) });
 }
 
 function push(state) {
@@ -180,12 +193,13 @@ function statusText() {
 
 function updateTray() {
   if (!tray) return;
-  tray.setToolTip(`AI 무료음악 엔진 · ${statusText()}`);
+  tray.setToolTip(`${DISPLAY_NAME} · ${statusText()}`);
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: `상태: ${statusText()}`, enabled: false },
       { label: "상태 창 열기", click: showWindow },
-      { label: "사이트 열기", click: () => shell.openExternal(SITE) },
+      { label: "음악 사이트 열기", click: () => shell.openExternal(SITE) },
+      { label: "이미지 사이트 열기", click: () => shell.openExternal(IMAGE_SITE) },
       { label: "노래 저장 폴더 열기", click: () => openLibrary() },
       { type: "separator" },
       { label: "PC 켤 때 자동 실행", type: "checkbox", checked: autoStart(), click: (i) => (setAutoStart(i.checked), push()) },
@@ -207,7 +221,7 @@ function showWindow() {
       width: 460,
       height: 820,
       resizable: true,
-      title: "AI 무료음악 자동화 엔진",
+      title: DISPLAY_NAME,
       icon: ICON,
       backgroundColor: "#070b14",
       autoHideMenuBar: true,
@@ -241,6 +255,7 @@ function quitAll() {
 ipcMain.handle("action", async (_e, name, value) => {
   if (name === "site") return shell.openExternal(SITE);
   if (name === "engine-page") return shell.openExternal(`${SITE}/engine`);
+  if (name === "image-engine-page") return shell.openExternal(`${IMAGE_SITE}/engine`);
   if (name === "library") return openLibrary();
   if (name === "logs") return shell.openPath(DATA_DIR);
   if (name === "restart") return restartEngine();
@@ -282,7 +297,7 @@ app.whenReady().then(async () => {
   if (process.argv.includes("--hidden")) {
     // PC 켤 때 자동 실행 — 조용히
   } else if (paired && updated) {
-    tray.displayBalloon?.({ iconType: "info", title: "AI 무료음악 자동화 엔진", content: `엔진 ${app.getVersion()}(으)로 바뀌었습니다. 사이트와 연결은 그대로입니다. 작업 표시줄 🎵 아이콘을 누르면 상태 창이 열립니다.` });
+    tray.displayBalloon?.({ iconType: "info", title: DISPLAY_NAME, content: `엔진 ${app.getVersion()}(으)로 바뀌었습니다. 사이트와 연결은 그대로입니다. 작업 표시줄 🎵 아이콘을 누르면 상태 창이 열립니다.` });
   } else showWindow();
   await startEngine();
   checkLatest();

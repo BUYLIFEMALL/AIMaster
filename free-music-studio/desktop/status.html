@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'" />
-<title>AI 무료음악 자동화 엔진</title>
+<title>AI 무료음악·이미지 공용 엔진</title>
 <style>
   :root { color-scheme: dark; --bg: #070b14; --card: #0d1424; --line: #1e293b; --text: #e2e8f0; --muted: #94a3b8; --teal: #2dd4bf; --green: #10b981; --amber: #fbbf24; --rose: #fb7185; }
   * { box-sizing: border-box; }
@@ -27,13 +27,17 @@
   .note { color: var(--amber); font-size: 12px; margin-top: 8px; }
   .update { border-color: #2dd4bf66; }
   details summary { cursor: pointer; color: var(--muted); }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+  .tabs button { padding: 8px; }
+  .tabs button[aria-selected="true"] { border-color: var(--teal); color: var(--teal); background: #0b1f24; }
+  .panel[hidden] { display: none; }
   pre { max-height: 180px; overflow: auto; font: 11px/1.45 "Consolas", monospace; color: #cbd5e1; white-space: pre-wrap; margin: 8px 0 0; }
 </style>
 </head>
 <body>
   <header>
     <img src="build/icon.png" alt="" onerror="this.style.display='none'" />
-    <div><h1>🎵 AI 무료음악 자동화 엔진</h1><div class="ver" id="ver"></div></div>
+    <div><h1>🎵🖼️ AI 무료음악·이미지 공용 엔진</h1><div class="ver" id="ver"></div></div>
   </header>
 
   <div class="card update" id="update" hidden>
@@ -42,23 +46,50 @@
   </div>
 
   <div class="card">
-    <div class="row"><b>엔진 상태</b><span class="badge wait" id="badge">켜는 중</span></div>
-    <div class="stage" id="stage">엔진을 켜고 있습니다…</div>
+    <div class="row"><b>공용 엔진</b><span class="badge wait" id="badge">켜는 중</span></div>
+    <div class="stage" id="common">엔진을 켜고 있습니다…</div>
     <div class="note" id="msg" hidden></div>
   </div>
 
   <div class="card" id="pairCard">
     <b>🔑 연결 코드</b>
     <div class="code" id="code">······</div>
-    <div class="hint">사이트 「내 PC 엔진」 화면에 이 6자리를 넣고 [PC 연결]을 누르세요.<br />한 번 연결하면 다음부터는 넣지 않아도 됩니다.</div>
+    <div class="hint">음악·이미지 사이트의 「내 PC 엔진」 화면에 이 6자리를 넣고 [PC 연결]을 누르세요.<br />사이트마다 한 번 연결하면 다음부터는 넣지 않아도 됩니다.</div>
+  </div>
+
+  <!-- 탭 이동은 화면만 바꾼다(엔진·연결·작업은 그대로) -->
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tabMusic" aria-selected="true" data-tab="music">🎵 음악</button>
+    <button role="tab" id="tabImage" aria-selected="false" data-tab="image">🖼️ 이미지</button>
+  </div>
+
+  <div class="panel" id="panelMusic" role="tabpanel">
+    <div class="card">
+      <div class="row"><b>음악 엔진</b><span class="badge wait" id="musicBadge">켜는 중</span></div>
+      <div class="stage" id="stage">엔진을 켜고 있습니다…</div>
+      <div class="stage">AI 무료음악 자동화에서 노래를 만들고, 만든 노래는 이 PC 노래 저장 폴더에 남습니다.</div>
+    </div>
+    <div class="card btns">
+      <button class="main" data-a="engine-page">🌐 음악 사이트에서 노래 만들기</button>
+      <button data-a="library" style="grid-column: span 2">📁 노래 저장 폴더</button>
+    </div>
+  </div>
+
+  <div class="panel" id="panelImage" role="tabpanel" hidden>
+    <div class="card">
+      <div class="row"><b>내 PC 그림</b><span class="badge wait" id="imageBadge">켜는 중</span></div>
+      <div class="stage" id="imageStage">엔진을 켜고 있습니다…</div>
+      <div class="stage">AI 무료이미지 자동화에서 그림을 만듭니다. 이미지 사이트 작업은 음악 사이트와 따로 연결·보관됩니다.</div>
+    </div>
+    <div class="card btns">
+      <button class="main" data-a="image-engine-page">🌐 이미지 사이트에서 그림 만들기</button>
+    </div>
   </div>
 
   <div class="card btns">
-    <button class="main" data-a="engine-page">🌐 사이트에서 노래 만들기</button>
-    <button data-a="library">📁 노래 저장 폴더</button>
     <button data-a="logs">📝 기록 보기</button>
     <button data-a="restart">🔄 엔진 다시 켜기</button>
-    <button data-a="quit">⏻ 끄기</button>
+    <button data-a="quit" style="grid-column: span 2">⏻ 끄기</button>
   </div>
 
   <div class="card">
@@ -75,13 +106,30 @@
   document.querySelectorAll("button[data-a]").forEach((b) => b.addEventListener("click", () => window.engine.action(b.dataset.a)));
   $("dl").addEventListener("click", () => window.engine.action("download"));
   $("auto").addEventListener("change", (e) => window.engine.action("autostart", e.target.checked));
+  document.querySelectorAll("button[data-tab]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const music = b.dataset.tab === "music";
+      $("tabMusic").setAttribute("aria-selected", String(music));
+      $("tabImage").setAttribute("aria-selected", String(!music));
+      $("panelMusic").hidden = !music;
+      $("panelImage").hidden = music;
+    })
+  );
+  const setBadge = (el, text, kind) => { el.textContent = text; el.className = "badge " + kind; };
   window.engine.onState((s) => {
     $("ver").textContent = `엔진 ${s.version}`;
     const st = s.status;
+    // 공통 — 엔진 실행 여부
+    setBadge($("badge"), !s.running ? "꺼짐" : st ? "켜짐" : "켜는 중", !s.running ? "off" : st ? "ok" : "wait");
+    $("common").textContent = !s.running ? "엔진이 꺼져 있습니다. [엔진 다시 켜기]를 눌러 주세요." : st ? "음악·이미지 사이트가 이 엔진 하나를 함께 씁니다." + (st.mode ? " · " + st.mode : "") : "엔진을 켜고 있습니다…";
+    // 음악 — 음악 엔진 단계(기존 표시 그대로)
     const text = !s.running ? "꺼짐" : !st ? "켜는 중" : st.ready ? "준비됨" : st.stage === "미지원" ? "미지원" : "준비 중";
-    $("badge").textContent = text;
-    $("badge").className = "badge " + (text === "준비됨" ? "ok" : ["꺼짐", "미지원"].includes(text) ? "off" : "wait");
+    setBadge($("musicBadge"), text, text === "준비됨" ? "ok" : ["꺼짐", "미지원"].includes(text) ? "off" : "wait");
     $("stage").textContent = st ? `${st.stage || ""}${st.error ? " — " + st.error : ""}${st.mode ? " · " + st.mode : ""}` : s.running ? "엔진을 켜고 있습니다…" : "엔진이 꺼져 있습니다. [엔진 다시 켜기]를 눌러 주세요.";
+    // 이미지 — 이 엔진 버전에 내 PC 그림 기능이 있는지(기존 /status features만 사용)
+    const art = !!(st && Array.isArray(st.features) && st.features.includes("local-art"));
+    setBadge($("imageBadge"), !s.running ? "꺼짐" : !st ? "켜는 중" : art ? "사용 가능" : "없음", !s.running ? "off" : !st ? "wait" : art ? "ok" : "off");
+    $("imageStage").textContent = !s.running ? "엔진이 꺼져 있습니다." : !st ? "엔진을 켜고 있습니다…" : art ? "이미지 사이트의 「내 PC 엔진」에서 연결하면 이 PC로 그림을 그립니다." : "엔진 " + s.version + "에는 내 PC 그림 기능이 없습니다. 새 버전으로 업데이트해 주세요.";
     $("msg").hidden = !s.message;
     $("msg").textContent = s.message || "";
     $("code").textContent = s.pairCode || "······";

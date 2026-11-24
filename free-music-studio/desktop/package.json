@@ -53,7 +53,7 @@
     ],
     "protocols": [
       {
-        "name": "AI 무료음악 자동화 엔진",
+        "name": "AI 무료음악·이미지 공용 엔진",
         "schemes": [
           "freemusic-engine"
         ]
@@ -75,7 +75,8 @@
       "perMachine": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "AI 무료음악 엔진",
+      "shortcutName": "AI 무료음악·이미지 공용 엔진",
+      "uninstallDisplayName": "AI 무료음악·이미지 공용 엔진 ${version}",
       "deleteAppDataOnUninstall": false,
       "include": "build/installer.nsh",
       "artifactName": "AI-Free-Music-Engine-Setup-${version}.${ext}"
