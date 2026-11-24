@@ -919,3 +919,4 @@ IMG-ENHANCE-STATUS-CLAUDE / CC-ECOM-01: MacMini CX-QA-01 msg_8814cc070b25 2단�
 
 FMS-ENGINE-ART-PROMPT-CUT / CC-MUSIC-01: Master msg_774c443ba3df. free-music-studio/engine/src/imageArt.mjs cleanArtPrompt 900자 장문 경계만 + free-music-studio/engine/tests/imageArt.test.mjs 회귀. 두 파일 미커밋 0·고지 정상 확인(11-19 IMG-20261119-P1-PRA 범위와 겹치나 Master가 이번 두 파일만 재배정). 0.8.7 설치본·버전·빌드·배포·저장 공간 주소 변경 0.
 IMG-ENHANCE-STATUS-CLAUDE / CC-ECOM-01 해제: d51a590ab.
+FMS-ENGINE-ART-PROMPT-CUT / CC-MUSIC-01 해제: 7a771bf99.
