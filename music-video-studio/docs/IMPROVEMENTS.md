@@ -1,5 +1,7 @@
 # 뮤직비디오 자동화 (music-video-studio) — 개선사항 및 고도화 제안 (IMPROVEMENTS)
 
+> **⏳ 미배포 대기 — Next.js 16.4.2 → 16.4.6 보안 업데이트 (2026-11-24, 영상 담당 `CC-MOVIE-01`)**: 내 PC `next build`가 `SecurityFatalError`(알려진 취약점, 16.4.4 이하)로 멈춤 → 원스톱·Shots(`9446ef0b2`)와 같게 `package.json`·잠금 파일만 올림. 빌드·시험 38·tsc 통과. **이대로 두면 다음 Vercel 배포가 빌드에서 실패했을 것** — 다음 배포 때 반드시 함께(버전 v1.32).
+
 > **⏳ 미배포 대기 — Gemini Omni 1.2 전환 대비 (2026-11-24, 영상 담당 `CC-MOVIE-01`)**: 구글이 12-03부터 `gemini-omni-1.1-flash` 요청을 1.2로 자동 연결·1.2 단가로 청구합니다(공식 Omni 문서). 1.2는 길이를 `response_format.duration`("5s")으로 받고 **빠지면 10초로 만들어** 5초를 골라도 10초 값이 나갈 수 있어, 공용 기준 `videoModels.ts`·`videoProviders.ts`를 미리 바꿨습니다 — 기본 모델 1.2·단가 $0.07/초, 1.2 요청에 `duration` 추가(1.1 요청은 예전 그대로), 예전 1.1 이름은 `OMNI_LEGACY_ID`로 찾아도 1.2 줄로 연결(저장된 프로젝트 보호). 이 프로그램 사본도 기준과 같게 맞췄습니다. 시험·tsc 통과. **배포 전 조건**: 시험 계정 본인 Gemini 키로 1.2 실제 요청 1회(5초, 약 $0.35·500원 — 주인님 승인 뒤)로 길이·청구 확인. 12-03 전에 배포해야 효과가 있습니다. **음악 담당께**: `src/lib/music/presets.ts`의 「Gemini Omni Flash」 `usdPerSecond: 0.1`·`project.ts` 기본값 `gemini-omni-1.1-flash`는 고치지 않았습니다(이름은 1.2로 연결돼 동작은 정상, 예상 비용 표시만 실제보다 약간 큼). 원하시면 1.2·$0.07로 바꿔 주세요.
 
 > **⏳ 미배포 대기 — Seedance 1.5 Pro 목록 제거 (2026-11-24, 영상 담당 `CC-MOVIE-01`)**: 공용 기준 `ai-video-studio/lib/video/videoModels.ts`(`video-models`)에서 fal **Seedance 1.5 Pro** 줄을 뺐습니다 — fal 모델 페이지에 「2026-11-11 제거·API 요청 불가」 공지(영상 담당 확인). 그 자리에 주석만 남김(이전 Kling v2.1 제거와 같은 방식). 이 프로그램 사본도 기준과 같게 맞췄습니다. 시험·tsc 통과. 화면에서 이 모델이 사라지는 것 말고는 바뀌는 점 없음. 다음 배포 때 함께.
