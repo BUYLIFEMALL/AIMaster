@@ -782,6 +782,12 @@ const MODULES = [
       "wp-blogger-auto/src/lib/readFailCopy.ts",
     ],
   },
+  {
+    // 2026-11-24 CC-BLOG-01: 다른 프로그램이 만든 블로그 글 받기 약속(A안, 열린 창끼리 postMessage)
+    id: "draft-import",
+    source: "ai-auto-blog/utils/draftImport.ts",
+    copies: ["tistory-auto-blog/utils/draftImport.ts"],
+  },
 ];
 
 const sync = process.argv.includes("--sync");

@@ -1,0 +1,123 @@
+'use client'
+
+// 2026-11-24 (CC-BLOG-01, DRAFT-IMPORT A안): 다른 AIMaster 프로그램(예: AI 인플루언서)이 이 화면을 새 창으로 열고
+// 글을 넘겨준다. 정해진 사이트에서 이 창을 연 창의 메시지만 받고, 회원이 보고 「원고로 저장」을 눌러야 원고가 생긴다.
+// 권한 확인은 app/write/layout.tsx(requireProgramAccess)가 맡는다. 같은 화면이 tistory-auto-blog에도 있다.
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { getBlogBasePath } from '@/blog/utils/basePath'
+import {
+  DRAFT_IMPORT_SENDERS,
+  IMPORT_BODY_MAX,
+  IMPORT_BODY_MIN,
+  IMPORT_TITLE_MAX,
+  isAllowedSender,
+  readImportDraft,
+  readyMessage,
+} from '@/blog/utils/draftImport'
+
+const FROM_LABEL: Record<string, string> = { 'ai-influencer-studio': 'AI 인플루언서' }
+const WAIT_MS = 30_000
+
+type Phase = 'waiting' | 'received' | 'no-opener' | 'timeout'
+
+export default function ImportDraftPage() {
+  const router = useRouter()
+  const [phase, setPhase] = useState<Phase>('waiting')
+  const [title, setTitle] = useState('')
+  const [body, setBody] = useState('')
+  const [from, setFrom] = useState('')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (!window.opener) {
+      setPhase('no-opener')
+      return
+    }
+    let received = false
+    const onMessage = (event: MessageEvent) => {
+      if (!isAllowedSender(event.origin) || event.source !== window.opener) return
+      const draft = readImportDraft(event.data)
+      if (!draft) return
+      received = true
+      if ('error' in draft) {
+        setError(draft.error)
+        setPhase('received')
+        return
+      }
+      setTitle(draft.title)
+      setBody(draft.body)
+      setFrom(draft.from)
+      setError('')
+      setPhase('received')
+    }
+    window.addEventListener('message', onMessage)
+    // 보내는 창이 늦게 준비될 수 있어 받을 때까지 1초마다 「준비됨」을 다시 알린다(정해진 사이트에만).
+    const announce = () => {
+      if (received || !window.opener) return
+      for (const origin of DRAFT_IMPORT_SENDERS) window.opener.postMessage(readyMessage(), origin)
+    }
+    announce()
+    const timer = window.setInterval(announce, 1000)
+    const stop = window.setTimeout(() => {
+      window.clearInterval(timer)
+      if (!received) setPhase('timeout')
+    }, WAIT_MS)
+    return () => {
+      window.removeEventListener('message', onMessage)
+      window.clearInterval(timer)
+      window.clearTimeout(stop)
+    }
+  }, [])
+
+  async function saveDraft() {
+    setError('')
+    setSaving(true)
+    try {
+      const res = await fetch('/api/posts/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, body, from }),
+      })
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; id?: number; error?: string }
+      if (!res.ok || !data.ok || !data.id) throw new Error(data.error || '원고를 저장하지 못했습니다.')
+      router.push(`${getBlogBasePath()}/posts/${data.id}`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '원고를 저장하지 못했습니다.')
+      setSaving(false)
+    }
+  }
+
+  const bodyLength = body.trim().length
+  const canSave = !saving && title.trim().length > 0 && title.trim().length <= IMPORT_TITLE_MAX && bodyLength >= IMPORT_BODY_MIN && bodyLength <= IMPORT_BODY_MAX
+  const notice =
+    phase === 'waiting' ? '보내는 프로그램에서 글을 받는 중입니다…'
+    : phase === 'received' ? `${FROM_LABEL[from] || '다른 프로그램'}에서 보낸 글을 받았습니다. 내용을 확인하고 필요하면 고친 뒤 「원고로 저장」을 눌러 주세요.`
+    : phase === 'no-opener' ? '보내는 프로그램 없이 열린 화면입니다. 아래에 제목과 본문을 직접 붙여 넣어 원고로 저장할 수 있습니다.'
+    : '글을 받지 못했습니다. 보내는 프로그램에서 다시 눌러 보내거나, 아래에 제목과 본문을 직접 붙여 넣어 주세요.'
+
+  return (
+    <main className="mx-auto w-full max-w-3xl space-y-5 p-4 md:p-8">
+      <div>
+        <h1 className="text-xl font-extrabold text-slate-900">📥 다른 프로그램에서 받은 글</h1>
+        <p className="mt-1 text-sm text-slate-600" role="status">{notice}</p>
+      </div>
+      <div className="space-y-1.5">
+        <label htmlFor="import-title" className="text-xs font-bold text-slate-700">제목 ({title.trim().length}/{IMPORT_TITLE_MAX}자)</label>
+        <input id="import-title" value={title} maxLength={IMPORT_TITLE_MAX} onChange={(e) => setTitle(e.target.value)} className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm font-semibold text-slate-800 focus:border-blue-600 focus:outline-none" />
+      </div>
+      <div className="space-y-1.5">
+        <label htmlFor="import-body" className="text-xs font-bold text-slate-700">본문 ({bodyLength.toLocaleString('ko-KR')}/{IMPORT_BODY_MAX.toLocaleString('ko-KR')}자, {IMPORT_BODY_MIN}자 이상)</label>
+        <textarea id="import-body" rows={16} value={body} maxLength={IMPORT_BODY_MAX} onChange={(e) => setBody(e.target.value)} className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm text-slate-800 focus:border-blue-600 focus:outline-none" />
+      </div>
+      {error ? <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">{error}</p> : null}
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={() => void saveDraft()} disabled={!canSave} className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-slate-300">
+          {saving ? '저장 중…' : '원고로 저장'}
+        </button>
+        <p className="text-xs text-slate-500">저장하면 내 게시글 보관함에 원고가 생깁니다(AI 요금 없음). 이미지·발행은 원고 화면에서 이어서 진행합니다.</p>
+      </div>
+    </main>
+  )
+}
