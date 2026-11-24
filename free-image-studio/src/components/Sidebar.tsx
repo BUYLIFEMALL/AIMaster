@@ -10,7 +10,7 @@ import { useDismiss } from "@/components/studio/useDismiss";
 // 메뉴는 화면이 생길 때마다 여기에 한 줄씩 넣는다(데스크톱과 위쪽 접는 메뉴가 같은 목록을 쓴다).
 const MENU = [
   { href: "/create", label: "🎨 만들기" },
-  { href: "/jobs", label: "🖼 내 그림" },
+  { href: "/jobs", label: "🖼 작업 결과 갤러리" },
   { href: "/engine", label: "💻 내 PC 엔진" },
   { href: "/settings", label: "⚙ API키등록·플랫폼연동" },
   { href: "/guide", label: "📖 연동 & 사용 매뉴얼" },

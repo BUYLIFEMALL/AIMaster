@@ -236,7 +236,7 @@ export function JobsScreen({ memberId }: { memberId: string }) {
       <LedgerNotice key={memberId} engine={engine} onChange={() => void refresh()} />
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold">🖼 내 그림</h1>
+          <h1 className="text-xl font-bold">🖼 작업 결과 갤러리</h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
             전체 {sum.total} · 완료 {sum.done} · 진행 {sum.active} · 실패·취소 {sum.failed}
             {sum.needCheck > 0 && ` · 확인 필요 ${sum.needCheck}`}

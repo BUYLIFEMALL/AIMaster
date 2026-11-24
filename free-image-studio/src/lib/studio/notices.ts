@@ -42,7 +42,7 @@ export const MANUAL_STEPS: readonly { no: number; emoji: string; title: string; 
   { no: 1, emoji: "🖥️", title: "내 PC 엔진 켜기", minutes: "처음 한 번 · 5분", lines: ["「내 PC 엔진」의 다운로드 센터에서 엔진 프로그램을 받아 설치합니다.", "엔진을 실행하면 창에 연결 코드 6자리가 보입니다."], href: "/engine", action: "내 PC 엔진 열기" },
   { no: 2, emoji: "🔗", title: "엔진과 연결하기", minutes: "처음 한 번 · 1분", lines: ["엔진 창의 숫자 6자리를 「내 PC 엔진」의 연결 칸에 넣습니다.", "이 브라우저와 엔진이 연결되고, 다음부터는 묻지 않습니다."], href: "/engine", action: "연결하러 가기" },
   { no: 3, emoji: "🎨", title: "용도 고르고 설명 적기", minutes: "매번 · 1분", lines: ["용도와 비율을 고르고, 그림 설명을 한 줄에 하나씩 적습니다.", "「일괄 시작」을 한 번 누르면 최대 24장을 차례로 맡깁니다."], href: "/create", action: "만들기 열기" },
-  { no: 4, emoji: "📋", title: "결과 보고 저장하기", minutes: "그리는 동안 자유", lines: ["「내 그림」에서 진행 상황과 완성된 그림을 봅니다.", "마음에 드는 그림을 내 PC에 저장합니다."], href: "/jobs", action: "내 그림 열기" },
+  { no: 4, emoji: "📋", title: "결과 보고 저장하기", minutes: "그리는 동안 자유", lines: ["「작업 결과 갤러리」에서 진행 상황과 완성된 그림을 봅니다.", "마음에 드는 그림을 내 PC에 저장합니다."], href: "/jobs", action: "작업 결과 갤러리 열기" },
 ];
 
 export const MANUAL_TIPS: readonly string[] = [

@@ -338,7 +338,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
             <b className="block text-xs text-[var(--accent)]">STEP 2</b>엔진 창의 연결 코드 6자리를 위 「내 PC 엔진 연결」 칸에 넣습니다.
           </li>
           <li className="rounded-xl border border-[var(--line)] p-3 text-sm">
-            <b className="block text-xs text-[var(--accent)]">STEP 3</b>「연결됨」이 되면 만들기에서 그림을 맡깁니다. 첫 그림은 모델을 받느라 오래 걸립니다(진행은 내 그림에 보임).
+            <b className="block text-xs text-[var(--accent)]">STEP 3</b>「연결됨」이 되면 만들기에서 그림을 맡깁니다. 첫 그림은 모델을 받느라 오래 걸립니다(진행은 작업 결과 갤러리에 보임).
           </li>
         </ol>
         <p className="mt-3 rounded-xl border border-[var(--line)] p-3 text-xs">ℹ️ {SPEC_NOTICE_8GB}</p>
