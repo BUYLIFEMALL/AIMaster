@@ -93,47 +93,26 @@
 
 ## 4. 커밋 — `commit-paths.mjs`·`safe-commit.mjs` (세 CLI 공통)
 
-> **2026-11-03 `scripts/mac-mini/commit-gate.sh` 사용 중지** — 공용 인덱스에 직접 써서(`git add -A`·`update-index`·경로 없는 `git commit`) 같은 날 두 도우미에 넣은 재발 방지 장치(잠금·직전 사본·줄면 되돌리기)를 거치지 않는다. 실행하면 안내만 하고 멈춘다(블랙박스 기록상 사용 0건). 아래 옛 사용법은 기록용이다.
+> **2026-11-03 `scripts/mac-mini/commit-gate.sh` 사용 중지** — 공용 인덱스를 직접 수정하고 격리 도우미의 잠금·직전 사본·스테이징 안전 검사를 거치지 않는다. 사용하지 않는다.
 
 여러 CLI가 두 PC에서 **같은 Git 인덱스**를 쓰므로 `git add .`·`git commit -a`·`git stash`·`git reset`·`git checkout -- .` 은 금지. 이 스크립트를 쓴다.
 
-> **권장(2026-10-23~, 윈도우와 같은 방식)**: 일반 파일은 `node scripts/commit-paths.mjs "<메시지>" <경로>... --push`, 공용 문서는 `node scripts/safe-commit.mjs`(→ `docs/CLI_COLLABORATION_RULES.md` 9번). `commit-paths`는 최신 HEAD에서 시작한 **임시 스테이징**으로 커밋해 공용 인덱스를 읽지 않고(새 파일·삭제·폴더·이미지 가능), 대량 삭제 검사를 직접 돌리며, 공용 인덱스가 정상일 때만 내 경로를 맞춘다. 아래 `commit-gate.sh`는 공용 인덱스를 직접 쓰므로 대안으로만. 2026-10-23 공용 스테이징이 두 번 비워졌다(`docs/ERROR_LESSONS.md`) — 모든 도우미·훅이 `.git/aimaster-index-log.txt`에 장비 이름과 함께 기록하므로, 맥미니에서 돈 것도 구분된다.
+> **현행 커밋 경로**: 일반 파일은 `node scripts/commit-paths.mjs "<메시지>" <경로>... --as <세션명>`, 공용 문서·공용 스크립트는 편집 전 `node scripts/safe-commit.mjs --begin <파일>... --as <세션명>` 후 같은 이름으로 커밋한다. 두 도우미는 격리 인덱스를 사용한다. 사용 중지된 `commit-gate.sh`는 대안이 아니며 실행하지 않는다. 세부 옵션은 [`CLI_COLLABORATION_RULES.md` §9](CLI_COLLABORATION_RULES.md)에만 둔다.
 > **맥미니 첫 확인(비용 없음, 공유 저장소 안 건드림 — 맥 임시 폴더에서 돌아감)**: `node --test scripts/commit-paths.test.mjs scripts/safe-commit.test.mjs` → 마지막 줄 `fail 0`이면 맥에서도 정상(시험 수는 늘어날 수 있음, 2026-10-23 오후 13개). 그리고 `sh -x .git/hooks/pre-commit 2>&1 | head -3`으로 훅이 `node`를 찾는지(못 찾으면 검사가 조용히 건너뜀). 커밋 메시지 훅도(2026-10-23 추가, 이름 없는 커밋 경고): `printf 'x\n' > /tmp/m.txt && sh .git/hooks/commit-msg /tmp/m.txt` → 「ℹ 세션 이름 없는 커밋입니다」가 나오면 정상, 실행 권한·「없음」 오류가 나오면 맥미니 터미널에서 `node scripts/git-hooks/install.mjs` 한 번. 마지막으로 `AIMASTER_SESSION=<세션명> node scripts/index-watch.mjs mac-first-check && tail -1 .git/aimaster-index-log.txt` — 기록 줄의 장비 이름이 윈도우(`GT1_Mega`)가 아닌 **맥미니 이름**으로 남는지 확인(두 장비가 같은 블랙박스에 함께 기록되는지). 결과를 HANDOFF에.
-> **매 작업 시작 점검(2026-10-23, 루트 AGENTS.md·GEMINI.md 최상위 ⑥ — 맥미니의 Codex·agy·Claude Code 모두)**: 작업을 시작할 때마다 `node scripts/index-watch.mjs session-check`를 한 번 실행한다. 문제가 없으면 「[공용 스테이징] 이상 없음」 한 줄만 나온다. ⚠가 나오면 — 묵은 항목은 안내된 `git reset -q HEAD -- <파일>`(작업 파일은 그대로)만 쓰고, 잠금 오래 남음·축소는 커밋하지 말고 주인님께. 맥미니에서 실행해야 맥미니의 프로세스가 잠금 증거(`.git/aimaster-lock-evidence.txt`)에 남는다. 이 점검을 건너뛴 장비·CLI는 다른 세션의 시작 점검에 「⚠ [시작 점검 누락]」으로 보인다(Claude Code는 세션 시작 훅이 자동으로 함).
+> **매 작업 시작 점검(2026-10-23, 루트 AGENTS.md·GEMINI.md 최상위 ⑥ — 맥미니의 Codex·agy·Claude Code 모두)**: 작업을 시작할 때마다 `node scripts/index-watch.mjs session-check`를 한 번 실행한다. 문제가 없으면 「[공용 스테이징] 이상 없음」 한 줄만 나온다. ⚠가 나오면 공유 인덱스를 직접 reset하거나 정리하지 말고, 대상 파일의 소유 세션·스테이징 기록을 확인해 Master와 조정한다. 잠금이 오래 남거나 스테이징이 줄면 커밋하지 않고 보고한다. 맥미니에서 실행해야 맥미니의 프로세스가 잠금 증거(`.git/aimaster-lock-evidence.txt`)에 남는다. 이 점검을 건너뛴 장비·CLI는 다른 세션의 시작 점검에 「⚠ [시작 점검 누락]」으로 보인다(Claude Code는 세션 시작 훅이 자동으로 함).
 > **맥미니 ↔ 윈도우 메시지 시험(2026-10-23, 한 번만 — 아직 미확인)**: 맥미니 Claude Code에서 `node scripts/index-watch.mjs register claude-mac-<날짜>-msgtest` → 윈도우 Claude Code가 `node scripts/index-watch.mjs who claude-mac-<날짜>-msgtest`로 주소(맥미니는 `uds:/…` 파일 경로 형식 예상)를 보고 SendMessage로 짧은 시험 문장을 보냄 → 맥미니 쪽에 도착하는지·윈도우가 「주소 없음/다른 장비」 오류를 내는지 확인해 HANDOFF와 이 줄에 결과를 적는다. 안 가면 장비가 다른 세션 문의는 ListAgents(같은 장비만 보임)가 아니라 작업 중 표·HANDOFF로 한다.
 
-```zsh
-# 내 파일만 커밋 + 공용 문서는 「HEAD + 내 변경」만 올림
-scripts/mac-mini/commit-gate.sh \
-  -m "feat(<slug>): <무엇을> (vX.YY)
-
-Co-Authored-By: <CLI 서명>" \
-  -s DESIGN.md:/tmp/my_design_change.py \
-  -s docs/ACTIVE_WORK.md:/tmp/my_activework_change.py \
-  -- <프로그램폴더>/src <프로그램폴더>/docs <프로그램폴더>/AGENTS.md
-```
-- 스크립트가 하는 일: `git pull --ff-only` → `.git/index.lock`·남의 스테이징이 사라질 때까지 최대 5분 대기(잠금 파일은 지우지 않음) → 그래도 남의 스테이징이 있으면 **중단** → 내 경로만 `git add -A` → 공용 문서는 `git show HEAD:<파일> | python3 <변환>`로 계산해 올림 → 커밋·푸시.
-- **변환 스크립트** = 표준입력(파일 전체) → 표준출력(내 변경을 적용한 전체). 예: 현황판 한 행 바꾸기
-  ```python
-  import sys,re
-  t=sys.stdin.read()
-  m=re.search(r"^\| 17 \| 이미지 변환 스튜디오 \|.*$",t,re.M); assert m
-  c=m.group(0).split("|"); c[6]=" 🔵 작업 중 (Codex 맥미니 2026-10-18, 플랜 승인 대기) "
-  sys.stdout.write(t.replace(m.group(0),"|".join(c)))
-  ```
-  HANDOFF 맨 위 항목 추가는 `# 작업 인수인계 현황판 (HANDOFF.md)\n\n` 바로 뒤에 끼워 넣는 변환을 쓴다.
-- 커밋 뒤 `git show HEAD:<공용문서> | grep …`으로 실제 반영을 확인한다(다른 CLI가 먼저 같이 커밋해 주는 경우도 있음 — 내용만 맞으면 된다).
-- 서명: Claude `Co-Authored-By: Claude …`, Codex·Antigravity는 각자 CLI 지침의 서명 규칙을 따른다(없으면 생략).
+커밋 전 diff·도우미 미리보기, 완료 후 `git show --stat HEAD` 확인은 공통 규칙을 따른다.
 
 ---
 
 ## 5. 표준 작업 루프 (디자인 리뉴얼 기준 — 다른 개발 작업도 같은 뼈대)
 
-1. **시작 점검**: `git pull --ff-only` → `docs/HANDOFF.md` 맨 위 3개 → `docs/ACTIVE_WORK.md` → `git status --porcelain -- <폴더>` → `DESIGN.md`에서 다음 ⚪ 대상. DB `programs.app_url`로 실제 주소 확인(현황판·추측 주소를 믿지 않음 — 틀린 사례 있음).
+1. **시작 점검**: 공유 작업공간·HEAD·대상 경로의 `git status`/diff와 다른 세션 점유를 확인한다. 공유 작업공간에서 조정 없이 `git pull`하지 않는다. 이어서 `docs/HANDOFF.md` 맨 위 3개 → `docs/ACTIVE_WORK.md` → `DESIGN.md`에서 다음 ⚪ 대상을 확인하고 DB `programs.app_url`로 실제 주소를 확인한다(현황판·추측 주소를 믿지 않음 — 틀린 사례 있음).
 2. **분석·플랜**: 화면·라우트·사이드바·`globals.css`·큰 파일·DB를 보고 `<폴더>/docs/PLAN_YYYYMMDD_DESIGN_RENEWAL.md` 작성(템플릿 권장안·현재 문제·화면별 변경·바꾸지 않는 것·검수·비용·버전). 현황판 🔵 + ACTIVE_WORK 내 줄 → 커밋 → **주인님께 플랜 보고 후 승인 대기**.
 3. **구현**: Tailwind v4면 `@theme`에 토큰 접두어 하나로 색 정의 → 흰색·회색 클래스 일괄 치환(python 정규식, `bg-white` 앞에 `(?<![:\w/-])`) → 히어로·도식·📖 매뉴얼(`/guide` 또는 화면 안 매뉴얼) → 사이드바 「📖 연동 & 사용 매뉴얼」·휴대폰 ☰ → 버전 +0.01(`lib/version.ts`) → **tsc 오류 0**. 매뉴얼 문구는 코드로 사실 확인(없는 기능 금지).
 4. **문서**: `DESIGN_HANDOFF.md`·`IMPROVEMENTS.md`(상태 갱신+새 제안)·`IMPROVEMENT_HANDOFF_YYYYMMDD.md`(윈도우 다음 첫 단계)·프로그램 `AGENTS.md` 버전 기록·루트 `PROGRAM_CAPABILITY_MAP.md`(목록 표 버전+카드)·`HANDOFF.md` 맨 위(제목에 `CLI(맥미니)`).
-5. **마무리 커밋**: 현황판 🟠 「메인(윈도우) CLI 마무리 작업요망 (`vX.YY`, 템플릿, CLI 맥미니 날짜)」, ACTIVE_WORK 내 줄 삭제 → §4 스크립트로 커밋·푸시.
+5. **마무리 커밋**: 본인 소유의 현황판·ACTIVE_WORK 항목만 갱신·해제하고 §4의 해당 격리 커밋 도우미로 커밋한다. 푸시는 프로젝트 지침과 승인 범위에 따른다.
 6. **보고(한글 존댓말)**: ① 작업 내용 ② 추가개선 제안 3대 항목(로직·기능 / UI·편의성 / 다른 프로그램 연계) + 다른 프로그램 1곳 둘러본 결과(그 폴더 `docs/IMPROVEMENTS.md`에 선제 기록, 다른 CLI 작업 중이면 HANDOFF에만) ③ 윈도우에 요청할 일(§2-2 양식) + 프로그램 링크 단독 줄.
 7. **배포 확인**: 주인님이 「다했어」 → DB 버전·사이트 버전·브라우저(§3) 확인 → 안 됐으면 윈도우에 전달할 문장을 다시 드림(「다했어」가 다른 작업을 뜻한 사례 있음).
 
