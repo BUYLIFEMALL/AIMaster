@@ -133,3 +133,8 @@
 ## 2026-11-24 ✅ 배포됨(v1.68, 같은 날 운영 robots/ai.txt 200 확인) — 0번 규칙 고지 파일 로그인 예외 ([역할: music] `claude-win-20261024-music`)
 - 운영에서 `/robots.txt`·`/ai.txt`가 로그인 화면으로 넘어감(307) 확인 → `src/proxy.ts` matcher 제외 목록에 `robots\.txt$|ai\.txt$` 추가(playlist·music-video `34b3994ec`와 같은 방식).
 - 검수: `apply-source-notice --check` 0건, `tsc` 0. 배포 뒤 `curl -sI <주소>/robots.txt`·`/ai.txt` 200 확인. 다음 배포 때 함께, 버전 +0.01.
+
+## 2026-11-24 v1.69 · 엔진 0.8.6 — IMG-P1 PR-B 공개 ([역할: music] `claude-win-20261024-music`, 배포 `free-music-studio-qkrqt5yxh`)
+- 엔진 0.8.6(`9e67c6647`): 격리 그림 출처 `https://free-image-studio.buylife.xyz` 1곳(별도 토큰·대기열·그림 경로만), 설치판에 `engine/NOTICE` 포함. 설치 파일 111,976,749B, sha256 `c41093caeff0d7c8df5ef05df32414ee28677a63c8a1843077091b940315af41`, `engine-latest.json`·웹 v1.69 `f90e62127`.
+- 운영 exe 200·크기·해시 일치. ⚠ 0.8.5 exe는 이번 배포에 넣지 않아 직접 링크 404(복원 결정 대기). Admin PC 실물 설치 검수 대기.
+- **배포 주의**: 설치 파일은 git 제외 → 커밋본 배포(`--from-head`) 때는 exe를 임시 폴더에 직접 복사해 넣는다(`docs/ERROR_LESSONS.md` 2026-11-24).
