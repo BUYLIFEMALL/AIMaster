@@ -864,8 +864,6 @@ describe('C12 팀 가입 요청 — 한 요청 한 결정·상태·멤버십·�
   const reqRow = (id: string) => db.db.prepare('SELECT status, resolved_by FROM access_requests WHERE id = ?').get(id) as { status: string; resolved_by: string | null };
   const approvals = (requesterId: string) => Number((db.db.prepare(`SELECT COUNT(*) AS n FROM records WHERE tbl = 'notification' AND data LIKE '%team_join_approved%' AND data LIKE ?`).get(`%${requesterId}%`) as { n: number | string }).n);
   /** 승인자 인박스 항목(team_join_requested)의 현재 결정 표시 */
-  const inboxStatus = (requestId: string) => ((db.db.prepare(`SELECT data FROM records WHERE tbl = 'notification' AND data LIKE '%team_join_requested%' AND data LIKE ?`).all(`%${requestId}%`) as { data: string }[])
-    .map((r) => JSON.parse(r.data).activity?.status));
   async function closedTeamRequest(tag: string) {
     const f = fixture(tag);
     await exec(setSql('team', f.team.id, 'settings,type', '"closed"'));
@@ -929,7 +927,22 @@ describe('C12 팀 가입 요청 — 한 요청 한 결정·상태·멤버십·�
   });
 
   it('D44 승인 알림 저장이 실패하면 전부 되돌림(대기·팀 미가입·인박스 대기) → 다시 시도하면 한 번에 반영', async () => {
-    const { owner, editor, team, requestId } = await closedTeamRequest('d44');
+    const { owner, editor, space, team, requestId } = await closedTeamRequest('d44');
+    // 편집자 사이드바(space_view)에서 이 팀 표시를 비워 「가입 전」 상태를 만든다(기본 팀 가입 때 들어간 표시 제거)
+    const sv0 = svOf(editor.id, space.id);
+    expect(sv0?.id).toBeTruthy();
+    await exec(setSql('space_view', sv0.id, 'joined_teams', JSON.stringify((sv0.joined_teams ?? []).filter((id: string) => id !== team.id))));
+    /** 이 요청의 승인자 인박스 행(id·결정 표시) */
+    const inboxRows = () => ((db.db.prepare(`SELECT id, data FROM records WHERE tbl = 'notification' AND data LIKE '%team_join_requested%' AND data LIKE ?`).all(`%${requestId}%`) as { id: string; data: string }[])
+      .map((r) => ({ id: r.id, status: JSON.parse(r.data).activity?.status as string | undefined })).sort((a, b) => a.id.localeCompare(b.id)));
+    const joinedCount = () => ((dataOf('space_view', sv0.id).joined_teams ?? []) as string[]).filter((id) => id === team.id).length;
+    // 승인 전: 실제 인박스 행이 있고 모두 대기, 사이드바 있음·이 팀 표시 없음, 팀 미가입
+    const before = inboxRows();
+    expect(before.length).toBeGreaterThan(0);
+    expect(before.every((r) => r.status === 'pending')).toBe(true);
+    expect(joinedCount()).toBe(0);
+    expect(teamIds(team.id)).not.toContain(editor.id);
+    const ids = before.map((r) => r.id);
     await exec(`
       CREATE OR REPLACE FUNCTION aww_dmt_fail_note() RETURNS trigger AS $f$
       BEGIN
@@ -953,12 +966,16 @@ describe('C12 팀 가입 요청 — 한 요청 한 결정·상태·멤버십·�
     expect(reqRow(requestId).status).toBe('pending');
     expect(teamIds(team.id)).not.toContain(editor.id);
     expect(approvals(editor.id)).toBe(0);
-    expect(inboxStatus(requestId).every((s) => s === 'pending')).toBe(true);
+    // 롤백 뒤: 같은 인박스 행들이 그대로 대기, 사이드바에 이 팀 없음
+    expect(inboxRows()).toEqual(ids.map((id) => ({ id, status: 'pending' })));
+    expect(joinedCount()).toBe(0);
     const retry = await rcall('decideAccessRequest', owner.id, { requestId, approve: true });
     expect(retry.status).toBe('approved');
     expect(reqRow(requestId).status).toBe('approved');
-    expect(teamIds(team.id)).toContain(editor.id);
+    expect(teamIds(team.id).filter((id: string) => id === editor.id).length).toBe(1);
     expect(approvals(editor.id)).toBe(1);
-    expect(inboxStatus(requestId).every((s) => s === 'approved')).toBe(true);
+    // 재시도 뒤: 같은 인박스 행들이 승인, 사이드바에 이 팀 정확히 1번
+    expect(inboxRows()).toEqual(ids.map((id) => ({ id, status: 'approved' })));
+    expect(joinedCount()).toBe(1);
   });
 });
