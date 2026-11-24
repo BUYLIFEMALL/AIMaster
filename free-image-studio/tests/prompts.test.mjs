@@ -185,3 +185,31 @@ test("한 줄 상한: 가장 긴 프롬프트를 어떤 용도 틀·화풍으로
   assert.ok(line.length <= ENGINE_PROMPT_LIMIT && line.length > ENGINE_PROMPT_LIMIT - 12);
   for (const p of PRESETS) for (const st of [undefined, ...ART_STYLES.map((a) => a.id)]) assert.ok(buildPrompt(p, line, st).length <= PROMPT_LIMIT, `${p.id}/${st}`);
 });
+
+test("치환 기호가 든 정상 입력 — 게시판 넣기→적던 내용 읽기→묶음 계획, 글자 그대로·모든 틀×화풍 900자 안 (Master msg_35d38beca2aa)", async () => {
+  const { PRESETS, buildPrompt } = await import("../src/lib/studio/presets.ts");
+  const { ART_STYLES } = await import("../src/lib/studio/artStyles.ts");
+  const { PROMPT_LIMIT } = await import("../src/lib/engine.ts");
+  const { loadCompose, buildPlan } = await import("../src/lib/studio/batch.ts");
+  const tricky = ["A price tag reading $' sale on a wooden table", "Neon sign with $& and $` symbols at night", "A poster that says $$ and $1 in bold letters"];
+  for (const t of tricky) {
+    for (const p of PRESETS) for (const st of [undefined, ...ART_STYLES.map((a) => a.id)]) {
+      const out = buildPrompt(p, t, st);
+      assert.ok(out.includes(t), `${p.id}/${st}: 글자 그대로`);
+      assert.equal(out.split(t).length - 1, 1);
+      assert.ok(!out.includes("{subject}"));
+    }
+  }
+  // 상한 근처의 긴 입력에 치환 기호를 섞어도 900자 안
+  const long = fitForEngine(`${"word ".repeat(150)}$' $& $\` end`).text;
+  for (const p of PRESETS) for (const st of [undefined, ...ART_STYLES.map((a) => a.id)]) assert.ok(buildPrompt(p, long, st).length <= PROMPT_LIMIT, `${p.id}/${st}`);
+  // 게시판 append → loadCompose → buildPlan
+  const s = memoryStorage();
+  for (const t of tricky) assert.equal(appendToCompose(s, A, t).ok, true);
+  const c = loadCompose(s, A);
+  assert.equal(c.text, tricky.join("\n"));
+  const plan = buildPlan({ text: c.text, preset: PRESETS[0], width: 1024, height: 1024, copies: 1 });
+  assert.equal(plan.errors.length, 0, JSON.stringify(plan.errors));
+  assert.equal(plan.items.length, 3);
+  plan.items.forEach((it, i) => assert.ok(it.prompt.includes(tricky[i]) && it.prompt.length <= PROMPT_LIMIT));
+});

@@ -89,7 +89,9 @@ export function buildPrompt(preset: Preset, subject: string, styleId?: unknown):
   const clean = subject.replace(/\s+/g, " ").trim().replace(/[.,;\s]+$/, "");
   const style = findArtStyle(styleId) ?? findArtStyle(preset.style);
   const head = style ? `${withKoreanDefault(clean)}, ${style.en}` : withKoreanDefault(clean);
-  return preset.frame.replace("{subject}", head);
+  // 함수로 넘겨 설명을 글자 그대로 끼운다. 문자열로 넘기면 설명 속 달러 기호 치환 패턴($' $& $` 등)을
+  // 자바스크립트가 치환 기호로 읽어 틀이 겹쳐 붙는다(MacMini 반례, Master msg_35d38beca2aa).
+  return preset.frame.replace("{subject}", () => head);
 }
 
 /** 엔진의 /image-models 응답에서 쓰는 부분 */
