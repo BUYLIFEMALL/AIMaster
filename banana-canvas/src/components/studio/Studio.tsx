@@ -18,6 +18,7 @@ import { presetIdForSize } from "@/lib/bnc/postPresets";
 import { percentAt } from "@/lib/bnc/compare";
 import { withVia } from "@/lib/bnc/linkMark";
 import { EMPTY_FLOW, computeFlow, publishFlow } from "@/lib/flowProgress";
+import { ZoomViewer } from "./ZoomViewer";
 
 // 이미지 변환 스튜디오(브라우저 처리)로 결과를 넘겨 형식·크기를 바꾼다(v1.14)
 const CONVERT_URL = "https://image-convert-studio.buylife.xyz/convert";
@@ -119,6 +120,7 @@ export function Studio({ fromId, fromIndex, importUrl, initialIdea, ideaSource }
   const [error, setError] = useState<{ text: string; needKey: boolean } | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [zoom, setZoom] = useState<string | null>(null);
+  const closeZoom = useCallback(() => setZoom(null), []);
   // 좌측 메뉴 「스튜디오 작업 흐름」 ✓ 표시용 — 원본·실행 중·결과 상태를 알린다(화면을 떠나면 처음으로)
   const flowRunning = busy !== "" && busy !== "upload" && busy !== "suggest";
   useEffect(() => {
@@ -655,13 +657,7 @@ export function Studio({ fromId, fromIndex, importUrl, initialIdea, ideaSource }
         </aside>
       </div>
 
-      {zoom && (
-        <div className="bc-zoom" role="dialog" aria-modal="true" onClick={() => setZoom(null)}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={zoom} alt="확대 보기" onClick={(e) => e.stopPropagation()} />
-          <button type="button" aria-label="닫기" onClick={() => setZoom(null)}><X size={20} /></button>
-        </div>
-      )}
+      {zoom && <ZoomViewer key={zoom} src={zoom} onClose={closeZoom} />}
     </div>
   );
 }
