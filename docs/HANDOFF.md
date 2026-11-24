@@ -5,6 +5,11 @@
 - 다음: Admin PC 테스터 실물 설치(트레이 0.8.6·free-image-studio 연결·그림 1장·음악 사이트 연결 유지), ECOM 2단계는 Master 판단 뒤.
 - 링크: https://free-music-studio.buylife.xyz
 
+## 2026-11-24 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp — esm-register v1.03 배포
+- 주인님 「진행해」 빌드 1회 `esm-register-6ocmkcq5h` Ready, DB v1.03·`extension_version` v1.03(`87762fe41`, manifest 1.3.0은 `scripts/build-extension-archive.mjs`로 동기화). 함께: Next 16.4.6 `f5bc0fef9`, 0번 고지 경로 `f8b31fde9`. tsc 0·시험 18/18.
+- 운영 확인: `check-extension-release esm-register` OK, `robots.txt`·`ai.txt` 200, ego 앞 창 v1.03·위젯·오류 없음. 확장 내용 변화는 없음(버전만) — 회원은 다시 받지 않아도 동작 같음.
+- 이로써 Next 16.4.6 내 담당 4개 앱 모두 배포 완료(banana·coupang·smartstore·esm).
+
 ## 2026-11-24 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp — smartstore-register v1.29 배포
 - 주인님 「스마트스토어 배포해」 빌드 1회 `smartstore-register-goh0fc2cp` Ready, DB v1.29(`b6dab1106`). 함께: Next 16.4.6 `f5bc0fef9`, 0번 고지 경로 `f8b31fde9`. tsc 0·시험 32/32.
 - 운영 확인(ego 앞 창, 시험 계정): 대시보드 v1.29·저장공간 위젯·오류 없음, `robots.txt`·`ai.txt` 200 text/plain. 확장 실등록은 미실행.
