@@ -99,6 +99,14 @@ function fileSelfRequest(space: SpaceRecord, userId: string, opts: { via: 'guest
     if (!lockRecords([{ table: 'space', id: space.id }]).has(`space\u0000${space.id}`)) throw new ApiError('Not found', 404);
     const fresh = getRecord<SpaceRecord>('space', space.id);
     if (!fresh) throw new ApiError('Not found', 404);
+    // WS-MEMBER-REQUESTS-LOCK 후속: 호출자가 잠금 전에 본 자격(회원 아님·게스트 여부·요청 허용 정책)을 잠근 최신 space로 다시 판정한다.
+    // 그사이 회원이 됐거나 게스트가 아니게 됐거나 관리자가 요청을 껐으면 쓰기 0·관리자 알림 0으로 거절.
+    if ((fresh as { deleted_time?: number }).deleted_time) throw new ApiError('Not found', 404);
+    if (isSpaceMember(fresh, userId)) throw new ApiError('You are already a member of this workspace.', 409);
+    const guest = isGuestOf(fresh, userId);
+    if (opts.via === 'guest' && !guest) throw new ApiError('Not found', 404);
+    const problem = policyProblem(fresh, guest ? 'guest_member_request' : 'external_member_request', userId);
+    if (problem) throw new ApiError(problem, 403);
     const existing = pendingSelfRequest(fresh, userId);
     if (existing) return existing;
     const email = emailOf(userId);

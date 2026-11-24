@@ -547,3 +547,34 @@ describe('C6 회원·업그레이드 요청과 팀 초대 링크 가입 — spac
     expect(teamIds(team.id)).not.toContain(editor.id);
   });
 });
+
+describe('C7 게스트 회원 요청 — 잠근 최신 space로 자격 재판정 (WS-MEMBER-REQUESTS-LOCK 후속)', () => {
+  it('D24 게스트가 요청 전 확인을 통과한 뒤, 잠금 대기 중 관리자가 게스트 요청을 끔 → 403·요청 0·관리자 알림 0', async () => {
+    const { space } = fixture('d24');
+    const guest = mk(++seq, '게스트-d24');
+    member(guest);
+    // 게스트 = 이 공간 페이지 하나에 권한이 있는 비회원(isGuestOf 판정과 같은 모양)
+    const blockId = `b24b24b2-4b24-4b24-8b24-${'b24'.repeat(4)}`;
+    const block = { id: blockId, version: 1, type: 'page', space_id: space.id, parent_id: space.id, parent_table: 'space', alive: true, permissions: [{ type: 'user_permission', role: 'reader', user_id: guest.id }] };
+    await exec(`INSERT INTO records (tbl, id, version, space_id, parent_id, parent_table, alive, last_edited_time, data) VALUES ('block', '${blockId}', 1, '${space.id}', '${space.id}', 'space', 1, ${Date.now()}, '${sq(JSON.stringify(block))}');`);
+    const notes = () => (db.db.prepare(`SELECT COUNT(*) AS n FROM records WHERE tbl = 'notification' AND space_id = ? AND data LIKE '%space_member_requested%'`).get(space.id) as { n: number | string }).n;
+    const before = Number(notes());
+    const ms = await import('../../src/litpage/server/api/modules/membership.ts');
+    const h = holdRows([{ tbl: 'space', id: space.id }], setSql('space', space.id, 'settings,allow_guest_member_requests', 'false'));
+    let err: unknown;
+    try {
+      await h.ready();
+      try {
+        db.withRequestCache(() => (ms.handlers as any).requestWorkspaceMembership({ userId: guest.id, ip: '127.0.0.1' }, { spaceId: space.id, message: '들어가고 싶어요' }));
+      } catch (e) {
+        err = e;
+      }
+      expect(await h.signal()).toEqual({ seen: true, wait_type: 'Lock' });
+    } finally {
+      await h.end();
+    }
+    expect((err as { status?: number })?.status).toBe(403);
+    expect((dataOf('space', space.id).settings?.member_requests ?? []).some((r: any) => r.requested_by === guest.id)).toBe(false);
+    expect(Number(notes())).toBe(before);
+  });
+});
