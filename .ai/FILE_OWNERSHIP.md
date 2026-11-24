@@ -890,3 +890,4 @@ AIF-CLAUDE-KEY-DELETE-2 / CC-SNS-01: Master msg_3cdda02cbd31. ai-influencer-stud
 AIF-CLAUDE-KEY-DELETE-2 / CC-SNS-01 해제: 64858cc58(직접 19, 전체 861, tsc 0, lib 변경 0).
 AIF-CLAUDE-KEY-DOC / CC-SNS-01: Master msg_525c5674dc34. ai-influencer-studio/docs/IMPROVEMENTS.md 「남은 작업 1~3」 항목의 Claude 키 부분만.
 AIF-CLAUDE-KEY-DOC / CC-SNS-01 해제: 4f3e7e602.
+THREADS-SETTINGS-META-CONSOLIDATION-SNS / CC-SNS-01: Master msg_b2cd3460acd0 인계. threads/src/app/(dashboard)/settings/page.tsx, threads/src/components/settings/ThreadsMetaAddressSummary.tsx, threads/docs/IMPROVEMENTS.md 해당 절만. proxy.ts·version.ts·KIT 범위 밖.
