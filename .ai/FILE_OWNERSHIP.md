@@ -937,3 +937,4 @@ VIDEO-ASSET-QA-REQUEST 해제 / CC-SNS-01: 2159dcc33 기록 완료.
 FMS-ENGINE-088-BUILD / CC-MUSIC-01 해제: 1d0c36e50·46b52779e.
 IMG-V104-RELEASE / CC-ECOM-01 해제: 8a5387032·090fb9e87·배포 free-image-studio-m2tjw329h·DB v1.04·비교표 deploy-free-image-studio·문서 5f2058cfc.
 MOV-AVS-ASSET-500-FALLBACK / CC-MOVIE-01: Master msg_dbcec916692f. ai-video-studio/components/edit/EditStudio.tsx(?asset= 오류 표시만)·lib/edit/assetIntakeError.ts(새)·tests/assetIntakeError.test.mjs(새)·package.json test 한 줄·docs/IMPROVEMENTS.md(미배포·SNS 절 처리 표시), 결과 파일. API·권한·레이트리밋·서명·생산자·버전·빌드·배포·DB 0.
+MOV-AVS-ASSET-500-FALLBACK 해제 / CC-MOVIE-01: 5bd73aec2 커밋 완료.
