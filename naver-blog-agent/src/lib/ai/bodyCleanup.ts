@@ -27,16 +27,22 @@ export function cleanGeneratedBody(text: string, title?: string): string {
   let body = String(text || "").replace(/\r\n/g, "\n");
   // 글자 그대로의 \n (백슬래시+n)만 바꾼다. 줄 전체가 \n 묶음이면 빈 줄로 남는다.
   body = body.replace(/\\n/g, "\n");
-  // 맨 앞(빈 줄 제외) 마크다운 제목 줄 제거. [SECTION ...] 같은 구조 태그는 건드리지 않는다.
-  body = body.replace(/^\s*#{1,6}[ \t]+[^\n]*\n?/, "");
-  // 맨 앞 줄이 제목을 그대로 되풀이한 것이면 지운다
-  const want = titleKey(String(title || ""));
-  if ([...want].length >= MIN_TITLE_CHARS) {
-    const lines = body.replace(/^\s*/, "").split("\n");
-    const next = lines.slice(1).find((line) => line.trim() !== "");
-    const rest = lines.slice(1).join("\n");
-    if (titleKey(lines[0]) === want && (next === undefined || titleKey(next) !== want) && rest.trim() !== "") {
-      body = rest;
+  const hasTitle = String(title || "").trim() !== "";
+  if (!hasTitle) {
+    // 제목 없이 부르는 기존 호출: 맨 앞(빈 줄 제외) 마크다운 제목 줄 제거(원래 동작 그대로). [SECTION ...] 같은 구조 태그는 건드리지 않는다.
+    body = body.replace(/^\s*#{1,6}[ \t]+[^\n]*\n?/, "");
+  } else {
+    // 제목을 넘긴 호출: 맨 앞 줄이 마크다운(# …)이든 일반 줄이든, 제목을 되풀이한 것일 때만 같은 보호 규칙으로 지운다.
+    // 독립 소제목은 남고, 두 번 정리해도 결과가 같다(2026-11-24 Master msg_a3a33894603e · Mac msg_e0dc4f386a2b).
+    const want = titleKey(String(title));
+    const lineKey = (line: string) => titleKey(line.replace(/^\s*#{1,6}[ \t]+/, ""));
+    if ([...want].length >= MIN_TITLE_CHARS) {
+      const lines = body.replace(/^\s*/, "").split("\n");
+      const next = lines.slice(1).find((line) => line.trim() !== "");
+      const rest = lines.slice(1).join("\n");
+      if (lineKey(lines[0]) === want && (next === undefined || lineKey(next) !== want) && rest.trim() !== "") {
+        body = rest;
+      }
     }
   }
   // 줄 끝 공백 정리 + 빈 줄 과다 정리

@@ -101,3 +101,33 @@ test('double cleanup equals single cleanup for every risky shape', () => {
     }
   }
 });
+
+// 2026-11-24 Master msg_a3a33894603e · Mac msg_e0dc4f386a2b: 제목을 넘긴 호출에서는 맨 앞 마크다운 줄(# …)도
+// 제목과 실제로 같을 때만 지우고, 지우면 본문이 비는 경우는 남긴다. 제목 없는 기존 호출은 그대로.
+test('with a title, only a markdown line that repeats the title is removed', () => {
+  assert.equal(clean(`# ${title}\n본문`, title), '본문');
+  assert.equal(clean(`## **${title}**\n본문`, title), '본문');
+  assert.equal(clean('# 독립 소제목\n본문', title), '# 독립 소제목\n본문');
+});
+
+test('an independent subheading survives the pipeline double cleanup', () => {
+  const raw = `${title}\n# 독립 소제목\n본문`;
+  assert.equal(clean(raw, title), '# 독립 소제목\n본문');
+  assert.equal(twice(raw, title), '# 독립 소제목\n본문');
+});
+
+test('a body that is only a markdown title line is not emptied', () => {
+  assert.equal(clean(`# ${title}`, title), `# ${title}`);
+  assert.equal(twice(`# ${title}\n\n`, title), `# ${title}`);
+});
+
+test('markdown title echo followed by another echo keeps both', () => {
+  const body = `# ${title}\n${title}\n본문`;
+  assert.equal(clean(body, title), body);
+  assert.equal(twice(body, title), body);
+});
+
+test('without a title the old markdown rule is unchanged', () => {
+  assert.equal(clean('# 아무 제목\n본문'), '본문');
+  assert.equal(clean('# 아무 제목'), '', 'old behaviour kept for title-less callers');
+});
