@@ -96,3 +96,7 @@ node ../scripts/apply-source-notice.mjs --check free-image-studio
 ```
 
 `tsc`·`npm run build`는 `npm install` 뒤에 한다(설치는 Master 배정·주인님 승인 범위에서).
+
+## 2026-11-24 v1.01 첫 운영 배포 ([역할: ecommerce-image] `claude-win-sdp`)
+- 등록(`programs`+`pricing_plans`, SQL `supabase/migrations/20261124_register_free_image_studio.sql`), Vercel 프로젝트 `free-image-studio`·도메인·환경변수(`NEXT_PUBLIC_SUPABASE_URL`·`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`·`NEXT_PUBLIC_MAIN_SITE_URL`·`SUPABASE_SERVICE_ROLE_KEY`(민감)), `free-image-studio-o6qb5e3bm` Ready. 엔진은 0.8.6 이상이 이 운영 주소를 허용한다.
+- 위 「지금 상태(2026-11-19)」의 미배포·미등록은 이 배포로 바뀌었다. 남은 것: 썸네일, Admin PC 실물 시험(`docs/REQUEST_20261124_ADMIN_PC_REALTEST.md`), 한글 변환 실호출.
