@@ -836,3 +836,4 @@ IMG-WEB-V103-PENDING-DOC2 / CC-ECOM-01: Master msg_e94a4b5f7671. free-image-stud
 IMG-WEB-V103-PENDING-DOC2 / CC-ECOM-01 해제: 문서 8b0f3e3ca·9edac783a(IMPROVEMENTS.md 한 경로). 소스 후보 accf15c1f 그대로. PENDING_DEPLOYS 보존.
 ECOM-ESM-PUBLIC-MARKET-BTN / CC-ECOM-01: 주인님 「G마켓·옥션 등록기 이커머스로 이동시켜서 작업 계속 진행해」(운영 DB programs.category_id backup→ecommerce 적용 완료). shop-detail-page/lib/markets.ts(G마켓·옥션 한 줄) + 필요 시 시험 기대값. 2026-11-24 착수.
 ECOM-ESM-PUBLIC-MARKET-BTN / CC-ECOM-01 해제: 파일 수정 없음(주인님 「무료 이미지 자동화 완성하는게 우선」으로 보류). 운영 DB esm-register category backup→ecommerce는 적용된 그대로. 상세페이지 마켓 버튼은 다음 순서.
+IMG-WEB-ENGINE-NAME / CC-ECOM-01: Master msg_b03a3f0dba46·Music msg_0548a6f53949(엔진 이름 「AIMaster 내 PC 엔진」). free-image-studio/src/components/studio/EngineScreen.tsx 표시 문구만. 이어서 주인님 직접 지시로 v1.03 배포(lib/version.ts·DB).
