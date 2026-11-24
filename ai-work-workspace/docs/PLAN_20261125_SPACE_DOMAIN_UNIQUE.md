@@ -50,6 +50,14 @@
 - 도메인이 없는 공간(`null`)은 고유 제약에서 빠짐(PG는 NULL끼리 같지 않음) — 현재 생성 경로는 항상 값을 넣음.
 - 예약어(범위 밖, 관련 발견): 앱 고정 경로(`src/app`: `api` `book` `calendar-sync` `files` `form` `guide` `inbox` `login` `portal` `public` `receipts` `settings` `v1`)와 같은 도메인은 공간 주소가 막힘 → `DOMAIN_RE` 옆에 예약어 목록을 두는 후속 제안.
 - **`templates` 예약(검수 반영 ②-1)**: 템플릿 공간은 시드(`seed.ts` 291)가 고정 id로 `upsert`하며 도메인 `templates`를 쓴다. 지금은 회원이 `setSpaceDomain('templates')`를 시도하면 템플릿 공간이 이미 있을 때만 거부된다 — **새로 설치해 템플릿 시드가 아직 돌지 않은 순간**에는 회원 공간이 먼저 `templates`를 가질 수 있고, 그 뒤 시드가 같은 도메인으로 저장된다(현재는 조용히 중복, 고유 색인 뒤에는 **시드 저장이 23505로 실패**). 대책: `templates`를 예약어로 두어 회원 경로(`setSpaceDomain`·`checkSpaceDomain`)에서 항상 거부, 시드는 예약어 검사 밖(고정 id 공간만 그 값 사용). 서버 여러 대가 동시에 시드를 돌려도 같은 id `upsert`라 도메인 충돌은 없음(행 하나). 2단계 점검에서 `templates`를 가진 회원 공간이 나오면 그 공간을 정리 대상(이름 변경)으로 둔다.
+- **고정 ID 외 `templates` 단독 선점 점검(검수 반영 A2)**: 중복 점검(`having count(*) > 1`)은 회원 공간 **하나만** `templates`를 가진 경우(템플릿 공간 시드가 아직 없거나 다른 도메인인 경우)를 잡지 못한다. 별도 읽기 점검을 둔다:
+  ```sql
+  select id, aww.json_extract(data, '$.deleted_time') as deleted_time
+  from aww.records
+  where tbl = 'space' and aww.json_extract(data, '$.domain') = 'templates'
+    and id <> '00000000-0000-4000-8000-00000000c0de';  -- seed.ts 249 TEMPLATE_SPACE_ID
+  ```
+  결과가 1행 이상이면(삭제 공간 포함) 고유 색인 전에 그 공간을 정리 대상으로 넣는다 — 색인 뒤 시드가 고정 ID로 `templates`를 저장하려다 23505로 실패하는 것을 막기 위함. 다른 예약어를 추가하면 같은 형식으로 점검한다.
 
 ## 6. 단계별 구현 초안(코드·SQL 초안, 적용 0)
 
@@ -80,12 +88,32 @@
     ON records ((json_extract(data, '$.domain'))) WHERE tbl = 'space';
   ```
   `aww.json_extract`는 `immutable`(init 마이그레이션 41행)이라 식 색인 가능.
+- **스키마·대상 표·식·조건 명시(검수 반영 A2)**
+  - 대상: 스키마 `aww`(init 마이그레이션 25행 `create schema aww authorization aww_app`)의 표 `aww.records`. 부팅 DDL은 앱 계정(`aww_app`)으로 실행되고 그 계정의 `search_path = aww, extensions`(init 35행)라 위 한 줄의 `records`·`json_extract`는 `aww.records`·`aww.json_extract`로 해석된다.
+  - **관리 계정 수동 실행(운영 `CONCURRENTLY` 선적용)은 경로가 다르므로 반드시 스키마를 적는다**:
+    ```sql
+    CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS idx_records_space_domain
+      ON aww.records ((aww.json_extract(data, '$.domain'))) WHERE tbl = 'space';
+    ```
+  - 고유 식: `aww.json_extract(data, '$.domain')`(문자 값, 없는 경로는 NULL → 고유 대상 아님). 조건: `tbl = 'space'`(같은 표의 다른 종류 행은 대상 밖).
+  - 조회 일치: 서버 조회(`workspace.ts` 226·236·540)의 `json_extract(data, '$.domain') = ?`는 같은 함수·같은 상수로 해석되므로 플래너가 이 부분 색인을 쓸 수 있다(조건 `tbl = 'space'`도 조회에 있음). 함수 이름을 바꾸거나 `lower()`를 씌우면 일치가 깨지므로 둘을 함께 바꾼다.
+  - 색인 소유: 관리 계정으로 만들면 소유자가 달라진다 → 만든 뒤 `ALTER INDEX aww.idx_records_space_domain OWNER TO aww_app;`(표 소유자와 맞춤, 이후 앱의 `DROP`/부팅 DDL 판단과 일치).
 - **주의**: 기존 중복이 남아 있으면 부팅 DDL이 실패해 서버 전체가 멈춘다 → 반드시 2단계 점검 결과 0건 확인 뒤, 또는 부팅 DDL 대신 운영에서 `CREATE UNIQUE INDEX CONCURRENTLY`를 먼저 수동 적용하고 부팅 DDL은 `IF NOT EXISTS`로 따라가게. 부팅 DDL의 일반 `CREATE INDEX`는 만드는 동안 `records` 쓰기를 막으므로(큰 표) 운영 첫 생성은 `CONCURRENTLY`가 원칙.
 - **INVALID 잔여(검수 반영 ③)**
   - 정의: `CREATE UNIQUE INDEX CONCURRENTLY`가 도중에 실패(그사이 새 중복 발생·취소·교착·연결 끊김)하면 색인이 지워지지 않고 `pg_index.indisvalid = false`로 남는다. 조회에는 쓰이지 않지만 이후 쓰기 때 계속 갱신 비용이 들고, 고유 색인은 남은 상태에서도 새 쓰기에 고유 검사를 걸 수 있다(어느 쪽이든 「제약이 있다」고 믿으면 안 되는 상태).
   - 함정: 부팅 DDL의 `CREATE UNIQUE INDEX IF NOT EXISTS`는 **이름만 보고** 건너뛰므로, INVALID 색인이 남아 있으면 부팅은 성공하고 보장은 없는 상태가 된다.
-  - 유효성 확인(읽기): `select c.relname, i.indisvalid, i.indisready from pg_index i join pg_class c on c.oid = i.indexrelid where c.relname = 'idx_records_space_domain';` — `indisvalid = true` 그리고 `indisready = true`여야 적용 완료.
-  - 복구 기준: (1) 위 확인에서 행이 있고 `indisvalid = false`면 `DROP INDEX CONCURRENTLY IF EXISTS idx_records_space_domain` (2) 2단계 중복 점검을 다시 돌려 0건 확인(실패 원인이 새 중복이면 그 공간도 정리) (3) `CREATE UNIQUE INDEX CONCURRENTLY` 재시도 (4) 다시 유효성 확인 `true/true` (5) 그 뒤에만 부팅 DDL 줄을 코드에 넣어 배포. 부팅 시 같은 유효성 확인을 읽기로 한 번 돌려 `false`면 오류 기록(서버는 계속 동작 — 1단계 잠금이 여전히 중복을 막음)하는 안을 함께 둔다.
+  - 유효·준비 확인(읽기, 스키마 지정 — 다른 스키마의 같은 이름 색인을 잘못 보지 않게):
+    ```sql
+    select n.nspname, c.relname, t.relname as table_name, i.indisunique, i.indisvalid, i.indisready,
+           pg_get_indexdef(i.indexrelid) as def
+    from pg_index i
+    join pg_class c on c.oid = i.indexrelid
+    join pg_namespace n on n.oid = c.relnamespace
+    join pg_class t on t.oid = i.indrelid
+    where n.nspname = 'aww' and c.relname = 'idx_records_space_domain';
+    ```
+    적용 완료 = 행 1개, `table_name = 'records'`, `indisunique`·`indisvalid`·`indisready` 모두 `true`, `def`에 `json_extract(data, '$.domain'::text)`와 `WHERE (tbl = 'space'::text)`가 함께 보임(이름만 같고 식·조건이 다른 색인을 걸러냄).
+  - 복구 기준(스키마 지정): (1) 위 확인에서 행이 있고 `indisvalid = false`이거나 `def`가 다르면 `DROP INDEX CONCURRENTLY IF EXISTS aww.idx_records_space_domain` (2) 2단계 중복 점검을 다시 돌려 0건 확인(실패 원인이 새 중복이면 그 공간도 정리) (3) 위 스키마 지정 `CREATE UNIQUE INDEX CONCURRENTLY` 재시도 (4) 다시 유효·준비 확인 통과 (5) 소유자 맞춤 (6) 그 뒤에만 부팅 DDL 줄을 코드에 넣어 배포. 부팅 시 같은 유효성 확인을 읽기로 한 번 돌려 `false`면 오류 기록(서버는 계속 동작 — 1단계 잠금이 여전히 중복을 막음)하는 안을 함께 둔다.
   - `CONCURRENTLY`는 거래 블록 안에서 실행할 수 없으므로(PG 규칙) 운영 적용은 서버 코드가 아니라 별도 관리 실행으로 한다.
 - 위반 처리: `setSpaceDomain`·`createWorkspace`에서 PG `23505`(이 색인 이름)를 잡아 각각 「이미 사용 중인 도메인」·재시도로 변환(1단계 잠금이 있으면 정상 경로에선 거의 안 남).
 - 조회 이득: `getSiteHome`·`checkSpaceDomain`의 `json_extract` 비교가 이 색인을 써서 전체 스캔이 사라짐(식이 같아야 함 — 현재 식과 동일).
@@ -96,7 +124,7 @@
 |---|---|---|
 | 1 | 코드 커밋 되돌리기 | 없음(새로 만든 공간의 도메인 모양만 남음) |
 | 2 | 감사 기록 `workspace_domain_changed`의 `oldValue`로 `setSpaceDomain` 다시(옛 값이 비어 있을 때) | 되돌리면 중복이 다시 생김 — 3단계 전이어야 함 |
-| 3 | `DROP INDEX CONCURRENTLY IF EXISTS idx_records_space_domain` + 부팅 DDL 줄 제거(INVALID 잔여도 같은 명령) | 없음 |
+| 3 | `DROP INDEX CONCURRENTLY IF EXISTS aww.idx_records_space_domain` + 부팅 DDL 줄 제거(INVALID 잔여도 같은 명령, 스키마 지정) | 없음 |
 
 ## 8. 결정 항목(Master·주인님)
 
@@ -109,4 +137,5 @@
 
 ## 9. 보완 이력
 
+- 2026-11-25 A2 Mac 독립 결과 반영(Master `msg_38fdd32b2546`·Mac `msg_5e5467f802e2`): 스키마 `aww`·대상 표 `aww.records`·고유 식·조건 명시, 관리 계정 수동 실행은 스키마 지정·소유자 맞춤, 유효·준비 확인 SQL을 스키마·식·조건까지 대조, 스키마 지정 복구 6단계, 고정 ID 외 `templates` 단독 선점 읽기 점검.
 - 2026-11-25 Mac 독립 검수 3건 반영(Master `msg_80c475d0ef65`): ① 후보 재시도는 비대기 `try` 잠금·기다리는 잠금은 거래당 하나·교차 순서 검증안 ② `templates` 예약·시드 동시 실행·옛 주소가 남은 보유자에게 연결되는 한계 ③ `CONCURRENTLY` 실패 뒤 INVALID 잔여 정의·`IF NOT EXISTS` 함정·유효성 확인 SQL·복구 순서.
