@@ -954,3 +954,4 @@ IMG-SEND-BANANA-ID / CC-ECOM-01: Master msg_61aedf197f57(MacMini msg_c721121b29f
 IMG-SEND-BANANA-ID / CC-ECOM-01 해제: aaeb6dc10.
 IMG-BANANA-V151-FREEIMG-V105 / CC-ECOM-01: Master msg_fcf1ed0c9d4b 배포 순번(주인님 「지금 배포」). banana-canvas v1.51 = 운영 v1.50 트리 a34e0d3c7 + 8e571c5bd 3경로 + version.ts(5019f9b6b 제외, 격리 후보) → free-image-studio v1.05 = v1.04 운영 트리 + 264c79e9c·17db7a5a3·aaeb6dc10 + version.ts. 각 빌드 1회, push 0.
 AIF-ORPHAN-TEMP-DESIGN / CC-SNS-01: Master msg_e5613b5b9de6. 새 문서 ai-influencer-studio/docs/DESIGN_20261125_ORPHAN_TEMP_PHOTOS.md 1개만(설계, 코드·운영 0).
+AIF-ORPHAN-TEMP-DESIGN 해제 / CC-SNS-01: 9ed13cf40.
