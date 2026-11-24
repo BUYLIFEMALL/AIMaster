@@ -42,6 +42,6 @@
 - v1.15 검수: 새 모델 9개를 운영 호출 코드로 각 1회 실제 호출해 모두 통과(1.2~8.3초, 시험 계정 본인 키). 크롬에서 목록 15개 표시 확인. 화면 캡처 실패로 묶음 모양 미확인, 운영 화면에서 AI 제안 버튼 실행 미확인.
 - 화면 머리글의 「v1.10 MASTER CONSOLE」 표기가 실제 버전과 다름(미수정). 다음 배포 때 번호를 빼는 것을 권장.
 
-## 2026-11-24 ⏳ 미배포 대기 — 0번 규칙 고지 파일 로그인 예외 ([역할: music] `claude-win-20261024-music`)
+## 2026-11-24 ✅ 배포됨(v1.18, 같은 날 운영 robots/ai.txt 200 확인) — 0번 규칙 고지 파일 로그인 예외 ([역할: music] `claude-win-20261024-music`)
 - 운영에서 `/robots.txt`·`/ai.txt`가 로그인 화면으로 넘어감(307) 확인 → `src/proxy.ts` matcher 제외 목록에 `robots\.txt$|ai\.txt$` 추가(playlist·music-video `34b3994ec`와 같은 방식).
 - 검수: `apply-source-notice --check` 0건, `tsc` 0. 배포 뒤 `curl -sI <주소>/robots.txt`·`/ai.txt` 200 확인. 다음 배포 때 함께, 버전 +0.01.

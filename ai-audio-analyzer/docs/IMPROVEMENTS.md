@@ -53,6 +53,6 @@
 - 검수: tsc 0, 포장(흔적 0줄·비밀값·DB 대조), Lab DB 임시 스키마 실행 후 되돌림(표 1·정책 1), 새 폴더 `npm ci`·`npm run build`·`next start`(`/login`·`/guide` 200 흔적 0, `/`→로그인, 업로드 비로그인 401, `/api/work-inbox` 404). 실제 마법사 설치·Gemini 실호출 미실시.
 - 참고: `next-env.d.ts` 미커밋 변경은 개발 서버 자동 생성분(이번 작업 아님, 손대지 않음). Next.js 보안 안내로 첫 빌드가 한 번 멈춤 — `16.4.6` 갱신 필요(별도 작업).
 
-## 2026-11-24 ⏳ 미배포 대기 — 공통 보완 3가지 ([역할: music] `claude-win-20261024-music`)
+## 2026-11-24 ✅ 배포됨(v1.16, 같은 날 운영 robots/ai.txt 200 확인) — 공통 보완 3가지 ([역할: music] `claude-win-20261024-music`)
 - 저장공간 위젯 한 줄(`src/app/layout.tsx`), 로그아웃 `signOut({ scope: "local" })`, 서버 Supabase 클라이언트에 로그인 기기 정보(`User-Agent`) 전달(해당 시). 기준: `docs/HANDOFF_20261111_STORAGE_WIDGET_ROLLOUT.md`·`docs/HANDOFF_20261113_LOGIN_POLICY_ROLLOUT.md`.
 - 검수: `tsc --noEmit` 종료 0, `pending-check` 공통 경고 0. 빌드·배포 0 — 다음 이 프로그램 배포 때 함께 나가며 그때 버전 +0.01.
