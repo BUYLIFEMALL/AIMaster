@@ -590,3 +590,81 @@ test("N5 표시 보완 — pick-folder drive는 실제 드라이브 뿌리만, U
     }
   }
 });
+
+test("N5 3단계(게이트웨이) — 스냅숏 root 칸·설정 변경 잠금, 스냅숏 없으면 기존 동작", async () => {
+  const B = String.fromCharCode(92);
+  const win = (...s) => s.join(B);
+  const PROF = win("C:", "Users", "홍길동");
+  const same = { realpath: async (x) => x };
+  const mk = (view, more = {}) =>
+    engine({
+      extra: {
+        profileDir: PROF,
+        realpathFs: same,
+        modelRootView: view,
+        storage: { report: async () => ({}), remove: async () => ({ ok: true }), move: async () => (more.moves.push(1), { ok: true }) },
+        setQuality: async () => (more.qualities.push(1), { ok: true }),
+        moveImageModels: async () => (more.imgMoves.push(1), { ok: true }),
+        pickFolder: async () => win("E:", "Pics"),
+        ...more.extra,
+      },
+    });
+  // (1) idle 스냅숏 → root 칸(정해진 형식), 설정 변경 허용
+  const rec = { moves: [], qualities: [], imgMoves: [] };
+  let e = await mk(async () => ({ busy: false, root: win("E:", "Free_AI_Model") }), rec);
+  try {
+    const t = await e.pair(NEW);
+    const g = await e.call("GET", "/image-models", { origin: NEW, token: t });
+    assert.deepEqual(g.body.root, { name: "Free_AI_Model", drive: "E", shown: win("E:", "Free_AI_Model") });
+    const tm = await e.pair(MUSIC); // idle이면 설정 변경 허용
+    assert.equal((await e.call("POST", "/quality", { origin: MUSIC, token: tm, body: { tier: "base" } })).status, 200);
+    assert.equal((await e.call("POST", "/storage/move", { origin: MUSIC, token: tm, body: { path: win("E:", "X"), mode: "move" } })).status, 200);
+    assert.deepEqual([rec.qualities.length, rec.moves.length], [1, 1]);
+  } finally {
+    await e.close();
+  }
+  // 프로필 안 루트 → 이름 생략·shown 가림
+  e = await mk(async () => ({ busy: false, root: PROF }), rec);
+  try {
+    const t = await e.pair(NEW);
+    const g = await e.call("GET", "/image-models", { origin: NEW, token: t });
+    assert.deepEqual(g.body.root, { drive: "C", shown: win("C:", "Users", "…") });
+    assert.equal(g.text.includes("홍길동"), false);
+  } finally {
+    await e.close();
+  }
+  // (2) 진행 중·보류·불명·예외 → root 없음 또는 그대로, 설정 변경 주소 409·호출 0
+  for (const view of [async () => ({ busy: true, root: win("E:", "R") }), async () => ({ busy: false, hold: "boot", root: win("E:", "R") }), async () => ({ root: win("E:", "R") }), async () => null, async () => { throw new Error("C:" + B + "secret"); }]) {
+    const r2 = { moves: [], qualities: [], imgMoves: [] };
+    const e2 = await mk(view, r2);
+    try {
+      const t = await e2.pair(NEW);
+      const pf = await e2.call("POST", "/image-models/pick-folder", { origin: NEW, token: t });
+      const folder = await e2.call("POST", "/image-models/folder", { origin: NEW, token: t, body: { pickId: pf.body.pickId, mode: "move" } });
+      assert.equal(folder.status, 409);
+      assert.equal(folder.body.error.includes("secret"), false);
+      const g = await e2.call("GET", "/image-models", { origin: NEW, token: t });
+      if (g.body.root) assert.equal(g.body.root.drive, "E"); // busy:true는 위치 표시만 허용(설정 변경과 무관)
+      // 전체 권한 출처(음악 사이트)의 저장 공간 옮기기·음질 바꾸기도 409·호출 0
+      const tm = await e2.pair(MUSIC);
+      const sm = await e2.call("POST", "/storage/move", { origin: MUSIC, token: tm, body: { path: win("E:", "X"), mode: "move" } });
+      const q = await e2.call("POST", "/quality", { origin: MUSIC, token: tm, body: { tier: "base" } });
+      const lf = await e2.call("POST", "/image-models/folder", { origin: MUSIC, token: tm, body: { path: win("E:", "Y"), mode: "move" } });
+      assert.deepEqual([sm.status, q.status, lf.status], [409, 409, 409]);
+      assert.deepEqual([r2.imgMoves.length, r2.moves.length, r2.qualities.length], [0, 0, 0]);
+    } finally {
+      await e2.close();
+    }
+  }
+  // (3) 스냅숏 함수가 없으면(이전 구성) root 칸 없음·기존 흐름 그대로
+  const e3 = await engine({ extra: { profileDir: PROF } });
+  try {
+    const t = await e3.pair(NEW);
+    const g = await e3.call("GET", "/image-models", { origin: NEW, token: t });
+    assert.equal("root" in g.body, false);
+    const pf = await e3.call("POST", "/image-models/pick-folder", { origin: NEW, token: t });
+    assert.equal((await e3.call("POST", "/image-models/folder", { origin: NEW, token: t, body: { pickId: pf.body.pickId, mode: "move" } })).body.ok, true);
+  } finally {
+    await e3.close();
+  }
+});

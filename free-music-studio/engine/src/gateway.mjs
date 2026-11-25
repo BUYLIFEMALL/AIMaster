@@ -53,6 +53,37 @@ const profileOf = (ctx) => {
   }
 };
 /**
+ * N5 3단계 — 모델 루트 스냅숏(ctx.modelRootView: 한 번 읽은 설정·저널 상태) 기준 설정 변경 잠금.
+ * view 함수가 없으면(이전 구성) null = 기존 동작. 있으면 정확히 { busy: false }이고 hold가 없을 때만 허용,
+ * 진행 중·보류·불명·예외는 잠금(409, 쓰기 0, 원문 오류 노출 0)
+ */
+export const SETTINGS_LOCK_MESSAGE = "모델 폴더를 옮기거나 정리하는 중이라 지금은 설정을 바꿀 수 없습니다. 끝난 뒤 다시 시도해 주세요.";
+async function settingsLocked(ctx) {
+  if (typeof ctx.modelRootView !== "function") return false;
+  try {
+    const v = await ctx.modelRootView();
+    return !(v && typeof v === "object" && v.busy === false && !v.hold);
+  } catch {
+    return true;
+  }
+}
+/** GET /image-models에 붙이는 루트 칸 — 스냅숏의 root 경로로 { name(이름 경계), drive(글자), shown }만. 불명이면 undefined */
+async function rootCardOf(ctx) {
+  if (typeof ctx.modelRootView !== "function") return undefined;
+  try {
+    const v = await ctx.modelRootView();
+    if (!v || typeof v !== "object" || v.hold || typeof v.root !== "string" || !v.root) return undefined;
+    const dir = v.root;
+    const out = normalizeResult({ ok: true }, { name: folderNameOk(dir, profileOf(ctx)) ? dir : undefined, drive: driveOf(dir) });
+    delete out.ok;
+    const shown = await shownOf(ctx, dir);
+    if (shown) out.shown = shown;
+    return out;
+  } catch {
+    return undefined;
+  }
+}
+/**
  * 사이트에 보여 줄 폴더 위치 shown(문서 13-2) — 프로필 한 칸만 「…」로 가린 실제 전체 경로. 확실하지 않으면 undefined(칸 생략).
  * realpath는 ctx.realpathFs(시험 주입) 또는 node:fs/promises realpath. 판정 실패 이유·원본 경로는 바깥으로 보내지 않는다.
  */
@@ -233,7 +264,9 @@ export function createGateway(ctx) {
       // PR-C 후속: 그림 모델 목록은 웹이 쓰는 칸만(폴더 경로·옮기기 오류 글 없음). 기존 음악·이미지 자동화 응답은 아래 공용 처리 그대로
       if (key === "GET /image-models") {
         try {
-          return json(res, 200, publicImageModels(await ctx.imageArt.state()), origin);
+          const pub = publicImageModels(await ctx.imageArt.state());
+          const root = await rootCardOf(ctx); // N5 3단계 — 스냅숏이 있을 때만 정해진 공개 형식 root
+          return json(res, 200, root ? { ...pub, root } : pub, origin);
         } catch {
           return json(res, 500, { error: "그림 모델 상태를 읽지 못했습니다." }, origin);
         }
@@ -272,6 +305,7 @@ export function createGateway(ctx) {
       try {
         if (key === "GET /storage") return json(res, 200, await ctx.storage.report(), origin);
         const body = await readSmall(req).catch(() => null);
+        if (key === "POST /storage/move" && (await settingsLocked(ctx))) return json(res, 409, { error: SETTINGS_LOCK_MESSAGE }, origin);
         const r = key === "POST /storage/remove" ? await ctx.storage.remove(typeof body?.id === "string" ? body.id : "") : await ctx.storage.move(typeof body?.path === "string" ? body.path : "", body?.mode);
         return r.ok ? json(res, 200, r, origin) : json(res, r.status, { error: r.error }, origin);
       } catch (e) {
@@ -293,6 +327,7 @@ export function createGateway(ctx) {
     }
     if (key === "POST /quality") {
       const body = await readSmall(req).catch(() => null);
+      if (await settingsLocked(ctx)) return json(res, 409, { error: SETTINGS_LOCK_MESSAGE }, origin);
       const r = await ctx.setQuality(typeof body?.tier === "string" ? body.tier : "");
       return r.ok ? json(res, 200, r, origin) : json(res, r.status, { error: r.error }, origin);
     }
@@ -858,6 +893,7 @@ async function handleScopedFolder(req, res, url, origin, ctx, json, { scope, tok
     if (!ctx.moveImageModels) return json(res, 501, { error: "이 엔진은 그림 모델 폴더를 바꿀 수 없습니다." }, origin);
     const why = blocked();
     if (why) return json(res, 409, { error: why }, origin);
+    if (await settingsLocked(ctx)) return json(res, 409, { error: SETTINGS_LOCK_MESSAGE }, origin); // 번호 소비 전
     const dir = picks.take(body?.pickId, { origin, scope, token });
     if (!dir) return json(res, 400, { error: "폴더를 다시 골라 주세요(고른 지 5분이 지났거나 이미 쓴 선택입니다)." }, origin);
     const r = await ctx.moveImageModels(dir, mode);
@@ -885,6 +921,7 @@ async function handleImage(req, res, url, origin, ctx, json) {
       if (req.method === "POST" && parts.length === 2 && parts[1] === "folder") {
         const body = await readSmall(req).catch(() => null);
         if (!ctx.moveImageModels) return json(res, 501, { error: "이 엔진은 그림 모델 폴더를 바꿀 수 없습니다." }, origin);
+        if (await settingsLocked(ctx)) return json(res, 409, { error: SETTINGS_LOCK_MESSAGE }, origin);
         return json(res, 200, await ctx.moveImageModels(typeof body?.path === "string" ? body.path : "", body?.mode), origin);
       }
       if (req.method === "POST" && parts.length === 3 && parts[2] === "default") {
