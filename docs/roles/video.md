@@ -1,10 +1,11 @@
 # 영상
 
-- 담당: Claude Code(윈도우) `claude-win-video`
+- 담당: Codex(Video) 임시 대행 · 팀 ID `CC-MOVIE-01` · 역할 `video` · 기존 담당 Claude(Video) `claude-win-video`
+- 임시 작업 세션: `codex-win-20261126-video`(GT1_Mega, Edge 실제 창) · Orca `term_b47d9465-18ea-471d-a176-0702745f7bdd` · Master 인수 보고 `msg_85413da28a47`
 - 맡은 폴더: `ai-video-studio/` · 공용 `ai-video-*` 기준 코드 · 영상 합치기 공용화(`video-edit-composer` 예정) · `infinite-loop-video/` · 내 PC 렌더러 영상 쪽(`video-to-gif/local-renderer` 영상 명령) · 실제로 함께 맡아 온 폴더: `shorts-onestop-studio/`(v1.59) · `shots/`(v1.51) · `music-video-studio/`(v1.31, 음악 담당과 겹침) · `video-to-gif/`(v1.33) · `youtube-viral-studio/`(v1.30) — 버전은 2026-11-18 코드 `version.ts`·이 파일 배포 기록 기준
 - 카테고리: 유튜브·멀티미디어(영상)
 - 주력 업무: 영상 연동 레퍼런스·영상 합치기·무료 브라우저/내 PC 렌더
-- 마지막 갱신: 2026-11-25 `claude-win-video` (`CC-MOVIE-01`) — 이미 배포된 「미배포 대기」 표시 정리, AVS v1.38 배포, 이용권 안내(미배포), 영상 자동화 개발 플랜
+- 마지막 갱신: 2026-11-26 Codex(Video) — [임시 인수](../HANDOFF_20261126_VIDEO_TO_CODEX.md), AVS M2-2 중복 클릭 독립 재검수 및 Master 수락 확인
 
 ## 작업지시 요청 지침 (2026-11-20 주인님 지시: 「왜 쉬고 있지 작업이 끝났으면 master에게 다음 작업지시 요청을 해서 작업을 할당 받거나 너가 해야될 다음 작업을 찾아서 master에게 작업지시 해달라고 요청해 작업지시 요청 지침으로 등록하고 앞으로 지키도록 해」)
 - **작업 결과를 Master에게 보고(ready_review)한 같은 턴 안에서 바로 다음 작업지시를 요청한다. 보고만 하고 대기 상태로 멈추지 않는다.**
@@ -17,6 +18,7 @@
 ## 지금 하는 일
 | 프로그램 | 작업 | 시작 | 상태 |
 |---|---|---|---|
+| `ai-video-studio` | MOV-M2-2 트랙별 소리 크기 제안의 중복 클릭 수정 `e93564135` | 2026-11-25 | 맥미니 독립 패널 통과(`msg_bce9a5d06465`)·Master 수락·점유 해제(`4cc977257`). 미배포. 실제 로그인 화면에서 트랙 측정·적용·저장·복구는 검수 배정 대기 |
 | `shorts-onestop-studio`↔`shop-detail-page` | MOV-20261119-01 시험 쇼츠 `UJDJnEsKTdM` 일부 공개 업로드·확인 카드까지 통과. 내 대본 상품 출처 수정 `e11bd8d19` 미배포 | 2026-11-23 | ready_review — 맥미니 첫 붙이기·중복 PASS(`961478fa7`)·DB 대조 통과. 다음 첫 단계: Master 최종 판정, 수정은 다음 배포 묶음 |
 | `video-to-gif` | **v1.35 배포 완료(2026-11-20)** — 크기 변경 녹화 GIF 고정 캔버스 `389a12a07`+`b4ba68bc5`, `dpl_2uuLRMitXmnAG9vNBzjdFjsm5wGy`, 운영 B1~B3 통과 | 2026-11-20 | 완료 — 내 PC 렌더러 같은 방식은 별도 후보 |
 | `video-to-gif` | **v1.34 배포 완료(2026-11-20)** — 화면 녹화본 0바이트 「완료」 버그(`9d26cf18d`·`e5c092a3f`), `dpl_8V2R6kb81x29Qhn5YcGZ4qvLNZoE`, 운영 합성 2종 통과(Master 수락) | 2026-11-20 | 완료 — 실제 녹화·상세페이지 전송·내 PC 렌더러는 미실행 보존 |
@@ -128,6 +130,7 @@
 - **2026-10-27 Program_dev 묶음**: 영상 관련 새 개발 없음(Movavi 데스크톱 편집기는 제외). 유튜브 A4 「협업 크리에이터 찾기」만 `youtube-viral-studio` 병합 후보(연락처는 채널에 공개 등록된 비즈니스 이메일만, 마케팅 예외 지침 §3 적용).
 
 ## 다음 첫 단계 (2026-11-13 정리)
+0. **2026-11-26 인수 후 첫 단계** — AVS M2-2 실제 로그인 화면 검수의 대상 버전·시험 프로젝트·저장 허용 범위를 Master와 확정한다. 영상·내레이션·자료함 음악의 측정, 선택 적용, 저장 후 재열기를 확인한다. AVS v1.39와 원스톱 v1.62는 각 승인 배포 묶음이다.
 1. ~~shots 백로그 6~~ 구현 완료(11-14, 미배포).
 2. ~~공용 인코더 안정화~~ 구현 완료(11-14, 미배포 — 세 프로그램 다음 배포 때). 목록 `shorts-onestop-studio/docs/IMPROVEMENT_BACKLOG.md`.
 3. ~~메이커 2단계~~ 원스톱 v1.55로 배포(11-14). 메이커 v0.3.3 후속 M3-①·M2·M3-② 모두 배포(11-15). 남은 연계: GIF 변환 「상품 사진 영상」 결과에 「상세페이지로」 WebP 버튼(이커머스 이미지 담당이 `gif-handoff`에 WebP 받기를 넣은 뒤).
