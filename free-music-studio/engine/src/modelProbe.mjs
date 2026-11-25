@@ -19,6 +19,8 @@ export const isJobId = (id) => typeof id === "string" && JOB_ID.test(id);
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
 const isMissing = (e) => e && (e.code === "ENOENT" || e.code === "ENOTDIR");
+/** 확정 정체성 — dev·ino 모두 bigint, dev ≥ 0, ino > 0 */
+const knownId = (s) => !!s && typeof s.dev === "bigint" && typeof s.ino === "bigint" && s.dev >= 0n && s.ino > 0n;
 
 /**
  * @param {{ allowed: string[], fs?: { lstat, realpath, open }, p?: typeof nodePath }} opts
@@ -63,17 +65,29 @@ export function createModelProbe({ allowed, fs = { lstat: fsLstat, realpath: fsR
       throw e;
     }
     if (st.isSymbolicLink() || !st.isFile()) throw fail("PROBE_MARK_BAD", "표시 파일 모양이 올바르지 않습니다.");
-    if (st.size === 0n || st.size > BigInt(MARKER_MAX_BYTES)) throw fail("PROBE_MARK_BAD", "표시 파일 크기가 올바르지 않습니다.");
-    // 확인과 읽기 사이 바뀜·커짐 대비: 연 핸들이 확인한 같은 일반 파일인지(dev·ino) 보고, 한도+1바이트까지만 읽는다
+    if (!knownId(st)) throw fail("PROBE_MARK_BAD", "표시 파일 정체성을 알 수 없습니다.");
+    if (typeof st.size !== "bigint" || st.size <= 0n || st.size > BigInt(MARKER_MAX_BYTES)) throw fail("PROBE_MARK_BAD", "표시 파일 크기가 올바르지 않습니다.");
+    // 확인과 읽기 사이 바뀜·커짐·부분 읽기 대비(Master msg_e2496c1d8051): 연 핸들이 확인한 같은 일반 파일(확정 정체성·같은 크기)인지 보고,
+    // 그 크기만큼 끝까지 읽은 뒤 파일 끝(추가 1바이트 읽기 = 0)과 읽은 뒤 크기·정체성 그대로인지 확인 — 하나라도 어긋나면 보류
+    const size = Number(st.size);
     const h = await fs.open(file, "r");
     let text;
     try {
-      const hs = await h.stat({ bigint: true });
-      if (!hs.isFile() || hs.dev !== st.dev || hs.ino !== st.ino) throw fail("PROBE_MARK_BAD", "표시 파일이 확인 뒤 바뀌었습니다.");
+      const same = (hs) => hs && hs.isFile() && knownId(hs) && hs.dev === st.dev && hs.ino === st.ino && hs.size === st.size;
+      if (!same(await h.stat({ bigint: true }))) throw fail("PROBE_MARK_BAD", "표시 파일이 확인 뒤 바뀌었습니다.");
       const buf = Buffer.alloc(MARKER_MAX_BYTES + 1);
-      const { bytesRead } = await h.read(buf, 0, buf.length, 0);
-      if (!Number.isSafeInteger(bytesRead) || bytesRead <= 0 || bytesRead > MARKER_MAX_BYTES) throw fail("PROBE_MARK_BAD", "표시 파일 크기가 올바르지 않습니다.");
-      text = buf.subarray(0, bytesRead).toString("utf8");
+      let total = 0;
+      for (let i = 0; i <= size && total < size; i++) {
+        const { bytesRead } = await h.read(buf, total, size - total, total);
+        if (!Number.isSafeInteger(bytesRead) || bytesRead < 0 || bytesRead > size - total) throw fail("PROBE_MARK_BAD", "표시 파일을 읽지 못했습니다.");
+        if (bytesRead === 0) break; // 크기보다 먼저 끝남
+        total += bytesRead;
+      }
+      if (total !== size) throw fail("PROBE_MARK_BAD", "표시 파일을 끝까지 읽지 못했습니다.");
+      const tail = await h.read(buf, size, 1, size); // 파일 끝 확인
+      if (tail?.bytesRead !== 0) throw fail("PROBE_MARK_BAD", "표시 파일이 확인한 크기보다 깁니다.");
+      if (!same(await h.stat({ bigint: true }))) throw fail("PROBE_MARK_BAD", "표시 파일이 읽는 동안 바뀌었습니다.");
+      text = buf.subarray(0, size).toString("utf8");
     } finally {
       await h.close().catch(() => {});
     }

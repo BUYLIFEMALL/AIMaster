@@ -272,3 +272,47 @@ test("확인 뒤 바뀜·커짐 — 연 핸들이 다른 파일이거나 일반 
   // 정상 핸들은 그대로 true
   assert.equal(await createModelProbe({ allowed, fs: withHandle({}) }).marker(P.newMus, "job1"), true);
 });
+
+// ── Master msg_e2496c1d8051 — 확정 정체성 + 확인된 전체 내용일 때만 true ──
+test("완전 읽기 — 크기보다 짧게 끝나는 읽기(유효 접두만)·정체성 0/불명·크기 변화·확인 크기보다 긴 파일은 보류, 나눠 읽혀도 전체면 true", async () => {
+  const { P, allowed } = await rig();
+  await mkdir(P.newMus);
+  // 12바이트 파일: "job1" + 줄바꿈 + 공백 7 → 앞 4바이트만 보면 유효해 보임(Master 재현)
+  await writeFile(path.join(P.newMus, `${MARKER_PREFIX}job1`), "job1\n       ");
+  const realOpen = open;
+  /** 핸들 대역 — stat·read를 바꿔 끼움 */
+  const fsWith = ({ lst, hstat, read } = {}) => ({
+    lstat: lst ?? lstat,
+    realpath,
+    open: async (f, m) => {
+      const h = await realOpen(f, m);
+      return { stat: (o) => (hstat ? hstat(h, o) : h.stat(o)), read: (...a) => (read ? read(h, ...a) : h.read(...a)), close: () => h.close() };
+    },
+  });
+  const probeWith = (o) => createModelProbe({ allowed, fs: fsWith(o) });
+  const bad = (o, why) => assert.rejects(probeWith(o).marker(P.newMus, "job1"), code("PROBE_MARK_BAD"), why);
+  // 실제 12바이트 내용은 공백이 붙어 손상 → 보류(정상 파일 판정 그대로)
+  await bad({}, "실제 12바이트 손상");
+  // 재현: 앞 4바이트만 읽히고 끝(0) — 이전 판은 true
+  let n = 0;
+  await bad({ read: async (h, buf, off, len, pos) => (n++ === 0 ? (buf.write("job1", off), { bytesRead: 4, buffer: buf }) : { bytesRead: 0, buffer: buf }) }, "부분 읽기 뒤 끝");
+  // 정체성 0 — lstat·핸들 모두 ino 0(이전 판은 true)
+  await writeFile(path.join(P.newMus, `${MARKER_PREFIX}job1`), "job1");
+  await bad({ lst: async (f, o) => Object.assign(await lstat(f, o), { ino: 0n }), hstat: async (h, o) => Object.assign(await h.stat(o), { ino: 0n }) }, "정체성 0");
+  await bad({ hstat: async (h, o) => Object.assign(await h.stat(o), { dev: undefined }) }, "핸들 정체성 불명");
+  await bad({ lst: async (f) => lstat(f) }, "bigint 아닌 정체성");
+  // 크기 변화 — 핸들 크기가 확인 때와 다름 / 읽은 뒤 크기가 바뀜
+  await bad({ hstat: async (h, o) => Object.assign(await h.stat(o), { size: 5n }) }, "핸들 크기 다름");
+  let calls = 0;
+  await bad({ hstat: async (h, o) => (calls++ === 0 ? h.stat(o) : Object.assign(await h.stat(o), { size: 6n })) }, "읽은 뒤 크기 바뀜");
+  // 확인한 크기보다 김 — 파일 끝 확인에서 1바이트가 더 읽힘
+  await bad({ read: async (h, buf, off, len, pos) => (pos >= 4 ? (buf[off] = 0x61, { bytesRead: 1, buffer: buf }) : h.read(buf, off, len, pos)) }, "끝 뒤 추가 바이트");
+  // 요청보다 많이 읽혔다는 응답·음수
+  await bad({ read: async (h, buf) => ({ bytesRead: 9, buffer: buf }) }, "요청 초과");
+  await bad({ read: async (h, buf) => ({ bytesRead: -1, buffer: buf }) }, "음수");
+  // 나눠 읽혀도(1바이트씩) 전체가 맞으면 true
+  const oneByte = { read: async (h, buf, off, len, pos) => h.read(buf, off, Math.min(1, len), pos) };
+  assert.equal(await probeWith(oneByte).marker(P.newMus, "job1"), true);
+  // 끝 줄바꿈 포함 256바이트 한도 안 정상
+  assert.equal(await probeWith({}).marker(P.newMus, "job1"), true);
+});
