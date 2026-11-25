@@ -1304,3 +1304,4 @@ ENGINE-089-N3-CONTRACT / CC-MUSIC-01: Master msg_108dcbd74bc6. free-music-studio
 ENGINE-089-N3-CONTRACT / CC-MUSIC-01 해제: 9a36c919a.
 ENGINE-089-N3-CONTRACT-2 / CC-MUSIC-01: Master msg_3d3283ea074c. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md §13-1 잠금·판단표·합성 확인표 문장만. 코드·실경로·엔진·빌드·배포 0.
 ENGINE-089-N3-CONTRACT-2 / CC-MUSIC-01 해제: d12c3b1ff.
+FIS-FOLDER-PICK-FIX / CC-ECOM-01 등록(주인님 캡처 「왜 모델 변경 폴더가 두군데」「폴더명이 전체 다 나오게」「어느폴더 밑에 있는지 알수가 없는 상태」): free-image-studio/src/components/studio/EngineScreen.tsx, src/lib/studio/folderView.ts, tests/folderView.test.mjs, tests/engineScreen.test.mjs.
