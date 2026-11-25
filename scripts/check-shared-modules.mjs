@@ -498,6 +498,13 @@ const MODULES = [
     ],
   },
   {
+    // 브라우저 소리 크기 측정(BS.1770 통합 LUFS·샘플 피크·배율·버퍼 적용·표시값, 화면 무관 순수 함수) — 2026-11-25 등록(영상 담당 CC-MOVIE-01, 영상 자동화 플랜 M2).
+    // 기준은 첫 사용처 원스톱(d45159d1c), 사본은 AVS 트랙별 볼륨 제안(M2-2). 사본은 글자 그대로.
+    id: "browser-loudness",
+    source: "shorts-onestop-studio/src/lib/audio/loudness.ts",
+    copies: ["ai-video-studio/lib/audio/loudness.ts"],
+  },
+  {
     // 말 사이 긴 쉼 줄이기(무음 찾기·자를 쉼/남길 쉼 옵션 정리·판정, 화면 무관 순수 함수) — 2026-11-25 등록(영상 담당 CC-MOVIE-01, 영상 자동화 플랜 M1).
     // 사본은 원스톱 내레이션 흐름 확인 뒤 추가(docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md §1 M1·§3).
     id: "browser-silence-trim",
