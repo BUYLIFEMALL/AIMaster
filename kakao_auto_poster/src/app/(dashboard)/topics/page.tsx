@@ -1,7 +1,6 @@
 import { requireProgramAccess } from "@/lib/access";
-import { createClient } from "@/lib/supabase/server";
 import { TopicForm } from "@/components/topics/TopicForm";
-import { TopicRow } from "@/components/topics/TopicRow";
+import { TopicsScreen } from "@/components/topics/TopicsScreen";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { memberSchedulerState } from "@/lib/schedulerMember/memberScheduler";
@@ -12,18 +11,6 @@ export const fetchCache = "force-no-store";
 
 export default async function TopicsPage() {
   const user = await requireProgramAccess();
-  const supabase = await createClient();
-
-  const [{ data: topics }, { data: groups }] = await Promise.all([
-    supabase
-      .from("kakao_topics")
-      .select(
-        "id, topic_name, keywords, is_active, lookback_days, schedule_enabled, interval_minutes, active_hour_start, active_hour_end, notify_channels, target_group_id, text_model",
-      )
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false }),
-    supabase.from("kakao_broadcast_groups").select("id, name").eq("user_id", user.id).order("created_at"),
-  ]);
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -110,32 +97,7 @@ export default async function TopicsPage() {
       </div>
 
       <SchedulePublishingControl initial={await memberSchedulerState(createAdminClient() as unknown as SupabaseClient, user.id)} />
-      <div className="space-y-3">
-        {(topics ?? []).length === 0 ? (
-          <p className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500">
-            아직 등록된 주제가 없습니다. 위에서 첫 주제를 등록해보세요.
-          </p>
-        ) : (
-          (topics ?? []).map((t) => (
-            <TopicRow
-              key={t.id}
-              id={t.id}
-              topicName={t.topic_name}
-              keywords={t.keywords}
-              isActive={t.is_active}
-              lookbackDays={t.lookback_days}
-              scheduleEnabled={t.schedule_enabled}
-              intervalMinutes={t.interval_minutes}
-              activeHourStart={t.active_hour_start}
-              activeHourEnd={t.active_hour_end}
-              notifyChannels={t.notify_channels}
-              targetGroupId={t.target_group_id}
-              textModel={t.text_model}
-              groups={groups ?? []}
-            />
-          ))
-        )}
-      </div>
+      <TopicsScreen key={user.id} userId={user.id} revision={crypto.randomUUID()} />
     </div>
   );
 }

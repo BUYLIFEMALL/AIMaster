@@ -1,6 +1,10 @@
 import "server-only";
 import { generateTextJson } from "./textLlm";
 import { currentTextModel, missingTextKeyMessage, textModelProvider } from "@/lib/textModels";
+import { PerplexityRequestError, perplexitySettingError, type PerplexityErrorContext } from "@/lib/perplexityErrors";
+import type { PerplexitySettingCheck } from "@/lib/perplexityModels";
+
+export type ManualPerplexitySetting = Extract<PerplexitySettingCheck, { ok: true }>;
 
 // insta_auto_poster/src/lib/ai/collector.ts의 Perplexity 검색 패턴을 그대로 재사용하되,
 // "SNS 화제 이슈"가 아니라 "뉴스/정보/정책/트렌드 분석"에 맞춘 프롬프트로 바꿨다
@@ -11,8 +15,7 @@ import { currentTextModel, missingTextKeyMessage, textModelProvider } from "@/li
 // 의존해버리는 경우가 있다(2026-09-08 발견 — 실제 오늘 날짜와 무관하게 2025년 정보로
 // 콘텐츠를 생성). 프롬프트에 오늘 날짜를 명시적으로 박아 넣어서 "최근"의 기준점을
 // 고정시킨다 — Perplexity 실시간 검색 단계, OpenAI 구조화 단계 둘 다 동일하게 적용.
-function getTodayKoreanDateLabel(): string {
-  const now = new Date();
+function getTodayKoreanDateLabel(now = new Date()): string {
   return new Intl.DateTimeFormat("ko-KR", {
     year: "numeric",
     month: "long",
@@ -46,6 +49,86 @@ ${lookbackLabel} 이내) 정보만 사용하세요. 이 날짜보다 훨씬 오�
 객관적 사실과 공신력 있는 출처 기반의 정보만 다루세요.`;
 }
 
+const KOREA_CIVIL_DATE = new Intl.DateTimeFormat("en-CA", {
+  year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Seoul",
+});
+const MILLISECONDS_PER_DAY = 86_400_000;
+
+function lookbackWindow(now: Date, days: number) {
+  if (!Number.isSafeInteger(days) || days < 1) throw perplexitySettingError("주제의 데이터 조회 기간을 확인해 주세요.");
+  const parts = KOREA_CIVIL_DATE.formatToParts(now);
+  const value = (name: Intl.DateTimeFormatPartTypes) => Number(parts.find((part) => part.type === name)?.value);
+  const today = Date.UTC(value("year"), value("month") - 1, value("day"));
+  const isoDate = (offset: number) => new Date(today + offset * MILLISECONDS_PER_DAY).toISOString().slice(0, 10);
+  const filterDate = (iso: string) => `${iso.slice(5, 7)}/${iso.slice(8, 10)}/${iso.slice(0, 4)}`;
+  return {
+    from: isoDate(1 - days),
+    through: isoDate(0),
+    // The API accepts publication dates before/after a day. Check returned YYYY-MM-DD dates too.
+    // https://docs.perplexity.ai/api-reference/search-post
+    after: filterDate(isoDate(-days)),
+    before: filterDate(isoDate(1)),
+  };
+}
+
+type Completion = { choices?: { message?: { content?: unknown } }[] };
+type SearchPage = { title?: unknown; url?: unknown; snippet?: unknown; date?: unknown };
+
+async function readManualResponse<T>(request: Promise<Response>, context: PerplexityErrorContext): Promise<T> {
+  try {
+    const response = await request;
+    if (!response.ok) throw new PerplexityRequestError(response.status, await response.text().catch(() => ""), context);
+    return await response.json() as T;
+  } catch (error) {
+    if (error instanceof PerplexityRequestError) throw error;
+    throw new PerplexityRequestError(502, "", context);
+  }
+}
+
+function emptyManualResponse(message: string, context: PerplexityErrorContext) {
+  const error = new PerplexityRequestError(502, "", context);
+  error.message = message;
+  return error;
+}
+
+async function readManualCompletion(request: Promise<Response>, context: PerplexityErrorContext): Promise<string> {
+  const data = await readManualResponse<Completion>(request, context);
+  const content = data?.choices?.[0]?.message?.content;
+  if (typeof content !== "string" || !content.trim()) {
+    throw emptyManualResponse("Perplexity가 빈 응답을 반환했습니다. 조회 범위를 확인해 주세요.", context);
+  }
+  return content.trim();
+}
+
+function manualPost(path: "/search" | "/orchestrator/v1/chat/completions", key: string, body: unknown) {
+  return fetch(`https://api.perplexity.ai${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    body: JSON.stringify(body),
+    cache: "no-store",
+    signal: AbortSignal.timeout(60_000),
+  });
+}
+
+async function searchManualSources(query: string, apiKey: string, now: Date, days: number) {
+  const window = lookbackWindow(now, days);
+  const data = await readManualResponse<{ results?: SearchPage[] }>(manualPost("/search", apiKey, {
+    query, max_results: 10, search_after_date_filter: window.after, search_before_date_filter: window.before,
+  }), "sonar");
+  const results = (Array.isArray(data?.results) ? data.results : []).filter(
+    (result): result is SearchPage & { title: string; url: string; date: string } =>
+      typeof result?.title === "string" && typeof result.url === "string" && /^https?:\/\//i.test(result.url)
+      && typeof result.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(result.date)
+      && result.date >= window.from && result.date <= window.through,
+  ).slice(0, 10);
+  if (!results.length) throw emptyManualResponse("조회 기간 안에 게재일을 확인할 수 있는 검색 결과가 없습니다. 주제나 조회 기간을 확인해 주세요.", "sonar");
+  const sources = results.map((result) => [
+    result.title, `게재일: ${result.date}`, `출처: ${result.url}`,
+    typeof result.snippet === "string" ? result.snippet.slice(0, 600) : "",
+  ].join("\n")).join("\n\n");
+  return `${query}\n\n기간 안의 검색 자료 (한국 날짜 ${window.from} ~ ${window.through}):\n${sources}`;
+}
+
 /**
  * Perplexity 방식: 주어진 주제+키워드로 최신 뉴스/정보/정책/트렌드를 검색한다.
  * lookbackDays: 회원이 주제 등록 시 고르는 "데이터 조회 범위"(예: 3/7/14/30/90일).
@@ -55,16 +138,33 @@ export async function searchPerplexityInfo(
   keywords: string[],
   apiKey: string,
   lookbackDays: number,
+  manualSetting?: ManualPerplexitySetting,
 ): Promise<string> {
   if (!apiKey) {
     throw new Error("Perplexity API 키가 없습니다. 설정 > API 키 설정에서 본인의 Perplexity API 키를 등록해주세요.");
   }
 
-  const todayLabel = getTodayKoreanDateLabel();
+  const now = new Date();
+  const todayLabel = getTodayKoreanDateLabel(now);
   const lookbackLabel = formatLookbackLabel(lookbackDays);
   const query = `오늘은 ${todayLabel}입니다. 조회 범위: 최근 ${lookbackLabel} 이내.\n주제: ${topicName}\n관련 키워드: ${keywords.join(", ")}`;
 
-  const response = await fetch("https://api.perplexity.ai/chat/completions", {
+  if (manualSetting && manualSetting.mode !== "sonar") {
+    const sources = await searchManualSources(query, apiKey, now, lookbackDays);
+    if (manualSetting.mode === "search_model") {
+      return readManualCompletion(manualPost("/orchestrator/v1/chat/completions", apiKey, {
+        model: manualSetting.model,
+        messages: [
+          { role: "system", content: buildPerplexitySystemPrompt(todayLabel, lookbackLabel) },
+          { role: "user", content: `${sources}\n\n위 검색 자료만 근거로 정리하세요.` },
+        ],
+        temperature: 0.2,
+      }), "orchestrator");
+    }
+    return sources;
+  }
+
+  const request = fetch("https://api.perplexity.ai/chat/completions", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -80,6 +180,8 @@ export async function searchPerplexityInfo(
     }),
   });
 
+  if (manualSetting) return readManualCompletion(request, "sonar");
+  const response = await request;
   if (!response.ok) {
     const errorBody = await response.text();
     throw new Error(`Perplexity 검색 요청이 실패했습니다. (${response.status}) ${errorBody}`);

@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { requireProgramAccess } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
-import { generateReportForTopic } from "@/lib/reportEngine";
+import { generateReportForTopic, ReportKeyError } from "@/lib/reportEngine";
+import { EXPECTED_MEMBER_HEADER, MEMBER_MISMATCH_MESSAGE } from "@/lib/expectedMember";
+import { isPerplexityRequestError, type PerplexityErrorCode } from "@/lib/perplexityErrors";
+import { validatePerplexitySetting } from "@/lib/perplexityModels";
 import { topicFormSchema } from "@/lib/validation";
 import { currentTextModel } from "@/lib/textModels";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -208,6 +210,8 @@ export async function updateTopicKeywordsAction(formData: FormData): Promise<Upd
 
 export interface GenerateReportState {
   error?: string;
+  code?: PerplexityErrorCode | "member_mismatch" | "no_key" | "uncertain";
+  reportId?: string;
 }
 
 /**
@@ -220,8 +224,22 @@ export async function generateReportAction(
   formData: FormData,
 ): Promise<GenerateReportState> {
   const user = await requireProgramAccess();
+  const expected = formData.get(EXPECTED_MEMBER_HEADER);
+  if (typeof expected !== "string" || expected.trim() !== user.id) {
+    return { error: MEMBER_MISMATCH_MESSAGE, code: "member_mismatch" };
+  }
   const topicId = String(formData.get("topicId") ?? "");
   if (!topicId) return { error: "주제를 찾을 수 없습니다." };
+
+  let stored: unknown = null;
+  const input = formData.get("perplexitySetting");
+  if (input !== null) {
+    const invalid = { error: "Perplexity 검색 방식 설정을 확인해 주세요.", code: "setting" } as const;
+    if (typeof input !== "string" || input.length > 1000) return invalid;
+    try { stored = JSON.parse(input); } catch { return invalid; }
+  }
+  const setting = validatePerplexitySetting(stored);
+  if (!setting.ok) return { error: setting.error, code: "setting" };
 
   const supabase = await createClient();
   const { data: topic, error: topicError } = await supabase
@@ -235,12 +253,14 @@ export async function generateReportAction(
 
   let reportId: string;
   try {
-    const result = await generateReportForTopic(supabase, user.id, topic, "manual");
+    const result = await generateReportForTopic(supabase, user.id, topic, "manual", setting);
     reportId = result.reportId;
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "알 수 없는 오류가 발생했습니다." };
+    if (isPerplexityRequestError(err)) return { error: err.message, code: err.code };
+    if (err instanceof ReportKeyError) return { error: err.message, code: "no_key" };
+    return { error: "리포트 생성 또는 발송 결과를 확인하지 못했습니다. 다시 실행하기 전에 리포트와 발송 내역을 확인해 주세요.", code: "uncertain" };
   }
 
   revalidatePath("/reports");
-  redirect(`/reports/${reportId}`);
+  return { reportId };
 }

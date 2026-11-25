@@ -4,6 +4,7 @@ import { getKakaoAccount } from "@/lib/kakao/memberAccount";
 import { resolveApiKey as resolveKakaoKey } from "@/lib/apiKeys";
 import { PROVIDER_LABELS, maskApiKey } from "@/lib/apiKeys";
 import { ApiKeyRow } from "@/components/settings/ApiKeyRow";
+import { PerplexityPreference } from "@/components/settings/PerplexityPreference";
 import { KakaoAccountSection } from "@/components/settings/KakaoAccountSection";
 import { SmtpAccountSection } from "@/components/settings/SmtpAccountSection";
 import { SolapiAccountSection } from "@/components/settings/SolapiAccountSection";
@@ -142,7 +143,7 @@ export default async function SettingsPage({
             </div>
             <div className="space-y-3">
               {section.providers.map((provider) => (
-                <div key={provider} className="space-y-1.5">
+                <div key={provider} id={provider === "perplexity" ? "perplexity-settings" : undefined} className="space-y-1.5 scroll-mt-24">
                   <ApiKeyRow
                     provider={provider}
                     label={PROVIDER_LABELS[provider]}
@@ -151,6 +152,7 @@ export default async function SettingsPage({
                   {PROVIDER_GUIDES[provider] && (
                     <GuideLinkButton guideId={PROVIDER_GUIDES[provider]!.guideId} label={PROVIDER_GUIDES[provider]!.label} />
                   )}
+                  {provider === "perplexity" && <PerplexityPreference key={user.id} userId={user.id} />}
                 </div>
               ))}
             </div>

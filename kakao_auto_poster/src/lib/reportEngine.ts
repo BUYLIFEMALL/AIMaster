@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
 import { resolveApiKey } from "@/lib/apiKeys";
-import { searchPerplexityInfo, structureKakaoReport } from "@/lib/ai/collector";
+import { searchPerplexityInfo, structureKakaoReport, type ManualPerplexitySetting } from "@/lib/ai/collector";
 import { requestTelegramReviewForReport } from "@/lib/telegramReview";
 import { notifyReportByEmail } from "@/lib/emailNotify";
 import { sendReportToKakaoCore } from "@/lib/kakaoSend";
@@ -20,6 +20,8 @@ export interface TopicForGeneration {
   text_model?: string | null;
 }
 
+export class ReportKeyError extends Error {}
+
 /**
  * 주제 1건에 대해 리포트를 생성하는 핵심 로직. "지금 생성" 수동 버튼(lib/actions/topics.ts)과
  * Phase 3 예약 자동 생성 크론(app/api/cron/generate-reports/route.ts) 양쪽이 이 함수를
@@ -30,15 +32,21 @@ export async function generateReportForTopic(
   userId: string,
   topic: TopicForGeneration,
   generatedVia: "manual" | "scheduled",
+  manualSetting?: ManualPerplexitySetting,
 ): Promise<{ reportId: string }> {
   const perplexityKey = await resolveApiKey(supabase, userId, "perplexity");
   // 글 정리는 주제에 고른 모델의 플랫폼 키(OpenAI·Claude·Gemini, 2026-11-14). 수집 전에 확인해 Perplexity 비용이 헛되이 나가지 않게 한다.
   const textModel = currentTextModel(topic.text_model);
   const textProvider = textModelProvider(textModel);
   const textKey = await resolveApiKey(supabase, userId, textProvider);
-  if (!textKey) throw new Error(missingTextKeyMessage(textProvider));
+  if (!textKey) throw new ReportKeyError(missingTextKeyMessage(textProvider));
+  if (generatedVia === "manual" && !perplexityKey) {
+    throw new ReportKeyError("설정에서 본인의 Perplexity API 키를 등록해 주세요.");
+  }
 
-  const rawText = await searchPerplexityInfo(topic.topic_name, topic.keywords, perplexityKey ?? "", topic.lookback_days);
+  const rawText = await (generatedVia === "manual"
+    ? searchPerplexityInfo(topic.topic_name, topic.keywords, perplexityKey ?? "", topic.lookback_days, manualSetting ?? { ok: true, mode: "sonar" })
+    : searchPerplexityInfo(topic.topic_name, topic.keywords, perplexityKey ?? "", topic.lookback_days));
   const draft = await structureKakaoReport({ rawText, apiKey: textKey, model: textModel });
 
   // 콘텐츠 생성과 함께 대표 이미지도 자동으로 만들어 본문 맨 위에 넣는다(docs/PLATFORM_PATTERNS.md
@@ -47,7 +55,7 @@ export async function generateReportForTopic(
   // 리포트 생성 자체를 막고 에러를 그대로 보여준다(사용자 명시 지시, 2026-09-08).
   const geminiKey = await resolveApiKey(supabase, userId, "gemini");
   if (!geminiKey) {
-    throw new Error("Gemini API 키가 없습니다. 설정 > API 키 설정에서 본인의 Gemini API 키를 등록해주세요.");
+    throw new ReportKeyError("Gemini API 키가 없습니다. 설정 > API 키 설정에서 본인의 Gemini API 키를 등록해주세요.");
   }
   const imageUrl = await generateAndUploadReportImage(supabase, userId, geminiKey, `${topic.topic_name}: ${draft.title}`);
   if (!imageUrl) throw new Error("리포트 이미지 생성에 실패했습니다. 잠시 후 다시 시도해주세요.");

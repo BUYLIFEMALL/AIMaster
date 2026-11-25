@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { createContext, useContext, useRef, useState, useTransition, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import {
   toggleTopicActiveAction,
@@ -15,6 +17,11 @@ import { LOOKBACK_DAYS_OPTIONS } from "@/lib/validation";
 import { NOTIFY_CHANNEL_OPTIONS, SCHEDULE_INTERVAL_OPTIONS, type NotifyChannel } from "@/lib/schedule";
 import { clsx } from "@/lib/clsx";
 import { currentTextModel, textModelGroups, textModelProvider, TEXT_PROVIDER_LABEL } from "@/lib/textModels";
+import { EXPECTED_MEMBER_HEADER } from "@/lib/expectedMember";
+import type { MemberTicket } from "@/lib/memberScreenGate";
+import { validatePerplexitySetting } from "@/lib/perplexityModels";
+import { KAKAO_PERPLEXITY_MODES, readSavedPerplexitySetting } from "@/lib/perplexitySetting";
+import { reportNeedsReview, saveTopicForSettings, setReportNeedsReview } from "@/lib/perplexityTopicDraft";
 
 const HOUR_OPTIONS = Array.from({ length: 24 }, (_, h) => h);
 
@@ -40,6 +47,104 @@ interface TopicRowProps {
 
 const generateInitialState: GenerateReportState = {};
 const scheduleInitialState: UpdateScheduleState = {};
+const SETTINGS = "/settings#perplexity-settings";
+const SETTING_ERRORS = new Set(["no_key", "auth", "forbidden", "balance", "tier", "tier_or_balance", "model", "setting"]);
+const UNCERTAIN = "리포트 생성 또는 발송 결과를 확인하지 못했습니다. 다시 실행하기 전에 리포트와 발송 내역을 확인해 주세요.";
+
+export const ManualReportMember = createContext<{
+  ticket: MemberTicket;
+  isCurrent: (ticket: MemberTicket) => boolean;
+  reject: (ticket: MemberTicket) => void;
+} | null>(null);
+
+function ManualReportForm({ topicId }: { topicId: string }) {
+  const router = useRouter();
+  const member = useContext(ManualReportMember);
+  const [state, setState] = useState<GenerateReportState>(() =>
+    member && reportNeedsReview(member.ticket.owner, topicId)
+      ? { error: UNCERTAIN, code: "uncertain" }
+      : generateInitialState,
+  );
+  const [selection, setSelection] = useState(() => validatePerplexitySetting(readSavedPerplexitySetting(member?.ticket.owner)));
+  const [pending, startReport] = useTransition();
+  const inFlight = useRef(false);
+
+  function saveForSettings() {
+    if (member && member.isCurrent(member.ticket)) saveTopicForSettings(member.ticket.owner, topicId, Date.now());
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!member || !member.isCurrent(member.ticket) || inFlight.current || state.code === "uncertain") return;
+    const saved = readSavedPerplexitySetting(member.ticket.owner);
+    const setting = validatePerplexitySetting(saved);
+    setSelection(setting);
+    if (!setting.ok) {
+      setState({ error: setting.error, code: "setting" });
+      return;
+    }
+
+    const data = new FormData();
+    data.set("topicId", topicId);
+    data.set(EXPECTED_MEMBER_HEADER, member.ticket.owner);
+    if (saved !== null) data.set("perplexitySetting", JSON.stringify(saved));
+    inFlight.current = true;
+    setReportNeedsReview(member.ticket.owner, topicId, true);
+    setState(generateInitialState);
+    startReport(async () => {
+      try {
+        const result = await generateReportAction(generateInitialState, data);
+        if (!member.isCurrent(member.ticket)) return;
+        if (result.code !== "uncertain") setReportNeedsReview(member.ticket.owner, topicId, false);
+        if (result.code === "member_mismatch") member.reject(member.ticket);
+        else if (result.reportId) router.push(`/reports/${encodeURIComponent(result.reportId)}`);
+        else setState(result);
+      } catch {
+        if (member.isCurrent(member.ticket)) setState({ error: UNCERTAIN, code: "uncertain" });
+      } finally {
+        inFlight.current = false;
+      }
+    });
+  }
+
+  if (!member) return null;
+  return (
+    <div>
+      <form onSubmit={submit}>
+        <button
+          type="submit"
+          disabled={pending || state.code === "uncertain"}
+          className="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-700 transition-colors hover:bg-green-200 disabled:opacity-50"
+        >
+          {pending ? "생성 중..." : "✨ 지금 리포트 생성"}
+        </button>
+      </form>
+      <p className="mt-2 text-xs text-neutral-600">
+        {selection.ok ? KAKAO_PERPLEXITY_MODES[selection.mode].label : "Perplexity 설정 확인 필요"}
+        {selection.ok && selection.mode === "search_model" && ` · ${selection.model}`}
+        {" "}<Link href={SETTINGS} onClick={saveForSettings} className="font-semibold underline">설정에서 변경</Link>
+      </p>
+      {state.error && (
+        <div role="status" className="mt-2 text-xs text-red-700">
+          {state.error}{" "}
+          {SETTING_ERRORS.has(state.code ?? "") && (
+            <Link href={SETTINGS} onClick={saveForSettings} className="font-semibold underline">설정에서 Perplexity 확인하기</Link>
+          )}
+          {state.code === "uncertain" && (
+            <div className="mt-1 flex flex-wrap gap-2">
+              <Link href="/reports" className="underline">리포트 보기</Link>
+              <Link href="/broadcast-log" className="underline">발송 내역 보기</Link>
+              <button type="button" className="font-semibold underline" onClick={() => {
+                setReportNeedsReview(member.ticket.owner, topicId, false);
+                setState(generateInitialState);
+              }}>내역을 확인했습니다</button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 // trending-product-finder의 watchlist(관심 목록) 카드와 동일한 레이아웃 — 예약 패널을
 // 별도 버튼 뒤에 숨기지 않고 카드 안에 항상 펼쳐서 보여준다. 상단은 이름/키워드 +
@@ -60,8 +165,6 @@ export function TopicRow({
   textModel,
   groups,
 }: TopicRowProps) {
-  const [genState, genFormAction, isGenerating] = useActionState(generateReportAction, generateInitialState);
-
   // ── 예약(정기 자동 생성) 설정 — real_estate_sales의 MonitoringSettings.tsx /
   // trending-product-finder의 SourcingAlertControls.tsx와 동일하게, 버튼/셀렉트를 바꾸는
   // 즉시 자동 저장한다(별도 "저장" 버튼 없음).
@@ -190,7 +293,7 @@ export function TopicRow({
   }
 
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white p-4">
+    <div id={`topic-${id}`} tabIndex={-1} className="scroll-mt-24 rounded-lg border border-neutral-200 bg-white p-4">
       <div className="mb-2 flex items-start justify-between gap-3">
         <div className="flex-1">
           <p className="text-sm font-bold text-neutral-900">{topicName}</p>
@@ -285,17 +388,7 @@ export function TopicRow({
         </div>
       </div>
 
-      <form action={genFormAction}>
-        <input type="hidden" name="topicId" value={id} />
-        <button
-          type="submit"
-          disabled={isGenerating}
-          className="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-700 transition-colors hover:bg-green-200 disabled:opacity-50"
-        >
-          {isGenerating ? "생성 중..." : "✨ 지금 리포트 생성"}
-        </button>
-      </form>
-      {genState.error && <p className="mt-2 text-xs text-red-600">{genState.error}</p>}
+      <ManualReportForm topicId={id} />
 
       <div className="mt-3 rounded-xl border-2 border-blue-200 bg-blue-50/50 p-3">
         <div className="flex items-center justify-between">
