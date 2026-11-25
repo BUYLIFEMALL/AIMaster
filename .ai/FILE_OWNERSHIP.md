@@ -1394,3 +1394,4 @@ AIF-D2-APPLY-RECORD / CC-SNS-01: Master msg_316d6c35f4ee D2 적용 기록. ai-in
 AIF-D2-APPLY-RECORD / CC-SNS-01 해제: bd61c43dc.
 AIF-TEXTS-APPLY-RECORD / CC-SNS-01: Master msg_9723c5cf2077 글 저장 표 적용 기록. ai-influencer-studio/docs/APPLY_PREP_20261124_PLATFORM_TEXTS.md 맨 위 한 줄만.
 AIF-TEXTS-APPLY-RECORD / CC-SNS-01 해제: 325b285b3.
+ENGINE-089-OWNER-HELPER-R0-MAC-FIFO / CC-MUSIC-01: Master msg_d338ef5e6846(Mac msg_7e0affb072e3). free-music-studio/engine/owner-helper/volume_darwin.go·volume_darwin_test.go + 계획 16절만. 검수용 교차 빌드 산출물은 저장소 밖 D:\Tools 임시 폴더만. 엔진 연결·실사용 경로·설치·배포 0.
