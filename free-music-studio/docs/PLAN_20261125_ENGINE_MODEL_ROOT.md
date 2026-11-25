@@ -59,3 +59,29 @@
 ## 7. 순서(수락 뒤, 각 단계 별도 승인)
 
 엔진 0.8.9(탭 순서 `71df25040` 포함) → 무료음악 화면 문구 → ECOM 무료 이미지 화면 → Admin 실기기 → 공개(각 빌드 1회).
+
+## 8. 주인님 결정 반영과 단계 1 구현 (ENGINE-MODEL-ROOT-LOCAL, Master msg_0c6737739132·msg_47fab4d9511b)
+
+- 결정(7412d2521·e0a8f232b·1055bec97, free-image-studio 같은 이름 문서 8~9절): 둘 다 받아 둔 회원은 **버튼으로만** 합침 · 새 설치 기본은 루트(…\AIMaster) 아래 **네 폴더 `ImageModels`·`MusicModels`·`그림`·`노래`** · 원하면 네 폴더를 각각 다른 곳으로(지금 음악 프로그램 방식) · **두 사이트 모두 「루트 통째로(그림·음악 모델 함께)」 옮기기**(6절 3번 추천과 다름 — 주인님 선택) + 무료 이미지는 「그림 모델만 다른 폴더로」도 유지 · 결과물(그림·노래)은 루트 옮기기에 따라가지 않음.
+- 단계 1(이번): 계획 헬퍼 `engine/src/modelRoot.mjs`(파일을 읽거나 쓰지 않는 순수 함수, 엔진 어디서도 아직 부르지 않음) + 모의 시험 `engine/tests/modelRoot.test.mjs` 14개. 실제 이동·삭제·쓰기 주소 공개·설치판·버전·빌드·배포 0.
+  - `defaultModelRoot`·`defaultLayout`: 루트 = 그림 폴더 상위, 네 폴더 기본.
+  - `resolveMusicDir`·`resolveOutputDirs`: 고른 폴더·받아 둔 기본 폴더·곡이 있는 예전 노래 폴더는 그대로(save false), 아무것도 없을 때만 루트 아래를 새 기본으로(save true) — 다시 받기·자동 이동 0.
+  - `planRootMove`: 드라이브 맨 위 → `\AIMaster`, 출발·대상 겹침(대소문자·끝 구분자·정션 별칭은 부르는 쪽이 넘긴 `real`로 풂), 노래 저장 폴더·그림 결과 폴더·엔진 데이터 폴더와 겹침 거절, 다른 볼륨은 복사(합계 + 2GB 공간 검사), 같은 볼륨은 이름 바꾸기(공간 0).
+  - `rootMoveOps`: 대상 준비(표시 파일) → 복사 → 이름 바꾸기 → 둘 다 확인 → **설정 저장(commit)** → 원본 정리(복사한 원본만, 맨 끝). 두 쪽이 다 준비되기 전에는 설정 저장·원본 삭제 없음.
+  - `recoveryOps`: 설정 저장 전 중단·실패면 이름 바꾼 것 되돌리기 + 우리가 만든(표시 파일 있는) 대상만 지우기, 원본·설정 그대로 → 같은 요청을 다시 보내면 같은 계획. 저장 뒤 중단이면 원본 정리만 이어서.
+  - `checkOutputTarget`·`uniqueOutputName`·`outputSaveFailure`: 결과 폴더는 모델 폴더와 겹치면 거절, 같은 이름은 「이름 (2).png」(덮어쓰기 0), 저장 실패면 결과는 엔진에 그대로 두고 이유 안내.
+
+## 9. 0.8.9 API 계약(초안 — 단계 2에서 연결, 지금은 공개 안 함)
+
+| 사이트 | 주소·칸 | 내용 |
+|---|---|---|
+| 공통 | 기능 표시 `model-root`, `image-output` | 있을 때만 새 화면. 0.8.8 이하·칸 없음 → 지금 화면 그대로(무료음악 「모델 저장 폴더」, 무료 이미지 「그림 모델 폴더」) |
+| 무료음악(엔진 소유, 전체 경로) | `GET /status` `modelRoot: { root, image, music, imageOut, songs, together, previous? }` | `together` = 네 폴더가 모두 루트 아래 |
+| 무료음악 | `POST /storage/root { path }` → 202 `{ ok, plan: { steps: [{kind, method, bytes}], needBytes } }` | 409 작업·설치·옮기는 중, 400 위 거절 문구 그대로 |
+| 무료음악 | `POST /storage/output { kind: "image", path }` | 노래는 지금 「노래 저장 폴더」 주소 그대로 |
+| 무료 이미지(격리, 전체 경로 미노출) | `GET /image-models` 허용 칸에 `root: { name, drive, together }` | 폴더 이름·드라이브 글자만 |
+| 무료 이미지 | `POST /image-models/pick-root` → `{ pickId, name, drive }` / `POST /image-models/root { pickId }` | PC 폴더 창으로 고른 번호 1회·출처·범위·토큰 묶음(PR-C와 같은 방식), 본문 경로 무시 |
+| 무료 이미지 | `GET /image-output` `{ name, drive, set, underRoot }` / `POST /image-output { pickId }` / `POST /image-output/open` | 그림 결과 폴더만. 노래·노래 저장 폴더·일반 경로·음악 보관함 주소는 열지 않음(`scopedImageAllows`에 이 주소들만 추가) |
+| 그림 작업 결과 | 작업 결과에 `saved: { ok, name }` 또는 `saveError` | 저장 실패해도 결과 파일은 엔진에 남아 지금처럼 받을 수 있음 |
+
+다음 단계(별도 순번·승인): 엔진 연결(설정 칸 `imageOutDir`·`previous*`, 작업 기록 파일로 중단 복구) + gateway 모의 시험 → 0.8.9 후보 빌드(탭 순서 `71df25040` 포함) → Admin 실기기 → 공개.

@@ -1,0 +1,185 @@
+// 엔진 모델 루트 하나로 — 계획만 세우는 순수 함수(ENGINE-MODEL-ROOT-LOCAL 1단계, 2026-11-25).
+// 설계 docs/PLAN_20261125_ENGINE_MODEL_ROOT.md(bc020c02b), 주인님 결정 free-image-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 8절(7412d2521):
+// 둘 다 받아 둔 회원은 버튼으로만 합침(자동 이동·다시 받기 0), 새 설치 기본은 …\AIMaster 아래 ImageModels·MusicModels,
+// 두 사이트 모두 「루트 통째로(그림·음악 함께)」 옮기기. 이 파일은 파일을 읽거나 쓰지 않는다 — 크기·남은 공간·같은 볼륨 여부·
+// 실제 경로(정션·심볼릭 링크 풀기)는 부르는 쪽이 넘긴다. 아직 엔진 어디서도 부르지 않는다(단계 1: 계획·시험·계약만).
+import nodePath from "node:path";
+
+export const MODEL_ROOT_NAME = "AIMaster";
+export const IMAGE_SUB = "ImageModels";
+export const MUSIC_SUB = "MusicModels";
+export const SPACE_MARGIN = 2 * 1024 ** 3;
+
+const isWin = (p) => p.sep === "\\";
+/** 비교용 열쇠 — 실제 경로로 풀고, 끝 구분자 없애고, 윈도우는 대소문자 무시 */
+function keyOf(x, p, real) {
+  let k = p.resolve(real(p.resolve(x)));
+  if (k.length > p.parse(k).root.length) k = k.replace(/[\\/]+$/, "");
+  return isWin(p) ? k.toLowerCase() : k;
+}
+/** a가 b와 같거나 b 안쪽인가 */
+function within(a, b, p, real) {
+  const ka = keyOf(a, p, real);
+  const kb = keyOf(b, p, real);
+  if (ka === kb) return true;
+  const rel = p.relative(kb, ka);
+  return !!rel && !rel.startsWith("..") && !p.isAbsolute(rel);
+}
+const overlaps = (a, b, p, real) => within(a, b, p, real) || within(b, a, p, real);
+
+/**
+ * 모델 루트 — 그림 모델 폴더가 정해져 있으면 그 상위, 아니면 지금 그림 기본 규칙(defaultImageDir)과 같은 자리의 …\AIMaster.
+ */
+export function defaultModelRoot({ imageDir = "", modelsDir = "", localAppData = "", fallback = "", p = nodePath } = {}) {
+  if (imageDir) return p.dirname(p.resolve(imageDir));
+  if (modelsDir) return p.join(p.parse(p.resolve(modelsDir)).root, MODEL_ROOT_NAME);
+  return p.join(localAppData || fallback, MODEL_ROOT_NAME);
+}
+
+/**
+ * 음악 모델 자리 — 옮기지 않는다. 사용자가 고른 폴더는 그대로, 이미 받아 둔 음악 모델이 기본 폴더에 있으면 그대로(다시 받기·자동 이동 0),
+ * 아직 받은 것이 없을 때만 루트\MusicModels를 새 기본으로 저장하라고 알린다(save: true).
+ */
+export function resolveMusicDir({ modelsDir = "", hasMusicModels = false, dataDir, root, p = nodePath }) {
+  if (modelsDir) return { dir: modelsDir, save: false, reason: "custom" };
+  if (hasMusicModels) return { dir: dataDir, save: false, reason: "existing" };
+  return { dir: p.join(root, MUSIC_SUB), save: true, reason: "fresh-root" };
+}
+
+/**
+ * 루트 통째로 옮기기 계획. 실패면 { ok:false, status, error }.
+ * @param {object} a
+ * @param {string} a.target 회원이 고른 루트(드라이브 맨 위면 그 아래 AIMaster)
+ * @param {{ image: string, music: string }} a.current 지금 그림·음악 모델 폴더
+ * @param {{ image?: number, music?: number }} [a.sizes] 옮길 크기(바이트)
+ * @param {string[]} [a.libraryDirs] 노래 저장 폴더(지금·예전) — 겹치면 거절
+ * @param {string[]} [a.outputDirs] 그림 결과 폴더 등 — 대상 모델 폴더와 겹치면 거절(결과물은 옮기지 않음)
+ * @param {string[]} [a.protectedDirs] 엔진 데이터 폴더 등 — 대상이 그 안쪽이면 거절
+ * @param {(dir: string) => number | null} [a.free] 그 볼륨 남은 바이트(모르면 null)
+ * @param {(a: string, b: string) => boolean} [a.sameVolume] 이름 바꾸기로 옮길 수 있는가
+ * @param {(x: string) => string} [a.real] 실제 경로(정션·링크 풀기)
+ */
+export function planRootMove({ target, current, sizes = {}, libraryDirs = [], outputDirs = [], protectedDirs = [], free = () => null, sameVolume = () => false, real = (x) => x, p = nodePath }) {
+  if (typeof target !== "string" || !target.trim() || !p.isAbsolute(target.trim())) return { ok: false, status: 400, error: "폴더 경로가 올바르지 않습니다." };
+  let root = p.resolve(target.trim());
+  if (p.parse(root).root === root) root = p.join(root, MODEL_ROOT_NAME);
+  const to = { image: p.join(root, IMAGE_SUB), music: p.join(root, MUSIC_SUB) };
+  const kinds = ["image", "music"]; // 그림 먼저(작고 이름 바꾸기가 쉬움)
+  const moving = kinds.filter((k) => current[k] && keyOf(current[k], p, real) !== keyOf(to[k], p, real));
+  if (!moving.length) return { ok: true, root, to, steps: [], needBytes: 0, noop: true };
+  // 출발·대상 겹침(별칭 포함): 대상이 어느 출발 폴더 안쪽이거나, 출발 폴더가 어느 대상 안쪽이면 거절
+  for (const k of kinds) {
+    if (!current[k]) continue;
+    for (const d of kinds) {
+      if (keyOf(current[k], p, real) === keyOf(to[d], p, real) && k === d) continue;
+      if (overlaps(current[k], to[d], p, real)) return { ok: false, status: 400, error: "지금 모델 폴더와 겹치는 곳은 고를 수 없습니다. 다른 폴더를 골라 주세요." };
+    }
+    if (within(root, current[k], p, real)) return { ok: false, status: 400, error: "지금 모델 폴더 안쪽은 고를 수 없습니다. 다른 폴더를 골라 주세요." };
+  }
+  for (const lib of [...libraryDirs, ...outputDirs].filter(Boolean)) {
+    if (within(root, lib, p, real) || kinds.some((d) => overlaps(to[d], lib, p, real))) return { ok: false, status: 400, error: "노래 저장 폴더와 겹치는 곳은 고를 수 없습니다." };
+  }
+  for (const dir of protectedDirs.filter(Boolean)) {
+    if (within(root, dir, p, real)) return { ok: false, status: 400, error: "엔진 데이터 폴더 안쪽은 고를 수 없습니다." };
+  }
+  const steps = moving.map((k) => ({ kind: k, from: current[k], to: to[k], method: sameVolume(current[k], to[k]) ? "rename" : "copy", bytes: sizes[k] ?? 0 }));
+  const needBytes = steps.filter((s) => s.method === "copy").reduce((n, s) => n + s.bytes, 0);
+  const left = needBytes ? free(root) : null;
+  if (left != null && left < needBytes + SPACE_MARGIN) {
+    const gb = (b) => Math.ceil(b / 1024 ** 3);
+    return { ok: false, status: 400, error: `그 드라이브 남은 공간이 모자랍니다(필요 약 ${gb(needBytes) + 2}GB, 남은 ${Math.floor(left / 1024 ** 3)}GB).` };
+  }
+  return { ok: true, root, to, steps, needBytes, noop: false };
+}
+
+/**
+ * 실행 순서 — 복사 먼저(실패해도 원본·설정 그대로), 이름 바꾸기는 그 뒤, 둘 다 확인한 뒤에만 설정 저장, 원본 정리는 맨 끝.
+ */
+export function rootMoveOps(plan) {
+  if (!plan?.ok || plan.noop) return [];
+  const copies = plan.steps.filter((s) => s.method === "copy");
+  const renames = plan.steps.filter((s) => s.method === "rename");
+  const from = Object.fromEntries(plan.steps.map((s) => [s.kind, s.from]));
+  return [
+    { op: "prepare", dirs: copies.map((s) => s.to), marker: true },
+    ...copies.map((s) => ({ op: "copy", kind: s.kind, from: s.from, to: s.to })),
+    ...renames.map((s) => ({ op: "rename", kind: s.kind, from: s.from, to: s.to })),
+    { op: "verify", kinds: plan.steps.map((s) => s.kind) },
+    { op: "commit", set: { ...(plan.to.image && from.image ? { imageDir: plan.to.image } : {}), ...(from.music ? { modelsDir: plan.to.music } : {}) }, previous: { ...(from.image ? { imageDir: from.image } : {}), ...(from.music ? { modelsDir: from.music } : {}) } },
+    { op: "cleanup-originals", paths: copies.map((s) => s.from) },
+  ];
+}
+
+/**
+ * 중단·실패 뒤 되돌릴 일. done = 끝난 단계 목록(작업 기록). 설정 저장 전이면 이름 바꾼 것을 되돌리고
+ * 우리가 만든(표시 파일 있는) 대상만 지운다 — 원본·설정은 그대로. 설정 저장 뒤면 원본 정리만 이어서 한다.
+ */
+export function recoveryOps(done) {
+  const ops = Array.isArray(done) ? done : [];
+  if (ops.some((o) => o.op === "commit")) {
+    const cleaned = ops.some((o) => o.op === "cleanup-originals");
+    const copied = ops.filter((o) => o.op === "copy").map((o) => o.from);
+    return cleaned || !copied.length ? [] : [{ op: "cleanup-originals", paths: copied }];
+  }
+  const undo = ops.filter((o) => o.op === "rename").reverse().map((o) => ({ op: "rename", kind: o.kind, from: o.to, to: o.from }));
+  const made = ops.find((o) => o.op === "prepare");
+  return [...undo, ...(made?.dirs?.length ? [{ op: "remove-marked", dirs: made.dirs }] : [])];
+}
+
+// ── 결과물 폴더(주인님 2026-11-25 「생성되는 이미지와 음악 파일도 각각 저장하는 폴더를 사용자가 설정」「기본설정은 루트폴더 밑에 다 모아놓어야지」, 1055bec97) ──
+export const IMAGE_OUT_SUB = "그림";
+export const SONG_OUT_SUB = "노래";
+
+/** 새 설치 기본 네 폴더 */
+export function defaultLayout(root, p = nodePath) {
+  return { root, image: p.join(root, IMAGE_SUB), music: p.join(root, MUSIC_SUB), imageOut: p.join(root, IMAGE_OUT_SUB), songs: p.join(root, SONG_OUT_SUB) };
+}
+
+/**
+ * 결과 폴더 자리 — 옮기지 않는다. 그림: 설정(imageOutDir)이 있으면 그대로, 없으면 루트\그림(save).
+ * 노래: 회원이 고른 노래 저장 폴더(libraryDir)나 이미 곡이 있는 예전 기본 폴더는 그대로, 아무것도 없을 때만 루트\노래(save).
+ */
+export function resolveOutputDirs({ imageOutDir = "", libraryDir = "", legacyLibraryDir = "", hasLegacySongs = false, root, p = nodePath }) {
+  const imageOut = imageOutDir ? { dir: imageOutDir, save: false, reason: "custom" } : { dir: p.join(root, IMAGE_OUT_SUB), save: true, reason: "fresh-root" };
+  const songs = libraryDir
+    ? { dir: libraryDir, save: false, reason: "custom" }
+    : hasLegacySongs && legacyLibraryDir
+      ? { dir: legacyLibraryDir, save: false, reason: "existing" }
+      : { dir: p.join(root, SONG_OUT_SUB), save: true, reason: "fresh-root" };
+  return { imageOut, songs };
+}
+
+/**
+ * 결과 폴더 고르기 검사(그림·노래 따로). 드라이브 맨 위를 고르면 그 아래 AIMaster\그림(노래).
+ * 모델 폴더와 겹치거나 엔진 데이터 폴더 안쪽이면 거절. 다른 결과 폴더와 같아도 된다(회원 선택).
+ */
+export function checkOutputTarget({ target, kind, models = {}, protectedDirs = [], real = (x) => x, p = nodePath }) {
+  if (typeof target !== "string" || !target.trim() || !p.isAbsolute(target.trim())) return { ok: false, status: 400, error: "폴더 경로가 올바르지 않습니다." };
+  let dir = p.resolve(target.trim());
+  if (p.parse(dir).root === dir) dir = p.join(dir, MODEL_ROOT_NAME, kind === "image" ? IMAGE_OUT_SUB : SONG_OUT_SUB);
+  for (const m of [models.image, models.music].filter(Boolean)) {
+    if (overlaps(dir, m, p, real)) return { ok: false, status: 400, error: "모델 폴더와 겹치는 곳은 결과 저장 폴더로 쓸 수 없습니다." };
+  }
+  for (const d of protectedDirs.filter(Boolean)) {
+    if (within(dir, d, p, real)) return { ok: false, status: 400, error: "엔진 데이터 폴더 안쪽은 고를 수 없습니다." };
+  }
+  return { ok: true, dir };
+}
+
+/** 같은 이름이 있으면 「이름 (2).png」… 기존 파일은 덮어쓰지 않는다. 다 차면 null */
+export function uniqueOutputName({ dir, base, ext, exists, p = nodePath, max = 999 }) {
+  const safe = String(base || "그림").replace(/[\/:*?"<>|\x00-\x1f]/g, "_").trim().slice(0, 120) || "그림";
+  const e = ext.startsWith(".") ? ext : `.${ext}`;
+  for (let i = 1; i <= max; i++) {
+    const name = i === 1 ? `${safe}${e}` : `${safe} (${i})${e}`;
+    if (!exists(p.join(dir, name))) return p.join(dir, name);
+  }
+  return null;
+}
+
+/** 결과 폴더 저장 실패 — 엔진이 가진 결과(작업 결과 파일)는 그대로 두고 안내만 */
+export function outputSaveFailure(err, dir) {
+  const code = err && typeof err === "object" ? err.code : "";
+  const why = code === "ENOSPC" ? "남은 공간이 없습니다" : code === "EACCES" || code === "EPERM" ? "그 폴더에 쓸 권한이 없습니다" : code === "ENOENT" ? "폴더를 찾을 수 없습니다(분리된 드라이브일 수 있음)" : "저장하지 못했습니다";
+  return { kept: true, saved: false, message: `결과 저장 폴더(${dir})에 ${why}. 결과는 엔진에 그대로 있어 사이트에서 받을 수 있습니다.` };
+}
