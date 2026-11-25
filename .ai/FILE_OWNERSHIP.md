@@ -1067,3 +1067,4 @@ MOV-M1-BOUNDARY 해제 / CC-MOVIE-01: d140dcceb.
 MOV-M2-1-READ / CC-MOVIE-01: Master msg_1d42695b9324. ai-video-studio/docs/IMPROVEMENTS.md M1 대기 줄 수락 기록 + 결과 .ai/results/MOV-M2-ONESTOP-LOUDNESS-READ-CC-MOVIE-01.md(새). 제품 코드·사본·렌더·빌드·배포 0.
 MOV-M2-1-READ 해제 / CC-MOVIE-01: a64e434ba.
 MOV-M2-1-LOUDNESS-MODULE / CC-MOVIE-01: Master msg_dbb6dea31c9d. shorts-onestop-studio/src/lib/audio/loudness.ts(새)·tests/loudness.test.ts(새)·package.json test 한 줄, docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md M2 정리, 결과 파일. export·화면·사본·등록부·AVS·렌더·빌드·배포 0.
+MOV-M2-1-LOUDNESS-MODULE 해제 / CC-MOVIE-01: 051a381b8(미배포·미연결).
