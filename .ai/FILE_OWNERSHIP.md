@@ -1450,3 +1450,7 @@ MUSIC-W3-HANDOFF-RECORD / Codex(Music) 해제: 718c5e7ff. 내 미커밋 0.
 ENGINE-089-OWNER-HELPER-W4-READ-ADOPT-LOCK / Codex(Music): Master msg_f4a1e7ede2c1, 기준 ad998e8c4·718c5e7ff. free-music-studio/engine/owner-helper/{read_adopt_lock_windows.go,read_adopt_lock_windows_test.go,read_adopt_lock_protocol_test.go,mkdir_windows.go,mkdir_other.go,protocol.go,protocol_test.go}, engine/src/ownerHelper.mjs, engine/tests/ownerHelper.test.mjs, 계획 16절만. D: NTFS 합성 시험, 목록·삭제·연결·설치·배포 0.
 
 MUSIC-W4-HANDOFF-RECORD / Codex(Music): 주인님 지시, Master 사전 안내 msg_aa38c059e397. HANDOFF_20261126_ENGINE089_TO_CODEX_MUSIC.md 진행 기록에 befb320db 결과 한 줄만.
+
+ENGINE-089-OWNER-HELPER-W4-READ-ADOPT-LOCK / Codex(Music) 해제: 코드 befb320db, 기록 96212c586, 고정 Go 31/31·Node 462/462·Electron 1/1, 독립 검수 대기.
+
+MUSIC-W4-HANDOFF-RECORD / Codex(Music) 해제: 96212c586. 내 미커밋 0.
