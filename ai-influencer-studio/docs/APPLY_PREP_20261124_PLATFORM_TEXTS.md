@@ -1,3 +1,5 @@
+> **✅ 운영 적용 완료(2026-11-26 02:58 KST, 마이그레이션 버전 20261125175849 `aif_platform_texts`)** — Master 단독 회차 `msg_9723c5cf2077`, 주인님 확인 창 승인 1회, `supabase/migrations/20261124120000_aif_platform_texts.sql`(4fd11c42d, SHA-256 a30fec24…a61c7b34) 글자 그대로. 직전 17:58:19Z: 다른 실행 0·표/인덱스/제약/정책/이력 충돌 0·FK 대상 존재. 사후 17:59:04Z: 이력 1, RLS 켜짐·정책 1(select_own SELECT authenticated), anon 권한 0, authenticated SELECT만, service_role 쓰기 전부, FK history_id→aif_history·user_id→auth.users 둘 다 cascade, 새 표 0행·aif_history 8행 그대로.
+
 # 적용 준비 — aif_platform_texts (2026-11-24, CC-SNS-01, Master msg_951de1819573 ③)
 
 - 대상: `supabase/migrations/20261124120000_aif_platform_texts.sql` · 커밋 `4fd11c42d` · **SHA-256 `A30FEC24ADD077FED377BC8E8F0544270B6374C73C1A2BCC6962EE88A61C7B34`**(파일·커밋본 모두 일치 확인)
