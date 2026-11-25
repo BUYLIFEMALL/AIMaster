@@ -1358,3 +1358,4 @@ ENGINE-089-N5-NAME / CC-MUSIC-01 해제: d92d6b35d.
 ENGINE-089-N5-SHOWN / CC-MUSIC-01: 주인님 「진행해」, N5 2단계(shown 연결). free-music-studio/engine/src/gateway.mjs·tests/modelRootGateway.test.mjs만(modelRoot.mjs 무변경). main.mjs·실제 쓰기·설정·빌드·배포 0.
 ENGINE-089-N5-SHOWN / CC-MUSIC-01 해제: 650c9978b.
 FIS-FOLDER-NONAME / CC-ECOM-01 등록(음악 담당 msg_5b2cf1e310c9): free-image-studio/src/lib/studio/folderView.ts, tests/folderView.test.mjs.
+FIS-FOLDER-NONAME / CC-ECOM-01 해제.
