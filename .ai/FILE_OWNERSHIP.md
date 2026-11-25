@@ -1306,3 +1306,4 @@ ENGINE-089-N3-CONTRACT-2 / CC-MUSIC-01: Master msg_3d3283ea074c. free-music-stud
 ENGINE-089-N3-CONTRACT-2 / CC-MUSIC-01 해제: d12c3b1ff.
 FIS-FOLDER-PICK-FIX / CC-ECOM-01 등록(주인님 캡처 「왜 모델 변경 폴더가 두군데」「폴더명이 전체 다 나오게」「어느폴더 밑에 있는지 알수가 없는 상태」): free-image-studio/src/components/studio/EngineScreen.tsx, src/lib/studio/folderView.ts, tests/folderView.test.mjs, tests/engineScreen.test.mjs.
 FIS-FOLDER-PICK-FIX / CC-ECOM-01 해제(engineScreen.test.mjs 변경 없음).
+FIS-V110-DEPLOY / CC-ECOM-01 등록(주인님 질문 창 「지금 배포 (빌드 1회)」): free-image-studio/src/lib/version.ts, free-image-studio/docs/IMPROVEMENTS.md, docs/PENDING_DEPLOYS.md·docs/PROGRAM_CAPABILITY_MAP.md(무료 이미지 줄).
