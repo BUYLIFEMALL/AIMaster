@@ -1,0 +1,214 @@
+// ENGINE-SYNTHETIC-DISPATCH — 복구 동작 전달 시험(메모리 세계 하나를 probe·fx가 함께 씀, 실제 OS 0)
+import test from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import { createMoveJournal, createSettingsStore } from "../src/persist.mjs";
+import { rootMoveOps } from "../src/modelRoot.mjs";
+import { planRecovery } from "../src/observe.mjs";
+import { createRecoveryDispatcher } from "../src/dispatch.mjs";
+
+const p = path.win32;
+const DIR = "C:\\Users\\u\\AppData\\Local\\FreeMusicEngine";
+const SETTINGS = `${DIR}\\engine-settings.json`;
+const JOURNAL = `${DIR}\\model-root-move.json`;
+const OLD_IMG = "C:\\Old\\ImageModels";
+const MUS = "D:\\M";
+const NEW_IMG = "E:\\R\\ImageModels";
+const NEW_MUS = "E:\\R\\MusicModels";
+const STEPS = [
+  { kind: "image", method: "rename", from: OLD_IMG, to: NEW_IMG, fromId: "5:11" },
+  { kind: "music", method: "copy", from: MUS, to: NEW_MUS, fromId: "7:22" },
+];
+const OPS = rootMoveOps({ ok: true, noop: false, steps: STEPS });
+const err = (code) => Object.assign(new Error(code), { code });
+
+function memFs(initial = {}) {
+  const files = new Map(Object.entries(initial));
+  return {
+    files,
+    async readFile(f) {
+      if (!files.has(f)) throw err("ENOENT");
+      return files.get(f);
+    },
+    async writeFile(f, t) {
+      files.set(f, String(t));
+    },
+    async rename(a, b) {
+      files.set(b, files.get(a));
+      files.delete(a);
+    },
+    async rm(f) {
+      if (!files.has(f)) throw err("ENOENT");
+      files.delete(f);
+    },
+  };
+}
+
+/** 메모리 세계 — dirs[경로] = { dev, ino, marker?, complete? }. probe는 읽기, fx는 바꾸기(호출 기록·실패 주입) */
+function world(dirs) {
+  const calls = [];
+  const fail = { at: null }; // fx 호출 번호(1부터)가 같으면 실패
+  let n = 0;
+  const step = (name) => {
+    n += 1;
+    calls.push(name);
+    if (fail.at === n) throw err("EIO");
+  };
+  const probe = {
+    async stat(d) {
+      if (!dirs[d]) throw err("ENOENT");
+      return { exists: true, dev: dirs[d].dev, ino: dirs[d].ino };
+    },
+    async realpath(d) {
+      return d;
+    },
+    async marker(d, jobId) {
+      return dirs[d]?.marker === jobId;
+    },
+    async complete(d, jobId) {
+      return dirs[d]?.complete === jobId;
+    },
+  };
+  const fx = {
+    async rename(a, b) {
+      step(`rename ${a} -> ${b}`);
+      if (!dirs[a] || dirs[b]) throw err("EEXIST");
+      dirs[b] = dirs[a];
+      delete dirs[a];
+    },
+    async removeMarked(d, jobId) {
+      step(`remove-marked ${d}`);
+      if (dirs[d]?.marker !== jobId) throw err("EPERM");
+      delete dirs[d];
+    },
+    async removeOriginal(d) {
+      step(`remove-original ${d}`);
+      delete dirs[d];
+    },
+  };
+  return { dirs, calls, fail, probe, fx };
+}
+
+async function env({ upTo, commit = false, dirs }) {
+  const fs = memFs({ [SETTINGS]: JSON.stringify({ gen: 7, lastJob: "old", imageDir: OLD_IMG, modelsDir: MUS, keep: 1 }) });
+  const settings = createSettingsStore({ file: SETTINGS, fs, p });
+  const journal = createMoveJournal({ file: JOURNAL, fs, p });
+  await journal.start({ jobId: "job1", genBefore: 7, steps: STEPS, ops: OPS });
+  for (let i = 0; i <= upTo; i++) {
+    await journal.intent(i, OPS[i].op, OPS[i].kind);
+    if (i < upTo) await journal.done(i);
+  }
+  if (commit) await settings.commit({ jobId: "job1", set: { imageDir: NEW_IMG, modelsDir: NEW_MUS }, genBefore: 7 });
+  const w = world(dirs);
+  const plan = () => planRecovery({ settings, journal, probe: w.probe, p });
+  return { fs, settings, journal, w, plan, d: createRecoveryDispatcher({ plan, fx: w.fx, journal }) };
+}
+const settingsOf = (fs) => JSON.parse(fs.files.get(SETTINGS));
+
+test("저장 전 중단 — 계획 순서대로 전달, 다시 관측해 할 일 0이면 기록 지우고 idle·settled", async () => {
+  const e = await env({ upTo: 2, dirs: { [NEW_IMG]: { dev: 5, ino: 11 }, [MUS]: { dev: 7, ino: 22 }, [NEW_MUS]: { dev: 9, ino: 1, marker: "job1", complete: "job1" } } });
+  const r = await e.d.run();
+  assert.deepEqual(r, { state: "idle", settled: true, done: 2, total: 2 });
+  assert.deepEqual(e.w.calls, [`remove-marked ${NEW_MUS}`, `rename ${NEW_IMG} -> ${OLD_IMG}`]);
+  assert.deepEqual(Object.keys(e.w.dirs).sort(), [OLD_IMG, MUS].sort()); // 원래대로
+  assert.equal(await e.journal.read(), null);
+  assert.equal(settingsOf(e.fs).gen, 7); // 설정 그대로
+  assert.deepEqual(await e.d.run(), { state: "idle", settled: true, done: 0, total: 0 }); // 다시 불러도 동작 0
+  assert.equal(e.w.calls.length, 2);
+});
+
+test("중간 실패 → 즉시 멈추고 failed·기록 보존, 다시 실행하면 남은 일만(중복 실행 0)", async () => {
+  const e = await env({ upTo: 2, dirs: { [NEW_IMG]: { dev: 5, ino: 11 }, [MUS]: { dev: 7, ino: 22 }, [NEW_MUS]: { dev: 9, ino: 1, marker: "job1" } } });
+  e.w.fail.at = 2; // 두 번째 동작(rename) 실패
+  const r1 = await e.d.run();
+  assert.deepEqual([r1.state, r1.reason, r1.detail, r1.done, r1.total], ["failed", "needs-check", "op-failed", 1, 2]);
+  assert.notEqual(await e.journal.read(), null); // 기록 보존
+  e.w.fail.at = null;
+  const r2 = await e.d.run();
+  assert.deepEqual(r2, { state: "idle", settled: true, done: 1, total: 1 });
+  assert.equal(e.w.calls.filter((c) => c.startsWith("remove-marked")).length, 1); // 같은 동작 두 번 0
+  assert.deepEqual(Object.keys(e.w.dirs).sort(), [OLD_IMG, MUS].sort());
+});
+
+test("저장 후 중단 — 원본 정리만 전달, 설정 세대 그대로", async () => {
+  const e = await env({ upTo: 4, commit: true, dirs: { [NEW_IMG]: { dev: 5, ino: 11 }, [MUS]: { dev: 7, ino: 22 }, [NEW_MUS]: { dev: 9, ino: 1, marker: "job1", complete: "job1" } } });
+  const r = await e.d.run();
+  assert.deepEqual(r, { state: "idle", settled: true, done: 1, total: 1 });
+  assert.deepEqual(e.w.calls, [`remove-original ${MUS}`]);
+  assert.equal(settingsOf(e.fs).gen, 8);
+  assert.equal(settingsOf(e.fs).keep, 1);
+  assert.equal(await e.journal.read(), null);
+});
+
+test("재진입 — 실행 중 다시 부르면 busy·동작 0", async () => {
+  const e = await env({ upTo: 2, dirs: { [NEW_IMG]: { dev: 5, ino: 11 }, [MUS]: { dev: 7, ino: 22 } } });
+  let release;
+  const gate = new Promise((r) => (release = r));
+  const orig = e.w.fx.rename;
+  e.w.fx.rename = async (a, b) => {
+    await gate;
+    return orig(a, b);
+  };
+  const first = e.d.run();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(e.d.running, true);
+  assert.deepEqual(await e.d.run(), { state: "busy", done: 0, total: 0 });
+  release();
+  assert.equal((await first).state, "idle");
+  assert.equal(e.w.calls.length, 1);
+});
+
+test("불명·잘못된 계획·기록 없음 → 동작 0(기록 보존)", async () => {
+  // 정체성 별칭 → planRecovery needs-check
+  const e = await env({ upTo: 2, dirs: { [NEW_IMG]: { dev: 7, ino: 22 }, [MUS]: { dev: 7, ino: 22 } } });
+  const r = await e.d.run();
+  assert.deepEqual([r.state, r.reason, r.done], ["failed", "needs-check", 0]);
+  assert.equal(e.w.calls.length, 0);
+  assert.notEqual(await e.journal.read(), null);
+  // 계획 모양이 틀리면 하나도 하지 않음(앞의 정상 동작도)
+  const fakePlans = [
+    { state: "recovering", ops: [{ op: "rename", kind: "image", from: NEW_IMG, to: OLD_IMG }, { op: "delete-everything", path: "C:\\" }] },
+    { state: "recovering", ops: [{ op: "remove-marked", kind: "music" }] },
+    { state: "recovering", ops: "x" },
+    { state: "weird", ops: [] },
+    null,
+  ];
+  for (const fp of fakePlans) {
+    const w = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
+    const fs = memFs();
+    const journal = createMoveJournal({ file: JOURNAL, fs, p });
+    await journal.start({ jobId: "job1", genBefore: 0, steps: STEPS, ops: OPS });
+    const d = createRecoveryDispatcher({ plan: async () => fp, fx: w.fx, journal });
+    const out = await d.run();
+    assert.equal(out.state, "failed", JSON.stringify(fp));
+    assert.equal(w.calls.length, 0, JSON.stringify(fp));
+    assert.notEqual(await journal.read(), null);
+  }
+  // 계획이 예외를 던져도 동작 0
+  const w = world({});
+  const fs = memFs();
+  const journal = createMoveJournal({ file: JOURNAL, fs, p });
+  await journal.start({ jobId: "job1", genBefore: 0, steps: STEPS, ops: OPS });
+  assert.equal((await createRecoveryDispatcher({ plan: async () => Promise.reject(new Error("x")), fx: w.fx, journal }).run()).detail, "plan-error");
+  // 기록이 없으면 계획이 할 일이 있다고 해도 동작 0
+  const w2 = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
+  const none = createRecoveryDispatcher({ plan: async () => ({ state: "recovering", ops: [{ op: "rename", kind: "image", from: NEW_IMG, to: OLD_IMG }] }), fx: w2.fx, journal: createMoveJournal({ file: JOURNAL, fs: memFs(), p }) });
+  assert.deepEqual(await none.run(), { state: "idle", settled: true, done: 0, total: 0 });
+  assert.equal(w2.calls.length, 0);
+});
+
+test("정리 확인 전에는 recovering — 동작 뒤 다시 관측해 할 일이 남거나 기록 지우기 실패면 기록 보존", async () => {
+  // fx가 일을 한 척만 하는 경우(세계 변화 없음) → 재관측에 할 일 남음 → recovering
+  const e = await env({ upTo: 2, dirs: { [NEW_IMG]: { dev: 5, ino: 11 }, [MUS]: { dev: 7, ino: 22 } } });
+  e.w.fx.rename = async () => {
+    e.w.calls.push("noop-rename");
+  };
+  const r = await e.d.run();
+  assert.deepEqual(r, { state: "recovering", done: 1, total: 1 });
+  assert.notEqual(await e.journal.read(), null);
+  // 기록 지우기 실패 → recovering(다음에 다시 확인)
+  const e2 = await env({ upTo: 2, dirs: { [NEW_IMG]: { dev: 5, ino: 11 }, [MUS]: { dev: 7, ino: 22 } } });
+  e2.journal.clear = async () => Promise.reject(err("EBUSY"));
+  const r2 = await e2.d.run();
+  assert.equal(r2.state, "recovering");
+});

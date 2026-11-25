@@ -1,0 +1,81 @@
+// 중단 복구 동작 전달(ENGINE-SYNTHETIC-DISPATCH, 2026-11-25, Master msg_11dc4f653126).
+// planRecovery가 돌려준 계획을 받아, 주입한 파일 어댑터 fx({ rename, removeMarked, removeOriginal })로만 순서대로 전달한다.
+// 이 단계에서는 메모리 어댑터로만 시험하며, 실제 파일 API·경로·라우트·설정·main·gateway에 연결하지 않는다.
+//
+// 지키는 것
+// - 기록 선행: 작업 기록(journal)이 남아 있을 때만 동작한다(기록 없이 계획만 있으면 동작 0). 기록은 정리가 확인된 뒤에만 지운다.
+// - 계획 전체 사전 검사: 허용 동작(rename·remove-marked·cleanup-original)과 칸 모양이 하나라도 틀리면 아무것도 하지 않는다.
+// - 한 번에 하나: 실행 중 다시 부르면 busy, 동작 0.
+// - 순서·실패: 계획 순서대로, 하나라도 실패하면 즉시 멈추고 failed·needs-check(기록 보존) — 다음 실행은 다시 관측해서 남은 일만 계획하므로 중복 실행이 없다.
+// - 확인 전 recovering: 모든 동작 뒤 다시 관측(plan 재호출)해서 할 일 0(idle)일 때만 기록을 지우고 idle·settled. 할 일이 남거나 판단이 바뀌면 recovering/failed 유지.
+// - 불명: 계획이 idle·recovering이 아니면(failed 등) 동작 0, 기록 보존.
+
+const ALLOWED = {
+  rename: (o) => typeof o.from === "string" && !!o.from && typeof o.to === "string" && !!o.to && (o.kind === "image" || o.kind === "music"),
+  "remove-marked": (o) => typeof o.path === "string" && !!o.path && (o.kind === "image" || o.kind === "music"),
+  "cleanup-original": (o) => typeof o.path === "string" && !!o.path && (o.kind === "image" || o.kind === "music"),
+};
+const planOk = (pl) => !!pl && typeof pl === "object" && Array.isArray(pl.ops) && pl.ops.every((o) => o && typeof o === "object" && Object.hasOwn(ALLOWED, o.op) && ALLOWED[o.op](o));
+
+export function createRecoveryDispatcher({ plan, fx, journal }) {
+  let running = false;
+  return {
+    get running() {
+      return running;
+    },
+    /** 한 번 실행 — { state: idle|recovering|failed|busy, reason?, detail?, settled?, done, total } */
+    async run() {
+      if (running) return { state: "busy", done: 0, total: 0 };
+      running = true;
+      try {
+        // 기록 선행 확인 — 기록이 없으면 할 일이 있다는 계획도 믿지 않는다
+        let jr;
+        try {
+          jr = await journal.read();
+        } catch {
+          return { state: "failed", reason: "needs-check", detail: "journal-read", done: 0, total: 0 };
+        }
+        if (jr === null) return { state: "idle", settled: true, done: 0, total: 0 };
+        if (!jr || !jr.journal) return { state: "failed", reason: "needs-check", detail: "journal-unknown", done: 0, total: 0 };
+        let pl;
+        try {
+          pl = await plan();
+        } catch {
+          return { state: "failed", reason: "needs-check", detail: "plan-error", done: 0, total: 0 };
+        }
+        if (!pl || (pl.state !== "idle" && pl.state !== "recovering")) return { state: "failed", reason: "needs-check", detail: pl?.detail ?? "plan-unknown", done: 0, total: 0 };
+        if (!planOk(pl)) return { state: "failed", reason: "needs-check", detail: "plan-shape", done: 0, total: 0 };
+        const total = pl.ops.length;
+        let done = 0;
+        for (const o of pl.ops) {
+          try {
+            if (o.op === "rename") await fx.rename(o.from, o.to);
+            else if (o.op === "remove-marked") await fx.removeMarked(o.path, jr.journal.jobId);
+            else await fx.removeOriginal(o.path, o.kind);
+          } catch {
+            return { state: "failed", reason: "needs-check", detail: "op-failed", done, total };
+          }
+          done += 1;
+        }
+        // 정리 확인 — 다시 관측해서 할 일이 0이어야 기록을 지운다
+        let after;
+        try {
+          after = await plan();
+        } catch {
+          return { state: "recovering", done, total };
+        }
+        if (!after || after.state !== "idle" || !Array.isArray(after.ops) || after.ops.length) {
+          return after?.state === "failed" ? { state: "failed", reason: "needs-check", detail: after.detail ?? "after-check", done, total } : { state: "recovering", done, total };
+        }
+        try {
+          await journal.clear();
+        } catch {
+          return { state: "recovering", done, total };
+        }
+        return { state: "idle", settled: true, done, total };
+      } finally {
+        running = false;
+      }
+    },
+  };
+}
