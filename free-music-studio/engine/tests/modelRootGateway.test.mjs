@@ -522,3 +522,40 @@ test("N5 이름 경계 — 고른 폴더 이름이 사용자 이름을 드러내
     await e2.close();
   }
 });
+
+test("N5 2단계 shown — 다섯 응답에 프로필 한 칸만 가린 전체 경로, 확실하지 않으면 칸 생략", async () => {
+  const B = String.fromCharCode(92);
+  const win = (...s) => s.join(B);
+  const PROF = win("C:", "Users", "홍길동");
+  const same = { realpath: async (x) => x };
+  const run = async (picked, realpathFs, profileDir = PROF) => {
+    const mr = fakeRoot({ pickDir: picked, status: async () => ({ move: { state: "idle", done: 0, total: 0 }, output: { dir: picked, set: true, underRoot: false, exists: true } }) });
+    const e = await engine({ modelRoot: mr, extra: { profileDir, realpathFs, pickFolder: async () => picked } });
+    try {
+      const t = await e.pair(NEW);
+      const root = await e.call("POST", "/image-models/pick-root", { origin: NEW, token: t });
+      const out = await e.call("POST", "/image-output/pick", { origin: NEW, token: t });
+      const folder = await e.call("POST", "/image-models/pick-folder", { origin: NEW, token: t });
+      const got = await e.call("GET", "/image-output", { origin: NEW, token: t });
+      const applied = await e.call("POST", "/image-output", { origin: NEW, token: t, body: { pickId: out.body.pickId } });
+      return [root, out, folder, got, applied];
+    } finally {
+      await e.close();
+    }
+  };
+  // 프로필 안 → 사용자 이름 한 칸만 가림, 다섯 응답 모두
+  for (const r of await run(win("C:", "Users", "홍길동", "Documents", "AI"), same)) {
+    assert.equal(r.body.shown, win("C:", "Users", "…", "Documents", "AI"));
+    assert.equal(r.text.includes("홍길동"), false);
+  }
+  // 프로필 밖 → 전체 경로 그대로
+  for (const r of await run(win("E:", "Free_AI_Model", "Image_Model"), same)) assert.equal(r.body.shown, win("E:", "Free_AI_Model", "Image_Model"));
+  // 실제 경로 확인 실패·UNC·프로필 불명 → shown 칸 없음(이름 칸 규칙은 1단계 그대로)
+  const fail = { realpath: async () => { throw Object.assign(new Error("x"), { code: "ENOENT" }); } };
+  for (const [picked, fs, prof] of [[win("E:", "X"), fail, PROF], [B + B + win("nas", "share", "AI"), same, PROF], [win("E:", "X"), same, ""]]) {
+    for (const r of await run(picked, fs, prof)) assert.equal("shown" in r.body, false, picked);
+  }
+  // 정션으로 풀리면 실제 위치를 가려서
+  const junction = { realpath: async (x) => (x === win("D:", "link") ? win("C:", "Users", "홍길동", "AI") : x) };
+  for (const r of await run(win("D:", "link"), junction)) assert.equal(r.body.shown, win("C:", "Users", "…", "AI"));
+});

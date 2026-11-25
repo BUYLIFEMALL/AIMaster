@@ -2,7 +2,7 @@
 // 짝짓기 토큰을 확인한 뒤 내부 ACE-Step 서버로 그대로 넘긴다(파일 업로드 포함, 본문을 해석하지 않음).
 import http from "node:http";
 import { bearer, corsHeaders, createPickStore, IMAGE_SITE, imageSiteAllows, isAllowedOrigin, MODEL_ROOT_POSTS, newPairCode, newToken, publicImageModels, sameSecret, scopedImageAllows } from "./security.mjs";
-import { normalizeResult, scopedMove } from "./modelRoot.mjs";
+import { normalizeResult, scopedMove, shownPath } from "./modelRoot.mjs";
 import { ART_TYPES, AUDIO_TYPES, extOfAudioRef, isTrackId } from "./library.mjs";
 import { pickFolder, revealFolder } from "./folderDialog.mjs";
 import { browseDir, browseRoots, makeDir } from "./folderBrowse.mjs";
@@ -11,7 +11,7 @@ import { validateMasteringOptions } from "./mastering.mjs";
 import { EXTEND_SECONDS, prepareExtendSource } from "./ending.mjs";
 import { cleanArtPrompt, findImageVariant, isImageSize } from "./imageArt.mjs";
 import { createHash } from "node:crypto";
-import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { createReadStream } from "node:fs";
 import { spawn } from "node:child_process";
 import path from "node:path";
@@ -41,6 +41,19 @@ const profileOf = (ctx) => {
     return "";
   }
 };
+/**
+ * 사이트에 보여 줄 폴더 위치 shown(문서 13-2) — 프로필 한 칸만 「…」로 가린 실제 전체 경로. 확실하지 않으면 undefined(칸 생략).
+ * realpath는 ctx.realpathFs(시험 주입) 또는 node:fs/promises realpath. 판정 실패 이유·원본 경로는 바깥으로 보내지 않는다.
+ */
+async function shownOf(ctx, dir) {
+  try {
+    const fs = ctx.realpathFs && typeof ctx.realpathFs.realpath === "function" ? ctx.realpathFs : { realpath };
+    const s = await shownPath({ path: dir, profileDir: profileOf(ctx), fs });
+    return typeof s === "string" ? s : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** ffmpeg 인자 — FLAC 원음 → MP3 320kbps, 표지가 있으면 ID3 표지로 넣는다(0.6.8). 원음이 이미 MP3면 소리는 그대로 복사. */
 export function mp3Args(src, dest, art = null) {
@@ -746,8 +759,9 @@ async function handleScopedModelRoot(req, res, url, origin, ctx, json, { scope, 
   const mr = ctx.modelRoot;
   const profile = profileOf(ctx);
   const nameOf = (dir) => (folderNameOk(dir, profile) ? dir : undefined); // 사용자 이름이 드러나면 name 칸 생략(normalizeResult가 undefined를 뺌)
-  const send = (r, okData, okStatus = 200) => {
+  const send = (r, okData, okStatus = 200, shown) => {
     const out = normalizeResult(r, okData);
+    if (out.ok && typeof shown === "string") out.shown = shown; // 13-2: normalizeResult 뒤에 붙임(성공 응답만)
     return json(res, out.ok ? okStatus : out.status, out, origin);
   };
   const who = { origin, scope, token };
@@ -773,7 +787,7 @@ async function handleScopedModelRoot(req, res, url, origin, ctx, json, { scope, 
   try {
     if (req.method === "GET") {
       const o = (await observe()).st?.output ?? {};
-      return send({ ok: true }, { name: nameOf(o.dir), drive: driveOf(o.dir), set: o.set, underRoot: o.underRoot, exists: o.exists });
+      return send({ ok: true }, { name: nameOf(o.dir), drive: driveOf(o.dir), set: o.set, underRoot: o.underRoot, exists: o.exists }, 200, await shownOf(ctx, o.dir));
     }
     const purpose = url.pathname.startsWith("/image-output") ? "output" : "root";
     if (url.pathname === "/image-output/open") {
@@ -792,7 +806,7 @@ async function handleScopedModelRoot(req, res, url, origin, ctx, json, { scope, 
         if (await held()) return send(BUSY); // 창이 열린 사이 보류로 바뀌면 늦은 번호 발급 0
         if (pickerLock.holdEpoch !== epoch) return send(BUSY); // 그 사이 어디서든 보류가 관측됐으면 지금 idle이어도 이 선택은 무효
         const pickId = picks.issue({ ...who, dir, purpose });
-        return send({ ok: true }, { pickId, name: nameOf(dir), drive: driveOf(dir) });
+        return send({ ok: true }, { pickId, name: nameOf(dir), drive: driveOf(dir) }, 200, await shownOf(ctx, dir));
       } finally {
         pickerLock.open = false;
       }
@@ -803,7 +817,7 @@ async function handleScopedModelRoot(req, res, url, origin, ctx, json, { scope, 
     if (!t.dir) return send({ ok: false, status: t.reason === "wrong-kind" ? 400 : 409, reason: t.reason });
     if (purpose === "output") {
       const r = await mr.applyOutput(t.dir);
-      return r?.ok === true ? send({ ok: true }, { name: nameOf(t.dir), drive: driveOf(t.dir), set: true, underRoot: r.underRoot === true }) : send(r ?? { ok: false });
+      return r?.ok === true ? send({ ok: true }, { name: nameOf(t.dir), drive: driveOf(t.dir), set: true, underRoot: r.underRoot === true }, 200, await shownOf(ctx, t.dir)) : send(r ?? { ok: false });
     }
     const r = await mr.applyRoot(t.dir);
     return r?.ok === true ? send({ ok: true }, { plan: r.plan }, 202) : send(r ?? { ok: false });
@@ -823,7 +837,8 @@ async function handleScopedFolder(req, res, url, origin, ctx, json, { scope, tok
       if (typeof dir !== "string" || !dir) return json(res, 200, { pickId: null }, origin);
       const pickId = picks.issue({ origin, scope, token, dir });
       // 사용자 이름이 드러나는 이름(프로필 자체·8.3·프로필 불명)이면 name 칸 생략
-      return json(res, 200, { pickId, ...(folderNameOk(dir, profileOf(ctx)) ? { name: path.basename(dir) } : {}), drive: path.parse(dir).root, expiresInSec: 300 }, origin);
+      const shown = await shownOf(ctx, dir);
+      return json(res, 200, { pickId, ...(folderNameOk(dir, profileOf(ctx)) ? { name: path.basename(dir) } : {}), drive: path.parse(dir).root, ...(shown ? { shown } : {}), expiresInSec: 300 }, origin);
     }
     const body = await readSmall(req).catch(() => null);
     const mode = body?.mode;
