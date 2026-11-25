@@ -1209,3 +1209,4 @@ IMG-QUEUE-UI 조회 전 연결 변경 저장 차단 / CC-ECOM-01 등록(Master m
 AIF-PERSONA-CREATE-HANDOFF / CC-SNS-01 해제: 4c4eb58bc.
 IMG-QUEUE-UI 조회 전 연결 변경 저장 차단 / CC-ECOM-01 해제(TextOverlayDialog.tsx 변경 없음).
 ENGINE-MODEL-ROOT-EXEC-OBSERVE 모호 응답 / CC-MUSIC-01: Master msg_bb4121827a2c(Mac msg_1b2c223ac550). free-music-studio/engine/src/observe.mjs·engine/tests/observe.test.mjs만. 다른 저장소 API·실제 OS·실행·설치·배포 0.
+ENGINE-MODEL-ROOT-EXEC-OBSERVE 모호 응답 / CC-MUSIC-01 해제: 3bcc0c687.
