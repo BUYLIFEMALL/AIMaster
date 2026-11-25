@@ -386,8 +386,10 @@ export function recoverFromObservation({ journal, observed }) {
   // P3(Master msg_531e97370ccd, 설계 15절 F8): 확정 전에는 같은 세대여도 설정 경로가 단계마다 출발 경로와 같아야 한다 —
   // 이전 버전(0.8.8)은 세대를 올리지 않고 경로만 바꿀 수 있다. 비교는 문자열 그대로(확정 뒤 판정과 같은 방식).
   // 빈 칸(미기록 = 기본 자리)은 출발 경로도 빈 값(set 단계)일 때만 같다고 본다 — 기본 자리가 어디인지 추정하지 않는다.
+  // 미기록은 관측기가 undefined로 넘긴다 — undefined와 빈 문자열만 「기록 없음」, 명시 null·문자열 아닌 값은 확인 불가(P3-NULL, Master msg_7a2a3c887269)
   for (const st of journal.steps) {
-    const cur = s[KEY[st.kind]] ?? "";
+    const raw = s[KEY[st.kind]];
+    const cur = raw === undefined ? "" : raw;
     if (typeof cur !== "string" || typeof st.from !== "string") return fail("settings-path-unknown");
     if (cur === st.from) continue;
     return fail(cur ? "settings-changed" : "settings-path-unknown");

@@ -414,8 +414,33 @@ test("확정 전 — 설정 칸 미기록·빈 값은 기본 자리를 추정하
   const setOnly = { jobId: "job2", genBefore: 0, steps: [{ kind: "image", method: "set", from: "", to: "C:\\R\\ImageModels" }], intents: [] };
   assert.deepEqual(recoverFromObservation({ journal: setOnly, observed: obs({ gen: 0 }, {}) }), { state: "idle", ops: [], committed: false });
   assert.deepEqual(recoverFromObservation({ journal: setOnly, observed: obs({ gen: 0, imageDir: "" }, {}) }), { state: "idle", ops: [], committed: false });
+  assert.deepEqual(recoverFromObservation({ journal: setOnly, observed: obs({ gen: 0, imageDir: undefined }, {}) }), { state: "idle", ops: [], committed: false }); // 관측기가 미기록 키를 undefined로
   // set 단계인데 설정에는 경로가 생김(이전 버전이 기본 폴더를 정해 저장) → 보류
   held(recoverFromObservation({ journal: setOnly, observed: obs({ gen: 0, imageDir: "D:\\AIMaster\\ImageModels" }, {}) }), "settings-changed");
+  // P3-NULL: 명시 null·문자열 아닌 값은 빈 출발과 같다고 보지 않음
+  for (const v of [null, 0, false, [], {}]) held(recoverFromObservation({ journal: setOnly, observed: obs({ gen: 0, imageDir: v }, {}) }), "settings-path-unknown");
+});
+
+test("재현(P3-NULL) — set 빈 출발 그림 + 명시 null + 음악 copy: 정상 음악 롤백이 있어도 전체 계획 동작 0", () => {
+  const mixed = {
+    jobId: "job3",
+    genBefore: 7,
+    steps: [
+      { kind: "image", method: "set", from: "", to: "C:\\R\\ImageModels" },
+      { kind: "music", method: "copy", from: "D:\\M", to: "C:\\R\\MusicModels", fromId: "id-mus" },
+    ],
+    intents: [
+      { i: 0, op: "prepare", state: "done" },
+      { i: 1, op: "copy", kind: "music", state: "intent" },
+    ],
+  };
+  const dirs = { "D:\\M": MUS, "C:\\R\\MusicModels": OUR };
+  // 명시 null → 할 일 0(음악 대상 지우기도 하지 않음)
+  held(recoverFromObservation({ journal: mixed, observed: obs({ gen: 7, imageDir: null, modelsDir: "D:\\M" }, dirs) }), "settings-path-unknown");
+  // 미기록(undefined)·빈 문자열이면 정상 음악 롤백
+  for (const imageDir of [undefined, ""]) {
+    assert.deepEqual(recoverFromObservation({ journal: mixed, observed: obs({ gen: 7, imageDir, modelsDir: "D:\\M" }, dirs) }).ops, [{ op: "remove-marked", kind: "music", path: "C:\\R\\MusicModels" }], String(imageDir));
+  }
 });
 
 test("확정 전 — 과거 gen 칸 없는 설정(gen 0)·같은 세대 다른 경로", () => {
