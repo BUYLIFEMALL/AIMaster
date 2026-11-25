@@ -146,10 +146,17 @@ function generationIssue(actual, expected) {
   return actual === expected ? null : "generation-mismatch";
 }
 
-// The fixed Go format escapes HTML-sensitive characters and line separators for its envelope.
+// The fixed Go format escapes HTML-sensitive characters and line separators.
 function goJSON(value, indent) {
   return JSON.stringify(value, null, indent).replace(/[<>&\u2028\u2029]/g,
     (character) => "\\u" + character.charCodeAt(0).toString(16).padStart(4, "0"));
+}
+
+function decodeCanonicalNative(bytes, record) {
+  const jsBytes = Buffer.from(JSON.stringify(record, null, 2));
+  if (!bytes.equals(jsBytes) && !bytes.equals(Buffer.from(goJSON(record, 2)))) return null;
+  // The shared decoder validates the schema in JS form. The caller retains the original bytes for the SHA.
+  return decodeNativePrepareRecord(jsBytes, path.win32);
 }
 
 function revisionDetail(bytes, base, baseBytes, baseId) {
@@ -201,7 +208,7 @@ function classify({ entries, contents }, dirId, expectedGeneration) {
   }
   if (record.format !== 2) return hold("journal-format");
 
-  const native = decodeNativePrepareRecord(journal, path.win32);
+  const native = decodeCanonicalNative(journal, record);
   if (!native) return hold("journal-corrupt");
   const generation = generationIssue(native.plan.genBefore, expectedGeneration);
   if (generation) return hold(generation);

@@ -310,6 +310,56 @@ test("fixed Go revision envelope and predecessor fingerprints agree", async () =
     { calls: ["list", JOURNAL, REVISION, "list", JOURNAL, REVISION] });
 });
 
+test("canonical Go paths with an ampersand retain the exact predecessor bytes", async (t) => {
+  const withAmpersand = (record) => JSON.parse(JSON.stringify(record).replaceAll(
+    JSON.stringify(DIR).slice(1, -1), JSON.stringify(DIR.replace("fixture", "music & image")).slice(1, -1),
+  ));
+  const escapeAmpersand = (text) => text.replaceAll("&", "\\u0026");
+  const base = withAmpersand(REV_ZERO);
+  const envelope = withAmpersand(REV_ONE);
+  const jsHead = jsonBytes(base);
+  const goHead = Buffer.from(escapeAmpersand(jsHead.toString("utf8")));
+  const goPair = (predecessorBytes) => Buffer.from(escapeAmpersand(JSON.stringify({
+    ...envelope,
+    previous: {
+      id: JOURNAL_ID,
+      sha256: sha(predecessorBytes),
+      planSha256: sha(escapeAmpersand(JSON.stringify(base.plan))),
+    },
+  }, null, 2)));
+
+  assert.notDeepEqual(goHead, jsHead);
+  await t.test("canonical Go predecessor and envelope", () =>
+    evaluate(twice(frame([head(goHead), next(goPair(goHead))])), "prior-revision"));
+  await t.test("existing canonical JS predecessor", () =>
+    evaluate(twice(frame([head(jsHead), next(goPair(jsHead))])), "prior-revision"));
+  await t.test("standalone canonical Go predecessor", () =>
+    evaluate(twice(frame([head(goHead)])), "prior-v2"));
+  await t.test("normalization must not change the predecessor SHA", () =>
+    evaluate(twice(frame([head(goHead), next(goPair(jsHead))])), "revision-predecessor"));
+  await t.test("mixed escaping is not either canonical representation", () => {
+    const mixed = Buffer.from(goHead.toString("utf8").replace("\\u0026", "&"));
+    return evaluate(twice(frame([head(mixed), next(goPair(mixed))])), "journal-corrupt");
+  });
+  await t.test("trailing newline is not canonical Go output", () => {
+    const padded = Buffer.concat([goHead, Buffer.from("\n")]);
+    return evaluate(twice(frame([head(padded), next(goPair(padded))])), "journal-corrupt");
+  });
+  await t.test("Go rendering cannot bypass phase validation", () => {
+    const wrong = Buffer.from(escapeAmpersand(JSON.stringify({ ...base, rev: 1 }, null, 2)));
+    return evaluate(twice(frame([head(wrong)])), "journal-corrupt");
+  });
+  await t.test("Go rendering cannot bypass path validation", () => {
+    const invalid = withAmpersand(REV_ZERO);
+    invalid.plan.steps[0].to = invalid.plan.steps[0].to.replace("\\models\\", "\\models\\..\\models\\");
+    invalid.plan.ops[0].dirs[0] = invalid.plan.steps[0].to;
+    invalid.plan.ops[1].to = invalid.plan.steps[0].to;
+    invalid.plan.ops[3].set.imageDir = invalid.plan.steps[0].to;
+    const wrong = Buffer.from(escapeAmpersand(JSON.stringify(invalid, null, 2)));
+    return evaluate(twice(frame([head(wrong)])), "journal-corrupt");
+  });
+});
+
 test("mismatched revision pairing is kept for review", async (t) => {
   const cases = [
     ["changed predecessor file ID", head(REV_ZERO_BYTES, "11:140"), REV_ONE, "revision-predecessor"],
