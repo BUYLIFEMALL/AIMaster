@@ -5,7 +5,7 @@
 // 흐름: 준비(prepare) → 경로마다 started 표시가 적용된 것만 업로드(upsert false) → finished|failed 표시 → 커밋. 같은 요청 재문의는 DB 결과를 재사용.
 import { createHash } from "node:crypto";
 import { checkLibraryInput, type LibraryInput } from "./model";
-import { reserveCreate, type CreateGateDeps, type GateResult } from "./createGate";
+import { reserveCreate, createPaths, type CreateGateDeps, type GateResult } from "./createGate";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX_BYTES = 1024 * 1024 + 64 * 1024; // store.ts와 같은 한도
@@ -140,7 +140,8 @@ async function commitOutcome(d: VersionedDeps, requestId: string): Promise<Resul
 /** persona 만들기·수정. persona가 아니면 null(라우트가 기존 store.ts로). body: {kind,name,note,look,image?, itemId, requestId, baseRev?} */
 export async function saveVersioned(d: VersionedDeps, body: unknown): Promise<Result | null> {
   const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
-  if (b.kind !== "persona") return null;
+  // persona는 지금처럼. place·prompt는 주입된 격리 신규(공용 예약)일 때만 — 그 밖(주입 없음·수정)은 null(라우트가 기존 store.ts로)
+  if (b.kind !== "persona" && !(d.getRequestRow && b.baseRev === undefined && (b.kind === "place" || b.kind === "prompt"))) return null;
   const checked = checkLibraryInput(b);
   if (!checked.ok) return fail(400, checked.error);
   const itemId = b.itemId, requestId = b.requestId;
@@ -150,7 +151,10 @@ export async function saveVersioned(d: VersionedDeps, body: unknown): Promise<Re
   if (op === "save" && (typeof baseRev !== "number" || !Number.isInteger(baseRev) || baseRev < 1)) return fail(400, "기준 버전이 올바르지 않습니다.");
   const photo = parsePhoto(b.image, op);
   if (isResult(photo)) return photo;
-  const p = paths(d.userId, itemId, requestId, photo.mode === "new" && photo.mime ? MIME[photo.mime].ext : undefined);
+  const kind = checked.value.kind;
+  const ext = photo.mode === "new" && photo.mime ? MIME[photo.mime].ext : undefined;
+  // 경로 규약: persona는 기존 persona 폴더, place·prompt는 루트 {item}.r-/.p-(createGate와 같은 규약)
+  const p = kind === "persona" ? paths(d.userId, itemId, requestId, ext) : createPaths(d.userId, kind, itemId, requestId, ext ?? null);
   const fingerprint = requestFingerprint({ op, itemId, baseRev: baseRev as number, input: checked.value, photo });
 
   // 같은 (세션 회원, 요청 번호)의 기존 상태·지문을 먼저 확인한다 — 이미 끝난 요청은 용량 검사·업로드 없이 처음 결과(시도 2)
@@ -160,7 +164,7 @@ export async function saveVersioned(d: VersionedDeps, body: unknown): Promise<Re
     let g: GateResult;
     try {
       g = await reserveCreate({ bucket: d.bucket, rpc: d.rpc, userId: d.userId, getRequestRow: d.getRequestRow },
-        { kind: "persona", itemId, requestId, fingerprint, photoExt: photo.mode === "new" && photo.mime ? MIME[photo.mime].ext : null });
+        { kind, itemId, requestId, fingerprint, photoExt: ext ?? null });
     } catch { return unknown(requestId); }
     if (g.status === "legacy_unknown") return fail(503, "예전 보관 항목을 모두 확인하지 못했습니다. 잠시 뒤 같은 요청으로 다시 시도해 주세요.", { status: "legacy_unknown", requestId });
     if (g.status === "unknown" || g.status === "bad_input") return unknown(requestId);

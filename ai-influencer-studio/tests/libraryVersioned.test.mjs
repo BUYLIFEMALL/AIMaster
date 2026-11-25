@@ -119,8 +119,9 @@ test("요청 번호·항목 번호는 소문자 정규 UUID만(대문자·형식
   assert.equal(t.calls.rpc.length, 0);
 });
 
-test("persona만 이 경로(place·prompt는 null을 돌려 기존 저장으로)", async () => {
+test("persona만 이 경로(place·prompt는 null을 돌려 기존 저장으로) — 현재 라우트처럼 주입 없음", async () => {
   const t = fake();
+  delete t.deps.getRequestRow; // 현재 route.ts는 getRequestRow를 주입하지 않음(3KINDS: 주입된 격리 신규만 place·prompt 처리)
   assert.equal(await saveVersioned(t.deps, { kind: "place", name: "카페", note: "", requestId: req(1), itemId: ITEM }), null);
   assert.equal(t.calls.rpc.length, 0);
 });
@@ -603,4 +604,90 @@ test("H-7 일반 수정(baseRev)은 공용 신규 예약을 거치지 않음 —
   const r = await saveVersioned(t.deps, { ...persona({ name: "새 이름" }), itemId: ITEM, requestId: req(3), baseRev: 1 });
   assert.equal(r.status, 200);
   assert.deepEqual([t.calls.getRequest - before.g, t.calls.list - before.l, prepares(t) - before.p], [0, 0, 1]);
+});
+
+// ── 세 종류 신규 저장 격리(Master AIF-LIBRARY-3KINDS-CREATE msg_829ee643b1a1) ──
+const ITEM2 = "aaaaaaaa-0000-4000-8000-000000000002";
+const ITEM3 = "aaaaaaaa-0000-4000-8000-000000000003";
+const place = (over = {}) => ({ kind: "place", name: "한강 공원", note: "노을 지는 강변", ...over });
+const promptItem = (over = {}) => ({ kind: "prompt", name: "아침 루틴", note: "출근 전 10분 루틴을 소개", ...over });
+const rootJ = (item, r) => `${U}/library/${item}.r-${r}.json`;
+const rootP = (item, r, ext = "jpg") => `${U}/library/${item}.p-${r}.${ext}`;
+
+test("K-1 장소 신규(주입): 공용 예약 1회(p_kind place) → 루트 규약 경로 r-/p- → 커밋, JSON의 kind는 place", async () => {
+  const t = fake();
+  const r = await saveVersioned(t.deps, { ...place(), image: JPG, itemId: ITEM, requestId: req(1) });
+  assert.deepEqual([r.status, r.body.status, r.body.rev], [200, "committed", 1]);
+  assert.deepEqual([t.calls.getRequest, t.calls.list, prepares(t)], [1, 1, 1]);
+  assert.equal(t.calls.prepareArgs[0].p_kind, "place");
+  assert.deepEqual([...t.files.keys()].sort(), [rootJ(ITEM, req(1)), rootP(ITEM, req(1))].sort());
+  assert.equal(JSON.parse(t.files.get(rootJ(ITEM, req(1))).toString()).kind, "place");
+});
+
+test("K-2 프롬프트 신규(주입): 사진 없이 JSON만, p_kind prompt — 기존 종류별 검증 유지(내용 없는 프롬프트 400·예약 0)", async () => {
+  const t = fake();
+  const r = await saveVersioned(t.deps, { ...promptItem(), itemId: ITEM, requestId: req(1) });
+  assert.deepEqual([r.status, r.body.status], [200, "committed"]);
+  assert.equal(t.calls.prepareArgs[0].p_kind, "prompt");
+  assert.deepEqual([...t.files.keys()], [rootJ(ITEM, req(1))]);
+  const u = fake();
+  const bad = await saveVersioned(u.deps, { ...promptItem({ note: "" }), itemId: ITEM, requestId: req(1) });
+  assert.deepEqual([bad.status, prepares(u), u.calls.list], [400, 0, 0]);
+});
+
+test("K-3 완료 재문의: 같은 kind·ID·경로·rev, 목록·용량·업로드 추가 0", async () => {
+  const t = fake();
+  await saveVersioned(t.deps, { ...place(), image: JPG, itemId: ITEM, requestId: req(1) });
+  let quota = 0;
+  t.deps.checkQuota = async () => { quota += 1; return { allowed: false, message: "부족" }; };
+  const before = { list: t.calls.list, up: t.calls.upload, files: [...t.files.keys()].sort() };
+  const r = await saveVersioned(t.deps, { ...place(), image: JPG, itemId: ITEM, requestId: req(1) });
+  assert.deepEqual([r.status, r.body.status, r.body.replay, r.body.rev, r.body.requestId], [200, "committed", true, 1, req(1)]);
+  assert.deepEqual([t.calls.list - before.list, t.calls.upload - before.up, quota], [0, 0, 0]);
+  assert.deepEqual([...t.files.keys()].sort(), before.files);
+  assert.equal(t.reqs.get(`${U}|${req(1)}`).p_kind, "place");
+});
+
+test("K-4 기존 경로 보존: 주입 없으면 장소·프롬프트는 null(기존 store), 주입돼도 장소 수정(baseRev)은 null, 페르소나 기존 경로 그대로", async () => {
+  const u = fake();
+  delete u.deps.getRequestRow;
+  assert.equal(await saveVersioned(u.deps, { ...place(), itemId: ITEM, requestId: req(1) }), null);
+  assert.equal(await saveVersioned(u.deps, { ...promptItem(), itemId: ITEM, requestId: req(1) }), null);
+  assert.deepEqual([prepares(u), u.calls.list, u.calls.upload], [0, 0, 0]);
+  const t = fake();
+  assert.equal(await saveVersioned(t.deps, { ...place(), itemId: ITEM, requestId: req(1), baseRev: 1 }), null);
+  assert.equal(prepares(t), 0);
+});
+
+test("K-5 세 종류 합산 50: 구형 49 + 장소 신규가 준비 상태로 남으면 다른 종류(프롬프트·페르소나) 신규는 limit·업로드 0", async () => {
+  const L = Array.from({ length: 49 }, (_, i) => `dddddddd-0000-4000-8000-${String(i).padStart(12, "0")}`);
+  const t = fake({ legacy: L });
+  const realUpload = t.deps.bucket.upload;
+  t.deps.bucket.upload = async (path, bytes, opts) => { if (path.endsWith(".json")) throw new Error("lost"); return realUpload(path, bytes, opts); };
+  assert.equal((await saveVersioned(t.deps, { ...place(), itemId: ITEM, requestId: req(1) })).status, 503);
+  t.deps.bucket.upload = realUpload;
+  const up = t.calls.upload;
+  const p2 = await saveVersioned(t.deps, { ...promptItem(), itemId: ITEM2, requestId: req(2) });
+  const p3 = await saveVersioned(t.deps, { ...persona(), itemId: ITEM3, requestId: req(3) });
+  assert.deepEqual([p2.status, p2.body.status, p3.status, p3.body.status, t.calls.upload - up], [400, "limit", 400, "limit", 0]);
+});
+
+test("K-6 장소 사진 재개·차단: 사진 finished 뒤 JSON 전 중단 → 재문의는 재업로드·용량 0으로 커밋, 새 사진 용량 부족은 403·업로드 0", async () => {
+  const t = fake();
+  let n = 0;
+  const realUpload = t.deps.bucket.upload;
+  t.deps.bucket.upload = async (path, bytes, opts) => { if (path.endsWith(".json") && ++n === 1) throw new Error("lost"); return realUpload(path, bytes, opts); };
+  assert.equal((await saveVersioned(t.deps, { ...place(), image: JPG, itemId: ITEM, requestId: req(1) })).status, 503);
+  t.reqs.get(`${U}|${req(1)}`).json = null;
+  t.deps.bucket.upload = realUpload;
+  let quota = 0;
+  t.deps.checkQuota = async () => { quota += 1; return { allowed: false, message: "부족" }; };
+  const photoUploads = () => [...t.files.keys()].filter((k) => k.includes(".p-")).length;
+  const before = photoUploads();
+  const r = await saveVersioned(t.deps, { ...place(), image: JPG, itemId: ITEM, requestId: req(1) });
+  assert.deepEqual([r.status, r.body.status, quota, photoUploads() - before], [200, "committed", 0, 0]);
+  const u = fake();
+  u.deps.checkQuota = async () => ({ allowed: false, message: "부족" });
+  const b = await saveVersioned(u.deps, { ...place(), image: JPG, itemId: ITEM, requestId: req(1) });
+  assert.deepEqual([b.status, u.calls.upload], [403, 0]);
 });
