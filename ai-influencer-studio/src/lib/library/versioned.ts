@@ -5,6 +5,7 @@
 // 흐름: 준비(prepare) → 경로마다 started 표시가 적용된 것만 업로드(upsert false) → finished|failed 표시 → 커밋. 같은 요청 재문의는 DB 결과를 재사용.
 import { createHash } from "node:crypto";
 import { checkLibraryInput, type LibraryInput } from "./model";
+import { reserveCreate, type CreateGateDeps, type GateResult } from "./createGate";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX_BYTES = 1024 * 1024 + 64 * 1024; // store.ts와 같은 한도
@@ -24,6 +25,8 @@ export type VersionedDeps = {
   userId: string;
   checkQuota: (bytes: number) => Promise<{ allowed: boolean; message: string | null }>;
   now?: () => number;
+  /** (격리 연결, CREATE-HANDOFF) 주입되면 만들기를 createGate 공용 신규 예약 1회로 — 주입되지 않은 기존 호출자는 지금 동작 그대로 */
+  getRequestRow?: CreateGateDeps["getRequestRow"];
 };
 type Result = { status: number; body: Record<string, unknown> };
 type Photo = { mode: "none" | "keep" | "remove" | "new"; bytes?: Buffer; mime?: string };
@@ -58,6 +61,17 @@ const paths = (userId: string, itemId: string, requestId: string, photoExt?: str
 });
 
 /** 결과 불확실 — 자동 재시도 0, 같은 요청 번호로만 다시 묻게 한다(시도 2: prepare·mark·업로드·커밋 응답 유실 공통) */
+/** 공용 신규 예약 결과 → 기존 준비 응답 모양(prepareOutcome·재개 분기가 그대로 쓰도록) */
+function gateToPrepare(g: GateResult): Record<string, unknown> {
+  switch (g.status) {
+    case "reserved": return { status: "prepared", replay: false };
+    case "prepared": return { status: "prepared", replay: true };
+    case "committed": return { status: "committed", replay: true, result_rev: g.rev };
+    case "aborted": return { status: "aborted", replay: true, reason: g.reason };
+    default: return { status: g.status, reason: g.reason };
+  }
+}
+
 const unknown = (requestId: string): Result => fail(503, "저장 결과를 확인하지 못했습니다. 잠시 뒤 같은 요청으로 다시 확인해 주세요.", { status: "unknown", requestId });
 
 /** 준비 응답을 앱 응답으로. prepared면 null(계속 진행). 모든 응답에 같은 requestId. */
@@ -141,7 +155,17 @@ export async function saveVersioned(d: VersionedDeps, body: unknown): Promise<Re
 
   // 같은 (세션 회원, 요청 번호)의 기존 상태·지문을 먼저 확인한다 — 이미 끝난 요청은 용량 검사·업로드 없이 처음 결과(시도 2)
   let prep: Record<string, unknown>;
-  try {
+  if (op === "create" && d.getRequestRow) {
+    // 새 경로(주입된 격리 연결만): 요청 행 → (신규만) 구형 목록 → prepare 1회. 조회 실패는 unknown으로 닫고 기존 경로로 넘어가지 않는다.
+    let g: GateResult;
+    try {
+      g = await reserveCreate({ bucket: d.bucket, rpc: d.rpc, userId: d.userId, getRequestRow: d.getRequestRow },
+        { kind: "persona", itemId, requestId, fingerprint, photoExt: photo.mode === "new" && photo.mime ? MIME[photo.mime].ext : null });
+    } catch { return unknown(requestId); }
+    if (g.status === "legacy_unknown") return fail(503, "예전 보관 항목을 모두 확인하지 못했습니다. 잠시 뒤 같은 요청으로 다시 시도해 주세요.", { status: "legacy_unknown", requestId });
+    if (g.status === "unknown" || g.status === "bad_input") return unknown(requestId);
+    prep = gateToPrepare(g);
+  } else try {
     prep = await d.rpc("aif_library_prepare", {
       p_user: d.userId, p_request: requestId, p_item: itemId, p_op: op, p_kind: "persona", p_base_rev: baseRev, p_fingerprint: fingerprint,
       p_photo_mode: photo.mode, p_staged_json: p.json, p_staged_photo: p.photo, p_legacy_ids: [], p_source: null,

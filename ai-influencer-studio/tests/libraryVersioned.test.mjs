@@ -21,13 +21,15 @@ const persona = (over = {}) => ({ kind: "persona", name: "하린", note: "밝고
 const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
 
 /** SQL 계약을 흉내내는 가짜 DB + 가짜 저장소 */
-function fake({ uploadFail = null, commitThrows = false } = {}) {
+function fake({ uploadFail = null, commitThrows = false, legacy = [] } = {}) {
   const files = new Map();
   const items = new Map();
   const reqs = new Map();
-  const calls = { upload: 0, rpc: [] };
+  const calls = { upload: 0, rpc: [], list: 0, getRequest: 0, prepareArgs: [] };
   const key = (u, r) => `${u}|${r}`;
   const bucket = {
+    // 구형 루트 목록(createGate 후보 열거) — CREATE-HANDOFF
+    list: async (dir, opts) => { calls.list += 1; assert.equal(dir, `${U}/library`); return { data: legacy.map((x) => ({ name: `${x}.json`, metadata: { size: 1 } })).slice(0, opts.limit), error: null }; },
     upload: async (path, bytes, opts) => {
       calls.upload += 1;
       if (uploadFail && path.endsWith(uploadFail)) return { error: { message: "x", statusCode: "400" } };
@@ -40,10 +42,17 @@ function fake({ uploadFail = null, commitThrows = false } = {}) {
   async function rpc(name, a) {
     calls.rpc.push(name);
     if (name === "aif_library_prepare") {
+      calls.prepareArgs.push(a);
       const r = reqs.get(key(a.p_user, a.p_request));
       if (r) return r.p_fingerprint !== a.p_fingerprint ?{ status: "fingerprint_mismatch" } : { status: r.status, replay: true, result_rev: r.result_rev };
       const it = items.get(key(a.p_user, a.p_item));
       if (a.p_op === "create" && it) return { status: "conflict", reason: "exists" };
+      if (a.p_op === "create") {
+        const active = [...items.entries()].filter(([k, v]) => k.startsWith(`${a.p_user}|`) && v.state === "active").length;
+        const prepared = [...reqs.values()].filter((x) => x.p_user === a.p_user && x.status === "prepared" && x.p_op === "create").length;
+        const leg = [...new Set(a.p_legacy_ids ?? [])].filter((x) => !items.has(key(a.p_user, x))).length;
+        if (active + prepared + leg >= 50) return { status: "limit" };
+      }
       if (a.p_op !== "create" && (!it || it.state !== "active")) return { status: "conflict", reason: it ? "deleted" : "missing" };
       if (a.p_op !== "create" && it.rev !== a.p_base_rev) return { status: "conflict", reason: "rev", current_rev: it.rev };
       reqs.set(key(a.p_user, a.p_request), { ...a, status: "prepared", json: null, photo: null });
@@ -73,7 +82,10 @@ function fake({ uploadFail = null, commitThrows = false } = {}) {
     }
     throw new Error(`알 수 없는 rpc ${name}`);
   }
-  const deps = { bucket, rpc, userId: U, checkQuota: async () => ({ allowed: true, message: null }) };
+  const deps = {
+    bucket, rpc, userId: U, checkQuota: async () => ({ allowed: true, message: null }),
+    getRequestRow: async (rid) => { calls.getRequest += 1; const r = reqs.get(key(U, rid)); return r ? { fingerprint: r.p_fingerprint, status: r.status, result_rev: r.result_rev ?? null } : null; },
+  };
   return { deps, files, items, reqs, calls };
 }
 const create = (t, over = {}) => saveVersioned(t.deps, { ...persona(), itemId: ITEM, requestId: req(1), ...over });
@@ -514,4 +526,81 @@ test("D-3 확실한 거절은 정상 정수 또는 정확히 세 자리 숫자 �
     assert.equal(t.reqs.get(`${U}|${req(1)}`).photo, want, JSON.stringify(code));
     if (want === "started") assert.deepEqual([r.status, r.body.status, r.body.requestId], [503, "unknown", req(1)], JSON.stringify(code));
   }
+});
+
+// ── 공용 신규 예약 이어받기(Master AIF-PERSONA-CREATE-HANDOFF msg_11e36903008f) ──
+const prepares = (t) => t.calls.rpc.filter((n) => n === "aif_library_prepare").length;
+
+test("H-1 신규 만들기는 createGate로 한 번만 예약 — 요청 행 조회 → 구형 목록 1회 → prepare 1회(구형 후보 id 전달), 한 저장에 prepare 두 번 0", async () => {
+  const L = ["dddddddd-0000-4000-8000-000000000001", "dddddddd-0000-4000-8000-000000000002"];
+  const t = fake({ legacy: L });
+  const r = await create(t, { image: JPG });
+  assert.deepEqual([r.status, r.body.status], [200, "committed"]);
+  assert.deepEqual([t.calls.getRequest, t.calls.list, prepares(t)], [1, 1, 1]);
+  assert.deepEqual([...t.calls.prepareArgs[0].p_legacy_ids].sort(), L);
+  assert.equal(t.calls.prepareArgs[0].p_user, U);
+});
+
+test("H-2 저장 완료 재문의는 목록·용량 조회 없이 같은 결과(prepare는 replay 1회)", async () => {
+  const t = fake();
+  await create(t, { image: JPG });
+  let quota = 0;
+  t.deps.checkQuota = async () => { quota += 1; return { allowed: false, message: "부족" }; };
+  const before = { list: t.calls.list, prep: prepares(t) };
+  const r = await create(t, { image: JPG });
+  assert.deepEqual([r.status, r.body.status, r.body.replay, r.body.rev], [200, "committed", true, 1]);
+  assert.deepEqual([t.calls.list - before.list, quota, prepares(t) - before.prep], [0, 0, 1]);
+});
+
+test("H-3 한도: 구형 50개(행 없음)면 limit 400 — 업로드 0", async () => {
+  const L = Array.from({ length: 50 }, (_, i) => `dddddddd-0000-4000-8000-${String(i).padStart(12, "0")}`);
+  const t = fake({ legacy: L });
+  const r = await create(t, { image: JPG });
+  assert.deepEqual([r.status, r.body.status, t.calls.upload], [400, "limit", 0]);
+});
+
+test("H-4 신규인데 구형 목록이 불완전·오류면 503 legacy_unknown — prepare·업로드 0", async () => {
+  const t = fake();
+  t.deps.bucket.list = async () => ({ data: null, error: { message: "x" } });
+  const r = await create(t, { image: JPG });
+  assert.deepEqual([r.status, r.body.status, r.body.requestId, prepares(t), t.calls.upload], [503, "legacy_unknown", req(1), 0, 0]);
+});
+
+test("H-5 기존 prepared에서 사진 finished·JSON 전 중단 → 재문의는 prepare replay 1회, 사진 재업로드·용량 재검사 0으로 JSON만 이어 커밋", async () => {
+  const t = fake();
+  let n = 0;
+  const realUpload = t.deps.bucket.upload;
+  t.deps.bucket.upload = async (path, bytes, opts) => { if (path.endsWith(".json") && ++n === 1) throw new Error("lost"); return realUpload(path, bytes, opts); };
+  assert.equal((await create(t, { image: JPG })).status, 503);
+  t.reqs.get(`${U}|${req(1)}`).json = null;
+  t.deps.bucket.upload = realUpload;
+  let quota = 0;
+  t.deps.checkQuota = async () => { quota += 1; return { allowed: false, message: "부족" }; };
+  const before = prepares(t);
+  const r = await create(t, { image: JPG });
+  assert.deepEqual([r.status, r.body.status, quota, prepares(t) - before], [200, "committed", 0, 1]);
+});
+
+test("H-6 미확정·충돌·지문 불일치 이어받기 + 기존 호출자 보존: 요청 행 조회 예외 503 unknown(prepare 0·기존 경로로 넘어가지 않음), 주입 없음은 기존 동작(목록 0·prepare 1·200), 이미 있는 항목 409, 지문 다름 422", async () => {
+  const t = fake();
+  t.deps.getRequestRow = async () => { throw new Error("db"); };
+  const r = await create(t);
+  assert.deepEqual([r.status, r.body.status, prepares(t)], [503, "unknown", 0]);
+  const u = fake();
+  delete u.deps.getRequestRow;
+  const legacyCall = await create(u);
+  assert.deepEqual([legacyCall.status, legacyCall.body.status, u.calls.list, prepares(u)], [200, "committed", 0, 1]);
+  const w = fake();
+  await create(w);
+  assert.equal((await create(w, { requestId: req(2) })).status, 409);
+  assert.equal((await create(w, { name: "다른 이름" })).status, 422);
+});
+
+test("H-7 일반 수정(baseRev)은 공용 신규 예약을 거치지 않음 — 요청 행 조회·구형 목록 0, prepare 1회", async () => {
+  const t = fake();
+  await create(t);
+  const before = { g: t.calls.getRequest, l: t.calls.list, p: prepares(t) };
+  const r = await saveVersioned(t.deps, { ...persona({ name: "새 이름" }), itemId: ITEM, requestId: req(3), baseRev: 1 });
+  assert.equal(r.status, 200);
+  assert.deepEqual([t.calls.getRequest - before.g, t.calls.list - before.l, prepares(t) - before.p], [0, 0, 1]);
 });
