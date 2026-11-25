@@ -1396,3 +1396,4 @@ AIF-TEXTS-APPLY-RECORD / CC-SNS-01: Master msg_9723c5cf2077 글 저장 표 적�
 AIF-TEXTS-APPLY-RECORD / CC-SNS-01 해제: 325b285b3.
 ENGINE-089-OWNER-HELPER-R0-MAC-FIFO / CC-MUSIC-01: Master msg_d338ef5e6846(Mac msg_7e0affb072e3). free-music-studio/engine/owner-helper/volume_darwin.go·volume_darwin_test.go + 계획 16절만. 검수용 교차 빌드 산출물은 저장소 밖 D:\Tools 임시 폴더만. 엔진 연결·실사용 경로·설치·배포 0.
 ENGINE-089-OWNER-HELPER-R0-MAC-FIFO / CC-MUSIC-01 해제: dbf311962.
+ENGINE-089-OWNER-HELPER-R1-READ / CC-MUSIC-01: Master msg_afadafc2557c. free-music-studio/engine/src/ownerHelper.mjs(새)·free-music-studio/engine/tests/ownerHelper.test.mjs(새)·계획 16절만. 실제 짝 검증은 R0 고정 실행 파일(D:\Tools\fms-owner-qa 저장소 밖)과 고유 합성 폴더만. main/gateway·설치판·쓰기 명령·회원 경로·배포 0.
