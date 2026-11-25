@@ -21,7 +21,7 @@
 
 ## 지금 하는 일
 
-- **2026-11-26 임시 인수 — Codex(eCommerce) `codex-win-20261126-ecommerce`가 Claude 복귀까지 `ecommerce-image`(CC-ECOM-01 업무)를 맡습니다.** Master 착수·다음 배정 요청 `msg_ba566b0bd44d`. 무료 이미지 운영 기록 v1.10, 미배포 `83212de64`·`5163f5b66`·`0f2d042ea`·`4d2a63be5`, 마지막 웹 기준 단위 시험 262/262. [임시 인수인계 및 작업 기록](../HANDOFF_20261126_ECOMMERCE_TEMP_CODEX.md).
+- **2026-11-26 임시 인수 — Codex(eCommerce) `codex-win-20261126-ecommerce`가 Claude 복귀까지 `ecommerce-image`(CC-ECOM-01 업무)를 맡습니다.** Master 인수 확인 `msg_6c0d10fe9ae4`. 무료 이미지 운영 기록 v1.10, 미배포 `83212de64`·`5163f5b66`·`0f2d042ea`·`4d2a63be5`, 웹 기준 `4d2a63be5` 단위 시험 262/262. [임시 인수인계 및 작업 기록](../HANDOFF_20261126_ECOMMERCE_TEMP_CODEX.md).
 
 - **2026-11-23 현황(가장 최신)**
   - ✅ 맥미니 왕복 검수 통과(요청서 6527d4dfb, 결과 `.ai/results/MOV-20261119-01-MAC-ROUNDTRIP-CX-QA-01.md` 961478fa7): 정상·중복·상품 화면·390px, 운영 DB 1행·저장 시각 대조 완료. 미실행은 로그인 뒤 복귀·권한 없는 계정·실기기.
