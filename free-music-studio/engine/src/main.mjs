@@ -25,7 +25,7 @@ import { createImageArt, defaultImageDir, isScopedArtJob, settleImageDir } from 
 import { createLyricAligner } from "./lyricAlign.mjs";
 import { createScopedTokens, newToken, publicImageSystem, SCOPED_SITE_ORIGINS } from "./security.mjs";
 import { claimFailureLines, createInitGuard, createStartupOwner } from "./startup.mjs";
-import { createEngineSettings, SETTINGS_HOLD_MESSAGE } from "./engineSettings.mjs";
+import { bootSettings, createEngineSettings, SETTINGS_HOLD_MESSAGE } from "./engineSettings.mjs";
 import { ensureTools, useTools } from "./tools.mjs";
 import { runYue2, yue2Installed, yue2MissingBytes, yue2Paths, yue2Support, YUE2_LICENSE } from "./yue2.mjs";
 import { pyCatalog, pyEngine, pyErrorCause, pyInstalled, pyMissingGb, pyPaths, pySupport, removePyEngine, runPyEngine } from "./pyengines.mjs";
@@ -68,8 +68,8 @@ function applyHeavyDir(dir, custom) {
   checkpointsDir = path.join(acestepDir, "checkpoints");
   if (custom) process.env.UV_CACHE_DIR = path.join(heavyDir, "uv-cache");
 }
-const startSettings = await readEngineSettings();
-applyHeavyDir(typeof startSettings.modelsDir === "string" && startSettings.modelsDir ? startSettings.modelsDir : dataDir, !!startSettings.modelsDir);
+// P2-FRESH: 모델 폴더·음질·그림 폴더는 연결 문을 잡은 뒤 한 번 읽은 설정(bootSettings)으로 정한다 — 여기서는 기본 자리만
+applyHeavyDir(dataDir, false);
 const nvidiaDriver = () => {
   if (device.device !== "cuda") return "";
   const r = spawnSync("nvidia-smi", ["--query-gpu=driver_version", "--format=csv,noheader"], { encoding: "utf8", windowsHide: true });
@@ -117,10 +117,9 @@ async function systemReport() {
   };
 }
 // 회원이 고른 구성(없거나 이 PC에서 안 되면 추천 구성)
-const savedTier = startSettings.tier ?? "";
 const startOptions = qualityOptions({ device: device.supported ? device.device : "", vramGb, freeGb: null });
-const savedOption = startOptions.find((o) => o.id === savedTier && o.supported);
-let profile = savedOption ?? qualityProfile({ device: device.device, vramGb });
+const defaultProfile = qualityProfile({ device: device.device, vramGb });
+let profile = defaultProfile; // P2-FRESH: 저장된 음질은 연결 문을 잡은 뒤 bootSettings로 정한다
 const state = { ready: false, stage: "시작 중", mode: device.mode, device: device.device, note: device.reason, error: "" };
 
 // ENGINE-STARTUP-OWNERSHIP-P1(Master msg_f81a903b4f98, 설계 15절): 여기까지는 읽기만 했다. 고정 연결 문을 실제로 잡은(listening) 뒤에만
@@ -414,16 +413,21 @@ const imageSystem = async () => {
   return sysCache.sys;
 };
 // 그림 모델 폴더(0.7.1) — 음악 모델과 따로 관리하는 독립 폴더(이미지 자동화 등 다른 프로그램도 같이 쓸 수 있게). 처음 켤 때 한 번 정해 고정.
+// P2-FRESH(Master msg_76a1df708b2c): 연결 문을 잡고 보관함 등 설정과 상관없는 초기화를 마친 뒤, 경로·음질을 처음 쓰기 직전에
+// 설정을 한 번만 읽어(검증 결과 + 값) 모델 폴더·음질·그림 폴더·자동 그림 폴더 정리 여부를 모두 같은 값으로 정한다.
+// (앞 엔진이 포트를 놓기 직전에 바꾼 설정도 반영 — 포트 잡기 전에 읽은 낡은 값은 쓰지 않음)
+const boot = bootSettings(await engineSettings.status(), { dataDir, options: startOptions, defaultProfile });
+applyHeavyDir(boot.heavyDir, boot.custom);
+profile = boot.profile;
 // P2: 설정 파일을 믿을 수 없으면(손상·읽기 실패) 처음 켤 때의 자동 그림 폴더 정리(폴더 옮기기 + 설정 저장)를 보류하고 지금 자리를 그대로 쓴다
-const imageSettleHold = await engineSettings.holdIfBroken();
-if (imageSettleHold) logLine(`⚠ 엔진 설정 파일을 읽지 못해(${imageSettleHold}) 그림 모델 폴더 자동 정리를 보류합니다. 파일은 그대로 두었습니다.`);
-let imageDir = imageSettleHold
+if (boot.hold) logLine(`⚠ 엔진 설정 파일을 읽지 못해(${boot.hold}) 기본 모델 폴더·기본 음질로 켜고 그림 모델 폴더 자동 정리를 보류합니다. 파일은 그대로 두었습니다.`);
+let imageDir = !boot.settleImage
   ? ""
   : (
       await settleImageDir({
-        current: startSettings.imageDir || "",
+        current: boot.imageDir,
         legacy: path.join(heavyDir, "engines", "image-sdcpp"),
-        target: defaultImageDir({ modelsDir: startSettings.modelsDir || "", fallback: dataDir }),
+        target: defaultImageDir({ modelsDir: boot.modelsDir, fallback: dataDir }),
         save: (dir) => saveEngineSettings({ imageDir: dir }),
         log: logLine,
       })

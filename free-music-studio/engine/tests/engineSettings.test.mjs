@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { createEngineSettings, SETTINGS_HOLD_MESSAGE } from "../src/engineSettings.mjs";
+import { bootSettings, createEngineSettings, SETTINGS_HOLD_MESSAGE } from "../src/engineSettings.mjs";
+import { settleImageDir } from "../src/imageArt.mjs";
 import { SettingsCorruptError } from "../src/persist.mjs";
 
 const p = path.win32;
@@ -120,7 +121,11 @@ test("main.mjs 연결 — 설정 쓰기 다섯 곳 모두 한 인스턴스, 옮�
     return i;
   };
   // 자동 그림 폴더 정리 앞에 보류 확인
-  assert.ok(at("const imageSettleHold = await engineSettings.holdIfBroken();") < at("await settleImageDir({"));
+  // P2-FRESH: 한 번 읽은 판정(boot)의 settleImage로 막고, current·target도 같은 boot 값
+  assert.ok(at("const boot = bootSettings(await engineSettings.status()") < at("let imageDir = !boot.settleImage"));
+  assert.ok(at("let imageDir = !boot.settleImage") < at("await settleImageDir({"));
+  assert.ok(at("current: boot.imageDir,") > at("await settleImageDir({") && at("target: defaultImageDir({ modelsDir: boot.modelsDir, fallback: dataDir })") > at("await settleImageDir({"));
+  assert.ok(at("applyHeavyDir(boot.heavyDir, boot.custom);") < at("await settleImageDir({") && at("profile = boot.profile;") < at("await settleImageDir({"));
   // 모델 폴더 옮기기: 보류 확인이 폴더 만들기·옮기기보다 앞
   const mv = at("async function moveModels(");
   assert.ok(at("if (await engineSettings.holdIfBroken()) return { ok: false, status: 409, error: SETTINGS_HOLD_MESSAGE };", mv) < at("await mkdir(to, { recursive: true });", mv));
@@ -134,4 +139,54 @@ test("main.mjs 연결 — 설정 쓰기 다섯 곳 모두 한 인스턴스, 옮�
   const sq = at("async function setQuality(");
   assert.ok(at("return { ok: false, status: 409, error: SETTINGS_HOLD_MESSAGE };", sq) < at("profile = tier;", sq));
   assert.ok(SETTINGS_HOLD_MESSAGE.includes("engine-settings.json"));
+});
+
+// ── P2-FRESH(Master msg_76a1df708b2c, Mac msg_b716b393653e) — 포트 확보 뒤 한 번 읽은 최신 설정으로 일관 적용 ──
+const DATA = "C:\\Users\\u\\AppData\\Local\\FreeMusicEngine";
+const OPTS = [{ id: "turbo", supported: true }, { id: "xl", supported: true }, { id: "xl-big", supported: false }];
+const DEF = { id: "turbo", label: "기본" };
+const boot = async (s) => bootSettings(await s.status(), { dataDir: DATA, options: OPTS, defaultProfile: DEF });
+
+test("기동 판정 — 파일 없음·정상·손상·권한 실패에서 폴더·음질·그림 폴더·자동 정리 여부가 같은 한 번의 값으로", async () => {
+  // 파일 없음: 기본 폴더·기본 음질·그림 폴더 없음 → 자동 정리 허용
+  assert.deepEqual({ ...(await boot(make().s)) }, { hold: "", modelsDir: "", heavyDir: DATA, custom: false, tier: "", profile: DEF, imageDir: "", settleImage: true });
+  // 정상: 저장된 값 그대로
+  const v = { modelsDir: "D:\\AIMaster\\MusicModels", imageDir: "D:\\AIMaster\\ImageModels", tier: "xl" };
+  assert.deepEqual({ ...(await boot(make(JSON.stringify(v)).s)) }, { hold: "", modelsDir: v.modelsDir, heavyDir: v.modelsDir, custom: true, tier: "xl", profile: OPTS[1], imageDir: v.imageDir, settleImage: true });
+  // 지원하지 않는 음질·이상한 값 → 기본 음질, 문자열 아닌 경로는 없는 것으로
+  const odd = await boot(make(JSON.stringify({ tier: "xl-big", modelsDir: 5, imageDir: ["x"] })).s);
+  assert.deepEqual([odd.profile, odd.heavyDir, odd.custom, odd.imageDir], [DEF, DATA, false, ""]);
+  // 손상·권한 실패: 보류 — 기본 폴더·기본 음질·자동 정리 0
+  const c = await boot(make("{bad").s);
+  assert.deepEqual([c.hold, c.heavyDir, c.profile, c.settleImage, c.imageDir], ["corrupt-parse", DATA, DEF, false, ""]);
+  const e = make(JSON.stringify(v));
+  e.fs.readFail = "EACCES";
+  const r = await boot(e.s);
+  assert.deepEqual([r.hold, r.heavyDir, r.custom, r.profile, r.settleImage], ["read-EACCES", DATA, false, DEF, false]);
+  assert.ok(Object.isFrozen(r));
+  // 모양이 이상한 status도 보류
+  assert.equal(bootSettings(undefined, { dataDir: DATA, options: OPTS, defaultProfile: DEF }).hold, "unknown");
+});
+
+test("재현 — 포트를 잡기 전 읽은 낡은 값 대신, 앞 엔진이 포트를 놓기 전에 쓴 최신 기록으로", async () => {
+  const { fs, s } = make(JSON.stringify({ tier: "turbo" })); // 새 엔진이 켜질 때(포트 잡기 전) 디스크
+  const stale = { ...(await s.read()) }; // 0.8.8·P2 방식: 포트 잡기 전에 읽어 둔 값
+  // 앞 엔진(아직 포트 소유)이 끄기 직전에 모델 폴더·그림 폴더·음질을 저장
+  fs.files.set(FILE, JSON.stringify({ tier: "xl", modelsDir: "E:\\Models", imageDir: "E:\\Img\\ImageModels" }));
+  // (여기서 새 엔진이 포트를 잡고, 보관함 초기화가 늦게 끝난 뒤) 한 번 읽어 판정
+  const b = await boot(s);
+  assert.deepEqual([b.heavyDir, b.profile.id, b.imageDir], ["E:\\Models", "xl", "E:\\Img\\ImageModels"]);
+  assert.deepEqual(stale, { tier: "turbo" }); // 낡은 값이었다면 기본 폴더·turbo·그림 폴더 없음(자동 이동 대상)으로 켜졌을 것
+});
+
+test("재현 — 낡은 값에는 imageDir가 없었어도 최신 설정의 지정 폴더를 그대로(자동 이동·저장 0)", async () => {
+  const { fs, s } = make(JSON.stringify({}));
+  fs.files.set(FILE, JSON.stringify({ imageDir: "F:\\Pick\\ImageModels" }));
+  const b = await boot(s);
+  assert.equal(b.settleImage, true);
+  let saves = 0;
+  const out = await settleImageDir({ current: b.imageDir, legacy: `${DATA}\\engines\\image-sdcpp`, target: "Z:\\nowhere\\ImageModels", save: async () => saves++, log: () => {} });
+  assert.deepEqual(out, { dir: "F:\\Pick\\ImageModels", moved: false, kept: false });
+  assert.equal(saves, 0);
+  assert.equal(fs.writes, 0);
 });

@@ -220,7 +220,13 @@ test("main.mjs 시작 순서 — 연결 문 소유 전에는 읽기만, 쓰기·
   // 함수 정의 줄(= async (…) => / async function)은 실행이 아니므로 뺀다
   const topLines = src.slice(0, claim).split("\n").filter((l) => /^\S/.test(l) && !/=\s*async\s*\(|^async function|^function /.test(l));
   const before = topLines.filter((l) => /\bawait\b/.test(l));
-  assert.deepEqual(before.map((l) => l.trim()), ["const ACESTEP_PORT = await pickFreePort();", "const startSettings = await readEngineSettings();"]);
+  // P2-FRESH(Master msg_76a1df708b2c): 설정 읽기도 소유 뒤로 옮겨 소유 전 최상위 await는 하나(빈 번호 고르기)만
+  assert.deepEqual(before.map((l) => l.trim()), ["const ACESTEP_PORT = await pickFreePort();"]);
+  assert.doesNotMatch(src, /startSettings/);
+  // 기동 설정 한 번 읽기는 소유·보관함 초기화 뒤, 그림 폴더 정리(경로 처음 쓰기) 직전
+  const boot = at("const boot = bootSettings(await engineSettings.status()");
+  assert.ok(boot > guard && boot > at("await library.init();") && boot < at("await settleImageDir({") && boot < activate);
+  assert.equal(src.split("await engineSettings.status()").length - 1, 1);
   // 소유 전 최상위 줄에 쓰기·끄기·받기·로그 열기 호출 없음
   for (const l of topLines) assert.doesNotMatch(l, /\b(mkdir|writeFile|createWriteStream|killStaleAcestep|ensureTools|startMusicEngine|library\.init|settleImageDir)\(/, l);
   // 초기화 쓰기는 소유(보호 설치) 뒤·핸들러 켜기 앞
