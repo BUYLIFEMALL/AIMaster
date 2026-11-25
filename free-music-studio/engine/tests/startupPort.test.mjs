@@ -59,18 +59,29 @@ async function removeTempDir(d) {
   dirs.delete(d);
 }
 
-async function cleanupAll() {
+/**
+ * 정리(P5-KEEPDIR, Master msg_d911c8024fb7) — 자식마다 멈추고, 실제 종료를 확인하지 못한 자식이 쓰던 폴더(c.dir)는 보존·오류 보고.
+ * 종료가 확인된 자식들만 쓰던 추적 폴더만 지운다(같은 폴더를 여러 자식이 쓰면 하나라도 미확인이면 보존).
+ * 시험에서 멈추기·지우기·목록을 대역으로 바꿀 수 있다.
+ */
+async function cleanupAll({ stop = (c) => stopChild(c, { graceMs: 2000 }), removeDir = removeTempDir, childSet = children, dirSet = dirs } = {}) {
   const errors = [];
-  for (const c of children) {
+  const keep = new Set();
+  for (const c of childSet) {
     try {
-      await stopChild(c, { graceMs: 2000 });
+      await stop(c);
     } catch (e) {
       errors.push(e.message);
+      if (c.dir) keep.add(path.resolve(c.dir));
     }
   }
-  for (const d of [...dirs]) {
+  for (const d of [...dirSet]) {
+    if (keep.has(path.resolve(d))) {
+      errors.push(`종료 미확인 자식이 쓰던 시험 폴더를 보존함: ${d}`);
+      continue;
+    }
     try {
-      await removeTempDir(d);
+      await removeDir(d);
     } catch (e) {
       errors.push(e.message);
     }
@@ -101,6 +112,7 @@ function spawnChild(port, dir, { execPath = process.execPath } = {}) {
     windowsHide: true,
   });
   children.add(c);
+  c.dir = dir; // 정리 때 종료 미확인이면 이 폴더는 보존
   c.events = [];
   c.stderrText = "";
   let buf = "";
@@ -310,4 +322,38 @@ test("spawn 실패 — 실행 파일이 없어도 대기가 걸리지 않고 바
   assert.equal(ex.error, "ENOENT");
   assert.ok(Date.now() - t0 < 5000);
   assert.equal((await stopChild(c)).forced, false);
+});
+
+test("종료 미확인 자식의 폴더 보존(P5-KEEPDIR) — 공유 폴더의 두 자식 중 하나라도 종료 미확인이면 그 폴더는 남기고 오류 보고, 다른 폴더만 삭제", { timeout: 30_000 }, async () => {
+  const shared = await tempDir();
+  const other = await tempDir();
+  // 대역 자식(실제 프로세스 아님) — 공유 폴더에 둘, 다른 폴더에 하나
+  const ok1 = { name: "ok1", dir: shared };
+  const stuck = { name: "stuck", dir: shared };
+  const ok2 = { name: "ok2", dir: other };
+  const stopped = [];
+  const stop = async (c) => {
+    stopped.push(c.name);
+    if (c === stuck) throw new Error("강제 종료 뒤에도 끝나지 않음(대역)");
+  };
+  const removed = [];
+  const removeDir = async (d) => {
+    removed.push(d);
+    await removeTempDir(d);
+  };
+  const errors = await cleanupAll({ stop, removeDir, childSet: new Set([ok1, stuck, ok2]), dirSet: new Set([shared, other]) });
+  assert.deepEqual(stopped, ["ok1", "stuck", "ok2"]); // 실패가 있어도 나머지 자식은 계속 정리
+  assert.deepEqual(removed, [other]);
+  assert.equal(await stat(shared).then(() => true, () => false), true); // 보존
+  assert.equal(await stat(other).then(() => true, () => false), false); // 삭제됨
+  assert.deepEqual(errors, ["강제 종료 뒤에도 끝나지 않음(대역)", `종료 미확인 자식이 쓰던 시험 폴더를 보존함: ${shared}`]);
+  // 모두 종료 확인되면 공유 폴더도 정상 삭제(기존 정리 동작 유지)
+  const errors2 = await cleanupAll({ stop: async () => {}, childSet: new Set([ok1, stuck]), dirSet: new Set([shared]) });
+  assert.deepEqual(errors2, []);
+  assert.equal(await stat(shared).then(() => true, () => false), false);
+  // 폴더 기록이 없는 자식이 실패해도 추적 폴더 판단에 영향 없음, 추적 밖 경로는 지우지 않음
+  const third = await tempDir();
+  const errors3 = await cleanupAll({ stop: async () => Promise.reject(new Error("실패")), childSet: new Set([{ name: "nodir" }]), dirSet: new Set([third]) });
+  assert.deepEqual(errors3, ["실패"]);
+  assert.equal(await stat(third).then(() => true, () => false), false);
 });
