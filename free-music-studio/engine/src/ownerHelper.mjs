@@ -11,7 +11,7 @@ import nodePath from "node:path";
 import { isJobId } from "./modelProbe.mjs";
 
 export const OWNER_CODES = Object.freeze(["ENOENT", "UNSUPPORTED_VOLUME", "UNPROVABLE", "IO", "BAD_ARGS", "BAD_OP"]);
-// 소유 폴더 생성과 표식 쓰기에만 더 받는 코드
+// 소유 폴더·표식·잠금 생성에만 더 받는 코드
 const WRITE_CODES = Object.freeze([...OWNER_CODES, "OWNER_MISMATCH", "EEXIST"]);
 // W1 허용 이름 — modelRoot.mjs NAMES_089.image·music 고정값 두 개만
 export const OWNED_NAMES = Object.freeze(["Image_Model", "Music_Model"]);
@@ -20,6 +20,7 @@ export function validOwnerId(s) {
   const m = typeof s === "string" ? /^(0|[1-9]\d{0,9}):(0|[1-9]\d{0,19})$/.exec(s) : null;
   return !!m && BigInt(m[1]) <= 0xffffffffn && BigInt(m[2]) <= 0xffffffffffffffffn;
 }
+const validNonzeroId = (s) => validOwnerId(s) && !s.endsWith(":0");
 const MAX_PATH_UNITS = 32767;
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const keysAre = (o, ks) => isObj(o) && Object.keys(o).length === ks.length && ks.every((k) => Object.hasOwn(o, k));
@@ -117,6 +118,13 @@ export function createOwnerHelper({ exePath, spawn = nodeSpawn, platform = proce
     });
   }
 
+  async function writeToOwnedDir(op, target, targetId, jobId) {
+    if (!absolutePath(target) || !validNonzeroId(targetId) || !isJobId(jobId)) {
+      return done({ ok: false, code: "BAD_ARGS", created: false });
+    }
+    return writeResult(await call(op, { target, targetId, jobId }));
+  }
+
   return Object.freeze({
     version: () => call("version"),
     volumeInfo: (path) => {
@@ -134,12 +142,9 @@ export function createOwnerHelper({ exePath, spawn = nodeSpawn, platform = proce
       return writeResult(await call("mkdirOwned", { parent, parentId, name }));
     },
     /** W2 표식 작성 — 이름·내용은 보조 파일이 jobId로 만든다. 성공은 전체 쓰기·동기화·닫기 확인 뒤에만. */
-    openOwned: async (target, targetId, jobId) => {
-      if (!absolutePath(target) || !validOwnerId(targetId) || targetId.endsWith(":0") || !isJobId(jobId)) {
-        return done({ ok: false, code: "BAD_ARGS", created: false });
-      }
-      return writeResult(await call("openOwned", { target, targetId, jobId }));
-    },
+    openOwned: (target, targetId, jobId) => writeToOwnedDir("openOwned", target, targetId, jobId),
+    /** W3 채택 잠금 작성 — 새 잠금의 정체성만 반환한다. */
+    createAdoptLock: (target, targetId, jobId) => writeToOwnedDir("createAdoptLock", target, targetId, jobId),
   });
 }
 
@@ -199,7 +204,7 @@ export function parseReply(buf, id, op) {
   if (hasDuplicateKeys(text.slice(0, -1))) return failure("IO"); // 같은 값이어도 중복 키는 거절
   if (!isObj(r) || r.id !== id) return failure("IO");
   if (r.ok === false) {
-    const codes = op === "mkdirOwned" || op === "openOwned" ? WRITE_CODES : OWNER_CODES;
+    const codes = op === "mkdirOwned" || op === "openOwned" || op === "createAdoptLock" ? WRITE_CODES : OWNER_CODES;
     if (!keysAre(r, ["id", "ok", "code"]) || !codes.includes(r.code)) return failure("IO");
     return failure(r.code);
   }
@@ -218,6 +223,10 @@ export function parseReply(buf, id, op) {
   if (op === "openOwned") {
     if (!keysAre(res, ["written"]) || res.written !== true) return failure("IO");
     return done({ ok: true, written: true });
+  }
+  if (op === "createAdoptLock") {
+    if (!keysAre(res, ["lockId"]) || !validNonzeroId(res.lockId)) return failure("IO");
+    return done({ ok: true, lockId: res.lockId });
   }
   if (op === "volumeInfo") {
     if (!keysAre(res, ["supported"]) || res.supported !== true) return failure("IO");

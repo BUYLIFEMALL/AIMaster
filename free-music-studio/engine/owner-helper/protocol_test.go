@@ -42,10 +42,10 @@ func TestVersion(t *testing.T) {
 	for _, line := range []string{`{"id":1,"op":"version"}`, `{"id":1,"op":"version","args":{}}`} {
 		m := decode(t, HandleLine([]byte(line), c.vol("")))
 		r, _ := m["result"].(map[string]any)
-		if m["id"] != float64(1) || m["ok"] != true || r["version"] != "r2" || r["protocol"] != float64(1) {
+		if m["id"] != float64(1) || m["ok"] != true || r["version"] != "r3" || r["protocol"] != float64(1) {
 			t.Fatalf("version 응답 틀림: %v", m)
 		}
-		if ops, ok := r["ops"].([]any); !ok || !slices.Equal(ops, []any{"version", "volumeInfo", "mkdirOwned", "openOwned"}) {
+		if ops, ok := r["ops"].([]any); !ok || !slices.Equal(ops, []any{"version", "volumeInfo", "mkdirOwned", "openOwned", "createAdoptLock"}) {
 			t.Fatalf("지원 명령 틀림: %v", r["ops"])
 		}
 		if len(m) != 3 || len(r) != 3 {

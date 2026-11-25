@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	Version  = "r2"
+	Version  = "r3"
 	Protocol = 1
 	// MaxLine — 한 요청 줄의 최대 바이트(줄바꿈 제외). 넘으면 BAD_ARGS(id null)로 그 줄만 버린다.
 	MaxLine = 65536
@@ -49,6 +49,7 @@ type MkdirFunc func(parent, parentID, name string) (string, string)
 // mkdirImpl — 운영은 mkdirOwned(플랫폼별), 시험은 바꿔 끼운다
 var mkdirImpl MkdirFunc = mkdirOwned
 var openOwnedImpl = openOwned
+var createAdoptLockImpl = createAdoptLock
 
 // modelProbe.mjs의 작업 ID 문법. 이름과 내용은 이 값만으로 만든다.
 var jobIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
@@ -77,6 +78,10 @@ func validID(s string) bool {
 		return true
 	}
 	return ok(s[:i], 1<<32-1) && ok(s[i+1:], ^uint64(0))
+}
+
+func validNonzeroID(s string) bool {
+	return validID(s) && !strings.HasSuffix(s, ":0")
 }
 
 // VolumeFunc — 절대 경로가 놓인 볼륨을 판정한다. "" = 지원, 그 밖은 정해진 코드.
@@ -110,6 +115,10 @@ type mkdirResult struct {
 
 type markerResult struct {
 	Written bool `json:"written"`
+}
+
+type adoptLockResult struct {
+	LockID string `json:"lockId"`
 }
 
 func marshal(v any) []byte {
@@ -228,7 +237,7 @@ func HandleLine(line []byte, vol VolumeFunc) []byte {
 				return fail(&id, CodeBadArgs)
 			}
 		}
-		return marshal(okResp{ID: id, OK: true, Result: versionResult{Version: Version, Protocol: Protocol, Ops: []string{"version", "volumeInfo", "mkdirOwned", "openOwned"}}})
+		return marshal(okResp{ID: id, OK: true, Result: versionResult{Version: Version, Protocol: Protocol, Ops: []string{"version", "volumeInfo", "mkdirOwned", "openOwned", "createAdoptLock"}}})
 	case "mkdirOwned":
 		if !hasArgs {
 			return fail(&id, CodeBadArgs)
@@ -257,7 +266,7 @@ func HandleLine(line []byte, vol VolumeFunc) []byte {
 		default:
 			return fail(&id, CodeIO)
 		}
-	case "openOwned":
+	case "openOwned", "createAdoptLock":
 		args, ok := strictObject(rawArgs, map[string]bool{"target": true, "targetId": true, "jobId": true})
 		if !ok || len(args) != 3 {
 			return fail(&id, CodeBadArgs)
@@ -266,12 +275,25 @@ func HandleLine(line []byte, vol VolumeFunc) []byte {
 		if json.Unmarshal(args["target"], &target) != nil || json.Unmarshal(args["targetId"], &targetID) != nil || json.Unmarshal(args["jobId"], &jobID) != nil {
 			return fail(&id, CodeBadArgs)
 		}
-		if !validPath(target) || !validID(targetID) || strings.HasSuffix(targetID, ":0") || !jobIDPattern.MatchString(jobID) {
+		if !validPath(target) || !validNonzeroID(targetID) || !jobIDPattern.MatchString(jobID) {
 			return fail(&id, CodeBadArgs)
 		}
-		switch code := openOwnedImpl(target, targetID, jobID); code {
+		var result any
+		var code string
+		if op == "openOwned" {
+			code = openOwnedImpl(target, targetID, jobID)
+			result = markerResult{Written: true}
+		} else {
+			var lockID string
+			lockID, code = createAdoptLockImpl(target, targetID, jobID)
+			if code == "" && !validNonzeroID(lockID) {
+				code = CodeIO
+			}
+			result = adoptLockResult{LockID: lockID}
+		}
+		switch code {
 		case "":
-			return marshal(okResp{ID: id, OK: true, Result: markerResult{Written: true}})
+			return marshal(okResp{ID: id, OK: true, Result: result})
 		case CodeBadArgs, CodeENOENT, CodeOwnerMismatch, CodeUnsupported, CodeUnprovable, CodeEEXIST:
 			return fail(&id, code)
 		default:
