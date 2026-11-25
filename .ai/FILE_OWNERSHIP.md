@@ -1146,3 +1146,4 @@ MOV-M2-2-TRACK-STEP 해제 / CC-MOVIE-01: 60c76e286.
 MOV-M2-2-TRACK-DECODE / CC-MOVIE-01: Master msg_d379fd744f0a. ai-video-studio/lib/edit/trackDecode.ts(새, 격리 모듈)·tests/trackDecode.test.mjs(새)·package.json 시험 한 줄, 결과 파일. trackLoudness.ts·공용 loudness.ts·timeline·UI·볼륨 적용·렌더·저장·외부 호출·배포 0.
 IMG-ENGINE-ROOT-UI 즉시 잠금·늦은 선택 무효화 / CC-ECOM-01 등록(Master msg_955fd70a5e4e): free-image-studio/src/components/studio/EngineScreen.tsx, tests/folderView.test.mjs, tests/engineScreen.test.mjs.
 AIF-PERSONA-COPY-LOCAL(재개) / CC-SNS-01: Master msg_749cbbe91ab8. ai-influencer-studio/src/lib/library/migrate.ts·tests/libraryMigrate.test.mjs만. 모의, 운영·GET·SQL·스위치 0.
+IMG-ENGINE-ROOT-UI 즉시 잠금·늦은 선택 무효화 / CC-ECOM-01 해제.
