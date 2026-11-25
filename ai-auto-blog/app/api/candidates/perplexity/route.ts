@@ -6,6 +6,7 @@ import { resolveApiKey } from '@/blog/utils/apiKeys'
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
 import { searchPerplexityTrending, structureBlogCandidates, type BlogCandidateDraft } from '@/blog/utils/ai/collector'
+import { isPerplexityRequestError, perplexityHttpStatus } from '@/blog/utils/ai/perplexityErrors'
 
 async function insertCandidates(
   supabase: ReturnType<typeof createAdminClient>,
@@ -54,6 +55,10 @@ export async function POST(request: NextRequest) {
     await insertCandidates(supabase, user.id, topic, drafts, categoryId)
     return NextResponse.json({ success: true, count: drafts.length })
   } catch (err) {
+    // 2026-11-26 BLOG-PPLX-TIER-A: Perplexity 실패는 분류된 안내·코드로(원문 없음). 자료 수집에서 멈췄으므로 구조화·저장은 일어나지 않았다.
+    if (isPerplexityRequestError(err)) {
+      return NextResponse.json({ error: err.message, code: err.code }, { status: perplexityHttpStatus(err.code) })
+    }
     return NextResponse.json(
       { error: err instanceof Error ? err.message : '알 수 없는 오류가 발생했습니다.' },
       { status: 500 },

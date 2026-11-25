@@ -1,6 +1,7 @@
 import 'server-only'
 import * as cheerio from 'cheerio'
 import { BlockedUrlError, safeFetch } from '../safeFetch'
+import { PerplexityRequestError } from './perplexityErrors'
 
 // threads/shots의 "AI 콘텐츠 3종 수집 패턴"(docs/PLATFORM_PATTERNS.md §2)을 blog에 이식한 버전.
 // 다른 점: threads/shots는 후보 자체가 곧 게시글 본문이지만, blog는 후보가 "주제 + 키워드"
@@ -338,8 +339,11 @@ export async function searchPerplexityTrending(topic: string, apiKey: string): P
   })
 
   if (!response.ok) {
-    const errorBody = await response.text()
-    throw new Error(`Perplexity 검색 요청이 실패했습니다. (${response.status}) ${errorBody}`)
+    // 2026-11-26 BLOG-PPLX-TIER-A: 응답 원문은 분류에만 쓰고 화면 문구·로그에는 넣지 않는다(상태·분류만 기록). 자동 재호출 없음.
+    const errorBody = await response.text().catch(() => '')
+    const failure = new PerplexityRequestError(response.status, errorBody)
+    console.warn('[perplexity] 글감 검색 실패', response.status, failure.code)
+    throw failure
   }
 
   const data = (await response.json()) as { choices?: { message?: { content?: string } }[] }

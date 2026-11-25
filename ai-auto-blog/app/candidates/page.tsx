@@ -40,6 +40,8 @@ type Method = 'http' | 'rss' | 'perplexity' | 'shorts'
 type BrowserSupabase = ReturnType<typeof createClient>
 type AuthUserResult = { data: { user: { id: string; email?: string | null } | null } }
 const errorText = (err: unknown, fallback: string) => (err instanceof Error && err.message) || fallback
+// 회원이 설정·결제 쪽에서 고쳐야 하는 Perplexity 오류 코드(utils/ai/perplexityErrors.ts). 한도·일시 오류는 잠시 뒤 다시 누르면 된다.
+const SETTINGS_FIX_CODES = new Set(['auth', 'balance', 'tier', 'forbidden'])
 
 const SHORTS_URL_PATTERN = /^https:\/\/www\.youtube\.com\/shorts\/[\w-]{11}$/
 const isShortsCandidate = (candidate: { source_input: string }) => SHORTS_URL_PATTERN.test(candidate.source_input)
@@ -91,6 +93,8 @@ export default function CandidatesPage() {
   const [collecting, setCollecting] = useState(false)
   const [resultMsg, setResultMsg] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  // 2026-11-26 BLOG-PPLX-TIER-A: 서버가 돌려준 오류 코드(키·잔액·등급·권한이면 설정으로 이동 링크). 입력한 주제·카테고리는 그대로 둔다.
+  const [errorCode, setErrorCode] = useState<string | null>(null)
   const [collectCategoryId, setCollectCategoryId] = useState('')
 
   const [httpUrl, setHttpUrl] = useState('')
@@ -177,6 +181,7 @@ export default function CandidatesPage() {
     setCollecting(true)
     setResultMsg(null)
     setErrorMsg(null)
+    setErrorCode(null)
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
@@ -185,6 +190,7 @@ export default function CandidatesPage() {
       })
       const data = await res.json()
       if (!res.ok || !data.success) {
+        setErrorCode(typeof data.code === 'string' ? data.code : null)
         throw new Error(data.error || '수집에 실패했습니다.')
       }
       setResultMsg(`블로그 주제 ${data.count}건을 수집했습니다.`)
@@ -550,6 +556,11 @@ export default function CandidatesPage() {
 
           {resultMsg && <p className="mt-3 text-sm font-semibold text-green-600">{resultMsg}</p>}
           {errorMsg && <p className="mt-3 text-sm font-semibold text-red-600">{errorMsg}</p>}
+          {errorMsg && errorCode && SETTINGS_FIX_CODES.has(errorCode) && (
+            <p className="mt-1 text-xs text-slate-600">
+              입력한 주제와 카테고리는 그대로 남아 있습니다. <a href="/settings" className="font-semibold text-blue-600 underline">설정에서 Perplexity 확인하기</a> 뒤 다시 「수집」을 눌러 주세요.
+            </p>
+          )}
         </div>
 
         <h2 className="mb-3 text-lg font-bold text-slate-900">수집된 블로그 주제</h2>
