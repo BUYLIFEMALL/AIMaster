@@ -1302,3 +1302,4 @@ ENGINE-089-N2-POSIX / CC-MUSIC-01: Master msg_969bfb111e3f. free-music-studio/en
 ENGINE-089-N2-POSIX / CC-MUSIC-01 해제: 3e66c9914.
 ENGINE-089-N3-CONTRACT / CC-MUSIC-01: Master msg_108dcbd74bc6. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md §13-1 관련 문장만. 코드·실경로·사용자 파일·엔진·빌드·설치·배포 0.
 ENGINE-089-N3-CONTRACT / CC-MUSIC-01 해제: 9a36c919a.
+ENGINE-089-N3-CONTRACT-2 / CC-MUSIC-01: Master msg_3d3283ea074c. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md §13-1 잠금·판단표·합성 확인표 문장만. 코드·실경로·엔진·빌드·배포 0.
