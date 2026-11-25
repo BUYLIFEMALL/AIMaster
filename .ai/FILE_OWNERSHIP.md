@@ -1149,3 +1149,4 @@ AIF-PERSONA-COPY-LOCAL(재개) / CC-SNS-01: Master msg_749cbbe91ab8. ai-influenc
 IMG-ENGINE-ROOT-UI 즉시 잠금·늦은 선택 무효화 / CC-ECOM-01 해제.
 MOV-M2-2-TRACK-DECODE 해제 / CC-MOVIE-01: 2dd38147e(미배포·미연결).
 AIF-PERSONA-COPY-LOCAL(재개) / CC-SNS-01 해제: 263477495.
+ENGINE-MODEL-ROOT-GATEWAY 보완 / CC-MUSIC-01: Master msg_13b74ff3d6c5(Mac msg_218015aac413). 승인 세 경로(security.mjs·gateway.mjs·tests/modelRootGateway.test.mjs) — 보류 판정·선택창 배타·번호 만료. 실제 실행기·OS·설치본·배포 0.
