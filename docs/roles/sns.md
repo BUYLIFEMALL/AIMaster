@@ -25,7 +25,6 @@
 |---|---|---|---|
 | AI Influencer | 저장 한도 판정 수정 D2 운영 SQL(적용판 aif_quota_state_apply.sql 준비됨, 격리 6/6) | Master 순번: 0077(다른 담당) 뒤 D2 단독 회차 + 주인님 확인 창 | docs/APPLY_PREP_20261124_R1_D2.md |
 | AI Influencer | 플랫폼별 글 저장 표 aif_platform_texts 운영 적용(SHA A30FEC24…7B34) | D2 뒤 별도 순번 + 주인님 확인 창 | ai-influencer-studio/docs/APPLY_PREP_20261124_PLATFORM_TEXTS.md |
-| AI Influencer | 블로그 두 창 — 티스토리 재확인 | 블로그 담당 티스토리 v2.02(/write/import) 배포 뒤 합성 원고로(AI 0) | IMPROVEMENTS.md 2026-11-24 |
 | AI Influencer | 틱톡 올리기 — 공식 API 초안 보내기(video.upload) 방식 | 주인님 결정 + 시험용 틱톡 개발자 앱(주인님 로그인) | ai-influencer-studio/docs/RESEARCH_20261124_TIKTOK_OFFICIAL_API.md |
 | 공용(insta-post-images) | 「포스팅됨」 표식 기록/활성화 분리 — 시험 후보 완료(c4fbe1397·92407f6a3, 격리 16/16, Mac 정적·Windows 독립 통과) | 운영 SQL·백필·활성화 순번은 Master가 아직 열지 않음 | ai-influencer-studio/docs/DESIGN_20261124_MARKPOSTED_RECORD_ACTIVATE_SPLIT.md |
 | AI Influencer | 페르소나·소재 새 저장 방식 Lab 확인(저장소 삭제·목록 응답 모양, DB 함수 응답) | Supabase DEV(AIMaster_dev) 연결 도구가 2026-11-26 「권한 없음」 — 주인님이 연결 권한을 다시 주시면 무비용(빌드 0)으로 진행. 코드 1~3단계 1d4e3f510·38ae35467·87036030a, 스위치 꺼짐 | 요청함 12f0acec |
@@ -35,6 +34,7 @@
 | AI Influencer | 상위 모델 품질 비교(P0) · 원본 저장 운영 ON | 프로그램 완성 후 최종 시험 / 선행 조건 15개(W00_BASELINE §14-B) | W00_BASELINE |
 
 ## 최근 완료 (최근 10개)
+- 2026-11-25 티스토리로 보내기 두 창 실전송 통과(블로그 담당 시험·Master 수락 msg_c27f2f7681ef) — 네이버·티스토리 블로그로 보내기 둘 다 통과, IMPROVEMENTS 맨 위 기록
 - 2026-11-24 공용 「포스팅됨」 게이트 시험 후보 완료(Master 수락 msg_555d31d58ac3): 기록 전용 함수·구 RPC 대상 버킷 자동 등록 생략·등록 표 앱 역할 표/열 쓰기 회수, 활성화는 승인 회차 고정 SQL 틀(개수·길이 접두어 식별값·0건 승인·권한 재취득 중단). 운영 읽기로 service_role 직접 등록 우회 경로 발견·차단 설계.
 - 2026-11-24 AI Influencer PLAN6 MP4 순수 검사기(dbb69002d, 실제 mp4-muxer 대조) + 맥미니 반례 보완(556adf3cb).
 - 2026-11-24 AI Influencer **v1.37 배포**(클립보드 자동 복사 제거) · 블로그 두 창 실검수(승인 APR-SNS-20261124-BLOG2 1회 사용): 네이버 PASS, 티스토리 받는 쪽 미배포 404.
