@@ -94,7 +94,7 @@ test("폴더 옮기기 진행 보기: 옮기는 중·접수 직후에만 2초마
   assert.match(s, /setPollOff\(false\);\s*setWatchMove\(true\);/, "새로 옮기면 다시 연다");
   assert.match(body, /engine\.getImageModels\(\)/, "읽기만");
   assert.ok(!/deleteImageModel|moveModelFolder|pickModelFolder|setDefaultImageModel/.test(body), "지우기·옮기기를 다시 보내지 않는다");
-  assert.match(body, /if \(!m\.moving\) \{\s*setWatchMove\(false\);/, "끝나면 멈춤");
+  assert.match(body, /if \(!m\.moving && !moveBusy\(rm\)\) \{\s*setWatchMove\(false\);/, "끝나면 멈춤(그림 폴더·루트 옮기기 둘 다 끝났을 때)");
   assert.match(body, /isKind\(e, "needPair"\)\) setPaired\(false\)/, "연결이 끊기면 멈춤");
   assert.match(body, /stopped = true;\s*window\.clearInterval\(t\);/, "화면을 떠나면 멈춤");
   assert.match(s, /setWatchMove\(true\);/, "옮기기 접수 직후부터 지켜본다");

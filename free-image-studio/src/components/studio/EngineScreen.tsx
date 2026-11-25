@@ -11,6 +11,7 @@ import { SPEC_NOTICE_8GB } from "@/lib/studio/notices";
 import { loadLatestEngine, newerThan, type LatestEngine } from "@/lib/studio/engineDownload";
 import { createModelReader } from "@/lib/studio/modelReader";
 import { deleteSequential, noteSummary, readAtGeneration, recoverListed, shouldAutoCheck, type DeleteNote } from "@/lib/studio/engineActions";
+import { folderLabel, moveBusy, moveLine, parseOutput, parseRoot, rootSummary, type OutputInfo } from "@/lib/studio/folderView";
 import { engineCards, gb, parsePc, recommended, storageGroups, variantOptions, variantVerdict, type PcInfo } from "@/lib/studio/engineView";
 import { ModelStorageTable, PcCheckView, PcProtectionNotice, SectionHead, SpeedTable, StorageView } from "./EnginePanels";
 import { isKind, messageOf, useEngine } from "./useEngine";
@@ -32,9 +33,13 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   const [models, setModels] = useState<EngineModels | null>(null);
   const [busy, setBusy] = useState("");
   // place: 「top」이면 맨 위 「이 PC 검사 · 그림 모델 고르기」 칸에, 아니면 아래 「그림 모델」 칸에 결과 한 줄을 보인다
-  const [msg, setMsg] = useState<{ ok: boolean; text: string; place?: "top" } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; place?: "top" | "folder" } | null>(null);
   // 맨 위 「그림 모델 구성」 고르기(무료음악 「ACE-Step 음악 모델 구성」과 같은 방식) · 엔진별 「받은 모델 지우기」 확인
   const [sel, setSel] = useState<string | null>(null);
+  // 엔진 0.8.9 모델 루트·그림 저장 폴더(계약 §10) — 고른 폴더는 확인 뒤에만 보냄(선택 번호 목적별 1회, 재시도 0)
+  const [output, setOutput] = useState<OutputInfo | null>(null);
+  const [rootPick, setRootPick] = useState<{ pickId: string; name: string; drive: string } | null>(null);
+  const [outPick, setOutPick] = useState<{ pickId: string; name: string; drive: string } | null>(null);
   const [askFamily, setAskFamily] = useState<string | null>(null);
   // 연결된 엔진이 관리 기능을 가졌으면 한 번 자동으로 PC 검사(무료음악처럼 버튼 없이 바로 보이게). 다시 하려면 「다시 검사」
   const [autoChecked, setAutoChecked] = useState(false);
@@ -93,6 +98,16 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       }
       if (g !== reader.generation) return "stale";
       isPaired = isPaired && engine.isPaired(); // 기다리는 동안 연결이 끊겼으면 끊긴 상태 그대로
+      let out: OutputInfo | null = null;
+      if (s && isPaired && Array.isArray(s.features) && s.features.includes("image-output")) {
+        try {
+          out = parseOutput(await engine.getImageOutput());
+        } catch {
+          out = null; // 못 읽으면 「확인 전」 — 다시 확인으로 다시 읽음(자동 재시도 없음)
+        }
+        if (g !== reader.generation) return "stale";
+      }
+      setOutput(out);
       setPaired(isPaired);
       setModels(m);
       return m && isPaired ? "ok" : "failed";
@@ -114,7 +129,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
     return () => window.clearTimeout(t);
   }, [refresh]);
 
-  const makeDefault = async (v: ModelVariant, familyName: string, place?: "top") => {
+  const makeDefault = async (v: ModelVariant, familyName: string, place?: "top" | "folder") => {
     if (!engine || busy) return;
     setBusy(v.id);
     setMsg(null);
@@ -135,6 +150,10 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   const canDraw = online && features.includes("local-art");
   const ready = online && paired && canDraw && !!models && !models.reason;
   const manage = paired && features.includes("image-manage");
+  // 0.8.9 기능 — 표시가 없으면 새 화면·새 주소 모두 쓰지 않는다
+  const hasRoot = paired && features.includes("model-root");
+  const hasOutput = paired && features.includes("image-output");
+  const root = hasRoot ? parseRoot(models) : null;
 
   const pair = async () => {
     if (!engine || busy) return;
@@ -163,8 +182,11 @@ export function EngineScreen({ memberId }: { memberId: string }) {
     setWatchMove(false);
     setAutoChecked(false);
     setDelNote(null);
+    setRootPick(null);
+    setOutPick(null);
+    setOutput(null);
   };
-  const moving = !!models?.moving;
+  const moving = !!models?.moving || moveBusy(root?.move);
 
   // 옮기는 중(또는 접수 직후 첫 확인 전)에만 2초마다 그림 모델 상태를 읽는다. 끝·실패·연결 해제·화면 이탈이면 멈춘다.
   useEffect(() => {
@@ -181,9 +203,11 @@ export function EngineScreen({ memberId }: { memberId: string }) {
           if (!r.ok) throw r.error;
           const m = r.value;
           setModels(m);
-          if (!m.moving) {
+          const rm = parseRoot(m)?.move;
+          if (!m.moving && !moveBusy(rm)) {
             setWatchMove(false);
-            setMsg(m.moveFailed ? { ok: false, text: "그림 모델 폴더를 옮기지 못했습니다. 엔진 창을 확인한 뒤 다시 골라 주세요." } : { ok: true, text: "그림 모델 폴더를 바꿨습니다." });
+            if (rm && rm.state !== "idle") setMsg({ ok: rm.state !== "failed", text: moveLine(rm) || "폴더 옮기기 상태를 확인했습니다.", place: "folder" });
+            else setMsg(m.moveFailed ? { ok: false, text: "그림 모델 폴더를 옮기지 못했습니다. 엔진 창을 확인한 뒤 다시 골라 주세요." } : { ok: true, text: "폴더 옮기기를 마쳤습니다.", place: "folder" });
           }
         } catch (e) {
           if (stopped) return;
@@ -205,7 +229,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   }, [engine, reader, manage, pollOff, watchMove, moving]);
 
   /** 버튼 하나를 누르는 동안 다른 버튼을 막고, 결과·오류 한 줄을 보인다 */
-  const act = async (key: string, fn: () => Promise<string | void>, fail: string, place?: "top") => {
+  const act = async (key: string, fn: () => Promise<string | void>, fail: string, place?: "top" | "folder") => {
     if (!engine || busy) return;
     setBusy(key);
     setMsg(null);
@@ -259,6 +283,42 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       if (listed === "stale" || !alive()) return;
       setDelNote({ name, run, labels, reason: run.failed ? messageOf(run.error, "") : null, listed });
     }, "모델을 지우지 못했습니다.", "top");
+  /** 루트(그림·음악 함께) 고르기 — 고른 뒤 확인 단계에서만 보낸다. 나뉘어 있을 때 「한 루트로 합치기」도 같은 흐름 */
+  const pickRoot = () =>
+    act("pickroot", async () => {
+      setOutPick(null);
+      const p = await engine!.pickModelRoot();
+      setRootPick(p);
+      return p ? undefined : "폴더 고르기를 취소했습니다.";
+    }, "폴더 창을 열지 못했습니다.", "folder");
+  const confirmRoot = () =>
+    act("root", async () => {
+      if (!rootPick) return;
+      const id = rootPick.pickId;
+      setRootPick(null); // 선택 번호는 한 번만 — 실패해도 같은 번호로 다시 보내지 않고 다시 고르게 한다
+      await engine!.setModelRoot(id);
+      setPollOff(false);
+      setWatchMove(true);
+      await refresh();
+      return "그림·음악 모델을 새 루트로 옮기기 시작했습니다. 끝날 때까지 그림 맡기기는 잠시 쉬어 주세요. 완성한 그림 파일과 내려받기는 그대로입니다.";
+    }, "루트 폴더를 바꾸지 못했습니다.", "folder");
+  const pickOutput = () =>
+    act("pickout", async () => {
+      setRootPick(null);
+      const p = await engine!.pickImageOutput();
+      setOutPick(p);
+      return p ? undefined : "폴더 고르기를 취소했습니다.";
+    }, "폴더 창을 열지 못했습니다.", "folder");
+  const confirmOutput = () =>
+    act("output", async () => {
+      if (!outPick) return;
+      const id = outPick.pickId;
+      setOutPick(null);
+      await engine!.setImageOutput(id);
+      await refresh();
+      return "그림 저장 폴더를 바꿨습니다. 다음 그림부터 엔진이 이 폴더에 바로 저장합니다.";
+    }, "그림 저장 폴더를 바꾸지 못했습니다.", "folder");
+  const openOutput = () => act("openout", async () => void (await engine!.openImageOutput()), "폴더를 열지 못했습니다.", "folder");
   const removeModel = (v: ModelVariant, familyName: string) =>
     act(`del:${v.id}`, async () => {
       setAskDelete(null);
@@ -566,7 +626,50 @@ export function EngineScreen({ memberId }: { memberId: string }) {
         </ol>
       </section>
 
-      <SectionHead title="🎨 그림용" sub="그림 모델 · 이 PC 검사 · 저장 공간 · 그리는 시간" />
+      <SectionHead title="🎨 그림용" sub="그림 저장 폴더 · 그림 모델 · 저장 공간 · 그리는 시간" />
+
+      {/* 그림 저장 폴더 — 무료음악 「노래 저장 폴더」 자리·모양(주인님 「생성되는 이미지와 음악 파일도 각각 저장하는 폴더를 사용자가 설정」, 기본은 루트 아래) */}
+      <section className={card} aria-labelledby="output-title">
+        <h2 id="output-title" className="text-base font-bold">🖼 그림 저장 폴더</h2>
+        {!hasOutput ? (
+          <p className="mt-2 text-sm text-[var(--muted)]">
+            지금은 「작업 결과 갤러리」에서 「저장」할 때 고른 폴더(또는 내려받기)로 저장됩니다. 엔진 0.8.9부터는 엔진이 다 그린 그림을 여기서 정한 폴더에 바로 저장합니다(기본은 엔진 모델 루트 아래 「그림」).
+          </p>
+        ) : (
+          <div className="mt-2 space-y-2 text-sm">
+            <p>
+              <span className="text-[var(--muted)]">지금 폴더</span> <b data-testid="output-folder">{folderLabel(output)}</b>
+              {output && <span className="ml-2 text-xs text-[var(--muted)]">{!output.set ? "(아직 정하지 않음 — 기본 폴더)" : output.underRoot ? "(엔진 모델 루트 아래)" : "(루트 밖 폴더)"}</span>}
+              {output && !output.exists && <span className="ml-2 text-xs text-amber-200">⚠ 폴더를 찾지 못했습니다 — 다시 골라 주세요(그림은 엔진에 남습니다)</span>}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={!!busy || moving} onClick={() => void pickOutput()} className={ghost}>
+                {busy === "pickout" ? "PC에서 폴더를 고르는 중…" : "📁 저장 폴더 고르기"}
+              </button>
+              <button type="button" disabled={!!busy || !output?.set} onClick={() => void openOutput()} className={ghost}>
+                📂 폴더 열기
+              </button>
+            </div>
+            {outPick && (
+              <div role="group" aria-label="그림 저장 폴더 바꾸기 확인" className="space-y-2 rounded-xl border border-[var(--line)] p-3 text-xs">
+                <p>
+                  고른 폴더: <b>{folderLabel(outPick)}</b> — 다음 그림부터 이 폴더에 저장합니다. 이미 저장한 그림은 옮기지 않습니다.
+                </p>
+                <div className="flex gap-2">
+                  <button type="button" disabled={!!busy} onClick={() => void confirmOutput()} className={button}>
+                    {busy === "output" ? "바꾸는 중…" : "이 폴더로 바꾸기"}
+                  </button>
+                  <button type="button" autoFocus onClick={() => setOutPick(null)} className={ghost}>
+                    그만두기
+                  </button>
+                </div>
+              </div>
+            )}
+            <p className="text-[11px] text-[var(--muted)]">엔진이 저장하지 못해도 완성 그림은 엔진에 남아 「작업 결과 갤러리」에서 지금처럼 저장·내려받기할 수 있습니다.</p>
+          </div>
+        )}
+      </section>
+
 
       <section className={card}>
         <h2 className="text-base font-bold">🎨 그림 모델</h2>
@@ -644,6 +747,53 @@ export function EngineScreen({ memberId }: { memberId: string }) {
 
       <section className={card}>
         <h2 className="text-base font-bold">💾 그림 모델 저장 공간</h2>
+        {/* 엔진 모델 루트(0.8.9 model-root) — 기본은 루트 하나 아래 그림·음악 모델·결과, 원하면 각각 다른 폴더(주인님 결정, 계약 §10) */}
+        {hasRoot && root && (
+          <div className="mt-3 space-y-2 rounded-xl border border-[var(--accent)]/40 p-3 text-sm" data-testid="model-root">
+            <p>
+              📁 <span className="text-[var(--muted)]">엔진 모델 폴더(루트)</span> <b>{folderLabel(root)}</b>
+            </p>
+            <ul className="space-y-0.5 text-xs text-[var(--muted)]">
+              <li>• {rootSummary(root).models}</li>
+              <li>• {rootSummary(root).outputs}</li>
+            </ul>
+            {moveLine(root.move) && (
+              <p role={root.move.state === "failed" ? "alert" : "status"} className={`text-xs ${root.move.state === "failed" ? "text-red-200" : "text-amber-200"}`}>
+                {moveLine(root.move)}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={!!busy || moving} onClick={() => void pickRoot()} className={button}>
+                {busy === "pickroot" ? "PC에서 폴더를 고르는 중…" : "📁 모델 폴더 바꾸기(그림·음악 함께)"}
+              </button>
+              {!root.modelsTogether && (
+                <button type="button" disabled={!!busy || moving} onClick={() => void pickRoot()} className={ghost}>
+                  🧲 한 루트로 합치기
+                </button>
+              )}
+            </div>
+            {rootPick && (
+              <div role="group" aria-label="엔진 모델 루트 바꾸기 확인" className="space-y-2 rounded-xl border border-[var(--line)] p-3 text-xs">
+                <p>
+                  고른 폴더: <b>{folderLabel(rootPick)}</b> — 그림 모델과 음악 모델을 이 폴더 아래로 함께 옮깁니다. 같은 드라이브면 바로, 다른 드라이브면 복사 시간이 걸립니다. 옮기는 동안 그림·음악 만들기는 쉬어 주세요. 완성한 그림·노래 파일은 옮기지 않습니다.
+                </p>
+                <div className="flex gap-2">
+                  <button type="button" disabled={!!busy} onClick={() => void confirmRoot()} className={button}>
+                    {busy === "root" ? "시작하는 중…" : "이 폴더로 옮기기"}
+                  </button>
+                  <button type="button" autoFocus onClick={() => setRootPick(null)} className={ghost}>
+                    그만두기
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+        {msg && msg.place === "folder" && (
+          <p role={msg.ok ? "status" : "alert"} className={`mt-3 rounded-xl border p-3 text-sm ${msg.ok ? "border-[var(--accent)]/40" : "border-red-500/40 bg-red-500/10 text-red-200"}`}>
+            {msg.text}
+          </p>
+        )}
         <p className="mt-1 text-xs text-[var(--muted)]">사용하거나 사용할 수 있는 그림 모델입니다(2026-11-25 무료음악 「모델 저장 공간」 표 방식).</p>
         {!paired || !models || models.reason ? (
           <p className="mt-2 text-sm text-[var(--muted)]">엔진을 켜고 연결하면 그림 모델 목록과 크기가 보입니다.</p>
@@ -651,8 +801,8 @@ export function EngineScreen({ memberId }: { memberId: string }) {
           <div className="mt-3 space-y-3">
             <div className="flex flex-wrap gap-2">
               {manage && (
-                <button type="button" disabled={!!busy || !!models.moving} onClick={() => void pickFolder()} className={button}>
-                  📁 모델 폴더 바꾸기(다른 드라이브로)
+                <button type="button" disabled={!!busy || moving} onClick={() => void pickFolder()} className={hasRoot ? ghost : button}>
+                  {hasRoot ? "그림 모델만 다른 폴더로" : "📁 모델 폴더 바꾸기(다른 드라이브로)"}
                 </button>
               )}
               <button type="button" disabled={!!busy} onClick={recheckAll} className={ghost}>

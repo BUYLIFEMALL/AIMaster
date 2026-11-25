@@ -183,7 +183,7 @@ test("목록 확인 실패 → 실제 버튼 「🔄 다시 확인」 → GET �
   const top = s.slice(s.indexOf("🧪 이 PC 검사 · 그림 모델 고르기"), s.indexOf("🔗 내 PC 엔진 연결"));
   assert.match(top, /\)\}\s*\{\/\* 지우기 결과는 연결 상태와 상관없이[\s\S]*?\{delNote && delWhere === "top" && \(\(\) => \{/);
   assert.match(top, /delNote\.listed === "failed" && \([\s\S]{0,80}onClick=\{recheck\}[\s\S]{0,60}🔄 다시 확인/);
-  assert.match(s, /setDelNote\(null\);\s*\};/, "연결 끊기 때 지난 결과를 지운다");
+  assert.match(s, /setDelNote\(null\);\s*setRootPick\(null\);\s*setOutPick\(null\);\s*setOutput\(null\);\s*\};/, "연결 끊기 때 지난 결과·고른 폴더를 지운다");
 });
 
 test("저장 표 지우기 — 실패 뒤 목록 GET 실패 → 다시 확인 GET 1회로 회복, 결과 보존·추가 DELETE 0 (Master msg_bc4e3fc1fd9a)", async () => {

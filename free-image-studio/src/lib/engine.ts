@@ -26,6 +26,8 @@ const VARIANT_ID = /^(?!\.+$)[A-Za-z0-9_.:-]{1,80}$/;
 const DEFAULT_MODEL_PATH = /^\/image-models\/(?!\.+\/)[A-Za-z0-9_.:-]{1,80}\/default$/;
 /** 엔진 0.8.7(PR-C) 그림 모델 지우기 주소 — 같은 판 이름 규칙 */
 const MODEL_PATH = /^\/image-models\/(?!\.+$)[A-Za-z0-9_.:-]{1,80}$/;
+/** 그림 저장 폴더 선택 번호(pick-output) 발급 주소 — Music 계약 고정 d3c4a2f18 §11-1(취소면 pickId null, 10분·1회, 목적이 다르면 400) */
+export const IMAGE_OUTPUT_PICK_PATH = "/image-output/pick";
 const LEDGER_MAX = 300;
 // 엔진이 작업을 목록에 넣기 **전에** 돌려주는 400(e8e52b505 gateway.mjs handleScopedQueue · queue.mjs add).
 // 엔진은 목록에 넣은 뒤 파일 저장을 기다리므로, 이 문구가 아닌 400은 「받았는지 모름」으로 본다.
@@ -116,7 +118,7 @@ export type EngineJob = {
   error?: string;
   clientRequestId?: string;
   createdAt?: string;
-  result?: { model?: string; seconds?: number; seed?: number; vramPeakGb?: number | null };
+  result?: { model?: string; seconds?: number; seed?: number; vramPeakGb?: number | null; saved?: unknown; saveError?: unknown };
 };
 
 export type ArtTask = { prompt: string; variantId?: string; width?: number; height?: number; seed?: number };
@@ -538,6 +540,35 @@ export function createEngineClient(opts: EngineClientOptions) {
     async moveModelFolder(pickId: string, mode: "move" | "fresh"): Promise<void> {
       if (!/^[0-9a-f]{32}$/.test(pickId) || (mode !== "move" && mode !== "fresh")) throw new EngineError("invalid", "폴더를 다시 골라 주세요.");
       await requestJson("/image-models/folder", { method: "POST", body: { pickId, mode } });
+    },
+
+    // ── 엔진 0.8.9(features "model-root"·"image-output")부터 — 화면은 그 표시가 있을 때만 부른다. 재시도 0, 선택 번호는 목적별 1회 ──
+    /** 엔진 모델 루트(그림·음악 함께) 폴더 선택 창 → 루트용 선택 번호(pick-root). 취소하면 null */
+    async pickModelRoot(): Promise<{ pickId: string; name: string; drive: string } | null> {
+      const d = await requestJson("/image-models/pick-root", { method: "POST", timeoutMs: 600_000 });
+      if (typeof d.pickId !== "string" || !d.pickId) return null;
+      return { pickId: d.pickId, name: typeof d.name === "string" ? d.name : "", drive: typeof d.drive === "string" ? d.drive : "" };
+    },
+    /** 고른 루트로 그림·음악 모델을 함께 옮기기(나뉘어 있으면 한 루트로 합치기도 같은 주소). 엔진이 202·409 pending·400을 돌려준다 */
+    async setModelRoot(pickId: string): Promise<Record<string, unknown>> {
+      if (!/^[0-9a-f]{32}$/.test(pickId)) throw new EngineError("invalid", "폴더를 다시 골라 주세요.");
+      return requestJson("/image-models/root", { method: "POST", body: { pickId } });
+    },
+    /** 그림 저장 폴더(이름·드라이브·설정 여부·루트 아래 여부만) */
+    getImageOutput: () => requestJson("/image-output"),
+    /** 그림 저장 폴더 선택 창 → 결과 폴더용 선택 번호(pick-output, 계약 §11-1) */
+    async pickImageOutput(): Promise<{ pickId: string; name: string; drive: string } | null> {
+      const d = await requestJson(IMAGE_OUTPUT_PICK_PATH, { method: "POST", timeoutMs: 600_000 });
+      if (typeof d.pickId !== "string" || !d.pickId) return null;
+      return { pickId: d.pickId, name: typeof d.name === "string" ? d.name : "", drive: typeof d.drive === "string" ? d.drive : "" };
+    },
+    async setImageOutput(pickId: string): Promise<void> {
+      if (!/^[0-9a-f]{32}$/.test(pickId)) throw new EngineError("invalid", "폴더를 다시 골라 주세요.");
+      await requestJson("/image-output", { method: "POST", body: { pickId } });
+    },
+    /** 회원 PC에서 그림 저장 폴더 열기(엔진이 탐색기를 연다, 경로는 사이트로 오지 않음) */
+    async openImageOutput(): Promise<void> {
+      await requestJson("/image-output/open", { method: "POST" });
     },
 
     /** 자기 범위의 작업 목록 */

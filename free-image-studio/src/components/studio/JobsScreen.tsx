@@ -10,6 +10,7 @@ import { bulkTargets, groupByBatch, type BatchGroup } from "@/lib/studio/gallery
 import { BANANA_HISTORY_URL, reencodeWebp, sendToBanana } from "@/lib/studio/sendToBanana";
 import { LedgerNotice } from "./LedgerNotice";
 import { TextOverlayDialog } from "./TextOverlayDialog";
+import { parseSaved } from "@/lib/studio/folderView";
 import { useDismiss } from "./useDismiss";
 import { isKind, messageOf, useEngine } from "./useEngine";
 
@@ -309,6 +310,17 @@ export function JobsScreen({ memberId }: { memberId: string }) {
         </p>
         {r.stage && (r.phase === "queued" || r.phase === "running") && <p className="mt-1 text-xs">{r.stage}</p>}
         {r.phase === "done" && r.result?.seconds != null && <p className="mt-1 text-xs text-[var(--muted)]">{r.result.model ? `${r.result.model} · ` : ""}{r.result.seconds}초</p>}
+        {/* 엔진 0.8.9 그림 저장 폴더 — 엔진이 바로 저장했으면 이름, 실패면 이유(그림은 엔진에 남아 아래 「저장」으로 받을 수 있음, 계약 §11) */}
+        {r.phase === "done" &&
+          (() => {
+            const sv = parseSaved(r.result);
+            if (!sv) return null;
+            return sv.kind === "saved" ? (
+              <p className="mt-1 break-words text-xs text-[var(--accent)]">💾 저장 폴더에 저장됨{sv.name ? ` · ${sv.name}` : ""}</p>
+            ) : (
+              <p className="mt-1 break-words text-xs text-amber-200">⚠ 저장 폴더에 저장하지 못했습니다 — {sv.message}. 아래 「저장」으로 받을 수 있습니다.</p>
+            );
+          })()}
         {r.error && <p className="mt-1 text-xs text-red-300">{r.error}</p>}
         {r.phase === "unknown" && <p className="mt-1 text-xs text-amber-200">엔진이 이 그림을 받았는지 확인하지 못했습니다. 자동으로 다시 맡기지 않습니다.</p>}
         {r.phase === "gone" && !r.error && <p className="mt-1 text-xs text-amber-200">엔진 목록에서 지워졌거나 정리된 작업입니다.</p>}
