@@ -1608,3 +1608,5 @@ ENGINE-089-STARTUP-WRITE-SETTINGS-ID / Codex(Music): Master msg_22e330f71d4e·Ma
 ENGINE-089-STARTUP-WRITE-SETTINGS-ID / Codex(Music) 해제: 고정 10bb580c3. 메모리 집중 66/66·기존 회귀 111/111. Mac 국소 재검수 대기.
 
 ENGINE-089-STARTUP-EFFECT-NTFS / Codex(Music): Master msg_f78cb0194cd1. free-music-studio/engine/owner-helper/data_owner_startup_effect_windows_test.go 신규 한 파일. GT1_Mega D: NTFS 합성, Go 시험 EXE·메모리 카운터만. 제품·회원·설치·배포 제외.
+
+ENGINE-089-STARTUP-EFFECT-NTFS / Codex(Music) 해제: 고정 4672101dd. GT1_Mega Windows NTFS 집중 8+2 통과·진입점 1 건너뜀, 관련 16+30 통과·진입점 2 건너뜀. 합성·자식 잔류 0, r5 해시 일치. Windows 독립 검수 대기.
