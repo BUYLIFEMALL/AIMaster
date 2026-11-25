@@ -18,6 +18,7 @@ const reply = (content) => Response.json({ choices: [{ message: { content } }] }
 function fixture({ now = "2026-11-25T15:00:00Z", member = owner, hasAccess = true, missingKey, fail, provider, due = false } = {}) {
   const events = [];
   const requests = [];
+  const structuredInputs = [];
   const writes = [];
   const claims = [];
   let accessChecks = 0;
@@ -112,6 +113,7 @@ function fixture({ now = "2026-11-25T15:00:00Z", member = owner, hasAccess = tru
       if (id in stubs) return stubs[id];
       if (id === "./textLlm") return { generateTextJson: async (params) => {
         events.push("structure:" + params.model);
+        structuredInputs.push(params.user);
         if (fail === "structure") throw new Error("FIXTURE_RAW_STRUCTURE");
         return { title: "시험 제목", summary: "시험 요약", content: params.user.includes("합성 출처") ? "근거 본문" : "시험 본문" };
       } };
@@ -128,7 +130,7 @@ function fixture({ now = "2026-11-25T15:00:00Z", member = owner, hasAccess = tru
     return entry.exports;
   }
   return {
-    events, requests, writes, claims,
+    events, requests, structuredInputs, writes, claims,
     get accessChecks() { return accessChecks; },
     collect(expectedMember, raw) {
       const form = new FormData();
@@ -245,6 +247,48 @@ test("Search plus selected model forwards dated sources, keeps the saved report 
   assert.doesNotMatch(body.messages[1].content, /example.invalid\/(old|future|unknown)/);
   assert.ok(run.events.includes("structure:gpt-6.1-terra"));
   assert.deepEqual(run.events.slice(-5), ["save", "kakao-credentials", "kakao", "telegram", "refresh:/reports"]);
+});
+
+function datedSearchResults(dates) {
+  return Response.json({ results: dates.map((date) => ({
+    title: "합성 출처 " + date, url: "https://example.invalid/dated/" + date, date,
+  })) });
+}
+
+test("manual Search modes keep real calendar dates at both KST endpoints, including leap day", async () => {
+  for (const mode of ["search", "search_model"]) {
+    for (const [now, kept, excluded] of [
+      ["2026-02-28T15:00:00Z", ["2026-02-16", "2026-03-01"], ["2026-02-15", "2026-02-29", "2026-02-30", "2026-03-02"]],
+      ["2024-02-29T15:00:00Z", ["2024-02-17", "2024-02-29", "2024-03-01"], ["2024-02-16", "2024-02-30", "2024-03-02"]],
+    ]) {
+      const run = fixture({ now, provider: (endpoint) => endpoint === "/search"
+        ? datedSearchResults([...kept, ...excluded])
+        : reply("합성 출처 정리") });
+      assert.deepEqual(await run.collect(owner, JSON.stringify({ mode, model: selectedModel })), { reportId: "report-a" });
+      const forwarded = mode === "search_model"
+        ? JSON.parse(run.requests[1].options.body).messages[1].content
+        : run.structuredInputs[0];
+      for (const date of kept) assert.ok(forwarded.includes("/dated/" + date), date + " should be included");
+      for (const date of excluded) assert.ok(!forwarded.includes("/dated/" + date), date + " must be excluded");
+    }
+  }
+});
+
+test("manual Search modes stop before downstream AI, save and send when every publication date is invalid", async () => {
+  for (const mode of ["search", "search_model"]) {
+    const run = fixture({
+      now: "2026-02-28T15:00:00Z",
+      provider: (endpoint) => endpoint === "/search"
+        ? datedSearchResults(["2026-02-29", "2026-02-30", "2026-02-15"])
+        : reply("더 진행되어선 안 되는 응답"),
+    });
+    const result = await run.collect(owner, JSON.stringify({ mode, model: selectedModel }));
+    assert.equal(result.code, "upstream");
+    assert.match(result.error, /게재일/);
+    assert.deepEqual(run.events, ["topic:member-a", "key:perplexity", "key:openai", "/search"]);
+    assert.deepEqual(run.structuredInputs, []);
+    assert.deepEqual(run.writes, []);
+  }
 });
 
 test("safe Perplexity errors stop before content generation and leave no paid fallback", async () => {

@@ -110,6 +110,13 @@ function manualPost(path: "/search" | "/orchestrator/v1/chat/completions", key: 
   });
 }
 
+function isCalendarDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  // Date may normalize an impossible day into the next month.
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 async function searchManualSources(query: string, apiKey: string, now: Date, days: number) {
   const window = lookbackWindow(now, days);
   const data = await readManualResponse<{ results?: SearchPage[] }>(manualPost("/search", apiKey, {
@@ -118,7 +125,7 @@ async function searchManualSources(query: string, apiKey: string, now: Date, day
   const results = (Array.isArray(data?.results) ? data.results : []).filter(
     (result): result is SearchPage & { title: string; url: string; date: string } =>
       typeof result?.title === "string" && typeof result.url === "string" && /^https?:\/\//i.test(result.url)
-      && typeof result.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(result.date)
+      && isCalendarDate(result.date)
       && result.date >= window.from && result.date <= window.through,
   ).slice(0, 10);
   if (!results.length) throw emptyManualResponse("조회 기간 안에 게재일을 확인할 수 있는 검색 결과가 없습니다. 주제나 조회 기간을 확인해 주세요.", "sonar");
