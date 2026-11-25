@@ -745,7 +745,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
         <h2 id="output-title" className="text-base font-bold">🖼 그림 저장 폴더</h2>
         {!hasOutput ? (
           <p className="mt-2 text-sm text-[var(--muted)]">
-            지금은 「작업 결과 갤러리」에서 「저장」할 때 고른 폴더(또는 내려받기)로 저장됩니다. 엔진 0.8.9부터는 엔진이 다 그린 그림을 여기서 정한 폴더에 바로 저장합니다(기본은 엔진 모델 루트 아래 「그림」).
+            지금은 「작업 결과 갤러리」에서 「저장」할 때 고른 폴더(또는 내려받기)로 저장됩니다. 엔진 0.8.9부터는 엔진이 다 그린 그림을 여기서 정한 폴더에 바로 저장합니다(엔진 0.8.9의 기본값은 엔진 모델 루트 아래 「Image_Output」이며, 원하는 위치로 바꿀 수 있습니다).
           </p>
         ) : (
           <div className="mt-2 space-y-2 text-sm">
@@ -868,6 +868,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
             <ul className="space-y-0.5 text-xs text-[var(--muted)]">
               <li>• {rootSummary(root).models}</li>
               <li>• {rootSummary(root).outputs}</li>
+              <li>• 새로 정하는 기본값(엔진 0.8.9): 루트 아래 「Image_Model」·「Music_Model」·「Image_Output」·「Music_Output」 — 지금 쓰는 폴더는 위에 보이는 그대로이며, 모델·결과 폴더는 각각 원하는 위치로 따로 바꿀 수 있습니다</li>
             </ul>
             {moveLine(root.move) && (
               <p role={root.move.state === "failed" ? "alert" : "status"} className={`text-xs ${root.move.state === "failed" ? "text-red-200" : "text-amber-200"}`}>
@@ -892,7 +893,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
             {rootPick && (
               <div role="group" aria-label="엔진 모델 루트 바꾸기 확인" className="space-y-2 rounded-xl border border-[var(--line)] p-3 text-xs">
                 <p>
-                  고른 폴더: <b>{folderLabel(rootPick)}</b> — 그림 모델과 음악 모델을 이 폴더 아래로 함께 옮깁니다. 같은 드라이브면 바로, 다른 드라이브면 복사 시간이 걸립니다. 옮기는 동안 그림·음악 만들기는 쉬어 주세요. 완성한 그림·노래 파일은 옮기지 않습니다.
+                  고른 폴더: <b>{folderLabel(rootPick)}</b> — 그림 모델과 음악 모델을 이 폴더 아래 「Image_Model」·「Music_Model」로 함께 옮깁니다. 같은 드라이브면 바로, 다른 드라이브면 복사 시간이 걸립니다. 옮기는 동안 그림·음악 만들기는 쉬어 주세요. 완성한 그림·노래 파일은 옮기지 않습니다.
                 </p>
                 <div className="flex gap-2">
                   <button type="button" disabled={!!busy || locked} onClick={() => void confirmRoot()} className={button}>

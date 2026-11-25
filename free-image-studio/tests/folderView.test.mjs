@@ -466,3 +466,11 @@ test("복구된 이동 보류 안내 정리(Master msg_9799197fa0a4) — 자동 
   assert.match(src, /if \(!lock\.apply\(n, lockedBy\(m\)\)\) return;[\s\S]{0,200}?setModels\(m\);\s*if \(moveClean\(m\)\) setMsg\(dropMoveNotice\);/);
   assert.equal((src.match(/setMsg\(dropMoveNotice\)/g) || []).length, 2);
 });
+
+test("폴더 이름 안내(주인님 11-25 결정) — Image_Model·Music_Model·Image_Output·Music_Output, 폴더마다 따로 바꾸기", () => {
+  const s = readFileSync(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
+  assert.ok(s.includes("엔진 0.8.9의 기본값은 엔진 모델 루트 아래 「Image_Output」이며, 원하는 위치로 바꿀 수 있습니다"), "0.8.9 기본값으로 명시");
+  assert.ok(s.includes("이 폴더 아래 「Image_Model」·「Music_Model」로 함께 옮깁니다"));
+  assert.ok(s.includes("새로 정하는 기본값(엔진 0.8.9): 루트 아래 「Image_Model」·「Music_Model」·「Image_Output」·「Music_Output」 — 지금 쓰는 폴더는 위에 보이는 그대로"), "현재 경로는 엔진 응답 그대로");
+  assert.ok(!/「그림」\)|「ImageModels」|「MusicModels」/.test(s), "옛 이름 안내 없음(함수 이름 getImageModels는 제외)");
+});

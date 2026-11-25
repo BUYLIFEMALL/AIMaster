@@ -1,5 +1,5 @@
 // 엔진 모델 루트·그림 저장 폴더 화면 계산(엔진 0.8.9 계약 — free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md §10~§13, 고정 6d25b6718).
-// 주인님 결정(free-image-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 8·9절): 기본은 루트 하나 아래 ImageModels·MusicModels·그림·노래,
+// 주인님 결정(free-image-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 8~10절): 기본은 루트 하나 아래 Image_Model·Music_Model·Image_Output·Music_Output(10절, 11-25 이름 변경),
 // 원하면 각각 다른 폴더, 무료 이미지의 「모델 폴더 바꾸기」는 루트 통째로(그림·음악 함께).
 // 격리 사이트라 화면에는 폴더 이름 한 칸·드라이브 글자와 **사이트가 정한 고정 문구**만 보인다 — 엔진이 보낸 문장(message·error)은 쓰지 않는다(Master msg_2b7ba1cf8004).
 import { EngineError } from "../engine.ts";
