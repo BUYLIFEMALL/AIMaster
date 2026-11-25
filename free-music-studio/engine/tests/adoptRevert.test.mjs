@@ -1,0 +1,216 @@
+// N3c 채택 대상 되돌리기 — 메모리 안 시험용 소유자·저널만(실제 폴더·엔진 0). 합성 확인표 R1~R8·V1(문서 13-1).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import { revertAdoptedTarget } from "../src/adoptRevert.mjs";
+import { ADOPT_LOCK_NAME } from "../src/adoptLock.mjs";
+
+const p = path.win32;
+const T = "E:\\Free_AI_Model\\Image_Model";
+const TO = "1:10";
+const LOCK = "1:100";
+const code = (c) => Object.assign(new Error(c), { code: c });
+const id = (t) => {
+  const [d, i] = t.split(":");
+  return { dev: BigInt(d), ino: BigInt(i) };
+};
+
+/** 메모리 대상 폴더: entries rel → { kind, id: "dev:ino", text? }. hooks.beforeRemove(rel, w) 로 끼어들기 */
+function world(entries, hooks = {}) {
+  const tree = new Map(Object.entries(entries));
+  const dir = { v: id(TO) };
+  const calls = [];
+  const sameT = (t) => t.dev === dir.v.dev && t.ino === dir.v.ino;
+  const owner = {
+    async dirId() {
+      return dir.v;
+    },
+    async readLock(target, t, name) {
+      const e = tree.get(name);
+      if (!e) throw code("ENOENT");
+      return { id: id(e.id), text: e.text };
+    },
+    async list(target, t) {
+      if (!sameT(t)) throw code("OWNER_MISMATCH");
+      return [...tree].map(([rel, e]) => ({ rel, kind: e.kind, id: id(e.id) }));
+    },
+    async statEntry(target, t, rel) {
+      const e = tree.get(rel);
+      if (!e) throw code("ENOENT");
+      return id(e.id);
+    },
+    async removeEntry(target, t, rel, want, kind) {
+      calls.push(rel);
+      if (hooks.beforeRemove) hooks.beforeRemove(rel, w);
+      const e = tree.get(rel);
+      if (!e) throw code("ENOENT");
+      const cur = id(e.id);
+      if (cur.dev !== want.dev || cur.ino !== want.ino || e.kind !== kind) throw code("OWNER_MISMATCH");
+      if (kind === "dir" && [...tree.keys()].some((k) => k.startsWith(rel + "/"))) throw code("ENOTEMPTY");
+      tree.delete(rel);
+    },
+  };
+  const w = { owner, tree, dir, calls };
+  return w;
+}
+function journalOf(cur) {
+  const j = {
+    cur,
+    async read() {
+      return JSON.parse(JSON.stringify(j.cur));
+    },
+    async update(fn) {
+      const r = await fn(JSON.parse(JSON.stringify(j.cur)));
+      if (r && r.next) j.cur = r.next;
+      return r;
+    },
+  };
+  return j;
+}
+const lockEntry = { [ADOPT_LOCK_NAME]: { kind: "file", id: LOCK, text: "job1" } };
+const items = [
+  { rel: "sub", kind: "dir", id: "1:201" },
+  { rel: "sub/a.bin", kind: "file", id: "1:202" },
+  { rel: "b.bin", kind: "file", id: "1:203" },
+];
+const tree0 = () => ({ ...lockEntry, sub: { kind: "dir", id: "1:201" }, "sub/a.bin": { kind: "file", id: "1:202" }, "b.bin": { kind: "file", id: "1:203" } });
+const J = (adoptExtra = {}) => ({ jobId: "job1", genBefore: 3, adopt: { toId: TO, attemptId: "a1a1a1a1a1a1a1a1", lockId: LOCK, items, ...adoptExtra } });
+const run = (w, j) => revertAdoptedTarget({ target: T, toId: TO, jobId: "job1", genBefore: 3, lockId: LOCK, decision: { action: "revert" }, owner: w.owner, journal: j, p });
+
+test("R1 — 기록 항목만 있으면 파일 먼저·깊은 것부터 지우고 폴더는 빈 뒤에, 잠금만 남아 ready-to-release", async () => {
+  const w = world(tree0());
+  const j = journalOf(J());
+  const r = await run(w, j);
+  assert.deepEqual({ ...r }, { ok: true, action: "ready-to-release", removed: 3 });
+  assert.deepEqual(w.calls, ["sub/a.bin", "b.bin", "sub"]);
+  assert.deepEqual([...w.tree.keys()], [ADOPT_LOCK_NAME]); // 잠금은 남김(해제는 이번 범위 밖)
+  assert.deepEqual(j.cur.adopt.revert, { done: ["sub/a.bin", "b.bin", "sub"] });
+});
+
+test("어댑터 없음 — 호출 0", async () => {
+  const j = journalOf(J());
+  assert.equal((await revertAdoptedTarget({ target: T, toId: TO, jobId: "job1", genBefore: 3, lockId: LOCK, decision: { action: "revert" }, owner: null, journal: j, p })).why, "ownership-unprovable");
+});
+
+test("R2~R4·R8 — 선검사 실패는 효과 0(삭제·저널 변화 0)", async () => {
+  const cases = [
+    ["unrecorded-entry", tree0(), J(), (t) => (t["x.tmp"] = { kind: "file", id: "1:300" })],
+    ["unrecorded-entry", tree0(), J(), (t) => (t["sub/new.bin"] = { kind: "file", id: "1:301" })], // 기록된 폴더 안의 미기록 파일
+    ["entry-replaced", tree0(), J(), (t) => (t["b.bin"] = { kind: "file", id: "1:999" })], // R3 이름 같고 정체성 다름
+    ["intent-without-id", tree0(), J({ items: [...items, { rel: "c.bin", kind: "file" }] }), (t) => (t["c.bin"] = { kind: "file", id: "1:204" })], // R4
+    ["vanished-without-record", tree0(), J(), (t) => delete t["b.bin"]], // R8
+    ["entry-kind", tree0(), J(), (t) => (t["b.bin"] = { kind: "link", id: "1:203" })],
+    ["lock-replaced", tree0(), J(), (t) => (t[ADOPT_LOCK_NAME] = { kind: "file", id: "1:777", text: "job1" })],
+  ];
+  for (const [why, t, jv, mutate] of cases) {
+    mutate(t);
+    const w = world(t);
+    const j = journalOf(jv);
+    const before = JSON.stringify(j.cur);
+    const r = await run(w, j);
+    assert.equal(r.ok, false, why);
+    assert.equal(r.why === why || (why === "lock-replaced" && r.why === "not-owner"), true, `${why} → ${r.why}`);
+    assert.deepEqual(w.calls, [], why);
+    assert.equal(JSON.stringify(j.cur), before, why);
+  }
+  // 의도만 있고 실제로 없는 항목(만들기 전 끊김)은 문제 없음
+  const w = world(tree0());
+  assert.equal((await run(w, journalOf(J({ items: [...items, { rel: "never.bin", kind: "file" }] })))).ok, true);
+});
+
+test("R5·R7 — 둘째 항목 직전 정체성이 바뀌면 첫 항목만 지워지고 멈춤, 다시 시도하면 선검사에서 그 항목 보류", async () => {
+  const w = world(tree0(), { beforeRemove: () => {} });
+  const t = w.tree;
+  const j = journalOf(J());
+  // 첫 삭제 뒤 b.bin 정체성 교체
+  const orig = w.owner.removeEntry;
+  w.owner.removeEntry = async (...a) => {
+    await orig(...a);
+    if (a[2] === "sub/a.bin") t.set("b.bin", { kind: "file", id: "1:888" });
+  };
+  const r = await run(w, j);
+  assert.equal(r.why, "entry-replaced");
+  assert.equal(r.removed, 1);
+  assert.equal(t.has("b.bin") && t.has("sub") && t.has(ADOPT_LOCK_NAME), true);
+  assert.deepEqual(j.cur.adopt.revert, { done: ["sub/a.bin"], deleting: "b.bin" });
+  // R7: 「없음 + 삭제 완료」 항목은 건너뛰지만, 교체된 b.bin 때문에 선검사에서 멈춤(효과 0)
+  w.owner.removeEntry = orig;
+  w.calls.length = 0;
+  const again = await run(w, j);
+  assert.equal(again.ok, false);
+  assert.deepEqual(w.calls, []);
+  // b.bin을 원래 정체성으로 되돌리면 deleting 표시가 있어도 이어서 진행
+  t.set("b.bin", { kind: "file", id: "1:203" });
+  const third = await run(w, j);
+  assert.deepEqual({ ...third }, { ok: true, action: "ready-to-release", removed: 2 });
+});
+
+test("삭제 의도만 남고 그 항목이 사라짐 — interrupted-delete(누가 지웠는지 모름)", async () => {
+  const t = tree0();
+  delete t["b.bin"];
+  const w = world(t);
+  const r = await run(w, journalOf(J({ revert: { done: [], deleting: "b.bin" } })));
+  assert.equal(r.ok, false);
+  assert.deepEqual(w.calls, []);
+});
+
+test("R6 — 선검사 뒤 기록된 폴더 안에 새 파일: rmdir 실패, 폴더·새 파일·잠금·저널 보존, 이후 효과 0", async () => {
+  const w = world(tree0(), {
+    beforeRemove: (rel, ww) => {
+      if (rel === "sub") ww.tree.set("sub/late.bin", { kind: "file", id: "1:400" });
+    },
+  });
+  const j = journalOf(J());
+  const r = await run(w, j);
+  assert.equal(r.why, "dir-not-empty");
+  assert.equal(r.removed, 2);
+  assert.equal(w.tree.has("sub") && w.tree.has("sub/late.bin") && w.tree.has(ADOPT_LOCK_NAME), true);
+  assert.deepEqual(j.cur.adopt.revert, { done: ["sub/a.bin", "b.bin"], deleting: "sub" });
+});
+
+test("V1 — 마지막 확인에서 늦게 생긴 항목: ready 0, 잠금·저널·항목 보존", async () => {
+  const w = world(tree0(), {
+    beforeRemove: (rel, ww) => {
+      if (rel === "sub") ww.tree.set("late.txt", { kind: "file", id: "1:500" });
+    },
+  });
+  const j = journalOf(J());
+  const r = await run(w, j);
+  assert.equal(r.why, "late-entry");
+  assert.equal(w.tree.has("late.txt") && w.tree.has(ADOPT_LOCK_NAME), true);
+});
+
+test("삭제 도중 저널이 다른 작업으로 바뀜·대상 교체 — 그 순간부터 효과 0", async () => {
+  const w = world(tree0());
+  const j = journalOf(J());
+  const orig = w.owner.removeEntry;
+  w.owner.removeEntry = async (...a) => {
+    await orig(...a);
+    j.cur = { ...j.cur, genBefore: 9 };
+  };
+  const r = await run(w, j);
+  assert.equal(r.why, "journal-changed");
+  assert.equal(r.removed, 0);
+  const w2 = world(tree0());
+  const orig2 = w2.owner.removeEntry;
+  w2.owner.removeEntry = async (...a) => {
+    await orig2(...a);
+    w2.dir.v = id("1:11");
+  };
+  const r2 = await run(w2, journalOf(J()));
+  assert.equal(r2.ok, false);
+  assert.equal(r2.removed, 1);
+  assert.equal(w2.tree.size, 3);
+});
+
+test("진입 조건 — N3b 판정이 revert가 아니면 호출 0", async () => {
+  for (const decision of [undefined, null, { action: "complete", commitSettings: true }, { action: "hold", why: "x" }, { action: "revert", extra: 1 }, "revert"]) {
+    const w = world(tree0());
+    const j = journalOf(J());
+    let reads = 0;
+    const jj = { read: async () => (reads++, j.read()), update: j.update };
+    const r = await revertAdoptedTarget({ target: T, toId: TO, jobId: "job1", genBefore: 3, lockId: LOCK, decision, owner: w.owner, journal: jj, p });
+    assert.equal(r.why, "not-revert-decision", JSON.stringify(decision));
+    assert.equal(w.calls.length + reads, 0);
+  }
+});
