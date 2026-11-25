@@ -1584,3 +1584,5 @@ ENGINE-089-STARTUP-JOURNAL-GO-CANONICAL / Codex(Music): Master msg_eaceab5689b0 
 ENGINE-089-STARTUP-JOURNAL-GO-CANONICAL / Codex(Music) 해제: 고정 3fa6281a6. 집중 104/104·관련 203/203, 기존 임시 접두사 잔여 0. Mac 국소 재검수 대기.
 
 ENGINE-089-STARTUP-PROBE-NTFS / Codex(Music): Master msg_0a2dce5300c6. 신규 free-music-studio/engine/owner-helper/data_owner_startup_probe_windows_test.go 한 파일, 시험 태그, GT1_Mega 고유 D: NTFS 합성 및 Go 시험 EXE만. 기존 파일/출시·Node·기동·제품/회원·권한 변경·설치/배포 제외.
+
+ENGINE-089-STARTUP-PROBE-NTFS / Codex(Music) 해제: 고정 718388049. GT1_Mega D: NTFS 집중 8+15·관련 23+43 통과, 합성 잔류 0. Windows 독립 검수 대기.
