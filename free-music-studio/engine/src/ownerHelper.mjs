@@ -10,6 +10,15 @@ import { spawn as nodeSpawn } from "node:child_process";
 import nodePath from "node:path";
 
 export const OWNER_CODES = Object.freeze(["ENOENT", "UNSUPPORTED_VOLUME", "UNPROVABLE", "IO", "BAD_ARGS", "BAD_OP"]);
+// W1 mkdirOwned에서만 더 받는 코드(Master msg_ed287f2582cc)
+const MKDIR_CODES = Object.freeze([...OWNER_CODES, "OWNER_MISMATCH", "EEXIST"]);
+// W1 허용 이름 — modelRoot.mjs NAMES_089.image·music 고정값 두 개만
+export const OWNED_NAMES = Object.freeze(["Image_Model", "Music_Model"]);
+/** "<0~2^32-1>:<0~2^64-1>" 십진수, 앞자리 0 없음(Node lstat bigint dev:ino 형식) */
+export function validOwnerId(s) {
+  const m = typeof s === "string" ? /^(0|[1-9]\d{0,9}):(0|[1-9]\d{0,19})$/.exec(s) : null;
+  return !!m && BigInt(m[1]) <= 0xffffffffn && BigInt(m[2]) <= 0xffffffffffffffffn;
+}
 const MAX_PATH_UNITS = 32767;
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const keysAre = (o, ks) => isObj(o) && Object.keys(o).length === ks.length && ks.every((k) => Object.hasOwn(o, k));
@@ -107,6 +116,19 @@ export function createOwnerHelper({ exePath, spawn = nodeSpawn, platform = proce
       if (typeof path !== "string" || !path || path.includes("\0") || !p.isAbsolute(path) || path.length > MAX_PATH_UNITS) return Promise.resolve(failure("BAD_ARGS"));
       return call("volumeInfo", { path });
     },
+    /**
+     * W1 소유 폴더 생성 — 결과 { ok:true, id } | { ok:false, code, created:false } | { ok:false, code:"IO", created:"unknown", needsCheck:true }.
+     * IO(생성 뒤 식별 실패·응답 누락·시간 초과·모양 틀림 포함)는 생성 여부를 알 수 없으므로 needs-check — 재시도·채택·삭제 0.
+     */
+    mkdirOwned: async (parent, parentId, name) => {
+      if (typeof parent !== "string" || !parent || parent.includes("\0") || !p.isAbsolute(parent) || parent.length > MAX_PATH_UNITS || !validOwnerId(parentId) || !OWNED_NAMES.includes(name)) {
+        return done({ ok: false, code: "BAD_ARGS", created: false });
+      }
+      const r = await call("mkdirOwned", { parent, parentId, name });
+      if (r.ok) return r;
+      if (r.code === "IO") return done({ ok: false, code: "IO", created: "unknown", needsCheck: true });
+      return done({ ok: false, code: r.code, created: false });
+    },
   });
 }
 
@@ -166,7 +188,7 @@ export function parseReply(buf, id, op) {
   if (hasDuplicateKeys(text.slice(0, -1))) return failure("IO"); // 같은 값이어도 중복 키는 거절
   if (!isObj(r) || r.id !== id) return failure("IO");
   if (r.ok === false) {
-    if (!keysAre(r, ["id", "ok", "code"]) || !OWNER_CODES.includes(r.code)) return failure("IO");
+    if (!keysAre(r, ["id", "ok", "code"]) || !(op === "mkdirOwned" ? MKDIR_CODES : OWNER_CODES).includes(r.code)) return failure("IO");
     return failure(r.code);
   }
   if (r.ok !== true || !keysAre(r, ["id", "ok", "result"])) return failure("IO");
@@ -176,6 +198,10 @@ export function parseReply(buf, id, op) {
     if (typeof res.version !== "string" || !/^r\d+$/.test(res.version) || res.protocol !== 1) return failure("IO");
     if (!Array.isArray(res.ops) || !res.ops.includes("version") || !res.ops.includes("volumeInfo") || !res.ops.every((o) => typeof o === "string")) return failure("IO");
     return done({ ok: true, version: res.version, protocol: 1 });
+  }
+  if (op === "mkdirOwned") {
+    if (!keysAre(res, ["id"]) || !validOwnerId(res.id)) return failure("IO");
+    return done({ ok: true, id: res.id });
   }
   if (op === "volumeInfo") {
     if (!keysAre(res, ["supported"]) || res.supported !== true) return failure("IO");

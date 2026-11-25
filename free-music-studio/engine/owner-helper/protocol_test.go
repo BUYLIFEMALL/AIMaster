@@ -41,7 +41,7 @@ func TestVersion(t *testing.T) {
 	for _, line := range []string{`{"id":1,"op":"version"}`, `{"id":1,"op":"version","args":{}}`} {
 		m := decode(t, HandleLine([]byte(line), c.vol("")))
 		r, _ := m["result"].(map[string]any)
-		if m["id"] != float64(1) || m["ok"] != true || r["version"] != "r0" || r["protocol"] != float64(1) {
+		if m["id"] != float64(1) || m["ok"] != true || r["version"] != "r1" || r["protocol"] != float64(1) {
 			t.Fatalf("version 응답 틀림: %v", m)
 		}
 		if len(m) != 3 || len(r) != 3 {

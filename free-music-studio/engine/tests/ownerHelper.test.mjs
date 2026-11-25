@@ -3,9 +3,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { PassThrough, Writable } from "node:stream";
-import { mkdtempSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import nodePath from "node:path";
-import { createOwnerHelper, parseReply, hasDuplicateKeys } from "../src/ownerHelper.mjs";
+import { createOwnerHelper, parseReply, hasDuplicateKeys, validOwnerId } from "../src/ownerHelper.mjs";
+const statSyncBig = (q) => statSync(q, { bigint: true });
 
 const EXE = "C:\\Tools\\fms-owner\\fms-owner.exe";
 const ABS = "D:\\fms-sample\\Models";
@@ -264,13 +265,129 @@ test("실제 R0 실행 파일과 짝 검증", { skip: !(process.env.FMS_OWNER_EX
     const snap = () => JSON.stringify(readdirSync(work, { recursive: true }).sort().map((n) => [n, statSync(nodePath.join(work, n)).mtimeMs]));
     const before = snap();
     const h = createOwnerHelper({ exePath: process.env.FMS_OWNER_EXE });
-    assert.deepEqual({ ...(await h.version()) }, { ok: true, version: "r0", protocol: 1 });
+    const v = await h.version();
+    assert.equal(v.ok, true);
+    assert.match(v.version, /^r\d+$/);
+    assert.equal(v.protocol, 1);
     assert.deepEqual({ ...(await h.volumeInfo(models)) }, { ok: true, supported: true });
     assert.deepEqual({ ...(await h.volumeInfo(nodePath.join(models, "missing"))) }, { ok: false, code: "ENOENT" });
     assert.deepEqual({ ...(await h.volumeInfo(nodePath.join(models, "missing", "deeper"))) }, { ok: false, code: "ENOENT" });
     const [x, y] = await Promise.all([h.volumeInfo(models), h.volumeInfo(nodePath.join(work, "none"))]);
     assert.deepEqual([x.ok, y.code], [true, "ENOENT"]);
     assert.equal(snap(), before);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+// ── W1 mkdirOwned(Master msg_ed287f2582cc) ──
+const PID = "3663679476:10414574138328950";
+const UNKNOWN = { ok: false, code: "IO", created: "unknown", needsCheck: true };
+
+test("mkdirOwned — 성공 모양·요청 한 줄, 정해진 코드는 created:false, IO는 생성 여부 불명", async () => {
+  const { h, rec } = mk(echo({ ok: true, result: { id: "3663679476:10414574138328951" } }));
+  assert.deepEqual({ ...(await h.mkdirOwned(ABS, PID, "Image_Model")) }, { ok: true, id: "3663679476:10414574138328951" });
+  assert.deepEqual(JSON.parse(rec[0].input()), { id: 1, op: "mkdirOwned", args: { parent: ABS, parentId: PID, name: "Image_Model" } });
+  for (const code of ["BAD_ARGS", "ENOENT", "OWNER_MISMATCH", "UNSUPPORTED_VOLUME", "UNPROVABLE", "EEXIST", "BAD_OP"]) {
+    assert.deepEqual({ ...(await mk(echo({ ok: false, code })).h.mkdirOwned(ABS, PID, "Music_Model")) }, { ok: false, code, created: false }, code);
+  }
+  assert.deepEqual({ ...(await mk(echo({ ok: false, code: "IO" })).h.mkdirOwned(ABS, PID, "Music_Model")) }, UNKNOWN);
+  const bads = [
+    { ok: true, result: { id: "1" } },
+    { ok: true, result: { id: "01:2" } },
+    { ok: true, result: { id: "4294967296:1" } },
+    { ok: true, result: { id: "1:18446744073709551616" } },
+    { ok: true, result: { id: 5 } },
+    { ok: true, result: { id: "1:2", created: true } },
+    { ok: true, result: { supported: true } },
+    { ok: false, code: "EPERM" },
+  ];
+  for (const b of bads) assert.deepEqual({ ...(await mk(echo(b)).h.mkdirOwned(ABS, PID, "Image_Model")) }, UNKNOWN, JSON.stringify(b));
+  const exit1 = (c, i) => reply(c, JSON.stringify({ id: JSON.parse(i).id, ok: true, result: { id: "1:2" } }) + "\n", 1);
+  assert.deepEqual({ ...(await mk(exit1).h.mkdirOwned(ABS, PID, "Image_Model")) }, UNKNOWN);
+  // 다른 op에서는 OWNER_MISMATCH·EEXIST가 정해진 코드가 아님
+  assert.deepEqual({ ...(await mk(echo({ ok: false, code: "EEXIST" })).h.volumeInfo(ABS)) }, { ok: false, code: "IO" });
+  // 실행 파일 경로가 틀려 띄우지 않으면 생성 0
+  const miss = createOwnerHelper({ exePath: "fms-owner.exe", platform: "win32" });
+  assert.deepEqual({ ...(await miss.mkdirOwned(ABS, PID, "Image_Model")) }, { ok: false, code: "UNPROVABLE", created: false });
+});
+
+test("mkdirOwned — 시간 초과·중도 종료는 불명·needsCheck, 재요청 0", async () => {
+  const rec = [];
+  const h = createOwnerHelper({ exePath: EXE, platform: "linux", p: nodePath.win32, timeoutMs: 20, exitGraceMs: 20, spawn: fakeSpawn(() => {}, rec) });
+  assert.deepEqual({ ...(await h.mkdirOwned(ABS, PID, "Image_Model")) }, UNKNOWN);
+  assert.equal(rec.length, 1);
+  const crashScript = (c) => {
+    c.stdout.end();
+    setImmediate(() => c.emit("close", null, "SIGKILL"));
+  };
+  assert.deepEqual({ ...(await mk(crashScript).h.mkdirOwned(ABS, PID, "Music_Model")) }, UNKNOWN);
+});
+
+test("mkdirOwned — 입력 검사(이름 고정 두 개·정체성 형식·절대 경로)는 띄우지 않고 BAD_ARGS", async () => {
+  let n = 0;
+  const h = createOwnerHelper({ exePath: EXE, platform: "win32", spawn: () => { n++; throw new Error("x"); } });
+  const bad = [
+    [ABS, PID, "image_model"], [ABS, PID, "Image_Models"], [ABS, PID, "ImageModels"], [ABS, PID, "Image_Output"], [ABS, PID, ""], [ABS, PID, undefined],
+    [ABS, "1", "Image_Model"], [ABS, "01:2", "Image_Model"], [ABS, "4294967296:1", "Image_Model"], [ABS, "1:18446744073709551616", "Image_Model"], [ABS, 12, "Image_Model"],
+    ["relative\\x", PID, "Image_Model"], ["D:x", PID, "Image_Model"], ["D:\\a\0b", PID, "Image_Model"], [undefined, PID, "Image_Model"],
+  ];
+  for (const a of bad) assert.deepEqual({ ...(await h.mkdirOwned(...a)) }, { ok: false, code: "BAD_ARGS", created: false }, JSON.stringify(a));
+  assert.equal(n, 0);
+  assert.equal(validOwnerId("4294967295:18446744073709551615"), true);
+  assert.equal(validOwnerId("0:0"), true);
+});
+
+// 실제 짝 — FMS_OWNER_EXE(제품 빌드)·FMS_OWNER_TESTROOT, 선택 FMS_OWNER_TEST_EXE(시험 태그 빌드, 옆에 .delay-ms)
+test("W1 실제 짝 — 생성 정체성 = Node lstat, 이미 있음·경합·작업 중 교체·시간 초과", { skip: !(process.env.FMS_OWNER_EXE && process.env.FMS_OWNER_TESTROOT && process.platform === "win32") }, async () => {
+  const root = process.env.FMS_OWNER_TESTROOT;
+  assert.ok(nodePath.isAbsolute(root) && /fms-owner/.test(root));
+  const work = mkdtempSync(nodePath.join(root, "w1js-"));
+  const idOf = (q) => {
+    const s = statSyncBig(q);
+    return `${s.dev}:${s.ino}`;
+  };
+  try {
+    const parent = nodePath.join(work, "Root");
+    mkdirSync(parent);
+    const h = createOwnerHelper({ exePath: process.env.FMS_OWNER_EXE });
+    const r = await h.mkdirOwned(parent, idOf(parent), "Image_Model");
+    assert.equal(r.ok, true);
+    assert.equal(r.id, idOf(nodePath.join(parent, "Image_Model")));
+    assert.deepEqual(readdirSync(nodePath.join(parent, "Image_Model")), []);
+    assert.deepEqual({ ...(await h.mkdirOwned(parent, idOf(parent), "Image_Model")) }, { ok: false, code: "EEXIST", created: false });
+    assert.deepEqual({ ...(await h.mkdirOwned(nodePath.join(work, "None"), idOf(parent), "Image_Model")) }, { ok: false, code: "ENOENT", created: false });
+    const other = nodePath.join(work, "Other");
+    mkdirSync(other);
+    assert.deepEqual({ ...(await h.mkdirOwned(parent, idOf(other), "Music_Model")) }, { ok: false, code: "OWNER_MISMATCH", created: false });
+    // 같은 이름 경합 — 보조 파일 프로세스 여럿, 정확히 하나만 성공
+    const race = await Promise.all(Array.from({ length: 6 }, () => h.mkdirOwned(parent, idOf(parent), "Music_Model")));
+    assert.equal(race.filter((x) => x.ok).length, 1);
+    assert.equal(race.filter((x) => !x.ok && x.code === "EEXIST").length, 5);
+    assert.deepEqual(readdirSync(parent).sort(), ["Image_Model", "Music_Model"]);
+    const tex = process.env.FMS_OWNER_TEST_EXE;
+    if (tex) {
+      // 작업 중 교체 — 생성 직후 대기 동안 부모 이름 바꾸기 실패, 요청은 성공
+      const p2 = nodePath.join(work, "Root2");
+      mkdirSync(p2);
+      writeFileSync(tex + ".delay-ms", "1500");
+      const th = createOwnerHelper({ exePath: tex, timeoutMs: 8000 });
+      const pending = th.mkdirOwned(p2, idOf(p2), "Image_Model");
+      await new Promise((res) => setTimeout(res, 600));
+      assert.throws(() => renameSync(p2, p2 + "-moved"));
+      const ok2 = await pending;
+      assert.equal(ok2.ok, true);
+      assert.equal(ok2.id, idOf(nodePath.join(p2, "Image_Model")));
+      // 시간 초과 — 생성 직후 대기 중 끊김 → 불명·needsCheck, 남은 것은 그 이름 0 또는 1개뿐
+      const p3 = nodePath.join(work, "Root3");
+      mkdirSync(p3);
+      writeFileSync(tex + ".delay-ms", "5000");
+      const th2 = createOwnerHelper({ exePath: tex, timeoutMs: 500, exitGraceMs: 3000 });
+      assert.deepEqual({ ...(await th2.mkdirOwned(p3, idOf(p3), "Music_Model")) }, UNKNOWN);
+      const left = readdirSync(p3);
+      assert.ok(left.length === 0 || (left.length === 1 && left[0] === "Music_Model"), JSON.stringify(left));
+      rmSync(tex + ".delay-ms", { force: true });
+    }
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

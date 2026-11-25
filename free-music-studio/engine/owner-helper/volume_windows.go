@@ -42,7 +42,11 @@ func queryVolume(path string) string {
 		return CodeIO
 	}
 	defer syscall.CloseHandle(h)
+	return volumeOfHandle(h)
+}
 
+// volumeOfHandle — 열린 핸들의 볼륨 판정(R0 queryVolume·W1 mkdirOwned 공용). "" = 지원.
+func volumeOfHandle(h syscall.Handle) string {
 	// 파일 시스템 이름
 	fsBuf := make([]uint16, 64)
 	r, _, _ := procGetVolumeInformationByHdl.Call(uintptr(h), 0, 0, 0, 0, 0,

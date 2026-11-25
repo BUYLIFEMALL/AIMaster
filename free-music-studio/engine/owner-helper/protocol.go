@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	Version  = "r0"
+	Version  = "r1"
 	Protocol = 1
 	// MaxLine — 한 요청 줄의 최대 바이트(줄바꿈 제외). 넘으면 BAD_ARGS(id null)로 그 줄만 버린다.
 	MaxLine = 65536
@@ -28,13 +28,50 @@ const (
 
 // 정해진 코드(16-15). R0에서 실제로 나오는 것은 BAD_OP·BAD_ARGS·ENOENT·UNSUPPORTED_VOLUME·UNPROVABLE·IO.
 const (
-	CodeBadOp       = "BAD_OP"
-	CodeBadArgs     = "BAD_ARGS"
-	CodeENOENT      = "ENOENT"
-	CodeUnsupported = "UNSUPPORTED_VOLUME"
-	CodeUnprovable  = "UNPROVABLE"
-	CodeIO          = "IO"
+	CodeBadOp         = "BAD_OP"
+	CodeBadArgs       = "BAD_ARGS"
+	CodeENOENT        = "ENOENT"
+	CodeUnsupported   = "UNSUPPORTED_VOLUME"
+	CodeUnprovable    = "UNPROVABLE"
+	CodeIO            = "IO"
+	CodeOwnerMismatch = "OWNER_MISMATCH"
+	CodeEEXIST        = "EEXIST"
 )
+
+// W1 허용 이름 — modelRoot.mjs NAMES_089.image·music 고정값 두 개만(Master msg_ed287f2582cc)
+var ownedNames = map[string]bool{"Image_Model": true, "Music_Model": true}
+
+// MkdirFunc — 검증된 부모 아래 폴더 하나를 소유 생성. (정체성, "") 또는 ("", 코드)
+type MkdirFunc func(parent, parentID, name string) (string, string)
+
+// mkdirImpl — 운영은 mkdirOwned(플랫폼별), 시험은 바꿔 끼운다
+var mkdirImpl MkdirFunc = mkdirOwned
+
+// validID — "<0~2^32-1>:<0~2^64-1>" 십진수, 앞자리 0 없음
+func validID(s string) bool {
+	i := strings.IndexByte(s, ':')
+	if i <= 0 || i != strings.LastIndexByte(s, ':') {
+		return false
+	}
+	ok := func(d string, max uint64) bool {
+		if d == "" || len(d) > 20 || (len(d) > 1 && d[0] == '0') {
+			return false
+		}
+		var v uint64
+		for _, c := range d {
+			if c < '0' || c > '9' {
+				return false
+			}
+			n := v*10 + uint64(c-'0')
+			if n/10 != v || n > max {
+				return false
+			}
+			v = n
+		}
+		return true
+	}
+	return ok(s[:i], 1<<32-1) && ok(s[i+1:], ^uint64(0))
+}
 
 // VolumeFunc — 절대 경로가 놓인 볼륨을 판정한다. "" = 지원, 그 밖은 정해진 코드.
 type VolumeFunc func(path string) string
@@ -59,6 +96,10 @@ type versionResult struct {
 
 type volumeResult struct {
 	Supported bool `json:"supported"`
+}
+
+type mkdirResult struct {
+	ID string `json:"id"`
 }
 
 func marshal(v any) []byte {
@@ -174,7 +215,35 @@ func HandleLine(line []byte, vol VolumeFunc) []byte {
 				return fail(&id, CodeBadArgs)
 			}
 		}
-		return marshal(okResp{ID: id, OK: true, Result: versionResult{Version: Version, Protocol: Protocol, Ops: []string{"version", "volumeInfo"}}})
+		return marshal(okResp{ID: id, OK: true, Result: versionResult{Version: Version, Protocol: Protocol, Ops: []string{"version", "volumeInfo", "mkdirOwned"}}})
+	case "mkdirOwned":
+		if !hasArgs {
+			return fail(&id, CodeBadArgs)
+		}
+		args, ok := strictObject(rawArgs, map[string]bool{"parent": true, "parentId": true, "name": true})
+		if !ok || len(args) != 3 {
+			return fail(&id, CodeBadArgs)
+		}
+		var parent, pid, name string
+		if json.Unmarshal(args["parent"], &parent) != nil || json.Unmarshal(args["parentId"], &pid) != nil || json.Unmarshal(args["name"], &name) != nil {
+			return fail(&id, CodeBadArgs)
+		}
+		if !validPath(parent) || !validID(pid) || !ownedNames[name] {
+			return fail(&id, CodeBadArgs)
+		}
+		got, code := mkdirImpl(parent, pid, name)
+		if code == "" {
+			if !validID(got) {
+				return fail(&id, CodeIO)
+			}
+			return marshal(okResp{ID: id, OK: true, Result: mkdirResult{ID: got}})
+		}
+		switch code {
+		case CodeBadArgs, CodeENOENT, CodeOwnerMismatch, CodeUnsupported, CodeUnprovable, CodeEEXIST:
+			return fail(&id, code)
+		default:
+			return fail(&id, CodeIO)
+		}
 	case "volumeInfo":
 		if !hasArgs {
 			return fail(&id, CodeBadArgs)
