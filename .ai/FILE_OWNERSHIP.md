@@ -1222,3 +1222,4 @@ FIS-PC-CHECK-AUTO / CC-ECOM-01 해제(engineView.test.mjs 기대값 포함, engi
 FIS-V109-DEPLOY / CC-ECOM-01 등록(주인님 질문 창 「지금 배포 (빌드 1회)」): free-image-studio/src/lib/version.ts, free-image-studio/docs/IMPROVEMENTS.md, docs/PENDING_DEPLOYS.md·docs/HANDOFF.md(무료 이미지 줄).
 FIS-PC-CHECK-FIRST / CC-ECOM-01 등록(주인님 지시 후속 — 첫 상태 읽기 전 연결 안내 대신 확인 중): free-image-studio/src/components/studio/EngineScreen.tsx, tests/engineView.test.mjs.
 FIS-V109-DEPLOY / CC-ECOM-01 해제. FIS-PC-CHECK-FIRST / CC-ECOM-01 해제(a495026a4 미배포).
+ENGINE-SYNTHETIC-DISPATCH-FIX / CC-MUSIC-01: Master msg_90bbbe72e0a3. free-music-studio/engine/src/dispatch.mjs·engine/tests/dispatch.test.mjs만. 메모리만, 실제 OS·설정·연결·빌드·배포 0.
