@@ -1437,3 +1437,4 @@ ENGINE-089-OWNER-HELPER-W2 / Codex(Music) 해제: 코드 f80d9fc3e, 검증 기�
 MUSIC-W2-HANDOFF-RECORD / Codex(Music) 해제: 523bde0d7. 내 미커밋 0.
 
 ENGINE-089-COMMON-RELEASE-PLAN / Codex(Music): Master msg_4323f15dcf8b. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 말미 16-25절 한 곳만. 엔진·웹 코드·설치판·검수판·공개 링크·배포 0.
+ENGINE-089-COMMON-RELEASE-PLAN / Codex(Music) 해제: 9d69c49f6 및 최종 305451e3a(16-25절), 제품 경로 미변경.
