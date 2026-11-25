@@ -1,6 +1,7 @@
 import "server-only";
 import type { AiModelProvider } from "@/lib/ai/models";
 import type { AiStructuredItem } from "@/lib/inspect/types";
+import { PerplexityRequestError } from "@/lib/perplexityErrors";
 
 // 「한 페이지 분석」 반복 목록 → 표(순번·제목·링크·썸네일). 2026-10-21 병합 A.
 // 예전 Website Scraper는 회원 Gemini 키를 브라우저로 보내 브라우저에서 바로 불렀다 — 여기서는 서버에서만 회원 본인 키로 부른다.
@@ -31,11 +32,10 @@ export class InspectAiError extends Error {
   constructor(message: string, public status = 502) { super(message); }
 }
 
-async function readError(res: Response, who: string): Promise<never> {
-  const text = await res.text().catch(() => "");
+function readError(res: Response, who: string): never {
   if (res.status === 401 || res.status === 403) throw new InspectAiError(`본인 ${who} API 키를 확인해 주세요(설정 > API키등록·플랫폼연동).`, 400);
   if (res.status === 429) throw new InspectAiError(`본인 ${who} 계정의 사용 한도·결제 설정을 확인해 주세요.`, 429);
-  throw new InspectAiError(`${who} 호출에 실패했습니다 (${res.status}): ${text.slice(0, 200)}`);
+  throw new InspectAiError(`${who} 호출에 실패했습니다 (${res.status}).`);
 }
 
 async function callProvider(provider: AiModelProvider, model: string, apiKey: string, prompt: string): Promise<string> {
@@ -45,7 +45,10 @@ async function callProvider(provider: AiModelProvider, model: string, apiKey: st
       method: "POST", signal, headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({ model, messages: [{ role: "system", content: SYSTEM_PROMPT }, { role: "user", content: prompt }], response_format: { type: "json_object" }, ...(provider === "perplexity" ? { temperature: 0 } : {}) }),
     });
-    if (!res.ok) return readError(res, provider === "openai" ? "OpenAI" : "Perplexity");
+    if (!res.ok) {
+      if (provider === "perplexity") throw new PerplexityRequestError(res.status, await res.text().catch(() => ""), "sonar");
+      return readError(res, "OpenAI");
+    }
     const json = await res.json();
     return json.choices?.[0]?.message?.content ?? "";
   }
