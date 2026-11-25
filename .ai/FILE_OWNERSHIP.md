@@ -1272,3 +1272,4 @@ ENGINE-MODEL-ROOT-P6-PROBE-COMPLETE-READ / CC-MUSIC-01: Master msg_e2496c1d8051.
 ENGINE-MODEL-ROOT-P6-PROBE-COMPLETE-READ / CC-MUSIC-01 해제: 4436b5703.
 ENGINE-MODEL-ROOT-P6-PREPARE-MARK / CC-MUSIC-01: Master msg_05557aa7612c. free-music-studio/engine/src/modelPrepare.mjs(새)·engine/tests/modelPrepare.test.mjs(새)만. 완료 표식·복사/이동/삭제·main/gateway 연결·사용자 폴더·설치·빌드·배포 0.
 ENGINE-MODEL-ROOT-P6-PREPARE-MARK / CC-MUSIC-01 해제: 28c6f70f1.
+ENGINE-MODEL-ROOT-P6-PREPARE-IDENTITY / CC-MUSIC-01: Master msg_64e43315f394. free-music-studio/engine/src/modelPrepare.mjs·engine/tests/modelPrepare.test.mjs만. 실제 엔진·사용자 경로 실행·새 네이티브 의존성·이동·삭제·설치·빌드·배포 0.
