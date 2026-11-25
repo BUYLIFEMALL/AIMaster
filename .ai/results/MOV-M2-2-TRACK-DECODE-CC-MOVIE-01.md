@@ -27,3 +27,9 @@
 - 실제 mediabunny 디코드(WebCodecs AudioDecoder)는 브라우저 전용이라 node 시험 범위 밖 — 묶음 처리는 `collectSamples`를 가짜 묶음으로 확인. 실제 파일 디코드는 Mac 독립 확인 때.
 
 비용: 없음.
+
+## 늦은 Blob 뒤 디코드 차단 (Master msg_10de117b1d7a, 커밋 a23034763)
+
+- Mac 실제 Chromium·Mediabunny 5/5 수락(msg_38c573c25706) 뒤 보완. 재현: Blob 읽기를 기다리는 사이 다음 요청으로 바뀌면, 늦게 온 Blob으로 첫 요청 디코드가 시작됨(고치기 전 새 시험 실패 확인).
+- 고침(`measureOne` 한 곳): `loadBlob` 다음·디코더 호출 전에 `signal.aborted` 재확인 → cancelled 보류. 디코더·트림·세 트랙·자원 정리 변경 0.
+- 시험 새 1개: 첫 요청 Blob 지연 중 둘째 요청 → 첫 결과 null·늦은 Blob 디코드 0·디코드는 최신 요청 1회만, `cancel()` 뒤 늦은 Blob도 디코드 0. 디코드 시험 9/9, AVS `npm test` 172/172, tsc 0.
