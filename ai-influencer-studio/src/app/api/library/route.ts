@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { checkProgramAccessApi } from "@/lib/access";
 import { BUCKET } from "@/lib/historyStore";
 import { deleteLibrary, getLibraryItem, listLibrary, saveLibrary } from "@/lib/library/store";
-import { deleteVersioned, saveVersioned, versionedEnabled, type VersionedDeps } from "@/lib/library/versioned";
+import { deleteVersioned, getVersioned, listVersioned, saveVersioned, versionedEnabled, type ItemRow, type VersionedDeps } from "@/lib/library/versioned";
 import { JSON_BODY_MAX_BYTES, readJsonBodyLimited } from "@/lib/referenceImage";
 import { checkStorageQuota } from "@/lib/storage/storageQuota";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -30,11 +30,26 @@ function versionedDeps(userId: string): VersionedDeps {
   };
 }
 
+/** 새 표의 이 회원 행(세션 회원만, 서버 키) — 조회 실패는 던져 listVersioned가 500으로 */
+async function listItemRows(userId: string): Promise<ItemRow[]> {
+  const { data, error } = await createAdminClient().from("aif_library_items")
+    .select("id, kind, rev, state, current_json_path, current_photo_path").eq("user_id", userId).limit(1000);
+  if (error) throw new Error("AIF_LIBRARY_ITEMS");
+  return (data ?? []) as ItemRow[];
+}
+
 /** GET — 내 목록 / ?id= 한 건과 사진 */
 export async function GET(request: Request) {
   const access = await checkProgramAccessApi();
   if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
   const id = new URL(request.url).searchParams.get("id");
+  if (versionedEnabled(process.env)) {
+    const userId = access.user.id;
+    const legacy = { list: () => listLibrary(deps(userId)), get: (x: string) => getLibraryItem(deps(userId), x) };
+    const rd = { ...versionedDeps(userId), listItems: () => listItemRows(userId) };
+    const v = id ? await getVersioned(rd, legacy, id) : await listVersioned(rd, legacy);
+    return NextResponse.json(v.body, { status: v.status });
+  }
   const r = id ? await getLibraryItem(deps(access.user.id), id) : await listLibrary(deps(access.user.id));
   return NextResponse.json(r.body, { status: r.status });
 }

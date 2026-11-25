@@ -200,3 +200,86 @@ test("라우트: 스위치가 켜졌을 때만 persona를 새 경로로, 회원 
   assert.match(src, /access\.user\.id/);
   assert.doesNotMatch(src, /body\.value\)?\.userId|userId:\s*body/);
 });
+
+// ── 2단계: 목록·한 건 보기(새 표 읽기 + 구형 병합) ──
+const { listVersioned, getVersioned } = await import("../src/lib/library/versioned.ts");
+const LEG = "bbbbbbbb-0000-4000-8000-000000000002";
+const PLACE = "bbbbbbbb-0000-4000-8000-000000000003";
+/** 읽기용 가짜: 새 표 행·저장소 파일·구형 목록 */
+function readFake({ rows = [], files = {}, legacy = [] } = {}) {
+  const store = new Map(Object.entries(files).map(([k, v]) => [k, Buffer.from(typeof v === "string" ? v : JSON.stringify(v))]));
+  const bucket = {
+    download: async (p) => (store.has(p) ? { data: new Blob([store.get(p)]), error: null } : { data: null, error: { message: "없음" } }),
+    createSignedUrls: async (ps) => ({ data: ps.map((p) => ({ path: p, signedUrl: `https://signed/${p}` })), error: null }),
+  };
+  const legacyCalls = [];
+  const deps = {
+    bucket, userId: U, rpc: async () => { throw new Error("읽기에서 rpc 금지"); }, checkQuota: async () => ({ allowed: true, message: null }),
+    listItems: async () => rows,
+  };
+  const legacyApi = {
+    list: async () => { legacyCalls.push("list"); return { status: 200, body: { items: legacy } }; },
+    get: async (id) => { legacyCalls.push(`get:${id}`); return { status: 200, body: { item: { id, legacy: true }, image: null } }; },
+  };
+  return { deps, legacyApi, legacyCalls };
+}
+const jpath = (item, r) => `${U}/library/persona/${item}/r-${r}.json`;
+const ppath = (item, r) => `${U}/library/persona/${item}/p-${r}.jpg`;
+
+test("목록: 새 표 active persona + 구형 항목 병합, 같은 id는 새 표 우선, 지운 행은 구형 사본도 숨김, 최신순", async () => {
+  const DEL = "bbbbbbbb-0000-4000-8000-000000000009";
+  const rows = [
+    { id: ITEM, kind: "persona", rev: 3, state: "active", current_json_path: jpath(ITEM, req(7)), current_photo_path: ppath(ITEM, req(7)) },
+    { id: DEL, kind: "persona", rev: 2, state: "deleted", current_json_path: null, current_photo_path: null },
+  ];
+  const files = { [jpath(ITEM, req(7))]: { kind: "persona", name: "새 하린", note: "", look: {}, id: ITEM, updatedAt: 300, photo: `p-${req(7)}.jpg` } };
+  const legacy = [
+    { id: ITEM, kind: "persona", name: "옛 하린", note: "", look: {}, updatedAt: 100 },
+    { id: DEL, kind: "persona", name: "지운 것", note: "", look: {}, updatedAt: 200 },
+    { id: PLACE, kind: "place", name: "카페", note: "", look: {}, updatedAt: 250 },
+  ];
+  const t = readFake({ rows, files, legacy });
+  const r = await listVersioned(t.deps, t.legacyApi);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.items.map((i) => [i.id, i.name, i.rev ?? null]), [[ITEM, "새 하린", 3], [PLACE, "카페", null]]);
+  assert.equal(r.body.items[0].imageUrl, `https://signed/${ppath(ITEM, req(7))}`);
+  assert.equal(r.body.items[0].versioned, true);
+});
+
+test("목록: 새 표 행의 현재 JSON을 못 읽으면 그 항목만 빠지고 unreadable 수를 알림(구형 사본으로 대체하지 않음)", async () => {
+  const rows = [{ id: ITEM, kind: "persona", rev: 1, state: "active", current_json_path: jpath(ITEM, req(1)), current_photo_path: null }];
+  const t = readFake({ rows, legacy: [{ id: ITEM, kind: "persona", name: "옛", note: "", look: {}, updatedAt: 1 }] });
+  const r = await listVersioned(t.deps, t.legacyApi);
+  assert.deepEqual([r.body.items.length, r.body.unreadable], [0, 1]);
+});
+
+test("목록: 새 표 조회가 실패하면 500(구형만 보여 주지 않음 — 지운 항목이 되살아나 보이지 않게)", async () => {
+  const t = readFake();
+  t.deps.listItems = async () => { throw new Error("db"); };
+  assert.equal((await listVersioned(t.deps, t.legacyApi)).status, 500);
+});
+
+test("한 건 보기: 새 표 active면 현재 JSON·사진(data URL)과 rev, deleted면 404, 행이 없으면 구형으로", async () => {
+  const rows = [
+    { id: ITEM, kind: "persona", rev: 2, state: "active", current_json_path: jpath(ITEM, req(2)), current_photo_path: ppath(ITEM, req(2)) },
+    { id: LEG, kind: "persona", rev: 2, state: "deleted", current_json_path: null, current_photo_path: null },
+  ];
+  const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(8)]);
+  const t = readFake({ rows, files: { [jpath(ITEM, req(2))]: { kind: "persona", name: "하린", note: "", look: {}, id: ITEM, updatedAt: 5 }, [ppath(ITEM, req(2))]: jpg.toString("latin1") } });
+  t.deps.bucket.download = (orig => async (p) => p.endsWith(".jpg") ? { data: new Blob([jpg]), error: null } : orig(p))(t.deps.bucket.download);
+  const a = await getVersioned(t.deps, t.legacyApi, ITEM);
+  assert.deepEqual([a.status, a.body.item.name, a.body.item.rev], [200, "하린", 2]);
+  assert.match(a.body.image, /^data:image\/jpeg;base64,/);
+  assert.equal((await getVersioned(t.deps, t.legacyApi, LEG)).status, 404);
+  const other = "bbbbbbbb-0000-4000-8000-000000000077";
+  const c = await getVersioned(t.deps, t.legacyApi, other);
+  assert.equal(c.body.item.legacy, true);
+  assert.deepEqual(t.legacyCalls, [`get:${other}`]);
+  assert.equal((await getVersioned(t.deps, t.legacyApi, "../x")).status, 404);
+});
+
+test("라우트 GET: 스위치가 켜졌을 때만 새 표를 읽는 목록·한 건 보기", () => {
+  const src = read("app/api/library/route.ts");
+  assert.match(src, /listVersioned\(/);
+  assert.match(src, /getVersioned\(/);
+});
