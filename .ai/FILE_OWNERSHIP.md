@@ -1081,3 +1081,4 @@ AIF-PERSONA-IMPL / CC-SNS-01: 주인님 「페르소나 지금 해보자」. 새
 AIF-PERSONA-IMPL / CC-SNS-01 해제: d367caa2e(마이그레이션·격리 시험 2파일만, 앱 파일 변경 0).
 IMG-ENGINE-STORAGE-TABLE / CC-ECOM-01: 주인님 「사용하거나 사용할수 있는 모델 이런식으로 기능 구현해줘」(무료음악 저장 공간 표 캡처). free-image-studio/src/components/studio/EngineScreen.tsx·EnginePanels.tsx·src/lib/studio/engineView.ts·tests/engineView.test.mjs·tests/engineActions.test.mjs만. 엔진·배포 0.
 MOV-ADMIN-QA-RECORD / CC-MOVIE-01: Admin msg_b537fd1a1557 결과를 docs/roles/video.md 공용 인코더 대기 줄에만 기록.
+MOV-ADMIN-QA-RECORD 해제 / CC-MOVIE-01: cd06398b8.
