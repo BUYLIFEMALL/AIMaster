@@ -113,6 +113,7 @@ export async function revertAdoptedTarget({ target, toId, jobId, genBefore, lock
   };
   for (const it of todo) {
     let stop = null; // 보호 구간 안에서 멈춘 이유
+    let sent = null; // 보호 구간 mutator가 끝까지 돌아 돌려준 값(성공 근거)
     try {
       await mark({ done: [...done], deleting: it.rel });
       // ── 공유 보호 구간: 저널 직렬 구간(guarded update) 하나 안에서 최신 저널 검증 → 대상·소유·항목 정체성 재확인 →
@@ -135,10 +136,12 @@ export async function revertAdoptedTarget({ target, toId, jobId, genBefore, lock
           if (!e || e.code !== "ENOENT") return (stop = "unknown"), { keep: stop };
         }
         const revert = { done: [...done, it.rel] };
-        return { next: { ...c, adopt: { ...c.adopt, revert } }, revert };
+        sent = { next: { ...c, adopt: { ...c.adopt, revert } }, revert };
+        return sent;
       });
       if (stop) return hold(stop, { removed });
-      if (!r || !r.next) return hold("journal-changed", { removed });
+      // 보호 구간이 이 mutator를 실제로 끝까지 돌리고 그 반환값 그대로를 돌려줬을 때만 완료로 본다
+      if (!sent || r !== sent) return hold("guard-unconfirmed", { removed });
       done.add(it.rel);
       expectRevert = JSON.stringify(r.revert);
     } catch (e) {
@@ -148,19 +151,26 @@ export async function revertAdoptedTarget({ target, toId, jobId, genBefore, lock
 
   // ── 마지막: 같은 저널 보호 구간 안에서(쓰기 0) 최신본 = 선검사 frame + 마지막 완료 기록, 잠금 소유, 대상 = 원래 잠금 하나뿐(V1) ──
   //    ready는 「해제 준비」 신호일 뿐 — 이후 해제 단계는 해제 직전에 스스로 다시 확인한다(Master msg_6b5447256126)
+  // 성공 근거: mutator가 모든 검사를 실제로 끝냈고(verified), 보호 구간이 그 mutator의 반환값 그대로를 돌려줬을 때만.
+  // 어댑터가 콜백을 건너뛰거나 다른 값을 돌려주면 needs-check(Master msg_8cfc2ffe8f3b)
   let why = null;
+  let verified = false;
+  const CHECKED = Object.freeze({ keep: "checked" });
+  let r;
   try {
-    await journal.update(async (c) => {
+    r = await journal.update(async (c) => {
       if (!intact(c)) return (why = "journal-changed"), { keep: why };
       const view = { read: async () => JSON.parse(JSON.stringify(c)), update: journal.update };
       if ((await checkAdoptOwnership({ ...ident, journal: view })).owner !== true) return (why = "not-owner"), { keep: why };
       const last = await owner.list(target, T);
       if (!Array.isArray(last) || last.length !== 1 || last[0].rel !== ADOPT_LOCK_NAME || !knownId(last[0].id) || idText(last[0].id) !== lockId) return (why = "late-entry"), { keep: why };
-      return { keep: "checked" }; // 확인만 — 저널 쓰기 0
+      verified = true;
+      return CHECKED; // 확인만 — 저널 쓰기 0
     });
   } catch {
     return hold("unknown", { removed });
   }
   if (why) return hold(why, { removed });
+  if (!verified || r !== CHECKED) return hold("guard-unconfirmed", { removed });
   return Object.freeze({ ok: true, action: "ready-to-release", removed });
 }

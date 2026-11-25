@@ -373,3 +373,45 @@ test("Master 재현 — 최종 확인 중 다른 기록자가 진행 칸(done)�
   await run(w3, j3);
   assert.deepEqual(j3.cur.adopt.revert, { done: ["sub/a.bin", "b.bin", "sub"] });
 });
+
+test("Master 재현 — 보호 구간 어댑터가 콜백을 건너뛰거나 다른 값을 돌려주면 ready 0·needs-check", async () => {
+  // 최종 확인(7번째 update)에서 mutator를 부르지 않고 {keep:'unavailable'} 반환 → ready 0, removed 3
+  for (const fake of [() => ({ keep: "unavailable" }), () => undefined, () => ({ keep: "checked" }), () => ({ next: null })]) {
+    const w = world(tree0());
+    const j = journalOf(J());
+    const upd = j.update;
+    let n = 0;
+    j.update = async (fn) => {
+      n += 1;
+      if (n === 7) return fake();
+      return upd(fn);
+    };
+    let lists = 0;
+    const ls = w.owner.list;
+    w.owner.list = async (...a) => (lists++, ls(...a));
+    const r = await run(w, j);
+    assert.equal(r.ok, false);
+    assert.equal(r.why, "guard-unconfirmed");
+    assert.equal(r.needsCheck, true);
+    assert.equal(r.removed, 3);
+    assert.equal(lists, 1); // 최종 목록 확인은 실행되지 않음
+    assert.equal(w.tree.has(ADOPT_LOCK_NAME), true);
+  }
+  // 항목별 보호 구간(2번째 update)에서 콜백을 건너뜀 → 삭제 0, 완료로 보지 않음
+  const w = world(tree0());
+  const j = journalOf(J());
+  const upd = j.update;
+  let n = 0;
+  j.update = async (fn) => {
+    n += 1;
+    if (n === 2) return { next: { bogus: 1 }, revert: { done: ["sub/a.bin"] } };
+    return upd(fn);
+  };
+  const r = await run(w, j);
+  assert.equal(r.why, "guard-unconfirmed");
+  assert.equal(r.removed, 0);
+  assert.deepEqual(w.calls, []);
+  // 회귀: 정상 성공
+  const w2 = world(tree0());
+  assert.deepEqual({ ...(await run(w2, journalOf(J()))) }, { ok: true, action: "ready-to-release", removed: 3 });
+});
