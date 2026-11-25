@@ -1162,3 +1162,4 @@ MOV-M2-2-DECODE-LATEBLOB / CC-MOVIE-01: Master msg_10de117b1d7a. ai-video-studio
 AIF-PERSONA-ABORT-LOCAL / CC-SNS-01 해제: e82fd32fe.
 MOV-M2-2-DECODE-LATEBLOB 해제 / CC-MOVIE-01: a23034763.
 ENGINE-MODEL-ROOT-GATEWAY 보류 세대 / CC-MUSIC-01: Master msg_dac89397ee14(Mac msg_71d003f90039). free-music-studio/engine/src/gateway.mjs·engine/tests/modelRootGateway.test.mjs만. 실제 파일·OS·응답 필드·배포 0.
+AIF-PERSONA-ABORT-ADAPTER / CC-SNS-01: Master msg_15b17f388d26. ai-influencer-studio/src/lib/library/migrate.ts·tests/libraryMigrate.test.mjs만. 라우트·SQL·스위치·운영 0.
