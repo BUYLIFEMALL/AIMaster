@@ -3,6 +3,46 @@ package main
 
 import "testing"
 
+func TestClassifyDarwin(t *testing.T) {
+	cases := []struct {
+		fs    string
+		flags uint32
+		want  string
+	}{
+		{"apfs", darwinMntLocal, ""},
+		{"apfs", darwinMntLocal | 0x4000, ""},
+		{"apfs", darwinMntLocal | darwinMntRdonly, CodeUnsupported},
+		{"apfs", 0, CodeUnsupported},
+		{"APFS", darwinMntLocal, CodeUnsupported},
+		{"hfs", darwinMntLocal, CodeUnsupported},
+		{"smbfs", 0, CodeUnsupported},
+		{"afpfs", 0, CodeUnsupported},
+		{"nfs", 0, CodeUnsupported},
+		{"macfuse", darwinMntLocal, CodeUnsupported},
+		{"msdos", darwinMntLocal, CodeUnsupported},
+		{"exfat", darwinMntLocal, CodeUnsupported},
+		{"", darwinMntLocal, CodeUnsupported},
+	}
+	for _, c := range cases {
+		if got := classifyDarwin(c.fs, c.flags); got != c.want {
+			t.Fatalf("(%q,%#x) → %q, 기대 %q", c.fs, c.flags, got, c.want)
+		}
+	}
+	synced := map[string]bool{
+		"/Users/a/Library/CloudStorage/GoogleDrive-x/Models":      true,
+		"/Users/a/Library/CloudStorage":                           true,
+		"/Users/a/library/mobile documents/com~apple~CloudDocs/M": true,
+		"/Users/a/Library/Application Support/AIMaster/Models":    false,
+		"/private/var/folders/xy/T/fms-owner-r0/case":             false,
+		"/Users/a/CloudStorageModels":                             false,
+	}
+	for p, want := range synced {
+		if darwinSyncedPath(p) != want {
+			t.Fatalf("동기화 폴더 판정 %q → %v", p, !want)
+		}
+	}
+}
+
 func TestClassifyWindows(t *testing.T) {
 	cases := []struct {
 		dt   uint32
