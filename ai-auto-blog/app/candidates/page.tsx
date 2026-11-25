@@ -194,7 +194,7 @@ export default function CandidatesPage() {
     setIsMoving(false)
   }
 
-  const handleCollect = async (endpoint: string, body: Record<string, unknown>) => {
+  const handleCollect = async (endpoint: string, body: Record<string, unknown>, extraHeaders: Record<string, string> = {}) => {
     setCollecting(true)
     setResultMsg(null)
     setErrorMsg(null)
@@ -202,7 +202,7 @@ export default function CandidatesPage() {
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...extraHeaders },
         body: JSON.stringify(body),
       })
       const data = await res.json()
@@ -267,7 +267,7 @@ export default function CandidatesPage() {
       topic: perplexityTopic.trim(),
       categoryId: collectCategoryId || undefined,
       ...(saved === null ? {} : { perplexitySetting: saved }),
-    })
+    }, { 'x-expected-member': userId })
   }
 
   const handleNewsblurConnect = async (e: React.FormEvent) => {

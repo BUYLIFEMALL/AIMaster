@@ -139,10 +139,11 @@ function loadRoute({ perplexity, structureCalls, inserts }) {
     },
     '@/blog/utils/ai/perplexityErrors': loadFile(path.join(root, 'utils/ai/perplexityErrors.ts'), baseStubs, {}),
     '@/blog/utils/ai/perplexityModels': loadFile(path.join(root, 'utils/ai/perplexityModels.ts'), baseStubs, {}),
+    '@/blog/utils/expectedMember': loadFile(path.join(root, 'utils/expectedMember.ts'), baseStubs, {}),
   }
   return loadFile(path.join(root, 'app/api/candidates/perplexity/route.ts'), stubs, {})
 }
-const req = (b) => ({ json: async () => b })
+const req = (b) => ({ json: async () => b, headers: { get: () => null } })
 
 test('route: a classified Perplexity failure returns its code/status and never structures or saves', async () => {
   const E = loadFile(path.join(root, 'utils/ai/perplexityErrors.ts'), baseStubs, {})

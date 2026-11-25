@@ -8,6 +8,7 @@ export const fetchCache = 'force-no-store'
 import { searchPerplexityTrending, structureBlogCandidates, type BlogCandidateDraft } from '@/blog/utils/ai/collector'
 import { isPerplexityRequestError, perplexityHttpStatus } from '@/blog/utils/ai/perplexityErrors'
 import { validatePerplexitySetting } from '@/blog/utils/ai/perplexityModels'
+import { MEMBER_MISMATCH_MESSAGE, expectedMemberBlocked } from '@/blog/utils/expectedMember'
 
 async function insertCandidates(
   supabase: ReturnType<typeof createAdminClient>,
@@ -45,6 +46,11 @@ export async function POST(request: NextRequest) {
   const categoryId = body.categoryId ? Number(body.categoryId) : null
   if (!topic) {
     return NextResponse.json({ error: '주제를 입력해주세요.' }, { status: 400 })
+  }
+  // 2026-11-26 Master msg_e93e638ed8fa: 화면이 확인한 회원과 서버 인증 회원이 다르면 키 조회·외부 호출 전에 막는다.
+  // 저장 설정(비용이 달라지는 새 방식)을 보낸 요청은 기대 회원이 반드시 있어야 하고, 예전 Sonar 요청은 보냈을 때만 비교한다.
+  if (expectedMemberBlocked(request, user.id, body.perplexitySetting !== undefined && body.perplexitySetting !== null)) {
+    return NextResponse.json({ error: MEMBER_MISMATCH_MESSAGE, code: 'member_mismatch' }, { status: 409 })
   }
   // 2026-11-26 Master msg_af77ea257874: 화면이 보낸 저장 설정을 제공자 요청 전에 다시 검사한다. 보내지 않으면(저장 설정 없음) 지금 Sonar.
   const setting = validatePerplexitySetting(body.perplexitySetting ?? null)

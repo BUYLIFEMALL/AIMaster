@@ -70,7 +70,7 @@ export function PerplexityPreference({ userId }: { userId: string }) {
     const owner = userId
     setCheck({ kind: 'loading' })
     try {
-      const res = await fetch('/api/perplexity/models', { cache: 'no-store' })
+      const res = await fetch('/api/perplexity/models', { cache: 'no-store', headers: { 'x-expected-member': owner } })
       const data = (await res.json().catch(() => ({}))) as { models?: unknown; error?: unknown }
       if (ownerRef.current !== owner) return // 그사이 회원이 바뀌면 이전 회원 목록을 보여 주지 않는다
       if (!res.ok) {

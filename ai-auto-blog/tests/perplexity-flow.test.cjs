@@ -180,15 +180,17 @@ test('S6 failures: classified, chain stops, no retry, no raw body or key, tier a
 })
 
 // ---------- 라우트 ----------
-function loadCandidateRoute(h, structureCalls, inserts) {
+function loadCandidateRoute(h, structureCalls, inserts, opts = {}) {
+  const authUser = opts.authUser ?? 'member-1'
+  const keyCalls = opts.keyCalls ?? []
   const real = loadCollector(h)
   const fakeAdmin = { from: () => ({ insert: async (rows) => { inserts.push(rows); return { error: null } } }) }
   const stubs = {
     ...baseStubs,
     'next/server': { NextResponse: { json: (b, init) => ({ body: b, status: (init && init.status) || 200, headers: (init && init.headers) || {} }) } },
     '@/blog/utils/supabase/admin': { createAdminClient: () => fakeAdmin },
-    '@/blog/utils/access': { checkProgramAccessApi: async () => ({ allowed: true, user: { id: 'member-1' } }) },
-    '@/blog/utils/apiKeys': { resolveApiKey: async (_s, _u, p) => (p === 'perplexity' ? KEY : 'sk-mock') },
+    '@/blog/utils/access': { checkProgramAccessApi: async () => ({ allowed: true, user: { id: authUser } }) },
+    '@/blog/utils/apiKeys': { resolveApiKey: async (_s, _u, p) => { keyCalls.push(p); return p === 'perplexity' ? KEY : 'sk-mock' } },
     '@/blog/utils/ai/collector': {
       searchPerplexityTrending: real.searchPerplexityTrending,
       structureBlogCandidates: async (p) => { structureCalls.push(p); return [{ title: 't', summary: 's', keywords: [] }] },
@@ -196,20 +198,57 @@ function loadCandidateRoute(h, structureCalls, inserts) {
   }
   return loadFile(path.join(root, 'app/api/candidates/perplexity/route.ts'), stubs, h.globals)
 }
-const req = (b) => ({ json: async () => b })
+// 화면이 확인한 회원은 요청 머리글 x-expected-member로만 보낸다(주소·본문·로그에 없음).
+const req = (b, expected) => ({ json: async () => b, headers: { get: (n) => (String(n).toLowerCase() === 'x-expected-member' ? expected ?? null : null) } })
 
 test('route: invalid saved setting -> 400 code setting with zero provider calls, zero structuring, zero saving', async () => {
   for (const setting of [{ mode: 'search_model', model: 'gpt-6-luna' }, { mode: 'weird' }, 'garbage']) {
     const h = harness(() => json(searchHit))
     const structureCalls = []
     const inserts = []
-    const res = await loadCandidateRoute(h, structureCalls, inserts).POST(req({ topic: '주제', perplexitySetting: setting }))
+    const res = await loadCandidateRoute(h, structureCalls, inserts).POST(req({ topic: '주제', perplexitySetting: setting }, 'member-1'))
     assert.equal(res.status, 400)
     assert.equal(res.body.code, 'setting')
     assert.equal(h.calls.length, 0)
     assert.equal(structureCalls.length, 0)
     assert.equal(inserts.length, 0)
   }
+})
+
+test('member match: browser A but server B -> zero key lookups, zero provider calls, zero structuring/saving; same member ok; old Sonar call without fields still works', async () => {
+  const run = async (body, expected, authUser) => {
+    const h = harness((url) => (url.endsWith('/search') ? json(searchHit) : json({ choices: [{ message: { content: '정리' } }] })))
+    const structureCalls = []
+    const inserts = []
+    const keyCalls = []
+    const res = await loadCandidateRoute(h, structureCalls, inserts, { authUser, keyCalls }).POST(req(body, expected))
+    return { res, h, structureCalls, inserts, keyCalls }
+  }
+  const paid = { topic: '주제', categoryId: 3, perplexitySetting: { mode: 'search_model', model: 'perplexity/glm-5.3' } }
+  // 브라우저 A → 서버 B, 또는 기대 회원 누락: 새 방식은 0회
+  for (const [expected, authUser] of [['member-a', 'member-b'], [undefined, 'member-b'], ['', 'member-b']]) {
+    const r = await run(paid, expected, authUser)
+    assert.equal(r.res.status, 409, String(expected))
+    assert.equal(r.res.body.code, 'member_mismatch')
+    assert.ok(!JSON.stringify(r.res.body).includes('member-a') && !JSON.stringify(r.res.body).includes('member-b'), 'no member id in the response')
+    assert.equal(r.keyCalls.length, 0)
+    assert.equal(r.h.calls.length, 0)
+    assert.equal(r.structureCalls.length, 0)
+    assert.equal(r.inserts.length, 0)
+  }
+  // 저장 설정 없이 기대 회원만 어긋나도 막음(키 조회 전)
+  const mismatchSonar = await run({ topic: '주제' }, 'member-a', 'member-b')
+  assert.equal(mismatchSonar.res.status, 409)
+  assert.equal(mismatchSonar.keyCalls.length, 0)
+  // 같은 회원 → 정상
+  const ok = await run(paid, 'member-b', 'member-b')
+  assert.equal(ok.res.status, 200)
+  assert.equal(ok.h.calls.length, 2)
+  // 예전 방식(설정·기대 회원 필드 없음) → 지금 Sonar 그대로
+  const legacy = await run({ topic: '주제' }, undefined, 'member-b')
+  assert.equal(legacy.res.status, 200)
+  assert.equal(legacy.h.calls[0].url, 'https://api.perplexity.ai/chat/completions')
+  assert.equal(JSON.parse(legacy.h.calls[0].init.body).model, 'sonar-pro')
 })
 
 // ---------- 모의 종단: 설정에서 고름 → 입력 보존 → 실제 요청 본문 ----------
@@ -236,7 +275,7 @@ test('end to end (mock): choose a model in settings, keep inputs across the sett
   const h = harness((url) => (url.endsWith('/search') ? json(searchHit) : json({ choices: [{ message: { content: '정리' } }] })))
   const structureCalls = []
   const inserts = []
-  const res = await loadCandidateRoute(h, structureCalls, inserts).POST(req({ topic: restored.topic, categoryId: Number(restored.categoryId), perplexitySetting: saved }))
+  const res = await loadCandidateRoute(h, structureCalls, inserts).POST(req({ topic: restored.topic, categoryId: Number(restored.categoryId), perplexitySetting: saved }, 'member-1'))
   assert.equal(res.status, 200)
   assert.deepEqual(h.calls.map((c) => c.url), ['https://api.perplexity.ai/search', 'https://api.perplexity.ai/orchestrator/v1/chat/completions'])
   assert.equal(JSON.parse(h.calls[0].init.body).query, '전기차')
@@ -256,21 +295,22 @@ test('end to end (mock): choose a model in settings, keep inputs across the sett
 })
 
 // ---------- S3 모델 목록 확인 ----------
-function loadModelsRoute(respond, key = KEY) {
+function loadModelsRoute(respond, key = KEY, authUser = 'member-1') {
   const h = harness(respond)
+  const keyCalls = []
   const stubs = {
     ...baseStubs,
     'next/server': { NextResponse: { json: (b, init) => ({ body: b, status: (init && init.status) || 200, headers: (init && init.headers) || {} }) } },
     '@/blog/utils/supabase/admin': { createAdminClient: () => ({}) },
-    '@/blog/utils/access': { checkProgramAccessApi: async () => ({ allowed: true, user: { id: 'member-1' } }) },
-    '@/blog/utils/apiKeys': { resolveApiKey: async () => key },
+    '@/blog/utils/access': { checkProgramAccessApi: async () => ({ allowed: true, user: { id: authUser } }) },
+    '@/blog/utils/apiKeys': { resolveApiKey: async () => { keyCalls.push(1); return key } },
   }
-  return { route: loadFile(path.join(root, 'app/api/perplexity/models/route.ts'), stubs, h.globals), h }
+  return { route: loadFile(path.join(root, 'app/api/perplexity/models/route.ts'), stubs, h.globals), h, keyCalls }
 }
 
 test('S3 models route: ids the member tier can call, private no-store, one GET with the member key', async () => {
   const { route, h } = loadModelsRoute(() => json({ object: 'list', data: [{ id: 'perplexity/glm-5.3' }, { id: 'openai/gpt-6-luna' }, { id: 7 }] }))
-  const res = await route.GET()
+  const res = await route.GET(req(undefined, 'member-1'))
   assert.equal(res.status, 200)
   assert.deepEqual(res.body.models, ['perplexity/glm-5.3', 'openai/gpt-6-luna'])
   assert.equal(h.calls.length, 1)
@@ -281,15 +321,26 @@ test('S3 models route: ids the member tier can call, private no-store, one GET w
 
 test('S3/S4 models route: no key, refusals classified without raw body and without claiming sign-up credits', async () => {
   const none = loadModelsRoute(() => json({}), null)
-  const r0 = await none.route.GET()
+  const r0 = await none.route.GET(req(undefined, 'member-1'))
   assert.equal(r0.body.code, 'no_key')
   assert.equal(none.h.calls.length, 0)
   for (const [status, code] of [[401, 'auth'], [402, 'tier_or_balance'], [403, 'forbidden']]) {
     const { route } = loadModelsRoute(() => new Response(RAW, { status }))
-    const res = await route.GET()
+    const res = await route.GET(req(undefined, 'member-1'))
     assert.equal(res.body.code, code)
     assert.ok(!JSON.stringify(res.body).includes(RAW))
     assert.doesNotMatch(String(res.body.error), /가입 크레딧만/)
+  }
+})
+
+test('models route: missing or mismatched expected member -> blocked before key lookup and provider call', async () => {
+  for (const expected of [undefined, '', 'member-a']) {
+    const { route, h, keyCalls } = loadModelsRoute(() => json({ data: [{ id: 'perplexity/glm-5.3' }] }), KEY, 'member-b')
+    const res = await route.GET(req(undefined, expected))
+    assert.equal(res.status, 409, String(expected))
+    assert.equal(res.body.code, 'member_mismatch')
+    assert.equal(keyCalls.length, 0)
+    assert.equal(h.calls.length, 0)
   }
 })
 
@@ -311,6 +362,8 @@ test('screens: settings card picker, tier groups, check button, cautious refusal
   assert.match(page, /readSavedPerplexitySetting\(userId\)/)
   // 요청 직전 지금 로그인한 회원이 화면이 읽은 회원과 같아야 보낸다
   assert.match(page, /current\?\.id !== userId/)
+  assert.match(page, /'x-expected-member': userId/)
+  assert.match(card, /'x-expected-member': owner/)
   assert.match(page, /validatePerplexitySetting\(/)
   assert.match(page, /perplexitySetting/)
   assert.ok(!/setTimeout\([^)]*handle(Collect|PerplexitySubmit)/.test(page), 'no automatic retry')
