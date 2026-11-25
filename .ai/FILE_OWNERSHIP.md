@@ -1599,3 +1599,5 @@ ENGINE-089-STARTUP-BRIDGE-NTFS / Codex(Music) 해제: 고정 03e325b72. GT1_Mega
 ENGINE-089-STARTUP-WRITE-OWNERSHIP / Codex(Music): Master msg_545d659cc128. 신규 free-music-studio/engine/tests/startupWriteOwnership.test.mjs 한 파일. EventEmitter·보유/관측/효과 대역만. 실제 파일/포트·프로세스/IPC·제품/회원·설치/배포 제외.
 
 ENGINE-089-STARTUP-WRITE-OWNERSHIP / Codex(Music) 해제: 고정 69b8dcac1. 주입형 집중 59/59, 안전한 기존 회귀 111/111. 독립 검수 대기.
+
+ENGINE-089-STARTUP-WRITE-SETTINGS-ID / Codex(Music): Master msg_22e330f71d4e·Mac msg_e03b1021f12b. free-music-studio/engine/tests/startupWriteOwnership.test.mjs 한 파일. 설정 파일 ID의 같은 볼륨/부모·잠금 구별, 메모리 모의만. 실제 IO·포트/자식·제품/회원·설치/배포 제외.
