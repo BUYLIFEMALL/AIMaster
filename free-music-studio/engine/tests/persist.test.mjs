@@ -2,7 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { CommitConflictError, createMoveJournal, createSettingsStore, recoveryInput, SettingsCorruptError, JournalBusyError, writeAtomic } from "../src/persist.mjs";
+import { CommitConflictError, createMoveJournal, createSettingsStore, journalShapeOk, recoveryInput, SettingsCorruptError, JournalBusyError, writeAtomic } from "../src/persist.mjs";
+import { rootMoveOps } from "../src/modelRoot.mjs";
 
 const p = path.win32;
 const DIR = "C:\\Users\\u\\AppData\\Local\\FreeMusicEngine";
@@ -144,8 +145,65 @@ const STEPS = [
   { kind: "image", method: "rename", from: "C:\\Old\\ImageModels", to: "E:\\R\\ImageModels", fromId: "1:2" },
   { kind: "music", method: "copy", from: "D:\\M", to: "E:\\R\\MusicModels", fromId: "3:4" },
 ];
-const OPS = [{ op: "prepare", dirs: ["E:\\R\\MusicModels"] }, { op: "copy", kind: "music" }, { op: "rename", kind: "image" }, { op: "verify" }, { op: "commit" }, { op: "cleanup-originals" }];
+const plan = (steps) => rootMoveOps({ ok: true, noop: false, steps });
+const OPS = plan(STEPS);
 const START = { jobId: "job1", genBefore: 7, steps: STEPS, ops: OPS };
+
+test("작업 기록 — 저장 실행 순서는 표준 rootMoveOps와 정확히 같아야, 의도는 0부터 빈틈없이(Master msg_3884853870c7)", async () => {
+  const J = (over) => ({ jobId: "j", genBefore: 0, steps: STEPS, ops: OPS, intents: [], ...over });
+  // 정상 계획들(이름 바꾸기·복사·설정만·섞임)은 통과
+  const RENAME = [STEPS[0]];
+  const COPY = [STEPS[1]];
+  const SETONLY = [{ kind: "image", method: "set", from: "", to: "E:\\R\\ImageModels" }, { kind: "music", method: "set", from: "D:\\M", to: "E:\\R\\MusicModels", adopted: true }];
+  for (const steps of [RENAME, COPY, SETONLY, STEPS]) assert.equal(journalShapeOk(J({ steps, ops: plan(steps) })), true, JSON.stringify(steps));
+  assert.equal(journalShapeOk(J({ intents: [{ i: 0, op: "prepare", state: "done" }, { i: 1, op: "copy", kind: "music", state: "intent" }] })), true);
+  const swapped = [...OPS];
+  [swapped[1], swapped[2]] = [swapped[2], swapped[1]];
+  const bads = {
+    "빈 steps·ops": J({ steps: [], ops: [] }),
+    "빈 ops": J({ ops: [] }),
+    "commit만 done(앞 단계 없음)": J({ intents: [{ i: 4, op: "commit", state: "done" }] }),
+    "건너뜀 0→2": J({ intents: [{ i: 0, op: "prepare", state: "done" }, { i: 2, op: "rename", kind: "image", state: "intent" }] }),
+    "1부터 시작": J({ intents: [{ i: 1, op: "copy", kind: "music", state: "done" }] }),
+    "순서 바뀐 ops": J({ ops: swapped }),
+    "복사 대상 경로 바뀜": J({ ops: OPS.map((o) => (o.op === "copy" ? { ...o, to: "F:\\Evil" } : o)) }),
+    "확정 설정 값 바뀜": J({ ops: OPS.map((o) => (o.op === "commit" ? { ...o, set: { ...o.set, modelsDir: "F:\\Evil" } } : o)) }),
+    "정리 대상 바뀜": J({ ops: OPS.map((o) => (o.op === "cleanup-originals" ? { ...o, paths: ["C:\\Windows"] } : o)) }),
+    "단계 누락": J({ ops: OPS.filter((o) => o.op !== "verify") }),
+    "단계 끼워 넣음": J({ ops: [...OPS, { op: "cleanup-originals", paths: [] }] }),
+    "steps와 ops 불일치(경로)": J({ steps: [STEPS[0], { ...STEPS[1], from: "D:\\Other" }] }),
+  };
+  for (const [name, j] of Object.entries(bads)) {
+    assert.equal(journalShapeOk(j), false, name);
+    // 디스크에 있으면 복구는 needs-check, 쓰기·삭제 0
+    const f = memFs({ [JOURNAL]: JSON.stringify(j) });
+    const jj = createMoveJournal({ file: JOURNAL, fs: f, p });
+    const r = await jj.read();
+    assert.deepEqual([recoveryInput(r).state, recoveryInput(r).reason], ["failed", "needs-check"], name);
+    await assert.rejects(jj.start(START), JournalBusyError);
+    await assert.rejects(jj.done(0));
+    assert.ok(!f.log.some((l) => l[0] === "write" || l[0] === "rm"), name);
+  }
+  // 시작 때 잘못된 계획은 기록 자체를 만들지 않음
+  for (const [name, j] of Object.entries(bads)) {
+    if (j.intents.length) continue;
+    const f = memFs();
+    await assert.rejects(createMoveJournal({ file: JOURNAL, fs: f, p }).start(j), TypeError, name);
+    assert.equal(f.files.has(JOURNAL), false, name);
+  }
+  // 정상 계획 전체 흐름 + 재시작 뒤 이어서
+  const f = memFs();
+  const jr = createMoveJournal({ file: JOURNAL, fs: f, p });
+  await jr.start(START);
+  for (const [i, o] of OPS.entries()) {
+    const again = createMoveJournal({ file: JOURNAL, fs: f, p }); // 단계마다 재시작해도 이어짐
+    await again.intent(i, o.op, o.kind);
+    await again.done(i);
+  }
+  const done = await jr.read();
+  assert.equal(done.journal.intents.length, OPS.length);
+  assert.equal(recoveryInput(done).state, "recovering");
+});
 
 test("작업 기록 — 시작·intent·done, 다시 켠 뒤(새 인스턴스) 그대로 읽힘, 이미 있으면 덮지 않음", async () => {
   const fs = memFs();

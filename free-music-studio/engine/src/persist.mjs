@@ -3,6 +3,7 @@
 // 가짜 메모리 fs로 시험한다(파일 어댑터·복구 연결은 다음 단계). main·gateway는 아직 이 파일을 부르지 않는다.
 import nodePath from "node:path";
 import { randomBytes } from "node:crypto";
+import { rootMoveOps } from "./modelRoot.mjs";
 
 export class SettingsCorruptError extends Error {
   constructor(why) {
@@ -145,26 +146,29 @@ const nonEmptyStr = (v) => typeof v === "string" && v.length > 0;
 export function journalShapeOk(j) {
   if (!isPlainObject(j) || !nonEmptyStr(j.jobId) || !Number.isSafeInteger(j.genBefore) || j.genBefore < 0) return false;
   if (!Array.isArray(j.steps) || !Array.isArray(j.ops) || !Array.isArray(j.intents)) return false;
+  if (j.steps.length === 0) return false; // 빈 계획은 기록하지 않는다(Master msg_3884853870c7)
   const seen = new Set();
   for (const s of j.steps) {
     if (!isPlainObject(s) || !KINDS.has(s.kind) || seen.has(s.kind) || !METHODS.has(s.method) || !nonEmptyStr(s.to)) return false;
     seen.add(s.kind);
     if (s.method === "set" ? typeof s.from !== "string" : !(nonEmptyStr(s.from) && nonEmptyStr(s.fromId))) return false;
   }
-  for (const o of j.ops) {
-    if (!isPlainObject(o) || !PLAN_OPS.has(o.op)) return false;
-    if (o.op === "copy" || o.op === "rename") {
-      if (!j.steps.some((s) => s.kind === o.kind && s.method === o.op)) return false;
-    } else if (o.kind !== undefined) return false;
+  // 저장된 실행 순서는 계획에서 표준 rootMoveOps로 만든 것과 순서·대상·경로·설정 값까지 정확히 같아야 한다(누락·바뀐 경로·끼워 넣은 단계 → 거절)
+  let canonical;
+  try {
+    canonical = rootMoveOps({ ok: true, noop: false, steps: j.steps });
+  } catch {
+    return false;
   }
-  let last = -1;
+  if (canonical.length === 0 || JSON.stringify(canonical) !== JSON.stringify(j.ops)) return false;
+  if (!j.ops.every((o) => isPlainObject(o) && PLAN_OPS.has(o.op))) return false;
+  // 의도 기록은 0번부터 빈틈없는 앞부분(prefix) — 건너뛴 단계·앞 단계 없는 commit done 거절
   for (const [n, x] of j.intents.entries()) {
-    if (!isPlainObject(x) || !Number.isSafeInteger(x.i) || x.i < 0 || x.i >= j.ops.length || x.i <= last) return false;
-    const o = j.ops[x.i];
+    if (!isPlainObject(x) || x.i !== n || n >= j.ops.length) return false;
+    const o = j.ops[n];
     if (x.op !== o.op || x.kind !== o.kind) return false;
     if (x.state !== "intent" && x.state !== "done") return false;
     if (x.state === "intent" && n !== j.intents.length - 1) return false;
-    last = x.i;
   }
   return true;
 }
