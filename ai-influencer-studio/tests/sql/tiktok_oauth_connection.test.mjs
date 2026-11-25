@@ -164,6 +164,14 @@ function saveSql(attempt, role = WRITER) {
 const claim = (attempt) => q(claimSql(attempt));
 const save = (attempt) => q(saveSql(attempt));
 
+function approvalWhere(attempt) {
+  return `where user_id = ${literal(attempt.member)} and environment = ${literal(attempt.mode)}
+    and app_generation = ${attempt.generation} and account_id = ${literal(attempt.accountId)}`;
+}
+
+const revokeApproval = (attempt) => `delete from ${ACCOUNT} ${approvalWhere(attempt)} returning true;`;
+const lockNowait = (table, where) => `select true from ${table} ${where} for update nowait;`;
+
 function snapshot(member) {
   const id = literal(member);
   return JSON.parse(q(`select json_build_object(
@@ -199,6 +207,7 @@ test("the dedicated fixture role can execute only the new functions and has no d
     for (const table of [ACCOUNT, PROOF, CONNECTION]) denied(asRole(role, `select * from ${table};`));
     denied(asRole(role, `delete from ${CONNECTION};`));
   }
+  denied(selectCall(WRITER, NAMESPACE + ".lock_approved_app", [attempt.member, attempt.mode, attempt.generation, attempt.accountId]));
   assert.equal(q(`select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = '${NAMESPACE}' and p.prosecdef and 'search_path=""' = any(p.proconfig)
       and not exists (select 1 from aclexplode(p.proacl) a where a.grantee = 0);`), "2");
@@ -359,7 +368,7 @@ function openSession(name, sql) {
   child.stdin.write(`${privateSession}\nset application_name = '${name}';
     set statement_timeout = '15s';
     set idle_in_transaction_session_timeout = '20s';
-    begin;\n${sql}\n`);
+    begin isolation level read committed;\n${sql}\n`);
   return {
     done,
     assertWaiting() {
@@ -380,7 +389,7 @@ async function waitForLock(sql, ...sessions) {
   }
 }
 
-async function race(firstSql, secondSql, observeBlocked) {
+async function race(firstSql, secondSql, observeBlocked, holderEnd = "commit") {
   const holder = openSession("aif_connection_holder", firstSql);
   let waiter;
   try {
@@ -393,7 +402,7 @@ async function race(firstSql, secondSql, observeBlocked) {
         and a.application_name = 'aif_connection_holder' and b.application_name = 'aif_connection_waiter'
         and a.pid = any(pg_blocking_pids(b.pid)));`, holder, waiter);
     observeBlocked?.();
-    holder.end("commit");
+    holder.end(holderEnd);
     const results = await Promise.all([holder.done, waiter.done]);
     for (const result of results) assert.ok(result.ok, `Fixture race failed (${result.state ?? "no SQLSTATE"})`);
     return results.map(({ value }) => value);
@@ -427,7 +436,7 @@ test("two concurrent saves of the same proof cannot produce two changes", fixtur
   assert.equal(snapshot(member).used, 2);
 });
 
-test("the writer acquires authority and receipt locks before trying the connection row", fixture, async () => {
+test("the writer locks authority and approval before the receipt, then locks the connection", fixture, async () => {
   const member = addMember();
   const first = issue(member);
   assert.equal(claim(first), "t");
@@ -440,6 +449,7 @@ test("the writer acquires authority and receipt locks before trying the connecti
   assert.equal(claim(second), "t");
   assert.deepEqual(await race(lock(PROOF, onProof(second)), saveSql(second), () => {
     denied(lock(APP, whereMember, true), "55P03");
+    denied(lockNowait(ACCOUNT, approvalWhere(second)), "55P03");
     assert.equal(q(lock(CONNECTION, whereMember, true)), "t");
   }), ["t", "t"]);
 
@@ -447,9 +457,62 @@ test("the writer acquires authority and receipt locks before trying the connecti
   assert.equal(claim(third), "t");
   assert.deepEqual(await race(lock(CONNECTION), saveSql(third), () => {
     denied(lock(APP, whereMember, true), "55P03");
+    denied(lockNowait(ACCOUNT, approvalWhere(third)), "55P03");
     denied(lock(PROOF, onProof(third), true), "55P03");
   }), ["t", "t"]);
   assertConnection(third, 3);
+});
+
+test("approval withdrawal commits first and the waiting save makes no connection or receipt changes", fixture, async () => {
+  const attempt = issue(addMember());
+  assert.equal(claim(attempt), "t");
+  const beforeSave = snapshot(attempt.member);
+  const memberWhere = `where user_id = ${literal(attempt.member)}`;
+  assert.deepEqual(await race(revokeApproval(attempt), saveSql(attempt), () => {
+    denied(lockNowait(APP, memberWhere), "55P03");
+    assert.equal(q(lockNowait(PROOF, memberWhere)), "t");
+  }), ["t", "f"]);
+  assert.deepEqual(snapshot(attempt.member), beforeSave);
+  assert.equal(q(`select count(*) from ${ACCOUNT} ${approvalWhere(attempt)};`), "0");
+});
+
+test("a save that locks approval first commits before the waiting approval withdrawal", fixture, async () => {
+  const attempt = issue(addMember());
+  assert.equal(claim(attempt), "t");
+  const beforeSave = snapshot(attempt.member);
+  assert.deepEqual(await race(saveSql(attempt), revokeApproval(attempt), () => {
+    assert.deepEqual(snapshot(attempt.member), beforeSave);
+    assert.equal(q(`select count(*) from ${ACCOUNT} ${approvalWhere(attempt)};`), "1");
+  }), ["t", "t"]);
+  assertConnection(attempt, 1);
+  assert.equal(snapshot(attempt.member).used, 1);
+  assert.equal(q(`select count(*) from ${ACCOUNT} ${approvalWhere(attempt)};`), "0");
+});
+
+test("approval withdrawal commits first and the waiting consume leaves its state and receipt unchanged", fixture, async () => {
+  const attempt = issue(addMember());
+  const beforeClaim = snapshot(attempt.member);
+  const memberWhere = `where user_id = ${literal(attempt.member)}`;
+  assert.deepEqual(await race(revokeApproval(attempt), claimSql(attempt), () => {
+    denied(lockNowait(APP, memberWhere), "55P03");
+    assert.equal(q(lockNowait(STATE, memberWhere)), "t");
+  }), ["t", "f"]);
+  assert.deepEqual(snapshot(attempt.member), beforeClaim);
+  assert.equal(q(`select count(*) from ${ACCOUNT} ${approvalWhere(attempt)};`), "0");
+});
+
+test("a consume holding approval makes withdrawal wait, and rollback clears the consume and receipt", fixture, async () => {
+  const attempt = issue(addMember());
+  const beforeClaim = snapshot(attempt.member);
+  const memberWhere = `where user_id = ${literal(attempt.member)}`;
+  assert.deepEqual(await race(claimSql(attempt), revokeApproval(attempt), () => {
+    denied(lockNowait(APP, memberWhere), "55P03");
+    denied(lockNowait(STATE, memberWhere), "55P03");
+    assert.deepEqual(snapshot(attempt.member), beforeClaim);
+  }, "rollback"), ["t", "t"]);
+  assert.deepEqual(snapshot(attempt.member), beforeClaim);
+  assert.equal(claim(attempt), "f");
+  assert.equal(q(`select count(*) from ${ACCOUNT} ${approvalWhere(attempt)};`), "0");
 });
 
 // The fixture caller treats acknowledgement as part of the current request.

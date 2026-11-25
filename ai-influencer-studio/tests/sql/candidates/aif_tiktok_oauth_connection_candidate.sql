@@ -57,6 +57,26 @@ create schema aif_tiktok_connection_lab;
 revoke all on schema aif_tiktok_connection_lab from public, anon, authenticated, service_role;
 grant usage on schema aif_tiktok_connection_lab to aif_tt_connection_lab_writer;
 
+-- Both stages take the authority lock before the approval lock. The shared
+-- approval lock serializes against withdrawal by DELETE until this transaction ends.
+create function aif_tiktok_connection_lab.lock_approved_app(
+  p_user_id uuid, p_environment text, p_app_generation bigint, p_account_id text
+)
+returns boolean language plpgsql volatile security invoker set search_path = ''
+as $$
+begin
+  perform 1 from public.aif_tiktok_oauth_app_generations g
+    where g.user_id = p_user_id and g.environment = p_environment
+      and g.generation = p_app_generation and g.enabled for update;
+  if not found then return false; end if;
+
+  perform 1 from public.aif_tiktok_oauth_test_accounts a
+    where a.user_id = p_user_id and a.environment = p_environment
+      and a.app_generation = p_app_generation and a.account_id = p_account_id for share;
+  return found;
+end;
+$$;
+
 -- The server holds a random per-attempt receipt in memory. It sends only the
 -- digest here, and can proceed only after this request confirms the commit.
 create function aif_tiktok_connection_lab.consume_with_receipt(
@@ -68,12 +88,11 @@ returns boolean language plpgsql volatile security definer set search_path = ''
 as $$
 begin
   if p_receipt_hash is null or p_receipt_hash collate "C" !~ '^[0-9a-f]{64}$'
-    or p_expected_revision is null or p_expected_revision not between 0 and 9007199254740990
-    or not exists (
-      select 1 from public.aif_tiktok_oauth_test_accounts a
-      where a.user_id = p_user_id and a.environment = p_environment
-        and a.app_generation = p_app_generation and a.account_id = p_account_id
-    ) then
+    or p_expected_revision is null or p_expected_revision not between 0 and 9007199254740990 then
+    return false;
+  end if;
+
+  if not aif_tiktok_connection_lab.lock_approved_app(p_user_id, p_environment, p_app_generation, p_account_id) then
     return false;
   end if;
 
@@ -97,8 +116,6 @@ create function aif_tiktok_connection_lab.save_connection(
 returns boolean language plpgsql volatile security definer set search_path = ''
 as $$
 declare
-  current_generation bigint;
-  app_enabled boolean;
   proof public.aif_tiktok_oauth_connection_receipts%rowtype;
   existing public.aif_tiktok_oauth_connections%rowtype;
   saved_time timestamptz;
@@ -117,12 +134,11 @@ begin
     return false;
   end if;
 
-  -- Lock in authority -> consumed proof -> connection order. The authority
-  -- row also serializes first insertion when a connection row is absent.
-  select g.generation, g.enabled into current_generation, app_enabled
-    from public.aif_tiktok_oauth_app_generations g
-    where g.user_id = p_user_id and g.environment = p_environment for update;
-  if not found or not app_enabled or current_generation is distinct from p_app_generation then return false; end if;
+  -- Lock authority, approval, proof, then connection. The authority row also
+  -- serializes first insertion when there is no connection row yet.
+  if not aif_tiktok_connection_lab.lock_approved_app(p_user_id, p_environment, p_app_generation, p_account_id) then
+    return false;
+  end if;
 
   select r.* into proof from public.aif_tiktok_oauth_connection_receipts r
     where r.user_id = p_user_id and r.environment = p_environment and r.state_hash = p_state_hash for update;
@@ -135,7 +151,7 @@ begin
   select c.* into existing from public.aif_tiktok_oauth_connections c
     where c.user_id = p_user_id and c.environment = p_environment for update;
   if found then
-    if existing.app_generation <> current_generation or existing.account_id <> p_account_id
+    if existing.app_generation <> p_app_generation or existing.account_id <> p_account_id
       or existing.revision <> p_expected_revision then return false; end if;
   elsif p_expected_revision <> 0 then
     return false;
@@ -147,12 +163,12 @@ begin
     or not exists (
       select 1 from public.aif_tiktok_oauth_states s
       where s.user_id = p_user_id and s.environment = p_environment and s.state_hash = p_state_hash
-        and s.app_generation = current_generation and s.consumed_at is not null
+        and s.app_generation = p_app_generation and s.consumed_at is not null
         and s.invalidated_at is null and s.expires_at_ms > now_ms
     ) or not exists (
       select 1 from public.aif_tiktok_oauth_test_accounts a
       where a.user_id = p_user_id and a.environment = p_environment
-        and a.app_generation = current_generation and a.account_id = p_account_id
+        and a.app_generation = p_app_generation and a.account_id = p_account_id
     ) then
     return false;
   end if;
@@ -165,7 +181,7 @@ begin
     insert into public.aif_tiktok_oauth_connections
       (user_id, environment, app_generation, account_id, revision,
         access_box, refresh_box, granted_scopes, access_expires_at_ms, refresh_expires_at_ms)
-      values (p_user_id, p_environment, current_generation, p_account_id, 1,
+      values (p_user_id, p_environment, p_app_generation, p_account_id, 1,
         p_access_box, p_refresh_box, p_scopes, p_access_expires_at_ms, p_refresh_expires_at_ms);
   else
     update public.aif_tiktok_oauth_connections
