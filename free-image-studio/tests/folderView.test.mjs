@@ -395,3 +395,74 @@ test("오래된 읽기 재현(모형) — 먼저 시작한 idle 읽기가 저장
   fresher();
   assert.equal(x.lock.current(nOld), false, "옛 실패는 적지 않음");
 });
+
+test("복구된 이동 보류 안내 정리(Master msg_9799197fa0a4) — 자동 진행 확인이 띄운 실패·보류 안내만 최신 정상에서 지움, 다른 안내·needs-check 유지·늦은 읽기 재표시 0", () => {
+  const src = readFileSync(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
+  // 화면 소스의 판정 함수를 그대로 떼어 실행
+  const pick = (name) => {
+    const a = src.indexOf(`const ${name} = `);
+    const b = src.indexOf("\n};\n", a);
+    const one = src.indexOf(";\n", a);
+    const end = b > 0 && b < src.indexOf("\nconst ", a + 1) ? b + 3 : one + 1;
+    return src.slice(a, end).replace(/: (?:EngineModels \| null|Msg \| null)/g, "");
+  };
+  const code = [pick("lockedBy"), pick("moveClean"), pick("dropMoveNotice")].join("\n");
+  const { moveClean, dropMoveNotice } = new Function("parseRoot", "moveBusy", "moveHold", `${code}; return { moveClean, dropMoveNotice };`)(parseRoot, moveBusy, moveHold);
+  const root = (state, reason) => ({ root: { name: "AIMaster", drive: "D:", modelsTogether: true, outputsUnderRoot: true, move: { state, reason } } });
+  // 정상 판정
+  assert.equal(moveClean(root("idle")), true);
+  assert.equal(moveClean({}), true, "0.8.8(루트 없음)·옮기는 중 아님");
+  assert.equal(moveClean(root("failed", "needs-check")), false, "확인 필요 유지");
+  assert.equal(moveClean(root("failed", "no-space")), false, "일반 실패도 아직 정상 아님");
+  assert.equal(moveClean(root("zzz")), false, "모르는 상태");
+  assert.equal(moveClean(root("copying")), false);
+  assert.equal(moveClean({ moving: { done: 1, total: 2 } }), false);
+  assert.equal(moveClean({ moveFailed: true }), false, "지난 그림 폴더 옮기기 실패 표시");
+  assert.equal(moveClean(null), false);
+  // 지우는 대상: 자동 진행 확인이 띄운 실패·보류 두 위치만
+  const holdFolder = { ok: false, text: "폴더 상태를 확인해야 합니다…", place: "folder", src: "move" };
+  const legacyFail = { ok: false, text: "그림 모델 폴더를 옮기지 못했습니다…", src: "move" };
+  assert.equal(dropMoveNotice(holdFolder), null, "폴더 칸 안내");
+  assert.equal(dropMoveNotice(legacyFail), null, "기본 위치 안내");
+  for (const keep of [
+    { ok: true, text: "폴더 옮기기를 마쳤습니다.", place: "folder", src: "move" },
+    { ok: false, text: "모델을 지우지 못했습니다.", place: "top" },
+    { ok: true, text: "모델 파일을 지웠습니다." },
+    { ok: false, text: "고를 수 없는 폴더입니다.", place: "folder" },
+    { ok: true, text: "그림 저장 폴더를 바꿨습니다.", place: "folder" },
+    { ok: false, text: "그림 모델 목록을 읽지 못했습니다." },
+    null,
+  ]) assert.equal(dropMoveNotice(keep), keep, JSON.stringify(keep));
+
+  // 순서 모형: 진행 보기가 보류 안내를 띄움 → 최신 정상 읽기가 지움 → 늦게 온 옛 needs-check 읽기는 순번에 막혀 다시 띄우지 못함
+  const createLatch = loadLatch();
+  const lock = createLatch();
+  let msg = null;
+  const pollRead = (m) => {
+    const n = lock.begin();
+    return () => {
+      if (!lock.apply(n, false === moveClean(m) && m.root?.move.state !== "idle")) return false;
+      if (moveClean(m)) msg = dropMoveNotice(msg);
+      else msg = { ok: false, text: "보류", place: "folder", src: "move" };
+      return true;
+    };
+  };
+  pollRead(root("failed", "needs-check"))();
+  assert.ok(msg && msg.src === "move", "보류 안내 표시");
+  const late = pollRead(root("failed", "needs-check")); // 먼저 시작했지만 늦게 도착할 옛 읽기
+  pollRead(root("idle"))(); // 최신 정상
+  assert.equal(msg, null, "정상 복구로 정리");
+  assert.equal(late(), false, "늦게 온 옛 읽기는 안내를 다시 띄우지 못함");
+  assert.equal(msg, null);
+  // 실제 상태가 계속 needs-check면 안내 유지
+  pollRead(root("failed", "needs-check"))();
+  pollRead(root("failed", "needs-check"))();
+  assert.ok(msg && !msg.ok, "needs-check 유지 시 계속 안내");
+
+  // 소스 계약: 두 위치에 출처 표시, 정리는 최신 쓰기 직후 두 곳(refresh 마지막 차지 뒤·진행 보기 apply 뒤)
+  assert.match(src, /text: moveLine\(rm\) \|\| "폴더 옮기기 상태를 확인했습니다\.", place: "folder", src: "move" \}/);
+  assert.match(src, /text: "그림 모델 폴더를 옮기지 못했습니다\. 엔진 창을 확인한 뒤 다시 골라 주세요\.", src: "move" \}/);
+  assert.match(src, /if \(!lock\.claim\(n\)\) return "stale";\s*setOutput\(out\);\s*setPaired\(isPaired\);\s*setModels\(m\);\s*if \(moveClean\(m\)\) setMsg\(dropMoveNotice\);/);
+  assert.match(src, /if \(!lock\.apply\(n, lockedBy\(m\)\)\) return;[\s\S]{0,200}?setModels\(m\);\s*if \(moveClean\(m\)\) setMsg\(dropMoveNotice\);/);
+  assert.equal((src.match(/setMsg\(dropMoveNotice\)/g) || []).length, 2);
+});

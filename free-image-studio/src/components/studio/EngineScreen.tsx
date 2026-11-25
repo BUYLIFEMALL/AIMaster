@@ -27,6 +27,15 @@ const lockedBy = (m: EngineModels | null) => {
   const mv = parseRoot(m)?.move;
   return !!m?.moving || moveBusy(mv) || moveHold(mv);
 };
+/** 이동이 실제로 끝나 정상인가 — 옮기는 중 아님·지난 그림 폴더 옮기기 실패 표시 없음·루트 이동 idle(또는 루트 기능 없음) */
+const moveClean = (m: EngineModels | null) => {
+  if (!m || lockedBy(m) || m.moveFailed) return false;
+  const st = parseRoot(m)?.move.state;
+  return !st || st === "idle";
+};
+type Msg = { ok: boolean; text: string; place?: "top" | "folder"; src?: "move" };
+/** 자동 진행 확인이 띄운 이동 실패·보류 안내(src move, ok false)만 지운다 — 다른 오류·성공·삭제·폴더 변경 안내는 그대로 */
+const dropMoveNotice = (x: Msg | null) => (x && x.src === "move" && !x.ok ? null : x);
 /** 고른 폴더는 **고르기 시작한 때의** 연결 세대·잠금 진입 횟수와 묶는다(그 뒤 재연결·잠금이 있었으면 쓰지 않음) */
 type Ticket = { gen: number; epoch: number };
 type Pick = { pickId: string; name: string; drive: string } & Ticket;
@@ -74,7 +83,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   const [models, setModels] = useState<EngineModels | null>(null);
   const [busy, setBusy] = useState("");
   // place: 「top」이면 맨 위 「이 PC 검사 · 그림 모델 고르기」 칸에, 아니면 아래 「그림 모델」 칸에 결과 한 줄을 보인다
-  const [msg, setMsg] = useState<{ ok: boolean; text: string; place?: "top" | "folder" } | null>(null);
+  const [msg, setMsg] = useState<Msg | null>(null);
   // 맨 위 「그림 모델 구성」 고르기(무료음악 「ACE-Step 음악 모델 구성」과 같은 방식) · 엔진별 「받은 모델 지우기」 확인
   const [sel, setSel] = useState<string | null>(null);
   // 엔진 0.8.9 모델 루트·그림 저장 폴더(계약 §10) — 고른 폴더는 확인 뒤에만 보냄(선택 번호 목적별 1회, 재시도 0)
@@ -166,6 +175,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       setOutput(out);
       setPaired(isPaired);
       setModels(m);
+      if (moveClean(m)) setMsg(dropMoveNotice); // 실제로 정상 복구됐으면 지난 이동 보류·실패 안내 정리(최신 순번만 여기까지 옴)
       return m && isPaired ? "ok" : "failed";
     } catch {
       // 화면이 바뀐 뒤의 응답은 버린다
@@ -269,11 +279,12 @@ export function EngineScreen({ memberId }: { memberId: string }) {
             setOutPick(null);
           }
           setModels(m);
+          if (moveClean(m)) setMsg(dropMoveNotice);
           const rm = parseRoot(m)?.move;
           if (!m.moving && !moveBusy(rm)) {
             setWatchMove(false);
-            if (rm && rm.state !== "idle") setMsg({ ok: rm.state !== "failed" && !moveHold(rm), text: moveLine(rm) || "폴더 옮기기 상태를 확인했습니다.", place: "folder" });
-            else setMsg(m.moveFailed ? { ok: false, text: "그림 모델 폴더를 옮기지 못했습니다. 엔진 창을 확인한 뒤 다시 골라 주세요." } : { ok: true, text: "폴더 옮기기를 마쳤습니다.", place: "folder" });
+            if (rm && rm.state !== "idle") setMsg({ ok: rm.state !== "failed" && !moveHold(rm), text: moveLine(rm) || "폴더 옮기기 상태를 확인했습니다.", place: "folder", src: "move" });
+            else setMsg(m.moveFailed ? { ok: false, text: "그림 모델 폴더를 옮기지 못했습니다. 엔진 창을 확인한 뒤 다시 골라 주세요.", src: "move" } : { ok: true, text: "폴더 옮기기를 마쳤습니다.", place: "folder" });
           }
         } catch (e) {
           if (stopped || !lock.current(n)) return; // 더 새 읽기가 이미 쓴 뒤의 옛 실패는 화면에 적지 않음
