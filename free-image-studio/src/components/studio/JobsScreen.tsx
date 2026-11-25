@@ -9,6 +9,7 @@ import { createSaveStore, hasCrossTabLock, type SavedInfo, type Writer } from "@
 import { bulkTargets, groupByBatch, type BatchGroup } from "@/lib/studio/gallery";
 import { BANANA_HISTORY_URL, reencodeWebp, sendToBanana } from "@/lib/studio/sendToBanana";
 import { LedgerNotice } from "./LedgerNotice";
+import { TextOverlayDialog } from "./TextOverlayDialog";
 import { useDismiss } from "./useDismiss";
 import { isKind, messageOf, useEngine } from "./useEngine";
 
@@ -44,6 +45,7 @@ export function JobsScreen({ memberId }: { memberId: string }) {
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [dir, setDir] = useState<DirHandle | null>(null);
   const [confirmReplace, setConfirmReplace] = useState<string | null>(null);
+  const [overlayRow, setOverlayRow] = useState<Row | null>(null);
   // 보기: 묶음별(기본) / 전체 — 플랜 docs/PLAN_20261125_GALLERY_SEND_OVERLAY.md A
   const [view, setView] = useState<"batch" | "all">("batch");
   // 바나나 캔버스로 보낸 뒤 「바나나 기록 열기」 링크를 보여 준다(새 창은 회원이 누를 때만)
@@ -212,6 +214,8 @@ export function JobsScreen({ memberId }: { memberId: string }) {
   // 확인 창이 열리면 「그만두기」로 포커스를 옮긴다. Esc로 닫고, 닫히면 창을 연 버튼으로 돌려준다(공용 훅 —
   // 다른 창·메뉴와 겹쳐 열려 있어도 Esc 한 번에 맨 위 하나만 닫힌다). 연 버튼은 줄마다 달라 누르는 순간 기억한다.
   const opener = useDismiss<HTMLElement>(!!confirmReplace, () => setConfirmReplace(null));
+  // 문구 넣기 창: Esc로 닫고, 닫히면 그 창을 연 카드의 버튼으로 초점을 돌린다
+  const overlayOpener = useDismiss<HTMLElement>(!!overlayRow, () => setOverlayRow(null));
   useEffect(() => {
     if (confirmReplace) cancelButton.current?.focus();
   }, [confirmReplace]);
@@ -274,6 +278,9 @@ export function JobsScreen({ memberId }: { memberId: string }) {
     });
   };
 
+  const overlayJob = overlayRow?.jobId;
+  const overlayLoad = useCallback(() => (engine && overlayJob ? engine.fetchArt(overlayJob) : Promise.reject(new Error("엔진 없음"))), [engine, overlayJob]);
+
   const activeJobs = (jobs ?? []).filter((j) => j.status === "queued" || j.status === "running").length;
 
   const renderCard = (r: Row) => (
@@ -317,6 +324,19 @@ export function JobsScreen({ memberId }: { memberId: string }) {
         {r.phase === "done" && r.jobId && (
           <button type="button" onClick={() => sendBanana(r)} disabled={working.has(`banana:${r.requestId}`)} className={ghost} title="이 그림을 바나나 캔버스 기록으로 보내 편집합니다">
             {working.has(`banana:${r.requestId}`) ? "보내는 중…" : "🍌 바나나 캔버스로"}
+          </button>
+        )}
+        {r.phase === "done" && r.jobId && (
+          <button
+            type="button"
+            onClick={(e) => {
+              overlayOpener.current = e.currentTarget;
+              setOverlayRow(r);
+            }}
+            className={ghost}
+            title="이 그림 위에 한글 문구를 넣어 새 파일로 저장합니다(원본은 그대로)"
+          >
+            ✍️ 문구 넣기
           </button>
         )}
         </div>
@@ -378,6 +398,21 @@ export function JobsScreen({ memberId }: { memberId: string }) {
             </>
           )}
         </p>
+      )}
+
+      {overlayRow && engine && overlayRow.jobId && (
+        <TextOverlayDialog
+          key={overlayRow.requestId}
+          row={overlayRow}
+          load={overlayLoad}
+          write={write}
+          onClose={() => setOverlayRow(null)}
+          onSaved={(m) => {
+            setOverlayRow(null);
+            setBananaSent(false);
+            setNotice(m);
+          }}
+        />
       )}
 
       {confirmReplace && (

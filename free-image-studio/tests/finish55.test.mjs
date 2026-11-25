@@ -267,10 +267,14 @@ test("좁은 화면·키보드 — 위쪽 접는 메뉴, 초점 표시, 눌림·
   const panelSrc = await read("components/studio/ConvertPanel.tsx");
   assert.ok(panelSrc.includes("const turnOnButton = useDismiss(asking, () => setAsking(false));") && panelSrc.includes("ref={turnOnButton}"));
   // 확인 창을 여는 state마다 훅이 붙어 있다(훅 없는 확인 창이 없다)
-  for (const [file, n] of [["CreateScreen", 2], ["ConvertPanel", 1], ["LedgerNotice", 1], ["JobsScreen", 1]]) {
+  for (const [file, n] of [["CreateScreen", 2], ["ConvertPanel", 1], ["LedgerNotice", 1]]) {
     const src = await read(`components/studio/${file}.tsx`);
     assert.equal((src.match(/role="alertdialog"/g) ?? []).length >= n && (src.match(/useDismiss(<[^>]+>)?\(/g) ?? []).length, n, file);
   }
+  // 작업 화면: 교체 확인 창 1 + 문구 넣기 창 1(TextOverlayDialog, 2026-11-25) — 창마다 훅 하나
+  const jobsDlg = await read("components/studio/JobsScreen.tsx");
+  assert.equal((jobsDlg.match(/role="alertdialog"/g) ?? []).length + (jobsDlg.match(/<TextOverlayDialog/g) ?? []).length, 2, "JobsScreen 창 수");
+  assert.equal((jobsDlg.match(/useDismiss(<[^>]+>)?\(/g) ?? []).length, 2, "JobsScreen");
   assert.ok(sidebar.includes("max-h-[calc(100vh-3.5rem)] overflow-y-auto"), "메뉴가 길어도 화면 안에서 굴린다");
   assert.ok(sidebar.includes("h-10 w-10"), "메뉴 버튼 40px");
   // 화면마다: 고르는 버튼은 눌림 상태를, 오류는 알림을, 확인 창은 제목·설명을 알린다
@@ -286,7 +290,7 @@ test("좁은 화면·키보드 — 위쪽 접는 메뉴, 초점 표시, 눌림·
   const start = await read("components/studio/EngineScreen.tsx");
   assert.ok(start.includes('aria-label="연결 코드 6자리"') && start.includes('aria-describedby="not-ready"'));
   // 꺼진 동작은 링크가 아니라 꺼진 버튼으로(키보드로 넘어가지 못하게) — 화면 전체에서 클릭만 되는 div·span 버튼이 없다
-  for (const file of ["CreateScreen", "JobsScreen", "EngineScreen", "ConvertPanel", "SettingsScreen", "LedgerNotice"]) {
+  for (const file of ["CreateScreen", "JobsScreen", "EngineScreen", "ConvertPanel", "SettingsScreen", "LedgerNotice", "TextOverlayDialog"]) {
     const src = await read(`components/studio/${file}.tsx`);
     assert.ok(!/<(div|span|p|li)[^>]*\sonClick=/.test(src), `${file}: 누를 수 있는 것은 button·a만`);
     assert.ok(!/tabIndex=\{?-1/.test(src), `${file}: 키보드에서 빠진 조작이 없다`);

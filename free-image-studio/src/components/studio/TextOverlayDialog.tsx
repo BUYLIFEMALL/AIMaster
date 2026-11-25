@@ -1,0 +1,214 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { Writer } from "@/lib/studio/saveStore";
+import { DEFAULT_OVERLAY, OVERLAY_COLORS, OVERLAY_FONTS, OVERLAY_SUB_LIMIT, OVERLAY_TEXT_LIMIT, OverlayError, checkOverlayInput, drawOverlay, overlayFileName, type OverlayDesign, type OverlayPosition } from "@/lib/studio/overlay";
+
+const button = "rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-bold text-black disabled:opacity-40";
+const ghost = "rounded-lg border border-[var(--line)] px-3 py-2 text-xs disabled:opacity-40";
+const field = "w-full rounded-lg border border-[var(--line)] bg-[var(--bg,transparent)] px-3 py-2 text-sm";
+const POSITIONS: { value: OverlayPosition; label: string }[] = [
+  { value: "top", label: "위" },
+  { value: "center", label: "가운데" },
+  { value: "bottom", label: "아래" },
+];
+
+type Props = {
+  row: { requestId: string; title: string; width?: number; height?: number };
+  /** 완성 그림 원본(엔진에서 받음) — 원본은 바꾸지 않는다 */
+  load: () => Promise<Blob>;
+  write: Writer;
+  onClose: () => void;
+  onSaved: (message: string) => void;
+};
+
+/** 완성 그림 위에 한글 문구 넣기 — 모두 브라우저 캔버스에서(서버·AI 호출 없음). 결과는 새 파일로만 저장한다 */
+export function TextOverlayDialog({ row, load, write, onClose, onSaved }: Props) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const first = useRef<HTMLTextAreaElement>(null);
+  const [image, setImage] = useState<HTMLImageElement | null>(null);
+  const [text, setText] = useState("");
+  const [sub, setSub] = useState("");
+  const [design, setDesign] = useState<OverlayDesign>(DEFAULT_OVERLAY);
+  const [error, setError] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const set = <K extends keyof OverlayDesign>(k: K, v: OverlayDesign[K]) => setDesign((d) => ({ ...d, [k]: v }));
+
+  useEffect(() => {
+    first.current?.focus();
+    let url = "";
+    let live = true;
+    load()
+      .then(
+        (blob) =>
+          new Promise<HTMLImageElement>((resolve, reject) => {
+            url = URL.createObjectURL(blob);
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = () => reject(new Error("그림을 열지 못했습니다."));
+            img.src = url;
+          }),
+      )
+      .then((img) => live && setImage(img))
+      .catch(() => live && setError("완성 그림을 엔진에서 받지 못했습니다. 내 PC 엔진이 켜져 있는지 확인해 주세요."));
+    return () => {
+      live = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [load]);
+
+  // 문구·설정이 바뀔 때마다 원본 크기 캔버스에 다시 그린다(화면에는 줄여서 보임). 글꼴이 준비된 뒤에 그린다.
+  useEffect(() => {
+    const c = canvas.current;
+    if (!image || !c) return;
+    let live = true;
+    const draw = async () => {
+      const check = text.trim() ? checkOverlayInput(text, sub, design) : null;
+      if (check) return { error: check, ready: false };
+      try {
+        const loaded = await document.fonts.load(`40px "${design.font}"`, text || "가나다");
+        if (!live) return null;
+        if (!loaded.length) return { error: "글꼴을 불러오지 못했습니다. 새로고침 뒤 다시 시도해 주세요.", ready: false };
+        const w = image.naturalWidth;
+        const h = image.naturalHeight;
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext("2d");
+        if (!ctx) return { error: "이 브라우저에서는 그림을 만들 수 없습니다.", ready: false };
+        if (!text.trim()) {
+          ctx.drawImage(image, 0, 0, w, h);
+          return { error: null, ready: false };
+        }
+        drawOverlay(ctx, image, w, h, text, sub, design);
+        return { error: null, ready: true };
+      } catch (e) {
+        return { error: e instanceof OverlayError ? e.message : "문구를 그리지 못했습니다.", ready: false };
+      }
+    };
+    void draw().then((r) => {
+      if (!live || !r) return;
+      setError(r.error);
+      setReady(r.ready);
+    });
+    return () => {
+      live = false;
+    };
+  }, [image, text, sub, design]);
+
+  const save = (format: "png" | "jpeg") => {
+    const c = canvas.current;
+    if (!c || !ready || busy) return;
+    setBusy(true);
+    c.toBlob(
+      (blob) => {
+        if (!blob) {
+          setBusy(false);
+          setError("저장 파일을 만들지 못했습니다.");
+          return;
+        }
+        const name = overlayFileName(row, format);
+        write(name, blob)
+          .then(() => onSaved(`「${row.title}」에 문구를 넣어 ${name}(으)로 저장했습니다. 원본 그림은 그대로입니다.`))
+          .catch(() => setError("저장하지 못했습니다. 저장 폴더 권한을 확인하거나 다시 눌러 주세요."))
+          .finally(() => setBusy(false));
+      },
+      format === "jpeg" ? "image/jpeg" : "image/png",
+      0.95,
+    );
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4">
+      <section role="dialog" aria-modal="true" aria-labelledby="overlay-title" className="my-4 w-full max-w-5xl rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 id="overlay-title" className="text-base font-bold">
+              ✍️ 그림 위에 한글 문구 넣기
+            </h2>
+            <p className="mt-1 text-xs text-[var(--muted)]">「{row.title}」 · 내 브라우저에서만 그립니다(서버·AI 비용 없음). 원본 그림은 바꾸지 않고 새 파일로 저장합니다.</p>
+          </div>
+          <button type="button" onClick={onClose} className={ghost} aria-label="문구 넣기 닫기">
+            ✕ 닫기
+          </button>
+        </div>
+        <div className="mt-4 grid gap-4 md:grid-cols-[1fr_320px]">
+          <div className="flex min-h-48 items-center justify-center overflow-hidden rounded-xl bg-[var(--line)]">
+            {!image && !error && <span className="text-xs text-[var(--muted)]">그림을 여는 중…</span>}
+            <canvas ref={canvas} className={`max-h-[70vh] max-w-full ${image ? "" : "hidden"}`} aria-label="문구를 넣은 미리보기" />
+          </div>
+          <div className="space-y-3 text-sm">
+            <label className="block">
+              <span className="text-xs font-bold">문구 (여러 줄 가능, {OVERLAY_TEXT_LIMIT}자)</span>
+              <textarea ref={first} value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={OVERLAY_TEXT_LIMIT * 2} className={`${field} mt-1`} placeholder="예: 오늘만 특가! 무료 배송" />
+            </label>
+            <label className="block">
+              <span className="text-xs font-bold">작은 둘째 줄 (선택, {OVERLAY_SUB_LIMIT}자)</span>
+              <input value={sub} onChange={(e) => setSub(e.target.value)} maxLength={OVERLAY_SUB_LIMIT * 2} className={`${field} mt-1`} placeholder="예: 이번 주말까지" />
+            </label>
+            <fieldset>
+              <legend className="text-xs font-bold">글꼴</legend>
+              <div className="mt-1 flex flex-wrap gap-2">
+                {OVERLAY_FONTS.map((f) => (
+                  <button key={f.id} type="button" aria-pressed={design.font === f.id} onClick={() => set("font", f.id)} className={design.font === f.id ? button : ghost} style={{ fontFamily: `"${f.id}"` }}>
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <label className="block">
+              <span className="text-xs font-bold">글자 크기 ({design.sizePct}%)</span>
+              <input type="range" min={3} max={12} value={design.sizePct} onChange={(e) => set("sizePct", Number(e.target.value))} className="mt-1 w-full" />
+            </label>
+            <fieldset>
+              <legend className="text-xs font-bold">글자 색</legend>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                {OVERLAY_COLORS.map((c) => (
+                  <button key={c.value} type="button" aria-pressed={design.color === c.value} onClick={() => set("color", c.value)} className={design.color === c.value ? button : ghost}>
+                    <span className="mr-1 inline-block h-3 w-3 rounded-full border border-[var(--line)] align-middle" style={{ background: c.value }} />
+                    {c.label}
+                  </button>
+                ))}
+                <label className="text-xs">
+                  직접 <input type="color" value={design.color} onChange={(e) => set("color", e.target.value)} className="ml-1 h-7 w-9 align-middle" aria-label="글자 색 직접 고르기" />
+                </label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend className="text-xs font-bold">위치</legend>
+              <div className="mt-1 flex gap-2">
+                {POSITIONS.map((p) => (
+                  <button key={p.value} type="button" aria-pressed={design.position === p.value} onClick={() => set("position", p.value)} className={design.position === p.value ? button : ghost}>
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <label className="block">
+              <span className="text-xs font-bold">배경 어둡게 ({design.dim}%)</span>
+              <input type="range" min={0} max={60} step={5} value={design.dim} onChange={(e) => set("dim", Number(e.target.value))} className="mt-1 w-full" />
+            </label>
+            <label className="flex items-center gap-2 text-xs">
+              <input type="checkbox" checked={design.shadow} onChange={(e) => set("shadow", e.target.checked)} />
+              글자 그림자(밝은 그림에서 잘 보이게)
+            </label>
+            {error && (
+              <p role="alert" className="text-xs text-red-300">
+                {error}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button type="button" onClick={() => save("png")} disabled={!ready || busy} className={button}>
+                {busy ? "저장하는 중…" : "⬇ PNG로 저장"}
+              </button>
+              <button type="button" onClick={() => save("jpeg")} disabled={!ready || busy} className={ghost}>
+                ⬇ JPG로 저장
+              </button>
+            </div>
+            <p className="text-xs text-[var(--muted)]">저장 폴더를 골라 두었으면 그 폴더에, 아니면 내려받기로 받습니다.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
