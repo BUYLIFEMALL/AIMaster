@@ -1418,3 +1418,4 @@ AIF-PERSONA-P3-BOUNDARY / CC-SNS-01: Master msg_6a2afa94ffa0. ai-influencer-stud
 VIDEO-TEMP-TAKEOVER / CC-MOVIE-01 해제: 120deac2a(인수·역할·검수 결과 세 문서), 제품 점유 없음.
 ENGINE-089-OWNER-HELPER-W1 / CC-MUSIC-01 해제: 코드 f11e2026a, 문서 12b1748dc.
 AIF-PERSONA-P3-BOUNDARY / CC-SNS-01 해제: cbbe5e45f.
+MOV-M2-2-TRACK-LIVE-QA-PREP / CC-MOVIE-01: Master msg_beb5a564ca71 · msg_d1c5eaa38bd9, 고정 e93564135. docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md M2-2 검수 준비 절과 .ai/results/MOV-M2-2-TRACK-LIVE-QA-PREP-CC-MOVIE-01.md만. 제품·운영/시험 계정과 프로젝트 변경·빌드·배포 0.
