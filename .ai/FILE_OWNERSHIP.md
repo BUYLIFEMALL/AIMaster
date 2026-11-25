@@ -1127,3 +1127,4 @@ ENGINE-MODEL-ROOT-CONTRACT 불명 이동 상태 / CC-MUSIC-01: Master msg_56fe64
 ENGINE-MODEL-ROOT-CONTRACT 불명 이동 상태 / CC-MUSIC-01 해제: 4becb0334.
 AIF-PERSONA-APP-LOCAL-2 / CC-SNS-01 해제: 읽기 b1eaa0829 · 시도 2 0f2bacbec.
 AIF-PERSONA-READ-BOUND / CC-SNS-01: Master msg_578a51652633. ai-influencer-studio/src/lib/library/versioned.ts·src/app/api/library/route.ts·tests/libraryVersioned.test.mjs만. 스위치 off, 운영·빌드 0.
+IMG-QUEUE-MENU / CC-ECOM-01 등록(주인님 직접 지시 「작업 대기열 메뉴 추가」): free-image-studio/src/components/Sidebar.tsx, src/components/studio/JobsScreen.tsx, 새 src/app/(dashboard)/queue/page.tsx, 새 src/lib/studio/queueView.ts, 새 tests/queueView.test.mjs.
