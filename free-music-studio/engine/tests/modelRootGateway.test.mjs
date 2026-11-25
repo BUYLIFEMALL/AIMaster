@@ -611,11 +611,12 @@ test("N5 3단계(게이트웨이) — 스냅숏 root 칸·설정 변경 잠금, 
     });
   // (1) idle 스냅숏 → root 칸(정해진 형식), 설정 변경 허용
   const rec = { moves: [], qualities: [], imgMoves: [] };
-  let e = await mk(async () => ({ busy: false, root: win("E:", "Free_AI_Model") }), rec);
+  const st = { modelsTogether: true, outputsUnderRoot: false, move: { state: "idle" } };
+  let e = await mk(async () => ({ busy: false, root: win("E:", "Free_AI_Model"), ...st }), rec);
   try {
     const t = await e.pair(NEW);
     const g = await e.call("GET", "/image-models", { origin: NEW, token: t });
-    assert.deepEqual(g.body.root, { name: "Free_AI_Model", drive: "E", shown: win("E:", "Free_AI_Model") });
+    assert.deepEqual(g.body.root, { name: "Free_AI_Model", drive: "E", modelsTogether: true, outputsUnderRoot: false, move: { state: "idle", done: 0, total: 0 }, shown: win("E:", "Free_AI_Model") });
     const tm = await e.pair(MUSIC); // idle이면 설정 변경 허용
     assert.equal((await e.call("POST", "/quality", { origin: MUSIC, token: tm, body: { tier: "base" } })).status, 200);
     assert.equal((await e.call("POST", "/storage/move", { origin: MUSIC, token: tm, body: { path: win("E:", "X"), mode: "move" } })).status, 200);
@@ -624,11 +625,11 @@ test("N5 3단계(게이트웨이) — 스냅숏 root 칸·설정 변경 잠금, 
     await e.close();
   }
   // 프로필 안 루트 → 이름 생략·shown 가림
-  e = await mk(async () => ({ busy: false, root: PROF }), rec);
+  e = await mk(async () => ({ busy: false, root: PROF, ...st }), rec);
   try {
     const t = await e.pair(NEW);
     const g = await e.call("GET", "/image-models", { origin: NEW, token: t });
-    assert.deepEqual(g.body.root, { drive: "C", shown: win("C:", "Users", "…") });
+    assert.deepEqual(g.body.root, { drive: "C", modelsTogether: true, outputsUnderRoot: false, move: { state: "idle", done: 0, total: 0 }, shown: win("C:", "Users", "…") });
     assert.equal(g.text.includes("홍길동"), false);
   } finally {
     await e.close();
@@ -667,4 +668,32 @@ test("N5 3단계(게이트웨이) — 스냅숏 root 칸·설정 변경 잠금, 
   } finally {
     await e3.close();
   }
+});
+
+test("12절 root 모양 — 세 상태 칸이 하나라도 불명이면 root 카드 생략(빈 칸을 false·idle로 오해 방지), 정상 함께/분리/이동 표시", async () => {
+  const B = String.fromCharCode(92);
+  const R = ["E:", "Free_AI_Model"].join(B);
+  const run = async (view) => {
+    const e = await engine({ extra: { profileDir: ["C:", "Users", "a"].join(B), realpathFs: { realpath: async (x) => x }, modelRootView: view } });
+    try {
+      const t = await e.pair(NEW);
+      return (await e.call("GET", "/image-models", { origin: NEW, token: t })).body.root;
+    } finally {
+      await e.close();
+    }
+  };
+  // ECOM 반례: 칸이 비면 화면이 false/idle로 읽음 → 카드 자체 생략
+  for (const v of [
+    { busy: false, root: R },
+    { busy: false, root: R, modelsTogether: true, outputsUnderRoot: true },
+    { busy: false, root: R, modelsTogether: undefined, outputsUnderRoot: true, move: { state: "idle" } },
+    { busy: false, root: R, modelsTogether: true, outputsUnderRoot: "yes", move: { state: "idle" } },
+  ]) assert.equal(await run(async () => v), undefined, JSON.stringify(v));
+  // 정상 함께·분리·이동(진행 중에도 위치 표시는 하고 move로 진행을 알림)
+  assert.deepEqual(await run(async () => ({ busy: false, root: R, modelsTogether: true, outputsUnderRoot: true, move: { state: "idle" } })), { name: "Free_AI_Model", drive: "E", modelsTogether: true, outputsUnderRoot: true, move: { state: "idle", done: 0, total: 0 }, shown: R });
+  assert.equal((await run(async () => ({ busy: false, root: R, modelsTogether: false, outputsUnderRoot: false, move: { state: "idle" } }))).modelsTogether, false);
+  const moving = await run(async () => ({ busy: true, root: R, modelsTogether: true, outputsUnderRoot: false, move: { state: "recovering" } }));
+  assert.deepEqual(moving.move, { state: "recovering", done: 0, total: 0 });
+  // 열거 밖 상태는 scopedMove 규칙으로 failed·needs-check
+  assert.equal((await run(async () => ({ busy: true, root: R, modelsTogether: true, outputsUnderRoot: true, move: { state: "weird" } }))).move.state, "failed");
 });

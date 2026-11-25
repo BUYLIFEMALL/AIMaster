@@ -73,8 +73,11 @@ async function rootCardOf(ctx) {
   try {
     const v = await ctx.modelRootView();
     if (!v || typeof v !== "object" || v.hold || typeof v.root !== "string" || !v.root) return undefined;
+    // 12절 격리 root 모양 { name, drive, modelsTogether, outputsUnderRoot, move } — 세 상태 칸이 하나라도 불명이면 카드 생략
+    // (화면이 빈 칸을 false·idle로 읽어 잘못 표시하지 않게, ECOM msg_6850fb69b881·Master msg_8d3f2f0bc67c)
+    if (typeof v.modelsTogether !== "boolean" || typeof v.outputsUnderRoot !== "boolean" || !v.move || typeof v.move !== "object") return undefined;
     const dir = v.root;
-    const out = normalizeResult({ ok: true }, { name: folderNameOk(dir, profileOf(ctx)) ? dir : undefined, drive: driveOf(dir) });
+    const out = normalizeResult({ ok: true }, { name: folderNameOk(dir, profileOf(ctx)) ? dir : undefined, drive: driveOf(dir), modelsTogether: v.modelsTogether, outputsUnderRoot: v.outputsUnderRoot, move: v.move });
     delete out.ok;
     const shown = await shownOf(ctx, dir);
     if (shown) out.shown = shown;

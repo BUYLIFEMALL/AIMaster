@@ -2,7 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { createModelRootView } from "../src/modelRootView.mjs";
+import { createModelRootView, moveJournalSummary } from "../src/modelRootView.mjs";
+import { createMoveJournal } from "../src/persist.mjs";
+import { rootMoveOps } from "../src/modelRoot.mjs";
 
 const p = path.win32;
 const err = (code) => Object.assign(new Error(code), { code });
@@ -15,6 +17,7 @@ function memFs(tree) {
       return { isSymbolicLink: () => false, isDirectory: () => true, dev: 1n, ino: BigInt(keys.indexOf(x) + 1) };
     },
     async realpath(x) {
+      if (/^[A-Za-z]:\\$/.test(x)) return x; // 드라이브 뿌리는 있음
       if (!(x in tree)) throw err("ENOENT");
       return x;
     },
@@ -26,7 +29,7 @@ function memFs(tree) {
 }
 const OLD_IMG = "C:\\Users\\u\\AppData\\Local\\AIMaster\\ImageModels";
 const OLD_MUS = "C:\\Data";
-function mk({ status = { ok: true, value: {} }, journal = null, moving = false, held = false, tree = {}, counts } = {}) {
+function mk({ status = { ok: true, value: {} }, journal = null, moving = false, held = false, tree = {}, counts, songs = "D:\\AI-Music" } = {}) {
   const c = counts ?? { status: 0, journal: 0, moving: 0 };
   const view = createModelRootView({
     readStatus: async () => (c.status++, typeof status === "function" ? status() : status),
@@ -37,10 +40,104 @@ function mk({ status = { ok: true, value: {} }, journal = null, moving = false, 
     dataDir: "C:\\Data",
     localAppData: "C:\\Users\\u\\AppData\\Local",
     oldDirs: () => ({ image: OLD_IMG, music: OLD_MUS }),
+    songsDir: () => songs,
     p,
   });
   return { view, c };
 }
+
+test("12절 상태 칸 — modelsTogether·outputsUnderRoot는 실제 경로 비교, move는 저널 없음+이동 없음만 idle", async () => {
+  const R = "E:\\Free_AI_Model";
+  // 모델 둘 다 루트 안(새 기본), 결과: 그림 기본(루트\Image_Output) 안 + 노래 D:\AI-Music 밖 → false
+  let v = await mk({ status: { ok: true, value: { modelRoot: R } }, tree: { [OLD_MUS]: "dir" } }).view();
+  assert.equal(v.music.dir, `${R}\\Music_Model`);
+  assert.equal(v.image.dir, `${R}\\Image_Model`);
+  assert.deepEqual([v.modelsTogether, v.outputsUnderRoot], [true, false]);
+  assert.deepEqual({ ...v.move }, { state: "idle" });
+  // 노래도 루트 안 → true
+  v = await mk({ status: { ok: true, value: { modelRoot: R } }, songs: `${R}\\Music_Output` }).view();
+  assert.equal(v.outputsUnderRoot, true);
+  // 그림이 옛 기본(루트 밖)에 내용 → modelsTogether false
+  v = await mk({ status: { ok: true, value: { modelRoot: R } }, tree: { [OLD_IMG]: ["a.gguf"] } }).view();
+  assert.equal(v.modelsTogether, false);
+  // 선택이 확인 필요(둘 다 내용) → modelsTogether 불명
+  v = await mk({ status: { ok: true, value: { modelRoot: R } }, tree: { [OLD_IMG]: ["a"], [`${R}\\Image_Model`]: ["b"] } }).view();
+  assert.equal(v.modelsTogether, undefined);
+  // 노래 폴더를 모르면 outputsUnderRoot 불명
+  v = await mk({ status: { ok: true, value: { modelRoot: R } }, songs: "" }).view();
+  assert.equal(v.outputsUnderRoot, undefined);
+  // 실제 경로가 다른 곳(정션)으로 풀리면 그 기준 — 대소문자 무시
+  const view = createModelRootView({
+    readStatus: async () => ({ ok: true, value: { modelRoot: R, imageDir: "d:\\link", modelsDir: `${R}\\Music_Model` } }),
+    bootHeld: () => false,
+    journalState: async () => null,
+    movingNow: () => false,
+    fs: { ...memFs({}), realpath: async (x) => (x === "d:\\link" ? "e:\\free_ai_model\\Image_Model" : x) },
+    oldDirs: () => ({ image: OLD_IMG, music: OLD_MUS }),
+    songsDir: () => `${R}\\Music_Output`,
+    p,
+  });
+  assert.equal((await view()).modelsTogether, true);
+  // realpath가 ENOENT 말고 다른 오류 → 둘 다 불명
+  const bad = createModelRootView({
+    readStatus: async () => ({ ok: true, value: { modelRoot: R } }),
+    bootHeld: () => false,
+    journalState: async () => null,
+    movingNow: () => false,
+    fs: { ...memFs({}), realpath: async () => { throw err("EACCES"); } },
+    oldDirs: () => ({ image: OLD_IMG, music: OLD_MUS }),
+    songsDir: () => "D:\\M",
+    p,
+  });
+  const bv = await bad();
+  assert.deepEqual([bv.modelsTogether, bv.outputsUnderRoot], [undefined, undefined]);
+  // move: 저널 기록 → 그 상태, 이동 중인데 저널 없음 → 불명
+  assert.deepEqual({ ...(await mk({ journal: { state: "recovering" } }).view()).move }, { state: "recovering" });
+  assert.equal((await mk({ moving: true }).view()).move, undefined);
+});
+
+test("실제 작업 기록 읽기 — 파일 없음만 idle, 유효 기록은 진행·복구(busy), 손상·모양 틀림·읽기 실패는 불명(hold)", async () => {
+  const FILE = "C:\\Data\\model-root-move.json";
+  const STEPS = [{ kind: "image", method: "rename", from: "C:\\Old\\ImageModels", to: "E:\\R\\ImageModels", fromId: "5:11" }];
+  const valid = JSON.stringify({ jobId: "job1", genBefore: 0, steps: STEPS, ops: rootMoveOps({ ok: true, noop: false, steps: STEPS }), intents: [] });
+  const journalWith = (content) =>
+    createMoveJournal({
+      file: FILE,
+      fs: {
+        async readFile(f) {
+          if (content instanceof Error) throw content;
+          if (content === undefined) throw err("ENOENT");
+          return content;
+        },
+      },
+    });
+  assert.equal(await moveJournalSummary(journalWith(undefined)), null);
+  assert.deepEqual({ ...(await moveJournalSummary(journalWith(valid))) }, { state: "recovering" });
+  for (const c of ["{not json", "[]", JSON.stringify({ jobId: "x" }), err("EACCES")]) {
+    await assert.rejects(moveJournalSummary(journalWith(c)));
+  }
+  // 스냅숏에 연결하면: 없음 → busy false·idle / 유효 → busy·recovering / 손상 → hold
+  const viewWith = (content) =>
+    createModelRootView({
+      readStatus: async () => ({ ok: true, value: {} }),
+      bootHeld: () => false,
+      journalState: () => moveJournalSummary(journalWith(content)),
+      movingNow: () => false,
+      fs: memFs({}),
+      dataDir: "C:\\Data",
+      oldDirs: () => ({ image: OLD_IMG, music: OLD_MUS }),
+      songsDir: () => "D:\\M",
+      p,
+    });
+  const a = await viewWith(undefined)();
+  assert.equal(a.hold, undefined, JSON.stringify(a));
+  assert.deepEqual([a.busy, a.move.state], [false, "idle"]);
+  const b = await viewWith(valid)();
+  assert.deepEqual([b.busy, b.move.state], [true, "recovering"]);
+  const c = await viewWith("{x")();
+  assert.equal(c.busy, true);
+  assert.ok(c.hold);
+});
 
 test("한 번씩 캡처 — 설정·저널·진행 상태를 요청당 한 번만 읽고, 같은 사본으로 N1 선택", async () => {
   const { view, c } = mk({ status: { ok: true, value: { modelRoot: "E:\\Free_AI_Model" } }, tree: { [OLD_IMG]: ["z.gguf"], [OLD_MUS]: "dir" } });

@@ -27,7 +27,8 @@ import { createScopedTokens, newToken, publicImageSystem, SCOPED_SITE_ORIGINS } 
 import { claimFailureLines, createInitGuard, createStartupOwner } from "./startup.mjs";
 import { bootSettings, createEngineSettings, SETTINGS_HOLD_MESSAGE } from "./engineSettings.mjs";
 import { BOOT_HOLD_MESSAGE, BOOT_HOLD_STAGE, runBootRecovery } from "./bootRecovery.mjs";
-import { createModelRootView } from "./modelRootView.mjs";
+import { createModelRootView, moveJournalSummary } from "./modelRootView.mjs";
+import { createMoveJournal } from "./persist.mjs";
 import { lstat as fsLstat, realpath as fsRealpath } from "node:fs/promises";
 import { ensureTools, useTools } from "./tools.mjs";
 import { runYue2, yue2Installed, yue2MissingBytes, yue2Paths, yue2Support, YUE2_LICENSE } from "./yue2.mjs";
@@ -56,6 +57,8 @@ const engineSettingsFile = path.join(dataDir, "engine-settings.json");
  * ENGINE-STARTUP-SETTINGS-P2: 쓰기는 이 인스턴스 하나로만(직렬·모르는 칸 보존·원자 교체), 손상·읽기 실패면 빈 설정으로 덮지 않음.
  * 읽기(readEngineSettings)는 기존처럼 없거나 못 읽으면 빈 설정을 돌려준다(보기·기본값용).
  */
+// 루트 옮기기 작업 기록 — 여기서는 읽기(read)만 쓴다(쓰기·삭제는 실제 쓰기 단계의 신뢰 어댑터에서)
+const rootMoveJournal = createMoveJournal({ file: path.join(dataDir, "model-root-move.json"), fs: { readFile: (f) => readFile(f, "utf8") } });
 const engineSettings = createEngineSettings({ file: engineSettingsFile, fs: { readFile: (f) => readFile(f, "utf8"), writeFile, rename, rm } });
 const readEngineSettings = () => engineSettings.read();
 const saveEngineSettings = (patch) => engineSettings.save(patch);
@@ -558,7 +561,9 @@ const gateway = createGateway({
   modelRootView: createModelRootView({
     readStatus: () => engineSettings.status(),
     bootHeld,
-    journalState: async () => null, // 이동·채택 작업 기록 어댑터는 아직 연결하지 않음(실제 쓰기 단계에서)
+    // 루트 옮기기 작업 기록(dataDir/model-root-move.json)을 읽기만 — 없음만 idle, 유효 기록은 진행·복구, 손상·읽기 실패는 불명(Master msg_8d3f2f0bc67c)
+    journalState: () => moveJournalSummary(rootMoveJournal),
+    songsDir: () => library.dir,
     movingNow: () => moving || !!imageArt.isMoving?.(),
     fs: { lstat: fsLstat, realpath: fsRealpath, readdir },
     dataDir,

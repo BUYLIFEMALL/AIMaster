@@ -23,7 +23,41 @@ const freezeDeep = (v) => {
   return v;
 };
 
-export function createModelRootView({ readStatus, bootHeld, journalState, movingNow, fs, dataDir = "", localAppData = "", oldDirs, p = nodePath } = {}) {
+/** 실제 경로 — 있으면 realpath, 아직 없으면 가장 가까운 있는 상위의 realpath + 남은 칸. 그 밖 오류는 예외(불명) */
+async function realOrAncestor(fs, p, dir) {
+  try {
+    return await fs.realpath(dir);
+  } catch (e) {
+    if (!e || (e.code !== "ENOENT" && e.code !== "ENOTDIR")) throw e;
+    const parent = p.dirname(dir);
+    if (parent === dir) throw e;
+    return p.join(await realOrAncestor(fs, p, parent), p.basename(dir));
+  }
+}
+const isWinP = (p) => p.sep === "\\";
+/** 실제 경로 a가 b와 같거나 b 안쪽인가(윈도우는 대소문자 무시) */
+function realWithin(p, a, b) {
+  const k = (x) => {
+    const s = x.length > p.parse(x).root.length ? x.replace(isWinP(p) ? /[\\/]+$/ : /\/+$/, "") : x;
+    return isWinP(p) ? s.toLowerCase() : s;
+  };
+  const ka = k(a);
+  const kb = k(b);
+  return ka === kb || ka.startsWith(kb.endsWith(p.sep) ? kb : kb + p.sep);
+}
+
+/**
+ * 루트 옮기기 작업 기록 요약(읽기만) — journal.read(): null(파일 없음) | { journal } | { corrupt }
+ *   없음 → null(idle) · 유효 기록 → { state: "recovering" }(진행·복구 보류) · 손상·모양 틀림·읽기 실패 → 예외(불명, view가 hold)
+ */
+export async function moveJournalSummary(journal) {
+  const r = await journal.read();
+  if (r === null) return null;
+  if (r && typeof r === "object" && r.journal && typeof r.journal === "object") return Object.freeze({ state: "recovering" });
+  throw new Error("journal-unknown");
+}
+
+export function createModelRootView({ readStatus, bootHeld, journalState, movingNow, fs, dataDir = "", localAppData = "", oldDirs, songsDir, p = nodePath } = {}) {
   const ok = typeof readStatus === "function" && typeof bootHeld === "function" && typeof journalState === "function" && typeof movingNow === "function" && typeof oldDirs === "function" && !!fs;
   return async function view() {
     const hold = (why) => Object.freeze({ busy: true, hold: why });
@@ -53,9 +87,33 @@ export function createModelRootView({ readStatus, bootHeld, journalState, moving
       const [image, music] = await Promise.all(
         ["image", "music"].map((kind) => selectModelDir({ kind, setting: settings[SETTING_KEY[kind]], oldDir: od[kind], root, fs, p })),
       );
+      // 12절 root 표시 칸 — 같은 사본·같은 관측으로, 실제 경로 비교. 하나라도 불명이면 undefined(값 추정 0 → 게이트웨이가 root 카드 생략)
+      let modelsTogether;
+      let outputsUnderRoot;
+      try {
+        const rRoot = await realOrAncestor(fs, p, root);
+        if (image.dir && music.dir) {
+          const [ri, rm] = [await realOrAncestor(fs, p, image.dir), await realOrAncestor(fs, p, music.dir)];
+          modelsTogether = realWithin(p, ri, rRoot) && realWithin(p, rm, rRoot);
+        }
+        const songs = typeof songsDir === "function" ? songsDir() : undefined;
+        const imageOut = typeof settings.imageOutDir === "string" && settings.imageOutDir ? settings.imageOutDir : p.join(root, NAMES_089.imageOut);
+        if (typeof songs === "string" && songs) {
+          const [ro, rs] = [await realOrAncestor(fs, p, imageOut), await realOrAncestor(fs, p, songs)];
+          outputsUnderRoot = realWithin(p, ro, rRoot) && realWithin(p, rs, rRoot);
+        }
+      } catch {
+        modelsTogether = undefined;
+        outputsUnderRoot = undefined;
+      }
+      // 공개 move — 저널이 명시적 없음이고 다른 이동도 없을 때만 idle, 유효 기록이면 그 상태(scopedMove가 열거 밖을 failed로), 그 밖은 불명
+      const move = j === null || j === undefined ? (m === false ? Object.freeze({ state: "idle" }) : undefined) : Object.freeze({ state: j.state });
       const out = {
         busy,
         root,
+        modelsTogether,
+        outputsUnderRoot,
+        move,
         custom: c.custom,
         image: freezeDeep({ ...image }),
         music: freezeDeep({ ...music }),
