@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { register } from "node:module";
 import { setTimeout as wait } from "node:timers/promises";
 import test, { after, before } from "node:test";
 import { requireLocalFixtureTarget } from "./_fixtureGuard.mjs";
@@ -34,6 +35,21 @@ const fixedCandidates = [
 
 const target = requireLocalFixtureTarget();
 const fixture = target.available ? {} : { skip: target.reason };
+let createTikTokConnectionStore;
+if (target.available) {
+  register("data:text/javascript," + encodeURIComponent(`
+    export function resolve(specifier, context, next) {
+      const parent = context.parentURL ?? "";
+      const store = parent.endsWith("/lib/tiktok/connectionStore.ts");
+      if (specifier === "server-only" && (store || parent.endsWith("/lib/tiktok/config.ts"))) {
+        return { url: "data:text/javascript,export {}", shortCircuit: true };
+      }
+      if (specifier === "./config" && store) return next("./config.ts", context);
+      return next(specifier, context);
+    }
+  `));
+  ({ createTikTokConnectionStore } = await import("../../src/lib/tiktok/connectionStore.ts"));
+}
 const dbOidSql = `select oid from pg_database where datname = '${DB}';`;
 const roleOidSql = `select oid from pg_roles where rolname = '${WRITER}';`;
 let dbCreated = false;
@@ -111,6 +127,8 @@ after(() => {
   if (!dbCreated) return;
   assert.match(databaseOid, /^[0-9]+$/);
   assert.equal(q(dbOidSql, "postgres"), databaseOid, "Refuse to drop a different database");
+  assert.equal(q(`select pg_get_userbyid(datdba) = current_user from pg_database where oid = ${databaseOid};`, "postgres"),
+    "t", "Refuse to drop a database with a different owner");
   assert.equal(q(roleOidSql, "postgres"), writerOid, "Refuse to drop a different role");
   assert.equal(q(`select count(*) from pg_stat_activity where datname = '${DB}';`, "postgres"), "0");
   q(`drop database ${DB};`, "postgres");
@@ -350,7 +368,7 @@ test("failure in the connection write rolls back receipt marking and both initia
   assertConnection(successful, 1);
 });
 
-function openSession(name, sql) {
+function openSession(name, sql, captureTransaction = false) {
   const child = target.docker.spawn(target.docker.psqlArgs(DB));
   let out = "";
   let err = "";
@@ -360,9 +378,10 @@ function openSession(name, sql) {
   let settled;
   const done = new Promise((resolve) => {
     child.once("error", () => resolve({ ok: false, value: "", state: null }));
-    child.once("close", (code) => resolve({
-      ok: code === 0, value: /^[tf]$/.test(out.trim()) ? out.trim() : "", state: sqlState(err),
-    }));
+    child.once("close", (code) => {
+      const response = (captureTransaction ? /^([tf])\r?\n(COMMIT|ROLLBACK)$/ : /^([tf])$/).exec(out.trim());
+      resolve({ ok: code === 0, value: response?.[1] ?? "", transaction: response?.[2] ?? null, state: sqlState(err) });
+    });
   });
   done.then((result) => { settled = result; });
   child.stdin.write(`${privateSession}\nset application_name = '${name}';
@@ -375,7 +394,10 @@ function openSession(name, sql) {
       assert.ok(!settled, `Fixture session ended before the expected lock (${settled?.state ?? "no SQLSTATE"})`);
     },
     end(command) {
-      if (!child.stdin.writableEnded && !child.stdin.destroyed) child.stdin.end(`${command};\n`);
+      if (!child.stdin.writableEnded && !child.stdin.destroyed) {
+        const showTag = captureTransaction ? "\\set QUIET off\n" : "";
+        child.stdin.end(`${showTag}${command};\n`);
+      }
     },
   };
 }
@@ -537,5 +559,166 @@ test("unknown consume, exchange or save acknowledgements stop the attempt withou
     assert.equal(observed.consumed, 1);
     assert.equal(observed.used, phase === "save" ? 1 : 0);
     assert.equal(observed.connection?.revision ?? null, phase === "save" ? 1 : null);
+  }
+});
+
+const CONSUME = "consume_with_receipt";
+const SAVE = "save_connection";
+const rpcParameters = {
+  [CONSUME]: ["p_user_id", "p_environment", "p_app_generation", "p_state_hash", "p_browser_nonce_hash",
+    "p_callback_uri", "p_expected_expiry_ms", "p_receipt_hash", "p_account_id", "p_expected_revision"],
+  [SAVE]: ["p_user_id", "p_environment", "p_app_generation", "p_state_hash", "p_receipt", "p_expected_revision",
+    "p_account_id", "p_access_box", "p_refresh_box", "p_scopes", "p_access_expires_at_ms", "p_refresh_expires_at_ms"],
+};
+
+function connectionAttempt(attempt, {
+  sessionName = "aif_commit_delivery", holdConsume = false, rollback, lose, beforeExchange,
+} = {}) {
+  const binding = {
+    memberId: attempt.member, mode: attempt.mode, keyGeneration: attempt.generation,
+    accountId: attempt.accountId, expectedRevision: attempt.expectedRevision,
+  };
+  const state = {
+    ...binding, stateHash: attempt.stateHash, browserNonceHash: attempt.nonceHash,
+    callbackUri: attempt.callback, expiresAt: attempt.expiresAt, consumedAt: null,
+  };
+  const calls = [];
+  const transactions = [];
+  let heldConsume;
+  const store = createTikTokConnectionStore(binding, { kind: "direct-sql", async call(operation, values) {
+    calls.push(operation);
+    if (!Object.hasOwn(rpcParameters, operation)) return undefined;
+    const args = rpcParameters[operation].map((key) => values[key]);
+    const session = openSession(sessionName, selectCall(WRITER, NAMESPACE + "." + operation, args), true);
+    if (holdConsume && operation === CONSUME) heldConsume = session;
+    else session.end(rollback === operation ? "rollback" : "commit");
+    const result = await session.done;
+    transactions.push({ operation, ...result });
+    if (lose === operation) return undefined;
+    const data = result.value === "" ? null : result.value === "t";
+    const completion = result.ok && data !== null && result.transaction === "COMMIT" ? "committed" : undefined;
+    return { data, error: result.ok ? null : result.state ?? "fixture command failed", completion };
+  } });
+  return {
+    calls, transactions,
+    get heldConsume() { return heldConsume; },
+    complete: () => store.complete(state, async (verified) => {
+      calls.push("exchange");
+      beforeExchange?.();
+      if (lose === "exchange") return undefined;
+      return {
+        ...verified, kind: "confirmed", accessBox: attempt.accessBox, refreshBox: attempt.refreshBox,
+        scopes: attempt.scopes, accessExpiresAtMs: attempt.accessExpiry, refreshExpiresAtMs: attempt.refreshExpiry,
+      };
+    }),
+  };
+}
+
+const finished = (operation, value = "t", transaction = "COMMIT") => ({ operation, ok: true, value, transaction, state: null });
+
+async function assertNoRepeat(attempt, calls) {
+  assert.deepEqual(await attempt.complete(), { ok: false, reason: "already_attempted" });
+  assert.deepEqual(attempt.calls, calls);
+}
+
+test("the connection store succeeds only after its own consume and save commits", fixture, async () => {
+  const attempt = issue(addMember());
+  const call = connectionAttempt(attempt, { beforeExchange() {
+    const seen = snapshot(attempt.member);
+    assert.deepEqual([seen.consumed, seen.receipts, seen.used, seen.connection], [1, 1, 0, null]);
+  } });
+  assert.deepEqual(await call.complete(), { ok: true });
+  assert.deepEqual(call.transactions, [finished(CONSUME), finished(SAVE)]);
+  await assertNoRepeat(call, [CONSUME, "exchange", SAVE]);
+  assertConnection(attempt, 1);
+  assert.equal(snapshot(attempt.member).used, 1);
+});
+
+test("the connection store exchanges and saves only for the committed winner of concurrent consumption", fixture, async () => {
+  const attempt = issue(addMember());
+  const holder = connectionAttempt(attempt, { sessionName: "aif_commit_holder", holdConsume: true });
+  const waiter = connectionAttempt(attempt, { sessionName: "aif_commit_waiter" });
+  const first = holder.complete();
+  let second;
+  try {
+    assert.ok(holder.heldConsume, "The first consume must open its transaction");
+    await waitForLock(`select exists (select 1 from pg_stat_activity where datname = current_database()
+      and application_name = 'aif_commit_holder' and state = 'idle in transaction');`, holder.heldConsume);
+    assert.deepEqual(holder.calls, [CONSUME]);
+    assert.equal(snapshot(attempt.member).consumed, 0);
+    second = waiter.complete();
+    await waitForLock(`select exists (select 1 from pg_stat_activity a, pg_stat_activity b
+      where a.datname = current_database() and b.datname = current_database()
+        and a.application_name = 'aif_commit_holder' and b.application_name = 'aif_commit_waiter'
+        and a.pid = any(pg_blocking_pids(b.pid)));`, holder.heldConsume);
+    holder.heldConsume.end("commit");
+    assert.deepEqual(await Promise.all([first, second]), [{ ok: true }, { ok: false, reason: "rejected" }]);
+  } finally {
+    holder.heldConsume?.end("rollback");
+    await Promise.allSettled([first, second]);
+  }
+  assert.deepEqual(holder.transactions, [finished(CONSUME), finished(SAVE)]);
+  assert.deepEqual(waiter.transactions, [finished(CONSUME, "f")]);
+  await assertNoRepeat(holder, [CONSUME, "exchange", SAVE]);
+  await assertNoRepeat(waiter, [CONSUME]);
+  assertConnection(attempt, 1);
+  const seen = snapshot(attempt.member);
+  assert.deepEqual([seen.consumed, seen.receipts, seen.used], [1, 1, 1]);
+});
+
+test("the connection store rejects actual withdrawal before consume or before save", fixture, async () => {
+  const unapproved = issue(addMember());
+  const before = snapshot(unapproved.member);
+  assert.equal(q(revokeApproval(unapproved)), "t");
+  const blocked = connectionAttempt(unapproved);
+  assert.deepEqual(await blocked.complete(), { ok: false, reason: "rejected" });
+  assert.deepEqual(blocked.transactions, [finished(CONSUME, "f")]);
+  await assertNoRepeat(blocked, [CONSUME]);
+  assert.deepEqual(snapshot(unapproved.member), before);
+
+  const attempt = issue(addMember());
+  const call = connectionAttempt(attempt, { beforeExchange: () => assert.equal(q(revokeApproval(attempt)), "t") });
+  assert.deepEqual(await call.complete(), { ok: false, reason: "rejected" });
+  assert.deepEqual(call.transactions, [finished(CONSUME), finished(SAVE, "f")]);
+  await assertNoRepeat(call, [CONSUME, "exchange", SAVE]);
+  assert.deepEqual(snapshot(attempt.member), { connection: null, states: 1, consumed: 1, receipts: 1, used: 0 });
+});
+
+test("a true result followed by rollback never acknowledges consume or save", fixture, async () => {
+  for (const rollback of [CONSUME, SAVE]) {
+    const attempt = issue(addMember());
+    const call = connectionAttempt(attempt, { rollback });
+    assert.deepEqual(await call.complete(), { ok: false, reason: "unconfirmed" });
+    const consumed = rollback === SAVE ? 1 : 0;
+    assert.deepEqual(call.transactions, consumed ? [finished(CONSUME), finished(SAVE, "t", "ROLLBACK")]
+      : [finished(CONSUME, "t", "ROLLBACK")]);
+    await assertNoRepeat(call, consumed ? [CONSUME, "exchange", SAVE] : [CONSUME]);
+    assert.deepEqual(snapshot(attempt.member), { connection: null, states: 1, consumed, receipts: consumed, used: 0 });
+  }
+});
+
+test("a real connection write error rolls the receipt back and does not cause a retry", fixture, async () => {
+  const attempt = { ...issue(addMember()), accessBox: REJECT_BOX };
+  const call = connectionAttempt(attempt);
+  assert.deepEqual(await call.complete(), { ok: false, reason: "unconfirmed" });
+  assert.deepEqual(call.transactions, [finished(CONSUME), {
+    operation: SAVE, ok: false, value: "", transaction: null, state: "23514",
+  }]);
+  await assertNoRepeat(call, [CONSUME, "exchange", SAVE]);
+  assert.deepEqual(snapshot(attempt.member), { connection: null, states: 1, consumed: 1, receipts: 1, used: 0 });
+});
+
+test("losing committed consume or save results, or the mock exchange, cannot recover caller success", fixture, async () => {
+  for (const lose of [CONSUME, "exchange", SAVE]) {
+    const attempt = issue(addMember());
+    const call = connectionAttempt(attempt, { lose });
+    assert.deepEqual(await call.complete(), { ok: false, reason: "unconfirmed" });
+    assert.deepEqual(call.transactions, lose === SAVE ? [finished(CONSUME), finished(SAVE)] : [finished(CONSUME)]);
+    const expectedCalls = [CONSUME, "exchange", SAVE];
+    await assertNoRepeat(call, expectedCalls.slice(0, expectedCalls.indexOf(lose) + 1));
+    const seen = snapshot(attempt.member);
+    const saved = lose === SAVE ? 1 : 0;
+    assert.deepEqual([seen.consumed, seen.receipts, seen.used, seen.connection?.revision ?? 0], [1, 1, saved, saved]);
+    if (saved) assertConnection(attempt, 1);
   }
 });
