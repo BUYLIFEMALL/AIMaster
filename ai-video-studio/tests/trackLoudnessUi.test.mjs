@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { applyTrackProposals, holdText, isApplicable, mixNoteText, trackSignature } from "../lib/edit/trackLoudnessUi.ts";
+import { applyTrackProposals, holdText, isApplicable, makeApplyUpdater, mixNoteText, summarizeApply, trackSignature } from "../lib/edit/trackLoudnessUi.ts";
 
 const clip = (id, extra = {}) => ({ id, src: `blob:${id}`, name: id, duration: 6, trimStart: 1, trimEnd: 2, caption: "", narration: "", ...extra });
 const base = (extra = {}) => ({
@@ -77,6 +77,44 @@ test("보류 사유·배경음악 안내 문구(한국어)", () => {
   assert.equal(mixNoteText(undefined), "");
 });
 
+// Master msg_4e4493153eac: 적용 updater는 실행 순간의 최신 프로젝트·세대로 다시 확인하고, 안내는 실제로 바뀐 트랙만
+test("적용 updater: 같은 지문 + 새 복구 세대면 거절·변경 0", () => {
+  const p = base(), m = measuredFor(p, 0);
+  let gen = 0;
+  const upd = makeApplyUpdater(m, ["clip", "music"], () => gen);
+  gen = 1; // 클릭 뒤·updater 실행 전에 같은 내용으로 복구(지문 같음, 세대만 올라감)
+  const restored = { ...p, clips: p.clips.map((c) => ({ ...c })), music: { ...p.music } };
+  assert.equal(trackSignature(restored), m.sig, "지문은 같음");
+  const after = upd(restored);
+  assert.equal(after, restored, "그대로 돌려줌");
+  assert.deepEqual(summarizeApply(restored, after, m, ["clip", "music"]), [], "성공 안내 0");
+});
+
+test("적용 updater: 클릭 뒤 끼어든 편집(오래된 업데이트)이면 거절·볼륨 그대로, 정상이면 바뀐 트랙만 안내", () => {
+  const p = base(), m = measuredFor(p, 0);
+  const upd = makeApplyUpdater(m, ["clip", "voice", "music"], () => 0);
+  const edited = { ...p, clips: p.clips.map((c, i) => (i === 0 ? { ...c, trimEnd: 0 } : c)) }; // 클릭 첫 렌더 사전검사는 통과했지만 그 사이 편집
+  const rejected = upd(edited);
+  assert.equal(rejected, edited);
+  assert.equal(rejected.clipVolume, 0.9); assert.equal(rejected.music.volume, 0.8);
+  assert.deepEqual(summarizeApply(p, rejected, m, ["clip", "voice", "music"]), [], "거절이면 성공 안내 0");
+  const ok = upd(p);
+  assert.deepEqual(summarizeApply(p, ok, m, ["clip", "voice", "music"]), ["clip", "music"], "keep(내레이션) 빼고 실제로 바뀐 트랙만");
+  assert.deepEqual(summarizeApply(p, ok, m, ["music"]), ["music"]);
+});
+
+test("두 번 적용: 두 번째 updater는 지문이 바뀌어 변경 0·안내 0", () => {
+  const p = base(), m = measuredFor(p, 0);
+  const upd = makeApplyUpdater(m, ["clip", "music"], () => 0);
+  const once = upd(p);
+  const twice = upd(once);
+  assert.equal(twice, once, "두 번째는 그대로");
+  assert.deepEqual(summarizeApply(once, twice, m, ["clip", "music"]), []);
+  assert.equal(twice.clipVolume, 0.62); assert.equal(twice.music.volume, 0.41);
+  // 같은 프로젝트에 updater 두 개가 한 번에 쌓여도(두 번 클릭) 결과는 한 번 적용과 같음
+  assert.deepEqual(upd(upd(p)), once);
+});
+
 // 전체 시험은 react-server 조건으로 돌아 화면 컴포넌트를 그릴 수 없으므로, 정적 렌더만 일반 조건 하위 프로세스에서 한다
 const RENDER = `
 import React, { createElement } from "react";
@@ -106,6 +144,7 @@ test("정적 렌더: 처음 화면은 재기 버튼만(측정·제안 없음), �
   const boxes = [...list.matchAll(/<input id="track-apply-(\w+)" type="checkbox"([^>]*)>/g)].map((x) => [x[1], /disabled/.test(x[2])]);
   assert.deepEqual(boxes, [["clip", false], ["voice", true], ["music", true]]);
   assert.match(list, /지금 90%/); assert.match(list, /제안 62%/); assert.match(list, /파일을 풀 수 없습니다/);
+  assert.match(list, /볼륨 100%에서 실측 -18\.0 LUFS → 제안 볼륨에서 이 트랙만 약 -14\.0 LUFS\(계산 추정\)/, "실측과 계산 추정 구분");
   assert.match(list, /<button type="button" disabled=""[^>]*>선택한 트랙 적용/, "아무것도 안 고르면 적용 버튼 꺼짐");
   assert.doesNotMatch(picked, /disabled=""[^>]*>선택한 트랙 적용/);
 });

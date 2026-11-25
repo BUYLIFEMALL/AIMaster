@@ -51,7 +51,27 @@ export function applyTrackProposals(p: EditProject, m: MeasuredTracks | null, ge
   return { project: next, applied: kinds };
 }
 
-const HOLD_TEXT: Record<TrackHold | DecodeHold, string> = {
+/**
+ * setProject에 넘길 순수 updater — React가 실행하는 순간의 최신 프로젝트(cur)와 최신 세대(getGeneration, 동기 ref)로 다시 확인하고,
+ * 오래됐으면 cur를 그대로 돌려준다(알림 등 부작용 없음). 결과 안내는 렌더 뒤 summarizeApply로 정한다.
+ */
+export function makeApplyUpdater(m: MeasuredTracks | null, selected: TrackKind[], getGeneration: () => number): (cur: EditProject) => EditProject {
+  return (cur) => {
+    const r = applyTrackProposals(cur, m, getGeneration(), selected);
+    return "project" in r ? r.project : cur;
+  };
+}
+
+/** 적용 전·후 프로젝트를 비교해 실제로 제안 값으로 바뀐 트랙만 돌려준다(0개면 거절된 것) */
+export function summarizeApply(before: EditProject, after: EditProject, m: MeasuredTracks, selected: TrackKind[]): TrackKind[] {
+  return TRACK_KINDS.filter((k) => {
+    if (!selected.includes(k) || !isApplicable(m.results[k])) return false;
+    const was = currentVolume(k, before), now = currentVolume(k, after);
+    return isVolumeChange(was, now) && !isVolumeChange(now, m.results[k].proposed);
+  });
+}
+
+const HOLD_TEXT:Record<TrackHold | DecodeHold, string> = {
   off: "원음이 꺼져 있습니다",
   none: "이 트랙이 없습니다",
   unavailable: "내 PC에 올린 파일이 아닌 것이 있어 재지 않았습니다",

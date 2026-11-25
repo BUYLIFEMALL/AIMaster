@@ -4,11 +4,13 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Loader2, Volume2 } from "lucide-react";
 import { createTrackMeasureRunner } from "@/lib/edit/trackDecode";
-import { applyTrackProposals, holdText, isApplicable, lufsText, mixNoteText, pct, TRACK_KINDS, TRACK_LABEL, trackSignature, type MeasuredTracks } from "@/lib/edit/trackLoudnessUi";
+import { applyTrackProposals, holdText, isApplicable, lufsText, makeApplyUpdater, mixNoteText, pct, summarizeApply, TRACK_KINDS, TRACK_LABEL, trackSignature, type MeasuredTracks } from "@/lib/edit/trackLoudnessUi";
 import type { TrackKind } from "@/lib/edit/trackLoudness";
 import type { EditProject } from "@/lib/edit/timeline";
 
-export function TrackLoudnessPanel({ project, setProject, disabled, generation }: {
+export function TrackLoudnessPanel({ project, setProject, disabled, generation, getGeneration }: {
+  /** 최신 세대를 동기로 읽는 함수(EditStudio 세대 ref) — 적용 updater가 실행 순간에 확인. 없으면 렌더 때 값 */
+  getGeneration?: () => number;
   project: EditProject;
   setProject: Dispatch<SetStateAction<EditProject>>;
   disabled: boolean;
@@ -75,12 +77,22 @@ export function TrackLoudnessPanel({ project, setProject, disabled, generation }
       if (check.stale !== "none") { setMeasured(null); setPicked([]); }
       return;
     }
-    const m = measured, gen = generation, sel = picked;
-    // 실제 적용 순간에 지금 프로젝트로 지문·세대를 한 번 더 확인(다르면 그대로 둠)
-    setProject((cur) => { const r = applyTrackProposals(cur, m, gen, sel); return "project" in r ? r.project : cur; });
-    setMessage(`${check.applied.map((k) => TRACK_LABEL[k]).join(" · ")} 볼륨을 바꿨습니다.`);
+    // 실제 적용은 순수 updater가 React 실행 시점의 최신 프로젝트·최신 세대(동기 ref)로 다시 확인(오래됐으면 그대로).
+    // 성공/거절 안내는 렌더 뒤 effect에서 적용 전·후를 비교해 정한다(updater 안 부작용 없음).
+    pending.current = { before: project, m: measured!, sel: picked };
+    setProject(makeApplyUpdater(measured, picked, getGeneration ?? (() => latest.current.gen)));
+    setApplyTick((t) => t + 1);
     setMeasured(null); setPicked([]);
   }
+  const pending = useRef<{ before: EditProject; m: MeasuredTracks; sel: TrackKind[] } | null>(null);
+  const [applyTick, setApplyTick] = useState(0);
+  useEffect(() => {
+    const p = pending.current;
+    if (!p) return;
+    pending.current = null;
+    const changed = summarizeApply(p.before, project, p.m, p.sel);
+    setMessage(changed.length ? `${changed.map((k) => TRACK_LABEL[k]).join(" · ")} 볼륨을 바꿨습니다.` : "편집이 바뀌어 적용하지 않았습니다(볼륨 변경 0). 다시 재 주세요.");
+  }, [applyTick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggle = (k: TrackKind, on: boolean) => setPicked((cur) => (on ? [...cur.filter((x) => x !== k), k] : cur.filter((x) => x !== k)));
   const btn = "inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm disabled:opacity-40";
@@ -137,7 +149,7 @@ export function TrackProposalList({ measured, picked, disabled, onToggle, onAppl
               </div>
               <p className="mt-1 text-[11px] text-zinc-500">
                 {r.status === "hold" ? holdText(r.hold)
-                  : `볼륨 100%에서 ${lufsText(r.rawLufs)} → 제안 볼륨에서 이 트랙만 ${lufsText(r.trackLufsAtProposed)}${r.limitedBy === "peak" ? " · 피크 상한 때문에 더 키우지 않음" : r.limitedBy === "no-amplify" ? " · 100% 위로는 키우지 않음" : ""}`}
+                  : `볼륨 100%에서 실측 ${lufsText(r.rawLufs)} → 제안 볼륨에서 이 트랙만 약 ${lufsText(r.trackLufsAtProposed)}(계산 추정)${r.limitedBy === "peak" ? " · 피크 상한 때문에 더 키우지 않음" : r.limitedBy === "no-amplify" ? " · 100% 위로는 키우지 않음" : ""}`}
                 {mixNoteText(r.mixNotes)}
               </p>
             </li>
