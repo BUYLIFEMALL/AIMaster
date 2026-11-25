@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { checkProgramAccess } from "./access/checkProgramAccess";
+import { MERGE_ACCESS_PATH, shouldShowMergeAccessNotice } from "./edit/mergeAccessNotice";
 
 export const PROGRAM_SLUG = "ai-video-studio";
 const MAIN_SITE_URL = process.env.NEXT_PUBLIC_MAIN_SITE_URL || "https://www.buylife.xyz";
@@ -32,6 +33,8 @@ export async function requireProgramAccess() {
   const access = await checkProgramAccess(createAdminClient(), user.id, PROGRAM_SLUG);
   if (!access.allowed) {
     if (access.reason === "phone_required") redirect(`${MAIN_SITE_URL}/settings?need_phone=1`);
+    // 영상 합치기로 보내진 영상인데 이용권만 없으면 영상 스튜디오 고정 안내로(자산 번호·회원 정보는 싣지 않음)
+    if (shouldShowMergeAccessNotice(access.reason, headers().get("x-pathname"))) redirect(MERGE_ACCESS_PATH);
     redirect(`${MAIN_SITE_URL}/programs/${PROGRAM_SLUG}${access.reason === "suspended" ? "?error=suspended" : ""}`);
   }
   return { user, access };
