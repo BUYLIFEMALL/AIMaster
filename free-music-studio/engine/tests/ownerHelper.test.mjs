@@ -5,7 +5,7 @@ import { EventEmitter } from "node:events";
 import { PassThrough, Writable } from "node:stream";
 import { mkdtempSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import nodePath from "node:path";
-import { createOwnerHelper, parseReply } from "../src/ownerHelper.mjs";
+import { createOwnerHelper, parseReply, hasDuplicateKeys } from "../src/ownerHelper.mjs";
 
 const EXE = "C:\\Tools\\fms-owner\\fms-owner.exe";
 const ABS = "D:\\fms-sample\\Models";
@@ -222,6 +222,30 @@ test("시간 초과 뒤 종료가 확인되면 유예를 기다리지 않음, �
   assert.deepEqual({ ...(await p) }, { ok: false, code: "IO" });
   assert.ok(Date.now() - t0 < 1000);
   assert.deepEqual(rec[0].child.killed, ["SIGKILL"]);
+});
+
+test("중복 키 — 상위·result 안 같은 키는 값이 같아도 IO, 이스케이프 키도 같은 키", () => {
+  const io = (s) => parseReply(Buffer.from(s + "\n"), 1, s.includes("version") && !s.includes("supported") ? "version" : "volumeInfo").code;
+  const U = String.fromCharCode(92) + "u0073"; // s = s
+  const dups = [
+    '{"id":1,"id":1,"ok":true,"result":{"supported":true}}',
+    '{"id":1,"ok":true,"ok":true,"result":{"supported":true}}',
+    '{"id":1,"ok":true,"result":{"supported":true,"supported":true}}',
+    '{"id":1,"ok":true,"result":{"supported":false,"supported":true}}',
+    '{"id":1,"ok":true,"result":{"supported":true},"result":{"supported":true}}',
+    '{"id":1,"ok":true,"result":{"supported":true,"' + U + 'upported":true}}',
+    '{"id":1,"ok":false,"code":"IO","code":"ENOENT"}',
+    '{"id":1,"ok":true,"result":{"version":"r0","protocol":1,"ops":["version","volumeInfo"],"protocol":1}}',
+  ];
+  for (const d of dups) assert.equal(io(d), "IO", d);
+  // 중복 아님 — 문자열 값 안 문구, 다른 객체의 같은 키, 공백·키 순서
+  assert.equal(hasDuplicateKeys('{"a":"\\"a\\":1,","b":{"a":1},"c":[{"a":1},{"a":2}]}'), false);
+  assert.equal(hasDuplicateKeys('{"a":{"x":1},"b":{"x":1}}'), false);
+  assert.equal(hasDuplicateKeys('[{"a":1},{"a":1}]'), false);
+  assert.equal(hasDuplicateKeys('{"a":[1,{"a":2}]}'), false);
+  assert.equal(hasDuplicateKeys('{"a":1, "b":[{"c":1}], "a":2}'), true);
+  assert.deepEqual({ ...parseReply(Buffer.from('{ "result" : { "supported" : true } , "ok" : true , "id" : 1 }\n'), 1, "volumeInfo") }, { ok: true, supported: true });
+  assert.deepEqual({ ...parseReply(Buffer.from('{"id":1,"ok":true,"result":{"version":"r0","protocol":1,"ops":["version","volumeInfo"]}}\n'), 1, "version") }, { ok: true, version: "r0", protocol: 1 });
 });
 
 test("parseReply 직접 — 다른 op·배열 id", () => {

@@ -110,6 +110,43 @@ export function createOwnerHelper({ exePath, spawn = nodeSpawn, platform = proce
   });
 }
 
+/**
+ * 이미 JSON.parse를 통과한 문자열에서, 같은 객체 안에 해석된 키가 두 번 나오는가(Master msg_c1731097af3a).
+ * JSON.parse는 같은 키의 마지막 값만 남기므로 따로 본다. 키는 이스케이프를 푼 값으로 비교("supported" = "supported"),
+ * 문자열 값 안의 문구는 키가 아니고, 다른 객체에 있는 같은 키는 중복이 아니다.
+ */
+export function hasDuplicateKeys(text) {
+  const stack = []; // { keys: Set } | null(배열)
+  let expectKey = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === "{") {
+      stack.push({ keys: new Set() });
+      expectKey = true;
+    } else if (c === "[") {
+      stack.push(null);
+      expectKey = false;
+    } else if (c === "}" || c === "]") {
+      stack.pop();
+      expectKey = false;
+    } else if (c === ",") {
+      expectKey = stack.length > 0 && stack[stack.length - 1] !== null;
+    } else if (c === '"') {
+      let j = i + 1;
+      while (text[j] !== '"') j += text[j] === "\\" ? 2 : 1;
+      if (expectKey) {
+        const key = JSON.parse(text.slice(i, j + 1));
+        const top = stack[stack.length - 1];
+        if (top.keys.has(key)) return true;
+        top.keys.add(key);
+        expectKey = false;
+      }
+      i = j;
+    }
+  }
+  return false;
+}
+
 /** 응답 바이트 → 정해진 결과. 정확히 한 줄(끝 줄바꿈 하나), 같은 id, 정해진 모양만 */
 export function parseReply(buf, id, op) {
   let text;
@@ -126,6 +163,7 @@ export function parseReply(buf, id, op) {
   } catch {
     return failure("IO");
   }
+  if (hasDuplicateKeys(text.slice(0, -1))) return failure("IO"); // 같은 값이어도 중복 키는 거절
   if (!isObj(r) || r.id !== id) return failure("IO");
   if (r.ok === false) {
     if (!keysAre(r, ["id", "ok", "code"]) || !OWNER_CODES.includes(r.code)) return failure("IO");
