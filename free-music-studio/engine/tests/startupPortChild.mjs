@@ -21,6 +21,7 @@ if (!Number.isInteger(port) || port <= 0 || port === 47821 || !dir) {
 const owner = createStartupOwner({ port, version: "fixture", getState: () => ({ stage: "fixture" }) });
 let buf = "";
 let started = false;
+let ignoreClose = false;
 process.stdin.setEncoding("utf8");
 process.stdin.on("data", async (d) => {
   buf += d;
@@ -41,6 +42,11 @@ process.stdin.on("data", async (d) => {
       await appendFile(path.join(dir, "log.txt"), `claimed ${process.pid}\n`);
       await appendFile(path.join(dir, "fake-effects.txt"), `tools ${process.pid}\nkill-stale ${process.pid}\n`);
       say({ event: "claimed" });
+    } else if (cmd === "ignore-close") {
+      ignoreClose = true; // 시험 전용: 정상 종료 요청을 무시하는 멈춘 자식 흉내(정리 시험의 강제 종료 경로)
+      say({ event: "ignoring-close" });
+    } else if (cmd === "close" && ignoreClose) {
+      say({ event: "close-ignored" });
     } else if (cmd === "close") {
       await owner.release();
       say({ event: "released" });
@@ -51,6 +57,7 @@ process.stdin.on("data", async (d) => {
 say({ event: "ready" });
 // 부모가 사라져도 남지 않게 — stdin이 닫히면 정리 후 종료
 process.stdin.on("end", async () => {
+  if (ignoreClose) return; // 멈춘 자식 흉내 — 강제 종료만 받는다
   await owner.release().catch(() => {});
   process.exit(0);
 });
