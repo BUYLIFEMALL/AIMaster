@@ -1334,3 +1334,4 @@ ENGINE-089-N3B-FIX2 / CC-MUSIC-01: Master msg_5c2c2bc096ea. free-music-studio/en
 ENGINE-089-N3B-FIX2 / CC-MUSIC-01 해제: 5f125e9fe.
 ENGINE-089-N3C-FIX2 / CC-MUSIC-01: Master msg_c60f81fbdcc7. free-music-studio/engine/src/adoptRevert.mjs·tests/adoptRevert.test.mjs만. 실제 파일·잠금 해제·설정·연결·배포 0.
 ENGINE-089-N3C-FIX2 / CC-MUSIC-01 해제: 4c25de4b3.
+ENGINE-089-N3C-FIX3 / CC-MUSIC-01: Master msg_6b5447256126. free-music-studio/engine/src/adoptRevert.mjs·tests/adoptRevert.test.mjs만. 실제 파일·해제·설정·연결·배포 0.
