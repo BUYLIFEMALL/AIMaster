@@ -420,3 +420,77 @@ export function recoverFromObservation({ journal, observed }) {
   return { state: ops.length ? "recovering" : "idle", ops, committed: false };
 }
 
+// ── 0.8.9 새 기본 이름·후보 선택(N1, Master msg_3abe1aed097a, 계약 docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 13-1) ──
+// 새 상수·도우미만 더한다. 위의 IMAGE_SUB·MUSIC_SUB와 imageArt.mjs의 활성 기본값은 바꾸지 않으며, 기동·옮기기·저장 어디에도 아직 연결하지 않는다.
+// 선택은 읽기만 한다 — 설정·폴더에 쓰지 않는다(새 기본은 「처음 받기 직전에 저장」 힌트만 돌려줌).
+
+/** 0.8.9 새 기본 이름(루트 아래) */
+export const NAMES_089 = Object.freeze({ image: "Image_Model", music: "Music_Model", imageOut: "Image_Output", songs: "Music_Output" });
+
+/** 루트 아래 0.8.9 새 기본 네 경로 — 루트는 정규화된 절대 경로여야 */
+export function defaultPaths089(root, p = nodePath) {
+  if (typeof root !== "string" || !root || !p.isAbsolute(root) || p.resolve(root) !== root) throw new TypeError("루트는 정규화된 절대 경로여야 합니다.");
+  return Object.freeze({ image: p.join(root, NAMES_089.image), music: p.join(root, NAMES_089.music), imageOut: p.join(root, NAMES_089.imageOut), songs: p.join(root, NAMES_089.songs) });
+}
+
+/** 설정 칸 판정 — 비어 있지 않은 문자열 "set" · 없음(undefined)/빈 문자열 "unrecorded" · 그 밖(null·숫자·객체 등) "invalid" */
+export function classifySetting(v) {
+  if (v === undefined || v === "") return "unrecorded";
+  if (typeof v === "string") return "set";
+  return "invalid";
+}
+
+const CANDIDATE_STATES = new Set(["content", "empty", "missing", "unknown"]);
+
+/**
+ * 단일 규칙(13-1) — 순수 판정. 후보 상태: "content"(내용 있음) · "empty"(빈 폴더) · "missing"(없음) · "unknown"(판정 불가).
+ * 반환: { dir, rule, saveOnFirstDownload } | { needsCheck: true, rule, reason }  — 위에서 처음 맞는 줄 하나.
+ *   1 설정 칸이 문자열 → 그 경로(다른 후보 상태와 무관, saveOnFirstDownload false — 이미 저장됨)
+ *   설정 칸이 문자열이 아닌 값 → needs-check(setting-invalid)
+ *   2 설정 없음 + 후보 중 판정 불가 → needs-check(candidate-unknown)
+ *   3 O만 내용 → O · 4 N만 내용 → N · 5 둘 다 내용 → needs-check(both-content) · 6 둘 다 비었거나 없음 → N(처음 받기 직전 저장 힌트)
+ */
+export function chooseModelDir({ setting, oldDir, oldState, newDir, newState }) {
+  const r = (o) => Object.freeze(o);
+  const s = classifySetting(setting);
+  if (s === "set") return r({ dir: setting, rule: 1, saveOnFirstDownload: false });
+  if (s === "invalid") return r({ needsCheck: true, rule: 1, reason: "setting-invalid" });
+  if (!CANDIDATE_STATES.has(oldState) || !CANDIDATE_STATES.has(newState) || oldState === "unknown" || newState === "unknown") return r({ needsCheck: true, rule: 2, reason: "candidate-unknown" });
+  const oc = oldState === "content";
+  const nc = newState === "content";
+  if (oc && nc) return r({ needsCheck: true, rule: 5, reason: "both-content" });
+  if (oc) return r({ dir: oldDir, rule: 3, saveOnFirstDownload: false });
+  if (nc) return r({ dir: newDir, rule: 4, saveOnFirstDownload: false });
+  return r({ dir: newDir, rule: 6, saveOnFirstDownload: true });
+}
+
+/**
+ * 후보 폴더 하나 관측(읽기만) — fs는 부르는 쪽이 넘긴다(이 파일은 node:fs를 직접 쓰지 않음). { lstat, realpath, readdir }
+ *   없음(ENOENT·ENOTDIR) "missing" · 진짜 폴더(링크·정션 아님, 실제 경로 = 그 경로)이고 비었으면 "empty", 항목이 있으면 "content"
+ *   링크·정션·폴더 아님·실제 경로 다름·읽기 오류 "unknown"
+ */
+export async function observeCandidate(dir, { fs, p = nodePath }) {
+  if (typeof dir !== "string" || !dir || !p.isAbsolute(dir) || p.resolve(dir) !== dir) return "unknown";
+  try {
+    const st = await fs.lstat(dir);
+    if (st.isSymbolicLink() || !st.isDirectory()) return "unknown";
+    if ((await fs.realpath(dir)) !== dir) return "unknown";
+    return (await fs.readdir(dir)).length ? "content" : "empty";
+  } catch (e) {
+    return e && (e.code === "ENOENT" || e.code === "ENOTDIR") ? "missing" : "unknown";
+  }
+}
+
+/**
+ * 읽기 전용 선택 — 설정이 문자열이면 후보 폴더를 읽지도 않고 그 경로. 아니면 O(옛 기본)·N(루트 아래 새 기본)을 관측해 chooseModelDir.
+ * kind: "image" | "music". oldDir: 옛 기본 자리 중 「모델이 들어 있는 폴더」(그림 …\AIMaster\ImageModels, 음악은 받은 모델이 있는 하위 폴더) — 부르는 쪽이 정한다.
+ */
+export async function selectModelDir({ kind, setting, oldDir, root, fs, p = nodePath }) {
+  if (kind !== "image" && kind !== "music") throw new TypeError("종류는 image 또는 music입니다.");
+  const s = classifySetting(setting);
+  if (s !== "unrecorded") return chooseModelDir({ setting });
+  const newDir = defaultPaths089(root, p)[kind];
+  const [oldState, newState] = [await observeCandidate(oldDir, { fs, p }), await observeCandidate(newDir, { fs, p })];
+  return chooseModelDir({ setting, oldDir, oldState, newDir, newState });
+}
+
