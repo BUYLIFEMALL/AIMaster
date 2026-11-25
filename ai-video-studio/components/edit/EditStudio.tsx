@@ -514,7 +514,7 @@ export function EditStudio() {
       // 이전 화면의 파일 주소 정리
       setProject((cur) => { cur.clips.forEach((c) => { URL.revokeObjectURL(c.src); if (c.voice) URL.revokeObjectURL(c.voice.src); }); if (cur.music) URL.revokeObjectURL(cur.music.src); return cur; });
       voiceBlobs.current.clear();
-      setProject({ clips, aspect: saved.aspect, quality: saved.quality, transition: saved.transition, captionPosition: saved.captionPosition, captionStyle: saved.captionStyle, captionSize: saved.captionSize, clipAudio: saved.clipAudio, music, lang: saved.lang });
+      setProject({ clips, aspect: saved.aspect, quality: saved.quality, transition: saved.transition, captionPosition: saved.captionPosition, captionStyle: saved.captionStyle, captionSize: saved.captionSize, clipAudio: saved.clipAudio, clipVolume: saved.clipVolume, voiceVolume: saved.voiceVolume, music, lang: saved.lang });
       setLangOrig(null);
       setEditId(j.id);
       setTitle(j.title);

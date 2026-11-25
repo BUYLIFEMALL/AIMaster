@@ -98,9 +98,21 @@ export interface EditProject {
   captionSize?: CaptionSize;
   /** 넣은 영상의 원래 소리(AI 클립은 대부분 소리 없음) */
   clipAudio: boolean;
+  /** 2026-11-25 M2-2: 원음 볼륨 0~1(없으면 1 = 예전과 같음). clipAudio가 꺼져 있으면 쓰이지 않음 */
+  clipVolume?: number;
+  /** 2026-11-25 M2-2: 내레이션 볼륨 0~1(없으면 1) */
+  voiceVolume?: number;
   music: EditMusic | null;
   /** 자막·내레이션 언어(비우면 한국어) */
   lang?: EditLang;
+}
+
+/**
+ * 원음·내레이션 볼륨 정규화(2026-11-25 M2-2, Master msg_f05940c69a35) — 유한한 수는 0~1로 자르고(명시한 0은 그대로),
+ * 숫자가 아니거나 NaN·Infinity·없음이면 1(예전 프로젝트와 같은 크기). Remotion 볼륨은 1 위로 키우지 않는다.
+ */
+export function normalizeVolume(v: unknown): number {
+  return typeof v === "number" && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1;
 }
 
 /** 자막 한 줄 최대 글자 수(화면 비율별) — SVG 글자는 자동 줄바꿈이 없어서 직접 나눈다. 영어·베트남어는 글자가 좁아 1.6배 */
@@ -337,6 +349,9 @@ export interface SavedProject {
   v: 1;
   clips: SavedClip[];
   aspect: EditAspect; quality: EditQuality; transition: Transition; captionPosition: CaptionPosition; captionStyle: CaptionStyle; captionSize: CaptionSize; clipAudio: boolean;
+  /** 2026-11-25 M2-2 선택 칸(옛 저장본에는 없음 → 1) */
+  clipVolume?: number;
+  voiceVolume?: number;
   music: { name: string; volume: number; fadeOut: boolean; source: MusicSource; duck?: boolean } | null;
   lang?: EditLang;
 }
@@ -351,6 +366,7 @@ export function toSaved(p: EditProject, voicePaths: Record<string, string>): Sav
       voice: c.voice && (voicePaths[c.id] || c.voice.path) ? { path: voicePaths[c.id] || (c.voice.path as string), duration: c.voice.duration, starts: c.voice.starts, mime: c.voice.mime } : null,
     })),
     aspect: p.aspect, quality: p.quality, transition: p.transition, captionPosition: p.captionPosition, captionStyle: p.captionStyle, captionSize: p.captionSize ?? "m", clipAudio: p.clipAudio,
+    clipVolume: normalizeVolume(p.clipVolume), voiceVolume: normalizeVolume(p.voiceVolume),
     music: p.music ? { name: p.music.name.slice(0, 120), volume: p.music.volume, fadeOut: p.music.fadeOut, source: p.music.source ?? { kind: "local" }, duck: p.music.duck !== false } : null,
     ...(p.lang && p.lang !== "ko" ? { lang: p.lang } : {}),
   };
@@ -393,6 +409,7 @@ export function sanitizeSaved(raw: unknown, userPrefix: string): SavedProject | 
     captionStyle: (STYLE_SET.has(r.captionStyle as string) ? r.captionStyle : "band") as CaptionStyle,
     captionSize: (SIZE_SET.has(r.captionSize as string) ? r.captionSize : "m") as CaptionSize,
     clipAudio: r.clipAudio === true,
+    clipVolume: normalizeVolume(r.clipVolume), voiceVolume: normalizeVolume(r.voiceVolume),
     ...(isEditLang(r.lang) && r.lang !== "ko" ? { lang: r.lang } : {}),
     music: m && typeof m === "object" ? {
       name: str(m.name, 120), volume: num(m.volume, 0, 1, 0.8), fadeOut: m.fadeOut !== false, duck: m.duck !== false,

@@ -11,7 +11,7 @@ import { loadFont as loadNotoKR } from "@remotion/google-fonts/NotoSansKR";
 import { loadFont as loadNotoJP } from "@remotion/google-fonts/NotoSansJP";
 import { loadFont as loadNotoSC } from "@remotion/google-fonts/NotoSansSC";
 import { markFrameStart } from "@/lib/edit/renderTrace";
-import { CAPTION_SIZE_SCALE, FPS, captionMaxChars, dimensions, duckRanges, layout, musicVolume, sceneCaptions, segmentOpacity, wrapCaption, type CaptionStyle, type EditLang, type EditProject, type Segment } from "@/lib/edit/timeline";
+import { CAPTION_SIZE_SCALE, FPS, captionMaxChars, dimensions, duckRanges, layout, musicVolume, normalizeVolume, sceneCaptions, segmentOpacity, wrapCaption, type CaptionStyle, type EditLang, type EditProject, type Segment } from "@/lib/edit/timeline";
 
 // 굵기 하나만 미리 불러온다(Noto Sans KR은 파일이 많이 나뉘어 있음). 한국어·영어·베트남어는 KR 글꼴 하나로 되고,
 // V2 언어판(2026-11-06) 일본어·중국어 자막은 그 언어판을 만들 때만 JP·SC 글꼴을 더 불러온다
@@ -82,10 +82,10 @@ function Scene({ seg, project, width, height }: { seg: Segment; project: EditPro
         <>
           {/* 2026-11-09 전체 보이기: 뒤에 같은 영상(소리 없음)을 꽉 채워 흐리게, 앞 영상은 잘리지 않게 — 영상을 두 번 그려 렌더가 조금 느려짐 */}
           {blur && <Video src={seg.clip.src} trimBefore={seg.trimBeforeFrames || undefined} trimAfter={trimAfter} muted loop={seg.clip.loop || held} objectFit="cover" style={{ ...FULL, width, height, filter: BLUR }} />}
-          <Video src={seg.clip.src} trimBefore={seg.trimBeforeFrames || undefined} trimAfter={trimAfter} muted={!project.clipAudio} loop={seg.clip.loop || held} objectFit={blur ? "contain" : "cover"} style={{ ...FULL, width, height }} />
+          <Video src={seg.clip.src} trimBefore={seg.trimBeforeFrames || undefined} trimAfter={trimAfter} muted={!project.clipAudio} volume={normalizeVolume(project.clipVolume)} loop={seg.clip.loop || held} objectFit={blur ? "contain" : "cover"} style={{ ...FULL, width, height }} />
         </>
       )}
-      {seg.clip.voice && <Audio src={seg.clip.voice.src} />}
+      {seg.clip.voice && <Audio src={seg.clip.voice.src} volume={normalizeVolume(project.voiceVolume)} />}
       {caption && <Caption text={caption.text} project={project} width={width} height={height} />}
     </AbsoluteFill>
   );
