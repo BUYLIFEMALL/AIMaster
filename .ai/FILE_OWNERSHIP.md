@@ -1618,3 +1618,5 @@ ENGINE-089-STARTUP-EFFECT-NTFS / Codex(Music) 해제: 고정 4672101dd. GT1_Mega
 ENGINE-089-STARTUP-EFFECT-ACK-LOSS / Codex(Music): Master msg_2fe1f8c47b2e. free-music-studio/engine/owner-helper/data_owner_startup_effect_windows_test.go 한 파일. 계속 신호 뒤 종료와 응답 유실 합성 시험만. 제품·회원·설치·배포 제외.
 
 ENGINE-089-STARTUP-EFFECT-ACK-LOSS / Codex(Music) 해제: 고정 68ec3c0fb. GT1_Mega Windows NTFS 집중 9+5 통과·자식 진입점 1 건너뜀, 관련 16+30 통과·진입점 2 건너뜀. 응답 없는 효과 0/1 모두 needs-check. 합성·자식 잔류 0, r5 해시 일치. Windows 독립 검수 대기.
+
+ENGINE-089-STARTUP-READ-BOUNDARY / Codex(Music): Master msg_5920b66056b2. free-music-studio/engine/{src/startupReadBoundary.mjs,tests/startupReadBoundary.test.mjs} 신규 두 파일. 주입형 읽기 분류·모의만. main·실제 OS/Go/포트·쓰기·공용 사본·설치·배포 제외.
