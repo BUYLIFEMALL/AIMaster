@@ -358,3 +358,11 @@ AI가 참고 자료(레퍼런스 쇼츠 받아쓰기·떡상 게시물 캡션·�
 ## 2026-10-24 네이버 블로그 예약 입력·예약 목록 확인 — 공용화 후보 (`naver-reserve`)
 - 같은 코드가 두 곳: 기준 후보 `naver-blog-agent/extension/editor.js`(예약 입력 498~540행·`reserved` 명령, 실사용) · 사본 `naver-blog-seo-studio/extension/auto-publish-page.js`(`seoSetNaverReservation`·`reserved`, v2.19에서 옮김 — executeScript가 함수 하나만 넣으므로 함수 안에 둠). 서버 시각 규칙도 둘: `naver-blog-agent/src/lib/scheduleSlots.ts` `validateReservation` · `naver-blog-seo-studio/lib/reserveTime.ts`(같은 규칙: 10분 단위·20분 이후).
 - 지금은 등록하지 않음(사본 대조 도구 대상 아님). 네이버 화면이 바뀌어 한쪽을 고치면 **다른 쪽도 같이 고칠 것**. 세 번째 프로그램(콘텐츠 메이커 등)이 예약을 쓰게 되면 `docs/SHARED_MODULES.md`에 정식 등록 검토. 기록: [역할: blog] `claude-win-20261024-blog3`.
+
+## 18. 말 사이 긴 쉼 줄이기 — 공용 모듈 `browser-silence-trim` (2026-11-25 등록)
+
+| 기능 | 기준 코드 | 쓰는 프로그램 | 앞으로 쓸 곳(후보) |
+|---|---|---|---|
+| 소리에서 무음 찾기, 문장 사이 긴 쉼을 짧게(회원이 기준 선택) | `ai-video-studio/lib/clip/silenceTrim.ts` | AI 영상 스튜디오 「긴 영상 → 쇼츠」(`components/clip/ClipStudio.tsx`) | 원스톱 올린 내레이션, AI 인플루언서 본인 녹음, AI 슬라이드·워크스페이스 회의 녹음, 중개사무소 상담 녹음(각 담당이 다음에 손댈 때 사본으로) |
+
+- 새로 무음 자르기를 만들지 말고 이 파일을 사본으로 가져다 쓴다(`node scripts/check-shared-modules.mjs --sync`). 근거: `docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md` §1 M1·§3.
