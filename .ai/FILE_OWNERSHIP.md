@@ -1045,3 +1045,4 @@ IMG-ENGINE-PCCHECK-LIKE-MUSIC / CC-ECOM-01: 주인님 「확인해보고 똑같�
 IMG-ENGINE-PCCHECK-LIKE-MUSIC / CC-ECOM-01 해제.
 IMG-ENGINE-PCCHECK-FIX / CC-ECOM-01: Master msg_74a71990ee9a(늦은 응답·부분 삭제). free-image-studio/src/components/studio/EngineScreen.tsx·새 src/lib/studio/engineActions.ts·tests/engineActions.test.mjs·tests/engineView.test.mjs만. 실제 삭제·엔진·배포 0.
 IMG-ENGINE-PCCHECK-FIX / CC-ECOM-01 해제.
+IMG-ENGINE-DELETE-VERIFY / CC-ECOM-01: Master msg_1d3993455242(삭제 뒤 목록 확인 판정). free-image-studio/src/components/studio/EngineScreen.tsx·src/lib/studio/engineActions.ts·tests/engineActions.test.mjs만. 실제 삭제·엔진·배포 0.
