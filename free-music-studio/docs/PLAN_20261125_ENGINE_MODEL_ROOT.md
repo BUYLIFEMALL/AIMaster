@@ -593,3 +593,29 @@ P1 전에는 어떤 범위도 실제 데이터 폴더에 연결하지 않는다.
 | 시험 | Node 시험 안에서 바로 부를 수 있음 | 명령줄로 따로 시험 가능(Mac·Windows 실기 확인이 쉬움), 엔진 쪽은 표준 입력·출력 모의로 시험 |
 | 속도 | 가장 빠름 | 명령마다 왕복(옮기기 한 번에 수십~수백 번 — 체감 차이 작음) |
 | 추천 | — | **보조 실행 파일**(장애 격리·버전 독립·실기 시험 쉬움). 결정되면 언어·서명·설치판 포함 방법을 다음 절에서 정한다 |
+
+### 16-11. 채택 결정과 실행 조건 (Master msg_3e94d15d0185)
+
+- **설계 기준 채택**: 보조 실행 파일. 네이티브 모듈은 채택하지 않는다(16-10).
+- **첫 실기 검증 순서**: Windows 메인 PC의 NTFS에서, 엔진 데이터와 분리한 격리 임시 데이터로 먼저 → 이어서 Mac APFS 격리 임시 데이터. 회원 실제 폴더·실사용 엔진 데이터는 쓰지 않는다.
+- **POSIX 보류 조건**: 16-7의 「최종 이름으로 바꾸기」와 「격리 폴더로 옮기기」는, 그 연산이 **확인한 바로 그 원래 항목에 묶인다는 증거**가 생기기 전까지 회원 경로에서 쓰지 않는다. 덮어쓰기 금지 이름 바꾸기(RENAME_EXCL·RENAME_NOREPLACE)는 「목적지를 덮어쓰지 않음」만 보장할 뿐, 「옮겨진 원본이 내가 확인한 그것」을 보장하지 않는다 — 확인과 연산 사이에 같은 이름의 다른 항목으로 바뀌면 그것이 옮겨진다. 따라서 macOS에서는 그 증거(예: 열어 둔 핸들 기준으로 대상을 지정하는 연산)를 찾을 때까지 해당 단계는 `UNPROVABLE`(무변경)로 응답한다.
+- **잠금 단독**: 입증 못 하면 잠금을 남긴다(16-6 그대로).
+
+### 16-12. 공식 근거(구현 전 실기 단계에서 다시 확인)
+
+| 항목 | 근거 | 이 설계에 주는 뜻 |
+|---|---|---|
+| Node-API ABI 안정성 | Node.js 문서 「Node-API」(https://nodejs.org/api/n-api.html) — Node-API는 Node.js 버전 사이에 ABI가 안정적이라고 명시 | 네이티브 모듈을 고르더라도 Node 버전마다 다시 빌드할 필요는 줄지만, OS·CPU별 빌드 파일은 여전히 필요 — 보조 실행 파일과 차이가 크지 않음 |
+| Electron에서 네이티브 모듈 | Electron 문서 「Using Native Node Modules」(https://www.electronjs.org/docs/latest/tutorial/using-native-node-modules) — Electron 버전에 맞춘 빌드·재빌드 절차 안내 | 엔진이 Electron 앱 안에서 돌므로 버전 업 때마다 재확인 부담 → 보조 실행 파일이 유리 |
+| Windows 파일 정체성 | Microsoft 문서 `GetFileInformationByHandle`·`BY_HANDLE_FILE_INFORMATION`(https://learn.microsoft.com/windows/win32/api/fileapi/ns-fileapi-by_handle_file_information) — FAT 계열에서는 파일 번호가 디렉터리 위치에서 만들어져 조각 모음 등으로 바뀔 수 있다고 설명, ReFS 등 128비트 번호는 `FILE_ID_INFO`(`GetFileInformationByHandleEx`) | **NTFS·ReFS만 정체성 확정 대상**, FAT·exFAT(USB 메모리 등)·네트워크 공유는 처음부터 거절 |
+| Windows 핸들 삭제 | Microsoft 문서 `SetFileInformationByHandle`(https://learn.microsoft.com/windows/win32/api/fileapi/nf-fileapi-setfileinformationbyhandle) — 열어 둔 핸들에 삭제 정보 지정 | 확인한 그 파일만 지우기 가능(16-7) |
+| POSIX 상대 연산 | POSIX `openat`·`unlinkat`·`renameat` 명세(https://pubs.opengroup.org/onlinepubs/9799919799/functions/openat.html 등), macOS `renameatx_np` 매뉴얼(RENAME_EXCL) | 폴더 핸들 기준 상대 연산은 있으나 「핸들로 지정한 항목을 옮기거나 지우는」 연산은 없음 → 16-11 보류 조건 |
+| APFS 정체성 | macOS `stat`의 장치·아이노드 번호(APFS 지원) | APFS 로컬 볼륨만 정체성 확정 대상, SMB·클라우드 동기화 폴더는 거절 |
+
+### 16-13. 최소 포장 후보(기존 설치판 경로에 맞춤 — 구현 안 함)
+
+- **현재 설치판 구조**: `free-music-studio/desktop/package.json`(electron-builder) — 엔진 소스는 `extraResources`로 `engine/src`에 복사, Windows는 NSIS x64(코드 서명 설정 없음), macOS는 x64 dmg(`identity: null`, `afterPack` 스크립트로 자체 서명).
+- **보조 실행 파일 위치(후보)**: 저장소 `free-music-studio/engine/owner-helper/`(소스) → 빌드 결과를 `extraResources`에 한 줄 추가해 `engine/bin/fms-owner`(Windows는 `.exe`)로 넣기. 엔진은 실행 파일 옆 `engine/bin`에서만 찾고, 없거나 응답이 정해진 모양이 아니면 어댑터 미선언(쓰기 0).
+- **언어 후보**: (가) Go — 한 파일 실행 파일, `golang.org/x/sys`에 Windows `NtCreateFile`·`SetFileInformationByHandle`과 POSIX `*at` 호출이 있고 한 PC에서 OS별 빌드가 쉬움 (나) Rust — `windows-sys`·`rustix`로 같은 호출, 메모리 안전·작은 결과물, macOS 빌드는 Mac에서. **최소 후보 추천: Go**(설정·빌드가 가장 단순).
+- **서명**: 지금 설치판과 같은 수준으로 시작 — Windows 무서명(엔진 exe와 같음), macOS `afterPack`의 자체 서명에 보조 실행 파일도 포함. 정식 서명(Windows 인증서·Apple 공증)은 엔진 설치판 전체와 함께 정할 때 같이 적용.
+- **결정 항목**: 언어(Go/Rust), `extraResources` 경로 이름, 첫 실기 검증의 격리 임시 데이터 위치(Windows NTFS 드라이브·폴더). 결정 전 구현·빌드 0.
