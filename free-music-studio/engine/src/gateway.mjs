@@ -1,7 +1,8 @@
 // 연결 문 — 우리 사이트(브라우저)가 부르는 유일한 입구. 허용 주소만 받고, 생성 관련 요청은
 // 짝짓기 토큰을 확인한 뒤 내부 ACE-Step 서버로 그대로 넘긴다(파일 업로드 포함, 본문을 해석하지 않음).
 import http from "node:http";
-import { bearer, corsHeaders, createPickStore, IMAGE_SITE, imageSiteAllows, isAllowedOrigin, newPairCode, newToken, publicImageModels, sameSecret, scopedImageAllows } from "./security.mjs";
+import { bearer, corsHeaders, createPickStore, IMAGE_SITE, imageSiteAllows, isAllowedOrigin, MODEL_ROOT_POSTS, newPairCode, newToken, publicImageModels, sameSecret, scopedImageAllows } from "./security.mjs";
+import { MOVE_STATES, normalizeResult } from "./modelRoot.mjs";
 import { ART_TYPES, AUDIO_TYPES, extOfAudioRef, isTrackId } from "./library.mjs";
 import { pickFolder, revealFolder } from "./folderDialog.mjs";
 import { browseDir, browseRoots, makeDir } from "./folderBrowse.mjs";
@@ -156,7 +157,10 @@ export function createGateway(ctx) {
     const isVideo = !!ctx.video && /^\/videos?(\/|$)/.test(url.pathname);
     const isImage = !!ctx.imageArt && /^\/image-(models|art)(\/|$)/.test(url.pathname);
     const isImageSystem = key === "GET /image-system"; // PR-C: 새 그림 사이트 범위에서만 처리(아래 분기), 그 밖 출처는 403/404
-    if (!target && !isLibrary && !isSystem && !isQueue && !isStorage && !isVideo && !isImage && !isImageSystem) return json(res, 404, { error: "없는 주소입니다." }, origin);
+    // ENGINE-MODEL-ROOT-GATEWAY: 루트 통째로·그림 결과 폴더 — 필요한 함수를 다 갖춘 실행기(ctx.modelRoot)가 주입됐을 때만 있는 주소(없으면 0.8.8처럼 404)
+    const isModelRoot = key === "GET /image-output" || (req.method === "POST" && MODEL_ROOT_POSTS.has(url.pathname));
+    if (isModelRoot && !hasModelRoot(ctx)) return json(res, 404, { error: "없는 주소입니다." }, origin);
+    if (!target && !isLibrary && !isSystem && !isQueue && !isStorage && !isVideo && !isImage && !isImageSystem && !isModelRoot) return json(res, 404, { error: "없는 주소입니다." }, origin);
     // 영상 재생(<video>)은 머리글을 못 붙여 주소의 t=토큰도 받는다(GET 파일만, 0.6.9)
     const fileView = req.method === "GET" && /^\/videos\/[0-9a-f-]{36}\/file$/.test(url.pathname);
     const token = bearer(req.headers.authorization) ?? (fileView ? url.searchParams.get("t") : null);
@@ -173,6 +177,7 @@ export function createGateway(ctx) {
           return json(res, 500, { error: "PC 정보를 읽지 못했습니다." }, origin);
         }
       }
+      if (isModelRoot) return handleScopedModelRoot(req, res, url, origin, ctx, json, { scope, token, picks });
       if (url.pathname === "/image-models/pick-folder" || url.pathname === "/image-models/folder") return handleScopedFolder(req, res, url, origin, ctx, json, { scope, token, picks });
       // PR-C 후속: 그림 모델 목록은 웹이 쓰는 칸만(폴더 경로·옮기기 오류 글 없음). 기존 음악·이미지 자동화 응답은 아래 공용 처리 그대로
       if (key === "GET /image-models") {
@@ -199,7 +204,7 @@ export function createGateway(ctx) {
       return json(res, 404, { error: "없는 주소입니다." }, origin);
     }
     // PR-C 후속: 그림용 PC 검사는 새 그림 사이트 범위 전용 — 음악·기존 이미지 자동화·출처 없는 요청은 여기서 닫는다(음악 엔진으로 넘기지 않음)
-    if (isImageSystem) return json(res, 403, { error: "이 주소는 새 그림 사이트에서만 쓸 수 있습니다." }, origin);
+    if (isImageSystem || isModelRoot) return json(res, 403, { error: "이 주소는 새 그림 사이트에서만 쓸 수 있습니다." }, origin);
     if (!token || ![...ctx.tokens].some((t) => sameSecret(t, token))) {
       return json(res, 401, { error: "PC 연결이 필요합니다.", needPair: true }, origin);
     }
@@ -687,6 +692,68 @@ async function handleScopedQueue(req, res, url, origin, ctx, json, scope) {
 function artBusyIn(ctx) {
   const busy = (q) => !!q?.list().some((j) => j.kind === "art" && (j.status === "queued" || j.status === "running"));
   return busy(ctx.queue) || busy(ctx.scoped?.queue);
+}
+
+/** 주입 실행기가 필요한 함수를 다 갖췄는가 — 아니면 기능을 광고·사용하지 않는다(주소 404) */
+const MODEL_ROOT_FNS = ["pick", "status", "applyRoot", "applyOutput", "openOutput"];
+export function hasModelRoot(ctx) {
+  const m = ctx?.modelRoot;
+  return !!m && typeof m === "object" && MODEL_ROOT_FNS.every((f) => typeof m[f] === "function");
+}
+const ACTIVE_MOVE = new Set(MOVE_STATES.filter((s) => !["idle", "failed"].includes(s)));
+const driveOf = (dir) => (typeof dir === "string" ? /^([A-Za-z]):/.exec(dir)?.[1] : undefined);
+
+/**
+ * ENGINE-MODEL-ROOT-GATEWAY — 새 그림 사이트의 루트 통째로·그림 결과 폴더(계약 docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 12~14절).
+ * 실행기(ctx.modelRoot)가 실제 일을 하고, 여기서는 번호(목적별 1회)·응답 모양만 맡는다. 응답은 모두 normalizeResult를 거친다
+ * (경로·원시 오류 미노출, 이름은 마지막 한 칸·드라이브는 글자 하나).
+ *   GET  /image-output           → { ok, name, drive, set, underRoot, exists }
+ *   POST /image-output/pick      → { ok, pickId|null, name, drive }   (목적 output)
+ *   POST /image-models/pick-root → { ok, pickId|null, name, drive }   (목적 root)
+ *   POST /image-output { pickId }      → { ok, name, drive, set:true, underRoot }
+ *   POST /image-models/root { pickId } → 202 { ok, plan: { steps: [{ kind, method }] } }
+ *   POST /image-output/open      → { ok }
+ */
+async function handleScopedModelRoot(req, res, url, origin, ctx, json, { scope, token, picks }) {
+  const mr = ctx.modelRoot;
+  const send = (r, okData, okStatus = 200) => {
+    const out = normalizeResult(r, okData);
+    return json(res, out.ok ? okStatus : out.status, out, origin);
+  };
+  const who = { origin, scope, token };
+  const busy = async () => {
+    const st = await mr.status();
+    return !st || typeof st !== "object" || !st.move || typeof st.move !== "object" ? false : ACTIVE_MOVE.has(st.move.state) || !MOVE_STATES.includes(st.move.state);
+  };
+  try {
+    if (req.method === "GET") {
+      const o = (await mr.status())?.output ?? {};
+      return send({ ok: true }, { name: o.dir, drive: driveOf(o.dir), set: o.set, underRoot: o.underRoot, exists: o.exists });
+    }
+    const purpose = url.pathname.startsWith("/image-output") ? "output" : "root";
+    if (url.pathname === "/image-output/open") {
+      const r = await mr.openOutput();
+      return send(r?.ok === true ? { ok: true } : { ok: false, status: 404, reason: r?.reason === "missing" ? "missing" : "failed" }, {});
+    }
+    if (await busy()) return send({ ok: false, status: 409, reason: "busy" });
+    if (url.pathname === "/image-output/pick" || url.pathname === "/image-models/pick-root") {
+      const dir = await mr.pick(purpose);
+      if (typeof dir !== "string" || !dir) return send({ ok: true }, { pickId: null });
+      const pickId = picks.issue({ ...who, dir, purpose });
+      return send({ ok: true }, { pickId, name: dir, drive: driveOf(dir) });
+    }
+    const body = await readSmall(req).catch(() => null);
+    const t = picks.takeFor(body?.pickId, who, purpose);
+    if (!t.dir) return send({ ok: false, status: t.reason === "wrong-kind" ? 400 : 409, reason: t.reason });
+    if (purpose === "output") {
+      const r = await mr.applyOutput(t.dir);
+      return r?.ok === true ? send({ ok: true }, { name: t.dir, drive: driveOf(t.dir), set: true, underRoot: r.underRoot === true }) : send(r ?? { ok: false });
+    }
+    const r = await mr.applyRoot(t.dir);
+    return r?.ok === true ? send({ ok: true }, { plan: r.plan }, 202) : send(r ?? { ok: false });
+  } catch {
+    return send({ ok: false, status: 500, reason: "failed" });
+  }
 }
 
 async function handleScopedFolder(req, res, url, origin, ctx, json, { scope, token, picks }) {

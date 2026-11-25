@@ -24,10 +24,12 @@ export function imageSiteAllows(method, pathname) {
 // IMG-P1 PR-C(2026-11-24, 주인님 「무료 이미지 쪽에서 직접 처리해」): 새 그림 사이트 범위 전용 — 위 imageSiteAllows 전부 +
 // 그림용 PC 검사(GET /image-system)·그림 모델 지우기·모델 폴더 고르기/옮기기. 기존 이미지 자동화(IMAGE_SITE)·음악 사이트에는 쓰지 않는다.
 const MODEL = /^\/image-models\/(?!\.+$)[A-Za-z0-9_.:-]{1,80}$/;
+/** ENGINE-MODEL-ROOT-GATEWAY: 루트 통째로·그림 결과 폴더 쓰기 주소(게이트웨이는 주입 실행기가 있을 때만 처리, 없으면 404) */
+export const MODEL_ROOT_POSTS = new Set(["/image-models/pick-root", "/image-models/root", "/image-output/pick", "/image-output", "/image-output/open"]);
 export function scopedImageAllows(method, pathname) {
   if (imageSiteAllows(method, pathname)) return true;
-  if (method === "GET") return pathname === "/image-system";
-  if (method === "POST") return pathname === "/image-models/pick-folder" || pathname === "/image-models/folder";
+  if (method === "GET") return pathname === "/image-system" || pathname === "/image-output";
+  if (method === "POST") return pathname === "/image-models/pick-folder" || pathname === "/image-models/folder" || MODEL_ROOT_POSTS.has(pathname);
   if (method === "DELETE") return MODEL.test(pathname);
   return false;
 }
@@ -90,21 +92,33 @@ export function createPickStore({ ttlMs = 5 * 60_000, now = () => Date.now() } =
     for (const [id, p] of picks) if (p.expires <= t) picks.delete(id);
   };
   const same = (p, { origin, scope, token }) => p.origin === origin && p.scope === scope && sameSecret(p.token, token);
+  const PURPOSES = ["folder", "root", "output"]; // ENGINE-MODEL-ROOT-GATEWAY: 그림 모델 폴더(0.8.7) · 루트 통째로 · 그림 결과 폴더
   return {
-    issue({ origin, scope, token, dir }) {
+    /** 같은 출처·범위·같은 목적의 예전 번호만 바꾼다(목적이 다른 번호는 그대로) */
+    issue({ origin, scope, token, dir, purpose = "folder" }) {
       sweep();
-      for (const [id, p] of picks) if (p.origin === origin && p.scope === scope) picks.delete(id);
+      if (!PURPOSES.includes(purpose)) throw new Error("bad purpose");
+      for (const [id, p] of picks) if (p.origin === origin && p.scope === scope && p.purpose === purpose) picks.delete(id);
       const id = randomBytes(16).toString("hex");
-      picks.set(id, { origin, scope, token, dir, expires: now() + ttlMs });
+      picks.set(id, { origin, scope, token, dir, purpose, expires: now() + ttlMs });
       return id;
     },
-    /** 맞으면 경로를 돌려주고 번호를 지운다. 다른 출처·범위·토큰이면 null(그 번호는 그대로 둔다) */
-    take(id, who) {
+    /**
+     * 목적까지 맞으면 { dir }을 돌려주고 번호를 지운다. 출처·범위·토큰이 다르거나 없는 번호면 { reason: "used" }(남의 번호는 그대로),
+     * 목적만 다르면 { reason: "wrong-kind" } — 잘못 보낸 것으로 회원 번호를 태우지 않게 소비하지 않는다.
+     */
+    takeFor(id, who, purpose) {
       sweep();
       const p = typeof id === "string" ? picks.get(id) : undefined;
-      if (!p || !same(p, who)) return null;
+      if (!p || !same(p, who)) return { reason: "used" };
+      if (p.purpose !== purpose) return { reason: "wrong-kind" };
       picks.delete(id);
-      return p.dir;
+      return { dir: p.dir };
+    },
+    /** 0.8.7 그림 모델 폴더용 — 맞으면 경로를 돌려주고 번호를 지운다. 다른 출처·범위·토큰·목적이면 null(그 번호는 그대로 둔다) */
+    take(id, who) {
+      const r = this.takeFor(id, who, "folder");
+      return r.dir ?? null;
     },
     get size() {
       sweep();
