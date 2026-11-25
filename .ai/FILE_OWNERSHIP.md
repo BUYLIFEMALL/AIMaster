@@ -1122,3 +1122,4 @@ ENGINE-MODEL-ROOT-CONTRACT 응답 값 / CC-MUSIC-01 해제: 4e285dfdf.
 IMG-ENGINE-ROOT-UI 시도 2 / CC-ECOM-01 등록: free-image-studio/src/lib/studio/folderView.ts, src/components/studio/EngineScreen.tsx, tests/folderView.test.mjs (Master msg_2b7ba1cf8004).
 IMG-ENGINE-ROOT-UI 시도 2 / CC-ECOM-01 해제.
 AIF-PERSONA-APP-LOCAL / CC-SNS-01 해제: a68954698.
+AIF-PERSONA-APP-LOCAL-2 / CC-SNS-01: 주인님 「진행해」(남은 5단계). 1단계 목록·한 건 보기: ai-influencer-studio/src/lib/library/versioned.ts·src/app/api/library/route.ts·tests/libraryVersioned.test.mjs. 스위치 기본 꺼짐, 운영·빌드 0.
