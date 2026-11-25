@@ -1137,3 +1137,4 @@ MOV-M2-2-TRACK-GUARD / CC-MOVIE-01: Master msg_28e00624bbd5. ai-video-studio/lib
 ENGINE-MODEL-ROOT-GATEWAY / CC-MUSIC-01: Master msg_f6ef53efc244, 범위 보고 msg_232f1ffdcc7f. free-music-studio/engine/src/security.mjs(pick 목적·허용 목록 6주소)·engine/src/gateway.mjs(주입 실행기 있을 때만 6주소)·engine/tests/modelRootGateway.test.mjs(새 모의 시험). main.mjs·실제 폴더 생성·이동·삭제·설치·배포 0.
 MOV-M2-2-TRACK-GUARD 해제 / CC-MOVIE-01: a684b4d67.
 AIF-PERSONA-COPY-LOCAL / CC-SNS-01: Master msg_0e5bd2d4b1fe. 새 파일 ai-influencer-studio/src/lib/library/migrate.ts·tests/libraryMigrate.test.mjs만(route·versioned·SQL·스위치 변경 0). 모의 복사·검증, 운영 0.
+ENGINE-MODEL-ROOT-GATEWAY / CC-MUSIC-01 해제: b77762173.
