@@ -1,5 +1,7 @@
 # AI 무료음악 자동화 (`free-music-studio`) — 에이전트 작업 지침
 
+> **🔧 엔진 배포 권한 (2026-11-25 주인님 지시: 「엔진 배포는 음악자동화와 너 둘다 가능하도록 해 그리고 너가 배포했을시엔 음악담당자와 master에게 보고하도록 하고」)**: 내 PC 엔진(`free-music-studio/engine`) 설치판 공개 배포 — `free-music-studio` 배포로 `public/downloads` 설치 파일·`engine-latest`를 올리는 일 — 는 **음악 담당 `CC-MUSIC-01`과 이커머스 이미지 담당 `CC-ECOM-01` 둘 다** 할 수 있다. 조건: 빌드 비용 사전 승인, 팀 대기열(BUILDING·QUEUED·INITIALIZING) 0 확인·동시 배포 금지, 시작 전 상대 담당의 진행·미커밋 확인과 점유 등록, 기존 절차 그대로(설치 파일 sha256·`engine-latest`·DB `programs.version`·이전 설치 파일 직접 링크 유지 — `docs/ERROR_LESSONS.md` 2026-11-24 0.8.5 링크 404 사례). **`CC-ECOM-01`이 배포하면 끝난 즉시 음악 담당과 Master 둘 다에게 결과를 보고한다**(배포 ID·사이트/엔진 버전·설치 파일 크기·sha256·`engine-latest`·이전 링크 200 확인·남은 일).
+
 > 상태: **v1.30(사이트) · 엔진 0.7.2(2026-11-07 v1.32 그림 모델 폴더 「ImageModels」·순서 바꾸기·끌어 놓기 / 2026-11-06 v1.30 바로 커버·매뉴얼 카드·폴더 안내 / — 분위기 상세·가사 언어 50·그림 모델 추가·그림 모델 독립 폴더) — 원본 boks-music 이식 전부 끝(내 PC 앨범 그림·가사 시간 옮기기까지)**. 남은 일은 [`docs/IMPROVEMENT_BACKLOG.md`](docs/IMPROVEMENT_BACKLOG.md). 주인님 확인 대기: 마스터PC(RTX 5080) 엔진 0.7.0 실물(내 PC 그림 첫 1장·Stem·가사 자동 맞추기·영상·마스터링). 필수 문서 6종: `AGENTS.md`·`README.md`·`docs/IMPROVEMENTS.md`·`docs/IMPROVEMENT_BACKLOG.md`·`docs/DESIGN_HANDOFF.md`·`docs/PLAN_*.md`(2026-11-06 채움).
 > 담당: [역할: music] Claude Code(윈도우(미니PC)). 작업 전 루트 `CLAUDE.md`·`AGENTS.md`, `docs/roles/music.md`, 이 플랜을 읽는다.
 

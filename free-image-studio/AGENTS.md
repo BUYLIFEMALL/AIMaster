@@ -1,5 +1,7 @@
 # AI 무료 이미지 자동화 (`free-image-studio`) — 작업 지침
 
+> **🔧 엔진 배포 권한 (2026-11-25 주인님 지시: 「엔진 배포는 음악자동화와 너 둘다 가능하도록 해 그리고 너가 배포했을시엔 음악담당자와 master에게 보고하도록 하고」)**: 내 PC 엔진(`free-music-studio/engine`) 설치판 공개 배포 — `free-music-studio` 배포로 `public/downloads` 설치 파일·`engine-latest`를 올리는 일 — 는 **음악 담당 `CC-MUSIC-01`과 이커머스 이미지 담당 `CC-ECOM-01` 둘 다** 할 수 있다. 조건: 빌드 비용 사전 승인, 팀 대기열(BUILDING·QUEUED·INITIALIZING) 0 확인·동시 배포 금지, 시작 전 상대 담당의 진행·미커밋 확인과 점유 등록, 기존 절차 그대로(설치 파일 sha256·`engine-latest`·DB `programs.version`·이전 설치 파일 직접 링크 유지 — `docs/ERROR_LESSONS.md` 2026-11-24 0.8.5 링크 404 사례). **`CC-ECOM-01`이 배포하면 끝난 즉시 음악 담당과 Master 둘 다에게 결과를 보고한다**(배포 ID·사이트/엔진 버전·설치 파일 크기·sha256·`engine-latest`·이전 링크 200 확인·남은 일).
+
 > 먼저 루트 [`CLAUDE.md`](../CLAUDE.md)·[`AI_TEAM_RULES.md`](../AI_TEAM_RULES.md)를 읽는다. 이 프로그램은 운영(AIMaster) 프로젝트다.
 > 담당: [역할: ecommerce-image] Claud(ecommerce) `CC-ECOM-01` · 지휘 Codex(Master) · 일반 검수 맥미니 `CX-QA-01` · 로컬 모델 실기 Admin PC.
 
