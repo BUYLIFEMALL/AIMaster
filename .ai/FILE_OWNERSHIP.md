@@ -1215,3 +1215,4 @@ AIF-LIBRARY-3KINDS-CREATE / CC-SNS-01 해제: cc83863f8.
 ENGINE-SYNTHETIC-DISPATCH / CC-MUSIC-01: Master msg_11dc4f653126. 새 파일 free-music-studio/engine/src/dispatch.mjs(복구 계획을 주입 메모리 어댑터로만 전달)·engine/tests/dispatch.test.mjs만. 실제 파일 API·경로·라우트·설정·설치·빌드·배포 0.
 ENGINE-SYNTHETIC-DISPATCH / CC-MUSIC-01 해제: 72633156f.
 FIS-V108-DEPLOY / CC-ECOM-01 등록(주인님 「진행해」 v1.08 빌드 1회 승인): free-image-studio/src/lib/version.ts, free-image-studio/docs/IMPROVEMENTS.md, docs/PENDING_DEPLOYS.md(무료 이미지 줄).
+AIF-LIBRARY-WIRE-3KINDS / CC-SNS-01: 주인님 직접 승인(2026-11-25 「진행해」: 저장 API 연결·세 종류 조회·화면 요청 번호·Lab 전 운영 0). ai-influencer-studio/src/lib/library/versioned.ts·store.ts·clientRequest.ts(새)·src/app/api/library/route.ts·src/components/LibraryView.tsx·tests/libraryVersioned.test.mjs·tests/library.test.mjs·tests/libraryClient.test.mjs(새)만. 스위치 기본 꺼짐 유지, SQL·배포·운영 DB 0.
