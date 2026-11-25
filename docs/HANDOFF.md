@@ -6,6 +6,13 @@
 - 미확인·남은 일: 카카오 실계정 재연결 1회로 동의 내역 확인(주인님 손, 두 프로그램), 결함 C·재발송은 다음 실제 회차 뒤 DB·확장 기록 읽기, 층 진단 화면 관리자 열기(실행 버튼은 별도 승인), 회원 PC 확장은 ZIP 다시 받기 안내. 문서: `docs/PENDING_DEPLOYS.md` 내보낸 기록, 각 `docs/IMPROVEMENTS.md`·`docs/RELEASE_PREP_V137.md`·`RELEASE_PREP_V148.md`.
 - https://commercial-land-trade-alert.buylife.xyz · https://realty-listing-alert.buylife.xyz
 
+## 2026-11-25 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp (CC-ECOM-01) — free-image-studio v1.06 배포
+- 승인: 주인님 질문 창 「지금 배포 (빌드 1회)」, Master 배포 순번 1(msg_b55cdd770e59). 팀 대기열 0 확인 뒤 `deploy.mjs --go --from-head`(다른 세션 미커밋 문서 2개 제외) → `free-image-studio-hxesgp75m`(dpl_5k9uRCpfjYvQfdW9oBF1M5b5LJeD) Ready·`free-image-studio.buylife.xyz` 연결, DB v1.06 재읽기 일치.
+- 포함: 이미지 생성 작업실 Step1·Step2 `3da027e77`·`5d2fa5225`, 생성기 제외 문장 `adc3fcae7`·`4a92863b3`·`12385902a`, 그림 위 한글 문구 넣기 `6b02ae1ef`·`d717733e1`, 버전 `41d8045a4`. 시험 219/219·tsc 0·로컬 빌드 통과.
+- 운영: `/login` 200·v1.06·위젯, `/jobs`·`/create` 로그인 307, `/api/engine-latest` 200.
+- 남은 검수(승인 배포 뒤 조건): 갤러리 완료 카드 「✍️ 문구 넣기」, Esc 닫기·초점 복귀, 엔진 fetchArt 그림, 선택 폴더 저장 — 엔진 완성 그림 1장이 필요.
+- 링크: https://free-image-studio.buylife.xyz
+
 ## 2026-11-25 ✅ [역할: video] Claude Code(윈도우) · 세션 claude-win-video (CC-MOVIE-01) — AI 영상 스튜디오 v1.38 배포
 - 주인님 「v1.38 배포 진행해」 빌드 1회: `ai-video-studio-6okspetxt` Ready, DB v1.38, 프로그램 비교표 버전 2곳 v1.38.
 - 함께 나감: 종료 모델 이름표(`22a0319ce`·`2e72f08af`), `/edit?asset=` 500 때 MP4 대체 안내(`5bd73aec2`, Master `msg_dbcec916692f`, CX-QA-01 독립 검수 대기), 버전 `2cad0a4e1`. 로컬 npm test 122/122·tsc 0·build 통과.
