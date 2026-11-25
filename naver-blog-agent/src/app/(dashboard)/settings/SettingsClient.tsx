@@ -2,6 +2,7 @@
 
 import { notify, askConfirm } from "@/lib/uiDialog";
 import { ExtensionConnectButton, ExtensionInstallStatus } from "@/components/extension/ExtensionConnectButton";
+import { ExtensionDevices } from "@/components/settings/ExtensionDevices";
 import { useState } from "react";
 import Link from "next/link";
 import { APP_VERSION } from "@/lib/version";
@@ -410,6 +411,8 @@ export function SettingsClient({
               </button>
             )}
           </div>
+
+          <ExtensionDevices />
         </div>
       </div>
 
