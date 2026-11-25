@@ -1461,6 +1461,7 @@ AIF-TIKTOK-MEMBER-SANDBOX-DESIGN / Codex(SNS) CC-SNS-01 해제: 9e8e81a03 (회�
 
 MUSIC-W5-HANDOFF-RECORD / Codex(Music): 주인님 지시, Master 사전 안내 msg_5f71ae65fbfc. HANDOFF_20261126_ENGINE089_TO_CODEX_MUSIC.md 진행 기록에 a26f9c6ba 결과 한 줄만.
 AIF-TIKTOK-SANDBOX-OAUTH-CORE / Codex(SNS) CC-SNS-01: Master msg_05343902ae15 배정. ai-influencer-studio/src/lib/tiktok/config.ts·oauth.ts, tests/tiktokOAuth.test.mjs, docs/RESEARCH_20261124_TIKTOK_OFFICIAL_API.md 진행 한 줄만. 로컬·모의만.
+AIF-TIKTOK-SANDBOX-OAUTH-CORE / Codex(SNS) CC-SNS-01 해제: 6fc5b0d89 (OAuth 모의 9/9, 앱 회귀 987/987, 타입 검사 통과).
 
 ENGINE-089-OWNER-HELPER-W5-WINDOWS-DIRECT-OBSERVE / Codex(Music) 해제: 코드 a26f9c6ba, 기록 fbcdf45bc, 고정 Go 36/36·Node 465/465·Electron 1/1, 독립 검수 대기.
 
