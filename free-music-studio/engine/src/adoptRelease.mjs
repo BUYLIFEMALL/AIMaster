@@ -21,6 +21,22 @@ const idObj = (t) => {
   return Object.freeze({ dev: BigInt(d), ino: BigInt(i) });
 };
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+/**
+ * 어댑터 응답의 단일 불리언 표시 읽기 — getter를 실행하지 않는다(Master msg_99f39174c678).
+ * 응답의 모든 자체 키(심볼·숨은 키 포함)가 정확히 key 하나이고, 그것이 불리언 값의 자체 데이터 속성일 때만 그 값, 아니면 undefined(불명).
+ */
+function exactFlag(obj, key) {
+  try {
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return undefined;
+    const keys = Reflect.ownKeys(obj);
+    if (keys.length !== 1 || keys[0] !== key) return undefined;
+    const d = Object.getOwnPropertyDescriptor(obj, key);
+    if (!d || !("value" in d) || typeof d.value !== "boolean") return undefined;
+    return d.value;
+  } catch {
+    return undefined; // 프록시 등 판정 중 예외 → 불명
+  }
+}
 const settingsCheckOf = (reason) => (reason === "completed" ? "post" : reason === "reverted" ? "pre" : null); // 정확한 두 문자열만(상속 속성 차단)
 const REL = /^(?!\/)(?!.*\/\/)(?!.*(^|\/)\.\.?(\/|$))[^\\:\0]+$/; // N3c와 같은 상대 경로 규칙
 const FIELDS = ["jobId", "toId", "lockId", "reason", "settingsCheck"];
@@ -166,7 +182,7 @@ export async function releaseAdoptLock({ target, toId, jobId, genBefore, lockId,
         const code = e && e.code;
         return (why = code === "NOT_ONLY" ? "late-entry" : code === "OWNER_MISMATCH" ? "lock-replaced" : code === "TARGET_MISMATCH" ? "target-replaced" : "unknown"), { keep: why };
       }
-      if (!isObj(rm) || rm.removed !== true || Object.keys(rm).length !== 1) return (why = "remove-unconfirmed"), { keep: why };
+      if (exactFlag(rm, "removed") !== true) return (why = "remove-unconfirmed"), { keep: why }; // 불명 응답 → 완료 기록 0
       if ((await lockState()) !== "absent") return (why = "still-present"), { keep: why }; // 명시적 없음만 인정
       sentB = { next: { ...c, adopt: { ...c.adopt, releaseDone: { ...rec } } } };
       return sentB;

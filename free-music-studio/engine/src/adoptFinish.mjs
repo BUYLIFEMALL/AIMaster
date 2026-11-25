@@ -15,6 +15,19 @@ const idObj = (t) => {
   return Object.freeze({ dev: BigInt(d), ino: BigInt(i) });
 };
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+/** 어댑터 응답의 단일 불리언 표시 — 자체 키가 정확히 key 하나인 불리언 데이터 속성일 때만, getter 실행 0(adoptRelease.mjs와 같은 규칙) */
+function exactFlag(obj, key) {
+  try {
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return undefined;
+    const keys = Reflect.ownKeys(obj);
+    if (keys.length !== 1 || keys[0] !== key) return undefined;
+    const d = Object.getOwnPropertyDescriptor(obj, key);
+    if (!d || !("value" in d) || typeof d.value !== "boolean") return undefined;
+    return d.value;
+  } catch {
+    return undefined;
+  }
+}
 const settingsCheckOf = (reason) => (reason === "completed" ? "post" : reason === "reverted" ? "pre" : null);
 const FIELDS = ["jobId", "toId", "lockId", "reason", "settingsCheck"];
 const sameRec = (a, b) => isObj(a) && FIELDS.every((k) => a[k] === b[k]) && Object.keys(a).length === FIELDS.length;
@@ -73,7 +86,8 @@ export async function finishAdoptJournal({ target, toId, jobId, genBefore, lockI
   } catch {
     return hold("clear-unknown");
   }
-  if (isObj(cr) && cr.cleared === false && Object.keys(cr).length === 1) return hold("journal-changed");
-  if (!isObj(cr) || cr.cleared !== true || Object.keys(cr).length !== 1) return hold("clear-unconfirmed");
+  const cleared = exactFlag(cr, "cleared");
+  if (cleared === false) return hold("journal-changed"); // 명확한 단일 데이터 속성 false만
+  if (cleared !== true) return hold("clear-unconfirmed");
   return Object.freeze(keepLock ? { ok: true, action: "cleared", keepLock: true } : { ok: true, action: "cleared" });
 }

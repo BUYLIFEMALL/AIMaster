@@ -376,3 +376,26 @@ test("Master 반례 3 — reverted 기록 형식 훼손은 보류, 빈 대상·�
     assert.equal((await run(w, journalOf(J(x)), "reverted", pre)).ok, true, JSON.stringify(x));
   }
 });
+
+test("Master 재현 — 제거 응답에 getter·숨은 키·심볼·상속 값이 섞이면 완료 기록 0, getter 실행 0", async () => {
+  let getterRuns = 0;
+  const responses = [
+    () => Object.defineProperty({}, "removed", { get: () => (getterRuns++, true), enumerable: true }), // 열거형 getter
+    () => Object.defineProperty({ removed: true }, "hidden", { value: 1, enumerable: false }), // 비열거형 추가 필드
+    () => ({ removed: true, [Symbol("x")]: 1 }), // 심볼 추가 필드
+    () => Object.create({ removed: true }), // 상속 값
+    () => new Proxy({ removed: true }, { ownKeys: () => { throw new Error("trap"); } }), // 판정 중 예외
+    () => ({ removed: "true" }),
+  ];
+  for (const make of responses) {
+    const w = world();
+    const j = journalOf(J());
+    w.owner.removeLockGuarded = async () => make();
+    const r = await run(w, j, "completed", post);
+    assert.equal(r.why, "remove-unconfirmed");
+    assert.equal(j.cur.adopt.releaseDone, undefined);
+  }
+  assert.equal(getterRuns, 0);
+  // 정상 응답은 그대로 성공
+  assert.equal((await run(world(), journalOf(J()), "completed", post)).ok, true);
+});

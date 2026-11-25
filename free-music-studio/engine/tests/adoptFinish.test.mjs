@@ -153,3 +153,25 @@ test("입구 — 잘못된 reason·식별값, guarded 미선언·어댑터 없�
   assert.equal(o.reads, 0);
   assert.deepEqual([...j.log, ...j2.log], []);
 });
+
+test("Master 재현 — 정리 응답에 getter·숨은 키·심볼·상속 값이 섞이면 보류, false는 단일 데이터 속성일 때만 journal-changed", async () => {
+  let getterRuns = 0;
+  const odd = [
+    () => Object.defineProperty({}, "cleared", { get: () => (getterRuns++, true), enumerable: true }),
+    () => Object.defineProperty({ cleared: true }, "hidden", { value: 1, enumerable: false }),
+    () => ({ cleared: true, [Symbol("x")]: 1 }),
+    () => Object.create({ cleared: true }),
+    () => Object.defineProperty({ cleared: false }, "hidden", { value: 1, enumerable: false }), // false도 숨은 키 있으면 불명
+    () => new Proxy({ cleared: true }, { getOwnPropertyDescriptor: () => { throw new Error("trap"); } }),
+  ];
+  for (const make of odd) {
+    const j = journalOf(DONE("completed"));
+    j.clearIfSame = async () => make();
+    assert.equal((await run(ownerOf(null), j, "completed")).why, "clear-unconfirmed");
+  }
+  assert.equal(getterRuns, 0);
+  const jf = journalOf(DONE("completed"));
+  jf.clearIfSame = async () => ({ cleared: false });
+  assert.equal((await run(ownerOf(null), jf, "completed")).why, "journal-changed");
+  assert.equal((await run(ownerOf(null), journalOf(DONE("completed")), "completed")).ok, true);
+});
