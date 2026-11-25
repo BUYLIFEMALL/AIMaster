@@ -1466,3 +1466,5 @@ AIF-TIKTOK-SANDBOX-OAUTH-CORE / Codex(SNS) CC-SNS-01 해제: 6fc5b0d89 (OAuth �
 ENGINE-089-OWNER-HELPER-W5-WINDOWS-DIRECT-OBSERVE / Codex(Music) 해제: 코드 a26f9c6ba, 기록 fbcdf45bc, 고정 Go 36/36·Node 465/465·Electron 1/1, 독립 검수 대기.
 
 MUSIC-W5-HANDOFF-RECORD / Codex(Music) 해제: fbcdf45bc. 내 미커밋 0.
+
+ENGINE-089-NATIVE-PREPARE-LAB / Codex(Music): Master msg_1a315f38f36e, 착수 msg_777cee6b7795, 기준 a26f9c6ba·fbcdf45bc. free-music-studio/engine/tests/modelPrepareNative.test.mjs(새), 계획 16절만. D: NTFS 합성·설치 Electron Node 시험, 제품 배선·설치·배포·이동·삭제 제외.
