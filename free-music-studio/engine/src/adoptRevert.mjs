@@ -22,6 +22,8 @@ const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const REL = /^(?!\/)(?!.*\/\/)(?!.*(^|\/)\.\.?(\/|$))[^\\:\0]+$/; // 상대 경로, 「/」 구분, . .. 칸 없음
 const ownerOk = (o) => !!o && typeof o === "object" && ["dirId", "readLock", "list", "statEntry", "removeEntry"].every((k) => typeof o[k] === "function");
 const journalOk = (j) => !!j && typeof j === "object" && typeof j.update === "function" && typeof j.read === "function";
+/** 삭제 보호 수단: 저널 어댑터가 update를 상호 배제 직렬 구간(비동기 mutator 지원)으로 돌린다고 선언했는가 — 아니면 삭제 0 */
+const guardOk = (j) => j.guarded === true;
 const depth = (rel) => rel.split("/").length;
 const hold = (why, extra = {}) => Object.freeze({ ok: false, needsCheck: true, why, ...extra });
 
@@ -32,6 +34,7 @@ export async function revertAdoptedTarget({ target, toId, jobId, genBefore, lock
   // 진입 조건: N3b decideAdoptRecovery가 고른 행동이 정확히 revert일 때만(설정 확정 전·출발 경로 일치·완료 표식 없음·소유) — 아니면 호출 0
   if (!isObj(decision) || decision.action !== "revert" || Object.keys(decision).length !== 1) return Object.freeze({ ok: false, why: "not-revert-decision" });
   if (!ownerOk(owner) || !journalOk(journal)) return Object.freeze({ ok: false, why: "ownership-unprovable" });
+  if (!guardOk(journal)) return Object.freeze({ ok: false, why: "no-guard" }); // 보호 수단 미확인 → 호출·삭제 0
   if (typeof toId !== "string" || !ID_TEXT.test(toId) || typeof lockId !== "string" || !ID_TEXT.test(lockId)) return Object.freeze({ ok: false, why: "invalid-input" });
   const ident = { target, toId, jobId, genBefore, lockId, owner, journal, p };
   const T = idObj(toId);
@@ -109,25 +112,35 @@ export async function revertAdoptedTarget({ target, toId, jobId, genBefore, lock
     expectRevert = JSON.stringify(revert);
   };
   for (const it of todo) {
+    let stop = null; // 보호 구간 안에서 멈춘 이유
     try {
       await mark({ done: [...done], deleting: it.rel });
-      // 삭제 권한 시점: 최신 기록이 방금 남긴 의도 그대로인지(같은 항목·정체성 기록 포함) 다시 확인
-      if (!intact(await journal.read())) throw changed();
-      const dir = await owner.dirId(target);
-      if (!knownId(dir) || idText(dir) !== toId) return hold("target-replaced", { removed });
-      if ((await checkAdoptOwnership(ident)).owner !== true) return hold("not-owner", { removed });
-      const now = await owner.statEntry(target, T, it.rel);
-      if (!knownId(now) || idText(now) !== it.id) return hold("entry-replaced", { removed }); // R5
-      await owner.removeEntry(target, T, it.rel, idObj(it.id), it.kind);
-      try {
-        await owner.statEntry(target, T, it.rel);
-        return hold("still-present", { removed });
-      } catch (e) {
-        if (!e || e.code !== "ENOENT") return hold("unknown", { removed });
-      }
-      removed += 1; // 실제로 지워졌다 — 아래 완료 기록이 막혀도 개수는 정확히 알린다
+      // ── 공유 보호 구간: 저널 직렬 구간(guarded update) 하나 안에서 최신 저널 검증 → 대상·소유·항목 정체성 재확인 →
+      //    조건부 삭제 → 없음 확인 → 완료 기록. 이 구간이 끝날 때까지 다른 저널 기록은 들어오지 못한다(Master msg_c60f81fbdcc7).
+      //    구간 안 소유 확인은 이 구간의 최신본을 읽는 저널 보기로 한다(같은 직렬 구간을 다시 잡지 않음).
+      const r = await journal.update(async (c) => {
+        if (!intact(c)) return (stop = "journal-changed"), { keep: "changed" };
+        const view = { read: async () => JSON.parse(JSON.stringify(c)), update: journal.update };
+        const dir = await owner.dirId(target);
+        if (!knownId(dir) || idText(dir) !== toId) return (stop = "target-replaced"), { keep: stop };
+        if ((await checkAdoptOwnership({ ...ident, journal: view })).owner !== true) return (stop = "not-owner"), { keep: stop };
+        const now = await owner.statEntry(target, T, it.rel);
+        if (!knownId(now) || idText(now) !== it.id) return (stop = "entry-replaced"), { keep: stop }; // R5
+        await owner.removeEntry(target, T, it.rel, idObj(it.id), it.kind);
+        removed += 1; // 실제로 지워졌다 — 이후가 막혀도 개수는 정확히 알린다
+        try {
+          await owner.statEntry(target, T, it.rel);
+          return (stop = "still-present"), { keep: stop };
+        } catch (e) {
+          if (!e || e.code !== "ENOENT") return (stop = "unknown"), { keep: stop };
+        }
+        const revert = { done: [...done, it.rel] };
+        return { next: { ...c, adopt: { ...c.adopt, revert } }, revert };
+      });
+      if (stop) return hold(stop, { removed });
+      if (!r || !r.next) return hold("journal-changed", { removed });
       done.add(it.rel);
-      await mark({ done: [...done] });
+      expectRevert = JSON.stringify(r.revert);
     } catch (e) {
       return hold(e && e.code === "ENOTEMPTY" ? "dir-not-empty" : e && e.code === "OWNER_MISMATCH" ? "entry-replaced" : e && e.code === "JOURNAL_CHANGED" ? "journal-changed" : "unknown", { removed }); // R6 등
     }

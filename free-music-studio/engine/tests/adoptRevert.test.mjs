@@ -53,16 +53,35 @@ function world(entries, hooks = {}) {
   const w = { owner, tree, dir, calls };
   return w;
 }
-function journalOf(cur) {
+/** 상호 배제 저널: update와 external(다른 기록자)은 한 줄로 서서 하나씩 실행된다. log에 실행 순서를 남긴다 */
+function journalOf(cur, { guarded = true } = {}) {
+  let chain = Promise.resolve();
+  const clone = (v) => JSON.parse(JSON.stringify(v));
+  const lock = (task) => {
+    const run = chain.then(task);
+    chain = run.catch(() => {});
+    return run;
+  };
   const j = {
     cur,
+    guarded,
+    log: [],
     async read() {
-      return JSON.parse(JSON.stringify(j.cur));
+      return clone(j.cur);
     },
-    async update(fn) {
-      const r = await fn(JSON.parse(JSON.stringify(j.cur)));
-      if (r && r.next) j.cur = r.next;
-      return r;
+    update(fn) {
+      return lock(async () => {
+        const r = await fn(clone(j.cur));
+        if (r && r.next) j.cur = r.next;
+        j.log.push("update");
+        return r;
+      });
+    },
+    external(mut) {
+      return lock(async () => {
+        mut(j.cur);
+        j.log.push("external");
+      });
     },
   };
   return j;
@@ -186,7 +205,7 @@ test("삭제 도중 저널이 다른 작업으로 바뀜·대상 교체 — 그 
   const orig = w.owner.removeEntry;
   w.owner.removeEntry = async (...a) => {
     await orig(...a);
-    j.cur = { ...j.cur, genBefore: 9 };
+    j.external((c) => (c.genBefore = 9)); // 보호 구간 안이라 기다리지 않고 줄만 선다 — 이 삭제·완료 기록 뒤에 실행
   };
   const r = await run(w, j);
   assert.equal(r.why, "journal-changed");
@@ -241,20 +260,22 @@ test("Master 재현 — 선검사 뒤 같은 작업 식별 그대로 저널 항�
     const after = snapshot();
     assert.equal(after.includes("deleting"), false); // 이전 상태로 덮지 않음
   }
-  // (나) 의도 기록 뒤·삭제 직전(삭제 권한 시점)에 항목 기록을 뺌 → removeEntry 0
+  // (나) 의도 기록 뒤·보호 구간 전에 다른 기록자가 항목 기록을 뺌(변경이 먼저) → 보호 구간에서 걸려 removeEntry 0
   const w = world(tree0());
   const j = journalOf(J());
-  const read = j.read;
+  const upd = j.update;
   let n = 0;
-  j.read = async () => {
+  j.update = async (fn) => {
     n += 1;
-    if (n === 3) j.cur = { ...j.cur, adopt: { ...j.cur.adopt, items: j.cur.adopt.items.filter((x) => x.rel !== "sub/a.bin") } };
-    return read();
+    const r0 = await upd(fn);
+    if (n === 1) await j.external((c) => (c.adopt.items = c.adopt.items.filter((x) => x.rel !== "sub/a.bin")));
+    return r0;
   };
   const r = await run(w, j);
   assert.equal(r.why, "journal-changed");
   assert.deepEqual(w.calls, []);
   assert.equal(w.tree.size, 4);
+  assert.equal(j.cur.adopt.items.some((x) => x.rel === "sub/a.bin"), false); // 다른 기록자의 변경을 덮지 않음
   // (다) 첫 항목 완료 뒤 둘째 의도 직전에 진행 칸(done)을 다른 값으로 → 남은 삭제 0, removed 1
   const w2 = world(tree0());
   const j2 = journalOf(J());
@@ -269,4 +290,47 @@ test("Master 재현 — 선검사 뒤 같은 작업 식별 그대로 저널 항�
   assert.equal(r2.why, "journal-changed");
   assert.equal(r2.removed, 1);
   assert.deepEqual(w2.calls, ["sub/a.bin"]);
+});
+
+test("Master 재현 — statEntry 중 다른 기록자가 같은 작업 항목을 빼면: 삭제 구간이 먼저면 변경은 그 뒤로 순서화, 변경이 먼저면 삭제 0", async () => {
+  // 삭제 권한(보호 구간)이 먼저: sub/a.bin 지우는 중 statEntry에서 다른 기록자가 줄을 섬 → 우리 삭제·완료 기록 뒤에 실행
+  const w = world(tree0());
+  const j = journalOf(J());
+  const st = w.owner.statEntry;
+  let queued = null;
+  w.owner.statEntry = async (...a) => {
+    if (a[2] === "sub/a.bin" && !queued) queued = j.external((c) => (c.adopt.items = c.adopt.items.filter((x) => x.rel !== "sub/a.bin")));
+    return st(...a);
+  };
+  const r = await run(w, j);
+  await queued;
+  assert.deepEqual(w.calls, ["sub/a.bin"]); // 첫 삭제는 보호 구간 안에서 끝남
+  assert.equal(r.why, "journal-changed"); // 다음 항목은 바뀐 기록 때문에 멈춤
+  assert.equal(r.removed, 1);
+  assert.deepEqual(j.log.slice(0, 3), ["update", "update", "external"]); // 의도 → 보호 구간(삭제+완료) → 다른 기록자
+  assert.deepEqual(j.cur.adopt.revert, { done: ["sub/a.bin"] });
+  assert.equal(w.tree.has("b.bin") && w.tree.has("sub"), true);
+});
+
+test("보호 수단 미확인 — guarded 선언 없는 저널이면 호출·삭제 0", async () => {
+  for (const guarded of [false, undefined, "yes", 1]) {
+    const w = world(tree0());
+    const j = journalOf(J());
+    j.guarded = guarded; // 기본값(true)이 끼어들지 않게 직접 넣음
+    let reads = 0;
+    const rd = j.read;
+    j.read = async () => (reads++, rd());
+    const r = await run(w, j);
+    assert.equal(r.why, "no-guard", String(guarded));
+    assert.deepEqual(w.calls, []);
+    assert.equal(reads + j.log.length, 0);
+  }
+});
+
+test("정상 완료·재시도·삭제 수는 보호 구간에서도 그대로", async () => {
+  const w = world(tree0());
+  const j = journalOf(J());
+  const r = await run(w, j);
+  assert.deepEqual({ ...r }, { ok: true, action: "ready-to-release", removed: 3 });
+  assert.deepEqual(j.log, ["update", "update", "update", "update", "update", "update"]); // 항목마다 의도 + 보호 구간
 });
