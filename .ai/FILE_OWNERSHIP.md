@@ -1385,3 +1385,4 @@ ENGINE-089-ADAPTER-DESIGN-3 / CC-MUSIC-01 해제: 2b57271bc.
 ENGINE-089-ADAPTER-DESIGN-4 / CC-MUSIC-01: Master msg_dde40a188aa3. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 16절만. 코드·도구 설치·빌드·운영 0.
 ENGINE-089-ADAPTER-DESIGN-4 / CC-MUSIC-01 해제: 52321c70b.
 ENGINE-089-OWNER-HELPER-R0 / CC-MUSIC-01: Master msg_3bde99403249(주인님 승인 msg_3a4825f422a6). free-music-studio/engine/owner-helper/** 새 Go 코드·시험 + free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 16절 기록. 엔진 연결·쓰기 명령·회원 데이터·설치판·배포 0. 합성 입력은 D:\Tools\fms-owner-r0 고유 임시 폴더만.
+AIF-BACKLOG-REFRESH / CC-SNS-01: 주인님 「개발 플랜 업데이트하고 남은 작업 확인해」. ai-influencer-studio/docs/IMPROVEMENT_BACKLOG.md만(기존 항목 보존, 위에 현재 플랜 추가).
