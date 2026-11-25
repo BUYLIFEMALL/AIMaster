@@ -43,6 +43,10 @@ type CandidateMember = {
 };
 const MemberContext = createContext<CandidateMember | null>(null);
 
+export function useCandidateMember() {
+  return useContext(MemberContext);
+}
+
 function tabStorage() {
   try { return window.sessionStorage; } catch { return null; }
 }
@@ -90,7 +94,7 @@ export function CandidateCollector({
 }: CandidateCollectorProps) {
   const [method, setMethod] = useState<Method>("http");
   const [topic, setTopic] = useState("");
-  const identity = useContext(MemberContext);
+  const identity = useCandidateMember();
   const member = identity?.ticket;
   const isCurrent = identity?.isCurrent;
   useEffect(() => {
@@ -178,7 +182,8 @@ function NewsblurForm({
 }) {
   const [state, formAction, isPending] = useActionState(collectFromRssAction, initialCollectState);
   const [saveState, saveAction, isSaving] = useActionState(saveNewsblurAccountAction, initialSaveState);
-  const [selectedFeed, setSelectedFeed] = useState<NewsblurFeedSummary | null>(feeds[0] ?? null);
+  const [selectedFeedId, setSelectedFeedId] = useState("");
+  const selectedFeed = feeds.find((feed) => feed.id === selectedFeedId) ?? feeds[0] ?? null;
 
   if (!connected) {
     return (
@@ -228,7 +233,7 @@ function NewsblurForm({
             <select
               className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 outline-none focus:border-neutral-900"
               value={selectedFeed?.id ?? ""}
-              onChange={(e) => setSelectedFeed(feeds.find((f) => f.id === e.target.value) ?? null)}
+              onChange={(event) => setSelectedFeedId(event.target.value)}
             >
               {feeds.map((f) => (
                 <option key={f.id} value={f.id}>
