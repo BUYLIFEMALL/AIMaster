@@ -2,12 +2,16 @@
 // 이 파일은 화면·디코드·저장과 무관하다. 소리 배열(Float32Array)과 프로젝트 상태만 받아 「무엇을 잴지」와 「볼륨 제안」을 계산한다.
 // 측정은 공용 browser-loudness 사본(../audio/loudness, 기준 shorts-onestop-studio d45159d1c).
 // 수치는 **트랙 단위**(원음·내레이션·배경음악을 각각 볼륨 1로 잰 값)이며, 실제 최종 혼합(배경음악 duck·페이드아웃, 트랙 겹침)과 다르다.
-import { LOUDNESS_DEFAULTS, measureLoudness, type LoudnessResult, type UnmeasurableReason } from "../audio/loudness";
-import { MIN_CLIP_S, normalizeVolume, type EditProject } from "./timeline";
+import { LOUDNESS_DEFAULTS, SUPPORTED_CHANNELS, SUPPORTED_RATE, measureLoudness, type LoudnessResult, type UnmeasurableReason } from "../audio/loudness";
+import { MAX_TOTAL_S, MIN_CLIP_S, normalizeVolume, type EditProject } from "./timeline";
 
 export type TrackKind = "clip" | "voice" | "music";
-/** 제안 보류 이유: off(원음 꺼짐) · none(트랙 없음) · unavailable(내려받지 않음·blob 아님 — 미확인) · mismatch(장면끼리 표본률·채널 수 다름) · 측정 불가 이유 */
-export type TrackHold = "off" | "none" | "unavailable" | "mismatch" | UnmeasurableReason;
+/** 제안 보류 이유: off(원음 꺼짐) · none(트랙 없음) · unavailable(내려받지 않음·blob 아님 — 미확인) · mismatch(장면끼리 표본률·채널 수 다름)
+ *  · invalid(빈 채널 칸·채널 길이 다름·지원 밖 표본률/채널·잘못된 구간 — 이어 붙이기 전에 걸러짐) · too-long(이어 붙인 길이가 시간표 상한 180초 초과) · 측정 불가 이유 */
+export type TrackHold = "off" | "none" | "unavailable" | "mismatch" | "invalid" | "too-long" | UnmeasurableReason;
+
+/** 한 트랙에서 이어 붙여 재는 최대 길이(초) = 시간표 총 길이 상한(timeline.ts MAX_TOTAL_S) */
+export const MAX_TRACK_MEASURE_S = MAX_TOTAL_S;
 
 /** 잴 조각: 원음은 장면별 실제로 들리는 구간(초, 원본 기준), 내레이션·배경음악은 파일 전체(from/to 없음) */
 export interface TrackPart { clipId?: string; src: string; from?: number; to?: number }
@@ -58,12 +62,25 @@ export function sliceRange(channels: Float32Array[], rate: number, from?: number
  * 한 트랙의 조각들을 이어 붙여 한 번에 잰다(여러 장면). 장면끼리 표본률·채널 수가 다르면 보류(mismatch).
  * 긴 원음도 실제로 들리는 구간만 이어 붙이므로 입력 길이는 시간표의 장면 초 합 이하(총 길이 상한 MAX_TOTAL_S 180초).
  */
-export function measureTrack(parts: DecodedPart[]): LoudnessResult | { hold: "mismatch" | "none" } {
-  if (!parts.length) return { hold: "none" };
+export function measureTrack(parts: DecodedPart[]): LoudnessResult | { hold: "mismatch" | "none" | "invalid" | "too-long" } {
+  if (!Array.isArray(parts) || !parts.length) return { hold: "none" };
+  // 입력 검사(할당 전): 조각·채널 칸마다 직접 확인(빈 칸은 every·map이 건너뛰므로 인덱스 반복), 조각 안 채널 길이 같음, 지원 표본률·채널 수, 구간 값
+  const okSec = (v: unknown) => v === undefined || (typeof v === "number" && Number.isFinite(v));
+  for (let p = 0; p < parts.length; p++) {
+    const q = parts[p];
+    if (!q || typeof q !== "object" || !Array.isArray(q.channels)) return { hold: "invalid" };
+    if (typeof q.rate !== "number" || !Number.isFinite(q.rate) || q.rate < SUPPORTED_RATE.min || q.rate > SUPPORTED_RATE.max) return { hold: "invalid" };
+    if (q.channels.length < SUPPORTED_CHANNELS.min || q.channels.length > SUPPORTED_CHANNELS.max) return { hold: "invalid" };
+    for (let k = 0; k < q.channels.length; k++) if (!(q.channels[k] instanceof Float32Array)) return { hold: "invalid" };
+    for (let k = 1; k < q.channels.length; k++) if (q.channels[k].length !== q.channels[0].length) return { hold: "invalid" };
+    if (!okSec(q.from) || !okSec(q.to)) return { hold: "invalid" };
+  }
   const rate = parts[0].rate, chCount = parts[0].channels.length;
   if (parts.some((q) => q.rate !== rate || q.channels.length !== chCount)) return { hold: "mismatch" };
   const pieces = parts.map((q) => sliceRange(q.channels, q.rate, q.from, q.to));
   const total = pieces.reduce((n, pc) => n + (pc[0]?.length ?? 0), 0);
+  // 측정 길이 상한(이어 붙인 프레임 수, 할당 전)
+  if (total > Math.round(MAX_TRACK_MEASURE_S * rate)) return { hold: "too-long" };
   const joined = Array.from({ length: chCount }, (_, k) => {
     const out = new Float32Array(total); let at = 0;
     for (const pc of pieces) { out.set(pc[k], at); at += pc[k].length; }

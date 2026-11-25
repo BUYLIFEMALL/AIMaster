@@ -67,7 +67,7 @@ test("표본률·채널 수가 장면끼리 다르면 보류(mismatch), 다른 �
 });
 
 test("측정 불가(무음·짧음·3채널)는 보류, 지금 볼륨 그대로", () => {
-  for (const [chs, why] of [[[new Float32Array(48000)], "silent"], [[sine(-20, 0.3)], "short"], [[sine(-20, 1), sine(-20, 1), sine(-20, 1)], "channels"]]) {
+  for (const [chs, why] of [[[new Float32Array(48000)], "silent"], [[sine(-20, 0.3)], "short"], [[sine(-20, 1), sine(-20, 1), sine(-20, 1)], "invalid"]]) { // 3채널은 이어 붙이기 전 입력 검사에서 걸러짐(msg_28e00624bbd5)
     const p = proposeVolume("voice", measureTrack([{ channels: chs, rate: 48000 }]), 0.7);
     assert.equal(p.status, "hold"); assert.equal(p.hold, why); assert.equal(p.proposed, 0.7); assert.equal(p.scope, "track");
   }
@@ -101,4 +101,44 @@ test("배경음악: 지금 볼륨은 music.volume, duck·페이드 표시(최종
   assert.deepEqual(r.mixNotes, ["duck", "fadeOut"]); assert.equal(r.scope, "track");
   const noDuck = proposeVolume("music", { hold: "unavailable" }, 0.35, undefined, { duck: false, fadeOut: true });
   assert.deepEqual(noDuck.mixNotes, ["fadeOut"]);
+});
+
+// Master 재현 msg_28e00624bbd5: 빈 채널 슬롯 TypeError, 채널 길이가 다른데 조용히 계산
+test("입력 경계: 빈 슬롯·채널 길이 다름·잘못된 표본률·구간은 이어 붙이기 전에 보류(invalid)", () => {
+  const x = sine(-20, 1), y = sine(-20, 1);
+  const cases = [
+    [[{ channels: Array(1), rate: 48000 }], "빈 슬롯 1"],
+    [[{ channels: Object.assign(Array(2), { 0: x }), rate: 48000 }], "끝 슬롯 빔"],
+    [[{ channels: Object.assign(Array(2), { 1: x }), rate: 48000 }], "처음 슬롯 빔"],
+    [[{ channels: [x, y.subarray(0, 100)], rate: 48000 }], "채널 길이 다름"],
+    [[{ channels: [x], rate: 48000 }, { channels: [y, y.subarray(1)], rate: 48000 }], "뒤 조각 채널 길이 다름"],
+    [[{ channels: [], rate: 48000 }], "채널 0개"],
+    [[{ channels: [x, x, x], rate: 48000 }], "3채널"],
+    [[{ channels: [Array.from(x)], rate: 48000 }], "일반 배열"],
+    [[{ channels: [x], rate: 0.1 }], "표본률 0.1"],
+    [[{ channels: [x], rate: Number.NaN }], "표본률 NaN"],
+    [[{ channels: [x], rate: 48000, from: Number.NaN }], "구간 NaN"],
+    [[null], "조각 null"],
+  ];
+  for (const [parts, why] of cases) {
+    let r;
+    assert.doesNotThrow(() => { r = measureTrack(parts); }, why);
+    assert.deepEqual(r, { hold: "invalid" }, why);
+    assert.equal(proposeVolume("voice", r, 0.6).proposed, 0.6, why);
+  }
+});
+
+test("측정 길이 상한: 이어 붙인 길이가 시간표 180초를 넘으면 too-long 보류, 180초까지는 측정", () => {
+  const rate = 8000; // 큰 배열을 피하려고 최소 지원 표본률
+  const sec = (s) => sine(-20, s, rate, 440);
+  assert.notEqual(measureTrack([{ channels: [sec(90)], rate }, { channels: [sec(90)], rate }]).lufs, null);
+  assert.deepEqual(measureTrack([{ channels: [sec(90)], rate }, { channels: [sec(90.5)], rate }]), { hold: "too-long" });
+  // 긴 원음이어도 들리는 구간만 세므로 상한 안이면 측정
+  assert.notEqual(measureTrack([{ channels: [sec(200)], rate, from: 10, to: 100 }]).lufs, null);
+});
+
+test("멀쩡한 1·2채널·재생 구간은 그대로(회귀)", () => {
+  near(measureTrack([{ channels: [sine(-20, 4)], rate: 48000 }]).lufs, -23, 0.1, "모노");
+  near(measureTrack([{ channels: [sine(-20, 4), sine(-20, 4)], rate: 48000 }]).lufs, -20, 0.1, "스테레오");
+  near(measureTrack([{ channels: [sine(-20, 6)], rate: 48000, from: 1, to: 5 }]).lufs, -23, 0.1, "구간");
 });
