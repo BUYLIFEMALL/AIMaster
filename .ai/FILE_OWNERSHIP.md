@@ -1504,3 +1504,5 @@ MUSIC-PREPARE-GUARD-HANDOFF / Codex(Music): 주인님 지시, Master 결과 제�
 MUSIC-PREPARE-GUARD-HANDOFF / Codex(Music) 해제: b4448044c. 내 문서 미커밋 0.
 
 ENGINE-089-JOURNAL-PARENT-READ / Codex(Music): Master msg_b73c0e164810. free-music-studio/engine/src/persist.mjs, tests/persist.test.mjs, src/main.mjs 저널 읽기 어댑터 한 줄, 계획 16절. 3807c7676 대상 코드 일치, Windows NTFS·메모리 합성만. 부팅 배선·쓰기·네이티브·설치·배포 제외.
+
+ENGINE-089-JOURNAL-PARENT-READ / Codex(Music) 해제: 고정 81b460041, 계획 e33eb1203. NTFS 기준 재현·수정 확인, 집중 19/19·전체 467 통과/15 건너뜀/실패 0, 합성 잔류 0. Windows 독립 재검수 대기.
