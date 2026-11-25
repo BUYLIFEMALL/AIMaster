@@ -466,18 +466,33 @@ export function chooseModelDir({ setting, oldDir, oldState, newDir, newState }) 
 
 /**
  * 후보 폴더 하나 관측(읽기만) — fs는 부르는 쪽이 넘긴다(이 파일은 node:fs를 직접 쓰지 않음). { lstat, realpath, readdir }
- *   없음(ENOENT·ENOTDIR) "missing" · 진짜 폴더(링크·정션 아님, 실제 경로 = 그 경로)이고 비었으면 "empty", 항목이 있으면 "content"
- *   링크·정션·폴더 아님·실제 경로 다름·읽기 오류 "unknown"
+ *   첫 lstat에서 ENOENT·ENOTDIR → "missing"(처음부터 없음)
+ *   진짜 폴더(링크·정션 아님, 확정 정체성, 실제 경로 = 그 경로)를 읽고, 읽은 뒤 다시 lstat·realpath로 정체성·실제 경로가 그대로일 때만
+ *   비었으면 "empty", 항목이 있으면 "content"
+ *   그 밖 — 링크·정션·폴더 아님·정체성 불명·실제 경로 다름, 확인 뒤 읽는 도중 사라짐(ENOENT·ENOTDIR)·교체·읽기 오류 → "unknown"
+ *   (N1 보완, Master msg_8d1fa58b2568: 읽는 도중 사라진 것을 「없음」으로 보지 않는다. 이 관측은 쓰기 권한의 증거가 아니다)
  */
 export async function observeCandidate(dir, { fs, p = nodePath }) {
   if (typeof dir !== "string" || !dir || !p.isAbsolute(dir) || p.resolve(dir) !== dir) return "unknown";
+  const knownId = (s) => !!s && typeof s.dev === "bigint" && typeof s.ino === "bigint" && s.dev >= 0n && s.ino > 0n;
+  let first;
   try {
-    const st = await fs.lstat(dir);
-    if (st.isSymbolicLink() || !st.isDirectory()) return "unknown";
-    if ((await fs.realpath(dir)) !== dir) return "unknown";
-    return (await fs.readdir(dir)).length ? "content" : "empty";
+    first = await fs.lstat(dir, { bigint: true });
   } catch (e) {
-    return e && (e.code === "ENOENT" || e.code === "ENOTDIR") ? "missing" : "unknown";
+    return e && (e.code === "ENOENT" || e.code === "ENOTDIR") ? "missing" : "unknown"; // 처음부터 없음만 missing
+  }
+  // 여기부터는 있다고 확인한 뒤 — 어떤 오류·변화도 unknown
+  try {
+    if (first.isSymbolicLink() || !first.isDirectory() || !knownId(first)) return "unknown";
+    if ((await fs.realpath(dir)) !== dir) return "unknown";
+    const entries = await fs.readdir(dir);
+    if (!Array.isArray(entries)) return "unknown";
+    const again = await fs.lstat(dir, { bigint: true });
+    if (again.isSymbolicLink() || !again.isDirectory() || !knownId(again) || again.dev !== first.dev || again.ino !== first.ino) return "unknown";
+    if ((await fs.realpath(dir)) !== dir) return "unknown";
+    return entries.length ? "content" : "empty";
+  } catch {
+    return "unknown";
   }
 }
 

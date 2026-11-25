@@ -26,7 +26,8 @@ function memFs(p, tree, alias = {}) {
       const n = node(x);
       if (n && typeof n === "object" && n.deny) throw err(n.deny);
       if (!n) throw err(parentIsFile(x) ? "ENOTDIR" : "ENOENT");
-      return { isSymbolicLink: () => n === "link", isDirectory: () => n === "dir" };
+      // 경로마다 고정된 확정 정체성(dev 1, ino = 경로 순번)
+      return { isSymbolicLink: () => n === "link", isDirectory: () => n === "dir", dev: 1n, ino: BigInt(Object.keys(tree).indexOf(x) + 1) };
     },
     async realpath(x) {
       if (!node(x)) throw err("ENOENT");
@@ -158,4 +159,77 @@ test("읽기 전용 선택 — Windows·POSIX 모의 경로에서 6분기, 명�
   const m = memFs(p, {});
   assert.deepEqual({ ...(await selectModelDir({ kind: "music", oldDir: "C:\\Data\\acestep", root: "E:\\Free_AI_Model", fs: m.fs, p })) }, { dir: "E:\\Free_AI_Model\\Music_Model", rule: 6, saveOnFirstDownload: true });
   await assert.rejects(selectModelDir({ kind: "video", root: "E:\\R", fs: m.fs, p }), TypeError);
+});
+
+// ── N1 보완(Master msg_8d1fa58b2568) — 확인 뒤 읽는 도중 사라짐·교체는 「없음」이 아니라 보류 ──
+/** 진짜 폴더를 흉내 내다가 지정한 단계에서 사라짐·바뀜을 주입하는 fs */
+function racingFs({ readdirErr, realpathSecond, inoSecond, lstatSecondErr, realpathFirstErr, entries = [] } = {}) {
+  let lstats = 0;
+  let realpaths = 0;
+  const calls = [];
+  return {
+    calls,
+    fs: {
+      async lstat(x, o) {
+        calls.push("lstat");
+        lstats += 1;
+        if (lstats === 2 && lstatSecondErr) throw err(lstatSecondErr);
+        return { isSymbolicLink: () => false, isDirectory: () => true, dev: 3n, ino: lstats === 2 && inoSecond ? inoSecond : 77n, opts: o };
+      },
+      async realpath(x) {
+        calls.push("realpath");
+        realpaths += 1;
+        if (realpaths === 1 && realpathFirstErr) throw err(realpathFirstErr);
+        return realpaths === 2 && realpathSecond ? realpathSecond : x;
+      },
+      async readdir() {
+        calls.push("readdir");
+        if (readdirErr) throw err(readdirErr);
+        return entries;
+      },
+    },
+  };
+}
+
+test("읽는 도중 사라짐(Master 재현) — O lstat·realpath 성공 뒤 readdir ENOENT면 unknown → N이 비어 있어도 needs-check, 경로·저장 힌트 없음", async () => {
+  const p = path.win32;
+  const O = "C:\\U\\AppData\\Local\\AIMaster\\ImageModels";
+  const N = "E:\\Free_AI_Model\\Image_Model";
+  for (const code of ["ENOENT", "ENOTDIR"]) {
+    assert.equal(await observeCandidate(O, { fs: racingFs({ readdirErr: code }).fs, p }), "unknown", code);
+  }
+  // selectModelDir 결합: O는 읽는 도중 사라짐, N은 빈 폴더
+  const race = racingFs({ readdirErr: "ENOENT" });
+  const emptyN = memFs(p, { [N]: "dir" });
+  const fs = {
+    lstat: (x, o) => (x === O ? race.fs.lstat(x, o) : emptyN.fs.lstat(x, o)),
+    realpath: (x) => (x === O ? race.fs.realpath(x) : emptyN.fs.realpath(x)),
+    readdir: (x) => (x === O ? race.fs.readdir(x) : emptyN.fs.readdir(x)),
+  };
+  const r = await selectModelDir({ kind: "image", oldDir: O, root: "E:\\Free_AI_Model", fs, p });
+  assert.deepEqual({ ...r }, { needsCheck: true, rule: 2, reason: "candidate-unknown" });
+  assert.equal("dir" in r, false);
+  assert.equal("saveOnFirstDownload" in r, false);
+});
+
+test("확인 뒤 오류·교체는 모두 unknown — realpath 도중 사라짐, 두 번째 lstat 사라짐/정체성 바뀜, 두 번째 realpath 다름, 정체성 불명", async () => {
+  const p = path.win32;
+  const D = "E:\\R\\Image_Model";
+  const o = (opts) => observeCandidate(D, { fs: racingFs(opts).fs, p });
+  assert.equal(await o({ realpathFirstErr: "ENOENT" }), "unknown"); // 처음 확인 뒤 사라짐
+  assert.equal(await o({ lstatSecondErr: "ENOENT" }), "unknown"); // 읽은 뒤 사라짐
+  assert.equal(await o({ inoSecond: 78n }), "unknown"); // 읽는 사이 다른 폴더로 교체
+  assert.equal(await o({ realpathSecond: "F:\\Elsewhere" }), "unknown"); // 읽은 뒤 실제 경로 바뀜
+  assert.equal(await o({ readdirErr: "EACCES" }), "unknown");
+  // 정체성 불명(ino 0) — 첫 관측부터 보류
+  const noId = { lstat: async () => ({ isSymbolicLink: () => false, isDirectory: () => true, dev: 1n, ino: 0n }), realpath: async (x) => x, readdir: async () => [] };
+  assert.equal(await observeCandidate(D, { fs: noId, p }), "unknown");
+  const numId = { lstat: async () => ({ isSymbolicLink: () => false, isDirectory: () => true, dev: 1, ino: 5 }), realpath: async (x) => x, readdir: async () => [] };
+  assert.equal(await observeCandidate(D, { fs: numId, p }), "unknown");
+  // 정상(정체성·실제 경로 그대로) — 빈 폴더·내용 그대로 구분, 처음부터 없음은 missing
+  const ok = racingFs({});
+  assert.equal(await observeCandidate(D, { fs: ok.fs, p }), "empty");
+  assert.deepEqual(ok.calls, ["lstat", "realpath", "readdir", "lstat", "realpath"]);
+  assert.equal(await o({ entries: ["model.bin"] }), "content");
+  assert.equal(await observeCandidate(D, { fs: { lstat: async () => Promise.reject(err("ENOENT")) }, p }), "missing");
 });
