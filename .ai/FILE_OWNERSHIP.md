@@ -1424,3 +1424,6 @@ AIF-HANDOFF-CODEX-SNS / CC-SNS-01: 주인님 「크레딧이 다되어 Codex(sns
 AIF-HANDOFF-CODEX-SNS / CC-SNS-01 해제: e03d7f889 · 0378ac546.
 
 MUSIC-TEMP-TAKEOVER / Codex(Music): 주인님 임시 인수 지시, Master 연락 msg_5f93d4e73037. free-music-studio/docs/HANDOFF_20261126_ENGINE089_TO_CODEX_MUSIC.md의 「Codex(Music) 진행 기록」만. 제품 코드·기존 icon 변경·설치·배포 0.
+MUSIC-TEMP-TAKEOVER / Codex(Music) 해제: cdf9671c2(인수 기록).
+
+ENGINE-089-OWNER-HELPER-W2 / Codex(Music): Master msg_85cfc8d7147c, 기준 f11e2026a. free-music-studio/engine/owner-helper/**(openOwned 및 시험만), engine/src/ownerHelper.mjs, engine/tests/ownerHelper.test.mjs, docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 16절. D: NTFS 고유 합성 시험만. main/modelPrepare·작업 기록 배선·설치·배포·회원 경로 0.
