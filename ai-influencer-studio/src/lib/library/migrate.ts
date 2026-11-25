@@ -90,7 +90,29 @@ async function readSource(d: MigrateDeps, itemId: string, metaOf: (name: string)
 
 const sameGen = (a: Generation, b: Generation) => JSON.stringify(a) === JSON.stringify(b);
 
-type ListEntry = { name: string; updated_at?: string; metadata?: { size?: number; eTag?: string } };
+/** 저장소 목록 항목 검증(Mac msg_5197bbd7b5a7) — null·비객체·이름이 문자열 아님/빈 값/'/' 포함·metadata·updated_at 모양 이상·
+ *  같은 이름이 서로 다른 정보로 두 번 → null(불완전, 보류). 정상 폴더(metadata null)·옵션 누락은 허용, 정보가 같은 중복은 하나로. */
+function checkListing(data: unknown): { name: string; updated_at?: string; metadata?: { size?: number; eTag?: string } | null }[] | null {
+  if (!Array.isArray(data)) return null;
+  const seen = new Map<string, string>();
+  const out: { name: string; updated_at?: string; metadata?: { size?: number; eTag?: string } | null }[] = [];
+  for (const e of data as unknown[]) {
+    if (!e || typeof e !== "object" || Array.isArray(e)) return null;
+    const x = e as { name?: unknown; updated_at?: unknown; metadata?: unknown };
+    if (typeof x.name !== "string" || !x.name || x.name.includes("/")) return null;
+    if (x.metadata !== undefined && x.metadata !== null && (typeof x.metadata !== "object" || Array.isArray(x.metadata))) return null;
+    if (x.updated_at !== undefined && x.updated_at !== null && typeof x.updated_at !== "string") return null;
+    const sig = JSON.stringify([x.updated_at ?? null, x.metadata ?? null]);
+    const prev = seen.get(x.name);
+    if (prev !== undefined) { if (prev !== sig) return null; continue; }
+    seen.set(x.name, sig);
+    out.push(x as { name: string; updated_at?: string; metadata?: { size?: number; eTag?: string } | null });
+  }
+  return out;
+}
+
+
+type ListEntry = { name: string; updated_at?: string; metadata?: { size?: number; eTag?: string } | null };
 const metaOfEntries = (entries: ListEntry[]) => (name: string) => {
   const e = entries.find((x) => x.name === name);
   return e ? `${e.updated_at ?? ""}|${e.metadata?.size ?? ""}|${e.metadata?.eTag ?? ""}` : "-";
@@ -101,7 +123,8 @@ async function freshMeta(d: MigrateDeps, dir: string): Promise<{ metaOf: (name: 
   let data: unknown, error: unknown;
   try { ({ data, error } = await d.bucket.list(dir, { limit: LIST_LIMIT })); } catch { return null; }
   if (error || !Array.isArray(data) || data.length >= LIST_LIMIT) return null;
-  const entries = data as ListEntry[];
+  const entries = checkListing(data);
+  if (!entries) return null; // 최신 목록 이상 → 판단 불가(unknown)
   const names = new Set(entries.map((e) => e.name));
   return { metaOf: metaOfEntries(entries), has: (n) => names.has(n) };
 }
@@ -135,7 +158,8 @@ export async function migrateLegacyPersonas(d: MigrateDeps, { limit = MIGRATE_BA
   try { ({ data, error } = await d.bucket.list(dir, { limit: LIST_LIMIT })); } catch { return { ...rep, held: "list_error" }; }
   if (error || !Array.isArray(data)) return { ...rep, held: "list_error" };
   if (data.length >= LIST_LIMIT) return { ...rep, held: "incomplete_list" }; // 다음 쪽이 있을 수 있음 — 불완전 목록으로는 복사하지 않는다
-  const entries = data as { name: string; updated_at?: string; metadata?: { size?: number; eTag?: string } }[];
+  const entries = checkListing(data);
+  if (!entries) return { ...rep, held: "incomplete_list" }; // 목록 항목 이상 — 예약·준비 0
   const metaOf = (name: string) => { const e = entries.find((x) => x.name === name); return e ? `${e.updated_at ?? ""}|${e.metadata?.size ?? ""}|${e.metadata?.eTag ?? ""}` : "-"; };
   const ids = entries.map((e) => /^([0-9a-f-]{36})\.json$/.exec(e.name)?.[1]).filter((x): x is string => !!x && UUID.test(x));
   // 같은 기본 순서(id 오름차순) + 커서 — 이미 다룬 앞쪽이 회당 작업량(10)을 다시 쓰지 않게(Master msg_8d72fc2170dd)

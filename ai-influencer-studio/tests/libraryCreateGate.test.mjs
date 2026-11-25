@@ -130,3 +130,33 @@ test("G-6 잘못된 종류·번호·지문·확장자는 400(호출 0), 요청 �
   assert.deepEqual([r.status, r.httpStatus], ["unknown", 503]);
   assert.equal(u.calls.prepare.length, 0);
 });
+
+// ── 저장소 목록 항목 검증(Master msg_135adc765324 · Mac msg_5197bbd7b5a7) ──
+test("G-7 후보 열거 목록에 null·비객체·빈/이상한 이름·충돌 중복이 있으면 legacy_unknown(prepare 0), 이미 완료 재문의는 그대로 복구", async () => {
+  const bads = [null, 7, "x.json", { name: "" }, { name: 12 }, { name: "a/b.json" }];
+  const dup = uid("d");
+  for (const bad of [...bads, "DUP"]) {
+    const t = fake({ legacyFiles: [dup] });
+    const realList = t.deps.bucket.list;
+    t.deps.bucket.list = async (dir, o) => {
+      const r = await realList(dir, o);
+      const extra = bad === "DUP" ? [{ name: `${dup}.json`, metadata: { size: 99 } }] : [bad];
+      return { data: [...r.data.map((e) => (e.name === `${dup}.json` ? { ...e, metadata: { size: 1 } } : e)), ...extra], error: null };
+    };
+    const r = await reserveCreate(t.deps, { kind: "prompt", itemId: uid("b"), requestId: uid("c"), fingerprint: FP });
+    assert.deepEqual([r.status, t.calls.prepare.length], ["legacy_unknown", 0], JSON.stringify(bad));
+  }
+  const req = uid("c");
+  const u = fake({ requests: { [req]: { fingerprint: FP, status: "committed", op: "create", result_rev: 1 } } });
+  u.deps.bucket.list = async () => ({ data: [null], error: null });
+  assert.equal((await reserveCreate(u.deps, { kind: "persona", itemId: uid("b"), requestId: req, fingerprint: FP })).status, "committed");
+});
+
+test("G-8 정상 Supabase 형태(폴더 metadata null·정보가 같은 중복·metadata 옵션 누락)는 그대로 열거", async () => {
+  const a = uid("d");
+  const t = fake({ legacyFiles: [a] });
+  const realList = t.deps.bucket.list;
+  t.deps.bucket.list = async (dir, o) => { const r = await realList(dir, o); return { data: [...r.data, r.data[0], { name: "persona", id: null, metadata: null }], error: null }; };
+  const e = await enumerateLegacyIds(t.deps);
+  assert.deepEqual([e.ok, e.ids], [true, [a]]);
+});

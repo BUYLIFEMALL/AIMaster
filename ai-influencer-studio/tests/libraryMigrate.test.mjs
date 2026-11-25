@@ -418,3 +418,43 @@ test("M-4 정상 재읽기(메타데이터 그대로)는 커밋하고, 12개 커
   const b = await run(u, { after: a.next });
   assert.deepEqual([a.copied, b.copied, b.next], [10, 2, null]);
 });
+
+// ── 저장소 목록 항목 검증(Master msg_135adc765324 · Mac msg_5197bbd7b5a7) ──
+const BAD_ENTRIES = { null: null, number: 7, string: "x.json", emptyName: { name: "" }, numberName: { name: 12 }, slashName: { name: "a/b.json" } };
+
+test("L-1 초기 목록에 null·비객체·빈/이상한 이름이 있으면 held(incomplete_list) — 예약·준비 0, 예외 0", async () => {
+  for (const [label, bad] of Object.entries(BAD_ENTRIES)) {
+    const t = fake(legacyPersona(1));
+    t.calls.listHook = (n) => (n === 1 ? { data: [{ name: `${id(1)}.json`, metadata: { size: 1 } }, bad], error: null } : null);
+    const r = await run(t);
+    assert.deepEqual([r.held, r.copied], ["incomplete_list", 0], label);
+    assert.equal(t.calls.rpc.length, 0, label);
+  }
+});
+
+test("L-2 같은 이름이 충돌 정보로 두 번 나오면 held, 정보가 같은 중복·폴더(metadata null)·metadata 옵션 누락은 정상", async () => {
+  const t = fake(legacyPersona(1));
+  t.calls.listHook = (n) => (n === 1 ? { data: [{ name: `${id(1)}.json`, metadata: { size: 1, eTag: '"a"' } }, { name: `${id(1)}.json`, metadata: { size: 2, eTag: '"b"' } }], error: null } : null);
+  assert.equal((await run(t)).held, "incomplete_list");
+  const u = fake(legacyPersona(1));
+  const realList = u.deps.bucket.list;
+  u.deps.bucket.list = async (dir, o) => {
+    const r = await realList(dir, o);
+    return { data: [...r.data, r.data[0], { name: "persona", id: null, metadata: null }, { name: "x.bin" }], error: null };
+  };
+  const ok = await run(u);
+  assert.equal(ok.held, undefined);
+  assert.equal(ok.copied, 1);
+});
+
+test("L-3 최신(재판정) 목록에 null·이상 항목이 있으면 unknown — 현재 항목 abort 0·커밋 0, 예외 0", async () => {
+  for (const [label, bad] of Object.entries(BAD_ENTRIES)) {
+    const t = fake(legacyPersona(1));
+    const realList = t.deps.bucket.list;
+    let n = 0;
+    t.deps.bucket.list = async (dir, o) => { n += 1; const r = await realList(dir, o); return n >= 2 ? { data: [...r.data, bad], error: null } : r; };
+    const r = await run(t);
+    assert.deepEqual([r.unknown, r.copied, (t.calls.abort ?? []).length], [1, 0, 0], label);
+    assert.equal(t.calls.rpc.filter((x) => x === "aif_library_commit").length, 0, label);
+  }
+});
