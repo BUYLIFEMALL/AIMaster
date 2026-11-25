@@ -6,6 +6,13 @@
 - 미확인·남은 일: 카카오 실계정 재연결 1회로 동의 내역 확인(주인님 손, 두 프로그램), 결함 C·재발송은 다음 실제 회차 뒤 DB·확장 기록 읽기, 층 진단 화면 관리자 열기(실행 버튼은 별도 승인), 회원 PC 확장은 ZIP 다시 받기 안내. 문서: `docs/PENDING_DEPLOYS.md` 내보낸 기록, 각 `docs/IMPROVEMENTS.md`·`docs/RELEASE_PREP_V137.md`·`RELEASE_PREP_V148.md`.
 - https://commercial-land-trade-alert.buylife.xyz · https://realty-listing-alert.buylife.xyz
 
+## 2026-11-25 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp (CC-ECOM-01) — free-image-studio v1.07 배포
+- 주인님 「0.8.8 공개 뒤 한 번에」(질문 창) → 엔진 0.8.8 공개(Music v1.71) → Master 순번 msg_1f632385eca5. 기준 `f5dfb52b4` 트리 `5d18c35c` + 버전 `0522fcff6`, 대기열 0 확인 뒤 `--from-head` 1회 → `free-image-studio-8p0ps0r4a`(dpl_8GjanKAA8N1c5tQYPgbF747CDNgb) Ready·별칭 연결, DB v1.07 재읽기 일치.
+- 포함: 내 PC 엔진 맨 위 「🧪 이 PC 검사 · 그림 모델 고르기」(자동 PC 검사·구성 고르기·사용할 그림 엔진·받은 모델 지우기) `03e891449`…`7941ce564`. 시험 228/228·tsc 0·로컬 빌드 통과, Mac 375/1440 모의 검수 통과.
+- 운영: `/login` 200·v1.07·위젯, `/engine`·`/jobs` 307, engine-latest 0.8.8, robots·ai.txt 200.
+- 남은 검수: 실제 엔진 0.8.8 화면 — 이 PC 엔진은 0.5.0(CPU)이라 Admin PC 배정 요청.
+- 링크: https://free-image-studio.buylife.xyz/engine
+
 ## 2026-11-25 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp (CC-ECOM-01) — free-image-studio v1.06 배포
 - 승인: 주인님 질문 창 「지금 배포 (빌드 1회)」, Master 배포 순번 1(msg_b55cdd770e59). 팀 대기열 0 확인 뒤 `deploy.mjs --go --from-head`(다른 세션 미커밋 문서 2개 제외) → `free-image-studio-hxesgp75m`(dpl_5k9uRCpfjYvQfdW9oBF1M5b5LJeD) Ready·`free-image-studio.buylife.xyz` 연결, DB v1.06 재읽기 일치.
 - 포함: 이미지 생성 작업실 Step1·Step2 `3da027e77`·`5d2fa5225`, 생성기 제외 문장 `adc3fcae7`·`4a92863b3`·`12385902a`, 그림 위 한글 문구 넣기 `6b02ae1ef`·`d717733e1`, 버전 `41d8045a4`. 시험 219/219·tsc 0·로컬 빌드 통과.
