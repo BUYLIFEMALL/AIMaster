@@ -2,7 +2,7 @@
 -- Run the setup and this candidate in one transaction.
 do $$
 begin
-  if current_database() <> 'qa_aif_tiktok_shared_creds_20261126' then
+  if current_database() <> 'qa_aif_tiktok_envelope_20261126' then
     raise exception 'TikTok credential candidate requires its isolated fixture database';
   end if;
 end;
@@ -20,13 +20,13 @@ create policy aif_tiktok_hide_app_credentials on public.user_api_keys
 
 create schema aif_tiktok_credentials;
 revoke all on schema aif_tiktok_credentials from public;
-grant usage on schema aif_tiktok_credentials to aif_tt_cred_lab_owner, aif_tt_cred_lab_connector;
+grant usage on schema aif_tiktok_credentials to aif_tt_envelope_lab_owner, aif_tt_envelope_lab_connector;
 
 -- Only the restricted definer owner receives row privileges over this exact pair.
 grant select (user_id, provider, api_key), insert (user_id, provider, api_key),
-  update (api_key), delete on public.user_api_keys to aif_tt_cred_lab_owner;
+  update (api_key), delete on public.user_api_keys to aif_tt_envelope_lab_owner;
 create policy aif_tiktok_credential_owner on public.user_api_keys
-  for all to aif_tt_cred_lab_owner
+  for all to aif_tt_envelope_lab_owner
   using (provider in ('tiktok_sandbox_client_key', 'tiktok_sandbox_client_secret'))
   with check (provider in ('tiktok_sandbox_client_key', 'tiktok_sandbox_client_secret'));
 
@@ -37,22 +37,22 @@ alter table public.aif_tiktok_oauth_app_generations add check (
 grant select (user_id, environment, generation, enabled, pair_fingerprint),
   insert (user_id, environment, generation, enabled, pair_fingerprint),
   update (generation, enabled, pair_fingerprint)
-  on public.aif_tiktok_oauth_app_generations to aif_tt_cred_lab_owner;
+  on public.aif_tiktok_oauth_app_generations to aif_tt_envelope_lab_owner;
 create policy aif_tiktok_credential_generation_owner
-  on public.aif_tiktok_oauth_app_generations for all to aif_tt_cred_lab_owner
+  on public.aif_tiktok_oauth_app_generations for all to aif_tt_envelope_lab_owner
   using (environment = 'sandbox') with check (environment = 'sandbox');
 
 grant select (user_id, environment, consumed_at, invalidated_at), update (invalidated_at)
-  on public.aif_tiktok_oauth_states to aif_tt_cred_lab_owner;
+  on public.aif_tiktok_oauth_states to aif_tt_envelope_lab_owner;
 create policy aif_tiktok_credential_state_owner
-  on public.aif_tiktok_oauth_states for all to aif_tt_cred_lab_owner
+  on public.aif_tiktok_oauth_states for all to aif_tt_envelope_lab_owner
   using (environment = 'sandbox') with check (environment = 'sandbox');
 
 create function aif_tiktok_credentials.protect_pair()
 returns trigger language plpgsql security invoker set search_path = ''
 as $$
 begin
-  if current_user <> 'aif_tt_cred_lab_owner' and (
+  if current_user <> 'aif_tt_envelope_lab_owner' and (
     (tg_op <> 'INSERT' and old.provider in ('tiktok_sandbox_client_key', 'tiktok_sandbox_client_secret'))
     or (tg_op <> 'DELETE' and new.provider in ('tiktok_sandbox_client_key', 'tiktok_sandbox_client_secret'))
   ) then
@@ -90,7 +90,7 @@ begin
   return old;
 end;
 $$;
-alter function aif_tiktok_credentials.delete_member_pair() owner to aif_tt_cred_lab_owner;
+alter function aif_tiktok_credentials.delete_member_pair() owner to aif_tt_envelope_lab_owner;
 create trigger aif_tiktok_delete_member_pair before delete on auth.users
   for each row execute function aif_tiktok_credentials.delete_member_pair();
 alter table auth.users enable always trigger aif_tiktok_delete_member_pair;
@@ -103,7 +103,7 @@ as $$
   where p_environment collate "C" = 'sandbox'
     and g.user_id = p_user_id and g.environment = p_environment;
 $$;
-alter function aif_tiktok_credentials.get_app_generation(uuid,text) owner to aif_tt_cred_lab_owner;
+alter function aif_tiktok_credentials.get_app_generation(uuid,text) owner to aif_tt_envelope_lab_owner;
 
 create function aif_tiktok_credentials.get_app_pair(p_user_id uuid, p_environment text, p_generation bigint)
 returns table (client_key_box text, client_secret_box text) language sql stable security definer set search_path = ''
@@ -115,10 +115,10 @@ as $$
   where p_environment collate "C" = 'sandbox' and g.user_id = p_user_id
     and g.environment = p_environment and g.enabled and g.generation = p_generation;
 $$;
-alter function aif_tiktok_credentials.get_app_pair(uuid,text,bigint) owner to aif_tt_cred_lab_owner;
+alter function aif_tiktok_credentials.get_app_pair(uuid,text,bigint) owner to aif_tt_envelope_lab_owner;
 
--- Values come from the verified app server. This fixture uses opaque stand-ins
--- for encrypted payloads and checks their shape, not cryptographic authenticity.
+-- Values come from the verified app server. The DB checks the v1 Base64url
+-- encoding only. Authentication and scope binding belong to the server module.
 create function aif_tiktok_credentials.set_app_pair(
   p_user_id uuid, p_environment text, p_expected_generation bigint,
   p_client_key_box text, p_client_secret_box text, p_fingerprint text
@@ -137,8 +137,20 @@ begin
   end if;
   if not disable_pair and (
     p_fingerprint is null or p_fingerprint collate "C" !~ '^[0-9a-f]{64}$'
-    or p_client_key_box is null or p_client_key_box collate "C" !~ '^box:v1:[a-z0-9-]{1,255}$'
-    or p_client_secret_box is null or p_client_secret_box collate "C" !~ '^box:v1:[a-z0-9-]{1,255}$'
+    or exists (
+      select 1 from (values (p_client_key_box), (p_client_secret_box)) as box(value)
+      where box.value is null or left(box.value, 7) collate "C" <> 'box:v1:'
+        -- 44 header bytes plus 1..1024 ciphertext bytes, unpadded.
+        or length(box.value) - 7 not between 60 and 1424
+        or substring(box.value from 8) collate "C" ~ '[^A-Za-z0-9_-]'
+        -- Canonical trailing Base64url digits have zero unused bits.
+        or case (length(box.value) - 7) % 4
+          when 0 then false
+          when 2 then right(box.value, 1) collate "C" !~ '^[AQgw]$'
+          when 3 then right(box.value, 1) collate "C" !~ '^[AEIMQUYcgkosw048]$'
+          else true
+        end
+    )
   ) then
     return false;
   end if;
@@ -185,11 +197,11 @@ begin
   return true;
 end;
 $$;
-alter function aif_tiktok_credentials.set_app_pair(uuid,text,bigint,text,text,text) owner to aif_tt_cred_lab_owner;
+alter function aif_tiktok_credentials.set_app_pair(uuid,text,bigint,text,text,text) owner to aif_tt_envelope_lab_owner;
 
 revoke all on all functions in schema aif_tiktok_credentials
-  from public, anon, authenticated, service_role, aif_tt_cred_lab_connector;
-grant execute on function aif_tiktok_credentials.lock_member(uuid) to aif_tt_cred_lab_owner;
+  from public, anon, authenticated, service_role, aif_tt_envelope_lab_connector;
+grant execute on function aif_tiktok_credentials.lock_member(uuid) to aif_tt_envelope_lab_owner;
 grant execute on function aif_tiktok_credentials.get_app_generation(uuid,text),
   aif_tiktok_credentials.get_app_pair(uuid,text,bigint),
-  aif_tiktok_credentials.set_app_pair(uuid,text,bigint,text,text,text) to aif_tt_cred_lab_connector;
+  aif_tiktok_credentials.set_app_pair(uuid,text,bigint,text,text,text) to aif_tt_envelope_lab_connector;
