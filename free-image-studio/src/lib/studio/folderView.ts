@@ -15,7 +15,8 @@ const str = (v: unknown, max = 120) => (typeof v === "string" ? v.slice(0, max) 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : 0);
 /** 폴더 이름·드라이브에 경로 구분자가 섞여 오면 마지막 한 칸만(전체 경로가 화면에 새지 않게) */
 const leaf = (v: unknown) => str(v).split(/[\\/]/).filter(Boolean).pop() ?? "";
-const driveOf = (v: unknown) => (/^[A-Za-z]:?$/.test(str(v)) ? `${str(v).slice(0, 1).toUpperCase()}:` : "");
+// 드라이브 글자만 — 「E」「E:」「E:\」「E:/」 모두 받는다(0.8.8 pick-folder는 「E:\」로 보냄). 그 밖(경로 등)은 버림
+const driveOf = (v: unknown) => (/^[A-Za-z](?::[\\/]?)?$/.test(str(v)) ? `${str(v).slice(0, 1).toUpperCase()}:` : "");
 
 /** 이동 실패·대기 사유별 고정 문구(계약 §13 SCOPED_MESSAGES 중 이동에 쓰는 것) — 목록에 없는 사유는 failed/pending */
 const MOVE_REASON: Record<string, string> = {

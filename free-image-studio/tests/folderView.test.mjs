@@ -150,7 +150,8 @@ test("화면 — 0.8.8 이하 새 기능 호출 0, 고른 번호는 확인 뒤 �
   assert.match(s, /disabled=\{!!busy \|\| locked\} onClick=\{\(\) => void pickRoot\(\)\}/);
   // 나뉘어 있을 때만 「한 루트로 합치기」, 그림만 옮기기는 기존 pick-folder
   assert.match(s, /\{!root\.modelsTogether && \(/);
-  assert.match(s, /hasRoot \? "그림 모델만 다른 폴더로" : "📁 모델 폴더 바꾸기\(다른 드라이브로\)"/);
+  assert.match(s, /hasRoot \? "📁 그림 모델만 다른 폴더로 옮기기" : "📁 그림 모델 폴더 옮기기\(다른 드라이브로\)"/);
+  assert.equal((s.match(/onClick=\{\(\) => void pickFolder\(\)\}/g) || []).length, 1, "모델 폴더 바꾸기 버튼은 한 곳만(주인님 「왜 모델 변경 폴더가 두군데」)");
   // 화면에 전체 경로를 만드는 코드 없음(폴더 표시는 folderLabel 하나)
   assert.ok(!/\.path\b|fullPath|root\.root/.test(s));
   const j = readFileSync(new URL("../src/components/studio/JobsScreen.tsx", import.meta.url), "utf8");
@@ -475,5 +476,16 @@ test("폴더 이름 안내(주인님 11-25 결정) — Image_Model·Music_Model�
   assert.ok(s.includes("복사가 필요하면 모델 크기에 따라 시간이 걸릴 수 있으니"), "시간 표현");
   assert.ok(!s.includes("같은 드라이브면 바로"), "같은 드라이브 즉시 단정 없음(Master msg_75aa7a7a136f)");
   assert.ok(s.includes("새로 정하는 기본값(엔진 0.8.9): 루트 아래 「Image_Model」·「Music_Model」·「Image_Output」·「Music_Output」 — 지금 쓰는 폴더는 위에 보이는 그대로"), "현재 경로는 엔진 응답 그대로");
-  assert.ok(!/「그림」\)|「ImageModels」|「MusicModels」/.test(s), "옛 이름 안내 없음(함수 이름 getImageModels는 제외)");
+  // 0.8.8 실제 동작 설명 한 줄(고른 폴더 안 「ImageModels」)은 일부러 둔 것 — 그 줄을 빼고 검사
+  const rest = s.split("\n").filter((l) => !l.includes("지금 엔진(0.8.8)은 고른 폴더 안에")).join("\n");
+  assert.ok(!/「그림」\)|「ImageModels」|「MusicModels」/.test(rest), "옛 이름 안내 없음(함수 이름 getImageModels·0.8.8 설명 줄 제외)");
+});
+
+test("폴더 표시(주인님 「어느폴더 밑에 있는지 알수가 없는 상태」) — 드라이브 「E:\\」도 받고, 0.8.8 확인창에 실제로 옮겨질 위치", () => {
+  assert.equal(folderLabel({ name: "Image_Model", drive: "E:\\" }), "E: … \\ Image_Model", "0.8.8 pick-folder 드라이브 모양");
+  assert.equal(folderLabel({ name: "Image_Model", drive: "E:/" }), "E: … \\ Image_Model");
+  assert.equal(folderLabel({ name: "x", drive: "e" }), "E: … \\ x");
+  assert.equal(folderLabel({ name: "x", drive: "C:\\Users" }), "?: … \\ x", "경로는 버림");
+  const s = readFileSync(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
+  assert.ok(s.includes("{!hasRoot && (") && s.includes("옮겨질 위치: <b>{folderLabel(picked)} \\ ImageModels</b>"), "0.8.8에서만 실제 위치 미리 보기");
 });

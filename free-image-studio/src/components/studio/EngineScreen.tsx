@@ -918,11 +918,6 @@ export function EngineScreen({ memberId }: { memberId: string }) {
         ) : (
           <div className="mt-3 space-y-3">
             <div className="flex flex-wrap gap-2">
-              {manage && (
-                <button type="button" disabled={!!busy || locked} onClick={() => void pickFolder()} className={hasRoot ? ghost : button}>
-                  {hasRoot ? "그림 모델만 다른 폴더로" : "📁 모델 폴더 바꾸기(다른 드라이브로)"}
-                </button>
-              )}
               <button type="button" disabled={!!busy} onClick={recheckAll} className={ghost}>
                 🔄 크기 다시 재기
               </button>
@@ -964,12 +959,12 @@ export function EngineScreen({ memberId }: { memberId: string }) {
           <div className="mt-4 space-y-4 text-sm">
             <StorageView pc={pc} models={models} />
             <div>
-              <p className="font-bold">📁 그림 모델 폴더 옮기기</p>
+              <p className="font-bold">{hasRoot ? "📁 그림 모델만 다른 폴더로 옮기기" : "📁 그림 모델 폴더 옮기기(다른 드라이브로)"}</p>
               <p className="mt-1 text-xs text-[var(--muted)]">버튼을 누르면 회원님 PC에 폴더 선택 창이 뜹니다. 고른 폴더는 5분 안에 한 번만 쓸 수 있습니다. 그림을 그리는 중에는 옮길 수 없습니다.</p>
               {models?.moving && <p className="mt-2 text-xs">옮기는 중… {typeof models.moving.total === "number" && models.moving.total > 0 ? `${Math.round(((models.moving.done ?? 0) / models.moving.total) * 100)}%` : ""}</p>}
               {models?.moveFailed && <p className="mt-2 text-xs text-amber-200">지난번 폴더 옮기기가 끝나지 못했습니다. 엔진 창을 확인한 뒤 다시 골라 주세요.</p>}
               {!picked ? (
-                <button type="button" disabled={!!busy || !!models?.moving || hold} onClick={() => void pickFolder()} className={`${ghost} mt-2`}>
+                <button type="button" disabled={!!busy || locked} onClick={() => void pickFolder()} className={`${ghost} mt-2`}>
                   {busy === "pick" ? "PC에서 폴더를 고르는 중…" : "폴더 고르기"}
                 </button>
               ) : (
@@ -977,6 +972,11 @@ export function EngineScreen({ memberId }: { memberId: string }) {
                   <p>
                     고른 폴더: <b>{folderLabel(picked)}</b>
                   </p>
+                  {!hasRoot && (
+                    <p className="text-amber-200">
+                      옮겨질 위치: <b>{folderLabel(picked)} \ ImageModels</b> — 지금 엔진(0.8.8)은 고른 폴더 안에 「ImageModels」 폴더를 만들어 그 안에 둡니다. 원하는 구조가 아니면 「그만두기」를 눌러 주세요.
+                    </p>
+                  )}
                   <div role="radiogroup" aria-label="옮기는 방법" className="flex flex-wrap gap-2">
                     <button type="button" role="radio" aria-checked={moveMode === "move"} onClick={() => setMoveMode("move")} className={ghost}>받아 둔 모델 옮기기</button>
                     <button type="button" role="radio" aria-checked={moveMode === "fresh"} onClick={() => setMoveMode("fresh")} className={ghost}>새 폴더에서 다시 받기</button>
