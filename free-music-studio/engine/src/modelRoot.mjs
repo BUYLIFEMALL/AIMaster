@@ -383,6 +383,15 @@ export function recoverFromObservation({ journal, observed }) {
     return { state: ops.length ? "recovering" : "idle", ops, committed: true };
   }
   if (s.gen !== journal.genBefore) return fail("settings-changed"); // 다른 일이 설정을 바꿈 — 손대지 않음
+  // P3(Master msg_531e97370ccd, 설계 15절 F8): 확정 전에는 같은 세대여도 설정 경로가 단계마다 출발 경로와 같아야 한다 —
+  // 이전 버전(0.8.8)은 세대를 올리지 않고 경로만 바꿀 수 있다. 비교는 문자열 그대로(확정 뒤 판정과 같은 방식).
+  // 빈 칸(미기록 = 기본 자리)은 출발 경로도 빈 값(set 단계)일 때만 같다고 본다 — 기본 자리가 어디인지 추정하지 않는다.
+  for (const st of journal.steps) {
+    const cur = s[KEY[st.kind]] ?? "";
+    if (typeof cur !== "string" || typeof st.from !== "string") return fail("settings-path-unknown");
+    if (cur === st.from) continue;
+    return fail(cur ? "settings-changed" : "settings-path-unknown");
+  }
   // 설정 저장 전 — 원래대로
   const ops = [];
   for (const st of [...movers].reverse()) {

@@ -380,3 +380,59 @@ test("완료 기록만으로 되돌리지 않음 — 기록은 다 done인데 �
   const early = { ...J, intents: [{ i: 0, op: "commit", state: "intent" }] };
   assert.equal(recoverFromObservation({ journal: early, observed: obs(after, { "C:\\R\\ImageModels": IMG, "D:\\M": MUS, "C:\\R\\MusicModels": DONE }) }).committed, true);
 });
+
+// ── P3(Master msg_531e97370ccd) — 확정 전 설정 경로 = 단계 출발 경로 ──
+const BEFORE_DIRS = { "C:\\Old\\ImageModels": IMG, "D:\\M": MUS, "C:\\R\\MusicModels": OUR };
+const pre = (settings, journal = withIntents("prepare", "copy:music")) => recoverFromObservation({ journal, observed: obs(settings, BEFORE_DIRS) });
+const held = (r, detail) => {
+  assert.deepEqual([r.state, r.reason, r.detail, r.ops], ["failed", "needs-check", detail, []]);
+};
+
+test("확정 전 — 같은 세대여도 이전 버전이 경로만 바꿨으면 settings-changed·할 일 0(두 단계 중 하나만 어긋나도)", () => {
+  // 정상(명시 경로가 출발 경로와 같음) — 기존 롤백 그대로
+  assert.deepEqual(pre(before).ops, [{ op: "remove-marked", kind: "music", path: "C:\\R\\MusicModels" }]);
+  // 0.8.8이 모델 폴더만 옮김(gen 그대로)
+  held(pre({ ...before, modelsDir: "E:\\Moved" }), "settings-changed");
+  // 0.8.8이 그림 폴더만 옮김
+  held(pre({ ...before, imageDir: "E:\\Img\\ImageModels" }), "settings-changed");
+  // 둘 다
+  held(pre({ ...before, imageDir: "E:\\I", modelsDir: "E:\\M" }), "settings-changed");
+  // 대소문자·끝 구분자만 달라도 추정하지 않고 보류(확정 뒤 판정과 같은 문자열 비교)
+  held(pre({ ...before, modelsDir: "d:\\m" }), "settings-changed");
+  held(pre({ ...before, modelsDir: "D:\\M\\" }), "settings-changed");
+});
+
+test("확정 전 — 설정 칸 미기록·빈 값은 기본 자리를 추정하지 않음(출발 경로가 있으면 보류, set 단계 빈 출발이면 같음)", () => {
+  // 설정에 경로 칸이 없음(기본 자리) — 출발 경로가 기본 자리인지 근거가 없으므로 보류
+  held(pre({ gen: 7, lastJob: "old" }), "settings-path-unknown");
+  held(pre({ gen: 7, lastJob: "old", imageDir: "C:\\Old\\ImageModels", modelsDir: "" }), "settings-path-unknown");
+  held(pre({ gen: 7, lastJob: "old", imageDir: "C:\\Old\\ImageModels", modelsDir: null }), "settings-path-unknown");
+  // 문자열이 아닌 값
+  held(pre({ ...before, modelsDir: 5 }), "settings-path-unknown");
+  held(pre({ ...before, imageDir: { p: "C:\\Old\\ImageModels" } }), "settings-path-unknown");
+  // set 단계(받아 둔 것 없음 — 출발 빈 값) + 설정도 빈 칸 → 같음, 할 일 0
+  const setOnly = { jobId: "job2", genBefore: 0, steps: [{ kind: "image", method: "set", from: "", to: "C:\\R\\ImageModels" }], intents: [] };
+  assert.deepEqual(recoverFromObservation({ journal: setOnly, observed: obs({ gen: 0 }, {}) }), { state: "idle", ops: [], committed: false });
+  assert.deepEqual(recoverFromObservation({ journal: setOnly, observed: obs({ gen: 0, imageDir: "" }, {}) }), { state: "idle", ops: [], committed: false });
+  // set 단계인데 설정에는 경로가 생김(이전 버전이 기본 폴더를 정해 저장) → 보류
+  held(recoverFromObservation({ journal: setOnly, observed: obs({ gen: 0, imageDir: "D:\\AIMaster\\ImageModels" }, {}) }), "settings-changed");
+});
+
+test("확정 전 — 과거 gen 칸 없는 설정(gen 0)·같은 세대 다른 경로", () => {
+  const J0 = { ...withIntents("prepare", "copy:music"), genBefore: 0 };
+  // gen 칸 없음 = 0으로 보는 것은 관측 쪽 계약(settingsGen) — 여기서는 0 그대로 넘어온 경우
+  assert.deepEqual(pre({ gen: 0, imageDir: "C:\\Old\\ImageModels", modelsDir: "D:\\M" }, J0).ops, [{ op: "remove-marked", kind: "music", path: "C:\\R\\MusicModels" }]);
+  held(pre({ gen: 0, imageDir: "C:\\Old\\ImageModels", modelsDir: "F:\\Other" }, J0), "settings-changed");
+  held(pre({ gen: 0 }, J0), "settings-path-unknown");
+  // 세대가 다르면 기존대로 settings-changed(경로 비교 전)
+  held(pre({ ...before, gen: 8 }), "settings-changed");
+});
+
+test("확정 전 경로 확인은 음질(tier) 등 다른 칸과 무관, 확정 뒤 정리·판정은 그대로", () => {
+  assert.deepEqual(pre({ ...before, tier: "xl", futureField: 1 }).ops, [{ op: "remove-marked", kind: "music", path: "C:\\R\\MusicModels" }]);
+  // 이름 바꾸기 되돌리기(정상)도 그대로
+  const r = recoverFromObservation({ journal: withIntents("prepare", "copy:music", "rename:image"), observed: obs({ ...before, tier: "base" }, { "C:\\R\\ImageModels": IMG, "D:\\M": MUS, "C:\\R\\MusicModels": DONE }) });
+  assert.deepEqual(r.ops, [{ op: "remove-marked", kind: "music", path: "C:\\R\\MusicModels" }, { op: "rename", kind: "image", from: "C:\\R\\ImageModels", to: "C:\\Old\\ImageModels" }]);
+  // 확정 뒤 원본 정리 — 설정 경로는 대상(기존 settings-partial 규칙), 출발 경로 비교는 하지 않음
+  assert.deepEqual(recoverFromObservation({ journal: J, observed: obs({ ...after, tier: "xl" }, { "C:\\R\\ImageModels": IMG, "D:\\M": MUS, "C:\\R\\MusicModels": DONE }) }).ops, [{ op: "cleanup-original", kind: "music", path: "D:\\M" }]);
+});
