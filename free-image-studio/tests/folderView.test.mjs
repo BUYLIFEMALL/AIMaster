@@ -507,3 +507,12 @@ test("연결 계층 — 세 폴더 선택 결과에 shown 전달(있을 때만)"
   const e = readFileSync(new URL("../src/lib/engine.ts", import.meta.url), "utf8");
   assert.equal((e.match(/\.\.\.\(typeof d\.shown === "string" \? \{ shown: d\.shown \} : \{\}\)/g) || []).length, 3);
 });
+
+test("맥 경로 shown(음악 담당 msg_4fb45ae0df28, 13-2 규칙 5·6) — 「/」 경로도 같은 검사", () => {
+  assert.equal(shownPath("/Users/…/Music/AI"), "/Users/…/Music/AI");
+  assert.equal(shownPath("/Volumes/Data/Free_AI_Model"), "/Volumes/Data/Free_AI_Model");
+  assert.equal(shownPath("/Users/kimmin/Music/AI"), "", "맥 사용자 이름 미가림은 버림");
+  assert.equal(shownPath("//server/share"), "", "이중 슬래시 네트워크 경로 거절");
+  assert.equal(shownPath("relative/path"), "");
+  assert.equal(folderLabel({ name: "AI", drive: "", shown: "/Users/…/Music/AI" }), "/Users/…/Music/AI");
+});

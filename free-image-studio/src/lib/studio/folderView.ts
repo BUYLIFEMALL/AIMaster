@@ -20,12 +20,20 @@ const driveOf = (v: unknown) => (/^[A-Za-z](?::[\\/]?)?$/.test(str(v)) ? `${str(
 
 /**
  * 엔진이 보낸 「사용자 이름만 가린 전체 경로」(shown, 계약 free-music-studio PLAN_20261125_ENGINE_MODEL_ROOT 13-2 `213303880`) —
- * 드라이브 글자로 시작하는 경로만, 제어 글자 제거, 260자까지. 사용자 이름이 가려지지 않은 「X:\Users\<이름>」 모양이 오면 버린다(그때는 드라이브 … \ 이름).
+ * 윈도우(드라이브 글자로 시작)·맥(「/」로 시작, 계약 13-2 규칙 5·6) 경로만, 제어 글자 제거, 260자까지.
+ * 사용자 이름이 가려지지 않은 「X:\Users\<이름>」·「/Users/<이름>」 모양이 오면 버린다(그때는 드라이브 … \ 이름). UNC(\\서버)는 받지 않음.
  */
 export function shownPath(v: unknown): string {
   const s = typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 260) : "";
-  if (!/^[A-Za-z]:\\/.test(s)) return "";
-  if (/^[A-Za-z]:\\Users\\(?!…(\\|$))/i.test(s)) return "";
+  if (/^[A-Za-z]:\\/.test(s)) {
+    if (/^[A-Za-z]:\\Users\\(?!…(\\|$))/i.test(s)) return "";
+    return s;
+  }
+  if (/^\/(?!\/)/.test(s)) {
+    if (/^\/Users\/(?!…(\/|$))/i.test(s)) return ""; // 맥 사용자 이름 미가림
+    return s;
+  }
+  return "";
   return s;
 }
 
