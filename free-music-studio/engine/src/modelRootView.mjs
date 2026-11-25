@@ -23,16 +23,39 @@ const freezeDeep = (v) => {
   return v;
 };
 
-/** 실제 경로 — 있으면 realpath, 아직 없으면 가장 가까운 있는 상위의 realpath + 남은 칸. 그 밖 오류는 예외(불명) */
+const unknown = () => Object.assign(new Error("path-unknown"), { code: "PATH_UNKNOWN" });
+/**
+ * 실제 경로(Master msg_cb92ae4299ec) — 있으면 realpath 결과가 실제 폴더일 때만, 아직 없으면 「그 이름 자체가 정말 없음」(lstat ENOENT —
+ * 끊어진 링크·파일이 아님)을 확인한 뒤 가장 가까운 있는 상위(역시 실제 폴더)의 실제 경로 + 남은 칸.
+ * ENOTDIR(상위가 일반 파일)·끊어진 링크·종류 불명·권한 오류 등은 예외(불명 → root 카드 판정값 없음).
+ */
 async function realOrAncestor(fs, p, dir) {
+  let real;
   try {
-    return await fs.realpath(dir);
+    real = await fs.realpath(dir);
   } catch (e) {
-    if (!e || (e.code !== "ENOENT" && e.code !== "ENOTDIR")) throw e;
+    if (!e || e.code !== "ENOENT") throw unknown(); // ENOTDIR·EACCES 등
+    // 이름 자체가 정말 없는가 — 끊어진 링크·다른 종류가 그 자리에 있으면 불명
+    try {
+      await fs.lstat(dir);
+      throw unknown(); // lstat은 되는데 realpath ENOENT → 끊어진 링크 등
+    } catch (le) {
+      if (le && le.code === "PATH_UNKNOWN") throw le;
+      if (!le || le.code !== "ENOENT") throw unknown();
+    }
     const parent = p.dirname(dir);
-    if (parent === dir) throw e;
+    if (parent === dir) throw unknown();
     return p.join(await realOrAncestor(fs, p, parent), p.basename(dir));
   }
+  // 있는 경로 — 실제 대상이 폴더여야 함(링크 아님·일반 파일 아님)
+  let st;
+  try {
+    st = await fs.lstat(real);
+  } catch {
+    throw unknown();
+  }
+  if (!st || typeof st.isDirectory !== "function" || st.isDirectory() !== true || (typeof st.isSymbolicLink === "function" && st.isSymbolicLink())) throw unknown();
+  return real;
 }
 const isWinP = (p) => p.sep === "\\";
 /** 실제 경로 a가 b와 같거나 b 안쪽인가(윈도우는 대소문자 무시) */

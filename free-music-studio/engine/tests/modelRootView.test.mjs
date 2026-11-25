@@ -8,17 +8,23 @@ import { rootMoveOps } from "../src/modelRoot.mjs";
 
 const p = path.win32;
 const err = (code) => Object.assign(new Error(code), { code });
-/** 메모리 파일 시스템: tree 경로 → "dir"(빈 폴더) | ["a.bin"](내용 있는 폴더) */
+/** 메모리 파일 시스템: tree 경로 → "dir"(빈 폴더) | ["a.bin"](내용 있는 폴더) | "file"(일반 파일) | "broken"(끊어진 링크). 드라이브 뿌리는 폴더 */
 function memFs(tree) {
   const keys = Object.keys(tree);
+  const isRoot = (x) => /^[A-Za-z]:\\$/.test(x);
+  const underFile = (x) => keys.some((k) => tree[k] === "file" && x.toLowerCase().startsWith(k.toLowerCase() + "\\"));
   return {
     async lstat(x) {
+      if (isRoot(x)) return { isSymbolicLink: () => false, isDirectory: () => true, dev: 1n, ino: 999n };
+      if (underFile(x)) throw err("ENOTDIR");
       if (!(x in tree)) throw err("ENOENT");
-      return { isSymbolicLink: () => false, isDirectory: () => true, dev: 1n, ino: BigInt(keys.indexOf(x) + 1) };
+      const t = tree[x];
+      return { isSymbolicLink: () => t === "broken", isDirectory: () => t !== "file" && t !== "broken", dev: 1n, ino: BigInt(keys.indexOf(x) + 1) };
     },
     async realpath(x) {
-      if (/^[A-Za-z]:\\$/.test(x)) return x; // 드라이브 뿌리는 있음
-      if (!(x in tree)) throw err("ENOENT");
+      if (isRoot(x)) return x; // 드라이브 뿌리는 있음
+      if (underFile(x)) throw err("ENOTDIR");
+      if (!(x in tree) || tree[x] === "broken") throw err("ENOENT");
       return x;
     },
     async readdir(x) {
@@ -72,7 +78,7 @@ test("12절 상태 칸 — modelsTogether·outputsUnderRoot는 실제 경로 비
     bootHeld: () => false,
     journalState: async () => null,
     movingNow: () => false,
-    fs: { ...memFs({}), realpath: async (x) => (x === "d:\\link" ? "e:\\free_ai_model\\Image_Model" : x) },
+    fs: { ...memFs({}), realpath: async (x) => (x === "d:\\link" ? "e:\\free_ai_model\\Image_Model" : x), lstat: async () => ({ isSymbolicLink: () => false, isDirectory: () => true, dev: 1n, ino: 5n }) }, // 확인된 정상 정션 — 실제 대상은 폴더
     oldDirs: () => ({ image: OLD_IMG, music: OLD_MUS }),
     songsDir: () => `${R}\\Music_Output`,
     p,
@@ -94,6 +100,37 @@ test("12절 상태 칸 — modelsTogether·outputsUnderRoot는 실제 경로 비
   // move: 저널 기록 → 그 상태, 이동 중인데 저널 없음 → 불명
   assert.deepEqual({ ...(await mk({ journal: { state: "recovering" } }).view()).move }, { state: "recovering" });
   assert.equal((await mk({ moving: true }).view()).move, undefined);
+});
+
+test("Master 반례 — 결과 폴더가 일반 파일 아래(ENOTDIR)·끊어진 링크·폴더 아닌 대상이면 outputsUnderRoot 불명, 정상 미생성 하위는 true", async () => {
+  const R = "E:\\Free_AI_Model";
+  const base = { [R]: "dir" };
+  const run = (tree, songs = `${R}\\Music_Output`) => mk({ status: { ok: true, value: { modelRoot: R } }, tree: { ...base, ...tree }, songs }).view();
+  // 정상: 루트는 있고 결과 폴더들은 아직 없음 → 상위(루트) 기준으로 true
+  assert.equal((await run({})).outputsUnderRoot, true);
+  // 루트의 일반 파일 아래 output → realpath ENOTDIR → 불명
+  assert.equal((await run({ [`${R}\\blocker`]: "file" }, `${R}\\blocker\\songs`)).outputsUnderRoot, undefined);
+  // 끊어진 링크(lstat 링크 성공 / realpath ENOENT) → 불명
+  assert.equal((await run({ [`${R}\\Music_Output`]: "broken" })).outputsUnderRoot, undefined);
+  // 결과 폴더 이름의 일반 파일(실제 대상이 폴더 아님) → 불명
+  assert.equal((await run({ [`${R}\\Music_Output`]: "file" })).outputsUnderRoot, undefined);
+  // 모델 쪽도 같은 규칙 — 설정 imageDir이 일반 파일이면 modelsTogether 불명
+  const v = await mk({ status: { ok: true, value: { modelRoot: R, imageDir: `${R}\\Image_Model` } }, tree: { ...base, [`${R}\\Image_Model`]: "file" } }).view();
+  assert.equal(v.modelsTogether, undefined);
+  // 권한 오류(EACCES) → 불명, 원문 오류는 밖으로 안 나감(값만 undefined)
+  const denied = createModelRootView({
+    readStatus: async () => ({ ok: true, value: { modelRoot: R } }),
+    bootHeld: () => false,
+    journalState: async () => null,
+    movingNow: () => false,
+    fs: { ...memFs(base), realpath: async (x) => (x.includes("Music_Output") ? Promise.reject(err("EACCES")) : x) },
+    oldDirs: () => ({ image: OLD_IMG, music: OLD_MUS }),
+    songsDir: () => `${R}\\Music_Output`,
+    p,
+  });
+  const dv = await denied();
+  assert.equal(dv.outputsUnderRoot, undefined);
+  assert.equal(JSON.stringify(dv).includes("EACCES"), false);
 });
 
 test("실제 작업 기록 읽기 — 파일 없음만 idle, 유효 기록은 진행·복구(busy), 손상·모양 틀림·읽기 실패는 불명(hold)", async () => {
