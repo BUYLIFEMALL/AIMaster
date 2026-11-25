@@ -1106,3 +1106,4 @@ AIF-PERSONA-DDL-LOCAL-3 / CC-SNS-01 해제: 66da40065.
 ENGINE-MODEL-ROOT-CONTRACT 보강 / CC-MUSIC-01 해제: 6dcd238d5.
 ENGINE-MODEL-ROOT-CONTRACT 보강 2 / CC-MUSIC-01: Master msg_7e4f69e306bf. 같은 세 경로(modelRoot.mjs·modelRoot.test.mjs·PLAN 문서) — 복구 정체성 확인·격리 응답 고정 문구. 쓰기 0.
 IMG-ENGINE-ROOT-UI / CC-ECOM-01 해제(engineView.ts·EnginePanels.tsx·jobsView.ts는 바뀌지 않음).
+MOV-M2-2-AVS-READ / CC-MOVIE-01: Master msg_3b2f9337ae7c. docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md M2 절 상태 갱신 + 결과 .ai/results/MOV-M2-2-AVS-LOUDNESS-READ-CC-MOVIE-01.md(새). 제품 편집·공용·사본·렌더·빌드·배포 0.
