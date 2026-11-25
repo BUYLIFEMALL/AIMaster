@@ -1464,6 +1464,7 @@ AIF-TIKTOK-SANDBOX-OAUTH-CORE / Codex(SNS) CC-SNS-01: Master msg_05343902ae15 �
 AIF-TIKTOK-SANDBOX-OAUTH-CORE / Codex(SNS) CC-SNS-01 해제: 6fc5b0d89 (OAuth 모의 9/9, 앱 회귀 987/987, 타입 검사 통과).
 AIF-TIKTOK-OAUTH-ATOMIC-CONSUME / Codex(SNS) CC-SNS-01: Master msg_edb4f6420058 배정. ai-influencer-studio/tests/sql/candidates/aif_tiktok_oauth_state_candidate.sql·tests/sql/tiktok_oauth_state.test.mjs 및 기존 TikTok 조사 문서 진행 한 절만. 일회성 로컬 PG 시험, 운영·앱 코드·배포 범위 없음.
 AIF-TIKTOK-OAUTH-ATOMIC-CONSUME / Codex(SNS) CC-SNS-01 해제: 073823da9 (격리 PG 11/11, OAuth 모의 9/9, 시험 DB 잔류 0).
+AIF-TIKTOK-OAUTH-ATOMIC-ISSUE / Codex(SNS) CC-SNS-01: Master msg_60898dc4f198 배정. ai-influencer-studio/tests/sql/candidates/aif_tiktok_oauth_issue_candidate.sql·tests/sql/tiktok_oauth_issue.test.mjs·기존 TikTok 조사 문서 결과 한 절만. 새 전용 로컬 PG 시험만.
 
 ENGINE-089-OWNER-HELPER-W5-WINDOWS-DIRECT-OBSERVE / Codex(Music) 해제: 코드 a26f9c6ba, 기록 fbcdf45bc, 고정 Go 36/36·Node 465/465·Electron 1/1, 독립 검수 대기.
 
