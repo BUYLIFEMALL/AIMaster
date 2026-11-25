@@ -109,8 +109,33 @@ test("따로 고른 종류의 저장 경로와 남은 종류 대상이 같거나
   // 별칭(실제 경로)으로 겹쳐도 거절
   const real = (x) => (x.toLowerCase() === "f:\\alias" ? `${T}\\Music_Model` : x);
   assert.equal(planRootMove({ ...base, names: NEW, real, custom: { image: true }, current: { image: "F:\\alias", music: "C:\\Data\\acestep" } }).reason, "custom-overlap");
+  // Win32 끝 구분자·대소문자가 달라도 같은 경로로 보고 거절
+  for (const img of [`${T}\\Music_Model\\`, `${T}\\Music_Model/`, "e:\\free_ai_model\\MUSIC_MODEL"]) {
+    assert.equal(planRootMove({ ...base, names: NEW, custom: { image: true }, present: { image: false }, current: { image: img, music: "C:\\Data\\acestep" } }).reason, "custom-overlap", img);
+  }
   // 겹치지 않으면 정상, 음악만 단계에
   const ok = planRootMove({ ...base, names: NEW, custom: { image: true }, current: { image: "D:\\MyImages", music: "C:\\Data\\acestep" } });
   assert.equal(ok.ok, true);
   assert.deepEqual(ok.steps.map((s) => s.kind), ["music"]);
+});
+
+test("POSIX — 역슬래시는 이름의 일부: 끝 역슬래시를 구분자로 지우지 않음(Master 재현 → 400 custom-overlap·steps 없음)", () => {
+  const px = path.posix;
+  const BS = String.fromCharCode(92);
+  const R = "/synthetic/custom-image" + BS; // 이름 끝에 역슬래시 글자 하나
+  const pb = { current: { image: R, music: "/elsewhere/acestep" }, sizes: { image: 1, music: 1 }, free: () => 1e15, sameVolume: () => true, p: px, names: NEW };
+  const r = planRootMove({ ...pb, target: R, custom: { image: true }, present: { image: false } });
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, "custom-overlap");
+  assert.equal("steps" in r, false);
+  // 실제 '/' 끝 구분자는 같은 경로
+  const r2 = planRootMove({ ...pb, target: "/synthetic/root", custom: { image: true }, present: { image: false }, current: { image: "/synthetic/root/Music_Model/", music: "/elsewhere/acestep" } });
+  assert.equal(r2.reason, "custom-overlap");
+  // POSIX는 대소문자를 구분 — 다른 폴더면 정상, 음악만 이동
+  const r3 = planRootMove({ ...pb, target: "/synthetic/root", custom: { image: true }, present: { image: false }, current: { image: "/synthetic/root/music_model", music: "/elsewhere/acestep" } });
+  assert.equal(r3.ok, true);
+  assert.deepEqual(r3.steps.map((s) => [s.kind, s.to]), [["music", "/synthetic/root/Music_Model"]]);
+  // 이름 끝 역슬래시가 붙은 형제 폴더는 다른 폴더(겹침 아님)
+  const r4 = planRootMove({ ...pb, target: "/synthetic/root", custom: { image: true }, current: { image: "/synthetic/root" + BS, music: "/elsewhere/acestep" } });
+  assert.equal(r4.ok, true);
 });

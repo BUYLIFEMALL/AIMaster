@@ -14,7 +14,8 @@ const isWin = (p) => p.sep === "\\";
 /** 비교용 열쇠 — 실제 경로로 풀고, 끝 구분자 없애고, 윈도우는 대소문자 무시 */
 function keyOf(x, p, real) {
   let k = p.resolve(real(p.resolve(x)));
-  if (k.length > p.parse(k).root.length) k = k.replace(/[\\/]+$/, "");
+  // 끝 구분자는 그 플랫폼의 실제 구분자만 — POSIX에서 역슬래시는 이름의 일부(Master msg_969bfb111e3f)
+  if (k.length > p.parse(k).root.length) k = k.replace(isWin(p) ? /[\\/]+$/ : /\/+$/, "");
   return isWin(p) ? k.toLowerCase() : k;
 }
 /** a가 b와 같거나 b 안쪽인가 */
