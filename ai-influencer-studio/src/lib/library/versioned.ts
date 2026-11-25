@@ -78,8 +78,10 @@ function prepareOutcome(p: Record<string, unknown>, requestId: string): Result |
 /** 저장소 오류가 「확실한 거절」인가 — 4xx 중 408·429 제외만. 상태 코드 없음·408·429·5xx는 불명(올라갔을 수도 있음, 저장소 후속 S3-1·S3-2). */
 function definiteReject(err: unknown): boolean {
   const e = (err ?? {}) as { statusCode?: unknown; status?: unknown };
-  const code = Number(e.statusCode ?? e.status);
-  return Number.isInteger(code) && code >= 400 && code < 500 && code !== 408 && code !== 429;
+  const raw = e.statusCode ?? e.status;
+  // 정상 정수 또는 정확히 세 자리 숫자 문자열만 코드로 인정(Mac 반례 3: Number([400])=400 같은 변환으로 배열 등이 확정 거절로 읽히지 않게)
+  const code = typeof raw === "number" && Number.isInteger(raw) ? raw : typeof raw === "string" && /^\d{3}$/.test(raw) ? Number(raw) : NaN;
+  return code >= 400 && code < 500 && code !== 408 && code !== 429;
 }
 
 async function markUpload(d: VersionedDeps, requestId: string, which: "json" | "photo", state: "started" | "finished" | "failed"): Promise<Record<string, unknown> | null> {
@@ -214,9 +216,12 @@ export type ReadDeps = VersionedDeps & {
 };
 
 async function readJsonFile(bucket: Bucket, path: string): Promise<Record<string, unknown> | null> {
-  const { data, error } = await bucket.download(path);
-  if (error || !data) return null;
-  try { return JSON.parse(await data.text()); } catch { return null; }
+  // 내려받기가 오류 객체가 아니라 예외(거절 Promise)로 끝나도 null — 호출 쪽의 1회 포인터 재조회로 이어진다(Mac 반례 2)
+  try {
+    const { data, error } = await bucket.download(path);
+    if (error || !data) return null;
+    return JSON.parse(await data.text());
+  } catch { return null; }
 }
 
 /** 행의 현재 JSON 읽기 — 실패하면 행을 1회 재조회해 포인터가 바뀌었을 때만 다시 읽는다. 돌려주는 행은 실제로 읽은 쪽. */
@@ -246,7 +251,10 @@ export async function listVersioned(d: ReadDeps, legacy: LegacyRead): Promise<Re
     try { known = await d.rowsForIds(legacyIds); } catch { return fail(500, "페르소나·소재를 불러오지 못했습니다."); }
   }
   const hidden = new Set([...active, ...known].map((r) => r.id));
-  const live = active.filter((r) => r.kind === "persona");
+  // 두 조회 사이에 커밋이 끼면 같은 id가 다른 rev로 두 번 보일 수 있다 — 높은 rev가 진실(Mac 반례 1). 최신이 deleted면 어느 사본도 표시 0.
+  const latest = new Map<string, ItemRow>();
+  for (const r of [...active, ...known]) { const cur = latest.get(r.id); if (!cur || r.rev > cur.rev) latest.set(r.id, r); }
+  const live = [...latest.values()].filter((r) => r.state === "active" && r.kind === "persona");
   let unreadable = 0;
   const fresh = (await Promise.all(live.map(async (r) => {
     const got = await readCurrent(d, r);
@@ -275,8 +283,12 @@ export async function getVersioned(d: ReadDeps, legacy: LegacyRead, id: unknown)
   const item = { ...got.json, id, rev: got.row.rev, versioned: true };
   const photoPath = got.row.current_photo_path;
   if (!photoPath) return { status: 200, body: { item, image: null } };
-  const { data, error } = await d.bucket.download(photoPath);
-  if (error || !data) return fail(500, "등록한 사진을 불러오지 못했습니다.");
+  let data: { arrayBuffer: () => Promise<ArrayBuffer> } | null = null;
+  try {
+    const got = await d.bucket.download(photoPath);
+    if (!got.error) data = got.data;
+  } catch { data = null; } // 예외도 제어된 500
+  if (!data) return fail(500, "등록한 사진을 불러오지 못했습니다.");
   const mime = Object.keys(MIME).find((m) => photoPath.endsWith(`.${MIME[m].ext}`));
   return { status: 200, body: { item, image: `data:${mime};base64,${Buffer.from(await data.arrayBuffer()).toString("base64")}` } };
 }

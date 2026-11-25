@@ -456,3 +456,62 @@ test("S3-4 같은 prepared 요청인데 사진을 아직 시작하지 않았으�
   assert.equal(t.calls.upload, 0);
   assert.equal(t.reqs.get(`${U}|${req(1)}`).photo, "failed");
 });
+
+// ── Mac 독립 반례 3건(Master msg_34a46ff1f67a · Mac msg_39072bba2c6e) ──
+test("D-1 활성 목록 뒤 구형 후보 조회에서 같은 id의 삭제가 보이면 최신 행 우선 — 어느 사본도 표시 0", async () => {
+  const rowsActive = [{ id: ITEM, kind: "persona", rev: 1, state: "active", current_json_path: jpath(ITEM, req(1)), current_photo_path: null }];
+  const t = readFake({ rows: rowsActive, files: { [jpath(ITEM, req(1))]: { kind: "persona", name: "옛 버전", note: "", look: {}, id: ITEM, updatedAt: 1 } },
+    legacy: [{ id: ITEM, kind: "persona", name: "구형", note: "", look: {}, updatedAt: 0 }] });
+  // 두 조회 사이에 삭제 커밋: 후보 조회는 rev 2 deleted를 돌려줌
+  t.deps.rowsForIds = async () => [{ id: ITEM, kind: "persona", rev: 2, state: "deleted", current_json_path: null, current_photo_path: null }];
+  const r = await listVersioned(t.deps, t.legacyApi);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.items, []);
+});
+
+test("D-1b 후보 조회가 더 최신 active rev를 돌려주면 그 행의 포인터로 읽음", async () => {
+  const t = readFake({
+    rows: [{ id: ITEM, kind: "persona", rev: 1, state: "active", current_json_path: jpath(ITEM, req(1)), current_photo_path: null }],
+    files: { [jpath(ITEM, req(1))]: { kind: "persona", name: "rev1", note: "", look: {}, id: ITEM, updatedAt: 1 }, [jpath(ITEM, req(3))]: { kind: "persona", name: "rev3", note: "", look: {}, id: ITEM, updatedAt: 3 } },
+    legacy: [{ id: ITEM, kind: "persona", name: "구형", note: "", look: {}, updatedAt: 0 }],
+  });
+  t.deps.rowsForIds = async () => [{ id: ITEM, kind: "persona", rev: 3, state: "active", current_json_path: jpath(ITEM, req(3)), current_photo_path: null }];
+  const r = await listVersioned(t.deps, t.legacyApi);
+  assert.deepEqual(r.body.items.map((i) => [i.name, i.rev]), [["rev3", 3]]);
+});
+
+test("D-2 현재 JSON 내려받기가 예외(거절 Promise)여도 1회 포인터 재조회로 복구, 그래도 실패면 목록 unreadable·한 건 500(제어된 응답)", async () => {
+  const newP = jpath(ITEM, req(2));
+  const row = { id: ITEM, kind: "persona", rev: 1, state: "active", current_json_path: jpath(ITEM, req(1)), current_photo_path: null };
+  const t = readFake({ rows: [row], files: { [newP]: { kind: "persona", name: "새", note: "", look: {}, id: ITEM, updatedAt: 2 } } });
+  const orig = t.deps.bucket.download;
+  t.deps.bucket.download = async (p) => { if (p === row.current_json_path) throw new Error("network"); return orig(p); };
+  t.deps.getItemRow = async () => ({ ...row, rev: 2, current_json_path: newP });
+  const r = await listVersioned(t.deps, t.legacyApi);
+  assert.deepEqual(r.body.items.map((i) => i.name), ["새"]);
+  // 재조회 뒤 포인터도 예외
+  const u = readFake({ rows: [row] });
+  u.deps.bucket.download = async () => { throw new Error("network"); };
+  u.deps.getItemRow = async () => ({ ...row, rev: 2, current_json_path: newP });
+  const lr = await listVersioned(u.deps, u.legacyApi);
+  assert.deepEqual([lr.status, lr.body.unreadable], [200, 1]);
+  const g = await getVersioned(u.deps, u.legacyApi, ITEM);
+  assert.equal(g.status, 500);
+  // 사진 내려받기 예외도 제어된 500
+  const w = readFake({ rows: [{ ...row, current_photo_path: ppath(ITEM, req(1)) }], files: { [row.current_json_path]: { kind: "persona", name: "a", note: "", look: {}, id: ITEM, updatedAt: 1 } } });
+  const wo = w.deps.bucket.download;
+  w.deps.bucket.download = async (p) => { if (p.endsWith(".jpg")) throw new Error("network"); return wo(p); };
+  assert.equal((await getVersioned(w.deps, w.legacyApi, ITEM)).status, 500);
+});
+
+test("D-3 확실한 거절은 정상 정수 또는 정확히 세 자리 숫자 문자열인 4xx(408·429 제외)만 — 배열·소수·자릿수 틀림·공백은 503 unknown·started 보존", async () => {
+  const cases = [[[400], "started"], ["4000", "started"], [400.5, "started"], ["40", "started"], [" 400", "started"], [true, "started"], [{ v: 400 }, "started"],
+    [400, "failed"], ["403", "failed"], ["408", "started"], [429, "started"]];
+  for (const [code, want] of cases) {
+    const t = fake();
+    t.deps.bucket.upload = async () => ({ error: { statusCode: code } });
+    const r = await create(t, { image: JPG });
+    assert.equal(t.reqs.get(`${U}|${req(1)}`).photo, want, JSON.stringify(code));
+    if (want === "started") assert.deepEqual([r.status, r.body.status, r.body.requestId], [503, "unknown", req(1)], JSON.stringify(code));
+  }
+});
