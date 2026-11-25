@@ -1,5 +1,7 @@
 # 블로그
 
+> **🔄 임시 담당 (2026-11-26 주인님 지시: 「크레딧이 다되어서 Codex(Video)가 임시로 업무를 인수인계 받아 작업」)**: Claude(Blog) `CC-BLOG-01` 크레딧 소진으로 **Codex(Video)가 블로그·SNS 겸임 업무를 임시로 이어받는다.** 먼저 [`docs/HANDOFF_20261126_BLOG_TO_CODEX_VIDEO.md`](../HANDOFF_20261126_BLOG_TO_CODEX_VIDEO.md)를 읽는다(진행 중 BLOG-PPLX 13개 앱 확대 — ai-auto-blog 기준 완료·tistory `dc0369038` Master 회신 대기, 공용 사본 `perplexity-shared-*`, 작업 규칙). Claude(Blog)가 돌아오면 그 문서 끝 「임시 담당 작업 기록」으로 되돌려 받는다.
+
 > **🔁 담당 겸임 (2026-11-26 주인님 지시: 「너가 sns담당자야」)**: 이 블로그 담당 `CC-BLOG-01`(Orca 터미널 `term_75d65694-bb37-4a9e-a9ca-4f8b93be7b56`)이 **SNS 담당 역할도 함께 맡는다** — AI 인플루언서·웹툰·4컷 만화 소스·문서는 직접 처리한다(상세 `docs/roles/sns.md` 맨 위). 블로그↔인플루언서 연결 작업(블로그로 보내기 등)은 양쪽을 한 세션이 끝까지 맡는다.
 
 ## 현재 요약 (2026-11-20 기준 — 이 절을 먼저 읽는다)
