@@ -138,6 +138,7 @@ function loadRoute({ perplexity, structureCalls, inserts }) {
       structureBlogCandidates: async () => { structureCalls.push(1); return [{ title: '후보', summary: '요약', keywords: ['k'] }] },
     },
     '@/blog/utils/ai/perplexityErrors': loadFile(path.join(root, 'utils/ai/perplexityErrors.ts'), baseStubs, {}),
+    '@/blog/utils/ai/perplexityModels': loadFile(path.join(root, 'utils/ai/perplexityModels.ts'), baseStubs, {}),
   }
   return loadFile(path.join(root, 'app/api/candidates/perplexity/route.ts'), stubs, {})
 }

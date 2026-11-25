@@ -7,6 +7,7 @@ export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
 import { searchPerplexityTrending, structureBlogCandidates, type BlogCandidateDraft } from '@/blog/utils/ai/collector'
 import { isPerplexityRequestError, perplexityHttpStatus } from '@/blog/utils/ai/perplexityErrors'
+import { validatePerplexitySetting } from '@/blog/utils/ai/perplexityModels'
 
 async function insertCandidates(
   supabase: ReturnType<typeof createAdminClient>,
@@ -45,12 +46,21 @@ export async function POST(request: NextRequest) {
   if (!topic) {
     return NextResponse.json({ error: '주제를 입력해주세요.' }, { status: 400 })
   }
+  // 2026-11-26 Master msg_af77ea257874: 화면이 보낸 저장 설정을 제공자 요청 전에 다시 검사한다. 보내지 않으면(저장 설정 없음) 지금 Sonar.
+  const setting = validatePerplexitySetting(body.perplexitySetting ?? null)
+  if (!setting.ok) {
+    return NextResponse.json({ error: setting.error, code: 'setting' }, { status: 400 })
+  }
 
   try {
     const supabase = createAdminClient()
     const perplexityKey = (await resolveApiKey(supabase, user.id, 'perplexity')) ?? ''
     const openaiKey = (await resolveApiKey(supabase, user.id, 'openai')) ?? ''
-    const trendText = await searchPerplexityTrending(topic, perplexityKey)
+    const trendText = await searchPerplexityTrending(
+      topic,
+      perplexityKey,
+      setting.mode === 'search_model' ? { mode: 'search_model', model: setting.model } : { mode: setting.mode },
+    )
     const drafts = await structureBlogCandidates({ rawText: trendText, maxItems: 5, apiKey: openaiKey })
     await insertCandidates(supabase, user.id, topic, drafts, categoryId)
     return NextResponse.json({ success: true, count: drafts.length })

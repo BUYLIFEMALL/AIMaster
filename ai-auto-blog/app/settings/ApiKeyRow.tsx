@@ -17,6 +17,7 @@ import {
   type ContentProvider,
   type PreferenceSaveResult,
 } from '@/blog/utils/ai/contentModels'
+import { PerplexityPreference } from '@/blog/components/settings/PerplexityPreference'
 
 // 2026-11-19 주인님 지시: 플랫폼 카드마다 쓸 모델을 고른다. 고른 값은 이 브라우저에 기억되고
 // AI 글쓰기 화면에서 그 플랫폼을 고르면 이 모델이 먼저 선택된다(글쓰기 화면에서 바꿔도 같이 기억).
@@ -270,6 +271,7 @@ export function ApiKeyRow({ provider, label, maskedValue }: ApiKeyRowProps) {
         )}
 
         {isContentProvider(provider) && <ModelPreference provider={provider} />}
+        {provider === 'perplexity' && <PerplexityPreference />}
 
         {state.error && <p className="mt-1 text-xs font-medium text-rose-600">⚠️ {state.error}</p>}
       </div>

@@ -11,6 +11,7 @@ import { getBlogBasePath, getBlogAuthPath } from '@/blog/utils/basePath'
 import CategoryManagementModal from '@/blog/app/_components/CategoryManagementModal'
 import ShortsSearch from '@/blog/components/candidates/ShortsSearch'
 import { clearCollectDraft, saveCollectDraft, takeCollectDraft } from '@/blog/utils/collectDraft'
+import { PERPLEXITY_MODE_INFO, readSavedPerplexitySetting, validatePerplexitySetting } from '@/blog/utils/ai/perplexityModels'
 
 interface Candidate {
   id: string
@@ -42,7 +43,7 @@ type BrowserSupabase = ReturnType<typeof createClient>
 type AuthUserResult = { data: { user: { id: string; email?: string | null } | null } }
 const errorText = (err: unknown, fallback: string) => (err instanceof Error && err.message) || fallback
 // 회원이 설정·결제 쪽에서 고쳐야 하는 Perplexity 오류 코드(utils/ai/perplexityErrors.ts). 한도·일시 오류는 잠시 뒤 다시 누르면 된다.
-const SETTINGS_FIX_CODES = new Set(['auth', 'balance', 'tier', 'forbidden'])
+const SETTINGS_FIX_CODES = new Set(['auth', 'balance', 'tier', 'tier_or_balance', 'forbidden', 'setting'])
 // 탭 저장소(설정 왕복 동안만 입력 초안 보관). 쓸 수 없는 환경이면 null.
 const tabStorage = () => { try { return window.sessionStorage } catch { return null } }
 
@@ -79,6 +80,8 @@ export default function CandidatesPage() {
 
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [userId, setUserId] = useState('')
+  // 설정에서 고른 Perplexity 검색 방식(브라우저 저장). 저장이 없으면 지금 Sonar.
+  const [perplexityModeLabel, setPerplexityModeLabel] = useState('')
   const [loading, setLoading] = useState(true)
   const [candidates, setCandidates] = useState<Candidate[]>([])
   const [deletingId, setDeletingId] = useState<string | null>(null)
@@ -151,6 +154,8 @@ export default function CandidatesPage() {
       }
       setUserEmail(user.email ?? null)
       setUserId(user.id)
+      const pplx = validatePerplexitySetting(readSavedPerplexitySetting())
+      setPerplexityModeLabel(pplx.ok ? PERPLEXITY_MODE_INFO[pplx.mode].label + (pplx.mode === 'search_model' ? ` · ${pplx.model}` : '') : '설정 확인 필요')
       // 설정에서 돌아온 경우: 같은 회원의 입력 초안을 한 번만 채운다(수집은 회원이 다시 눌러야 실행).
       const restored = takeCollectDraft(tabStorage(), user.id, Date.now())
       if (restored) {
@@ -240,9 +245,19 @@ export default function CandidatesPage() {
   const handlePerplexitySubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!perplexityTopic.trim()) return
+    // 2026-11-26 Master msg_af77ea257874: 저장된 검색 방식이 잘못됐으면 요청을 보내지 않고 설정 안내(조용한 대체 없음).
+    const saved = readSavedPerplexitySetting()
+    const check = validatePerplexitySetting(saved)
+    if (!check.ok) {
+      setResultMsg(null)
+      setErrorCode('setting')
+      setErrorMsg(check.error)
+      return
+    }
     handleCollect('/api/candidates/perplexity', {
       topic: perplexityTopic.trim(),
       categoryId: collectCategoryId || undefined,
+      ...(saved === null ? {} : { perplexitySetting: saved }),
     })
   }
 
@@ -552,6 +567,9 @@ export default function CandidatesPage() {
               >
                 {collecting ? '검색 중...' : '현재 트렌딩 앵글로 주제 생성'}
               </button>
+              {perplexityModeLabel && (
+                <p className="text-[11px] text-slate-500">검색 방식: {perplexityModeLabel} · <a href="/settings" className="underline">설정에서 변경</a></p>
+              )}
             </form>
           )}
 

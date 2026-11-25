@@ -2,7 +2,7 @@
 
 - 작성: [역할: blog] Claude(Blog) CC-BLOG-01(윈도우)
 - 출처: 주인님 직접 요청 → Tester 인계 `msg_b274f608e04b` → 주인님 「A안 먼저」(2026-11-26) → Master 배정 `BLOG-PPLX-TIER-A`(`msg_92b26dfd6c81`, 13개 프로그램 중 ai-auto-blog 첫 적용)
-- 상태: **1차(A: 오류 분류·후보 화면 복구) 로컬 구현·모의 검증 완료**(아래 §6). **2차(모델·검색 방식 선택) 설계 — Master 확정 대기.** 유료 호출·운영 쓰기·배포·다른 프로그램 편집 0.
+- 상태: 1차 A·보완 완료, **③ S1~S6 로컬 구현·모의 종단 검증 완료(2026-11-26, 미배포)** — 다음은 Mac 독립 검수 → 실계정 검수(별도 승인) → 배포(별도 승인). 유료 호출·운영 쓰기·배포·다른 프로그램 편집 0.
 
 ## 1. 지금 상태 (코드 읽기, 수정 전)
 
@@ -71,6 +71,20 @@
 **가격 안내(선택 칸 아래, 공식 표 2026-11-26 확인)**: Search API 성공 요청당 표준 $5/1천 건, 빠른(fast) $1/1천 건, 실패·429는 과금 없음. 모델은 토큰 단가(예 Tier 0 `perplexity/glm-5.3` 입력 $1.40·출력 $4.40 / 100만 토큰, `glm-5.3-flash` $0.15·$0.50). 검색과 모델은 같은 크레딧 잔액에서 각각 차감. `GET /orchestrator/v1/models` 호출 자체의 과금 여부는 문서에 없음 → S3 실계정 검수 때 확인.
 
 **수동 재시도 조건**: 회원이 「수집」을 다시 누를 때만. 429는 안내 시간 뒤, 키·잔액·등급·권한은 설정에서 고친 뒤(입력 복원됨), 모델 404는 모델 확인 뒤. 결과가 불확실한 요청(시간 초과)은 자동으로 다시 보내지 않는다.
+
+**S2~S6 로컬 구현 결과(2026-11-26, Master msg_af77ea257874, 미배포)**
+
+| 단계 | 구현 | 위치 |
+|---|---|---|
+| S2 ✅ | 설정 Perplexity 카드 「글감 검색 방식」(현재 Sonar 기본 / 검색만 / 검색+선택 모델) + 「정리 모델」(Tier 0 / Tier 1 이상 묶음, Tier 2 모델은 「Tier 2 이상 필요」, 모델별 가격) + 방식별 비용 안내. 브라우저 저장 `ai-auto-blog:perplexity-setting`, 저장 전 검사(잘못된 값 저장 안 함), 모델을 고르기 전에는 저장하지 않음 | `components/settings/PerplexityPreference.tsx`, `app/settings/ApiKeyRow.tsx`, `utils/ai/perplexityModels.ts` |
+| S3 ✅ | 「내 키로 사용 가능 모델 확인」 → `GET /api/perplexity/models`(회원 본인 키로 `GET /orchestrator/v1/models` 1회, `private, no-store`, 저장·공유 없음). 「이 키 목록에 있음/없음」 표시, 목록에 없는 모델을 고르면 경고(선택은 막지 않음 — 목록은 호출 보장이 아니므로) | `app/api/perplexity/models/route.ts` |
+| S4 ✅ | 목록 확인이 거절(401/402/403)되거나 빈 목록이면 「원인은 단정할 수 없습니다(사용 등급·크레딧·조직 또는 프로젝트의 API 접근 설정)」 + 「검색만으로 바꾸기」 버튼. 「가입 크레딧만」이라고 단정하는 문구 없음 | 같은 카드 |
+| S5 ✅ | `searchPerplexityTrending(topic, key, setting?)`: 설정 없음·sonar = 지금 Sonar 요청과 바이트 동일 / search = `POST /search`(query, max_results 10, recency week) 결과를 정리용 원문으로 / search_model = 검색 → `POST /orchestrator/v1/chat/completions`(선택 모델, 검색 자료만 근거). 선택 모델은 어떤 요청보다 먼저 검사(접두사 없음·오타·미지원 = 설정 오류, 요청 0). 검색 결과 0건이면 모델 호출 전 중단. 후보 라우트가 화면이 보낸 저장 설정을 다시 검사해 잘못되면 400 `setting`(제공자 요청·구조화·저장 0). 후보 화면은 저장 설정이 있을 때만 `perplexitySetting`을 보내고, 잘못된 저장값이면 요청 없이 설정 안내 | `utils/ai/collector.ts`, `app/api/candidates/perplexity/route.ts`, `app/candidates/page.tsx` |
+| S6 ✅ | 오류 분류 보강: Orchestrator 경로의 이유 없는 402 = `tier_or_balance`(등급·잔액 단정 안 함), 「requires usage tier N」 402 = `tier`, 404 `Invalid model` 문장도 `model`, 403은 「사용 등급과 별개로 조직·프로젝트 API 사용 권한·접근 설정」 안내, 저장 설정 오류 = `setting`(400). 모든 실패는 한 번만 보내고 자동 재시도·자동 다른 모델 대체 없음, 원문·키는 화면·로그에 없음. 키·잔액·등급·권한·설정 오류는 설정 링크(+입력 복원) | `utils/ai/perplexityErrors.ts` |
+
+**모의 종단 시험**(`tests/perplexity-flow.test.cjs` 12개): 설정에서 모델 선택·저장 → 후보 화면 입력(주제·카테고리) 보관 → 설정 다녀와 복원 → 「수집」 → 라우트 → 실제 요청 주소·본문(`/search` query, Orchestrator model, 회원 본인 키) → 구조화 1회·저장 1회(주제·카테고리) → 저장 설정을 지우면 다시 Sonar 요청. 외부 호출 0.
+
+**출처·예약 동작 유지**: 후보 저장 형식(`source_type='perplexity'`, `source_input`=주제, 카테고리)은 그대로이고, Perplexity 수집에는 예약 기능이 없어 영향 없음.
 
 **S1에서 함께 확인한 공식 FAQ 사항(다음 단계 반영)**: ① 402는 FAQ상 「등급 부족」으로 설명되고 잔액 부족 형식은 문서에 없음 — 1차 A의 「usage tier 숫자 없는 402 = 잔액」 분류는 Sonar 경로 기준이며, Orchestrator 경로에서는 「등급 또는 잔액」으로 함께 안내하도록 S6에서 조정 ② 없는 모델 ID는 HTTP 404 「Invalid model …」이고 Chat Completions 형식에는 `model_not_found` 코드가 없음 — S5/S6에서 404+「Invalid model」 문구도 model로 분류 ③ 접두사 없는 ID가 가장 흔한 실패(`gpt-6-luna` ✗ / `openai/gpt-6-luna` ✓) — S1 검증이 제공자 요청 전에 막음 ④ 403은 ZDR 제외·조직 접근 설정·접근 제한·안전 식별자 차단 등 여러 원인 ⑤ Orchestrator는 제공사(OpenAI 등) 키를 받지 않고 Perplexity 키·크레딧만 사용.
 
