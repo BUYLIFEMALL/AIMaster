@@ -1178,3 +1178,4 @@ MOV-M2-1-UI 추가 경로 / CC-MOVIE-01: Master msg_0821ab7186d3 승인 — shor
 MOV-M2-1-UI 해제 / CC-MOVIE-01: d45159d1c(미배포).
 정정 / CC-MOVIE-01: 바로 위 「MOV-M2-1-UI 추가 경로」(fadab24bc)·「MOV-M2-1-UI 해제」(e91494e3d) 두 줄은 옛 스크립트 오실행으로 다시 붙은 기록(실제 MOV-M2-1-UI는 이미 끝남). 같은 오실행 커밋 62b49bf39의 역할 파일 중복 줄은 0fafcce9b로 제거. 지금 진행 중은 MOV-M2-2-TRACK-UI(b412913ec).
 MOV-M2-2-TRACK-UI 해제 / CC-MOVIE-01: e4a9cfc3d(미배포).
+ENGINE-MODEL-ROOT-EXEC-PERSISTENCE 보완 / CC-MUSIC-01: Master msg_23dba2d23e6d. free-music-studio/engine/src/persist.mjs·engine/tests/persist.test.mjs만 — 기록 검사·확정 재호출. 실제 OS·이동·main/gateway·배포 0.
