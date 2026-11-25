@@ -164,7 +164,7 @@
 | 이후 | §3 다른 분야 제안을 각 담당 `IMPROVEMENTS.md`에 남김 | 각 담당 | 각 담당 판단 |
 
 - 배포: 작은 수정은 모아 배포(대기 묶음에 합침), 빌드는 팀 한 번에 하나, 실행 전 승인.
-- 매 단계: 점유 등록 → 플랜(프로그램 폴더 `docs/PLAN_YYYYMMDD_*.md`) → 구현 → 시험·tsc → 내 경로 커밋 → Master 보고 → Mac 독립 검수.
+- 매 단계: 점유 등록 → **그 단계에 맞는 스킬을 먼저 불러 최신 사용법 확인(§7)** → 플랜(프로그램 폴더 `docs/PLAN_YYYYMMDD_*.md`) → 구현 → 시험·tsc → 내 경로 커밋 → Master 보고 → Mac 독립 검수.
 - 완료 때 갱신: `docs/SHARED_MODULES.md`·`docs/SHARED_FEATURE_MAP.md`(새 공용 3개), `docs/PROGRAM_CAPABILITY_MAP.md` 카드, `docs/EXTERNAL_PROGRAM_ANALYSIS_REGISTRY.md`(HyperFrames·Remotion 스킬·Tesseract.js 카드).
 
 ## 5. 주인님 결정 대기 (Master 취합)
@@ -183,3 +183,32 @@
 ## 6. 하지 않는 것
 
 서버 Puppeteer·서버 렌더 / 실행기 `audio` 명령으로 영상 소리 바꾸기(영상이 사라짐, §0) / 립싱크 검사 / HeyGen / Remotion → HyperFrames 일괄 교체 / 남의 영상 내려받기(`yt-dlp`) / 백업 카테고리 프로그램 적용 / 다른 분야 프로그램 일괄 수정.
+
+## 7. 새로 설치한 영상 스킬·플러그인 활용 계획 (2026-11-25 주인님 질문 「스킬·플러그인 활용도 고려되는 플랜인가」 반영)
+
+> 스킬·플러그인은 **개발하는 에이전트가 쓰는 도구**(최신 API 사용법·모범 사례·검사 방법 안내)이며 회원 화면에 들어가는 기능이 아니다. 각 단계 시작 때 해당 스킬을 불러 공식 사용법과 우리 코드를 대조하고, 스킬이 권하는 방식이 이 저장소 규칙(서버 렌더 금지·회원 본인 키·0번 규칙·확장 폴더 규칙)과 부딪히면 저장소 규칙을 따른다.
+
+- 설치 상태(2026-11-25 확인): **Remotion 공식 스킬 14개는 이 세션에서 사용 가능**. **HyperFrames 플러그인(`hyperframes@hyperframes` 0.9.93)은 설정에서 켜져 있지만 현재 세션에는 불러와지지 않음** → Claude Code를 다시 시작한 새 세션에서 쓴다(N2 착수 전 확인).
+- 우리 코드 기준: `ai-video-studio`·`music-video-studio` 모두 `remotion`·`@remotion/web-renderer` 4.0.538, `mediabunny` 1.62.0.
+
+| 스킬·플러그인 | 쓰는 단계 | 어떻게 쓰나 | 주의 |
+|---|---|---|---|
+| `remotion-best-practices`(안내 시작점) | M2-2단계·M3·AVS 「영상 합치기」를 손댈 때마다 | 어느 세부 스킬을 볼지 고르고 Composition 작성 모범 사례를 `components/edit/Composition.tsx`와 대조 | — |
+| `remotion-multimedia`(Mediabunny) | M1·M2-2단계·N1 | AVS가 이미 쓰는 `mediabunny`로 긴 영상의 소리만 뽑아 무음 찾기(M1), 렌더된 MP4의 소리를 풀어 소리 크기 재기(M2 검수), 녹화 WebM을 MP4로 바꾸기(N1) — 새 라이브러리 추가 없이 | 브라우저 안에서만(서버 변환 금지) |
+| `remotion-markup`·`remotion-interactivity` | M2-2단계 | 트랙별 `<Audio volume>` 자동 제안 값을 넣을 때 Remotion Studio에서 편집 가능한 구조로 작성 | — |
+| `remotion-captions` | M3 | 받아쓰기(Gemini·ElevenLabs) 낱말 시각 → Remotion 자막 형식 변환과 낱말 강조 자막 표시 방식을 공식 방식과 대조(AVS 해설·쇼츠 자막) | 낱말 시각 오차(최대 0.7초) 때문에 기본은 문장 단위 유지 |
+| `remotion-render` | M2-2단계·AVS 배포 전 | `renderMediaOnWeb` 사용·설정 점검(브라우저 렌더) | 서버 렌더·Lambda 안내는 쓰지 않음 |
+| `remotion-elements` | AVS·뮤직비디오 다음 개선(별도 플랜) | 제목·배경·자막 스타일 같은 기성 컴포넌트를 「영상 합치기」 템플릿 후보로 검토 | 컴포넌트마다 라이선스 확인, 외부 코드 이식 규칙 준수 |
+| `remotion-license` | 모든 Remotion 작업 전 | 무료 조건(직원 3명 이하 회사) 재확인 — 주인님 확인(2026-11-25) 유지, 인원 변화·5.0 업그레이드 때 다시 확인 | — |
+| `remotion-upgrade` | 별도 작업(승인 필요) | 4.0.538 → 최신 업그레이드 영향 점검. 빌드가 들어가므로 따로 여쭘 | 두 프로그램 같은 버전 유지 |
+| `remotion-docs` | 수시 | API 정확한 이름·인자 확인(추측 금지) | — |
+| `remotion-studio` | M2-2단계 확인 | 내 PC에서 Composition 미리보기(개발용, 운영 영향 없음) | 개발 서버는 끝나면 끔 |
+| `remotion-create`·`remotion-saas`·`remotion-maps` | 지금 쓰지 않음 | 새 Remotion 프로젝트·SaaS 구조·지도 애니메이션은 이번 플랜 범위 밖 | — |
+| HyperFrames `hyperframes`·`hyperframes-cli`·`media-use` | N2 | 사전 검증에서 한국어 자막 3종 렌더 방법·명령을 이 스킬 안내대로 실행 | 새 세션에서만, 저장소 밖 결과는 문서로만 |
+| HyperFrames `style-sampling` | N2 | 우리 원스톱 자막 스타일을 그대로 재현할 수 있는지 시험 | 남의 영상 스타일 복제에는 쓰지 않음 |
+| HyperFrames `slideshow` | §3 다른 분야(AI 슬라이드) 검토 자료 | 슬라이드 → 영상 가능성만 N2 보고서에 기록 | 구현은 그 담당 몫 |
+| HyperFrames `remotion-to-hyperframes` | 쓰지 않음 | Remotion 일괄 교체는 하지 않기로 함(§6) | — |
+| HyperFrames `reverse-any-video` | 원칙적으로 쓰지 않음 | 남의 영상을 분석해 재현하는 도구 — 0번 규칙·원칙 21과 충돌 소지. 쓰려면 우리 영상·허락된 영상만, 주인님 확인 뒤 | — |
+| HyperFrames `figma`·`hyperframes-registry` | 지금 쓰지 않음 | 디자인 파일 연동·등록부는 이번 범위 밖 | — |
+
+- 결과 기록: 각 단계 결과 파일에 「쓴 스킬과 그 안내에서 바꾼 점」을 한 줄로 남기고, 완료 때 `docs/EXTERNAL_PROGRAM_ANALYSIS_REGISTRY.md`에 Remotion 스킬·HyperFrames 카드를 만든다(§4).
