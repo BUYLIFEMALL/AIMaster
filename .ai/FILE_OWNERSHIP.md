@@ -1115,3 +1115,4 @@ AIF-KLING-COMMENT / CC-SNS-01: Master msg_b026683ecb12. ai-influencer-studio/src
 AIF-KLING-COMMENT / CC-SNS-01 해제: 86a40619d.
 MOV-M2-2-VOLUME / CC-MOVIE-01: Master msg_f05940c69a35 시도 1. ai-video-studio/lib/edit/timeline.ts(EditProject·SavedProject·toSaved·sanitizeSaved 볼륨 2칸)·components/edit/Composition.tsx(볼륨 연결)·tests/timeline.test.mjs, 결과 파일. (승인 대기: components/edit/EditStudio.tsx 복구 517줄 한 곳) 측정·UI·공용 사본·렌더·빌드·배포 0.
 ENGINE-MODEL-ROOT-CONTRACT 응답 값 / CC-MUSIC-01: Master msg_c2eae4eb1684(Mac msg_43a0bc82eb4a). 같은 세 경로 — normalizeResult·scopedMove 값 검사만. 실제 연결·설치·빌드·배포 0.
+AIF-PERSONA-APP-LOCAL / CC-SNS-01: Master msg_e02cbaacbd4f. 새 파일 ai-influencer-studio/src/lib/library/versioned.ts·tests/libraryVersioned.test.mjs + 기존 src/app/api/library/route.ts(스위치 분기만). store.ts·model.ts·화면은 변경 0. 스위치 AIF_PERSONA_STORE 기본 꺼짐. 운영·빌드·배포 0.
