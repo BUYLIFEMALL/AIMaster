@@ -1299,3 +1299,4 @@ ENGINE-089-N2-PLAN / CC-MUSIC-01 해제: 9ced8b49f.
 ENGINE-089-N2-FIX / CC-MUSIC-01: Master msg_9f0f82cf19e2. free-music-studio/engine/src/modelRoot.mjs(planRootMove)·engine/tests/modelRootN2.test.mjs만. rootMoveOps/recovery·폴더·실행·설정·빌드·배포 0.
 ENGINE-089-N2-FIX / CC-MUSIC-01 해제: 5539a10de.
 ENGINE-089-N2-POSIX / CC-MUSIC-01: Master msg_969bfb111e3f. free-music-studio/engine/src/modelRoot.mjs(경로 비교 keyOf·within)·engine/tests/modelRootN2.test.mjs만. N3·실경로·이동·설정·엔진·빌드·배포 0.
+ENGINE-089-N2-POSIX / CC-MUSIC-01 해제: 3e66c9914.
