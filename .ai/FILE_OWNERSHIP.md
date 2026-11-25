@@ -1028,3 +1028,4 @@ MOV-AVS-MERGE-ACCESS-NOTICE 해제 / CC-MOVIE-01: 40e37e71c 커밋 완료(미배
 MOV-AVS-MERGE-ACCESS-COPY / CC-MOVIE-01: Master msg_f5f37f1a9b19. ai-video-studio/app/merge-access/page.tsx 문구만·docs/IMPROVEMENTS.md 한 줄·결과 파일. 권한·자산·링크·빌드·배포 0.
 MOV-AVS-MERGE-ACCESS-COPY 해제 / CC-MOVIE-01: 463a3d48f 커밋 완료(미배포 대기).
 MOV-AVS-MERGE-ACCESS-QA-DOC / CC-MOVIE-01: Master msg_c914711f7e10. ai-video-studio/docs/IMPROVEMENTS.md 대기 줄·결과 파일만. 제품·공용 대기표·버전·빌드·배포 0.
+MOV-AVS-MERGE-ACCESS-QA-DOC 해제 / CC-MOVIE-01: a08aac844.
