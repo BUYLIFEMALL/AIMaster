@@ -1475,3 +1475,5 @@ MUSIC-PREPARE-LAB-HANDOFF / Codex(Music): 주인님 지시, Master 사전 안내
 ENGINE-089-NATIVE-PREPARE-LAB / Codex(Music) 해제: 고정 시험 24a73213e, 기록 56600eeee, 설치 Electron 7/7·기존 엔진 465/465, 독립 검수 대기.
 
 MUSIC-PREPARE-LAB-HANDOFF / Codex(Music) 해제: 56600eeee. 내 미커밋 0.
+
+ENGINE-089-NATIVE-PREPARE-INTEGRATION-DESIGN / Codex(Music): Master msg_a1685388708f·독립 검수 수락 msg_d9d07ac1362f. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 16-30절만. 제품 코드·회원 폴더·설치·배포 제외.
