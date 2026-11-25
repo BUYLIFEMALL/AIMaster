@@ -6,7 +6,7 @@ import { SmartAppControlNotice } from "@/components/engine/SmartAppControlNotice
 const STEPS = [
   { n: 1, emoji: "🔑", title: "(선택) Claude 키 등록", body: "AI 작사를 쓰려면 [API키등록·플랫폼연동]에 본인 Claude API 키를 넣습니다. 가사를 직접 쓰면 키가 없어도 됩니다.", href: "/settings" },
   { n: 2, emoji: "✍️", title: "곡 만들기", body: "곡 제목·길이·스타일(영어 태그)·가사를 적고 저장합니다. 주제만 적고 [가사 채우기]를 눌러 AI 작사로 채울 수도 있습니다.", href: "/songs" },
-  { n: 3, emoji: "🖥️", title: "AIMaster 내 PC 엔진 연결", body: "「내 PC 엔진」 화면의 [설치 파일 받기]로 「AIMaster 내 PC 엔진」를 받아 더블클릭하면 설치되고 엔진이 켜집니다(윈도우 10·11, 「Windows의 PC 보호」 창이 뜨면 [추가 정보] → [실행], 「스마트 앱 컨트롤」에 막히면 아래 안내). 엔진 창의 연결 코드 6자리를 같은 화면에 넣습니다. 브라우저마다 한 번만 하면 됩니다.", href: "/engine" },
+  { n: 3, emoji: "🖥️", title: "AIMaster-MyPC-Engine 연결", body: "「내 PC 엔진」 화면의 [설치 파일 받기]로 「AIMaster-MyPC-Engine」를 받아 더블클릭하면 설치되고 엔진이 켜집니다(윈도우 10·11, 「Windows의 PC 보호」 창이 뜨면 [추가 정보] → [실행], 「스마트 앱 컨트롤」에 막히면 아래 안내). 엔진 창의 연결 코드 6자리를 같은 화면에 넣습니다. 브라우저마다 한 번만 하면 됩니다.", href: "/engine" },
   { n: 4, emoji: "🎧", title: "노래 만들고 듣기", body: "곡 만들기 화면 아래 [노래 만들기]를 누르면 걸린 시간이 보이고, 완성되면 바로 듣고 MP3로 내려받습니다. 만든 노래는 내 PC 보관함에 남아 「모든 음악」에서 다시 들을 수 있습니다. 첫 곡은 음악 모델(약 10GB)을 받느라 더 걸립니다.", href: "/songs" },
 ];
 
@@ -50,7 +50,7 @@ export default function GuidePage() {
       <section className="rounded-2xl border border-emerald-500/20 bg-[#0a0f1d] p-6">
         <p className="text-base font-bold text-slate-100">🎵 가사만 준비하면, 노래는 내 PC가 만듭니다</p>
         <p className="mt-2 text-sm leading-relaxed text-slate-400">
-          웹에서 가사와 스타일을 정리하고, 내 PC에 설치한 「AIMaster 내 PC 엔진」이 키·요금 없이 노래를 만듭니다. 같은 엔진 하나로 AI 무료이미지 자동화의 그림도 만듭니다. 음원은 회원님 PC에만 남습니다.
+          웹에서 가사와 스타일을 정리하고, 내 PC에 설치한 「AIMaster-MyPC-Engine」이 키·요금 없이 노래를 만듭니다. 같은 엔진 하나로 AI 무료이미지 자동화의 그림도 만듭니다. 음원은 회원님 PC에만 남습니다.
         </p>
       </section>
 

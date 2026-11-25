@@ -74,7 +74,7 @@ export default function EnginePage() {
             <Cpu className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <h1 className="text-xl font-bold tracking-tight text-slate-100">🖥️ AIMaster 내 PC 엔진</h1>
+            <h1 className="text-xl font-bold tracking-tight text-slate-100">🖥️ AIMaster-MyPC-Engine</h1>
             <p className="mt-0.5 text-xs text-slate-400">
               노래는 회원님 PC에서 만들어지고, 음원 파일도 회원님 PC에만 저장됩니다. API 키나 생성 요금이 없습니다.
             </p>
@@ -192,7 +192,7 @@ export default function EnginePage() {
           )}
         </div>
         <p className="text-xs leading-relaxed text-slate-400">
-          🪟 윈도우 10·11(64비트)용 「AIMaster 내 PC 엔진」(이전 이름: AI 무료음악 자동화 엔진) 설치 파일입니다. 음악과 AI 무료 이미지 자동화의 그림을 이 엔진 하나로 만듭니다. 설치하면 바탕화면·작업 표시줄 🎵 아이콘으로 켜지고, PC를 켤 때 저절로 켜집니다. 예전에
+          🪟 윈도우 10·11(64비트)용 「AIMaster-MyPC-Engine」(이전 이름: AIMaster 내 PC 엔진·AI 무료음악 자동화 엔진) 설치 파일입니다. 음악과 AI 무료 이미지 자동화의 그림을 이 엔진 하나로 만듭니다. 설치하면 바탕화면·작업 표시줄 🎵 아이콘으로 켜지고, PC를 켤 때 저절로 켜집니다. 예전에
           PowerShell로 켜던 엔진이 있으면 설치 파일이 알아서 끄고 이어서 씁니다(받아 둔 모델·노래·연결 그대로).
         </p>
         <div className="flex flex-wrap items-center gap-2">
