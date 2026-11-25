@@ -89,7 +89,7 @@ test("폴더 옮기기 진행 보기: 옮기는 중·접수 직후에만 2초마
   assert.match(body, /finally \{\s*inFlight = false;/);
   assert.match(body, /const r = await reader\.read\(\(\) => engine\.getImageModels\(\)/, "자동 진행 보기도 공유 읽기로");
   assert.match(body, /if \(stopped \|\| r\.stale\) return;/, "연결 해제·화면 이탈 뒤 늦은 응답은 버린다");
-  assert.match(s, /const recheck = \(\) => \{\s*setPollOff\(false\);\s*void refresh\(\);/, "다시 확인하면 다시 연다");
+  assert.match(s, /const recheck = \(\) => \{\s*setPollOff\(false\);[\s\S]{0,120}void refresh\(\)\.then\(/, "다시 확인하면 다시 연다");
   assert.match(s, /onClick=\{recheck\}/);
   assert.match(s, /setPollOff\(false\);\s*setWatchMove\(true\);/, "새로 옮기면 다시 연다");
   assert.match(body, /engine\.getImageModels\(\)/, "읽기만");

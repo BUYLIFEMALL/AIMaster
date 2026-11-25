@@ -10,7 +10,7 @@ import type { ModelState, ModelVariant } from "@/lib/studio/presets";
 import { SPEC_NOTICE_8GB } from "@/lib/studio/notices";
 import { loadLatestEngine, newerThan, type LatestEngine } from "@/lib/studio/engineDownload";
 import { createModelReader } from "@/lib/studio/modelReader";
-import { deleteSequential, deleteSummary, readAtGeneration, shouldAutoCheck } from "@/lib/studio/engineActions";
+import { deleteSequential, noteSummary, readAtGeneration, recoverListed, shouldAutoCheck, type DeleteNote } from "@/lib/studio/engineActions";
 import { engineCards, gb, parsePc, variantOptions, variantVerdict, type PcInfo } from "@/lib/studio/engineView";
 import { PcCheckView, PcProtectionNotice, SectionHead, SpeedTable, StorageView } from "./EnginePanels";
 import { isKind, messageOf, useEngine } from "./useEngine";
@@ -37,6 +37,8 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   const [askFamily, setAskFamily] = useState<string | null>(null);
   // 연결된 엔진이 관리 기능을 가졌으면 한 번 자동으로 PC 검사(무료음악처럼 버튼 없이 바로 보이게). 다시 하려면 「다시 검사」
   const [autoChecked, setAutoChecked] = useState(false);
+  // 마지막 「받은 모델 지우기」 결과 — 목록 확인에 실패했으면 「다시 확인」으로 목록만 다시 읽어 그 부분만 정리한다
+  const [delNote, setDelNote] = useState<DeleteNote | null>(null);
   // 엔진 0.8.7(PR-C)부터: PC 검사·모델 지우기·폴더 옮기기 — 엔진이 features에 image-manage를 알려 줄 때만 칸을 연다
   const [features, setFeatures] = useState<string[]>([]);
   const [pc, setPc] = useState<PcInfo | null>(null);
@@ -98,7 +100,8 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   /** 「다시 확인」 — 실패로 멈춘 진행 보기도 다시 연다 */
   const recheck = () => {
     setPollOff(false);
-    void refresh();
+    // 목록 GET만 다시 한다(지우기 요청은 보내지 않음). 성공하면 지우기 결과의 「목록 확인 실패」만 정리
+    void refresh().then((r) => setDelNote((d) => recoverListed(d, r)));
   };
 
   // 엔진 상태는 화면이 열릴 때 한 번 읽는다(그 뒤는 「다시 확인」). 떠난 화면의 확인은 시작하지 않는다(시작하기 화면과 같은 방식).
@@ -155,6 +158,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
     setPicked(null);
     setWatchMove(false);
     setAutoChecked(false);
+    setDelNote(null);
   };
   const moving = !!models?.moving;
 
@@ -238,8 +242,10 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   const removeFamily = (id: string, name: string, ids: string[]) =>
     act(`delf:${id}`, async () => {
       setAskFamily(null);
+      setDelNote(null);
       // 하나씩 지우다 실패하면 멈춘다(실패·지운 항목 다시 부르지 않음). 성공·실패와 상관없이 실제 목록을 다시 읽는다
-      const label = (vid: string) => (models?.families ?? []).flatMap((x) => x.variants ?? []).find((v) => v.id === vid)?.quant ?? vid;
+      const all = (models?.families ?? []).flatMap((x) => x.variants ?? []);
+      const labels = Object.fromEntries(ids.map((vid) => [vid, all.find((v) => v.id === vid)?.quant ?? vid]));
       // 누를 때의 세대 — 다음 삭제 요청 전에 연결·세대가 바뀌면 남은 삭제를 멈추고, 떠난 화면에는 결과를 적지 않는다
       const g = reader.generation;
       const alive = () => reader.generation === g;
@@ -247,9 +253,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       if (run.stopped || !alive()) return;
       const listed = await refresh();
       if (listed === "stale" || !alive()) return;
-      const sum = deleteSummary(name, run, label, run.failed ? messageOf(run.error, "") : null, listed);
-      if (sum.ok) return sum.text;
-      setMsg({ ok: false, text: sum.text, place: "top" });
+      setDelNote({ name, run, labels, reason: run.failed ? messageOf(run.error, "") : null, listed });
     }, "모델을 지우지 못했습니다.", "top");
   const removeModel = (v: ModelVariant, familyName: string) =>
     act(`del:${v.id}`, async () => {
@@ -406,6 +410,20 @@ export function EngineScreen({ memberId }: { memberId: string }) {
             )}
           </div>
         )}
+        {/* 지우기 결과는 연결 상태와 상관없이 이 칸 아래에(엔진이 꺼져 목록을 못 읽은 경우에도 보이게) */}
+        {delNote && (() => {
+          const sum = noteSummary(delNote);
+          return (
+            <div role={sum.ok ? "status" : "alert"} className={`mt-3 rounded-xl border p-3 text-sm ${sum.ok ? "border-[var(--accent)]/40" : "border-red-500/40 bg-red-500/10 text-red-200"}`}>
+              <p>{sum.text}</p>
+              {delNote.listed === "failed" && (
+                <button type="button" onClick={recheck} className={`${ghost} mt-2`}>
+                  🔄 다시 확인
+                </button>
+              )}
+            </div>
+          );
+        })()}
       </section>
 
 

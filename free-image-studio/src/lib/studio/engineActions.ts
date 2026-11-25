@@ -49,7 +49,7 @@ export async function deleteSequential(ids: string[], del: (id: string) => Promi
  */
 export function deleteSummary(engineName: string, run: DeleteRun, label: (id: string) => string, reason: string | null | undefined, listed: "ok" | "failed"): { ok: boolean; text: string } {
   const names = (ids: string[]) => ids.map(label).join("·");
-  const tail = listed === "ok" ? " 목록을 다시 읽었습니다." : " 다만 그림 모델 목록을 다시 읽지 못해 지금 상태는 확인하지 못했습니다. 엔진 연결을 확인한 뒤 「다시 검사」를 눌러 주세요.";
+  const tail = listed === "ok" ? " 목록을 다시 읽었습니다." : " 다만 그림 모델 목록을 다시 읽지 못해 지금 상태는 확인하지 못했습니다. 엔진이 켜져 있는지 확인한 뒤 바로 아래 「🔄 다시 확인」을 눌러 목록만 다시 읽어 주세요(지우기 요청은 다시 보내지 않습니다).";
   if (!run.failed) return { ok: listed === "ok", text: `${engineName}: 지우기 요청 ${run.deleted.length}개(${names(run.deleted)})가 성공했습니다.${tail}${listed === "ok" ? " 다시 그리면 그때 다시 받습니다." : ""}` };
   const done = run.deleted.length ? `${run.deleted.length}개(${names(run.deleted)})는 지웠고, ` : "";
   const rest = run.notTried.length ? ` 남은 ${run.notTried.length}개(${names(run.notTried)})는 건드리지 않았습니다.` : "";
@@ -57,4 +57,20 @@ export function deleteSummary(engineName: string, run: DeleteRun, label: (id: st
     ok: false,
     text: `${engineName}: ${done}${label(run.failed)}은(는) 지우지 못했습니다${reason ? `(${reason})` : ""}.${rest}${tail}${listed === "ok" ? " 필요하면 확인 뒤 다시 눌러 주세요." : ""}`,
   };
+}
+
+/**
+ * 화면이 들고 있는 마지막 묶음 지우기 결과(Master msg_00f305ed44c1).
+ * labels는 지울 때의 이름을 적어 둔다 — 목록을 다시 읽으면 지운 구성이 목록에서 사라져 이름을 못 찾기 때문.
+ */
+export type DeleteNote = { name: string; run: DeleteRun; labels: Record<string, string>; reason: string | null; listed: "ok" | "failed" };
+
+/** 「다시 확인」으로 목록 GET이 성공했을 때만 「목록 확인 실패」를 정리한다. 지운 것·못 지운 것·건드리지 않은 것은 그대로 */
+export function recoverListed(note: DeleteNote | null, result: "ok" | "failed" | "stale"): DeleteNote | null {
+  return note && note.listed === "failed" && result === "ok" ? { ...note, listed: "ok" } : note;
+}
+
+/** 결과 안내 한 줄 */
+export function noteSummary(note: DeleteNote): { ok: boolean; text: string } {
+  return deleteSummary(note.name, note.run, (id) => note.labels[id] ?? id, note.reason, note.listed);
 }

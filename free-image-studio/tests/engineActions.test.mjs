@@ -92,7 +92,7 @@ test("화면 연결 — PC 검사는 세대 비교, 자동 검사는 busy 확인
   assert.ok(!/setPc\(parsePc\(await engine/.test(s), "세대 비교 없이 바로 넣는 경로가 없다");
   assert.match(s, /shouldAutoCheck\(\{ manage, autoChecked, hasPc: !!pc, busy: !!busy \}\)/);
   // deleteSequential 뒤 성공·실패와 상관없이 refresh, 그다음 요약(재호출 반복문 없음)
-  assert.match(s, /const run = await deleteSequential\(ids, \(vid\) => engine!\.deleteImageModel\(vid\), alive\);\s*if \(run\.stopped \|\| !alive\(\)\) return;\s*const listed = await refresh\(\);\s*if \(listed === "stale" \|\| !alive\(\)\) return;\s*const sum = deleteSummary\([\s\S]{0,120}, listed\);/);
+  assert.match(s, /const run = await deleteSequential\(ids, \(vid\) => engine!\.deleteImageModel\(vid\), alive\);\s*if \(run\.stopped \|\| !alive\(\)\) return;\s*const listed = await refresh\(\);\s*if \(listed === "stale" \|\| !alive\(\)\) return;\s*setDelNote\(\{ name, run, labels, reason: [\s\S]{0,60}, listed \}\);/);
   assert.ok(!/for \(const vid of ids\) await engine!\.deleteImageModel/.test(s));
   // 권한·두 단계 확인 유지
   assert.match(s, /\{manage && c\.installedIds\.length > 0 && \(askFamily === c\.id \?/);
@@ -142,4 +142,46 @@ test("화면 — refresh는 목록 GET 결과(ok·failed·stale)를 돌려주고
   assert.match(s, /return m && isPaired \? "ok" : "failed";/);
   assert.match(s, /if \(r\.stale\) return "stale";/);
   assert.match(s, /const g = reader\.generation;\s*const alive = \(\) => reader\.generation === g;/);
+});
+
+test("목록 확인 실패 → 실제 버튼 「🔄 다시 확인」 → GET 성공 시 그 부분만 복구, 삭제 결과·DELETE 수 유지 (Master msg_00f305ed44c1)", async () => {
+  const { recoverListed, noteSummary } = await import("../src/lib/studio/engineActions.ts");
+  // 같은 모의 연결: A 지움 · B 실패 · C 미시도
+  const deletes = [];
+  const run = await deleteSequential(["a", "b", "c"], async (id) => {
+    deletes.push(id);
+    if (id === "b") throw new Error("그리는 중");
+  });
+  const labels = { a: "Q8_0", b: "BF16", c: "Q4_K" };
+  // 목록 GET 실패
+  let note = { name: "Z-Image Turbo", run, labels, reason: "그리는 중", listed: "failed" };
+  const failed = noteSummary(note);
+  assert.equal(failed.ok, false);
+  assert.match(failed.text, /1개\(Q8_0\)는 지웠고, BF16은\(는\) 지우지 못했습니다\(그리는 중\)\. 남은 1개\(Q4_K\)는 건드리지 않았습니다\./);
+  assert.match(failed.text, /바로 아래 「🔄 다시 확인」을 눌러 목록만 다시 읽어 주세요\(지우기 요청은 다시 보내지 않습니다\)/);
+  assert.doesNotMatch(failed.text, /「다시 검사」/, "숨는 버튼 이름으로 안내하지 않는다");
+  // 다시 확인했지만 또 실패 / 연결이 바뀜 → 그대로
+  assert.equal(recoverListed(note, "failed"), note);
+  assert.equal(recoverListed(note, "stale"), note);
+  // 다시 확인 GET 성공 → 목록 확인 실패만 정리, 지운 것·못 지운 것·미시도 유지
+  note = recoverListed(note, "ok");
+  assert.equal(note.listed, "ok");
+  assert.deepEqual(note.run, run);
+  const fixed = noteSummary(note);
+  assert.match(fixed.text, /1개\(Q8_0\)는 지웠고, BF16은\(는\) 지우지 못했습니다\(그리는 중\)\. 남은 1개\(Q4_K\)는 건드리지 않았습니다\. 목록을 다시 읽었습니다\./);
+  assert.doesNotMatch(fixed.text, /확인하지 못했습니다/);
+  assert.deepEqual(deletes, ["a", "b"], "다시 확인은 DELETE를 보내지 않는다");
+  assert.equal(recoverListed(null, "ok"), null);
+
+  const s = await readFile(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
+  // 「다시 확인」은 목록 GET(refresh)만 하고 결과로 복구만 한다
+  const start = s.indexOf("const recheck = () => {");
+  const recheck = s.slice(start, s.indexOf("};", start));
+  assert.match(recheck, /void refresh\(\)\.then\(\(r\) => setDelNote\(\(d\) => recoverListed\(d, r\)\)\);/);
+  assert.ok(!/deleteImageModel|deleteSequential/.test(recheck));
+  // 결과 안내와 버튼은 연결 여부 조건 밖(엔진이 꺼져도 보임), 버튼 이름이 안내문과 같다
+  const top = s.slice(s.indexOf("🧪 이 PC 검사 · 그림 모델 고르기"), s.indexOf("🔗 내 PC 엔진 연결"));
+  assert.match(top, /\)\}\s*\{\/\* 지우기 결과는 연결 상태와 상관없이[\s\S]*?\{delNote && \(\(\) => \{/);
+  assert.match(top, /delNote\.listed === "failed" && \([\s\S]{0,80}onClick=\{recheck\}[\s\S]{0,60}🔄 다시 확인/);
+  assert.match(s, /setDelNote\(null\);\s*\};/, "연결 끊기 때 지난 결과를 지운다");
 });
