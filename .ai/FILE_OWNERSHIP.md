@@ -1205,3 +1205,4 @@ IMG-QUEUE-UI 늦은 편집 저장 보호 / CC-ECOM-01 해제(queueView.test.mjs 
 ENGINE-MODEL-ROOT-EXEC-OBSERVE 저널·완전 경로 / CC-MUSIC-01: Master msg_bef4bd04a0e5(Mac msg_76627971122b). free-music-studio/engine/src/observe.mjs·engine/tests/observe.test.mjs만. 실제 경로·실행·main/gateway·설치·배포 0.
 ENGINE-MODEL-ROOT-EXEC-OBSERVE 저널·완전 경로 / CC-MUSIC-01 해제: 4ce6b2982.
 AIF-PERSONA-CREATE-HANDOFF / CC-SNS-01: Master msg_11e36903008f. ai-influencer-studio/src/lib/library/versioned.ts·tests/libraryVersioned.test.mjs만. createGate·route·화면·SQL·스위치 0.
+IMG-QUEUE-UI 조회 전 연결 변경 저장 차단 / CC-ECOM-01 등록(Master msg_0c856fb8c9b8): free-image-studio/src/components/studio/JobsScreen.tsx, tests/overlayScreen.test.mjs (TextOverlayDialog.tsx는 변경 필요 시).
