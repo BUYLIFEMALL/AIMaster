@@ -1,3 +1,5 @@
+> **✅ D2 운영 적용 완료(2026-11-26 02:55 KST, 마이그레이션 버전 20261125175534 `aif_quota_state_d2`)** — Master 단독 회차 `msg_316d6c35f4ee`, 주인님 확인 창 승인 1회, 적용판 `tests/sql/candidates/aif_quota_state_apply.sql` 글자 그대로(SHA-256 0635f8ff…a828b4d60, 저장소 기록 `supabase/migrations/20261125175534_aif_quota_state_d2.sql`). 직전 확인 17:54:40Z: 운영 대상·다른 실행 0·state original. 사후 postcheck(d8954ac6…) 17:55:49Z: state=candidate·candidate_ok=true·owner 1·함수 4개 본문 후보 일치·anon/authenticated 실행 false·service_role true·snapshot_callers=[precheck,reserve,usage_estimate]·이력 1건. 0077 귀속 영향 회원 2명 모두 무제한(유한 한도 영향 0). 원복판 `aif_quota_state_rollback.sql` 보존.
+
 > **✅ R1 운영 적용 완료(2026-11-24 16:51 KST, 마이그레이션 버전 20261124075137 `aif_r1_scheduler_default`)** — Master 단독 회차 `msg_3f142cdff6b1`, 적용판 파일 글자 그대로(SHA-256 c943332b…4c68). 사후 확인: state applied·applied_ok true·새 칸 2·표 2·함수 7·인덱스 2·제약 2+2·cascade FK 1·aif_member_scheduler 2행 그대로·기존 행 변경 0. 첫 회차(같은 날)는 확인 창 만료로 0변경·순번 반환. 기록 `supabase/migrations/20261124075137_aif_r1_scheduler_default.sql`. 다음: 0078 → 0077 → D2(다른 담당·별도 순번).
 
 # 운영 DB 적용 준비표 — R1 회원 예약 기본값 · D2 저장 한도 판정 (2026-11-24, SNS 담당 `CC-SNS-01`)
