@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { deleteCandidateAction } from "@/lib/actions/candidates";
 import { generateScriptAction } from "@/lib/actions/scripts";
-import type { Database, ShortsSourceType } from "@/types/database.types";
+import type { CandidateSnapshot } from "@/app/api/candidates/snapshot/route";
+import type { ShortsSourceType } from "@/types/database.types";
 import { Film, Trash2, Sparkles, Hash, Clock } from "lucide-react";
 
-type Candidate = Database["public"]["Tables"]["shorts_candidates"]["Row"];
+type Candidate = CandidateSnapshot["candidates"][number];
 
 const SOURCE_LABELS: Record<ShortsSourceType, string> = {
   http: "HTTP URL",

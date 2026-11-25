@@ -53,6 +53,7 @@ function fixture({
   const consoleMock = { log, info: log, warn: log, error: log, debug: log };
   const redirect = new Error("fixture redirect");
   const sharedErrors = loadModule("../src/lib/perplexityErrors.ts", {}, undefined, consoleMock);
+  const expectedMember = loadModule("../src/lib/expectedMember.ts", {}, undefined, consoleMock);
   const collector = loadModule("../src/lib/ai/collector.ts", {
     "server-only": {},
     cheerio: {},
@@ -97,13 +98,15 @@ function fixture({
       },
     },
     "@/lib/ai/collector": collector,
+    "@/lib/expectedMember": expectedMember,
     "@/lib/perplexityErrors": sharedErrors,
   }, undefined, consoleMock);
   return {
     calls, requests, rows, logs, redirect, collector,
-    collect(value = topic) {
+    collect(value = topic, member = userId) {
       const form = new FormData();
       form.set("topic", value);
+      if (member !== null) form.set(expectedMember.EXPECTED_MEMBER_HEADER, member);
       return collectFromPerplexityAction({}, form);
     },
   };
@@ -116,6 +119,15 @@ function assertSafeFailure(state, app, message) {
 }
 
 const keyCalls = ["access", "client", "key:perplexity", "key:openai"];
+
+test("과거 폼의 누락·파일 입력·다른 계정은 두 키 조회 전에 거절한다", async () => {
+  for (const member of [null, new File(["fixture"], "member.txt"), "other-test-member"]) {
+    const app = fixture();
+    const result = await app.collect(topic, member);
+    assert.equal(result.code, "member_mismatch");
+    assert.deepEqual(app.calls, ["access"]);
+  }
+});
 
 test("두 키 중 하나라도 없으면 유료 호출이나 저장 전에 멈춘다", async () => {
   for (const [keys, message] of [

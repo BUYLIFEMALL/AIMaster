@@ -5,6 +5,7 @@ import { unstable_rethrow } from "next/navigation";
 import { requireProgramAccess } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { resolveApiKey } from "@/lib/apiKeys";
+import { EXPECTED_MEMBER_HEADER, MEMBER_MISMATCH_MESSAGE } from "@/lib/expectedMember";
 import { PerplexityRequestError } from "@/lib/perplexityErrors";
 import {
   fetchUrlText,
@@ -22,6 +23,7 @@ import type { ShortsSourceType } from "@/types/database.types";
 
 export interface CollectState {
   error?: string;
+  code?: "member_mismatch";
   success?: boolean;
   count?: number;
 }
@@ -157,6 +159,10 @@ export async function collectFromPerplexityAction(
   let failureMessage = "이용 권한을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.";
   try {
     const user = await requireProgramAccess();
+    const expectedMember = formData.get(EXPECTED_MEMBER_HEADER);
+    if (typeof expectedMember !== "string" || expectedMember.trim() !== user.id) {
+      return { error: MEMBER_MISMATCH_MESSAGE, code: "member_mismatch" };
+    }
     const topic = String(formData.get("topic") ?? "").trim();
     if (!topic) return { error: "주제를 입력해주세요." };
 

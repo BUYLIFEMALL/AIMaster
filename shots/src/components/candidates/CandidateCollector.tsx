@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import Link from "next/link";
+import { useActionState, useEffect, useState } from "react";
 import { Input } from "@/components/ui/Input";
 import {
   collectFromHttpAction,
@@ -14,7 +15,10 @@ import {
   type SaveNewsblurAccountState,
 } from "@/lib/actions/newsblurAccount";
 import type { NewsblurFeedSummary } from "@/lib/ai/collector";
-import { Globe, Rss, Sparkles } from "lucide-react";
+import { EXPECTED_MEMBER_HEADER } from "@/lib/expectedMember";
+import type { MemberTicket } from "@/lib/memberScreenGate";
+import { clearPerplexityDrafts, savePerplexityDraft, takePerplexityDraft } from "@/lib/perplexityCollectDraft";
+import { AlertCircle, Globe, Key, Layers, Rss, Sparkles } from "lucide-react";
 
 type Method = "http" | "rss" | "perplexity";
 
@@ -27,7 +31,14 @@ const METHOD_LABELS: Record<Method, { label: string; icon: React.ReactNode }> = 
 const initialCollectState: CollectState = {};
 const initialSaveState: SaveNewsblurAccountState = {};
 
-interface CandidateCollectorProps {
+interface MemberBoundary {
+  member: MemberTicket;
+  isCurrent: (member: MemberTicket) => boolean;
+  reject: (member: MemberTicket) => void;
+}
+
+interface CandidateCollectorProps extends MemberBoundary {
+  missingProviders: ("openai" | "perplexity")[];
   newsblurConnected: boolean;
   newsblurUsername: string | null;
   newsblurFeeds: NewsblurFeedSummary[];
@@ -35,47 +46,100 @@ interface CandidateCollectorProps {
 }
 
 export function CandidateCollector({
+  member,
+  isCurrent,
+  reject,
+  missingProviders,
   newsblurConnected,
   newsblurUsername,
   newsblurFeeds,
   newsblurError,
 }: CandidateCollectorProps) {
   const [method, setMethod] = useState<Method>("http");
+  const [topic, setTopic] = useState("");
+
+  useEffect(() => {
+    let live = true;
+    queueMicrotask(() => {
+      if (!live || !isCurrent(member)) return;
+      const draft = takePerplexityDraft(member.owner);
+      if (draft !== null) {
+        setTopic(draft);
+        setMethod("perplexity");
+      }
+    });
+    return () => { live = false; };
+  }, [member, isCurrent]);
+
+  function openSettings() {
+    if (method === "perplexity" && isCurrent(member)) savePerplexityDraft(member.owner, topic);
+  }
 
   return (
-    <div className="rounded-2xl border border-[#202945] bg-[#161c33] p-5 shadow-lg">
-      <div className="mb-5 flex flex-wrap gap-2 border-b border-[#202945] pb-3">
-        {(Object.keys(METHOD_LABELS) as Method[]).map((m) => {
-          const item = METHOD_LABELS[m];
-          const isSelected = method === m;
-          return (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMethod(m)}
-              className={isSelected 
-                ? "btn-3d-rec px-4 py-2 text-xs font-black shadow-md"
-                : "rounded-xl border border-[#202945] bg-[#13182c] px-3.5 py-2 text-xs font-bold text-slate-400 hover:bg-[#1a223f] hover:text-white transition-all flex items-center gap-2"
-              }
-            >
-              {item.icon}
-              {item.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {method === "http" && <HttpForm />}
-      {method === "rss" && (
-        <NewsblurForm
-          connected={newsblurConnected}
-          username={newsblurUsername}
-          feeds={newsblurFeeds}
-          loadError={newsblurError}
-        />
+    <>
+      {missingProviders.length > 0 && (
+        <div className="mb-6 rounded-2xl border border-amber-500/40 bg-amber-950/30 p-4.5 text-xs text-amber-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold text-white text-sm mb-0.5">필수 API 키 등록 필요</p>
+              <p className="text-slate-300">
+                {missingProviders.map((provider) => provider === "openai" ? "OpenAI" : "Perplexity").join(", ")} 키를 설정에 등록해 주세요.
+              </p>
+            </div>
+          </div>
+          <Link href="/settings" onClick={openSettings} className="btn-3d-amber px-4 py-2 text-xs font-black shrink-0 self-start sm:self-auto">
+            <Key className="w-3.5 h-3.5 text-zinc-900" />
+            <span>API 키 설정하기</span>
+          </Link>
+        </div>
       )}
-      {method === "perplexity" && <PerplexityForm />}
-    </div>
+      <div className="rounded-2xl border border-[#202945] bg-[#131822] p-5 shadow-xl">
+        <div className="mb-4 flex items-center gap-2 text-white font-black text-base">
+          <Layers className="w-5 h-5 text-rose-400" />
+          <span>신규 쇼츠 주제 수집 및 생성</span>
+        </div>
+        <div className="rounded-2xl border border-[#202945] bg-[#161c33] p-5 shadow-lg">
+          <div className="mb-5 flex flex-wrap gap-2 border-b border-[#202945] pb-3">
+            {(Object.keys(METHOD_LABELS) as Method[]).map((m) => {
+              const item = METHOD_LABELS[m];
+              const isSelected = method === m;
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setMethod(m)}
+                  className={isSelected
+                    ? "btn-3d-rec px-4 py-2 text-xs font-black shadow-md"
+                    : "rounded-xl border border-[#202945] bg-[#13182c] px-3.5 py-2 text-xs font-bold text-slate-400 hover:bg-[#1a223f] hover:text-white transition-all flex items-center gap-2"
+                  }
+                >
+                  {item.icon}
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {method === "http" && <HttpForm />}
+          {method === "rss" && (
+            <NewsblurForm
+              key={newsblurUsername}
+              connected={newsblurConnected}
+              username={newsblurUsername}
+              feeds={newsblurFeeds}
+              loadError={newsblurError}
+            />
+          )}
+          {method === "perplexity" && (
+            <PerplexityForm
+              member={member} isCurrent={isCurrent} reject={reject}
+              topic={topic} setTopic={setTopic} openSettings={openSettings}
+            />
+          )}
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -199,15 +263,33 @@ function NewsblurForm({
   );
 }
 
-function PerplexityForm() {
-  const [state, formAction, isPending] = useActionState(collectFromPerplexityAction, initialCollectState);
+function PerplexityForm({ member, isCurrent, reject, topic, setTopic, openSettings }: MemberBoundary & {
+  topic: string;
+  setTopic: (topic: string) => void;
+  openSettings: () => void;
+}) {
+  const [state, formAction, isPending] = useActionState(async (previous: CollectState, data: FormData) => {
+    if (!isCurrent(member)) return initialCollectState;
+    data.set(EXPECTED_MEMBER_HEADER, member.owner);
+    const result = await collectFromPerplexityAction(previous, data);
+    if (!isCurrent(member)) return initialCollectState;
+    if (result.code === "member_mismatch") {
+      reject(member);
+      return initialCollectState;
+    }
+    if (result.success) clearPerplexityDrafts();
+    return result;
+  }, initialCollectState);
 
   return (
     <form action={formAction} className="space-y-4">
       <div>
-        <label className="mb-1.5 block text-xs font-bold text-white">트렌드 시드 키워드</label>
+        <label htmlFor="perplexity-topic" className="mb-1.5 block text-xs font-bold text-white">트렌드 시드 키워드</label>
         <Input 
+          id="perplexity-topic"
           name="topic" 
+          value={topic}
+          onChange={(event) => setTopic(event.target.value)}
           required 
           placeholder="예: 2026 AI 자동화 트렌드, 직장인 부업 숏폼 팁" 
           className="bg-[#0f1325]! border-[#202945]! text-white! placeholder:text-slate-500 focus:border-rose-500!"
@@ -224,6 +306,11 @@ function PerplexityForm() {
         {isPending ? "실시간 트렌드 검색 & 앵글 기획 중..." : "Perplexity 바이럴 앵글로 쇼츠 생성"}
       </button>
       <ResultMessage state={state} />
+      {state.error && (
+        <Link href="/settings" onClick={openSettings} className="text-xs font-semibold text-sky-300 underline">
+          설정에서 API 키 확인하기
+        </Link>
+      )}
     </form>
   );
 }
