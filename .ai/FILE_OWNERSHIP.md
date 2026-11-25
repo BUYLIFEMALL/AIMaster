@@ -1511,3 +1511,5 @@ ENGINE-089-JOURNAL-PARENT-READ / Codex(Music) 해제: 고정 81b460041, 계획 e
 MUSIC-JOURNAL-PARENT-HANDOFF / Codex(Music): 주인님 지시, Master 결과 제출·사전 안내 msg_0eef8cf6df49. HANDOFF_20261126_ENGINE089_TO_CODEX_MUSIC.md 진행 기록에 81b460041 결과 한 줄만.
 
 MUSIC-JOURNAL-PARENT-HANDOFF / Codex(Music) 해제: 706d8d2f6. 내 문서 미커밋 0.
+
+ENGINE-089-NATIVE-PREPARE-TRANSITIONS / Codex(Music): Master msg_da689fb1b74b. free-music-studio/engine/src/{persist,modelPrepare}.mjs, tests/{persist,modelPrepare}.test.mjs, 계획 16절만. 81b460041 대상 blob 4개 일치, 설계 b5360f569·시험 24a73213e 기준. 새 동작은 메모리 대역만, 실네이티브·운영 배선·설치·배포 제외.
