@@ -1237,3 +1237,4 @@ ENGINE-SYNTHETIC-DISPATCH-SNAPSHOT / CC-MUSIC-01 해제: 3535f4cc8.
 ENGINE-SYNTHETIC-DISPATCH-CLASSIFY / CC-MUSIC-01: Master msg_798a45708c67(Mac msg_608d1573dcd4). free-music-studio/engine/src/dispatch.mjs·engine/tests/dispatch.test.mjs만. 실제 OS·연결·빌드·배포 0.
 ENGINE-SYNTHETIC-DISPATCH-CLASSIFY / CC-MUSIC-01 해제: b0301f4c0.
 ENGINE-SYNTHETIC-OWNED-CLEAR / CC-MUSIC-01: Master msg_eea1920c1ca3(Mac msg_954abbd1486d). free-music-studio/engine/src/dispatch.mjs·engine/tests/dispatch.test.mjs만. persist.mjs·실제 어댑터·OS·라우트·빌드·배포 0.
+ENGINE-SYNTHETIC-OWNED-CLEAR / CC-MUSIC-01 해제: 668bf16d4.
