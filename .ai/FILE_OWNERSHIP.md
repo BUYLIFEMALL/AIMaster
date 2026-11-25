@@ -1092,3 +1092,4 @@ AIF-PERSONA-DDL-LOCAL-2 / CC-SNS-01: Master msg_7630b6212605(Mac msg_e3ab75c6f2e
 MOV-M2-1-UI 추가 경로 / CC-MOVIE-01: Master msg_0821ab7186d3 승인 — shorts-onestop-studio/src/lib/audio/loudness.ts(loudnessReport 1개)·docs/roles/video.md(Admin NOT_RUN 기록 한 줄).
 MOV-M2-1-UI 해제 / CC-MOVIE-01: d45159d1c(미배포).
 ENGINE-MODEL-ROOT-LOCAL / CC-MUSIC-01 해제: 86f446ec4.
+IMG-ENGINE-PARITY-DELTA / CC-ECOM-01: Master msg_bc4e3fc1fd9a(Mac msg_ba6aa20ec3f2 두 결함). free-image-studio/src/components/studio/EnginePanels.tsx·EngineScreen.tsx·관련 집중 시험만. 계약·실기기·빌드·배포 0.
