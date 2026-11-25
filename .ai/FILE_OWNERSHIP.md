@@ -1097,3 +1097,4 @@ ENGINE-MODEL-ROOT-LOCAL 시도 2 / CC-MUSIC-01: Master msg_75babba089cf. free-mu
 IMG-ENGINE-PARITY-DELTA / CC-ECOM-01 해제.
 AIF-PERSONA-DDL-LOCAL-2 / CC-SNS-01 해제: d357d64bc.
 ENGINE-MODEL-ROOT-LOCAL 시도 2 / CC-MUSIC-01 해제: 464b46000.
+AIF-PERSONA-DDL-LOCAL-3 / CC-SNS-01: Master msg_a4d780f6743d. ai-influencer-studio/supabase/migrations/20261125120000_aif_library_items.sql·tests/sql/library_items.test.mjs만. 앱·운영·중앙 SQL·빌드 0.
