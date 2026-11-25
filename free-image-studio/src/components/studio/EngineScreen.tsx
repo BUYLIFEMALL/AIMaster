@@ -11,7 +11,7 @@ import { SPEC_NOTICE_8GB } from "@/lib/studio/notices";
 import { loadLatestEngine, newerThan, type LatestEngine } from "@/lib/studio/engineDownload";
 import { createModelReader } from "@/lib/studio/modelReader";
 import { deleteSequential, noteSummary, readAtGeneration, recoverListed, shouldAutoCheck, type DeleteNote } from "@/lib/studio/engineActions";
-import { folderLabel, moveBusy, moveLine, parseOutput, parseRoot, rootSummary, type OutputInfo } from "@/lib/studio/folderView";
+import { folderError, folderLabel, moveBusy, moveHold, moveLine, parseOutput, parseRoot, rootSummary, type OutputInfo } from "@/lib/studio/folderView";
 import { engineCards, gb, parsePc, recommended, storageGroups, variantOptions, variantVerdict, type PcInfo } from "@/lib/studio/engineView";
 import { ModelStorageTable, PcCheckView, PcProtectionNotice, SectionHead, SpeedTable, StorageView } from "./EnginePanels";
 import { isKind, messageOf, useEngine } from "./useEngine";
@@ -187,6 +187,9 @@ export function EngineScreen({ memberId }: { memberId: string }) {
     setOutput(null);
   };
   const moving = !!models?.moving || moveBusy(root?.move);
+  // 모르는 상태·「확인 필요」 → 새 쓰기 보류(폴링 없이 「상태 다시 읽기」 한 번으로 확인, Master msg_2b7ba1cf8004)
+  const hold = moveHold(root?.move);
+  const locked = moving || hold;
 
   // 옮기는 중(또는 접수 직후 첫 확인 전)에만 2초마다 그림 모델 상태를 읽는다. 끝·실패·연결 해제·화면 이탈이면 멈춘다.
   useEffect(() => {
@@ -206,7 +209,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
           const rm = parseRoot(m)?.move;
           if (!m.moving && !moveBusy(rm)) {
             setWatchMove(false);
-            if (rm && rm.state !== "idle") setMsg({ ok: rm.state !== "failed", text: moveLine(rm) || "폴더 옮기기 상태를 확인했습니다.", place: "folder" });
+            if (rm && rm.state !== "idle") setMsg({ ok: rm.state !== "failed" && !moveHold(rm), text: moveLine(rm) || "폴더 옮기기 상태를 확인했습니다.", place: "folder" });
             else setMsg(m.moveFailed ? { ok: false, text: "그림 모델 폴더를 옮기지 못했습니다. 엔진 창을 확인한 뒤 다시 골라 주세요." } : { ok: true, text: "폴더 옮기기를 마쳤습니다.", place: "folder" });
           }
         } catch (e) {
@@ -268,7 +271,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   };
   /** 「사용할 그림 엔진」의 「받은 모델 지우기」 — 그 엔진에서 받아 둔 구성을 하나씩 지운다(엔진이 다른 판이 쓰는 파일은 남김) */
   const removeFamily = (id: string, name: string, ids: string[]) =>
-    act(`delf:${id}`, async () => {
+    hold ? undefined : act(`delf:${id}`, async () => {
       setAskFamily(null);
       setDelNote(null);
       // 하나씩 지우다 실패하면 멈춘다(실패·지운 항목 다시 부르지 않음). 성공·실패와 상관없이 실제 목록을 다시 읽는다
@@ -283,11 +286,13 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       if (listed === "stale" || !alive()) return;
       setDelNote({ name, run, labels, reason: run.failed ? messageOf(run.error, "") : null, listed });
     }, "모델을 지우지 못했습니다.", "top");
+  /** 폴더 동작의 엔진 오류 문장을 버리고 고정 문구로 바꾼다 */
+  const folderCall = <T,>(p: Promise<T>): Promise<T> => p.catch((e: unknown) => { throw folderError(e); });
   /** 루트(그림·음악 함께) 고르기 — 고른 뒤 확인 단계에서만 보낸다. 나뉘어 있을 때 「한 루트로 합치기」도 같은 흐름 */
   const pickRoot = () =>
     act("pickroot", async () => {
       setOutPick(null);
-      const p = await engine!.pickModelRoot();
+      const p = await folderCall(engine!.pickModelRoot());
       setRootPick(p);
       return p ? undefined : "폴더 고르기를 취소했습니다.";
     }, "폴더 창을 열지 못했습니다.", "folder");
@@ -296,7 +301,11 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       if (!rootPick) return;
       const id = rootPick.pickId;
       setRootPick(null); // 선택 번호는 한 번만 — 실패해도 같은 번호로 다시 보내지 않고 다시 고르게 한다
-      await engine!.setModelRoot(id);
+      // 거절·409 대기여도 상태 한 번만 다시 읽어 대기 줄을 보여 준다(자동 재시도 0)
+      await folderCall(engine!.setModelRoot(id)).catch(async (e: unknown) => {
+        await refresh();
+        throw e;
+      });
       setPollOff(false);
       setWatchMove(true);
       await refresh();
@@ -305,7 +314,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   const pickOutput = () =>
     act("pickout", async () => {
       setRootPick(null);
-      const p = await engine!.pickImageOutput();
+      const p = await folderCall(engine!.pickImageOutput());
       setOutPick(p);
       return p ? undefined : "폴더 고르기를 취소했습니다.";
     }, "폴더 창을 열지 못했습니다.", "folder");
@@ -314,13 +323,13 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       if (!outPick) return;
       const id = outPick.pickId;
       setOutPick(null);
-      await engine!.setImageOutput(id);
+      await folderCall(engine!.setImageOutput(id));
       await refresh();
       return "그림 저장 폴더를 바꿨습니다. 다음 그림부터 엔진이 이 폴더에 바로 저장합니다.";
     }, "그림 저장 폴더를 바꾸지 못했습니다.", "folder");
-  const openOutput = () => act("openout", async () => void (await engine!.openImageOutput()), "폴더를 열지 못했습니다.", "folder");
+  const openOutput = () => act("openout", async () => void (await folderCall(engine!.openImageOutput())), "폴더를 열지 못했습니다.", "folder");
   const removeModel = (v: ModelVariant, familyName: string) =>
-    act(`del:${v.id}`, async () => {
+    hold ? undefined : act(`del:${v.id}`, async () => {
       setAskDelete(null);
       await engine!.deleteImageModel(v.id);
       await refresh();
@@ -643,7 +652,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
               {output && !output.exists && <span className="ml-2 text-xs text-amber-200">⚠ 폴더를 찾지 못했습니다 — 다시 골라 주세요(그림은 엔진에 남습니다)</span>}
             </p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={!!busy || moving} onClick={() => void pickOutput()} className={ghost}>
+              <button type="button" disabled={!!busy || locked} onClick={() => void pickOutput()} className={ghost}>
                 {busy === "pickout" ? "PC에서 폴더를 고르는 중…" : "📁 저장 폴더 고르기"}
               </button>
               <button type="button" disabled={!!busy || !output?.set} onClick={() => void openOutput()} className={ghost}>
@@ -656,7 +665,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
                   고른 폴더: <b>{folderLabel(outPick)}</b> — 다음 그림부터 이 폴더에 저장합니다. 이미 저장한 그림은 옮기지 않습니다.
                 </p>
                 <div className="flex gap-2">
-                  <button type="button" disabled={!!busy} onClick={() => void confirmOutput()} className={button}>
+                  <button type="button" disabled={!!busy || locked} onClick={() => void confirmOutput()} className={button}>
                     {busy === "output" ? "바꾸는 중…" : "이 폴더로 바꾸기"}
                   </button>
                   <button type="button" autoFocus onClick={() => setOutPick(null)} className={ghost}>
@@ -762,12 +771,17 @@ export function EngineScreen({ memberId }: { memberId: string }) {
                 {moveLine(root.move)}
               </p>
             )}
+            {hold && (
+              <button type="button" disabled={!!busy} onClick={() => void refresh()} className={ghost}>
+                🔄 상태 다시 읽기
+              </button>
+            )}
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={!!busy || moving} onClick={() => void pickRoot()} className={button}>
+              <button type="button" disabled={!!busy || locked} onClick={() => void pickRoot()} className={button}>
                 {busy === "pickroot" ? "PC에서 폴더를 고르는 중…" : "📁 모델 폴더 바꾸기(그림·음악 함께)"}
               </button>
               {!root.modelsTogether && (
-                <button type="button" disabled={!!busy || moving} onClick={() => void pickRoot()} className={ghost}>
+                <button type="button" disabled={!!busy || locked} onClick={() => void pickRoot()} className={ghost}>
                   🧲 한 루트로 합치기
                 </button>
               )}
@@ -778,7 +792,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
                   고른 폴더: <b>{folderLabel(rootPick)}</b> — 그림 모델과 음악 모델을 이 폴더 아래로 함께 옮깁니다. 같은 드라이브면 바로, 다른 드라이브면 복사 시간이 걸립니다. 옮기는 동안 그림·음악 만들기는 쉬어 주세요. 완성한 그림·노래 파일은 옮기지 않습니다.
                 </p>
                 <div className="flex gap-2">
-                  <button type="button" disabled={!!busy} onClick={() => void confirmRoot()} className={button}>
+                  <button type="button" disabled={!!busy || locked} onClick={() => void confirmRoot()} className={button}>
                     {busy === "root" ? "시작하는 중…" : "이 폴더로 옮기기"}
                   </button>
                   <button type="button" autoFocus onClick={() => setRootPick(null)} className={ghost}>
@@ -801,7 +815,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
           <div className="mt-3 space-y-3">
             <div className="flex flex-wrap gap-2">
               {manage && (
-                <button type="button" disabled={!!busy || moving} onClick={() => void pickFolder()} className={hasRoot ? ghost : button}>
+                <button type="button" disabled={!!busy || locked} onClick={() => void pickFolder()} className={hasRoot ? ghost : button}>
                   {hasRoot ? "그림 모델만 다른 폴더로" : "📁 모델 폴더 바꾸기(다른 드라이브로)"}
                 </button>
               )}
@@ -812,7 +826,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
             <ModelStorageTable
               groups={storageGroups(models)}
               manage={manage}
-              busy={busy}
+              busy={busy || (hold ? "hold" : "")}
               askId={askDelete}
               onAsk={setAskDelete}
               onDelete={(gid, gname, vid) => {
@@ -851,7 +865,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
               {models?.moving && <p className="mt-2 text-xs">옮기는 중… {typeof models.moving.total === "number" && models.moving.total > 0 ? `${Math.round(((models.moving.done ?? 0) / models.moving.total) * 100)}%` : ""}</p>}
               {models?.moveFailed && <p className="mt-2 text-xs text-amber-200">지난번 폴더 옮기기가 끝나지 못했습니다. 엔진 창을 확인한 뒤 다시 골라 주세요.</p>}
               {!picked ? (
-                <button type="button" disabled={!!busy || !!models?.moving} onClick={() => void pickFolder()} className={`${ghost} mt-2`}>
+                <button type="button" disabled={!!busy || !!models?.moving || hold} onClick={() => void pickFolder()} className={`${ghost} mt-2`}>
                   {busy === "pick" ? "PC에서 폴더를 고르는 중…" : "폴더 고르기"}
                 </button>
               ) : (
