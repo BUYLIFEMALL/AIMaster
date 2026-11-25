@@ -1471,6 +1471,7 @@ AIF-TIKTOK-OAUTH-APP-STATE-DESIGN / Codex(SNS) CC-SNS-01 해제: c7b42f8dc (저�
 AIF-TIKTOK-OAUTH-STATE-LOOKUP / Codex(SNS) CC-SNS-01: Master msg_a7aa29f87f53 배정. ai-influencer-studio/tests/sql/candidates/aif_tiktok_oauth_state_lookup_candidate.sql·tests/sql/tiktok_oauth_state_lookup.test.mjs·기존 조사 문서 한 절만. 로컬 PostgreSQL 검증만.
 AIF-TIKTOK-OAUTH-STATE-LOOKUP / Codex(SNS) CC-SNS-01 해제: f9166bfaf (격리 PG17 7/7, 시험 DB 잔류 0).
 AIF-TIKTOK-OAUTH-STATE-STORE / Codex(SNS) CC-SNS-01: Master msg_006a7baca4b1 배정. ai-influencer-studio/src/lib/tiktok/store.ts·tests/tiktokOAuthStore.test.mjs·기존 연구 문서 한 절만. 서버 RPC 모의만.
+AIF-TIKTOK-OAUTH-STATE-STORE / Codex(SNS) CC-SNS-01 해제: ebd6d652d (어댑터 8/8·OAuth 9/9·타입 검사 통과).
 
 ENGINE-089-OWNER-HELPER-W5-WINDOWS-DIRECT-OBSERVE / Codex(Music) 해제: 코드 a26f9c6ba, 기록 fbcdf45bc, 고정 Go 36/36·Node 465/465·Electron 1/1, 독립 검수 대기.
 
