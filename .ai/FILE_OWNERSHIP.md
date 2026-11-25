@@ -1123,3 +1123,4 @@ IMG-ENGINE-ROOT-UI 시도 2 / CC-ECOM-01 등록: free-image-studio/src/lib/studi
 IMG-ENGINE-ROOT-UI 시도 2 / CC-ECOM-01 해제.
 AIF-PERSONA-APP-LOCAL / CC-SNS-01 해제: a68954698.
 AIF-PERSONA-APP-LOCAL-2 / CC-SNS-01: 주인님 「진행해」(남은 5단계). 1단계 목록·한 건 보기: ai-influencer-studio/src/lib/library/versioned.ts·src/app/api/library/route.ts·tests/libraryVersioned.test.mjs. 스위치 기본 꺼짐, 운영·빌드 0.
+ENGINE-MODEL-ROOT-CONTRACT 불명 이동 상태 / CC-MUSIC-01: Master msg_56fe6490f902. 같은 세 경로 — scopedMove 불명 상태 경계만. 실제 이동·설치·빌드·배포 0.
