@@ -1119,3 +1119,4 @@ AIF-PERSONA-APP-LOCAL / CC-SNS-01: Master msg_e02cbaacbd4f. 새 파일 ai-influe
 MOV-M2-2-VOLUME 추가 경로 / CC-MOVIE-01: Master msg_7c46537a23a3 승인 — ai-video-studio/components/edit/EditStudio.tsx 저장 프로젝트 재구성 한 곳.
 MOV-M2-2-VOLUME 해제 / CC-MOVIE-01: 986da1674(미배포).
 ENGINE-MODEL-ROOT-CONTRACT 응답 값 / CC-MUSIC-01 해제: 4e285dfdf.
+IMG-ENGINE-ROOT-UI 시도 2 / CC-ECOM-01 등록: free-image-studio/src/lib/studio/folderView.ts, src/components/studio/EngineScreen.tsx, tests/folderView.test.mjs (Master msg_2b7ba1cf8004).
