@@ -1085,3 +1085,4 @@ MOV-ADMIN-QA-RECORD 해제 / CC-MOVIE-01: cd06398b8.
 IMG-ENGINE-STORAGE-TABLE 해제(f0ccb4e4f) · IMG-ENGINE-PAGE-PARITY / CC-ECOM-01: 주인님 「내PC 엔진 기능과 UI을 같게 맞춰 — 음악쪽에 맞추되 이미지에 맞게 표현」. free-image-studio/src/components/studio/EngineScreen.tsx·tests 해당 시험만. 무료음악·엔진 0.
 IMG-ENGINE-PAGE-PARITY / CC-ECOM-01 해제(EngineScreen.tsx만).
 ENGINE-MODEL-ROOT-DESIGN / CC-MUSIC-01: Master msg_6526af2d3384(ECOM 협의 03eb28a19). free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 새 읽기 설계 문서만. 엔진·웹 코드·버전·빌드·배포·실제 이동/삭제 0.
+MOV-M2-1-UI / CC-MOVIE-01: Master msg_4c16ea7de09c 시도 1 기준 84bb7de66. shorts-onestop-studio/src/components/views/RenderView.tsx(③ 소리 설정·④ 완성 카드)·src/lib/render/export.ts(선택 결과 콜백)·tests/loudnessExport.test.ts, 결과 파일. (승인 대기: src/lib/audio/loudness.ts 표시용 순수 함수 1개) 인코더·알고리즘·AVS·사본·렌더·빌드·배포 0.
