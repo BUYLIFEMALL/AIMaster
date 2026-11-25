@@ -3,7 +3,9 @@
 // 가짜 메모리 fs로 시험한다(파일 어댑터·복구 연결은 다음 단계). main·gateway는 아직 이 파일을 부르지 않는다.
 import nodePath from "node:path";
 import { randomBytes } from "node:crypto";
-import { copyPreparePending, journalShapeOk, journalVersionHold } from "./modelRoot.mjs";
+import { copyPreparePending, journalShapeOk, journalVersionHold, NAMES_089, rootMoveOps } from "./modelRoot.mjs";
+import { isJobId } from "./modelProbe.mjs";
+import { validOwnerId } from "./ownerHelper.mjs";
 
 export { journalShapeOk };
 
@@ -295,4 +297,266 @@ export function recoveryInput(readResult) {
   if (c.kind === "absent") return { state: "idle" };
   if (c.kind === "journal") return { state: "recovering", journal: c.journal };
   return { state: "failed", reason: "needs-check", detail: c.detail };
+}
+
+const PREPARE_PHASES = ["pending", "mkdir-intent", "mkdir-confirmed", "marker-intent", "marker-confirmed"];
+const SETTINGS_PATHS = { image: "imageDir", music: "modelsDir" };
+const nonzeroOwnerId = (value) => validOwnerId(value) && !value.endsWith(":0");
+const exactKeys = (value, keys) => isPlainObject(value) && Reflect.ownKeys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key));
+const fullPath = (p, value) => nonEmptyStr(value) && !value.includes("\0") && p.isAbsolute(value) && p.resolve(value) === value &&
+  !(p.sep === "\\" && (value.startsWith("\\\\?\\") || value.startsWith("\\\\.\\")));
+const journalBytes = (record) => Buffer.from(JSON.stringify(record, null, 2), "utf8");
+const overlaps = (p, a, b) => [p.relative(a, b), p.relative(b, a)].some((rel) =>
+  rel === "" || (rel !== ".." && !rel.startsWith(`..${p.sep}`) && !p.isAbsolute(rel)));
+
+function prepareTargets(plan, p) {
+  const paths = [];
+  const copies = [];
+  for (const step of plan.steps) {
+    if (!fullPath(p, step.to) || (step.from !== "" && !fullPath(p, step.from))) return null;
+    if (paths.some((to) => overlaps(p, to, step.to)) ||
+        plan.steps.some((other) => other.from && overlaps(p, other.from, step.to))) return null;
+    paths.push(step.to);
+    if (step.method !== "copy") continue;
+    if (step.preexisting === true || step.toId !== undefined) return null;
+    const name = NAMES_089[step.kind];
+    const parent = p.dirname(step.to);
+    if (p.basename(step.to) !== name || p.join(parent, name) !== step.to) return null;
+    copies.push({ kind: step.kind, parent, parentId: null, name, targetId: null, phase: "pending" });
+  }
+  return copies.length ? copies : null;
+}
+
+/** v2의 정규 바이트만 읽는다. 기존 createMoveJournal은 v2를 복구 대상으로 돌려주지 않는다. */
+export function decodeNativePrepareRecord(bytes, p = nodePath) {
+  if (!Buffer.isBuffer(bytes)) return null;
+  try {
+    const record = JSON.parse(bytes.toString("utf8"));
+    if (!exactKeys(record, ["format", "rev", "plan", "prepareNative"]) || record.format !== 2) return null;
+    const { plan, prepareNative } = record;
+    if (!exactKeys(plan, ["jobId", "genBefore", "steps", "ops", "intents"]) || !isJobId(plan.jobId) || !journalShapeOk(plan)) return null;
+    const expected = prepareTargets(plan, p);
+    if (!expected || !Array.isArray(prepareNative) || prepareNative.length !== expected.length) return null;
+    let rev = 0;
+    let unfinished = false;
+    for (const [index, row] of prepareNative.entries()) {
+      const target = expected[index];
+      if (!exactKeys(row, Object.keys(target)) || row.kind !== target.kind || row.parent !== target.parent || row.name !== target.name) return null;
+      const phase = PREPARE_PHASES.indexOf(row.phase);
+      if (phase < 0 || (unfinished && phase !== 0)) return null;
+      if (phase < 1 ? row.parentId !== null : !nonzeroOwnerId(row.parentId)) return null;
+      if (phase < 2 ? row.targetId !== null : !nonzeroOwnerId(row.targetId)) return null;
+      if (row.targetId !== null && (row.targetId === row.parentId || row.targetId.split(":")[0] !== row.parentId.split(":")[0])) return null;
+      unfinished ||= phase !== PREPARE_PHASES.length - 1;
+      rev += phase;
+    }
+    const intent = plan.intents[0];
+    if (rev !== record.rev || plan.intents.length !== 1 || intent.state !== (unfinished ? "intent" : "done")) return null;
+    return bytes.equals(journalBytes(record)) ? record : null;
+  } catch {
+    return null;
+  }
+}
+
+class PrepareHold extends Error {}
+const nativeHold = (detail) => Object.freeze({ state: "needs-check", detail });
+const nativeBusy = Object.freeze({ state: "busy" });
+
+function settingsSnapshot(settings, p) {
+  if (!isPlainObject(settings)) throw new PrepareHold("settings-unknown");
+  const { gen = 0, imageDir = "", modelsDir = "" } = settings;
+  if (!Number.isSafeInteger(gen) || gen < 0 || [imageDir, modelsDir].some((dir) => dir !== "" && !fullPath(p, dir))) {
+    throw new PrepareHold("settings-unknown");
+  }
+  return { gen, imageDir, modelsDir };
+}
+
+/**
+ * 모의용 배타 기록 어댑터. acquire()는 null(busy) 또는 owns/inspect/openStage/replace/release를 가진 점유를 준다.
+ * inspect()는 같은 점유 내 { bytes: Buffer|null, stages: [임시 ID], settings } 스냅샷. 불명은 예외 또는 부적합 값이다.
+ * openStage()는 자신의 임시 ID와 write(Buffer)/sync/close, replace(id)는 그 임시 기록만 교체한다.
+ * write는 전체 바이트 수, sync/close/replace/release는 확인된 성공 true만 인정한다. 실제 내구성은 어댑터의 별도 검증 대상이다.
+ */
+export function createNativePrepareJournal({ acquire, p = nodePath, issueJobId = () => randomBytes(16).toString("hex") } = {}) {
+  let running = false;
+  let issued = false;
+
+  async function run(input, prepareTarget) {
+    if (running) return nativeBusy;
+    if (issued) return nativeHold("prior-attempt");
+    if (typeof acquire !== "function" || typeof prepareTarget !== "function") return nativeHold("ownership-unproven");
+    running = true;
+    let lease;
+    let result;
+    try {
+      const genBefore = input?.genBefore;
+      const steps = structuredClone(input?.steps);
+      if (!Array.isArray(steps) || steps.some((step) => !isPlainObject(step))) return nativeHold("plan-invalid");
+      const plan = { jobId: "pending", genBefore, steps, ops: rootMoveOps({ ok: true, steps }), intents: [{ i: 0, op: "prepare", state: "intent" }] };
+      const targets = journalShapeOk(plan) && prepareTargets(plan, p);
+      if (!targets) return nativeHold("plan-invalid");
+      lease = await acquire();
+      if (lease === null) return nativeBusy;
+      if (!lease || ["owns", "inspect", "openStage", "replace", "release"].some((name) => typeof lease[name] !== "function")) {
+        throw new PrepareHold("ownership-unproven");
+      }
+      result = await runOwned(lease, plan, targets, prepareTarget);
+    } catch (error) {
+      result = nativeHold(error instanceof PrepareHold ? error.message : "journal-unknown");
+    } finally {
+      try {
+        if (lease && typeof lease.release === "function" && await lease.release() !== true) result = nativeHold("ownership-unknown");
+      } catch {
+        result = nativeHold("ownership-unknown");
+      } finally {
+        running = false;
+      }
+    }
+    return result;
+  }
+
+  async function runOwned(lease, plan, targets, prepareTarget) {
+    async function inspect() {
+      if (await lease.owns() !== true) throw new PrepareHold("ownership-lost");
+      const value = await lease.inspect();
+      if ((!Buffer.isBuffer(value?.bytes) && value?.bytes !== null) || !Array.isArray(value?.stages)) {
+        throw new PrepareHold("journal-unknown");
+      }
+      const snapshot = {
+        bytes: value.bytes === null ? null : Buffer.from(value.bytes),
+        stages: [...value.stages],
+        settings: settingsSnapshot(value.settings, p),
+      };
+      if (await lease.owns() !== true) throw new PrepareHold("ownership-lost");
+      return snapshot;
+    }
+    const initial = await inspect();
+    if (initial.bytes !== null || initial.stages.length) return nativeHold("prior-record");
+    const settings = initial.settings;
+    if (settings.gen !== plan.genBefore || plan.steps.some((step) => settings[SETTINGS_PATHS[step.kind]] !== step.from)) {
+      return nativeHold("settings-changed");
+    }
+    issued = true;
+    plan.jobId = issueJobId();
+    if (!isJobId(plan.jobId)) return nativeHold("job-id-invalid");
+    let currentBytes = null;
+    let record;
+    const stageIds = new Set();
+
+    async function check(bytes, stage) {
+      const now = await inspect();
+      if (!(bytes === null ? now.bytes === null : now.bytes?.equals(bytes)) ||
+          (stage === undefined ? now.stages.length !== 0 : now.stages.length !== 1 || now.stages[0] !== stage)) {
+        throw new PrepareHold("journal-changed");
+      }
+      if (now.settings.gen !== settings.gen || now.settings.imageDir !== settings.imageDir || now.settings.modelsDir !== settings.modelsDir) {
+        throw new PrepareHold("settings-changed");
+      }
+    }
+
+    async function replace(next) {
+      const bytes = journalBytes(next);
+      if (!decodeNativePrepareRecord(bytes, p)) throw new PrepareHold("transition-invalid");
+      await check(currentBytes);
+      let id;
+      try {
+        const stage = await lease.openStage();
+        if (!nonEmptyStr(stage?.id) || ["write", "sync", "close"].some((name) => typeof stage[name] !== "function")) {
+          throw new PrepareHold("record-unconfirmed");
+        }
+        id = stage.id;
+        try {
+          if (stageIds.has(id)) throw new PrepareHold("record-unconfirmed");
+          await check(currentBytes, id);
+          if (await stage.write(Buffer.from(bytes)) !== bytes.length || await stage.sync() !== true) {
+            throw new PrepareHold("record-unconfirmed");
+          }
+          stageIds.add(id);
+        } finally {
+          if (await stage.close() !== true) throw new PrepareHold("record-unconfirmed");
+        }
+      } catch (error) {
+        if (error instanceof PrepareHold) throw error;
+        throw new PrepareHold("record-unconfirmed");
+      }
+      await check(currentBytes, id);
+      let replaced;
+      try {
+        replaced = await lease.replace(id);
+      } catch {
+        replaced = false;
+      }
+      if (replaced !== true) {
+        // 교체 뒤 응답이 유실될 수 있다. 읽어서 확인해도 이 호출에서는 다음 단계로 넘기지 않는다.
+        await inspect().catch(() => {});
+        throw new PrepareHold("record-unconfirmed");
+      }
+      await check(bytes);
+      currentBytes = bytes;
+      record = next;
+    }
+
+    await replace({ format: 2, rev: 0, plan, prepareNative: targets });
+    for (const [index, target] of targets.entries()) {
+      let live = true;
+      let inFlight;
+      let failed = false;
+      let called;
+      function step(action) {
+        if (!live || failed || inFlight) {
+          failed = true;
+          return Promise.reject(new PrepareHold("transition-invalid"));
+        }
+        inFlight = Promise.resolve().then(action).catch((error) => {
+          failed = true;
+          throw error;
+        }).finally(() => { inFlight = undefined; });
+        return inFlight;
+      }
+      const session = Object.freeze({
+        jobId: plan.jobId,
+        parent: target.parent,
+        target: p.join(target.parent, target.name),
+        name: target.name,
+        transition: (phase, id) => step(async () => {
+          const row = record.prepareNative[index];
+          const nextIndex = PREPARE_PHASES.indexOf(row.phase) + 1;
+          if (nextIndex >= PREPARE_PHASES.length || PREPARE_PHASES[nextIndex] !== phase ||
+              ((phase === "mkdir-confirmed" || phase === "marker-confirmed") && called !== row.phase)) {
+            throw new PrepareHold("transition-invalid");
+          }
+          const nextRow = { ...row, phase };
+          if (phase === "mkdir-intent") nextRow.parentId = id;
+          if (phase === "mkdir-confirmed") nextRow.targetId = id;
+          const prepareNative = record.prepareNative.map((item, i) => i === index ? nextRow : item);
+          const final = phase === "marker-confirmed" && index === targets.length - 1;
+          const nextPlan = final ? { ...plan, intents: [{ i: 0, op: "prepare", state: "done" }] } : plan;
+          await replace({ format: 2, rev: record.rev + 1, plan: nextPlan, prepareNative });
+        }),
+        invoke: (phase, action) => step(async () => {
+          if ((phase !== "mkdir-intent" && phase !== "marker-intent") || record.prepareNative[index].phase !== phase || called === phase) {
+            throw new PrepareHold("transition-invalid");
+          }
+          await check(currentBytes);
+          called = phase;
+          return action();
+        }),
+      });
+      let detail;
+      try {
+        detail = await prepareTarget(session);
+      } finally {
+        live = false;
+        if (inFlight) {
+          failed = true;
+          await inFlight.catch(() => {});
+        }
+      }
+      if (detail) return nativeHold(detail);
+      if (failed || record.prepareNative[index].phase !== "marker-confirmed") return nativeHold("transition-invalid");
+    }
+    return Object.freeze({ state: "prepared", jobId: plan.jobId, rev: record.rev });
+  }
+
+  return Object.freeze({ run });
 }

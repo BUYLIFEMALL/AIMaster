@@ -19,6 +19,7 @@
 import { lstat as fsLstat, open as fsOpen, readdir as fsReaddir, realpath as fsRealpath } from "node:fs/promises";
 import nodePath from "node:path";
 import { MARKER_PREFIX, createModelProbe, isJobId } from "./modelProbe.mjs";
+import { OWNER_CODES, validOwnerId } from "./ownerHelper.mjs";
 
 const knownId = (s) => !!s && typeof s.dev === "bigint" && typeof s.ino === "bigint" && s.dev >= 0n && s.ino > 0n;
 const sameId = (a, b) => knownId(a) && knownId(b) && a.dev === b.dev && a.ino === b.ino;
@@ -109,4 +110,79 @@ export async function prepareMarkedTarget({ parent, target, jobId, owner, fs = {
     return res(false, "verify-failed", true);
   }
   return res(true, "", true, { id: `${createdId.dev}:${createdId.ino}` });
+}
+
+const nativeId = (value) => validOwnerId(value) && !value.endsWith(":0");
+const noWriteCodes = new Set([...OWNER_CODES.filter((code) => code !== "IO"), "EEXIST", "OWNER_MISMATCH"]);
+const fieldsMatch = (value, fields) => value && typeof value === "object" && !Array.isArray(value) &&
+  Reflect.ownKeys(value).length === fields.length &&
+  fields.every((field) => Object.hasOwn(Object.getOwnPropertyDescriptor(value, field) ?? {}, "value"));
+const rejected = (value) => fieldsMatch(value, ["ok", "code", "created"]) &&
+  value.ok === false && value.created === false && noWriteCodes.has(value.code);
+
+async function observeId(probe, target) {
+  const observed = await probe.directory(target);
+  if (observed?.realpath !== target || !knownId(observed)) return null;
+  const id = `${observed.dev}:${observed.ino}`;
+  return nativeId(id) ? id : null;
+}
+
+async function emptyOwnedTarget(probe, { parent, target }, parentId, targetId) {
+  if (await observeId(probe, parent) !== parentId || await observeId(probe, target) !== targetId) return false;
+  const children = await probe.children(target);
+  return Array.isArray(children) && children.length === 0;
+}
+
+async function observeExactMarker(probe, { parent, target, jobId }, parentId, targetId) {
+  const marker = await probe.readMarker(target, jobId);
+  const expected = Buffer.from(jobId, "utf8");
+  if (!Buffer.isBuffer(marker?.bytes) || !marker.bytes.equals(expected) || marker.eof !== true ||
+      marker.sizeBefore !== expected.length || marker.sizeAfter !== expected.length ||
+      !nativeId(marker.entryId) || marker.entryId !== marker.openedId || marker.entryId !== marker.finalId) return false;
+  return await observeId(probe, parent) === parentId && await observeId(probe, target) === targetId;
+}
+
+/**
+ * 정규 저널을 통해 두 단일 결과 호출을 연결한다. 모든 의존성을 명시 주입하며 기본 파일/프로세스 접근은 없다.
+ * probe.directory(path)는 정확한 부재 null 또는 { realpath, dev, ino }(bigint), 그 외는 불명이다.
+ * probe.children(path)는 직접 자식 배열, readMarker(path, jobId)는 파일 ID·두 크기·EOF·정확한 Buffer 관측을 준다.
+ */
+export async function prepareMarkedTargetNative({ plan, journal, owner, probe } = {}) {
+  if (typeof journal?.run !== "function" || !ownerOk(owner) ||
+      ["directory", "children", "readMarker"].some((name) => typeof probe?.[name] !== "function")) {
+    return Object.freeze({ state: "needs-check", detail: "ownership-unproven" });
+  }
+  // 모의 어댑터가 던진 오류의 원문은 보류 결과에 포함하지 않는다.
+  const read = async (action) => {
+    try {
+      return await action();
+    } catch {
+      return undefined;
+    }
+  };
+  return journal.run(plan, async (session) => {
+    const { parent, target, name, jobId } = session;
+    const targetAbsent = async (parentId) => await observeId(probe, parent) === parentId && await probe.directory(target) === null;
+    const parentId = await read(() => observeId(probe, parent));
+    if (!parentId || await read(() => targetAbsent(parentId)) !== true) return "mkdir-unproven";
+    await session.transition("mkdir-intent", parentId);
+    if (await read(() => targetAbsent(parentId)) !== true) return "mkdir-unproven";
+    const made = await session.invoke("mkdir-intent", () => read(() => owner.mkdirOwned(parent, parentId, name)));
+    if (!fieldsMatch(made, ["ok", "id"]) || made.ok !== true || !nativeId(made.id)) {
+      return rejected(made) ? "mkdir-rejected" : "mkdir-unknown";
+    }
+    const targetId = made.id;
+    if (await read(() => emptyOwnedTarget(probe, session, parentId, targetId)) !== true) return "target-unproven";
+    await session.transition("mkdir-confirmed", targetId);
+    if (await read(() => emptyOwnedTarget(probe, session, parentId, targetId)) !== true) return "target-unproven";
+    await session.transition("marker-intent");
+    if (await read(() => emptyOwnedTarget(probe, session, parentId, targetId)) !== true) return "target-unproven";
+    const marked = await session.invoke("marker-intent", () => read(() => owner.openOwned(target, targetId, jobId)));
+    if (!fieldsMatch(marked, ["ok", "written"]) || marked.ok !== true || marked.written !== true) {
+      return rejected(marked) ? "marker-rejected" : "marker-unknown";
+    }
+    if (await read(() => observeExactMarker(probe, session, parentId, targetId)) !== true) return "marker-unproven";
+    await session.transition("marker-confirmed");
+    return null;
+  });
 }

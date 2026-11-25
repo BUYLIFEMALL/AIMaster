@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { lstat, mkdir, mkdtemp, readFile, readdir, rm, rmdir, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { CommitConflictError, createMoveJournal, createSettingsStore, journalShapeOk, recoveryInput, SettingsCorruptError, JournalBusyError, writeAtomic } from "../src/persist.mjs";
+import { CommitConflictError, createMoveJournal, createNativePrepareJournal, createSettingsStore, decodeNativePrepareRecord, journalShapeOk, recoveryInput, SettingsCorruptError, JournalBusyError, writeAtomic } from "../src/persist.mjs";
 import { rootMoveOps } from "../src/modelRoot.mjs";
 
 const p = path.win32;
@@ -150,6 +150,97 @@ const STEPS = [
 const plan = (steps) => rootMoveOps({ ok: true, noop: false, steps });
 const OPS = plan(STEPS);
 const START = { jobId: "job1", genBefore: 7, steps: STEPS, ops: OPS };
+
+const nativePaths = { gen: 7, imageDir: "D:\\OldImage", modelsDir: "D:\\OldMusic" };
+const nativeSteps = [
+  { kind: "image", method: "copy", from: nativePaths.imageDir, to: "E:\\Root\\Image_Model", fromId: "1:2" },
+  { kind: "music", method: "copy", from: nativePaths.modelsDir, to: "E:\\Root\\Music_Model", fromId: "1:3" },
+];
+const encodeV2 = (record) => Buffer.from(JSON.stringify(record, null, 2));
+function v2Fixture() {
+  return {
+    format: 2,
+    rev: 0,
+    plan: { jobId: "job-a", genBefore: 7, steps: nativeSteps, ops: plan(nativeSteps), intents: [{ i: 0, op: "prepare", state: "intent" }] },
+    prepareNative: nativeSteps.map(({ kind, to }) => ({ kind, parent: p.dirname(to), parentId: null, name: p.basename(to), targetId: null, phase: "pending" })),
+  };
+}
+
+test("모의 새 저널 — 정규 v2만 해석하고 기존 읽기/복구로 내부 plan을 넘기지 않음", async () => {
+  const v2 = v2Fixture();
+  const bytes = encodeV2(v2);
+  assert.deepEqual(decodeNativePrepareRecord(bytes, p), v2);
+  const altered = [
+    { ...v2, extra: true },
+    { ...v2, format: 3 },
+    { ...v2, rev: 1 },
+    { ...v2, plan: { ...v2.plan, jobId: "../wrong" } },
+    { ...v2, plan: { ...v2.plan, intents: [{ i: 0, op: "prepare", state: "done" }] } },
+    { ...v2, prepareNative: [...v2.prepareNative].reverse() },
+    { ...v2, prepareNative: [{ ...v2.prepareNative[0], parent: "D:\\Other" }, v2.prepareNative[1]] },
+    { ...v2, prepareNative: [{ ...v2.prepareNative[0], parentId: "4:5" }, v2.prepareNative[1]] },
+    { ...v2, prepareNative: [v2.prepareNative[0], { ...v2.prepareNative[1], phase: "mkdir-intent", parentId: "4:5" }], rev: 1 },
+  ];
+  for (const record of altered) assert.equal(decodeNativePrepareRecord(encodeV2(record), p), null);
+  assert.equal(decodeNativePrepareRecord(Buffer.concat([bytes, Buffer.from("\n")]), p), null);
+  const f = memFs({ [JOURNAL]: bytes.toString() });
+  const prior = createMoveJournal({ file: JOURNAL, fs: f, p });
+  assert.deepEqual(await prior.read(), { blocked: "version-2" });
+  assert.deepEqual(recoveryInput(await prior.read()), { state: "failed", reason: "needs-check", detail: "journal-version-2" });
+});
+
+test("모의 새 저널 — 기존 기록·임시 잔류·불명 상태는 작업 번호 발급과 임시 쓰기 0", async () => {
+  const v2 = v2Fixture();
+  const old = encodeV2(v2.plan);
+  for (const [bytes, stages, detail] of [
+    [old, [], "prior-record"],
+    [encodeV2(v2), [], "prior-record"],
+    [encodeV2({ ...v2, format: 3 }), [], "prior-record"],
+    [Buffer.from("{corrupt"), [], "prior-record"],
+    [null, ["unknown-stage"], "prior-record"],
+    [undefined, [], "journal-unknown"],
+  ]) {
+    const effects = [];
+    const acquire = async () => ({
+      owns: async () => true,
+      inspect: async () => ({ bytes, stages, settings: nativePaths }),
+      openStage: async () => effects.push("open"),
+      replace: async () => effects.push("replace"),
+      release: async () => (effects.push("release"), true),
+    });
+    const record = createNativePrepareJournal({ acquire, p, issueJobId: () => effects.push("issue") });
+    const result = await record.run({ genBefore: 7, steps: nativeSteps }, () => effects.push("prepare"));
+    assert.deepEqual(result, { state: "needs-check", detail });
+    assert.deepEqual(effects, ["release"]);
+  }
+});
+
+test("모의 새 저널 — 검증된 소유·설정·계획 없이는 최초 기록을 쓰지 않는다", async () => {
+  const good = { genBefore: 7, steps: nativeSteps };
+  const malformed = { ...nativeSteps[0], to: "E:\\Root\\Wrong_Model" };
+  for (const [input, owns, expected, release] of [
+    [good, false, "ownership-lost", true],
+    [{ ...good, genBefore: 8 }, true, "settings-changed", true],
+    [{ ...good, steps: [malformed] }, true, "plan-invalid", false],
+    [{ ...good, steps: nativeSteps.map((step) => ({ ...step, from: step.to })) }, true, "plan-invalid", false],
+    [{ ...good, steps: [{ ...nativeSteps[0], preexisting: true, toId: "4:2" }] }, true, "plan-invalid", false],
+  ]) {
+    const calls = [];
+    const acquire = async () => {
+      calls.push("acquire");
+      return {
+        owns: async () => owns,
+        inspect: async () => ({ bytes: null, stages: [], settings: nativePaths }),
+        openStage: async () => calls.push("open"),
+        replace: async () => calls.push("replace"),
+        release: async () => (calls.push("release"), true),
+      };
+    };
+    const journal = createNativePrepareJournal({ acquire, p, issueJobId: () => calls.push("issue") });
+    assert.deepEqual(await journal.run(input, () => calls.push("prepare")), { state: "needs-check", detail: expected });
+    assert.deepEqual(calls, release ? ["acquire", "release"] : []);
+  }
+});
 
 test("작업 기록 — 저장 실행 순서는 표준 rootMoveOps와 정확히 같아야, 의도는 0부터 빈틈없이(Master msg_3884853870c7)", async () => {
   const J = (over) => ({ jobId: "j", genBefore: 0, steps: STEPS, ops: OPS, intents: [], ...over });

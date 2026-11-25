@@ -6,12 +6,14 @@ import assert from "node:assert/strict";
 import { lstat, mkdir, mkdtemp, open, readdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { prepareMarkedTarget } from "../src/modelPrepare.mjs";
+import { prepareMarkedTarget, prepareMarkedTargetNative } from "../src/modelPrepare.mjs";
 import { MARKER_PREFIX, createModelProbe } from "../src/modelProbe.mjs";
+import { createNativePrepareJournal, decodeNativePrepareRecord } from "../src/persist.mjs";
 
 const PREFIX = "fms-prepare-fixture-";
 const dirs = new Set();
 after(async () => {
+  if (!dirs.size) return;
   const tmp = await realpath(os.tmpdir());
   for (const d of dirs) {
     if (path.dirname(d) !== tmp || !path.basename(d).startsWith(PREFIX)) throw new Error(`시험 폴더가 아님: ${d}`);
@@ -73,6 +75,268 @@ function spyFs(over = {}) {
   return { calls, fs };
 }
 const reasonOf = (r) => [r.ok, r.reason, r.created];
+
+function memoryNative({ both = false, fault, onStageOpen, onStageClose, onDirectory, onMkdir, onMarker, observeMarker } = {}) {
+  const p = path.win32;
+  const parent = "D:\\Root";
+  const image = p.join(parent, "Image_Model");
+  const music = p.join(parent, "Music_Model");
+  const steps = [
+    { kind: "image", method: "copy", from: "E:\\OldImage", fromId: "2:1", to: image },
+    ...(both ? [{ kind: "music", method: "copy", from: "E:\\OldMusic", fromId: "2:2", to: music }] : []),
+  ];
+  const plan = { steps, genBefore: 7 };
+  const settings = { gen: 7, imageDir: "E:\\OldImage", modelsDir: both ? "E:\\OldMusic" : "E:\\Unchanged" };
+  const disk = { bytes: null, effectiveOwner: true, settings, stages: new Map(), records: [], calls: [], events: [] };
+  const directoryIds = new Map([[parent, 1n]]);
+  const markers = new Map();
+  let acquired = false;
+  let nextStage = 0;
+  const inspect = async () => ({ bytes: disk.bytes, settings: disk.settings, stages: [...disk.stages.keys()] });
+  const cause = (op, rev) => fault?.op === op && fault.rev === rev;
+  const acquire = async () => {
+    if (acquired) return null;
+    acquired = true;
+    return {
+      inspect,
+      owns: async () => acquired && disk.effectiveOwner,
+      release: async () => {
+        acquired = false;
+        disk.events.push("release");
+        return true;
+      },
+      openStage: async () => {
+        const rev = nextStage++;
+        const id = `stage-${rev}`;
+        disk.stages.set(id, null);
+        disk.events.push(`open:${rev}`);
+        if (cause("open", rev)) throw new Error("open reply lost");
+        onStageOpen?.({ rev, disk });
+        return {
+          id,
+          write: async (bytes) => {
+            disk.events.push(`write:${rev}`);
+            disk.stages.set(id, Buffer.from(cause("partial", rev) ? bytes.subarray(0, 3) : bytes));
+            return disk.stages.get(id).length;
+          },
+          sync: async () => (disk.events.push(`sync:${rev}`), !cause("sync", rev)),
+          close: async () => {
+            disk.events.push(`close:${rev}`);
+            onStageClose?.({ rev, disk });
+            return !cause("close", rev);
+          },
+        };
+      },
+      replace: async (id) => {
+        const rev = Number(id.slice(6));
+        disk.events.push(`replace:${rev}`);
+        if (cause("replace-before", rev)) return false;
+        disk.bytes = disk.stages.get(id);
+        disk.stages.delete(id);
+        const record = decodeNativePrepareRecord(disk.bytes, p);
+        assert.ok(record);
+        disk.records.push(record);
+        if (cause("replace-after", rev)) throw new Error("replace reply lost");
+        if (cause("reread", rev)) disk.bytes = Buffer.concat([disk.bytes, Buffer.from("\n")]);
+        return true;
+      },
+    };
+  };
+  const newJournal = () => createNativePrepareJournal({ acquire, p, issueJobId: () => "job-mock" });
+  const probe = {
+    directory: async (dir) => {
+      onDirectory?.({ dir, disk, directoryIds });
+      return directoryIds.has(dir) ? { realpath: dir, dev: 1n, ino: directoryIds.get(dir) } : null;
+    },
+    children: async (dir) => markers.has(dir) ? [MARKER_PREFIX + "job-mock"] : [],
+    readMarker: async (dir) => {
+      const marker = markers.get(dir);
+      return observeMarker ? observeMarker(marker) : marker;
+    },
+  };
+  const owner = {
+    mkdirOwned: async (dir, parentId, name) => {
+      const target = p.join(dir, name);
+      disk.calls.push(["W1", name, disk.records.at(-1).rev]);
+      assert.equal(parentId, "1:1");
+      const create = () => {
+        const ino = target === image ? 2n : 3n;
+        directoryIds.set(target, ino);
+        return { ok: true, id: `1:${ino}` };
+      };
+      return onMkdir ? onMkdir({ create, disk }) : create();
+    },
+    openOwned: async (dir, targetId, jobId) => {
+      disk.calls.push(["W2", p.basename(dir), disk.records.at(-1).rev]);
+      assert.equal(targetId, `1:${directoryIds.get(dir)}`);
+      const write = () => {
+        const bytes = Buffer.from(jobId);
+        markers.set(dir, { bytes, entryId: "1:4", openedId: "1:4", finalId: "1:4", sizeBefore: bytes.length, sizeAfter: bytes.length, eof: true });
+        return { ok: true, written: true };
+      };
+      return onMarker ? onMarker({ write, disk, directoryIds }) : write();
+    },
+  };
+  const journal = newJournal();
+  const run = (next = journal) => prepareMarkedTargetNative({ plan, probe, owner, journal: next });
+  return { run, newJournal, disk, markers, image, music, plan };
+}
+
+test("모의 W1/W2 — 복사 대상 순서, 매 단계 기록, 마지막 표식과 상위 완료는 한 번에 교체", async () => {
+  const f = memoryNative({ both: true });
+  assert.deepEqual(await f.run(), { state: "prepared", jobId: "job-mock", rev: 8 });
+  assert.deepEqual(f.disk.calls, [["W1", "Image_Model", 1], ["W2", "Image_Model", 3], ["W1", "Music_Model", 5], ["W2", "Music_Model", 7]]);
+  assert.deepEqual(f.disk.records.map((r) => r.rev), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(f.disk.records.map((r) => r.prepareNative.map((t) => t.phase)), [
+    ["pending", "pending"], ["mkdir-intent", "pending"], ["mkdir-confirmed", "pending"], ["marker-intent", "pending"],
+    ["marker-confirmed", "pending"], ["marker-confirmed", "mkdir-intent"], ["marker-confirmed", "mkdir-confirmed"],
+    ["marker-confirmed", "marker-intent"], ["marker-confirmed", "marker-confirmed"],
+  ]);
+  assert.deepEqual(f.disk.records.map((r) => r.plan.intents[0].state), [...Array(8).fill("intent"), "done"]);
+  assert.deepEqual(f.disk.events, [...Array(9).keys()].flatMap((rev) => ["open", "write", "sync", "close", "replace"].map((op) => `${op}:${rev}`)).concat("release"));
+  const before = Buffer.from(f.disk.bytes);
+  assert.deepEqual(await f.run(f.newJournal()), { state: "needs-check", detail: "prior-record" });
+  assert.deepEqual(await f.run(), { state: "needs-check", detail: "prior-attempt" });
+  assert.deepEqual(f.disk.bytes, before);
+  assert.equal(f.disk.calls.length, 4);
+});
+
+test("모의 W1/W2 — 각 기록 경계에서 불명·부분 기록·재읽기 불일치이면 그 다음 호출 0", async () => {
+  for (const op of ["open", "partial", "sync", "close", "replace-before", "replace-after", "reread"]) {
+    for (let rev = 0; rev <= 4; rev += 1) {
+      const f = memoryNative({ fault: { op, rev } });
+      const beforeNext = await f.run();
+      assert.equal(beforeNext.state, "needs-check", `${op}:${rev}`);
+      assert.equal(f.disk.calls.length, rev < 2 ? 0 : rev < 4 ? 1 : 2, `${op}:${rev}`);
+      const events = f.disk.events.length;
+      const bytes = f.disk.bytes;
+      assert.equal((await f.run(f.newJournal())).detail, "prior-record", `${op}:${rev}`);
+      assert.equal(f.disk.events.length, events + 1); // 점유 반환 한 번, 기록 동작 없음
+      assert.equal(f.disk.bytes, bytes);
+      assert.equal(f.disk.calls.length, rev < 2 ? 0 : rev < 4 ? 1 : 2);
+    }
+  }
+});
+
+test("모의 W1/W2 — 기존 대상·확정 거절·응답 유실·부분 표식은 증거 보존 후 보류", async () => {
+  const cases = [
+    [{ onMkdir: () => ({ ok: false, code: "EEXIST", created: false }) }, "mkdir-rejected", 1, "mkdir-intent"],
+    [{ onMkdir: ({ create }) => { create(); throw new Error("lost"); } }, "mkdir-unknown", 1, "mkdir-intent"],
+    [{ onMarker: () => ({ ok: false, code: "OWNER_MISMATCH", created: false }) }, "marker-rejected", 2, "marker-intent"],
+    [{ onMarker: ({ write }) => { write(); return { ok: false, code: "IO", created: "unknown", needsCheck: true }; } }, "marker-unknown", 2, "marker-intent"],
+    [{ onMarker: ({ write }) => { write(); throw new Error("lost"); } }, "marker-unknown", 2, "marker-intent"],
+    [{ observeMarker: (m) => ({ ...m, bytes: m.bytes.subarray(0, 2) }) }, "marker-unproven", 2, "marker-intent"],
+    [{ observeMarker: (m) => ({ ...m, bytes: Buffer.concat([m.bytes, Buffer.from("\n")]) }) }, "marker-unproven", 2, "marker-intent"],
+    [{ observeMarker: (m) => ({ ...m, finalId: "1:8" }) }, "marker-unproven", 2, "marker-intent"],
+    [{ observeMarker: (m) => ({ ...m, eof: false }) }, "marker-unproven", 2, "marker-intent"],
+  ];
+  for (const [options, detail, calls, phase] of cases) {
+    const f = memoryNative(options);
+    assert.deepEqual(await f.run(), { state: "needs-check", detail });
+    const last = f.disk.records.at(-1);
+    assert.equal(last.prepareNative[0].phase, phase);
+    assert.equal(last.plan.intents[0].state, "intent");
+    assert.equal(f.disk.calls.length, calls);
+    const marker = f.markers.get(f.image);
+    assert.deepEqual(await f.run(f.newJournal()), { state: "needs-check", detail: "prior-record" });
+    assert.equal(f.disk.calls.length, calls);
+    assert.equal(f.markers.get(f.image), marker);
+  }
+});
+
+test("모의 W1/W2 — 호출 직전 작업·세대·경로·rev·기록 바이트·소유가 바뀌면 실행하지 않음", async () => {
+  const cases = [
+    ["journal-changed", (d) => { d.bytes = Buffer.from(JSON.stringify({ ...d.records.at(-1), rev: d.records.at(-1).rev + 1 }, null, 2)); }],
+    ["journal-changed", (d) => { d.bytes = Buffer.from(JSON.stringify({ ...d.records.at(-1), plan: { ...d.records.at(-1).plan, jobId: "new-job" } }, null, 2)); }],
+    ["journal-changed", (d) => { d.bytes = Buffer.concat([d.bytes, Buffer.from("\n")]); }],
+    ["settings-changed", (d) => { d.settings.gen += 1; }],
+    ["settings-changed", (d) => { d.settings.modelsDir = "E:\\Moved"; }],
+    ["ownership-lost", (d) => { d.effectiveOwner = false; }],
+  ];
+  for (const rev of [1, 3]) {
+    for (const [detail, rotate] of cases) {
+      const f = memoryNative({ onDirectory: ({ disk }) => {
+        if (disk.records.at(-1).rev === rev) rotate(disk);
+      } });
+      assert.deepEqual(await f.run(), { state: "needs-check", detail });
+      assert.equal(f.disk.calls.length, rev === 1 ? 0 : 1);
+    }
+  }
+});
+
+test("모의 W1/W2 — 임시 기록을 닫는 사이 교체된 저널이나 새 임시 기록을 건드리지 않음", async () => {
+  const replacement = Buffer.from('{"format":3}');
+  for (const targetRev of [1, 3]) {
+    for (const rotate of [
+      (d) => { d.bytes = replacement; },
+      (d) => { d.stages.set("another-stage", Buffer.from("ownership unknown")); },
+    ]) {
+      const f = memoryNative({ onStageClose: ({ rev, disk }) => {
+        if (rev === targetRev) rotate(disk);
+      } });
+      assert.deepEqual(await f.run(), { state: "needs-check", detail: "journal-changed" });
+      assert.equal(f.disk.calls.length, targetRev === 1 ? 0 : 1);
+      assert.equal(f.disk.records.at(-1).rev, targetRev - 1);
+      assert.ok(!f.disk.events.includes(`replace:${targetRev}`));
+      assert.ok(f.disk.bytes === replacement || f.disk.stages.has("another-stage"));
+    }
+  }
+});
+
+test("모의 W1/W2 — 임시 기록 열기 뒤 소유권을 잃으면 쓰기와 교체도 중단한다", async () => {
+  const f = memoryNative({ onStageOpen: ({ rev, disk }) => {
+    if (rev === 1) disk.effectiveOwner = false;
+  } });
+  assert.deepEqual(await f.run(), { state: "needs-check", detail: "ownership-lost" });
+  assert.deepEqual(f.disk.events.slice(-3), ["open:1", "close:1", "release"]);
+  assert.equal(f.disk.stages.get("stage-1"), null);
+  assert.equal(f.disk.records.at(-1).rev, 0);
+  assert.deepEqual(f.disk.calls, []);
+});
+
+test("모의 W1/W2 — 대상 교체와 표식 직후 부모 교체는 확정하지 않는다", async () => {
+  const existing = memoryNative({ onDirectory: ({ dir, directoryIds }) => {
+    if (dir.endsWith("Image_Model")) directoryIds.set(dir, 5n);
+  } });
+  assert.deepEqual(await existing.run(), { state: "needs-check", detail: "mkdir-unproven" });
+  assert.equal(existing.disk.calls.length, 0);
+  const first = memoryNative({ onDirectory: ({ dir, disk, directoryIds }) => {
+    if (dir.endsWith("Image_Model") && disk.records.at(-1).rev === 3) directoryIds.set(dir, 5n);
+  } });
+  assert.deepEqual(await first.run(), { state: "needs-check", detail: "target-unproven" });
+  assert.equal(first.disk.calls.length, 1);
+  const second = memoryNative({ onMarker: ({ write, directoryIds }) => {
+    const reply = write();
+    directoryIds.set("D:\\Root", 9n);
+    return reply;
+  } });
+  assert.deepEqual(await second.run(), { state: "needs-check", detail: "marker-unproven" });
+  assert.equal(second.disk.records.at(-1).plan.intents[0].state, "intent");
+});
+
+test("모의 W1/W2 — 실행 중인 호출과 별도 기록 인스턴스의 중복은 busy", async () => {
+  let resume;
+  let entered;
+  const gate = new Promise((resolve) => { resume = resolve; });
+  const started = new Promise((resolve) => { entered = resolve; });
+  const f = memoryNative({ onMkdir: async ({ create }) => {
+    entered();
+    await gate;
+    return create();
+  } });
+  const first = f.run();
+  try {
+    await started;
+    assert.deepEqual(await f.run(), { state: "busy" });
+    assert.deepEqual(await f.run(f.newJournal()), { state: "busy" });
+    assert.equal(f.disk.calls.length, 1);
+    assert.ok(!f.disk.events.includes("release"));
+  } finally {
+    resume();
+  }
+  assert.equal((await first).state, "prepared");
+  assert.equal(f.disk.calls.length, 2);
+});
 
 test("기본 fs만(소유자 없음·모양 틀림) — 소유권 증명 불가로 보류, 파일 시스템 호출 0·만들기·표식 0", async () => {
   const { root, parent, target } = await rig();
