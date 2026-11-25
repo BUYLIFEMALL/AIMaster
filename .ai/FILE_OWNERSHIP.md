@@ -1184,3 +1184,4 @@ IMG-QUEUE-UI 표시 안 하는 썸네일 조회 제외 / CC-ECOM-01 등록(Maste
 ENGINE-MODEL-ROOT-EXEC-PERSISTENCE 계획 일치 / CC-MUSIC-01: Master msg_3884853870c7. free-music-studio/engine/src/persist.mjs·engine/tests/persist.test.mjs만. 실제 OS·실행기·설치 0.
 ENGINE-MODEL-ROOT-EXEC-PERSISTENCE 계획 일치 / CC-MUSIC-01 해제: 467d2ba79.
 IMG-QUEUE-UI 표시 안 하는 썸네일 조회 제외 / CC-ECOM-01 해제.
+AIF-PERSONA-LIST-BOUNDARY / CC-SNS-01: Master msg_135adc765324(Mac msg_5197bbd7b5a7). ai-influencer-studio/src/lib/library/migrate.ts·createGate.ts·tests/libraryMigrate.test.mjs·tests/libraryCreateGate.test.mjs만(새 공용 헬퍼 경로 0). SQL·라우트·스위치·운영 0.
