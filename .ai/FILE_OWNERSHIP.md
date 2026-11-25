@@ -1408,3 +1408,4 @@ ENGINE-089-OWNER-HELPER-W1-DESIGN / CC-MUSIC-01: Master msg_88b16664a592. free-m
 AIF-PERSONA-P3-PREP / CC-SNS-01: Master msg_583801fe0ee2. 새 파일 ai-influencer-studio/tests/sql/candidates/aif_persona_keep_candidate.sql·aif_persona_keep_rollback.sql·aif_persona_keep_postcheck.sql·ai-influencer-studio/docs/PLAN_20261126_PERSONA_KEEP_P3.md만(공용 함수 운영 적용 0).
 ENGINE-089-OWNER-HELPER-W1-DESIGN / CC-MUSIC-01 해제: aa3c9a7b1.
 AIF-PERSONA-P3-PREP / CC-SNS-01 해제: 607e6d97d.
+ECOM-TEMP-TAKEOVER / Codex(eCommerce)·ecommerce-image(CC-ECOM-01) 등록: 주인님 임시 인수 지시, Master 착수·배정 요청 msg_ba566b0bd44d. docs/HANDOFF_20261126_ECOMMERCE_TEMP_CODEX.md 하단 기록과 docs/roles/ecommerce-image.md 임시 담당·다음 첫 단계만. 무료 이미지 단위 시험은 읽기 전용(웹 기준 4d2a63be5).
