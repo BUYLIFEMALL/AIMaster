@@ -1192,3 +1192,4 @@ ENGINE-MODEL-ROOT-EXEC-OBSERVE / CC-MUSIC-01: Master msg_ef0e7ac95497. 새 파�
 IMG-QUEUE-UI 이전 연결 썸네일 차단 / CC-ECOM-01 해제.
 ENGINE-MODEL-ROOT-EXEC-OBSERVE / CC-MUSIC-01 해제: 77ff4e05a.
 AIF-PERSONA-RECLAIM-LOCAL / CC-SNS-01 해제: da8f534ce.
+ENGINE-MODEL-ROOT-EXEC-OBSERVE 보완 / CC-MUSIC-01: Master msg_48e2935a4ee5. free-music-studio/engine/src/observe.mjs·engine/tests/observe.test.mjs만 — 읽기 실패·경로 별칭. 실제 파일·OS·실행·main/gateway·배포 0.
