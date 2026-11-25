@@ -15,6 +15,32 @@ import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/p
 import { createReadStream } from "node:fs";
 import { spawn } from "node:child_process";
 import path from "node:path";
+import os from "node:os";
+
+/**
+ * 격리 사이트로 보내는 폴더 이름 칸이 사용자 이름을 드러내지 않는가(ENGINE-089-N5-NAME, 문서 13-2·Master msg_4314279d3459).
+ * 마지막 칸이 프로필 마지막 칸(=사용자 이름)과 같거나(대소문자 무시), 경로 자체가 프로필이거나, 8.3 짧은 이름 모양(~숫자)이거나,
+ * 프로필을 알 수 없으면 false — 그때는 name 칸을 아예 보내지 않는다(drive는 그대로).
+ */
+export function folderNameOk(dir, profileDir) {
+  if (typeof dir !== "string" || !dir) return false;
+  if (typeof profileDir !== "string" || !profileDir) return false;
+  const segs = (x) => x.split(/[\\/]+/).filter(Boolean);
+  const last = segs(dir).pop() ?? "";
+  const profLast = segs(profileDir).pop() ?? "";
+  if (!last || !profLast) return false;
+  if (/~[0-9]/.test(last)) return false;
+  if (last.toLowerCase() === profLast.toLowerCase()) return false;
+  const norm = (x) => x.replace(/[\\/]+$/, "").toLowerCase();
+  return norm(dir) !== norm(profileDir);
+}
+const profileOf = (ctx) => {
+  try {
+    return typeof ctx.profileDir === "string" ? ctx.profileDir : os.homedir();
+  } catch {
+    return "";
+  }
+};
 
 /** ffmpeg 인자 — FLAC 원음 → MP3 320kbps, 표지가 있으면 ID3 표지로 넣는다(0.6.8). 원음이 이미 MP3면 소리는 그대로 복사. */
 export function mp3Args(src, dest, art = null) {
@@ -718,6 +744,8 @@ const driveOf = (dir) => (typeof dir === "string" ? /^([A-Za-z]):/.exec(dir)?.[1
  */
 async function handleScopedModelRoot(req, res, url, origin, ctx, json, { scope, token, picks, pickerLock }) {
   const mr = ctx.modelRoot;
+  const profile = profileOf(ctx);
+  const nameOf = (dir) => (folderNameOk(dir, profile) ? dir : undefined); // 사용자 이름이 드러나면 name 칸 생략(normalizeResult가 undefined를 뺌)
   const send = (r, okData, okStatus = 200) => {
     const out = normalizeResult(r, okData);
     return json(res, out.ok ? okStatus : out.status, out, origin);
@@ -745,7 +773,7 @@ async function handleScopedModelRoot(req, res, url, origin, ctx, json, { scope, 
   try {
     if (req.method === "GET") {
       const o = (await observe()).st?.output ?? {};
-      return send({ ok: true }, { name: o.dir, drive: driveOf(o.dir), set: o.set, underRoot: o.underRoot, exists: o.exists });
+      return send({ ok: true }, { name: nameOf(o.dir), drive: driveOf(o.dir), set: o.set, underRoot: o.underRoot, exists: o.exists });
     }
     const purpose = url.pathname.startsWith("/image-output") ? "output" : "root";
     if (url.pathname === "/image-output/open") {
@@ -764,7 +792,7 @@ async function handleScopedModelRoot(req, res, url, origin, ctx, json, { scope, 
         if (await held()) return send(BUSY); // 창이 열린 사이 보류로 바뀌면 늦은 번호 발급 0
         if (pickerLock.holdEpoch !== epoch) return send(BUSY); // 그 사이 어디서든 보류가 관측됐으면 지금 idle이어도 이 선택은 무효
         const pickId = picks.issue({ ...who, dir, purpose });
-        return send({ ok: true }, { pickId, name: dir, drive: driveOf(dir) });
+        return send({ ok: true }, { pickId, name: nameOf(dir), drive: driveOf(dir) });
       } finally {
         pickerLock.open = false;
       }
@@ -775,7 +803,7 @@ async function handleScopedModelRoot(req, res, url, origin, ctx, json, { scope, 
     if (!t.dir) return send({ ok: false, status: t.reason === "wrong-kind" ? 400 : 409, reason: t.reason });
     if (purpose === "output") {
       const r = await mr.applyOutput(t.dir);
-      return r?.ok === true ? send({ ok: true }, { name: t.dir, drive: driveOf(t.dir), set: true, underRoot: r.underRoot === true }) : send(r ?? { ok: false });
+      return r?.ok === true ? send({ ok: true }, { name: nameOf(t.dir), drive: driveOf(t.dir), set: true, underRoot: r.underRoot === true }) : send(r ?? { ok: false });
     }
     const r = await mr.applyRoot(t.dir);
     return r?.ok === true ? send({ ok: true }, { plan: r.plan }, 202) : send(r ?? { ok: false });
@@ -794,7 +822,8 @@ async function handleScopedFolder(req, res, url, origin, ctx, json, { scope, tok
       const dir = await pick(ctx.imageDirNow?.() ?? "", "그림 모델을 둘 폴더를 고르세요");
       if (typeof dir !== "string" || !dir) return json(res, 200, { pickId: null }, origin);
       const pickId = picks.issue({ origin, scope, token, dir });
-      return json(res, 200, { pickId, name: path.basename(dir), drive: path.parse(dir).root, expiresInSec: 300 }, origin);
+      // 사용자 이름이 드러나는 이름(프로필 자체·8.3·프로필 불명)이면 name 칸 생략
+      return json(res, 200, { pickId, ...(folderNameOk(dir, profileOf(ctx)) ? { name: path.basename(dir) } : {}), drive: path.parse(dir).root, expiresInSec: 300 }, origin);
     }
     const body = await readSmall(req).catch(() => null);
     const mode = body?.mode;

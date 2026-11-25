@@ -477,3 +477,48 @@ test("main.mjs는 실행기를 만들지 않아 기능을 광고하지 않음(mo
   const main = await readFile(new URL("../src/main.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(main, /"model-root"|"image-output"|modelRoot\s*:/);
 });
+
+test("N5 이름 경계 — 고른 폴더 이름이 사용자 이름을 드러내면 name 칸 생략(4곳), 그 밖은 그대로", async () => {
+  const B = String.fromCharCode(92);
+  const win = (...s) => s.join(B);
+  const PROF = win("C:", "Users", "홍길동");
+  for (const picked of [PROF, win("C:", "Users", "HONGGI~1"), win("D:", "Backup", "홍길동"), win("c:", "users", "홍길동") + B]) {
+    const mr = fakeRoot({ pickDir: picked, status: async () => ({ move: { state: "idle", done: 0, total: 0 }, output: { dir: picked, set: true, underRoot: false, exists: true } }) });
+    const e = await engine({ modelRoot: mr, extra: { profileDir: PROF, pickFolder: async () => picked } });
+    try {
+      const t = await e.pair(NEW);
+      const root = await e.call("POST", "/image-models/pick-root", { origin: NEW, token: t });
+      const out = await e.call("POST", "/image-output/pick", { origin: NEW, token: t });
+      const folder = await e.call("POST", "/image-models/pick-folder", { origin: NEW, token: t });
+      const got = await e.call("GET", "/image-output", { origin: NEW, token: t });
+      const applied = await e.call("POST", "/image-output", { origin: NEW, token: t, body: { pickId: out.body.pickId } });
+      for (const r of [root, out, folder, got, applied]) {
+        assert.equal(r.status, 200, picked);
+        assert.equal("name" in r.body, false, picked);
+        assert.equal(r.text.includes("홍길동") || r.text.includes("HONGGI"), false, picked);
+      }
+      assert.match(root.body.pickId, /^[0-9a-f]{32}$/); // 번호·드라이브는 그대로
+    } finally {
+      await e.close();
+    }
+  }
+  // 프로필 밖·이름이 다른 폴더는 그대로
+  const ok = win("E:", "Free_AI_Model");
+  const mr = fakeRoot({ pickDir: ok });
+  const e = await engine({ modelRoot: mr, extra: { profileDir: PROF, pickFolder: async () => win("F:", "Models") } });
+  try {
+    const t = await e.pair(NEW);
+    assert.equal((await e.call("POST", "/image-models/pick-root", { origin: NEW, token: t })).body.name, "Free_AI_Model");
+    assert.equal((await e.call("POST", "/image-models/pick-folder", { origin: NEW, token: t })).body.name, "Models");
+  } finally {
+    await e.close();
+  }
+  // 프로필 불명이면 판정 불가 → 생략
+  const e2 = await engine({ modelRoot: fakeRoot({ pickDir: ok }), extra: { profileDir: "" } });
+  try {
+    const t = await e2.pair(NEW);
+    assert.equal("name" in (await e2.call("POST", "/image-models/pick-root", { origin: NEW, token: t })).body, false);
+  } finally {
+    await e2.close();
+  }
+});
