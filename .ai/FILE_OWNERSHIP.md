@@ -1021,3 +1021,4 @@ PERSONA-MIGRATION-DESIGN-3 / CC-SNS-01: Master msg_5b96f7b51a5a(Mac 검수 5항�
 PERSONA-MIGRATION-DESIGN-3 / CC-SNS-01 해제: e9aab748c.
 PERSONA-MIGRATION-DESIGN-4 / CC-SNS-01: Master msg_2d793f405ba9 실행 전 조건. ai-influencer-studio/docs/DESIGN_20261125_PERSONA_RETENTION.md만. 코드·DDL·운영 조회·빌드 0.
 PERSONA-MIGRATION-DESIGN-4 / CC-SNS-01 해제: 342ee4a35.
+IMG-DEPLOY-V106 / CC-ECOM-01: 주인님 「지금 배포 (빌드 1회)」. free-image-studio/src/lib/version.ts v1.06 + 운영 배포 1회 + DB programs.version + 문서(IMPROVEMENTS·HANDOFF·PENDING_DEPLOYS 내 줄).
