@@ -3,7 +3,7 @@
 // 2026-11-24 (CC-BLOG-01, DRAFT-IMPORT A안): 다른 AIMaster 프로그램(예: AI 인플루언서)이 이 화면을 새 창으로 열고
 // 글을 넘겨준다. 정해진 사이트에서 이 창을 연 창의 메시지만 받고, 회원이 보고 「원고로 저장」을 눌러야 원고가 생긴다.
 // 권한 확인은 app/write/layout.tsx(requireProgramAccess)가 맡는다. 같은 화면이 ai-auto-blog에도 있다.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { getBlogBasePath } from '@/blog/utils/basePath'
 import {
@@ -15,11 +15,13 @@ import {
   readImportDraft,
   readyMessage,
 } from '@/blog/utils/draftImport'
+// 2026-11-25: 보내온 글은 회원이 손대기 전에 한 번만 넣고, 회원이 입력·수정한 내용은 늦은·반복 메시지가 덮지 않는다.
+import { initialGate, onIncoming, onMemberEdit, shouldAnnounce } from '@/blog/utils/importDraftGate'
 
 const FROM_LABEL: Record<string, string> = { 'ai-influencer-studio': 'AI 인플루언서' }
 const WAIT_MS = 30_000
 
-type Phase = 'waiting' | 'received' | 'no-opener' | 'timeout'
+type Phase = 'waiting' | 'received' | 'kept' | 'no-opener' | 'timeout'
 
 export default function ImportDraftPage() {
   const router = useRouter()
@@ -29,40 +31,46 @@ export default function ImportDraftPage() {
   const [from, setFrom] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const gateRef = useRef(initialGate())
+  const markEdited = () => { gateRef.current = onMemberEdit(gateRef.current) }
 
   useEffect(() => {
     if (!window.opener) {
       setPhase('no-opener')
       return
     }
-    let received = false
     const onMessage = (event: MessageEvent) => {
       if (!isAllowedSender(event.origin) || event.source !== window.opener) return
       const draft = readImportDraft(event.data)
       if (!draft) return
-      received = true
-      if ('error' in draft) {
-        setError(draft.error)
+      const next = onIncoming(gateRef.current, draft)
+      gateRef.current = next.state
+      const action = next.action
+      if (action.kind === 'fill') {
+        setTitle(action.draft.title)
+        setBody(action.draft.body)
+        setFrom(action.draft.from)
+        setError('')
         setPhase('received')
-        return
+      } else if (action.kind === 'error') {
+        setError(action.error)
+        setPhase('received')
+      } else if (action.kind === 'kept') {
+        setPhase('kept')
       }
-      setTitle(draft.title)
-      setBody(draft.body)
-      setFrom(draft.from)
-      setError('')
-      setPhase('received')
     }
     window.addEventListener('message', onMessage)
     // 보내는 창이 늦게 준비될 수 있어 받을 때까지 1초마다 「준비됨」을 다시 알린다(정해진 사이트에만).
+    // 이미 글을 넣었거나 회원이 직접 입력을 시작했으면 더 알리지 않는다.
     const announce = () => {
-      if (received || !window.opener) return
+      if (!shouldAnnounce(gateRef.current) || !window.opener) return
       for (const origin of DRAFT_IMPORT_SENDERS) window.opener.postMessage(readyMessage(), origin)
     }
     announce()
     const timer = window.setInterval(announce, 1000)
     const stop = window.setTimeout(() => {
       window.clearInterval(timer)
-      if (!received) setPhase('timeout')
+      setPhase((p) => (p === 'waiting' ? 'timeout' : p))
     }, WAIT_MS)
     return () => {
       window.removeEventListener('message', onMessage)
@@ -94,6 +102,7 @@ export default function ImportDraftPage() {
   const notice =
     phase === 'waiting' ? '보내는 프로그램에서 글을 받는 중입니다…'
     : phase === 'received' ? `${FROM_LABEL[from] || '다른 프로그램'}에서 보낸 글을 받았습니다. 내용을 확인하고 필요하면 고친 뒤 「원고로 저장」을 눌러 주세요.`
+    : phase === 'kept' ? '보내는 프로그램의 글이 도착했지만, 이미 직접 입력한 내용을 지키기 위해 바꾸지 않았습니다. 그대로 확인하고 「원고로 저장」을 눌러 주세요.'
     : phase === 'no-opener' ? '보내는 프로그램 없이 열린 화면입니다. 아래에 제목과 본문을 직접 붙여 넣어 원고로 저장할 수 있습니다.'
     : '글을 받지 못했습니다. 보내는 프로그램에서 다시 눌러 보내거나, 아래에 제목과 본문을 직접 붙여 넣어 주세요.'
 
@@ -105,11 +114,11 @@ export default function ImportDraftPage() {
       </div>
       <div className="space-y-1.5">
         <label htmlFor="import-title" className="text-xs font-bold text-slate-700">제목 ({title.trim().length}/{IMPORT_TITLE_MAX}자)</label>
-        <input id="import-title" value={title} maxLength={IMPORT_TITLE_MAX} onChange={(e) => setTitle(e.target.value)} className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm font-semibold text-slate-800 focus:border-blue-600 focus:outline-none" />
+        <input id="import-title" value={title} maxLength={IMPORT_TITLE_MAX} onChange={(e) => { markEdited(); setTitle(e.target.value) }} className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm font-semibold text-slate-800 focus:border-blue-600 focus:outline-none" />
       </div>
       <div className="space-y-1.5">
         <label htmlFor="import-body" className="text-xs font-bold text-slate-700">본문 ({bodyLength.toLocaleString('ko-KR')}/{IMPORT_BODY_MAX.toLocaleString('ko-KR')}자, {IMPORT_BODY_MIN}자 이상)</label>
-        <textarea id="import-body" rows={16} value={body} maxLength={IMPORT_BODY_MAX} onChange={(e) => setBody(e.target.value)} className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm text-slate-800 focus:border-blue-600 focus:outline-none" />
+        <textarea id="import-body" rows={16} value={body} maxLength={IMPORT_BODY_MAX} onChange={(e) => { markEdited(); setBody(e.target.value) }} className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm text-slate-800 focus:border-blue-600 focus:outline-none" />
       </div>
       {error ? <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">{error}</p> : null}
       <div className="flex flex-wrap items-center gap-3">
