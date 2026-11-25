@@ -19,7 +19,7 @@ const JPG = `data:image/jpeg;base64,${Buffer.concat([Buffer.from([0xff, 0xd8, 0x
 const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
 const persona = { kind: "persona", name: "하린", note: "밝고 다정한 말투", look: { gender: "female", ethnicity: "kr", age: "24", hairStyle: "l_str_b", faceStyle: "elegant" }, image: JPG };
 
-function fake({ allow = true, failJson = false } = {}) {
+function fake({ allow = true, failJson = false, listPage = null } = {}) {
   const files = new Map();
   const bucket = {
     upload: async (path, bytes, opts) => {
@@ -29,7 +29,14 @@ function fake({ allow = true, failJson = false } = {}) {
       return { error: null };
     },
     download: async (path) => (files.has(path) ? { data: new Blob([files.get(path)]), error: null } : { data: null, error: { message: "없음" } }),
-    list: async (dir) => ({ data: [...files.keys()].filter((p) => p.startsWith(`${dir}/`)).map((p) => ({ name: p.slice(dir.length + 1) })), error: null }),
+    // 실제 저장소처럼 이름순·offset·limit 페이지(LEGACY-PAGES). listPage(offset)로 특정 페이지 응답을 바꿀 수 있다
+    list: async (dir, opts = {}) => {
+      const override = listPage?.(opts.offset ?? 0);
+      if (override !== undefined) return override;
+      const names = [...files.keys()].filter((p) => p.startsWith(`${dir}/`)).map((p) => p.slice(dir.length + 1)).sort();
+      const from = opts.offset ?? 0, n = opts.limit ?? 100;
+      return { data: names.slice(from, from + n).map((name) => ({ name })), error: null };
+    },
     remove: async (paths) => { paths.forEach((p) => files.delete(p)); return { error: null }; },
     createSignedUrls: async (paths) => ({ data: paths.map((path) => ({ path, signedUrl: `https://s/${path}` })), error: null }),
   };
@@ -143,4 +150,39 @@ test("S-1 구형 목록·한도는 {uuid}.json만 — 새 형식 파일 60개가
   assert.deepEqual([list.status, list.body.items.map((i) => i.name)], [200, ["카페"]]);
   const s = await saveLibrary(t.deps(), { kind: "prompt", name: "아침", note: "커피" });
   assert.equal(s.status, 200);
+});
+
+// ── 구형 목록·한도 페이지(Master msg_c8f1e076fd79 · Mac msg_05ae4097f07c) ──
+const verFile = (i) => `${U}/library/00000000-0000-4000-8000-${String(i).padStart(12, "0")}.r-dddddddd-0000-4000-8000-000000000001.json`;
+
+test("P-1 앞쪽 버전 파일 1,200개 + 구형 49개: 목록에 49개 모두, 50번째 등록 허용·51번째 거절", async () => {
+  const t = fake();
+  for (let i = 0; i < 1200; i += 1) t.files.set(verFile(i), Buffer.from("{}"));
+  for (let i = 0; i < 49; i += 1) { const id_ = id(1000 + i); t.files.set(`${U}/library/${id_}.json`, Buffer.from(JSON.stringify({ kind: "place", name: `공간${i}`, note: "x", look: {}, id: id_, updatedAt: i }))); }
+  const list = await listLibrary(t.deps());
+  assert.deepEqual([list.status, list.body.items.length], [200, 49]);
+  assert.equal((await saveLibrary(t.deps(), { kind: "place", name: "50번째", note: "x" })).status, 200);
+  const before = t.files.size;
+  assert.equal((await saveLibrary(t.deps(), { kind: "place", name: "51번째", note: "x" })).status, 400);
+  assert.equal(t.files.size, before);
+});
+
+test("P-2 뒤쪽 페이지 오류·예외·비배열은 0건으로 치지 않음 — 목록 500, 새 등록 거절·쓰기 0", async () => {
+  for (const bad of [{ data: null, error: { message: "x" } }, { data: null, error: null }, { data: { name: "x" }, error: null }, "throw"]) {
+    const t = fake({ listPage: (offset) => (offset >= 1000 ? (bad === "throw" ? (() => { throw new Error("net"); })() : bad) : undefined) });
+    for (let i = 0; i < 1100; i += 1) t.files.set(verFile(i), Buffer.from("{}"));
+    const list = await listLibrary(t.deps()).catch(() => ({ status: "threw" }));
+    assert.equal(list.status, 500, JSON.stringify(bad));
+    const before = t.files.size;
+    const s = await saveLibrary(t.deps(), { kind: "place", name: "새것", note: "x" }).catch(() => ({ status: "threw" }));
+    assert.equal(s.status, 500, JSON.stringify(bad));
+    assert.equal(t.files.size, before);
+  }
+});
+
+test("P-3 페이지가 끝없이 꽉 차면(상한 초과) 불완전으로 500 — 무한 반복 0", async () => {
+  let calls = 0;
+  const t = fake({ listPage: (offset) => { calls += 1; return { data: Array.from({ length: 1000 }, (_, i) => ({ name: `x${offset + i}.r-a.json` })), error: null }; } });
+  assert.equal((await listLibrary(t.deps())).status, 500);
+  assert.ok(calls <= 100, String(calls));
 });

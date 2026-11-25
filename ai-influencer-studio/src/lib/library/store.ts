@@ -8,6 +8,20 @@ const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 /** 구형 항목 파일만({uuid}.json) — 같은 폴더의 새 형식 파일({item}.r-{req}.json)은 세지 않는다(2026-11-25 연결 전 결함) */
 const LEGACY_JSON = /^([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})\.json$/;
 const legacyIds = (data: unknown) => ((data ?? []) as { name: string }[]).map((f) => LEGACY_JSON.exec(f.name)?.[1]).filter((x): x is string => !!x);
+const PAGE = 1000;
+const MAX_PAGES = 50; // 5만 개 넘게 꽉 차면 불완전으로 본다(무한 반복 0)
+/** 폴더 이름 전체를 이름순 페이지로 끝까지 — 어느 페이지든 오류·예외·비배열·상한 초과면 null(0건으로 치지 않음, Mac msg_05ae4097f07c) */
+async function listAllNames(bucket: Bucket, dir: string): Promise<{ name: string }[] | null> {
+  const all: { name: string }[] = [];
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    let res: { data?: unknown; error?: unknown } | undefined;
+    try { res = await bucket.list(dir, { limit: PAGE, offset: page * PAGE, sortBy: { column: "name", order: "asc" } }); } catch { return null; }
+    if (!res || typeof res !== "object" || res.error || !Array.isArray(res.data)) return null;
+    for (const e of res.data as unknown[]) if (e && typeof e === "object" && typeof (e as { name?: unknown }).name === "string") all.push(e as { name: string });
+    if (res.data.length < PAGE) return all;
+  }
+  return null;
+}
 const MIME: Record<string, { ext: string; matches: (b: Buffer) => boolean }> = {
   "image/jpeg": { ext: "jpg", matches: (b) => b.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])) },
   "image/png": { ext: "png", matches: (b) => b.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])) },
@@ -44,8 +58,8 @@ async function readItem(bucket: Bucket, dir: string, id: unknown): Promise<Libra
 
 export async function listLibrary({ bucket, userId }: Deps): Promise<Result> {
   const dir = `${userId}/library`;
-  const { data, error } = await bucket.list(dir, { limit: 1000 });
-  if (error) return fail(500, "페르소나·소재를 불러오지 못했습니다.");
+  const data = await listAllNames(bucket, dir);
+  if (!data) return fail(500, "페르소나·소재를 불러오지 못했습니다.");
   const ids = legacyIds(data).slice(0, LIBRARY_MAX);
   const items = (await Promise.all(ids.map((id) => readItem(bucket, dir, id)))).filter((i): i is LibraryItem => !!i).sort((a, b) => b.updatedAt - a.updatedAt);
   const paths = items.filter((i) => i.photo).map((i) => `${dir}/${i.photo}`);
@@ -86,8 +100,8 @@ export async function saveLibrary({ bucket, userId, checkQuota, newId = () => cr
     before = await readItem(bucket, dir, givenId);
     if (!before) return missing();
   } else {
-    const { data, error } = await bucket.list(dir, { limit: 1000 });
-    if (error) return fail(500, "저장할 준비를 하지 못했습니다.");
+    const data = await listAllNames(bucket, dir);
+    if (!data) return fail(500, "저장할 준비를 하지 못했습니다.");
     if (legacyIds(data).length >= LIBRARY_MAX) {
       return fail(400, `페르소나·소재는 모두 합쳐 ${LIBRARY_MAX}개까지 저장할 수 있습니다.`);
     }
