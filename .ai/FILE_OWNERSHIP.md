@@ -1442,3 +1442,7 @@ ENGINE-089-COMMON-RELEASE-PLAN / Codex(Music) 해제: 9d69c49f6 및 최종 30545
 ENGINE-089-OWNER-HELPER-W3-ADOPT-LOCK / Codex(Music): Master msg_e3bdddb17100, 기준 f80d9fc3e·305451e3a. free-music-studio/engine/owner-helper/{marker_windows.go,adopt_lock_windows.go,adopt_lock_windows_test.go,adopt_lock_protocol_test.go,protocol.go,protocol_test.go,mkdir_other.go}, engine/src/ownerHelper.mjs, engine/tests/ownerHelper.test.mjs, docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 16절만. D: NTFS 합성 시험. 조회·목록·삭제·저널/adoptLock/main·설치·배포 0.
 
 MUSIC-W3-HANDOFF-RECORD / Codex(Music): 주인님 지시, Master 사전 안내 msg_c52f0f0b453b. HANDOFF_20261126_ENGINE089_TO_CODEX_MUSIC.md의 진행 기록에 ad998e8c4 결과 한 줄만.
+
+ENGINE-089-OWNER-HELPER-W3-ADOPT-LOCK / Codex(Music) 해제: 코드 ad998e8c4, 기록 718c5e7ff, 고정 Go 24/24·Node 459/459·Electron 2/2, 독립 검수 대기.
+
+MUSIC-W3-HANDOFF-RECORD / Codex(Music) 해제: 718c5e7ff. 내 미커밋 0.
