@@ -3,7 +3,7 @@
 // 이중 과금 방지: 금액 확인, 동시 1건, 업체에 보내기 전에 기록, 재시도 0, 접수 여부를 모르면 unknown.
 // 업체 호출 함수는 호출부가 넘긴다(시험에서 바꿔 끼움).
 import type { ProgramVideoModel, VideoJob } from "./videoModels";
-import { findVideoChoice, videoPromptFor, type VideoItem, type VideoState } from "./videoChoices";
+import { DEFAULT_VIDEO_MODEL, findVideoChoice, videoPromptFor, type VideoItem, type VideoState } from "./videoChoices";
 
 export { VIDEO_CHOICES, videoCost } from "./videoChoices";
 
@@ -256,10 +256,11 @@ export async function readVideoModel(bucket: Bucket, userId: string): Promise<st
   const dir = `${userId}/settings`;
   const { data, error } = await bucket.list(dir, { limit: 100 });
   if (error || !Array.isArray(data)) throw new Error("VIDEO_CHOICE_UNREADABLE");
-  if (!(data as { name: string }[]).some((f) => f.name === CHOICE_FILE)) return null;
+  // 고르지 않았거나 고른 모델이 목록에서 빠졌으면 기본 Kling 3.0(2026-11-25 주인님) — 화면에서 다른 모델로 바꿀 수 있음
+  if (!(data as { name: string }[]).some((f) => f.name === CHOICE_FILE)) return DEFAULT_VIDEO_MODEL;
   const saved = await readJson<{ model?: string }>(bucket, `${dir}/${CHOICE_FILE}`);
   if (!saved) throw new Error("VIDEO_CHOICE_UNREADABLE");
-  return findVideoChoice(saved.model)?.id ?? null;
+  return findVideoChoice(saved.model)?.id ?? DEFAULT_VIDEO_MODEL;
 }
 
 export async function saveVideoModel(bucket: Bucket, userId: string, id: unknown): Promise<string | null> {

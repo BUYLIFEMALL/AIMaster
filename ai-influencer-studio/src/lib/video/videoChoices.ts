@@ -38,8 +38,9 @@ const FIX: Record<string, Partial<ProgramVideoModel>> = {
 /** 2026-11-23 실사 인물 비교 후보(영상 스튜디오 추가 목록에서 세 개만). fal Veo는 11-17 종료라 넣지 않음. 레퍼런스 docs/HANDOFF_20261123_VIDEO_REALISM_MODELS.md */
 // Seedance 2.x는 실사 인물 사진(AI 얼굴 포함)을 업체 정책으로 거절해 넣지 않음(2026-11-23 실측·주인님 결정)
 const REALISM_EXTRAS = new Set(["fal-ai/kling-video/v3/standard/image-to-video", "minimax/h3/image-to-video"]);
-/** 맨 위(추천) — 2026-11-23 같은 사진 비교 시험 1위 */
+/** 맨 위(추천)·기본값 — 2026-11-23 같은 사진 비교 시험 1위, 2026-11-25 주인님 「기본 Kling 3.0, 다른 모델도 선택」 */
 const RECOMMENDED = "fal-ai/kling-video/v3/standard/image-to-video";
+export const DEFAULT_VIDEO_MODEL = RECOMMENDED;
 
 export const VIDEO_CHOICES: readonly ProgramVideoModel[] = [...VIDEO_MODELS, ...STUDIO_EXTRA_MODELS.filter((m) => REALISM_EXTRAS.has(m.id))]
   .filter((m): m is ProgramVideoModel => m.provider !== "runway" && m.provider !== "vidu" && !REMOVED.has(m.id))

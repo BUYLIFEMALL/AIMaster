@@ -313,7 +313,19 @@ test("고른 모델 저장 → 읽기, 목록 밖은 거절", async () => {
   assert.equal(await saveVideoModel(deps.bucket, U, "없는-모델"), null);
   await saveVideoModel(deps.bucket, U, JOB.model);
   assert.equal(await readVideoModel(deps.bucket, U), JOB.model);
-  assert.equal(await readVideoModel(deps.bucket, OTHER), null);
+  // 2026-11-25 주인님 「기본 Kling 3.0, 다른 모델도 선택」: 고르지 않은 회원은 Kling 3.0
+  assert.equal(await readVideoModel(deps.bucket, OTHER), "fal-ai/kling-video/v3/standard/image-to-video");
+});
+
+test("기본 영상 모델은 Kling 3.0이고 목록 맨 앞, 다른 모델도 고를 수 있다", async () => {
+  const { DEFAULT_VIDEO_MODEL } = await load("video/videoChoices");
+  assert.equal(DEFAULT_VIDEO_MODEL, "fal-ai/kling-video/v3/standard/image-to-video");
+  assert.equal(VIDEO_CHOICES[0].id, DEFAULT_VIDEO_MODEL);
+  assert.ok(VIDEO_CHOICES.length > 1);
+  const { deps } = setup();
+  const other = VIDEO_CHOICES.find((m) => m.id !== DEFAULT_VIDEO_MODEL).id;
+  assert.equal(await saveVideoModel(deps.bucket, U, other), other);
+  assert.equal(await readVideoModel(deps.bucket, U), other);
 });
 
 test("첫 장면은 1080×1920 JPEG", async () => {
