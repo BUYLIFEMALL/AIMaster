@@ -1057,3 +1057,4 @@ MOV-M1-SILENCE-TRIM / CC-MOVIE-01: 주인님 채팅 「진행해」(영상 자�
 FMS-ENGINE-088-RELEASE / CC-MUSIC-01: 주인님 채팅 「진행해」 + Master msg_4c104ff2782e(공개 담당 Music). free-music-studio/src/app/(dashboard)/engine/page.tsx·guide/page.tsx(웹 패치), src/lib/version.ts(v1.71), public/downloads/engine-latest.json(0.8.8)·AI-Free-Music-Engine-Setup-0.8.8.exe(git 제외), docs/IMPROVEMENTS.md·AGENTS.md 배포 기록. Vercel 빌드 1회·DB programs.version v1.71.
 MOV-M1-SILENCE-TRIM 추가 경로 / CC-MOVIE-01: scripts/check-shared-modules.mjs(MODULES에 browser-silence-trim 한 항목만).
 FMS-ENGINE-088-RELEASE / CC-MUSIC-01 해제: 6206fc24a·8fa7afb8c, 배포 free-music-studio-bmi6nn9fu, DB v1.71.
+MOV-M1-SILENCE-TRIM 해제 / CC-MOVIE-01: 4f93888e7·800e7caeb 커밋 완료(미배포 대기).
