@@ -16,8 +16,8 @@ export default async function MergeAccessPage() {
       <section data-merge-access className="w-full max-w-lg space-y-5 rounded-2xl border border-sky-500/30 bg-slate-900/80 p-6 shadow-xl">
         <h1 className="text-lg font-bold text-white">🎬 영상 합치기는 AI 영상 스튜디오 이용권이 있어야 쓸 수 있습니다.</h1>
         <p className="text-sm leading-relaxed text-slate-300">
-          지금 로그인한 계정에는 AI 영상 스튜디오 이용권이 없어 영상 합치기 화면을 열지 못했습니다.
-          이용권은 로그인한 계정 기준으로 확인합니다.
+          영상 합치기는 로그인한 계정에 AI 영상 스튜디오 이용권이 있을 때 열립니다.
+          이용권이 있는 계정이라면 AI 영상 스튜디오 「영상 합치기」를 바로 열어 MP4 파일을 넣으면 됩니다.
         </p>
         <div className="space-y-2 rounded-xl border border-slate-700 bg-slate-950/60 p-4 text-sm leading-relaxed text-slate-300">
           <p className="font-semibold text-slate-100">영상은 이렇게 이어서 쓸 수 있습니다</p>
@@ -25,9 +25,7 @@ export default async function MergeAccessPage() {
             <li>원래 AI 인플루언서 탭으로 돌아가 「MP4 내려받기」로 영상 파일을 받아 둡니다(이미 받았다면 그 파일을 쓰면 됩니다).</li>
             <li>이용권을 받은 뒤 AI 영상 스튜디오 「영상 합치기」에서 「영상 넣기」로 받은 파일을 넣습니다.</li>
             <li>배경음악·내레이션을 붙여 완성합니다.</li>
-          </ol>
-          <p className="text-xs text-slate-400">이용권이 없어도 원래 화면에서 유튜브 쇼츠·인스타 릴스로 바로 올릴 수 있습니다.</p>
-        </div>
+          </ol>        </div>
         <div className="flex flex-col gap-2 sm:flex-row">
           <a
             href={VIDEO_STUDIO_PRODUCT_URL}
