@@ -1147,3 +1147,4 @@ MOV-M2-2-TRACK-DECODE / CC-MOVIE-01: Master msg_d379fd744f0a. ai-video-studio/li
 IMG-ENGINE-ROOT-UI 즉시 잠금·늦은 선택 무효화 / CC-ECOM-01 등록(Master msg_955fd70a5e4e): free-image-studio/src/components/studio/EngineScreen.tsx, tests/folderView.test.mjs, tests/engineScreen.test.mjs.
 AIF-PERSONA-COPY-LOCAL(재개) / CC-SNS-01: Master msg_749cbbe91ab8. ai-influencer-studio/src/lib/library/migrate.ts·tests/libraryMigrate.test.mjs만. 모의, 운영·GET·SQL·스위치 0.
 IMG-ENGINE-ROOT-UI 즉시 잠금·늦은 선택 무효화 / CC-ECOM-01 해제.
+MOV-M2-2-TRACK-DECODE 해제 / CC-MOVIE-01: 2dd38147e(미배포·미연결).
