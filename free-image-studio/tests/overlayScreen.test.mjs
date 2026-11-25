@@ -124,8 +124,54 @@ test("늦은 편집 저장 — 소스 계약: 쓰기 시작 직전·결과 직�
   assert.match(d, /\.finally\(\(\) => \{\s*if \(mounted\.get\(\)\) setBusy\(false\);/);
   const j = read("src/components/studio/JobsScreen.tsx");
   assert.match(j, /const \[liveOverlay\] = useState\(\(\) => createHolder<string \| null>\(null\)\);\s*useEffect\(\(\) => liveOverlay\.set\(overlayRow && overlayOpen \? overlayOpen\.key : null\)\);/);
-  assert.match(j, /alive=\{\(\(k\) => \(\) => !!k && liveOverlay\.get\(\) === k\)\(overlayOpen\?\.key\)\}/);
+  assert.match(j, /alive=\{\(\(open\) => \(\) => editAlive\(open, liveOverlay\.get\(\), memberId, engine\)\)\(/, "부를 때마다 엔진에서 직접 대조");
   // 기존 보존: Esc 닫기·포커스 복귀 훅, 저장 안내 경로
   assert.match(j, /useDismiss<HTMLElement>\(!!overlayRow, \(\) => setOverlayOpen\(null\)\)/);
   assert.match(j, /onSaved=\{\(m\) => \{\s*setOverlayOpen\(null\);\s*setBananaSent\(false\);\s*setNotice\(m\);/);
+});
+
+// 화면 소스의 thumbKey·editAlive를 떼어 실행
+function loadEditAlive() {
+  const src = read("src/components/studio/JobsScreen.tsx");
+  const a = src.indexOf("export const thumbKey = ");
+  const key = src.slice(a, src.indexOf(";\n", a) + 1).replace("export ", "").replace(/\(member: string, scope: string \| null, r: Pick<Row, "phase" \| "jobId" \| "inScope">\)/, "(member, scope, r)");
+  const c = src.indexOf("export function editAlive(");
+  const body = src.slice(src.indexOf("{\n", src.indexOf("): boolean", c)), src.indexOf("\n}\n", c) + 2);
+  return new Function(key + "\nfunction editAlive(open, live, member, eng) " + body + "\nreturn editAlive;")();
+}
+
+test("조회 전 연결 변경(Master msg_0c856fb8c9b8) — 3초 읽기 없이 연결만 바뀌어도 쓰기·안내 0, 유효하면 1, 이미 시작한 쓰기는 안내만 막음", () => {
+  const editAlive = loadEditAlive();
+  // 모의 엔진: 실제 연결 범위와 접수 소속을 바로 바꿀 수 있다(화면 목록은 아직 옛 값)
+  const eng = { scope: "s1", mine: new Set(["a"]), scopeId() { return this.scope; }, inCurrentScope(id) { return this.mine.has(id); } };
+  const open = { key: "m1|s1|j1", requestId: "a", jobId: "j1" };
+  const live = "m1|s1|j1"; // 화면이 적어 둔 값 — 연결이 바뀐 뒤에도 다음 목록 읽기 전까지 그대로
+  assert.equal(editAlive(open, live, "m1", eng), true, "유효");
+  eng.scope = "s2"; // 연결만 바뀜(목록 읽기 전)
+  assert.equal(editAlive(open, live, "m1", eng), false, "화면 값만으로 통과하지 않음");
+  eng.scope = "s1";
+  eng.mine.delete("a"); // 같은 연결 표시지만 이 접수가 지금 범위가 아님
+  assert.equal(editAlive(open, live, "m1", eng), false);
+  eng.mine.add("a");
+  assert.equal(editAlive(open, live, "m2", eng), false, "회원 다름");
+  assert.equal(editAlive(open, "m1|s1|j2", "m1", eng), false, "화면 편집 열쇠 다름");
+  assert.equal(editAlive(null, live, "m1", eng), false);
+  assert.equal(editAlive(open, live, "m1", null), false);
+
+  // 저장 흐름 모형(편집창 save 규칙): toBlob 대기 중 연결만 바뀜 → 쓰기 0·안내 0 / 유효 → 1·1 / 시작 뒤 바뀜 → 쓰기 1·안내 0
+  const run = (changeBeforeBlob, changeAfterStart) => {
+    eng.scope = "s1";
+    const log = { writes: 0, notices: 0 };
+    const current = () => editAlive(open, live, "m1", eng);
+    if (changeBeforeBlob) eng.scope = "s2";
+    if (current()) {
+      log.writes++;
+      if (changeAfterStart) eng.scope = "s2";
+      if (current()) log.notices++;
+    }
+    return log;
+  };
+  assert.deepEqual(run(true, false), { writes: 0, notices: 0 });
+  assert.deepEqual(run(false, false), { writes: 1, notices: 1 });
+  assert.deepEqual(run(false, true), { writes: 1, notices: 0 }, "이미 시작한 쓰기는 두고 안내만 막음");
 });

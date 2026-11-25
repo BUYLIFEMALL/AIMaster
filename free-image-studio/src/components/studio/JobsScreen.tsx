@@ -44,6 +44,19 @@ function createHolder<T>(init: T) {
   return { set: (x: T) => void (v = x), get: () => v };
 }
 type Thumb = { url: string; key: string };
+/**
+ * 열린 편집이 지금도 유효한가 — 부르는 순간 엔진에서 직접 읽은 연결 범위·접수 소속과 연 순간의 열쇠를 함께 대조한다.
+ * 화면이 적어 둔 값(live)만으로 통과하지 않는다: 3초 목록 읽기 전에 연결만 바뀐 경우도 막는다(Master msg_0c856fb8c9b8).
+ */
+export function editAlive(
+  open: { key: string; requestId: string; jobId: string } | null,
+  live: string | null,
+  member: string,
+  eng: { scopeId(): string | null; inCurrentScope(id: string): boolean } | null,
+): boolean {
+  if (!open || !eng || live !== open.key) return false;
+  return eng.inCurrentScope(open.requestId) && thumbKey(member, eng.scopeId(), { phase: "done", jobId: open.jobId, inScope: true }) === open.key;
+}
 
 type DirHandle = { name: string; getFileHandle(name: string, opts: { create: boolean }): Promise<{ createWritable(): Promise<{ write(b: Blob): Promise<void>; close(): Promise<void> }> }> };
 type PickerWindow = Window & { showDirectoryPicker?: (opts?: { mode?: string }) => Promise<DirHandle> };
@@ -504,7 +517,9 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
           row={overlayRow}
           load={overlayLoad}
           write={write}
-          alive={((k) => () => !!k && liveOverlay.get() === k)(overlayOpen?.key)}
+          alive={((open) => () => editAlive(open, liveOverlay.get(), memberId, engine))(
+            overlayOpen && overlayRow.jobId ? { key: overlayOpen.key, requestId: overlayRow.requestId, jobId: overlayRow.jobId } : null,
+          )}
           onClose={() => setOverlayOpen(null)}
           onSaved={(m) => {
             setOverlayOpen(null);
