@@ -1140,3 +1140,4 @@ AIF-PERSONA-COPY-LOCAL / CC-SNS-01: Master msg_0e5bd2d4b1fe. 새 파일 ai-influ
 ENGINE-MODEL-ROOT-GATEWAY / CC-MUSIC-01 해제: b77762173.
 IMG-ENGINE-ROOT-UI 기존 이동 확인창 잠금 / CC-ECOM-01 해제(tests/engineScreen.test.mjs 기대값 1줄 포함).
 AIF-PERSONA-APP-DELTA / CC-SNS-01: Master msg_34a46ff1f67a(Mac msg_39072bba2c6e 3건). ai-influencer-studio/src/lib/library/versioned.ts·tests/libraryVersioned.test.mjs만. 복사(migrate.ts·libraryMigrate.test.mjs)는 보류·미커밋 격리. 운영·빌드 0.
+AIF-PERSONA-APP-DELTA / CC-SNS-01 해제: b83c20218. 복사 2파일은 미커밋 격리 그대로(AIF-PERSONA-COPY-LOCAL 보류).
