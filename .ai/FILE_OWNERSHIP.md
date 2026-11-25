@@ -1281,3 +1281,4 @@ MOV-M2-2-TRACK-UI-APPLY2 해제 / CC-MOVIE-01: 797a763a0(미배포).
 MOV-M2-2-TRACK-UI-DUP / CC-MOVIE-01: Master msg_0e4bc57f01ec. ai-video-studio/components/edit/TrackLoudnessPanel.tsx(대기 중 중복 적용 무시)·필요시 tests/trackLoudnessUi.test.mjs. 적용 로직·EditStudio·배포 0.
 MOV-M2-2-TRACK-UI-DUP 해제 / CC-MOVIE-01: e93564135(미배포).
 ENGINE-ROOT-NAMES / CC-ECOM-01 등록(주인님 결정 — 폴더 이름 Image_Model·Music_Model·Image_Output·Music_Output, 엔진 프로그램은 C 기본 설치): free-image-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md(결정 절 추가만).
+ENGINE-ROOT-NAMES / CC-ECOM-01 해제.
