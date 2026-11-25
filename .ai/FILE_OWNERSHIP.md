@@ -1503,6 +1503,7 @@ AIF-TIKTOK-TOKEN-ENVELOPE-LAB / Codex(SNS) CC-SNS-01 해제: b577bcb3c (격리 P
 AIF-TIKTOK-OUTBOUND-BOUNDARY-MOCK / Codex(SNS) CC-SNS-01: Master msg_e8806d2b79d9 배정. 신규 ai-influencer-studio/tests/tiktokOAuthOutboundBoundary.test.mjs만. 사용 직전 철회·외부 요청 합성 시험.
 AIF-TIKTOK-OUTBOUND-BOUNDARY-MOCK / Codex(SNS) CC-SNS-01 해제: d8cef3bad (집중 11/11·기존 모의 101/101·스킵 0).
 AIF-TIKTOK-OUTBOUND-STATUS-MOCK / Codex(SNS) CC-SNS-01: Master msg_a8f03c1b7ae3 배정. ai-influencer-studio/tests/tiktokOAuthOutboundBoundary.test.mjs 정책 대역 및 상태 응답 역순 회귀만.
+AIF-TIKTOK-OUTBOUND-STATUS-MOCK / Codex(SNS) CC-SNS-01 해제: 93a5823f6 (집중 14/14·스킵 0, 상태 역순 회귀 3건).
 
 ENGINE-089-OWNER-HELPER-W5-WINDOWS-DIRECT-OBSERVE / Codex(Music) 해제: 코드 a26f9c6ba, 기록 fbcdf45bc, 고정 Go 36/36·Node 465/465·Electron 1/1, 독립 검수 대기.
 
