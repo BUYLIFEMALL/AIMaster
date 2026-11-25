@@ -38,8 +38,9 @@
 | `ai-auto-blog`(기준 앱) | **로컬 완료·Master 수락(Mac 화면 모의 2/2)·미배포** | 오류 분류 `99b90f475` → 입력 복원·등급 판정 `554af801a` → 모델 표 S1 `0efec8f9b` → S2~S6 `7d3a43087` → 회원별 저장 `936fbf504` → 서버 회원 일치 `17d727b48` → 화면 계정 전환 `5f7b98d52` → 초기 인증 순서 `04536e9cc` → 로그아웃·재로그인 사이 초기화 `8b5e0682f` → 공용 분리 `dc0369038` |
 | `tistory-auto-blog`(첫 재사용) | **Mac 재검수 3/3·Master 로컬 수락·미배포** | 코드 `dc0369038`, 공용 등록 `ccd215961`, 보완 `e260f01e1` |
 | `naver-blog-agent`(수동 화제 검색) | **Mac 독립 검수 통과·Master 로컬 수락·미배포** | 앱 `66692a4b8`, 공용 등록 `8ded79558` |
-| `naver-cafe-poster`(수동 글감 수집) | **로컬 완료·Mac 독립 검수 대기·미배포** | 앱 `ea904c8e9`, 공용 등록 `8e8447921` |
-| 나머지 9개 | **미착수** — Master가 한 앱씩 배정 | — |
+| `naver-cafe-poster`(수동 글감 수집) | **Mac 독립 검수 통과·Master 로컬 수락·미배포** | 앱 `ea904c8e9`, 공용 등록 `8e8447921` |
+| `threads`(수동 글감 수집) | **로컬 완료·Mac 독립 검수 대기·미배포** | 앱 `2f913f6a7`, 공용 등록 `21020ab0c` |
+| 나머지 8개 | **미착수** — Master가 한 앱씩 배정 | — |
 
 ### 3-4. 공통/앱별 경계(재사용 방법)
 - **공용 사본 4개**(글자까지 동일, 기준 `ai-auto-blog`): `utils/ai/perplexityModels.ts`(모델 49·최소 등급·검증·방식별 비용 안내) · `utils/ai/perplexityErrors.ts`(원문 없는 오류 분류) · `utils/memberScreenGate.ts`(화면 주인 회원·늦은 응답 무시·실행 계획) · `utils/expectedMember.ts`(화면 확인 회원 = 서버 인증 회원). 등록 `scripts/check-shared-modules.mjs`, 표 `docs/SHARED_MODULES.md` `perplexity-shared-*`.
@@ -58,7 +59,7 @@
 - 후보 화면: 로그인 상태 구독, 실제 회원 변경·로그아웃만 초기화(토큰 갱신·설정 왕복은 유지), 늦은 이전 회원 응답 무시, 초기 조회 중 먼저 온 이벤트 우선, 화면에 그려진 회원과 다르면 무조건 먼저 초기화
 
 ### 3-6. 남은 일·승인 필요
-1. **Master 후속 배정**을 확인한다. 네이버 카페 수동 글감 수집 `ea904c8e9`의 Mac 독립 검수 결과에 따라 보완 또는 다음 앱 한 개를 배정한다.
+1. **Master 후속 배정**을 확인한다. Threads 수동 글감 수집 `2f913f6a7`의 Mac 독립 검수 결과에 따라 보완 또는 다음 앱 한 개를 배정한다.
 2. **실계정 검수(유료, 별도 승인)**: 가입 크레딧만 / Tier 0 / Tier 1 / Tier 2 계정에서 모델 목록·거절 안내·실제 호출 각 1회
 3. **배포(빌드 비용, 별도 승인)**: ai-auto-blog·tistory는 다음 배포 때 버전 +0.01(확장 코드 변경 없음 → manifest·ZIP·DB 버전만, `node scripts/check-extension-release.mjs <slug>`)
 4. **로컬 빌드 주의(tistory)**: 작업 중 package.json이 잠깐 깨졌던 내용이 `tistory-auto-blog/.next` Turbopack 캐시에 남아 기본 빌드만 실패. 다른 세션과 겹칠 수 있어 지우지 않았음. 로컬 Turbopack 빌드 전 `.next/cache` 비우기(또는 `npx next build --webpack`으로 확인). Vercel 빌드는 영향 없음.
@@ -85,7 +86,7 @@
 - **주인님 대상 글**: 쉬운 한국어 존댓말, 「계약」 대신 「동작 규칙」, 동그라미 숫자 금지, 끝에 비용 리포트.
 
 ## 7. 다음 첫 단계(임시 담당)
-1. `orca orchestration check --terminal "$ORCA_TERMINAL_HANDLE" --full`로 네이버 카페 수동 글감 수집 `ea904c8e9`의 Mac 독립 검수 결과와 Master 후속 배정을 확인한다.
+1. `orca orchestration check --terminal "$ORCA_TERMINAL_HANDLE" --full`로 Threads 수동 글감 수집 `2f913f6a7`의 Mac 독립 검수 결과와 Master 후속 배정을 확인한다.
 2. 다음 앱을 배정받으면 §3-4 순서를 따른다.
 3. Claude(Blog) 복귀 시 아래 작업 기록에 커밋 SHA·시험 결과·남은 일을 갱신해 인계한다.
 
@@ -95,3 +96,4 @@
 - **2026-11-26 · 티스토리 설정 왕복 보완** — Mac 첫 검수 `msg_38bcc3f1f95d`에서 일반 설정 링크의 입력 손실을 발견했다(4/5). Master 배정 `msg_816ac8fd1e51`에 따라 두 설정 링크에 같은 초안 저장을 연결했다(`e260f01e1`). 메인 PC 모의 시험 49/49로 같은 회원의 한 번 복원, 다른 회원의 미복원, 자동 수집 0을 확인했다. 결과 `msg_88cc7b7fefa9` 제출, Mac 재검수와 후속 배정 대기.
 - **2026-11-26 · 티스토리 수락과 네이버 재사용** — 티스토리 Mac 재검수 `msg_b96adb50ab63` 3/3, Master 로컬 수락 `msg_3781e6c4c203`. 해당 배정으로 네이버 수동 검색만 구현했다. 앱 `66692a4b8`, 공용 `8ded79558`. 모의 22/22, 타입 검사 통과, 네이버·티스토리 사본 8/8 일치, 0번 고지 확인. Master 제출 `msg_e8f354dabcd9`. 맥미니 독립 검수와 후속 배정 대기. [네이버 변경 기록](../naver-blog-agent/docs/IMPROVEMENTS.md)
 - **2026-11-26 · 네이버 블로그 수락과 카페 재사용** — 네이버 블로그 Mac 검수 `msg_76b5f402c848`, Master 수락과 카페 배정 `msg_0a063effecef`. 카페 수동 수집 앱 `ea904c8e9`, 공용 `8e8447921`. 모의 11/11, 타입 검사 통과, 공용 사본 12/12 및 0번 고지 확인. 예약 엔진의 Sonar 요청·초안 저장·실패 처리는 고정 모의로 호환 확인. Master 제출 `msg_31854ebb2f39`. 맥미니 독립 검수와 후속 배정 대기. [네이버 카페 변경 기록](../naver-cafe-poster/docs/IMPROVEMENTS.md)
+- **2026-11-26 · 네이버 카페 수락과 Threads 재사용** — 카페 Mac 검수 `msg_3ab668f332d5`, Master 수락과 Threads 배정 `msg_a7d334de0466`. Threads 수동 수집 앱 `2f913f6a7`, 공용 `21020ab0c`. 모의 16/16, 타입 검사 통과, 공용 사본 16/16 및 0번 고지 확인. 기존 401·403·OpenAI 안내에서 회귀 없음, 계정 불일치 시 후보와 늦은 결과를 제외함을 모의 확인. Master 제출 `msg_5e28db990553`. 맥미니 독립 검수와 후속 배정 대기. [Threads 변경 기록](../threads/docs/IMPROVEMENTS.md)
