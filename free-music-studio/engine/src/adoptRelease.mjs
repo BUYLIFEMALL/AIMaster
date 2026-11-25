@@ -43,6 +43,19 @@ const REL = /^(?!\/)(?!.*\/\/)(?!.*(^|\/)\.\.?(\/|$))[^\\:\0]+$/; // N3c와 같�
 const ownerOk = (o) => !!o && typeof o === "object" && ["dirId", "readLock", "list", "removeLockGuarded"].every((k) => typeof o[k] === "function");
 const journalOk = (j) => !!j && typeof j === "object" && typeof j.update === "function" && typeof j.read === "function" && j.guarded === true;
 const hold = (why) => Object.freeze({ ok: false, needsCheck: true, why });
+/**
+ * adopt 칸에서 해제 기록 칸 하나를 접근자 실행 없이 꺼낸다 — 없음(상속도 없음) → { absent: true },
+ * 자체 데이터 속성 → { value }, 접근자·상속·판정 예외 → { ambiguous: true }
+ */
+function slot(adopt, key) {
+  try {
+    const d = Object.getOwnPropertyDescriptor(adopt, key);
+    if (!d) return key in adopt ? { ambiguous: true } : { absent: true };
+    return "value" in d ? { value: d.value } : { ambiguous: true };
+  } catch {
+    return { ambiguous: true };
+  }
+}
 /** 해제 기록을 공통 규칙으로 읽어(다섯 자체 열거 데이터 속성만, 접근자 실행 0) 이번 기록 rec와 같을 때만 참 */
 const sameRec = (raw, rec) => sameRelease(readReleaseRecord(raw), rec);
 const okLastJob = (v) => v === undefined || (typeof v === "string" && v.length > 0);
@@ -170,7 +183,14 @@ export async function releaseAdoptLock({ target, toId, jobId, genBefore, lockId,
   let rB;
   try {
     rB = await journal.update(async (c) => {
-      if (!sameJob(c) || JSON.stringify(c) !== expect) return (why = "journal-changed"), { keep: why };
+      if (!sameJob(c)) return (why = "journal-changed"), { keep: why };
+      // 해제 증거를 JSON 직렬화보다 먼저 — 접근자 실행 없이 최신 해제 의도가 공통 규칙상 이번 기록 그대로인지,
+      // 해제 완료 칸이 새로 생기지 않았는지 확인(숨은·심볼 키가 붙거나 늦은 완료 기록이면 JSON이 같아도 보류, Master msg_c59fee7aff81)
+      const ri = slot(c.adopt, "releaseIntent");
+      if (ri.ambiguous || ri.absent || !sameRec(ri.value, rec)) return (why = "release-record-mismatch"), { keep: why };
+      const rd = slot(c.adopt, "releaseDone");
+      if (!rd.absent) return (why = "late-release-done"), { keep: why };
+      if (JSON.stringify(c) !== expect) return (why = "journal-changed"), { keep: why };
       if ((await lockState()) !== "original") return (why = "lock-replaced"), { keep: why };
       const ev = await evidence(c);
       if (ev) return (why = ev), { keep: why };

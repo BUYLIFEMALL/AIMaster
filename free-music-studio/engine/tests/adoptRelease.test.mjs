@@ -415,3 +415,35 @@ test("Master 재현 — 복사 없이 넘기는 저널에서 해제 완료 칸�
   const j3 = live(J({ releaseIntent: rec("completed"), releaseDone: rec("completed") }));
   assert.deepEqual({ ...(await run(w, j3, "completed", post)) }, { ok: true, action: "released", already: true });
 });
+
+test("Master 재현 — 두 번째 구간에서 해제 의도에 숨은 칸이 붙거나 해제 완료가 늦게 생기면 JSON이 같아도 제거·완료 기록 0", async () => {
+  // 복사 없이 넘기는 상호 배제 저널(두 번째 구간 콜백에 들어가기 직전 바꿈)
+  const liveJ = (cur, before2) => {
+    let n = 0;
+    const j = { cur, guarded: true, async read() { return j.cur; }, async update(fn) { n += 1; if (n === 2) before2(j.cur); const r = await fn(j.cur); if (r && r.next) j.cur = r.next; return r; } };
+    return j;
+  };
+  let getterRuns = 0;
+  const muts = [
+    (c) => Object.defineProperty(c.adopt.releaseIntent, "lateExtra", { value: true }), // Master 재현(비열거·JSON 동일)
+    (c) => (c.adopt.releaseIntent[Symbol("x")] = 1),
+    (c) => Object.defineProperty(c.adopt, "releaseDone", { value: { ...rec("completed") }, enumerable: false }), // 늦은 완료(JSON에 안 보임)
+    (c) => Object.defineProperty(c.adopt, "releaseIntent", { get: () => (getterRuns++, rec("completed")), enumerable: true }),
+  ];
+  for (const m of muts) {
+    for (const start of ["fresh", "u3"]) {
+      const w = world();
+      const j = liveJ(start === "u3" ? J({ releaseIntent: rec("completed") }) : J(), m);
+      const r = await run(w, j, "completed", post);
+      assert.equal(r.ok, false, start);
+      assert.deepEqual(w.calls, [], start);
+      assert.equal(w.tree.has(ADOPT_LOCK_NAME), true);
+      assert.equal(Object.prototype.hasOwnProperty.call(j.cur.adopt, "releaseDone") && Object.getOwnPropertyDescriptor(j.cur.adopt, "releaseDone").enumerable, false);
+    }
+  }
+  assert.equal(getterRuns, 0);
+  // 정상 처음 실행·U3 재시도는 그대로
+  const okLive = (cur) => liveJ(cur, () => {});
+  assert.deepEqual({ ...(await run(world(), okLive(J()), "completed", post)) }, { ok: true, action: "released" });
+  assert.deepEqual({ ...(await run(world(), okLive(J({ releaseIntent: rec("completed") })), "completed", post)) }, { ok: true, action: "released" });
+});
