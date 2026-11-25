@@ -893,7 +893,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
             {rootPick && (
               <div role="group" aria-label="엔진 모델 루트 바꾸기 확인" className="space-y-2 rounded-xl border border-[var(--line)] p-3 text-xs">
                 <p>
-                  고른 폴더: <b>{folderLabel(rootPick)}</b> — 그림 모델과 음악 모델을 이 폴더 아래 「Image_Model」·「Music_Model」로 함께 옮깁니다. 같은 드라이브면 바로, 다른 드라이브면 복사 시간이 걸립니다. 옮기는 동안 그림·음악 만들기는 쉬어 주세요. 완성한 그림·노래 파일은 옮기지 않습니다.
+                  고른 폴더: <b>{folderLabel(rootPick)}</b> — 기본 위치를 쓰는 그림·음악 모델을 이 폴더 아래 「Image_Model」·「Music_Model」로 함께 옮깁니다. 따로 정해 둔 모델 폴더·결과 폴더와 이미 저장한 그림·노래 파일은 그대로 둡니다. 복사가 필요하면 모델 크기에 따라 시간이 걸릴 수 있으니, 옮기는 동안 그림·음악 만들기는 쉬어 주세요.
                 </p>
                 <div className="flex gap-2">
                   <button type="button" disabled={!!busy || locked} onClick={() => void confirmRoot()} className={button}>

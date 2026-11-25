@@ -470,7 +470,10 @@ test("복구된 이동 보류 안내 정리(Master msg_9799197fa0a4) — 자동 
 test("폴더 이름 안내(주인님 11-25 결정) — Image_Model·Music_Model·Image_Output·Music_Output, 폴더마다 따로 바꾸기", () => {
   const s = readFileSync(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
   assert.ok(s.includes("엔진 0.8.9의 기본값은 엔진 모델 루트 아래 「Image_Output」이며, 원하는 위치로 바꿀 수 있습니다"), "0.8.9 기본값으로 명시");
-  assert.ok(s.includes("이 폴더 아래 「Image_Model」·「Music_Model」로 함께 옮깁니다"));
+  assert.ok(s.includes("기본 위치를 쓰는 그림·음악 모델을 이 폴더 아래 「Image_Model」·「Music_Model」로 함께 옮깁니다"), "기본 위치 모델만");
+  assert.ok(s.includes("따로 정해 둔 모델 폴더·결과 폴더와 이미 저장한 그림·노래 파일은 그대로 둡니다"), "개별 지정·결과 파일 유지");
+  assert.ok(s.includes("복사가 필요하면 모델 크기에 따라 시간이 걸릴 수 있으니"), "시간 표현");
+  assert.ok(!s.includes("같은 드라이브면 바로"), "같은 드라이브 즉시 단정 없음(Master msg_75aa7a7a136f)");
   assert.ok(s.includes("새로 정하는 기본값(엔진 0.8.9): 루트 아래 「Image_Model」·「Music_Model」·「Image_Output」·「Music_Output」 — 지금 쓰는 폴더는 위에 보이는 그대로"), "현재 경로는 엔진 응답 그대로");
   assert.ok(!/「그림」\)|「ImageModels」|「MusicModels」/.test(s), "옛 이름 안내 없음(함수 이름 getImageModels는 제외)");
 });
