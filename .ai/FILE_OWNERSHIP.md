@@ -1257,3 +1257,4 @@ ENGINE-STARTUP-RECOVERY-P4 / CC-MUSIC-01 해제: ab29938b7.
 ENGINE-STARTUP-RECOVERY-P4-HOLD / CC-MUSIC-01: Master msg_7a47ba307943. free-music-studio/engine/src/main.mjs·engine/tests/bootRecovery.test.mjs만. 실제 OS·포트·파일·설치·빌드·배포 0.
 ENGINE-STARTUP-RECOVERY-P4-HOLD / CC-MUSIC-01 해제: 7ca6b1a8e.
 ENGINE-STARTUP-P5-PORT-FIXTURE / CC-MUSIC-01: Master msg_e585e3cba4d1. free-music-studio/engine/tests/startupPort.test.mjs(새)·engine/tests/startupPortChild.mjs(새, 자식 fixture)만. 47821·실제 데이터/모델·다른 프로세스·prod 코드/환경 플래그·설치·빌드·배포 0.
+ENGINE-STARTUP-P5-PORT-FIXTURE / CC-MUSIC-01 해제: 2f0e8650e.
