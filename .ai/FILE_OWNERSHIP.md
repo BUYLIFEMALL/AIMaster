@@ -1207,3 +1207,4 @@ ENGINE-MODEL-ROOT-EXEC-OBSERVE 저널·완전 경로 / CC-MUSIC-01 해제: 4ce6b
 AIF-PERSONA-CREATE-HANDOFF / CC-SNS-01: Master msg_11e36903008f. ai-influencer-studio/src/lib/library/versioned.ts·tests/libraryVersioned.test.mjs만. createGate·route·화면·SQL·스위치 0.
 IMG-QUEUE-UI 조회 전 연결 변경 저장 차단 / CC-ECOM-01 등록(Master msg_0c856fb8c9b8): free-image-studio/src/components/studio/JobsScreen.tsx, tests/overlayScreen.test.mjs (TextOverlayDialog.tsx는 변경 필요 시).
 AIF-PERSONA-CREATE-HANDOFF / CC-SNS-01 해제: 4c4eb58bc.
+IMG-QUEUE-UI 조회 전 연결 변경 저장 차단 / CC-ECOM-01 해제(TextOverlayDialog.tsx 변경 없음).
