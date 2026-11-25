@@ -27,6 +27,8 @@ import { createScopedTokens, newToken, publicImageSystem, SCOPED_SITE_ORIGINS } 
 import { claimFailureLines, createInitGuard, createStartupOwner } from "./startup.mjs";
 import { bootSettings, createEngineSettings, SETTINGS_HOLD_MESSAGE } from "./engineSettings.mjs";
 import { BOOT_HOLD_MESSAGE, BOOT_HOLD_STAGE, runBootRecovery } from "./bootRecovery.mjs";
+import { createModelRootView } from "./modelRootView.mjs";
+import { lstat as fsLstat, realpath as fsRealpath } from "node:fs/promises";
 import { ensureTools, useTools } from "./tools.mjs";
 import { runYue2, yue2Installed, yue2MissingBytes, yue2Paths, yue2Support, YUE2_LICENSE } from "./yue2.mjs";
 import { pyCatalog, pyEngine, pyErrorCause, pyInstalled, pyMissingGb, pyPaths, pySupport, removePyEngine, runPyEngine } from "./pyengines.mjs";
@@ -551,6 +553,18 @@ const gateway = createGateway({
   // IMG-P1 PR-C: 새 그림 사이트용 PC 정보(정해진 칸만)·폴더 창 시작 위치
   imageSystemPublic: async () => publicImageSystem(await imageSystem(), await imageArt.state()),
   imageDirNow: () => imageDir,
+  // N5 3단계(Master msg_4209b826f6ea·msg_14aa6ad1d173): 읽기 전용 모델 루트 스냅숏 — GET /image-models의 root 표시와
+  // 설정 변경 잠금(진행 중·불명 409)에만 쓴다. 실행기(modelRoot)는 여전히 만들지 않아 새 쓰기 기능 광고 0.
+  modelRootView: createModelRootView({
+    readStatus: () => engineSettings.status(),
+    bootHeld,
+    journalState: async () => null, // 이동·채택 작업 기록 어댑터는 아직 연결하지 않음(실제 쓰기 단계에서)
+    movingNow: () => moving || !!imageArt.isMoving?.(),
+    fs: { lstat: fsLstat, realpath: fsRealpath, readdir },
+    dataDir,
+    localAppData: process.env.LOCALAPPDATA || "",
+    oldDirs: () => ({ image: defaultImageDir({ fallback: dataDir }), music: dataDir }),
+  }),
   get ffmpeg() {
     return ffmpeg;
   },
