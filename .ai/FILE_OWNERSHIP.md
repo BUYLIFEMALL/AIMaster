@@ -1350,3 +1350,4 @@ ENGINE-089-N4-FIX / CC-MUSIC-01 해제: 2860e2d9b.
 ENGINE-089-N3DE-RESULT / CC-MUSIC-01: Master msg_99f39174c678. free-music-studio/engine/src/adoptRelease.mjs·tests/adoptRelease.test.mjs·src/adoptFinish.mjs·tests/adoptFinish.test.mjs만. 실제 파일·잠금·설정·연결·배포 0.
 ENGINE-089-N3DE-RESULT / CC-MUSIC-01 해제: 9b7bf9364.
 ENGINE-089-N3-EVIDENCE / CC-MUSIC-01: Master msg_93838ecd1f81. free-music-studio/engine/src/adoptReleaseEvidence.mjs(새)·src/adoptDecide.mjs·tests/adoptDecide.test.mjs·src/adoptRelease.mjs·tests/adoptRelease.test.mjs·src/adoptFinish.mjs·tests/adoptFinish.test.mjs 일곱 경로만. 실제 파일·잠금·설정·N5·배포 0.
+ENGINE-089-N3-EVIDENCE / CC-MUSIC-01 해제: e22ca2e4b.
