@@ -30,7 +30,7 @@ function fake({ uploadFail = null, commitThrows = false } = {}) {
   const bucket = {
     upload: async (path, bytes, opts) => {
       calls.upload += 1;
-      if (uploadFail && path.endsWith(uploadFail)) return { error: { message: "x" } };
+      if (uploadFail && path.endsWith(uploadFail)) return { error: { message: "x", statusCode: "400" } };
       if (!opts.upsert && files.has(path)) return { error: { message: "있음", statusCode: "409" } };
       assert.equal(opts.upsert, false, "새 경로는 항상 upsert false");
       files.set(path, Buffer.from(bytes));
@@ -403,4 +403,56 @@ test("A2-7 모든 실패 응답에 같은 requestId(지문 불일치·충돌·�
   await create(t);
   assert.equal((await create(t, { name: "다른 이름" })).body.requestId, req(1));
   assert.equal((await create(t, { requestId: req(9) })).body.requestId, req(9), "이미 있는 항목(conflict)");
+});
+
+// ── 저장 후속(Master msg_6840093ec14d): 저장소 불명 응답·사진 완료 뒤 재개 ──
+test("S3-1 저장소가 예외 대신 {error:{statusCode:503}}(불명)을 돌려주면 503 unknown·started 보존·JSON 업로드·커밋 0", async () => {
+  const t = fake();
+  t.deps.bucket.upload = async () => { t.calls.upload += 1; return { error: { statusCode: "503", message: "Service Unavailable" } }; };
+  const r = await create(t, { image: JPG });
+  assert.deepEqual([r.status, r.body.status, r.body.requestId], [503, "unknown", req(1)]);
+  const row = t.reqs.get(`${U}|${req(1)}`);
+  assert.deepEqual([row.photo, row.json], ["started", null]);
+  assert.equal(t.calls.upload, 1);
+  assert.equal(t.calls.rpc.filter((n) => n === "aif_library_commit").length, 0);
+});
+
+test("S3-2 상태 코드 없는 오류·408·429·5xx는 불명(unknown), 확실한 거절(400·403·413 등)만 failed", async () => {
+  for (const [err, want] of [[{ message: "x" }, "started"], [{ statusCode: "408" }, "started"], [{ statusCode: 429 }, "started"], [{ status: 500 }, "started"], [{ statusCode: "400" }, "failed"], [{ statusCode: "413" }, "failed"]]) {
+    const t = fake();
+    t.deps.bucket.upload = async () => ({ error: err });
+    await create(t, { image: JPG });
+    assert.equal(t.reqs.get(`${U}|${req(1)}`).photo, want, JSON.stringify(err));
+  }
+});
+
+test("S3-3 같은 prepared 요청에서 사진은 finished·JSON 전 중단 → 지금 용량이 꽉 차도 사진 재업로드·한도 재검사 없이 JSON만 이어 커밋", async () => {
+  const t = fake();
+  // 첫 시도: 사진까지 올리고 JSON 업로드 직전에 끊김
+  let n = 0;
+  const realUpload = t.deps.bucket.upload;
+  t.deps.bucket.upload = async (path, bytes, opts) => { if (path.endsWith(".json") && ++n === 1) throw new Error("lost"); return realUpload(path, bytes, opts); };
+  const first = await create(t, { image: JPG });
+  assert.equal(first.status, 503);
+  // 위 끊김은 JSON started가 남는 경우 — 사진만 끝나고 JSON을 시작하기 전 끊긴 경우를 만들기 위해 JSON 표시를 되돌린다(가짜 상태 조작)
+  t.reqs.get(`${U}|${req(1)}`).json = null;
+  t.deps.bucket.upload = realUpload;
+  let quotaCalls = 0;
+  t.deps.checkQuota = async () => { quotaCalls += 1; return { allowed: false, message: "저장공간이 부족합니다." }; };
+  const photoUploads = () => [...t.files.keys()].filter((k) => k.endsWith(".jpg")).length;
+  const before = photoUploads();
+  const r = await create(t, { image: JPG });
+  assert.deepEqual([r.status, r.body.status], [200, "committed"]);
+  assert.equal(quotaCalls, 0, "사진은 이미 finished — 한도 재검사 0");
+  assert.equal(photoUploads(), before, "사진 재업로드 0");
+});
+
+test("S3-4 같은 prepared 요청인데 사진을 아직 시작하지 않았으면, 실제 업로드 경계에서 한도 적용 — 막히면 403·업로드 0·사진 failed(올리지 않음 확정)", async () => {
+  const t = fake();
+  t.deps.checkQuota = async () => ({ allowed: false, message: "저장공간이 부족합니다." });
+  assert.equal((await create(t, { image: JPG })).status, 403); // 첫 시도: 준비만 남음(started 0)
+  const r = await create(t, { image: JPG }); // 재문의: replay prepared
+  assert.deepEqual([r.status, r.body.requestId], [403, req(1)]);
+  assert.equal(t.calls.upload, 0);
+  assert.equal(t.reqs.get(`${U}|${req(1)}`).photo, "failed");
 });

@@ -75,18 +75,37 @@ function prepareOutcome(p: Record<string, unknown>, requestId: string): Result |
 
 /** 경로 하나 업로드 — started 표시가 이번에 적용됐을 때만 올린다(중복 진행 0). 결과: done | processing | aborted | unknown
  *  failed 표시는 업로드가 오류 응답으로 **확정 실패**했을 때만. 업로드 호출 예외·표시 응답 유실은 unknown(종결 표시 0 → 재확인 대상, 올라간 파일 보존). */
-async function uploadOnce(d: VersionedDeps, requestId: string, which: "json" | "photo", path: string, bytes: Buffer, contentType: string): Promise<"done" | "processing" | "aborted" | "unknown"> {
-  let s: Record<string, unknown>;
-  try { s = await d.rpc("aif_library_mark_upload", { p_user: d.userId, p_request: requestId, p_which: which, p_state: "started" }); } catch { return "unknown"; }
+/** 저장소 오류가 「확실한 거절」인가 — 4xx 중 408·429 제외만. 상태 코드 없음·408·429·5xx는 불명(올라갔을 수도 있음, 저장소 후속 S3-1·S3-2). */
+function definiteReject(err: unknown): boolean {
+  const e = (err ?? {}) as { statusCode?: unknown; status?: unknown };
+  const code = Number(e.statusCode ?? e.status);
+  return Number.isInteger(code) && code >= 400 && code < 500 && code !== 408 && code !== 429;
+}
+
+async function markUpload(d: VersionedDeps, requestId: string, which: "json" | "photo", state: "started" | "finished" | "failed"): Promise<Record<string, unknown> | null> {
+  try { return await d.rpc("aif_library_mark_upload", { p_user: d.userId, p_request: requestId, p_which: which, p_state: state }); } catch { return null; }
+}
+
+/** 경로 하나 업로드 — started 표시가 이번에 적용됐을 때만 올린다(중복 진행 0). 결과: done | processing | aborted | unknown | {Result}
+ *  beforeUpload: started가 적용된 직후·실제 업로드 직전에 부르는 검사(재개 요청의 한도). 막으면 「올리지 않음 확정」이라 failed 표시 후 그 결과를 돌려준다.
+ *  failed 표시는 업로드가 확실히 거절됐을 때(또는 올리지 않았음이 확정일 때)만. 불명 응답·예외는 unknown(started 유지 → 재확인 대상, 다음 업로드·커밋 0). */
+async function uploadOnce(d: VersionedDeps, requestId: string, which: "json" | "photo", path: string, bytes: Buffer, contentType: string,
+  beforeUpload?: () => Promise<Result | null>): Promise<"done" | "processing" | "aborted" | "unknown" | Result> {
+  const s = await markUpload(d, requestId, which, "started");
+  if (!s) return "unknown";
   if (!s.applied) {
-    if (s.upload === "finished" || s.upload === "failed") return "done"; // 이미 끝남 — 커밋이 판정
+    if (s.upload === "finished" || s.upload === "failed") return "done"; // 이미 끝남 — 커밋이 판정(사진 재업로드·재검사 0)
     if (s.status !== "prepared") return "aborted";
     return "processing"; // 다른 시도가 올리는 중
   }
+  if (beforeUpload) {
+    const stop = await beforeUpload();
+    if (stop) return (await markUpload(d, requestId, which, "failed")) ? stop : "unknown";
+  }
   let up: { error?: unknown };
   try { up = await d.bucket.upload(path, bytes, { contentType, upsert: false }); } catch { return "unknown"; }
-  try { await d.rpc("aif_library_mark_upload", { p_user: d.userId, p_request: requestId, p_which: which, p_state: up.error ? "failed" : "finished" }); } catch { return "unknown"; }
-  return "done";
+  if (up.error && !definiteReject(up.error)) return "unknown";
+  return (await markUpload(d, requestId, which, up.error ? "failed" : "finished")) ? "done" : "unknown";
 }
 
 async function commitOutcome(d: VersionedDeps, requestId: string): Promise<Result> {
@@ -129,16 +148,28 @@ export async function saveVersioned(d: VersionedDeps, body: unknown): Promise<Re
   const early = prepareOutcome(prep, requestId);
   if (early) return early;
 
-  const outcome = (s: "done" | "processing" | "aborted" | "unknown"): Result | null =>
-    s === "processing" ? { status: 202, body: { status: "processing", requestId } }
+  const outcome = (s: "done" | "processing" | "aborted" | "unknown" | Result): Result | null =>
+    typeof s === "object" ? s
+    : s === "processing" ? { status: 202, body: { status: "processing", requestId } }
     : s === "aborted" ? fail(409, "이 요청은 이미 취소됐습니다. 새로 저장해 주세요.", { status: "aborted", requestId })
     : s === "unknown" ? unknown(requestId) : null;
   if (p.photo && photo.bytes && photo.mime) {
-    // 새 사진을 실제로 올리기 직전에만 한도 검사 — 막히면 started 표시 전이라 업로드 0, 요청은 준비 상태로 남아 느린 정리가 폐기
-    const quota = await d.checkQuota(photo.bytes.length);
-    if (!quota.allowed) return fail(403, quota.message ?? "저장공간이 부족합니다.", { requestId });
-    const stop = outcome(await uploadOnce(d, requestId, "photo", p.photo, photo.bytes, photo.mime));
-    if (stop) return stop;
+    const bytes = photo.bytes;
+    const quota = async (): Promise<Result | null> => {
+      const q = await d.checkQuota(bytes.length);
+      return q.allowed ? null : fail(403, q.message ?? "저장공간이 부족합니다.", { requestId });
+    };
+    if (prep.replay) {
+      // 같은 prepared 요청 재개: 사진 상태를 먼저 본다 — 이미 finished면 한도 재검사·재업로드 0, 새로 올릴 때만 한도(저장소 후속 S3-3·S3-4)
+      const stop = outcome(await uploadOnce(d, requestId, "photo", p.photo, bytes, photo.mime, quota));
+      if (stop) return stop;
+    } else {
+      // 새 요청: 실제로 올리기 직전 한도 — 막히면 started 표시 전이라 업로드 0, 요청은 준비 상태로 남아 느린 정리가 폐기
+      const q = await quota();
+      if (q) return q;
+      const stop = outcome(await uploadOnce(d, requestId, "photo", p.photo, bytes, photo.mime));
+      if (stop) return stop;
+    }
   }
   const json = Buffer.from(JSON.stringify({ ...checked.value, id: itemId, updatedAt: (d.now ?? Date.now)(), ...(p.photo ? { photo: p.photo.split("/").pop() } : {}) }));
   const stop = outcome(await uploadOnce(d, requestId, "json", p.json, json, "application/json"));
