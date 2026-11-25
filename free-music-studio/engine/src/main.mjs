@@ -58,7 +58,7 @@ const engineSettingsFile = path.join(dataDir, "engine-settings.json");
  * 읽기(readEngineSettings)는 기존처럼 없거나 못 읽으면 빈 설정을 돌려준다(보기·기본값용).
  */
 // 루트 옮기기 작업 기록 — 여기서는 읽기(read)만 쓴다(쓰기·삭제는 실제 쓰기 단계의 신뢰 어댑터에서)
-const rootMoveJournal = createMoveJournal({ file: path.join(dataDir, "model-root-move.json"), fs: { readFile: (f) => readFile(f, "utf8") } });
+const rootMoveJournal = createMoveJournal({ file: path.join(dataDir, "model-root-move.json"), fs: { readFile: (f) => readFile(f, "utf8"), lstat: fsLstat } });
 const engineSettings = createEngineSettings({ file: engineSettingsFile, fs: { readFile: (f) => readFile(f, "utf8"), writeFile, rename, rm } });
 const readEngineSettings = () => engineSettings.read();
 const saveEngineSettings = (patch) => engineSettings.save(patch);

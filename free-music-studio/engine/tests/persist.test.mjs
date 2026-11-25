@@ -1,6 +1,8 @@
-// ENGINE-MODEL-ROOT-EXEC-PERSISTENCE — 원자 설정 저장소·작업 기록 시험(가짜 메모리 fs, 실제 OS 파일 0)
+// ENGINE-MODEL-ROOT-EXEC-PERSISTENCE — 메모리 저장소와 합성 폴더의 작업 기록 읽기 시험
 import test from "node:test";
 import assert from "node:assert/strict";
+import { lstat, mkdir, mkdtemp, readFile, readdir, rm, rmdir, symlink, writeFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { CommitConflictError, createMoveJournal, createSettingsStore, journalShapeOk, recoveryInput, SettingsCorruptError, JournalBusyError, writeAtomic } from "../src/persist.mjs";
 import { rootMoveOps } from "../src/modelRoot.mjs";
@@ -399,6 +401,97 @@ test("확인된 부재와 읽기 거부/경로 아님을 구분하고 복사 없
     assert.deepEqual(recoveryInput(read), { state: "recovering", journal: rec });
     assert.deepEqual(await legacy.clearIfSame(tokenOf(read)), { cleared: true });
   }
+});
+
+const parentUnknown = { state: "failed", reason: "needs-check", detail: "journal-parent-unknown" };
+const journalReadUnknown = { state: "failed", reason: "needs-check", detail: "journal-read" };
+const parentStats = (directory, link = false) => ({ isDirectory: () => directory, isSymbolicLink: () => link });
+
+test("부모 조회가 있는 저장소는 ENOENT와 확인된 디렉터리에서만 정확한 부재를 반환한다", async () => {
+  const privateError = (code) => Object.assign(new Error(`비공개 경로 ${DIR}`), { code, path: DIR });
+  const cases = [
+    ["폴더", () => parentStats(true), { state: "idle" }],
+    ["일반 파일", () => parentStats(false), parentUnknown],
+    ["링크/정션", () => parentStats(true, true), parentUnknown],
+    ["상위 부재", () => { throw privateError("ENOENT"); }, parentUnknown],
+    ["상위 권한 오류", () => { throw privateError("EACCES"); }, parentUnknown],
+    ["상위 불명", () => ({}), parentUnknown],
+  ];
+  for (const [name, stat, expected] of cases) {
+    const fs = memFs();
+    const calls = [];
+    const rawRead = fs.readFile;
+    fs.readFile = async (f) => {
+      calls.push(["readFile", f]);
+      return rawRead(f);
+    };
+    fs.lstat = async (f) => {
+      calls.push(["lstat", f]);
+      return stat();
+    };
+    const j = createMoveJournal({ file: JOURNAL, fs, p });
+    const value = await j.read();
+    assert.deepEqual(recoveryInput(value), expected, name);
+    if (expected.state === "idle") assert.equal(value, null);
+    assert.deepEqual(calls, [["readFile", JOURNAL], ["lstat", DIR]], name);
+    assert.equal(JSON.stringify(value).includes("비공개"), false, name);
+    assert.deepEqual(fs.log, []);
+  }
+
+  const fs = memFs();
+  let parentReads = 0;
+  fs.lstat = async () => { parentReads += 1; };
+  fs.readFile = async () => { throw privateError("EACCES"); };
+  const j = createMoveJournal({ file: JOURNAL, fs, p });
+  assert.deepEqual(recoveryInput(await j.read()), journalReadUnknown);
+  fs.readFile = async () => JSON.stringify(completedPrepare);
+  assert.deepEqual(await j.read(), { journal: completedPrepare });
+  assert.deepEqual(fs.log, []);
+  for (const code of ["ENOENT", "ENOTDIR"]) {
+    fs.readFile = async () => { throw privateError(code); };
+    assert.deepEqual(await createSettingsStore({ file: SETTINGS, fs, p }).read(), { value: {} });
+  }
+  assert.equal(parentReads, 0);
+});
+
+test("실제 합성 폴더의 저널 부재는 직계 부모가 디렉터리일 때만 확정한다", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "fms-owner-journal-parent-"));
+  const folder = path.join(root, "folder");
+  const file = path.join(root, "parent-file");
+  const link = path.join(root, "parent-link");
+  const missing = path.join(root, "missing");
+  const leaf = (parent) => path.join(parent, "model-root-move.json");
+  const ignoreAbsence = (error) => {
+    if (error.code !== "ENOENT") throw error;
+  };
+  t.after(async () => {
+    await rm(link, { force: true });
+    await rm(file, { force: true });
+    await rmdir(folder).catch(ignoreAbsence);
+    assert.deepEqual(await readdir(root), []);
+    await rmdir(root);
+    await assert.rejects(lstat(root), { code: "ENOENT" });
+  });
+  await mkdir(folder);
+  await writeFile(file, "synthetic only", { flag: "wx" });
+  await symlink(folder, link, process.platform === "win32" ? "junction" : "dir");
+  const fs = { readFile, lstat };
+  const read = (parent, adapter = fs) => createMoveJournal({ file: leaf(parent), fs: adapter }).read();
+  const fileParentCode = await readFile(leaf(file)).then(() => assert.fail("일반 파일에 하위 기록이 있음"), (error) => error.code);
+  assert.ok(["ENOENT", "ENOTDIR"].includes(fileParentCode));
+  assert.deepEqual(recoveryInput(await read(file)), fileParentCode === "ENOENT" ? parentUnknown : journalReadUnknown);
+  assert.equal(await read(folder), null);
+  assert.deepEqual(recoveryInput(await read(link)), parentUnknown);
+  assert.deepEqual(recoveryInput(await read(missing)), parentUnknown);
+  const deniedPaths = [];
+  const denied = { readFile, lstat: async (f) => {
+    deniedPaths.push(f);
+    throw Object.assign(new Error(`비공개 경로 ${f}`), { code: "EACCES", path: f });
+  } };
+  assert.deepEqual(recoveryInput(await read(folder, denied)), parentUnknown);
+  assert.deepEqual(deniedPaths, [folder]);
+  assert.deepEqual(await readdir(folder), []);
+  assert.equal(await readFile(file, "utf8"), "synthetic only");
 });
 
 test("조건부 삭제 — 같은 기록이면 지우고 삭제 확인 뒤 { cleared: true }(freeze), 다시 부르면 없음 → false", async () => {

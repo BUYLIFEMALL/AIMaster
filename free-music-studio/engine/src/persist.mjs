@@ -31,6 +31,7 @@ export class JournalBusyError extends Error {
 const isMissing = (e) => e && (e.code === "ENOENT" || e.code === "ENOTDIR");
 const isPlainObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const nonEmptyStr = (v) => typeof v === "string" && v.length > 0;
+const JOURNAL_READ_HOLDS = new Set(["version-2", "version-unsupported", "parent-unknown", "read"]);
 
 /**
  * 같은 폴더에 임시 파일을 쓰고 이름 바꾸기로 한 번에 교체한다. 쓰기·교체가 실패하면 임시 파일을 지우려 하고
@@ -138,7 +139,8 @@ export function createSettingsStore({ file, fs, p = nodePath, rand } = {}) {
  * 폴더 옮기기 작업 기록 — 단계마다 하기 전 intent, 끝나면 done을 덧붙여 통째로 원자 교체.
  *   start({ jobId, genBefore, steps }) — 기록이 이미 있으면 JournalBusyError(덮지 않음)
  *   intent(i, op, kind?) / done(i)
- *   read() → null(기록 없음) | { blocked }(명시 형식) | { corrupt } | { journal }
+ *   read() → null(기록 없음) | { blocked }(명시 형식·읽기 불명) | { corrupt } | { journal }
+ *   실제 읽기 어댑터는 fs.lstat를 제공한다. 생략한 기존 가상 어댑터는 이전 ENOENT 동작을 유지한다.
  *   clear() — 별도 소유값을 받지 않는 기존 경로. 명시 형식·손상·미확정 복사 기록은 보존한다.
  *   clearIfSame({ jobId, genBefore, fp }) — 같은 기록일 때만 직렬 구간 안에서 삭제·확인
  * 다시 켤 때는 정확한 부재만 idle. 명시 형식·손상·복사 준비 미확정은 복구 보류.
@@ -152,8 +154,25 @@ export function createMoveJournal({ file, fs, p = nodePath, rand } = {}) {
   };
   const valid = (j) => journalShapeOk(j);
   const read = async () => {
-    const r = await readJsonObject(fs, file, (e) => e?.code === "ENOENT");
-    if (r === null) return null;
+    const checkParent = fs?.lstat !== undefined;
+    let r;
+    try {
+      r = await readJsonObject(fs, file, (e) => e?.code === "ENOENT");
+    } catch (error) {
+      if (!checkParent) throw error;
+      return { blocked: "read" };
+    }
+    if (r === null) {
+      if (!checkParent) return null;
+      // Windows는 일반 파일이 상위 경로인 경우에도 ENOENT를 돌려준다.
+      try {
+        const parent = await fs.lstat(p.dirname(file));
+        if (parent?.isSymbolicLink?.() === false && parent?.isDirectory?.() === true) return null;
+      } catch {
+        // 상위 부재나 권한 오류의 상세 경로를 결과에 넣지 않는다.
+      }
+      return { blocked: "parent-unknown" };
+    }
     if (r.corrupt) return { corrupt: r.corrupt };
     const version = journalVersionHold(r.value);
     if (version) return { blocked: version };
@@ -164,7 +183,7 @@ export function createMoveJournal({ file, fs, p = nodePath, rand } = {}) {
     serial(async () => {
       const r = await read();
       if (!r) throw new Error("작업 기록이 없습니다.");
-      if (!r.journal) throw new Error(r.blocked ? "작업 기록 형식을 지원하지 않습니다." : "작업 기록이 손상돼 있습니다.");
+      if (!r.journal) throw new Error(r.corrupt ? "작업 기록이 손상돼 있습니다." : "작업 기록을 확인할 수 없습니다.");
       const j = r.journal;
       fn(j);
       await save(j);
@@ -212,8 +231,8 @@ export function createMoveJournal({ file, fs, p = nodePath, rand } = {}) {
      * 조건부 삭제(Master msg_8a4fef3ddaeb) — token = { jobId, genBefore, fp }(최초로 읽은 기록의 작업 번호·세대·JSON 지문).
      * start·intent·done·clear와 같은 직렬 구간 안에서 「검증된 현재 기록 읽기 → 비교 → 삭제 → 삭제 확인」을 한 번에 한다.
      *   일치 + 삭제 확인 → { cleared: true }
-     *   기록 없음 · 다른 작업/세대/내용 · 명시 형식 · 복사 준비 미확정 → { cleared: false }
-     *   손상 기록 · 읽기/삭제 오류 · 삭제 중 ENOENT(다른 곳에서 사라짐) · 삭제 뒤 다시 보임 → 예외(성공으로 보지 않음, 보류)
+     *   기록 없음 · 다른 작업/세대/내용 · 보호된 기록 · 복사 준비 미확정 → { cleared: false }
+     *   손상 기록 · 어댑터 예외 · 삭제 중 ENOENT(다른 곳에서 사라짐) · 삭제 뒤 다시 보임 → 예외(성공으로 보지 않음, 보류)
      * 주의: 직렬화는 이 인스턴스 안에서만 보장한다. 다른 프로세스·다른 인스턴스가 같은 파일을 바꾸는 것은 막지 못한다
      * (실제 파일 소유권·잠금은 실제 어댑터 연결 단계의 별도 조건).
      */
@@ -222,7 +241,7 @@ export function createMoveJournal({ file, fs, p = nodePath, rand } = {}) {
         if (!isPlainObject(token) || !nonEmptyStr(token.jobId) || !Number.isSafeInteger(token.genBefore) || token.genBefore < 0 || !nonEmptyStr(token.fp)) {
           throw new TypeError("조건부 삭제의 기록 식별값이 올바르지 않습니다.");
         }
-        const r = await read(); // 읽기 오류는 그대로 던짐
+        const r = await read();
         if (r === null || r.blocked) return Object.freeze({ cleared: false });
         if (!r.journal) throw Object.assign(new Error("작업 기록이 손상돼 있어 지우지 않았습니다."), { code: "JOURNAL_CORRUPT", detail: r.corrupt });
         const j = r.journal;
@@ -256,7 +275,7 @@ export function classifyJournalRead(result) {
     if (keys[0] === "corrupt") {
       return nonEmptyStr(value) ? { kind: "corrupt", detail: `journal-${value}` } : unknown();
     }
-    if (keys[0] === "blocked" && (value === "version-2" || value === "version-unsupported")) {
+    if (keys[0] === "blocked" && JOURNAL_READ_HOLDS.has(value)) {
       return { kind: "blocked", detail: `journal-${value}` };
     }
     if (keys[0] !== "journal") return unknown();
