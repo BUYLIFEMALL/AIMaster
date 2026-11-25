@@ -1082,3 +1082,4 @@ AIF-PERSONA-IMPL / CC-SNS-01 해제: d367caa2e(마이그레이션·격리 시험
 IMG-ENGINE-STORAGE-TABLE / CC-ECOM-01: 주인님 「사용하거나 사용할수 있는 모델 이런식으로 기능 구현해줘」(무료음악 저장 공간 표 캡처). free-image-studio/src/components/studio/EngineScreen.tsx·EnginePanels.tsx·src/lib/studio/engineView.ts·tests/engineView.test.mjs·tests/engineActions.test.mjs만. 엔진·배포 0.
 MOV-ADMIN-QA-RECORD / CC-MOVIE-01: Admin msg_b537fd1a1557 결과를 docs/roles/video.md 공용 인코더 대기 줄에만 기록.
 MOV-ADMIN-QA-RECORD 해제 / CC-MOVIE-01: cd06398b8.
+IMG-ENGINE-STORAGE-TABLE 해제(f0ccb4e4f) · IMG-ENGINE-PAGE-PARITY / CC-ECOM-01: 주인님 「내PC 엔진 기능과 UI을 같게 맞춰 — 음악쪽에 맞추되 이미지에 맞게 표현」. free-image-studio/src/components/studio/EngineScreen.tsx·tests 해당 시험만. 무료음악·엔진 0.
