@@ -60,7 +60,7 @@ test("받은 모델 묶음 지우기 — 2개 중 1개 성공·1개 실패: 멈�
   assert.deepEqual(run, { deleted: ["z-q8"], failed: "z-bf16", error: fail, notTried: [] });
   assert.deepEqual(calls, ["z-q8", "z-bf16"], "각 항목 한 번씩만(실패·지운 항목 다시 부르지 않음)");
   const label = (id) => ({ "z-q8": "Q8_0", "z-bf16": "BF16", "z-q4": "Q4_K" })[id] ?? id;
-  const sum = deleteSummary("Z-Image Turbo", run, label, fail.message);
+  const sum = deleteSummary("Z-Image Turbo", run, label, fail.message, "ok");
   assert.equal(sum.ok, false);
   assert.match(sum.text, /1개\(Q8_0\)는 지웠고, BF16은\(는\) 지우지 못했습니다\(그리는 중이라 지울 수 없습니다\)\./);
   assert.match(sum.text, /목록을 다시 읽었습니다/);
@@ -73,16 +73,16 @@ test("받은 모델 묶음 지우기 — 2개 중 1개 성공·1개 실패: 멈�
   });
   assert.deepEqual(calls3, ["z-q8", "z-bf16"]);
   assert.deepEqual(run3.notTried, ["z-q4"]);
-  assert.match(deleteSummary("Z", run3, label).text, /남은 1개\(Q4_K\)는 건드리지 않았습니다/);
+  assert.match(deleteSummary("Z", run3, label, null, "ok").text, /남은 1개\(Q4_K\)는 건드리지 않았습니다/);
   // 첫 항목부터 실패 → 지운 것 없음 문구
   const run0 = await deleteSequential(["z-q8"], async () => {
     throw new Error("x");
   });
-  assert.doesNotMatch(deleteSummary("Z", run0, label).text, /지웠고/);
+  assert.doesNotMatch(deleteSummary("Z", run0, label, null, "ok").text, /지웠고/);
   // 모두 성공
-  const ok = deleteSummary("Z", await deleteSequential(["z-q8", "z-q4"], async () => {}), label);
+  const ok = deleteSummary("Z", await deleteSequential(["z-q8", "z-q4"], async () => {}), label, null, "ok");
   assert.equal(ok.ok, true);
-  assert.match(ok.text, /2개\(Q8_0·Q4_K\)를 지웠습니다/);
+  assert.match(ok.text, /지우기 요청 2개\(Q8_0·Q4_K\)가 성공했습니다\. 목록을 다시 읽었습니다\./);
 });
 
 test("화면 연결 — PC 검사는 세대 비교, 자동 검사는 busy 확인, 묶음 지우기는 실패해도 목록 다시 읽기", async () => {
@@ -92,8 +92,54 @@ test("화면 연결 — PC 검사는 세대 비교, 자동 검사는 busy 확인
   assert.ok(!/setPc\(parsePc\(await engine/.test(s), "세대 비교 없이 바로 넣는 경로가 없다");
   assert.match(s, /shouldAutoCheck\(\{ manage, autoChecked, hasPc: !!pc, busy: !!busy \}\)/);
   // deleteSequential 뒤 성공·실패와 상관없이 refresh, 그다음 요약(재호출 반복문 없음)
-  assert.match(s, /const run = await deleteSequential\(ids, \(vid\) => engine!\.deleteImageModel\(vid\)\);\s*await refresh\(\);\s*const sum = deleteSummary\(/);
+  assert.match(s, /const run = await deleteSequential\(ids, \(vid\) => engine!\.deleteImageModel\(vid\), alive\);\s*if \(run\.stopped \|\| !alive\(\)\) return;\s*const listed = await refresh\(\);\s*if \(listed === "stale" \|\| !alive\(\)\) return;\s*const sum = deleteSummary\([\s\S]{0,120}, listed\);/);
   assert.ok(!/for \(const vid of ids\) await engine!\.deleteImageModel/.test(s));
   // 권한·두 단계 확인 유지
   assert.match(s, /\{manage && c\.installedIds\.length > 0 && \(askFamily === c\.id \?/);
+});
+
+test("지운 뒤 목록 확인 — 일부 삭제 성공 뒤 목록 GET 실패면 「다시 읽었습니다」를 붙이지 않음 (Master msg_1d3993455242)", async () => {
+  const label = (id) => ({ "z-q8": "Q8_0", "z-bf16": "BF16" })[id] ?? id;
+  // 1개 성공·1개 실패 뒤 목록 GET 실패
+  const run = await deleteSequential(["z-q8", "z-bf16"], async (id) => {
+    if (id === "z-bf16") throw new Error("그리는 중");
+  });
+  const part = deleteSummary("Z", run, label, "그리는 중", "failed");
+  assert.equal(part.ok, false);
+  assert.match(part.text, /1개\(Q8_0\)는 지웠고, BF16은\(는\) 지우지 못했습니다\(그리는 중\)\./);
+  assert.doesNotMatch(part.text, /목록을 다시 읽었습니다/);
+  assert.match(part.text, /목록을 다시 읽지 못해 지금 상태는 확인하지 못했습니다/);
+  // 모두 성공했지만 목록 GET 실패 → 성공처럼 보이지 않게(ok=false, 요청 성공과 확인 불가를 나눠 말함)
+  const all = deleteSummary("Z", await deleteSequential(["z-q8"], async () => {}), label, null, "failed");
+  assert.equal(all.ok, false);
+  assert.match(all.text, /지우기 요청 1개\(Q8_0\)가 성공했습니다\. 다만 그림 모델 목록을 다시 읽지 못해/);
+  assert.doesNotMatch(all.text, /목록을 다시 읽었습니다|다시 받습니다/);
+});
+
+test("지우는 도중 연결·세대 전환 — 다음 DELETE 0, 결과는 stopped(화면 표시 안 함)", async () => {
+  const reader = createModelReader();
+  const g = reader.generation;
+  const alive = () => reader.generation === g;
+  const calls = [];
+  const run = await deleteSequential(["a", "b", "c"], async (id) => {
+    calls.push(id);
+    if (id === "a") reader.reset(); // 첫 삭제 응답을 기다리는 동안 연결 해제
+  }, alive);
+  assert.deepEqual(calls, ["a"], "전환 뒤 추가 DELETE 0");
+  assert.deepEqual(run, { deleted: ["a"], failed: null, notTried: ["b", "c"], stopped: true });
+  // 시작 전에 이미 바뀌었으면 하나도 보내지 않음
+  const calls2 = [];
+  const run2 = await deleteSequential(["a"], async (id) => calls2.push(id), () => false);
+  assert.deepEqual(calls2, []);
+  assert.equal(run2.stopped, true);
+  // 기존 흐름(alive 기본값) 유지
+  assert.deepEqual((await deleteSequential(["a", "b"], async () => {})).deleted, ["a", "b"]);
+});
+
+test("화면 — refresh는 목록 GET 결과(ok·failed·stale)를 돌려주고, 떠난 화면엔 결과를 적지 않음", async () => {
+  const s = await readFile(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
+  assert.match(s, /const refresh = useCallback\(async \(\): Promise<"ok" \| "failed" \| "stale"> =>/);
+  assert.match(s, /return m && isPaired \? "ok" : "failed";/);
+  assert.match(s, /if \(r\.stale\) return "stale";/);
+  assert.match(s, /const g = reader\.generation;\s*const alive = \(\) => reader\.generation === g;/);
 });

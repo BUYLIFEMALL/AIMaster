@@ -64,19 +64,20 @@ export function EngineScreen({ memberId }: { memberId: string }) {
     };
   }, []);
 
-  const refresh = useCallback(async () => {
-    if (!engine) return;
+  // 돌려주는 값: ok = 그림 모델 목록 GET 성공 / failed = 읽지 못함(엔진 꺼짐·연결 필요·오류) / stale = 그사이 연결·세대가 바뀜
+  const refresh = useCallback(async (): Promise<"ok" | "failed" | "stale"> => {
+    if (!engine) return "failed";
     const g = reader.generation;
     try {
       const s = await engine.getStatus();
-      if (g !== reader.generation) return; // 그사이 연결을 끊었거나 화면을 떠났다
+      if (g !== reader.generation) return "stale"; // 그사이 연결을 끊었거나 화면을 떠났다
       setMine(s?.version ?? null);
       setFeatures(Array.isArray(s?.features) ? s.features.filter((f): f is string => typeof f === "string") : []);
       let isPaired = engine.isPaired();
       let m: EngineModels | null = null;
       if (s && isPaired) {
         const r = await reader.read(() => engine.getImageModels() as Promise<EngineModels>);
-        if (r.stale) return; // 연결 해제 뒤 늦게 온 응답 — 화면을 되돌리지 않는다
+        if (r.stale) return "stale"; // 연결 해제 뒤 늦게 온 응답 — 화면을 되돌리지 않는다
         if (r.ok) m = r.value;
         else if (isKind(r.error, "needPair")) isPaired = false;
         else {
@@ -84,12 +85,14 @@ export function EngineScreen({ memberId }: { memberId: string }) {
           if (text) setMsg({ ok: false, text });
         }
       }
-      if (g !== reader.generation) return;
+      if (g !== reader.generation) return "stale";
       isPaired = isPaired && engine.isPaired(); // 기다리는 동안 연결이 끊겼으면 끊긴 상태 그대로
       setPaired(isPaired);
       setModels(m);
+      return m && isPaired ? "ok" : "failed";
     } catch {
       // 화면이 바뀐 뒤의 응답은 버린다
+      return g !== reader.generation ? "stale" : "failed";
     }
   }, [engine, reader]);
   /** 「다시 확인」 — 실패로 멈춘 진행 보기도 다시 연다 */
@@ -237,9 +240,14 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       setAskFamily(null);
       // 하나씩 지우다 실패하면 멈춘다(실패·지운 항목 다시 부르지 않음). 성공·실패와 상관없이 실제 목록을 다시 읽는다
       const label = (vid: string) => (models?.families ?? []).flatMap((x) => x.variants ?? []).find((v) => v.id === vid)?.quant ?? vid;
-      const run = await deleteSequential(ids, (vid) => engine!.deleteImageModel(vid));
-      await refresh();
-      const sum = deleteSummary(name, run, label, run.failed ? messageOf(run.error, "") : null);
+      // 누를 때의 세대 — 다음 삭제 요청 전에 연결·세대가 바뀌면 남은 삭제를 멈추고, 떠난 화면에는 결과를 적지 않는다
+      const g = reader.generation;
+      const alive = () => reader.generation === g;
+      const run = await deleteSequential(ids, (vid) => engine!.deleteImageModel(vid), alive);
+      if (run.stopped || !alive()) return;
+      const listed = await refresh();
+      if (listed === "stale" || !alive()) return;
+      const sum = deleteSummary(name, run, label, run.failed ? messageOf(run.error, "") : null, listed);
       if (sum.ok) return sum.text;
       setMsg({ ok: false, text: sum.text, place: "top" });
     }, "모델을 지우지 못했습니다.", "top");
