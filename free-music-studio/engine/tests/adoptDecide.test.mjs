@@ -81,6 +81,24 @@ test("Master 재현 — 해제 기록이 모두 맞아도 「있음」 잠금의
   assert.equal(d({ lock: { state: "present", owned: true } }).why, "lock-unknown");
 });
 
+test("Master 재현 — 설정 lastJob이 비정상 값이면 revert·release-retry 대신 settings-unknown 보류", () => {
+  for (const lastJob of [{}, null, 0, 7, "", [], true]) {
+    const s = { ...pre, lastJob };
+    assert.deepEqual(d({ settings: s }), { action: "hold", why: "settings-unknown" }, JSON.stringify(lastJob));
+    assert.deepEqual(d({ settings: s, journal: J({ releaseIntent: rel("reverted") }) }), { action: "hold", why: "settings-unknown" }, JSON.stringify(lastJob));
+    assert.equal(d({ settings: s, marker: "valid" }).why, "settings-unknown");
+  }
+  // 회귀: 구형 미기록(lastJob 칸 없음)은 확정 전으로 인정, 이전 작업 문자열·이 작업(확정 뒤)도 그대로
+  const { lastJob: _drop, ...legacy } = pre;
+  assert.deepEqual(d({ settings: legacy }), { action: "revert" });
+  assert.deepEqual(d({ settings: { ...pre, lastJob: undefined }, journal: J({ releaseIntent: rel("reverted") }) }), { action: "release-retry", reason: "reverted" });
+  assert.deepEqual(d({ settings: { ...pre, lastJob: "job0" } }), { action: "revert" });
+  assert.deepEqual(d({ settings: post, marker: "valid" }), { action: "complete", commitSettings: false });
+  // 검증된 종료 증거 분기는 설정을 보지 않음(비정상 lastJob이어도 정리)
+  const jr = J({ releaseIntent: rel("reverted"), releaseDone: rel("reverted") });
+  assert.deepEqual(d({ journal: jr, lock: { state: "absent" }, settings: { ...pre, lastJob: {} } }), { action: "journal-cleanup", reason: "reverted", keepLock: false });
+});
+
 test("U1 — 해제 의도만 있고 잠금 없음: 성공 처리·재삭제 0", () => {
   assert.equal(d({ journal: J({ releaseIntent: rel("completed") }), lock: { state: "absent" }, settings: post, marker: "valid" }).why, "released-without-done");
   assert.equal(d({ journal: J({ releaseIntent: rel("reverted") }), lock: { state: "present", id: "1:7", owned: false } }).why, "released-without-done");

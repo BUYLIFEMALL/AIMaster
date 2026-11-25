@@ -74,6 +74,9 @@ export function decideAdoptRecovery({ journal, lock, settings, from, to, marker,
   if (!isObj(settings) || settings.state !== "ok") return hold("settings-unknown");
   const { gen, lastJob, path } = settings;
   if (!Number.isSafeInteger(gen) || typeof path !== "string" || typeof from !== "string" || typeof to !== "string") return hold("settings-unknown");
+  // lastJob은 persist가 작업 번호 문자열로만 쓴다 — 처음 확정 전 미기록(undefined, 구형 호환)이거나 비어 있지 않은 문자열만 인정.
+  // null·{}·숫자·빈 문자열·배열 등은 「확정 전」으로 보지 않고 보류(일반 분기·U3 재시도 모두, Master msg_5c2c2bc096ea)
+  if (lastJob !== undefined && (typeof lastJob !== "string" || lastJob.length === 0)) return hold("settings-unknown");
   let phase;
   if (gen === j.genBefore && lastJob !== j.jobId) {
     if (path !== from) return hold("same-gen-path-mismatch"); // P1
