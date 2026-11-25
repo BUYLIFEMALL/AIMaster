@@ -1550,3 +1550,5 @@ MUSIC-PROCESS-OWNERSHIP-HANDOFF / Codex(Music) 해제: 90dcc794b. 내 문서 미
 ENGINE-089-PROCESS-OWNERSHIP-LOCK-LAB / Codex(Music): Master msg_accc6f2f6a65. free-music-studio/engine/owner-helper/{data_owner_windows.go,data_owner_windows_test.go}(신규)와 계획 16절 결과만. GT1_Mega D: NTFS 합성, Go 시험 실행 파일만. 출시 헬퍼·기동/프로토콜·실 W1/W2/저널·회원·설치·배포 제외.
 
 ENGINE-089-PROCESS-OWNERSHIP-LOCK-LAB / Codex(Music) 해제: 고정 8a1e10df7, 결과 a011657bf §16-36. Windows D: NTFS 고정 Go 상위 42/42·하위 43, 시험 잔여 0. 독립 검수 대기.
+
+MUSIC-DATA-OWNER-LOCK-HANDOFF / Codex(Music): Windows 데이터 폴더 잠금 고정 결과와 잔여 범위 인수인계 1줄. free-music-studio/docs/HANDOFF_20261126_ENGINE089_TO_CODEX_MUSIC.md 말미만.
