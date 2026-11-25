@@ -1477,6 +1477,7 @@ AIF-TIKTOK-SHARED-APP-CREDENTIAL-DESIGN / Codex(SNS) CC-SNS-01 해제: 944d1935b
 AIF-TIKTOK-SHARED-CREDENTIALS-LAB / Codex(SNS) CC-SNS-01: Master msg_066e9226fd0e 배정. ai-influencer-studio/tests/sql/candidates/aif_tiktok_shared_credentials_candidate.sql·tests/sql/tiktok_shared_credentials.test.mjs·기존 TikTok 연구 문서 결과 한 절만. 전용 로컬 PostgreSQL 합성 시험.
 AIF-TIKTOK-SHARED-CREDENTIALS-LAB / Codex(SNS) CC-SNS-01 해제: ab3340850 (합성 PostgreSQL 17.11 12/12, DB·역할 잔류 0).
 AIF-TIKTOK-CREDENTIAL-CRYPTO / Codex(SNS) CC-SNS-01: Master msg_2c2e326909b9 배정. ai-influencer-studio/src/lib/tiktok/credentials.ts·tests/tiktokOAuthCredentials.test.mjs·기존 연구 문서 결과 한 절만. 합성 주입 키 모의 시험.
+AIF-TIKTOK-CREDENTIAL-CRYPTO / Codex(SNS) CC-SNS-01 해제: 638d04f37 (암호화 10/10·기존 TikTok 17/17·타입 검사 통과).
 
 ENGINE-089-OWNER-HELPER-W5-WINDOWS-DIRECT-OBSERVE / Codex(Music) 해제: 코드 a26f9c6ba, 기록 fbcdf45bc, 고정 Go 36/36·Node 465/465·Electron 1/1, 독립 검수 대기.
 
