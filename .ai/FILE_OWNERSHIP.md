@@ -1412,3 +1412,4 @@ ECOM-TEMP-TAKEOVER / Codex(eCommerce)·ecommerce-image(CC-ECOM-01) 등록: 주�
 AIF-PERSONA-P3-ISOLATED / CC-SNS-01: Master msg_620d38bac117. 새 파일 ai-influencer-studio/tests/sql/persona_keep_p3.test.mjs + docs/PLAN_20261126_PERSONA_KEEP_P3.md 결과 절 추가만. 격리 DB qa_aif_p3_keep_20261126(aww-pg-test, _fixtureGuard), 운영 0.
 ENGINE-089-OWNER-HELPER-W1 / CC-MUSIC-01: Master msg_ed287f2582cc. free-music-studio/engine/owner-helper/**(Windows mkdirOwned·Go 시험·시험 전용 빌드 태그 파일) + free-music-studio/engine/src/ownerHelper.mjs·tests/ownerHelper.test.mjs + 계획 16절. 쓰기는 D:\Tools\fms-owner-w1 고유 시험 폴더만. main/modelPrepare/저널·설치·배포·회원 폴더 0.
 AIF-PERSONA-P3-ISOLATED / CC-SNS-01 해제: 49f22bc78.
+ECOM-TEMP-TAKEOVER / Codex(eCommerce)·ecommerce-image(CC-ECOM-01) 해제: 3a96e4bc2·ac937ea16(문서 두 경로), 웹 기준 4d2a63be5 시험 262/262. Master 확인 msg_6c0d10fe9ae4.
