@@ -156,7 +156,7 @@ test("그림 모델 구성 고르기·사용할 그림 엔진 — 무료음악 �
   // 맨 위 칸은 공통 묶음 머리 바로 아래, 연결 칸보다 앞(무료음악과 같은 자리)
   assert.ok(s.indexOf("🧪 이 PC 검사 · 그림 모델 고르기") > s.indexOf("⚙️ 공통 — 엔진 설치·연결") && s.indexOf("🧪 이 PC 검사 · 그림 모델 고르기") < s.indexOf("🔗 내 PC 엔진 연결"));
   // 관리 기능이 있으면 버튼 없이 한 번 자동 검사, 「다시 검사」로 다시
-  assert.match(s, /if \(!manage \|\| autoChecked \|\| pc\) return;/);
+  assert.match(s, /if \(!shouldAutoCheck\(\{ manage, autoChecked, hasPc: !!pc, busy: !!busy \}\)\) return;/);
   assert.match(s, /setAutoChecked\(true\);\s*void checkPc\(\);/);
   assert.match(s, /onClick=\{recheckAll\}[\s\S]{0,120}🔄 다시 검사/);
   // 엔진별 지우기는 관리 기능이 있을 때만, 두 번 확인

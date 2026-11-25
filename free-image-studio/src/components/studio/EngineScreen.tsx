@@ -10,6 +10,7 @@ import type { ModelState, ModelVariant } from "@/lib/studio/presets";
 import { SPEC_NOTICE_8GB } from "@/lib/studio/notices";
 import { loadLatestEngine, newerThan, type LatestEngine } from "@/lib/studio/engineDownload";
 import { createModelReader } from "@/lib/studio/modelReader";
+import { deleteSequential, deleteSummary, readAtGeneration, shouldAutoCheck } from "@/lib/studio/engineActions";
 import { engineCards, gb, parsePc, variantOptions, variantVerdict, type PcInfo } from "@/lib/studio/engineView";
 import { PcCheckView, PcProtectionNotice, SectionHead, SpeedTable, StorageView } from "./EnginePanels";
 import { isKind, messageOf, useEngine } from "./useEngine";
@@ -207,10 +208,18 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       setBusy("");
     }
   };
-  const checkPc = () => act("pc", async () => setPc(parsePc(await engine!.getImageSystem())), "PC 정보를 읽지 못했습니다.", "top");
+  // 연결 해제·엔진/회원 전환(reader 세대 변경) 뒤 늦게 온 응답·오류는 버린다(Master msg_74a71990ee9a)
+  const checkPc = () =>
+    act("pc", async () => {
+      const r = await readAtGeneration(() => reader.generation, () => engine!.getImageSystem());
+      if (r.stale) return;
+      if (!r.ok) throw r.error;
+      setPc(parsePc(r.value));
+    }, "PC 정보를 읽지 못했습니다.", "top");
   // 관리 기능이 있는 엔진과 연결되면 한 번 자동 검사(그린 뒤에 — 그리는 도중 상태를 바꾸지 않게)
   useEffect(() => {
-    if (!manage || autoChecked || pc) return;
+    // 다른 작업 중이면 시작하지 않고 「검사함」으로도 적지 않는다 — 끝난 뒤 다시 그릴 때 한 번 시작
+    if (!shouldAutoCheck({ manage, autoChecked, hasPc: !!pc, busy: !!busy })) return;
     const t = window.setTimeout(() => {
       setAutoChecked(true);
       void checkPc();
@@ -226,9 +235,13 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   const removeFamily = (id: string, name: string, ids: string[]) =>
     act(`delf:${id}`, async () => {
       setAskFamily(null);
-      for (const vid of ids) await engine!.deleteImageModel(vid);
+      // 하나씩 지우다 실패하면 멈춘다(실패·지운 항목 다시 부르지 않음). 성공·실패와 상관없이 실제 목록을 다시 읽는다
+      const label = (vid: string) => (models?.families ?? []).flatMap((x) => x.variants ?? []).find((v) => v.id === vid)?.quant ?? vid;
+      const run = await deleteSequential(ids, (vid) => engine!.deleteImageModel(vid));
       await refresh();
-      return `${name}에서 받아 둔 모델 ${ids.length}개를 지웠습니다. 다시 그리면 그때 다시 받습니다.`;
+      const sum = deleteSummary(name, run, label, run.failed ? messageOf(run.error, "") : null);
+      if (sum.ok) return sum.text;
+      setMsg({ ok: false, text: sum.text, place: "top" });
     }, "모델을 지우지 못했습니다.", "top");
   const removeModel = (v: ModelVariant, familyName: string) =>
     act(`del:${v.id}`, async () => {
