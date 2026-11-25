@@ -1,14 +1,14 @@
 # 블로그
 
-> **🔄 임시 담당 (2026-11-26 주인님 지시: 「크레딧이 다되어서 Codex(Blog)가 임시로 업무를 인수인계 받아 작업」)**: Claude(Blog) `CC-BLOG-01` 크레딧 소진으로 **Codex(Blog)가 블로그·SNS 겸임 업무를 임시로 이어받는다.** 먼저 [`docs/HANDOFF_20261126_BLOG_TO_CODEX_BLOG.md`](../HANDOFF_20261126_BLOG_TO_CODEX_BLOG.md)를 읽는다(진행 중 BLOG-PPLX 13개 앱 확대 — ai-auto-blog 기준 완료·tistory `dc0369038` Master 회신 대기, 공용 사본 `perplexity-shared-*`, 작업 규칙). Claude(Blog)가 돌아오면 그 문서 끝 「임시 담당 작업 기록」으로 되돌려 받는다.
+> **임시 담당 · 2026-11-26** — **Codex(Blog)** `codex-win-20261126-blog`가 Claude(Blog)의 블로그 및 SNS 겸임 업무를 맡는다. Master 등록 확인 `msg_49701a3a8978`, Orca 배정 주소 `term_a0dd371d-0091-493a-a192-618940a3c97e`. 티스토리 Perplexity 후보 `dc0369038`은 맥미니 독립 검수 `msg_5f98c202ae84` 결과 대기 중이다. [인수인계 및 임시 담당 작업 기록](../HANDOFF_20261126_BLOG_TO_CODEX_BLOG.md)
 
-> **🔁 담당 겸임 (2026-11-26 주인님 지시: 「너가 sns담당자야」)**: 이 블로그 담당 `CC-BLOG-01`(Orca 터미널 `term_75d65694-bb37-4a9e-a9ca-4f8b93be7b56`)이 **SNS 담당 역할도 함께 맡는다** — AI 인플루언서·웹툰·4컷 만화 소스·문서는 직접 처리한다(상세 `docs/roles/sns.md` 맨 위). 블로그↔인플루언서 연결 작업(블로그로 보내기 등)은 양쪽을 한 세션이 끝까지 맡는다.
+> **SNS 겸임** — AI 인플루언서·웹툰·4컷 만화와 블로그 연계를 포함한다. AI 인플루언서 P3의 개별 배정은 `CC-SNS-01`이 맡는다. [SNS 역할](sns.md)
 
 ## 현재 요약 (2026-11-20 기준 — 이 절을 먼저 읽는다)
 
 > 이 절 아래의 `> [역할: blog] …` 인용 줄들(2026-10-28~11-16)은 **당시 작업 이력**이다. 거기 적힌 「로컬 완료·미배포·대기」는 지금 상태가 아니다. 현재 상태는 이 절과 `## 지금 하는 일` 맨 위 줄을 기준으로 본다.
 
-- **담당 세션**: Claude(Blog) `CC-BLOG-01`, Codex Master(CX-MASTER-01) 지휘. 지금 진행 중인 작업 0 · 점유 파일 0.
+- **당시 담당 세션**은 Claude(Blog) `CC-BLOG-01`이었다. 현재 담당과 재개 지점은 위 임시 담당 항목을 기준으로 한다.
 - **✅ 2026-11-20 저녁 — 블로그 4종 배포 완료(주인님 채팅 승인 「진행해」, Master 빌드 순번 배정, 빌드 4회·DB 4건, push 없음)**: tistory v2.01 `dpl_9hmDeNNU8aEGSKfG223iArBJAXmF` · ai-auto-blog v1.90 `dpl_HH1G5FH1u5LUvBAwUCPVLEjDdb3c` · agent v2.31 `dpl_Azg9KAmV3zLpeEGV5mt9vRaFfzUc` · SEO v2.29 `dpl_3GZx8VMNhaSZSi8SXxrRQ67PsPfo` — 모두 Ready·공식 주소 연결·`check-extension-release` OK(DB·확장·ZIP 버전 일치). 버전·ZIP은 고정 사본(HEAD 꺼낸 폴더 + 공유 `node_modules` 정션 연결, 설치 없음, 정션 분리 확인 후 정리)에서 생성. 옛 ZIP v1.96 삭제(`652a61dc1`, 주인님 「예전 데이터는 삭제해」). 에이전트·SEO는 확장 코드가 바뀌어 회원 ZIP 재설치 필요. 실제 로그인 후 화면·실제 네이버 입력은 미실행. 아래 「오후 갱신」 줄은 배포 전 기록이다.
 - **2026-11-20 오후 갱신 — 블로그 4종 미배포 묶음(배포는 Master 보류)**: 대조표 `msg_4dbc105546e0`·갱신 `msg_a00713d3bfa3`, 롤백 기준(공식 주소 운영 배포, 모두 Ready) agent `dpl_EaVYFQ5sbD5eh8WKU8etdDuCpcuE` · ai-auto-blog `dpl_GasXTNKjMSArYCnxs12VKqL21Apm` · SEO `dpl_7fBcJxbEb5MRRfHzrttS6Rb34FMN` · tistory `dpl_3Mj72iMGgvNJJ2DaqdBnhywdXNmZ`.
   - `ai-auto-blog` v1.89→v1.90 후보: 편집 화면 「본문 글자수(공백 제외)」 `933b2755c`→`42fad456f`→`c7ba5f25c`→`2d4fdd7be`→`98ae3b73c`→`ec97ed257`→`1635c8b87`(Mac 반례 6차까지 보완, 코드 모드는 서버 저장 변환과 같은 계수, 시험 23개). 확장 코드 변경 없음. **`1635c8b87` Mac 격리 수락 26/26(`msg_ee8966e2f1c6`) — 실제 화면·운영 미실행.** 별건: 코드 모드 저장 시 HTML 태그가 글자로 저장되는 기존 불일치는 IMPROVEMENTS에 기록만(결정 필요).
