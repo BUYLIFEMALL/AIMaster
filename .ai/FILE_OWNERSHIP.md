@@ -1578,3 +1578,5 @@ ENGINE-089-STARTUP-JOURNAL-GUARD / Codex(Music): Master msg_f721e760407d. free-m
 ENGINE-089-STARTUP-JOURNAL-GUARD / Codex(Music) 해제: 고정 62dc0768c. Node 주입형 집중 95/95·관련 210/210, 잔류 0. 독립 검수 대기.
 
 ENGINE-089-STARTUP-JOURNAL-GO-CANONICAL / Codex(Music): Master msg_eaceab5689b0 및 Mac msg_9c512f2ee25e. free-music-studio/engine/{src/journalStartupGuard.mjs,tests/journalStartupGuard.test.mjs} 두 파일만. Go 정규 원본 호환, 주입형/관련 회귀만. persist 및 실파일 시험·Go 실행·기동 배선·제품/회원·설치/배포 제외.
+
+ENGINE-089-STARTUP-JOURNAL-GO-CANONICAL / Codex(Music) 해제: 고정 3fa6281a6. 집중 104/104·관련 203/203, 기존 임시 접두사 잔여 0. Mac 국소 재검수 대기.
