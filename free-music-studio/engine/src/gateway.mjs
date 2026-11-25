@@ -34,6 +34,17 @@ export function folderNameOk(dir, profileDir) {
   const norm = (x) => x.replace(/[\\/]+$/, "").toLowerCase();
   return norm(dir) !== norm(profileDir);
 }
+/**
+ * 폴더 선택 응답의 drive 칸 — 확인된 실제 드라이브 뿌리만(윈도우 「X:\」, POSIX 「/」). UNC(\\서버\공유\)·장치 경로(\\?\ \\.\)·불명은
+ * undefined(칸 생략) — 서버·공유 이름(사용자 문자열이 섞일 수 있음)을 내보내지 않는다(Master msg_836df35bd5ed)
+ */
+export function plainDriveRoot(dir) {
+  if (typeof dir !== "string" || !dir) return undefined;
+  const m = /^([A-Za-z]):(?:[\\/]|$)/.exec(dir);
+  if (m) return `${m[1].toUpperCase()}:\\`;
+  if (dir.startsWith("/") && !dir.startsWith("//")) return "/";
+  return undefined;
+}
 const profileOf = (ctx) => {
   try {
     return typeof ctx.profileDir === "string" ? ctx.profileDir : os.homedir();
@@ -838,7 +849,8 @@ async function handleScopedFolder(req, res, url, origin, ctx, json, { scope, tok
       const pickId = picks.issue({ origin, scope, token, dir });
       // 사용자 이름이 드러나는 이름(프로필 자체·8.3·프로필 불명)이면 name 칸 생략
       const shown = await shownOf(ctx, dir);
-      return json(res, 200, { pickId, ...(folderNameOk(dir, profileOf(ctx)) ? { name: path.basename(dir) } : {}), drive: path.parse(dir).root, ...(shown ? { shown } : {}), expiresInSec: 300 }, origin);
+      const drive = plainDriveRoot(dir);
+      return json(res, 200, { pickId, ...(folderNameOk(dir, profileOf(ctx)) ? { name: path.basename(dir) } : {}), ...(drive ? { drive } : {}), ...(shown ? { shown } : {}), expiresInSec: 300 }, origin);
     }
     const body = await readSmall(req).catch(() => null);
     const mode = body?.mode;

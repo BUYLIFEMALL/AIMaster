@@ -559,3 +559,34 @@ test("N5 2단계 shown — 다섯 응답에 프로필 한 칸만 가린 전체 �
   const junction = { realpath: async (x) => (x === win("D:", "link") ? win("C:", "Users", "홍길동", "AI") : x) };
   for (const r of await run(win("D:", "link"), junction)) assert.equal(r.body.shown, win("C:", "Users", "…", "AI"));
 });
+
+test("N5 표시 보완 — pick-folder drive는 실제 드라이브 뿌리만, UNC·장치 경로는 칸 생략(서버·공유 이름 노출 0)", async () => {
+  const B = String.fromCharCode(92);
+  const win = (...s) => s.join(B);
+  const UNC_PROF = B + B + win("server", "SyntheticProfileUser");
+  const cases = [
+    [B + B + win("server", "SyntheticProfileUser", "Models"), UNC_PROF, undefined], // Master 재현
+    [B + B + win("nas", "share", "Models"), win("C:", "Users", "a"), undefined],
+    [B + B + win("?", "C:", "Models"), win("C:", "Users", "a"), undefined],
+    [B + B + win(".", "C:", "Models"), win("C:", "Users", "a"), undefined],
+    [win("e:", "Models"), win("C:", "Users", "a"), "E:" + B], // 일반 드라이브 기존 표시 보존(대문자)
+    [win("F:", "Models Old", "x"), win("C:", "Users", "a"), "F:" + B],
+  ];
+  for (const [picked, prof, drive] of cases) {
+    const e = await engine({ extra: { profileDir: prof, pickFolder: async () => picked, realpathFs: { realpath: async (x) => x } } });
+    try {
+      const t = await e.pair(NEW);
+      const r = await e.call("POST", "/image-models/pick-folder", { origin: NEW, token: t });
+      assert.equal(r.status, 200, picked);
+      assert.match(r.body.pickId, /^[0-9a-f]{32}$/);
+      assert.equal(r.body.expiresInSec, 300);
+      assert.equal(r.body.drive, drive, picked);
+      if (drive === undefined) {
+        assert.equal("drive" in r.body, false);
+        for (const s of ["SyntheticProfileUser", "server", "nas", "share"]) assert.equal(r.text.includes(s), false, `${picked} ${s}`);
+      }
+    } finally {
+      await e.close();
+    }
+  }
+});
