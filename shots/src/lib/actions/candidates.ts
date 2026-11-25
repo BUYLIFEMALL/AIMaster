@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import { requireProgramAccess } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { resolveApiKey } from "@/lib/apiKeys";
+import { PerplexityRequestError } from "@/lib/perplexityErrors";
 import {
   fetchUrlText,
   fetchHtmlForLinks,
@@ -152,21 +154,43 @@ export async function collectFromPerplexityAction(
   _prevState: CollectState,
   formData: FormData,
 ): Promise<CollectState> {
-  const user = await requireProgramAccess();
-  const topic = String(formData.get("topic") ?? "").trim();
-  if (!topic) return { error: "주제를 입력해주세요." };
-
+  let failureMessage = "이용 권한을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.";
   try {
+    const user = await requireProgramAccess();
+    const topic = String(formData.get("topic") ?? "").trim();
+    if (!topic) return { error: "주제를 입력해주세요." };
+
+    failureMessage = "API 키를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.";
     const supabase = await createClient();
     const perplexityKey = await resolveApiKey(supabase, user.id, "perplexity");
     const openaiKey = await resolveApiKey(supabase, user.id, "openai");
-    const trendText = await searchPerplexityTrending(topic, perplexityKey ?? "");
-    const drafts = await structureCandidates({ rawText: trendText, maxItems: 5, apiKey: openaiKey ?? "" });
+    if (!perplexityKey?.trim()) {
+      return { error: "설정에서 본인의 Perplexity API 키를 등록해 주세요." };
+    }
+    if (!openaiKey?.trim()) {
+      return { error: "설정에서 본인의 OpenAI API 키를 등록해 주세요." };
+    }
+
+    failureMessage = "Perplexity 검색 결과를 받지 못했습니다. 잠시 후 다시 시도해 주세요.";
+    const trendText = await searchPerplexityTrending(topic, perplexityKey);
+    failureMessage = "검색 결과로 쇼츠 주제 후보를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.";
+    const drafts = await structureCandidates({ rawText: trendText, maxItems: 5, apiKey: openaiKey });
+    if (drafts.some(({ title, content, hook, keywords }) =>
+      typeof title !== "string" ||
+      typeof content !== "string" ||
+      (hook != null && typeof hook !== "string") ||
+      (keywords != null && (!Array.isArray(keywords) || keywords.some((keyword) => typeof keyword !== "string")))
+    )) return { error: failureMessage };
+
+    failureMessage = "쇼츠 주제 후보가 저장됐는지 확인하지 못했습니다. 후보 목록을 확인해 주세요.";
     await insertCandidates(supabase, user.id, "perplexity", topic, drafts);
+    failureMessage = "저장한 쇼츠 주제 후보를 화면에 표시하지 못했습니다. 후보 목록을 다시 열어 주세요.";
     revalidatePath("/candidates");
     return { success: true, count: drafts.length };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "알 수 없는 오류가 발생했습니다." };
+    // 기존 로그인·이용권 리다이렉트를 유지한다.
+    unstable_rethrow(err);
+    return { error: err instanceof PerplexityRequestError ? err.message : failureMessage };
   }
 }
 

@@ -1,5 +1,6 @@
 import "server-only";
 import * as cheerio from "cheerio";
+import { PerplexityRequestError } from "@/lib/perplexityErrors";
 
 export interface ShortsCandidateDraft {
   title: string;
@@ -294,12 +295,12 @@ export async function searchPerplexityTrending(topic: string, apiKey: string): P
   });
 
   if (!response.ok) {
-    const errorBody = await response.text();
-    throw new Error(`Perplexity 검색 요청이 실패했습니다. (${response.status}) ${errorBody}`);
+    throw new PerplexityRequestError(response.status, await response.text().catch(() => ""), "sonar");
   }
 
-  const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
-  const content = data.choices?.[0]?.message?.content?.trim();
+  const data = (await response.json()) as { choices?: { message?: { content?: unknown } }[] } | null;
+  const message = data?.choices?.[0]?.message?.content;
+  const content = typeof message === "string" ? message.trim() : "";
   if (!content) {
     throw new Error("Perplexity가 빈 응답을 반환했습니다.");
   }
