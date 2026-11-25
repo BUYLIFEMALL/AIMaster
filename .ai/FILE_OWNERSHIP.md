@@ -1368,3 +1368,4 @@ ENGINE-089-N5-STEP3-ROOT / CC-MUSIC-01: Master msg_8d3f2f0bc67c. free-music-stud
 ENGINE-089-N5-STEP3-ROOT / CC-MUSIC-01 해제: 43411378f.
 AIF-TISTORY-PASS-NOTE / CC-SNS-01: 주인님 「티스토리 테스트 끝났어 확인해」. ai-influencer-studio/docs/IMPROVEMENTS.md 맨 위 결과 한 줄 + docs/roles/sns.md 대기 줄 정리만.
 AIF-TISTORY-PASS-NOTE / CC-SNS-01 해제: f3094bf41 · 8fad03585.
+FIS-RECOVERING-TEXT / CC-ECOM-01 등록(Master msg_ab08dbf1a76d): free-image-studio/src/lib/studio/folderView.ts, tests/folderView.test.mjs.
