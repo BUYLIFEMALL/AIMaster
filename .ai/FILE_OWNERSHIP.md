@@ -1438,3 +1438,5 @@ MUSIC-W2-HANDOFF-RECORD / Codex(Music) 해제: 523bde0d7. 내 미커밋 0.
 
 ENGINE-089-COMMON-RELEASE-PLAN / Codex(Music): Master msg_4323f15dcf8b. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 말미 16-25절 한 곳만. 엔진·웹 코드·설치판·검수판·공개 링크·배포 0.
 ENGINE-089-COMMON-RELEASE-PLAN / Codex(Music) 해제: 9d69c49f6 및 최종 305451e3a(16-25절), 제품 경로 미변경.
+
+ENGINE-089-OWNER-HELPER-W3-ADOPT-LOCK / Codex(Music): Master msg_e3bdddb17100, 기준 f80d9fc3e·305451e3a. free-music-studio/engine/owner-helper/{marker_windows.go,adopt_lock_windows.go,adopt_lock_windows_test.go,adopt_lock_protocol_test.go,protocol.go,protocol_test.go,mkdir_other.go}, engine/src/ownerHelper.mjs, engine/tests/ownerHelper.test.mjs, docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 16절만. D: NTFS 합성 시험. 조회·목록·삭제·저널/adoptLock/main·설치·배포 0.
