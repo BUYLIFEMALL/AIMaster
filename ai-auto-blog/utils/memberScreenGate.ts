@@ -10,9 +10,11 @@ export type MemberAuthDecision = 'first' | 'keep' | 'switch' | 'logout' | 'anony
 export type MemberInitialDecision = MemberAuthDecision | 'stale'
 export interface MemberTicket { gen: number; owner: string }
 export interface MemberInitialToken { events: number }
+export interface MemberPlan { reset: boolean; redirect: boolean; enter: string | null }
 
 export function createMemberScreenGate() {
   let owner: string | null = null
+  let displayed: string | null = null
   let generation = 0
   let events = 0
   let decided = false
@@ -59,6 +61,26 @@ export function createMemberScreenGate() {
     },
     ticket(): MemberTicket | null {
       return owner ? { gen: generation, owner } : null
+    },
+    /** 화면에 실제로 그려진(그리기 시작한) 회원. 초기화하면 null. — Master msg_7c0e0a98edba */
+    markDisplayed(id: string | null) {
+      displayed = id
+    },
+    displayed: () => displayed,
+    /**
+     * 뒤로 미룬 인증 처리의 실행 계획. 초기화 책임은 로그인 이동 여부와 분리한다:
+     * 화면에 그려진 회원이 지금 확인된 회원(또는 들어갈 회원)과 다르면 무조건 먼저 초기화.
+     * 로그인 이동은 아직 아는 회원이 없을 때만, 진입은 최신 ticket일 때만 한다.
+     */
+    planAfterAuth(decision: MemberInitialDecision, userId: string | null | undefined, t: MemberTicket | null | undefined): MemberPlan {
+      if (decision === 'keep' || decision === 'stale') return { reset: false, redirect: false, enter: null }
+      if (decision === 'anonymous' || decision === 'logout') {
+        return { reset: displayed !== null && displayed !== owner, redirect: owner === null, enter: null }
+      }
+      const id = typeof userId === 'string' && userId ? userId : null
+      const latest = !!id && !!t && t.gen === generation && t.owner === owner && owner === id
+      if (!latest) return { reset: displayed !== null && displayed !== owner, redirect: false, enter: null }
+      return { reset: displayed !== null && displayed !== id, redirect: false, enter: id }
     },
     isCurrent(t: MemberTicket | null | undefined): boolean {
       return !!t && t.gen === generation && t.owner === owner

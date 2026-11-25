@@ -138,6 +138,85 @@ test('an event with no user while nothing is known yet (auth unknown) redirects 
   assert.equal(g.ticket(), null)
 })
 
+// ---------- Mac msg_993c0c5a7d65: 화면에 A가 그려진 상태에서 로그아웃 → B 로그인이 같은 차례 ----------
+function screenSim(g) {
+  // 후보 화면의 실행 순서를 그대로 흉내 낸다(resetScreen·enterMember·로그인 이동).
+  const screen = { candidates: [], draft: '', categories: [], error: null, result: null }
+  const log = { redirects: 0, loads: [] }
+  const pending = []
+  const reset = () => { g.markDisplayed(null); Object.assign(screen, { candidates: [], draft: '', categories: [], error: null, result: null }) }
+  const enter = (id, ticket, delay) => {
+    g.markDisplayed(id)
+    log.loads.push(id)
+    let release
+    const p = new Promise((r) => { release = r }).then(() => {
+      if (g.isCurrent(ticket)) { screen.candidates = [`${id}-row`]; screen.categories = [`${id}-cat`] }
+    })
+    pending.push({ release, p })
+    if (!delay) release()
+    return p
+  }
+  const run = (decision, userId, ticket) => {
+    const plan = g.planAfterAuth(decision, userId, ticket)
+    if (plan.reset) reset()
+    if (plan.redirect) log.redirects += 1
+    if (plan.enter) enter(plan.enter, ticket, true)
+  }
+  return { screen, log, pending, reset, enter, run }
+}
+
+test('A shown, then sign-out and B sign-in in the same turn: A data cleared before B loads, B loads once, no redirect', async () => {
+  const g = createMemberScreenGate()
+  const sim = screenSim(g)
+  // A 화면 먼저 그림
+  g.acceptInitial(g.beginInitial(), 'member-a')
+  await sim.enter('member-a', g.ticket(), false)
+  Object.assign(sim.screen, { draft: 'A 주제', error: 'A 오류', result: 'A 결과' })
+  assert.deepEqual(sim.screen.candidates, ['member-a-row'])
+  // 같은 차례: 로그아웃 이벤트, B 로그인 이벤트(각 콜백은 판단만, 실제 작업은 뒤로)
+  const d1 = g.onAuthChange('SIGNED_OUT', null)
+  const t1 = g.ticket()
+  const d2 = g.onAuthChange('SIGNED_IN', 'member-b')
+  const t2 = g.ticket()
+  assert.deepEqual([d1, d2], ['logout', 'first'])
+  // 뒤로 미룬 작업이 순서대로 실행
+  sim.run(d1, null, t1)
+  assert.deepEqual(sim.screen, { candidates: [], draft: '', categories: [], error: null, result: null }, 'A cleared by the logout step even though B is already known')
+  sim.run(d2, 'member-b', t2)
+  assert.deepEqual(sim.screen.candidates, [], 'nothing from A while B loads')
+  // B 조회 지연 후 응답
+  sim.pending[sim.pending.length - 1].release()
+  await sim.pending[sim.pending.length - 1].p
+  assert.deepEqual(sim.screen.candidates, ['member-b-row'])
+  assert.deepEqual(sim.log.loads, ['member-a', 'member-b'], 'B loaded once')
+  assert.equal(sim.log.redirects, 0)
+})
+
+test('even if the logout step was skipped, entering B over a screen that still shows A resets first', () => {
+  const g = createMemberScreenGate()
+  g.acceptInitial(g.beginInitial(), 'member-a')
+  g.markDisplayed('member-a')
+  g.onAuthChange('SIGNED_OUT', null)
+  g.onAuthChange('SIGNED_IN', 'member-b')
+  const plan = g.planAfterAuth('first', 'member-b', g.ticket())
+  assert.deepEqual(JSON.parse(JSON.stringify(plan)), { reset: true, redirect: false, enter: 'member-b' })
+})
+
+test('plans: same member keeps everything; plain sign-out resets and redirects; stale enter does not load', () => {
+  const g = createMemberScreenGate()
+  g.acceptInitial(g.beginInitial(), 'member-a')
+  g.markDisplayed('member-a')
+  const keep = g.planAfterAuth(g.onAuthChange('TOKEN_REFRESHED', 'member-a'), 'member-a', g.ticket())
+  assert.deepEqual(JSON.parse(JSON.stringify(keep)), { reset: false, redirect: false, enter: null })
+  const staleTicket = g.ticket()
+  const out = g.onAuthChange('SIGNED_OUT', null)
+  assert.deepEqual(JSON.parse(JSON.stringify(g.planAfterAuth(out, null, g.ticket()))), { reset: true, redirect: true, enter: null })
+  g.markDisplayed(null)
+  g.onAuthChange('SIGNED_IN', 'member-c')
+  const stale = g.planAfterAuth('first', 'member-c', staleTicket)
+  assert.equal(stale.enter, null, 'only the latest ticket loads')
+})
+
 test('candidates screen: subscribes, unsubscribes, defers auth work out of the callback, resets everything, guards async results, remounts shorts', () => {
   const page = fs.readFileSync(path.join(root, 'app/candidates/page.tsx'), 'utf8')
   assert.match(page, /onAuthStateChange\(/)
@@ -161,11 +240,17 @@ test('candidates screen: subscribes, unsubscribes, defers auth work out of the c
   // 초기 조회는 시작 표(beginInitial)와 대조해 늦은 결과·늦은 로그인 이동을 버리고, 이벤트의 first·anonymous도 처리한다
   assert.match(page, /beginInitial\(\)/)
   assert.match(page, /acceptInitial\(/)
-  const init = page.slice(page.indexOf('acceptInitial('), page.indexOf('acceptInitial(') + 300)
-  assert.ok(init.indexOf("'stale'") > -1 && init.indexOf("'stale'") < init.indexOf('router.push'), 'stale check before redirect')
-  const cb2 = page.slice(page.indexOf('onAuthStateChange('), page.indexOf('onAuthStateChange(') + 1400)
-  assert.match(cb2, /'anonymous'/)
+  // 늦은 결과·늦은 이동 판단은 planAfterAuth(모듈 시험으로 검증)에 맡기고, 화면은 계획의 redirect가 참일 때만 이동한다
+  const init = page.slice(page.indexOf('acceptInitial('), page.indexOf('acceptInitial(') + 500)
+  assert.ok(init.indexOf('planAfterAuth(') > -1 && init.indexOf('planAfterAuth(') < init.indexOf('router.push'), 'initial: plan before redirect')
+  assert.ok(init.indexOf('if (plan.redirect)') > -1 && init.indexOf('if (plan.redirect)') < init.indexOf('router.push'), 'initial: redirect only by plan')
+  const cb2 = page.slice(page.indexOf('onAuthStateChange('), page.indexOf('onAuthStateChange(') + 1600)
+  assert.ok(cb2.indexOf('planAfterAuth(') > -1 && cb2.indexOf('planAfterAuth(') < cb2.indexOf('router.push'), 'callback: plan before redirect')
+  assert.ok(cb2.indexOf('if (plan.redirect)') > -1 && cb2.indexOf('if (plan.redirect)') < cb2.indexOf('router.push'), 'callback: redirect only by plan')
   assert.doesNotMatch(cb2, /decision === 'keep' \|\| decision === 'first'\) return/, 'first from an event is not skipped')
+  assert.match(page, /planAfterAuth\(/)
+  assert.match(page, /markDisplayed\(null\)/)
+  assert.match(page, /markDisplayed\(user\.id\)/)
   // 로그아웃은 기존 로그인 이동, 자동 수집 없음
   assert.match(page, /getBlogAuthPath\(\)/)
   assert.ok(!/setTimeout\([^)]*handle(Collect|PerplexitySubmit)/.test(page))

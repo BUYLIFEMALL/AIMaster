@@ -90,6 +90,8 @@
 
 **초기 인증 응답과 최신 이벤트 순서(2026-11-26, Master msg_b1eef0fe9d9c · Mac msg_00db92c73aac)**: 처음 getUser 조회는 `beginInitial()` 표와 `acceptInitial()`로 대조 — 조회 중 인증 이벤트가 오면 늦은 결과(회원 진입·로그인 이동 모두)를 버리고(stale) 이벤트 결정을 따른다. 이벤트의 first(초기 조회보다 먼저 온 회원)도 진입시키고, 아직 아는 회원이 없는데 사용자도 없으면 anonymous → 로그인 이동(그사이 회원이 확인됐으면 이동 안 함). 같은 회원 토큰 갱신은 keep. 검증된 최신 회원만 한 번 진입·조회.
 
+**빠른 로그아웃·다른 회원 로그인 사이 초기화(2026-11-26, Master msg_7c0e0a98edba · Mac msg_993c0c5a7d65)**: 화면에 실제로 그려진 회원(`markDisplayed`)을 따로 기억하고, 뒤로 미룬 인증 처리는 실행 시점 상태로 `planAfterAuth`(reset·redirect·enter)를 계산. 초기화 책임을 로그인 이동과 분리 — 그려진 회원이 지금 회원·들어갈 회원과 다르면 무조건 먼저 초기화, 로그인 이동은 아는 회원이 없을 때만, 진입은 최신 ticket일 때만. enterMember도 다른 회원 자료가 남아 있으면 요청·표시 전에 초기화.
+
 **모의 종단 시험**(`tests/perplexity-flow.test.cjs` 12개): 설정에서 모델 선택·저장 → 후보 화면 입력(주제·카테고리) 보관 → 설정 다녀와 복원 → 「수집」 → 라우트 → 실제 요청 주소·본문(`/search` query, Orchestrator model, 회원 본인 키) → 구조화 1회·저장 1회(주제·카테고리) → 저장 설정을 지우면 다시 Sonar 요청. 외부 호출 0.
 
 **출처·예약 동작 유지**: 후보 저장 형식(`source_type='perplexity'`, `source_input`=주제, 카테고리)은 그대로이고, Perplexity 수집에는 예약 기능이 없어 영향 없음.

@@ -153,6 +153,7 @@ export default function CandidatesPage() {
 
   // 이전 회원의 후보·카테고리·입력·선택·결과·연결 표시를 모두 비운다(회원 전환·로그아웃 때만).
   const resetScreen = () => {
+    gateRef.current.markDisplayed(null)
     setLoading(true)
     setUserEmail(null)
     setUserId('')
@@ -186,6 +187,10 @@ export default function CandidatesPage() {
 
   // 확인된 회원의 화면을 채운다(그 회원 초안만 복원, 그 회원 자료만 한 번 조회).
   const enterMember = async (sb: BrowserSupabase, user: { id: string; email?: string | null }, ticket: MemberTicket | null) => {
+    // 화면에 다른 회원 자료가 남아 있으면 새 회원 요청·표시 전에 먼저 지운다(Master msg_7c0e0a98edba).
+    const shown = gateRef.current.displayed()
+    if (shown !== null && shown !== user.id) resetScreen()
+    gateRef.current.markDisplayed(user.id)
     setUserEmail(user.email ?? null)
     setUserId(user.id)
     const pplx = validatePerplexitySetting(readSavedPerplexitySetting(user.id))
@@ -208,13 +213,14 @@ export default function CandidatesPage() {
     supabase.auth.getUser().then(async ({ data }: AuthUserResult) => {
       const user = data?.user ?? null
       const decision = gateRef.current.acceptInitial(initial, user?.id ?? null)
-      if (decision === 'stale' || decision === 'keep') return
-      if (decision === 'anonymous' || decision === 'logout' || !user) {
+      const ticket = gateRef.current.ticket()
+      const plan = gateRef.current.planAfterAuth(decision, user?.id ?? null, ticket)
+      if (plan.reset) resetScreen()
+      if (plan.redirect) {
         router.push(`${getBlogAuthPath()}?redirect=${getBlogBasePath()}/candidates`)
         return
       }
-      if (decision === 'switch') resetScreen()
-      await enterMember(supabase, user, gateRef.current.ticket())
+      if (plan.enter && user) await enterMember(supabase, user, ticket)
     })
   }, [supabase, router]) // eslint-disable-line react-hooks/exhaustive-deps -- 마운트·클라이언트 준비 때 한 번
 
@@ -228,17 +234,15 @@ export default function CandidatesPage() {
       if (decision === 'keep') return
       const ticket = gateRef.current.ticket()
       setTimeout(() => {
-        if (decision === 'anonymous' || decision === 'logout') {
-          // 그사이 다른 회원이 확인됐으면(늦은 이동) 로그인 화면으로 보내지 않는다.
-          if (gateRef.current.owner() !== null) return
-          resetScreen()
+        // 실행 시점의 최신 상태로 계획: 화면에 그려진 회원이 지금 회원과 다르면 먼저 초기화(로그인 이동 여부와 분리),
+        // 로그인 이동은 아는 회원이 없을 때만(늦은 이동 차단), 진입은 최신 ticket일 때만(first·switch 모두).
+        const plan = gateRef.current.planAfterAuth(decision, user?.id ?? null, ticket)
+        if (plan.reset) resetScreen()
+        if (plan.redirect) {
           router.push(`${getBlogAuthPath()}?redirect=${getBlogBasePath()}/candidates`)
           return
         }
-        // first(초기 조회보다 이벤트가 먼저 온 경우)·switch: 검증된 최신 회원만 한 번 진입한다.
-        if (!user || !gateRef.current.isCurrent(ticket)) return
-        if (decision === 'switch') resetScreen()
-        void enterMember(supabase, user, ticket)
+        if (plan.enter && user) void enterMember(supabase, user, ticket)
       }, 0)
     })
     return () => subscription.unsubscribe()
