@@ -1091,3 +1091,4 @@ ENGINE-MODEL-ROOT-LOCAL / CC-MUSIC-01: Master msg_0c6737739132(설계 bc020c02b 
 AIF-PERSONA-DDL-LOCAL-2 / CC-SNS-01: Master msg_7630b6212605(Mac msg_e3ab75c6f2e2 반례 3건). ai-influencer-studio/supabase/migrations/20261125120000_aif_library_items.sql·tests/sql/library_items.test.mjs만. 앱·중앙 SQL·운영·빌드 0.
 MOV-M2-1-UI 추가 경로 / CC-MOVIE-01: Master msg_0821ab7186d3 승인 — shorts-onestop-studio/src/lib/audio/loudness.ts(loudnessReport 1개)·docs/roles/video.md(Admin NOT_RUN 기록 한 줄).
 MOV-M2-1-UI 해제 / CC-MOVIE-01: d45159d1c(미배포).
+ENGINE-MODEL-ROOT-LOCAL / CC-MUSIC-01 해제: 86f446ec4.
