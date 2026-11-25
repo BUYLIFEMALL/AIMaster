@@ -1376,3 +1376,4 @@ ENGINE-089-ADAPTER-DESIGN / CC-MUSIC-01: 주인님 「진행해」(Mac 검수 �
 ENGINE-089-ADAPTER-DESIGN / CC-MUSIC-01 해제: 0f11b2802.
 ENGINE-089-N5-SNAPSHOT / CC-MUSIC-01: Master msg_e08ee326414c(Mac msg_2dfd39c87bee). free-music-studio/engine/src/modelRootView.mjs·tests/modelRootView.test.mjs만. 실사용 경로 쓰기·엔진·설치·빌드·배포 0.
 ENGINE-089-N5-SNAPSHOT / CC-MUSIC-01 해제: 5565b2e18.
+ENGINE-089-ADAPTER-DESIGN-2 / CC-MUSIC-01: Master msg_b79f193da5e5. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 16절 보완만. 코드·실제 파일·빌드·배포 0.
