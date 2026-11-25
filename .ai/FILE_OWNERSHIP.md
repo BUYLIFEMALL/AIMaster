@@ -1133,3 +1133,4 @@ IMG-QUEUE-MENU / CC-ECOM-01 해제(tests/screens.test.mjs 기대값 1줄·docs/I
 AIF-PERSONA-READ-BOUND / CC-SNS-01 해제: 읽기 경계 acf576be2 · 저장 후속 01da4c80b.
 MOV-M2-2-TRACK-PLAN 해제 / CC-MOVIE-01: f89535eef·b1a160605(미배포).
 IMG-ENGINE-ROOT-UI 기존 이동 확인창 잠금 / CC-ECOM-01 등록(Master msg_674ff7f09c93): free-image-studio/src/components/studio/EngineScreen.tsx, tests/folderView.test.mjs.
+MOV-M2-2-TRACK-GUARD / CC-MOVIE-01: Master msg_28e00624bbd5. ai-video-studio/lib/edit/trackLoudness.ts(measureTrack 입력 검사·길이 상한)·tests/trackLoudness.test.mjs만. 공용 측정 코드 변경 0.
