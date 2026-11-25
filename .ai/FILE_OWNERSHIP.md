@@ -1118,3 +1118,4 @@ ENGINE-MODEL-ROOT-CONTRACT 응답 값 / CC-MUSIC-01: Master msg_c2eae4eb1684(Mac
 AIF-PERSONA-APP-LOCAL / CC-SNS-01: Master msg_e02cbaacbd4f. 새 파일 ai-influencer-studio/src/lib/library/versioned.ts·tests/libraryVersioned.test.mjs + 기존 src/app/api/library/route.ts(스위치 분기만). store.ts·model.ts·화면은 변경 0. 스위치 AIF_PERSONA_STORE 기본 꺼짐. 운영·빌드·배포 0.
 MOV-M2-2-VOLUME 추가 경로 / CC-MOVIE-01: Master msg_7c46537a23a3 승인 — ai-video-studio/components/edit/EditStudio.tsx 저장 프로젝트 재구성 한 곳.
 MOV-M2-2-VOLUME 해제 / CC-MOVIE-01: 986da1674(미배포).
+ENGINE-MODEL-ROOT-CONTRACT 응답 값 / CC-MUSIC-01 해제: 4e285dfdf.
