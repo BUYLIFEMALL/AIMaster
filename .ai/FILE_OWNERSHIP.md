@@ -1112,3 +1112,4 @@ MOV-M2-2-AVS-READ 해제 / CC-MOVIE-01: 4fa1ea845.
 AIF-TISTORY-HANDOFF / CC-SNS-01: 주인님 「티스토리 쪽은 블로그 담당께 테스트 요청」. tistory-auto-blog/docs/IMPROVEMENTS.md 맨 위 「블로그 담당께」 한 줄 추가만.
 AIF-TISTORY-HANDOFF / CC-SNS-01 해제: 43895e38b.
 AIF-KLING-COMMENT / CC-SNS-01: Master msg_b026683ecb12. ai-influencer-studio/src/lib/video/aiVideo.ts 254줄 주석만. 동작·빌드 0.
+AIF-KLING-COMMENT / CC-SNS-01 해제: 86a40619d.
