@@ -1002,3 +1002,4 @@ AIF-PERSONA-PATH-SINGLEKEY / CC-SNS-01: Master msg_abe619616e37. ai-influencer-s
 AIF-PERSONA-PATH-SINGLEKEY 해제 / CC-SNS-01: b1fbaed50.
 AIF-PERSONA-DESIGN-CLOSE / CC-SNS-01: Master msg_166afe093f11. ai-influencer-studio/docs/DESIGN_20261125_PERSONA_RETENTION.md 끝에 6절(설계 판정·종료) 추가만.
 AIF-PERSONA-DESIGN-CLOSE 해제 / CC-SNS-01: 4fc529c07.
+FMS-ENGINE-088-ITEM10 / CC-MUSIC-01: 주인님 채팅 결정(2026-11-25 0.8.8 검수 10번 「인식만 확인」). free-music-studio/docs/REQUEST_20261125_ADMIN_ENGINE_088.md 10번 문구만. 설치 파일·웹·배포 0.
