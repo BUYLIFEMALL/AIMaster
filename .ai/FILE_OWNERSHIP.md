@@ -1013,3 +1013,4 @@ IMG-TEXT-OVERLAY-QA / CC-ECOM-01: Master msg_6946ae727f47. 임시(커밋·배포
 IMG-TEXT-OVERLAY-QA / CC-ECOM-01 해제: 임시 페이지 삭제·서버 종료·AGENTS.md 자동 블록 제거, 커밋 없음.
 PERSONA-RETENTION-DECISION / CC-SNS-01: 주인님 결정(보호 ㄴ·회원 삭제까지 보관) 기록. ai-influencer-studio/docs/DESIGN_20261125_PERSONA_RETENTION.md만. 앱·DB 변경 0.
 PERSONA-RETENTION-DECISION / CC-SNS-01 해제: 45eb9ab4e.
+PERSONA-MIGRATION-DESIGN / CC-SNS-01: Master msg_4d495847a916 읽기 설계. ai-influencer-studio/docs/DESIGN_20261125_PERSONA_RETENTION.md만. 코드·DDL·운영 SQL·빌드 0.
