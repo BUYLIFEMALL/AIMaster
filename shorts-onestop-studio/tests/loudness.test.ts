@@ -98,3 +98,39 @@ test("빈 입력·0 표본률은 측정 불가", () => {
   assert.equal(measureLoudness([], 48000).lufs, null);
   assert.equal(measureLoudness([sine(-20, 1)], 0).lufs, null);
 });
+
+// Master 재현 msg_b3215b3d78cb: Float32Array(4)·0.1Hz → RangeError, 3채널도 수치가 나옴
+test("입력 경계: 잘못된 입력은 예외 없이 측정 불가·배율 1(할당·필터 전)", () => {
+  const bad = (ch: unknown, rate: unknown, why: string) => {
+    const m = measureLoudness(ch as Float32Array[], rate as number);
+    assert.equal(m.lufs, null, why); assert.equal(m.unmeasurable, why.split(":")[0]);
+    assert.deepEqual(gainForTarget(m), { gain: 1, gainDb: 0, limitedBy: "unmeasurable" });
+  };
+  bad([new Float32Array(4)], 0.1, "rate: 0.1Hz");
+  for (const r of [0, -48000, 7999, 192001, Number.NaN, Number.POSITIVE_INFINITY, "48000"]) bad([sine(-20, 1)], r, `rate: ${String(r)}`);
+  const x = sine(-20, 1);
+  bad([x, x, x], 48000, "channels: 3채널");
+  bad([], 48000, "channels: 0채널");
+  bad([Array.from(x)], 48000, "channels: 일반 배열");
+  bad(null, 48000, "channels: null");
+  bad([x, x.subarray(0, x.length - 1)], 48000, "length: 길이 다름");
+  bad([new Float32Array(0)], 48000, "length: 0표본");
+  const nan = x.slice(); nan[10] = Number.NaN; bad([nan], 48000, "nonfinite: NaN");
+  const inf = x.slice(); inf[10] = Number.POSITIVE_INFINITY; bad([x, inf], 48000, "nonfinite: Infinity");
+});
+
+test("입력 경계: 지원 범위 끝값과 기존 유효 입력은 그대로 측정", () => {
+  for (const r of [8000, 44100, 48000, 96000, 192000]) assert.notEqual(measureLoudness([sine(-20, 1, r, 440)], r).lufs, null, `${r}Hz`);
+  assert.equal(measureLoudness([sine(-20, 0.3)], 48000).unmeasurable, "short");
+  assert.equal(measureLoudness([new Float32Array(48000)], 48000).unmeasurable, "silent");
+  assert.equal(measureLoudness([sine(-20, 4)], 48000).unmeasurable, undefined);
+  near(measureLoudness([sine(-20, 4), sine(-20, 4)], 48000).lufs, -20.0, 0.1, "스테레오 그대로");
+});
+
+test("applyGain: 잘못된 배율은 그대로(복사본)", () => {
+  const x = sine(-20, 0.5);
+  for (const g of [Number.NaN, Number.POSITIVE_INFINITY, 0, -1]) {
+    const out = applyGain([x], g);
+    assert.deepEqual(out[0], x); assert.notEqual(out[0], x);
+  }
+});

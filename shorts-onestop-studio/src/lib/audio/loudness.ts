@@ -14,6 +14,30 @@ export interface LoudnessResult {
   samplePeakDb: number | null;
   /** 계산에 쓴 400ms 블록 수(게이트 전) */
   blocks: number;
+  /** 측정 불가 이유(측정됐으면 없음) */
+  unmeasurable?: UnmeasurableReason;
+}
+
+/** 측정 불가 이유: 입력 검사 실패(rate·channels·length·nonfinite)는 할당·필터 전에 걸러진다 */
+export type UnmeasurableReason = "rate" | "channels" | "length" | "nonfinite" | "short" | "silent";
+
+/** 지원 범위(2026-11-25 Master msg_b3215b3d78cb 경계 보완) — 원스톱 실제 경로는 48kHz 2채널 */
+export const SUPPORTED_RATE = { min: 8000, max: 192000 } as const;
+export const SUPPORTED_CHANNELS = { min: 1, max: 2 } as const;
+
+/**
+ * 입력 검사 — 통과하면 null, 아니면 이유. 할당·필터 전에 부른다.
+ * 표본률: 유한한 8000~192000Hz(400ms·100ms 블록이 1표본 이상, K-가중 필터가 나이퀴스트 아래에서 동작) ·
+ * 채널: Float32Array 1~2개(모노·스테레오만, 가중치 1.0) · 길이: 모든 채널 같고 1표본 이상 · 표본: 모두 유한한 수(NaN·Infinity 없음)
+ */
+export function checkLoudnessInput(channels: unknown, rate: unknown): Exclude<UnmeasurableReason, "short" | "silent"> | null {
+  if (typeof rate !== "number" || !Number.isFinite(rate) || rate < SUPPORTED_RATE.min || rate > SUPPORTED_RATE.max) return "rate";
+  if (!Array.isArray(channels) || channels.length < SUPPORTED_CHANNELS.min || channels.length > SUPPORTED_CHANNELS.max) return "channels";
+  if (!channels.every((c) => c instanceof Float32Array)) return "channels";
+  const n = (channels[0] as Float32Array).length;
+  if (n < 1 || !channels.every((c) => (c as Float32Array).length === n)) return "length";
+  for (const c of channels as Float32Array[]) for (let i = 0; i < n; i++) if (!Number.isFinite(c[i])) return "nonfinite";
+  return null;
 }
 
 export interface LoudnessTarget {
@@ -97,15 +121,19 @@ export function samplePeak(channels: Float32Array[]): number {
  * 입력 배열은 바꾸지 않는다.
  */
 export function measureLoudness(channels: Float32Array[], rate: number): LoudnessResult {
+  // 잘못된 입력은 할당·필터 전에 측정 불가(→ gainForTarget 배율 1)
+  const bad = checkLoudnessInput(channels, rate);
+  if (bad) return { lufs: null, samplePeak: 0, samplePeakDb: null, blocks: 0, unmeasurable: bad };
   const peak = samplePeak(channels);
   const samplePeakDb = peak > 0 ? toDb(peak) : null;
-  const n = channels.length ? Math.min(...channels.map((c) => c.length)) : 0;
+  if (peak === 0) return { lufs: null, samplePeak: 0, samplePeakDb: null, blocks: 0, unmeasurable: "silent" };
+  const n = channels[0].length;
   const blockLen = Math.round(BLOCK_S * rate), hop = Math.round(HOP_S * rate);
-  if (!channels.length || !(rate > 0) || n < blockLen) return { lufs: null, samplePeak: peak, samplePeakDb, blocks: 0 };
+  if (n < blockLen) return { lufs: null, samplePeak: peak, samplePeakDb, blocks: 0, unmeasurable: "short" };
   const [shelf, hp] = kWeighting(rate);
   // 채널별 K-가중 제곱의 누적합 → 블록 평균 제곱을 빨리 구한다
   const cum = channels.map((ch) => {
-    const y = filter64(filter(ch.length === n ? ch : ch.subarray(0, n), shelf), hp);
+    const y = filter64(filter(ch, shelf), hp);
     const c = new Float64Array(n + 1);
     for (let i = 0; i < n; i++) c[i + 1] = c[i] + y[i] * y[i];
     return c;
@@ -120,11 +148,11 @@ export function measureLoudness(channels: Float32Array[], rate: number): Loudnes
   }
   const absKept: number[] = [];
   for (let j = 0; j < count; j++) if (z[j] > 0 && lufsOf(z[j]) > ABS_GATE) absKept.push(z[j]);
-  if (!absKept.length) return { lufs: null, samplePeak: peak, samplePeakDb, blocks: count };
+  if (!absKept.length) return { lufs: null, samplePeak: peak, samplePeakDb, blocks: count, unmeasurable: "silent" };
   const relGate = lufsOf(absKept.reduce((x, y) => x + y, 0) / absKept.length) + REL_GATE;
   const kept = absKept.filter((v) => lufsOf(v) > relGate);
   const lufs = kept.length ? lufsOf(kept.reduce((x, y) => x + y, 0) / kept.length) : null;
-  return { lufs, samplePeak: peak, samplePeakDb, blocks: count };
+  return lufs === null ? { lufs, samplePeak: peak, samplePeakDb, blocks: count, unmeasurable: "silent" } : { lufs, samplePeak: peak, samplePeakDb, blocks: count };
 }
 
 /** 목표까지의 배율 — 목표·샘플 피크 상한·최대 키움 중 가장 작은 값. 측정 불가면 1(그대로) */
@@ -139,5 +167,7 @@ export function gainForTarget(m: LoudnessResult, t: LoudnessTarget = LOUDNESS_DE
 
 /** 배율을 곱한 새 채널 배열(입력은 바꾸지 않음, 길이·채널 수 그대로) */
 export function applyGain(channels: Float32Array[], gain: number): Float32Array[] {
+  // 배율이 유한한 양수가 아니면 그대로(복사본) — 잘못된 배율로 소리를 망치지 않게
+  if (!Number.isFinite(gain) || gain <= 0) gain = 1;
   return channels.map((ch) => { const out = new Float32Array(ch.length); for (let i = 0; i < ch.length; i++) out[i] = ch[i] * gain; return out; });
 }

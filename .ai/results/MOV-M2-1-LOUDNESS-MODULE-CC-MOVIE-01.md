@@ -42,3 +42,22 @@
 - 긴 영상은 채널마다 Float64 버퍼를 만든다(60초 48kHz 스테레오 약 46MB 일시 사용). 원스톱 쇼츠 길이(최대 약 1분)에는 문제없음, 긴 영상 사용처는 블록 단위 처리로 바꿀지 검토.
 
 비용: 없음.
+
+## 입력 경계 보완 (2026-11-25, Master msg_b3215b3d78cb)
+
+- Master 재현: `Float32Array(4)`·0.1Hz에서 블록 길이·간격이 0이 되어 `RangeError`, 3채널·48kHz는 지원 밖인데 수치가 나옴.
+- 고침: 새 `checkLoudnessInput(channels, rate)`를 `measureLoudness` 맨 앞(샘플 피크·필터·버퍼 할당 전)에 두고, 실패하면 `lufs: null`·`unmeasurable: <이유>` → `gainForTarget` 배율 1. `applyGain`은 유한한 양수가 아닌 배율이면 1(복사본).
+- 숫자 경계(문서·코드 상수 `SUPPORTED_RATE`·`SUPPORTED_CHANNELS`):
+
+| 조건 | 통과 | 측정 불가 이유 |
+|---|---|---|
+| 표본률 | 유한한 수 8000 ≤ rate ≤ 192000 Hz | `rate`(0·음수·7999·192001·NaN·Infinity·문자열) |
+| 채널 | `Float32Array` 1~2개(모노·스테레오) | `channels`(0개·3개 이상·일반 배열·null) |
+| 길이 | 모든 채널 같고 1표본 이상 | `length`(길이 다름·0표본) |
+| 표본 값 | 모두 유한한 수 | `nonfinite`(NaN·Infinity 하나라도) |
+| 400ms 블록 | 길이 ≥ round(0.4 × rate) | `short` |
+| 소리 | 샘플 피크 > 0이고 게이트 통과 블록 있음 | `silent` |
+
+- 보존: 44.1k·48k와 유효 모노·스테레오 결과 그대로(같은 신호 스테레오 -20 dBFS = -20.0 재확인, 참조 ffmpeg 재실행 없음), 8000·44100·48000·96000·192000Hz 측정됨.
+- 시험 3개 추가(잘못된 입력 18가지 예외 없이 측정 불가·배율 1 / 지원 끝값·short·silent·유효 입력 / applyGain 잘못된 배율 4가지) → 집중 14/14, 원스톱 `npm test` 141/141, tsc 0.
+- 연결·화면·사본·운영·빌드·배포 0. 비용 없음.
