@@ -24,6 +24,7 @@ import { createStems, stemDevice } from "./stems.mjs";
 import { createImageArt, defaultImageDir, isScopedArtJob, settleImageDir } from "./imageArt.mjs";
 import { createLyricAligner } from "./lyricAlign.mjs";
 import { createScopedTokens, newToken, publicImageSystem, SCOPED_SITE_ORIGINS } from "./security.mjs";
+import { claimFailureLines, createInitGuard, createStartupOwner } from "./startup.mjs";
 import { ensureTools, useTools } from "./tools.mjs";
 import { runYue2, yue2Installed, yue2MissingBytes, yue2Paths, yue2Support, YUE2_LICENSE } from "./yue2.mjs";
 import { pyCatalog, pyEngine, pyErrorCause, pyInstalled, pyMissingGb, pyPaths, pySupport, removePyEngine, runPyEngine } from "./pyengines.mjs";
@@ -121,6 +122,20 @@ const startOptions = qualityOptions({ device: device.supported ? device.device :
 const savedOption = startOptions.find((o) => o.id === savedTier && o.supported);
 let profile = savedOption ?? qualityProfile({ device: device.device, vramGb });
 const state = { ready: false, stage: "시작 중", mode: device.mode, device: device.device, note: device.reason, error: "" };
+
+// ENGINE-STARTUP-OWNERSHIP-P1(Master msg_f81a903b4f98, 설계 15절): 여기까지는 읽기만 했다. 고정 연결 문을 실제로 잡은(listening) 뒤에만
+// 데이터 폴더·보관함·대기열 쓰기, 도구 받기, 기록 파일 열기, 남은 음악 엔진 끄기, 음악 시작을 한다 — 진 쪽(이미 켜진 엔진)은 쓰기 0으로 끝난다.
+const owner = createStartupOwner({ port: GATEWAY_PORT, version: VERSION, getState: () => ({ ...state }), scopedOrigins: SCOPED_SITE_ORIGINS });
+try {
+  await owner.claim();
+} catch (err) {
+  for (const line of claimFailureLines(err, GATEWAY_PORT)) logLine(line);
+  process.exit(1);
+}
+owner.server.on("error", (err) => logLine(`⚠ 연결 문 오류: ${err.message}`));
+// 초기화 중 처리 안 된 오류 → 안내·소유권 해제·종료 코드 1(정상 핸들러를 켜면 해제)
+const initGuard = createInitGuard({ owner, log: logLine, exit: (code) => process.exit(code) });
+initGuard.install();
 
 await mkdir(dataDir, { recursive: true });
 let tokens = new Set();
@@ -516,22 +531,15 @@ const gateway = createGateway({
   // 연결 문이 열린 뒤에만 코드를 보인다(이미 켜진 엔진이 있어 실패하면 쓸 수 없는 코드가 먼저 찍혀 헷갈렸음 — 2026-11-04 마스터PC)
   onPairCode: (code) => (gatewayOpen ? showPairCode(code) : (pendingPairCode = code)),
 });
-gateway.on("error", (err) => {
-  if (err.code === "EADDRINUSE") {
-    logLine(`\n⚠ 엔진이 이미 켜져 있습니다(연결 문 ${GATEWAY_PORT}번을 다른 엔진이 쓰는 중).`);
-    logLine("   예전 엔진 창을 닫고 다시 실행해 주세요. 창이 안 보이면 PowerShell에서:");
-    logLine(`   netstat -ano | findstr ${GATEWAY_PORT}   → 맨 끝 숫자(PID)를 확인한 뒤   taskkill /PID <숫자> /T /F`);
-  } else logLine(`⚠ 연결 문을 열지 못했습니다: ${err.message}`);
-  process.exit(1);
-});
-gateway.listen(GATEWAY_PORT, "127.0.0.1", () => {
-  logLine(`AI 무료음악 자동화 엔진 ${VERSION} — 연결 문 http://127.0.0.1:${GATEWAY_PORT}  · ${device.mode}`);
-  logLine(`  🎚️ 음질: ${profile.label}${vramGb ? ` (그래픽 메모리 ${vramGb}GB)` : ""} · MP3 변환 ${ffmpeg ? "가능" : "불가(ffmpeg 없음 — FLAC 원음만)"}`);
-  if (yue2.ok) logLine(`  🎛️ 비상업용 음악 엔진 YuE2 사용 가능 — ${yue2.profile.label}`);
-  if (pyOk.length) logLine(`  🎛️ 추가 음악 엔진 사용 가능 — ${pyOk.map((id) => pyEngine(id).name).join(", ")} (처음 고를 때 받음)`);
-  gatewayOpen = true;
-  if (pendingPairCode) showPairCode(pendingPairCode);
-});
+// 초기화가 끝났다 — 연결 문은 이미 잡고 있으므로(owner) 게이트웨이가 만든 정상 핸들러로 바꾼다(게이트웨이 서버 자체는 listen하지 않음)
+owner.activate(gateway.listeners("request")[0]);
+initGuard.uninstall();
+logLine(`AI 무료음악 자동화 엔진 ${VERSION} — 연결 문 http://127.0.0.1:${GATEWAY_PORT}  · ${device.mode}`);
+logLine(`  🎚️ 음질: ${profile.label}${vramGb ? ` (그래픽 메모리 ${vramGb}GB)` : ""} · MP3 변환 ${ffmpeg ? "가능" : "불가(ffmpeg 없음 — FLAC 원음만)"}`);
+if (yue2.ok) logLine(`  🎛️ 비상업용 음악 엔진 YuE2 사용 가능 — ${yue2.profile.label}`);
+if (pyOk.length) logLine(`  🎛️ 추가 음악 엔진 사용 가능 — ${pyOk.map((id) => pyEngine(id).name).join(", ")} (처음 고를 때 받음)`);
+gatewayOpen = true;
+if (pendingPairCode) showPairCode(pendingPairCode);
 
 let child = null;
 let restarting = false;
