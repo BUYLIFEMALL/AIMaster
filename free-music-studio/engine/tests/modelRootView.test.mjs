@@ -176,6 +176,27 @@ test("Mac·Master 반례 — readStatus가 공유 객체를 주고 journalState�
   assert.deepEqual([c.status, c.journal, c.moving], [1, 1, 1]);
 });
 
+test("Mac 반례 — 저널 요약 state 접근자를 한 번만 읽음: 첫 값 recovering이면 busy·move 모두 recovering", async () => {
+  let reads = 0;
+  const j = {};
+  Object.defineProperty(j, "state", { get: () => (++reads === 1 ? "recovering" : "idle"), enumerable: true });
+  const v = await mk({ journal: j }).view();
+  assert.equal(reads, 1);
+  assert.equal(v.busy, true);
+  assert.deepEqual({ ...v.move }, { state: "recovering" });
+  // 반대로 첫 값 idle이면 둘 다 idle(두 번째 값 recovering 무시)
+  let r2 = 0;
+  const j2 = {};
+  Object.defineProperty(j2, "state", { get: () => (++r2 === 1 ? "idle" : "recovering"), enumerable: true });
+  const v2 = await mk({ journal: j2 }).view();
+  assert.equal(r2, 1);
+  assert.deepEqual([v2.busy, v2.move.state], [false, "idle"]);
+  // 문자열이 아닌 첫 값 → hold(journal)
+  const j3 = {};
+  Object.defineProperty(j3, "state", { get: () => 7, enumerable: true });
+  assert.equal((await mk({ journal: j3 }).view()).hold, "journal");
+});
+
 test("실제 작업 기록 읽기 — 파일 없음만 idle, 유효 기록은 진행·복구(busy), 손상·모양 틀림·읽기 실패는 불명(hold)", async () => {
   const FILE = "C:\\Data\\model-root-move.json";
   const STEPS = [{ kind: "image", method: "rename", from: "C:\\Old\\ImageModels", to: "E:\\R\\ImageModels", fromId: "5:11" }];

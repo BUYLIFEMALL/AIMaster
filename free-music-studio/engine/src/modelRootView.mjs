@@ -94,7 +94,13 @@ export function createModelRootView({ readStatus, bootHeld, journalState, moving
       const settings = isObj(s) && s.ok === true && isObj(s.value) ? freezeDeep(JSON.parse(JSON.stringify(s.value))) : null;
       const j = await journalState();
       // 저널 요약의 state 한 값도 받은 즉시 보존 — busy와 공개 move가 같은 시점 값을 쓴다
-      const jState = j === null || j === undefined ? null : isObj(j) && typeof j.state === "string" ? j.state : undefined;
+      // state는 한 번만 읽어 지역 값으로 — 접근자가 읽을 때마다 다른 값을 줘도 타입 판정·busy·move가 같은 값(Mac msg_8ee862a31017)
+      let jState;
+      if (j === null || j === undefined) jState = null;
+      else if (isObj(j)) {
+        const raw = j.state;
+        jState = typeof raw === "string" ? raw : undefined;
+      } else jState = undefined;
       const m = movingNow();
       if (!settings) return hold("settings");
       let busy;
