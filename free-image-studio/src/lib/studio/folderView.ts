@@ -87,7 +87,9 @@ export function folderLabel(f: { name: string; drive: string; shown?: string } |
   if (full) return full; // 엔진 0.8.9+ 가린 전체 경로(주인님 「전체 경로, 사용자 이름만 가림」)
   const n = leaf(f.name);
   const d = driveOf(f.drive);
-  return n || d ? `${d || "?:"} … \\ ${n || "(이름 없음)"}` : "확인 전";
+  // 엔진은 폴더 이름에 사용자 이름이 드러나면 name 칸을 빼고 보낸다(d92d6b35d) — 그때는 드라이브만
+  if (!n) return d ? `${d} … (폴더 이름 숨김)` : "확인 전";
+  return `${d || "?:"} … \\ ${n}`;
 }
 
 const STEP: Record<string, string> = {

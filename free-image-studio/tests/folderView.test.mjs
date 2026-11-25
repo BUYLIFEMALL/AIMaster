@@ -516,3 +516,13 @@ test("맥 경로 shown(음악 담당 msg_4fb45ae0df28, 13-2 규칙 5·6) — 「
   assert.equal(shownPath("relative/path"), "");
   assert.equal(folderLabel({ name: "AI", drive: "", shown: "/Users/…/Music/AI" }), "/Users/…/Music/AI");
 });
+
+test("name 없는 응답(음악 담당 msg_5b2cf1e310c9, d92d6b35d) — shown 있으면 전체 경로, 없으면 드라이브만", () => {
+  assert.equal(folderLabel({ drive: "C:\\" }), "C: … (폴더 이름 숨김)");
+  assert.equal(folderLabel({ name: "", drive: "C" }), "C: … (폴더 이름 숨김)");
+  assert.equal(folderLabel({ drive: "C", shown: "C:\\Users\\…" }), "C:\\Users\\…", "shown 우선");
+  assert.equal(folderLabel(parseRoot({ root: { drive: "C" } })), "C: … (폴더 이름 숨김)");
+  assert.equal(folderLabel(parseOutput({ drive: "C", set: true })), "C: … (폴더 이름 숨김)");
+  assert.equal(folderLabel({ name: "", drive: "" }), "확인 전");
+  assert.equal(folderLabel({ name: "Image_Model", drive: "E:\\" }), "E: … \\ Image_Model", "기존 표시 그대로");
+});
