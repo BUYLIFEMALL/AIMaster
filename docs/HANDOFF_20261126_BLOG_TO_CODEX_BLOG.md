@@ -1,7 +1,9 @@
-# 인수인계 2026-11-26 — Claude(Blog) → Codex(Video) 임시 담당
+# 인수인계 2026-11-26 — Claude(Blog) → Codex(Blog) 임시 담당
+
+> 정정(2026-11-26): 처음엔 받는 쪽을 Codex(Video)로 적었으나 주인님 지시로 **Codex(Blog)**로 바뀜(이전 파일 `HANDOFF_20261126_BLOG_TO_CODEX_VIDEO.md` → 이 파일).
 
 - 넘기는 쪽: [역할: blog] Claude(Blog) `CC-BLOG-01`(윈도우, Orca 터미널 `term_75d65694-bb37-4a9e-a9ca-4f8b93be7b56`) — 크레딧 소진으로 일시 중단
-- 받는 쪽: **Codex(Video)** — 주인님 지시로 블로그 담당 업무를 **임시로** 이어받음(블로그 + 겸임 중인 SNS 담당 포함)
+- 받는 쪽: **Codex(Blog)** — 주인님 지시로 블로그 담당 업무를 **임시로** 이어받음(블로그 + 겸임 중인 SNS 담당 포함)
 - 지휘: Codex Master `CX-MASTER-01`(Orca `run:run_6e348395e1fe`). 작업 배정·수락·공식 완료는 Master가 한다.
 - 기준 시각: 2026-11-26 밤. 이 문서 작성 시점에 **진행 중인 편집 0 · 점유 0 · 미커밋 0**(아래 §6 참고).
 
@@ -82,9 +84,9 @@
 
 ## 7. 다음 첫 단계(임시 담당)
 1. 이 문서와 역할 파일을 읽는다.
-2. `orca orchestration check --terminal "$ORCA_TERMINAL_HANDLE" --full`로 Master 회신(티스토리 `dc0369038` 판정·Mac 검수 결과·다음 앱 배정)을 확인한다. **Codex(Video) 터미널에서는 이전 Claude(Blog) 터미널로 온 메시지가 보이지 않을 수 있으니**, Master에게 「Claude(Blog) 업무 임시 인수 — 이후 블로그 배정은 이 터미널로」를 먼저 알린다.
+2. `orca orchestration check --terminal "$ORCA_TERMINAL_HANDLE" --full`로 Master 회신(티스토리 `dc0369038` 판정·Mac 검수 결과·다음 앱 배정)을 확인한다. **Codex(Blog) 터미널에서는 이전 Claude(Blog) 터미널로 온 메시지가 보이지 않을 수 있으니**, Master에게 「Claude(Blog) 업무 임시 인수 — 이후 블로그 배정은 이 터미널로」를 먼저 알린다.
 3. 배정이 오면 §3-4 순서대로 다음 앱에 적용한다.
 4. 크레딧이 회복되어 Claude(Blog)가 돌아오면, 그동안 한 일(SHA·시험·남은 일)을 이 문서 끝 「임시 담당 작업 기록」에 적어 되돌려 준다.
 
 ## 임시 담당 작업 기록
-(Codex(Video)가 여기에 날짜·한 일·SHA·남은 일을 추가)
+(Codex(Blog)가 여기에 날짜·한 일·SHA·남은 일을 추가)
