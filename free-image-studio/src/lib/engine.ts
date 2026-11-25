@@ -530,10 +530,10 @@ export function createEngineClient(opts: EngineClientOptions) {
     },
 
     /** PC에 폴더 선택 창을 띄운다(사람이 고름). 취소하면 null. 사이트에는 폴더 이름과 드라이브만 온다 */
-    async pickModelFolder(): Promise<{ pickId: string; name: string; drive: string } | null> {
+    async pickModelFolder(): Promise<{ pickId: string; name: string; drive: string; shown?: string } | null> {
       const d = await requestJson("/image-models/pick-folder", { method: "POST", timeoutMs: 600_000 });
       if (typeof d.pickId !== "string" || !d.pickId) return null;
-      return { pickId: d.pickId, name: typeof d.name === "string" ? d.name : "", drive: typeof d.drive === "string" ? d.drive : "" };
+      return { pickId: d.pickId, name: typeof d.name === "string" ? d.name : "", drive: typeof d.drive === "string" ? d.drive : "", ...(typeof d.shown === "string" ? { shown: d.shown } : {}) };
     },
 
     /** 고른 폴더로 그림 모델 옮기기(move) 또는 새 폴더에 다시 받기(fresh). 선택 번호는 한 번만 쓸 수 있다 */
@@ -544,10 +544,10 @@ export function createEngineClient(opts: EngineClientOptions) {
 
     // ── 엔진 0.8.9(features "model-root"·"image-output")부터 — 화면은 그 표시가 있을 때만 부른다. 재시도 0, 선택 번호는 목적별 1회 ──
     /** 엔진 모델 루트(그림·음악 함께) 폴더 선택 창 → 루트용 선택 번호(pick-root). 취소하면 null */
-    async pickModelRoot(): Promise<{ pickId: string; name: string; drive: string } | null> {
+    async pickModelRoot(): Promise<{ pickId: string; name: string; drive: string; shown?: string } | null> {
       const d = await requestJson("/image-models/pick-root", { method: "POST", timeoutMs: 600_000 });
       if (typeof d.pickId !== "string" || !d.pickId) return null;
-      return { pickId: d.pickId, name: typeof d.name === "string" ? d.name : "", drive: typeof d.drive === "string" ? d.drive : "" };
+      return { pickId: d.pickId, name: typeof d.name === "string" ? d.name : "", drive: typeof d.drive === "string" ? d.drive : "", ...(typeof d.shown === "string" ? { shown: d.shown } : {}) };
     },
     /** 고른 루트로 그림·음악 모델을 함께 옮기기(나뉘어 있으면 한 루트로 합치기도 같은 주소). 엔진이 202·409 pending·400을 돌려준다 */
     async setModelRoot(pickId: string): Promise<Record<string, unknown>> {
@@ -557,10 +557,10 @@ export function createEngineClient(opts: EngineClientOptions) {
     /** 그림 저장 폴더(이름·드라이브·설정 여부·루트 아래 여부만) */
     getImageOutput: () => requestJson("/image-output"),
     /** 그림 저장 폴더 선택 창 → 결과 폴더용 선택 번호(pick-output, 계약 §11-1) */
-    async pickImageOutput(): Promise<{ pickId: string; name: string; drive: string } | null> {
+    async pickImageOutput(): Promise<{ pickId: string; name: string; drive: string; shown?: string } | null> {
       const d = await requestJson(IMAGE_OUTPUT_PICK_PATH, { method: "POST", timeoutMs: 600_000 });
       if (typeof d.pickId !== "string" || !d.pickId) return null;
-      return { pickId: d.pickId, name: typeof d.name === "string" ? d.name : "", drive: typeof d.drive === "string" ? d.drive : "" };
+      return { pickId: d.pickId, name: typeof d.name === "string" ? d.name : "", drive: typeof d.drive === "string" ? d.drive : "", ...(typeof d.shown === "string" ? { shown: d.shown } : {}) };
     },
     async setImageOutput(pickId: string): Promise<void> {
       if (!/^[0-9a-f]{32}$/.test(pickId)) throw new EngineError("invalid", "폴더를 다시 골라 주세요.");

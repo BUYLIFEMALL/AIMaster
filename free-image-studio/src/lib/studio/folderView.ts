@@ -8,8 +8,8 @@ export const MOVE_STATES = ["idle", "pending", "preparing", "copying", "renaming
 /** unknown = 엔진이 계약에 없는 상태를 보냄 → 화면은 쓰기를 막고 읽기 한 번으로 다시 확인 */
 export type MoveState = (typeof MOVE_STATES)[number] | "unknown";
 export type RootMove = { state: MoveState; kind: string; done: number; total: number; reason: string };
-export type RootInfo = { name: string; drive: string; modelsTogether: boolean; outputsUnderRoot: boolean; move: RootMove };
-export type OutputInfo = { name: string; drive: string; set: boolean; underRoot: boolean; exists: boolean };
+export type RootInfo = { name: string; drive: string; shown: string; modelsTogether: boolean; outputsUnderRoot: boolean; move: RootMove };
+export type OutputInfo = { name: string; drive: string; shown: string; set: boolean; underRoot: boolean; exists: boolean };
 
 const str = (v: unknown, max = 120) => (typeof v === "string" ? v.slice(0, max) : "");
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : 0);
@@ -17,6 +17,17 @@ const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >=
 const leaf = (v: unknown) => str(v).split(/[\\/]/).filter(Boolean).pop() ?? "";
 // 드라이브 글자만 — 「E」「E:」「E:\」「E:/」 모두 받는다(0.8.8 pick-folder는 「E:\」로 보냄). 그 밖(경로 등)은 버림
 const driveOf = (v: unknown) => (/^[A-Za-z](?::[\\/]?)?$/.test(str(v)) ? `${str(v).slice(0, 1).toUpperCase()}:` : "");
+
+/**
+ * 엔진이 보낸 「사용자 이름만 가린 전체 경로」(shown, 계약 free-music-studio PLAN_20261125_ENGINE_MODEL_ROOT 13-2 `213303880`) —
+ * 드라이브 글자로 시작하는 경로만, 제어 글자 제거, 260자까지. 사용자 이름이 가려지지 않은 「X:\Users\<이름>」 모양이 오면 버린다(그때는 드라이브 … \ 이름).
+ */
+export function shownPath(v: unknown): string {
+  const s = typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 260) : "";
+  if (!/^[A-Za-z]:\\/.test(s)) return "";
+  if (/^[A-Za-z]:\\Users\\(?!…(\\|$))/i.test(s)) return "";
+  return s;
+}
 
 /** 이동 실패·대기 사유별 고정 문구(계약 §13 SCOPED_MESSAGES 중 이동에 쓰는 것) — 목록에 없는 사유는 failed/pending */
 const MOVE_REASON: Record<string, string> = {
@@ -51,19 +62,21 @@ export function parseRoot(models: unknown): RootInfo | null {
   const r = (models as { root?: unknown } | null)?.root;
   if (!r || typeof r !== "object") return null;
   const o = r as Record<string, unknown>;
-  return { name: leaf(o.name), drive: driveOf(o.drive), modelsTogether: o.modelsTogether === true, outputsUnderRoot: o.outputsUnderRoot === true, move: parseMove(o.move) };
+  return { name: leaf(o.name), drive: driveOf(o.drive), shown: shownPath(o.shown), modelsTogether: o.modelsTogether === true, outputsUnderRoot: o.outputsUnderRoot === true, move: parseMove(o.move) };
 }
 
 /** GET /image-output */
 export function parseOutput(v: unknown): OutputInfo | null {
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
-  return { name: leaf(o.name), drive: driveOf(o.drive), set: o.set === true, underRoot: o.underRoot === true, exists: o.exists !== false };
+  return { name: leaf(o.name), drive: driveOf(o.drive), shown: shownPath(o.shown), set: o.set === true, underRoot: o.underRoot === true, exists: o.exists !== false };
 }
 
 /** 화면에 보이는 폴더 이름 — 「D: … \ AIMaster」. 엔진이 고른 결과(pick)를 그대로 넘겨도 여기서 한 칸·드라이브 글자만 남긴다 */
-export function folderLabel(f: { name: string; drive: string } | null): string {
+export function folderLabel(f: { name: string; drive: string; shown?: string } | null): string {
   if (!f) return "확인 전";
+  const full = shownPath(f.shown);
+  if (full) return full; // 엔진 0.8.9+ 가린 전체 경로(주인님 「전체 경로, 사용자 이름만 가림」)
   const n = leaf(f.name);
   const d = driveOf(f.drive);
   return n || d ? `${d || "?:"} … \\ ${n || "(이름 없음)"}` : "확인 전";

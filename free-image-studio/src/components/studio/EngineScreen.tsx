@@ -38,7 +38,7 @@ type Msg = { ok: boolean; text: string; place?: "top" | "folder"; src?: "move" }
 const dropMoveNotice = (x: Msg | null) => (x && x.src === "move" && !x.ok ? null : x);
 /** 고른 폴더는 **고르기 시작한 때의** 연결 세대·잠금 진입 횟수와 묶는다(그 뒤 재연결·잠금이 있었으면 쓰지 않음) */
 type Ticket = { gen: number; epoch: number };
-type Pick = { pickId: string; name: string; drive: string } & Ticket;
+type Pick = { pickId: string; name: string; drive: string; shown?: string } & Ticket;
 /**
  * 최신 잠금 보관 — 그리기와 무관한 값이라 상태로 두지 않고 함수로만 다룬다(Master msg_955fd70a5e4e).
  * begin(): 모델 읽기를 시작할 때 순번을 받는다. apply(순번, 잠금): 더 늦게 시작한 읽기가 이미 적었으면 무시(늦게 온 옛 응답이 새 잠금을 덮지 않음).

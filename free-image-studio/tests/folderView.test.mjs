@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createEngineClient, IMAGE_OUTPUT_PICK_PATH } from "../src/lib/engine.ts";
 import { EngineError } from "../src/lib/engine.ts";
-import { folderError, folderLabel, moveBusy, moveHold, moveLine, parseMove, parseOutput, parseRoot, parseSaved, rootSummary } from "../src/lib/studio/folderView.ts";
+import { folderError, folderLabel, moveBusy, moveHold, moveLine, parseMove, parseOutput, parseRoot, parseSaved, rootSummary, shownPath } from "../src/lib/studio/folderView.ts";
 import { createMockEngine, memoryStorage } from "./mockEngine.mjs";
 
 const A = "11111111-1111-4111-8111-111111111111";
@@ -17,7 +17,7 @@ test("루트·결과 폴더 해석 — 모델과 결과 상태 분리, 전체 �
   assert.deepEqual(rootSummary(r), { models: "그림·음악 모델이 이 루트 아래에 함께 있습니다", outputs: "완성 그림·노래는 루트 밖 폴더에 저장됩니다" });
   assert.equal(parseRoot({ root: { name: "x", drive: "C:\\evil" } }).drive, "", "드라이브 칸에 경로가 오면 버림");
   const o = parseOutput({ ok: true, name: "/home/me/그림", drive: "C", set: true, underRoot: true, exists: false });
-  assert.deepEqual(o, { name: "그림", drive: "C:", set: true, underRoot: true, exists: false });
+  assert.deepEqual(o, { name: "그림", drive: "C:", shown: "", set: true, underRoot: true, exists: false });
   assert.equal(parseOutput({ name: "a" }).exists, true, "exists가 없으면 있다고 봄(0.8.9 초기 응답)");
 });
 
@@ -488,4 +488,22 @@ test("폴더 표시(주인님 「어느폴더 밑에 있는지 알수가 없는 
   assert.equal(folderLabel({ name: "x", drive: "C:\\Users" }), "?: … \\ x", "경로는 버림");
   const s = readFileSync(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
   assert.ok(s.includes("{!hasRoot && (") && s.includes("옮겨질 위치: <b>{folderLabel(picked)} \\ ImageModels</b>"), "0.8.8에서만 실제 위치 미리 보기");
+});
+
+test("전체 경로 표시(주인님 「전체 경로, 사용자 이름만 가림」, 계약 13-2 213303880) — shown 있으면 그대로, 없거나 위험하면 드라이브 … 이름", () => {
+  assert.equal(folderLabel({ name: "Image_Model", drive: "E:\\", shown: "E:\\Free_AI_Model\\Image_Model" }), "E:\\Free_AI_Model\\Image_Model");
+  assert.equal(folderLabel({ name: "AI", drive: "C", shown: "C:\\Users\\…\\Documents\\AI" }), "C:\\Users\\…\\Documents\\AI", "사용자 이름 가린 모양");
+  assert.equal(folderLabel({ name: "AI", drive: "C", shown: "C:\\Users\\Kim Min\\Documents\\AI" }), "C: … \\ AI", "가리지 않은 사용자 이름은 버림");
+  assert.equal(folderLabel({ name: "x", drive: "", shown: "\\\\nas\\share\\x" }), "?: … \\ x", "UNC는 shown 없음과 같게");
+  assert.equal(folderLabel({ name: "x", drive: "D:\\" }), "D: … \\ x", "0.8.8(shown 없음)은 지금 표시");
+  assert.equal(shownPath("E:\\a\u0007b\nc"), "E:\\abc", "제어 글자 제거");
+  assert.equal(shownPath("E:\\" + "a".repeat(400)).length, 260);
+  assert.equal(shownPath(42), "");
+  assert.equal(parseRoot({ root: { name: "Free_AI_Model", drive: "E:\\", shown: "E:\\Free_AI_Model" } }).shown, "E:\\Free_AI_Model");
+  assert.equal(parseOutput({ name: "Image_Output", shown: "E:\\Free_AI_Model\\Image_Output" }).shown, "E:\\Free_AI_Model\\Image_Output");
+});
+
+test("연결 계층 — 세 폴더 선택 결과에 shown 전달(있을 때만)", () => {
+  const e = readFileSync(new URL("../src/lib/engine.ts", import.meta.url), "utf8");
+  assert.equal((e.match(/\.\.\.\(typeof d\.shown === "string" \? \{ shown: d\.shown \} : \{\}\)/g) || []).length, 3);
 });
