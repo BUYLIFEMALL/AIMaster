@@ -1260,3 +1260,4 @@ ENGINE-STARTUP-P5-PORT-FIXTURE / CC-MUSIC-01: Master msg_e585e3cba4d1. free-musi
 ENGINE-STARTUP-P5-PORT-FIXTURE / CC-MUSIC-01 해제: 2f0e8650e.
 ENGINE-STARTUP-P5-PORT-CLEANUP / CC-MUSIC-01: Master msg_95394b1f7045. free-music-studio/engine/tests/startupPort.test.mjs·engine/tests/startupPortChild.mjs만. 제품 코드·47821·사용자 데이터·다른 프로세스·설치·빌드·배포 0.
 ENGINE-STARTUP-P5-PORT-CLEANUP / CC-MUSIC-01 해제: 28e2a17b8.
+ENGINE-STARTUP-P5-PORT-KEEPDIR / CC-MUSIC-01: Master msg_d911c8024fb7. free-music-studio/engine/tests/startupPort.test.mjs만. 제품 코드·47821·사용자 데이터·다른 프로세스·빌드·배포 0.
