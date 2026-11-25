@@ -161,6 +161,105 @@ test("관측 실패·정체성 없음·표시 읽기 실패·실제 경로 겹�
   assert.equal(r.state === "failed", false);
 });
 
+// ── Master msg_48e2935a4ee5 보완 ──
+const OK_DIRS = { [OLD_IMG]: { dev: 5, ino: 11 }, [MUS]: { dev: 7, ino: 22 } };
+
+test("읽기 거절·형식 불명 — 기록·설정 읽기 실패나 이상한 응답은 확정 부재가 아니라 needs-check", async () => {
+  const e = await setup({ upTo: 0 });
+  const throwing = { read: async () => Promise.reject(Object.assign(new Error("EACCES"), { code: "EACCES" })) };
+  const odd = (v) => ({ read: async () => v });
+  for (const [name, args] of [
+    ["기록 읽기 거절", { journal: throwing }],
+    ["기록 응답 문자열", { journal: odd("x") }],
+    ["기록 응답 빈 객체", { journal: odd({}) }],
+    ["설정 읽기 거절", { settings: throwing }],
+    ["설정 응답 null", { settings: odd(null) }],
+    ["설정 값 배열", { settings: odd({ value: [] }) }],
+    ["설정 값 없음", { settings: odd({}) }],
+  ]) {
+    const r = await planRecovery({ settings: e.settings, journal: e.journal, probe: fakeProbe(OK_DIRS), p, ...args });
+    assert.deepEqual([r.state, r.reason, r.ops], ["failed", "needs-check", []], name);
+  }
+});
+
+test("관측 응답 형식 불명 — stat null·exists 불명·정체성 타입 섞임·실경로 이상 → needs-check(예외 없이)", async () => {
+  const mk = (statOf, realOf) => ({
+    async stat(d) {
+      return statOf(d);
+    },
+    async realpath(d) {
+      return realOf ? realOf(d) : d;
+    },
+    async marker() {
+      return false;
+    },
+    async complete() {
+      return false;
+    },
+  });
+  const base = (d) => (d === OLD_IMG ? { exists: true, dev: 5, ino: 11 } : d === MUS ? { exists: true, dev: 7, ino: 22 } : { exists: false });
+  const cases = {
+    "stat null": mk((d) => (d === OLD_IMG ? null : base(d))),
+    "stat 문자열": mk((d) => (d === OLD_IMG ? "yes" : base(d))),
+    "exists 칸 없음": mk((d) => (d === OLD_IMG ? { dev: 5, ino: 11 } : base(d))),
+    "exists 문자열": mk((d) => (d === OLD_IMG ? { exists: "true", dev: 5, ino: 11 } : base(d))),
+    "대상 stat null(부재로 보지 않음)": mk((d) => (d === NEW_MUS ? null : base(d))),
+    "정체성 타입 섞임": mk((d) => (d === OLD_IMG ? { exists: true, dev: 5n, ino: 11 } : base(d))),
+    "정체성 문자열": mk((d) => (d === OLD_IMG ? { exists: true, dev: "5", ino: "11" } : base(d))),
+    "실경로 예외": mk(base, () => {
+      throw new Error("EPERM");
+    }),
+    "실경로 빈 값": mk(base, () => ""),
+    "실경로 상대 경로": mk(base, () => "relative\\x"),
+    "실경로 객체": mk(base, () => ({})),
+  };
+  for (const [name, probe] of Object.entries(cases)) {
+    const e = await setup({ upTo: 0 });
+    const before = e.fs.log.length;
+    const r = await planRecovery({ ...e, probe, p });
+    assert.deepEqual([r.state, r.reason, r.ops], ["failed", "needs-check", []], name);
+    assert.equal(e.fs.log.length, before, name);
+  }
+  // 명시 exists:false와 정확한 ENOENT만 부재로 인정 — 정상 판단
+  const e = await setup({ upTo: 0 });
+  const r = await planRecovery({ ...e, probe: mk(base), p });
+  assert.deepEqual(r, { state: "idle", ops: [], committed: false });
+});
+
+test("교차 단계 별칭 — 그림 출발↔음악 대상, 두 출발, 두 대상의 실경로 겹침·정체성 같음 → needs-check", async () => {
+  const cases = {
+    "그림 출발 실경로 = 음악 대상": { ...OK_DIRS, [NEW_MUS]: { dev: 9, ino: 1, real: OLD_IMG } },
+    "음악 출발이 그림 대상 안": { [OLD_IMG]: { dev: 5, ino: 11 }, [MUS]: { dev: 7, ino: 22, real: `${NEW_IMG}\\in` }, [NEW_IMG]: { dev: 3, ino: 3 } },
+    "두 출발 겹침": { [OLD_IMG]: { dev: 5, ino: 11 }, [MUS]: { dev: 7, ino: 22, real: `${OLD_IMG}\\music` } },
+    "그림 출발과 음악 대상 정체성 같음": { ...OK_DIRS, [NEW_MUS]: { dev: 5, ino: 11 } },
+    "두 출발 정체성 같음": { [OLD_IMG]: { dev: 5, ino: 11 }, [MUS]: { dev: 5, ino: 11 } },
+    "두 대상 정체성 같음": { [MUS]: { dev: 7, ino: 22 }, [NEW_IMG]: { dev: 3, ino: 3 }, [NEW_MUS]: { dev: 3, ino: 3 } },
+  };
+  for (const [name, dirs] of Object.entries(cases)) {
+    const e = await setup({ upTo: 2 });
+    const r = await planRecovery({ ...e, probe: fakeProbe(dirs), p });
+    assert.deepEqual([r.state, r.reason, r.ops], ["failed", "needs-check", []], name);
+  }
+});
+
+test("정상 합성 — 이름 바꾸기·복사·채택(설정만) 계획과 기존 세대 보존", async () => {
+  const SET_STEPS = [{ kind: "image", method: "set", from: "", to: NEW_IMG }, { kind: "music", method: "set", from: MUS, to: NEW_MUS, adopted: true }];
+  const fs = memFs({ [SETTINGS]: JSON.stringify({ gen: 2, lastJob: "a", modelsDir: MUS }) });
+  const settings = createSettingsStore({ file: SETTINGS, fs, p });
+  const journal = createMoveJournal({ file: JOURNAL, fs, p });
+  const ops = rootMoveOps({ ok: true, noop: false, steps: SET_STEPS });
+  await journal.start({ jobId: "jobS", genBefore: 2, steps: SET_STEPS, ops });
+  // 채택 대상(우리 표시 없음, 다른 내용 있음)은 지우지 않음 — 저장 전이면 할 일 0
+  const r = await planRecovery({ settings, journal, probe: fakeProbe({ [MUS]: { dev: 7, ino: 22 }, [NEW_MUS]: { dev: 9, ino: 9 } }), p });
+  assert.deepEqual(r, { state: "idle", ops: [], committed: false });
+  assert.equal(JSON.parse(fs.files.get(SETTINGS)).gen, 2);
+  // 이름 바꾸기·복사 정상 흐름(저장 뒤) — 원본 정리 계획만, gen 그대로 8
+  const e = await setup({ upTo: 4, commit: true });
+  const r2 = await planRecovery({ ...e, probe: fakeProbe({ [NEW_IMG]: { dev: 5, ino: 11 }, [MUS]: { dev: 7, ino: 22 }, [NEW_MUS]: { dev: 9, ino: 1, marker: "job1", complete: "job1" } }), p });
+  assert.deepEqual(r2.ops, [{ op: "cleanup-original", kind: "music", path: MUS }]);
+  assert.equal(JSON.parse(e.fs.files.get(SETTINGS)).gen, 8);
+});
+
 test("내부 단조 세대 — 보류에 들어갈 때만 +1, 내려가지 않음(fixture)", () => {
   const seq = [false, true, true, false, true, false, false, true];
   let gen = 0;

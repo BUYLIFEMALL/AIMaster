@@ -31,8 +31,11 @@ async function observeDir(probe, dir, jobId) {
     if (isMissing(e)) return { exists: false };
     throw Object.assign(new Error("state-unknown"), { detail: "state-unknown" });
   }
-  if (!st || st.exists === false) return { exists: false };
-  if (!idPart(st.dev) || !idPart(st.ino)) throw Object.assign(new Error("identity-missing"), { detail: "identity-missing" });
+  // 확정 부재는 명시적 exists:false(또는 위의 ENOENT/ENOTDIR)뿐 — null·객체 아님·exists 칸 불명은 상태 불명(Master msg_48e2935a4ee5)
+  if (!st || typeof st !== "object" || Array.isArray(st)) throw Object.assign(new Error("state-unknown"), { detail: "state-unknown" });
+  if (st.exists === false) return { exists: false };
+  if (st.exists !== true) throw Object.assign(new Error("state-unknown"), { detail: "state-unknown" });
+  if (!idPart(st.dev) || !idPart(st.ino) || typeof st.dev !== typeof st.ino) throw Object.assign(new Error("identity-missing"), { detail: "identity-missing" });
   let marker;
   let complete;
   try {
@@ -52,12 +55,27 @@ async function observeDir(probe, dir, jobId) {
  * - 그 밖은 recoverFromObservation 판단(설정 교체 뒤 gen === genBefore+1·lastJob === jobId·두 경로가 대상일 때만 「저장됨」)
  */
 export async function planRecovery({ settings, journal, probe, p = nodePath }) {
-  const input = recoveryInput(await journal.read());
+  // 기록·설정 읽기가 거절(권한 등)되거나 모양을 알 수 없으면 확정 부재로 보지 않고 needs-check(Master msg_48e2935a4ee5)
+  let input;
+  try {
+    const jr = await journal.read();
+    if (jr !== null && !(jr && typeof jr === "object" && (jr.corrupt !== undefined || jr.journal))) return needsCheck("journal-unknown");
+    input = recoveryInput(jr);
+  } catch {
+    return needsCheck("journal-read");
+  }
   if (input.state === "idle") return { state: "idle", ops: [] };
   if (input.state === "failed") return { ...needsCheck(input.detail ?? "journal"), ops: [] };
   const j = input.journal;
-  const sr = await settings.read();
+  let sr;
+  try {
+    sr = await settings.read();
+  } catch {
+    return needsCheck("settings-read");
+  }
+  if (!sr || typeof sr !== "object") return needsCheck("settings-unknown");
   if (sr.corrupt !== undefined) return needsCheck("settings-corrupt");
+  if (!sr.value || typeof sr.value !== "object" || Array.isArray(sr.value)) return needsCheck("settings-unknown");
   const gen = settingsGen(sr.value);
   if (gen === null) return needsCheck("settings-gen");
   const paths = [...new Set(j.steps.flatMap((s) => [s.from, s.to]).filter((x) => typeof x === "string" && x))];
@@ -66,14 +84,22 @@ export async function planRecovery({ settings, journal, probe, p = nodePath }) {
   try {
     for (const x of paths) {
       dirs[x] = await observeDir(probe, x, j.jobId);
-      if (dirs[x].exists) reals[x] = await probe.realpath(x);
+      if (!dirs[x].exists) continue;
+      let r;
+      try {
+        r = await probe.realpath(x);
+      } catch {
+        throw Object.assign(new Error("realpath"), { detail: "realpath-unknown" });
+      }
+      if (typeof r !== "string" || !r || !p.isAbsolute(r)) throw Object.assign(new Error("realpath"), { detail: "realpath-unknown" });
+      reals[x] = r;
     }
   } catch (e) {
     return needsCheck(e?.detail ?? "state-unknown");
   }
   // 실제 경로 겹침(정션·링크 별칭 포함) — 존재하는 것끼리만 비교
   const key = (x) => {
-    let k = p.resolve(String(reals[x] ?? x));
+    let k = p.resolve(String(reals[x]));
     if (k.length > p.parse(k).root.length) k = k.replace(/[\\/]+$/, "");
     return p.sep === "\\" ? k.toLowerCase() : k;
   };
@@ -85,12 +111,14 @@ export async function planRecovery({ settings, journal, probe, p = nodePath }) {
     return !!rel && rel !== ".." && !rel.startsWith(`..${p.sep}`) && !rel.startsWith("../") && !p.isAbsolute(rel);
   };
   const overlap = (a, b) => inside(a, b) || inside(b, a);
-  const live = (x) => typeof x === "string" && x && dirs[x]?.exists;
-  for (const s of j.steps) {
-    if (s.method !== "set" && live(s.from) && live(s.to) && overlap(s.from, s.to)) return needsCheck("path-conflict");
-  }
-  for (let a = 0; a < j.steps.length; a++)
-    for (let b = a + 1; b < j.steps.length; b++) if (live(j.steps[a].to) && live(j.steps[b].to) && overlap(j.steps[a].to, j.steps[b].to)) return needsCheck("path-conflict");
+  // 전체 후보 판단: 지금 존재하는 서로 다른 경로끼리(같은 단계 출발·대상, 교차 단계 그림 출발 ↔ 음악 대상, 두 출발, 두 대상 모두)
+  // 실제 경로가 같거나 상하위이거나, 정체성(dev:ino)이 같으면 별칭 — 정상 상태에서는 생길 수 없으므로 needs-check
+  const live = paths.filter((x) => dirs[x].exists);
+  for (let a = 0; a < live.length; a++)
+    for (let b = a + 1; b < live.length; b++) {
+      if (overlap(live[a], live[b])) return needsCheck("path-conflict");
+      if (dirs[live[a]].id === dirs[live[b]].id) return needsCheck("identity-alias");
+    }
   const s = sr.value;
   const observed = { settings: { gen, lastJob: s.lastJob, imageDir: s.imageDir, modelsDir: s.modelsDir }, dirs };
   return recoverFromObservation({ journal: j, observed });
