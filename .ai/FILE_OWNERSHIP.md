@@ -1389,3 +1389,4 @@ AIF-BACKLOG-REFRESH / CC-SNS-01: 주인님 「개발 플랜 업데이트하고 �
 AIF-BACKLOG-REFRESH / CC-SNS-01 해제: cd610942e.
 ENGINE-089-OWNER-HELPER-R0 / CC-MUSIC-01 해제: 04532b6fc.
 ENGINE-089-OWNER-HELPER-R0-MAC / CC-MUSIC-01: Master msg_ec504e1b9922. free-music-studio/engine/owner-helper(다윈 구현·시험·비 Windows fallback 태그) + free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 16절만. 메인은 타입·교차 컴파일·Windows 회귀만, 실제 조회 입력 0. 엔진 배선·쓰기·설치판·배포 0.
+ENGINE-089-OWNER-HELPER-R0-MAC / CC-MUSIC-01 해제: 1f47c7e69.
