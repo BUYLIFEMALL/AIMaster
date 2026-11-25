@@ -1198,3 +1198,4 @@ AIF-PERSONA-LIST-BOUNDARY-2 / CC-SNS-01: Master msg_0150f21419c1(Mac msg_5fce51c
 ENGINE-MODEL-ROOT-EXEC-OBSERVE 보완 / CC-MUSIC-01 해제: e2c426b57.
 AIF-PERSONA-LIST-BOUNDARY-2 / CC-SNS-01 해제: dd59cb48a.
 IMG-QUEUE-UI 열린 편집·작업 교체 현재 연결 확인 / CC-ECOM-01 해제.
+AIF-PERSONA-RECLAIM-LOCAL-2 / CC-SNS-01: Master msg_56df4275d055(Mac msg_48bacdab316a). ai-influencer-studio/src/lib/library/reclaim.ts·tests/libraryReclaim.test.mjs만. 실제 삭제·SQL·라우트·스케줄 0.
