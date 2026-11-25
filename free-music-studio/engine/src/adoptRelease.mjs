@@ -1,0 +1,155 @@
+// 채택 잠금 조건부 해제(ENGINE-089-N3D, 문서 13-1 「조건부 해제」·U1~U5·V1·Q1~Q6, Master msg_a44a64e19edf). 미연결 모의.
+// 해제 의도 영속 → 같은 보호 구간에서 최신 저널·작업·대상·원래 잠금 소유·이유별 증거를 직전 재확인 → 그 잠금만 조건부 삭제
+// → 명시적 없음 확인 → 다섯 칸이 같은 해제 완료 기록. 최종 저널 정리는 하지 않는다(N3b journal-cleanup 판정 뒤 별도).
+// ready-to-release 같은 신호만으로는 실행하지 않는다 — 증거는 이 함수가 보호 구간 안에서 직접 다시 본다.
+//
+// owner(신뢰 소유자 어댑터): dirId·readLock(adoptLock.mjs와 같음) + list(target, toId)(adoptRevert.mjs와 같음)
+//   + removeLock(target, toId, name, lockId) → 잠금의 지금 정체성이 lockId일 때만 지움(아니면 code "OWNER_MISMATCH", 삭제 0)
+// observe(): 이유별 증거를 지금 다시 관측해 돌려준다 — { settings: { gen, lastJob, path } | null, marker: "valid"|"absent"|"unknown" }
+// journal: { read, update(async mutator), guarded: true } — 상호 배제를 선언하지 않으면 호출 0
+import nodePath from "node:path";
+import { ADOPT_LOCK_NAME, checkAdoptOwnership } from "./adoptLock.mjs";
+
+const ID_TEXT = /^(0|[1-9][0-9]*):[1-9][0-9]*$/;
+const knownId = (s) => !!s && typeof s.dev === "bigint" && typeof s.ino === "bigint" && s.dev >= 0n && s.ino > 0n;
+const idText = (s) => `${s.dev}:${s.ino}`;
+const idObj = (t) => {
+  const [d, i] = t.split(":");
+  return Object.freeze({ dev: BigInt(d), ino: BigInt(i) });
+};
+const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const PAIR = { completed: "post", reverted: "pre" };
+const FIELDS = ["jobId", "toId", "lockId", "reason", "settingsCheck"];
+const ownerOk = (o) => !!o && typeof o === "object" && ["dirId", "readLock", "list", "removeLock"].every((k) => typeof o[k] === "function");
+const journalOk = (j) => !!j && typeof j === "object" && typeof j.update === "function" && typeof j.read === "function" && j.guarded === true;
+const hold = (why) => Object.freeze({ ok: false, needsCheck: true, why });
+const sameRec = (a, b) => isObj(a) && isObj(b) && FIELDS.every((k) => a[k] === b[k]) && Object.keys(a).length === FIELDS.length;
+const okLastJob = (v) => v === undefined || (typeof v === "string" && v.length > 0);
+
+/**
+ * @returns {Promise<{ ok: true, action: "released", already?: true, keepLock?: true } | { ok: false, needsCheck?: true, why }>}
+ */
+export async function releaseAdoptLock({ target, toId, jobId, genBefore, lockId, reason, from, to, owner, journal, observe, p = nodePath } = {}) {
+  if (!(reason in PAIR) || typeof toId !== "string" || !ID_TEXT.test(toId) || typeof lockId !== "string" || !ID_TEXT.test(lockId) || typeof from !== "string" || typeof to !== "string") {
+    return Object.freeze({ ok: false, why: "invalid-input" });
+  }
+  if (!ownerOk(owner) || !journalOk(journal) || typeof observe !== "function") return Object.freeze({ ok: false, why: "ownership-unprovable" });
+  const T = idObj(toId);
+  const rec = Object.freeze({ jobId, toId, lockId, reason, settingsCheck: PAIR[reason] });
+  const sameJob = (c) => isObj(c) && c.jobId === jobId && c.genBefore === genBefore && isObj(c.adopt) && c.adopt.toId === toId && c.adopt.lockId === lockId;
+  const clone = (v) => JSON.parse(JSON.stringify(v));
+
+  /** 원래 잠금 관측: "original" | "absent" | "other" | "unknown" */
+  const lockState = async () => {
+    try {
+      const l = await owner.readLock(target, T, ADOPT_LOCK_NAME);
+      if (!isObj(l) || !knownId(l.id)) return "unknown";
+      return idText(l.id) === lockId ? "original" : "other";
+    } catch (e) {
+      return e && e.code === "ENOENT" ? "absent" : "unknown";
+    }
+  };
+
+  /** 보호 구간 안 이유별 증거(최신본 c 기준) — 통과하면 null, 아니면 보류 이유 */
+  const evidenceOnly = async (c) => {
+    const o = await observe();
+    const s = isObj(o) ? o.settings : null;
+    if (!isObj(s) || !Number.isSafeInteger(s.gen) || typeof s.path !== "string" || !okLastJob(s.lastJob)) return "settings-unknown";
+    if (reason === "completed") {
+      if (!(s.lastJob === jobId && s.gen === genBefore + 1 && s.path === to)) return "settings-mismatch";
+      if (o.marker !== "valid") return "marker-mismatch";
+      return null;
+    }
+    if (!(s.gen === genBefore && s.lastJob !== jobId && s.path === from)) return "settings-mismatch";
+    if (o.marker !== "absent") return "marker-mismatch";
+    // 되돌리기 완료 기록: 정체성까지 기록된 항목이 모두 「삭제 완료」, 진행 중 표시 없음
+    const items = Array.isArray(c.adopt.items) ? c.adopt.items : [];
+    const rv = isObj(c.adopt.revert) ? c.adopt.revert : { done: [] };
+    if (rv.deleting !== undefined || !Array.isArray(rv.done)) return "revert-incomplete";
+    const done = new Set(rv.done);
+    if (items.some((it) => isObj(it) && it.id !== undefined && !done.has(it.rel))) return "revert-incomplete";
+    // 원래 잠금 단독(V1)
+    const last = await owner.list(target, T);
+    if (!Array.isArray(last) || last.length !== 1 || last[0].rel !== ADOPT_LOCK_NAME || !knownId(last[0].id) || idText(last[0].id) !== lockId) return "late-entry";
+    return null;
+  };
+  /** 대상·소유 확인 — 이유별 증거 관측 뒤, 기록·삭제 바로 직전에 마지막으로(그사이 잠금 내용·정체성 교체를 잡음) */
+  const ownership = async (c) => {
+    const dir = await owner.dirId(target);
+    if (!knownId(dir) || idText(dir) !== toId) return "target-replaced";
+    const view = { read: async () => clone(c), update: journal.update };
+    if ((await checkAdoptOwnership({ target, toId, jobId, genBefore, lockId, owner, journal: view, p })).owner !== true) return "not-owner";
+    return null;
+  };
+  const evidence = async (c) => (await evidenceOnly(c)) ?? (await ownership(c));
+
+  // ── 구간 1: 해제 기록 상태 판정 → (없으면) 증거 확인 뒤 해제 의도 영속 ──
+  let why = null;
+  let phase = null; // "released" | "keep-new" | "go"
+  let expect = null; // 구간 2에서 최신본이 이것과 똑같아야 함
+  let sentA = null;
+  let rA;
+  try {
+    rA = await journal.update(async (c) => {
+      if (!sameJob(c)) return (why = "journal-identity"), { keep: why };
+      const a = c.adopt;
+      if (a.releaseDone !== undefined) {
+        // 같은 완료 기록 재시도 — 다시 지우지 않는다
+        if (!sameRec(a.releaseDone, rec) || !sameRec(a.releaseIntent, rec)) return (why = "release-record-mismatch"), { keep: why };
+        const ls = await lockState();
+        if (ls === "absent") phase = "released";
+        else if (ls === "other") phase = "keep-new";
+        else return (why = ls === "original" ? "original-lock-present" : "lock-unknown"), { keep: why };
+        sentA = { keep: "already" };
+        return sentA;
+      }
+      if (a.releaseIntent !== undefined) {
+        if (!sameRec(a.releaseIntent, rec)) return (why = "release-record-mismatch"), { keep: why };
+        // U1: 의도만 있고 원래 잠금이 없음 — 성공 처리·재삭제 0
+        const ls = await lockState();
+        if (ls !== "original") return (why = ls === "absent" || ls === "other" ? "released-without-done" : "lock-unknown"), { keep: why };
+        const ev = await evidence(c); // U3 재시도 — 이유별 재검증
+        if (ev) return (why = ev), { keep: why };
+        phase = "go";
+        expect = JSON.stringify(c);
+        sentA = { keep: "intent-present" };
+        return sentA;
+      }
+      if ((await lockState()) !== "original") return (why = "lock-replaced"), { keep: why };
+      const ev = await evidence(c);
+      if (ev) return (why = ev), { keep: why };
+      const next = { ...c, adopt: { ...a, releaseIntent: { ...rec } } };
+      phase = "go";
+      expect = JSON.stringify(next);
+      sentA = { next };
+      return sentA;
+    });
+  } catch {
+    return hold("unknown");
+  }
+  if (why) return hold(why);
+  if (!sentA || rA !== sentA) return hold("guard-unconfirmed");
+  if (phase === "released") return Object.freeze({ ok: true, action: "released", already: true });
+  if (phase === "keep-new") return Object.freeze({ ok: true, action: "released", already: true, keepLock: true });
+
+  // ── 구간 2: 최신본 = 구간 1 결과 그대로 → 증거 재확인 → 그 잠금만 조건부 삭제 → 없음 확인 → 해제 완료 ──
+  let sentB = null;
+  let rB;
+  try {
+    rB = await journal.update(async (c) => {
+      if (!sameJob(c) || JSON.stringify(c) !== expect) return (why = "journal-changed"), { keep: why };
+      if ((await lockState()) !== "original") return (why = "lock-replaced"), { keep: why };
+      const ev = await evidence(c);
+      if (ev) return (why = ev), { keep: why };
+      await owner.removeLock(target, T, ADOPT_LOCK_NAME, idObj(lockId));
+      if ((await lockState()) !== "absent") return (why = "still-present"), { keep: why }; // 명시적 없음만 인정
+      sentB = { next: { ...c, adopt: { ...c.adopt, releaseDone: { ...rec } } } };
+      return sentB;
+    });
+  } catch (e) {
+    return hold(e && e.code === "OWNER_MISMATCH" ? "lock-replaced" : "unknown");
+  }
+  if (why) return hold(why);
+  if (!sentB || rB !== sentB) return hold("guard-unconfirmed");
+  return Object.freeze({ ok: true, action: "released" });
+}
