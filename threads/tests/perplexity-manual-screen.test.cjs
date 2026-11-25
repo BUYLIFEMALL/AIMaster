@@ -22,7 +22,8 @@ test("manual Threads Perplexity settings", { skip: !JSDOM && "jsdom unavailable"
   }
   t.after(() => dom.window.close());
   const React = require("react");
-  const { createRoot } = require("react-dom/client");
+  const { createRoot, hydrateRoot } = require("react-dom/client");
+  const { renderToString } = require("react-dom/server");
   const { act } = React;
   const host = document.getElementById("app");
   document.addEventListener("click", (event) => {
@@ -31,10 +32,18 @@ test("manual Threads Perplexity settings", { skip: !JSDOM && "jsdom unavailable"
 
   let member = "member-a";
   let onAuth = null;
+  let pendingUser;
   let outcome = { success: true, count: 1 };
   const manualCalls = [];
   const auth = {
-    getUser: async () => ({ data: { user: { id: member } } }),
+    getUser: async () => {
+      if (pendingUser) {
+        const user = pendingUser;
+        pendingUser = undefined;
+        return user;
+      }
+      return { data: { user: { id: member } } };
+    },
     onAuthStateChange: (listener) => {
       onAuth = listener;
       return { data: { subscription: { unsubscribe() { onAuth = null; } } } };
@@ -46,6 +55,7 @@ test("manual Threads Perplexity settings", { skip: !JSDOM && "jsdom unavailable"
     "@/components/ui/Button": { Button: (props) => React.createElement("button", props) },
     "@/components/ui/Input": { Input: (props) => React.createElement("input", props) },
     "@/lib/actions/candidates": {
+      collectFromHttpAction: async () => assert.fail("HTTP collection must stay idle"),
       collectFromPerplexityAction: async (_, form) => {
         manualCalls.push(Object.fromEntries(form));
         return outcome;
@@ -73,16 +83,17 @@ test("manual Threads Perplexity settings", { skip: !JSDOM && "jsdom unavailable"
   const { perplexitySettingKey } = load("lib/perplexitySetting.ts");
   const { draftKey } = load("lib/perplexityCollectDraft.ts");
   let root;
+  const page = (userId) => React.createElement(CandidateMemberBoundary, { userId },
+    React.createElement(CandidateCollector, {
+      newsblurConnected: false, newsblurFeeds: [], newsblurError: null,
+      categories: [{ id: "threads-category", name: "자동차" }],
+    }),
+    React.createElement("p", null, userId + " 서버 후보"),
+  );
   const open = async (userId = member) => {
     root = createRoot(host);
     await act(async () => {
-      root.render(React.createElement(CandidateMemberBoundary, { userId },
-        React.createElement(CandidateCollector, {
-          newsblurConnected: false, newsblurFeeds: [], newsblurError: null,
-          categories: [{ id: "threads-category", name: "자동차" }],
-        }),
-        React.createElement("p", null, userId + " 서버 후보"),
-      ));
+      root.render(page(userId));
     });
   };
   const close = async () => {
@@ -107,7 +118,68 @@ test("manual Threads Perplexity settings", { skip: !JSDOM && "jsdom unavailable"
   };
   const searchSetting = { mode: "search_model", model: "openai/gpt-5.4-mini" };
 
+  function deferUser() {
+    let finish;
+    pendingUser = new Promise((resolve) => { finish = resolve; });
+    return (id) => finish({ data: { user: id ? { id } : null } });
+  }
+
+  async function hydrate(userId) {
+    const layout = page(userId);
+    host.innerHTML = renderToString(layout);
+    const recoveries = [];
+    await act(async () => {
+      root = hydrateRoot(host, layout, { onRecoverableError: (error) => recoveries.push(error) });
+    });
+    assert.deepEqual(recoveries, []);
+  }
+
+  function assertPendingView() {
+    assert.doesNotMatch(host.textContent, /서버 후보|자동차/);
+    assert.equal(host.querySelector("form, button, input, select"), null);
+    assert.match(host.querySelector('[role="status"]')?.textContent ?? "", /계정을 확인하는 중/);
+  }
+
   try {
+    await t.test("first server render has only the neutral status", () => {
+      const html = renderToString(page("member-a"));
+      assert.doesNotMatch(html, /member-a 서버 후보|자동차|<form|<button|<input|<select/);
+      assert.match(html, /계정을 확인하는 중/);
+    });
+    await t.test("hydration waits for the same user, and logout hides their list and form", async () => {
+      const finish = deferUser();
+      await hydrate("member-a");
+      try {
+        assertPendingView();
+        assert.equal(manualCalls.length, 0);
+        await act(async () => { finish("member-a"); });
+        assert.match(host.textContent, /member-a 서버 후보/);
+        await choose();
+        assert.ok(topic());
+        await act(async () => { onAuth("SIGNED_OUT", null); });
+        assert.doesNotMatch(host.textContent, /member-a 서버 후보|자동차/);
+        assert.equal(host.querySelector("form, button, input, select"), null);
+        assert.match(host.textContent, /로그인한 계정이 바뀌었습니다/);
+        assert.equal(manualCalls.length, 0);
+      } finally {
+        await close();
+      }
+    });
+    await t.test("a late same-user lookup cannot reveal the old form after the browser reports a different user", async () => {
+      const finish = deferUser();
+      await hydrate("member-a");
+      try {
+        assertPendingView();
+        await act(async () => { onAuth("SIGNED_IN", { user: { id: "member-b" } }); });
+        await act(async () => { finish("member-a"); });
+        assert.doesNotMatch(host.textContent, /member-a 서버 후보|자동차/);
+        assert.equal(host.querySelector("form, button, input, select"), null);
+        assert.match(host.textContent, /로그인한 계정이 바뀌었습니다/);
+        assert.equal(manualCalls.length, 0);
+      } finally {
+        await close();
+      }
+    });
     await t.test("both settings links preserve the same topic and category once with no automatic request", async () => {
       for (const error of [false, true]) {
         await open();

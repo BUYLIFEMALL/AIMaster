@@ -51,14 +51,19 @@ export function CandidateMemberBoundary({
 }: { userId: string; children: ReactNode; className?: string }) {
   const identity = usePerplexityMember(userId);
   const [rejected, setRejected] = useState<MemberTicket | null>(null);
-  const mismatched = (identity.checked && !identity.member) || (rejected !== null && rejected === identity.member);
+  const verified = identity.member !== null && identity.isCurrent(identity.member);
+  const mismatched = identity.checked && (!verified || rejected === identity.member);
   useEffect(() => {
     if (mismatched) clearCollectDraft(tabStorage());
   }, [mismatched]);
 
   return (
     <div className={className}>
-      {mismatched ? <p role="status" className="text-sm text-neutral-600">{MEMBER_CHANGED}</p> : (
+      {!verified || mismatched ? (
+        <p role="status" className="text-sm text-neutral-600">
+          {mismatched ? MEMBER_CHANGED : "로그인한 계정을 확인하는 중입니다."}
+        </p>
+      ) : (
         <MemberContext.Provider value={{ ...identity, rejectMember: setRejected }}>
           {children}
         </MemberContext.Provider>
