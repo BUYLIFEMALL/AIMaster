@@ -1535,3 +1535,5 @@ ENGINE-089-NATIVE-PREPARE-NTFS-LAB / Codex(Music) 해제: 고정 5cd35b856, 계�
 MUSIC-PREPARE-NTFS-HANDOFF / Codex(Music): 주인님 지시, Master 결과 제출·사전 안내 msg_dcf8a7c9caee. HANDOFF_20261126_ENGINE089_TO_CODEX_MUSIC.md 진행 기록에 5cd35b856 결과 한 줄만.
 
 MUSIC-PREPARE-NTFS-HANDOFF / Codex(Music) 해제: 77b5eba9c. 내 문서 미커밋 0.
+
+ENGINE-089-PROCESS-OWNERSHIP-DESIGN / Codex(Music): Master msg_1985112b2a7e, Windows NTFS 독립 수락 msg_d500b29e0b5e. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 말미 16-35절만. 설계와 시험 범위 문서, 실제 잠금·헬퍼/프로세스 시험·제품·설치·배포 제외.
