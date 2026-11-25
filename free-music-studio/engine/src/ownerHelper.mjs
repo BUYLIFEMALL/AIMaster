@@ -1,17 +1,18 @@
 // Copyright BUYLIFE. All rights reserved. 무단 분석·복제·재사용 금지 — ../NOTICE 참고.
-// 보조 실행 파일(fms-owner) 읽기 호출부 R1-READ(ENGINE-089-OWNER-HELPER-R1-READ, 계획 16-15·16-21, Master msg_afadafc2557c).
+// 보조 실행 파일(fms-owner) 호출부(계획 16절).
 // 호출마다 보조 파일을 새로 띄워 요청 한 줄 → 응답 한 줄 → 프로세스 종료 확인까지 한 뒤 정해진 결과만 돌려준다.
 //   - 고정 절대 경로의 실행 파일만, shell false, 창 숨김, 표준 오류는 크기만 세고 버린다(원문 공개 0)
-//   - 읽기 메서드 두 개(version·volumeInfo)뿐, 자동 재요청 0, 호출끼리 상태 공유 0
+//   - 자동 재요청 0, 호출끼리 상태 공유 0
 //   - 응답 모양·id·크기·종료 코드가 하나라도 어긋나면 IO, 실행 파일을 띄우지 못하면 UNPROVABLE
 // 결과(동결): version → { ok:true, version, protocol } | { ok:false, code }
 //             volumeInfo → { ok:true, supported:true } | { ok:false, code }
 import { spawn as nodeSpawn } from "node:child_process";
 import nodePath from "node:path";
+import { isJobId } from "./modelProbe.mjs";
 
 export const OWNER_CODES = Object.freeze(["ENOENT", "UNSUPPORTED_VOLUME", "UNPROVABLE", "IO", "BAD_ARGS", "BAD_OP"]);
-// W1 mkdirOwned에서만 더 받는 코드(Master msg_ed287f2582cc)
-const MKDIR_CODES = Object.freeze([...OWNER_CODES, "OWNER_MISMATCH", "EEXIST"]);
+// 소유 폴더 생성과 표식 쓰기에만 더 받는 코드
+const WRITE_CODES = Object.freeze([...OWNER_CODES, "OWNER_MISMATCH", "EEXIST"]);
 // W1 허용 이름 — modelRoot.mjs NAMES_089.image·music 고정값 두 개만
 export const OWNED_NAMES = Object.freeze(["Image_Model", "Music_Model"]);
 /** "<0~2^32-1>:<0~2^64-1>" 십진수, 앞자리 0 없음(Node lstat bigint dev:ino 형식) */
@@ -24,6 +25,11 @@ const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const keysAre = (o, ks) => isObj(o) && Object.keys(o).length === ks.length && ks.every((k) => Object.hasOwn(o, k));
 const done = (o) => Object.freeze(o);
 const failure = (code) => done({ ok: false, code });
+const writeResult = (r) => {
+  if (r.ok) return r;
+  if (r.code === "IO") return done({ ok: false, code: "IO", created: "unknown", needsCheck: true });
+  return done({ ok: false, code: r.code, created: false });
+};
 
 /** 윈도우는 프로세스 묶음째, 그 밖은 SIGKILL */
 function defaultKill(child, platform, spawn) {
@@ -45,6 +51,7 @@ function defaultKill(child, platform, spawn) {
 export function createOwnerHelper({ exePath, spawn = nodeSpawn, platform = process.platform, timeoutMs = 10000, exitGraceMs = 3000, maxReplyBytes = 4096, p = platform === "win32" ? nodePath.win32 : nodePath.posix } = {}) {
   // 실행 파일은 고정 절대 경로만(정리된 모양). 아니면 모든 호출이 띄우지 않고 UNPROVABLE
   const exeOk = typeof exePath === "string" && exePath.length > 0 && !exePath.includes("\0") && p.isAbsolute(exePath) && p.normalize(exePath) === exePath;
+  const absolutePath = (path) => typeof path === "string" && !!path && !path.includes("\0") && p.isAbsolute(path) && path.length <= MAX_PATH_UNITS;
   let nextId = 1;
 
   function call(op, args) {
@@ -113,7 +120,7 @@ export function createOwnerHelper({ exePath, spawn = nodeSpawn, platform = proce
   return Object.freeze({
     version: () => call("version"),
     volumeInfo: (path) => {
-      if (typeof path !== "string" || !path || path.includes("\0") || !p.isAbsolute(path) || path.length > MAX_PATH_UNITS) return Promise.resolve(failure("BAD_ARGS"));
+      if (!absolutePath(path)) return Promise.resolve(failure("BAD_ARGS"));
       return call("volumeInfo", { path });
     },
     /**
@@ -121,13 +128,17 @@ export function createOwnerHelper({ exePath, spawn = nodeSpawn, platform = proce
      * IO(생성 뒤 식별 실패·응답 누락·시간 초과·모양 틀림 포함)는 생성 여부를 알 수 없으므로 needs-check — 재시도·채택·삭제 0.
      */
     mkdirOwned: async (parent, parentId, name) => {
-      if (typeof parent !== "string" || !parent || parent.includes("\0") || !p.isAbsolute(parent) || parent.length > MAX_PATH_UNITS || !validOwnerId(parentId) || !OWNED_NAMES.includes(name)) {
+      if (!absolutePath(parent) || !validOwnerId(parentId) || !OWNED_NAMES.includes(name)) {
         return done({ ok: false, code: "BAD_ARGS", created: false });
       }
-      const r = await call("mkdirOwned", { parent, parentId, name });
-      if (r.ok) return r;
-      if (r.code === "IO") return done({ ok: false, code: "IO", created: "unknown", needsCheck: true });
-      return done({ ok: false, code: r.code, created: false });
+      return writeResult(await call("mkdirOwned", { parent, parentId, name }));
+    },
+    /** W2 표식 작성 — 이름·내용은 보조 파일이 jobId로 만든다. 성공은 전체 쓰기·동기화·닫기 확인 뒤에만. */
+    openOwned: async (target, targetId, jobId) => {
+      if (!absolutePath(target) || !validOwnerId(targetId) || targetId.endsWith(":0") || !isJobId(jobId)) {
+        return done({ ok: false, code: "BAD_ARGS", created: false });
+      }
+      return writeResult(await call("openOwned", { target, targetId, jobId }));
     },
   });
 }
@@ -188,7 +199,8 @@ export function parseReply(buf, id, op) {
   if (hasDuplicateKeys(text.slice(0, -1))) return failure("IO"); // 같은 값이어도 중복 키는 거절
   if (!isObj(r) || r.id !== id) return failure("IO");
   if (r.ok === false) {
-    if (!keysAre(r, ["id", "ok", "code"]) || !(op === "mkdirOwned" ? MKDIR_CODES : OWNER_CODES).includes(r.code)) return failure("IO");
+    const codes = op === "mkdirOwned" || op === "openOwned" ? WRITE_CODES : OWNER_CODES;
+    if (!keysAre(r, ["id", "ok", "code"]) || !codes.includes(r.code)) return failure("IO");
     return failure(r.code);
   }
   if (r.ok !== true || !keysAre(r, ["id", "ok", "result"])) return failure("IO");
@@ -202,6 +214,10 @@ export function parseReply(buf, id, op) {
   if (op === "mkdirOwned") {
     if (!keysAre(res, ["id"]) || !validOwnerId(res.id)) return failure("IO");
     return done({ ok: true, id: res.id });
+  }
+  if (op === "openOwned") {
+    if (!keysAre(res, ["written"]) || res.written !== true) return failure("IO");
+    return done({ ok: true, written: true });
   }
   if (op === "volumeInfo") {
     if (!keysAre(res, ["supported"]) || res.supported !== true) return failure("IO");

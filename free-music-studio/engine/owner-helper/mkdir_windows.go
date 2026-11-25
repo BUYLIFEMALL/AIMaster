@@ -39,6 +39,7 @@ const (
 	ntFileOpenReparsePoint = 0x00200000
 	ntFileCreated          = 2
 	statusNameCollision    = 0xC0000035
+	statusFileIsDirectory  = 0xC00000BA
 )
 
 type unicodeString struct {
@@ -121,80 +122,102 @@ func finalPathEquals(h syscall.Handle, want string) bool {
 	return strings.EqualFold(got[4:], want)
 }
 
-// mkdirOwned — 결과 (정체성, "") 또는 ("", 정해진 코드).
-func mkdirOwned(parent, parentID, name string) (string, string) {
-	pp, err := syscall.UTF16PtrFromString(parent)
+// openVerifiedDirectory — 같은 핸들에서 쓰기 대상의 정체성·경로·볼륨을 확인한다.
+// 성공한 핸들의 닫기는 호출자가 맡는다.
+func openVerifiedDirectory(path, id string, writeAccess uint32) (syscall.Handle, string) {
+	pp, err := syscall.UTF16PtrFromString(path)
 	if err != nil {
-		return "", CodeBadArgs
+		return 0, CodeBadArgs
 	}
-	// 1. 부모 열기 — 삭제 공유 없음(핸들 동안 부모 이름 바꾸기·삭제 불가), 링크 안 따라가기
-	ph, err := syscall.CreateFile(pp, fileListDirectory|fileAddSubdirectory|fileReadAttributes|synchronize,
+	// 삭제 공유 없음(핸들 동안 이 폴더 이름 바꾸기·삭제 불가), 링크 안 따라가기
+	h, err := syscall.CreateFile(pp, fileListDirectory|writeAccess|fileReadAttributes|synchronize,
 		syscall.FILE_SHARE_READ|syscall.FILE_SHARE_WRITE, nil, syscall.OPEN_EXISTING,
 		fileFlagBackupSemantics|fileFlagOpenReparsePoint, 0)
 	if err != nil {
 		if errors.Is(err, syscall.ERROR_FILE_NOT_FOUND) || errors.Is(err, syscall.ERROR_PATH_NOT_FOUND) {
-			return "", CodeENOENT
+			return 0, CodeENOENT
 		}
-		return "", CodeIO
+		return 0, CodeIO
 	}
-	defer syscall.CloseHandle(ph)
+	if code := verifyDirectory(h, path, id); code != "" {
+		_ = syscall.CloseHandle(h)
+		return 0, code
+	}
+	return h, ""
+}
 
-	// 2. 부모 확인 — 모두 같은 핸들에서
-	pid, attrs, ok := handleID(ph)
-	if !ok {
-		return "", CodeUnprovable
-	}
-	if attrs&fileAttributeReparse != 0 {
-		return "", CodeUnprovable
+func verifyDirectory(h syscall.Handle, path, id string) string {
+	actualID, attrs, ok := handleID(h)
+	if !ok || attrs&fileAttributeReparse != 0 {
+		return CodeUnprovable
 	}
 	if attrs&fileAttributeDirectory == 0 {
-		return "", CodeIO
+		return CodeIO
 	}
-	if code := volumeOfHandle(ph); code != "" {
-		return "", code
+	if code := volumeOfHandle(h); code != "" {
+		return code
 	}
-	if !finalPathEquals(ph, parent) || pid != parentID {
-		return "", CodeOwnerMismatch
+	if !finalPathEquals(h, path) || actualID != id {
+		return CodeOwnerMismatch
 	}
 	// 대소문자 구분 폴더면 대소문자만 다른 이름과의 충돌을 보장할 수 없으므로 보류(조회 실패도 보류)
 	var cs uint32
-	r, _, _ := procGetFileInformationByHandleEx.Call(uintptr(ph), classFileCaseSensitive, uintptr(unsafe.Pointer(&cs)), unsafe.Sizeof(cs))
+	r, _, _ := procGetFileInformationByHandleEx.Call(uintptr(h), classFileCaseSensitive, uintptr(unsafe.Pointer(&cs)), unsafe.Sizeof(cs))
 	if r == 0 || cs&fileCSFlagCaseSensDir != 0 {
-		return "", CodeUnprovable
+		return CodeUnprovable
 	}
+	return ""
+}
 
-	// 3. 부모 핸들 기준 상대 생성 — 없을 때만(있으면 무엇이든 충돌)
+// createOwnedChild — 폴더 핸들 기준 상대 생성. 이미 있는 항목은 열지 않는다.
+func createOwnedChild(parent syscall.Handle, name string, access, share, kind uint32) (syscall.Handle, uintptr, string) {
 	nameU, err := syscall.UTF16FromString(name)
 	if err != nil {
-		return "", CodeBadArgs
+		return 0, 0, CodeBadArgs
 	}
 	us := unicodeString{Length: uint16((len(nameU) - 1) * 2), MaximumLength: uint16(len(nameU) * 2), Buffer: &nameU[0]}
-	oa := objectAttributes{RootDirectory: ph, ObjectName: &us, Attributes: objCaseInsensitive | objDontReparse}
+	oa := objectAttributes{RootDirectory: parent, ObjectName: &us, Attributes: objCaseInsensitive | objDontReparse}
 	oa.Length = uint32(unsafe.Sizeof(oa))
 	var ch syscall.Handle
 	var iosb ioStatusBlock
 	st, _, _ := procNtCreateFile.Call(
 		uintptr(unsafe.Pointer(&ch)),
-		fileListDirectory|fileReadAttributes|synchronize,
+		uintptr(access|synchronize),
 		uintptr(unsafe.Pointer(&oa)),
 		uintptr(unsafe.Pointer(&iosb)),
 		0,
 		syscall.FILE_ATTRIBUTE_NORMAL,
-		syscall.FILE_SHARE_READ|syscall.FILE_SHARE_WRITE,
+		uintptr(share),
 		ntFileCreate,
-		ntFileDirectoryFile|ntFileSyncIONonAlert|ntFileOpenReparsePoint,
+		uintptr(kind|ntFileSyncIONonAlert|ntFileOpenReparsePoint),
 		0, 0)
-	if uint32(st) == statusNameCollision {
-		return "", CodeEEXIST
+	// FILE_NON_DIRECTORY_FILE reports the existing directory by type before reporting a name collision.
+	if uint32(st) == statusNameCollision || kind == ntFileNonDirectoryFile && uint32(st) == statusFileIsDirectory {
+		return 0, 0, CodeEEXIST
 	}
 	if uint32(st) != 0 { // NTSTATUS는 32비트
-		return "", CodeIO
+		return 0, 0, CodeIO
+	}
+	return ch, iosb.Information, ""
+}
+
+// mkdirOwned — 결과 (정체성, "") 또는 ("", 정해진 코드).
+func mkdirOwned(parent, parentID, name string) (string, string) {
+	ph, code := openVerifiedDirectory(parent, parentID, fileAddSubdirectory)
+	if code != "" {
+		return "", code
+	}
+	defer syscall.CloseHandle(ph)
+	ch, disposition, code := createOwnedChild(ph, name, fileListDirectory|fileReadAttributes,
+		syscall.FILE_SHARE_READ|syscall.FILE_SHARE_WRITE, ntFileDirectoryFile)
+	if code != "" {
+		return "", code
 	}
 	defer syscall.CloseHandle(ch)
 	afterCreateHook()
 
 	// 4. 만든 그 폴더의 정체성 — 같은 핸들. 여기서부터 실패하면 폴더는 남았을 수 있음(IO → 호출부가 생성 여부 불명)
-	if iosb.Information != ntFileCreated {
+	if disposition != ntFileCreated {
 		return "", CodeIO
 	}
 	cid, cattrs, ok := handleID(ch)

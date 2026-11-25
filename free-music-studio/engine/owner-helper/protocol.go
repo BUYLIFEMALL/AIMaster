@@ -1,22 +1,24 @@
 // Copyright BUYLIFE. All rights reserved. 무단 분석·복제·재사용 금지 — ../NOTICE 참고.
 //
-// fms-owner 보조 실행 파일 R0 (ENGINE-089-OWNER-HELPER-R0, 계획 문서 16-15·16-16).
+// fms-owner 보조 실행 파일 (계획 문서 16절).
 // 엔진이 자식 프로세스로 띄우고 표준 입력·출력으로 한 줄에 JSON 하나씩 주고받는다.
-// R0 범위: 버전 조회(version)와 지원 볼륨 읽기 전용 조회(volumeInfo)뿐 — 쓰기 명령은 없다.
 // 응답에는 정해진 코드·정해진 결과 칸만 싣고, 경로·볼륨 이름·라벨·오류 원문은 싣지 않는다.
 package main
 
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"unicode/utf16"
+	"unicode/utf8"
 )
 
 const (
-	Version  = "r1"
+	Version  = "r2"
 	Protocol = 1
 	// MaxLine — 한 요청 줄의 최대 바이트(줄바꿈 제외). 넘으면 BAD_ARGS(id null)로 그 줄만 버린다.
 	MaxLine = 65536
@@ -46,6 +48,10 @@ type MkdirFunc func(parent, parentID, name string) (string, string)
 
 // mkdirImpl — 운영은 mkdirOwned(플랫폼별), 시험은 바꿔 끼운다
 var mkdirImpl MkdirFunc = mkdirOwned
+var openOwnedImpl = openOwned
+
+// modelProbe.mjs의 작업 ID 문법. 이름과 내용은 이 값만으로 만든다.
+var jobIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
 
 // validID — "<0~2^32-1>:<0~2^64-1>" 십진수, 앞자리 0 없음
 func validID(s string) bool {
@@ -102,6 +108,10 @@ type mkdirResult struct {
 	ID string `json:"id"`
 }
 
+type markerResult struct {
+	Written bool `json:"written"`
+}
+
 func marshal(v any) []byte {
 	b, err := json.Marshal(v)
 	if err != nil { // 고정 모양이라 실제로는 생기지 않음 — 그래도 원문 없이 IO
@@ -145,7 +155,7 @@ func strictObject(raw []byte, allowed map[string]bool) (map[string]json.RawMessa
 	if _, err := dec.Token(); err != nil { // 닫는 }
 		return nil, false
 	}
-	if _, err := dec.Token(); err == nil { // 뒤에 다른 값이 붙어 있으면 거절
+	if _, err := dec.Token(); err != io.EOF { // 뒤에 값이나 잘못된 구문이 붙어 있으면 거절
 		return nil, false
 	}
 	return out, true
@@ -191,6 +201,9 @@ func validPath(p string) bool {
 
 // HandleLine — 요청 한 줄을 처리해 응답 한 줄(줄바꿈 제외)을 돌려준다.
 func HandleLine(line []byte, vol VolumeFunc) []byte {
+	if !utf8.Valid(line) {
+		return fail(nil, CodeBadArgs)
+	}
 	top, ok := strictObject(line, map[string]bool{"id": true, "op": true, "args": true})
 	if !ok {
 		return fail(nil, CodeBadArgs)
@@ -215,7 +228,7 @@ func HandleLine(line []byte, vol VolumeFunc) []byte {
 				return fail(&id, CodeBadArgs)
 			}
 		}
-		return marshal(okResp{ID: id, OK: true, Result: versionResult{Version: Version, Protocol: Protocol, Ops: []string{"version", "volumeInfo", "mkdirOwned"}}})
+		return marshal(okResp{ID: id, OK: true, Result: versionResult{Version: Version, Protocol: Protocol, Ops: []string{"version", "volumeInfo", "mkdirOwned", "openOwned"}}})
 	case "mkdirOwned":
 		if !hasArgs {
 			return fail(&id, CodeBadArgs)
@@ -239,6 +252,26 @@ func HandleLine(line []byte, vol VolumeFunc) []byte {
 			return marshal(okResp{ID: id, OK: true, Result: mkdirResult{ID: got}})
 		}
 		switch code {
+		case CodeBadArgs, CodeENOENT, CodeOwnerMismatch, CodeUnsupported, CodeUnprovable, CodeEEXIST:
+			return fail(&id, code)
+		default:
+			return fail(&id, CodeIO)
+		}
+	case "openOwned":
+		args, ok := strictObject(rawArgs, map[string]bool{"target": true, "targetId": true, "jobId": true})
+		if !ok || len(args) != 3 {
+			return fail(&id, CodeBadArgs)
+		}
+		var target, targetID, jobID string
+		if json.Unmarshal(args["target"], &target) != nil || json.Unmarshal(args["targetId"], &targetID) != nil || json.Unmarshal(args["jobId"], &jobID) != nil {
+			return fail(&id, CodeBadArgs)
+		}
+		if !validPath(target) || !validID(targetID) || strings.HasSuffix(targetID, ":0") || !jobIDPattern.MatchString(jobID) {
+			return fail(&id, CodeBadArgs)
+		}
+		switch code := openOwnedImpl(target, targetID, jobID); code {
+		case "":
+			return marshal(okResp{ID: id, OK: true, Result: markerResult{Written: true}})
 		case CodeBadArgs, CodeENOENT, CodeOwnerMismatch, CodeUnsupported, CodeUnprovable, CodeEEXIST:
 			return fail(&id, code)
 		default:

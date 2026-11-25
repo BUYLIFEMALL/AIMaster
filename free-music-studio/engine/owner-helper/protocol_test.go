@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -41,8 +42,11 @@ func TestVersion(t *testing.T) {
 	for _, line := range []string{`{"id":1,"op":"version"}`, `{"id":1,"op":"version","args":{}}`} {
 		m := decode(t, HandleLine([]byte(line), c.vol("")))
 		r, _ := m["result"].(map[string]any)
-		if m["id"] != float64(1) || m["ok"] != true || r["version"] != "r1" || r["protocol"] != float64(1) {
+		if m["id"] != float64(1) || m["ok"] != true || r["version"] != "r2" || r["protocol"] != float64(1) {
 			t.Fatalf("version 응답 틀림: %v", m)
+		}
+		if ops, ok := r["ops"].([]any); !ok || !slices.Equal(ops, []any{"version", "volumeInfo", "mkdirOwned", "openOwned"}) {
+			t.Fatalf("지원 명령 틀림: %v", r["ops"])
 		}
 		if len(m) != 3 || len(r) != 3 {
 			t.Fatalf("정해진 칸만: %v", m)

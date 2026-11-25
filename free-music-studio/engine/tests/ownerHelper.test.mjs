@@ -3,9 +3,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { PassThrough, Writable } from "node:stream";
-import { mkdtempSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { spawn as nodeSpawn } from "node:child_process";
+import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import nodePath from "node:path";
 import { createOwnerHelper, parseReply, hasDuplicateKeys, validOwnerId } from "../src/ownerHelper.mjs";
+import { MARKER_PREFIX } from "../src/modelProbe.mjs";
 const statSyncBig = (q) => statSync(q, { bigint: true });
 
 const EXE = "C:\\Tools\\fms-owner\\fms-owner.exe";
@@ -388,6 +390,121 @@ test("W1 실제 짝 — 생성 정체성 = Node lstat, 이미 있음·경합·�
       assert.ok(left.length === 0 || (left.length === 1 && left[0] === "Music_Model"), JSON.stringify(left));
       rmSync(tex + ".delay-ms", { force: true });
     }
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("W2 openOwned — 정확한 요청과 응답, 불확실한 응답은 needsCheck", async () => {
+  const jobId = "A" + "_-0".repeat(21);
+  const { h, rec } = mk(echo({ ok: true, result: { written: true } }));
+  const result = await h.openOwned(ABS, PID, jobId);
+  assert.deepEqual(result, { ok: true, written: true });
+  assert.equal(Object.isFrozen(result), true);
+  assert.equal(rec.length, 1);
+  assert.equal(rec[0].input(), JSON.stringify({ id: 1, op: "openOwned", args: { target: ABS, targetId: PID, jobId } }) + "\n");
+  for (const code of ["BAD_ARGS", "ENOENT", "OWNER_MISMATCH", "UNSUPPORTED_VOLUME", "UNPROVABLE", "EEXIST", "BAD_OP"]) {
+    assert.deepEqual(await mk(echo({ ok: false, code })).h.openOwned(ABS, PID, jobId), { ok: false, code, created: false }, code);
+  }
+  for (const b of [
+    { ok: false, code: "IO" },
+    { ok: false, code: "SOME_ERROR" },
+    { ok: false, code: "EEXIST", path: ABS },
+    { ok: true, result: {} },
+    { ok: true, result: { written: false } },
+    { ok: true, result: { written: 1 } },
+    { ok: true, result: { written: true, jobId } },
+  ]) {
+    assert.deepEqual(await mk(echo(b)).h.openOwned(ABS, PID, jobId), UNKNOWN, JSON.stringify(b));
+  }
+  const duplicate = (c) => reply(c, '{"id":1,"ok":true,"result":{"written":true,"written":true}}\n');
+  assert.deepEqual(await mk(duplicate).h.openOwned(ABS, PID, jobId), UNKNOWN);
+  const exit1 = (c) => reply(c, '{"id":1,"ok":true,"result":{"written":true}}\n', 1);
+  assert.deepEqual(await mk(exit1).h.openOwned(ABS, PID, jobId), UNKNOWN);
+});
+
+test("W2 openOwned — 잘못된 인자는 실행하지 않고, 중도 종료와 시간 초과는 재시도하지 않음", async () => {
+  const bad = mk(() => {});
+  for (const jobId of ["", "_leading", "-leading", "a/b", "a\\b", "a:b", "a.b", "a b", "job\n", "a\0b", "é", "a".repeat(65), null, 1]) {
+    assert.deepEqual(await bad.h.openOwned(ABS, PID, jobId), { ok: false, code: "BAD_ARGS", created: false });
+  }
+  for (const [target, targetId] of [["relative", PID], ["D:relative", PID], [ABS, "1:0"], [ABS, "1:18446744073709551616"]]) {
+    assert.deepEqual(await bad.h.openOwned(target, targetId, "ID"), { ok: false, code: "BAD_ARGS", created: false });
+  }
+  assert.equal(bad.rec.length, 0);
+  const timeout = mk(() => {}, { platform: "linux", p: nodePath.win32, timeoutMs: 20, exitGraceMs: 20 });
+  assert.deepEqual(await timeout.h.openOwned(ABS, PID, "ID"), UNKNOWN);
+  assert.equal(timeout.rec.length, 1);
+  const crash = mk((child) => reply(child, "", null, "SIGKILL"));
+  assert.deepEqual(await crash.h.openOwned(ABS, PID, "ID"), UNKNOWN);
+  assert.equal(crash.rec.length, 1);
+});
+
+const w2FixtureAvailable = process.platform === "win32" && process.env.FMS_OWNER_EXE && process.env.FMS_OWNER_TESTROOT;
+
+test("W2 실제 짝 — W1에서 얻은 정체성, 정확한 표식 바이트, 배타 생성", { skip: !w2FixtureAvailable }, async () => {
+  const root = process.env.FMS_OWNER_TESTROOT;
+  assert.ok(nodePath.isAbsolute(root) && /fms-owner/.test(root));
+  const work = mkdtempSync(nodePath.join(root, "w2js-"));
+  try {
+    const h = createOwnerHelper({ exePath: process.env.FMS_OWNER_EXE });
+    const stat = statSyncBig(work);
+    const { ok, id } = await h.mkdirOwned(work, `${stat.dev}:${stat.ino}`, "Image_Model");
+    assert.equal(ok, true);
+    const target = nodePath.join(work, "Image_Model");
+    assert.deepEqual(await h.openOwned(target, "0:1", "Job_9-a"), { ok: false, code: "OWNER_MISMATCH", created: false });
+    assert.deepEqual(readdirSync(target), []);
+    const jobId = "Job_9-a";
+    const race = await Promise.all(Array.from({ length: 6 }, () => h.openOwned(target, id, jobId)));
+    assert.equal(race.filter((r) => r.ok && r.written === true).length, 1);
+    assert.equal(race.filter((r) => r.code === "EEXIST" && r.created === false).length, 5);
+    const name = MARKER_PREFIX + jobId;
+    assert.deepEqual(readdirSync(target), [name]);
+    assert.deepEqual(readFileSync(nodePath.join(target, name)), Buffer.from(jobId, "utf8"));
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("W2 실제 짝 — 생성 직후 중단된 표식은 남기고 재시도하지 않음", { skip: !(w2FixtureAvailable && process.env.FMS_OWNER_TEST_EXE) }, async () => {
+  const root = process.env.FMS_OWNER_TESTROOT;
+  assert.ok(nodePath.isAbsolute(root) && /fms-owner/.test(root));
+  const work = mkdtempSync(nodePath.join(root, "w2-timeout-"));
+  try {
+    const exe = nodePath.join(work, "fms-owner-test.exe");
+    copyFileSync(process.env.FMS_OWNER_TEST_EXE, exe);
+    writeFileSync(exe + ".delay-ms", "8000");
+    const target = nodePath.join(work, "Target");
+    mkdirSync(target);
+    const stat = statSyncBig(target);
+    const id = `${stat.dev}:${stat.ino}`;
+    let calls = 0;
+    const h = createOwnerHelper({
+      exePath: exe,
+      timeoutMs: 3000,
+      spawn(cmd, args, opts) {
+        if (cmd === exe) calls++;
+        return nodeSpawn(cmd, args, opts);
+      },
+    });
+    const jobId = "Interrupted";
+    const name = MARKER_PREFIX + jobId;
+    const marker = nodePath.join(target, name);
+    const pending = h.openOwned(target, id, jobId);
+    const deadline = Date.now() + 2000;
+    while (!readdirSync(target).includes(name) && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    assert.deepEqual(readdirSync(target), [name]);
+    assert.throws(() => renameSync(target, target + "-moved"));
+    assert.throws(() => renameSync(marker, marker + "-moved"));
+    assert.deepEqual(await pending, UNKNOWN);
+    assert.equal(calls, 1);
+    assert.deepEqual(readdirSync(target), [name]);
+    assert.equal(readFileSync(marker).length, 0);
+    const prod = createOwnerHelper({ exePath: process.env.FMS_OWNER_EXE });
+    assert.deepEqual(await prod.openOwned(target, id, jobId), { ok: false, code: "EEXIST", created: false });
+    assert.equal(readFileSync(marker).length, 0);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
