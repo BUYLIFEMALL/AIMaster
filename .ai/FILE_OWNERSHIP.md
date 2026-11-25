@@ -1314,3 +1314,4 @@ ENGINE-089-SHOWN / CC-MUSIC-01: Master msg_eb5bb18362b5(순서 결정)·ECOM msg
 ENGINE-089-SHOWN / CC-MUSIC-01 해제: 213303880.
 FIS-FOLDER-SHOWN / CC-ECOM-01 등록(음악 담당 13-2 213303880, 주인님 「전체 경로, 사용자 이름만 가림」): free-image-studio/src/lib/studio/folderView.ts, src/lib/engine.ts(선택 결과 shown 전달), src/components/studio/EngineScreen.tsx(Pick 타입), tests/folderView.test.mjs.
 FIS-FOLDER-SHOWN / CC-ECOM-01 해제.
+FIS-FOLDER-SHOWN-MAC / CC-ECOM-01 등록(음악 담당 msg_4fb45ae0df28): free-image-studio/src/lib/studio/folderView.ts, tests/folderView.test.mjs.
