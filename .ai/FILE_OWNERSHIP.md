@@ -1186,3 +1186,4 @@ ENGINE-MODEL-ROOT-EXEC-PERSISTENCE 계획 일치 / CC-MUSIC-01 해제: 467d2ba79
 IMG-QUEUE-UI 표시 안 하는 썸네일 조회 제외 / CC-ECOM-01 해제.
 AIF-PERSONA-LIST-BOUNDARY / CC-SNS-01: Master msg_135adc765324(Mac msg_5197bbd7b5a7). ai-influencer-studio/src/lib/library/migrate.ts·createGate.ts·tests/libraryMigrate.test.mjs·tests/libraryCreateGate.test.mjs만(새 공용 헬퍼 경로 0). SQL·라우트·스위치·운영 0.
 AIF-PERSONA-LIST-BOUNDARY / CC-SNS-01 해제: 85327f942.
+IMG-QUEUE-UI 이전 연결 썸네일 차단 / CC-ECOM-01 등록(Master msg_647602b44feb): free-image-studio/src/components/studio/JobsScreen.tsx, tests/queueView.test.mjs, tests/overlayScreen.test.mjs·tests/sendToBanana.test.mjs·tests/screens.test.mjs(기대값만).
