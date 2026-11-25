@@ -8,6 +8,7 @@ import { Player } from "@remotion/player";
 import { renderMediaOnWeb } from "@remotion/web-renderer";
 import { ArrowDown, ArrowUp, Download, Film, FolderOpen, GripVertical, ImagePlus, Layers, Loader2, Mic, Music, Save, Trash2, Upload, Zap } from "lucide-react";
 import { TrimBar } from "./TrimBar";
+import { TrackLoudnessPanel } from "./TrackLoudnessPanel";
 import { EditComposition } from "@/components/edit/Composition";
 import { probeClip, readDuration, reencodeSoftware } from "@/components/edit/probe";
 import { createClient } from "@/lib/supabase/client";
@@ -72,6 +73,8 @@ const probeOpts = () => ({ cpuCanvas: renderCanvasFromParam(new URLSearchParams(
 export function EditStudio() {
   const params = useSearchParams();
   const [project, setProject] = useState<EditProject>(INITIAL);
+  /** 2026-11-25 M2-2 트랙 소리 제안 세대 — 불러오기·새로 만들기 때 올려 오래된 제안을 버린다 */
+  const [loadGen, setLoadGen] = useState(0);
   const [gallery, setGallery] = useState<ClientGeneration[] | null>(null);
   const [songs, setSongs] = useState<Song[] | null>(null);
   const [songAppUrl, setSongAppUrl] = useState("https://ai-music-studio.buylife.xyz");
@@ -515,6 +518,7 @@ export function EditStudio() {
       setProject((cur) => { cur.clips.forEach((c) => { URL.revokeObjectURL(c.src); if (c.voice) URL.revokeObjectURL(c.voice.src); }); if (cur.music) URL.revokeObjectURL(cur.music.src); return cur; });
       voiceBlobs.current.clear();
       setProject({ clips, aspect: saved.aspect, quality: saved.quality, transition: saved.transition, captionPosition: saved.captionPosition, captionStyle: saved.captionStyle, captionSize: saved.captionSize, clipAudio: saved.clipAudio, clipVolume: saved.clipVolume, voiceVolume: saved.voiceVolume, music, lang: saved.lang });
+      setLoadGen((g) => g + 1);
       setLangOrig(null);
       setEditId(j.id);
       setTitle(j.title);
@@ -540,6 +544,7 @@ export function EditStudio() {
     if (project.music) URL.revokeObjectURL(project.music.src);
     voiceBlobs.current.clear();
     setProject(INITIAL); setEditId(null); setTitle(""); setResult(null); setNotice(""); setError("");
+    setLoadGen((g) => g + 1);
   }
 
   async function startRender() {
@@ -979,6 +984,9 @@ export function EditStudio() {
           </div>
         )}
       </section>
+
+      {/* 2026-11-25 M2-2: 트랙별 소리 크기 맞추기(선택) — 누를 때만 재고, 고른 트랙만 적용 */}
+      <TrackLoudnessPanel project={project} setProject={setProject} disabled={isBusy} generation={loadGen} />
 
       {/* 5단계: 화면·자막 모양 + 미리보기 + 만들기 */}
       <section className={card}>

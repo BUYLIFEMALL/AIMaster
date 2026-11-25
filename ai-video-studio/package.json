@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --conditions=react-server --import tsx --test tests/assetIntakeError.test.mjs tests/trackDecode.test.mjs tests/trackLoudness.test.mjs tests/editVolume.test.mjs tests/silenceTrim.test.mjs tests/mergeAccessNotice.test.mjs tests/catalog.test.mjs tests/clipPlan.test.mjs tests/cpuCanvas.test.mjs tests/crossCut.test.mjs tests/librarySongs.test.mjs tests/pcVideo.test.mjs tests/postprocess.test.mjs tests/promptBoard.test.mjs tests/promptPolish.test.mjs tests/renderInfo.test.mjs tests/renderTrace.test.mjs tests/reuse.test.mjs tests/signedUrls.test.mjs tests/timeline.test.mjs tests/transcribe.test.mjs tests/translate.test.mjs tests/trim.test.mjs tests/uploadOrphans.test.mjs"
+    "test": "node --conditions=react-server --import tsx --test tests/assetIntakeError.test.mjs tests/trackDecode.test.mjs tests/trackLoudnessUi.test.mjs tests/trackLoudness.test.mjs tests/editVolume.test.mjs tests/silenceTrim.test.mjs tests/mergeAccessNotice.test.mjs tests/catalog.test.mjs tests/clipPlan.test.mjs tests/cpuCanvas.test.mjs tests/crossCut.test.mjs tests/librarySongs.test.mjs tests/pcVideo.test.mjs tests/postprocess.test.mjs tests/promptBoard.test.mjs tests/promptPolish.test.mjs tests/renderInfo.test.mjs tests/renderTrace.test.mjs tests/reuse.test.mjs tests/signedUrls.test.mjs tests/timeline.test.mjs tests/transcribe.test.mjs tests/translate.test.mjs tests/trim.test.mjs tests/uploadOrphans.test.mjs"
   },
   "dependencies": {
     "@remotion/google-fonts": "4.0.538",
