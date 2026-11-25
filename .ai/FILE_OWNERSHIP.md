@@ -1392,3 +1392,4 @@ ENGINE-089-OWNER-HELPER-R0-MAC / CC-MUSIC-01: Master msg_ec504e1b9922. free-musi
 ENGINE-089-OWNER-HELPER-R0-MAC / CC-MUSIC-01 해제: 1f47c7e69.
 AIF-D2-APPLY-RECORD / CC-SNS-01: Master msg_316d6c35f4ee D2 적용 기록. ai-influencer-studio/supabase/migrations/20261125175534_aif_quota_state_d2.sql(새 파일, 적용판 사본)·ai-influencer-studio/docs/APPLY_PREP_20261124_R1_D2.md 맨 위 한 줄만.
 AIF-D2-APPLY-RECORD / CC-SNS-01 해제: bd61c43dc.
+AIF-TEXTS-APPLY-RECORD / CC-SNS-01: Master msg_9723c5cf2077 글 저장 표 적용 기록. ai-influencer-studio/docs/APPLY_PREP_20261124_PLATFORM_TEXTS.md 맨 위 한 줄만.
