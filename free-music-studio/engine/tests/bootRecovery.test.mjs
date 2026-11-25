@@ -1,0 +1,275 @@
+// ENGINE-STARTUP-RECOVERY-P4 — 기동 복구 판정 시험(실제 dispatcher + planRecovery + 메모리 persist 주입, 실제 OS·포트·파일·엔진 0)
+import test from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { createMoveJournal } from "../src/persist.mjs";
+import { rootMoveOps } from "../src/modelRoot.mjs";
+import { planRecovery } from "../src/observe.mjs";
+import { createRecoveryDispatcher } from "../src/dispatch.mjs";
+import { createEngineSettings, bootSettings } from "../src/engineSettings.mjs";
+import { BOOT_HOLD_MESSAGE, BOOT_HOLD_STAGE, classifyBootRecovery, runBootRecovery } from "../src/bootRecovery.mjs";
+
+const p = path.win32;
+const DIR = "C:\\Users\\u\\AppData\\Local\\FreeMusicEngine";
+const SETTINGS = `${DIR}\\engine-settings.json`;
+const JOURNAL = `${DIR}\\model-root-move.json`;
+const OLD_IMG = "C:\\Old\\ImageModels";
+const MUS = "D:\\M";
+const NEW_IMG = "E:\\R\\ImageModels";
+const NEW_MUS = "E:\\R\\MusicModels";
+const STEPS = [
+  { kind: "image", method: "rename", from: OLD_IMG, to: NEW_IMG, fromId: "5:11" },
+  { kind: "music", method: "copy", from: MUS, to: NEW_MUS, fromId: "7:22" },
+];
+const OPS = rootMoveOps({ ok: true, noop: false, steps: STEPS });
+const OTHER_STEPS = [{ kind: "image", method: "rename", from: "F:\\A\\ImageModels", to: "F:\\B\\ImageModels", fromId: "9:9" }];
+const err = (code) => Object.assign(new Error(code), { code });
+
+function memFs(initial = {}) {
+  const files = new Map(Object.entries(initial));
+  const fs = {
+    files,
+    onRead: null,
+    async readFile(f) {
+      if (fs.onRead) fs.onRead(f);
+      if (!files.has(f)) throw err("ENOENT");
+      return files.get(f);
+    },
+    async writeFile(f, t) {
+      files.set(f, String(t));
+    },
+    async rename(a, b) {
+      files.set(b, files.get(a));
+      files.delete(a);
+    },
+    async rm(f) {
+      if (!files.has(f)) throw err("ENOENT");
+      files.delete(f);
+    },
+  };
+  return fs;
+}
+
+function world(dirs) {
+  const calls = [];
+  const fail = { at: null };
+  let n = 0;
+  const step = (name) => {
+    n += 1;
+    calls.push(name);
+    if (fail.at === n) throw err("EIO");
+  };
+  const probe = {
+    async stat(d) {
+      if (!dirs[d]) throw err("ENOENT");
+      return { exists: true, dev: dirs[d].dev, ino: dirs[d].ino };
+    },
+    realpath: async (d) => d,
+    marker: async (d, jobId) => dirs[d]?.marker === jobId,
+    complete: async (d, jobId) => dirs[d]?.complete === jobId,
+  };
+  const fx = {
+    async rename(a, b) {
+      step(`rename ${a} -> ${b}`);
+      if (!dirs[a] || dirs[b]) throw err("EEXIST");
+      dirs[b] = dirs[a];
+      delete dirs[a];
+    },
+    async removeMarked(d, jobId) {
+      step(`remove-marked ${d}`);
+      if (dirs[d]?.marker !== jobId) throw err("EPERM");
+      delete dirs[d];
+    },
+    async removeOriginal(d) {
+      step(`remove-original ${d}`);
+      delete dirs[d];
+    },
+  };
+  return { dirs, calls, fail, probe, fx };
+}
+
+/** 기동 복구 주입 묶음 — 설정·기록·세계를 메모리로, 실제 dispatcher·planRecovery 그대로 */
+async function rig({ settings, upTo, dirs }) {
+  const fs = memFs({ [SETTINGS]: JSON.stringify(settings) });
+  const eng = createEngineSettings({ file: SETTINGS, fs, p });
+  const journal = createMoveJournal({ file: JOURNAL, fs, p });
+  await journal.start({ jobId: "job1", genBefore: 7, steps: STEPS, ops: OPS });
+  for (let i = 0; i <= upTo; i++) {
+    await journal.intent(i, OPS[i].op, OPS[i].kind);
+    if (i < upTo) await journal.done(i);
+  }
+  const w = world(dirs);
+  const settingsReader = { read: () => eng.store.read() };
+  const plan = () => planRecovery({ settings: settingsReader, journal, probe: w.probe, p });
+  const recovery = createRecoveryDispatcher({ plan, fx: w.fx, journal });
+  return { fs, eng, journal, w, recovery };
+}
+const EXPLICIT = { gen: 7, lastJob: "old", imageDir: OLD_IMG, modelsDir: MUS, tier: "xl", keep: 1 };
+const MID_DIRS = () => ({ [NEW_IMG]: { dev: 5, ino: 11 }, [MUS]: { dev: 7, ino: 22 }, [NEW_MUS]: { dev: 9, ino: 1, marker: "job1", complete: "job1" } });
+const OPTS = [{ id: "turbo", supported: true }, { id: "xl", supported: true }];
+const DEF = { id: "turbo" };
+
+test("주입 없음 — 기존 기동 그대로 열림", async () => {
+  assert.deepEqual({ ...(await runBootRecovery()) }, { open: true, detail: "not-injected", injected: false });
+  assert.deepEqual({ ...(await runBootRecovery({ recovery: null })) }, { open: true, detail: "not-injected", injected: false });
+});
+
+test("명시 경로 정상 — 실제 dispatcher가 되돌리고 정리 확인(settled)되면 열림, 그 뒤 최신 설정으로 경로·음질 적용", async () => {
+  const r = await rig({ settings: EXPLICIT, upTo: 2, dirs: MID_DIRS() });
+  const g = await runBootRecovery({ recovery: r.recovery });
+  assert.deepEqual({ ...g }, { open: true, detail: "settled", injected: true });
+  assert.deepEqual(r.w.calls, [`remove-marked ${NEW_MUS}`, `rename ${NEW_IMG} -> ${OLD_IMG}`]);
+  assert.equal(await r.journal.read(), null); // 기록 정리됨
+  // 열린 뒤에만 최신 설정을 다시 읽어 적용(main과 같은 순서)
+  const boot = bootSettings(await r.eng.status(), { dataDir: DIR, options: OPTS, defaultProfile: DEF });
+  assert.deepEqual([boot.heavyDir, boot.custom, boot.profile.id, boot.imageDir, boot.settleImage], [MUS, true, "xl", OLD_IMG, true]);
+});
+
+test("기본 경로 증거 부족(설정에 경로 칸 없음) — 보류·할 일 0·기록 보존", async () => {
+  const r = await rig({ settings: { gen: 7, lastJob: "old", tier: "xl" }, upTo: 2, dirs: MID_DIRS() });
+  const g = await runBootRecovery({ recovery: r.recovery });
+  assert.deepEqual({ ...g }, { open: false, detail: "settings-path-unknown", injected: true });
+  assert.deepEqual(r.w.calls, []);
+  assert.notEqual(await r.journal.read(), null);
+});
+
+test("정리 실패 — 첫 동작 실패면 보류(op-failed), 기록 보존", async () => {
+  const r = await rig({ settings: EXPLICIT, upTo: 2, dirs: MID_DIRS() });
+  r.w.fail.at = 1;
+  const g = await runBootRecovery({ recovery: r.recovery });
+  assert.deepEqual([g.open, g.detail], [false, "op-failed"]);
+  assert.notEqual(await r.journal.read(), null);
+});
+
+test("교체 — 계획 뒤 기록이 다른 작업으로 바뀌면 보류(journal-changed)·동작 0·대체 기록 보존", async () => {
+  const r = await rig({ settings: EXPLICIT, upTo: 2, dirs: MID_DIRS() });
+  const other = JSON.stringify({ jobId: "job2", genBefore: 7, steps: OTHER_STEPS, ops: rootMoveOps({ ok: true, noop: false, steps: OTHER_STEPS }), intents: [] }, null, 2);
+  let journalReads = 0;
+  r.fs.onRead = (f) => {
+    if (f !== JOURNAL) return;
+    journalReads += 1;
+    if (journalReads === 3) r.fs.files.set(JOURNAL, other); // dispatcher 선행 읽기 → planRecovery 읽기 → 이 직전에 교체
+  };
+  const g = await runBootRecovery({ recovery: r.recovery });
+  assert.equal(g.open, false);
+  assert.equal(r.w.calls.length, 0);
+  assert.equal(r.fs.files.get(JOURNAL), other);
+});
+
+test("재진입 — 같은 dispatcher가 실행 중이면 두 번째는 busy로 보류", async () => {
+  const r = await rig({ settings: EXPLICIT, upTo: 2, dirs: MID_DIRS() });
+  const [a, b] = await Promise.all([runBootRecovery({ recovery: r.recovery }), runBootRecovery({ recovery: r.recovery })]);
+  assert.deepEqual([a.open, b.open, b.detail], [true, false, "busy"]);
+});
+
+test("결과 판정 — 정확히 idle·settled(평범한 값)만 열림, 그 밖·getter·예외는 보류, detail은 안전한 코드만", async () => {
+  assert.equal(classifyBootRecovery({ state: "idle", settled: true, done: 0, total: 0 }).open, true);
+  for (const [r, d] of [
+    [{ state: "idle" }, "not-settled"],
+    [{ state: "idle", settled: "true" }, "not-settled"],
+    [{ state: "recovering", done: 1, total: 2 }, "recovering"],
+    [{ state: "busy" }, "busy"],
+    [{ state: "failed", reason: "needs-check", detail: "identity-alias" }, "identity-alias"],
+    [{ state: "failed", detail: "C:\\Users\\secret path" }, "failed"],
+    [{ state: "failed", detail: "x".repeat(80) }, "failed"],
+    [{ state: "weird" }, "recovery-unknown"],
+    [null, "recovery-unknown"],
+    [[], "recovery-unknown"],
+    ["idle", "recovery-unknown"],
+  ]) assert.deepEqual([classifyBootRecovery(r).open, classifyBootRecovery(r).detail], [false, d], JSON.stringify(r));
+  const getterState = { get state() {
+    return "idle";
+  }, settled: true };
+  assert.deepEqual([classifyBootRecovery(getterState).open, classifyBootRecovery(getterState).detail], [false, "recovery-unknown"]);
+  const throwing = new Proxy({}, { getOwnPropertyDescriptor() {
+    throw new Error("C:\\secret");
+  } });
+  assert.equal(classifyBootRecovery(throwing).open, false);
+  // 실행기 모양 오류·예외(원문 비공개)
+  assert.deepEqual([(await runBootRecovery({ recovery: {} })).detail, (await runBootRecovery({ recovery: { run: 1 } })).detail], ["recovery-invalid", "recovery-invalid"]);
+  const boom = await runBootRecovery({ recovery: { run: async () => Promise.reject(new Error("D:\\private\\path")) } });
+  assert.deepEqual([boom.open, boom.detail], [false, "recovery-error"]);
+  assert.ok(!/[A-Za-z]:\\/.test(BOOT_HOLD_MESSAGE) && !/[A-Za-z]:\\/.test(BOOT_HOLD_STAGE));
+  assert.ok(Object.isFrozen(boom));
+});
+
+test("main.mjs 게이트 순서 — 보관함 초기화 뒤·설정 재조회·그림 정리·대기열·활성 앞에서 판정, 보류면 경로 쓰기 0, 실제 복구 미연결", () => {
+  const src = readFileSync(fileURLToPath(new URL("../src/main.mjs", import.meta.url)), "utf8");
+  const at = (s, from = 0) => {
+    const i = src.indexOf(s, from);
+    assert.ok(i >= 0, `없음: ${s}`);
+    return i;
+  };
+  const gate = at("const bootGate = await runBootRecovery({ recovery: bootRecovery });");
+  assert.ok(at("initGuard.install()") < gate && at("await library.init();") < gate);
+  for (const s of ["const boot = bootSettings(bootGate.open ? await engineSettings.status()", "await settleImageDir({", "const queue = createQueue({", "owner.activate(gateway.listeners(\"request\")[0])"]) assert.ok(gate < at(s), s);
+  // (moveModels 등 함수 정의는 소스상 위에 있어도 활성 뒤에만 불린다 — 아래에서 함수마다 보류 확인이 동작보다 앞인지 본다)
+  // 실제 복구 어댑터·환경 스위치 미연결
+  assert.match(src, /const bootRecovery = undefined;/);
+  assert.doesNotMatch(src, /process\.env\.FMS_[A-Z_]*RECOVER/);
+  // 보류 확인 위치(각 함수 첫 줄 근처, 동작보다 앞)
+  const guardBefore = (fnStart, action) => {
+    const f = at(fnStart);
+    assert.ok(at("bootHeld()", f) < at(action, f), `${fnStart} → ${action}`);
+  };
+  guardBefore("async function moveModels(", "await mkdir(to, { recursive: true });");
+  guardBefore("async function removeStorageItem(", "await removeBestEffort(p)");
+  guardBefore("const moveImageModels = async (target, mode) => {", "return moveImageModelsNow(target, mode);");
+  guardBefore("async function setQuality(", "await saveEngineSettings({ tier: opt.id });");
+  guardBefore("removeEngine: async (id) => {", "await removePyEngine(heavyDir, e);");
+  guardBefore("const queue = createQueue({", "if (!sharedTurn(job, scopedQueue)) return false;");
+  assert.match(src, /canRun: \(job\) => !bootHeld\(\) && sharedTurn\(job, queue\)/);
+  // 음악 시작 보류·상태 고정 문구·경로 비공개
+  const tail = at("  ffmpeg = hasFfmpeg();\n");
+  assert.ok(at("if (bootHeld()) {", tail) < at("await startMusicEngine();\n    logLine(\"✔ 준비됨", tail));
+  assert.match(src, /modelsDir: bootHeld\(\) \? "" : heavyDir/);
+  assert.match(src, /state\.stage = BOOT_HOLD_STAGE;\n\s+state\.error = BOOT_HOLD_MESSAGE;/);
+  // 보류면 최신 설정을 읽지 않고 기본 판정(그림 정리 0)
+  assert.match(src, /bootGate\.open \? await engineSettings\.status\(\) : \{ ok: false, why: `recovery-\$\{bootGate\.detail\}` \}/);
+  // Master msg_8a371911d05f: 보류면 정상 핸들러를 켜지 않고(시작 리스너 유지) 연결 코드도 보이지 않음
+  assert.match(src, /if \(bootGate\.open\) owner\.activate\(gateway\.listeners\("request"\)\[0\]\);/);
+  assert.equal(src.split("owner.activate(").length - 1, 1);
+  assert.match(src, /gatewayOpen = bootGate\.open;\nif \(gatewayOpen && pendingPairCode\) showPairCode\(pendingPairCode\);/);
+});
+
+test("보류 상태 HTTP 경계 — 시작 리스너만: 상태는 고정 문구·ready false, OPTIONS 204, 연결·보관함·쓰기 요청 503(경로·예외 원문 0)", async () => {
+  const { EventEmitter } = await import("node:events");
+  const { createStartupOwner, STARTING_MESSAGE } = await import("../src/startup.mjs");
+  let server;
+  const createServer = (listener) => {
+    server = new EventEmitter();
+    server.listener = listener;
+    server.listen = () => process.nextTick(() => server.emit("listening"));
+    server.close = (cb) => cb?.();
+    return server;
+  };
+  // main과 같은 보류 상태(고정 문구)
+  const state = { ready: false, stage: BOOT_HOLD_STAGE, mode: "gpu", device: "cuda", note: "", error: BOOT_HOLD_MESSAGE };
+  const owner = createStartupOwner({ port: 47821, version: "x", getState: () => ({ ...state }), createServer });
+  await owner.claim(); // 보류면 activate를 부르지 않는다
+  const call = (method, url, origin = "http://localhost:3000") =>
+    new Promise((resolve) => {
+      const res = { status: 0, body: "" };
+      server.listener({ method, url, headers: { origin } }, {
+        writeHead(st) {
+          res.status = st;
+        },
+        end(b) {
+          res.body = b ?? "";
+          resolve(res);
+        },
+      });
+    });
+  const st = await call("GET", "/status");
+  const body = JSON.parse(st.body);
+  assert.deepEqual([st.status, body.ready, body.stage, body.error], [200, false, BOOT_HOLD_STAGE, BOOT_HOLD_MESSAGE]);
+  assert.ok(!/[A-Za-z]:\\/.test(st.body)); // 경로 없음
+  assert.equal((await call("OPTIONS", "/pair")).status, 204);
+  for (const [m, u] of [["POST", "/pair"], ["GET", "/library"], ["POST", "/library/art"], ["POST", "/queue"], ["POST", "/storage/move"], ["POST", "/storage/remove"], ["POST", "/image-models/folder"], ["POST", "/quality"], ["DELETE", "/engines/x"]]) {
+    const r = await call(m, u);
+    assert.deepEqual([r.status, JSON.parse(r.body).error], [503, STARTING_MESSAGE], `${m} ${u}`);
+  }
+  assert.equal(owner.active, false);
+});

@@ -122,7 +122,7 @@ test("main.mjs 연결 — 설정 쓰기 다섯 곳 모두 한 인스턴스, 옮�
   };
   // 자동 그림 폴더 정리 앞에 보류 확인
   // P2-FRESH: 한 번 읽은 판정(boot)의 settleImage로 막고, current·target도 같은 boot 값
-  assert.ok(at("const boot = bootSettings(await engineSettings.status()") < at("let imageDir = !boot.settleImage"));
+  assert.ok(at("const boot = bootSettings(bootGate.open ? await engineSettings.status()") < at("let imageDir = !boot.settleImage"));
   assert.ok(at("let imageDir = !boot.settleImage") < at("await settleImageDir({"));
   assert.ok(at("current: boot.imageDir,") > at("await settleImageDir({") && at("target: defaultImageDir({ modelsDir: boot.modelsDir, fallback: dataDir })") > at("await settleImageDir({"));
   assert.ok(at("applyHeavyDir(boot.heavyDir, boot.custom);") < at("await settleImageDir({") && at("profile = boot.profile;") < at("await settleImageDir({"));

@@ -26,6 +26,7 @@ import { createLyricAligner } from "./lyricAlign.mjs";
 import { createScopedTokens, newToken, publicImageSystem, SCOPED_SITE_ORIGINS } from "./security.mjs";
 import { claimFailureLines, createInitGuard, createStartupOwner } from "./startup.mjs";
 import { bootSettings, createEngineSettings, SETTINGS_HOLD_MESSAGE } from "./engineSettings.mjs";
+import { BOOT_HOLD_MESSAGE, BOOT_HOLD_STAGE, runBootRecovery } from "./bootRecovery.mjs";
 import { ensureTools, useTools } from "./tools.mjs";
 import { runYue2, yue2Installed, yue2MissingBytes, yue2Paths, yue2Support, YUE2_LICENSE } from "./yue2.mjs";
 import { pyCatalog, pyEngine, pyErrorCause, pyInstalled, pyMissingGb, pyPaths, pySupport, removePyEngine, runPyEngine } from "./pyengines.mjs";
@@ -287,6 +288,7 @@ async function storageReport() {
 }
 /** POST /storage/remove { id } */
 async function removeStorageItem(id) {
+  if (bootHeld()) return { ok: false, status: 409, error: BOOT_HOLD_MESSAGE }; // P4: 기동 복구 보류 중 — 모델 경로 지우기 0
   const it = (await storageItemsNow()).find((x) => x.id === id);
   if (!it) return { ok: false, status: 404, error: "그 항목이 없습니다(이미 지웠을 수 있음)." };
   if (!it.removable) return { ok: false, status: 409, error: it.note || "지금은 지울 수 없습니다." };
@@ -301,6 +303,7 @@ async function removeStorageItem(id) {
  * 옮기는 동안 ACE-Step을 끄고 대기열은 기다린다. 실패하면 예전 폴더 그대로 쓴다.
  */
 async function moveModels(target, mode) {
+  if (bootHeld()) return { ok: false, status: 409, error: BOOT_HOLD_MESSAGE }; // P4: 기동 복구 보류 중 — 옮기기 0
   if (moving) return { ok: false, status: 409, error: "이미 옮기는 중입니다." };
   if (restarting || aceStarting) return { ok: false, status: 409, error: "엔진을 켜거나 구성을 바꾸는 중입니다. 잠시 뒤 다시 시도해 주세요." };
   if (yue2Running || queue.running() || scopedQueue.running()) return { ok: false, status: 409, error: "곡을 만드는 중입니다. 끝난 뒤 바꿔 주세요." };
@@ -416,11 +419,22 @@ const imageSystem = async () => {
 // P2-FRESH(Master msg_76a1df708b2c): 연결 문을 잡고 보관함 등 설정과 상관없는 초기화를 마친 뒤, 경로·음질을 처음 쓰기 직전에
 // 설정을 한 번만 읽어(검증 결과 + 값) 모델 폴더·음질·그림 폴더·자동 그림 폴더 정리 여부를 모두 같은 값으로 정한다.
 // (앞 엔진이 포트를 놓기 직전에 바꾼 설정도 반영 — 포트 잡기 전에 읽은 낡은 값은 쓰지 않음)
-const boot = bootSettings(await engineSettings.status(), { dataDir, options: startOptions, defaultProfile });
+// P4(Master msg_ea8d8599ff3a, 설계 15-3의 4단계): 모델 경로를 쓰는 어떤 일보다 먼저 기동 복구 판정을 기다린다.
+// 주입된 복구 실행기가 없으면(지금 운영) 그대로 열림. 정확히 idle·settled일 때만 최신 설정을 다시 읽어 적용하고,
+// 그 밖(복구 중·확인 필요·실행 중·불명·예외)은 보류 — 기본 판정으로 두고 그림 정리·음악 시작·대기열·폴더 옮기기/지우기·음질·엔진 지우기 0.
+const bootRecovery = undefined; // 실제 복구 어댑터는 아직 연결하지 않음(P5/P6)
+const bootGate = await runBootRecovery({ recovery: bootRecovery });
+const bootHeld = () => !bootGate.open;
+if (bootHeld()) {
+  state.stage = BOOT_HOLD_STAGE;
+  state.error = BOOT_HOLD_MESSAGE;
+  logLine(`⚠ ${BOOT_HOLD_MESSAGE} (${bootGate.detail})`);
+}
+const boot = bootSettings(bootGate.open ? await engineSettings.status() : { ok: false, why: `recovery-${bootGate.detail}` }, { dataDir, options: startOptions, defaultProfile });
 applyHeavyDir(boot.heavyDir, boot.custom);
 profile = boot.profile;
 // P2: 설정 파일을 믿을 수 없으면(손상·읽기 실패) 처음 켤 때의 자동 그림 폴더 정리(폴더 옮기기 + 설정 저장)를 보류하고 지금 자리를 그대로 쓴다
-if (boot.hold) logLine(`⚠ 엔진 설정 파일을 읽지 못해(${boot.hold}) 기본 모델 폴더·기본 음질로 켜고 그림 모델 폴더 자동 정리를 보류합니다. 파일은 그대로 두었습니다.`);
+if (boot.hold && bootGate.open) logLine(`⚠ 엔진 설정 파일을 읽지 못해(${boot.hold}) 기본 모델 폴더·기본 음질로 켜고 그림 모델 폴더 자동 정리를 보류합니다. 파일은 그대로 두었습니다.`);
 let imageDir = !boot.settleImage
   ? ""
   : (
@@ -435,6 +449,7 @@ let imageDir = !boot.settleImage
 const imageArt = createImageArt({ dataDir: () => heavyDir, getCustomDir: () => imageDir, getSystem: imageSystem, log: logLine });
 /** POST /image-models/folder — 그림 모델만 다른 폴더(드라이브)로 */
 const moveImageModels = async (target, mode) => {
+  if (bootHeld()) throw new Error(BOOT_HOLD_MESSAGE); // P4: 기동 복구 보류 중 — 옮기기 0
   if (await engineSettings.holdIfBroken()) throw new Error(SETTINGS_HOLD_MESSAGE); // P2: 옮긴 뒤 설정을 못 남기는 일이 없게 먼저 보류
   return moveImageModelsNow(target, mode);
 };
@@ -459,6 +474,7 @@ const queue = createQueue({
     job.kind === "art" ? artRun(job, signal, stage) : job.kind === "stems" || job.kind === "align" ? stemsRun(job, signal, stage) : job.kind === "master" ? masterRun(job, signal, stage) : job.engine === "yue2" ? yue2Run(job, signal, stage) : job.engine === "acestep" || !job.engine ? aceRun(job, signal, stage) : pyRun(job, signal, stage),
   // ACE-Step 작업은 ACE-Step이 준비돼야, 다른 엔진 작업은 ACE-Step을 켜거나 구성을 바꾸는 중이 아니면 된다
   canRun: (job) => {
+    if (bootHeld()) return false; // P4: 기동 복구 보류 중 — 모델을 쓰는 작업은 기다림
     if (!sharedTurn(job, scopedQueue)) return false; // IMG-P1 PR-A: 새 그림 사이트 대기열과 합쳐 접수 순 한 번에 하나
     if (job.engine && job.engine !== "acestep") return !restarting && !aceStarting;
     if (yue2Pausing) resumeAce(); // 뒤에 있던 YuE2 작업이 취소돼 ACE-Step이 멈춘 채 남은 경우
@@ -482,7 +498,7 @@ const scopedQueue = createQueue({
   failClosed: true,
   validate: isScopedArtJob, // 출처·범위·접수 번호·그림 내용이 빠진 기록은 실행하지 않고 이 대기열만 닫는다
   run: (job, signal, stage) => artRun(job, signal, stage),
-  canRun: (job) => sharedTurn(job, queue) && !restarting && !aceStarting,
+  canRun: (job) => !bootHeld() && sharedTurn(job, queue) && !restarting && !aceStarting, // P4: 보류 중 그림 작업 0
   onFinished: (job) => {
     logLine(`🖼 그림 대기열: ${job.title} — ${job.stage}${job.error ? ` (${job.error})` : ""}`);
     void queue.pump(); // 기다리던 기존 대기열 작업 차례
@@ -505,12 +521,13 @@ let pendingPairCode = "";
 const showPairCode = (code) => logLine(`\n  🔑 연결 코드: ${code}  (사이트 「내 PC 엔진」 화면에 입력)\n`);
 const gateway = createGateway({
   version: VERSION,
-  getState: () => ({ ...state, paired: tokens.size > 0, features: ["library", "folder", "browse", "quality", "system", "queue", "engines", "pyengines", "storage", "art", "cover", "waveform", "safe-delete", "local-art", "albums", "image-manage", ...(ffmpeg ? ["master", "master-tone", "video", "extend"] : []), ...(yue2.ok ? ["yue2cover"] : []), ...(stemDev().ok ? ["stems", ...(ffmpeg ? ["align"] : [])] : []), ...(yue2.ok ? ["yue2"] : []), ...pyOk], libraryDir: library.dir, modelsDir: heavyDir, quality: { ...profile, vramGb, ffmpeg } }),
+  getState: () => ({ ...state, paired: tokens.size > 0, features: ["library", "folder", "browse", "quality", "system", "queue", "engines", "pyengines", "storage", "art", "cover", "waveform", "safe-delete", "local-art", "albums", "image-manage", ...(ffmpeg ? ["master", "master-tone", "video", "extend"] : []), ...(yue2.ok ? ["yue2cover"] : []), ...(stemDev().ok ? ["stems", ...(ffmpeg ? ["align"] : [])] : []), ...(yue2.ok ? ["yue2"] : []), ...pyOk], libraryDir: library.dir, modelsDir: bootHeld() ? "" : heavyDir, quality: { ...profile, vramGb, ffmpeg } }),
   systemReport,
   // 엔진 이름 → 분류(없는 엔진·이 PC에서 안 되는 엔진은 null)
   engineLicense: (id) => (id === "yue2" ? (yue2.ok ? YUE2_LICENSE : null) : pyOk.includes(id) ? pyEngine(id).license : null),
   setHfToken: (t) => (hfToken = t),
   removeEngine: async (id) => {
+    if (bootHeld()) return { ok: false, status: 409, error: BOOT_HOLD_MESSAGE }; // P4: 기동 복구 보류 중 — 모델 경로 지우기 0
     const e = pyEngine(id);
     if (!e) return { ok: false, status: 400, error: "지울 수 없는 엔진입니다." };
     if (queue.list().some((j) => j.engine === id && (j.status === "queued" || j.status === "running"))) return { ok: false, status: 409, error: "이 엔진으로 만드는 작업이 끝난 뒤 지워 주세요." };
@@ -547,14 +564,16 @@ const gateway = createGateway({
   onPairCode: (code) => (gatewayOpen ? showPairCode(code) : (pendingPairCode = code)),
 });
 // 초기화가 끝났다 — 연결 문은 이미 잡고 있으므로(owner) 게이트웨이가 만든 정상 핸들러로 바꾼다(게이트웨이 서버 자체는 listen하지 않음)
-owner.activate(gateway.listeners("request")[0]);
+// P4(Master msg_8a371911d05f): 기동 복구 보류면 정상 핸들러를 켜지 않는다 — 시작 리스너가 상태 확인(고정 문구·ready false)·OPTIONS만, 나머지 503
+if (bootGate.open) owner.activate(gateway.listeners("request")[0]);
 initGuard.uninstall();
 logLine(`AI 무료음악 자동화 엔진 ${VERSION} — 연결 문 http://127.0.0.1:${GATEWAY_PORT}  · ${device.mode}`);
 logLine(`  🎚️ 음질: ${profile.label}${vramGb ? ` (그래픽 메모리 ${vramGb}GB)` : ""} · MP3 변환 ${ffmpeg ? "가능" : "불가(ffmpeg 없음 — FLAC 원음만)"}`);
 if (yue2.ok) logLine(`  🎛️ 비상업용 음악 엔진 YuE2 사용 가능 — ${yue2.profile.label}`);
 if (pyOk.length) logLine(`  🎛️ 추가 음악 엔진 사용 가능 — ${pyOk.map((id) => pyEngine(id).name).join(", ")} (처음 고를 때 받음)`);
-gatewayOpen = true;
-if (pendingPairCode) showPairCode(pendingPairCode);
+// 보류 중에는 연결(페어링)도 받지 않으므로 연결 코드를 보이지 않는다
+gatewayOpen = bootGate.open;
+if (gatewayOpen && pendingPairCode) showPairCode(pendingPairCode);
 
 let child = null;
 let restarting = false;
@@ -668,6 +687,7 @@ async function startMusicEngineInner() {
  * @returns {Promise<{ ok: true, quality: object } | { ok: false, error: string, status: number }>}
  */
 async function setQuality(tierId) {
+  if (bootHeld()) return { ok: false, status: 409, error: BOOT_HOLD_MESSAGE }; // P4: 기동 복구 보류 중 — 음질 저장·엔진 다시 켜기 0
   if (restarting) return { ok: false, status: 409, error: moving ? "모델 폴더를 옮기는 중입니다. 끝난 뒤 다시 시도해 주세요." : "구성을 바꾸는 중입니다. 잠시 뒤 다시 시도해 주세요." };
   if (yue2Pausing) return { ok: false, status: 409, error: "다른 음악 엔진으로 곡을 만드는 중입니다. 끝난 뒤 다시 시도해 주세요." };
   const report = await systemReport();
@@ -730,7 +750,12 @@ if (!device.supported) {
   }
   useTools(dataDir);
   ffmpeg = hasFfmpeg();
-  try {
+  // P4: 관련 없는 경로임을 증명할 수 없으므로 음악도 보류(도구 받기 진행 문구를 고정 상태로 되돌림)
+  if (bootHeld()) {
+    state.stage = BOOT_HOLD_STAGE;
+    state.error = BOOT_HOLD_MESSAGE;
+    logLine("⚠ 폴더 상태 확인이 끝나지 않아 음악 엔진을 켜지 않았습니다.");
+  } else try {
     await startMusicEngine();
     logLine("✔ 준비됨 — 사이트에서 노래를 만들 수 있습니다.");
     logLine(`  💾 저장 폴더: ${library.dir}  (사이트 「내 PC 엔진」 화면에서 바꿀 수 있음)`);

@@ -224,7 +224,7 @@ test("main.mjs 시작 순서 — 연결 문 소유 전에는 읽기만, 쓰기·
   assert.deepEqual(before.map((l) => l.trim()), ["const ACESTEP_PORT = await pickFreePort();"]);
   assert.doesNotMatch(src, /startSettings/);
   // 기동 설정 한 번 읽기는 소유·보관함 초기화 뒤, 그림 폴더 정리(경로 처음 쓰기) 직전
-  const boot = at("const boot = bootSettings(await engineSettings.status()");
+  const boot = at("const boot = bootSettings(bootGate.open ? await engineSettings.status()");
   assert.ok(boot > guard && boot > at("await library.init();") && boot < at("await settleImageDir({") && boot < activate);
   assert.equal(src.split("await engineSettings.status()").length - 1, 1);
   // 소유 전 최상위 줄에 쓰기·끄기·받기·로그 열기 호출 없음
