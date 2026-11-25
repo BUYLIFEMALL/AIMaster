@@ -133,6 +133,9 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
   }, [overlayOpen, rows, memberId, scope]);
   // 전환되면 이전 창 상태도 비운다(다시 같아져도 저절로 다시 열리지 않음) — 그리기 중 조건부 상태 맞추기(React 권장 방식)
   if (overlayOpen && !overlayRow) setOverlayOpen(null);
+  // 지금 살아 있는 편집 열쇠 — 편집창의 늦은 저장 콜백이 쓰기 직전에 다시 본다
+  const [liveOverlay] = useState(() => createHolder<string | null>(null));
+  useEffect(() => liveOverlay.set(overlayRow && overlayOpen ? overlayOpen.key : null));
   // 화면에 그려도 되는 미리보기 — 지금 회원·연결·작업 열쇠와 같은 캐시만(이전 연결·다른 회원 그림은 표시 0)
   const shownThumbs = useMemo(() => {
     const o: Record<string, string> = {};
@@ -501,6 +504,7 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
           row={overlayRow}
           load={overlayLoad}
           write={write}
+          alive={((k) => () => !!k && liveOverlay.get() === k)(overlayOpen?.key)}
           onClose={() => setOverlayOpen(null)}
           onSaved={(m) => {
             setOverlayOpen(null);

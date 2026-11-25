@@ -20,10 +20,25 @@ type Props = {
   write: Writer;
   onClose: () => void;
   onSaved: (message: string) => void;
+  /** 지금도 같은 편집(회원|연결|작업)이 살아 있는가 — 파일 쓰기를 시작하기 직전과 결과를 알리기 직전에 본다(Master msg_02619dab6aed) */
+  alive?: () => boolean;
 };
 
+/** 이 창이 화면에 붙어 있는가 — 그리기와 무관해 상태로 두지 않고 함수로만 다룬다 */
+function createMounted() {
+  let on = false;
+  return { set: (x: boolean) => void (on = x), get: () => on };
+}
+
 /** 완성 그림 위에 한글 문구 넣기 — 모두 브라우저 캔버스에서(서버·AI 호출 없음). 결과는 새 파일로만 저장한다 */
-export function TextOverlayDialog({ row, load, write, onClose, onSaved }: Props) {
+export function TextOverlayDialog({ row, load, write, onClose, onSaved, alive = () => true }: Props) {
+  const [mounted] = useState(createMounted);
+  useEffect(() => {
+    mounted.set(true);
+    return () => mounted.set(false);
+  }, [mounted]);
+  /** 쓰기 시작·결과 알림 직전 확인: 창이 붙어 있고 같은 편집이 아직 유효한가 */
+  const current = () => mounted.get() && alive();
   const canvas = useRef<HTMLCanvasElement>(null);
   const first = useRef<HTMLTextAreaElement>(null);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
@@ -110,16 +125,25 @@ export function TextOverlayDialog({ row, load, write, onClose, onSaved }: Props)
     setBusy(true);
     c.toBlob(
       (blob) => {
+        // 파일 데이터가 만들어지는 사이 창을 닫았거나 회원·연결·작업이 바뀌었으면 쓰기를 시작하지 않는다(상태 표시도 하지 않음)
+        if (!current()) return;
         if (!blob) {
           setBusy(false);
           setError("저장 파일을 만들지 못했습니다.");
           return;
         }
         const name = overlayFileName(row, format);
+        // 이미 시작한 쓰기는 되돌리지 않고, 끝났을 때 창이 무효면 결과 표시만 버린다(다른 창·안내를 덮지 않음)
         write(name, blob)
-          .then(() => onSaved(`「${row.title}」에 문구를 넣어 ${name}(으)로 저장했습니다. 원본 그림은 그대로입니다.`))
-          .catch(() => setError("저장하지 못했습니다. 저장 폴더 권한을 확인하거나 다시 눌러 주세요."))
-          .finally(() => setBusy(false));
+          .then(() => {
+            if (current()) onSaved(`「${row.title}」에 문구를 넣어 ${name}(으)로 저장했습니다. 원본 그림은 그대로입니다.`);
+          })
+          .catch(() => {
+            if (current()) setError("저장하지 못했습니다. 저장 폴더 권한을 확인하거나 다시 눌러 주세요.");
+          })
+          .finally(() => {
+            if (mounted.get()) setBusy(false);
+          });
       },
       format === "jpeg" ? "image/jpeg" : "image/png",
       0.95,
