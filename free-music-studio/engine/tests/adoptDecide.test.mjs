@@ -67,6 +67,20 @@ test("Q3~Q6 — lockId 하나로는 종결하지 않음", () => {
   assert.equal(d({ journal: J({ releaseIntent: rel("completed"), releaseDone: rel("completed") }), lock: { state: "unknown" } }).why, "lock-unknown");
 });
 
+test("Master 재현 — 해제 기록이 모두 맞아도 「있음」 잠금의 정체성이 없거나 0:0이면 lock-unknown·정리 0", () => {
+  const j = J({ releaseIntent: rel("reverted"), releaseDone: rel("reverted") });
+  for (const id of [undefined, null, "", "0:0", "5:0", "1:010", 100, "x:1"]) {
+    const r = d({ journal: j, lock: { state: "present", id, owned: false } });
+    assert.deepEqual(r, { action: "hold", why: "lock-unknown" }, String(id));
+  }
+  // 회귀: 같은 lockId → 보류, 확인된 다른 lockId → 보존+정리, 명시 absent → 정상 종결
+  assert.equal(d({ journal: j, lock: { state: "present", id: "1:100", owned: true } }).why, "original-lock-present");
+  assert.deepEqual(d({ journal: j, lock: { state: "present", id: "0:5", owned: false } }), { action: "journal-cleanup", reason: "reverted", keepLock: true });
+  assert.deepEqual(d({ journal: j, lock: { state: "absent" } }), { action: "journal-cleanup", reason: "reverted", keepLock: false });
+  // 해제 기록이 없는 일반 경로에서도 정체성 없는 「있음」은 불명
+  assert.equal(d({ lock: { state: "present", owned: true } }).why, "lock-unknown");
+});
+
 test("U1 — 해제 의도만 있고 잠금 없음: 성공 처리·재삭제 0", () => {
   assert.equal(d({ journal: J({ releaseIntent: rel("completed") }), lock: { state: "absent" }, settings: post, marker: "valid" }).why, "released-without-done");
   assert.equal(d({ journal: J({ releaseIntent: rel("reverted") }), lock: { state: "present", id: "1:7", owned: false } }).why, "released-without-done");

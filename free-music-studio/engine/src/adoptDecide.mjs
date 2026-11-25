@@ -49,6 +49,8 @@ export function decideAdoptRecovery({ journal, lock, settings, from, to, marker,
   if (typeof a.lockId !== "string" || !ID_TEXT.test(a.lockId)) return hold("no-lock-id");
   if (!isObj(lock) || !["absent", "present", "unknown"].includes(lock.state)) return hold("lock-unknown");
   if (lock.state === "unknown") return hold("lock-unknown");
+  // 「있음」 관측은 정체성이 확정 식별자(양의 inode)일 때만 믿는다 — 없거나 0:0이면 원래 잠금인지 새 잠금인지 모름(Master msg_67725e549730)
+  if (lock.state === "present" && (typeof lock.id !== "string" || !ID_TEXT.test(lock.id))) return hold("lock-unknown");
   const lockIsOriginal = lock.state === "present" && lock.id === a.lockId;
 
   // 2. 영속 해제 증거가 먼저 — 단 lockId 하나로는 끝내지 않는다(Q1~Q6)
