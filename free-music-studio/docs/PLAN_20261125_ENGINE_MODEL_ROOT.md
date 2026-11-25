@@ -691,3 +691,76 @@ P1 전에는 어떤 범위도 실제 데이터 폴더에 연결하지 않는다.
 - **시험**(`tests/ownerHelper.test.mjs` 12): 가짜 자식으로 실행 옵션·요청 한 줄, 성공·코드 통과·모르는 코드/모양 IO, id 불일치·두 줄·줄바꿈 없음·CRLF·빈 출력·JSON 아님·깨진 UTF-8·BOM·종료 코드 1·신호·중도 종료 IO, 크기 초과 종료 요청, version 모양 엄격, 표준 오류 비공개, 띄우기 실패 UNPROVABLE/IO, 실행 파일 경로 거절, 입력 거절, 시간 초과 묶음 종료·재요청 0·다음 호출 독립·늦은 출력 무시, 종료 확인 시 즉시 반환·동시 호출 분리. 실제 짝: R0 고정 `dbf311962`를 같은 방식(커밋 zip 사본)으로 Windows 빌드한 `D:\Tools\fms-owner-qa\dbf311962\fms-owner-windows-amd64.exe`(sha256 `ecc80022…a10c6`, 4,120,576B, SHA256SUMS에 추가)와 `D:\Tools\fms-owner-r0\r1-fms-owner-…` 고유 합성 폴더만으로 version·지원·없는 이름·없는 상위·동시 두 호출 확인, 전후 상태 동일, 잔여 0.
 - **검증 중 찾은 결함(고침)**: `TextDecoder`의 `ignoreBOM:false`는 BOM을 조용히 지워 BOM 붙은 응답이 성공으로 통과했다 — `ignoreBOM:true`로 남겨 JSON 해석에서 거절(시험 고정).
 - **엔진 전체**: 446개 중 445 통과·1 건너뜀(실제 짝 시험, 환경변수 없을 때).
+
+### 16-22. W1 설계 — Windows 새 폴더 생성 소유 입증 (ENGINE-089-OWNER-HELPER-W1-DESIGN, Master msg_88b16664a592, 문서만)
+
+**범위**: `modelPrepare`의 `owner.mkdirOwned(target)` 한 가지를 보조 실행 파일의 쓰기 op 하나로 바꾸는 설계. 표식 파일(`openOwned`)·삭제·옮기기·엔진 배선은 다음 단계.
+
+#### 16-22-1. 입증과 복구가 필요한 경계(좁힌 결과)
+
+| 경계 | 입증해야 할 것 | 어떻게 | 복구가 필요한가 |
+|---|---|---|---|
+| 부모 | 엔진이 검증한 바로 그 폴더 | 부모를 링크 안 따라가기로 열고, 그 핸들의 정체성 = 엔진이 준 `parentId`, 그 핸들의 최종 경로 = 준 경로, 그 핸들 볼륨 지원(16-16) | 아니오 — 실패하면 아무것도 만들기 전 |
+| 생성 | 「이 요청이」 그 이름을 새로 만들었다 | 부모 핸들 기준 상대 생성, 「없을 때만 만들기」(있으면 무엇이든 `EEXIST`) | 아니오 — 생성 실패면 남는 것 0 |
+| 정체성 | 만든 그 폴더의 정체성 | 생성이 돌려준 **같은 핸들**에서 읽음(경로로 다시 찾지 않음 → 생성과 정체성 사이 틈 0) | — |
+| 응답 전 중단 | — | 보조 파일이 생성 뒤 응답 전에 죽음 | **예 — 유일한 복구 경계**: 빈 폴더가 남았는데 엔진은 정체성을 모름 |
+
+→ 윈도우는 「없을 때만 만들기」가 핸들과 함께 원자적으로 끝나므로, POSIX처럼 임시 이름 + 이름 바꾸기(16-7)가 필요 없다. 최종 이름으로 바로 만든다.
+
+#### 16-22-2. op 모양(초안)
+
+- 요청: `{"id":N,"op":"mkdirOwned","args":{"parent":"<절대 경로>","parentId":"<dev>:<ino>","name":"<한 칸 이름>"}}`
+- 성공: `{"id":N,"ok":true,"result":{"id":"<dev>:<ino>"}}` — 결과 칸은 `id` 하나.
+- 실패 코드: `BAD_ARGS`(입력) · `ENOENT`(부모 없음) · `OWNER_MISMATCH`(부모 정체성·최종 경로 다름) · `UNSUPPORTED_VOLUME` · `UNPROVABLE`(부모가 링크·정션, 정체성을 엔진 형식으로 못 나타냄) · `EEXIST`(이름이 이미 있음 — 폴더·파일·대소문자만 다른 이름 모두) · `IO`(그 밖). 생성 성공 뒤 정체성 읽기가 실패하면 `IO` — 이때만 빈 폴더가 남을 수 있음(16-22-4).
+- 이름 검사(쓰기 전, 위반은 `BAD_ARGS`): 빈 값·`.`·`..` 거절, `\ / : * ? " < > |`·제어 문자 거절(`:`로 대체 데이터 흐름 차단), 끝 점·끝 공백 거절, 예약 장치 이름(`CON`·`PRN`·`AUX`·`NUL`·`COM1~9`·`LPT1~9`, 확장자 붙어도) 거절, UTF-16 255단위 이하. 엔진은 고정 이름(`Image_Models` 등)만 넘긴다.
+
+#### 16-22-3. Windows 구현 순서(표준 라이브러리 + `ntdll` 지연 로드, 외부 모듈 0)
+
+1. **부모 열기**: `CreateFileW(parent, FILE_LIST_DIRECTORY|FILE_ADD_SUBDIRECTORY|FILE_READ_ATTRIBUTES|SYNCHRONIZE, 공유 READ|WRITE(삭제 공유 없음), OPEN_EXISTING, BACKUP_SEMANTICS|OPEN_REPARSE_POINT)`. 삭제 공유를 주지 않으므로 핸들을 쥔 동안 다른 프로세스가 부모를 지우거나 이름을 바꿀 수 없다(동시 교체 방어).
+2. **부모 확인(같은 핸들)**: 특성에 재분석 지점(링크·정션) 있으면 `UNPROVABLE`, 폴더가 아니면 `IO` · 볼륨 판정(16-16) · `GetFinalPathNameByHandleW(VOLUME_NAME_DOS)` 결과에서 `\?\` 접두를 뗀 값이 준 경로와 대소문자 무시로 같아야 함(중간 정션·바꿔치기 차단, 다르면 `OWNER_MISMATCH`) · 정체성 = `parentId`(다르면 `OWNER_MISMATCH`).
+3. **상대 생성**: `NtCreateFile(RootDirectory=부모 핸들, ObjectName=name, FILE_CREATE, FILE_DIRECTORY_FILE|FILE_OPEN_REPARSE_POINT|FILE_SYNCHRONOUS_IO_NONALERT, 접근 FILE_LIST_DIRECTORY|FILE_READ_ATTRIBUTES|SYNCHRONIZE, 공유 READ|WRITE)`. `STATUS_OBJECT_NAME_COLLISION` → `EEXIST`, 그 밖 실패 → `IO`. 돌아온 핸들이 곧 만든 그 폴더.
+4. **정체성(같은 핸들)**: 엔진(Node `lstat({bigint:true})`)과 같은 형식이어야 비교가 된다 — Node(libuv)는 Windows에서 `dev` = 32비트 볼륨 일련번호, `ino` = 64비트 파일 번호. 보조 파일은 `GetFileInformationByHandleEx(FileIdInfo)`로 128비트 번호를 읽어 **위 64비트가 0일 때만** `"<32비트 일련번호>:<아래 64비트>"`를 돌려주고, 아니면(ReFS 큰 번호 등) `UNPROVABLE`. 일련번호는 `BY_HANDLE_FILE_INFORMATION.dwVolumeSerialNumber`(같은 핸들). **형식 일치는 구현 첫 실기에서 Node lstat 값과 직접 대조해 확정**(16-22-6 1번).
+5. 두 핸들을 닫고 응답. 핸들은 요청 밖으로 들고 있지 않음(16-15).
+
+#### 16-22-4. 판정 — 이미 있음·확인 불가·중단
+
+| 상황 | 파일 시스템 변화 | 엔진 판정 |
+|---|---|---|
+| 입력·부모 확인 실패(`BAD_ARGS`·`ENOENT`·`OWNER_MISMATCH`·`UNSUPPORTED_VOLUME`·`UNPROVABLE`) | 0 | 보류(기존 `parent-unknown` 등) |
+| `EEXIST` | 0(기존 항목 손대지 않음) | `target-exists`, 표식·덮어쓰기 0 |
+| 생성 실패 `IO` | 0 | `mkdir-failed` |
+| 생성 성공 뒤 정체성 읽기 실패 `IO` | 빈 폴더 1개 | `ownership-unprovable`(created:true) — 지우지 않고 「확인 필요」 |
+| 응답 전 보조 파일 사망·시간 초과(R1이 `IO`) | 빈 폴더 0 또는 1개(알 수 없음) | 「확인 필요」. 엔진은 호출 **전에** 작업 기록에 `{ 단계:"mkdir", parent, parentId, name }` 의도를 남겨, 다시 켰을 때 그 이름에 빈 폴더가 있어도 정체성을 모르므로 **자동 삭제·자동 채택 0**, 회원 확인으로 넘긴다 |
+| 성공 응답 뒤 엔진이 경로로 다시 확인(기존 3단계) 다름 | 만든 폴더 그대로 | 기존 `target-replaced`·`target-changed`(지우지 않음 — 증거) |
+
+#### 16-22-5. 이 단계에서 하지 않는 것
+
+삭제·정리 op, 남은 빈 폴더 자동 처리, 표식 파일 쓰기(`openOwned` — 다음 단계: 대상 폴더를 링크 안 따라가기·삭제 공유 없이 열어 정체성 일치 시 그 핸들 기준으로 표식을 `FILE_CREATE`), 엔진 배선, 설치판 포함, 회원 경로.
+
+#### 16-22-6. 시험 표(D: 고유 임시 폴더의 합성 자료만)
+
+| # | 준비 | 기대 |
+|---|---|---|
+| 1 | 합성 부모 + 새 이름 | 성공, 돌려준 `id` = Node `lstat(bigint)`의 `dev:ino`, 새 폴더 비어 있음, 부모의 다른 항목 변화 0 |
+| 2 | 같은 이름 폴더 있음 | `EEXIST`, 전후 상태 동일 |
+| 3 | 같은 이름 파일 있음 | `EEXIST`, 파일 내용·시각 동일 |
+| 4 | 대소문자만 다른 이름 있음 | `EEXIST` |
+| 5 | 부모 없음 | `ENOENT`, 생성 0 |
+| 6 | 다른 합성 폴더의 정체성을 `parentId`로 | `OWNER_MISMATCH`, 생성 0 |
+| 7 | 부모가 정션(같은 임시 폴더 안 `mklink /J`) | `UNPROVABLE`, 정션 안·대상 쪽 모두 생성 0 |
+| 8 | 부모 경로 중간에 정션 | `OWNER_MISMATCH`(최종 경로 다름), 생성 0 |
+| 9 | 잘못된 이름(구분자·`..`·`:`·`CON`·`nul.txt`·끝 점/공백·빈 값·256단위) | `BAD_ARGS`, 생성 0 |
+| 10 | 시험 전용 빌드 태그로 「생성 직후 대기」를 넣은 시험 실행 파일 + 대기 중 다른 프로세스가 부모 이름 바꾸기 시도 | 이름 바꾸기가 공유 위반으로 실패, 요청은 정상 완료(제품 실행 파일에는 대기 코드 0) |
+| 11 | 같은 시험 빌드로 생성 직후 보조 파일 강제 종료 | R1 호출부 `IO`, 빈 폴더 0 또는 1개만 남고 다른 변화 0 — 남은 폴더는 시험이 직접 지움 |
+| 12 | 쓰기 권한 없는 합성 부모(icacls로 그 시험 폴더만 거부) | `IO`, 생성 0, 시험 뒤 권한 복원 |
+| 13 | 지원 밖 볼륨 | 판정표 단위 시험만(메인 PC에 FAT 볼륨을 만들지 않음) |
+
+시험이 끝나면 고유 임시 폴더만 지우고 남은 항목 0을 확인한다.
+
+#### 16-22-7. 다음 별도 구현이 가능한 조건
+
+1. Master가 op 모양(16-22-2)·이름 규칙·코드 목록을 승인.
+2. 구현 범위는 `owner-helper`의 Windows op 하나 + Go 시험 + R1 호출부에 `mkdirOwned` 메서드 하나(같은 엄격 응답 검사) — 엔진 main·`modelPrepare` 배선은 그 다음.
+3. 첫 실기에서 16-22-6 1번(정체성 형식이 Node lstat와 일치)을 먼저 확인하고, 다르면 형식을 바꾸기 전에 멈춰 보고.
+4. 시험 전용 대기 코드는 빌드 태그로만 들어가고 제품 빌드에 없음을 바이너리 비교(태그 없는 빌드 해시 고정)로 확인.
+5. 작업 기록 의도 기록(16-22-4)은 엔진 배선 단계의 일로 남긴다.
