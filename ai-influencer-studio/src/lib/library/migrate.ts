@@ -171,7 +171,18 @@ export async function migrateLegacyPersonas(d: MigrateDeps, { limit = MIGRATE_BA
     }
     // 커밋 직전 원본 재확인 — 세대가 바뀌면 커밋 0(요청은 준비 상태로 남아 느린 정리가 폐기; 즉시 폐기 계약은 SQL에 없음 — 미해결)
     const again = await readSource(d, itemId, metaOf);
-    if (!again || again === "fail" || !sameGen(again.gen, src.gen)) { rep.changed += 1; lastHandled = itemId; continue; }
+    // 재읽기 통신 실패·불명(내려받기 예외·오류)은 세대를 판단할 수 없다 — abort 0·커밋 0·불명으로 남김(요청 prepared, 느린 정리 대상)
+    if (again === "fail") { rep.unknown += 1; lastHandled = itemId; continue; }
+    // 재읽기에 성공했고 세대가 분명히 다를 때만(원본이 persona가 아니게 됐거나 해석 불가로 바뀐 것도 포함) 즉시 폐기 1회 — 자동 재시도 0
+    if (!again || !sameGen(again.gen, src.gen)) {
+      let ab: Record<string, unknown> | null = null;
+      try { ab = await d.rpc("aif_library_abort_source_changed", { p_user: d.userId, p_request: requestId, p_fingerprint: fingerprint }); } catch { ab = null; }
+      if (!ab) rep.unknown += 1; // 응답 유실 — 같은 요청 ID 그대로, 다시 묻지 않음
+      else if (ab.status === "committed") rep.alreadyCopied += 1; // 이미 확정 — 기존 결과 보존
+      else rep.changed += 1; // aborted(이번 폐기 또는 기존 사유) 등 — 기존 결과 보존, 커밋 0
+      lastHandled = itemId;
+      continue;
+    }
     let c: Record<string, unknown>;
     try { c = await d.rpc("aif_library_commit", { p_user: d.userId, p_request: requestId }); } catch { rep.unknown += 1; lastHandled = itemId; continue; }
     if (c.status === "committed") rep.copied += 1;

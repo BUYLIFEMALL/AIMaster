@@ -73,6 +73,17 @@ function fake(initial = {}, { rows = {}, listError = false, listCount = null } =
       r.status = "committed"; r.result_rev = 1;
       return { status: "committed", result_rev: 1 };
     }
+    if (name === "aif_library_abort_source_changed") {
+      // SQL e82fd32fe 계약 흉내: 회원·요청·지문 일치 + prepared migrate만 aborted(source_changed)
+      calls.abort = (calls.abort ?? []).concat([a]);
+      if (calls.abortThrows) throw new Error("lost");
+      const r = reqs.get(k(a.p_user, a.p_request));
+      if (!r) return { status: "missing", applied: false };
+      if (r.p_fingerprint !== a.p_fingerprint) return { status: "fingerprint_mismatch", applied: false };
+      if (r.status !== "prepared") return { status: r.status, reason: r.reason ?? null, applied: false };
+      r.status = "aborted"; r.reason = "source_changed";
+      return { status: "aborted", reason: "source_changed", applied: true };
+    }
     throw new Error(name);
   }
   const deps = { bucket, rpc, userId: U, checkQuota: async (bytes) => { calls.quota.push(bytes); return { allowed: true, message: null }; } };
@@ -161,7 +172,7 @@ test("복사본 재읽기 해시가 다르면 failed 표시·커밋 aborted, 원
   assert.equal(t.items.size, 0);
 });
 
-test("커밋 직전 원본 재확인에서 세대가 바뀌면(사진만 바뀌어도) 커밋 0 — 요청은 준비 상태로 남음(즉시 폐기 계약 없음, 미해결)", async () => {
+test("커밋 직전 원본 재확인에서 세대가 바뀌면(사진만 바뀌어도) 커밋 0 — 즉시 폐기(abort_source_changed)로 aborted(ABORT-ADAPTER)", async () => {
   const t = fake(legacyPersona(1));
   const realDl = t.deps.bucket.download;
   let photoReads = 0;
@@ -172,7 +183,73 @@ test("커밋 직전 원본 재확인에서 세대가 바뀌면(사진만 바뀌�
   const r = await run(t);
   assert.deepEqual([r.copied, r.changed], [0, 1]);
   assert.equal(t.calls.rpc.filter((n) => n === "aif_library_commit").length, 0);
-  assert.equal([...t.reqs.values()][0].status, "prepared");
+  assert.equal([...t.reqs.values()][0].status, "aborted");
+});
+
+// ── 원본 변경 폐기 모의 연결(Master AIF-PERSONA-ABORT-ADAPTER msg_15b17f388d26) ──
+/** 커밋 직전 재확인 때만 원본을 바꾸거나 읽기를 실패시키는 가짜 */
+function recheckFake({ mode }) {
+  const t = fake(legacyPersona(1));
+  const realDl = t.deps.bucket.download;
+  const photo = `${U}/library/${id(1)}.1700000000000.jpg`;
+  let reads = 0;
+  t.deps.bucket.download = async (p) => {
+    if (p === photo && ++reads === 2) {
+      if (mode === "change") t.files.set(p, Buffer.concat([JPG, Buffer.from([1])]));
+      if (mode === "throw") throw new Error("network");
+      if (mode === "error") return { data: null, error: { statusCode: "503" } };
+    }
+    return realDl(p);
+  };
+  return t;
+}
+
+test("A-1 재읽기 성공 + 명확한 세대 불일치에서만 abort 1회(세션 회원·기존 요청 ID·기대 지문) + 커밋 0", async () => {
+  const t = recheckFake({ mode: "change" });
+  const r = await run(t);
+  const row = [...t.reqs.values()][0];
+  assert.equal(t.calls.abort.length, 1);
+  assert.deepEqual([t.calls.abort[0].p_user, t.calls.abort[0].p_request, t.calls.abort[0].p_fingerprint], [U, row.p_request, row.p_fingerprint]);
+  assert.equal(t.calls.rpc.filter((n) => n === "aif_library_commit").length, 0);
+  assert.deepEqual([r.changed, r.copied, row.status], [1, 0, "aborted"]);
+});
+
+test("A-2 재읽기 통신 실패(예외·불명 오류)는 abort 0·커밋 0·불명(unknown)으로 남김 — 요청은 prepared", async () => {
+  for (const mode of ["throw", "error"]) {
+    const t = recheckFake({ mode });
+    const r = await run(t);
+    assert.equal((t.calls.abort ?? []).length, 0, mode);
+    assert.equal(t.calls.rpc.filter((n) => n === "aif_library_commit").length, 0, mode);
+    assert.deepEqual([r.unknown, r.changed, [...t.reqs.values()][0].status], [1, 0, "prepared"], mode);
+  }
+});
+
+test("A-3 abort 응답 유실은 같은 요청 ID 유지·자동 재시도 0·커밋 0(unknown)", async () => {
+  const t = recheckFake({ mode: "change" });
+  t.calls.abortThrows = true;
+  const r = await run(t);
+  assert.equal(t.calls.abort.length, 1, "재시도 0");
+  assert.equal(t.calls.rpc.filter((n) => n === "aif_library_commit").length, 0);
+  assert.deepEqual([r.unknown, r.changed], [1, 0]);
+  // 다음 실행은 같은 원본 세대면 같은 요청 ID — 바뀐 원본이면 새 요청 ID(원본 세대 기반)
+  const again = await run(t);
+  assert.equal(again.copied + again.alreadyCopied + again.unknown + again.changed + again.inProgress >= 1, true);
+});
+
+test("A-4 abort가 이미 committed·다른 사유 aborted를 돌려주면 기존 결과 보존(새 복사로 세지 않음)", async () => {
+  const t = recheckFake({ mode: "change" });
+  const realRpc = t.deps.rpc;
+  t.deps.rpc = async (n, a) => {
+    if (n === "aif_library_abort_source_changed") { t.calls.abort = (t.calls.abort ?? []).concat([a]); return { status: "committed", applied: false }; }
+    return realRpc(n, a);
+  };
+  const r = await run(t);
+  assert.deepEqual([r.alreadyCopied, r.copied, r.changed], [1, 0, 0]);
+  const u = recheckFake({ mode: "change" });
+  const realU = u.deps.rpc;
+  u.deps.rpc = async (n, a) => (n === "aif_library_abort_source_changed" ? { status: "aborted", reason: "stale", applied: false } : realU(n, a));
+  const s = await run(u);
+  assert.deepEqual([s.changed, s.copied], [1, 0]);
 });
 
 test("한도: 복사 직전 원본+복사본 크기로 검사, 막히면 그 항목 복사 0·나머지도 중단", async () => {
