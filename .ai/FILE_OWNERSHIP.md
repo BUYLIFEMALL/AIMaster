@@ -1096,3 +1096,4 @@ IMG-ENGINE-PARITY-DELTA / CC-ECOM-01: Master msg_bc4e3fc1fd9a(Mac msg_ba6aa20ec3
 ENGINE-MODEL-ROOT-LOCAL 시도 2 / CC-MUSIC-01: Master msg_75babba089cf. free-music-studio/engine/src/modelRoot.mjs·engine/tests/modelRoot.test.mjs·docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 경계 보완만. 실제 쓰기·이동·삭제·주소 설치·버전·빌드·배포 0.
 IMG-ENGINE-PARITY-DELTA / CC-ECOM-01 해제.
 AIF-PERSONA-DDL-LOCAL-2 / CC-SNS-01 해제: d357d64bc.
+ENGINE-MODEL-ROOT-LOCAL 시도 2 / CC-MUSIC-01 해제: 464b46000.
