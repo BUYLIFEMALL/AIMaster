@@ -1240,3 +1240,4 @@ ENGINE-SYNTHETIC-OWNED-CLEAR / CC-MUSIC-01: Master msg_eea1920c1ca3(Mac msg_954a
 ENGINE-SYNTHETIC-OWNED-CLEAR / CC-MUSIC-01 해제: 668bf16d4.
 ENGINE-PERSIST-OWNED-CLEAR / CC-MUSIC-01: Master msg_8a4fef3ddaeb. free-music-studio/engine/src/persist.mjs·engine/tests/persist.test.mjs만. dispatch·실제 파일 접근·라우트·설치·빌드·배포 0.
 ENGINE-PERSIST-OWNED-CLEAR / CC-MUSIC-01 해제: 99c212cd7.
+ENGINE-PERSIST-PROCESS-OWNERSHIP-PLAN / CC-MUSIC-01: Master msg_c077fcc886aa. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md만. 제품 코드·실제 파일 시험·설치·빌드·배포 0.
