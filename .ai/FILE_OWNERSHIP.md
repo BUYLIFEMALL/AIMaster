@@ -1429,3 +1429,5 @@ MUSIC-TEMP-TAKEOVER / Codex(Music) 해제: cdf9671c2(인수 기록).
 ENGINE-089-OWNER-HELPER-W2 / Codex(Music): Master msg_85cfc8d7147c, 기준 f11e2026a. free-music-studio/engine/owner-helper/**(openOwned 및 시험만), engine/src/ownerHelper.mjs, engine/tests/ownerHelper.test.mjs, docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 16절. D: NTFS 고유 합성 시험만. main/modelPrepare·작업 기록 배선·설치·배포·회원 경로 0.
 AIF-PERSONA-P3-OPERATIONS-RUNBOOK / Codex(SNS) CC-SNS-01: Master msg_c96e688653c1 배정. ai-influencer-studio/docs/PLAN_20261126_PERSONA_KEEP_P3.md 4절만. 운영 DB·SQL 후보·원복 파일·Storage·스위치·빌드·배포 범위 없음.
 AIF-PERSONA-P3-OPERATIONS-RUNBOOK / Codex(SNS) CC-SNS-01 해제: 7548b6bb5 (계획 4절·운영 카탈로그 확인 절차).
+
+MUSIC-W2-HANDOFF-RECORD / Codex(Music): 주인님 인수인계 기록 지시. HANDOFF_20261126_ENGINE089_TO_CODEX_MUSIC.md의 진행 기록에 f80d9fc3e 검수 근거·남은 단계만 추가.
