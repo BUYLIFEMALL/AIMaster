@@ -1,6 +1,6 @@
 # 블로그
 
-> **임시 담당 · 2026-11-26** — **Codex(Blog)** `codex-win-20261126-blog`가 Claude(Blog)의 블로그 및 SNS 겸임 업무를 맡는다. Master 등록 확인 `msg_49701a3a8978`, Orca 배정 주소 `term_a0dd371d-0091-493a-a192-618940a3c97e`. 티스토리 Perplexity 후보 `dc0369038`은 맥미니 독립 검수 `msg_5f98c202ae84` 결과 대기 중이다. [인수인계 및 임시 담당 작업 기록](../HANDOFF_20261126_BLOG_TO_CODEX_BLOG.md)
+> **임시 담당 · 2026-11-26** — **Codex(Blog)** `codex-win-20261126-blog`가 Claude(Blog)의 블로그 및 SNS 겸임 업무를 맡는다. Master 등록 확인 `msg_49701a3a8978`, Orca 배정 주소 `term_a0dd371d-0091-493a-a192-618940a3c97e`. 티스토리 Perplexity 설정 링크의 초안 복원 보완 `e260f01e1`을 제출했다. 집중 모의 시험 49/49, 맥미니 재검수 대기 중이다. [인수인계 및 임시 담당 작업 기록](../HANDOFF_20261126_BLOG_TO_CODEX_BLOG.md)
 
 > **SNS 겸임** — AI 인플루언서·웹툰·4컷 만화와 블로그 연계를 포함한다. AI 인플루언서 P3의 개별 배정은 `CC-SNS-01`이 맡는다. [SNS 역할](sns.md)
 
