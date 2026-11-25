@@ -1103,3 +1103,4 @@ ENGINE-MODEL-ROOT-CONTRACT / CC-MUSIC-01: Master msg_944a93b379f6. free-music-st
 ENGINE-MODEL-ROOT-CONTRACT / CC-MUSIC-01 해제: d3c4a2f18.
 ENGINE-MODEL-ROOT-CONTRACT 보강 / CC-MUSIC-01: Master msg_a4c6f82e2d9f(Mac msg_0435f742a65c). 같은 세 경로 free-music-studio/engine/src/modelRoot.mjs·engine/tests/modelRoot.test.mjs·docs/PLAN_20261125_ENGINE_MODEL_ROOT.md. 쓰기·이동·설치·배포 0.
 AIF-PERSONA-DDL-LOCAL-3 / CC-SNS-01 해제: 66da40065.
+ENGINE-MODEL-ROOT-CONTRACT 보강 / CC-MUSIC-01 해제: 6dcd238d5.
