@@ -1195,3 +1195,4 @@ AIF-PERSONA-RECLAIM-LOCAL / CC-SNS-01 해제: da8f534ce.
 ENGINE-MODEL-ROOT-EXEC-OBSERVE 보완 / CC-MUSIC-01: Master msg_48e2935a4ee5. free-music-studio/engine/src/observe.mjs·engine/tests/observe.test.mjs만 — 읽기 실패·경로 별칭. 실제 파일·OS·실행·main/gateway·배포 0.
 IMG-QUEUE-UI 열린 편집·작업 교체 현재 연결 확인 / CC-ECOM-01 등록(Master msg_2b19f8e2edba): free-image-studio/src/components/studio/JobsScreen.tsx, tests/queueView.test.mjs, tests/overlayScreen.test.mjs(기대값).
 AIF-PERSONA-LIST-BOUNDARY-2 / CC-SNS-01: Master msg_0150f21419c1(Mac msg_5fce51cf99b4). ai-influencer-studio/src/lib/library/migrate.ts·createGate.ts·tests/libraryMigrate.test.mjs·tests/libraryCreateGate.test.mjs만(공용 헬퍼 0, 회수·SQL·라우트 0).
+ENGINE-MODEL-ROOT-EXEC-OBSERVE 보완 / CC-MUSIC-01 해제: e2c426b57.
