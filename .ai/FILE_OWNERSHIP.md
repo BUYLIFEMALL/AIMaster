@@ -1364,3 +1364,4 @@ ENGINE-089-N5-DISPLAY / CC-MUSIC-01 해제: 473247b49.
 ENGINE-089-N5-STEP3 / CC-MUSIC-01: Master msg_4209b826f6ea. free-music-studio/engine/src/main.mjs·src/gateway.mjs·tests/modelRootGateway.test.mjs만. 설정 쓰기·이동·실엔진 가동·버전·빌드·설치·배포 0.
 ENGINE-089-N5-STEP3 / CC-MUSIC-01 추가: Master msg_14aa6ad1d173 승인 — free-music-studio/engine/src/modelRootView.mjs(새)·tests/modelRootView.test.mjs(새). (게이트웨이 3a 커밋 25e79d157)
 ENGINE-089-N5-STEP3 / CC-MUSIC-01 해제: 25e79d157(게이트웨이)·5e835f53d(스냅숏·main).
+ENGINE-089-N5-STEP3-ROOT / CC-MUSIC-01: Master msg_8d3f2f0bc67c. free-music-studio/engine/src/main.mjs·src/gateway.mjs·src/modelRootView.mjs·tests/modelRootGateway.test.mjs·tests/modelRootView.test.mjs만. 설정·저널 쓰기·이동·실엔진·빌드·설치·배포 0.
