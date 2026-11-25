@@ -145,6 +145,37 @@ test("측정 단계에서 같은 트림을 다시 적용하지 않음(디코더�
   assert.ok(r2.clip.rawPeakDb > -4, "앞 1초(큰 소리)가 버려지지 않음");
 });
 
+// Master msg_10de117b1d7a: 로컬 Blob 읽기를 기다리는 동안 다음 요청으로 바뀌면, 늦게 온 Blob으로 디코드를 시작하지 않음
+test("늦은 Blob: 읽기 중 다음 요청 전환·취소 뒤 도착한 Blob은 디코드 0·첫 결과 null·최신 요청 정상 1회", async () => {
+  const decodes = [];
+  let releaseFirst;
+  const firstLoaded = new Promise((r) => { releaseFirst = r; });
+  const deps = {
+    loadBlob: async (src) => { if (src === "blob:slow") await firstLoaded; return { src }; },
+    decode: async (blob) => { decodes.push(blob.src); return { channels: [sine(-20, 3)], rate: RATE }; },
+  };
+  const runner = createTrackMeasureRunner(deps);
+  const first = runner.run(proj({ clips: [clip("slow")] }));
+  await new Promise((r) => setTimeout(r, 5)); // 첫 요청이 Blob 읽기에서 기다리는 중
+  const second = runner.run(proj({ clips: [clip("fast")] }));
+  const r2 = await second;
+  releaseFirst(); // 다음 요청으로 바뀐 뒤 늦게 Blob 도착
+  const r1 = await first;
+  assert.equal(r1, null, "첫 결과 버림");
+  assert.ok(!decodes.includes("blob:slow"), "늦게 온 Blob으로 디코드 시작 안 함");
+  assert.deepEqual(decodes, ["blob:fast"], "최신 요청만 1회 디코드");
+  assert.equal(r2.results.clip.hold, undefined);
+  // 직접 취소(cancel) 뒤 늦은 Blob도 디코드 0
+  let rel;
+  const wait = new Promise((r) => { rel = r; });
+  const d2 = [];
+  const runner2 = createTrackMeasureRunner({ loadBlob: async (src) => { await wait; return { src }; }, decode: async (b) => { d2.push(b.src); return { channels: [sine(-20, 3)], rate: RATE }; } });
+  const p = runner2.run(proj({ clips: [clip("x")] }));
+  await new Promise((r) => setTimeout(r, 5));
+  runner2.cancel(); rel();
+  assert.equal(await p, null); assert.equal(d2.length, 0);
+});
+
 test("요청 순번: 새 요청이 오면 이전 요청 취소·늦게 끝난 이전 결과는 null", async () => {
   const { deps } = fakeEnv({ "blob:a": [sine(-20, 6)], "blob:b": [sine(-20, 6)], "blob:c": [sine(-6, 6)] }, { delay: (src) => (src === "blob:a" ? 40 : 1) });
   const runner = createTrackMeasureRunner(deps);

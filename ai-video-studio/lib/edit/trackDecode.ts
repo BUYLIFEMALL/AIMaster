@@ -97,6 +97,8 @@ async function measureOne(kind: TrackKind, parts: TrackPart[], p: Pick<EditProje
       if (signal.aborted) return holdProposal(kind, "cancelled", cur, music);
       if (!part.src.startsWith("blob:")) return holdProposal(kind, "unavailable", cur, music); // 원격 조회 0
       const blob = await deps.loadBlob(part.src);
+      // Blob을 기다리는 동안 취소·다음 요청 전환이 있었으면 늦게 온 Blob으로 디코드를 시작하지 않는다(Master msg_10de117b1d7a)
+      if (signal.aborted) return holdProposal(kind, "cancelled", cur, music);
       const remainingSeconds = MAX_TRACK_MEASURE_S - usedSeconds;
       const r = await deps.decode(blob, { from: part.from, to: part.to }, { signal, remainingSeconds });
       if (signal.aborted) return holdProposal(kind, "cancelled", cur, music);
