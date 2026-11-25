@@ -4,47 +4,25 @@
 //   받아쓰기가 끝부분에 없는 말을 붙임 → 무음 안의 아주 짧은 문장은 버림
 //   AI가 길이 규칙을 어김 → 코드가 15~45초로 보정
 
+import { DEFAULT_SILENCE_TRIM, normalizeSilenceTrim, shouldTrimGap, type Silence, type SilenceTrimOptions } from "./silenceTrim";
+
+// 무음 찾기·기준값은 공용 모듈 browser-silence-trim(./silenceTrim.ts)으로 옮겼다(2026-11-25 M1). 예전 이름 그대로 다시 내보낸다.
+export { findSilences, KEEP_GAP_S, SILENCE_DB, SILENCE_MIN_S } from "./silenceTrim";
+export type { Silence, SilenceTrimOptions } from "./silenceTrim";
+
 export type Seg = { start: number; end: number; text: string };
-export type Silence = [number, number];
 export type Pick = { first: number; last: number; score: number; title: string; reason: string };
 export type Piece = { start: number; end: number; caption: string };
 
 export const MAX_SOURCE_S = 600;
 export const MIN_CLIP_S = 15;
 export const MAX_CLIP_S = 45;
-export const SILENCE_DB = -35;
-export const SILENCE_MIN_S = 1.2;
-/** 무음 줄이기: 긴 무음을 이만큼(앞뒤 반씩)만 남긴다 */
-export const KEEP_GAP_S = 0.3;
 /** 자막 한 조각 최대 글자 수(세로 화면 14자 × 3줄 안쪽) */
 export const CAPTION_CHARS = 36;
 /** 영상 합치기 장면 수 한도(lib/edit/timeline.ts MAX_CLIPS와 같음) */
 export const MAX_PIECES = 20;
 
 const round = (v: number) => Math.round(v * 100) / 100;
-
-/** 소리(모노)에서 무음 구간 찾기 — 50ms 창의 RMS가 dB 기준보다 작은 상태가 minS 이상 이어진 곳 */
-export function findSilences(samples: Float32Array, rate: number, db = SILENCE_DB, minS = SILENCE_MIN_S): Silence[] {
-  const win = Math.max(1, Math.round(rate * 0.05));
-  const limit = Math.pow(10, db / 20);
-  const out: Silence[] = [];
-  let quietFrom = -1;
-  const total = Math.ceil(samples.length / win);
-  for (let w = 0; w < total; w++) {
-    let sum = 0;
-    const from = w * win, to = Math.min(samples.length, from + win);
-    for (let i = from; i < to; i++) sum += samples[i] * samples[i];
-    const quiet = Math.sqrt(sum / Math.max(1, to - from)) < limit;
-    if (quiet && quietFrom < 0) quietFrom = w;
-    if ((!quiet || w === total - 1) && quietFrom >= 0) {
-      const endW = quiet ? w + 1 : w;
-      const s = (quietFrom * win) / rate, e = Math.min(samples.length, endW * win) / rate;
-      if (e - s >= minS) out.push([round(s), round(e)]);
-      quietFrom = -1;
-    }
-  }
-  return out;
-}
 
 const insideSilence = (t: number, silences: Silence[]) => silences.find(([s, e]) => t > s + 0.05 && t < e - 0.05);
 
@@ -115,15 +93,18 @@ export function splitCaption(text: string, max = CAPTION_CHARS): string[] {
 
 /**
  * 고른 문장 범위 → 영상 합치기 장면 조각. 자막은 문장(길면 글자 비례로 나눔).
- * removeSilence: 문장 사이가 SILENCE_MIN_S보다 길면 KEEP_GAP_S만 남기고 건너뛴다. 끄면 원본 그대로 이어 붙인다.
+ * removeSilence: 문장 사이가 자를 쉼(기본 SILENCE_MIN_S)보다 길면 남길 쉼(기본 KEEP_GAP_S)만 남기고 건너뛴다. 끄면 원본 그대로 이어 붙인다.
+ * trim: 회원이 고른 기준(2026-11-25 M1). 생략하면 예전과 같은 기본값.
  */
-export function buildPieces(segs: Seg[], first: number, last: number, removeSilence: boolean): Piece[] {
+export function buildPieces(segs: Seg[], first: number, last: number, removeSilence: boolean, trim: Partial<SilenceTrimOptions> = DEFAULT_SILENCE_TRIM): Piece[] {
+  const opts = normalizeSilenceTrim(trim);
+  const KEEP_GAP_S = opts.keepGap;
   const out: Piece[] = [];
   let start = Math.max(0, segs[first].start - 0.1);
   for (let i = first; i <= last; i++) {
     const seg = segs[i];
     const next = i < last ? segs[i + 1] : null;
-    const skip = !!next && removeSilence && next.start - seg.end > SILENCE_MIN_S;
+    const skip = !!next && removeSilence && shouldTrimGap(next.start - seg.end, opts);
     const end = !next ? seg.end + 0.3 : skip ? seg.end + KEEP_GAP_S / 2 : next.start;
     const parts = splitCaption(seg.text);
     const chars = parts.reduce((n, p) => n + p.length, 0);

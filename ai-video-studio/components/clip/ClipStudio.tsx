@@ -10,6 +10,7 @@ import {
   MAX_CLIP_S, MAX_SOURCE_S, MIN_CLIP_S, buildPieces, cleanSegments, encodeWav, findSilences, piecesSeconds, toEdl, toSrt,
   type Pick, type Seg, type Silence,
 } from "@/lib/clip/clipPlan";
+import { DEFAULT_SILENCE_TRIM, KEEP_GAP_RANGE, MIN_SILENCE_RANGE, normalizeSilenceTrim, silenceTrimLabel, type SilenceTrimOptions } from "@/lib/clip/silenceTrim";
 import { setClipHandoff } from "@/lib/clip/handoff";
 import { TranscribeModelPicker, useTranscribeModel } from "@/components/clip/TranscribeModelPicker";
 
@@ -59,12 +60,15 @@ export function ClipStudio() {
   const [model, setModel] = useState("");
   const [range, setRange] = useState<{ first: number; last: number } | null>(null);
   const [removeSilence, setRemoveSilence] = useState(true);
+  // 2026-11-25 M1: 자를 쉼·남길 쉼(기본 1.2초 → 0.3초, 예전과 같음)
+  const [trim, setTrim] = useState<SilenceTrimOptions>(DEFAULT_SILENCE_TRIM);
+  const setTrimPart = (part: Partial<SilenceTrimOptions>) => setTrim((t) => normalizeSilenceTrim({ ...t, ...part }));
   const videoRef = useRef<HTMLVideoElement>(null);
   const stopAt = useRef<number | null>(null);
 
   useEffect(() => () => { if (videoUrl) URL.revokeObjectURL(videoUrl); }, [videoUrl]);
 
-  const pieces = useMemo(() => (range && segs.length ? buildPieces(segs, range.first, range.last, removeSilence) : []), [range, segs, removeSilence]);
+  const pieces = useMemo(() => (range && segs.length ? buildPieces(segs, range.first, range.last, removeSilence, trim) : []), [range, segs, removeSilence, trim]);
   const rawLen = range ? segs[range.last].end - segs[range.first].start : 0;
 
   function onFile(f: File | undefined) {
@@ -220,8 +224,27 @@ export function ClipStudio() {
           <h2 className="text-sm font-bold text-white">3. 만들기</h2>
           <label className="flex items-center gap-2 text-xs text-zinc-300">
             <input type="checkbox" checked={removeSilence} onChange={(e) => setRemoveSilence(e.target.checked)} />
-            말 사이 긴 무음 줄이기(1.2초 넘는 무음을 0.3초로) {silences.length > 0 && <span className="text-zinc-500">· 영상 전체 무음 {silences.length}곳</span>}
+            말 사이 긴 무음 줄이기({silenceTrimLabel(trim)}) {silences.length > 0 && <span className="text-zinc-500">· 영상 전체 무음 {silences.length}곳</span>}
           </label>
+          {removeSilence && (
+            <details data-silence-trim className="rounded-lg border border-zinc-800 bg-zinc-950/40 px-3 py-2 text-xs text-zinc-300">
+              <summary className="cursor-pointer select-none text-zinc-400">자세히 — 얼마나 줄일지 고르기</summary>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1">
+                  <span className="block">이보다 긴 쉼을 줄이기: <b className="text-white">{trim.minSilence}초</b></span>
+                  <input type="range" className="w-full" aria-label="줄일 쉼 길이(초)" min={MIN_SILENCE_RANGE.min} max={MIN_SILENCE_RANGE.max} step={MIN_SILENCE_RANGE.step}
+                    value={trim.minSilence} onChange={(e) => setTrimPart({ minSilence: Number(e.target.value) })} />
+                </label>
+                <label className="space-y-1">
+                  <span className="block">줄인 쉼에 남길 길이: <b className="text-white">{trim.keepGap}초</b></span>
+                  <input type="range" className="w-full" aria-label="남길 쉼 길이(초)" min={KEEP_GAP_RANGE.min} max={KEEP_GAP_RANGE.max} step={KEEP_GAP_RANGE.step}
+                    value={trim.keepGap} onChange={(e) => setTrimPart({ keepGap: Number(e.target.value) })} />
+                </label>
+              </div>
+              <p className="mt-2 text-zinc-500">짧게 할수록 말이 빠르게 이어집니다. 남길 길이는 줄일 쉼보다 항상 짧게 맞춰집니다. 기본값 1.2초 → 0.3초.</p>
+              <button type="button" className="mt-1 text-sky-400 underline" onClick={() => setTrim(DEFAULT_SILENCE_TRIM)}>기본값으로</button>
+            </details>
+          )}
           <p className="text-xs text-zinc-400">완성 길이 약 {sec(piecesSeconds(pieces))} · 장면 {pieces.length}개 · 자막은 문장 단위(세로 9:16, 원본 소리 그대로)</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={mainBtn} disabled={!!busy} onClick={toEdit}><Scissors className="h-4 w-4" aria-hidden="true" /> 영상 합치기에서 세로 MP4 만들기</button>
