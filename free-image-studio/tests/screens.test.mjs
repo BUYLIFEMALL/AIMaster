@@ -72,7 +72,7 @@ test("작업 기록: 목록 갱신은 읽기만, 새 접수가 생기는 동작�
   assert.ok(!/submit|resend|replace\(|restart\(|again\(|confirm\(|cancel|dismiss|forget/.test(refresh), "자동 갱신에서는 엔진에 쓰는 동작이 없다");
   const effects = s.slice(s.indexOf("useEffect(() => {\n    void refresh();"), s.indexOf("const withRow"));
   assert.ok(!/submit|resend|replace\(|restart\(|again\(|engine\.confirm|cancel/.test(effects), "화면이 스스로 다시 맡기거나 취소하지 않는다");
-  assert.match(effects, /engine\s*\.fetchArt\(r\.jobId\)/, "미리보기는 완료된 그림을 읽기만");
+  assert.match(effects, /engine\s*\.fetchArt\(r\.jobId!\)/, "미리보기는 완료된 그림을 읽기만");
   // 새로 맡기기: 버튼 → 확인 창 → 확인했을 때만 replace(…, true)
   const replaceBranch = s.slice(s.indexOf('if (action === "replace") {'), s.indexOf("void withRow(id, async () => {"));
   assert.match(replaceBranch, /return setConfirmReplace\(id\);/, "새로 맡기기 버튼은 확인 창만 연다");

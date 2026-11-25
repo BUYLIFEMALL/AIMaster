@@ -67,7 +67,7 @@ test("응답을 못 받으면 「알 수 없음」 안내·재전송 0, 로그�
 
 test("화면 연결 — 완료 그림에만 버튼, 누를 때만 보냄, 보낸 뒤 바나나 기록 링크·저장공간 안내", async () => {
   const s = await readFile(new URL("../src/components/studio/JobsScreen.tsx", import.meta.url), "utf8");
-  assert.ok(s.includes('{r.phase === "done" && r.jobId && ('));
+  assert.ok(s.includes("{!!thumbKey(memberId, scope, r) && ("), "지금 연결된 엔진의 완료 그림에만(Master msg_647602b44feb)");
   assert.ok(s.includes("sendToBanana(fetch, await engine.fetchArt(jobId), r.title, reencodeWebp)"));
   assert.ok(s.includes("회원님 저장공간에 포함됩니다"));
   assert.ok(s.includes("href={BANANA_HISTORY_URL}"));

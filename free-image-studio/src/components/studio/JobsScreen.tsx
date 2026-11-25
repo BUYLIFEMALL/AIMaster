@@ -32,6 +32,19 @@ const ACTION_LABEL: Record<Action, string> = {
   dismiss: "지우기",
 };
 
+/**
+ * 미리보기 캐시 열쇠 — 회원 | 엔진 연결 범위 | 작업 번호. 지금 연결된 엔진의 완료 작업일 때만 값이 있다(Master msg_647602b44feb).
+ * 열쇠가 다르면 같은 접수 번호라도 이전 연결의 그림으로 보고 그리지 않는다.
+ */
+export const thumbKey = (member: string, scope: string | null, r: Pick<Row, "phase" | "jobId" | "inScope">) =>
+  scope && r.phase === "done" && r.jobId && r.inScope ? `${member}|${scope}|${r.jobId}` : null;
+/** 지금 회원·연결 표시를 늦게 끝난 fetch 응답에서 읽기 위한 보관(그리기와 무관해 상태로 두지 않음) */
+function createHolder() {
+  let v = "";
+  return { set: (x: string) => void (v = x), get: () => v };
+}
+type Thumb = { url: string; key: string };
+
 type DirHandle = { name: string; getFileHandle(name: string, opts: { create: boolean }): Promise<{ createWritable(): Promise<{ write(b: Blob): Promise<void>; close(): Promise<void> }> }> };
 type PickerWindow = Window & { showDirectoryPicker?: (opts?: { mode?: string }) => Promise<DirHandle> };
 
@@ -45,7 +58,8 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
   const [notice, setNotice] = useState<string | null>(null);
   const [working, setWorking] = useState<Set<string>>(new Set());
   const [saved, setSaved] = useState<Record<string, SavedInfo>>({});
-  const [thumbs, setThumbs] = useState<Record<string, string>>({});
+  const [thumbs, setThumbs] = useState<Record<string, Thumb>>({});
+  const [now] = useState(createHolder);
   const [dir, setDir] = useState<DirHandle | null>(null);
   const [confirmReplace, setConfirmReplace] = useState<string | null>(null);
   const [overlayRow, setOverlayRow] = useState<Row | null>(null);
@@ -108,26 +122,46 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
   const sum = summarize(rows);
   const groups = useMemo(() => groupByBatch(rows, subs), [rows, subs]);
   const queue = useMemo(() => splitQueue(rows), [rows]);
+  const scope = engine?.scopeId() ?? null;
+  useEffect(() => now.set(`${memberId}|${scope ?? ""}`));
+  // 화면에 그려도 되는 미리보기 — 지금 회원·연결·작업 열쇠와 같은 캐시만(이전 연결·다른 회원 그림은 표시 0)
+  const shownThumbs = useMemo(() => {
+    const o: Record<string, string> = {};
+    for (const r of rows) {
+      const k = thumbKey(memberId, scope, r);
+      const e = thumbs[r.requestId];
+      if (k && e && e.key === k) o[r.requestId] = e.url;
+    }
+    return o;
+  }, [rows, thumbs, memberId, scope]);
 
   // 완료된 그림의 미리보기(엔진에서 받아 이 화면에서만 본다 — 서버로 보내지 않는다)
   useEffect(() => {
     if (!engine) return;
     // 갤러리는 지금처럼 완료 그림 전체, 대기열은 화면에 보이는 현재 엔진 소속 완료 그림만 미리 받는다(화면 밖은 요청 0, 기록은 그대로)
-    const targets = mode === "queue" ? thumbTargets(queue.done, thumbs) : rows;
+    const targets = mode === "queue" ? thumbTargets(queue.done, shownThumbs) : rows;
     for (const r of targets) {
-      if (r.phase !== "done" || !r.jobId || thumbs[r.requestId] || thumbLoading.current.has(r.requestId)) continue;
-      thumbLoading.current.add(r.requestId);
+      const key = thumbKey(memberId, scope, r);
+      if (!key || shownThumbs[r.requestId] || thumbLoading.current.has(key)) continue;
+      thumbLoading.current.add(key);
+      const id = r.requestId;
       engine
-        .fetchArt(r.jobId)
+        .fetchArt(r.jobId!)
         .then((blob) => {
+          // 그사이 회원·엔진 연결이 바뀌었으면 늦은 응답 — 표시·캐시에 쓰지 않고 바로 정리
+          if (!key.startsWith(`${now.get()}|`)) return;
           const url = URL.createObjectURL(blob);
           urls.current.push(url);
-          setThumbs((t) => ({ ...t, [r.requestId]: url }));
+          setThumbs((t) => {
+            const old = t[id];
+            if (old && old.url !== url) URL.revokeObjectURL(old.url); // 같은 접수의 이전 연결 그림 주소 정리
+            return { ...t, [id]: { url, key } };
+          });
         })
         .catch(() => {})
-        .finally(() => thumbLoading.current.delete(r.requestId));
+        .finally(() => thumbLoading.current.delete(key));
     }
-  }, [engine, rows, thumbs, mode, queue.done]);
+  }, [engine, rows, thumbs, mode, queue.done, shownThumbs, memberId, scope, now]);
 
   const withRow = async (id: string, fn: () => Promise<string | void>) => {
     if (working.has(id)) return;
@@ -329,12 +363,12 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
             </button>
           );
         })}
-      {r.phase === "done" && r.jobId && (
+      {!!thumbKey(memberId, scope, r) && (
         <button type="button" onClick={() => sendBanana(r)} disabled={working.has(`banana:${r.requestId}`)} className={ghost} title="이 그림을 바나나 캔버스 기록으로 보내 편집합니다">
           {working.has(`banana:${r.requestId}`) ? "보내는 중…" : "🍌 바나나 캔버스로"}
         </button>
       )}
-      {r.phase === "done" && r.jobId && (
+      {!!thumbKey(memberId, scope, r) && (
         <button
           type="button"
           onClick={(e) => {
@@ -354,9 +388,9 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
   const renderCard = (r: Row) => (
     <li key={r.requestId} className={`${card} flex flex-col gap-3`}>
       <div className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-[var(--line)]">
-        {thumbs[r.requestId] ? (
+        {shownThumbs[r.requestId] ? (
           // eslint-disable-next-line @next/next/no-img-element -- 엔진에서 받은 그림(blob 주소)이라 이미지 최적화 대상이 아니다
-          <img src={thumbs[r.requestId]} alt={`${r.title} 미리보기`} className="h-full w-full object-contain" />
+          <img src={shownThumbs[r.requestId]} alt={`${r.title} 미리보기`} className="h-full w-full object-contain" />
         ) : (
           <span className="text-xs text-[var(--muted)]">{PHASE_LABEL[r.phase]}</span>
         )}
@@ -371,10 +405,10 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
     return (
       <li key={r.requestId} className={`${card} flex flex-col gap-3 sm:flex-row`}>
         <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[var(--line)]">
-          {thumbs[r.requestId] ? (
-            <a href={thumbs[r.requestId]} target="_blank" rel="noreferrer" title="크게 보기" className="block h-full w-full">
+          {shownThumbs[r.requestId] ? (
+            <a href={shownThumbs[r.requestId]} target="_blank" rel="noreferrer" title="크게 보기" className="block h-full w-full">
               {/* eslint-disable-next-line @next/next/no-img-element -- 엔진에서 받은 그림(blob 주소) */}
-              <img src={thumbs[r.requestId]} alt={`${r.title} 미리보기`} className="h-full w-full object-cover" />
+              <img src={shownThumbs[r.requestId]} alt={`${r.title} 미리보기`} className="h-full w-full object-cover" />
             </a>
           ) : (
             <span className="px-1 text-center text-xs text-[var(--muted)]">{PHASE_LABEL[r.phase]}</span>
