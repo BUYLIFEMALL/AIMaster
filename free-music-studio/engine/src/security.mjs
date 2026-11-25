@@ -85,7 +85,8 @@ export function publicImageModels(st) {
  * 발급한 출처·범위·토큰이 모두 같아야 쓸 수 있고, 한 번 쓰면 지워진다(동시 재사용 불가), 기본 5분 뒤 만료, 같은 범위에서 다시 고르면 앞 번호는 버린다.
  * 엔진 메모리에만 있다(엔진을 끄면 사라짐).
  */
-export function createPickStore({ ttlMs = 5 * 60_000, now = () => Date.now() } = {}) {
+/** 번호 유효 시간 — 기존 그림 모델 폴더(folder) 5분 그대로, 새 목적(root·output)은 공용 계약대로 10분 */
+export function createPickStore({ ttlMs = 5 * 60_000, longTtlMs = 10 * 60_000, now = () => Date.now() } = {}) {
   const picks = new Map();
   const sweep = () => {
     const t = now();
@@ -100,7 +101,7 @@ export function createPickStore({ ttlMs = 5 * 60_000, now = () => Date.now() } =
       if (!PURPOSES.includes(purpose)) throw new Error("bad purpose");
       for (const [id, p] of picks) if (p.origin === origin && p.scope === scope && p.purpose === purpose) picks.delete(id);
       const id = randomBytes(16).toString("hex");
-      picks.set(id, { origin, scope, token, dir, purpose, expires: now() + ttlMs });
+      picks.set(id, { origin, scope, token, dir, purpose, expires: now() + (purpose === "folder" ? ttlMs : longTtlMs) });
       return id;
     },
     /**

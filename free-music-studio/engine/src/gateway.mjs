@@ -2,7 +2,7 @@
 // 짝짓기 토큰을 확인한 뒤 내부 ACE-Step 서버로 그대로 넘긴다(파일 업로드 포함, 본문을 해석하지 않음).
 import http from "node:http";
 import { bearer, corsHeaders, createPickStore, IMAGE_SITE, imageSiteAllows, isAllowedOrigin, MODEL_ROOT_POSTS, newPairCode, newToken, publicImageModels, sameSecret, scopedImageAllows } from "./security.mjs";
-import { MOVE_STATES, normalizeResult } from "./modelRoot.mjs";
+import { normalizeResult, scopedMove } from "./modelRoot.mjs";
 import { ART_TYPES, AUDIO_TYPES, extOfAudioRef, isTrackId } from "./library.mjs";
 import { pickFolder, revealFolder } from "./folderDialog.mjs";
 import { browseDir, browseRoots, makeDir } from "./folderBrowse.mjs";
@@ -90,6 +90,7 @@ export function createGateway(ctx) {
   const isScopedOrigin = (o) => !!o && scopedOrigins.includes(o);
   // PR-C: 모델 폴더 옮기기용 일회용 선택 번호(엔진 메모리, 시험은 ctx.picks로 바꿔 끼움)
   const picks = ctx.picks ?? createPickStore();
+  const pickerLock = { open: false }; // ENGINE-MODEL-ROOT-GATEWAY: 루트·결과 폴더 창 동시에 하나
 
   const json = (res, status, body, origin) => {
     res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(origin, scopedOrigins) });
@@ -177,7 +178,7 @@ export function createGateway(ctx) {
           return json(res, 500, { error: "PC 정보를 읽지 못했습니다." }, origin);
         }
       }
-      if (isModelRoot) return handleScopedModelRoot(req, res, url, origin, ctx, json, { scope, token, picks });
+      if (isModelRoot) return handleScopedModelRoot(req, res, url, origin, ctx, json, { scope, token, picks, pickerLock });
       if (url.pathname === "/image-models/pick-folder" || url.pathname === "/image-models/folder") return handleScopedFolder(req, res, url, origin, ctx, json, { scope, token, picks });
       // PR-C 후속: 그림 모델 목록은 웹이 쓰는 칸만(폴더 경로·옮기기 오류 글 없음). 기존 음악·이미지 자동화 응답은 아래 공용 처리 그대로
       if (key === "GET /image-models") {
@@ -700,7 +701,6 @@ export function hasModelRoot(ctx) {
   const m = ctx?.modelRoot;
   return !!m && typeof m === "object" && MODEL_ROOT_FNS.every((f) => typeof m[f] === "function");
 }
-const ACTIVE_MOVE = new Set(MOVE_STATES.filter((s) => !["idle", "failed"].includes(s)));
 const driveOf = (dir) => (typeof dir === "string" ? /^([A-Za-z]):/.exec(dir)?.[1] : undefined);
 
 /**
@@ -714,16 +714,19 @@ const driveOf = (dir) => (typeof dir === "string" ? /^([A-Za-z]):/.exec(dir)?.[1
  *   POST /image-models/root { pickId } → 202 { ok, plan: { steps: [{ kind, method }] } }
  *   POST /image-output/open      → { ok }
  */
-async function handleScopedModelRoot(req, res, url, origin, ctx, json, { scope, token, picks }) {
+async function handleScopedModelRoot(req, res, url, origin, ctx, json, { scope, token, picks, pickerLock }) {
   const mr = ctx.modelRoot;
   const send = (r, okData, okStatus = 200) => {
     const out = normalizeResult(r, okData);
     return json(res, out.ok ? okStatus : out.status, out, origin);
   };
   const who = { origin, scope, token };
-  const busy = async () => {
+  const BUSY = { ok: false, status: 409, reason: "busy" };
+  // 보류 판정(Master msg_13b74ff3d6c5): 공용 scopedMove 기준으로 「idle」일 때만 뽑기·쓰기 허용 — 진행 중·실패·불명·비객체 move·비객체 상태는 모두 보류(번호 발급·소비 0)
+  const held = async () => {
     const st = await mr.status();
-    return !st || typeof st !== "object" || !st.move || typeof st.move !== "object" ? false : ACTIVE_MOVE.has(st.move.state) || !MOVE_STATES.includes(st.move.state);
+    if (!st || typeof st !== "object" || Array.isArray(st)) return true;
+    return scopedMove(st.move).state !== "idle";
   };
   try {
     if (req.method === "GET") {
@@ -735,14 +738,23 @@ async function handleScopedModelRoot(req, res, url, origin, ctx, json, { scope, 
       const r = await mr.openOutput();
       return send(r?.ok === true ? { ok: true } : { ok: false, status: 404, reason: r?.reason === "missing" ? "missing" : "failed" }, {});
     }
-    if (await busy()) return send({ ok: false, status: 409, reason: "busy" });
     if (url.pathname === "/image-output/pick" || url.pathname === "/image-models/pick-root") {
-      const dir = await mr.pick(purpose);
-      if (typeof dir !== "string" || !dir) return send({ ok: true }, { pickId: null });
-      const pickId = picks.issue({ ...who, dir, purpose });
-      return send({ ok: true }, { pickId, name: dir, drive: driveOf(dir) });
+      // 루트·결과 폴더 창은 엔진 전체에서 한 번에 하나 — 열려 있으면 다른 요청 409, 취소·오류에도 finally에서 풂
+      if (pickerLock.open) return send(BUSY);
+      pickerLock.open = true;
+      try {
+        if (await held()) return send(BUSY);
+        const dir = await mr.pick(purpose);
+        if (typeof dir !== "string" || !dir) return send({ ok: true }, { pickId: null });
+        if (await held()) return send(BUSY); // 창이 열린 사이 보류로 바뀌면 늦은 번호 발급 0
+        const pickId = picks.issue({ ...who, dir, purpose });
+        return send({ ok: true }, { pickId, name: dir, drive: driveOf(dir) });
+      } finally {
+        pickerLock.open = false;
+      }
     }
     const body = await readSmall(req).catch(() => null);
+    if (await held()) return send(BUSY); // 본문을 읽은 뒤, 번호 소비 직전에 확인
     const t = picks.takeFor(body?.pickId, who, purpose);
     if (!t.dir) return send({ ok: false, status: t.reason === "wrong-kind" ? 400 : 409, reason: t.reason });
     if (purpose === "output") {

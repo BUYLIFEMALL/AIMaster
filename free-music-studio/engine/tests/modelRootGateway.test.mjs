@@ -32,12 +32,12 @@ function fakeRoot(over = {}) {
   return m;
 }
 
-async function engine({ modelRoot, extra = {} } = {}) {
+async function engine({ modelRoot, extra = {}, picks: givenPicks } = {}) {
   const dir = await mkdtemp(path.join(os.tmpdir(), "fms-mrgw-"));
   const scopedTokens = createScopedTokens({ file: path.join(dir, "paired-scoped.json") });
   await scopedTokens.load();
   let code = "";
-  const picks = createPickStore();
+  const picks = givenPicks ?? createPickStore();
   const folderPicks = [];
   const server = createGateway({
     version: "test",
@@ -225,6 +225,120 @@ test("목적은 주소로만, 본문의 목적·경로 칸은 무시(실행기�
     assert.equal((await e.call("POST", "/image-models/root", { origin: NEW, token: t, body: { path: "D:\\x", dir: "D:\\x" } })).body.reason, "used");
     assert.equal(mr.calls.filter((c) => c[0] === "applyRoot").length, 0);
     assert.ok(mr.calls.length >= before);
+  } finally {
+    await e.close();
+  }
+});
+
+// ── Master msg_13b74ff3d6c5(Mac msg_218015aac413) 보완 ──
+const deferred = () => {
+  let resolve, reject;
+  const promise = new Promise((a, b) => ((resolve = a), (reject = b)));
+  return { promise, resolve, reject };
+};
+
+test("보류 — idle(또는 작업 정보 없음)만 허용, 진행·실패·불명·비객체는 뽑기·쓰기 409(발급·소비 0)", async () => {
+  const mr = fakeRoot();
+  let status = { move: { state: "idle", done: 0, total: 0 } };
+  mr.status = async () => status;
+  const e = await engine({ modelRoot: mr });
+  try {
+    const t = await e.pair(NEW);
+    const id = (await e.call("POST", "/image-models/pick-root", { origin: NEW, token: t })).body.pickId;
+    assert.match(id, /^[0-9a-f]{32}$/);
+    const holds = [{ move: { state: "copying" } }, { move: { state: "failed", reason: "needs-check" } }, { move: { state: "failed", reason: "no-space" } }, { move: { state: "weird" } }, { move: "copying" }, { move: ["idle"] }, null, [], "x"];
+    for (const h of holds) {
+      status = h;
+      const size = e.picks.size;
+      const p = await e.call("POST", "/image-output/pick", { origin: NEW, token: t });
+      assert.deepEqual([p.status, p.body.reason], [409, "busy"], JSON.stringify(h));
+      assert.equal(e.picks.size, size);
+      const w = await e.call("POST", "/image-models/root", { origin: NEW, token: t, body: { pickId: id } });
+      assert.deepEqual([w.status, w.body.reason], [409, "busy"], JSON.stringify(h));
+    }
+    assert.equal(mr.calls.filter((c) => c[0] === "pick").length, 1); // 보류 동안 창도 열지 않음
+    assert.equal(mr.calls.filter((c) => c[0] === "applyRoot").length, 0);
+    status = { output: {} }; // move 칸 없음 = 믿을 만한 작업 없음 → 허용
+    assert.equal((await e.call("POST", "/image-models/root", { origin: NEW, token: t, body: { pickId: id } })).status, 202); // 보류 동안 소비되지 않았음
+  } finally {
+    await e.close();
+  }
+});
+
+test("선택 창 배타 — 한 번에 하나, 다른 요청 409, 취소·오류에도 잠금 해제, 창 열린 사이 보류면 늦은 발급 0", async () => {
+  const mr = fakeRoot();
+  let gate = deferred();
+  mr.pick = async (purpose) => (mr.calls.push(["pick", purpose]), gate.promise);
+  const e = await engine({ modelRoot: mr });
+  try {
+    const t = await e.pair(NEW);
+    const first = e.call("POST", "/image-output/pick", { origin: NEW, token: t });
+    while (!mr.calls.some((c) => c[0] === "pick")) await new Promise((r) => setTimeout(r, 5));
+    const second = await e.call("POST", "/image-models/pick-root", { origin: NEW, token: t });
+    assert.deepEqual([second.status, second.body.reason], [409, "busy"]);
+    const third = await e.call("POST", "/image-output/pick", { origin: NEW, token: t });
+    assert.equal(third.status, 409);
+    gate.resolve("E:\\Out");
+    assert.equal((await first).status, 200);
+    // 취소 → 잠금 풀림
+    gate = deferred();
+    const c = e.call("POST", "/image-models/pick-root", { origin: NEW, token: t });
+    await new Promise((r) => setTimeout(r, 20));
+    gate.resolve("");
+    assert.deepEqual((await c).body, { ok: true, pickId: null });
+    // 실행기 오류 → 500 고정 문구, 잠금 풀림
+    gate = deferred();
+    const er = e.call("POST", "/image-models/pick-root", { origin: NEW, token: t });
+    await new Promise((r) => setTimeout(r, 20));
+    gate.reject(new Error("dialog E:\\Secret secret"));
+    const erRes = await er;
+    assert.deepEqual([erRes.status, erRes.body.reason], [500, "failed"]);
+    assert.doesNotMatch(erRes.text, PATHY);
+    // 창이 열린 사이 보류로 바뀜 → 번호 발급 0, 잠금 풀림
+    gate = deferred();
+    const size = e.picks.size;
+    const late = e.call("POST", "/image-output/pick", { origin: NEW, token: t });
+    await new Promise((r) => setTimeout(r, 20));
+    mr.move = { state: "copying", done: 1, total: 3 };
+    gate.resolve("E:\\Late");
+    assert.deepEqual([(await late).status, (await late).body.reason], [409, "busy"]);
+    assert.equal(e.picks.size, size);
+    mr.move = { state: "idle", done: 0, total: 0 };
+    gate = deferred();
+    const again = e.call("POST", "/image-output/pick", { origin: NEW, token: t });
+    await new Promise((r) => setTimeout(r, 20));
+    gate.resolve("E:\\Again");
+    assert.equal((await again).status, 200); // 반복해도 잠금이 남지 않음
+  } finally {
+    await e.close();
+  }
+});
+
+test("번호 만료 — 기존 folder 5분, 새 root·output 10분(저장소·게이트웨이)", async () => {
+  let now = 1_000_000;
+  const store = createPickStore({ now: () => now });
+  const who = { origin: NEW, scope: "s", token: "t" };
+  const ids = Object.fromEntries(["folder", "root", "output"].map((p) => [p, store.issue({ ...who, dir: `E:\\${p}`, purpose: p })]));
+  now += 5 * 60_000 + 1;
+  assert.deepEqual(store.takeFor(ids.folder, who, "folder"), { reason: "used" }); // 5분 지남
+  now += 4 * 60_000; // 9분
+  assert.deepEqual(store.takeFor(ids.root, who, "root"), { dir: "E:\\root" });
+  now += 60_001; // 10분 넘음
+  assert.deepEqual(store.takeFor(ids.output, who, "output"), { reason: "used" });
+  // 게이트웨이에서도 같은 시계로
+  let clock = 5_000_000;
+  const gstore = createPickStore({ now: () => clock });
+  const e = await engine({ modelRoot: fakeRoot(), picks: gstore });
+  try {
+    const t = await e.pair(NEW);
+    const o = (await e.call("POST", "/image-output/pick", { origin: NEW, token: t })).body.pickId;
+    const f = (await e.call("POST", "/image-models/pick-folder", { origin: NEW, token: t })).body.pickId;
+    clock += 6 * 60_000;
+    assert.equal((await e.call("POST", "/image-models/folder", { origin: NEW, token: t, body: { pickId: f, mode: "move" } })).status, 400); // 옛 목적 5분 만료(0.8.7 문구)
+    assert.equal((await e.call("POST", "/image-output", { origin: NEW, token: t, body: { pickId: o } })).status, 200); // 새 목적은 아직
+    const o2 = (await e.call("POST", "/image-output/pick", { origin: NEW, token: t })).body.pickId;
+    clock += 10 * 60_000 + 1;
+    assert.equal((await e.call("POST", "/image-output", { origin: NEW, token: t, body: { pickId: o2 } })).body.reason, "used");
   } finally {
     await e.close();
   }
