@@ -1274,3 +1274,4 @@ ENGINE-MODEL-ROOT-P6-PREPARE-MARK / CC-MUSIC-01: Master msg_05557aa7612c. free-m
 ENGINE-MODEL-ROOT-P6-PREPARE-MARK / CC-MUSIC-01 해제: 28c6f70f1.
 ENGINE-MODEL-ROOT-P6-PREPARE-IDENTITY / CC-MUSIC-01: Master msg_64e43315f394. free-music-studio/engine/src/modelPrepare.mjs·engine/tests/modelPrepare.test.mjs만. 실제 엔진·사용자 경로 실행·새 네이티브 의존성·이동·삭제·설치·빌드·배포 0.
 ENGINE-MODEL-ROOT-P6-PREPARE-IDENTITY / CC-MUSIC-01 해제: 95cb6359b.
+MOV-M2-2-TRACK-UI-APPLY / CC-MOVIE-01: Master msg_4e4493153eac. ai-video-studio/lib/edit/trackLoudnessUi.ts·components/edit/TrackLoudnessPanel.tsx·components/edit/EditStudio.tsx(세대 ref 몇 줄)·tests/trackLoudnessUi.test.mjs. 측정·렌더·저장·배포 0.
