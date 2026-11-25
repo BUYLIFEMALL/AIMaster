@@ -1180,3 +1180,4 @@ MOV-M2-1-UI 해제 / CC-MOVIE-01: d45159d1c(미배포).
 MOV-M2-2-TRACK-UI 해제 / CC-MOVIE-01: e4a9cfc3d(미배포).
 ENGINE-MODEL-ROOT-EXEC-PERSISTENCE 보완 / CC-MUSIC-01: Master msg_23dba2d23e6d. free-music-studio/engine/src/persist.mjs·engine/tests/persist.test.mjs만 — 기록 검사·확정 재호출. 실제 OS·이동·main/gateway·배포 0.
 ENGINE-MODEL-ROOT-EXEC-PERSISTENCE 보완 / CC-MUSIC-01 해제: df8b66f43.
+IMG-QUEUE-UI 표시 안 하는 썸네일 조회 제외 / CC-ECOM-01 등록(Master msg_77e0a4c56284): free-image-studio/src/components/studio/JobsScreen.tsx, src/lib/studio/queueView.ts, tests/queueView.test.mjs.
