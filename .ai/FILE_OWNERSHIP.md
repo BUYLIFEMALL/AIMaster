@@ -1153,3 +1153,4 @@ ENGINE-MODEL-ROOT-GATEWAY 보완 / CC-MUSIC-01: Master msg_13b74ff3d6c5(Mac msg_
 AIF-PERSONA-COPY-LOCAL(묶음) / CC-SNS-01: Master msg_8d72fc2170dd. ai-influencer-studio/src/lib/library/migrate.ts·tests/libraryMigrate.test.mjs만. 모의, 운영·GET·SQL·스위치 0.
 ENGINE-MODEL-ROOT-GATEWAY 보완 / CC-MUSIC-01 해제: 2575ad18b.
 AIF-PERSONA-COPY-LOCAL(묶음) / CC-SNS-01 해제: cfe9acdbd.
+AIF-PERSONA-ABORT-LOCAL / CC-SNS-01: Master msg_7950bd2dbd59. ai-influencer-studio/supabase/migrations/20261125120000_aif_library_items.sql·tests/sql/library_items.test.mjs만. 적용·운영·복사 연결 0.
