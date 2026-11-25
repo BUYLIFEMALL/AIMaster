@@ -1152,3 +1152,4 @@ AIF-PERSONA-COPY-LOCAL(재개) / CC-SNS-01 해제: 263477495.
 ENGINE-MODEL-ROOT-GATEWAY 보완 / CC-MUSIC-01: Master msg_13b74ff3d6c5(Mac msg_218015aac413). 승인 세 경로(security.mjs·gateway.mjs·tests/modelRootGateway.test.mjs) — 보류 판정·선택창 배타·번호 만료. 실제 실행기·OS·설치본·배포 0.
 AIF-PERSONA-COPY-LOCAL(묶음) / CC-SNS-01: Master msg_8d72fc2170dd. ai-influencer-studio/src/lib/library/migrate.ts·tests/libraryMigrate.test.mjs만. 모의, 운영·GET·SQL·스위치 0.
 ENGINE-MODEL-ROOT-GATEWAY 보완 / CC-MUSIC-01 해제: 2575ad18b.
+AIF-PERSONA-COPY-LOCAL(묶음) / CC-SNS-01 해제: cfe9acdbd.
