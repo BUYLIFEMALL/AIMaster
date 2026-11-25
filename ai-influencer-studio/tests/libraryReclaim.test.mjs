@@ -173,3 +173,30 @@ test("R-9 후보 조회 실패·이상 응답이면 삭제 0, abort_stale 실패
   assert.equal(r.done, 1);
   assert.ok(!u.log.join("\n").includes(U) && !u.log.join("\n").includes(item), "로그에 회원·경로 0");
 });
+
+// ── 검색 원시 상한·목록 계약 통일(Master msg_56df4275d055 · Mac msg_48bacdab316a) ──
+test("R-10 검색 원시 응답이 100행이면 중복 제거 뒤 1행이 되어도 불완전 → unconfirmed·done 0", async () => {
+  const item = uid("b"), req = uid("c"), path = pj(U, item, req);
+  const t = fake([cand({ request_id: req, path })]);
+  t.deps.bucket.list = async () => ({ data: Array.from({ length: 100 }, () => ({ name: "other.json", metadata: { size: 1 } })), error: null });
+  const r = await runReclaim(t.deps);
+  assert.deepEqual([r.unconfirmed, r.done, t.calls.done.length], [1, 0, 0]);
+});
+
+test("R-11 목록 계약 통일: 잘못된 메타 자료형은 확정 부재로 합치지 않음, 순서만 다른 같은 속성 중복은 정상 — 99행 완전 응답은 기존 정확 이름 대조", async () => {
+  for (const md of [{ size: "1" }, { size: -1 }, { size: 1.5 }, { eTag: 3 }]) {
+    const item = uid("b"), req = uid("c");
+    const t = fake([cand({ request_id: req, path: pj(U, item, req) })]);
+    t.deps.bucket.list = async () => ({ data: [{ name: "x.json", metadata: md }], error: null });
+    const r = await runReclaim(t.deps);
+    assert.deepEqual([r.unconfirmed, r.done], [1, 0], JSON.stringify(md));
+  }
+  const item = uid("b"), req = uid("c");
+  const t = fake([cand({ request_id: req, path: pj(U, item, req) })]);
+  t.deps.bucket.list = async () => ({ data: [{ name: "x.json", metadata: { size: 1, eTag: '"e"' } }, { name: "x.json", metadata: { eTag: '"e"', size: 1 } }], error: null });
+  assert.equal((await runReclaim(t.deps)).done, 1, "순서만 다른 중복은 정상");
+  const item2 = uid("b"), req2 = uid("c");
+  const u = fake([cand({ request_id: req2, path: pj(U, item2, req2) })]);
+  u.deps.bucket.list = async () => ({ data: Array.from({ length: 99 }, (_, i) => ({ name: `o${i}.json` })), error: null });
+  assert.equal((await runReclaim(u.deps)).done, 1, "99행 완전 응답에 정확한 이름 없음 → 부재");
+});

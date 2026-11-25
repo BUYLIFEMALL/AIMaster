@@ -39,7 +39,14 @@ export function reclaimPathOk(c: unknown): c is Candidate {
   return persona.test(x.path) || root.test(x.path);
 }
 
-/** 목록 항목 검증(migrate.ts·createGate.ts와 같은 규칙) — 이상하면 null */
+/** 키를 정렬한 정규 JSON — 속성 순서가 달라도 같은 값이면 같은 문자열(migrate.ts·createGate.ts dd59cb48a와 같음) */
+function canonicalJson(v: unknown): string {
+  const norm = (x: unknown): unknown => Array.isArray(x) ? x.map(norm)
+    : x && typeof x === "object" ? Object.fromEntries(Object.keys(x as object).sort().map((k) => [k, norm((x as Record<string, unknown>)[k])])) : x;
+  return JSON.stringify(norm(v));
+}
+
+/** 목록 항목 검증(migrate.ts·createGate.ts dd59cb48a와 같은 규칙: 자료형·순서 무관 중복) — 이상하면 null */
 function checkListing(data: unknown): { name: string }[] | null {
   if (!Array.isArray(data)) return null;
   const seen = new Map<string, string>();
@@ -50,7 +57,10 @@ function checkListing(data: unknown): { name: string }[] | null {
     if (typeof x.name !== "string" || !x.name || x.name.includes("/")) return null;
     if (x.metadata !== undefined && x.metadata !== null && (typeof x.metadata !== "object" || Array.isArray(x.metadata))) return null;
     if (x.updated_at !== undefined && x.updated_at !== null && typeof x.updated_at !== "string") return null;
-    const sig = JSON.stringify([x.updated_at ?? null, x.metadata ?? null]);
+    const md = (x.metadata ?? null) as Record<string, unknown> | null;
+    if (md && md.size !== undefined && md.size !== null && !(typeof md.size === "number" && Number.isInteger(md.size) && md.size >= 0)) return null;
+    if (md && md.eTag !== undefined && md.eTag !== null && typeof md.eTag !== "string") return null;
+    const sig = canonicalJson([x.updated_at ?? null, md]);
     const prev = seen.get(x.name);
     if (prev !== undefined) { if (prev !== sig) return null; continue; }
     seen.set(x.name, sig);
@@ -65,9 +75,11 @@ async function confirmAbsent(bucket: Bucket, path: string): Promise<boolean> {
   const dir = path.slice(0, cut), name = path.slice(cut + 1);
   let res: { data?: unknown; error?: unknown } | undefined;
   try { res = await bucket.list(dir, { limit: LIST_LIMIT, search: name }); } catch { return false; }
-  if (!res || typeof res !== "object" || res.error) return false;
+  if (!res || typeof res !== "object" || res.error || !Array.isArray(res.data)) return false;
+  // 원시 배열 길이를 어떤 변환·중복 제거보다 먼저 — 상한(100)에 닿았으면 뒤에 더 있을 수 있어 불완전(Mac msg_48bacdab316a)
+  if (res.data.length >= LIST_LIMIT) return false;
   const entries = checkListing(res.data);
-  if (!entries || entries.length >= LIST_LIMIT) return false;
+  if (!entries) return false;
   return !entries.some((e) => e.name === name);
 }
 
