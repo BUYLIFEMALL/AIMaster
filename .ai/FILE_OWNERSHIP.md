@@ -1372,3 +1372,4 @@ FIS-RECOVERING-TEXT / CC-ECOM-01 등록(Master msg_ab08dbf1a76d): free-image-stu
 ENGINE-089-N5-OUTPUT / CC-MUSIC-01: Master msg_cb92ae4299ec. free-music-studio/engine/src/modelRootView.mjs·tests/modelRootView.test.mjs만. 설정·기능 광고·실행기·실제 파일·빌드·배포 0.
 FIS-RECOVERING-TEXT / CC-ECOM-01 해제.
 ENGINE-089-N5-OUTPUT / CC-MUSIC-01 해제: 56de38bec.
+ENGINE-089-ADAPTER-DESIGN / CC-MUSIC-01: 주인님 「진행해」(Mac 검수 대기 중 후보 나). free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 끝에 새 절(신뢰 소유자 어댑터 설계 초안)만. 코드·실제 파일·빌드·배포 0.
