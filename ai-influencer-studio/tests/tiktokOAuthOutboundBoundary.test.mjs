@@ -148,6 +148,19 @@ const stageOf = new Map([
   ["PROCESSING_UPLOAD", "processing"], ["SEND_TO_USER_INBOX", "inbox"],
   ["PUBLISH_COMPLETE", "published"], ["FAILED", "failed"],
 ]);
+const nonterminalOrder = new Map([["unobserved", 0], ["processing", 1], ["inbox", 2]]);
+
+function recordPostObservation(row, stage) {
+  // Request order does not establish provider event order. Keep the furthest stage observed.
+  const current = nonterminalOrder.get(row.post);
+  const incoming = nonterminalOrder.get(stage);
+  if (current === undefined) {
+    // Published and failed are contradictory terminal observations. Keep the first and record the conflict.
+    if (incoming === undefined && stage !== row.post) row.postConflict = stage;
+  } else if (incoming === undefined || incoming > current) {
+    row.post = stage;
+  }
+}
 
 function sameAuthority(first, second) {
   return first !== null && second !== null &&
@@ -214,14 +227,16 @@ function createPolicyModel(transport) {
     const response = await request("status", row.publishId);
     const stage = response?.httpStatus === 200 && response.error?.code === "ok" && stageOf.get(response.data?.status);
     if (!stage) return false;
-    row.post = stage;
+    recordPostObservation(row, stage);
     return matches(row.binding);
   }
 
   function observe(id) {
     const row = rows.get(id);
     if (!row) return null;
-    return { claim: row.claim, init: row.init, upload: row.upload, post: row.post, activeForAttempt: matches(row.binding) };
+    const observation = { claim: row.claim, init: row.init, upload: row.upload, post: row.post, activeForAttempt: matches(row.binding) };
+    if (row.postConflict) observation.postConflict = row.postConflict;
+    return observation;
   }
 
   return {
@@ -235,6 +250,28 @@ function createPolicyModel(transport) {
 const stillUnsent = {
   claim: "unconfirmed", init: "not_handed_off", upload: "not_handed_off", post: "unobserved", activeForAttempt: true,
 };
+
+async function queuedStatusModel() {
+  const calls = [];
+  const replies = [];
+  const model = createPolicyModel(async (step) => {
+    calls.push(step);
+    if (step === "init") return accepted;
+    const reply = deferred();
+    replies.push(reply);
+    return reply.promise;
+  });
+  assert.equal(await model.start(attemptId, binding), true);
+  return {
+    model, calls,
+    poll() {
+      const index = replies.length;
+      const result = model.readStatus(attemptId, binding);
+      assert.equal(replies.length, index + 1);
+      return { result, deliver: (status) => replies[index].resolve({ httpStatus: 200, error: { code: "ok" }, data: { status } }) };
+    },
+  };
+}
 
 describe("test-only outbound policy model", { timeout: 5000 }, () => {
   test("withdrawal before the local claim blocks transport before and during preparation", async () => {
@@ -387,6 +424,61 @@ describe("test-only outbound policy model", { timeout: 5000 }, () => {
       assert.equal(model.observe(attemptId).post, stage);
     }
     assert.deepEqual(calls, ["init", "upload", "status", "status", "status", "status"]);
+  });
+
+  test("an earlier processing reply cannot undo a later confirmed publish", async () => {
+    const { model, calls, poll } = await queuedStatusModel();
+    const earlier = poll();
+    const later = poll();
+    later.deliver("PUBLISH_COMPLETE");
+    assert.equal(await later.result, true);
+    assert.equal(model.observe(attemptId).post, "published");
+    earlier.deliver("PROCESSING_UPLOAD");
+    assert.equal(await earlier.result, true);
+    assert.equal(model.observe(attemptId).post, "published");
+    assert.deepEqual(calls, ["init", "status", "status"]);
+  });
+
+  test("a stronger observation advances the attempt regardless of request order", async () => {
+    const { model, calls, poll } = await queuedStatusModel();
+    const earlier = poll();
+    const later = poll();
+    later.deliver("PROCESSING_UPLOAD");
+    assert.equal(await later.result, true);
+    assert.equal(model.observe(attemptId).post, "processing");
+    earlier.deliver("SEND_TO_USER_INBOX");
+    assert.equal(await earlier.result, true);
+    assert.equal(model.observe(attemptId).post, "inbox");
+    const newest = poll();
+    newest.deliver("PROCESSING_UPLOAD");
+    assert.equal(await newest.result, true);
+    assert.equal(model.observe(attemptId).post, "inbox");
+    assert.deepEqual(calls, ["init", "status", "status", "status"]);
+  });
+
+  test("conflicting terminal observations preserve the first and are recorded on the same attempt", async () => {
+    for (const [first, conflicting, expected, conflict] of [
+      ["PUBLISH_COMPLETE", "FAILED", "published", "failed"],
+      ["FAILED", "PUBLISH_COMPLETE", "failed", "published"],
+    ]) {
+      const { model, calls, poll } = await queuedStatusModel();
+      const earlier = poll();
+      const later = poll();
+      later.deliver(first);
+      assert.equal(await later.result, true);
+      assert.equal(model.observe(attemptId).post, expected);
+      assert.equal(model.observe(attemptId).postConflict, undefined);
+      earlier.deliver(conflicting);
+      assert.equal(await earlier.result, true);
+      const observation = { ...model.observe(attemptId) };
+      assert.equal(observation.post, expected);
+      assert.equal(observation.postConflict, conflict);
+      const duplicate = poll();
+      duplicate.deliver(first);
+      assert.equal(await duplicate.result, true);
+      assert.deepEqual(model.observe(attemptId), observation);
+      assert.deepEqual(calls, ["init", "status", "status", "status"]);
+    }
   });
 
   test("a status already in flight can update old evidence after withdrawal without enabling another request", async () => {
