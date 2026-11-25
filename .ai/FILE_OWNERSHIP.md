@@ -1527,3 +1527,5 @@ MUSIC-PREPARE-TRANSITIONS-HANDOFF / Codex(Music): 주인님 지시, Master 결�
 MUSIC-PREPARE-TRANSITIONS-HANDOFF / Codex(Music) 해제: e8aeaae63. 내 문서 미커밋 0.
 
 ENGINE-089-NATIVE-PREPARE-NTFS-LAB / Codex(Music): Master msg_0d7bfc6243f2. free-music-studio/engine/tests/modelPrepareNative.test.mjs와 기존 계획 16절만. 0617c6a9e 모듈·24a73213e 시험·a26f9c6ba r5 고정, GT1_Mega D: NTFS 고유 합성·설치 Electron Node. 제품·회원 자료·헬퍼 수정/빌드·설치·배포 제외.
+
+ENGINE-089-NATIVE-PREPARE-NTFS-LAB / Codex(Music) 해제: 고정 5cd35b856, 계획 기록 91be8e44f. 설치 Electron Windows D: NTFS 7/7, 보조 자식·시험 폴더 잔류 0. 내 범위 미커밋 0, 독립 검수 대기.
