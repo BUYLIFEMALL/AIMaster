@@ -1484,3 +1484,5 @@ ENGINE-089-NATIVE-PREPARE-INTEGRATION-DESIGN / Codex(Music) 해제: 2026-11-26 �
 MUSIC-PREPARE-DESIGN-HANDOFF / Codex(Music): 주인님 지시, Master 사전 안내 msg_2ba25b838c9b. HANDOFF_20261126_ENGINE089_TO_CODEX_MUSIC.md 진행 기록에 b5360f569 결과 한 줄만.
 
 MUSIC-PREPARE-DESIGN-HANDOFF / Codex(Music) 해제: 3f9a4a810. 내 문서 미커밋 0.
+
+ENGINE-089-NATIVE-PREPARE-GUARD-1 / Codex(Music): Master msg_bebbedbb8ac1. free-music-studio/engine/src/{persist,observe,modelRoot,dispatch}.mjs와 해당 기존 테스트 4개, 계획 16절만. a26f9c6ba·24a73213e·b5360f569·HEAD 대상 blob 8개 일치. 읽기·복구 가드만, 제품 실제 삭제·설치·배포 제외.
