@@ -1225,3 +1225,4 @@ FIS-V109-DEPLOY / CC-ECOM-01 해제. FIS-PC-CHECK-FIRST / CC-ECOM-01 해제(a495
 ENGINE-SYNTHETIC-DISPATCH-FIX / CC-MUSIC-01: Master msg_90bbbe72e0a3. free-music-studio/engine/src/dispatch.mjs·engine/tests/dispatch.test.mjs만. 메모리만, 실제 OS·설정·연결·빌드·배포 0.
 FIS-V109-ROLE-STATUS / CC-ECOM-01 등록(Master msg_62d105e908f8): docs/roles/ecommerce-image.md 무료 이미지 범위만.
 FIS-V109-ROLE-STATUS / CC-ECOM-01 해제.
+ENGINE-SYNTHETIC-DISPATCH-FIX / CC-MUSIC-01 해제: f82fd14c2.
