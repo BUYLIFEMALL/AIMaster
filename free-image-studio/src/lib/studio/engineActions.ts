@@ -17,8 +17,10 @@ export async function readAtGeneration<T>(generation: () => number, fetch: () =>
 }
 
 /** 자동 PC 검사를 지금 시작해도 되는가 — 관리 기능 엔진, 아직 안 했고, 결과가 없고, 다른 작업이 진행 중이 아닐 때만 */
-export function shouldAutoCheck(s: { manage: boolean; autoChecked: boolean; hasPc: boolean; busy: boolean }): boolean {
-  return s.manage && !s.autoChecked && !s.hasPc && !s.busy;
+/** 화면에 들어오면 자동으로 PC 검사를 시도하는 횟수 — 첫 시도가 실패·무효(연결 세대 변경)면 한 번 더(무료음악처럼 누르지 않아도 바로 보이게, 2026-11-25 주인님) */
+export const AUTO_CHECK_TRIES = 2;
+export function shouldAutoCheck(s: { manage: boolean; tries: number; hasPc: boolean; busy: boolean }): boolean {
+  return s.manage && s.tries < AUTO_CHECK_TRIES && !s.hasPc && !s.busy;
 }
 
 /** stopped: 다음 삭제 요청 전에 연결·세대가 바뀌어 멈춤(화면은 결과를 표시하지 않는다) */

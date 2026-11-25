@@ -10,7 +10,7 @@ import type { ModelState, ModelVariant } from "@/lib/studio/presets";
 import { SPEC_NOTICE_8GB } from "@/lib/studio/notices";
 import { loadLatestEngine, newerThan, type LatestEngine } from "@/lib/studio/engineDownload";
 import { createModelReader } from "@/lib/studio/modelReader";
-import { deleteSequential, noteSummary, readAtGeneration, recoverListed, shouldAutoCheck, type DeleteNote } from "@/lib/studio/engineActions";
+import { AUTO_CHECK_TRIES, deleteSequential, noteSummary, readAtGeneration, recoverListed, shouldAutoCheck, type DeleteNote } from "@/lib/studio/engineActions";
 import { folderError, folderLabel, moveBusy, moveHold, moveLine, parseOutput, parseRoot, rootSummary, type OutputInfo } from "@/lib/studio/folderView";
 import { engineCards, gb, parsePc, recommended, storageGroups, variantOptions, variantVerdict, type PcInfo } from "@/lib/studio/engineView";
 import { ModelStorageTable, PcCheckView, PcProtectionNotice, SectionHead, SpeedTable, StorageView } from "./EnginePanels";
@@ -92,7 +92,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   const [outPick, setOutPick] = useState<Pick | null>(null);
   const [askFamily, setAskFamily] = useState<string | null>(null);
   // 연결된 엔진이 관리 기능을 가졌으면 한 번 자동으로 PC 검사(무료음악처럼 버튼 없이 바로 보이게). 다시 하려면 「다시 검사」
-  const [autoChecked, setAutoChecked] = useState(false);
+  const [autoTries, setAutoTries] = useState(0);
   // 마지막 「받은 모델 지우기」 결과 — 목록 확인에 실패했으면 「다시 확인」으로 목록만 다시 읽어 그 부분만 정리한다
   const [delNote, setDelNote] = useState<DeleteNote | null>(null);
   // 지우기 결과를 보일 자리 — 맨 위 「사용할 그림 엔진」에서 지웠으면 맨 위, 아래 저장 공간 표에서 지웠으면 표 아래
@@ -246,7 +246,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
     setPc(null);
     setPicked(null);
     setWatchMove(false);
-    setAutoChecked(false);
+    setAutoTries(0);
     setDelNote(null);
     setRootPick(null);
     setOutPick(null);
@@ -328,16 +328,18 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       if (!r.ok) throw r.error;
       setPc(parsePc(r.value));
     }, "PC 정보를 읽지 못했습니다.", "top");
-  // 관리 기능이 있는 엔진과 연결되면 한 번 자동 검사(그린 뒤에 — 그리는 도중 상태를 바꾸지 않게)
+  // 관리 기능이 있는 엔진과 연결되면 들어오자마자 자동 검사(무료음악처럼 누르지 않아도 바로 보이게). 못 받았으면 1.5초 뒤 한 번 더
   useEffect(() => {
-    // 다른 작업 중이면 시작하지 않고 「검사함」으로도 적지 않는다 — 끝난 뒤 다시 그릴 때 한 번 시작
-    if (!shouldAutoCheck({ manage, autoChecked, hasPc: !!pc, busy: !!busy })) return;
+    // 다른 작업 중이면 시작하지 않고 횟수도 세지 않는다 — 끝난 뒤 다시 그릴 때 시작
+    if (!shouldAutoCheck({ manage, tries: autoTries, hasPc: !!pc, busy: !!busy })) return;
     const t = window.setTimeout(() => {
-      setAutoChecked(true);
+      setAutoTries((n) => n + 1);
       void checkPc();
-    }, 0);
+    }, autoTries === 0 ? 0 : 1500);
     return () => window.clearTimeout(t);
   });
+  // 자동 검사가 남아 있으면 「검사하는 중」으로 보여 준다(버튼 안내는 자동 시도를 다 쓴 뒤에만)
+  const autoPending = manage && !pc && autoTries < AUTO_CHECK_TRIES;
   /** 「다시 검사」 — 엔진 상태·그림 모델을 다시 읽고, 관리 기능이 있으면 PC 사양도 다시 읽는다 */
   const recheckAll = () => {
     recheck();
@@ -474,7 +476,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
               pc ? (
                 <PcCheckView pc={pc} models={models} />
               ) : (
-                <p className="text-sm text-[var(--muted)]">{busy === "pc" ? "이 PC를 검사하는 중입니다…" : "「다시 검사」를 누르면 이 PC를 검사합니다."}</p>
+                <p className="text-sm text-[var(--muted)]">{busy === "pc" || autoPending ? "이 PC를 검사하는 중입니다…" : "자동 검사를 마치지 못했습니다. 아래 「다시 검사」를 눌러 주세요."}</p>
               )
             ) : (
               <p className="rounded-xl border border-[var(--line)] p-3 text-xs text-[var(--muted)]">

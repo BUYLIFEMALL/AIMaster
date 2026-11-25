@@ -39,12 +39,13 @@ test("PC 검사 — 연결 해제·엔진/회원 전환 뒤 늦은 응답·오�
 });
 
 test("자동 PC 검사 — 다른 작업 중이면 건너뛰고 「검사함」으로 적지 않음, 한 번만", () => {
-  const base = { manage: true, autoChecked: false, hasPc: false, busy: false };
+  const base = { manage: true, tries: 0, hasPc: false, busy: false };
   assert.equal(shouldAutoCheck(base), true);
   assert.equal(shouldAutoCheck({ ...base, busy: true }), false, "다른 작업 중이면 시작하지 않음");
-  // 건너뛴 뒤 autoChecked는 그대로 false → 작업이 끝나면 다시 시작 가능
+  // 건너뛴 뒤 횟수는 그대로 → 작업이 끝나면 다시 시작 가능
   assert.equal(shouldAutoCheck({ ...base, busy: false }), true);
-  assert.equal(shouldAutoCheck({ ...base, autoChecked: true }), false, "이미 시작했으면 중복 없음");
+  assert.equal(shouldAutoCheck({ ...base, tries: 1 }), true, "첫 시도가 결과를 못 받았으면 한 번 더(누르지 않아도 보이게)");
+  assert.equal(shouldAutoCheck({ ...base, tries: 2 }), false, "두 번까지만 — 끝없이 다시 부르지 않음");
   assert.equal(shouldAutoCheck({ ...base, hasPc: true }), false);
   assert.equal(shouldAutoCheck({ ...base, manage: false }), false, "관리 기능 없는 엔진(0.8.6)은 부르지 않음");
 });
@@ -90,7 +91,7 @@ test("화면 연결 — PC 검사는 세대 비교, 자동 검사는 busy 확인
   assert.match(s, /readAtGeneration\(\(\) => reader\.generation, \(\) => engine!\.getImageSystem\(\)\)/);
   assert.match(s, /if \(r\.stale\) return;\s*if \(!r\.ok\) throw r\.error;\s*setPc\(parsePc\(r\.value\)\);/);
   assert.ok(!/setPc\(parsePc\(await engine/.test(s), "세대 비교 없이 바로 넣는 경로가 없다");
-  assert.match(s, /shouldAutoCheck\(\{ manage, autoChecked, hasPc: !!pc, busy: !!busy \}\)/);
+  assert.match(s, /shouldAutoCheck\(\{ manage, tries: autoTries, hasPc: !!pc, busy: !!busy \}\)/);
   // deleteSequential 뒤 성공·실패와 상관없이 refresh, 그다음 요약(재호출 반복문 없음)
   assert.match(s, /const run = await deleteSequential\(ids, \(vid\) => engine!\.deleteImageModel\(vid\), alive\);\s*if \(run\.stopped \|\| !alive\(\)\) return;\s*const listed = await refresh\(\);\s*if \(listed === "stale" \|\| !alive\(\)\) return;\s*setDelNote\(\{ name, run, labels, reason: [\s\S]{0,60}, listed \}\);/);
   assert.ok(!/for \(const vid of ids\) await engine!\.deleteImageModel/.test(s));
