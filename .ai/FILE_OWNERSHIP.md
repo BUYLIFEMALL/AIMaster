@@ -1174,3 +1174,4 @@ ENGINE-MODEL-ROOT-EXEC-PERSISTENCE / CC-MUSIC-01: Master msg_f522bf668a7b. 새 �
 AIF-PERSONA-ABORT-ADAPTER-2 / CC-SNS-01: Master msg_cd943a7910da(Mac msg_c513419d5297 2건). ai-influencer-studio/src/lib/library/migrate.ts·tests/libraryMigrate.test.mjs만. SQL·라우트·스위치·운영 0.
 AIF-PERSONA-ABORT-ADAPTER-2 / CC-SNS-01 해제: 1e55484e7.
 ENGINE-MODEL-ROOT-EXEC-PERSISTENCE / CC-MUSIC-01 해제: 64dbf3a81.
+MOV-M2-1-UI 추가 경로 / CC-MOVIE-01: Master msg_0821ab7186d3 승인 — shorts-onestop-studio/src/lib/audio/loudness.ts(loudnessReport 1개)·docs/roles/video.md(Admin NOT_RUN 기록 한 줄).
