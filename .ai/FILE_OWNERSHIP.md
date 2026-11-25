@@ -1170,3 +1170,4 @@ IMG-ENGINE-ROOT-UI 복구된 이동 보류 안내 정리 / CC-ECOM-01 등록(Mas
 IMG-ENGINE-ROOT-UI 복구된 이동 보류 안내 정리 / CC-ECOM-01 해제.
 AIF-PERSONA-CAP-LOCAL / CC-SNS-01: Master msg_74b52f199b59. 새 파일 ai-influencer-studio/src/lib/library/createGate.ts·tests/libraryCreateGate.test.mjs만. route·SQL·스위치·실저장·운영 0.
 AIF-PERSONA-CAP-LOCAL / CC-SNS-01 해제: 237613e56.
+ENGINE-MODEL-ROOT-EXEC-PERSISTENCE / CC-MUSIC-01: Master msg_f522bf668a7b. 새 파일 free-music-studio/engine/src/persist.mjs(주입 fs 원자 설정 저장소·작업 기록)·engine/tests/persist.test.mjs(가짜 메모리 fs)만. 실제 OS 폴더·설정·이동/삭제·main·gateway·설치본·배포 0.
