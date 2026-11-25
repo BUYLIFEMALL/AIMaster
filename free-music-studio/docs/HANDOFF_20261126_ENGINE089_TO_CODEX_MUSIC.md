@@ -77,3 +77,5 @@ Codex(Music)은 마지막에 이 문서 아래에 「Codex(Music) 진행 기록�
 ## Codex(Music) 진행 기록
 
 (여기부터 Codex(Music)이 적는다)
+
+- 2026-11-26 03:41 KST — 주인님 지시로 음악 업무 임시 인수. Master 기록에서 W1 코드 `f11e2026a`·기록 `12b1748dc`의 Windows 독립 검수 4/4(`msg_8aa9a06e3a43`) 및 수락 확인. 이 터미널 `term_ee35eb75-9930-4ea8-b516-e104d11e452d`를 음악 배정·회신 주소로 전달하고 Windows `openOwned` 격리 작업의 기준 SHA와 허용 경로 확인을 요청함(`msg_5f93d4e73037`). 이 기록만 점유(`030000db7`), 문서 커밋 후 해제. 코드 점유 0. 기존 `desktop/build/icon.png` 변경은 타 세션 작업. 0번 규칙 고지 검사 통과(보완 0). 다음은 Master 배정 확인. 설치된 0.8.9 `test.1`의 0.8.8 복귀 결정은 주인님 대기.
