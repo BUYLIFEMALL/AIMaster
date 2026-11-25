@@ -1078,3 +1078,4 @@ MOV-M2-1-EXPORT 해제 / CC-MOVIE-01: 84bb7de66(미배포).
 AIF-VIDEO-DEFAULT-KLING / CC-SNS-01: 주인님 「기본 Kling 3.0, 다른 모델 선택 가능」. ai-influencer-studio/src/lib/video/videoChoices.ts·aiVideo.ts·tests/aiVideo.test.mjs·docs/IMPROVEMENTS.md. 빌드·배포 0(미배포 대기).
 AIF-VIDEO-DEFAULT-KLING / CC-SNS-01 해제: 85399ab80.
 AIF-PERSONA-IMPL / CC-SNS-01: 주인님 「페르소나 지금 해보자」. 새 파일 ai-influencer-studio/supabase/migrations/20261125120000_aif_library_items.sql·tests/sql/library_items.test.mjs·src/lib/library/* ·src/app/api/library/route.ts·src/components/LibraryView.tsx·tests/library*.test.mjs. 운영 SQL·빌드·배포 0.
+AIF-PERSONA-IMPL / CC-SNS-01 해제: d367caa2e(마이그레이션·격리 시험 2파일만, 앱 파일 변경 0).
