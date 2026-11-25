@@ -1,0 +1,147 @@
+// Copyright BUYLIFE. All rights reserved. 무단 분석·복제·재사용 금지 — ../NOTICE 참고.
+// 보조 실행 파일(fms-owner) 읽기 호출부 R1-READ(ENGINE-089-OWNER-HELPER-R1-READ, 계획 16-15·16-21, Master msg_afadafc2557c).
+// 호출마다 보조 파일을 새로 띄워 요청 한 줄 → 응답 한 줄 → 프로세스 종료 확인까지 한 뒤 정해진 결과만 돌려준다.
+//   - 고정 절대 경로의 실행 파일만, shell false, 창 숨김, 표준 오류는 크기만 세고 버린다(원문 공개 0)
+//   - 읽기 메서드 두 개(version·volumeInfo)뿐, 자동 재요청 0, 호출끼리 상태 공유 0
+//   - 응답 모양·id·크기·종료 코드가 하나라도 어긋나면 IO, 실행 파일을 띄우지 못하면 UNPROVABLE
+// 결과(동결): version → { ok:true, version, protocol } | { ok:false, code }
+//             volumeInfo → { ok:true, supported:true } | { ok:false, code }
+import { spawn as nodeSpawn } from "node:child_process";
+import nodePath from "node:path";
+
+export const OWNER_CODES = Object.freeze(["ENOENT", "UNSUPPORTED_VOLUME", "UNPROVABLE", "IO", "BAD_ARGS", "BAD_OP"]);
+const MAX_PATH_UNITS = 32767;
+const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const keysAre = (o, ks) => isObj(o) && Object.keys(o).length === ks.length && ks.every((k) => Object.hasOwn(o, k));
+const done = (o) => Object.freeze(o);
+const failure = (code) => done({ ok: false, code });
+
+/** 윈도우는 프로세스 묶음째, 그 밖은 SIGKILL */
+function defaultKill(child, platform, spawn) {
+  try {
+    if (platform === "win32" && child.pid) {
+      const k = spawn("taskkill.exe", ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true, shell: false, stdio: "ignore" });
+      k.on("error", () => {
+        try {
+          child.kill();
+        } catch {}
+      });
+    } else child.kill("SIGKILL");
+  } catch {}
+}
+
+/**
+ * @param {{ exePath: string, spawn?: Function, platform?: string, timeoutMs?: number, exitGraceMs?: number, maxReplyBytes?: number, p?: typeof nodePath }} opts
+ */
+export function createOwnerHelper({ exePath, spawn = nodeSpawn, platform = process.platform, timeoutMs = 10000, exitGraceMs = 3000, maxReplyBytes = 4096, p = platform === "win32" ? nodePath.win32 : nodePath.posix } = {}) {
+  // 실행 파일은 고정 절대 경로만(정리된 모양). 아니면 모든 호출이 띄우지 않고 UNPROVABLE
+  const exeOk = typeof exePath === "string" && exePath.length > 0 && !exePath.includes("\0") && p.isAbsolute(exePath) && p.normalize(exePath) === exePath;
+  let nextId = 1;
+
+  function call(op, args) {
+    if (!exeOk) return Promise.resolve(failure("UNPROVABLE"));
+    const id = nextId++;
+    if (nextId > Number.MAX_SAFE_INTEGER) nextId = 1;
+    const line = JSON.stringify(args === undefined ? { id, op } : { id, op, args }) + "\n";
+    return new Promise((resolve) => {
+      let child;
+      try {
+        child = spawn(exePath, [], { shell: false, windowsHide: true, stdio: ["pipe", "pipe", "pipe"], env: platform === "win32" && process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {} });
+      } catch {
+        return resolve(failure("UNPROVABLE"));
+      }
+      const chunks = [];
+      let size = 0;
+      let bad = false; // 응답 크기 초과 등
+      let timedOut = false;
+      let spawnErr = null;
+      let settled = false;
+      let graceTimer = null;
+      const finish = (r) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        clearTimeout(graceTimer);
+        resolve(r);
+      };
+      const kill = () => defaultKill(child, platform, spawn);
+      const timer = setTimeout(() => {
+        timedOut = true;
+        kill();
+        // 끝까지 종료를 확인하지 못해도 호출은 IO로 돌려준다(다음 호출은 새 프로세스)
+        graceTimer = setTimeout(() => finish(failure("IO")), exitGraceMs);
+      }, timeoutMs);
+
+      child.on("error", (e) => {
+        spawnErr = e;
+        // 띄우기 자체가 실패하면 close가 오지 않을 수 있음
+        if (!child.pid) finish(failure(e && (e.code === "ENOENT" || e.code === "EACCES" || e.code === "ENOEXEC" || e.code === "UNKNOWN") ? "UNPROVABLE" : "IO"));
+      });
+      child.stdout?.on("data", (c) => {
+        size += c.length;
+        if (size > maxReplyBytes) {
+          if (!bad) {
+            bad = true;
+            kill();
+          }
+          return;
+        }
+        chunks.push(c);
+      });
+      child.stderr?.on("data", () => {}); // 버림(원문 공개 0)
+      child.stdin?.on("error", () => {});
+      child.on("close", (code, signal) => {
+        if (spawnErr && !child.pid) return finish(failure("UNPROVABLE"));
+        if (timedOut || bad || spawnErr || code !== 0 || signal) return finish(failure("IO"));
+        finish(parseReply(Buffer.concat(chunks), id, op));
+      });
+      try {
+        child.stdin.end(line, "utf8");
+      } catch {}
+    });
+  }
+
+  return Object.freeze({
+    version: () => call("version"),
+    volumeInfo: (path) => {
+      if (typeof path !== "string" || !path || path.includes("\0") || !p.isAbsolute(path) || path.length > MAX_PATH_UNITS) return Promise.resolve(failure("BAD_ARGS"));
+      return call("volumeInfo", { path });
+    },
+  });
+}
+
+/** 응답 바이트 → 정해진 결과. 정확히 한 줄(끝 줄바꿈 하나), 같은 id, 정해진 모양만 */
+export function parseReply(buf, id, op) {
+  let text;
+  try {
+    // ignoreBOM: true = BOM을 지우지 않고 남김 → 아래 JSON 해석에서 거절(보조 파일은 BOM을 내지 않음)
+    text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(buf);
+  } catch {
+    return failure("IO");
+  }
+  if (!text.endsWith("\n") || text.indexOf("\n") !== text.length - 1 || text.includes("\r")) return failure("IO");
+  let r;
+  try {
+    r = JSON.parse(text.slice(0, -1));
+  } catch {
+    return failure("IO");
+  }
+  if (!isObj(r) || r.id !== id) return failure("IO");
+  if (r.ok === false) {
+    if (!keysAre(r, ["id", "ok", "code"]) || !OWNER_CODES.includes(r.code)) return failure("IO");
+    return failure(r.code);
+  }
+  if (r.ok !== true || !keysAre(r, ["id", "ok", "result"])) return failure("IO");
+  const res = r.result;
+  if (op === "version") {
+    if (!keysAre(res, ["version", "protocol", "ops"])) return failure("IO");
+    if (typeof res.version !== "string" || !/^r\d+$/.test(res.version) || res.protocol !== 1) return failure("IO");
+    if (!Array.isArray(res.ops) || !res.ops.includes("version") || !res.ops.includes("volumeInfo") || !res.ops.every((o) => typeof o === "string")) return failure("IO");
+    return done({ ok: true, version: res.version, protocol: 1 });
+  }
+  if (op === "volumeInfo") {
+    if (!keysAre(res, ["supported"]) || res.supported !== true) return failure("IO");
+    return done({ ok: true, supported: true });
+  }
+  return failure("IO");
+}

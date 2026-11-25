@@ -680,3 +680,14 @@ P1 전에는 어떤 범위도 실제 데이터 폴더에 연결하지 않는다.
 - **보완**(`volume_darwin.go`): 열기 플래그에 `O_NONBLOCK`(멈춤 없음)과 `O_NOCTTY`(단말 장치가 제어 단말이 되지 않음)를 더했다. 열린 뒤 기존 종류 검사(폴더·일반 파일 밖 → `UNPROVABLE`)가 FIFO·장치를 그대로 거절한다. 링크 안 따라가기·inode 대조·APFS 판정·정해진 JSON·변경 0은 그대로.
 - **회귀 시험**(`TestFIFONonBlocking`, Mac 실기용): 고유 임시 폴더 안 합성 FIFO 조회 다음 줄에 합성 폴더 조회를 이어 보내 `Serve`가 3초 제한 안에(기대 1초 이내) `{"id":1,"ok":false,"code":"UNPROVABLE"}` · `{"id":2,"ok":true,"result":{"supported":true}}` 두 줄을 내고, 전후 파일 상태가 같아야 한다.
 - **메인 검증**: `gofmt` 0, darwin/amd64·darwin/arm64·linux/amd64·windows/amd64 `go vet` 0, Windows `go test` 8/8(실제 D: 고유 폴더 잔여 0). Mac에는 Go가 없어 메인에서 고정 SHA로 교차 빌드한 시험 실행 파일·보조 파일을 저장소 밖 `D:\Tools\fms-owner-qa\<SHA>\`에 두고 해시를 보고한다(외부 게시 0).
+
+### 16-21. R1-READ 엔진 읽기 호출부 (ENGINE-089-OWNER-HELPER-R1-READ, Master msg_afadafc2557c)
+
+- **모듈**: `engine/src/ownerHelper.mjs` — `createOwnerHelper({ exePath, spawn?, platform?, timeoutMs=10000, exitGraceMs=3000, maxReplyBytes=4096 })` → `{ version(), volumeInfo(path) }`. main·gateway에는 아직 연결하지 않았다.
+- **실행**: 호출마다 보조 파일을 새로 띄움(호출끼리 상태 공유 0). 실행 파일은 정리된 고정 절대 경로만(아니면 띄우지 않고 `UNPROVABLE`), `shell:false`·`windowsHide:true`·인자 0·환경은 Windows `SystemRoot` 하나만. 요청은 UTF-8 한 줄 `{id, op[, args]}`를 쓰고 표준 입력을 닫는다. id는 호출부 안 증가 정수.
+- **응답 검사**: 표준 출력 4096바이트 상한(넘으면 즉시 종료 요청·`IO`), UTF-8 엄격 해석(BOM도 거절), 끝 줄바꿈 하나뿐인 정확히 한 줄·CR 없음, 같은 id, 키 집합 정확히 일치. 실패 응답은 정해진 코드(`ENOENT`·`UNSUPPORTED_VOLUME`·`UNPROVABLE`·`IO`·`BAD_ARGS`·`BAD_OP`)만 그대로, 모르는 코드 `IO`. 성공은 `version` `{version:/^r\d+$/, protocol:1, ops에 version·volumeInfo}` → `{ok:true, version, protocol:1}`, `volumeInfo` `{supported:true}` → `{ok:true, supported:true}`. 결과는 모두 동결.
+- **종료 확인**: 성공은 종료 코드 0·신호 없음일 때만. 시간 초과 → Windows `taskkill /PID <pid> /T /F`(그 밖 `SIGKILL`) 후 종료가 확인되면 바로, 확인되지 않아도 유예 뒤 `IO`. 띄우기 실패(`ENOENT`·`EACCES`·`ENOEXEC`·`UNKNOWN`·spawn 예외) `UNPROVABLE`, 그 밖 오류·비정상 종료·중도 종료 `IO`. 자동 재요청 0. 표준 오류는 버리고 결과에 원문·경로 0.
+- **입력 검사**: `volumeInfo` 경로는 문자열·절대·NUL 없음·32767자 이하가 아니면 띄우지 않고 `BAD_ARGS`.
+- **시험**(`tests/ownerHelper.test.mjs` 12): 가짜 자식으로 실행 옵션·요청 한 줄, 성공·코드 통과·모르는 코드/모양 IO, id 불일치·두 줄·줄바꿈 없음·CRLF·빈 출력·JSON 아님·깨진 UTF-8·BOM·종료 코드 1·신호·중도 종료 IO, 크기 초과 종료 요청, version 모양 엄격, 표준 오류 비공개, 띄우기 실패 UNPROVABLE/IO, 실행 파일 경로 거절, 입력 거절, 시간 초과 묶음 종료·재요청 0·다음 호출 독립·늦은 출력 무시, 종료 확인 시 즉시 반환·동시 호출 분리. 실제 짝: R0 고정 `dbf311962`를 같은 방식(커밋 zip 사본)으로 Windows 빌드한 `D:\Tools\fms-owner-qa\dbf311962\fms-owner-windows-amd64.exe`(sha256 `ecc80022…a10c6`, 4,120,576B, SHA256SUMS에 추가)와 `D:\Tools\fms-owner-r0\r1-fms-owner-…` 고유 합성 폴더만으로 version·지원·없는 이름·없는 상위·동시 두 호출 확인, 전후 상태 동일, 잔여 0.
+- **검증 중 찾은 결함(고침)**: `TextDecoder`의 `ignoreBOM:false`는 BOM을 조용히 지워 BOM 붙은 응답이 성공으로 통과했다 — `ignoreBOM:true`로 남겨 JSON 해석에서 거절(시험 고정).
+- **엔진 전체**: 446개 중 445 통과·1 건너뜀(실제 짝 시험, 환경변수 없을 때).

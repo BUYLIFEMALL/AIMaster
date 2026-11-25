@@ -1,0 +1,253 @@
+// 보조 실행 파일 읽기 호출부 R1-READ 집중 시험(Master msg_afadafc2557c)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
+import { PassThrough, Writable } from "node:stream";
+import { mkdtempSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
+import nodePath from "node:path";
+import { createOwnerHelper, parseReply } from "../src/ownerHelper.mjs";
+
+const EXE = "C:\\Tools\\fms-owner\\fms-owner.exe";
+const ABS = "D:\\fms-sample\\Models";
+
+/** 가짜 자식 — script(child, requestLine)로 동작을 정한다 */
+function fakeSpawn(script, record = []) {
+  return (cmd, args, opts) => {
+    const child = new EventEmitter();
+    child.pid = 4242;
+    child.killed = [];
+    child.kill = (s) => child.killed.push(s ?? "TERM");
+    child.stdout = new PassThrough();
+    child.stderr = new PassThrough();
+    let input = "";
+    child.stdin = new Writable({
+      write(c, _e, cb) {
+        input += c;
+        cb();
+      },
+      final(cb) {
+        cb();
+        setImmediate(() => script(child, input));
+      },
+    });
+    record.push({ cmd, args, opts, child, input: () => input });
+    return child;
+  };
+}
+const reply = (child, text, code = 0, signal = null) => {
+  child.stdout.end(text);
+  child.stderr.end();
+  setImmediate(() => child.emit("close", code, signal));
+};
+const echo = (body) => (child, input) => {
+  const { id } = JSON.parse(input);
+  reply(child, JSON.stringify({ id, ...body }) + "\n");
+};
+const mk = (script, extra = {}) => {
+  const rec = [];
+  return { h: createOwnerHelper({ exePath: EXE, spawn: fakeSpawn(script, rec), platform: "win32", ...extra }), rec };
+};
+
+test("version — 정확한 모양만 성공, 실행 옵션·요청 한 줄", async () => {
+  const { h, rec } = mk(echo({ ok: true, result: { version: "r0", protocol: 1, ops: ["version", "volumeInfo"] } }));
+  const r = await h.version();
+  assert.deepEqual({ ...r }, { ok: true, version: "r0", protocol: 1 });
+  assert.equal(Object.isFrozen(r), true);
+  assert.equal(rec.length, 1);
+  assert.equal(rec[0].cmd, EXE);
+  assert.deepEqual(rec[0].args, []);
+  assert.equal(rec[0].opts.shell, false);
+  assert.equal(rec[0].opts.windowsHide, true);
+  assert.deepEqual(Object.keys(rec[0].opts.env).filter((k) => k !== "SystemRoot"), []);
+  const sent = rec[0].input();
+  assert.equal(sent.endsWith("\n") && sent.indexOf("\n") === sent.length - 1, true);
+  assert.deepEqual(JSON.parse(sent), { id: 1, op: "version" });
+});
+
+test("volumeInfo — supported·정해진 코드 통과, 모르는 코드·모양은 IO", async () => {
+  const ok = await mk(echo({ ok: true, result: { supported: true } })).h.volumeInfo(ABS);
+  assert.deepEqual({ ...ok }, { ok: true, supported: true });
+  for (const code of ["ENOENT", "UNSUPPORTED_VOLUME", "UNPROVABLE", "IO", "BAD_ARGS", "BAD_OP"]) {
+    const r = await mk(echo({ ok: false, code })).h.volumeInfo(ABS);
+    assert.deepEqual({ ...r }, { ok: false, code });
+  }
+  const bads = [
+    { ok: false, code: "EPERM" },
+    { ok: false, code: "ENOENT", why: "x" },
+    { ok: true, result: { supported: false } },
+    { ok: true, result: { supported: true, name: "NTFS" } },
+    { ok: true, result: { supported: "true" } },
+    { ok: true, result: {} },
+    { ok: true },
+    { ok: "true", result: { supported: true } },
+  ];
+  for (const b of bads) assert.deepEqual({ ...(await mk(echo(b)).h.volumeInfo(ABS)) }, { ok: false, code: "IO" }, JSON.stringify(b));
+  // 요청에 경로 그대로 1회
+  const { h, rec } = mk(echo({ ok: true, result: { supported: true } }));
+  await h.volumeInfo(ABS);
+  assert.deepEqual(JSON.parse(rec[0].input()), { id: 1, op: "volumeInfo", args: { path: ABS } });
+});
+
+test("응답 줄·id·크기·종료 상태가 어긋나면 IO", async () => {
+  const cases = [
+    ["id 다름", (c, i) => reply(c, JSON.stringify({ id: JSON.parse(i).id + 1, ok: true, result: { supported: true } }) + "\n")],
+    ["id 문자열", (c, i) => reply(c, JSON.stringify({ id: String(JSON.parse(i).id), ok: true, result: { supported: true } }) + "\n")],
+    ["두 줄", (c, i) => { const l = JSON.stringify({ id: JSON.parse(i).id, ok: true, result: { supported: true } }); reply(c, l + "\n" + l + "\n"); }],
+    ["줄바꿈 없음", (c, i) => reply(c, JSON.stringify({ id: JSON.parse(i).id, ok: true, result: { supported: true } }))],
+    ["CRLF", (c, i) => reply(c, JSON.stringify({ id: JSON.parse(i).id, ok: true, result: { supported: true } }) + "\r\n")],
+    ["빈 출력", (c) => reply(c, "")],
+    ["JSON 아님", (c) => reply(c, "hello\n")],
+    ["깨진 UTF-8", (c) => reply(c, Buffer.from([0xff, 0xfe, 0x0a]))],
+    ["BOM", (c, i) => reply(c, "\ufeff" + JSON.stringify({ id: JSON.parse(i).id, ok: true, result: { supported: true } }) + "\n")],
+    ["종료 코드 1", (c, i) => reply(c, JSON.stringify({ id: JSON.parse(i).id, ok: true, result: { supported: true } }) + "\n", 1)],
+    ["신호 종료", (c, i) => reply(c, JSON.stringify({ id: JSON.parse(i).id, ok: true, result: { supported: true } }) + "\n", null, "SIGTERM")],
+    ["중도 종료(출력 없음)", (c) => { c.stdout.end(); setImmediate(() => c.emit("close", null, "SIGKILL")); }],
+  ];
+  for (const [name, s] of cases) assert.deepEqual({ ...(await mk(s).h.volumeInfo(ABS)) }, { ok: false, code: "IO" }, name);
+  // 크기 상한 초과 → 묶음 종료 요청 + IO
+  const rec = [];
+  const h = createOwnerHelper({ exePath: EXE, platform: "linux", p: nodePath.win32, maxReplyBytes: 64, spawn: fakeSpawn((c) => { c.stdout.write("x".repeat(100)); setImmediate(() => { c.stdout.end(); c.emit("close", null, "SIGKILL"); }); }, rec) });
+  assert.deepEqual({ ...(await h.version()) }, { ok: false, code: "IO" });
+  assert.deepEqual(rec[0].child.killed, ["SIGKILL"]);
+});
+
+test("version 모양 엄격 — 버전 형식·protocol·ops", async () => {
+  const bads = [
+    { version: "v1", protocol: 1, ops: ["version", "volumeInfo"] },
+    { version: "r0", protocol: 2, ops: ["version", "volumeInfo"] },
+    { version: "r0", protocol: 1, ops: ["version"] },
+    { version: "r0", protocol: 1, ops: "version,volumeInfo" },
+    { version: "r0", protocol: 1, ops: ["version", "volumeInfo"], extra: 1 },
+  ];
+  for (const b of bads) assert.deepEqual({ ...(await mk(echo({ ok: true, result: b })).h.version()) }, { ok: false, code: "IO" }, JSON.stringify(b));
+});
+
+test("표준 오류·경로 원문은 결과에 없음", async () => {
+  const s = (c, i) => {
+    c.stderr.write("secret D:\\fms-sample\\Models panic");
+    reply(c, JSON.stringify({ id: JSON.parse(i).id, ok: false, code: "ENOENT" }) + "\n");
+  };
+  const r = await mk(s).h.volumeInfo(ABS);
+  assert.equal(JSON.stringify(r), '{"ok":false,"code":"ENOENT"}');
+});
+
+test("실행 파일을 못 띄우면 UNPROVABLE, 다른 오류는 IO", async () => {
+  const errSpawn = (code, withPid) => () => {
+    const c = new EventEmitter();
+    if (withPid) c.pid = 9;
+    c.stdin = new Writable({ write(_c, _e, cb) { cb(); } });
+    c.stdout = new PassThrough();
+    c.stderr = new PassThrough();
+    c.kill = () => {};
+    setImmediate(() => { c.emit("error", Object.assign(new Error("x"), { code })); if (withPid) c.emit("close", null, null); });
+    return c;
+  };
+  assert.deepEqual({ ...(await createOwnerHelper({ exePath: EXE, platform: "win32", spawn: errSpawn("ENOENT") }).version()) }, { ok: false, code: "UNPROVABLE" });
+  assert.deepEqual({ ...(await createOwnerHelper({ exePath: EXE, platform: "win32", spawn: errSpawn("EACCES") }).version()) }, { ok: false, code: "UNPROVABLE" });
+  assert.deepEqual({ ...(await createOwnerHelper({ exePath: EXE, platform: "win32", spawn: errSpawn("EPIPE", true) }).version()) }, { ok: false, code: "IO" });
+  const throwing = createOwnerHelper({ exePath: EXE, platform: "win32", spawn: () => { throw new Error("boom"); } });
+  assert.deepEqual({ ...(await throwing.version()) }, { ok: false, code: "UNPROVABLE" });
+});
+
+test("실행 파일 경로가 고정 절대 경로가 아니면 띄우지 않음", async () => {
+  for (const exePath of [undefined, "", "fms-owner.exe", "C:\\Tools\\..\\x.exe", "C:\\Tools\\a\0b.exe", 5]) {
+    let n = 0;
+    const h = createOwnerHelper({ exePath, platform: "win32", spawn: () => { n++; throw new Error("x"); } });
+    assert.deepEqual({ ...(await h.version()) }, { ok: false, code: "UNPROVABLE" });
+    assert.deepEqual({ ...(await h.volumeInfo(ABS)) }, { ok: false, code: "UNPROVABLE" });
+    assert.equal(n, 0, String(exePath));
+  }
+});
+
+test("입력 검사 — 잘못된 경로는 띄우지 않고 BAD_ARGS", async () => {
+  let n = 0;
+  const h = createOwnerHelper({ exePath: EXE, platform: "win32", spawn: () => { n++; throw new Error("x"); } });
+  for (const bad of [undefined, null, 5, "", "relative\\x", "D:x", "D:\\a\0b", "D:\\" + "a".repeat(32767)]) assert.deepEqual({ ...(await h.volumeInfo(bad)) }, { ok: false, code: "BAD_ARGS" });
+  assert.equal(n, 0);
+});
+
+test("시간 초과 — 묶음 종료 뒤 IO, 자동 재요청 0, 다음 호출은 독립", async () => {
+  const rec = [];
+  let call = 0;
+  const spawn = fakeSpawn((c, i) => {
+    call++;
+    if (call === 1) return; // 응답·종료 없음(멈춤)
+    echo({ ok: true, result: { supported: true } })(c, i);
+  }, rec);
+  const killer = [];
+  const h = createOwnerHelper({
+    exePath: EXE,
+    platform: "win32",
+    timeoutMs: 30,
+    exitGraceMs: 30,
+    spawn: (cmd, args, opts) => {
+      if (cmd === "taskkill.exe") {
+        killer.push(args);
+        const k = new EventEmitter();
+        return k;
+      }
+      return spawn(cmd, args, opts);
+    },
+  });
+  const t0 = Date.now();
+  assert.deepEqual({ ...(await h.volumeInfo(ABS)) }, { ok: false, code: "IO" });
+  assert.ok(Date.now() - t0 < 1000);
+  assert.deepEqual(killer, [["/PID", "4242", "/T", "/F"]]);
+  assert.equal(rec.length, 1); // 재요청 0
+  const second = await h.volumeInfo(ABS);
+  assert.deepEqual({ ...second }, { ok: true, supported: true });
+  assert.equal(rec.length, 2);
+  assert.equal(JSON.parse(rec[1].input()).id, 2);
+  // 시간 초과 뒤 늦게 온 종료·출력은 결과를 바꾸지 않음
+  rec[0].child.stdout.end(JSON.stringify({ id: 1, ok: true, result: { supported: true } }) + "\n");
+  rec[0].child.emit("close", 0, null);
+});
+
+test("시간 초과 뒤 종료가 확인되면 유예를 기다리지 않음, 동시 호출은 서로 섞이지 않음", async () => {
+  const spawn = fakeSpawn((c, i) => {
+    const { id, args } = JSON.parse(i);
+    const delay = args?.path?.endsWith("slow") ? 20 : 0;
+    setTimeout(() => reply(c, JSON.stringify({ id, ok: false, code: args?.path?.endsWith("slow") ? "ENOENT" : "UNSUPPORTED_VOLUME" }) + "\n"), delay);
+  });
+  const h = createOwnerHelper({ exePath: EXE, platform: "win32", spawn });
+  const [a, b] = await Promise.all([h.volumeInfo("D:\\x\\slow"), h.volumeInfo("D:\\x\\fast")]);
+  assert.equal(a.code, "ENOENT");
+  assert.equal(b.code, "UNSUPPORTED_VOLUME");
+  // 종료 확인 경로: kill 뒤 close가 오면 바로 IO
+  const rec = [];
+  const h2 = createOwnerHelper({ exePath: EXE, platform: "linux", p: nodePath.win32, timeoutMs: 20, exitGraceMs: 5000, spawn: fakeSpawn(() => {}, rec) });
+  const p = h2.version();
+  setTimeout(() => rec[0].child.emit("close", null, "SIGKILL"), 40);
+  const t0 = Date.now();
+  assert.deepEqual({ ...(await p) }, { ok: false, code: "IO" });
+  assert.ok(Date.now() - t0 < 1000);
+  assert.deepEqual(rec[0].child.killed, ["SIGKILL"]);
+});
+
+test("parseReply 직접 — 다른 op·배열 id", () => {
+  assert.equal(parseReply(Buffer.from('{"id":1,"ok":true,"result":{"supported":true}}\n'), 1, "other").code, "IO");
+  assert.equal(parseReply(Buffer.from('[1]\n'), 1, "version").code, "IO");
+});
+
+// ── 실제 짝(R0 고정 실행 파일 + 고유 합성 폴더) — FMS_OWNER_EXE·FMS_OWNER_TESTROOT가 있을 때만 ──
+test("실제 R0 실행 파일과 짝 검증", { skip: !(process.env.FMS_OWNER_EXE && process.env.FMS_OWNER_TESTROOT) }, async () => {
+  const root = process.env.FMS_OWNER_TESTROOT;
+  assert.ok(nodePath.isAbsolute(root) && /fms-owner/.test(root));
+  const work = mkdtempSync(nodePath.join(root, "r1-"));
+  try {
+    const models = nodePath.join(work, "Models");
+    mkdirSync(models);
+    const snap = () => JSON.stringify(readdirSync(work, { recursive: true }).sort().map((n) => [n, statSync(nodePath.join(work, n)).mtimeMs]));
+    const before = snap();
+    const h = createOwnerHelper({ exePath: process.env.FMS_OWNER_EXE });
+    assert.deepEqual({ ...(await h.version()) }, { ok: true, version: "r0", protocol: 1 });
+    assert.deepEqual({ ...(await h.volumeInfo(models)) }, { ok: true, supported: true });
+    assert.deepEqual({ ...(await h.volumeInfo(nodePath.join(models, "missing"))) }, { ok: false, code: "ENOENT" });
+    assert.deepEqual({ ...(await h.volumeInfo(nodePath.join(models, "missing", "deeper"))) }, { ok: false, code: "ENOENT" });
+    const [x, y] = await Promise.all([h.volumeInfo(models), h.volumeInfo(nodePath.join(work, "none"))]);
+    assert.deepEqual([x.ok, y.code], [true, "ENOENT"]);
+    assert.equal(snap(), before);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
