@@ -1,3 +1,10 @@
+## 2026-11-26 ✅ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music (CC-MUSIC-01) — 용어 통일 「계약」→「동작 규칙」 지침 추가
+
+- 주인님 지시(2026-11-26): 「계약이 무슨뜻이야?」「앞으론 맞는 표현으로 바꿔서」「지침에 추가해」「인수인계 문서로 남기고」.
+- 루트 `CLAUDE.md`·`AGENTS.md`·`GEMINI.md`의 「용어 통일 — 컴포넌트」 바로 아래에 「용어 통일 — 계약은 동작 규칙으로」 항목 추가.
+- 모든 CLI 할 일: 주인님께 드리는 보고·설명에서 개발 용어 「계약」(contract) 대신 「동작 규칙」 또는 「설계 약속」을 쓴다. 세션끼리 주고받는 메시지와 기존 문서 원문(예: `free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md`의 「계약」)은 고쳐 쓰지 않아도 된다. 낯선 개발 용어는 같은 원칙으로 쉬운 말로 풀어 쓴다.
+- 비용 없음(문서만).
+
 ## 2026-11-25 ✅ [역할: realty] Claude Code(윈도우) · 세션 claude-win-20261024-realty (CC-REALTY-01) — 상가 v1.37 · 매물 알림 v1.48 순차 배포
 - 승인: 주인님 채팅 「진행해」(빌드 2회). 주인님 결정: 오늘 수집 사용량 후보(`d877af5ac`·`ee0eedf05`·`07f65eaed`·`ac31a59ee`)를 v1.37에 포함, 맥미니 정적 검수(`msg_dd598af6ed6f`) 회신을 기다리지 않음.
 - 상가 v1.37: 버전 `298d0fabb`, `commercial-land-trade-alert-62o9yfuwi` Ready, 운영 DB 버전 SQL, `check-extension-release` OK. 로컬 tsc 0·시험 139/139·build 통과.
