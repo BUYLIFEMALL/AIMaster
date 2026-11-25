@@ -1025,3 +1025,4 @@ IMG-DEPLOY-V106 / CC-ECOM-01: 주인님 「지금 배포 (빌드 1회)」. free-
 IMG-DEPLOY-V106 / CC-ECOM-01 해제: dpl_5k9uRCpfjYvQfdW9oBF1M5b5LJeD Ready, DB v1.06.
 MOV-AVS-MERGE-ACCESS-NOTICE / CC-MOVIE-01: Master msg_ee02fd6dbe84 A안 로컬. ai-video-studio/lib/access.ts(reason none 분기만)·lib/edit/mergeAccessNotice.ts(새)·app/merge-access/page.tsx(새)·tests/mergeAccessNotice.test.mjs(새)·package.json test 한 줄·docs/IMPROVEMENTS.md, 결과 파일. 판정 순서·API·자산 API·생산자·중앙·과금·DB·빌드·배포 0.
 MOV-AVS-MERGE-ACCESS-NOTICE 해제 / CC-MOVIE-01: 40e37e71c 커밋 완료(미배포 대기).
+MOV-AVS-MERGE-ACCESS-COPY / CC-MOVIE-01: Master msg_f5f37f1a9b19. ai-video-studio/app/merge-access/page.tsx 문구만·docs/IMPROVEMENTS.md 한 줄·결과 파일. 권한·자산·링크·빌드·배포 0.
