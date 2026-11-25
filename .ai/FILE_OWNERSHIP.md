@@ -1156,3 +1156,4 @@ AIF-PERSONA-COPY-LOCAL(묶음) / CC-SNS-01 해제: cfe9acdbd.
 AIF-PERSONA-ABORT-LOCAL / CC-SNS-01: Master msg_7950bd2dbd59. ai-influencer-studio/supabase/migrations/20261125120000_aif_library_items.sql·tests/sql/library_items.test.mjs만. 적용·운영·복사 연결 0.
 ENGINE-MODEL-ROOT-GATEWAY 수동 재시도 / CC-MUSIC-01: Master msg_ade27c29e62a. free-music-studio/engine/src/gateway.mjs held()·engine/tests/modelRootGateway.test.mjs만. 실제 실행기 0.
 IMG-ENGINE-ROOT-UI 오래된 읽기 화면 덮어쓰기 / CC-ECOM-01 등록(Master msg_804f5fa70cd2): free-image-studio/src/components/studio/EngineScreen.tsx, tests/folderView.test.mjs, tests/engineScreen.test.mjs.
+ENGINE-MODEL-ROOT-GATEWAY 수동 재시도 / CC-MUSIC-01 해제: 5d9c25ec4.
