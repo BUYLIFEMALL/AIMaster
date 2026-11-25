@@ -654,3 +654,13 @@ P1 전에는 어떤 범위도 실제 데이터 폴더에 연결하지 않는다.
 | 보조 파일이 요청 중 죽음 | 요청이 어디까지 됐는지 모름 | `IO` → 자동 재요청 0, 저널 그대로, 다음 판정 「확인 필요」 |
 
 - **실기 검수 기준**: 각 줄을 합성 자료에서 일부러 끊어(보조 파일 강제 종료·시간 초과 주입) 재현하고, 다시 실행해 (1) 회원 자료로 가정한 파일이 하나도 지워지지 않았는지 (2) 저널·잠금이 증거로 남았는지 (3) 같은 요청이 두 번 실행되지 않았는지 (4) 「확인 필요」 판정이 나오는지 확인한다. 검증 폴더는 매번 새 고유 이름, 끝나면 그 폴더만 지운다.
+
+### 16-18. R0 시제품 기록 (ENGINE-089-OWNER-HELPER-R0, Master msg_3bde99403249)
+
+- **도구**: Go 1.27.4 windows/amd64 공식 zip(sha256 `178ab989…de1e7e` 공식 값과 일치)을 `D:\Tools\go`에만 풀었다(PATH·레지스트리·관리자 설치 0, 주인님 승인 msg_3a4825f422a6). 실행은 절대 경로 + `GOTOOLCHAIN=local`·`GOENV=off`·`GOPROXY=off`·`GOTELEMETRY=off`, 캐시는 `D:\Tools\go-cache`·`D:\Tools\gopath`(공용 캐시 쓰기 0). 외부 모듈 0(표준 라이브러리만).
+- **소스**: `free-music-studio/engine/owner-helper/` — `protocol.go`(줄 JSON 입출력), `volume.go`(판정표), `volume_windows.go`(실제 조회), `volume_other.go`(Windows 밖은 `UNPROVABLE`), `main.go`(줄 읽기·길이 한도), 시험 3개. 설치판 배치·엔진 연결은 아직 없음(`extraResources`는 `engine/src`만 포함 — 이 폴더는 설치판에 안 들어감).
+- **op 두 개만**: `version` → `{version:"r0", protocol:1, ops:["version","volumeInfo"]}`, `volumeInfo{path}` → 지원이면 `{supported:true}`, 아니면 `ENOENT`·`UNSUPPORTED_VOLUME`·`UNPROVABLE`·`IO`. 모르는 op `BAD_OP`.
+- **요청 검사**: 객체 하나·허용 키만·같은 키 두 번 금지·뒤에 다른 값 금지, id는 0~2^53-1 정수(문자열·소수·지수·음수 금지, 못 읽으면 응답 id null), 경로는 절대 경로만(장치 경로 `\?\`·`\.\`, 드라이브 상대 `D:x`, 드라이브 없는 `\x`, NUL, UTF-16 32767단위 초과 거절), 줄 한도 65536바이트(넘으면 그 줄만 버리고 `BAD_ARGS` 한 줄, 다음 줄 정상 처리), 빈 줄·BOM 붙은 줄 거절.
+- **Windows 조회(읽기 전용)**: 접근 권한 0 + 링크 따라가지 않기로 열어 그 핸들로 파일 시스템 이름(`GetVolumeInformationByHandleW`)과 볼륨 GUID 뿌리(`GetFinalPathNameByHandleW` VOLUME_NAME_GUID) → `GetDriveTypeW`. 고정 디스크의 NTFS·ReFS만 지원, 이동식·네트워크·광학·RAM·FAT·exFAT는 `UNSUPPORTED_VOLUME`, 종류 불명·GUID 경로 실패(네트워크 공유 포함)는 `IO`. 응답에 경로·볼륨 이름·라벨·오류 원문 0.
+- **검증(2026-11-26)**: `go vet`(Windows·darwin/arm64) 통과, `gofmt` 차이 0, `go test` 7/7(실제 D: 시험은 `FMS_OWNER_TESTROOT=D:\Tools\fms-owner-r0\20261126-024319-606e9325`일 때만 — 합성 폴더·파일 조회 지원, 없는 이름·없는 상위 `ENOENT`, 파일 아래 경로 지원 판정 0, 조회 전후 목록·크기·수정 시각 동일, 시험 폴더 정리 후 남은 항목 0). 시제품 단독 실행(같은 고유 폴더, `fms-owner.exe` sha256 `7fa5bb63…c9b458` 4,120,576B): Node로 BOM 없이 보낸 version·합성 폴더·한글 이름 폴더·없는 이름 → 정해진 응답, 종료 0·표준 오류 0·파일 상태 동일·경로 노출 0. PowerShell 5.1 표준 입력은 첫 줄 앞에 BOM을 붙여 그 줄이 `BAD_ARGS`가 됨을 실측(보수적 거절 유지, 시험 고정).
+- **범위 밖 1건(기록)**: 단독 실행 중 `C:\Windows` 한 경로를 읽기 전용으로 조회했다(접근 권한 0, 변경 0) — 「합성 입력은 D: 고유 임시 폴더만」 지시를 벗어난 것이라 이후 재발 0.

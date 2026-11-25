@@ -1,0 +1,203 @@
+// Copyright BUYLIFE. All rights reserved. 무단 분석·복제·재사용 금지 — ../NOTICE 참고.
+//
+// fms-owner 보조 실행 파일 R0 (ENGINE-089-OWNER-HELPER-R0, 계획 문서 16-15·16-16).
+// 엔진이 자식 프로세스로 띄우고 표준 입력·출력으로 한 줄에 JSON 하나씩 주고받는다.
+// R0 범위: 버전 조회(version)와 지원 볼륨 읽기 전용 조회(volumeInfo)뿐 — 쓰기 명령은 없다.
+// 응답에는 정해진 코드·정해진 결과 칸만 싣고, 경로·볼륨 이름·라벨·오류 원문은 싣지 않는다.
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"unicode/utf16"
+)
+
+const (
+	Version  = "r0"
+	Protocol = 1
+	// MaxLine — 한 요청 줄의 최대 바이트(줄바꿈 제외). 넘으면 BAD_ARGS(id null)로 그 줄만 버린다.
+	MaxLine = 65536
+	// MaxPathUnits — Windows 긴 경로 한도(UTF-16 단위).
+	MaxPathUnits = 32767
+	// MaxSafeID — 엔진(JavaScript)이 정확히 다룰 수 있는 가장 큰 정수.
+	MaxSafeID = 1<<53 - 1
+)
+
+// 정해진 코드(16-15). R0에서 실제로 나오는 것은 BAD_OP·BAD_ARGS·ENOENT·UNSUPPORTED_VOLUME·UNPROVABLE·IO.
+const (
+	CodeBadOp       = "BAD_OP"
+	CodeBadArgs     = "BAD_ARGS"
+	CodeENOENT      = "ENOENT"
+	CodeUnsupported = "UNSUPPORTED_VOLUME"
+	CodeUnprovable  = "UNPROVABLE"
+	CodeIO          = "IO"
+)
+
+// VolumeFunc — 절대 경로가 놓인 볼륨을 판정한다. "" = 지원, 그 밖은 정해진 코드.
+type VolumeFunc func(path string) string
+
+type okResp struct {
+	ID     int64 `json:"id"`
+	OK     bool  `json:"ok"`
+	Result any   `json:"result"`
+}
+
+type errResp struct {
+	ID   *int64 `json:"id"` // 요청 id를 읽지 못하면 null
+	OK   bool   `json:"ok"`
+	Code string `json:"code"`
+}
+
+type versionResult struct {
+	Version  string   `json:"version"`
+	Protocol int      `json:"protocol"`
+	Ops      []string `json:"ops"`
+}
+
+type volumeResult struct {
+	Supported bool `json:"supported"`
+}
+
+func marshal(v any) []byte {
+	b, err := json.Marshal(v)
+	if err != nil { // 고정 모양이라 실제로는 생기지 않음 — 그래도 원문 없이 IO
+		return []byte(`{"id":null,"ok":false,"code":"IO"}`)
+	}
+	return b
+}
+
+func fail(id *int64, code string) []byte { return marshal(errResp{ID: id, OK: false, Code: code}) }
+
+// strictObject — JSON 객체를 엄격하게 읽는다: 객체 하나뿐, 같은 키 두 번 금지, 허용된 키만.
+func strictObject(raw []byte, allowed map[string]bool) (map[string]json.RawMessage, bool) {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	tok, err := dec.Token()
+	if err != nil {
+		return nil, false
+	}
+	if d, ok := tok.(json.Delim); !ok || d != '{' {
+		return nil, false
+	}
+	out := map[string]json.RawMessage{}
+	for dec.More() {
+		kt, err := dec.Token()
+		if err != nil {
+			return nil, false
+		}
+		k, ok := kt.(string)
+		if !ok || !allowed[k] {
+			return nil, false
+		}
+		if _, dup := out[k]; dup {
+			return nil, false
+		}
+		var v json.RawMessage
+		if err := dec.Decode(&v); err != nil {
+			return nil, false
+		}
+		out[k] = v
+	}
+	if _, err := dec.Token(); err != nil { // 닫는 }
+		return nil, false
+	}
+	if _, err := dec.Token(); err == nil { // 뒤에 다른 값이 붙어 있으면 거절
+		return nil, false
+	}
+	return out, true
+}
+
+func parseID(raw json.RawMessage) (int64, bool) {
+	// json.Number는 "1"처럼 따옴표 문자열도 받아들이므로 원문이 숫자로 시작하는지 먼저 본다
+	if len(raw) == 0 || raw[0] < '0' || raw[0] > '9' {
+		return 0, false
+	}
+	var n json.Number
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	if err := dec.Decode(&n); err != nil {
+		return 0, false
+	}
+	s := n.String()
+	if strings.ContainsAny(s, ".eE") || strings.HasPrefix(s, "-") {
+		return 0, false
+	}
+	v, err := n.Int64()
+	if err != nil || v < 0 || v > MaxSafeID {
+		return 0, false
+	}
+	return v, true
+}
+
+// validPath — 엔진이 검증한 절대 경로만. 장치 경로·NUL·길이 초과 거절(경로 원문은 응답에 싣지 않음).
+func validPath(p string) bool {
+	if p == "" || strings.ContainsRune(p, 0) {
+		return false
+	}
+	if len(utf16.Encode([]rune(p))) > MaxPathUnits {
+		return false
+	}
+	if runtime.GOOS == "windows" {
+		if strings.HasPrefix(p, `\\?\`) || strings.HasPrefix(p, `\\.\`) || strings.HasPrefix(p, `//?/`) || strings.HasPrefix(p, `//./`) {
+			return false
+		}
+	}
+	return filepath.IsAbs(p)
+}
+
+// HandleLine — 요청 한 줄을 처리해 응답 한 줄(줄바꿈 제외)을 돌려준다.
+func HandleLine(line []byte, vol VolumeFunc) []byte {
+	top, ok := strictObject(line, map[string]bool{"id": true, "op": true, "args": true})
+	if !ok {
+		return fail(nil, CodeBadArgs)
+	}
+	rawID, has := top["id"]
+	if !has {
+		return fail(nil, CodeBadArgs)
+	}
+	id, ok := parseID(rawID)
+	if !ok {
+		return fail(nil, CodeBadArgs)
+	}
+	var op string
+	if rawOp, has := top["op"]; !has || json.Unmarshal(rawOp, &op) != nil {
+		return fail(&id, CodeBadArgs)
+	}
+	rawArgs, hasArgs := top["args"]
+	switch op {
+	case "version":
+		if hasArgs {
+			if _, ok := strictObject(rawArgs, map[string]bool{}); !ok {
+				return fail(&id, CodeBadArgs)
+			}
+		}
+		return marshal(okResp{ID: id, OK: true, Result: versionResult{Version: Version, Protocol: Protocol, Ops: []string{"version", "volumeInfo"}}})
+	case "volumeInfo":
+		if !hasArgs {
+			return fail(&id, CodeBadArgs)
+		}
+		args, ok := strictObject(rawArgs, map[string]bool{"path": true})
+		if !ok {
+			return fail(&id, CodeBadArgs)
+		}
+		var p string
+		if rp, has := args["path"]; !has || json.Unmarshal(rp, &p) != nil || !validPath(p) {
+			return fail(&id, CodeBadArgs)
+		}
+		code := vol(p)
+		if code == "" {
+			return marshal(okResp{ID: id, OK: true, Result: volumeResult{Supported: true}})
+		}
+		switch code {
+		case CodeENOENT, CodeUnsupported, CodeUnprovable:
+			return fail(&id, code)
+		default: // 모르는 값은 불명으로
+			return fail(&id, CodeIO)
+		}
+	default:
+		return fail(&id, CodeBadOp)
+	}
+}
