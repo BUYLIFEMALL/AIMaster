@@ -1,0 +1,173 @@
+// 구형 페르소나 복사·검증(모의 구현) — 2026-11-25, CC-SNS-01, Master AIF-PERSONA-COPY-LOCAL msg_0e5bd2d4b1fe(범위 msg_6d1061c75a59).
+// 설계 docs/DESIGN_20261125_PERSONA_RETENTION.md §8-4·§8-9 4)·§8-10, DB 함수 66da40065(op=migrate). ★ 라우트·스위치에 연결하지 않았다(호출하는 곳 0).
+// 규칙: 세션 회원 {u}/library/ 루트의 persona만 · 목록이 1000건 이상이거나 오류면 전체 보류 · 한 번 10건 이하 · 사진 이름 규칙 확인 ·
+//       예상 사진을 못 읽으면 실패(사진 없는 항목으로 복사 0) · 요청 ID = v5(회원, 항목, 원본 세대[JSON·사진 해시·길이·수정 정보]) ·
+//       복사본 재읽기 해시 대조 → finished · 커밋 직전 원본 재확인(세대가 바뀌면 커밋 0) · 실제 업로드 직전 한도 · 원본 삭제 0 · 자동 재시도 0.
+import { createHash } from "node:crypto";
+
+export const MIGRATE_BATCH = 10;
+const LIST_LIMIT = 1000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const CT: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
+/** v5 이름 공간(이 앱 페르소나 이관 전용, 고정값) */
+const NAMESPACE = "6b7a1f0e-3c2d-4e5f-8a9b-0c1d2e3f4a5b";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Bucket = any;
+type Rpc = (name: string, args: Record<string, unknown>) => Promise<Record<string, unknown>>;
+export type MigrateDeps = {
+  bucket: Bucket;
+  rpc: Rpc;
+  /** 반드시 로그인 세션의 회원 번호 */
+  userId: string;
+  checkQuota: (bytes: number) => Promise<{ allowed: boolean; message: string | null }>;
+};
+export type Generation = { jsonSha: string; jsonLen: number; photoSha: string | null; photoLen: number; meta: string };
+export type MigrateReport = {
+  held?: "list_error" | "incomplete_list";
+  copied: number; existing: number; failed: number; changed: number; quota: number; unknown: number; inProgress: number;
+};
+
+const sha256 = (b: Buffer) => createHash("sha256").update(b).digest("hex");
+
+/** RFC 4122 v5(이름 기반 SHA-1) */
+function uuidV5(name: string): string {
+  const ns = Buffer.from(NAMESPACE.replace(/-/g, ""), "hex");
+  const h = createHash("sha1").update(Buffer.concat([ns, Buffer.from(name, "utf8")])).digest();
+  h[6] = (h[6] & 0x0f) | 0x50;
+  h[8] = (h[8] & 0x3f) | 0x80;
+  const x = h.subarray(0, 16).toString("hex");
+  return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20, 32)}`;
+}
+
+/** 원본 세대가 같으면 같은 요청 ID — 사진만 바뀌어도, 수정 정보만 바뀌어도 다른 ID */
+export function migrateRequestId(userId: string, itemId: string, g: Generation): string {
+  return uuidV5(JSON.stringify([userId, itemId, g.jsonSha, g.jsonLen, g.photoSha, g.photoLen, g.meta]));
+}
+
+async function download(bucket: Bucket, path: string): Promise<Buffer | null> {
+  // 오류 객체·예외(거절 Promise) 모두 null — 호출 쪽이 그 항목 실패로 처리(사진 없는 항목으로 바꾸지 않음)
+  try {
+    const { data, error } = await bucket.download(path);
+    if (error || !data) return null;
+    return Buffer.from(await data.arrayBuffer());
+  } catch { return null; }
+}
+
+/** 저장소 오류가 확실한 거절인가 — versioned.ts(b83c20218)와 같은 정책: 정상 정수 또는 정확히 세 자리 숫자 문자열인 4xx, 408·429 제외.
+ *  배열·객체·소수·자릿수 틀림·공백은 코드로 인정하지 않는다(불명 → started 유지). */
+function definiteReject(err: unknown): boolean {
+  const e = (err ?? {}) as { statusCode?: unknown; status?: unknown };
+  const raw = e.statusCode ?? e.status;
+  const code = typeof raw === "number" && Number.isInteger(raw) ? raw : typeof raw === "string" && /^\d{3}$/.test(raw) ? Number(raw) : NaN;
+  return code >= 400 && code < 500 && code !== 408 && code !== 429;
+}
+
+type Source = { json: Buffer; item: Record<string, unknown>; photo: Buffer | null; photoExt: string | null; gen: Generation };
+
+/** 원본 읽기 — null이면 대상 아님(persona 아님·해석 불가), "fail"이면 읽기·사진 이름·예상 사진 실패 */
+async function readSource(d: MigrateDeps, itemId: string, metaOf: (name: string) => string): Promise<Source | null | "fail"> {
+  const dir = `${d.userId}/library`;
+  const json = await download(d.bucket, `${dir}/${itemId}.json`);
+  if (!json) return "fail";
+  let item: Record<string, unknown>;
+  try { item = JSON.parse(json.toString("utf8")); } catch { return null; }
+  if (!item || typeof item !== "object" || item.kind !== "persona") return null;
+  let photo: Buffer | null = null, photoExt: string | null = null;
+  if (item.photo !== undefined) {
+    const m = typeof item.photo === "string" ? new RegExp(`^${itemId}\\.\\d+\\.(jpg|png|webp)$`).exec(item.photo) : null;
+    if (!m) return "fail"; // 규칙 밖 사진 이름 — 사진 없는 항목으로 바꾸지 않는다
+    photo = await download(d.bucket, `${dir}/${item.photo}`);
+    if (!photo) return "fail"; // 예상 사진을 못 읽음 — 사진 없는 항목으로 복사하지 않는다
+    photoExt = m[1];
+  }
+  const meta = `${metaOf(`${itemId}.json`)}|${typeof item.photo === "string" ? metaOf(item.photo) : "-"}`;
+  return { json, item, photo, photoExt, gen: { jsonSha: sha256(json), jsonLen: json.length, photoSha: photo ? sha256(photo) : null, photoLen: photo?.length ?? 0, meta } };
+}
+
+const sameGen = (a: Generation, b: Generation) => JSON.stringify(a) === JSON.stringify(b);
+
+/** 업로드 + 재읽기 검증. 결과: done | inProgress | aborted | unknown | failed */
+async function uploadVerified(d: MigrateDeps, requestId: string, which: "json" | "photo", path: string, bytes: Buffer, contentType: string) {
+  const mark = async (state: string) => { try { return await d.rpc("aif_library_mark_upload", { p_user: d.userId, p_request: requestId, p_which: which, p_state: state }); } catch { return null; } };
+  const s = await mark("started");
+  if (!s) return "unknown" as const;
+  if (!s.applied) {
+    if (s.upload === "finished" || s.upload === "failed") return "done" as const; // 이미 끝남 — 커밋이 판정
+    return s.status !== "prepared" ? "aborted" as const : "inProgress" as const;
+  }
+  let up: { error?: unknown };
+  try { up = await d.bucket.upload(path, bytes, { contentType, upsert: false }); } catch { return "unknown" as const; }
+  if (up.error) {
+    if (!definiteReject(up.error)) return "unknown" as const; // 올라갔을 수도 있음 — started 유지
+    return (await mark("failed")) ? "failed" as const : "unknown" as const;
+  }
+  const back = await download(d.bucket, path);
+  if (!back) return "unknown" as const; // 재읽기 불가 — 검증 불명, started 유지
+  if (sha256(back) !== sha256(bytes) || back.length !== bytes.length) return (await mark("failed")) ? "failed" as const : "unknown" as const;
+  return (await mark("finished")) ? "done" as const : "unknown" as const;
+}
+
+/** 구형 persona를 새 경로로 복사·검증(한 번 최대 10건). 원본은 지우지 않는다. */
+export async function migrateLegacyPersonas(d: MigrateDeps, { limit = MIGRATE_BATCH }: { limit?: number } = {}): Promise<MigrateReport> {
+  const rep: MigrateReport = { copied: 0, existing: 0, failed: 0, changed: 0, quota: 0, unknown: 0, inProgress: 0 };
+  const dir = `${d.userId}/library`;
+  let data: unknown, error: unknown;
+  try { ({ data, error } = await d.bucket.list(dir, { limit: LIST_LIMIT })); } catch { return { ...rep, held: "list_error" }; }
+  if (error || !Array.isArray(data)) return { ...rep, held: "list_error" };
+  if (data.length >= LIST_LIMIT) return { ...rep, held: "incomplete_list" }; // 다음 쪽이 있을 수 있음 — 불완전 목록으로는 복사하지 않는다
+  const entries = data as { name: string; updated_at?: string; metadata?: { size?: number; eTag?: string } }[];
+  const metaOf = (name: string) => { const e = entries.find((x) => x.name === name); return e ? `${e.updated_at ?? ""}|${e.metadata?.size ?? ""}|${e.metadata?.eTag ?? ""}` : "-"; };
+  const ids = entries.map((e) => /^([0-9a-f-]{36})\.json$/.exec(e.name)?.[1]).filter((x): x is string => !!x && UUID.test(x));
+  let done = 0;
+  for (const itemId of ids) {
+    if (done >= Math.min(limit, MIGRATE_BATCH)) break;
+    const src = await readSource(d, itemId, metaOf);
+    if (src === null) continue; // 대상 아님
+    done += 1;
+    if (src === "fail") { rep.failed += 1; continue; }
+    const requestId = migrateRequestId(d.userId, itemId, src.gen);
+    const jsonPath = `${dir}/persona/${itemId}/r-${requestId}.json`;
+    const photoPath = src.photo && src.photoExt ? `${dir}/persona/${itemId}/p-${requestId}.${src.photoExt}` : null;
+    const copy = Buffer.from(JSON.stringify({ ...src.item, id: itemId, ...(photoPath ? { photo: photoPath.split("/").pop() } : {}) }));
+    const fingerprint = sha256(Buffer.from(JSON.stringify([src.gen, sha256(copy)])));
+    let prep: Record<string, unknown>;
+    try {
+      prep = await d.rpc("aif_library_prepare", {
+        p_user: d.userId, p_request: requestId, p_item: itemId, p_op: "migrate", p_kind: "persona", p_base_rev: 0, p_fingerprint: fingerprint,
+        p_photo_mode: photoPath ? "new" : "none", p_staged_json: jsonPath, p_staged_photo: photoPath, p_legacy_ids: [], p_source: src.gen,
+      });
+    } catch { rep.unknown += 1; continue; }
+    if (prep.status === "conflict") { rep.existing += 1; continue; } // 기존 행(active·deleted) — 복사 0, 원본 유지
+    if (prep.status === "committed") { rep.copied += 1; continue; } // 같은 원본으로 이미 복사됨(replay)
+    if (prep.status !== "prepared") { rep.failed += 1; continue; }
+    // 실제 업로드 직전 한도 — 원본은 이미 사용량에 있으므로 복사본 크기를 더해 검사(합산). 막히면 업로드 0, 나머지도 중단.
+    const q = await d.checkQuota(copy.length + (src.photo?.length ?? 0));
+    if (!q.allowed) { rep.quota += 1; break; }
+    const steps: [("json" | "photo"), string, Buffer, string][] = [];
+    if (photoPath && src.photo && src.photoExt) steps.push(["photo", photoPath, src.photo, CT[src.photoExt]]);
+    steps.push(["json", jsonPath, copy, "application/json"]);
+    let stop: string | null = null;
+    for (const [which, path, bytes, ct] of steps) {
+      const r = await uploadVerified(d, requestId, which, path, bytes, ct);
+      if (r !== "done") { stop = r; break; }
+    }
+    if (stop === "unknown") { rep.unknown += 1; continue; }
+    if (stop === "inProgress") { rep.inProgress += 1; continue; }
+    if (stop === "aborted") { rep.failed += 1; continue; }
+    if (stop === "failed") {
+      // 실패 표시가 됐으니 커밋이 같은 트랜잭션에서 aborted·회수 pending으로 닫는다
+      try { await d.rpc("aif_library_commit", { p_user: d.userId, p_request: requestId }); } catch { /* 결과 불명 — 느린 정리 */ }
+      rep.failed += 1; continue;
+    }
+    // 커밋 직전 원본 재확인 — 세대가 바뀌면 커밋 0(요청은 준비 상태로 남아 느린 정리가 폐기; 즉시 폐기 계약은 SQL에 없음 — 미해결)
+    const again = await readSource(d, itemId, metaOf);
+    if (!again || again === "fail" || !sameGen(again.gen, src.gen)) { rep.changed += 1; continue; }
+    let c: Record<string, unknown>;
+    try { c = await d.rpc("aif_library_commit", { p_user: d.userId, p_request: requestId }); } catch { rep.unknown += 1; continue; }
+    if (c.status === "committed") rep.copied += 1;
+    else if (c.status === "not_ready") rep.inProgress += 1;
+    else rep.failed += 1;
+  }
+  return rep;
+}
