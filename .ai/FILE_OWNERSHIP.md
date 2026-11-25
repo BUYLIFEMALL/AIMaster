@@ -1544,3 +1544,5 @@ ENGINE-089-PROCESS-OWNERSHIP-DESIGN / Codex(Music) 해제: 계획 16-35 ba347ead
 MUSIC-PROCESS-OWNERSHIP-HANDOFF / Codex(Music): 주인님 지시, Master 결과 제출·사전 안내 msg_081cf7a325ac. HANDOFF_20261126_ENGINE089_TO_CODEX_MUSIC.md 진행 기록에 ba347eadf 결과 한 줄만.
 
 MUSIC-PROCESS-OWNERSHIP-HANDOFF / Codex(Music) 해제: 90dcc794b. 내 문서 미커밋 0.
+
+ENGINE-089-PROCESS-OWNERSHIP-LOCK-LAB / Codex(Music): Master msg_accc6f2f6a65. free-music-studio/engine/owner-helper/{data_owner_windows.go,data_owner_windows_test.go}(신규)와 계획 16절 결과만. GT1_Mega D: NTFS 합성, Go 시험 실행 파일만. 출시 헬퍼·기동/프로토콜·실 W1/W2/저널·회원·설치·배포 제외.
