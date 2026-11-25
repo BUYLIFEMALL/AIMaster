@@ -1089,3 +1089,4 @@ MOV-M2-1-UI / CC-MOVIE-01: Master msg_4c16ea7de09c 시도 1 기준 84bb7de66. sh
 ENGINE-MODEL-ROOT-DESIGN / CC-MUSIC-01 해제: bc020c02b.
 ENGINE-MODEL-ROOT-LOCAL / CC-MUSIC-01: Master msg_0c6737739132(설계 bc020c02b 수락, 주인님 결정 7412d2521). free-music-studio/engine/src/modelRoot.mjs(새 계획 헬퍼, 아직 어디서도 부르지 않음)·engine/tests/modelRoot.test.mjs(새 모의 시험)·docs/PLAN_20261125_ENGINE_MODEL_ROOT.md(API 계약 절 추가). 실제 이동·삭제·쓰기 엔드포인트·설치판·버전·빌드·배포 0.
 AIF-PERSONA-DDL-LOCAL-2 / CC-SNS-01: Master msg_7630b6212605(Mac msg_e3ab75c6f2e2 반례 3건). ai-influencer-studio/supabase/migrations/20261125120000_aif_library_items.sql·tests/sql/library_items.test.mjs만. 앱·중앙 SQL·운영·빌드 0.
+MOV-M2-1-UI 추가 경로 / CC-MOVIE-01: Master msg_0821ab7186d3 승인 — shorts-onestop-studio/src/lib/audio/loudness.ts(loudnessReport 1개)·docs/roles/video.md(Admin NOT_RUN 기록 한 줄).
