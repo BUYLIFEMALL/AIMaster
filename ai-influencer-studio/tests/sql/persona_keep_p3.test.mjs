@@ -18,9 +18,9 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const DB = "qa_aif_p3_keep_20261126";
 const C = join(HERE, "candidates");
 const FILES = {
-  candidate: ["aif_persona_keep_candidate.sql", "EF86249E4496E21A"],
+  candidate: ["aif_persona_keep_candidate.sql", "F97A39B407F635FB"],
   rollback: ["aif_persona_keep_rollback.sql", "2499D80361038085"],
-  postcheck: ["aif_persona_keep_postcheck.sql", "ECA8842288535EF2"],
+  postcheck: ["aif_persona_keep_postcheck.sql", "C9D7DE4A6656805B"],
 };
 const SQL = {};
 for (const [k, [f, prefix]] of Object.entries(FILES)) {
@@ -29,7 +29,7 @@ for (const [k, [f, prefix]] of Object.entries(FILES)) {
   SQL[k] = raw.toString("utf8").replace(/\r\n/g, "\n");
 }
 const ORIG_MD5 = "9c16f51cae3a25bb623b7e9f47c64df3";
-const CAND_MD5 = "7b4e73764a693f287f9baefeaea3c7a5";
+const CAND_MD5 = "b74bac3208eaf8f2bdea8023e728c465"; // 경계 보완(Master msg_6a2afa94ffa0): '^{정규 UUID}/library/persona/'면 귀속 무관 제외
 
 const FIXTURE = `
 create schema if not exists storage;
@@ -72,6 +72,11 @@ const OBJ = {
   workspace: ["workspace-files", `${U.A}/w.txt`, 100],
   mallPrivate: ["mall-builder-private", `${U.A}/m.pdf`, 100],
   manualMember: ["aif-history", `${U.M}/history/x.png`, 100],
+  // 경계(모두 A 번호를 이름에 품어 원문에서는 A 귀속 후보) — 첫 폴더가 정규 소문자 UUID가 아니거나 library/persona/가 바로 이어지지 않으면 보호하지 않는다
+  upperUuid: ["aif-history", `${U.A.toUpperCase()}/library/persona/x/${U.A}.json`, 100],
+  suffixUuid: ["aif-history", `${U.A}x/library/persona/${IT}/r-${RQ}.json`, 100],
+  noLibrary: ["aif-history", `${U.A}/persona/${IT}/r-${RQ}.json`, 100],
+  nestedPersona: ["aif-history", `${U.A}/history/library/persona/${IT}.json`, 100],
   normalMember: ["aif-history", `${U.N}/history/x.png`, 100],
 };
 const pathOf = (k) => OBJ[k][1];
@@ -129,7 +134,7 @@ test("1 원문(운영 원문 = 원복판): 본문 md5·ACL·속성 운영과 같
 
 test("2 원문 실제 실행: 만료된 기간 연장 회원 파일은 페르소나 포함 전부 후보, 0073·0076·최근·포스팅 90일 미만·수동 열외·일반 회원은 제외", SKIP, () => {
   const s = ORIGINAL ?? resultSet();
-  for (const k of ["personaJson", "personaPhoto", "personax", "placeRoot", "legacyRoot", "history", "otherBucket"]) assert.ok(has(s, k, U.A), `원문에 ${k}(A) 있어야`);
+  for (const k of ["personaJson", "personaPhoto", "personax", "placeRoot", "legacyRoot", "history", "otherBucket", "upperUuid", "suffixUuid", "noLibrary", "nestedPersona"]) assert.ok(has(s, k, U.A), `원문에 ${k}(A) 있어야`);
   assert.ok(has(s, "otherMemberFolder", U.A) && has(s, "otherMemberFolder", U.B), "B 폴더 안 A 번호 파일은 A·B 둘 다로 잡힘(이름 포함 귀속)");
   assert.ok(has(s, "bPersona", U.B));
   for (const k of ["personaRecent", "postedRoot", "workspace", "mallPrivate", "manualMember", "normalMember"]) {
@@ -146,7 +151,7 @@ test("3 후보 적용: 본문 md5 후보·ACL·속성 그대로, state=candidate
   CANDIDATE = resultSet();
 });
 
-test("4 후보 실제 실행: 본인 persona JSON·사진만 빠지고 나머지는 원문과 같음", SKIP, () => {
+test("4 후보 실제 실행: 정규 UUID 폴더 바로 아래 library/persona/ 행만 귀속 무관하게 빠지고 나머지는 원문과 같음", SKIP, () => {
   const o = ORIGINAL, c = CANDIDATE;
   assert.ok(o && c);
   const removed = [...o].filter((x) => !c.has(x)).sort();
@@ -154,13 +159,12 @@ test("4 후보 실제 실행: 본인 persona JSON·사진만 빠지고 나머지
   assert.deepEqual(added, [], "후보가 새로 더한 행 0");
   assert.deepEqual(removed, [
     `aif-history|${pathOf("bPersona")}|${U.B}`,
+    `aif-history|${pathOf("otherMemberFolder")}|${U.A}`,
     `aif-history|${pathOf("otherMemberFolder")}|${U.B}`,
     `aif-history|${pathOf("personaJson")}|${U.A}`,
     `aif-history|${pathOf("personaPhoto")}|${U.A}`,
-  ].sort(), "빠진 행 = 각 회원 자기 persona 접두 행만");
-  for (const k of ["personax", "placeRoot", "legacyRoot", "history", "otherBucket"]) assert.ok(has(c, k, U.A), `후보에도 ${k}(A) 유지`);
-  // 다른 회원(B) 폴더의 파일이 A 번호를 이름에 품으면 A 귀속 행으로는 여전히 후보(본인 접두 규칙의 한계 — 보고 대상)
-  assert.ok(has(c, "otherMemberFolder", U.A), "B persona 폴더 파일이 A 귀속으로는 남음");
+  ].sort(), "빠진 행 = 정규 UUID 폴더/library/persona/ 행 전부(다른 회원 번호를 품은 파일은 A·B 양쪽 귀속 모두)");
+  for (const k of ["personax", "placeRoot", "legacyRoot", "history", "otherBucket", "upperUuid", "suffixUuid", "noLibrary", "nestedPersona"]) assert.ok(has(c, k, U.A), `후보에도 ${k}(A) 유지`);
 });
 
 test("5 최대 행(max_rows)·정렬: 원문·후보 모두 상한 이하만, 함수 자체에 정렬 없음(호출부 order by 필요)", SKIP, () => {

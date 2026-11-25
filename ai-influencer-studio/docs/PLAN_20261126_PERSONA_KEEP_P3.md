@@ -9,12 +9,13 @@
 - 기존 예외(이력): `0073_storage_expired_skip_workspace_files`(20261114163356, `workspace-files` 버킷) · `0076_storage_expired_skip_mall_private`(20261120015854, `mall-builder-private` 버킷).
 - 일반 회원(30일)·관리자/시험 계정은 이 함수 대상이 아니다 — 인플루언서 앱 자체 30일 정리는 `history/`·`videos/`만 보며 `library/`는 원래 정리하지 않는다.
 
-## 2. 후보 (한 줄 추가)
+## 2. 후보 (한 줄 추가) — 2026-11-26 경계 보완판(Master `msg_6a2afa94ffa0`)
 ```sql
-and not (o.bucket_id = 'aif-history' and starts_with(o.name, e.id::text || '/library/persona/'))
+and not (o.bucket_id = 'aif-history' and o.name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/library/persona/')
 ```
-- 파일: `tests/sql/candidates/aif_persona_keep_candidate.sql`, 본문 md5 **7b4e73764a693f287f9baefeaea3c7a5**. 원문과 diff는 이 1줄뿐(나머지 글자 동일).
-- `starts_with`(PostgreSQL 17.6에 있음)로 길이 숫자 하드코딩 없이 접두 비교. 첫 초안의 `left(name, 52)`는 접두 길이 53과 어긋나 한 글자 짧았음 — 지문 계산 중 발견해 고침.
+- 파일: `tests/sql/candidates/aif_persona_keep_candidate.sql`, 본문 md5 **b74bac3208eaf8f2bdea8023e728c465**. 원문과 diff는 이 1줄뿐(나머지 글자 동일).
+- 이전 초판(본인 접두 `starts_with(o.name, e.id || '/library/persona/')`, md5 7b4e7376…)은 6절 시험에서 「B 폴더 파일 이름에 A 번호가 있으면 A 귀속 행으로는 여전히 정리 후보」가 드러나 대체. 지금 판은 첫 폴더가 정규 소문자 UUID이고 바로 `library/persona/`가 이어지면 **귀속 회원과 무관하게** 제외한다.
+- 정규식은 대소문자를 구분(`~`)하므로 대문자 UUID·길이가 다른 폴더·`{UUID}x/`·`library/` 없이 `persona/`·중간 폴더를 거친 `…/library/persona/`는 보호하지 않는다(6-1 경계 시험). 첫 초안의 `left(name, 52)`(접두 길이 53과 어긋남)는 지문 계산 중 발견해 이미 버렸다.
 
 ## 3. 대조 결과 (운영 읽기, 쓰기 0)
 | 경우 | 제외? | 기대 |
@@ -52,3 +53,9 @@ and not (o.bucket_id = 'aif-history' and starts_with(o.name, e.id::text || '/lib
   6. anon·authenticated 실행 `permission denied`, service_role 허용.
   7. 원복 — md5·ACL·속성·결과 집합 원문과 같음, 확인 SQL `original`.
 - **짚어 둘 점(기존 동작, 후보가 바꾸지 않음)**: 중앙 함수는 「이름에 회원 번호가 들어 있으면 그 회원 파일」로 본다(`like '%uid%'`). 그래서 B의 persona 폴더 파일 이름에 A의 번호가 들어 있으면, B 쪽 행은 후보로 빠지지만 **A 귀속 행으로는 여전히 정리 후보**다. 우리 경로의 항목·요청 번호는 무작위 UUID라 다른 회원 번호와 겹칠 일은 사실상 없지만, 완전히 막으려면 「aif-history에서 `^{UUID}/library/persona/` 모양이면 누구 귀속이든 제외」로 넓히는 대안이 있다 — 결정은 Master.
+
+### 6-1. 경계 보완판 재시험 (2026-11-26, Master `msg_6a2afa94ffa0`)
+- 같은 전용 격리 DB(`qa_aif_p3_keep_20261126`, 시작 전 없음·종료 시 oid 확인 뒤 삭제, 잔류 0)에서 실제 함수 7건 재실행 — **7/7 두 번**.
+- 경계 사례 추가(모두 이름에 A 번호를 품어 원문에서는 A 귀속 후보): 대문자 UUID 폴더 · `{UUID}x/` 폴더 · `{UUID}/persona/`(library 없음) · `{UUID}/history/library/persona/`(중간 폴더) → **후보에서도 그대로 정리 후보**(보호 안 함).
+- 후보 실행에서 빠진 행 = 정규 UUID 폴더 바로 아래 `library/persona/` 행 전부 5건: A의 JSON·사진, B 자기 폴더, **B 폴더 안 A 번호를 품은 파일의 A 귀속·B 귀속 둘 다**. 새로 생긴 행 0. personax·장소/프롬프트·구형 원본·history·다른 버킷·0073·0076·최근·포스팅 판정은 원문과 같음.
+- ACL `{postgres=X/postgres,service_role=X/postgres}`·security definer·stable·search_path "" 후보·원복 모두 유지, anon·authenticated `permission denied`, 원복 뒤 본문 md5 9c16f51c…·결과 집합 원문과 동일, 확인 SQL `original → candidate → original`.
