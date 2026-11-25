@@ -27,6 +27,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   const engine = useEngine(memberId);
   const [latest, setLatest] = useState<LatestEngine | null | undefined>(undefined);
   const [mine, setMine] = useState<string | null | undefined>(undefined);
+  const [stage, setStage] = useState("");
   const [paired, setPaired] = useState(false);
   const [models, setModels] = useState<EngineModels | null>(null);
   const [busy, setBusy] = useState("");
@@ -76,6 +77,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       const s = await engine.getStatus();
       if (g !== reader.generation) return "stale"; // 그사이 연결을 끊었거나 화면을 떠났다
       setMine(s?.version ?? null);
+      setStage(typeof (s as { stage?: unknown } | null)?.stage === "string" ? ((s as { stage: string }).stage).slice(0, 80) : "");
       setFeatures(Array.isArray(s?.features) ? s.features.filter((f): f is string => typeof f === "string") : []);
       let isPaired = engine.isPaired();
       let m: EngineModels | null = null;
@@ -285,13 +287,14 @@ export function EngineScreen({ memberId }: { memberId: string }) {
     <div className="mx-auto max-w-3xl space-y-4">
       <header className={`${card} flex flex-wrap items-center gap-3`}>
         <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-bold">💻 내 PC 엔진</h1>
+          {/* 무료음악 /engine 머리와 같은 모양(2026-11-25 주인님 「내PC 엔진 기능과 UI을 같게 맞춰」), 문구는 그림 기준 */}
+          <h1 className="text-xl font-bold">🖥️ AIMaster-MyPC-Engine</h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            그림은 회원님 PC의 엔진이 그래픽카드로 그리고, 그림 파일도 회원님 PC에만 저장됩니다(서버·AI 이미지 비용이 들지 않습니다). 엔진은 「AIMaster-MyPC-Engine」(이전 이름: AIMaster 내 PC 엔진)으로, AI 무료음악 자동화와 같은 프로그램이라 이미 설치했다면 다시 설치하지 않아도 됩니다. 작업 표시줄 🎵 아이콘이 이 엔진입니다.
+            그림은 회원님 PC에서 그려지고, 그림 파일도 회원님 PC에만 저장됩니다. 서버·AI 이미지 비용이 들지 않습니다. AI 무료음악 자동화와 같은 엔진이라 이미 설치했다면 다시 설치하지 않아도 됩니다(이전 이름: AIMaster 내 PC 엔진).
           </p>
         </div>
         <span role="status" className="rounded-full border border-[var(--line)] px-3 py-1 text-xs font-bold">
-          {mine === undefined ? "확인 중…" : !online ? "엔진 꺼짐" : !paired ? "연결 코드 입력 필요" : !canDraw ? "그림 기능 없는 엔진" : "연결됨"}
+          {mine === undefined ? "확인 중…" : !online ? "엔진 꺼짐" : !paired ? "연결 코드 입력 필요" : !canDraw ? "그림 기능 없는 엔진" : `연결됨${pc?.build ? ` · ${pc.build}` : ""}`}
         </span>
       </header>
 
@@ -439,9 +442,18 @@ export function EngineScreen({ memberId }: { memberId: string }) {
             엔진이 꺼져 있거나 브라우저가 연결을 막고 있습니다. 엔진을 켠 뒤 「다시 확인」을 눌러 주세요. 브라우저가 「로컬 네트워크 접근」을 물으면 허용해 주세요(주소창 왼쪽 사이트 설정에서도 바꿀 수 있습니다).
           </p>
         ) : (
-          <p className="mt-2 text-sm text-[var(--muted)]">
-            엔진 버전 <b className="text-[var(--ink)]">v{mine}</b> · {canDraw ? "그림 기능 있음" : "이 엔진은 그림 기능이 없습니다. 아래에서 최신 엔진을 받아 설치해 주세요."}
-          </p>
+          <div className="mt-2 grid gap-1 text-xs sm:grid-cols-3">
+            <p>
+              <span className="text-[var(--muted)]">엔진 버전</span> <b>{mine}</b>
+            </p>
+            <p>
+              <span className="text-[var(--muted)]">그리는 방식</span> <b>{pc?.build || (canDraw ? "그림 기능 있음" : "그림 기능 없음")}</b>
+            </p>
+            <p>
+              <span className="text-[var(--muted)]">상태</span> <b>{stage || "켜짐"}</b>
+            </p>
+            {!canDraw && <p className="text-amber-200 sm:col-span-3">이 엔진은 그림 기능이 없습니다. 아래 「원클릭 다운로드 센터」에서 최신 엔진을 받아 설치해 주세요.</p>}
+          </div>
         )}
         {online && !paired && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -516,17 +528,6 @@ export function EngineScreen({ memberId }: { memberId: string }) {
         </div>
         {!online && <p className="mt-2 text-[11px] text-[var(--muted)]">「설치한 엔진 켜기」는 설치 파일로 설치한 뒤에 쓸 수 있습니다. 브라우저가 「열기」를 물으면 허용해 주세요.</p>}
         {latest?.sha256 && <p className="mt-2 break-all text-[11px] text-[var(--muted)]">파일 확인값(SHA-256): {latest.sha256}</p>}
-        <ol className="mt-4 grid gap-3 sm:grid-cols-3">
-          <li className="rounded-xl border border-[var(--line)] p-3 text-sm">
-            <b className="block text-xs text-[var(--accent)]">STEP 1</b>받은 설치 파일을 더블클릭해 설치합니다. 설치하면 엔진이 바로 켜집니다.
-          </li>
-          <li className="rounded-xl border border-[var(--line)] p-3 text-sm">
-            <b className="block text-xs text-[var(--accent)]">STEP 2</b>엔진 창의 연결 코드 6자리를 위 「내 PC 엔진 연결」 칸에 넣습니다.
-          </li>
-          <li className="rounded-xl border border-[var(--line)] p-3 text-sm">
-            <b className="block text-xs text-[var(--accent)]">STEP 3</b>「연결됨」이 되면 이미지 생성에서 그림을 맡깁니다. 첫 그림은 모델을 받느라 오래 걸립니다(진행은 작업 결과 갤러리에 보임).
-          </li>
-        </ol>
         <p className="mt-3 rounded-xl border border-[var(--line)] p-3 text-xs">ℹ️ {SPEC_NOTICE_8GB}</p>
       </section>
 
@@ -548,6 +549,21 @@ export function EngineScreen({ memberId }: { memberId: string }) {
           </li>
         </ol>
         <p className="text-[11px] leading-relaxed text-amber-200/90">⚠️ 윈도우 버전에 따라 한 번 끄면 다시 켜기 어려울 수 있습니다. 바이러스 검사는 그대로 동작합니다. 회사 PC라면 관리자에게 요청해 주세요.</p>
+      </section>
+
+      <section className={card}>
+        <h2 className="text-base font-bold">🪜 초간단 3단계 설치</h2>
+        <ol className="mt-3 grid gap-3 sm:grid-cols-3">
+          <li className="rounded-xl border border-[var(--line)] p-3 text-sm">
+            <b className="block text-xs text-[var(--accent)]">STEP 1</b>받은 설치 파일을 더블클릭해 설치합니다. 설치하면 엔진이 바로 켜집니다.
+          </li>
+          <li className="rounded-xl border border-[var(--line)] p-3 text-sm">
+            <b className="block text-xs text-[var(--accent)]">STEP 2</b>엔진 창의 연결 코드 6자리를 위 「내 PC 엔진 연결」 칸에 넣습니다.
+          </li>
+          <li className="rounded-xl border border-[var(--line)] p-3 text-sm">
+            <b className="block text-xs text-[var(--accent)]">STEP 3</b>「연결됨」이 되면 이미지 생성에서 그림을 맡깁니다. 첫 그림은 모델을 받느라 오래 걸립니다(진행은 작업 결과 갤러리에 보임).
+          </li>
+        </ol>
       </section>
 
       <SectionHead title="🎨 그림용" sub="그림 모델 · 이 PC 검사 · 저장 공간 · 그리는 시간" />
