@@ -1087,3 +1087,4 @@ IMG-ENGINE-PAGE-PARITY / CC-ECOM-01 해제(EngineScreen.tsx만).
 ENGINE-MODEL-ROOT-DESIGN / CC-MUSIC-01: Master msg_6526af2d3384(ECOM 협의 03eb28a19). free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 새 읽기 설계 문서만. 엔진·웹 코드·버전·빌드·배포·실제 이동/삭제 0.
 MOV-M2-1-UI / CC-MOVIE-01: Master msg_4c16ea7de09c 시도 1 기준 84bb7de66. shorts-onestop-studio/src/components/views/RenderView.tsx(③ 소리 설정·④ 완성 카드)·src/lib/render/export.ts(선택 결과 콜백)·tests/loudnessExport.test.ts, 결과 파일. (승인 대기: src/lib/audio/loudness.ts 표시용 순수 함수 1개) 인코더·알고리즘·AVS·사본·렌더·빌드·배포 0.
 ENGINE-MODEL-ROOT-DESIGN / CC-MUSIC-01 해제: bc020c02b.
+ENGINE-MODEL-ROOT-LOCAL / CC-MUSIC-01: Master msg_0c6737739132(설계 bc020c02b 수락, 주인님 결정 7412d2521). free-music-studio/engine/src/modelRoot.mjs(새 계획 헬퍼, 아직 어디서도 부르지 않음)·engine/tests/modelRoot.test.mjs(새 모의 시험)·docs/PLAN_20261125_ENGINE_MODEL_ROOT.md(API 계약 절 추가). 실제 이동·삭제·쓰기 엔드포인트·설치판·버전·빌드·배포 0.
