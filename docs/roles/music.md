@@ -1,5 +1,7 @@
 # 음악
 
+> **임시 담당 (2026-11-26 주인님 지시: 「크레딧이 다되어서 Codex(Music)이 임시로 업무를 인수 인계 받아 작업」)**: Claud(Music)의 Claude 크레딧 소진으로 **Codex(Music)이 임시로 음악 업무를 이어 맡는다.** 먼저 [`free-music-studio/docs/HANDOFF_20261126_ENGINE089_TO_CODEX_MUSIC.md`](../../free-music-studio/docs/HANDOFF_20261126_ENGINE089_TO_CODEX_MUSIC.md)를 읽는다. 지금 진행 중: 엔진 0.8.9 소유 보조 파일 W1(`f11e2026a`) Windows 독립 검수 대기 → 통과 시 (가) `openOwned`. Claude 복귀 시 그 문서 「돌려받을 때」대로 반납하고 이 줄을 「반납(날짜)」으로 바꾼다.
+
 - 담당: **Claud(Music)** — Claude Code(윈도우) `claude-win-20261024-music`. **음악 관련 작업 총괄**(2026-11-16 주인님 지정: 「너의 이름은 Claud(Music) 음악관련 작업을 총괄해」) — 음악 프로그램 개발·배포 순서·다른 세션의 음악 작업 확인·인계를 이 역할이 맡는다
 - 맡은 폴더: `free-music-studio/`(엔진 포함) `ai-music-studio/` `music/` `lyric-video-studio/` `playlist-channel-studio/` `music-video-studio/` `ai-mastering-studio/` 등(쇼츠·shots의 음악 부분 포함)
 - 카테고리: 음악
