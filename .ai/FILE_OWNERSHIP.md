@@ -1310,3 +1310,4 @@ FIS-V110-DEPLOY / CC-ECOM-01 등록(주인님 질문 창 「지금 배포 (빌�
 ENGINE-089-N3-ORDER / CC-MUSIC-01: Master msg_72bbfc77ab68. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md §13-1 N3 판정 순서 문장·표만. 실제 폴더·코드·엔진·빌드·배포 0.
 ENGINE-089-N3-ORDER / CC-MUSIC-01 해제: 566f47c21.
 FIS-V110-DEPLOY / CC-ECOM-01 해제.
+ENGINE-089-SHOWN / CC-MUSIC-01: Master msg_eb5bb18362b5(순서 결정)·ECOM msg_d3493f5538f7. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md(새 13-2절)·engine/src/modelRoot.mjs(shownPath 순수 함수 추가, 미연결)·engine/tests/modelRootShown.test.mjs(새)만. 게이트웨이 연결(N5)·실제 폴더·엔진·빌드·배포 0.
