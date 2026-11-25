@@ -51,15 +51,24 @@ export function applyTrackProposals(p: EditProject, m: MeasuredTracks | null, ge
   return { project: next, applied: kinds };
 }
 
+/** 적용 요청 하나 — 클릭 때 프로젝트(before)에서 미리 만든 다음 프로젝트(next)와 그것만 넣는 updater */
+export interface ApplyRequest { before: EditProject; next: EditProject; m: MeasuredTracks; selected: TrackKind[]; updater: (cur: EditProject) => EditProject }
+
 /**
- * setProject에 넘길 순수 updater — React가 실행하는 순간의 최신 프로젝트(cur)와 최신 세대(getGeneration, 동기 ref)로 다시 확인하고,
- * 오래됐으면 cur를 그대로 돌려준다(알림 등 부작용 없음). 결과 안내는 렌더 뒤 summarizeApply로 정한다.
+ * 적용 요청 준비(Master msg_608e7208252b) — next를 순수하게 미리 계산한다. updater는 React가 실행하는 순간
+ * cur가 클릭 때와 같은 객체이고 최신 세대(getGeneration, 동기 ref)가 측정 세대와 같을 때만 그 next 객체를 돌려주고,
+ * 아니면 cur 그대로(복구·다른 편집이 끼면 적용 0). 부작용 없음 — 엄격 모드 두 번 호출에도 같은 next.
  */
-export function makeApplyUpdater(m: MeasuredTracks | null, selected: TrackKind[], getGeneration: () => number): (cur: EditProject) => EditProject {
-  return (cur) => {
-    const r = applyTrackProposals(cur, m, getGeneration(), selected);
-    return "project" in r ? r.project : cur;
-  };
+export function prepareApply(before: EditProject, m: MeasuredTracks | null, gen: number, selected: TrackKind[], getGeneration: () => number): ApplyRequest | { stale: "gen" | "sig" | "current" | "none" } {
+  const r = applyTrackProposals(before, m, gen, selected);
+  if ("stale" in r) return r;
+  const next = r.project, measured = m!;
+  return { before, next, m: measured, selected: r.applied, updater: (cur) => (cur === before && getGeneration() === measured.gen ? next : cur) };
+}
+
+/** 렌더 뒤 결과: 지금 프로젝트가 이 요청이 만든 next 그 객체일 때만 실제로 바뀐 트랙, 아니면 0(같은 값이 다른 경로로 기록돼도 0) */
+export function applyOutcome(req: ApplyRequest, after: EditProject): TrackKind[] {
+  return after === req.next ? summarizeApply(req.before, req.next, req.m, req.selected) : [];
 }
 
 /** 적용 전·후 프로젝트를 비교해 실제로 제안 값으로 바뀐 트랙만 돌려준다(0개면 거절된 것) */

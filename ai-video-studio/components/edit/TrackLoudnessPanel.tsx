@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Loader2, Volume2 } from "lucide-react";
 import { createTrackMeasureRunner } from "@/lib/edit/trackDecode";
-import { applyTrackProposals, holdText, isApplicable, lufsText, makeApplyUpdater, mixNoteText, pct, summarizeApply, TRACK_KINDS, TRACK_LABEL, trackSignature, type MeasuredTracks } from "@/lib/edit/trackLoudnessUi";
+import { applyOutcome, holdText, isApplicable, lufsText, mixNoteText, pct, prepareApply, TRACK_KINDS, TRACK_LABEL, trackSignature, type ApplyRequest, type MeasuredTracks } from "@/lib/edit/trackLoudnessUi";
 import type { TrackKind } from "@/lib/edit/trackLoudness";
 import type { EditProject } from "@/lib/edit/timeline";
 
@@ -71,26 +71,27 @@ export function TrackLoudnessPanel({ project, setProject, disabled, generation, 
   }
 
   function apply() {
-    const check = applyTrackProposals(project, measured, generation, picked);
-    if ("stale" in check) {
-      setMessage(check.stale === "none" ? "적용할 트랙을 골라 주세요." : "편집이 바뀌어 적용하지 않았습니다. 다시 재 주세요.");
-      if (check.stale !== "none") { setMeasured(null); setPicked([]); }
+    const readGen = getGeneration ?? (() => latest.current.gen);
+    const req = prepareApply(project, measured, readGen(), picked, readGen);
+    if ("stale" in req) {
+      setMessage(req.stale === "none" ? "적용할 트랙을 골라 주세요." : "편집이 바뀌어 적용하지 않았습니다. 다시 재 주세요.");
+      if (req.stale !== "none") { setMeasured(null); setPicked([]); }
       return;
     }
-    // 실제 적용은 순수 updater가 React 실행 시점의 최신 프로젝트·최신 세대(동기 ref)로 다시 확인(오래됐으면 그대로).
-    // 성공/거절 안내는 렌더 뒤 effect에서 적용 전·후를 비교해 정한다(updater 안 부작용 없음).
-    pending.current = { before: project, m: measured!, sel: picked };
-    setProject(makeApplyUpdater(measured, picked, getGeneration ?? (() => latest.current.gen)));
+    // 실제 적용은 순수 updater가 React 실행 순간 cur가 클릭 때 객체이고 최신 세대가 같을 때만 미리 만든 next를 넣음.
+    // 성공 안내는 렌더 뒤 effect에서 지금 프로젝트가 이 요청의 next 객체일 때만(updater 안 부작용 없음).
+    pending.current = req;
+    setProject(req.updater);
     setApplyTick((t) => t + 1);
     setMeasured(null); setPicked([]);
   }
-  const pending = useRef<{ before: EditProject; m: MeasuredTracks; sel: TrackKind[] } | null>(null);
+  const pending = useRef<ApplyRequest | null>(null);
   const [applyTick, setApplyTick] = useState(0);
   useEffect(() => {
-    const p = pending.current;
-    if (!p) return;
+    const req = pending.current;
+    if (!req) return;
     pending.current = null;
-    const changed = summarizeApply(p.before, project, p.m, p.sel);
+    const changed = applyOutcome(req, project);
     setMessage(changed.length ? `${changed.map((k) => TRACK_LABEL[k]).join(" · ")} 볼륨을 바꿨습니다.` : "편집이 바뀌어 적용하지 않았습니다(볼륨 변경 0). 다시 재 주세요.");
   }, [applyTick]); // eslint-disable-line react-hooks/exhaustive-deps
 
