@@ -217,7 +217,11 @@ function readFake({ rows = [], files = {}, legacy = [] } = {}) {
   const legacyCalls = [];
   const deps = {
     bucket, userId: U, rpc: async () => { throw new Error("읽기에서 rpc 금지"); }, checkQuota: async () => ({ allowed: true, message: null }),
-    listItems: async () => rows,
+    // 읽기 경계(Master msg_578a51652633): 전체 행을 한 번에 읽지 않는다 — 활성 행 / 구형 후보 id의 행 / 한 건 직접
+    listActiveRows: async (limit) => { const a = rows.filter((r) => r.state === "active"); deps.calls.push(`active:${limit}`); return a.slice(0, limit); },
+    rowsForIds: async (ids) => { deps.calls.push(`ids:${[...ids].sort().join(",")}`); return rows.filter((r) => ids.includes(r.id)); },
+    getItemRow: async (id) => { deps.calls.push(`row:${id}`); return rows.find((r) => r.id === id) ?? null; },
+    calls: [],
   };
   const legacyApi = {
     list: async () => { legacyCalls.push("list"); return { status: 200, body: { items: legacy } }; },
@@ -257,8 +261,58 @@ test("목록: 새 표 행의 현재 JSON을 못 읽으면 그 항목만 빠지�
 
 test("목록: 새 표 조회가 실패하면 500(구형만 보여 주지 않음 — 지운 항목이 되살아나 보이지 않게)", async () => {
   const t = readFake();
-  t.deps.listItems = async () => { throw new Error("db"); };
+  t.deps.listActiveRows = async () => { throw new Error("db"); };
   assert.equal((await listVersioned(t.deps, t.legacyApi)).status, 500);
+});
+
+test("읽기 경계 1: 목록은 활성 행 + 구형 후보 id의 행만 조회(전체 영구 표식 읽기 0), 후보 id 행에서만 찾은 삭제 표식도 구형 사본을 숨김", async () => {
+  const DEL = "bbbbbbbb-0000-4000-8000-000000000019";
+  // 오래된 삭제 표식이 아주 많아도(활성 0) 구형 후보 id에 대한 행만 읽으면 된다
+  const many = Array.from({ length: 1500 }, (_, i) => ({ id: `dddddddd-0000-4000-8000-${String(i).padStart(12, "0")}`, kind: "persona", rev: 2, state: "deleted", current_json_path: null, current_photo_path: null }));
+  const rows = [...many, { id: DEL, kind: "persona", rev: 2, state: "deleted", current_json_path: null, current_photo_path: null }];
+  const legacy = [{ id: DEL, kind: "persona", name: "지운 것", note: "", look: {}, updatedAt: 9 }, { id: PLACE, kind: "place", name: "카페", note: "", look: {}, updatedAt: 8 }];
+  const t = readFake({ rows, legacy });
+  const r = await listVersioned(t.deps, t.legacyApi);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.items.map((i) => i.id), [PLACE], "1500개 표식 뒤의 삭제 행도 숨김");
+  assert.deepEqual(t.deps.calls, ["active:51", `ids:${[DEL, PLACE].sort().join(",")}`]);
+});
+
+test("읽기 경계 2: 활성 행이 상한(50)을 넘어 잘리거나 후보 id 조회가 실패하면 500 — 구형만 단독 노출 0", async () => {
+  const act = Array.from({ length: 51 }, (_, i) => ({ id: `eeeeeeee-0000-4000-8000-${String(i).padStart(12, "0")}`, kind: "persona", rev: 1, state: "active", current_json_path: `${U}/library/persona/x/r-${i}.json`, current_photo_path: null }));
+  const t = readFake({ rows: act, legacy: [{ id: PLACE, kind: "place", name: "카페", note: "", look: {}, updatedAt: 1 }] });
+  assert.equal((await listVersioned(t.deps, t.legacyApi)).status, 500, "잘림");
+  const u = readFake({ legacy: [{ id: PLACE, kind: "place", name: "카페", note: "", look: {}, updatedAt: 1 }] });
+  u.deps.rowsForIds = async () => { throw new Error("db"); };
+  assert.equal((await listVersioned(u.deps, u.legacyApi)).status, 500, "후보 id 조회 실패");
+});
+
+test("읽기 경계 3: 한 건 보기는 세션 회원+id 직접 조회만(목록 조회 0), 조회 실패는 500(구형으로 넘기지 않음)", async () => {
+  const t = readFake({ rows: [] });
+  const other = "bbbbbbbb-0000-4000-8000-000000000088";
+  await getVersioned(t.deps, t.legacyApi, other);
+  assert.deepEqual(t.deps.calls, [`row:${other}`]);
+  t.deps.getItemRow = async () => { throw new Error("db"); };
+  assert.equal((await getVersioned(t.deps, t.legacyApi, other)).status, 500);
+  assert.deepEqual(t.legacyCalls, [`get:${other}`], "실패 때는 구형 조회 0");
+});
+
+test("현재 포인터 읽기 실패 시 행 재조회 1회: 그사이 바뀐 새 포인터로 읽고, 그래도 실패면 unreadable/500", async () => {
+  const oldP = jpath(ITEM, req(1)), newP = jpath(ITEM, req(2));
+  const rowsNow = [{ id: ITEM, kind: "persona", rev: 1, state: "active", current_json_path: oldP, current_photo_path: null }];
+  const t = readFake({ rows: rowsNow, files: { [newP]: { kind: "persona", name: "새 버전", note: "", look: {}, id: ITEM, updatedAt: 2 } } });
+  // 목록을 읽는 사이 다른 저장이 커밋되어 포인터가 바뀌고 예전 파일은 정리됨
+  t.deps.getItemRow = async (id) => { t.deps.calls.push(`row:${id}`); return { ...rowsNow[0], rev: 2, current_json_path: newP }; };
+  const r = await listVersioned(t.deps, t.legacyApi);
+  assert.deepEqual(r.body.items.map((i) => [i.name, i.rev]), [["새 버전", 2]]);
+  assert.equal(t.deps.calls.filter((c) => c === `row:${ITEM}`).length, 1, "재조회 1회");
+  const g = await getVersioned(t.deps, t.legacyApi, ITEM);
+  assert.deepEqual([g.status, g.body.item.name], [200, "새 버전"]);
+  // 재조회해도 같은 포인터면 더 묻지 않고 실패
+  const u = readFake({ rows: rowsNow });
+  const lr = await listVersioned(u.deps, u.legacyApi);
+  assert.equal(lr.body.unreadable, 1);
+  assert.equal(u.deps.calls.filter((c) => c === `row:${ITEM}`).length, 1);
 });
 
 test("한 건 보기: 새 표 active면 현재 JSON·사진(data URL)과 rev, deleted면 404, 행이 없으면 구형으로", async () => {

@@ -164,11 +164,23 @@ export async function deleteVersioned(d: VersionedDeps, body: unknown): Promise<
 }
 
 // ── 2단계: 목록·한 건 보기(새 표 읽기 + 구형 병합, 2026-11-25) ──
+// 읽기 경계(Master msg_578a51652633): 회원의 전체 행(영구 삭제 표식 포함)을 한 번에 읽지 않는다.
+//   목록 = 활성 행(상한 50 + 1로 잘림 감지) + 구형 목록에 실제로 있는 id의 행만 / 한 건 = 세션 회원+id 직접 조회.
+//   잘림·조회 실패는 500 — 구형만 단독으로 보여 주면 지운 항목이 되살아나 보인다.
+//   현재 포인터의 JSON을 못 읽으면 그 행을 한 번 다시 조회해 바뀐 포인터로 읽는다(그사이 커밋·정리 대비). 그래도 실패면 unreadable/500.
 const URL_SECONDS = 12 * 60 * 60; // store.ts와 같음
+const ACTIVE_MAX = 50; // 종류 합산 상한(model.ts LIBRARY_MAX와 같음)
 export type ItemRow = { id: string; kind: string; rev: number; state: string; current_json_path: string | null; current_photo_path: string | null };
 /** 구형 store.ts 읽기 — 라우트가 listLibrary·getLibraryItem을 넘긴다 */
 export type LegacyRead = { list: () => Promise<Result>; get: (id: string) => Promise<Result> };
-export type ReadDeps = VersionedDeps & { listItems: () => Promise<ItemRow[]> };
+export type ReadDeps = VersionedDeps & {
+  /** 세션 회원의 active 행, 최대 limit개 */
+  listActiveRows: (limit: number) => Promise<ItemRow[]>;
+  /** 세션 회원의 주어진 id들의 행(상태 무관) — 넘긴 id 수 이하만 돌아오므로 완전 조회 */
+  rowsForIds: (ids: string[]) => Promise<ItemRow[]>;
+  /** 세션 회원+id 한 행 */
+  getItemRow: (id: string) => Promise<ItemRow | null>;
+};
 
 async function readJsonFile(bucket: Bucket, path: string): Promise<Record<string, unknown> | null> {
   const { data, error } = await bucket.download(path);
@@ -176,45 +188,64 @@ async function readJsonFile(bucket: Bucket, path: string): Promise<Record<string
   try { return JSON.parse(await data.text()); } catch { return null; }
 }
 
-/** 목록: 새 표 active persona(현재 JSON) + 구형 목록. 같은 id는 새 표가 우선, 새 표에 있는(지운 것 포함) id의 구형 사본은 숨김.
- *  새 표 조회가 실패하면 500 — 구형만 보여 주면 지운 항목이 되살아나 보인다. 현재 JSON을 못 읽은 행은 빼고 unreadable로 센다. */
+/** 행의 현재 JSON 읽기 — 실패하면 행을 1회 재조회해 포인터가 바뀌었을 때만 다시 읽는다. 돌려주는 행은 실제로 읽은 쪽. */
+async function readCurrent(d: ReadDeps, row: ItemRow): Promise<{ row: ItemRow; json: Record<string, unknown> } | null> {
+  if (row.current_json_path) {
+    const j = await readJsonFile(d.bucket, row.current_json_path);
+    if (j) return { row, json: j };
+  }
+  let again: ItemRow | null;
+  try { again = await d.getItemRow(row.id); } catch { return null; }
+  if (!again || again.state !== "active" || !again.current_json_path || again.current_json_path === row.current_json_path) return null;
+  const j2 = await readJsonFile(d.bucket, again.current_json_path);
+  return j2 ? { row: again, json: j2 } : null;
+}
+
+/** 목록: 새 표 active persona(현재 JSON) + 구형 목록. 같은 id는 새 표가 우선, 새 표에 행이 있는(지운 것 포함) id의 구형 사본은 숨김. */
 export async function listVersioned(d: ReadDeps, legacy: LegacyRead): Promise<Result> {
-  let rows: ItemRow[];
-  try { rows = await d.listItems(); } catch { return fail(500, "페르소나·소재를 불러오지 못했습니다."); }
+  let active: ItemRow[];
+  try { active = await d.listActiveRows(ACTIVE_MAX + 1); } catch { return fail(500, "페르소나·소재를 불러오지 못했습니다."); }
+  if (active.length > ACTIVE_MAX) return fail(500, "페르소나·소재를 불러오지 못했습니다.");
   const old = await legacy.list();
   if (old.status !== 200) return old;
-  const known = new Set(rows.map((r) => r.id));
-  const live = rows.filter((r) => r.state === "active" && r.kind === "persona" && r.current_json_path);
+  const legacyItems = (old.body.items ?? []) as { id: string }[];
+  const legacyIds = [...new Set(legacyItems.map((i) => i.id).filter((x) => typeof x === "string" && UUID.test(x)))];
+  let known: ItemRow[] = [];
+  if (legacyIds.length) {
+    try { known = await d.rowsForIds(legacyIds); } catch { return fail(500, "페르소나·소재를 불러오지 못했습니다."); }
+  }
+  const hidden = new Set([...active, ...known].map((r) => r.id));
+  const live = active.filter((r) => r.kind === "persona");
   let unreadable = 0;
   const fresh = (await Promise.all(live.map(async (r) => {
-    const j = await readJsonFile(d.bucket, r.current_json_path as string);
-    if (!j) { unreadable += 1; return null; }
-    return { ...j, id: r.id, rev: r.rev, versioned: true, photoPath: r.current_photo_path };
+    const got = await readCurrent(d, r);
+    if (!got) { unreadable += 1; return null; }
+    return { ...got.json, id: got.row.id, rev: got.row.rev, versioned: true, photoPath: got.row.current_photo_path };
   }))).filter((x): x is NonNullable<typeof x> => !!x);
   const photos = fresh.map((i) => i.photoPath).filter((p): p is string => !!p);
   const signed = photos.length ? ((await d.bucket.createSignedUrls(photos, URL_SECONDS)).data ?? []) : [];
   const urlOf = new Map((signed as { path: string; signedUrl: string }[]).map((s) => [s.path, s.signedUrl]));
   const mine = fresh.map(({ photoPath, ...i }) => ({ ...i, imageUrl: photoPath ? urlOf.get(photoPath) : undefined }));
-  const rest = ((old.body.items ?? []) as { id: string }[]).filter((i) => !known.has(i.id));
+  const rest = legacyItems.filter((i) => !hidden.has(i.id));
   const when = (x: unknown) => Number((x as { updatedAt?: number }).updatedAt ?? 0);
   const items = [...mine, ...rest].sort((a, b) => when(b) - when(a));
   return { status: 200, body: { items, ...(unreadable ? { unreadable } : {}) } };
 }
 
-/** 한 건 보기: 새 표에 행이 있으면 그 행이 진실(active → 현재 JSON·사진, deleted → 404), 없으면 구형. */
+/** 한 건 보기: 세션 회원+id 행을 직접 조회 — 행이 있으면 그 행이 진실(active → 현재 JSON·사진, deleted → 404), 없으면 구형. 조회 실패는 500. */
 export async function getVersioned(d: ReadDeps, legacy: LegacyRead, id: unknown): Promise<Result> {
   if (typeof id !== "string" || !UUID.test(id)) return fail(404, "항목을 찾지 못했습니다.");
-  let rows: ItemRow[];
-  try { rows = await d.listItems(); } catch { return fail(500, "항목을 불러오지 못했습니다."); }
-  const row = rows.find((r) => r.id === id);
+  let row: ItemRow | null;
+  try { row = await d.getItemRow(id); } catch { return fail(500, "항목을 불러오지 못했습니다."); }
   if (!row) return legacy.get(id);
   if (row.state !== "active" || !row.current_json_path) return fail(404, "항목을 찾지 못했습니다.");
-  const j = await readJsonFile(d.bucket, row.current_json_path);
-  if (!j) return fail(500, "항목을 불러오지 못했습니다.");
-  const item = { ...j, id, rev: row.rev, versioned: true };
-  if (!row.current_photo_path) return { status: 200, body: { item, image: null } };
-  const { data, error } = await d.bucket.download(row.current_photo_path);
+  const got = await readCurrent(d, row);
+  if (!got) return fail(500, "항목을 불러오지 못했습니다.");
+  const item = { ...got.json, id, rev: got.row.rev, versioned: true };
+  const photoPath = got.row.current_photo_path;
+  if (!photoPath) return { status: 200, body: { item, image: null } };
+  const { data, error } = await d.bucket.download(photoPath);
   if (error || !data) return fail(500, "등록한 사진을 불러오지 못했습니다.");
-  const mime = Object.keys(MIME).find((m) => row.current_photo_path?.endsWith(`.${MIME[m].ext}`));
+  const mime = Object.keys(MIME).find((m) => photoPath.endsWith(`.${MIME[m].ext}`));
   return { status: 200, body: { item, image: `data:${mime};base64,${Buffer.from(await data.arrayBuffer()).toString("base64")}` } };
 }
