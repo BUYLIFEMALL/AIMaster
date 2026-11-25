@@ -26,7 +26,7 @@
 | AI Influencer | 블로그 두 창 — 티스토리 재확인 | 블로그 담당 티스토리 v2.02(/write/import) 배포 뒤 합성 원고로(AI 0) | IMPROVEMENTS.md 2026-11-24 |
 | AI Influencer | 틱톡 올리기 — 공식 API 초안 보내기(video.upload) 방식 | 주인님 결정 + 시험용 틱톡 개발자 앱(주인님 로그인) | ai-influencer-studio/docs/RESEARCH_20261124_TIKTOK_OFFICIAL_API.md |
 | 공용(insta-post-images) | 「포스팅됨」 표식 기록/활성화 분리 — 시험 후보 완료(c4fbe1397·92407f6a3, 격리 16/16, Mac 정적·Windows 독립 통과) | 운영 SQL·백필·활성화 순번은 Master가 아직 열지 않음 | ai-influencer-studio/docs/DESIGN_20261124_MARKPOSTED_RECORD_ACTIVATE_SPLIT.md |
-| AI Influencer | 매일 예약 둘째 날(11/25 15:56) 게시 확인 | 시각 경과 뒤 운영 DB 읽기 | — |
+| AI Influencer | 페르소나·소재 새 저장 방식 Lab 확인(저장소 삭제·목록 응답 모양, DB 함수 응답) | Supabase DEV(AIMaster_dev) 연결 도구가 2026-11-26 「권한 없음」 — 주인님이 연결 권한을 다시 주시면 무비용(빌드 0)으로 진행. 코드 1~3단계 1d4e3f510·38ae35467·87036030a, 스위치 꺼짐 | 요청함 12f0acec |
 | AI 웹툰 | 무료 대체 그림이 외부 서비스로 줄거리를 보냄(쓸지 회원이 고르게), 원고가 브라우저에만 저장(저장 실패 알림) | 정책 판단(주인님) — 이번엔 외부 전달 안내 문구만 붙임 | ai-webtoon-studio/docs/IMPROVEMENTS.md 2026-11-13 |
 | 메인 사이트(다른 담당) | 관리자 회원 삭제 사전 확인에 인플루언서 청구 연결 개수 추가 — 청구 표가 운영에 적용될 때 함께 | Master의 담당 배정(제 범위 밖) | 회신 `msg_4d566748dffa` |
 | 저장소 | 미푸시 커밋 푸시 | Master 순번 | 요청함 |
@@ -69,7 +69,8 @@
 | 2026-11-19 | AI Influencer(후보만, 미적용) | R1 예약 기본값 DB 후보 6판(두 칸·표 2·함수 7, 670c4f6b3) · 저장 한도 판정 수정 후보와 원복(c1c5c92e5) — Mac 재검 통과. 주인님 결정: 요구 6건 순서, 보관 1년·번호 유지·메모 유지 | 미적용 |
 
 ## 다음 첫 단계
-- **2026-11-25 15:56 뒤 할 일**: 매일 반복 예약 둘째 날 자동 게시 확인 — 운영 DB 읽기만(상태·published_at·post_url): `select p.status, p.published_at, p.post_url from aif_platform_posts p join auth.users u on u.id=p.user_id where u.email='buylifemall@naver.com' and p.platform='threads' and p.scheduled_at between '2026-11-25T06:50:00Z' and '2026-11-25T07:10:00Z';` → published면 IMPROVEMENTS v1.35 줄에 기록·Master 보고. 새 발행·재예약 금지.
+- **완료(2026-11-25)**: 매일 반복 예약 11-24·11-25 둘 다 자동 게시 확인 — 매일 예약 통과.
+- **페르소나·소재 연결(2026-11-25 주인님 「진행해」)**: 1~3단계 코드 완료·Mac 재검수 반영(1d4e3f510 → 38ae35467 → 87036030a, 스위치 꺼짐). 4단계 Lab 확인은 DEV 연결 권한 복구 뒤.
 - 영상 합치기 바로 보내기 화면 확인: 맥미니 Codex 회신 대기(무비용 요청 2026-11-24). 운영 member_assets 등록은 시험 계정 8/8 확인.
 - 2026-11-23 이어서: 게시 기록 표 승인되면 SQL 제시 → 예약·기록·플랫폼별 그래프. 실제 시험(영상 포함) 승인되면 시험 → v1.28 배포.
 0. `orca orchestration check`로 C9k-1(768595cb3)·C9k-2 검수 결과를 본다. 지적이 오면 그 반영부터(C9k-2는 C9k-1 위에 얹혀 있어 C9k-1을 고치면 C9k-2 시험도 다시 돌린다). 운영 작업 없음. 결정은 주인님이 2026-11-22에 모두 내리셨다.
