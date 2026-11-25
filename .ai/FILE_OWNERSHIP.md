@@ -1040,3 +1040,4 @@ MOV-VIDEO-AUTOMATION-PLAN-3 해제 / CC-MOVIE-01: 86300c792.
 MOV-VIDEO-AUTOMATION-PLAN-4 / CC-MOVIE-01: Master msg_7baa04e7c988. docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md M2 표 구조만.
 ENGINE-DEPLOY-RULE / CC-ECOM-01: 주인님 「엔진 배포는 음악자동화와 너 둘다 가능」. free-music-studio/AGENTS.md·free-image-studio/AGENTS.md·docs/roles/ecommerce-image.md 머리에 규칙 한 단락씩만. 코드·배포 0.
 MOV-VIDEO-AUTOMATION-PLAN-4 해제 / CC-MOVIE-01: 471a0250a.
+ENGINE-DEPLOY-RULE / CC-ECOM-01 해제: 0458abf53.
