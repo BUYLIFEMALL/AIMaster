@@ -1,0 +1,41 @@
+# P3 — 페르소나 「회원이 지울 때까지 보관」 중앙 정리 예외 준비 (2026-11-26, CC-SNS-01)
+
+- 근거: 주인님 「ㄴ으로 하고 회원이 지울 때까지 보관해」(설계 `docs/DESIGN_20261125_PERSONA_RETENTION.md`), Master `msg_583801fe0ee2`(준비만 — 공용 함수 운영 적용은 Master가 범위 점유 확인 뒤 별도 배정).
+- 상태: **운영 미적용.** 이 문서와 `tests/sql/candidates/aif_persona_keep_*.sql` 3파일만 만들었다.
+
+## 1. 현재 운영 중앙 정리 함수 (읽기 대조 2026-11-26)
+- `public.member_storage_expired_files(max_rows integer default 500)` — sql·stable·security definer·`search_path ''`, 본문 md5(CR 제거) **9c16f51cae3a25bb623b7e9f47c64df3**.
+- 대상: `profiles.retention_exempt and not retention_exempt_manual`(저장 구독으로 기간이 늘어난 회원) 중 `member_storage_policy`의 보관 일수가 있는 회원의 파일. 포스팅 여부로 일수를 고른 뒤 기간이 지난 것만.
+- 기존 예외(이력): `0073_storage_expired_skip_workspace_files`(20261114163356, `workspace-files` 버킷) · `0076_storage_expired_skip_mall_private`(20261120015854, `mall-builder-private` 버킷).
+- 일반 회원(30일)·관리자/시험 계정은 이 함수 대상이 아니다 — 인플루언서 앱 자체 30일 정리는 `history/`·`videos/`만 보며 `library/`는 원래 정리하지 않는다.
+
+## 2. 후보 (한 줄 추가)
+```sql
+and not (o.bucket_id = 'aif-history' and starts_with(o.name, e.id::text || '/library/persona/'))
+```
+- 파일: `tests/sql/candidates/aif_persona_keep_candidate.sql`, 본문 md5 **7b4e73764a693f287f9baefeaea3c7a5**. 원문과 diff는 이 1줄뿐(나머지 글자 동일).
+- `starts_with`(PostgreSQL 17.6에 있음)로 길이 숫자 하드코딩 없이 접두 비교. 첫 초안의 `left(name, 52)`는 접두 길이 53과 어긋나 한 글자 짧았음 — 지문 계산 중 발견해 고침.
+
+## 3. 대조 결과 (운영 읽기, 쓰기 0)
+| 경우 | 제외? | 기대 |
+|---|---|---|
+| 본인 페르소나 JSON `{회원}/library/persona/{항목}/r-….json` | 예 | 보관 |
+| 본인 페르소나 사진 `…/p-….jpg` | 예 | 보관 |
+| 본인 장소·프롬프트(루트 `{회원}/library/{항목}.r-….json`) | 아니오 | 지금처럼 정리 |
+| 본인 구형 원본 `{회원}/library/{항목}.json` | 아니오 | 지금처럼(구형은 이관 대상) |
+| 본인 `history/` | 아니오 | 지금처럼 |
+| 다른 버킷 같은 경로 | 아니오 | 지금처럼 |
+| 다른 회원 폴더 안에 이 회원 번호 | 아니오 | 지금처럼(본인 접두만) |
+| 비슷한 이름 `library/personax/` | 아니오 | 지금처럼 |
+- 운영 현재: 정리 후보 0건, 이 예외로 빠질 파일 0건, aif-history 페르소나 객체 0개 → 적용해도 당장 바뀌는 결과 0.
+- 회귀: 0073·0076 예외 두 줄과 보관 일수 판정은 글자 그대로 유지(diff 1줄).
+
+## 4. 적용·원복 절차 (Master 배정 시)
+1. 직전: `aif_persona_keep_postcheck.sql` → `state=original`, 다른 쓰기 0.
+2. 확인 창 1회 → `aif_persona_keep_candidate.sql` 그대로 `apply_migration`(이름 예: `aif_persona_keep_expired_skip`).
+3. 사후: 같은 확인 SQL → `state=candidate`, security_definer·search_path·anon/authenticated 실행 false 유지, 조건식 3개 true.
+4. 원복: `aif_persona_keep_rollback.sql`(본문 md5 9c16f51c… = 운영 원문) → `state=original`.
+
+## 5. 남은 것
+- 공용 함수(다른 담당·0077과 같은 영역) 편집이라 운영 적용 순번·범위 점유는 Master 결정.
+- 장소·프롬프트를 같은 예외에 넣을지는 미결정(지금 결정은 「ㄴ = 페르소나만」).
