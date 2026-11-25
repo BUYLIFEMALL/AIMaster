@@ -1435,3 +1435,5 @@ MUSIC-W2-HANDOFF-RECORD / Codex(Music): 주인님 인수인계 기록 지시. HA
 ENGINE-089-OWNER-HELPER-W2 / Codex(Music) 해제: 코드 f80d9fc3e, 검증 기록 523bde0d7, 고정 Go 19/19·엔진 455/455, 독립 검수 대기.
 
 MUSIC-W2-HANDOFF-RECORD / Codex(Music) 해제: 523bde0d7. 내 미커밋 0.
+
+ENGINE-089-COMMON-RELEASE-PLAN / Codex(Music): Master msg_4323f15dcf8b. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 말미 16-25절 한 곳만. 엔진·웹 코드·설치판·검수판·공개 링크·배포 0.
