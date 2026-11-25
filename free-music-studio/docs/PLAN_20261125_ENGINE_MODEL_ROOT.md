@@ -841,3 +841,29 @@ CX-QA-WIN-01 독립 검수 대기. `main`·`modelPrepare`·작업 기록 연결,
 | `fms-owner-windows-amd64-fmsownertest.exe` | `2b87db0e03e1ae260b65def9f9371a32d65b03a31538713c7f57f6c477b8700d` |
 
 CX-QA-WIN-01 독립 검수 대기. 다음 후보는 같은 대상과 잠금의 정체성·정해진 내용을 확인하는 Windows 읽기 한 op이며, W3 판정 뒤 Master가 범위를 정한다.
+
+### 16-27. W4 Windows 채택 잠금 읽기 격리 구현 (ENGINE-089-OWNER-HELPER-W4-READ-ADOPT-LOCK, Master `msg_f4a1e7ede2c1`)
+
+- 고정 코드 `befb320db`, W3 기준 `ad998e8c4`(독립 검수 6/6 `msg_29839a3d3da2`, Master 수락). 보조 파일 `r4`, 프로토콜 1. 요청 한 줄 `{"id":N,"op":"readAdoptLock","args":{"target":"<절대 경로>","targetId":"<dev>:<ino>"}}`. 이름은 내부 고정 `.aimaster-adopt.lock`.
+- Windows 대상은 읽기 권한으로 열어 W3와 같은 폴더 정체성·최종 DOS 경로·볼륨·대소문자 구분을 확인한다. 같은 폴더 핸들 기준 상대 `FILE_OPEN`으로 기존 파일을 연다. 잠금 핸들은 읽기만 공유한다. 같은 핸들에서 정규화된 최종 경로의 부모와 정확한 파일명, 디스크 일반 파일·재분석 여부, 0이 아닌 식별자와 내용을 확인한다.
+- 읽기는 65바이트 내에서만 수행한다. 최대 64바이트 작업 ID만 허용하며, EOF와 같은 핸들의 파일 길이가 일치해야 한다. 빈 값·개행·초과·잘림·비정상 바이트·작업 ID 문법 위반은 `IO`. 확인한 결과는 읽은 시점의 관측으로 사용하고 후속 쓰기에선 다시 소유 증거를 확인한다.
+
+| 상황 | 보조 파일 응답 | Node 호출부 |
+|---|---|---|
+| 잠금 ID·이름·바이트 확인 및 닫기 성공 | `{"id":N,"ok":true,"result":{"lockId":"<dev>:<ino>","jobId":"<작업 ID>"}}` | `{ok:true,lockId,jobId}` |
+| 검증된 대상의 상대 열기에서 파일 이름 부재를 확인 | `{"id":N,"ok":false,"code":"ENOENT"}` | `{ok:false,code:"ENOENT"}` |
+| 대상 부재/교체, 볼륨·정션·지원 판정 실패, 잘못된 입력 | `OWNER_MISMATCH`, `UNPROVABLE`, `UNSUPPORTED_VOLUME`, `BAD_ARGS` 등 정해진 코드 | `{ok:false,code}`. 잠금 부재 판정 없음 |
+| 기존 파일의 대소문자 변형·다른 유형·권한·공유·읽기/닫기 실패·응답 이상·시간 초과 | `IO` 또는 유효한 응답 없음 | `{ok:false,code:"IO"}` |
+
+기존 항목 쓰기·삭제·자동 재시도 0. 비 Windows는 `UNPROVABLE`. `adoptLock`·저널·엔진 배선과 항목 목록·설치는 별도다.
+
+**검증**. 고정 SHA Windows Go 31/31(하위 20/20), 엔진 Node 462/462, 설치 Electron(Node 24.22.0/libuv 1.52.1) W4 실제 짝 1/1. vet Windows·Darwin amd64/arm64·Linux amd64 통과. D: NTFS 합성 자료로 W3 잠금 ID/내용과 W2 표식 보존, 64·65·8192바이트 및 빈 값·개행·비정상 바이트, 실제 부재와 틀린/없는 대상, 표준 이름의 디렉터리·정션·심볼릭 링크와 대소문자 변형, 권한·공유 거부를 검증했다. 읽기 핸들 보유 중 쓰기 핸들 열기·부모 및 파일 이름 변경·파일 교체가 실패했다. 여러 조각으로 나뉜 정상 읽기와 파일 크기보다 짧은 EOF를 구분했다. W3 고정 제품으로 신규 짝 시험 실패 및 `BAD_OP`를 재현했다. 새 시험 폴더와 지연 파일 잔여 0.
+
+검수 파일은 `D:/Tools/fms-owner-qa/befb320db/`에 둔다.
+
+| 파일 | SHA-256 |
+|---|---|
+| `fms-owner-windows-amd64.exe` | `6d620efbb22b4b599cc9be320b2acf868704b85f20530483084e6a9ac8c89f9a` |
+| `fms-owner-windows-amd64-fmsownertest.exe` | `4f5e2d35b9d116794c835f75f18006b1db94b7183462f22b6519dfa3e38caac7` |
+
+CX-QA-WIN-01 독립 검수 대기. 다음 후보는 검증한 Windows 대상 핸들 기준의 목록 관측이며, W4 판정 뒤 Master가 범위를 정한다.
