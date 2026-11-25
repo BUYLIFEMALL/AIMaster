@@ -44,6 +44,8 @@ type Dependencies = Readonly<{
   storesForMember: (scope: Scope) => Stores;
   /** Deliver only as the fixed TikTok redirect and its Set-Cookie. Never serialize as public JSON. */
   deliverStart: (response: StartDelivery) => void | Promise<void>;
+  /** The HTTP caller may expire this tab's cookie after a confirmed consume. */
+  expireConsumedCookie?: (name: string) => void;
   /** Confirmed exchange returns only { kind: "confirmed", scope }. Token persistence is a later step. */
   exchangeCode: (input: ExchangeInput) => Promise<unknown>;
 }>;
@@ -158,6 +160,7 @@ export function createTikTokOAuthFlow(deps: Dependencies) {
       if (verdict.kind !== "match") return callbackResult("invalid");
 
       if (!committed(await stores.state.consumeState(verdict.expected))) return callbackResult("failed");
+      deps.expireConsumedCookie?.(name);
       if (verdict.outcome.kind !== "code") return callbackResult(verdict.outcome.kind);
       if (!sandboxStillEnabled(scope)) return callbackResult("failed");
 
