@@ -42,9 +42,9 @@
 
 | 항목 | 내용 |
 |---|---|
-| 회원이 얻는 것 | 영상마다 소리 크기가 들쭉날쭉하지 않게 **제안 목표값 -14 LUFS**(우리가 정한 기본값, 회원이 바꿀 수 있게 검토)로 맞춤. 특정 플랫폼의 공식 공통 규격이라고 표시하지 않는다. 완성 화면에는 측정값만 사실대로 표시(예: 「통합 소리 크기 -13.8 LUFS · 샘플 피크 -1.2 dBFS」). 기본 켬, 끌 수 있음(처음 설정 0단계·매일 조작 0번) |
-| 기준(새 공용) | `ai-video-studio/lib/audio/loudness.ts`(새, 순수 함수): `measureLufs(channels, rate)` — ITU-R BS.1770(최신판 BS.1770-5 기준) K-가중 필터 2단 + 400ms 블록(75% 겹침) + 절대(-70 LUFS)·상대(-10 LU) 게이팅, 채널 가중치(좌·우 1.0), `samplePeak`, `gainForTarget(lufs, target=-14, peakCeiling=-1 dBFS)`(피크가 넘으면 배율을 줄임 — 리미터 없이 안전하게). **true peak(4배 오버샘플링)는 1단계에서 계산하지 않으며 화면·코드에서 「샘플 피크」와 「true peak」를 구분해 이름 붙인다**(true peak 표시는 계산을 넣을 때만). 근거: https://www.itu.int/rec/R-REC-BS.1770 |
-| 1단계 적용 | 원스톱 `src/lib/render/mp4Encoder.ts` — `OfflineAudioContext`로 섞은 버퍼를 인코딩하기 직전에 측정 → 배율 곱함 → 기존 인코딩. 실행기·확장·서버 0 |
+| 회원이 얻는 것 | 영상마다 소리 크기가 들쭉날쭉하지 않게 **제안 목표값 -14 LUFS**(우리가 정한 기본값, 회원이 바꿀 수 있게 검토)로 맞춤. 특정 플랫폼의 공식 공통 규격이라고 표시하지 않는다. 완성 화면에는 측정값만 사실대로 표시(예: 「통합 소리 크기 -13.8 LUFS · 샘플 피크 -1.2 dBFS」). **확정(Master `msg_dbb6dea31c9d`): 첫 배포는 기본 끔, 회원이 켜면 기본 목표 -14 LUFS**(기존 회원의 다음 렌더 소리가 말없이 바뀌지 않게) |
+| 기준(새 공용) | **확정: 첫 사용처 `shorts-onestop-studio/src/lib/audio/loudness.ts`**(2026-11-25 구현, 처음 계획한 AVS 위치에서 변경 — AVS는 2단계에서 사본): `measureLufs(channels, rate)` — ITU-R BS.1770(최신판 BS.1770-5 기준) K-가중 필터 2단 + 400ms 블록(75% 겹침) + 절대(-70 LUFS)·상대(-10 LU) 게이팅, 채널 가중치(좌·우 1.0), `samplePeak`, `gainForTarget(lufs, target=-14, peakCeiling=-1 dBFS)`(피크가 넘으면 배율을 줄임 — 리미터 없이 안전하게). **true peak(4배 오버샘플링)는 1단계에서 계산하지 않으며 화면·코드에서 「샘플 피크」와 「true peak」를 구분해 이름 붙인다**(true peak 표시는 계산을 넣을 때만). 근거: https://www.itu.int/rec/R-REC-BS.1770 |
+| 1단계 적용 | 원스톱 `src/lib/render/export.ts` — `withSfx()`(효과음) 뒤·`encodeMp4()` 앞 한 곳에서 측정 → 배율 곱함. **공용 인코더 `mp4Encoder.ts`는 고치지 않음**(원스톱이 기준인 공용, 사본 4곳). 읽기 근거 `.ai/results/MOV-M2-ONESTOP-LOUDNESS-READ-CC-MOVIE-01.md`. 진행: 측정 모듈·집중 시험만 완료(`.ai/results/MOV-M2-1-LOUDNESS-MODULE-CC-MOVIE-01.md`), export·화면 연결은 독립 검수 뒤 |
 | 2단계 적용 | AVS 「영상 합치기」 — 트랙(영상 소리·배경음악·내레이션)별로 측정해 볼륨을 제안(회원 확인 뒤 적용). 렌더러 내부는 건드리지 않음 |
 | 시험·검수 조건 | 아래 「M2 시험·검수 조건」 다섯 가지(참조 실측 대조 ±0.1 LU · 모노/동일 신호 스테레오 · ffmpeg 참조 ±0.5 LU · 샘플 피크 표기 · 경계 값) |
 | 비용·버전 | 0 · 원스톱 +0.01(1단계), AVS +0.01(2단계) |

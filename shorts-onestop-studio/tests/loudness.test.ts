@@ -1,0 +1,100 @@
+// 공용 모듈 browser-loudness 집중 합성 시험 (2026-11-25, 영상 자동화 플랜 M2-1, Master msg_dbb6dea31c9d)
+import test from "node:test";
+import assert from "node:assert/strict";
+import { LOUDNESS_DEFAULTS, applyGain, gainForTarget, kWeighting, measureLoudness, samplePeak } from "../src/lib/audio/loudness.ts";
+
+const sine = (peakDb: number, seconds: number, rate = 48000, hz = 997) => {
+  const a = Math.pow(10, peakDb / 20), n = Math.round(seconds * rate), x = new Float32Array(n);
+  for (let i = 0; i < n; i++) x[i] = a * Math.sin((2 * Math.PI * hz * i) / rate);
+  return x;
+};
+const near = (v: number | null, want: number, tol: number, why: string) => { assert.ok(v !== null, `${why}: null`); assert.ok(Math.abs((v as number) - want) <= tol, `${why}: ${v} ≠ ${want}±${tol}`); };
+
+// 참조 실측(재실행하지 않음): Master msg_624821fb43ef, Windows ffmpeg ebur128, 997Hz·48kHz·4초·채널별 같은 피크
+const REF = [
+  { peakDb: 0, ch: 1, lufs: -3.0 }, { peakDb: 0, ch: 2, lufs: 0.0 },
+  { peakDb: -20, ch: 1, lufs: -23.0 }, { peakDb: -20, ch: 2, lufs: -20.0 },
+];
+
+test("참조 사인파 4종: ffmpeg ebur128 실측과 ±0.1 LU", () => {
+  for (const r of REF) {
+    const x = sine(r.peakDb, 4);
+    const m = measureLoudness(Array.from({ length: r.ch }, () => x), 48000);
+    near(m.lufs, r.lufs, 0.1, `${r.peakDb} dBFS ${r.ch}채널`);
+  }
+});
+
+test("모노와 같은 신호 스테레오는 약 3 LU 차이", () => {
+  const x = sine(-10, 4);
+  const mono = measureLoudness([x], 48000).lufs!, st = measureLoudness([x, x], 48000).lufs!;
+  near(st - mono, 3.01, 0.02, "차이");
+});
+
+test("다른 표본률(44.1kHz)도 같은 값(필터 계수 재계산)", () => {
+  near(measureLoudness([sine(-20, 4, 44100)], 44100).lufs, -23.0, 0.1, "44.1kHz 모노");
+  const [s48] = kWeighting(48000); // 48kHz 표준 표 값
+  near(s48.b0, 1.53512485958697, 1e-9, "1단 b0"); near(s48.a1, -1.69065929318241, 1e-9, "1단 a1");
+});
+
+test("무음: 측정 불가 → 배율 1", () => {
+  const m = measureLoudness([new Float32Array(48000 * 2)], 48000);
+  assert.equal(m.lufs, null); assert.equal(m.samplePeak, 0); assert.equal(m.samplePeakDb, null);
+  assert.deepEqual(gainForTarget(m), { gain: 1, gainDb: 0, limitedBy: "unmeasurable" });
+});
+
+test("400ms 경계: 399ms 측정 불가, 400ms 블록 1개", () => {
+  const short = measureLoudness([sine(-20, 0.399)], 48000);
+  assert.equal(short.lufs, null); assert.equal(short.blocks, 0);
+  const one = measureLoudness([sine(-20, 0.4)], 48000);
+  assert.equal(one.blocks, 1); assert.notEqual(one.lufs, null);
+  assert.equal(measureLoudness([sine(-20, 0.5)], 48000).blocks, 2);
+});
+
+test("게이트: 절대(-70) 아래 무음 구간·상대(-10 LU) 아래 작은 구간은 빠짐", () => {
+  const tone = sine(-20, 2), quiet = sine(-60, 2), joined = new Float32Array(tone.length * 2);
+  // 경계에 걸친 블록(소리 일부만 든 400ms)은 게이트를 통과해 평균에 들어가 조금 낮아진다(BS.1770 표준 동작, 실측 약 -23.35) → ±0.5
+  joined.set(tone); joined.set(new Float32Array(tone.length), tone.length); // 뒤 2초 무음
+  near(measureLoudness([joined], 48000).lufs, -23.0, 0.5, "뒤 무음");
+  joined.set(quiet, tone.length); // 뒤 2초 -60 dBFS
+  near(measureLoudness([joined], 48000).lufs, -23.0, 0.5, "뒤 작은 소리");
+  // 게이트가 없으면(소리 2초 + 무음 2초를 그냥 평균) 약 -26이 되므로 게이트가 작동한 것
+  assert.ok(measureLoudness([joined], 48000).lufs! > -24);
+});
+
+test("피크 제한: 조용한 소리 + 큰 표본 하나 → 샘플 피크 -1 dBFS를 넘지 않음", () => {
+  const x = sine(-30, 4); x[1000] = 0.9;
+  const m = measureLoudness([x, x], 48000);
+  const g = gainForTarget(m);
+  assert.equal(g.limitedBy, "peak");
+  const out = applyGain([x, x], g.gain);
+  assert.ok(samplePeak(out) <= Math.pow(10, -1 / 20) + 1e-6, `${samplePeak(out)}`);
+});
+
+test("최대 키움 +12 dB에서 멈춤", () => {
+  const m = measureLoudness([sine(-50, 4)], 48000);
+  const g = gainForTarget(m);
+  assert.equal(g.limitedBy, "max"); near(g.gainDb, 12, 1e-9, "dB");
+});
+
+test("이미 목표 근처면 배율 ≈ 1, 너무 크면 줄임, 목표값 바꾸면 그만큼", () => {
+  const x = sine(-11, 4); // 모노 -14.0 근처
+  const m = measureLoudness([x], 48000);
+  near(gainForTarget(m).gainDb, 0, 0.1, "≈0");
+  assert.ok(gainForTarget(measureLoudness([sine(-1, 4), sine(-1, 4)], 48000)).gainDb < 0);
+  const d16 = gainForTarget(m, { ...LOUDNESS_DEFAULTS, target: -16 }).gainDb, d12 = gainForTarget(m, { ...LOUDNESS_DEFAULTS, target: -12 }).gainDb;
+  near(d12 - d16, 4, 1e-9, "-12 대 -16");
+});
+
+test("입력 불변·채널 수와 길이 유지", () => {
+  const a = sine(-20, 1), b = sine(-26, 1), ca = a.slice(), cb = b.slice();
+  measureLoudness([a, b], 48000);
+  const out = applyGain([a, b], 2);
+  assert.deepEqual(a, ca); assert.deepEqual(b, cb);
+  assert.equal(out.length, 2); assert.equal(out[0].length, a.length); assert.equal(out[1].length, b.length);
+  assert.ok(Math.abs(out[0][100] - a[100] * 2) < 1e-6);
+});
+
+test("빈 입력·0 표본률은 측정 불가", () => {
+  assert.equal(measureLoudness([], 48000).lufs, null);
+  assert.equal(measureLoudness([sine(-20, 1)], 0).lufs, null);
+});
