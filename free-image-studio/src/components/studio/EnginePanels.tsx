@@ -189,10 +189,12 @@ export function ModelStorageTable(props: {
     available: "border-sky-400/50 text-sky-300",
     unavailable: "border-red-400/40 text-red-300",
   };
-  const row = "grid grid-cols-[minmax(0,1fr)_4.5rem_5.5rem_6.5rem] items-center gap-2 border-b border-[var(--line)] px-3 py-2";
+  // 넓은 화면(sm 이상): 4칸 격자 · 좁은 화면(375px 등): 이름·설명이 한 줄 전체를 쓰고, 그 아래 줄에 크기·상태·지우기
+  // — 긴 이름·확인 버튼·상태·용량이 서로 가리지 않게(Mac 검수 msg_ba6aa20ec3f2, Master msg_bc4e3fc1fd9a)
+  const row = "flex flex-col gap-1.5 border-b border-[var(--line)] px-3 py-2 sm:grid sm:grid-cols-[minmax(0,1fr)_4.5rem_5.5rem_6.5rem] sm:items-center sm:gap-2";
   return (
-    <div className="overflow-hidden rounded-xl border border-[var(--line)] text-xs">
-      <div className={`${row} text-[var(--muted)]`}>
+    <div className="overflow-hidden rounded-xl border border-[var(--line)] text-xs" data-testid="model-storage-table">
+      <div className="hidden grid-cols-[minmax(0,1fr)_4.5rem_5.5rem_6.5rem] gap-2 border-b border-[var(--line)] px-3 py-2 text-[var(--muted)] sm:grid">
         <span>항목</span>
         <span className="text-right">크기</span>
         <span>상태</span>
@@ -200,27 +202,29 @@ export function ModelStorageTable(props: {
       </div>
       {groups.map((g) => (
         <div key={g.id}>
-          <div className={`${row} bg-[var(--line)]/30`}>
-            <span className="min-w-0 truncate font-bold">🎨 {g.name}</span>
-            <span className="text-right font-bold">{g.installedCount ? gb(g.installedBytes) : "없음"}</span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[var(--line)] bg-[var(--line)]/30 px-3 py-2 sm:grid sm:grid-cols-[minmax(0,1fr)_4.5rem_5.5rem_6.5rem] sm:gap-2">
+            <span className="min-w-0 break-words font-bold sm:truncate">🎨 {g.name}</span>
+            <span className="font-bold sm:text-right">{g.installedCount ? gb(g.installedBytes) : "없음"}</span>
             <span className="text-[var(--muted)]">받아 둠 {g.installedCount}개</span>
-            <span />
+            <span className="hidden sm:block" />
           </div>
           {g.rows.map((r) => (
             <div key={r.id} className={`${row} ${r.state === "unavailable" ? "opacity-60" : ""}`}>
               <span className="min-w-0">
-                <span className="block truncate font-bold" title={r.title}>
+                <span className="block break-words font-bold sm:truncate" title={r.title}>
                   {r.title}
                 </span>
-                <span className="block truncate text-[11px] text-[var(--muted)]" title={r.desc}>
+                <span className="block break-words text-[11px] text-[var(--muted)] sm:truncate" title={r.desc}>
                   {r.desc}
                 </span>
               </span>
-              <span className="text-right font-bold">{r.bytes ? `약 ${gb(r.bytes)}` : "—"}</span>
-              <span>
-                <span className={`inline-block whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] ${badge[r.state]}`}>{r.stateLabel}</span>
-              </span>
-              <span className="flex justify-end">
+              {/* 좁은 화면에서는 이 세 칸이 한 줄(줄바꿈 허용)로 이름 아래에 */}
+              <span className="flex flex-wrap items-center gap-2 sm:contents">
+                <span className="font-bold sm:text-right">{r.bytes ? `약 ${gb(r.bytes)}` : "—"}</span>
+                <span>
+                  <span className={`inline-block whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] ${badge[r.state]}`}>{r.stateLabel}</span>
+                </span>
+              <span className="ml-auto flex justify-end sm:ml-0">
                 {manage &&
                   r.canDelete &&
                   (askId === r.id ? (
@@ -237,6 +241,7 @@ export function ModelStorageTable(props: {
                       🗑 지우기
                     </button>
                   ))}
+              </span>
               </span>
             </div>
           ))}

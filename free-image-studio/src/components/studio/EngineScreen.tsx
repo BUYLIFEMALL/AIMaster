@@ -671,22 +671,23 @@ export function EngineScreen({ memberId }: { memberId: string }) {
                 void removeFamily(gid, gname, [vid]);
               }}
             />
-            {delNote && delWhere === "table" && (() => {
-              const sum = noteSummary(delNote);
-              return (
-                <div role={sum.ok ? "status" : "alert"} className={`rounded-xl border p-3 text-sm ${sum.ok ? "border-[var(--accent)]/40" : "border-red-500/40 bg-red-500/10 text-red-200"}`}>
-                  <p>{sum.text.replace("바로 아래 「🔄 다시 확인」", "바로 아래 「🔄 다시 확인」")}</p>
-                  {delNote.listed === "failed" && (
-                    <button type="button" onClick={recheck} className={`${ghost} mt-2`}>
-                      🔄 다시 확인
-                    </button>
-                  )}
-                </div>
-              );
-            })()}
             <p className="text-[11px] text-[var(--muted)]">크기는 엔진이 알려 주는 받을 때 크기(약)입니다. 「사용 중」 구성은 다른 구성을 기본 엔진으로 바꾼 뒤 지울 수 있습니다{manage ? "" : "(지우기·폴더 바꾸기는 엔진 0.8.8부터)"}. 완성한 그림은 여기가 아니라 「작업 결과 갤러리」에서 고른 폴더에 저장됩니다.</p>
           </div>
         )}
+        {/* 표에서 지운 결과·「다시 확인」은 목록 유무(models)와 상관없이 — 목록 GET이 실패해 표가 사라져도 결과와 버튼이 남는다(Master msg_bc4e3fc1fd9a) */}
+        {delNote && delWhere === "table" && (() => {
+          const sum = noteSummary(delNote);
+          return (
+            <div role={sum.ok ? "status" : "alert"} data-testid="table-delete-result" className={`mt-3 rounded-xl border p-3 text-sm ${sum.ok ? "border-[var(--accent)]/40" : "border-red-500/40 bg-red-500/10 text-red-200"}`}>
+              <p>{sum.text}</p>
+              {delNote.listed === "failed" && (
+                <button type="button" onClick={recheck} className={`${ghost} mt-2`}>
+                  🔄 다시 확인
+                </button>
+              )}
+            </div>
+          );
+        })()}
         {!manage ? (
           <p className="mt-2 text-sm text-[var(--muted)]">
             모델 폴더 옮기기는 엔진 0.8.8부터 이 화면에서 할 수 있습니다. 새 엔진이 나오면 위 「원클릭 다운로드 센터」에 표시되고, 설치하면 이 칸이 열립니다.

@@ -185,3 +185,57 @@ test("목록 확인 실패 → 실제 버튼 「🔄 다시 확인」 → GET �
   assert.match(top, /delNote\.listed === "failed" && \([\s\S]{0,80}onClick=\{recheck\}[\s\S]{0,60}🔄 다시 확인/);
   assert.match(s, /setDelNote\(null\);\s*\};/, "연결 끊기 때 지난 결과를 지운다");
 });
+
+test("저장 표 지우기 — 실패 뒤 목록 GET 실패 → 다시 확인 GET 1회로 회복, 결과 보존·추가 DELETE 0 (Master msg_bc4e3fc1fd9a)", async () => {
+  const { recoverListed, noteSummary } = await import("../src/lib/studio/engineActions.ts");
+  // 모의 엔진: DELETE·GET 횟수를 센다. 목록 GET은 처음 실패, 두 번째 성공
+  let deletes = 0;
+  let gets = 0;
+  const listOk = [false, true];
+  const del = async (id) => {
+    deletes++;
+    if (id === "f-bf16") throw new Error("그리는 중");
+  };
+  const refresh = async () => (listOk[gets++] ? "ok" : "failed");
+  // 표에서 한 줄(그 구성 하나) 지우기 → 실패
+  const run = await deleteSequential(["f-bf16"], del);
+  const listed = await refresh(); // 지운 뒤 목록 GET(실패)
+  let note = { name: "FLUX.2 klein 4B", run, labels: { "f-bf16": "BF16" }, reason: "그리는 중", listed };
+  const before = noteSummary(note);
+  assert.equal(before.ok, false);
+  assert.match(before.text, /BF16은\(는\) 지우지 못했습니다\(그리는 중\)\./);
+  assert.match(before.text, /목록을 다시 읽지 못해 지금 상태는 확인하지 못했습니다/);
+  assert.equal(deletes, 1);
+  assert.equal(gets, 1);
+  // 「🔄 다시 확인」 = 목록 GET 한 번(DELETE 없음) → 회복
+  note = recoverListed(note, await refresh());
+  assert.equal(gets, 2, "다시 확인은 GET 한 번");
+  assert.equal(deletes, 1, "다시 확인은 DELETE를 보내지 않는다");
+  const after = noteSummary(note);
+  assert.match(after.text, /BF16은\(는\) 지우지 못했습니다\(그리는 중\)\. 목록을 다시 읽었습니다\./, "기존 결과 문구 보존 + 확인 실패만 정리");
+
+  const s = await readFile(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
+  const sec = s.slice(s.indexOf("💾 그림 모델 저장 공간"), s.indexOf("{!manage ? (", s.indexOf("💾 그림 모델 저장 공간")));
+  // 표 결과 블록은 목록 조건(!paired || !models || models.reason) 분기가 닫힌 뒤 — 표가 사라져도 남는다
+  const cond = sec.indexOf("{!paired || !models || models.reason ? (");
+  const block = sec.indexOf('{delNote && delWhere === "table" && (() => {');
+  assert.ok(cond >= 0 && block > cond, "조건 뒤에 있다");
+  assert.match(sec.slice(cond, block), /\n {8}\)\}\n/, "조건 분기가 닫힌 다음");
+  assert.match(sec.slice(block), /delNote\.listed === "failed" && \([\s\S]{0,80}onClick=\{recheck\}[\s\S]{0,60}🔄 다시 확인/);
+  // 상단 지우기 흐름·초점·취소 그대로
+  assert.match(s, /\{delNote && delWhere === "top" && \(\(\) => \{/);
+  assert.match(s, /autoFocus onClick=\{\(\) => setAskFamily\(null\)\}/);
+});
+
+test("저장 표 375px — 이름 한 줄 전체·크기/상태/지우기는 다음 줄, 넓은 화면은 4칸 격자 유지, 사용 중은 지우기 없음", async () => {
+  const p = await readFile(new URL("../src/components/studio/EnginePanels.tsx", import.meta.url), "utf8");
+  const t = p.slice(p.indexOf("export function ModelStorageTable"));
+  assert.match(t, /const row = "flex flex-col gap-1\.5[^"]*sm:grid sm:grid-cols-\[minmax\(0,1fr\)_4\.5rem_5\.5rem_6\.5rem\]/, "좁으면 세로, sm 이상 4칸");
+  assert.match(t, /className="hidden grid-cols-\[[^"]*sm:grid"/, "머리 줄은 넓은 화면에서만");
+  assert.match(t, /block break-words font-bold sm:truncate/, "좁으면 이름을 자르지 않고 줄바꿈");
+  assert.match(t, /flex flex-wrap items-center gap-2 sm:contents/, "크기·상태·지우기는 이름 아래 한 줄(줄바꿈 허용)");
+  assert.match(t, /manage &&\s*r\.canDelete &&/, "지우기는 관리 기능 + 지금 안 씀만");
+  const { storageGroups } = await import("../src/lib/studio/engineView.ts");
+  const g = storageGroups({ defaultId: "a", installed: ["a", "b"], families: [{ id: "z-image-turbo", name: "Z", variants: [{ id: "a", status: "available", installed: true }, { id: "b", status: "available", installed: true }] }] });
+  assert.deepEqual(g[0].rows.map((r) => [r.id, r.state, r.canDelete]), [["a", "in-use", false], ["b", "idle", true]]);
+});
