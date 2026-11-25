@@ -215,3 +215,65 @@ test("C-2 목록 조회 예외는 전체 보류, 원본 내려받기 예외는 �
   const r = await run(b);
   assert.deepEqual([r.failed, r.copied, b.calls.upload.length], [1, 0, 0]);
 });
+
+// ── 다음 묶음(Master msg_8d72fc2170dd): 10개 초과 대상의 이어 하기 ──
+function many(n, { photo = false } = {}) { let o = {}; for (let i = 1; i <= n; i += 1) o = { ...o, ...legacyPersona(i, { photo }) }; return o; }
+
+test("N-1 대상 12개: 1회차 새 복사 10·next 커서, 2회차(after=next) 나머지 2·next 없음 — 작업량은 회당 10 이하", async () => {
+  const t = fake(many(12));
+  const a = await run(t);
+  assert.deepEqual([a.copied, a.alreadyCopied, typeof a.next], [10, 0, "string"]);
+  const b = await run(t, { after: a.next });
+  assert.deepEqual([b.copied, b.alreadyCopied, b.next], [2, 0, null]);
+  assert.equal(t.items.size, 12);
+});
+
+test("N-2 커서 없이 같은 기본 순서로 다시 부르면 앞 10개는 이미 복사됨(replay)으로 따로 세고 새 복사 0 — 그래서 커서가 필요", async () => {
+  const t = fake(many(12));
+  const a = await run(t);
+  const again = await run(t);
+  assert.deepEqual([again.copied, again.alreadyCopied, again.next], [0, 10, a.next]);
+});
+
+test("N-3 같은 커서로 두 번(재진입·동시) 불러도 중복 복사 0 — 요청 ID가 원본 세대로 고정", async () => {
+  const t = fake(many(12));
+  const a = await run(t);
+  const [b, c] = await Promise.all([run(t, { after: a.next }), run(t, { after: a.next })]);
+  assert.equal(t.items.size, 12);
+  assert.equal(b.copied + c.copied + b.alreadyCopied + c.alreadyCopied + (b.inProgress ?? 0) + (c.inProgress ?? 0), 4);
+  assert.equal(new Set(t.calls.upload).size, t.calls.upload.length, "같은 경로 업로드 두 번 0");
+});
+
+test("N-4 기존 행·실패·대상 아님이 섞인 순서에서도 커서는 마지막으로 다룬 id, 다음 회차가 이어서 끝까지", async () => {
+  let init = many(14);
+  init = { ...init, ...legacyPersona(30, { kind: "place", photo: false }), [`${U}/library/${id(31)}.json`]: Buffer.from("{깨짐") };
+  // 3번은 사진 이름이 규칙 밖 → 실패
+  init[`${U}/library/${id(3)}.json`] = Buffer.from(JSON.stringify({ kind: "persona", name: "x", note: "", look: {}, id: id(3), updatedAt: 1, photo: "bad.jpg" }));
+  const t = fake(init, { rows: { [`${U}|${id(5)}`]: { state: "active" }, [`${U}|${id(6)}`]: { state: "deleted" } } });
+  const reports = [];
+  let after;
+  for (let i = 0; i < 4; i += 1) {
+    const r = await run(t, after ? { after } : {});
+    reports.push(r);
+    if (!r.next) break;
+    after = r.next;
+  }
+  const sum = (k) => reports.reduce((s, r) => s + (r[k] ?? 0), 0);
+  assert.deepEqual([sum("copied"), sum("existing"), sum("failed")], [11, 2, 1]);
+  assert.ok(reports.every((r) => r.copied + r.existing + r.failed + r.alreadyCopied <= 10));
+  assert.equal(reports.at(-1).next, null);
+  // 원본 삭제 0
+  for (const p of Object.keys(init)) assert.ok(t.files.has(p));
+});
+
+test("N-5 한도에 막혀 멈추면 커서는 막힌 항목 앞에서 멈춰 다음 회차가 그 항목부터 다시", async () => {
+  const t = fake(many(3));
+  let calls = 0;
+  t.deps.checkQuota = async () => ({ allowed: ++calls !== 2, message: "부족" });
+  const a = await run(t);
+  assert.deepEqual([a.copied, a.quota], [1, 1]);
+  assert.equal(a.next, id(1), "막힌 2번 앞");
+  t.deps.checkQuota = async () => ({ allowed: true, message: null });
+  const b = await run(t, { after: a.next });
+  assert.deepEqual([b.copied, b.next], [2, null]);
+});

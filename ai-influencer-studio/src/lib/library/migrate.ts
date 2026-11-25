@@ -25,7 +25,10 @@ export type MigrateDeps = {
 export type Generation = { jsonSha: string; jsonLen: number; photoSha: string | null; photoLen: number; meta: string };
 export type MigrateReport = {
   held?: "list_error" | "incomplete_list";
-  copied: number; existing: number; failed: number; changed: number; quota: number; unknown: number; inProgress: number;
+  /** copied = 이번 실행의 새 복사, alreadyCopied = 같은 원본으로 이미 복사됨(replay), existing = 새 표에 이미 행(active·deleted) */
+  copied: number; alreadyCopied: number; existing: number; failed: number; changed: number; quota: number; unknown: number; inProgress: number;
+  /** 다음 묶음 커서(마지막으로 다룬 id) — 남은 대상이 있으면 값, 끝까지 다뤘으면 null. 다음 실행은 { after: next } */
+  next: string | null;
 };
 
 const sha256 = (b: Buffer) => createHash("sha256").update(b).digest("hex");
@@ -109,8 +112,8 @@ async function uploadVerified(d: MigrateDeps, requestId: string, which: "json" |
 }
 
 /** 구형 persona를 새 경로로 복사·검증(한 번 최대 10건). 원본은 지우지 않는다. */
-export async function migrateLegacyPersonas(d: MigrateDeps, { limit = MIGRATE_BATCH }: { limit?: number } = {}): Promise<MigrateReport> {
-  const rep: MigrateReport = { copied: 0, existing: 0, failed: 0, changed: 0, quota: 0, unknown: 0, inProgress: 0 };
+export async function migrateLegacyPersonas(d: MigrateDeps, { limit = MIGRATE_BATCH, after }: { limit?: number; after?: string } = {}): Promise<MigrateReport> {
+  const rep: MigrateReport = { copied: 0, alreadyCopied: 0, existing: 0, failed: 0, changed: 0, quota: 0, unknown: 0, inProgress: 0, next: null };
   const dir = `${d.userId}/library`;
   let data: unknown, error: unknown;
   try { ({ data, error } = await d.bucket.list(dir, { limit: LIST_LIMIT })); } catch { return { ...rep, held: "list_error" }; }
@@ -119,13 +122,19 @@ export async function migrateLegacyPersonas(d: MigrateDeps, { limit = MIGRATE_BA
   const entries = data as { name: string; updated_at?: string; metadata?: { size?: number; eTag?: string } }[];
   const metaOf = (name: string) => { const e = entries.find((x) => x.name === name); return e ? `${e.updated_at ?? ""}|${e.metadata?.size ?? ""}|${e.metadata?.eTag ?? ""}` : "-"; };
   const ids = entries.map((e) => /^([0-9a-f-]{36})\.json$/.exec(e.name)?.[1]).filter((x): x is string => !!x && UUID.test(x));
+  // 같은 기본 순서(id 오름차순) + 커서 — 이미 다룬 앞쪽이 회당 작업량(10)을 다시 쓰지 않게(Master msg_8d72fc2170dd)
+  const cursor = typeof after === "string" && UUID.test(after) ? after : null;
+  const todo = ids.sort().filter((x) => !cursor || x > cursor);
+  const budget = Math.min(limit, MIGRATE_BATCH);
   let done = 0;
-  for (const itemId of ids) {
-    if (done >= Math.min(limit, MIGRATE_BATCH)) break;
+  let lastHandled: string | null = null;
+  let stoppedEarly = false;
+  for (const itemId of todo) {
+    if (done >= budget) { stoppedEarly = true; break; }
     const src = await readSource(d, itemId, metaOf);
-    if (src === null) continue; // 대상 아님
+    if (src === null) { lastHandled = itemId; continue; } // 대상 아님(작업량에 넣지 않음)
     done += 1;
-    if (src === "fail") { rep.failed += 1; continue; }
+    if (src === "fail") { rep.failed += 1; lastHandled = itemId; continue; }
     const requestId = migrateRequestId(d.userId, itemId, src.gen);
     const jsonPath = `${dir}/persona/${itemId}/r-${requestId}.json`;
     const photoPath = src.photo && src.photoExt ? `${dir}/persona/${itemId}/p-${requestId}.${src.photoExt}` : null;
@@ -137,13 +146,13 @@ export async function migrateLegacyPersonas(d: MigrateDeps, { limit = MIGRATE_BA
         p_user: d.userId, p_request: requestId, p_item: itemId, p_op: "migrate", p_kind: "persona", p_base_rev: 0, p_fingerprint: fingerprint,
         p_photo_mode: photoPath ? "new" : "none", p_staged_json: jsonPath, p_staged_photo: photoPath, p_legacy_ids: [], p_source: src.gen,
       });
-    } catch { rep.unknown += 1; continue; }
-    if (prep.status === "conflict") { rep.existing += 1; continue; } // 기존 행(active·deleted) — 복사 0, 원본 유지
-    if (prep.status === "committed") { rep.copied += 1; continue; } // 같은 원본으로 이미 복사됨(replay)
-    if (prep.status !== "prepared") { rep.failed += 1; continue; }
+    } catch { rep.unknown += 1; lastHandled = itemId; continue; }
+    if (prep.status === "conflict") { rep.existing += 1; lastHandled = itemId; continue; } // 기존 행(active·deleted) — 복사 0, 원본 유지
+    if (prep.status === "committed") { rep.alreadyCopied += 1; lastHandled = itemId; continue; } // 같은 원본으로 이미 복사됨(replay) — 새 복사와 구분
+    if (prep.status !== "prepared") { rep.failed += 1; lastHandled = itemId; continue; }
     // 실제 업로드 직전 한도 — 원본은 이미 사용량에 있으므로 복사본 크기를 더해 검사(합산). 막히면 업로드 0, 나머지도 중단.
     const q = await d.checkQuota(copy.length + (src.photo?.length ?? 0));
-    if (!q.allowed) { rep.quota += 1; break; }
+    if (!q.allowed) { rep.quota += 1; stoppedEarly = true; break; } // 커서는 막힌 항목 앞 — 다음 실행이 그 항목부터
     const steps: [("json" | "photo"), string, Buffer, string][] = [];
     if (photoPath && src.photo && src.photoExt) steps.push(["photo", photoPath, src.photo, CT[src.photoExt]]);
     steps.push(["json", jsonPath, copy, "application/json"]);
@@ -152,22 +161,24 @@ export async function migrateLegacyPersonas(d: MigrateDeps, { limit = MIGRATE_BA
       const r = await uploadVerified(d, requestId, which, path, bytes, ct);
       if (r !== "done") { stop = r; break; }
     }
-    if (stop === "unknown") { rep.unknown += 1; continue; }
-    if (stop === "inProgress") { rep.inProgress += 1; continue; }
-    if (stop === "aborted") { rep.failed += 1; continue; }
+    if (stop === "unknown") { rep.unknown += 1; lastHandled = itemId; continue; }
+    if (stop === "inProgress") { rep.inProgress += 1; lastHandled = itemId; continue; }
+    if (stop === "aborted") { rep.failed += 1; lastHandled = itemId; continue; }
     if (stop === "failed") {
       // 실패 표시가 됐으니 커밋이 같은 트랜잭션에서 aborted·회수 pending으로 닫는다
       try { await d.rpc("aif_library_commit", { p_user: d.userId, p_request: requestId }); } catch { /* 결과 불명 — 느린 정리 */ }
-      rep.failed += 1; continue;
+      rep.failed += 1; lastHandled = itemId; continue;
     }
     // 커밋 직전 원본 재확인 — 세대가 바뀌면 커밋 0(요청은 준비 상태로 남아 느린 정리가 폐기; 즉시 폐기 계약은 SQL에 없음 — 미해결)
     const again = await readSource(d, itemId, metaOf);
-    if (!again || again === "fail" || !sameGen(again.gen, src.gen)) { rep.changed += 1; continue; }
+    if (!again || again === "fail" || !sameGen(again.gen, src.gen)) { rep.changed += 1; lastHandled = itemId; continue; }
     let c: Record<string, unknown>;
-    try { c = await d.rpc("aif_library_commit", { p_user: d.userId, p_request: requestId }); } catch { rep.unknown += 1; continue; }
+    try { c = await d.rpc("aif_library_commit", { p_user: d.userId, p_request: requestId }); } catch { rep.unknown += 1; lastHandled = itemId; continue; }
     if (c.status === "committed") rep.copied += 1;
     else if (c.status === "not_ready") rep.inProgress += 1;
     else rep.failed += 1;
+    lastHandled = itemId;
   }
+  rep.next = stoppedEarly ? (lastHandled ?? cursor) : null;
   return rep;
 }
