@@ -1050,3 +1050,4 @@ IMG-ENGINE-DELETE-VERIFY / CC-ECOM-01 해제(범위에 tests/engineScreen.test.m
 AIF-STATUS-TISTORY / CC-SNS-01: Master msg_6f51941f0355 상태 맞춤. ai-influencer-studio/docs/IMPROVEMENTS.md 한 줄 추가만.
 AIF-STATUS-TISTORY / CC-SNS-01 해제: b9b666849.
 IMG-ENGINE-DELETE-RECOVER / CC-ECOM-01: Master msg_00f305ed44c1(목록 재확인 안내 복구). free-image-studio/src/components/studio/EngineScreen.tsx·src/lib/studio/engineActions.ts·tests/engineActions.test.mjs·tests/engineScreen.test.mjs·tests/engineView.test.mjs만. 실제 삭제·엔진·배포 0.
+IMG-ENGINE-DELETE-RECOVER / CC-ECOM-01 해제(engineView.test.mjs는 바뀌지 않음).
