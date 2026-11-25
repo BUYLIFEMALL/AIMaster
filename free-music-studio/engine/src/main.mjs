@@ -4,7 +4,7 @@
 // 시험용: FMS_ACESTEP_DIR(이미 설치된 ACE-Step 폴더) + FMS_PYTHON(그 폴더의 파이썬)이 있으면 설치를 건너뛰고 그 파이썬으로 띄운다.
 import { spawn, spawnSync } from "node:child_process";
 import { createWriteStream } from "node:fs";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { existsSync } from "node:fs";
@@ -25,6 +25,7 @@ import { createImageArt, defaultImageDir, isScopedArtJob, settleImageDir } from 
 import { createLyricAligner } from "./lyricAlign.mjs";
 import { createScopedTokens, newToken, publicImageSystem, SCOPED_SITE_ORIGINS } from "./security.mjs";
 import { claimFailureLines, createInitGuard, createStartupOwner } from "./startup.mjs";
+import { createEngineSettings, SETTINGS_HOLD_MESSAGE } from "./engineSettings.mjs";
 import { ensureTools, useTools } from "./tools.mjs";
 import { runYue2, yue2Installed, yue2MissingBytes, yue2Paths, yue2Support, YUE2_LICENSE } from "./yue2.mjs";
 import { pyCatalog, pyEngine, pyErrorCause, pyInstalled, pyMissingGb, pyPaths, pySupport, removePyEngine, runPyEngine } from "./pyengines.mjs";
@@ -47,15 +48,14 @@ const device = chooseDevice({ platform: process.platform, arch: process.arch, nv
 const vramGb = device.device === "cuda" ? nvidiaVramGb() : null;
 let ffmpeg = hasFfmpeg(); // 도구를 받은 뒤 다시 확인한다
 const engineSettingsFile = path.join(dataDir, "engine-settings.json");
-/** 엔진 설정 — tier(음악 모델 구성) · modelsDir(모델 저장 폴더, 0.5.0) */
-async function readEngineSettings() {
-  try {
-    return JSON.parse(await readFile(engineSettingsFile, "utf8")) ?? {};
-  } catch {
-    return {};
-  }
-}
-const saveEngineSettings = async (patch) => writeFile(engineSettingsFile, JSON.stringify({ ...(await readEngineSettings()), ...patch }, null, 2));
+/**
+ * 엔진 설정 — tier(음악 모델 구성) · modelsDir(모델 저장 폴더, 0.5.0) · imageDir(그림 모델 폴더, 0.7.1) · gen·lastJob(옮기기 확정).
+ * ENGINE-STARTUP-SETTINGS-P2: 쓰기는 이 인스턴스 하나로만(직렬·모르는 칸 보존·원자 교체), 손상·읽기 실패면 빈 설정으로 덮지 않음.
+ * 읽기(readEngineSettings)는 기존처럼 없거나 못 읽으면 빈 설정을 돌려준다(보기·기본값용).
+ */
+const engineSettings = createEngineSettings({ file: engineSettingsFile, fs: { readFile: (f) => readFile(f, "utf8"), writeFile, rename, rm } });
+const readEngineSettings = () => engineSettings.read();
+const saveEngineSettings = (patch) => engineSettings.save(patch);
 // 모델 저장 폴더(0.5.0) — 무거운 것(ACE-Step·YuE2·추가 엔진·설치 패키지 보관함·MP3 변환)만 여기에 둔다.
 // 회원이 폴더를 고르면 설치 패키지 보관함도 그 안(uv-cache)으로 — 고르지 않았으면 예전처럼 데이터 폴더 + uv 기본 보관함.
 const defaultUvCache = uvCacheDir();
@@ -291,6 +291,7 @@ async function removeStorageItem(id) {
   const it = (await storageItemsNow()).find((x) => x.id === id);
   if (!it) return { ok: false, status: 404, error: "그 항목이 없습니다(이미 지웠을 수 있음)." };
   if (!it.removable) return { ok: false, status: 409, error: it.note || "지금은 지울 수 없습니다." };
+  if (await engineSettings.holdIfBroken()) return { ok: false, status: 409, error: SETTINGS_HOLD_MESSAGE }; // P2: 모델 경로를 믿을 수 없으면 지우기 보류
   let all = true;
   for (const p of it.paths) all = (await removeBestEffort(p)) && all;
   logLine(`🗑 ${it.label}${all ? "을(를) 지웠습니다." : " — 사용 중인 파일 일부는 남겼습니다."}`);
@@ -306,6 +307,7 @@ async function moveModels(target, mode) {
   if (yue2Running || queue.running() || scopedQueue.running()) return { ok: false, status: 409, error: "곡을 만드는 중입니다. 끝난 뒤 바꿔 주세요." };
   if (mode !== "move" && mode !== "fresh") return { ok: false, status: 400, error: "옮기기 방식이 올바르지 않습니다." };
   if (process.env.FMS_ACESTEP_DIR) return { ok: false, status: 400, error: "시험용 설정(FMS_ACESTEP_DIR)으로 켠 엔진은 모델 폴더를 바꿀 수 없습니다." };
+  if (await engineSettings.holdIfBroken()) return { ok: false, status: 409, error: SETTINGS_HOLD_MESSAGE }; // P2: 설정을 믿을 수 없으면 옮기기·정리 보류
   const t = checkTarget(target, { current: heavyDir });
   if (t.error) return { ok: false, status: 400, error: t.error };
   const to = t.dir;
@@ -412,18 +414,27 @@ const imageSystem = async () => {
   return sysCache.sys;
 };
 // 그림 모델 폴더(0.7.1) — 음악 모델과 따로 관리하는 독립 폴더(이미지 자동화 등 다른 프로그램도 같이 쓸 수 있게). 처음 켤 때 한 번 정해 고정.
-let imageDir = (
-  await settleImageDir({
-    current: startSettings.imageDir || "",
-    legacy: path.join(heavyDir, "engines", "image-sdcpp"),
-    target: defaultImageDir({ modelsDir: startSettings.modelsDir || "", fallback: dataDir }),
-    save: (dir) => saveEngineSettings({ imageDir: dir }),
-    log: logLine,
-  })
-).dir;
+// P2: 설정 파일을 믿을 수 없으면(손상·읽기 실패) 처음 켤 때의 자동 그림 폴더 정리(폴더 옮기기 + 설정 저장)를 보류하고 지금 자리를 그대로 쓴다
+const imageSettleHold = await engineSettings.holdIfBroken();
+if (imageSettleHold) logLine(`⚠ 엔진 설정 파일을 읽지 못해(${imageSettleHold}) 그림 모델 폴더 자동 정리를 보류합니다. 파일은 그대로 두었습니다.`);
+let imageDir = imageSettleHold
+  ? ""
+  : (
+      await settleImageDir({
+        current: startSettings.imageDir || "",
+        legacy: path.join(heavyDir, "engines", "image-sdcpp"),
+        target: defaultImageDir({ modelsDir: startSettings.modelsDir || "", fallback: dataDir }),
+        save: (dir) => saveEngineSettings({ imageDir: dir }),
+        log: logLine,
+      })
+    ).dir;
 const imageArt = createImageArt({ dataDir: () => heavyDir, getCustomDir: () => imageDir, getSystem: imageSystem, log: logLine });
 /** POST /image-models/folder — 그림 모델만 다른 폴더(드라이브)로 */
-const moveImageModels = (target, mode) =>
+const moveImageModels = async (target, mode) => {
+  if (await engineSettings.holdIfBroken()) throw new Error(SETTINGS_HOLD_MESSAGE); // P2: 옮긴 뒤 설정을 못 남기는 일이 없게 먼저 보류
+  return moveImageModelsNow(target, mode);
+};
+const moveImageModelsNow = (target, mode) =>
   imageArt.moveTo(target, mode, {
     saveDir: async (dir) => {
       await saveEngineSettings({ imageDir: dir });
@@ -659,7 +670,11 @@ async function setQuality(tierId) {
   const opt = report.options.find((o) => o.id === tierId);
   if (!opt) return { ok: false, status: 400, error: "없는 구성입니다." };
   if (!opt.supported) return { ok: false, status: 400, error: opt.reason };
-  await saveEngineSettings({ tier: opt.id });
+  try {
+    await saveEngineSettings({ tier: opt.id });
+  } catch {
+    return { ok: false, status: 409, error: SETTINGS_HOLD_MESSAGE }; // P2: 손상·읽기 실패면 덮지 않고 구성도 바꾸지 않음
+  }
   if (opt.id === profile.id && state.ready) return { ok: true, quality: { ...profile, vramGb, ffmpeg } };
   const { supported, recommended, installed, reason, ...tier } = opt;
   profile = tier;
