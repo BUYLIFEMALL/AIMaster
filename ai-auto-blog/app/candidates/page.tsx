@@ -203,13 +203,17 @@ export default function CandidatesPage() {
 
   useEffect(() => {
     if (!supabase) return
+    // 2026-11-26 Master msg_b1eef0fe9d9c: 조회 시작 표와 대조 — 그사이 인증 이벤트가 오면 늦은 결과(회원·로그인 이동)를 버리고 이벤트 쪽을 따른다.
+    const initial = gateRef.current.beginInitial()
     supabase.auth.getUser().then(async ({ data }: AuthUserResult) => {
-      const user = data?.user
-      if (!user) {
+      const user = data?.user ?? null
+      const decision = gateRef.current.acceptInitial(initial, user?.id ?? null)
+      if (decision === 'stale' || decision === 'keep') return
+      if (decision === 'anonymous' || decision === 'logout' || !user) {
         router.push(`${getBlogAuthPath()}?redirect=${getBlogBasePath()}/candidates`)
         return
       }
-      if (gateRef.current.onAuthChange('INITIAL', user.id) === 'switch') resetScreen()
+      if (decision === 'switch') resetScreen()
       await enterMember(supabase, user, gateRef.current.ticket())
     })
   }, [supabase, router]) // eslint-disable-line react-hooks/exhaustive-deps -- 마운트·클라이언트 준비 때 한 번
@@ -221,15 +225,20 @@ export default function CandidatesPage() {
       // 콜백 안에서는 판단만 하고 다른 auth 호출·대기는 하지 않는다(재진입 회피). 실제 작업은 다음 차례로 미룬다.
       const user = session?.user ?? null
       const decision = gateRef.current.onAuthChange(event, user?.id ?? null)
-      if (decision === 'keep' || decision === 'first') return
+      if (decision === 'keep') return
       const ticket = gateRef.current.ticket()
       setTimeout(() => {
-        resetScreen()
-        if (decision === 'logout') {
+        if (decision === 'anonymous' || decision === 'logout') {
+          // 그사이 다른 회원이 확인됐으면(늦은 이동) 로그인 화면으로 보내지 않는다.
+          if (gateRef.current.owner() !== null) return
+          resetScreen()
           router.push(`${getBlogAuthPath()}?redirect=${getBlogBasePath()}/candidates`)
           return
         }
-        if (user && gateRef.current.isCurrent(ticket)) void enterMember(supabase, user, ticket)
+        // first(초기 조회보다 이벤트가 먼저 온 경우)·switch: 검증된 최신 회원만 한 번 진입한다.
+        if (!user || !gateRef.current.isCurrent(ticket)) return
+        if (decision === 'switch') resetScreen()
+        void enterMember(supabase, user, ticket)
       }, 0)
     })
     return () => subscription.unsubscribe()

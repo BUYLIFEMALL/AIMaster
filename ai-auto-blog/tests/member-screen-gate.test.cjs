@@ -14,6 +14,8 @@ new Function('module', 'exports', ts.transpileModule(src, { compilerOptions: { m
 const { createMemberScreenGate } = mod.exports
 
 test('decisions: first sign-in, same-member token refresh keeps, real member change switches, sign-out logs out', () => {
+  const g0 = createMemberScreenGate()
+  assert.equal(g0.onAuthChange('INITIAL_SESSION', null), 'anonymous', 'no member known yet and none signed in')
   const g = createMemberScreenGate()
   assert.equal(g.onAuthChange('INITIAL_SESSION', 'member-a'), 'first')
   assert.equal(g.owner(), 'member-a')
@@ -81,6 +83,61 @@ test('same member token refresh does not invalidate in-flight work', () => {
   assert.equal(g.isCurrent(null), false)
 })
 
+test('Mac order (A slow -> B first -> A arrives): stale initial A is dropped, B enters once, then future sign-out and same-member refresh still work', async () => {
+  const g = createMemberScreenGate()
+  const entered = []
+  const redirects = []
+  const shown = { candidates: [] }
+  const enter = (id, ticket) => { entered.push(id); if (g.isCurrent(ticket)) shown.candidates = [`${id}-row`] }
+  // 초기 조회 시작(A, 느림)
+  const initial = g.beginInitial()
+  let resolveA
+  const slowA = new Promise((r) => { resolveA = r }).then((id) => {
+    const d = g.acceptInitial(initial, id)
+    if (d === 'stale') return
+    if (d === 'anonymous') { redirects.push('login'); return }
+    if (d === 'first') enter(id, g.ticket())
+  })
+  // 인증 이벤트 B가 먼저 도착 → B만 진입
+  const d = g.onAuthChange('SIGNED_IN', 'member-b')
+  assert.equal(d, 'first')
+  enter('member-b', g.ticket())
+  // 늦은 A 도착 → 버림
+  resolveA('member-a')
+  await slowA
+  assert.deepEqual(entered, ['member-b'])
+  assert.deepEqual(shown.candidates, ['member-b-row'])
+  assert.deepEqual(redirects, [])
+  // 같은 회원 갱신은 그대로, 이후 로그아웃은 정상
+  assert.equal(g.onAuthChange('TOKEN_REFRESHED', 'member-b'), 'keep')
+  assert.equal(g.onAuthChange('SIGNED_OUT', null), 'logout')
+})
+
+test('a late initial "no user" result after an auth event never redirects', () => {
+  const g = createMemberScreenGate()
+  const initial = g.beginInitial()
+  g.onAuthChange('SIGNED_IN', 'member-b')
+  assert.equal(g.acceptInitial(initial, null), 'stale')
+  assert.equal(g.owner(), 'member-b')
+})
+
+test('initial result with no event in between: first member enters, no user redirects; a later same-member INITIAL_SESSION keeps', () => {
+  const g = createMemberScreenGate()
+  const t = g.beginInitial()
+  assert.equal(g.acceptInitial(t, 'member-a'), 'first')
+  assert.equal(g.onAuthChange('INITIAL_SESSION', 'member-a'), 'keep', 'no second entry')
+  const g2 = createMemberScreenGate()
+  assert.equal(g2.acceptInitial(g2.beginInitial(), null), 'anonymous')
+})
+
+test('an event with no user while nothing is known yet (auth unknown) redirects and shows no earlier data', () => {
+  const g = createMemberScreenGate()
+  const initial = g.beginInitial()
+  assert.equal(g.onAuthChange('INITIAL_SESSION', null), 'anonymous')
+  assert.equal(g.acceptInitial(initial, 'member-a'), 'stale', 'late A ignored')
+  assert.equal(g.ticket(), null)
+})
+
 test('candidates screen: subscribes, unsubscribes, defers auth work out of the callback, resets everything, guards async results, remounts shorts', () => {
   const page = fs.readFileSync(path.join(root, 'app/candidates/page.tsx'), 'utf8')
   assert.match(page, /onAuthStateChange\(/)
@@ -101,6 +158,14 @@ test('candidates screen: subscribes, unsubscribes, defers auth work out of the c
   assert.match(page.slice(page.indexOf('const handleCollect'), page.indexOf('const handleHttpSubmit')), /isCurrent\(/)
   assert.match(page.slice(page.indexOf('const handleMoveSelected'), page.indexOf('const handleCollect')), /isCurrent\(/)
   assert.match(page, /<ShortsSearch\s+key=\{userId\}/)
+  // 초기 조회는 시작 표(beginInitial)와 대조해 늦은 결과·늦은 로그인 이동을 버리고, 이벤트의 first·anonymous도 처리한다
+  assert.match(page, /beginInitial\(\)/)
+  assert.match(page, /acceptInitial\(/)
+  const init = page.slice(page.indexOf('acceptInitial('), page.indexOf('acceptInitial(') + 300)
+  assert.ok(init.indexOf("'stale'") > -1 && init.indexOf("'stale'") < init.indexOf('router.push'), 'stale check before redirect')
+  const cb2 = page.slice(page.indexOf('onAuthStateChange('), page.indexOf('onAuthStateChange(') + 1400)
+  assert.match(cb2, /'anonymous'/)
+  assert.doesNotMatch(cb2, /decision === 'keep' \|\| decision === 'first'\) return/, 'first from an event is not skipped')
   // 로그아웃은 기존 로그인 이동, 자동 수집 없음
   assert.match(page, /getBlogAuthPath\(\)/)
   assert.ok(!/setTimeout\([^)]*handle(Collect|PerplexitySubmit)/.test(page))

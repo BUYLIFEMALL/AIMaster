@@ -88,6 +88,8 @@
 
 **후보 화면 계정 전환 정리(2026-11-26, Master msg_0250056eceab · Mac msg_07fa4c7f41f0 반례 2건)**: 새 `utils/memberScreenGate.ts`(주인 회원 추적: first/keep/switch/logout + 작업 표(ticket)). 후보 화면이 `onAuthStateChange`를 구독(해제 포함)해, 실제 회원 id가 바뀌거나 사용자가 없어질 때만 후보·카테고리·선택·입력·결과·NewsBlur 표시를 모두 비우고(`resetScreen`) 새 회원 자료만 한 번 조회, 로그아웃은 기존 로그인 화면 이동. 같은 회원 토큰 갱신·설정 왕복은 그대로(본인 초안 유지). 콜백 안에서는 판단만 하고 auth 호출·대기는 다음 차례(setTimeout)로 미뤄 재진입을 피함. 후보·카테고리·NewsBlur 조회, 수집 결과, 이동·삭제 결과는 시작 때 받은 작업 표가 지금 회원과 같을 때만 화면에 반영(늦은 A 응답은 B 화면에 안 들어감). 쇼츠 검색은 회원별로 새로 만듦(`key={userId}`). POST 머리글·서버 검증·자동 수집 0 유지.
 
+**초기 인증 응답과 최신 이벤트 순서(2026-11-26, Master msg_b1eef0fe9d9c · Mac msg_00db92c73aac)**: 처음 getUser 조회는 `beginInitial()` 표와 `acceptInitial()`로 대조 — 조회 중 인증 이벤트가 오면 늦은 결과(회원 진입·로그인 이동 모두)를 버리고(stale) 이벤트 결정을 따른다. 이벤트의 first(초기 조회보다 먼저 온 회원)도 진입시키고, 아직 아는 회원이 없는데 사용자도 없으면 anonymous → 로그인 이동(그사이 회원이 확인됐으면 이동 안 함). 같은 회원 토큰 갱신은 keep. 검증된 최신 회원만 한 번 진입·조회.
+
 **모의 종단 시험**(`tests/perplexity-flow.test.cjs` 12개): 설정에서 모델 선택·저장 → 후보 화면 입력(주제·카테고리) 보관 → 설정 다녀와 복원 → 「수집」 → 라우트 → 실제 요청 주소·본문(`/search` query, Orchestrator model, 회원 본인 키) → 구조화 1회·저장 1회(주제·카테고리) → 저장 설정을 지우면 다시 Sonar 요청. 외부 호출 0.
 
 **출처·예약 동작 유지**: 후보 저장 형식(`source_type='perplexity'`, `source_input`=주제, 카테고리)은 그대로이고, Perplexity 수집에는 예약 기능이 없어 영향 없음.
