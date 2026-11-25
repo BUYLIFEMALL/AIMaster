@@ -181,3 +181,14 @@
   - 저장 후 원본 정리: 설정 `gen === genBefore + 1`·`lastJob === jobId`·두 경로가 대상, 대상 완성 표시, 원본 정체성 = `fromId`일 때만. 이름 바꾼 쪽은 대상 정체성 = `fromId` 확인.
   - 모름·바뀜·애매 → `failed`·`needs-check`·할 일 0, 회원에게는 「폴더 상태를 확인해야 합니다」 고정 안내(읽기 안내만).
 - 시험 `engine/tests/modelRoot.test.mjs` 29/29(격리 응답에 내부 글 섞인 6가지 × 사유 3가지, 성공 허용 칸, 의도 없는 역 rename 0, 정체성 다름, 세대·원본 정체성 바뀜 등).
+
+## 14. 응답 값 검사 (Master msg_c2eae4eb1684, Mac msg_43a0bc82eb4a)
+
+- 허용 칸이라도 값이 계약과 다르면 **고치지 않고 그 칸을 뺀다**(경로 값 출력 0). `ok`는 진짜 `true`일 때만 성공.
+  - `pickId`: 소문자 16진수 32자 또는 `null`(폴더 창 취소)만.
+  - `set`·`underRoot`·`exists`·`modelsTogether`·`outputsUnderRoot`: 실제 참·거짓 값만.
+  - `plan.steps[]`: `kind` ∈ `image`·`music`, `method` ∈ `copy`·`rename`·`set`인 단계만(그 밖 단계는 버림, 다른 칸 없음).
+  - `move`: `state` ∈ 10개 열거(아니면 `idle`), `kind` 열거일 때만, `done`·`total`은 0 이상 정수(아니면 0), `reason`은 문자열 열거일 때만(아니면 `failed`/`pending`).
+  - `drive`: 영문자 한 글자만(대문자로). `name`: 구분자·드라이브가 섞이면 마지막 한 칸만(`displayName` → `safeBaseName`), 비거나 「.」「..」면 표시 안 함.
+  - 실패 `status`: 400~599 정수만(아니면 500), `reason`: 문자열 열거만(아니면 4xx → `rejected`, 그 밖 `failed`).
+- 시험 30/30 — 잘못된 키·타입 결과 구조, 쓰레기 값 묶음 전체에서 경로 모양 0, 이전 정상 계약 응답 그대로.

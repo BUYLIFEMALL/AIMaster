@@ -275,35 +275,63 @@ export const SCOPED_MESSAGES = Object.freeze({
 /** 격리 사이트 성공 응답에 실어도 되는 칸(값도 경로가 아닌 것만) */
 const SCOPED_OK_KEYS = ["name", "drive", "set", "underRoot", "exists", "pickId", "modelsTogether", "outputsUnderRoot", "move", "plan"];
 
-/** 격리 사이트 move 상태 — 고정 문구, 경로·이름 없음 */
-export function scopedMove(m = {}) {
-  const STATES = ["idle", "pending", "preparing", "copying", "renaming", "verifying", "committing", "cleaning", "recovering", "failed"];
-  const state = STATES.includes(m.state) ? m.state : "idle";
-  const out = { state, done: Number.isFinite(m.done) ? m.done : 0, total: Number.isFinite(m.total) ? m.total : 0 };
-  if (m.kind === "image" || m.kind === "music") out.kind = m.kind;
+// 값 검사(Master msg_c2eae4eb1684): 허용 칸이라도 값이 계약과 다르면 고치지 않고 그 칸을 뺀다(경로 값 출력 0).
+export const MOVE_STATES = Object.freeze(["idle", "pending", "preparing", "copying", "renaming", "verifying", "committing", "cleaning", "recovering", "failed"]);
+export const STEP_KINDS = Object.freeze(["image", "music"]);
+export const STEP_METHODS = Object.freeze(["copy", "rename", "set"]);
+const BOOL_KEYS = ["set", "underRoot", "exists", "modelsTogether", "outputsUnderRoot"];
+const PICK_ID = /^[0-9a-f]{32}$/;
+const count = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : 0);
+/** 표시용 이름 한 칸 — 구분자·드라이브가 섞여 오면 마지막 한 칸만, 그래도 비거나 「.」「..」면 표시 안 함(undefined) */
+export function displayName(v) {
+  if (typeof v !== "string") return undefined;
+  const last = v.replace(/^[A-Za-z]:/, "").split(/[\\/]+/).filter(Boolean).pop() ?? "";
+  if (!last.trim() || /^\.+$/.test(last.trim())) return undefined;
+  const s = safeBaseName(last, "");
+  return s || undefined;
+}
+
+/** 격리 사이트 move 상태 — 열거값·0 이상 정수만, 고정 문구, 경로·이름 없음 */
+export function scopedMove(m) {
+  const src = m && typeof m === "object" ? m : {};
+  const state = MOVE_STATES.includes(src.state) ? src.state : "idle";
+  const out = { state, done: count(src.done), total: count(src.total) };
+  if (STEP_KINDS.includes(src.kind)) out.kind = src.kind;
   if (state === "failed" || state === "pending") {
-    out.reason = Object.hasOwn(SCOPED_MESSAGES, m.reason) ? m.reason : state === "pending" ? "pending" : "failed";
+    out.reason = typeof src.reason === "string" && Object.hasOwn(SCOPED_MESSAGES, src.reason) ? src.reason : state === "pending" ? "pending" : "failed";
     out.message = SCOPED_MESSAGES[out.reason];
   }
   return out;
 }
 
-/** 격리 사이트 쓰기 응답 한 모양 — 성공 { ok:true, 허용 칸만 }, 실패 { ok:false, status, reason, error: 고정 문구 } */
+/** 격리 사이트 쓰기 응답 한 모양 — 성공 { ok:true, 허용 칸·허용 값만 }, 실패 { ok:false, status(400~599 정수), reason(열거), error: 고정 문구 } */
 export function normalizeResult(r, okData = {}) {
-  if (r?.ok) {
+  if (r?.ok === true) {
+    const d = okData && typeof okData === "object" ? okData : {};
     const out = { ok: true };
     for (const k of SCOPED_OK_KEYS) {
-      if (!(k in okData)) continue;
-      if (k === "plan") out.plan = { steps: (okData.plan?.steps ?? []).map((s) => ({ kind: s.kind, method: s.method })) };
-      else if (k === "move") out.move = scopedMove(okData.move);
-      else if (k === "drive") out.drive = /^[A-Za-z]$/.test(okData.drive) ? okData.drive.toUpperCase() : "";
-      else if (k === "name") out.name = safeBaseName(okData.name, "");
-      else out[k] = okData[k];
+      if (!Object.hasOwn(d, k)) continue;
+      const v = d[k];
+      if (k === "plan") {
+        const steps = Array.isArray(v?.steps) ? v.steps.filter((s) => s && STEP_KINDS.includes(s.kind) && STEP_METHODS.includes(s.method)).map((s) => ({ kind: s.kind, method: s.method })) : null;
+        if (steps) out.plan = { steps };
+      } else if (k === "move") out.move = scopedMove(v);
+      else if (k === "drive") {
+        if (typeof v === "string" && /^[A-Za-z]$/.test(v)) out.drive = v.toUpperCase();
+      } else if (k === "name") {
+        const n = displayName(v);
+        if (n !== undefined) out.name = n;
+      } else if (k === "pickId") {
+        if (v === null || (typeof v === "string" && PICK_ID.test(v))) out.pickId = v; // null = 폴더 창 취소(계약)
+      } else if (BOOL_KEYS.includes(k)) {
+        if (typeof v === "boolean") out[k] = v;
+      }
     }
     return out;
   }
-  const reason = Object.hasOwn(SCOPED_MESSAGES, r?.reason) ? r.reason : r?.pending ? "pending" : r?.status && r.status < 500 ? "rejected" : "failed";
-  return { ok: false, status: r?.status ?? 500, reason, error: SCOPED_MESSAGES[reason] };
+  const status = Number.isInteger(r?.status) && r.status >= 400 && r.status <= 599 ? r.status : 500;
+  const reason = typeof r?.reason === "string" && Object.hasOwn(SCOPED_MESSAGES, r.reason) ? r.reason : r?.pending === true ? "pending" : status < 500 ? "rejected" : "failed";
+  return { ok: false, status, reason, error: SCOPED_MESSAGES[reason] };
 }
 
 /**

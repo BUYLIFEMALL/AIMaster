@@ -199,10 +199,42 @@ test("격리 응답 — 내부 오류 글은 내보내지 않고 사유별 고�
 
 test("격리 응답 — 성공은 허용 칸만(경로·바이트·내부 칸 버림)", () => {
   const r = normalizeResult({ ok: true }, { name: "My\\Pics", drive: "e", set: true, underRoot: false, root: "E:\\AIMaster", path: "E:\\x", plan: { steps: [{ kind: "image", method: "copy", from: "C:\\a", to: "E:\\b", bytes: 5 }], needBytes: 5 }, move: { state: "copying", kind: "image", done: 1, total: 2, message: "C:\\a 복사 중" } });
-  assert.deepEqual(r, { ok: true, name: "My_Pics", drive: "E", set: true, underRoot: false, plan: { steps: [{ kind: "image", method: "copy" }] }, move: { state: "copying", done: 1, total: 2, kind: "image" } });
+  assert.deepEqual(r, { ok: true, name: "Pics", drive: "E", set: true, underRoot: false, plan: { steps: [{ kind: "image", method: "copy" }] }, move: { state: "copying", done: 1, total: 2, kind: "image" } });
   assert.deepEqual(scopedMove({ state: "failed", reason: "needs-check", message: "D:\\x 확인" }), { state: "failed", done: 0, total: 0, reason: "needs-check", message: SCOPED_MESSAGES["needs-check"] });
   assert.equal(scopedMove({ state: "weird" }).state, "idle");
-  assert.equal(normalizeResult({ ok: true }, { drive: "C:\\" }).drive, "");
+  assert.equal("drive" in normalizeResult({ ok: true }, { drive: "C:\\" }), false);
+});
+
+test("격리 응답 값 검사 — 번호·참거짓·열거·상태 번호·이름 한 칸, 경로 값 출력 0", () => {
+  const id = "0123456789abcdef0123456789abcdef";
+  assert.equal(normalizeResult({ ok: true }, { pickId: id }).pickId, id);
+  assert.equal(normalizeResult({ ok: true }, { pickId: null }).pickId, null); // 취소(계약)
+  for (const bad of ["0123", id.toUpperCase(), `${id}0`, "C:\\x", 123, undefined, {}]) assert.equal("pickId" in normalizeResult({ ok: true }, { pickId: bad }), false, String(bad));
+  for (const k of ["set", "underRoot", "exists", "modelsTogether", "outputsUnderRoot"]) {
+    assert.equal(normalizeResult({ ok: true }, { [k]: true })[k], true);
+    for (const bad of ["true", 1, 0, null, "C:\\x"]) assert.equal(k in normalizeResult({ ok: true }, { [k]: bad }), false, `${k}=${bad}`);
+  }
+  assert.deepEqual(normalizeResult({ ok: true }, { plan: { steps: [{ kind: "image", method: "copy" }, { kind: "video", method: "copy" }, { kind: "music", method: "delete" }, null, { kind: "music", method: "set" }] } }).plan, { steps: [{ kind: "image", method: "copy" }, { kind: "music", method: "set" }] });
+  assert.equal("plan" in normalizeResult({ ok: true }, { plan: "C:\\x" }), false);
+  assert.deepEqual(scopedMove({ state: "copying", kind: "C:\\x", done: -1, total: 1.5 }), { state: "copying", done: 0, total: 0 });
+  assert.deepEqual(scopedMove({ state: "failed", reason: { toString: () => "no-space" } }).reason, "failed");
+  assert.deepEqual(scopedMove(null), { state: "idle", done: 0, total: 0 });
+  for (const [v, want] of [["E:\\AIMaster\\그림", "그림"], ["/Users/kim/그림", "그림"], ["\\\\NAS\\share\\out\\", "out"], ["C:", undefined], ["..", undefined], ["con", "_con"], [42, undefined]]) {
+    const out = normalizeResult({ ok: true }, { name: v });
+    assert.equal(out.name, want, String(v));
+  }
+  for (const [s, want] of [[404, 404], [599, 599], [200, 500], [302, 500], ["400", 500], [404.5, 500], [undefined, 500], [999, 500]]) {
+    assert.equal(normalizeResult({ ok: false, status: s }).status, want, String(s));
+  }
+  assert.equal(normalizeResult({ ok: false, status: 400, reason: ["no-space"] }).reason, "rejected");
+  assert.equal(normalizeResult({ ok: "yes" }, { name: "x" }).ok, false); // ok는 진짜 true만
+  // 어떤 입력이든 결과 값에 경로 모양이 남지 않음
+  const junk = { name: "D:\\a\\b", drive: "/", set: "C:\\", pickId: "\\\\x", plan: { steps: [{ kind: "image", method: "copy", to: "E:\\y" }] }, move: { state: "failed", reason: "C:\\z", message: "C:\\z" }, path: "E:\\p", root: "/Users/k" };
+  const text = JSON.stringify(normalizeResult({ ok: true }, junk));
+  assert.doesNotMatch(text, /[A-Za-z]:\\\\|\\\\\\\\|\/Users|E:|D:|C:/, text);
+  // 이전 정상 계약 응답은 그대로
+  assert.deepEqual(normalizeResult({ ok: true }, { name: "그림", drive: "e", set: true, underRoot: true, exists: true }), { ok: true, name: "그림", drive: "E", set: true, underRoot: true, exists: true });
+  assert.deepEqual(normalizeResult({ ok: true }, { pickId: id, name: "ImageModels", drive: "D" }), { ok: true, name: "ImageModels", drive: "D", pickId: id });
 });
 
 test("경로 가리기(엔진 기록·무료음악용) — 드라이브·UNC·확장·유닉스 경로", () => {
