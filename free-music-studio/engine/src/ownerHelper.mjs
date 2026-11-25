@@ -11,6 +11,7 @@ import nodePath from "node:path";
 import { isJobId } from "./modelProbe.mjs";
 
 export const OWNER_CODES = Object.freeze(["ENOENT", "UNSUPPORTED_VOLUME", "UNPROVABLE", "IO", "BAD_ARGS", "BAD_OP"]);
+const READ_LOCK_CODES = Object.freeze([...OWNER_CODES, "OWNER_MISMATCH"]);
 // 소유 폴더·표식·잠금 생성에만 더 받는 코드
 const WRITE_CODES = Object.freeze([...OWNER_CODES, "OWNER_MISMATCH", "EEXIST"]);
 // W1 허용 이름 — modelRoot.mjs NAMES_089.image·music 고정값 두 개만
@@ -145,6 +146,11 @@ export function createOwnerHelper({ exePath, spawn = nodeSpawn, platform = proce
     openOwned: (target, targetId, jobId) => writeToOwnedDir("openOwned", target, targetId, jobId),
     /** W3 채택 잠금 작성 — 새 잠금의 정체성만 반환한다. */
     createAdoptLock: (target, targetId, jobId) => writeToOwnedDir("createAdoptLock", target, targetId, jobId),
+    /** W4 잠금 확인 — 검증한 대상의 표준 이름 잠금만 읽는다. */
+    readAdoptLock: (target, targetId) => {
+      if (!absolutePath(target) || !validNonzeroId(targetId)) return Promise.resolve(failure("BAD_ARGS"));
+      return call("readAdoptLock", { target, targetId });
+    },
   });
 }
 
@@ -204,7 +210,8 @@ export function parseReply(buf, id, op) {
   if (hasDuplicateKeys(text.slice(0, -1))) return failure("IO"); // 같은 값이어도 중복 키는 거절
   if (!isObj(r) || r.id !== id) return failure("IO");
   if (r.ok === false) {
-    const codes = op === "mkdirOwned" || op === "openOwned" || op === "createAdoptLock" ? WRITE_CODES : OWNER_CODES;
+    const isWrite = op === "mkdirOwned" || op === "openOwned" || op === "createAdoptLock";
+    const codes = isWrite ? WRITE_CODES : op === "readAdoptLock" ? READ_LOCK_CODES : OWNER_CODES;
     if (!keysAre(r, ["id", "ok", "code"]) || !codes.includes(r.code)) return failure("IO");
     return failure(r.code);
   }
@@ -227,6 +234,10 @@ export function parseReply(buf, id, op) {
   if (op === "createAdoptLock") {
     if (!keysAre(res, ["lockId"]) || !validNonzeroId(res.lockId)) return failure("IO");
     return done({ ok: true, lockId: res.lockId });
+  }
+  if (op === "readAdoptLock") {
+    if (!keysAre(res, ["lockId", "jobId"]) || !validNonzeroId(res.lockId) || !isJobId(res.jobId)) return failure("IO");
+    return done({ ok: true, lockId: res.lockId, jobId: res.jobId });
   }
   if (op === "volumeInfo") {
     if (!keysAre(res, ["supported"]) || res.supported !== true) return failure("IO");

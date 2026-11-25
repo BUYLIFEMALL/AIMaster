@@ -108,21 +108,26 @@ func u64(v uint64) string {
 	return string(b[i:])
 }
 
-// finalPathEquals — 핸들의 최종 경로(DOS 형식, \\?\ 접두 제거)가 준 경로와 대소문자 무시로 같은가. UNC 등은 거짓.
-func finalPathEquals(h syscall.Handle, want string) bool {
+// finalDOSPath — 핸들의 정규화된 최종 DOS 경로. 모르는 경로와 UNC는 빈 문자열.
+func finalDOSPath(h syscall.Handle) string {
 	buf := make([]uint16, 1024)
 	n, _, _ := procGetFinalPathNameByHandle.Call(uintptr(h), uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)), volumeNameDOS)
 	if n == 0 || int(n) >= len(buf) {
-		return false
+		return ""
 	}
 	got := syscall.UTF16ToString(buf[:n])
 	if !strings.HasPrefix(got, `\\?\`) || strings.HasPrefix(got, `\\?\UNC\`) {
-		return false
+		return ""
 	}
-	return strings.EqualFold(got[4:], want)
+	return got[4:]
 }
 
-// openVerifiedDirectory — 같은 핸들에서 쓰기 대상의 정체성·경로·볼륨을 확인한다.
+func finalPathEquals(h syscall.Handle, want string) bool {
+	got := finalDOSPath(h)
+	return got != "" && strings.EqualFold(got, want)
+}
+
+// openVerifiedDirectory — 같은 핸들에서 대상의 정체성·경로·볼륨을 확인한다.
 // 성공한 핸들의 닫기는 호출자가 맡는다.
 func openVerifiedDirectory(path, id string, writeAccess uint32) (syscall.Handle, string) {
 	pp, err := syscall.UTF16PtrFromString(path)
@@ -171,9 +176,26 @@ func verifyDirectory(h syscall.Handle, path, id string) string {
 
 // createOwnedChild — 폴더 핸들 기준 상대 생성. 이미 있는 항목은 열지 않는다.
 func createOwnedChild(parent syscall.Handle, name string, access, share, kind uint32) (syscall.Handle, uintptr, string) {
+	h, information, status, code := openRelativeChild(parent, name, access, share, kind, ntFileCreate)
+	if code != "" {
+		return 0, 0, code
+	}
+	// FILE_NON_DIRECTORY_FILE reports the existing directory by type before reporting a name collision.
+	if status == statusNameCollision || kind == ntFileNonDirectoryFile && status == statusFileIsDirectory {
+		return 0, 0, CodeEEXIST
+	}
+	if status != 0 {
+		return 0, 0, CodeIO
+	}
+	return h, information, ""
+}
+
+// openRelativeChild — 고정 이름을 검증된 부모 핸들에 상대적으로 연다.
+// 마지막 항목을 따라가지 않고 상태 해석은 파일 생성·열기 호출부에 맡긴다.
+func openRelativeChild(parent syscall.Handle, name string, access, share, kind, disposition uint32) (syscall.Handle, uintptr, uint32, string) {
 	nameU, err := syscall.UTF16FromString(name)
 	if err != nil {
-		return 0, 0, CodeBadArgs
+		return 0, 0, 0, CodeBadArgs
 	}
 	us := unicodeString{Length: uint16((len(nameU) - 1) * 2), MaximumLength: uint16(len(nameU) * 2), Buffer: &nameU[0]}
 	oa := objectAttributes{RootDirectory: parent, ObjectName: &us, Attributes: objCaseInsensitive | objDontReparse}
@@ -188,17 +210,10 @@ func createOwnedChild(parent syscall.Handle, name string, access, share, kind ui
 		0,
 		syscall.FILE_ATTRIBUTE_NORMAL,
 		uintptr(share),
-		ntFileCreate,
+		uintptr(disposition),
 		uintptr(kind|ntFileSyncIONonAlert|ntFileOpenReparsePoint),
 		0, 0)
-	// FILE_NON_DIRECTORY_FILE reports the existing directory by type before reporting a name collision.
-	if uint32(st) == statusNameCollision || kind == ntFileNonDirectoryFile && uint32(st) == statusFileIsDirectory {
-		return 0, 0, CodeEEXIST
-	}
-	if uint32(st) != 0 { // NTSTATUS는 32비트
-		return 0, 0, CodeIO
-	}
-	return ch, iosb.Information, ""
+	return ch, iosb.Information, uint32(st), ""
 }
 
 // mkdirOwned — 결과 (정체성, "") 또는 ("", 정해진 코드).

@@ -592,3 +592,79 @@ test("W3 실제 짝 — 잠금 ID가 lstat과 같고 경합에서 한 요청만 
 test("W3 실제 짝 — 생성 직후 중단된 잠금은 남기고 재시도하지 않음", { skip: !(windowsFixtureAvailable && process.env.FMS_OWNER_TEST_EXE) }, async () => {
   await checkInterruptedOwnedWrite("createAdoptLock", ADOPT_LOCK_NAME, "AdoptInterrupted");
 });
+
+test("W4 readAdoptLock — 정확한 요청과 ID·내용, 부재와 읽기 실패 구분", async () => {
+  const lockId = "3663679476:10414574138328951";
+  const jobId = "A" + "_-0".repeat(21);
+  const { h, rec } = mk(echo({ ok: true, result: { lockId, jobId } }));
+  const result = await h.readAdoptLock(ABS, PID);
+  assert.deepEqual(result, { ok: true, lockId, jobId });
+  assert.equal(Object.isFrozen(result), true);
+  assert.equal(rec.length, 1);
+  assert.equal(rec[0].input(), JSON.stringify({ id: 1, op: "readAdoptLock", args: { target: ABS, targetId: PID } }) + "\n");
+  for (const code of ["BAD_ARGS", "ENOENT", "OWNER_MISMATCH", "UNSUPPORTED_VOLUME", "UNPROVABLE", "IO", "BAD_OP"]) {
+    assert.deepEqual(await mk(echo({ ok: false, code })).h.readAdoptLock(ABS, PID), { ok: false, code }, code);
+  }
+  for (const body of [
+    { ok: false, code: "EEXIST" },
+    { ok: false, code: "ENOENT", jobId },
+    { ok: true, result: { lockId } },
+    { ok: true, result: { lockId, jobId, exists: true } },
+    { ok: true, result: { lockId: "1:0", jobId } },
+    { ok: true, result: { lockId: "01:2", jobId } },
+    { ok: true, result: { lockId, jobId: "" } },
+    { ok: true, result: { lockId, jobId: "Job\n" } },
+    { ok: true, result: { lockId, jobId: "Jobé" } },
+    { ok: true, result: { lockId, jobId: "x".repeat(65) } },
+  ]) {
+    assert.deepEqual(await mk(echo(body)).h.readAdoptLock(ABS, PID), { ok: false, code: "IO" }, JSON.stringify(body));
+  }
+  const duplicate = (c) => reply(c, '{"id":1,"ok":true,"result":{"lockId":"1:2","jobId":"A","jobId":"A"}}\n');
+  assert.deepEqual(await mk(duplicate).h.readAdoptLock(ABS, PID), { ok: false, code: "IO" });
+  const exit1 = (c) => reply(c, '{"id":1,"ok":false,"code":"ENOENT"}\n', 1);
+  assert.deepEqual(await mk(exit1).h.readAdoptLock(ABS, PID), { ok: false, code: "IO" });
+});
+
+test("W4 readAdoptLock — 잘못된 입력은 시작 0, 비정상 종료나 시간 초과는 재시도 0", async () => {
+  const bad = mk(() => {});
+  for (const [target, id] of [["relative", PID], ["D:relative", PID], [ABS, "1:0"], [ABS, "1:18446744073709551616"]]) {
+    assert.deepEqual(await bad.h.readAdoptLock(target, id), { ok: false, code: "BAD_ARGS" });
+  }
+  assert.equal(bad.rec.length, 0);
+  const timeout = mk(() => {}, { platform: "linux", p: nodePath.win32, timeoutMs: 20, exitGraceMs: 20 });
+  assert.deepEqual(await timeout.h.readAdoptLock(ABS, PID), { ok: false, code: "IO" });
+  assert.equal(timeout.rec.length, 1);
+  const crash = mk((child) => reply(child, "", null, "SIGKILL"));
+  assert.deepEqual(await crash.h.readAdoptLock(ABS, PID), { ok: false, code: "IO" });
+  assert.equal(crash.rec.length, 1);
+});
+
+test("W4 실제 짝 — W3 잠금의 식별자·내용, W2 표식 보존, 대상 변경 구분", { skip: !windowsFixtureAvailable }, async () => {
+  const root = process.env.FMS_OWNER_TESTROOT;
+  assert.ok(nodePath.isAbsolute(root) && /fms-owner/.test(root));
+  const target = mkdtempSync(nodePath.join(root, "w4js-"));
+  try {
+    const { dev, ino } = lstatSync(target, { bigint: true });
+    const targetId = `${dev}:${ino}`;
+    const h = createOwnerHelper({ exePath: process.env.FMS_OWNER_EXE });
+    assert.deepEqual(await h.readAdoptLock(target, targetId), { ok: false, code: "ENOENT" });
+    assert.deepEqual(await h.readAdoptLock(nodePath.join(target, "missing"), targetId), { ok: false, code: "OWNER_MISMATCH" });
+    assert.deepEqual(await h.readAdoptLock(target, "0:1"), { ok: false, code: "OWNER_MISMATCH" });
+    const jobId = "A" + "_-0".repeat(21);
+    assert.deepEqual(await h.openOwned(target, targetId, jobId), { ok: true, written: true });
+    const created = await h.createAdoptLock(target, targetId, jobId);
+    assert.equal(created.ok, true);
+    const lock = nodePath.join(target, ADOPT_LOCK_NAME);
+    const marker = nodePath.join(target, MARKER_PREFIX + jobId);
+    const now = lstatSync(lock, { bigint: true });
+    const mtime = now.mtimeNs;
+    assert.deepEqual(await h.readAdoptLock(target, targetId), { ok: true, lockId: `${now.dev}:${now.ino}`, jobId });
+    assert.equal(created.lockId, `${now.dev}:${now.ino}`);
+    assert.equal(lstatSync(lock, { bigint: true }).mtimeNs, mtime);
+    assert.deepEqual(readFileSync(lock), Buffer.from(jobId, "utf8"));
+    assert.deepEqual(readFileSync(marker), Buffer.from(jobId, "utf8"));
+    assert.deepEqual(readdirSync(target).sort(), [ADOPT_LOCK_NAME, MARKER_PREFIX + jobId]);
+  } finally {
+    rmSync(target, { recursive: true, force: true });
+  }
+});

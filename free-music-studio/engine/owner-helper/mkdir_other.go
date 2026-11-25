@@ -10,3 +10,6 @@ func openOwned(target, targetID, jobID string) string           { return CodeUnp
 func createAdoptLock(target, targetID, jobID string) (string, string) {
 	return "", CodeUnprovable
 }
+func readAdoptLock(target, targetID string) (string, string, string) {
+	return "", "", CodeUnprovable
+}

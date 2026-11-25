@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	Version  = "r3"
+	Version  = "r4"
 	Protocol = 1
 	// MaxLine — 한 요청 줄의 최대 바이트(줄바꿈 제외). 넘으면 BAD_ARGS(id null)로 그 줄만 버린다.
 	MaxLine = 65536
@@ -50,6 +50,7 @@ type MkdirFunc func(parent, parentID, name string) (string, string)
 var mkdirImpl MkdirFunc = mkdirOwned
 var openOwnedImpl = openOwned
 var createAdoptLockImpl = createAdoptLock
+var readAdoptLockImpl = readAdoptLock
 
 // modelProbe.mjs의 작업 ID 문법. 이름과 내용은 이 값만으로 만든다.
 var jobIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
@@ -119,6 +120,11 @@ type markerResult struct {
 
 type adoptLockResult struct {
 	LockID string `json:"lockId"`
+}
+
+type readAdoptLockResult struct {
+	LockID string `json:"lockId"`
+	JobID  string `json:"jobId"`
 }
 
 func marshal(v any) []byte {
@@ -237,7 +243,7 @@ func HandleLine(line []byte, vol VolumeFunc) []byte {
 				return fail(&id, CodeBadArgs)
 			}
 		}
-		return marshal(okResp{ID: id, OK: true, Result: versionResult{Version: Version, Protocol: Protocol, Ops: []string{"version", "volumeInfo", "mkdirOwned", "openOwned", "createAdoptLock"}}})
+		return marshal(okResp{ID: id, OK: true, Result: versionResult{Version: Version, Protocol: Protocol, Ops: []string{"version", "volumeInfo", "mkdirOwned", "openOwned", "createAdoptLock", "readAdoptLock"}}})
 	case "mkdirOwned":
 		if !hasArgs {
 			return fail(&id, CodeBadArgs)
@@ -295,6 +301,28 @@ func HandleLine(line []byte, vol VolumeFunc) []byte {
 		case "":
 			return marshal(okResp{ID: id, OK: true, Result: result})
 		case CodeBadArgs, CodeENOENT, CodeOwnerMismatch, CodeUnsupported, CodeUnprovable, CodeEEXIST:
+			return fail(&id, code)
+		default:
+			return fail(&id, CodeIO)
+		}
+	case "readAdoptLock":
+		args, ok := strictObject(rawArgs, map[string]bool{"target": true, "targetId": true})
+		if !ok || len(args) != 2 {
+			return fail(&id, CodeBadArgs)
+		}
+		var target, targetID string
+		if json.Unmarshal(args["target"], &target) != nil || json.Unmarshal(args["targetId"], &targetID) != nil ||
+			!validPath(target) || !validNonzeroID(targetID) {
+			return fail(&id, CodeBadArgs)
+		}
+		lockID, jobID, code := readAdoptLockImpl(target, targetID)
+		switch code {
+		case "":
+			if !validNonzeroID(lockID) || !jobIDPattern.MatchString(jobID) {
+				return fail(&id, CodeIO)
+			}
+			return marshal(okResp{ID: id, OK: true, Result: readAdoptLockResult{LockID: lockID, JobID: jobID}})
+		case CodeBadArgs, CodeENOENT, CodeOwnerMismatch, CodeUnsupported, CodeUnprovable:
 			return fail(&id, code)
 		default:
 			return fail(&id, CodeIO)
