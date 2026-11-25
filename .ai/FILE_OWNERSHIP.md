@@ -1007,3 +1007,4 @@ FMS-ENGINE-088-ITEM10 / CC-MUSIC-01 해제: f5e02c764.
 
 IMG-TEXT-OVERLAY-C / CC-ECOM-01: 플랜 f3e844d9a(주인님 「진행해」). free-image-studio/ 안에서 새 src/lib/studio/overlay.ts·tests/overlay.test.mjs·src/components/studio/TextOverlayDialog.tsx + JobsScreen.tsx 완료 카드 버튼 + src/app/layout.tsx 글꼴 불러오기 + package.json·package-lock.json(@fontsource 무료 3개 설치). 서버·DB·AI 호출·빌드·배포 0.
 IMG-TEXT-OVERLAY-C / CC-ECOM-01 해제: 6b02ae1ef(시험 기대값 tests/finish55.test.mjs 닫기 훅 개수 2로 함께 수정).
+IMG-TEXT-OVERLAY-FRESH / CC-ECOM-01: Master msg_0fd4c31ae08c(저장·미리보기 일치). free-image-studio/src/components/studio/TextOverlayDialog.tsx·src/lib/studio/overlay.ts·tests/overlay.test.mjs·tests/overlayScreen.test.mjs만. 호출·빌드·배포 0.
