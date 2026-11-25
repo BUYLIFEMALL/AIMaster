@@ -323,6 +323,10 @@ export default function CandidatesPage() {
     })
   }
 
+  const saveDraftBeforeSettings = () => {
+    saveCollectDraft(tabStorage(), userId, { method, topic: perplexityTopic, categoryId: collectCategoryId }, Date.now())
+  }
+
   const handlePerplexitySubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!perplexityTopic.trim() || !userId) return
@@ -660,7 +664,7 @@ export default function CandidatesPage() {
                 {collecting ? '검색 중...' : '현재 트렌딩 앵글로 주제 생성'}
               </button>
               {perplexityModeLabel && (
-                <p className="text-[11px] text-slate-500">검색 방식: {perplexityModeLabel} · <a href="/settings" className="underline">설정에서 변경</a></p>
+                <p className="text-[11px] text-slate-500">검색 방식: {perplexityModeLabel} · <a href="/settings" onClick={saveDraftBeforeSettings} className="underline">설정에서 변경</a></p>
               )}
             </form>
           )}
@@ -683,7 +687,7 @@ export default function CandidatesPage() {
           {errorMsg && <p className="mt-3 text-sm font-semibold text-red-600">{errorMsg}</p>}
           {errorMsg && errorCode && SETTINGS_FIX_CODES.has(errorCode) && (
             <p className="mt-1 text-xs text-slate-600">
-              입력한 주제와 카테고리는 그대로 남아 있습니다. <a href="/settings" onClick={() => saveCollectDraft(tabStorage(), userId, { method, topic: perplexityTopic, categoryId: collectCategoryId }, Date.now())} className="font-semibold text-blue-600 underline">설정에서 Perplexity 확인하기</a> 뒤 다시 「수집」을 눌러 주세요.
+              입력한 주제와 카테고리는 그대로 남아 있습니다. <a href="/settings" onClick={saveDraftBeforeSettings} className="font-semibold text-blue-600 underline">설정에서 Perplexity 확인하기</a> 뒤 다시 「수집」을 눌러 주세요.
             </p>
           )}
         </div>

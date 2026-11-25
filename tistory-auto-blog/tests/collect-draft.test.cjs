@@ -75,9 +75,144 @@ test('a missing or throwing storage never breaks the page', () => {
   assert.equal(d.takeCollectDraft(null, 'member-a', NOW), null)
 })
 
-test('page: settings link saves the draft, the member load restores it once with no auto collect, success clears it', () => {
+function findJsdom() {
+  const candidates = ['jsdom', process.env.AIMASTER_JSDOM_PATH, path.resolve(root, '../ai-work-workspace/node_modules/jsdom')].filter(Boolean)
+  for (const candidate of candidates) {
+    try { return require(candidate).JSDOM } catch { /* Use an existing installation if available. */ }
+  }
+  return null
+}
+
+const JSDOM = findJsdom()
+test('both Perplexity settings links restore the same member’s input once, without collecting', { skip: !JSDOM && 'jsdom unavailable' }, async (t) => {
+  const dom = new JSDOM('<!doctype html><div id="app"></div>', { url: 'https://tistory.example.invalid/candidates' })
+  for (const [key, value] of Object.entries({ window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true })) {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, key)
+    Object.defineProperty(globalThis, key, { value, configurable: true, writable: true })
+    t.after(() => previous ? Object.defineProperty(globalThis, key, previous) : delete globalThis[key])
+  }
+  t.after(() => dom.window.close())
+
+  const React = require('react')
+  const { createRoot } = require('react-dom/client')
+  const { act } = React
+  const host = document.getElementById('app')
+  document.addEventListener('click', (event) => {
+    if (event.target.closest('a[href="/settings"]')) event.preventDefault()
+  })
+
+  let member = 'member-a'
+  let collectCalls = 0
+  const supabase = {
+    auth: {
+      getUser: async () => ({ data: { user: { id: member } } }),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+    },
+    from: (table) => ({
+      select() { return this },
+      eq() { return this },
+      order: async () => ({ data: table === 'tistory_categories' ? [{ id: 7, name: '시험 카테고리' }] : [] }),
+    }),
+  }
+  const fetchMock = async (url) => {
+    if (url === '/api/newsblur-account/feeds') return { json: async () => ({ connected: false }) }
+    assert.equal(url, '/api/candidates/perplexity')
+    collectCalls += 1
+    return { ok: false, json: async () => ({ code: 'tier', error: '시험용 등급 오류' }) }
+  }
+  const router = { push: assert.fail }
+  const Empty = () => null
+  const stubs = {
+    'next/navigation': { useRouter: () => router },
+    'next/link': Empty,
+    '@/blog/utils/supabase/client': { createClient: () => supabase },
+    '@/blog/utils/basePath': { getBlogBasePath: () => '', getBlogAuthPath: () => '/auth' },
+    '@/blog/components/settings/ImageStorageNotice': { ImageStorageNotice: Empty },
+    '@/blog/app/_components/CategoryManagementModal': Empty,
+    '@/blog/components/candidates/ShortsSearch': Empty,
+    '@/utils/errorMessage': { getErrorMessage: (error) => error.message },
+    '@/blog/utils/collectDraft': d,
+  }
+  function load(relativePath) {
+    const file = path.join(root, relativePath)
+    const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
+    }).outputText
+    const entry = { exports: {} }
+    new Function('require', 'module', 'exports', 'fetch', code)((id) => {
+      if (id in stubs) return stubs[id]
+      if (id.startsWith('@/blog/')) return load(`${id.slice('@/blog/'.length)}.ts`)
+      if (id.startsWith('./')) return load(path.join(path.dirname(relativePath), `${id}.ts`))
+      return require(id)
+    }, entry, entry.exports, fetchMock)
+    return entry.exports
+  }
+  const Page = load('app/candidates/page.tsx').default
+  let screen
+  async function openCandidates() {
+    screen = createRoot(host)
+    await act(async () => { screen.render(React.createElement(Page)) })
+  }
+  const closeCandidates = async () => {
+    if (screen) await act(async () => { screen.unmount(); screen = null })
+  }
+  const input = () => host.querySelector('input[placeholder="예: 다이어트 보조제"]')
+  const category = () => [...host.querySelectorAll('label')].find((label) => label.textContent === '수집할 카테고리').nextElementSibling
+  const choosePerplexity = () => act(async () => {
+    [...host.querySelectorAll('button')].find((button) => button.textContent.startsWith('Perplexity (')).click()
+  })
+  const editDraft = async () => {
+    await choosePerplexity()
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set.call(input(), draft.topic)
+      input().dispatchEvent(new dom.window.Event('input', { bubbles: true }))
+      category().value = draft.categoryId
+      category().dispatchEvent(new dom.window.Event('change', { bubbles: true }))
+    })
+  }
+
+  for (const [label, showError] of [['설정에서 변경', false], ['설정에서 Perplexity 확인하기', true]]) {
+    await t.test(label, async () => {
+      for (const returningMember of ['member-a', 'member-b']) {
+        member = 'member-a'
+        window.sessionStorage.clear()
+        try {
+          await openCandidates()
+          await editDraft()
+          if (showError) await act(async () => { input().form.requestSubmit() })
+          const link = [...host.querySelectorAll('a')].find((anchor) => anchor.textContent === label)
+          assert.ok(link, 'the settings link is available')
+          assert.equal(link.getAttribute('href'), '/settings')
+          const beforeClick = collectCalls
+          await act(async () => { link.click() })
+          await closeCandidates()
+          member = returningMember
+          await openCandidates()
+          if (member === 'member-a') {
+            assert.equal(input()?.value, draft.topic, 'same member sees the typed topic after returning')
+            assert.equal(category().value, draft.categoryId)
+          } else {
+            await choosePerplexity()
+            assert.equal(input().value, '', 'another member sees an empty topic')
+            assert.equal(category().value, '')
+          }
+          await closeCandidates()
+          member = 'member-a'
+          await openCandidates()
+          await choosePerplexity()
+          assert.equal(input().value, '', 'the saved draft cannot be restored a second time')
+          assert.equal(category().value, '')
+          assert.equal(collectCalls, beforeClick, 'navigation and restore never trigger collection')
+        } finally {
+          await closeCandidates()
+        }
+      }
+    })
+  }
+})
+
+test('page: the member load restores the draft with no auto collect and success clears it', () => {
   const page = fs.readFileSync(path.join(root, 'app/candidates/page.tsx'), 'utf8')
-  assert.match(page, /onClick=\{\(\) => saveCollectDraft\(/, 'settings link saves before leaving')
   assert.match(page, /takeCollectDraft\(/)
   assert.match(page, /clearCollectDraft\(/)
   const restore = page.slice(page.indexOf('takeCollectDraft('), page.indexOf('takeCollectDraft(') + 600)
