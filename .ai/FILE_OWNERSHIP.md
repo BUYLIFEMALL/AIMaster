@@ -1012,3 +1012,4 @@ IMG-TEXT-OVERLAY-FRESH / CC-ECOM-01 해제.
 IMG-TEXT-OVERLAY-QA / CC-ECOM-01: Master msg_6946ae727f47. 임시(커밋·배포 안 함) free-image-studio/src/app/qa-overlay-local/page.tsx 하나만 만들고 이 PC npm run dev(포트 3917)로 제품 TextOverlayDialog 격리 검수, 끝나면 삭제. 제품 코드·설정·허용 출처·운영 0.
 IMG-TEXT-OVERLAY-QA / CC-ECOM-01 해제: 임시 페이지 삭제·서버 종료·AGENTS.md 자동 블록 제거, 커밋 없음.
 PERSONA-RETENTION-DECISION / CC-SNS-01: 주인님 결정(보호 ㄴ·회원 삭제까지 보관) 기록. ai-influencer-studio/docs/DESIGN_20261125_PERSONA_RETENTION.md만. 앱·DB 변경 0.
+PERSONA-RETENTION-DECISION / CC-SNS-01 해제: 45eb9ab4e.
