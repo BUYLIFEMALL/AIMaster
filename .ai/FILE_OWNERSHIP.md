@@ -1402,3 +1402,4 @@ AIF-V138-RELEASE / CC-SNS-01 해제: 49adfb41f.
 ENGINE-089-OWNER-HELPER-R1-READ / CC-MUSIC-01 해제: 34452b98b.
 AIF-P1-APPLY-RECORD / CC-SNS-01: Master msg_98b00af2a83d 페르소나 표 적용 기록. ai-influencer-studio/docs/IMPROVEMENTS.md 맨 위 한 줄만.
 AIF-P1-APPLY-RECORD / CC-SNS-01 해제: 60e83b472.
+ENGINE-089-OWNER-HELPER-R1-DUPKEY / CC-MUSIC-01: Master msg_c1731097af3a(Mac msg_ad6f3b08470d). free-music-studio/engine/src/ownerHelper.mjs·tests/ownerHelper.test.mjs만. main/설치판·회원 경로·쓰기 op·배포 0.
