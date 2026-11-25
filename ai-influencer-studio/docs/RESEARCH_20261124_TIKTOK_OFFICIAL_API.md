@@ -41,3 +41,51 @@
 | 8 | 주인님 | Credentials의 Client key·secret을 시험 계정 API 설정에 저장 | 채팅·문서·로그에 값 남기지 않음. 저장 화면은 구현 단계에서 만듦 |
 | 9 | SNS(승인 뒤) | 콜백·연결·초안 보내기 구현 → Mac 검수 → 빌드 1회 → 시험 계정 초안 1회 | AI 호출 0, 이미 만든 영상 사용. 확인: 받은편지함 도착·비공개 제한 여부·공개 게시 가능 |
 | 10 | 주인님 | 정식 공개 전 TikTok 앱 심사 제출 | 시연 영상 1~5개(각 50MB 이하) |
+
+## 회원 본인 TikTok 앱의 샌드박스 연동 설계 (2026-11-26, Codex(SNS))
+
+Master `msg_bcf57a0dbcd2` 범위는 이 설계 절 작성이다. 소스 대조 기준 `7548b6bb5`. Production에서 `buylife.xyz` 도메인이 `Verified`로 표시됐고, 사용자가 샌드박스 `AIMaster`의 설정 저장을 확인했다. Production 초안은 시연 영상이 없어 저장이 막힌다고 보고됐다. 샌드박스 `Target users` 등록, 실제 OAuth, 초안 알림, 심사용 영상은 아직 확인되지 않았다. 위의 초기 조사에 나온 공개 게시 가능 여부는 이번 시험의 합격 조건에서 제외한다. TikTok은 샌드박스에서 공개 영상 게시를 지원하지 않는다고 명시한다. [TikTok 샌드박스](https://developers.tiktok.com/docs/en/add-a-sandbox)
+
+### 재사용할 경로
+
+| 기존 경로 (`ai-influencer-studio/` 기준) | 채택할 부분 |
+|---|---|
+| `src/lib/access.ts` · `src/lib/auth.ts` | `checkProgramAccessApi()`로 매번 현재 로그인 회원과 프로그램 이용권을 확인한다. 서버 조회·갱신 조건의 회원 번호는 이 결과에서 얻는다. |
+| `src/components/SettingsView.tsx` · `src/components/ConnectionsPanel.tsx` · `src/components/ConnectForm.tsx` | 기존 「API키등록·플랫폼연동」 화면에 틱톡 카드 한 곳을 붙인다. 앱 등록 여부, 연결·권한 추가·다시 연결 상태와 연결 해제만 표시한다. |
+| `src/app/api/connect/route.ts` · `src/lib/apiKeys.ts` | 공용 `user_api_keys`의 회원·제공자 제한 조회와 두 키 동시 등록 방식을 재사용한다. 틱톡은 전용 서버 경로에서 암호화해 등록한다. 기존 `src/lib/connectApps.ts`는 회원 번호를 `state`에 직접 쓰므로 틱톡 연결 시작은 전용 경로를 둔다. |
+| `src/app/api/connections/route.ts` · `src/lib/memberIntegrations.ts` | 토큰을 제외한 연결 상태 응답과 실제 받은 권한 판정을 참고한다. 공용 계정 표는 일반 회원에게 본인 행 삭제 권한이 있어 해제 시 서버 취소 호출을 거치게 하는 틱톡 시험 연결은 앱 전용 연결 표에서 관리한다. [공용 연결 DB 정의](../../supabase/migrations/0039_member_integrations.sql) |
+| `src/components/ShortsPublishPanel.tsx` · `src/lib/shorts/makeVideo.ts` · `src/app/api/shorts/youtube/route.ts` | 파일 미리보기와 전송 중 버튼 잠금, 서버에서 토큰을 읽는 흐름을 재사용한다. 틱톡 버튼은 별도 「초안 보내기」로 두며 기존 유튜브 업로드 주소의 브라우저 반환 방식은 사용하지 않는다. |
+| `src/lib/video/videoLibrary.ts` · `src/lib/platformPostsStore.ts` | 기존 영상은 회원별 비공개 경로로 구분된다. 서비스 키로 읽게 될 경우에도 회원 번호와 영상 번호로 본인 행·경로를 확인한다. 게시 표는 허용 플랫폼에 틱톡이 없고 기록 실패가 외부 전송 결과에 영향을 주지 않는 용도다. 초안 시도의 중복 방지와 상태 기록은 전용 표가 맡는다. |
+
+### 연결·해제와 서버 보관
+
+1. `AIF_TIKTOK_MODE` 미설정·알 수 없는 값은 **꺼짐**이다. 첫 시험에서는 `sandbox`와 지정한 시험 회원 목록을 둘 다 충족할 때만 카드와 라우트를 연다. 브라우저 입력으로 환경을 바꿀 수 없다. 로그인과 이용권을 검사한 뒤 요청 환경·현재 회원·키 종류를 고정한다. 운영자나 다른 회원의 앱 키를 가져오는 경로는 두지 않는다.
+2. 시험 회원이 자기 샌드박스의 Client key와 Client secret을 HTTPS 설정 화면에 직접 넣는다. 공용 `user_api_keys`의 제공자 후보는 `tiktok_sandbox_client_key`, `tiktok_sandbox_client_secret`이다. 앱 쌍의 암호문과 연결 세대를 한 트랜잭션에서 바꾸며, 실제로 바뀌면 이전 연결의 전송을 잠그고 미사용 OAuth 요청을 무효화한다. 연결 표는 `(user_id, environment)`당 한 행으로 제한하고, 다른 틱톡 계정으로 교체하려면 먼저 현재 연결을 해제한다.
+3. 전용 `POST /api/tiktok/start`에서 같은 출처 요청만 받고, 충분히 긴 무작위 `state`와 브라우저 nonce를 만든다. DB에는 각각의 해시, 현재 회원, 환경, 키 세대, 고정 콜백 URI, 만료 시각을 저장한다. 기본 만료는 10분이며 새 연결 요청은 앞선 미사용 요청을 대체한다. 브라우저 nonce는 이 호스트에만 유효한 `Secure`·`HttpOnly`·`SameSite=Lax` 쿠키로 반환한다. 등록 콜백은 `https://ai-influencer.buylife.xyz/api/tiktok/callback`이고, `Host` 헤더나 `returnTo` 입력으로 조합하지 않는다. 연결 URL에는 `client_key`, `response_type=code`, `scope=user.info.basic,video.upload`, 고정 콜백, `state`만 넣는다. `client_key`는 TikTok OAuth가 요구하는 공개 앱 식별자다. [Login Kit Web](https://developers.tiktok.com/docs/en/login-kit-web)
+4. `GET /api/tiktok/callback`에서 세션 회원과 브라우저 nonce, `state`, 만료, 환경, 키 세대, 콜백 설정을 모두 대조한 뒤 DB에서 한 번만 소비한다. 조건에 맞는 미사용 행을 원자적으로 갱신한 요청 하나만 교환할 수 있다. 다른 회원·쿠키 불일치·만료·재사용은 토큰 호출 없이 종료한다. 거절 응답도 검증을 거쳐 소비하며, 성공 시 서버가 같은 콜백 URI로 `/v2/oauth/token/`에 코드를 한 번 교환한다. 실제 `scope`에 두 권한이 있고 연결 세대가 유효할 때 `open_id`와 양쪽 만료를 기록한다. 부분 동의 또는 기존 연결과 다른 `open_id`는 기존 연결을 덮지 않는다. 발급받은 권한 취소는 같은 계정의 유효한 기존 연결에 영향을 주지 않는 경우에만 시도한다. 결과 화면으로는 정해진 경로와 상태 코드만 돌려보낸다. 콜백은 `no-store`·`no-referrer`를 쓰고 OAuth 쿼리·원격 오류 원문을 앱·호스팅 로그에 남기지 않는지 실제 시험 전에 확인한다. [Login Kit Web](https://developers.tiktok.com/docs/en/login-kit-web), [토큰 발급](https://developers.tiktok.com/docs/en/oauth-get-a-user-access-token)
+5. 서버 전용 모듈에서만 앱 값과 토큰을 복호화한다. 인증된 암호화와 레코드별 nonce를 사용하고 `user_id`·환경·제공자 또는 연결 식별자에 묶는다. 암호화 키는 서버 비밀 설정으로 관리하며 누락되면 연결과 전송을 닫는다. 새 표는 RLS를 켜고 `anon`·`authenticated`의 직접 접근을 막는다. 서비스 역할 조회도 회원·환경·키 세대로 제한한다. 브라우저 응답은 등록 여부·연결 상태만 준다. 로그·문서·채팅·스토리지 객체 키에 secret, token, code, state, 업로드 URL을 남기지 않는다. [TikTok 토큰 관리](https://developers.tiktok.com/docs/en/oauth-user-access-token-management)
+6. 갱신은 활성 연결에 실제로 필요한 호출 직전에만 한다. 최신 본문과 일부 예시의 수명이 다르므로 응답의 `expires_in`, `refresh_expires_in`을 저장한다. 같은 회원·앱·연결 세대에 갱신 하나만 허용하고, 회전된 토큰 쌍·만료·실제 권한을 원자적으로 교체한다. 갱신 응답을 잃었거나 새 값을 저장할 수 없으면 기존 갱신 토큰을 다시 보내지 않고 재연결 상태로 표시한다. 만료된 갱신 토큰·`invalid_grant`·권한 제거·앱 변경 시 전송을 멈춘다. [TikTok 토큰 관리](https://developers.tiktok.com/docs/en/oauth-user-access-token-management), [토큰 갱신](https://developers.tiktok.com/docs/en/oauth-refresh-a-user-access-token)
+7. `POST /api/tiktok/disconnect`는 같은 출처 요청과 현재 회원을 확인하고 활성 연결을 먼저 잠근다. 진행 중인 갱신이나 콜백은 연결 세대를 대조해 결과를 반영하지 못하게 한다. 같은 앱으로 `/v2/oauth/revoke/`를 한 번 호출해 성공하면 로컬 토큰을 지운다. 응답이 불명확하면 로컬 전송 차단을 유지하고 TikTok 앱의 연결 관리에서 해제 여부를 확인하도록 안내한다. 외부 해제의 성공 여부와 로컬 전송 중단을 화면에서 구분한다. 앱 키를 삭제·교체하기 전에 기존 연결의 해제 상태를 확인한다. [TikTok 권한 취소](https://developers.tiktok.com/docs/en/oauth-revoke-a-user-access-token)
+
+### 초안 전송과 결과 확인
+
+- 첫 샌드박스 시험은 회원이 기기의 파일 선택으로 직접 고른 짧은 H.264 MP4 한 개로 한다. 미리보기와 대상 계정을 보여 주고 회원이 「초안 보내기」를 눌렀을 때만 바이트를 받는다. 로컬 파일의 원래 권리 소유자를 서버가 판정할 수 없으므로 회원이 전송 권한이 있는 파일을 선택한다. 제3자 URL, 임의 Storage 참조나 다른 회원 자료는 입력으로 받지 않는다. 서버에 이미 저장된 갤러리 영상은 이후 별도 범위에서 회원 소유를 확인하고 해당 미디어의 접근 URL을 검증한 뒤 연결한다. Production의 도메인 인증으로 외부 Storage 호스트까지 인증되지는 않는다. [TikTok 공유 지침](https://developers.tiktok.com/docs/en/content-sharing-guidelines), [미디어 전송](https://developers.tiktok.com/docs/en/content-posting-api-media-transfer-guide)
+- 첫 시험의 앱 제한은 **최대 4 MiB, 단일 MP4 전송**이다. Vercel 기본 요청 몸체는 4.5 MB 제한이 있어, JSON/base64 없이 원본 바이트를 읽고 정해진 최대 크기를 넘으면 TikTok 연결 전에 중단한다. 파일 형식·코덱과 메타데이터를 서버에서 확인해 TikTok 규격(각 변 360–4096px·23–60fps 등)과 맞지 않으면 전송하지 않는다. 개별 시험은 이미 있는 5–10초 영상 또는 브라우저에서 만든 MP4를 사용한다. 토큰과 업로드 URL이 서버에만 있도록, 같은 요청에서 TikTok의 `FILE_UPLOAD`를 시작하고 서버가 응답 URL로 한 번 PUT한다. HTTPS와 허용한 TikTok 업로드 호스트를 확인하고 리디렉션은 따라가지 않는다. `video_size=chunk_size=실제 바이트`, `total_chunk_count=1`, 정해진 `Content-Type`·`Content-Length`·`Content-Range`를 보낸다. `201`은 파일 전송 완료이며 초안 도착은 별도로 확인한다. [TikTok 영상 초안 API](https://developers.tiktok.com/docs/en/content-posting-api-reference-upload-video), [미디어 전송](https://developers.tiktok.com/docs/en/content-posting-api-media-transfer-guide), [Vercel 요청 제한](https://vercel.com/docs/errors/function_payload_too_large)
+- 서버는 `/v2/post/publish/inbox/video/init/` 호출 전에 회원·연결 세대·요청 번호·파일 지문으로 시도 행을 확보한다. 같은 요청 번호는 기존 결과를 반환하고, 해당 회원의 진행 중이거나 미확인인 시도가 있으면 새 번호로도 시작하지 않는다. 행을 확보하지 못했으면 외부 호출을 하지 않는다. 앱의 시작 간격은 회원당 최소 60초이고 한 시험 회차는 초안 한 번을 승인한다. TikTok 문서의 한도는 init이 접근 토큰당 분당 6회, 24시간에 대기 공유 최대 5건이다. `publish_id`를 받으면 회원·연결 세대의 행에 기록한 뒤 PUT한다. 업로드 주소는 1시간 유효하며 저장소나 브라우저에 반환하지 않는다. [TikTok 영상 초안 API](https://developers.tiktok.com/docs/en/content-posting-api-reference-upload-video)
+- init·PUT의 타임아웃이나 불명확한 응답, 원격 호출 후 기록 실패는 「결과 미확인」으로 보존한다. `publish_id`가 있으면 기존 시도만 조회하고, 없으면 회원이 TikTok 받은편지함을 확인한다. 오류·새 탭·새로고침을 근거로 새 init, 같은 PUT, 자동 재전송을 하지 않는다. 명시적 `FAILED` 또는 실제 미전송이 확인된 뒤의 새 요청은 사용자 확인과 해당 시험 회차의 별도 승인을 거친다. 권한을 취소한 경우 진행 중 시도를 임의로 발행 완료나 취소 완료로 바꾸지 않는다.
+- `/v2/post/publish/status/fetch/`에는 자기 시도의 저장된 `publish_id`만 사용한다. 토큰당 분당 30회 한도 아래에서 화면이 열려 있을 때 10초 간격 최대 6회 조회하며, 이후에는 회원의 「상태 확인」으로 같은 ID만 본다. `PROCESSING_UPLOAD`는 처리 중, `SEND_TO_USER_INBOX`는 **초안 알림 도착**, `PUBLISH_COMPLETE`는 사용자가 TikTok에서 게시 완료, `FAILED`는 명시적 실패다. 응답의 `error.code`와 `data.status`를 따로 확인한다. 처리 시간은 보장되지 않으며 알 수 없는 응답·상태 조회 오류는 직전 상태를 보존한다. 게시물 공개 여부·공개 URL은 제공자가 반환한 근거가 있을 때만 판단하고 초안 알림을 게시 건수에 넣지 않는다. [TikTok 게시 상태 API](https://developers.tiktok.com/docs/en/content-posting-api-reference-get-video-status)
+
+### 첫 구현 범위와 시험 순서 (별도 배정 뒤)
+
+| 단계 | 구현 경로와 검증 |
+|---|---|
+| 1. 서버 연결 | `src/lib/tiktok/{config,oauth,store}.ts`, `src/app/api/tiktok/route.ts`(본인 등록·상태), `src/app/api/tiktok/{start,callback,disconnect}/route.ts`, `src/components/TikTokConnectCard.tsx`와 기존 `src/components/ConnectionsPanel.tsx` 연결. `tests/tiktokOAuth.test.mjs`에 스위치 꺼짐, 세션·키 세대·환경 불일치, 위조·만료·동시 콜백 중 1건 소비, 거절·부분 동의, 갱신 회전·해제 및 토큰 비노출을 넣는다. |
+| 2. 초안 시험 경로 | 1단계 확인 뒤 `src/lib/tiktok/upload.ts`, `src/app/api/tiktok/drafts/route.ts`(시작), `src/app/api/tiktok/drafts/[id]/route.ts`(상태), `src/components/ShortsPublishPanel.tsx`를 범위로 잡는다. `tests/tiktokDrafts.test.mjs`에 잘못된 파일과 용량 경계, 자기 시도의 상태만 조회, 두 번 클릭·동시 호출·응답 유실, 실패 후 자동 전송 0, 초안과 게시 상태 구분을 넣는다. |
+| DB 선행 | 공용 키 제공자 제약에 샌드박스 두 이름만 기존 허용값을 보존하며 추가한다. 앱 후보에는 회원·환경별 연결 `aif_tiktok_connections`, 일회용 `aif_tiktok_oauth_states`, 전송 전에 남기는 `aif_tiktok_draft_attempts`와 소비·갱신·시도 확보용 원자적 쓰기를 잡는다. 회원 삭제 및 상태 만료와 기존 회원 보관 정책에 맞춰 정리하고 영상 파일은 별도 복제·보관하지 않는다. `tests/sql/tiktok_sandbox.test.mjs`에서 `_fixtureGuard.mjs`의 격리 DB를 이용해 ACL·회원 경계·동시 요청과 실패 시 반영 여부를 검증한다. 실제 스키마·제약 변경은 Master의 공용 DB 순번으로 별도 처리한다. |
+
+1. 로컬 모의 OAuth·전송과 격리 DB 시험을 먼저 한다. 빌드·운영 DB·실제 계정 호출·유료 생성 호출 0회다. 전체 확인에 필요한 빌드나 배포는 별도 승인한다.
+2. 통과한 고정 커밋을 스위치가 꺼진 상태에서 검수한다. 실계정 콜백은 TikTok에 등록된 **정확한 HTTPS 주소**에서만 시험한다. 검수 주소가 운영 주소와 다르면 사용자 승인으로 샌드박스에 검수 주소를 별도 등록하고 서버 설정도 동일하게 고정한다. 운영 호스트를 쓸 경우 콜백이 있는 버전의 배포와 시험 회원만 켜는 창을 각각 승인받는다.
+3. 주인님이 **Sandbox settings → Target users → Add account**에서 본인 테스트 계정을 로그인·동의해 등록하고 목록 표시를 확인한다. 구현 뒤 같은 회원이 앱 설정에 샌드박스 자격정보를 직접 넣는다. 별도 승인된 화면 검수에서 한 번 연결하고 기존 영상 한 개를 초안으로 전송해 `SEND_TO_USER_INBOX`와 해당 계정의 알림을 함께 확인한다. 회원의 실제 공개 게시와 심사 제출은 이 시험 범위에 없다. 기존 영상 사용으로 유료 생성 호출은 0이며, 승인된 검수 빌드·호스팅 전송 사용량은 생성 비용과 별도다. [TikTok 샌드박스](https://developers.tiktok.com/docs/en/add-a-sandbox)
+4. 실제 도착 확인 뒤 주인님이 로그인 동의부터 받은편지함까지 시연 영상으로 녹화한다. Production 초안에서 필요 시 샌드박스 설정을 가져오고 도메인·콜백·권한을 재확인한 후 영상으로 심사를 준비한다. 정식 전환은 리뷰와 권한 확인 후 별도 결정한다. 샌드박스 키·토큰을 Production에 재사용하지 않는다. 장애나 사용자 중단 지시가 있으면 시험 스위치를 끄고 새 외부 호출을 중단한다. 미확인 시도는 보존해 상태를 확인하고, 명시적으로 해제할 계정과 운영 DB 원복은 Master의 별도 순번으로 처리한다. [TikTok 앱 심사](https://developers.tiktok.com/docs/en/getting-started-create-an-app#submit-your-app-for-review)
+
+시험 앱 준비를 마친 회원 기준으로 처음 설정은 **앱 값 한 쌍 저장 → 틱톡 연결 → 동의**, 3단계·동의 1번이다. 영상별 조작은 **파일 고르기 → 초안 보내기**, 2번이다. 초안 전송을 위한 예약·자동 게시·자동 재전송은 두지 않는다.
