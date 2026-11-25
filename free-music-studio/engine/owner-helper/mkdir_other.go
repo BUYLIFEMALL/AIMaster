@@ -13,3 +13,6 @@ func createAdoptLock(target, targetID, jobID string) (string, string) {
 func readAdoptLock(target, targetID string) (string, string, string) {
 	return "", "", CodeUnprovable
 }
+func listTargetChildren(target, targetID string) ([]targetChild, string) {
+	return nil, CodeUnprovable
+}

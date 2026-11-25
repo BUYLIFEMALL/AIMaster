@@ -12,6 +12,7 @@ import { isJobId } from "./modelProbe.mjs";
 
 export const OWNER_CODES = Object.freeze(["ENOENT", "UNSUPPORTED_VOLUME", "UNPROVABLE", "IO", "BAD_ARGS", "BAD_OP"]);
 const READ_LOCK_CODES = Object.freeze([...OWNER_CODES, "OWNER_MISMATCH"]);
+const LIST_CHILD_CODES = Object.freeze(["BAD_ARGS", "BAD_OP", "IO", "UNPROVABLE", "UNSUPPORTED_VOLUME", "OWNER_MISMATCH"]);
 // 소유 폴더·표식·잠금 생성에만 더 받는 코드
 const WRITE_CODES = Object.freeze([...OWNER_CODES, "OWNER_MISMATCH", "EEXIST"]);
 // W1 허용 이름 — modelRoot.mjs NAMES_089.image·music 고정값 두 개만
@@ -23,10 +24,19 @@ export function validOwnerId(s) {
 }
 const validNonzeroId = (s) => validOwnerId(s) && !s.endsWith(":0");
 const MAX_PATH_UNITS = 32767;
+const MAX_TARGET_CHILDREN = 24;
+const MAX_CHILD_NAME_BYTES = 128;
+const MAX_CHILD_REPLY_BYTES = 4096;
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const keysAre = (o, ks) => isObj(o) && Object.keys(o).length === ks.length && ks.every((k) => Object.hasOwn(o, k));
 const done = (o) => Object.freeze(o);
 const failure = (code) => done({ ok: false, code });
+const reservedChildName = /^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]) *(?:\.|$)/i;
+function validTargetChildName(name) {
+  return typeof name === "string" && name.length > 0 && name.isWellFormed() &&
+    Buffer.byteLength(name) <= MAX_CHILD_NAME_BYTES && !name.endsWith(".") && !name.endsWith(" ") &&
+    !/[<>:"/\\|?*\p{Cc}\p{Cf}]/u.test(name) && !reservedChildName.test(name);
+}
 const writeResult = (r) => {
   if (r.ok) return r;
   if (r.code === "IO") return done({ ok: false, code: "IO", created: "unknown", needsCheck: true });
@@ -58,6 +68,7 @@ export function createOwnerHelper({ exePath, spawn = nodeSpawn, platform = proce
 
   function call(op, args) {
     if (!exeOk) return Promise.resolve(failure("UNPROVABLE"));
+    const replyLimit = op === "listTargetChildren" ? Math.min(maxReplyBytes, MAX_CHILD_REPLY_BYTES) : maxReplyBytes;
     const id = nextId++;
     if (nextId > Number.MAX_SAFE_INTEGER) nextId = 1;
     const line = JSON.stringify(args === undefined ? { id, op } : { id, op, args }) + "\n";
@@ -97,7 +108,7 @@ export function createOwnerHelper({ exePath, spawn = nodeSpawn, platform = proce
       });
       child.stdout?.on("data", (c) => {
         size += c.length;
-        if (size > maxReplyBytes) {
+        if (size > replyLimit) {
           if (!bad) {
             bad = true;
             kill();
@@ -151,6 +162,13 @@ export function createOwnerHelper({ exePath, spawn = nodeSpawn, platform = proce
       if (!absolutePath(target) || !validNonzeroId(targetId)) return Promise.resolve(failure("BAD_ARGS"));
       return call("readAdoptLock", { target, targetId });
     },
+    /** W5 Windows 직계 관측. 후속 쓰기의 소유 증거로 사용하지 않는다. */
+    listTargetChildren: async (target, targetId) => {
+      if (!absolutePath(target) || !validNonzeroId(targetId)) return failure("BAD_ARGS");
+      const result = await call("listTargetChildren", { target, targetId });
+      const volume = targetId.slice(0, targetId.indexOf(":") + 1);
+      return result.ok && result.entries.some((item) => !item.id.startsWith(volume)) ? failure("IO") : result;
+    },
   });
 }
 
@@ -193,6 +211,7 @@ export function hasDuplicateKeys(text) {
 
 /** 응답 바이트 → 정해진 결과. 정확히 한 줄(끝 줄바꿈 하나), 같은 id, 정해진 모양만 */
 export function parseReply(buf, id, op) {
+  if (op === "listTargetChildren" && buf.byteLength > MAX_CHILD_REPLY_BYTES) return failure("IO");
   let text;
   try {
     // ignoreBOM: true = BOM을 지우지 않고 남김 → 아래 JSON 해석에서 거절(보조 파일은 BOM을 내지 않음)
@@ -211,7 +230,8 @@ export function parseReply(buf, id, op) {
   if (!isObj(r) || r.id !== id) return failure("IO");
   if (r.ok === false) {
     const isWrite = op === "mkdirOwned" || op === "openOwned" || op === "createAdoptLock";
-    const codes = isWrite ? WRITE_CODES : op === "readAdoptLock" ? READ_LOCK_CODES : OWNER_CODES;
+    const codes = isWrite ? WRITE_CODES : op === "readAdoptLock" ? READ_LOCK_CODES :
+      op === "listTargetChildren" ? LIST_CHILD_CODES : OWNER_CODES;
     if (!keysAre(r, ["id", "ok", "code"]) || !codes.includes(r.code)) return failure("IO");
     return failure(r.code);
   }
@@ -238,6 +258,22 @@ export function parseReply(buf, id, op) {
   if (op === "readAdoptLock") {
     if (!keysAre(res, ["lockId", "jobId"]) || !validNonzeroId(res.lockId) || !isJobId(res.jobId)) return failure("IO");
     return done({ ok: true, lockId: res.lockId, jobId: res.jobId });
+  }
+  if (op === "listTargetChildren") {
+    if (!keysAre(res, ["entries"]) || !Array.isArray(res.entries) || res.entries.length > MAX_TARGET_CHILDREN) return failure("IO");
+    const names = new Set();
+    const ids = new Set();
+    const entries = [];
+    for (const item of res.entries) {
+      if (!keysAre(item, ["name", "kind", "id"]) || !validTargetChildName(item.name) ||
+          (item.kind !== "file" && item.kind !== "directory") || !validNonzeroId(item.id)) return failure("IO");
+      const name = item.name.replace(/[A-Z]/g, (c) => c.toLowerCase());
+      if (names.has(name) || ids.has(item.id)) return failure("IO");
+      names.add(name);
+      ids.add(item.id);
+      entries.push(done({ name: item.name, kind: item.kind, id: item.id }));
+    }
+    return done({ ok: true, entries: Object.freeze(entries) });
   }
   if (op === "volumeInfo") {
     if (!keysAre(res, ["supported"]) || res.supported !== true) return failure("IO");

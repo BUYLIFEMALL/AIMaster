@@ -13,12 +13,13 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"unicode"
 	"unicode/utf16"
 	"unicode/utf8"
 )
 
 const (
-	Version  = "r4"
+	Version  = "r5"
 	Protocol = 1
 	// MaxLine — 한 요청 줄의 최대 바이트(줄바꿈 제외). 넘으면 BAD_ARGS(id null)로 그 줄만 버린다.
 	MaxLine = 65536
@@ -51,6 +52,7 @@ var mkdirImpl MkdirFunc = mkdirOwned
 var openOwnedImpl = openOwned
 var createAdoptLockImpl = createAdoptLock
 var readAdoptLockImpl = readAdoptLock
+var listTargetChildrenImpl = listTargetChildren
 
 // modelProbe.mjs의 작업 ID 문법. 이름과 내용은 이 값만으로 만든다.
 var jobIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
@@ -125,6 +127,60 @@ type adoptLockResult struct {
 type readAdoptLockResult struct {
 	LockID string `json:"lockId"`
 	JobID  string `json:"jobId"`
+}
+
+const (
+	maxTargetChildren       = 24
+	maxTargetChildNameBytes = 128
+	maxTargetChildrenReply  = 4096 // LF 포함
+)
+
+type targetChild struct {
+	Name string `json:"name"`
+	Kind string `json:"kind"`
+	ID   string `json:"id"`
+}
+
+type targetChildrenResult struct {
+	Entries []targetChild `json:"entries"`
+}
+
+var reservedChildName = regexp.MustCompile(`(?i)^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]) *(?:\.|$)`)
+
+func validTargetChildName(name string) bool {
+	if name == "" || len(name) > maxTargetChildNameBytes || !utf8.ValidString(name) || strings.HasSuffix(name, ".") ||
+		strings.HasSuffix(name, " ") || strings.ContainsAny(name, `<>:"/\|?*`) || reservedChildName.MatchString(name) {
+		return false
+	}
+	for _, c := range name {
+		if unicode.IsControl(c) || unicode.Is(unicode.Cf, c) {
+			return false
+		}
+	}
+	return true
+}
+
+func validTargetChildren(entries []targetChild, volume string) bool {
+	if entries == nil || len(entries) > maxTargetChildren {
+		return false
+	}
+	names := make(map[string]bool, len(entries))
+	ids := make(map[string]bool, len(entries))
+	for _, item := range entries {
+		name := strings.Map(func(c rune) rune {
+			if c >= 'A' && c <= 'Z' {
+				return c + ('a' - 'A')
+			}
+			return c
+		}, item.Name)
+		if !validTargetChildName(item.Name) || (item.Kind != "file" && item.Kind != "directory") ||
+			!validNonzeroID(item.ID) || !strings.HasPrefix(item.ID, volume+":") || names[name] || ids[item.ID] {
+			return false
+		}
+		names[name] = true
+		ids[item.ID] = true
+	}
+	return true
 }
 
 func marshal(v any) []byte {
@@ -243,7 +299,10 @@ func HandleLine(line []byte, vol VolumeFunc) []byte {
 				return fail(&id, CodeBadArgs)
 			}
 		}
-		return marshal(okResp{ID: id, OK: true, Result: versionResult{Version: Version, Protocol: Protocol, Ops: []string{"version", "volumeInfo", "mkdirOwned", "openOwned", "createAdoptLock", "readAdoptLock"}}})
+		return marshal(okResp{ID: id, OK: true, Result: versionResult{
+			Version: Version, Protocol: Protocol,
+			Ops: []string{"version", "volumeInfo", "mkdirOwned", "openOwned", "createAdoptLock", "readAdoptLock", "listTargetChildren"},
+		}})
 	case "mkdirOwned":
 		if !hasArgs {
 			return fail(&id, CodeBadArgs)
@@ -305,7 +364,7 @@ func HandleLine(line []byte, vol VolumeFunc) []byte {
 		default:
 			return fail(&id, CodeIO)
 		}
-	case "readAdoptLock":
+	case "readAdoptLock", "listTargetChildren":
 		args, ok := strictObject(rawArgs, map[string]bool{"target": true, "targetId": true})
 		if !ok || len(args) != 2 {
 			return fail(&id, CodeBadArgs)
@@ -314,6 +373,9 @@ func HandleLine(line []byte, vol VolumeFunc) []byte {
 		if json.Unmarshal(args["target"], &target) != nil || json.Unmarshal(args["targetId"], &targetID) != nil ||
 			!validPath(target) || !validNonzeroID(targetID) {
 			return fail(&id, CodeBadArgs)
+		}
+		if op == "listTargetChildren" {
+			return handleTargetChildren(id, target, targetID)
 		}
 		lockID, jobID, code := readAdoptLockImpl(target, targetID)
 		switch code {
@@ -351,5 +413,25 @@ func HandleLine(line []byte, vol VolumeFunc) []byte {
 		}
 	default:
 		return fail(&id, CodeBadOp)
+	}
+}
+
+func handleTargetChildren(id int64, target, targetID string) []byte {
+	entries, code := listTargetChildrenImpl(target, targetID)
+	switch code {
+	case "":
+		volume := targetID[:strings.IndexByte(targetID, ':')]
+		if !validTargetChildren(entries, volume) {
+			return fail(&id, CodeUnprovable)
+		}
+		reply := marshal(okResp{ID: id, OK: true, Result: targetChildrenResult{Entries: entries}})
+		if len(reply)+1 > maxTargetChildrenReply {
+			return fail(&id, CodeUnprovable)
+		}
+		return reply
+	case CodeBadArgs, CodeOwnerMismatch, CodeUnsupported, CodeUnprovable:
+		return fail(&id, code)
+	default:
+		return fail(&id, CodeIO)
 	}
 }

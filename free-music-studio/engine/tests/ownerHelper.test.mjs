@@ -668,3 +668,96 @@ test("W4 실제 짝 — W3 잠금의 식별자·내용, W2 표식 보존, 대상
     rmSync(target, { recursive: true, force: true });
   }
 });
+
+test("W5 listTargetChildren — 경로 없이 직계 항목만, 빈 목록과 실패 분리", async () => {
+  const entries = [
+    { name: "한글.txt", kind: "file", id: "3663679476:21" },
+    { name: "Child", kind: "directory", id: "3663679476:22" },
+  ];
+  const { h, rec } = mk(echo({ ok: true, result: { entries } }));
+  const result = await h.listTargetChildren(ABS, PID);
+  assert.deepEqual(result, { ok: true, entries });
+  assert.equal(Object.isFrozen(result.entries), true);
+  assert.equal(Object.isFrozen(result.entries[0]), true);
+  assert.equal(rec[0].input(), JSON.stringify({ id: 1, op: "listTargetChildren", args: { target: ABS, targetId: PID } }) + "\n");
+  assert.deepEqual(await mk(echo({ ok: true, result: { entries: [] } })).h.listTargetChildren(ABS, PID), { ok: true, entries: [] });
+  for (const code of ["BAD_ARGS", "BAD_OP", "OWNER_MISMATCH", "UNSUPPORTED_VOLUME", "UNPROVABLE", "IO"]) {
+    assert.deepEqual(await mk(echo({ ok: false, code })).h.listTargetChildren(ABS, PID), { ok: false, code });
+  }
+  const [first, second] = entries;
+  const invalid = [
+    { entries: null }, { entries, path: ABS }, { entries: [...entries, { ...first, kind: "junction" }] },
+    { entries: [{ ...first, rel: "Child" }] }, { entries: [{ ...first, id: "30:0" }] },
+    { entries: [{ ...first, id: "1:3" }] },
+    { entries: [second, { ...first, name: "child" }] }, { entries: [first, { ...second, id: first.id }] },
+    { entries: Array.from({ length: 25 }, (_, i) => ({ ...first, name: `file-${i}`, id: `3663679476:${i + 1}` })) },
+  ];
+  for (const name of ["", ".", "..", "a/b", "b\\c", "D:stream", "A.", "A ", "A\0", "A\u202e", "\ud800", "A".repeat(129), "가".repeat(43), "NUL.txt", "COM1 .txt"]) {
+    invalid.push({ entries: [{ ...first, name }] });
+  }
+  for (const body of invalid) {
+    assert.deepEqual(await mk(echo({ ok: true, result: body })).h.listTargetChildren(ABS, PID), { ok: false, code: "IO" }, JSON.stringify(body));
+  }
+  const bad = mk(() => {});
+  assert.deepEqual(await bad.h.listTargetChildren("relative", PID), { ok: false, code: "BAD_ARGS" });
+  assert.deepEqual(await bad.h.listTargetChildren(ABS, "1:0"), { ok: false, code: "BAD_ARGS" });
+  assert.equal(bad.rec.length, 0);
+});
+
+test("W5 listTargetChildren — LF 포함 4096바이트까지만 응답으로 처리", async () => {
+  const json = '{"id":1,"ok":true,"result":{"entries":[]}}';
+  const line = json.padEnd(4095) + "\n";
+  assert.deepEqual(parseReply(Buffer.from(line), 1, "listTargetChildren"), { ok: true, entries: [] });
+  const oversized = " " + line;
+  assert.deepEqual(parseReply(Buffer.from(oversized), 1, "listTargetChildren"), { ok: false, code: "IO" });
+  const test = mk((c) => reply(c, oversized), { platform: "linux", p: nodePath.win32, maxReplyBytes: 8192 });
+  assert.deepEqual(await test.h.listTargetChildren(ABS, PID), { ok: false, code: "IO" });
+  assert.equal(test.rec.length, 1);
+  assert.equal(test.rec[0].child.killed.length, 1);
+});
+
+test("W5 실제 짝 — 검증된 빈 폴더·직계 ID와 W2~W4 보존, 응답 상한", { skip: !windowsFixtureAvailable }, async () => {
+  const root = process.env.FMS_OWNER_TESTROOT;
+  assert.ok(nodePath.isAbsolute(root) && /fms-owner/.test(root));
+  const work = mkdtempSync(nodePath.join(root, "w5js-"));
+  const idOf = (path) => {
+    const { dev, ino } = lstatSync(path, { bigint: true });
+    return `${dev}:${ino}`;
+  };
+  try {
+    const target = nodePath.join(work, "Target");
+    mkdirSync(target);
+    const targetId = idOf(target);
+    const h = createOwnerHelper({ exePath: process.env.FMS_OWNER_EXE });
+    assert.deepEqual(await h.listTargetChildren(target, targetId), { ok: true, entries: [] });
+    assert.deepEqual(await h.listTargetChildren(target, "0:1"), { ok: false, code: "OWNER_MISMATCH" });
+    const nested = nodePath.join(target, "Child");
+    mkdirSync(nested);
+    const ignored = nodePath.join(nested, "가".repeat(43));
+    writeFileSync(ignored, "nested");
+    const job = "Job_5";
+    assert.deepEqual(await h.openOwned(target, targetId, job), { ok: true, written: true });
+    const created = await h.createAdoptLock(target, targetId, job);
+    assert.equal(created.ok, true);
+    const marker = MARKER_PREFIX + job;
+    assert.deepEqual(await h.listTargetChildren(target, targetId), {
+      ok: true,
+      entries: [
+        { name: ADOPT_LOCK_NAME, kind: "file", id: idOf(nodePath.join(target, ADOPT_LOCK_NAME)) },
+        { name: marker, kind: "file", id: idOf(nodePath.join(target, marker)) },
+        { name: "Child", kind: "directory", id: idOf(nested) },
+      ],
+    });
+    assert.deepEqual(await h.readAdoptLock(target, targetId), { ok: true, lockId: created.lockId, jobId: job });
+    assert.equal(readFileSync(ignored, "utf8"), "nested");
+    assert.equal(readFileSync(nodePath.join(target, marker), "utf8"), job);
+    const escaped = nodePath.join(work, "Oversize");
+    mkdirSync(escaped);
+    const largeNames = Array.from({ length: 8 }, (_, i) => `F${i}-${"&".repeat(125)}`);
+    for (const name of largeNames) writeFileSync(nodePath.join(escaped, name), "keep");
+    assert.deepEqual(await h.listTargetChildren(escaped, idOf(escaped)), { ok: false, code: "UNPROVABLE" });
+    assert.deepEqual(readdirSync(escaped).sort(), largeNames);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
