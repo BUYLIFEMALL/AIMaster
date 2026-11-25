@@ -71,6 +71,8 @@ export function TrackLoudnessPanel({ project, setProject, disabled, generation, 
   }
 
   function apply() {
+    // 같은 작업 안 중복 클릭: 앞 요청 결과를 기다리는 동안 들어온 적용은 무시(첫 요청의 대기 정보·결과 유지, Master msg_0e4bc57f01ec)
+    if (pending.current) return;
     const readGen = getGeneration ?? (() => latest.current.gen);
     const req = prepareApply(project, measured, readGen(), picked, readGen);
     if ("stale" in req) {
