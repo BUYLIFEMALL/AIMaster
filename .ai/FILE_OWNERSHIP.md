@@ -1073,3 +1073,4 @@ MOV-M2-1-INPUT-GUARD 해제 / CC-MOVIE-01: 51c19cb43.
 MOV-M2-1-SPARSE-SLOT / CC-MOVIE-01: Master msg_1c72f9e4712b. shorts-onestop-studio/src/lib/audio/loudness.ts(checkLoudnessInput 채널 검사)·tests/loudness.test.ts만. 연결·빌드·배포 0.
 MOV-M2-1-SPARSE-SLOT 해제 / CC-MOVIE-01: 81bf6cecf.
 MOV-M2-1-EXPORT / CC-MOVIE-01: Master msg_d2610ca20bb0 시도 1 기준 81bf6cecf. shorts-onestop-studio/src/lib/render/export.ts(withSfx 뒤 한 곳)·src/lib/voice.ts(설정 정규화)·tests/loudnessExport.test.ts(새)·package.json 시험 한 줄, 결과 파일. mp4Encoder·useAudio·장면·화면·AVS·사본·렌더·빌드·배포 0.
+MOV-M2-1-EXPORT 추가 경로 / CC-MOVIE-01: Master msg_3e3d660e1e9c 제안 A 승인 — shorts-onestop-studio/src/lib/audio/loudness.ts(applyLoudnessToBuffer 1개 추가, 기존 함수 변경 0)·tests/loudness.test.ts.
