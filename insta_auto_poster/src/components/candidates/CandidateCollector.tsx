@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { createContext, useActionState, useContext, useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import {
@@ -15,6 +16,12 @@ import {
   type SaveNewsblurAccountState,
 } from "@/lib/actions/newsblurAccount";
 import type { NewsblurFeedSummary } from "@/lib/ai/collector";
+import { EXPECTED_MEMBER_HEADER } from "@/lib/expectedMember";
+import type { MemberTicket } from "@/lib/memberScreenGate";
+import { clearCollectDraft, saveCollectDraft, takeCollectDraft } from "@/lib/perplexityCollectDraft";
+import { PERPLEXITY_MODE_INFO, validatePerplexitySetting } from "@/lib/perplexityModels";
+import { readSavedPerplexitySetting } from "@/lib/perplexitySetting";
+import { usePerplexityMember } from "@/lib/usePerplexityMember";
 
 type Method = "http" | "rss" | "perplexity";
 
@@ -26,6 +33,47 @@ const METHOD_LABELS: Record<Method, string> = {
 
 const initialCollectState: CollectState = {};
 const initialSaveState: SaveNewsblurAccountState = {};
+const SETTINGS_PATH = "/settings#perplexity-settings";
+const PERPLEXITY_SETTINGS_CODES = new Set(["no_key", "auth", "balance", "tier", "tier_or_balance", "forbidden", "model", "setting"]);
+
+type CandidateMember = {
+  ticket: MemberTicket;
+  isCurrent: (ticket: MemberTicket) => boolean;
+  reject: (ticket: MemberTicket) => void;
+};
+const MemberContext = createContext<CandidateMember | null>(null);
+
+function tabStorage() {
+  try { return window.sessionStorage; } catch { return null; }
+}
+
+export function CandidateMemberBoundary({ userId, children, className }: {
+  userId: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  const { member, checked, isCurrent } = usePerplexityMember(userId);
+  const [rejected, setRejected] = useState<MemberTicket | null>(null);
+  const verified = member !== null && isCurrent(member);
+  const mismatched = checked && (!verified || rejected === member);
+  useEffect(() => {
+    if (mismatched) clearCollectDraft(tabStorage());
+  }, [mismatched]);
+
+  return (
+    <div className={className}>
+      {member && verified && !mismatched ? (
+        <MemberContext.Provider key={member.gen} value={{ ticket: member, isCurrent, reject: setRejected }}>
+          {children}
+        </MemberContext.Provider>
+      ) : (
+        <p role="status" className="text-sm text-slate-300">
+          {mismatched ? "로그인한 계정이 바뀌었습니다. 페이지를 새로고침해 주세요." : "계정을 확인하는 중입니다."}
+        </p>
+      )}
+    </div>
+  );
+}
 
 interface CandidateCollectorProps {
   newsblurConnected: boolean;
@@ -41,6 +89,19 @@ export function CandidateCollector({
   newsblurError,
 }: CandidateCollectorProps) {
   const [method, setMethod] = useState<Method>("http");
+  const [topic, setTopic] = useState("");
+  const identity = useContext(MemberContext);
+  const member = identity?.ticket;
+  const isCurrent = identity?.isCurrent;
+  useEffect(() => {
+    if (!member || !isCurrent?.(member)) return;
+    const draft = takeCollectDraft(tabStorage(), member.owner, Date.now());
+    if (draft) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Consume the tab draft once after browser authentication.
+      setMethod(draft.method);
+      setTopic(draft.topic);
+    }
+  }, [member, isCurrent]);
 
   return (
     <div className="rounded-lg border border-neutral-200 bg-white p-4">
@@ -70,7 +131,9 @@ export function CandidateCollector({
           loadError={newsblurError}
         />
       )}
-      {method === "perplexity" && <PerplexityForm />}
+      {identity && <div hidden={method !== "perplexity"}>
+        <PerplexityForm identity={identity} topic={topic} setTopic={setTopic} />
+      </div>}
     </div>
   );
 }
@@ -186,19 +249,83 @@ function NewsblurForm({
   );
 }
 
-function PerplexityForm() {
-  const [state, formAction, isPending] = useActionState(collectFromPerplexityAction, initialCollectState);
+function PerplexityForm({ identity, topic, setTopic }: {
+  identity: CandidateMember;
+  topic: string;
+  setTopic: (topic: string) => void;
+}) {
+  const { ticket, isCurrent, reject } = identity;
+  const [state, setState] = useState(initialCollectState);
+  const [setting, setSetting] = useState(() => validatePerplexitySetting(readSavedPerplexitySetting(ticket.owner)));
+  const [isPending, startTransition] = useTransition();
+  const inFlight = useRef(false);
+
+  function saveDraftForSettings() {
+    if (!isCurrent(ticket)) return;
+    saveCollectDraft(tabStorage(), ticket.owner, { method: "perplexity", topic }, Date.now());
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!isCurrent(ticket) || !topic.trim() || inFlight.current) return;
+    const saved = readSavedPerplexitySetting(ticket.owner);
+    const selection = validatePerplexitySetting(saved);
+    setSetting(selection);
+    if (!selection.ok) {
+      setState({ error: selection.error, code: "setting" });
+      return;
+    }
+    const data = new FormData();
+    data.set("topic", topic);
+    data.set(EXPECTED_MEMBER_HEADER, ticket.owner);
+    if (saved !== null) data.set("perplexitySetting", JSON.stringify(saved));
+    inFlight.current = true;
+    setState(initialCollectState);
+    startTransition(async () => {
+      try {
+        const result = await collectFromPerplexityAction(initialCollectState, data);
+        if (!isCurrent(ticket)) return;
+        if (result.code === "member_mismatch") {
+          reject(ticket);
+          return;
+        }
+        if (result.success) {
+          clearCollectDraft(tabStorage());
+          setTopic("");
+        }
+        setState(result);
+      } catch {
+        if (isCurrent(ticket)) {
+          setState({ error: "게시글 주제 수집 결과를 확인하지 못했습니다. 다시 실행하기 전에 후보 목록을 확인해 주세요." });
+        }
+      } finally {
+        inFlight.current = false;
+      }
+    });
+  }
 
   return (
-    <form action={formAction} className="space-y-3">
+    <form onSubmit={handleSubmit} className="space-y-3">
       <div>
-        <label className="mb-1 block text-sm font-medium text-neutral-700">시드 주제</label>
-        <Input name="topic" required placeholder="예: 다이어트 보조제" />
+        <label htmlFor="perplexity-topic" className="mb-1 block text-sm font-medium text-neutral-700">시드 주제</label>
+        <Input id="perplexity-topic" name="topic" required value={topic} onChange={(event) => setTopic(event.target.value)} placeholder="예: 다이어트 보조제" />
       </div>
+      <p className="text-xs text-neutral-600">
+        {setting.ok ? PERPLEXITY_MODE_INFO[setting.mode].label : setting.error}
+        {setting.ok && setting.mode === "search_model" && ` · ${setting.model}`}
+        {" "}<Link href={SETTINGS_PATH} onClick={saveDraftForSettings} className="font-semibold underline">설정에서 변경</Link>
+      </p>
       <Button type="submit" disabled={isPending}>
         {isPending ? "검색 중..." : "현재 트렌딩 앵글로 게시글 주제 생성"}
       </Button>
-      <ResultMessage state={state} />
+      <div role="status">
+        <ResultMessage state={state} />
+        {state.code && PERPLEXITY_SETTINGS_CODES.has(state.code) && (
+          <Link href={SETTINGS_PATH} onClick={saveDraftForSettings} className="text-xs font-semibold text-red-700 underline">
+            설정에서 Perplexity 확인하기
+          </Link>
+        )}
+      </div>
     </form>
   );
 }

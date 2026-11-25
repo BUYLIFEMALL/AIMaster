@@ -17,11 +17,15 @@ import {
   type InstaCandidateDraft,
 } from "@/lib/ai/collector";
 import type { InstaSourceType } from "@/types/database.types";
+import { EXPECTED_MEMBER_HEADER, MEMBER_MISMATCH_MESSAGE } from "@/lib/expectedMember";
+import { isPerplexityRequestError, type PerplexityErrorCode } from "@/lib/perplexityErrors";
+import { validatePerplexitySetting } from "@/lib/perplexityModels";
 
 export interface CollectState {
   error?: string;
   success?: boolean;
   count?: number;
+  code?: PerplexityErrorCode | "member_mismatch" | "no_key";
 }
 
 async function insertCandidates(
@@ -155,20 +159,37 @@ export async function collectFromPerplexityAction(
   formData: FormData,
 ): Promise<CollectState> {
   const user = await requireProgramAccess();
+  const expectedMember = formData.get(EXPECTED_MEMBER_HEADER);
+  if (typeof expectedMember !== "string" || expectedMember.trim() !== user.id) {
+    return { error: MEMBER_MISMATCH_MESSAGE, code: "member_mismatch" };
+  }
   const topic = String(formData.get("topic") ?? "").trim();
   if (!topic) return { error: "주제를 입력해주세요." };
+
+  const submitted = formData.get("perplexitySetting");
+  let saved: unknown = null;
+  if (submitted !== null) {
+    const invalidSetting = { error: "Perplexity 검색 방식 설정을 확인해 주세요.", code: "setting" } as const;
+    if (typeof submitted !== "string" || submitted.length > 1000) return invalidSetting;
+    try { saved = JSON.parse(submitted); } catch { return invalidSetting; }
+  }
+  const setting = validatePerplexitySetting(saved);
+  if (!setting.ok) return { error: setting.error, code: "setting" };
 
   try {
     const supabase = await createClient();
     const perplexityKey = await resolveApiKey(supabase, user.id, "perplexity");
     const openaiKey = await resolveApiKey(supabase, user.id, "openai");
-    const trendText = await searchPerplexityTrending(topic, perplexityKey ?? "");
-    const drafts = await structureInstaCandidates({ rawText: trendText, maxItems: 3, apiKey: openaiKey ?? "" });
+    if (!perplexityKey) return { error: "설정에서 본인의 Perplexity API 키를 등록해 주세요.", code: "no_key" };
+    if (!openaiKey) return { error: "게시글 주제를 정리하려면 본인의 OpenAI API 키가 필요합니다. 설정에서 등록해 주세요.", code: "no_key" };
+    const trendText = await searchPerplexityTrending(topic, perplexityKey, setting);
+    const drafts = await structureInstaCandidates({ rawText: trendText, maxItems: 3, apiKey: openaiKey });
     await insertCandidates(supabase, user.id, "perplexity", topic, drafts);
     revalidatePath("/candidates");
     return { success: true, count: drafts.length };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "알 수 없는 오류가 발생했습니다." };
+    if (isPerplexityRequestError(err)) return { error: err.message, code: err.code };
+    return { error: "게시글 주제 수집 결과를 확인하지 못했습니다. 다시 실행하기 전에 후보 목록을 확인해 주세요." };
   }
 }
 

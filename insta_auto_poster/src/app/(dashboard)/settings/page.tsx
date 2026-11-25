@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getInstaAccountForUser } from "@/lib/instagram/memberAccount";
@@ -15,6 +16,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { memberSchedulerState } from "@/lib/posts/memberScheduler";
 import { SchedulerModePicker } from "@/components/settings/SchedulerModePicker";
 import { PhotoKeyCheckButton } from "@/components/settings/PhotoKeyCheckButton";
+import { PerplexityPreference } from "@/components/settings/PerplexityPreference";
 
 const AUTH_METHOD_LABELS: Record<string, string> = {
   facebook_login: "Facebook 계정 연동",
@@ -203,15 +205,19 @@ export default async function SettingsPage({
             </div>
             <div className="space-y-3">
               {section.providers.map((provider) => (
-                <ApiKeyRow
-                  key={provider}
-                  provider={provider}
-                  label={PROVIDER_LABELS[provider]}
-                  maskedValue={keyMap.has(provider) ? maskApiKey(keyMap.get(provider)!) : null}
-                  helpUrl={PHOTO_KEY_HELP[provider]?.url}
-                  helpLabel={PHOTO_KEY_HELP[provider]?.label}
-                  guideId={guideFor(provider)}
-                />
+                <Fragment key={provider}>
+                  <ApiKeyRow
+                    provider={provider}
+                    label={PROVIDER_LABELS[provider]}
+                    maskedValue={keyMap.has(provider) ? maskApiKey(keyMap.get(provider)!) : null}
+                    helpUrl={PHOTO_KEY_HELP[provider]?.url}
+                    helpLabel={PHOTO_KEY_HELP[provider]?.label}
+                    guideId={guideFor(provider)}
+                  />
+                  {provider === "perplexity" && <div id="perplexity-settings" className="scroll-mt-24">
+                    <PerplexityPreference key={user.id} userId={user.id} />
+                  </div>}
+                </Fragment>
               ))}
               {section.providers
                 .filter((provider): provider is "pixabay" | "pexels" => (provider === "pixabay" || provider === "pexels") && keyMap.has(provider))
