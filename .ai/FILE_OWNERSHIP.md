@@ -1289,3 +1289,4 @@ ENGINE-ROOT-NAMES-UI / CC-ECOM-01 해제.
 IMG-ROOT-CONFIRM-TEXT / CC-ECOM-01 등록(Master msg_75aa7a7a136f): free-image-studio/src/components/studio/EngineScreen.tsx 루트 확인 문구, tests/folderView.test.mjs.
 ENGINE-089-FOLDER-ADOPT-LOCK-DOC / CC-MUSIC-01: Master msg_b64eb5b9e185. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 13-1만. 코드·사용자 파일·엔진·빌드·배포 0.
 IMG-ROOT-CONFIRM-TEXT / CC-ECOM-01 해제.
+ENGINE-089-FOLDER-ADOPT-LOCK-DOC / CC-MUSIC-01 해제: 2e88ab06e.
