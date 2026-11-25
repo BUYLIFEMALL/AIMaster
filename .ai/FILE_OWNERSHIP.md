@@ -1219,3 +1219,4 @@ AIF-LIBRARY-WIRE-3KINDS / CC-SNS-01: 주인님 직접 승인(2026-11-25 「진�
 FIS-PC-CHECK-AUTO / CC-ECOM-01 등록(주인님 직접 지시 「무료음악 자동화처럼 바로 페이지 크릭하면 바로 보이게 해」): free-image-studio/src/components/studio/EngineScreen.tsx, src/lib/studio/engineActions.ts, tests/engineActions.test.mjs, tests/engineScreen.test.mjs.
 AIF-LIBRARY-WIRE-3KINDS / CC-SNS-01 해제: 1d4e3f510.
 FIS-PC-CHECK-AUTO / CC-ECOM-01 해제(engineView.test.mjs 기대값 포함, engineScreen.test.mjs 변경 없음). FIS-V108-DEPLOY / CC-ECOM-01 해제.
+FIS-V109-DEPLOY / CC-ECOM-01 등록(주인님 질문 창 「지금 배포 (빌드 1회)」): free-image-studio/src/lib/version.ts, free-image-studio/docs/IMPROVEMENTS.md, docs/PENDING_DEPLOYS.md·docs/HANDOFF.md(무료 이미지 줄).
