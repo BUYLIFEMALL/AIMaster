@@ -1415,3 +1415,4 @@ AIF-PERSONA-P3-ISOLATED / CC-SNS-01 해제: 49f22bc78.
 ECOM-TEMP-TAKEOVER / Codex(eCommerce)·ecommerce-image(CC-ECOM-01) 해제: 3a96e4bc2·ac937ea16(문서 두 경로), 웹 기준 4d2a63be5 시험 262/262. Master 확인 msg_6c0d10fe9ae4.
 VIDEO-TEMP-TAKEOVER / CC-MOVIE-01: 주인님 임시 인수 지시, Master 보고 msg_85413da28a47. Codex(Video) codex-win-20261126-video가 docs/HANDOFF_20261126_VIDEO_TO_CODEX.md, docs/roles/video.md, .ai/results/MOV-M2-2-TRACK-UI-CC-MOVIE-01.md에 인수·검수 근거만 기록.
 AIF-PERSONA-P3-BOUNDARY / CC-SNS-01: Master msg_6a2afa94ffa0. ai-influencer-studio/tests/sql/candidates/aif_persona_keep_candidate.sql·aif_persona_keep_postcheck.sql·ai-influencer-studio/tests/sql/persona_keep_p3.test.mjs·ai-influencer-studio/docs/PLAN_20261126_PERSONA_KEEP_P3.md만(원복판 그대로). 운영 0.
+VIDEO-TEMP-TAKEOVER / CC-MOVIE-01 해제: 120deac2a(인수·역할·검수 결과 세 문서), 제품 점유 없음.
