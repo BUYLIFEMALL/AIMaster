@@ -1276,3 +1276,4 @@ ENGINE-MODEL-ROOT-P6-PREPARE-IDENTITY / CC-MUSIC-01: Master msg_64e43315f394. fr
 ENGINE-MODEL-ROOT-P6-PREPARE-IDENTITY / CC-MUSIC-01 해제: 95cb6359b.
 MOV-M2-2-TRACK-UI-APPLY / CC-MOVIE-01: Master msg_4e4493153eac. ai-video-studio/lib/edit/trackLoudnessUi.ts·components/edit/TrackLoudnessPanel.tsx·components/edit/EditStudio.tsx(세대 ref 몇 줄)·tests/trackLoudnessUi.test.mjs. 측정·렌더·저장·배포 0.
 MOV-M2-2-TRACK-UI-APPLY 해제 / CC-MOVIE-01: 957bd70fa(미배포).
+MOV-M2-2-TRACK-UI-APPLY2 / CC-MOVIE-01: Master msg_608e7208252b. ai-video-studio/lib/edit/trackLoudnessUi.ts·components/edit/TrackLoudnessPanel.tsx·tests/trackLoudnessUi.test.mjs. 측정·저장·렌더·배포 0.
