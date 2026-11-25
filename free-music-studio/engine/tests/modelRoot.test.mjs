@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { checkOutputTarget, defaultLayout, defaultModelRoot, outputSaveFailure, planRootMove, recoveryOps, resolveMusicDir, resolveOutputDirs, rootMoveOps, uniqueOutputName } from "../src/modelRoot.mjs";
+import { checkOutputTarget, defaultLayout, defaultModelRoot, outputNameCandidates, outputSaveFailure, planRootMove, recoveryOps, resolveMusicDir, resolveOutputDirs, rootMoveOps, safeBaseName, uniqueOutputName } from "../src/modelRoot.mjs";
 
 const p = path.win32;
 const GB = 1024 ** 3;
@@ -121,8 +121,62 @@ test("이름 충돌 — 기존 파일은 덮어쓰지 않고 (2)(3)…, 금지 �
   assert.equal(uniqueOutputName({ dir: "E:\\out", base: "x", ext: "png", exists: () => true, p, max: 3 }), null);
 });
 
-test("저장 실패 — 결과는 그대로 두고 이유만 안내", () => {
-  assert.deepEqual(outputSaveFailure({ code: "ENOSPC" }, "E:\\out"), { kept: true, saved: false, message: "결과 저장 폴더(E:\\out)에 남은 공간이 없습니다. 결과는 엔진에 그대로 있어 사이트에서 받을 수 있습니다." });
-  assert.match(outputSaveFailure({ code: "ENOENT" }, "Z:\\x").message, /분리된 드라이브/);
-  assert.equal(outputSaveFailure(new Error("x"), "E:\\out").kept, true);
+test("저장 실패 — 결과는 그대로 두고 이유만, 응답에 경로 없음(⑤)", () => {
+  assert.deepEqual(outputSaveFailure({ code: "ENOSPC", path: "E:\\out\\a.png" }), { kept: true, saved: false, reason: "no-space", message: "결과 저장 폴더에 남은 공간이 없습니다. 그림은 엔진에 그대로 있어 사이트에서 받을 수 있습니다." });
+  for (const code of ["ENOENT", "EACCES", "EPERM", "EROFS", "EEXIST", "EIO"]) {
+    const r = outputSaveFailure({ code, path: "Z:\\비밀\\x.png", message: "Z:\\비밀\\x.png 실패" });
+    assert.equal(r.kept, true);
+    assert.doesNotMatch(r.message, /[A-Za-z]:\\|\//);
+  }
+  assert.equal(outputSaveFailure({ code: "ENOENT" }).reason, "missing");
+  assert.equal(outputSaveFailure(new Error("x")).reason, "failed");
+});
+
+test("① 이름이 ..로 시작하는 하위 폴더도 안쪽으로 판정", () => {
+  assert.match(planRootMove({ current: { image: "E:\\I\\ImageModels", music: "E:\\Old" }, target: "E:\\Old\\..data", free: () => 100 * GB, sizes: { image: 1, music: 1 }, p }).error, /안쪽|겹치는/);
+  assert.match(planRootMove({ ...base, target: "G:\\R", libraryDirs: ["G:\\R\\MusicModels\\..곡"], free: () => 100 * GB }).error, /노래 저장 폴더/);
+  assert.match(checkOutputTarget({ target: "E:\\M\\..out", kind: "image", models: { music: "E:\\M" }, p }).error, /모델 폴더/);
+  assert.equal(checkOutputTarget({ target: "E:\\..M", kind: "image", models: { music: "E:\\M" }, p }).ok, true); // 형제 폴더 「..M」은 겹침 아님
+});
+
+test("② 파일 이름 한 칸 — 두 구분자·금지 글자·예약 이름·점/공백 끝", () => {
+  assert.equal(safeBaseName("a\\b/c:d"), "a_b_c_d");
+  assert.equal(safeBaseName("CON"), "_CON");
+  assert.equal(safeBaseName("nul.txt"), "_nul.txt");
+  assert.equal(safeBaseName("com1 "), "_com1");
+  assert.equal(safeBaseName("LPT9.png"), "_LPT9.png");
+  assert.equal(safeBaseName(".."), "그림");
+  assert.equal(safeBaseName("  "), "그림");
+  assert.equal(safeBaseName("가을 숲. . "), "가을 숲");
+  assert.equal(safeBaseName("console"), "console");
+  const c = outputNameCandidates({ dir: "E:\\out", base: "..\\..\\Windows\\x", ext: "p/ng", p, max: 2 });
+  assert.deepEqual(c, ["E:\\out\\.._.._Windows_x.png", "E:\\out\\.._.._Windows_x (2).png"]);
+  for (const f of c) assert.equal(p.dirname(f), "E:\\out"); // 언제나 그 폴더 바로 아래 한 칸
+});
+
+test("③ 미설치·폴더 없음 쪽은 옮기지 않고 새 자리만 저장, 이미 그 자리면 그대로", () => {
+  const plan = planRootMove({ current: { image: `${LAD}\\AIMaster\\ImageModels`, music: DATA }, present: { image: true, music: false }, sizes: { image: 2 * GB }, target: "E:\\R", free: () => 100 * GB, p });
+  assert.deepEqual(plan.steps.map((s) => [s.kind, s.method]), [["image", "copy"], ["music", "set"]]);
+  const ops = rootMoveOps(plan);
+  assert.deepEqual(ops.find((o) => o.op === "commit").set, { imageDir: "E:\\R\\ImageModels", modelsDir: "E:\\R\\MusicModels" });
+  assert.deepEqual(ops.find((o) => o.op === "verify").kinds, ["image"]);
+  assert.deepEqual(ops.at(-1).paths, [`${LAD}\\AIMaster\\ImageModels`]); // 음악 원본은 정리 대상 아님
+  const onlySet = planRootMove({ current: { image: "", music: "" }, target: "E:\\R", p }); // 둘 다 미설치 — 공간·크기 몰라도 됨
+  assert.deepEqual(onlySet.steps.map((s) => s.method), ["set", "set"]);
+  assert.deepEqual(rootMoveOps(onlySet).filter((o) => ["copy", "rename"].includes(o.op)), []);
+  assert.equal(planRootMove({ current: { image: "E:\\R\\ImageModels", music: "" }, target: "E:\\R", p }).steps.length, 1);
+});
+
+test("④ 크기·남은 공간 모름은 0으로 치지 않고 대기, 비어 있지 않은 대상은 거절", () => {
+  const noSize = planRootMove({ current: base.current, sizes: { image: 1 * GB }, target: "E:\\R", free: () => 100 * GB, p });
+  assert.equal(noSize.pending, true);
+  assert.equal(noSize.reason, "size-unknown");
+  const noFree = planRootMove({ ...base, target: "E:\\R", free: () => null });
+  assert.equal(noFree.pending, true);
+  assert.equal(noFree.reason, "free-unknown");
+  assert.equal(planRootMove({ ...base, target: "E:\\R", free: () => NaN }).reason, "free-unknown");
+  const busy = planRootMove({ ...base, target: "E:\\R", free: () => 100 * GB, nonEmpty: (d) => d.endsWith("MusicModels") });
+  assert.equal(busy.status, 409);
+  assert.match(busy.error, /비어 있지 않습니다/);
+  assert.equal(rootMoveOps(busy).length, 0); // 대기·거절이면 실행 단계 없음
 });

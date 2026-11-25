@@ -85,3 +85,13 @@
 | 그림 작업 결과 | 작업 결과에 `saved: { ok, name }` 또는 `saveError` | 저장 실패해도 결과 파일은 엔진에 남아 지금처럼 받을 수 있음 |
 
 다음 단계(별도 순번·승인): 엔진 연결(설정 칸 `imageOutDir`·`previous*`, 작업 기록 파일로 중단 복구) + gateway 모의 시험 → 0.8.9 후보 빌드(탭 순서 `71df25040` 포함) → Admin 실기기 → 공개.
+
+## 10. 시도 2 경계 보완과 고정 계약 (Master msg_75babba089cf)
+
+- 헬퍼 보완(`engine/src/modelRoot.mjs`): ① 겹침 판정에서 「..data」처럼 이름이 ..로 시작하는 정상 하위 폴더도 안쪽으로 봄(위로 가는 것은 「..」 한 칸이거나 「..\」로 시작할 때만) ② `safeBaseName` — 두 구분자(\ /)·금지 글자·제어 글자 → 「_」, 끝 점·공백 제거, 「.」「..」·빈 이름 → 기본 이름, 윈도우 예약 이름(CON·PRN·AUX·NUL·COM0~9·LPT0~9·CONIN$·CONOUT$, 확장자가 붙어도) 앞에 「_」, 확장자는 영숫자 8자까지 — 후보 경로는 언제나 결과 폴더 바로 아래 한 칸 ③ 받아 둔 것이 없는 쪽(미설치·폴더 없음)은 옮기지 않고 새 자리만 설정에 저장(`method: "set"`, 복사·정리 대상 아님), 둘 다 미설치면 공간·크기 없이 설정만 ④ 복사할 크기·남은 공간을 모르면 0으로 치지 않고 `{ ok:false, status:409, pending:true, reason: "size-unknown" | "free-unknown" }`, 대상 폴더가 있고 비어 있지 않으면 409 거절 — 어느 경우도 실행 단계 0 ⑤ 저장 실패 응답 `{ kept:true, saved:false, reason, message }`에 경로 없음(reason: no-space·no-permission·missing·name-taken·failed).
+- **원자적 비덮어쓰기(단계 2 쓰기 규칙)**: 후보(`outputNameCandidates`)마다 `fs.open(경로, "wx")`(O_CREAT|O_EXCL)로 만들고 `EEXIST`면 다음 후보. 임시 파일에 쓴 뒤 옮길 때도 덮어쓰는 rename 대신 `link`(대상이 없을 때만 성공) 후 임시 파일 삭제. `exists()` 미리 보기는 참고용.
+- **pickId 종류 분리(격리 그림 사이트)**: `pick-folder`(그림 모델만) · `pick-root`(루트 통째로) · `pick-output`(그림 결과 폴더) 세 종류. 번호는 종류·출처·범위·토큰에 묶여 1회만 쓰이고, 다른 종류 주소에 쓰면 400·이미 쓴 번호는 409. 결과 폴더 번호로 모델을 옮기거나 그 반대는 불가.
+- **표시 칸(두 사이트 같은 뜻)**: `modelsTogether`(그림·음악 모델이 같은 루트 아래) · `outputsUnderRoot`(그림·노래 결과가 루트 아래)를 따로 — 「모델만 합쳐짐, 결과는 따로」를 그대로 보여 줌. 무료음악은 `modelRoot: { root, image, music, imageOut, songs, modelsTogether, outputsUnderRoot, move }`(전체 경로), 무료 이미지는 `root: { name, drive, modelsTogether, outputsUnderRoot, move }`·`/image-output { name, drive, set, underRoot }`(경로 없음).
+- **이동 상태 칸 `move`**: `{ state, kind?, done, total, reason?, message }`, state = `idle` · `pending`(크기·공간 확인 대기) · `preparing` · `copying` · `renaming` · `verifying` · `committing` · `cleaning` · `recovering` · `failed`. 격리 사이트에도 같은 칸(경로·파일 이름 없이).
+- **복구 계약**: 엔진 데이터 폴더의 작업 기록 `model-root-move.json`에 `rootMoveOps` 단계를 하나 끝낼 때마다 덧붙임. 엔진이 켜질 때 기록이 남아 있으면 `recoveryOps(끝난 단계)` → state `recovering` → 끝나면 기록 삭제·`idle`, 실패하면 `failed`(설정·원본 그대로, 회원이 다시 시도). 설정 저장(commit)은 `engine-settings.json`을 임시 파일에 써서 한 번에 바꾸며 그림·음악 두 칸을 함께 바꿈.
+- 시험: `engine/tests/modelRoot.test.mjs` 18/18(새 5개는 86f446ec4 코드에서 5개 모두 실패 확인), 엔진 전체 아래 보고. 실제 쓰기·이동·삭제·주소 설치·버전·빌드·배포 0.

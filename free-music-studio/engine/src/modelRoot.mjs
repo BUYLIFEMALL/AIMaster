@@ -23,7 +23,9 @@ function within(a, b, p, real) {
   const kb = keyOf(b, p, real);
   if (ka === kb) return true;
   const rel = p.relative(kb, ka);
-  return !!rel && !rel.startsWith("..") && !p.isAbsolute(rel);
+  // 「..data」처럼 이름이 ..로 시작하는 정상 하위 폴더는 안쪽이다 — 위로 가는 것은 「..」 한 칸 그 자체이거나 「..\」로 시작할 때만(시도 2 ①)
+  const up = rel === ".." || rel.startsWith(`..${p.sep}`) || rel.startsWith("../");
+  return !!rel && !up && !p.isAbsolute(rel);
 }
 const overlaps = (a, b, p, real) => within(a, b, p, real) || within(b, a, p, real);
 
@@ -58,18 +60,23 @@ export function resolveMusicDir({ modelsDir = "", hasMusicModels = false, dataDi
  * @param {(dir: string) => number | null} [a.free] 그 볼륨 남은 바이트(모르면 null)
  * @param {(a: string, b: string) => boolean} [a.sameVolume] 이름 바꾸기로 옮길 수 있는가
  * @param {(x: string) => string} [a.real] 실제 경로(정션·링크 풀기)
+ * @param {{ image?: boolean, music?: boolean }} [a.present] 그 모델 폴더에 받아 둔 것이 있는가(없으면 옮기지 않고 새 자리만 저장 — 「set」)
+ * @param {(dir: string) => boolean} [a.nonEmpty] 대상 폴더가 이미 있고 비어 있지 않은가(옮기는 쪽만 검사)
+ *
+ * 크기·남은 공간을 아직 모르면 0으로 치지 않고 { ok:false, status:409, pending:true, reason } — 원본·설정은 손대지 않는다(시도 2 ④).
  */
-export function planRootMove({ target, current, sizes = {}, libraryDirs = [], outputDirs = [], protectedDirs = [], free = () => null, sameVolume = () => false, real = (x) => x, p = nodePath }) {
+export function planRootMove({ target, current, sizes = {}, libraryDirs = [], outputDirs = [], protectedDirs = [], free = () => null, sameVolume = () => false, real = (x) => x, present = {}, nonEmpty = () => false, p = nodePath }) {
   if (typeof target !== "string" || !target.trim() || !p.isAbsolute(target.trim())) return { ok: false, status: 400, error: "폴더 경로가 올바르지 않습니다." };
   let root = p.resolve(target.trim());
   if (p.parse(root).root === root) root = p.join(root, MODEL_ROOT_NAME);
   const to = { image: p.join(root, IMAGE_SUB), music: p.join(root, MUSIC_SUB) };
   const kinds = ["image", "music"]; // 그림 먼저(작고 이름 바꾸기가 쉬움)
-  const moving = kinds.filter((k) => current[k] && keyOf(current[k], p, real) !== keyOf(to[k], p, real));
-  if (!moving.length) return { ok: true, root, to, steps: [], needBytes: 0, noop: true };
+  const has = (k) => !!current[k] && present[k] !== false; // 실제로 받아 둔 것이 있는 자리
+  const changing = kinds.filter((k) => !current[k] || keyOf(current[k], p, real) !== keyOf(to[k], p, real));
+  if (!changing.length) return { ok: true, root, to, steps: [], needBytes: 0, noop: true };
   // 출발·대상 겹침(별칭 포함): 대상이 어느 출발 폴더 안쪽이거나, 출발 폴더가 어느 대상 안쪽이면 거절
   for (const k of kinds) {
-    if (!current[k]) continue;
+    if (!has(k)) continue;
     for (const d of kinds) {
       if (keyOf(current[k], p, real) === keyOf(to[d], p, real) && k === d) continue;
       if (overlaps(current[k], to[d], p, real)) return { ok: false, status: 400, error: "지금 모델 폴더와 겹치는 곳은 고를 수 없습니다. 다른 폴더를 골라 주세요." };
@@ -82,10 +89,22 @@ export function planRootMove({ target, current, sizes = {}, libraryDirs = [], ou
   for (const dir of protectedDirs.filter(Boolean)) {
     if (within(root, dir, p, real)) return { ok: false, status: 400, error: "엔진 데이터 폴더 안쪽은 고를 수 없습니다." };
   }
-  const steps = moving.map((k) => ({ kind: k, from: current[k], to: to[k], method: sameVolume(current[k], to[k]) ? "rename" : "copy", bytes: sizes[k] ?? 0 }));
-  const needBytes = steps.filter((s) => s.method === "copy").reduce((n, s) => n + s.bytes, 0);
-  const left = needBytes ? free(root) : null;
-  if (left != null && left < needBytes + SPACE_MARGIN) {
+  // 받아 둔 것이 없는 쪽(미설치·폴더 없음)은 파일을 옮기지 않고 새 자리만 설정에 저장한다(시도 2 ③)
+  const steps = changing.map((k) =>
+    has(k)
+      ? { kind: k, from: current[k], to: to[k], method: sameVolume(current[k], to[k]) ? "rename" : "copy", bytes: sizes[k] }
+      : { kind: k, from: current[k] || "", to: to[k], method: "set", bytes: 0 }
+  );
+  const moves = steps.filter((s) => s.method !== "set");
+  for (const s of moves) {
+    if (nonEmpty(s.to)) return { ok: false, status: 409, error: "고른 곳에 이미 같은 이름의 폴더가 있고 비어 있지 않습니다. 다른 폴더를 골라 주세요." };
+  }
+  const copies = moves.filter((s) => s.method === "copy");
+  if (copies.some((s) => !(Number.isFinite(s.bytes) && s.bytes >= 0))) return { ok: false, status: 409, pending: true, reason: "size-unknown", error: "옮길 크기를 아직 재는 중입니다. 잠시 뒤 다시 시도해 주세요." };
+  const needBytes = copies.reduce((n, s) => n + s.bytes, 0);
+  const left = copies.length ? free(root) : null;
+  if (copies.length && !(Number.isFinite(left) && left >= 0)) return { ok: false, status: 409, pending: true, reason: "free-unknown", error: "그 드라이브 남은 공간을 확인하지 못했습니다. 드라이브 연결을 확인한 뒤 다시 시도해 주세요." };
+  if (copies.length && left < needBytes + SPACE_MARGIN) {
     const gb = (b) => Math.ceil(b / 1024 ** 3);
     return { ok: false, status: 400, error: `그 드라이브 남은 공간이 모자랍니다(필요 약 ${gb(needBytes) + 2}GB, 남은 ${Math.floor(left / 1024 ** 3)}GB).` };
   }
@@ -99,13 +118,13 @@ export function rootMoveOps(plan) {
   if (!plan?.ok || plan.noop) return [];
   const copies = plan.steps.filter((s) => s.method === "copy");
   const renames = plan.steps.filter((s) => s.method === "rename");
-  const from = Object.fromEntries(plan.steps.map((s) => [s.kind, s.from]));
+  const KEY = { image: "imageDir", music: "modelsDir" };
   return [
     { op: "prepare", dirs: copies.map((s) => s.to), marker: true },
     ...copies.map((s) => ({ op: "copy", kind: s.kind, from: s.from, to: s.to })),
     ...renames.map((s) => ({ op: "rename", kind: s.kind, from: s.from, to: s.to })),
-    { op: "verify", kinds: plan.steps.map((s) => s.kind) },
-    { op: "commit", set: { ...(plan.to.image && from.image ? { imageDir: plan.to.image } : {}), ...(from.music ? { modelsDir: plan.to.music } : {}) }, previous: { ...(from.image ? { imageDir: from.image } : {}), ...(from.music ? { modelsDir: from.music } : {}) } },
+    { op: "verify", kinds: [...copies, ...renames].map((s) => s.kind) },
+    { op: "commit", set: Object.fromEntries(plan.steps.map((s) => [KEY[s.kind], s.to])), previous: Object.fromEntries(plan.steps.filter((s) => s.from).map((s) => [KEY[s.kind], s.from])) },
     { op: "cleanup-originals", paths: copies.map((s) => s.from) },
   ];
 }
@@ -166,20 +185,43 @@ export function checkOutputTarget({ target, kind, models = {}, protectedDirs = [
   return { ok: true, dir };
 }
 
-/** 같은 이름이 있으면 「이름 (2).png」… 기존 파일은 덮어쓰지 않는다. 다 차면 null */
-export function uniqueOutputName({ dir, base, ext, exists, p = nodePath, max = 999 }) {
-  const safe = String(base || "그림").replace(/[\/:*?"<>|\x00-\x1f]/g, "_").trim().slice(0, 120) || "그림";
-  const e = ext.startsWith(".") ? ext : `.${ext}`;
-  for (let i = 1; i <= max; i++) {
-    const name = i === 1 ? `${safe}${e}` : `${safe} (${i})${e}`;
-    if (!exists(p.join(dir, name))) return p.join(dir, name);
-  }
-  return null;
+const WIN_RESERVED = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]|conin\$|conout\$)$/i;
+/**
+ * 파일 이름 한 칸(폴더 구분 없음)으로 안전하게 — 두 구분자(\\ /)·윈도우 금지 글자·제어 글자는 「_」, 끝 점·공백 제거,
+ * 「.」「..」·빈 이름은 기본 이름, 윈도우 예약 이름(CON·NUL·COM1…, 확장자가 붙어도)은 앞에 「_」(시도 2 ②).
+ */
+export function safeBaseName(base, fallback = "그림") {
+  const clean = (s) => s.normalize("NFC").replace(/[\\/:*?"<>|\x00-\x1f\x7f]/g, "_").trim().replace(/[. ]+$/, "");
+  let s = clean(String(base ?? "")).slice(0, 120).replace(/[. ]+$/, "");
+  if (!s || /^\.+$/.test(s)) s = fallback;
+  if (WIN_RESERVED.test(s.split(".")[0].trim())) s = `_${s}`;
+  return s;
 }
 
-/** 결과 폴더 저장 실패 — 엔진이 가진 결과(작업 결과 파일)는 그대로 두고 안내만 */
-export function outputSaveFailure(err, dir) {
+/**
+ * 같은 이름이 있으면 「이름 (2).png」… 후보 목록. 여기서 exists로 고른 이름은 참고일 뿐이고,
+ * 실제 쓰기(단계 2)는 후보마다 fs.open(경로, "wx")(O_CREAT|O_EXCL — 이미 있으면 EEXIST)로 만들고 EEXIST면 다음 후보로 넘어간다.
+ * 임시 파일에 다 쓴 뒤 옮길 때도 덮어쓰는 rename이 아니라 link(없을 때만 성공) 후 임시 파일 삭제 — 어느 경우에도 기존 파일을 덮어쓰지 않는다.
+ */
+export function outputNameCandidates({ dir, base, ext, p = nodePath, max = 999 }) {
+  const safe = safeBaseName(base);
+  const e = `.${String(ext || "png").replace(/^\./, "").replace(/[^a-z0-9]/gi, "").slice(0, 8).toLowerCase() || "png"}`;
+  const out = [];
+  for (let i = 1; i <= max; i++) out.push(p.join(dir, i === 1 ? `${safe}${e}` : `${safe} (${i})${e}`));
+  return out;
+}
+
+/** 후보 중 지금 없는 첫 이름(참고용 — 위 설명대로 실제 쓰기는 wx로 다시 확인). 다 차면 null */
+export function uniqueOutputName({ dir, base, ext, exists, p = nodePath, max = 999 }) {
+  return outputNameCandidates({ dir, base, ext, p, max }).find((f) => !exists(f)) ?? null;
+}
+
+/**
+ * 결과 폴더 저장 실패 — 엔진이 가진 결과(작업 결과 파일)는 그대로 두고 이유만. 응답에 경로를 넣지 않는다(시도 2 ⑤, 격리 사이트에도 그대로 보냄).
+ */
+export function outputSaveFailure(err) {
   const code = err && typeof err === "object" ? err.code : "";
-  const why = code === "ENOSPC" ? "남은 공간이 없습니다" : code === "EACCES" || code === "EPERM" ? "그 폴더에 쓸 권한이 없습니다" : code === "ENOENT" ? "폴더를 찾을 수 없습니다(분리된 드라이브일 수 있음)" : "저장하지 못했습니다";
-  return { kept: true, saved: false, message: `결과 저장 폴더(${dir})에 ${why}. 결과는 엔진에 그대로 있어 사이트에서 받을 수 있습니다.` };
+  const reason = code === "ENOSPC" ? "no-space" : code === "EACCES" || code === "EPERM" || code === "EROFS" ? "no-permission" : code === "ENOENT" || code === "ENODEV" ? "missing" : code === "EEXIST" ? "name-taken" : "failed";
+  const why = { "no-space": "남은 공간이 없습니다", "no-permission": "쓸 권한이 없습니다", missing: "폴더를 찾을 수 없습니다(분리된 드라이브일 수 있음)", "name-taken": "같은 이름의 파일이 너무 많습니다", failed: "저장하지 못했습니다" }[reason];
+  return { kept: true, saved: false, reason, message: `결과 저장 폴더에 ${why}. 그림은 엔진에 그대로 있어 사이트에서 받을 수 있습니다.` };
 }
