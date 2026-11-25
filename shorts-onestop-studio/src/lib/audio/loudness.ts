@@ -33,10 +33,13 @@ export const SUPPORTED_CHANNELS = { min: 1, max: 2 } as const;
 export function checkLoudnessInput(channels: unknown, rate: unknown): Exclude<UnmeasurableReason, "short" | "silent"> | null {
   if (typeof rate !== "number" || !Number.isFinite(rate) || rate < SUPPORTED_RATE.min || rate > SUPPORTED_RATE.max) return "rate";
   if (!Array.isArray(channels) || channels.length < SUPPORTED_CHANNELS.min || channels.length > SUPPORTED_CHANNELS.max) return "channels";
-  if (!channels.every((c) => c instanceof Float32Array)) return "channels";
-  const n = (channels[0] as Float32Array).length;
-  if (n < 1 || !channels.every((c) => (c as Float32Array).length === n)) return "length";
-  for (const c of channels as Float32Array[]) for (let i = 0; i < n; i++) if (!Number.isFinite(c[i])) return "nonfinite";
+  // 빈 슬롯(Array(1)·Object.assign(Array(2), {0: x}))은 every·map이 건너뛰므로 숫자 인덱스마다 직접 확인한다(Mac·Master 재현 2026-11-25)
+  for (let k = 0; k < channels.length; k++) if (!(channels[k] instanceof Float32Array)) return "channels";
+  const list = channels as Float32Array[];
+  const n = list[0].length;
+  if (n < 1) return "length";
+  for (let k = 1; k < list.length; k++) if (list[k].length !== n) return "length";
+  for (let k = 0; k < list.length; k++) { const c = list[k]; for (let i = 0; i < n; i++) if (!Number.isFinite(c[i])) return "nonfinite"; }
   return null;
 }
 

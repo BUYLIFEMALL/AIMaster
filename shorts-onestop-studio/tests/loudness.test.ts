@@ -127,6 +127,30 @@ test("입력 경계: 지원 범위 끝값과 기존 유효 입력은 그대로 �
   near(measureLoudness([sine(-20, 4), sine(-20, 4)], 48000).lufs, -20.0, 0.1, "스테레오 그대로");
 });
 
+// Mac·Master 재현 msg_1c72f9e4712b: 빈 슬롯은 every가 건너뛰어 TypeError
+test("입력 경계: 채널 배열의 빈 슬롯(처음·끝)은 channels·측정 불가·배율 1", () => {
+  const x = sine(-20, 1);
+  const cases: [unknown, string][] = [
+    [Array(1), "Array(1)"],
+    [Object.assign(Array(2), { 0: x }), "끝 슬롯 빔"],
+    [Object.assign(Array(2), { 1: x }), "처음 슬롯 빔"],
+    [Array(2), "두 슬롯 모두 빔"],
+  ];
+  for (const [ch, why] of cases) {
+    let m;
+    assert.doesNotThrow(() => { m = measureLoudness(ch as Float32Array[], 48000); }, why);
+    assert.equal(m!.lufs, null, why); assert.equal(m!.unmeasurable, "channels", why);
+    assert.deepEqual(gainForTarget(m!), { gain: 1, gainDb: 0, limitedBy: "unmeasurable" }, why);
+  }
+});
+
+test("입력 경계 회귀: 정상 44.1kHz·48kHz 모노·스테레오는 그대로", () => {
+  near(measureLoudness([sine(-20, 4, 44100)], 44100).lufs, -23.0, 0.1, "44.1k 모노");
+  near(measureLoudness([sine(-20, 4, 44100), sine(-20, 4, 44100)], 44100).lufs, -20.0, 0.1, "44.1k 스테레오");
+  near(measureLoudness([sine(-20, 4)], 48000).lufs, -23.0, 0.1, "48k 모노");
+  near(measureLoudness([sine(-20, 4), sine(-20, 4)], 48000).lufs, -20.0, 0.1, "48k 스테레오");
+});
+
 test("applyGain: 잘못된 배율은 그대로(복사본)", () => {
   const x = sine(-20, 0.5);
   for (const g of [Number.NaN, Number.POSITIVE_INFINITY, 0, -1]) {
