@@ -1492,6 +1492,7 @@ AIF-TIKTOK-CONNECTION-REVOCATION-LAB / Codex(SNS) CC-SNS-01: Master msg_94f220c1
 AIF-TIKTOK-CONNECTION-REVOCATION-LAB / Codex(SNS) CC-SNS-01 해제: dcfda2d3d (PG 승인 철회·저장/소비 경합 포함 18/18·잔류 0).
 AIF-TIKTOK-CONNECTION-STORE-MOCK / Codex(SNS) CC-SNS-01: Master msg_88df15e72db5 배정. ai-influencer-studio/src/lib/tiktok/connectionStore.ts 및 tests/tiktokOAuthConnectionStore.test.mjs 신규 두 파일만. 연결 저장 주입 모의.
 AIF-TIKTOK-CONNECTION-STORE-MOCK / Codex(SNS) CC-SNS-01 해제: bad623503 (저장 모의 16/16·기존 67/67·타입 검사 통과).
+AIF-TIKTOK-OAUTH-SINGLE-CONSUME-MOCK / Codex(SNS) CC-SNS-01: Master msg_ce765f4ee130 배정. ai-influencer-studio/src/lib/tiktok/flow.ts, tests/tiktokOAuthFlow.test.mjs·tests/tiktokOAuthRoutes.test.mjs만. 한 번 소비·저장 주입 모의.
 
 ENGINE-089-OWNER-HELPER-W5-WINDOWS-DIRECT-OBSERVE / Codex(Music) 해제: 코드 a26f9c6ba, 기록 fbcdf45bc, 고정 Go 36/36·Node 465/465·Electron 1/1, 독립 검수 대기.
 
