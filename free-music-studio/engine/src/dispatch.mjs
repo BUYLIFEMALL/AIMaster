@@ -113,6 +113,20 @@ async function readOwned(journal) {
   return { journal: c.journal, fp: JSON.stringify(c.journal) };
 }
 
+/** 조건부 삭제 응답 판정 — 정확히 { cleared: true }(data 속성 하나)만 true, { cleared: false }만 false, 그 밖은 null(불명) */
+function clearVerdict(res) {
+  try {
+    if (!res || typeof res !== "object" || Array.isArray(res)) return null;
+    const keys = Reflect.ownKeys(res);
+    if (keys.length !== 1 || keys[0] !== "cleared") return null;
+    const d = Object.getOwnPropertyDescriptor(res, "cleared");
+    if (!d || !Object.hasOwn(d, "value")) return null;
+    return d.value === true ? true : d.value === false ? false : null;
+  } catch {
+    return null;
+  }
+}
+
 export function createRecoveryDispatcher({ plan, fx, journal }) {
   let running = false;
   return {
@@ -129,6 +143,9 @@ export function createRecoveryDispatcher({ plan, fx, journal }) {
         const first = await readOwned(journal);
         if (first.absent) return { state: "idle", settled: true, done: 0, total: 0 };
         if (first.unknown) return hold(first.unknown);
+        // 조건부 삭제 메서드가 없으면 정리를 확정할 수 없으므로 동작 전에 멈춘다(무조건 clear 대체 0)
+        if (typeof journal.clearIfSame !== "function") return hold("clear-unsupported");
+        const token = Object.freeze({ jobId: first.journal.jobId, genBefore: first.journal.genBefore, fp: first.fp });
         let pl;
         try {
           pl = await plan();
@@ -169,12 +186,17 @@ export function createRecoveryDispatcher({ plan, fx, journal }) {
         // 지우기 직전에도 같은 기록(같은 작업·같은 내용)인지 — 바뀌었으면 지우지 않음
         const third = await readOwned(journal);
         if (third.unknown || third.absent || third.fp !== first.fp) return hold("journal-changed", done, total);
+        // 조건부 삭제(Master msg_eea1920c1ca3) — 처음 읽은 기록의 소유값(작업 번호·세대·내용 지문)과 같을 때만 저장소가 한 호출 안에서 지운다.
+        // 무조건 지우는 clear()로 대신하지 않는다. 확인된 성공({ cleared: true })만 idle·settled
+        let res;
         try {
-          await journal.clear();
+          res = await journal.clearIfSame(token);
         } catch {
-          return { state: "recovering", done, total };
+          return hold("clear-unknown", done, total); // 오류 — 지워졌는지 모름, 보존 전제로 멈춤
         }
-        return { state: "idle", settled: true, done, total };
+        const verdict = clearVerdict(res);
+        if (verdict === true) return { state: "idle", settled: true, done, total };
+        return hold(verdict === false ? "journal-changed" : "clear-unknown", done, total);
       } finally {
         running = false;
       }

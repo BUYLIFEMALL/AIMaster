@@ -89,6 +89,18 @@ function world(dirs) {
   return { dirs, calls, fail, probe, fx };
 }
 
+/** 메모리 조건부 삭제 — 실제 기록 저장소(read·clear) 위에 덧씌운다. 같은 기록일 때만 지움(실제 어댑터의 원자성은 별도 연결 조건) */
+function ownedJournal(journal) {
+  return {
+    read: () => journal.read(),
+    async clearIfSame(token) {
+      const cur = await journal.read();
+      if (!cur || !cur.journal || cur.journal.jobId !== token.jobId || JSON.stringify(cur.journal) !== token.fp) return { cleared: false };
+      await journal.clear();
+      return { cleared: true };
+    },
+  };
+}
 async function env({ upTo, commit = false, dirs }) {
   const fs = memFs({ [SETTINGS]: JSON.stringify({ gen: 7, lastJob: "old", imageDir: OLD_IMG, modelsDir: MUS, keep: 1 }) });
   const settings = createSettingsStore({ file: SETTINGS, fs, p });
@@ -101,7 +113,7 @@ async function env({ upTo, commit = false, dirs }) {
   if (commit) await settings.commit({ jobId: "job1", set: { imageDir: NEW_IMG, modelsDir: NEW_MUS }, genBefore: 7 });
   const w = world(dirs);
   const plan = () => planRecovery({ settings, journal, probe: w.probe, p });
-  return { fs, settings, journal, w, plan, d: createRecoveryDispatcher({ plan, fx: w.fx, journal }) };
+  return { fs, settings, journal, w, plan, d: createRecoveryDispatcher({ plan, fx: w.fx, journal: ownedJournal(journal) }) };
 }
 const settingsOf = (fs) => JSON.parse(fs.files.get(SETTINGS));
 
@@ -178,7 +190,7 @@ test("불명·잘못된 계획·기록 없음 → 동작 0(기록 보존)", asyn
     const fs = memFs();
     const journal = createMoveJournal({ file: JOURNAL, fs, p });
     await journal.start({ jobId: "job1", genBefore: 0, steps: STEPS, ops: OPS });
-    const d = createRecoveryDispatcher({ plan: async () => fp, fx: w.fx, journal });
+    const d = createRecoveryDispatcher({ plan: async () => fp, fx: w.fx, journal: ownedJournal(journal) });
     const out = await d.run();
     assert.equal(out.state, "failed", JSON.stringify(fp));
     assert.equal(w.calls.length, 0, JSON.stringify(fp));
@@ -189,7 +201,7 @@ test("불명·잘못된 계획·기록 없음 → 동작 0(기록 보존)", asyn
   const fs = memFs();
   const journal = createMoveJournal({ file: JOURNAL, fs, p });
   await journal.start({ jobId: "job1", genBefore: 0, steps: STEPS, ops: OPS });
-  assert.equal((await createRecoveryDispatcher({ plan: async () => Promise.reject(new Error("x")), fx: w.fx, journal }).run()).detail, "plan-error");
+  assert.equal((await createRecoveryDispatcher({ plan: async () => Promise.reject(new Error("x")), fx: w.fx, journal: ownedJournal(journal) }).run()).detail, "plan-error");
   // 기록이 없으면 계획이 할 일이 있다고 해도 동작 0
   const w2 = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
   const none = createRecoveryDispatcher({ plan: async () => ({ state: "recovering", ops: [{ op: "rename", kind: "image", from: NEW_IMG, to: OLD_IMG }] }), fx: w2.fx, journal: createMoveJournal({ file: JOURNAL, fs: memFs(), p }) });
@@ -210,7 +222,8 @@ test("정리 확인 전에는 recovering — 동작 뒤 다시 관측해 할 일
   const e2 = await env({ upTo: 2, dirs: { [NEW_IMG]: { dev: 5, ino: 11 }, [MUS]: { dev: 7, ino: 22 } } });
   e2.journal.clear = async () => Promise.reject(err("EBUSY"));
   const r2 = await e2.d.run();
-  assert.equal(r2.state, "recovering");
+  assert.deepEqual([r2.state, r2.detail], ["failed", "clear-unknown"]); // 삭제 오류 → 보존·중단(Master msg_eea1920c1ca3)
+  assert.notEqual(await e2.journal.read(), null);
 });
 
 // ── Master msg_90bbbe72e0a3 재현·보완 ──
@@ -226,8 +239,16 @@ function injectedJournal(responses) {
       i += 1;
       return typeof r === "function" ? r() : r;
     },
+    plainClears: 0,
     async clear() {
+      j.plainClears += 1; // 전달 모듈은 부르면 안 됨
+    },
+    async clearIfSame(token) {
+      const r = responses[Math.min(i, responses.length - 1)];
+      const cur = typeof r === "function" ? r() : r;
+      if (!cur || !cur.journal || JSON.stringify(cur.journal) !== token.fp) return { cleared: false };
       j.clears += 1;
+      return { cleared: true };
     },
   };
   return j;
@@ -463,4 +484,94 @@ test("실제 planRecovery 흐름 보존 — 정상 복구·불명(needs-check) �
   const bad = await env({ upTo: 2, dirs: { [NEW_IMG]: { dev: 7, ino: 22 }, [MUS]: { dev: 7, ino: 22 } } });
   const r = await bad.d.run();
   assert.deepEqual([r.state, r.reason, r.detail, bad.w.calls.length], ["failed", "needs-check", "identity-alias", 0]);
+});
+
+// ── Master msg_eea1920c1ca3(Mac msg_954abbd1486d) — 기록 소유 확인과 조건부 삭제 ──
+/** 상태를 가진 메모리 기록 저장소 — n번째 읽기 뒤 hook으로 기록을 바꿔 넣을 수 있다. clearIfSame은 지금 기록과 소유값이 같을 때만 지움 */
+function storeJournal(initial, { afterRead } = {}) {
+  const s = { rec: initial, reads: 0, clears: 0, plainClears: 0, tokens: [] };
+  s.read = async () => {
+    const out = s.rec === null ? null : { journal: s.rec };
+    s.reads += 1;
+    if (afterRead) afterRead(s.reads, s);
+    return out;
+  };
+  s.clear = async () => {
+    s.plainClears += 1;
+    s.rec = null;
+  };
+  s.clearIfSame = async (token) => {
+    s.tokens.push(token);
+    if (s.rec === null || s.rec.jobId !== token.jobId || s.rec.genBefore !== token.genBefore || JSON.stringify(s.rec) !== token.fp) return { cleared: false };
+    s.clears += 1;
+    s.rec = null;
+    return { cleared: true };
+  };
+  return s;
+}
+const okPlan = () => {
+  let n = 0;
+  return async () => (n++ === 0 ? { state: "recovering", ops: [RENAME_OP] } : { state: "idle", ops: [] });
+};
+
+test("조건부 삭제 — 같은 기록이면 한 호출로 지우고 idle·settled, 소유값은 처음 읽은 기록의 작업 번호·세대·지문", async () => {
+  const w = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
+  const j = storeJournal(GOOD);
+  const r = await createRecoveryDispatcher({ plan: okPlan(), fx: w.fx, journal: j }).run();
+  assert.deepEqual(r, { state: "idle", settled: true, done: 1, total: 1 });
+  assert.deepEqual([j.clears, j.plainClears, j.rec, j.tokens.length], [1, 0, null, 1]);
+  assert.deepEqual(j.tokens[0], { jobId: "job1", genBefore: 7, fp: JSON.stringify(GOOD) });
+  assert.ok(Object.isFrozen(j.tokens[0]));
+});
+
+test("재현 — 마지막 읽기 뒤 기록이 교체되면(다른 작업·같은 번호 새 세대·내용 변경) 대체 기록은 살아 있고 무조건 삭제 0", async () => {
+  const cases = {
+    "다른 작업": { ...GOOD, jobId: "job2" },
+    "같은 번호 새 세대": { ...GOOD, genBefore: 8 },
+    "같은 번호 내용 변경": { ...GOOD, intents: [{ i: 0, op: OPS[0].op, kind: OPS[0].kind }] },
+  };
+  for (const [name, replacement] of Object.entries(cases)) {
+    const w = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
+    // 읽기 1(선행)·2(계획 뒤)·3(지우기 직전 마지막 읽기) — 세 번째 읽기 직후 교체를 주입
+    const j = storeJournal(GOOD, { afterRead: (n, s) => {
+      if (n === 3) s.rec = replacement;
+    } });
+    const r = await createRecoveryDispatcher({ plan: okPlan(), fx: w.fx, journal: j }).run();
+    assert.equal(j.reads, 3, name);
+    assert.deepEqual([r.state, r.reason, r.detail, r.settled, r.done], ["failed", "needs-check", "journal-changed", undefined, 1], name);
+    assert.deepEqual([j.clears, j.plainClears], [0, 0], name);
+    assert.equal(j.rec, replacement, name); // 대체 기록 보존
+  }
+});
+
+test("조건부 삭제 메서드 누락·오류·불명 응답 → 기록 보존·중단, 무조건 clear 대체 0", async () => {
+  // 누락: 동작 전에 멈춤(fx 0)
+  const w0 = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
+  const j0 = storeJournal(GOOD);
+  delete j0.clearIfSame;
+  const r0 = await createRecoveryDispatcher({ plan: okPlan(), fx: w0.fx, journal: j0 }).run();
+  assert.deepEqual([r0.state, r0.detail, w0.calls.length, j0.plainClears, j0.rec], ["failed", "clear-unsupported", 0, 0, GOOD]);
+  // 오류: 지워졌는지 모름 → clear-unknown, plain clear 0
+  const w1 = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
+  const j1 = storeJournal(GOOD);
+  j1.clearIfSame = async () => Promise.reject(err("EBUSY"));
+  const r1 = await createRecoveryDispatcher({ plan: okPlan(), fx: w1.fx, journal: j1 }).run();
+  assert.deepEqual([r1.state, r1.detail, r1.settled, j1.plainClears, j1.rec], ["failed", "clear-unknown", undefined, 0, GOOD]);
+  // 불명 응답: 정확히 { cleared: true }만 성공
+  const weird = [undefined, null, true, {}, { cleared: "yes" }, { cleared: 1 }, { cleared: true, extra: 1 }, [true], { get cleared() {
+    return true;
+  } }];
+  for (const resp of weird) {
+    const w = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
+    const j = storeJournal(GOOD);
+    j.clearIfSame = async () => resp;
+    const r = await createRecoveryDispatcher({ plan: okPlan(), fx: w.fx, journal: j }).run();
+    assert.deepEqual([r.state, r.detail, r.settled, j.plainClears], ["failed", "clear-unknown", undefined, 0], String(JSON.stringify(resp)));
+  }
+  // 명시적 거절 { cleared: false } → journal-changed
+  const w2 = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
+  const j2 = storeJournal(GOOD);
+  j2.clearIfSame = async () => ({ cleared: false });
+  const r2 = await createRecoveryDispatcher({ plan: okPlan(), fx: w2.fx, journal: j2 }).run();
+  assert.deepEqual([r2.state, r2.detail, j2.plainClears, j2.rec], ["failed", "journal-changed", 0, GOOD]);
 });
