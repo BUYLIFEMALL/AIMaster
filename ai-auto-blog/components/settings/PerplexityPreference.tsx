@@ -12,12 +12,10 @@ import {
   findPerplexityModel,
   groupPerplexityModels,
   perplexityModelLabel,
-  readSavedPerplexitySetting,
-  savePerplexitySetting,
   validatePerplexitySetting,
   type PerplexityMode,
-  type PerplexitySettingSaveResult,
 } from '@/blog/utils/ai/perplexityModels'
+import { readSavedPerplexitySetting, savePerplexitySetting, type PerplexitySettingSaveResult } from '@/blog/utils/ai/perplexitySetting'
 
 type CheckState =
   | { kind: 'idle' }

@@ -148,13 +148,8 @@ export function validatePerplexitySetting(saved: unknown): PerplexitySettingChec
   return { ok: false, reason: 'mode', error: 'Perplexity 검색 방식 설정을 알 수 없습니다. 설정에서 검색 방식을 다시 선택해 주세요.' }
 }
 
-// ---------- S2(2026-11-26, Master msg_af77ea257874): 설정 화면에서 고른 검색 방식·모델을 이 브라우저에 기억 ----------
-// 기존 모델 선택(contentModels.ts)과 같은 방식(서버 저장·DB 변경 없음). 저장 전 검사하고, 잘못된 값은 저장하지 않는다.
-// 2026-11-26 Master msg_614e378ebc2d: 같은 브라우저의 다른 회원이 유료 모델 선택을 이어받지 않게 회원 id별 키로만 읽고 쓴다.
-// 소유자를 알 수 없는 예전 공용 키 값은 누구에게도 적용·이관하지 않는다. 회원 id가 없으면(로그아웃·확인 전) 읽지도 쓰지도 않는다.
-export const LEGACY_PERPLEXITY_SETTING_KEY = 'ai-auto-blog:perplexity-setting'
-export const perplexitySettingKey = (userId: string) => `ai-auto-blog:perplexity-setting:${userId}`
-
+// ---------- S2(2026-11-26, Master msg_af77ea257874): 방식별 비용 안내(순수 데이터) ----------
+// 브라우저 저장(회원별 키)은 앱마다 다르므로 각 앱의 utils/ai/perplexitySetting.ts가 맡는다(Master msg_c37d55ec0cf7, 공용 사본 분리).
 /** 첫 설정 화면에서 보여 주는 방식별 비용 안내(공식 가격표 2026-11-26). */
 export const PERPLEXITY_MODE_INFO: Record<PerplexityMode, { label: string; cost: string }> = {
   sonar: { label: '현재 방식(Sonar Pro, 기본)', cost: '지금과 같은 방식·요금입니다(설정을 바꾸지 않으면 그대로).' },
@@ -166,36 +161,4 @@ export const PERPLEXITY_MODE_INFO: Record<PerplexityMode, { label: string; cost:
     label: '검색 + 선택 모델로 화제 정리(Orchestrator)',
     cost: '검색 성공 1천 건당 $5 + 선택 모델의 토큰 요금(모델 옆 가격, 100만 토큰당) + 회원 OpenAI 정리 요금. 검색과 모델은 같은 Perplexity 크레딧에서 각각 차감됩니다.',
   },
-}
-
-/** 저장된 값이 없으면 null(=지금 Sonar). 깨진 값은 그대로 돌려줘 검사에서 오류가 나게 한다. 저장소를 못 쓰면 null. */
-export function readSavedPerplexitySetting(userId: string | null | undefined): unknown {
-  if (!userId) return null
-  let raw: string | null = null
-  try {
-    raw = window.localStorage.getItem(perplexitySettingKey(userId))
-  } catch {
-    return null
-  }
-  if (raw === null) return null
-  try {
-    return JSON.parse(raw)
-  } catch {
-    return raw
-  }
-}
-
-export type PerplexitySettingSaveResult = 'saved' | 'invalid' | 'failed'
-
-export function savePerplexitySetting(userId: string | null | undefined, setting: unknown): PerplexitySettingSaveResult {
-  if (!userId) return 'failed'
-  const check = validatePerplexitySetting(setting)
-  if (!check.ok) return 'invalid'
-  const value = check.mode === 'search_model' ? { mode: check.mode, model: check.model } : { mode: check.mode }
-  try {
-    window.localStorage.setItem(perplexitySettingKey(userId), JSON.stringify(value))
-    return 'saved'
-  } catch {
-    return 'failed'
-  }
 }

@@ -37,7 +37,11 @@ function memoryStorage(throwing = false) {
     removeItem: (k) => { m.delete(k) },
   }
 }
-const loadModels = (storage) => loadFile(path.join(root, 'utils/ai/perplexityModels.ts'), baseStubs, { window: { localStorage: storage } })
+// 공용 사본(모델·검증) + 앱 전용 저장 모듈을 합쳐서 본다(2026-11-26 Master msg_c37d55ec0cf7 분리).
+const loadModels = (storage) => ({
+  ...loadFile(path.join(root, 'utils/ai/perplexityModels.ts'), baseStubs, { window: { localStorage: storage } }),
+  ...loadFile(path.join(root, 'utils/ai/perplexitySetting.ts'), baseStubs, { window: { localStorage: storage } }),
+})
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status })
 const searchHit = { results: [{ title: '전기차 보조금 개편', url: 'https://news.example/a', snippet: '정부가 보조금을 바꾼다', date: '2026-11-25' }, { title: '충전 요금 인상', url: 'https://news.example/b', snippet: '요금 조정', date: '2026-11-24' }] }
 

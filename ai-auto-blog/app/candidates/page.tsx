@@ -12,7 +12,8 @@ import CategoryManagementModal from '@/blog/app/_components/CategoryManagementMo
 import ShortsSearch from '@/blog/components/candidates/ShortsSearch'
 import { clearCollectDraft, saveCollectDraft, takeCollectDraft } from '@/blog/utils/collectDraft'
 import { createMemberScreenGate, type MemberTicket } from '@/blog/utils/memberScreenGate'
-import { PERPLEXITY_MODE_INFO, readSavedPerplexitySetting, validatePerplexitySetting } from '@/blog/utils/ai/perplexityModels'
+import { PERPLEXITY_MODE_INFO, validatePerplexitySetting } from '@/blog/utils/ai/perplexityModels'
+import { readSavedPerplexitySetting } from '@/blog/utils/ai/perplexitySetting'
 
 interface Candidate {
   id: string

@@ -3,14 +3,18 @@
 export const dynamic = 'force-dynamic'
 
 import { ImageStorageNotice } from '@/blog/components/settings/ImageStorageNotice'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/blog/utils/supabase/client'
 import { getBlogBasePath, getBlogAuthPath } from '@/blog/utils/basePath'
 import CategoryManagementModal from '@/blog/app/_components/CategoryManagementModal'
-import { getErrorMessage } from '@/utils/errorMessage'
 import ShortsSearch from '@/blog/components/candidates/ShortsSearch'
+import { getErrorMessage } from '@/utils/errorMessage'
+import { clearCollectDraft, saveCollectDraft, takeCollectDraft } from '@/blog/utils/collectDraft'
+import { createMemberScreenGate, type MemberTicket } from '@/blog/utils/memberScreenGate'
+import { PERPLEXITY_MODE_INFO, validatePerplexitySetting } from '@/blog/utils/ai/perplexityModels'
+import { readSavedPerplexitySetting } from '@/blog/utils/ai/perplexitySetting'
 
 interface Candidate {
   id: string
@@ -38,6 +42,13 @@ interface NewsblurFeed {
 type Method = 'http' | 'rss' | 'perplexity' | 'shorts'
 
 // 유튜브 쇼츠 떡상 분석(v1.66)으로 저장한 주제는 DB 변경 없이 source_type='http', source_input=쇼츠 주소로 저장되어 있다.
+type BrowserSupabase = ReturnType<typeof createClient>
+type AuthUserResult = { data: { user: { id: string; email?: string | null } | null } }
+// 회원이 설정·결제 쪽에서 고쳐야 하는 Perplexity 오류 코드(utils/ai/perplexityErrors.ts). 한도·일시 오류는 잠시 뒤 다시 누르면 된다.
+const SETTINGS_FIX_CODES = new Set(['auth', 'balance', 'tier', 'tier_or_balance', 'forbidden', 'setting'])
+// 탭 저장소(설정 왕복 동안만 입력 초안 보관). 쓸 수 없는 환경이면 null.
+const tabStorage = () => { try { return window.sessionStorage } catch { return null } }
+
 const SHORTS_URL_PATTERN = /^https:\/\/www\.youtube\.com\/shorts\/[\w-]{11}$/
 const isShortsCandidate = (candidate: { source_input: string }) => SHORTS_URL_PATTERN.test(candidate.source_input)
 
@@ -57,18 +68,24 @@ const SOURCE_LABELS: Record<Method, string> = {
 
 export default function CandidatesPage() {
   const router = useRouter()
-  const [supabase, setSupabase] = useState<ReturnType<typeof createClient> | null>(null)
+  const [supabase, setSupabase] = useState<BrowserSupabase | null>(null)
   const [basePath, setBasePath] = useState('')
+  // 2026-11-26 Master msg_0250056eceab: 이 화면의 주인 회원. 회원이 바뀌거나 로그아웃하면 이전 회원 자료를 지우고, 늦은 이전 회원 응답은 버린다.
+  const gateRef = useRef(createMemberScreenGate())
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- 마운트 후 1회 초기화(서버 렌더/정적 프리렌더 단계에서는 브라우저 값을 쓸 수 없음)
+      // 서버 렌더에서는 브라우저 클라이언트를 만들 수 없어 마운트 후 한 번만 초기화한다.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSupabase(createClient())
       setBasePath(getBlogBasePath())
     }
   }, [])
 
   const [userEmail, setUserEmail] = useState<string | null>(null)
+  const [userId, setUserId] = useState('')
+  // 설정에서 고른 Perplexity 검색 방식(브라우저 저장). 저장이 없으면 지금 Sonar.
+  const [perplexityModeLabel, setPerplexityModeLabel] = useState('')
   const [loading, setLoading] = useState(true)
   const [candidates, setCandidates] = useState<Candidate[]>([])
   const [deletingId, setDeletingId] = useState<string | null>(null)
@@ -87,6 +104,8 @@ export default function CandidatesPage() {
   const [collecting, setCollecting] = useState(false)
   const [resultMsg, setResultMsg] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  // 2026-11-26 BLOG-PPLX-TIER-A: 서버가 돌려준 오류 코드(키·잔액·등급·권한이면 설정으로 이동 링크). 입력한 주제·카테고리는 그대로 둔다.
+  const [errorCode, setErrorCode] = useState<string | null>(null)
   const [collectCategoryId, setCollectCategoryId] = useState('')
 
   const [httpUrl, setHttpUrl] = useState('')
@@ -101,47 +120,134 @@ export default function CandidatesPage() {
   const [nbPasswordInput, setNbPasswordInput] = useState('')
   const [nbSaving, setNbSaving] = useState(false)
 
-  const loadCandidates = async (sb: ReturnType<typeof createClient>, userId: string) => {
+  const loadCandidates = async (sb: BrowserSupabase, userId: string, ticket: MemberTicket | null) => {
     const { data } = await sb
       .from('tistory_candidates')
       .select('*')
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
+    if (!gateRef.current.isCurrent(ticket)) return
     setCandidates(data ?? [])
   }
 
-  const loadCategories = async (sb: ReturnType<typeof createClient>) => {
+  const loadCategories = async (sb: BrowserSupabase, ticket: MemberTicket | null) => {
     const { data } = await sb.from('tistory_categories').select('id, name, slug').order('id', { ascending: true })
+    if (!gateRef.current.isCurrent(ticket)) return
     setCategories(data ?? [])
   }
 
-  const loadNewsblurFeeds = async () => {
+  const loadNewsblurFeeds = async (ticket: MemberTicket | null) => {
     try {
       const res = await fetch('/api/newsblur-account/feeds')
       const data = await res.json()
+      if (!gateRef.current.isCurrent(ticket)) return
       setNewsblurConnected(!!data.connected)
       setNewsblurUsername(data.username ?? null)
       setNewsblurFeeds(data.feeds ?? [])
       setNewsblurLoadError(data.error ?? null)
       if (data.feeds?.length > 0) setSelectedFeedId(data.feeds[0].id)
     } catch {
+      if (!gateRef.current.isCurrent(ticket)) return
       setNewsblurLoadError('NewsBlur 연결 상태를 확인하지 못했습니다.')
     }
   }
 
+  // 이전 회원의 후보·카테고리·입력·선택·결과·연결 표시를 모두 비운다(회원 전환·로그아웃 때만).
+  const resetScreen = () => {
+    gateRef.current.markDisplayed(null)
+    setLoading(true)
+    setUserEmail(null)
+    setUserId('')
+    setPerplexityModeLabel('')
+    setCandidates([])
+    setCategories([])
+    setCategoryFilter('all')
+    setShowCategoryModal(false)
+    setDeletingId(null)
+    setSelectedIds(new Set())
+    setMoveCategoryId('')
+    setIsMoving(false)
+    setMoveMsg(null)
+    setMethod('http')
+    setCollecting(false)
+    setResultMsg(null)
+    setErrorMsg(null)
+    setErrorCode(null)
+    setCollectCategoryId('')
+    setHttpUrl('')
+    setPerplexityTopic('')
+    setNewsblurConnected(false)
+    setNewsblurUsername(null)
+    setNewsblurFeeds([])
+    setNewsblurLoadError(null)
+    setSelectedFeedId('')
+    setNbUsernameInput('')
+    setNbPasswordInput('')
+    setNbSaving(false)
+  }
+
+  // 확인된 회원의 화면을 채운다(그 회원 초안만 복원, 그 회원 자료만 한 번 조회).
+  const enterMember = async (sb: BrowserSupabase, user: { id: string; email?: string | null }, ticket: MemberTicket | null) => {
+    // 화면에 다른 회원 자료가 남아 있으면 새 회원 요청·표시 전에 먼저 지운다(Master msg_7c0e0a98edba).
+    const shown = gateRef.current.displayed()
+    if (shown !== null && shown !== user.id) resetScreen()
+    gateRef.current.markDisplayed(user.id)
+    setUserEmail(user.email ?? null)
+    setUserId(user.id)
+    const pplx = validatePerplexitySetting(readSavedPerplexitySetting(user.id))
+    setPerplexityModeLabel(pplx.ok ? PERPLEXITY_MODE_INFO[pplx.mode].label + (pplx.mode === 'search_model' ? ` · ${pplx.model}` : '') : '설정 확인 필요')
+    // 설정에서 돌아온 경우: 같은 회원의 입력 초안을 한 번만 채운다(수집은 회원이 다시 눌러야 실행).
+    const restored = takeCollectDraft(tabStorage(), user.id, Date.now())
+    if (restored) {
+      setMethod(restored.method)
+      setPerplexityTopic(restored.topic)
+      setCollectCategoryId(restored.categoryId)
+    }
+    await Promise.all([loadCandidates(sb, user.id, ticket), loadCategories(sb, ticket), loadNewsblurFeeds(ticket)])
+    if (gateRef.current.isCurrent(ticket)) setLoading(false)
+  }
+
   useEffect(() => {
     if (!supabase) return
-    supabase.auth.getUser().then(async ({ data }) => {
-      const user = data?.user
-      if (!user) {
+    // 2026-11-26 Master msg_b1eef0fe9d9c: 조회 시작 표와 대조 — 그사이 인증 이벤트가 오면 늦은 결과(회원·로그인 이동)를 버리고 이벤트 쪽을 따른다.
+    const initial = gateRef.current.beginInitial()
+    supabase.auth.getUser().then(async ({ data }: AuthUserResult) => {
+      const user = data?.user ?? null
+      const decision = gateRef.current.acceptInitial(initial, user?.id ?? null)
+      const ticket = gateRef.current.ticket()
+      const plan = gateRef.current.planAfterAuth(decision, user?.id ?? null, ticket)
+      if (plan.reset) resetScreen()
+      if (plan.redirect) {
         router.push(`${getBlogAuthPath()}?redirect=${getBlogBasePath()}/candidates`)
         return
       }
-      setUserEmail(user.email ?? null)
-      await Promise.all([loadCandidates(supabase, user.id), loadCategories(supabase), loadNewsblurFeeds()])
-      setLoading(false)
+      if (plan.enter && user) await enterMember(supabase, user, ticket)
     })
-  }, [supabase, router])
+  }, [supabase, router]) // eslint-disable-line react-hooks/exhaustive-deps -- 마운트·클라이언트 준비 때 한 번
+
+  // 열린 화면에서 로그인 상태가 바뀌면(다른 회원으로 로그인·로그아웃) 이전 회원 화면을 지운다. 같은 회원 토큰 갱신은 그대로 둔다.
+  useEffect(() => {
+    if (!supabase) return
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      // 콜백 안에서는 판단만 하고 다른 auth 호출·대기는 하지 않는다(재진입 회피). 실제 작업은 다음 차례로 미룬다.
+      const user = session?.user ?? null
+      const decision = gateRef.current.onAuthChange(event, user?.id ?? null)
+      if (decision === 'keep') return
+      const ticket = gateRef.current.ticket()
+      setTimeout(() => {
+        // 실행 시점의 최신 상태로 계획: 화면에 그려진 회원이 지금 회원과 다르면 먼저 초기화(로그인 이동 여부와 분리),
+        // 로그인 이동은 아는 회원이 없을 때만(늦은 이동 차단), 진입은 최신 ticket일 때만(first·switch 모두).
+        const plan = gateRef.current.planAfterAuth(decision, user?.id ?? null, ticket)
+        if (plan.reset) resetScreen()
+        if (plan.redirect) {
+          router.push(`${getBlogAuthPath()}?redirect=${getBlogBasePath()}/candidates`)
+          return
+        }
+        if (plan.enter && user) void enterMember(supabase, user, ticket)
+      }, 0)
+    })
+    return () => subscription.unsubscribe()
+  }, [supabase, router]) // eslint-disable-line react-hooks/exhaustive-deps -- 구독은 클라이언트당 한 번
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) => {
@@ -154,11 +260,13 @@ export default function CandidatesPage() {
 
   const handleMoveSelected = async () => {
     if (selectedIds.size === 0 || !supabase) return
+    const ticket = gateRef.current.ticket()
     setIsMoving(true)
     setMoveMsg(null)
     const categoryId = moveCategoryId === '' ? null : Number(moveCategoryId)
     const ids = Array.from(selectedIds)
     const { error } = await supabase.from('tistory_candidates').update({ category_id: categoryId }).in('id', ids)
+    if (!gateRef.current.isCurrent(ticket)) return
     if (error) {
       setMoveMsg('이동 실패: ' + error.message)
     } else {
@@ -169,30 +277,32 @@ export default function CandidatesPage() {
     setIsMoving(false)
   }
 
-  const handleCollect = async (endpoint: string, body: Record<string, unknown>) => {
+  const handleCollect = async (endpoint: string, body: Record<string, unknown>, extraHeaders: Record<string, string> = {}) => {
+    const ticket = gateRef.current.ticket()
     setCollecting(true)
     setResultMsg(null)
     setErrorMsg(null)
+    setErrorCode(null)
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...extraHeaders },
         body: JSON.stringify(body),
       })
       const data = await res.json()
+      if (!gateRef.current.isCurrent(ticket)) return // 그사이 회원이 바뀌었으면 이전 회원 결과를 보여 주지 않는다
       if (!res.ok || !data.success) {
+        setErrorCode(typeof data.code === 'string' ? data.code : null)
         throw new Error(data.error || '수집에 실패했습니다.')
       }
       setResultMsg(`블로그 주제 ${data.count}건을 수집했습니다.`)
-      if (!supabase) throw new Error('Supabase 클라이언트가 아직 준비되지 않았습니다.')
-      const {
-        data: { user },
-      } = await supabase.auth.getUser()
-      if (user) await loadCandidates(supabase, user.id)
+      clearCollectDraft(tabStorage())
+      if (supabase && ticket) await loadCandidates(supabase, ticket.owner, ticket)
     } catch (err) {
+      if (!gateRef.current.isCurrent(ticket)) return
       setErrorMsg(getErrorMessage(err) || '알 수 없는 오류가 발생했습니다.')
     } finally {
-      setCollecting(false)
+      if (gateRef.current.isCurrent(ticket)) setCollecting(false)
     }
   }
 
@@ -213,13 +323,32 @@ export default function CandidatesPage() {
     })
   }
 
-  const handlePerplexitySubmit = (e: React.FormEvent) => {
+  const handlePerplexitySubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!perplexityTopic.trim()) return
+    if (!perplexityTopic.trim() || !userId) return
+    // 2026-11-26 Master msg_614e378ebc2d: 요청 직전에 지금 로그인한 회원이 이 화면이 읽은 회원과 같은지 확인한다(계정 전환 시 다른 회원 설정 사용 금지).
+    const current = supabase ? (await supabase.auth.getUser()).data?.user : null
+    if (current?.id !== userId) {
+      setResultMsg(null)
+      setErrorCode(null)
+      setPerplexityModeLabel('')
+      setErrorMsg('로그인한 계정이 바뀌었습니다. 화면을 새로고침한 뒤 다시 시도해 주세요.')
+      return
+    }
+    // 2026-11-26 Master msg_af77ea257874: 저장된 검색 방식이 잘못됐으면 요청을 보내지 않고 설정 안내(조용한 대체 없음).
+    const saved = readSavedPerplexitySetting(userId)
+    const check = validatePerplexitySetting(saved)
+    if (!check.ok) {
+      setResultMsg(null)
+      setErrorCode('setting')
+      setErrorMsg(check.error)
+      return
+    }
     handleCollect('/api/candidates/perplexity', {
       topic: perplexityTopic.trim(),
       categoryId: collectCategoryId || undefined,
-    })
+      ...(saved === null ? {} : { perplexitySetting: saved }),
+    }, { 'x-expected-member': userId })
   }
 
   const handleNewsblurConnect = async (e: React.FormEvent) => {
@@ -238,7 +367,7 @@ export default function CandidatesPage() {
       }
       setNbUsernameInput('')
       setNbPasswordInput('')
-      await loadNewsblurFeeds()
+      await loadNewsblurFeeds(gateRef.current.ticket())
     } catch (err) {
       setNewsblurLoadError(getErrorMessage(err) || 'NewsBlur 계정 연결에 실패했습니다.')
     } finally {
@@ -255,10 +384,12 @@ export default function CandidatesPage() {
   }
 
   const handleDelete = async (id: string) => {
+    const ticket = gateRef.current.ticket()
     setDeletingId(id)
     try {
       const res = await fetch(`/api/candidates/${id}`, { method: 'DELETE' })
       const data = await res.json()
+      if (!gateRef.current.isCurrent(ticket)) return
       if (!res.ok || !data.success) throw new Error(data.error || '삭제에 실패했습니다.')
       setCandidates((prev) => prev.filter((c) => c.id !== id))
     } catch (err) {
@@ -528,23 +659,33 @@ export default function CandidatesPage() {
               >
                 {collecting ? '검색 중...' : '현재 트렌딩 앵글로 주제 생성'}
               </button>
+              {perplexityModeLabel && (
+                <p className="text-[11px] text-slate-500">검색 방식: {perplexityModeLabel} · <a href="/settings" className="underline">설정에서 변경</a></p>
+              )}
             </form>
           )}
 
           {method === 'shorts' && (
             <ShortsSearch
+              key={userId}
               categoryId={collectCategoryId}
               savedSources={savedShortsSources}
               settingsHref={`${basePath}/settings`}
               onSaved={() => {
                 if (!supabase) return
-                supabase.auth.getUser().then(({ data }) => { if (data?.user) loadCandidates(supabase, data.user.id) })
+                const ticket = gateRef.current.ticket()
+                if (ticket) void loadCandidates(supabase, ticket.owner, ticket)
               }}
             />
           )}
 
           {resultMsg && <p className="mt-3 text-sm font-semibold text-green-600">{resultMsg}</p>}
           {errorMsg && <p className="mt-3 text-sm font-semibold text-red-600">{errorMsg}</p>}
+          {errorMsg && errorCode && SETTINGS_FIX_CODES.has(errorCode) && (
+            <p className="mt-1 text-xs text-slate-600">
+              입력한 주제와 카테고리는 그대로 남아 있습니다. <a href="/settings" onClick={() => saveCollectDraft(tabStorage(), userId, { method, topic: perplexityTopic, categoryId: collectCategoryId }, Date.now())} className="font-semibold text-blue-600 underline">설정에서 Perplexity 확인하기</a> 뒤 다시 「수집」을 눌러 주세요.
+            </p>
+          )}
         </div>
 
         <h2 className="mb-3 text-lg font-bold text-slate-900">수집된 블로그 주제</h2>
@@ -701,10 +842,9 @@ export default function CandidatesPage() {
         onClose={() => setShowCategoryModal(false)}
         onCategoriesUpdated={() => {
           if (!supabase) return
-          loadCategories(supabase)
-          supabase.auth.getUser().then(({ data }) => {
-            if (data?.user) loadCandidates(supabase, data.user.id)
-          })
+          const ticket = gateRef.current.ticket()
+          void loadCategories(supabase, ticket)
+          if (ticket) void loadCandidates(supabase, ticket.owner, ticket)
         }}
       />
     </div>

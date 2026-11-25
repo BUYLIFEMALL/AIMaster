@@ -21,6 +21,8 @@ const collector = loadTs('utils/ai/collector.ts', (name) => {
   if (name === '../safeFetch') return safe;
   if (name === '../yearPolicy') return year;
   if (name === './openaiRequestParams') return loadTs('utils/ai/openaiRequestParams.ts', () => ({})); // 2026-11-15 gpt-6-luna 교체
+  if (name === './perplexityModels') return loadTs('utils/ai/perplexityModels.ts', () => ({})); // 2026-11-26 Perplexity 기준 재사용(Master msg_c37d55ec0cf7)
+  if (name === './perplexityErrors') return loadTs('utils/ai/perplexityErrors.ts', () => ({}));
   return require(name);
 });
 

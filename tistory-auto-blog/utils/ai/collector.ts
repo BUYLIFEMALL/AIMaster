@@ -3,6 +3,8 @@ import * as cheerio from 'cheerio'
 import { BlockedUrlError, safeFetch } from '../safeFetch'
 import { sanitizeYear } from '../yearPolicy'
 import { openAIGenerationParams } from './openaiRequestParams'
+import { PerplexityRequestError, perplexitySettingError, type PerplexityErrorContext } from './perplexityErrors'
+import { validatePerplexityModel } from './perplexityModels'
 
 // gpt-4o-mini는 2027-01-14 종료 → 저가 추론 모델(2026-11-15, docs/AI_MODEL_CATALOG.md)
 const STRUCTURE_MODEL = 'gpt-6-luna'
@@ -322,34 +324,95 @@ const PERPLEXITY_SYSTEM_PROMPT = `당신은 최근 72시간 이내 한국어권�
 를 정리해서 알려주세요. 확인되지 않은 내용을 지어내지 마세요.`
 
 /** 퍼플렉시티 방식: 주어진 시드 주제로 현재 트렌딩 앵글을 검색한다. */
-export async function searchPerplexityTrending(topic: string, apiKey: string): Promise<string> {
-  if (!apiKey) {
-    throw new Error('Perplexity API 키가 없습니다. 설정 > API 키 설정에서 본인의 Perplexity API 키를 등록해주세요.')
-  }
+/** 수집 방식(설정 화면에서 고르고 서버가 다시 검사한 값). 없으면 지금 Sonar. */
+export type PerplexityCollectSetting = { mode: 'sonar' | 'search' } | { mode: 'search_model'; model: string }
 
-  const response = await fetch('https://api.perplexity.ai/chat/completions', {
+const PERPLEXITY_API = 'https://api.perplexity.ai'
+
+/** 한 번만 보낸다(자동 재시도 없음). 실패는 원문 없이 분류해 던지고 로그에는 상태·분류만 남긴다. */
+async function perplexityPost(path: string, apiKey: string, body: unknown, context: PerplexityErrorContext): Promise<unknown> {
+  const response = await fetch(`${PERPLEXITY_API}${path}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${apiKey}`,
     },
-    body: JSON.stringify({
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    const errorBody = await response.text().catch(() => '')
+    const failure = new PerplexityRequestError(response.status, errorBody, context)
+    console.warn('[perplexity] 글감 검색 실패', path, response.status, failure.code)
+    throw failure
+  }
+  return response.json()
+}
+
+type SearchResult = { title?: unknown; url?: unknown; snippet?: unknown; date?: unknown }
+
+/** Search API 결과를 정리용 원문으로(제목·날짜·주소·요약). 결과가 없으면 다음 단계(모델·정리)로 넘어가지 않는다. */
+async function searchSources(topic: string, apiKey: string): Promise<string> {
+  const data = (await perplexityPost('/search', apiKey, { query: topic, max_results: 10, search_recency_filter: 'week' }, 'sonar')) as { results?: SearchResult[] }
+  const results = Array.isArray(data?.results) ? data.results : []
+  const lines = results
+    .filter((r) => typeof r?.title === 'string' && typeof r?.url === 'string')
+    .map((r, i) => {
+      const date = typeof r.date === 'string' && r.date ? ` (${r.date})` : ''
+      const snippet = typeof r.snippet === 'string' ? r.snippet.slice(0, 600) : ''
+      return `[${i + 1}] ${r.title}${date}\n주소: ${r.url}\n요약: ${snippet}`
+    })
+  if (!lines.length) throw new Error('Perplexity 검색 결과가 없습니다. 주제를 바꿔 다시 시도해 주세요.')
+  return `주제: ${topic}\n\n최근 검색 자료:\n${lines.join('\n\n')}`
+}
+
+export async function searchPerplexityTrending(topic: string, apiKey: string, setting?: PerplexityCollectSetting): Promise<string> {
+  if (!apiKey) {
+    throw new Error('Perplexity API 키가 없습니다. 설정 > API 키 설정에서 본인의 Perplexity API 키를 등록해주세요.')
+  }
+
+  // 2026-11-26 Master msg_af77ea257874: 선택 모델은 어떤 요청보다 먼저 검사한다(조용한 대체·자동 유료 대체 없음).
+  if (setting?.mode === 'search_model') {
+    const check = validatePerplexityModel(setting.model)
+    if (!check.ok) throw perplexitySettingError(check.error)
+  }
+
+  if (setting?.mode === 'search') return searchSources(topic, apiKey)
+
+  if (setting?.mode === 'search_model') {
+    const sources = await searchSources(topic, apiKey)
+    const data = (await perplexityPost(
+      '/orchestrator/v1/chat/completions',
+      apiKey,
+      {
+        model: setting.model.trim(),
+        messages: [
+          { role: 'system', content: PERPLEXITY_SYSTEM_PROMPT },
+          { role: 'user', content: `${sources}\n\n위 검색 자료에 있는 사실만 근거로 정리하세요(자료에 없는 내용은 쓰지 마세요).` },
+        ],
+        temperature: 0.3,
+      },
+      'orchestrator',
+    )) as { choices?: { message?: { content?: string } }[] }
+    const content = data?.choices?.[0]?.message?.content?.trim()
+    if (!content) throw new Error('선택한 Perplexity 모델이 빈 응답을 반환했습니다.')
+    return content
+  }
+
+  // 저장 설정이 없거나 현재 방식이면 지금과 똑같은 Sonar 요청(BLOG-PPLX-TIER-A: 원문은 분류에만, 자동 재호출 없음).
+  const data = (await perplexityPost(
+    '/chat/completions',
+    apiKey,
+    {
       model: 'sonar-pro',
       messages: [
         { role: 'system', content: PERPLEXITY_SYSTEM_PROMPT },
         { role: 'user', content: `주제: ${topic}` },
       ],
       temperature: 0.3,
-    }),
-  })
-
-  if (!response.ok) {
-    const errorBody = await response.text()
-    throw new Error(`Perplexity 검색 요청이 실패했습니다. (${response.status}) ${errorBody}`)
-  }
-
-  const data = (await response.json()) as { choices?: { message?: { content?: string } }[] }
-  const content = data.choices?.[0]?.message?.content?.trim()
+    },
+    'sonar',
+  )) as { choices?: { message?: { content?: string } }[] }
+  const content = data?.choices?.[0]?.message?.content?.trim()
   if (!content) {
     throw new Error('Perplexity가 빈 응답을 반환했습니다.')
   }

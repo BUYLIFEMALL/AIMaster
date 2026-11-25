@@ -1,3 +1,5 @@
+> **⏳ 미배포 대기(2026-11-26, CC-BLOG-01, Master msg_c37d55ec0cf7) — Perplexity 공용 사본 기준 분리**: 티스토리 재사용을 위해 `utils/ai/perplexityModels.ts`에서 브라우저 저장 부분을 새 `utils/ai/perplexitySetting.ts`로 떼어냄(동작 같음). 공용 사본 `perplexity-shared-*` 4개(모델·오류·화면 회원·요청 회원)의 기준이 이 앱. 시험 350/350.
+
 > **⏳ 미배포 대기(2026-11-26, CC-BLOG-01, Master msg_7c0e0a98edba) — 후보 화면 빠른 로그아웃→다른 회원 로그인 초기화**: `utils/memberScreenGate.ts` markDisplayed·planAfterAuth, A 화면에서 로그아웃·B 로그인이 같은 차례여도 B 조회 전에 A 후보·초안·카테고리·오류·결과 초기화, B 조회 1회, 로그인 이동 0. 시험 `tests/member-screen-gate.test.cjs` 13개. 다음: Mac 재검수.
 
 > **⏳ 미배포 대기(2026-11-26, CC-BLOG-01, Master msg_b1eef0fe9d9c) — 후보 화면 초기 인증 응답 순서**: 처음 getUser(A)가 늦는 사이 인증 이벤트 B가 먼저 오면 늦은 A(진입·로그인 이동)를 버리고 B만 한 번 진입(`utils/memberScreenGate.ts` beginInitial·acceptInitial·anonymous). 시험 `tests/member-screen-gate.test.cjs` 10개(Mac 순서 A 지연→B 먼저→A 도착, 이후 로그아웃·같은 회원 갱신 회귀). 다음: Mac 재검수.
