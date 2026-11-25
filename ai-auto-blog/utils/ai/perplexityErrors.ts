@@ -6,7 +6,8 @@
 export type PerplexityErrorCode = 'auth' | 'balance' | 'tier' | 'forbidden' | 'rate_limit' | 'model' | 'upstream'
 export interface PerplexityErrorInfo { code: PerplexityErrorCode; status: number; requiredTier?: number; currentTier?: number }
 
-const TIER_RE = /usage tier\s*(\d+)?/i
+// 필요 등급 숫자가 명시된 거부 문장만 등급 문제로 본다(잔액 안내에 「tier」 단어만 있으면 잔액). Master msg_45e63faeeb37
+const TIER_RE = /requires\s+usage\s+tier\s*(\d+)/i
 const CURRENT_TIER_RE = /(?:organization|org|account)\s+is\s+on\s+tier\s*(\d+)/i
 
 function errorFields(bodyText: string): { type: string; code: string } {
@@ -25,9 +26,8 @@ export function classifyPerplexityError(status: number, bodyText: string): Perpl
   if (status === 402) {
     const tier = TIER_RE.exec(text)
     if (tier) {
-      const required = tier[1] ? Number(tier[1]) : undefined
       const current = CURRENT_TIER_RE.exec(text)
-      return { code: 'tier', status, requiredTier: required, currentTier: current ? Number(current[1]) : undefined }
+      return { code: 'tier', status, requiredTier: Number(tier[1]), currentTier: current ? Number(current[1]) : undefined }
     }
     return { code: 'balance', status }
   }

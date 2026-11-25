@@ -10,6 +10,7 @@ import { createClient } from '@/blog/utils/supabase/client'
 import { getBlogBasePath, getBlogAuthPath } from '@/blog/utils/basePath'
 import CategoryManagementModal from '@/blog/app/_components/CategoryManagementModal'
 import ShortsSearch from '@/blog/components/candidates/ShortsSearch'
+import { clearCollectDraft, saveCollectDraft, takeCollectDraft } from '@/blog/utils/collectDraft'
 
 interface Candidate {
   id: string
@@ -42,6 +43,8 @@ type AuthUserResult = { data: { user: { id: string; email?: string | null } | nu
 const errorText = (err: unknown, fallback: string) => (err instanceof Error && err.message) || fallback
 // 회원이 설정·결제 쪽에서 고쳐야 하는 Perplexity 오류 코드(utils/ai/perplexityErrors.ts). 한도·일시 오류는 잠시 뒤 다시 누르면 된다.
 const SETTINGS_FIX_CODES = new Set(['auth', 'balance', 'tier', 'forbidden'])
+// 탭 저장소(설정 왕복 동안만 입력 초안 보관). 쓸 수 없는 환경이면 null.
+const tabStorage = () => { try { return window.sessionStorage } catch { return null } }
 
 const SHORTS_URL_PATTERN = /^https:\/\/www\.youtube\.com\/shorts\/[\w-]{11}$/
 const isShortsCandidate = (candidate: { source_input: string }) => SHORTS_URL_PATTERN.test(candidate.source_input)
@@ -75,6 +78,7 @@ export default function CandidatesPage() {
   }, [])
 
   const [userEmail, setUserEmail] = useState<string | null>(null)
+  const [userId, setUserId] = useState('')
   const [loading, setLoading] = useState(true)
   const [candidates, setCandidates] = useState<Candidate[]>([])
   const [deletingId, setDeletingId] = useState<string | null>(null)
@@ -146,6 +150,14 @@ export default function CandidatesPage() {
         return
       }
       setUserEmail(user.email ?? null)
+      setUserId(user.id)
+      // 설정에서 돌아온 경우: 같은 회원의 입력 초안을 한 번만 채운다(수집은 회원이 다시 눌러야 실행).
+      const restored = takeCollectDraft(tabStorage(), user.id, Date.now())
+      if (restored) {
+        setMethod(restored.method)
+        setPerplexityTopic(restored.topic)
+        setCollectCategoryId(restored.categoryId)
+      }
       await Promise.all([loadCandidates(supabase, user.id), loadCategories(supabase), loadNewsblurFeeds()])
       setLoading(false)
     })
@@ -194,6 +206,7 @@ export default function CandidatesPage() {
         throw new Error(data.error || '수집에 실패했습니다.')
       }
       setResultMsg(`블로그 주제 ${data.count}건을 수집했습니다.`)
+      clearCollectDraft(tabStorage())
       if (supabase) {
         const {
           data: { user },
@@ -558,7 +571,7 @@ export default function CandidatesPage() {
           {errorMsg && <p className="mt-3 text-sm font-semibold text-red-600">{errorMsg}</p>}
           {errorMsg && errorCode && SETTINGS_FIX_CODES.has(errorCode) && (
             <p className="mt-1 text-xs text-slate-600">
-              입력한 주제와 카테고리는 그대로 남아 있습니다. <a href="/settings" className="font-semibold text-blue-600 underline">설정에서 Perplexity 확인하기</a> 뒤 다시 「수집」을 눌러 주세요.
+              입력한 주제와 카테고리는 그대로 남아 있습니다. <a href="/settings" onClick={() => saveCollectDraft(tabStorage(), userId, { method, topic: perplexityTopic, categoryId: collectCategoryId }, Date.now())} className="font-semibold text-blue-600 underline">설정에서 Perplexity 확인하기</a> 뒤 다시 「수집」을 눌러 주세요.
             </p>
           )}
         </div>

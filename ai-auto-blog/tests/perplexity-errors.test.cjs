@@ -40,6 +40,13 @@ test('classify: 401 auth, 402 balance, 402 with explicit usage tier, 403, 429, 4
   const tier = errors.classifyPerplexityError(402, body({ error: { message: 'Model requires usage tier 2 or higher, and your organization is on tier 1' } }))
   assert.deepEqual([tier.code, tier.requiredTier, tier.currentTier], ['tier', 2, 1])
   assert.equal(c(402, 'requires usage tier 1 or higher'), 'tier')
+  // 잔액 안내에 「tier」 단어가 들어 있어도 필요 등급 숫자가 명시되지 않으면 등급 거부로 보지 않는다(Master msg_45e63faeeb37)
+  for (const balanceText of [
+    body({ error: { message: 'Insufficient credits. Purchase credits to reach a higher usage tier.' } }),
+    'Your balance is too low for your current tier',
+    'usage tier upgrade available after payment',
+    'requires usage tier or higher',
+  ]) assert.equal(c(402, balanceText), 'balance', balanceText)
   assert.equal(c(403, body({ error: { message: 'Your organization does not have access to this model.' } })), 'forbidden')
   assert.equal(c(429, body({ error: { type: 'request_rate_limit_exceeded' } })), 'rate_limit')
   assert.equal(c(404, body({ error: { code: 'model_not_found' } })), 'model')
@@ -61,7 +68,8 @@ test('messages are specific, contain no raw body, and the tier message only stat
   assert.match(all[2], /등급/)
   assert.match(all[2], /필요 Tier 2/)
   assert.match(all[2], /현재 Tier 0/)
-  assert.doesNotMatch(m(402, 'requires usage tier or higher'), /필요 Tier|현재 Tier/)
+  assert.doesNotMatch(m(402, 'requires usage tier or higher'), /필요 Tier|현재 Tier|등급/)
+  assert.doesNotMatch(m(402, 'requires usage tier 2 or higher'), /현재 Tier/, 'current tier is shown only when stated')
   assert.match(all[3], /권한/)
   assert.match(all[4], /한도/)
   assert.match(all[6], /502/)
