@@ -42,8 +42,9 @@
 | `threads`(수동 글감 수집) | **Mac 재검수 4/4·Master 로컬 수락·미배포** | 앱 `2f913f6a7`, 공용 등록 `21020ab0c`, 보완 `31a6f4f14` |
 | `threads-content-ops`(웹 수동 글감 수집) | **Mac 독립 검수 통과·Master 로컬 수락·미배포** | 앱 `c4cd79d6a`, 공용 등록 `1260fca1d` |
 | `insta_auto_poster`(수동 주제 수집) | **Mac 모의 19/19·독립 4/4·Master 로컬 수락·미배포** | 앱 `7fdc3bb1e`, 공용 등록 `cb27ffbab`, 보완 `bb951c67a` |
-| `kakao_auto_poster`(수동 리포트) | **로컬 구현·모의 15/15·Mac 독립 검수 대기·미배포** | 앱 `0b4283d06`, 공용 등록 `5d9545d22` |
-| 나머지 5개 | **미착수** — Master가 한 앱씩 배정 | — |
+| `kakao_auto_poster`(수동 리포트) | **Mac 집중 9/9·독립 11/11·기존 예약 대조 5건·Master 로컬 수락·미배포** | 앱 `0b4283d06`, 공용 등록 `5d9545d22`, 게재일 보완 `85f104160` |
+| `web-crawler`(한 페이지 수동 AI 목록 분석) | **로컬 구현·모의 45/45·Mac 독립 검수 대기·미배포** | 앱 `af2ee5b3b`, 공용 등록 `a8b07bc4c` |
+| 나머지 4개 | **미착수** — Master가 한 앱씩 배정 | — |
 
 ### 3-4. 공통/앱별 경계(재사용 방법)
 - **공용 사본 4개**(글자까지 동일, 기준 `ai-auto-blog`): `utils/ai/perplexityModels.ts`(모델 49·최소 등급·검증·방식별 비용 안내) · `utils/ai/perplexityErrors.ts`(원문 없는 오류 분류) · `utils/memberScreenGate.ts`(화면 주인 회원·늦은 응답 무시·실행 계획) · `utils/expectedMember.ts`(화면 확인 회원 = 서버 인증 회원). 등록 `scripts/check-shared-modules.mjs`, 표 `docs/SHARED_MODULES.md` `perplexity-shared-*`.
@@ -63,7 +64,7 @@
 - 최초 후보 페이지의 서버 JSX props에도 후보·건수·키 등록 상태·계정 연동 자료를 싣지 않는다. 브라우저 회원 확인 뒤 회원 전용 조회를 보내고, 서버는 기대 회원과 이용 권한을 확인한 뒤에만 자료를 읽는다. 인스타 보완 `bb951c67a` 참고.
 
 ### 3-6. 남은 일·승인 필요
-1. **Master 후속 배정**을 확인한다. 카카오 수동 리포트 `0b4283d06`의 Mac 독립 검수 결과에 따라 보완하거나 다음 앱 한 개를 배정받는다.
+1. **Master 후속 배정**을 확인한다. 웹 크롤러 수동 AI 목록 분석 `af2ee5b3b`의 Mac 독립 검수 결과에 따라 보완하거나 다음 앱 한 개를 배정받는다.
 2. **실계정 검수(유료, 별도 승인)**: 가입 크레딧만 / Tier 0 / Tier 1 / Tier 2 계정에서 모델 목록·거절 안내·실제 호출 각 1회
 3. **배포(빌드 비용, 별도 승인)**: ai-auto-blog·tistory는 다음 배포 때 버전 +0.01(확장 코드 변경 없음 → manifest·ZIP·DB 버전만, `node scripts/check-extension-release.mjs <slug>`)
 4. **로컬 빌드 주의(tistory)**: 작업 중 package.json이 잠깐 깨졌던 내용이 `tistory-auto-blog/.next` Turbopack 캐시에 남아 기본 빌드만 실패. 다른 세션과 겹칠 수 있어 지우지 않았음. 로컬 Turbopack 빌드 전 `.next/cache` 비우기(또는 `npx next build --webpack`으로 확인). Vercel 빌드는 영향 없음.
@@ -90,7 +91,7 @@
 - **주인님 대상 글**: 쉬운 한국어 존댓말, 「계약」 대신 「동작 규칙」, 동그라미 숫자 금지, 끝에 비용 리포트.
 
 ## 7. 다음 첫 단계(임시 담당)
-1. `orca orchestration check --terminal "$ORCA_TERMINAL_HANDLE" --full`로 카카오 수동 리포트 `0b4283d06`의 Mac 검수 결과와 Master 후속 배정을 확인한다.
+1. `orca orchestration check --terminal "$ORCA_TERMINAL_HANDLE" --full`로 웹 크롤러 수동 AI 목록 분석 `af2ee5b3b`의 Mac 검수 결과와 Master 후속 배정을 확인한다.
 2. 다음 앱을 배정받으면 §3-4 순서를 따른다.
 3. Claude(Blog) 복귀 시 아래 작업 기록에 커밋 SHA·시험 결과·남은 일을 갱신해 인계한다.
 
@@ -106,3 +107,5 @@
 - **2026-11-26 · Threads 콘텐츠 운영 수락과 인스타 재사용** — Threads 콘텐츠 운영 Mac `msg_ff9b83d11726`, Master 수락 및 인스타 배정 `msg_f17676af8949`, 범위 승인 `msg_836900b217b4`. 인스타 수동 주제 수집 앱 `7fdc3bb1e`, 공용 `cb27ffbab`, 제출 `msg_493b46e720d7`. 기존 Sonar Pro 72시간 요청·후보 출처·글쓰기 연결, 등급·비용 안내, 계정 확인·전환과 두 설정 링크에서 방식·시드 복원을 모의 시험 13/13으로 확인했다. 타입·ESLint·0번 고지 통과, 공용 사본 24/24 일치. 맥미니 검수와 후속 배정 대기. [인스타 변경 기록](../insta_auto_poster/docs/IMPROVEMENTS.md)
 - **2026-11-26 · 인스타 초기 후보 서버 응답 보완** — Mac `msg_fe1fb73336c1`은 첫 HTML에 자료가 없더라도 서버 JSX props에 회원 자료가 포함되는 경우를 확인했다. Master `msg_6d84f8fdff96` 배정으로 최초 페이지와 회원 확인 뒤 자료 조회를 나눴다. 보완 `bb951c67a`, 제출 `msg_b4153289f1e0`. 모의 19/19로 초기 자료 조회 없음, 409에서 후보·키·NewsBlur 조회 없음, 전환 뒤 지연 응답 폐기, 수집 뒤 목록 갱신 및 기존 연결을 확인했다. 타입·ESLint·0번 고지 통과. 실제 Next Flight 전송은 미검증이며 Mac 재검수 대기.
 - **2026-11-26 · 인스타 로컬 수락과 카카오 재사용** — 인스타 Mac `msg_42487266f6cb` 모의 19/19·독립 4/4, Master 수락과 카카오 배정 `msg_b9280464c001`, 카카오 범위 승인 `msg_4466a64afdcd`. 카카오 수동 리포트 앱 `0b4283d06`, 공용 `5d9545d22`, 제출 `msg_63aecd721d3e`. 한국 날짜 조회 기간, 같은 회원 자료 조회, 설정 복원, 불명확한 결과의 같은 탭 재실행 제어, 예약 Sonar 바이트·이미지·저장·발송 순서를 모의 15/15로 확인했다. 타입·ESLint·0번 고지 통과, 사본 28/28 일치. 실제 API·발송과 배포는 별도이며 카카오 Mac 독립 검수 대기. [카카오 변경 기록](../kakao_auto_poster/docs/IMPROVEMENTS.md)
+- **2026-11-26 · 카카오 게재일 보완과 수락** — Mac `msg_6a7d0cb5bdcf` 반례로 승인 경로 두 곳에서 실제 달력 날짜를 검증했다. 보완 `85f104160`, 제출 `msg_2512dae7acb9`, Mac 재검수 `msg_3ca75a27e68f` 집중 9/9·독립 11/11·기존 예약 비교 5건 일치, Master 로컬 수락 `msg_c19e1773db0c`.
+- **2026-11-26 · 웹 크롤러 수동 AI 목록 분석** — 조사 `msg_aaaaaceb2bd9`, 승인 `msg_e9d0a5ce9c22`, 앱 `af2ee5b3b`, 공용 `a8b07bc4c`, 제출 `msg_9480fc88c542`. 같은 회원을 확인한 뒤 제공자 이름 조회와 기존 Sonar·Sonar Pro의 본인 키 요청을 연결했다. 설정 복귀 시 URL과 모델만 한 번 복원한다. 합성 모의 45/45, 타입·0번 고지 통과, ESLint는 카카오 Next 설정 지정으로 통과, 사본 31/31 일치. 실제 사이트·API·배포 없이 맥미니 독립 검수 대기. [웹 크롤러 변경 기록](../web-crawler/IMPROVEMENTS.md)
