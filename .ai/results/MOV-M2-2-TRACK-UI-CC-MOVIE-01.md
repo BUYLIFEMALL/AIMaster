@@ -34,3 +34,10 @@
 - 시험 새 3개 + 정적 렌더 문구 1줄: 같은 지문 + 새 복구 세대 → 거절·그대로·안내 0 / 클릭 뒤 끼어든 편집 → 거절·볼륨 그대로·안내 0, 정상은 keep 빼고 바뀐 트랙만 / 두 번 적용·updater 두 개 쌓임 → 두 번째 변경 0·결과는 한 번 적용과 같음. 집중 9/9, AVS `npm test` 181/181, tsc 0, eslint 0.
 - 브라우저(ego lite 확인 페이지, 실제 mediabunny): 「실측 -11.3 LUFS → 약 -14.0 LUFS(계산 추정)」 표시, 원음·배경음악 골라 적용 → clipVolume 0.73·music 0.34·내레이션 그대로, 안내 「원음(넣은 영상 소리) · 배경음악 볼륨을 바꿨습니다」.
 - 측정·렌더·저장·배포 0. 비용 없음.
+
+## 적용 요청 연결(msg_608e7208252b, 커밋 797a763a0)
+
+- 재현(Master, 957bd70fa): 복구 세대 1→2·원음이 마침 제안값 0.62인 복구 객체 → updater는 적용 0인데 summarizeApply(before, after)가 값만 비교해 [clip] 성공 안내. 다른 편집이 같은 값을 기록해도 같은 문제.
+- 고침: `prepareApply(before, m, gen, selected, getGeneration)` — 클릭 때 next를 순수하게 미리 계산, updater는 `cur === before`(같은 객체)이고 `getGeneration() === m.gen`일 때만 그 next 객체를 돌려줌(아니면 cur, 부작용 0, 두 번 호출도 같은 next). 안내는 `applyOutcome(req, after)` — 렌더 뒤 지금 프로젝트가 이 요청의 next 객체일 때만 summarizeApply(before, next), 아니면 성공 0. makeApplyUpdater 삭제(패널은 prepareApply만 사용).
+- 시험: 새 2개(Master 사례 세대 1→2 복구+0.62 → 적용 0·성공 0 / 같은 세대 다른 편집이 0.62 기록 → 성공 0 / 정상 선택은 keep 빼고 clip만 / 엄격 모드 두 번 호출 같은 next / 연속 적용 두 번째 요청은 music만·앞 요청으로 다시 세지 않음 / 적용 뒤 옛 제안은 준비 단계 거절) + 이전 3개를 prepareApply 기준으로 전환(같은 객체라도 세대가 다르면 그대로 추가). 고치기 전 새 시험은 함수 없음으로 실패 확인. 집중 11/11, AVS `npm test` 183/183, tsc 0, eslint 0.
+- 측정·저장·렌더·발행·운영 호출·빌드·배포 0. 비용 없음.
