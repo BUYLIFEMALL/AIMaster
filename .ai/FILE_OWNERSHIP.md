@@ -1214,3 +1214,4 @@ AIF-LIBRARY-3KINDS-CREATE / CC-SNS-01: Master msg_829ee643b1a1. ai-influencer-st
 AIF-LIBRARY-3KINDS-CREATE / CC-SNS-01 해제: cc83863f8.
 ENGINE-SYNTHETIC-DISPATCH / CC-MUSIC-01: Master msg_11dc4f653126. 새 파일 free-music-studio/engine/src/dispatch.mjs(복구 계획을 주입 메모리 어댑터로만 전달)·engine/tests/dispatch.test.mjs만. 실제 파일 API·경로·라우트·설정·설치·빌드·배포 0.
 ENGINE-SYNTHETIC-DISPATCH / CC-MUSIC-01 해제: 72633156f.
+FIS-V108-DEPLOY / CC-ECOM-01 등록(주인님 「진행해」 v1.08 빌드 1회 승인): free-image-studio/src/lib/version.ts, free-image-studio/docs/IMPROVEMENTS.md, docs/PENDING_DEPLOYS.md(무료 이미지 줄).
