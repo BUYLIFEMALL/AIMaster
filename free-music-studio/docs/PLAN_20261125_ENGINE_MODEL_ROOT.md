@@ -673,3 +673,10 @@ P1 전에는 어떤 범위도 실제 데이터 폴더에 연결하지 않는다.
 - **비 Windows·비 다윈**: `volume_other.go` 태그를 `!windows && !darwin`으로 좁혀 기존처럼 `UNPROVABLE`. op 두 개·응답 모양·경로/라벨/원문 비공개는 그대로.
 - **메인 PC 검증(2026-11-26)**: `gofmt` 0, darwin/arm64·darwin/amd64·linux/amd64·windows/amd64 각각 `go vet`·`go build`·`go test -c` 통과(실행 파일은 scratchpad에만 만들고 삭제), Windows `go test` 8/8(기존 7 + 다윈 판정표 1, 실제 D: 시험은 새 고유 폴더, 남은 항목 0). 메인에서는 macOS 실제 조회를 하지 않았다.
 - **Mac 실기(CX-QA-01 예정)**: 고정 소스에서 `FMS_OWNER_TESTROOT`를 로컬 APFS의 고유 임시 폴더(realpath, 이름에 `fms-owner` 포함, 시스템 경로 거절)로 지정하고 `go test -count=1 -v ./...` — `TestRealVolumeOnAPFS`가 그 안에서만 합성 폴더·파일·한글 폴더(지원), 없는 이름·없는 상위(`ENOENT`), 파일 링크·폴더 링크·중간 링크·FIFO·끝 `/`·`..` 포함 경로(`UNPROVABLE`), 파일 아래 경로(성공 금지)와 조회 전후 상태 동일, 요청 줄 응답 모양을 확인한다.
+
+### 16-20. R0-MAC FIFO 비차단 보완 (Master msg_d338ef5e6846, Mac msg_7e0affb072e3)
+
+- **문제**: 고정 `1f47c7e69`와 같은 방식의 Mac 실측에서, 쓰는 프로세스가 없는 합성 FIFO를 `O_EVTONLY|O_NOFOLLOW|O_CLOEXEC`로 열면 4초 넘게 대기했다(Apple open(2): FIFO를 읽기 쪽으로 열면 쓰는 쪽이 생길 때까지 막힘, `O_NONBLOCK`이면 바로 돌아옴). 보조 파일은 한 줄씩 순서대로 처리하므로 뒤 요청까지 멈춘다.
+- **보완**(`volume_darwin.go`): 열기 플래그에 `O_NONBLOCK`(멈춤 없음)과 `O_NOCTTY`(단말 장치가 제어 단말이 되지 않음)를 더했다. 열린 뒤 기존 종류 검사(폴더·일반 파일 밖 → `UNPROVABLE`)가 FIFO·장치를 그대로 거절한다. 링크 안 따라가기·inode 대조·APFS 판정·정해진 JSON·변경 0은 그대로.
+- **회귀 시험**(`TestFIFONonBlocking`, Mac 실기용): 고유 임시 폴더 안 합성 FIFO 조회 다음 줄에 합성 폴더 조회를 이어 보내 `Serve`가 3초 제한 안에(기대 1초 이내) `{"id":1,"ok":false,"code":"UNPROVABLE"}` · `{"id":2,"ok":true,"result":{"supported":true}}` 두 줄을 내고, 전후 파일 상태가 같아야 한다.
+- **메인 검증**: `gofmt` 0, darwin/amd64·darwin/arm64·linux/amd64·windows/amd64 `go vet` 0, Windows `go test` 8/8(실제 D: 고유 폴더 잔여 0). Mac에는 Go가 없어 메인에서 고정 SHA로 교차 빌드한 시험 실행 파일·보조 파일을 저장소 밖 `D:\Tools\fms-owner-qa\<SHA>\`에 두고 해시를 보고한다(외부 게시 0).

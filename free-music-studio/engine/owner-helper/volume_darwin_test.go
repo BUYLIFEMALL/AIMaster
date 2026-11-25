@@ -111,3 +111,45 @@ func TestRealVolumeOnAPFS(t *testing.T) {
 		t.Fatalf("요청 처리 뒤 파일 상태가 바뀜")
 	}
 }
+
+// 쓰는 쪽 없는 FIFO 조회가 멈추지 않고, 같은 입력 흐름의 다음 요청도 제한 시간 안에 처리되는가.
+func TestFIFONonBlocking(t *testing.T) {
+	root := darwinRoot(t)
+	work, err := os.MkdirTemp(root, "fifo-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(work)
+	fifo := filepath.Join(work, "fifo")
+	if err := syscall.Mkfifo(fifo, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	models := filepath.Join(work, "Models")
+	_ = os.Mkdir(models, 0o700)
+	before := darwinSnap(t, work)
+
+	in := `{"id":1,"op":"volumeInfo","args":{"path":` + q(fifo) + `}}` + "\n" +
+		`{"id":2,"op":"volumeInfo","args":{"path":` + q(models) + `}}` + "\n"
+	done := make(chan string, 1)
+	start := time.Now()
+	go func() {
+		var out strings.Builder
+		_ = Serve(strings.NewReader(in), &out, queryVolume)
+		done <- out.String()
+	}()
+	select {
+	case got := <-done:
+		want := `{"id":1,"ok":false,"code":"UNPROVABLE"}` + "\n" + `{"id":2,"ok":true,"result":{"supported":true}}` + "\n"
+		if got != want {
+			t.Fatalf("응답: %q", got)
+		}
+		if d := time.Since(start); d > time.Second {
+			t.Fatalf("너무 오래 걸림: %v", d)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatalf("FIFO 조회가 3초 안에 끝나지 않음")
+	}
+	if darwinSnap(t, work) != before {
+		t.Fatalf("조회 뒤 파일 상태가 바뀜")
+	}
+}

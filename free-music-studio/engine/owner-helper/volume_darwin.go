@@ -21,7 +21,9 @@ func queryVolume(path string) string {
 	if darwinSyncedPath(path) {
 		return CodeUnsupported
 	}
-	fd, err := syscall.Open(path, syscall.O_EVTONLY|syscall.O_NOFOLLOW|syscall.O_CLOEXEC, 0)
+	// O_NONBLOCK: 쓰는 쪽이 없는 FIFO 등에서 open이 멈추지 않게(Mac msg_7e0affb072e3 실측 4초 넘게 대기, Apple open(2)).
+	// O_NOCTTY: 단말 장치를 열어도 제어 단말이 되지 않게. 열린 뒤 종류 검사에서 폴더·일반 파일 밖은 거절.
+	fd, err := syscall.Open(path, syscall.O_EVTONLY|syscall.O_NOFOLLOW|syscall.O_CLOEXEC|syscall.O_NONBLOCK|syscall.O_NOCTTY, 0)
 	if err != nil {
 		switch {
 		case errors.Is(err, syscall.ENOENT):
