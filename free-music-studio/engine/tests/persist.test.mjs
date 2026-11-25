@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { createMoveJournal, createSettingsStore, recoveryInput, SettingsCorruptError, JournalBusyError, writeAtomic } from "../src/persist.mjs";
+import { CommitConflictError, createMoveJournal, createSettingsStore, recoveryInput, SettingsCorruptError, JournalBusyError, writeAtomic } from "../src/persist.mjs";
 
 const p = path.win32;
 const DIR = "C:\\Users\\u\\AppData\\Local\\FreeMusicEngine";
@@ -144,13 +144,15 @@ const STEPS = [
   { kind: "image", method: "rename", from: "C:\\Old\\ImageModels", to: "E:\\R\\ImageModels", fromId: "1:2" },
   { kind: "music", method: "copy", from: "D:\\M", to: "E:\\R\\MusicModels", fromId: "3:4" },
 ];
+const OPS = [{ op: "prepare", dirs: ["E:\\R\\MusicModels"] }, { op: "copy", kind: "music" }, { op: "rename", kind: "image" }, { op: "verify" }, { op: "commit" }, { op: "cleanup-originals" }];
+const START = { jobId: "job1", genBefore: 7, steps: STEPS, ops: OPS };
 
 test("작업 기록 — 시작·intent·done, 다시 켠 뒤(새 인스턴스) 그대로 읽힘, 이미 있으면 덮지 않음", async () => {
   const fs = memFs();
   const j = createMoveJournal({ file: JOURNAL, fs, p });
   assert.equal(await j.read(), null);
   assert.deepEqual(recoveryInput(await j.read()), { state: "idle" });
-  await j.start({ jobId: "job1", genBefore: 7, steps: STEPS });
+  await j.start(START);
   await j.intent(0, "prepare");
   await j.done(0);
   await j.intent(1, "copy", "music");
@@ -158,17 +160,46 @@ test("작업 기록 — 시작·intent·done, 다시 켠 뒤(새 인스턴스) �
   const r = await again.read();
   assert.deepEqual(r.journal.intents, [{ i: 0, op: "prepare", state: "done" }, { i: 1, op: "copy", kind: "music", state: "intent" }]);
   assert.deepEqual(recoveryInput(r), { state: "recovering", journal: r.journal });
-  await assert.rejects(again.start({ jobId: "job2", genBefore: 8, steps: [] }), JournalBusyError);
+  await assert.rejects(again.start({ ...START, jobId: "job2" }), JournalBusyError);
   assert.equal((await again.read()).journal.jobId, "job1");
   await again.clear();
   assert.equal(await again.read(), null);
-  await again.clear(); // 없어도 오류 아님
+  await again.clear();
 });
 
-test("작업 기록 — 쓰기 실패하면 직전 기록 그대로, 손상·모양 틀림은 needs-check(지우지 않음)", async () => {
+test("작업 기록 — 계획과 다른 단계·번호·종류·순서는 쓰지 않음(쓰기 0)", async () => {
   const fs = memFs();
   const j = createMoveJournal({ file: JOURNAL, fs, p });
-  await j.start({ jobId: "job1", genBefore: 0, steps: STEPS });
+  await j.start(START);
+  await j.intent(0, "prepare");
+  const snap = fs.files.get(JOURNAL);
+  await assert.rejects(j.intent(1, "copy", "music")); // 앞 단계(0) 아직 안 끝남
+  await j.done(0);
+  const snap2 = fs.files.get(JOURNAL);
+  for (const [i, op, kind] of [[-1, "prepare"], [6, "commit"], [1, "rename", "image"], [1, "copy", "image"], [1, "copy"], [2, "rename", "image"].slice(0, 0), [0, "prepare"], [1, "delete-everything"], [1.5, "copy", "music"], ["1", "copy", "music"]]) {
+    if (i === undefined) continue;
+    await assert.rejects(j.intent(i, op, kind), undefined, `${i} ${op} ${kind}`);
+    assert.equal(fs.files.get(JOURNAL), snap2);
+  }
+  assert.notEqual(snap, snap2);
+  await assert.rejects(j.done(1)); // 의도 없는 단계
+  await assert.rejects(j.done(0)); // 이미 끝난 단계
+  // 동시에 같은 단계 의도 두 번 → 하나만
+  const rs = await Promise.allSettled([j.intent(1, "copy", "music"), j.intent(1, "copy", "music")]);
+  assert.deepEqual(rs.map((r) => r.status).sort(), ["fulfilled", "rejected"]);
+  assert.equal((await j.read()).journal.intents.length, 2);
+  // 시작 내용이 모호하면 기록 자체를 만들지 않음
+  for (const bad of [{ ...START, steps: [null] }, { ...START, ops: [{ op: "copy", kind: "image" }] }, { ...START, steps: [{ ...STEPS[0], fromId: "" }] }, { ...START, steps: [STEPS[0], STEPS[0]] }, { ...START, genBefore: -1 }]) {
+    const f = memFs();
+    await assert.rejects(createMoveJournal({ file: JOURNAL, fs: f, p }).start(bad), TypeError);
+    assert.equal(f.files.has(JOURNAL), false);
+  }
+});
+
+test("작업 기록 — 쓰기 실패하면 직전 기록 그대로, 손상·모호한 기록은 needs-check(쓰기·삭제 0)", async () => {
+  const fs = memFs();
+  const j = createMoveJournal({ file: JOURNAL, fs, p });
+  await j.start({ ...START, genBefore: 0 });
   await j.intent(0, "prepare");
   const before = fs.files.get(JOURNAL);
   for (const phase of ["before", "partial"]) {
@@ -177,32 +208,74 @@ test("작업 기록 — 쓰기 실패하면 직전 기록 그대로, 손상·모
     assert.equal(fs.files.get(JOURNAL), before, phase);
   }
   fs.fail.write = () => null;
-  fs.fail.rename = () => "before";
-  await assert.rejects(j.intent(1, "copy", "music"));
-  assert.equal(fs.files.get(JOURNAL), before);
-  fs.fail.rename = () => null;
-  await assert.rejects(j.done(9)); // 의도 없는 단계
-  await assert.rejects(j.intent(1, "delete-everything"));
-  for (const bad of ["{oops", "[]", JSON.stringify({ jobId: "x", genBefore: -1, steps: [], intents: [] }), JSON.stringify({ jobId: "x", genBefore: 0, steps: [], intents: [{ i: 0, op: "rm-rf", state: "intent" }] }), JSON.stringify({ jobId: "", genBefore: 0, steps: [], intents: [] })]) {
+  const base = { jobId: "x", genBefore: 0, steps: STEPS, ops: OPS, intents: [] };
+  const bads = [
+    "{oops",
+    "[]",
+    JSON.stringify({ ...base, steps: [null] }), // Master 재현
+    JSON.stringify({ ...base, intents: [{ i: -1, op: "prepare", state: "intent" }] }), // Master 재현
+    JSON.stringify({ ...base, steps: [null], intents: [{ i: -1, op: "prepare", state: "intent" }] }),
+    JSON.stringify({ ...base, intents: [{ i: 9, op: "commit", state: "done" }] }),
+    JSON.stringify({ ...base, intents: [{ i: 1, op: "rename", kind: "image", state: "done" }] }),
+    JSON.stringify({ ...base, intents: [{ i: 1, op: "copy", state: "done" }] }),
+    JSON.stringify({ ...base, intents: [{ i: 1, op: "copy", kind: "music", state: "done" }, { i: 0, op: "prepare", state: "done" }] }),
+    JSON.stringify({ ...base, intents: [{ i: 0, op: "prepare", state: "intent" }, { i: 1, op: "copy", kind: "music", state: "intent" }] }),
+    JSON.stringify({ ...base, intents: [{ i: 0, op: "prepare", state: "maybe" }] }),
+    JSON.stringify({ ...base, ops: [{ op: "rm-rf" }] }),
+    JSON.stringify({ ...base, ops: undefined }),
+    JSON.stringify({ ...base, steps: [{ kind: "video", method: "copy", from: "a", to: "b", fromId: "1" }] }),
+    JSON.stringify({ ...base, steps: [{ kind: "music", method: "copy", from: "D:\\M", to: "E:\\R" }] }),
+    JSON.stringify({ ...base, jobId: "" }),
+  ];
+  for (const bad of bads) {
     const f = memFs({ [JOURNAL]: bad });
     const jj = createMoveJournal({ file: JOURNAL, fs: f, p });
     const r = await jj.read();
     assert.ok(r.corrupt, bad);
-    assert.equal(recoveryInput(r).state, "failed");
-    assert.equal(recoveryInput(r).reason, "needs-check");
-    await assert.rejects(jj.start({ jobId: "n", genBefore: 0, steps: [] }), JournalBusyError); // 손상 기록도 덮지 않음
+    assert.deepEqual([recoveryInput(r).state, recoveryInput(r).reason], ["failed", "needs-check"], bad);
+    await assert.rejects(jj.start(START), JournalBusyError);
     await assert.rejects(jj.intent(0, "prepare"));
+    await assert.rejects(jj.done(0));
     assert.equal(f.files.get(JOURNAL), bad);
+    assert.ok(!f.log.some((l) => l[0] === "write" || l[0] === "rm"), bad);
   }
 });
 
-test("작업 기록 — 동시 intent/done도 한 번에 하나씩(빠짐 없음)", async () => {
-  const fs = memFs();
-  const j = createMoveJournal({ file: JOURNAL, fs, p });
-  await j.start({ jobId: "job1", genBefore: 1, steps: STEPS });
-  await Promise.all(Array.from({ length: 10 }, (_, i) => j.intent(i, "copy", "music")));
-  await Promise.all(Array.from({ length: 10 }, (_, i) => j.done(i)));
-  const r = await j.read();
-  assert.equal(r.journal.intents.length, 10);
-  assert.ok(r.journal.intents.every((x) => x.state === "done"));
+test("확정 재호출 — 같은 작업·같은 내용은 처음 세대 그대로, 다른 내용·세대 불일치·범위 초과는 변경 0", async () => {
+  const set = { imageDir: "E:\\R\\ImageModels", modelsDir: "E:\\R\\MusicModels" };
+  const fs = memFs({ [SETTINGS]: JSON.stringify({ gen: 3, lastJob: "old", imageDir: "C:\\Old\\ImageModels", modelsDir: "D:\\M", extra: "keep" }) });
+  const s = createSettingsStore({ file: SETTINGS, fs, p });
+  const first = await s.commit({ jobId: "job1", set, genBefore: 3 });
+  assert.equal(first.gen, 4);
+  const writes = fs.log.filter((l) => l[0] === "write").length;
+  const again = await s.commit({ jobId: "job1", set, genBefore: 3 }); // Master 재현: 3→4 다음 두 번째
+  assert.equal(again.gen, 4);
+  assert.equal(again.alreadyCommitted, true);
+  assert.equal(fs.log.filter((l) => l[0] === "write").length, writes); // 쓰기 0
+  const disk = fs.files.get(SETTINGS);
+  await assert.rejects(s.commit({ jobId: "job1", set: { ...set, modelsDir: "F:\\X" } }), CommitConflictError);
+  await assert.rejects(s.commit({ jobId: "job2", set, genBefore: 3 }), CommitConflictError); // 세대 불일치
+  assert.equal(fs.files.get(SETTINGS), disk);
+  assert.equal(json(fs, SETTINGS).extra, "keep");
+  // 세대 범위 초과
+  const big = memFs({ [SETTINGS]: JSON.stringify({ gen: Number.MAX_SAFE_INTEGER }) });
+  await assert.rejects(createSettingsStore({ file: SETTINGS, fs: big, p }).commit({ jobId: "j", set: {} }), SettingsCorruptError);
+  assert.deepEqual(json(big, SETTINGS), { gen: Number.MAX_SAFE_INTEGER });
+  await assert.rejects(s.commit({ jobId: "j", set: {}, genBefore: -2 }), TypeError);
+});
+
+test("확정 — 교체 뒤 응답 유실(rename 직후 오류) → 디스크 재확인으로 같은 작업을 두 번 확정하지 않음", async () => {
+  const set = { imageDir: "E:\\R\\ImageModels" };
+  const fs = memFs({ [SETTINGS]: JSON.stringify({ gen: 3, lastJob: "old", imageDir: "C:\\Old\\ImageModels" }) });
+  const s = createSettingsStore({ file: SETTINGS, fs, p });
+  fs.fail.rename = () => "after";
+  await assert.rejects(s.commit({ jobId: "job1", set, genBefore: 3 })); // 호출한 쪽은 실패로 보임
+  fs.fail.rename = () => null;
+  assert.deepEqual(json(fs, SETTINGS), { gen: 4, lastJob: "job1", imageDir: "E:\\R\\ImageModels" }); // 실제로는 반영됨
+  const retry = await s.commit({ jobId: "job1", set, genBefore: 3 });
+  assert.deepEqual([retry.gen, retry.alreadyCommitted], [4, true]);
+  assert.equal(json(fs, SETTINGS).gen, 4); // 두 번 올라가지 않음
+  // 직렬 갱신·미지 필드와 함께 섞여도 보존
+  await Promise.all([s.update({ a: 1 }), s.commit({ jobId: "job1", set }), s.update({ b: 2 })]);
+  assert.deepEqual(json(fs, SETTINGS), { gen: 4, lastJob: "job1", imageDir: "E:\\R\\ImageModels", a: 1, b: 2 });
 });

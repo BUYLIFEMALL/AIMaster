@@ -11,6 +11,13 @@ export class SettingsCorruptError extends Error {
     this.detail = why;
   }
 }
+export class CommitConflictError extends Error {
+  constructor(why) {
+    super("설정 확정이 지금 상태와 맞지 않아 바꾸지 않았습니다.");
+    this.code = "COMMIT_CONFLICT";
+    this.detail = why;
+  }
+}
 export class JournalBusyError extends Error {
   constructor() {
     super("다른 폴더 옮기기 작업 기록이 남아 있습니다.");
@@ -93,19 +100,74 @@ export function createSettingsStore({ file, fs, p = nodePath, rand } = {}) {
       await writeAtomic(fs, file, JSON.stringify(next, null, 2), { p, rand });
       return next;
     });
-  const commit = ({ jobId, set }) => {
+  /**
+   * 폴더 옮기기 확정 — 재호출에 안전(Master msg_23dba2d23e6d):
+   * - 이미 이 작업(lastJob === jobId)으로 확정돼 있고 바꿀 칸이 디스크와 같으면 쓰지 않고 그대로(교체 뒤 응답 유실 → 재확인해도 세대 그대로)
+   * - 이미 이 작업으로 확정됐는데 내용이 다르면 CommitConflictError, 변경 0
+   * - genBefore를 주면 지금 gen과 같을 때만 확정, 다르면 CommitConflictError(generation), 변경 0
+   * - gen이 안전한 정수 범위를 넘으면 SettingsCorruptError, 변경 0
+   */
+  const commit = ({ jobId, set, genBefore }) => {
     if (typeof jobId !== "string" || !jobId) return Promise.reject(new TypeError("작업 번호가 필요합니다."));
     if (!isPlainObject(set)) return Promise.reject(new TypeError("바꿀 설정은 객체여야 합니다."));
-    return update((cur) => {
+    if (genBefore !== undefined && !(Number.isSafeInteger(genBefore) && genBefore >= 0)) return Promise.reject(new TypeError("세대 값이 올바르지 않습니다."));
+    return serial(async () => {
+      const cur = await load();
       const gen = cur.gen === undefined ? 0 : cur.gen;
       if (!Number.isSafeInteger(gen) || gen < 0) throw new SettingsCorruptError("gen");
-      return { ...set, gen: gen + 1, lastJob: jobId };
+      if (cur.lastJob === jobId) {
+        const same = Object.keys(set).every((k) => JSON.stringify(cur[k]) === JSON.stringify(set[k]));
+        if (same) return { ...cur, alreadyCommitted: true };
+        throw new CommitConflictError("same-job-different-set");
+      }
+      if (genBefore !== undefined && gen !== genBefore) throw new CommitConflictError("generation");
+      if (gen + 1 > Number.MAX_SAFE_INTEGER) throw new SettingsCorruptError("gen-overflow");
+      const next = { ...cur, ...set, gen: gen + 1, lastJob: jobId };
+      await writeAtomic(fs, file, JSON.stringify(next, null, 2), { p, rand });
+      return next;
     });
   };
   return { read, update, commit };
 }
 
-const STEP_OPS = new Set(["prepare", "copy", "rename", "verify", "commit", "cleanup-originals", "cleanup-original", "remove-marked"]);
+// 계획 실행 단계(rootMoveOps가 만드는 것만). 복구 단계(cleanup-original·remove-marked)는 기록하지 않는다
+const PLAN_OPS = new Set(["prepare", "copy", "rename", "verify", "commit", "cleanup-originals"]);
+const KINDS = new Set(["image", "music"]);
+const METHODS = new Set(["copy", "rename", "set"]);
+const nonEmptyStr = (v) => typeof v === "string" && v.length > 0;
+
+/**
+ * 복구가 읽는 기록의 모양 검사(Master msg_23dba2d23e6d) — 모호하면 false(→ needs-check, 쓰기·삭제 0).
+ * steps: 종류(image|music) 중복 없음, method 열거, to 필수, copy·rename은 from·fromId 필수, set은 from 문자열.
+ * ops: 계획 단계만, copy·rename 단계는 같은 method의 step 종류를 가리킴.
+ * intents: i는 0 이상 ops 길이 미만 정수, op·kind가 ops[i]와 같음, 번호가 엄격히 늘어남, 마지막 하나만 intent일 수 있음.
+ */
+export function journalShapeOk(j) {
+  if (!isPlainObject(j) || !nonEmptyStr(j.jobId) || !Number.isSafeInteger(j.genBefore) || j.genBefore < 0) return false;
+  if (!Array.isArray(j.steps) || !Array.isArray(j.ops) || !Array.isArray(j.intents)) return false;
+  const seen = new Set();
+  for (const s of j.steps) {
+    if (!isPlainObject(s) || !KINDS.has(s.kind) || seen.has(s.kind) || !METHODS.has(s.method) || !nonEmptyStr(s.to)) return false;
+    seen.add(s.kind);
+    if (s.method === "set" ? typeof s.from !== "string" : !(nonEmptyStr(s.from) && nonEmptyStr(s.fromId))) return false;
+  }
+  for (const o of j.ops) {
+    if (!isPlainObject(o) || !PLAN_OPS.has(o.op)) return false;
+    if (o.op === "copy" || o.op === "rename") {
+      if (!j.steps.some((s) => s.kind === o.kind && s.method === o.op)) return false;
+    } else if (o.kind !== undefined) return false;
+  }
+  let last = -1;
+  for (const [n, x] of j.intents.entries()) {
+    if (!isPlainObject(x) || !Number.isSafeInteger(x.i) || x.i < 0 || x.i >= j.ops.length || x.i <= last) return false;
+    const o = j.ops[x.i];
+    if (x.op !== o.op || x.kind !== o.kind) return false;
+    if (x.state !== "intent" && x.state !== "done") return false;
+    if (x.state === "intent" && n !== j.intents.length - 1) return false;
+    last = x.i;
+  }
+  return true;
+}
 
 /**
  * 폴더 옮기기 작업 기록 — 단계마다 하기 전 intent, 끝나면 done을 덧붙여 통째로 원자 교체.
@@ -122,15 +184,7 @@ export function createMoveJournal({ file, fs, p = nodePath, rand } = {}) {
     chain = run.catch(() => {});
     return run;
   };
-  const valid = (j) =>
-    isPlainObject(j) &&
-    typeof j.jobId === "string" &&
-    j.jobId &&
-    Number.isSafeInteger(j.genBefore) &&
-    j.genBefore >= 0 &&
-    Array.isArray(j.steps) &&
-    Array.isArray(j.intents) &&
-    j.intents.every((x) => isPlainObject(x) && Number.isSafeInteger(x.i) && STEP_OPS.has(x.op) && (x.state === "intent" || x.state === "done"));
+  const valid = (j) => journalShapeOk(j);
   const read = async () => {
     const r = await readJsonObject(fs, file);
     if (r === null) return null;
@@ -149,23 +203,27 @@ export function createMoveJournal({ file, fs, p = nodePath, rand } = {}) {
     });
   return {
     read,
-    start: ({ jobId, genBefore, steps }) =>
+    /** steps = 계획(planRootMove) 단계, ops = 실행 순서(rootMoveOps) — intent의 i는 ops의 번호 */
+    start: ({ jobId, genBefore, steps, ops }) =>
       serial(async () => {
         if ((await read()) !== null) throw new JournalBusyError();
-        const j = { jobId, genBefore, steps, intents: [] };
+        const j = { jobId, genBefore, steps, ops, intents: [] };
         if (!valid(j)) throw new TypeError("작업 기록 내용이 올바르지 않습니다.");
         await save(j);
         return j;
       }),
+    /** ops[i]와 단계·종류가 같고, 앞 의도보다 뒤 번호이며, 앞 단계가 끝났을 때만 — 어긋나면 쓰지 않고 오류 */
     intent: (i, op, kind) =>
       mutate((j) => {
-        if (!STEP_OPS.has(op)) throw new TypeError("알 수 없는 단계입니다.");
-        j.intents.push({ i, op, ...(kind ? { kind } : {}), state: "intent" });
+        const next = { ...j, intents: [...j.intents, { i, op, ...(kind ? { kind } : {}), state: "intent" }] };
+        if (j.intents.some((x) => x.state !== "done")) throw new Error("앞 단계가 아직 끝나지 않았습니다.");
+        if (!valid(next)) throw new TypeError("계획과 맞지 않는 단계입니다.");
+        j.intents = next.intents;
       }),
     done: (i) =>
       mutate((j) => {
-        const x = [...j.intents].reverse().find((e) => e.i === i);
-        if (!x) throw new Error("의도 기록이 없는 단계입니다.");
+        const x = j.intents.find((e) => e.i === i);
+        if (!x || x.state !== "intent") throw new Error("의도 기록이 없는 단계입니다.");
         x.state = "done";
       }),
     clear: () =>
