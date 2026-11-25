@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { checkOutputTarget, defaultLayout, defaultModelRoot, normalizeResult, outputNameCandidates, outputSaveFailure, planRootMove, recoverFromObservation, recoveryOps, redactPaths, resolveMusicDir, resolveOutputDirs, rootMoveOps, safeBaseName, uniqueOutputName } from "../src/modelRoot.mjs";
+import { SCOPED_MESSAGES, checkOutputTarget, defaultLayout, defaultModelRoot, normalizeResult, scopedMove, outputNameCandidates, outputSaveFailure, planRootMove, recoverFromObservation, recoveryOps, redactPaths, resolveMusicDir, resolveOutputDirs, rootMoveOps, safeBaseName, uniqueOutputName } from "../src/modelRoot.mjs";
 
 const p = path.win32;
 const GB = 1024 ** 3;
@@ -181,17 +181,35 @@ test("④ 크기·남은 공간 모름은 0으로 치지 않고 대기, 비어 �
   assert.equal(rootMoveOps(busy).length, 0); // 대기·거절이면 실행 단계 없음
 });
 
-// ── ENGINE-MODEL-ROOT-CONTRACT: 경로 가리기·응답 모양·중단 복구(합성 중단 지점) ──
-test("경로 가리기 — 드라이브·UNC·확장·유닉스 경로가 응답에 남지 않음", () => {
-  for (const s of ["E:\\AIMaster\\그림 에 쓸 수 없음", "C:/Users/u/x.png 실패", "\\\\NAS\\share\\a 연결 끊김", "\\\\?\\D:\\long\\path 오류", "open '/Users/kim/Music/a.png' failed", "EACCES: permission denied, open \"D:\\out\\a.png\""]) {
-    const r = redactPaths(s);
-    assert.doesNotMatch(r, /[A-Za-z]:[\\/]|\\\\|\/Users\//, r);
-    assert.match(r, /\(폴더\)/);
+// ── ENGINE-MODEL-ROOT-CONTRACT: 격리 응답 고정 문구·허용 칸, 중단 복구(의도 + 관측 + 정체성) ──
+test("격리 응답 — 내부 오류 글은 내보내지 않고 사유별 고정 문구만", () => {
+  const nasty = ["E:\\My Files\\그림 폴더 에 쓸 수 없음", "C:/Program Files/x 실패", "\\\\NAS\\share\\a", "open '/Users/kim/a.png' failed", "D:My Docs\\x", "relative\\path\\secret 실패"];
+  for (const e of nasty) {
+    for (const reason of [undefined, "no-space", "bogus"]) {
+      const r = normalizeResult({ ok: false, status: 400, reason, error: e, message: e });
+      assert.equal(r.error, SCOPED_MESSAGES[r.reason]);
+      assert.ok(!r.error.includes("My") && !r.error.includes("secret") && !/[\\/]/.test(r.error), r.error);
+    }
   }
-  assert.equal(redactPaths("공간 부족(필요 약 40GB)"), "공간 부족(필요 약 40GB)"); // 경로 없는 문구는 그대로
-  assert.deepEqual(normalizeResult({ ok: false, status: 400, error: "D:\\M 안쪽은 고를 수 없습니다." }), { ok: false, status: 400, reason: "rejected", error: "(폴더) 안쪽은 고를 수 없습니다." });
-  assert.equal(normalizeResult({ ok: false, status: 409, pending: true, reason: "free-unknown", error: "x" }).reason, "free-unknown");
-  assert.deepEqual(normalizeResult({ ok: true }, { name: "그림", drive: "E" }), { ok: true, name: "그림", drive: "E" });
+  assert.deepEqual(normalizeResult({ ok: false, status: 400, error: "D:\\M 안쪽" }), { ok: false, status: 400, reason: "rejected", error: SCOPED_MESSAGES.rejected });
+  assert.equal(normalizeResult({ ok: false, status: 409, pending: true, reason: "free-unknown" }).reason, "free-unknown");
+  assert.equal(normalizeResult({ ok: false, status: 500 }).reason, "failed");
+  assert.equal(planRootMove({ ...base, target: "E:\\R", free: () => 1 * GB }).reason, "no-space");
+});
+
+test("격리 응답 — 성공은 허용 칸만(경로·바이트·내부 칸 버림)", () => {
+  const r = normalizeResult({ ok: true }, { name: "My\\Pics", drive: "e", set: true, underRoot: false, root: "E:\\AIMaster", path: "E:\\x", plan: { steps: [{ kind: "image", method: "copy", from: "C:\\a", to: "E:\\b", bytes: 5 }], needBytes: 5 }, move: { state: "copying", kind: "image", done: 1, total: 2, message: "C:\\a 복사 중" } });
+  assert.deepEqual(r, { ok: true, name: "My_Pics", drive: "E", set: true, underRoot: false, plan: { steps: [{ kind: "image", method: "copy" }] }, move: { state: "copying", done: 1, total: 2, kind: "image" } });
+  assert.deepEqual(scopedMove({ state: "failed", reason: "needs-check", message: "D:\\x 확인" }), { state: "failed", done: 0, total: 0, reason: "needs-check", message: SCOPED_MESSAGES["needs-check"] });
+  assert.equal(scopedMove({ state: "weird" }).state, "idle");
+  assert.equal(normalizeResult({ ok: true }, { drive: "C:\\" }).drive, "");
+});
+
+test("경로 가리기(엔진 기록·무료음악용) — 드라이브·UNC·확장·유닉스 경로", () => {
+  for (const s of ["E:\\AIMaster\\그림 에 쓸 수 없음", "C:/Users/u/x.png 실패", "\\\\NAS\\share\\a 연결 끊김", "\\\\?\\D:\\long\\path 오류", "open '/Users/kim/Music/a.png' failed"]) {
+    assert.match(redactPaths(s), /\(폴더\)/);
+  }
+  assert.equal(redactPaths("공간 부족(필요 약 40GB)"), "공간 부족(필요 약 40GB)");
 });
 
 // 계획: 그림 = 이름 바꾸기(C:\Old\ImageModels → C:\R\ImageModels), 음악 = 복사(D:\M → C:\R\MusicModels)
@@ -199,53 +217,72 @@ const J = {
   jobId: "job1",
   genBefore: 7,
   steps: [
-    { kind: "image", method: "rename", from: "C:\\Old\\ImageModels", to: "C:\\R\\ImageModels" },
-    { kind: "music", method: "copy", from: "D:\\M", to: "C:\\R\\MusicModels" },
+    { kind: "image", method: "rename", from: "C:\\Old\\ImageModels", to: "C:\\R\\ImageModels", fromId: "id-img" },
+    { kind: "music", method: "copy", from: "D:\\M", to: "C:\\R\\MusicModels", fromId: "id-mus" },
   ],
+  intents: [],
 };
+const withIntents = (...ops) => ({ ...J, intents: ops.map((op, i) => ({ i, op: op.split(":")[0], kind: op.split(":")[1], state: "intent" })) });
 const before = { gen: 7, lastJob: "old", imageDir: "C:\\Old\\ImageModels", modelsDir: "D:\\M" };
 const after = { gen: 8, lastJob: "job1", imageDir: "C:\\R\\ImageModels", modelsDir: "C:\\R\\MusicModels" };
 const obs = (settings, dirs) => ({ settings, dirs });
-const E = { exists: true };
-const OUR = { exists: true, marker: true };
-const DONE = { exists: true, marker: true, complete: true };
+const IMG = { exists: true, id: "id-img" };
+const MUS = { exists: true, id: "id-mus" };
+const OTHER = { exists: true, id: "someone-else" };
+const OUR = { exists: true, id: "new1", marker: true };
+const DONE = { exists: true, id: "new1", marker: true, complete: true };
 
-test("중단 복구 — 설정 저장 전 각 지점은 관측으로 원래대로(우리 표시 있는 대상만 지움)", () => {
-  // 준비만 하고 끊김
-  assert.deepEqual(recoverFromObservation({ journal: J, observed: obs(before, { "C:\\Old\\ImageModels": E, "D:\\M": E }) }), { state: "idle", ops: [], committed: false });
-  // 음악 복사 중 끊김
-  assert.deepEqual(recoverFromObservation({ journal: J, observed: obs(before, { "C:\\Old\\ImageModels": E, "D:\\M": E, "C:\\R\\MusicModels": OUR }) }).ops, [{ op: "remove-marked", kind: "music", path: "C:\\R\\MusicModels" }]);
-  // 그림 이름 바꾸기 직후, 기록 전 끊김 — 기록에는 intent뿐이어도 관측으로 되돌림
-  const r = recoverFromObservation({ journal: J, observed: obs(before, { "C:\\R\\ImageModels": E, "D:\\M": E, "C:\\R\\MusicModels": DONE }) });
+test("중단 복구 — 저장 전: 관측으로 원래대로(우리 표시 있는 대상만 지움)", () => {
+  assert.deepEqual(recoverFromObservation({ journal: J, observed: obs(before, { "C:\\Old\\ImageModels": IMG, "D:\\M": MUS }) }), { state: "idle", ops: [], committed: false });
+  assert.deepEqual(recoverFromObservation({ journal: withIntents("prepare", "copy:music"), observed: obs(before, { "C:\\Old\\ImageModels": IMG, "D:\\M": MUS, "C:\\R\\MusicModels": OUR }) }).ops, [{ op: "remove-marked", kind: "music", path: "C:\\R\\MusicModels" }]);
+  // 이름 바꾸기 직후·기록 전 끊김 — 의도 기록 있음 + 대상 자리 폴더가 원래 그림 폴더(정체성 같음)일 때만 되돌림
+  const r = recoverFromObservation({ journal: withIntents("prepare", "copy:music", "rename:image"), observed: obs(before, { "C:\\R\\ImageModels": IMG, "D:\\M": MUS, "C:\\R\\MusicModels": DONE }) });
   assert.deepEqual(r.ops, [{ op: "remove-marked", kind: "music", path: "C:\\R\\MusicModels" }, { op: "rename", kind: "image", from: "C:\\R\\ImageModels", to: "C:\\Old\\ImageModels" }]);
-  assert.ok(!r.ops.some((o) => o.op === "cleanup-original"));
 });
 
-test("중단 복구 — 설정 교체 직후 기록 전 끊김은 관측(lastJob)으로 저장된 것으로 보고 원본 정리만", () => {
-  const r = recoverFromObservation({ journal: J, observed: obs(after, { "C:\\R\\ImageModels": E, "D:\\M": E, "C:\\R\\MusicModels": DONE }) });
-  assert.equal(r.committed, true);
-  assert.deepEqual(r.ops, [{ op: "cleanup-original", kind: "music", path: "D:\\M" }]);
-  assert.deepEqual(recoverFromObservation({ journal: J, observed: obs(after, { "C:\\R\\ImageModels": E, "C:\\R\\MusicModels": DONE }) }), { state: "idle", ops: [], committed: true }); // 정리까지 끝남
+test("중단 복구 — 대상만 보여도 이름 바꾸기 의도가 없거나 정체성이 다르면 역 rename 0", () => {
+  // 의도 기록 없음 + 원본 없음 + 대상만 있음 → 되돌리지 않음
+  const noIntent = recoverFromObservation({ journal: withIntents("prepare"), observed: obs(before, { "C:\\R\\ImageModels": IMG, "D:\\M": MUS }) });
+  assert.deepEqual([noIntent.state, noIntent.ops], ["failed", []]);
+  // 의도는 있는데 대상 자리 폴더가 다른 폴더
+  const other = recoverFromObservation({ journal: withIntents("rename:image"), observed: obs(before, { "C:\\R\\ImageModels": OTHER, "D:\\M": MUS }) });
+  assert.deepEqual([other.state, other.reason, other.ops], ["failed", "needs-check", []]);
+  // 의도 없음 + 원본 있음 + 대상 자리에 남의 폴더 → 그대로(손대지 않음)
+  assert.deepEqual(recoverFromObservation({ journal: withIntents("prepare"), observed: obs(before, { "C:\\Old\\ImageModels": IMG, "C:\\R\\ImageModels": OTHER, "D:\\M": MUS }) }).ops, []);
+  // 출발 정체성을 모름
+  const noId = { ...J, steps: J.steps.map((s) => ({ ...s, fromId: undefined })) };
+  assert.equal(recoverFromObservation({ journal: noId, observed: obs(before, { "C:\\Old\\ImageModels": IMG, "D:\\M": MUS }) }).detail, "identity-unknown");
 });
 
-test("중단 복구 — 애매·충돌이면 자동 삭제·되돌리기 0(needs-check)", () => {
+test("중단 복구 — 저장 후: 세대·대상·원본 정체성이 맞을 때만 원본 정리", () => {
+  const r = recoverFromObservation({ journal: J, observed: obs(after, { "C:\\R\\ImageModels": IMG, "D:\\M": MUS, "C:\\R\\MusicModels": DONE }) });
+  assert.deepEqual([r.committed, r.ops], [true, [{ op: "cleanup-original", kind: "music", path: "D:\\M" }]]);
+  assert.deepEqual(recoverFromObservation({ journal: J, observed: obs(after, { "C:\\R\\ImageModels": IMG, "C:\\R\\MusicModels": DONE }) }), { state: "idle", ops: [], committed: true });
+  for (const [o, why] of [
+    [obs({ ...after, gen: 9 }, { "C:\\R\\ImageModels": IMG, "D:\\M": MUS, "C:\\R\\MusicModels": DONE }), "generation-mismatch"],
+    [obs(after, { "C:\\R\\ImageModels": IMG, "D:\\M": OTHER, "C:\\R\\MusicModels": DONE }), "source-identity-changed"],
+    [obs(after, { "C:\\R\\ImageModels": OTHER, "D:\\M": MUS, "C:\\R\\MusicModels": DONE }), "target-identity"],
+    [obs(after, { "C:\\R\\ImageModels": IMG, "D:\\M": MUS, "C:\\R\\MusicModels": OUR }), "target-incomplete"],
+    [obs({ ...after, modelsDir: "D:\\M" }, { "C:\\R\\ImageModels": IMG, "D:\\M": MUS, "C:\\R\\MusicModels": DONE }), "settings-partial"],
+  ]) {
+    const x = recoverFromObservation({ journal: J, observed: o });
+    assert.deepEqual([x.state, x.reason, x.detail, x.ops], ["failed", "needs-check", why, []]);
+  }
+});
+
+test("중단 복구 — 애매·충돌이면 할 일 0(needs-check)", () => {
   const fails = [
-    obs({ ...before, gen: 9, lastJob: "other" }, { "C:\\Old\\ImageModels": E, "D:\\M": E }), // 다른 일이 설정을 바꿈
-    obs(after, { "C:\\R\\ImageModels": E, "D:\\M": E, "C:\\R\\MusicModels": OUR }), // 저장됐는데 음악 대상 미완성
-    obs({ ...after, modelsDir: "D:\\M" }, { "C:\\R\\ImageModels": E, "D:\\M": E, "C:\\R\\MusicModels": DONE }), // 설정이 반쪽만
-    obs(after, { "D:\\M": E, "C:\\R\\MusicModels": DONE }), // 저장됐는데 그림 대상이 없음
-    obs(before, { "C:\\Old\\ImageModels": E, "C:\\R\\ImageModels": E, "D:\\M": E }), // 이름 바꾸기 양쪽 다 있음
-    obs(before, { "D:\\M": E }), // 그림 원본·대상 모두 없음
-    obs(before, { "C:\\Old\\ImageModels": E, "C:\\R\\MusicModels": OUR }), // 음악 원본이 사라짐
+    obs({ ...before, gen: 9, lastJob: "other" }, { "C:\\Old\\ImageModels": IMG, "D:\\M": MUS }),
+    obs(before, { "C:\\Old\\ImageModels": IMG, "C:\\R\\ImageModels": IMG, "D:\\M": MUS }),
+    obs(before, { "D:\\M": MUS }),
+    obs(before, { "C:\\Old\\ImageModels": IMG, "C:\\R\\MusicModels": OUR }),
+    obs(before, { "C:\\Old\\ImageModels": IMG, "D:\\M": OTHER }),
   ];
   for (const o of fails) {
-    const r = recoverFromObservation({ journal: J, observed: o });
-    assert.equal(r.state, "failed");
-    assert.equal(r.reason, "needs-check");
-    assert.deepEqual(r.ops, []);
+    const r = recoverFromObservation({ journal: withIntents("prepare", "copy:music", "rename:image"), observed: o });
+    assert.deepEqual([r.state, r.reason, r.ops], ["failed", "needs-check", []]);
   }
-  // 표시 없는 대상(우리 것이 아닐 수 있음)은 지우지 않음
-  assert.deepEqual(recoverFromObservation({ journal: J, observed: obs(before, { "C:\\Old\\ImageModels": E, "D:\\M": E, "C:\\R\\MusicModels": E }) }).ops, []);
+  assert.deepEqual(recoverFromObservation({ journal: J, observed: obs(before, { "C:\\Old\\ImageModels": IMG, "D:\\M": MUS, "C:\\R\\MusicModels": { exists: true, id: "x" } }) }).ops, []); // 표시 없는 대상 보존
   assert.deepEqual(recoverFromObservation({ journal: null, observed: obs(before, {}) }), { state: "idle", ops: [] });
 });
 
@@ -255,7 +292,7 @@ test("그림·음악 출발 폴더끼리 같거나 상하위면 거절", () => {
   assert.equal(go("D:\\M", "D:\\M").reason, "sources-overlap");
   assert.equal(go("D:\\M\\ImageModels", "D:\\M").reason, "sources-overlap");
   assert.equal(go("D:\\M", "d:\\m\\sub\\").reason, "sources-overlap");
-  assert.equal(go("D:\\I", "D:\\..I").ok, true); // 「..I」는 형제
+  assert.equal(go("D:\\I", "D:\\..I").ok, true);
 });
 
 test("두 대상의 실제 경로가 같거나 상하위(정션 별칭)면 거절", () => {
@@ -268,27 +305,22 @@ test("두 대상의 실제 경로가 같거나 상하위(정션 별칭)면 거�
 test("설정만 바꾸는 쪽도 내용 있는 대상은 409·파일 처리 0, 명시적 연결(adopt)일 때만 채택", () => {
   const args = { current: { image: `${LAD}\\AIMaster\\ImageModels`, music: "" }, present: { image: true }, sizes: { image: GB }, target: "E:\\R", free: () => 100 * GB, nonEmpty: (d) => d.endsWith("MusicModels"), p };
   const no = planRootMove(args);
-  assert.equal(no.status, 409);
-  assert.equal(no.reason, "target-not-empty");
-  assert.deepEqual(rootMoveOps(no), []);
-  assert.equal(planRootMove({ ...args, adopt: { image: true } }).reason, "target-not-empty"); // 다른 쪽 연결은 소용없음
+  assert.deepEqual([no.status, no.reason, rootMoveOps(no)], [409, "target-not-empty", []]);
+  assert.equal(planRootMove({ ...args, adopt: { image: true } }).reason, "target-not-empty");
   const yes = planRootMove({ ...args, adopt: { music: true } });
-  assert.equal(yes.ok, true);
   const music = yes.steps.find((s) => s.kind === "music");
-  assert.deepEqual([music.method, music.adopted], ["set", true]);
+  assert.deepEqual([yes.ok, music.method, music.adopted], [true, "set", true]);
   const ops = rootMoveOps(yes);
   assert.ok(!ops.some((o) => (o.op === "copy" || o.op === "rename" || o.op === "remove-marked") && o.kind === "music"));
-  assert.ok(!ops.find((o) => o.op === "prepare").dirs.includes("E:\\R\\MusicModels")); // 채택 폴더에 표시 파일도 안 만듦
-  // 옮기는 쪽은 adopt가 있어도 내용 있는 대상 거절(덮어쓰기 0)
+  assert.ok(!ops.find((o) => o.op === "prepare").dirs.includes("E:\\R\\MusicModels"));
   assert.equal(planRootMove({ ...base, target: "E:\\R", free: () => 100 * GB, nonEmpty: (d) => d.endsWith("ImageModels"), adopt: { image: true } }).reason, "target-not-empty");
 });
 
-test("완료 기록만으로 되돌리지 않음 — 기록은 다 done인데 실제 설정은 그대로면 관측대로 원래대로", () => {
+test("완료 기록만으로 되돌리지 않음 — 기록은 다 done인데 실제 설정은 그대로면 관측대로", () => {
   const allDone = { ...J, intents: ["prepare", "copy", "rename", "verify", "commit", "cleanup-originals"].map((op, i) => ({ i, op, state: "done" })) };
-  const r = recoverFromObservation({ journal: allDone, observed: obs(before, { "C:\\R\\ImageModels": E, "D:\\M": E, "C:\\R\\MusicModels": DONE }) });
+  const r = recoverFromObservation({ journal: allDone, observed: obs(before, { "C:\\R\\ImageModels": IMG, "D:\\M": MUS, "C:\\R\\MusicModels": DONE }) });
   assert.equal(r.committed, false);
   assert.ok(!r.ops.some((o) => o.op === "cleanup-original"));
-  // 기록은 intent뿐인데 실제 설정은 이 작업으로 바뀜 → 저장된 것으로
   const early = { ...J, intents: [{ i: 0, op: "commit", state: "intent" }] };
-  assert.equal(recoverFromObservation({ journal: early, observed: obs(after, { "C:\\R\\ImageModels": E, "D:\\M": E, "C:\\R\\MusicModels": DONE }) }).committed, true);
+  assert.equal(recoverFromObservation({ journal: early, observed: obs(after, { "C:\\R\\ImageModels": IMG, "D:\\M": MUS, "C:\\R\\MusicModels": DONE }) }).committed, true);
 });

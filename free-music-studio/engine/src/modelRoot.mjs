@@ -117,7 +117,7 @@ export function planRootMove({ target, current, sizes = {}, libraryDirs = [], ou
   if (copies.length && !(Number.isFinite(left) && left >= 0)) return { ok: false, status: 409, pending: true, reason: "free-unknown", error: "그 드라이브 남은 공간을 확인하지 못했습니다. 드라이브 연결을 확인한 뒤 다시 시도해 주세요." };
   if (copies.length && left < needBytes + SPACE_MARGIN) {
     const gb = (b) => Math.ceil(b / 1024 ** 3);
-    return { ok: false, status: 400, error: `그 드라이브 남은 공간이 모자랍니다(필요 약 ${gb(needBytes) + 2}GB, 남은 ${Math.floor(left / 1024 ** 3)}GB).` };
+    return { ok: false, status: 400, reason: "no-space", error: `그 드라이브 남은 공간이 모자랍니다(필요 약 ${gb(needBytes) + 2}GB, 남은 ${Math.floor(left / 1024 ** 3)}GB).` };
   }
   return { ok: true, root, to, steps, needBytes, noop: false };
 }
@@ -249,19 +249,74 @@ export function redactPaths(text) {
     .replace(/(^|[\s"'(=:])\/(?:Users|home|Volumes|var|tmp|private|mnt|opt|root)\/[^\s"'<>|]*/g, "$1(폴더)");
 }
 
-/** 격리 사이트 쓰기 응답 한 모양 — 성공 { ok:true, ...data }, 실패 { ok:false, status, reason, error }(경로 가림) */
+/**
+ * 격리 사이트로 나가는 문구는 사유별 고정 문구뿐 — 내부 오류 글(경로·파일 이름이 섞일 수 있음)은 가려서라도 내보내지 않는다(Master msg_7e4f69e306bf ②).
+ * redactPaths는 엔진 기록·무료음악(엔진 소유 사이트)용으로만 남긴다.
+ */
+export const SCOPED_MESSAGES = Object.freeze({
+  rejected: "고를 수 없는 폴더입니다. 다른 폴더를 골라 주세요.",
+  "sources-overlap": "그림·음악 모델 폴더가 서로 겹쳐 있어 한 번에 옮길 수 없습니다.",
+  "targets-overlap": "고른 곳의 그림·음악 모델 폴더가 실제로 같은 곳을 가리킵니다. 다른 폴더를 골라 주세요.",
+  "target-not-empty": "고른 곳에 이미 내용이 있는 폴더가 있습니다. 다른 폴더를 골라 주세요.",
+  pending: "확인하는 중입니다. 잠시 뒤 다시 시도해 주세요.",
+  "size-unknown": "옮길 크기를 아직 재는 중입니다. 잠시 뒤 다시 시도해 주세요.",
+  "free-unknown": "드라이브 남은 공간을 확인하지 못했습니다. 드라이브 연결을 확인해 주세요.",
+  busy: "다른 작업이 진행 중입니다. 끝난 뒤 다시 시도해 주세요.",
+  "wrong-kind": "이 번호로는 이 폴더를 바꿀 수 없습니다. 폴더를 다시 골라 주세요.",
+  used: "이미 쓴 번호입니다. 폴더를 다시 골라 주세요.",
+  expired: "시간이 지나 번호가 만료됐습니다. 폴더를 다시 골라 주세요.",
+  missing: "폴더를 찾을 수 없습니다(분리된 드라이브일 수 있음).",
+  "no-space": "드라이브 남은 공간이 모자랍니다.",
+  "no-permission": "그 폴더에 쓸 권한이 없습니다.",
+  "name-taken": "같은 이름의 파일이 너무 많습니다.",
+  "needs-check": "폴더 상태를 확인해야 합니다. 엔진 창에서 폴더를 확인한 뒤 다시 시도해 주세요.",
+  failed: "처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+});
+/** 격리 사이트 성공 응답에 실어도 되는 칸(값도 경로가 아닌 것만) */
+const SCOPED_OK_KEYS = ["name", "drive", "set", "underRoot", "exists", "pickId", "modelsTogether", "outputsUnderRoot", "move", "plan"];
+
+/** 격리 사이트 move 상태 — 고정 문구, 경로·이름 없음 */
+export function scopedMove(m = {}) {
+  const STATES = ["idle", "pending", "preparing", "copying", "renaming", "verifying", "committing", "cleaning", "recovering", "failed"];
+  const state = STATES.includes(m.state) ? m.state : "idle";
+  const out = { state, done: Number.isFinite(m.done) ? m.done : 0, total: Number.isFinite(m.total) ? m.total : 0 };
+  if (m.kind === "image" || m.kind === "music") out.kind = m.kind;
+  if (state === "failed" || state === "pending") {
+    out.reason = Object.hasOwn(SCOPED_MESSAGES, m.reason) ? m.reason : state === "pending" ? "pending" : "failed";
+    out.message = SCOPED_MESSAGES[out.reason];
+  }
+  return out;
+}
+
+/** 격리 사이트 쓰기 응답 한 모양 — 성공 { ok:true, 허용 칸만 }, 실패 { ok:false, status, reason, error: 고정 문구 } */
 export function normalizeResult(r, okData = {}) {
-  if (r?.ok) return { ok: true, ...okData };
-  return { ok: false, status: r?.status ?? 500, reason: r?.reason || (r?.pending ? "pending" : "rejected"), error: redactPaths(r?.error || r?.message || "처리하지 못했습니다.") };
+  if (r?.ok) {
+    const out = { ok: true };
+    for (const k of SCOPED_OK_KEYS) {
+      if (!(k in okData)) continue;
+      if (k === "plan") out.plan = { steps: (okData.plan?.steps ?? []).map((s) => ({ kind: s.kind, method: s.method })) };
+      else if (k === "move") out.move = scopedMove(okData.move);
+      else if (k === "drive") out.drive = /^[A-Za-z]$/.test(okData.drive) ? okData.drive.toUpperCase() : "";
+      else if (k === "name") out.name = safeBaseName(okData.name, "");
+      else out[k] = okData[k];
+    }
+    return out;
+  }
+  const reason = Object.hasOwn(SCOPED_MESSAGES, r?.reason) ? r.reason : r?.pending ? "pending" : r?.status && r.status < 500 ? "rejected" : "failed";
+  return { ok: false, status: r?.status ?? 500, reason, error: SCOPED_MESSAGES[reason] };
 }
 
 /**
- * 중단 복구 판정(작업 전 의도 기록 + 실제 관측, ENGINE-MODEL-ROOT-CONTRACT). 파일은 건드리지 않고 할 일만 돌려준다.
- * journal: { jobId, genBefore, steps: [{ kind, method, from, to }], intents: [{ i, op, kind, state: "intent"|"done" }] } — 단계마다 하기 「전」에 intent, 끝나면 done.
- * observed: { settings: { gen, lastJob, imageDir, modelsDir }, dirs: { [경로]: { exists, marker, complete } } }
- *   marker = 대상에 이 작업이 만든 표시 파일(.aimaster-move-<jobId>), complete = 그 대상 복사·확인을 마친 표시.
- * 기록 시점과 실제가 어긋날 수 있으므로(rename·설정 교체 직후 기록 전 중단) 판정은 기록이 아니라 관측으로 한다.
- * 애매하거나 충돌이면 자동 삭제·자동 되돌리기 0 — state "failed", reason "needs-check".
+ * 중단 복구 판정(작업 전 의도 + 실제 관측 + 폴더 정체성, ENGINE-MODEL-ROOT-CONTRACT). 파일은 건드리지 않고 할 일만 돌려준다.
+ * journal: { jobId, genBefore, steps: [{ kind, method, from, to, fromId }], intents: [{ i, op, kind, state: "intent"|"done" }] }
+ *   fromId = 계획 때 잰 출발 폴더 정체성(볼륨 번호 + 파일 번호 등). 옮기는 단계(copy·rename)는 반드시 있어야 한다.
+ *   단계마다 하기 「전」에 intent, 끝나면 done.
+ * observed: { settings: { gen, lastJob, imageDir, modelsDir }, dirs: { [경로]: { exists, id, marker, complete } } }
+ *   id = 지금 그 경로에 있는 폴더의 정체성, marker = 이 작업이 만든 표시 파일(.aimaster-move-<jobId>), complete = 복사·확인 완료 표시.
+ * 판정은 완료 기록이 아니라 관측으로 한다(rename·설정 교체 직후 기록 전 중단).
+ * - 이름 바꾸기 되돌리기: 그 단계의 의도 기록이 있고, 대상 자리에 있는 폴더 정체성이 원래 출발 폴더와 같을 때만(Master msg_7e4f69e306bf ①).
+ * - 원본 정리(저장 후): 설정 세대 = genBefore+1·lastJob = 이 작업·두 경로가 대상, 대상 완성 표시, 원본 정체성이 계획 때와 같을 때만.
+ * - 정체성을 모르거나 바뀜·애매·충돌 → state "failed", reason "needs-check", 할 일 0(자동 삭제·되돌리기 0, 회원에게 확인 안내만).
  */
 export function recoverFromObservation({ journal, observed }) {
   const fail = (why) => ({ state: "failed", reason: "needs-check", detail: why, ops: [] });
@@ -269,36 +324,53 @@ export function recoverFromObservation({ journal, observed }) {
   const s = observed?.settings ?? {};
   const dir = (x) => observed?.dirs?.[x] ?? { exists: false };
   const KEY = { image: "imageDir", music: "modelsDir" };
+  const intended = (op, kind) => (journal.intents ?? []).some((o) => o.op === op && (o.kind === undefined || o.kind === kind));
+  const sameId = (d, id) => !!id && d.exists && d.id !== undefined && d.id === id;
+  const movers = journal.steps.filter((x) => x.method === "copy" || x.method === "rename");
+  if (movers.some((x) => !x.fromId)) return fail("identity-unknown");
   const committed = s.lastJob === journal.jobId;
-  if (!committed && s.gen !== journal.genBefore) return fail("settings-changed"); // 다른 일이 설정을 바꿈 — 손대지 않음
   if (committed) {
-    // 설정이 새 자리를 가리킨다 → 원본 정리만. 대상이 완성 표시를 갖고 원본이 남아 있는 복사만
+    if (s.gen !== journal.genBefore + 1) return fail("generation-mismatch");
     for (const st of journal.steps) if (s[KEY[st.kind]] !== st.to) return fail("settings-partial");
     const ops = [];
-    for (const st of journal.steps.filter((x) => x.method === "copy")) {
-      const d = dir(st.to);
-      if (!(d.exists && d.marker && d.complete)) return fail("target-incomplete");
-      if (dir(st.from).exists) ops.push({ op: "cleanup-original", kind: st.kind, path: st.from });
-    }
-    for (const st of journal.steps.filter((x) => x.method === "rename")) {
-      if (!dir(st.to).exists) return fail("target-missing");
+    for (const st of movers) {
+      const to = dir(st.to);
+      const from = dir(st.from);
+      if (st.method === "rename") {
+        if (!sameId(to, st.fromId)) return fail("target-identity");
+        continue;
+      }
+      if (!(to.exists && to.marker && to.complete)) return fail("target-incomplete");
+      if (!from.exists) continue; // 이미 정리됨
+      if (!sameId(from, st.fromId)) return fail("source-identity-changed");
+      ops.push({ op: "cleanup-original", kind: st.kind, path: st.from });
     }
     return { state: ops.length ? "recovering" : "idle", ops, committed: true };
   }
-  // 설정 저장 전 — 원래대로. 이름 바꾸기는 관측으로 되돌리고, 복사 대상은 우리 표시가 있을 때만 지움
+  if (s.gen !== journal.genBefore) return fail("settings-changed"); // 다른 일이 설정을 바꿈 — 손대지 않음
+  // 설정 저장 전 — 원래대로
   const ops = [];
-  for (const st of [...journal.steps].reverse()) {
+  for (const st of [...movers].reverse()) {
     const from = dir(st.from);
     const to = dir(st.to);
     if (st.method === "rename") {
-      if (to.exists && !from.exists) ops.push({ op: "rename", kind: st.kind, from: st.to, to: st.from });
-      else if (to.exists && from.exists) return fail("both-exist");
-      else if (!to.exists && !from.exists) return fail("source-missing");
-    } else if (st.method === "copy") {
-      if (!from.exists) return fail("source-missing");
+      if (!intended("rename", st.kind)) {
+        // 이름 바꾸기를 시작하지도 않음 — 대상 자리 폴더는 우리 것이 아니므로 그대로, 원본은 있어야 함
+        if (!sameId(from, st.fromId)) return fail("source-identity");
+        continue;
+      }
+      if (to.exists && !from.exists) {
+        if (!sameId(to, st.fromId)) return fail("target-identity");
+        ops.push({ op: "rename", kind: st.kind, from: st.to, to: st.from });
+      } else if (from.exists && !to.exists) {
+        if (!sameId(from, st.fromId)) return fail("source-identity");
+      } else return fail(to.exists ? "both-exist" : "source-missing");
+    } else {
+      if (!sameId(from, st.fromId)) return fail(from.exists ? "source-identity" : "source-missing");
       if (to.exists && to.marker) ops.push({ op: "remove-marked", kind: st.kind, path: st.to });
       // 표시 없는 대상은 우리 것이 아닐 수 있어 그대로
     }
   }
   return { state: ops.length ? "recovering" : "idle", ops, committed: false };
 }
+

@@ -172,3 +172,12 @@
 - 이름 바꾸기·설정 원자 교체가 실제로 일어난 뒤 완료 기록 전에 끊기는 경우를 따로 다룸 — **완료 기록만으로 되돌리거나 저장된 것으로 보지 않음**. 작업 전 의도(`intent`)·작업 ID·`genBefore`와 실제 관측(출발·대상 존재, 대상 표시·완성 표시, 설정의 `gen`·`lastJob`·두 경로)을 함께 봄.
 - 시험: 기록이 모두 done인데 실제 설정은 그대로 → 저장 안 된 것(원래대로), 기록은 intent뿐인데 설정 `lastJob`이 이 작업 → 저장된 것.
 - 시험 합계 `engine/tests/modelRoot.test.mjs` 26/26.
+
+## 13. 보강 2 — 격리 응답 고정 문구·정체성 기반 복구 (Master msg_7e4f69e306bf)
+
+- **격리 응답(12절 실패 모양 대체)**: `error`는 `SCOPED_MESSAGES[reason]` 고정 문구뿐 — 내부 오류 글은 가려서라도 내보내지 않음(공백 있는 윈도우 이름·목록에 없는 절대 경로가 정규식을 빠져나간 Master 재현 때문). 모르는 사유는 4xx면 `rejected`, 그 밖은 `failed`. 공간 부족 거절도 `reason: "no-space"`. 성공은 허용 칸만(`name`(한 칸 이름)·`drive`(글자 하나)·`set`·`underRoot`·`exists`·`pickId`·`modelsTogether`·`outputsUnderRoot`·`move`(`scopedMove` — state·kind·done·total, 실패·대기일 때만 고정 reason·message)·`plan`(kind·method만)). `redactPaths`는 엔진 기록·무료음악(엔진 소유)용으로만.
+- **정체성 기반 복구(11-3·12-4 보강)**: 계획 때 옮길 출발 폴더의 정체성(`fromId`, 볼륨 번호 + 파일 번호 등)을 기록에 넣고, 관측에서 각 경로의 지금 정체성(`id`)을 함께 봄. 옮기는 단계에 `fromId`가 없으면 `needs-check`.
+  - 이름 바꾸기 되돌리기: 그 단계 `rename` 의도 기록이 있고 대상 자리 폴더 정체성 = `fromId`일 때만. 의도 기록이 없으면 대상만 보여도 역 rename 0(대상 자리 폴더는 우리 것이 아님 — 원본 정체성 확인만).
+  - 저장 후 원본 정리: 설정 `gen === genBefore + 1`·`lastJob === jobId`·두 경로가 대상, 대상 완성 표시, 원본 정체성 = `fromId`일 때만. 이름 바꾼 쪽은 대상 정체성 = `fromId` 확인.
+  - 모름·바뀜·애매 → `failed`·`needs-check`·할 일 0, 회원에게는 「폴더 상태를 확인해야 합니다」 고정 안내(읽기 안내만).
+- 시험 `engine/tests/modelRoot.test.mjs` 29/29(격리 응답에 내부 글 섞인 6가지 × 사유 3가지, 성공 허용 칸, 의도 없는 역 rename 0, 정체성 다름, 세대·원본 정체성 바뀜 등).
