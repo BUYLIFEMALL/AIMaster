@@ -251,7 +251,7 @@ export async function deleteVideo(d: VideoDeps, id: unknown): Promise<Result> {
 
 const CHOICE_FILE = "video-model.json";
 
-/** 저장한 모델 번호. 없거나 목록에서 빠졌으면 null(회원이 다시 고름), 확인하지 못하면 던진다 */
+/** 저장한 모델 번호. 고르지 않았거나 고른 모델이 목록에서 빠졌으면 기본 Kling 3.0(DEFAULT_VIDEO_MODEL, 다른 모델로 바꿔 저장 가능), 저장 목록을 확인하지 못하면 던진다 */
 export async function readVideoModel(bucket: Bucket, userId: string): Promise<string | null> {
   const dir = `${userId}/settings`;
   const { data, error } = await bucket.list(dir, { limit: 100 });
