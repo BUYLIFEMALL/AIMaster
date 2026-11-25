@@ -1113,3 +1113,4 @@ AIF-TISTORY-HANDOFF / CC-SNS-01: 주인님 「티스토리 쪽은 블로그 담�
 AIF-TISTORY-HANDOFF / CC-SNS-01 해제: 43895e38b.
 AIF-KLING-COMMENT / CC-SNS-01: Master msg_b026683ecb12. ai-influencer-studio/src/lib/video/aiVideo.ts 254줄 주석만. 동작·빌드 0.
 AIF-KLING-COMMENT / CC-SNS-01 해제: 86a40619d.
+MOV-M2-2-VOLUME / CC-MOVIE-01: Master msg_f05940c69a35 시도 1. ai-video-studio/lib/edit/timeline.ts(EditProject·SavedProject·toSaved·sanitizeSaved 볼륨 2칸)·components/edit/Composition.tsx(볼륨 연결)·tests/timeline.test.mjs, 결과 파일. (승인 대기: components/edit/EditStudio.tsx 복구 517줄 한 곳) 측정·UI·공용 사본·렌더·빌드·배포 0.
