@@ -34,6 +34,8 @@ type Pick = { pickId: string; name: string; drive: string } & Ticket;
  * 최신 잠금 보관 — 그리기와 무관한 값이라 상태로 두지 않고 함수로만 다룬다(Master msg_955fd70a5e4e).
  * begin(): 모델 읽기를 시작할 때 순번을 받는다. apply(순번, 잠금): 더 늦게 시작한 읽기가 이미 적었으면 무시(늦게 온 옛 응답이 새 잠금을 덮지 않음).
  * epoch(): 잠금에 들어간 횟수 — 잠금이 한 번이라도 적히면 늘어나, 그 전에 시작한 선택·확인은 상태가 돌아와도 무효.
+ * claim(순번): 화면 상태(엔진 정보·연결·모델·저장 폴더·오류)를 쓰기 직전 — 더 늦게 시작한 읽기가 이미 썼으면 false(오래된 읽기는 화면을 덮지 않음).
+ * current(순번): 지금도 가장 새로 쓴 읽기인가(오류 한 줄처럼 차지하지 않고 쓰는 곳에서 확인).
  */
 function createLatch() {
   let locked = false;
@@ -49,6 +51,12 @@ function createLatch() {
       locked = x;
       return true;
     },
+    claim: (n: number) => {
+      if (n < applied) return false;
+      applied = n;
+      return true;
+    },
+    current: (n: number) => n >= applied,
     get: () => locked,
     epoch: () => epoch,
   };
@@ -117,6 +125,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
     try {
       const s = await engine.getStatus();
       if (g !== reader.generation) return "stale"; // 그사이 연결을 끊었거나 화면을 떠났다
+      if (!lock.claim(n)) return "stale"; // 더 늦게 시작한 읽기가 이미 화면을 썼다 — 엔진 정보도 덮지 않음
       setMine(s?.version ?? null);
       setStage(typeof (s as { stage?: unknown } | null)?.stage === "string" ? ((s as { stage: string }).stage).slice(0, 80) : "");
       setFeatures(Array.isArray(s?.features) ? s.features.filter((f): f is string => typeof f === "string") : []);
@@ -129,15 +138,18 @@ export function EngineScreen({ memberId }: { memberId: string }) {
         else if (isKind(r.error, "needPair")) isPaired = false;
         else {
           const text = messageOf(r.error, "그림 모델 목록을 읽지 못했습니다.");
-          if (text) setMsg({ ok: false, text });
+          if (text && lock.current(n)) setMsg({ ok: false, text });
         }
       }
       if (g !== reader.generation) return "stale";
       // 모델 판정은 그림 저장 폴더 GET을 기다리기 전에 바로 잠금에 적고 열린 확인창을 닫는다
-      if (m && lock.apply(n, lockedBy(m)) && lock.get()) {
-        setPicked(null);
-        setRootPick(null);
-        setOutPick(null);
+      if (m) {
+        if (!lock.apply(n, lockedBy(m))) return "stale"; // 더 새 읽기가 이미 모델 판정을 적음
+        if (lock.get()) {
+          setPicked(null);
+          setRootPick(null);
+          setOutPick(null);
+        }
       }
       isPaired = isPaired && engine.isPaired(); // 기다리는 동안 연결이 끊겼으면 끊긴 상태 그대로
       let out: OutputInfo | null = null;
@@ -149,6 +161,8 @@ export function EngineScreen({ memberId }: { memberId: string }) {
         }
         if (g !== reader.generation) return "stale";
       }
+      // 저장 폴더 GET을 기다리는 동안 더 새 읽기(진행 보기·다른 다시 확인)가 화면을 썼으면 덮지 않는다
+      if (!lock.claim(n)) return "stale";
       setOutput(out);
       setPaired(isPaired);
       setModels(m);
@@ -242,13 +256,14 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       if (inFlight) return;
       inFlight = true;
       void (async () => {
+        const n = lock.begin();
         try {
-          const n = lock.begin();
           const r = await reader.read(() => engine.getImageModels() as Promise<EngineModels>);
           if (stopped || r.stale) return; // 화면을 떠났거나 연결을 끊었으면 버린다
           if (!r.ok) throw r.error;
           const m = r.value;
-          if (lock.apply(n, lockedBy(m)) && lock.get()) {
+          if (!lock.apply(n, lockedBy(m))) return; // 더 새 읽기가 이미 썼다 — 모델·안내·버튼 상태를 덮지 않음
+          if (lock.get()) {
             setPicked(null);
             setRootPick(null);
             setOutPick(null);
@@ -261,7 +276,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
             else setMsg(m.moveFailed ? { ok: false, text: "그림 모델 폴더를 옮기지 못했습니다. 엔진 창을 확인한 뒤 다시 골라 주세요." } : { ok: true, text: "폴더 옮기기를 마쳤습니다.", place: "folder" });
           }
         } catch (e) {
-          if (stopped) return;
+          if (stopped || !lock.current(n)) return; // 더 새 읽기가 이미 쓴 뒤의 옛 실패는 화면에 적지 않음
           // 실패하면 진행 보기를 실제로 끝낸다(엔진이 「옮기는 중」을 남겨 둬도 다시 돌지 않음). 「다시 확인」으로 다시 연다
           setWatchMove(false);
           setPollOff(true);
@@ -336,7 +351,8 @@ export function EngineScreen({ memberId }: { memberId: string }) {
     }, "모델을 지우지 못했습니다.", "top");
   /** 고른 폴더를 지금 보내도 되는가 — 같은 연결 세대·연결됨·잠금 아님(누른 순간의 최신 값) */
   /** 고르기를 시작할 때의 연결 세대·잠금 진입 횟수 */
-  const ticket = (): Ticket => ({ gen: reader.generation, epoch: lock.epoch() });
+  // 잠금 중에 받은 표는 epoch -1 — 잠금이 풀려도 맞지 않는다(다시 그리기 전 클릭으로 시작한 선택 무효)
+  const ticket = (): Ticket => ({ gen: reader.generation, epoch: lock.get() ? -1 : lock.epoch() });
   /** 표가 아직 유효한가 — 같은 세대·그 뒤 잠금 진입 없음·지금 잠금 아님·연결됨(누른 순간의 최신 값) */
   const valid = (t: Ticket) => t.gen === reader.generation && t.epoch === lock.epoch() && !lock.get() && !!engine?.isPaired();
   const usable = (p: Pick) => valid(p);
@@ -347,6 +363,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
     act("pickroot", async () => {
       setOutPick(null);
       const t = ticket();
+      if (!valid(t)) throw new Error(STALE_PICK); // 선택 창을 열지 않음
       const p = await folderCall(engine!.pickModelRoot());
       if (!p) return "폴더 고르기를 취소했습니다.";
       if (!valid(t)) throw new Error(LATE_PICK); // 늦게 돌아온 선택 — 창을 열지 않고 번호는 버린다
@@ -372,6 +389,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
     act("pickout", async () => {
       setRootPick(null);
       const t = ticket();
+      if (!valid(t)) throw new Error(STALE_PICK); // 선택 창을 열지 않음
       const p = await folderCall(engine!.pickImageOutput());
       if (!p) return "폴더 고르기를 취소했습니다.";
       if (!valid(t)) throw new Error(LATE_PICK);
@@ -398,6 +416,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   const pickFolder = () =>
     act("pick", async () => {
       const t = ticket();
+      if (!valid(t)) throw new Error(STALE_PICK); // 선택 창을 열지 않음
       const p = await engine!.pickModelFolder();
       if (!p) return "폴더 고르기를 취소했습니다.";
       if (!valid(t)) throw new Error(LATE_PICK);

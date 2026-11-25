@@ -164,7 +164,7 @@ function loadLatch() {
   const a = src.indexOf("function createLatch() {");
   const b = src.indexOf("\n}\n", a);
   assert.ok(a > 0 && b > a, "createLatch 위치");
-  const body = src.slice(a, b + 2).replace(/\(n: number, x: boolean\)/, "(n, x)");
+  const body = src.slice(a, b + 2).replace(/: (?:number|boolean)/g, "");
   return new Function(`${body}; return createLatch;`)();
 }
 
@@ -175,17 +175,17 @@ test("반례(Mac msg_ef864981c054·msg_ea0d2c8a5b35) — 소스 계약: 모델 �
   const r0 = s.indexOf("const refresh = useCallback(");
   const body = s.slice(r0, s.indexOf("}, [engine, reader, lock]);", r0));
   assert.match(body, /const g = reader\.generation;\s*const n = lock\.begin\(\);/);
-  const applyAt = body.indexOf("if (m && lock.apply(n, lockedBy(m)) && lock.get()) {");
+  const applyAt = body.indexOf("if (!lock.apply(n, lockedBy(m))) return \"stale\";");
   const outAt = body.indexOf("engine.getImageOutput()");
   assert.ok(applyAt > 0 && outAt > applyAt, "잠금 적용이 저장 폴더 GET보다 먼저");
-  assert.match(body, /lock\.apply\(n, lockedBy\(m\)\) && lock\.get\(\)\) \{\s*setPicked\(null\);\s*setRootPick\(null\);\s*setOutPick\(null\);/);
+  assert.match(body, /if \(!lock\.apply\(n, lockedBy\(m\)\)\) return "stale";[^\n]*\n\s*if \(lock\.get\(\)\) \{\s*setPicked\(null\);\s*setRootPick\(null\);\s*setOutPick\(null\);/);
   assert.ok(!/lock\.set\(/.test(s), "순번 없는 덮어쓰기 없음");
   // 진행 보기도 같은 순번 규칙
-  assert.match(s, /const n = lock\.begin\(\);\s*const r = await reader\.read\(\(\) => engine\.getImageModels\(\)/);
-  assert.equal((s.match(/lock\.apply\(n, lockedBy\(m\)\) && lock\.get\(\)\) \{\s*setPicked\(null\);\s*setRootPick\(null\);\s*setOutPick\(null\);/g) || []).length, 2, "refresh·진행 보기 두 곳");
+  assert.match(s, /const n = lock\.begin\(\);\s*try \{\s*const r = await reader\.read\(\(\) => engine\.getImageModels\(\)/);
+  assert.equal((s.match(/if \(!lock\.apply\(n, lockedBy\(m\)\)\) return[^\n]*\n\s*if \(lock\.get\(\)\) \{\s*setPicked\(null\);\s*setRootPick\(null\);\s*setOutPick\(null\);/g) || []).length, 2, "refresh·진행 보기 두 곳");
   // B: 세 선택 모두 시작할 때 표를 받고, 돌아왔을 때 무효면 창을 열지 않음
   for (const [call, setter] of [["folderCall(engine!.pickModelRoot())", "setRootPick"], ["folderCall(engine!.pickImageOutput())", "setOutPick"], ["engine!.pickModelFolder()", "setPicked"]]) {
-    const re = new RegExp(`const t = ticket\\(\\);\\s*const p = await ${call.replace(/[()!.]/g, "\\$&")};\\s*if \\(!p\\) return "폴더 고르기를 취소했습니다\\.";\\s*if \\(!valid\\(t\\)\\) throw new Error\\(LATE_PICK\\);[^\\n]*\\n\\s*${setter}\\(\\{ \\.\\.\\.p, \\.\\.\\.t \\}\\);`);
+    const re = new RegExp(`const t = ticket\\(\\);\\s*if \\(!valid\\(t\\)\\) throw new Error\\(STALE_PICK\\);[^\\n]*\\n\\s*const p = await ${call.replace(/[()!.]/g, "\\$&")};\\s*if \\(!p\\) return "폴더 고르기를 취소했습니다\\.";\\s*if \\(!valid\\(t\\)\\) throw new Error\\(LATE_PICK\\);[^\\n]*\\n\\s*${setter}\\(\\{ \\.\\.\\.p, \\.\\.\\.t \\}\\);`);
     assert.match(s, re, setter);
   }
   assert.match(s, /const valid = \(t: Ticket\) => t\.gen === reader\.generation && t\.epoch === lock\.epoch\(\) && !lock\.get\(\) && !!engine\?\.isPaired\(\);/);
@@ -285,4 +285,113 @@ test("반례 재현(모형) — 지연 모델 GET·늦은 선택 완료·복구�
     assert.equal(x.confirm(k), "none", "같은 번호 두 번 없음");
     assert.deepEqual(x.st.sent, [k]);
   }
+});
+
+test("오래된 읽기의 화면 덮어쓰기(Master msg_804f5fa70cd2) — 소스 계약: 화면 쓰기는 모두 순번 기준", () => {
+  const s = readFileSync(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
+  const r0 = s.indexOf("const refresh = useCallback(");
+  const body = s.slice(r0, s.indexOf("}, [engine, reader, lock]);", r0));
+  // 엔진 정보 쓰기 전에 차지
+  assert.match(body, /const s = await engine\.getStatus\(\);\s*if \(g !== reader\.generation\) return "stale";[^\n]*\n\s*if \(!lock\.claim\(n\)\) return "stale";[^\n]*\n\s*setMine\(/);
+  // 오류 한 줄도 최신일 때만
+  assert.match(body, /if \(text && lock\.current\(n\)\) setMsg\(/);
+  // 저장 폴더 GET 뒤 연결·모델·저장 폴더를 쓰기 직전 다시 차지
+  assert.match(body, /if \(!lock\.claim\(n\)\) return "stale";\s*setOutput\(out\);\s*setPaired\(isPaired\);\s*setModels\(m\);/);
+  const outAt = body.indexOf("engine.getImageOutput()");
+  const lastClaim = body.lastIndexOf("lock.claim(n)");
+  assert.ok(outAt > 0 && lastClaim > outAt, "마지막 차지는 저장 폴더 GET 뒤");
+  // 진행 보기: 판정이 밀리면 아무것도 쓰지 않고, 옛 실패도 적지 않음
+  assert.match(s, /if \(!lock\.apply\(n, lockedBy\(m\)\)\) return;[^\n]*\n\s*if \(lock\.get\(\)\) \{[\s\S]{0,120}?\}\s*setModels\(m\);/);
+  assert.match(s, /\} catch \(e\) \{\s*if \(stopped \|\| !lock\.current\(n\)\) return;/);
+});
+
+test("오래된 읽기 재현(모형) — 먼저 시작한 idle 읽기가 저장 폴더 GET을 기다린 뒤 와도 needs-check 화면·버튼을 덮지 못함, 그 뒤 선택·확인 0, 최신 복구 뒤 새 시도 1회", () => {
+  const createLatch = loadLatch();
+  // 화면 = 최신 읽기가 쓴 모델 상태. 실제 refresh·진행 보기와 같은 순서로 claim/apply/current 를 부른다
+  const make = () => {
+    const lock = createLatch();
+    const ui = { move: "idle", paired: true, output: "기본", msg: "", open: null, sent: 0 };
+    const refreshStart = () => {
+      const n = lock.begin();
+      return {
+        status: () => lock.claim(n), // getStatus 뒤
+        models: (state) => {
+          if (!lock.apply(n, state !== "idle")) return false;
+          if (lock.get()) ui.open = null;
+          return true;
+        },
+        finish: (state, out) => {
+          // 저장 폴더 GET 뒤
+          if (!lock.claim(n)) return false;
+          ui.output = out;
+          ui.move = state;
+          return true;
+        },
+        error: (text) => {
+          if (lock.current(n)) ui.msg = text;
+        },
+      };
+    };
+    const pollRead = (state) => {
+      const n = lock.begin();
+      return () => {
+        if (!lock.apply(n, state !== "idle")) return false;
+        if (lock.get()) ui.open = null;
+        ui.move = state;
+        return true;
+      };
+    };
+    const ticket = () => ({ epoch: lock.get() ? -1 : lock.epoch() });
+    const valid = (t) => t.epoch === lock.epoch() && !lock.get();
+    return { lock, ui, refreshStart, pollRead, ticket, valid };
+  };
+
+  // 1. 먼저 시작한 idle 다시 확인이 저장 폴더 GET에서 멈춘 사이, 진행 보기가 needs-check를 씀 → idle 읽기가 돌아와도 못 덮음
+  let x = make();
+  const old = x.refreshStart();
+  assert.equal(old.status(), true);
+  assert.equal(old.models("idle"), true);
+  const poll = x.pollRead("needs-check");
+  assert.equal(poll(), true);
+  assert.equal(x.ui.move, "needs-check");
+  assert.equal(old.finish("idle", "옛 폴더"), false, "옛 idle 읽기는 화면을 쓰지 않음");
+  assert.equal(x.ui.move, "needs-check", "안내·버튼 상태 유지");
+  assert.equal(x.ui.output, "기본", "저장 폴더 표시도 덮지 않음");
+  assert.equal(x.lock.get(), true, "잠금 유지");
+  old.error("옛 오류");
+  assert.equal(x.ui.msg, "", "옛 오류 한 줄도 적지 않음");
+
+  // 2. 두 다시 확인이 겹침: 먼저 시작한 idle이 늦게, 나중 시작한 needs-check가 먼저 끝남
+  x = make();
+  const a = x.refreshStart();
+  const b = x.refreshStart();
+  assert.equal(a.status(), true);
+  assert.equal(b.status(), true);
+  assert.equal(b.models("needs-check"), true);
+  assert.equal(b.finish("needs-check", "새"), true);
+  assert.equal(a.models("idle"), false, "옛 모델 판정은 잠금을 풀지 못함");
+  assert.equal(a.finish("idle", "옛"), false);
+  assert.equal(x.ui.move, "needs-check");
+  assert.equal(x.lock.get(), true);
+
+  // 3. 오래된 응답 뒤: 선택 창 열기·확인 0
+  const t = x.ticket();
+  assert.equal(x.valid(t), false, "잠금 중 선택 시작 무효");
+  // 4. 최신 복구(새 읽기 idle) 뒤 새 시도 1회
+  const fresh = x.refreshStart();
+  assert.equal(fresh.status(), true);
+  assert.equal(fresh.models("idle"), true);
+  assert.equal(fresh.finish("idle", "새"), true);
+  assert.equal(x.lock.get(), false);
+  assert.equal(x.ui.move, "idle");
+  const t2 = x.ticket();
+  assert.equal(x.valid(t2), true, "복구 뒤 새 선택은 정상");
+  assert.equal(x.valid(t), false, "옛 표는 복구 뒤에도 무효");
+
+  // 5. 진행 보기 두 번: 옛 읽기 실패가 늦게 와도 최신 화면을 건드리지 않음(current)
+  x = make();
+  const nOld = x.lock.begin();
+  const fresher = x.pollRead("copying");
+  fresher();
+  assert.equal(x.lock.current(nOld), false, "옛 실패는 적지 않음");
 });
