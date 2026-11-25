@@ -1311,3 +1311,4 @@ ENGINE-089-N3-ORDER / CC-MUSIC-01: Master msg_72bbfc77ab68. free-music-studio/do
 ENGINE-089-N3-ORDER / CC-MUSIC-01 해제: 566f47c21.
 FIS-V110-DEPLOY / CC-ECOM-01 해제.
 ENGINE-089-SHOWN / CC-MUSIC-01: Master msg_eb5bb18362b5(순서 결정)·ECOM msg_d3493f5538f7. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md(새 13-2절)·engine/src/modelRoot.mjs(shownPath 순수 함수 추가, 미연결)·engine/tests/modelRootShown.test.mjs(새)만. 게이트웨이 연결(N5)·실제 폴더·엔진·빌드·배포 0.
+ENGINE-089-SHOWN / CC-MUSIC-01 해제: 213303880.
