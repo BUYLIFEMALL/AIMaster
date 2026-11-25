@@ -1068,3 +1068,4 @@ MOV-M2-1-READ / CC-MOVIE-01: Master msg_1d42695b9324. ai-video-studio/docs/IMPRO
 MOV-M2-1-READ 해제 / CC-MOVIE-01: a64e434ba.
 MOV-M2-1-LOUDNESS-MODULE / CC-MOVIE-01: Master msg_dbb6dea31c9d. shorts-onestop-studio/src/lib/audio/loudness.ts(새)·tests/loudness.test.ts(새)·package.json test 한 줄, docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md M2 정리, 결과 파일. export·화면·사본·등록부·AVS·렌더·빌드·배포 0.
 MOV-M2-1-LOUDNESS-MODULE 해제 / CC-MOVIE-01: 051a381b8(미배포·미연결).
+MOV-M2-1-INPUT-GUARD / CC-MOVIE-01: Master msg_b3215b3d78cb. shorts-onestop-studio/src/lib/audio/loudness.ts(입력 검사만)·tests/loudness.test.ts, 결과 파일. 연결·화면·사본·빌드·배포 0.
