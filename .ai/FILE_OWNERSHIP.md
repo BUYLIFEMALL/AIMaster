@@ -1175,3 +1175,4 @@ AIF-PERSONA-ABORT-ADAPTER-2 / CC-SNS-01: Master msg_cd943a7910da(Mac msg_c513419
 AIF-PERSONA-ABORT-ADAPTER-2 / CC-SNS-01 해제: 1e55484e7.
 ENGINE-MODEL-ROOT-EXEC-PERSISTENCE / CC-MUSIC-01 해제: 64dbf3a81.
 MOV-M2-1-UI 추가 경로 / CC-MOVIE-01: Master msg_0821ab7186d3 승인 — shorts-onestop-studio/src/lib/audio/loudness.ts(loudnessReport 1개)·docs/roles/video.md(Admin NOT_RUN 기록 한 줄).
+MOV-M2-1-UI 해제 / CC-MOVIE-01: d45159d1c(미배포).
