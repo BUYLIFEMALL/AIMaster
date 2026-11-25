@@ -1290,3 +1290,4 @@ IMG-ROOT-CONFIRM-TEXT / CC-ECOM-01 등록(Master msg_75aa7a7a136f): free-image-s
 ENGINE-089-FOLDER-ADOPT-LOCK-DOC / CC-MUSIC-01: Master msg_b64eb5b9e185. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 13-1만. 코드·사용자 파일·엔진·빌드·배포 0.
 IMG-ROOT-CONFIRM-TEXT / CC-ECOM-01 해제.
 ENGINE-089-FOLDER-ADOPT-LOCK-DOC / CC-MUSIC-01 해제: 2e88ab06e.
+ENGINE-089-N1-DEFAULTS / CC-MUSIC-01: Master msg_3abe1aed097a. free-music-studio/engine/src/modelRoot.mjs(새 상수·순수/읽기 도우미 추가만, 기존 상수·함수 변경 0)·engine/tests/modelRootDefaults.test.mjs(새)만. imageArt 활성 기본값·기동/옮기기/저장 연결·사용자 파일·설정 기록·엔진/포트·설치·빌드·배포 0.
