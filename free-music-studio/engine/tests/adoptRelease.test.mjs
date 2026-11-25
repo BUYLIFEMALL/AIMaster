@@ -399,3 +399,19 @@ test("Master 재현 — 제거 응답에 getter·숨은 키·심볼·상속 값�
   // 정상 응답은 그대로 성공
   assert.equal((await run(world(), journalOf(J()), "completed", post)).ok, true);
 });
+
+test("Master 재현 — 복사 없이 넘기는 저널에서 해제 완료 칸이 상속·숨은 키면 already 0·재삭제 0, 정상은 그대로", async () => {
+  const live = (cur) => ({ cur, guarded: true, log: [], async read() { return this.cur; }, async update(fn) { const r = await fn(this.cur); if (r && r.next) this.cur = r.next; return r; } });
+  const trick = Object.assign(Object.create({ settingsCheck: "post" }), { jobId: "job1", toId: TO_ID, lockId: LOCK, reason: "completed", unused: 1 });
+  const w = world();
+  w.tree.delete(ADOPT_LOCK_NAME);
+  const j = live(J({ releaseIntent: rec("completed"), releaseDone: trick }));
+  const r = await run(w, j, "completed", post);
+  assert.equal(r.why, "release-record-mismatch");
+  assert.deepEqual(w.calls, []);
+  const hidden = Object.defineProperty({ ...rec("completed") }, "h", { value: 1, enumerable: false });
+  const j2 = live(J({ releaseIntent: hidden, releaseDone: rec("completed") }));
+  assert.equal((await run(w, j2, "completed", post)).why, "release-record-mismatch");
+  const j3 = live(J({ releaseIntent: rec("completed"), releaseDone: rec("completed") }));
+  assert.deepEqual({ ...(await run(w, j3, "completed", post)) }, { ok: true, action: "released", already: true });
+});

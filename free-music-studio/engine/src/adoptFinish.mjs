@@ -6,6 +6,7 @@
 // journal: { guarded: true, update(async mutator), clearIfSame({ jobId, genBefore, fp }) → 정확히 { cleared: true } | { cleared: false } }
 //   (persist.mjs createMoveJournal.clearIfSame과 같은 계약 — 같은 직렬 구간에서 「현재 본문 = fp」일 때만 지우고 없음까지 확인)
 import { ADOPT_LOCK_NAME } from "./adoptLock.mjs";
+import { readReleaseRecord, sameRelease } from "./adoptReleaseEvidence.mjs";
 
 const ID_TEXT = /^(0|[1-9][0-9]*):[1-9][0-9]*$/;
 const knownId = (s) => !!s && typeof s.dev === "bigint" && typeof s.ino === "bigint" && s.dev >= 0n && s.ino > 0n;
@@ -29,8 +30,8 @@ function exactFlag(obj, key) {
   }
 }
 const settingsCheckOf = (reason) => (reason === "completed" ? "post" : reason === "reverted" ? "pre" : null);
-const FIELDS = ["jobId", "toId", "lockId", "reason", "settingsCheck"];
-const sameRec = (a, b) => isObj(a) && FIELDS.every((k) => a[k] === b[k]) && Object.keys(a).length === FIELDS.length;
+/** 해제 기록을 공통 규칙으로 읽어 이번 기록 rec와 같을 때만 참(다섯 자체 열거 데이터 속성만, 접근자 실행 0) */
+const sameRec = (raw, rec) => sameRelease(readReleaseRecord(raw), rec);
 const hold = (why) => Object.freeze({ ok: false, needsCheck: true, why });
 
 /**

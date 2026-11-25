@@ -12,6 +12,7 @@
 // journal: { read, update(async mutator), guarded: true } — 상호 배제를 선언하지 않으면 호출 0
 import nodePath from "node:path";
 import { ADOPT_LOCK_NAME, checkAdoptOwnership } from "./adoptLock.mjs";
+import { readReleaseRecord, sameRelease } from "./adoptReleaseEvidence.mjs";
 
 const ID_TEXT = /^(0|[1-9][0-9]*):[1-9][0-9]*$/;
 const knownId = (s) => !!s && typeof s.dev === "bigint" && typeof s.ino === "bigint" && s.dev >= 0n && s.ino > 0n;
@@ -39,11 +40,11 @@ function exactFlag(obj, key) {
 }
 const settingsCheckOf = (reason) => (reason === "completed" ? "post" : reason === "reverted" ? "pre" : null); // 정확한 두 문자열만(상속 속성 차단)
 const REL = /^(?!\/)(?!.*\/\/)(?!.*(^|\/)\.\.?(\/|$))[^\\:\0]+$/; // N3c와 같은 상대 경로 규칙
-const FIELDS = ["jobId", "toId", "lockId", "reason", "settingsCheck"];
 const ownerOk = (o) => !!o && typeof o === "object" && ["dirId", "readLock", "list", "removeLockGuarded"].every((k) => typeof o[k] === "function");
 const journalOk = (j) => !!j && typeof j === "object" && typeof j.update === "function" && typeof j.read === "function" && j.guarded === true;
 const hold = (why) => Object.freeze({ ok: false, needsCheck: true, why });
-const sameRec = (a, b) => isObj(a) && isObj(b) && FIELDS.every((k) => a[k] === b[k]) && Object.keys(a).length === FIELDS.length;
+/** 해제 기록을 공통 규칙으로 읽어(다섯 자체 열거 데이터 속성만, 접근자 실행 0) 이번 기록 rec와 같을 때만 참 */
+const sameRec = (raw, rec) => sameRelease(readReleaseRecord(raw), rec);
 const okLastJob = (v) => v === undefined || (typeof v === "string" && v.length > 0);
 
 /**

@@ -175,3 +175,25 @@ test("Master 재현 — 정리 응답에 getter·숨은 키·심볼·상속 값�
   assert.equal((await run(ownerOf(null), jf, "completed")).why, "journal-changed");
   assert.equal((await run(ownerOf(null), journalOf(DONE("completed")), "completed")).ok, true);
 });
+
+test("Master 재현 — 복사 없이 넘기는 저널에서 해제 기록 칸이 상속·숨은 키·심볼이면 정리 0", async () => {
+  const mk = (cur) => {
+    const j = journalOf(cur);
+    j.update = async (fn) => fn(j.cur); // 복사하지 않고 그대로 넘김
+    return j;
+  };
+  const tricks = [
+    Object.assign(Object.create({ settingsCheck: "post" }), { jobId: "job1", toId: TO_ID, lockId: LOCK, reason: "completed", unused: 1 }),
+    Object.defineProperty({ ...rec("completed") }, "h", { value: 1, enumerable: false }),
+    { ...rec("completed"), [Symbol("x")]: 1 },
+  ];
+  for (const t of tricks) {
+    for (const which of ["releaseDone", "releaseIntent"]) {
+      const j = mk(J({ releaseIntent: rec("completed"), releaseDone: rec("completed"), [which]: t }));
+      const r = await run(ownerOf(null), j, "completed");
+      assert.equal(r.why, "release-record-mismatch", which);
+      assert.equal(j.log.includes("clear"), false);
+    }
+  }
+  assert.equal((await run(ownerOf(null), mk(DONE("completed")), "completed")).ok, true);
+});

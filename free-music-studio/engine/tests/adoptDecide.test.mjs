@@ -121,3 +121,29 @@ test("결과는 동결 객체, 잘못된 입력은 보류", () => {
   assert.equal(Object.isFrozen(decideAdoptRecovery({})), true);
   assert.equal(decideAdoptRecovery().why, "journal-unknown");
 });
+
+test("Master 재현 — 해제 기록의 칸이 상속·접근자·숨은 키·심볼이면 정리 판정 0(접근자 실행 0)", () => {
+  let getterRuns = 0;
+  const base = rel("reverted");
+  const tricks = [
+    () => Object.assign(Object.create({ settingsCheck: "pre" }), { jobId: "job1", toId: "1:10", lockId: "1:100", reason: "reverted", unused: 1 }), // Master 재현
+    () => Object.defineProperty({ ...base, settingsCheck: undefined }, "settingsCheck", { get: () => (getterRuns++, "pre"), enumerable: true }),
+    () => Object.defineProperty({ ...base }, "hidden", { value: 1, enumerable: false }),
+    () => ({ ...base, [Symbol("x")]: 1 }),
+    () => Object.defineProperty({ ...base }, "reason", { value: "reverted", enumerable: false }),
+  ];
+  for (const make of tricks) {
+    for (const which of ["releaseDone", "releaseIntent"]) {
+      const adopt = { releaseIntent: rel("reverted"), releaseDone: rel("reverted"), [which]: make() };
+      const j = { state: "ok", value: { jobId: "job1", genBefore: 3, adopt: { toId: "1:10", attemptId: "a1a1a1a1a1a1a1a1", lockId: "1:100", ...adopt } } };
+      assert.equal(d({ journal: j, lock: { state: "absent" } }).why, "release-record-mismatch", which);
+    }
+  }
+  assert.equal(getterRuns, 0);
+  // U3 재시도도 해제 의도를 같은 규칙으로(상속 reason이면 재시도 0)
+  const ri = Object.assign(Object.create({ reason: "reverted" }), { jobId: "job1", toId: "1:10", lockId: "1:100", settingsCheck: "pre", x: 1 });
+  const ju = { state: "ok", value: { jobId: "job1", genBefore: 3, adopt: { toId: "1:10", attemptId: "a1a1a1a1a1a1a1a1", lockId: "1:100", releaseIntent: ri } } };
+  assert.equal(d({ journal: ju }).why, "release-record-mismatch");
+  // 정상 JSON 기록은 그대로
+  assert.deepEqual(d({ journal: J({ releaseIntent: rel("reverted"), releaseDone: rel("reverted") }), lock: { state: "absent" } }), { action: "journal-cleanup", reason: "reverted", keepLock: false });
+});

@@ -17,26 +17,17 @@
 //   { action: "release-retry", reason }                 — 해제 의도 뒤·삭제 전 끊김(U3) 재검증 통과 → 해제 다시
 //   { action: "revert" }                                 — 채택 대상 되돌리기(N3c)
 //   { action: "hold", why }                              — 효과 0·needs-check
-const REASONS = new Set(["completed", "reverted"]);
-const CHECKS = new Set(["post", "pre"]);
+import { readReleaseRecord, sameRelease } from "./adoptReleaseEvidence.mjs";
 const ID_TEXT = /^(0|[1-9][0-9]*):[1-9][0-9]*$/;
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const hold = (why) => Object.freeze({ action: "hold", why });
 const out = (o) => Object.freeze(o);
 
-/** 해제 기록 하나가 모양이 맞고 저널 작업 식별과 같은가 */
+/** 해제 기록 하나를 공통 규칙(adoptReleaseEvidence)으로 읽고 저널 작업 식별과 같을 때만 굳힌 사본 — 아니면 null */
 function releaseRec(r, j) {
-  return (
-    isObj(r) &&
-    r.jobId === j.jobId &&
-    r.toId === j.adopt.toId &&
-    r.lockId === j.adopt.lockId &&
-    REASONS.has(r.reason) &&
-    CHECKS.has(r.settingsCheck) &&
-    ((r.reason === "completed" && r.settingsCheck === "post") || (r.reason === "reverted" && r.settingsCheck === "pre"))
-  );
+  const v = readReleaseRecord(r);
+  return v && v.jobId === j.jobId && v.toId === j.adopt.toId && v.lockId === j.adopt.lockId ? v : null;
 }
-const sameRelease = (a, b) => ["jobId", "toId", "lockId", "reason", "settingsCheck"].every((k) => a[k] === b[k]);
 
 export function decideAdoptRecovery({ journal, lock, settings, from, to, marker, onlyLock } = {}) {
   // 1. 저널 최신본
@@ -56,13 +47,17 @@ export function decideAdoptRecovery({ journal, lock, settings, from, to, marker,
   // 2. 영속 해제 증거가 먼저 — 단 lockId 하나로는 끝내지 않는다(Q1~Q6)
   if (a.releaseDone !== undefined) {
     if (a.releaseIntent === undefined) return hold("release-done-without-intent"); // Q4
-    if (!releaseRec(a.releaseDone, j) || !releaseRec(a.releaseIntent, j) || !sameRelease(a.releaseDone, a.releaseIntent)) return hold("release-record-mismatch"); // Q3·Q5
+    const rd = releaseRec(a.releaseDone, j);
+    const ri = releaseRec(a.releaseIntent, j);
+    if (!rd || !ri || !sameRelease(rd, ri)) return hold("release-record-mismatch"); // Q3·Q5 + 다섯 칸 형식(상속·숨은 키·접근자)
     if (lockIsOriginal) return hold("original-lock-present"); // Q6
     // 원래 잠금 부재 확인: 자리 없음 또는 정체성이 다른 새 잠금(보존)
-    return out({ action: "journal-cleanup", reason: a.releaseDone.reason, keepLock: lock.state === "present" });
+    return out({ action: "journal-cleanup", reason: rd.reason, keepLock: lock.state === "present" }); // 확인된 사본 값만
   }
+  let intentRec = null; // 확인된 해제 의도 사본(이후 원본 대신 이것만 쓴다)
   if (a.releaseIntent !== undefined) {
-    if (!releaseRec(a.releaseIntent, j)) return hold("release-record-mismatch");
+    intentRec = releaseRec(a.releaseIntent, j);
+    if (!intentRec) return hold("release-record-mismatch");
     // U1: 해제 의도만 있고 잠금이 없음 — 없음만으로 성공 처리·재삭제 0
     if (!lockIsOriginal) return hold("released-without-done");
   }
@@ -87,8 +82,8 @@ export function decideAdoptRecovery({ journal, lock, settings, from, to, marker,
   } else return hold("settings-other"); // P3
 
   // 3-1. 해제 의도 뒤·삭제 전 끊김(U3) — 기록된 reason별 재검증
-  if (a.releaseIntent !== undefined) {
-    const r = a.releaseIntent.reason;
+  if (intentRec) {
+    const r = intentRec.reason;
     if (r === "completed") {
       if (phase !== "post" || marker !== "valid") return hold("retry-recheck-failed"); // U5
       return out({ action: "release-retry", reason: r });
