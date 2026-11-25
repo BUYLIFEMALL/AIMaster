@@ -1248,3 +1248,4 @@ ENGINE-STARTUP-SETTINGS-P2 / CC-MUSIC-01: Master msg_5a7dc4c51c66. free-music-st
 ENGINE-STARTUP-SETTINGS-P2 / CC-MUSIC-01 해제: 7690b9276.
 ENGINE-STARTUP-SETTINGS-P2-FRESH / CC-MUSIC-01: Master msg_76a1df708b2c(Mac msg_b716b393653e). free-music-studio/engine/src/main.mjs·engine/src/engineSettings.mjs(순수 판정 함수 추가만, 주입 시험용)·engine/tests/engineSettings.test.mjs·engine/tests/startup.test.mjs(P1 순서 시험 읽기 위치 갱신)만. persist·복구·실제 파일·라우트·설치·빌드·배포 0.
 ENGINE-STARTUP-SETTINGS-P2-FRESH / CC-MUSIC-01 해제: 202e732bd.
+ENGINE-PRECOMMIT-PATH-P3 / CC-MUSIC-01: Master msg_531e97370ccd. free-music-studio/engine/src/modelRoot.mjs·engine/tests/modelRoot.test.mjs만(observe·dispatch 시험이 영향받으면 범위 먼저 보고). 런타임 복구·실제 OS 파일/포트·설치·빌드·배포·P4 이후 0.
