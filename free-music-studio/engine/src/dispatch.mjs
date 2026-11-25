@@ -24,21 +24,50 @@ const ALLOWED = {
  * 줄어듦·늘어남·빈 칸·비정상 캡처·조합 불일치 → null(동작·지우기 0). 사본은 원본의 나중 변경과 무관하다.
  */
 export function snapshotPlan(pl) {
+  const c = classifyPlan(pl);
+  return c.kind === "ok" ? c.snap : null;
+}
+
+/** 속성을 평범한 값(data)으로만 한 번 읽는다 — getter(읽을 때 계산)면 예외(비정상 캡처) */
+function dataOf(obj, key) {
+  const d = Object.getOwnPropertyDescriptor(obj, key);
+  if (!d) return { missing: true };
+  if (!Object.hasOwn(d, "value")) throw new Error("accessor");
+  return { value: d.value };
+}
+
+/**
+ * 계획 단일 판정(Master msg_798a45708c67) — 원본의 state·detail·ops를 각각 data 속성으로 딱 한 번 읽어 분류한다.
+ * 이후 run()은 원본을 다시 읽지 않고 이 결과만 쓴다(검사 앞뒤로 state·detail getter를 다시 실행하지 않음).
+ *   { kind: "ok", snap: { state: idle|recovering, ops } } | { kind: "failed", detail } | { kind: "unknown", detail }
+ * accessor·캡처 중 교체·모양 불일치는 unknown(→ 동작·지우기 0).
+ */
+export function classifyPlan(pl) {
   try {
-    if (!pl || typeof pl !== "object") return null;
-    const state = pl.state;
-    if (state !== "idle" && state !== "recovering") return null;
-    const src = pl.ops;
+    if (!pl || typeof pl !== "object" || Array.isArray(pl)) return { kind: "unknown", detail: "plan-unknown" };
+    const st = dataOf(pl, "state");
+    if (st.missing || typeof st.value !== "string") return { kind: "unknown", detail: "plan-unknown" };
+    const state = st.value;
+    if (state === "failed") {
+      const d = dataOf(pl, "detail");
+      return { kind: "failed", detail: !d.missing && typeof d.value === "string" && d.value ? d.value : "plan-failed" };
+    }
+    if (state !== "idle" && state !== "recovering") return { kind: "unknown", detail: "plan-unknown" };
+    const o = dataOf(pl, "ops");
+    if (o.missing) return { kind: "unknown", detail: "plan-shape" };
+    const snap = snapshotOps(state, o.value);
+    return snap ? { kind: "ok", snap } : { kind: "unknown", detail: "plan-shape" };
+  } catch {
+    return { kind: "unknown", detail: "plan-shape" }; // accessor·이상한 Proxy 등
+  }
+}
+
+/** 이미 data로 한 번 읽은 state와 ops 배열로 굳힌 사본을 만든다(실패면 null) */
+function snapshotOps(state, src) {
+  {
     if (!Array.isArray(src)) return null;
     const len = src.length;
     if (!Number.isSafeInteger(len) || len < 0 || len > 64) return null;
-    // 칸·필드는 평범한 값(data 속성)만 — 읽을 때 계산되는 getter는 비정상 캡처로 거절
-    const dataOf = (obj, key) => {
-      const d = Object.getOwnPropertyDescriptor(obj, key);
-      if (!d) return { missing: true };
-      if (!Object.hasOwn(d, "value")) throw new Error("accessor");
-      return { value: d.value };
-    };
     const ops = [];
     for (let i = 0; i < len; i++) {
       const slot = dataOf(src, i);
@@ -52,12 +81,10 @@ export function snapshotPlan(pl) {
       const op = field("op");
       ops.push(Object.freeze({ op, kind: field("kind"), ...(op === "rename" ? { from: field("from"), to: field("to") } : { path: field("path") }) }));
     }
-    if (pl.state !== state || pl.ops !== src || src.length !== len) return null; // 캡처 중 바뀜
+    if (src.length !== len) return null; // 캡처 중 길이 바뀜(줄어듦·늘어남)
     if (!((state === "idle" && len === 0) || (state === "recovering" && len > 0))) return null;
     if (ops.length !== len || !denseOpsOk(ops)) return null;
     return Object.freeze({ state, ops: Object.freeze(ops) });
-  } catch {
-    return null; // 읽다가 예외(이상한 getter 등)
   }
 }
 
@@ -108,17 +135,10 @@ export function createRecoveryDispatcher({ plan, fx, journal }) {
         } catch {
           return hold("plan-error");
         }
-        let st0;
-        try {
-          st0 = pl && typeof pl === "object" ? pl.state : undefined;
-        } catch {
-          st0 = undefined;
-        }
-        if (st0 !== "idle" && st0 !== "recovering") return hold(typeof pl?.detail === "string" ? pl.detail : "plan-unknown");
-        // 한 번 굳힌 사본만 쓴다(검사 뒤 원래 배열이 바뀌거나 길이가 줄어도 실행·정리에 영향 없음)
-        const snap = snapshotPlan(pl);
-        if (!snap) return hold("plan-shape");
-        const ops = snap.ops;
+        // 단일 판정 — 원본은 여기서 한 번만 읽고, 이후 분류 결과(굳힌 사본)만 쓴다
+        const c1 = classifyPlan(pl);
+        if (c1.kind !== "ok") return hold(c1.detail);
+        const ops = c1.snap.ops;
         // 계획을 세우는 사이 기록이 바뀌거나 다른 작업 기록으로 교체됐으면 동작 0
         const second = await readOwned(journal);
         if (second.unknown || second.absent || second.fp !== first.fp) return hold("journal-changed");
@@ -143,14 +163,9 @@ export function createRecoveryDispatcher({ plan, fx, journal }) {
           return { state: "recovering", done, total };
         }
         // 정리 확인도 한 번 굳힌 사본으로 — 정상 idle(할 일 0)일 때만 지우기로 넘어간다
-        const afterSnap = snapshotPlan(after);
-        if (!afterSnap || afterSnap.state !== "idle") {
-          let failedState = false;
-          try {
-            failedState = !!after && typeof after === "object" && after.state === "failed";
-          } catch {}
-          return failedState ? hold("after-check", done, total) : { state: "recovering", done, total };
-        }
+        const c2 = classifyPlan(after);
+        if (c2.kind === "failed") return hold("after-check", done, total);
+        if (c2.kind !== "ok" || c2.snap.state !== "idle") return { state: "recovering", done, total };
         // 지우기 직전에도 같은 기록(같은 작업·같은 내용)인지 — 바뀌었으면 지우지 않음
         const third = await readOwned(journal);
         if (third.unknown || third.absent || third.fp !== first.fp) return hold("journal-changed", done, total);

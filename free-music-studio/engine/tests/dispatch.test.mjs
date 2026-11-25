@@ -5,7 +5,7 @@ import path from "node:path";
 import { createMoveJournal, createSettingsStore } from "../src/persist.mjs";
 import { rootMoveOps } from "../src/modelRoot.mjs";
 import { planRecovery } from "../src/observe.mjs";
-import { createRecoveryDispatcher, snapshotPlan } from "../src/dispatch.mjs";
+import { classifyPlan, createRecoveryDispatcher, snapshotPlan } from "../src/dispatch.mjs";
 
 const p = path.win32;
 const DIR = "C:\\Users\\u\\AppData\\Local\\FreeMusicEngine";
@@ -398,4 +398,69 @@ test("사본은 원본의 나중 변경과 무관, 정상 idle·recovering만 �
   assert.equal(snapshotPlan({ get state() {
     throw new Error("boom");
   }, ops: [] }), null);
+});
+
+// ── Master msg_798a45708c67(Mac msg_608d1573dcd4) — 계획 단일 판정 ──
+test("재현 — 상태를 두 번 읽는 사이 recovering→idle로 바뀌는 계획은 동작 0·지우기 0, 상태·detail getter는 한 번도 실행 안 함", async () => {
+  let stateReads = 0;
+  const repro = {
+    get state() {
+      return stateReads++ < 1 ? "recovering" : "idle";
+    },
+    ops: [],
+  };
+  let detailReads = 0;
+  const failedWithGetter = {
+    state: "failed",
+    get detail() {
+      detailReads++;
+      return "x";
+    },
+    ops: [],
+  };
+  for (const [name, pl] of [["state getter(재현)", repro], ["detail getter", failedWithGetter], ["state getter+정상 ops", { get state() {
+    stateReads++;
+    return "recovering";
+  }, ops: [RENAME_OP] }]]) {
+    const w = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
+    const journal = injectedJournal([{ journal: GOOD }]);
+    let n = 0;
+    const r = await createRecoveryDispatcher({ plan: async () => (n++ === 0 ? pl : { state: "idle", ops: [] }), fx: w.fx, journal }).run();
+    assert.deepEqual([r.state, r.settled, w.calls.length, journal.clears], ["failed", undefined, 0, 0], name);
+  }
+  assert.deepEqual([stateReads, detailReads], [0, 0]);
+});
+
+test("후관측 계획의 state getter도 실행하지 않고 recovering 유지(지우기 0)", async () => {
+  let reads = 0;
+  const after = { get state() {
+    reads++;
+    return "idle";
+  }, ops: [] };
+  const w = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
+  const journal = injectedJournal([{ journal: GOOD }]);
+  let n = 0;
+  const r = await createRecoveryDispatcher({ plan: async () => (n++ === 0 ? { state: "recovering", ops: [RENAME_OP] } : after), fx: w.fx, journal }).run();
+  assert.deepEqual([r.state, r.done, journal.clears, reads], ["recovering", 1, 0, 0]);
+});
+
+test("단일 판정 — 정상 idle·recovering·failed(data)는 그대로, 불명·accessor는 unknown", () => {
+  assert.deepEqual(classifyPlan({ state: "idle", ops: [] }), { kind: "ok", snap: { state: "idle", ops: [] } });
+  assert.equal(classifyPlan({ state: "recovering", ops: [RENAME_OP] }).kind, "ok");
+  assert.deepEqual(classifyPlan({ state: "failed", reason: "needs-check", detail: "identity-alias", ops: [] }), { kind: "failed", detail: "identity-alias" });
+  assert.deepEqual(classifyPlan({ state: "failed" }), { kind: "failed", detail: "plan-failed" });
+  for (const [name, pl] of [["null", null], ["배열", []], ["상태 없음", { ops: [] }], ["상태 숫자", { state: 1, ops: [] }], ["모르는 상태", { state: "weird", ops: [] }]]) assert.deepEqual(classifyPlan(pl), { kind: "unknown", detail: "plan-unknown" }, name);
+  for (const [name, pl] of [["ops 없음", { state: "idle" }], ["ops getter", { state: "idle", get ops() {
+    return [];
+  } }], ["state getter", { get state() {
+    return "idle";
+  }, ops: [] }], ["idle+ops", { state: "idle", ops: [RENAME_OP] }]]) assert.equal(classifyPlan(pl).kind, "unknown", name);
+});
+
+test("실제 planRecovery 흐름 보존 — 정상 복구·불명(needs-check) 판정이 그대로 전달됨", async () => {
+  const e = await env({ upTo: 2, dirs: { [NEW_IMG]: { dev: 5, ino: 11 }, [MUS]: { dev: 7, ino: 22 } } });
+  assert.deepEqual(await e.d.run(), { state: "idle", settled: true, done: 1, total: 1 });
+  const bad = await env({ upTo: 2, dirs: { [NEW_IMG]: { dev: 7, ino: 22 }, [MUS]: { dev: 7, ino: 22 } } });
+  const r = await bad.d.run();
+  assert.deepEqual([r.state, r.reason, r.detail, bad.w.calls.length], ["failed", "needs-check", "identity-alias", 0]);
 });
