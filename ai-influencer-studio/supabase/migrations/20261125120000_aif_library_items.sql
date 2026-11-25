@@ -43,7 +43,9 @@ create table if not exists public.aif_library_requests (
   photo_reclaim text not null default 'none' check (photo_reclaim in ('none', 'pending', 'done')),
   superseded_json_path text,
   superseded_photo_path text,
-  superseded_reclaim text not null default 'none' check (superseded_reclaim in ('none', 'pending', 'done')),
+  -- 밀려난 JSON·사진은 경로마다 따로 회수 완료(한쪽 실패 시 다른 쪽 상태에 영향 없음) — 시도 2, Mac 반례 3
+  superseded_json_reclaim text not null default 'none' check (superseded_json_reclaim in ('none', 'pending', 'done')),
+  superseded_photo_reclaim text not null default 'none' check (superseded_photo_reclaim in ('none', 'pending', 'done')),
   superseded_at timestamptz,
   source_generation jsonb,
   created_at timestamptz not null default now(),
@@ -52,7 +54,10 @@ create table if not exists public.aif_library_requests (
 );
 create index if not exists aif_library_requests_prepared_idx on public.aif_library_requests (created_at) where status = 'prepared';
 create index if not exists aif_library_requests_reclaim_idx on public.aif_library_requests (user_id)
-  where json_reclaim = 'pending' or photo_reclaim = 'pending' or superseded_reclaim = 'pending';
+  where json_reclaim = 'pending' or photo_reclaim = 'pending' or superseded_json_reclaim = 'pending' or superseded_photo_reclaim = 'pending';
+-- staged 경로는 한 요청에만 귀속(재사용 0) — 시도 2, Mac 반례 1. 경로에는 그 요청 번호가 들어가야 한다(prepare에서 검사).
+create unique index if not exists aif_library_requests_staged_json_uq on public.aif_library_requests (user_id, staged_json_path) where staged_json_path is not null;
+create unique index if not exists aif_library_requests_staged_photo_uq on public.aif_library_requests (user_id, staged_photo_path) where staged_photo_path is not null;
 
 alter table public.aif_library_items enable row level security;
 alter table public.aif_library_requests enable row level security;
@@ -79,7 +84,10 @@ declare
   used integer;
 begin
   if p_user is null or p_request is null or p_item is null then raise exception 'AIF_LIBRARY_BAD_INPUT' using errcode = '22023'; end if;
-  if not public.aif_library_path_ok(p_user, p_staged_json) or not public.aif_library_path_ok(p_user, p_staged_photo) then
+  if not public.aif_library_path_ok(p_user, p_staged_json) or not public.aif_library_path_ok(p_user, p_staged_photo)
+     or (p_staged_json is not null and strpos(p_staged_json, p_request::text) = 0)
+     or (p_staged_photo is not null and strpos(p_staged_photo, p_request::text) = 0) then
+    -- 회원 폴더 밖·자기 요청 번호가 없는 경로(다른 요청·현재 파일 경로 재사용 포함)는 거절
     raise exception 'AIF_LIBRARY_BAD_PATH' using errcode = '22023';
   end if;
   if (p_op = 'delete') <> (p_staged_json is null) then raise exception 'AIF_LIBRARY_BAD_INPUT' using errcode = '22023'; end if;
@@ -115,18 +123,29 @@ begin
 end;
 $$;
 
-/** 업로드 상태 기록. started는 prepared일 때만 기록된다(폐기된 뒤에는 업로드를 시작하지 않게) — 지금 요청 상태를 돌려준다. */
-create or replace function public.aif_library_mark_upload(p_user uuid, p_request uuid, p_which text, p_state text) returns text
+/** 업로드 상태 기록 — 전이는 없음 → started → finished|failed 한 방향뿐(역전·중복 진행 0, 시도 2·Mac 반례 2).
+ *  started는 prepared이고 아직 기록이 없을 때만 적용(폐기 뒤 시작 0, 두 번째 진행 0). finished·failed는 started 다음에만(폐기 뒤에도 기록은 받음).
+ *  응답 {status: 요청 상태, applied: 이번에 바뀌었나, upload: 지금 값} — 같은 결과 재전송은 applied=false로 같은 값. */
+create or replace function public.aif_library_mark_upload(p_user uuid, p_request uuid, p_which text, p_state text) returns jsonb
 language plpgsql set search_path = public as $$
-declare r public.aif_library_requests;
+declare
+  r public.aif_library_requests;
+  cur text;
+  ok boolean;
 begin
   if p_which not in ('json', 'photo') or p_state not in ('started', 'finished', 'failed') then raise exception 'AIF_LIBRARY_BAD_INPUT' using errcode = '22023'; end if;
   select * into r from public.aif_library_requests where user_id = p_user and request_id = p_request for update;
-  if not found then return 'missing'; end if;
-  if p_state = 'started' and r.status <> 'prepared' then return r.status; end if;
+  if not found then return jsonb_build_object('status', 'missing', 'applied', false, 'upload', null); end if;
+  if (p_which = 'json' and r.staged_json_path is null) or (p_which = 'photo' and r.staged_photo_path is null) then
+    return jsonb_build_object('status', r.status, 'applied', false, 'upload', null);
+  end if;
+  cur := case p_which when 'json' then r.json_upload else r.photo_upload end;
+  -- cur가 null이면 비교가 null이 되므로 coalesce로 false를 확정(빠지면 started 없이 finished가 적용됨 — R3이 잡은 결함)
+  ok := coalesce((p_state = 'started' and cur is null and r.status = 'prepared') or (p_state in ('finished', 'failed') and cur = 'started'), false);
+  if not ok then return jsonb_build_object('status', r.status, 'applied', false, 'upload', cur); end if;
   if p_which = 'json' then update public.aif_library_requests set json_upload = p_state, updated_at = now() where user_id = p_user and request_id = p_request;
   else update public.aif_library_requests set photo_upload = p_state, updated_at = now() where user_id = p_user and request_id = p_request; end if;
-  return r.status;
+  return jsonb_build_object('status', r.status, 'applied', true, 'upload', p_state);
 end;
 $$;
 
@@ -144,7 +163,17 @@ begin
   if not found then return jsonb_build_object('status', 'missing'); end if;
   if r.status <> 'prepared' then return jsonb_build_object('status', r.status, 'result_rev', r.result_rev, 'reason', r.abort_reason); end if;
 
-  if r.op in ('create', 'migrate') then
+  -- 필요한 JSON과 새 사진의 업로드가 finished로 기록되기 전에는 커밋하지 않는다(시도 2·Mac 반례 2). 실패 기록이면 같은 트랜잭션에서 폐기.
+  if (r.staged_json_path is not null and r.json_upload = 'failed') or (r.staged_photo_path is not null and r.photo_upload = 'failed') then
+    reason := 'upload_failed';
+  elsif (r.staged_json_path is not null and r.json_upload is distinct from 'finished')
+     or (r.staged_photo_path is not null and r.photo_upload is distinct from 'finished') then
+    return jsonb_build_object('status', 'not_ready');
+  end if;
+
+  if reason is not null then
+    null; -- 아래 폐기 처리로
+  elsif r.op in ('create', 'migrate') then
     insert into public.aif_library_items (user_id, id, kind, rev, state, current_json_path, current_photo_path, created_request_id)
     values (p_user, r.item_id, r.kind, 1, 'active', r.staged_json_path, case when r.photo_mode = 'new' then r.staged_photo_path end, p_request)
     on conflict (user_id, id) do nothing;
@@ -180,7 +209,8 @@ begin
   update public.aif_library_requests set status = 'committed', result_rev = case when r.op in ('create', 'migrate') then 1 else r.base_rev + 1 end,
     superseded_json_path = case when r.op in ('save', 'delete') then old_json end,
     superseded_photo_path = case when r.op in ('save', 'delete') and old_photo is distinct from new_photo then old_photo end,
-    superseded_reclaim = case when r.op in ('save', 'delete') and (old_json is not null or (old_photo is not null and old_photo is distinct from new_photo)) then 'pending' else 'none' end,
+    superseded_json_reclaim = case when r.op in ('save', 'delete') and old_json is not null then 'pending' else 'none' end,
+    superseded_photo_reclaim = case when r.op in ('save', 'delete') and old_photo is not null and old_photo is distinct from new_photo then 'pending' else 'none' end,
     superseded_at = case when r.op in ('save', 'delete') then now() end,
     updated_at = now()
   where user_id = p_user and request_id = p_request;
@@ -221,10 +251,10 @@ language sql stable set search_path = public as $$
       where q.photo_reclaim = 'pending' and (q.photo_upload is null or q.photo_upload in ('finished', 'failed'))
     union all
     select q.user_id, q.request_id, 'superseded_json', q.superseded_json_path from public.aif_library_requests q
-      where q.superseded_reclaim = 'pending' and q.superseded_json_path is not null and q.superseded_at < now() - make_interval(secs => p_superseded_grace_seconds)
+      where q.superseded_json_reclaim = 'pending' and q.superseded_json_path is not null and q.superseded_at < now() - make_interval(secs => p_superseded_grace_seconds)
     union all
     select q.user_id, q.request_id, 'superseded_photo', q.superseded_photo_path from public.aif_library_requests q
-      where q.superseded_reclaim = 'pending' and q.superseded_photo_path is not null and q.superseded_at < now() - make_interval(secs => p_superseded_grace_seconds)
+      where q.superseded_photo_reclaim = 'pending' and q.superseded_photo_path is not null and q.superseded_at < now() - make_interval(secs => p_superseded_grace_seconds)
   )
   select c.user_id, c.request_id, c.which, c.path from c
   where c.path is not null
@@ -244,9 +274,11 @@ begin
     update public.aif_library_requests set json_reclaim = 'done', updated_at = now() where user_id = p_user and request_id = p_request; return true;
   elsif p_which = 'photo' and r.photo_reclaim = 'pending' and (r.photo_upload is null or r.photo_upload in ('finished', 'failed')) then
     update public.aif_library_requests set photo_reclaim = 'done', updated_at = now() where user_id = p_user and request_id = p_request; return true;
-  elsif p_which in ('superseded_json', 'superseded_photo') and r.superseded_reclaim = 'pending' then
-    -- 밀려난 두 경로를 앱이 모두 지운 뒤 한 번에 done(한쪽만 부르면 나머지 경로가 남아 있어도 done이 되지 않게 앱이 두 경로 처리 뒤 호출)
-    update public.aif_library_requests set superseded_reclaim = 'done', updated_at = now() where user_id = p_user and request_id = p_request; return true;
+  -- 밀려난 JSON·사진은 경로마다 독립 완료(앱이 그 경로의 부재를 확인한 뒤 그 경로만). 한쪽이 실패하면 다른 쪽은 pending 그대로.
+  elsif p_which = 'superseded_json' and r.superseded_json_reclaim = 'pending' then
+    update public.aif_library_requests set superseded_json_reclaim = 'done', updated_at = now() where user_id = p_user and request_id = p_request; return true;
+  elsif p_which = 'superseded_photo' and r.superseded_photo_reclaim = 'pending' then
+    update public.aif_library_requests set superseded_photo_reclaim = 'done', updated_at = now() where user_id = p_user and request_id = p_request; return true;
   end if;
   return false;
 end;
