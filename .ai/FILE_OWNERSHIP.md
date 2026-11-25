@@ -1292,3 +1292,4 @@ IMG-ROOT-CONFIRM-TEXT / CC-ECOM-01 해제.
 ENGINE-089-FOLDER-ADOPT-LOCK-DOC / CC-MUSIC-01 해제: 2e88ab06e.
 ENGINE-089-N1-DEFAULTS / CC-MUSIC-01: Master msg_3abe1aed097a. free-music-studio/engine/src/modelRoot.mjs(새 상수·순수/읽기 도우미 추가만, 기존 상수·함수 변경 0)·engine/tests/modelRootDefaults.test.mjs(새)만. imageArt 활성 기본값·기동/옮기기/저장 연결·사용자 파일·설정 기록·엔진/포트·설치·빌드·배포 0.
 ENGINE-089-N1-DEFAULTS / CC-MUSIC-01 해제: 6db84697f.
+ENGINE-089-N1-OBSERVE-FIX / CC-MUSIC-01: Master msg_8d1fa58b2568. free-music-studio/engine/src/modelRoot.mjs(N1 추가 영역만)·engine/tests/modelRootDefaults.test.mjs만. 실제 읽기 경로 연결·사용자 폴더·설정 쓰기·이동·엔진·설치·빌드·배포 0.
