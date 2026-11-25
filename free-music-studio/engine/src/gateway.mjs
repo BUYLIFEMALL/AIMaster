@@ -90,7 +90,7 @@ export function createGateway(ctx) {
   const isScopedOrigin = (o) => !!o && scopedOrigins.includes(o);
   // PR-C: 모델 폴더 옮기기용 일회용 선택 번호(엔진 메모리, 시험은 ctx.picks로 바꿔 끼움)
   const picks = ctx.picks ?? createPickStore();
-  const pickerLock = { open: false }; // ENGINE-MODEL-ROOT-GATEWAY: 루트·결과 폴더 창 동시에 하나
+  const pickerLock = { open: false, holdEpoch: 0 }; // ENGINE-MODEL-ROOT-GATEWAY: 루트·결과 폴더 창 동시에 하나 + 게이트웨이가 관측한 보류 세대
 
   const json = (res, status, body, origin) => {
     res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(origin, scopedOrigins) });
@@ -725,8 +725,7 @@ async function handleScopedModelRoot(req, res, url, origin, ctx, json, { scope, 
   const who = { origin, scope, token };
   const BUSY = { ok: false, status: 409, reason: "busy" };
   // 보류 판정(Master msg_13b74ff3d6c5): 공용 scopedMove 기준으로 「idle」일 때만 뽑기·쓰기 허용 — 진행 중·실패·불명·비객체 move·비객체 상태는 모두 보류(번호 발급·소비 0)
-  const held = async () => {
-    const st = await mr.status();
+  const holdOf = (st) => {
     if (!st || typeof st !== "object" || Array.isArray(st)) return true;
     const mv = scopedMove(st.move);
     if (mv.state === "idle") return false;
@@ -734,9 +733,18 @@ async function handleScopedModelRoot(req, res, url, origin, ctx, json, { scope, 
     // 원인이 확정되고 파일을 바꾸지 않은 사유 + 실행기가 정리 완료를 실제 boolean true로 알림. 그 밖은 계속 보류
     return !(mv.state === "failed" && RETRYABLE_FAILURES.has(mv.reason) && st.move.settled === true);
   };
+  // 상태를 읽고, 보류를 관측하면 보류 세대(holdEpoch)를 올린다(Master msg_dac89397ee14) — 그 사이 열려 있던 선택 창은
+  // 상태가 나중에 idle로 돌아와도 번호를 받지 못한다. 상태 GET·선택 창·적용 모든 관측 경로가 이 함수를 거친다.
+  const observe = async () => {
+    const st = await mr.status();
+    const hold = holdOf(st);
+    if (hold) pickerLock.holdEpoch += 1;
+    return { st, hold };
+  };
+  const held = async () => (await observe()).hold;
   try {
     if (req.method === "GET") {
-      const o = (await mr.status())?.output ?? {};
+      const o = (await observe()).st?.output ?? {};
       return send({ ok: true }, { name: o.dir, drive: driveOf(o.dir), set: o.set, underRoot: o.underRoot, exists: o.exists });
     }
     const purpose = url.pathname.startsWith("/image-output") ? "output" : "root";
@@ -750,9 +758,11 @@ async function handleScopedModelRoot(req, res, url, origin, ctx, json, { scope, 
       pickerLock.open = true;
       try {
         if (await held()) return send(BUSY);
+        const epoch = pickerLock.holdEpoch; // 선택 시작 때의 보류 세대
         const dir = await mr.pick(purpose);
         if (typeof dir !== "string" || !dir) return send({ ok: true }, { pickId: null });
         if (await held()) return send(BUSY); // 창이 열린 사이 보류로 바뀌면 늦은 번호 발급 0
+        if (pickerLock.holdEpoch !== epoch) return send(BUSY); // 그 사이 어디서든 보류가 관측됐으면 지금 idle이어도 이 선택은 무효
         const pickId = picks.issue({ ...who, dir, purpose });
         return send({ ok: true }, { pickId, name: dir, drive: driveOf(dir) });
       } finally {

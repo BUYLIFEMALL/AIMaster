@@ -364,6 +364,73 @@ test("정리를 마친 일반 실패만 수동 재시도 허용, 확인 필요·
   }
 });
 
+test("보류 세대 — 선택 창이 열린 사이 보류가 관측되면 복구 뒤라도 그 선택 번호 발급 0(적용·상태 GET 관측 경로)", async () => {
+  for (const observePath of ["write", "get"]) {
+    const mr = fakeRoot();
+    let move = { state: "idle" };
+    mr.status = async () => ({ move, output: { dir: "E:\\Out", set: true, underRoot: true, exists: true } });
+    let gate = deferred();
+    mr.pick = async (purpose) => (mr.calls.push(["pick", purpose]), gate.promise);
+    const e = await engine({ modelRoot: mr });
+    try {
+      const t = await e.pair(NEW);
+      const size = e.picks.size;
+      const stale = e.call("POST", "/image-models/pick-root", { origin: NEW, token: t });
+      while (!mr.calls.some((c) => c[0] === "pick")) await new Promise((r) => setTimeout(r, 5));
+      move = { state: "failed", reason: "needs-check" };
+      if (observePath === "write") {
+        const w = await e.call("POST", "/image-output", { origin: NEW, token: t, body: { pickId: "0".repeat(32) } });
+        assert.deepEqual([w.status, w.body.reason], [409, "busy"]);
+      } else {
+        const g = await e.call("GET", "/image-output", { origin: NEW, token: t });
+        assert.equal(g.status, 200); // 조회는 되지만 보류를 관측함
+        assert.equal("settled" in g.body || JSON.stringify(g.body).includes("needs"), false);
+      }
+      move = { state: "idle" }; // 선택 창이 돌아오기 전에 복구
+      gate.resolve("E:\\Old Pick");
+      const s = await stale;
+      assert.deepEqual([s.status, s.body.reason], [409, "busy"], observePath);
+      assert.equal(e.picks.size, size); // 오래된 선택은 번호 발급 0
+      // 같은 엔진의 최신 새 선택은 정상
+      gate = deferred();
+      const fresh = e.call("POST", "/image-models/pick-root", { origin: NEW, token: t });
+      await new Promise((r) => setTimeout(r, 20));
+      gate.resolve("E:\\New Pick");
+      const f = await fresh;
+      assert.equal(f.status, 200);
+      assert.equal((await e.call("POST", "/image-models/root", { origin: NEW, token: t, body: { pickId: f.body.pickId } })).status, 202);
+      // 기존 0.8.8 그림 모델 폴더 흐름은 그대로
+      const pf = await e.call("POST", "/image-models/pick-folder", { origin: NEW, token: t });
+      assert.equal((await e.call("POST", "/image-models/folder", { origin: NEW, token: t, body: { pickId: pf.body.pickId, mode: "move" } })).body.ok, true);
+    } finally {
+      await e.close();
+    }
+  }
+});
+
+test("보류 세대 — 보류 관측이 없으면 창이 오래 열려 있어도 정상 발급, 다른 엔진에는 영향 없음", async () => {
+  const mr1 = fakeRoot();
+  const mr2 = fakeRoot();
+  let gate = deferred();
+  mr1.pick = async (p) => (mr1.calls.push(["pick", p]), gate.promise);
+  const e1 = await engine({ modelRoot: mr1 });
+  const e2 = await engine({ modelRoot: mr2 });
+  try {
+    const t1 = await e1.pair(NEW);
+    const t2 = await e2.pair(NEW);
+    const p = e1.call("POST", "/image-output/pick", { origin: NEW, token: t1 });
+    await new Promise((r) => setTimeout(r, 20));
+    mr2.move = { state: "failed", reason: "needs-check" }; // 다른 엔진의 보류 관측
+    assert.equal((await e2.call("POST", "/image-output/pick", { origin: NEW, token: t2 })).status, 409);
+    assert.equal((await e1.call("GET", "/image-output", { origin: NEW, token: t1 })).status, 200); // 같은 엔진 idle 조회
+    gate.resolve("E:\\Out");
+    assert.equal((await p).status, 200);
+  } finally {
+    await e1.close();
+    await e2.close();
+  }
+});
+
 test("번호 만료 — 기존 folder 5분, 새 root·output 10분(저장소·게이트웨이)", async () => {
   let now = 1_000_000;
   const store = createPickStore({ now: () => now });
