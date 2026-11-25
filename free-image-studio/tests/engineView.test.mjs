@@ -168,3 +168,12 @@ test("그림 모델 구성 고르기·사용할 그림 엔진 — 무료음악 �
   // 구성 고르기는 엔진 판정을 그대로(못 쓰는 구성은 「이 구성으로 쓰기」를 막음)
   assert.match(s, /disabled=\{!!busy \|\| cur\.variant\.status === "unavailable"\}/);
 });
+
+test("이 PC 검사 첫 표시(주인님 「무료음악 자동화처럼 바로 보이게」) — 첫 상태 읽기 전에는 연결 안내 대신 확인 중", async () => {
+  const { readFileSync } = await import("node:fs");
+  const s = readFileSync(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
+  assert.match(s, /const \[statusRead, setStatusRead\] = useState\(false\);/);
+  assert.match(s, /setFeatures\([^\n]*\n\s*setStatusRead\(true\);/, "상태를 읽으면 표시");
+  assert.match(s, /if \(g !== reader\.generation\) return "stale";\s*setStatusRead\(true\);[^\n]*\n\s*return "failed";/, "엔진이 꺼져 있어도 읽기는 끝남");
+  assert.match(s, /\{!statusRead \? \(\s*<p[^>]*>엔진 상태를 확인하는 중입니다…<\/p>\s*\) : !online \|\| !paired \? \(/);
+});

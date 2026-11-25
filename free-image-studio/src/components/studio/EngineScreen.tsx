@@ -80,6 +80,8 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   const [mine, setMine] = useState<string | null | undefined>(undefined);
   const [stage, setStage] = useState("");
   const [paired, setPaired] = useState(false);
+  // 엔진 상태를 처음 읽었는가 — 읽기 전에는 「연결하면…」 안내 대신 「확인하는 중」(무료음악처럼 들어가자마자 상태가 보이게)
+  const [statusRead, setStatusRead] = useState(false);
   const [models, setModels] = useState<EngineModels | null>(null);
   const [busy, setBusy] = useState("");
   // place: 「top」이면 맨 위 「이 PC 검사 · 그림 모델 고르기」 칸에, 아니면 아래 「그림 모델」 칸에 결과 한 줄을 보인다
@@ -138,6 +140,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       setMine(s?.version ?? null);
       setStage(typeof (s as { stage?: unknown } | null)?.stage === "string" ? ((s as { stage: string }).stage).slice(0, 80) : "");
       setFeatures(Array.isArray(s?.features) ? s.features.filter((f): f is string => typeof f === "string") : []);
+      setStatusRead(true);
       let isPaired = engine.isPaired();
       let m: EngineModels | null = null;
       if (s && isPaired) {
@@ -179,7 +182,9 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       return m && isPaired ? "ok" : "failed";
     } catch {
       // 화면이 바뀐 뒤의 응답은 버린다
-      return g !== reader.generation ? "stale" : "failed";
+      if (g !== reader.generation) return "stale";
+      setStatusRead(true); // 엔진이 꺼져 있어도 읽기는 끝남 — 그때부터 연결 안내
+      return "failed";
     }
   }, [engine, reader, lock]);
   /** 「다시 확인」 — 실패로 멈춘 진행 보기도 다시 연다 */
@@ -468,7 +473,9 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       {/* 무료음악 「이 PC 검사 · 음악 모델 고르기」를 그림용으로(2026-11-25 주인님 「확인해보고 똑같이 기능 추가해놔」「이부분도 넣어야지」) */}
       <section className={card} aria-labelledby="pc-check-title">
         <h2 id="pc-check-title" className="text-base font-bold">🧪 이 PC 검사 · 그림 모델 고르기</h2>
-        {!online || !paired ? (
+        {!statusRead ? (
+          <p className="mt-2 text-sm text-[var(--muted)]">엔진 상태를 확인하는 중입니다…</p>
+        ) : !online || !paired ? (
           <p className="mt-2 text-sm text-[var(--muted)]">엔진을 켜고 아래 「내 PC 엔진 연결」에서 연결하면, 이 PC 검사 결과와 그림 모델 구성이 여기에 바로 보입니다.</p>
         ) : (
           <div className="mt-3 space-y-4 text-sm">
