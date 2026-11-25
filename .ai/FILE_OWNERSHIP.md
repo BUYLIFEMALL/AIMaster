@@ -1390,3 +1390,4 @@ AIF-BACKLOG-REFRESH / CC-SNS-01 해제: cd610942e.
 ENGINE-089-OWNER-HELPER-R0 / CC-MUSIC-01 해제: 04532b6fc.
 ENGINE-089-OWNER-HELPER-R0-MAC / CC-MUSIC-01: Master msg_ec504e1b9922. free-music-studio/engine/owner-helper(다윈 구현·시험·비 Windows fallback 태그) + free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 16절만. 메인은 타입·교차 컴파일·Windows 회귀만, 실제 조회 입력 0. 엔진 배선·쓰기·설치판·배포 0.
 ENGINE-089-OWNER-HELPER-R0-MAC / CC-MUSIC-01 해제: 1f47c7e69.
+AIF-D2-APPLY-RECORD / CC-SNS-01: Master msg_316d6c35f4ee D2 적용 기록. ai-influencer-studio/supabase/migrations/20261125175534_aif_quota_state_d2.sql(새 파일, 적용판 사본)·ai-influencer-studio/docs/APPLY_PREP_20261124_R1_D2.md 맨 위 한 줄만.
