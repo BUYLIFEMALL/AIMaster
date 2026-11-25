@@ -1404,3 +1404,4 @@ AIF-P1-APPLY-RECORD / CC-SNS-01: Master msg_98b00af2a83d 페르소나 표 적용
 AIF-P1-APPLY-RECORD / CC-SNS-01 해제: 60e83b472.
 ENGINE-089-OWNER-HELPER-R1-DUPKEY / CC-MUSIC-01: Master msg_c1731097af3a(Mac msg_ad6f3b08470d). free-music-studio/engine/src/ownerHelper.mjs·tests/ownerHelper.test.mjs만. main/설치판·회원 경로·쓰기 op·배포 0.
 ENGINE-089-OWNER-HELPER-R1-DUPKEY / CC-MUSIC-01 해제: 5b6fadf98.
+ENGINE-089-OWNER-HELPER-W1-DESIGN / CC-MUSIC-01: Master msg_88b16664a592. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 16절만(문서). 코드·삭제·파일 쓰기·설치·배선·빌드 0.
