@@ -1562,3 +1562,5 @@ MUSIC-DATA-OWNER-LOCK-HANDOFF / Codex(Music) 해제: 564d4007f. 내 문서 미�
 ENGINE-089-OWNER-EFFECTS-LAB / Codex(Music): Master msg_f9caab02273c. free-music-studio/engine/owner-helper/{data_owner_effects_windows.go,data_owner_effects_windows_test.go} 신규 시험 태그 두 파일만. 고유 D: NTFS W1/W2(A)와 V2 rev 0 최초 발행(B) 별개, 제품·출시 프로토콜·rev 1 이상·문서 편집·빌드/배포 제외.
 
 ENGINE-089-OWNER-EFFECTS-LAB / Codex(Music) 해제: 고정 92dfd1e11. GT1_Mega D: NTFS 태그 Go 48건·하위 62건 통과, 합성 시험 잔여 0. 독립 검수 대기.
+
+ENGINE-089-JOURNAL-REVISION-LAB / Codex(Music): Master msg_5b76cb88d4a1. free-music-studio/engine/owner-helper/{data_owner_revisions_windows.go,data_owner_revisions_windows_test.go} 신규 시험 태그 두 파일만. 고유 D: NTFS 한 소유자의 rev 0 보존·rev 1 고정 새 이름. 출시/Node·A/B/W1/W2 연결·제품/회원·권한 변경·문서·빌드/배포 제외.
