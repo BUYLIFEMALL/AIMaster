@@ -1322,3 +1322,4 @@ ENGINE-089-N3A / CC-MUSIC-01: Master msg_60f0d324027b. free-music-studio/docs/PL
 ENGINE-089-N3A / CC-MUSIC-01 해제: b7745aaf3.
 ENGINE-089-N3A-FIX / CC-MUSIC-01: Master msg_ca31e15c671c. free-music-studio/engine/src/adoptLock.mjs·engine/tests/adoptLock.test.mjs만. 해제·복구 삭제·실제 경로·엔진·빌드·배포 0.
 ENGINE-089-N3A-FIX / CC-MUSIC-01 해제: da7fa47d2.
+ENGINE-089-N3B / CC-MUSIC-01: 주인님 「진행시켜」, 13-1 후속 후보 N3b(판정 함수). free-music-studio/engine/src/adoptDecide.mjs(새)·engine/tests/adoptDecide.test.mjs(새)만. 파일 시스템·해제·삭제·설정 쓰기·게이트웨이·엔진·빌드·배포 0.
