@@ -1575,3 +1575,5 @@ ENGINE-089-JOURNAL-REVISION-LAB / Codex(Music) 해제: 고정 97fe2426d. GT1_Meg
 ENGINE-089-STARTUP-JOURNAL-GUARD / Codex(Music): Master msg_f721e760407d. free-music-studio/engine/{src/journalStartupGuard.mjs,tests/journalStartupGuard.test.mjs} 신규 두 파일. 주입형 두 관측·Go 고정 형태를 쓰는 합성 판정. 제품 기동·실제 IO/Go·W1/W2·문서·설치/배포 제외.
 
 ENGINE-089-STARTUP-JOURNAL-GUARD / Codex(Music) 해제: 고정 62dc0768c. Node 주입형 집중 95/95·관련 210/210, 잔류 0. 독립 검수 대기.
+
+ENGINE-089-STARTUP-JOURNAL-GO-CANONICAL / Codex(Music): Master msg_eaceab5689b0 및 Mac msg_9c512f2ee25e. free-music-studio/engine/{src/journalStartupGuard.mjs,tests/journalStartupGuard.test.mjs} 두 파일만. Go 정규 원본 호환, 주입형/관련 회귀만. persist 및 실파일 시험·Go 실행·기동 배선·제품/회원·설치/배포 제외.
