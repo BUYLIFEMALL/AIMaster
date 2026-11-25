@@ -1458,3 +1458,6 @@ MUSIC-W4-HANDOFF-RECORD / Codex(Music) 해제: 96212c586. 내 미커밋 0.
 ENGINE-089-OWNER-HELPER-W5-WINDOWS-DIRECT-OBSERVE / Codex(Music): Master msg_0852791be127, 기준 befb320db·96212c586, 사전 파일 보고 msg_bfa0552a229f. free-music-studio/engine/owner-helper/{list_target_children_windows.go,list_target_children_windows_test.go,list_target_children_protocol_test.go,mkdir_other.go,protocol.go,protocol_test.go}, engine/src/ownerHelper.mjs, engine/tests/ownerHelper.test.mjs, 계획 16절만. D: NTFS 합성 읽기 시험, 엔진 연결·설치·공개 0.
 AIF-TIKTOK-MEMBER-SANDBOX-DESIGN / Codex(SNS) CC-SNS-01: Master msg_bcf57a0dbcd2 배정. ai-influencer-studio/docs/RESEARCH_20261124_TIKTOK_OFFICIAL_API.md 끝의 샌드박스 연동 설계 절만. 코드·DB·실전송·빌드·배포 범위 없음.
 AIF-TIKTOK-MEMBER-SANDBOX-DESIGN / Codex(SNS) CC-SNS-01 해제: 9e8e81a03 (회원 본인 앱 OAuth·초안 샌드박스 설계 절).
+
+MUSIC-W5-HANDOFF-RECORD / Codex(Music): 주인님 지시, Master 사전 안내 msg_5f71ae65fbfc. HANDOFF_20261126_ENGINE089_TO_CODEX_MUSIC.md 진행 기록에 a26f9c6ba 결과 한 줄만.
+AIF-TIKTOK-SANDBOX-OAUTH-CORE / Codex(SNS) CC-SNS-01: Master msg_05343902ae15 배정. ai-influencer-studio/src/lib/tiktok/config.ts·oauth.ts, tests/tiktokOAuth.test.mjs, docs/RESEARCH_20261124_TIKTOK_OFFICIAL_API.md 진행 한 줄만. 로컬·모의만.
