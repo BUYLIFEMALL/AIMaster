@@ -1075,3 +1075,4 @@ MOV-M2-1-SPARSE-SLOT 해제 / CC-MOVIE-01: 81bf6cecf.
 MOV-M2-1-EXPORT / CC-MOVIE-01: Master msg_d2610ca20bb0 시도 1 기준 81bf6cecf. shorts-onestop-studio/src/lib/render/export.ts(withSfx 뒤 한 곳)·src/lib/voice.ts(설정 정규화)·tests/loudnessExport.test.ts(새)·package.json 시험 한 줄, 결과 파일. mp4Encoder·useAudio·장면·화면·AVS·사본·렌더·빌드·배포 0.
 MOV-M2-1-EXPORT 추가 경로 / CC-MOVIE-01: Master msg_3e3d660e1e9c 제안 A 승인 — shorts-onestop-studio/src/lib/audio/loudness.ts(applyLoudnessToBuffer 1개 추가, 기존 함수 변경 0)·tests/loudness.test.ts.
 MOV-M2-1-EXPORT 해제 / CC-MOVIE-01: 84bb7de66(미배포).
+AIF-VIDEO-DEFAULT-KLING / CC-SNS-01: 주인님 「기본 Kling 3.0, 다른 모델 선택 가능」. ai-influencer-studio/src/lib/video/videoChoices.ts·aiVideo.ts·tests/aiVideo.test.mjs·docs/IMPROVEMENTS.md. 빌드·배포 0(미배포 대기).
