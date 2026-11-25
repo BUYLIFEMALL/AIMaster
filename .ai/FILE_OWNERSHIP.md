@@ -1270,3 +1270,4 @@ ENGINE-MODEL-ROOT-P6-READ-PROBE / CC-MUSIC-01: Master msg_7b8782c346ce. free-mus
 ENGINE-MODEL-ROOT-P6-READ-PROBE / CC-MUSIC-01 해제: 06b301484.
 ENGINE-MODEL-ROOT-P6-PROBE-COMPLETE-READ / CC-MUSIC-01: Master msg_e2496c1d8051. free-music-studio/engine/src/modelProbe.mjs·engine/tests/modelProbe.test.mjs만. 실제 쓰기/이동·main·설치·빌드·배포 0.
 ENGINE-MODEL-ROOT-P6-PROBE-COMPLETE-READ / CC-MUSIC-01 해제: 4436b5703.
+ENGINE-MODEL-ROOT-P6-PREPARE-MARK / CC-MUSIC-01: Master msg_05557aa7612c. free-music-studio/engine/src/modelPrepare.mjs(새)·engine/tests/modelPrepare.test.mjs(새)만. 완료 표식·복사/이동/삭제·main/gateway 연결·사용자 폴더·설치·빌드·배포 0.
