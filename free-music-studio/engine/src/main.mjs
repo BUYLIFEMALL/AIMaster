@@ -509,9 +509,13 @@ const scopedQueue = createQueue({
     void scopedQueue.pump();
   },
 });
-await queue.load();
-// 새 범위 대기열 읽기는 어떤 경우에도 엔진 기동을 막지 않는다(읽다 예외가 나면 그 범위만 쓰지 못하고 기존 엔진은 켜진다)
-await scopedQueue.load().catch((e) => logLine(`⚠ 새 그림 사이트 작업 기록(queue-scoped.json)을 읽다 오류가 나 그 작업을 쓰지 않습니다: ${e instanceof Error ? e.message : e}`));
+// ▼ 대기열 읽기 구간(P4-HOLD, tests/bootRecovery.test.mjs가 이 구간을 그대로 실행) — 보류면 읽기·정리(오래된 작업 trim·원곡 사본 지우기)·저장 0
+if (bootGate.open) {
+  await queue.load();
+  // 새 범위 대기열 읽기는 어떤 경우에도 엔진 기동을 막지 않는다(읽다 예외가 나면 그 범위만 쓰지 못하고 기존 엔진은 켜진다)
+  await scopedQueue.load().catch((e) => logLine(`⚠ 새 그림 사이트 작업 기록(queue-scoped.json)을 읽다 오류가 나 그 작업을 쓰지 않습니다: ${e instanceof Error ? e.message : e}`));
+}
+// ▲ 대기열 읽기 구간
 if (scopedTokens.broken) logLine(`⚠ 새 그림 사이트 연결 기록(paired-scoped.json)을 읽지 못해 그 사이트 연결을 멈췄습니다(${scopedTokens.broken}). 파일은 그대로 두었습니다.`);
 if (scopedQueue.broken) logLine(`⚠ 새 그림 사이트 작업 기록(queue-scoped.json)을 읽지 못해 그 작업을 멈췄습니다(${scopedQueue.broken}). 파일은 그대로 두었습니다.`);
 // 플레이리스트 영상(0.6.9) — 화면이 그린 H.264 조각을 받아 ffmpeg로 담는다(그래픽카드 음악 작업과 따로)
@@ -731,7 +735,13 @@ const killChildNow = () => {
 process.on("exit", killChildNow);
 for (const sig of ["SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"]) process.on(sig, () => process.exit(0));
 
-if (!device.supported) {
+// ▼ 기동 마무리 구간(P4-HOLD, tests/bootRecovery.test.mjs가 이 구간을 그대로 실행)
+// 보류면 장치와 상관없이 고정 보류 상태만 — 도구 받기·설치·음악 시작·남은 음악 엔진 끄기 0
+if (bootHeld()) {
+  state.stage = BOOT_HOLD_STAGE;
+  state.error = BOOT_HOLD_MESSAGE;
+  logLine("⚠ 폴더 상태 확인이 끝나지 않아 도구 받기·음악 엔진 켜기를 멈춰 두었습니다.");
+} else if (!device.supported) {
   state.stage = "미지원";
   state.error = device.reason;
   logLine(`⚠ ${device.reason}`);
@@ -750,12 +760,7 @@ if (!device.supported) {
   }
   useTools(dataDir);
   ffmpeg = hasFfmpeg();
-  // P4: 관련 없는 경로임을 증명할 수 없으므로 음악도 보류(도구 받기 진행 문구를 고정 상태로 되돌림)
-  if (bootHeld()) {
-    state.stage = BOOT_HOLD_STAGE;
-    state.error = BOOT_HOLD_MESSAGE;
-    logLine("⚠ 폴더 상태 확인이 끝나지 않아 음악 엔진을 켜지 않았습니다.");
-  } else try {
+  try {
     await startMusicEngine();
     logLine("✔ 준비됨 — 사이트에서 노래를 만들 수 있습니다.");
     logLine(`  💾 저장 폴더: ${library.dir}  (사이트 「내 PC 엔진」 화면에서 바꿀 수 있음)`);
@@ -765,3 +770,4 @@ if (!device.supported) {
     logLine(`⚠ ${err.message}`);
   }
 }
+// ▲ 기동 마무리 구간

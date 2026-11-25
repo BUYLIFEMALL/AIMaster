@@ -222,8 +222,8 @@ test("main.mjs 게이트 순서 — 보관함 초기화 뒤·설정 재조회·�
   guardBefore("const queue = createQueue({", "if (!sharedTurn(job, scopedQueue)) return false;");
   assert.match(src, /canRun: \(job\) => !bootHeld\(\) && sharedTurn\(job, queue\)/);
   // 음악 시작 보류·상태 고정 문구·경로 비공개
-  const tail = at("  ffmpeg = hasFfmpeg();\n");
-  assert.ok(at("if (bootHeld()) {", tail) < at("await startMusicEngine();\n    logLine(\"✔ 준비됨", tail));
+  const tail = at("// ▼ 기동 마무리 구간");
+  assert.ok(at("if (bootHeld()) {", tail) < at("} else if (!device.supported) {", tail) && at("} else if (!device.supported) {", tail) < at("await ensureTools(", tail));
   assert.match(src, /modelsDir: bootHeld\(\) \? "" : heavyDir/);
   assert.match(src, /state\.stage = BOOT_HOLD_STAGE;\n\s+state\.error = BOOT_HOLD_MESSAGE;/);
   // 보류면 최신 설정을 읽지 않고 기본 판정(그림 정리 0)
@@ -272,4 +272,89 @@ test("보류 상태 HTTP 경계 — 시작 리스너만: 상태는 고정 문구
     assert.deepEqual([r.status, JSON.parse(r.body).error], [503, STARTING_MESSAGE], `${m} ${u}`);
   }
   assert.equal(owner.active, false);
+});
+
+// ── P4-HOLD(Master msg_7a47ba307943) — main.mjs의 실제 구간 코드를 그대로 실행해 호출 수·상태 확인 ──
+const MAIN_SRC = readFileSync(fileURLToPath(new URL("../src/main.mjs", import.meta.url)), "utf8");
+const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+const segment = (name) => {
+  const a = MAIN_SRC.indexOf(`// ▼ ${name}`);
+  const b = MAIN_SRC.indexOf(`// ▲ ${name}`);
+  assert.ok(a >= 0 && b > a, `구간 없음: ${name}`);
+  return MAIN_SRC.slice(a, b);
+};
+
+/** 기동 마무리 구간 실행 — held·장치·도구 유무 조합에서 부수 작업 호출 수 */
+async function runTail({ held, supported = true, uv = true, ffmpegPresent = true, musicFails = false }) {
+  const n = { ensureTools: 0, useTools: 0, hasFfmpeg: 0, hasUv: 0, startMusic: 0 };
+  const logs = [];
+  const state = { ready: false, stage: held ? BOOT_HOLD_STAGE : "시작 중", error: held ? BOOT_HOLD_MESSAGE : "" };
+  const deps = {
+    bootHeld: () => held,
+    state,
+    BOOT_HOLD_STAGE,
+    BOOT_HOLD_MESSAGE,
+    logLine: (s) => logs.push(s),
+    device: { supported, reason: "이 PC는 지원하지 않습니다." },
+    hasUv: () => (n.hasUv++, uv),
+    ensureTools: async (_d, ids, { onStage }) => {
+      n.ensureTools++;
+      onStage(`${ids[0]} 받는 중`);
+    },
+    dataDir: "C:\\Data",
+    useTools: () => n.useTools++,
+    hasFfmpeg: () => (n.hasFfmpeg++, ffmpegPresent),
+    startMusicEngine: async () => {
+      n.startMusic++;
+      if (musicFails) throw new Error("음악 엔진 실패");
+      state.ready = true;
+      state.stage = "준비됨";
+    },
+    library: { dir: "C:\\Songs" },
+  };
+  const names = Object.keys(deps);
+  const fn = new AsyncFunction(...names, "__ffmpeg", `let ffmpeg = __ffmpeg;\n${segment("기동 마무리 구간")}\nreturn ffmpeg;`);
+  await fn(...names.map((k) => deps[k]), ffmpegPresent);
+  return { n, state, logs };
+}
+
+test("기동 마무리(실제 코드 실행) — 보류면 장치와 상관없이 도구 받기·설치·음악 0, 고정 보류 상태 유지", async () => {
+  for (const supported of [true, false]) {
+    for (const uv of [true, false]) {
+      const r = await runTail({ held: true, supported, uv, ffmpegPresent: false });
+      assert.deepEqual(r.n, { ensureTools: 0, useTools: 0, hasFfmpeg: 0, hasUv: 0, startMusic: 0 }, `supported=${supported} uv=${uv}`);
+      assert.deepEqual([r.state.stage, r.state.error, r.state.ready], [BOOT_HOLD_STAGE, BOOT_HOLD_MESSAGE, false]); // 미지원 문구로 덮지 않음
+      assert.equal(r.logs.length, 1);
+    }
+  }
+});
+
+test("기동 마무리(실제 코드 실행) — 열림·주입 없음은 기존 순서: 미지원 안내 / 도구 받기 → 도구 적용 → 음악 시작", async () => {
+  const uns = await runTail({ held: false, supported: false });
+  assert.deepEqual([uns.state.stage, uns.state.error, uns.n.startMusic, uns.n.ensureTools], ["미지원", "이 PC는 지원하지 않습니다.", 0, 0]);
+  const fresh = await runTail({ held: false, uv: false, ffmpegPresent: false });
+  assert.deepEqual(fresh.n, { ensureTools: 2, useTools: 1, hasFfmpeg: 1, hasUv: 1, startMusic: 1 });
+  assert.deepEqual([fresh.state.stage, fresh.state.ready], ["준비됨", true]);
+  const ready = await runTail({ held: false });
+  assert.deepEqual(ready.n, { ensureTools: 0, useTools: 1, hasFfmpeg: 1, hasUv: 1, startMusic: 1 });
+  const bad = await runTail({ held: false, musicFails: true });
+  assert.deepEqual([bad.state.stage, bad.state.error], ["오류", "음악 엔진 실패"]);
+});
+
+/** 대기열 읽기 구간 실행 */
+async function runQueueLoads(open) {
+  const n = { load: 0, scopedLoad: 0 };
+  const queue = { load: async () => n.load++ };
+  const scopedQueue = { load: async () => n.scopedLoad++ };
+  const fn = new AsyncFunction("bootGate", "queue", "scopedQueue", "logLine", segment("대기열 읽기 구간"));
+  await fn(Object.freeze({ open }), queue, scopedQueue, () => {});
+  return n;
+}
+
+test("대기열 읽기(실제 코드 실행) — 보류면 두 대기열 읽기(정리·원곡 사본 지우기·다시 저장 포함) 0, 열림이면 각 1회", async () => {
+  assert.deepEqual(await runQueueLoads(false), { load: 0, scopedLoad: 0 });
+  assert.deepEqual(await runQueueLoads(true), { load: 1, scopedLoad: 1 });
+  // 구간 밖에서 대기열을 읽거나 정리하는 최상위 호출 없음
+  assert.equal(MAIN_SRC.split("await queue.load()").length - 1, 1);
+  assert.equal(MAIN_SRC.split("await scopedQueue.load()").length - 1, 1);
 });
