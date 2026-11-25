@@ -1061,3 +1061,4 @@ MOV-M1-SILENCE-TRIM 해제 / CC-MOVIE-01: 4f93888e7·800e7caeb 커밋 완료(미
 IMG-DEPLOY-V107 / CC-ECOM-01: Master 순번 msg_1f632385eca5(주인님 「0.8.8 공개 뒤 한 번에」). free-image-studio/src/lib/version.ts v1.07 한 줄 + 운영 배포 1회(기준 f5dfb52b4 트리 5d18c35c) + DB programs.version + 배포 기록 문서.
 MOV-M1-ONESTOP-NARRATION-READ / CC-MOVIE-01: Master msg_bcfde2dec84b 읽기 검토. 결과 파일 .ai/results/MOV-M1-ONESTOP-NARRATION-READ-CC-MOVIE-01.md 한 개만. 코드 0.
 MOV-M1-ONESTOP-NARRATION-READ 해제 / CC-MOVIE-01: a41bef7fb.
+IMG-DEPLOY-V107 / CC-ECOM-01 해제: dpl_8GjanKAA8N1c5tQYPgbF747CDNgb Ready, DB v1.07.
