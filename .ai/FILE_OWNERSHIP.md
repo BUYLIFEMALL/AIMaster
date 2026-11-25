@@ -1130,3 +1130,4 @@ AIF-PERSONA-READ-BOUND / CC-SNS-01: Master msg_578a51652633. ai-influencer-studi
 IMG-QUEUE-MENU / CC-ECOM-01 등록(주인님 직접 지시 「작업 대기열 메뉴 추가」): free-image-studio/src/components/Sidebar.tsx, src/components/studio/JobsScreen.tsx, 새 src/app/(dashboard)/queue/page.tsx, 새 src/lib/studio/queueView.ts, 새 tests/queueView.test.mjs.
 MOV-M2-2-TRACK-PLAN / CC-MOVIE-01: Master msg_0475eb887319 시도 1. ai-video-studio/lib/audio/loudness.ts(새 사본, 기준 shorts-onestop-studio d45159d1c)·lib/edit/trackLoudness.ts(새)·tests/trackLoudness.test.mjs(새)·package.json 시험 한 줄, 공용 등록 scripts/check-shared-modules.mjs·docs/SHARED_MODULES.md(safe-commit), 결과 파일. 디코드·UI·저장 적용·렌더·배포 0.
 IMG-QUEUE-MENU / CC-ECOM-01 해제(tests/screens.test.mjs 기대값 1줄·docs/IMPROVEMENTS.md 대기 1줄 포함).
+AIF-PERSONA-READ-BOUND / CC-SNS-01 해제: 읽기 경계 acf576be2 · 저장 후속 01da4c80b.
