@@ -1245,3 +1245,4 @@ ENGINE-PERSIST-PROCESS-OWNERSHIP-PLAN / CC-MUSIC-01 해제: c8040f6e6.
 ENGINE-STARTUP-OWNERSHIP-P1 / CC-MUSIC-01: Master msg_f81a903b4f98. free-music-studio/engine/src/main.mjs·engine/src/startup.mjs(새)·engine/tests/startup.test.mjs(새)만. gateway.mjs 수정 없음(security.mjs 공개 함수·게이트웨이 request 핸들러 재사용). 런타임·실제 포트·사용자 폴더·실제 음악 엔진·설치·빌드·배포·버전 0.
 ENGINE-STARTUP-OWNERSHIP-P1 / CC-MUSIC-01 해제: 8262de588.
 ENGINE-STARTUP-SETTINGS-P2 / CC-MUSIC-01: Master msg_5a7dc4c51c66. free-music-studio/engine/src/main.mjs·engine/src/engineSettings.mjs(새)·engine/tests/engineSettings.test.mjs(새)만. persist.mjs 무변경(createSettingsStore 그대로 재사용). 토큰·보관함 구조·실제 복구/포트/사용자 폴더·설치·빌드·배포·P3 이후 0.
+ENGINE-STARTUP-SETTINGS-P2 / CC-MUSIC-01 해제: 7690b9276.
