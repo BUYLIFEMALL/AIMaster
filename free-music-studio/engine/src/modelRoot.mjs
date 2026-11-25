@@ -547,3 +547,42 @@ export async function selectModelDir({ kind, setting, oldDir, root, fs, p = node
   return chooseModelDir({ setting, oldDir, oldState, newDir, newState });
 }
 
+// ── 0.8.9 폴더 위치 표시(문서 13-2, Master msg_eb5bb18362b5·ECOM msg_d3493f5538f7) — 미연결 ──
+export const SHOWN_MAX = 260;
+export const SHOWN_MASK = "…";
+/**
+ * 사이트에 보여 줄 폴더 위치 — 사용자 프로필 한 칸만 「…」로 가린 실제 전체 경로. 확실하지 않으면 null(부르는 쪽은 기존 name·drive 표시).
+ * fs는 부르는 쪽이 넘긴다({ realpath }: 실제 경로 — 대소문자·8.3 짧은 이름·정션·링크를 푼 값). 이 함수는 읽기만 하고 원본 경로를 기록·저장·오류에 넣지 않는다.
+ * @param {{ path: string, profileDir: string, fs: { realpath(x: string): Promise<string> }, p?: typeof nodePath }} a
+ * @returns {Promise<string | null>}
+ */
+export async function shownPath({ path: dir, profileDir, fs, p = nodePath }) {
+  const ok = (x) => typeof x === "string" && x.length > 0 && !/[\u0000-\u001f\u007f]/.test(x) && p.isAbsolute(x) && p.resolve(x) === x;
+  if (!ok(dir) || !ok(profileDir)) return null;
+  const unc = (x) => isWin(p) && (x.startsWith("\\\\") || x.startsWith("//")); // UNC·장치 경로(\\?\, \\.\)는 첫 범위에서 기존 표시
+  if (unc(dir) || unc(profileDir)) return null;
+  let real, prof;
+  try {
+    real = await fs.realpath(dir);
+    prof = await fs.realpath(profileDir);
+  } catch {
+    return null; // 해석 불명 → 원문 없이 기존 표시
+  }
+  if (!ok(real) || !ok(prof) || unc(real) || unc(prof)) return null;
+  const short = (x) => isWin(p) && x.split(/[\\/]/).some((seg) => /~[0-9]/.test(seg)); // 8.3 모양이 남으면 풀리지 않은 것
+  if (short(real) || short(prof)) return null;
+  const profRoot = p.parse(prof).root;
+  if (prof === profRoot) return null; // 프로필이 드라이브 뿌리 — 가릴 한 칸이 없음
+  const strip = (x) => (x.length > p.parse(x).root.length ? x.replace(isWin(p) ? /[\\/]+$/ : /\/+$/, "") : x);
+  const key = (x) => strip(x).toLowerCase(); // 가리는 쪽으로 기울게 — 대소문자 무시
+  const rk = key(real);
+  const pk = key(prof);
+  let out = strip(real);
+  if (rk === pk || rk.startsWith(pk + p.sep)) {
+    const parent = p.dirname(strip(prof));
+    out = p.join(parent, SHOWN_MASK) + strip(real).slice(strip(prof).length);
+  }
+  if (out.length > SHOWN_MAX || /[\u0000-\u001f\u007f]/.test(out)) return null;
+  return out;
+}
+
