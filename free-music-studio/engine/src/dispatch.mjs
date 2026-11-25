@@ -17,13 +17,49 @@ const ALLOWED = {
   "remove-marked": (o) => typeof o.path === "string" && !!o.path && (o.kind === "image" || o.kind === "music"),
   "cleanup-original": (o) => typeof o.path === "string" && !!o.path && (o.kind === "image" || o.kind === "music"),
 };
-// 상태-동작 조합까지(Master msg_90bbbe72e0a3): idle은 할 일 0, recovering은 할 일 1개 이상 — 어긋나면 계획 불명
-const planOk = (pl) =>
-  !!pl &&
-  typeof pl === "object" &&
-  Array.isArray(pl.ops) &&
-  ((pl.state === "idle" && pl.ops.length === 0) || (pl.state === "recovering" && pl.ops.length > 0)) &&
-  denseOpsOk(pl.ops);
+/**
+ * 계획을 한 번만 읽어 굳힌 평범한 사본으로(Master msg_206249872562). 상태·길이를 한 번 캡처하고, 그 길이만큼 모든 위치를
+ * 번호로 읽어 칸마다 평범한 객체로 복사한 뒤, 캡처하는 동안 상태·길이가 바뀌었는지 다시 확인한다.
+ * 상태-동작 조합(idle은 할 일 0, recovering은 1개 이상, Master msg_90bbbe72e0a3)과 허용 동작은 사본으로 검사한다.
+ * 줄어듦·늘어남·빈 칸·비정상 캡처·조합 불일치 → null(동작·지우기 0). 사본은 원본의 나중 변경과 무관하다.
+ */
+export function snapshotPlan(pl) {
+  try {
+    if (!pl || typeof pl !== "object") return null;
+    const state = pl.state;
+    if (state !== "idle" && state !== "recovering") return null;
+    const src = pl.ops;
+    if (!Array.isArray(src)) return null;
+    const len = src.length;
+    if (!Number.isSafeInteger(len) || len < 0 || len > 64) return null;
+    // 칸·필드는 평범한 값(data 속성)만 — 읽을 때 계산되는 getter는 비정상 캡처로 거절
+    const dataOf = (obj, key) => {
+      const d = Object.getOwnPropertyDescriptor(obj, key);
+      if (!d) return { missing: true };
+      if (!Object.hasOwn(d, "value")) throw new Error("accessor");
+      return { value: d.value };
+    };
+    const ops = [];
+    for (let i = 0; i < len; i++) {
+      const slot = dataOf(src, i);
+      if (slot.missing) return null;
+      const o = slot.value;
+      if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+      const field = (k) => {
+        const f = dataOf(o, k);
+        return f.missing ? undefined : f.value;
+      };
+      const op = field("op");
+      ops.push(Object.freeze({ op, kind: field("kind"), ...(op === "rename" ? { from: field("from"), to: field("to") } : { path: field("path") }) }));
+    }
+    if (pl.state !== state || pl.ops !== src || src.length !== len) return null; // 캡처 중 바뀜
+    if (!((state === "idle" && len === 0) || (state === "recovering" && len > 0))) return null;
+    if (ops.length !== len || !denseOpsOk(ops)) return null;
+    return Object.freeze({ state, ops: Object.freeze(ops) });
+  } catch {
+    return null; // 읽다가 예외(이상한 getter 등)
+  }
+}
 
 /** 모든 배열 위치를 번호로 확인 — every·forEach는 빈 칸을 건너뛰므로 쓰지 않는다(Master msg_e367c3d924ed: 앞·중간·끝 빈 칸 사전 거절) */
 function denseOpsOk(ops) {
@@ -72,11 +108,17 @@ export function createRecoveryDispatcher({ plan, fx, journal }) {
         } catch {
           return hold("plan-error");
         }
-        if (!pl || (pl.state !== "idle" && pl.state !== "recovering")) return hold(pl?.detail ?? "plan-unknown");
-        if (!planOk(pl)) return hold("plan-shape");
-        // 검사를 통과한 계획을 그대로 굳혀 둔다(검사 뒤 원래 배열이 바뀌어도 실행에는 영향 없음)
-        const ops = Array.from({ length: pl.ops.length }, (_, i) => Object.freeze({ ...pl.ops[i] }));
-        if (!denseOpsOk(ops)) return hold("plan-shape"); // 굳힌 복사본도 다시 검사(읽을 때마다 값이 바뀌는 칸 대비)
+        let st0;
+        try {
+          st0 = pl && typeof pl === "object" ? pl.state : undefined;
+        } catch {
+          st0 = undefined;
+        }
+        if (st0 !== "idle" && st0 !== "recovering") return hold(typeof pl?.detail === "string" ? pl.detail : "plan-unknown");
+        // 한 번 굳힌 사본만 쓴다(검사 뒤 원래 배열이 바뀌거나 길이가 줄어도 실행·정리에 영향 없음)
+        const snap = snapshotPlan(pl);
+        if (!snap) return hold("plan-shape");
+        const ops = snap.ops;
         // 계획을 세우는 사이 기록이 바뀌거나 다른 작업 기록으로 교체됐으면 동작 0
         const second = await readOwned(journal);
         if (second.unknown || second.absent || second.fp !== first.fp) return hold("journal-changed");
@@ -100,8 +142,14 @@ export function createRecoveryDispatcher({ plan, fx, journal }) {
         } catch {
           return { state: "recovering", done, total };
         }
-        if (!after || after.state !== "idle" || !Array.isArray(after.ops) || after.ops.length) {
-          return after?.state === "failed" ? { state: "failed", reason: "needs-check", detail: after.detail ?? "after-check", done, total } : { state: "recovering", done, total };
+        // 정리 확인도 한 번 굳힌 사본으로 — 정상 idle(할 일 0)일 때만 지우기로 넘어간다
+        const afterSnap = snapshotPlan(after);
+        if (!afterSnap || afterSnap.state !== "idle") {
+          let failedState = false;
+          try {
+            failedState = !!after && typeof after === "object" && after.state === "failed";
+          } catch {}
+          return failedState ? hold("after-check", done, total) : { state: "recovering", done, total };
         }
         // 지우기 직전에도 같은 기록(같은 작업·같은 내용)인지 — 바뀌었으면 지우지 않음
         const third = await readOwned(journal);

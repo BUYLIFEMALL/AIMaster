@@ -5,7 +5,7 @@ import path from "node:path";
 import { createMoveJournal, createSettingsStore } from "../src/persist.mjs";
 import { rootMoveOps } from "../src/modelRoot.mjs";
 import { planRecovery } from "../src/observe.mjs";
-import { createRecoveryDispatcher } from "../src/dispatch.mjs";
+import { createRecoveryDispatcher, snapshotPlan } from "../src/dispatch.mjs";
 
 const p = path.win32;
 const DIR = "C:\\Users\\u\\AppData\\Local\\FreeMusicEngine";
@@ -333,4 +333,69 @@ test("계획 배열의 앞·중간·끝 빈 칸은 동작 전에 거절(fx 0·cl
   };
   const r2 = await createRecoveryDispatcher({ plan: async () => (c2++ === 0 ? { state: "recovering", ops: live } : { state: "idle", ops: [] }), fx: w2.fx, journal: j2 }).run();
   assert.deepEqual([r2.state, r2.done, r2.total, w2.calls.length], ["idle", 1, 1, 1]);
+});
+
+// ── Master msg_206249872562(Mac msg_b427b15cd7a6) — 한 번 굳힌 계획 사본 ──
+test("계획 캡처 — 읽는 중 길이가 줄거나 늘거나 상태·배열이 바뀌면 동작·지우기 0", async () => {
+  const OP2 = { op: "remove-marked", kind: "music", path: NEW_MUS };
+  // Master 재현: recovering 배열 길이가 읽히는 중 2 → 0
+  let lenReads = 0;
+  const shrinking = new Proxy([RENAME_OP, OP2], {
+    get(t, k, r) {
+      if (k === "length") return lenReads++ < 1 ? 2 : 0;
+      return Reflect.get(t, k, r);
+    },
+  });
+  let pReads = 0;
+  const swapOps = { state: "recovering", get ops() {
+    return pReads++ < 1 ? [RENAME_OP, OP2] : [];
+  } };
+  let sReads = 0;
+  const swapState = { get state() {
+    return sReads++ < 2 ? "recovering" : "idle";
+  }, ops: [RENAME_OP] };
+  const growing = [RENAME_OP];
+  Object.defineProperty(growing, 0, { get() {
+    growing.push(OP2);
+    return RENAME_OP;
+  }, enumerable: true, configurable: true });
+  const cases = { "길이 2→0(재현)": { state: "recovering", ops: shrinking }, "ops 배열 교체": swapOps, "상태 바뀜": swapState, "읽을 때 늘어남": { state: "recovering", ops: growing } };
+  for (const [name, pl] of Object.entries(cases)) {
+    const w = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
+    const journal = injectedJournal([{ journal: GOOD }]);
+    let n = 0;
+    const r = await createRecoveryDispatcher({ plan: async () => (n++ === 0 ? pl : { state: "idle", ops: [] }), fx: w.fx, journal }).run();
+    assert.deepEqual([r.state, r.settled, w.calls.length, journal.clears], ["failed", undefined, 0, 0], name);
+  }
+});
+
+test("정리 확인도 굳힌 사본 — 후관측 계획이 읽는 중 바뀌면 지우기 0(recovering 유지)", async () => {
+  const w = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
+  const journal = injectedJournal([{ journal: GOOD }]);
+  let reads = 0;
+  const flaky = { state: "idle", get ops() {
+    return reads++ < 1 ? [] : [RENAME_OP];
+  } };
+  let n = 0;
+  const r = await createRecoveryDispatcher({ plan: async () => (n++ === 0 ? { state: "recovering", ops: [RENAME_OP] } : flaky), fx: w.fx, journal }).run();
+  assert.deepEqual([r.state, r.done, journal.clears], ["recovering", 1, 0]);
+});
+
+test("사본은 원본의 나중 변경과 무관, 정상 idle·recovering만 사본 생성", () => {
+  const src = { state: "recovering", ops: [{ ...RENAME_OP }] };
+  const snap = snapshotPlan(src);
+  src.ops[0].to = "C:\Windows";
+  src.ops.push({ op: "cleanup-original", kind: "music", path: "C:\\" });
+  src.state = "idle";
+  assert.deepEqual(snap, { state: "recovering", ops: [RENAME_OP] });
+  assert.ok(Object.isFrozen(snap) && Object.isFrozen(snap.ops) && Object.isFrozen(snap.ops[0]));
+  assert.deepEqual(snapshotPlan({ state: "idle", ops: [] }), { state: "idle", ops: [] });
+  for (const bad of [null, {}, { state: "idle", ops: [RENAME_OP] }, { state: "recovering", ops: [] }, { state: "failed", ops: [] }, { state: "recovering", ops: "x" }, { state: "recovering", ops: [{ ...RENAME_OP, from: 3 }] }]) assert.equal(snapshotPlan(bad), null, JSON.stringify(bad));
+  const getterOp = { op: "rename", kind: "image", from: NEW_IMG, get to() {
+    return OLD_IMG;
+  } };
+  assert.equal(snapshotPlan({ state: "recovering", ops: [getterOp] }), null); // 필드 getter도 거절
+  assert.equal(snapshotPlan({ get state() {
+    throw new Error("boom");
+  }, ops: [] }), null);
 });
