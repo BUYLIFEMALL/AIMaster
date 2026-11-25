@@ -1446,3 +1446,5 @@ MUSIC-W3-HANDOFF-RECORD / Codex(Music): 주인님 지시, Master 사전 안내 m
 ENGINE-089-OWNER-HELPER-W3-ADOPT-LOCK / Codex(Music) 해제: 코드 ad998e8c4, 기록 718c5e7ff, 고정 Go 24/24·Node 459/459·Electron 2/2, 독립 검수 대기.
 
 MUSIC-W3-HANDOFF-RECORD / Codex(Music) 해제: 718c5e7ff. 내 미커밋 0.
+
+ENGINE-089-OWNER-HELPER-W4-READ-ADOPT-LOCK / Codex(Music): Master msg_f4a1e7ede2c1, 기준 ad998e8c4·718c5e7ff. free-music-studio/engine/owner-helper/{read_adopt_lock_windows.go,read_adopt_lock_windows_test.go,read_adopt_lock_protocol_test.go,mkdir_windows.go,mkdir_other.go,protocol.go,protocol_test.go}, engine/src/ownerHelper.mjs, engine/tests/ownerHelper.test.mjs, 계획 16절만. D: NTFS 합성 시험, 목록·삭제·연결·설치·배포 0.
