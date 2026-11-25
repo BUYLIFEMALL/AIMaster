@@ -23,7 +23,18 @@ const planOk = (pl) =>
   typeof pl === "object" &&
   Array.isArray(pl.ops) &&
   ((pl.state === "idle" && pl.ops.length === 0) || (pl.state === "recovering" && pl.ops.length > 0)) &&
-  pl.ops.every((o) => o && typeof o === "object" && Object.hasOwn(ALLOWED, o.op) && ALLOWED[o.op](o));
+  denseOpsOk(pl.ops);
+
+/** 모든 배열 위치를 번호로 확인 — every·forEach는 빈 칸을 건너뛰므로 쓰지 않는다(Master msg_e367c3d924ed: 앞·중간·끝 빈 칸 사전 거절) */
+function denseOpsOk(ops) {
+  if (!Number.isSafeInteger(ops.length)) return false;
+  for (let i = 0; i < ops.length; i++) {
+    if (!Object.hasOwn(ops, i)) return false;
+    const o = ops[i];
+    if (!o || typeof o !== "object" || !Object.hasOwn(ALLOWED, o.op) || !ALLOWED[o.op](o)) return false;
+  }
+  return true;
+}
 
 /** 기록 읽기 — observe와 같은 단일 유효 기록 기준. { absent } | { journal, fp(같은 기록인지 비교용) } | { unknown } */
 async function readOwned(journal) {
@@ -63,13 +74,16 @@ export function createRecoveryDispatcher({ plan, fx, journal }) {
         }
         if (!pl || (pl.state !== "idle" && pl.state !== "recovering")) return hold(pl?.detail ?? "plan-unknown");
         if (!planOk(pl)) return hold("plan-shape");
+        // 검사를 통과한 계획을 그대로 굳혀 둔다(검사 뒤 원래 배열이 바뀌어도 실행에는 영향 없음)
+        const ops = Array.from({ length: pl.ops.length }, (_, i) => Object.freeze({ ...pl.ops[i] }));
+        if (!denseOpsOk(ops)) return hold("plan-shape"); // 굳힌 복사본도 다시 검사(읽을 때마다 값이 바뀌는 칸 대비)
         // 계획을 세우는 사이 기록이 바뀌거나 다른 작업 기록으로 교체됐으면 동작 0
         const second = await readOwned(journal);
         if (second.unknown || second.absent || second.fp !== first.fp) return hold("journal-changed");
         const jr = { journal: first.journal };
-        const total = pl.ops.length;
+        const total = ops.length;
         let done = 0;
-        for (const o of pl.ops) {
+        for (const o of ops) {
           try {
             if (o.op === "rename") await fx.rename(o.from, o.to);
             else if (o.op === "remove-marked") await fx.removeMarked(o.path, jr.journal.jobId);

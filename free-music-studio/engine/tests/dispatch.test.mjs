@@ -289,3 +289,48 @@ test("같은 기록 확인 — 계획 사이·지우기 직전에 기록이 바�
   const r2 = await createRecoveryDispatcher({ plan: async () => (c2++ === 0 ? { state: "recovering", ops: [RENAME_OP] } : { state: "idle", ops: [] }), fx: w2.fx, journal: j2 }).run();
   assert.deepEqual([r2.state, r2.settled, j2.clears, w2.calls.length], ["idle", true, 1, 1]);
 });
+
+// ── Master msg_e367c3d924ed(Mac msg_5103eb8f7f4c) — 계획 배열 빈 칸 사전 거절 ──
+test("계획 배열의 앞·중간·끝 빈 칸은 동작 전에 거절(fx 0·clear 0), 검사 뒤 배열이 바뀌어도 실행은 굳힌 계획대로", async () => {
+  const OP2 = { op: "remove-marked", kind: "music", path: NEW_MUS };
+  const sparse = (len, filled) => {
+    const a = new Array(len);
+    for (const [i, v] of Object.entries(filled)) a[Number(i)] = v;
+    return a;
+  };
+  const cases = {
+    "중간 빈 칸(Master 재현)": sparse(3, { 0: RENAME_OP, 2: OP2 }),
+    "앞 빈 칸": sparse(2, { 1: RENAME_OP }),
+    "끝 빈 칸": sparse(2, { 0: RENAME_OP }),
+    "모두 빈 칸": new Array(2),
+    "undefined 칸": [RENAME_OP, undefined],
+    "null 칸": [RENAME_OP, null],
+  };
+  for (const [name, ops] of Object.entries(cases)) {
+    const w = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
+    const journal = injectedJournal([{ journal: GOOD }]);
+    const r = await createRecoveryDispatcher({ plan: async () => ({ state: "recovering", ops }), fx: w.fx, journal }).run();
+    assert.deepEqual([r.state, r.detail], ["failed", "plan-shape"], name);
+    assert.deepEqual([w.calls.length, journal.clears], [0, 0], name);
+  }
+  // 칸을 읽을 때마다 값이 바뀌는 계획 — 굳힌 복사본 재검사로 거절
+  let reads = 0;
+  const tricky = [RENAME_OP];
+  Object.defineProperty(tricky, 0, { get: () => (reads++ < 1 ? RENAME_OP : { op: "delete-everything" }), enumerable: true });
+  const w = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
+  const jt = injectedJournal([{ journal: GOOD }]);
+  const rt = await createRecoveryDispatcher({ plan: async () => ({ state: "recovering", ops: tricky }), fx: w.fx, journal: jt }).run();
+  assert.deepEqual([rt.state, w.calls.length, jt.clears], ["failed", 0, 0]);
+  // 검사 뒤 원래 배열을 바꿔도(실행 중 추가) 굳힌 계획만 실행
+  const w2 = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
+  const live = [RENAME_OP];
+  const j2 = injectedJournal([{ journal: GOOD }]);
+  let c2 = 0;
+  const origRename = w2.fx.rename;
+  w2.fx.rename = async (a, b) => {
+    live.push({ op: "cleanup-original", kind: "music", path: "C:\Windows" });
+    return origRename(a, b);
+  };
+  const r2 = await createRecoveryDispatcher({ plan: async () => (c2++ === 0 ? { state: "recovering", ops: live } : { state: "idle", ops: [] }), fx: w2.fx, journal: j2 }).run();
+  assert.deepEqual([r2.state, r2.done, r2.total, w2.calls.length], ["idle", 1, 1, 1]);
+});
