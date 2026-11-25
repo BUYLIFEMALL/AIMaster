@@ -337,3 +337,146 @@ test("확정 — 교체 뒤 응답 유실(rename 직후 오류) → 디스크 �
   await Promise.all([s.update({ a: 1 }), s.commit({ jobId: "job1", set }), s.update({ b: 2 })]);
   assert.deepEqual(json(fs, SETTINGS), { gen: 4, lastJob: "job1", imageDir: "E:\\R\\ImageModels", a: 1, b: 2 });
 });
+
+// ── Master msg_8a4fef3ddaeb — 작업 기록 조건부 삭제(clearIfSame) ──
+const tokenOf = (r) => ({ jobId: r.journal.jobId, genBefore: r.journal.genBefore, fp: JSON.stringify(r.journal) });
+const rmCount = (fs) => fs.log.filter((x) => x[0] === "rm").length;
+
+test("조건부 삭제 — 같은 기록이면 지우고 삭제 확인 뒤 { cleared: true }(freeze), 다시 부르면 없음 → false", async () => {
+  const fs = memFs();
+  const j = createMoveJournal({ file: JOURNAL, fs, p });
+  await j.start(START);
+  const tok = tokenOf(await j.read());
+  const r = await j.clearIfSame(tok);
+  assert.deepEqual(r, { cleared: true });
+  assert.ok(Object.isFrozen(r));
+  assert.equal(fs.files.has(JOURNAL), false);
+  assert.deepEqual(await j.clearIfSame(tok), { cleared: false }); // 없음은 성공 아님
+  assert.equal(rmCount(fs), 1);
+});
+
+test("조건부 삭제 — 다른 작업·같은 번호 새 세대·내용 변경(intent 진행)은 { cleared: false }, 기록 그대로", async () => {
+  const base = { ...START, intents: [] };
+  for (const [name, replace] of [
+    ["다른 작업", (fs) => fs.files.set(JOURNAL, JSON.stringify({ ...base, jobId: "job2" }, null, 2))],
+    ["같은 번호 새 세대", (fs) => fs.files.set(JOURNAL, JSON.stringify({ ...base, genBefore: START.genBefore + 1 }, null, 2))],
+    ["내용 변경", async (fs, j) => {
+      await j.intent(0, "prepare");
+    }],
+  ]) {
+    const fs = memFs();
+    const j = createMoveJournal({ file: JOURNAL, fs, p });
+    await j.start(START);
+    const tok = tokenOf(await j.read());
+    await replace(fs, j);
+    const before = fs.files.get(JOURNAL);
+    assert.deepEqual(await j.clearIfSame(tok), { cleared: false }, name);
+    assert.equal(fs.files.get(JOURNAL), before, name);
+    assert.equal(rmCount(fs), 0, name);
+  }
+});
+
+test("조건부 삭제 — 구형·잘못된 식별값, 손상 기록, 읽기·삭제 오류, 삭제 중 ENOENT, 삭제 뒤 남음은 예외(성공 아님)·기록 보존", async () => {
+  const setup = async () => {
+    const fs = memFs();
+    const j = createMoveJournal({ file: JOURNAL, fs, p });
+    await j.start(START);
+    return { fs, j, tok: tokenOf(await j.read()) };
+  };
+  // 구형·잘못된 식별값(세대 없음·지문 없음·빈 값 등)
+  for (const bad of [null, "job1", { jobId: "job1", fp: "x" }, { jobId: "job1", genBefore: 7 }, { jobId: "", genBefore: 7, fp: "x" }, { jobId: "job1", genBefore: -1, fp: "x" }, { jobId: "job1", genBefore: "7", fp: "x" }]) {
+    const { fs, j } = await setup();
+    await assert.rejects(j.clearIfSame(bad), TypeError, JSON.stringify(bad));
+    assert.equal(fs.files.has(JOURNAL), true);
+    assert.equal(rmCount(fs), 0);
+  }
+  // 손상 기록
+  {
+    const { fs, j, tok } = await setup();
+    fs.files.set(JOURNAL, "{bad");
+    await assert.rejects(j.clearIfSame(tok), (e) => e.code === "JOURNAL_CORRUPT");
+    assert.equal(fs.files.get(JOURNAL), "{bad");
+  }
+  // 읽기 오류
+  {
+    const { fs, j, tok } = await setup();
+    fs.readFile = async () => Promise.reject(err("EACCES"));
+    await assert.rejects(j.clearIfSame(tok), (e) => e.code === "EACCES");
+    assert.equal(rmCount(fs), 0);
+  }
+  // 삭제 오류
+  {
+    const { fs, j, tok } = await setup();
+    fs.fail.rm = () => "before";
+    await assert.rejects(j.clearIfSame(tok), (e) => e.code === "EBUSY");
+    assert.equal(fs.files.has(JOURNAL), true);
+  }
+  // 삭제하려는 순간 ENOENT(다른 곳에서 사라짐) — 성공으로 올리지 않음
+  {
+    const { fs, j, tok } = await setup();
+    fs.rm = async () => Promise.reject(err("ENOENT"));
+    await assert.rejects(j.clearIfSame(tok), (e) => e.code === "JOURNAL_CLEAR_UNKNOWN");
+  }
+  // 삭제가 성공이라 했는데 파일이 남음
+  {
+    const { fs, j, tok } = await setup();
+    fs.rm = async () => {};
+    await assert.rejects(j.clearIfSame(tok), (e) => e.code === "JOURNAL_CLEAR_UNKNOWN");
+    assert.equal(fs.files.has(JOURNAL), true);
+  }
+});
+
+test("조건부 삭제 — 같은 인스턴스의 지연된 경쟁 변경은 직렬 구간을 넘지 못함(앞뒤 순서대로만)", async () => {
+  // 변경이 먼저 줄 서면 → 조건부 삭제는 바뀐 기록을 보고 false
+  {
+    const fs = memFs();
+    const j = createMoveJournal({ file: JOURNAL, fs, p });
+    await j.start(START);
+    const tok = tokenOf(await j.read());
+    const [a, b] = await Promise.all([j.intent(0, "prepare"), j.clearIfSame(tok)]);
+    assert.equal(a.intents.length, 1);
+    assert.deepEqual(b, { cleared: false });
+    assert.equal(fs.files.has(JOURNAL), true);
+  }
+  // 조건부 삭제가 먼저이고 읽기가 느릴 때, 그 사이 들어온 변경은 삭제가 끝난 뒤에야 실행 → 변경 대상 없음
+  {
+    const fs = memFs();
+    const j = createMoveJournal({ file: JOURNAL, fs, p });
+    await j.start(START);
+    const tok = tokenOf(await j.read());
+    const realRead = fs.readFile.bind(fs);
+    let release;
+    const gate = new Promise((r) => (release = r));
+    let slow = true;
+    fs.readFile = async (f) => {
+      if (slow) {
+        slow = false;
+        await gate;
+      }
+      return realRead(f);
+    };
+    const c = j.clearIfSame(tok);
+    const m = j.intent(0, "prepare"); // 지연 중에 들어온 경쟁 변경
+    await new Promise((r) => setTimeout(r, 5));
+    assert.equal(fs.log.filter((x) => x[0] === "write").length, 1); // 아직 시작 기록 쓰기 1번뿐 — 변경이 끼어들지 못함
+    release();
+    assert.deepEqual(await c, { cleared: true });
+    await assert.rejects(m, /작업 기록이 없습니다/);
+    assert.equal(fs.files.has(JOURNAL), false);
+  }
+});
+
+test("한계 기록 — 직렬화는 한 인스턴스 안에서만: 다른 인스턴스(다른 프로세스 대역)가 비교와 삭제 사이에 바꾸면 막지 못함", async () => {
+  // 실제 파일 소유권·잠금은 실제 어댑터 연결 단계의 별도 조건 — 이 시험은 그 한계가 아직 있음을 고정해 둔다
+  const fs = memFs();
+  const a = createMoveJournal({ file: JOURNAL, fs, p });
+  await a.start(START);
+  const tok = tokenOf(await a.read());
+  const realRm = fs.rm.bind(fs);
+  fs.rm = async (f) => {
+    fs.files.set(JOURNAL, JSON.stringify({ ...START, jobId: "job2", intents: [] }, null, 2)); // 다른 인스턴스가 끼어들어 교체
+    return realRm(f);
+  };
+  assert.deepEqual(await a.clearIfSame(tok), { cleared: true }); // 교체된 기록까지 지워짐 — 인스턴스 밖 경쟁은 이 모듈 범위 밖
+  assert.equal(fs.files.has(JOURNAL), false);
+});

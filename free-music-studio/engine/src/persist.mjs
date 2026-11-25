@@ -178,7 +178,8 @@ export function journalShapeOk(j) {
  *   start({ jobId, genBefore, steps }) — 기록이 이미 있으면 JournalBusyError(덮지 않음)
  *   intent(i, op, kind?) / done(i)
  *   read() → null(기록 없음) | { corrupt } | { journal }
- *   clear() — 복구·완료 뒤에만
+ *   clear() — 복구·완료 뒤에만(무조건 삭제)
+ *   clearIfSame({ jobId, genBefore, fp }) — 같은 기록일 때만 직렬 구간 안에서 삭제·확인
  * 다시 켤 때의 판단(recoveryInput): 기록 없음 → idle, 손상 → needs-check(지우지 않음), 정상 → 관측 복구로 넘김.
  */
 export function createMoveJournal({ file, fs, p = nodePath, rand } = {}) {
@@ -237,6 +238,36 @@ export function createMoveJournal({ file, fs, p = nodePath, rand } = {}) {
         } catch (e) {
           if (!isMissing(e)) throw e;
         }
+      }),
+    /**
+     * 조건부 삭제(Master msg_8a4fef3ddaeb) — token = { jobId, genBefore, fp }(최초로 읽은 기록의 작업 번호·세대·JSON 지문).
+     * start·intent·done·clear와 같은 직렬 구간 안에서 「검증된 현재 기록 읽기 → 비교 → 삭제 → 삭제 확인」을 한 번에 한다.
+     *   일치 + 삭제 확인 → { cleared: true }
+     *   기록 없음 · 다른 작업 · 같은 번호 새 세대 · 내용 변경 → { cleared: false }(지우지 않음)
+     *   손상 기록 · 읽기/삭제 오류 · 삭제 중 ENOENT(다른 곳에서 사라짐) · 삭제 뒤 다시 보임 → 예외(성공으로 보지 않음, 보류)
+     * 주의: 직렬화는 이 인스턴스 안에서만 보장한다. 다른 프로세스·다른 인스턴스가 같은 파일을 바꾸는 것은 막지 못한다
+     * (실제 파일 소유권·잠금은 실제 어댑터 연결 단계의 별도 조건).
+     */
+    clearIfSame: (token) =>
+      serial(async () => {
+        if (!isPlainObject(token) || !nonEmptyStr(token.jobId) || !Number.isSafeInteger(token.genBefore) || token.genBefore < 0 || !nonEmptyStr(token.fp)) {
+          throw new TypeError("조건부 삭제의 기록 식별값이 올바르지 않습니다.");
+        }
+        const r = await read(); // 읽기 오류는 그대로 던짐
+        if (r === null) return Object.freeze({ cleared: false });
+        if (!r.journal) throw Object.assign(new Error("작업 기록이 손상돼 있어 지우지 않았습니다."), { code: "JOURNAL_CORRUPT", detail: r.corrupt });
+        const j = r.journal;
+        if (j.jobId !== token.jobId || j.genBefore !== token.genBefore || JSON.stringify(j) !== token.fp) return Object.freeze({ cleared: false });
+        try {
+          await fs.rm(file);
+        } catch (e) {
+          if (isMissing(e)) throw Object.assign(new Error("지우는 사이 작업 기록이 사라졌습니다."), { code: "JOURNAL_CLEAR_UNKNOWN" });
+          throw e;
+        }
+        // 삭제 확인 — 다시 읽어 정확한 없음이어야 성공
+        const after = await readJsonObject(fs, file);
+        if (after !== null) throw Object.assign(new Error("지운 뒤에도 작업 기록이 남아 있습니다."), { code: "JOURNAL_CLEAR_UNKNOWN" });
+        return Object.freeze({ cleared: true });
       }),
   };
 }
