@@ -3,6 +3,7 @@ import { sceneVoices, type Bg, type ShortsScript } from "@/lib/script";
 import { normalizeAudio } from "@/lib/voice";
 import { FPS, H, LEAD, W, bgFor, loadFontsFor, normalizeDesign, renderFrame, segmentAt, timeline } from "@/lib/render/scene";
 import { MP4_AUDIO_RATE, assertWebCodecs, encodeMp4, mixVoiceAndBgm, type ExportProgress, type VoiceClip } from "@/lib/render/mp4Encoder";
+import { applyLoudnessToBuffer } from "@/lib/audio/loudness";
 import { addCues, estimateBeats, sfxCues, snapToBeat } from "@/lib/sfx";
 import { PRODUCT_TEMPLATES } from "@/lib/productTemplates";
 
@@ -63,6 +64,8 @@ export async function exportMp4(o: {
   let audio = await mixVoiceAndBgm({ total, voices, bgm: bgm && urls[bgm.path] ? { src: urls[bgm.path], volume: bgm.volume } : null, onStatus: (status) => o.onProgress({ pct: 3, status }) });
   stop();
   audio = await withSfx(s, segs, total, audio, bgm && urls[bgm.path] ? urls[bgm.path] : null, (status) => o.onProgress({ pct: 4, status }));
+  // 2026-11-25 M2-1: 효과음까지 섞은 최종 버퍼에 소리 크기 맞춤 — 회원이 켠 경우만(기본 끔), 같은 버퍼 그대로(길이·채널·표본률 불변)
+  applyLoudnessToBuffer(audio, normalizeAudio(s.audio).loudness);
 
   const touched = new Set<HTMLVideoElement>();
   const local = await localVideos(s, segs, o.media, (status) => o.onProgress({ pct: 4, status })); stop();

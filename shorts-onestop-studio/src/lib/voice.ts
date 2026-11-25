@@ -50,7 +50,12 @@ export interface AudioSettings {
   bgm?: { path: string; name: string; volume: number };
   /** v1.57 효과음(코드로 합성, src/lib/sfx.ts) — MP4에만 들어간다 */
   sfx?: { on: boolean; volume: number };
+  /** 2026-11-25 M2-1 완성 영상 소리 크기 맞춤(src/lib/audio/loudness.ts) — MP4에만, 기본 끔, 켜면 목표 -14 LUFS */
+  loudness?: { on: boolean; target: number };
 }
+
+/** 소리 크기 맞춤 목표 허용 범위(LUFS)·기본값 — 샘플 피크 -1 dBFS·최대 +12 dB는 측정 모듈 LOUDNESS_DEFAULTS 그대로 */
+export const LOUDNESS_TARGET = { min: -24, max: -8, default: -14 } as const;
 export const DEFAULT_AUDIO: AudioSettings = { ...DEFAULT_TTS, speed: 1.05, tone: "밝고 친근한 한국어 쇼츠 내레이션. 또렷하고 리듬감 있게.", captions: { on: true, style: "band", y: 380, size: 1, voiceOnly: true } };
 
 // 말 빠르기 허용 범위(ElevenLabs 0.7~1.2, 무료 음성 0.9~1.5)
@@ -70,6 +75,11 @@ export function normalizeAudio(a: Partial<AudioSettings> | undefined): AudioSett
     captions: { on: c.on !== false, style: c.style && c.style in CAPTION_STYLES ? c.style : "band", y: typeof c.y === "number" ? Math.min(1500, Math.max(160, c.y)) : 380, size: typeof c.size === "number" ? Math.min(1.6, Math.max(0.7, c.size)) : 1, voiceOnly: c.voiceOnly !== false },
     sfx: { on: a?.sfx?.on === true, volume: typeof a?.sfx?.volume === "number" ? Math.min(1, Math.max(0, a.sfx.volume)) : 0.5 },
     bgm: a?.bgm?.path ? { path: a.bgm.path, name: String(a.bgm.name ?? "배경음악").slice(0, 80), volume: typeof a.bgm.volume === "number" ? Math.min(1, Math.max(0, a.bgm.volume)) : 0.35 } : undefined,
+    // 기존·새 대본 모두 설정이 없거나 on이 true가 아니면 끔(명시적으로 켠 경우만), 목표는 유한한 수만 -24~-8로
+    loudness: {
+      on: a?.loudness?.on === true,
+      target: typeof a?.loudness?.target === "number" && Number.isFinite(a.loudness.target) ? Math.min(LOUDNESS_TARGET.max, Math.max(LOUDNESS_TARGET.min, a.loudness.target)) : LOUDNESS_TARGET.default,
+    },
   };
 }
 

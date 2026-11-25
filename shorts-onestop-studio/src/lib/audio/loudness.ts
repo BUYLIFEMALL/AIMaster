@@ -168,6 +168,44 @@ export function gainForTarget(m: LoudnessResult, t: LoudnessTarget = LOUDNESS_DE
   return { gain: fromDb(gainDb), gainDb, limitedBy };
 }
 
+/** 최종 혼합 버퍼 모양(AudioBuffer가 그대로 맞음) */
+export interface LoudnessBuffer {
+  readonly numberOfChannels: number;
+  readonly sampleRate: number;
+  readonly length: number;
+  getChannelData(channel: number): Float32Array;
+}
+
+/** 회원 설정(voice.ts normalizeAudio가 만든 값) */
+export interface LoudnessSetting { on: boolean; target: number }
+
+/** 버퍼 적용 결과 — 화면 표시·기록용(버퍼 자체는 같은 객체) */
+export interface LoudnessStage {
+  /** 표본을 실제로 바꿨는지 */
+  applied: boolean;
+  /** 끔·버퍼 없음이면 측정하지 않아 null */
+  measured: LoudnessResult | null;
+  plan: GainPlan | null;
+}
+
+/**
+ * 최종 혼합 버퍼에 소리 크기 맞춤 적용(2026-11-25 MOV-M2-1-EXPORT, Master msg_3e3d660e1e9c 제안 A).
+ * - 설정이 명시적으로 켜진 경우만 측정. 끔·설정 없음·버퍼 null이면 측정 없이 바로 반환(표본 읽기 0).
+ * - 측정 불가이거나 배율이 1(|배율 dB| < 1e-6)이면 표본 쓰기 없이 그대로.
+ * - 그 밖에는 버퍼를 **그 자리에서** 배율만 곱한다 — 최종 버퍼는 호출한 쪽이 새로 만든 것이라 전체 복사하지 않는다.
+ *   길이·채널 수·표본률·버퍼 객체는 그대로(시간표·반환 계약 보존). 목표는 설정값, 샘플 피크 -1 dBFS·최대 +12 dB는 LOUDNESS_DEFAULTS.
+ */
+export function applyLoudnessToBuffer(buffer: LoudnessBuffer | null, setting?: LoudnessSetting | null): LoudnessStage {
+  if (!buffer || setting?.on !== true) return { applied: false, measured: null, plan: null };
+  const channels: Float32Array[] = [];
+  for (let k = 0; k < buffer.numberOfChannels; k++) channels.push(buffer.getChannelData(k)); // 사본 아님(같은 메모리)
+  const measured = measureLoudness(channels, buffer.sampleRate);
+  const plan = gainForTarget(measured, { ...LOUDNESS_DEFAULTS, target: setting.target });
+  if (measured.lufs === null || !Number.isFinite(plan.gain) || plan.gain <= 0 || Math.abs(plan.gainDb) < 1e-6) return { applied: false, measured, plan };
+  for (const ch of channels) for (let i = 0; i < ch.length; i++) ch[i] *= plan.gain;
+  return { applied: true, measured, plan };
+}
+
 /** 배율을 곱한 새 채널 배열(입력은 바꾸지 않음, 길이·채널 수 그대로) */
 export function applyGain(channels: Float32Array[], gain: number): Float32Array[] {
   // 배율이 유한한 양수가 아니면 그대로(복사본) — 잘못된 배율로 소리를 망치지 않게
