@@ -25,3 +25,12 @@
 - 작업 중 사고 1건(정정 완료): 옛 결과 스크립트 오실행 → 62b49bf39(역할 파일 중복 줄)·점유 두 줄·msg_413260b805e1 오발송, 0fafcce9b·d8564c199·msg_ee50f49b65af로 정정.
 
 비용: 없음.
+
+## 적용 결과 안내·최신 세대 확인 (Master msg_4e4493153eac, 커밋 957bd70fa)
+
+- 문제: 클릭 때 사전검사는 통과했는데 updater의 최신 편집 검사에서 실제 변경 0이 돼도 「바꿨습니다」가 나올 수 있었음. 또 updater가 클릭 때 세대 값을 써서, 같은 지문으로 복구된 새 세대를 놓칠 수 있었음.
+- 고침: `makeApplyUpdater(m, selected, getGeneration)` — React가 실행하는 순간의 최신 프로젝트와 `getGeneration()`(EditStudio 세대 ref, 동기)로 applyTrackProposals를 다시 확인, 거절이면 cur 그대로(부작용 없음). 안내는 렌더 뒤 effect에서 `summarizeApply(before, after, m, selected)`로 실제로 제안 값으로 바뀐 트랙만 「…볼륨을 바꿨습니다」, 0개면 「편집이 바뀌어 적용하지 않았습니다(볼륨 변경 0). 다시 재 주세요」. EditStudio는 `loadGenRef` + `bumpLoadGen`(불러오기·새로 만들기)·`getGeneration` 전달.
+- 문구: 「볼륨 100%에서 실측 … LUFS → 제안 볼륨에서 이 트랙만 약 … LUFS(계산 추정)」.
+- 시험 새 3개 + 정적 렌더 문구 1줄: 같은 지문 + 새 복구 세대 → 거절·그대로·안내 0 / 클릭 뒤 끼어든 편집 → 거절·볼륨 그대로·안내 0, 정상은 keep 빼고 바뀐 트랙만 / 두 번 적용·updater 두 개 쌓임 → 두 번째 변경 0·결과는 한 번 적용과 같음. 집중 9/9, AVS `npm test` 181/181, tsc 0, eslint 0.
+- 브라우저(ego lite 확인 페이지, 실제 mediabunny): 「실측 -11.3 LUFS → 약 -14.0 LUFS(계산 추정)」 표시, 원음·배경음악 골라 적용 → clipVolume 0.73·music 0.34·내레이션 그대로, 안내 「원음(넣은 영상 소리) · 배경음악 볼륨을 바꿨습니다」.
+- 측정·렌더·저장·배포 0. 비용 없음.
