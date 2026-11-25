@@ -1031,3 +1031,4 @@ MOV-AVS-MERGE-ACCESS-QA-DOC / CC-MOVIE-01: Master msg_c914711f7e10. ai-video-stu
 MOV-AVS-MERGE-ACCESS-QA-DOC 해제 / CC-MOVIE-01: a08aac844.
 AIF-DAILY-SCHEDULE-EVIDENCE / CC-SNS-01: Master msg_cfbc682eef8a. ai-influencer-studio/docs/ANALYSIS_20261124_SNS_FOLLOWUPS.md만(근거 기록). 운영 재조회·코드·DB 쓰기 0.
 AIF-DAILY-SCHEDULE-EVIDENCE / CC-SNS-01 해제: c30402fb7.
+MOV-VIDEO-AUTOMATION-PLAN / CC-MOVIE-01: 주인님 채팅 「개발 플랜 세우고 마스터 플랜에 업데이트」. docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md(새)만. 마스터 플랜은 Master 미커밋 변경이 있어 Master께 반영 요청. 코드·DB·빌드·배포 0.
