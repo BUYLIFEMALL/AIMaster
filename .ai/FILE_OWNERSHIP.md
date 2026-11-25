@@ -1169,3 +1169,4 @@ ENGINE-MODEL-ROOT-GATEWAY 보류 세대 / CC-MUSIC-01 해제: 65f82b92f.
 IMG-ENGINE-ROOT-UI 복구된 이동 보류 안내 정리 / CC-ECOM-01 등록(Master msg_9799197fa0a4): free-image-studio/src/components/studio/EngineScreen.tsx, tests/folderView.test.mjs.
 IMG-ENGINE-ROOT-UI 복구된 이동 보류 안내 정리 / CC-ECOM-01 해제.
 AIF-PERSONA-CAP-LOCAL / CC-SNS-01: Master msg_74b52f199b59. 새 파일 ai-influencer-studio/src/lib/library/createGate.ts·tests/libraryCreateGate.test.mjs만. route·SQL·스위치·실저장·운영 0.
+AIF-PERSONA-CAP-LOCAL / CC-SNS-01 해제: 237613e56.
