@@ -10,7 +10,7 @@ import type { ModelState, ModelVariant } from "@/lib/studio/presets";
 import { SPEC_NOTICE_8GB } from "@/lib/studio/notices";
 import { loadLatestEngine, newerThan, type LatestEngine } from "@/lib/studio/engineDownload";
 import { createModelReader } from "@/lib/studio/modelReader";
-import { gb, parsePc, type PcInfo } from "@/lib/studio/engineView";
+import { engineCards, gb, parsePc, variantOptions, variantVerdict, type PcInfo } from "@/lib/studio/engineView";
 import { PcCheckView, PcProtectionNotice, SectionHead, SpeedTable, StorageView } from "./EnginePanels";
 import { isKind, messageOf, useEngine } from "./useEngine";
 
@@ -29,7 +29,13 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   const [paired, setPaired] = useState(false);
   const [models, setModels] = useState<EngineModels | null>(null);
   const [busy, setBusy] = useState("");
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // place: 「top」이면 맨 위 「이 PC 검사 · 그림 모델 고르기」 칸에, 아니면 아래 「그림 모델」 칸에 결과 한 줄을 보인다
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; place?: "top" } | null>(null);
+  // 맨 위 「그림 모델 구성」 고르기(무료음악 「ACE-Step 음악 모델 구성」과 같은 방식) · 엔진별 「받은 모델 지우기」 확인
+  const [sel, setSel] = useState<string | null>(null);
+  const [askFamily, setAskFamily] = useState<string | null>(null);
+  // 연결된 엔진이 관리 기능을 가졌으면 한 번 자동으로 PC 검사(무료음악처럼 버튼 없이 바로 보이게). 다시 하려면 「다시 검사」
+  const [autoChecked, setAutoChecked] = useState(false);
   // 엔진 0.8.7(PR-C)부터: PC 검사·모델 지우기·폴더 옮기기 — 엔진이 features에 image-manage를 알려 줄 때만 칸을 연다
   const [features, setFeatures] = useState<string[]>([]);
   const [pc, setPc] = useState<PcInfo | null>(null);
@@ -97,17 +103,17 @@ export function EngineScreen({ memberId }: { memberId: string }) {
     return () => window.clearTimeout(t);
   }, [refresh]);
 
-  const makeDefault = async (v: ModelVariant, familyName: string) => {
+  const makeDefault = async (v: ModelVariant, familyName: string, place?: "top") => {
     if (!engine || busy) return;
     setBusy(v.id);
     setMsg(null);
     try {
       await engine.setDefaultImageModel(v.id);
-      setMsg({ ok: true, text: `${familyName} ${v.quant ?? ""}을(를) 기본 판으로 했습니다. 이미지 생성에서 「엔진이 정함」을 고르면 이 판으로 그립니다.` });
+      setMsg({ ok: true, text: `${familyName} ${v.quant ?? ""}을(를) 기본 판으로 했습니다. 이미지 생성에서 「엔진이 정함」을 고르면 이 판으로 그립니다.`, place });
       await refresh();
     } catch (e) {
       const text = messageOf(e, "기본 판을 바꾸지 못했습니다.");
-      if (text) setMsg({ ok: false, text });
+      if (text) setMsg({ ok: false, text, place });
     } finally {
       setBusy("");
     }
@@ -144,6 +150,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
     setPc(null);
     setPicked(null);
     setWatchMove(false);
+    setAutoChecked(false);
   };
   const moving = !!models?.moving;
 
@@ -186,21 +193,43 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   }, [engine, reader, manage, pollOff, watchMove, moving]);
 
   /** 버튼 하나를 누르는 동안 다른 버튼을 막고, 결과·오류 한 줄을 보인다 */
-  const act = async (key: string, fn: () => Promise<string | void>, fail: string) => {
+  const act = async (key: string, fn: () => Promise<string | void>, fail: string, place?: "top") => {
     if (!engine || busy) return;
     setBusy(key);
     setMsg(null);
     try {
       const ok = await fn();
-      if (ok) setMsg({ ok: true, text: ok });
+      if (ok) setMsg({ ok: true, text: ok, place });
     } catch (e) {
       const text = messageOf(e, fail);
-      if (text) setMsg({ ok: false, text });
+      if (text) setMsg({ ok: false, text, place });
     } finally {
       setBusy("");
     }
   };
-  const checkPc = () => act("pc", async () => setPc(parsePc(await engine!.getImageSystem())), "PC 정보를 읽지 못했습니다.");
+  const checkPc = () => act("pc", async () => setPc(parsePc(await engine!.getImageSystem())), "PC 정보를 읽지 못했습니다.", "top");
+  // 관리 기능이 있는 엔진과 연결되면 한 번 자동 검사(그린 뒤에 — 그리는 도중 상태를 바꾸지 않게)
+  useEffect(() => {
+    if (!manage || autoChecked || pc) return;
+    const t = window.setTimeout(() => {
+      setAutoChecked(true);
+      void checkPc();
+    }, 0);
+    return () => window.clearTimeout(t);
+  });
+  /** 「다시 검사」 — 엔진 상태·그림 모델을 다시 읽고, 관리 기능이 있으면 PC 사양도 다시 읽는다 */
+  const recheckAll = () => {
+    recheck();
+    if (manage) void checkPc();
+  };
+  /** 「사용할 그림 엔진」의 「받은 모델 지우기」 — 그 엔진에서 받아 둔 구성을 하나씩 지운다(엔진이 다른 판이 쓰는 파일은 남김) */
+  const removeFamily = (id: string, name: string, ids: string[]) =>
+    act(`delf:${id}`, async () => {
+      setAskFamily(null);
+      for (const vid of ids) await engine!.deleteImageModel(vid);
+      await refresh();
+      return `${name}에서 받아 둔 모델 ${ids.length}개를 지웠습니다. 다시 그리면 그때 다시 받습니다.`;
+    }, "모델을 지우지 못했습니다.", "top");
   const removeModel = (v: ModelVariant, familyName: string) =>
     act(`del:${v.id}`, async () => {
       setAskDelete(null);
@@ -240,6 +269,124 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       </header>
 
       <SectionHead title="⚙️ 공통 — 엔진 설치·연결" sub="AI 무료음악 자동화와 같은 엔진 하나로 그림을 그립니다" />
+
+      {/* 무료음악 「이 PC 검사 · 음악 모델 고르기」를 그림용으로(2026-11-25 주인님 「확인해보고 똑같이 기능 추가해놔」「이부분도 넣어야지」) */}
+      <section className={card} aria-labelledby="pc-check-title">
+        <h2 id="pc-check-title" className="text-base font-bold">🧪 이 PC 검사 · 그림 모델 고르기</h2>
+        {!online || !paired ? (
+          <p className="mt-2 text-sm text-[var(--muted)]">엔진을 켜고 아래 「내 PC 엔진 연결」에서 연결하면, 이 PC 검사 결과와 그림 모델 구성이 여기에 바로 보입니다.</p>
+        ) : (
+          <div className="mt-3 space-y-4 text-sm">
+            {manage ? (
+              pc ? (
+                <PcCheckView pc={pc} models={models} />
+              ) : (
+                <p className="text-sm text-[var(--muted)]">{busy === "pc" ? "이 PC를 검사하는 중입니다…" : "「다시 검사」를 누르면 이 PC를 검사합니다."}</p>
+              )
+            ) : (
+              <p className="rounded-xl border border-[var(--line)] p-3 text-xs text-[var(--muted)]">
+                PC 사양 검사(운영체제·CPU·메모리·그래픽카드·여유 공간 점검)는 엔진 0.8.8부터 이 화면에 보입니다. 지금 엔진은 v{mine}입니다. 새 엔진이 나오면 아래 「원클릭 다운로드 센터」에 표시됩니다. 그림 모델 구성 고르기는 지금도 쓸 수 있습니다.
+              </p>
+            )}
+
+            {models && !models.reason && (() => {
+              const opts = variantOptions(models, pc);
+              if (!opts.length) return null;
+              const cur = opts.find((o) => o.id === sel) ?? opts.find((o) => o.isDefault) ?? opts.find((o) => o.isRecommended) ?? opts[0];
+              const vd = variantVerdict(cur.variant, cur.family);
+              const box = { ok: "border-emerald-500/40 bg-emerald-950/10 text-emerald-200", check: "border-amber-500/50 bg-amber-950/10 text-amber-200", no: "border-red-500/40 bg-red-500/10 text-red-200" }[vd.tone];
+              return (
+                <div className="space-y-3">
+                  <label htmlFor="image-variant" className="block text-xs font-bold">
+                    🎛 그림 모델 구성 <span className="font-normal text-[var(--muted)]">(이미지 생성에서 「엔진이 정함」을 고르면 지금 쓰는 구성으로 그립니다)</span>
+                  </label>
+                  <select id="image-variant" value={cur.id} onChange={(e) => setSel(e.target.value)} className="w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5 text-sm">
+                    {opts.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                  <div role="status" className={`rounded-xl border p-3 ${box}`}>
+                    <p className="font-bold">{vd.title}</p>
+                    <p className="mt-1 text-xs text-[var(--ink)]">{vd.detail}</p>
+                    <p className="mt-1 text-[11px] text-[var(--muted)]">필요 저장 공간: {vd.need}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {cur.isDefault ? (
+                      <button type="button" disabled className={button}>
+                        ✨ 지금 쓰는 구성
+                      </button>
+                    ) : (
+                      <button type="button" disabled={!!busy || cur.variant.status === "unavailable"} onClick={() => void makeDefault(cur.variant, cur.family, "top")} className={button}>
+                        {busy === cur.id ? "바꾸는 중…" : "이 구성으로 쓰기"}
+                      </button>
+                    )}
+                    <button type="button" disabled={!!busy} onClick={recheckAll} className={ghost}>
+                      🔄 다시 검사
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {models && !models.reason && (
+              <div>
+                <p className="font-bold">🧩 사용할 그림 엔진</p>
+                {(["commercial", "personal", "unknown"] as const).map((use) => {
+                  const list = engineCards(models).filter((c) => c.use === use);
+                  if (!list.length) return null;
+                  return (
+                    <div key={use} className="mt-2">
+                      <p className={`text-xs font-bold ${use === "commercial" ? "text-emerald-300" : "text-amber-300"}`}>
+                        {use === "commercial" ? "💼 상업용 — 수익 영상·판매·상품 사진에도 쓸 수 있음" : use === "personal" ? "🏠 개인용 — 개인 감상·비수익만" : "❔ 사용 조건 확인 전"}
+                      </p>
+                      <ul className="mt-2 space-y-2">
+                        {list.map((c) => (
+                          <li key={c.id} className="rounded-xl border border-[var(--line)] p-3 text-xs">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <b className="text-sm">{c.name}</b>
+                              <span className="rounded-md border border-emerald-400/50 px-1.5 py-0.5 text-[11px] text-emerald-300">{c.badge}</span>
+                              <span className="ml-auto text-[11px] text-[var(--muted)]">
+                                {c.isDefault ? "" : c.usableCount ? `이미지 생성에서 고를 수 있음 · ${c.installedIds.length ? `받아 둠 ${c.installedIds.length}개` : "처음 그릴 때 받음"}` : "이 PC에서는 어려움"}
+                              </span>
+                              {c.isDefault && <span className="ml-auto rounded-full border border-[var(--accent)] px-2 py-0.5 text-[11px] text-[var(--accent)]">기본</span>}
+                            </div>
+                            {c.desc && <p className="mt-1 text-[var(--muted)]">{c.desc}</p>}
+                            {manage && c.installedIds.length > 0 && (askFamily === c.id ? (
+                              <span role="group" aria-label={`${c.name} 받은 모델 지우기 확인`} className="mt-2 flex gap-1">
+                                <button type="button" disabled={!!busy} onClick={() => void removeFamily(c.id, c.name, c.installedIds)} className={`${ghost} border-red-500/60 text-red-200`}>
+                                  {busy === `delf:${c.id}` ? "지우는 중…" : `정말 지우기(${c.installedIds.length}개)`}
+                                </button>
+                                <button type="button" autoFocus onClick={() => setAskFamily(null)} className={ghost}>
+                                  그만두기
+                                </button>
+                              </span>
+                            ) : (
+                              <button type="button" disabled={!!busy} onClick={() => setAskFamily(c.id)} className={`${ghost} mt-2 border-red-500/50 text-red-200`}>
+                                🗑 받은 모델 지우기
+                              </button>
+                            ))}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })}
+                <p className="mt-2 text-[11px] leading-relaxed text-[var(--muted)]">
+                  두 그림 엔진 모두 상업용으로 쓸 수 있습니다(Apache-2.0). 그림 모델은 구성마다 수 GB라, 안 쓰는 엔진은 「받은 모델 지우기」로 공간을 돌려받으세요{manage ? "" : "(지우기는 엔진 0.8.8부터)"}.
+                </p>
+              </div>
+            )}
+            {msg && msg.place === "top" && (
+              <p role={msg.ok ? "status" : "alert"} className={`rounded-xl border p-3 text-sm ${msg.ok ? "border-[var(--accent)]/40" : "border-red-500/40 bg-red-500/10 text-red-200"}`}>
+                {msg.text}
+              </p>
+            )}
+          </div>
+        )}
+      </section>
+
 
       <section className={card}>
         <h2 className="text-base font-bold">🔗 내 PC 엔진 연결</h2>
@@ -425,7 +572,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
             </ul>
           </>
         )}
-        {msg && (
+        {msg && msg.place !== "top" && (
           <p role={msg.ok ? "status" : "alert"} className={`mt-3 rounded-xl border p-3 text-sm ${msg.ok ? "border-[var(--accent)]/40" : "border-red-500/40 bg-red-500/10 text-red-200"}`}>
             {msg.text}
           </p>
@@ -433,23 +580,13 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       </section>
 
       <section className={card}>
-        <h2 className="text-base font-bold">🔍 PC 사양 검사 · 모델 지우기 · 모델 폴더 옮기기</h2>
+        <h2 className="text-base font-bold">💾 그림 모델 저장 공간 · 모델 폴더 옮기기</h2>
         {!manage ? (
           <p className="mt-2 text-sm text-[var(--muted)]">
-            이 화면에서 바로 할 수 있도록 엔진 새 버전을 준비하고 있습니다. 준비되면 위 「엔진 설치 센터」에 새 버전이 표시되고, 설치하면 이 칸이 열립니다.
+            저장 공간 보기·모델 폴더 옮기기는 엔진 0.8.8부터 이 화면에서 할 수 있습니다. 새 엔진이 나오면 위 「원클릭 다운로드 센터」에 표시되고, 설치하면 이 칸이 열립니다.
           </p>
         ) : (
           <div className="mt-3 space-y-4 text-sm">
-            <div>
-              <button type="button" disabled={!!busy} onClick={() => void checkPc()} className={ghost}>
-                {busy === "pc" ? "검사하는 중…" : "🔍 PC 사양 검사"}
-              </button>
-              {pc && (
-                <div className="mt-3">
-                  <PcCheckView pc={pc} models={models} />
-                </div>
-              )}
-            </div>
             <StorageView pc={pc} models={models} />
             <div>
               <p className="font-bold">📁 그림 모델 폴더 옮기기</p>

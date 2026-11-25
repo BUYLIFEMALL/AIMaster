@@ -74,7 +74,7 @@ test("화면 연결 — 묶음 머리 두 개, PC 보호 카드, 검사 결과·
   assert.ok(s.includes('<SectionHead title="⚙️ 공통 — 엔진 설치·연결"') && s.includes('<SectionHead title="🎨 그림용"'));
   assert.ok(s.indexOf("<PcProtectionNotice />") < s.indexOf("스마트 앱 컨트롤이 … 앱을 차단했습니다"));
   assert.ok(s.includes("<PcCheckView pc={pc} models={models} />") && s.includes("<StorageView pc={pc} models={models} />") && s.includes("<SpeedTable />"));
-  assert.ok(s.indexOf("<PcCheckView") > s.indexOf("{!manage ? ("), "PC 검사는 관리 기능이 있는 엔진(0.8.7)에서만");
+  assert.match(s, /\{manage \? \([\s\S]{0,120}<PcCheckView pc=\{pc\} models=\{models\} \/>/, "PC 검사는 관리 기능이 있는 엔진(0.8.7+)에서만 — 맨 위 칸(2026-11-25 무료음악 배치)");
   assert.ok(!/function parsePc/.test(s), "사양 해석은 engineView 한 곳");
 });
 
@@ -110,4 +110,58 @@ test("속도 근거: RTX는 반복 측정 가운데값, Arc는 모델별 1회 �
   const ui = await readFile(new URL("../src/components/studio/EnginePanels.tsx", import.meta.url), "utf8");
   assert.ok(ui.includes(">측정 근거</th>") && ui.includes("{r.basis}</td>"));
   assert.ok(!ui.includes("같은 그림을 여러 장 그린 가운데값)"), "표 전체를 가운데값이라고 말하지 않는다");
+});
+
+test("그림 모델 구성 고르기·사용할 그림 엔진 — 무료음악 화면 방식(2026-11-25 주인님 「똑같이 기능 추가해놔」)", async () => {
+  const { variantOptions, variantVerdict, engineCards } = await import("../src/lib/studio/engineView.ts");
+  const models = {
+    defaultId: "z-q8",
+    recommendedId: "z-q8",
+    installed: ["z-q8", "f-q4"],
+    families: [
+      { id: "z-image-turbo", name: "Z-Image Turbo", variants: [
+        { id: "z-q8", family: "z-image-turbo", status: "available", quant: "Q8_0", note: "원본과 거의 같은 품질", installed: true, downloadBytes: 7 * 1024 ** 3 },
+        { id: "z-bf16", family: "z-image-turbo", status: "available", quant: "BF16", tight: true, reason: "그래픽 메모리 빠듯", downloadBytes: 12 * 1024 ** 3 },
+      ] },
+      { id: "flux2-klein-4b", name: "FLUX.2 klein 4B", variants: [
+        { id: "f-q4", family: "flux2-klein-4b", status: "slow", quant: "Q4_0", reason: "내장 그래픽", installed: true, downloadBytes: 3 * 1024 ** 3 },
+        { id: "f-bf16", family: "flux2-klein-4b", status: "unavailable", quant: "BF16", reason: "그래픽 메모리 부족" },
+      ] },
+      { id: "new-model", name: "새 모델", variants: [] },
+    ],
+  };
+  const opts = variantOptions(models, null);
+  assert.equal(opts.length, 4);
+  assert.match(opts[0].label, /^Z-Image Turbo · Q8_0 · 원본과 거의 같은 품질 · 이 PC에 추천 · 지금 사용 중$/);
+  assert.ok(opts[0].isDefault && opts[0].isRecommended);
+  assert.match(opts[3].label, /이 PC에서 못 씀/);
+  // 판정은 엔진이 매긴 상태를 그대로 문장으로
+  assert.equal(variantVerdict(opts[0].variant, "Z").title, "이 PC에서 쓸 수 있습니다");
+  assert.equal(variantVerdict(opts[0].variant, "Z").need, "이미 받아 둠");
+  assert.match(variantVerdict(opts[1].variant, "Z").title, /빠듯/);
+  assert.match(variantVerdict(opts[1].variant, "Z").need, /약 12\.0GB 받기/);
+  assert.equal(variantVerdict(opts[2].variant, "F").tone, "check");
+  assert.equal(variantVerdict(opts[3].variant, "F").tone, "no");
+  // 엔진 목록: 두 가족 상업용(Apache-2.0), 모르는 가족은 「사용 조건 확인 전」, 받아 둔 구성만 지우기 대상
+  const cards = engineCards(models);
+  assert.deepEqual(cards.map((c) => [c.id, c.use, c.isDefault, c.installedIds]), [
+    ["z-image-turbo", "commercial", true, ["z-q8"]],
+    ["flux2-klein-4b", "commercial", false, ["f-q4"]],
+    ["new-model", "unknown", false, []],
+  ]);
+  assert.equal(cards[1].usableCount, 1);
+  assert.deepEqual(engineCards(null), []);
+
+  const s = await readFile(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
+  // 맨 위 칸은 공통 묶음 머리 바로 아래, 연결 칸보다 앞(무료음악과 같은 자리)
+  assert.ok(s.indexOf("🧪 이 PC 검사 · 그림 모델 고르기") > s.indexOf("⚙️ 공통 — 엔진 설치·연결") && s.indexOf("🧪 이 PC 검사 · 그림 모델 고르기") < s.indexOf("🔗 내 PC 엔진 연결"));
+  // 관리 기능이 있으면 버튼 없이 한 번 자동 검사, 「다시 검사」로 다시
+  assert.match(s, /if \(!manage \|\| autoChecked \|\| pc\) return;/);
+  assert.match(s, /setAutoChecked\(true\);\s*void checkPc\(\);/);
+  assert.match(s, /onClick=\{recheckAll\}[\s\S]{0,120}🔄 다시 검사/);
+  // 엔진별 지우기는 관리 기능이 있을 때만, 두 번 확인
+  assert.match(s, /\{manage && c\.installedIds\.length > 0 && \(askFamily === c\.id \?/);
+  assert.match(s, /정말 지우기\(\$\{c\.installedIds\.length\}개\)/);
+  // 구성 고르기는 엔진 판정을 그대로(못 쓰는 구성은 「이 구성으로 쓰기」를 막음)
+  assert.match(s, /disabled=\{!!busy \|\| cur\.variant\.status === "unavailable"\}/);
 });

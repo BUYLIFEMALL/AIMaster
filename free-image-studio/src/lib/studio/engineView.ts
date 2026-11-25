@@ -94,6 +94,64 @@ export function recommended(models: ModelState | null, pc: PcInfo | null): { fam
   return all.find((x) => x.variant.id === want) ?? all.find((x) => x.variant.status === "available") ?? null;
 }
 
+// ── 무료음악 「ACE-Step 음악 모델 구성」 고르기·「사용할 엔진」 목록을 그림용으로(2026-11-25 주인님 「똑같이 기능 추가해놔」「이부분도 넣어야지」) ──
+
+/** 그림 엔진 가족별 사용 조건 — 엔진 imageArt.mjs 정의(license: Apache-2.0)를 회원 말로. 모르는 가족은 「사용 조건 확인 전」 */
+export const FAMILY_INFO: Record<string, { use: "commercial" | "personal"; badge: string; desc: string }> = {
+  "z-image-turbo": { use: "commercial", badge: "상업용", desc: "그림 만들기 · 상업용 사용 가능(Apache-2.0) · RTX 5080 실측 한 장 약 14초" },
+  "flux2-klein-4b": { use: "commercial", badge: "상업용", desc: "그림 만들기 · 상업용 사용 가능(Apache-2.0) · 가벼운 모델, RTX 5080 실측 한 장 약 8초" },
+};
+
+export type VariantOption = { id: string; family: string; familyId: string; variant: ModelVariant; label: string; isDefault: boolean; isRecommended: boolean };
+
+/** 「그림 모델 구성」 고르기 목록 — 무료음악 구성 고르기처럼 「이 PC에 추천 · 지금 사용 중」을 이름 뒤에 붙인다 */
+export function variantOptions(models: ModelState | null, pc: PcInfo | null): VariantOption[] {
+  const rec = recommended(models, pc)?.variant.id;
+  return (models?.families ?? []).flatMap((f) =>
+    (f.variants ?? []).map((v) => {
+      const family = f.name ?? f.id;
+      const isDefault = models?.defaultId === v.id;
+      const isRecommended = v.id === rec || !!v.recommended;
+      const tags = [isRecommended ? "이 PC에 추천" : "", isDefault ? "지금 사용 중" : "", v.status === "unavailable" ? "이 PC에서 못 씀" : ""].filter(Boolean);
+      const label = [`${family} · ${v.quant ?? v.id}`, v.note ?? "", ...tags].filter(Boolean).join(" · ");
+      return { id: v.id, family, familyId: f.id, variant: v, label, isDefault, isRecommended };
+    }),
+  );
+}
+
+export type VariantVerdict = { tone: "ok" | "check" | "no"; title: string; detail: string; need: string };
+
+/** 고른 구성이 이 PC에서 되는가 — 엔진이 매긴 status·tight·reason을 그대로 문장으로(웹이 기준을 새로 정하지 않음) */
+export function variantVerdict(v: ModelVariant, family: string): VariantVerdict {
+  const name = `${family} · ${v.quant ?? v.id}${v.note ? `(${v.note})` : ""}`;
+  const need = v.installed ? "이미 받아 둠" : typeof v.downloadBytes === "number" && v.downloadBytes > 0 ? `처음 그릴 때 약 ${gb(v.downloadBytes)} 받기` : "크기 모름";
+  if (v.status === "unavailable") return { tone: "no", title: "이 PC에서는 쓸 수 없습니다", detail: `${name}${v.reason ? ` — ${v.reason}` : ""}`, need };
+  if (v.status === "slow") return { tone: "check", title: "이 PC에서 쓸 수 있지만 느립니다", detail: `${name}${v.reason ? ` — ${v.reason}` : ""}`, need };
+  if (v.tight) return { tone: "check", title: "이 PC에서 쓸 수 있습니다(그래픽 메모리 빠듯)", detail: `${name}${v.reason ? ` — ${v.reason}` : ""}`, need };
+  return { tone: "ok", title: "이 PC에서 쓸 수 있습니다", detail: name, need };
+}
+
+export type EngineCard = { id: string; name: string; use: "commercial" | "personal" | "unknown"; badge: string; desc: string; isDefault: boolean; installedIds: string[]; usableCount: number };
+
+/** 「사용할 그림 엔진」 목록 — 가족마다 사용 조건 배지·기본 표시·받아 둔 구성(지우기 대상) */
+export function engineCards(models: ModelState | null): EngineCard[] {
+  const installed = new Set(models?.installed ?? []);
+  return (models?.families ?? []).map((f) => {
+    const info = FAMILY_INFO[f.id];
+    const vs = f.variants ?? [];
+    return {
+      id: f.id,
+      name: f.name ?? f.id,
+      use: info?.use ?? "unknown",
+      badge: info?.badge ?? "사용 조건 확인 전",
+      desc: info?.desc ?? "",
+      isDefault: vs.some((v) => v.id === models?.defaultId),
+      installedIds: vs.filter((v) => v.installed || installed.has(v.id)).map((v) => v.id),
+      usableCount: vs.filter((v) => v.status !== "unavailable").length,
+    };
+  });
+}
+
 /** known: 그림 모델 목록을 읽었는가. 못 읽었으면 개수·크기는 0이 아니라 「확인 전」으로 보여 준다(확인된 0개와 구분) */
 export type StorageSummary = { known: boolean; installedCount: number; installedBytes: number; removableBytes: number; free: number | null };
 
