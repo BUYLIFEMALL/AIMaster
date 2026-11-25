@@ -146,13 +146,21 @@ export async function revertAdoptedTarget({ target, toId, jobId, genBefore, lock
     }
   }
 
-  // ── 마지막: 같은 보호 경계에서 대상 = 잠금 하나뿐(V1) ──
+  // ── 마지막: 같은 저널 보호 구간 안에서(쓰기 0) 최신본 = 선검사 frame + 마지막 완료 기록, 잠금 소유, 대상 = 원래 잠금 하나뿐(V1) ──
+  //    ready는 「해제 준비」 신호일 뿐 — 이후 해제 단계는 해제 직전에 스스로 다시 확인한다(Master msg_6b5447256126)
+  let why = null;
   try {
-    if ((await checkAdoptOwnership(ident)).owner !== true) return hold("not-owner", { removed });
-    const last = await owner.list(target, T);
-    if (!Array.isArray(last) || last.length !== 1 || last[0].rel !== ADOPT_LOCK_NAME || !knownId(last[0].id) || idText(last[0].id) !== lockId) return hold("late-entry", { removed });
+    await journal.update(async (c) => {
+      if (!intact(c)) return (why = "journal-changed"), { keep: why };
+      const view = { read: async () => JSON.parse(JSON.stringify(c)), update: journal.update };
+      if ((await checkAdoptOwnership({ ...ident, journal: view })).owner !== true) return (why = "not-owner"), { keep: why };
+      const last = await owner.list(target, T);
+      if (!Array.isArray(last) || last.length !== 1 || last[0].rel !== ADOPT_LOCK_NAME || !knownId(last[0].id) || idText(last[0].id) !== lockId) return (why = "late-entry"), { keep: why };
+      return { keep: "checked" }; // 확인만 — 저널 쓰기 0
+    });
   } catch {
     return hold("unknown", { removed });
   }
+  if (why) return hold(why, { removed });
   return Object.freeze({ ok: true, action: "ready-to-release", removed });
 }

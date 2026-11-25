@@ -332,5 +332,44 @@ test("정상 완료·재시도·삭제 수는 보호 구간에서도 그대로",
   const j = journalOf(J());
   const r = await run(w, j);
   assert.deepEqual({ ...r }, { ok: true, action: "ready-to-release", removed: 3 });
-  assert.deepEqual(j.log, ["update", "update", "update", "update", "update", "update"]); // 항목마다 의도 + 보호 구간
+  assert.deepEqual(j.log, ["update", "update", "update", "update", "update", "update", "update"]); // 항목마다 의도 + 보호 구간, 끝에 최종 확인 구간(쓰기 0)
+});
+
+test("Master 재현 — 최종 확인 중 다른 기록자가 진행 칸(done)을 바꾸면: 변경이 먼저면 journal-changed, 최종 확인이 먼저면 그 뒤로 순서화", async () => {
+  // (가) 변경이 먼저: 마지막 항목 완료 뒤·최종 확인 전에 done을 []로 → ready 0, 삭제 누계 3, 저널·잠금 보존, 최종 확인 쓰기 0
+  const w = world(tree0());
+  const j = journalOf(J());
+  const upd = j.update;
+  let n = 0;
+  j.update = async (fn) => {
+    n += 1;
+    if (n === 7) await j.external((c) => (c.adopt.revert = { done: [] }));
+    return upd(fn);
+  };
+  const r = await run(w, j);
+  assert.equal(r.ok, false);
+  assert.equal(r.why, "journal-changed");
+  assert.equal(r.removed, 3);
+  assert.deepEqual(j.cur.adopt.revert, { done: [] }); // 덮어쓰지 않음
+  assert.equal(w.tree.has(ADOPT_LOCK_NAME), true);
+  // (나) 최종 확인이 먼저: 최종 list 호출 중 다른 기록자가 줄을 섬 → 확인이 끝난 뒤 실행, ready
+  const w2 = world(tree0());
+  const j2 = journalOf(J());
+  const ls = w2.owner.list;
+  let calls = 0;
+  let queued = null;
+  w2.owner.list = async (...a) => {
+    calls += 1;
+    if (calls === 2) queued = j2.external((c) => (c.adopt.revert = { done: [] }));
+    return ls(...a);
+  };
+  const r2 = await run(w2, j2);
+  await queued;
+  assert.deepEqual({ ...r2 }, { ok: true, action: "ready-to-release", removed: 3 });
+  assert.deepEqual(j2.log.slice(-2), ["update", "external"]); // 최종 확인 구간 → 그 뒤 다른 기록자
+  // 최종 확인 구간은 저널을 쓰지 않음: 정상 경로의 마지막 저널 = 마지막 완료 기록
+  const w3 = world(tree0());
+  const j3 = journalOf(J());
+  await run(w3, j3);
+  assert.deepEqual(j3.cur.adopt.revert, { done: ["sub/a.bin", "b.bin", "sub"] });
 });
