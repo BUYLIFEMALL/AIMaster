@@ -1474,6 +1474,7 @@ AIF-TIKTOK-OAUTH-STATE-STORE / Codex(SNS) CC-SNS-01: Master msg_006a7baca4b1 배
 AIF-TIKTOK-OAUTH-STATE-STORE / Codex(SNS) CC-SNS-01 해제: ebd6d652d (어댑터 8/8·OAuth 9/9·타입 검사 통과).
 AIF-TIKTOK-SHARED-APP-CREDENTIAL-DESIGN / Codex(SNS) CC-SNS-01: Master msg_483a9edfba56 배정. ai-influencer-studio/docs/RESEARCH_20261124_TIKTOK_OFFICIAL_API.md 끝에 공용 틱톡 앱 자격정보 보호 설계 한 절만. 소스 읽기·문서만.
 AIF-TIKTOK-SHARED-APP-CREDENTIAL-DESIGN / Codex(SNS) CC-SNS-01 해제: 944d1935b (공용 틱톡 샌드박스 앱 자격정보 보호 설계 한 절, 문서만).
+AIF-TIKTOK-SHARED-CREDENTIALS-LAB / Codex(SNS) CC-SNS-01: Master msg_066e9226fd0e 배정. ai-influencer-studio/tests/sql/candidates/aif_tiktok_shared_credentials_candidate.sql·tests/sql/tiktok_shared_credentials.test.mjs·기존 TikTok 연구 문서 결과 한 절만. 전용 로컬 PostgreSQL 합성 시험.
 
 ENGINE-089-OWNER-HELPER-W5-WINDOWS-DIRECT-OBSERVE / Codex(Music) 해제: 코드 a26f9c6ba, 기록 fbcdf45bc, 고정 Go 36/36·Node 465/465·Electron 1/1, 독립 검수 대기.
 
@@ -1516,3 +1517,5 @@ MUSIC-JOURNAL-PARENT-HANDOFF / Codex(Music): 주인님 지시, Master 결과 제
 MUSIC-JOURNAL-PARENT-HANDOFF / Codex(Music) 해제: 706d8d2f6. 내 문서 미커밋 0.
 
 ENGINE-089-NATIVE-PREPARE-TRANSITIONS / Codex(Music): Master msg_da689fb1b74b. free-music-studio/engine/src/{persist,modelPrepare}.mjs, tests/{persist,modelPrepare}.test.mjs, 계획 16절만. 81b460041 대상 blob 4개 일치, 설계 b5360f569·시험 24a73213e 기준. 새 동작은 메모리 대역만, 실네이티브·운영 배선·설치·배포 제외.
+
+ENGINE-089-NATIVE-PREPARE-TRANSITIONS / Codex(Music) 해제: 고정 0617c6a9e, 계획 f1e360395. 고정 메모리 105/105, 내 범위 미커밋 0, Windows 독립 검수 대기.
