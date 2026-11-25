@@ -23,3 +23,12 @@ export function elapsedLabel(seconds: unknown): string {
 
 /** 「11. 25. 오후 3:07」 */
 export const timeLabel = (at: number) => new Date(at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+/**
+ * 대기열에서 미리보기를 엔진에 요청할 줄 — 화면에 보이는 끝난 작업(최근 100) 중 지금 연결된 엔진 소속(inScope)의
+ * 완료 그림이면서 아직 받아 두지 않은 것만(Master msg_77e0a4c56284·msg_69afa988f511).
+ * 화면 밖 항목은 미리 받기에서만 빠지고, 작업·파일·기록은 건드리지 않는다. 이미 받은 미리보기는 그대로 다시 쓴다.
+ */
+export function thumbTargets(shown: Row[], have: Record<string, string>): Row[] {
+  return shown.filter((r) => r.phase === "done" && !!r.jobId && r.inScope && !have[r.requestId]);
+}

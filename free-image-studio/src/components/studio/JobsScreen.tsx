@@ -11,7 +11,7 @@ import { BANANA_HISTORY_URL, reencodeWebp, sendToBanana } from "@/lib/studio/sen
 import { LedgerNotice } from "./LedgerNotice";
 import { TextOverlayDialog } from "./TextOverlayDialog";
 import { parseSaved } from "@/lib/studio/folderView";
-import { DONE_LIMIT, elapsedLabel, splitQueue, timeLabel } from "@/lib/studio/queueView";
+import { DONE_LIMIT, elapsedLabel, splitQueue, thumbTargets, timeLabel } from "@/lib/studio/queueView";
 import { useDismiss } from "./useDismiss";
 import { isKind, messageOf, useEngine } from "./useEngine";
 
@@ -112,7 +112,9 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
   // 완료된 그림의 미리보기(엔진에서 받아 이 화면에서만 본다 — 서버로 보내지 않는다)
   useEffect(() => {
     if (!engine) return;
-    for (const r of rows) {
+    // 갤러리는 지금처럼 완료 그림 전체, 대기열은 화면에 보이는 현재 엔진 소속 완료 그림만 미리 받는다(화면 밖은 요청 0, 기록은 그대로)
+    const targets = mode === "queue" ? thumbTargets(queue.done, thumbs) : rows;
+    for (const r of targets) {
       if (r.phase !== "done" || !r.jobId || thumbs[r.requestId] || thumbLoading.current.has(r.requestId)) continue;
       thumbLoading.current.add(r.requestId);
       engine
@@ -125,7 +127,7 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
         .catch(() => {})
         .finally(() => thumbLoading.current.delete(r.requestId));
     }
-  }, [engine, rows, thumbs]);
+  }, [engine, rows, thumbs, mode, queue.done]);
 
   const withRow = async (id: string, fn: () => Promise<string | void>) => {
     if (working.has(id)) return;
