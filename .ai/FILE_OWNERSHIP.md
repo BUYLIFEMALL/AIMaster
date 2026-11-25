@@ -1167,3 +1167,4 @@ MOV-M2-2-TRACK-UI / CC-MOVIE-01: Master msg_d621a37e7e46. ai-video-studio/lib/ed
 AIF-PERSONA-ABORT-ADAPTER / CC-SNS-01 해제: bc229da5a.
 ENGINE-MODEL-ROOT-GATEWAY 보류 세대 / CC-MUSIC-01 해제: 65f82b92f.
 IMG-ENGINE-ROOT-UI 복구된 이동 보류 안내 정리 / CC-ECOM-01 등록(Master msg_9799197fa0a4): free-image-studio/src/components/studio/EngineScreen.tsx, tests/folderView.test.mjs.
+IMG-ENGINE-ROOT-UI 복구된 이동 보류 안내 정리 / CC-ECOM-01 해제.
