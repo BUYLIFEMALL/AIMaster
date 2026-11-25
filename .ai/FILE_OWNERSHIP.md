@@ -1051,3 +1051,4 @@ AIF-STATUS-TISTORY / CC-SNS-01: Master msg_6f51941f0355 상태 맞춤. ai-influe
 AIF-STATUS-TISTORY / CC-SNS-01 해제: b9b666849.
 IMG-ENGINE-DELETE-RECOVER / CC-ECOM-01: Master msg_00f305ed44c1(목록 재확인 안내 복구). free-image-studio/src/components/studio/EngineScreen.tsx·src/lib/studio/engineActions.ts·tests/engineActions.test.mjs·tests/engineScreen.test.mjs·tests/engineView.test.mjs만. 실제 삭제·엔진·배포 0.
 IMG-ENGINE-DELETE-RECOVER / CC-ECOM-01 해제(engineView.test.mjs는 바뀌지 않음).
+MOV-STALE-PENDING-CLEANUP / CC-MOVIE-01: 주인님 「직접 할 수 있는 것부터 가짓수 줄이기」. 이미 배포된 「미배포 대기」 표시 정정(커밋 조상 대조): ai-video-studio·shorts-onestop-studio·shots·video-to-gif docs/IMPROVEMENTS.md, shorts-onestop-studio/docs/IMPROVEMENT_BACKLOG.md, docs/roles/video.md, docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md(스킬·플러그인 절). 코드·빌드·배포 0.
