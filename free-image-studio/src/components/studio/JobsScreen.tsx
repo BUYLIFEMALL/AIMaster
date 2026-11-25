@@ -38,10 +38,10 @@ const ACTION_LABEL: Record<Action, string> = {
  */
 export const thumbKey = (member: string, scope: string | null, r: Pick<Row, "phase" | "jobId" | "inScope">) =>
   scope && r.phase === "done" && r.jobId && r.inScope ? `${member}|${scope}|${r.jobId}` : null;
-/** 지금 회원·연결 표시를 늦게 끝난 fetch 응답에서 읽기 위한 보관(그리기와 무관해 상태로 두지 않음) */
-function createHolder() {
-  let v = "";
-  return { set: (x: string) => void (v = x), get: () => v };
+/** 늦게 끝난 fetch 응답에서 지금 값(접수 번호별 현재 전체 열쇠)을 읽기 위한 보관 — 그리기와 무관해 상태로 두지 않음 */
+function createHolder<T>(init: T) {
+  let v = init;
+  return { set: (x: T) => void (v = x), get: () => v };
 }
 type Thumb = { url: string; key: string };
 
@@ -59,10 +59,11 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
   const [working, setWorking] = useState<Set<string>>(new Set());
   const [saved, setSaved] = useState<Record<string, SavedInfo>>({});
   const [thumbs, setThumbs] = useState<Record<string, Thumb>>({});
-  const [now] = useState(createHolder);
+  const [now] = useState(() => createHolder(new Map<string, string | null>()));
   const [dir, setDir] = useState<DirHandle | null>(null);
   const [confirmReplace, setConfirmReplace] = useState<string | null>(null);
-  const [overlayRow, setOverlayRow] = useState<Row | null>(null);
+  // 문구 넣기 창 — 연 순간의 접수 번호·전체 열쇠(회원|연결|작업)만 기억하고, 그리는 줄은 늘 최신 목록에서 찾는다
+  const [overlayOpen, setOverlayOpen] = useState<{ requestId: string; key: string } | null>(null);
   // 보기: 묶음별(기본) / 전체 — 플랜 docs/PLAN_20261125_GALLERY_SEND_OVERLAY.md A
   const [view, setView] = useState<"batch" | "all">("batch");
   // 바나나 캔버스로 보낸 뒤 「바나나 기록 열기」 링크를 보여 준다(새 창은 회원이 누를 때만)
@@ -123,7 +124,15 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
   const groups = useMemo(() => groupByBatch(rows, subs), [rows, subs]);
   const queue = useMemo(() => splitQueue(rows), [rows]);
   const scope = engine?.scopeId() ?? null;
-  useEffect(() => now.set(`${memberId}|${scope ?? ""}`));
+  useEffect(() => now.set(new Map(rows.map((r) => [r.requestId, thumbKey(memberId, scope, r)]))));
+  // 열린 문구 넣기 창은 지금 회원·연결과 최신 같은 작업의 열쇠가 연 순간과 같을 때만 보여 준다(바뀌면 닫힘)
+  const overlayRow = useMemo(() => {
+    if (!overlayOpen) return null;
+    const cur = rows.find((x) => x.requestId === overlayOpen.requestId);
+    return cur && thumbKey(memberId, scope, cur) === overlayOpen.key ? cur : null;
+  }, [overlayOpen, rows, memberId, scope]);
+  // 전환되면 이전 창 상태도 비운다(다시 같아져도 저절로 다시 열리지 않음) — 그리기 중 조건부 상태 맞추기(React 권장 방식)
+  if (overlayOpen && !overlayRow) setOverlayOpen(null);
   // 화면에 그려도 되는 미리보기 — 지금 회원·연결·작업 열쇠와 같은 캐시만(이전 연결·다른 회원 그림은 표시 0)
   const shownThumbs = useMemo(() => {
     const o: Record<string, string> = {};
@@ -148,8 +157,8 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
       engine
         .fetchArt(r.jobId!)
         .then((blob) => {
-          // 그사이 회원·엔진 연결이 바뀌었으면 늦은 응답 — 표시·캐시에 쓰지 않고 바로 정리
-          if (!key.startsWith(`${now.get()}|`)) return;
+          // 그사이 회원·연결이 바뀌었거나 같은 접수에 새 작업 번호가 생겼으면 늦은 응답 — 표시·캐시에 쓰지 않음
+          if (now.get().get(id) !== key) return;
           const url = URL.createObjectURL(blob);
           urls.current.push(url);
           setThumbs((t) => {
@@ -255,7 +264,7 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
   // 다른 창·메뉴와 겹쳐 열려 있어도 Esc 한 번에 맨 위 하나만 닫힌다). 연 버튼은 줄마다 달라 누르는 순간 기억한다.
   const opener = useDismiss<HTMLElement>(!!confirmReplace, () => setConfirmReplace(null));
   // 문구 넣기 창: Esc로 닫고, 닫히면 그 창을 연 카드의 버튼으로 초점을 돌린다
-  const overlayOpener = useDismiss<HTMLElement>(!!overlayRow, () => setOverlayRow(null));
+  const overlayOpener = useDismiss<HTMLElement>(!!overlayRow, () => setOverlayOpen(null));
   useEffect(() => {
     if (confirmReplace) cancelButton.current?.focus();
   }, [confirmReplace]);
@@ -373,7 +382,7 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
           type="button"
           onClick={(e) => {
             overlayOpener.current = e.currentTarget;
-            setOverlayRow(r);
+            setOverlayOpen({ requestId: r.requestId, key: thumbKey(memberId, scope, r)! });
           }}
           className={ghost}
           title="이 그림 위에 한글 문구를 넣어 새 파일로 저장합니다(원본은 그대로)"
@@ -488,13 +497,13 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
 
       {overlayRow && engine && overlayRow.jobId && (
         <TextOverlayDialog
-          key={overlayRow.requestId}
+          key={overlayOpen?.key ?? overlayRow.requestId}
           row={overlayRow}
           load={overlayLoad}
           write={write}
-          onClose={() => setOverlayRow(null)}
+          onClose={() => setOverlayOpen(null)}
           onSaved={(m) => {
-            setOverlayRow(null);
+            setOverlayOpen(null);
             setBananaSent(false);
             setNotice(m);
           }}

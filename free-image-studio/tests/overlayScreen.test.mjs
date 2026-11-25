@@ -9,7 +9,7 @@ test("문구 넣기 화면 연결 — 완료 카드 버튼, 편집 창, 글꼴 3
   assert.match(jobs, /import \{ TextOverlayDialog \} from "\.\/TextOverlayDialog"/);
   // 버튼은 완성(done) 그림에만
   assert.match(jobs, /\{!!thumbKey\(memberId, scope, r\) && \(\s*<button[\s\S]{0,200}overlayOpener\.current = e\.currentTarget;[\s\S]{0,400}✍️ 문구 넣기/);
-  assert.match(jobs, /useDismiss<HTMLElement>\(!!overlayRow, \(\) => setOverlayRow\(null\)\)/);
+  assert.match(jobs, /useDismiss<HTMLElement>\(!!overlayRow, \(\) => setOverlayOpen\(null\)\)/);
   assert.match(jobs, /<TextOverlayDialog[\s\S]{0,200}load=\{overlayLoad\}[\s\S]{0,80}write=\{write\}/);
 
   const dialog = read("src/components/studio/TextOverlayDialog.tsx");

@@ -71,116 +71,167 @@ function loadThumbParts() {
   const a = src.indexOf("export const thumbKey = ");
   const b = src.indexOf(";\n", a);
   const key = src.slice(a, b + 1).replace("export ", "").replace(/\(member: string, scope: string \| null, r: Pick<Row, "phase" \| "jobId" \| "inScope">\)/, "(member, scope, r)");
-  const c = src.indexOf("function createHolder() {");
+  const c = src.indexOf("function createHolder<T>(init: T) {");
   const d = src.indexOf("\n}\n", c);
-  const holder = src.slice(c, d + 2).replace(/: string/g, "");
+  const holder = src.slice(c, d + 2).replace("function createHolder<T>(init: T)", "function createHolder(init)").replace("(x: T)", "(x)");
   return new Function(`${key}\n${holder}\nreturn { thumbKey, createHolder };`)();
 }
 
-test("이전 연결 미리보기 차단(Master msg_647602b44feb) — 열쇠 = 회원|연결|작업, 지금 범위 완료에만", () => {
+// 화면과 같은 규칙의 작은 모형: 캐시 {url,key}, 표시표 = 지금 열쇠와 같은 것만,
+// 늦은 응답은 접수 번호별 현재 전체 열쇠와 다르면 버림, 편집창은 연 순간의 열쇠와 최신 열쇠가 같을 때만
+function model() {
+  const { thumbKey, createHolder } = loadThumbParts();
+  const now = createHolder(new Map());
+  let cache = {};
+  let overlay = null;
+  const revoked = [];
+  let n = 0;
+  let cur = { member: "", scope: null, rows: [] };
+  const render = (member, scope, rows) => {
+    cur = { member, scope, rows };
+    now.set(new Map(rows.map((r) => [r.requestId, thumbKey(member, scope, r)])));
+    const shown = {};
+    for (const r of rows) {
+      const k = thumbKey(member, scope, r);
+      const e = cache[r.requestId];
+      if (k && e && e.key === k) shown[r.requestId] = e.url;
+    }
+    // 편집창: 최신 같은 접수의 열쇠가 연 순간과 같을 때만, 아니면 닫고 비움
+    let overlayRow = null;
+    if (overlay) {
+      const c = rows.find((x) => x.requestId === overlay.requestId);
+      overlayRow = c && thumbKey(member, scope, c) === overlay.key ? c : null;
+      if (!overlayRow) overlay = null;
+    }
+    return { shown, overlayRow };
+  };
+  const start = (r) => {
+    const key = thumbKey(cur.member, cur.scope, r);
+    const id = r.requestId;
+    return () => {
+      if (!key || now.get().get(id) !== key) return false;
+      const url = `blob:${++n}`;
+      const old = cache[id];
+      if (old && old.url !== url) revoked.push(old.url);
+      cache = { ...cache, [id]: { url, key } };
+      return true;
+    };
+  };
+  const openOverlay = (r) => (overlay = { requestId: r.requestId, key: thumbKey(cur.member, cur.scope, r) });
+  return { thumbKey, render, start, openOverlay, revoked, cache: () => cache, overlay: () => overlay };
+}
+const R = (id, extra = {}) => ({ requestId: id, phase: "done", jobId: `j-${id}`, inScope: true, title: "", prompt: "", at: 0, actions: [], ...extra });
+
+test("열쇠 경계(Master msg_647602b44feb) — 회원|연결|작업, 지금 범위 완료에만", () => {
   const { thumbKey } = loadThumbParts();
   const r = { phase: "done", jobId: "j1", inScope: true };
   assert.equal(thumbKey("m1", "s1", r), "m1|s1|j1");
-  assert.equal(thumbKey("m1", null, r), null, "연결 없음");
-  assert.equal(thumbKey("m1", "s1", { ...r, inScope: false }), null, "이전 연결 접수");
-  assert.equal(thumbKey("m1", "s1", { ...r, phase: "running" }), null, "완료 아님");
+  assert.equal(thumbKey("m1", null, r), null);
+  assert.equal(thumbKey("m1", "s1", { ...r, inScope: false }), null);
+  assert.equal(thumbKey("m1", "s1", { ...r, phase: "running" }), null);
   assert.equal(thumbKey("m1", "s1", { ...r, jobId: undefined }), null);
-  assert.notEqual(thumbKey("m1", "s1", r), thumbKey("m1", "s2", r), "연결이 바뀌면 다른 열쇠");
-  assert.notEqual(thumbKey("m1", "s1", r), thumbKey("m2", "s1", r), "회원이 바뀌면 다른 열쇠");
+  assert.notEqual(thumbKey("m1", "s1", r), thumbKey("m1", "s2", r));
+  assert.notEqual(thumbKey("m1", "s1", r), thumbKey("m2", "s1", r));
+  assert.notEqual(thumbKey("m1", "s1", r), thumbKey("m1", "s1", { ...r, jobId: "j2" }), "같은 접수의 새 작업 번호");
 });
 
-test("재현(모형) — 연결 교체 뒤 옛 그림 표시 0·늦은 응답이 캐시 덮기 0·옛 주소 정리, 같은 범위 97·숨은 0 유지", () => {
-  const { thumbKey, createHolder } = loadThumbParts();
-  // 화면과 같은 규칙: 캐시 {url,key}, 표시표 = 지금 열쇠와 같은 것만, 늦은 응답은 now 접두가 다르면 버림
-  const run = () => {
-    const now = createHolder();
-    let cache = {};
-    const revoked = [];
-    let n = 0;
-    const view = (member, scope, rows) => {
-      now.set(`${member}|${scope ?? ""}`);
-      const o = {};
-      for (const r of rows) {
-        const k = thumbKey(member, scope, r);
-        const e = cache[r.requestId];
-        if (k && e && e.key === k) o[r.requestId] = e.url;
-      }
-      return o;
-    };
-    const start = (member, scope, r) => {
-      const key = thumbKey(member, scope, r);
-      return () => {
-        if (!key || !key.startsWith(`${now.get()}|`)) return false; // 늦은 응답 버림
-        const url = `blob:${++n}`;
-        const old = cache[r.requestId];
-        if (old && old.url !== url) revoked.push(old.url);
-        cache = { ...cache, [r.requestId]: { url, key } };
-        return true;
-      };
-    };
-    return { view, start, revoked, cache: () => cache };
-  };
-  const row = (id, extra = {}) => ({ requestId: id, phase: "done", jobId: `j-${id}`, inScope: true, ...extra });
-
-  // 1. 같은 범위 정상: 받기 → 표시
-  let x = run();
-  const rows1 = [row("a"), row("b")];
-  x.view("m1", "s1", rows1);
-  x.start("m1", "s1", rows1[0])();
-  x.start("m1", "s1", rows1[1])();
-  assert.deepEqual(Object.keys(x.view("m1", "s1", rows1)), ["a", "b"]);
-
-  // 2. 연결 교체(s1 → s2): 같은 접수 번호라도 옛 그림 표시 0(지금 범위 접수로 확인돼도 열쇠가 다름)
-  assert.deepEqual(x.view("m1", "s2", rows1), {}, "이전 연결 그림 0");
-  // 3. 교체 전에 시작한 늦은 응답이 교체 뒤 도착 → 캐시 덮기 0
-  x = run();
-  x.view("m1", "s1", rows1);
-  const late = x.start("m1", "s1", rows1[0]);
-  x.view("m1", "s2", rows1); // 연결 교체
-  const fresh = x.start("m1", "s2", rows1[0]);
-  assert.equal(fresh(), true);
+test("미리보기 재현 — 연결·회원 교체, 같은 접수의 새 작업 번호에서 늦은 옛 응답이 캐시 덮기 0, 옛 주소 정리, 같은 범위 97·숨은 0", () => {
+  // 연결 교체: 옛 그림 표시 0, 늦은 옛 응답 버림
+  let x = model();
+  const rows = [R("a"), R("b")];
+  x.render("m1", "s1", rows);
+  const lateLink = x.start(rows[0]);
+  x.render("m1", "s2", rows);
+  assert.equal(x.start(rows[0])(), true);
   const kept = x.cache().a;
-  assert.equal(late(), false, "늦은 옛 응답 버림");
-  assert.deepEqual(x.cache().a, kept, "현재 캐시 그대로");
-  assert.equal(x.view("m1", "s2", rows1).a, kept.url);
-  // 4. 같은 접수 번호를 새 연결에서 다시 받으면 옛 주소 정리
-  x = run();
-  x.view("m1", "s1", rows1);
-  x.start("m1", "s1", rows1[0])();
-  const firstUrl = x.cache().a.url;
-  x.view("m1", "s2", rows1);
-  x.start("m1", "s2", rows1[0])();
-  assert.deepEqual(x.revoked, [firstUrl], "옛 그림 주소 정리");
-  // 5. 회원 교체: 옛 회원 늦은 응답 버림, 새 회원 화면 표시 0
-  x = run();
-  x.view("m1", "s1", rows1);
-  const lateMember = x.start("m1", "s1", rows1[1]);
-  x.view("m2", "s1", rows1);
+  assert.equal(lateLink(), false, "연결 교체 전 응답 버림");
+  assert.deepEqual(x.cache().a, kept);
+  // 회원 교체
+  x = model();
+  x.render("m1", "s1", rows);
+  const lateMember = x.start(rows[1]);
+  x.render("m2", "s1", rows);
   assert.equal(lateMember(), false);
-  assert.deepEqual(x.view("m2", "s1", rows1), {});
-
-  // 6. 같은 범위 회귀: 끝난 106·표시 완료 97 → 요청 97·숨은 0, 받은 뒤 97장 표시
-  x = run();
-  const rows = Array.from({ length: 106 }, (_, i) => ({ ...row(`r${i}`, { phase: [10, 50, 90].includes(i) ? "failed" : "done" }), at: i, title: "", prompt: "", actions: [] }));
-  const q = splitQueue(rows);
-  let shown = x.view("m1", "s1", rows);
-  const targets = thumbTargets(q.done, shown).filter((r) => thumbKey("m1", "s1", r));
+  assert.deepEqual(x.render("m2", "s1", rows).shown, {});
+  // 같은 회원·연결, 같은 접수에 새 작업 번호(다시 시작) → 이전 작업의 늦은 응답이 새 캐시를 덮지 못함
+  x = model();
+  x.render("m1", "s1", [R("a", { jobId: "old" })]);
+  const lateJob = x.start(R("a", { jobId: "old" }));
+  const fresh = [R("a", { jobId: "new" })];
+  x.render("m1", "s1", fresh);
+  assert.equal(x.start(fresh[0])(), true);
+  const newEntry = x.cache().a;
+  assert.equal(lateJob(), false, "이전 작업 응답 버림");
+  assert.deepEqual(x.cache().a, newEntry, "새 작업 캐시 유지");
+  assert.equal(x.render("m1", "s1", fresh).shown.a, newEntry.url);
+  // 같은 접수를 새 연결에서 다시 받으면 옛 주소 정리
+  x = model();
+  x.render("m1", "s1", rows);
+  x.start(rows[0])();
+  const first = x.cache().a.url;
+  x.render("m1", "s2", rows);
+  x.start(rows[0])();
+  assert.deepEqual(x.revoked, [first]);
+  // 같은 범위 회귀: 끝난 106·표시 완료 97 → 요청 97·숨은 0·표시 97·재요청 0
+  x = model();
+  const many = Array.from({ length: 106 }, (_, i) => R(`r${i}`, { phase: [10, 50, 90].includes(i) ? "failed" : "done", at: i }));
+  const q = splitQueue(many);
+  let view = x.render("m1", "s1", many);
+  const targets = thumbTargets(q.done, view.shown).filter((r) => x.thumbKey("m1", "s1", r));
   assert.equal(targets.length, 97);
-  const hidden = new Set(rows.slice(0, 6).map((r) => r.requestId));
+  const hidden = new Set(many.slice(0, 6).map((r) => r.requestId));
   assert.equal(targets.filter((r) => hidden.has(r.requestId)).length, 0);
-  for (const r of targets) x.start("m1", "s1", r)();
-  shown = x.view("m1", "s1", rows);
-  assert.equal(Object.keys(shown).length, 97);
-  assert.equal(thumbTargets(q.done, shown).length, 0, "다시 받지 않음(캐시 재사용)");
+  for (const r of targets) x.start(r)();
+  view = x.render("m1", "s1", many);
+  assert.equal(Object.keys(view.shown).length, 97);
+  assert.equal(thumbTargets(q.done, view.shown).length, 0);
 });
 
-test("화면 소스 계약 — 그리기는 표시표만, 늦은 응답 버림·옛 주소 정리, 크게 보기·편집은 지금 범위 완료에만", () => {
+test("열린 문구 편집창 재현(Master msg_2b19f8e2edba) — 회원·연결·작업이 바뀌면 닫히고 비워지며, 같으면 유지", () => {
+  const rows = [R("a"), R("b")];
+  // 같으면 유지(3초 갱신으로 목록이 새로 와도)
+  let x = model();
+  x.render("m1", "s1", rows);
+  x.openOverlay(rows[0]);
+  assert.equal(x.render("m1", "s1", rows.map((r) => ({ ...r }))).overlayRow?.requestId, "a");
+  // 연결 교체 → 닫힘, 다시 원래 연결로 돌아와도 저절로 다시 열리지 않음
+  x.render("m1", "s2", rows);
+  assert.equal(x.overlay(), null);
+  assert.equal(x.render("m1", "s1", rows).overlayRow, null);
+  // 회원 교체 → 닫힘
+  x = model();
+  x.render("m1", "s1", rows);
+  x.openOverlay(rows[0]);
+  assert.equal(x.render("m2", "s1", rows).overlayRow, null);
+  // 같은 접수에 새 작업 번호 → 닫힘(이전 그림으로 저장 0)
+  x = model();
+  x.render("m1", "s1", rows);
+  x.openOverlay(rows[0]);
+  assert.equal(x.render("m1", "s1", [R("a", { jobId: "new" }), rows[1]]).overlayRow, null);
+  // 작업이 목록에서 사라지거나 완료가 아니게 되면 닫힘
+  x = model();
+  x.render("m1", "s1", rows);
+  x.openOverlay(rows[0]);
+  assert.equal(x.render("m1", "s1", [rows[1]]).overlayRow, null);
+  x = model();
+  x.render("m1", "s1", rows);
+  x.openOverlay(rows[0]);
+  assert.equal(x.render("m1", "s1", [R("a", { inScope: false }), rows[1]]).overlayRow, null, "이전 연결 접수가 됨");
+});
+
+test("화면 소스 계약 — 표시표·전체 열쇠 대조·편집창 최신 대조·열쇠별 새 창", () => {
   const s = readFileSync(new URL("../src/components/studio/JobsScreen.tsx", import.meta.url), "utf8");
   assert.match(s, /const e = thumbs\[r\.requestId\];\s*if \(k && e && e\.key === k\) o\[r\.requestId\] = e\.url;/);
-  assert.equal((s.match(/[^w]thumbs\[r\.requestId\]/g) || []).length, 1, "원래 캐시는 표시표 만들 때만 읽음");
-  assert.ok((s.match(/shownThumbs\[r\.requestId\]/g) || []).length >= 5, "미리보기·크게 보기 링크는 표시표");
-  assert.match(s, /if \(!key\.startsWith\(`\$\{now\.get\(\)\}\|`\)\) return;/);
+  assert.equal((s.match(/[^w]thumbs\[r\.requestId\]/g) || []).length, 1, "원래 캐시는 표시표 만들 때만");
+  assert.ok((s.match(/shownThumbs\[r\.requestId\]/g) || []).length >= 5);
+  assert.match(s, /useEffect\(\(\) => now\.set\(new Map\(rows\.map\(\(r\) => \[r\.requestId, thumbKey\(memberId, scope, r\)\]\)\)\)\);/);
+  assert.match(s, /if \(now\.get\(\)\.get\(id\) !== key\) return;/, "늦은 응답은 접수별 현재 전체 열쇠로 대조");
   assert.match(s, /if \(old && old\.url !== url\) URL\.revokeObjectURL\(old\.url\);/);
   assert.equal((s.match(/\{!!thumbKey\(memberId, scope, r\) && \(/g) || []).length, 2, "바나나·문구 넣기");
-  assert.match(s, /useEffect\(\(\) => now\.set\(`\$\{memberId\}\|\$\{scope \?\? ""\}`\)\);/);
+  // 편집창
+  assert.match(s, /const cur = rows\.find\(\(x\) => x\.requestId === overlayOpen\.requestId\);\s*return cur && thumbKey\(memberId, scope, cur\) === overlayOpen\.key \? cur : null;/);
+  assert.match(s, /if \(overlayOpen && !overlayRow\) setOverlayOpen\(null\);/);
+  assert.match(s, /setOverlayOpen\(\{ requestId: r\.requestId, key: thumbKey\(memberId, scope, r\)! \}\);/);
+  assert.match(s, /key=\{overlayOpen\?\.key \?\? overlayRow\.requestId\}/, "열쇠별로 새 창 — 이전 창의 늦은 그림 응답이 새 창에 안 들어감");
+  assert.ok(!/setOverlayRow/.test(s));
 });
