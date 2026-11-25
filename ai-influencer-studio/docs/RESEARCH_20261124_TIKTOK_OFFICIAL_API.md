@@ -148,3 +148,10 @@ AES-256-GCM과 회원별 추가 인증 데이터(AAD)는 기존 쇼핑몰 서버
 | 3. 라우트와 후속 저장 | `src/app/api/tiktok/route.ts`, `src/app/api/tiktok/start/route.ts`, `src/app/api/tiktok/callback/route.ts`, `tests/tiktokOAuthRoutes.test.mjs`. 토큰 저장과 해제는 연결 표·저장 승인 조건을 먼저 격리 검증한 뒤 붙인다. | 스위치 기본 꺼짐, 이용권·같은 출처, 발급 이전 쿠키/주소 0, 소비 이전 교환 0, 두 탭의 쿠키 충돌, 거절·알 수 없는 응답·회전 시 차단, 수정 번호와 소비 증거 재사용 방지를 모의 확인한다. 실제 앱 설정 화면·Vercel 비밀 등록·운영 호스트 콜백·빌드·배포·실계정 OAuth는 별도 범위와 승인으로 진행한다. |
 
 이번 결론은 전용 저장 위치 승인을 전제로 한 설계다. 공용 저장 방식이 필요하다고 결정되면 그 변경 경로와 권한을 Master에게 먼저 제출하고 해당 역할과 조정한다. 기존 `user_api_keys`를 통한 다른 제공자 등록·읽기 규칙은 이 제안의 테스트와 구현 범위 밖이다.
+
+### 2026-11-26 격리 DB 후보 — OAuth 상태 최소 조회 (`msg_a7aa29f87f53`)
+
+- Master는 공용 회원 키 원칙을 유지하고 전용 자격정보 저장 채택을 보류했다. [조회 후보](../tests/sql/candidates/aif_tiktok_oauth_state_lookup_candidate.sql)는 수락된 소비 `073823da9`와 발급 `574358841`을 고정 SHA로 먼저 불러온다. 이번 변경은 조회 함수 `aif_tiktok_get_pending_oauth_state`만 추가한다.
+- 서버가 검증한 회원·`sandbox`·정확한 상태 지문으로 활성 앱의 현재 세대에 해당하는 미소비·미취소 상태를 찾는다. DB의 `clock_timestamp()` 기준으로 만료됐으면 0행이다. 일치하는 경우 `app_generation`, `callback_uri`, `browser_nonce_hash`, `expires_at_ms`만 한 행으로 돌려준다. 함수의 `search_path`는 비워 두고 `service_role`에 실행 권한만 부여한다. 기존 표의 RLS와 직접 접근 권한은 유지한다.
+- **조회 성공은 코드 교환 허용이 아니다.** 서버의 `loadState`에서 네 값을 기존 검증에 연결하고, 같은 요청에서 원자 소비의 커밋이 성공으로 확인돼야 교환할 수 있다. 그 사이 이전 요청 취소·소비·만료나 앱 비활성·세대 변경이 생기면 기존 소비 함수가 거절한다. 조회 값이나 소비 응답이 불명확하면 교환을 시작하지 않는다.
+- [격리 시험](../tests/sql/tiktok_oauth_state_lookup.test.mjs) Windows PostgreSQL 17 **7/7**. 읽기 전용 트랜잭션에서 정확히 네 값 반환과 표 변경 0건, 다른 회원·환경·지문 0행, 브라우저 역할 거절 및 `service_role` 직접 표 조회 거절을 확인했다. 정상 조회 뒤 새 요청 발급·소비·세대 변경·비활성·만료를 적용했을 때 기존 상태 소비가 모두 거절됐다. `_fixtureGuard`로 고정한 새 `qa_aif_tiktok_state_lookup_20261126`에서만 실행하고, 시작 전 이름 없음과 종료 시 OID·열린 연결 0을 대조한 뒤 삭제 및 잔류 0을 확인했다. 후보 SHA-256 `b101ccff04b3ffaf2a0e05af31827be3b5adc4b6b298ced84cd6d97f01a0eb5f`. 회원 자격정보·운영 DB·라우트·실 OAuth·빌드·배포·P3는 이 회차에 다루지 않았다.
