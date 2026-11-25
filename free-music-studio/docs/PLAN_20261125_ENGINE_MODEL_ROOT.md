@@ -95,3 +95,37 @@
 - **이동 상태 칸 `move`**: `{ state, kind?, done, total, reason?, message }`, state = `idle` · `pending`(크기·공간 확인 대기) · `preparing` · `copying` · `renaming` · `verifying` · `committing` · `cleaning` · `recovering` · `failed`. 격리 사이트에도 같은 칸(경로·파일 이름 없이).
 - **복구 계약**: 엔진 데이터 폴더의 작업 기록 `model-root-move.json`에 `rootMoveOps` 단계를 하나 끝낼 때마다 덧붙임. 엔진이 켜질 때 기록이 남아 있으면 `recoveryOps(끝난 단계)` → state `recovering` → 끝나면 기록 삭제·`idle`, 실패하면 `failed`(설정·원본 그대로, 회원이 다시 시도). 설정 저장(commit)은 `engine-settings.json`을 임시 파일에 써서 한 번에 바꾸며 그림·음악 두 칸을 함께 바꿈.
 - 시험: `engine/tests/modelRoot.test.mjs` 18/18(새 5개는 86f446ec4 코드에서 5개 모두 실패 확인), 엔진 전체 아래 보고. 실제 쓰기·이동·삭제·주소 설치·버전·빌드·배포 0.
+
+## 11. 고정 계약 보강 — 결과 폴더 번호·응답 모양·중단 복구 (ENGINE-MODEL-ROOT-CONTRACT, Master msg_944a93b379f6)
+
+### 11-1. 그림 결과 폴더(격리 그림 사이트, 전체 경로 미노출)
+
+| 주소 | 요청 | 성공 응답 | 실패 응답 |
+|---|---|---|---|
+| `POST /image-output/pick` | 본문 없음 | `{ ok:true, pickId, name, drive }` · 취소 `{ ok:true, pickId:null }` | 409 `{ ok:false, reason:"busy" }`(폴더 창이 이미 열림·옮기는 중) |
+| `POST /image-output` | `{ pickId }` | `{ ok:true, name, drive, set:true, underRoot }` | 400 `wrong-kind`(다른 목적 번호) · 409 `used`/`expired` · 400 `rejected`(모델 폴더 겹침 등, 문구 경로 가림) |
+| `GET /image-output` | — | `{ ok:true, name, drive, set, underRoot, exists }` | — |
+| `POST /image-output/open` | 본문 없음 | `{ ok:true }`(엔진 PC에서 탐색기로 엶, 경로 안 돌려줌) | 404 `missing` |
+
+- **번호 규칙(목적별 1회)**: `pickId`는 무작위 128비트, `{ purpose: "output" | "root" | "folder", origin, scope, token }`에 묶이고 10분 뒤 만료, 한 번 쓰면 사라짐. 결과 폴더 번호(`/image-output/pick`)는 `/image-output`에만, 루트 번호(`/image-models/pick-root`)는 `/image-models/root`에만, 그림 모델 번호(`/image-models/pick-folder`)는 `/image-models/folder`에만. 다른 목적 주소에 쓰면 400 `wrong-kind`(번호는 소모하지 않음 — 잘못 보낸 것으로 회원 번호를 태우지 않게), 이미 쓴 번호·만료 번호는 409.
+- **노래·노래 저장 폴더·일반 경로·음악 보관함 주소는 격리 사이트에 열지 않음**(`scopedImageAllows`에 위 4개와 9절 루트 주소만 추가).
+
+### 11-2. 응답 모양 통일(격리 사이트 모든 쓰기)
+
+- 성공 `{ ok:true, ...값 }`, 실패 `{ ok:false, status, reason, error }`(`normalizeResult`). `reason` = `rejected`·`pending`·`size-unknown`·`free-unknown`·`busy`·`wrong-kind`·`used`·`expired`·`missing`·`no-space`·`no-permission`·`name-taken`·`failed`·`needs-check`.
+- 나가기 직전 `redactPaths`로 `error`·`message`의 드라이브 경로·UNC·확장 경로(\?\)·유닉스 절대 경로를 「(폴더)」로 가림. 상태 칸 `move`도 같은 규칙(경로·파일 이름 없음).
+- 그림 저장 실패: 작업 결과에 `saveError: { reason, message }`(경로 없음), 결과 파일은 엔진에 남아 지금처럼 받을 수 있음.
+
+### 11-3. 중단 복구 — 작업 전 의도 기록 + 실제 관측
+
+- **기록만으로는 부족한 이유**: 「단계가 끝난 뒤 기록」 방식은 이름 바꾸기·설정 교체가 실제로 일어난 직후 기록 전에 끊기면 기록과 실제가 어긋난다. 그래서 판정은 기록이 아니라 **관측**으로 한다.
+- **영속 기록**(엔진 데이터 폴더 `model-root-move.json`, 임시 파일에 쓰고 한 번에 바꾸기): `{ jobId, genBefore, steps, intents: [{ i, op, kind, state: "intent"|"done" }] }`. 각 단계는 **하기 전** `intent`, 끝나면 `done`.
+- **설정 세대**: `engine-settings.json`에 `gen`(설정을 바꿀 때마다 +1)과 `lastJob`(마지막으로 바꾼 작업 ID). 설정 저장(commit)은 `{ imageDir, modelsDir, gen: genBefore+1, lastJob: jobId }`를 한 번의 원자적 교체로.
+- **대상 표시 파일**: 복사 대상 폴더를 만들 때 `.aimaster-move-<jobId>`(우리가 만든 폴더), 복사·확인을 마치면 완성 표시. 표시 없는 폴더는 우리 것이 아닐 수 있어 절대 지우지 않음.
+- **관측 항목**: 설정의 `gen`·`lastJob`·`imageDir`·`modelsDir`, 단계마다 출발·대상 폴더 존재, 대상 표시·완성 표시.
+- **판정(`recoverFromObservation`)**:
+  - `lastJob === jobId` → 저장된 것. 설정이 두 대상 모두를 가리키고 복사 대상에 완성 표시가 있을 때만 남은 원본 정리. 하나라도 어긋나면 `needs-check`.
+  - 저장 전이고 `gen === genBefore` → 원래대로: 대상만 있고 원본이 없는 이름 바꾸기는 되돌림, 표시 있는 복사 대상만 지움.
+  - `gen`이 바뀌었는데 우리 작업이 아님, 이름 바꾸기 양쪽 다 있음, 원본·대상 모두 없음, 복사 원본이 사라짐 → `state:"failed", reason:"needs-check"`, **자동 삭제·자동 되돌리기 0**, 회원에게 「폴더 확인 필요」와 다시 시도 버튼.
+- **합성 순서(구현 때 그대로)**: 1) 계획(`planRootMove`) 2) 기록 생성(`genBefore` 포함) 3) 단계마다 intent 기록 → 실행 → done 기록(준비 → 복사 → 이름 바꾸기 → 확인·완성 표시 → 설정 교체 → 원본 정리) 4) 끝나면 기록 삭제·`idle`. 켤 때 기록이 있으면 관측 → 판정 → `recovering`으로 할 일 수행 → 기록 삭제, 또는 `failed`(기록 보존).
+- 시험: `engine/tests/modelRoot.test.mjs` 22/22 — 준비만·복사 중·이름 바꾸기 직후(기록 전)·설정 교체 직후(기록 전)·정리 끝, 충돌 7가지(모두 할 일 0), 표시 없는 대상 보존, 경로 가리기 6가지.

@@ -225,3 +225,69 @@ export function outputSaveFailure(err) {
   const why = { "no-space": "남은 공간이 없습니다", "no-permission": "쓸 권한이 없습니다", missing: "폴더를 찾을 수 없습니다(분리된 드라이브일 수 있음)", "name-taken": "같은 이름의 파일이 너무 많습니다", failed: "저장하지 못했습니다" }[reason];
   return { kept: true, saved: false, reason, message: `결과 저장 폴더에 ${why}. 그림은 엔진에 그대로 있어 사이트에서 받을 수 있습니다.` };
 }
+
+/**
+ * 응답 문구에서 경로 가리기 — 드라이브 경로(C:\…, C:/…)·UNC(\\서버\…)·확장 경로(\\?\…)·유닉스 절대 경로(/Users/…)를 「(폴더)」로.
+ * 격리 사이트로 나가는 모든 쓰기 응답의 error·message에 마지막으로 거친다(ENGINE-MODEL-ROOT-CONTRACT, 경로 유출 0).
+ */
+export function redactPaths(text) {
+  return String(text ?? "")
+    .replace(/\\\\[?.]\\[^\s"'<>|]+/g, "(폴더)")
+    .replace(/\\\\[^\\\s"'<>|]+\\[^\s"'<>|]*/g, "(폴더)")
+    .replace(/\b[A-Za-z]:[\\/][^\s"'<>|]*/g, "(폴더)")
+    .replace(/(^|[\s"'(=:])\/(?:Users|home|Volumes|var|tmp|private|mnt|opt|root)\/[^\s"'<>|]*/g, "$1(폴더)");
+}
+
+/** 격리 사이트 쓰기 응답 한 모양 — 성공 { ok:true, ...data }, 실패 { ok:false, status, reason, error }(경로 가림) */
+export function normalizeResult(r, okData = {}) {
+  if (r?.ok) return { ok: true, ...okData };
+  return { ok: false, status: r?.status ?? 500, reason: r?.reason || (r?.pending ? "pending" : "rejected"), error: redactPaths(r?.error || r?.message || "처리하지 못했습니다.") };
+}
+
+/**
+ * 중단 복구 판정(작업 전 의도 기록 + 실제 관측, ENGINE-MODEL-ROOT-CONTRACT). 파일은 건드리지 않고 할 일만 돌려준다.
+ * journal: { jobId, genBefore, steps: [{ kind, method, from, to }], intents: [{ i, op, kind, state: "intent"|"done" }] } — 단계마다 하기 「전」에 intent, 끝나면 done.
+ * observed: { settings: { gen, lastJob, imageDir, modelsDir }, dirs: { [경로]: { exists, marker, complete } } }
+ *   marker = 대상에 이 작업이 만든 표시 파일(.aimaster-move-<jobId>), complete = 그 대상 복사·확인을 마친 표시.
+ * 기록 시점과 실제가 어긋날 수 있으므로(rename·설정 교체 직후 기록 전 중단) 판정은 기록이 아니라 관측으로 한다.
+ * 애매하거나 충돌이면 자동 삭제·자동 되돌리기 0 — state "failed", reason "needs-check".
+ */
+export function recoverFromObservation({ journal, observed }) {
+  const fail = (why) => ({ state: "failed", reason: "needs-check", detail: why, ops: [] });
+  if (!journal?.jobId || !Array.isArray(journal.steps)) return { state: "idle", ops: [] };
+  const s = observed?.settings ?? {};
+  const dir = (x) => observed?.dirs?.[x] ?? { exists: false };
+  const KEY = { image: "imageDir", music: "modelsDir" };
+  const committed = s.lastJob === journal.jobId;
+  if (!committed && s.gen !== journal.genBefore) return fail("settings-changed"); // 다른 일이 설정을 바꿈 — 손대지 않음
+  if (committed) {
+    // 설정이 새 자리를 가리킨다 → 원본 정리만. 대상이 완성 표시를 갖고 원본이 남아 있는 복사만
+    for (const st of journal.steps) if (s[KEY[st.kind]] !== st.to) return fail("settings-partial");
+    const ops = [];
+    for (const st of journal.steps.filter((x) => x.method === "copy")) {
+      const d = dir(st.to);
+      if (!(d.exists && d.marker && d.complete)) return fail("target-incomplete");
+      if (dir(st.from).exists) ops.push({ op: "cleanup-original", kind: st.kind, path: st.from });
+    }
+    for (const st of journal.steps.filter((x) => x.method === "rename")) {
+      if (!dir(st.to).exists) return fail("target-missing");
+    }
+    return { state: ops.length ? "recovering" : "idle", ops, committed: true };
+  }
+  // 설정 저장 전 — 원래대로. 이름 바꾸기는 관측으로 되돌리고, 복사 대상은 우리 표시가 있을 때만 지움
+  const ops = [];
+  for (const st of [...journal.steps].reverse()) {
+    const from = dir(st.from);
+    const to = dir(st.to);
+    if (st.method === "rename") {
+      if (to.exists && !from.exists) ops.push({ op: "rename", kind: st.kind, from: st.to, to: st.from });
+      else if (to.exists && from.exists) return fail("both-exist");
+      else if (!to.exists && !from.exists) return fail("source-missing");
+    } else if (st.method === "copy") {
+      if (!from.exists) return fail("source-missing");
+      if (to.exists && to.marker) ops.push({ op: "remove-marked", kind: st.kind, path: st.to });
+      // 표시 없는 대상은 우리 것이 아닐 수 있어 그대로
+    }
+  }
+  return { state: ops.length ? "recovering" : "idle", ops, committed: false };
+}
