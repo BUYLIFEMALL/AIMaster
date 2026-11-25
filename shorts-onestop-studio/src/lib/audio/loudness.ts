@@ -206,6 +206,36 @@ export function applyLoudnessToBuffer(buffer: LoudnessBuffer | null, setting?: L
   return { applied: true, measured, plan };
 }
 
+/** 완성 카드 표시값(2026-11-25 MOV-M2-1-UI) — 인코딩 전 최종 혼합 PCM 기준(MP4 실측 아님) */
+export type LoudnessReport =
+  | { kind: "measured"; lufs: number; samplePeakDb: number | null; target: number; gainDb: number; reachedTarget: boolean; limitedBy: GainLimit }
+  | { kind: "unmeasurable"; reason: UnmeasurableReason };
+
+/**
+ * 표시값 계산 — 꺼짐·측정 안 함(버퍼 없음)은 null(표시 없음).
+ * 배율을 실제로 적용했으면 **조정 뒤 버퍼를 다시 잰다**(Master msg_0821ab7186d3: 측정값 + dB는 키운 뒤 -70 LUFS 절대 게이트를 새로 넘는 구간이 생기면 틀림).
+ * 배율 1(적용 안 함)이면 기존 측정을 그대로 쓴다. 표시값은 인코딩 전 최종 혼합 PCM 값이며 MP4 실측이 아니다. 상한으로 목표에 못 미쳐도 실제 값만 낸다.
+ * 이 함수는 결과를 보여 줄 화면(보고 콜백)이 있을 때만 부른다 — 묶음 만들기는 부르지 않아 추가 측정 0.
+ */
+export function loudnessReport(stage: LoudnessStage, setting: LoudnessSetting | null | undefined, buffer: LoudnessBuffer | null): LoudnessReport | null {
+  if (setting?.on !== true || !stage.measured) return null;
+  const m = stage.measured;
+  if (m.lufs === null) return { kind: "unmeasurable", reason: m.unmeasurable ?? "silent" };
+  const gainDb = stage.applied && stage.plan ? stage.plan.gainDb : 0;
+  let after: LoudnessResult = m;
+  if (stage.applied && buffer) {
+    const chs: Float32Array[] = [];
+    for (let k = 0; k < buffer.numberOfChannels; k++) chs.push(buffer.getChannelData(k));
+    after = measureLoudness(chs, buffer.sampleRate);
+  }
+  if (after.lufs === null) return { kind: "unmeasurable", reason: after.unmeasurable ?? "silent" };
+  return {
+    kind: "measured", lufs: after.lufs, samplePeakDb: after.samplePeakDb,
+    target: setting.target, gainDb, reachedTarget: Math.abs(after.lufs - setting.target) < 0.05,
+    limitedBy: stage.plan?.limitedBy ?? "target",
+  };
+}
+
 /** 배율을 곱한 새 채널 배열(입력은 바꾸지 않음, 길이·채널 수 그대로) */
 export function applyGain(channels: Float32Array[], gain: number): Float32Array[] {
   // 배율이 유한한 양수가 아니면 그대로(복사본) — 잘못된 배율로 소리를 망치지 않게

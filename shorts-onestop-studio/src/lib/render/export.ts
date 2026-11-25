@@ -3,7 +3,7 @@ import { sceneVoices, type Bg, type ShortsScript } from "@/lib/script";
 import { normalizeAudio } from "@/lib/voice";
 import { FPS, H, LEAD, W, bgFor, loadFontsFor, normalizeDesign, renderFrame, segmentAt, timeline } from "@/lib/render/scene";
 import { MP4_AUDIO_RATE, assertWebCodecs, encodeMp4, mixVoiceAndBgm, type ExportProgress, type VoiceClip } from "@/lib/render/mp4Encoder";
-import { applyLoudnessToBuffer } from "@/lib/audio/loudness";
+import { applyLoudnessToBuffer, loudnessReport, type LoudnessReport } from "@/lib/audio/loudness";
 import { addCues, estimateBeats, sfxCues, snapToBeat } from "@/lib/sfx";
 import { PRODUCT_TEMPLATES } from "@/lib/productTemplates";
 
@@ -51,6 +51,8 @@ async function syncVideo(v: HTMLVideoElement, t: number): Promise<void> {
 export async function exportMp4(o: {
   script: ShortsScript; media: (bg: Bg) => CanvasImageSource | null; audioUrls: Record<string, string>;
   onProgress: (p: ExportProgress) => void; signal: AbortSignal;
+  /** 2026-11-25 M2-1-UI 선택: 소리 크기 맞춤 결과(켜진 경우만 값, 꺼짐은 null). 인코딩 전에 불리므로 표시는 Blob을 받은 뒤에 할 것 */
+  onLoudness?: (r: LoudnessReport | null) => void;
 }): Promise<Blob> {
   assertWebCodecs();
   const s = o.script, d = normalizeDesign(s.design as never); const { segs, total } = timeline(s);
@@ -65,7 +67,9 @@ export async function exportMp4(o: {
   stop();
   audio = await withSfx(s, segs, total, audio, bgm && urls[bgm.path] ? urls[bgm.path] : null, (status) => o.onProgress({ pct: 4, status }));
   // 2026-11-25 M2-1: 효과음까지 섞은 최종 버퍼에 소리 크기 맞춤 — 회원이 켠 경우만(기본 끔), 같은 버퍼 그대로(길이·채널·표본률 불변)
-  applyLoudnessToBuffer(audio, normalizeAudio(s.audio).loudness);
+  const loudSetting = normalizeAudio(s.audio).loudness;
+  const loudStage = applyLoudnessToBuffer(audio, loudSetting);
+  if (o.onLoudness) o.onLoudness(loudnessReport(loudStage, loudSetting, audio)); // 화면이 결과를 받을 때만 표시값 계산(묶음은 추가 측정 0)
 
   const touched = new Set<HTMLVideoElement>();
   const local = await localVideos(s, segs, o.media, (status) => o.onProgress({ pct: 4, status })); stop();

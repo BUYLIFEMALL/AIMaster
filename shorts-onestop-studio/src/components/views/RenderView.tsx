@@ -12,7 +12,17 @@ import { FreeTtsError, loadFreeTts } from "@/lib/freeTts/engine";
 import { FREE_TTS_LICENSE_URL } from "@/lib/freeTts/protocol";
 import { freeTtsAgreed, loadVoicePref, samePref, saveVoicePref, setFreeTtsAgreed, withVoicePref, type VoicePref } from "@/lib/voicePref";
 import { sceneVoices, type ShortsScript, type Voice } from "@/lib/script";
-import { CAPTION_STYLES, DEFAULT_TTS, TTS_MODELS, TTS_VOICES, normalizeAudio, speedRange, type AudioSettings } from "@/lib/voice";
+import { CAPTION_STYLES, DEFAULT_TTS, LOUDNESS_TARGET, TTS_MODELS, TTS_VOICES, normalizeAudio, speedRange, type AudioSettings } from "@/lib/voice";
+import type { LoudnessReport } from "@/lib/audio/loudness";
+
+// 2026-11-25 M2-1-UI: 완성 카드 소리 크기 한 줄 — 인코딩 전 최종 혼합 기준(MP4 실측 아님), 실제 값만
+const UNMEASURABLE_TEXT: Record<string, string> = { silent: "소리가 없거나 너무 작음", short: "소리가 0.4초보다 짧음", rate: "지원하지 않는 표본률", channels: "지원하지 않는 채널 수", length: "채널 길이가 다름", nonfinite: "소리 값 오류" };
+function loudnessLine(r: LoudnessReport): string {
+  if (r.kind === "unmeasurable") return `🔊 소리 크기: 측정 불가(${UNMEASURABLE_TEXT[r.reason] ?? "측정할 수 없음"}) — 소리는 그대로 두었습니다`;
+  const peak = r.samplePeakDb === null ? "" : ` · 샘플 피크 ${r.samplePeakDb.toFixed(1)} dBFS`;
+  const why = r.reachedTarget ? "" : r.limitedBy === "peak" ? ` — 목표 ${r.target} LUFS까지 키우면 샘플 피크가 -1 dBFS를 넘어 여기까지만 맞췄습니다` : r.limitedBy === "max" ? ` — 목표 ${r.target} LUFS까지는 최대 키움(+12 dB)을 넘어 여기까지만 맞췄습니다` : "";
+  return `🔊 소리 크기(인코딩 전 최종 혼합 기준): 통합 ${r.lufs.toFixed(1)} LUFS${peak}${why}`;
+}
 import { FONT_CSS, H, W, loadFontsFor, normalizeDesign, renderFrame, timeline } from "@/lib/render/scene";
 import { exportMp4, type ExportProgress } from "@/lib/render/export";
 import { measureAudio as measure } from "@/lib/pipeline";
@@ -67,7 +77,7 @@ export function RenderView() {
   const [fmsNote, setFmsNote] = useState("");
   const [playing, setPlaying] = useState(false), [t, setT] = useState(0.9);
   const canvas = useRef<HTMLCanvasElement>(null); const tRef = useRef(0.9);
-  const [exp, setExp] = useState<ExportProgress | null>(null), [file, setFile] = useState<{ url: string; name: string; mb: number; blob: Blob } | null>(null);
+  const [exp, setExp] = useState<ExportProgress | null>(null), [file, setFile] = useState<{ url: string; name: string; mb: number; blob: Blob; loud: LoudnessReport | null } | null>(null);
   const abort = useRef<AbortController | null>(null);
   const media = useMedia(script); const audio = useAudio(script);
   const a = useMemo(() => normalizeAudio(script?.audio), [script]);
@@ -254,11 +264,13 @@ export function RenderView() {
     if (!script || exp) return;
     setPlaying(false); setMsg(null); setFile((f) => { if (f) URL.revokeObjectURL(f.url); return null; });
     const ac = new AbortController(); abort.current = ac; const started = performance.now();
+    // 소리 크기 결과는 이번 내보내기 안에서만 받고, MP4(Blob)를 받은 뒤에만 완성 파일과 함께 보여 준다(멈춤·실패 때 옛 결과와 섞이지 않게)
+    let loud: LoudnessReport | null = null;
     try {
-      const blob = await exportMp4({ script, media: media.resolve, audioUrls: audio.urls, signal: ac.signal, onProgress: setExp });
+      const blob = await exportMp4({ script, media: media.resolve, audioUrls: audio.urls, signal: ac.signal, onProgress: setExp, onLoudness: (r) => { loud = r; } });
       void logBrowserUsage({ action: "mp4_made", projectId: item?.id ?? null });
       const name = `${(item?.title || script.intro.title || "shorts").replace(/[\\/:*?"<>|]/g, "").slice(0, 40).trim() || "shorts"}.mp4`;
-      setFile({ url: URL.createObjectURL(blob), name, mb: Math.round((blob.size / 1048576) * 10) / 10, blob });
+      setFile({ url: URL.createObjectURL(blob), name, mb: Math.round((blob.size / 1048576) * 10) / 10, blob, loud });
       setMsg({ text: `MP4를 만들었습니다(${Math.round((performance.now() - started) / 1000)}초 걸림). [MP4 내려받기]로 저장하거나 ⑥에서 유튜브에 바로 올리세요.`, ok: true });
     } catch (e) {
       setMsg(e instanceof DOMException && e.name === "AbortError" ? { text: "MP4 만들기를 멈췄습니다." } : { text: e instanceof Error ? e.message : "MP4를 만들지 못했습니다. 다시 시도해 주세요." });
@@ -389,6 +401,12 @@ export function RenderView() {
                   {a.sfx?.on && <label style={{ flex: 1, minWidth: 180 }}>효과음 크기({Math.round((a.sfx.volume ?? 0.5) * 100)}%)<input type="range" min={0.1} max={1} step={0.05} value={a.sfx.volume} onChange={(e) => setA({ sfx: { on: true, volume: Number(e.target.value) } })} /></label>}
                 </div>
                 {a.sfx?.on && <small className="muted">효과음은 MP4 파일에만 들어갑니다(미리보기에서는 들리지 않음). 배경음악이 있으면 박자에 맞춰 조금씩 옮기고, 박자를 못 찾으면 장면 경계에 둡니다.</small>}
+                {/* 2026-11-25 M2-1-UI 완성 영상 소리 크기 맞춤 — 기본 끔, 켜면 목표 -14 LUFS(허용 -24~-8), 대본 소리 설정에 저장 */}
+                <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>
+                  <label className="row" style={{ gap: 8, fontWeight: 500 }}><input type="checkbox" data-loudness-toggle checked={a.loudness?.on === true} onChange={(e) => setA({ loudness: { on: e.target.checked, target: a.loudness?.target ?? LOUDNESS_TARGET.default } })} />🔊 완성 영상 소리 크기 맞추기</label>
+                  {a.loudness?.on && <label style={{ flex: 1, minWidth: 180 }}>목표 소리 크기({a.loudness.target} LUFS)<input type="range" data-loudness-target min={LOUDNESS_TARGET.min} max={LOUDNESS_TARGET.max} step={1} value={a.loudness.target} onChange={(e) => setA({ loudness: { on: true, target: Number(e.target.value) } })} /></label>}
+                </div>
+                {a.loudness?.on && <small className="muted">MP4를 만들 때 목소리·배경음악·효과음을 다 섞은 소리를 재서 목표에 맞춥니다(기본 -14 LUFS는 이 프로그램의 제안값). 소리가 찌그러지지 않게 샘플 피크 -1 dBFS·최대 +12 dB까지만 키웁니다. 미리보기 소리는 바뀌지 않습니다.</small>}
                 {a.bgm ? <div className="list-item"><div><strong>🎵 {a.bgm.name}</strong><small>목소리가 나올 때 35%로 자동으로 작아집니다</small></div><button type="button" className="danger" onClick={() => setA({ bgm: undefined })}><Trash2 size={13} />빼기</button></div>
                   : <p className="muted">내 PC의 음악 파일(mp3·m4a·wav·ogg·aac, 15MB 이하)을 올리거나, AI 음악 스튜디오에서 내가 만든 곡을 고르세요. AI 무료음악 자동화 「모든 음악」의 「쇼츠 배경음악으로」로 보낸 곡도 여기에 들어옵니다. 저작권이 있는 음악은 쓰지 마시고, 무료 음원(예: 유튜브 오디오 보관함)을 권장합니다.</p>}
                 <div className="row">
@@ -417,6 +435,7 @@ export function RenderView() {
                   {file && <a className="button primary" href={file.url} download={file.name}><Download size={14} />MP4 내려받기 ({file.mb}MB)</a>}
                 </div>
                 {file && <video src={file.url} controls playsInline style={{ width: "100%", maxWidth: 240, borderRadius: 12, alignSelf: "center" }} />}
+                {file?.loud && <small data-loudness-result className="muted">{loudnessLine(file.loud)}</small>}
               </section>
               <section className="card stack">
                 <h2>🔎 ⑤ 업로드 문구(SEO)</h2>

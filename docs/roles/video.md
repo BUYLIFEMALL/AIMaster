@@ -42,6 +42,7 @@
 | `shorts-onestop-studio` | v1.59 배포됨(11-15). 남은 것: Gemini 낱말 시각 1원 시험은 PASS(결과를 원스톱 백로그에 옮겨 적는 일만 남음), 영상 주소를 상품 쪽으로 반환은 계약 A3(`8af27a171`, `.ai/results/MOV-20261119-01-RECEIVER-CONTRACT-CC-MOVIE-01.md`) Master 확정 대기 | Master 확정 · 상품 담당 수신 구현 | `shorts-onestop-studio/docs/IMPROVEMENT_BACKLOG.md` |
 
 ## 최근 완료 (최근 10개)
+- 2026-11-25 Admin 실기기 원스톱 소리 섞기(MOV-ONESTOP-AUDIO-ADMIN) **NOT_RUN**(msg_aab161869133, `.ai/results/MOV-ONESTOP-AUDIO-ADMIN.md`): 운영 v1.61 시험 대본 음성 0/5 — 무료 음성 WAV 운영 Storage 업로드·MP4 완료 시 /api/usage 기록이 생겨 현 운영 쓰기 조건으로 미실행. Master msg_0821ab7186d3 「재배정 없이 기록」.
 - 2026-11-25 AVS v1.38 배포(종료 모델 이름표·asset 500 대체 안내) · 이용권 없음 안내 `40e37e71c`+`463a3d48f`(Mac 검수 통과, **영상 쪽 유일한 미배포 대기**) · 영상 자동화 개발 플랜 `docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md` · 이미 배포된 「미배포 대기」 표시 정리(AVS·원스톱·Shots·GIF, 커밋 조상 대조).
 - 2026-11-18 유튜브 떡상 분석 v1.30 AI 기획안 운영 1회(주인님 승인 「진행해」): 시험 계정·같은 「자취요리」 재검색(채널 68개 중 67개 캐시 재사용, 약 408유닛) → 시험 계정 본인 Claude 키·가장 저렴한 Claude Haiku 4.5로 1회, 60초, 결론·시청자 각도·제목 공식·썸네일 패턴·쇼츠/롱폼 전략·영상 기획안 표시, 오류 0. 비용 약 $0.03(추정, 회원 키).
 - 2026-11-18 유튜브 떡상 분석 v1.30 운영 실검색 1회(주인님 직접 지시 「진행해」, 시험 계정 `buylifemall@naver.com` 기존 ego 로그인): 「자취요리」·쇼츠/롱폼 전체·30일·한국 → 11초, 영상 118개·떡상 11개·기회 지수 28·결론 표시. 화면 「검색 4/100회 · 조회 110유닛」 = 운영 DB `yvs_youtube_usage`(quota_day 2026-11-17 태평양 기준, search_calls 4, units 110) 일치, `yvs_channel_uploads_cache` 68줄(새로 계산 68과 일치). 유료 0(회원 본인 YouTube 무료 할당 약 510유닛).
