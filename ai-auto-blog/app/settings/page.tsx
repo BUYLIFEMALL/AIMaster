@@ -37,6 +37,8 @@ export default function SettingsPage() {
   const [supabase, setSupabase] = useState<any>(null) // eslint-disable-line @typescript-eslint/no-explicit-any
   const [loading, setLoading] = useState(true)
   const [keyMap, setKeyMap] = useState<Map<string, string>>(new Map())
+  // 로그인 확인한 회원 id — Perplexity 검색 방식 설정을 회원별로 읽고 쓰는 데 쓴다(Master msg_614e378ebc2d).
+  const [userId, setUserId] = useState('')
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -57,6 +59,7 @@ export default function SettingsPage() {
       const { data: keys } = await supabase.from('user_api_keys').select('provider, api_key').eq('user_id', user.id)
 
       setKeyMap(new Map((keys ?? []).map((k: { provider: string; api_key: string }) => [k.provider, k.api_key])))
+      setUserId(user.id)
       setLoading(false)
     })
   }, [supabase, router])
@@ -94,6 +97,7 @@ export default function SettingsPage() {
                 provider={provider}
                 label={PROVIDER_LABELS[provider]}
                 maskedValue={keyMap.has(provider) ? maskApiKey(keyMap.get(provider)!) : null}
+                userId={userId}
               />
             ))}
           </div>

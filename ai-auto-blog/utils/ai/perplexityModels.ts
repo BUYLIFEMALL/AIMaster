@@ -150,7 +150,10 @@ export function validatePerplexitySetting(saved: unknown): PerplexitySettingChec
 
 // ---------- S2(2026-11-26, Master msg_af77ea257874): 설정 화면에서 고른 검색 방식·모델을 이 브라우저에 기억 ----------
 // 기존 모델 선택(contentModels.ts)과 같은 방식(서버 저장·DB 변경 없음). 저장 전 검사하고, 잘못된 값은 저장하지 않는다.
-export const PERPLEXITY_SETTING_KEY = 'ai-auto-blog:perplexity-setting'
+// 2026-11-26 Master msg_614e378ebc2d: 같은 브라우저의 다른 회원이 유료 모델 선택을 이어받지 않게 회원 id별 키로만 읽고 쓴다.
+// 소유자를 알 수 없는 예전 공용 키 값은 누구에게도 적용·이관하지 않는다. 회원 id가 없으면(로그아웃·확인 전) 읽지도 쓰지도 않는다.
+export const LEGACY_PERPLEXITY_SETTING_KEY = 'ai-auto-blog:perplexity-setting'
+export const perplexitySettingKey = (userId: string) => `ai-auto-blog:perplexity-setting:${userId}`
 
 /** 첫 설정 화면에서 보여 주는 방식별 비용 안내(공식 가격표 2026-11-26). */
 export const PERPLEXITY_MODE_INFO: Record<PerplexityMode, { label: string; cost: string }> = {
@@ -166,10 +169,11 @@ export const PERPLEXITY_MODE_INFO: Record<PerplexityMode, { label: string; cost:
 }
 
 /** 저장된 값이 없으면 null(=지금 Sonar). 깨진 값은 그대로 돌려줘 검사에서 오류가 나게 한다. 저장소를 못 쓰면 null. */
-export function readSavedPerplexitySetting(): unknown {
+export function readSavedPerplexitySetting(userId: string | null | undefined): unknown {
+  if (!userId) return null
   let raw: string | null = null
   try {
-    raw = window.localStorage.getItem(PERPLEXITY_SETTING_KEY)
+    raw = window.localStorage.getItem(perplexitySettingKey(userId))
   } catch {
     return null
   }
@@ -183,12 +187,13 @@ export function readSavedPerplexitySetting(): unknown {
 
 export type PerplexitySettingSaveResult = 'saved' | 'invalid' | 'failed'
 
-export function savePerplexitySetting(setting: unknown): PerplexitySettingSaveResult {
+export function savePerplexitySetting(userId: string | null | undefined, setting: unknown): PerplexitySettingSaveResult {
+  if (!userId) return 'failed'
   const check = validatePerplexitySetting(setting)
   if (!check.ok) return 'invalid'
   const value = check.mode === 'search_model' ? { mode: check.mode, model: check.model } : { mode: check.mode }
   try {
-    window.localStorage.setItem(PERPLEXITY_SETTING_KEY, JSON.stringify(value))
+    window.localStorage.setItem(perplexitySettingKey(userId), JSON.stringify(value))
     return 'saved'
   } catch {
     return 'failed'

@@ -3,7 +3,7 @@
 // 2026-11-26 (CC-BLOG-01, Master msg_af77ea257874 · S2·S3·S4): 설정 화면 Perplexity 카드의 검색 방식·모델 선택.
 // 고른 값은 이 브라우저에만 기억한다(DB 변경 없음). 저장 설정이 없으면 지금 Sonar 그대로.
 // 모델 목록 확인은 회원이 버튼을 누를 때만 한 번(회원 본인 키). 거절돼도 원인을 단정하지 않고 검색만으로 계속할 길을 보여 준다.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   PERPLEXITY_ACCESS_NOTICE,
   PERPLEXITY_MODE_INFO,
@@ -25,7 +25,9 @@ type CheckState =
   | { kind: 'done'; models: Set<string> }
   | { kind: 'error'; message: string }
 
-export function PerplexityPreference() {
+export function PerplexityPreference({ userId }: { userId: string }) {
+  // 지금 이 카드의 주인(회원 id). 목록 확인 응답이 늦게 와도 회원이 바뀌었으면 버린다.
+  const ownerRef = useRef(userId)
   const [mode, setMode] = useState<PerplexityMode>('sonar')
   const [model, setModel] = useState('')
   const [savedError, setSavedError] = useState<string | null>(null)
@@ -33,10 +35,16 @@ export function PerplexityPreference() {
   const [check, setCheck] = useState<CheckState>({ kind: 'idle' })
 
   useEffect(() => {
-    // 브라우저 저장값은 마운트 뒤에만 읽을 수 있다.
-    const saved = readSavedPerplexitySetting()
+    // 회원이 바뀌면 이전 회원의 선택·목록 확인 결과를 모두 비우고 이 회원 값만 읽는다.
+    ownerRef.current = userId
+    const saved = readSavedPerplexitySetting(userId)
     const result = validatePerplexitySetting(saved)
     /* eslint-disable react-hooks/set-state-in-effect -- 브라우저 저장값 초기 반영 */
+    setMode('sonar')
+    setModel('')
+    setSavedError(null)
+    setNotice(null)
+    setCheck({ kind: 'idle' })
     if (result.ok) {
       setMode(result.mode)
       if (result.mode === 'search_model') setModel(result.model)
@@ -44,7 +52,7 @@ export function PerplexityPreference() {
       setSavedError(`${result.error} (저장된 값을 사용하지 않고 있습니다)`)
     }
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, [])
+  }, [userId])
 
   function save(nextMode: PerplexityMode, nextModel: string) {
     setMode(nextMode)
@@ -53,16 +61,18 @@ export function PerplexityPreference() {
       setNotice(null)
       return // 모델을 고르기 전에는 저장하지 않는다(이전 저장값 유지).
     }
-    const result = savePerplexitySetting(nextMode === 'search_model' ? { mode: nextMode, model: nextModel } : { mode: nextMode })
+    const result = savePerplexitySetting(userId, nextMode === 'search_model' ? { mode: nextMode, model: nextModel } : { mode: nextMode })
     setNotice(result)
     if (result === 'saved') setSavedError(null)
   }
 
   async function checkModels() {
+    const owner = userId
     setCheck({ kind: 'loading' })
     try {
       const res = await fetch('/api/perplexity/models', { cache: 'no-store' })
       const data = (await res.json().catch(() => ({}))) as { models?: unknown; error?: unknown }
+      if (ownerRef.current !== owner) return // 그사이 회원이 바뀌면 이전 회원 목록을 보여 주지 않는다
       if (!res.ok) {
         setCheck({ kind: 'error', message: typeof data.error === 'string' ? data.error : `모델 목록을 확인하지 못했습니다(${res.status}).` })
         return
@@ -70,6 +80,7 @@ export function PerplexityPreference() {
       const models = Array.isArray(data.models) ? data.models.filter((x): x is string => typeof x === 'string') : []
       setCheck({ kind: 'done', models: new Set(models) })
     } catch {
+      if (ownerRef.current !== owner) return
       setCheck({ kind: 'error', message: '모델 목록을 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.' })
     }
   }

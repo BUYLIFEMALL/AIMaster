@@ -51,20 +51,45 @@ function harness(respond) {
 }
 
 // ---------- S2 설정 저장 ----------
-test('S2 preference: nothing saved reads as null (Sonar); save validates; corrupt saved value is an error, not Sonar', () => {
+test('S2 preference: per member; nothing saved reads as null (Sonar); save validates; corrupt saved value is an error', () => {
   const s = memoryStorage()
   const M = loadModels(s)
-  assert.equal(M.readSavedPerplexitySetting(), null)
-  assert.equal(M.validatePerplexitySetting(M.readSavedPerplexitySetting()).mode, 'sonar')
-  assert.equal(M.savePerplexitySetting({ mode: 'search_model', model: 'openai/gpt-6-luna' }), 'saved')
-  assert.deepEqual(JSON.parse(JSON.stringify(M.readSavedPerplexitySetting())), { mode: 'search_model', model: 'openai/gpt-6-luna' })
-  assert.equal(M.savePerplexitySetting({ mode: 'search_model', model: 'gpt-6-luna' }), 'invalid', 'invalid setting is not saved')
-  assert.deepEqual(JSON.parse(JSON.stringify(M.readSavedPerplexitySetting())), { mode: 'search_model', model: 'openai/gpt-6-luna' })
-  s.m.set(M.PERPLEXITY_SETTING_KEY, '{broken')
-  assert.equal(M.validatePerplexitySetting(M.readSavedPerplexitySetting()).ok, false)
+  assert.equal(M.readSavedPerplexitySetting('member-a'), null)
+  assert.equal(M.validatePerplexitySetting(M.readSavedPerplexitySetting('member-a')).mode, 'sonar')
+  assert.equal(M.savePerplexitySetting('member-a', { mode: 'search_model', model: 'openai/gpt-6-luna' }), 'saved')
+  assert.deepEqual(JSON.parse(JSON.stringify(M.readSavedPerplexitySetting('member-a'))), { mode: 'search_model', model: 'openai/gpt-6-luna' })
+  assert.equal(M.savePerplexitySetting('member-a', { mode: 'search_model', model: 'gpt-6-luna' }), 'invalid', 'invalid setting is not saved')
+  assert.deepEqual(JSON.parse(JSON.stringify(M.readSavedPerplexitySetting('member-a'))), { mode: 'search_model', model: 'openai/gpt-6-luna' })
+  s.m.set(M.perplexitySettingKey('member-a'), '{broken')
+  assert.equal(M.validatePerplexitySetting(M.readSavedPerplexitySetting('member-a')).ok, false)
   const B = loadModels(memoryStorage(true))
-  assert.equal(B.savePerplexitySetting({ mode: 'search' }), 'failed')
-  assert.equal(B.readSavedPerplexitySetting(), null)
+  assert.equal(B.savePerplexitySetting('member-a', { mode: 'search' }), 'failed')
+  assert.equal(B.readSavedPerplexitySetting('member-a'), null)
+})
+
+test('S2 two members on one browser: B never inherits A, A gets only A back, no owner means no read or write', () => {
+  const s = memoryStorage()
+  const M = loadModels(s)
+  // A가 유료 모델을 명시적으로 저장
+  assert.equal(M.savePerplexitySetting('member-a', { mode: 'search_model', model: 'anthropic/claude-opus-5-5' }), 'saved')
+  // 같은 브라우저에서 B 로그인: 처음엔 설정 없음 → 지금 Sonar, 유료 모델 사용 0
+  assert.equal(M.readSavedPerplexitySetting('member-b'), null)
+  assert.deepEqual(JSON.parse(JSON.stringify(M.validatePerplexitySetting(M.readSavedPerplexitySetting('member-b')))), { ok: true, mode: 'sonar' })
+  // B가 자기 값 저장 → A 값은 그대로
+  assert.equal(M.savePerplexitySetting('member-b', { mode: 'search' }), 'saved')
+  // A 재로그인 → A 값만 복원
+  assert.deepEqual(JSON.parse(JSON.stringify(M.readSavedPerplexitySetting('member-a'))), { mode: 'search_model', model: 'anthropic/claude-opus-5-5' })
+  assert.deepEqual(JSON.parse(JSON.stringify(M.readSavedPerplexitySetting('member-b'))), { mode: 'search' })
+  assert.notEqual(M.perplexitySettingKey('member-a'), M.perplexitySettingKey('member-b'))
+  // 소유자를 모르는 예전 공용 값은 누구에게도 적용·이관하지 않음
+  s.m.set(M.LEGACY_PERPLEXITY_SETTING_KEY, JSON.stringify({ mode: 'search_model', model: 'openai/gpt-6-luna' }))
+  assert.equal(M.readSavedPerplexitySetting('member-c'), null)
+  assert.equal(s.m.has(M.perplexitySettingKey('member-c')), false, 'no migration')
+  // 회원 id가 없으면(로그아웃·확인 전) 읽지도 쓰지도 않음
+  for (const id of ['', null, undefined]) {
+    assert.equal(M.readSavedPerplexitySetting(id), null)
+    assert.equal(M.savePerplexitySetting(id, { mode: 'search' }), 'failed')
+  }
 })
 
 test('S2 cost notice for every mode is available for the first setup', () => {
@@ -199,13 +224,15 @@ test('end to end (mock): choose a model in settings, keep inputs across the sett
   const tabStore = { get length() { return tab.size }, key: (i) => [...tab.keys()][i] ?? null, getItem: (k) => (tab.has(k) ? tab.get(k) : null), setItem: (k, v) => tab.set(k, String(v)), removeItem: (k) => tab.delete(k) }
   D.exports.saveCollectDraft(tabStore, 'member-1', { method: 'perplexity', topic: '전기차', categoryId: '3' }, 1000)
   // 2. 설정에서 검색+모델 선택(저장)
-  assert.equal(M.savePerplexitySetting({ mode: 'search_model', model: 'perplexity/glm-5.3' }), 'saved')
+  assert.equal(M.savePerplexitySetting('member-1', { mode: 'search_model', model: 'perplexity/glm-5.3' }), 'saved')
   // 3. 후보 화면 복귀: 입력 복원
   const restored = D.exports.takeCollectDraft(tabStore, 'member-1', 2000)
   assert.deepEqual(JSON.parse(JSON.stringify(restored)), { method: 'perplexity', topic: '전기차', categoryId: '3' })
   // 4. 「수집」: 화면이 저장 설정을 실어 보냄 → 라우트 → 실제 요청 본문
-  const saved = M.readSavedPerplexitySetting()
+  const saved = M.readSavedPerplexitySetting('member-1')
   assert.equal(M.validatePerplexitySetting(saved).ok, true)
+  // 같은 브라우저의 다른 회원은 이 선택을 읽지 못한다
+  assert.equal(M.readSavedPerplexitySetting('member-2'), null)
   const h = harness((url) => (url.endsWith('/search') ? json(searchHit) : json({ choices: [{ message: { content: '정리' } }] })))
   const structureCalls = []
   const inserts = []
@@ -269,12 +296,21 @@ test('S3/S4 models route: no key, refusals classified without raw body and witho
 // ---------- 화면 ----------
 test('screens: settings card picker, tier groups, check button, cautious refusal text, search-only path, cost; candidates send the saved setting', () => {
   const row = fs.readFileSync(path.join(root, 'app/settings/ApiKeyRow.tsx'), 'utf8')
-  assert.match(row, /provider === 'perplexity' && <PerplexityPreference/)
+  assert.match(row, /provider === 'perplexity' && userId && <PerplexityPreference/)
   const card = fs.readFileSync(path.join(root, 'components/settings/PerplexityPreference.tsx'), 'utf8')
   for (const re of [/내 키로 사용 가능 모델 확인/, /<optgroup/, /groupPerplexityModels\(/, /perplexityModelLabel\(/, /PERPLEXITY_ACCESS_NOTICE/, /PERPLEXITY_MODE_INFO/, /검색만으로/, /\/api\/perplexity\/models/, /savePerplexitySetting\(/]) assert.match(card, re)
   assert.doesNotMatch(card, /가입 크레딧만으로는/)
+  // 회원별: 카드는 설정 페이지가 확인한 회원 id로만 읽고 쓰며, 회원이 바뀌면 상태를 비우고 늦게 온 목록 응답은 버린다
+  assert.match(card, /readSavedPerplexitySetting\(userId\)/)
+  assert.match(card, /savePerplexitySetting\(userId,/)
+  assert.match(card, /ownerRef\.current !== owner/)
+  const settings = fs.readFileSync(path.join(root, 'app/settings/page.tsx'), 'utf8')
+  assert.match(settings, /userId=\{userId\}/)
+  assert.match(row, /<PerplexityPreference userId=\{userId\}/)
   const page = fs.readFileSync(path.join(root, 'app/candidates/page.tsx'), 'utf8')
-  assert.match(page, /readSavedPerplexitySetting\(/)
+  assert.match(page, /readSavedPerplexitySetting\(userId\)/)
+  // 요청 직전 지금 로그인한 회원이 화면이 읽은 회원과 같아야 보낸다
+  assert.match(page, /current\?\.id !== userId/)
   assert.match(page, /validatePerplexitySetting\(/)
   assert.match(page, /perplexitySetting/)
   assert.ok(!/setTimeout\([^)]*handle(Collect|PerplexitySubmit)/.test(page), 'no automatic retry')

@@ -142,9 +142,11 @@ interface ApiKeyRowProps {
   provider: ApiKeyProvider
   label: string
   maskedValue: string | null
+  /** 설정 페이지가 로그인 확인한 회원 id(Perplexity 검색 방식 회원별 저장용). */
+  userId?: string
 }
 
-export function ApiKeyRow({ provider, label, maskedValue }: ApiKeyRowProps) {
+export function ApiKeyRow({ provider, label, maskedValue, userId }: ApiKeyRowProps) {
   const [state, setState] = useState<SaveApiKeyState>({})
   const [isPending, startTransition] = useTransition()
   const [isEditing, setIsEditing] = useState(false)
@@ -271,7 +273,7 @@ export function ApiKeyRow({ provider, label, maskedValue }: ApiKeyRowProps) {
         )}
 
         {isContentProvider(provider) && <ModelPreference provider={provider} />}
-        {provider === 'perplexity' && <PerplexityPreference />}
+        {provider === 'perplexity' && userId && <PerplexityPreference userId={userId} key={userId} />}
 
         {state.error && <p className="mt-1 text-xs font-medium text-rose-600">⚠️ {state.error}</p>}
       </div>

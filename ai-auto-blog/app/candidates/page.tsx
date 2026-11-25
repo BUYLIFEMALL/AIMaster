@@ -154,7 +154,7 @@ export default function CandidatesPage() {
       }
       setUserEmail(user.email ?? null)
       setUserId(user.id)
-      const pplx = validatePerplexitySetting(readSavedPerplexitySetting())
+      const pplx = validatePerplexitySetting(readSavedPerplexitySetting(user.id))
       setPerplexityModeLabel(pplx.ok ? PERPLEXITY_MODE_INFO[pplx.mode].label + (pplx.mode === 'search_model' ? ` · ${pplx.model}` : '') : '설정 확인 필요')
       // 설정에서 돌아온 경우: 같은 회원의 입력 초안을 한 번만 채운다(수집은 회원이 다시 눌러야 실행).
       const restored = takeCollectDraft(tabStorage(), user.id, Date.now())
@@ -242,11 +242,20 @@ export default function CandidatesPage() {
     })
   }
 
-  const handlePerplexitySubmit = (e: React.FormEvent) => {
+  const handlePerplexitySubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!perplexityTopic.trim()) return
+    if (!perplexityTopic.trim() || !userId) return
+    // 2026-11-26 Master msg_614e378ebc2d: 요청 직전에 지금 로그인한 회원이 이 화면이 읽은 회원과 같은지 확인한다(계정 전환 시 다른 회원 설정 사용 금지).
+    const current = supabase ? (await supabase.auth.getUser()).data?.user : null
+    if (current?.id !== userId) {
+      setResultMsg(null)
+      setErrorCode(null)
+      setPerplexityModeLabel('')
+      setErrorMsg('로그인한 계정이 바뀌었습니다. 화면을 새로고침한 뒤 다시 시도해 주세요.')
+      return
+    }
     // 2026-11-26 Master msg_af77ea257874: 저장된 검색 방식이 잘못됐으면 요청을 보내지 않고 설정 안내(조용한 대체 없음).
-    const saved = readSavedPerplexitySetting()
+    const saved = readSavedPerplexitySetting(userId)
     const check = validatePerplexitySetting(saved)
     if (!check.ok) {
       setResultMsg(null)

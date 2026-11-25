@@ -82,6 +82,8 @@
 | S5 ✅ | `searchPerplexityTrending(topic, key, setting?)`: 설정 없음·sonar = 지금 Sonar 요청과 바이트 동일 / search = `POST /search`(query, max_results 10, recency week) 결과를 정리용 원문으로 / search_model = 검색 → `POST /orchestrator/v1/chat/completions`(선택 모델, 검색 자료만 근거). 선택 모델은 어떤 요청보다 먼저 검사(접두사 없음·오타·미지원 = 설정 오류, 요청 0). 검색 결과 0건이면 모델 호출 전 중단. 후보 라우트가 화면이 보낸 저장 설정을 다시 검사해 잘못되면 400 `setting`(제공자 요청·구조화·저장 0). 후보 화면은 저장 설정이 있을 때만 `perplexitySetting`을 보내고, 잘못된 저장값이면 요청 없이 설정 안내 | `utils/ai/collector.ts`, `app/api/candidates/perplexity/route.ts`, `app/candidates/page.tsx` |
 | S6 ✅ | 오류 분류 보강: Orchestrator 경로의 이유 없는 402 = `tier_or_balance`(등급·잔액 단정 안 함), 「requires usage tier N」 402 = `tier`, 404 `Invalid model` 문장도 `model`, 403은 「사용 등급과 별개로 조직·프로젝트 API 사용 권한·접근 설정」 안내, 저장 설정 오류 = `setting`(400). 모든 실패는 한 번만 보내고 자동 재시도·자동 다른 모델 대체 없음, 원문·키는 화면·로그에 없음. 키·잔액·등급·권한·설정 오류는 설정 링크(+입력 복원) | `utils/ai/perplexityErrors.ts` |
 
+**회원별 저장 보완(2026-11-26, Master msg_614e378ebc2d)**: 같은 브라우저에서 회원 A의 유료 모델 선택을 회원 B가 이어받던 문제(전역 키) 수정. 저장 키를 `ai-auto-blog:perplexity-setting:<회원 id>`로 바꾸고, 설정 페이지가 로그인 확인한 회원 id를 Perplexity 카드까지 전달(회원 id 없으면 카드 미표시·읽기/쓰기 0), 회원이 바뀌면 카드의 선택·목록 확인 결과를 비우고 늦게 온 목록 응답은 버림. 후보 화면은 로그인 확인한 회원 id로만 읽고, 요청 직전 현재 로그인 회원이 같을 때만 보냄(다르면 요청 0·새로고침 안내). 소유자를 모르는 예전 공용 키 값은 적용·이관하지 않음. 회원 B 첫 설정 없음 → 지금 Sonar, A 재로그인 → A 값만 복원, 유료 모델은 명시 저장 전 사용 0.
+
 **모의 종단 시험**(`tests/perplexity-flow.test.cjs` 12개): 설정에서 모델 선택·저장 → 후보 화면 입력(주제·카테고리) 보관 → 설정 다녀와 복원 → 「수집」 → 라우트 → 실제 요청 주소·본문(`/search` query, Orchestrator model, 회원 본인 키) → 구조화 1회·저장 1회(주제·카테고리) → 저장 설정을 지우면 다시 Sonar 요청. 외부 호출 0.
 
 **출처·예약 동작 유지**: 후보 저장 형식(`source_type='perplexity'`, `source_input`=주제, 카테고리)은 그대로이고, Perplexity 수집에는 예약 기능이 없어 영향 없음.
