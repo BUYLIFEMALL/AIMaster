@@ -269,16 +269,19 @@ test("경로 가리기(엔진 기록·무료음악용) — 드라이브·UNC·�
 });
 
 // 계획: 그림 = 이름 바꾸기(C:\Old\ImageModels → C:\R\ImageModels), 음악 = 복사(D:\M → C:\R\MusicModels)
-const J = {
+const planned = (j) => ({ ...j, ops: rootMoveOps({ ok: true, steps: j.steps }) });
+const J = planned({
   jobId: "job1",
   genBefore: 7,
   steps: [
     { kind: "image", method: "rename", from: "C:\\Old\\ImageModels", to: "C:\\R\\ImageModels", fromId: "id-img" },
     { kind: "music", method: "copy", from: "D:\\M", to: "C:\\R\\MusicModels", fromId: "id-mus" },
   ],
-  intents: [],
-};
-const withIntents = (...ops) => ({ ...J, intents: ops.map((op, i) => ({ i, op: op.split(":")[0], kind: op.split(":")[1], state: "intent" })) });
+  intents: [{ i: 0, op: "prepare", state: "done" }],
+});
+const withIntents = (...ops) => ({ ...J, intents: ops.map((op, i) => ({
+  i, op: op.split(":")[0], kind: op.split(":")[1], state: i === 0 || i < ops.length - 1 ? "done" : "intent",
+})) });
 const before = { gen: 7, lastJob: "old", imageDir: "C:\\Old\\ImageModels", modelsDir: "D:\\M" };
 const after = { gen: 8, lastJob: "job1", imageDir: "C:\\R\\ImageModels", modelsDir: "C:\\R\\MusicModels" };
 const obs = (settings, dirs) => ({ settings, dirs });
@@ -287,6 +290,32 @@ const MUS = { exists: true, id: "id-mus" };
 const OTHER = { exists: true, id: "someone-else" };
 const OUR = { exists: true, id: "new1", marker: true };
 const DONE = { exists: true, id: "new1", marker: true, complete: true };
+
+test("직접 복구 판정도 v2·미래 형식과 시작되지 않았거나 미확정인 복사 준비를 보류한다", () => {
+  const v2 = { format: 2, rev: 3, plan: J, prepareNative: [] };
+  const cases = [
+    [{ ...J, intents: [] }, "prepare-pending"],
+    [{ ...J, intents: [{ i: 0, op: "prepare", state: "intent" }] }, "prepare-pending"],
+    [v2, "journal-version-2"],
+    [{ ...J, ...v2 }, "journal-version-2"],
+    [{ ...v2, format: 3 }, "journal-version-unsupported"],
+    [Object.defineProperty({ ...J }, "format", { get() { assert.fail("형식 접근자를 실행함"); } }), "journal-version-unsupported"],
+    [undefined, "journal-shape"],
+  ];
+  for (const [journal, detail] of cases) {
+    const observed = { get settings() { assert.fail("보류된 기록의 설정을 읽음"); } };
+    assert.deepEqual(recoverFromObservation({ journal, observed }), { state: "failed", reason: "needs-check", detail, ops: [] });
+  }
+});
+
+test("복사 없는 이름 변경 계획은 비어 있는 준비 단계가 끝나지 않아도 기존 판단을 유지한다", () => {
+  const steps = [J.steps[0]];
+  for (const intents of [[], [{ i: 0, op: "prepare", state: "intent" }]]) {
+    const journal = planned({ ...J, steps, intents });
+    const observed = obs(before, { [steps[0].from]: IMG, [steps[0].to]: OUR });
+    assert.deepEqual(recoverFromObservation({ journal, observed }), { state: "idle", ops: [], committed: false });
+  }
+});
 
 test("중단 복구 — 저장 전: 관측으로 원래대로(우리 표시 있는 대상만 지움)", () => {
   assert.deepEqual(recoverFromObservation({ journal: J, observed: obs(before, { "C:\\Old\\ImageModels": IMG, "D:\\M": MUS }) }), { state: "idle", ops: [], committed: false });
@@ -301,13 +330,13 @@ test("중단 복구 — 대상만 보여도 이름 바꾸기 의도가 없거나
   const noIntent = recoverFromObservation({ journal: withIntents("prepare"), observed: obs(before, { "C:\\R\\ImageModels": IMG, "D:\\M": MUS }) });
   assert.deepEqual([noIntent.state, noIntent.ops], ["failed", []]);
   // 의도는 있는데 대상 자리 폴더가 다른 폴더
-  const other = recoverFromObservation({ journal: withIntents("rename:image"), observed: obs(before, { "C:\\R\\ImageModels": OTHER, "D:\\M": MUS }) });
+  const other = recoverFromObservation({ journal: withIntents("prepare", "copy:music", "rename:image"), observed: obs(before, { "C:\\R\\ImageModels": OTHER, "D:\\M": MUS }) });
   assert.deepEqual([other.state, other.reason, other.ops], ["failed", "needs-check", []]);
   // 의도 없음 + 원본 있음 + 대상 자리에 남의 폴더 → 그대로(손대지 않음)
   assert.deepEqual(recoverFromObservation({ journal: withIntents("prepare"), observed: obs(before, { "C:\\Old\\ImageModels": IMG, "C:\\R\\ImageModels": OTHER, "D:\\M": MUS }) }).ops, []);
   // 출발 정체성을 모름
   const noId = { ...J, steps: J.steps.map((s) => ({ ...s, fromId: undefined })) };
-  assert.equal(recoverFromObservation({ journal: noId, observed: obs(before, { "C:\\Old\\ImageModels": IMG, "D:\\M": MUS }) }).detail, "identity-unknown");
+  assert.equal(recoverFromObservation({ journal: noId, observed: obs(before, { "C:\\Old\\ImageModels": IMG, "D:\\M": MUS }) }).detail, "journal-shape");
 });
 
 test("중단 복구 — 저장 후: 세대·대상·원본 정체성이 맞을 때만 원본 정리", () => {
@@ -373,11 +402,11 @@ test("설정만 바꾸는 쪽도 내용 있는 대상은 409·파일 처리 0, �
 });
 
 test("완료 기록만으로 되돌리지 않음 — 기록은 다 done인데 실제 설정은 그대로면 관측대로", () => {
-  const allDone = { ...J, intents: ["prepare", "copy", "rename", "verify", "commit", "cleanup-originals"].map((op, i) => ({ i, op, state: "done" })) };
+  const allDone = { ...J, intents: J.ops.map(({ op, kind }, i) => ({ i, op, kind, state: "done" })) };
   const r = recoverFromObservation({ journal: allDone, observed: obs(before, { "C:\\R\\ImageModels": IMG, "D:\\M": MUS, "C:\\R\\MusicModels": DONE }) });
   assert.equal(r.committed, false);
   assert.ok(!r.ops.some((o) => o.op === "cleanup-original"));
-  const early = { ...J, intents: [{ i: 0, op: "commit", state: "intent" }] };
+  const early = { ...J, intents: allDone.intents.slice(0, -1).map((x) => x.op === "commit" ? { ...x, state: "intent" } : x) };
   assert.equal(recoverFromObservation({ journal: early, observed: obs(after, { "C:\\R\\ImageModels": IMG, "D:\\M": MUS, "C:\\R\\MusicModels": DONE }) }).committed, true);
 });
 
@@ -411,7 +440,7 @@ test("확정 전 — 설정 칸 미기록·빈 값은 기본 자리를 추정하
   held(pre({ ...before, modelsDir: 5 }), "settings-path-unknown");
   held(pre({ ...before, imageDir: { p: "C:\\Old\\ImageModels" } }), "settings-path-unknown");
   // set 단계(받아 둔 것 없음 — 출발 빈 값) + 설정도 빈 칸 → 같음, 할 일 0
-  const setOnly = { jobId: "job2", genBefore: 0, steps: [{ kind: "image", method: "set", from: "", to: "C:\\R\\ImageModels" }], intents: [] };
+  const setOnly = planned({ jobId: "job2", genBefore: 0, steps: [{ kind: "image", method: "set", from: "", to: "C:\\R\\ImageModels" }], intents: [] });
   assert.deepEqual(recoverFromObservation({ journal: setOnly, observed: obs({ gen: 0 }, {}) }), { state: "idle", ops: [], committed: false });
   assert.deepEqual(recoverFromObservation({ journal: setOnly, observed: obs({ gen: 0, imageDir: "" }, {}) }), { state: "idle", ops: [], committed: false });
   assert.deepEqual(recoverFromObservation({ journal: setOnly, observed: obs({ gen: 0, imageDir: undefined }, {}) }), { state: "idle", ops: [], committed: false }); // 관측기가 미기록 키를 undefined로
@@ -422,7 +451,7 @@ test("확정 전 — 설정 칸 미기록·빈 값은 기본 자리를 추정하
 });
 
 test("재현(P3-NULL) — set 빈 출발 그림 + 명시 null + 음악 copy: 정상 음악 롤백이 있어도 전체 계획 동작 0", () => {
-  const mixed = {
+  const mixed = planned({
     jobId: "job3",
     genBefore: 7,
     steps: [
@@ -433,7 +462,7 @@ test("재현(P3-NULL) — set 빈 출발 그림 + 명시 null + 음악 copy: 정
       { i: 0, op: "prepare", state: "done" },
       { i: 1, op: "copy", kind: "music", state: "intent" },
     ],
-  };
+  });
   const dirs = { "D:\\M": MUS, "C:\\R\\MusicModels": OUR };
   // 명시 null → 할 일 0(음악 대상 지우기도 하지 않음)
   held(recoverFromObservation({ journal: mixed, observed: obs({ gen: 7, imageDir: null, modelsDir: "D:\\M" }, dirs) }), "settings-path-unknown");

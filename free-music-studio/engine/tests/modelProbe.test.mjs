@@ -167,7 +167,7 @@ async function withJournal(r, { intents }) {
   return { settings, journal, probe };
 }
 
-test("관측기 결합 — 정상(표시 있는 복사 대상 지우기)·부재(할 일 0)·손상 표시·경로 변경은 needs-check·할 일 0", async () => {
+test("관측기 결합 — 준비 완료 복사만 정리 후보, 준비 미확정·손상 표시·경로 변경은 보류", async () => {
   // 정상: prepare 끝·copy 의도, 복사 대상에 올바른 표시
   {
     const r = await rig();
@@ -177,12 +177,12 @@ test("관측기 결합 — 정상(표시 있는 복사 대상 지우기)·부재
     const pl = await planRecovery({ settings: j.settings, journal: j.journal, probe: j.probe });
     assert.deepEqual([pl.state, pl.ops], ["recovering", [{ op: "remove-marked", kind: "music", path: r.P.newMus }]]);
   }
-  // 부재: 복사 대상이 아직 없음 → 할 일 0
+  // 복사 대상이 없어도 준비 의도만 남으면 보류
   {
     const r = await rig();
     const j = await withJournal(r, { intents: [[0, false]] });
     const pl = await planRecovery({ settings: j.settings, journal: j.journal, probe: j.probe });
-    assert.deepEqual([pl.state, pl.ops], ["idle", []]);
+    assert.deepEqual([pl.state, pl.reason, pl.detail, pl.ops], ["failed", "needs-check", "prepare-pending", []]);
   }
   // 손상 표시: 다른 작업 번호
   {
@@ -206,14 +206,19 @@ test("관측기 결합 — 정상(표시 있는 복사 대상 지우기)·부재
     assert.equal(await stat(path.join(elsewhere, `${MARKER_PREFIX}job1`)).then(() => true), true); // 바깥 그대로
     await rm(r.P.newMus, { force: true }); // 정션만 제거
   }
-  // 경로 변경: 실제 경로가 기록과 다름(주입)
+  // 경로 변경: 준비가 끝났고 실제 경로가 기록과 다름(주입)
   {
     const r = await rig();
-    const j = await withJournal(r, { intents: [[0, false]] });
-    const aliased = createModelProbe({ allowed: r.allowed, fs: { lstat, open, realpath: async (f) => `${f}-alias` } });
+    const j = await withJournal(r, { intents: [[0, true]] });
+    let realpathCalls = 0;
+    const aliased = createModelProbe({ allowed: r.allowed, fs: { lstat, open, realpath: async (f) => {
+      realpathCalls += 1;
+      return `${f}-alias`;
+    } } });
     const pl = await planRecovery({ settings: j.settings, journal: j.journal, probe: aliased });
     // 표시를 읽기 전에 실제 경로를 먼저 확인하므로(Master msg_70a2ff2f1d90) 표시 단계에서 멈춤 — 어느 쪽이든 needs-check·할 일 0
     assert.deepEqual([pl.state, pl.reason, pl.detail, pl.ops], ["failed", "needs-check", "state-unknown", []]);
+    assert.equal(realpathCalls, 1);
   }
 });
 

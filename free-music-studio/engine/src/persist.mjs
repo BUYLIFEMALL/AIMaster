@@ -3,7 +3,9 @@
 // 가짜 메모리 fs로 시험한다(파일 어댑터·복구 연결은 다음 단계). main·gateway는 아직 이 파일을 부르지 않는다.
 import nodePath from "node:path";
 import { randomBytes } from "node:crypto";
-import { rootMoveOps } from "./modelRoot.mjs";
+import { copyPreparePending, journalShapeOk, journalVersionHold } from "./modelRoot.mjs";
+
+export { journalShapeOk };
 
 export class SettingsCorruptError extends Error {
   constructor(why) {
@@ -28,6 +30,7 @@ export class JournalBusyError extends Error {
 
 const isMissing = (e) => e && (e.code === "ENOENT" || e.code === "ENOTDIR");
 const isPlainObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const nonEmptyStr = (v) => typeof v === "string" && v.length > 0;
 
 /**
  * 같은 폴더에 임시 파일을 쓰고 이름 바꾸기로 한 번에 교체한다. 쓰기·교체가 실패하면 임시 파일을 지우려 하고
@@ -47,12 +50,12 @@ export async function writeAtomic(fs, file, text, { p = nodePath, rand = () => r
 }
 
 /** JSON 객체 파일 읽기 — 없으면 null, 손상(형식 오류·객체 아님)이면 { corrupt: why } */
-async function readJsonObject(fs, file) {
+async function readJsonObject(fs, file, missing = isMissing) {
   let text;
   try {
     text = await fs.readFile(file);
   } catch (e) {
-    if (isMissing(e)) return null;
+    if (missing(e)) return null;
     throw e; // 권한 등 읽기 자체 실패는 그대로(손상으로 단정하지 않음)
   }
   let v;
@@ -131,56 +134,14 @@ export function createSettingsStore({ file, fs, p = nodePath, rand } = {}) {
   return { read, update, commit };
 }
 
-// 계획 실행 단계(rootMoveOps가 만드는 것만). 복구 단계(cleanup-original·remove-marked)는 기록하지 않는다
-const PLAN_OPS = new Set(["prepare", "copy", "rename", "verify", "commit", "cleanup-originals"]);
-const KINDS = new Set(["image", "music"]);
-const METHODS = new Set(["copy", "rename", "set"]);
-const nonEmptyStr = (v) => typeof v === "string" && v.length > 0;
-
-/**
- * 복구가 읽는 기록의 모양 검사(Master msg_23dba2d23e6d) — 모호하면 false(→ needs-check, 쓰기·삭제 0).
- * steps: 종류(image|music) 중복 없음, method 열거, to 필수, copy·rename은 from·fromId 필수, set은 from 문자열.
- * ops: 계획 단계만, copy·rename 단계는 같은 method의 step 종류를 가리킴.
- * intents: i는 0 이상 ops 길이 미만 정수, op·kind가 ops[i]와 같음, 번호가 엄격히 늘어남, 마지막 하나만 intent일 수 있음.
- */
-export function journalShapeOk(j) {
-  if (!isPlainObject(j) || !nonEmptyStr(j.jobId) || !Number.isSafeInteger(j.genBefore) || j.genBefore < 0) return false;
-  if (!Array.isArray(j.steps) || !Array.isArray(j.ops) || !Array.isArray(j.intents)) return false;
-  if (j.steps.length === 0) return false; // 빈 계획은 기록하지 않는다(Master msg_3884853870c7)
-  const seen = new Set();
-  for (const s of j.steps) {
-    if (!isPlainObject(s) || !KINDS.has(s.kind) || seen.has(s.kind) || !METHODS.has(s.method) || !nonEmptyStr(s.to)) return false;
-    seen.add(s.kind);
-    if (s.method === "set" ? typeof s.from !== "string" : !(nonEmptyStr(s.from) && nonEmptyStr(s.fromId))) return false;
-  }
-  // 저장된 실행 순서는 계획에서 표준 rootMoveOps로 만든 것과 순서·대상·경로·설정 값까지 정확히 같아야 한다(누락·바뀐 경로·끼워 넣은 단계 → 거절)
-  let canonical;
-  try {
-    canonical = rootMoveOps({ ok: true, noop: false, steps: j.steps });
-  } catch {
-    return false;
-  }
-  if (canonical.length === 0 || JSON.stringify(canonical) !== JSON.stringify(j.ops)) return false;
-  if (!j.ops.every((o) => isPlainObject(o) && PLAN_OPS.has(o.op))) return false;
-  // 의도 기록은 0번부터 빈틈없는 앞부분(prefix) — 건너뛴 단계·앞 단계 없는 commit done 거절
-  for (const [n, x] of j.intents.entries()) {
-    if (!isPlainObject(x) || x.i !== n || n >= j.ops.length) return false;
-    const o = j.ops[n];
-    if (x.op !== o.op || x.kind !== o.kind) return false;
-    if (x.state !== "intent" && x.state !== "done") return false;
-    if (x.state === "intent" && n !== j.intents.length - 1) return false;
-  }
-  return true;
-}
-
 /**
  * 폴더 옮기기 작업 기록 — 단계마다 하기 전 intent, 끝나면 done을 덧붙여 통째로 원자 교체.
  *   start({ jobId, genBefore, steps }) — 기록이 이미 있으면 JournalBusyError(덮지 않음)
  *   intent(i, op, kind?) / done(i)
- *   read() → null(기록 없음) | { corrupt } | { journal }
- *   clear() — 복구·완료 뒤에만(무조건 삭제)
+ *   read() → null(기록 없음) | { blocked }(명시 형식) | { corrupt } | { journal }
+ *   clear() — 별도 소유값을 받지 않는 기존 경로. 명시 형식·손상·미확정 복사 기록은 보존한다.
  *   clearIfSame({ jobId, genBefore, fp }) — 같은 기록일 때만 직렬 구간 안에서 삭제·확인
- * 다시 켤 때의 판단(recoveryInput): 기록 없음 → idle, 손상 → needs-check(지우지 않음), 정상 → 관측 복구로 넘김.
+ * 다시 켤 때는 정확한 부재만 idle. 명시 형식·손상·복사 준비 미확정은 복구 보류.
  */
 export function createMoveJournal({ file, fs, p = nodePath, rand } = {}) {
   let chain = Promise.resolve();
@@ -191,16 +152,19 @@ export function createMoveJournal({ file, fs, p = nodePath, rand } = {}) {
   };
   const valid = (j) => journalShapeOk(j);
   const read = async () => {
-    const r = await readJsonObject(fs, file);
+    const r = await readJsonObject(fs, file, (e) => e?.code === "ENOENT");
     if (r === null) return null;
     if (r.corrupt) return { corrupt: r.corrupt };
+    const version = journalVersionHold(r.value);
+    if (version) return { blocked: version };
     return valid(r.value) ? { journal: r.value } : { corrupt: "shape" };
   };
   const save = (j) => writeAtomic(fs, file, JSON.stringify(j, null, 2), { p, rand });
   const mutate = (fn) =>
     serial(async () => {
       const r = await read();
-      if (!r || !r.journal) throw new Error(r?.corrupt ? "작업 기록이 손상돼 있습니다." : "작업 기록이 없습니다.");
+      if (!r) throw new Error("작업 기록이 없습니다.");
+      if (!r.journal) throw new Error(r.blocked ? "작업 기록 형식을 지원하지 않습니다." : "작업 기록이 손상돼 있습니다.");
       const j = r.journal;
       fn(j);
       await save(j);
@@ -233,6 +197,11 @@ export function createMoveJournal({ file, fs, p = nodePath, rand } = {}) {
       }),
     clear: () =>
       serial(async () => {
+        const r = await read();
+        if (r === null) return;
+        if (!r.journal || copyPreparePending(r.journal)) {
+          throw Object.assign(new Error("확인할 작업 기록을 보존했습니다."), { code: "JOURNAL_NEEDS_CHECK" });
+        }
         try {
           await fs.rm(file);
         } catch (e) {
@@ -243,7 +212,7 @@ export function createMoveJournal({ file, fs, p = nodePath, rand } = {}) {
      * 조건부 삭제(Master msg_8a4fef3ddaeb) — token = { jobId, genBefore, fp }(최초로 읽은 기록의 작업 번호·세대·JSON 지문).
      * start·intent·done·clear와 같은 직렬 구간 안에서 「검증된 현재 기록 읽기 → 비교 → 삭제 → 삭제 확인」을 한 번에 한다.
      *   일치 + 삭제 확인 → { cleared: true }
-     *   기록 없음 · 다른 작업 · 같은 번호 새 세대 · 내용 변경 → { cleared: false }(지우지 않음)
+     *   기록 없음 · 다른 작업/세대/내용 · 명시 형식 · 복사 준비 미확정 → { cleared: false }
      *   손상 기록 · 읽기/삭제 오류 · 삭제 중 ENOENT(다른 곳에서 사라짐) · 삭제 뒤 다시 보임 → 예외(성공으로 보지 않음, 보류)
      * 주의: 직렬화는 이 인스턴스 안에서만 보장한다. 다른 프로세스·다른 인스턴스가 같은 파일을 바꾸는 것은 막지 못한다
      * (실제 파일 소유권·잠금은 실제 어댑터 연결 단계의 별도 조건).
@@ -254,9 +223,10 @@ export function createMoveJournal({ file, fs, p = nodePath, rand } = {}) {
           throw new TypeError("조건부 삭제의 기록 식별값이 올바르지 않습니다.");
         }
         const r = await read(); // 읽기 오류는 그대로 던짐
-        if (r === null) return Object.freeze({ cleared: false });
+        if (r === null || r.blocked) return Object.freeze({ cleared: false });
         if (!r.journal) throw Object.assign(new Error("작업 기록이 손상돼 있어 지우지 않았습니다."), { code: "JOURNAL_CORRUPT", detail: r.corrupt });
         const j = r.journal;
+        if (copyPreparePending(j)) return Object.freeze({ cleared: false });
         if (j.jobId !== token.jobId || j.genBefore !== token.genBefore || JSON.stringify(j) !== token.fp) return Object.freeze({ cleared: false });
         try {
           await fs.rm(file);
@@ -265,16 +235,45 @@ export function createMoveJournal({ file, fs, p = nodePath, rand } = {}) {
           throw e;
         }
         // 삭제 확인 — 다시 읽어 정확한 없음이어야 성공
-        const after = await readJsonObject(fs, file);
+        const after = await read();
         if (after !== null) throw Object.assign(new Error("지운 뒤에도 작업 기록이 남아 있습니다."), { code: "JOURNAL_CLEAR_UNKNOWN" });
         return Object.freeze({ cleared: true });
       }),
   };
 }
 
+/** 실제 읽기와 주입된 읽기 모두 명시 형식·손상·복사 준비 미확정을 복구 계획으로 넘기지 않는다. */
+export function classifyJournalRead(result) {
+  if (result === null) return { kind: "absent" };
+  const unknown = (detail = "journal-unknown") => ({ kind: "unknown", detail });
+  try {
+    if (!isPlainObject(result)) return unknown();
+    const keys = Reflect.ownKeys(result);
+    if (keys.length !== 1) return unknown();
+    const descriptor = Object.getOwnPropertyDescriptor(result, keys[0]);
+    if (!descriptor || !Object.hasOwn(descriptor, "value")) return unknown();
+    const value = descriptor.value;
+    if (keys[0] === "corrupt") {
+      return nonEmptyStr(value) ? { kind: "corrupt", detail: `journal-${value}` } : unknown();
+    }
+    if (keys[0] === "blocked" && (value === "version-2" || value === "version-unsupported")) {
+      return { kind: "blocked", detail: `journal-${value}` };
+    }
+    if (keys[0] !== "journal") return unknown();
+    const version = journalVersionHold(value);
+    if (version) return { kind: "blocked", detail: `journal-${version}` };
+    if (!journalShapeOk(value)) return unknown("journal-shape");
+    if (copyPreparePending(value)) return { kind: "blocked", detail: "prepare-pending" };
+    return { kind: "journal", journal: value };
+  } catch {
+    return unknown();
+  }
+}
+
 /** 다시 켤 때 작업 기록을 보고 다음 판단으로 — 관측 복구(recoverFromObservation)는 journal이 있을 때만 */
 export function recoveryInput(readResult) {
-  if (readResult === null || readResult === undefined) return { state: "idle" };
-  if (readResult.corrupt) return { state: "failed", reason: "needs-check", detail: `journal-${readResult.corrupt}` };
-  return { state: "recovering", journal: readResult.journal };
+  const c = classifyJournalRead(readResult);
+  if (c.kind === "absent") return { state: "idle" };
+  if (c.kind === "journal") return { state: "recovering", journal: c.journal };
+  return { state: "failed", reason: "needs-check", detail: c.detail };
 }

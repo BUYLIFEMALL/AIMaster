@@ -10,7 +10,8 @@
 // - 확인 전 recovering: 모든 동작 뒤 다시 관측(plan 재호출)해서 할 일 0(idle)일 때만 기록을 지우고 idle·settled. 할 일이 남거나 판단이 바뀌면 recovering/failed 유지.
 // - 불명: 계획이 idle·recovering이 아니면(failed 등) 동작 0, 기록 보존.
 
-import { classifyJournalRead } from "./observe.mjs";
+import { isMarkedCopyTarget } from "./modelRoot.mjs";
+import { classifyJournalRead } from "./persist.mjs";
 
 const ALLOWED = {
   rename: (o) => typeof o.from === "string" && !!o.from && typeof o.to === "string" && !!o.to && (o.kind === "image" || o.kind === "music"),
@@ -110,8 +111,17 @@ async function readOwned(journal) {
   const c = classifyJournalRead(jr);
   if (c.kind === "absent") return { absent: true };
   if (c.kind !== "journal") return { unknown: c.detail };
-  return { journal: c.journal, fp: JSON.stringify(c.journal) };
+  try {
+    const fp = JSON.stringify(c.journal);
+    const snapshot = classifyJournalRead({ journal: JSON.parse(fp) });
+    if (snapshot.kind !== "journal") return { unknown: snapshot.detail };
+    return { journal: snapshot.journal, fp };
+  } catch {
+    return { unknown: "journal-shape" };
+  }
 }
+
+const sameRecord = (current, first) => current.fp === first.fp;
 
 /** 조건부 삭제 응답 판정 — 정확히 { cleared: true }(data 속성 하나)만 true, { cleared: false }만 false, 그 밖은 null(불명) */
 function clearVerdict(res) {
@@ -158,14 +168,18 @@ export function createRecoveryDispatcher({ plan, fx, journal }) {
         const ops = c1.snap.ops;
         // 계획을 세우는 사이 기록이 바뀌거나 다른 작업 기록으로 교체됐으면 동작 0
         const second = await readOwned(journal);
-        if (second.unknown || second.absent || second.fp !== first.fp) return hold("journal-changed");
-        const jr = { journal: first.journal };
+        if (!sameRecord(second, first)) return hold("journal-changed");
+        if (ops.some((o) => o.op === "remove-marked" && !isMarkedCopyTarget(second.journal, o.kind, o.path))) {
+          return hold("remove-marked-unconfirmed");
+        }
         const total = ops.length;
         let done = 0;
         for (const o of ops) {
+          // 앞 동작을 기다리는 동안 기록이 변경됐으면 남은 파일 동작은 하지 않는다.
+          if (done > 0 && !sameRecord(await readOwned(journal), first)) return hold("journal-changed", done, total);
           try {
             if (o.op === "rename") await fx.rename(o.from, o.to);
-            else if (o.op === "remove-marked") await fx.removeMarked(o.path, jr.journal.jobId);
+            else if (o.op === "remove-marked") await fx.removeMarked(o.path, second.journal.jobId);
             else await fx.removeOriginal(o.path, o.kind);
           } catch {
             return { state: "failed", reason: "needs-check", detail: "op-failed", done, total };
@@ -185,7 +199,7 @@ export function createRecoveryDispatcher({ plan, fx, journal }) {
         if (c2.kind !== "ok" || c2.snap.state !== "idle") return { state: "recovering", done, total };
         // 지우기 직전에도 같은 기록(같은 작업·같은 내용)인지 — 바뀌었으면 지우지 않음
         const third = await readOwned(journal);
-        if (third.unknown || third.absent || third.fp !== first.fp) return hold("journal-changed", done, total);
+        if (!sameRecord(third, first)) return hold("journal-changed", done, total);
         // 조건부 삭제(Master msg_eea1920c1ca3) — 처음 읽은 기록의 소유값(작업 번호·세대·내용 지문)과 같을 때만 저장소가 한 호출 안에서 지운다.
         // 무조건 지우는 clear()로 대신하지 않는다. 확인된 성공({ cleared: true })만 idle·settled
         let res;

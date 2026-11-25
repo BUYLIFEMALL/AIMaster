@@ -379,28 +379,89 @@ export function normalizeResult(r, okData = {}) {
   return { ok: false, status, reason, error: SCOPED_MESSAGES[reason] };
 }
 
+/** 명시 형식은 기존 기록으로 해석하지 않는다. v2 내부 계획도 이 복구 경로에 들어오지 않는다. */
+export function journalVersionHold(j) {
+  if (!j || typeof j !== "object") return null;
+  const format = Object.getOwnPropertyDescriptor(j, "format");
+  if (!format) return null;
+  return format.value === 2 ? "version-2" : "version-unsupported";
+}
+
+const isJournalObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const journalString = (v) => typeof v === "string" && v.length > 0;
+
+/** 기존 기록은 표준 계획과 의도의 연속된 앞부분만 허용한다. */
+export function journalShapeOk(j) {
+  if (!isJournalObject(j) || journalVersionHold(j) || !journalString(j.jobId) || !Number.isSafeInteger(j.genBefore) || j.genBefore < 0) return false;
+  if (!Array.isArray(j.steps) || !j.steps.length || !Array.isArray(j.ops) || !Array.isArray(j.intents)) return false;
+  const seen = new Set();
+  for (const s of j.steps) {
+    if (!isJournalObject(s) || !STEP_KINDS.includes(s.kind) || seen.has(s.kind) || !STEP_METHODS.includes(s.method) || !journalString(s.to)) return false;
+    seen.add(s.kind);
+    if (s.method === "set" ? typeof s.from !== "string" : !(journalString(s.from) && journalString(s.fromId))) return false;
+  }
+  let canonical;
+  try {
+    canonical = rootMoveOps({ ok: true, noop: false, steps: j.steps });
+  } catch {
+    return false;
+  }
+  if (!canonical.length || j.ops.length !== canonical.length || JSON.stringify(canonical) !== JSON.stringify(j.ops)) return false;
+  for (const [i, op] of j.ops.entries()) {
+    if (!isJournalObject(op) || op.op !== canonical[i].op) return false;
+  }
+  for (const [i, x] of j.intents.entries()) {
+    const o = j.ops[i];
+    if (!o || !isJournalObject(x) || x.i !== i || x.op !== o.op || x.kind !== o.kind) return false;
+    if (x.state !== "done" && (x.state !== "intent" || i !== j.intents.length - 1)) return false;
+  }
+  return true;
+}
+
+const prepareDone = (j) => {
+  const first = j.intents[0];
+  return first?.i === 0 && first.op === "prepare" && first.state === "done";
+};
+
+/** 읽기 모양을 검증한 뒤 사용한다. rename/set 전용 계획의 prepare에는 만들 폴더가 없다. */
+export function copyPreparePending(j) {
+  return j.steps.some((step) => step.method === "copy") && !prepareDone(j);
+}
+
+/** 검증된 같은 v1 기록에 있는 정확한 복사 대상만 정리 후보로 인정한다. */
+export function isMarkedCopyTarget(j, kind, target) {
+  return prepareDone(j) && j.steps.some((step) => step.method === "copy" && step.kind === kind && step.to === target);
+}
+
 /**
  * 중단 복구 판정(작업 전 의도 + 실제 관측 + 폴더 정체성, ENGINE-MODEL-ROOT-CONTRACT). 파일은 건드리지 않고 할 일만 돌려준다.
- * journal: { jobId, genBefore, steps: [{ kind, method, from, to, fromId }], intents: [{ i, op, kind, state: "intent"|"done" }] }
+ * journal: null 또는 canonical v1 { jobId, genBefore, steps, ops, intents }.
  *   fromId = 계획 때 잰 출발 폴더 정체성(볼륨 번호 + 파일 번호 등). 옮기는 단계(copy·rename)는 반드시 있어야 한다.
  *   단계마다 하기 「전」에 intent, 끝나면 done.
  * observed: { settings: { gen, lastJob, imageDir, modelsDir }, dirs: { [경로]: { exists, id, marker, complete } } }
  *   id = 지금 그 경로에 있는 폴더의 정체성, marker = 이 작업이 만든 표시 파일(.aimaster-move-<jobId>), complete = 복사·확인 완료 표시.
- * 판정은 완료 기록이 아니라 관측으로 한다(rename·설정 교체 직후 기록 전 중단).
+ * 복사 대상 준비는 완료 기록이 있어야 한다. 이후 rename·설정 교체 직후 기록 전 중단은 관측으로 판정한다.
  * - 이름 바꾸기 되돌리기: 그 단계의 의도 기록이 있고, 대상 자리에 있는 폴더 정체성이 원래 출발 폴더와 같을 때만(Master msg_7e4f69e306bf ①).
  * - 원본 정리(저장 후): 설정 세대 = genBefore+1·lastJob = 이 작업·두 경로가 대상, 대상 완성 표시, 원본 정체성이 계획 때와 같을 때만.
  * - 정체성을 모르거나 바뀜·애매·충돌 → state "failed", reason "needs-check", 할 일 0(자동 삭제·되돌리기 0, 회원에게 확인 안내만).
  */
 export function recoverFromObservation({ journal, observed }) {
   const fail = (why) => ({ state: "failed", reason: "needs-check", detail: why, ops: [] });
-  if (!journal?.jobId || !Array.isArray(journal.steps)) return { state: "idle", ops: [] };
+  if (journal === null) return { state: "idle", ops: [] };
+  try {
+    const version = journalVersionHold(journal);
+    if (version) return fail(`journal-${version}`);
+    if (!journalShapeOk(journal)) return fail("journal-shape");
+    if (copyPreparePending(journal)) return fail("prepare-pending");
+  } catch {
+    return fail("journal-shape");
+  }
   const s = observed?.settings ?? {};
   const dir = (x) => observed?.dirs?.[x] ?? { exists: false };
   const KEY = { image: "imageDir", music: "modelsDir" };
-  const intended = (op, kind) => (journal.intents ?? []).some((o) => o.op === op && (o.kind === undefined || o.kind === kind));
+  const intended = (op, kind) => journal.intents.some((o) => o.op === op && o.kind === kind);
   const sameId = (d, id) => !!id && d.exists && d.id !== undefined && d.id === id;
   const movers = journal.steps.filter((x) => x.method === "copy" || x.method === "rename");
-  if (movers.some((x) => !x.fromId)) return fail("identity-unknown");
   const committed = s.lastJob === journal.jobId;
   if (committed) {
     if (s.gen !== journal.genBefore + 1) return fail("generation-mismatch");

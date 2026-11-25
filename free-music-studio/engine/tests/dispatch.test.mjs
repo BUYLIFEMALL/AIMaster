@@ -190,6 +190,8 @@ test("불명·잘못된 계획·기록 없음 → 동작 0(기록 보존)", asyn
     const fs = memFs();
     const journal = createMoveJournal({ file: JOURNAL, fs, p });
     await journal.start({ jobId: "job1", genBefore: 0, steps: STEPS, ops: OPS });
+    await journal.intent(0, "prepare");
+    await journal.done(0);
     const d = createRecoveryDispatcher({ plan: async () => fp, fx: w.fx, journal: ownedJournal(journal) });
     const out = await d.run();
     assert.equal(out.state, "failed", JSON.stringify(fp));
@@ -201,6 +203,8 @@ test("불명·잘못된 계획·기록 없음 → 동작 0(기록 보존)", asyn
   const fs = memFs();
   const journal = createMoveJournal({ file: JOURNAL, fs, p });
   await journal.start({ jobId: "job1", genBefore: 0, steps: STEPS, ops: OPS });
+  await journal.intent(0, "prepare");
+  await journal.done(0);
   assert.equal((await createRecoveryDispatcher({ plan: async () => Promise.reject(new Error("x")), fx: w.fx, journal: ownedJournal(journal) }).run()).detail, "plan-error");
   // 기록이 없으면 계획이 할 일이 있다고 해도 동작 0
   const w2 = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
@@ -227,7 +231,7 @@ test("정리 확인 전에는 recovering — 동작 뒤 다시 관측해 할 일
 });
 
 // ── Master msg_90bbbe72e0a3 재현·보완 ──
-const GOOD = { jobId: "job1", genBefore: 7, steps: STEPS, ops: OPS, intents: [] };
+const GOOD = { jobId: "job1", genBefore: 7, steps: STEPS, ops: OPS, intents: [{ i: 0, op: "prepare", state: "done" }] };
 const RENAME_OP = { op: "rename", kind: "image", from: NEW_IMG, to: OLD_IMG };
 /** 주입 기록 — read 응답을 차례대로 돌려주고, clear 호출을 센다 */
 function injectedJournal(responses) {
@@ -513,6 +517,83 @@ const okPlan = () => {
   let n = 0;
   return async () => (n++ === 0 ? { state: "recovering", ops: [RENAME_OP] } : { state: "idle", ops: [] });
 };
+
+test("복사 준비 미확정·명시 형식·손상·읽기 거부에서는 계획이나 파일 어댑터를 부르지 않는다", async () => {
+  const v2 = { format: 2, rev: 0, plan: GOOD, prepareNative: [] };
+  const cases = [
+    [{ journal: { ...GOOD, intents: [] } }, "prepare-pending"],
+    [{ journal: { ...GOOD, intents: [{ i: 0, op: "prepare", state: "intent" }] } }, "prepare-pending"],
+    [{ journal: v2 }, "journal-version-2"],
+    [{ journal: { ...GOOD, ...v2 } }, "journal-version-2"],
+    [{ blocked: "version-unsupported" }, "journal-version-unsupported"],
+    [{ corrupt: "parse" }, "journal-parse"],
+    [undefined, "journal-unknown"],
+    [err("EACCES"), "journal-read"],
+  ];
+  for (const [record, detail] of cases) {
+    const calls = [];
+    const called = async () => { calls.push("effect"); };
+    const plan = async () => {
+      calls.push("plan");
+      return { state: "idle", ops: [] }; // 주입 계획이 완료라고 해도 기록을 지우지 않는다.
+    };
+    const journal = {
+      read: async () => {
+        if (record instanceof Error) throw record;
+        return record;
+      },
+      clearIfSame: called,
+      clear: called,
+    };
+    const fx = { rename: called, removeMarked: called, removeOriginal: called };
+    assert.deepEqual(await createRecoveryDispatcher({ plan, fx, journal }).run(), { state: "failed", reason: "needs-check", detail, done: 0, total: 0 });
+    assert.deepEqual(calls, [], detail);
+  }
+});
+
+test("주입된 remove-marked는 완료된 v1의 정확한 복사 종류·대상과 어긋나면 전체 동작 0", async () => {
+  const steps = [STEPS[0]];
+  const onlyRename = { ...GOOD, steps, ops: rootMoveOps({ ok: true, steps }) };
+  const cases = [
+    [GOOD, { op: "remove-marked", kind: "music", path: NEW_IMG }],
+    [GOOD, { op: "remove-marked", kind: "image", path: NEW_MUS }],
+    [onlyRename, { op: "remove-marked", kind: "image", path: NEW_IMG }],
+    [{ ...onlyRename, intents: [] }, { op: "remove-marked", kind: "image", path: NEW_IMG }],
+  ];
+  for (const [record, remove] of cases) {
+    const w = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
+    const journal = storeJournal(record);
+    const plan = async () => ({ state: "recovering", ops: [RENAME_OP, remove] });
+    const result = await createRecoveryDispatcher({ plan, fx: w.fx, journal }).run();
+    assert.deepEqual([result.reason, result.detail, result.done], ["needs-check", "remove-marked-unconfirmed", 0]);
+    assert.deepEqual(w.calls, []);
+    assert.deepEqual(journal.tokens, []);
+    assert.equal(journal.rec, record);
+  }
+});
+
+test("첫 복구 파일 동작 뒤 기록이 교체되면 나머지 표식 정리와 조건부 삭제가 중단된다", async () => {
+  const pending = { ...GOOD, intents: [{ i: 0, op: "prepare", state: "intent" }] };
+  const next = { op: "remove-marked", kind: "music", path: NEW_MUS };
+  for (const replacement of [pending, { format: 2, rev: 0, plan: GOOD, prepareNative: [] }]) {
+    const journal = storeJournal(GOOD);
+    const calls = [];
+    const fx = {
+      rename: async () => {
+        calls.push("rename");
+        journal.rec = replacement;
+      },
+      removeMarked: async () => { calls.push("remove-marked"); },
+    };
+    const plan = async () => ({ state: "recovering", ops: [RENAME_OP, next] });
+    const result = await createRecoveryDispatcher({ plan, fx, journal }).run();
+    assert.deepEqual(result, { state: "failed", reason: "needs-check", detail: "journal-changed", done: 1, total: 2 });
+    assert.deepEqual(calls, ["rename"]);
+    assert.deepEqual(journal.tokens, []);
+    assert.equal(journal.clears + journal.plainClears, 0);
+    assert.equal(journal.rec, replacement);
+  }
+});
 
 test("조건부 삭제 — 같은 기록이면 한 호출로 지우고 idle·settled, 소유값은 처음 읽은 기록의 작업 번호·세대·지문", async () => {
   const w = world({ [NEW_IMG]: { dev: 5, ino: 11 } });

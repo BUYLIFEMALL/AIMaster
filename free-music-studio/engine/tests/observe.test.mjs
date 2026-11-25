@@ -74,14 +74,14 @@ const STEPS = [
 ];
 const OPS = rootMoveOps({ ok: true, noop: false, steps: STEPS });
 
-async function setup({ settings = { gen: 7, lastJob: "old", imageDir: OLD_IMG, modelsDir: MUS, extra: 1 }, genBefore = 7, upTo = -1, commit = false } = {}) {
+async function setup({ settings = { gen: 7, lastJob: "old", imageDir: OLD_IMG, modelsDir: MUS, extra: 1 }, genBefore = 7, upTo = 0, commit = false } = {}) {
   const fs = memFs(settings === null ? {} : { [SETTINGS]: typeof settings === "string" ? settings : JSON.stringify(settings) });
   const store = createSettingsStore({ file: SETTINGS, fs, p });
   const journal = createMoveJournal({ file: JOURNAL, fs, p });
   await journal.start({ jobId: "job1", genBefore, steps: STEPS, ops: OPS });
   for (let i = 0; i <= upTo; i++) {
     await journal.intent(i, OPS[i].op, OPS[i].kind);
-    if (i < upTo) await journal.done(i);
+    if (i === 0 || i < upTo) await journal.done(i);
   }
   if (commit) await store.commit({ jobId: "job1", set: { imageDir: NEW_IMG, modelsDir: NEW_MUS }, genBefore });
   // 「다시 켜기」 — 새 인스턴스로 읽는다
@@ -98,6 +98,36 @@ test("작업 기록 없음 → idle, 손상 기록 → needs-check(쓰기·삭�
   assert.equal(bad.log.length, 0);
 });
 
+test("복사 준비 미확정·명시 형식·읽기 실패는 설정과 probe보다 먼저 보류한다", async () => {
+  const legacy = { jobId: "job1", genBefore: 7, steps: STEPS, ops: OPS, intents: [] };
+  const confirmed = { ...legacy, intents: [{ i: 0, op: "prepare", state: "done" }] };
+  const v2 = { format: 2, rev: 0, plan: confirmed, prepareNative: [] };
+  const cases = [
+    [legacy, "prepare-pending"],
+    [{ ...legacy, intents: [{ i: 0, op: "prepare", state: "intent" }] }, "prepare-pending"],
+    [v2, "journal-version-2"],
+    [{ ...confirmed, format: 2 }, "journal-version-2"],
+    [{ ...confirmed, format: 3 }, "journal-version-unsupported"],
+  ];
+  const calls = [];
+  const settings = { read: async () => { calls.push("settings"); } };
+  const onProbe = async () => { calls.push("probe"); };
+  const probe = { stat: onProbe, marker: onProbe, complete: onProbe, realpath: onProbe };
+  for (const [record, detail] of cases) {
+    const fs = memFs({ [JOURNAL]: JSON.stringify(record) });
+    const disk = createMoveJournal({ file: JOURNAL, fs, p });
+    for (const journal of [disk, { read: async () => ({ journal: record }) }]) {
+      assert.deepEqual(await planRecovery({ journal, settings, probe, p }), { state: "failed", reason: "needs-check", detail, ops: [] });
+    }
+    assert.deepEqual(fs.log, []);
+  }
+  for (const code of ["EACCES", "ENOTDIR"]) {
+    const journal = { read: async () => { throw err(code); } };
+    assert.deepEqual(await planRecovery({ journal, settings, probe, p }), { state: "failed", reason: "needs-check", detail: "journal-read", ops: [] });
+  }
+  assert.deepEqual(calls, []);
+});
+
 test("설정 손상·gen 이상 → needs-check, gen 칸 없는 예전 설정은 0으로(계약)", async () => {
   for (const s of ["{broken", JSON.stringify({ gen: -1 }), JSON.stringify({ gen: "7" }), JSON.stringify({ gen: 1.5 })]) {
     const e = await setup({ settings: s, genBefore: 0 });
@@ -109,7 +139,7 @@ test("설정 손상·gen 이상 → needs-check, gen 칸 없는 예전 설정은
   assert.equal(settingsGen({}), 0);
   assert.equal(settingsGen({ gen: 3 }), 3);
   assert.equal(settingsGen({ gen: null }), null);
-  // gen 없는 예전 설정 + 기록 genBefore 0 → 정상 판단(시작 전 끊김 = 할 일 없음)
+  // gen 없는 예전 설정 + 기록 genBefore 0 → 준비를 마쳤지만 대상이 없으면 할 일 없음
   const e = await setup({ settings: { imageDir: OLD_IMG, modelsDir: MUS }, genBefore: 0 });
   const r = await planRecovery({ ...e, probe: fakeProbe({ [OLD_IMG]: { dev: 5, ino: 11 }, [MUS]: { dev: 7, ino: 22 } }), p });
   assert.deepEqual(r, { state: "idle", ops: [], committed: false });
@@ -284,7 +314,7 @@ test("관측 — 실경로가 볼륨 없는 루트 상대·드라이브 상대·
 });
 
 test("관측 — 주입 기록이 모양 검사를 건너뛰어도 잘못된 steps·ops·intents는 needs-check(ops 0)", async () => {
-  const good = { jobId: "job1", genBefore: 7, steps: STEPS, ops: OPS, intents: [] };
+  const good = { jobId: "job1", genBefore: 7, steps: STEPS, ops: OPS, intents: [{ i: 0, op: "prepare", state: "done" }] };
   const bads = {
     "steps [null]": { ...good, steps: [null] },
     "빈 steps·ops": { ...good, steps: [], ops: [] },
@@ -310,7 +340,7 @@ test("관측 — 주입 기록이 모양 검사를 건너뛰어도 잘못된 ste
 
 // ── Master msg_bb4121827a2c(Mac msg_1b2c223ac550) 보완 ──
 test("기록 읽기 응답 분류 — 정확한 없음·검증된 정상만 진행, 모호·비일관·손상은 needs-check(예외·설정·경로 조회 0)", async () => {
-  const good = { jobId: "job1", genBefore: 7, steps: STEPS, ops: OPS, intents: [] };
+  const good = { jobId: "job1", genBefore: 7, steps: STEPS, ops: OPS, intents: [{ i: 0, op: "prepare", state: "done" }] };
   assert.deepEqual(classifyJournalRead(null), { kind: "absent" });
   assert.deepEqual(classifyJournalRead({ journal: good }), { kind: "journal", journal: good });
   assert.deepEqual(classifyJournalRead({ corrupt: "parse" }), { kind: "corrupt", detail: "journal-parse" });
