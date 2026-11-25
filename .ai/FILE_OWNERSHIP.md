@@ -1325,3 +1325,4 @@ ENGINE-089-N3A-FIX / CC-MUSIC-01 해제: da7fa47d2.
 ENGINE-089-N3B / CC-MUSIC-01: 주인님 「진행시켜」, 13-1 후속 후보 N3b(판정 함수). free-music-studio/engine/src/adoptDecide.mjs(새)·engine/tests/adoptDecide.test.mjs(새)만. 파일 시스템·해제·삭제·설정 쓰기·게이트웨이·엔진·빌드·배포 0.
 ENGINE-089-N3B / CC-MUSIC-01 해제: 6fd69861b.
 ENGINE-089-N3C / CC-MUSIC-01: 주인님 「진행시켜」, 13-1 후속 후보 N3c(되돌리기 모의). free-music-studio/engine/src/adoptRevert.mjs(새)·engine/tests/adoptRevert.test.mjs(새)만. 잠금 해제·설정·게이트웨이·실제 폴더·엔진·빌드·배포 0(삭제는 주입 시험용 소유자 메모리 안에서만).
+ENGINE-089-N3B-FIX / CC-MUSIC-01: Master msg_67725e549730. free-music-studio/engine/src/adoptDecide.mjs·engine/tests/adoptDecide.test.mjs만. 실제 파일·해제·설정·연결·빌드·배포 0. (ENGINE-089-N3C 작업 파일은 미커밋 그대로 보류)
