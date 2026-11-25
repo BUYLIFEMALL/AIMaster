@@ -10,7 +10,12 @@ import nodePath from "node:path";
 export const CUSTOM_KINDS = Object.freeze(["image", "music"]); // 종류 목록은 이 한 곳 — 나중에 영상 등이 늘면 여기와 KEY만 추가
 export const SETTING_KEY = Object.freeze({ image: "imageDir", music: "modelsDir" });
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
-const okDir = (p, x) => typeof x === "string" && x.length > 0 && !/[\u0000-\u001f\u007f]/.test(x) && p.isAbsolute(x) && p.resolve(x) === x;
+// 윈도우 경로는 작업 위치(cwd)와 무관하게 볼륨이 입력 자체에 있어야 한다 — 루트가 드라이브 고정(X:\) 또는 완전한 UNC(\\서버\공유\)만.
+// 루트만 「\」(드라이브 미지정)·드라이브 상대(X:abc)·불완전 UNC·장치 경로(\\?\ \\.\)는 거절(Master msg_dca09c9eed6b)
+const WIN_DRIVE_ROOT = /^[A-Za-z]:\\$/;
+const WIN_UNC_ROOT = /^\\\\[^\\?.][^\\]*\\[^\\]+\\$/;
+const volumeFixed = (p, x) => p.sep !== "\\" || WIN_DRIVE_ROOT.test(p.parse(x).root) || WIN_UNC_ROOT.test(p.parse(x).root);
+const okDir = (p, x) => typeof x === "string" && x.length > 0 && !/[\u0000-\u001f\u007f]/.test(x) && p.isAbsolute(x) && volumeFixed(p, x) && p.resolve(x) === x;
 
 /**
  * 설정에서 custom 표시 읽기 — { ok: true, custom: { image: bool, music: bool } } | { ok: false, why: "custom-unknown" }

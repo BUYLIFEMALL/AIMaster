@@ -31,6 +31,27 @@ test("pickCustomPatch — 그 종류 칸과 custom만, 다른 표시 보존, 잘
   assert.equal(pickCustomPatch({ settings: { custom: 1 }, kind: "image", dir: "E:\\I", p: w }).why, "custom-unknown");
 });
 
+test("Master 재현 — 호스트 작업 위치가 POSIX여도 볼륨 없는 윈도우 경로는 거절, 드라이브·완전한 UNC·POSIX는 유지", () => {
+  const orig = process.cwd;
+  process.cwd = () => "/home/user"; // POSIX 호스트에서 path.win32를 쓰는 상황 흉내
+  try {
+    assert.equal(w.resolve("\\Models\\Example"), "\\Models\\Example"); // 이전 실패 조건 재현(원문 그대로 정규화 통과)
+    for (const dir of ["\\Models\\Example", "\\", "C:Models", "\\\\srv", "\\\\srv\\share", "\\\\?\\C:\\x", "\\\\.\\C:\\x", "\\\\?\\UNC\\srv\\share\\x"]) {
+      assert.equal(pickCustomPatch({ settings: {}, kind: "image", dir, p: w }).why, "invalid-dir", dir);
+    }
+    for (const dir of ["C:\\Models", "e:\\Free_AI_Model\\Image_Model", "\\\\nas\\share\\Models", "\\\\nas\\share\\"]) {
+      assert.equal(pickCustomPatch({ settings: {}, kind: "image", dir, p: w }).ok, true, dir);
+    }
+  } finally {
+    process.cwd = orig;
+  }
+  // POSIX 기존 동작
+  const px = path.posix;
+  assert.equal(pickCustomPatch({ settings: {}, kind: "music", dir: "/Volumes/Data/Music_Model", p: px }).ok, true);
+  assert.equal(pickCustomPatch({ settings: {}, kind: "music", dir: "rel/x", p: px }).why, "invalid-dir");
+  assert.equal(pickCustomPatch({ settings: {}, kind: "music", dir: "/a/../b", p: px }).why, "invalid-dir");
+});
+
 test("resetDefaultPatch — 그 종류 칸·표시를 미기록으로, 다른 표시 보존, 마지막이면 custom 칸도 미기록", () => {
   assert.deepEqual({ ...resetDefaultPatch({ settings: { custom: { image: true, music: true } }, kind: "image" }).patch }, { imageDir: undefined, custom: { music: true } });
   assert.deepEqual({ ...resetDefaultPatch({ settings: { custom: { music: true } }, kind: "music" }).patch }, { modelsDir: undefined, custom: undefined });
