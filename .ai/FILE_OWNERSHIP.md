@@ -1053,3 +1053,4 @@ IMG-ENGINE-DELETE-RECOVER / CC-ECOM-01: Master msg_00f305ed44c1(목록 재확인
 IMG-ENGINE-DELETE-RECOVER / CC-ECOM-01 해제(engineView.test.mjs는 바뀌지 않음).
 MOV-STALE-PENDING-CLEANUP / CC-MOVIE-01: 주인님 「직접 할 수 있는 것부터 가짓수 줄이기」. 이미 배포된 「미배포 대기」 표시 정정(커밋 조상 대조): ai-video-studio·shorts-onestop-studio·shots·video-to-gif docs/IMPROVEMENTS.md, shorts-onestop-studio/docs/IMPROVEMENT_BACKLOG.md, docs/roles/video.md, docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md(스킬·플러그인 절). 코드·빌드·배포 0.
 MOV-STALE-PENDING-CLEANUP 해제 / CC-MOVIE-01: 22c8675df.
+MOV-M1-SILENCE-TRIM / CC-MOVIE-01: 주인님 채팅 「진행해」(영상 자동화 플랜 M1). ai-video-studio/lib/clip/silenceTrim.ts(새)·lib/clip/clipPlan.ts(무음 부분만)·components/clip/ClipStudio.tsx(무음 설정 칸)·tests/silenceTrim.test.mjs(새)·package.json test 한 줄·docs/IMPROVEMENTS.md, 결과 파일. 공용 등록 docs/SHARED_MODULES.md·SHARED_FEATURE_MAP.md는 safe-commit. 원스톱 사본은 흐름 확인 뒤 별도. 빌드·배포·DB·유료 0.
