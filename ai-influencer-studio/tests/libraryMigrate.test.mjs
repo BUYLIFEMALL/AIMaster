@@ -33,7 +33,8 @@ function fake(initial = {}, { rows = {}, listError = false, listCount = null } =
     list: async (dir, opts) => {
       calls.list += 1;
       if (listError) return { data: null, error: { message: "x" } };
-      const names = [...files.keys()].filter((p) => p.startsWith(`${dir}/`) && !p.slice(dir.length + 1).includes("/")).map((p) => ({ name: p.slice(dir.length + 1), updated_at: "2026-11-23T00:00:00Z", metadata: { size: files.get(p).length, eTag: `"${sha(files.get(p)).slice(0, 8)}"` } }));
+      if (calls.listHook) { const h = calls.listHook(calls.list); if (h) return h; } // 회차별 오류·불완전 주입
+      const names = [...files.keys()].filter((p) => p.startsWith(`${dir}/`) && !p.slice(dir.length + 1).includes("/")).map((p) => ({ name: p.slice(dir.length + 1), updated_at: calls.updatedAt?.[p.slice(dir.length + 1)] ?? "2026-11-23T00:00:00Z", metadata: { size: files.get(p).length, eTag: calls.eTag?.[p.slice(dir.length + 1)] ?? `"${sha(files.get(p)).slice(0, 8)}"` } }));
       const padded = listCount ? Array.from({ length: listCount }, (_, i) => names[i] ?? { name: `pad${i}.bin`, metadata: { size: 1 } }) : names;
       return { data: padded.slice(0, opts?.limit ?? 100), error: null };
     },
@@ -353,4 +354,67 @@ test("N-5 한도에 막혀 멈추면 커서는 막힌 항목 앞에서 멈춰 �
   t.deps.checkQuota = async () => ({ allowed: true, message: null });
   const b = await run(t, { after: a.next });
   assert.deepEqual([b.copied, b.next], [2, null]);
+});
+
+// ── 최신 메타데이터·폐기 응답 판정(Master msg_cd943a7910da · Mac msg_c513419d5297) ──
+const JNAME = (n) => `${id(n)}.json`;
+const PNAME = (n) => `${id(n)}.1700000000000.jpg`;
+
+test("M-1 원본 재판정은 최신 메타데이터로 — 바이트가 같아도 수정 시각이나 ETag가 바뀌면 확정 변경: abort 1·커밋 0", async () => {
+  for (const change of ["updated_at", "eTag", "photoETag"]) {
+    const t = fake(legacyPersona(1));
+    t.calls.listHook = (n) => {
+      if (n >= 2) {
+        if (change === "updated_at") t.calls.updatedAt = { [JNAME(1)]: "2026-11-25T10:00:00Z" };
+        if (change === "eTag") t.calls.eTag = { [JNAME(1)]: '"zzzz"' };
+        if (change === "photoETag") t.calls.eTag = { [PNAME(1)]: '"yyyy"' };
+      }
+      return null;
+    };
+    const r = await run(t);
+    assert.equal((t.calls.abort ?? []).length, 1, change);
+    assert.equal(t.calls.rpc.filter((x) => x === "aif_library_commit").length, 0, change);
+    assert.deepEqual([r.changed, r.copied], [1, 0], change);
+  }
+});
+
+test("M-2 재판정 목록이 오류·불완전·해당 파일 누락(비일관)이면 unknown — abort 0·커밋 0", async () => {
+  const cases = {
+    error: (n) => (n >= 2 ? { data: null, error: { message: "x" } } : null),
+    throws: (n) => { if (n >= 2) throw new Error("network"); return null; },
+    incomplete: (n) => (n >= 2 ? { data: Array.from({ length: 1000 }, (_, i) => ({ name: `pad${i}.bin` })), error: null } : null),
+    missing: (n) => (n >= 2 ? { data: [], error: null } : null),
+  };
+  for (const [name, hook] of Object.entries(cases)) {
+    const t = fake(legacyPersona(1));
+    t.calls.listHook = hook;
+    const r = await run(t);
+    assert.equal((t.calls.abort ?? []).length, 0, name);
+    assert.equal(t.calls.rpc.filter((x) => x === "aif_library_commit").length, 0, name);
+    assert.deepEqual([r.unknown, r.changed, r.copied], [1, 0, 0], name);
+  }
+});
+
+test("M-3 abort 응답은 유효한 committed·aborted만 집계 — 빈 객체·status 누락·이상 값·null·missing은 같은 ID unknown, 재호출 0", async () => {
+  for (const reply of [{}, { applied: true }, { status: "weird" }, null, { status: "missing", applied: false }, { status: "aborted" }]) {
+    const t = recheckFake({ mode: "change" });
+    const realRpc = t.deps.rpc;
+    let n = 0;
+    t.deps.rpc = async (name, a) => (name === "aif_library_abort_source_changed" ? (n += 1, reply) : realRpc(name, a));
+    const r = await run(t);
+    assert.equal(n, 1, JSON.stringify(reply));
+    assert.deepEqual([r.unknown, r.changed, r.alreadyCopied], [1, 0, 0], JSON.stringify(reply));
+  }
+});
+
+test("M-4 정상 재읽기(메타데이터 그대로)는 커밋하고, 12개 커서 이어 하기도 그대로", async () => {
+  const t = fake(legacyPersona(1));
+  const r = await run(t);
+  assert.deepEqual([r.copied, (t.calls.abort ?? []).length], [1, 0]);
+  let init = {};
+  for (let n = 1; n <= 12; n += 1) init = { ...init, ...legacyPersona(n, { photo: false }) };
+  const u = fake(init);
+  const a = await run(u);
+  const b = await run(u, { after: a.next });
+  assert.deepEqual([a.copied, b.copied, b.next], [10, 2, null]);
 });

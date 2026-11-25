@@ -90,6 +90,22 @@ async function readSource(d: MigrateDeps, itemId: string, metaOf: (name: string)
 
 const sameGen = (a: Generation, b: Generation) => JSON.stringify(a) === JSON.stringify(b);
 
+type ListEntry = { name: string; updated_at?: string; metadata?: { size?: number; eTag?: string } };
+const metaOfEntries = (entries: ListEntry[]) => (name: string) => {
+  const e = entries.find((x) => x.name === name);
+  return e ? `${e.updated_at ?? ""}|${e.metadata?.size ?? ""}|${e.metadata?.eTag ?? ""}` : "-";
+};
+
+/** 재판정용 최신 메타데이터 — 목록 오류·예외·불완전(1000건 이상)이면 null */
+async function freshMeta(d: MigrateDeps, dir: string): Promise<{ metaOf: (name: string) => string; has: (name: string) => boolean } | null> {
+  let data: unknown, error: unknown;
+  try { ({ data, error } = await d.bucket.list(dir, { limit: LIST_LIMIT })); } catch { return null; }
+  if (error || !Array.isArray(data) || data.length >= LIST_LIMIT) return null;
+  const entries = data as ListEntry[];
+  const names = new Set(entries.map((e) => e.name));
+  return { metaOf: metaOfEntries(entries), has: (n) => names.has(n) };
+}
+
 /** 업로드 + 재읽기 검증. 결과: done | inProgress | aborted | unknown | failed */
 async function uploadVerified(d: MigrateDeps, requestId: string, which: "json" | "photo", path: string, bytes: Buffer, contentType: string) {
   const mark = async (state: string) => { try { return await d.rpc("aif_library_mark_upload", { p_user: d.userId, p_request: requestId, p_which: which, p_state: state }); } catch { return null; } };
@@ -170,16 +186,23 @@ export async function migrateLegacyPersonas(d: MigrateDeps, { limit = MIGRATE_BA
       rep.failed += 1; lastHandled = itemId; continue;
     }
     // 커밋 직전 원본 재확인 — 세대가 바뀌면 커밋 0(요청은 준비 상태로 남아 느린 정리가 폐기; 즉시 폐기 계약은 SQL에 없음 — 미해결)
-    const again = await readSource(d, itemId, metaOf);
+    // 원본 재판정은 처음 목록의 메타데이터를 재사용하지 않는다 — 목록을 새로 읽어 그 JSON·사진의 최신 수정 시각·크기·ETag로 판단(Mac msg_c513419d5297)
+    //   목록 오류·불완전(1000건 이상)·해당 파일 누락(비일관)은 판단 불가 → unknown, abort 0·커밋 0
+    const fresh = await freshMeta(d, dir);
+    const photoName = typeof src.item.photo === "string" ? src.item.photo : null;
+    if (!fresh || !fresh.has(`${itemId}.json`) || (photoName && !fresh.has(photoName))) { rep.unknown += 1; lastHandled = itemId; continue; }
+    const again = await readSource(d, itemId, fresh.metaOf);
     // 재읽기 통신 실패·불명(내려받기 예외·오류)은 세대를 판단할 수 없다 — abort 0·커밋 0·불명으로 남김(요청 prepared, 느린 정리 대상)
     if (again === "fail") { rep.unknown += 1; lastHandled = itemId; continue; }
     // 재읽기에 성공했고 세대가 분명히 다를 때만(원본이 persona가 아니게 됐거나 해석 불가로 바뀐 것도 포함) 즉시 폐기 1회 — 자동 재시도 0
     if (!again || !sameGen(again.gen, src.gen)) {
       let ab: Record<string, unknown> | null = null;
       try { ab = await d.rpc("aif_library_abort_source_changed", { p_user: d.userId, p_request: requestId, p_fingerprint: fingerprint }); } catch { ab = null; }
-      if (!ab) rep.unknown += 1; // 응답 유실 — 같은 요청 ID 그대로, 다시 묻지 않음
-      else if (ab.status === "committed") rep.alreadyCopied += 1; // 이미 확정 — 기존 결과 보존
-      else rep.changed += 1; // aborted(이번 폐기 또는 기존 사유) 등 — 기존 결과 보존, 커밋 0
+      // 유효한 계약 응답만 집계: committed(이미 확정 — 기존 결과 보존) / aborted + 사유 문자열(이번 폐기 또는 기존 사유).
+      // 응답 유실·빈 객체·status 누락·이상 값·missing 등은 같은 요청 ID 그대로 unknown, 다시 묻지 않음.
+      if (ab && typeof ab === "object" && ab.status === "committed") rep.alreadyCopied += 1;
+      else if (ab && typeof ab === "object" && ab.status === "aborted" && typeof ab.reason === "string" && ab.reason) rep.changed += 1;
+      else rep.unknown += 1;
       lastHandled = itemId;
       continue;
     }
