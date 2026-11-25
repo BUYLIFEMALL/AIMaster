@@ -1313,3 +1313,4 @@ FIS-V110-DEPLOY / CC-ECOM-01 해제.
 ENGINE-089-SHOWN / CC-MUSIC-01: Master msg_eb5bb18362b5(순서 결정)·ECOM msg_d3493f5538f7. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md(새 13-2절)·engine/src/modelRoot.mjs(shownPath 순수 함수 추가, 미연결)·engine/tests/modelRootShown.test.mjs(새)만. 게이트웨이 연결(N5)·실제 폴더·엔진·빌드·배포 0.
 ENGINE-089-SHOWN / CC-MUSIC-01 해제: 213303880.
 FIS-FOLDER-SHOWN / CC-ECOM-01 등록(음악 담당 13-2 213303880, 주인님 「전체 경로, 사용자 이름만 가림」): free-image-studio/src/lib/studio/folderView.ts, src/lib/engine.ts(선택 결과 shown 전달), src/components/studio/EngineScreen.tsx(Pick 타입), tests/folderView.test.mjs.
+FIS-FOLDER-SHOWN / CC-ECOM-01 해제.
