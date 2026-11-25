@@ -1247,3 +1247,4 @@ ENGINE-STARTUP-OWNERSHIP-P1 / CC-MUSIC-01 해제: 8262de588.
 ENGINE-STARTUP-SETTINGS-P2 / CC-MUSIC-01: Master msg_5a7dc4c51c66. free-music-studio/engine/src/main.mjs·engine/src/engineSettings.mjs(새)·engine/tests/engineSettings.test.mjs(새)만. persist.mjs 무변경(createSettingsStore 그대로 재사용). 토큰·보관함 구조·실제 복구/포트/사용자 폴더·설치·빌드·배포·P3 이후 0.
 ENGINE-STARTUP-SETTINGS-P2 / CC-MUSIC-01 해제: 7690b9276.
 ENGINE-STARTUP-SETTINGS-P2-FRESH / CC-MUSIC-01: Master msg_76a1df708b2c(Mac msg_b716b393653e). free-music-studio/engine/src/main.mjs·engine/src/engineSettings.mjs(순수 판정 함수 추가만, 주입 시험용)·engine/tests/engineSettings.test.mjs·engine/tests/startup.test.mjs(P1 순서 시험 읽기 위치 갱신)만. persist·복구·실제 파일·라우트·설치·빌드·배포 0.
+ENGINE-STARTUP-SETTINGS-P2-FRESH / CC-MUSIC-01 해제: 202e732bd.
