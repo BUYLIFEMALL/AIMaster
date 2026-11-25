@@ -1158,3 +1158,4 @@ ENGINE-MODEL-ROOT-GATEWAY 수동 재시도 / CC-MUSIC-01: Master msg_ade27c29e62
 IMG-ENGINE-ROOT-UI 오래된 읽기 화면 덮어쓰기 / CC-ECOM-01 등록(Master msg_804f5fa70cd2): free-image-studio/src/components/studio/EngineScreen.tsx, tests/folderView.test.mjs, tests/engineScreen.test.mjs.
 ENGINE-MODEL-ROOT-GATEWAY 수동 재시도 / CC-MUSIC-01 해제: 5d9c25ec4.
 IMG-ENGINE-ROOT-UI 오래된 읽기 화면 덮어쓰기 / CC-ECOM-01 해제(engineScreen.test.mjs 변경 없음).
+MOV-M2-2-DECODE-LATEBLOB / CC-MOVIE-01: Master msg_10de117b1d7a. ai-video-studio/lib/edit/trackDecode.ts(Blob 읽기 뒤 취소 재확인 한 곳)·tests/trackDecode.test.mjs. 디코더·화면·운영 0.
