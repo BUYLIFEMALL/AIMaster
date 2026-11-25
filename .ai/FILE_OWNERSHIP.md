@@ -1243,3 +1243,4 @@ ENGINE-PERSIST-OWNED-CLEAR / CC-MUSIC-01 해제: 99c212cd7.
 ENGINE-PERSIST-PROCESS-OWNERSHIP-PLAN / CC-MUSIC-01: Master msg_c077fcc886aa. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md만. 제품 코드·실제 파일 시험·설치·빌드·배포 0.
 ENGINE-PERSIST-PROCESS-OWNERSHIP-PLAN / CC-MUSIC-01 해제: c8040f6e6.
 ENGINE-STARTUP-OWNERSHIP-P1 / CC-MUSIC-01: Master msg_f81a903b4f98. free-music-studio/engine/src/main.mjs·engine/src/startup.mjs(새)·engine/tests/startup.test.mjs(새)만. gateway.mjs 수정 없음(security.mjs 공개 함수·게이트웨이 request 핸들러 재사용). 런타임·실제 포트·사용자 폴더·실제 음악 엔진·설치·빌드·배포·버전 0.
+ENGINE-STARTUP-OWNERSHIP-P1 / CC-MUSIC-01 해제: 8262de588.
