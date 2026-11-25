@@ -1093,3 +1093,4 @@ MOV-M2-1-UI 추가 경로 / CC-MOVIE-01: Master msg_0821ab7186d3 승인 — shor
 MOV-M2-1-UI 해제 / CC-MOVIE-01: d45159d1c(미배포).
 ENGINE-MODEL-ROOT-LOCAL / CC-MUSIC-01 해제: 86f446ec4.
 IMG-ENGINE-PARITY-DELTA / CC-ECOM-01: Master msg_bc4e3fc1fd9a(Mac msg_ba6aa20ec3f2 두 결함). free-image-studio/src/components/studio/EnginePanels.tsx·EngineScreen.tsx·관련 집중 시험만. 계약·실기기·빌드·배포 0.
+ENGINE-MODEL-ROOT-LOCAL 시도 2 / CC-MUSIC-01: Master msg_75babba089cf. free-music-studio/engine/src/modelRoot.mjs·engine/tests/modelRoot.test.mjs·docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 경계 보완만. 실제 쓰기·이동·삭제·주소 설치·버전·빌드·배포 0.
