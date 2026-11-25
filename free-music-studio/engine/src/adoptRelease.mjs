@@ -4,7 +4,10 @@
 // ready-to-release 같은 신호만으로는 실행하지 않는다 — 증거는 이 함수가 보호 구간 안에서 직접 다시 본다.
 //
 // owner(신뢰 소유자 어댑터): dirId·readLock(adoptLock.mjs와 같음) + list(target, toId)(adoptRevert.mjs와 같음)
-//   + removeLock(target, toId, name, lockId) → 잠금의 지금 정체성이 lockId일 때만 지움(아니면 code "OWNER_MISMATCH", 삭제 0)
+//   + removeLockGuarded({ target, toId, name, lockId, text, onlyLock }) → 한 원자 경계 안에서 대상 정체성 = toId·잠금 정체성 = lockId·
+//     잠금 내용 = text·(onlyLock이면) 대상 안 = 그 잠금 하나뿐을 확인하고 지운 뒤 정확히 { removed: true }.
+//     거절은 code "TARGET_MISMATCH"·"OWNER_MISMATCH"·"NOT_ONLY"(삭제 0). owner.atomicRemove === true는 단독 조건까지
+//     삽입과 경합 없이 보장한다는 선언 — reverted는 이 선언이 없으면 삭제 0(only-lock-unprovable)
 // observe(): 이유별 증거를 지금 다시 관측해 돌려준다 — { settings: { gen, lastJob, path } | null, marker: "valid"|"absent"|"unknown" }
 // journal: { read, update(async mutator), guarded: true } — 상호 배제를 선언하지 않으면 호출 0
 import nodePath from "node:path";
@@ -18,9 +21,10 @@ const idObj = (t) => {
   return Object.freeze({ dev: BigInt(d), ino: BigInt(i) });
 };
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
-const PAIR = { completed: "post", reverted: "pre" };
+const settingsCheckOf = (reason) => (reason === "completed" ? "post" : reason === "reverted" ? "pre" : null); // 정확한 두 문자열만(상속 속성 차단)
+const REL = /^(?!\/)(?!.*\/\/)(?!.*(^|\/)\.\.?(\/|$))[^\\:\0]+$/; // N3c와 같은 상대 경로 규칙
 const FIELDS = ["jobId", "toId", "lockId", "reason", "settingsCheck"];
-const ownerOk = (o) => !!o && typeof o === "object" && ["dirId", "readLock", "list", "removeLock"].every((k) => typeof o[k] === "function");
+const ownerOk = (o) => !!o && typeof o === "object" && ["dirId", "readLock", "list", "removeLockGuarded"].every((k) => typeof o[k] === "function");
 const journalOk = (j) => !!j && typeof j === "object" && typeof j.update === "function" && typeof j.read === "function" && j.guarded === true;
 const hold = (why) => Object.freeze({ ok: false, needsCheck: true, why });
 const sameRec = (a, b) => isObj(a) && isObj(b) && FIELDS.every((k) => a[k] === b[k]) && Object.keys(a).length === FIELDS.length;
@@ -30,12 +34,14 @@ const okLastJob = (v) => v === undefined || (typeof v === "string" && v.length >
  * @returns {Promise<{ ok: true, action: "released", already?: true, keepLock?: true } | { ok: false, needsCheck?: true, why }>}
  */
 export async function releaseAdoptLock({ target, toId, jobId, genBefore, lockId, reason, from, to, owner, journal, observe, p = nodePath } = {}) {
-  if (!(reason in PAIR) || typeof toId !== "string" || !ID_TEXT.test(toId) || typeof lockId !== "string" || !ID_TEXT.test(lockId) || typeof from !== "string" || typeof to !== "string") {
+  if (settingsCheckOf(reason) === null || typeof toId !== "string" || !ID_TEXT.test(toId) || typeof lockId !== "string" || !ID_TEXT.test(lockId) || typeof from !== "string" || typeof to !== "string") {
     return Object.freeze({ ok: false, why: "invalid-input" });
   }
   if (!ownerOk(owner) || !journalOk(journal) || typeof observe !== "function") return Object.freeze({ ok: false, why: "ownership-unprovable" });
   const T = idObj(toId);
-  const rec = Object.freeze({ jobId, toId, lockId, reason, settingsCheck: PAIR[reason] });
+  const rec = Object.freeze({ jobId, toId, lockId, reason, settingsCheck: settingsCheckOf(reason) });
+  // reverted의 「원래 잠금 단독」은 삭제와 같은 원자 경계에서만 보장된다 — 어댑터가 그 능력을 선언하지 않으면 삭제 0(Master msg_2601c43ce3fa)
+  if (reason === "reverted" && owner.atomicRemove !== true) return Object.freeze({ ok: false, why: "only-lock-unprovable" });
   const sameJob = (c) => isObj(c) && c.jobId === jobId && c.genBefore === genBefore && isObj(c.adopt) && c.adopt.toId === toId && c.adopt.lockId === lockId;
   const clone = (v) => JSON.parse(JSON.stringify(v));
 
@@ -62,12 +68,22 @@ export async function releaseAdoptLock({ target, toId, jobId, genBefore, lockId,
     }
     if (!(s.gen === genBefore && s.lastJob !== jobId && s.path === from)) return "settings-mismatch";
     if (o.marker !== "absent") return "marker-mismatch";
-    // 되돌리기 완료 기록: 정체성까지 기록된 항목이 모두 「삭제 완료」, 진행 중 표시 없음
-    const items = Array.isArray(c.adopt.items) ? c.adopt.items : [];
-    const rv = isObj(c.adopt.revert) ? c.adopt.revert : { done: [] };
-    if (rv.deleting !== undefined || !Array.isArray(rv.done)) return "revert-incomplete";
+    // 되돌리기 완료 기록 — N3c 기록 형식 그대로 검증(훼손 형식은 보류). items·revert 칸이 없으면 빈 대상(구형 기록 의미 유지)
+    const a = c.adopt;
+    if (a.items !== undefined && !Array.isArray(a.items)) return "journal-items";
+    const items = a.items ?? [];
+    const rels = new Set();
+    for (const it of items) {
+      if (!isObj(it) || typeof it.rel !== "string" || !REL.test(it.rel) || it.rel === ADOPT_LOCK_NAME || !["file", "dir"].includes(it.kind) || rels.has(it.rel)) return "journal-items";
+      if (it.id !== undefined && (typeof it.id !== "string" || !ID_TEXT.test(it.id))) return "journal-items";
+      rels.add(it.rel);
+    }
+    if (a.revert !== undefined && !isObj(a.revert)) return "journal-items";
+    const rv = a.revert ?? { done: [] };
+    if (rv.deleting !== undefined) return "revert-incomplete";
+    if (!Array.isArray(rv.done) || rv.done.some((r) => typeof r !== "string" || !rels.has(r)) || new Set(rv.done).size !== rv.done.length) return "journal-items";
     const done = new Set(rv.done);
-    if (items.some((it) => isObj(it) && it.id !== undefined && !done.has(it.rel))) return "revert-incomplete";
+    if (items.some((it) => it.id !== undefined && !done.has(it.rel))) return "revert-incomplete";
     // 원래 잠금 단독(V1)
     const last = await owner.list(target, T);
     if (!Array.isArray(last) || last.length !== 1 || last[0].rel !== ADOPT_LOCK_NAME || !knownId(last[0].id) || idText(last[0].id) !== lockId) return "late-entry";
@@ -141,7 +157,16 @@ export async function releaseAdoptLock({ target, toId, jobId, genBefore, lockId,
       if ((await lockState()) !== "original") return (why = "lock-replaced"), { keep: why };
       const ev = await evidence(c);
       if (ev) return (why = ev), { keep: why };
-      await owner.removeLock(target, T, ADOPT_LOCK_NAME, idObj(lockId));
+      // 신뢰 소유자의 조건부 제거 경계: 대상 정체성·잠금 정체성·잠금 내용(= jobId)·(reverted면) 대상 = 원래 잠금 단독을
+      // 같은 원자 동작 안에서 확인하고 지운다. 정확히 { removed: true }만 인정, 그 밖·거절은 삭제 없음으로 보고 보류
+      let rm;
+      try {
+        rm = await owner.removeLockGuarded({ target, toId: T, name: ADOPT_LOCK_NAME, lockId: idObj(lockId), text: jobId, onlyLock: reason === "reverted" });
+      } catch (e) {
+        const code = e && e.code;
+        return (why = code === "NOT_ONLY" ? "late-entry" : code === "OWNER_MISMATCH" ? "lock-replaced" : code === "TARGET_MISMATCH" ? "target-replaced" : "unknown"), { keep: why };
+      }
+      if (!isObj(rm) || rm.removed !== true || Object.keys(rm).length !== 1) return (why = "remove-unconfirmed"), { keep: why };
       if ((await lockState()) !== "absent") return (why = "still-present"), { keep: why }; // 명시적 없음만 인정
       sentB = { next: { ...c, adopt: { ...c.adopt, releaseDone: { ...rec } } } };
       return sentB;

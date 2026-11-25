@@ -32,15 +32,20 @@ function world(extra = {}) {
     async list() {
       return [...tree].map(([rel, e]) => ({ rel, kind: "file", id: id(e.id) }));
     },
-    async removeLock(t, toId, name, want) {
+    // 시험용 원자 조건부 제거 — 확인과 삭제 사이에 await가 없어 같은 경계(삽입이 끼어들 수 없음)
+    async removeLockGuarded({ toId, name, lockId, text, onlyLock }) {
       calls.push("remove");
+      if (toId.dev !== dir.v.dev || toId.ino !== dir.v.ino) throw code("TARGET_MISMATCH");
       const e = tree.get(name);
       if (!e) throw code("ENOENT");
       const cur = id(e.id);
-      if (cur.dev !== want.dev || cur.ino !== want.ino) throw code("OWNER_MISMATCH");
+      if (cur.dev !== lockId.dev || cur.ino !== lockId.ino || e.text !== text) throw code("OWNER_MISMATCH");
+      if (onlyLock && tree.size !== 1) throw code("NOT_ONLY");
       tree.delete(name);
+      return { removed: true };
     },
   };
+  owner.atomicRemove = true;
   return { owner, tree, dir, calls };
 }
 function journalOf(cur) {
@@ -295,4 +300,79 @@ test("보호 구간 실행·커밋 근거 불명·어댑터 없음 — 보류, �
   assert.equal((await run(w2, journalOf(J()), "done", post)).why, "invalid-input");
   assert.deepEqual(w2.calls, []);
   assert.equal(j2.log.length, 0);
+});
+
+test("Master 반례 1 — reverted 구간2 소유 확인 readLock 도중 늦은 항목 삽입: 원자 제거 경계에서 거절, 삭제 0·늦은 항목·잠금·의도 보존", async () => {
+  const w = world();
+  const j = journalOf(J(REVERTED));
+  const rl = w.owner.readLock;
+  let n = 0;
+  w.owner.readLock = async (...a) => {
+    n += 1;
+    const r = await rl(...a);
+    if (n >= 4 && !w.tree.has("late.bin")) w.tree.set("late.bin", { id: "1:950" }); // 구간2 마지막 list 뒤 소유 확인 중
+    return r;
+  };
+  const r = await run(w, j, "reverted", pre);
+  assert.equal(r.ok, false);
+  assert.equal(r.why, "late-entry");
+  assert.equal(w.tree.has(ADOPT_LOCK_NAME) && w.tree.has("late.bin"), true);
+  assert.deepEqual(j.cur.adopt.releaseIntent, rec("reverted"));
+  assert.equal(j.cur.adopt.releaseDone, undefined);
+  // 원자 제거를 선언하지 않은 어댑터면 reverted는 처음부터 삭제 0
+  const w2 = world();
+  w2.owner.atomicRemove = false;
+  const j2 = journalOf(J(REVERTED));
+  assert.equal((await run(w2, j2, "reverted", pre)).why, "only-lock-unprovable");
+  assert.deepEqual(w2.calls, []);
+  assert.equal(j2.log.length, 0);
+  // completed는 단독 조건이 없으므로 선언 없이도 가능(정체성·내용 확인은 그대로)
+  const w3 = world();
+  w3.owner.atomicRemove = false;
+  assert.equal((await run(w3, journalOf(J()), "completed", post)).ok, true);
+  // 제거 결과가 정확히 {removed:true}가 아니면 보류
+  for (const ret of [undefined, { removed: 1 }, { removed: true, extra: 1 }]) {
+    const w4 = world();
+    w4.owner.removeLockGuarded = async () => ret;
+    assert.equal((await run(w4, journalOf(J()), "completed", post)).why, "remove-unconfirmed");
+  }
+});
+
+test("Master 반례 2 — reason은 정확히 completed·reverted만(상속 속성 거절)", async () => {
+  for (const reason of ["toString", "constructor", "__proto__", "hasOwnProperty", "Completed", "", undefined]) {
+    const w = world();
+    const j = journalOf(J());
+    assert.equal((await run(w, j, reason, post)).why, "invalid-input", String(reason));
+    assert.deepEqual(w.calls, []);
+    assert.equal(j.log.length, 0);
+  }
+});
+
+test("Master 반례 3 — reverted 기록 형식 훼손은 보류, 빈 대상·구형 기록 의미는 유지", async () => {
+  const bad = [
+    { items: [{ rel: "a.bin", kind: "file", id: "unknown" }], revert: { done: ["a.bin"] } }, // Master 재현
+    { items: [{ rel: "a.bin", kind: "file", id: "0:0" }], revert: { done: ["a.bin"] } },
+    { items: [{ rel: "../x", kind: "file", id: "1:202" }], revert: { done: ["../x"] } },
+    { items: [{ rel: "a.bin", kind: "link", id: "1:202" }], revert: { done: ["a.bin"] } },
+    { items: [{ rel: "a.bin", kind: "file", id: "1:202" }, { rel: "a.bin", kind: "file", id: "1:203" }], revert: { done: ["a.bin"] } },
+    { items: [{ rel: ADOPT_LOCK_NAME, kind: "file", id: "1:202" }], revert: { done: [ADOPT_LOCK_NAME] } },
+    { items: [{ rel: "a.bin", kind: "file", id: "1:202" }], revert: { done: ["a.bin", "other.bin"] } },
+    { items: [{ rel: "a.bin", kind: "file", id: "1:202" }], revert: { done: ["a.bin", "a.bin"] } },
+    { items: [{ rel: "a.bin", kind: "file", id: "1:202" }], revert: { done: "a.bin" } },
+    { items: [{ rel: "a.bin", kind: "file", id: "1:202" }], revert: [] },
+    { items: "a.bin" },
+  ];
+  for (const x of bad) {
+    const w = world();
+    const j = journalOf(J(x));
+    const r = await run(w, j, "reverted", pre);
+    assert.equal(r.why, "journal-items", JSON.stringify(x));
+    assert.deepEqual(w.calls, []);
+    assert.equal(j.cur.adopt.releaseIntent, undefined);
+  }
+  // 정상 빈 대상(항목 없음·revert 칸 없음), 의도만 있는 항목(정체성 미기록), 구형(items 칸 없음)
+  for (const x of [{ items: [] }, { items: [{ rel: "never.bin", kind: "file" }] }, { items: undefined }]) {
+    const w = world();
+    assert.equal((await run(w, journalOf(J(x)), "reverted", pre)).ok, true, JSON.stringify(x));
+  }
 });
