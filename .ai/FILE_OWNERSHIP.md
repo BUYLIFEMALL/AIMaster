@@ -1264,3 +1264,4 @@ ENGINE-STARTUP-P5-PORT-KEEPDIR / CC-MUSIC-01: Master msg_d911c8024fb7. free-musi
 ENGINE-STARTUP-P5-PORT-KEEPDIR / CC-MUSIC-01 해제: 587db37b7.
 ENGINE-STARTUP-P5-RESTART-FIXTURE / CC-MUSIC-01: Master msg_16513df4cd7c. free-music-studio/engine/tests/restartRecovery.test.mjs(새)·engine/tests/restartRecoveryChild.mjs(새)만. main 런타임·47821·사용자 폴더·다른 프로세스·제품 코드·설치·빌드·배포·P6 어댑터 0.
 ENGINE-STARTUP-P5-RESTART-FIXTURE / CC-MUSIC-01 해제: 79bfb0deb.
+ENGINE-STARTUP-P5-RESTART-CONTAINMENT / CC-MUSIC-01: Master msg_59289206ed70. free-music-studio/engine/tests/restartRecovery.test.mjs·engine/tests/restartRecoveryChild.mjs만. 운영·사용자 경로·다른 프로세스·제품 코드·설치/빌드/배포 0.
