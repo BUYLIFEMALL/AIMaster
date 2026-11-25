@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { createMoveJournal, createSettingsStore } from "../src/persist.mjs";
 import { rootMoveOps } from "../src/modelRoot.mjs";
-import { nextHoldGen, planRecovery, settingsGen } from "../src/observe.mjs";
+import { isFullRealPath, nextHoldGen, planRecovery, settingsGen } from "../src/observe.mjs";
 
 const p = path.win32;
 const DIR = "C:\\Users\\u\\AppData\\Local\\FreeMusicEngine";
@@ -258,6 +258,54 @@ test("정상 합성 — 이름 바꾸기·복사·채택(설정만) 계획과 �
   const r2 = await planRecovery({ ...e, probe: fakeProbe({ [NEW_IMG]: { dev: 5, ino: 11 }, [MUS]: { dev: 7, ino: 22 }, [NEW_MUS]: { dev: 9, ino: 1, marker: "job1", complete: "job1" } }), p });
   assert.deepEqual(r2.ops, [{ op: "cleanup-original", kind: "music", path: MUS }]);
   assert.equal(JSON.parse(e.fs.files.get(SETTINGS)).gen, 8);
+});
+
+// ── Master msg_bef4bd04a0e5(Mac msg_76627971122b) 보완 ──
+test("완전 경로 판정 — 윈도우 드라이브·완전 UNC·POSIX 절대만, 루트 상대·드라이브 상대·불완전 UNC·장치 경로는 아님", () => {
+  const win = path.win32;
+  for (const ok of ["C:\\x", "c:/x", "E:\\", "\\\\nas\\share", "\\\\nas\\share\\x\\y", "//nas/share/x"]) assert.equal(isFullRealPath(ok, win), true, ok);
+  for (const bad of ["\\foo", "/foo", "C:foo", "C:", "\\\\server", "\\\\server\\", "\\\\server\\\\", "\\\\?\\C:\\x", "\\\\.\\C:\\x", "//?/C:/x", "\\\\?\\UNC\\nas\\s", "relative\\x", "", null, 3, "C:\\x\0y"]) assert.equal(isFullRealPath(bad, win), false, String(bad));
+  const posix = path.posix;
+  for (const ok of ["/data/x", "/"]) assert.equal(isFullRealPath(ok, posix), true, ok);
+  for (const bad of ["data/x", "", "C:\\x"]) assert.equal(isFullRealPath(bad, posix), false, bad);
+});
+
+test("관측 — 실경로가 볼륨 없는 루트 상대·드라이브 상대·불완전 UNC·장치 경로면 needs-check, 완전 UNC는 정상", async () => {
+  for (const bad of ["\\Old\\ImageModels", "C:Old\\ImageModels", "\\\\server", "\\\\server\\", "\\\\?\\C:\\Old\\ImageModels", "\\\\.\\C:\\Old\\ImageModels"]) {
+    const e = await setup({ upTo: 0 });
+    const before = e.fs.log.length;
+    const r = await planRecovery({ ...e, probe: fakeProbe({ [OLD_IMG]: { dev: 5, ino: 11, real: bad }, [MUS]: { dev: 7, ino: 22 } }), p });
+    assert.deepEqual([r.state, r.reason, r.detail, r.ops], ["failed", "needs-check", "realpath-unknown", []], bad);
+    assert.equal(e.fs.log.length, before, bad);
+  }
+  const e = await setup({ upTo: 0 });
+  const r = await planRecovery({ ...e, probe: fakeProbe({ [OLD_IMG]: { dev: 5, ino: 11, real: "\\\\nas\\share\\ImageModels" }, [MUS]: { dev: 7, ino: 22, real: "\\\\nas\\share\\Music" } }), p });
+  assert.deepEqual(r, { state: "idle", ops: [], committed: false });
+});
+
+test("관측 — 주입 기록이 모양 검사를 건너뛰어도 잘못된 steps·ops·intents는 needs-check(ops 0)", async () => {
+  const good = { jobId: "job1", genBefore: 7, steps: STEPS, ops: OPS, intents: [] };
+  const bads = {
+    "steps [null]": { ...good, steps: [null] },
+    "빈 steps·ops": { ...good, steps: [], ops: [] },
+    "ops 순서 바뀜": { ...good, ops: [OPS[0], OPS[2], OPS[1], ...OPS.slice(3)] },
+    "ops 경로 바뀜": { ...good, ops: OPS.map((o) => (o.op === "copy" ? { ...o, to: "F:\\Evil" } : o)) },
+    "음수 intent": { ...good, intents: [{ i: -1, op: "prepare", state: "intent" }] },
+    "앞 단계 없는 commit done": { ...good, intents: [{ i: 4, op: "commit", state: "done" }] },
+    "fromId 없음": { ...good, steps: [{ ...STEPS[0], fromId: "" }, STEPS[1]], ops: rootMoveOps({ ok: true, noop: false, steps: [{ ...STEPS[0], fromId: "" }, STEPS[1]] }) },
+  };
+  for (const [name, journalValue] of Object.entries(bads)) {
+    const fs = memFs({ [SETTINGS]: JSON.stringify({ gen: 7, lastJob: "old", imageDir: OLD_IMG, modelsDir: MUS }) });
+    const ledger = { read: async () => ({ journal: journalValue }) }; // 검사를 건너뛰는 주입 저장소
+    const probe = fakeProbe({ [OLD_IMG]: { dev: 5, ino: 11 }, [MUS]: { dev: 7, ino: 22 }, [NEW_MUS]: { dev: 9, ino: 1, marker: "job1" } });
+    const r = await planRecovery({ settings: createSettingsStore({ file: SETTINGS, fs, p }), journal: ledger, probe, p });
+    assert.deepEqual([r.state, r.reason, r.detail, r.ops], ["failed", "needs-check", "journal-shape", []], name);
+    assert.equal(probe.calls.length, 0, name); // 경로 관측도 하지 않음
+  }
+  // 정상 주입 기록은 그대로 판단
+  const fs = memFs({ [SETTINGS]: JSON.stringify({ gen: 7, lastJob: "old", imageDir: OLD_IMG, modelsDir: MUS }) });
+  const r = await planRecovery({ settings: createSettingsStore({ file: SETTINGS, fs, p }), journal: { read: async () => ({ journal: good }) }, probe: fakeProbe({ [OLD_IMG]: { dev: 5, ino: 11 }, [MUS]: { dev: 7, ino: 22 } }), p });
+  assert.deepEqual(r, { state: "idle", ops: [], committed: false });
 });
 
 test("내부 단조 세대 — 보류에 들어갈 때만 +1, 내려가지 않음(fixture)", () => {

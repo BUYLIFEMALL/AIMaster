@@ -4,11 +4,27 @@
 // 실제 파일 어댑터(Node fs의 stat({bigint})·realpath·표시 파일 읽기)와 수행은 다음 단계. main·gateway는 아직 부르지 않는다.
 import nodePath from "node:path";
 import { recoverFromObservation } from "./modelRoot.mjs";
-import { recoveryInput } from "./persist.mjs";
+import { journalShapeOk, recoveryInput } from "./persist.mjs";
 
 const needsCheck = (detail) => ({ state: "failed", reason: "needs-check", detail, ops: [] });
 const isMissing = (e) => e && (e.code === "ENOENT" || e.code === "ENOTDIR");
 const idPart = (v) => (typeof v === "bigint" ? v >= 0n : Number.isSafeInteger(v) && v >= 0);
+
+/**
+ * realpath 결과를 「확정된 완전 경로」로 볼 수 있는가(Master msg_bef4bd04a0e5).
+ * 윈도우: 드라이브 완전 경로(C:\… 또는 C:/…)와 서버·공유 이름이 모두 있는 UNC(\\서버\공유\…)만.
+ *   볼륨 없는 루트 상대(\foo)·드라이브 상대(C:foo)·불완전 UNC(\\서버, \\서버\)는 아님.
+ *   장치 경로(\\?\…, \\.\…)는 실제 어댑터가 지원을 확인하기 전까지 모호(아님).
+ * POSIX: /로 시작하는 절대 경로.
+ */
+export function isFullRealPath(r, p = nodePath) {
+  if (typeof r !== "string" || !r || r.includes("\0")) return false;
+  if (p.sep !== "\\") return r.startsWith("/");
+  if (/^[\\/]{2}[?.][\\/]/.test(r)) return false; // 장치 경로 — 모호
+  if (/^[A-Za-z]:[\\/]/.test(r)) return true;
+  const unc = /^[\\/]{2}([^\\/]+)[\\/]+([^\\/]+)/.exec(r);
+  return !!unc && unc[1] !== "." && unc[1] !== "?";
+}
 
 /**
  * 설정의 세대 — 계약: gen 칸이 없는 예전 설정은 0으로 본다(createSettingsStore.commit과 같은 규칙, 작업 기록의 genBefore도 그 값으로 시작).
@@ -60,6 +76,8 @@ export async function planRecovery({ settings, journal, probe, p = nodePath }) {
   try {
     const jr = await journal.read();
     if (jr !== null && !(jr && typeof jr === "object" && (jr.corrupt !== undefined || jr.journal))) return needsCheck("journal-unknown");
+    // 주입된 기록 저장소가 모양 검사를 건너뛰었어도 여기서 다시 본다(Master msg_bef4bd04a0e5) — 잘못된 steps/ops/intents는 항상 needs-check
+    if (jr && jr.journal && !journalShapeOk(jr.journal)) return needsCheck("journal-shape");
     input = recoveryInput(jr);
   } catch {
     return needsCheck("journal-read");
@@ -91,7 +109,7 @@ export async function planRecovery({ settings, journal, probe, p = nodePath }) {
       } catch {
         throw Object.assign(new Error("realpath"), { detail: "realpath-unknown" });
       }
-      if (typeof r !== "string" || !r || !p.isAbsolute(r)) throw Object.assign(new Error("realpath"), { detail: "realpath-unknown" });
+      if (!isFullRealPath(r, p)) throw Object.assign(new Error("realpath"), { detail: "realpath-unknown" });
       reals[x] = r;
     }
   } catch (e) {
