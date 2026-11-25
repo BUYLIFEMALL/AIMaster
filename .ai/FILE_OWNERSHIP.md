@@ -1278,3 +1278,4 @@ MOV-M2-2-TRACK-UI-APPLY / CC-MOVIE-01: Master msg_4e4493153eac. ai-video-studio/
 MOV-M2-2-TRACK-UI-APPLY 해제 / CC-MOVIE-01: 957bd70fa(미배포).
 MOV-M2-2-TRACK-UI-APPLY2 / CC-MOVIE-01: Master msg_608e7208252b. ai-video-studio/lib/edit/trackLoudnessUi.ts·components/edit/TrackLoudnessPanel.tsx·tests/trackLoudnessUi.test.mjs. 측정·저장·렌더·배포 0.
 MOV-M2-2-TRACK-UI-APPLY2 해제 / CC-MOVIE-01: 797a763a0(미배포).
+MOV-M2-2-TRACK-UI-DUP / CC-MOVIE-01: Master msg_0e4bc57f01ec. ai-video-studio/components/edit/TrackLoudnessPanel.tsx(대기 중 중복 적용 무시)·필요시 tests/trackLoudnessUi.test.mjs. 적용 로직·EditStudio·배포 0.
