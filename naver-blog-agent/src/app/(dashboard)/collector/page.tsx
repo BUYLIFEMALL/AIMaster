@@ -1,7 +1,7 @@
 "use client";
 
 import { notify, askConfirm } from "@/lib/uiDialog";
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -34,6 +34,12 @@ import { useContentCategories } from "@/hooks/useContentCategories";
 import { CategoryManagementModal } from "@/components/collector/CategoryManagementModal";
 import ContentRetentionNotice from "@/components/ContentRetentionNotice";
 import { retentionDaysLeft, retentionDeleteAt } from "@/lib/retention";
+import { createClient } from "@/lib/supabase/client";
+import { createMemberScreenGate, type MemberInitialDecision, type MemberTicket } from "@/lib/memberScreenGate";
+import { EXPECTED_MEMBER_HEADER } from "@/lib/expectedMember";
+import { PERPLEXITY_MODE_INFO, validatePerplexitySetting, type PerplexityMode } from "@/lib/perplexityModels";
+import { readSavedPerplexitySetting } from "@/lib/perplexitySetting";
+import { clearCollectDraft, saveCollectDraft, takeCollectDraft } from "@/lib/perplexityCollectDraft";
 
 const STATUS_MAP: Record<string, { label: string; tone: string }> = {
   ready: { label: "사용 가능", tone: "bg-emerald-50 text-emerald-700 border-emerald-200" },
@@ -64,6 +70,26 @@ function isoDay(offsetDays: number): string {
   return d.toISOString().split("T")[0];
 }
 
+const PERPLEXITY_SETTINGS_CODES = new Set(["no_key", "auth", "balance", "tier", "tier_or_balance", "forbidden", "model", "setting"]);
+const MEMBER_CHANGED_TEXT = "로그인한 계정이 바뀌었습니다. 화면을 새로고침한 뒤 다시 시도해 주세요.";
+function tabStorage() {
+  try { return window.sessionStorage; } catch { return null; }
+}
+
+async function readMemberMaterials(ticket: MemberTicket, signal?: AbortSignal) {
+  const response = await fetch("/api/collector/materials", {
+    cache: "no-store",
+    headers: { [EXPECTED_MEMBER_HEADER]: ticket.owner },
+    signal,
+  });
+  if (response.status === 409) return { kind: "mismatch" } as const;
+  const data = await response.json() as { candidates?: BlogViralCandidate[]; error?: string };
+  if (!response.ok || !Array.isArray(data.candidates)) {
+    return { kind: "error", message: data.error || "글감 목록을 불러오지 못했습니다." } as const;
+  }
+  return { kind: "ready", candidates: data.candidates } as const;
+}
+
 export default function CollectorPage() {
   const router = useRouter();
 
@@ -89,6 +115,12 @@ export default function CollectorPage() {
   const [rssInput, setRssInput] = useState("");
   const editBusy = useRef(false);
   const [topicInput, setTopicInput] = useState("");
+  const [perplexityMember, setPerplexityMember] = useState("");
+  const [perplexityMode, setPerplexityMode] = useState<PerplexityMode | null>(null);
+  const [perplexityModeLabel, setPerplexityModeLabel] = useState("");
+  const gateRef = useRef(createMemberScreenGate());
+  const authClient = useRef<ReturnType<typeof createClient> | null>(null);
+  const pendingPerplexity = useRef<MemberTicket | null>(null);
 
   // 쇼츠 검색 필터 및 결과
   const [shortsQuery, setShortsQuery] = useState("");
@@ -104,25 +136,102 @@ export default function CollectorPage() {
   // 공통 로딩 및 메시지
   const [collecting, setCollecting] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ type: "success" | "error"; text: string; needKey?: boolean } | null>(null);
+  const [message, setMessage] = useState<{ type: "success" | "error"; text: string; needKey?: boolean; perplexitySettings?: boolean } | null>(null);
 
   // 글감 상태 필터 & 체크박스 선택
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
 
-  // 서버 ACK만 목록에 반영한다. 소유자가 없는 과거 공용 캐시는 자동 이관하지 않는다.
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/collector/materials", {cache: "no-store", signal: controller.signal})
-      .then(async response => {const data = await response.json(); if (!response.ok) throw new Error(data.error); return data;})
-      .then(data => setCandidates(data.candidates))
-      .catch(error => {if (!controller.signal.aborted) setMessage({type: "error", text: error.message});})
-      .finally(() => {if (!controller.signal.aborted) setMounted(true);});
-    return () => controller.abort();
+  const clearMemberScreen = useCallback(() => {
+    gateRef.current.markDisplayed(null);
+    pendingPerplexity.current = null;
+    setPerplexityMember("");
+    setPerplexityMode(null);
+    setPerplexityModeLabel("");
+    setTopicInput("");
+    setCollectCategory("");
+    setCandidates([]);
+    setCheckedIds([]);
+    setMessage(null);
+    setCollecting(false);
   }, []);
+
+  const rejectScreenMember = useCallback(() => {
+    gateRef.current.onAuthChange("SIGNED_OUT", null);
+    clearMemberScreen();
+    setMessage({ type: "error", text: MEMBER_CHANGED_TEXT });
+    setMounted(true);
+  }, [clearMemberScreen]);
+
+  // 서버 목록과 초안은 확인된 회원의 것만 표시한다. 늦은 인증 결과와 이전 회원 요청은 버린다.
+  useEffect(() => {
+    const client = createClient();
+    const gate = createMemberScreenGate();
+    const controller = new AbortController();
+    authClient.current = client;
+    gateRef.current = gate;
+    function enter(decision: MemberInitialDecision, id: string | null, ticket: MemberTicket | null) {
+      if (controller.signal.aborted) return;
+      const plan = gate.planAfterAuth(decision, id, ticket);
+      if (plan.reset) clearMemberScreen();
+      if (plan.redirect) {
+        clearCollectDraft(tabStorage());
+        setMessage({ type: "error", text: "로그인한 뒤 글감 목록을 다시 열어 주세요." });
+        setMounted(true);
+      }
+      if (!plan.enter || !ticket) return;
+      setMounted(false);
+      gate.markDisplayed(ticket.owner);
+      setPerplexityMember(ticket.owner);
+      const setting = validatePerplexitySetting(readSavedPerplexitySetting(ticket.owner));
+      setPerplexityMode(setting.ok ? setting.mode : null);
+      setPerplexityModeLabel(setting.ok
+        ? PERPLEXITY_MODE_INFO[setting.mode].label + (setting.mode === "search_model" ? ` · ${setting.model}` : "")
+        : "설정 확인 필요");
+      const draft = takeCollectDraft(tabStorage(), ticket.owner, Date.now());
+      if (draft) {
+        setActiveTab(draft.method);
+        setTopicInput(draft.topic);
+        setCollectCategory(draft.category);
+      }
+      const isCurrent = () => !controller.signal.aborted && gate.isCurrent(ticket);
+      void readMemberMaterials(ticket, controller.signal).then((result) => {
+        if (!isCurrent()) return;
+        if (result.kind === "mismatch") {
+          rejectScreenMember();
+        } else if (result.kind === "error") {
+          setMessage({ type: "error", text: result.message });
+        } else {
+          setCandidates(result.candidates);
+        }
+      }).catch(() => {
+        if (isCurrent()) setMessage({ type: "error", text: "글감 목록을 불러오지 못했습니다." });
+      }).finally(() => {
+        if (isCurrent()) setMounted(true);
+      });
+    }
+
+    const initial = gate.beginInitial();
+    const { data: { subscription } } = client.auth.onAuthStateChange((event, session) => {
+      const id = session?.user?.id ?? null;
+      const decision = gate.onAuthChange(event, id);
+      if (decision === "keep") return;
+      const ticket = gate.ticket();
+      setTimeout(() => enter(decision, id, ticket), 0);
+    });
+    const acceptInitial = (id: string | null) => enter(gate.acceptInitial(initial, id), id, gate.ticket());
+    void client.auth.getUser().then(({ data }) => acceptInitial(data.user?.id ?? null), () => acceptInitial(null));
+    return () => {
+      controller.abort();
+      subscription.unsubscribe();
+      gate.onAuthChange("SIGNED_OUT", null);
+      authClient.current = null;
+    };
+  }, [clearMemberScreen, rejectScreenMember]);
 
   const persistCandidates = async (updated: BlogViralCandidate[]) => {
     if (editBusy.current) return false;
+    const editingMember = gateRef.current.ticket();
     editBusy.current = true;
     setBusy(true);
     try {
@@ -135,6 +244,7 @@ export default function CollectorPage() {
       });
       const response = await fetch("/api/collector/materials", changes.length ? {method: "PATCH", headers: {"Content-Type": "application/json"}, body: JSON.stringify({changes})} : {cache: "no-store"});
       const data = await response.json();
+      if (editingMember && !gateRef.current.isCurrent(editingMember)) return false;
       if (!response.ok) throw new Error(data.error || "글감 저장을 확인하지 못했습니다.");
       setCandidates(data.candidates);
       return true;
@@ -370,43 +480,78 @@ export default function CollectorPage() {
   };
 
   // Perplexity 실시간 트렌드 수집 실행
+  const savePerplexityDraft = () => {
+    if (!perplexityMember || gateRef.current.owner() !== perplexityMember) return;
+    saveCollectDraft(tabStorage(), perplexityMember, { method: "perplexity", topic: topicInput, category: collectCategory }, Date.now());
+  };
+
   const handleCollectPerplexity = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!topicInput.trim() || collecting) return;
+    const ticket = gateRef.current.ticket();
+    if (!topicInput.trim() || collecting || pendingPerplexity.current || !ticket || ticket.owner !== perplexityMember) return;
+    pendingPerplexity.current = ticket;
     setCollecting(true);
     setMessage(null);
 
     try {
+      const current = (await authClient.current?.auth.getUser())?.data.user;
+      if (!gateRef.current.isCurrent(ticket)) return;
+      if (current?.id !== ticket.owner) {
+        rejectScreenMember();
+        return;
+      }
+      const saved = readSavedPerplexitySetting(ticket.owner);
+      const setting = validatePerplexitySetting(saved);
+      if (!setting.ok) {
+        setMessage({ type: "error", text: setting.error, perplexitySettings: true });
+        return;
+      }
       const res = await fetch("/api/collector", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", [EXPECTED_MEMBER_HEADER]: ticket.owner },
         body: JSON.stringify({
           action: "perplexity",
           topic: topicInput.trim(),
           targetCategory: collectCategory || undefined,
+          ...(saved === null ? {} : { perplexitySetting: saved }),
         }),
       });
       const data = await res.json();
+      if (!gateRef.current.isCurrent(ticket)) return;
       if (!res.ok) {
-        setMessage({ type: "error", text: data.error || "수집 실패", needKey: data.needKey });
+        if (res.status === 409 && data.code === "member_mismatch") {
+          rejectScreenMember();
+          return;
+        }
+        setMessage({ type: "error", text: data.error || "수집 실패", perplexitySettings: Boolean(data.needKey) || PERPLEXITY_SETTINGS_CODES.has(data.code) });
         return;
       }
-      const newItems: BlogViralCandidate[] = (data.candidates || []).map((c: any) => ({
-        ...c,
-        status: "ready" as const,
-        is_archived: false,
-      }));
-      const updated = [...newItems, ...candidates];
-      if (!await persistCandidates(updated)) return;
+      const latest = await readMemberMaterials(ticket);
+      if (!gateRef.current.isCurrent(ticket)) return;
+      if (latest.kind === "mismatch") {
+        rejectScreenMember();
+        return;
+      }
+      if (latest.kind === "error") {
+        setMessage({ type: "error", text: latest.message });
+        return;
+      }
+      setCandidates(latest.candidates);
+      clearCollectDraft(tabStorage());
       setTopicInput("");
+      const count = Array.isArray(data.candidates) ? data.candidates.length : 0;
+      const source = setting.mode === "sonar" ? "최근 72시간 화제 이슈" : "Perplexity 검색 자료";
       setMessage({
         type: "success",
-        text: `최근 72시간 화제 이슈에서 네이버 블로그 글감 ${newItems.length}건을 수집했습니다. (카테고리: ${collectCategory || "AI 자동 판정"})`,
+        text: `${source}에서 네이버 블로그 글감 ${count}건을 수집했습니다. (카테고리: ${collectCategory || "AI 자동 판정"})`,
       });
-    } catch (err: any) {
-      setMessage({ type: "error", text: "화제 검색 오류: " + err.message });
+    } catch {
+      if (gateRef.current.isCurrent(ticket)) {
+        setMessage({ type: "error", text: "화제 검색 결과를 확인하지 못했습니다. 다시 수집하기 전에 글감 목록을 확인해 주세요." });
+      }
     } finally {
-      setCollecting(false);
+      if (pendingPerplexity.current === ticket) pendingPerplexity.current = null;
+      if (gateRef.current.isCurrent(ticket)) setCollecting(false);
     }
   };
 
@@ -701,6 +846,13 @@ export default function CollectorPage() {
                 </Link>
               </p>
             )}
+            {message.perplexitySettings && (
+              <p className="mt-1.5 text-xs text-rose-700">
+                <Link href="/settings" onClick={savePerplexityDraft} className="font-bold underline hover:text-rose-950">
+                  설정에서 Perplexity 확인하기
+                </Link>
+              </p>
+            )}
           </div>
         </div>
       )}
@@ -912,8 +1064,9 @@ export default function CollectorPage() {
         {activeTab === "perplexity" && (
           <form onSubmit={handleCollectPerplexity} className="mt-4 space-y-3">
             <p className="text-xs text-neutral-600 leading-relaxed">
-              시드 키워드나 관심 주제를 입력하면, Perplexity AI가 최근 72시간 이내 한국어권에서 대중의 클릭이 폭발한
-              핫이슈와 핵심 팩트를 실시간 웹 검색으로 요약한 뒤, 블로그 글감 후보 4건으로 즉시 기획합니다.
+              {perplexityMode === "sonar"
+                ? "시드 키워드나 관심 주제를 입력하면, Perplexity AI가 최근 72시간 이내 한국어권에서 대중의 클릭이 폭발한 핫이슈와 핵심 팩트를 실시간 웹 검색으로 요약한 뒤, 블로그 글감 후보 4건으로 즉시 기획합니다."
+                : "시드 키워드나 관심 주제를 입력하면 선택한 방식으로 자료를 모아 블로그 글감 후보를 최대 4건 기획합니다."}
               {collectCategory && (
                 <span className="font-bold text-indigo-600 ml-1">
                   (선택된 &quot;{collectCategory}&quot; 카테고리로 등록됩니다)
@@ -930,16 +1083,22 @@ export default function CollectorPage() {
               />
               <button
                 type="submit"
-                disabled={collecting || !topicInput.trim()}
+                disabled={collecting || !topicInput.trim() || !perplexityMember}
                 className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
               >
                 <Sparkles size={16} />
-                {collecting ? "실시간 검색 및 기획 중..." : "72h 화제 검색"}
+                {collecting ? "실시간 검색 및 기획 중..." : perplexityMode === "sonar" ? "72h 화제 검색" : "화제 검색"}
               </button>
             </div>
             <p className="text-[11px] text-neutral-500">
               ※ [API키등록·플랫폼연동] 메뉴에 Perplexity API 키(pplx-...)가 연동되어 있어야 합니다.
             </p>
+            {perplexityModeLabel && (
+              <p className="text-xs text-neutral-600">
+                검색 방식: {perplexityModeLabel} ·{" "}
+                <Link href="/settings" onClick={savePerplexityDraft} className="font-semibold underline">설정에서 변경</Link>
+              </p>
+            )}
           </form>
         )}
 

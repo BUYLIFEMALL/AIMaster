@@ -4,6 +4,7 @@ import { checkProgramAccessApi } from "@/lib/access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { publicCandidate } from "@/lib/collectedMaterials";
 import { isRetentionExempt } from "@/lib/retentionExempt";
+import { MEMBER_MISMATCH_MESSAGE, expectedMemberBlocked } from "@/lib/expectedMember";
 
 export const dynamic = "force-dynamic";
 const reply = (body: unknown, status = 200) => NextResponse.json(body, {status, headers: {"Cache-Control": "no-store"}});
@@ -14,9 +15,12 @@ async function list(admin: any, owner: string) {
   if (error) throw new Error("글감 목록을 불러오지 못했습니다.");
   return (data || []).map(publicCandidate);
 }
-export async function GET() {
+export async function GET(request: Request) {
   const access = await checkProgramAccessApi();
   if (!access.allowed) return reply({error: access.error}, access.status);
+  if (expectedMemberBlocked(request, access.userId, false)) {
+    return reply({error: MEMBER_MISMATCH_MESSAGE, code: "member_mismatch"}, 409);
+  }
   try { return reply({candidates: await list(createAdminClient(), access.userId)}); }
   catch { return reply({error: "서버 글감 목록을 불러오지 못했습니다. 다시 열어 주세요."}, 503); }
 }

@@ -19,6 +19,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { saveCollected, SourceError } from "@/lib/collectedMaterials";
 import { readFeed } from "@/lib/rss";
 import { memoCandidates, MemoInputError, normalizeMemo } from "@/lib/memoSource";
+import { MEMBER_MISMATCH_MESSAGE, expectedMemberBlocked } from "@/lib/expectedMember";
+import { validatePerplexitySetting } from "@/lib/perplexityModels";
+import { isPerplexityRequestError, perplexityHttpStatus } from "@/lib/perplexityErrors";
 import type { BlogViralCandidate } from "@/types/collector";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +38,13 @@ export async function POST(req: Request) {
     const user = { id: access.userId };
     const body = await req.json();
     const { action } = body;
+    if (action === "perplexity" && expectedMemberBlocked(req, user.id, body.perplexitySetting != null)) {
+      return NextResponse.json({ error: MEMBER_MISMATCH_MESSAGE, code: "member_mismatch" }, { status: 409 });
+    }
+    const perplexitySetting = action === "perplexity" ? validatePerplexitySetting(body.perplexitySetting) : null;
+    if (perplexitySetting && !perplexitySetting.ok) {
+      return NextResponse.json({ error: perplexitySetting.error, code: "setting" }, { status: 400 });
+    }
     const collected = async (candidates: BlogViralCandidate[], extra = {}) => {
       const saved = await saveCollected(createAdminClient(), user.id, candidates);
       return NextResponse.json({success: true, candidates: saved, count: saved.length, ...extra}, {headers: {"Cache-Control": "no-store"}});
@@ -202,7 +212,7 @@ ${memo}`, maxItems: 4, aiKeys, targetCategory: typeof body.targetCategory === "s
     }
 
     // 2. Perplexity 실시간 화제 트렌드 검색
-    if (action === "perplexity") {
+    if (action === "perplexity" && perplexitySetting?.ok) {
       const { topic, targetCategory } = body;
       const rawTopic = String(topic || "").trim();
       if (!rawTopic || rawTopic.length > 200) {
@@ -215,6 +225,7 @@ ${memo}`, maxItems: 4, aiKeys, targetCategory: typeof body.targetCategory === "s
           {
             error: "실시간 화제 검색에는 Perplexity API 키(pplx-...)가 필요합니다. [API키등록·플랫폼연동] 메뉴에서 등록해 주세요.",
             needKey: true,
+            code: "no_key",
           },
           { status: 400 }
         );
@@ -229,7 +240,7 @@ ${memo}`, maxItems: 4, aiKeys, targetCategory: typeof body.targetCategory === "s
         );
       }
 
-      const trendReport = await searchPerplexityTrending(rawTopic, perplexityKey);
+      const trendReport = await searchPerplexityTrending(rawTopic, perplexityKey, perplexitySetting);
       const drafts = await structureBlogCandidates({
         rawText: trendReport.text,
         maxItems: 4,
@@ -330,6 +341,9 @@ ${memo}`, maxItems: 4, aiKeys, targetCategory: typeof body.targetCategory === "s
 
     return NextResponse.json({ error: "알 수 없는 요청입니다." }, { status: 400 });
   } catch (err: any) {
+    if (isPerplexityRequestError(err)) {
+      return NextResponse.json({ error: err.message, code: err.code }, { status: perplexityHttpStatus(err.code) });
+    }
     console.error("Collector API error:", err);
     return NextResponse.json({ error: err.message || "글감 수집 중 오류가 발생했습니다." }, { status: err instanceof SourceError ? err.status : 500 });
   }

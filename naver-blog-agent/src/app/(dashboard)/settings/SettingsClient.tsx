@@ -3,6 +3,7 @@
 import { notify, askConfirm } from "@/lib/uiDialog";
 import { ExtensionConnectButton, ExtensionInstallStatus } from "@/components/extension/ExtensionConnectButton";
 import { ExtensionDevices } from "@/components/settings/ExtensionDevices";
+import { PerplexityPreference } from "@/components/settings/PerplexityPreference";
 import { useState } from "react";
 import Link from "next/link";
 import { APP_VERSION } from "@/lib/version";
@@ -35,10 +36,12 @@ const PROVIDERS = [
 ];
 
 export function SettingsClient({
+  userId,
   userEmail,
   initialDetails,
   initialRegistered,
 }: {
+  userId?: string;
   userEmail: string;
   initialDetails: KeyDetail[];
   initialRegistered: string[];
@@ -240,6 +243,7 @@ export function SettingsClient({
                     아래 폼에서 키를 직접 등록하거나 메인 사이트에서 등록할 수 있습니다.
                   </div>
                 )}
+                {p.id === "perplexity" && userId && <PerplexityPreference key={userId} userId={userId} />}
               </div>
             );
           })}
