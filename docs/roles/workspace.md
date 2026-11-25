@@ -1,6 +1,7 @@
 # AI 업무 워크스페이스
 
 - 담당: Claude Code(윈도우) `claude-win-20261025-workspace` (2026-10-25 인계받음, 이전 `claude-win-20261024-workspace`)
+- 임시 담당: Codex(Workspace) `codex-win-20261126-workspace` (2026-11-26, Claude 크레딧 회복 시 인계). Master CX-MASTER-01에 인수 보고 `msg_a3071bc645cd`.
 - 맡은 폴더: `ai-work-workspace/`, `ai-task-planner/`(2026-10-26 주인님 결정으로 추가)
 - 카테고리: 업무자동화
 - 주력 업무: 새 프로그램 「AI 업무 워크스페이스 자동화」 단계별 개발(로드맵 U1~U14, `ai-work-workspace/docs/PLAN_20261024_EXPANSION_ROADMAP.md`). 디자인(U5)은 디자인 역할(agy)이 맡음
@@ -96,6 +97,7 @@
 | 2026-10-24 | `ai-work-workspace` v1.07 | 로그인·회원가입 화면을 공식 표준 2탭으로 교체 + 회원가입 버튼 404 수정(`/signup` → `/register`) | 배포 |
 
 ## 다음 첫 단계
+- **2026-11-26 임시 담당 확인** — Codex(Workspace)가 `ai-work-workspace/`·`ai-task-planner/` 인수를 보고하고 첫 작업 범위와 검수 기준을 요청함(`msg_a3071bc645cd`). 양쪽 저작권 고지 보완 0건. v1.67 고정 소스 `174c14d03`과 배포 전 조건 3개 확인. Master 배정 대기. 인수 기록은 인수인계 문서 §5.
 - **(2026-11-26 임시 인수 — 맨 먼저 읽기)** Claude(Workspace) 크레딧 소진으로 **Codex(Workspace)가 임시로 이 역할을 맡음**. 인수인계: `ai-work-workspace/docs/HANDOFF_20261126_CODEX_WORKSPACE.md`(규칙·시험 방법·v1.67 고정 소스 `174c14d03`과 남은 조건 3개·미배정 설계·바로 할 일). 진행 기록은 그 문서 §5에 이어 씀.
 - **(2026-11-25 저녁)** 페이지 접근·편집 요청 한 번 결정 `41ae5a77f`+A2 `b8849e665` Master 로컬 수락(Mac 모의 19/19) — 미배포, v1.67 고정 묶음(런타임 `951d651e4`) 밖이라 넣으려면 별도 범위 결정. 도메인 고유화·조상 잠금은 설계 문서만(구현 미배정). 통합 시험은 새 개인 일회성 DB(README 세 값)로 돌리고 끝나면 삭제.
 - **(2026-11-25 오후 기준)** v1.67은 안 1(런타임 고정 `951d651e4`) 검수 후보로만 고정 — 최종 범위·배포는 Master 판정 + 주인님 빌드 승인 대기. 도메인 고유화(`docs/PLAN_20261125_SPACE_DOMAIN_UNIQUE.md`)·상위 권한 잠금(`docs/PLAN_20261125_ANCESTOR_PERMISSION_LOCK.md`)은 Mac 읽기 검수 뒤 구현 여부 결정. 통합 시험은 이제 `npm run test:integration`(세 값 필요, README)만.
