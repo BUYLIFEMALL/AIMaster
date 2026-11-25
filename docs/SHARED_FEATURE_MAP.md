@@ -87,7 +87,7 @@
 | 계열 | 프로그램 · 파일 | 상태 |
 |---|---|---|
 | AI 3종 수집기(HTTP·RSS·Perplexity) | ai-auto-blog `utils/ai/collector.ts` · tistory-auto-blog `utils/ai/collector.ts` · threads `src/lib/ai/collector.ts` · insta_auto_poster `src/lib/ai/collector.ts` · shots `src/lib/ai/collector.ts` · naver-cafe-poster `src/lib/ai/collector.ts` · kakao_auto_poster `src/lib/ai/collector.ts` · threads-content-ops `lib/collector.ts` · naver-blog-agent `src/lib/collector.ts` | ⚪ 9곳이 비슷한 수집기 → 공용화 후보(`PLATFORM_PATTERNS.md` AI 3종 수집) |
-| Perplexity 등급별 모델 선택·회원 확인 | ai-auto-blog 기준 · tistory-auto-blog · naver-blog-agent 수동 화제 검색 · naver-cafe-poster 수동 글감 수집 | 🔵 [공용 사본 4개](SHARED_MODULES.md). 저장 설정·입력 초안·후보 저장은 각 앱에서 관리. |
+| Perplexity 등급별 모델 선택·회원 확인 | ai-auto-blog 기준 · tistory-auto-blog · naver-blog-agent 수동 화제 검색 · naver-cafe-poster·threads 수동 글감 수집 | 🔵 [공용 사본 4개](SHARED_MODULES.md). 저장 설정·입력 초안·후보 저장은 각 앱에서 관리. |
 | 크롤러·스크래퍼 | website-scraper · web-crawler-saas · ghost-scraper `api/crawl` · competitor-analysis `lib/ai/research.ts` · real_estate_sales `lib/ai/sentiment.ts` | ⚪ (website-scraper가 SSRF 대책이 가장 앞섬 — 기준 후보) |
 | 데스크톱 | threads-content-ops `desktop/src/main/providers/blog.ts` | ⛔ Electron |
 
