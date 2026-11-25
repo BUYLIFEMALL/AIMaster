@@ -47,7 +47,7 @@
 - 잠금 묶음 F: `e49a65ad6`..`e70752d2a`(space·team 통째 저장 제거, 팀 가입·게스트 초대 한 번 결정, 되살리기·게스트 잠금 순서).
 - 빌드 수정 `951d651e4`(보조 파일을 `api/modules/` 밖으로 — 그 폴더의 `.ts`는 전부 서버 기능으로 등록됨, 새 보조 파일 넣지 말 것).
 - 시험 진입점 `7741f015e`→가드 A2 `ef0a2bd52`→A3 `107edf902`(Mac 44/44 수락).
-- 페이지 접근·편집 요청 한 번 결정 `41ae5a77f` + `expectRole` 검증 `b8849e665`(Mac 모의 19/19 수락). `decideAccessRequest`에 `intent`(생략=결정, `change_role`=바꾸기+`expectRole`) 계약 — 화면은 아직 `intent`를 보내지 않음(생략=결정으로 호환).
+- 페이지 접근·편집 요청 한 번 결정 `41ae5a77f` + `expectRole` 검증 `b8849e665`(Mac 모의 19/19 수락). `decideAccessRequest`에 `intent`(생략=결정, `change_role`=바꾸기+`expectRole`) 호출 규칙 — 화면은 아직 `intent`를 보내지 않음(생략=결정으로 호환).
 - 유휴 스냅숏 P 실패 하한 `701074ed2`(실패 끝 시각 기준).
 
 ### 3-3. 설계 문서만 있고 구현 미배정
