@@ -22,6 +22,19 @@ const ghost = "rounded-xl border border-[var(--line)] px-3 py-1.5 text-xs disabl
 
 /** 엔진 0.8.7부터 오는 폴더 옮기기 진행 칸(0.8.6에는 없음) */
 type EngineModels = ModelState & { moving?: { done?: number; total?: number } | null; moveFailed?: boolean };
+/** 이 모델 상태에서 폴더 쓰기를 막아야 하는가 — 그림 폴더 옮기는 중·루트 옮기기 진행·모르는 상태·확인 필요 */
+const lockedBy = (m: EngineModels | null) => {
+  const mv = parseRoot(m)?.move;
+  return !!m?.moving || moveBusy(mv) || moveHold(mv);
+};
+/** 고른 폴더는 고른 때의 연결 세대와 묶는다(연결이 바뀌면 쓰지 않음) */
+type Pick = { pickId: string; name: string; drive: string; gen: number };
+/** 최신 잠금 값 보관 — 그리기와 무관한 값이라 상태로 두지 않고, 넣고 꺼내는 함수로만 다룬다 */
+function createLatch() {
+  let v = false;
+  return { set: (x: boolean) => void (v = x), get: () => v };
+}
+const STALE_PICK = "상태가 바뀌어 고른 폴더를 보내지 않았습니다. 상태를 확인한 뒤 폴더를 다시 골라 주세요.";
 
 
 export function EngineScreen({ memberId }: { memberId: string }) {
@@ -38,8 +51,8 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   const [sel, setSel] = useState<string | null>(null);
   // 엔진 0.8.9 모델 루트·그림 저장 폴더(계약 §10) — 고른 폴더는 확인 뒤에만 보냄(선택 번호 목적별 1회, 재시도 0)
   const [output, setOutput] = useState<OutputInfo | null>(null);
-  const [rootPick, setRootPick] = useState<{ pickId: string; name: string; drive: string } | null>(null);
-  const [outPick, setOutPick] = useState<{ pickId: string; name: string; drive: string } | null>(null);
+  const [rootPick, setRootPick] = useState<Pick | null>(null);
+  const [outPick, setOutPick] = useState<Pick | null>(null);
   const [askFamily, setAskFamily] = useState<string | null>(null);
   // 연결된 엔진이 관리 기능을 가졌으면 한 번 자동으로 PC 검사(무료음악처럼 버튼 없이 바로 보이게). 다시 하려면 「다시 검사」
   const [autoChecked, setAutoChecked] = useState(false);
@@ -51,7 +64,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   const [features, setFeatures] = useState<string[]>([]);
   const [pc, setPc] = useState<PcInfo | null>(null);
   const [askDelete, setAskDelete] = useState<string | null>(null);
-  const [picked, setPicked] = useState<{ pickId: string; name: string; drive: string } | null>(null);
+  const [picked, setPicked] = useState<Pick | null>(null);
   const [moveMode, setMoveMode] = useState<"move" | "fresh">("move");
   // 폴더 옮기기는 엔진이 뒤에서 한다 — 접수 직후부터 끝·실패·연결 해제·화면 이탈까지 상태만 읽는다(GET만, 다시 보내지 않음)
   const [watchMove, setWatchMove] = useState(false);
@@ -60,6 +73,8 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   // 그림 모델 상태 읽기 공유기 — 자동 진행 보기와 「다시 확인」이 진행 중 GET 하나를 함께 기다리고,
   // 연결 해제·회원 전환·화면 이탈 때 세대를 바꿔 그 전에 나간 읽기의 늦은 응답을 버린다(lib/studio/modelReader.ts)
   const [reader] = useState(() => createModelReader<EngineModels>());
+  // 최신 잠금 상태 — 상태를 읽을 때마다 바로 갱신하고, 확인 실행 함수가 누른 순간 다시 본다(다시 그리기 전 클릭도 막음, Master msg_674ff7f09c93)
+  const [lock] = useState(createLatch);
   useEffect(() => () => reader.reset(), [reader, engine]);
   // 연결 코드(2026-11-24 주인님 「시작하기는 불필요한 메뉴」 → 무료음악 내 PC 엔진처럼 연결을 이 화면에)
   const [code, setCode] = useState("");
@@ -109,13 +124,19 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       }
       setOutput(out);
       setPaired(isPaired);
+      lock.set(lockedBy(m));
+      if (lock.get()) {
+        setPicked(null);
+        setRootPick(null);
+        setOutPick(null);
+      }
       setModels(m);
       return m && isPaired ? "ok" : "failed";
     } catch {
       // 화면이 바뀐 뒤의 응답은 버린다
       return g !== reader.generation ? "stale" : "failed";
     }
-  }, [engine, reader]);
+  }, [engine, reader, lock]);
   /** 「다시 확인」 — 실패로 멈춘 진행 보기도 다시 연다 */
   const recheck = () => {
     setPollOff(false);
@@ -205,6 +226,12 @@ export function EngineScreen({ memberId }: { memberId: string }) {
           if (stopped || r.stale) return; // 화면을 떠났거나 연결을 끊었으면 버린다
           if (!r.ok) throw r.error;
           const m = r.value;
+          lock.set(lockedBy(m));
+          if (lock.get()) {
+            setPicked(null);
+            setRootPick(null);
+            setOutPick(null);
+          }
           setModels(m);
           const rm = parseRoot(m)?.move;
           if (!m.moving && !moveBusy(rm)) {
@@ -229,7 +256,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       stopped = true;
       window.clearInterval(t);
     };
-  }, [engine, reader, manage, pollOff, watchMove, moving]);
+  }, [engine, reader, lock, manage, pollOff, watchMove, moving]);
 
   /** 버튼 하나를 누르는 동안 다른 버튼을 막고, 결과·오류 한 줄을 보인다 */
   const act = async (key: string, fn: () => Promise<string | void>, fail: string, place?: "top" | "folder") => {
@@ -286,6 +313,8 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       if (listed === "stale" || !alive()) return;
       setDelNote({ name, run, labels, reason: run.failed ? messageOf(run.error, "") : null, listed });
     }, "모델을 지우지 못했습니다.", "top");
+  /** 고른 폴더를 지금 보내도 되는가 — 같은 연결 세대·연결됨·잠금 아님(누른 순간의 최신 값) */
+  const usable = (p: Pick) => p.gen === reader.generation && !lock.get() && !!engine?.isPaired();
   /** 폴더 동작의 엔진 오류 문장을 버리고 고정 문구로 바꾼다 */
   const folderCall = <T,>(p: Promise<T>): Promise<T> => p.catch((e: unknown) => { throw folderError(e); });
   /** 루트(그림·음악 함께) 고르기 — 고른 뒤 확인 단계에서만 보낸다. 나뉘어 있을 때 「한 루트로 합치기」도 같은 흐름 */
@@ -293,7 +322,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
     act("pickroot", async () => {
       setOutPick(null);
       const p = await folderCall(engine!.pickModelRoot());
-      setRootPick(p);
+      setRootPick(p ? { ...p, gen: reader.generation } : null);
       return p ? undefined : "폴더 고르기를 취소했습니다.";
     }, "폴더 창을 열지 못했습니다.", "folder");
   const confirmRoot = () =>
@@ -301,6 +330,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       if (!rootPick) return;
       const id = rootPick.pickId;
       setRootPick(null); // 선택 번호는 한 번만 — 실패해도 같은 번호로 다시 보내지 않고 다시 고르게 한다
+      if (!usable(rootPick)) throw new Error(STALE_PICK);
       // 거절·409 대기여도 상태 한 번만 다시 읽어 대기 줄을 보여 준다(자동 재시도 0)
       await folderCall(engine!.setModelRoot(id)).catch(async (e: unknown) => {
         await refresh();
@@ -315,7 +345,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
     act("pickout", async () => {
       setRootPick(null);
       const p = await folderCall(engine!.pickImageOutput());
-      setOutPick(p);
+      setOutPick(p ? { ...p, gen: reader.generation } : null);
       return p ? undefined : "폴더 고르기를 취소했습니다.";
     }, "폴더 창을 열지 못했습니다.", "folder");
   const confirmOutput = () =>
@@ -323,6 +353,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       if (!outPick) return;
       const id = outPick.pickId;
       setOutPick(null);
+      if (!usable(outPick)) throw new Error(STALE_PICK);
       await folderCall(engine!.setImageOutput(id));
       await refresh();
       return "그림 저장 폴더를 바꿨습니다. 다음 그림부터 엔진이 이 폴더에 바로 저장합니다.";
@@ -338,14 +369,16 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   const pickFolder = () =>
     act("pick", async () => {
       const p = await engine!.pickModelFolder();
-      setPicked(p);
+      setPicked(p ? { ...p, gen: reader.generation } : null);
       return p ? undefined : "폴더 고르기를 취소했습니다.";
     }, "폴더 창을 열지 못했습니다.");
   const moveFolder = () =>
     act("move", async () => {
       if (!picked) return;
-      await engine!.moveModelFolder(picked.pickId, moveMode);
-      setPicked(null);
+      const p = picked;
+      setPicked(null); // 고른 번호는 한 번만
+      if (!usable(p)) throw new Error(STALE_PICK);
+      await engine!.moveModelFolder(p.pickId, moveMode);
       setPollOff(false);
       setWatchMove(true);
       await refresh();
@@ -871,14 +904,14 @@ export function EngineScreen({ memberId }: { memberId: string }) {
               ) : (
                 <div className="mt-2 space-y-2 rounded-xl border border-[var(--line)] p-3 text-xs">
                   <p>
-                    고른 폴더: <b>{picked.drive}…\{picked.name}</b>
+                    고른 폴더: <b>{folderLabel(picked)}</b>
                   </p>
                   <div role="radiogroup" aria-label="옮기는 방법" className="flex flex-wrap gap-2">
                     <button type="button" role="radio" aria-checked={moveMode === "move"} onClick={() => setMoveMode("move")} className={ghost}>받아 둔 모델 옮기기</button>
                     <button type="button" role="radio" aria-checked={moveMode === "fresh"} onClick={() => setMoveMode("fresh")} className={ghost}>새 폴더에서 다시 받기</button>
                   </div>
                   <div className="flex gap-2">
-                    <button type="button" disabled={!!busy} onClick={() => void moveFolder()} className={button}>
+                    <button type="button" disabled={!!busy || locked} onClick={() => void moveFolder()} className={button}>
                       {busy === "move" ? "옮기는 중…" : "이 폴더로 바꾸기"}
                     </button>
                     <button type="button" onClick={() => setPicked(null)} className={ghost}>

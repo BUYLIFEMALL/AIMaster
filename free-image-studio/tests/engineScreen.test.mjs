@@ -79,7 +79,7 @@ test("내 PC 엔진 화면: 세 기능은 엔진이 image-manage를 알려 줄 �
 test("폴더 옮기기 진행 보기: 옮기는 중·접수 직후에만 2초마다 읽기만 하고, 끝·실패·연결 해제·화면 이탈이면 멈춘다", () => {
   const s = readFileSync(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
   const start = s.indexOf("// 옮기는 중(또는 접수 직후 첫 확인 전)에만");
-  const end = s.indexOf("}, [engine, reader, manage, pollOff, watchMove, moving]);", start);
+  const end = s.indexOf("}, [engine, reader, lock, manage, pollOff, watchMove, moving]);", start);
   const body = s.slice(start, end);
   assert.ok(start > 0 && end > start);
   assert.match(body, /if \(!engine \|\| !manage \|\| pollOff \|\| !\(watchMove \|\| moving\)\) return;/, "0.8.6·옮기는 중 아님·실패로 멈춤이면 돌지 않는다");
