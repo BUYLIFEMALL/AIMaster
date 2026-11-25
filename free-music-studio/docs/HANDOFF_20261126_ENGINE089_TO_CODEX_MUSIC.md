@@ -1,0 +1,79 @@
+# 인수인계 — 엔진 0.8.9 모델 루트·소유 보조 파일 작업 (Claud(Music) → Codex(Music) 임시)
+
+- 작성: 2026-11-26 Claud(Music) `CC-MUSIC-01`(세션 `claude-win-20261024-music`)
+- 이유: Claude 크레딧 소진 — 주인님 지시로 **Codex(Music)이 임시로 이어서 작업**한다. Claude가 돌아오면 이 문서 맨 아래 「돌려받을 때」를 보고 다시 넘긴다.
+- 지휘: Codex Master `CX-MASTER-01`(모든 배정·승인·공식 완료는 Master). Mac 실기 검수는 `CX-QA-01`, 화면 쪽 짝은 `ECOM`(Claud(ecommerce)).
+
+## 0. 먼저 읽을 것(순서대로)
+
+1. 루트 `CLAUDE.md`/`AGENTS.md` 맨 위 규칙 — 특히 0번 저작권 고지, 협업(점유·내 경로만 커밋), 저장소 대량 삭제 방지, `.env*` 쓰기 금지, 비용 사전 보고, 한국어 보고.
+2. `AI_TEAM_RULES.md`, `.ai/FILE_OWNERSHIP.md`(편집 전 점유 등록·끝나면 해제).
+3. 설계 기준 문서: `free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md` — **13절(N1~N5 동작 규칙)·16절(보조 실행 파일 설계·결정·기록 16-1~16-23)**. 이번 작업의 모든 결정·근거·시험 결과가 여기 있다.
+4. 역할 파일 `docs/roles/music.md`.
+
+## 1. 지금 상태 한눈에
+
+| 항목 | 상태 | SHA / 근거 |
+|---|---|---|
+| 엔진 0.8.9 모델 루트 N1~N5(관측·계획·채택 잠금/판정/되돌리기/해제/마무리·회원 폴더·표시) | **Master 수락 완료**(주입형·모의 어댑터 기준, 실제 쓰기 배선 전) | 계획 13절, 마지막 N5 `d543bbac2` |
+| 보조 실행 파일 설계(Go, `engine/owner-helper`, 설치판 `engine/bin/fms-owner(.exe)` 예정) | 결정 완료 | 16-6·16-11·16-14 |
+| R0 읽기(Windows NTFS/ReFS·Mac APFS 볼륨 판정, `version`·`volumeInfo`) | **수락**(Windows 7/7, Mac APFS 2/2·표준입출력 6/6) | `04532b6fc`, Mac `1f47c7e69`, FIFO 비차단 `dbf311962` |
+| R1 읽기 호출부(Node `engine/src/ownerHelper.mjs`) | **수락**(Mac 집중 1/1·독립 4/4) | `34452b98b`, 중복 키 거절 `5b6fadf98` |
+| W1 Windows 소유 폴더 생성(`mkdirOwned`, 보조 파일 r1) | **Master 접수, Windows 독립 검수 진행 중**(`msg_4f7b94dd5079`) | 코드 `f11e2026a`, 기록 `12b1748dc`(16-23), 완료 회신 `msg_c252c833b211`, 접수 `msg_a5fbdca3bead` |
+| 다음 순서(Master 확정) | 독립 검수 통과 시 **(가) Windows 표식 파일 `openOwned` 격리 범위**. (나) `modelPrepare`·작업 기록 배선은 전용 쓰기 op 증거를 받은 뒤 Master가 정함 | 16-22-5·16-22-7, `msg_a5fbdca3bead` |
+
+**(가) `openOwned` 착수 시 출발점(설계 메모, 16-22-5)**: 대상 폴더를 링크 안 따라가기·삭제 공유 없이 열고, 그 핸들의 정체성이 엔진이 준 `id`(W1이 돌려준 `"<일련번호>:<파일 번호>"`)와 같을 때만 그 핸들 기준 `NtCreateFile(FILE_CREATE)`로 표식 파일(`.aimaster-move-<jobId>`)을 새로 만들고 내용 쓰기·`FlushFileBuffers`까지 한 op 안에서 끝낸다. 정체성 다름 `OWNER_MISMATCH`, 이미 있음 `EEXIST`, 쓰기 도중 실패는 「부분 표식 — 지우지 않음·needs-check」. `modelPrepare.mjs`의 `owner.openOwned(target, id, name)` 동작 규칙(정체성이 다르면 열기·쓰기 0)과 맞춘다. 착수 전 Master 범위 확인.
+
+엔진 전체 시험 마지막 결과: `node --test tests/` 451 중 449 통과·2 건너뜀(실제 짝 시험 2개, 환경변수 없을 때 정상).
+
+## 2. 손에 쥐고 있는 것(점유·미커밋)
+
+- **점유 0건** — 마지막 점유 `ENGINE-089-OWNER-HELPER-W1`은 `69b3be756`에서 해제했다.
+- 내 미커밋 파일 0. (`free-music-studio/desktop/build/icon.png` 미커밋 변경은 **남의 것** — 커밋하지 않는다.)
+- 푸시는 하지 않았다(푸시는 Master 순번).
+
+## 3. 도구·시험 방법
+
+- **Go**: `D:\Tools\go\bin\go.exe`(go1.27.4 windows/amd64, 공식 zip sha256 확인, PATH 미등록 — 주인님 승인 2026-11-26). 항상 아래 환경으로 실행(공용 캐시·네트워크 0):
+  ```powershell
+  $env:GOTOOLCHAIN="local"; $env:GOENV="off"; $env:GOTELEMETRY="off"; $env:GOPROXY="off"
+  $env:GOCACHE="D:\Tools\go-cache"; $env:GOPATH="D:\Tools\gopath"; $env:GOMODCACHE="D:\Tools\gopath\pkg\mod"
+  Set-Location D:\AIMaster\free-music-studio\engine\owner-helper
+  & D:\Tools\go\bin\gofmt.exe -l . ; & D:\Tools\go\bin\go.exe vet ./... ; & D:\Tools\go\bin\go.exe test -count=1 -v ./...
+  ```
+  교차 점검: `GOOS=darwin GOARCH=amd64|arm64`, `linux/amd64`로 `go vet`. 시험 태그 빌드: `-tags fmsownertest`.
+- **실제 시험 폴더**: 매번 새 고유 폴더 `D:\Tools\fms-owner-w1\<이름에 fms-owner 포함>-<날짜>-<무작위>`를 만들고 `FMS_OWNER_TESTROOT`로 넘긴다. 끝나면 그 폴더만 지우고 남은 항목 0 확인. **시스템·회원 경로를 조회·쓰기에 넘기지 않는다**(R0 때 `C:\Windows` 읽기 조회 1건이 범위 이탈로 기록됨).
+- **엔진(Node) 시험**: PowerShell에서 `Set-Location D:\AIMaster\free-music-studio\engine; node --test tests/`. 실제 짝 시험은 `FMS_OWNER_EXE`(제품 빌드)·`FMS_OWNER_TESTROOT`, W1 교체·시간 초과는 `FMS_OWNER_TEST_EXE`(시험 태그 빌드, 옆에 `.delay-ms` 파일을 시험이 만들고 지움).
+- **고정 SHA 빌드 방식**: `git archive --format=zip -o <scratch>.zip <SHA> free-music-studio/engine/owner-helper` → 풀어서 그 사본에서 `CGO_ENABLED=0 go build -trimpath`. 산출물은 저장소 밖 `D:\Tools\fms-owner-qa\<SHA>\` + `SHA256SUMS`(외부 게시 0). Mac은 이 PC 공유 `D`(= D:\ 전체)로 `/Volumes/gt1_mega/Tools/fms-owner-qa/<SHA>/`에서 받는다(QA가 확인한 경로).
+  - 현재 산출물: `dbf311962\`(darwin amd64·arm64 보조 파일·시험 실행 파일, windows-amd64), `f11e2026a\`(windows 제품 `283f141f…2303c`, 시험 태그 `cf80b8e8…1eac4`).
+- 이전 판 재현: 새 시험을 이전 SHA 소스 사본(scratchpad)에 넣어 실패를 보이고, 새 판에서 통과를 보인다(`git stash`·`checkout` 금지).
+
+## 4. 지켜야 할 동작 규칙(요약 — 상세는 16절)
+
+- 보조 파일: 한 줄 JSON 입출력, 정해진 op·코드·결과 모양만, 경로·라벨·오류 원문 비공개, 표준 라이브러리만(외부 모듈 0), 호출마다 새 프로세스·핸들은 요청 안에서만.
+- 입증 못 하면 **쓰기 0**(`UNPROVABLE`), 모르면 `IO`. 생성 뒤 식별 실패·응답 누락·시간 초과는 「생성 여부 불명·needs-check」 — **자동 재시도·채택·삭제 0**.
+- W1 이름은 `Image_Model`·`Music_Model`만. 대소문자 구분 폴더·정션·링크·다른 부모는 생성 없이 거절.
+- POSIX(맥) 쓰기는 「확인한 원래 항목에 연산을 묶는 증거」가 없는 동안 `UNPROVABLE` 유지(16-11).
+- 범위 밖(Master 별도 지시 전): 엔진 `main`·`gateway`·`modelPrepare`·작업 기록 배선, 삭제·정리 op, 설치판(`extraResources`) 포함·빌드·배포, 회원 폴더.
+
+## 5. 작업 방식(이 세션에서 굳어진 순서)
+
+1. `orca orchestration check --terminal <내 터미널>`로 Master 지시 확인.
+2. `.ai/FILE_OWNERSHIP.md`에 점유 줄 추가: `node scripts/safe-commit.mjs --begin .ai/FILE_OWNERSHIP.md --as <세션>` → 줄 추가 → `node scripts/safe-commit.mjs "chore(ownership): register <작업ID> [role: music]" .ai/FILE_OWNERSHIP.md --as <세션>`.
+3. 0번 고지 확인 `node scripts/apply-source-notice.mjs --check free-music-studio`(지금 고칠 곳 0). 새 Go 파일 머리에 BUYLIFE 고지.
+4. 구현 → 시험(집중·전체·교차) → 이전 판 재현 → 내 경로만 커밋 `node scripts/commit-paths.mjs "<msg> [role: music]" <경로...> --as <세션>`.
+5. 계획 16절에 기록(새 하위 절) → 커밋 → 점유 해제 줄 → Master에 SHA·시험·잔여 0·범위 밖 0을 회신.
+
+## 6. 남은 일·결정 대기
+
+- Master·검수: W1 Windows 독립 검수(`msg_4f7b94dd5079`) 결과. 지적이 오면 `f11e2026a` 기준으로 국소 보완 → 이전 판 재현 → 새 고정 SHA·해시 회신. 통과하면 (가) `openOwned` 배정을 기다린다.
+- 주인님: 메인 PC에 0.8.9 검수 설치판 `test.1`이 설치·실행 중 — 0.8.8로 되돌릴지 여쭌 상태(답 없음). 임의로 되돌리지 않는다.
+- 그 밖 음악 대기 목록은 `docs/roles/music.md` 「대기 중」 그대로(B-6 LeVo 2 공개 대기, Mureka 등).
+
+## 7. 돌려받을 때(Claude 복귀 시)
+
+Codex(Music)은 마지막에 이 문서 아래에 「Codex(Music) 진행 기록」을 날짜·SHA·점유 상태·미커밋 0 여부와 함께 덧붙이고, `docs/roles/music.md` 맨 위 임시 담당 줄을 「반납」으로 바꾼다.
+
+## Codex(Music) 진행 기록
+
+(여기부터 Codex(Music)이 적는다)
