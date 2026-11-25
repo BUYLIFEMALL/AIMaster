@@ -33,16 +33,7 @@ export async function revertAdoptedTarget({ target, toId, jobId, genBefore, lock
   if (!isObj(decision) || decision.action !== "revert" || Object.keys(decision).length !== 1) return Object.freeze({ ok: false, why: "not-revert-decision" });
   if (!ownerOk(owner) || !journalOk(journal)) return Object.freeze({ ok: false, why: "ownership-unprovable" });
   if (typeof toId !== "string" || !ID_TEXT.test(toId) || typeof lockId !== "string" || !ID_TEXT.test(lockId)) return Object.freeze({ ok: false, why: "invalid-input" });
-  // checkAdoptOwnership은 획득용 createExclusive 자리까지 모양을 검사한다 — 되돌리기는 만들지 않으므로 항상 거절하는 자리만 채워 넘긴다
-  // (소유 확인은 이 자리를 부르지 않음. adoptLock.mjs 쪽 모양 검사 분리는 Master 확인 뒤)
-  const checkOwner = Object.freeze({
-    dirId: (...a) => owner.dirId(...a),
-    readLock: (...a) => owner.readLock(...a),
-    createExclusive: async () => {
-      throw Object.assign(new Error("not allowed"), { code: "NOT_ALLOWED" });
-    },
-  });
-  const ident = { target, toId, jobId, genBefore, lockId, owner: checkOwner, journal, p };
+  const ident = { target, toId, jobId, genBefore, lockId, owner, journal, p };
   const T = idObj(toId);
   const sameJob = (cur) => isObj(cur) && cur.jobId === jobId && cur.genBefore === genBefore && isObj(cur.adopt) && cur.adopt.toId === toId && cur.adopt.lockId === lockId;
 
@@ -58,6 +49,14 @@ export async function revertAdoptedTarget({ target, toId, jobId, genBefore, lock
   }
   if (!sameJob(cur) || !Array.isArray(entries)) return hold("journal-identity");
   const items = Array.isArray(cur.adopt.items) ? cur.adopt.items : [];
+  // 선검사 때 본 기록(되돌리기 진행 칸 revert만 뺀 저널 전체). 이후 의도·삭제 직전·완료 기록마다 최신본이 이것과 똑같아야 한다 —
+  // 같은 작업 식별 그대로 항목만 빠지거나 바뀌어도(Master msg_60f990f787c5) 이전 목록으로 진행하지 않고 멈춘다
+  const frame = (c) => {
+    if (!isObj(c) || !isObj(c.adopt)) return null;
+    const { revert, ...adoptRest } = c.adopt;
+    return JSON.stringify({ ...c, adopt: adoptRest });
+  };
+  const base = frame(cur);
   const done = new Set(isObj(cur.adopt.revert) && Array.isArray(cur.adopt.revert.done) ? cur.adopt.revert.done : []);
   const deleting = isObj(cur.adopt.revert) ? cur.adopt.revert.deleting : undefined;
   const rec = new Map();
@@ -100,13 +99,20 @@ export async function revertAdoptedTarget({ target, toId, jobId, genBefore, lock
 
   // ── 항목별: 의도 기록 → 직전 재확인 → 핸들 기준 삭제 → 없음 확인 → 완료 기록. 실패하면 그 순간부터 효과 0 ──
   let removed = 0;
-  const mark = async (mut) => {
-    const r = await journal.update((c) => (sameJob(c) ? { next: mut(c) } : { keep: "changed" }));
-    if (!r || !r.next) throw Object.assign(new Error("journal"), { code: "JOURNAL_CHANGED" });
+  let expectRevert = JSON.stringify(isObj(cur.adopt.revert) ? cur.adopt.revert : null); // 마지막으로 확인·기록한 진행 칸
+  /** 최신본이 선검사 때 본 기록 그대로이고 진행 칸이 우리가 마지막으로 남긴 값 그대로인가 */
+  const intact = (c) => sameJob(c) && frame(c) === base && JSON.stringify(isObj(c.adopt.revert) ? c.adopt.revert : null) === expectRevert;
+  const changed = () => Object.assign(new Error("journal"), { code: "JOURNAL_CHANGED" });
+  const mark = async (revert) => {
+    const r = await journal.update((c) => (intact(c) ? { next: { ...c, adopt: { ...c.adopt, revert } } } : { keep: "changed" }));
+    if (!r || !r.next) throw changed();
+    expectRevert = JSON.stringify(revert);
   };
   for (const it of todo) {
     try {
-      await mark((c) => ({ ...c, adopt: { ...c.adopt, revert: { done: [...done], deleting: it.rel } } }));
+      await mark({ done: [...done], deleting: it.rel });
+      // 삭제 권한 시점: 최신 기록이 방금 남긴 의도 그대로인지(같은 항목·정체성 기록 포함) 다시 확인
+      if (!intact(await journal.read())) throw changed();
       const dir = await owner.dirId(target);
       if (!knownId(dir) || idText(dir) !== toId) return hold("target-replaced", { removed });
       if ((await checkAdoptOwnership(ident)).owner !== true) return hold("not-owner", { removed });
@@ -119,9 +125,9 @@ export async function revertAdoptedTarget({ target, toId, jobId, genBefore, lock
       } catch (e) {
         if (!e || e.code !== "ENOENT") return hold("unknown", { removed });
       }
+      removed += 1; // 실제로 지워졌다 — 아래 완료 기록이 막혀도 개수는 정확히 알린다
       done.add(it.rel);
-      await mark((c) => ({ ...c, adopt: { ...c.adopt, revert: { done: [...done] } } }));
-      removed += 1;
+      await mark({ done: [...done] });
     } catch (e) {
       return hold(e && e.code === "ENOTEMPTY" ? "dir-not-empty" : e && e.code === "OWNER_MISMATCH" ? "entry-replaced" : e && e.code === "JOURNAL_CHANGED" ? "journal-changed" : "unknown", { removed }); // R6 등
     }

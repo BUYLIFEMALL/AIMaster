@@ -190,7 +190,8 @@ test("삭제 도중 저널이 다른 작업으로 바뀜·대상 교체 — 그 
   };
   const r = await run(w, j);
   assert.equal(r.why, "journal-changed");
-  assert.equal(r.removed, 0);
+  assert.equal(r.removed, 1); // 실제로 지운 1개는 정확히 알리고, 완료 기록은 막힘(다른 작업 저널을 덮지 않음)
+  assert.equal(j.cur.genBefore, 9);
   const w2 = world(tree0());
   const orig2 = w2.owner.removeEntry;
   w2.owner.removeEntry = async (...a) => {
@@ -213,4 +214,59 @@ test("진입 조건 — N3b 판정이 revert가 아니면 호출 0", async () =>
     assert.equal(r.why, "not-revert-decision", JSON.stringify(decision));
     assert.equal(w.calls.length + reads, 0);
   }
+});
+
+test("Master 재현 — 선검사 뒤 같은 작업 식별 그대로 저널 항목만 빠지거나 바뀌면 삭제 0·증거 보존", async () => {
+  // (가) 첫 의도 기록 직전에 items에서 b.bin 기록을 뺌 → 의도 기록 거절, removeEntry 0, 저널은 바뀐 그대로
+  for (const mutate of [
+    (c) => (c.adopt.items = c.adopt.items.filter((x) => x.rel !== "b.bin")),
+    (c) => (c.adopt.items = c.adopt.items.map((x) => (x.rel === "b.bin" ? { ...x, id: "1:777" } : x))),
+    (c) => (c.note = "other writer"),
+  ]) {
+    const w = world(tree0());
+    const j = journalOf(J());
+    const upd = j.update;
+    let first = true;
+    j.update = async (fn) => {
+      if (first) {
+        first = false;
+        mutate(j.cur);
+      }
+      return upd(fn);
+    };
+    const snapshot = () => JSON.stringify(j.cur);
+    const r = await run(w, j);
+    assert.equal(r.why, "journal-changed");
+    assert.deepEqual(w.calls, []);
+    const after = snapshot();
+    assert.equal(after.includes("deleting"), false); // 이전 상태로 덮지 않음
+  }
+  // (나) 의도 기록 뒤·삭제 직전(삭제 권한 시점)에 항목 기록을 뺌 → removeEntry 0
+  const w = world(tree0());
+  const j = journalOf(J());
+  const read = j.read;
+  let n = 0;
+  j.read = async () => {
+    n += 1;
+    if (n === 3) j.cur = { ...j.cur, adopt: { ...j.cur.adopt, items: j.cur.adopt.items.filter((x) => x.rel !== "sub/a.bin") } };
+    return read();
+  };
+  const r = await run(w, j);
+  assert.equal(r.why, "journal-changed");
+  assert.deepEqual(w.calls, []);
+  assert.equal(w.tree.size, 4);
+  // (다) 첫 항목 완료 뒤 둘째 의도 직전에 진행 칸(done)을 다른 값으로 → 남은 삭제 0, removed 1
+  const w2 = world(tree0());
+  const j2 = journalOf(J());
+  const upd2 = j2.update;
+  let k = 0;
+  j2.update = async (fn) => {
+    k += 1;
+    if (k === 3) j2.cur = { ...j2.cur, adopt: { ...j2.cur.adopt, revert: { done: [] } } };
+    return upd2(fn);
+  };
+  const r2 = await run(w2, j2);
+  assert.equal(r2.why, "journal-changed");
+  assert.equal(r2.removed, 1);
+  assert.deepEqual(w2.calls, ["sub/a.bin"]);
 });

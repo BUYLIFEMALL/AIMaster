@@ -25,6 +25,8 @@ const toIdObj = (t) => {
 };
 const normAbs = (p, x) => typeof x === "string" && !!x && !x.includes("\0") && p.isAbsolute(x) && p.resolve(x) === x;
 const ownerOk = (o) => !!o && typeof o === "object" && ["createExclusive", "dirId", "readLock"].every((k) => typeof o[k] === "function");
+/** 소유 확인은 조회만 한다 — dirId·readLock만 있으면 된다(획득용 createExclusive는 요구하지 않음, Master msg_60f990f787c5) */
+const lookOk = (o) => !!o && typeof o === "object" && ["dirId", "readLock"].every((k) => typeof o[k] === "function");
 const journalOk = (j) => !!j && typeof j === "object" && typeof j.update === "function" && typeof j.read === "function";
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const sameJob = (cur, jobId, genBefore) => isObj(cur) && cur.jobId === jobId && cur.genBefore === genBefore;
@@ -132,7 +134,7 @@ export async function acquireAdoptLock({ target, toId, jobId, genBefore, attempt
 export async function checkAdoptOwnership({ target, toId, jobId, genBefore, lockId, owner, journal, p = nodePath } = {}) {
   const no = (reason) => Object.freeze({ owner: false, reason });
   if (!checkInput({ target, toId, jobId, genBefore, p }) || typeof lockId !== "string" || !ID_TEXT.test(lockId)) return no("invalid-input");
-  if (!ownerOk(owner) || !journalOk(journal)) return no("ownership-unprovable");
+  if (!lookOk(owner) || !journalOk(journal)) return no("ownership-unprovable");
   try {
     const cur = await journal.read();
     if (!sameJob(cur, jobId, genBefore) || !isObj(cur.adopt) || cur.adopt.toId !== toId || cur.adopt.lockId !== lockId) return no("journal-identity");

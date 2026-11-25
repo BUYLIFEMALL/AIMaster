@@ -90,6 +90,20 @@ test("X1 — 어댑터·저널이 없거나 모양이 틀리면 ownership-unprov
   assert.equal((await checkAdoptOwnership({ ...args(w, j, { owner: null }), lockId: "1:100" })).reason, "ownership-unprovable");
 });
 
+test("소유 확인은 조회 어댑터(dirId·readLock)만으로 동작, 획득은 여전히 createExclusive 필요", async () => {
+  const w = world();
+  const j = journalOf(base());
+  const { lockId } = await acquireAdoptLock(args(w, j));
+  const look = { dirId: w.owner.dirId, readLock: w.owner.readLock };
+  assert.equal((await checkAdoptOwnership({ ...args(w, j, { owner: look }), lockId })).owner, true);
+  for (const bad of [{ dirId: w.owner.dirId }, { readLock: w.owner.readLock }, null]) {
+    assert.equal((await checkAdoptOwnership({ ...args(w, j, { owner: bad }), lockId })).reason, "ownership-unprovable");
+  }
+  const j2 = journalOf(base());
+  assert.equal((await acquireAdoptLock(args(w, j2, { owner: look }))).reason, "ownership-unprovable");
+  assert.equal(j2.updates, 0);
+});
+
 test("입력 검사 — 틀리면 invalid-input, 호출 0", async () => {
   const w = world();
   const j = journalOf(base());
