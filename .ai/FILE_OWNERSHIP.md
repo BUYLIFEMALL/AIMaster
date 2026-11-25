@@ -1339,3 +1339,4 @@ ENGINE-089-N3C-FIX3 / CC-MUSIC-01 해제: e4eafc81f.
 ENGINE-089-N3C-FIX4 / CC-MUSIC-01: Master msg_8cfc2ffe8f3b. free-music-studio/engine/src/adoptRevert.mjs·tests/adoptRevert.test.mjs만. 실제 파일·해제·설정·연결·배포 0.
 ENGINE-089-N3C-FIX4 / CC-MUSIC-01 해제: 6a161e3b2.
 ENGINE-089-N3D / CC-MUSIC-01: 주인님 「진행해」, 13-1 조건부 해제(모의). free-music-studio/engine/src/adoptRelease.mjs(새)·tests/adoptRelease.test.mjs(새)만. 실제 파일·설정 쓰기·저널 최종 정리·연결·빌드·배포 0.
+ENGINE-089-N3D / CC-MUSIC-01 해제: 6017a1496.
