@@ -1043,3 +1043,4 @@ MOV-VIDEO-AUTOMATION-PLAN-4 해제 / CC-MOVIE-01: 471a0250a.
 ENGINE-DEPLOY-RULE / CC-ECOM-01 해제: 0458abf53.
 IMG-ENGINE-PCCHECK-LIKE-MUSIC / CC-ECOM-01: 주인님 「확인해보고 똑같이 기능 추가해놔」「이부분도 넣어야지」(무료음악 PC 검사·모델 구성·사용할 엔진 화면). free-image-studio/src/components/studio/EngineScreen.tsx·EnginePanels.tsx·src/lib/studio/engineView.ts·tests 해당 시험만. 엔진·무료음악 코드·배포 0.
 IMG-ENGINE-PCCHECK-LIKE-MUSIC / CC-ECOM-01 해제.
+IMG-ENGINE-PCCHECK-FIX / CC-ECOM-01: Master msg_74a71990ee9a(늦은 응답·부분 삭제). free-image-studio/src/components/studio/EngineScreen.tsx·새 src/lib/studio/engineActions.ts·tests/engineActions.test.mjs·tests/engineView.test.mjs만. 실제 삭제·엔진·배포 0.
