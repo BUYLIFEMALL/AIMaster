@@ -1329,3 +1329,4 @@ ENGINE-089-N3B-FIX / CC-MUSIC-01: Master msg_67725e549730. free-music-studio/eng
 ENGINE-089-N3B-FIX / CC-MUSIC-01 해제: 2617e2802.
 ENGINE-089-N3C / CC-MUSIC-01 해제: 1beec728a.
 ENGINE-089-N3C-FIX / CC-MUSIC-01: Master msg_60f990f787c5. free-music-studio/engine/src/adoptRevert.mjs·tests/adoptRevert.test.mjs + src/adoptLock.mjs(checkAdoptOwnership 조회 어댑터 검사만)·tests/adoptLock.test.mjs만. 실제 파일·해제·설정·연결·빌드·설치·배포 0.
+ENGINE-089-N3C-FIX / CC-MUSIC-01 해제: 50c3ed1c1.
