@@ -1309,3 +1309,4 @@ FIS-FOLDER-PICK-FIX / CC-ECOM-01 해제(engineScreen.test.mjs 변경 없음).
 FIS-V110-DEPLOY / CC-ECOM-01 등록(주인님 질문 창 「지금 배포 (빌드 1회)」): free-image-studio/src/lib/version.ts, free-image-studio/docs/IMPROVEMENTS.md, docs/PENDING_DEPLOYS.md·docs/PROGRAM_CAPABILITY_MAP.md(무료 이미지 줄).
 ENGINE-089-N3-ORDER / CC-MUSIC-01: Master msg_72bbfc77ab68. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md §13-1 N3 판정 순서 문장·표만. 실제 폴더·코드·엔진·빌드·배포 0.
 ENGINE-089-N3-ORDER / CC-MUSIC-01 해제: 566f47c21.
+FIS-V110-DEPLOY / CC-ECOM-01 해제.
