@@ -115,6 +115,19 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, image: CanvasImageSou
   return layout;
 }
 
+/** 입력 한 벌(문구·둘째 줄·설정)의 열쇠값 — 캔버스에 무엇을 그렸는지 표시한다 */
+export function overlayKey(text: string, sub: string, design: OverlayDesign): string {
+  return JSON.stringify([text, sub, design.font, design.sizePct, design.color, design.position, design.dim, design.shadow]);
+}
+export type DrawnState = { key: string; ok: boolean; error: string | null };
+/**
+ * 저장 가능 판정 — 캔버스에 마지막으로 그린 입력이 **지금 입력과 같고** 그 그리기가 성공했을 때만.
+ * 문구·옵션을 바꾸면 열쇠값이 달라져 새 그림이 끝날 때까지(글꼴 불러오는 중 포함) 직전 캔버스는 저장되지 않는다(Master msg_0fd4c31ae08c).
+ */
+export function canSaveOverlay(drawn: DrawnState | null, currentKey: string, inputError: string | null, busy: boolean): boolean {
+  return !busy && !inputError && !!drawn && drawn.ok && drawn.key === currentKey;
+}
+
 /** 내려받을 파일 이름 — 원래 저장 이름 뒤에 「-문구」(원본 파일과 겹치지 않음) */
 export function overlayFileName(row: { requestId: string; title: string; width?: number; height?: number }, format: "png" | "jpeg"): string {
   return fileNameFor(row).replace(/\.png$/, `-문구.${format === "jpeg" ? "jpg" : "png"}`);

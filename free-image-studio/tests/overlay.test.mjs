@@ -43,3 +43,29 @@ test("문구 넣기 — 파일 이름은 원래 이름 + 「-문구」, 형식�
   assert.equal(overlayFileName(row, "png"), "상품-사진-1024x1024-req1234a-문구.png");
   assert.equal(overlayFileName(row, "jpeg"), "상품-사진-1024x1024-req1234a-문구.jpg");
 });
+
+test("문구 넣기 — 저장은 지금 입력으로 다 그린 캔버스만(글꼴 지연·옵션 변경·201자 직후 이전 결과 저장 금지, Master msg_0fd4c31ae08c)", async () => {
+  const { canSaveOverlay, overlayKey } = await import("../src/lib/studio/overlay.ts");
+  const k1 = overlayKey("특가", "", DEFAULT_OVERLAY);
+  const drawn = { key: k1, ok: true, error: null };
+  assert.equal(canSaveOverlay(drawn, k1, null, false), true);
+  assert.equal(canSaveOverlay(drawn, k1, null, true), false, "저장 중에는 다시 누르지 못함");
+  // 색만 바꾼 직후(글꼴 불러오는 중이라 아직 다시 그리지 못함) → 직전 캔버스 저장 금지
+  const kColor = overlayKey("특가", "", { ...DEFAULT_OVERLAY, color: "#ffd84d" });
+  assert.notEqual(kColor, k1);
+  assert.equal(canSaveOverlay(drawn, kColor, null, false), false);
+  // 문구·글꼴·그림자·둘째 줄만 바꾼 직후도 같다
+  for (const k of [overlayKey("특가!", "", DEFAULT_OVERLAY), overlayKey("특가", "", { ...DEFAULT_OVERLAY, font: "Nanum Myeongjo" }), overlayKey("특가", "", { ...DEFAULT_OVERLAY, shadow: false }), overlayKey("특가", "작은 줄", DEFAULT_OVERLAY)]) assert.equal(canSaveOverlay(drawn, k, null, false), false);
+  // 새 입력으로 다 그리면 그때부터 저장 가능
+  assert.equal(canSaveOverlay({ key: kColor, ok: true, error: null }, kColor, null, false), true);
+  // 200자로 그린 뒤 201자를 넣은 직후: 입력 오류 + 열쇠값 달라짐 → 저장 금지
+  const t200 = "가".repeat(200);
+  const k200 = overlayKey(t200, "", DEFAULT_OVERLAY);
+  const t201 = t200 + "가";
+  const err = checkOverlayInput(t201, "", DEFAULT_OVERLAY);
+  assert.ok(err);
+  assert.equal(canSaveOverlay({ key: k200, ok: true, error: null }, overlayKey(t201, "", DEFAULT_OVERLAY), err, false), false);
+  // 그리기 실패(너무 긴 문구 등)는 같은 입력이어도 저장 금지, 아직 못 그렸으면 금지
+  assert.equal(canSaveOverlay({ key: k1, ok: false, error: "길다" }, k1, null, false), false);
+  assert.equal(canSaveOverlay(null, k1, null, false), false);
+});

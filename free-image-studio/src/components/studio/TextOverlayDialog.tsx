@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Writer } from "@/lib/studio/saveStore";
-import { DEFAULT_OVERLAY, OVERLAY_COLORS, OVERLAY_FONTS, OVERLAY_SUB_LIMIT, OVERLAY_TEXT_LIMIT, OverlayError, checkOverlayInput, drawOverlay, overlayFileName, type OverlayDesign, type OverlayPosition } from "@/lib/studio/overlay";
+import { DEFAULT_OVERLAY, OVERLAY_COLORS, OVERLAY_FONTS, OVERLAY_SUB_LIMIT, OVERLAY_TEXT_LIMIT, OverlayError, canSaveOverlay, checkOverlayInput, drawOverlay, overlayFileName, overlayKey, type DrawnState, type OverlayDesign, type OverlayPosition } from "@/lib/studio/overlay";
 
 const button = "rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-bold text-black disabled:opacity-40";
 const ghost = "rounded-lg border border-[var(--line)] px-3 py-2 text-xs disabled:opacity-40";
@@ -31,8 +31,14 @@ export function TextOverlayDialog({ row, load, write, onClose, onSaved }: Props)
   const [sub, setSub] = useState("");
   const [design, setDesign] = useState<OverlayDesign>(DEFAULT_OVERLAY);
   const [error, setError] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
+  // 캔버스에 마지막으로 그린 입력(열쇠값)과 결과. 저장은 이 열쇠값이 지금 입력과 같을 때만 된다.
+  const [drawn, setDrawn] = useState<DrawnState | null>(null);
   const [busy, setBusy] = useState(false);
+  const key = overlayKey(text, sub, design);
+  const inputError = text.trim() ? checkOverlayInput(text, sub, design) : null;
+  const fresh = drawn && drawn.key === key ? drawn : null;
+  const ready = canSaveOverlay(drawn, key, inputError, false);
+  const shownError = error ?? inputError ?? fresh?.error ?? null;
   const set = <K extends keyof OverlayDesign>(k: K, v: OverlayDesign[K]) => setDesign((d) => ({ ...d, [k]: v }));
 
   useEffect(() => {
@@ -63,33 +69,33 @@ export function TextOverlayDialog({ row, load, write, onClose, onSaved }: Props)
     const c = canvas.current;
     if (!image || !c) return;
     let live = true;
-    const draw = async () => {
-      const check = text.trim() ? checkOverlayInput(text, sub, design) : null;
-      if (check) return { error: check, ready: false };
+    const drawKey = overlayKey(text, sub, design);
+    const draw = async (): Promise<Omit<DrawnState, "key"> | null> => {
+      // 입력이 잘못되면 그리지 않는다(캔버스에 남은 직전 그림은 열쇠값이 달라 저장되지 않음)
+      if (text.trim() && checkOverlayInput(text, sub, design)) return null;
       try {
         const loaded = await document.fonts.load(`40px "${design.font}"`, text || "가나다");
         if (!live) return null;
-        if (!loaded.length) return { error: "글꼴을 불러오지 못했습니다. 새로고침 뒤 다시 시도해 주세요.", ready: false };
+        if (!loaded.length) return { error: "글꼴을 불러오지 못했습니다. 새로고침 뒤 다시 시도해 주세요.", ok: false };
         const w = image.naturalWidth;
         const h = image.naturalHeight;
         c.width = w;
         c.height = h;
         const ctx = c.getContext("2d");
-        if (!ctx) return { error: "이 브라우저에서는 그림을 만들 수 없습니다.", ready: false };
+        if (!ctx) return { error: "이 브라우저에서는 그림을 만들 수 없습니다.", ok: false };
         if (!text.trim()) {
           ctx.drawImage(image, 0, 0, w, h);
-          return { error: null, ready: false };
+          return { error: null, ok: false };
         }
         drawOverlay(ctx, image, w, h, text, sub, design);
-        return { error: null, ready: true };
+        return { error: null, ok: true };
       } catch (e) {
-        return { error: e instanceof OverlayError ? e.message : "문구를 그리지 못했습니다.", ready: false };
+        return { error: e instanceof OverlayError ? e.message : "문구를 그리지 못했습니다.", ok: false };
       }
     };
     void draw().then((r) => {
       if (!live || !r) return;
-      setError(r.error);
-      setReady(r.ready);
+      setDrawn({ key: drawKey, ...r });
     });
     return () => {
       live = false;
@@ -98,7 +104,9 @@ export function TextOverlayDialog({ row, load, write, onClose, onSaved }: Props)
 
   const save = (format: "png" | "jpeg") => {
     const c = canvas.current;
-    if (!c || !ready || busy) return;
+    // 누른 순간의 입력으로 그린 캔버스일 때만 저장(toBlob은 누른 순간의 캔버스를 그대로 담는다)
+    if (!c || !canSaveOverlay(drawn, key, inputError, busy)) return;
+    setError(null);
     setBusy(true);
     c.toBlob(
       (blob) => {
@@ -192,9 +200,10 @@ export function TextOverlayDialog({ row, load, write, onClose, onSaved }: Props)
               <input type="checkbox" checked={design.shadow} onChange={(e) => set("shadow", e.target.checked)} />
               글자 그림자(밝은 그림에서 잘 보이게)
             </label>
-            {error && (
+            {!ready && !shownError && text.trim() && image && <p className="text-xs text-[var(--muted)]">미리보기를 그리는 중… 다 그린 뒤 저장할 수 있습니다.</p>}
+            {shownError && (
               <p role="alert" className="text-xs text-red-300">
-                {error}
+                {shownError}
               </p>
             )}
             <div className="flex flex-wrap gap-2 pt-1">

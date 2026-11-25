@@ -24,3 +24,15 @@ test("문구 넣기 화면 연결 — 완료 카드 버튼, 편집 창, 글꼴 3
   const pkg = JSON.parse(read("package.json"));
   for (const f of ["gowun-dodum", "nanum-myeongjo", "nanum-pen-script"]) assert.equal(pkg.dependencies[`@fontsource/${f}`], "5.3.0");
 });
+
+test("문구 넣기 화면 — 버튼과 저장 경로가 같은 신선도 판정을 쓴다(늦게 끝난 이전 그리기는 버림)", () => {
+  const d = read("src/components/studio/TextOverlayDialog.tsx");
+  assert.ok(!d.includes("setReady("), "따로 두는 저장 가능 상태가 없다");
+  assert.match(d, /const ready = canSaveOverlay\(drawn, key, inputError, false\);/);
+  assert.match(d, /if \(!c \|\| !canSaveOverlay\(drawn, key, inputError, busy\)\) return;/);
+  assert.match(d, /disabled=\{!ready \|\| busy\}[\s\S]{0,80}PNG/);
+  // 그리기를 시작할 때의 열쇠값으로 결과를 적고, 정리된(지난) 그리기는 캔버스·상태를 건드리지 않는다
+  assert.match(d, /const drawKey = overlayKey\(text, sub, design\);/);
+  assert.match(d, /if \(!live\) return null;[\s\S]{0,800}drawOverlay\(ctx/);
+  assert.match(d, /setDrawn\(\{ key: drawKey, \.\.\.r \}\)/);
+});
