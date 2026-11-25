@@ -1454,3 +1454,5 @@ MUSIC-W4-HANDOFF-RECORD / Codex(Music): 주인님 지시, Master 사전 안내 m
 ENGINE-089-OWNER-HELPER-W4-READ-ADOPT-LOCK / Codex(Music) 해제: 코드 befb320db, 기록 96212c586, 고정 Go 31/31·Node 462/462·Electron 1/1, 독립 검수 대기.
 
 MUSIC-W4-HANDOFF-RECORD / Codex(Music) 해제: 96212c586. 내 미커밋 0.
+
+ENGINE-089-OWNER-HELPER-W5-WINDOWS-DIRECT-OBSERVE / Codex(Music): Master msg_0852791be127, 기준 befb320db·96212c586, 사전 파일 보고 msg_bfa0552a229f. free-music-studio/engine/owner-helper/{list_target_children_windows.go,list_target_children_windows_test.go,list_target_children_protocol_test.go,mkdir_other.go,protocol.go,protocol_test.go}, engine/src/ownerHelper.mjs, engine/tests/ownerHelper.test.mjs, 계획 16절만. D: NTFS 합성 읽기 시험, 엔진 연결·설치·공개 0.
