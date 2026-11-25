@@ -37,7 +37,11 @@ def stub_post(monkeypatch, *, response=None, exception=None):
 
 @pytest.mark.parametrize(
     ("model", "plan", "fenced"),
-    [("sonar", PLAN, False), ("sonar-pro", {**PLAN, "next_page_selector": None}, True)],
+    [
+        ("sonar", PLAN, False),
+        ("sonar-pro", {**PLAN, "next_page_selector": None}, True),
+        ("sonar-pro", {**PLAN, "next_page_selector": "a.next::attr(href)"}, True),
+    ],
 )
 def test_sonar_preserves_request_and_selector_contract(monkeypatch, model, plan, fenced):
     content = json.dumps(plan)
@@ -157,11 +161,30 @@ def test_malformed_response_is_safe_and_does_not_retry(monkeypatch, capsys, capl
     assert_safe_error(failure.value, expected, capsys, caplog)
 
 
+@pytest.mark.parametrize("selector", [None, 42, True, "", " \t\n"])
+@pytest.mark.parametrize("selector_location", ["item", "field"])
+def test_malformed_required_selector_is_rejected(monkeypatch, capsys, caplog, selector_location, selector):
+    plan = {**PLAN, "debug": RAW}
+    if selector_location == "item":
+        plan["item_selector"] = selector
+    else:
+        plan["field_selectors"] = {**PLAN["field_selectors"], "가격": selector}
+    post = stub_post(monkeypatch, response=completion(json.dumps(plan)))
+
+    with pytest.raises(llm.LLMError) as failure:
+        llm.extract_selectors("<html>", FIELDS, "perplexity", "sonar", KEY)
+
+    post.assert_called_once()
+    assert_safe_error(failure.value, INVALID_SELECTORS, capsys, caplog)
+
+
 @pytest.mark.parametrize(
     ("escalate", "response", "expected"),
     [
         (False, httpx.Response(402, text=RAW), GENERIC_402),
         (True, completion(RAW), INVALID_SELECTORS),
+        (False, completion(json.dumps({**PLAN, "item_selector": None, "debug": RAW})), INVALID_SELECTORS),
+        (True, completion(json.dumps({**PLAN, "field_selectors": {"상품명": "  "}, "debug": RAW})), INVALID_SELECTORS),
     ],
 )
 def test_failed_analysis_records_only_safe_status_without_export(
@@ -172,7 +195,7 @@ def test_failed_analysis_records_only_safe_status_without_export(
     supabase = Mock()
     export = Mock()
     diagnostic = Mock()
-    page = SimpleNamespace(html_content="<html>", status=200)
+    page = SimpleNamespace(html_content="<html>", status=200, css=Mock())
     monkeypatch.setattr(pipeline, "get_service_client", lambda: supabase)
     monkeypatch.setattr(pipeline, "validate_url", lambda url: True)
     monkeypatch.setattr(pipeline, "check_robots", lambda url: {"allowed": True})
@@ -192,6 +215,7 @@ def test_failed_analysis_records_only_safe_status_without_export(
     ]
     assert supabase.table.return_value.update.return_value.eq.call_args_list == [call("id", job_id)] * 2
     assert supabase.storage.mock_calls == []
+    page.css.assert_not_called()
     export.assert_not_called()
     diagnostic.assert_not_called()
     post.assert_called_once()

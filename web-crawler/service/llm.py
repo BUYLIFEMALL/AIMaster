@@ -74,9 +74,13 @@ def extract_selectors(
 
     if provider == "perplexity":
         try:
-            return _parse_plan(raw)
+            plan = _parse_plan(raw)
         except LLMError:
             pass
+        else:
+            required_selectors = (plan["item_selector"], *plan["field_selectors"].values())
+            if all(isinstance(selector, str) and selector.strip() for selector in required_selectors):
+                return plan
         # 원본 JSON 파싱 예외가 보관한 응답이 새 오류의 체인에 붙지 않게 한다.
         raise LLMError("Perplexity 응답에서 셀렉터를 해석하지 못했습니다. 잠시 후 다시 시도해 주세요.")
     return _parse_plan(raw)
