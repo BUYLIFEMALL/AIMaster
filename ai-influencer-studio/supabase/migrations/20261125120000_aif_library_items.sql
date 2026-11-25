@@ -66,10 +66,24 @@ revoke all on public.aif_library_requests from anon, authenticated;
 grant all on public.aif_library_items to service_role;
 grant all on public.aif_library_requests to service_role;
 
--- 경로는 반드시 그 회원 폴더의 library 아래(다른 회원·상위 폴더 금지)
-create or replace function public.aif_library_path_ok(p_user uuid, p_path text) returns boolean
+-- staged 경로 규약(시도 3, Master msg_a4d780f6743d) — 회원·종류·항목·요청(소문자 정규 UUID)으로 정해지는 경로 **하나**만 허용.
+--   persona JSON  {회원}/library/persona/{항목}/r-{요청}.json      persona 사진  {회원}/library/persona/{항목}/p-{요청}.{jpg|png|webp}
+--   place·prompt  {회원}/library/{항목}.r-{요청}.json               사진          {회원}/library/{항목}.p-{요청}.{jpg|png|webp}
+--   JSON은 r-·.json, 사진은 p-·이미지 확장자라 두 역할 사이 재사용이 불가능하다. place·prompt는 지금처럼 루트(일반 보관), persona만 전용 폴더.
+create or replace function public.aif_library_staged_ok(p_user uuid, p_kind text, p_item uuid, p_request uuid, p_role text, p_path text) returns boolean
 language sql immutable set search_path = public as $$
-  select p_path is null or (p_path like p_user::text || '/library/%' and p_path not like '%..%' and p_path !~ '//' and length(p_path) <= 300);
+  select case
+    when p_path is null then true
+    when p_user is null or p_kind is null or p_item is null or p_request is null or p_role is null then false
+    when p_role = 'json' then p_path = case when p_kind = 'persona'
+      then p_user::text || '/library/persona/' || p_item::text || '/r-' || p_request::text || '.json'
+      else p_user::text || '/library/' || p_item::text || '.r-' || p_request::text || '.json' end
+    when p_role = 'photo' then p_path in (
+      select (case when p_kind = 'persona'
+        then p_user::text || '/library/persona/' || p_item::text || '/p-' || p_request::text
+        else p_user::text || '/library/' || p_item::text || '.p-' || p_request::text end) || '.' || e
+      from unnest(array['jpg', 'png', 'webp']) e)
+    else false end;
 $$;
 
 /** 준비: 요청 행을 prepared로 만든다(업로드 전). 같은 (회원, 요청 ID)가 있으면 지문을 비교해 처음 결과를 돌려준다. */
@@ -83,15 +97,22 @@ declare
   it public.aif_library_items;
   used integer;
 begin
-  if p_user is null or p_request is null or p_item is null then raise exception 'AIF_LIBRARY_BAD_INPUT' using errcode = '22023'; end if;
-  if not public.aif_library_path_ok(p_user, p_staged_json) or not public.aif_library_path_ok(p_user, p_staged_photo)
-     or (p_staged_json is not null and strpos(p_staged_json, p_request::text) = 0)
-     or (p_staged_photo is not null and strpos(p_staged_photo, p_request::text) = 0) then
-    -- 회원 폴더 밖·자기 요청 번호가 없는 경로(다른 요청·현재 파일 경로 재사용 포함)는 거절
+  -- 빈 값·작업별 허용 조합(시도 3): 비교가 null이 되어 검사를 지나가는 일이 없도록 먼저 is null로 거른다
+  if p_user is null or p_request is null or p_item is null or p_op is null or p_kind is null or p_photo_mode is null or p_fingerprint is null
+     or p_op not in ('create', 'save', 'delete', 'migrate') or p_kind not in ('persona', 'place', 'prompt')
+     or (p_op in ('save', 'delete') and p_base_rev is null)
+     or (p_op in ('create', 'migrate') and p_photo_mode not in ('none', 'new'))
+     or (p_op = 'save' and p_photo_mode not in ('keep', 'remove', 'new'))
+     or (p_op = 'delete' and p_photo_mode <> 'none')
+     or (p_op = 'migrate' and p_kind <> 'persona')
+     or ((p_op = 'delete') <> (p_staged_json is null))
+     or ((p_photo_mode = 'new') <> (p_staged_photo is not null)) then
+    raise exception 'AIF_LIBRARY_BAD_INPUT' using errcode = '22023';
+  end if;
+  if not public.aif_library_staged_ok(p_user, p_kind, p_item, p_request, 'json', p_staged_json)
+     or not public.aif_library_staged_ok(p_user, p_kind, p_item, p_request, 'photo', p_staged_photo) then
     raise exception 'AIF_LIBRARY_BAD_PATH' using errcode = '22023';
   end if;
-  if (p_op = 'delete') <> (p_staged_json is null) then raise exception 'AIF_LIBRARY_BAD_INPUT' using errcode = '22023'; end if;
-  if (p_photo_mode = 'new') <> (p_staged_photo is not null) then raise exception 'AIF_LIBRARY_BAD_INPUT' using errcode = '22023'; end if;
   perform pg_advisory_xact_lock(hashtext('aif_library'), hashtext(p_user::text));
 
   select * into r from public.aif_library_requests where user_id = p_user and request_id = p_request;
@@ -114,6 +135,7 @@ begin
   else
     if not found then return jsonb_build_object('status', 'conflict', 'reason', 'missing'); end if;
     if it.state <> 'active' then return jsonb_build_object('status', 'conflict', 'reason', 'deleted'); end if;
+    if it.kind <> p_kind then return jsonb_build_object('status', 'conflict', 'reason', 'kind'); end if;
     if it.rev <> p_base_rev then return jsonb_build_object('status', 'conflict', 'reason', 'rev', 'current_rev', it.rev); end if;
   end if;
 
@@ -133,7 +155,8 @@ declare
   cur text;
   ok boolean;
 begin
-  if p_which not in ('json', 'photo') or p_state not in ('started', 'finished', 'failed') then raise exception 'AIF_LIBRARY_BAD_INPUT' using errcode = '22023'; end if;
+  if p_user is null or p_request is null or p_which is null or p_state is null
+     or p_which not in ('json', 'photo') or p_state not in ('started', 'finished', 'failed') then raise exception 'AIF_LIBRARY_BAD_INPUT' using errcode = '22023'; end if;
   select * into r from public.aif_library_requests where user_id = p_user and request_id = p_request for update;
   if not found then return jsonb_build_object('status', 'missing', 'applied', false, 'upload', null); end if;
   if (p_which = 'json' and r.staged_json_path is null) or (p_which = 'photo' and r.staged_photo_path is null) then
@@ -222,7 +245,7 @@ $$;
 create or replace function public.aif_library_abort_stale(p_lease_seconds integer, p_limit integer) returns table (user_id uuid, request_id uuid)
 language plpgsql set search_path = public as $$
 begin
-  if p_lease_seconds < 60 or p_limit < 1 or p_limit > 500 then raise exception 'AIF_LIBRARY_BAD_INPUT' using errcode = '22023'; end if;
+  if p_lease_seconds is null or p_limit is null or p_lease_seconds < 60 or p_limit < 1 or p_limit > 500 then raise exception 'AIF_LIBRARY_BAD_INPUT' using errcode = '22023'; end if;
   return query
   with picked as (
     select q.user_id, q.request_id from public.aif_library_requests q
@@ -238,65 +261,88 @@ begin
 end;
 $$;
 
-/** 회수 후보: 업로드 종료가 기록됐거나(finished·failed) 업로드를 시작하지 않은(null) staged 경로, 유예가 지난 밀려난 경로.
+/** 회수 후보(시도 3): staged·밀려난 경로 중 pending인 것. ready = 완료 가능 여부.
+ *  - ready=true: 업로드 종료가 기록됨(finished·failed) 또는 시작하지 않음(null), 밀려난 경로는 유예가 지남.
+ *  - ready=false: 업로드를 시작했으나 종료가 기록되지 않음 — §8-10 반복 재확인(지우고 다시 확인)에는 조회되지만 done은 항상 거절된다.
  *  어떤 항목의 현재 경로이거나 prepared 요청의 staged 경로와 같으면 내보내지 않는다(참조 보호). */
 create or replace function public.aif_library_reclaim_candidates(p_limit integer, p_superseded_grace_seconds integer default 600)
-returns table (user_id uuid, request_id uuid, which text, path text)
-language sql stable set search_path = public as $$
+returns table (user_id uuid, request_id uuid, which text, path text, ready boolean)
+language plpgsql stable set search_path = public as $$
+#variable_conflict use_column
+begin
+  if p_limit is null or p_superseded_grace_seconds is null or p_limit < 1 or p_limit > 500 or p_superseded_grace_seconds < 0 then
+    raise exception 'AIF_LIBRARY_BAD_INPUT' using errcode = '22023';
+  end if;
+  return query
   with c as (
-    select q.user_id, q.request_id, 'json'::text as which, q.staged_json_path as path from public.aif_library_requests q
-      where q.json_reclaim = 'pending' and (q.json_upload is null or q.json_upload in ('finished', 'failed'))
+    select q.user_id, q.request_id, 'json'::text as which, q.staged_json_path as path, (q.json_upload is null or q.json_upload in ('finished', 'failed')) as ready
+      from public.aif_library_requests q where q.json_reclaim = 'pending'
     union all
-    select q.user_id, q.request_id, 'photo', q.staged_photo_path from public.aif_library_requests q
-      where q.photo_reclaim = 'pending' and (q.photo_upload is null or q.photo_upload in ('finished', 'failed'))
+    select q.user_id, q.request_id, 'photo', q.staged_photo_path, (q.photo_upload is null or q.photo_upload in ('finished', 'failed'))
+      from public.aif_library_requests q where q.photo_reclaim = 'pending'
     union all
-    select q.user_id, q.request_id, 'superseded_json', q.superseded_json_path from public.aif_library_requests q
+    select q.user_id, q.request_id, 'superseded_json', q.superseded_json_path, true from public.aif_library_requests q
       where q.superseded_json_reclaim = 'pending' and q.superseded_json_path is not null and q.superseded_at < now() - make_interval(secs => p_superseded_grace_seconds)
     union all
-    select q.user_id, q.request_id, 'superseded_photo', q.superseded_photo_path from public.aif_library_requests q
+    select q.user_id, q.request_id, 'superseded_photo', q.superseded_photo_path, true from public.aif_library_requests q
       where q.superseded_photo_reclaim = 'pending' and q.superseded_photo_path is not null and q.superseded_at < now() - make_interval(secs => p_superseded_grace_seconds)
   )
-  select c.user_id, c.request_id, c.which, c.path from c
+  select c.user_id, c.request_id, c.which, c.path, c.ready from c
   where c.path is not null
     and not exists (select 1 from public.aif_library_items i where i.user_id = c.user_id and (i.current_json_path = c.path or i.current_photo_path = c.path))
     and not exists (select 1 from public.aif_library_requests p where p.user_id = c.user_id and p.status = 'prepared' and (p.staged_json_path = c.path or p.staged_photo_path = c.path))
-  limit greatest(1, least(p_limit, 500));
-$$;
-
-/** 회수 완료: 앱이 저장소에서 지우고 「없음」을 확인한 뒤에만 부른다. 업로드가 started인 채면 done으로 바꾸지 않는다. */
-create or replace function public.aif_library_reclaim_done(p_user uuid, p_request uuid, p_which text) returns boolean
-language plpgsql set search_path = public as $$
-declare r public.aif_library_requests;
-begin
-  select * into r from public.aif_library_requests where user_id = p_user and request_id = p_request for update;
-  if not found then return false; end if;
-  if p_which = 'json' and r.json_reclaim = 'pending' and (r.json_upload is null or r.json_upload in ('finished', 'failed')) then
-    update public.aif_library_requests set json_reclaim = 'done', updated_at = now() where user_id = p_user and request_id = p_request; return true;
-  elsif p_which = 'photo' and r.photo_reclaim = 'pending' and (r.photo_upload is null or r.photo_upload in ('finished', 'failed')) then
-    update public.aif_library_requests set photo_reclaim = 'done', updated_at = now() where user_id = p_user and request_id = p_request; return true;
-  -- 밀려난 JSON·사진은 경로마다 독립 완료(앱이 그 경로의 부재를 확인한 뒤 그 경로만). 한쪽이 실패하면 다른 쪽은 pending 그대로.
-  elsif p_which = 'superseded_json' and r.superseded_json_reclaim = 'pending' then
-    update public.aif_library_requests set superseded_json_reclaim = 'done', updated_at = now() where user_id = p_user and request_id = p_request; return true;
-  elsif p_which = 'superseded_photo' and r.superseded_photo_reclaim = 'pending' then
-    update public.aif_library_requests set superseded_photo_reclaim = 'done', updated_at = now() where user_id = p_user and request_id = p_request; return true;
-  end if;
-  return false;
+  order by c.ready desc
+  limit p_limit;
 end;
 $$;
 
-revoke all on function public.aif_library_path_ok(uuid, text) from public, anon, authenticated;
+/** 회수 완료(시도 3): 앱이 저장소에서 그 경로를 지우고 **부재를 확인했다는 값(p_absent_confirmed = true)** 을 넘길 때만.
+ *  거절: 부재 확인 없음·업로드 started 상태(종료 불명)·그 순간 어떤 항목의 현재 경로나 prepared 요청의 staged 경로와 같음(참조 보호 재검사).
+ *  밀려난 JSON·사진은 경로마다 독립 완료 — 한쪽 실패 시 다른 쪽 상태는 그대로. */
+create or replace function public.aif_library_reclaim_done(p_user uuid, p_request uuid, p_which text, p_absent_confirmed boolean) returns boolean
+language plpgsql set search_path = public as $$
+declare
+  r public.aif_library_requests;
+  target text;
+begin
+  if p_user is null or p_request is null or p_which is null or p_absent_confirmed is null
+     or p_which not in ('json', 'photo', 'superseded_json', 'superseded_photo') then
+    raise exception 'AIF_LIBRARY_BAD_INPUT' using errcode = '22023';
+  end if;
+  if not p_absent_confirmed then return false; end if;
+  select * into r from public.aif_library_requests where user_id = p_user and request_id = p_request for update;
+  if not found then return false; end if;
+  target := case p_which
+    when 'json' then case when r.json_reclaim = 'pending' and (r.json_upload is null or r.json_upload in ('finished', 'failed')) then r.staged_json_path end
+    when 'photo' then case when r.photo_reclaim = 'pending' and (r.photo_upload is null or r.photo_upload in ('finished', 'failed')) then r.staged_photo_path end
+    when 'superseded_json' then case when r.superseded_json_reclaim = 'pending' then r.superseded_json_path end
+    else case when r.superseded_photo_reclaim = 'pending' then r.superseded_photo_path end end;
+  if target is null then return false; end if;
+  if exists (select 1 from public.aif_library_items i where i.user_id = p_user and (i.current_json_path = target or i.current_photo_path = target))
+     or exists (select 1 from public.aif_library_requests p where p.user_id = p_user and p.status = 'prepared' and (p.staged_json_path = target or p.staged_photo_path = target)) then
+    return false;
+  end if;
+  if p_which = 'json' then update public.aif_library_requests set json_reclaim = 'done', updated_at = now() where user_id = p_user and request_id = p_request;
+  elsif p_which = 'photo' then update public.aif_library_requests set photo_reclaim = 'done', updated_at = now() where user_id = p_user and request_id = p_request;
+  elsif p_which = 'superseded_json' then update public.aif_library_requests set superseded_json_reclaim = 'done', updated_at = now() where user_id = p_user and request_id = p_request;
+  else update public.aif_library_requests set superseded_photo_reclaim = 'done', updated_at = now() where user_id = p_user and request_id = p_request; end if;
+  return true;
+end;
+$$;
+
+revoke all on function public.aif_library_staged_ok(uuid, text, uuid, uuid, text, text) from public, anon, authenticated;
 revoke all on function public.aif_library_prepare(uuid, uuid, uuid, text, text, integer, text, text, text, text, uuid[], jsonb) from public, anon, authenticated;
 revoke all on function public.aif_library_mark_upload(uuid, uuid, text, text) from public, anon, authenticated;
 revoke all on function public.aif_library_commit(uuid, uuid) from public, anon, authenticated;
 revoke all on function public.aif_library_abort_stale(integer, integer) from public, anon, authenticated;
 revoke all on function public.aif_library_reclaim_candidates(integer, integer) from public, anon, authenticated;
-revoke all on function public.aif_library_reclaim_done(uuid, uuid, text) from public, anon, authenticated;
-grant execute on function public.aif_library_path_ok(uuid, text) to service_role;
+revoke all on function public.aif_library_reclaim_done(uuid, uuid, text, boolean) from public, anon, authenticated;
+grant execute on function public.aif_library_staged_ok(uuid, text, uuid, uuid, text, text) to service_role;
 grant execute on function public.aif_library_prepare(uuid, uuid, uuid, text, text, integer, text, text, text, text, uuid[], jsonb) to service_role;
 grant execute on function public.aif_library_mark_upload(uuid, uuid, text, text) to service_role;
 grant execute on function public.aif_library_commit(uuid, uuid) to service_role;
 grant execute on function public.aif_library_abort_stale(integer, integer) to service_role;
 grant execute on function public.aif_library_reclaim_candidates(integer, integer) to service_role;
-grant execute on function public.aif_library_reclaim_done(uuid, uuid, text) to service_role;
+grant execute on function public.aif_library_reclaim_done(uuid, uuid, text, boolean) to service_role;
 
 select to_regclass('public.aif_library_items') as items_table, to_regclass('public.aif_library_requests') as requests_table;

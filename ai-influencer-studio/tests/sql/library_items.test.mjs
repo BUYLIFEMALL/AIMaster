@@ -1,5 +1,8 @@
 // aif_library_items·aif_library_requests 적용 전 격리 트랜잭션 시험 (2026-11-25, CC-SNS-01).
-// 시도 1: Master AIF-PERSONA-DDL-LOCAL msg_01bf09d34654 · 시도 2: msg_7630b6212605(Mac msg_e3ab75c6f2e2 반례 3건 — R1~R4 추가).
+// 시도 1: Master AIF-PERSONA-DDL-LOCAL msg_01bf09d34654 · 시도 2: msg_7630b6212605(Mac msg_e3ab75c6f2e2 반례 3건 — R1~R4) · 시도 3: msg_a4d780f6743d(B1~B3).
+// staged 경로 규약(SQL aif_library_expected_path와 같음, 요청 번호는 소문자 정규 UUID):
+//   persona JSON  {회원}/library/persona/{항목}/r-{요청}.json   persona 사진  {회원}/library/persona/{항목}/p-{요청}.{jpg|png|webp}
+//   place·prompt  {회원}/library/{항목}.r-{요청}.json            사진          {회원}/library/{항목}.p-{요청}.{jpg|png|webp}  (루트 = 일반 보관 그대로)
 // 대상: supabase/migrations/20261125120000_aif_library_items.sql — 고정 SHA-256(아래 FIXED_SHA, 파일이 바뀌면 시험을 시작하지 않는다).
 // 설계: docs/DESIGN_20261125_PERSONA_RETENTION.md §8-9·§8-10(342ee4a35).
 // 실행: node --test tests/sql/library_items.test.mjs   (npm test에는 포함되지 않는다 — tests/*.test.mjs 밖)
@@ -19,7 +22,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const DB = "qa_aif_library_20261125";
 const SQL_PATH = join(HERE, "..", "..", "supabase", "migrations", "20261125120000_aif_library_items.sql");
 const RAW = readFileSync(SQL_PATH);
-const FIXED_SHA = "FCBB9B4E1E84B5D273918D49E47CA03BADCF62F1D922CD5F2744F35B68B417C7";
+const FIXED_SHA = "2A115678BB18C92C23BE40D132BAD73222F6E3E16592C8E3BDB7E22F589A07FE";
 if (createHash("sha256").update(RAW).digest("hex").toUpperCase() !== FIXED_SHA) throw new Error("고정 SQL과 파일이 다릅니다 — 시험을 시작하지 않습니다.");
 const MIGRATION = RAW.toString("utf8").replace(/\r\n/g, "\n");
 const A1_FIXTURE = readFileSync(join(HERE, "a1_fixture.sql"), "utf8").replace(/\r\n/g, "\n");
@@ -275,8 +278,8 @@ test("R3 업로드 상태 역전·중복 진행 차단(Mac 반례 2): started �
   assert.deepEqual(mark(u, req, "json", "finished"), { status: "prepared", applied: false, upload: "finished" }, "같은 결과 재전송");
   assert.deepEqual(mark(u, req, "json", "started"), { status: "prepared", applied: false, upload: "finished" }, "역전 금지");
   assert.deepEqual(mark(u, req, "json", "failed"), { status: "prepared", applied: false, upload: "finished" }, "끝난 뒤 실패로 바꾸기 금지");
-  const r2 = uuid("c");
-  svcOk(prep({ user: u, req: r2, item: uuid("b"), json: `${u}/library/persona/x/r-${r2}.json` }));
+  const r2 = uuid("c"), it2 = uuid("b");
+  svcOk(prep({ user: u, req: r2, item: it2, json: jp(u, it2, r2) }));
   mark(u, r2, "json", "started"); mark(u, r2, "json", "failed");
   assert.deepEqual(mark(u, r2, "json", "finished"), { status: "prepared", applied: false, upload: "failed" });
   // 사진이 없는 요청(mode none)에 사진 표시 금지
@@ -290,14 +293,76 @@ test("R4 밀려난 JSON·사진 독립 회수(Mac 반례 3): 한쪽 done 뒤에�
   finish(u, req, true);
   commit(u, req);
   q(`update public.aif_library_requests set superseded_at = now() - interval '11 minutes' where user_id = '${u}' and request_id = '${req}';`);
-  const cand = () => svcOk(`select coalesce(string_agg(which, ',' order by which), '') from public.aif_library_reclaim_candidates(100, 600) c where c.request_id = '${req}';`);
+  const cand = () => svcOk(`select coalesce(string_agg(which, ',' order by which), '') from public.aif_library_reclaim_candidates(100, 600) c where c.request_id = '${req}' and c.ready;`);
   assert.equal(cand(), "superseded_json,superseded_photo");
-  assert.equal(svcOk(`select public.aif_library_reclaim_done('${u}', '${req}', 'superseded_json');`), "t");
+  assert.equal(svcOk(`select public.aif_library_reclaim_done('${u}', '${req}', 'superseded_json', true);`), "t");
   assert.equal(reqRow(u, req, "superseded_json_reclaim || '|' || superseded_photo_reclaim"), "done|pending", "사진 회수 실패(아직 안 함) 시 사진은 보류 그대로");
   assert.equal(cand(), "superseded_photo");
-  assert.equal(svcOk(`select public.aif_library_reclaim_done('${u}', '${req}', 'superseded_json');`), "f", "이미 done은 다시 바꾸지 않음");
-  assert.equal(svcOk(`select public.aif_library_reclaim_done('${u}', '${req}', 'superseded_photo');`), "t");
+  assert.equal(svcOk(`select public.aif_library_reclaim_done('${u}', '${req}', 'superseded_json', true);`), "f", "이미 done은 다시 바꾸지 않음");
+  assert.equal(svcOk(`select public.aif_library_reclaim_done('${u}', '${req}', 'superseded_photo', true);`), "t");
   assert.equal(cand(), "");
+});
+
+test("B1 정확한 경로 규약(시도 3): 회원·종류·항목·요청이 맞는 경로 하나만, JSON·사진 역할 간 재사용·대문자·다른 항목 폴더·종류 다른 위치는 거절", SKIP, () => {
+  const u = mkUser();
+  const item = uuid("b"), other = uuid("b");
+  const bad = (args) => errOf(svc(prep(args)));
+  const r = () => uuid("c");
+  let x = r();
+  assert.match(bad({ user: u, req: x, item, json: `${u}/library/persona/${item}/x-${x}.json` }), /AIF_LIBRARY_BAD_PATH/, "접두어 다름(요청 번호는 포함)");
+  x = r(); assert.match(bad({ user: u, req: x, item, json: `${u}/library/persona/${other}/r-${x}.json` }), /AIF_LIBRARY_BAD_PATH/, "다른 항목 폴더");
+  x = r(); assert.match(bad({ user: u, req: x, item, json: `${u}/library/persona/${item}/r-${x}.json.bak` }), /AIF_LIBRARY_BAD_PATH/, "꼬리 추가");
+  x = r(); assert.match(bad({ user: u, req: x, item, json: `${u}/library/persona/${item}/r-${x.toUpperCase()}.json` }), /AIF_LIBRARY_BAD_PATH/, "정규형 아닌 요청 번호");
+  x = r(); assert.match(bad({ user: u, req: x, item, mode: "new", json: jp(u, item, x), photo: jp(u, item, x) }), /AIF_LIBRARY_BAD_PATH/, "사진 자리에 JSON 경로");
+  x = r(); assert.match(bad({ user: u, req: x, item, mode: "new", json: jp(u, item, x), photo: `${u}/library/persona/${item}/r-${x}.jpg` }), /AIF_LIBRARY_BAD_PATH/, "사진에 JSON 접두어");
+  x = r(); assert.match(bad({ user: u, req: x, item, mode: "new", json: jp(u, item, x), photo: `${u}/library/persona/${item}/p-${x}.gif` }), /AIF_LIBRARY_BAD_PATH/, "허용 밖 확장자");
+  x = r(); assert.match(bad({ user: u, req: x, item, kind: "place", json: jp(u, item, x) }), /AIF_LIBRARY_BAD_PATH/, "place인데 persona 폴더");
+  x = r(); assert.match(bad({ user: u, req: x, item, json: `${u}/library/${item}.r-${x}.json` }), /AIF_LIBRARY_BAD_PATH/, "persona인데 루트");
+  x = r(); assert.equal(st(svcOk(prep({ user: u, req: x, item, kind: "place", mode: "new", json: `${u}/library/${item}.r-${x}.json`, photo: `${u}/library/${item}.p-${x}.png` }))), "prepared", "place 루트 규약은 통과(일반 보관 유지)");
+  x = r(); assert.equal(st(svcOk(prep({ user: u, req: x, item: other, mode: "new", json: jp(u, other, x), photo: `${u}/library/persona/${other}/p-${x}.webp` }))), "prepared");
+});
+
+test("B2 시작했지만 종료 불명(시도 3): 재확인 대상으로 조회되지만 ready=false, done은 부재 확인과 상관없이 항상 거절, 부재 확인 없는 done·참조 중 경로 done도 거절", SKIP, () => {
+  const u = mkUser();
+  const item = uuid("b"), req = uuid("c");
+  svcOk(prep({ user: u, req, item, mode: "new", json: jp(u, item, req), photo: pp(u, item, req) }));
+  mark(u, req, "json", "started");
+  old(u, req);
+  svcOk(`select count(*) from public.aif_library_abort_stale(60, 10);`);
+  const rows = () => svcOk(`select coalesce(string_agg(which || ':' || ready, ',' order by which), '') from public.aif_library_reclaim_candidates(100) c where c.request_id = '${req}';`);
+  assert.equal(rows(), "json:false,photo:true");
+  assert.equal(svcOk(`select public.aif_library_reclaim_done('${u}', '${req}', 'json', true);`), "f", "started는 부재 확인이 와도 done 불가");
+  assert.equal(svcOk(`select public.aif_library_reclaim_done('${u}', '${req}', 'photo', false);`), "f", "부재 확인 없이 done 불가");
+  assert.equal(reqRow(u, req, "json_reclaim || '|' || photo_reclaim"), "pending|pending");
+  const { item: live } = created(u);
+  q(`update public.aif_library_items set current_photo_path = '${pp(u, item, req)}' where user_id = '${u}' and id = '${live}';`);
+  assert.equal(svcOk(`select public.aif_library_reclaim_done('${u}', '${req}', 'photo', true);`), "f", "참조 중이면 done 거절");
+  q(`update public.aif_library_items set current_photo_path = null where user_id = '${u}' and id = '${live}';`);
+  assert.equal(svcOk(`select public.aif_library_reclaim_done('${u}', '${req}', 'photo', true);`), "t");
+});
+
+test("B3 잘못된 null·상태·종류 입력(시도 3): 빈 값·종류 불일치·작업별 사진 방식 어긋남은 거절", SKIP, () => {
+  const u = mkUser();
+  const { item } = created(u);
+  const x = () => uuid("c");
+  let r = x();
+  const call = (sql) => errOf(svc(sql));
+  assert.match(call(`select public.aif_library_prepare('${u}', '${r}', '${item}', null, 'persona', 1, '${FP}', 'keep', '${jp(u, item, r)}', null)`), /AIF_LIBRARY_BAD_INPUT/, "op null");
+  r = x(); assert.match(call(`select public.aif_library_prepare('${u}', '${r}', '${item}', 'save', null, 1, '${FP}', 'keep', '${jp(u, item, r)}', null)`), /AIF_LIBRARY_BAD_INPUT/, "kind null");
+  r = x(); assert.match(call(`select public.aif_library_prepare('${u}', '${r}', '${item}', 'save', 'persona', 1, '${FP}', null, '${jp(u, item, r)}', null)`), /AIF_LIBRARY_BAD_INPUT/, "photo_mode null");
+  r = x(); assert.match(call(`select public.aif_library_prepare('${u}', '${r}', '${item}', 'save', 'persona', 1, null, 'keep', '${jp(u, item, r)}', null)`), /AIF_LIBRARY_BAD_INPUT/, "지문 null");
+  r = x(); assert.match(call(`select public.aif_library_prepare('${u}', '${r}', '${item}', 'save', 'persona', null, '${FP}', 'keep', '${jp(u, item, r)}', null)`), /AIF_LIBRARY_BAD_INPUT/, "수정인데 base null");
+  r = x(); assert.match(call(prep({ user: u, req: r, item, op: "delete", base: 1, mode: "keep", json: null })), /AIF_LIBRARY_BAD_INPUT/, "삭제는 사진 방식 none만");
+  r = x(); const ni = uuid("b"); assert.match(call(prep({ user: u, req: r, item: ni, mode: "keep", json: jp(u, ni, r) })), /AIF_LIBRARY_BAD_INPUT/, "만들기는 none·new만");
+  r = x(); const pi = uuid("b"); assert.match(call(prep({ user: u, req: r, item: pi, op: "migrate", kind: "place", json: `${u}/library/${pi}.r-${r}.json` })), /AIF_LIBRARY_BAD_INPUT/, "이관은 persona만");
+  r = x(); assert.equal(JSON.parse(svcOk(prep({ user: u, req: r, item, op: "save", kind: "place", base: 1, mode: "keep", json: `${u}/library/${item}.r-${r}.json` }))).reason, "kind", "항목 종류와 다른 수정은 conflict");
+  r = x(); svcOk(prep({ user: u, req: r, item, op: "save", base: 1, mode: "keep", json: jp(u, item, r) }));
+  assert.match(call(`select public.aif_library_mark_upload('${u}', '${r}', null, 'started')`), /AIF_LIBRARY_BAD_INPUT/, "which null");
+  assert.match(call(`select public.aif_library_mark_upload('${u}', '${r}', 'json', null)`), /AIF_LIBRARY_BAD_INPUT/, "state null");
+  assert.match(call(`select public.aif_library_reclaim_done('${u}', '${r}', null, true)`), /AIF_LIBRARY_BAD_INPUT/, "회수 which null");
+  assert.match(call(`select public.aif_library_reclaim_done('${u}', '${r}', 'json', null)`), /AIF_LIBRARY_BAD_INPUT/, "부재 확인 null");
+  assert.match(call(`select * from public.aif_library_abort_stale(null, 1)`), /AIF_LIBRARY_BAD_INPUT/, "임대 null");
+  assert.match(call(`select * from public.aif_library_reclaim_candidates(null)`), /AIF_LIBRARY_BAD_INPUT/, "한도 null");
 });
 
 test("느린 정리(T2·T3): 커밋이 행을 잠근 동안 폐기는 건너뛰고(skip locked), 폐기가 먼저면 늦은 커밋은 변경 0", SKIP, async () => {
@@ -344,14 +409,15 @@ test("업로드 종료 입증 전 회수 후보 0(P3)·done 불가, 폐기 뒤 s
   assert.equal(mark(u, req, "json", "started").applied, true);
   old(u, req);
   svcOk(`select count(*) from public.aif_library_abort_stale(60, 10);`);
-  const cand = () => svcOk(`select coalesce(string_agg(which, ',' order by which), '') from public.aif_library_reclaim_candidates(100) c where c.request_id = '${req}';`);
-  assert.equal(cand(), "photo", "JSON은 started라 후보 아님(재확인 대상으로 pending 유지), 사진은 시작하지 않아(null) 후보");
+  const cand = () => svcOk(`select coalesce(string_agg(which, ',' order by which), '') from public.aif_library_reclaim_candidates(100) c where c.request_id = '${req}' and c.ready;`);
+  assert.equal(cand(), "photo", "JSON은 started라 완료 가능 후보 아님, 사진은 시작하지 않아(null) 후보");
+  assert.equal(svcOk(`select which || '|' || ready from public.aif_library_reclaim_candidates(100) c where c.request_id = '${req}' and not c.ready;`), "json|false", "started는 재확인 대상으로 따로 표시돼 조회됨");
   assert.equal(reqRow(u, req, "json_reclaim"), "pending");
   assert.deepEqual(mark(u, req, "photo", "started"), { status: "aborted", applied: false, upload: null }, "폐기 뒤 started는 기록되지 않음");
-  assert.equal(svcOk(`select public.aif_library_reclaim_done('${u}', '${req}', 'json');`), "f", "started 상태면 done 불가");
+  assert.equal(svcOk(`select public.aif_library_reclaim_done('${u}', '${req}', 'json', true);`), "f", "started 상태면 done 불가");
   assert.equal(mark(u, req, "json", "finished").applied, true, "폐기 뒤에도 끝났다는 기록은 받음");
   assert.equal(cand(), "json,photo");
-  assert.equal(svcOk(`select public.aif_library_reclaim_done('${u}', '${req}', 'json');`), "t");
+  assert.equal(svcOk(`select public.aif_library_reclaim_done('${u}', '${req}', 'json', true);`), "t");
   assert.equal(cand(), "photo");
 });
 
@@ -387,7 +453,7 @@ test("50개 상한(T11·P8): 49개에서 두 연결이 동시에 만들기 → �
   const i1 = uuid("b"), i2 = uuid("b"), r1 = uuid("c"), r2 = uuid("c");
   const first = runAsync(`set role service_role; begin; ${prep({ user: u, req: r1, item: i1, json: jp(u, i1, r1), legacy })}; select pg_sleep(1.5); commit;`, "lib_cap_1");
   await waitRow(`select 1 from pg_stat_activity where datname = current_database() and application_name = 'lib_cap_1' and query like '%pg_sleep%';`);
-  const second = runAsync(`set role service_role; ${prep({ user: u, req: r2, item: i2, kind: "place", json: `${u}/library/${i2}.${r2}.json`, legacy })};`, "lib_cap_2");
+  const second = runAsync(`set role service_role; ${prep({ user: u, req: r2, item: i2, kind: "place", json: `${u}/library/${i2}.r-${r2}.json`, legacy })};`, "lib_cap_2");
   assert.match(await lockWaiter("lib_cap_2"), /^Lock\|1$/, "두 번째는 회원 잠금을 기다림");
   const [a, b] = await Promise.all([first, second]);
   assert.match(a.out, /"status": "prepared"/);
