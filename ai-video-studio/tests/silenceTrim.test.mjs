@@ -66,6 +66,46 @@ test("무음 끄면 옵션과 상관없이 원본 그대로", () => {
   assert.deepEqual(buildPieces(SEGS, 0, 3, false, { minSilence: 0.2, keepGap: 0.1 }), buildPieces(SEGS, 0, 3, false));
 });
 
+// Mac 반례 msg_bb1beef5cfdb(2026-11-25): 소수 오차로 정확히 0.20초 쉼이 잘림 / 남길 쉼 0.15가 0.01초 시간표에서 0.14·0.16이 됨
+const pair = (a, b) => [{ start: a - 2, end: a, text: "앞 문장입니다" }, { start: b, end: b + 2, text: "뒤 문장입니다" }];
+const cutAt02 = { minSilence: 0.2, keepGap: 0.15 };
+const keptGap = (segs, opts) => {
+  const p = buildPieces(segs, 0, 1, true, opts);
+  // 앞 문장 마지막 조각과 뒤 문장 첫 조각 사이에 남은 쉼(최종 시간표 0.01초 단위로)
+  const i = p.findIndex((x) => x.end > segs[0].end - 1e-9);
+  return Math.round((p[i].end - segs[0].end) * 100) + Math.round((segs[1].start - p[i + 1].start) * 100);
+};
+
+test("반례 1: 정확히 0.20초 쉼은 위치와 상관없이 그대로(0.19도 그대로), 0.21·0.25는 줄임", () => {
+  for (const a of [0.1, 1.3, 4.0, 17.7, 18.49, 123.45, 599.8]) {
+    const len = (g) => piecesSeconds(buildPieces(pair(a, Math.round((a + g) * 100) / 100), 0, 1, true, cutAt02));
+    const raw = (g) => piecesSeconds(buildPieces(pair(a, Math.round((a + g) * 100) / 100), 0, 1, false));
+    assert.equal(len(0.2), raw(0.2), `0.20초 @${a}`);
+    assert.equal(len(0.19), raw(0.19), `0.19초 @${a}`);
+    assert.ok(len(0.21) < raw(0.21), `0.21초 @${a}`);
+    assert.ok(len(0.25) < raw(0.25), `0.25초 @${a}`);
+  }
+  assert.equal(shouldTrimGap(4.2 - 4.0, cutAt02), false);
+});
+
+test("반례 2: 남길 쉼 0.15초가 0.01초 시간표에서도 0.15", () => {
+  assert.equal(keptGap(pair(18.49, 18.7), cutAt02), 15);
+  for (const a of [0.1, 4.0, 17.77, 18.49, 99.99]) for (const g of [0.21, 0.25, 0.5, 1.0]) {
+    assert.equal(keptGap(pair(a, Math.round((a + g) * 100) / 100), cutAt02), 15, `@${a}+${g}`);
+  }
+  for (const keep of [0.1, 0.15, 0.2, 0.25, 0.3]) {
+    assert.equal(keptGap(pair(18.49, 20.0), { minSilence: 1.2, keepGap: keep }), Math.round(keep * 100), `남길 쉼 ${keep}`);
+  }
+});
+
+test("기본값 효과: 1.2초 넘는 쉼만 0.3초로, 자막 조각은 문장 안에서 이어짐", () => {
+  const segs = pair(10, 12.5); // 2.5초 쉼
+  const p = buildPieces(segs, 0, 1, true);
+  assert.equal(keptGap(segs, undefined), 30);
+  for (let i = 0; i + 1 < p.length; i++) assert.ok(p[i].end <= p[i + 1].start + 1e-9 || Math.abs(p[i].end - p[i + 1].start) < 1e-9);
+  assert.equal(piecesSeconds(buildPieces(pair(10, 11.2), 0, 1, true)), piecesSeconds(buildPieces(pair(10, 11.2), 0, 1, false)));
+});
+
 test("무음 찾기: 예전 이름으로도 같은 함수, 전체 무음·소리 없음", () => {
   assert.equal(findFromPlan, findSilences);
   const rate = 1000;

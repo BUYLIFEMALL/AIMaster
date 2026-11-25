@@ -4,7 +4,7 @@
 //   받아쓰기가 끝부분에 없는 말을 붙임 → 무음 안의 아주 짧은 문장은 버림
 //   AI가 길이 규칙을 어김 → 코드가 15~45초로 보정
 
-import { DEFAULT_SILENCE_TRIM, normalizeSilenceTrim, shouldTrimGap, type Silence, type SilenceTrimOptions } from "./silenceTrim";
+import { DEFAULT_SILENCE_TRIM, keepGapHalves, normalizeSilenceTrim, shouldTrimGap, type Silence, type SilenceTrimOptions } from "./silenceTrim";
 
 // 무음 찾기·기준값은 공용 모듈 browser-silence-trim(./silenceTrim.ts)으로 옮겼다(2026-11-25 M1). 예전 이름 그대로 다시 내보낸다.
 export { findSilences, KEEP_GAP_S, SILENCE_DB, SILENCE_MIN_S } from "./silenceTrim";
@@ -98,14 +98,16 @@ export function splitCaption(text: string, max = CAPTION_CHARS): string[] {
  */
 export function buildPieces(segs: Seg[], first: number, last: number, removeSilence: boolean, trim: Partial<SilenceTrimOptions> = DEFAULT_SILENCE_TRIM): Piece[] {
   const opts = normalizeSilenceTrim(trim);
-  const KEEP_GAP_S = opts.keepGap;
+  // 줄인 쉼의 앞·뒤 경계는 문장 경계를 0.01초로 맞춘 뒤 정수 몫만큼 — 남길 쉼이 0.01초 시간표에서도 고른 값 그대로(Mac 반례 2026-11-25)
+  const { headCs, tailCs } = keepGapHalves(opts);
+  const cs = (v: number) => Math.round(v * 100);
   const out: Piece[] = [];
   let start = Math.max(0, segs[first].start - 0.1);
   for (let i = first; i <= last; i++) {
     const seg = segs[i];
     const next = i < last ? segs[i + 1] : null;
     const skip = !!next && removeSilence && shouldTrimGap(next.start - seg.end, opts);
-    const end = !next ? seg.end + 0.3 : skip ? seg.end + KEEP_GAP_S / 2 : next.start;
+    const end = !next ? seg.end + 0.3 : skip ? (cs(seg.end) + headCs) / 100 : next.start;
     const parts = splitCaption(seg.text);
     const chars = parts.reduce((n, p) => n + p.length, 0);
     let t = start;
@@ -114,8 +116,8 @@ export function buildPieces(segs: Seg[], first: number, last: number, removeSile
       out.push({ start: round(t), end: round(to), caption });
       t = to;
     });
-    // 건너뛴 무음 뒤 다음 문장은 그 문장 바로 앞(KEEP_GAP_S/2)부터
-    if (next) start = skip ? next.start - KEEP_GAP_S / 2 : end;
+    // 건너뛴 무음 뒤 다음 문장은 그 문장 바로 앞(남길 쉼의 뒤 몫)부터
+    if (next) start = skip ? (cs(next.start) - tailCs) / 100 : end;
   }
   return mergeToLimit(out);
 }

@@ -18,7 +18,7 @@
 | N1 확장 | 기존 「내 PC 고속 변환」 확장에 추가(추천) | 그 확장(`video-to-gif/extension/manifest.json`)의 권한은 **`nativeMessaging` 하나뿐**. 녹화에는 새 권한이 필요하고, 필수 권한(`permissions`)으로 추가하면 경고가 있는 권한일 때 크롬이 이미 설치한 회원의 확장을 끄고 재승인을 요구할 수 있다(고속 변환까지 멈출 위험). 또 Chrome 공식 문서상 `tabCapture` 녹화는 **확장에 대한 사용자 동작(확장 아이콘 클릭 등)이 있어야** 하고, 다른 탭을 지정(`targetTabId`)하려면 그 탭에 `activeTab`이 부여돼 있어야 한다 — **주소 입력만으로 새 탭을 자동 녹화하는 무동작 방식은 보장되지 않는다** | 결정 3의 추천을 **「같은 확장 + 선택 권한(`optional_permissions`, `permissions.request`는 사용자 동작 안에서만)」**으로 바꿔 여쭘. 필요한 최소 권한(`tabCapture`·`activeTab` 등)은 사전 검증에서 정하고, 범용 `tabs`·광범위 사이트 접근이 필수라고 미리 단정하지 않는다. 근거: https://developer.chrome.com/docs/extensions/reference/api/tabCapture · https://developer.chrome.com/docs/extensions/reference/api/permissions |
 | 원스톱 받아쓰기 | whisper-1 → Gemini 대체 | 원스톱 목록은 이미 `gemini-3.8-flash`·`gemini-3.5-flash-lite`·`gpt-transcribe`(`src/lib/transcribeModels.ts`), AVS는 `whisper-1` 포함(`lib/clip/transcribe.ts`) — 두 목록이 다르다 | M3에서 ElevenLabs를 넣으면서 **두 목록의 형식(공급자·단가·추천 표시)을 맞춘다**(공용화 여부는 M3 플랜에서 판단) |
 
-그대로 맞는 것: M1 기준값(`ai-video-studio/lib/clip/clipPlan.ts` `SILENCE_DB=-35`·`SILENCE_MIN_S=1.2`·`KEEP_GAP_S=0.3`, 화면 문구 「1.2초 넘는 무음을 0.3초로」 `ClipStudio.tsx` 223줄), M4 기반(`video-to-gif/lib/eraseRegion.ts` — ffmpeg.wasm `delogo` 사각형, 순수 계산 시험 있음), GIF V4 화면 녹화(`video-to-gif/lib/screenRecord.ts` — `getDisplayMedia` 사람 선택 15초), `pc-renderer-client` 공용 등록(`docs/SHARED_MODULES.md` 68줄), 원스톱 내레이션 파일 올리기(`RenderView.tsx` 188줄, mp3·m4a·wav·ogg·aac 15MB).
+그대로 맞는 것: M1 기준값(`ai-video-studio/lib/clip/clipPlan.ts` `SILENCE_DB=-35`·`SILENCE_MIN_S=1.2`·`KEEP_GAP_S=0.3`, 화면 문구 「1.2초 넘는 무음을 0.3초로」 `ClipStudio.tsx` 223줄), M4 기반(`video-to-gif/lib/eraseRegion.ts` — ffmpeg.wasm `delogo` 사각형, 순수 계산 시험 있음), GIF V4 화면 녹화(`video-to-gif/lib/screenRecord.ts` — `getDisplayMedia` 사람 선택 15초), `pc-renderer-client` 공용 등록(`docs/SHARED_MODULES.md` 68줄), ~~원스톱 내레이션 파일 올리기(`RenderView.tsx` 188줄)~~ → **정정(2026-11-25, Master `msg_6f9bf8701679`)**: 188줄은 **배경음악(BGM) 올리기**(`uploadBgm`)이며, 원스톱 내레이션은 **장면별 TTS 조각**뿐이다(녹음·올린 내레이션 경로 없음). 근거 `.ai/results/MOV-M1-ONESTOP-NARRATION-READ-CC-MOVIE-01.md`.
 
 ---
 
@@ -32,7 +32,7 @@
 |---|---|
 | 회원이 얻는 것 | 「말 사이 긴 무음 줄이기」의 기준을 고를 수 있음: 자를 쉼 0.2~1.2초(기본 1.2 그대로), 남길 쉼 0.1~0.3초(기본 0.3 그대로). 기본값이 같아 기존 결과는 바뀌지 않음 |
 | 기준(새 공용) | `ai-video-studio/lib/clip/silenceTrim.ts`(새) — `findSilences`·`buildPieces`의 무음 부분을 옵션(`minSilence`, `keepGap`, `db`)을 받는 순수 함수로 분리. `clipPlan.ts`는 이 모듈을 불러 쓰고 기존 상수는 기본값으로 남김 |
-| 사본 | `shorts-onestop-studio/src/lib/silenceTrim.ts` — **원스톱에 올린 내 내레이션 파일**의 긴 쉼 줄이기(선택, 기본 끔). 주의: 원스톱 장면 시간은 내레이션 길이에 맞춰지므로 자른 뒤 길이로 장면을 다시 나누는지 플랜 단계에서 `RenderView.tsx` 흐름을 먼저 읽고 정함(자막 어긋남 방지) |
+| 사본 | `shorts-onestop-studio/src/lib/silenceTrim.ts` — **정정: 대상은 장면별 TTS 조각 안의 긴 쉼**(올린 내레이션 아님). 적용하려면 쉼을 뺀 새 음성 파일로 `Voice`(path·dur 재측정·words 앞당김)를 바꿔 끼워야 장면 길이·자막·미리보기·MP4가 맞음(경로 대조 `.ai/results/MOV-M1-ONESTOP-NARRATION-READ-CC-MOVIE-01.md`). **보류 — 실효성 확인 기준**: 시험 계정에 이미 있는 원스톱 장면 음성(읽기만)을 내 PC에서 `findSilences`로 재서, 기준 0.2~1.2초에서 장면당 줄어드는 초와 전체 영상 기준 줄어드는 비율을 표로 확인. 장면당 평균 0.3초 이상 또는 영상 길이 5% 이상 줄 때만 구현을 검토하고, 아니면 보류 유지(대안: 장면 사이 고정 간격을 회원이 고르게 — 별도 판단) |
 | 화면 | AVS `ClipStudio.tsx` 체크 상자 옆 「자세히」 접기 안에 슬라이더 2개(드문 설정은 접기 — 자동화 지침), 원스톱 내레이션 올리기 칸에 체크 1개 |
 | 시험 | 순수 함수: 기본값이면 기존 `clipPlan.test.mjs` 결과와 같음(회귀), 0.2초·0.5초·1.2초 경계, 남길 쉼 0.1/0.3, 소리 없음·전체 무음 파일, 최대 조각 수 20 |
 | 등록 | `docs/SHARED_MODULES.md`·`docs/SHARED_FEATURE_MAP.md`에 `browser-silence-trim`(기준 AVS) 등록, `node scripts/check-shared-modules.mjs` 사본 일치 |

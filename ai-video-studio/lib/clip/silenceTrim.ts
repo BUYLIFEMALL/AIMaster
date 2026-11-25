@@ -32,8 +32,15 @@ export function normalizeSilenceTrim(raw?: Partial<SilenceTrimOptions> | null): 
   return { minSilence, keepGap };
 }
 
-/** 문장 사이 쉼(gap초)을 줄일지 — 자를 쉼보다 길 때만 */
-export const shouldTrimGap = (gap: number, opts: SilenceTrimOptions) => gap > opts.minSilence;
+/** 문장 사이 쉼(gap초)을 줄일지 — 자를 쉼보다 길 때만. 1ms 단위로 비교해 소수 오차(4.20-4.00=0.2000…02)로 같은 값이 잘리지 않게(Mac 반례 2026-11-25) */
+export const shouldTrimGap = (gap: number, opts: SilenceTrimOptions) => Math.round(gap * 1000) > Math.round(opts.minSilence * 1000);
+
+/** 남길 쉼을 0.01초 단위 앞·뒤 몫으로 나눔(합이 정확히 남길 쉼) — 최종 시간표에서도 고른 값 그대로 남게 */
+export function keepGapHalves(opts: SilenceTrimOptions): { headCs: number; tailCs: number } {
+  const keepCs = Math.round(opts.keepGap * 100);
+  const headCs = Math.floor(keepCs / 2);
+  return { headCs, tailCs: keepCs - headCs };
+}
 
 /** 소리(모노)에서 무음 구간 찾기 — 50ms 창의 RMS가 dB 기준보다 작은 상태가 minS 이상 이어진 곳 */
 export function findSilences(samples: Float32Array, rate: number, db = SILENCE_DB, minS = SILENCE_MIN_S): Silence[] {
