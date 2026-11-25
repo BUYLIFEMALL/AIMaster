@@ -4,11 +4,30 @@
 // 실제 파일 어댑터(Node fs의 stat({bigint})·realpath·표시 파일 읽기)와 수행은 다음 단계. main·gateway는 아직 부르지 않는다.
 import nodePath from "node:path";
 import { recoverFromObservation } from "./modelRoot.mjs";
-import { journalShapeOk, recoveryInput } from "./persist.mjs";
+import { journalShapeOk } from "./persist.mjs";
 
 const needsCheck = (detail) => ({ state: "failed", reason: "needs-check", detail, ops: [] });
 const isMissing = (e) => e && (e.code === "ENOENT" || e.code === "ENOTDIR");
 const idPart = (v) => (typeof v === "bigint" ? v >= 0n : Number.isSafeInteger(v) && v >= 0);
+
+/**
+ * 작업 기록 읽기 응답 분류 — 한 곳에서(Master msg_bb4121827a2c). 계속 진행할 수 있는 것은 둘뿐:
+ *   null(정확한 없음) → absent, { journal: 검증된 정상 기록 }(다른 칸 없음) → journal.
+ * 그 밖은 모두 needs-check — 손상 표식({ corrupt: 비어 있지 않은 문자열 })은 journal-<사유>,
+ * 빈 값·false·null 같은 모호한 손상 표식, journal·corrupt가 함께 온 응답, 모르는 칸, 객체 아님, 모양 검사 실패.
+ */
+export function classifyJournalRead(jr) {
+  if (jr === null) return { kind: "absent" };
+  if (!jr || typeof jr !== "object" || Array.isArray(jr)) return { kind: "unknown", detail: "journal-unknown" };
+  const keys = Object.keys(jr);
+  const hasJ = Object.hasOwn(jr, "journal");
+  const hasC = Object.hasOwn(jr, "corrupt");
+  if (keys.length !== 1 || hasJ === hasC) return { kind: "unknown", detail: "journal-unknown" };
+  if (hasC) return typeof jr.corrupt === "string" && jr.corrupt ? { kind: "corrupt", detail: `journal-${jr.corrupt}` } : { kind: "unknown", detail: "journal-unknown" };
+  // 주입된 기록 저장소가 모양 검사를 건너뛰었어도 여기서 다시 본다 — 잘못된 steps/ops/intents는 항상 needs-check
+  if (!journalShapeOk(jr.journal)) return { kind: "unknown", detail: "journal-shape" };
+  return { kind: "journal", journal: jr.journal };
+}
 
 /**
  * realpath 결과를 「확정된 완전 경로」로 볼 수 있는가(Master msg_bef4bd04a0e5).
@@ -72,19 +91,16 @@ async function observeDir(probe, dir, jobId) {
  */
 export async function planRecovery({ settings, journal, probe, p = nodePath }) {
   // 기록·설정 읽기가 거절(권한 등)되거나 모양을 알 수 없으면 확정 부재로 보지 않고 needs-check(Master msg_48e2935a4ee5)
-  let input;
+  let jr;
   try {
-    const jr = await journal.read();
-    if (jr !== null && !(jr && typeof jr === "object" && (jr.corrupt !== undefined || jr.journal))) return needsCheck("journal-unknown");
-    // 주입된 기록 저장소가 모양 검사를 건너뛰었어도 여기서 다시 본다(Master msg_bef4bd04a0e5) — 잘못된 steps/ops/intents는 항상 needs-check
-    if (jr && jr.journal && !journalShapeOk(jr.journal)) return needsCheck("journal-shape");
-    input = recoveryInput(jr);
+    jr = await journal.read();
   } catch {
     return needsCheck("journal-read");
   }
-  if (input.state === "idle") return { state: "idle", ops: [] };
-  if (input.state === "failed") return { ...needsCheck(input.detail ?? "journal"), ops: [] };
-  const j = input.journal;
+  const cls = classifyJournalRead(jr);
+  if (cls.kind === "absent") return { state: "idle", ops: [] };
+  if (cls.kind !== "journal") return needsCheck(cls.detail);
+  const j = cls.journal;
   let sr;
   try {
     sr = await settings.read();

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { createMoveJournal, createSettingsStore } from "../src/persist.mjs";
 import { rootMoveOps } from "../src/modelRoot.mjs";
-import { isFullRealPath, nextHoldGen, planRecovery, settingsGen } from "../src/observe.mjs";
+import { classifyJournalRead, isFullRealPath, nextHoldGen, planRecovery, settingsGen } from "../src/observe.mjs";
 
 const p = path.win32;
 const DIR = "C:\\Users\\u\\AppData\\Local\\FreeMusicEngine";
@@ -306,6 +306,51 @@ test("관측 — 주입 기록이 모양 검사를 건너뛰어도 잘못된 ste
   const fs = memFs({ [SETTINGS]: JSON.stringify({ gen: 7, lastJob: "old", imageDir: OLD_IMG, modelsDir: MUS }) });
   const r = await planRecovery({ settings: createSettingsStore({ file: SETTINGS, fs, p }), journal: { read: async () => ({ journal: good }) }, probe: fakeProbe({ [OLD_IMG]: { dev: 5, ino: 11 }, [MUS]: { dev: 7, ino: 22 } }), p });
   assert.deepEqual(r, { state: "idle", ops: [], committed: false });
+});
+
+// ── Master msg_bb4121827a2c(Mac msg_1b2c223ac550) 보완 ──
+test("기록 읽기 응답 분류 — 정확한 없음·검증된 정상만 진행, 모호·비일관·손상은 needs-check(예외·설정·경로 조회 0)", async () => {
+  const good = { jobId: "job1", genBefore: 7, steps: STEPS, ops: OPS, intents: [] };
+  assert.deepEqual(classifyJournalRead(null), { kind: "absent" });
+  assert.deepEqual(classifyJournalRead({ journal: good }), { kind: "journal", journal: good });
+  assert.deepEqual(classifyJournalRead({ corrupt: "parse" }), { kind: "corrupt", detail: "journal-parse" });
+  const ambiguous = {
+    undefined: undefined,
+    false: false,
+    0: 0,
+    "빈 문자열": "",
+    "corrupt 빈 문자열(Mac 반례)": { corrupt: "" },
+    "corrupt false": { corrupt: false },
+    "corrupt null": { corrupt: null },
+    "corrupt 0": { corrupt: 0 },
+    "corrupt 객체": { corrupt: {} },
+    "journal null": { journal: null },
+    "journal false": { journal: false },
+    "journal 빈 객체": { journal: {} },
+    "정상+손상 함께": { journal: good, corrupt: "parse" },
+    "정상+모르는 칸": { journal: good, extra: 1 },
+    "손상+모르는 칸": { corrupt: "parse", note: "x" },
+    "빈 객체": {},
+    배열: [good],
+  };
+  for (const [name, v] of Object.entries(ambiguous)) {
+    const c = classifyJournalRead(v);
+    assert.notEqual(c.kind, "absent", name);
+    assert.notEqual(c.kind, "journal", name);
+    // planRecovery에서도 예외 없이 needs-check, 설정 읽기·경로 조회 0
+    let settingsReads = 0;
+    const settings = { read: async () => (settingsReads++, { value: {} }) };
+    const probe = fakeProbe({ [OLD_IMG]: { dev: 5, ino: 11 }, [MUS]: { dev: 7, ino: 22 } });
+    const r = await planRecovery({ settings, journal: { read: async () => v }, probe, p });
+    assert.deepEqual([r.state, r.reason, r.ops], ["failed", "needs-check", []], name);
+    assert.equal(settingsReads, 0, name);
+    assert.equal(probe.calls.length, 0, name);
+  }
+  // 정상 진행 두 가지는 그대로
+  const fs = memFs({ [SETTINGS]: JSON.stringify({ gen: 7, lastJob: "old", imageDir: OLD_IMG, modelsDir: MUS }) });
+  const st = createSettingsStore({ file: SETTINGS, fs, p });
+  assert.deepEqual(await planRecovery({ settings: st, journal: { read: async () => null }, probe: fakeProbe({}), p }), { state: "idle", ops: [] });
+  assert.deepEqual(await planRecovery({ settings: st, journal: { read: async () => ({ journal: good }) }, probe: fakeProbe({ [OLD_IMG]: { dev: 5, ino: 11 }, [MUS]: { dev: 7, ino: 22 } }), p }), { state: "idle", ops: [], committed: false });
 });
 
 test("내부 단조 세대 — 보류에 들어갈 때만 +1, 내려가지 않음(fixture)", () => {
