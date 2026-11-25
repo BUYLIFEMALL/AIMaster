@@ -14,6 +14,7 @@ const MENU_GROUPS = [
     title: "이미지 작업",
     items: [
       { href: "/create", icon: "🎨", label: "이미지 생성", desc: "그림 설명 입력 & 내 PC로 그리기" },
+      { href: "/queue", icon: "📋", label: "작업 대기열", desc: "맡긴 그림을 차례로 그리는 순서" },
       { href: "/jobs", icon: "🖼", label: "작업 결과 갤러리", desc: "진행 확인 및 완성 그림 저장" },
       { href: "/prompts", icon: "📝", label: "화풍 프롬프트 게시판", desc: "기본 예시와 나만의 프롬프트" },
       { href: "/engine", icon: "💻", label: "내 PC 엔진", desc: "엔진 연결·설치 & 모델 관리" },

@@ -36,9 +36,9 @@ test("화면은 엔진 주소를 직접 부르지 않고, 회원 전환 때 연�
   assert.match(registry, /mine\.value\.dispose\(\);/);
 });
 
-test("좌측 메뉴: 다섯 화면 + 다른 프로그램 보기 고정 주소, 데스크톱·모바일이 같은 목록", async () => {
+test("좌측 메뉴: 일곱 화면(작업 대기열 포함) + 다른 프로그램 보기 고정 주소, 데스크톱·모바일이 같은 목록", async () => {
   const sidebar = await read("components/Sidebar.tsx");
-  assert.deepEqual([...sidebar.matchAll(/\{ href: "(\/[a-z]+)", icon: "[^"]+", label: "([^"]+)"/g)].map((m) => [m[1], m[2]]), [["/create", "이미지 생성"], ["/jobs", "작업 결과 갤러리"], ["/prompts", "화풍 프롬프트 게시판"], ["/engine", "내 PC 엔진"], ["/guide", "연동 & 사용 매뉴얼"], ["/settings", "API키등록·플랫폼연동"]]);
+  assert.deepEqual([...sidebar.matchAll(/\{ href: "(\/[a-z]+)", icon: "[^"]+", label: "([^"]+)"/g)].map((m) => [m[1], m[2]]), [["/create", "이미지 생성"], ["/queue", "작업 대기열"], ["/jobs", "작업 결과 갤러리"], ["/prompts", "화풍 프롬프트 게시판"], ["/engine", "내 PC 엔진"], ["/guide", "연동 & 사용 매뉴얼"], ["/settings", "API키등록·플랫폼연동"]]);
   assert.ok(sidebar.includes('title: "이미지 작업"') && sidebar.includes('title: "도움말 & 설정"'), "묶음 제목 두 개");
   assert.match(sidebar, /href="https:\/\/www\.buylife\.xyz\/programs"/);
   assert.match(sidebar, /hidden h-screen[^"]*md:flex/);

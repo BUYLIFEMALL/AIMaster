@@ -11,6 +11,7 @@ import { BANANA_HISTORY_URL, reencodeWebp, sendToBanana } from "@/lib/studio/sen
 import { LedgerNotice } from "./LedgerNotice";
 import { TextOverlayDialog } from "./TextOverlayDialog";
 import { parseSaved } from "@/lib/studio/folderView";
+import { DONE_LIMIT, elapsedLabel, splitQueue, timeLabel } from "@/lib/studio/queueView";
 import { useDismiss } from "./useDismiss";
 import { isKind, messageOf, useEngine } from "./useEngine";
 
@@ -34,7 +35,8 @@ const ACTION_LABEL: Record<Action, string> = {
 type DirHandle = { name: string; getFileHandle(name: string, opts: { create: boolean }): Promise<{ createWritable(): Promise<{ write(b: Blob): Promise<void>; close(): Promise<void> }> }> };
 type PickerWindow = Window & { showDirectoryPicker?: (opts?: { mode?: string }) => Promise<DirHandle> };
 
-export function JobsScreen({ memberId }: { memberId: string }) {
+/** mode — gallery: 카드 격자(작업 결과 갤러리) / queue: 줄 목록(작업 대기열). 기록·동작·갱신은 같다 */
+export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; mode?: "gallery" | "queue" }) {
   const engine = useEngine(memberId);
   const saves = useMemo(() => (typeof window === "undefined" ? null : createSaveStore(window.localStorage, memberId)), [memberId]);
   const [subs, setSubs] = useState<Submission[]>([]);
@@ -105,6 +107,7 @@ export function JobsScreen({ memberId }: { memberId: string }) {
   const rows = useMemo(() => (engine ? buildRows(subs, jobs, { inScope: (id) => engine.inCurrentScope(id), canResend: (id) => engine.canResend(id), busy: (id) => working.has(id) }) : []), [engine, subs, jobs, working]);
   const sum = summarize(rows);
   const groups = useMemo(() => groupByBatch(rows, subs), [rows, subs]);
+  const queue = useMemo(() => splitQueue(rows), [rows]);
 
   // 완료된 그림의 미리보기(엔진에서 받아 이 화면에서만 본다 — 서버로 보내지 않는다)
   useEffect(() => {
@@ -284,6 +287,68 @@ export function JobsScreen({ memberId }: { memberId: string }) {
 
   const activeJobs = (jobs ?? []).filter((j) => j.status === "queued" || j.status === "running").length;
 
+  const renderInfo = (r: Row) => (
+    <div className="min-w-0 flex-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <b className="text-sm">{r.title}</b>
+        <span className="rounded-full border border-[var(--line)] px-2 py-0.5 text-xs">{PHASE_LABEL[r.phase]}</span>
+        {r.width && r.height && (
+          <span className="text-xs text-[var(--muted)]">
+            {r.width}×{r.height}
+          </span>
+        )}
+        {saved[r.requestId] && <span className="text-xs text-[var(--accent)]">저장함</span>}
+      </div>
+      <p className="mt-1 line-clamp-2 break-words text-xs text-[var(--muted)]" title={r.prompt}>
+        {r.prompt}
+      </p>
+      {r.stage && (r.phase === "queued" || r.phase === "running") && <p className="mt-1 text-xs">{r.stage}</p>}
+      {r.phase === "done" && r.result?.seconds != null && <p className="mt-1 text-xs text-[var(--muted)]">{r.result.model ? `${r.result.model} · ` : ""}{r.result.seconds}초</p>}
+      {/* 엔진 0.8.9 그림 저장 폴더 — 엔진이 바로 저장했으면 이름, 실패면 이유(그림은 엔진에 남아 아래 「저장」으로 받을 수 있음, 계약 §11) */}
+      {r.phase === "done" &&
+        (() => {
+          const sv = parseSaved(r.result);
+          if (!sv) return null;
+          return sv.kind === "saved" ? (
+            <p className="mt-1 break-words text-xs text-[var(--accent)]">💾 저장 폴더에 저장됨{sv.name ? ` · ${sv.name}` : ""}</p>
+          ) : (
+            <p className="mt-1 break-words text-xs text-amber-200">⚠ 저장 폴더에 저장하지 못했습니다 — {sv.message}. 아래 「저장」으로 받을 수 있습니다.</p>
+          );
+        })()}
+      {r.error && <p className="mt-1 text-xs text-red-300">{r.error}</p>}
+      {r.phase === "unknown" && <p className="mt-1 text-xs text-amber-200">엔진이 이 그림을 받았는지 확인하지 못했습니다. 자동으로 다시 맡기지 않습니다.</p>}
+      {r.phase === "gone" && !r.error && <p className="mt-1 text-xs text-amber-200">엔진 목록에서 지워졌거나 정리된 작업입니다.</p>}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {r.actions.map((a) => {
+          const resave = a === "save" && !!saved[r.requestId];
+          return (
+            <button key={a} type="button" onClick={() => act(r, a, resave)} disabled={working.has(r.requestId)} className={a === "save" || a === "confirm" || a === "resend" ? button : ghost}>
+              {resave ? "다시 저장" : ACTION_LABEL[a]}
+            </button>
+          );
+        })}
+      {r.phase === "done" && r.jobId && (
+        <button type="button" onClick={() => sendBanana(r)} disabled={working.has(`banana:${r.requestId}`)} className={ghost} title="이 그림을 바나나 캔버스 기록으로 보내 편집합니다">
+          {working.has(`banana:${r.requestId}`) ? "보내는 중…" : "🍌 바나나 캔버스로"}
+        </button>
+      )}
+      {r.phase === "done" && r.jobId && (
+        <button
+          type="button"
+          onClick={(e) => {
+            overlayOpener.current = e.currentTarget;
+            setOverlayRow(r);
+          }}
+          className={ghost}
+          title="이 그림 위에 한글 문구를 넣어 새 파일로 저장합니다(원본은 그대로)"
+        >
+          ✍️ 문구 넣기
+        </button>
+      )}
+      </div>
+    </div>
+  );
+
   const renderCard = (r: Row) => (
     <li key={r.requestId} className={`${card} flex flex-col gap-3`}>
       <div className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-[var(--line)]">
@@ -294,80 +359,52 @@ export function JobsScreen({ memberId }: { memberId: string }) {
           <span className="text-xs text-[var(--muted)]">{PHASE_LABEL[r.phase]}</span>
         )}
       </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <b className="text-sm">{r.title}</b>
-          <span className="rounded-full border border-[var(--line)] px-2 py-0.5 text-xs">{PHASE_LABEL[r.phase]}</span>
-          {r.width && r.height && (
-            <span className="text-xs text-[var(--muted)]">
-              {r.width}×{r.height}
-            </span>
-          )}
-          {saved[r.requestId] && <span className="text-xs text-[var(--accent)]">저장함</span>}
-        </div>
-        <p className="mt-1 line-clamp-2 break-words text-xs text-[var(--muted)]" title={r.prompt}>
-          {r.prompt}
-        </p>
-        {r.stage && (r.phase === "queued" || r.phase === "running") && <p className="mt-1 text-xs">{r.stage}</p>}
-        {r.phase === "done" && r.result?.seconds != null && <p className="mt-1 text-xs text-[var(--muted)]">{r.result.model ? `${r.result.model} · ` : ""}{r.result.seconds}초</p>}
-        {/* 엔진 0.8.9 그림 저장 폴더 — 엔진이 바로 저장했으면 이름, 실패면 이유(그림은 엔진에 남아 아래 「저장」으로 받을 수 있음, 계약 §11) */}
-        {r.phase === "done" &&
-          (() => {
-            const sv = parseSaved(r.result);
-            if (!sv) return null;
-            return sv.kind === "saved" ? (
-              <p className="mt-1 break-words text-xs text-[var(--accent)]">💾 저장 폴더에 저장됨{sv.name ? ` · ${sv.name}` : ""}</p>
-            ) : (
-              <p className="mt-1 break-words text-xs text-amber-200">⚠ 저장 폴더에 저장하지 못했습니다 — {sv.message}. 아래 「저장」으로 받을 수 있습니다.</p>
-            );
-          })()}
-        {r.error && <p className="mt-1 text-xs text-red-300">{r.error}</p>}
-        {r.phase === "unknown" && <p className="mt-1 text-xs text-amber-200">엔진이 이 그림을 받았는지 확인하지 못했습니다. 자동으로 다시 맡기지 않습니다.</p>}
-        {r.phase === "gone" && !r.error && <p className="mt-1 text-xs text-amber-200">엔진 목록에서 지워졌거나 정리된 작업입니다.</p>}
-        <div className="mt-3 flex flex-wrap gap-2">
-          {r.actions.map((a) => {
-            const resave = a === "save" && !!saved[r.requestId];
-            return (
-              <button key={a} type="button" onClick={() => act(r, a, resave)} disabled={working.has(r.requestId)} className={a === "save" || a === "confirm" || a === "resend" ? button : ghost}>
-                {resave ? "다시 저장" : ACTION_LABEL[a]}
-              </button>
-            );
-          })}
-        {r.phase === "done" && r.jobId && (
-          <button type="button" onClick={() => sendBanana(r)} disabled={working.has(`banana:${r.requestId}`)} className={ghost} title="이 그림을 바나나 캔버스 기록으로 보내 편집합니다">
-            {working.has(`banana:${r.requestId}`) ? "보내는 중…" : "🍌 바나나 캔버스로"}
-          </button>
-        )}
-        {r.phase === "done" && r.jobId && (
-          <button
-            type="button"
-            onClick={(e) => {
-              overlayOpener.current = e.currentTarget;
-              setOverlayRow(r);
-            }}
-            className={ghost}
-            title="이 그림 위에 한글 문구를 넣어 새 파일로 저장합니다(원본은 그대로)"
-          >
-            ✍️ 문구 넣기
-          </button>
-        )}
-        </div>
-      </div>
+      {renderInfo(r)}
     </li>
   );
+
+  // 작업 대기열 한 줄 — 작은 미리보기(누르면 크게) · 넣은 시각 · 걸린 시간 + 갤러리와 같은 설명·버튼
+  const renderRow = (r: Row) => {
+    const took = r.phase === "done" ? elapsedLabel(r.result?.seconds) : "";
+    return (
+      <li key={r.requestId} className={`${card} flex flex-col gap-3 sm:flex-row`}>
+        <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[var(--line)]">
+          {thumbs[r.requestId] ? (
+            <a href={thumbs[r.requestId]} target="_blank" rel="noreferrer" title="크게 보기" className="block h-full w-full">
+              {/* eslint-disable-next-line @next/next/no-img-element -- 엔진에서 받은 그림(blob 주소) */}
+              <img src={thumbs[r.requestId]} alt={`${r.title} 미리보기`} className="h-full w-full object-cover" />
+            </a>
+          ) : (
+            <span className="px-1 text-center text-xs text-[var(--muted)]">{PHASE_LABEL[r.phase]}</span>
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
+            <span>넣은 시각 {timeLabel(r.at)}</span>
+            {took && <span className="rounded-full border border-[var(--accent)]/50 px-2 py-0.5 font-bold text-[var(--accent)]">⏱ {took}</span>}
+          </p>
+          {renderInfo(r)}
+        </div>
+      </li>
+    );
+  };
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <LedgerNotice key={memberId} engine={engine} onChange={() => void refresh()} />
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold">🖼 작업 결과 갤러리</h1>
+          <h1 className="text-xl font-bold">{mode === "queue" ? "📋 작업 대기열" : "🖼 작업 결과 갤러리"}</h1>
+          {mode === "queue" && (
+            <p className="mt-1 text-sm text-[var(--muted)]">「이미지 생성」에서 맡긴 그림을 내 PC 엔진이 하나씩 차례로 그립니다. 이 창을 닫아도 엔진이 계속 그리고, 다시 들어오면 완성된 그림이 여기와 「작업 결과 갤러리」에 남습니다.</p>
+          )}
           <p className="mt-1 text-sm text-[var(--muted)]">
             전체 {sum.total} · 완료 {sum.done} · 진행 {sum.active} · 실패·취소 {sum.failed}
             {sum.needCheck > 0 && ` · 확인 필요 ${sum.needCheck}`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {mode === "gallery" && (
           <span role="group" aria-label="보기" className="inline-flex overflow-hidden rounded-lg border border-[var(--line)] text-xs">
             {(["batch", "all"] as const).map((v) => (
               <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`px-3 py-2 ${view === v ? "bg-[var(--accent)] font-bold text-black" : ""}`}>
@@ -375,6 +412,7 @@ export function JobsScreen({ memberId }: { memberId: string }) {
               </button>
             ))}
           </span>
+          )}
           <button type="button" onClick={() => void pickFolder()} className={ghost}>
             📁 {dir ? `저장 폴더: ${dir.name}` : "저장 폴더 고르기"}
           </button>
@@ -444,7 +482,32 @@ export function JobsScreen({ memberId }: { memberId: string }) {
         </section>
       )}
 
-      {rows.length === 0 ? (
+      {mode === "queue" ? (
+        <div className="space-y-6">
+          <section aria-labelledby="q-active" className="space-y-3">
+            <h2 id="q-active" className="text-sm font-bold">
+              ⏱ 대기·진행 {queue.active.length}개{activeJobs > 0 && <span className="ml-2 text-xs font-normal text-[var(--muted)]">엔진이 차례로 그리는 중</span>}
+            </h2>
+            {queue.active.length === 0 ? (
+              <p className={`${card} text-center text-sm text-[var(--muted)]`}>
+                기다리는 작업이 없습니다.{" "}
+                <Link href="/create" className="font-bold text-[var(--accent)] underline">
+                  이미지 생성
+                </Link>
+                에서 맡겨 주세요.
+              </p>
+            ) : (
+              <ul className="space-y-3">{queue.active.map(renderRow)}</ul>
+            )}
+          </section>
+          <section aria-labelledby="q-done" className="space-y-3">
+            <h2 id="q-done" className="text-sm font-bold">
+              ✅ 끝난 작업 {queue.doneTotal}개<span className="ml-2 text-xs font-normal text-[var(--muted)]">최근 {DONE_LIMIT}개까지 보입니다</span>
+            </h2>
+            {queue.done.length === 0 ? <p className={`${card} text-sm text-[var(--muted)]`}>아직 끝난 작업이 없습니다.</p> : <ul className="space-y-3">{queue.done.map(renderRow)}</ul>}
+          </section>
+        </div>
+      ) : rows.length === 0 ? (
         <section className={card}>
           <p className="text-sm text-[var(--muted)]">아직 맡긴 그림이 없습니다.</p>
           <Link href="/create" className={`${button} mt-3 inline-block`}>
