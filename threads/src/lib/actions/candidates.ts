@@ -206,9 +206,16 @@ export async function collectFromPerplexityAction(
     return { success: true, count: drafts.length };
   } catch (err) {
     if (err instanceof CollectorProviderError) {
-      if (err.provider === "perplexity" && (err.status === 401 || err.status === 403)) {
+      // 2026-11-26 (THREADS-PPLX-STATUS): 401 = 키 인증 실패, 403 = 그 키가 속한 Perplexity API 프로젝트의 사용 권한·설정 문제로 나눠 안내.
+      // 구독·잔액은 원인으로 단정하지 않는다(잔액·한도 안내는 429 몫).
+      if (err.provider === "perplexity" && err.status === 401) {
         return {
-          error: `Perplexity API 키가 유효하지 않거나 권한이 없습니다(${err.status}). [설정 페이지](/settings)에서 발급받으신 Perplexity API 키(pplx-...)를 다시 입력해 주세요.`,
+          error: "Perplexity API 키 인증에 실패했습니다(401). Perplexity에서 키를 확인하거나 재발급한 뒤 [설정 페이지](/settings)에 Perplexity API 키(pplx-...)를 다시 입력해 주세요.",
+        };
+      }
+      if (err.provider === "perplexity" && err.status === 403) {
+        return {
+          error: "Perplexity가 이 키의 요청을 허용하지 않았습니다(403). Perplexity 설정에서 이 키가 속한 API 프로젝트(그룹)에 API 사용 권한이 켜져 있는지 확인해 주세요.",
         };
       }
       if (err.provider === "openai" && (err.status === 401 || err.status === 403)) {

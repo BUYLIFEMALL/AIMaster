@@ -61,14 +61,33 @@ async function runWithMockFetch(mockImpl) {
   }
 }
 
-test("Perplexity 401/403 returns Perplexity key guidance without leaking raw body", async () => {
-  for (const status of [401, 403]) {
-    const res = await runWithMockFetch(async () => new Response(RAW_MARKER, { status }));
-    assert.ok(res.error, `status ${status} should return error`);
-    assert.match(res.error, /Perplexity API 키/);
-    assert.ok(res.error.includes(String(status)));
-    assert.ok(!res.error.includes(RAW_MARKER));
-  }
+// 2026-11-26 (CC-BLOG-01/SNS, Master msg_3e100d815911 THREADS-PPLX-STATUS): 401과 403을 다른 원인으로 안내한다.
+// 401 = 키 인증 실패 → 키 확인·재발급·설정 등록, 403 = 그 Perplexity API 프로젝트(그룹)의 사용 권한·설정 확인.
+// 앱 구독·잔액을 원인으로 단정하지 않는다(잔액은 429 안내 몫).
+test("Perplexity 401 says the key failed authentication: check/reissue the key and register it in settings", async () => {
+  const res = await runWithMockFetch(async () => new Response(RAW_MARKER, { status: 401 }));
+  assert.ok(res.error);
+  assert.match(res.error, /Perplexity API 키/);
+  assert.match(res.error, /인증/);
+  assert.match(res.error, /재발급/);
+  assert.match(res.error, /\/settings/);
+  assert.ok(res.error.includes("401"));
+  assert.doesNotMatch(res.error, /권한/);
+  assert.doesNotMatch(res.error, /구독|잔액|크레딧|결제/);
+  assert.ok(!res.error.includes(RAW_MARKER));
+});
+
+test("Perplexity 403 says the key's Perplexity API project lacks permission/settings, not that the key is invalid", async () => {
+  const res = await runWithMockFetch(async () => new Response(RAW_MARKER, { status: 403 }));
+  assert.ok(res.error);
+  assert.match(res.error, /Perplexity/);
+  assert.match(res.error, /권한/);
+  assert.match(res.error, /프로젝트/);
+  assert.match(res.error, /설정/);
+  assert.ok(res.error.includes("403"));
+  assert.doesNotMatch(res.error, /유효하지 않/);
+  assert.doesNotMatch(res.error, /구독|잔액|크레딧|결제/);
+  assert.ok(!res.error.includes(RAW_MARKER));
 });
 
 test("Perplexity 200 -> OpenAI structure 401/403 returns OpenAI key guidance (not Perplexity) without raw body", async () => {
