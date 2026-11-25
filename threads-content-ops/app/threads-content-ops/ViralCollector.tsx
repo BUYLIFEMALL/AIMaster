@@ -1,10 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Archive, CheckCircle2, CircleAlert, ExternalLink, Flame, FolderCog, FolderInput, PenLine, Search, Trash2 } from "lucide-react";
 import RetentionNotice from "./RetentionNotice";
 import { retentionDaysLeft } from "@/threads-content-ops/lib/retention";
+import type { MemberTicket } from "@/threads-content-ops/lib/memberScreenGate";
+import { clearCollectDraft, saveCollectDraft, takeCollectDraft } from "@/threads-content-ops/lib/perplexityCollectDraft";
+import { PERPLEXITY_MODE_INFO, validatePerplexitySetting } from "@/threads-content-ops/lib/perplexityModels";
+import { readSavedPerplexitySetting } from "@/threads-content-ops/lib/perplexitySetting";
+import { usePerplexityMember } from "@/threads-content-ops/lib/usePerplexityMember";
 import ViralCategoryManager, { type ViralCategory } from "./ViralCategoryManager";
 import ShortsSearch from "./ShortsSearch";
 import {
@@ -41,6 +46,12 @@ const STATUS: Record<string, { label: string; tone: string }> = {
 };
 
 const inputClass = "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400";
+const SETTINGS_LINK = "/threads-content-ops?tab=settings";
+const PERPLEXITY_SETTINGS_CODES = new Set(["auth", "balance", "tier", "tier_or_balance", "forbidden", "model", "setting"]);
+
+function tabStorage() {
+  try { return window.sessionStorage; } catch { return null; }
+}
 
 function safeHttpUrl(value: string): string | null {
   try {
@@ -51,7 +62,31 @@ function safeHttpUrl(value: string): string | null {
   }
 }
 
-export default function ViralCollector({ candidates, categories, configuredProviders }: { candidates: Candidate[]; categories: ViralCategory[]; configuredProviders: string[] }) {
+type ViralCollectorProps = { candidates: Candidate[]; categories: ViralCategory[]; configuredProviders: string[] };
+
+export default function ViralCollector({ userId, ...props }: ViralCollectorProps & { userId: string }) {
+  const { member, checked, isCurrent } = usePerplexityMember(userId);
+  const [rejected, setRejected] = useState<MemberTicket | null>(null);
+  const verified = member !== null && isCurrent(member);
+  const mismatched = checked && (!verified || rejected === member);
+
+  useEffect(() => {
+    if (mismatched) clearCollectDraft(tabStorage());
+  }, [mismatched]);
+
+  if (!member || !verified || mismatched) {
+    return <p className="rounded-xl border border-neutral-200 bg-white p-4 text-sm text-neutral-700" role="status">
+      {mismatched ? "로그인한 계정이 바뀌었습니다. 페이지를 새로고침해 주세요." : "계정을 확인하는 중입니다."}
+    </p>;
+  }
+  return <ViralCollectorScreen key={member.gen} {...props} member={member} isCurrent={isCurrent} rejectMember={setRejected} />;
+}
+
+function ViralCollectorScreen({ candidates, categories, configuredProviders, member, isCurrent, rejectMember }: ViralCollectorProps & {
+  member: MemberTicket;
+  isCurrent: (member: MemberTicket) => boolean;
+  rejectMember: (member: MemberTicket) => void;
+}) {
   const [method, setMethod] = useState<"http" | "perplexity" | "shorts">("http");
   const [url, setUrl] = useState("");
   const [topic, setTopic] = useState("");
@@ -63,7 +98,20 @@ export default function ViralCollector({ candidates, categories, configuredProvi
   const [bulkMoveTo, setBulkMoveTo] = useState("");
   const [managing, setManaging] = useState(false);
   const [checked, setChecked] = useState<string[]>([]);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [message, setMessage] = useState<{ ok: boolean; text: string; perplexitySettings?: boolean } | null>(null);
+  const [selection, setSelection] = useState<ReturnType<typeof validatePerplexitySetting>>();
+  const inFlight = useRef(false);
+
+  useEffect(() => {
+    if (!isCurrent(member)) return;
+    setSelection(validatePerplexitySetting(readSavedPerplexitySetting(member.owner)));
+    const draft = takeCollectDraft(tabStorage(), member.owner, Date.now());
+    if (draft) {
+      setMethod(draft.method);
+      setTopic(draft.topic);
+      setCollectCategory(draft.categoryId);
+    }
+  }, [member, isCurrent]);
 
   const hasOpenai = configuredProviders.includes("openai");
   const hasPerplexity = configuredProviders.includes("perplexity");
@@ -82,24 +130,58 @@ export default function ViralCollector({ candidates, categories, configuredProvi
   const visible = useMemo(() => candidates.filter((item) => (statusFilter === "all" || item.status === statusFilter) && (categoryFilter === "all" || (categoryFilter === "none" ? !(item.category_id && categoryIds.has(item.category_id)) : item.category_id === categoryFilter))), [candidates, statusFilter, categoryFilter, categoryIds]);
   const count = (status: string) => candidates.filter((item) => item.status === status).length;
   const current = METHODS.find((item) => item.value === method) ?? METHODS[0];
+  const usingPerplexity = method === "perplexity";
+  const categoryToSave = categoryIds.has(collectCategory) ? collectCategory : "";
+
+  const saveDraftForSettings = () => {
+    if (!usingPerplexity || !isCurrent(member)) return;
+    saveCollectDraft(tabStorage(), member.owner, { method: "perplexity", topic, categoryId: categoryToSave }, Date.now());
+  };
 
   const collect = async () => {
-    if (collecting) return;
+    if (method === "shorts" || !isCurrent(member) || inFlight.current) return;
+    const saved = usingPerplexity ? readSavedPerplexitySetting(member.owner) : null;
+    const setting = validatePerplexitySetting(saved);
+    if (usingPerplexity && !setting.ok) {
+      setSelection(setting);
+      setMessage({ ok: false, text: setting.error, perplexitySettings: true });
+      return;
+    }
+    inFlight.current = true;
     setCollecting(true);
     setMessage(null);
     try {
-      if (method === "shorts") return;
-      const result = method === "http" ? await collectViralFromUrl(url, collectCategory || null) : await collectViralFromPerplexity(topic, collectCategory || null);
+      const result = usingPerplexity
+        ? await collectViralFromPerplexity(topic, categoryToSave || null, {
+          expectedMember: member.owner,
+          ...(saved === null ? {} : { setting: saved }),
+        })
+        : await collectViralFromUrl(url, collectCategory || null);
+      if (!isCurrent(member)) return;
       if (result.ok) {
         setMessage({ ok: true, text: `글감 ${result.count}건을 수집했습니다. 아래 목록에서 확인하고, 마음에 드는 글감으로 콘텐츠를 작성해 보세요.` });
-        if (method === "http") setUrl(""); else setTopic("");
+        if (usingPerplexity) {
+          clearCollectDraft(tabStorage());
+          setTopic("");
+        } else {
+          setUrl("");
+        }
       } else {
-        setMessage({ ok: false, text: result.error });
+        if (usingPerplexity && result.code === "member_mismatch") {
+          rejectMember(member);
+          return;
+        }
+        setMessage({
+          ok: false,
+          text: result.error,
+          perplexitySettings: usingPerplexity && (Boolean(result.needKey) || PERPLEXITY_SETTINGS_CODES.has(result.code ?? "")),
+        });
       }
     } catch {
-      setMessage({ ok: false, text: "수집 요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요." });
+      if (isCurrent(member)) setMessage({ ok: false, text: "수집 요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요." });
     } finally {
-      setCollecting(false);
+      inFlight.current = false;
+      if (isCurrent(member)) setCollecting(false);
     }
   };
 
@@ -190,26 +272,34 @@ export default function ViralCollector({ candidates, categories, configuredProvi
       <h3 className="flex items-center gap-2 font-bold text-neutral-900"><Search size={18} className="text-gold" />글감 수집</h3>
       <div className="mt-3 flex flex-wrap gap-2">{METHODS.map((item) => <button key={item.value} type="button" onClick={() => { setMethod(item.value); setMessage(null); }} className={`rounded-lg px-3 py-1.5 text-sm font-medium ${method === item.value ? "bg-neutral-900 text-[#ffffff]" : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"}`}>{item.label}</button>)}</div>
       <label className="mt-3 flex flex-wrap items-center gap-2 text-sm font-semibold text-neutral-800">📁 저장할 카테고리
-        <select className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm font-normal text-neutral-800" value={collectCategory} onChange={(event) => setCollectCategory(event.target.value)} aria-label="수집한 글감을 저장할 카테고리"><option value="">미분류</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+        <select className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm font-normal text-neutral-800" value={categoryToSave} onChange={(event) => setCollectCategory(event.target.value)} aria-label="수집한 글감을 저장할 카테고리"><option value="">미분류</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
         <span className="text-xs font-normal text-neutral-500">선택하지 않으면 미분류에 저장됩니다. 쇼츠를 포함한 모든 수집 방법에 적용됩니다.</span>
       </label>
       {method === "shorts"
         ? <div className="mt-4"><ShortsSearch embedded hasYoutubeKey={configuredProviders.includes("youtube_api_key")} hasGeminiKey={configuredProviders.includes("gemini")} hasOpenaiKey={hasOpenai} savedSources={candidates.map((item) => item.source_input)} categoryId={collectCategory || null} /></div>
         : <>
-      <p className="mt-3 text-sm leading-relaxed text-neutral-600">{current.hint}</p>
-      {!keysReady && <p className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"><CircleAlert size={16} className="mt-0.5 shrink-0" /><span>{!hasOpenai ? "글감 정리에 쓸 OpenAI API 키가 등록되지 않았습니다. " : "Perplexity API 키(pplx-...)가 등록되지 않았습니다. "}<Link className="font-semibold underline" href="/threads-content-ops?tab=settings">API키등록·플랫폼연동</Link>에서 본인 키를 저장해 주세요.</span></p>}
+      {(!usingPerplexity || selection?.ok && selection.mode === "sonar") && <p className="mt-3 text-sm leading-relaxed text-neutral-600">{current.hint}</p>}
+      {usingPerplexity && <p className="mt-3 text-sm text-neutral-700">
+        {selection?.ok ? PERPLEXITY_MODE_INFO[selection.mode].label : selection?.error}
+        {selection?.ok && selection.mode === "search_model" && ` · ${selection.model}`}
+        {" "}<Link className="font-semibold underline" href={SETTINGS_LINK} onClick={saveDraftForSettings}>설정에서 변경</Link>
+      </p>}
+      {!keysReady && <p className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"><CircleAlert size={16} className="mt-0.5 shrink-0" /><span>{!hasOpenai ? "글감 정리에 쓸 OpenAI API 키가 등록되지 않았습니다. " : "Perplexity API 키(pplx-...)가 등록되지 않았습니다. "}<Link className="font-semibold underline" href={SETTINGS_LINK} onClick={saveDraftForSettings}>API키등록·플랫폼연동</Link>에서 본인 키를 저장해 주세요.</span></p>}
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         {method === "http"
           ? <input className={inputClass} maxLength={2000} inputMode="url" value={url} onChange={(event) => setUrl(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && url.trim() && keysReady) void collect(); }} placeholder="https://news.naver.com/section/105" aria-label="대상 페이지 주소" />
           : <input className={inputClass} maxLength={200} value={topic} onChange={(event) => setTopic(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && topic.trim() && keysReady) void collect(); }} placeholder="예: 다이어트 보조제, 겨울 난방비" aria-label="시드 주제" />}
-        <button className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-bold text-[#ffffff] hover:bg-neutral-700 disabled:cursor-not-allowed disabled:bg-neutral-300" disabled={collecting || !keysReady || !(method === "http" ? url.trim() : topic.trim())} onClick={() => void collect()}><Flame size={16} />{collecting ? "수집 중… (최대 1분)" : "글감 수집"}</button>
+        <button className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-bold text-[#ffffff] hover:bg-neutral-700 disabled:cursor-not-allowed disabled:bg-neutral-300" disabled={collecting || !keysReady || !(method === "http" ? url.trim() : topic.trim())} onClick={() => void collect()}><Flame size={16} />{collecting ? "수집 중…" : "글감 수집"}</button>
       </div>
       <p className="mt-3 text-xs text-neutral-500">수집은 회원님의 OpenAI(와 Perplexity) 사용량을 소모합니다. 공개된 페이지만 읽을 수 있고, 로그인이 필요한 페이지나 내부 주소는 읽지 않습니다.</p>
         </>}
     </section>
 
 
-    {message && <p className="flex items-start gap-2 rounded-xl border border-neutral-200 bg-white p-3 text-sm text-neutral-800" role="status">{message.ok ? <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-600" /> : <CircleAlert size={16} className="mt-0.5 shrink-0 text-rose-600" />}{message.text}</p>}
+    {message && <div className="flex items-start gap-2 rounded-xl border border-neutral-200 bg-white p-3 text-sm text-neutral-800" role="status">
+      {message.ok ? <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-600" /> : <CircleAlert size={16} className="mt-0.5 shrink-0 text-rose-600" />}
+      <div>{message.text}{message.perplexitySettings && <>{" "}<Link className="font-semibold underline" href={SETTINGS_LINK} onClick={saveDraftForSettings}>설정에서 Perplexity 확인하기</Link></>}</div>
+    </div>}
 
     <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

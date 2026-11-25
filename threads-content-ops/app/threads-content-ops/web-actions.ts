@@ -17,6 +17,9 @@ import {
   structureCandidates,
   type ViralCandidateDraft,
 } from "@/threads-content-ops/lib/collector";
+import { MEMBER_MISMATCH_MESSAGE } from "@/threads-content-ops/lib/expectedMember";
+import { isPerplexityRequestError, type PerplexityErrorCode } from "@/threads-content-ops/lib/perplexityErrors";
+import { validatePerplexitySetting } from "@/threads-content-ops/lib/perplexityModels";
 import { generateAttentionPlan, hasOperationRules, planImagePrompts, rewriteAttentionPost, type AnalysisImages, type AttentionPlan, type OperationRules } from "@/threads-content-ops/lib/attention";
 import { DEFAULT_ENGINE, PERSONAS, REWRITE_MODES, IMAGE_KEY_LABEL, MAX_GENERATE_COUNT, findImageModel, isKnownEngine, isKnownRatio, type RewriteMode } from "@/threads-content-ops/lib/personas";
 import { generateImageBytes } from "@/threads-content-ops/lib/postImage";
@@ -1050,7 +1053,9 @@ async function ownedViralCategoryId(supabase: Awaited<ReturnType<typeof authoriz
   if (!data) throw new Error("카테고리를 찾지 못했습니다. 새로고침 후 다시 시도해 주세요.");
   return data.id;
 }
-type CollectResult = { ok: true; count: number } | { ok: false; error: string; needKey?: "openai" | "perplexity" };
+type CollectResult =
+  | { ok: true; count: number }
+  | { ok: false; error: string; needKey?: "openai" | "perplexity"; code?: PerplexityErrorCode | "member_mismatch" };
 
 async function saveViralDrafts(
   supabase: Awaited<ReturnType<typeof authorizedUser>>["supabase"],
@@ -1117,11 +1122,20 @@ export async function collectViralFromUrl(rawUrl: string, categoryId?: string | 
 }
 
 /** 방식 2: Perplexity — 시드 주제로 최근 72시간 화제 이슈를 찾아 글감 후보를 만든다. */
-export async function collectViralFromPerplexity(rawTopic: string, categoryId?: string | null): Promise<CollectResult> {
+export async function collectViralFromPerplexity(
+  rawTopic: string,
+  categoryId?: string | null,
+  request?: { expectedMember: string; setting?: unknown },
+): Promise<CollectResult> {
   try {
     const topic = rawTopic.trim();
     if (!topic || topic.length > 200) throw new Error("주제를 1~200자로 입력해 주세요.");
     const { supabase, user } = await authorizedUser();
+    if (request?.expectedMember !== user.id) {
+      return { ok: false, error: MEMBER_MISMATCH_MESSAGE, code: "member_mismatch" };
+    }
+    const setting = validatePerplexitySetting(request.setting);
+    if (!setting.ok) return { ok: false, error: setting.error, code: "setting" };
     const [perplexityKey, openaiKey] = await Promise.all([
       resolveApiKey(supabase, user.id, "perplexity"),
       resolveApiKey(supabase, user.id, "openai"),
@@ -1129,12 +1143,13 @@ export async function collectViralFromPerplexity(rawTopic: string, categoryId?: 
     if (!perplexityKey) return { ok: false, needKey: "perplexity", error: "화제 검색에는 본인의 Perplexity API 키(pplx-...)가 필요합니다. API키등록·플랫폼연동에서 등록해 주세요." };
     if (!openaiKey) return { ok: false, needKey: "openai", error: "글감을 정리하려면 본인의 OpenAI API 키가 필요합니다. API키등록·플랫폼연동에서 등록해 주세요." };
 
-    const trendText = await searchPerplexityTrending(topic, perplexityKey);
+    const trendText = await searchPerplexityTrending(topic, perplexityKey, setting);
     const drafts = await structureCandidates({ rawText: trendText, maxItems: 5, apiKey: openaiKey });
     await saveViralDrafts(supabase, user.id, "perplexity", topic, drafts, categoryId);
     revalidatePath("/threads-content-ops");
     return { ok: true, count: drafts.length };
   } catch (error) {
+    if (isPerplexityRequestError(error)) return { ok: false, error: error.message, code: error.code };
     return { ok: false, error: error instanceof Error ? error.message : "글감을 수집하지 못했습니다." };
   }
 }

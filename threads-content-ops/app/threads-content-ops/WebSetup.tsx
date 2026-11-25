@@ -5,6 +5,7 @@ import { CheckCircle2, ExternalLink } from "lucide-react";
 import { IS_STANDALONE } from "@/lib/deployment";
 import SchedulerModePicker from "./SchedulerModePicker";
 import { PhotoKeyCheck } from "./PhotoKeyCheck";
+import { PerplexityPreference } from "./PerplexityPreference";
 import {
   deleteMemberCredential,
   disconnectThreadsAccount,
@@ -162,11 +163,13 @@ const GUIDES = [
 ] as const;
 
 export default function WebSetup({
+  userId,
   connectedAccounts: initialAccounts,
   maskedCredentials,
   redirectUri,
   scheduler,
 }: {
+  userId: string;
   connectedAccounts: ConnectedAccount[];
   maskedCredentials: Record<string, string>;
   redirectUri: string;
@@ -271,6 +274,7 @@ export default function WebSetup({
     <section className="rounded-2xl border-2 border-neutral-300 bg-neutral-100 p-5 shadow-sm">
       <SectionTitle title="화제 글감 검색 (Perplexity)" description="떡상 콘텐츠 수집의 '화제 검색'에 사용할 본인의 Perplexity API 키입니다. 키가 없어도 주소 지정 방식은 쓸 수 있습니다." />
       <CredentialRow provider="perplexity" label="Perplexity API 키 (pplx-...)" maskedValue={credentials.perplexity} editing={editing === "perplexity"} saving={saving === "perplexity"} removing={removing === "perplexity"} onEdit={setEditing} onSave={save} onDelete={remove} />
+      <PerplexityPreference key={userId} userId={userId} />
     </section>
 
     <section className="rounded-2xl border-2 border-neutral-300 bg-neutral-100 p-5 shadow-sm">
