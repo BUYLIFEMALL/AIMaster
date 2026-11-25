@@ -1491,3 +1491,7 @@ MUSIC-PREPARE-DESIGN-HANDOFF / Codex(Music) 해제: 3f9a4a810. 내 문서 미커
 ENGINE-089-NATIVE-PREPARE-GUARD-1 / Codex(Music): Master msg_bebbedbb8ac1. free-music-studio/engine/src/{persist,observe,modelRoot,dispatch}.mjs와 해당 기존 테스트 4개, 계획 16절만. a26f9c6ba·24a73213e·b5360f569·HEAD 대상 blob 8개 일치. 읽기·복구 가드만, 제품 실제 삭제·설치·배포 제외.
 
 MUSIC-GUARD-1-MODEL-PROBE-FIXTURE / Codex(Music): Master msg_fbfb9a4dd1d2 추가 승인. free-music-studio/engine/tests/modelProbe.test.mjs 관측기 결합 시험 내 두 픽스처만. 제품 probe·다른 기존 통합 시험 제외.
+
+ENGINE-089-NATIVE-PREPARE-GUARD-1 / Codex(Music) 해제: 코드 3807c7676, 계획 기록 ab628f211, 고정 집중 93/93·modelProbe 9/9·전체 465 통과/15 건너뜀/실패 0, CX-QA-WIN-01 대기.
+
+MUSIC-GUARD-1-MODEL-PROBE-FIXTURE / Codex(Music) 해제: 3807c7676. 내 범위 미커밋 0.
