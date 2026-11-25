@@ -1343,3 +1343,4 @@ ENGINE-089-N3D / CC-MUSIC-01 해제: 6017a1496.
 ENGINE-089-N4 / CC-MUSIC-01: 주인님 「진행시켜」, 13-1 N4(custom 칸 저장·기본값 되돌리기). free-music-studio/engine/src/customFolders.mjs(새, 설정 변경 내용만 만드는 순수 함수)·tests/customFolders.test.mjs(새)만. persist.mjs·main·게이트웨이·실제 설정 파일·빌드·배포 0.
 ENGINE-089-N4 / CC-MUSIC-01 해제: 914924ff1.
 ENGINE-089-N3D-FIX / CC-MUSIC-01: Master msg_2601c43ce3fa. free-music-studio/engine/src/adoptRelease.mjs·tests/adoptRelease.test.mjs만. 실제 파일·설정·잠금·저널 최종 정리·게이트웨이·배포 0.
+ENGINE-089-N3D-FIX / CC-MUSIC-01 해제: 2bfec47cb.
