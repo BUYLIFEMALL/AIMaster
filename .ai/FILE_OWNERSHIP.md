@@ -1398,3 +1398,4 @@ ENGINE-089-OWNER-HELPER-R0-MAC-FIFO / CC-MUSIC-01: Master msg_d338ef5e6846(Mac m
 ENGINE-089-OWNER-HELPER-R0-MAC-FIFO / CC-MUSIC-01 해제: dbf311962.
 ENGINE-089-OWNER-HELPER-R1-READ / CC-MUSIC-01: Master msg_afadafc2557c. free-music-studio/engine/src/ownerHelper.mjs(새)·free-music-studio/engine/tests/ownerHelper.test.mjs(새)·계획 16절만. 실제 짝 검증은 R0 고정 실행 파일(D:\Tools\fms-owner-qa 저장소 밖)과 고유 합성 폴더만. main/gateway·설치판·쓰기 명령·회원 경로·배포 0.
 AIF-V138-RELEASE / CC-SNS-01: Master msg_ae177357ff06·msg_4291757e7685. ai-influencer-studio/src/lib/version.ts(v1.38 한 줄)·docs/IMPROVEMENTS.md 맨 위 배포 기록만.
+AIF-V138-RELEASE / CC-SNS-01 해제: 49adfb41f.
