@@ -29,7 +29,7 @@ test("입력을 주지 않으면 이전과 같은 결과(옛 이름·두 종류�
 test("새 이름 — names로 Image_Model·Music_Model, 잘못된 이름은 400 bad-name", () => {
   const r = planRootMove({ ...base, names: NEW });
   assert.deepEqual(r.to, { image: "E:\\Free_AI_Model\\Image_Model", music: "E:\\Free_AI_Model\\Music_Model" });
-  for (const bad of ["", ".", "..", "a\\b", "a/b", "c:", 3, null]) {
+  for (const bad of ["", ".", "..", "a\\b", "a/b", "c:", 3, null, "NUL", "con", "Com1", "nul.txt", "LPT¹", "Image_Model.", "Image_Model ", " ", "a\u0001b", "a\tb", "IMAGE~1", "Music_Model:alt"]) {
     const x = planRootMove({ ...base, names: { image: bad } });
     assert.equal(x.ok, false, String(bad));
     assert.equal(x.reason, "bad-name");
@@ -67,7 +67,7 @@ test("받아 둔 것이 없는 쪽(set)은 빈 대상이어도 쓰기 0 — 표�
 });
 
 test("관측이 불명·열거 밖·정체성 없음이면 409 target-unknown(보류)", () => {
-  for (const t of [{ state: "unknown" }, { state: "weird" }, null, "empty", { state: "empty" }, { state: "empty", id: "" }, { state: "empty", id: "x:1" }, { state: "empty", id: 77 }]) {
+  for (const t of [{ state: "unknown" }, { state: "weird" }, null, "empty", { state: "empty" }, { state: "empty", id: "" }, { state: "empty", id: "x:1" }, { state: "empty", id: 77 }, { state: "empty", id: "0:0" }, { state: "empty", id: "5:0" }, { state: "empty", id: "5:00" }, { state: "empty", id: "-1:3" }, { state: "empty", id: "01:3" }]) {
     const r = planRootMove({ ...base, targets: { image: t } });
     assert.equal(r.ok, false, JSON.stringify(t));
     assert.equal(r.status, 409);
@@ -84,4 +84,33 @@ test("내용 있는 대상 — 관측 content도 409 target-not-empty, set+adopt
   assert.equal(a.steps.find((s) => s.kind === "image").adopted, true);
   // 따로 고른 종류의 관측은 보지 않음(단계에서 빠졌으므로)
   assert.equal(planRootMove({ ...base, custom: { image: true }, targets: { image: { state: "unknown" } } }).ok, true);
+});
+
+test("확정 식별자 경계 — dev 0·inode 1 이상은 인정(Master 반례 0:0은 위에서 보류)", () => {
+  const cur = { image: "E:\\Old\\ImageModels", music: "C:\\Data\\acestep" };
+  for (const id of ["0:1", "7:4242", "18446744073709551615:9007199254740993"]) {
+    const r = planRootMove({ ...base, current: cur, names: NEW, targets: { image: { state: "empty", id } } });
+    assert.equal(r.ok, true, id);
+    assert.equal(r.steps[0].toId, id);
+  }
+});
+
+test("따로 고른 종류의 저장 경로와 남은 종류 대상이 같거나 겹치면 400 custom-overlap(받아 둔 것 유무와 무관)", () => {
+  const T = "E:\\Free_AI_Model";
+  for (const present of [{}, { image: false }]) {
+    // 그림을 따로 E:\Free_AI_Model\Music_Model로 지정 — 새 음악 대상과 같음
+    const same = planRootMove({ ...base, names: NEW, present, custom: { image: true }, current: { image: `${T}\\Music_Model`, music: "C:\\Data\\acestep" } });
+    assert.equal(same.ok, false, JSON.stringify(present));
+    assert.equal(same.reason, "custom-overlap");
+    // 음악 대상 안쪽·바깥쪽
+    assert.equal(planRootMove({ ...base, names: NEW, present, custom: { image: true }, current: { image: `${T}\\Music_Model\\img`, music: "C:\\Data\\acestep" } }).reason, "custom-overlap");
+    assert.equal(planRootMove({ ...base, names: NEW, present, custom: { image: true }, current: { image: T, music: "C:\\Data\\acestep" } }).reason, "custom-overlap");
+  }
+  // 별칭(실제 경로)으로 겹쳐도 거절
+  const real = (x) => (x.toLowerCase() === "f:\\alias" ? `${T}\\Music_Model` : x);
+  assert.equal(planRootMove({ ...base, names: NEW, real, custom: { image: true }, current: { image: "F:\\alias", music: "C:\\Data\\acestep" } }).reason, "custom-overlap");
+  // 겹치지 않으면 정상, 음악만 단계에
+  const ok = planRootMove({ ...base, names: NEW, custom: { image: true }, current: { image: "D:\\MyImages", music: "C:\\Data\\acestep" } });
+  assert.equal(ok.ok, true);
+  assert.deepEqual(ok.steps.map((s) => s.kind), ["music"]);
 });

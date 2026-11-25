@@ -81,7 +81,8 @@ export function planRootMove({ target, current, sizes = {}, libraryDirs = [], ou
     for (const k of ["image", "music"]) {
       const n = names && names[k];
       if (n === undefined) continue;
-      if (typeof n !== "string" || !n || n === "." || n === ".." || /[\\/:*?"<>|]/.test(n)) return { ok: false, status: 400, reason: "bad-name", error: "폴더 이름이 올바르지 않습니다." };
+      // 안전 이름 처리(safeBaseName)를 거쳐도 그대로인 이름만 — 금지·제어 글자, 끝 점·공백, 「.」「..」, 예약 이름(NUL·CON·COM1…), 8.3 짧은 이름 모양(~숫자) 거절(Master msg_9f0f82cf19e2)
+      if (typeof n !== "string" || !n || safeBaseName(n, "\u0000") !== n || /~[0-9]/.test(n)) return { ok: false, status: 400, reason: "bad-name", error: "폴더 이름이 올바르지 않습니다." };
       sub[k] = n;
     }
   }
@@ -94,6 +95,11 @@ export function planRootMove({ target, current, sizes = {}, libraryDirs = [], ou
   if (has("image") && has("music") && overlaps(current.image, current.music, p, real)) return { ok: false, status: 400, reason: "sources-overlap", error: "그림·음악 모델 폴더가 서로 겹쳐 있어 한 번에 옮길 수 없습니다. 하나씩 다른 폴더로 옮긴 뒤 다시 시도해 주세요." };
   // 두 대상의 실제 경로가 같거나 한쪽이 다른 쪽 안(정션·링크 별칭) → 거절
   if (kinds.length === 2 && overlaps(to.image, to.music, p, real)) return { ok: false, status: 400, reason: "targets-overlap", error: "고른 곳의 그림·음악 모델 폴더가 실제로 같은 곳을 가리킵니다. 다른 폴더를 골라 주세요." };
+  // 따로 고른 종류(custom)의 저장 경로는 받아 둔 것이 있든 없든 보존 대상 — 남은 종류의 대상이 그 경로와 같거나 겹치면 거절(Master msg_9f0f82cf19e2)
+  for (const k of ["image", "music"].filter((x) => !kinds.includes(x))) {
+    if (!current[k]) continue;
+    if (kinds.some((d) => overlaps(current[k], to[d], p, real))) return { ok: false, status: 400, reason: "custom-overlap", error: "따로 지정한 모델 폴더와 겹치는 곳은 고를 수 없습니다. 다른 폴더를 골라 주세요." };
+  }
   // 출발·대상 겹침(별칭 포함): 대상이 어느 출발 폴더 안쪽이거나, 출발 폴더가 어느 대상 안쪽이면 거절
   for (const k of ["image", "music"]) {
     if (!has(k)) continue;
@@ -115,7 +121,8 @@ export function planRootMove({ target, current, sizes = {}, libraryDirs = [], ou
       ? { kind: k, from: current[k], to: to[k], method: sameVolume(current[k], to[k]) ? "rename" : "copy", bytes: sizes[k] }
       : { kind: k, from: current[k] || "", to: to[k], method: "set", bytes: 0 }
   );
-  const ID = /^[0-9]+:[0-9]+$/;
+  // 확정 식별자만: dev 0 이상, inode 1 이상(앞자리 0 없는 십진수) — 0:0·x:0은 보류(Master msg_9f0f82cf19e2)
+  const ID = /^(0|[1-9][0-9]*):[1-9][0-9]*$/;
   for (const s of steps) {
     if (targets === undefined || !targets || targets[s.kind] === undefined) continue; // 관측을 주지 않으면 이전과 같음
     const t = targets[s.kind];
