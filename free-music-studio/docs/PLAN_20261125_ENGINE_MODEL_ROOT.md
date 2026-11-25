@@ -867,3 +867,29 @@ CX-QA-WIN-01 독립 검수 대기. 다음 후보는 같은 대상과 잠금의 �
 | `fms-owner-windows-amd64-fmsownertest.exe` | `4f5e2d35b9d116794c835f75f18006b1db94b7183462f22b6519dfa3e38caac7` |
 
 CX-QA-WIN-01 독립 검수 대기. 다음 후보는 검증한 Windows 대상 핸들 기준의 목록 관측이며, W4 판정 뒤 Master가 범위를 정한다.
+
+### 16-28. W5 Windows 직계 항목 관측 (ENGINE-089-OWNER-HELPER-W5-WINDOWS-DIRECT-OBSERVE, Master `msg_0852791be127`·`msg_364015bdceec`)
+
+- 고정 코드 `a26f9c6ba`, W4 기준 `befb320db`(독립 5/5 `msg_df72718bece0`, Master 수락). 보조 파일 `r5`, 프로토콜 1. 요청 한 줄 `{"id":N,"op":"listTargetChildren","args":{"target":"<절대 경로>","targetId":"<dev>:<ino>"}}`.
+- 검증된 Windows 대상 핸들에서 `GetFileInformationByHandleEx`의 확장 ID 열거를 두 차례 읽는다. 첫 열거 항목을 같은 폴더 핸들 기준으로 각각 열어 정확한 이름·파일 종류·ID를 비교한다. 열어 둔 항목은 두 번째 열거와 대상 재검증이 끝날 때까지 읽기만 공유한다. 실제 관측값 하나라도 달라지거나 확인할 수 없으면 목록을 반환하지 않는다. [Microsoft FILE_ID_EXTD_DIR_INFO](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_id_extd_dir_info)
+- 직계 24개, 한 이름 UTF-8 128바이트, 응답 줄바꿈 포함 4096바이트. 절대/다중 경로, 제어·형식 문자, 장치 이름, 끝 점·공백, 중복 이름/ID, 다른 볼륨 ID, 정션·심볼릭 링크·재분석/기타 유형은 보류한다. 허용 항목은 직계 이름·종류(`file` 또는 `directory`)·정체성만 반환한다. 파일 본문과 하위 항목을 읽지 않는다.
+
+| 상황 | 보조 파일 응답 | Node 호출부 |
+|---|---|---|
+| 두 차례 직계 관측과 보유한 항목 핸들 확인 성공 | `{"id":N,"ok":true,"result":{"entries":[{"name":"<직계 이름>","kind":"file","id":"<dev>:<ino>"}]}}` | `{ok:true,entries}`. 검증된 빈 폴더는 `entries:[]` |
+| 관측 중 누락·교체·새 항목, 링크/중복/범위 밖 항목, 상한 초과 | `{"id":N,"ok":false,"code":"UNPROVABLE"}` | `{ok:false,code:"UNPROVABLE"}`, 부분 목록 없음 |
+| 잘못된 입력·대상 부재/교체·볼륨 미지원·권한/조회 실패 | `BAD_ARGS`, `OWNER_MISMATCH`, `UNSUPPORTED_VOLUME`, `IO` 등 | `{ok:false,code}`. 검증된 빈 결과와 구분 |
+| 응답 크기·형식·항목 ID·이름 오류, 시간 초과 | 유효한 응답 없음 | `{ok:false,code:"IO"}` |
+
+두 차례 확인은 관측 중 드러난 변경을 검출한다. Windows 목록을 원자적 스냅숏으로 사용하거나 `adoptRevert.list`의 재귀 관측, 삭제·채택 증거로 연결하지 않는다. 비 Windows `UNPROVABLE`. 파일 본문·하위 조회·쓰기·삭제·재시도 0.
+
+**검증**. 고정 SHA Windows Go 36/36(하위 28/28), Node 엔진 465/465, 설치 Electron(Node 24.22.0/libuv 1.52.1) W5 실제 짝 1/1. vet Windows·Darwin amd64/arm64·Linux amd64 통과. D: NTFS 합성 자료에서 검증된 빈 폴더와 권한 거부, 한글과 직계 이름/종류·ID, 하위 이름 비관측, 링크/정션/하드링크 중복, 누락·교체·새 항목 경합, 24/25개·128바이트 이름·4096/4097바이트 응답 경계와 W2 표식·W3 잠금·W4 읽기 회귀를 확인했다. W4 고정 제품에서 새 짝 시험 실패 및 `BAD_OP` 재현. 고유 폴더·지연 파일 잔여 0.
+
+검수 파일 `D:/Tools/fms-owner-qa/a26f9c6ba/`:
+
+| 파일 | SHA-256 |
+|---|---|
+| `fms-owner-windows-amd64.exe` | `03a31a09f330cb60af8ecd2d57ff46e20a4033baae07d7819b52dbd959e9c90e` |
+| `fms-owner-windows-amd64-fmsownertest.exe` | `89c6d9a747ddec7d95d159655fe6b02cc97b69d487cc95e7b69de8743b66ccbd` |
+
+CX-QA-WIN-01 독립 검수 대기. 엔진·저널 연결, 조건부 삭제 및 설치·공개는 후속 배정 대상이다.
