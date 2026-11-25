@@ -1253,3 +1253,4 @@ ENGINE-PRECOMMIT-PATH-P3 / CC-MUSIC-01 해제: af0a166e0.
 ENGINE-PRECOMMIT-PATH-P3-NULL / CC-MUSIC-01: Master msg_7a2a3c887269(Mac msg_cd1d54c2c52d). free-music-studio/engine/src/modelRoot.mjs·engine/tests/modelRoot.test.mjs만. 실제 파일·라우트·포트·설치·빌드·배포 0.
 ENGINE-PRECOMMIT-PATH-P3-NULL / CC-MUSIC-01 해제: d1bbf23f5.
 ENGINE-STARTUP-RECOVERY-P4 / CC-MUSIC-01: Master msg_ea8d8599ff3a. free-music-studio/engine/src/main.mjs·engine/src/bootRecovery.mjs(새)·engine/tests/bootRecovery.test.mjs(새)·engine/tests/startup.test.mjs·engine/tests/engineSettings.test.mjs(기존 순서 시험 문구 갱신)만. 실제 복구 어댑터·새 환경 스위치·실제 모델 루트 쓰기·OS·포트·파일·엔진·설치·빌드·배포·P5/P6 0.
+ENGINE-STARTUP-RECOVERY-P4 / CC-MUSIC-01 해제: ab29938b7.
