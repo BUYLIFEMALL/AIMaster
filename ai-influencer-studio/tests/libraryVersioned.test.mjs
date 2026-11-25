@@ -187,10 +187,12 @@ test("잘못된 사진·한도 초과는 DB 호출 전에 거절", async () => {
   assert.equal((await create(t, { image: "data:image/gif;base64,AAAA" })).status, 400);
   const big = `data:image/jpeg;base64,${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(1200 * 1024)]).toString("base64")}`;
   assert.equal((await create(t, { image: big })).status, 400);
+  assert.equal(t.calls.rpc.length, 0, "잘못된 사진은 DB 호출 전에 거절");
+  // 시도 2(Master msg_2a194c0860af): 한도는 같은 요청의 기존 결과를 먼저 확인한 뒤 실제 업로드 직전에 검사 — 막히면 403·업로드 0
   const q = fake();
   q.deps.checkQuota = async () => ({ allowed: false, message: "저장공간이 부족합니다." });
   assert.equal((await create(q, { image: JPG })).status, 403);
-  assert.equal(t.calls.rpc.length + q.calls.rpc.length, 0);
+  assert.deepEqual([q.calls.upload, q.calls.rpc.filter((n) => n !== "aif_library_prepare").length], [0, 0]);
 });
 
 test("라우트: 스위치가 켜졌을 때만 persona를 새 경로로, 회원 번호는 checkProgramAccessApi 세션 값", () => {
@@ -282,4 +284,69 @@ test("라우트 GET: 스위치가 켜졌을 때만 새 표를 읽는 목록·한
   const src = read("app/api/library/route.ts");
   assert.match(src, /listVersioned\(/);
   assert.match(src, /getVersioned\(/);
+});
+
+// ── 시도 2(Master msg_2a194c0860af): 재문의 용량 순서·응답 유실 ──
+test("A2-1 완료된 같은 요청 재문의는 지금 용량이 꽉 차도 용량 검사·업로드 없이 처음 결과(200)", async () => {
+  const t = fake();
+  await create(t, { image: JPG });
+  let quotaCalls = 0;
+  t.deps.checkQuota = async () => { quotaCalls += 1; return { allowed: false, message: "저장공간이 부족합니다." }; };
+  const up = t.calls.upload;
+  const r = await create(t, { image: JPG });
+  assert.deepEqual([r.status, r.body.status, r.body.replay, r.body.requestId], [200, "committed", true, req(1)]);
+  assert.equal(quotaCalls, 0);
+  assert.equal(t.calls.upload, up);
+});
+
+test("A2-2 새 사진은 실제로 올리기 직전에만 한도 검사 — 막히면 403·started 표시 0·업로드 0(요청은 준비 상태로 남아 정리 대상)", async () => {
+  const t = fake();
+  t.deps.checkQuota = async () => ({ allowed: false, message: "저장공간이 부족합니다." });
+  const r = await create(t, { image: JPG });
+  assert.deepEqual([r.status, r.body.requestId], [403, req(1)]);
+  const row = t.reqs.get(`${U}|${req(1)}`);
+  assert.deepEqual([row.status, row.photo, row.json], ["prepared", null, null]);
+  assert.equal(t.calls.upload, 0);
+});
+
+test("A2-3 준비(prepare) 응답 유실은 503 unknown + 같은 requestId, 업로드·커밋 0", async () => {
+  const t = fake();
+  const real = t.deps.rpc;
+  t.deps.rpc = async (n, a) => { if (n === "aif_library_prepare") throw new Error("lost"); return real(n, a); };
+  const r = await create(t, { image: JPG });
+  assert.deepEqual([r.status, r.body.status, r.body.requestId], [503, "unknown", req(1)]);
+  assert.equal(t.calls.upload, 0);
+});
+
+test("A2-4 업로드 표시(mark) 응답 유실은 503 unknown, 업로드를 실패로 표시하지 않음", async () => {
+  const t = fake();
+  const real = t.deps.rpc;
+  let n = 0;
+  t.deps.rpc = async (name, a) => { if (name === "aif_library_mark_upload" && ++n === 2) throw new Error("lost"); return real(name, a); };
+  const r = await create(t, { image: JPG });
+  assert.deepEqual([r.status, r.body.status, r.body.requestId], [503, "unknown", req(1)]);
+  assert.notEqual(t.reqs.get(`${U}|${req(1)}`).photo, "failed");
+});
+
+test("A2-5 업로드 호출이 예외(응답 유실)면 failed로 표시하지 않고 503 unknown, 올라간 파일은 그대로", async () => {
+  const t = fake();
+  t.deps.bucket.upload = async (path, bytes) => { t.files.set(path, Buffer.from(bytes)); throw new Error("timeout"); };
+  const r = await create(t, { image: JPG });
+  assert.deepEqual([r.status, r.body.status, r.body.requestId], [503, "unknown", req(1)]);
+  assert.equal(t.reqs.get(`${U}|${req(1)}`).photo, "started", "종결 failed 표시 0 — 재확인 대상으로 남음");
+  assert.equal(t.files.size, 1);
+});
+
+test("A2-6 업로드가 확정 실패(오류 응답)일 때만 failed 표시 → 커밋 aborted, 응답에 requestId", async () => {
+  const t = fake({ uploadFail: ".jpg" });
+  const r = await create(t, { image: JPG });
+  assert.deepEqual([r.status, r.body.status, r.body.reason, r.body.requestId], [409, "aborted", "upload_failed", req(1)]);
+  assert.equal(t.reqs.get(`${U}|${req(1)}`).photo, "failed");
+});
+
+test("A2-7 모든 실패 응답에 같은 requestId(지문 불일치·충돌·처리 중 포함)", async () => {
+  const t = fake();
+  await create(t);
+  assert.equal((await create(t, { name: "다른 이름" })).body.requestId, req(1));
+  assert.equal((await create(t, { requestId: req(9) })).body.requestId, req(9), "이미 있는 항목(conflict)");
 });

@@ -57,29 +57,35 @@ const paths = (userId: string, itemId: string, requestId: string, photoExt?: str
   photo: photoExt ? `${userId}/library/persona/${itemId}/p-${requestId}.${photoExt}` : null,
 });
 
-/** 준비 응답을 앱 응답으로. prepared면 null(계속 진행). */
+/** 결과 불확실 — 자동 재시도 0, 같은 요청 번호로만 다시 묻게 한다(시도 2: prepare·mark·업로드·커밋 응답 유실 공통) */
+const unknown = (requestId: string): Result => fail(503, "저장 결과를 확인하지 못했습니다. 잠시 뒤 같은 요청으로 다시 확인해 주세요.", { status: "unknown", requestId });
+
+/** 준비 응답을 앱 응답으로. prepared면 null(계속 진행). 모든 응답에 같은 requestId. */
 function prepareOutcome(p: Record<string, unknown>, requestId: string): Result | null {
   switch (p.status) {
     case "prepared": return null;
-    case "fingerprint_mismatch": return fail(422, "같은 요청 번호로 다른 내용을 보냈습니다. 새로 저장해 주세요.", { status: "fingerprint_mismatch" });
-    case "conflict": return fail(409, p.reason === "rev" ? "다른 곳에서 먼저 바뀌었습니다. 새로 불러온 뒤 다시 저장해 주세요." : p.reason === "deleted" ? "지운 항목입니다." : p.reason === "exists" ? "이미 있는 항목입니다." : "항목을 찾지 못했습니다.", { status: "conflict", reason: p.reason, currentRev: p.current_rev });
-    case "limit": return fail(400, "페르소나·소재는 모두 합쳐 50개까지 저장할 수 있습니다.", { status: "limit" });
+    case "fingerprint_mismatch": return fail(422, "같은 요청 번호로 다른 내용을 보냈습니다. 새로 저장해 주세요.", { status: "fingerprint_mismatch", requestId });
+    case "conflict": return fail(409, p.reason === "rev" ? "다른 곳에서 먼저 바뀌었습니다. 새로 불러온 뒤 다시 저장해 주세요." : p.reason === "deleted" ? "지운 항목입니다." : p.reason === "exists" ? "이미 있는 항목입니다." : "항목을 찾지 못했습니다.", { status: "conflict", reason: p.reason, currentRev: p.current_rev, requestId });
+    case "limit": return fail(400, "페르소나·소재는 모두 합쳐 50개까지 저장할 수 있습니다.", { status: "limit", requestId });
     case "committed": return { status: 200, body: { status: "committed", rev: p.result_rev, replay: true, requestId } };
-    case "aborted": return fail(409, "이 요청은 끝까지 저장되지 못했습니다. 새로 저장해 주세요.", { status: "aborted", reason: p.reason, replay: true });
-    default: return fail(500, "저장할 준비를 하지 못했습니다.");
+    case "aborted": return fail(409, "이 요청은 끝까지 저장되지 못했습니다. 새로 저장해 주세요.", { status: "aborted", reason: p.reason, replay: true, requestId });
+    default: return fail(500, "저장할 준비를 하지 못했습니다.", { requestId });
   }
 }
 
-/** 경로 하나 업로드 — started 표시가 이번에 적용됐을 때만 올린다(중복 진행 0). 결과: done | processing | aborted */
-async function uploadOnce(d: VersionedDeps, requestId: string, which: "json" | "photo", path: string, bytes: Buffer, contentType: string): Promise<"done" | "processing" | "aborted"> {
-  const s = await d.rpc("aif_library_mark_upload", { p_user: d.userId, p_request: requestId, p_which: which, p_state: "started" });
+/** 경로 하나 업로드 — started 표시가 이번에 적용됐을 때만 올린다(중복 진행 0). 결과: done | processing | aborted | unknown
+ *  failed 표시는 업로드가 오류 응답으로 **확정 실패**했을 때만. 업로드 호출 예외·표시 응답 유실은 unknown(종결 표시 0 → 재확인 대상, 올라간 파일 보존). */
+async function uploadOnce(d: VersionedDeps, requestId: string, which: "json" | "photo", path: string, bytes: Buffer, contentType: string): Promise<"done" | "processing" | "aborted" | "unknown"> {
+  let s: Record<string, unknown>;
+  try { s = await d.rpc("aif_library_mark_upload", { p_user: d.userId, p_request: requestId, p_which: which, p_state: "started" }); } catch { return "unknown"; }
   if (!s.applied) {
     if (s.upload === "finished" || s.upload === "failed") return "done"; // 이미 끝남 — 커밋이 판정
     if (s.status !== "prepared") return "aborted";
     return "processing"; // 다른 시도가 올리는 중
   }
-  const up = await d.bucket.upload(path, bytes, { contentType, upsert: false });
-  await d.rpc("aif_library_mark_upload", { p_user: d.userId, p_request: requestId, p_which: which, p_state: up.error ? "failed" : "finished" });
+  let up: { error?: unknown };
+  try { up = await d.bucket.upload(path, bytes, { contentType, upsert: false }); } catch { return "unknown"; }
+  try { await d.rpc("aif_library_mark_upload", { p_user: d.userId, p_request: requestId, p_which: which, p_state: up.error ? "failed" : "finished" }); } catch { return "unknown"; }
   return "done";
 }
 
@@ -88,13 +94,12 @@ async function commitOutcome(d: VersionedDeps, requestId: string): Promise<Resul
   try {
     c = await d.rpc("aif_library_commit", { p_user: d.userId, p_request: requestId });
   } catch {
-    // 결과 불확실 — 자동 재시도 0, 화면은 같은 요청 번호로만 다시 묻는다
-    return fail(503, "저장 결과를 확인하지 못했습니다. 잠시 뒤 같은 요청으로 다시 확인해 주세요.", { status: "unknown", requestId });
+    return unknown(requestId);
   }
   if (c.status === "committed") return { status: 200, body: { status: "committed", rev: c.result_rev, requestId } };
   if (c.status === "not_ready") return { status: 202, body: { status: "processing", requestId } };
-  if (c.status === "aborted") return fail(409, c.reason === "upload_failed" ? "파일을 올리지 못해 저장하지 않았습니다. 새로 저장해 주세요." : "다른 곳에서 먼저 바뀌어 저장하지 않았습니다.", { status: "aborted", reason: c.reason });
-  return fail(500, "저장하지 못했습니다.");
+  if (c.status === "aborted") return fail(409, c.reason === "upload_failed" ? "파일을 올리지 못해 저장하지 않았습니다. 새로 저장해 주세요." : "다른 곳에서 먼저 바뀌어 저장하지 않았습니다.", { status: "aborted", reason: c.reason, requestId });
+  return fail(500, "저장하지 못했습니다.", { requestId });
 }
 
 /** persona 만들기·수정. persona가 아니면 null(라우트가 기존 store.ts로). body: {kind,name,note,look,image?, itemId, requestId, baseRev?} */
@@ -110,29 +115,34 @@ export async function saveVersioned(d: VersionedDeps, body: unknown): Promise<Re
   if (op === "save" && (typeof baseRev !== "number" || !Number.isInteger(baseRev) || baseRev < 1)) return fail(400, "기준 버전이 올바르지 않습니다.");
   const photo = parsePhoto(b.image, op);
   if (isResult(photo)) return photo;
-  if (photo.mode === "new" && photo.bytes) {
-    const quota = await d.checkQuota(photo.bytes.length);
-    if (!quota.allowed) return fail(403, quota.message ?? "저장공간이 부족합니다.");
-  }
   const p = paths(d.userId, itemId, requestId, photo.mode === "new" && photo.mime ? MIME[photo.mime].ext : undefined);
   const fingerprint = requestFingerprint({ op, itemId, baseRev: baseRev as number, input: checked.value, photo });
 
-  const prep = await d.rpc("aif_library_prepare", {
-    p_user: d.userId, p_request: requestId, p_item: itemId, p_op: op, p_kind: "persona", p_base_rev: baseRev, p_fingerprint: fingerprint,
-    p_photo_mode: photo.mode, p_staged_json: p.json, p_staged_photo: p.photo, p_legacy_ids: [], p_source: null,
-  });
+  // 같은 (세션 회원, 요청 번호)의 기존 상태·지문을 먼저 확인한다 — 이미 끝난 요청은 용량 검사·업로드 없이 처음 결과(시도 2)
+  let prep: Record<string, unknown>;
+  try {
+    prep = await d.rpc("aif_library_prepare", {
+      p_user: d.userId, p_request: requestId, p_item: itemId, p_op: op, p_kind: "persona", p_base_rev: baseRev, p_fingerprint: fingerprint,
+      p_photo_mode: photo.mode, p_staged_json: p.json, p_staged_photo: p.photo, p_legacy_ids: [], p_source: null,
+    });
+  } catch { return unknown(requestId); }
   const early = prepareOutcome(prep, requestId);
   if (early) return early;
 
+  const outcome = (s: "done" | "processing" | "aborted" | "unknown"): Result | null =>
+    s === "processing" ? { status: 202, body: { status: "processing", requestId } }
+    : s === "aborted" ? fail(409, "이 요청은 이미 취소됐습니다. 새로 저장해 주세요.", { status: "aborted", requestId })
+    : s === "unknown" ? unknown(requestId) : null;
   if (p.photo && photo.bytes && photo.mime) {
-    const s = await uploadOnce(d, requestId, "photo", p.photo, photo.bytes, photo.mime);
-    if (s === "processing") return { status: 202, body: { status: "processing", requestId } };
-    if (s === "aborted") return fail(409, "이 요청은 이미 취소됐습니다. 새로 저장해 주세요.", { status: "aborted" });
+    // 새 사진을 실제로 올리기 직전에만 한도 검사 — 막히면 started 표시 전이라 업로드 0, 요청은 준비 상태로 남아 느린 정리가 폐기
+    const quota = await d.checkQuota(photo.bytes.length);
+    if (!quota.allowed) return fail(403, quota.message ?? "저장공간이 부족합니다.", { requestId });
+    const stop = outcome(await uploadOnce(d, requestId, "photo", p.photo, photo.bytes, photo.mime));
+    if (stop) return stop;
   }
   const json = Buffer.from(JSON.stringify({ ...checked.value, id: itemId, updatedAt: (d.now ?? Date.now)(), ...(p.photo ? { photo: p.photo.split("/").pop() } : {}) }));
-  const s = await uploadOnce(d, requestId, "json", p.json, json, "application/json");
-  if (s === "processing") return { status: 202, body: { status: "processing", requestId } };
-  if (s === "aborted") return fail(409, "이 요청은 이미 취소됐습니다. 새로 저장해 주세요.", { status: "aborted" });
+  const stop = outcome(await uploadOnce(d, requestId, "json", p.json, json, "application/json"));
+  if (stop) return stop;
   return commitOutcome(d, requestId);
 }
 
@@ -143,10 +153,11 @@ export async function deleteVersioned(d: VersionedDeps, body: unknown): Promise<
   if (typeof itemId !== "string" || !UUID.test(itemId) || typeof requestId !== "string" || !UUID.test(requestId)) return fail(400, "요청 번호가 올바르지 않습니다.");
   if (typeof baseRev !== "number" || !Number.isInteger(baseRev) || baseRev < 1) return fail(400, "기준 버전이 올바르지 않습니다.");
   const fingerprint = requestFingerprint({ op: "delete", itemId, baseRev, input: null, photo: { mode: "none" } });
-  const prep = await d.rpc("aif_library_prepare", {
+  let prep: Record<string, unknown>;
+  try { prep = await d.rpc("aif_library_prepare", {
     p_user: d.userId, p_request: requestId, p_item: itemId, p_op: "delete", p_kind: "persona", p_base_rev: baseRev, p_fingerprint: fingerprint,
     p_photo_mode: "none", p_staged_json: null, p_staged_photo: null, p_legacy_ids: [], p_source: null,
-  });
+  }); } catch { return unknown(requestId); }
   const early = prepareOutcome(prep, requestId);
   if (early) return early;
   return commitOutcome(d, requestId);
