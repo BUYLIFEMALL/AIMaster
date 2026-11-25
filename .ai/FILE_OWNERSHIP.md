@@ -1109,3 +1109,4 @@ IMG-ENGINE-ROOT-UI / CC-ECOM-01 해제(engineView.ts·EnginePanels.tsx·jobsView
 MOV-M2-2-AVS-READ / CC-MOVIE-01: Master msg_3b2f9337ae7c. docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md M2 절 상태 갱신 + 결과 .ai/results/MOV-M2-2-AVS-LOUDNESS-READ-CC-MOVIE-01.md(새). 제품 편집·공용·사본·렌더·빌드·배포 0.
 ENGINE-MODEL-ROOT-CONTRACT 보강 2 / CC-MUSIC-01 해제: 6d25b6718.
 MOV-M2-2-AVS-READ 해제 / CC-MOVIE-01: 4fa1ea845.
+AIF-TISTORY-HANDOFF / CC-SNS-01: 주인님 「티스토리 쪽은 블로그 담당께 테스트 요청」. tistory-auto-blog/docs/IMPROVEMENTS.md 맨 위 「블로그 담당께」 한 줄 추가만.
