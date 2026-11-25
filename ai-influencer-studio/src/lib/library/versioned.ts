@@ -1,0 +1,153 @@
+// 페르소나 버전 저장 — 로컬 연동 1단계(2026-11-25, CC-SNS-01, Master AIF-PERSONA-APP-LOCAL msg_e02cbaacbd4f).
+// 설계 docs/DESIGN_20261125_PERSONA_RETENTION.md §8-9·§8-10, DB 함수 supabase/migrations/20261125120000_aif_library_items.sql(66da40065, Mac PASS).
+// ★ 스위치 AIF_PERSONA_STORE=v2일 때만 라우트가 부른다(기본 꺼짐). 꺼져 있으면 store.ts 그대로. place·prompt는 여기로 오지 않는다(null → 기존 저장).
+// ★ 아직 목록·한 건 보기는 새 표를 읽지 않는다 — 다음 단계 전까지 스위치를 켜지 않는다(부분 공개 금지).
+// 흐름: 준비(prepare) → 경로마다 started 표시가 적용된 것만 업로드(upsert false) → finished|failed 표시 → 커밋. 같은 요청 재문의는 DB 결과를 재사용.
+import { createHash } from "node:crypto";
+import { checkLibraryInput, type LibraryInput } from "./model";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const MAX_BYTES = 1024 * 1024 + 64 * 1024; // store.ts와 같은 한도
+const MIME: Record<string, { ext: string; matches: (b: Buffer) => boolean }> = {
+  "image/jpeg": { ext: "jpg", matches: (b) => b.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])) },
+  "image/png": { ext: "png", matches: (b) => b.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])) },
+  "image/webp": { ext: "webp", matches: (b) => b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP" },
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Bucket = any;
+type Rpc = (name: string, args: Record<string, unknown>) => Promise<Record<string, unknown>>;
+export type VersionedDeps = {
+  bucket: Bucket;
+  rpc: Rpc;
+  /** 반드시 로그인 세션(checkProgramAccessApi)의 회원 번호 — 요청 본문 값은 쓰지 않는다 */
+  userId: string;
+  checkQuota: (bytes: number) => Promise<{ allowed: boolean; message: string | null }>;
+  now?: () => number;
+};
+type Result = { status: number; body: Record<string, unknown> };
+type Photo = { mode: "none" | "keep" | "remove" | "new"; bytes?: Buffer; mime?: string };
+
+const fail = (status: number, error: string, extra: Record<string, unknown> = {}): Result => ({ status, body: { error, ...extra } });
+
+export function versionedEnabled(env: Record<string, string | undefined>): boolean {
+  return env.AIF_PERSONA_STORE === "v2";
+}
+
+/** 요청 지문 — op·항목·기준 버전·정규화한 입력·사진(내용 해시 또는 방식). 같은 요청 번호에 다른 내용이 오면 DB가 거절한다. */
+export function requestFingerprint(x: { op: string; itemId: string; baseRev: number; input: LibraryInput | null; photo: Photo }): string {
+  const look = x.input ? Object.fromEntries(Object.entries(x.input.look ?? {}).sort(([a], [b]) => a.localeCompare(b))) : null;
+  const photo = x.photo.mode === "new" && x.photo.bytes ? `new:${createHash("sha256").update(x.photo.bytes).digest("hex")}` : x.photo.mode;
+  const canon = JSON.stringify([x.op, x.itemId, x.baseRev, x.input ? [x.input.kind, x.input.name, x.input.note, look] : null, photo]);
+  return createHash("sha256").update(canon).digest("hex");
+}
+
+function parsePhoto(image: unknown, op: "create" | "save"): Photo | Result {
+  if (image === undefined) return { mode: op === "save" ? "keep" : "none" };
+  if (image === null) return { mode: op === "save" ? "remove" : "none" };
+  const m = typeof image === "string" ? /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(image) : null;
+  const bytes = m ? Buffer.from(m[2], "base64") : null;
+  if (!m || !bytes || bytes.length > MAX_BYTES || !MIME[m[1]].matches(bytes)) return fail(400, "사진은 1MB 안의 PNG·JPEG·WebP만 저장할 수 있습니다.");
+  return { mode: "new", bytes, mime: m[1] };
+}
+
+const isResult = (x: Photo | Result): x is Result => "status" in x;
+const paths = (userId: string, itemId: string, requestId: string, photoExt?: string) => ({
+  json: `${userId}/library/persona/${itemId}/r-${requestId}.json`,
+  photo: photoExt ? `${userId}/library/persona/${itemId}/p-${requestId}.${photoExt}` : null,
+});
+
+/** 준비 응답을 앱 응답으로. prepared면 null(계속 진행). */
+function prepareOutcome(p: Record<string, unknown>, requestId: string): Result | null {
+  switch (p.status) {
+    case "prepared": return null;
+    case "fingerprint_mismatch": return fail(422, "같은 요청 번호로 다른 내용을 보냈습니다. 새로 저장해 주세요.", { status: "fingerprint_mismatch" });
+    case "conflict": return fail(409, p.reason === "rev" ? "다른 곳에서 먼저 바뀌었습니다. 새로 불러온 뒤 다시 저장해 주세요." : p.reason === "deleted" ? "지운 항목입니다." : p.reason === "exists" ? "이미 있는 항목입니다." : "항목을 찾지 못했습니다.", { status: "conflict", reason: p.reason, currentRev: p.current_rev });
+    case "limit": return fail(400, "페르소나·소재는 모두 합쳐 50개까지 저장할 수 있습니다.", { status: "limit" });
+    case "committed": return { status: 200, body: { status: "committed", rev: p.result_rev, replay: true, requestId } };
+    case "aborted": return fail(409, "이 요청은 끝까지 저장되지 못했습니다. 새로 저장해 주세요.", { status: "aborted", reason: p.reason, replay: true });
+    default: return fail(500, "저장할 준비를 하지 못했습니다.");
+  }
+}
+
+/** 경로 하나 업로드 — started 표시가 이번에 적용됐을 때만 올린다(중복 진행 0). 결과: done | processing | aborted */
+async function uploadOnce(d: VersionedDeps, requestId: string, which: "json" | "photo", path: string, bytes: Buffer, contentType: string): Promise<"done" | "processing" | "aborted"> {
+  const s = await d.rpc("aif_library_mark_upload", { p_user: d.userId, p_request: requestId, p_which: which, p_state: "started" });
+  if (!s.applied) {
+    if (s.upload === "finished" || s.upload === "failed") return "done"; // 이미 끝남 — 커밋이 판정
+    if (s.status !== "prepared") return "aborted";
+    return "processing"; // 다른 시도가 올리는 중
+  }
+  const up = await d.bucket.upload(path, bytes, { contentType, upsert: false });
+  await d.rpc("aif_library_mark_upload", { p_user: d.userId, p_request: requestId, p_which: which, p_state: up.error ? "failed" : "finished" });
+  return "done";
+}
+
+async function commitOutcome(d: VersionedDeps, requestId: string): Promise<Result> {
+  let c: Record<string, unknown>;
+  try {
+    c = await d.rpc("aif_library_commit", { p_user: d.userId, p_request: requestId });
+  } catch {
+    // 결과 불확실 — 자동 재시도 0, 화면은 같은 요청 번호로만 다시 묻는다
+    return fail(503, "저장 결과를 확인하지 못했습니다. 잠시 뒤 같은 요청으로 다시 확인해 주세요.", { status: "unknown", requestId });
+  }
+  if (c.status === "committed") return { status: 200, body: { status: "committed", rev: c.result_rev, requestId } };
+  if (c.status === "not_ready") return { status: 202, body: { status: "processing", requestId } };
+  if (c.status === "aborted") return fail(409, c.reason === "upload_failed" ? "파일을 올리지 못해 저장하지 않았습니다. 새로 저장해 주세요." : "다른 곳에서 먼저 바뀌어 저장하지 않았습니다.", { status: "aborted", reason: c.reason });
+  return fail(500, "저장하지 못했습니다.");
+}
+
+/** persona 만들기·수정. persona가 아니면 null(라우트가 기존 store.ts로). body: {kind,name,note,look,image?, itemId, requestId, baseRev?} */
+export async function saveVersioned(d: VersionedDeps, body: unknown): Promise<Result | null> {
+  const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  if (b.kind !== "persona") return null;
+  const checked = checkLibraryInput(b);
+  if (!checked.ok) return fail(400, checked.error);
+  const itemId = b.itemId, requestId = b.requestId;
+  if (typeof itemId !== "string" || !UUID.test(itemId) || typeof requestId !== "string" || !UUID.test(requestId)) return fail(400, "요청 번호가 올바르지 않습니다.");
+  const op = b.baseRev === undefined ? "create" : "save";
+  const baseRev = op === "save" ? b.baseRev : 0;
+  if (op === "save" && (typeof baseRev !== "number" || !Number.isInteger(baseRev) || baseRev < 1)) return fail(400, "기준 버전이 올바르지 않습니다.");
+  const photo = parsePhoto(b.image, op);
+  if (isResult(photo)) return photo;
+  if (photo.mode === "new" && photo.bytes) {
+    const quota = await d.checkQuota(photo.bytes.length);
+    if (!quota.allowed) return fail(403, quota.message ?? "저장공간이 부족합니다.");
+  }
+  const p = paths(d.userId, itemId, requestId, photo.mode === "new" && photo.mime ? MIME[photo.mime].ext : undefined);
+  const fingerprint = requestFingerprint({ op, itemId, baseRev: baseRev as number, input: checked.value, photo });
+
+  const prep = await d.rpc("aif_library_prepare", {
+    p_user: d.userId, p_request: requestId, p_item: itemId, p_op: op, p_kind: "persona", p_base_rev: baseRev, p_fingerprint: fingerprint,
+    p_photo_mode: photo.mode, p_staged_json: p.json, p_staged_photo: p.photo, p_legacy_ids: [], p_source: null,
+  });
+  const early = prepareOutcome(prep, requestId);
+  if (early) return early;
+
+  if (p.photo && photo.bytes && photo.mime) {
+    const s = await uploadOnce(d, requestId, "photo", p.photo, photo.bytes, photo.mime);
+    if (s === "processing") return { status: 202, body: { status: "processing", requestId } };
+    if (s === "aborted") return fail(409, "이 요청은 이미 취소됐습니다. 새로 저장해 주세요.", { status: "aborted" });
+  }
+  const json = Buffer.from(JSON.stringify({ ...checked.value, id: itemId, updatedAt: (d.now ?? Date.now)(), ...(p.photo ? { photo: p.photo.split("/").pop() } : {}) }));
+  const s = await uploadOnce(d, requestId, "json", p.json, json, "application/json");
+  if (s === "processing") return { status: 202, body: { status: "processing", requestId } };
+  if (s === "aborted") return fail(409, "이 요청은 이미 취소됐습니다. 새로 저장해 주세요.", { status: "aborted" });
+  return commitOutcome(d, requestId);
+}
+
+/** persona 지우기 — 삭제 표식만(행 영구 보존). 파일 정리는 회수 단계(이번 범위 밖, 실제 삭제 0). */
+export async function deleteVersioned(d: VersionedDeps, body: unknown): Promise<Result> {
+  const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const { itemId, requestId, baseRev } = b;
+  if (typeof itemId !== "string" || !UUID.test(itemId) || typeof requestId !== "string" || !UUID.test(requestId)) return fail(400, "요청 번호가 올바르지 않습니다.");
+  if (typeof baseRev !== "number" || !Number.isInteger(baseRev) || baseRev < 1) return fail(400, "기준 버전이 올바르지 않습니다.");
+  const fingerprint = requestFingerprint({ op: "delete", itemId, baseRev, input: null, photo: { mode: "none" } });
+  const prep = await d.rpc("aif_library_prepare", {
+    p_user: d.userId, p_request: requestId, p_item: itemId, p_op: "delete", p_kind: "persona", p_base_rev: baseRev, p_fingerprint: fingerprint,
+    p_photo_mode: "none", p_staged_json: null, p_staged_photo: null, p_legacy_ids: [], p_source: null,
+  });
+  const early = prepareOutcome(prep, requestId);
+  if (early) return early;
+  return commitOutcome(d, requestId);
+}

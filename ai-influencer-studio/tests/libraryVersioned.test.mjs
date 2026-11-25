@@ -1,0 +1,202 @@
+// 페르소나 버전 저장(로컬 연동 1단계) 모의 시험 — 2026-11-25, CC-SNS-01, Master AIF-PERSONA-APP-LOCAL msg_e02cbaacbd4f.
+// 대상: src/lib/library/versioned.ts · src/app/api/library/route.ts(스위치 분기). DB 함수는 가짜 rpc가 SQL 계약(66da40065, Mac PASS msg_f786dbb666a5)을 흉내낸다.
+// 운영 DB·저장소·유료 호출 0. ★ 알 수 없는 것: 실제 Supabase rpc 응답 모양·실제 저장소 업로드(로컬 연동 뒤 별도 검수).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { register } from "node:module";
+
+register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, n) {
+  try { return await n(s, c); } catch (e) { if (s.startsWith(".")) return n(s + ".ts", c); throw e; }
+}`));
+const { saveVersioned, deleteVersioned, versionedEnabled, requestFingerprint } = await import("../src/lib/library/versioned.ts");
+
+const U = "11111111-1111-4111-8111-111111111111";
+const OTHER = "22222222-2222-4222-8222-222222222222";
+const ITEM = "aaaaaaaa-0000-4000-8000-000000000001";
+const req = (n) => `cccccccc-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const JPG = `data:image/jpeg;base64,${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64)]).toString("base64")}`;
+const persona = (over = {}) => ({ kind: "persona", name: "하린", note: "밝고 다정한 말투", look: { gender: "female" }, ...over });
+const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
+
+/** SQL 계약을 흉내내는 가짜 DB + 가짜 저장소 */
+function fake({ uploadFail = null, commitThrows = false } = {}) {
+  const files = new Map();
+  const items = new Map();
+  const reqs = new Map();
+  const calls = { upload: 0, rpc: [] };
+  const key = (u, r) => `${u}|${r}`;
+  const bucket = {
+    upload: async (path, bytes, opts) => {
+      calls.upload += 1;
+      if (uploadFail && path.endsWith(uploadFail)) return { error: { message: "x" } };
+      if (!opts.upsert && files.has(path)) return { error: { message: "있음", statusCode: "409" } };
+      assert.equal(opts.upsert, false, "새 경로는 항상 upsert false");
+      files.set(path, Buffer.from(bytes));
+      return { error: null };
+    },
+  };
+  async function rpc(name, a) {
+    calls.rpc.push(name);
+    if (name === "aif_library_prepare") {
+      const r = reqs.get(key(a.p_user, a.p_request));
+      if (r) return r.p_fingerprint !== a.p_fingerprint ?{ status: "fingerprint_mismatch" } : { status: r.status, replay: true, result_rev: r.result_rev };
+      const it = items.get(key(a.p_user, a.p_item));
+      if (a.p_op === "create" && it) return { status: "conflict", reason: "exists" };
+      if (a.p_op !== "create" && (!it || it.state !== "active")) return { status: "conflict", reason: it ? "deleted" : "missing" };
+      if (a.p_op !== "create" && it.rev !== a.p_base_rev) return { status: "conflict", reason: "rev", current_rev: it.rev };
+      reqs.set(key(a.p_user, a.p_request), { ...a, status: "prepared", json: null, photo: null });
+      return { status: "prepared" };
+    }
+    if (name === "aif_library_mark_upload") {
+      const r = reqs.get(key(a.p_user, a.p_request));
+      if (!r) return { status: "missing", applied: false, upload: null };
+      const cur = r[a.p_which];
+      const ok = (a.p_state === "started" && cur === null && r.status === "prepared") || (a.p_state !== "started" && cur === "started");
+      if (ok) r[a.p_which] = a.p_state;
+      return { status: r.status, applied: ok, upload: r[a.p_which] };
+    }
+    if (name === "aif_library_commit") {
+      if (commitThrows) throw new Error("network");
+      const r = reqs.get(key(a.p_user, a.p_request));
+      if (!r) return { status: "missing" };
+      if (r.status !== "prepared") return { status: r.status, result_rev: r.result_rev };
+      if ((r.p_staged_json && r.json === "failed") || (r.p_staged_photo && r.photo === "failed")) { r.status = "aborted"; return { status: "aborted", reason: "upload_failed" }; }
+      if ((r.p_staged_json && r.json !== "finished") || (r.p_staged_photo && r.photo !== "finished")) return { status: "not_ready" };
+      const k = key(a.p_user, r.p_item);
+      if (r.p_op === "create") items.set(k, { rev: 1, state: "active", json: r.p_staged_json, photo: r.p_staged_photo });
+      else if (r.p_op === "delete") Object.assign(items.get(k), { rev: items.get(k).rev + 1, state: "deleted", json: null, photo: null });
+      else Object.assign(items.get(k), { rev: items.get(k).rev + 1, json: r.p_staged_json, photo: r.p_photo_mode === "new" ? r.p_staged_photo : r.p_photo_mode === "remove" ? null : items.get(k).photo });
+      r.status = "committed"; r.result_rev = items.get(k).rev;
+      return { status: "committed", result_rev: r.result_rev };
+    }
+    throw new Error(`알 수 없는 rpc ${name}`);
+  }
+  const deps = { bucket, rpc, userId: U, checkQuota: async () => ({ allowed: true, message: null }) };
+  return { deps, files, items, reqs, calls };
+}
+const create = (t, over = {}) => saveVersioned(t.deps, { ...persona(), itemId: ITEM, requestId: req(1), ...over });
+
+test("스위치: 환경 변수 AIF_PERSONA_STORE=v2일 때만 켜짐(기본 꺼짐)", () => {
+  assert.equal(versionedEnabled({}), false);
+  assert.equal(versionedEnabled({ AIF_PERSONA_STORE: "on" }), false);
+  assert.equal(versionedEnabled({ AIF_PERSONA_STORE: "v2" }), true);
+});
+
+test("만들기: 정해진 경로·upsert false·업로드 완료 표시 뒤 커밋, 회원 번호는 세션 값만(본문의 userId 무시)", async () => {
+  const t = fake();
+  const r = await create(t, { image: JPG, userId: OTHER });
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.body.status, r.body.rev], ["committed", 1]);
+  const j = `${U}/library/persona/${ITEM}/r-${req(1)}.json`, p = `${U}/library/persona/${ITEM}/p-${req(1)}.jpg`;
+  assert.deepEqual([...t.files.keys()].sort(), [j, p].sort());
+  assert.ok(![...t.files.keys()].some((k) => k.includes(OTHER)));
+  assert.equal(t.reqs.get(`${U}|${req(1)}`).p_user, U);
+  assert.deepEqual(t.calls.rpc, ["aif_library_prepare", "aif_library_mark_upload", "aif_library_mark_upload", "aif_library_mark_upload", "aif_library_mark_upload", "aif_library_commit"]);
+  assert.equal(JSON.parse(t.files.get(j).toString()).name, "하린");
+});
+
+test("요청 번호·항목 번호는 소문자 정규 UUID만(대문자·형식 틀림은 400, DB 호출 0)", async () => {
+  const t = fake();
+  for (const bad of [req(1).toUpperCase(), "x", ""]) {
+    const r = await create(t, { requestId: bad });
+    assert.equal(r.status, 400);
+  }
+  assert.equal((await create(t, { itemId: "nope" })).status, 400);
+  assert.equal(t.calls.rpc.length, 0);
+});
+
+test("persona만 이 경로(place·prompt는 null을 돌려 기존 저장으로)", async () => {
+  const t = fake();
+  assert.equal(await saveVersioned(t.deps, { kind: "place", name: "카페", note: "", requestId: req(1), itemId: ITEM }), null);
+  assert.equal(t.calls.rpc.length, 0);
+});
+
+test("같은 요청 재문의: 커밋된 결과를 그대로 재사용, 업로드 0·커밋 0", async () => {
+  const t = fake();
+  await create(t, { image: JPG });
+  const before = t.calls.upload;
+  const r = await create(t, { image: JPG });
+  assert.deepEqual([r.status, r.body.status, r.body.rev, r.body.replay], [200, "committed", 1, true]);
+  assert.equal(t.calls.upload, before);
+  assert.equal(t.calls.rpc.filter((n) => n === "aif_library_commit").length, 1);
+});
+
+test("같은 요청 번호에 다른 내용은 422(지문 불일치), 지문은 사진 내용까지 반영", async () => {
+  const t = fake();
+  await create(t, { image: JPG });
+  assert.equal((await create(t, { image: JPG, name: "다른 이름" })).status, 422);
+  const a = requestFingerprint({ op: "create", itemId: ITEM, baseRev: 0, input: persona(), photo: { mode: "new", bytes: Buffer.from("a") } });
+  const b = requestFingerprint({ op: "create", itemId: ITEM, baseRev: 0, input: persona(), photo: { mode: "new", bytes: Buffer.from("b") } });
+  assert.notEqual(a, b);
+  assert.match(a, /^[0-9a-f]{64}$/);
+});
+
+test("업로드 중복 0: 준비만 남은 요청을 재문의하면 started가 이미 있는 쪽은 다시 올리지 않고 처리 중(202)", async () => {
+  const t = fake();
+  // 첫 시도: JSON started 표시 뒤 서버가 멈춘 상황을 흉내
+  await t.deps.rpc("aif_library_prepare", { p_user: U, p_request: req(2), p_item: ITEM, p_op: "create", p_kind: "persona", p_base_rev: 0,
+    p_fingerprint: requestFingerprint({ op: "create", itemId: ITEM, baseRev: 0, input: { kind: "persona", name: "하린", note: "밝고 다정한 말투", look: { gender: "female" } }, photo: { mode: "none" } }),
+    p_photo_mode: "none", p_staged_json: `${U}/library/persona/${ITEM}/r-${req(2)}.json`, p_staged_photo: null });
+  await t.deps.rpc("aif_library_mark_upload", { p_user: U, p_request: req(2), p_which: "json", p_state: "started" });
+  const r = await create(t, { requestId: req(2) });
+  assert.deepEqual([r.status, r.body.status], [202, "processing"]);
+  assert.equal(t.calls.upload, 0);
+});
+
+test("업로드 실패: failed 표시 → 커밋이 aborted(409), 항목 생성 0", async () => {
+  const t = fake({ uploadFail: ".json" });
+  const r = await create(t);
+  assert.deepEqual([r.status, r.body.status, r.body.reason], [409, "aborted", "upload_failed"]);
+  assert.equal(t.items.size, 0);
+  assert.equal(t.reqs.get(`${U}|${req(1)}`).json, "failed");
+});
+
+test("커밋 응답 유실(예외): 503 결과 불확실 + 같은 요청 번호 안내, 자동 재시도 0", async () => {
+  const t = fake({ commitThrows: true });
+  const r = await create(t);
+  assert.deepEqual([r.status, r.body.status, r.body.requestId], [503, "unknown", req(1)]);
+  assert.equal(t.calls.rpc.filter((n) => n === "aif_library_commit").length, 1);
+});
+
+test("수정: 버전이 어긋나면 409(현재 버전 안내)·원본(현재 파일) 그대로, 맞으면 사진 그대로 두고 rev 2", async () => {
+  const t = fake();
+  await create(t, { image: JPG });
+  const cur = { ...t.items.get(`${U}|${ITEM}`) };
+  const stale = await saveVersioned(t.deps, { ...persona({ name: "새 이름" }), itemId: ITEM, requestId: req(3), baseRev: 5 });
+  assert.deepEqual([stale.status, stale.body.reason, stale.body.currentRev], [409, "rev", 1]);
+  assert.deepEqual(t.items.get(`${U}|${ITEM}`), cur);
+  const ok = await saveVersioned(t.deps, { ...persona({ name: "새 이름" }), itemId: ITEM, requestId: req(4), baseRev: 1 });
+  assert.deepEqual([ok.status, ok.body.rev], [200, 2]);
+  assert.equal(t.items.get(`${U}|${ITEM}`).photo, cur.photo, "image가 없으면 사진 유지(keep)");
+});
+
+test("삭제: 올릴 파일 없이 커밋, 같은 요청 재문의는 같은 결과", async () => {
+  const t = fake();
+  await create(t);
+  const r = await deleteVersioned(t.deps, { itemId: ITEM, requestId: req(5), baseRev: 1 });
+  assert.deepEqual([r.status, r.body.status, r.body.rev], [200, "committed", 2]);
+  assert.equal(t.items.get(`${U}|${ITEM}`).state, "deleted");
+  const again = await deleteVersioned(t.deps, { itemId: ITEM, requestId: req(5), baseRev: 1 });
+  assert.equal(again.body.replay, true);
+});
+
+test("잘못된 사진·한도 초과는 DB 호출 전에 거절", async () => {
+  const t = fake();
+  assert.equal((await create(t, { image: "data:image/gif;base64,AAAA" })).status, 400);
+  const big = `data:image/jpeg;base64,${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(1200 * 1024)]).toString("base64")}`;
+  assert.equal((await create(t, { image: big })).status, 400);
+  const q = fake();
+  q.deps.checkQuota = async () => ({ allowed: false, message: "저장공간이 부족합니다." });
+  assert.equal((await create(q, { image: JPG })).status, 403);
+  assert.equal(t.calls.rpc.length + q.calls.rpc.length, 0);
+});
+
+test("라우트: 스위치가 켜졌을 때만 persona를 새 경로로, 회원 번호는 checkProgramAccessApi 세션 값", () => {
+  const src = read("app/api/library/route.ts");
+  assert.match(src, /versionedEnabled\(process\.env\)/);
+  assert.match(src, /saveVersioned\(/);
+  assert.match(src, /access\.user\.id/);
+  assert.doesNotMatch(src, /body\.value\)?\.userId|userId:\s*body/);
+});
