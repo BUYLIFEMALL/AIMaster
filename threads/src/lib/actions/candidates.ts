@@ -18,11 +18,15 @@ import {
   type ThreadsCandidateDraft,
 } from "@/lib/ai/collector";
 import type { ThreadsSourceType } from "@/types/database.types";
+import { EXPECTED_MEMBER_HEADER, MEMBER_MISMATCH_MESSAGE } from "@/lib/expectedMember";
+import { isPerplexityRequestError, type PerplexityErrorCode } from "@/lib/perplexityErrors";
+import { validatePerplexitySetting } from "@/lib/perplexityModels";
 
 export interface CollectState {
   error?: string;
   success?: boolean;
   count?: number;
+  code?: PerplexityErrorCode | "member_mismatch" | "no_key";
 }
 
 export interface MoveCandidatesState {
@@ -185,9 +189,25 @@ export async function collectFromPerplexityAction(
   formData: FormData,
 ): Promise<CollectState> {
   const user = await requireProgramAccess();
+  // The server action carries the screen's member in FormData and checks it against the signed-in member.
+  const expected = formData.get(EXPECTED_MEMBER_HEADER);
+  if (typeof expected !== "string" || expected.trim() !== user.id) {
+    return { error: MEMBER_MISMATCH_MESSAGE, code: "member_mismatch" };
+  }
   const topic = String(formData.get("topic") ?? "").trim();
   const categoryId = String(formData.get("categoryId") ?? "").trim() || null;
   if (!topic) return { error: "주제를 입력해주세요." };
+  let saved: unknown = null;
+  const submitted = formData.get("perplexitySetting");
+  if (submitted !== null) {
+    if (typeof submitted !== "string" || submitted.length > 1000) {
+      return { error: "Perplexity 검색 방식 설정을 확인해 주세요.", code: "setting" };
+    }
+    try { saved = JSON.parse(submitted); }
+    catch { return { error: "Perplexity 검색 방식 설정을 확인해 주세요.", code: "setting" }; }
+  }
+  const setting = validatePerplexitySetting(saved);
+  if (!setting.ok) return { error: setting.error, code: "setting" };
 
   try {
     const supabase = await createClient();
@@ -195,29 +215,33 @@ export async function collectFromPerplexityAction(
     if (!perplexityKey) {
       return {
         error: "Perplexity API 키가 등록되어 있지 않습니다. [설정 페이지](/settings)에서 Perplexity API 키(pplx-...)를 먼저 등록해 주세요.",
+        code: "no_key",
       };
     }
 
     const openaiKey = await resolveApiKey(supabase, user.id, "openai");
-    const trendText = await searchPerplexityTrending(topic, perplexityKey);
+    const trendText = await searchPerplexityTrending(topic, perplexityKey, setting);
     const drafts = await structureThreadsCandidates({ rawText: trendText, maxItems: 5, apiKey: openaiKey ?? "" });
     await insertCandidates(supabase, user.id, "perplexity", topic, drafts, categoryId);
     revalidatePath("/candidates");
     return { success: true, count: drafts.length };
   } catch (err) {
-    if (err instanceof CollectorProviderError) {
-      // 2026-11-26 (THREADS-PPLX-STATUS): 401 = 키 인증 실패, 403 = 그 키가 속한 Perplexity API 프로젝트의 사용 권한·설정 문제로 나눠 안내.
-      // 구독·잔액은 원인으로 단정하지 않는다(잔액·한도 안내는 429 몫).
-      if (err.provider === "perplexity" && err.status === 401) {
-        return {
-          error: "Perplexity API 키 인증에 실패했습니다(401). Perplexity에서 키를 확인하거나 재발급한 뒤 [설정 페이지](/settings)에 Perplexity API 키(pplx-...)를 다시 입력해 주세요.",
-        };
-      }
-      if (err.provider === "perplexity" && err.status === 403) {
+    if (isPerplexityRequestError(err)) {
+      if (err.status === 403) {
         return {
           error: "Perplexity가 이 키의 요청을 허용하지 않았습니다(403). Perplexity 설정에서 이 키가 속한 API 프로젝트(그룹)에 API 사용 권한이 켜져 있는지 확인해 주세요.",
+          code: "forbidden",
         };
       }
+      if (err.code === "auth") {
+        return {
+          error: "Perplexity API 키 인증에 실패했습니다(401). Perplexity에서 키를 확인하거나 재발급한 뒤 [설정 페이지](/settings)에 Perplexity API 키(pplx-...)를 다시 입력해 주세요.",
+          code: "auth",
+        };
+      }
+      return { error: err.message, code: err.code };
+    }
+    if (err instanceof CollectorProviderError) {
       if (err.provider === "openai" && (err.status === 401 || err.status === 403)) {
         return {
           error: `OpenAI API 키가 유효하지 않거나 권한이 없습니다(${err.status}). [설정 페이지](/settings)에서 본인 OpenAI API 키를 다시 확인해 주세요.`,

@@ -46,6 +46,7 @@ const { collectFromPerplexityAction } = await import("../src/lib/actions/candida
 function makeForm(topic = "AI자동화") {
   const fd = new FormData();
   fd.set("topic", topic);
+  fd.set("x-expected-member", "test-user");
   return fd;
 }
 

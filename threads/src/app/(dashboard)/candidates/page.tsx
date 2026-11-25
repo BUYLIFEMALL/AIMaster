@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { newsblurLogin, fetchNewsblurFeeds, type NewsblurFeedSummary } from "@/lib/ai/collector";
 import { getRegisteredProviders } from "@/lib/apiKeys";
-import { CandidateCollector } from "@/components/candidates/CandidateCollector";
+import { CandidateCollector, CandidateMemberBoundary } from "@/components/candidates/CandidateCollector";
 import { CandidateList } from "@/components/candidates/CandidateList";
 import { CategoryManager } from "@/components/candidates/CategoryManager";
 import { MissingApiKeyNotice } from "@/components/settings/MissingApiKeyNotice";
@@ -62,7 +62,7 @@ export default async function CandidatesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <CandidateMemberBoundary key={user.id} userId={user.id} className="mx-auto max-w-3xl space-y-6">
       <div>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-semibold text-neutral-900">게시글 주제 수집 및 분류</h1>
@@ -127,6 +127,6 @@ export default async function CandidatesPage() {
         <h2 className="mb-3 text-lg font-medium text-neutral-900">수집된 게시글 주제 ({candidates?.length ?? 0}건)</h2>
         <CandidateList candidates={candidates ?? []} categories={categories} />
       </div>
-    </div>
+    </CandidateMemberBoundary>
   );
 }

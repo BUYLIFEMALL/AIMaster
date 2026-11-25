@@ -1,8 +1,10 @@
+import { Fragment } from "react";
 import { requireUser } from "@/lib/auth";
 import { getThreadsAccountForUser } from "@/lib/threads/memberAccount";
 import { createClient } from "@/lib/supabase/server";
 import { PROVIDER_LABELS, maskApiKey } from "@/lib/apiKeys";
 import { ApiKeyRow } from "@/components/settings/ApiKeyRow";
+import { PerplexityPreference } from "@/components/settings/PerplexityPreference";
 import { PhotoKeyCheckButton } from "@/components/settings/PhotoKeyCheckButton";
 import { Button } from "@/components/ui/Button";
 import { connectThreadsAccountAction, connectThreadsAccountNewCallbackAction, disconnectThreadsAccountAction } from "@/lib/actions/accounts";
@@ -163,12 +165,14 @@ export default async function SettingsPage({
         </div>
         <div className="space-y-3">
           {PROVIDERS.map((provider) => (
-            <ApiKeyRow
-              key={provider}
-              provider={provider}
-              label={PROVIDER_LABELS[provider]}
-              maskedValue={keyMap.has(provider) ? maskApiKey(keyMap.get(provider)!) : null}
-            />
+            <Fragment key={provider}>
+              <ApiKeyRow
+                provider={provider}
+                label={PROVIDER_LABELS[provider]}
+                maskedValue={keyMap.has(provider) ? maskApiKey(keyMap.get(provider)!) : null}
+              />
+              {provider === "perplexity" && <PerplexityPreference key={user.id} userId={user.id} />}
+            </Fragment>
           ))}
         </div>
       </section>
