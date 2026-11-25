@@ -1381,3 +1381,4 @@ ENGINE-089-ADAPTER-DESIGN-2 / CC-MUSIC-01 해제: b5c3c00de.
 ENGINE-089-N5-STATE-ONCE / CC-MUSIC-01: Master msg_3e94d15d0185(Mac msg_8ee862a31017). free-music-studio/engine/src/modelRootView.mjs·tests/modelRootView.test.mjs만.
 ENGINE-089-N5-STATE-ONCE / CC-MUSIC-01 해제: d543bbac2.
 ENGINE-089-ADAPTER-DESIGN-3 / CC-MUSIC-01: Master msg_3e94d15d0185 2번. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 16절만. 구현·실제 파일·빌드·배포 0.
+ENGINE-089-ADAPTER-DESIGN-3 / CC-MUSIC-01 해제: 2b57271bc.
