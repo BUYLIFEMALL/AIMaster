@@ -32,7 +32,9 @@ test("옮기기 상태 — 진행 단계만 폴링, 대기·일반 실패·idle�
   assert.match(moveLine(parseMove({ state: "copying", kind: "music", done: 25, total: 100 })), /^음악 모델 복사 중 25%\. 끝날 때까지/);
   assert.equal(moveLine(parseMove({ state: "failed", reason: "no-space" })), "옮기지 못함 — 드라이브 남은 공간이 모자랍니다. 원래 폴더는 그대로이며 다시 시도할 수 있습니다.");
   assert.equal(moveLine(parseMove({ state: "pending", reason: "size-unknown" })), "크기·남은 공간 확인 대기 — 옮길 크기를 아직 재는 중입니다.");
-  assert.match(moveLine(parseMove({ state: "recovering" })), /되돌리는 중/);
+  assert.equal(moveLine(parseMove({ state: "recovering" })), "폴더 옮기기 상태 확인 중. 끝날 때까지 그림 맡기기와 폴더 바꾸기를 잠시 쉬어 주세요.", "원인·동작을 단정하지 않는 문구(Master msg_ab08dbf1a76d)");
+  assert.equal(moveBusy(parseMove({ state: "recovering" })), true, "잠금·폴링 그대로");
+  assert.ok(!/되돌리는|멈췄던/.test(moveLine(parseMove({ state: "recovering" }))));
   assert.equal(moveLine(parseMove({ state: "idle" })), "");
 });
 

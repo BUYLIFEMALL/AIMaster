@@ -100,7 +100,7 @@ const STEP: Record<string, string> = {
   verifying: "확인 중",
   committing: "새 폴더로 설정 저장 중",
   cleaning: "예전 폴더 정리 중",
-  recovering: "멈췄던 옮기기 되돌리는 중",
+  recovering: "폴더 옮기기 상태 확인 중", // 엔진은 옮기기 기록이 있으면 진행·복구 구분 없이 recovering — 원인·동작을 단정하지 않음(Master msg_ab08dbf1a76d)
 };
 /** 진행 중(진행 보기 폴링 대상) — 알려진 진행 단계만 */
 export const moveBusy = (m: RootMove | null | undefined) => !!m && ["preparing", "copying", "renaming", "verifying", "committing", "cleaning", "recovering"].includes(m.state);
