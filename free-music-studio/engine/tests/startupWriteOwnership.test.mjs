@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import test from "node:test";
 import { classifyBootRecovery } from "../src/bootRecovery.mjs";
+import { validOwnerId } from "../src/ownerHelper.mjs";
 import { createStartupOwner } from "../src/startup.mjs";
 
 const DIR_ID = "11:100";
@@ -20,6 +21,8 @@ const WORK_FIELDS = Object.freeze(["journal", "revision", "stage", "marker", "ad
 
 const hold = (detail) => Object.freeze({ state: "held", detail });
 const armed = ({ dirId, nonce }) => ["aimaster-data-owner-v1", dirId, nonce, "armed", ""].join("\n");
+const fileIdOnVolume = (id, dirId) =>
+  validOwnerId(id) && !id.endsWith(":0") && id.startsWith(dirId.slice(0, dirId.indexOf(":") + 1));
 
 function ownFields(obj, names) {
   if (!obj || typeof obj !== "object" || Object.getPrototypeOf(obj) !== Object.prototype ||
@@ -45,7 +48,8 @@ function captureObservation(raw, lease, expected) {
 
   const settings = ownFields(observed.settings, ["revision", "imageDir", "musicDir", "fileId", "bytes"]);
   if (!settings || settings.revision !== expected.revision || settings.imageDir !== expected.imageDir ||
-    settings.musicDir !== expected.musicDir || typeof settings.fileId !== "string" || !/^11:[1-9]\d*$/.test(settings.fileId) ||
+    settings.musicDir !== expected.musicDir || !fileIdOnVolume(settings.fileId, lease.dirId) ||
+    settings.fileId === lease.dirId || settings.fileId === lease.lockId ||
     typeof settings.bytes !== "string") return null;
   return Object.freeze(settings);
 }
@@ -64,7 +68,7 @@ function createWriteOrderLab({ port, claimLease, verifyLease, observe, markEffec
 
         const lease = ownFields(await claimLease(DIR_ID), ["token", "dirId", "lockId", "nonce"]);
         if (!lease || lease.dirId !== DIR_ID || !lease.token || typeof lease.token !== "object" ||
-          typeof lease.lockId !== "string" || !/^11:[1-9]\d*$/.test(lease.lockId) || lease.lockId === lease.dirId ||
+          !fileIdOnVolume(lease.lockId, lease.dirId) || lease.lockId === lease.dirId ||
           typeof lease.nonce !== "string" || !/^[0-9a-f]{32}$/.test(lease.nonce)) return hold("owner-unknown");
 
         const stillHeld = (point) => {
@@ -371,6 +375,39 @@ test("both owner observations must prove the same folder, armed record, and expe
     });
     assert.deepEqual(await runListening(fixture), hold("evidence-changed"));
     verifyCounts(fixture);
+  });
+});
+
+test("settings observations require a distinct file identity on the held volume", async (t) => {
+  for (const [label, fileId] of [
+    ["parent directory ID", DIR_ID],
+    ["active lock file ID", LOCK_ID],
+    ["different volume", "12:105"],
+    ["zero file ID", "11:0"],
+    ["file ID outside the supported range", "11:18446744073709551616"],
+  ]) {
+    await t.test(label + " in both observations", async () => {
+      const fixture = factory();
+      const replaceId = (proof) => ({ ...proof, settings: { ...proof.settings, fileId } });
+      fixture.hooks.set("observe-1", replaceId);
+      fixture.hooks.set("observe-2", replaceId);
+      const result = await runListening(fixture);
+      verifyCounts(fixture);
+      assert.deepEqual(result, hold("observation-unproven"));
+      assert.equal(fixture.trace.includes("observe-2"), false);
+      const trace = [...fixture.trace];
+      assert.deepEqual(await fixture.lab.run(), hold("already-attempted"));
+      assert.deepEqual(fixture.trace, trace);
+      verifyCounts(fixture);
+    });
+  }
+  await t.test("another valid settings ID preserves one effect", async () => {
+    const fixture = factory();
+    const replaceId = (proof) => ({ ...proof, settings: { ...proof.settings, fileId: "11:106" } });
+    fixture.hooks.set("observe-1", replaceId);
+    fixture.hooks.set("observe-2", replaceId);
+    assert.deepEqual(await runListening(fixture), { state: "one-effect", effect: "settings-save" });
+    verifyCounts(fixture, { "settings-save": 1 });
   });
 });
 
