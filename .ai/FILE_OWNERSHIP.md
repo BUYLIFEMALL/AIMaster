@@ -1286,3 +1286,4 @@ ENGINE-089-FOLDER-DECISION-DOC / CC-MUSIC-01: Master msg_3a17ff40c4c2(ECOM msg_4
 ENGINE-ROOT-NAMES-UI / CC-ECOM-01 등록(주인님 「음악 담당자와 협의해서 프로그램 동작 가능하도록 수정」, 음악 담당 협의 msg_7ead95921df6): free-image-studio/src/components/studio/EngineScreen.tsx, src/lib/studio/folderView.ts(주석), tests/folderView.test.mjs — 안내 문구만.
 ENGINE-089-FOLDER-DECISION-DOC / CC-MUSIC-01 해제: fd604633b.
 ENGINE-ROOT-NAMES-UI / CC-ECOM-01 해제.
+IMG-ROOT-CONFIRM-TEXT / CC-ECOM-01 등록(Master msg_75aa7a7a136f): free-image-studio/src/components/studio/EngineScreen.tsx 루트 확인 문구, tests/folderView.test.mjs.
