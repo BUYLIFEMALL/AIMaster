@@ -1226,3 +1226,4 @@ ENGINE-SYNTHETIC-DISPATCH-FIX / CC-MUSIC-01: Master msg_90bbbe72e0a3. free-music
 FIS-V109-ROLE-STATUS / CC-ECOM-01 등록(Master msg_62d105e908f8): docs/roles/ecommerce-image.md 무료 이미지 범위만.
 FIS-V109-ROLE-STATUS / CC-ECOM-01 해제.
 ENGINE-SYNTHETIC-DISPATCH-FIX / CC-MUSIC-01 해제: f82fd14c2.
+AIF-LIBRARY-LEGACY-PAGES / CC-SNS-01: Master msg_c8f1e076fd79(Mac msg_05ae4097f07c). ai-influencer-studio/src/lib/library/store.ts·tests/library.test.mjs만. SQL·Lab·배포·스위치 0.
