@@ -1188,3 +1188,4 @@ AIF-PERSONA-LIST-BOUNDARY / CC-SNS-01: Master msg_135adc765324(Mac msg_5197bbd7b
 AIF-PERSONA-LIST-BOUNDARY / CC-SNS-01 해제: 85327f942.
 IMG-QUEUE-UI 이전 연결 썸네일 차단 / CC-ECOM-01 등록(Master msg_647602b44feb): free-image-studio/src/components/studio/JobsScreen.tsx, tests/queueView.test.mjs, tests/overlayScreen.test.mjs·tests/sendToBanana.test.mjs·tests/screens.test.mjs(기대값만).
 AIF-PERSONA-RECLAIM-LOCAL / CC-SNS-01: Master msg_ca685c578bff. 새 파일 ai-influencer-studio/src/lib/library/reclaim.ts·tests/libraryReclaim.test.mjs만. 실제 삭제·스케줄·라우트·SQL·스위치 0.
+ENGINE-MODEL-ROOT-EXEC-OBSERVE / CC-MUSIC-01: Master msg_ef0e7ac95497. 새 파일 free-music-studio/engine/src/observe.mjs(주입 읽기 어댑터로 관측 → recoverFromObservation 판단만)·engine/tests/observe.test.mjs(메모리 fixture)만. 실제 파일·OS·이동·삭제·main/gateway·광고·설치·배포 0.
