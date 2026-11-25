@@ -88,14 +88,18 @@ export function createModelRootView({ readStatus, bootHeld, journalState, moving
     try {
       if (bootHeld() !== false) return hold("boot");
       // ── 한 번씩 캡처 ──
+      // 설정은 readStatus가 돌려준 「그 시점」 값으로 — 다음 비동기 조회 전에 검증하고 깊은 사본을 굳힌다
+      // (공유 객체가 journalState를 기다리는 사이 바뀌어도 반영 0, Mac msg_2dfd39c87bee·Master msg_e08ee326414c)
       const s = await readStatus();
+      const settings = isObj(s) && s.ok === true && isObj(s.value) ? freezeDeep(JSON.parse(JSON.stringify(s.value))) : null;
       const j = await journalState();
+      // 저널 요약의 state 한 값도 받은 즉시 보존 — busy와 공개 move가 같은 시점 값을 쓴다
+      const jState = j === null || j === undefined ? null : isObj(j) && typeof j.state === "string" ? j.state : undefined;
       const m = movingNow();
-      if (!isObj(s) || s.ok !== true || !isObj(s.value)) return hold("settings");
-      const settings = freezeDeep(JSON.parse(JSON.stringify(s.value))); // 이후 판단은 이 사본만
+      if (!settings) return hold("settings");
       let busy;
-      if (j === null || j === undefined) busy = false;
-      else if (isObj(j) && typeof j.state === "string") busy = j.state !== "idle";
+      if (jState === null) busy = false;
+      else if (typeof jState === "string") busy = jState !== "idle";
       else return hold("journal");
       if (m !== false) busy = true; // 진행 중이거나 모르면 바쁨
       const c = customOf(settings);
@@ -130,7 +134,7 @@ export function createModelRootView({ readStatus, bootHeld, journalState, moving
         outputsUnderRoot = undefined;
       }
       // 공개 move — 저널이 명시적 없음이고 다른 이동도 없을 때만 idle, 유효 기록이면 그 상태(scopedMove가 열거 밖을 failed로), 그 밖은 불명
-      const move = j === null || j === undefined ? (m === false ? Object.freeze({ state: "idle" }) : undefined) : Object.freeze({ state: j.state });
+      const move = jState === null ? (m === false ? Object.freeze({ state: "idle" }) : undefined) : Object.freeze({ state: jState });
       const out = {
         busy,
         root,

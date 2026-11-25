@@ -133,6 +133,49 @@ test("Master 반례 — 결과 폴더가 일반 파일 아래(ENOTDIR)·끊어�
   assert.equal(JSON.stringify(dv).includes("EACCES"), false);
 });
 
+test("Mac·Master 반례 — readStatus가 공유 객체를 주고 journalState를 기다리는 사이 원본이 바뀌어도 첫 반환 시점 값만 사용", async () => {
+  const shared = { ok: true, value: { modelRoot: "E:\\Good", custom: { music: true } } };
+  const jShared = { state: "idle" };
+  let calls = 0;
+  const view = createModelRootView({
+    readStatus: async () => shared,
+    bootHeld: () => false,
+    journalState: async () => {
+      calls += 1;
+      // readStatus 반환 뒤·다음 조회 중에 원본 변경
+      shared.value.modelRoot = "E:\\Bad";
+      shared.value.custom.image = true;
+      shared.value.imageDir = "F:\\Evil";
+      return jShared;
+    },
+    movingNow: () => {
+      jShared.state = "copying"; // 저널 요약도 반환 뒤 변경
+      return false;
+    },
+    fs: memFs({ "E:\\Good": "dir" }),
+    oldDirs: () => ({ image: OLD_IMG, music: OLD_MUS }),
+    songsDir: () => "E:\\Good\\Music_Output",
+    p,
+  });
+  const v = await view();
+  assert.equal(calls, 1);
+  assert.equal(v.root, "E:\\Good");
+  assert.deepEqual({ ...v.custom }, { image: false, music: true });
+  assert.notEqual(v.image.dir, "F:\\Evil");
+  // busy와 공개 move가 같은(반환 직후) 저널 값
+  assert.equal(v.busy, false);
+  assert.deepEqual({ ...v.move }, { state: "idle" });
+  // N4 patch도 첫 시점 사본 기준
+  assert.deepEqual({ ...v.pickPatch("image", "D:\\P").patch.custom }, { music: true, image: true });
+  // 반환 뒤 결과 객체도 바꿀 수 없음
+  assert.equal(Object.isFrozen(v.custom) && Object.isFrozen(v.image) && Object.isFrozen(v.move), true);
+  // 설정이 틀린 모양이어도 조회 횟수는 그대로(세 입력 각 1회) 뒤 hold
+  const c = { status: 0, journal: 0, moving: 0 };
+  const h = await mk({ status: { ok: false, why: "corrupt-parse" }, counts: c }).view();
+  assert.equal(h.hold, "settings");
+  assert.deepEqual([c.status, c.journal, c.moving], [1, 1, 1]);
+});
+
 test("실제 작업 기록 읽기 — 파일 없음만 idle, 유효 기록은 진행·복구(busy), 손상·모양 틀림·읽기 실패는 불명(hold)", async () => {
   const FILE = "C:\\Data\\model-root-move.json";
   const STEPS = [{ kind: "image", method: "rename", from: "C:\\Old\\ImageModels", to: "E:\\R\\ImageModels", fromId: "5:11" }];
