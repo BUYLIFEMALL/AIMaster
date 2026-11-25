@@ -1233,3 +1233,4 @@ ENGINE-SYNTHETIC-DISPATCH-DENSE / CC-MUSIC-01 해제: c50d759c2.
 AIF-LIBRARY-LEGACY-ROW / CC-SNS-01: Master msg_7bf9aeaea98c(Mac msg_bf244128dcc8). ai-influencer-studio/src/lib/library/store.ts·tests/library.test.mjs만. SQL·Lab·배포·스위치 0.
 AIF-LIBRARY-LEGACY-ROW / CC-SNS-01 해제: 87036030a.
 ENGINE-SYNTHETIC-DISPATCH-SNAPSHOT / CC-MUSIC-01: Master msg_206249872562(Mac msg_b427b15cd7a6). free-music-studio/engine/src/dispatch.mjs·engine/tests/dispatch.test.mjs만. 실제 파일/어댑터·연결·빌드·배포 0.
+ENGINE-SYNTHETIC-DISPATCH-SNAPSHOT / CC-MUSIC-01 해제: 3535f4cc8.
