@@ -1413,3 +1413,4 @@ AIF-PERSONA-P3-ISOLATED / CC-SNS-01: Master msg_620d38bac117. 새 파일 ai-infl
 ENGINE-089-OWNER-HELPER-W1 / CC-MUSIC-01: Master msg_ed287f2582cc. free-music-studio/engine/owner-helper/**(Windows mkdirOwned·Go 시험·시험 전용 빌드 태그 파일) + free-music-studio/engine/src/ownerHelper.mjs·tests/ownerHelper.test.mjs + 계획 16절. 쓰기는 D:\Tools\fms-owner-w1 고유 시험 폴더만. main/modelPrepare/저널·설치·배포·회원 폴더 0.
 AIF-PERSONA-P3-ISOLATED / CC-SNS-01 해제: 49f22bc78.
 ECOM-TEMP-TAKEOVER / Codex(eCommerce)·ecommerce-image(CC-ECOM-01) 해제: 3a96e4bc2·ac937ea16(문서 두 경로), 웹 기준 4d2a63be5 시험 262/262. Master 확인 msg_6c0d10fe9ae4.
+VIDEO-TEMP-TAKEOVER / CC-MOVIE-01: 주인님 임시 인수 지시, Master 보고 msg_85413da28a47. Codex(Video) codex-win-20261126-video가 docs/HANDOFF_20261126_VIDEO_TO_CODEX.md, docs/roles/video.md, .ai/results/MOV-M2-2-TRACK-UI-CC-MOVIE-01.md에 인수·검수 근거만 기록.
