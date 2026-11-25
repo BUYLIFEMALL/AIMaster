@@ -5,6 +5,9 @@ import { checkLibraryInput, LIBRARY_MAX, type LibraryItem } from "./model";
 const MAX_BYTES = 1024 * 1024 + 64 * 1024;
 const URL_SECONDS = 12 * 60 * 60;
 const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+/** 구형 항목 파일만({uuid}.json) — 같은 폴더의 새 형식 파일({item}.r-{req}.json)은 세지 않는다(2026-11-25 연결 전 결함) */
+const LEGACY_JSON = /^([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})\.json$/;
+const legacyIds = (data: unknown) => ((data ?? []) as { name: string }[]).map((f) => LEGACY_JSON.exec(f.name)?.[1]).filter((x): x is string => !!x);
 const MIME: Record<string, { ext: string; matches: (b: Buffer) => boolean }> = {
   "image/jpeg": { ext: "jpg", matches: (b) => b.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])) },
   "image/png": { ext: "png", matches: (b) => b.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])) },
@@ -43,7 +46,7 @@ export async function listLibrary({ bucket, userId }: Deps): Promise<Result> {
   const dir = `${userId}/library`;
   const { data, error } = await bucket.list(dir, { limit: 1000 });
   if (error) return fail(500, "페르소나·소재를 불러오지 못했습니다.");
-  const ids = ((data ?? []) as { name: string }[]).filter((f) => f.name.endsWith(".json")).map((f) => f.name.slice(0, -5)).slice(0, LIBRARY_MAX);
+  const ids = legacyIds(data).slice(0, LIBRARY_MAX);
   const items = (await Promise.all(ids.map((id) => readItem(bucket, dir, id)))).filter((i): i is LibraryItem => !!i).sort((a, b) => b.updatedAt - a.updatedAt);
   const paths = items.filter((i) => i.photo).map((i) => `${dir}/${i.photo}`);
   const signed = paths.length ? ((await bucket.createSignedUrls(paths, URL_SECONDS)).data ?? []) : [];
@@ -85,7 +88,7 @@ export async function saveLibrary({ bucket, userId, checkQuota, newId = () => cr
   } else {
     const { data, error } = await bucket.list(dir, { limit: 1000 });
     if (error) return fail(500, "저장할 준비를 하지 못했습니다.");
-    if (((data ?? []) as { name: string }[]).filter((f) => f.name.endsWith(".json")).length >= LIBRARY_MAX) {
+    if (legacyIds(data).length >= LIBRARY_MAX) {
       return fail(400, `페르소나·소재는 모두 합쳐 ${LIBRARY_MAX}개까지 저장할 수 있습니다.`);
     }
   }

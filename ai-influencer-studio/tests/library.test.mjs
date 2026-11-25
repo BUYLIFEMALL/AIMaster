@@ -129,3 +129,18 @@ test("연결: 권한, 좌측 메뉴, 팝업 없음, 캡션 입력 상한", () =>
   assert.equal(/fixed inset-0|\balert\(|\bconfirm\(/.test(read("components/LibraryView.tsx")), false);
   assert.match(read("app/api/generate-caption/route.ts"), /personaNote: c\.personaNote/);
 });
+
+// ── 연결 전 결함(2026-11-25): 같은 폴더의 새 형식 파일({item}.r-{req}.json)을 구형 항목으로 세지 않는다 ──
+test("S-1 구형 목록·한도는 {uuid}.json만 — 새 형식 파일 60개가 있어도 구형 항목이 잘리지 않고 새 등록도 막히지 않음", async () => {
+  const t = fake();
+  await saveLibrary(t.deps(), { kind: "place", name: "카페", note: "창가" });
+  const dir = `${U}/library`;
+  for (let i = 0; i < 60; i += 1) {
+    const item = `cccccccc-0000-4000-8000-${String(i).padStart(12, "0")}`;
+    t.files.set(`${dir}/${item}.r-dddddddd-0000-4000-8000-000000000001.json`, Buffer.from("{}"));
+  }
+  const list = await listLibrary(t.deps());
+  assert.deepEqual([list.status, list.body.items.map((i) => i.name)], [200, ["카페"]]);
+  const s = await saveLibrary(t.deps(), { kind: "prompt", name: "아침", note: "커피" });
+  assert.equal(s.status, 200);
+});

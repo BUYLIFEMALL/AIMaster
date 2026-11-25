@@ -15,7 +15,7 @@ function deps(userId: string) {
   return { bucket: admin.storage.from(BUCKET), userId, checkQuota: (bytes: number) => checkStorageQuota(admin, userId, bytes) };
 }
 
-/** 페르소나 버전 저장(스위치 AIF_PERSONA_STORE=v2일 때만, 기본 꺼짐) — 회원 번호는 세션 값만 */
+/** 버전 저장(스위치 AIF_PERSONA_STORE=v2일 때만, 기본 꺼짐) — 페르소나·장소·프롬프트, 회원 번호는 세션 값만 */
 function versionedDeps(userId: string): VersionedDeps {
   const admin = createAdminClient();
   return {
@@ -27,8 +27,16 @@ function versionedDeps(userId: string): VersionedDeps {
       if (error) throw new Error("AIF_LIBRARY_RPC");
       return (data ?? {}) as Record<string, unknown>;
     },
+    // 같은 요청 먼저(공용 신규 예약) — 세션 회원 + 요청 번호, 서버 키. 실패는 던져 503 unknown(기존 경로로 넘어가지 않음)
+    getRequestRow: async (requestId: string) => {
+      const { data, error } = await admin.from("aif_library_requests").select("fingerprint, status, result_rev")
+        .eq("user_id", userId).eq("request_id", requestId).maybeSingle();
+      if (error) throw new Error("AIF_LIBRARY_REQUESTS");
+      return (data ?? null) as { fingerprint: string; status: string; result_rev: number | null } | null;
+    },
   };
 }
+const hasRequestId = (v: unknown) => !!v && typeof v === "object" && typeof (v as { requestId?: unknown }).requestId === "string";
 
 /** 새 표의 이 회원 행(세션 회원만, 서버 키) — 조회 실패는 던져 listVersioned가 500으로 */
 // 읽기 경계(Master msg_578a51652633): 전체 행(영구 삭제 표식 포함)을 한 번에 읽지 않는다 — 활성 행 / 구형 후보 id의 행 / 한 건 직접.
@@ -76,7 +84,8 @@ export async function POST(request: Request) {
   if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
   const body = await readJsonBodyLimited(request, JSON_BODY_MAX_BYTES);
   if (!body.ok) return NextResponse.json({ error: "보낸 내용이 올바르지 않거나 너무 큽니다." }, { status: body.status });
-  if (versionedEnabled(process.env)) {
+  // 요청 번호가 있는 요청만 새 경로 — 없으면(행 없는 구형 항목 수정 등) 구형 store.ts
+  if (versionedEnabled(process.env) && hasRequestId(body.value)) {
     const v = await saveVersioned(versionedDeps(access.user.id), body.value).catch(() => ({ status: 503, body: { error: "저장 결과를 확인하지 못했습니다.", status: "unknown" } }));
     if (v) return NextResponse.json(v.body, { status: v.status });
   }
@@ -84,13 +93,13 @@ export async function POST(request: Request) {
   return NextResponse.json(r.body, { status: r.status });
 }
 
-/** DELETE — ?id= (스위치가 켜져 있고 requestId·baseRev가 오면 페르소나 버전 삭제) */
+/** DELETE — ?id= (스위치가 켜져 있고 requestId·baseRev가 오면 버전 삭제, kind는 실제 종류) */
 export async function DELETE(request: Request) {
   const access = await checkProgramAccessApi();
   if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
   const q = new URL(request.url).searchParams;
   if (versionedEnabled(process.env) && q.get("requestId")) {
-    const v = await deleteVersioned(versionedDeps(access.user.id), { itemId: q.get("id"), requestId: q.get("requestId"), baseRev: Number(q.get("baseRev")) })
+    const v = await deleteVersioned(versionedDeps(access.user.id), { itemId: q.get("id"), requestId: q.get("requestId"), baseRev: Number(q.get("baseRev")), kind: q.get("kind") ?? undefined })
       .catch(() => ({ status: 503, body: { error: "삭제 결과를 확인하지 못했습니다.", status: "unknown" } }));
     return NextResponse.json(v.body, { status: v.status });
   }

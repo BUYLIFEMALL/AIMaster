@@ -7,6 +7,7 @@ import { AGES, ETHNICITIES, FACE_STYLES, GENDERS, HAIR_STYLES } from "@/data/inf
 import { loadHistoryImage } from "@/lib/historyImage";
 import { KIND_NAME, LIBRARY_KINDS, NAME_MAX, NOTE_MAX, type LibraryItem, type LibraryKind, type Look } from "@/lib/library/model";
 import { fileToReferenceDataUrl } from "@/lib/referenceImage";
+import { buildDelete, buildSave, interpretResult, type Pending } from "@/lib/library/clientRequest";
 import type { HistoryItem } from "@/types/influencer";
 import { PromptHelper } from "./PromptHelper";
 
@@ -18,7 +19,10 @@ type Props = {
   persona?: { name?: string; note?: string };
   onOpenSettings: () => void;
 };
-type Draft = { id?: string; kind: LibraryKind; name: string; note: string; look: Look; /** 새 사진 / null = 빼기 / 없음 = 그대로 */ image?: string | null; preview?: string };
+type Draft = { id?: string; kind: LibraryKind; name: string; note: string; look: Look; /** 새 사진 / null = 빼기 / 없음 = 그대로 */ image?: string | null; preview?: string; /** 새 방식 항목의 버전 */ rev?: number; versioned?: boolean };
+/** 목록 항목(새 방식이면 rev·versioned가 붙어 온다) */
+type Listed = LibraryItem & { rev?: number; versioned?: boolean };
+const newRequestId = () => crypto.randomUUID();
 
 const BUTTON = "inline-flex items-center justify-center gap-1.5 rounded-xl border border-if-border bg-if-raised px-3 py-2 text-xs font-bold text-if-text hover:border-pink-500/40 disabled:opacity-40 cursor-pointer";
 const PRIMARY = "inline-flex items-center justify-center gap-1.5 rounded-xl if-gradient px-3 py-2 text-xs font-bold text-white disabled:opacity-40 cursor-pointer";
@@ -45,6 +49,9 @@ export function LibraryView({ history, activeId, onApply, onRelease, persona, on
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const topRef = useRef<HTMLDivElement>(null);
+  // 결과가 불확실하면 같은 내용·같은 번호로만 다시 확인(자동 재시도 0)
+  const pendingSave = useRef<Pending | null>(null);
+  const pendingDelete = useRef<Pending | null>(null);
 
   const load = async () => {
     try {
@@ -95,9 +102,15 @@ export function LibraryView({ history, activeId, onApply, onRelease, persona, on
   });
   const save = () => run("저장 중...", async () => {
     if (!draft) return;
-    const { preview: _preview, ...body } = draft;
-    void _preview;
-    await request("/api/library", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const built = buildSave(draft, pendingSave.current, newRequestId);
+    pendingSave.current = built.pending;
+    const res = await fetch("/api/library", { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(built.body) });
+    const r = interpretResult(res.status, await res.json().catch(() => ({})));
+    if (!r.done) {
+      if (!r.keep) pendingSave.current = null;
+      throw new Error(r.message);
+    }
+    pendingSave.current = null;
     setDraft(null);
     await load();
   });
@@ -105,8 +118,16 @@ export function LibraryView({ history, activeId, onApply, onRelease, persona, on
     const data = await request(`/api/library?id=${encodeURIComponent(item.id)}`);
     onApply(data.item, data.image);
   });
-  const remove = (item: LibraryItem) => run("지우는 중...", async () => {
-    await request(`/api/library?id=${encodeURIComponent(item.id)}`, { method: "DELETE" });
+  const remove = (item: Listed) => run("지우는 중...", async () => {
+    const built = buildDelete(item, pendingDelete.current, newRequestId);
+    pendingDelete.current = built.pending;
+    const res = await fetch(built.url, { method: "DELETE", cache: "no-store" });
+    const r = interpretResult(res.status, await res.json().catch(() => ({})));
+    if (!r.done) {
+      if (!r.keep) pendingDelete.current = null;
+      throw new Error(r.message);
+    }
+    pendingDelete.current = null;
     setRemoveId("");
     if (item.id === activeId) onRelease();
     await load();
@@ -221,7 +242,7 @@ export function LibraryView({ history, activeId, onApply, onRelease, persona, on
                     {item.id === activeId
                       ? <button type="button" onClick={onRelease} className={BUTTON}>사용 해제</button>
                       : <button type="button" data-library-use disabled={!!busy} onClick={() => void use(item)} className={PRIMARY}>불러와서 사용</button>}
-                    <button type="button" aria-label="수정" onClick={() => edit({ id: item.id, kind: item.kind, name: item.name, note: item.note, look: item.look ?? {}, preview: item.imageUrl })} className={BUTTON}><Pencil className="h-4 w-4" /></button>
+                    <button type="button" aria-label="수정" onClick={() => edit({ id: item.id, kind: item.kind, name: item.name, note: item.note, look: item.look ?? {}, preview: item.imageUrl, rev: (item as Listed).rev, versioned: (item as Listed).versioned })} className={BUTTON}><Pencil className="h-4 w-4" /></button>
                     <button type="button" aria-label="삭제" onClick={() => setRemoveId(item.id)} className={BUTTON}><Trash2 className="h-4 w-4" /></button>
                   </div>
                 )}

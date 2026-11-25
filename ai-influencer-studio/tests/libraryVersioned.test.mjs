@@ -54,6 +54,7 @@ function fake({ uploadFail = null, commitThrows = false, legacy = [] } = {}) {
         if (active + prepared + leg >= 50) return { status: "limit" };
       }
       if (a.p_op !== "create" && (!it || it.state !== "active")) return { status: "conflict", reason: it ? "deleted" : "missing" };
+      if (a.p_op !== "create" && it.kind && it.kind !== a.p_kind) return { status: "conflict", reason: "kind" };
       if (a.p_op !== "create" && it.rev !== a.p_base_rev) return { status: "conflict", reason: "rev", current_rev: it.rev };
       reqs.set(key(a.p_user, a.p_request), { ...a, status: "prepared", json: null, photo: null });
       return { status: "prepared" };
@@ -74,7 +75,7 @@ function fake({ uploadFail = null, commitThrows = false, legacy = [] } = {}) {
       if ((r.p_staged_json && r.json === "failed") || (r.p_staged_photo && r.photo === "failed")) { r.status = "aborted"; return { status: "aborted", reason: "upload_failed" }; }
       if ((r.p_staged_json && r.json !== "finished") || (r.p_staged_photo && r.photo !== "finished")) return { status: "not_ready" };
       const k = key(a.p_user, r.p_item);
-      if (r.p_op === "create") items.set(k, { rev: 1, state: "active", json: r.p_staged_json, photo: r.p_staged_photo });
+      if (r.p_op === "create") items.set(k, { rev: 1, state: "active", kind: r.p_kind, json: r.p_staged_json, photo: r.p_staged_photo });
       else if (r.p_op === "delete") Object.assign(items.get(k), { rev: items.get(k).rev + 1, state: "deleted", json: null, photo: null });
       else Object.assign(items.get(k), { rev: items.get(k).rev + 1, json: r.p_staged_json, photo: r.p_photo_mode === "new" ? r.p_staged_photo : r.p_photo_mode === "remove" ? null : items.get(k).photo });
       r.status = "committed"; r.result_rev = items.get(k).rev;
@@ -648,15 +649,14 @@ test("K-3 완료 재문의: 같은 kind·ID·경로·rev, 목록·용량·업로
   assert.equal(t.reqs.get(`${U}|${req(1)}`).p_kind, "place");
 });
 
-test("K-4 기존 경로 보존: 주입 없으면 장소·프롬프트는 null(기존 store), 주입돼도 장소 수정(baseRev)은 null, 페르소나 기존 경로 그대로", async () => {
+test("K-4 기존 경로 보존: 주입 없으면 장소·프롬프트는 신규·수정 모두 null(기존 store)", async () => {
   const u = fake();
   delete u.deps.getRequestRow;
   assert.equal(await saveVersioned(u.deps, { ...place(), itemId: ITEM, requestId: req(1) }), null);
   assert.equal(await saveVersioned(u.deps, { ...promptItem(), itemId: ITEM, requestId: req(1) }), null);
   assert.deepEqual([prepares(u), u.calls.list, u.calls.upload], [0, 0, 0]);
-  const t = fake();
-  assert.equal(await saveVersioned(t.deps, { ...place(), itemId: ITEM, requestId: req(1), baseRev: 1 }), null);
-  assert.equal(prepares(t), 0);
+  assert.equal(await saveVersioned(u.deps, { ...place(), itemId: ITEM, requestId: req(1), baseRev: 1 }), null);
+  assert.equal(prepares(u), 0);
 });
 
 test("K-5 세 종류 합산 50: 구형 49 + 장소 신규가 준비 상태로 남으면 다른 종류(프롬프트·페르소나) 신규는 limit·업로드 0", async () => {
@@ -690,4 +690,49 @@ test("K-6 장소 사진 재개·차단: 사진 finished 뒤 JSON 전 중단 → 
   u.deps.checkQuota = async () => ({ allowed: false, message: "부족" });
   const b = await saveVersioned(u.deps, { ...place(), image: JPG, itemId: ITEM, requestId: req(1) });
   assert.deepEqual([b.status, u.calls.upload], [403, 0]);
+});
+
+// ── 연결 1~2단계(주인님 직접 승인 2026-11-25 「진행해」) ──
+test("W-1 목록: active 장소·프롬프트 행도 현재 JSON으로 보이고(versioned·rev·사진 주소), 행이 있는 구형 사본은 숨김", async () => {
+  const PR = "bbbbbbbb-0000-4000-8000-000000000004";
+  const rj = (item, r) => `${U}/library/${item}.r-${r}.json`, rp = (item, r) => `${U}/library/${item}.p-${r}.jpg`;
+  const rows = [
+    { id: PLACE, kind: "place", rev: 2, state: "active", current_json_path: rj(PLACE, req(3)), current_photo_path: rp(PLACE, req(3)) },
+    { id: PR, kind: "prompt", rev: 1, state: "active", current_json_path: rj(PR, req(4)), current_photo_path: null },
+  ];
+  const files = {
+    [rj(PLACE, req(3))]: { kind: "place", name: "새 카페", note: "창가", look: {}, id: PLACE, updatedAt: 300 },
+    [rj(PR, req(4))]: { kind: "prompt", name: "아침", note: "커피", look: {}, id: PR, updatedAt: 200 },
+  };
+  const t = readFake({ rows, files, legacy: [{ id: PLACE, kind: "place", name: "옛 카페", note: "", look: {}, updatedAt: 100 }] });
+  const r = await listVersioned(t.deps, t.legacyApi);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.items.map((i) => [i.id, i.kind, i.name, i.rev, i.versioned]), [[PLACE, "place", "새 카페", 2, true], [PR, "prompt", "아침", 1, true]]);
+  assert.equal(r.body.items[0].imageUrl, `https://signed/${rp(PLACE, req(3))}`);
+});
+
+test("W-2 장소·프롬프트 수정(주입): 기준 버전으로 새 경로 저장 → rev 2, 새 요청 번호 경로, p_kind 실제 종류", async () => {
+  const t = fake();
+  await saveVersioned(t.deps, { kind: "place", name: "한강", note: "노을", image: JPG, itemId: ITEM, requestId: req(1) });
+  const r = await saveVersioned(t.deps, { kind: "place", name: "한강 밤", note: "야경", itemId: ITEM, requestId: req(2), baseRev: 1 });
+  assert.deepEqual([r.status, r.body.status, r.body.rev], [200, "committed", 2]);
+  assert.equal(t.calls.prepareArgs.at(-1).p_kind, "place");
+  assert.equal(t.items.get(`${U}|${ITEM}`).json, `${U}/library/${ITEM}.r-${req(2)}.json`);
+  assert.equal(t.items.get(`${U}|${ITEM}`).photo, `${U}/library/${ITEM}.p-${req(1)}.jpg`, "사진을 안 보내면 그대로");
+  const u = fake();
+  await saveVersioned(u.deps, { kind: "prompt", name: "아침", note: "커피", itemId: ITEM, requestId: req(1) });
+  const p = await saveVersioned(u.deps, { kind: "prompt", name: "아침", note: "차", itemId: ITEM, requestId: req(2), baseRev: 1 });
+  assert.deepEqual([p.status, p.body.rev], [200, 2]);
+});
+
+test("W-3 삭제는 실제 종류로: kind 전달 시 장소 삭제 커밋, 빠지면 기존처럼 persona라 종류 충돌 409, 이상한 종류 400·DB 0", async () => {
+  const t = fake();
+  await saveVersioned(t.deps, { kind: "place", name: "한강", note: "노을", itemId: ITEM, requestId: req(1) });
+  const miss = await deleteVersioned(t.deps, { itemId: ITEM, requestId: req(5), baseRev: 1 });
+  assert.deepEqual([miss.status, miss.body.reason], [409, "kind"]);
+  const ok = await deleteVersioned(t.deps, { itemId: ITEM, requestId: req(6), baseRev: 1, kind: "place" });
+  assert.deepEqual([ok.status, ok.body.status, t.items.get(`${U}|${ITEM}`).state], [200, "committed", "deleted"]);
+  const before = t.calls.rpc.length;
+  assert.equal((await deleteVersioned(t.deps, { itemId: ITEM, requestId: req(7), baseRev: 2, kind: "video" })).status, 400);
+  assert.equal(t.calls.rpc.length, before);
 });

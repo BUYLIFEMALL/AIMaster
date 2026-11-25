@@ -140,8 +140,8 @@ async function commitOutcome(d: VersionedDeps, requestId: string): Promise<Resul
 /** persona 만들기·수정. persona가 아니면 null(라우트가 기존 store.ts로). body: {kind,name,note,look,image?, itemId, requestId, baseRev?} */
 export async function saveVersioned(d: VersionedDeps, body: unknown): Promise<Result | null> {
   const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
-  // persona는 지금처럼. place·prompt는 주입된 격리 신규(공용 예약)일 때만 — 그 밖(주입 없음·수정)은 null(라우트가 기존 store.ts로)
-  if (b.kind !== "persona" && !(d.getRequestRow && b.baseRev === undefined && (b.kind === "place" || b.kind === "prompt"))) return null;
+  // persona는 지금처럼. place·prompt는 getRequestRow가 주입된 연결(신규·수정)일 때만 — 주입 없음은 null(라우트가 기존 store.ts로)
+  if (b.kind !== "persona" && !(d.getRequestRow && (b.kind === "place" || b.kind === "prompt"))) return null;
   const checked = checkLibraryInput(b);
   if (!checked.ok) return fail(400, checked.error);
   const itemId = b.itemId, requestId = b.requestId;
@@ -171,7 +171,7 @@ export async function saveVersioned(d: VersionedDeps, body: unknown): Promise<Re
     prep = gateToPrepare(g);
   } else try {
     prep = await d.rpc("aif_library_prepare", {
-      p_user: d.userId, p_request: requestId, p_item: itemId, p_op: op, p_kind: "persona", p_base_rev: baseRev, p_fingerprint: fingerprint,
+      p_user: d.userId, p_request: requestId, p_item: itemId, p_op: op, p_kind: kind, p_base_rev: baseRev, p_fingerprint: fingerprint,
       p_photo_mode: photo.mode, p_staged_json: p.json, p_staged_photo: p.photo, p_legacy_ids: [], p_source: null,
     });
   } catch { return unknown(requestId); }
@@ -207,16 +207,18 @@ export async function saveVersioned(d: VersionedDeps, body: unknown): Promise<Re
   return commitOutcome(d, requestId);
 }
 
-/** persona 지우기 — 삭제 표식만(행 영구 보존). 파일 정리는 회수 단계(이번 범위 밖, 실제 삭제 0). */
+/** 지우기 — 삭제 표식만(행 영구 보존). kind는 실제 종류(SQL이 대조, 없으면 기존처럼 persona). 파일 정리는 회수 단계. */
 export async function deleteVersioned(d: VersionedDeps, body: unknown): Promise<Result> {
   const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   const { itemId, requestId, baseRev } = b;
+  const kind = b.kind === undefined || b.kind === null || b.kind === "" ? "persona" : b.kind;
+  if (kind !== "persona" && kind !== "place" && kind !== "prompt") return fail(400, "종류가 올바르지 않습니다.");
   if (typeof itemId !== "string" || !UUID.test(itemId) || typeof requestId !== "string" || !UUID.test(requestId)) return fail(400, "요청 번호가 올바르지 않습니다.");
   if (typeof baseRev !== "number" || !Number.isInteger(baseRev) || baseRev < 1) return fail(400, "기준 버전이 올바르지 않습니다.");
   const fingerprint = requestFingerprint({ op: "delete", itemId, baseRev, input: null, photo: { mode: "none" } });
   let prep: Record<string, unknown>;
   try { prep = await d.rpc("aif_library_prepare", {
-    p_user: d.userId, p_request: requestId, p_item: itemId, p_op: "delete", p_kind: "persona", p_base_rev: baseRev, p_fingerprint: fingerprint,
+    p_user: d.userId, p_request: requestId, p_item: itemId, p_op: "delete", p_kind: kind, p_base_rev: baseRev, p_fingerprint: fingerprint,
     p_photo_mode: "none", p_staged_json: null, p_staged_photo: null, p_legacy_ids: [], p_source: null,
   }); } catch { return unknown(requestId); }
   const early = prepareOutcome(prep, requestId);
@@ -265,7 +267,7 @@ async function readCurrent(d: ReadDeps, row: ItemRow): Promise<{ row: ItemRow; j
   return j2 ? { row: again, json: j2 } : null;
 }
 
-/** 목록: 새 표 active persona(현재 JSON) + 구형 목록. 같은 id는 새 표가 우선, 새 표에 행이 있는(지운 것 포함) id의 구형 사본은 숨김. */
+/** 목록: 새 표 active 행(세 종류, 현재 JSON) + 구형 목록. 같은 id는 새 표가 우선, 새 표에 행이 있는(지운 것 포함) id의 구형 사본은 숨김. */
 export async function listVersioned(d: ReadDeps, legacy: LegacyRead): Promise<Result> {
   let active: ItemRow[];
   try { active = await d.listActiveRows(ACTIVE_MAX + 1); } catch { return fail(500, "페르소나·소재를 불러오지 못했습니다."); }
@@ -282,7 +284,7 @@ export async function listVersioned(d: ReadDeps, legacy: LegacyRead): Promise<Re
   // 두 조회 사이에 커밋이 끼면 같은 id가 다른 rev로 두 번 보일 수 있다 — 높은 rev가 진실(Mac 반례 1). 최신이 deleted면 어느 사본도 표시 0.
   const latest = new Map<string, ItemRow>();
   for (const r of [...active, ...known]) { const cur = latest.get(r.id); if (!cur || r.rev > cur.rev) latest.set(r.id, r); }
-  const live = [...latest.values()].filter((r) => r.state === "active" && r.kind === "persona");
+  const live = [...latest.values()].filter((r) => r.state === "active" && (r.kind === "persona" || r.kind === "place" || r.kind === "prompt"));
   let unreadable = 0;
   const fresh = (await Promise.all(live.map(async (r) => {
     const got = await readCurrent(d, r);
