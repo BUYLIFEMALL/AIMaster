@@ -1108,3 +1108,4 @@ ENGINE-MODEL-ROOT-CONTRACT 보강 2 / CC-MUSIC-01: Master msg_7e4f69e306bf. 같�
 IMG-ENGINE-ROOT-UI / CC-ECOM-01 해제(engineView.ts·EnginePanels.tsx·jobsView.ts는 바뀌지 않음).
 MOV-M2-2-AVS-READ / CC-MOVIE-01: Master msg_3b2f9337ae7c. docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md M2 절 상태 갱신 + 결과 .ai/results/MOV-M2-2-AVS-LOUDNESS-READ-CC-MOVIE-01.md(새). 제품 편집·공용·사본·렌더·빌드·배포 0.
 ENGINE-MODEL-ROOT-CONTRACT 보강 2 / CC-MUSIC-01 해제: 6d25b6718.
+MOV-M2-2-AVS-READ 해제 / CC-MOVIE-01: 4fa1ea845.
