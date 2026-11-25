@@ -1139,3 +1139,4 @@ MOV-M2-2-TRACK-GUARD 해제 / CC-MOVIE-01: a684b4d67.
 AIF-PERSONA-COPY-LOCAL / CC-SNS-01: Master msg_0e5bd2d4b1fe. 새 파일 ai-influencer-studio/src/lib/library/migrate.ts·tests/libraryMigrate.test.mjs만(route·versioned·SQL·스위치 변경 0). 모의 복사·검증, 운영 0.
 ENGINE-MODEL-ROOT-GATEWAY / CC-MUSIC-01 해제: b77762173.
 IMG-ENGINE-ROOT-UI 기존 이동 확인창 잠금 / CC-ECOM-01 해제(tests/engineScreen.test.mjs 기대값 1줄 포함).
+AIF-PERSONA-APP-DELTA / CC-SNS-01: Master msg_34a46ff1f67a(Mac msg_39072bba2c6e 3건). ai-influencer-studio/src/lib/library/versioned.ts·tests/libraryVersioned.test.mjs만. 복사(migrate.ts·libraryMigrate.test.mjs)는 보류·미커밋 격리. 운영·빌드 0.
