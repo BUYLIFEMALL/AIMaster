@@ -1371,3 +1371,4 @@ AIF-TISTORY-PASS-NOTE / CC-SNS-01 해제: f3094bf41 · 8fad03585.
 FIS-RECOVERING-TEXT / CC-ECOM-01 등록(Master msg_ab08dbf1a76d): free-image-studio/src/lib/studio/folderView.ts, tests/folderView.test.mjs.
 ENGINE-089-N5-OUTPUT / CC-MUSIC-01: Master msg_cb92ae4299ec. free-music-studio/engine/src/modelRootView.mjs·tests/modelRootView.test.mjs만. 설정·기능 광고·실행기·실제 파일·빌드·배포 0.
 FIS-RECOVERING-TEXT / CC-ECOM-01 해제.
+ENGINE-089-N5-OUTPUT / CC-MUSIC-01 해제: 56de38bec.
