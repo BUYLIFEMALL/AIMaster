@@ -17,7 +17,12 @@ async function listAllNames(bucket: Bucket, dir: string): Promise<{ name: string
     let res: { data?: unknown; error?: unknown } | undefined;
     try { res = await bucket.list(dir, { limit: PAGE, offset: page * PAGE, sortBy: { column: "name", order: "asc" } }); } catch { return null; }
     if (!res || typeof res !== "object" || res.error || !Array.isArray(res.data)) return null;
-    for (const e of res.data as unknown[]) if (e && typeof e === "object" && typeof (e as { name?: unknown }).name === "string") all.push(e as { name: string });
+    for (const e of res.data as unknown[]) {
+      // 이름 없는·이름이 문자열 아님·빈 이름·비객체(배열 포함) 항목은 건너뛰지 않고 페이지 전체 불완전(Mac msg_bf244128dcc8)
+      const name = e && typeof e === "object" && !Array.isArray(e) ? (e as { name?: unknown }).name : undefined;
+      if (typeof name !== "string" || !name) return null;
+      all.push({ name });
+    }
     if (res.data.length < PAGE) return all;
   }
   return null;

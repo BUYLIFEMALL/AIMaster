@@ -186,3 +186,31 @@ test("P-3 페이지가 끝없이 꽉 차면(상한 초과) 불완전으로 500 �
   assert.equal((await listLibrary(t.deps())).status, 500);
   assert.ok(calls <= 100, String(calls));
 });
+
+// ── 페이지 항목 형식(Master msg_7bf9aeaea98c · Mac msg_bf244128dcc8) ──
+test("R-1 뒤쪽 페이지에 이름 없는·이름이 문자열 아닌·빈 이름·비객체 항목이 섞이면 페이지 전체 불완전 — 목록 500, 신규 500·쓰기 0", async () => {
+  for (const bad of [null, {}, { name: 5 }, { name: "" }, "x.json", [1]]) {
+    const t = fake({ listPage: (offset) => (offset >= 1000 ? { data: [{ name: `${id(9)}.json` }, bad], error: null } : undefined) });
+    for (let i = 0; i < 1000; i += 1) t.files.set(verFile(i), Buffer.from("{}"));
+    assert.equal((await listLibrary(t.deps())).status, 500, JSON.stringify(bad));
+    const before = t.files.size;
+    assert.equal((await saveLibrary(t.deps(), { kind: "place", name: "새것", note: "x" })).status, 500, JSON.stringify(bad));
+    assert.equal(t.files.size, before);
+  }
+});
+
+test("R-2 정상 폴더 항목(id·metadata null)과 신형 파일은 그대로 — 구형 49 + 폴더 항목이면 50번째 허용·51번째 거절", async () => {
+  const t = fake();
+  for (let i = 0; i < 1200; i += 1) t.files.set(verFile(i), Buffer.from("{}"));
+  for (let i = 0; i < 49; i += 1) {
+    const id_ = id(2000 + i);
+    t.files.set(`${U}/library/${id_}.json`, Buffer.from(JSON.stringify({ kind: "place", name: `공간${i}`, note: "x", look: {}, id: id_, updatedAt: i })));
+  }
+  const deps = t.deps();
+  const real = deps.bucket.list;
+  deps.bucket = { ...deps.bucket, list: async (dir, opts) => { const r = await real(dir, opts); return (opts.offset ?? 0) === 0 ? { data: [{ name: "persona", id: null, metadata: null }, ...r.data], error: null } : r; } };
+  const list = await listLibrary(deps);
+  assert.deepEqual([list.status, list.body.items.length], [200, 49]);
+  assert.equal((await saveLibrary(deps, { kind: "place", name: "50번째", note: "x" })).status, 200);
+  assert.equal((await saveLibrary(deps, { kind: "place", name: "51번째", note: "x" })).status, 400);
+});
