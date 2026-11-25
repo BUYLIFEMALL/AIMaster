@@ -39,3 +39,16 @@ and not (o.bucket_id = 'aif-history' and starts_with(o.name, e.id::text || '/lib
 ## 5. 남은 것
 - 공용 함수(다른 담당·0077과 같은 영역) 편집이라 운영 적용 순번·범위 점유는 Master 결정.
 - 장소·프롬프트를 같은 예외에 넣을지는 미결정(지금 결정은 「ㄴ = 페르소나만」).
+
+## 6. 격리 실제 함수 시험 결과 (2026-11-26, Master `msg_620d38bac117`)
+- 시험: `tests/sql/persona_keep_p3.test.mjs` — 로컬 Docker `aww-pg-test`(`_fixtureGuard` 지문 확인)에 전용 새 DB `qa_aif_p3_keep_20261126`, 끝나면 oid 확인 뒤 삭제(잔류 0 확인). 운영 접속 0.
+- 대역: profiles·정책 함수(보관 30일/포스팅 90일)·포스팅 기록·추적 버킷·`storage.objects`, 운영 ACL `{postgres=X, service_role=X}` 재현. 원복판·후보판·확인판은 고정 SHA-256로 묶음.
+- 결과 7/7, 두 번:
+  1. 원문(=원복판) 본문 md5 9c16f51c…·ACL·속성(security definer·stable·search_path "") 운영과 같음, 확인 SQL `original`.
+  2. 원문 실제 실행 — 만료된 기간 연장 회원의 persona JSON·사진·personax·장소/프롬프트 루트·구형 원본·history·다른 버킷 모두 후보. 0073(workspace-files)·0076(mall-builder-private)·최근 5일·포스팅 90일 미만·수동 열외·일반 회원은 제외.
+  3. 후보 적용 — 본문 md5 7b4e7376…, ACL·속성 그대로(create or replace가 권한 유지), 확인 SQL `candidate`.
+  4. 후보 실제 실행 — 원문 대비 **빠진 행 = 각 회원 자기 persona 접두 행만**(A의 JSON·사진, B의 자기 폴더 2건), 새로 생긴 행 0. personax·장소/프롬프트·구형·history·다른 버킷은 그대로.
+  5. max_rows 1·2 상한 지킴, 본문에 정렬 없음(원문과 같음 — 호출부 순서는 보장되지 않음).
+  6. anon·authenticated 실행 `permission denied`, service_role 허용.
+  7. 원복 — md5·ACL·속성·결과 집합 원문과 같음, 확인 SQL `original`.
+- **짚어 둘 점(기존 동작, 후보가 바꾸지 않음)**: 중앙 함수는 「이름에 회원 번호가 들어 있으면 그 회원 파일」로 본다(`like '%uid%'`). 그래서 B의 persona 폴더 파일 이름에 A의 번호가 들어 있으면, B 쪽 행은 후보로 빠지지만 **A 귀속 행으로는 여전히 정리 후보**다. 우리 경로의 항목·요청 번호는 무작위 UUID라 다른 회원 번호와 겹칠 일은 사실상 없지만, 완전히 막으려면 「aif-history에서 `^{UUID}/library/persona/` 모양이면 누구 귀속이든 제외」로 넓히는 대안이 있다 — 결정은 Master.
