@@ -86,6 +86,8 @@
 
 **요청 회원 일치 확인(2026-11-26, Master msg_e93e638ed8fa)**: 화면이 확인한 회원 id를 요청 머리글 `x-expected-member`로 보내고(주소·본문·로그·응답에 없음), 서버가 키 조회·외부 호출 전에 서버 인증 회원과 직접 비교(`utils/expectedMember.ts`). 수집 POST는 저장 설정(새 방식)을 보낸 요청이면 머리글 필수·일치 필수, 설정 없는 예전 Sonar 요청은 머리글을 보냈을 때만 비교(호환). 새 GET 모델 목록은 머리글 필수·일치 필수. 어긋나면 409 `member_mismatch` + 「계정이 바뀌었습니다, 새로고침, 입력은 그대로」 — 키 조회·Perplexity/OpenAI 호출·저장 0.
 
+**후보 화면 계정 전환 정리(2026-11-26, Master msg_0250056eceab · Mac msg_07fa4c7f41f0 반례 2건)**: 새 `utils/memberScreenGate.ts`(주인 회원 추적: first/keep/switch/logout + 작업 표(ticket)). 후보 화면이 `onAuthStateChange`를 구독(해제 포함)해, 실제 회원 id가 바뀌거나 사용자가 없어질 때만 후보·카테고리·선택·입력·결과·NewsBlur 표시를 모두 비우고(`resetScreen`) 새 회원 자료만 한 번 조회, 로그아웃은 기존 로그인 화면 이동. 같은 회원 토큰 갱신·설정 왕복은 그대로(본인 초안 유지). 콜백 안에서는 판단만 하고 auth 호출·대기는 다음 차례(setTimeout)로 미뤄 재진입을 피함. 후보·카테고리·NewsBlur 조회, 수집 결과, 이동·삭제 결과는 시작 때 받은 작업 표가 지금 회원과 같을 때만 화면에 반영(늦은 A 응답은 B 화면에 안 들어감). 쇼츠 검색은 회원별로 새로 만듦(`key={userId}`). POST 머리글·서버 검증·자동 수집 0 유지.
+
 **모의 종단 시험**(`tests/perplexity-flow.test.cjs` 12개): 설정에서 모델 선택·저장 → 후보 화면 입력(주제·카테고리) 보관 → 설정 다녀와 복원 → 「수집」 → 라우트 → 실제 요청 주소·본문(`/search` query, Orchestrator model, 회원 본인 키) → 구조화 1회·저장 1회(주제·카테고리) → 저장 설정을 지우면 다시 Sonar 요청. 외부 호출 0.
 
 **출처·예약 동작 유지**: 후보 저장 형식(`source_type='perplexity'`, `source_input`=주제, 카테고리)은 그대로이고, Perplexity 수집에는 예약 기능이 없어 영향 없음.

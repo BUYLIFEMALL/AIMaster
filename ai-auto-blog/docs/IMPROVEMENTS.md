@@ -1,3 +1,5 @@
+> **⏳ 미배포 대기(2026-11-26, CC-BLOG-01, Master msg_0250056eceab) — 후보 화면 계정 전환 시 이전 회원 자료 제거**: 새 `utils/memberScreenGate.ts` + 후보 화면 로그인 상태 구독, 실제 회원 변경·로그아웃 때만 화면 초기화(같은 회원 토큰 갱신·설정 왕복은 유지), 늦은 이전 회원 응답 무시. 시험 `tests/member-screen-gate.test.cjs` 6개(Mac 반례 2건: A→B 느린 A 조회, 로그아웃 뒤 늦은 수집 결과). 다음: Mac 두 반례 재검수.
+
 > **⏳ 미배포 대기(2026-11-26, CC-BLOG-01, Master msg_e93e638ed8fa) — Perplexity 요청과 서버 인증 회원 일치 확인**: 새 `utils/expectedMember.ts`, 수집 POST·모델 목록 GET이 머리글 `x-expected-member`를 서버 인증 회원과 키 조회 전에 비교(새 방식·새 경로는 필수, 예전 Sonar는 보냈을 때만), 어긋나면 409 `member_mismatch`(키 조회·외부 호출·저장 0, 입력 보존). 시험: 브라우저 A·서버 B 모의, 누락, 같은 회원 정상, 예전 Sonar 회귀(`tests/perplexity-flow.test.cjs`). 다음: Mac 독립 검수 1회.
 
 > **⏳ 미배포 대기(2026-11-26, CC-BLOG-01, Master msg_614e378ebc2d) — Perplexity 검색 방식 설정 회원별 저장**: 저장 키 `ai-auto-blog:perplexity-setting:<회원 id>`(예전 공용 키 값은 적용·이관 안 함), 설정 페이지 → 카드에 확인한 회원 id 전달, 회원 전환 시 카드 상태 초기화·늦은 목록 응답 무시, 후보 화면은 요청 직전 현재 회원 재확인. 시험 `tests/perplexity-flow.test.cjs` 13개(같은 브라우저 두 회원 시험 추가). 다음: Mac 독립 검수 1회.

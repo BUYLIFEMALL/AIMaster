@@ -182,7 +182,10 @@ test('page: failure keeps topic and category, shows a settings link for key/bala
   assert.match(page, /setErrorCode\(/)
   assert.match(page, /SETTINGS_FIX_CODES/)
   assert.match(page, /href="\/settings"/)
-  assert.ok(!/setPerplexityTopic\(''\)/.test(page), 'topic is never cleared')
-  assert.ok(!/setCollectCategoryId\(''\)/.test(page), 'category is never cleared')
+  // 계정 전환·로그아웃 초기화(resetScreen, Master msg_0250056eceab) 밖에서는 주제·카테고리를 지우지 않는다
+  const rs = page.indexOf('const resetScreen')
+  const outside = page.slice(0, rs) + page.slice(page.indexOf('\n  }\n', rs))
+  assert.ok(!/setPerplexityTopic\(''\)/.test(outside), 'topic is never cleared outside an account reset')
+  assert.ok(!/setCollectCategoryId\(''\)/.test(outside), 'category is never cleared outside an account reset')
   assert.ok(!/setTimeout\([^)]*handle(Collect|PerplexitySubmit)/.test(page), 'no automatic retry')
 })

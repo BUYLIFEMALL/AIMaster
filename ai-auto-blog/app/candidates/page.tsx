@@ -3,7 +3,7 @@
 export const dynamic = 'force-dynamic'
 
 import { ImageStorageNotice } from '@/blog/components/settings/ImageStorageNotice'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/blog/utils/supabase/client'
@@ -11,6 +11,7 @@ import { getBlogBasePath, getBlogAuthPath } from '@/blog/utils/basePath'
 import CategoryManagementModal from '@/blog/app/_components/CategoryManagementModal'
 import ShortsSearch from '@/blog/components/candidates/ShortsSearch'
 import { clearCollectDraft, saveCollectDraft, takeCollectDraft } from '@/blog/utils/collectDraft'
+import { createMemberScreenGate, type MemberTicket } from '@/blog/utils/memberScreenGate'
 import { PERPLEXITY_MODE_INFO, readSavedPerplexitySetting, validatePerplexitySetting } from '@/blog/utils/ai/perplexityModels'
 
 interface Candidate {
@@ -68,6 +69,8 @@ export default function CandidatesPage() {
   const router = useRouter()
   const [supabase, setSupabase] = useState<BrowserSupabase | null>(null)
   const [basePath, setBasePath] = useState('')
+  // 2026-11-26 Master msg_0250056eceab: 이 화면의 주인 회원. 회원이 바뀌거나 로그아웃하면 이전 회원 자료를 지우고, 늦은 이전 회원 응답은 버린다.
+  const gateRef = useRef(createMemberScreenGate())
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -116,32 +119,86 @@ export default function CandidatesPage() {
   const [nbPasswordInput, setNbPasswordInput] = useState('')
   const [nbSaving, setNbSaving] = useState(false)
 
-  const loadCandidates = async (sb: BrowserSupabase, userId: string) => {
+  const loadCandidates = async (sb: BrowserSupabase, userId: string, ticket: MemberTicket | null) => {
     const { data } = await sb
       .from('blog_candidates')
       .select('*')
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
+    if (!gateRef.current.isCurrent(ticket)) return
     setCandidates(data ?? [])
   }
 
-  const loadCategories = async (sb: BrowserSupabase) => {
+  const loadCategories = async (sb: BrowserSupabase, ticket: MemberTicket | null) => {
     const { data } = await sb.from('blog_categories').select('id, name, slug').order('id', { ascending: true })
+    if (!gateRef.current.isCurrent(ticket)) return
     setCategories(data ?? [])
   }
 
-  const loadNewsblurFeeds = async () => {
+  const loadNewsblurFeeds = async (ticket: MemberTicket | null) => {
     try {
       const res = await fetch('/api/newsblur-account/feeds')
       const data = await res.json()
+      if (!gateRef.current.isCurrent(ticket)) return
       setNewsblurConnected(!!data.connected)
       setNewsblurUsername(data.username ?? null)
       setNewsblurFeeds(data.feeds ?? [])
       setNewsblurLoadError(data.error ?? null)
       if (data.feeds?.length > 0) setSelectedFeedId(data.feeds[0].id)
     } catch {
+      if (!gateRef.current.isCurrent(ticket)) return
       setNewsblurLoadError('NewsBlur 연결 상태를 확인하지 못했습니다.')
     }
+  }
+
+  // 이전 회원의 후보·카테고리·입력·선택·결과·연결 표시를 모두 비운다(회원 전환·로그아웃 때만).
+  const resetScreen = () => {
+    setLoading(true)
+    setUserEmail(null)
+    setUserId('')
+    setPerplexityModeLabel('')
+    setCandidates([])
+    setCategories([])
+    setCategoryFilter('all')
+    setShowCategoryModal(false)
+    setDeletingId(null)
+    setSelectedIds(new Set())
+    setMoveCategoryId('')
+    setIsMoving(false)
+    setMoveMsg(null)
+    setMethod('http')
+    setCollecting(false)
+    setResultMsg(null)
+    setErrorMsg(null)
+    setErrorCode(null)
+    setCollectCategoryId('')
+    setHttpUrl('')
+    setPerplexityTopic('')
+    setNewsblurConnected(false)
+    setNewsblurUsername(null)
+    setNewsblurFeeds([])
+    setNewsblurLoadError(null)
+    setSelectedFeedId('')
+    setNbUsernameInput('')
+    setNbPasswordInput('')
+    setNbSaving(false)
+  }
+
+  // 확인된 회원의 화면을 채운다(그 회원 초안만 복원, 그 회원 자료만 한 번 조회).
+  const enterMember = async (sb: BrowserSupabase, user: { id: string; email?: string | null }, ticket: MemberTicket | null) => {
+    setUserEmail(user.email ?? null)
+    setUserId(user.id)
+    const pplx = validatePerplexitySetting(readSavedPerplexitySetting(user.id))
+    setPerplexityModeLabel(pplx.ok ? PERPLEXITY_MODE_INFO[pplx.mode].label + (pplx.mode === 'search_model' ? ` · ${pplx.model}` : '') : '설정 확인 필요')
+    // 설정에서 돌아온 경우: 같은 회원의 입력 초안을 한 번만 채운다(수집은 회원이 다시 눌러야 실행).
+    const restored = takeCollectDraft(tabStorage(), user.id, Date.now())
+    if (restored) {
+      setMethod(restored.method)
+      setPerplexityTopic(restored.topic)
+      setCollectCategoryId(restored.categoryId)
+    }
+    await Promise.all([loadCandidates(sb, user.id, ticket), loadCategories(sb, ticket), loadNewsblurFeeds(ticket)])
+    if (gateRef.current.isCurrent(ticket)) setLoading(false)
   }
 
   useEffect(() => {
@@ -152,21 +209,31 @@ export default function CandidatesPage() {
         router.push(`${getBlogAuthPath()}?redirect=${getBlogBasePath()}/candidates`)
         return
       }
-      setUserEmail(user.email ?? null)
-      setUserId(user.id)
-      const pplx = validatePerplexitySetting(readSavedPerplexitySetting(user.id))
-      setPerplexityModeLabel(pplx.ok ? PERPLEXITY_MODE_INFO[pplx.mode].label + (pplx.mode === 'search_model' ? ` · ${pplx.model}` : '') : '설정 확인 필요')
-      // 설정에서 돌아온 경우: 같은 회원의 입력 초안을 한 번만 채운다(수집은 회원이 다시 눌러야 실행).
-      const restored = takeCollectDraft(tabStorage(), user.id, Date.now())
-      if (restored) {
-        setMethod(restored.method)
-        setPerplexityTopic(restored.topic)
-        setCollectCategoryId(restored.categoryId)
-      }
-      await Promise.all([loadCandidates(supabase, user.id), loadCategories(supabase), loadNewsblurFeeds()])
-      setLoading(false)
+      if (gateRef.current.onAuthChange('INITIAL', user.id) === 'switch') resetScreen()
+      await enterMember(supabase, user, gateRef.current.ticket())
     })
-  }, [supabase, router])
+  }, [supabase, router]) // eslint-disable-line react-hooks/exhaustive-deps -- 마운트·클라이언트 준비 때 한 번
+
+  // 열린 화면에서 로그인 상태가 바뀌면(다른 회원으로 로그인·로그아웃) 이전 회원 화면을 지운다. 같은 회원 토큰 갱신은 그대로 둔다.
+  useEffect(() => {
+    if (!supabase) return
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      // 콜백 안에서는 판단만 하고 다른 auth 호출·대기는 하지 않는다(재진입 회피). 실제 작업은 다음 차례로 미룬다.
+      const user = session?.user ?? null
+      const decision = gateRef.current.onAuthChange(event, user?.id ?? null)
+      if (decision === 'keep' || decision === 'first') return
+      const ticket = gateRef.current.ticket()
+      setTimeout(() => {
+        resetScreen()
+        if (decision === 'logout') {
+          router.push(`${getBlogAuthPath()}?redirect=${getBlogBasePath()}/candidates`)
+          return
+        }
+        if (user && gateRef.current.isCurrent(ticket)) void enterMember(supabase, user, ticket)
+      }, 0)
+    })
+    return () => subscription.unsubscribe()
+  }, [supabase, router]) // eslint-disable-line react-hooks/exhaustive-deps -- 구독은 클라이언트당 한 번
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) => {
@@ -179,11 +246,13 @@ export default function CandidatesPage() {
 
   const handleMoveSelected = async () => {
     if (selectedIds.size === 0 || !supabase) return
+    const ticket = gateRef.current.ticket()
     setIsMoving(true)
     setMoveMsg(null)
     const categoryId = moveCategoryId === '' ? null : Number(moveCategoryId)
     const ids = Array.from(selectedIds)
     const { error } = await supabase.from('blog_candidates').update({ category_id: categoryId }).in('id', ids)
+    if (!gateRef.current.isCurrent(ticket)) return
     if (error) {
       setMoveMsg('이동 실패: ' + error.message)
     } else {
@@ -195,6 +264,7 @@ export default function CandidatesPage() {
   }
 
   const handleCollect = async (endpoint: string, body: Record<string, unknown>, extraHeaders: Record<string, string> = {}) => {
+    const ticket = gateRef.current.ticket()
     setCollecting(true)
     setResultMsg(null)
     setErrorMsg(null)
@@ -206,22 +276,19 @@ export default function CandidatesPage() {
         body: JSON.stringify(body),
       })
       const data = await res.json()
+      if (!gateRef.current.isCurrent(ticket)) return // 그사이 회원이 바뀌었으면 이전 회원 결과를 보여 주지 않는다
       if (!res.ok || !data.success) {
         setErrorCode(typeof data.code === 'string' ? data.code : null)
         throw new Error(data.error || '수집에 실패했습니다.')
       }
       setResultMsg(`블로그 주제 ${data.count}건을 수집했습니다.`)
       clearCollectDraft(tabStorage())
-      if (supabase) {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser()
-        if (user) await loadCandidates(supabase, user.id)
-      }
+      if (supabase && ticket) await loadCandidates(supabase, ticket.owner, ticket)
     } catch (err) {
+      if (!gateRef.current.isCurrent(ticket)) return
       setErrorMsg(errorText(err, '알 수 없는 오류가 발생했습니다.'))
     } finally {
-      setCollecting(false)
+      if (gateRef.current.isCurrent(ticket)) setCollecting(false)
     }
   }
 
@@ -286,7 +353,7 @@ export default function CandidatesPage() {
       }
       setNbUsernameInput('')
       setNbPasswordInput('')
-      await loadNewsblurFeeds()
+      await loadNewsblurFeeds(gateRef.current.ticket())
     } catch (err) {
       setNewsblurLoadError(errorText(err, 'NewsBlur 계정 연결에 실패했습니다.'))
     } finally {
@@ -303,10 +370,12 @@ export default function CandidatesPage() {
   }
 
   const handleDelete = async (id: string) => {
+    const ticket = gateRef.current.ticket()
     setDeletingId(id)
     try {
       const res = await fetch(`/api/candidates/${id}`, { method: 'DELETE' })
       const data = await res.json()
+      if (!gateRef.current.isCurrent(ticket)) return
       if (!res.ok || !data.success) throw new Error(data.error || '삭제에 실패했습니다.')
       setCandidates((prev) => prev.filter((c) => c.id !== id))
     } catch (err) {
@@ -584,12 +653,14 @@ export default function CandidatesPage() {
 
           {method === 'shorts' && (
             <ShortsSearch
+              key={userId}
               categoryId={collectCategoryId}
               savedSources={savedShortsSources}
               settingsHref={`${basePath}/settings`}
               onSaved={() => {
                 if (!supabase) return
-                supabase.auth.getUser().then(({ data }: { data: { user: { id: string } | null } }) => { if (data?.user) loadCandidates(supabase, data.user.id) })
+                const ticket = gateRef.current.ticket()
+                if (ticket) void loadCandidates(supabase, ticket.owner, ticket)
               }}
             />
           )}
@@ -757,10 +828,9 @@ export default function CandidatesPage() {
         onClose={() => setShowCategoryModal(false)}
         onCategoriesUpdated={() => {
           if (!supabase) return
-          loadCategories(supabase)
-          supabase.auth.getUser().then(({ data }: AuthUserResult) => {
-            if (data?.user) loadCandidates(supabase, data.user.id)
-          })
+          const ticket = gateRef.current.ticket()
+          void loadCategories(supabase, ticket)
+          if (ticket) void loadCandidates(supabase, ticket.owner, ticket)
         }}
       />
     </div>
