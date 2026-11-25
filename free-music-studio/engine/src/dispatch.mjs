@@ -10,12 +10,34 @@
 // - 확인 전 recovering: 모든 동작 뒤 다시 관측(plan 재호출)해서 할 일 0(idle)일 때만 기록을 지우고 idle·settled. 할 일이 남거나 판단이 바뀌면 recovering/failed 유지.
 // - 불명: 계획이 idle·recovering이 아니면(failed 등) 동작 0, 기록 보존.
 
+import { classifyJournalRead } from "./observe.mjs";
+
 const ALLOWED = {
   rename: (o) => typeof o.from === "string" && !!o.from && typeof o.to === "string" && !!o.to && (o.kind === "image" || o.kind === "music"),
   "remove-marked": (o) => typeof o.path === "string" && !!o.path && (o.kind === "image" || o.kind === "music"),
   "cleanup-original": (o) => typeof o.path === "string" && !!o.path && (o.kind === "image" || o.kind === "music"),
 };
-const planOk = (pl) => !!pl && typeof pl === "object" && Array.isArray(pl.ops) && pl.ops.every((o) => o && typeof o === "object" && Object.hasOwn(ALLOWED, o.op) && ALLOWED[o.op](o));
+// 상태-동작 조합까지(Master msg_90bbbe72e0a3): idle은 할 일 0, recovering은 할 일 1개 이상 — 어긋나면 계획 불명
+const planOk = (pl) =>
+  !!pl &&
+  typeof pl === "object" &&
+  Array.isArray(pl.ops) &&
+  ((pl.state === "idle" && pl.ops.length === 0) || (pl.state === "recovering" && pl.ops.length > 0)) &&
+  pl.ops.every((o) => o && typeof o === "object" && Object.hasOwn(ALLOWED, o.op) && ALLOWED[o.op](o));
+
+/** 기록 읽기 — observe와 같은 단일 유효 기록 기준. { absent } | { journal, fp(같은 기록인지 비교용) } | { unknown } */
+async function readOwned(journal) {
+  let jr;
+  try {
+    jr = await journal.read();
+  } catch {
+    return { unknown: "journal-read" };
+  }
+  const c = classifyJournalRead(jr);
+  if (c.kind === "absent") return { absent: true };
+  if (c.kind !== "journal") return { unknown: c.detail };
+  return { journal: c.journal, fp: JSON.stringify(c.journal) };
+}
 
 export function createRecoveryDispatcher({ plan, fx, journal }) {
   let running = false;
@@ -28,23 +50,23 @@ export function createRecoveryDispatcher({ plan, fx, journal }) {
       if (running) return { state: "busy", done: 0, total: 0 };
       running = true;
       try {
-        // 기록 선행 확인 — 기록이 없으면 할 일이 있다는 계획도 믿지 않는다
-        let jr;
-        try {
-          jr = await journal.read();
-        } catch {
-          return { state: "failed", reason: "needs-check", detail: "journal-read", done: 0, total: 0 };
-        }
-        if (jr === null) return { state: "idle", settled: true, done: 0, total: 0 };
-        if (!jr || !jr.journal) return { state: "failed", reason: "needs-check", detail: "journal-unknown", done: 0, total: 0 };
+        const hold = (detail, done = 0, total = 0) => ({ state: "failed", reason: "needs-check", detail, done, total });
+        // 기록 선행 확인 — 기록이 없으면 할 일이 있다는 계획도 믿지 않는다. 손상·비일관 응답(journal+corrupt 등)은 동작 0
+        const first = await readOwned(journal);
+        if (first.absent) return { state: "idle", settled: true, done: 0, total: 0 };
+        if (first.unknown) return hold(first.unknown);
         let pl;
         try {
           pl = await plan();
         } catch {
-          return { state: "failed", reason: "needs-check", detail: "plan-error", done: 0, total: 0 };
+          return hold("plan-error");
         }
-        if (!pl || (pl.state !== "idle" && pl.state !== "recovering")) return { state: "failed", reason: "needs-check", detail: pl?.detail ?? "plan-unknown", done: 0, total: 0 };
-        if (!planOk(pl)) return { state: "failed", reason: "needs-check", detail: "plan-shape", done: 0, total: 0 };
+        if (!pl || (pl.state !== "idle" && pl.state !== "recovering")) return hold(pl?.detail ?? "plan-unknown");
+        if (!planOk(pl)) return hold("plan-shape");
+        // 계획을 세우는 사이 기록이 바뀌거나 다른 작업 기록으로 교체됐으면 동작 0
+        const second = await readOwned(journal);
+        if (second.unknown || second.absent || second.fp !== first.fp) return hold("journal-changed");
+        const jr = { journal: first.journal };
         const total = pl.ops.length;
         let done = 0;
         for (const o of pl.ops) {
@@ -67,6 +89,9 @@ export function createRecoveryDispatcher({ plan, fx, journal }) {
         if (!after || after.state !== "idle" || !Array.isArray(after.ops) || after.ops.length) {
           return after?.state === "failed" ? { state: "failed", reason: "needs-check", detail: after.detail ?? "after-check", done, total } : { state: "recovering", done, total };
         }
+        // 지우기 직전에도 같은 기록(같은 작업·같은 내용)인지 — 바뀌었으면 지우지 않음
+        const third = await readOwned(journal);
+        if (third.unknown || third.absent || third.fp !== first.fp) return hold("journal-changed", done, total);
         try {
           await journal.clear();
         } catch {

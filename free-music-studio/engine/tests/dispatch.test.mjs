@@ -212,3 +212,80 @@ test("정리 확인 전에는 recovering — 동작 뒤 다시 관측해 할 일
   const r2 = await e2.d.run();
   assert.equal(r2.state, "recovering");
 });
+
+// ── Master msg_90bbbe72e0a3 재현·보완 ──
+const GOOD = { jobId: "job1", genBefore: 7, steps: STEPS, ops: OPS, intents: [] };
+const RENAME_OP = { op: "rename", kind: "image", from: NEW_IMG, to: OLD_IMG };
+/** 주입 기록 — read 응답을 차례대로 돌려주고, clear 호출을 센다 */
+function injectedJournal(responses) {
+  let i = 0;
+  const j = {
+    clears: 0,
+    async read() {
+      const r = responses[Math.min(i, responses.length - 1)];
+      i += 1;
+      return typeof r === "function" ? r() : r;
+    },
+    async clear() {
+      j.clears += 1;
+    },
+  };
+  return j;
+}
+
+test("재현 — journal과 corrupt가 함께인 응답은 fx 0·기록 지우기 0", async () => {
+  const w = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
+  const journal = injectedJournal([{ journal: GOOD, corrupt: "parse" }]);
+  const d = createRecoveryDispatcher({ plan: async () => ({ state: "recovering", ops: [RENAME_OP] }), fx: w.fx, journal });
+  const r = await d.run();
+  assert.deepEqual([r.state, r.reason], ["failed", "needs-check"]);
+  assert.deepEqual([w.calls.length, journal.clears], [0, 0]);
+  // 모양 틀린 단일 기록·빈 corrupt 등도 같음
+  for (const resp of [{ journal: { ...GOOD, steps: [null] } }, { corrupt: "" }, { journal: GOOD, extra: 1 }, undefined]) {
+    const jj = injectedJournal([resp]);
+    const out = await createRecoveryDispatcher({ plan: async () => ({ state: "recovering", ops: [RENAME_OP] }), fx: w.fx, journal: jj }).run();
+    assert.equal(out.state, "failed", JSON.stringify(resp));
+    assert.deepEqual([w.calls.length, jj.clears], [0, 0]);
+  }
+});
+
+test("재현 — idle인데 할 일이 있는 계획·recovering인데 할 일 0인 계획은 fx 0·기록 지우기 0", async () => {
+  for (const pl of [{ state: "idle", ops: [RENAME_OP] }, { state: "recovering", ops: [] }]) {
+    const w = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
+    const journal = injectedJournal([{ journal: GOOD }]);
+    const r = await createRecoveryDispatcher({ plan: async () => pl, fx: w.fx, journal }).run();
+    assert.deepEqual([r.state, r.detail], ["failed", "plan-shape"], JSON.stringify(pl));
+    assert.deepEqual([w.calls.length, journal.clears], [0, 0]);
+  }
+});
+
+test("같은 기록 확인 — 계획 사이·지우기 직전에 기록이 바뀌거나 교체되면 동작·지우기 0", async () => {
+  const OTHER = { ...GOOD, jobId: "job2" };
+  const cases = {
+    "계획 사이 다른 작업으로 교체": [{ journal: GOOD }, { journal: OTHER }],
+    "계획 사이 사라짐": [{ journal: GOOD }, null],
+    "계획 사이 손상": [{ journal: GOOD }, { corrupt: "parse" }],
+    "계획 사이 진행 기록 추가": [{ journal: GOOD }, { journal: { ...GOOD, intents: [{ i: 0, op: "prepare", state: "intent" }] } }],
+  };
+  for (const [name, responses] of Object.entries(cases)) {
+    const w = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
+    const journal = injectedJournal(responses);
+    const r = await createRecoveryDispatcher({ plan: async () => ({ state: "recovering", ops: [RENAME_OP] }), fx: w.fx, journal }).run();
+    assert.deepEqual([r.state, r.detail], ["failed", "journal-changed"], name);
+    assert.deepEqual([w.calls.length, journal.clears], [0, 0], name);
+  }
+  // 동작 뒤 지우기 직전에 교체 → 동작은 했지만 지우기 0
+  const w = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
+  const journal = injectedJournal([{ journal: GOOD }, { journal: GOOD }, { journal: OTHER }]);
+  let calls = 0;
+  const plan = async () => (calls++ === 0 ? { state: "recovering", ops: [RENAME_OP] } : { state: "idle", ops: [] });
+  const r = await createRecoveryDispatcher({ plan, fx: w.fx, journal }).run();
+  assert.deepEqual([r.state, r.detail, r.done], ["failed", "journal-changed", 1]);
+  assert.equal(journal.clears, 0);
+  // 같은 기록이 계속 유지되면 정상 지우기 1회
+  const w2 = world({ [NEW_IMG]: { dev: 5, ino: 11 } });
+  const j2 = injectedJournal([{ journal: GOOD }]);
+  let c2 = 0;
+  const r2 = await createRecoveryDispatcher({ plan: async () => (c2++ === 0 ? { state: "recovering", ops: [RENAME_OP] } : { state: "idle", ops: [] }), fx: w2.fx, journal: j2 }).run();
+  assert.deepEqual([r2.state, r2.settled, j2.clears, w2.calls.length], ["idle", true, 1, 1]);
+});
