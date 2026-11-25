@@ -61,11 +61,13 @@ export function resolveMusicDir({ modelsDir = "", hasMusicModels = false, dataDi
  * @param {(a: string, b: string) => boolean} [a.sameVolume] 이름 바꾸기로 옮길 수 있는가
  * @param {(x: string) => string} [a.real] 실제 경로(정션·링크 풀기)
  * @param {{ image?: boolean, music?: boolean }} [a.present] 그 모델 폴더에 받아 둔 것이 있는가(없으면 옮기지 않고 새 자리만 저장 — 「set」)
- * @param {(dir: string) => boolean} [a.nonEmpty] 대상 폴더가 이미 있고 비어 있지 않은가(옮기는 쪽만 검사)
+ * @param {(dir: string) => boolean} [a.nonEmpty] 대상 폴더가 이미 있고 비어 있지 않은가(옮기는 쪽·설정만 바꾸는 쪽 모두 검사)
+ * @param {{ image?: boolean, music?: boolean }} [a.adopt] 대상에 이미 있는 내용을 그대로 쓰기로 회원이 명시적으로 연결했고, 부르는 쪽이 호환 자산인지 검사를 마쳤는가.
+ *   설정만 바꾸는 쪽(set)에서만 의미가 있고, 없으면 내용 있는 대상은 409(파일 처리 0) — 몰래 채택하지 않는다.
  *
  * 크기·남은 공간을 아직 모르면 0으로 치지 않고 { ok:false, status:409, pending:true, reason } — 원본·설정은 손대지 않는다(시도 2 ④).
  */
-export function planRootMove({ target, current, sizes = {}, libraryDirs = [], outputDirs = [], protectedDirs = [], free = () => null, sameVolume = () => false, real = (x) => x, present = {}, nonEmpty = () => false, p = nodePath }) {
+export function planRootMove({ target, current, sizes = {}, libraryDirs = [], outputDirs = [], protectedDirs = [], free = () => null, sameVolume = () => false, real = (x) => x, present = {}, nonEmpty = () => false, adopt = {}, p = nodePath }) {
   if (typeof target !== "string" || !target.trim() || !p.isAbsolute(target.trim())) return { ok: false, status: 400, error: "폴더 경로가 올바르지 않습니다." };
   let root = p.resolve(target.trim());
   if (p.parse(root).root === root) root = p.join(root, MODEL_ROOT_NAME);
@@ -74,6 +76,10 @@ export function planRootMove({ target, current, sizes = {}, libraryDirs = [], ou
   const has = (k) => !!current[k] && present[k] !== false; // 실제로 받아 둔 것이 있는 자리
   const changing = kinds.filter((k) => !current[k] || keyOf(current[k], p, real) !== keyOf(to[k], p, real));
   if (!changing.length) return { ok: true, root, to, steps: [], needBytes: 0, noop: true };
+  // 그림·음악 출발 폴더끼리 같거나 한쪽이 다른 쪽 안 → 하나를 옮기면 다른 하나가 딸려 가므로 거절(Mac msg_0435f742a65c)
+  if (has("image") && has("music") && overlaps(current.image, current.music, p, real)) return { ok: false, status: 400, reason: "sources-overlap", error: "그림·음악 모델 폴더가 서로 겹쳐 있어 한 번에 옮길 수 없습니다. 하나씩 다른 폴더로 옮긴 뒤 다시 시도해 주세요." };
+  // 두 대상의 실제 경로가 같거나 한쪽이 다른 쪽 안(정션·링크 별칭) → 거절
+  if (overlaps(to.image, to.music, p, real)) return { ok: false, status: 400, reason: "targets-overlap", error: "고른 곳의 그림·음악 모델 폴더가 실제로 같은 곳을 가리킵니다. 다른 폴더를 골라 주세요." };
   // 출발·대상 겹침(별칭 포함): 대상이 어느 출발 폴더 안쪽이거나, 출발 폴더가 어느 대상 안쪽이면 거절
   for (const k of kinds) {
     if (!has(k)) continue;
@@ -96,8 +102,13 @@ export function planRootMove({ target, current, sizes = {}, libraryDirs = [], ou
       : { kind: k, from: current[k] || "", to: to[k], method: "set", bytes: 0 }
   );
   const moves = steps.filter((s) => s.method !== "set");
-  for (const s of moves) {
-    if (nonEmpty(s.to)) return { ok: false, status: 409, error: "고른 곳에 이미 같은 이름의 폴더가 있고 비어 있지 않습니다. 다른 폴더를 골라 주세요." };
+  for (const s of steps) {
+    if (!nonEmpty(s.to)) continue;
+    if (s.method === "set" && adopt[s.kind] === true) {
+      s.adopted = true; // 회원이 명시적으로 연결 + 부르는 쪽 호환 검사 완료 — 파일은 그대로, 설정만
+      continue;
+    }
+    return { ok: false, status: 409, reason: "target-not-empty", error: "고른 곳에 이미 같은 이름의 폴더가 있고 비어 있지 않습니다. 다른 폴더를 골라 주세요." };
   }
   const copies = moves.filter((s) => s.method === "copy");
   if (copies.some((s) => !(Number.isFinite(s.bytes) && s.bytes >= 0))) return { ok: false, status: 409, pending: true, reason: "size-unknown", error: "옮길 크기를 아직 재는 중입니다. 잠시 뒤 다시 시도해 주세요." };

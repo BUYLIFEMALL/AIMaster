@@ -129,3 +129,46 @@
   - `gen`이 바뀌었는데 우리 작업이 아님, 이름 바꾸기 양쪽 다 있음, 원본·대상 모두 없음, 복사 원본이 사라짐 → `state:"failed", reason:"needs-check"`, **자동 삭제·자동 되돌리기 0**, 회원에게 「폴더 확인 필요」와 다시 시도 버튼.
 - **합성 순서(구현 때 그대로)**: 1) 계획(`planRootMove`) 2) 기록 생성(`genBefore` 포함) 3) 단계마다 intent 기록 → 실행 → done 기록(준비 → 복사 → 이름 바꾸기 → 확인·완성 표시 → 설정 교체 → 원본 정리) 4) 끝나면 기록 삭제·`idle`. 켤 때 기록이 있으면 관측 → 판정 → `recovering`으로 할 일 수행 → 기록 삭제, 또는 `failed`(기록 보존).
 - 시험: `engine/tests/modelRoot.test.mjs` 22/22 — 준비만·복사 중·이름 바꾸기 직후(기록 전)·설정 교체 직후(기록 전)·정리 끝, 충돌 7가지(모두 할 일 0), 표시 없는 대상 보존, 경로 가리기 6가지.
+
+## 12. 단일 계약(최종) — 9·10·11절을 하나로 (Master msg_a4c6f82e2d9f, Mac msg_0435f742a65c)
+
+> 9·10·11절과 이름·모양이 다르면 **이 절이 기준**이다(9절 `together`는 폐기 → `modelsTogether`·`outputsUnderRoot`).
+
+### 12-1. 상태 칸
+
+| 사이트 | 칸 | 모양 |
+|---|---|---|
+| 무료음악(엔진 소유, 전체 경로) | `GET /status` → `modelRoot` | `{ root, image, music, imageOut, songs, modelsTogether, outputsUnderRoot, move }` |
+| 무료 이미지(격리, 경로 없음) | `GET /image-models` → `root` | `{ name, drive, modelsTogether, outputsUnderRoot, move }` |
+| 무료 이미지 | `GET /image-output` | `{ ok:true, name, drive, set, underRoot, exists }` |
+| 공통 `move` | — | `{ state, kind?, done, total, reason?, message }`, state = `idle`·`pending`·`preparing`·`copying`·`renaming`·`verifying`·`committing`·`cleaning`·`recovering`·`failed` — 경로·파일 이름 없음(`redactPaths`) |
+
+- `modelsTogether` = 그림·음악 모델이 같은 루트 아래, `outputsUnderRoot` = 그림 결과·노래가 루트 아래. 화면은 「모델은 한 루트로 합쳐짐 · 결과 폴더는 따로」를 두 칸으로 그대로 보여 줌.
+- 기능 표시: `model-root`(루트 칸·루트 옮기기), `image-output`(그림 결과 폴더). 없으면(0.8.8 이하) 지금 화면.
+
+### 12-2. 쓰기 주소(정확한 URL)
+
+| 사이트 | 주소 | 요청 → 성공 |
+|---|---|---|
+| 무료음악 | `POST /storage/root` | `{ path }` → 202 `{ ok:true, plan: { steps: [{ kind, method, bytes }], needBytes } }` |
+| 무료음악 | `POST /storage/output` | `{ kind: "image", path }` → `{ ok:true }`(노래는 지금 「노래 저장 폴더」 주소) |
+| 무료 이미지 | `POST /image-models/pick-root` | → `{ ok:true, pickId, name, drive }` · 취소 `pickId:null` (목적 `root`) |
+| 무료 이미지 | `POST /image-models/root` | `{ pickId }` → 202 `{ ok:true, plan: { steps: [{ kind, method }] } }`(바이트·경로 없음) |
+| 무료 이미지 | `POST /image-models/pick-folder` · `POST /image-models/folder` | 0.8.7 그대로(목적 `folder`, 그림 모델만) |
+| 무료 이미지 | `POST /image-output/pick` | → `{ ok:true, pickId, name, drive }` · 취소 `pickId:null` (목적 `output`) |
+| 무료 이미지 | `POST /image-output` | `{ pickId }` → `{ ok:true, name, drive, set:true, underRoot }` |
+| 무료 이미지 | `POST /image-output/open` | → `{ ok:true }` |
+
+- 실패는 모두 `{ ok:false, status, reason, error }`(`normalizeResult` + `redactPaths`). reason: `rejected`·`sources-overlap`·`targets-overlap`·`target-not-empty`·`pending`·`size-unknown`·`free-unknown`·`busy`·`wrong-kind`(번호 소모 안 함)·`used`·`expired`·`missing`·`no-space`·`no-permission`·`name-taken`·`failed`·`needs-check`.
+- `pickId`: 목적(`root`·`folder`·`output`)·출처·범위·토큰에 묶임, 10분, 1회. 격리 사이트에 노래·노래 저장 폴더·일반 경로·음악 보관함 주소는 열지 않음.
+
+### 12-3. 계획 규칙 보강(`planRootMove`)
+
+- 그림·음악 **출발 폴더끼리** 같거나 한쪽이 다른 쪽 안 → 400 `sources-overlap`. 두 **대상의 실제 경로**(정션·링크 풀어서)가 같거나 상하위 → 400 `targets-overlap`.
+- 설정만 바꾸는 쪽(`set`, 미설치·폴더 없음)도 대상에 내용이 있으면 409 `target-not-empty`, 파일 처리 0. 예외는 `adopt[kind] === true`뿐 — 회원이 「이 폴더에 있는 모델을 그대로 쓰기」를 명시적으로 고르고, 엔진이 그 폴더 내용을 호환 자산(판 기록·체크섬)으로 검사를 마친 경우(검사는 단계 2 엔진 몫). 채택된 폴더에는 표시 파일도 만들지 않고 복사·정리·삭제 대상이 아님. 옮기는 쪽(copy·rename)은 adopt와 상관없이 내용 있는 대상 거절.
+
+### 12-4. 중단 복구(11-3 확정)
+
+- 이름 바꾸기·설정 원자 교체가 실제로 일어난 뒤 완료 기록 전에 끊기는 경우를 따로 다룸 — **완료 기록만으로 되돌리거나 저장된 것으로 보지 않음**. 작업 전 의도(`intent`)·작업 ID·`genBefore`와 실제 관측(출발·대상 존재, 대상 표시·완성 표시, 설정의 `gen`·`lastJob`·두 경로)을 함께 봄.
+- 시험: 기록이 모두 done인데 실제 설정은 그대로 → 저장 안 된 것(원래대로), 기록은 intent뿐인데 설정 `lastJob`이 이 작업 → 저장된 것.
+- 시험 합계 `engine/tests/modelRoot.test.mjs` 26/26.

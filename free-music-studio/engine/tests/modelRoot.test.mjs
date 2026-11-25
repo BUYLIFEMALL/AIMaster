@@ -248,3 +248,47 @@ test("중단 복구 — 애매·충돌이면 자동 삭제·되돌리기 0(needs
   assert.deepEqual(recoverFromObservation({ journal: J, observed: obs(before, { "C:\\Old\\ImageModels": E, "D:\\M": E, "C:\\R\\MusicModels": E }) }).ops, []);
   assert.deepEqual(recoverFromObservation({ journal: null, observed: obs(before, {}) }), { state: "idle", ops: [] });
 });
+
+// ── Mac msg_0435f742a65c·Master 재현 보강 ──
+test("그림·음악 출발 폴더끼리 같거나 상하위면 거절", () => {
+  const go = (image, music) => planRootMove({ current: { image, music }, sizes: { image: GB, music: GB }, target: "E:\\R", free: () => 100 * GB, p });
+  assert.equal(go("D:\\M", "D:\\M").reason, "sources-overlap");
+  assert.equal(go("D:\\M\\ImageModels", "D:\\M").reason, "sources-overlap");
+  assert.equal(go("D:\\M", "d:\\m\\sub\\").reason, "sources-overlap");
+  assert.equal(go("D:\\I", "D:\\..I").ok, true); // 「..I」는 형제
+});
+
+test("두 대상의 실제 경로가 같거나 상하위(정션 별칭)면 거절", () => {
+  const real = (x) => (x.toLowerCase() === "e:\\r\\musicmodels" ? "E:\\R\\ImageModels\\x" : x);
+  const r = planRootMove({ ...base, target: "E:\\R", free: () => 100 * GB, real });
+  assert.equal(r.reason, "targets-overlap");
+  assert.equal(rootMoveOps(r).length, 0);
+});
+
+test("설정만 바꾸는 쪽도 내용 있는 대상은 409·파일 처리 0, 명시적 연결(adopt)일 때만 채택", () => {
+  const args = { current: { image: `${LAD}\\AIMaster\\ImageModels`, music: "" }, present: { image: true }, sizes: { image: GB }, target: "E:\\R", free: () => 100 * GB, nonEmpty: (d) => d.endsWith("MusicModels"), p };
+  const no = planRootMove(args);
+  assert.equal(no.status, 409);
+  assert.equal(no.reason, "target-not-empty");
+  assert.deepEqual(rootMoveOps(no), []);
+  assert.equal(planRootMove({ ...args, adopt: { image: true } }).reason, "target-not-empty"); // 다른 쪽 연결은 소용없음
+  const yes = planRootMove({ ...args, adopt: { music: true } });
+  assert.equal(yes.ok, true);
+  const music = yes.steps.find((s) => s.kind === "music");
+  assert.deepEqual([music.method, music.adopted], ["set", true]);
+  const ops = rootMoveOps(yes);
+  assert.ok(!ops.some((o) => (o.op === "copy" || o.op === "rename" || o.op === "remove-marked") && o.kind === "music"));
+  assert.ok(!ops.find((o) => o.op === "prepare").dirs.includes("E:\\R\\MusicModels")); // 채택 폴더에 표시 파일도 안 만듦
+  // 옮기는 쪽은 adopt가 있어도 내용 있는 대상 거절(덮어쓰기 0)
+  assert.equal(planRootMove({ ...base, target: "E:\\R", free: () => 100 * GB, nonEmpty: (d) => d.endsWith("ImageModels"), adopt: { image: true } }).reason, "target-not-empty");
+});
+
+test("완료 기록만으로 되돌리지 않음 — 기록은 다 done인데 실제 설정은 그대로면 관측대로 원래대로", () => {
+  const allDone = { ...J, intents: ["prepare", "copy", "rename", "verify", "commit", "cleanup-originals"].map((op, i) => ({ i, op, state: "done" })) };
+  const r = recoverFromObservation({ journal: allDone, observed: obs(before, { "C:\\R\\ImageModels": E, "D:\\M": E, "C:\\R\\MusicModels": DONE }) });
+  assert.equal(r.committed, false);
+  assert.ok(!r.ops.some((o) => o.op === "cleanup-original"));
+  // 기록은 intent뿐인데 실제 설정은 이 작업으로 바뀜 → 저장된 것으로
+  const early = { ...J, intents: [{ i: 0, op: "commit", state: "intent" }] };
+  assert.equal(recoverFromObservation({ journal: early, observed: obs(after, { "C:\\R\\ImageModels": E, "D:\\M": E, "C:\\R\\MusicModels": DONE }) }).committed, true);
+});
