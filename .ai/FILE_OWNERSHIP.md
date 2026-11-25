@@ -1537,3 +1537,5 @@ MUSIC-PREPARE-NTFS-HANDOFF / Codex(Music): 주인님 지시, Master 결과 제�
 MUSIC-PREPARE-NTFS-HANDOFF / Codex(Music) 해제: 77b5eba9c. 내 문서 미커밋 0.
 
 ENGINE-089-PROCESS-OWNERSHIP-DESIGN / Codex(Music): Master msg_1985112b2a7e, Windows NTFS 독립 수락 msg_d500b29e0b5e. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md 말미 16-35절만. 설계와 시험 범위 문서, 실제 잠금·헬퍼/프로세스 시험·제품·설치·배포 제외.
+
+ENGINE-089-PROCESS-OWNERSHIP-DESIGN / Codex(Music) 해제: 계획 16-35 ba347eadf, 내 문서 미커밋 0. Windows 두 프로세스 합성 후보의 Master 범위 판정 대기.
