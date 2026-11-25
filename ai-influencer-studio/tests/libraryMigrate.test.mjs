@@ -458,3 +458,47 @@ test("L-3 최신(재판정) 목록에 null·이상 항목이 있으면 unknown �
     assert.equal(t.calls.rpc.filter((x) => x === "aif_library_commit").length, 0, label);
   }
 });
+
+// ── 메타데이터 정규 비교·자료형(Master msg_0150f21419c1 · Mac msg_5fce51cf99b4) ──
+test("T-1 같은 값의 메타데이터는 속성 순서가 달라도 같은 중복(정상 복사), 값이 다르면 held", async () => {
+  const t = fake(legacyPersona(1));
+  const real = t.deps.bucket.list;
+  t.deps.bucket.list = async (dir, o) => {
+    const r = await real(dir, o);
+    const j = r.data.find((e) => e.name === `${id(1)}.json`);
+    return { data: [...r.data, { name: j.name, metadata: { eTag: j.metadata.eTag, size: j.metadata.size }, updated_at: j.updated_at }], error: null };
+  };
+  assert.equal((await run(t)).copied, 1);
+});
+
+test("T-2 size는 음이 아닌 유한 정수만, eTag·updated_at은 문자열(또는 결측)만 — 아니면 초기 held·재판정 unknown(abort·커밋 0)", async () => {
+  const bads = [{ size: "10" }, { size: -1 }, { size: 1.5 }, { size: Infinity }, { eTag: 5 }, { eTag: {} }];
+  for (const md of bads) {
+    const t = fake(legacyPersona(1));
+    t.calls.listHook = (n) => (n === 1 ? { data: [{ name: `${id(1)}.json`, metadata: md }], error: null } : null);
+    const r = await run(t);
+    assert.deepEqual([r.held, t.calls.rpc.length], ["incomplete_list", 0], JSON.stringify(md));
+  }
+  for (const entry of [{ updated_at: 123 }, { updated_at: {} }]) {
+    const t = fake(legacyPersona(1));
+    t.calls.listHook = (n) => (n === 1 ? { data: [{ name: `${id(1)}.json`, ...entry }], error: null } : null);
+    assert.equal((await run(t)).held, "incomplete_list", JSON.stringify(entry));
+  }
+  const u = fake(legacyPersona(1));
+  const real = u.deps.bucket.list;
+  let n = 0;
+  u.deps.bucket.list = async (dir, o) => { n += 1; const r = await real(dir, o); return n >= 2 ? { data: r.data.map((e) => ({ ...e, metadata: { ...e.metadata, size: String(e.metadata.size) } })), error: null } : r; };
+  const r = await run(u);
+  assert.deepEqual([r.unknown, (u.calls.abort ?? []).length, u.calls.rpc.filter((x) => x === "aif_library_commit").length], [1, 0, 0]);
+});
+
+test("T-3 세대 지문은 분리된 구조 — 이어 붙이면 같아지는 두 메타데이터도 다른 요청 ID, 폴더 null·옵션 누락은 정상", async () => {
+  const base = { jsonSha: "a".repeat(64), jsonLen: 1, photoSha: null, photoLen: 0 };
+  const a = migrateRequestId(U, id(1), { ...base, meta: { json: { updated_at: "a|", size: null, eTag: "b" }, photo: null } });
+  const b = migrateRequestId(U, id(1), { ...base, meta: { json: { updated_at: "a", size: null, eTag: "|b" }, photo: null } });
+  assert.notEqual(a, b);
+  const t = fake(legacyPersona(1, { photo: false }));
+  const real = t.deps.bucket.list;
+  t.deps.bucket.list = async (dir, o) => { const r = await real(dir, o); return { data: [...r.data.map((e) => ({ name: e.name })), { name: "persona", id: null, metadata: null }], error: null }; };
+  assert.equal((await run(t)).copied, 1, "metadata·updated_at 없이도 정상");
+});

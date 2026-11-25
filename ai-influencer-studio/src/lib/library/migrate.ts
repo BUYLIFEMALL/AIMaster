@@ -22,7 +22,9 @@ export type MigrateDeps = {
   userId: string;
   checkQuota: (bytes: number) => Promise<{ allowed: boolean; message: string | null }>;
 };
-export type Generation = { jsonSha: string; jsonLen: number; photoSha: string | null; photoLen: number; meta: string };
+/** 목록 메타데이터(분리된 구조 — 문자열로 이어 붙이지 않는다) */
+export type MetaEntry = { updated_at: string | null; size: number | null; eTag: string | null };
+export type Generation = { jsonSha: string; jsonLen: number; photoSha: string | null; photoLen: number; meta: { json: MetaEntry | null; photo: MetaEntry | null } };
 export type MigrateReport = {
   held?: "list_error" | "incomplete_list";
   /** copied = 이번 실행의 새 복사, alreadyCopied = 같은 원본으로 이미 복사됨(replay), existing = 새 표에 이미 행(active·deleted) */
@@ -69,7 +71,7 @@ function definiteReject(err: unknown): boolean {
 type Source = { json: Buffer; item: Record<string, unknown>; photo: Buffer | null; photoExt: string | null; gen: Generation };
 
 /** 원본 읽기 — null이면 대상 아님(persona 아님·해석 불가), "fail"이면 읽기·사진 이름·예상 사진 실패 */
-async function readSource(d: MigrateDeps, itemId: string, metaOf: (name: string) => string): Promise<Source | null | "fail"> {
+async function readSource(d: MigrateDeps, itemId: string, metaOf: (name: string) => MetaEntry | null): Promise<Source | null | "fail"> {
   const dir = `${d.userId}/library`;
   const json = await download(d.bucket, `${dir}/${itemId}.json`);
   if (!json) return "fail";
@@ -84,11 +86,19 @@ async function readSource(d: MigrateDeps, itemId: string, metaOf: (name: string)
     if (!photo) return "fail"; // 예상 사진을 못 읽음 — 사진 없는 항목으로 복사하지 않는다
     photoExt = m[1];
   }
-  const meta = `${metaOf(`${itemId}.json`)}|${typeof item.photo === "string" ? metaOf(item.photo) : "-"}`;
+  const meta = { json: metaOf(`${itemId}.json`), photo: typeof item.photo === "string" ? metaOf(item.photo) : null };
   return { json, item, photo, photoExt, gen: { jsonSha: sha256(json), jsonLen: json.length, photoSha: photo ? sha256(photo) : null, photoLen: photo?.length ?? 0, meta } };
 }
 
-const sameGen = (a: Generation, b: Generation) => JSON.stringify(a) === JSON.stringify(b);
+const sameGen = (a: Generation, b: Generation) => canonicalJson(a) === canonicalJson(b);
+
+/** 키를 정렬한 정규 JSON — 속성 순서가 달라도 같은 값이면 같은 문자열 */
+function canonicalJson(v: unknown): string {
+  const norm = (x: unknown): unknown => Array.isArray(x) ? x.map(norm)
+    : x && typeof x === "object" ? Object.fromEntries(Object.keys(x as object).sort().map((k) => [k, norm((x as Record<string, unknown>)[k])])) : x;
+  return JSON.stringify(norm(v));
+}
+
 
 /** 저장소 목록 항목 검증(Mac msg_5197bbd7b5a7) — null·비객체·이름이 문자열 아님/빈 값/'/' 포함·metadata·updated_at 모양 이상·
  *  같은 이름이 서로 다른 정보로 두 번 → null(불완전, 보류). 정상 폴더(metadata null)·옵션 누락은 허용, 정보가 같은 중복은 하나로. */
@@ -102,7 +112,12 @@ function checkListing(data: unknown): { name: string; updated_at?: string; metad
     if (typeof x.name !== "string" || !x.name || x.name.includes("/")) return null;
     if (x.metadata !== undefined && x.metadata !== null && (typeof x.metadata !== "object" || Array.isArray(x.metadata))) return null;
     if (x.updated_at !== undefined && x.updated_at !== null && typeof x.updated_at !== "string") return null;
-    const sig = JSON.stringify([x.updated_at ?? null, x.metadata ?? null]);
+    // 계약 자료형(Mac msg_5fce51cf99b4): size는 음이 아닌 유한 정수, eTag는 문자열 — 결측(undefined·null)만 허용
+    const md = (x.metadata ?? null) as Record<string, unknown> | null;
+    if (md && md.size !== undefined && md.size !== null && !(typeof md.size === "number" && Number.isInteger(md.size) && md.size >= 0)) return null;
+    if (md && md.eTag !== undefined && md.eTag !== null && typeof md.eTag !== "string") return null;
+    // 같은 값이면 속성 순서와 관계없이 같은 중복 — 키를 정렬한 정규형으로 비교
+    const sig = canonicalJson([x.updated_at ?? null, md]);
     const prev = seen.get(x.name);
     if (prev !== undefined) { if (prev !== sig) return null; continue; }
     seen.set(x.name, sig);
@@ -113,13 +128,13 @@ function checkListing(data: unknown): { name: string; updated_at?: string; metad
 
 
 type ListEntry = { name: string; updated_at?: string; metadata?: { size?: number; eTag?: string } | null };
-const metaOfEntries = (entries: ListEntry[]) => (name: string) => {
+const metaOfEntries = (entries: ListEntry[]) => (name: string): MetaEntry | null => {
   const e = entries.find((x) => x.name === name);
-  return e ? `${e.updated_at ?? ""}|${e.metadata?.size ?? ""}|${e.metadata?.eTag ?? ""}` : "-";
+  return e ? { updated_at: e.updated_at ?? null, size: e.metadata?.size ?? null, eTag: e.metadata?.eTag ?? null } : null;
 };
 
 /** 재판정용 최신 메타데이터 — 목록 오류·예외·불완전(1000건 이상)이면 null */
-async function freshMeta(d: MigrateDeps, dir: string): Promise<{ metaOf: (name: string) => string; has: (name: string) => boolean } | null> {
+async function freshMeta(d: MigrateDeps, dir: string): Promise<{ metaOf: (name: string) => MetaEntry | null; has: (name: string) => boolean } | null> {
   let data: unknown, error: unknown;
   try { ({ data, error } = await d.bucket.list(dir, { limit: LIST_LIMIT })); } catch { return null; }
   if (error || !Array.isArray(data) || data.length >= LIST_LIMIT) return null;
@@ -160,7 +175,7 @@ export async function migrateLegacyPersonas(d: MigrateDeps, { limit = MIGRATE_BA
   if (data.length >= LIST_LIMIT) return { ...rep, held: "incomplete_list" }; // 다음 쪽이 있을 수 있음 — 불완전 목록으로는 복사하지 않는다
   const entries = checkListing(data);
   if (!entries) return { ...rep, held: "incomplete_list" }; // 목록 항목 이상 — 예약·준비 0
-  const metaOf = (name: string) => { const e = entries.find((x) => x.name === name); return e ? `${e.updated_at ?? ""}|${e.metadata?.size ?? ""}|${e.metadata?.eTag ?? ""}` : "-"; };
+  const metaOf = metaOfEntries(entries);
   const ids = entries.map((e) => /^([0-9a-f-]{36})\.json$/.exec(e.name)?.[1]).filter((x): x is string => !!x && UUID.test(x));
   // 같은 기본 순서(id 오름차순) + 커서 — 이미 다룬 앞쪽이 회당 작업량(10)을 다시 쓰지 않게(Master msg_8d72fc2170dd)
   const cursor = typeof after === "string" && UUID.test(after) ? after : null;

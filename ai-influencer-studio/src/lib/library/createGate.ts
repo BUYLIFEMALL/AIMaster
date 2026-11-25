@@ -44,13 +44,25 @@ function checkListing(data: unknown): { name: string; updated_at?: string; metad
     if (typeof x.name !== "string" || !x.name || x.name.includes("/")) return null;
     if (x.metadata !== undefined && x.metadata !== null && (typeof x.metadata !== "object" || Array.isArray(x.metadata))) return null;
     if (x.updated_at !== undefined && x.updated_at !== null && typeof x.updated_at !== "string") return null;
-    const sig = JSON.stringify([x.updated_at ?? null, x.metadata ?? null]);
+    // 계약 자료형(Mac msg_5fce51cf99b4): size는 음이 아닌 유한 정수, eTag는 문자열 — 결측(undefined·null)만 허용
+    const md = (x.metadata ?? null) as Record<string, unknown> | null;
+    if (md && md.size !== undefined && md.size !== null && !(typeof md.size === "number" && Number.isInteger(md.size) && md.size >= 0)) return null;
+    if (md && md.eTag !== undefined && md.eTag !== null && typeof md.eTag !== "string") return null;
+    // 같은 값이면 속성 순서와 관계없이 같은 중복 — 키를 정렬한 정규형으로 비교
+    const sig = canonicalJson([x.updated_at ?? null, md]);
     const prev = seen.get(x.name);
     if (prev !== undefined) { if (prev !== sig) return null; continue; }
     seen.set(x.name, sig);
     out.push(x as { name: string; updated_at?: string; metadata?: { size?: number; eTag?: string } | null });
   }
   return out;
+}
+
+/** 키를 정렬한 정규 JSON — 속성 순서가 달라도 같은 값이면 같은 문자열 */
+function canonicalJson(v: unknown): string {
+  const norm = (x: unknown): unknown => Array.isArray(x) ? x.map(norm)
+    : x && typeof x === "object" ? Object.fromEntries(Object.keys(x as object).sort().map((k) => [k, norm((x as Record<string, unknown>)[k])])) : x;
+  return JSON.stringify(norm(v));
 }
 
 /** 루트 구형 후보 id 완전 열거 — 오류·1000건 이상(다음 쪽이 있을 수 있음)이면 ok=false(불완전 목록으로 세지 않는다) */

@@ -160,3 +160,26 @@ test("G-8 정상 Supabase 형태(폴더 metadata null·정보가 같은 중복·
   const e = await enumerateLegacyIds(t.deps);
   assert.deepEqual([e.ok, e.ids], [true, [a]]);
 });
+
+// ── 메타데이터 정규 비교·자료형(Master msg_0150f21419c1 · Mac msg_5fce51cf99b4) ──
+test("G-9 같은 값의 메타데이터는 속성 순서가 달라도 같은 중복으로 정상 열거, 자료형이 틀리면 legacy_unknown(prepare 0)·완료 재문의는 복구", async () => {
+  const a = uid("d");
+  const t = fake({ legacyFiles: [a] });
+  const real = t.deps.bucket.list;
+  t.deps.bucket.list = async (dir, o) => {
+    const r = await real(dir, o);
+    return { data: [...r.data.map((e) => (e.name === `${a}.json` ? { name: e.name, metadata: { size: 3, eTag: '"e"' } } : e)), { name: `${a}.json`, metadata: { eTag: '"e"', size: 3 } }], error: null };
+  };
+  const e = await enumerateLegacyIds(t.deps);
+  assert.deepEqual([e.ok, e.ids], [true, [a]]);
+  for (const md of [{ size: "3" }, { size: -1 }, { size: 0.5 }, { eTag: 7 }]) {
+    const u = fake({ legacyFiles: [a] });
+    u.deps.bucket.list = async () => ({ data: [{ name: `${a}.json`, metadata: md }], error: null });
+    const r = await reserveCreate(u.deps, { kind: "place", itemId: uid("b"), requestId: uid("c"), fingerprint: FP });
+    assert.deepEqual([r.status, u.calls.prepare.length], ["legacy_unknown", 0], JSON.stringify(md));
+  }
+  const req = uid("c");
+  const w = fake({ requests: { [req]: { fingerprint: FP, status: "committed", op: "create", result_rev: 1 } } });
+  w.deps.bucket.list = async () => ({ data: [{ name: `${a}.json`, metadata: { size: "3" } }], error: null });
+  assert.equal((await reserveCreate(w.deps, { kind: "persona", itemId: uid("b"), requestId: req, fingerprint: FP })).status, "committed");
+});
