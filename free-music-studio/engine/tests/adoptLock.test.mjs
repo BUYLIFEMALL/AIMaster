@@ -138,6 +138,30 @@ test("W2 — EEXIST 뒤 저널 최신본이 바뀌었으면 정리 0", async () 
   assert.deepEqual(j2.cur.adopt, { toId: TO, attemptId: A2, note: "x" });
 });
 
+test("Master 재현 — adopt는 그대로 두고 다른 저널 칸만 바뀌면 EEXIST 정리 0·lockId 첫 확정 0(증거 보존)", async () => {
+  // EEXIST 전에 intents에 다른 기록 추가 → 정리 0, 내 의도 그대로
+  const w = world();
+  assert.equal((await acquireAdoptLock(args(w, journalOf(base("job1"))))).ok, true);
+  const j2 = journalOf(base("job2"), { beforeUpdate: { 2: (j) => (j.cur.intents = [{ name: "other" }]) } });
+  const r = await acquireAdoptLock(args(w, j2, { jobId: "job2", attemptId: A2 }));
+  assert.equal(r.reason, "busy");
+  assert.equal(r.cleaned, false);
+  assert.deepEqual(j2.cur.adopt, { toId: TO, attemptId: A2 });
+  assert.deepEqual(j2.cur.intents, [{ name: "other" }]);
+  // 잠금을 만든 뒤 lockId 기록 직전에 다른 칸 변경 → journal-changed, lockId 없음, 잠금 파일 보존
+  const w3 = world();
+  const j3 = journalOf(base(), { beforeUpdate: { 2: (j) => (j.cur.steps = [{ kind: "image" }]) } });
+  const r3 = await acquireAdoptLock(args(w3, j3));
+  assert.equal(r3.reason, "journal-changed");
+  assert.deepEqual(j3.cur.adopt, { toId: TO, attemptId: A1 });
+  assert.equal(w3.lock().text, "job1");
+  // 변화 없으면 정상 획득·정상 경합 정리는 그대로(회귀)
+  const w4 = world();
+  assert.equal((await acquireAdoptLock(args(w4, journalOf(base("job1"))))).ok, true);
+  const j5 = journalOf(base("job2"));
+  assert.equal((await acquireAdoptLock(args(w4, j5, { jobId: "job2", attemptId: A2 }))).cleaned, true);
+});
+
 test("W4·W5 — 저널에 이전 시도 기록이 있으면 새 획득 0(wx 0), 기록 보존, needs-check", async () => {
   for (const prior of [{ toId: TO, attemptId: A2 }, { toId: TO, attemptId: A2, lockId: "1:100" }, { toId: TO }]) {
     const w = world();

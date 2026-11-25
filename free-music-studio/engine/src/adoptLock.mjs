@@ -49,17 +49,24 @@ export async function acquireAdoptLock({ target, toId, jobId, genBefore, attempt
   const hold = (reason, extra) => res(false, reason, { needsCheck: true, ...extra });
 
   // 1. 의도 기록 — 이전 시도의 채택 기록이 하나라도 있으면 새 획득으로 들어가지 않는다(W5)
+  //    이 시도가 쓴 저널 본문 전체의 지문(mine)을 남긴다: 획득이 끝나기 전(EEXIST 정리·lockId 첫 확정)에는
+  //    최신본 본문이 이 지문과 똑같을 때만 바꾼다 — adopt 칸이 같아도 다른 칸이 바뀌었으면 효과 0(Master msg_ca31e15c671c).
+  //    소유가 성립한 뒤의 정상 저널 변화(L8)는 checkAdoptOwnership의 식별 넷 비교로 따로 허용한다.
   let step1;
+  let mine;
   try {
     step1 = await journal.update((cur) => {
       if (!sameJob(cur, jobId, genBefore)) return { keep: "journal-mismatch" };
       if (cur.adopt !== undefined) return { keep: "prior-attempt" };
-      return { next: { ...cur, adopt: { toId, attemptId } } };
+      const next = { ...cur, adopt: { toId, attemptId } };
+      mine = JSON.stringify(next);
+      return { next };
     });
   } catch {
     return hold("failed");
   }
-  if (!step1 || step1.keep) return hold(step1?.keep === "prior-attempt" ? "prior-attempt" : "journal-changed");
+  if (!step1 || step1.keep || typeof mine !== "string") return hold(step1?.keep === "prior-attempt" ? "prior-attempt" : "journal-changed");
+  const untouched = (cur) => sameJob(cur, jobId, genBefore) && isMyIntent(cur.adopt, toId, attemptId) && JSON.stringify(cur) === mine;
 
   // 2. 배타 생성(경합 자리)
   let h;
@@ -71,7 +78,7 @@ export async function acquireAdoptLock({ target, toId, jobId, genBefore, attempt
       let cleaned = false;
       try {
         const r = await journal.update((cur) => {
-          if (!sameJob(cur, jobId, genBefore) || !isMyIntent(cur.adopt, toId, attemptId)) return { keep: "changed" };
+          if (!untouched(cur)) return { keep: "changed" };
           const { adopt, ...rest } = cur;
           return { next: rest };
         });
@@ -108,7 +115,7 @@ export async function acquireAdoptLock({ target, toId, jobId, genBefore, attempt
   let step5;
   try {
     step5 = await journal.update((cur) => {
-      if (!sameJob(cur, jobId, genBefore) || !isMyIntent(cur.adopt, toId, attemptId)) return { keep: "changed" };
+      if (!untouched(cur)) return { keep: "changed" };
       return { next: { ...cur, adopt: { toId, attemptId, lockId } } };
     });
   } catch {
