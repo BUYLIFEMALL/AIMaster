@@ -112,6 +112,14 @@ export interface TrackProposal {
 export interface TrackTarget { target: number; peakCeilingDb: number }
 export const TRACK_DEFAULTS: TrackTarget = { target: LOUDNESS_DEFAULTS.target, peakCeilingDb: LOUDNESS_DEFAULTS.peakCeilingDb };
 
+/**
+ * 한 눈금(0.01) 이상 다르면 변경 — 백만분의 1 단위 정수로 비교해 소수 오차(0.29-0.28 = 0.00999…)로 같은 한 눈금이 엇갈리지 않게(Master msg_64e6b6d143b1).
+ * 0·같은 값·0.01보다 작은 차이는 유지.
+ */
+export function isVolumeChange(current: number, proposed: number): boolean {
+  return Math.abs(Math.round(proposed * 1e6) - Math.round(current * 1e6)) >= 1e4;
+}
+
 /** 지금 볼륨 읽기(기존 상태 재사용) */
 export function currentVolume(kind: TrackKind, p: Pick<EditProject, "clipVolume" | "voiceVolume" | "music">): number {
   if (kind === "clip") return normalizeVolume(p.clipVolume);
@@ -137,7 +145,7 @@ export function proposeVolume(kind: TrackKind, measured: LoudnessResult | { hold
   v = Math.max(0, Math.min(1, Math.floor(v * 100) / 100)); // 0.01 단위, 내림(피크 상한을 넘지 않게)
   const trackLufsAtProposed = v > 0 ? m.lufs + 20 * Math.log10(v) : -Infinity;
   return {
-    kind, scope: "track", status: Math.abs(v - cur) < 0.01 ? "keep" : "change", current: cur, proposed: v,
+    kind, scope: "track", status: isVolumeChange(cur, v) ? "change" : "keep", current: cur, proposed: v,
     rawLufs: m.lufs, rawPeakDb: m.samplePeakDb, trackLufsAtProposed, limitedBy, ...(notes?.length ? { mixNotes: notes } : {}),
   };
 }

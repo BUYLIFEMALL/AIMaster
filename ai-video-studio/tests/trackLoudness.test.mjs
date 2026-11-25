@@ -137,6 +137,31 @@ test("측정 길이 상한: 이어 붙인 길이가 시간표 180초를 넘으�
   assert.notEqual(measureTrack([{ channels: [sec(200)], rate, from: 10, to: 100 }]).lufs, null);
 });
 
+// Master msg_64e6b6d143b1: 제안 0.28에 지금 0.27·0.29는 둘 다 정확히 한 눈금(0.01) 차이 → 둘 다 change(소수 오차 0.0099999…로 keep 되던 문제)
+test("볼륨 한 눈금 변경: 정확히 0.01 차이는 양쪽 모두 change, 0·같은 값·0.01보다 작은 차이는 keep", () => {
+  const lufsFor = (v) => -14 - 20 * Math.log10(v); // 볼륨 v를 제안하게 되는 측정값
+  const m = (v) => ({ lufs: lufsFor(v), samplePeakDb: -40, blocks: 10 });
+  const p28 = proposeVolume("voice", m(0.285), 0.28);
+  assert.equal(p28.proposed, 0.28);
+  assert.equal(proposeVolume("voice", m(0.285), 0.27).status, "change", "0.27 → 0.28");
+  assert.equal(proposeVolume("voice", m(0.285), 0.29).status, "change", "0.29 → 0.28");
+  assert.equal(p28.status, "keep", "같은 값");
+  assert.equal(proposeVolume("voice", m(0.285), 0.275).status, "keep", "0.005 차이");
+  assert.equal(proposeVolume("voice", m(0.285), 0.2899).status, "keep", "0.0099 차이");
+  // 0: 제안 0(아주 큰 소리)과 지금 0은 keep, 지금 0.01이면 change
+  const loudZero = { lufs: 40, samplePeakDb: -40, blocks: 10 };
+  assert.equal(proposeVolume("voice", loudZero, 0).proposed, 0);
+  assert.equal(proposeVolume("voice", loudZero, 0).status, "keep");
+  assert.equal(proposeVolume("voice", loudZero, 0.01).status, "change");
+  // 여러 눈금 값에서 위·아래 한 눈금 모두 change
+  for (let k = 2; k <= 98; k++) {
+    const v = k / 100;
+    const mm = m(v + 0.005);
+    assert.equal(proposeVolume("voice", mm, (k - 1) / 100).status, "change", `${(k - 1) / 100}→${v}`);
+    assert.equal(proposeVolume("voice", mm, (k + 1) / 100).status, "change", `${(k + 1) / 100}→${v}`);
+  }
+});
+
 test("멀쩡한 1·2채널·재생 구간은 그대로(회귀)", () => {
   near(measureTrack([{ channels: [sine(-20, 4)], rate: 48000 }]).lufs, -23, 0.1, "모노");
   near(measureTrack([{ channels: [sine(-20, 4), sine(-20, 4)], rate: 48000 }]).lufs, -20, 0.1, "스테레오");
