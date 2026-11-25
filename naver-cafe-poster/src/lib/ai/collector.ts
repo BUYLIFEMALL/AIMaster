@@ -1,6 +1,8 @@
 import "server-only";
 import * as cheerio from "cheerio";
 import { ensureParagraphBreaks } from "./formatContent";
+import { PerplexityRequestError, perplexitySettingError, type PerplexityErrorContext } from "@/lib/perplexityErrors";
+import { validatePerplexityModel } from "@/lib/perplexityModels";
 
 // threads/shots의 "AI 콘텐츠 3종 수집" 패턴을 그대로 재사용한다(docs/PLATFORM_PATTERNS.md §2,
 // threads/src/lib/ai/collector.ts와 구조 100% 동일 — HTTP/RSS 스크래핑·NewsBlur 연동·
@@ -272,27 +274,35 @@ const PERPLEXITY_SYSTEM_PROMPT = `당신은 최근 72시간 이내 한국어권�
 - 왜 지금 화제인지
 를 정리해서 알려주세요. 확인되지 않은 내용을 지어내지 마세요.`;
 
-/** 퍼플렉시티 방식: 주어진 시드 주제로 현재 트렌딩 앵글을 검색한다. */
-export async function searchPerplexityTrending(topic: string, apiKey: string): Promise<string> {
-  if (!apiKey) {
-    throw new Error("Perplexity API 키가 없습니다. 설정 페이지에서 본인의 Perplexity API 키를 등록해주세요.");
-  }
-
-  const response = await fetch("https://api.perplexity.ai/chat/completions", {
+function requestPerplexity(path: string, apiKey: string, body: unknown) {
+  return fetch(`https://api.perplexity.ai${path}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,
     },
-    body: JSON.stringify({
-      model: "sonar-pro",
-      messages: [
-        { role: "system", content: PERPLEXITY_SYSTEM_PROMPT },
-        { role: "user", content: `주제: ${topic}` },
-      ],
-      temperature: 0.3,
-    }),
+    body: JSON.stringify(body),
   });
+}
+
+function requestSonar(topic: string, apiKey: string) {
+  return requestPerplexity("/chat/completions", apiKey, {
+    model: "sonar-pro",
+    messages: [
+      { role: "system", content: PERPLEXITY_SYSTEM_PROMPT },
+      { role: "user", content: `주제: ${topic}` },
+    ],
+    temperature: 0.3,
+  });
+}
+
+/** 예약 수집의 기존 Sonar 요청과 결과 처리를 유지한다. */
+export async function searchPerplexityTrending(topic: string, apiKey: string): Promise<string> {
+  if (!apiKey) {
+    throw new Error("Perplexity API 키가 없습니다. 설정 페이지에서 본인의 Perplexity API 키를 등록해주세요.");
+  }
+
+  const response = await requestSonar(topic, apiKey);
 
   if (!response.ok) {
     const errorBody = await response.text();
@@ -305,6 +315,75 @@ export async function searchPerplexityTrending(topic: string, apiKey: string): P
     throw new Error("Perplexity가 빈 응답을 반환했습니다.");
   }
   return content;
+}
+
+type ManualSetting = { mode: "sonar" | "search" } | { mode: "search_model"; model: string };
+type Completion = { choices?: { message?: { content?: unknown } }[] };
+type SearchResult = { title?: unknown; url?: unknown; snippet?: unknown; date?: unknown };
+
+function emptyManualResponse(message: string, context: PerplexityErrorContext) {
+  const error = new PerplexityRequestError(502, "", context);
+  error.message = message;
+  return error;
+}
+
+async function manualResponse<T>(responsePromise: Promise<Response>, context: PerplexityErrorContext): Promise<T> {
+  try {
+    const response = await responsePromise;
+    if (!response.ok) throw new PerplexityRequestError(response.status, await response.text().catch(() => ""), context);
+    return await response.json() as T;
+  } catch (error) {
+    if (error instanceof PerplexityRequestError) throw error;
+    throw new PerplexityRequestError(502, "", context);
+  }
+}
+
+async function manualSources(topic: string, apiKey: string) {
+  const data = await manualResponse<{ results?: SearchResult[] }>(requestPerplexity("/search", apiKey, {
+    query: topic, max_results: 10, search_recency_filter: "week",
+  }), "sonar");
+  const results = (Array.isArray(data?.results) ? data.results : []).filter(
+    (result): result is SearchResult & { title: string; url: string } =>
+      typeof result?.title === "string" && typeof result?.url === "string",
+  ).slice(0, 10);
+  if (!results.length) {
+    throw emptyManualResponse("Perplexity 검색 결과가 없습니다. 다른 주제로 다시 시도해 주세요.", "sonar");
+  }
+  const lines = results.map((result, index) => {
+    const date = typeof result.date === "string" && result.date ? ` (${result.date})` : "";
+    const snippet = typeof result.snippet === "string" ? result.snippet.slice(0, 600) : "";
+    return `[${index + 1}] ${result.title}${date}\n출처: ${result.url}\n${snippet}`;
+  });
+  return `주제: ${topic}\n\n최근 검색 자료:\n${lines.join("\n\n")}`;
+}
+
+/** 회원이 화면에서 실행하는 Perplexity 수집이다. */
+export async function searchPerplexityManually(topic: string, apiKey: string, setting: ManualSetting): Promise<string> {
+  if (setting.mode === "search") return manualSources(topic, apiKey);
+  let response: Promise<Response>;
+  let context: PerplexityErrorContext = "sonar";
+  if (setting.mode === "search_model") {
+    const model = validatePerplexityModel(setting.model);
+    if (!model.ok) throw perplexitySettingError(model.error);
+    const sources = await manualSources(topic, apiKey);
+    context = "orchestrator";
+    response = requestPerplexity("/orchestrator/v1/chat/completions", apiKey, {
+      model: setting.model.trim(),
+      messages: [
+        { role: "system", content: PERPLEXITY_SYSTEM_PROMPT },
+        { role: "user", content: `${sources}\n\n위 검색 자료만 근거로 정리하세요.` },
+      ],
+      temperature: 0.3,
+    });
+  } else {
+    response = requestSonar(topic, apiKey);
+  }
+  const data = await manualResponse<Completion>(response, context);
+  const content = data?.choices?.[0]?.message?.content;
+  if (typeof content !== "string" || !content.trim()) {
+    throw emptyManualResponse("Perplexity가 빈 응답을 반환했습니다. 다른 주제로 다시 시도해 주세요.", context);
+  }
+  return content.trim();
 }
 
 // Threads와 달리 글자수 제한이 없고, 카페 회원들에게 정보를 전달하는 정중한 존댓말 톤을 쓴다

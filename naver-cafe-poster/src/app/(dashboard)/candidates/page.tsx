@@ -143,6 +143,8 @@ export default async function CandidatesPage() {
 
       <div className="mb-4">
         <CandidateCollector
+          key={user.id}
+          userId={user.id}
           newsblurConnected={!!newsblurAccount}
           newsblurUsername={newsblurAccount?.username ?? null}
           newsblurFeeds={newsblurFeeds}

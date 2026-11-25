@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useCallback, useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import {
@@ -19,6 +20,12 @@ import { SCHEDULE_INTERVAL_OPTIONS } from "@/lib/schedule";
 import { CategoryCheckboxGroup } from "@/components/candidates/CategoryCheckboxGroup";
 import type { NewsblurFeedSummary } from "@/lib/ai/collector";
 import type { CafeCategory } from "@/types/post";
+import { EXPECTED_MEMBER_HEADER } from "@/lib/expectedMember";
+import type { MemberTicket } from "@/lib/memberScreenGate";
+import { PERPLEXITY_MODE_INFO, validatePerplexitySetting } from "@/lib/perplexityModels";
+import { readSavedPerplexitySetting } from "@/lib/perplexitySetting";
+import { clearCollectDraft, saveCollectDraft, takeCollectDraft, type CollectDraft } from "@/lib/perplexityCollectDraft";
+import { usePerplexityMember } from "@/lib/usePerplexityMember";
 
 type Method = "http" | "rss" | "perplexity" | "candidate_pool";
 
@@ -32,8 +39,14 @@ const METHOD_LABELS: Record<Method, string> = {
 const initialCollectState: CollectState = {};
 const initialSaveState: SaveNewsblurAccountState = {};
 const initialScheduleState: ScheduledSourceState = {};
+const PERPLEXITY_SETTINGS_CODES = new Set(["no_key", "auth", "balance", "tier", "tier_or_balance", "forbidden", "model", "setting"]);
+
+function tabStorage() {
+  try { return window.sessionStorage; } catch { return null; }
+}
 
 interface CandidateCollectorProps {
+  userId: string;
   newsblurConnected: boolean;
   newsblurUsername: string | null;
   newsblurFeeds: NewsblurFeedSummary[];
@@ -43,6 +56,7 @@ interface CandidateCollectorProps {
 }
 
 export function CandidateCollector({
+  userId,
   newsblurConnected,
   newsblurUsername,
   newsblurFeeds,
@@ -51,6 +65,22 @@ export function CandidateCollector({
   categories,
 }: CandidateCollectorProps) {
   const [method, setMethod] = useState<Method>("http");
+  const { member, checked, isCurrent } = usePerplexityMember(userId);
+  const [prepared, setPrepared] = useState<{ member: MemberTicket; draft: CollectDraft | null } | null>(null);
+  useEffect(() => {
+    if (!member) {
+      if (checked) clearCollectDraft(tabStorage());
+      return;
+    }
+    if (!isCurrent(member)) return;
+    const draft = takeCollectDraft(tabStorage(), member.owner, Date.now());
+    setPrepared({ member, draft });
+    if (draft) setMethod(draft.method);
+  }, [member, checked, isCurrent]);
+  const acknowledgeDraft = useCallback((owner: MemberTicket) => {
+    setPrepared((current) => current?.member === owner ? { member: owner, draft: null } : current);
+  }, []);
+  const ready = prepared?.member === member ? prepared : null;
 
   return (
     <div className="rounded-lg border border-neutral-200 bg-white p-4">
@@ -82,7 +112,17 @@ export function CandidateCollector({
           categories={categories}
         />
       )}
-      {method === "perplexity" && <PerplexityForm targets={targets} categories={categories} />}
+      {method === "perplexity" && (
+        <PerplexityForm
+          key={ready?.member.gen ?? "pending"}
+          targets={targets}
+          categories={categories}
+          member={ready?.member ?? null}
+          isCurrent={isCurrent}
+          initialDraft={ready?.draft ?? null}
+          onDraftRestored={acknowledgeDraft}
+        />
+      )}
       {method === "candidate_pool" && <CandidatePoolForm targets={targets} categories={categories} />}
     </div>
   );
@@ -461,18 +501,43 @@ function NewsblurForm({
   );
 }
 
-function PerplexityForm({ targets, categories }: { targets: { id: string; label: string }[]; categories: CafeCategory[] }) {
+function PerplexityForm({
+  targets, categories, member, isCurrent, initialDraft, onDraftRestored,
+}: {
+  targets: { id: string; label: string }[];
+  categories: CafeCategory[];
+  member: MemberTicket | null;
+  isCurrent: (member: MemberTicket) => boolean;
+  initialDraft: CollectDraft | null;
+  onDraftRestored: (member: MemberTicket) => void;
+}) {
   const [collectState, setCollectState] = useState<CollectState>(initialCollectState);
   const [scheduleState, setScheduleState] = useState<ScheduledSourceState | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const [topic, setTopic] = useState("");
-  const [categoryId, setCategoryId] = useState("");
+  const [topic, setTopic] = useState(initialDraft?.topic ?? "");
+  const [categoryId, setCategoryId] = useState(initialDraft?.categoryId ?? "");
   const [scheduleMode, setScheduleMode] = useState(false);
   const [targetId, setTargetId] = useState(targets[0]?.id ?? "");
   const [autoPost, setAutoPost] = useState(false);
   const [interval, setInterval_] = useState(1440);
   const [scheduleCategoryIds, setScheduleCategoryIds] = useState<string[]>([]);
+  const [modeLabel, setModeLabel] = useState("");
+  const manualInFlight = useRef(false);
+
+  useEffect(() => {
+    if (!member || !isCurrent(member)) return;
+    const setting = validatePerplexitySetting(readSavedPerplexitySetting(member.owner));
+    setModeLabel(setting.ok
+      ? PERPLEXITY_MODE_INFO[setting.mode].label + (setting.mode === "search_model" ? ` · ${setting.model}` : "")
+      : "설정 확인 필요");
+    if (initialDraft) onDraftRestored(member);
+  }, [member, isCurrent, initialDraft, onDraftRestored]);
+
+  function saveDraftForSettings() {
+    if (!member || !isCurrent(member) || collectState.code === "member_mismatch") return;
+    saveCollectDraft(tabStorage(), member.owner, { method: "perplexity", topic, categoryId }, Date.now());
+  }
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -491,11 +556,36 @@ function PerplexityForm({ targets, categories }: { targets: { id: string; label:
         setScheduleState(result);
         if (!result.error) setTopic("");
       } else {
+        if (!member || !isCurrent(member) || manualInFlight.current || collectState.code === "member_mismatch") return;
+        const saved = readSavedPerplexitySetting(member.owner);
+        const setting = validatePerplexitySetting(saved);
+        if (!setting.ok) {
+          setCollectState({ error: setting.error, code: "setting" });
+          return;
+        }
         const fd = new FormData();
         fd.set("topic", topic);
         fd.set("categoryId", categoryId);
-        const result = await collectFromPerplexityAction(initialCollectState, fd);
-        setCollectState(result);
+        fd.set(EXPECTED_MEMBER_HEADER, member.owner);
+        if (saved !== null) fd.set("perplexitySetting", JSON.stringify(saved));
+        manualInFlight.current = true;
+        try {
+          const result = await collectFromPerplexityAction(initialCollectState, fd);
+          if (!isCurrent(member)) return;
+          if (result.code === "member_mismatch") {
+            setTopic("");
+            setCategoryId("");
+            setCollectState({ ...result, error: "로그인한 계정이 바뀌었습니다. 화면을 새로고침한 뒤 다시 시도해 주세요." });
+            return;
+          }
+          setCollectState(result);
+        } catch {
+          if (isCurrent(member)) {
+            setCollectState({ error: "글감 수집 결과를 확인하지 못했습니다. 다시 실행하기 전에 후보 목록을 확인해 주세요." });
+          }
+        } finally {
+          manualInFlight.current = false;
+        }
       }
     });
   }
@@ -526,11 +616,26 @@ function PerplexityForm({ targets, categories }: { targets: { id: string; label:
         onCategoryIds={setScheduleCategoryIds}
       />
 
-      <Button type="submit" disabled={isPending || (scheduleMode && !targetId)}>
+      <Button type="submit" disabled={isPending || (scheduleMode ? !targetId : !member || collectState.code === "member_mismatch")}>
         {isPending ? (scheduleMode ? "등록 중..." : "검색 중...") : scheduleMode ? "예약 자동화 등록" : "글감 수집"}
       </Button>
 
-      {scheduleMode ? <ScheduleResultMessage state={scheduleState} /> : <ResultMessage state={collectState} />}
+      {scheduleMode ? <ScheduleResultMessage state={scheduleState} /> : (
+        <>
+          {modeLabel && collectState.code !== "member_mismatch" && (
+            <p className="text-xs text-neutral-600">
+              검색 방식: {modeLabel} ·{" "}
+              <Link href="/settings" onClick={saveDraftForSettings} className="font-semibold underline">설정에서 변경</Link>
+            </p>
+          )}
+          <ResultMessage state={collectState} />
+          {collectState.code && PERPLEXITY_SETTINGS_CODES.has(collectState.code) && (
+            <Link href="/settings" onClick={saveDraftForSettings} className="text-xs font-semibold text-red-700 underline">
+              설정에서 Perplexity 확인하기
+            </Link>
+          )}
+        </>
+      )}
     </form>
   );
 }

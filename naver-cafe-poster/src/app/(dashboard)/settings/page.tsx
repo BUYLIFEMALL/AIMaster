@@ -4,6 +4,7 @@ import { getNaverAccount } from "@/lib/naver/memberAccount";
 import { resolveApiKey as resolveNaverKey } from "@/lib/apiKeys";
 import { PROVIDER_LABELS, maskApiKey } from "@/lib/apiKeys";
 import { ApiKeyRow } from "@/components/settings/ApiKeyRow";
+import { PerplexityPreference } from "@/components/settings/PerplexityPreference";
 import { CafeTargetManager } from "@/components/settings/CafeTargetManager";
 import { Button } from "@/components/ui/Button";
 import { connectNaverAccountAction, connectNaverAccountNewCallbackAction, disconnectNaverAccountAction } from "@/lib/actions/accounts";
@@ -107,6 +108,7 @@ export default async function SettingsPage({
                 label={PROVIDER_LABELS[provider]}
                 maskedValue={keyMap.has(provider) ? maskApiKey(keyMap.get(provider)!) : null}
               />
+              {provider === "perplexity" && <PerplexityPreference key={user.id} userId={user.id} />}
               {PROVIDER_GUIDES[provider] && (
                 <GuideLinkButton guideId={PROVIDER_GUIDES[provider]!.guideId} label={PROVIDER_GUIDES[provider]!.label} />
               )}
