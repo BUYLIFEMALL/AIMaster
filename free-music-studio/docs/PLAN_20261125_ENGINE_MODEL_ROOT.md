@@ -772,3 +772,26 @@ P1 전에는 어떤 범위도 실제 데이터 폴더에 연결하지 않는다.
 - **R1 호출부**: `mkdirOwned(parent, parentId, name)` → `{ok:true,id}` | 정해진 코드(`BAD_ARGS`·`ENOENT`·`OWNER_MISMATCH`·`UNSUPPORTED_VOLUME`·`UNPROVABLE`·`EEXIST`·`BAD_OP`) `{ok:false,code,created:false}` | `IO`(생성 뒤 식별 실패·응답 누락·시간 초과·모양/정체성 형식 틀림·비정상 종료) `{ok:false,code:"IO",created:"unknown",needsCheck:true}`. 재시도·채택·삭제 0. 다른 op에서는 `OWNER_MISMATCH`·`EEXIST`를 정해진 코드로 받지 않음. 입력(고정 두 이름·정체성 형식·절대 경로) 틀리면 띄우지 않음.
 - **검증(고정 `f11e2026a`를 커밋 zip 사본에서 빌드)**: 제품 `D:\Tools\fms-owner-qa\f11e2026a\fms-owner-windows-amd64.exe` sha256 `283f141f…2303c`(4,139,008B), 시험 태그 `…-fmsownertest.exe` `cf80b8e8…1eac4`(4,170,752B), 같은 폴더 SHA256SUMS. Go 14/14(새 6: 요청 모양·잘못된 인자 22종 생성 호출 0, 실제 D: 정상·같은 이름 폴더·대소문자만 다른 파일 `EEXIST`·변화 0·부모 없음·다른 정체성·부모가 파일, 정션 부모 `UNPROVABLE`·중간 정션 `OWNER_MISMATCH`·생성 0, 같은 이름 8중 경합 성공 1·`EEXIST` 7, 생성 직후 핸들 보유 중 부모·새 폴더 이름 바꾸기 실패·요청 성공, `icacls` 추가 거부 부모 `IO`·생성 0, `fsutil` 대소문자 구분 부모 `UNPROVABLE`·생성 0), darwin/amd64·arm64 vet 0. JS 집중 17/17(새 4: 성공·코드·불명 매핑·입력 거절 15종·시간 초과/중도 종료 불명 + 실제 짝: 생성 정체성 = Node lstat, 빈 폴더, `EEXIST`·`ENOENT`·`OWNER_MISMATCH`, 보조 파일 6개 동시 경합 성공 1·`EEXIST` 5, 시험 빌드 1.5초 대기 중 부모 이름 바꾸기 예외·요청 성공, 5초 대기·0.5초 시간 초과 → 불명·needsCheck·남은 것 그 이름 0~1개). 엔진 전체 451 중 449 통과·2 건너뜀(실제 짝 두 개, 환경변수 없을 때). 고유 폴더 `D:\Tools\fms-owner-w1\w1-fms-owner-…` 잔여 0, `.delay-ms` 잔여 0.
 - **범위 밖(그대로)**: 엔진 main·`modelPrepare`·작업 기록 배선, 표식 파일(`openOwned`), 삭제·정리, 설치판 포함, 회원 폴더, POSIX 쓰기.
+
+### 16-24. W2 Windows 소유 표식 격리 구현 (ENGINE-089-OWNER-HELPER-W2, Master `msg_85cfc8d7147c`)
+
+- **고정 코드** `f80d9fc3e`, W1 기준 `f11e2026a`. 보조 파일 `r2`, 프로토콜 1. 요청 한 줄 `{"id":N,"op":"openOwned","args":{"target":"<절대 경로>","targetId":"<dev>:<ino>","jobId":"<작업 ID>"}}`. 파일 번호는 0보다 커야 한다. Go와 Node 모두 `modelProbe` 작업 ID 문법 `[A-Za-z0-9][A-Za-z0-9_-]{0,63}`을 적용한다. 보조 파일이 이름 `.aimaster-move-<jobId>`와 내용 UTF-8 `jobId`(개행 없음)를 만든다.
+- **같은 핸들에서 검증·생성·기록**: 대상 디렉터리는 링크를 따라가지 않고 삭제 공유 없이 연다. 같은 핸들에서 디렉터리 여부·재분석 지점·볼륨·최종 DOS 경로·정체성·대소문자 구분을 확인한다. 그 디렉터리 핸들 기준 `NtCreateFile(FILE_CREATE)`로 새 일반 파일을 배타 생성하고, 돌아온 표식 핸들에 전체 기록·`FlushFileBuffers`·닫기를 확인한다. 같은 이름인 기존 디렉터리는 Windows의 `STATUS_FILE_IS_A_DIRECTORY`도 `EEXIST`로 분류한다.
+- **실패와 재개**: 응답에 대상 경로·작업 ID·내용·핸들·원문 오류를 싣지 않는다. 확정 응답이 없는 경우 증거를 남기고 자동 삭제·채택·재시도는 하지 않는다. POSIX에서는 `UNPROVABLE`을 반환한다.
+
+| 상황 | 보조 파일 응답 | Node 호출부 |
+|---|---|---|
+| 전체 바이트 기록·동기화·표식 핸들 닫기 성공 | `{"id":N,"ok":true,"result":{"written":true}}` | `{ok:true,written:true}` |
+| 입력 불일치·대상 부재·대상 교체·정션·지원 밖 볼륨·기존 항목·미지원 op | `{"id":N,"ok":false,"code":"<고정 코드>"}`. `BAD_ARGS`, `ENOENT`, `OWNER_MISMATCH`, `UNPROVABLE`, `UNSUPPORTED_VOLUME`, `EEXIST`, `BAD_OP` | `{ok:false,code,created:false}`. 표식 쓰기 0 |
+| IO·짧은 쓰기·동기화 또는 닫기 실패·종료·시간 초과·응답 형식 오류 | `{"id":N,"ok":false,"code":"IO"}` 또는 유효한 응답 없음 | `{ok:false,code:"IO",created:"unknown",needsCheck:true}`. 저널 연결은 후속 단계 |
+
+**검증**: 커밋 사본에서 Windows Go 19/19(실패 주입 하위 시험 3/3)·Node 엔진 455/455(실제 짝 포함), vet Windows·Darwin amd64/arm64·Linux amd64 통과. D: NTFS 합성 폴더에서 정확한 바이트, 잘못된 ID, 대상 교체·정션·대소문자 구분 거절, 기존 파일·폴더 보존, 동시 생성 1회, 핸들 보유 중 이름 변경 거절, 짧은 쓰기·동기화·닫기 실패·중단 후 표식 보존을 확인했다. 같은 Node 실제 짝 시험은 W1에서 실패했고, W1 직접 응답은 `BAD_OP`였다. 고정 사본은 LF로 아카이브하고 구버전 호환 시험은 원본 Git 객체를 읽도록 실행했다. 시험 폴더·지연 파일 잔여 0.
+
+검수용 파일 `D:/Tools/fms-owner-qa/f80d9fc3e/`:
+
+| 파일 | SHA-256 |
+|---|---|
+| `fms-owner-windows-amd64.exe` | `7dd69efe1c1c3f056ff96762a1f34b91c6ecc2d367db7b599b112783892bd2aa` |
+| `fms-owner-windows-amd64-fmsownertest.exe` | `c4bcca8551e09a0a4d6dfaa7126af3e0136f13e271c334b771956b2bb75829fb` |
+
+CX-QA-WIN-01 독립 검수 대기. `main`·`modelPrepare`·작업 기록 연결, 설치판 포함, 회원 폴더와 배포는 후속 배정 대상이다.
