@@ -2,7 +2,7 @@ import { AI_MODEL_OPTIONS, type AiModel } from "@/lib/ai/models";
 
 const DRAFT_PREFIX = "web-crawler.inspect-ai.";
 const MAX_AGE_MS = 30 * 60 * 1000;
-const CREDENTIAL_QUERY = /token|secret|password|signature|session|authorization|(?:^|[_-])(?:sig|auth|key)(?:$|[_-])|apikey/i;
+const CREDENTIAL_QUERY = /^code$|token|secret|password|signature|session|authorization|(?:^|[_-])(?:sig|auth|key)(?:$|[_-])|apikey/i;
 
 export type InspectAiDraft = { url: string; model: AiModel | "" };
 

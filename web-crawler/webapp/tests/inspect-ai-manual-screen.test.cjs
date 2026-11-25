@@ -103,6 +103,14 @@ test("manual inspect AI screen", { skip: !JSDOM && "jsdom unavailable" }, async 
   const { default: InspectPage } = load("src/app/(dashboard)/inspect/page.tsx");
   const { saveInspectAiDraft, takeInspectAiDraft } = load("src/lib/inspect/aiDraft.ts");
   const draftKey = "web-crawler.inspect-ai." + owner;
+  const credentialUrls = [
+    "https://fixture.example.invalid/oauth/callback?code=fixture-oauth",
+    "https://fixture.example.invalid/oauth/callback?CoDe=fixture-oauth",
+    "https://fixture.example.invalid/oauth/callback?%63%6F%64%65=fixture-oauth",
+    "https://fixture.example.invalid/oauth/callback?q=catalog&code=&c%6Fde=fixture-oauth",
+    "https://fixture.example.invalid/catalog?page=2&access_token=fixture-token",
+    "https://fixture.example.invalid/catalog?%53IGNATURE=&signature=fixture-signature",
+  ];
   const deferred = () => {
     let resolve;
     const promise = new Promise((finish) => { resolve = finish; });
@@ -234,6 +242,30 @@ test("manual inspect AI screen", { skip: !JSDOM && "jsdom unavailable" }, async 
     assert.equal(input().value, "");
     assert.equal(model().value, "gpt-5.6-luna");
     assert.equal(window.sessionStorage.getItem(draftKey), null);
+  });
+
+  await t.test("OAuth and credential parameters are excluded when writing a draft", () => {
+    const now = Date.now();
+    for (const url of credentialUrls) {
+      saveInspectAiDraft(owner, { model: "sonar-pro", url }, now);
+      assert.deepEqual(JSON.parse(window.sessionStorage.getItem(draftKey)), {
+        url: "", model: "sonar-pro", savedAt: now,
+      });
+    }
+  });
+
+  await t.test("OAuth and credential parameters are excluded when reading old drafts, while normal query URLs restore once", () => {
+    const now = Date.now();
+    for (const url of credentialUrls) {
+      window.sessionStorage.setItem(draftKey, JSON.stringify({ url, model: "sonar-pro", savedAt: now }));
+      assert.deepEqual(takeInspectAiDraft(owner, now), { url: "", model: "sonar-pro" });
+      assert.equal(takeInspectAiDraft(owner, now), null);
+    }
+
+    const url = "https://fixture.example.invalid/catalog?q=code&product_code=B42&page=2";
+    saveInspectAiDraft(owner, { model: "sonar-pro", url }, now);
+    assert.deepEqual(takeInspectAiDraft(owner, now), { url, model: "sonar-pro" });
+    assert.equal(takeInspectAiDraft(owner, now), null);
   });
 
   await t.test("the ordinary crawl stays available without AI keys and never issues an AI request", async () => {
