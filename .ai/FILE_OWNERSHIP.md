@@ -1297,3 +1297,4 @@ ENGINE-089-N1-OBSERVE-FIX / CC-MUSIC-01 해제: 505cac898.
 ENGINE-089-N2-PLAN / CC-MUSIC-01: 주인님 「다음 진행해」(Master N2 배정 전, 계약 13-1 N2). free-music-studio/engine/src/modelRoot.mjs(planRootMove·rootMoveOps·recoverFromObservation 선택 입력 추가 — 입력 없으면 기존 결과 동일)·engine/tests/modelRootN2.test.mjs(새)만. 연결·사용자 폴더·설정·이동·엔진·설치·빌드·배포 0.
 ENGINE-089-N2-PLAN / CC-MUSIC-01 해제: 9ced8b49f.
 ENGINE-089-N2-FIX / CC-MUSIC-01: Master msg_9f0f82cf19e2. free-music-studio/engine/src/modelRoot.mjs(planRootMove)·engine/tests/modelRootN2.test.mjs만. rootMoveOps/recovery·폴더·실행·설정·빌드·배포 0.
+ENGINE-089-N2-FIX / CC-MUSIC-01 해제: 5539a10de.
