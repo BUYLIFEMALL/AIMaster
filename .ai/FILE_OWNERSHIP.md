@@ -1318,3 +1318,4 @@ FIS-FOLDER-SHOWN-MAC / CC-ECOM-01 등록(음악 담당 msg_4fb45ae0df28): free-i
 ENGINE-089-N3-FINAL / CC-MUSIC-01: Master msg_aa4c8d31c0ca. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md §13-1 문장·표만. 코드·실데이터·빌드·배포 0.
 FIS-FOLDER-SHOWN-MAC / CC-ECOM-01 해제.
 ENGINE-089-N3-FINAL / CC-MUSIC-01 해제: 94120591c.
+ENGINE-089-N3A / CC-MUSIC-01: Master msg_60f0d324027b. free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md §13-1 옛 문장 2개 + engine/src/adoptLock.mjs(새)·engine/tests/adoptLock.test.mjs(새)만. 해제·항목 삭제·설정·게이트웨이·실폴더·엔진·빌드·배포 0.
