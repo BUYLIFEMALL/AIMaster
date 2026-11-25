@@ -1071,3 +1071,4 @@ MOV-M2-1-LOUDNESS-MODULE 해제 / CC-MOVIE-01: 051a381b8(미배포·미연결).
 MOV-M2-1-INPUT-GUARD / CC-MOVIE-01: Master msg_b3215b3d78cb. shorts-onestop-studio/src/lib/audio/loudness.ts(입력 검사만)·tests/loudness.test.ts, 결과 파일. 연결·화면·사본·빌드·배포 0.
 MOV-M2-1-INPUT-GUARD 해제 / CC-MOVIE-01: 51c19cb43.
 MOV-M2-1-SPARSE-SLOT / CC-MOVIE-01: Master msg_1c72f9e4712b. shorts-onestop-studio/src/lib/audio/loudness.ts(checkLoudnessInput 채널 검사)·tests/loudness.test.ts만. 연결·빌드·배포 0.
+MOV-M2-1-SPARSE-SLOT 해제 / CC-MOVIE-01: 81bf6cecf.
