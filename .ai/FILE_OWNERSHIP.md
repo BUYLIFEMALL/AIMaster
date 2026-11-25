@@ -1218,3 +1218,4 @@ FIS-V108-DEPLOY / CC-ECOM-01 등록(주인님 「진행해」 v1.08 빌드 1회 
 AIF-LIBRARY-WIRE-3KINDS / CC-SNS-01: 주인님 직접 승인(2026-11-25 「진행해」: 저장 API 연결·세 종류 조회·화면 요청 번호·Lab 전 운영 0). ai-influencer-studio/src/lib/library/versioned.ts·store.ts·clientRequest.ts(새)·src/app/api/library/route.ts·src/components/LibraryView.tsx·tests/libraryVersioned.test.mjs·tests/library.test.mjs·tests/libraryClient.test.mjs(새)만. 스위치 기본 꺼짐 유지, SQL·배포·운영 DB 0.
 FIS-PC-CHECK-AUTO / CC-ECOM-01 등록(주인님 직접 지시 「무료음악 자동화처럼 바로 페이지 크릭하면 바로 보이게 해」): free-image-studio/src/components/studio/EngineScreen.tsx, src/lib/studio/engineActions.ts, tests/engineActions.test.mjs, tests/engineScreen.test.mjs.
 AIF-LIBRARY-WIRE-3KINDS / CC-SNS-01 해제: 1d4e3f510.
+FIS-PC-CHECK-AUTO / CC-ECOM-01 해제(engineView.test.mjs 기대값 포함, engineScreen.test.mjs 변경 없음). FIS-V108-DEPLOY / CC-ECOM-01 해제.
