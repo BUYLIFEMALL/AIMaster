@@ -314,6 +314,56 @@ test("선택 창 배타 — 한 번에 하나, 다른 요청 409, 취소·오류
   }
 });
 
+test("정리를 마친 일반 실패만 수동 재시도 허용, 확인 필요·미확정·정리 미완은 계속 보류", async () => {
+  const mr = fakeRoot();
+  let move = { state: "idle" };
+  mr.status = async () => ({ move });
+  const e = await engine({ modelRoot: mr });
+  try {
+    const t = await e.pair(NEW);
+    // 허용: 확정 사유 + settled === true
+    for (const reason of ["no-space", "no-permission", "missing", "target-not-empty", "sources-overlap", "targets-overlap"]) {
+      move = { state: "failed", reason, settled: true };
+      const p = await e.call("POST", "/image-models/pick-root", { origin: NEW, token: t });
+      assert.equal(p.status, 200, reason);
+      const w = await e.call("POST", "/image-models/root", { origin: NEW, token: t, body: { pickId: p.body.pickId } });
+      assert.equal(w.status, 202, reason);
+    }
+    const applied = mr.calls.filter((c) => c[0] === "applyRoot").length;
+    // 보류: 확인 필요·일반 failed·사유 없음/모름/문자열 아님·settled 없음/참 아님·진행 중·pending
+    const holds = [
+      { state: "failed", reason: "needs-check", settled: true },
+      { state: "failed", reason: "failed", settled: true },
+      { state: "failed", settled: true },
+      { state: "failed", reason: "bogus", settled: true },
+      { state: "failed", reason: ["no-space"], settled: true },
+      { state: "failed", reason: "no-space" },
+      { state: "failed", reason: "no-space", settled: "true" },
+      { state: "failed", reason: "no-space", settled: 1 },
+      { state: "copying", reason: "no-space", settled: true },
+      { state: "pending", reason: "no-space", settled: true },
+      { state: "recovering", settled: true },
+      { state: "weird", reason: "no-space", settled: true },
+    ];
+    move = { state: "idle" };
+    const id = (await e.call("POST", "/image-output/pick", { origin: NEW, token: t })).body.pickId;
+    for (const h of holds) {
+      move = h;
+      const size = e.picks.size;
+      const p = await e.call("POST", "/image-models/pick-root", { origin: NEW, token: t });
+      assert.deepEqual([p.status, p.body.reason], [409, "busy"], JSON.stringify(h));
+      assert.equal(e.picks.size, size);
+      assert.equal((await e.call("POST", "/image-output", { origin: NEW, token: t, body: { pickId: id } })).status, 409, JSON.stringify(h));
+    }
+    assert.equal(mr.calls.filter((c) => c[0] === "applyRoot").length, applied);
+    assert.ok(!mr.calls.some((c) => c[0] === "applyOutput"));
+    move = { state: "failed", reason: "missing", settled: true }; // 보류 동안 소비되지 않은 번호를 정리 완료 뒤 사용
+    assert.equal((await e.call("POST", "/image-output", { origin: NEW, token: t, body: { pickId: id } })).status, 200);
+  } finally {
+    await e.close();
+  }
+});
+
 test("번호 만료 — 기존 folder 5분, 새 root·output 10분(저장소·게이트웨이)", async () => {
   let now = 1_000_000;
   const store = createPickStore({ now: () => now });

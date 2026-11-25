@@ -701,6 +701,8 @@ export function hasModelRoot(ctx) {
   const m = ctx?.modelRoot;
   return !!m && typeof m === "object" && MODEL_ROOT_FNS.every((f) => typeof m[f] === "function");
 }
+/** 회원이 폴더를 다시 골라 재시도해도 되는 확정 실패 사유(계획 단계 거절·자원 부족 — 파일·설정을 바꾸지 않음). needs-check·일반 failed는 제외 */
+const RETRYABLE_FAILURES = new Set(["no-space", "no-permission", "missing", "target-not-empty", "sources-overlap", "targets-overlap"]);
 const driveOf = (dir) => (typeof dir === "string" ? /^([A-Za-z]):/.exec(dir)?.[1] : undefined);
 
 /**
@@ -726,7 +728,11 @@ async function handleScopedModelRoot(req, res, url, origin, ctx, json, { scope, 
   const held = async () => {
     const st = await mr.status();
     if (!st || typeof st !== "object" || Array.isArray(st)) return true;
-    return scopedMove(st.move).state !== "idle";
+    const mv = scopedMove(st.move);
+    if (mv.state === "idle") return false;
+    // 정리를 마친 일반 종료 실패만 회원 수동 재시도 허용(계약 11-3, Master msg_ade27c29e62a):
+    // 원인이 확정되고 파일을 바꾸지 않은 사유 + 실행기가 정리 완료를 실제 boolean true로 알림. 그 밖은 계속 보류
+    return !(mv.state === "failed" && RETRYABLE_FAILURES.has(mv.reason) && st.move.settled === true);
   };
   try {
     if (req.method === "GET") {
