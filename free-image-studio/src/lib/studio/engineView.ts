@@ -110,7 +110,7 @@ export function variantOptions(models: ModelState | null, pc: PcInfo | null): Va
   return (models?.families ?? []).flatMap((f) =>
     (f.variants ?? []).map((v) => {
       const family = f.name ?? f.id;
-      const isDefault = models?.defaultId === v.id;
+      const isDefault = (models?.defaultId ?? rec) === v.id;
       const isRecommended = v.id === rec || !!v.recommended;
       const tags = [isRecommended ? "이 PC에 추천" : "", isDefault ? "지금 사용 중" : "", v.status === "unavailable" ? "이 PC에서 못 씀" : ""].filter(Boolean);
       const label = [`${family} · ${v.quant ?? v.id}`, v.note ?? "", ...tags].filter(Boolean).join(" · ");
@@ -133,9 +133,20 @@ export function variantVerdict(v: ModelVariant, family: string): VariantVerdict 
 
 export type EngineCard = { id: string; name: string; use: "commercial" | "personal" | "unknown"; badge: string; desc: string; isDefault: boolean; installedIds: string[]; usableCount: number };
 
+/**
+ * 기본 그림 엔진(가족) — 기본 판(defaultId)이 있으면 그 가족, 비어 있으면(「엔진이 정함」) 엔진이 이 PC에 추천한 구성의 가족,
+ * 그것도 없으면 이 PC에서 쓸 수 있는 첫 가족(2026-11-25 주인님 「기본엔진 표시하기 해줘」 — 무료음악 「기본」 배지처럼 늘 하나 표시)
+ */
+export function defaultFamilyId(models: ModelState | null): string | null {
+  const fams = models?.families ?? [];
+  const of = (vid?: string | null) => (vid ? fams.find((f) => (f.variants ?? []).some((v) => v.id === vid))?.id ?? null : null);
+  return of(models?.defaultId) ?? of(models?.recommendedId) ?? fams.find((f) => (f.variants ?? []).some((v) => v.status !== "unavailable"))?.id ?? null;
+}
+
 /** 「사용할 그림 엔진」 목록 — 가족마다 사용 조건 배지·기본 표시·받아 둔 구성(지우기 대상) */
 export function engineCards(models: ModelState | null): EngineCard[] {
   const installed = new Set(models?.installed ?? []);
+  const def = defaultFamilyId(models);
   return (models?.families ?? []).map((f) => {
     const info = FAMILY_INFO[f.id];
     const vs = f.variants ?? [];
@@ -145,10 +156,50 @@ export function engineCards(models: ModelState | null): EngineCard[] {
       use: info?.use ?? "unknown",
       badge: info?.badge ?? "사용 조건 확인 전",
       desc: info?.desc ?? "",
-      isDefault: vs.some((v) => v.id === models?.defaultId),
+      isDefault: f.id === def,
       installedIds: vs.filter((v) => v.installed || installed.has(v.id)).map((v) => v.id),
       usableCount: vs.filter((v) => v.status !== "unavailable").length,
     };
+  });
+}
+
+// ── 무료음악 「모델 저장 공간」 표를 그림용으로(2026-11-25 주인님 「사용하거나 사용할수 있는 모델 이런식으로 기능 구현해줘」) ──
+
+export type StorageRowState = "in-use" | "idle" | "available" | "unavailable";
+export type StorageRow = { id: string; title: string; desc: string; bytes: number; state: StorageRowState; stateLabel: string; canDelete: boolean };
+export type StorageGroup = { id: string; name: string; installedBytes: number; installedCount: number; rows: StorageRow[] };
+
+/**
+ * 그림 엔진(가족)별 묶음 — 받아 둔 구성(사용 중 → 지금 안 씀, 큰 것부터) → 받을 수 있는 구성 → 이 PC에서 못 쓰는 구성.
+ * 크기는 엔진이 알려 주는 받을 때 크기(실제 디스크 크기와 조금 다를 수 있어 화면에 「약」). 사용 중(지금 쓰는 판)은 지우기 없음.
+ */
+export function storageGroups(models: ModelState | null): StorageGroup[] {
+  const installed = new Set(models?.installed ?? []);
+  const inUseFamily = defaultFamilyId(models);
+  const size = (v: ModelVariant) => (typeof v.downloadBytes === "number" && v.downloadBytes > 0 ? v.downloadBytes : 0);
+  const rank: Record<StorageRowState, number> = { "in-use": 0, idle: 1, available: 2, unavailable: 3 };
+  return (models?.families ?? []).map((f) => {
+    const name = f.name ?? f.id;
+    const rows: StorageRow[] = (f.variants ?? []).map((v) => {
+      const has = !!v.installed || installed.has(v.id);
+      // 사용 중: 기본 판이면 그 판, 기본 판이 비어 있으면(엔진이 정함) 기본 엔진에서 받아 둔 추천 판
+      const inUse = has && (models?.defaultId ? v.id === models.defaultId : f.id === inUseFamily && (v.id === models?.recommendedId || !!v.familyRecommended));
+      const state: StorageRowState = inUse ? "in-use" : has ? "idle" : v.status === "unavailable" ? "unavailable" : "available";
+      const title = `${name} ${v.quant ?? v.id}${v.note ? ` — ${v.note}` : ""}`;
+      const desc =
+        state === "in-use"
+          ? "지금 쓰는 그림 구성입니다. 다른 구성을 기본으로 바꾸면 지울 수 있습니다."
+          : state === "idle"
+            ? `지우면 이 구성을 다시 고를 때 처음부터 받습니다(약 ${gb(size(v))}).`
+            : state === "available"
+              ? `받아 두지 않았습니다. 이 구성으로 처음 그릴 때 약 ${gb(size(v))}를 받습니다.`
+              : `이 PC에서는 쓸 수 없습니다${v.reason ? ` — ${v.reason}` : ""}.`;
+      const stateLabel = { "in-use": "사용 중", idle: "지금 안 씀", available: "받을 수 있음", unavailable: "못 씀" }[state];
+      return { id: v.id, title, desc, bytes: has ? size(v) : 0, state, stateLabel, canDelete: state === "idle" };
+    });
+    rows.sort((a, b) => rank[a.state] - rank[b.state] || b.bytes - a.bytes);
+    const got = rows.filter((r) => r.state === "in-use" || r.state === "idle");
+    return { id: f.id, name, installedBytes: got.reduce((n, r) => n + r.bytes, 0), installedCount: got.length, rows };
   });
 }
 

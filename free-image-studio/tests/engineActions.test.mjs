@@ -181,7 +181,7 @@ test("목록 확인 실패 → 실제 버튼 「🔄 다시 확인」 → GET �
   assert.ok(!/deleteImageModel|deleteSequential/.test(recheck));
   // 결과 안내와 버튼은 연결 여부 조건 밖(엔진이 꺼져도 보임), 버튼 이름이 안내문과 같다
   const top = s.slice(s.indexOf("🧪 이 PC 검사 · 그림 모델 고르기"), s.indexOf("🔗 내 PC 엔진 연결"));
-  assert.match(top, /\)\}\s*\{\/\* 지우기 결과는 연결 상태와 상관없이[\s\S]*?\{delNote && \(\(\) => \{/);
+  assert.match(top, /\)\}\s*\{\/\* 지우기 결과는 연결 상태와 상관없이[\s\S]*?\{delNote && delWhere === "top" && \(\(\) => \{/);
   assert.match(top, /delNote\.listed === "failed" && \([\s\S]{0,80}onClick=\{recheck\}[\s\S]{0,60}🔄 다시 확인/);
   assert.match(s, /setDelNote\(null\);\s*\};/, "연결 끊기 때 지난 결과를 지운다");
 });

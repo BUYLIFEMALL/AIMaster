@@ -11,8 +11,8 @@ import { SPEC_NOTICE_8GB } from "@/lib/studio/notices";
 import { loadLatestEngine, newerThan, type LatestEngine } from "@/lib/studio/engineDownload";
 import { createModelReader } from "@/lib/studio/modelReader";
 import { deleteSequential, noteSummary, readAtGeneration, recoverListed, shouldAutoCheck, type DeleteNote } from "@/lib/studio/engineActions";
-import { engineCards, gb, parsePc, variantOptions, variantVerdict, type PcInfo } from "@/lib/studio/engineView";
-import { PcCheckView, PcProtectionNotice, SectionHead, SpeedTable, StorageView } from "./EnginePanels";
+import { engineCards, gb, parsePc, recommended, storageGroups, variantOptions, variantVerdict, type PcInfo } from "@/lib/studio/engineView";
+import { ModelStorageTable, PcCheckView, PcProtectionNotice, SectionHead, SpeedTable, StorageView } from "./EnginePanels";
 import { isKind, messageOf, useEngine } from "./useEngine";
 
 const card = "rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5";
@@ -39,6 +39,8 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   const [autoChecked, setAutoChecked] = useState(false);
   // 마지막 「받은 모델 지우기」 결과 — 목록 확인에 실패했으면 「다시 확인」으로 목록만 다시 읽어 그 부분만 정리한다
   const [delNote, setDelNote] = useState<DeleteNote | null>(null);
+  // 지우기 결과를 보일 자리 — 맨 위 「사용할 그림 엔진」에서 지웠으면 맨 위, 아래 저장 공간 표에서 지웠으면 표 아래
+  const [delWhere, setDelWhere] = useState<"top" | "table">("top");
   // 엔진 0.8.7(PR-C)부터: PC 검사·모델 지우기·폴더 옮기기 — 엔진이 features에 image-manage를 알려 줄 때만 칸을 연다
   const [features, setFeatures] = useState<string[]>([]);
   const [pc, setPc] = useState<PcInfo | null>(null);
@@ -116,10 +118,10 @@ export function EngineScreen({ memberId }: { memberId: string }) {
     setMsg(null);
     try {
       await engine.setDefaultImageModel(v.id);
-      setMsg({ ok: true, text: `${familyName} ${v.quant ?? ""}을(를) 기본 판으로 했습니다. 이미지 생성에서 「엔진이 정함」을 고르면 이 판으로 그립니다.`, place });
+      setMsg({ ok: true, text: `${familyName} ${v.quant ?? ""}을(를) 기본 엔진으로 했습니다. 이미지 생성에서 「엔진이 정함」을 고르면 이 엔진으로 그립니다.`, place });
       await refresh();
     } catch (e) {
-      const text = messageOf(e, "기본 판을 바꾸지 못했습니다.");
+      const text = messageOf(e, "기본 엔진을 바꾸지 못했습니다.");
       if (text) setMsg({ ok: false, text, place });
     } finally {
       setBusy("");
@@ -380,7 +382,10 @@ export function EngineScreen({ memberId }: { memberId: string }) {
                             {c.desc && <p className="mt-1 text-[var(--muted)]">{c.desc}</p>}
                             {manage && c.installedIds.length > 0 && (askFamily === c.id ? (
                               <span role="group" aria-label={`${c.name} 받은 모델 지우기 확인`} className="mt-2 flex gap-1">
-                                <button type="button" disabled={!!busy} onClick={() => void removeFamily(c.id, c.name, c.installedIds)} className={`${ghost} border-red-500/60 text-red-200`}>
+                                <button type="button" disabled={!!busy} onClick={() => {
+                                  setDelWhere("top");
+                                  void removeFamily(c.id, c.name, c.installedIds);
+                                }} className={`${ghost} border-red-500/60 text-red-200`}>
                                   {busy === `delf:${c.id}` ? "지우는 중…" : `정말 지우기(${c.installedIds.length}개)`}
                                 </button>
                                 <button type="button" autoFocus onClick={() => setAskFamily(null)} className={ghost}>
@@ -411,7 +416,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
           </div>
         )}
         {/* 지우기 결과는 연결 상태와 상관없이 이 칸 아래에(엔진이 꺼져 목록을 못 읽은 경우에도 보이게) */}
-        {delNote && (() => {
+        {delNote && delWhere === "top" && (() => {
           const sum = noteSummary(delNote);
           return (
             <div role={sum.ok ? "status" : "alert"} className={`mt-3 rounded-xl border p-3 text-sm ${sum.ok ? "border-[var(--accent)]/40" : "border-red-500/40 bg-red-500/10 text-red-200"}`}>
@@ -562,7 +567,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
         ) : (
           <>
             <p className="mt-2 text-xs text-[var(--muted)]">
-              모델 파일은 처음 그릴 때 엔진이 알아서 받습니다(수 GB, 진행 상황은 작업 기록에 보입니다). 「기본 판」은 이미지 생성에서 「엔진이 정함」일 때 쓰는 판입니다.
+              모델은 처음 그릴 때 엔진이 받습니다. 「기본 엔진」은 이미지 생성에서 「엔진이 정함」일 때 쓰는 구성입니다.
             </p>
             <ul className="mt-3 space-y-4">
               {(models.families ?? []).map((f) => (
@@ -570,26 +575,29 @@ export function EngineScreen({ memberId }: { memberId: string }) {
                   <p className="text-sm font-bold">{f.name ?? f.id}</p>
                   <ul className="mt-2 space-y-2">
                     {(f.variants ?? []).map((v) => {
-                      const isDefault = models.defaultId === v.id;
+                      // 기본 판이 비어 있으면(「엔진이 정함」) 엔진이 이 PC에 추천한 구성을 기본 엔진으로 표시(주인님 「기본엔진 표시하기 해줘」)
+                      const defVid = models.defaultId ?? recommended(models, pc)?.variant.id;
+                      const isDefault = defVid === v.id;
+                      const auto = isDefault && !models.defaultId;
+                      const info = [v.note ?? "", typeof v.recVramGB === "number" ? `권장 그래픽 메모리 ${v.recVramGB}GB` : "", v.installed ? "받아 둠" : `받기 ${gb(v.downloadBytes)}`].filter(Boolean).join(" · ");
+                      const warn = v.status === "unavailable" ? "못 씀" : v.status === "slow" ? "느림" : v.status === "available" && v.tight ? "메모리 빠듯" : "";
                       return (
-                        <li key={v.id} className={`flex flex-wrap items-center gap-2 rounded-xl border border-[var(--line)] p-3 text-xs ${v.status === "unavailable" ? "opacity-50" : ""}`}>
-                          <span className="min-w-0 flex-1">
-                            <b>{v.quant ?? v.id}</b>
-                            {v.note ? ` · ${v.note}` : ""}
-                            {typeof v.recVramGB === "number" ? ` · 권장 그래픽 메모리 ${v.recVramGB}GB` : ""} · {v.installed ? "받아 둠" : `받기 ${gb(v.downloadBytes)}`}
-                            {v.recommended && <span className="ml-1 rounded bg-[var(--accent)]/20 px-1.5">엔진 추천</span>}
-                            {isDefault && <span className="ml-1 rounded bg-[var(--accent)] px-1.5 text-black">기본 판</span>}
-                            {v.status === "slow" && <span className="ml-1 text-amber-300">· 느림: {v.reason}</span>}
-                            {v.status === "available" && v.tight && <span className="ml-1 text-amber-300">· 메모리 빠듯: {v.reason}</span>}
-                            {v.status === "unavailable" && <span className="ml-1">· 못 씀: {v.reason}</span>}
+                        // 한 줄로(2026-11-25 주인님 「2줄 안되게 1줄로 표시 처리해」) — 긴 설명은 말줄임, 전체는 마우스를 올리면
+                        <li key={v.id} className={`flex items-center gap-2 rounded-xl border border-[var(--line)] px-3 py-2 text-xs ${v.status === "unavailable" ? "opacity-50" : ""}`}>
+                          <b className="shrink-0">{v.quant ?? v.id}</b>
+                          <span className="min-w-0 flex-1 truncate text-[var(--muted)]" title={[info, v.reason ?? ""].filter(Boolean).join(" · ")}>
+                            {info}
                           </span>
-                          {!isDefault && v.status !== "unavailable" && (
-                            <button type="button" disabled={!!busy} onClick={() => void makeDefault(v, f.name ?? f.id)} className={ghost}>
-                              {busy === v.id ? "바꾸는 중…" : "기본 판으로"}
+                          {v.recommended && <span className="shrink-0 whitespace-nowrap rounded bg-[var(--accent)]/20 px-1.5">엔진 추천</span>}
+                          {isDefault && <span className="shrink-0 whitespace-nowrap rounded bg-[var(--accent)] px-1.5 text-black" title={auto ? "기본으로 정한 구성이 없어 엔진이 고른 구성입니다" : undefined}>{auto ? "기본 엔진(엔진이 정함)" : "기본 엔진"}</span>}
+                          {warn && <span className="shrink-0 whitespace-nowrap text-amber-300" title={v.reason ?? ""}>⚠ {warn}</span>}
+                          {(!isDefault || auto) && v.status !== "unavailable" && (
+                            <button type="button" disabled={!!busy} onClick={() => void makeDefault(v, f.name ?? f.id)} className={`${ghost} shrink-0 whitespace-nowrap`}>
+                              {busy === v.id ? "바꾸는 중…" : "기본 엔진으로"}
                             </button>
                           )}
                           {manage && v.installed && (askDelete === v.id ? (
-                            <span role="group" aria-label="모델 지우기 확인" className="flex gap-1">
+                            <span role="group" aria-label="모델 지우기 확인" className="flex shrink-0 gap-1 whitespace-nowrap">
                               <button type="button" disabled={!!busy} onClick={() => void removeModel(v, f.name ?? f.id)} className={`${ghost} border-red-500/60 text-red-200`}>
                                 {busy === `del:${v.id}` ? "지우는 중…" : "정말 지우기"}
                               </button>
@@ -598,7 +606,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
                               </button>
                             </span>
                           ) : (
-                            <button type="button" disabled={!!busy} onClick={() => setAskDelete(v.id)} className={ghost}>
+                            <button type="button" disabled={!!busy} onClick={() => setAskDelete(v.id)} className={`${ghost} shrink-0 whitespace-nowrap`}>
                               지우기…
                             </button>
                           ))}
@@ -619,13 +627,56 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       </section>
 
       <section className={card}>
-        <h2 className="text-base font-bold">💾 그림 모델 저장 공간 · 모델 폴더 옮기기</h2>
+        <h2 className="text-base font-bold">💾 그림 모델 저장 공간</h2>
+        <p className="mt-1 text-xs text-[var(--muted)]">사용하거나 사용할 수 있는 그림 모델입니다(2026-11-25 무료음악 「모델 저장 공간」 표 방식).</p>
+        {!paired || !models || models.reason ? (
+          <p className="mt-2 text-sm text-[var(--muted)]">엔진을 켜고 연결하면 그림 모델 목록과 크기가 보입니다.</p>
+        ) : (
+          <div className="mt-3 space-y-3">
+            <div className="flex flex-wrap gap-2">
+              {manage && (
+                <button type="button" disabled={!!busy || !!models.moving} onClick={() => void pickFolder()} className={button}>
+                  📁 모델 폴더 바꾸기(다른 드라이브로)
+                </button>
+              )}
+              <button type="button" disabled={!!busy} onClick={recheckAll} className={ghost}>
+                🔄 크기 다시 재기
+              </button>
+            </div>
+            <ModelStorageTable
+              groups={storageGroups(models)}
+              manage={manage}
+              busy={busy}
+              askId={askDelete}
+              onAsk={setAskDelete}
+              onDelete={(gid, gname, vid) => {
+                setAskDelete(null);
+                setDelWhere("table");
+                void removeFamily(gid, gname, [vid]);
+              }}
+            />
+            {delNote && delWhere === "table" && (() => {
+              const sum = noteSummary(delNote);
+              return (
+                <div role={sum.ok ? "status" : "alert"} className={`rounded-xl border p-3 text-sm ${sum.ok ? "border-[var(--accent)]/40" : "border-red-500/40 bg-red-500/10 text-red-200"}`}>
+                  <p>{sum.text.replace("바로 아래 「🔄 다시 확인」", "바로 아래 「🔄 다시 확인」")}</p>
+                  {delNote.listed === "failed" && (
+                    <button type="button" onClick={recheck} className={`${ghost} mt-2`}>
+                      🔄 다시 확인
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
+            <p className="text-[11px] text-[var(--muted)]">크기는 엔진이 알려 주는 받을 때 크기(약)입니다. 「사용 중」 구성은 다른 구성을 기본 엔진으로 바꾼 뒤 지울 수 있습니다{manage ? "" : "(지우기·폴더 바꾸기는 엔진 0.8.8부터)"}. 완성한 그림은 여기가 아니라 「작업 결과 갤러리」에서 고른 폴더에 저장됩니다.</p>
+          </div>
+        )}
         {!manage ? (
           <p className="mt-2 text-sm text-[var(--muted)]">
-            저장 공간 보기·모델 폴더 옮기기는 엔진 0.8.8부터 이 화면에서 할 수 있습니다. 새 엔진이 나오면 위 「원클릭 다운로드 센터」에 표시되고, 설치하면 이 칸이 열립니다.
+            모델 폴더 옮기기는 엔진 0.8.8부터 이 화면에서 할 수 있습니다. 새 엔진이 나오면 위 「원클릭 다운로드 센터」에 표시되고, 설치하면 이 칸이 열립니다.
           </p>
         ) : (
-          <div className="mt-3 space-y-4 text-sm">
+          <div className="mt-4 space-y-4 text-sm">
             <StorageView pc={pc} models={models} />
             <div>
               <p className="font-bold">📁 그림 모델 폴더 옮기기</p>

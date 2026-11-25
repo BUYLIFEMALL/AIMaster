@@ -2,7 +2,7 @@
 // 구성을 그림용으로 옮긴 것(2026-11-25 주인님 지시: 「무료 이미지 자동화 프로그램에 맞게 기능 구현해서 넣어줘」).
 // 값 계산은 src/lib/studio/engineView.ts(시험 대상), 이 파일은 그리기만 한다.
 import type { ModelState } from "@/lib/studio/presets";
-import { SPEED_ROWS, gb, pcVerdict, recommended, storageSummary, systemRows, type PcInfo, type RowState } from "@/lib/studio/engineView";
+import { SPEED_ROWS, defaultFamilyId, gb, pcVerdict, recommended, storageSummary, systemRows, type PcInfo, type RowState, type StorageGroup, type StorageRowState } from "@/lib/studio/engineView";
 
 const card = "rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5";
 
@@ -81,7 +81,7 @@ export function PcCheckView({ pc, models }: { pc: PcInfo; models: ModelState | n
             ["모델 판", rec?.variant.quant ?? "—"],
             ["처음 받을 모델", rec ? (rec.variant.installed ? "받아 둠" : gb(rec.variant.downloadBytes)) : "—"],
             ["그리는 방식", pc.build || "확인 불가"],
-            ["기본 판", (models?.families ?? []).flatMap((f) => (f.variants ?? []).map((v) => ({ f: f.name ?? f.id, v }))).find((x) => x.v.id === models?.defaultId)?.f ?? "엔진이 정함"],
+            ["기본 엔진", (models?.families ?? []).find((f) => f.id === defaultFamilyId(models))?.name ?? "엔진이 정함"],
             ["받아 둔 모델", st.known ? `${st.installedCount}개` : "모델 목록 확인 전"],
           ].map(([k, v]) => (
             <div key={k} className="flex justify-between gap-3 border-b border-[var(--line)] py-1">
@@ -125,7 +125,7 @@ export function StorageView({ pc, models }: { pc: PcInfo | null; models: ModelSt
   return (
     <div>
       <p className="font-bold">💾 그림 모델 저장 공간</p>
-      <p className="mt-1 text-xs text-[var(--muted)]">그림 모델이 쌓이는 곳입니다. 완성한 그림 파일은 여기가 아니라 「작업 결과 갤러리」에서 고른 폴더(또는 내려받기)에 저장됩니다. 기본 판이 아닌 모델은 위 「그림 모델」 목록의 「지우기」로 공간을 돌려받습니다.</p>
+      <p className="mt-1 text-xs text-[var(--muted)]">그림 모델이 쌓이는 곳입니다. 완성한 그림 파일은 여기가 아니라 「작업 결과 갤러리」에서 고른 폴더(또는 내려받기)에 저장됩니다. 기본 엔진이 아닌 모델은 위 「그림 모델」 목록의 「지우기」로 공간을 돌려받습니다.</p>
       <div className="mt-2 grid gap-2 sm:grid-cols-3">
         {cells.map(([k, v, cls]) => (
           <div key={k} className="rounded-xl border border-[var(--line)] p-3">
@@ -167,5 +167,81 @@ export function SpeedTable() {
       </div>
       <p className="mt-3 text-[11px] leading-relaxed text-[var(--muted)]">🛡 운영팀이 직접 잰 값입니다. RTX 5080은 모델마다 48장을 반복해 그린 가운데값, 내장 그래픽(Arc)은 모델마다 1장씩 한 번 잰 값이라 실제와 차이가 더 클 수 있습니다. 첫 그림은 모델을 받는 시간이 더해지고, 크기·화풍에 따라 조금 달라집니다. 측정하지 않은 PC는 「아직 측정 전」으로 둡니다.</p>
     </section>
+  );
+}
+
+/**
+ * 「사용하거나 사용할 수 있는 그림 모델」 표 — 무료음악 「모델 저장 공간」 표 모양(2026-11-25 주인님 캡처·지시).
+ * 엔진(가족)별 머리 줄에 받아 둔 크기·개수, 줄마다 구성·설명·크기·상태·지우기. 지우기는 관리 기능 엔진에서 「지금 안 씀」만, 두 번 확인.
+ */
+export function ModelStorageTable(props: {
+  groups: StorageGroup[];
+  manage: boolean;
+  busy: string;
+  askId: string | null;
+  onAsk: (id: string | null) => void;
+  onDelete: (groupId: string, groupName: string, id: string) => void;
+}) {
+  const { groups, manage, busy, askId, onAsk, onDelete } = props;
+  const badge: Record<StorageRowState, string> = {
+    "in-use": "border-emerald-400/60 text-emerald-300",
+    idle: "border-[var(--line)] text-[var(--muted)]",
+    available: "border-sky-400/50 text-sky-300",
+    unavailable: "border-red-400/40 text-red-300",
+  };
+  const row = "grid grid-cols-[minmax(0,1fr)_4.5rem_5.5rem_6.5rem] items-center gap-2 border-b border-[var(--line)] px-3 py-2";
+  return (
+    <div className="overflow-hidden rounded-xl border border-[var(--line)] text-xs">
+      <div className={`${row} text-[var(--muted)]`}>
+        <span>항목</span>
+        <span className="text-right">크기</span>
+        <span>상태</span>
+        <span />
+      </div>
+      {groups.map((g) => (
+        <div key={g.id}>
+          <div className={`${row} bg-[var(--line)]/30`}>
+            <span className="min-w-0 truncate font-bold">🎨 {g.name}</span>
+            <span className="text-right font-bold">{g.installedCount ? gb(g.installedBytes) : "없음"}</span>
+            <span className="text-[var(--muted)]">받아 둠 {g.installedCount}개</span>
+            <span />
+          </div>
+          {g.rows.map((r) => (
+            <div key={r.id} className={`${row} ${r.state === "unavailable" ? "opacity-60" : ""}`}>
+              <span className="min-w-0">
+                <span className="block truncate font-bold" title={r.title}>
+                  {r.title}
+                </span>
+                <span className="block truncate text-[11px] text-[var(--muted)]" title={r.desc}>
+                  {r.desc}
+                </span>
+              </span>
+              <span className="text-right font-bold">{r.bytes ? `약 ${gb(r.bytes)}` : "—"}</span>
+              <span>
+                <span className={`inline-block whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] ${badge[r.state]}`}>{r.stateLabel}</span>
+              </span>
+              <span className="flex justify-end">
+                {manage &&
+                  r.canDelete &&
+                  (askId === r.id ? (
+                    <span role="group" aria-label={`${r.title} 지우기 확인`} className="flex gap-1">
+                      <button type="button" disabled={!!busy} onClick={() => onDelete(g.id, g.name, r.id)} className="whitespace-nowrap rounded-lg border border-red-500/60 px-2 py-1 text-red-200 disabled:opacity-40">
+                        {busy === `delf:${g.id}` ? "지우는 중…" : "정말"}
+                      </button>
+                      <button type="button" autoFocus onClick={() => onAsk(null)} className="whitespace-nowrap rounded-lg border border-[var(--line)] px-2 py-1">
+                        그만
+                      </button>
+                    </span>
+                  ) : (
+                    <button type="button" disabled={!!busy} onClick={() => onAsk(r.id)} className="whitespace-nowrap rounded-lg border border-red-500/50 px-2 py-1 text-red-200 disabled:opacity-40">
+                      🗑 지우기
+                    </button>
+                  ))}
+              </span>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
   );
 }
