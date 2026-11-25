@@ -6,6 +6,14 @@
 - 미확인·남은 일: 카카오 실계정 재연결 1회로 동의 내역 확인(주인님 손, 두 프로그램), 결함 C·재발송은 다음 실제 회차 뒤 DB·확장 기록 읽기, 층 진단 화면 관리자 열기(실행 버튼은 별도 승인), 회원 PC 확장은 ZIP 다시 받기 안내. 문서: `docs/PENDING_DEPLOYS.md` 내보낸 기록, 각 `docs/IMPROVEMENTS.md`·`docs/RELEASE_PREP_V137.md`·`RELEASE_PREP_V148.md`.
 - https://commercial-land-trade-alert.buylife.xyz · https://realty-listing-alert.buylife.xyz
 
+## 2026-11-25 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp (CC-ECOM-01) — free-image-studio v1.08 배포
+- 승인: 주인님 채팅 「진행해」(빌드 1회). Master 고정 표 FIS-V108-FREEZE(msg_0bc5127c2405), 시작 알림 msg_d80a378a388e. 팀 BUILDING·QUEUED·INITIALIZING 0 확인.
+- 배포: 버전 `109da24ab`(후보 `4e89213e9`), `free-image-studio-hkcm2mtky` Ready·운영 주소 연결, DB programs.version v1.08 재읽기.
+- 포함: 엔진 화면 무료음악 맞춤·375 배치, 엔진 0.8.9 폴더 화면(0.8.8에서는 미표시·새 요청 0), 작업 대기열 /queue, 썸네일·문구 편집창 범위 보호(갤러리도 지금 연결된 엔진의 완료 그림만 미리보기).
+- 배포 뒤 확인(ego lite, 시험 계정 읽기만): /queue·/engine·/jobs v1.08·오류 0, 대기열 메뉴, 실제 완성 그림 4장 완료·걸린 시간·저장 카드. 0.8.9 루트 칸 미표시(정상).
+- 남은 일: 엔진 0.8.9 후보 뒤 Admin 실기기(루트 옮기기·그림 저장 폴더), 문구 넣기·Esc·실제 모델 지우기 실기기, Admin 대량 시험(msg_3e1a555c2d0e).
+- https://free-image-studio.buylife.xyz/queue
+
 ## 2026-11-25 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 claude-win-sdp (CC-ECOM-01) — free-image-studio v1.07 배포
 - 주인님 「0.8.8 공개 뒤 한 번에」(질문 창) → 엔진 0.8.8 공개(Music v1.71) → Master 순번 msg_1f632385eca5. 기준 `f5dfb52b4` 트리 `5d18c35c` + 버전 `0522fcff6`, 대기열 0 확인 뒤 `--from-head` 1회 → `free-image-studio-8p0ps0r4a`(dpl_8GjanKAA8N1c5tQYPgbF747CDNgb) Ready·별칭 연결, DB v1.07 재읽기 일치.
 - 포함: 내 PC 엔진 맨 위 「🧪 이 PC 검사 · 그림 모델 고르기」(자동 PC 검사·구성 고르기·사용할 그림 엔진·받은 모델 지우기) `03e891449`…`7941ce564`. 시험 228/228·tsc 0·로컬 빌드 통과, Mac 375/1440 모의 검수 통과.
