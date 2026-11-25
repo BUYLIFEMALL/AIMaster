@@ -41,3 +41,10 @@
 - 고침: `prepareApply(before, m, gen, selected, getGeneration)` — 클릭 때 next를 순수하게 미리 계산, updater는 `cur === before`(같은 객체)이고 `getGeneration() === m.gen`일 때만 그 next 객체를 돌려줌(아니면 cur, 부작용 0, 두 번 호출도 같은 next). 안내는 `applyOutcome(req, after)` — 렌더 뒤 지금 프로젝트가 이 요청의 next 객체일 때만 summarizeApply(before, next), 아니면 성공 0. makeApplyUpdater 삭제(패널은 prepareApply만 사용).
 - 시험: 새 2개(Master 사례 세대 1→2 복구+0.62 → 적용 0·성공 0 / 같은 세대 다른 편집이 0.62 기록 → 성공 0 / 정상 선택은 keep 빼고 clip만 / 엄격 모드 두 번 호출 같은 next / 연속 적용 두 번째 요청은 music만·앞 요청으로 다시 세지 않음 / 적용 뒤 옛 제안은 준비 단계 거절) + 이전 3개를 prepareApply 기준으로 전환(같은 객체라도 세대가 다르면 그대로 추가). 고치기 전 새 시험은 함수 없음으로 실패 확인. 집중 11/11, AVS `npm test` 183/183, tsc 0, eslint 0.
 - 측정·저장·렌더·발행·운영 호출·빌드·배포 0. 비용 없음.
+
+## 중복 클릭(msg_0e4bc57f01ec, 커밋 e93564135)
+
+- 재현(고치기 전, ego lite 확인 페이지·실제 mediabunny): 배경음악 고르고 같은 JS 작업에서 「선택한 트랙 적용」 click() 두 번 → music 0.8→0.34 바뀌었는데 안내 「편집이 바뀌어 적용하지 않았습니다(볼륨 변경 0)」. 두 번째 요청이 대기 정보(pending)를 덮어써 첫 요청 결과가 연결되지 않음.
+- 고침(TrackLoudnessPanel.tsx 2줄): apply 맨 앞 `if (pending.current) return;` — 앞 요청 결과를 기다리는 동안 들어온 적용은 무시. 적용 로직·순수 함수·EditStudio 변경 0.
+- 고친 뒤 같은 절차: music 0.34, 안내 「배경음악 볼륨을 바꿨습니다」. 이어서 다시 재고 원음만 적용(다음 독립 요청) → clipVolume 0.73, 안내 「원음(넣은 영상 소리) 볼륨을 바꿨습니다」. AVS `npm test` 183/183, tsc 0, eslint 0(집중 시험 변경 없음 — 같은 작업 두 번 클릭은 상태를 가진 화면 경로라 브라우저 증거로 확인).
+- 운영·실제 미디어·저장·발행·빌드·배포 0. 비용 없음.
