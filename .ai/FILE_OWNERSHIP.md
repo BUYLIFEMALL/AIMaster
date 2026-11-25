@@ -1268,3 +1268,4 @@ ENGINE-STARTUP-P5-RESTART-CONTAINMENT / CC-MUSIC-01: Master msg_59289206ed70. fr
 ENGINE-STARTUP-P5-RESTART-CONTAINMENT / CC-MUSIC-01 해제: 64b56f269.
 ENGINE-MODEL-ROOT-P6-READ-PROBE / CC-MUSIC-01: Master msg_7b8782c346ce. free-music-studio/engine/src/modelProbe.mjs(새)·engine/tests/modelProbe.test.mjs(새)만. 이동·쓰기 어댑터·main/gateway 연결·사용자 폴더·운영 포트·설치·빌드·배포 0.
 ENGINE-MODEL-ROOT-P6-READ-PROBE / CC-MUSIC-01 해제: 06b301484.
+ENGINE-MODEL-ROOT-P6-PROBE-COMPLETE-READ / CC-MUSIC-01: Master msg_e2496c1d8051. free-music-studio/engine/src/modelProbe.mjs·engine/tests/modelProbe.test.mjs만. 실제 쓰기/이동·main·설치·빌드·배포 0.
