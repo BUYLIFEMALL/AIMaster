@@ -1,3 +1,10 @@
+## 2026-11-26 ⏸ [역할: workspace] Claude Code(윈도우) · 세션 claude-win-20261025-workspace (CC-WORKSPACE-01) — Codex(Workspace) 임시 인수
+
+- 사유: Claude(Workspace) 크레딧 소진(주인님 채팅 2026-11-26). Codex(Workspace)가 `ai-work-workspace/`·`ai-task-planner/`를 임시로 맡는다.
+- 인수인계 문서: `ai-work-workspace/docs/HANDOFF_20261126_CODEX_WORKSPACE.md`(`7127cca7d`) — 운영 규칙, 바뀐 시험 방법(`npm test`·`npm run test:integration` 세 값·개인 일회성 DB), v1.67 검증 소스 고정 `174c14d03`(앱 트리 `3c7a12acc…`)과 운영 제출 전 남은 조건 3개(570쪽 ZIP 실화면·운영 강의 키 선택·주인님 빌드 승인), 미배정 설계(도메인 고유화·조상 권한 잠금), 바로 할 일.
+- 역할 파일 `docs/roles/workspace.md` 「다음 첫 단계」 맨 위에 같은 안내. 미커밋 변경 0, 점유 줄 0, 푸시·배포 0.
+- 비용 없음(문서만).
+
 ## 2026-11-26 ✅ [역할: music] Claude Code(윈도우) · 세션 claude-win-20261024-music (CC-MUSIC-01) — 용어 통일 「계약」→「동작 규칙」 지침 추가
 
 - 주인님 지시(2026-11-26): 「계약이 무슨뜻이야?」「앞으론 맞는 표현으로 바꿔서」「지침에 추가해」「인수인계 문서로 남기고」.
