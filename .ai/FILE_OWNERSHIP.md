@@ -1266,3 +1266,4 @@ ENGINE-STARTUP-P5-RESTART-FIXTURE / CC-MUSIC-01: Master msg_16513df4cd7c. free-m
 ENGINE-STARTUP-P5-RESTART-FIXTURE / CC-MUSIC-01 해제: 79bfb0deb.
 ENGINE-STARTUP-P5-RESTART-CONTAINMENT / CC-MUSIC-01: Master msg_59289206ed70. free-music-studio/engine/tests/restartRecovery.test.mjs·engine/tests/restartRecoveryChild.mjs만. 운영·사용자 경로·다른 프로세스·제품 코드·설치/빌드/배포 0.
 ENGINE-STARTUP-P5-RESTART-CONTAINMENT / CC-MUSIC-01 해제: 64b56f269.
+ENGINE-MODEL-ROOT-P6-READ-PROBE / CC-MUSIC-01: Master msg_7b8782c346ce. free-music-studio/engine/src/modelProbe.mjs(새)·engine/tests/modelProbe.test.mjs(새)만. 이동·쓰기 어댑터·main/gateway 연결·사용자 폴더·운영 포트·설치·빌드·배포 0.
