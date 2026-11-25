@@ -26,6 +26,36 @@ export function shouldAnnounce(state: ImportGate): boolean {
 }
 
 /**
+ * 화면 상태. phase는 위쪽 안내 문장, importError는 「받은 글을 쓸 수 없음」 안내(저장 API 오류와 따로 둔다).
+ * 2026-11-25 보완(Master msg_7ca9c6e5cf05): 잘못된 글은 「받았습니다」로 바꾸지 않고 기다리는 중으로 두어 30초 미수신 안내가
+ * 그대로 나오게 하고, 회원이 직접 입력을 시작하면 지난 받기 오류를 지운다.
+ */
+export type ImportPhase = 'waiting' | 'received' | 'kept' | 'no-opener' | 'timeout'
+export type ImportView = { phase: ImportPhase; importError: string }
+
+export function initialView(): ImportView {
+  return { phase: 'waiting', importError: '' }
+}
+
+/** onIncoming이 정한 일을 화면 상태에 반영한다(칸 채우기는 화면이 action.draft로 한다). */
+export function viewAfter(view: ImportView, action: GateAction): ImportView {
+  if (action.kind === 'fill') return { phase: 'received', importError: '' }
+  if (action.kind === 'kept') return { phase: 'kept', importError: '' }
+  if (action.kind === 'error') return { ...view, importError: action.error }
+  return view
+}
+
+/** 회원이 제목·본문을 바꾸면 지난 받기 오류는 더 보이지 않는다. */
+export function viewAfterEdit(view: ImportView): ImportView {
+  return view.importError ? { ...view, importError: '' } : view
+}
+
+/** 30초가 지나도 글을 넣지 못했으면(잘못된 글만 왔어도) 미수신 안내로 바꾼다. */
+export function viewAfterTimeout(view: ImportView): ImportView {
+  return view.phase === 'waiting' ? { ...view, phase: 'timeout' } : view
+}
+
+/**
  * readImportDraft 결과(약속한 메시지가 아니면 null)를 받아 할 일을 정한다.
  * - 이미 한 번 반영했으면 무시(반복·늦은 메시지).
  * - 회원이 먼저 입력했으면 올바른 글이어도 넣지 않고 「지켰다」고만 알린다(한 번만, 뒤 메시지는 무시).

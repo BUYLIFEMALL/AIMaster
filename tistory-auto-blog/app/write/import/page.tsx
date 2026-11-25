@@ -16,27 +16,30 @@ import {
   readyMessage,
 } from '@/blog/utils/draftImport'
 // 2026-11-25: 보내온 글은 회원이 손대기 전에 한 번만 넣고, 회원이 입력·수정한 내용은 늦은·반복 메시지가 덮지 않는다.
-import { initialGate, onIncoming, onMemberEdit, shouldAnnounce } from '@/blog/utils/importDraftGate'
+// 잘못된 글은 「받았습니다」로 바꾸지 않고(30초 미수신 안내 유지), 받기 오류는 직접 입력을 시작하면 지운다(저장 오류와 따로).
+import { initialGate, initialView, onIncoming, onMemberEdit, shouldAnnounce, viewAfter, viewAfterEdit, viewAfterTimeout } from '@/blog/utils/importDraftGate'
 
 const FROM_LABEL: Record<string, string> = { 'ai-influencer-studio': 'AI 인플루언서' }
 const WAIT_MS = 30_000
 
-type Phase = 'waiting' | 'received' | 'kept' | 'no-opener' | 'timeout'
-
 export default function ImportDraftPage() {
   const router = useRouter()
-  const [phase, setPhase] = useState<Phase>('waiting')
+  const [view, setView] = useState(initialView)
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [from, setFrom] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState('') // 저장 API 오류만
   const [saving, setSaving] = useState(false)
   const gateRef = useRef(initialGate())
-  const markEdited = () => { gateRef.current = onMemberEdit(gateRef.current) }
+  const markEdited = () => {
+    gateRef.current = onMemberEdit(gateRef.current)
+    setView((v) => viewAfterEdit(v))
+  }
+  const phase = view.phase
 
   useEffect(() => {
     if (!window.opener) {
-      setPhase('no-opener')
+      setView({ phase: 'no-opener', importError: '' })
       return
     }
     const onMessage = (event: MessageEvent) => {
@@ -50,14 +53,8 @@ export default function ImportDraftPage() {
         setTitle(action.draft.title)
         setBody(action.draft.body)
         setFrom(action.draft.from)
-        setError('')
-        setPhase('received')
-      } else if (action.kind === 'error') {
-        setError(action.error)
-        setPhase('received')
-      } else if (action.kind === 'kept') {
-        setPhase('kept')
       }
+      setView((v) => viewAfter(v, action))
     }
     window.addEventListener('message', onMessage)
     // 보내는 창이 늦게 준비될 수 있어 받을 때까지 1초마다 「준비됨」을 다시 알린다(정해진 사이트에만).
@@ -70,7 +67,7 @@ export default function ImportDraftPage() {
     const timer = window.setInterval(announce, 1000)
     const stop = window.setTimeout(() => {
       window.clearInterval(timer)
-      setPhase((p) => (p === 'waiting' ? 'timeout' : p))
+      setView((v) => viewAfterTimeout(v))
     }, WAIT_MS)
     return () => {
       window.removeEventListener('message', onMessage)
@@ -120,6 +117,7 @@ export default function ImportDraftPage() {
         <label htmlFor="import-body" className="text-xs font-bold text-slate-700">본문 ({bodyLength.toLocaleString('ko-KR')}/{IMPORT_BODY_MAX.toLocaleString('ko-KR')}자, {IMPORT_BODY_MIN}자 이상)</label>
         <textarea id="import-body" rows={16} value={body} maxLength={IMPORT_BODY_MAX} onChange={(e) => { markEdited(); setBody(e.target.value) }} className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm text-slate-800 focus:border-blue-600 focus:outline-none" />
       </div>
+      {view.importError ? <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800" role="status">보내온 글을 그대로 쓸 수 없습니다: {view.importError} 보내는 프로그램에서 다시 보내거나 아래에 직접 입력해 주세요.</p> : null}
       {error ? <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">{error}</p> : null}
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={() => void saveDraft()} disabled={!canSave} className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-slate-300">
