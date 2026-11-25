@@ -188,7 +188,7 @@
   - `pickId`: 소문자 16진수 32자 또는 `null`(폴더 창 취소)만.
   - `set`·`underRoot`·`exists`·`modelsTogether`·`outputsUnderRoot`: 실제 참·거짓 값만.
   - `plan.steps[]`: `kind` ∈ `image`·`music`, `method` ∈ `copy`·`rename`·`set`인 단계만(그 밖 단계는 버림, 다른 칸 없음).
-  - `move`: `state` ∈ 10개 열거(아니면 `idle`), `kind` 열거일 때만, `done`·`total`은 0 이상 정수(아니면 0), `reason`은 문자열 열거일 때만(아니면 `failed`/`pending`).
+  - `move`: 작업 정보 없음(undefined·null)만 `idle`, 정보가 왔는데 객체가 아니거나 `state`가 10개 열거에 없으면 `failed`·`needs-check` 고정 문구(쓰기 보류, 원문·경로 보존 0 — Master msg_56fe6490f902), 정상 `state`는 그대로, `kind` 열거일 때만, `done`·`total`은 0 이상 정수(아니면 0), `reason`은 문자열 열거일 때만(아니면 `failed`/`pending`).
   - `drive`: 영문자 한 글자만(대문자로). `name`: 구분자·드라이브가 섞이면 마지막 한 칸만(`displayName` → `safeBaseName`), 비거나 「.」「..」면 표시 안 함.
   - 실패 `status`: 400~599 정수만(아니면 500), `reason`: 문자열 열거만(아니면 4xx → `rejected`, 그 밖 `failed`).
-- 시험 30/30 — 잘못된 키·타입 결과 구조, 쓰레기 값 묶음 전체에서 경로 모양 0, 이전 정상 계약 응답 그대로.
+- 시험 31/31(불명 이동 상태 11가지·정상 10개 포함) — 잘못된 키·타입 결과 구조, 쓰레기 값 묶음 전체에서 경로 모양 0, 이전 정상 계약 응답 그대로.

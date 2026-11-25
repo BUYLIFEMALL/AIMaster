@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { SCOPED_MESSAGES, checkOutputTarget, defaultLayout, defaultModelRoot, normalizeResult, scopedMove, outputNameCandidates, outputSaveFailure, planRootMove, recoverFromObservation, recoveryOps, redactPaths, resolveMusicDir, resolveOutputDirs, rootMoveOps, safeBaseName, uniqueOutputName } from "../src/modelRoot.mjs";
+import { MOVE_STATES, SCOPED_MESSAGES, checkOutputTarget, defaultLayout, defaultModelRoot, normalizeResult, scopedMove, outputNameCandidates, outputSaveFailure, planRootMove, recoverFromObservation, recoveryOps, redactPaths, resolveMusicDir, resolveOutputDirs, rootMoveOps, safeBaseName, uniqueOutputName } from "../src/modelRoot.mjs";
 
 const p = path.win32;
 const GB = 1024 ** 3;
@@ -201,8 +201,32 @@ test("격리 응답 — 성공은 허용 칸만(경로·바이트·내부 칸 �
   const r = normalizeResult({ ok: true }, { name: "My\\Pics", drive: "e", set: true, underRoot: false, root: "E:\\AIMaster", path: "E:\\x", plan: { steps: [{ kind: "image", method: "copy", from: "C:\\a", to: "E:\\b", bytes: 5 }], needBytes: 5 }, move: { state: "copying", kind: "image", done: 1, total: 2, message: "C:\\a 복사 중" } });
   assert.deepEqual(r, { ok: true, name: "Pics", drive: "E", set: true, underRoot: false, plan: { steps: [{ kind: "image", method: "copy" }] }, move: { state: "copying", done: 1, total: 2, kind: "image" } });
   assert.deepEqual(scopedMove({ state: "failed", reason: "needs-check", message: "D:\\x 확인" }), { state: "failed", done: 0, total: 0, reason: "needs-check", message: SCOPED_MESSAGES["needs-check"] });
-  assert.equal(scopedMove({ state: "weird" }).state, "idle");
+  assert.equal(scopedMove({ state: "weird" }).state, "failed"); // 불명 상태는 idle이 아니라 쓰기 보류
   assert.equal("drive" in normalizeResult({ ok: true }, { drive: "C:\\" }), false);
+});
+
+test("이동 상태 — 작업 없음만 idle, 명시적 불명·부적합은 failed+needs-check(원문·경로 보존 0)", () => {
+  const HOLD = { state: "failed", done: 0, total: 0, reason: "needs-check", message: SCOPED_MESSAGES["needs-check"] };
+  assert.deepEqual(scopedMove(undefined), { state: "idle", done: 0, total: 0 });
+  assert.deepEqual(scopedMove(null), { state: "idle", done: 0, total: 0 });
+  for (const bad of [{}, { state: "weird" }, { state: "IDLE" }, { state: "C:\\x" }, { state: ["copying"] }, "copying", "C:\\move", 3, true, ["idle"], { state: { toString: () => "idle" } }]) {
+    const r = scopedMove(bad);
+    assert.deepEqual(r, HOLD, JSON.stringify(bad));
+    assert.doesNotMatch(JSON.stringify(r), /C:|weird|IDLE/);
+  }
+  // 정상 10개는 그대로(실패·대기만 사유·문구)
+  for (const st of MOVE_STATES) {
+    const r = scopedMove({ state: st, kind: "music", done: 2, total: 5 });
+    assert.equal(r.state, st);
+    assert.deepEqual([r.kind, r.done, r.total], ["music", 2, 5]);
+    assert.equal("reason" in r, st === "failed" || st === "pending");
+  }
+  assert.deepEqual(scopedMove({ state: "failed", reason: "no-space" }), { state: "failed", done: 0, total: 0, reason: "no-space", message: SCOPED_MESSAGES["no-space"] });
+  assert.equal(scopedMove({ state: "pending" }).reason, "pending");
+  // 성공 응답 안에서도 같은 규칙 — move 칸이 있으면 검사, 없으면 칸 없음
+  assert.deepEqual(normalizeResult({ ok: true }, { move: { state: "bogus" } }).move, HOLD);
+  assert.deepEqual(normalizeResult({ ok: true }, { move: undefined }).move, { state: "idle", done: 0, total: 0 });
+  assert.equal("move" in normalizeResult({ ok: true }, { name: "그림" }), false);
 });
 
 test("격리 응답 값 검사 — 번호·참거짓·열거·상태 번호·이름 한 칸, 경로 값 출력 0", () => {

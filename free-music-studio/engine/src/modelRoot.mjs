@@ -291,10 +291,17 @@ export function displayName(v) {
   return s || undefined;
 }
 
-/** 격리 사이트 move 상태 — 열거값·0 이상 정수만, 고정 문구, 경로·이름 없음 */
+/**
+ * 격리 사이트 move 상태 — 열거값·0 이상 정수만, 고정 문구, 경로·이름 없음.
+ * 작업 정보가 아예 없음(undefined·null) = 믿을 만한 작업 없음 → idle(계약).
+ * 정보가 왔는데 객체가 아니거나 state가 열거에 없음 = 상태를 알 수 없음 → failed + needs-check(쓰기 보류, ECOM 안전 잠금 유지). 원문은 남기지 않음.
+ */
 export function scopedMove(m) {
-  const src = m && typeof m === "object" ? m : {};
-  const state = MOVE_STATES.includes(src.state) ? src.state : "idle";
+  if (m === undefined || m === null) return { state: "idle", done: 0, total: 0 };
+  const known = typeof m === "object" && !Array.isArray(m) && MOVE_STATES.includes(m.state);
+  if (!known) return { state: "failed", done: 0, total: 0, reason: "needs-check", message: SCOPED_MESSAGES["needs-check"] };
+  const src = m;
+  const state = src.state;
   const out = { state, done: count(src.done), total: count(src.total) };
   if (STEP_KINDS.includes(src.kind)) out.kind = src.kind;
   if (state === "failed" || state === "pending") {
