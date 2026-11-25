@@ -1009,3 +1009,4 @@ IMG-TEXT-OVERLAY-C / CC-ECOM-01: 플랜 f3e844d9a(주인님 「진행해」). fr
 IMG-TEXT-OVERLAY-C / CC-ECOM-01 해제: 6b02ae1ef(시험 기대값 tests/finish55.test.mjs 닫기 훅 개수 2로 함께 수정).
 IMG-TEXT-OVERLAY-FRESH / CC-ECOM-01: Master msg_0fd4c31ae08c(저장·미리보기 일치). free-image-studio/src/components/studio/TextOverlayDialog.tsx·src/lib/studio/overlay.ts·tests/overlay.test.mjs·tests/overlayScreen.test.mjs만. 호출·빌드·배포 0.
 IMG-TEXT-OVERLAY-FRESH / CC-ECOM-01 해제.
+IMG-TEXT-OVERLAY-QA / CC-ECOM-01: Master msg_6946ae727f47. 임시(커밋·배포 안 함) free-image-studio/src/app/qa-overlay-local/page.tsx 하나만 만들고 이 PC npm run dev(포트 3917)로 제품 TextOverlayDialog 격리 검수, 끝나면 삭제. 제품 코드·설정·허용 출처·운영 0.
