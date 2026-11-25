@@ -1144,3 +1144,4 @@ AIF-PERSONA-APP-DELTA / CC-SNS-01 해제: b83c20218. 복사 2파일은 미커밋
 MOV-M2-2-TRACK-STEP / CC-MOVIE-01: Master msg_64e6b6d143b1. ai-video-studio/lib/edit/trackLoudness.ts(변경 판정 비교만)·tests/trackLoudness.test.mjs.
 MOV-M2-2-TRACK-STEP 해제 / CC-MOVIE-01: 60c76e286.
 MOV-M2-2-TRACK-DECODE / CC-MOVIE-01: Master msg_d379fd744f0a. ai-video-studio/lib/edit/trackDecode.ts(새, 격리 모듈)·tests/trackDecode.test.mjs(새)·package.json 시험 한 줄, 결과 파일. trackLoudness.ts·공용 loudness.ts·timeline·UI·볼륨 적용·렌더·저장·외부 호출·배포 0.
+IMG-ENGINE-ROOT-UI 즉시 잠금·늦은 선택 무효화 / CC-ECOM-01 등록(Master msg_955fd70a5e4e): free-image-studio/src/components/studio/EngineScreen.tsx, tests/folderView.test.mjs, tests/engineScreen.test.mjs.
