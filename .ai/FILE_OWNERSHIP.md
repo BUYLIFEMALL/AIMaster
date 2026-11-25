@@ -1581,3 +1581,5 @@ ENGINE-089-STARTUP-JOURNAL-GUARD / Codex(Music) 해제: 고정 62dc0768c. Node �
 ENGINE-089-STARTUP-JOURNAL-GO-CANONICAL / Codex(Music): Master msg_eaceab5689b0 및 Mac msg_9c512f2ee25e. free-music-studio/engine/{src/journalStartupGuard.mjs,tests/journalStartupGuard.test.mjs} 두 파일만. Go 정규 원본 호환, 주입형/관련 회귀만. persist 및 실파일 시험·Go 실행·기동 배선·제품/회원·설치/배포 제외.
 
 ENGINE-089-STARTUP-JOURNAL-GO-CANONICAL / Codex(Music) 해제: 고정 3fa6281a6. 집중 104/104·관련 203/203, 기존 임시 접두사 잔여 0. Mac 국소 재검수 대기.
+
+ENGINE-089-STARTUP-PROBE-NTFS / Codex(Music): Master msg_0a2dce5300c6. 신규 free-music-studio/engine/owner-helper/data_owner_startup_probe_windows_test.go 한 파일, 시험 태그, GT1_Mega 고유 D: NTFS 합성 및 Go 시험 EXE만. 기존 파일/출시·Node·기동·제품/회원·권한 변경·설치/배포 제외.
