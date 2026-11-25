@@ -1488,6 +1488,7 @@ AIF-TIKTOK-HTTP-MOCK / Codex(SNS) CC-SNS-01: Master msg_1e7e8e017858 배정. ai-
 AIF-TIKTOK-HTTP-MOCK / Codex(SNS) CC-SNS-01 해제: ba1b2c65b (HTTP 모의 12/12·기존 55/55·타입 검사 통과).
 AIF-TIKTOK-OAUTH-CONNECTION-LAB / Codex(SNS) CC-SNS-01: Master msg_213d5e7f0f84 배정. ai-influencer-studio/tests/sql/candidates/aif_tiktok_oauth_connection_candidate.sql·tests/sql/tiktok_oauth_connection.test.mjs만. 지원 가드·기존 후보 그대로, 새 로컬 합성 DB.
 AIF-TIKTOK-OAUTH-CONNECTION-LAB / Codex(SNS) CC-SNS-01 해제: 7a0b69326 (합성 PostgreSQL 14/14·DB/역할 잔류 0).
+AIF-TIKTOK-CONNECTION-REVOCATION-LAB / Codex(SNS) CC-SNS-01: Master msg_94f220c1c0fc 배정. 기존 aif_tiktok_oauth_connection_candidate.sql 및 tiktok_oauth_connection.test.mjs의 합성 승인 철회 경합만.
 
 ENGINE-089-OWNER-HELPER-W5-WINDOWS-DIRECT-OBSERVE / Codex(Music) 해제: 코드 a26f9c6ba, 기록 fbcdf45bc, 고정 Go 36/36·Node 465/465·Electron 1/1, 독립 검수 대기.
 
