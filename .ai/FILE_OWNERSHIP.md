@@ -1524,3 +1524,5 @@ ENGINE-089-NATIVE-PREPARE-TRANSITIONS / Codex(Music) 해제: 고정 0617c6a9e, �
 MUSIC-PREPARE-TRANSITIONS-HANDOFF / Codex(Music): 주인님 지시, Master 결과 제출·사전 안내 msg_b1a9c46959e9. HANDOFF_20261126_ENGINE089_TO_CODEX_MUSIC.md 진행 기록에 0617c6a9e 결과 한 줄만.
 
 MUSIC-PREPARE-TRANSITIONS-HANDOFF / Codex(Music) 해제: e8aeaae63. 내 문서 미커밋 0.
+
+ENGINE-089-NATIVE-PREPARE-NTFS-LAB / Codex(Music): Master msg_0d7bfc6243f2. free-music-studio/engine/tests/modelPrepareNative.test.mjs와 기존 계획 16절만. 0617c6a9e 모듈·24a73213e 시험·a26f9c6ba r5 고정, GT1_Mega D: NTFS 고유 합성·설치 Electron Node. 제품·회원 자료·헬퍼 수정/빌드·설치·배포 제외.
