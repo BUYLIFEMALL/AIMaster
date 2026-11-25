@@ -88,14 +88,15 @@ func (l *startupEffectLab) observe() bool {
 // The callback is the test barrier. There is no file effect after it, and the
 // observations do not make arbitrary changes elsewhere on the volume atomic.
 func (l *startupEffectLab) attempt(beforeEffect func() bool) bool {
-	if l.effects != 0 || !l.observe() || !l.observe() {
-		return false
-	}
-	if !beforeEffect() || !l.observe() {
+	if !l.readyForEffect(beforeEffect) {
 		return false
 	}
 	l.effects++
 	return true
+}
+
+func (l *startupEffectLab) readyForEffect(beforeEffect func() bool) bool {
+	return l.effects == 0 && l.observe() && l.observe() && beforeEffect() && l.observe()
 }
 
 func seedStartupEffect(t *testing.T, path string) startupEffectBinding {
@@ -299,9 +300,27 @@ type startupEffectBarrier struct {
 	Effects int
 }
 
+const (
+	startupEffectNormal    = "normal"
+	startupEffectStop      = "stop-before-effect"
+	startupEffectDropFinal = "drop-final"
+	startupEffectConfirmed = "confirmed"
+)
+
+type startupEffectChildEvidence struct {
+	PID     int
+	Phase   string
+	Effects int
+}
+
 func TestStartupEffectNativePeer(t *testing.T) {
-	if os.Getenv(startupEffectPeerEnv) != "barrier" {
+	mode := os.Getenv(startupEffectPeerEnv)
+	switch mode {
+	case "":
 		t.Skip("peer entry only")
+	case startupEffectNormal, startupEffectStop, startupEffectDropFinal:
+	default:
+		t.Fatal("unknown startup effect peer mode")
 	}
 	root := lockLabRoot(t)
 	path := os.Getenv("FMS_STARTUP_EFFECT_DATADIR")
@@ -323,7 +342,7 @@ func TestStartupEffectNativePeer(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if !lab.attempt(func() bool {
+	beforeEffect := func() bool {
 		armed, ok := owner.read()
 		if !ok {
 			t.Fatal("could not read live armed bytes at the barrier")
@@ -334,43 +353,71 @@ func TestStartupEffectNativePeer(t *testing.T) {
 		})
 		in := bufio.NewScanner(os.Stdin)
 		return in.Scan() && in.Text() == "continue"
-	}) {
+	}
+	if mode == startupEffectStop {
+		// The continuation and final ownership check succeeded. Stop at the
+		// point where attempt would have incremented the memory counter.
+		if !lab.readyForEffect(beforeEffect) {
+			t.Fatal("stopped case did not reach the effect boundary")
+		}
+	} else if !lab.attempt(beforeEffect) {
 		t.Fatal("effect continuation absent or ownership unproven")
 	}
-	send(startupEffectBarrier{State: "after-effect", PID: os.Getpid(), Effects: lab.effects})
+	final := startupEffectBarrier{State: "after-effect", PID: os.Getpid(), Effects: lab.effects}
+	// stderr is test evidence. The caller's final observation uses stdout only.
+	if err := json.NewEncoder(os.Stderr).Encode(startupEffectChildEvidence{
+		PID: os.Getpid(), Phase: mode, Effects: lab.effects,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if mode == startupEffectNormal {
+		send(final)
+	}
 }
 
-func TestStartupEffectNativeTerminateBeforeEffect(t *testing.T) {
-	f, b := startupEffectFixture(t)
+type startupEffectChild struct {
+	*lockLabPeer
+	evidence  bytes.Buffer
+	scanErr   error
+	continues int
+}
+
+func startStartupEffectChild(t *testing.T, f *lockLabFixture, b startupEffectBinding, mode string) *startupEffectChild {
+	t.Helper()
 	exe, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
 	cmd := exec.Command(exe, "-test.run=^TestStartupEffectNativePeer$")
-	cmd.Env = append(cmd.Environ(), startupEffectPeerEnv+"=barrier",
+	cmd.Env = append(cmd.Environ(), startupEffectPeerEnv+"="+mode,
 		"FMS_STARTUP_EFFECT_DATADIR="+b.path, "FMS_STARTUP_EFFECT_PARENT_ID="+b.parentID,
 		"FMS_STARTUP_EFFECT_SETTINGS_ID="+b.settingsID)
 	input, err := cmd.StdinPipe()
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer input.Close()
+	t.Cleanup(func() { _ = input.Close() })
 	output, err := cmd.StdoutPipe()
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd.Stderr = os.Stderr
+	p := &lockLabPeer{cmd: cmd, input: input, lines: make(chan string, 16), wait: make(chan error, 1)}
+	child := &startupEffectChild{lockLabPeer: p}
+	cmd.Stderr = &child.evidence
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
-	p := &lockLabPeer{cmd: cmd, input: input, lines: make(chan string, 16), wait: make(chan error, 1)}
 	f.children = append(f.children, p)
 	// Drain before Wait so the final output is available for the exit assertion.
 	go func() {
 		scan := bufio.NewScanner(output)
 		for scan.Scan() {
-			p.lines <- scan.Text()
+			// Go's child test runner prints its own terminal PASS after the peer.
+			if scan.Text() != "PASS" {
+				p.lines <- scan.Text()
+			}
 		}
+		child.scanErr = scan.Err()
 		close(p.lines)
 		p.wait <- cmd.Wait()
 	}()
@@ -380,36 +427,39 @@ func TestStartupEffectNativeTerminateBeforeEffect(t *testing.T) {
 			p.await(t, false)
 		}
 	})
+	return child
+}
+
+func (p *startupEffectChild) barrier(t *testing.T) startupEffectBarrier {
+	t.Helper()
 	var r startupEffectBarrier
 	select {
-	case line := <-p.lines:
-		if err := json.Unmarshal([]byte(line), &r); err != nil {
+	case line, ok := <-p.lines:
+		if !ok || json.Unmarshal([]byte(line), &r) != nil {
 			t.Fatalf("child barrier message invalid: %q", line)
 		}
 	case <-time.After(lockLabTimeout):
 		t.Fatal("child did not reach the pre-effect barrier")
 	}
-	if r.State != "before-effect" || r.PID != cmd.Process.Pid || r.Effects != 0 ||
+	if r.State != "before-effect" || r.PID != p.cmd.Process.Pid || r.PID == os.Getpid() || r.Effects != 0 ||
 		!validNonzeroID(r.LockID) || r.Armed == "" {
 		t.Fatalf("expected a live known child at effect zero: %+v", r)
 	}
+	return r
+}
+
+func requireStartupEffectBusy(t *testing.T, b startupEffectBinding) {
+	t.Helper()
 	if rival, code := acquireDataOwner(b.path, b.parentID, false); rival != nil || code != dataOwnerBusy {
 		if rival != nil {
 			rival.release(false)
 		}
 		t.Fatalf("child exclusive lock was not observed: %s", code)
 	}
-	// No continuation is sent. A missing reply after continuation would be unknown.
-	if err := cmd.Process.Kill(); err != nil {
-		t.Fatal(err)
-	}
-	p.await(t, false)
-	if !p.settled || cmd.ProcessState == nil || !cmd.ProcessState.Exited() || cmd.ProcessState.Success() {
-		t.Fatal("forced child exit unproven")
-	}
-	if line, ok := <-p.lines; ok {
-		t.Fatalf("unexpected output after the pre-effect barrier: %q", line)
-	}
+}
+
+func requireStartupEffectPreserved(t *testing.T, b startupEffectBinding, r startupEffectBarrier) {
+	t.Helper()
 	requireStartupEffectArm(t, b, r.LockID, []byte(r.Armed))
 	requireStartupEffectSettings(t, b)
 	if next, code := acquireDataOwner(b.path, b.parentID, false); next != nil || code != dataOwnerNeedsCheck {
@@ -419,5 +469,99 @@ func TestStartupEffectNativeTerminateBeforeEffect(t *testing.T) {
 		t.Fatalf("armed state did not hold later claim: %s", code)
 	}
 	requireStartupEffectArm(t, b, r.LockID, []byte(r.Armed))
+}
+
+func TestStartupEffectNativeTerminateBeforeEffect(t *testing.T) {
+	f, b := startupEffectFixture(t)
+	p := startStartupEffectChild(t, f, b, startupEffectNormal)
+	r := p.barrier(t)
+	requireStartupEffectBusy(t, b)
+	if err := p.cmd.Process.Kill(); err != nil {
+		t.Fatal(err)
+	}
+	p.await(t, false)
+	if !p.settled || p.cmd.ProcessState == nil || !p.cmd.ProcessState.Exited() || p.cmd.ProcessState.Success() {
+		t.Fatal("forced child exit unproven")
+	}
+	if line, ok := <-p.lines; ok || p.scanErr != nil || p.evidence.Len() != 0 {
+		t.Fatalf("unexpected output after the pre-effect barrier: %q / %s", line, p.evidence.String())
+	}
+	requireStartupEffectPreserved(t, b, r)
 	fmt.Printf("startup effect child PID %d reaped before continuation\n", r.PID)
+}
+
+// The caller requires both a complete final frame and a known clean exit.
+// Extra/malformed frames, EOF before the final frame, and uncertain exits hold.
+func observeStartupEffectFinal(pid int, frames []string, normalExit bool, onConfirmed func()) string {
+	var final startupEffectBarrier
+	if !normalExit || len(frames) != 1 || json.Unmarshal([]byte(frames[0]), &final) != nil ||
+		final.State != "after-effect" || final.PID != pid || final.Effects != 1 {
+		return dataOwnerNeedsCheck
+	}
+	onConfirmed()
+	return startupEffectConfirmed
+}
+
+func (p *startupEffectChild) continueAndObserve(t *testing.T, onConfirmed func()) (string, []string) {
+	t.Helper()
+	p.continues++
+	p.send(t, "continue")
+	p.await(t, false)
+	if !p.settled {
+		return dataOwnerNeedsCheck, nil
+	}
+	var frames []string
+	for line := range p.lines {
+		frames = append(frames, line)
+	}
+	state := p.cmd.ProcessState
+	normal := p.scanErr == nil && state != nil && state.Exited() && state.Success()
+	return observeStartupEffectFinal(p.cmd.Process.Pid, frames, normal, onConfirmed), frames
+}
+
+func TestStartupEffectNativeContinuationFinalFrame(t *testing.T) {
+	for _, tc := range []struct {
+		mode, result         string
+		effects, finalFrames int
+	}{
+		{startupEffectNormal, startupEffectConfirmed, 1, 1},
+		{startupEffectStop, dataOwnerNeedsCheck, 0, 0},
+		{startupEffectDropFinal, dataOwnerNeedsCheck, 1, 0},
+	} {
+		t.Run(tc.mode, func(t *testing.T) {
+			f, b := startupEffectFixture(t)
+			p := startStartupEffectChild(t, f, b, tc.mode)
+			r := p.barrier(t)
+			requireStartupEffectBusy(t, b)
+
+			var adoptCalls, cleanupCalls int
+			result, frames := p.continueAndObserve(t, func() {
+				// Count possible follow-up calls in the harness.
+				adoptCalls++
+				cleanupCalls++
+			})
+			if result != tc.result || len(frames) != tc.finalFrames {
+				t.Fatalf("caller result=%s frames=%d, want %s/%d", result, len(frames), tc.result, tc.finalFrames)
+			}
+			if len(f.children) != 1 || p.continues != 1 ||
+				adoptCalls != tc.finalFrames || cleanupCalls != tc.finalFrames {
+				t.Fatalf("caller actions: starts=%d continue=%d adopt=%d cleanup=%d",
+					len(f.children), p.continues, adoptCalls, cleanupCalls)
+			}
+
+			// The test inspects the private evidence only after the caller has resolved.
+			if !p.settled || p.scanErr != nil || p.cmd.ProcessState == nil ||
+				!p.cmd.ProcessState.Exited() || !p.cmd.ProcessState.Success() {
+				t.Fatal("controlled peer termination unproven")
+			}
+			var evidence startupEffectChildEvidence
+			if err := json.Unmarshal(p.evidence.Bytes(), &evidence); err != nil ||
+				evidence.PID != r.PID || evidence.Phase != tc.mode || evidence.Effects != tc.effects {
+				t.Fatalf("private child evidence mismatch: %q", p.evidence.String())
+			}
+			requireStartupEffectPreserved(t, b, r)
+			t.Logf("child PID %d: effect=%d final frames=%d result=%s replay/adopt/cleanup=%d/%d/%d",
+				r.PID, evidence.Effects, len(frames), result, p.continues-1, adoptCalls, cleanupCalls)
+		})
+	}
 }
