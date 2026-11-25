@@ -4,10 +4,11 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { rootMoveOps } from "../src/modelRoot.mjs";
 
 const CHILD = fileURLToPath(new URL("./restartRecoveryChild.mjs", import.meta.url));
 const WAIT_MS = 15_000;
@@ -38,7 +39,10 @@ async function killChild(c, ms = 10_000) {
 }
 async function removeTempDir(d) {
   const abs = path.resolve(d);
-  if (path.dirname(abs) !== path.resolve(os.tmpdir()) || !path.basename(abs).startsWith(PREFIX)) throw new Error(`시험 폴더가 아님: ${abs}`);
+  // 실제 OS 임시 폴더 바로 아래·접두사(짧은 이름·긴 이름 차이는 실제 경로로 비교)
+  const tmpReal = await realpath(os.tmpdir());
+  const parentReal = await realpath(path.dirname(abs)).catch(() => "");
+  if (parentReal !== tmpReal || !path.basename(abs).startsWith(PREFIX)) throw new Error(`시험 폴더가 아님: ${abs}`);
   await rm(abs, { recursive: true, force: true });
   if (!(await stat(abs).then(() => false, (e) => e.code === "ENOENT"))) throw new Error(`시험 폴더가 남음: ${abs}`);
   dirs.delete(d);
@@ -128,7 +132,7 @@ const role = (c) => c.spawnargs?.join(" ") ?? "";
 
 /** 시험 폴더 준비 — 합성 모델 폴더(정체성 .id)·설정 gen 7 */
 async function makeDir() {
-  const dir = await mkdtemp(path.join(os.tmpdir(), PREFIX));
+  const dir = await realpath(await mkdtemp(path.join(os.tmpdir(), PREFIX))); // 자식은 실제 경로만 받는다
   dirs.add(dir);
   const L = (...p) => path.join(dir, ...p);
   await mkdir(L("old", "ImageModels"), { recursive: true });
@@ -267,4 +271,100 @@ test("fixture 안전 — 시험 환경값 없이 실행하면 아무것도 하�
   children.add(c);
   c.exited = new Promise((res) => c.once("exit", (code, signal) => res({ code, signal })));
   assert.deepEqual(await withTimeout(c.exited, WAIT_MS, "종료 시간 초과"), { code: 0, signal: null });
+});
+
+// ── P5-CONTAINMENT(Master msg_59289206ed70) — 시험 루트 밖 경로 회귀(합성 sibling sentinel 보존) ──
+/** 루트 밖 확인용 폴더 — 같은 임시 폴더 아래의 형제(추적·정리 대상), 안에 표시·정체성·데이터 */
+async function makeSentinel(sub, id) {
+  const s = await realpath(await mkdtemp(path.join(os.tmpdir(), PREFIX)));
+  dirs.add(s);
+  await mkdir(path.join(s, sub), { recursive: true });
+  await writeFile(path.join(s, sub, ".id"), String(id));
+  await writeFile(path.join(s, sub, ".aimaster-move-job1"), "job1");
+  await writeFile(path.join(s, sub, "keep.bin"), "SENTINEL");
+  return s;
+}
+/** 손으로 만든 작업 기록(모양은 정상) */
+async function writeJournal(L, steps, intents) {
+  await writeFile(L("model-root-move.json"), JSON.stringify({ jobId: "job1", genBefore: 7, steps, ops: rootMoveOps({ ok: true, noop: false, steps }), intents }, null, 2));
+}
+const linkType = process.platform === "win32" ? "junction" : "dir";
+
+test("루트 밖 경로 — 복사 대상·이름 바꾸기 출발이 루트 밖인 기록은 동작 0·기록 그대로·sentinel 보존", { timeout: 60_000 }, async () => {
+  // (가) 복사 대상이 루트 밖(표시까지 있음) → 예전에는 remove-marked로 지울 수 있었음
+  {
+    const { dir, L } = await makeDir();
+    const s = await makeSentinel("MusicModels", 999);
+    await writeJournal(L, [
+      { kind: "image", method: "rename", from: L("old", "ImageModels"), to: L("R", "ImageModels"), fromId: "1:100" },
+      { kind: "music", method: "copy", from: L("old", "MusicModels"), to: path.join(s, "MusicModels"), fromId: "1:200" },
+    ], [{ i: 0, op: "prepare", state: "done" }, { i: 1, op: "copy", kind: "music", state: "intent" }]);
+    const before = await tree(dir);
+    const sBefore = await tree(s);
+    const r = await recoverOnce(dir);
+    assert.deepEqual([r.fx, r.result.state, r.result.reason], [[], "failed", "needs-check"]);
+    assert.deepEqual(await tree(dir), before);
+    assert.deepEqual(await tree(s), sBefore);
+  }
+  // (나) 이름 바꾸기 출발이 루트 밖(설정도 그 경로) → 예전에는 루트 안 폴더를 바깥으로 이름 바꿀 수 있었음
+  {
+    const { dir, L } = await makeDir();
+    const s = await makeSentinel("Other", 555);
+    const outsideImg = path.join(s, "ImageModels"); // 없음 — 되돌리면 여기로 옮겨짐
+    await mkdir(L("R"), { recursive: true });
+    await writeFile(L("engine-settings.json"), JSON.stringify({ gen: 7, lastJob: "old", imageDir: outsideImg, tier: "xl" }, null, 2));
+    // 루트 안 대상 자리에 출발 정체성(1:100)을 가진 폴더를 둠
+    await mkdir(L("R", "ImageModels"));
+    await writeFile(L("R", "ImageModels", ".id"), "100");
+    await writeJournal(L, [{ kind: "image", method: "rename", from: outsideImg, to: L("R", "ImageModels"), fromId: "1:100" }], [{ i: 0, op: "prepare", state: "done" }, { i: 1, op: "rename", kind: "image", state: "intent" }]);
+    const before = await tree(dir);
+    const sBefore = await tree(s);
+    const r = await recoverOnce(dir);
+    assert.deepEqual([r.fx, r.result.state, r.result.reason], [[], "failed", "needs-check"]);
+    assert.deepEqual(await tree(dir), before);
+    assert.deepEqual(await tree(s), sBefore);
+  }
+});
+
+test("링크·정션 — 루트 안 폴더가 바깥을 가리키면 동작 0, 루트 자체가 정션이면 자식이 아무것도 하지 않음", { timeout: 60_000 }, async () => {
+  // (다) 지점 1에서 강제 종료 뒤 R을 바깥 sentinel을 가리키는 정션으로 바꿔 둠(그 안에 표시 있는 MusicModels)
+  {
+    const { dir, L } = await makeDir();
+    await moveAndKill(dir, 1);
+    const s = await makeSentinel("MusicModels", 300);
+    await rm(L("R"), { recursive: true });
+    await symlink(s, L("R"), linkType);
+    const sBefore = await tree(s);
+    const jBefore = await readFile(L("model-root-move.json"), "utf8");
+    try {
+      const r = await recoverOnce(dir);
+      assert.deepEqual([r.fx, r.result.state, r.result.reason], [[], "failed", "needs-check"]);
+      assert.equal(await readFile(L("model-root-move.json"), "utf8"), jBefore); // 기록 삭제 0
+      assert.deepEqual(await tree(s), sBefore); // 바깥 그대로
+    } finally {
+      await rm(L("R"), { force: true }); // 정션만 지움(가리키는 곳은 그대로)
+    }
+    assert.deepEqual(await tree(s), sBefore);
+  }
+  // (라) 루트 자체가 정션 → 자식은 bad-args로 종료 2, 아무것도 바꾸지 않음
+  {
+    const { dir } = await makeDir();
+    const link = path.join(await realpath(os.tmpdir()), `${PREFIX}link-${process.pid}-${Date.now()}`);
+    await symlink(dir, link, linkType);
+    const before = await tree(dir);
+    try {
+      const c = spawnChild(link, "recover");
+      await waitEvent(c, (e) => e.event === "bad-args");
+      assert.deepEqual(await withTimeout(c.exited, WAIT_MS, "종료 시간 초과"), { code: 2, signal: null });
+      // 실제 OS 임시 폴더 밖·접두사 없는 루트도 거절
+      for (const bad of [path.join(dir, "old"), path.join(path.dirname(dir), "not-fixture")]) {
+        const b = spawnChild(bad, "recover");
+        await waitEvent(b, (e) => e.event === "bad-args");
+        assert.equal((await withTimeout(b.exited, WAIT_MS, "종료 시간 초과")).code, 2);
+      }
+    } finally {
+      await rm(link, { force: true });
+    }
+    assert.deepEqual(await tree(dir), before);
+  }
 });
