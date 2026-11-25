@@ -1023,3 +1023,4 @@ PERSONA-MIGRATION-DESIGN-4 / CC-SNS-01: Master msg_2d793f405ba9 실행 전 조�
 PERSONA-MIGRATION-DESIGN-4 / CC-SNS-01 해제: 342ee4a35.
 IMG-DEPLOY-V106 / CC-ECOM-01: 주인님 「지금 배포 (빌드 1회)」. free-image-studio/src/lib/version.ts v1.06 + 운영 배포 1회 + DB programs.version + 문서(IMPROVEMENTS·HANDOFF·PENDING_DEPLOYS 내 줄).
 IMG-DEPLOY-V106 / CC-ECOM-01 해제: dpl_5k9uRCpfjYvQfdW9oBF1M5b5LJeD Ready, DB v1.06.
+MOV-AVS-MERGE-ACCESS-NOTICE / CC-MOVIE-01: Master msg_ee02fd6dbe84 A안 로컬. ai-video-studio/lib/access.ts(reason none 분기만)·lib/edit/mergeAccessNotice.ts(새)·app/merge-access/page.tsx(새)·tests/mergeAccessNotice.test.mjs(새)·package.json test 한 줄·docs/IMPROVEMENTS.md, 결과 파일. 판정 순서·API·자산 API·생산자·중앙·과금·DB·빌드·배포 0.
