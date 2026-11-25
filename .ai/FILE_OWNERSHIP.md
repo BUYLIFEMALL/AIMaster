@@ -1063,3 +1063,4 @@ MOV-M1-ONESTOP-NARRATION-READ / CC-MOVIE-01: Master msg_bcfde2dec84b 읽기 검�
 MOV-M1-ONESTOP-NARRATION-READ 해제 / CC-MOVIE-01: a41bef7fb.
 IMG-DEPLOY-V107 / CC-ECOM-01 해제: dpl_8GjanKAA8N1c5tQYPgbF747CDNgb Ready, DB v1.07.
 MOV-M1-BOUNDARY / CC-MOVIE-01: Master msg_6f9bf8701679(Mac msg_bb1beef5cfdb 반례 2건). ai-video-studio/lib/clip/silenceTrim.ts(shouldTrimGap 비교)·lib/clip/clipPlan.ts(buildPieces 남길 쉼 0.01초 맞춤)·tests/silenceTrim.test.mjs·docs/IMPROVEMENTS.md, 결과 파일, docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md §0·§1 M1 정정. findSilences·원스톱·M2·배포 0.
+MOV-M1-BOUNDARY 해제 / CC-MOVIE-01: d140dcceb.
