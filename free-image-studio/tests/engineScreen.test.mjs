@@ -170,6 +170,6 @@ test("화면 연결: 수동 확인·자동 진행 보기가 같은 공유 읽기
   assert.match(s, /reader\.reset\(\);[^\n]*\n\s*engine\.disconnect\(\);/, "연결 끊기 전에 세대 변경");
   const refresh = s.slice(s.indexOf("const refresh = useCallback"), s.indexOf("const recheck"));
   assert.match(refresh, /if \(r\.stale\) return "stale";/);
-  assert.match(refresh, /if \(g !== reader\.generation\) return "stale";\s*isPaired = isPaired && engine\.isPaired\(\);/, "기다리는 동안 끊겼으면 끊긴 상태 그대로");
+  assert.match(refresh, /if \(g !== reader\.generation\) return "stale";[\s\S]{0,400}?isPaired = isPaired && engine\.isPaired\(\);/, "기다리는 동안 끊겼으면 끊긴 상태 그대로");
   assert.ok(!/deleteImageModel|moveModelFolder|pickModelFolder/.test(refresh), "확인 경로는 읽기만(변경 요청 재시도 0)");
 });

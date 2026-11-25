@@ -158,56 +158,131 @@ test("화면 — 0.8.8 이하 새 기능 호출 0, 고른 번호는 확인 뒤 �
   assert.match(j, /아래 「저장」으로 받을 수 있습니다/, "저장 실패해도 결과·내려받기 유지 안내");
 });
 
-test("반례(Mac msg_ef864981c054) — 확인창이 열린 채 상태가 보류로 바뀌면 세 확인 모두 보내지 않고, 복구돼도 새로 골라야 한다", () => {
+// 화면 소스에서 잠금 보관 함수(createLatch)를 그대로 떼어 와 실제로 돌린다(React 없이)
+function loadLatch() {
+  const src = readFileSync(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
+  const a = src.indexOf("function createLatch() {");
+  const b = src.indexOf("\n}\n", a);
+  assert.ok(a > 0 && b > a, "createLatch 위치");
+  const body = src.slice(a, b + 2).replace(/\(n: number, x: boolean\)/, "(n, x)");
+  return new Function(`${body}; return createLatch;`)();
+}
+
+test("반례(Mac msg_ef864981c054·msg_ea0d2c8a5b35) — 소스 계약: 모델 판정 즉시 잠금, 순번으로 늦은 읽기 무시, 선택 시작 때 표, 돌아올 때·누를 때 대조", () => {
   const s = readFileSync(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
-  // 잠금 판정: 그림 폴더 옮기는 중·루트 진행·모르는 상태·확인 필요
   assert.match(s, /const lockedBy = \(m: EngineModels \| null\) => \{\s*const mv = parseRoot\(m\)\?\.move;\s*return !!m\?\.moving \|\| moveBusy\(mv\) \|\| moveHold\(mv\);/);
-  // 상태를 읽는 두 곳(수동 재조회 refresh·진행 보기) 모두 최신 잠금을 바로 적고, 잠금이면 열린 확인창 셋을 닫는다
-  const latch = /lock\.set\(lockedBy\(m\)\);\s*if \(lock\.get\(\)\) \{\s*setPicked\(null\);\s*setRootPick\(null\);\s*setOutPick\(null\);\s*\}/g;
-  assert.equal((s.match(latch) || []).length, 2, "refresh·진행 보기 두 곳");
-  // 고를 때 연결 세대를 기록
-  for (const n of ["setPicked", "setRootPick", "setOutPick"]) assert.match(s, new RegExp(`${n}\\(p \\? \\{ \\.\\.\\.p, gen: reader\\.generation \\} : null\\)`), n);
-  // 누른 순간의 최신 값으로 다시 확인(같은 세대·연결됨·잠금 아님), 번호는 먼저 비우므로 보내지 않으면 버려짐
-  assert.match(s, /const usable = \(p: Pick\) => p\.gen === reader\.generation && !lock\.get\(\) && !!engine\?\.isPaired\(\);/);
-  assert.match(s, /const p = picked;\s*setPicked\(null\);[^\n]*\n\s*if \(!usable\(p\)\) throw new Error\(STALE_PICK\);\s*await engine!\.moveModelFolder\(p\.pickId, moveMode\);/, "기존 이미지 전용 이동");
-  assert.equal((s.match(/if \(!usable\((?:p|rootPick|outPick)\)\) throw new Error\(STALE_PICK\);/g) || []).length, 3, "세 확인 모두");
-  // 열린 확인창 버튼도 잠금
+  // A: refresh — 순번을 받고, 모델 판정 직후(그림 저장 폴더 GET보다 앞)에 잠금·창 닫기
+  const r0 = s.indexOf("const refresh = useCallback(");
+  const body = s.slice(r0, s.indexOf("}, [engine, reader, lock]);", r0));
+  assert.match(body, /const g = reader\.generation;\s*const n = lock\.begin\(\);/);
+  const applyAt = body.indexOf("if (m && lock.apply(n, lockedBy(m)) && lock.get()) {");
+  const outAt = body.indexOf("engine.getImageOutput()");
+  assert.ok(applyAt > 0 && outAt > applyAt, "잠금 적용이 저장 폴더 GET보다 먼저");
+  assert.match(body, /lock\.apply\(n, lockedBy\(m\)\) && lock\.get\(\)\) \{\s*setPicked\(null\);\s*setRootPick\(null\);\s*setOutPick\(null\);/);
+  assert.ok(!/lock\.set\(/.test(s), "순번 없는 덮어쓰기 없음");
+  // 진행 보기도 같은 순번 규칙
+  assert.match(s, /const n = lock\.begin\(\);\s*const r = await reader\.read\(\(\) => engine\.getImageModels\(\)/);
+  assert.equal((s.match(/lock\.apply\(n, lockedBy\(m\)\) && lock\.get\(\)\) \{\s*setPicked\(null\);\s*setRootPick\(null\);\s*setOutPick\(null\);/g) || []).length, 2, "refresh·진행 보기 두 곳");
+  // B: 세 선택 모두 시작할 때 표를 받고, 돌아왔을 때 무효면 창을 열지 않음
+  for (const [call, setter] of [["folderCall(engine!.pickModelRoot())", "setRootPick"], ["folderCall(engine!.pickImageOutput())", "setOutPick"], ["engine!.pickModelFolder()", "setPicked"]]) {
+    const re = new RegExp(`const t = ticket\\(\\);\\s*const p = await ${call.replace(/[()!.]/g, "\\$&")};\\s*if \\(!p\\) return "폴더 고르기를 취소했습니다\\.";\\s*if \\(!valid\\(t\\)\\) throw new Error\\(LATE_PICK\\);[^\\n]*\\n\\s*${setter}\\(\\{ \\.\\.\\.p, \\.\\.\\.t \\}\\);`);
+    assert.match(s, re, setter);
+  }
+  assert.match(s, /const valid = \(t: Ticket\) => t\.gen === reader\.generation && t\.epoch === lock\.epoch\(\) && !lock\.get\(\) && !!engine\?\.isPaired\(\);/);
+  assert.match(s, /const usable = \(p: Pick\) => valid\(p\);/);
+  assert.equal((s.match(/if \(!usable\((?:p|rootPick|outPick)\)\) throw new Error\(STALE_PICK\);/g) || []).length, 3, "세 확인 모두 누를 때 다시 대조");
+  assert.match(s, /const p = picked;\s*setPicked\(null\);[^\n]*\n\s*if \(!usable\(p\)\) throw new Error\(STALE_PICK\);\s*await engine!\.moveModelFolder\(p\.pickId, moveMode\);/);
   assert.match(s, /disabled=\{!!busy \|\| locked\} onClick=\{\(\) => void moveFolder\(\)\}/);
-  assert.match(s, /고른 폴더: <b>\{folderLabel\(picked\)\}<\/b>/, "기존 확인창도 경로 없는 표시");
+  assert.match(s, /고른 폴더: <b>\{folderLabel\(picked\)\}<\/b>/);
 });
 
-test("반례 동작 흉내 — 잠금 보관·세대 비교 순서대로 돌리면 보류 뒤 이동 호출 0, 정상이면 1회", () => {
-  // 화면 코드와 같은 규칙을 작은 모형으로 돌린다(React 없이 순서만)
-  const run = (steps) => {
-    let v = false;
-    const lock = { set: (x) => void (v = x), get: () => v };
-    let gen = 1;
-    let picked = null;
-    const calls = [];
-    const usable = (p) => p.gen === gen && !lock.get();
-    for (const st of steps) {
-      if (st === "pick") picked = { pickId: "a".repeat(32), gen };
-      if (st.startsWith("read:")) {
-        lock.set(st !== "read:ok");
-        if (lock.get()) picked = null;
-      }
-      if (st === "reconnect") gen++;
-      if (st === "confirm-stale-click") {
-        // 화면이 다시 그려지기 전 키보드로 눌린 클릭 — 예전 확인창의 번호를 그대로 들고 온다
-        const p = { pickId: "a".repeat(32), gen: 1 };
-        if (usable(p)) calls.push(p.pickId);
-      }
-      if (st === "confirm" && picked) {
-        const p = picked;
-        picked = null;
-        if (usable(p)) calls.push(p.pickId);
-      }
-    }
-    return calls.length;
+test("잠금 보관 실제 동작 — 늦게 온 옛 읽기는 새 잠금을 덮지 못하고, 잠금 진입은 그 전 표를 모두 무효로", () => {
+  const createLatch = loadLatch();
+  const l = createLatch();
+  const n1 = l.begin(); // 느린 읽기(잠금 전 상태를 들고 있음)
+  const n2 = l.begin(); // 새 읽기 — needs-check
+  assert.equal(l.apply(n2, true), true);
+  assert.equal(l.get(), true);
+  assert.equal(l.apply(n1, false), false, "늦게 온 옛 응답은 무시");
+  assert.equal(l.get(), true, "잠금 유지");
+  const e = l.epoch();
+  const n3 = l.begin();
+  assert.equal(l.apply(n3, false), true, "새 읽기로 복구");
+  assert.equal(l.get(), false);
+  assert.equal(l.epoch(), e, "복구는 진입 횟수를 바꾸지 않음");
+  l.apply(l.begin(), true);
+  assert.equal(l.epoch(), e + 1, "다시 잠그면 진입 횟수 증가");
+});
+
+test("반례 재현(모형) — 지연 모델 GET·늦은 선택 완료·복구·재연결 뒤 3종 전송 0, 정상 새 선택 1회", () => {
+  const createLatch = loadLatch();
+  // 화면과 같은 규칙: 표 = {gen, epoch}, valid = 같은 세대·같은 진입 횟수·잠금 아님·연결됨
+  const make = () => {
+    const lock = createLatch();
+    const st = { gen: 1, paired: true, open: { folder: null, root: null, output: null }, sent: [] };
+    const ticket = () => ({ gen: st.gen, epoch: lock.epoch() });
+    const valid = (t) => t.gen === st.gen && t.epoch === lock.epoch() && !lock.get() && st.paired;
+    const closeAll = () => (st.open = { folder: null, root: null, output: null });
+    return {
+      lock,
+      st,
+      // 모델 읽기: 시작과 끝을 따로(지연 GET 재현)
+      startRead: () => lock.begin(),
+      endRead: (n, lockedState) => {
+        if (lock.apply(n, lockedState) && lock.get()) closeAll();
+      },
+      startPick: () => ticket(),
+      endPick: (kind, t) => {
+        if (!valid(t)) return "late";
+        st.open[kind] = { pickId: kind, ...t };
+        return "open";
+      },
+      confirm: (kind) => {
+        const p = st.open[kind];
+        if (!p) return "none";
+        st.open[kind] = null;
+        if (!valid(p)) return "stale";
+        st.sent.push(kind);
+        return "sent";
+      },
+    };
   };
-  assert.equal(run(["pick", "read:needs-check", "confirm-stale-click"]), 0, "Mac 반례: 보류 뒤 늦은 클릭");
-  assert.equal(run(["pick", "read:needs-check", "read:ok", "confirm"]), 0, "복구돼도 열린 창은 닫혀 있음 → 새로 골라야");
-  assert.equal(run(["pick", "read:unknown", "read:ok", "pick", "confirm"]), 1, "복구 뒤 새로 골라 확인하면 1회");
-  assert.equal(run(["pick", "reconnect", "confirm"]), 0, "연결이 바뀌면 보내지 않음");
-  assert.equal(run(["pick", "confirm", "confirm"]), 1, "정상 선택·확인 1회");
+  const KINDS = ["folder", "root", "output"];
+  for (const k of KINDS) {
+    // 1. 지연 GET: 확인창이 열린 채, 늦게 시작한 읽기가 needs-check → 먼저 시작한 옛 읽기(정상)가 나중에 도착
+    let x = make();
+    x.endPick(k, x.startPick());
+    const slow = x.startRead();
+    const fresh = x.startRead();
+    x.endRead(fresh, true);
+    x.endRead(slow, false);
+    assert.equal(x.lock.get(), true, `${k}: 옛 응답이 잠금을 풀지 못함`);
+    assert.equal(x.confirm(k), "none", `${k}: 창이 닫혀 전송 없음`);
+    // 2. 늦은 선택 완료: 선택 창이 열린 동안 잠금 → 복구 → 그 뒤 선택이 돌아옴
+    x = make();
+    const t = x.startPick();
+    x.endRead(x.startRead(), true);
+    x.endRead(x.startRead(), false);
+    assert.equal(x.endPick(k, t), "late", `${k}: 복구 뒤라도 잠금 전 시작한 선택은 창을 열지 않음`);
+    assert.equal(x.confirm(k), "none");
+    // 3. 재연결: 선택 창이 열린 동안 연결 세대가 바뀜
+    x = make();
+    const t2 = x.startPick();
+    x.st.gen++;
+    assert.equal(x.endPick(k, t2), "late", `${k}: 재연결 뒤 선택 무효`);
+    // 4. 열린 확인창 → 잠금·복구 → 같은 창으로 누름(창이 닫혔으므로 없음), 늦게 눌린 옛 번호도 무효
+    x = make();
+    x.endPick(k, x.startPick());
+    const kept = x.st.open[k];
+    x.endRead(x.startRead(), true);
+    x.endRead(x.startRead(), false);
+    x.st.open[k] = kept; // 다시 그리기 전에 눌린 클릭 흉내
+    assert.equal(x.confirm(k), "stale", `${k}: 옛 번호는 복구 뒤에도 전송 안 함`);
+    assert.equal(x.st.sent.length, 0);
+    // 5. 정상: 복구 뒤 새로 골라 확인 → 1회
+    x.endPick(k, x.startPick());
+    assert.equal(x.confirm(k), "sent");
+    assert.equal(x.confirm(k), "none", "같은 번호 두 번 없음");
+    assert.deepEqual(x.st.sent, [k]);
+  }
 });
