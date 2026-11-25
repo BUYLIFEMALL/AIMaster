@@ -1238,3 +1238,4 @@ ENGINE-SYNTHETIC-DISPATCH-CLASSIFY / CC-MUSIC-01: Master msg_798a45708c67(Mac ms
 ENGINE-SYNTHETIC-DISPATCH-CLASSIFY / CC-MUSIC-01 해제: b0301f4c0.
 ENGINE-SYNTHETIC-OWNED-CLEAR / CC-MUSIC-01: Master msg_eea1920c1ca3(Mac msg_954abbd1486d). free-music-studio/engine/src/dispatch.mjs·engine/tests/dispatch.test.mjs만. persist.mjs·실제 어댑터·OS·라우트·빌드·배포 0.
 ENGINE-SYNTHETIC-OWNED-CLEAR / CC-MUSIC-01 해제: 668bf16d4.
+ENGINE-PERSIST-OWNED-CLEAR / CC-MUSIC-01: Master msg_8a4fef3ddaeb. free-music-studio/engine/src/persist.mjs·engine/tests/persist.test.mjs만. dispatch·실제 파일 접근·라우트·설치·빌드·배포 0.
