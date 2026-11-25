@@ -1,6 +1,12 @@
 # 작업 중요 지침 — 에러 해결 기록 · 점검 체크리스트
 
 
+## 2026-11-25 [역할: ecommerce-image] Next 16 `next dev`가 저장소의 `AGENTS.md`를 고치고, `127.0.0.1` 주소에서는 화면 코드가 돌지 않음 (free-image-studio 격리 검수)
+- 증상: ① `npx next dev`를 켜자 「Generated AGENTS.md for AI agents」와 함께 커밋된 `<프로그램>/AGENTS.md` 끝에 영어 안내 블록(`nextjs-agent-rules`)이 붙음(켤 때마다 다시 붙음) ② `http://127.0.0.1:<포트>`로 열면 서버 화면은 나오지만 브라우저 코드(상태·버튼)가 돌지 않음, `http://localhost:<포트>`는 정상 ③ `.env.local`에 Supabase 값이 없으면 로그인 프록시가 「URL and Key are required」로 500.
+- 원인: ① Next 16.4 기본값 `agentRules`(설정에서 끄지 않으면 dev 때 파일 생성) ② 개발 서버가 다른 출처(127.0.0.1·LAN IP)의 개발용 자원 요청을 막음(`allowedDevOrigins` 미설정) — 그래서 맥미니가 윈도우 dev 서버에 네트워크로 붙는 검수도 지금 설정으로는 안 됨 ③ 프로젝트 `.env.local`이 배포 도구 토큰만 가짐.
+- 해결: ① dev를 끈 뒤 그 블록만 지워 원래대로(블록 안 「함께 커밋하라」 문구는 따르지 않음) ② `localhost`로 열기 ③ `.env*`에 쓰지 않고 실행할 때만 가짜 값 `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=qa-local-dummy`(운영 DB에 닿지 않음). TaskStop만으로는 `next` 자식 프로세스가 포트를 계속 잡아 다음 실행이 EADDRINUSE → 포트 주인 명령줄을 확인해 내가 띄운 것만 종료.
+- 다음부터: dev 뒤 `git status --porcelain -- <프로그램>/AGENTS.md` 확인, 검수 주소는 localhost, 원격 장비 검수가 필요하면 설정 변경(allowedDevOrigins)은 담당·Master 승인 뒤.
+
 ## 2026-11-24 [역할: ecommerce-image] 새 Vercel 프로젝트에 환경변수를 `vercel env pull`로 옮기면 민감 값은 자리표시만 들어간다 (free-image-studio v1.01)
 - 증상: 첫 배포 Ready인데 `robots.txt`만 200, 모든 화면 500 — 로그 `Invalid supabaseUrl: Must be a valid HTTP or HTTPS URL`.
 - 원인: 다른 프로젝트(`free-music-studio`)에서 `vercel env pull`로 받은 값이 「민감(Sensitive)」 변수라 실제 값이 아닌 11자 자리표시였고, 그대로 `vercel env add`로 넣음. 값을 출력하지 않아 넣을 때 알아채지 못함.
