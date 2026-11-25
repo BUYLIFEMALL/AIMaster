@@ -72,6 +72,13 @@ def extract_selectors(
         raise LLMError(f"지원하지 않는 AI 제공자입니다: {provider}")
     raw = caller(_SYSTEM_PROMPT, user_prompt, model, api_key)
 
+    if provider == "perplexity":
+        try:
+            return _parse_plan(raw)
+        except LLMError:
+            pass
+        # 원본 JSON 파싱 예외가 보관한 응답이 새 오류의 체인에 붙지 않게 한다.
+        raise LLMError("Perplexity 응답에서 셀렉터를 해석하지 못했습니다. 잠시 후 다시 시도해 주세요.")
     return _parse_plan(raw)
 
 
@@ -152,6 +159,33 @@ def _call_anthropic(system_prompt: str, user_prompt: str, model: str, api_key: s
         raise LLMError(f"Claude 응답 형식이 예상과 다릅니다: {data}") from exc
 
 
+_PERPLEXITY_TIER_RE = re.compile(
+    r"\brequires\s+usage\s+tier\s+([0-9]{1,2})\s+or\s+higher\b"
+    r"(?:,\s+and\s+your\s+organization\s+is\s+on\s+tier\s+([0-9]{1,2})\b)?",
+    re.IGNORECASE,
+)
+
+
+def _perplexity_http_error(response: httpx.Response) -> str:
+    status = response.status_code
+    if status == 401:
+        return "Perplexity API 키 인증에 실패했습니다(401). 설정에서 본인 API 키를 확인해 주세요."
+    if status == 403:
+        return "Perplexity가 요청을 허용하지 않았습니다(403). Perplexity 프로젝트의 API 접근 권한을 확인해 주세요."
+    if status == 402:
+        tier = _PERPLEXITY_TIER_RE.search(response.text)
+        if tier:
+            required, current = tier.groups()
+            detail = f"필요 등급 {required}"
+            if current is not None:
+                detail += f", 현재 등급 {current}"
+            return f"Perplexity 사용 등급이 이 요청의 조건을 충족하지 않습니다(402, {detail})."
+        return "Perplexity가 요청을 거절했습니다(402). Perplexity API의 사용 등급과 크레딧 상태를 확인해 주세요."
+    if status == 429:
+        return "Perplexity 요청 한도에 도달했습니다(429). 잠시 후 다시 시도해 주세요."
+    return f"Perplexity API 요청에 실패했습니다({status}). 잠시 후 다시 시도해 주세요."
+
+
 def _call_perplexity(system_prompt: str, user_prompt: str, model: str, api_key: str) -> str:
     # Perplexity API는 OpenAI 호환 스키마(chat/completions)를 쓴다.
     try:
@@ -169,17 +203,21 @@ def _call_perplexity(system_prompt: str, user_prompt: str, model: str, api_key: 
             },
             timeout=60,
         )
-    except httpx.HTTPError as exc:
-        raise LLMError(f"Perplexity 호출 실패: {exc}") from exc
+    except httpx.HTTPError:
+        resp = None
 
+    if resp is None:
+        raise LLMError("Perplexity API에 연결하지 못했거나 응답 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.")
     if resp.status_code != 200:
-        raise LLMError(f"Perplexity API 오류 ({resp.status_code}): {resp.text[:300]}")
+        raise LLMError(_perplexity_http_error(resp))
 
-    data = resp.json()
     try:
-        return data["choices"][0]["message"]["content"]
-    except (KeyError, IndexError) as exc:
-        raise LLMError(f"Perplexity 응답 형식이 예상과 다릅니다: {data}") from exc
+        content = resp.json()["choices"][0]["message"]["content"]
+    except (ValueError, TypeError, KeyError, IndexError):
+        content = None
+    if not isinstance(content, str):
+        raise LLMError("Perplexity API 응답 형식을 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.")
+    return content
 
 
 def _call_gemini(system_prompt: str, user_prompt: str, model: str, api_key: str) -> str:
