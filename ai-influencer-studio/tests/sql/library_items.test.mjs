@@ -22,7 +22,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const DB = "qa_aif_library_20261125";
 const SQL_PATH = join(HERE, "..", "..", "supabase", "migrations", "20261125120000_aif_library_items.sql");
 const RAW = readFileSync(SQL_PATH);
-const FIXED_SHA = "2A115678BB18C92C23BE40D132BAD73222F6E3E16592C8E3BDB7E22F589A07FE";
+const FIXED_SHA = "6074FD19E902AE3C29369081BBAE0F2DCD2CDF901E39AE1488FB773A087107D7";
 if (createHash("sha256").update(RAW).digest("hex").toUpperCase() !== FIXED_SHA) throw new Error("고정 SQL과 파일이 다릅니다 — 시험을 시작하지 않습니다.");
 const MIGRATION = RAW.toString("utf8").replace(/\r\n/g, "\n");
 const A1_FIXTURE = readFileSync(join(HERE, "a1_fixture.sql"), "utf8").replace(/\r\n/g, "\n");
@@ -468,4 +468,93 @@ test("회원 탈퇴: auth.users 삭제 시 그 회원의 항목·요청만 함�
   assert.equal(q(`select count(*) from public.aif_library_items where user_id = '${a}';`), "0");
   assert.equal(q(`select count(*) from public.aif_library_requests where user_id = '${a}';`), "0");
   assert.equal(q(`select count(*) from public.aif_library_items where user_id = '${b}';`), "1");
+});
+
+// ── 원본 세대 변경 즉시 폐기(Master AIF-PERSONA-ABORT-LOCAL msg_7950bd2dbd59, 설계 §8-10 4) ──
+const abortCall = (user, req, fp = FP) => `select public.aif_library_abort_source_changed('${user}', '${req}', '${fp}')`;
+function prepMigrate(u, { photo = false } = {}) {
+  const item = uuid("b"), req = uuid("c");
+  assert.equal(st(svcOk(prep({ user: u, req, item, op: "migrate", mode: photo ? "new" : "none", json: jp(u, item, req), photo: photo ? pp(u, item, req) : null }))), "prepared");
+  return { item, req };
+}
+
+test("X-1 prepared migrate + 회원·요청·지문 일치 → aborted(source_changed), staged 회수 pending(사진 없으면 none), 재호출 멱등, 뒤이은 커밋 0", SKIP, () => {
+  const u = mkUser();
+  const { item, req } = prepMigrate(u, { photo: true });
+  const r = JSON.parse(svcOk(abortCall(u, req)));
+  assert.deepEqual([r.status, r.reason], ["aborted", "source_changed"]);
+  assert.equal(reqRow(u, req, "status || '|' || abort_reason || '|' || json_reclaim || '|' || photo_reclaim"), "aborted|source_changed|pending|pending");
+  const again = JSON.parse(svcOk(abortCall(u, req)));
+  assert.deepEqual([again.status, again.reason, again.applied], ["aborted", "source_changed", false]);
+  assert.equal(commit(u, req).status, "aborted");
+  assert.equal(q(`select count(*) from public.aif_library_items where user_id = '${u}' and id = '${item}';`), "0");
+  const { req: r2 } = prepMigrate(u);
+  svcOk(abortCall(u, r2));
+  assert.equal(reqRow(u, r2, "json_reclaim || '|' || photo_reclaim"), "pending|none");
+});
+
+test("X-2 committed 요청은 그대로(적용 0), 다른 사유로 이미 aborted면 사유 유지", SKIP, () => {
+  const u = mkUser();
+  const { req } = prepMigrate(u);
+  finish(u, req);
+  assert.equal(commit(u, req).status, "committed");
+  const r = JSON.parse(svcOk(abortCall(u, req)));
+  assert.deepEqual([r.status, r.applied], ["committed", false]);
+  assert.equal(reqRow(u, req, "status"), "committed");
+  const { req: r2 } = prepMigrate(u);
+  old(u, r2);
+  svcOk(`select count(*) from public.aif_library_abort_stale(60, 10);`);
+  const s = JSON.parse(svcOk(abortCall(u, r2)));
+  assert.deepEqual([s.status, s.reason, s.applied], ["aborted", "stale", false]);
+});
+
+test("X-3 다른 회원·없는 요청·지문 불일치·migrate 아님은 변경 0", SKIP, () => {
+  const a = mkUser(), b = mkUser();
+  const { req } = prepMigrate(a);
+  assert.equal(JSON.parse(svcOk(abortCall(b, req))).status, "missing");
+  assert.equal(JSON.parse(svcOk(abortCall(a, uuid("c")))).status, "missing");
+  assert.equal(JSON.parse(svcOk(abortCall(a, req, FP2))).status, "fingerprint_mismatch");
+  assert.equal(reqRow(a, req, "status"), "prepared");
+  const { item } = created(a);
+  const { req: save } = prepSave(a, item, 1);
+  assert.deepEqual(JSON.parse(svcOk(abortCall(a, save))), { status: "rejected", reason: "not_migrate", applied: false });
+  assert.equal(reqRow(a, save, "status"), "prepared");
+  assert.match(errOf(svc(`select public.aif_library_abort_source_changed(null, '${req}', '${FP}')`)), /AIF_LIBRARY_BAD_INPUT/);
+});
+
+test("X-4 service_role만 실행(anon·authenticated 거절)", SKIP, () => {
+  const u = mkUser();
+  const { req } = prepMigrate(u);
+  for (const role of ["anon", "authenticated"]) {
+    const r = as(role, role === "authenticated" ? u : null, abortCall(u, req));
+    assert.equal(r.ok, false);
+    assert.match(errOf(r), /permission denied/);
+  }
+  assert.equal(reqRow(u, req, "status"), "prepared");
+});
+
+test("X-5 커밋과 폐기가 동시에 와도 단일 종결(같은 행 잠금)", SKIP, async () => {
+  for (let i = 0; i < 3; i += 1) {
+    const u = mkUser();
+    const { item, req } = prepMigrate(u);
+    finish(u, req);
+    const [c, a] = await Promise.all([
+      runAsync(`set role service_role; ${`select public.aif_library_commit('${u}', '${req}')`};`, `lib_x5c_${i}`),
+      runAsync(`set role service_role; ${abortCall(u, req)};`, `lib_x5a_${i}`),
+    ]);
+    assert.equal(c.ok && a.ok, true);
+    const status = reqRow(u, req, "status");
+    const items = q(`select count(*) from public.aif_library_items where user_id = '${u}' and id = '${item}';`);
+    assert.ok((status === "committed" && items === "1") || (status === "aborted" && items === "0"), `${status}/${items}`);
+  }
+});
+
+test("X-6 시작만 기록된(started) 파일은 폐기 뒤에도 완료 간주 0 — 후보 ready=false·done 거절", SKIP, () => {
+  const u = mkUser();
+  const { req } = prepMigrate(u, { photo: true });
+  mark(u, req, "json", "started");
+  svcOk(abortCall(u, req));
+  assert.equal(svcOk(`select which || ':' || ready from public.aif_library_reclaim_candidates(100) c where c.request_id = '${req}' and c.which = 'json';`), "json:false");
+  assert.equal(svcOk(`select public.aif_library_reclaim_done('${u}', '${req}', 'json', true);`), "f");
+  assert.equal(svcOk(`select public.aif_library_reclaim_done('${u}', '${req}', 'photo', true);`), "t", "시작하지 않은 사진은 회수 완료 가능");
 });

@@ -330,6 +330,33 @@ begin
 end;
 $$;
 
+/** 원본 세대 변경 즉시 폐기(설계 §8-10 4, Master AIF-PERSONA-ABORT-LOCAL msg_7950bd2dbd59).
+ *  이관(migrate) 요청이 복사 뒤 원본 재확인에서 세대가 바뀐 것을 알았을 때, 임대 만료를 기다리지 않고 닫는다.
+ *  같은 요청 행을 for update로 잠근 안에서만 — commit과 같은 행 잠금이라 둘 중 하나만 종결된다.
+ *  회원·요청·기대 지문이 모두 맞고 prepared인 migrate만 aborted(source_changed) + staged 회수 pending(경로가 없으면 none).
+ *  committed·이미 aborted는 변경 0(재호출 멱등, 기존 사유 유지). 지문 불일치·migrate 아님·없는 요청은 변경 0.
+ *  회수 완료는 기존 reclaim_done 규칙 그대로(started는 done 불가, 현재·prepared 참조 보호). */
+create or replace function public.aif_library_abort_source_changed(p_user uuid, p_request uuid, p_fingerprint text) returns jsonb
+language plpgsql set search_path = public as $$
+declare r public.aif_library_requests;
+begin
+  if p_user is null or p_request is null or p_fingerprint is null then raise exception 'AIF_LIBRARY_BAD_INPUT' using errcode = '22023'; end if;
+  select * into r from public.aif_library_requests where user_id = p_user and request_id = p_request for update;
+  if not found then return jsonb_build_object('status', 'missing', 'applied', false); end if;
+  if r.fingerprint <> p_fingerprint then return jsonb_build_object('status', 'fingerprint_mismatch', 'applied', false); end if;
+  if r.op <> 'migrate' or r.kind <> 'persona' then return jsonb_build_object('status', 'rejected', 'reason', 'not_migrate', 'applied', false); end if;
+  if r.status <> 'prepared' then return jsonb_build_object('status', r.status, 'reason', r.abort_reason, 'applied', false); end if;
+  update public.aif_library_requests set status = 'aborted', abort_reason = 'source_changed',
+    json_reclaim = case when staged_json_path is not null then 'pending' else 'none' end,
+    photo_reclaim = case when staged_photo_path is not null then 'pending' else 'none' end,
+    updated_at = now()
+  where user_id = p_user and request_id = p_request;
+  return jsonb_build_object('status', 'aborted', 'reason', 'source_changed', 'applied', true);
+end;
+$$;
+
+revoke all on function public.aif_library_abort_source_changed(uuid, uuid, text) from public, anon, authenticated;
+grant execute on function public.aif_library_abort_source_changed(uuid, uuid, text) to service_role;
 revoke all on function public.aif_library_staged_ok(uuid, text, uuid, uuid, text, text) from public, anon, authenticated;
 revoke all on function public.aif_library_prepare(uuid, uuid, uuid, text, text, integer, text, text, text, text, uuid[], jsonb) from public, anon, authenticated;
 revoke all on function public.aif_library_mark_upload(uuid, uuid, text, text) from public, anon, authenticated;
