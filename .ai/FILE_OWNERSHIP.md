@@ -1484,6 +1484,7 @@ AIF-TIKTOK-CREDENTIAL-STORE-MOCK / Codex(SNS) CC-SNS-01: Master msg_e992eab8c6ca
 AIF-TIKTOK-CREDENTIAL-STORE-MOCK / Codex(SNS) CC-SNS-01 해제: 4244edff2 (저장 대역 모의 14/14·기존 TikTok 27/27·타입 검사 통과).
 AIF-TIKTOK-OAUTH-FLOW-MOCK / Codex(SNS) CC-SNS-01: Master msg_bf14b99f1eac 배정. ai-influencer-studio/src/lib/tiktok/flow.ts·tests/tiktokOAuthFlow.test.mjs·기존 연구 문서 결과 한 절만. 시작/콜백 서버 흐름 주입 모의.
 AIF-TIKTOK-OAUTH-FLOW-MOCK / Codex(SNS) CC-SNS-01 해제: 249ad923e (시작·콜백 모의 14/14·기존 41/41·타입 검사 통과).
+AIF-TIKTOK-HTTP-MOCK / Codex(SNS) CC-SNS-01: Master msg_1e7e8e017858 배정. ai-influencer-studio/src/lib/tiktok/http.ts·src/lib/tiktok/flow.ts 소비 확정 쿠키 신호·tests/tiktokOAuthRoutes.test.mjs만. 소켓 없는 합성 HTTP.
 
 ENGINE-089-OWNER-HELPER-W5-WINDOWS-DIRECT-OBSERVE / Codex(Music) 해제: 코드 a26f9c6ba, 기록 fbcdf45bc, 고정 Go 36/36·Node 465/465·Electron 1/1, 독립 검수 대기.
 
