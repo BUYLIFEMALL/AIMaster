@@ -1565,3 +1565,5 @@ ENGINE-089-OWNER-EFFECTS-LAB / Codex(Music): Master msg_f9caab02273c. free-music
 ENGINE-089-OWNER-EFFECTS-LAB / Codex(Music) 해제: 고정 92dfd1e11. GT1_Mega D: NTFS 태그 Go 48건·하위 62건 통과, 합성 시험 잔여 0. 독립 검수 대기.
 
 ENGINE-089-JOURNAL-REVISION-LAB / Codex(Music): Master msg_5b76cb88d4a1. free-music-studio/engine/owner-helper/{data_owner_revisions_windows.go,data_owner_revisions_windows_test.go} 신규 시험 태그 두 파일만. 고유 D: NTFS 한 소유자의 rev 0 보존·rev 1 고정 새 이름. 출시/Node·A/B/W1/W2 연결·제품/회원·권한 변경·문서·빌드/배포 제외.
+
+ENGINE-089-JOURNAL-REVISION-LAB / Codex(Music) 해제: 고정 97fe2426d. GT1_Mega D: NTFS Go 태그 집중 5+12·전체 53+74 통과, 잔여 0. Windows 독립 검수 대기.
