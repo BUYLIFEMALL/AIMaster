@@ -1,7 +1,8 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { resolveTikTokMode, TIKTOK_CALLBACK_URI, TIKTOK_SANDBOX_ORIGIN, type TikTokMode } from "./config";
-import { hasExactTikTokScopes, prepareTikTokOAuth, validateTikTokOAuthCallback } from "./oauth";
+import { resolveTikTokMode, TIKTOK_CALLBACK_URI, TIKTOK_SANDBOX_ORIGIN, TIKTOK_SCOPES, type TikTokMode } from "./config";
+import { createTikTokConnectionStore, type TikTokConnectionTransport } from "./connectionStore";
+import { prepareTikTokOAuth, validateTikTokOAuthCallback } from "./oauth";
 import type { createTikTokOAuthStore, TikTokOAuthWriteResult } from "./store";
 import type { createTikTokCredentialStore } from "./credentialStore";
 
@@ -33,7 +34,10 @@ type StartDelivery = Readonly<{
   }>;
 }>;
 
-type ExchangeInput = Readonly<Scope & AppPair & { code: string; redirectUri: typeof TIKTOK_CALLBACK_URI }>;
+type ConnectionBinding = Parameters<typeof createTikTokConnectionStore>[0];
+type ConnectionScope = Pick<ConnectionBinding, "memberId" | "mode" | "keyGeneration">;
+type ConnectionContext = Readonly<ConnectionBinding & { transport: TikTokConnectionTransport }>;
+type ExchangeInput = Readonly<ConnectionBinding & AppPair & { code: string; redirectUri: typeof TIKTOK_CALLBACK_URI }>;
 type CallbackKind = "invalid" | "failed" | "denied" | "scope_rejected" | "exchanged";
 
 type Dependencies = Readonly<{
@@ -46,7 +50,9 @@ type Dependencies = Readonly<{
   deliverStart: (response: StartDelivery) => void | Promise<void>;
   /** The HTTP caller may expire this tab's cookie after a confirmed consume. */
   expireConsumedCookie?: (name: string) => void;
-  /** Confirmed exchange returns only { kind: "confirmed", scope }. Token persistence is a later step. */
+  /** The server supplies the approved target and revision with the injected fixture transport. */
+  loadConnectionContext: (scope: ConnectionScope) => Promise<ConnectionContext | null>;
+  /** Confirmed exchange returns the verified binding, granted scopes and opaque fixture boxes. */
   exchangeCode: (input: ExchangeInput) => Promise<unknown>;
 }>;
 
@@ -99,6 +105,27 @@ export function createTikTokOAuthFlow(deps: Dependencies) {
 
   function sandboxStillEnabled(scope: Scope): boolean {
     return resolveTikTokMode(scope.memberId, env) === scope.mode;
+  }
+
+  async function connectionContext(scope: ConnectionScope): Promise<ConnectionContext | null> {
+    const { memberId, mode, keyGeneration } = scope;
+    const context = await deps.loadConnectionContext({ memberId, mode, keyGeneration });
+    const transport = context?.transport;
+    return context?.memberId === memberId && context.mode === mode && context.keyGeneration === keyGeneration &&
+        (transport?.kind === "postgrest" || transport?.kind === "direct-sql") && typeof transport.call === "function"
+      ? context : null;
+  }
+
+  async function recheckConnection(binding: ConnectionContext, previous: AppPair, credentials: CredentialStore, expiresAt: number) {
+    const scope = await memberScope();
+    if (scope?.memberId !== binding.memberId || scope.mode !== binding.mode) return null;
+    const active = await readApp(credentials, binding.keyGeneration);
+    if (!sameApp(previous, active)) return null;
+    const current = await connectionContext(binding);
+    const checkedAt = now();
+    return current?.accountId === binding.accountId && current.expectedRevision === binding.expectedRevision &&
+        current.transport.kind === binding.transport.kind && current.transport.call === binding.transport.call &&
+        sandboxStillEnabled(binding) && Number.isSafeInteger(checkedAt) && checkedAt < expiresAt ? active : null;
   }
 
   async function start(requestOrigin: string | null): Promise<{ kind: "started" | "failed" }> {
@@ -159,28 +186,35 @@ export function createTikTokOAuthFlow(deps: Dependencies) {
       }, { env, now, loadState: stores.state.loadState });
       if (verdict.kind !== "match") return callbackResult("invalid");
 
-      if (!committed(await stores.state.consumeState(verdict.expected))) return callbackResult("failed");
-      deps.expireConsumedCookie?.(name);
-      if (verdict.outcome.kind !== "code") return callbackResult(verdict.outcome.kind);
-      if (!sandboxStillEnabled(scope)) return callbackResult("failed");
-
-      const active = await readApp(stores.credentials, verdict.expected.keyGeneration);
-      const checkedAt = now();
-      if (!sameApp(app, active) || !sandboxStillEnabled(scope) ||
-          !Number.isSafeInteger(checkedAt) || checkedAt >= verdict.expected.expiresAt) return callbackResult("failed");
-
-      const exchanged = await deps.exchangeCode({
-        ...scope, ...active, code: verdict.outcome.code, redirectUri: TIKTOK_CALLBACK_URI,
-      });
-      if (!isRecord(exchanged) || Object.keys(exchanged).length !== 2 ||
-          !Object.hasOwn(exchanged, "kind") || exchanged.kind !== "confirmed" || !Object.hasOwn(exchanged, "scope")) {
-        return callbackResult("failed");
+      const { expected, outcome } = verdict;
+      if (outcome.kind !== "code") {
+        if (!committed(await stores.state.consumeState(expected))) return callbackResult("failed");
+        deps.expireConsumedCookie?.(name);
+        return callbackResult(outcome.kind);
       }
-      if (!hasExactTikTokScopes(exchanged.scope)) return callbackResult("scope_rejected");
-      if (!sandboxStillEnabled(scope)) return callbackResult("failed");
 
-      const afterExchange = await readApp(stores.credentials, active.keyGeneration);
-      return callbackResult(sameApp(active, afterExchange) && sandboxStillEnabled(scope) ? "exchanged" : "failed");
+      const connectionScope = { ...scope, keyGeneration: expected.keyGeneration };
+      const context = await connectionContext(connectionScope);
+      if (!context || !sandboxStillEnabled(scope)) return callbackResult("failed");
+      const binding = { ...connectionScope, accountId: context.accountId, expectedRevision: context.expectedRevision };
+      const pinned = { ...binding, transport: { ...context.transport } };
+      const connection = createTikTokConnectionStore(binding, pinned.transport);
+      let failureKind: CallbackKind = "failed";
+      const result = await connection.complete(expected, async () => {
+        // The storage adapter enters this callback only after confirming this request's receipt consume.
+        deps.expireConsumedCookie?.(name);
+        const active = await recheckConnection(pinned, app, stores.credentials, expected.expiresAt);
+        if (!active) return null;
+        const exchanged = await deps.exchangeCode({ ...binding, ...active, code: outcome.code, redirectUri: TIKTOK_CALLBACK_URI });
+        if (!isRecord(exchanged) || !Object.hasOwn(exchanged, "kind") || exchanged.kind !== "confirmed") return null;
+        const scopes = exchanged.scopes;
+        if (!Array.isArray(scopes) || scopes.length !== TIKTOK_SCOPES.length || !TIKTOK_SCOPES.every((scope) => scopes.includes(scope))) {
+          failureKind = "scope_rejected";
+          return null;
+        }
+        return await recheckConnection(pinned, active, stores.credentials, expected.expiresAt) ? exchanged : null;
+      });
+      return callbackResult(result.ok ? "exchanged" : failureKind);
     } catch {
       return callbackResult("failed");
     }

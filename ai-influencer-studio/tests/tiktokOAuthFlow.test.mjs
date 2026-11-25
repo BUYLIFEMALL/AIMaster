@@ -4,7 +4,7 @@ import { register } from "node:module";
 import test from "node:test";
 
 register("data:text/javascript," + encodeURIComponent(
-  'export function resolve(s, c, next) { if (s === "server-only") return { url: "data:text/javascript,export {}", shortCircuit: true }; if ((c.parentURL ?? "").includes("/lib/tiktok/") && (s === "./config" || s === "./oauth")) return next(s + ".ts", c); return next(s, c); }',
+  'export function resolve(s, c, next) { if (s === "server-only") return { url: "data:text/javascript,export {}", shortCircuit: true }; if ((c.parentURL ?? "").includes("/lib/tiktok/") && ["./config", "./oauth", "./connectionStore"].includes(s)) return next(s + ".ts", c); return next(s, c); }',
 ));
 
 const { createTikTokOAuthFlow } = await import("../src/lib/tiktok/flow.ts");
@@ -17,20 +17,54 @@ const authorizationCode = "synthetic-authorization-code";
 const app = { keyGeneration: 3, clientKey: "synthetic-public-identifier", clientSecret: "synthetic-private-client-secret" };
 const otherApp = { keyGeneration: 3, clientKey: "other-synthetic-identifier", clientSecret: "other-synthetic-secret" };
 const guardHeaders = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
-const confirmed = { kind: "confirmed", scope: grants };
 const ok = { ok: true };
 const failed = { ok: false, reason: "rejected" };
 const unconfirmed = { ok: false, reason: "unconfirmed" };
+const rpc = (data, status = 200) => ({ data, status, error: null });
 const privateFault = new Error("synthetic-private-transport-failure");
 const hash = (value) => createHash("sha256").update(value).digest("hex");
+
+function sealed(input) {
+  const { memberId, mode, keyGeneration, accountId, expectedRevision } = input;
+  return { kind: "confirmed", memberId, mode, keyGeneration, accountId, expectedRevision,
+    accessBox: "fixture-box:v1:access", refreshBox: "fixture-box:v1:refresh", scopes: grants.split(","),
+    accessExpiresAtMs: 1_795_637_400_000, refreshExpiresAtMs: 1_795_638_000_000 };
+}
 
 function fixture() {
   const env = { AIF_TIKTOK_MODE: "sandbox", AIF_TIKTOK_TEST_MEMBER_IDS: memberId + "," + otherMember };
   const control = {
     env, access: { allowed: true, memberId }, at: 1_795_636_800_000,
     apps: new Map([[memberId, { ...app }], [otherMember, { ...otherApp }]]),
-    rows: new Map(), events: [], delivered: [], exchanged: [],
+    rows: new Map(), proofs: new Map(), events: [], delivered: [], exchanged: [], expired: [], saves: [],
+    target: { accountId: "fixture-account-test", expectedRevision: 0 },
   };
+  function consume(record) {
+    control.beforeConsume?.();
+    const row = control.rows.get(record.stateHash);
+    if (!row || row.memberId !== record.memberId || row.mode !== record.mode ||
+        row.keyGeneration !== control.apps.get(record.memberId)?.keyGeneration || row.keyGeneration !== record.keyGeneration ||
+        row.browserNonceHash !== record.browserNonceHash || row.expiresAt !== record.expiresAt ||
+        row.callbackUri !== record.callbackUri || row.consumedAt !== null || row.expiresAt <= control.at) return false;
+    row.consumedAt = control.at;
+    return true;
+  }
+  const transport = { kind: "postgrest", call: async (name, args) => {
+    control.events.push(name);
+    if (args.p_account_id !== control.target?.accountId || args.p_expected_revision !== control.target.expectedRevision ||
+        control.apps.get(args.p_user_id)?.keyGeneration !== args.p_app_generation) return rpc(false);
+    if (name === "consume_with_receipt") {
+      if (!consume({ memberId: args.p_user_id, mode: args.p_environment, keyGeneration: args.p_app_generation,
+        stateHash: args.p_state_hash, browserNonceHash: args.p_browser_nonce_hash, callbackUri: args.p_callback_uri,
+        expiresAt: args.p_expected_expiry_ms })) return rpc(false);
+      control.proofs.set(args.p_state_hash, args.p_receipt_hash);
+      return control.receiptAck ? control.receiptAck() : rpc(true);
+    }
+    if (control.proofs.get(args.p_state_hash) !== hash(args.p_receipt)) return rpc(false);
+    control.proofs.delete(args.p_state_hash);
+    control.saves.push(args);
+    return control.saveAck ? control.saveAck() : rpc(true);
+  } };
   let nextEntropy = 0;
   const flow = createTikTokOAuthFlow({
     env, now: () => control.at, entropy: (size) => Buffer.alloc(size, ++nextEntropy),
@@ -69,14 +103,8 @@ function fixture() {
           },
           consumeState: async (record) => {
             control.events.push("consume");
-            control.beforeConsume?.();
-            const row = control.rows.get(record.stateHash);
-            if (!row || row.memberId !== scope.memberId || row.keyGeneration !== control.apps.get(scope.memberId)?.keyGeneration ||
-                row.keyGeneration !== record.keyGeneration || row.browserNonceHash !== record.browserNonceHash ||
-                row.expiresAt !== record.expiresAt || row.callbackUri !== record.callbackUri || row.consumedAt !== null ||
-                row.expiresAt <= control.at) return failed;
-            row.consumedAt = control.at;
-            return control.consumeAck ? control.consumeAck() : ok;
+            if (!consume(record)) return failed;
+            return control.ordinaryAck ? control.ordinaryAck() : ok;
           },
         },
       };
@@ -86,10 +114,17 @@ function fixture() {
       control.delivered.push(delivery);
       await control.deliveryEffect?.();
     },
+    expireConsumedCookie: (name) => { control.events.push("expire"); control.expired.push(name); },
+    loadConnectionContext: async (scope) => {
+      control.events.push("context");
+      assert.deepEqual(Object.keys(scope).sort(), ["keyGeneration", "memberId", "mode"]);
+      const context = control.target ? { ...scope, ...control.target, transport } : null;
+      return control.contextResult ? control.contextResult(context) : context;
+    },
     exchangeCode: async (input) => {
       control.events.push("exchange");
       control.exchanged.push(input);
-      return control.exchangeResult ? control.exchangeResult() : confirmed;
+      return control.exchangeResult ? control.exchangeResult(input) : sealed(input);
     },
   });
   return { flow, control };
@@ -281,8 +316,9 @@ test("callback consumes a matched denied or under-scoped request and returns a f
     const delivery = await started(setup);
     control.events.length = 0;
     assertCallback(await flow.callback(callbackUrl(delivery, params), readCookie(delivery)), kind);
-    assert.deepEqual(control.events, ["access", "stores", "app:current", "load", "consume"]);
+    assert.deepEqual(control.events, ["access", "stores", "app:current", "load", "consume", "expire"]);
     assert.equal(control.exchanged.length, 0);
+    assert.equal(control.saves.length, 0);
     assert.ok([...control.rows.values()][0].consumedAt !== null);
   }
 });
@@ -294,15 +330,18 @@ test("only a confirmed consume reaches exactly one same-generation exchange", as
   control.events.length = 0;
   const pending = deferred();
   const observed = deferred();
-  control.consumeAck = () => { observed.resolve(); return pending.promise; };
+  control.receiptAck = () => { observed.resolve(); return pending.promise; };
   const url = callbackUrl(delivery, { code: authorizationCode, returnTo: "https://example.test/fake" });
   const callback = flow.callback(url, readCookie(delivery));
   await observed.promise;
-  assert.deepEqual(control.events, ["access", "stores", "app:current", "load", "consume"]);
+  assert.deepEqual(control.events, ["access", "stores", "app:current", "load", "context", "consume_with_receipt"]);
   assert.equal(control.exchanged.length, 0);
-  pending.resolve(ok);
+  assert.equal(control.expired.length, 0);
+  pending.resolve(rpc(true));
   assertCallback(await callback, "exchanged");
-  assert.deepEqual(control.events, ["access", "stores", "app:current", "load", "consume", "app:pinned", "exchange", "app:pinned"]);
+  assert.deepEqual(control.events, ["access", "stores", "app:current", "load", "context", "consume_with_receipt", "expire",
+    "access", "app:pinned", "context", "exchange", "access", "app:pinned", "context", "save_connection"]);
+  assert.ok(control.expired.length === 1 && control.expired[0] === delivery.cookie.name);
   const input = control.exchanged[0];
   assert.ok(input?.code === authorizationCode && input.clientKey === app.clientKey && input.clientSecret === app.clientSecret);
   assert.ok(input?.memberId === memberId && input.mode === "sandbox" && input.keyGeneration === app.keyGeneration);
@@ -312,21 +351,90 @@ test("only a confirmed consume reaches exactly one same-generation exchange", as
 });
 
 test("a lost, malformed or negative consume response cannot recover or exchange", async () => {
-  for (const response of [failed, unconfirmed, undefined, { ok: true, reason: "unconfirmed" }, Object.create(ok), privateFault]) {
+  for (const response of [rpc(false), rpc(true, 202), rpc(null, 204), undefined, { ok: true }, Object.create(rpc(true)), privateFault]) {
     const setup = fixture();
     const { flow, control } = setup;
     const delivery = await started(setup);
     control.events.length = 0;
-    control.consumeAck = () => {
+    control.receiptAck = () => {
       if (response instanceof Error) throw response;
       return response;
     };
     const url = callbackUrl(delivery);
     assertCallback(await flow.callback(url, readCookie(delivery)), "failed");
-    assert.deepEqual(control.events, ["access", "stores", "app:current", "load", "consume"]);
+    assert.deepEqual(control.events, ["access", "stores", "app:current", "load", "context", "consume_with_receipt"]);
     assert.ok([...control.rows.values()][0].consumedAt !== null, "Mock consumed row is visible for the replay check");
     assertCallback(await flow.callback(url, readCookie(delivery)), "invalid");
     assert.equal(control.exchanged.length, 0);
+  }
+});
+
+test("missing, mismatched or uncertain connection context cannot fall back to ordinary consumption", async () => {
+  for (const resolve of [() => null, (current) => ({ ...current, memberId: otherMember }),
+    (current) => ({ ...current, keyGeneration: 4 }), (current) => ({ ...current, accountId: "invalid" }),
+    (current) => ({ ...current, expectedRevision: -1 }), (current) => ({ ...current, transport: null }),
+    () => { throw privateFault; }]) {
+    const setup = fixture();
+    const { flow, control } = setup;
+    const delivery = await started(setup);
+    control.contextResult = resolve;
+    assertCallback(await flow.callback(callbackUrl(delivery, {
+      code: authorizationCode, accountId: "fixture-account-untrusted", expectedRevision: "99",
+    }), readCookie(delivery)), "failed");
+    assert.ok(!control.events.some((name) => ["consume", "consume_with_receipt", "exchange", "save_connection", "expire"].includes(name)));
+  }
+});
+
+test("entitlement, target, revision and pinned transport are rechecked after consume and again before save", async () => {
+  for (const stage of ["before-exchange", "before-save"]) {
+    for (const change of [
+      (control) => { control.access = { allowed: false }; },
+      (control) => { control.target.accountId = "fixture-account-changed"; },
+      (control) => { control.target.expectedRevision += 1; },
+      (control) => { control.target = null; },
+      (control) => { control.contextResult = (current) => ({ ...current, transport: { ...current.transport, call: async () => rpc(true) } }); },
+    ]) {
+      const setup = fixture();
+      const { flow, control } = setup;
+      const delivery = await started(setup);
+      if (stage === "before-exchange") control.receiptAck = () => { change(control); return rpc(true); };
+      else control.exchangeResult = (input) => { change(control); return sealed(input); };
+      assertCallback(await flow.callback(callbackUrl(delivery), readCookie(delivery)), "failed");
+      assert.equal(control.exchanged.length, stage === "before-exchange" ? 0 : 1);
+      assert.equal(control.saves.length, 0);
+      assert.equal(control.events.filter((name) => name === "consume_with_receipt").length, 1);
+      assert.ok(!control.events.includes("consume"));
+      assert.ok(control.expired.length === 1 && control.expired[0] === delivery.cookie.name);
+    }
+  }
+});
+
+test("only a confirmed save gives success while a confirmed receipt already identifies the expired tab", { timeout: 2000 }, async () => {
+  for (const response of [rpc(true), rpc(true, 202), rpc(null, 204), rpc(false), undefined, privateFault]) {
+    const setup = fixture();
+    const { flow, control } = setup;
+    const delivery = await started(setup);
+    const entered = deferred();
+    const pending = deferred();
+    control.saveAck = async () => {
+      entered.resolve();
+      await pending.promise;
+      if (response instanceof Error) throw response;
+      return response;
+    };
+    let finished = false;
+    const callback = flow.callback(callbackUrl(delivery), readCookie(delivery));
+    callback.then(() => { finished = true; });
+    await entered.promise;
+    assert.equal(finished, false);
+    assert.ok(control.expired.length === 1 && control.expired[0] === delivery.cookie.name);
+    pending.resolve();
+    assertCallback(await callback, response?.data === true && response?.status === 200 ? "exchanged" : "failed");
+    assertCallback(await flow.callback(callbackUrl(delivery), readCookie(delivery)), "invalid");
+    assert.equal(control.exchanged.length, 1);
+    assert.equal(control.saves.length, 1);
+    assert.equal(control.expired.length, 1);
+    assert.ok(!control.events.includes("consume"));
   }
 });
 
@@ -344,7 +452,7 @@ test("parallel callbacks can see one pending row but only the consuming request 
     if (reads === 2) bothRead.resolve();
     return bothRead.promise;
   };
-  control.consumeAck = () => { observed.resolve(); return waiting.promise; };
+  control.receiptAck = () => { observed.resolve(); return waiting.promise; };
   const submit = () => flow.callback(callbackUrl(delivery), readCookie(delivery));
   const first = submit();
   const second = submit();
@@ -352,11 +460,13 @@ test("parallel callbacks can see one pending row but only the consuming request 
   // Keep the first acknowledgement pending until the other callback stops.
   await Promise.race([first, second]);
   assert.equal(control.exchanged.length, 0);
-  waiting.resolve(ok);
+  waiting.resolve(rpc(true));
   const results = await Promise.all([first, second]);
   assert.deepEqual(results.map(({ kind }) => kind).sort(), ["exchanged", "failed"]);
   assert.equal(control.exchanged.length, 1);
-  assert.equal(control.events.filter((event) => event === "consume").length, 2);
+  assert.equal(control.events.filter((event) => event === "consume_with_receipt").length, 2);
+  assert.equal(control.events.filter((event) => event === "consume").length, 0);
+  assert.equal(control.saves.length, 1);
 });
 
 test("a rotation before consumption, after consumption, or during exchange fails closed", async () => {
@@ -366,11 +476,12 @@ test("a rotation before consumption, after consumption, or during exchange fails
     const { flow, control } = setup;
     const delivery = await started(setup);
     if (stage === "before-consume") control.beforeConsume = () => rotate(control);
-    if (stage === "after-consume") control.consumeAck = () => { rotate(control); return ok; };
-    if (stage === "during-exchange") control.exchangeResult = () => { rotate(control); return confirmed; };
-    if (stage === "same-generation-mismatch") control.consumeAck = () => { control.apps.set(memberId, { ...otherApp }); return ok; };
+    if (stage === "after-consume") control.receiptAck = () => { rotate(control); return rpc(true); };
+    if (stage === "during-exchange") control.exchangeResult = (input) => { rotate(control); return sealed(input); };
+    if (stage === "same-generation-mismatch") control.receiptAck = () => { control.apps.set(memberId, { ...otherApp }); return rpc(true); };
     assertCallback(await flow.callback(callbackUrl(delivery), readCookie(delivery)), "failed");
     assert.equal(control.exchanged.length, stage === "during-exchange" ? 1 : 0);
+    assert.equal(control.saves.length, 0);
   }
 });
 
@@ -378,21 +489,22 @@ test("unconfirmed or under-scoped exchange never retries or leaks provider respo
   const logs = ["log", "info", "debug", "warn", "error"].map((method) => t.mock.method(console, method, () => {}));
   for (const [response, kind] of [
     [null, "failed"], [{ kind: "unconfirmed" }, "failed"], [privateFault, "failed"],
-    [{ kind: "confirmed", scope: grants, access_token: "synthetic-token" }, "failed"],
-    [{ kind: "confirmed", scope: "video.upload" }, "scope_rejected"],
-    [{ kind: "confirmed", scope: grants + ",video.upload" }, "scope_rejected"],
+    [(input) => ({ ...sealed(input), access_token: "synthetic-token" }), "failed"],
+    [(input) => ({ ...sealed(input), scopes: ["video.upload"] }), "scope_rejected"],
+    [(input) => ({ ...sealed(input), scopes: [...sealed(input).scopes, "video.upload"] }), "scope_rejected"],
   ]) {
     const setup = fixture();
     const { flow, control } = setup;
     const delivery = await started(setup);
-    control.exchangeResult = () => {
+    control.exchangeResult = (input) => {
       if (response instanceof Error) throw response;
-      return response;
+      return typeof response === "function" ? response(input) : response;
     };
     const url = callbackUrl(delivery);
     assertCallback(await flow.callback(url, readCookie(delivery)), kind);
     assertCallback(await flow.callback(url, readCookie(delivery)), "invalid");
     assert.equal(control.exchanged.length, 1);
+    assert.equal(control.saves.length, 0);
   }
   for (const log of logs) assert.equal(log.mock.callCount(), 0);
 });

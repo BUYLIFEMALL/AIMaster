@@ -4,7 +4,7 @@ import { register } from "node:module";
 import test from "node:test";
 
 register("data:text/javascript," + encodeURIComponent(
-  'export function resolve(s, c, next) { if (s === "server-only") return { url: "data:text/javascript,export {}", shortCircuit: true }; if ((c.parentURL ?? "").includes("/lib/tiktok/") && ["./config","./flow","./oauth"].includes(s)) return next(s + ".ts", c); return next(s, c); }',
+  'export function resolve(s, c, next) { if (s === "server-only") return { url: "data:text/javascript,export {}", shortCircuit: true }; if ((c.parentURL ?? "").includes("/lib/tiktok/") && ["./config","./flow","./oauth","./connectionStore"].includes(s)) return next(s + ".ts", c); return next(s, c); }',
 ));
 const { createTikTokOAuthHttp } = await import("../src/lib/tiktok/http.ts");
 const { TIKTOK_CALLBACK_URI, TIKTOK_SANDBOX_ORIGIN, TIKTOK_AUTHORIZE_URL } = await import("../src/lib/tiktok/config.ts");
@@ -20,14 +20,49 @@ const providerError = "synthetic-private-provider-detail";
 const confirmed = { ok: true };
 const rejected = { ok: false, reason: "rejected" };
 const unconfirmed = { ok: false, reason: "unconfirmed" };
+const rpc = (data, status = 200) => ({ data, status, error: null });
 const digest = (value) => createHash("sha256").update(value).digest("hex");
+
+function sealed(input) {
+  const { memberId, mode, keyGeneration, accountId, expectedRevision } = input;
+  return { kind: "confirmed", memberId, mode, keyGeneration, accountId, expectedRevision,
+    accessBox: "fixture-box:v1:http-access", refreshBox: "fixture-box:v1:http-refresh", scopes: scope.split(","),
+    accessExpiresAtMs: 1_795_637_400_000, refreshExpiresAtMs: 1_795_638_000_000 };
+}
 
 function fixture() {
   const env = { AIF_TIKTOK_MODE: "sandbox", AIF_TIKTOK_TEST_MEMBER_IDS: memberId + "," + otherMember };
   const control = {
     env, at: 1_795_636_800_000, access: { allowed: true, memberId }, app: { ...app },
-    rows: new Map(), calls: [], exchanges: [],
+    rows: new Map(), proofs: new Map(), calls: [], exchanges: [], saves: [],
+    target: { accountId: "fixture-account-http", expectedRevision: 0 },
   };
+  function consume(expected) {
+    control.beforeConsume?.();
+    const row = control.rows.get(expected.stateHash);
+    if (!row || row.memberId !== expected.memberId || row.mode !== expected.mode || row.consumedAt !== null ||
+        row.expiresAt <= control.at || row.keyGeneration !== control.app?.keyGeneration || row.keyGeneration !== expected.keyGeneration ||
+        row.browserNonceHash !== expected.browserNonceHash || row.expiresAt !== expected.expiresAt ||
+        row.callbackUri !== expected.callbackUri) return false;
+    row.consumedAt = control.at;
+    return true;
+  }
+  const transport = { kind: "postgrest", call: async (name, args) => {
+    control.calls.push(name);
+    if (args.p_account_id !== control.target?.accountId || args.p_expected_revision !== control.target.expectedRevision ||
+        control.app?.keyGeneration !== args.p_app_generation) return rpc(false);
+    if (name === "consume_with_receipt") {
+      if (!consume({ memberId: args.p_user_id, mode: args.p_environment, keyGeneration: args.p_app_generation,
+        stateHash: args.p_state_hash, browserNonceHash: args.p_browser_nonce_hash, callbackUri: args.p_callback_uri,
+        expiresAt: args.p_expected_expiry_ms })) return rpc(false);
+      control.proofs.set(args.p_state_hash, args.p_receipt_hash);
+      return control.receiptAck ? control.receiptAck() : rpc(true);
+    }
+    if (control.proofs.get(args.p_state_hash) !== digest(args.p_receipt)) return rpc(false);
+    control.proofs.delete(args.p_state_hash);
+    control.saves.push(args);
+    return control.saveAck ? control.saveAck() : rpc(true);
+  } };
   let entropy = 0;
   const http = createTikTokOAuthHttp({
     env, now: () => control.at, entropy: (size) => Buffer.alloc(size, ++entropy),
@@ -52,24 +87,25 @@ function fixture() {
           control.calls.push("load");
           assert.ok(owner.memberId === args.memberId && owner.mode === args.mode);
           const row = control.rows.get(args.stateHash);
-          return row?.memberId === owner.memberId ? { ...row } : null;
+          const snapshot = row?.memberId === owner.memberId ? { ...row } : null;
+          if (control.afterLoad) await control.afterLoad();
+          return snapshot;
         },
         consumeState: async (expected) => {
           control.calls.push("consume");
-          control.beforeConsume?.();
-          const row = control.rows.get(expected.stateHash);
-          if (!row || row.memberId !== owner.memberId || row.consumedAt !== null || row.expiresAt <= control.at ||
-              row.keyGeneration !== control.app?.keyGeneration || row.keyGeneration !== expected.keyGeneration ||
-              row.browserNonceHash !== expected.browserNonceHash || row.expiresAt !== expected.expiresAt) return rejected;
-          row.consumedAt = control.at;
-          return control.consumeAck ? control.consumeAck() : confirmed;
+          if (!consume(expected)) return rejected;
+          return control.ordinaryAck ? control.ordinaryAck() : confirmed;
         },
       },
     }),
+    loadConnectionContext: async (binding) => {
+      control.calls.push("context");
+      return control.target ? { ...binding, ...control.target, transport } : null;
+    },
     exchangeCode: async (value) => {
       control.calls.push("exchange");
       control.exchanges.push(value);
-      return control.exchangeResult ? control.exchangeResult() : { kind: "confirmed", scope };
+      return control.exchangeResult ? control.exchangeResult(value) : sealed(value);
     },
   });
   return { http, control };
@@ -160,6 +196,7 @@ test("unsupported methods terminate before access, state reads, consumption or e
   assert.deepEqual(control.calls, []);
   await safeCallback(await http.callback(requestCallback(callbackUrl(url), pair(cookie))), cookie.name);
   assert.equal(control.exchanges.length, 1);
+  assert.equal(control.saves.length, 1);
 });
 
 test("start requires the fixed endpoint, exact Origin, a verified entitlement and sandbox membership", async () => {
@@ -322,22 +359,34 @@ test("confirmed denied or under-scoped callbacks expire only their own cookie an
     await safeCallback(await http.callback(requestCallback(callbackUrl(url, query), pair(cookie))), cookie.name);
     assert.equal(control.exchanges.length, 0);
     assert.equal(control.calls.filter((value) => value === "consume").length, 1);
+    assert.ok(!control.calls.includes("consume_with_receipt") && control.saves.length === 0);
   }
 });
 
+test("an unconfirmed ordinary consume of a denial keeps its cookie and issues no receipt", async () => {
+  const setup = fixture();
+  const { http, control } = setup;
+  const { url, cookie } = await started(setup);
+  control.ordinaryAck = () => unconfirmed;
+  await safeCallback(await http.callback(requestCallback(callbackUrl(url, { error: "access_denied" }), pair(cookie))));
+  assert.equal(control.calls.filter((name) => name === "consume").length, 1);
+  assert.ok(!control.calls.includes("consume_with_receipt") && control.exchanges.length === 0 && control.saves.length === 0);
+});
+
 test("a missing or lost consume acknowledgement never produces cookie expiry or an exchange", async () => {
-  for (const result of [rejected, unconfirmed, undefined, { ok: true, reason: "unconfirmed" }, new Error(providerError)]) {
+  for (const result of [rpc(false), rpc(true, 202), rpc(null, 204), undefined, { ok: true }, new Error(providerError)]) {
     const setup = fixture();
     const { http, control } = setup;
     const { url, cookie } = await started(setup);
-    control.consumeAck = () => {
+    control.receiptAck = () => {
       if (result instanceof Error) throw result;
       return result;
     };
     const callback = () => http.callback(requestCallback(callbackUrl(url), pair(cookie)));
     await safeCallback(await callback());
     await safeCallback(await callback());
-    assert.equal(control.calls.filter((value) => value === "consume").length, 1);
+    assert.equal(control.calls.filter((value) => value === "consume_with_receipt").length, 1);
+    assert.ok(!control.calls.includes("consume") && control.saves.length === 0);
     assert.equal(control.exchanges.length, 0);
   }
 });
@@ -348,15 +397,80 @@ test("a concurrent replay preserves cookie scope and only the confirmed consumer
   const { url, cookie } = await started(setup);
   const wait = deferred();
   const consumed = deferred();
-  control.consumeAck = () => { consumed.resolve(); return wait.promise; };
+  control.receiptAck = () => { consumed.resolve(); return wait.promise; };
   const callback = () => http.callback(requestCallback(callbackUrl(url), pair(cookie)));
   const first = callback();
   await consumed.promise;
   await safeCallback(await callback());
   assert.equal(control.exchanges.length, 0);
-  wait.resolve(confirmed);
+  wait.resolve(rpc(true));
   await safeCallback(await first, cookie.name);
   assert.equal(control.exchanges.length, 1);
+  assert.equal(control.saves.length, 1);
+});
+
+test("ordinary and receipt callbacks racing on one pending state can expire only the winning request's cookie", { timeout: 2000 }, async () => {
+  for (const codeWins of [true, false]) {
+    const setup = fixture();
+    const { http, control } = setup;
+    const older = await started(setup);
+    const { url, cookie } = await started(setup);
+    const header = [pair(older.cookie), pair(cookie), "session=synthetic-session"].join("; ");
+    const firstRead = deferred();
+    const secondRead = deferred();
+    const winnerCheck = deferred();
+    const loserCheck = deferred();
+    const claimed = deferred();
+    const acknowledgement = deferred();
+    let reads = 0;
+    control.afterLoad = () => {
+      reads += 1;
+      if (reads === 1) { firstRead.resolve(); return winnerCheck.promise; }
+      secondRead.resolve();
+      return loserCheck.promise;
+    };
+    const afterConsume = () => { claimed.resolve(); return acknowledgement.promise; };
+    if (codeWins) control.receiptAck = afterConsume;
+    else control.ordinaryAck = afterConsume;
+    const submit = (codeBranch) => http.callback(requestCallback(
+      codeBranch ? callbackUrl(url) : callbackUrl(url, { error: "access_denied" }), header,
+    ));
+    const winner = submit(codeWins);
+    await firstRead.promise;
+    const loser = submit(!codeWins);
+    await secondRead.promise;
+    winnerCheck.resolve();
+    await claimed.promise;
+    loserCheck.resolve();
+    await safeCallback(await loser);
+    assert.equal(control.exchanges.length, 0);
+    acknowledgement.resolve(codeWins ? rpc(true) : confirmed);
+    await safeCallback(await winner, cookie.name);
+    assert.equal(control.calls.filter((name) => name === "consume").length, 1);
+    assert.equal(control.calls.filter((name) => name === "consume_with_receipt").length, 1);
+    assert.equal(control.exchanges.length, codeWins ? 1 : 0);
+    assert.equal(control.saves.length, codeWins ? 1 : 0);
+  }
+});
+
+test("uncertain save keeps the fixed response and expires only the already confirmed receipt's tab", async () => {
+  for (const disposition of [undefined, rpc(true, 202), rpc(null, 204)]) {
+    const setup = fixture();
+    const { http, control } = setup;
+    const older = await started(setup);
+    const { url, cookie } = await started(setup);
+    control.saveAck = () => disposition;
+    const submit = () => http.callback(requestCallback(callbackUrl(url), [pair(older.cookie), pair(cookie), "session=synthetic-session"].join("; ")));
+    const response = await submit();
+    await safeCallback(response, cookie.name);
+    const [attempt] = control.saves;
+    const header = JSON.stringify([...response.headers]);
+    assert.ok(![attempt.p_receipt, attempt.p_access_box, attempt.p_refresh_box, older.cookie.name].some((value) => header.includes(value)));
+    await safeCallback(await submit());
+    assert.equal(control.exchanges.length, 1);
+    assert.equal(control.saves.length, 1);
+    assert.ok(!control.calls.includes("consume"));
+  }
 });
 
 test("rotation before an unconfirmed consume keeps the cookie, rotation after consume expires only that cookie", async () => {
@@ -365,11 +479,12 @@ test("rotation before an unconfirmed consume keeps the cookie, rotation after co
     const { http, control } = setup;
     const { url, cookie } = await started(setup);
     if (rotateAt === "before-consume") control.beforeConsume = () => { control.app.keyGeneration += 1; };
-    if (rotateAt === "before-exchange") control.consumeAck = () => { control.app.keyGeneration += 1; return confirmed; };
-    if (rotateAt === "during-exchange") control.exchangeResult = () => { control.app.keyGeneration += 1; return { kind: "confirmed", scope }; };
+    if (rotateAt === "before-exchange") control.receiptAck = () => { control.app.keyGeneration += 1; return rpc(true); };
+    if (rotateAt === "during-exchange") control.exchangeResult = (input) => { control.app.keyGeneration += 1; return sealed(input); };
     const response = await http.callback(requestCallback(callbackUrl(url), pair(cookie)));
     await safeCallback(response, rotateAt === "before-consume" ? undefined : cookie.name);
     assert.equal(control.exchanges.length, rotateAt === "during-exchange" ? 1 : 0);
+    assert.equal(control.saves.length, 0);
   }
 });
 
@@ -379,7 +494,7 @@ test("callback response and logs never expose code, nonce, token, keys or provid
   const { http, control } = setup;
   const { url, cookie } = await started(setup);
   const syntheticToken = "synthetic-private-token";
-  control.exchangeResult = () => ({ kind: "confirmed", scope, access_token: syntheticToken, error_description: providerError });
+  control.exchangeResult = (input) => ({ ...sealed(input), access_token: syntheticToken, error_description: providerError });
   const response = await http.callback(requestCallback(callbackUrl(url, { code, scopes: scope, error_description: providerError }), pair(cookie)));
   await safeCallback(response, cookie.name);
   const headers = JSON.stringify([...response.headers]);
@@ -387,5 +502,6 @@ test("callback response and logs never expose code, nonce, token, keys or provid
     assert.ok(!headers.includes(value), "A private callback value reached response headers");
   }
   assert.equal(control.exchanges.length, 1);
+  assert.equal(control.saves.length, 0);
   for (const log of logs) assert.equal(log.mock.callCount(), 0);
 });
