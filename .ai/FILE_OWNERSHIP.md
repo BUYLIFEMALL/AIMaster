@@ -1520,6 +1520,7 @@ AIF-TIKTOK-FIRST-LINK-LAB / Codex(SNS) CC-SNS-01: Master msg_fc86976d1a97 배정
 AIF-TIKTOK-FIRST-LINK-LAB / Codex(SNS) CC-SNS-01 해제: a10581049 (격리 PG 10/10·스킵 0, 시험 DB/역할 2·연결 잔류 0).
 AIF-TIKTOK-FIRST-LINK-AEAD / Codex(SNS) CC-SNS-01: Master msg_20daa50c6456 배정. ai-influencer-studio/src/lib/tiktok/tokenEnvelopes.ts 및 신규 ai-influencer-studio/tests/tiktokOAuthFirstLinkTokenEnvelopes.test.mjs만. 로컬 모의, 배선·운영 0.
 AIF-TIKTOK-FIRST-LINK-AEAD / Codex(SNS) CC-SNS-01 해제: 48bd265ec (v2 8·v1/콜백 44 통과, 구판 SHA 고정 시험 별도 보고).
+AIF-TIKTOK-FIRST-LINK-AEAD-SPLIT / Codex(SNS) CC-SNS-01: Master msg_1a52014cedfc 배정. 신규 src/lib/tiktok/firstLinkTokenEnvelopes.ts 및 tests/tiktokOAuthFirstLinkTokenEnvelopes.test.mjs만. tokenEnvelopes.ts는 기존 v1 고정 blob으로 내 변경만 복원.
 
 ENGINE-089-OWNER-HELPER-W5-WINDOWS-DIRECT-OBSERVE / Codex(Music) 해제: 코드 a26f9c6ba, 기록 fbcdf45bc, 고정 Go 36/36·Node 465/465·Electron 1/1, 독립 검수 대기.
 
