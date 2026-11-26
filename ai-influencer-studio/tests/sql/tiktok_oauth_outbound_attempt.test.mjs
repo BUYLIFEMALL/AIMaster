@@ -270,6 +270,7 @@ test("each new role has one purpose and the prior token roles have no access to 
   for (const role of ["anon", "authenticated", "service_role", ...roles]) {
     for (const [allowed, fn] of paths) if (role !== allowed) denied(fn(a, role));
     denied(asRole(role, `select * from ${LAB}.attempts;`));
+    denied(asRole(role, `select * from ${LAB}.attempt_gates;`));
   }
   for (const role of [CLAIM, OBSERVE, RECOVER]) {
     denied(call(role, `${TOKENS}.read_for_use`, [a.member, a.mode, a.app, a.account, a.approval, a.revision, "access"]));
@@ -371,6 +372,68 @@ test("reverse-arriving observations cannot downgrade progress and concurrent ter
     assert.equal(q(observe(a, first)), "t");
     assert.deepEqual(safeView(a), recorded);
   }
+});
+
+test("an unresolved terminal conflict blocks a new attempt ID and proof, including after reapproval", fixture, () => {
+  const original = startFixture();
+  assert.equal(acknowledged(transact(claim(original))), true);
+  assert.equal(q(observe(original, "published")), "t");
+  assert.equal(q(observe(original, "failed")), "t");
+  const conflicted = { observation: "published", conflict: "failed" };
+  assert.deepEqual(safeView(original), conflicted);
+
+  const next = { ...original, id: randomUUID(), proof: proof() };
+  assert.equal(acknowledged(transact(claim(next))), false, "A new ID and proof must not bypass an unresolved conflict");
+  assert.equal(safeView(next), null);
+  assert.equal(q(transition(original, false)), "t");
+  assert.equal(q(transition(original, true)), "t");
+  const reapproved = { ...next, approval: 2, revision: 2, proof: proof() };
+  provision(reapproved);
+  assert.equal(acknowledged(transact(claim(reapproved))), false);
+  assert.equal(acknowledged(transact(claim({ ...reapproved, id: original.id }))), false);
+  assert.deepEqual(safeView(original), conflicted);
+  assert.equal(count(original), 1);
+});
+
+test("when a terminal conflict commits first, a waiting claim is denied without blocking another member", fixture, async () => {
+  const original = startFixture();
+  const other = startFixture();
+  assert.equal(acknowledged(transact(claim(original))), true);
+  assert.equal(q(observe(original, "failed")), "t");
+  const next = { ...original, id: randomUUID(), proof: proof() };
+  const results = await race(observe(original, "published"), claim(next), () => {
+    assert.deepEqual(safeView(original), { observation: "failed", conflict: null });
+    assert.equal(count(original), 1);
+    assert.equal(acknowledged(transact(claim(other))), true);
+  });
+  assert.deepEqual(results, [true, false]);
+  assert.deepEqual(safeView(original), { observation: "failed", conflict: "published" });
+  assert.equal(safeView(next), null);
+  assert.deepEqual(safeView(other), pending);
+  assert.equal(count(original), 1);
+});
+
+test("a claim acquired after an uncontested terminal survives late conflict, and completed newer work does not unblock claims", fixture, async () => {
+  const original = startFixture();
+  assert.equal(acknowledged(transact(claim(original))), true);
+  assert.equal(q(observe(original, "published")), "t");
+  assert.equal(q(observe({ ...original, proof: proof() }, "failed")), "f");
+  const rolledBack = transact(observe(original, "failed"), "rollback");
+  assert.ok(rolledBack.ok && rolledBack.value === "t" && rolledBack.tag === "ROLLBACK");
+  assert.deepEqual(safeView(original), { observation: "published", conflict: null });
+  const next = { ...original, id: randomUUID(), proof: proof() };
+  const results = await race(claim(next), observe(original, "failed"), () => {
+    assert.equal(safeView(next), null);
+    assert.deepEqual(safeView(original), { observation: "published", conflict: null });
+  });
+  assert.deepEqual(results, [true, true]);
+  assert.deepEqual(safeView(next), pending);
+  assert.deepEqual(safeView(original), { observation: "published", conflict: "failed" });
+  assert.equal(q(observe(next, "published")), "t");
+  assert.deepEqual(safeView(next), { observation: "published", conflict: null });
+  assert.equal(acknowledged(transact(claim({ ...next, id: randomUUID(), proof: proof() }))), false);
+  assert.equal(acknowledged(transact(claim({ ...next, proof: proof() }))), false);
+  assert.equal(count(original), 2);
 });
 
 test("late evidence applies only to the original row and recovery filters scope and private fields", fixture, () => {
