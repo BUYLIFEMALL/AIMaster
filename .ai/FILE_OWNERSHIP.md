@@ -1757,3 +1757,5 @@ MOV-MVS-ARCHIVE-300-OPS-PREFLIGHT / CC-MOVIE-01 점유 해제: 2026-11-27, 점�
 MOV-M4-GIF-PRIVACY-READ / CC-MOVIE-01 등록: 주인님 연속 작업 지시, Master 알림 msg_71075de726bf. video-to-gif 트리 4e8c457d와 공식 OCR 자료를 읽어 .ai/results/MOV-M4-GIF-PRIVACY-READ-CC-MOVIE-01.md 한 파일만 작성. 제품 코드·설치·빌드·배포·운영 0.
 ECOM-20261127-RESUME-NOTE / Codex(eCommerce)·CC-ECOM-01 등록: 주인님 작업 순서·요청함 재확인 지시, Master 통지 msg_a1f70f824870·다음 작업 요청 msg_809aad8c4dd3. docs/HANDOFF_20261126_ECOMMERCE_TEMP_CODEX.md 하단 한 줄만.
 ECOM-20261127-RESUME-NOTE / Codex(eCommerce)·CC-ECOM-01 해제: 74557c295 (인수인계 한 줄), 집중 57/57. 제품 편집·빌드·배포 0.
+
+MOV-M4-GIF-PRIVACY-READ / CC-MOVIE-01 점유 해제: 2026-11-27, 점유 9ea32e807, 결과 4bafc72f7, GIF 트리 4e8c457d. 브라우저 OCR 후보·선택 적용·검수 기준 문서 완료. 기존 시험 54/54, 저작권 고지 통과. 제품 변경·운영 0.
