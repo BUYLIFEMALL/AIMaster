@@ -2,9 +2,10 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { resolveTikTokMode, TIKTOK_CALLBACK_URI, TIKTOK_SANDBOX_ORIGIN, TIKTOK_SCOPES, type TikTokMode } from "./config";
 import { createTikTokConnectionStore, type TikTokConnectionTransport } from "./connectionStore";
-import { prepareTikTokOAuth, validateTikTokOAuthCallback } from "./oauth";
+import { prepareTikTokOAuth, validateTikTokOAuthCallback, type TikTokOAuthState } from "./oauth";
 import type { createTikTokOAuthStore, TikTokOAuthWriteResult } from "./store";
 import type { createTikTokCredentialStore } from "./credentialStore";
+import type { createTikTokTokenConnectionStore, TikTokTokenConnectionBinding, TikTokTokenConnectionTransport } from "./tokenConnectionStore";
 
 type StartRuntime = NonNullable<Parameters<typeof prepareTikTokOAuth>[1]>;
 type Scope = Readonly<{ memberId: string; mode: TikTokMode }>;
@@ -38,6 +39,13 @@ type ConnectionBinding = Parameters<typeof createTikTokConnectionStore>[0];
 type ConnectionScope = Pick<ConnectionBinding, "memberId" | "mode" | "keyGeneration">;
 type ConnectionContext = Readonly<ConnectionBinding & { transport: TikTokConnectionTransport }>;
 type ExchangeInput = Readonly<ConnectionBinding & AppPair & { code: string; redirectUri: typeof TIKTOK_CALLBACK_URI }>;
+type TokenConnectionContext = Readonly<TikTokTokenConnectionBinding & { transport: TikTokTokenConnectionTransport }>;
+type TokenConnectionOption = Readonly<{
+  loadContext: (scope: ConnectionScope) => Promise<TokenConnectionContext | null>;
+  openStore: (binding: TikTokTokenConnectionBinding, transport: TikTokTokenConnectionTransport, now: () => number) =>
+    ReturnType<typeof createTikTokTokenConnectionStore>;
+  exchangeCode: (input: ExchangeInput & Pick<TikTokTokenConnectionBinding, "approvalGeneration">) => Promise<unknown>;
+}>;
 type CallbackKind = "invalid" | "failed" | "denied" | "scope_rejected" | "exchanged";
 
 type Dependencies = Readonly<{
@@ -54,6 +62,8 @@ type Dependencies = Readonly<{
   loadConnectionContext: (scope: ConnectionScope) => Promise<ConnectionContext | null>;
   /** Confirmed exchange returns the verified binding, granted scopes and opaque fixture boxes. */
   exchangeCode: (input: ExchangeInput) => Promise<unknown>;
+  /** Separate, explicitly injected ciphertext path. Failed attempts never use the marker path. */
+  tokenConnection?: TokenConnectionOption;
 }>;
 
 const cookieName = (stateHash: string) => "__Host-aif-tiktok-" + stateHash;
@@ -128,6 +138,44 @@ export function createTikTokOAuthFlow(deps: Dependencies) {
         sandboxStillEnabled(binding) && Number.isSafeInteger(checkedAt) && checkedAt < expiresAt ? active : null;
   }
 
+  async function completeTokenConnection(
+    option: TokenConnectionOption, expected: TikTokOAuthState,
+    app: AppPair, credentials: CredentialStore, code: string, cookie: string,
+  ): Promise<CallbackKind> {
+    const connectionScope = { memberId: expected.memberId, mode: expected.mode, keyGeneration: expected.keyGeneration };
+    const { loadContext, openStore, exchangeCode } = option;
+
+    async function readContext() {
+      const context = await loadContext({ ...connectionScope });
+      return context?.memberId === connectionScope.memberId && context.mode === connectionScope.mode &&
+        context.keyGeneration === connectionScope.keyGeneration && context.transport?.kind === "direct-sql" &&
+        typeof context.transport.call === "function" ? context : null;
+    }
+
+    const context = await readContext();
+    if (!context || !sandboxStillEnabled(connectionScope)) return "failed";
+    const binding = { ...connectionScope, accountId: context.accountId, approvalGeneration: context.approvalGeneration,
+      expectedRevision: context.expectedRevision };
+    const transport = Object.freeze({ ...context.transport });
+    const connection = openStore({ ...binding }, transport, now);
+    const result = await connection.complete<AppPair>(expected, {
+      onConsumed: () => deps.expireConsumedCookie?.(cookie),
+      async checkCurrent() {
+        const currentScope = await memberScope();
+        if (currentScope?.memberId !== binding.memberId || currentScope.mode !== binding.mode) return null;
+        const active = await readApp(credentials, binding.keyGeneration);
+        if (!sameApp(app, active)) return null;
+        const current = await readContext();
+        return current?.accountId === binding.accountId && current.approvalGeneration === binding.approvalGeneration &&
+          current.expectedRevision === binding.expectedRevision && current.transport.call === transport.call &&
+          sandboxStillEnabled(binding) ? active : null;
+      },
+      exchange: (active) => exchangeCode({ ...binding, ...active, code, redirectUri: TIKTOK_CALLBACK_URI }),
+    });
+    if (result.ok) return "exchanged";
+    return result.reason === "scope_rejected" ? "scope_rejected" : "failed";
+  }
+
   async function start(requestOrigin: string | null): Promise<{ kind: "started" | "failed" }> {
     if (requestOrigin !== TIKTOK_SANDBOX_ORIGIN) return { kind: "failed" };
 
@@ -191,6 +239,10 @@ export function createTikTokOAuthFlow(deps: Dependencies) {
         if (!committed(await stores.state.consumeState(expected))) return callbackResult("failed");
         deps.expireConsumedCookie?.(name);
         return callbackResult(outcome.kind);
+      }
+
+      if (deps.tokenConnection !== undefined) {
+        return callbackResult(await completeTokenConnection(deps.tokenConnection, expected, app, stores.credentials, outcome.code, name));
       }
 
       const connectionScope = { ...scope, keyGeneration: expected.keyGeneration };
