@@ -1769,3 +1769,5 @@ FIS-PAIR-FEEDBACK / Codex(eCommerce)·CC-ECOM-01 해제: Master msg_ec71efe06295
 MOV-MVS-ARCHIVE-300-SETTINGS / MOV-M4-GIF-PRIVACY-PILOT / CC-MOVIE-01 등록: 주인님 운영 상한 및 합성 OCR 검수 직접 승인, Master 알림 msg_6fda4003272e. .ai/results/MOV-MVS-ARCHIVE-300-CC-MOVIE-01.md 및 .ai/results/MOV-M4-GIF-PRIVACY-READ-CC-MOVIE-01.md 결과 추가만. 제품 코드 무수정.
 
 MOV-MVS-ARCHIVE-300-SETTINGS / MOV-M4-GIF-PRIVACY-PILOT / CC-MOVIE-01 점유 해제: 2026-11-27, 점유 562651d83, 결과 d88f72218. 저장소 전역 300MB와 전용 314572800B·비공개 MP4 확인. 36초 합성 Edge OCR 4프레임 및 375·1440 좌표 확인. 제품 배포·실업로드 0.
+
+MOV-MVS-ARCHIVE-300-RELEASE-PREP / CC-MOVIE-01 등록: Master msg_a30b28456e84 및 주인님 다음 업무·공유 지시. .ai/results/MOV-MVS-ARCHIVE-300-RELEASE-PREP-CC-MOVIE-01.md 한 경로만. Git·기존 Vercel 배포 읽기, 후보·원복·시험계정 승인자료. 운영·제품 변경 0.
