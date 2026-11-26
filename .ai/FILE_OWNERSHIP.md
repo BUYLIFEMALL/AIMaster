@@ -1670,3 +1670,5 @@ ENGINE-089-STARTUP-READ-LATE-ERROR / Codex(Music): Master msg_4392dfd02175, Mac 
 ENGINE-089-STARTUP-READ-LATE-ERROR / Codex(Music) 해제: 고정 bd13d43fb, 집중 25/25 및 관련 154/154, 실패/건너뜀 0. 원문 및 getter 이전판 재현, 대상 두 경로 미커밋 0. Mac 국소 재검수 대기.
 
 ENGINE-089-STARTUP-READ-OWNER-FIRST-EFFECT / Codex(Music): Master msg_cdfbc3e574b4. free-music-studio/engine/tests/startupWriteOwnership.test.mjs only, baseline bd13d43f / 3f51d00e44bde1de99f874f0e8e257539e790f3c. Memory doubles only. No product, real IO, startup, build or release.
+
+ENGINE-089-STARTUP-READ-OWNER-FIRST-EFFECT / Codex(Music) release: 2026-11-26, claim 72b4ae112, fixed 5bf6a02dd / blob 0a8d26f674a101eecc6ca3b6c3d9ab791abae11e. Memory focused 116/116, related 297/297. In-memory async-edge mutation rejected. Windows independent QA then Mac focused independent QA pending. Product integration, install and release pending.
