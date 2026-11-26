@@ -98,6 +98,94 @@ export default function OperationsDashboard({ accounts, posts, postCounts, confi
         <MetricCard icon={CircleAlert} label="발행 실패" value={postCounts.failed} tone="text-rose-600" bgTone="bg-rose-50 border-rose-200/80" subtext={postCounts.failed ? "오류 확인 요망" : "이상 0건 (무결)"} />
       </section>
 
+      {/* 2-1. IMP-04: 5단계 파이프라인 프로세스 맵 (수집 → 생성 → 보관 → 계정 → 제휴) */}
+      <section aria-label="5단계 운영 파이프라인" className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-extrabold text-neutral-900">5단계 운영 파이프라인 맵</h3>
+            <p className="text-xs text-neutral-600">수집 → 생성 → 보관·발행 → 계정 → 제휴 순서로 원클릭 이동합니다.</p>
+          </div>
+          <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+            1 → 2 → 3 → 4 → 5 워크플로우
+          </span>
+        </div>
+        <ol className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+          {[
+            {
+              step: 1,
+              title: "글감 수집",
+              stat: `소스 ${sources.length}건`,
+              ready: sources.length > 0,
+              href: "/threads-content-ops?tab=viral",
+              cta: "수집 열기",
+              tone: "border-violet-200 bg-violet-50/50 hover:border-violet-400",
+              badge: "bg-violet-600 text-white",
+            },
+            {
+              step: 2,
+              title: "AI 글 생성",
+              stat: `초안 ${postCounts.draft ?? 0}건`,
+              ready: providers.has("openai") || providers.has("gemini") || providers.has("anthropic"),
+              href: "/threads-content-ops?tab=create",
+              cta: "생성 열기",
+              tone: "border-sky-200 bg-sky-50/50 hover:border-sky-400",
+              badge: "bg-sky-600 text-white",
+            },
+            {
+              step: 3,
+              title: "보관·발행",
+              stat: `완료 ${postCounts.published ?? 0} · 예약 ${postCounts.scheduled ?? 0}`,
+              ready: (postCounts.published ?? 0) > 0 || (postCounts.scheduled ?? 0) > 0,
+              href: "/threads-content-ops?tab=manage",
+              cta: "보관함 열기",
+              tone: "border-emerald-200 bg-emerald-50/50 hover:border-emerald-400",
+              badge: "bg-emerald-600 text-white",
+            },
+            {
+              step: 4,
+              title: "계정 설정",
+              stat: account ? (tokenValid ? `연결 ${accounts.length}개 · 정상` : "토큰 확인 필요") : "계정 미연결",
+              ready: Boolean(account) && tokenValid,
+              href: "/threads-content-ops?tab=accounts",
+              cta: "계정 관리",
+              tone: "border-amber-200 bg-amber-50/50 hover:border-amber-400",
+              badge: "bg-amber-600 text-white",
+            },
+            {
+              step: 5,
+              title: "제휴 상품",
+              stat: `등록 ${readySources("coupang")}건`,
+              ready: readySources("coupang") > 0,
+              href: "/threads-content-ops?tab=sources",
+              cta: "제휴 열기",
+              tone: "border-rose-200 bg-rose-50/50 hover:border-rose-400",
+              badge: "bg-rose-600 text-white",
+            },
+          ].map((item) => (
+            <li key={item.step}>
+              <Link
+                href={item.href}
+                className={`flex min-h-11 h-full flex-col justify-between rounded-xl border p-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 ${item.tone}`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-black ${item.badge}`}>
+                      {item.step}
+                    </span>
+                    <span className={`text-[10px] font-bold ${item.ready ? "text-emerald-700" : "text-neutral-500"}`}>
+                      {item.ready ? "준비됨" : "대기"}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs font-extrabold text-neutral-900">{item.title}</p>
+                  <p className="mt-0.5 text-[11px] font-medium text-neutral-600">{item.stat}</p>
+                </div>
+                <span className="mt-2 inline-block text-[11px] font-bold text-neutral-800">{item.cta} →</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </section>
+
       {/* 3. 메인 파이프라인 & 1:1 모바일 폰 뷰파인더 덱 목업 */}
       <div className="grid gap-6 lg:grid-cols-[1.3fr_minmax(340px,0.9fr)]">
         {/* 좌측: 즉시 작업 허브 & 실제 작업 진행 */}

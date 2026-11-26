@@ -30,8 +30,8 @@
 | **IMP-02** | 모바일(375~390px) 뷰포트에서 사이드바 소멸 및 햄버거 메뉴 부재 | UI/반응형 | **P0 (긴급)** | ✅ **완료 (v1.96)** | `ContentOpsSidebar.tsx`, `page.tsx`, `MobileNav.tsx` |
 | **IMP-03** | 라이트 테마 내 잔여 다크 텍스트(`text-white`) 및 CSS 덮어쓰기 충돌 | UI/버그 | **P0 (긴급)** | ✅ **완료 (v1.96)** | `page.tsx`, `UsageGuide.tsx`, `ContentOpsSidebar.tsx` |
 | **IMP-09** | 사이드바 대시보드 메뉴 검은색 직사각형 바 및 텍스트 묻힘 버그 | UI/버그 | **P0 (긴급)** | ✅ **완료 (v1.97)** | `ContentOpsSidebar.tsx` |
-| **IMP-04** | 5단계 파이프라인(수집➔생성➔보관➔계정➔제휴) 프로세스 맵 위젯 부재 | UX/기능 | **P1 (높음)** | ⚪ 대기 (차기 과제) | `OperationsDashboard.tsx`, `ContentOpsSidebar.tsx` |
-| **IMP-05** | 글 생성 시 실시간 500자 프로그레스 바 및 훅/본문/CTA 가이드 강화 | 기능/편의성 | **P1 (높음)** | ⚪ 대기 (차기 과제) | `AttentionComposer.tsx` |
+| **IMP-04** | 5단계 파이프라인(수집➔생성➔보관➔계정➔제휴) 프로세스 맵 위젯 부재 | UX/기능 | **P1 (높음)** | 🔄 로컬 완료 (2026-11-27 · 미배포) | `OperationsDashboard.tsx` |
+| **IMP-05** | 글 생성 시 실시간 500자 프로그레스 바 및 훅/본문/CTA 가이드 강화 | 기능/편의성 | **P1 (높음)** | 🔄 로컬 완료 (2026-11-27 · 미배포) | `AttentionComposer.tsx` |
 | **IMP-06** | 콘텐츠 보관함 내 드래그앤드롭 다중 이미지 업로더 및 카드 미리보기 | 기능/UX | **P1 (높음)** | ⚪ 대기 (차기 과제) | `DraftComposer.tsx`, `lib/media.ts` |
 | **IMP-07** | 예약 발행 캘린더 뷰(월간/주간 타임테이블) 기능 신설 | 기능확장 | **P2 (보통)** | ⚪ 대기 (차기 과제) | `DraftComposer.tsx`, `lib/scheduledDispatch.ts` |
 | **IMP-08** | 계정 토큰 만료일 실시간 알림 뱃지 및 원클릭 갱신 가이드 | 편의성/안정성 | **P2 (보통)** | ⚪ 대기 (차기 과제) | `OperationsDashboard.tsx`, `AccountOperations.tsx` |

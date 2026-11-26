@@ -511,9 +511,37 @@ function VariantCard({ userId, schedulerReady, option, accountId, viralId, engin
         {hook && <span className="text-xs font-extrabold text-neutral-800 truncate max-w-[280px]">“{hook}”</span>}
       </div>
       <div className="flex items-center gap-2">
-        <span className={`text-xs font-black px-2.5 py-0.5 rounded-full border ${over ? "bg-rose-100 text-rose-700 border-rose-300 animate-pulse" : finalBody.length > 450 ? "bg-amber-100 text-amber-800 border-amber-300" : "bg-emerald-50 text-emerald-700 border-emerald-200"}`}>
+        <span className={`text-xs font-black px-2.5 py-0.5 rounded-full border ${over ? "bg-rose-100 text-rose-700 border-rose-300 animate-pulse" : finalBody.length >= 450 ? "bg-amber-100 text-amber-800 border-amber-300" : "bg-emerald-50 text-emerald-700 border-emerald-200"}`}>
           {finalBody.length} / {THREADS_LIMIT}자 {over ? "— 500자 초과 방지!" : `(${THREADS_LIMIT - finalBody.length}자 안전 여유)`}
         </span>
+      </div>
+    </div>
+    {/* IMP-05: 실시간 500자 프로그레스 바 + 훅/본문/CTA 3단 구조 가이드 */}
+    <div className="mt-2.5 space-y-2">
+      <div
+        role="progressbar"
+        aria-label={`${option.type} Threads 500자 글자 수`}
+        aria-valuemin={0}
+        aria-valuemax={THREADS_LIMIT}
+        aria-valuenow={Math.min(finalBody.length, THREADS_LIMIT)}
+        className="h-2 w-full overflow-hidden rounded-full bg-neutral-200"
+      >
+        <div
+          className={`h-full rounded-full transition-all duration-200 ${over ? "bg-rose-600" : finalBody.length >= 450 ? "bg-amber-500" : "bg-emerald-500"}`}
+          style={{ width: `${Math.min(100, Math.round((finalBody.length / THREADS_LIMIT) * 100))}%` }}
+        />
+      </div>
+      <div className="flex items-center justify-between text-[11px] font-medium text-neutral-500">
+        <span>0자</span>
+        <span className={over ? "font-bold text-rose-700" : finalBody.length >= 450 ? "font-bold text-amber-700" : ""}>
+          {over ? `${finalBody.length - THREADS_LIMIT}자 줄여야 발행 가능` : finalBody.length >= 450 ? "마무리 권장 구간 (450~500자)" : "권장 길이 350~450자"}
+        </span>
+        <span>한도 500자</span>
+      </div>
+      <div className="grid gap-1.5 rounded-xl border border-neutral-200 bg-neutral-50 p-2.5 text-[11px] text-neutral-700 sm:grid-cols-3">
+        <div><strong className="text-neutral-900">1. 훅 (첫 1~2줄)</strong> · 스크롤을 멈추는 질문·결론</div>
+        <div><strong className="text-neutral-900">2. 가치 전달 (3~5줄)</strong> · 핵심 팁·경험 2~3문단</div>
+        <div><strong className="text-neutral-900">3. CTA (마지막 1줄)</strong> · 댓글·저장 유도 한 문장</div>
       </div>
     </div>
     {hook && <p className="mt-2 text-sm font-semibold text-neutral-900">“{hook}”</p>}
