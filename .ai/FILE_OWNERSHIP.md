@@ -1767,3 +1767,5 @@ FIS-PAIR-FEEDBACK / Codex(eCommerce)·CC-ECOM-01 등록: 주인님 자율 착수
 FIS-PAIR-FEEDBACK / Codex(eCommerce)·CC-ECOM-01 해제: Master msg_ec71efe06295 범위 정정으로 제품 경로 원복, 커밋·빌드·배포 0. 초기 화면 초안은 저장소 밖 패치로 보관.
 
 MOV-MVS-ARCHIVE-300-SETTINGS / MOV-M4-GIF-PRIVACY-PILOT / CC-MOVIE-01 등록: 주인님 운영 상한 및 합성 OCR 검수 직접 승인, Master 알림 msg_6fda4003272e. .ai/results/MOV-MVS-ARCHIVE-300-CC-MOVIE-01.md 및 .ai/results/MOV-M4-GIF-PRIVACY-READ-CC-MOVIE-01.md 결과 추가만. 제품 코드 무수정.
+
+MOV-MVS-ARCHIVE-300-SETTINGS / MOV-M4-GIF-PRIVACY-PILOT / CC-MOVIE-01 점유 해제: 2026-11-27, 점유 562651d83, 결과 d88f72218. 저장소 전역 300MB와 전용 314572800B·비공개 MP4 확인. 36초 합성 Edge OCR 4프레임 및 375·1440 좌표 확인. 제품 배포·실업로드 0.
