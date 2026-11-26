@@ -1531,6 +1531,7 @@ AIF-TIKTOK-FIRST-LINK-HTTP / Codex(SNS) CC-SNS-01 해제: 04e204800 (신규 HTTP
 AIF-TIKTOK-FIRST-LINK-HTTP-PENDING / Codex(SNS) CC-SNS-01: Master msg_960f8ed6c6e4 배정. 기존 firstLinkOAuthHttp.ts 및 tiktokOAuthFirstLinkRoutes.test.mjs 두 파일만. 늦게 도착한 발급 응답 검증.
 AIF-TIKTOK-FIRST-LINK-HTTP-PENDING / Codex(SNS) CC-SNS-01 해제: 76799e302 (신규 HTTP 14·관련 모의 63/63, 타입 통과, 운영·SQL 0).
 AIF-TIKTOK-FIRST-LINK-PENDING-DENIED / Codex(SNS) CC-SNS-01: Master msg_db13f977dadd 배정. 신규 ai-influencer-studio/tests/sql/candidates/aif_tiktok_first_link_pending_denied_candidate.sql 및 tests/sql/tiktok_oauth_first_link_pending_denied.test.mjs만. 격리 PG17.
+AIF-TIKTOK-FIRST-LINK-PENDING-DENIED / Codex(SNS) CC-SNS-01 해제: 654653eee (격리 PG17 9/9·스킵 0, DB·역할·연결·자식·시험파일 잔류 0).
 
 ENGINE-089-OWNER-HELPER-W5-WINDOWS-DIRECT-OBSERVE / Codex(Music) 해제: 코드 a26f9c6ba, 기록 fbcdf45bc, 고정 Go 36/36·Node 465/465·Electron 1/1, 독립 검수 대기.
 
