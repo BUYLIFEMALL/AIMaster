@@ -17,7 +17,9 @@
 | `gemini` | 기존 3종(기본값은 시험 전까지 그대로) | 지금과 같음 |
 | `openai` | 기존 GPT Image 3종 직접 | 없으면 생성, 있으면 편집 |
 | `replicate` | Seedream 5.0 Pro · Grok 2.0 | 10장 · 1장(Grok 편집은 사진 비율) |
-| `fal`(선택) | MAI 2.7 · Seedream 5.0 Pro · Grok 2.0 | 5장 · 10장 · 5장 |
+| `fal`(선택) | MAI 2.7 · Seedream 5.0 Pro · Seedream 5.5 · Grok 2.0 | 업체 상한 5장 · 10장 · 10장 · 5장 |
+
+2026-11-26 주인님 요청으로 Seedream 5.5를 별도 선택지로 추가했습니다. 사진이 없으면 [fal 생성 API](https://fal.ai/models/bytedance/seedream/v5.5/text-to-image/api), 있으면 [fal 편집 API](https://fal.ai/models/bytedance/seedream/v5.5/edit/api)를 사용합니다. 업체는 참고 사진 10장까지 받으며 앱은 기존 합계 6장 제한을 적용합니다. 등록된 회원 본인 fal 키를 사용합니다. 운영 배포와 실사 얼굴 유지 비교는 대기입니다.
 
 ## 진행
 

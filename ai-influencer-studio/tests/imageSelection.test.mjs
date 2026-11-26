@@ -50,7 +50,7 @@ const MODEL = { top: "gemini-3-pro-image", balanced: "gemini-nano-banana-2.1", v
 
 // ── 순수 규칙 ──
 test("목록: Gemini 세 등급 + OpenAI·Replicate·fal, 기본은 최고 품질(3 Pro), 실제 모델 이름은 공용 사본과 같다", () => {
-  assert.deepEqual(M.IMAGE_MODELS.map((m) => m.tier), ["top", "balanced", "value", "openai-26-sunburst", "openai-25-sunburst", "openai-25-flare", "replicate-seedream-5-pro", "replicate-grok-2", "fal-mai-27", "fal-seedream-5-pro", "fal-grok-2"]);
+  assert.deepEqual(M.IMAGE_MODELS.map((m) => m.tier), ["top", "balanced", "value", "openai-26-sunburst", "openai-25-sunburst", "openai-25-flare", "replicate-seedream-5-pro", "replicate-grok-2", "fal-mai-27", "fal-seedream-5-pro", "fal-seedream-55", "fal-grok-2"]);
   assert.equal(M.DEFAULT_IMAGE_TIER, "top");
   for (const m of M.IMAGE_MODELS.filter((x) => x.provider === "gemini")) assert.equal(NB.NANO_BANANA_MODEL_CONFIGS[m.nb].modelName, MODEL[m.tier], m.tier);
   for (const m of M.IMAGE_MODELS) { assert.match(m.label, { gemini: /^(최고 품질|균형|가성비) · Gemini /, openai: /^OpenAI · GPT Image /, replicate: /^Replicate · /, fal: /^fal · / }[m.provider]); assert.doesNotMatch(m.label + m.note, /\$|달러/); }

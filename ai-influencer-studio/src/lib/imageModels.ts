@@ -14,16 +14,21 @@ import { NANO_BANANA_MODEL_CONFIGS, type ImageSizeOption, type NanoBananaModelTy
 export const IMAGE_PROVIDERS = ["gemini", "openai", "replicate", "fal"] as const;
 export type ImageProvider = (typeof IMAGE_PROVIDERS)[number];
 export type HostedProvider = "replicate" | "fal";
-export type HostedFamily = "seedream" | "grok" | "mai";
+export type HostedFamily = "seedream" | "seedream-55" | "grok" | "mai";
 export const PROVIDER_NAME: Record<ImageProvider, string> = { gemini: "Gemini", openai: "OpenAI", replicate: "Replicate", fal: "fal" };
-/** 플랫폼·모델별 공식 상한(참고 사진 수·지시문 글자 수). 없는 조합은 그 플랫폼에서 제공하지 않는다 */
+/** 플랫폼·모델별 참고 사진 수와 요청 지시문 상한. 없는 조합은 그 플랫폼에서 제공하지 않는다. */
 export const HOSTED_LIMITS: Record<HostedProvider, Partial<Record<HostedFamily, { maxRefs: number; promptMax: number }>>> = {
   replicate: { seedream: { maxRefs: 10, promptMax: 4000 }, grok: { maxRefs: 1, promptMax: 8000 } },
-  fal: { mai: { maxRefs: 5, promptMax: 32000 }, seedream: { maxRefs: 10, promptMax: 4000 }, grok: { maxRefs: 5, promptMax: 8000 } },
+  fal: {
+    mai: { maxRefs: 5, promptMax: 32000 },
+    seedream: { maxRefs: 10, promptMax: 4000 },
+    "seedream-55": { maxRefs: 10, promptMax: 4000 },
+    grok: { maxRefs: 5, promptMax: 8000 },
+  },
 };
 export type ImageTier =
   | "top" | "balanced" | "value" | "openai-26-sunburst" | "openai-25-sunburst" | "openai-25-flare"
-  | "replicate-seedream-5-pro" | "replicate-grok-2" | "fal-mai-27" | "fal-seedream-5-pro" | "fal-grok-2";
+  | "replicate-seedream-5-pro" | "replicate-grok-2" | "fal-mai-27" | "fal-seedream-5-pro" | "fal-seedream-55" | "fal-grok-2";
 
 type GeminiOption = { tier: ImageTier; provider: "gemini"; nb: NanoBananaModelType; label: string; note: string };
 type OpenAIOption = {
@@ -51,6 +56,7 @@ export const IMAGE_MODELS: readonly ImageModelOption[] = [
   hosted("replicate-grok-2", "replicate", "grok", "Grok Imagine 2.0", "참고 사진 1장 · 사진이 있으면 그 사진 비율로 나옴"),
   hosted("fal-mai-27", "fal", "mai", "MAI Image 2.7", "실사 인물 상위권 · 참고 사진 5장까지 · 미리보기 모델"),
   hosted("fal-seedream-5-pro", "fal", "seedream", "Seedream 5.0 Pro", "참고 사진 10장까지 · 9:16은 1080x1920"),
+  hosted("fal-seedream-55", "fal", "seedream-55", "Seedream 5.5", "사진 없이 생성하거나 참고 사진으로 편집 · 9:16은 1080x1920"),
   hosted("fal-grok-2", "fal", "grok", "Grok Imagine 2.0", "참고 사진 5장까지 · 비율 그대로"),
 ];
 

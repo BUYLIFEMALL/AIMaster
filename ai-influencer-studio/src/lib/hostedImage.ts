@@ -80,7 +80,10 @@ function falRequest(family: HostedFamily, prompt: string, images: string[], aspe
   const base = { prompt, sync_mode: true, ...(images.length ? { image_urls: images } : {}) };
   const op = images.length ? "edit" : "text-to-image";
   if (family === "mai") return { path: `microsoft/mai-image-2.7/${op}`, input: { ...base, image_size: MAI_SIZE[aspect], resolution: "1K", output_format: "png" } };
-  if (family === "seedream") return { path: `bytedance/seedream/v5/pro/${op}`, input: { ...base, image_size: SEEDREAM_SIZE[aspect], output_format: "png", num_images: 1 } };
+  if (family === "seedream" || family === "seedream-55") {
+    const version = family === "seedream-55" ? "v5.5" : "v5/pro";
+    return { path: `bytedance/seedream/${version}/${op}`, input: { ...base, image_size: SEEDREAM_SIZE[aspect], output_format: "png", num_images: 1 } };
+  }
   return { path: `xai/grok-imagine-image/v2.0/${op}`, input: { ...base, aspect_ratio: aspect, quality: "medium", resolution: "1k", output_format: "png", num_images: 1 } };
 }
 

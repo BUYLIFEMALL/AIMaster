@@ -85,10 +85,10 @@ async function route(body, n) {
 }
 
 // ── 선택 규칙 ──
-test("목록: Replicate 2개·fal 3개, MAI는 fal에만, GPT는 OpenAI에만", () => {
+test("목록: Replicate 2개·fal 4개, Seedream 5.5·MAI는 fal에만, GPT는 OpenAI에만", () => {
   const of = (p) => M.IMAGE_MODELS.filter((m) => m.provider === p).map((m) => [m.tier, m.maxRefs]);
   assert.deepEqual(of("replicate"), [["replicate-seedream-5-pro", 10], ["replicate-grok-2", 1]]);
-  assert.deepEqual(of("fal"), [["fal-mai-27", 5], ["fal-seedream-5-pro", 10], ["fal-grok-2", 5]]);
+  assert.deepEqual(of("fal"), [["fal-mai-27", 5], ["fal-seedream-5-pro", 10], ["fal-seedream-55", 10], ["fal-grok-2", 5]]);
   for (const m of M.IMAGE_MODELS) if (/GPT/.test(m.label)) assert.equal(m.provider, "openai");
 });
 
@@ -168,6 +168,8 @@ test("fal: 모델별 생성·편집 경로와 입력, 자동 재시도 끔·입�
     ["mai", [REF], "microsoft/mai-image-2.7/edit", { image_size: "portrait_16_9", resolution: "1K", output_format: "png" }],
     ["seedream", [], "bytedance/seedream/v5/pro/text-to-image", { image_size: { width: 1080, height: 1920 }, output_format: "png", num_images: 1 }],
     ["seedream", [REF, REF], "bytedance/seedream/v5/pro/edit", { image_size: { width: 1080, height: 1920 }, output_format: "png", num_images: 1 }],
+    ["seedream-55", [], "bytedance/seedream/v5.5/text-to-image", { image_size: { width: 1080, height: 1920 }, output_format: "png", num_images: 1 }],
+    ["seedream-55", Array(10).fill(REF), "bytedance/seedream/v5.5/edit", { image_size: { width: 1080, height: 1920 }, output_format: "png", num_images: 1 }],
     ["grok", [], "xai/grok-imagine-image/v2.0/text-to-image", { aspect_ratio: "9:16", quality: "medium", resolution: "1k", output_format: "png", num_images: 1 }],
     ["grok", [REF, REF], "xai/grok-imagine-image/v2.0/edit", { aspect_ratio: "9:16", quality: "medium", resolution: "1k", output_format: "png", num_images: 1 }],
   ]) {
@@ -247,7 +249,8 @@ test("시간 초과: 청구 가능성을 알리고 다시 보내지 않는다", 
 });
 
 test("호출 전 거절: 키 없음·지시문 길이 초과·사진 수 초과 → 요청 0", async () => {
-  for (const over of [{ apiKey: " " }, { prompt: "x".repeat(4001) }, { family: "grok", images: [REF, REF] }, { provider: "fal", family: "grok", prompt: "x".repeat(8001) }, { family: "mai" }]) {
+  for (const over of [{ apiKey: " " }, { prompt: "x".repeat(4001) }, { family: "grok", images: [REF, REF] }, { provider: "fal", family: "grok", prompt: "x".repeat(8001) }, { family: "mai" },
+    { family: "seedream-55" }, { provider: "fal", family: "seedream-55", images: Array(11).fill(REF) }]) {
     const n = net();
     await assert.rejects(gen(n, over));
     assert.equal(n.calls.length, 0);
@@ -266,8 +269,24 @@ test("라우트: 고른 플랫폼의 본인 키만 조회하고 결과는 data U
   }
 });
 
+test("라우트: Seedream 5.5는 사진 유무에 맞는 fal 경로를 사용한다", async () => {
+  for (const [op, references] of [["text-to-image", {}], ["edit", { personImage: REF, placeImage: REF }]]) {
+    const w = world(), n = net();
+    const r = await route({ imageModel: "fal-seedream-55", aspectRatio: "3:4", ...references }, n);
+    assert.equal(r.status, 200);
+    assert.equal(r.body.imageUrl, dataUrl("image/jpeg", JPEG));
+    assert.deepEqual(w.key, ["fal"]);
+    assert.equal(n.paid().length, 1);
+    const [call] = n.paid();
+    assert.equal(call.url, `https://fal.run/bytedance/seedream/v5.5/${op}`);
+    assert.equal(call.init.headers.Authorization, "Key " + KEYS.fal);
+    assert.deepEqual(call.body.image_size, { width: 1248, height: 1664 });
+    assert.deepEqual(call.body.image_urls, op === "edit" ? [REF, REF] : undefined);
+  }
+});
+
 test("라우트: 키가 없으면 그 플랫폼 키 창 안내 — 다른 키·다른 플랫폼으로 넘기지 않는다", async () => {
-  for (const [imageModel, provider] of [["replicate-grok-2", "replicate"], ["fal-grok-2", "fal"]]) {
+  for (const [imageModel, provider] of [["replicate-grok-2", "replicate"], ["fal-grok-2", "fal"], ["fal-seedream-55", "fal"]]) {
     const w = world({ keys: { ...KEYS, [provider]: null } }), n = net();
     const r = await route({ imageModel }, n);
     assert.equal(r.status, 400); assert.equal(r.body.needApiKey, true); assert.equal(r.body.code, provider.toUpperCase() + "_KEY_REQUIRED");
