@@ -1741,3 +1741,4 @@ ENGINE-089-DATA-FIRST-REGISTRATION-RESTART / Codex(Music) release: 6ffeb99b9. NT
 MOV-MVS-ARCHIVE-300 / CC-MOVIE-01: 주인님 지시 300MB·관리자/시험 총량 무제한·왼쪽 보관함, Master msg_d0953eb178cf. music-video-studio/src/lib/music/{renderArchive,renders}.ts·src/lib/storage/storageQuota.ts 사본·src/app/api/music/renders/route.ts·src/components/studio/{FinalRender,RenderArchive}.tsx·src/components/layout/Sidebar.tsx·src/app/(dashboard)/archive/page.tsx·tests/{music,renderArchive}.test.mjs·package.json 시험 줄·docs/IMPROVEMENTS.md와 공용 storage-quota-client 등록 행·.ai/results/MOV-MVS-ARCHIVE-300-CC-MOVIE-01.md만. 운영 쓰기·빌드·배포 0.
 
 MOV-MVS-ARCHIVE-300 / CC-MOVIE-01 점유 해제: 2026-11-26, 점유 ac6bac8fd, 앱 f5d8b3489 / 트리 66d2627df, 공용 등록 94d04c266, 결과 15ad77dbd. 시험 46/46·tsc·공용 사본·고지 통과. 운영 설정·업로드·빌드·배포는 승인 대기.
+ECOM-089-QA-PREP-NOTE / Codex(eCommerce)·CC-ECOM-01 등록: Master msg_4fe2be648a11 읽기 검수 준비, 주인님 인수 기록 지시에 따라 docs/HANDOFF_20261126_ECOMMERCE_TEMP_CODEX.md 하단 표 한 줄만. 제품 파일 편집 0.
