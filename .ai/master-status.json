@@ -8053,11 +8053,11 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "status": "reviewing",
-      "delivery": "corrected_candidate_independent_windows_qa_pass_integrated_unreleased",
+      "delivery": "corrected_implementation_integrated_qa_evidence_reconciliation_pending",
       "title": "AI auto-blog v1.92 Perplexity ordered follow-up",
       "sha": "6c79018a0b874508ff9b095ce032e22e9de5a27b",
       "scopeRef": "19-path allowlist from msg_2c40ecd24428",
-      "next": "Corrected Perplexity behavior is independently verified and seven correction paths are integrated. Candidate remains unreleased: schedule normal release work separately; do not infer build/deploy/version change from QA acceptance.",
+      "next": "Seven correction paths are recorded integrated in 6c79018a0b874508ff9b095ce032e22e9de5a27b, docs f6b8ad63f7f12283e3eec39a21e64312dad5e228. Earlier QA report linkage conflicts with the actual legacy report file; reconcile before independent QA acceptance or release readiness. No version bump/build/deploy/push/live API/DB/browser.",
       "evidence": "msg_6253c526eed6 / QA report body SHA256 84391c5c81b0a7d6b87bce2887bedaeea11995f4fd57c5216cbf7adc7a86ab91 / code commit 6c79018a0b874508ff9b095ce032e22e9de5a27b / docs commit f6b8ad63f7f12283e3eec39a21e64312dad5e228",
       "tree": "bfb5d7a392a4b1524e04c28959769bf22ce18f16"
     },
@@ -8069,19 +8069,23 @@
       "delivery": "master_static_diff_review_passed",
       "sha": "2b966671931ce147a354ef2aeccac3e8805d9275",
       "title": "threads-content-ops IMP-04 pipeline map and IMP-05 progress/guidance",
-      "next": "Three path scoped diff reviewed; local independent UI/function QA and deployment not done. Tester currently assigned to Music Phase1.",
-      "evidence": "msg_b0188c5ffcba6 / msg_5469161b7c5d / commit 2b9666719"
+      "next": "Original 2b9666719 three-path static candidate remains narrow. AG-UI later reports IMP-06/07/08 commits 5e54e7e36 and 47baa3ce7, final tree 5d7155214e435e1193fb8589dff9c5514fef17fb; owner reports 48/48 tests and TSC 0. Existing Mac Tester was sent one combined IMP-04~08 exact-path QA request msg_d0569ec96aa7. Acceptance/actual test output pending. No release.",
+      "evidence": "msg_b0188c5ffcba6 / msg_5469161b7c5d / commit 2b9666719",
+      "reviewedAt": "2026-11-26T20:45:08.285Z"
     },
     {
       "task_id": "THREADS-CONTENT-OPS-IMP-06",
       "owner": "AG-UI-01",
       "reviewer": "CX-MASTER-01",
-      "status": "dispatched_waiting_owner_ack",
-      "delivery": "sent_to_live_design_terminal",
+      "status": "reviewing_independent_qa_pending",
+      "delivery": "owner_implementation_reported_local_checks_reported_mac_qa_sent",
       "title": "threads-content-ops P1 multi-image drag/drop and card preview",
       "scopeRef": "DraftComposer.tsx; lib/media.ts; existing focused regressions; docs/IMPROVEMENTS.md",
-      "next": "Reuse existing upload/storage/permission rules. No API route, DB/schema/auth/storage-policy/shared component, version or deploy changes; report missing prerequisite before expanding.",
-      "evidence": "msg_31e1301c7e73"
+      "next": "AG-UI reports IMP-06 committed as 5e54e7e36 and later shared UI updates in 47baa3ce7. Master sent one existing-Mac-Tester QA request for the fixed final app candidate covering IMP-04~08 (msg_d0569ec96aa7). Receipt/acceptance and independent results pending. Product edits, API/DB, install/build/deploy/push excluded.",
+      "evidence": "docs/roles/design.md 2026-11-27 / 5e54e7e360a5d13f2651649ef1780181d1e56f71 / 47baa3ce7f02844ef004f806ce235c9fd722623c / owner-reported tests 48/48 and TSC 0 / msg_d0569ec96aa7",
+      "sha": "47baa3ce7f02844ef004f806ce235c9fd722623c",
+      "tree": "5d7155214e435e1193fb8589dff9c5514fef17fb",
+      "reviewedAt": "2026-11-26T20:45:08.285Z"
     },
     {
       "task_id": "BLOG-AUTO-BLOG-PERPLEXITY-QA-FIX",
@@ -8117,14 +8121,15 @@
       "owner": "CX-QA-WIN-01",
       "reviewer": "CX-MASTER-01",
       "title": "Blog v1.92 Perplexity corrected candidate Windows retest",
-      "status": "done",
-      "delivery": "independent_windows_qa_pass_corrected_tree_integrated_unreleased",
+      "status": "reviewing",
+      "delivery": "corrected_candidate_report_identity_conflict_waiting_owner_reconciliation",
       "taskId": "task_53106c5fb318",
       "dispatchId": "ctx_d5659c5252aa",
       "sha": "d014ee0df36237ed1f727183d29ecd1c332b6d5a",
       "scopeRef": ".ai/results/QA-AIBLOG-PPLX19-CORRECTION-CX-QA-WIN-01.md (worker report) / fixed 19-path manifest",
-      "next": "Windows isolated retest passed exact 19-path candidate: focused 50/50, regression 149/149, TSC 0; delayed auth/account switch/preferences mocks passed. Master integrated seven correction paths in 6c79018a0b874508ff9b095ce032e22e9de5a27b and recorded in ai-auto-blog/docs/IMPROVEMENTS.md at f6b8ad63f7f12283e3eec39a21e64312dad5e228. No version bump, build, deploy, push, or live API/DB/browser test. Keep release pending its normal approved window.",
-      "evidence": "msg_6253c526eed6 / task_53106c5fb318 / report body SHA256 84391c5c81b0a7d6b87bce2887bedaeea11995f4fd57c5216cbf7adc7a86ab91 / report .ai/results/QA-AIBLOG-PPLX19-8A37130F-CX-QA-WIN-01.md SHA256 64ADCC4E0F8E7ACFD0669BAF3C17660E75BCA61D5BCC4E9392CA8714DFA0B982 / fix 6c79018a0b874508ff9b095ce032e22e9de5a27b / docs f6b8ad63f7f12283e3eec39a21e64312dad5e228 / owner independently rechecked all 7 integrated blobs and one documentation path: msg_d2b5125798eb"
+      "next": "Orca task task_53106c5fb318 completed, but independent QA acceptance is not confirmed. Expected corrected report .ai/results/QA-AIBLOG-PPLX19-CORRECTION-CX-QA-WIN-01.md is absent. Existing QA-AIBLOG-PPLX19-8A37130F-CX-QA-WIN-01.md hashes to 64adcc4e0f8e7acfd0669baf3c17660e75bca61d5bcc4e9392ca8714dfa0b982 and documents old candidate 8a37130ff274ff48d8affc20e302f63d53ebe843 FAIL findings, not corrected d014ee0. Blog owner asked via msg_95460678e111 to reconcile fixed SHA/tree and provide exact independent retest evidence. No repeat QA or release acceptance until resolved.",
+      "evidence": "task_53106c5fb318 / ctx_d5659c5252aa / master-status prior report SHA256 84391c5c81b0a7d6b87bce2887bedaeea11995f4fd57c5216cbf7adc7a86ab91 / expected corrected report absent at 2026-11-27 05:40 KST / actual legacy report SHA256 64adcc4e0f8e7acfd0669baf3c17660e75bca61d5bcc4e9392ca8714dfa0b982 / owner follow-up msg_95460678e111 sent terminal-only, acceptance unconfirmed",
+      "reviewedAt": "2026-11-26T20:45:08.285Z"
     },
     {
       "task_id": "AIF-STAGE3-DELETE-ACCEPTANCE-DESIGN",
@@ -8161,6 +8166,20 @@
       "scopeRef": "Exact path/blob comparison only; no edit/test/commit/build/API/DB/deploy",
       "next": "SNS confirmed the exact six-path candidate patch cannot be applied to current HEAD. The 23-path AIF stack from common ancestor 7c22edca20d7819365d1cba1fde48cd0f760e701 is outside the previously QA-accepted six-path scope. Await owner authorization before composing that broader candidate; if authorized, pin new commit/tree/23-path manifest and send to independent Tester before Master acceptance.",
       "evidence": "msg_96960b428c43 / candidate base b14c51a3aa2652101c1de32014aeae6cded872de / current HEAD ff5c966b4e3eab1e545600c2d2296d97ee98af31 / report msg_45548898a98e / path inventory independently checked at HEAD 3bc5f1a5857aaaed257c4f5f7b97eae2dada6961: common base→candidate is 23 paths, all ai-influencer-studio; HEAD AIF subtree equals common base subtree a8f2173c3983b047200c48bb5ec615d3d59cda47, candidate subtree a94f2a5f9349704e167cbb8fe67a239523f89125; candidate preview route exists, HEAD lacks it."
+    },
+    {
+      "task_id": "THREADS-CONTENT-OPS-IMP-07-08",
+      "owner": "AG-UI-01",
+      "reviewer": "CX-QA-01",
+      "status": "dispatched_waiting_owner_ack",
+      "delivery": "owner_implementation_reported_mac_qa_sent",
+      "title": "threads-content-ops IMP-07 calendar and IMP-08 token expiry notice",
+      "sha": "47baa3ce7f02844ef004f806ce235c9fd722623c",
+      "tree": "5d7155214e435e1193fb8589dff9c5514fef17fb",
+      "scopeRef": "threads-content-ops/app/threads-content-ops/ScheduleCalendarView.tsx; TokenExpiryAlert.tsx; lib/scheduleCalendar.ts; lib/tokenStatus.ts; OperationsDashboard.tsx; AccountOperations.tsx; package.json; tests/schedule-calendar.test.cjs; tests/token-status.test.cjs; docs/IMPROVEMENTS.md",
+      "next": "Owner reports implemented as commit 47baa3ce7, within the five-feature candidate 2b9666719 + 5e54e7e36 + 47baa3ce7, tree 5d7155214e435e1193fb8589dff9c5514fef17fb; owner says npm test 48/48 and TSC 0. Existing Mac Tester received one combined scoped QA request msg_d0569ec96aa7. Acceptance/results pending; no code changes or product runtime/release.",
+      "evidence": "docs/roles/design.md and git log through 47baa3ce7 / msg_d0569ec96aa7; Mac terminal-only dispatch, acceptance unconfirmed",
+      "reviewedAt": "2026-11-26T20:45:08.285Z"
     }
   ],
   "programOverrides": [
@@ -11986,7 +12005,7 @@
     "tester": "msg_6701f7855675 QA029→030",
     "support": "주인님전담·재배정제외"
   },
-  "qaQueue": "Priority review queue: Workspace v1.65 fixed A bundle first (owner-reported tsc + 14 scoped files/222 tests PASS; independent QA/Master review pending), then Workspace flat Notion P2 candidate 57dde57cb (focused tests/tsc owner-reported; Master static review only), then Blog d359aec0c, then Realty/SNS. Existing ECOM quota QA task_2163a923fe10 liveness remains unverifiable, so no duplicate or new QA dispatch. No reviewer availability is verified. Keep Notion outside v1.65 pending independent review and separate bundle decision. Human gates unchanged.",
+  "qaQueue": "Priority review queue: Workspace v1.65 fixed A bundle first (owner-reported tsc + 14 scoped files/222 tests PASS; independent QA/Master review pending), then Workspace flat Notion P2 candidate 57dde57cb (focused tests/tsc owner-reported; Master static review only), then Blog d359aec0c, then Realty/SNS. Existing ECOM quota QA task_2163a923fe10 liveness remains unverifiable, so no duplicate or new QA dispatch. No reviewer availability is verified. Keep Notion outside v1.65 pending independent review and separate bundle decision. Human gates unchanged.\n\n2026-11-27 05:40 KST: AIF Windows QA passed only fixed 6-path candidate ffdcd9c; integration remains held because current HEAD has conflicting 23-path scope and owner decision is pending. Blog corrected QA report linkage is in conflict and owner reconciliation is requested (msg_95460678e111). AG-UI IMP-04~08 has a fixed candidate and one combined Mac Tester QA request (msg_d0569ec96aa7), acceptance pending. Workspace/ECOM active-task liveness remains unverifiable; no duplicate dispatch.",
   "monitoring": {
     "policyVersion": "2.0",
     "activeTurnIntervalMinutes": 5,
@@ -11998,21 +12017,23 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-26T19:34:07.000Z",
+      "at": "2026-11-26T20:45:08.285Z",
       "timezone": "Asia/Seoul",
-      "trigger": "Orca scheduled Master periodic review msg_b143d62decbd; no other new messages.",
-      "scope": "Read Harness STATUS/CHECKPOINT and ownerCoverage; compare all 11 due role rows, current task states, dev-request queues and worker activity; verify the one scoped ready review whose independent QA is already complete; preserve pending human decisions and uncertain liveness.",
+      "trigger": "Orca scheduled Master periodic review msg_0d6b6128acfb; no additional owner or user message was received.",
+      "scope": "Read Harness status/checkpoint after sync; read ownerCoverage 11/12 due rows, all dev-request queue summary, recent result artifacts, changed role reports, Orca worker-list, and exact candidate/report identities. Reconcile reports separately from delivery, acceptance, actual activity, QA and release. Preserve dirty shared work.",
       "evidence": [
-        "Harness STATUS.md and CHECKPOINT.json agree RUNNING_WITH_HUMAN_PENDING rev40/seq744, sourceCheckedAt 2026-11-26T19:09:15Z, 12 roles, 96 assignments, ownerCoverage 11/12 due. No state/count difference observed in this review.",
-        "Orca check returned only the scheduled timer msg_b143d62decbd; no new owner report, user approval, or release result arrived. All developer request queues are empty.",
-        "Worker list shows existing Workspace task_207db38bc314 and ECOM QA task_2163a923fe10 as in_progress with liveness unverifiable. No resend, stop, duplicate review, or replacement assignment is justified by that uncertainty.",
-        "Due owner rows remain: Workspace review/human and PG fixture; B2B backend human/Lab approval; B2B front approved runtime fixture absent; ECOM existing QA liveness unverifiable and fixture work pending; Blog push/render exact release path remains blocked while its Tistory F4 scoped URL fix was separately accepted; Movie version metadata and release-scope decision pending; Music Phase2/Mac and endpoint discrepancy open; Realty read-only review of reported 14-day extension remains; AG-UI browser/Lab QA gates remain; CX-QA tasks with human clicks/runtime setup remain; SNS AIF Stage2 scope and Stage3 owner decisions remain pending.",
-        "Blog Tistory F4 commit b74f3ace099410719641f5715611ff741316fdce is an ancestor of HEAD; two paths only. SourceUrl guard drops URL.canParse failures while preserving source text; regression asserts malformed URL absence. Independent Mac optional URL tests 3/3 were reported (msg_4de09237d7ba / msg_54f5cd39fb33). Master ran git show --check and read-only diff review; no tests, PDF, tsc, live API, browser or release verification.",
-        "Master AIF Stage2/Stage3 human decisions remain unanswered. Shared ACTIVE_WORK/HANDOFF/PENDING_DEPLOYS/FILE_OWNERSHIP remain others’ dirty work and were not edited."
+        "Harness controller status and external CHECKPOINT agree RUNNING_WITH_HUMAN_PENDING rev40/seq745, sourceCheckedAt 2026-11-26T19:34:07Z, 12 roles, 96 assignments, ownerCoverage 11/12 due. controller sync ran but imported no newer source event; sequence and sourceCheckedAt unchanged. Developer request list reports no pending requests.",
+        "Orca worker-list: Workspace task_207db38bc314 and ECOM QA task_2163a923fe10 are in_progress with liveness unverifiable; no resend/stop/replacement. MacMini worker-list was empty immediately before sending the AG-UI QA request.",
+        "B2B fixed checker Windows report confirms 70db3307e5ad864c104188b84f8c840b4b304f83 14/14 PASS, 0 FAIL/SKIP; Lab and production not tested.",
+        "AIF Windows composite report covers only six paths at ffdcd9c16604424355257039ad7ffa193d4f47b4/tree 1c496b75e8e23a5f40e07312d7d73d44a499feb5: focused 24/24, full 1217/1217, TSC 0, NOTICE/diff passes. Candidate is not cleanly applicable to current HEAD; 23-path dependency stack would expand QA scope, and integration remains gated.",
+        "Blog master-status claims corrected QA PASS at d014ee0, but expected corrected artifact .ai/results/QA-AIBLOG-PPLX19-CORRECTION-CX-QA-WIN-01.md does not exist. Existing report SHA256 64adcc4e0f8e7acfd0669baf3c17660e75bca61d5bcc4e9392ca8714dfa0b982 documents old 8a37130 candidate P2/P3 failures. Orca retest execution done is not accepted. Existing Blog terminal request msg_95460678e111 seeks corrected report SHA/tree and test evidence; acknowledgment unconfirmed.",
+        "Movie read-only packet records user-approved 300MB settings only; separate deployment/test-account approval and actual GIF product integration remain unverified. Music ENGINE-089 QA is helper-only; Phase2/Mac APFS open and owner terminal handles conflict.",
+        "AG-UI role log reports commits 2b9666719, 5e54e7e36, 47baa3ce7, final tree 5d7155214e435e1193fb8589dff9c5514fef17fb, 48/48 owner tests and TSC 0. Exact scope QA request sent to existing Mac Tester msg_d0569ec96aa7; acceptance/results pending.",
+        "Other due roles retain existing gates: B2B Front runtime fixture absent; Realty 14-day extension report not independently queried and user hold remains; Support is direct-user-only. Shared ACTIVE_WORK/HANDOFF/PENDING_DEPLOYS/FILE_OWNERSHIP remain dirty by other work and were not edited."
       ],
-      "judgment": "The Blog F4 pasted-URL guard is accepted for its narrow local behavior only; the broader Tistory PDF/runtime/release work remains open. Other due roles have live human, runtime, QA-liveness or scope blockers; do not duplicate assignments. AIF scope and schema changes cannot proceed without owner decisions.",
-      "nextAction": "Await owner decisions on AIF Stage2 6-vs-23 path scope and Stage3 schema/rollout choices. Preserve existing Workspace/ECOM unverifiable tasks without resending. Resolve Music endpoint discrepancy through its owner when a reliable existing channel is available. Continue the already accepted independent QA queues when their existing gates clear.",
-      "unverified": "Current underlying activity for Workspace/ECOM unverifiable dispatches; Realty access row and screen were owner-reported, not independently queried; due-role runtime/approval gates; AIF human decisions; Music current valid endpoint; Blog PDF/live/release behavior."
+      "judgment": "QA PASS is accepted only within each fixed reported candidate. No candidate was integrated/released by this review. Blog retest cannot be accepted until its artifact identity is reconciled. AG-UI QA delivery is recorded but not accepted or started. Workspace/ECOM liveness uncertainty does not authorize duplicate dispatch.",
+      "nextAction": "Await Blog owner report reconciliation. Await existing Mac Tester receipt and fixed-candidate QA result for AG-UI IMP-04~08. Keep AIF 6-vs-23 integration and Stage3 decisions blocked. Preserve Workspace/ECOM existing tasks until liveness or owner result is verifiable; keep all release/DB/API gates.",
+      "unverified": "Blog corrected QA evidence and owner receipt; Mac Tester receipt/activity/results; Workspace/ECOM actual worker activity; B2B Lab state; Movie separate deployment/test-account approval and real GIF product; Music Mac/Phase2 and valid endpoint; Realty 14-day extension; AIF integration decision; due-role runtime/human gates."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
@@ -12727,99 +12748,99 @@
   "sessionReviews": [
     {
       "owner": "CC-WORKSPACE-01",
-      "state": "Workspace queue simulation report reconciled; ZIP outcome distribution not recovered. Candidate pages blob 938219939 matches reported blob; task liveness remains unverifiable; no duplicate QA. New local WS-MEMBER-REQUESTS-LOCK started after prior report correction: membership/workspace request paths, lock/recheck, detachMemberTx concurrency test. No DB/deploy; exact files registered.",
-      "next": "Do not mark the controller task done or duplicate QA while liveness is unverifiable. Resolve existing worker completion state; keep independent QA order and G2/release stops intact.",
+      "state": "Workspace owner handoff refreshed 2026-11-27 02:18 KST; separate 570-page source and user-selected runtime remain pending. Existing task_207db38bc314 still in_progress/liveness unverifiable, no new report after the previous Master review.",
+      "next": "Do not duplicate or alter the unresolved task. Resume when the existing dispatch reports a reconciled outcome or is verifiably settled and user-controlled prerequisites are ready.",
       "evidence": "msg_236ef9d4105b / 4fed66466 / task_207db38bc314 / ctx_393d5517374e; msg_b1de73c1b1b8; owner report, not rerun.; msg_6b5091ee741a",
-      "reviewedAt": "2026-11-24T04:44:09.000Z",
-      "evidenceLevel": "G2 and P2 test results are owner-reported; Master static review only; no independent QA yet; 17:32 KST Master check: no new report/acceptance since 17:01; existing status, gates and restart conditions retained."
+      "reviewedAt": "2026-11-26T20:45:08.285Z",
+      "evidenceLevel": "Master read-only reconciliation; owner reports and runtime/approval gates explicitly distinguished."
     },
     {
       "owner": "CC-B2B-BACK-01",
-      "state": "B2B backend remains on user-directed pause/handoff; no new acceptance or approved isolated fixture was received in this review. Existing M3 independent QA remains blocked. Mac report reconciles 0108/0109 SHAs and owner-reported 25/25,14/14,admin32/32; Lab unapplied; 11/23 historical NOT_RUN is stale and causes no reassignment.",
-      "next": "Preserve current mixed staging and owner handoff. Resume only when owner accepts the existing handoff and exact Lab fixture/access prerequisite is available; no Lab/production SQL or release.",
+      "state": "Independent Windows report .ai/results/QA-B2B-0109-R3-70db3307e-CX-QA-WIN-01.md verifies fixed checker 70db3307e5ad864c104188b84f8c840b4b304f83 at 14/14 PASS, 0 fail/skip. Scope is local R3 checker only; Lab/production unapplied and M3 R3 separate QA remains blocked.",
+      "next": "Retain M3 user/Lab fixture gates; do not infer Lab or production acceptance from checker QA.",
       "evidence": "task_ad994fe5e317 / prior B2B handoff and current Orca task-list; msg_b1de73c1b1b8",
-      "reviewedAt": "2026-11-24T04:30:47.000Z",
-      "evidenceLevel": "master-status and owner reports; no new report in this check; 17:32 KST Master check: no new report/acceptance since 17:01; existing status, gates and restart conditions retained."
+      "reviewedAt": "2026-11-26T20:45:08.285Z",
+      "evidenceLevel": "Master read-only reconciliation; owner reports and runtime/approval gates explicitly distinguished."
     },
     {
       "owner": "CC-B2B-FRONT-01",
-      "state": "Tablet quickbar still lacks approved isolated URL/fixture; latest mobile/nav handoff has no acceptance result in the current messages. No new candidate or scope approval.",
-      "next": "Keep existing candidate and Mac evidence; resume only when isolated URL/access becomes available. Do not duplicate CX-QA or change B2B product files.",
+      "state": "No new candidate or acceptance; approved isolated URL/runtime fixture remains absent. Existing candidate retained.",
+      "next": "Resume only when approved URL/runtime fixture is available; no duplicate QA.",
       "evidence": "4fb95eaba / current 30-minute review; no new owner report",
-      "reviewedAt": "2026-11-22T08:31:59.000Z",
-      "evidenceLevel": "status and existing owner handoff; no new report; 17:32 KST Master check: no new report/acceptance since 17:01; existing status, gates and restart conditions retained."
+      "reviewedAt": "2026-11-26T20:45:08.285Z",
+      "evidenceLevel": "Master read-only reconciliation; owner reports and runtime/approval gates explicitly distinguished."
     },
     {
       "owner": "CC-ECOM-01",
-      "state": "Banana mobile result-jump commit 0294aa8c6 is owner-reported local complete with 134/134, tsc and build; real device check NOT_RUN. Existing quota review task_2163a923fe10 / ctx_2629ee99483a remains in_progress with liveness unverifiable; role scope for image tools is disputed in existing role docs. Owner reports shop-detail-page v1.50 Ready after one approved build, official alias/DB version; login-return and POST export remain NOT_RUN. banana-canvas free erase 5019f9b6b is local/undeployed; 138 tests, tsc/build owner-reported; no Master rerun or acceptance. banana-canvas free erase 5019f9b6b Master single-review static pass, no blocker against existing spec; owner tests/tsc/build not rerun. Local/undeployed; independent QA/release still pending. shop-detail-page v1.50 Ready owner report.",
-      "next": "Do not duplicate QA or continue image-tool edits until ownership is reconciled. Resolve existing CX-QA liveness first; keep real-device check and deployment separate.",
+      "state": "Existing ECOM quota QA task_2163a923fe10 remains in_progress/liveness unverifiable in worker-list; no newer report or verified completion. No duplicate QA.",
+      "next": "Preserve current scope and wait for liveness/reviewer outcome before reassignment.",
       "evidence": "msg_b5333e92a4fe / 0294aa8c6 / task_2163a923fe10 / ctx_2629ee99483a / docs/roles/ecommerce-image.md; msg_08e3e48fc804 / msg_6d3b12f94440; msg_6d3b12f94440 / msg_08e3e48fc804",
-      "reviewedAt": "2026-11-24T04:44:09.000Z",
-      "evidenceLevel": "owner report; PGlite isolation result not independently rerun; no live Supabase; 17:32 KST Master check: no new report/acceptance since 17:01; existing status, gates and restart conditions retained."
+      "reviewedAt": "2026-11-26T20:45:08.285Z",
+      "evidenceLevel": "Master read-only reconciliation; owner reports and runtime/approval gates explicitly distinguished."
     },
     {
       "owner": "CC-BLOG-01",
-      "state": "F4 correction task_a27a678c0c83 is ready but acceptance is unconfirmed. Code-mode 822b7adf6 is local complete under approved option A/server guard; independent QA pending. A receiver e567e5e22 remains undeployed; SNS sender 21740defd is owner-reported included in deployed SNS v1.33. Draft-import registration 05f1da273/6f7fc500f complete. Rerender fix 2f88499da is in released v1.91 ancestor 486e3bbb6; browser/account evidence pending. Tistory candidate ecd3c6e4a has Windows isolated-fixture PASS and actual local page BLOCKED; report saved and Master reviewed as partial only. Four-app local sign-out/User-Agent commit c5ccbd79f; owner reports focused suites 25/15/13/50 and tsc; no build/browser/deploy. Ownership released 9e57a0836. One allinone user decision stays separate.",
-      "next": "Wait on existing F4 delivery/result; do not redispatch. Keep code-mode QA separate. After Blog receiver deploy, perform one two-window transfer check. Photo retention compatibility remains an open post-deploy risk for read-only review.",
+      "state": "Perplexity corrected implementation is recorded integrated, but QA retest provenance is inconsistent: expected corrected report path absent; the only linked report is old candidate 8a37130 FAIL. Owner asked to reconcile SHA/tree/report in msg_95460678e111, terminal-only; acknowledgment unconfirmed. Tistory F4 remains narrowly accepted from prior review.",
+      "next": "Await one owner reconciliation. Do not mark corrected QA acceptance or release ready until report matches fixed d014ee0 candidate.",
       "evidence": "task_a27a678c0c83 / 822b7adf6 / e567e5e22 / msg_c4c3351c5bcd / msg_2b86c6931ef7; msg_06a0f11cee93 / msg_3da683377ce7 / .ai/results/QA-TISTORY-BROKEN-IMAGE-REWATCH-CX-QA-WIN-01.md; msg_60625fc85c3d",
-      "reviewedAt": "2026-11-24T04:44:09.000Z",
-      "evidenceLevel": "owner-reported commit and checks; Master static review only; no independent QA; 17:32 KST Master check: no new report/acceptance since 17:01; existing status, gates and restart conditions retained."
+      "reviewedAt": "2026-11-26T20:45:08.285Z",
+      "evidenceLevel": "Master read-only reconciliation; owner reports and runtime/approval gates explicitly distinguished."
     },
     {
       "owner": "CC-MOVIE-01",
-      "state": "ai-video-studio v1.37 and related bundle preflight commits 4aafce10f/aaba710a9 owner-reported tests/tsc/build pass; music-video-studio Next fix 7e2238e81. Omni 1.2 API call (~USD 0.35) and release build remain separately gated. CMD-033 screen resize/observation remains human-blocked.",
-      "next": "No additional API/build/deploy. Wait for user decision on the ~USD 0.35 live call and screen resize; retain already completed preflight evidence.",
+      "state": "MVS 300MB settings readback and GIF synthetic OCR are owner-reported. Read-only release packet says app/build/deploy and test-account write approval are not confirmed; actual GIF product integration and real-media efficacy remain NOT_RUN.",
+      "next": "Wait for separately approved release/test account scope. No deploy/build/upload/DB action.",
       "evidence": "msg_0d3d92fdb790 / 4aafce10f / aaba710a9 / 7e2238e81 / msg_3468c2a89013",
-      "reviewedAt": "2026-11-22T08:31:59.000Z",
-      "evidenceLevel": "sender readback; no Master runtime verification; 17:32 KST Master check: no new report/acceptance since 17:01; existing status, gates and restart conditions retained."
+      "reviewedAt": "2026-11-26T20:45:08.285Z",
+      "evidenceLevel": "Master read-only reconciliation; owner reports and runtime/approval gates explicitly distinguished."
     },
     {
       "owner": "CC-MUSIC-01",
-      "state": "music-video-studio TEXT_MODEL 3.8 change commit 37bd270a1 is owner-reported local/undeployed; gpt-4o-mini retirement model choice and up to three calls under USD 0.01 still await user decision. Movie requested lyric-video-studio Next 16.4.1→16.4.6 fix; assignment/ownership collision not yet confirmed. Confirmed owner for plan rows 31 music-player, 59 vinyl-lp-studio, 61 ai-audio-analyzer; common changes f01f976d7 wait for each next deployment. Seven-program free deployment preflight owner-reported: tsc 7/7, 309/309 across five suites, no missing common pending items; no push/deploy. Build approval still gated.",
-      "next": "Latest report msg_b6d91c0e7ed8 says the installed 0.8.9-test.1 process is ready/paired and regular owner helper artifact is missing. Proposed preserve-state/read-only inventory reply failed with Message not found request dc7c0175-9121-42b9-867c-9facb0f713c4; delivery and acceptance are unconfirmed. Do not infer rollback authorization. No install/process/data/build/deploy change; wait for reachable instruction path and keep existing package/release gates.",
+      "state": "ENGINE-089 Windows helper QA and cross go vet are reported PASS, limited to helper. Product startup integration/Phase2 and Mac APFS remain open. TEAM and music role terminal handles conflict; prior dispatch_inactive prevents safe follow-up.",
+      "next": "Resolve existing endpoint through owner/registry before another assignment; keep product and Mac gates open.",
       "evidence": "msg_705a379f8cea / 37bd270a1 / msg_cc756826899a / msg_0d3d92fdb790; msg_0b85d3b740bb; msg_1a0ba5656dde / 07bd1b8aa",
-      "reviewedAt": "2026-11-24T04:44:09.000Z",
-      "evidenceLevel": "owner report; human gates remain; 17:32 KST Master check: no new report/acceptance since 17:01; existing status, gates and restart conditions retained."
+      "reviewedAt": "2026-11-26T20:45:08.285Z",
+      "evidenceLevel": "Master read-only reconciliation; owner reports and runtime/approval gates explicitly distinguished."
     },
     {
       "owner": "CC-REALTY-01",
-      "state": "Commercial defect C commit 087812ec0 owner-reported committed; owner reports user-approved one-column production DB addition and 122/122 tests + tsc. Master static diff review found no immediate contract blocker; independent run/send NOT_RUN, undeployed. Earlier /results/account work remains distinct. Widget/sidebar overlap cause reported; scoped UI-state remedy candidate only, global z-index unchanged. Preserve seven QA results and author order; Sidebar owner unresolved.",
-      "next": "Keep 087812ec0 in next approved release bundle. Verify a real channel result only after deployment; “collect now” consent checkbox is a manual user action and must not be auto-selected. No further DB write.",
+      "state": "No newer independent Realty result since prior Master inspection. Existing user-approved 14-day extension remains owner-reported and not independently queried; user rest/hold boundary retained.",
+      "next": "Resume the bounded read-only comparison when owner evidence or approved access is available; no production DB action.",
       "evidence": "msg_558597016c48 / 087812ec0 / docs/PENDING_DEPLOYS.md; msg_71c077a63c6c",
-      "reviewedAt": "2026-11-24T04:30:47.000Z",
-      "evidenceLevel": "owner report; iframe-only mobile measurement; no Master browser or production DB verification; 17:32 KST Master check: no new report/acceptance since 17:01; existing status, gates and restart conditions retained."
+      "reviewedAt": "2026-11-26T20:45:08.285Z",
+      "evidenceLevel": "Master read-only reconciliation; owner reports and runtime/approval gates explicitly distinguished."
     },
     {
       "owner": "AG-UI-01",
-      "state": "stepmail nav/login/modal accessibility local commit 75630a64c is owner-reported with tsc/static 15/15; browser 375px/screen-reader and build/deploy NOT_RUN. B2B Lab candidates remain access-gated.",
-      "next": "Keep as local candidate; do not claim full acceptance. Resume real viewport/keyboard/screen-reader verification when approved browser access exists.",
+      "state": "Owner role log reports IMP-04~08 implemented in commits 2b9666719, 5e54e7e36, 47baa3ce7; final candidate tree 5d7155214e435e1193fb8589dff9c5514fef17fb; owner-reported 48/48 and TSC 0, no release. Existing Mac Tester received exact-scope combined QA msg_d0569ec96aa7; response and results pending.",
+      "next": "Wait for Mac Tester receipt/results. Keep program unreleased until QA/master review.",
       "evidence": "msg_1415e304bdd3 / 75630a64c",
-      "reviewedAt": "2026-11-22T08:31:59.000Z",
-      "evidenceLevel": "owner report; no live browser verification; 17:32 KST Master check: no new report/acceptance since 17:01; existing status, gates and restart conditions retained."
+      "reviewedAt": "2026-11-26T20:45:08.285Z",
+      "evidenceLevel": "Master read-only reconciliation; owner reports and runtime/approval gates explicitly distinguished."
     },
     {
       "owner": "CX-QA-01",
-      "state": "ECOM quota static review task_2163a923fe10 remains active with unverifiable liveness; B2B QA task_ad994fe5e317 is blocked. Workspace G2, Blog F4 and other candidates remain queued behind verified reviewer capacity. C9k-1 isolated PG test and rollback review remains assigned; no result in this check, no duplicate Windows dispatch.",
-      "next": "Do not duplicate or broaden QA. Resume when existing ECOM reviewer liveness is verified; preserve recorded candidate order and independent-review separation.",
+      "state": "MacMini worker-list had no active supervised worker immediately before dispatch. Windows reports: AIF Stage2 fixed 6-path candidate QA PASS; Blog corrected retest is execution-complete but acceptance is held for missing/mismatched report artifact. Existing Mac Tester now has AG-UI IMP-04~08 combined QA request msg_d0569ec96aa7; receipt/results not confirmed. Workspace and ECOM liveness uncertainty preserved.",
+      "next": "Do not create duplicate QA. After the single active AG-UI request settles, return to existing QA priority and human/runtime gates.",
       "evidence": "task_2163a923fe10 / ctx_2629ee99483a / task_ad994fe5e317 / task_975cc8609542 / task_a27a678c0c83; msg_19bfac3676d6",
-      "reviewedAt": "2026-11-24T04:30:47.000Z",
-      "evidenceLevel": "worker-list liveness unverifiable; no independent QA acceptance or new QA result; 17:32 KST Master check: no new report/acceptance since 17:01; existing status, gates and restart conditions retained."
+      "reviewedAt": "2026-11-26T20:45:08.285Z",
+      "evidenceLevel": "Master read-only reconciliation; owner reports and runtime/approval gates explicitly distinguished."
     },
     {
       "owner": "CC-SNS-01",
-      "state": "AI Influencer v1.33 production deployment and YouTube scheduled public conversion are owner-reported; video JTTZWA5IPmk public at 13:03 (msg_c4b35af0d99a). Shared insta-post-images markPosted is held: production member_posted_assets count reported 0, but first call activates bucket-wide retention. Static SQL review found expiry uses object created_at and ignores recorded posted_at. Coordinated cross-program plan prepared; no code until user approval. Existing read-only reconciliation task d109 remains live for source/alias/push ancestry. C9k-1 isolated PG verification stays with Mac Tester; no duplicate Windows assignment. C9k-2 waits for C9k-1 acceptance. Shared insta-post-images rollout remains gated on user plan approval/owner reconciliation.",
-      "next": "Read-only report msg_4362fe799187 and cron/quota update msg_7a63fc1dd2f5 received. Scope reply msg_e6e31f9e2c0e covers migrate.ts and libraryMigrate.test.mjs at 7c22edca2, with migration-only allowed===true quota gate and explicit first-quota-block status. Do not edit until dirty ACTIVE_WORK.md and FILE_OWNERSHIP.md can be safely reserved; then verify the exact paths remain clean. Keep store OFF, no manual cron, no route/SQL/env or production changes; verify the scheduled run only after 04:30 KST.",
+      "state": "AIF Stage2 Windows report `.ai/results/QA-AIF-STAGE2-COMPOSITE-CX-QA-WIN-01.md` passes candidate ffdcd9c16604424355257039ad7ffa193d4f47b4/tree 1c496b75e8e23a5f40e07312d7d73d44a499feb5, focused 24/24, all 1217/1217, TSC 0. Candidate cannot cleanly apply to current HEAD; 23-path integration exceeds QA scope. Stage2 integration and Stage3 design/rollout still await scope decisions.",
+      "next": "Keep candidate isolated. No integration/Stage3 code until owner scope decision and a fresh QA candidate if expanded.",
       "evidence": "msg_c4b35af0d99a / msg_00b72cda0300 / a3d487fc4 / 3ee288d7e / task_d109f8660dcc; msg_19bfac3676d6 / prior msg_00b72cda0300",
-      "reviewedAt": "2026-11-24T04:30:47.000Z",
-      "evidenceLevel": "owner report; no DB execution; 17:32 KST Master check: no new report/acceptance since 17:01; existing status, gates and restart conditions retained."
+      "reviewedAt": "2026-11-26T20:45:08.285Z",
+      "evidenceLevel": "Master read-only reconciliation; owner reports and runtime/approval gates explicitly distinguished."
     },
     {
       "owner": "CC-SUPPORT-01",
-      "state": "Reserved for user-directed kit work; no direct Support instruction in this review.",
-      "next": "Wait for a direct user request; no general reassignment.",
+      "state": "Reserved for user-directed Support work; no direct instruction received in this review.",
+      "next": "Wait for direct user request; no general reassignment.",
       "evidence": "SUP-20261116-05 / scheduled review msg_9c10fcf7480c",
-      "reviewedAt": "2026-11-22T06:02:03.000Z",
-      "evidenceLevel": "role boundary"
+      "reviewedAt": "2026-11-26T20:45:08.285Z",
+      "evidenceLevel": "Master read-only reconciliation; owner reports and runtime/approval gates explicitly distinguished."
     }
   ],
   "categoryReviews": [
