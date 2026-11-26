@@ -115,11 +115,12 @@ function linked(frame: unknown, checkout: Checkout, command: Command): frame is 
 /** Isolated adapter model. A real driver must establish the frame and lease guarantees. */
 export function createTikTokFirstLinkCommitTransport(driver: Driver, commandTimeoutMs = 5000) {
   const used = new WeakSet<Checkout>();
-  const discarded = new WeakSet<Checkout>();
+  // A retired handle may refer to a physical connection that has since been reassigned.
+  const retired = new WeakSet<Checkout>();
 
   function discard(checkout: Checkout) {
-    if (typeof checkout !== "object" || checkout === null || discarded.has(checkout)) return;
-    discarded.add(checkout);
+    if (typeof checkout !== "object" || checkout === null || retired.has(checkout)) return;
+    retired.add(checkout);
     try {
       checkout.discard();
     } catch {
@@ -128,7 +129,7 @@ export function createTikTokFirstLinkCommitTransport(driver: Driver, commandTime
   }
 
   function active(checkout: Checkout) {
-    return !discarded.has(checkout) && checkout.isActive() === true;
+    return !retired.has(checkout) && checkout.isActive() === true;
   }
 
   async function execute(checkout: Checkout, command: Command, tag: string, status: "T" | "I") {
@@ -150,10 +151,9 @@ export function createTikTokFirstLinkCommitTransport(driver: Driver, commandTime
 
     let checkout: Checkout | undefined;
     let open = false;
-    let released = false;
     try {
       checkout = await bound(() => driver.checkout(), commandTimeoutMs, discard);
-      if (typeof checkout !== "object" || checkout === null || used.has(checkout)) return null;
+      if (typeof checkout !== "object" || checkout === null || used.has(checkout) || retired.has(checkout)) return null;
       used.add(checkout);
       if (!await execute(checkout, command("begin", "BEGIN"), "BEGIN", "T")) return null;
 
@@ -172,8 +172,8 @@ export function createTikTokFirstLinkCommitTransport(driver: Driver, commandTime
       open = false;
       if (!await execute(checkout, command("commit", "COMMIT"), "COMMIT", "I") || !active(checkout)) return null;
       checkout.release();
-      if (checkout.isActive() !== false || discarded.has(checkout)) return null;
-      released = true;
+      if (retired.has(checkout) || checkout.isActive() !== false) return null;
+      retired.add(checkout);
       return {
         data, error: null, completion: "committed", operation,
         ...(receiptHash === undefined ? { stateHash } : { receiptHash }),
@@ -182,7 +182,7 @@ export function createTikTokFirstLinkCommitTransport(driver: Driver, commandTime
     } catch {
       return null;
     } finally {
-      if (checkout && !released) {
+      if (checkout && !retired.has(checkout)) {
         try {
           if (open) await execute(checkout, command("rollback", "ROLLBACK"), "ROLLBACK", "I");
         } catch {

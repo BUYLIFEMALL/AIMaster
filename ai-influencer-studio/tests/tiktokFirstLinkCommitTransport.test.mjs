@@ -226,11 +226,77 @@ test("a release that failed to retire the checkout emits no ACK", async () => {
   assert.deepEqual(f.events.map(([, phase]) => phase), ["begin", "statement", "commit", "release", "discard"]);
 });
 
-test("the same lease cannot be reused, including with fresh operation evidence", async () => {
+test("immediately redelivering a released checkout invokes no lease methods and emits no ACK", async () => {
   const f = driverFixture({ reuse: true });
   assert.equal((await f.transport.call("consume", consume)).data, true);
+  const eventsAfterRelease = [...f.events];
+  assert.equal(await f.transport.call("save", save), null);
+  assert.deepEqual(f.events, eventsAfterRelease);
+});
+
+test("redelivering a released checkout leaves an unrelated active checkout alone", async () => {
+  const beganStatement = deferred();
+  const resume = deferred();
+  const f = driverFixture({ async observe({ phase, run }, frames) {
+    if (phase === "statement" && run.operation === "save") {
+      beganStatement.resolve();
+      await resume.promise;
+    }
+    return frames;
+  } });
+  let acquisitions = 0;
+  const { transport, writeState } = createTikTokFirstLinkCommitTransport({
+    async checkout() {
+      return ++acquisitions === 3 ? f.leases[0] : f.driver.checkout();
+    },
+  });
+  assert.equal((await transport.call("consume", consume)).data, true);
+  const pending = transport.call("save", save);
+  await beganStatement.promise;
+  const eventsBeforeDuplicate = [...f.events];
+  const duplicate = await writeState("issue", { binding, state });
+  resume.resolve();
+  const saved = await pending;
+  assert.equal(duplicate, null);
+  assert.equal(saved?.data, true);
+  assert.deepEqual(f.events, [...eventsBeforeDuplicate, [2, "commit"], [2, "release"]]);
+});
+
+test("a released checkout redelivered after an acquisition timeout invokes no lease methods", async () => {
+  const f = driverFixture();
+  const late = deferred();
+  let first = true;
+  const { transport } = createTikTokFirstLinkCommitTransport({
+    async checkout() {
+      if (!first) return late.promise;
+      first = false;
+      return f.driver.checkout();
+    },
+  }, 20);
+  assert.equal((await transport.call("consume", consume)).data, true);
+  const eventsAfterRelease = [...f.events];
+  assert.equal(await transport.call("save", save), null);
+  late.resolve(f.leases[0]);
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(f.events, eventsAfterRelease);
+});
+
+test("a throwing release remains unconfirmed and permits one discard", async () => {
+  const f = driverFixture({ reuse: true, release() { throw new Error("synthetic release failure"); } });
+  assert.equal(await f.transport.call("consume", consume), null);
   assert.equal(await f.transport.call("save", save), null);
   assert.deepEqual(f.events.map(([, phase]) => phase), ["begin", "statement", "commit", "release", "discard"]);
+});
+
+test("a throwing rollback remains unconfirmed and permits one discard", async () => {
+  const f = driverFixture({ reuse: true, observe({ phase }, frames) {
+    if (phase === "statement") return [{ ...frames[0], rows: [] }, frames[1]];
+    if (phase === "rollback") throw new Error("synthetic rollback failure");
+    return frames;
+  } });
+  assert.equal(await f.transport.call("consume", consume), null);
+  assert.equal(await f.transport.call("save", save), null);
+  assert.deepEqual(f.events.map(([, phase]) => phase), ["begin", "statement", "rollback", "discard"]);
 });
 
 test("concurrent reuse of one active lease invalidates both attempts", async () => {
