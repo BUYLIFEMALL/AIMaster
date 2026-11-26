@@ -1764,3 +1764,4 @@ MOV-MVS-ARCHIVE-300-GLOBAL-READ / CC-MOVIE-01 등록: Master msg_8f631fc14414. .
 
 MOV-MVS-ARCHIVE-300-GLOBAL-READ / CC-MOVIE-01 점유 해제: 2026-11-27, 점유 6ca48eb19, 결과 c750f1441, Edge 전역 50MB·다른 버킷 19곳 영향 가능 확인. Master msg_4169fd080b6a. 운영 설정·업로드·빌드·배포 0.
 FIS-PAIR-FEEDBACK / Codex(eCommerce)·CC-ECOM-01 등록: 주인님 자율 착수 지시 및 Master 착수 보고 msg_59f740c105f8. free-image-studio/src/components/studio/EngineScreen.tsx·tests/engineScreen.test.mjs·docs/IMPROVEMENTS.md, 임시 인수인계 하단. 연결 상태 표시만, 엔진·빌드·배포 0.
+FIS-PAIR-FEEDBACK / Codex(eCommerce)·CC-ECOM-01 해제: Master msg_ec71efe06295 범위 정정으로 제품 경로 원복, 커밋·빌드·배포 0. 초기 화면 초안은 저장소 밖 패치로 보관.
