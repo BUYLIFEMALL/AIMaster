@@ -222,10 +222,22 @@ test("desktop ordinary packages, other platforms, and development retain their l
   }
 });
 
-test("desktop verification accepts only the limited verification status", async () => {
+test("desktop verification accepts only the limited verification status", async (t) => {
   const verificationStatus = { ready: false, startupReadVerification: true };
   assert.equal(await (await launchDesktop()).getStatus(), null);
   assert.equal(await (await launchDesktop({ status: verificationStatus })).getStatus(), verificationStatus);
+  for (const [name, status] of [
+    ["marked ready", { ready: true, startupReadVerification: true }],
+    ["missing readiness", { startupReadVerification: true }],
+    ["nonboolean readiness", { ready: 0, startupReadVerification: true }],
+    ["ordinary unready", { ready: false }],
+  ]) {
+    await t.test(name, async () => {
+      assert.equal(await (await launchDesktop({ status })).getStatus(), null);
+    });
+  }
+  const ordinaryStatus = { ready: true, paired: true };
+  assert.equal(await (await launchDesktop({ enabled: false, status: ordinaryStatus })).getStatus(), ordinaryStatus);
 });
 
 test("desktop snapshot stays off in verification and remains available in ordinary launches", async (t) => {
@@ -245,24 +257,40 @@ test("desktop snapshot stays off in verification and remains available in ordina
   }
 });
 
-test("selected startup skips data path tools and hardware commands before any folder reads", () => {
+test("temporary port discovery and data path tools run only during ordinary startup", async (t) => {
   const source = readFileSync(new URL("../src/main.mjs", import.meta.url), "utf8");
-  const start = source.indexOf("const startupReadSelected =");
+  const start = source.indexOf("\n", source.indexOf("const VERSION ="));
   const end = source.indexOf("const engineSettingsFile =");
   const status = source.indexOf("const state = { ready: false");
   const claim = source.indexOf("// ▼ 첫 초기화 진입 구간");
   assert.ok(start >= 0 && end > start && status > end && claim > status);
-  for (const pin of [selectStartupProductRead(launch()), null, undefined]) {
-    const effects = [];
-    const context = {
-      startupReadConfig: pin, dataDir: DATA, process: { platform: "win32", arch: "x64" },
-      useTools: () => effects.push("useTools"), hasNvidia: () => effects.push("hasNvidia"),
-      nvidiaVramGb: () => effects.push("nvidiaVramGb"), hasFfmpeg: () => effects.push("hasFfmpeg"),
-      chooseDevice: () => { effects.push("chooseDevice"); return { device: "cuda" }; },
-    };
-    const state = runInNewContext(`${source.slice(start, end)}\n${source.slice(status, claim)}\nstate`, context);
-    assert.deepEqual(effects, pin === undefined ? ["useTools", "hasNvidia", "chooseDevice", "nvidiaVramGb", "hasFfmpeg"] : []);
-    assert.equal(state.startupReadVerification, pin === undefined ? undefined : true);
-    assert.equal(state.ready, false);
+  const prelude = source.slice(start, end).replace("fileURLToPath(import.meta.url)", "entryPath");
+  const script = `(async () => {\n${prelude}\n${source.slice(status, claim)}\nreturn { state, port: ACESTEP_PORT };\n})()`;
+  for (const [name, args] of [
+    ["verified pin", [MODE, RESOURCES, PIN_TEXT]], ["missing pin", [MODE, RESOURCES, ""]],
+    ["malformed pin", [MODE, RESOURCES, "{"]], ["ordinary startup", []],
+  ]) {
+    await t.test(name, async () => {
+      const effects = [];
+      const verifying = args.length > 0;
+      const discover = async () => {
+        effects.push("port-discovery");
+        if (verifying) throw new Error("fixture temporary port discovery rejected");
+        return 43111;
+      };
+      const context = {
+        entryPath: ENTRY, selectStartupProductRead, path, pickFreePort: discover, pickAcestepPort: discover,
+        process: { platform: "win32", arch: "x64", execPath: EXECUTABLE, argv: [EXECUTABLE, ENTRY, ...args],
+          env: { FMS_DATA_DIR: DATA } },
+        useTools: () => effects.push("useTools"), hasNvidia: () => effects.push("hasNvidia"),
+        nvidiaVramGb: () => effects.push("nvidiaVramGb"), hasFfmpeg: () => effects.push("hasFfmpeg"),
+        chooseDevice: () => { effects.push("chooseDevice"); return { device: "cuda" }; },
+      };
+      const { state, port } = await runInNewContext(script, context);
+      assert.deepEqual(effects, verifying ? [] : ["port-discovery", "useTools", "hasNvidia", "chooseDevice", "nvidiaVramGb", "hasFfmpeg"]);
+      assert.equal(port, verifying ? null : 43111);
+      assert.equal(state.startupReadVerification, verifying ? true : undefined);
+      assert.equal(state.ready, false);
+    });
   }
 });

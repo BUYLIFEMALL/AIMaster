@@ -95,7 +95,8 @@ async function getStatus() {
   try {
     const r = await fetch(STATUS_URL, { signal: AbortSignal.timeout(1500) });
     const status = r.ok ? await r.json() : null;
-    return STARTUP_READ_VERIFICATION && status?.startupReadVerification !== true ? null : status;
+    if (STARTUP_READ_VERIFICATION && (status?.startupReadVerification !== true || status.ready !== false)) return null;
+    return status;
   } catch {
     return null;
   }
