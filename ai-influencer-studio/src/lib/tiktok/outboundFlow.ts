@@ -86,8 +86,8 @@ function classifyInit(value: unknown): Observation {
   if (!isRecord(value) || !isRecord(value.error)) return "unconfirmed";
   if (value.httpStatus === 401 && value.error.code === "access_token_invalid") return "rejected";
   if (value.httpStatus === 200 && value.error.code === "ok" && isRecord(value.data) &&
-      typeof value.data.publish_id === "string" && value.data.publish_id.length > 0 &&
-      typeof value.data.upload_url === "string" && value.data.upload_url.length > 0) return "accepted";
+      typeof value.data.publish_id === "string" && value.data.publish_id.trim().length > 0 &&
+      typeof value.data.upload_url === "string" && value.data.upload_url.trim().length > 0) return "accepted";
   return "unconfirmed";
 }
 

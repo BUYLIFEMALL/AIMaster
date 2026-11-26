@@ -352,3 +352,35 @@ test("explicit provider rejection, malformed success and unknown observation com
     hiddenOutput(result, uncertain.proofs);
   }
 });
+
+test("blank success evidence leaves a single original observation unconfirmed", async () => {
+  for (const patch of [{ publish_id: "   " }, { upload_url: " \t " }, { publish_id: "\u00a0", upload_url: "\t\n" }]) {
+    const data = Object.freeze({ ...accepted.data, ...patch });
+    const f = fixture({ init: () => ({ ...accepted, data }) });
+    const result = await f.start(intent);
+    assert.deepEqual(result, unconfirmedInit);
+    const { proofHash, ...original } = f.claims[0];
+    assert.match(proofHash, /^[0-9a-f]{64}$/);
+    assert.deepEqual(f.observations, [{ ...original, outcome: "unconfirmed", validProof: true }]);
+    assert.deepEqual(f.dispatches, [{ ...intent, accessOnly: true }]);
+    hiddenOutput(result, f.proofs);
+
+    const beforeReplay = f.calls.length;
+    assert.deepEqual(await f.start(intent), noHandoff);
+    assert.deepEqual(f.calls.slice(beforeReplay), ["access", "draft", "access", "claim"]);
+    assert.equal(f.dispatches.length, 1);
+    assert.equal(f.observations.length, 1);
+  }
+});
+
+test("nonblank success evidence is accepted without changing or recording the provider values", async () => {
+  const data = Object.freeze({ publish_id: ` ${publishId} `, upload_url: `\t${uploadUrl} ` });
+  const f = fixture({ init: () => ({ ...accepted, data }) });
+  const result = await f.start(intent);
+  assert.deepEqual(result, { kind: "accepted", handoff: "attempted" });
+  assert.deepEqual(f.dispatches, [{ ...intent, accessOnly: true }]);
+  const { proofHash, ...original } = f.claims[0];
+  assert.match(proofHash, /^[0-9a-f]{64}$/);
+  assert.deepEqual(f.observations, [{ ...original, outcome: "accepted", validProof: true }]);
+  hiddenOutput({ result, observations: f.observations }, f.proofs);
+});
