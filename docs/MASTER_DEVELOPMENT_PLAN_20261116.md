@@ -3477,3 +3477,7 @@ SNS reports production `member_posted_assets` has 0 rows, so no current bucket-w
 - Orca `msg_21d19d9cecac` 요청으로 Harness sync/status와 CHECKPOINT를 대조했다. `RUNNING_WITH_HUMAN_PENDING`, rev40/seq747, 12 roles·96 assignments·22 human entries·ownerCoverage 11/12 due, sourceCheckedAt `2026-11-26T19:34:07Z`. 이전 점검 대비 새 이벤트·보고·큐 요청·담당 수락·카운트 변화가 없었다.
 - 전체 due 역할·결과물 시간·worker-list 재확인: Workspace/ECOM 기존 작업은 liveness unverifiable, AG-UI Mac Tester 결과/수락 미확인, Blog triage acknowledgement 미도착. B2B fixture/runtime, Movie 승인, Music endpoint/Mac 검증, Realty user hold, SNS/AIF scope 결정, Support 직접 지시 등 나머지 재개 조건도 미해소. 안전한 새 배정이 없어 대기 조건을 유지하고 재전송/대체 배정하지 않았다.
 - 타 세션 소유 dirty 작업표는 보존했다. 새 테스트·배포·운영 DB·유료 호출은 없었다.
+### 2026-11-27 07:30 KST — 30분 Master 정기 점검, 변경 없음
+- Orca `msg_f8cb9d75904c` 정기 지시를 적용했다. Harness sync/status와 `CHECKPOINT.json`은 `RUNNING_WITH_HUMAN_PENDING`, rev40/seq747, 12 roles·96 assignments·22 human entries·ownerCoverage 11/12 due로 일치한다. sourceCheckedAt `2026-11-26T19:34:07Z`, counts, sequence 모두 이전 점검과 동일하며 새 요청·보고는 없다.
+- 담당별 due ref, 역할보고/결과 시간, 큐 및 worker-list를 재확인했다. Workspace/ECOM liveness 미확인, AG-UI Mac QA와 Blog triage ack 대기, 나머지는 기록된 사람 승인·fixture·사용자 hold·endpoint 조건이 미해소다. 안전한 새 작업이 없어 중복 배정 없이 담당·재개 조건을 유지했다.
+- 타 세션 소유 dirty 문서는 편집하지 않았다. 테스트·배포·운영 DB·유료 호출 없음.
