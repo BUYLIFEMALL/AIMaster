@@ -1,7 +1,7 @@
 # P3 — 페르소나 「회원이 지울 때까지 보관」 중앙 정리 예외 준비 (2026-11-26, CC-SNS-01)
 
 - 근거: 주인님 「ㄴ으로 하고 회원이 지울 때까지 보관해」(설계 `docs/DESIGN_20261125_PERSONA_RETENTION.md`), Master `msg_583801fe0ee2`(준비만 — 공용 함수 운영 적용은 Master가 범위 점유 확인 뒤 별도 배정).
-- 상태: **운영 미적용.** 이 문서와 `tests/sql/candidates/aif_persona_keep_*.sql` 3파일만 만들었다.
+- 상태: **2026-11-26 19:46 KST 운영 적용 완료.** 이력 `20261126104630 aif_persona_keep_expired_skip`.
 
 ## 1. 현재 운영 중앙 정리 함수 (읽기 대조 2026-11-26)
 - `public.member_storage_expired_files(max_rows integer default 500)` — sql·stable·security definer·`search_path ''`, 본문 md5(CR 제거) **9c16f51cae3a25bb623b7e9f47c64df3**.
@@ -72,8 +72,14 @@ where p.oid = to_regprocedure('public.member_storage_expired_files(integer)');
 4. **원복.** 별도 운영 승인과 Master 순번을 받은 지정 작업자가 `tests/sql/candidates/aif_persona_keep_rollback.sql`의 SHA-256 `2499d80361038085ea54709a6213f51fa58dc77c21a0d33af19c61ab64e3c97c`를 대조한 뒤 적용한다. 같은 조회로 원문 MD5·함수 속성·ACL·두 버킷 예외·`persona_marker=false`를 확인하고 원복 이력을 별도로 남긴다. 원복 SQL은 함수 정의를 돌려놓으며 ACL 자체의 변경은 복구하지 않는다. ACL이 다르면 별도 조정이 필요하다.
 
 ## 5. 남은 것
-- 공용 함수(다른 담당·0077과 같은 영역) 편집이라 운영 적용 순번·범위 점유는 Master 결정.
-- 장소·프롬프트를 같은 예외에 넣을지는 미결정(지금 결정은 「ㄴ = 페르소나만」).
+- v1.40에서 저장 코드를 꺼 둔 상태로 배포했다. 이관·임시 파일 회수 연결, 보호 조건 검증, 기능 활성화가 남아 있다.
+- 보관 예외 적용 범위는 페르소나다. 장소·프롬프트는 별도 결정 대기다.
+
+### 5-1. 운영 적용 결과 (2026-11-26)
+
+주인님 진행 지시와 Master 첫 순번 `msg_e0a0906ccd3f`. 적용 직전 원문 MD5 `9c16f51cae3a25bb623b7e9f47c64df3`, ACL, 기존 두 버킷 예외, 관련 실행 0을 확인했다. 고정 후보 SHA-256 `f97a39b407f635fbc572c3195c3eb8adb86f879388aa9661769efb3074d03a05`를 1회 적용했다.
+
+사후 조회에서 후보 MD5 `b74bac3208eaf8f2bdea8023e728c465`, 페르소나 경로 예외, 이력 1건, 두 기존 버킷 예외, `service_role` 실행 권한 및 일반 역할의 실행 불가를 확인했다. v1.40의 기존 자료 목록은 시험 계정에서 HTTP 200과 항목 3건으로 확인했다.
 
 ## 6. 격리 실제 함수 시험 결과 (2026-11-26, Master `msg_620d38bac117`)
 - 시험: `tests/sql/persona_keep_p3.test.mjs` — 로컬 Docker `aww-pg-test`(`_fixtureGuard` 지문 확인)에 전용 새 DB `qa_aif_p3_keep_20261126`, 끝나면 oid 확인 뒤 삭제(잔류 0 확인). 운영 접속 0.
