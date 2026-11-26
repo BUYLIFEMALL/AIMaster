@@ -1,3 +1,5 @@
+> **⏳ 통합 완료·미배포 대기 (2026-11-27, Master `6c79018a0`) — Perplexity 독립 QA 3건 보완**: 인증 확인이 지연된 연속 제출은 수집 1회만 허용하고, 회원 전환 후 이전 회원의 늦은 인증·키·모델 응답과 설정 저장을 무시하며, 두 설정 링크에서 같은 회원의 주제·카테고리 초안을 한 번 복원합니다. 고정 후보 Windows 독립 검수 `msg_6253c526eed6`: 집중 50/50, 회귀 149/149, TypeScript 통과, 추가 모의 재현 통과. 고정 수정 tree `d014ee0df36237ed1f727183d29ecd1c332b6d5a`, 전체 patch SHA-256 `bbd4f84a3d150bdc0ed848ac276aeb5e274a6e87e658f8a35cdd2e866a608663`; Browser/Flight·회원/제공자 API·DB·설치·build·배포·push는 미실행. 버전 변경 없이 다음 승인 배포 묶음에 포함합니다.
+
 > **⏳ 미배포 대기(2026-11-26, CC-BLOG-01, Master msg_c37d55ec0cf7) — Perplexity 공용 사본 기준 분리**: 티스토리 재사용을 위해 `utils/ai/perplexityModels.ts`에서 브라우저 저장 부분을 새 `utils/ai/perplexitySetting.ts`로 떼어냄(동작 같음). 공용 사본 `perplexity-shared-*` 4개(모델·오류·화면 회원·요청 회원)의 기준이 이 앱. 시험 350/350.
 
 > **⏳ 미배포 대기(2026-11-26, CC-BLOG-01, Master msg_7c0e0a98edba) — 후보 화면 빠른 로그아웃→다른 회원 로그인 초기화**: `utils/memberScreenGate.ts` markDisplayed·planAfterAuth, A 화면에서 로그아웃·B 로그인이 같은 차례여도 B 조회 전에 A 후보·초안·카테고리·오류·결과 초기화, B 조회 1회, 로그인 이동 0. 시험 `tests/member-screen-gate.test.cjs` 13개. 다음: Mac 재검수.
