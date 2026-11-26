@@ -1704,3 +1704,5 @@ ENGINE-089-STARTUP-OWNER-SESSION-GO-MODE / Codex(Music): Master msg_e63ad2244d7c
 ENGINE-089-STARTUP-OWNER-SESSION-GO-MODE / Codex(Music) release: 2026-11-26, claim 66b9a757e, fixed 61913bc9f / helper 1ede5acf. Windows D: NTFS test tag 14 top + 34 sub pass including actual child input deadline. Legacy r5/r6 artifact hashes match. Static Windows tagged/untagged and Mac x64/arm64 vet pass. Test processes, artifacts and roots 0. Windows independent QA then Mac QA pending.
 
 ENGINE-089-STARTUP-OWNER-SESSION-QA-JOIN / Codex(Music): Master msg_90efc4c38426. New free-music-studio/engine/tests/startupOwnerSessionExecutable.test.mjs only. 61913bc9f / engine e305e456, pinned test EXE e90bb2dd, adapter b0f4ff4e. Opt-in GT1_Mega D: NTFS synthetic root only; no product, install or release.
+
+ENGINE-089-STARTUP-OWNER-SESSION-QA-JOIN / Codex(Music) release: 2026-11-26, claim 727668d4d, fixed c5262ce20 / engine 9605a7c2. Windows opt-in fixed test EXE 7/7 (six cases), default opt-in test skipped and 70/70 injected tests pass. Own fixtures and children 0. Windows independent QA pending.
