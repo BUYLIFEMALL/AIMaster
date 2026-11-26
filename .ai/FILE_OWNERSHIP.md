@@ -1626,3 +1626,5 @@ ENGINE-089-STARTUP-READ-BOUNDARY / Codex(Music): Master msg_5920b66056b2. free-m
 ENGINE-089-STARTUP-READ-BOUNDARY / Codex(Music) 해제: 고정 95e692ede, Node 주입 집중 70/70·관련 182/182, 실패·건너뜀 0. 승인 두 경로 미커밋 0. Mac 독립 검수 대기.
 
 ENGINE-089-STARTUP-READ-PARENT-ID / Codex(Music): Master msg_53aa234fea6a, Mac msg_b667e8e8e6d5. free-music-studio/engine/{src/startupReadBoundary.mjs,tests/startupReadBoundary.test.mjs} 두 파일, 합성 목록의 부모 ID 중복만. 실제 OS/Go·main·회원·공용·설치·배포 제외.
+
+ENGINE-089-STARTUP-READ-PARENT-ID / Codex(Music) 해제: 고정 9881642c7, Node 주입 집중 77/77·관련 182/182, 실패·건너뜀 0. 승인 두 경로 미커밋 0. Mac 국소 재검수 대기.
