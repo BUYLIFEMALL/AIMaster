@@ -1722,3 +1722,5 @@ ENGINE-089-STARTUP-READ-AUTHORITY-DISCARD / Codex(Music): Master msg_0abcb8055ed
 ENGINE-089-STARTUP-READ-AUTHORITY-DISCARD / Codex(Music) release: 2026-11-26, claim 19094d7ff, fixed cd254768f / engine 5d46df0a. Focused 17/17, related 296/296, prior fixed source 14 expected failures. Same listening round only, invalidated reads and new calls blocked, selected hold and default startup preserved. Mac independent QA pending.
 
 ENGINE-089-STARTUP-READ-LISTENING-STATE / Codex(Music): Master msg_cda84d74f288. free-music-studio/engine/src/main.mjs and free-music-studio/engine/tests/bootRecovery.test.mjs only, cd254768f / engine 5d46df0a. Selected read listening state and delayed close test only; no real sockets, NTFS/EXE, install or release.
+
+ENGINE-089-STARTUP-READ-LISTENING-STATE / Codex(Music) release: 2026-11-26, claim cc26ed300, fixed 529745652 / engine 73f5072b. New regression 3/3, broader focused 20/20, related 299/299. Baseline 3 expected failures with three extra calls in both timing cases; fixed extra calls 0 and no reactivation. Mac independent QA pending.
