@@ -1506,6 +1506,7 @@ AIF-TIKTOK-OUTBOUND-STATUS-MOCK / Codex(SNS) CC-SNS-01: Master msg_a8f03c1b7ae3 
 AIF-TIKTOK-OUTBOUND-STATUS-MOCK / Codex(SNS) CC-SNS-01 해제: 93a5823f6 (집중 14/14·스킵 0, 상태 역순 회귀 3건).
 AIF-TIKTOK-OUTBOUND-ATTEMPT-LAB / Codex(SNS) CC-SNS-01: Master msg_350691380690 배정. 신규 ai-influencer-studio/tests/sql/candidates/aif_tiktok_outbound_attempt_candidate.sql·tests/sql/tiktok_oauth_outbound_attempt.test.mjs만. 로컬 PG 시도 및 관찰.
 AIF-TIKTOK-OUTBOUND-ATTEMPT-LAB / Codex(SNS) CC-SNS-01 해제: 95d808772 (격리 PostgreSQL 7/7·스킵 0, DB·역할 5개·연결 잔류 0).
+AIF-TIKTOK-ATTEMPT-CONFLICT-LAB / Codex(SNS) CC-SNS-01: Master msg_30f93d04e493 배정. ai-influencer-studio/tests/sql/candidates/aif_tiktok_outbound_attempt_candidate.sql·tests/sql/tiktok_oauth_outbound_attempt.test.mjs만. 종결 관찰 충돌 중 새 청구 차단.
 
 ENGINE-089-OWNER-HELPER-W5-WINDOWS-DIRECT-OBSERVE / Codex(Music) 해제: 코드 a26f9c6ba, 기록 fbcdf45bc, 고정 Go 36/36·Node 465/465·Electron 1/1, 독립 검수 대기.
 
