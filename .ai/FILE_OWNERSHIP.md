@@ -1759,3 +1759,5 @@ ECOM-20261127-RESUME-NOTE / Codex(eCommerce)·CC-ECOM-01 등록: 주인님 작�
 ECOM-20261127-RESUME-NOTE / Codex(eCommerce)·CC-ECOM-01 해제: 74557c295 (인수인계 한 줄), 집중 57/57. 제품 편집·빌드·배포 0.
 
 MOV-M4-GIF-PRIVACY-READ / CC-MOVIE-01 점유 해제: 2026-11-27, 점유 9ea32e807, 결과 4bafc72f7, GIF 트리 4e8c457d. 브라우저 OCR 후보·선택 적용·검수 기준 문서 완료. 기존 시험 54/54, 저작권 고지 통과. 제품 변경·운영 0.
+
+MOV-MVS-ARCHIVE-300-GLOBAL-READ / CC-MOVIE-01 등록: Master msg_8f631fc14414. .ai/results/MOV-MVS-ARCHIVE-300-CC-MOVIE-01.md에 11-27 Edge 상한 읽기와 버킷 영향 집계만 추가. 설정·업로드·빌드·배포 0.
