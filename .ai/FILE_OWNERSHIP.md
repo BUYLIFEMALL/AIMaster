@@ -1714,3 +1714,5 @@ ENGINE-089-DATA-OWNER-CHILD-LIFETIME / Codex(Music): Master msg_24fe0a3e01fa. Ne
 ENGINE-089-DATA-OWNER-CHILD-LIFETIME / Codex(Music) release: 2026-11-26, claim 9a758eba1, fixed 9aab5c7f6 / blob eaed695d6b2abb223a9f967f4f0d0ccea6201379. Windows D: NTFS tagged 4 top + 6 sub pass, no skips. Linked writer signaled after forced holder exit; control remained blocked until exact handle cleanup. Busy/needs-check and armed unchanged, no continue. Own roots, test artifacts and child residue 0. Windows independent QA pending.
 
 ENGINE-089-STARTUP-PENDING-PORT-LOSS / Codex(Music): Master msg_95d5e8148130. free-music-studio/engine/tests/bootRecovery.test.mjs only, 9aab5c7f6 / engine f707f1ab / file 688ee97a. Pending selected-read EventEmitter cases only; no product main, real sockets, NTFS/EXE, install or release.
+
+ENGINE-089-STARTUP-PENDING-PORT-LOSS / Codex(Music) release: 2026-11-26, claim 809d3b355, fixed 60a6fae9a / blob 02523c33b86def92e02527e6624c2c86edf4e18f. Focused 4/4. error/close claimed=true, release=false, late read completes in all three; held public state and effects zero. Product code untouched. Mac independent QA pending.
