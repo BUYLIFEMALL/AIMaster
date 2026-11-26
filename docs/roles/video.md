@@ -1,11 +1,11 @@
 # 영상
 
 - 담당: Codex(Video) 임시 대행 · 팀 ID `CC-MOVIE-01` · 역할 `video` · 기존 담당 Claude(Video) `claude-win-video`
-- 임시 작업 세션: `codex-win-20261126-video`(GT1_Mega, Edge 실제 창) · Orca `term_b47d9465-18ea-471d-a176-0702745f7bdd` · Master 인수 보고 `msg_85413da28a47`
+- 임시 작업 세션: `codex-win-20261126-video`(GT1_Mega, Edge 실제 창) · 현재 Orca `term_d732e990-a67f-4dff-ba40-9afb58e7a55d`(회신 `msg_4ac6e78fedde`) · Master 인수 보고 `msg_85413da28a47`
 - 맡은 폴더: `ai-video-studio/` · 공용 `ai-video-*` 기준 코드 · 영상 합치기 공용화(`video-edit-composer` 예정) · `infinite-loop-video/` · 내 PC 렌더러 영상 쪽(`video-to-gif/local-renderer` 영상 명령) · 실제로 함께 맡아 온 폴더: `shorts-onestop-studio/`(v1.59) · `shots/`(v1.51) · `music-video-studio/`(v1.31, 음악 담당과 겹침) · `video-to-gif/`(v1.33) · `youtube-viral-studio/`(v1.30) — 버전은 2026-11-18 코드 `version.ts`·이 파일 배포 기록 기준
 - 카테고리: 유튜브·멀티미디어(영상)
 - 주력 업무: 영상 연동 레퍼런스·영상 합치기·무료 브라우저/내 PC 렌더
-- 마지막 갱신: 2026-11-26 Codex(Video) — [임시 인수](../HANDOFF_20261126_VIDEO_TO_CODEX.md), AVS M2-2 중복 클릭 독립 재검수 및 Master 수락 확인
+- 마지막 갱신: 2026-11-26 Codex(Video) — [임시 인수](../HANDOFF_20261126_VIDEO_TO_CODEX.md), AVS M2-2 Master 수락 및 [Shots v1.52·0079 순번 대조](../../.ai/results/SHOTS-V152-RELEASE-CC-MOVIE-01.md)
 
 ## 작업지시 요청 지침 (2026-11-20 주인님 지시: 「왜 쉬고 있지 작업이 끝났으면 master에게 다음 작업지시 요청을 해서 작업을 할당 받거나 너가 해야될 다음 작업을 찾아서 master에게 작업지시 해달라고 요청해 작업지시 요청 지침으로 등록하고 앞으로 지키도록 해」)
 - **작업 결과를 Master에게 보고(ready_review)한 같은 턴 안에서 바로 다음 작업지시를 요청한다. 보고만 하고 대기 상태로 멈추지 않는다.**
@@ -18,6 +18,7 @@
 ## 지금 하는 일
 | 프로그램 | 작업 | 시작 | 상태 |
 |---|---|---|---|
+| `shots` | SHOTS-V152-RELEASE 읽기 대조 `f96032e4c` | 2026-11-26 | 운영 v1.52 및 0078 이력 확인. 별도 0079 SQL 적용 경로·중앙 0077 순번·이번 독립 검수 회신 대기. [대조 결과](../../.ai/results/SHOTS-V152-RELEASE-CC-MOVIE-01.md) |
 | `ai-video-studio` | MOV-M2-2 트랙별 소리 크기 제안의 중복 클릭 수정 `e93564135` | 2026-11-25 | 맥미니 독립 패널 통과(`msg_bce9a5d06465`)·Master 수락·점유 해제(`4cc977257`). 미배포. 실제 로그인 화면에서 트랙 측정·적용·저장·복구는 검수 배정 대기 |
 | `shorts-onestop-studio`↔`shop-detail-page` | MOV-20261119-01 시험 쇼츠 `UJDJnEsKTdM` 일부 공개 업로드·확인 카드까지 통과. 내 대본 상품 출처 수정 `e11bd8d19` 미배포 | 2026-11-23 | ready_review — 맥미니 첫 붙이기·중복 PASS(`961478fa7`)·DB 대조 통과. 다음 첫 단계: Master 최종 판정, 수정은 다음 배포 묶음 |
 | `video-to-gif` | **v1.35 배포 완료(2026-11-20)** — 크기 변경 녹화 GIF 고정 캔버스 `389a12a07`+`b4ba68bc5`, `dpl_2uuLRMitXmnAG9vNBzjdFjsm5wGy`, 운영 B1~B3 통과 | 2026-11-20 | 완료 — 내 PC 렌더러 같은 방식은 별도 후보 |
