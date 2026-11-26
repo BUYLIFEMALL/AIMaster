@@ -1524,6 +1524,7 @@ AIF-TIKTOK-FIRST-LINK-AEAD-SPLIT / Codex(SNS) CC-SNS-01: Master msg_1a52014cedfc
 AIF-TIKTOK-FIRST-LINK-AEAD-SPLIT / Codex(SNS) CC-SNS-01 해제: 0f4c8eb6c (모의 91/91·타입 통과, v1 고정 blob 원복·SQL 핀 일치).
 AIF-TIKTOK-FIRST-LINK-STORE / Codex(SNS) CC-SNS-01: Master msg_f4b453cd4c1b 배정. 신규 ai-influencer-studio/src/lib/tiktok/firstLinkTokenConnectionStore.ts 및 tests/tiktokOAuthFirstLinkConnection.test.mjs만. 주입 로컬 모의. 배선·운영 0.
 AIF-TIKTOK-FIRST-LINK-STORE / Codex(SNS) CC-SNS-01 해제: ded0910b9 (신규 모의 9·관련 100 통과, 타입 통과, flow/v1·SQL 핀 일치).
+AIF-TIKTOK-FIRST-LINK-STORE-COMMIT / Codex(SNS) CC-SNS-01: Master msg_1bef743ceaa8 배정. 신규 ai-influencer-studio/tests/sql/tiktok_oauth_first_link_store_commit.test.mjs만. 고정 격리 PostgreSQL 17, 기존 SQL/제품 변경 0.
 
 ENGINE-089-OWNER-HELPER-W5-WINDOWS-DIRECT-OBSERVE / Codex(Music) 해제: 코드 a26f9c6ba, 기록 fbcdf45bc, 고정 Go 36/36·Node 465/465·Electron 1/1, 독립 검수 대기.
 
