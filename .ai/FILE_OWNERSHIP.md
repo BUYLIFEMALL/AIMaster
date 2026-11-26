@@ -1650,3 +1650,5 @@ MUSIC-STARTUP-RELEASE-HANDOFF / Codex(Music): 주인님 인수인계 기록 및 
 MUSIC-STARTUP-RELEASE-HANDOFF / Codex(Music) 해제: 기록 f0707ac19. 기록 경로 미커밋 0, 배포용 r6 제품 형식 NTFS 실측 배정 대기.
 
 ENGINE-089-STARTUP-NODE-READ-ADAPTER / Codex(Music): Master msg_2f51c081e8fc. free-music-studio/engine/{src/ownerHelper.mjs,src/startupOwnerReadAdapter.mjs,tests/ownerHelper.test.mjs,tests/startupOwnerReadAdapter.test.mjs} 네 경로. 고정 지문 Node 호출과 주입 시험만. Go/main·실 EXE·회원·설치·배포 제외.
+
+ENGINE-089-STARTUP-NODE-READ-ADAPTER / Codex(Music) 해제: 고정 1ccec7486, Node 주입 집중 61/61·호환 248 통과·실행물 조건부 10 건너뜀. 승인 네 경로 미커밋 0. Mac 모의 독립 검수 대기.
