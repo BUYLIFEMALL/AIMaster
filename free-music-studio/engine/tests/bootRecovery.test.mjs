@@ -301,7 +301,7 @@ const ENTRY_CONFIG = Object.freeze({
 const ENTRY_HOLD_STAGE = "기동 상태 확인 필요";
 const ENTRY_HOLD_MESSAGE = "엔진 데이터 폴더의 초기화 조건을 확인할 때까지 시작을 보류합니다.";
 
-function entryProbe(outcome, trace) {
+function entryProbe(outcome, trace, beforeSettingsRead) {
   const noFolder = outcome === "data-dir-absent";
   const hasSettings = ["existing-settings", "corrupt-settings"].includes(outcome);
   const setting = { name: "engine-settings.json", kind: "file", id: ENTRY_SETTINGS_ID, plain: true };
@@ -326,6 +326,7 @@ function entryProbe(outcome, trace) {
     async read(dirId, name, limit) {
       trace.push("settings-proof");
       assert.deepEqual([dirId, name, limit], [ENTRY_DIR_ID, setting.name, 65536]);
+      if (beforeSettingsRead) await beforeSettingsRead();
       return {
         dirId, entryId: setting.id, openedId: setting.id, finalId: setting.id, kind: "file",
         plain: true, linkCount: 1, eof: true,
@@ -335,7 +336,9 @@ function entryProbe(outcome, trace) {
   };
 }
 
-async function runEntry({ startupReadConfig, outcome, claimCode, platform = "win32", dataDir = ENTRY_DIR } = {}) {
+async function runEntry({
+  startupReadConfig, outcome, claimCode, platform = "win32", dataDir = ENTRY_DIR, beforeSettingsRead,
+} = {}) {
   const trace = [];
   const logs = [];
   const observed = [];
@@ -378,7 +381,10 @@ async function runEntry({ startupReadConfig, outcome, claimCode, platform = "win
       trace.push("adapter");
       assert.deepEqual(opts, ENTRY_CONFIG);
       if (outcome === "adapter-throws") throw new Error("D:\\synthetic\\private-path");
-      return entryProbe(outcome, trace);
+      const beforeRead = beforeSettingsRead
+        ? () => beforeSettingsRead({ owner, server, trace, observed, state })
+        : undefined;
+      return entryProbe(outcome, trace, beforeRead);
     },
     async readStartupBoundary(input) {
       trace.push("read-boundary");
@@ -401,6 +407,15 @@ async function runEntry({ startupReadConfig, outcome, claimCode, platform = "win
       return { async init() { trace.push("library-init"); } };
     },
   };
+  if (beforeSettingsRead) {
+    // These doubles make a caught attempt to enter any later stage visible.
+    for (const name of ["runBootRecovery", "saveEngineSettings", "createQueue", "ensureTools", "spawn", "spawnSync", "createWriteStream"]) {
+      deps[name] = () => {
+        trace.push(name);
+        throw new Error("unexpected synthetic startup effect");
+      };
+    }
+  }
   const mainEntry = MAIN_SRC.slice(MAIN_SRC.indexOf("// ▼ 첫 초기화 진입 구간"));
   assert.ok(mainEntry.startsWith(segment("첫 초기화 진입 구간")));
   // Selected cases execute the entire remaining source. Legacy exercises its real first initializers.
@@ -483,6 +498,74 @@ test("합성 보류의 연결 오류 처리에서 message getter에 접근하지
   assert.deepEqual(r.state, { ready: false, stage: ENTRY_HOLD_STAGE, error: ENTRY_HOLD_MESSAGE });
   assert.equal(r.owner.claimed, true);
   assert.equal(r.owner.active, false);
+});
+
+test("선택 읽기 대기 중 연결 권위 변동 뒤에도 공개 기동은 보류된다", async (t) => {
+  const prefix = ["claim", "guard-install", "adapter", "read-boundary", "lookup", "list", "settings-proof"];
+  const privateError = "fixture-private-pending-read-connection";
+  for (const [event, interrupt, claimed, interruptionTrace] of [
+    ["error", ({ server }) => server.emit("error", new Error(privateError)), true, []],
+    ["close", ({ server }) => server.emit("close"), true, []],
+    ["release", ({ owner }) => owner.release(), false, ["release", "close"]],
+  ]) {
+    await t.test(event, async (t) => {
+      const paused = Promise.withResolvers();
+      const resume = Promise.withResolvers();
+      let reads = 0;
+      const pending = runEntry({
+        startupReadConfig: ENTRY_CONFIG,
+        outcome: "existing-settings",
+        async beforeSettingsRead(atRead) {
+          if (++reads !== 1) return;
+          paused.resolve(atRead);
+          await resume.promise;
+        },
+      });
+      try {
+        const atRead = await Promise.race([
+          paused.promise,
+          pending.then(() => { throw new Error("read finished before the fixture reached its barrier"); }),
+        ]);
+        assert.equal(atRead.owner.server, atRead.server);
+        assert.equal(atRead.owner.claimed, true);
+        assert.equal(atRead.state.ready, false);
+        assert.deepEqual(atRead.trace, prefix);
+        assert.deepEqual(atRead.observed, []);
+        await interrupt(atRead);
+        assert.equal(atRead.owner.claimed, claimed);
+        assert.deepEqual(atRead.observed, []);
+        assert.deepEqual(atRead.trace, [...prefix, ...interruptionTrace]);
+      } finally {
+        resume.resolve();
+      }
+      const r = await pending;
+      assert.deepEqual(r.trace, [...prefix, ...interruptionTrace, "list", "settings-proof", "lookup", "guard-uninstall"]);
+      assert.equal(reads, 2);
+      assert.equal(r.owner.claimed, claimed);
+      assert.equal(r.owner.active, false);
+      assert.deepEqual(r.logs, event === "error" ? ["⚠ 연결 문 오류가 발생했습니다."] : []);
+      assert.deepEqual(r.state, { ready: false, stage: ENTRY_HOLD_STAGE, error: ENTRY_HOLD_MESSAGE });
+
+      // Current behavior. The entry passes a Boolean snapshot to the reader
+      // and discards its eventual result even when the authority changed.
+      assert.deepEqual(r.observed, [{
+        state: "observed", kind: "existing-settings", dirId: ENTRY_DIR_ID,
+        settings: { fileId: ENTRY_SETTINGS_ID, gen: 4, value: { gen: 4, private: "fixture-placeholder" } },
+      }]);
+      t.diagnostic(`claimed=${r.owner.claimed}, late read=${r.observed[0].kind}, public ready=false`);
+
+      // Call the captured listener for response formatting only. A closed
+      // transport would not accept these requests.
+      const origin = SCOPED_SITE_ORIGINS[0];
+      const status = r.request("GET", "/status", origin);
+      assert.equal(status.status, 200);
+      assert.deepEqual(JSON.parse(status.body), {
+        name: "AI 무료음악 자동화 엔진", version: "fixture", ready: false, stage: ENTRY_HOLD_STAGE, error: ENTRY_HOLD_MESSAGE,
+      });
+      const denied = r.request("POST", "/queue", origin);
+      assert.deepEqual([denied.status, JSON.parse(denied.body).error], [503, STARTING_MESSAGE]);
+    });
+  }
 });
 
 test("포트 확보 실패면 주입 여부와 무관하게 읽기와 초기화에 진입하지 않는다", async () => {
