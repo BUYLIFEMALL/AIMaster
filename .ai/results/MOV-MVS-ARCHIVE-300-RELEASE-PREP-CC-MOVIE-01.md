@@ -18,6 +18,7 @@
 | 검사·진입점·기록 | `tests/music.test.mjs`, `tests/renderArchive.test.mjs`, `package.json`의 시험 명령, `docs/IMPROVEMENTS.md` |
 
 - 고정 후보의 `APP_VERSION`은 v1.32다. 저장소의 릴리스 번호 규칙에 따라 v1.33으로 올리려면 승인 범위에 버전 메타데이터 경로와 `programs.version` 1행을 명시하고, 배포 입력 SHA·트리를 다시 고정한다. 현재 파일·DB 버전은 수정하지 않았다.
+- 음악 담당 독립 대조 `msg_707dbe625af5`와 Git 읽기에서 고정 후보의 `package.json`과 `package-lock.json` 상단 및 루트 패키지 버전이 모두 `1.27.0`임을 확인했다. v1.33 승인안의 파일 범위는 기존 12경로에 포함된 `package.json`의 버전 필드를 명시하고 `src/lib/version.ts`, `package-lock.json`의 자체 패키지 버전, 버전 행 하나만 갱신하는 신규 마이그레이션 SQL을 추가하는 것이다. 새 SQL 경로는 승인 때 확정한다. 의존성 버전은 유지하고, 후보에 반영한 뒤 새 앱 SHA와 트리를 대조한다.
 
 ## 승인 후 단일 배포와 원복
 
