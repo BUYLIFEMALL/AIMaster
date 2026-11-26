@@ -33,3 +33,9 @@
 - 2026-11-27 02:05:31 KST, 실제 Edge에서 로그인한 AIMaster 운영 프로젝트의 **Storage → Files → Settings → Global file size limit** 값이 **50 MB**임을 확인했다. 화면은 이 값이 모든 버킷의 업로드를 제한한다고 표시했다. 해당 화면을 읽은 뒤 Master에 회신했다(`msg_4169fd080b6a`). [Supabase 대시보드 설정](https://supabase.com/dashboard/project/esgxyikcnnvmlhygjkth/storage/files/settings) · [크기 제한 문서](https://supabase.com/docs/guides/storage/uploads/file-limits)
 - 읽기 집계에서 버킷 46곳 중 개별 상한 미지정이 18곳, 개별 상한이 50MiB보다 높은 곳이 1곳이다. 뮤직비디오를 제외한 이 19곳은 전역 상한을 올리면 실제 파일 크기 허용 범위가 커질 수 있다. 읽기 집계에는 회원 파일이나 회원 정보가 포함되지 않았다.
 - 보관함 300MiB 운영 반영에는 현재 전역 상한 조정이 선행돼야 한다. 전역값 변경 승인과 Master 운영 순번을 기다린다. Edge에서 설정 저장·실업로드·빌드·배포는 0회다.
+
+### 02:16 KST · 운영 저장소 300MB 반영
+
+- 주인님이 전역 상한 영향 보고를 인용해 「진행해」라고 승인했다. Master 알림 `msg_6fda4003272e`. 실제 Edge에서 02:12:57 KST에 AIMaster → Storage → Files → Settings의 전역값을 50 MB에서 **300 MB**로 저장했다. 저장 성공 메시지와 이어 연 버킷 설정의 전역 300 MB 표시를 확인했다.
+- 02:16:44 KST에 같은 프로젝트의 `music-video-studio` → Edit bucket → Bucket settings에서 개별 상한을 50 MB에서 **300 MB**로 저장했다. 성공 메시지 뒤 운영 읽기에서 `file_size_limit=314572800`, `public=false`, `allowed_mime_types=[video/mp4]`를 확인했다. 두 설정의 이전 화면 값은 50 MB이며, 버킷의 이전 바이트 값은 52,428,800이다.
+- 이번 범위의 전역·대상 버킷 저장은 각 1회 완료했다. 운영 앱은 DB 표시 v1.32이며, 고정 앱 `f5d8b3489` 배포와 실제 업로드 검수는 별도 승인 대기다. 빌드·배포·실업로드·유료 호출·push는 0회다.
