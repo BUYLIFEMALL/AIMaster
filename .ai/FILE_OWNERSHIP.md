@@ -1739,3 +1739,5 @@ ENGINE-089-DATA-FIRST-REGISTRATION-RESTART / Codex(Music): Master msg_c433f2f22e
 
 ENGINE-089-DATA-FIRST-REGISTRATION-RESTART / Codex(Music) release: 6ffeb99b9. NTFS folder/lock/restart 20/20 each, restart checkpoints 60/60, skips and residual 0. Sole test path released; Windows independent QA pending.
 MOV-MVS-ARCHIVE-300 / CC-MOVIE-01: 주인님 지시 300MB·관리자/시험 총량 무제한·왼쪽 보관함, Master msg_d0953eb178cf. music-video-studio/src/lib/music/{renderArchive,renders}.ts·src/lib/storage/storageQuota.ts 사본·src/app/api/music/renders/route.ts·src/components/studio/{FinalRender,RenderArchive}.tsx·src/components/layout/Sidebar.tsx·src/app/(dashboard)/archive/page.tsx·tests/{music,renderArchive}.test.mjs·package.json 시험 줄·docs/IMPROVEMENTS.md와 공용 storage-quota-client 등록 행·.ai/results/MOV-MVS-ARCHIVE-300-CC-MOVIE-01.md만. 운영 쓰기·빌드·배포 0.
+
+MOV-MVS-ARCHIVE-300 / CC-MOVIE-01 점유 해제: 2026-11-26, 점유 ac6bac8fd, 앱 f5d8b3489 / 트리 66d2627df, 공용 등록 94d04c266, 결과 15ad77dbd. 시험 46/46·tsc·공용 사본·고지 통과. 운영 설정·업로드·빌드·배포는 승인 대기.
