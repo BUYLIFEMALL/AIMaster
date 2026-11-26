@@ -12,7 +12,8 @@ register("data:text/javascript," + encodeURIComponent(`
     return next(specifier, context);
   }
 `));
-const { createTikTokFirstLinkTokenEnvelopes, createTikTokTokenEnvelopes } = await import("../src/lib/tiktok/tokenEnvelopes.ts");
+const { createTikTokFirstLinkTokenEnvelopes } = await import("../src/lib/tiktok/firstLinkTokenEnvelopes.ts");
+const { createTikTokTokenEnvelopes } = await import("../src/lib/tiktok/tokenEnvelopes.ts");
 
 const now = 1_795_636_800_000;
 const scopes = ["user.info.basic", "video.upload"];
