@@ -8,6 +8,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -26,24 +27,25 @@ const (
 )
 
 type startupEffectBinding struct {
-	path, parentID, settingsID string
+	path, parentID, directParentID, settingsID string // parentID identifies the data directory.
 }
 
 type startupEffectLab struct {
-	binding                startupEffectBinding
-	owner                  *dataOwnerLock
-	parent, lock, settings syscall.Handle
-	lockID, run            string
-	effects                int
+	binding                              startupEffectBinding
+	owner                                *dataOwnerLock
+	parent, directParent, lock, settings syscall.Handle
+	lockID, run                          string
+	effects                              int
 }
 
 func newStartupEffectLab(t *testing.T, binding startupEffectBinding, owner *dataOwnerLock) *startupEffectLab {
 	t.Helper()
-	if !owner.owns() {
+	if !owner.owns() || len(owner.dirs) < 2 {
 		t.Fatal("fixture owner must be live before opening settings")
 	}
+	n := len(owner.dirs)
 	lab := &startupEffectLab{
-		binding: binding, owner: owner, parent: owner.dirs[len(owner.dirs)-1],
+		binding: binding, owner: owner, parent: owner.dirs[n-1], directParent: owner.dirs[n-2],
 		lock: owner.file, lockID: owner.fileID, run: owner.run,
 	}
 	settings, disposition, status, code := openRelativeChild(lab.parent, startupEffectSettings,
@@ -66,9 +68,16 @@ func newStartupEffectLab(t *testing.T, binding startupEffectBinding, owner *data
 func (l *startupEffectLab) observe() bool {
 	b := l.binding
 	o := l.owner
+	n := len(o.dirs)
 	if o.path != b.path || o.dirID != b.parentID || o.file != l.lock ||
-		o.fileID != l.lockID || o.run != l.run || len(o.dirs) == 0 ||
-		o.dirs[len(o.dirs)-1] != l.parent || !o.owns() {
+		o.fileID != l.lockID || o.run != l.run || n < 2 ||
+		o.dirs[n-1] != l.parent || o.dirs[n-2] != l.directParent || !o.owns() {
+		return false
+	}
+	volume, _, _ := strings.Cut(b.parentID, ":")
+	if filepath.VolumeName(b.path) != "D:" || l.directParent == l.parent ||
+		!validNonzeroID(b.directParentID) || b.directParentID == b.parentID ||
+		!strings.HasPrefix(b.directParentID, volume+":") {
 		return false
 	}
 	if b.settingsID == b.parentID || b.settingsID == l.lockID ||
@@ -76,13 +85,15 @@ func (l *startupEffectLab) observe() bool {
 			b.parentID, b.settingsID, []byte(startupEffectBody)) {
 		return false
 	}
-	volume, _, _ := strings.Cut(b.parentID, ":")
 	items, code := scanTargetChildren(l.parent, volume)
 	want := []targetChild{
 		{Name: dataOwnerFile, Kind: "file", ID: l.lockID},
 		{Name: startupEffectSettings, Kind: "file", ID: b.settingsID},
 	}
-	return code == "" && slices.Equal(items, want)
+	// The data handle was opened relative to this pinned directory. Check the
+	// direct parent's independent identity and final path on that same handle.
+	return code == "" && slices.Equal(items, want) &&
+		verifyDirectory(l.directParent, filepath.Dir(b.path), b.directParentID) == ""
 }
 
 // The callback is the test barrier. There is no file effect after it, and the
@@ -103,7 +114,10 @@ func seedStartupEffect(t *testing.T, path string) startupEffectBinding {
 	t.Helper()
 	settings := filepath.Join(path, startupEffectSettings)
 	lockLabWrite(t, settings, []byte(startupEffectBody))
-	return startupEffectBinding{path: path, parentID: idOfPath(t, path), settingsID: idOfPath(t, settings)}
+	return startupEffectBinding{
+		path: path, parentID: idOfPath(t, path), directParentID: idOfPath(t, filepath.Dir(path)),
+		settingsID: idOfPath(t, settings),
+	}
 }
 
 func startupEffectFixture(t *testing.T) (*lockLabFixture, startupEffectBinding) {
@@ -155,9 +169,10 @@ func requireStartupEffectArm(t *testing.T, b startupEffectBinding, lockID string
 func requireStartupEffectSettings(t *testing.T, b startupEffectBinding) {
 	t.Helper()
 	path := filepath.Join(b.path, startupEffectSettings)
-	if idOfPath(t, b.path) != b.parentID || idOfPath(t, path) != b.settingsID ||
+	if idOfPath(t, filepath.Dir(b.path)) != b.directParentID ||
+		idOfPath(t, b.path) != b.parentID || idOfPath(t, path) != b.settingsID ||
 		string(lockLabRead(t, path)) != startupEffectBody {
-		t.Fatal("fixture parent or settings identity/bytes changed")
+		t.Fatal("fixture direct parent, data directory or settings identity/bytes changed")
 	}
 }
 
@@ -175,6 +190,139 @@ func TestStartupEffectNativeOnce(t *testing.T) {
 		t.Fatalf("repeat attempt changed the effect count: %d", lab.effects)
 	}
 	requireStartupEffectSettings(t, b)
+}
+
+func startupEffectNestedFixture(t *testing.T) (*lockLabFixture, startupEffectBinding) {
+	t.Helper()
+	f := newLockLabFixture(t)
+	t.Cleanup(func() { f.keep = f.keep || t.Failed() })
+	parent := lockLabDir(t, f.path, "Parent")
+	return f, seedStartupEffect(t, lockLabDir(t, parent, "Data"))
+}
+
+func TestStartupEffectNativeDirectParentRenameBlocked(t *testing.T) {
+	const sharingViolation = syscall.Errno(32)
+	f, b := startupEffectNestedFixture(t)
+	parent := filepath.Dir(b.path)
+	moved := filepath.Join(f.path, "MovedParent")
+	lab := newStartupEffectLab(t, b, claimStartupEffectOwner(t, b))
+	reached := false
+	if !lab.attempt(func() bool {
+		reached = true
+		err := os.Rename(parent, moved)
+		if err == nil {
+			if restoreErr := os.Rename(moved, parent); restoreErr != nil {
+				t.Errorf("synthetic parent restoration: %v", restoreErr)
+			}
+			t.Error("Windows allowed a rename of the pinned direct parent")
+			return false
+		}
+		if !errors.Is(err, sharingViolation) && !errors.Is(err, syscall.ERROR_ACCESS_DENIED) {
+			t.Errorf("unexpected native rename result: %v", err)
+			return false
+		}
+		if _, err := os.Lstat(moved); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("rename destination was not absent: %v", err)
+			return false
+		}
+		t.Logf("Windows denied the synthetic direct-parent rename: %v", err)
+		return true
+	}) || !reached || lab.effects != 1 {
+		t.Fatalf("a blocked rename must leave the original owner eligible for one memory effect: %d", lab.effects)
+	}
+	requireStartupEffectSettings(t, b)
+}
+
+func TestStartupEffectNativeDirectParentReplaced(t *testing.T) {
+	f, before := startupEffectNestedFixture(t)
+	parent := filepath.Dir(before.path)
+	moved := filepath.Join(f.path, "MovedParent")
+	if err := os.Rename(parent, moved); err != nil {
+		t.Fatal(err)
+	}
+	lockLabDir(t, f.path, "Parent")
+	if err := os.Rename(filepath.Join(moved, "Data"), before.path); err != nil {
+		t.Fatal(err)
+	}
+	current := before
+	current.directParentID = idOfPath(t, parent)
+	if current.directParentID == before.directParentID || idOfPath(t, moved) != before.directParentID {
+		t.Fatal("expected a real replacement of only the direct parent")
+	}
+	requireStartupEffectSettings(t, current)
+	owner := claimStartupEffectOwner(t, current)
+	lab := newStartupEffectLab(t, before, owner)
+	requireStartupEffectEarlyHold(t, lab)
+	lab.binding = current
+	if !lab.observe() || lab.effects != 0 {
+		t.Fatal("the new parent should be observable while the old binding produced no effect")
+	}
+}
+
+func TestStartupEffectNativeDirectParentEvidenceAtBarrier(t *testing.T) {
+	for _, name := range []string{"unknown-id", "data-id-alias", "other-volume", "other-parent-id", "other-parent-path", "closed-handle"} {
+		t.Run(name, func(t *testing.T) {
+			f, b := startupEffectNestedFixture(t)
+			sibling := lockLabDir(t, f.path, "OtherParent")
+			siblingID := idOfPath(t, sibling)
+			owner := claimStartupEffectOwner(t, b)
+			lab := newStartupEffectLab(t, b, owner)
+			dirs := owner.dirs
+			i := len(dirs) - 2
+			original := dirs[i]
+			defer func() { dirs[i] = original }()
+			reached := false
+			requireStartupEffectHold(t, lab, func() bool {
+				reached = true
+				switch name {
+				case "unknown-id":
+					lab.binding.directParentID = ""
+				case "data-id-alias":
+					lab.binding.directParentID = b.parentID
+				case "other-volume":
+					volume, id, _ := strings.Cut(b.directParentID, ":")
+					otherVolume := "1"
+					if volume == otherVolume {
+						otherVolume = "2"
+					}
+					lab.binding.directParentID = otherVolume + ":" + id
+				case "other-parent-id":
+					lab.binding.directParentID = siblingID
+				case "other-parent-path":
+					handle, code := openVerifiedDirectory(sibling, siblingID, 0)
+					if code != "" {
+						t.Fatalf("synthetic sibling open: %s", code)
+					}
+					t.Cleanup(func() {
+						if err := syscall.CloseHandle(handle); err != nil {
+							t.Errorf("synthetic sibling close: %v", err)
+						}
+					})
+					lab.binding.directParentID = siblingID
+					lab.directParent, dirs[i] = handle, handle
+				case "closed-handle":
+					process, err := syscall.GetCurrentProcess()
+					if err != nil {
+						t.Fatal(err)
+					}
+					var duplicate syscall.Handle
+					if err := syscall.DuplicateHandle(process, original, process, &duplicate,
+						0, false, syscall.DUPLICATE_SAME_ACCESS); err != nil {
+						t.Fatal(err)
+					}
+					if err := syscall.CloseHandle(duplicate); err != nil {
+						t.Fatal(err)
+					}
+					lab.directParent, dirs[i] = duplicate, duplicate
+				}
+				return true
+			})
+			if !reached {
+				t.Fatal("expected the direct parent to change after both initial observations")
+			}
+			requireStartupEffectSettings(t, b)
+		})
+	}
 }
 
 func TestStartupEffectNativeReleaseAtBarrier(t *testing.T) {
@@ -332,7 +480,8 @@ func TestStartupEffectNativePeer(t *testing.T) {
 	}
 	b := startupEffectBinding{
 		path: path, parentID: os.Getenv("FMS_STARTUP_EFFECT_PARENT_ID"),
-		settingsID: os.Getenv("FMS_STARTUP_EFFECT_SETTINGS_ID"),
+		directParentID: os.Getenv("FMS_STARTUP_EFFECT_DIRECT_PARENT_ID"),
+		settingsID:     os.Getenv("FMS_STARTUP_EFFECT_SETTINGS_ID"),
 	}
 	requireStartupEffectSettings(t, b)
 	owner := claimStartupEffectOwner(t, b)
@@ -391,7 +540,7 @@ func startStartupEffectChild(t *testing.T, f *lockLabFixture, b startupEffectBin
 	cmd := exec.Command(exe, "-test.run=^TestStartupEffectNativePeer$")
 	cmd.Env = append(cmd.Environ(), startupEffectPeerEnv+"="+mode,
 		"FMS_STARTUP_EFFECT_DATADIR="+b.path, "FMS_STARTUP_EFFECT_PARENT_ID="+b.parentID,
-		"FMS_STARTUP_EFFECT_SETTINGS_ID="+b.settingsID)
+		"FMS_STARTUP_EFFECT_DIRECT_PARENT_ID="+b.directParentID, "FMS_STARTUP_EFFECT_SETTINGS_ID="+b.settingsID)
 	input, err := cmd.StdinPipe()
 	if err != nil {
 		t.Fatal(err)
