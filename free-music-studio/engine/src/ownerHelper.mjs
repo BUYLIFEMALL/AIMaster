@@ -7,6 +7,8 @@
 // 결과(동결): version → { ok:true, version, protocol } | { ok:false, code }
 //             volumeInfo → { ok:true, supported:true } | { ok:false, code }
 import { spawn as nodeSpawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { lstat, open, realpath } from "node:fs/promises";
 import nodePath from "node:path";
 import { isJobId } from "./modelProbe.mjs";
 
@@ -27,15 +29,64 @@ const MAX_PATH_UNITS = 32767;
 const MAX_TARGET_CHILDREN = 24;
 const MAX_CHILD_NAME_BYTES = 128;
 const MAX_CHILD_REPLY_BYTES = 4096;
+const STARTUP_OP = "readStartupEvidence";
+const STARTUP_VERSION = "startup-version";
+const STARTUP_REPLY_BYTES = 320 * 1024;
+const MAX_STARTUP_EXE_BYTES = 16 * 1024 * 1024;
+const STARTUP_OPS = ["version", "volumeInfo", "mkdirOwned", "openOwned", "createAdoptLock",
+  "readAdoptLock", "listTargetChildren", STARTUP_OP];
+const defaultStartupFiles = Object.freeze({ lstat, open, realpath });
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
-const keysAre = (o, ks) => isObj(o) && Object.keys(o).length === ks.length && ks.every((k) => Object.hasOwn(o, k));
+export const keysAre = (o, ks) => isObj(o) && Object.keys(o).length === ks.length && ks.every((k) => Object.hasOwn(o, k));
 const done = (o) => Object.freeze(o);
 const failure = (code) => done({ ok: false, code });
 const reservedChildName = /^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]) *(?:\.|$)/i;
-function validTargetChildName(name) {
+export function validTargetChildName(name) {
   return typeof name === "string" && name.length > 0 && name.isWellFormed() &&
     Buffer.byteLength(name) <= MAX_CHILD_NAME_BYTES && !name.endsWith(".") && !name.endsWith(" ") &&
     !/[<>:"/\\|?*\p{Cc}\p{Cf}]/u.test(name) && !reservedChildName.test(name);
+}
+
+export function validStartupReadPath(value) {
+  return typeof value === "string" && /^[a-z]:\\/i.test(value) && value.length <= MAX_PATH_UNITS &&
+    nodePath.win32.normalize(value) === value && (value.length === 3 || value.slice(3).split("\\").every(validTargetChildName));
+}
+
+function startupStat(stat) {
+  if (!stat.isFile() || stat.isSymbolicLink() ||
+      [stat.dev, stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].some((value) => typeof value !== "bigint") ||
+      stat.dev < 0n || stat.ino <= 0n || stat.size <= 0n || stat.size > BigInt(MAX_STARTUP_EXE_BYTES)) return null;
+  return [stat.dev, stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].join(":");
+}
+
+async function startupFingerprint(exePath, sha256, files) {
+  try {
+    const before = await files.lstat(exePath, { bigint: true });
+    const stamp = startupStat(before);
+    if (!stamp || await files.realpath(exePath) !== exePath) return null;
+    const handle = await files.open(exePath, "r");
+    try {
+      if (startupStat(await handle.stat({ bigint: true })) !== stamp) return null;
+      const length = Number(before.size);
+      const buffer = Buffer.allocUnsafe(length + 1);
+      let used = 0;
+      while (used < buffer.length) {
+        const { bytesRead } = await handle.read(buffer, used, buffer.length - used, used);
+        if (!Number.isSafeInteger(bytesRead) || bytesRead < 0 || bytesRead > buffer.length - used) return null;
+        if (bytesRead === 0) break;
+        used += bytesRead;
+      }
+      if (used !== length || createHash("sha256").update(buffer.subarray(0, used)).digest("hex") !== sha256 ||
+          startupStat(await handle.stat({ bigint: true })) !== stamp ||
+          startupStat(await files.lstat(exePath, { bigint: true })) !== stamp ||
+          await files.realpath(exePath) !== exePath) return null;
+      return stamp;
+    } finally {
+      await handle.close();
+    }
+  } catch {
+    return null;
+  }
 }
 const writeResult = (r) => {
   if (r.ok) return r;
@@ -59,19 +110,27 @@ function defaultKill(child, platform, spawn) {
 
 /**
  * @param {{ exePath: string, spawn?: Function, platform?: string, timeoutMs?: number, exitGraceMs?: number, maxReplyBytes?: number, p?: typeof nodePath }} opts
+ * Startup reads also require startupExecutableSha256 and accept injected startupFiles for verification tests.
  */
-export function createOwnerHelper({ exePath, spawn = nodeSpawn, platform = process.platform, timeoutMs = 10000, exitGraceMs = 3000, maxReplyBytes = 4096, p = platform === "win32" ? nodePath.win32 : nodePath.posix } = {}) {
+export function createOwnerHelper({
+  exePath, spawn = nodeSpawn, platform = process.platform, timeoutMs = 10000, exitGraceMs = 3000,
+  maxReplyBytes = 4096, p = platform === "win32" ? nodePath.win32 : nodePath.posix,
+  startupExecutableSha256, startupFiles = defaultStartupFiles,
+} = {}) {
   // 실행 파일은 고정 절대 경로만(정리된 모양). 아니면 모든 호출이 띄우지 않고 UNPROVABLE
   const exeOk = typeof exePath === "string" && exePath.length > 0 && !exePath.includes("\0") && p.isAbsolute(exePath) && p.normalize(exePath) === exePath;
   const absolutePath = (path) => typeof path === "string" && !!path && !path.includes("\0") && p.isAbsolute(path) && path.length <= MAX_PATH_UNITS;
   let nextId = 1;
 
-  function call(op, args) {
+  function call(op, args, startupMode) {
     if (!exeOk) return Promise.resolve(failure("UNPROVABLE"));
-    const replyLimit = op === "listTargetChildren" ? Math.min(maxReplyBytes, MAX_CHILD_REPLY_BYTES) : maxReplyBytes;
+    const strictStartup = startupMode !== undefined;
+    const replyLimit = op === STARTUP_OP ? STARTUP_REPLY_BYTES :
+      op === "listTargetChildren" || strictStartup ? Math.min(maxReplyBytes, MAX_CHILD_REPLY_BYTES) : maxReplyBytes;
     const id = nextId++;
     if (nextId > Number.MAX_SAFE_INTEGER) nextId = 1;
     const line = JSON.stringify(args === undefined ? { id, op } : { id, op, args }) + "\n";
+    if (strictStartup && Buffer.byteLength(line) - 1 > 65536) return Promise.resolve(failure("BAD_ARGS"));
     return new Promise((resolve) => {
       let child;
       try {
@@ -85,6 +144,10 @@ export function createOwnerHelper({ exePath, spawn = nodeSpawn, platform = proce
       let timedOut = false;
       let spawnErr = null;
       let settled = false;
+      let stdoutEnded = false;
+      let stderrEnded = false;
+      let killRequested = false;
+      let childExited = false;
       let graceTimer = null;
       const finish = (r) => {
         if (settled) return;
@@ -93,12 +156,17 @@ export function createOwnerHelper({ exePath, spawn = nodeSpawn, platform = proce
         clearTimeout(graceTimer);
         resolve(r);
       };
-      const kill = () => defaultKill(child, platform, spawn);
+      const kill = () => {
+        if (!strictStartup) return defaultKill(child, platform, spawn);
+        if (killRequested || settled || childExited || !Number.isInteger(child.pid) || child.pid <= 0) return;
+        killRequested = true;
+        try { child.kill(); } catch {}
+      };
       const timer = setTimeout(() => {
         timedOut = true;
         kill();
         // 끝까지 종료를 확인하지 못해도 호출은 IO로 돌려준다(다음 호출은 새 프로세스)
-        graceTimer = setTimeout(() => finish(failure("IO")), exitGraceMs);
+        if (!settled) graceTimer = setTimeout(() => finish(failure("IO")), exitGraceMs);
       }, timeoutMs);
 
       child.on("error", (e) => {
@@ -107,6 +175,12 @@ export function createOwnerHelper({ exePath, spawn = nodeSpawn, platform = proce
         if (!child.pid) finish(failure(e && (e.code === "ENOENT" || e.code === "EACCES" || e.code === "ENOEXEC" || e.code === "UNKNOWN") ? "UNPROVABLE" : "IO"));
       });
       child.stdout?.on("data", (c) => {
+        if (strictStartup && (settled || bad)) return;
+        if (strictStartup && !Buffer.isBuffer(c)) {
+          bad = true;
+          kill();
+          return;
+        }
         size += c.length;
         if (size > replyLimit) {
           if (!bad) {
@@ -115,18 +189,26 @@ export function createOwnerHelper({ exePath, spawn = nodeSpawn, platform = proce
           }
           return;
         }
-        chunks.push(c);
+        chunks.push(strictStartup ? Buffer.from(c) : c);
       });
-      child.stderr?.on("data", () => {}); // 버림(원문 공개 0)
-      child.stdin?.on("error", () => {});
+      child.stderr?.on("data", (chunk) => { if (strictStartup && chunk.length > 0) bad = true; });
+      child.stdin?.on("error", () => { if (strictStartup) bad = true; });
+      if (strictStartup) {
+        child.once("exit", () => { childExited = true; });
+        child.stdout?.on("end", () => { stdoutEnded = true; });
+        child.stderr?.on("end", () => { stderrEnded = true; });
+        child.stdout?.on("error", () => { bad = true; });
+        child.stderr?.on("error", () => { bad = true; });
+      }
       child.on("close", (code, signal) => {
         if (spawnErr && !child.pid) return finish(failure("UNPROVABLE"));
         if (timedOut || bad || spawnErr || code !== 0 || signal) return finish(failure("IO"));
-        finish(parseReply(Buffer.concat(chunks), id, op));
+        if (strictStartup && (!stdoutEnded || !stderrEnded || signal !== null)) return finish(failure("IO"));
+        if (!settled) finish(parseReply(Buffer.concat(chunks), id, op, startupMode));
       });
       try {
         child.stdin.end(line, "utf8");
-      } catch {}
+      } catch { if (strictStartup) bad = true; }
     });
   }
 
@@ -137,8 +219,56 @@ export function createOwnerHelper({ exePath, spawn = nodeSpawn, platform = proce
     return writeResult(await call(op, { target, targetId, jobId }));
   }
 
+  async function openStartupEvidenceReader() {
+    if (platform !== "win32" || !exeOk || !validStartupReadPath(exePath) ||
+        typeof startupExecutableSha256 !== "string" || !/^[a-f0-9]{64}$/.test(startupExecutableSha256)) {
+      return failure("UNPROVABLE");
+    }
+    const inspect = () => startupFingerprint(exePath, startupExecutableSha256, startupFiles);
+    const stamp = await inspect();
+    if (!stamp) return failure("UNPROVABLE");
+    const version = await call("version", undefined, STARTUP_VERSION);
+    if (!version.ok) return version;
+    if (await inspect() !== stamp) return failure("UNPROVABLE");
+
+    let pending = false;
+    let failed = false;
+    return done({
+      ok: true,
+      async readEvidence(args) {
+        if (pending || failed) {
+          failed = true;
+          return failure("UNPROVABLE");
+        }
+        const request = isObj(args) ? { ...args } : null;
+        const lookup = request?.phase === "lookup";
+        if (!keysAre(request, lookup ? ["phase", "parent", "parentId"] : ["phase", "parent", "parentId", "dirId"]) ||
+            !validStartupReadPath(request.parent) || !validNonzeroId(request.parentId) ||
+            (!lookup && (request.phase !== "observe" || !validNonzeroId(request.dirId) || request.dirId === request.parentId ||
+              !request.dirId.startsWith(request.parentId.slice(0, request.parentId.indexOf(":") + 1))))) {
+          failed = true;
+          return failure("BAD_ARGS");
+        }
+        pending = true;
+        let confirmed = false;
+        try {
+          if (await inspect() !== stamp || failed) return failure("UNPROVABLE");
+          const evidence = await call(STARTUP_OP, request, request.phase);
+          if (!evidence.ok) return evidence;
+          if (await inspect() !== stamp || failed) return failure("UNPROVABLE");
+          confirmed = true;
+          return evidence;
+        } finally {
+          if (!confirmed) failed = true;
+          pending = false;
+        }
+      },
+    });
+  }
+
   return Object.freeze({
     version: () => call("version"),
+    openStartupEvidenceReader,
     volumeInfo: (path) => {
       if (!absolutePath(path)) return Promise.resolve(failure("BAD_ARGS"));
       return call("volumeInfo", { path });
@@ -210,8 +340,9 @@ export function hasDuplicateKeys(text) {
 }
 
 /** 응답 바이트 → 정해진 결과. 정확히 한 줄(끝 줄바꿈 하나), 같은 id, 정해진 모양만 */
-export function parseReply(buf, id, op) {
+export function parseReply(buf, id, op, startupMode) {
   if (op === "listTargetChildren" && buf.byteLength > MAX_CHILD_REPLY_BYTES) return failure("IO");
+  if (op === STARTUP_OP && buf.byteLength > STARTUP_REPLY_BYTES) return failure("IO");
   let text;
   try {
     // ignoreBOM: true = BOM을 지우지 않고 남김 → 아래 JSON 해석에서 거절(보조 파일은 BOM을 내지 않음)
@@ -220,18 +351,20 @@ export function parseReply(buf, id, op) {
     return failure("IO");
   }
   if (!text.endsWith("\n") || text.indexOf("\n") !== text.length - 1 || text.includes("\r")) return failure("IO");
+  const line = text.slice(0, -1);
+  if (startupMode !== undefined && line.trim() !== line) return failure("IO");
   let r;
   try {
-    r = JSON.parse(text.slice(0, -1));
+    r = JSON.parse(line);
   } catch {
     return failure("IO");
   }
-  if (hasDuplicateKeys(text.slice(0, -1))) return failure("IO"); // 같은 값이어도 중복 키는 거절
+  if (hasDuplicateKeys(line)) return failure("IO"); // 같은 값이어도 중복 키는 거절
   if (!isObj(r) || r.id !== id) return failure("IO");
   if (r.ok === false) {
     const isWrite = op === "mkdirOwned" || op === "openOwned" || op === "createAdoptLock";
     const codes = isWrite ? WRITE_CODES : op === "readAdoptLock" ? READ_LOCK_CODES :
-      op === "listTargetChildren" ? LIST_CHILD_CODES : OWNER_CODES;
+      op === "listTargetChildren" || op === STARTUP_OP ? LIST_CHILD_CODES : OWNER_CODES;
     if (!keysAre(r, ["id", "ok", "code"]) || !codes.includes(r.code)) return failure("IO");
     return failure(r.code);
   }
@@ -241,7 +374,16 @@ export function parseReply(buf, id, op) {
     if (!keysAre(res, ["version", "protocol", "ops"])) return failure("IO");
     if (typeof res.version !== "string" || !/^r\d+$/.test(res.version) || res.protocol !== 1) return failure("IO");
     if (!Array.isArray(res.ops) || !res.ops.includes("version") || !res.ops.includes("volumeInfo") || !res.ops.every((o) => typeof o === "string")) return failure("IO");
+    if (startupMode === STARTUP_VERSION && (res.version !== "r6" || res.ops.length !== STARTUP_OPS.length ||
+        new Set(res.ops).size !== STARTUP_OPS.length || !STARTUP_OPS.every((name) => res.ops.includes(name)))) {
+      return failure("UNPROVABLE");
+    }
     return done({ ok: true, version: res.version, protocol: 1 });
+  }
+  if (op === STARTUP_OP) {
+    const expected = startupMode === "lookup" ? ["phase", "lookup"] :
+      startupMode === "observe" ? ["phase", "list", "files"] : null;
+    return expected && keysAre(res, expected) && res.phase === startupMode ? done({ ok: true, result: res }) : failure("IO");
   }
   if (op === "mkdirOwned") {
     if (!keysAre(res, ["id"]) || !validOwnerId(res.id)) return failure("IO");

@@ -68,6 +68,24 @@ test("version — 정확한 모양만 성공, 실행 옵션·요청 한 줄", as
   assert.deepEqual(JSON.parse(sent), { id: 1, op: "version" });
 });
 
+test("legacy version and volume reads keep their result and bypass startup pin inspection", async () => {
+  let inspected = 0;
+  const { h, rec } = mk((child, input) => {
+    const { id, op } = JSON.parse(input);
+    const result = op === "version"
+      ? { version: "r6", protocol: 1, ops: ["version", "volumeInfo", "readStartupEvidence"] }
+      : { supported: true };
+    reply(child, JSON.stringify({ id, ok: true, result }) + "\n");
+  }, {
+    startupExecutableSha256: "a".repeat(64),
+    startupFiles: { async lstat() { inspected++; throw new Error("startup only"); } },
+  });
+  assert.deepEqual(await h.version(), { ok: true, version: "r6", protocol: 1 });
+  assert.deepEqual(await h.volumeInfo(ABS), { ok: true, supported: true });
+  assert.deepEqual(rec.map(({ input }) => JSON.parse(input()).op), ["version", "volumeInfo"]);
+  assert.equal(inspected, 0);
+});
+
 test("volumeInfo — supported·정해진 코드 통과, 모르는 코드·모양은 IO", async () => {
   const ok = await mk(echo({ ok: true, result: { supported: true } })).h.volumeInfo(ABS);
   assert.deepEqual({ ...ok }, { ok: true, supported: true });
