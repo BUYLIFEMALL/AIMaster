@@ -1728,3 +1728,5 @@ ENGINE-089-STARTUP-READ-LISTENING-STATE / Codex(Music): Master msg_cda84d74f288.
 ENGINE-089-STARTUP-READ-LISTENING-STATE / Codex(Music) release: 2026-11-26, claim cc26ed300, fixed 529745652 / engine 73f5072b. New regression 3/3, broader focused 20/20, related 299/299. Baseline 3 expected failures with three extra calls in both timing cases; fixed extra calls 0 and no reactivation. Mac independent QA pending.
 
 ENGINE-089-DATA-FIRST-REGISTRATION-FOLDER / Codex(Music): Master msg_2dfee5c9b2a2, 529745652 / engine 73f5072bd. free-music-studio/engine/owner-helper/data_owner_first_registration_windows_test.go only. Windows D: synthetic first folder registration; no lock write, product startup, build or release.
+
+ENGINE-089-DATA-FIRST-REGISTRATION-FOLDER / Codex(Music) release: fdbe7eea0. D: local NTFS synthetic focused suite 20/20, 260 PASS lines, skipped 0 and fixture residual 0. Sole test path released; Windows independent QA pending.
