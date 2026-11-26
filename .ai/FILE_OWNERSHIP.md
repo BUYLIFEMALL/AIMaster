@@ -1730,3 +1730,5 @@ ENGINE-089-STARTUP-READ-LISTENING-STATE / Codex(Music) release: 2026-11-26, clai
 ENGINE-089-DATA-FIRST-REGISTRATION-FOLDER / Codex(Music): Master msg_2dfee5c9b2a2, 529745652 / engine 73f5072bd. free-music-studio/engine/owner-helper/data_owner_first_registration_windows_test.go only. Windows D: synthetic first folder registration; no lock write, product startup, build or release.
 
 ENGINE-089-DATA-FIRST-REGISTRATION-FOLDER / Codex(Music) release: fdbe7eea0. D: local NTFS synthetic focused suite 20/20, 260 PASS lines, skipped 0 and fixture residual 0. Sole test path released; Windows independent QA pending.
+
+ENGINE-089-DATA-FIRST-REGISTRATION-LOCK / Codex(Music): Master msg_89f45bbca63e, fdbe7eea0 / engine 1893dc9d. free-music-studio/engine/owner-helper/data_owner_first_registration_windows_test.go only. Windows D: synthetic same-handle first lock and armed proof only; no product startup, build or release.
