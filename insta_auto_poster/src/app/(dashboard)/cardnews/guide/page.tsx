@@ -230,7 +230,7 @@ export default function GuidePage() {
               <span className="px-2 py-0.5 text-[10px] rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">선택</span>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Gemini 키만 등록해도 문구와 이미지가 모두 동작하며, 더 정교한 카피라이팅을 원할 경우 OpenAI GPT-4o나 Claude Sonnet 키를 추가 등록할 수 있습니다.
+              Gemini 키만 등록해도 문구와 이미지가 모두 동작하며, 더 정교한 카피라이팅을 원할 경우 OpenAI(GPT)나 Anthropic(Claude) 키를 추가 등록해 원하는 최신 모델을 선택할 수 있습니다.
             </p>
           </div>
         </div>

@@ -6,10 +6,13 @@ import { APP_VERSION } from "@/utils/version";
 import { APP_TITLE, EXTENSION_ENABLED, IS_STANDALONE } from "@/lib/deployment";
 import { GuideHighlights } from "@/app/_components/GuideHighlights";
 
-// 독립 배포판은 모델 목록이 바뀌어도 설명이 틀리지 않게 회사 이름으로 적는다(실제 목록은 글쓰기 화면)
-const MODELS = IS_STANDALONE
-  ? { gemini: "Google Gemini", openai: "OpenAI GPT", claude: "Anthropic Claude", summary: "OpenAI, Claude, Gemini" }
-  : { gemini: "Google Gemini 2.5 Flash", openai: "OpenAI GPT-4o", claude: "Anthropic Claude 3.5 Sonnet", summary: "GPT-4o, Claude 3.5, Gemini 2.5" };
+// 모델 목록이 바뀌어도 매뉴얼 설명이 구버전으로 남지 않게 제공사 기준으로 안내한다(실제 선택 목록은 글쓰기·설정 화면 확인)
+const MODELS = {
+  gemini: "Google Gemini",
+  openai: "OpenAI GPT",
+  claude: "Anthropic Claude",
+  summary: "OpenAI GPT, Claude, Gemini",
+};
 
 interface FaqItem {
   q: string;
@@ -20,22 +23,22 @@ interface FaqItem {
 const ALL_FAQ: FaqItem[] = [
   {
     q: "AI 글쓰기에 사용할 수 있는 AI 모델은 어떤 것이 있나요?",
-    a: MODELS.gemini + ", " + MODELS.openai + ", " + MODELS.claude + "을 자유롭게 선택하여 본문을 생성할 수 있습니다. 이미지는 Google Gemini의 고화질 이미지 엔진인 NanoBanana 2K, 4K, Pro 모델이 자동으로 연동되어 섹션별 맞춤 삽화를 생성합니다.",
+    a: MODELS.gemini + ", " + MODELS.openai + ", " + MODELS.claude + " 중 원하는 최신 모델을 자유롭게 선택하여 본문을 생성할 수 있습니다(지원 모델 목록은 글쓰기 화면에서 실시간 확인). 이미지는 Google Gemini의 고화질 이미지 엔진(나노바나나)이 연동되어 섹션별 맞춤 삽화를 생성합니다.",
     category: "AI 모델",
   },
   {
     q: "크롬 확장 프로그램(Chrome Extension)은 어떻게 연동하나요?",
-    a: "좌측 사이드바의 [🔑 API키등록·플랫폼연동] 메뉴로 이동하여 '크롬 확장 프로그램 연동 토큰'을 복사한 뒤, 브라우저에 설치된 BLOG 확장 프로그램 팝업에 붙여넣으시면 1회 연동으로 영구 사용하실 수 있습니다.",
+    a: "좌측 사이드바의 [🔑 API키등록·플랫폼연동] 메뉴로 이동하여 '크롬 확장 프로그램 연동 토큰'을 복사한 뒤, 브라우저에 설치된 BLOG 확장 프로그램 팝업에 붙여넣으시면 1회 연동으로 편리하게 사용하실 수 있습니다.",
     category: "확장 프로그램",
   },
   {
     q: "네이버 블로그 저품질(유사문서) 위험을 피하려면 어떻게 해야 하나요?",
-    a: "1) 본문 생성 시 'AI 글쓰기 폼'에서 나만의 경험이나 관점을 1~2줄 추가하세요. 2) 생성된 고화질 나노바나나 이미지는 AI가 실시간 생성한 고유 이미지이므로 이미지 저품질 위험이 없습니다. 3) Tiptap 에디터에서 소제목과 문맥을 검수하고 나만의 말투로 다듬어 발행하시면 안전합니다.",
+    a: "1) 본문 생성 시 'AI 글쓰기 폼'에서 나만의 경험이나 관점을 1~2줄 추가하세요. 2) 생성된 고화질 나노바나나 이미지는 AI가 새로 만든 고유 이미지이므로 이미지 중복 위험이 낮습니다. 3) 블로그 편집기에서 소제목과 문맥을 검수하고 나만의 말투로 다듬어 발행하시면 안전합니다.",
     category: "SEO 최적화",
   },
   {
     q: "API 키와 생성된 블로그 글 데이터는 안전하게 보관되나요?",
-    a: "100% 회원 본인의 개인 API 키(BYOK)만 사용하며 플랫폼 운영자 키로 폴백되지 않습니다. 모든 작성된 글감과 이미지는 Supabase RLS(Row Level Security)로 회원 본인에게만 완벽히 격리되며, 생성일 기준 30일 후 자동 삭제되어 개인정보와 비용이 철저히 보호됩니다.",
+    a: "100% 회원 본인의 개인 API 키만 사용하며 운영자 키로 대신 호출하지 않습니다. 작성한 글감과 이미지는 회원별 완전 분리 보안으로 본인에게만 보이며, 일반 회원은 생성일 기준 30일 후 자동 삭제되어 개인정보와 저장공간을 안전하게 관리합니다.",
     category: "보안·원칙",
   },
   {
@@ -159,7 +162,7 @@ export default function GuidePage() {
             </div>
             <h3 className="text-sm font-bold text-slate-900 mb-1.5">글감 & 토픽 수집</h3>
             <p className="text-xs text-slate-600 leading-relaxed">
-              HTTP 뉴스, RSS 피드, Perplexity 실시간 검색, 유튜브 쇼츠 트렌드를 자동 수집하여 유망한 블로그 주제를 발굴합니다.
+              웹 뉴스 주소, RSS 피드, Perplexity 실시간 검색(설정에서 기본 Sonar · Search API · 선택 모델 방식 선택 가능), 유튜브 쇼츠 트렌드로 유망한 블로그 주제를 발굴합니다.
             </p>
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-1.5 text-[11px] font-semibold text-blue-600">
               <span>권장 메뉴:</span>
@@ -197,7 +200,7 @@ export default function GuidePage() {
               </span>
               <span className="text-xl">📝</span>
             </div>
-            <h3 className="text-sm font-bold text-slate-900 mb-1.5">Tiptap 리치 에디터 검수</h3>
+            <h3 className="text-sm font-bold text-slate-900 mb-1.5">블로그 편집기 검수</h3>
             <p className="text-xs text-slate-600 leading-relaxed">
               작성된 초안을 Tiptap WYSIWYG 에디터에서 확인하고 볼드, 하이라이트, 인용구, 테이블, 이미지 캡션을 손쉽게 다듬고 교정합니다.
             </p>

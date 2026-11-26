@@ -35,16 +35,16 @@ export default function GuidePage() {
     {
       step: "01",
       title: "트렌드 & 바이럴 주제 수집",
-      desc: "HTTP URL, NewsBlur RSS, Perplexity Sonar 실시간 소셜 트렌드를 통해 조회수 폭발 잠재력이 높은 쇼츠 소재를 수집합니다.",
+      desc: "웹페이지 주소(URL), NewsBlur RSS, Perplexity 실시간 트렌드 검색(Sonar · Search API)으로 조회수 잠재력이 높은 쇼츠 소재를 수집합니다.",
       icon: <Flame className="w-5 h-5 text-rose-500" />,
       badge: "Perplexity / RSS",
     },
     {
       step: "02",
       title: "6장면 시나리오 & 훅 작성",
-      desc: "초반 3초 시선 집중용 훅(Hook) 문장과 45~55초 분량의 6개 씬 내러티브 대본 초안을 OpenAI GPT-4o가 완벽 기획합니다.",
+      desc: "초반 3초 시선 집중용 훅(Hook) 문장과 45~55초 분량의 6개 장면 대본 초안을 OpenAI 최신 GPT 모델이 자동으로 기획합니다.",
       icon: <Layers className="w-5 h-5 text-amber-400" />,
-      badge: "OpenAI GPT-4o",
+      badge: "OpenAI GPT",
     },
     {
       step: "03",
@@ -80,7 +80,7 @@ export default function GuidePage() {
     },
     {
       q: "유튜브 쇼츠 자동화는 어떤 AI 모델들을 사용하나요?",
-      a: "트렌드 및 팩트 기반 검색에는 Perplexity Sonar, 스크립트 및 훅 기획에는 OpenAI GPT-4o, 9:16 세로 씬 이미지 생성에는 Gemini Nano-Banana 2.1, 배경음악 작곡에는 Suno AI 모델을 유기적으로 결합하여 최상의 숏폼 퀄리티를 구현합니다.",
+      a: "트렌드·팩트 검색에는 Perplexity, 대본·훅 기획에는 OpenAI 최신 GPT 모델, 9:16 세로 장면 이미지 생성에는 Google Gemini 이미지 모델(나노바나나), 배경음악 작곡에는 Suno AI를 조합해 사용합니다. 실제 선택 가능한 최신 모델과 예상 비용은 각 작업 화면에서 바로 확인할 수 있습니다.",
     },
     {
       q: "어떤 방식으로 바이럴 쇼츠 주제를 수집하는 것이 가장 효과적인가요?",
@@ -88,7 +88,7 @@ export default function GuidePage() {
     },
     {
       q: "API 키는 안전하게 관리되나요?",
-      a: "AIMaster의 100% BYOK(Bring Your Own Key) 보안 원칙에 따라 회원의 API 키는 본인 계정에 연결해 저장하며, 생성된 대본과 영상 소스 또한 회원 본인만 열람할 수 있도록 안전하게 격리됩니다.",
+      a: "회원 본인 API 키 직접 연동 원칙에 따라 등록한 키는 본인 계정에만 안전하게 보관되며, 생성된 대본과 영상 소스 역시 다른 회원과 완전히 분리되어 본인만 열람할 수 있습니다.",
     },
     {
       q: "영상의 길이는 어떻게 최적화되나요?",

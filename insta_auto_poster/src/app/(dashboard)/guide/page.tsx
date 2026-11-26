@@ -103,7 +103,7 @@ export default function GuidePage() {
               </div>
               <h3 className="font-bold text-slate-100 text-sm mb-1.5">게시글 주제 수집</h3>
               <p className="text-xs text-slate-400 leading-relaxed">
-                웹 주소(HTTP), RSS(본인 NewsBlur 계정을 연결해 구독 피드에서 가져오기), Perplexity 실시간 트렌드 검색 중 원하는 방식으로 글감을 모읍니다. 글감을 골라 새 글로 넘깁니다.
+                웹 주소(URL), RSS(본인 NewsBlur 계정 구독 피드), Perplexity 실시간 트렌드 검색(설정에서 기본 Sonar · Search API · 선택 모델 방식 선택 가능) 중 원하는 방식으로 글감을 모읍니다. 글감을 골라 새 글로 넘깁니다.
               </p>
             </div>
             <div className="mt-3 pt-2 border-t border-[#1f2433] text-[11px] text-pink-400 font-medium">
