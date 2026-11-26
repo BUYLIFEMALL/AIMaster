@@ -1637,3 +1637,5 @@ ENGINE-089-STARTUP-READ-PARENT-ID / Codex(Music) 해제: 고정 9881642c7, Node 
 ENGINE-089-STARTUP-BRIDGE-NTFS-V2 / Codex(Music): Master msg_6cf6d779a230. free-music-studio/engine/{owner-helper/data_owner_startup_probe_windows_test.go,owner-helper/data_owner_startup_bridge_windows_test.go,tests/journalStartupGuardNtfs.test.mjs} 세 시험 파일. D: NTFS 합성 v2 읽기만. 출시/main·회원·실쓰기·설치·배포 제외.
 
 ENGINE-089-STARTUP-BRIDGE-NTFS-V2 / Codex(Music) 해제: 고정 91c15d3e8, GT1_Mega D: NTFS Go 19+30 통과·자식 진입 2 건너뜀, Node v1/v2 75/75·관련 259/259. 합성 자식/루트 잔류 0, r5 전후 동일. Windows 독립 검수 대기.
+
+ENGINE-089-STARTUP-EVIDENCE-PROTOCOL / Codex(Music): Master msg_c1212ea71083. free-music-studio/engine/owner-helper/{protocol.go,protocol_test.go,startup_evidence_windows.go,startup_evidence_other.go,startup_evidence_windows_test.go} 다섯 경로. 읽기 전용 Go 소스와 오프라인 단위/호환만. 제품 EXE/main·회원·설치·배포 제외.
