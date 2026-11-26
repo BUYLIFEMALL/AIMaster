@@ -1517,6 +1517,7 @@ AIF-TIKTOK-TOKEN-CONNECTION-MOCK / Codex(SNS) CC-SNS-01 해제: 3d6507852 (집�
 AIF-TIKTOK-TOKEN-CALLBACK-COMMIT-LAB / Codex(SNS) CC-SNS-01: Master msg_b31ac181f78f 배정. 신규 ai-influencer-studio/tests/sql/tiktok_oauth_token_callback_commit.test.mjs만. 콜백 격리 PG 커밋 연결 시험.
 AIF-TIKTOK-TOKEN-CALLBACK-COMMIT-LAB / Codex(SNS) CC-SNS-01 해제: f9d93bce3 (격리 PG 8/8·스킵 0, 시험 DB/역할 2·연결 잔류 0).
 AIF-TIKTOK-FIRST-LINK-LAB / Codex(SNS) CC-SNS-01: Master msg_fc86976d1a97 배정. 신규 ai-influencer-studio/tests/sql/candidates/aif_tiktok_first_link_candidate.sql 및 tests/sql/tiktok_oauth_first_link.test.mjs만. 고정 로컬 PG17 최초 계정 결합 시험.
+AIF-TIKTOK-FIRST-LINK-LAB / Codex(SNS) CC-SNS-01 해제: a10581049 (격리 PG 10/10·스킵 0, 시험 DB/역할 2·연결 잔류 0).
 
 ENGINE-089-OWNER-HELPER-W5-WINDOWS-DIRECT-OBSERVE / Codex(Music) 해제: 코드 a26f9c6ba, 기록 fbcdf45bc, 고정 Go 36/36·Node 465/465·Electron 1/1, 독립 검수 대기.
 
