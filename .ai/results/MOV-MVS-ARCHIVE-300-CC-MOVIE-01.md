@@ -27,3 +27,9 @@
 - 운영 읽기 결과 `programs.version=v1.32`, 활성 상태. 대상 버킷은 비공개, `video/mp4`, 52,428,800바이트였다. 프로젝트 전체 한도는 미확인이다. Management API 읽기 자격이 세션에 연결돼 있지 않고, 실제 Edge는 Supabase 대시보드 로그인 화면까지 확인했다. [저장소 설정 조회 API](https://supabase.com/docs/reference/api/v1-get-storage-config)
 - 합성 H.264 MP4 3개를 `%TEMP%/mvs-archive-qa-20261127-53e428d0`에 준비했다. `ffprobe`로 각 2초 및 52,953,088·314,572,800·314,572,801바이트를 확인했다. 파일은 승인된 크기 경계 검수에 사용한다. 제품 화면의 저장 흐름은 시험 프로젝트에서 만든 영상으로 별도 검수한다.
 - 다음 순서는 로그인 뒤 AIMaster 프로젝트 전체 상한 확인, 적용 범위와 배포 순번 대조, 대상 버킷 300MiB 설정 및 운영 반영이다. 이번 회차 운영 설정 변경·업로드·빌드·배포는 0회다.
+
+### 02:05 KST · 프로젝트 전체 상한 확인
+
+- 2026-11-27 02:05:31 KST, 실제 Edge에서 로그인한 AIMaster 운영 프로젝트의 **Storage → Files → Settings → Global file size limit** 값이 **50 MB**임을 확인했다. 화면은 이 값이 모든 버킷의 업로드를 제한한다고 표시했다. 해당 화면을 읽은 뒤 Master에 회신했다(`msg_4169fd080b6a`). [Supabase 대시보드 설정](https://supabase.com/dashboard/project/esgxyikcnnvmlhygjkth/storage/files/settings) · [크기 제한 문서](https://supabase.com/docs/guides/storage/uploads/file-limits)
+- 읽기 집계에서 버킷 46곳 중 개별 상한 미지정이 18곳, 개별 상한이 50MiB보다 높은 곳이 1곳이다. 뮤직비디오를 제외한 이 19곳은 전역 상한을 올리면 실제 파일 크기 허용 범위가 커질 수 있다. 읽기 집계에는 회원 파일이나 회원 정보가 포함되지 않았다.
+- 보관함 300MiB 운영 반영에는 현재 전역 상한 조정이 선행돼야 한다. 전역값 변경 승인과 Master 운영 순번을 기다린다. Edge에서 설정 저장·실업로드·빌드·배포는 0회다.
