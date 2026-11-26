@@ -1,3 +1,11 @@
+### 2026-11-27 04:34 KST — 정기 점검·Tistory F4 제한 수락
+- 정기 Orca check는 scheduled timer `msg_b143d62decbd`만 반환했다. Harness STATUS/CHECKPOINT는 `RUNNING_WITH_HUMAN_PENDING`, rev40/seq744, sourceCheckedAt `2026-11-26T19:09:15Z`, 12 roles·96 assignments·ownerCoverage 11/12 due로 일치한다. 13개 dev-request 큐에 대기 요청은 없다.
+- due 역할 상태를 현재 task row와 worker-list에 대조했다. Workspace task `task_207db38bc314` 및 기존 ECOM QA `task_2163a923fe10`은 in_progress지만 liveness unverifiable라 재전송/중복검수하지 않는다. 그 밖의 대기 이유는 승인·사용자 클릭·접속 가능한 runtime fixture·Mac 실기기·기존 후보 범위/버전 정합성이다. Music Phase2/Mac 및 세션 주소 불일치, Realty 14일 연장 보고의 미독립 확인, AG-UI 브라우저/Lab, SNS AIF 인수/결정 대기는 그대로 기록했다.
+- Blog Tistory F4 pasted URL guard `b74f3ace099410719641f5715611ff741316fdce`는 Mac 독립 optional URL 3/3(`msg_4de09237d7ba`, `msg_54f5cd39fb33`) 및 Master static diff/`git show --check` 검토 후 **그 좁은 범위만 완료**로 판정했다. 커밋은 현재 HEAD 조상이며 수정은 `sourceUrl.ts`와 대응 회귀 assertion 두 경로다. PDF 읽기, 전체 TypeScript, live API/browser, release는 미검증·별도 잔여이며 버전/배포 완료가 아니다.
+- AIF Stage2 6경로/23경로 결정과 Stage3 스키마·보존·drain·URL 철회·출시 순서에 주인님 회신이 없어서 변경하지 않았다. due 역할 간 새 범위 배정은 기존 user/QA/liveness gate 때문에 하지 않았다.
+- Harness sync after round0065: RUNNING_WITH_HUMAN_PENDING, rev40/seq745, sourceCheckedAt 2026-11-26T19:34:07.000Z, event sync-67643239-6b8f-4baa-9857-2e68189d72bf; 12 roles, 96 assignments, ownerCoverage 11/12 due.
+- Master 자체 tests/build/API/DB/deploy/push 0. 상태 요약 및 이번 회차 실제 검수를 기록한다.
+
 ### 2026-11-27 04:09 KST — Stage2 통합 후보 범위 판정·Stage3 응답조건 수정
 - SNS `msg_45548898a98e`에 따르면 QA가 통과한 `ffdcd9c16604424355257039ad7ffa193d4f47b4` 6경로 패치는 현재 HEAD에 깨끗이 적용되지 않는다. 전체 AIF dependency stack은 공통 조상 `7c22edca20d7819365d1cba1fde48cd0f760e701` 기준 23경로이며, 고정 6경로 QA의 검수 범위를 넘는다. SNS 보고의 merge-tree는 21 merge·2 add·충돌 표식 0이라고 한다.
 - Master가 읽기 전용으로 확인한 최신 HEAD `3bc5f1a5857aaaed257c4f5f7b97eae2dada6961`의 AIF subtree는 공통 조상 subtree와 같은 `a8f2173c3983b047200c48bb5ec615d3d59cda47`; 후보 AIF subtree는 `a94f2a5f9349704e167cbb8fe67a239523f89125`. 공통 조상→후보는 23개 경로 전부 AIF 폴더 안이며, 후보 `character-preview/route.ts`는 HEAD에 없다. Stage2 통합은 보류하고 주인님께 6경로 후보 격리 유지 또는 23경로 새 후보 구성 승인을 요청한다. 23경로를 택하면 새 고정 SHA/tree/manifest와 Windows 독립 QA가 필요하다.
