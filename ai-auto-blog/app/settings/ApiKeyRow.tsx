@@ -144,18 +144,22 @@ interface ApiKeyRowProps {
   maskedValue: string | null
   /** 설정 페이지가 로그인 확인한 회원 id(Perplexity 검색 방식 회원별 저장용). */
   userId?: string
+  isCurrentMember: () => boolean
 }
 
-export function ApiKeyRow({ provider, label, maskedValue, userId }: ApiKeyRowProps) {
+export function ApiKeyRow({ provider, label, maskedValue, userId, isCurrentMember }: ApiKeyRowProps) {
   const [state, setState] = useState<SaveApiKeyState>({})
   const [isPending, startTransition] = useTransition()
   const [isEditing, setIsEditing] = useState(false)
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (!isCurrentMember()) return
     const formData = new FormData(e.currentTarget)
     startTransition(async () => {
+      if (!isCurrentMember()) return
       const result = await saveApiKeyAction(state, formData)
+      if (!isCurrentMember()) return
       setState(result)
       if (result.success) setIsEditing(false)
     })
@@ -273,7 +277,7 @@ export function ApiKeyRow({ provider, label, maskedValue, userId }: ApiKeyRowPro
         )}
 
         {isContentProvider(provider) && <ModelPreference provider={provider} />}
-        {provider === 'perplexity' && userId && <PerplexityPreference userId={userId} key={userId} />}
+        {provider === 'perplexity' && userId && <PerplexityPreference userId={userId} isCurrentMember={isCurrentMember} key={userId} />}
 
         {state.error && <p className="mt-1 text-xs font-medium text-rose-600">⚠️ {state.error}</p>}
       </div>

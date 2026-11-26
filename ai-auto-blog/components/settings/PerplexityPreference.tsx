@@ -3,7 +3,7 @@
 // 2026-11-26 (CC-BLOG-01, Master msg_af77ea257874 · S2·S3·S4): 설정 화면 Perplexity 카드의 검색 방식·모델 선택.
 // 고른 값은 이 브라우저에만 기억한다(DB 변경 없음). 저장 설정이 없으면 지금 Sonar 그대로.
 // 모델 목록 확인은 회원이 버튼을 누를 때만 한 번(회원 본인 키). 거절돼도 원인을 단정하지 않고 검색만으로 계속할 길을 보여 준다.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   PERPLEXITY_ACCESS_NOTICE,
   PERPLEXITY_MODE_INFO,
@@ -23,9 +23,7 @@ type CheckState =
   | { kind: 'done'; models: Set<string> }
   | { kind: 'error'; message: string }
 
-export function PerplexityPreference({ userId }: { userId: string }) {
-  // 지금 이 카드의 주인(회원 id). 목록 확인 응답이 늦게 와도 회원이 바뀌었으면 버린다.
-  const ownerRef = useRef(userId)
+export function PerplexityPreference({ userId, isCurrentMember }: { userId: string; isCurrentMember: () => boolean }) {
   const [mode, setMode] = useState<PerplexityMode>('sonar')
   const [model, setModel] = useState('')
   const [savedError, setSavedError] = useState<string | null>(null)
@@ -34,7 +32,6 @@ export function PerplexityPreference({ userId }: { userId: string }) {
 
   useEffect(() => {
     // 회원이 바뀌면 이전 회원의 선택·목록 확인 결과를 모두 비우고 이 회원 값만 읽는다.
-    ownerRef.current = userId
     const saved = readSavedPerplexitySetting(userId)
     const result = validatePerplexitySetting(saved)
     /* eslint-disable react-hooks/set-state-in-effect -- 브라우저 저장값 초기 반영 */
@@ -53,6 +50,7 @@ export function PerplexityPreference({ userId }: { userId: string }) {
   }, [userId])
 
   function save(nextMode: PerplexityMode, nextModel: string) {
+    if (!isCurrentMember()) return
     setMode(nextMode)
     setModel(nextModel)
     if (nextMode === 'search_model' && !nextModel) {
@@ -65,12 +63,12 @@ export function PerplexityPreference({ userId }: { userId: string }) {
   }
 
   async function checkModels() {
-    const owner = userId
+    if (!isCurrentMember()) return
     setCheck({ kind: 'loading' })
     try {
-      const res = await fetch('/api/perplexity/models', { cache: 'no-store', headers: { 'x-expected-member': owner } })
+      const res = await fetch('/api/perplexity/models', { cache: 'no-store', headers: { 'x-expected-member': userId } })
       const data = (await res.json().catch(() => ({}))) as { models?: unknown; error?: unknown }
-      if (ownerRef.current !== owner) return // 그사이 회원이 바뀌면 이전 회원 목록을 보여 주지 않는다
+      if (!isCurrentMember()) return // 그사이 회원이 바뀌면 이전 회원 목록을 보여 주지 않는다
       if (!res.ok) {
         setCheck({ kind: 'error', message: typeof data.error === 'string' ? data.error : `모델 목록을 확인하지 못했습니다(${res.status}).` })
         return
@@ -78,7 +76,7 @@ export function PerplexityPreference({ userId }: { userId: string }) {
       const models = Array.isArray(data.models) ? data.models.filter((x): x is string => typeof x === 'string') : []
       setCheck({ kind: 'done', models: new Set(models) })
     } catch {
-      if (ownerRef.current !== owner) return
+      if (!isCurrentMember()) return
       setCheck({ kind: 'error', message: '모델 목록을 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.' })
     }
   }

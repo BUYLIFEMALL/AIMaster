@@ -255,3 +255,286 @@ test('candidates screen: subscribes, unsubscribes, defers auth work out of the c
   assert.match(page, /getBlogAuthPath\(\)/)
   assert.ok(!/setTimeout\([^)]*handle(Collect|PerplexitySubmit)/.test(page))
 })
+
+const element = (type, props, key) => ({ type, props, key })
+const apiKeyRow = Symbol('ApiKeyRow')
+const preferenceCard = Symbol('PerplexityPreference')
+
+function mockRender(filename, fixture) {
+  const slots = []
+  let cursor = 0
+  let effects = []
+  const react = {
+    useState(initial) {
+      const index = cursor++
+      if (!(index in slots)) slots[index] = typeof initial === 'function' ? initial() : initial
+      return [slots[index], (next) => { slots[index] = typeof next === 'function' ? next(slots[index]) : next }]
+    },
+    useRef(initial) {
+      const index = cursor++
+      return slots[index] ??= { current: initial }
+    },
+    useTransition: () => [false, () => assert.fail('No API-key server action in the mock')],
+    useEffect(effect, deps) {
+      const index = cursor++
+      const prior = slots[index]
+      if (prior && deps && deps.every((value, i) => Object.is(value, prior.deps[i]))) return
+      effects.push(() => {
+        prior?.cleanup?.()
+        slots[index] = { deps, cleanup: effect() }
+      })
+    }
+  }
+  const stubs = {
+    react,
+    'react/jsx-runtime': { jsx: element, jsxs: element, Fragment: Symbol('Fragment') },
+    'next/navigation': { useRouter: () => fixture.router },
+    'next/link': Symbol('Link'),
+    '@/blog/utils/supabase/client': { createClient: () => fixture.supabase },
+    '@/blog/utils/basePath': { getBlogBasePath: () => '', getBlogAuthPath: () => '/auth' },
+    '@/lib/deployment': { EXTENSION_ENABLED: false, IS_STANDALONE: false },
+    './ApiKeyRow': { ApiKeyRow: apiKeyRow },
+    './actions': {},
+    '@/blog/components/settings/PerplexityPreference': { PerplexityPreference: preferenceCard }
+  }
+  const modules = new Map()
+  function load(file) {
+    if (modules.has(file)) return modules.get(file).exports
+    const module = { exports: {} }
+    modules.set(file, module)
+    const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
+      compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
+    }).outputText
+    new Function('require', 'module', 'exports', 'window', 'fetch', 'setTimeout', code)((id) => {
+      if (Object.hasOwn(stubs, id)) return stubs[id]
+      if (id.includes('/components/') || id.includes('/_components/')) return {}
+      const target = id.startsWith('@/blog/utils/') ? path.join(root, id.slice('@/blog/'.length)) : path.resolve(path.dirname(file), id)
+      return load(target + '.ts')
+    }, module, module.exports, fixture.window, fixture.fetch, fixture.defer)
+    return module.exports
+  }
+  const view = load(path.join(root, filename))
+  return (props) => {
+    cursor = 0
+    effects = []
+    const tree = (view.default ?? view.PerplexityPreference ?? view.ApiKeyRow)(props)
+    effects.forEach(effect => effect())
+    return tree
+  }
+}
+
+function findElement(tree, predicate) {
+  if (Array.isArray(tree)) {
+    for (const child of tree) {
+      const found = findElement(child, predicate)
+      if (found) return found
+    }
+    return
+  }
+  if (!tree || typeof tree !== 'object') return
+  return predicate(tree) ? tree : findElement(tree.props?.children, predicate)
+}
+
+function makeStorage() {
+  const values = new Map()
+  return {
+    get length() { return values.size },
+    key: index => [...values.keys()][index] ?? null,
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => { values.set(key, value) },
+    removeItem: key => { values.delete(key) }
+  }
+}
+
+function authResult(id) {
+  return { data: { user: id ? { id } : null } }
+}
+
+function screenFixture() {
+  const deferred = []
+  const listeners = new Set()
+  const requests = []
+  const keyReads = []
+  let member = 'member-a'
+  const fixture = {
+    window: { sessionStorage: makeStorage(), localStorage: makeStorage() },
+    router: { push() {} },
+    keyReads, requests,
+    keys: id => Promise.resolve({ data: [{ provider: 'perplexity', api_key: 'fixture-' + id }] }),
+    collect: () => Promise.resolve({ ok: true, json: async () => ({ success: true, count: 1 }) }),
+    defer: callback => deferred.push(callback),
+    flush: () => deferred.splice(0).forEach(callback => callback()),
+    changeMember(id, event = 'SIGNED_IN') {
+      member = id
+      for (const callback of listeners) callback(event, id ? { user: { id } } : null)
+    },
+    fetch: (url, options) => {
+      if (url === '/api/newsblur-account/feeds') return Promise.resolve({ json: async () => ({}) })
+      assert.equal(url, '/api/candidates/perplexity')
+      requests.push(options)
+      return fixture.collect()
+    }
+  }
+  fixture.supabase = {
+    auth: {
+      getUser: async () => authResult(member),
+      onAuthStateChange(callback) {
+        listeners.add(callback)
+        return { data: { subscription: { unsubscribe: () => listeners.delete(callback) } } }
+      }
+    },
+    from(table) {
+      return { select: () => ({
+        eq: (_column, id) => {
+          if (table !== 'user_api_keys') return { order: async () => ({ data: [] }) }
+          keyReads.push(id)
+          return fixture.keys(id)
+        },
+        order: async () => ({ data: [{ id: 7, name: 'Fixture category', slug: 'fixture' }] })
+      }) }
+    }
+  }
+  return fixture
+}
+
+const settle = () => new Promise(resolve => setImmediate(resolve))
+const event = { preventDefault() {} }
+const topicInput = tree => findElement(tree, node => node.type === 'input' && node.props.placeholder === '예: 다이어트 보조제')
+const categorySelect = tree => findElement(tree, node => node.type === 'select')
+const submitButton = tree => findElement(tree, node => node.type === 'button' && node.props.type === 'submit')
+
+async function prepareCandidates(fixture) {
+  const render = mockRender('app/candidates/page.tsx', fixture)
+  render()
+  render()
+  await settle()
+  const tab = findElement(render(), node => node.type === 'button' && node.props.children === 'Perplexity (트렌드 검색)')
+  tab.props.onClick()
+  const collect = render()
+  topicInput(collect).props.onChange({ target: { value: 'fixture topic' } })
+  categorySelect(collect).props.onChange({ target: { value: '7' } })
+  return render
+}
+
+test('Perplexity disables and accepts one submit before delayed auth resolves, and releases the lock after the request', async () => {
+  const fixture = screenFixture()
+  const render = await prepareCandidates(fixture)
+  let resolveAuth
+  let resolveCollect
+  let authReads = 0
+  const delayedAuth = new Promise(resolve => { resolveAuth = resolve })
+  fixture.supabase.auth.getUser = () => { authReads++; return delayedAuth }
+  fixture.collect = () => new Promise(resolve => { resolveCollect = resolve })
+
+  const submit = findElement(render(), node => node.type === 'form').props.onSubmit
+  const first = submit(event)
+  const repeated = submit(event)
+  assert.equal(authReads, 1)
+  assert.equal(submitButton(render()).props.disabled, true)
+  assert.equal(fixture.requests.length, 0)
+  resolveAuth(authResult('member-a'))
+  await settle()
+  assert.equal(fixture.requests.length, 1)
+  assert.equal(fixture.requests[0].headers['x-expected-member'], 'member-a')
+  assert.equal(submitButton(render()).props.disabled, true)
+  resolveCollect({ ok: true, json: async () => ({ success: true, count: 1 }) })
+  await Promise.all([first, repeated])
+  assert.equal(submitButton(render()).props.disabled, false)
+  fixture.supabase.auth.getUser = async () => authResult('member-b')
+  await submit(event)
+  assert.equal(fixture.requests.length, 1, 'a mismatched auth result makes no request')
+  assert.equal(submitButton(render()).props.disabled, false, 'auth rejection also releases the lock')
+})
+
+test('a pending Perplexity auth check cannot send after the member changes, even with a late matching old response', async () => {
+  const fixture = screenFixture()
+  const render = await prepareCandidates(fixture)
+  let resolveAuth
+  fixture.supabase.auth.getUser = () => new Promise(resolve => { resolveAuth = resolve })
+  const submission = findElement(render(), node => node.type === 'form').props.onSubmit(event)
+  fixture.changeMember('member-b')
+  resolveAuth(authResult('member-a'))
+  await submission
+  assert.equal(fixture.requests.length, 0, 'membership generation was invalidated before the deferred screen reset')
+  fixture.flush()
+  await settle()
+})
+
+test('ordinary Perplexity settings navigation restores the same member topic and category once', async () => {
+  const fixture = screenFixture()
+  const render = await prepareCandidates(fixture)
+  const link = findElement(render(), node => node.type === 'a' && node.props.children === '설정에서 변경')
+  assert.equal(link.props.href, '/settings')
+  link.props.onClick?.(event)
+  const returnPage = mockRender('app/candidates/page.tsx', fixture)
+  returnPage()
+  returnPage()
+  await settle()
+  assert.equal(topicInput(returnPage())?.props.value, 'fixture topic')
+  assert.equal(categorySelect(returnPage()).props.value, '7')
+  assert.equal(fixture.window.sessionStorage.length, 0)
+  assert.equal(fixture.requests.length, 0)
+})
+
+test('an open settings screen drops old account values and refuses stale preference saves, then shows and saves only the new account', async () => {
+  const fixture = screenFixture()
+  const key = id => 'ai-auto-blog:perplexity-setting:' + id
+  fixture.window.localStorage.setItem(key('member-a'), '{"mode":"search"}')
+  fixture.window.localStorage.setItem(key('member-b'), '{"mode":"search_model","model":"google/gemini-3.8-flash"}')
+  const settings = mockRender('app/settings/page.tsx', fixture)
+  const row = tree => findElement(tree, node => node.type === apiKeyRow && node.props.provider === 'perplexity')
+  const mountCard = rowProps => {
+    const renderRow = mockRender('app/settings/ApiKeyRow.tsx', fixture)
+    const card = findElement(renderRow(rowProps), node => node.type === preferenceCard)
+    const render = mockRender('components/settings/PerplexityPreference.tsx', fixture)
+    render(card.props)
+    return () => render(card.props)
+  }
+  const modeSelect = tree => findElement(tree, node => node.type === 'select')
+
+  settings()
+  settings()
+  await settle()
+  assert.equal(row(settings()).props.userId, 'member-a')
+  const firstCard = mountCard(row(settings()).props)
+  const oldSave = modeSelect(firstCard()).props.onChange
+  assert.equal(modeSelect(firstCard()).props.value, 'search')
+
+  let resolveB
+  fixture.keys = id => {
+    assert.equal(id, 'member-b')
+    return new Promise(resolve => { resolveB = resolve })
+  }
+  fixture.changeMember('member-b')
+  oldSave({ target: { value: 'sonar' } })
+  assert.equal(fixture.window.localStorage.getItem(key('member-a')), '{"mode":"search"}', 'old card cannot save after the auth event')
+  assert.equal(row(settings()), undefined, 'old keys/preferences are cleared while the new member loads')
+  fixture.flush()
+  assert.deepEqual(fixture.keyReads, ['member-a', 'member-b'])
+  resolveB({ data: [] })
+  await settle()
+  const propsB = row(settings()).props
+  assert.equal(propsB.userId, 'member-b')
+  assert.equal(propsB.maskedValue, null)
+  const secondCard = mountCard(propsB)
+  assert.equal(modeSelect(secondCard()).props.value, 'search_model')
+  const savedModel = findElement(secondCard(), node => node.type === 'select' && node.props.value === 'google/gemini-3.8-flash')
+  assert.ok(savedModel, 'B sees B’s stored model')
+  modeSelect(secondCard()).props.onChange({ target: { value: 'sonar' } })
+  assert.equal(fixture.window.localStorage.getItem(key('member-b')), '{"mode":"sonar"}')
+  assert.equal(fixture.window.localStorage.getItem(key('member-a')), '{"mode":"search"}')
+
+  let resolveLateA
+  fixture.keys = id => id === 'member-a'
+    ? new Promise(resolve => { resolveLateA = resolve })
+    : Promise.resolve({ data: [] })
+  fixture.changeMember('member-a')
+  fixture.flush()
+  fixture.changeMember('member-b')
+  fixture.flush()
+  await settle()
+  resolveLateA({ data: [{ provider: 'perplexity', api_key: 'late-fixture-a' }] })
+  await settle()
+  assert.equal(row(settings()).props.userId, 'member-b', 'a late A key load cannot overwrite B')
+  assert.equal(row(settings()).props.maskedValue, null)
+})

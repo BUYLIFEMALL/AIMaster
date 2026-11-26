@@ -43,6 +43,7 @@ type Method = 'http' | 'rss' | 'perplexity' | 'shorts'
 // 유튜브 쇼츠 떡상 분석(v1.58)으로 저장한 주제는 DB 변경 없이 source_type='http', source_input=쇼츠 주소로 저장되어 있다.
 type BrowserSupabase = ReturnType<typeof createClient>
 type AuthUserResult = { data: { user: { id: string; email?: string | null } | null } }
+type CollectRequest = { body: Record<string, unknown>; headers?: Record<string, string> }
 const errorText = (err: unknown, fallback: string) => (err instanceof Error && err.message) || fallback
 // 회원이 설정·결제 쪽에서 고쳐야 하는 Perplexity 오류 코드(utils/ai/perplexityErrors.ts). 한도·일시 오류는 잠시 뒤 다시 누르면 된다.
 const SETTINGS_FIX_CODES = new Set(['auth', 'balance', 'tier', 'tier_or_balance', 'forbidden', 'setting'])
@@ -102,6 +103,7 @@ export default function CandidatesPage() {
 
   const [method, setMethod] = useState<Method>('http')
   const [collecting, setCollecting] = useState(false)
+  const activeCollect = useRef<MemberTicket | null>(null)
   const [resultMsg, setResultMsg] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   // 2026-11-26 BLOG-PPLX-TIER-A: 서버가 돌려준 오류 코드(키·잔액·등급·권한이면 설정으로 이동 링크). 입력한 주제·카테고리는 그대로 둔다.
@@ -169,6 +171,7 @@ export default function CandidatesPage() {
     setIsMoving(false)
     setMoveMsg(null)
     setMethod('http')
+    activeCollect.current = null
     setCollecting(false)
     setResultMsg(null)
     setErrorMsg(null)
@@ -277,17 +280,25 @@ export default function CandidatesPage() {
     setIsMoving(false)
   }
 
-  const handleCollect = async (endpoint: string, body: Record<string, unknown>, extraHeaders: Record<string, string> = {}) => {
+  const handleCollect = async (
+    endpoint: string,
+    prepare: (ticket: MemberTicket) => CollectRequest | null | Promise<CollectRequest | null>,
+  ) => {
     const ticket = gateRef.current.ticket()
+    if (!ticket || ticket.owner !== userId || activeCollect.current) return
+    // React 상태가 화면에 반영되기 전에도 연속 제출을 막는다.
+    activeCollect.current = ticket
     setCollecting(true)
     setResultMsg(null)
     setErrorMsg(null)
     setErrorCode(null)
     try {
+      const request = await prepare(ticket)
+      if (!request || !gateRef.current.isCurrent(ticket)) return
       const res = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...extraHeaders },
-        body: JSON.stringify(body),
+        headers: { 'Content-Type': 'application/json', ...request.headers },
+        body: JSON.stringify(request.body),
       })
       const data = await res.json()
       if (!gateRef.current.isCurrent(ticket)) return // 그사이 회원이 바뀌었으면 이전 회원 결과를 보여 주지 않는다
@@ -297,58 +308,72 @@ export default function CandidatesPage() {
       }
       setResultMsg(`블로그 주제 ${data.count}건을 수집했습니다.`)
       clearCollectDraft(tabStorage())
-      if (supabase && ticket) await loadCandidates(supabase, ticket.owner, ticket)
+      if (supabase) await loadCandidates(supabase, ticket.owner, ticket)
     } catch (err) {
       if (!gateRef.current.isCurrent(ticket)) return
       setErrorMsg(errorText(err, '알 수 없는 오류가 발생했습니다.'))
     } finally {
-      if (gateRef.current.isCurrent(ticket)) setCollecting(false)
+      if (activeCollect.current === ticket) {
+        activeCollect.current = null
+        if (gateRef.current.isCurrent(ticket)) setCollecting(false)
+      }
     }
   }
 
   const handleHttpSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!httpUrl.trim()) return
-    handleCollect('/api/candidates/http', { url: httpUrl.trim(), categoryId: collectCategoryId || undefined })
+    void handleCollect('/api/candidates/http', () => ({
+      body: { url: httpUrl.trim(), categoryId: collectCategoryId || undefined },
+    }))
   }
 
   const handleRssSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!selectedFeedId) return
     const feed = newsblurFeeds.find((f) => f.id === selectedFeedId)
-    handleCollect('/api/candidates/rss', {
-      feedId: selectedFeedId,
-      feedTitle: feed?.title ?? '',
-      categoryId: collectCategoryId || undefined,
-    })
+    void handleCollect('/api/candidates/rss', () => ({
+      body: {
+        feedId: selectedFeedId,
+        feedTitle: feed?.title ?? '',
+        categoryId: collectCategoryId || undefined,
+      },
+    }))
   }
 
-  const handlePerplexitySubmit = async (e: React.FormEvent) => {
+  const saveDraftBeforeSettings = () => {
+    if (!userId || gateRef.current.owner() !== userId) return
+    saveCollectDraft(tabStorage(), userId, { method, topic: perplexityTopic, categoryId: collectCategoryId }, Date.now())
+  }
+
+  const handlePerplexitySubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!perplexityTopic.trim() || !userId) return
-    // 2026-11-26 Master msg_614e378ebc2d: 요청 직전에 지금 로그인한 회원이 이 화면이 읽은 회원과 같은지 확인한다(계정 전환 시 다른 회원 설정 사용 금지).
-    const current = supabase ? (await supabase.auth.getUser()).data?.user : null
-    if (current?.id !== userId) {
-      setResultMsg(null)
-      setErrorCode(null)
-      setPerplexityModeLabel('')
-      setErrorMsg('로그인한 계정이 바뀌었습니다. 화면을 새로고침한 뒤 다시 시도해 주세요.')
-      return
-    }
-    // 2026-11-26 Master msg_af77ea257874: 저장된 검색 방식이 잘못됐으면 요청을 보내지 않고 설정 안내(조용한 대체 없음).
-    const saved = readSavedPerplexitySetting(userId)
-    const check = validatePerplexitySetting(saved)
-    if (!check.ok) {
-      setResultMsg(null)
-      setErrorCode('setting')
-      setErrorMsg(check.error)
-      return
-    }
-    handleCollect('/api/candidates/perplexity', {
-      topic: perplexityTopic.trim(),
-      categoryId: collectCategoryId || undefined,
-      ...(saved === null ? {} : { perplexitySetting: saved }),
-    }, { 'x-expected-member': userId })
+    if (!perplexityTopic.trim() || !supabase) return
+    return handleCollect('/api/candidates/perplexity', async ticket => {
+      // 로그인 검사 도중 회원이 바뀌면 이전 회원의 입력과 설정으로 요청하지 않는다.
+      const { data } = await supabase.auth.getUser().catch(() => ({ data: null }))
+      if (!gateRef.current.isCurrent(ticket)) return null
+      if (data?.user?.id !== ticket.owner) {
+        setPerplexityModeLabel('')
+        setErrorMsg('로그인한 계정이 바뀌었습니다. 화면을 새로고침한 뒤 다시 시도해 주세요.')
+        return null
+      }
+      const saved = readSavedPerplexitySetting(ticket.owner)
+      const check = validatePerplexitySetting(saved)
+      if (!check.ok) {
+        setErrorCode('setting')
+        setErrorMsg(check.error)
+        return null
+      }
+      return {
+        body: {
+          topic: perplexityTopic.trim(),
+          categoryId: collectCategoryId || undefined,
+          ...(saved === null ? {} : { perplexitySetting: saved }),
+        },
+        headers: { 'x-expected-member': ticket.owner },
+      }
+    })
   }
 
   const handleNewsblurConnect = async (e: React.FormEvent) => {
@@ -660,7 +685,7 @@ export default function CandidatesPage() {
                 {collecting ? '검색 중...' : '현재 트렌딩 앵글로 주제 생성'}
               </button>
               {perplexityModeLabel && (
-                <p className="text-[11px] text-slate-500">검색 방식: {perplexityModeLabel} · <a href="/settings" className="underline">설정에서 변경</a></p>
+                <p className="text-[11px] text-slate-500">검색 방식: {perplexityModeLabel} · <a href="/settings" onClick={saveDraftBeforeSettings} className="underline">설정에서 변경</a></p>
               )}
             </form>
           )}
@@ -683,7 +708,7 @@ export default function CandidatesPage() {
           {errorMsg && <p className="mt-3 text-sm font-semibold text-red-600">{errorMsg}</p>}
           {errorMsg && errorCode && SETTINGS_FIX_CODES.has(errorCode) && (
             <p className="mt-1 text-xs text-slate-600">
-              입력한 주제와 카테고리는 그대로 남아 있습니다. <a href="/settings" onClick={() => saveCollectDraft(tabStorage(), userId, { method, topic: perplexityTopic, categoryId: collectCategoryId }, Date.now())} className="font-semibold text-blue-600 underline">설정에서 Perplexity 확인하기</a> 뒤 다시 「수집」을 눌러 주세요.
+              입력한 주제와 카테고리는 그대로 남아 있습니다. <a href="/settings" onClick={saveDraftBeforeSettings} className="font-semibold text-blue-600 underline">설정에서 Perplexity 확인하기</a> 뒤 다시 「수집」을 눌러 주세요.
             </p>
           )}
         </div>

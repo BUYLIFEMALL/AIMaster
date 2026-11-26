@@ -77,7 +77,7 @@ test('a missing or throwing storage never breaks the page', () => {
 
 test('page: settings link saves the draft, the member load restores it once with no auto collect, success clears it', () => {
   const page = fs.readFileSync(path.join(root, 'app/candidates/page.tsx'), 'utf8')
-  assert.match(page, /onClick=\{\(\) => saveCollectDraft\(/, 'settings link saves before leaving')
+  assert.equal([...page.matchAll(/href="\/settings" onClick=\{saveDraftBeforeSettings\}/g)].length, 2, 'both settings links save before leaving')
   assert.match(page, /takeCollectDraft\(/)
   assert.match(page, /clearCollectDraft\(/)
   const restore = page.slice(page.indexOf('takeCollectDraft('), page.indexOf('takeCollectDraft(') + 600)

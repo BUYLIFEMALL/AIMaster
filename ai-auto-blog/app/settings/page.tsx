@@ -2,11 +2,12 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/blog/utils/supabase/client'
 import { getBlogBasePath, getBlogAuthPath } from '@/blog/utils/basePath'
 import { PROVIDER_LABELS, maskApiKey, type ApiKeyProvider } from '@/blog/utils/apiKeyLabels'
+import { createMemberScreenGate, type MemberInitialDecision, type MemberScreenGate, type MemberTicket } from '@/blog/utils/memberScreenGate'
 import { ApiKeyRow } from './ApiKeyRow'
 import { GuideLinkButton } from '@/blog/components/settings/GuideLinkButton'
 import { ImageStorageNotice } from '@/blog/components/settings/ImageStorageNotice'
@@ -34,43 +35,66 @@ const GUIDE_LINKS: { guideId: string; label: string }[] = [
 // 루트에 아예 연결되어 있지 않았던 것도 이 문제 때문으로 보인다(2026-08-22 발견).
 export default function SettingsPage() {
   const router = useRouter()
-  const [supabase, setSupabase] = useState<any>(null) // eslint-disable-line @typescript-eslint/no-explicit-any
-  const [loading, setLoading] = useState(true)
-  const [keyMap, setKeyMap] = useState<Map<string, string>>(new Map())
-  // 로그인 확인한 회원 id — Perplexity 검색 방식 설정을 회원별로 읽고 쓰는 데 쓴다(Master msg_614e378ebc2d).
-  const [userId, setUserId] = useState('')
+  const gateRef = useRef<MemberScreenGate | null>(null)
+  const [memberSettings, setMemberSettings] = useState<{
+    ticket: MemberTicket
+    keyMap: Map<string, string>
+    isCurrentMember: () => boolean
+  } | null>(null)
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      setSupabase(createClient())
+    if (typeof window === 'undefined') return
+    const supabase = createClient()
+    const gate = createMemberScreenGate()
+    gateRef.current = gate
+
+    async function loadKeys(ticket: MemberTicket) {
+      const isCurrentMember = () => gateRef.current === gate && gate.isCurrent(ticket)
+      const { data: keys } = await supabase.from('user_api_keys').select('provider, api_key').eq('user_id', ticket.owner)
+      if (!isCurrentMember()) return
+      setMemberSettings({ ticket, keyMap: new Map((keys ?? []).map(key => [key.provider, key.api_key])), isCurrentMember })
     }
-  }, [])
 
-  useEffect(() => {
-    if (!supabase) return
-
-    supabase.auth.getUser().then(async ({ data }: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
-      const user = data?.user
-      if (!user) {
+    function applyAuth(decision: MemberInitialDecision, memberId: string | null, ticket: MemberTicket | null) {
+      if (gateRef.current !== gate) return
+      const plan = gate.planAfterAuth(decision, memberId, ticket)
+      if (plan.redirect) {
         router.push(`${getBlogAuthPath()}?redirect=${getBlogBasePath()}/settings`)
         return
       }
+      if (plan.enter && ticket) void loadKeys(ticket)
+    }
 
-      const { data: keys } = await supabase.from('user_api_keys').select('provider, api_key').eq('user_id', user.id)
-
-      setKeyMap(new Map((keys ?? []).map((k: { provider: string; api_key: string }) => [k.provider, k.api_key])))
-      setUserId(user.id)
-      setLoading(false)
+    const initial = gate.beginInitial()
+    void supabase.auth.getUser().then(({ data }) => {
+      const memberId = data.user?.id ?? null
+      applyAuth(gate.acceptInitial(initial, memberId), memberId, gate.ticket())
     })
-  }, [supabase, router])
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (gateRef.current !== gate) return
+      const memberId = session?.user.id ?? null
+      const decision = gate.onAuthChange(event, memberId)
+      if (decision === 'keep') return
+      setMemberSettings(null)
+      const ticket = gate.ticket()
+      // Supabase 인증 콜백이 끝난 뒤에만 다음 회원 자료를 읽는다.
+      setTimeout(() => applyAuth(decision, memberId, ticket), 0)
+    })
+    return () => {
+      gateRef.current = null
+      subscription.unsubscribe()
+    }
+  }, [router])
 
-  if (loading) {
+  if (!memberSettings) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-10">
         <p className="text-sm text-zinc-400">불러오는 중...</p>
       </div>
     )
   }
+
+  const { ticket, keyMap, isCurrentMember } = memberSettings
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">
@@ -93,11 +117,12 @@ export default function SettingsPage() {
           <div className="space-y-3">
             {ALL_PROVIDERS.map((provider) => (
               <ApiKeyRow
-                key={provider}
+                key={`${ticket.gen}:${ticket.owner}:${provider}`}
                 provider={provider}
                 label={PROVIDER_LABELS[provider]}
                 maskedValue={keyMap.has(provider) ? maskApiKey(keyMap.get(provider)!) : null}
-                userId={userId}
+                userId={ticket.owner}
+                isCurrentMember={isCurrentMember}
               />
             ))}
           </div>
