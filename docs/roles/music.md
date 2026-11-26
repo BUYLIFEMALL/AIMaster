@@ -1,19 +1,21 @@
 # 음악
 
-> **임시 담당 (2026-11-26 주인님 지시: 「크레딧이 다되어서 Codex(Music)이 임시로 업무를 인수 인계 받아 작업」)**: Claud(Music)의 Claude 크레딧 소진으로 **Codex(Music)이 임시로 음악 업무를 이어 맡는다.** 먼저 [`free-music-studio/docs/HANDOFF_20261126_ENGINE089_TO_CODEX_MUSIC.md`](../../free-music-studio/docs/HANDOFF_20261126_ENGINE089_TO_CODEX_MUSIC.md)를 읽는다. 지금 진행 중: 엔진 0.8.9 소유 보조 파일 W1(`f11e2026a`) Windows 독립 검수 대기 → 통과 시 (가) `openOwned`. Claude 복귀 시 그 문서 「돌려받을 때」대로 반납하고 이 줄을 「반납(날짜)」으로 바꾼다.
+> **임시 담당 (2026-11-26 주인님 지시)**. **Codex(Music)**이 음악 업무를 이어 맡는다. 팀 ID `CC-MUSIC-01`, 역할 `music`. 현재 회신 주소는 GT1_Mega의 `term_024a6a8c-55a7-440d-add0-60a57ef77103`이다. Master 알림은 `msg_fcb8de8631e5`. 이전 진행 기록과 Claude 복귀 시 반납 절차는 [엔진 0.8.9 인수인계](../../free-music-studio/docs/HANDOFF_20261126_ENGINE089_TO_CODEX_MUSIC.md)를 따른다.
 
-- 담당: **Claud(Music)** — Claude Code(윈도우) `claude-win-20261024-music`. **음악 관련 작업 총괄**(2026-11-16 주인님 지정: 「너의 이름은 Claud(Music) 음악관련 작업을 총괄해」) — 음악 프로그램 개발·배포 순서·다른 세션의 음악 작업 확인·인계를 이 역할이 맡는다
+- 기존 담당: **Claud(Music)** — Claude Code(윈도우) `claude-win-20261024-music`. **음악 관련 작업 총괄**(2026-11-16 주인님 지정: 「너의 이름은 Claud(Music) 음악관련 작업을 총괄해」) — 음악 프로그램 개발·배포 순서·다른 세션의 음악 작업 확인·인계를 이 역할이 맡는다
 - 맡은 폴더: `free-music-studio/`(엔진 포함) `ai-music-studio/` `music/` `lyric-video-studio/` `playlist-channel-studio/` `music-video-studio/` `ai-mastering-studio/` 등(쇼츠·shots의 음악 부분 포함)
 - 카테고리: 음악
 - 메인 지침: [`docs/MUSIC_AUTOMATION_POLICY.md`](../MUSIC_AUTOMATION_POLICY.md) — 음악 작업 전에 먼저 읽는다
 - 주력 업무: 음악 프로그램 개발·배경음악 공용화·외부 분석 인계 처리. 대기 목록: `docs/MUSIC_OWNER_QUEUE_20261024.md`
-- 마지막 갱신: 2026-11-24 Claud(Music) `claude-win-20261024-music` (엔진 0.8.7 검수용 설치판 준비 완료, Admin 실물 검수 대기)
+- 마지막 갱신: 2026-11-26 Codex(Music). Windows 최초 등록 재시작 독립 검수 `msg_0d146feb0fa6`에서 `6ffeb99b9`의 중단 지점 60/60을 확인했다. 최초 등록과 연결 소유권의 Node 메모리 시험 `5878897cc`는 21/21 통과했다. 실제 파일시스템의 쓰기 권한과 설치·공동 배포는 별도 검증과 배정이 필요하다.
+- 역할 안내: Master는 `msg_fcb8de8631e5`를 확인하고 새 주소를 등록했다(`msg_18d974c698a4`). eCommerce·Video·Blog·Workspace·SNS·B2B·Windows Tester·MacMini Tester의 열람을 확인했다. Antigravity는 전달됐고 열람 대기다. Admin·Sub는 Orca 호스트 무응답, Support는 현재 주소 미확인, Realty는 사용자 휴식 지시 상태다.
 
 > **작업 지시 요청 규칙 (2026-11-20 주인님 지시: 「왜 쉬고 있지 작업이 끝났으면 master에게 다음 작업지시 요청을 해서 작업을 할당 받거나 너가 해야될 다음 작업을 찾아서 master에게 작업지시 해달라고 요청해」)**: 작업·회신이 끝나 손이 비면 쉬지 않고 같은 턴에 ① Master에게 다음 작업 지시를 요청하고 ② 내가 할 다음 일(역할 파일 대기·IMPROVEMENTS 미처리·미배포·검수 잔여 등)을 찾아 범위·비용·승인 필요 여부를 붙여 「이 일을 지시해 달라」고 함께 요청한다. 승인된 무료 작업이 있으면 요청 뒤 이어서 한다. 유료·빌드·운영 쓰기는 여전히 승인 뒤. **보강(같은 날 주인님 「master가 다음 작업 지시를 주지 않으면 직접 다음 작업 진행할 것을 찾아보고 작업진행하겠다고 master에게 보고 하고 다음 작업을 진행해. 특별한 경우가 아니면 쉬고 있지마」)**: 지시가 오지 않으면 직접 다음 일을 골라 Master에게 「진행하겠다」고 보고하고 바로 진행한다(특별한 경우 = 유료·빌드·운영 쓰기·남의 점유·금지 범위만 승인 대기).
 
 ## 지금 하는 일
 | 프로그램 | 작업 | 시작 | 상태 |
 |---|---|---|---|
+| `free-music-studio` | 엔진 0.8.9 최초 등록과 포트 소유권 | 2026-11-26 | Master 배정 `msg_18d974c698a4`. 새 `startupFirstRegistrationAuthority.test.mjs`만 추가해 21/21 통과, 네 가지 메모리 대조 변형 거절 확인. `5878897cc` 고정 및 점유 해제, 0번 규칙 고지 확인. Master 결과 `msg_5b95c31c0d0b` 및 Mac 독립 검수 대기. |
 | 2026-11-24 | 무료음악 앨범 표시·공용 엔진 표시명/탭·엔진 0.8.7 검수용 설치판 | 앨범 상태 안내 `008d64fec`·`8097f733b`, 공용 엔진 UI `ce3ca535a`·`f34355e20`, 0.8.7 후보 `6616e2a75`(sha256 77c732c5…) | 모두 미공개 — Admin 실물 검수 대기 |
 | 2026-11-24 | 오늘 배포 7개 | ego lite 실화면 확인 8화면: 새 버전·위젯·오류 없음, music 옛 GPT-4.1 선택지 0 | 비용 없음 |
 | 2026-11-24 | music v1.65 · AI 음악 스튜디오·마스터링·플레이리스트(미배포) | gpt-4o-mini·gpt-4.1 종료 대비 gpt-6-luna 교체(GPT-6 매개변수 규칙·옛 선택지 변환), 실제 호출 3회 통과, music 리믹스 동기화 정리와 함께 배포 | 빌드 1회, 3개는 미배포 대기 |
