@@ -3481,3 +3481,8 @@ SNS reports production `member_posted_assets` has 0 rows, so no current bucket-w
 - Orca `msg_f8cb9d75904c` 정기 지시를 적용했다. Harness sync/status와 `CHECKPOINT.json`은 `RUNNING_WITH_HUMAN_PENDING`, rev40/seq747, 12 roles·96 assignments·22 human entries·ownerCoverage 11/12 due로 일치한다. sourceCheckedAt `2026-11-26T19:34:07Z`, counts, sequence 모두 이전 점검과 동일하며 새 요청·보고는 없다.
 - 담당별 due ref, 역할보고/결과 시간, 큐 및 worker-list를 재확인했다. Workspace/ECOM liveness 미확인, AG-UI Mac QA와 Blog triage ack 대기, 나머지는 기록된 사람 승인·fixture·사용자 hold·endpoint 조건이 미해소다. 안전한 새 작업이 없어 중복 배정 없이 담당·재개 조건을 유지했다.
 - 타 세션 소유 dirty 문서는 편집하지 않았다. 테스트·배포·운영 DB·유료 호출 없음.
+
+### 2026-11-27 08:00 KST — 30분 Master 정기 점검, 변화 없음
+- Orca `msg_3bcc142532f1` 정기지시를 반영했다. Harness와 CHECKPOINT 일치: `RUNNING_WITH_HUMAN_PENDING`, rev40/seq747, 12 roles·96 assignments·22 human entries·ownerCoverage 11/12 due, sourceCheckedAt `2026-11-26T19:34:07Z`. 이전 점검 이후 counts·event·보고·수락·요청 변화 없음.
+- 담당별 due refs, 큐, 최근 역할/QA 파일, Orca worker-list 확인: Workspace·ECOM 진행 작업은 liveness unverifiable, AG-UI Mac QA 및 Blog triage 수락 대기. B2B fixture/runtime, Movie approval/media, Music endpoint/Mac, Realty hold, SNS/AIF 결정, Support 직접 지시 조건도 미해소. 실행 가능한 신규 범위가 없어 기존 배정 유지, 중복 전달 없음.
+- 공유 작업표 수정 없음. 테스트·배포·운영 DB·유료 호출 없음.
