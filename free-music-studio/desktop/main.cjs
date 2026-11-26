@@ -249,6 +249,7 @@ function showWindow() {
     win.loadFile(path.join(__dirname, "status.html"));
     win.webContents.on("did-finish-load", () => {
       push();
+      if (STARTUP_READ_VERIFICATION) return;
       // 개발 확인용: FMS_DESKTOP_SNAPSHOT=<파일.png>이면 8초 뒤 창 화면을 저장한다(화면 캡처가 막힌 환경에서 모양 확인)
       const snap = process.env.FMS_DESKTOP_SNAPSHOT;
       if (snap) setTimeout(() => win.webContents.capturePage().then((img) => fs.writeFileSync(snap, img.toPNG()), () => {}), 8000);

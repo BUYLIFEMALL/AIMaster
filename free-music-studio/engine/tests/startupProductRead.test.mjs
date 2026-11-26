@@ -100,10 +100,12 @@ test("unproven metadata returns a hold before handing a parent to the helper", a
 });
 
 const DESKTOP = readFileSync(new URL("../../desktop/main.cjs", import.meta.url), "utf8");
+const SNAPSHOT_BYTES = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
 
 async function launchDesktop({ packaged = true, platform = "win32", arch = "x64", enabled = true,
-  pinText = PIN_TEXT, executable = EXECUTABLE, status = { ready: true } } = {}) {
+  pinText = PIN_TEXT, executable = EXECUTABLE, status = { ready: true }, snapshot } = {}) {
   const trace = [];
+  const snapshotTimers = [];
   let ready;
   const child = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), exitCode: null });
   const app = {
@@ -117,8 +119,8 @@ async function launchDesktop({ packaged = true, platform = "win32", arch = "x64"
     AbortSignal,
     process: {
       platform, arch, execPath: executable, resourcesPath: RESOURCES,
-      argv: [executable, "app", "--hidden", MODE, RESOURCES, PIN_TEXT],
-      env: { LOCALAPPDATA: PARENT, FMS_STARTUP_READ_VERIFICATION: "1", PATH: "C:\\Fake Owner" },
+      argv: [executable, "app", ...(snapshot ? [] : ["--hidden"]), MODE, RESOURCES, PIN_TEXT],
+      env: { LOCALAPPDATA: PARENT, FMS_STARTUP_READ_VERIFICATION: "1", PATH: "C:\\Fake Owner", FMS_DESKTOP_SNAPSHOT: snapshot },
     },
     __dirname: desktopDir,
     require(name) {
@@ -134,7 +136,10 @@ async function launchDesktop({ packaged = true, platform = "win32", arch = "x64"
           }
           return '{}';
         },
-        mkdirSync() { trace.push("desktop-mkdir"); }, writeFileSync() { trace.push("desktop-save"); },
+        mkdirSync() { trace.push("desktop-mkdir"); },
+        writeFileSync(file, bytes) {
+          trace.push(file === snapshot ? ["snapshot-write", file, bytes] : "desktop-save");
+        },
       };
       if (name === "node:child_process") return {
         spawn(file, args) { trace.push(["spawn", file, [...args]]); return child; },
@@ -146,12 +151,35 @@ async function launchDesktop({ packaged = true, platform = "win32", arch = "x64"
       };
       if (name === "electron") return {
         app, ipcMain: { handle() {} }, Tray: class { on() {} setToolTip() {} setContextMenu() {} },
+        BrowserWindow: class extends EventEmitter {
+          constructor() {
+            super();
+            this.webContents = Object.assign(new EventEmitter(), {
+              send() {},
+              async capturePage() {
+                trace.push("snapshot-capture");
+                return { toPNG: () => SNAPSHOT_BYTES };
+              },
+            });
+          }
+          loadFile() { queueMicrotask(() => this.webContents.emit("did-finish-load")); }
+          show() {}
+          focus() {}
+        },
         Menu: { buildFromTemplate: (items) => items }, nativeImage: { createFromPath: () => ({ resize: () => ({}) }) },
       };
       throw new Error(`unexpected fixture import ${name}`);
     },
     setInterval() {},
-    setTimeout(fn) { trace.push("timer"); queueMicrotask(fn); },
+    setTimeout(fn, delay) {
+      if (delay === 8000) {
+        trace.push("snapshot-timer");
+        snapshotTimers.push(fn);
+        return;
+      }
+      trace.push("timer");
+      queueMicrotask(fn);
+    },
     async fetch(url) {
       if (url.includes("127.0.0.1")) { trace.push("prior-status"); return { ok: true, json: async () => status }; }
       trace.push("latest");
@@ -160,6 +188,7 @@ async function launchDesktop({ packaged = true, platform = "win32", arch = "x64"
   };
   const desktop = runInNewContext(`(() => {\n${DESKTOP}\nreturn { settings: shell_, selected: STARTUP_READ_VERIFICATION, getStatus };\n})()`, web);
   await ready();
+  for (const run of snapshotTimers) await run();
   return { ...desktop, trace, child };
 }
 
@@ -197,6 +226,23 @@ test("desktop verification accepts only the limited verification status", async 
   const verificationStatus = { ready: false, startupReadVerification: true };
   assert.equal(await (await launchDesktop()).getStatus(), null);
   assert.equal(await (await launchDesktop({ status: verificationStatus })).getStatus(), verificationStatus);
+});
+
+test("desktop snapshot stays off in verification and remains available in ordinary launches", async (t) => {
+  const snapshot = "C:\\Fixture\\desktop.png";
+  const capture = ["snapshot-timer", "snapshot-capture", ["snapshot-write", snapshot, SNAPSHOT_BYTES]];
+  const cases = [
+    ["verification", {}, []],
+    ["ordinary package", { enabled: false }, capture],
+    ["development", { packaged: false }, capture],
+  ];
+  for (const [name, flags, expected] of cases) {
+    await t.test(name, async () => {
+      const { trace } = await launchDesktop({ ...flags, snapshot });
+      const captures = trace.filter((event) => (Array.isArray(event) ? event[0] : event).startsWith("snapshot-"));
+      assert.deepEqual(captures, expected);
+    });
+  }
 });
 
 test("selected startup skips data path tools and hardware commands before any folder reads", () => {
