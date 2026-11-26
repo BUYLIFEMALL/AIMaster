@@ -355,13 +355,15 @@ async function runEntry({
     },
   });
   const server = new EventEmitter();
+  server.listening = false;
   let listener, owner;
   server.listen = () => {
     trace.push("claim");
+    server.listening = !claimCode;
     server.emit(claimCode ? "error" : "listening", claimCode ? err(claimCode) : undefined);
     if (!claimCode) afterListening?.({ owner, server });
   };
-  server.close = (done) => { trace.push("close"); done(); };
+  server.close = (done) => { server.listening = false; trace.push("close"); done(); };
   const deps = {
     startupReadConfig, dataDir, path, process: proc, state, SCOPED_SITE_ORIGINS,
     VERSION: "fixture", GATEWAY_PORT: 47821, validOwnerId, validStartupReadPath, claimFailureLines,
@@ -395,7 +397,7 @@ async function runEntry({
       if (outcome === "read-throws") throw new Error("D:\\synthetic\\private-path");
       const result = await readStartupBoundary(input);
       observed.push(result);
-      if (afterObservation) await afterObservation({ owner, server, result, probe: input.probe });
+      if (afterObservation) await afterObservation({ owner, server, result, probe: input.probe, trace });
       return result;
     },
     tokensFile: p.join(dataDir, "paired.json"),
@@ -602,6 +604,72 @@ test("선택 읽기 대기 중 연결 권위가 사라지면 해당 응답과 �
         assert.equal(r.observed[0].reason, "needs-check");
         assert.doesNotMatch(JSON.stringify(r.observed), /fixture-private|fixture-placeholder/);
       }
+      assertSelectedReadHeld(r);
+    });
+  }
+});
+
+test("선택 읽기 대기 중 close 통지 전 수신 중단을 관측하면 같은 회차를 폐기한다", async (t) => {
+  for (const notifyLater of [false, true]) {
+    await t.test(notifyLater ? "늦은 close 통지" : "close 통지 없음", async (t) => {
+      const paused = Promise.withResolvers();
+      const resume = Promise.withResolvers();
+      const prefix = [...READ_ENTRY, ...COMPLETE_READ.slice(0, 3)];
+      let atCompletion;
+      let reopened;
+      let closeEvents = 0;
+      const pending = runEntry({
+        startupReadConfig: ENTRY_CONFIG,
+        outcome: "existing-settings",
+        async beforeProbeReply(atRead) {
+          if (atRead.operation !== "settings-proof" || atCompletion) return;
+          paused.resolve(atRead);
+          await resume.promise;
+        },
+        async afterObservation({ owner, server, result, probe, trace }) {
+          atCompletion = { claimed: owner.claimed, listening: server.listening, result, trace: [...trace] };
+          if (notifyLater) {
+            closeEvents++;
+            server.emit("close");
+          }
+          // Reporting true again cannot revive the authority of this claim.
+          server.listening = true;
+          reopened = await probe.lookup(ENTRY_PARENT_ID, "FreeMusicEngine").then(
+            () => "accepted",
+            (error) => error.message,
+          );
+        },
+      });
+      try {
+        const { owner, server, trace, observed } = await Promise.race([
+          paused.promise,
+          pending.then(() => { throw new Error("read finished before the fixture reached its barrier"); }),
+        ]);
+        assert.equal(owner.server, server);
+        assert.equal(owner.claimed, true);
+        assert.equal(server.listening, true);
+        assert.deepEqual(trace, prefix);
+        assert.deepEqual(observed, []);
+        // Node can stop accepting new connections before it emits close.
+        server.listening = false;
+        assert.equal(owner.claimed, true);
+        assert.equal(closeEvents, 0);
+      } finally {
+        resume.resolve();
+      }
+      const r = await pending;
+      t.diagnostic(`additional calls before observation ended: ${atCompletion.trace.length - prefix.length}`);
+      assert.deepEqual(atCompletion, {
+        claimed: true, listening: false,
+        result: { state: "failed", reason: "needs-check", detail: "settings-read-unknown" },
+        trace: prefix,
+      });
+      assert.equal(closeEvents, notifyLater ? 1 : 0);
+      assert.equal(reopened, "startup-read-authority-lost");
+      assert.equal(r.owner.claimed, true);
+      assert.equal(r.owner.server.listening, true);
+      assert.deepEqual(r.trace, [...prefix, "guard-uninstall"]);
+      assert.deepEqual(r.logs, []);
       assertSelectedReadHeld(r);
     });
   }

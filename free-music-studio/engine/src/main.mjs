@@ -156,7 +156,8 @@ const startupReadAuthority = startupReadConfig === undefined ? null : (() => {
   server.on("error", onError);
   return {
     requireCurrent() {
-      if (!owner.claimed || owner.server !== server) revoke();
+      // The server can stop listening before its close notification arrives.
+      if (!owner.claimed || owner.server !== server || server.listening !== true) revoke();
       if (!heardListening || revoked) throw new Error("startup-read-authority-lost");
     },
     stop(keepErrorLog = false) {
