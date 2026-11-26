@@ -1745,3 +1745,5 @@ ECOM-089-QA-PREP-NOTE / Codex(eCommerce)·CC-ECOM-01 등록: Master msg_4fe2be64
 ECOM-089-QA-PREP-NOTE / Codex(eCommerce)·CC-ECOM-01 해제: 73770bcef(인수 기록 한 줄), 무료 이미지 43/43·바나나 1/1, 제품·실행·배포 변경 0.
 ECOM-089-CONNECTION-EVIDENCE / Codex(eCommerce)·CC-ECOM-01 등록: Master msg_3582e91660bd. docs/HANDOFF_20261126_ECOMMERCE_TEMP_CODEX.md 하단에 화면 진단 근거와 재개 조건 한 줄만. 제품 파일·기기 변경 없음.
 ECOM-089-CONNECTION-EVIDENCE / Codex(eCommerce)·CC-ECOM-01 해제: 2a5ecc5d4 (인수인계 한 줄). 제품 수정·기기 조작·설치·빌드·배포 0.
+
+SHOTS-V152-RELEASE / CC-MOVIE-01 등록: Master msg_b1950ee46ad1. f96032e4c 고정 운영 이력·SQL 경로·0079 순번 문서 대조만. docs/roles/video.md, shots/docs/IMPROVEMENTS.md와 .ai/results/SHOTS-V152-RELEASE-CC-MOVIE-01.md만 편집. 제품·SQL 실행·빌드·배포·실제 Edge 0.
