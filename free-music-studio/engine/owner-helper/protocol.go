@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	Version  = "r5"
+	Version  = "r6"
 	Protocol = 1
 	// MaxLine — 한 요청 줄의 최대 바이트(줄바꿈 제외). 넘으면 BAD_ARGS(id null)로 그 줄만 버린다.
 	MaxLine = 65536
@@ -53,6 +53,7 @@ var openOwnedImpl = openOwned
 var createAdoptLockImpl = createAdoptLock
 var readAdoptLockImpl = readAdoptLock
 var listTargetChildrenImpl = listTargetChildren
+var readStartupEvidenceImpl = readStartupEvidence
 
 // modelProbe.mjs의 작업 ID 문법. 이름과 내용은 이 값만으로 만든다.
 var jobIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
@@ -143,6 +144,71 @@ type targetChild struct {
 
 type targetChildrenResult struct {
 	Entries []targetChild `json:"entries"`
+}
+
+const (
+	startupEvidenceOp       = "readStartupEvidence"
+	startupEvidenceLeaf     = "FreeMusicEngine"
+	startupEvidenceReplyCap = 320 * 1024 // LF 포함
+)
+
+type startupEvidenceRequest struct {
+	phase, parent, parentID, dirID string
+}
+
+type startupEvidenceLookupProof struct {
+	ParentID    string  `json:"parentId"`
+	Name        string  `json:"name"`
+	ParentKind  string  `json:"parentKind"`
+	ParentPlain bool    `json:"parentPlain"`
+	Supported   bool    `json:"supported"`
+	Direct      bool    `json:"direct"`
+	Complete    bool    `json:"complete"`
+	Kind        string  `json:"kind"`
+	ChildID     *string `json:"childId"`
+	ChildPlain  *bool   `json:"childPlain"`
+}
+
+type startupEvidenceLookupResult struct {
+	Phase  string                     `json:"phase"`
+	Lookup startupEvidenceLookupProof `json:"lookup"`
+}
+
+type startupEvidenceEntry struct {
+	targetChild
+	Plain bool `json:"plain"`
+}
+
+type startupEvidenceList struct {
+	DirID    string                 `json:"dirId"`
+	Kind     string                 `json:"kind"`
+	Plain    bool                   `json:"plain"`
+	Complete bool                   `json:"complete"`
+	Entries  []startupEvidenceEntry `json:"entries"`
+}
+
+type startupEvidenceFileProof struct {
+	DirID     string `json:"dirId"`
+	EntryID   string `json:"entryId"`
+	OpenedID  string `json:"openedId"`
+	FinalID   string `json:"finalId"`
+	Kind      string `json:"kind"`
+	Plain     bool   `json:"plain"`
+	LinkCount uint32 `json:"linkCount"`
+	EOF       bool   `json:"eof"`
+	Length    int    `json:"length"`
+	Base64    []byte `json:"base64"`
+}
+
+type startupEvidenceFile struct {
+	Name  string                   `json:"name"`
+	Proof startupEvidenceFileProof `json:"proof"`
+}
+
+type startupEvidenceObserveResult struct {
+	Phase string                `json:"phase"`
+	List  startupEvidenceList   `json:"list"`
+	Files []startupEvidenceFile `json:"files"`
 }
 
 var reservedChildName = regexp.MustCompile(`(?i)^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]) *(?:\.|$)`)
@@ -299,10 +365,13 @@ func HandleLine(line []byte, vol VolumeFunc) []byte {
 				return fail(&id, CodeBadArgs)
 			}
 		}
-		return marshal(okResp{ID: id, OK: true, Result: versionResult{
-			Version: Version, Protocol: Protocol,
-			Ops: []string{"version", "volumeInfo", "mkdirOwned", "openOwned", "createAdoptLock", "readAdoptLock", "listTargetChildren"},
-		}})
+		ops := []string{"version", "volumeInfo", "mkdirOwned", "openOwned", "createAdoptLock", "readAdoptLock", "listTargetChildren"}
+		if startupEvidenceSupported {
+			ops = append(ops, startupEvidenceOp)
+		}
+		return marshal(okResp{ID: id, OK: true, Result: versionResult{Version: Version, Protocol: Protocol, Ops: ops}})
+	case startupEvidenceOp:
+		return handleStartupEvidence(id, rawArgs)
 	case "mkdirOwned":
 		if !hasArgs {
 			return fail(&id, CodeBadArgs)
@@ -413,6 +482,55 @@ func HandleLine(line []byte, vol VolumeFunc) []byte {
 		}
 	default:
 		return fail(&id, CodeBadOp)
+	}
+}
+
+func handleStartupEvidence(id int64, rawArgs []byte) []byte {
+	args, ok := strictObject(rawArgs, map[string]bool{"phase": true, "parent": true, "parentId": true, "dirId": true})
+	var req startupEvidenceRequest
+	if !ok || json.Unmarshal(args["phase"], &req.phase) != nil ||
+		json.Unmarshal(args["parent"], &req.parent) != nil || !validPath(req.parent) || filepath.Clean(req.parent) != req.parent ||
+		json.Unmarshal(args["parentId"], &req.parentID) != nil || !validNonzeroID(req.parentID) {
+		return fail(&id, CodeBadArgs)
+	}
+	switch req.phase {
+	case "lookup":
+		if len(args) != 3 {
+			return fail(&id, CodeBadArgs)
+		}
+	case "observe":
+		volume, _, _ := strings.Cut(req.parentID, ":")
+		if len(args) != 4 || json.Unmarshal(args["dirId"], &req.dirID) != nil ||
+			!validNonzeroID(req.dirID) || req.dirID == req.parentID || !strings.HasPrefix(req.dirID, volume+":") {
+			return fail(&id, CodeBadArgs)
+		}
+	default:
+		return fail(&id, CodeBadArgs)
+	}
+	result, code := readStartupEvidenceImpl(req)
+	switch code {
+	case "":
+		switch proof := result.(type) {
+		case startupEvidenceLookupResult:
+			if req.phase != "lookup" || proof.Phase != req.phase {
+				return fail(&id, CodeIO)
+			}
+		case startupEvidenceObserveResult:
+			if req.phase != "observe" || proof.Phase != req.phase {
+				return fail(&id, CodeIO)
+			}
+		default:
+			return fail(&id, CodeIO)
+		}
+		reply := marshal(okResp{ID: id, OK: true, Result: result})
+		if len(reply)+1 > startupEvidenceReplyCap {
+			return fail(&id, CodeUnprovable)
+		}
+		return reply
+	case CodeBadArgs, CodeUnsupported, CodeUnprovable, CodeOwnerMismatch:
+		return fail(&id, code)
+	default:
+		return fail(&id, CodeIO)
 	}
 }
 

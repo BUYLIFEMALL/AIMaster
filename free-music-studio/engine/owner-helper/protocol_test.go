@@ -42,11 +42,14 @@ func TestVersion(t *testing.T) {
 	for _, line := range []string{`{"id":1,"op":"version"}`, `{"id":1,"op":"version","args":{}}`} {
 		m := decode(t, HandleLine([]byte(line), c.vol("")))
 		r, _ := m["result"].(map[string]any)
-		if m["id"] != float64(1) || m["ok"] != true || r["version"] != "r5" || r["protocol"] != float64(1) {
+		if m["id"] != float64(1) || m["ok"] != true || r["version"] != "r6" || r["protocol"] != float64(1) {
 			t.Fatalf("version 응답 틀림: %v", m)
 		}
-		if ops, ok := r["ops"].([]any); !ok ||
-			!slices.Equal(ops, []any{"version", "volumeInfo", "mkdirOwned", "openOwned", "createAdoptLock", "readAdoptLock", "listTargetChildren"}) {
+		wantOps := []any{"version", "volumeInfo", "mkdirOwned", "openOwned", "createAdoptLock", "readAdoptLock", "listTargetChildren"}
+		if runtime.GOOS == "windows" {
+			wantOps = append(wantOps, "readStartupEvidence")
+		}
+		if ops, ok := r["ops"].([]any); !ok || !slices.Equal(ops, wantOps) {
 			t.Fatalf("지원 명령 틀림: %v", r["ops"])
 		}
 		if len(m) != 3 || len(r) != 3 {
@@ -59,6 +62,144 @@ func TestVersion(t *testing.T) {
 	m := decode(t, HandleLine([]byte(`{"id":2,"op":"version","args":{"x":1}}`), c.vol("")))
 	if m["code"] != CodeBadArgs || m["id"] != float64(2) {
 		t.Fatalf("version 모르는 인자: %v", m)
+	}
+}
+
+func startupEvidenceLine(phase, extra string) string {
+	return `{"id":5,"op":"readStartupEvidence","args":{"phase":` + q(phase) +
+		`,"parent":` + q(absSample()) + `,"parentId":"11:99"` + extra + `}}`
+}
+
+func TestStartupEvidenceProtocolArguments(t *testing.T) {
+	old := readStartupEvidenceImpl
+	t.Cleanup(func() { readStartupEvidenceImpl = old })
+	var requests []startupEvidenceRequest
+	readStartupEvidenceImpl = func(req startupEvidenceRequest) (any, string) {
+		requests = append(requests, req)
+		return nil, CodeUnprovable
+	}
+	lookup := startupEvidenceLine("lookup", "")
+	for _, line := range []string{
+		`{"id":5,"op":"readStartupEvidence"}`,
+		startupEvidenceLine("lookup", `,"dirId":"11:101"`),
+		startupEvidenceLine("observe", ""),
+		startupEvidenceLine("observe", `,"dirId":"11:99"`),
+		startupEvidenceLine("observe", `,"dirId":"12:101"`),
+		startupEvidenceLine("observe", `,"dirId":"11:0"`),
+		startupEvidenceLine("write", ""),
+		startupEvidenceLine("lookup", `,"name":"FreeMusicEngine"`),
+		startupEvidenceLine("lookup", `,"file":"engine-settings.json"`),
+		startupEvidenceLine("lookup", `,"phase":"lookup"`),
+		strings.Replace(lookup, q(absSample()), q("relative"), 1),
+		strings.Replace(lookup, `"11:99"`, `"11:0"`, 1),
+	} {
+		result := decode(t, HandleLine([]byte(line), (&call{}).vol("")))
+		if result["ok"] != false || result["id"] != float64(5) || result["code"] != CodeBadArgs || len(result) != 3 {
+			t.Fatalf("expected fixed BAD_ARGS for %s: %v", line, result)
+		}
+	}
+	if len(requests) != 0 {
+		t.Fatal("invalid arguments reached the read handler")
+	}
+	for _, line := range []string{lookup, startupEvidenceLine("observe", `,"dirId":"11:100"`)} {
+		result := decode(t, HandleLine([]byte(line), (&call{}).vol("")))
+		if result["code"] != CodeUnprovable || len(result) != 3 {
+			t.Fatalf("unexpected evidence failure: %v", result)
+		}
+	}
+	want := []startupEvidenceRequest{
+		{phase: "lookup", parent: absSample(), parentID: "11:99"},
+		{phase: "observe", parent: absSample(), parentID: "11:99", dirID: "11:100"},
+	}
+	if !slices.Equal(requests, want) {
+		t.Fatalf("unexpected request binding: %+v", requests)
+	}
+}
+
+func TestStartupEvidenceProtocolReadResults(t *testing.T) {
+	old := readStartupEvidenceImpl
+	t.Cleanup(func() { readStartupEvidenceImpl = old })
+	lookup := startupEvidenceLookupResult{Phase: "lookup", Lookup: startupEvidenceLookupProof{
+		ParentID: "11:99", Name: startupEvidenceLeaf, ParentKind: "directory",
+		ParentPlain: true, Supported: true, Direct: true, Complete: true, Kind: "absent",
+	}}
+	readStartupEvidenceImpl = func(startupEvidenceRequest) (any, string) { return lookup, "" }
+	result := decode(t, HandleLine([]byte(startupEvidenceLine("lookup", "")), (&call{}).vol("")))
+	res, _ := result["result"].(map[string]any)
+	proof, _ := res["lookup"].(map[string]any)
+	_, hasChildID := proof["childId"]
+	_, hasChildPlain := proof["childPlain"]
+	if result["ok"] != true || len(result) != 3 || res["phase"] != "lookup" || len(res) != 2 ||
+		proof["kind"] != "absent" || proof["name"] != "FreeMusicEngine" || !hasChildID || !hasChildPlain ||
+		proof["childId"] != nil || proof["childPlain"] != nil {
+		t.Fatalf("invalid lookup envelope: %v", result)
+	}
+
+	list := startupEvidenceList{DirID: "11:100", Kind: "directory", Plain: true, Complete: true, Entries: []startupEvidenceEntry{}}
+	observation := startupEvidenceObserveResult{Phase: "observe", List: list, Files: []startupEvidenceFile{}}
+	readStartupEvidenceImpl = func(startupEvidenceRequest) (any, string) { return observation, "" }
+	line := startupEvidenceLine("observe", `,"dirId":"11:100"`)
+	result = decode(t, HandleLine([]byte(line), (&call{}).vol("")))
+	res, _ = result["result"].(map[string]any)
+	entries, _ := res["list"].(map[string]any)
+	if result["ok"] != true || res["phase"] != "observe" || len(res) != 3 {
+		t.Fatalf("invalid observe envelope: %v", result)
+	}
+	if e, ok := entries["entries"].([]any); !ok || len(e) != 0 {
+		t.Fatalf("empty listing must remain an array: %v", entries)
+	}
+	if f, ok := res["files"].([]any); !ok || len(f) != 0 {
+		t.Fatalf("empty files must remain an array: %v", res)
+	}
+
+	for _, code := range []string{CodeUnsupported, CodeUnprovable, CodeOwnerMismatch, CodeIO} {
+		readStartupEvidenceImpl = func(startupEvidenceRequest) (any, string) { return nil, code }
+		result := decode(t, HandleLine([]byte(line), (&call{}).vol("")))
+		if result["ok"] != false || result["code"] != code || len(result) != 3 {
+			t.Fatalf("invalid error envelope for %s: %v", code, result)
+		}
+	}
+	readStartupEvidenceImpl = func(startupEvidenceRequest) (any, string) { return lookup, "" }
+	if result := decode(t, HandleLine([]byte(line), (&call{}).vol(""))); result["code"] != CodeIO {
+		t.Fatalf("wrong-phase result accepted: %v", result)
+	}
+}
+
+func TestStartupEvidenceProtocolReplyCap(t *testing.T) {
+	old := readStartupEvidenceImpl
+	t.Cleanup(func() { readStartupEvidenceImpl = old })
+	body := bytes.Repeat([]byte{0xff}, 65536)
+	files := []startupEvidenceFile{
+		{Name: "engine-settings.json", Proof: startupEvidenceFileProof{Length: len(body), Base64: body}},
+		{Name: "model-root-move.json", Proof: startupEvidenceFileProof{Length: len(body), Base64: body}},
+		{Name: ".model-root-move.rev-0001", Proof: startupEvidenceFileProof{Length: len(body), Base64: body}},
+	}
+	readStartupEvidenceImpl = func(startupEvidenceRequest) (any, string) {
+		return startupEvidenceObserveResult{Phase: "observe", Files: files}, ""
+	}
+	line := startupEvidenceLine("observe", `,"dirId":"11:100"`)
+	raw := HandleLine([]byte(line), (&call{}).vol(""))
+	const formerCap = 256 * 1024
+	if len(raw)+1 <= formerCap || len(raw)+1 > startupEvidenceReplyCap {
+		t.Fatalf("three bounded Base64 bodies should fit only the new frame cap: %d", len(raw)+1)
+	}
+	if response := decode(t, raw); response["ok"] != true {
+		t.Fatal("complete bounded response rejected")
+	}
+	files = append(files, startupEvidenceFile{Name: "excess", Proof: startupEvidenceFileProof{Base64: body}})
+	result := decode(t, HandleLine([]byte(line), (&call{}).vol("")))
+	if result["ok"] != false || result["code"] != CodeUnprovable || len(result) != 3 {
+		t.Fatal("oversize reply did not fail with a bounded error")
+	}
+}
+
+func TestStartupEvidenceUnsupportedPlatform(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("non-Windows stub")
+	}
+	result := decode(t, HandleLine([]byte(startupEvidenceLine("lookup", "")), (&call{}).vol("")))
+	if result["ok"] != false || result["code"] != CodeUnsupported || len(result) != 3 {
+		t.Fatalf("expected explicit unsupported response: %v", result)
 	}
 }
 
