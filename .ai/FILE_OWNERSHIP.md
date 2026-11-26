@@ -1640,3 +1640,5 @@ ENGINE-089-STARTUP-BRIDGE-NTFS-V2 / Codex(Music): Master msg_6cf6d779a230. free-
 ENGINE-089-STARTUP-BRIDGE-NTFS-V2 / Codex(Music) 해제: 고정 91c15d3e8, GT1_Mega D: NTFS Go 19+30 통과·자식 진입 2 건너뜀, Node v1/v2 75/75·관련 259/259. 합성 자식/루트 잔류 0, r5 전후 동일. Windows 독립 검수 대기.
 
 ENGINE-089-STARTUP-EVIDENCE-PROTOCOL / Codex(Music): Master msg_c1212ea71083. free-music-studio/engine/owner-helper/{protocol.go,protocol_test.go,startup_evidence_windows.go,startup_evidence_other.go,startup_evidence_windows_test.go} 다섯 경로. 읽기 전용 Go 소스와 오프라인 단위/호환만. 제품 EXE/main·회원·설치·배포 제외.
+
+ENGINE-089-STARTUP-EVIDENCE-PROTOCOL / Codex(Music) 해제: 고정 e125db4f8, 오프라인 Go 단위 20+4·태그 호환 23+4 통과, 각 비Windows 시험 건너뜀 1. 4대상 vet·r5 지문 일치, 다섯 경로 미커밋 0. 제품 형식 EXE 및 합성 NTFS는 별도 배정 대기.
