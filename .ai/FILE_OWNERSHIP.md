@@ -1661,3 +1661,5 @@ ENGINE-089-STARTUP-NODE-READ-ADAPTER / Codex(Music) 해제: 고정 1ccec7486, No
 ENGINE-089-STARTUP-READ-ENTRY / Codex(Music): Master msg_6b3ea57e0986. free-music-studio/engine/{src/main.mjs,tests/bootRecovery.test.mjs} 두 파일. 첫 mkdir 전 내부 주입과 source 구간 모의. 실제 main·포트·EXE·회원·쓰기·설치·배포 제외.
 
 ENGINE-089-STARTUP-READ-ENTRY / Codex(Music) 해제: 고정 e441b9a37, Node 주입 집중 22/22·관련 154/154, 실패/건너뜀 0. 두 경로 미커밋 0. Mac 모의 독립 검수 대기.
+
+ENGINE-089-STARTUP-READ-LATE-ERROR / Codex(Music): Master msg_4392dfd02175, Mac msg_87aff3469833. free-music-studio/engine/{src/main.mjs,tests/bootRecovery.test.mjs} 두 파일, 합성 늦은 오류 안내와 모의만. 실제 기동·포트·EXE·회원·설치·배포 제외.
