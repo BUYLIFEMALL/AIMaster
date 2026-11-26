@@ -1540,6 +1540,7 @@ AIF-TIKTOK-FIRST-LINK-RETIRED / Codex(SNS) CC-SNS-01: Master msg_73853a99e047, �
 AIF-TIKTOK-FIRST-LINK-RETIRED / Codex(SNS) CC-SNS-01 해제: f34e58762 (반환 회귀 기준 3건 재현, 수정본 집중 41/41·관련 합계 212/212·타입 통과. 실제 드라이버·DB·운영 0).
 AIF-SEEDREAM55 / Codex(SNS) CC-SNS-01: 주인님 직접 「추가해」, 기준 6d5951731. ai-influencer-studio/src/lib/{imageModels,hostedImage}.ts, src/components/{GuideView,KeyInput}.tsx, tests/{hostedImage,imageSelection}.test.mjs, docs/PLAN_20261123_REALISM_MODELS.md. 기존 fal 연동의 Seedream 5.5 선택지 추가, 로컬 모의 검증.
 AIF-SEEDREAM55 / Codex(SNS) CC-SNS-01 해제: 77ac8adce (이미지 집중 44/44·전체 1191/1191, 타입 통과, 미배포·유료 호출 0).
+AIF-ZIMAGE-TEST / Codex(SNS) CC-SNS-01: 주인님 직접 Z-Image 테스트용 추가, 기준 06a4fc2e6. ai-influencer-studio/src/lib/{imageModels,hostedImage}.ts, src/components/{GuideView,KeyInput}.tsx, tests/{hostedImage,imageSelection}.test.mjs, docs/PLAN_20261123_REALISM_MODELS.md. fal 선택형 추가 및 로컬 모의 검증.
 
 ENGINE-089-OWNER-HELPER-W5-WINDOWS-DIRECT-OBSERVE / Codex(Music) 해제: 코드 a26f9c6ba, 기록 fbcdf45bc, 고정 Go 36/36·Node 465/465·Electron 1/1, 독립 검수 대기.
 
