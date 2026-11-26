@@ -12,7 +12,7 @@ export const KEY_INFO: Record<ImageProvider, { use: string; placeholder: string;
   gemini: { use: "Gemini 화보 · 캡션 · 일과 기획", placeholder: "AIzaSy...", guide: "f442cd37-f1e0-42a7-a3de-f9a9acf47cc4", console: "https://aistudio.google.com/app/apikey" },
   openai: { use: "GPT Image 직접 생성", placeholder: "sk-...", guide: "1c5c24e2-15d4-49b8-b907-0ac6843dee3a", console: "https://platform.openai.com/api-keys" },
   replicate: { use: "Seedream 5.0 Pro · Grok 2.0(사진 1장)", placeholder: "r8_...", guide: "78a00b16-eef5-42be-810b-80c513d57ab4", console: "https://replicate.com/account/api-tokens" },
-  fal: { use: "MAI 2.7 · Grok 2.0(사진 5장) · Seedream 5.0 Pro · Seedream 5.5", placeholder: "fal 키", guide: "f5f46fea-6eb4-4886-a006-e89c486cc2f8", console: "https://fal.ai/dashboard/keys" },
+  fal: { use: "MAI 2.7 · Grok 2.0(사진 5장) · Seedream 5.0 Pro/5.5 · Z-Image Turbo(테스트용)", placeholder: "fal 키", guide: "f5f46fea-6eb4-4886-a006-e89c486cc2f8", console: "https://fal.ai/dashboard/keys" },
 };
 
 /** 화면 안 키 입력 한 줄(모델 목록·설정 화면 공용). 팝업을 띄우지 않는다 */

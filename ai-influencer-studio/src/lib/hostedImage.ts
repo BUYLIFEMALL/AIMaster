@@ -67,7 +67,7 @@ const SEEDREAM_SIZE: Record<string, { width: number; height: number }> = {
   "3:4": { width: 1248, height: 1664 },
   "16:9": { width: 1920, height: 1080 },
 };
-const MAI_SIZE: Record<string, string> = { "1:1": "square_hd", "9:16": "portrait_16_9", "3:4": "portrait_4_3", "16:9": "landscape_16_9" };
+const FAL_SIZE_PRESET: Record<string, string> = { "1:1": "square_hd", "9:16": "portrait_16_9", "3:4": "portrait_4_3", "16:9": "landscape_16_9" };
 
 const REPLICATE_MODEL: Partial<Record<HostedFamily, string>> = { seedream: "bytedance/seedream-5-pro", grok: "xai/grok-imagine-image-2" };
 function replicateInput(family: HostedFamily, prompt: string, images: string[], aspect: string): Record<string, unknown> {
@@ -77,14 +77,25 @@ function replicateInput(family: HostedFamily, prompt: string, images: string[], 
 }
 
 function falRequest(family: HostedFamily, prompt: string, images: string[], aspect: string): { path: string; input: Record<string, unknown> } {
-  const base = { prompt, sync_mode: true, ...(images.length ? { image_urls: images } : {}) };
+  const base = { prompt, sync_mode: true };
+  if (family === "z-image-turbo") {
+    return {
+      path: images.length ? "fal-ai/z-image/turbo/image-to-image" : "fal-ai/z-image/turbo",
+      input: {
+        ...base, image_size: FAL_SIZE_PRESET[aspect], output_format: "png", num_images: 1,
+        enable_safety_checker: true, enable_prompt_expansion: false,
+        ...(images.length ? { image_url: images[0] } : {}),
+      },
+    };
+  }
+  const withReferences = images.length ? { ...base, image_urls: images } : base;
   const op = images.length ? "edit" : "text-to-image";
-  if (family === "mai") return { path: `microsoft/mai-image-2.7/${op}`, input: { ...base, image_size: MAI_SIZE[aspect], resolution: "1K", output_format: "png" } };
+  if (family === "mai") return { path: `microsoft/mai-image-2.7/${op}`, input: { ...withReferences, image_size: FAL_SIZE_PRESET[aspect], resolution: "1K", output_format: "png" } };
   if (family === "seedream" || family === "seedream-55") {
     const version = family === "seedream-55" ? "v5.5" : "v5/pro";
-    return { path: `bytedance/seedream/${version}/${op}`, input: { ...base, image_size: SEEDREAM_SIZE[aspect], output_format: "png", num_images: 1 } };
+    return { path: `bytedance/seedream/${version}/${op}`, input: { ...withReferences, image_size: SEEDREAM_SIZE[aspect], output_format: "png", num_images: 1 } };
   }
-  return { path: `xai/grok-imagine-image/v2.0/${op}`, input: { ...base, aspect_ratio: aspect, quality: "medium", resolution: "1k", output_format: "png", num_images: 1 } };
+  return { path: `xai/grok-imagine-image/v2.0/${op}`, input: { ...withReferences, aspect_ratio: aspect, quality: "medium", resolution: "1k", output_format: "png", num_images: 1 } };
 }
 
 const DATA_URL = /^data:([a-z0-9.+/-]+);base64,([A-Za-z0-9+/]+={0,2})$/;
@@ -186,7 +197,9 @@ export async function generateHostedImage(req: HostedImageRequest): Promise<{ ba
       body: JSON.stringify(input),
     });
     await check(res);
-    return receive((await readJson(res))?.images?.[0]?.url);
+    const result = await readJson(res);
+    if (family === "z-image-turbo" && result?.has_nsfw_concepts?.[0] === true) throw fail("SAFETY_BLOCKED");
+    return receive(result?.images?.[0]?.url);
   }
 
   const auth = { Authorization: `Bearer ${key}` };

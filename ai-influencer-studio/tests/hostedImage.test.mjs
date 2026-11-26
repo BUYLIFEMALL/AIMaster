@@ -85,10 +85,11 @@ async function route(body, n) {
 }
 
 // ── 선택 규칙 ──
-test("목록: Replicate 2개·fal 4개, Seedream 5.5·MAI는 fal에만, GPT는 OpenAI에만", () => {
+test("목록: Replicate 2개·fal 5개, Z-Image Turbo는 fal 테스트 모델, GPT는 OpenAI에만", () => {
   const of = (p) => M.IMAGE_MODELS.filter((m) => m.provider === p).map((m) => [m.tier, m.maxRefs]);
   assert.deepEqual(of("replicate"), [["replicate-seedream-5-pro", 10], ["replicate-grok-2", 1]]);
-  assert.deepEqual(of("fal"), [["fal-mai-27", 5], ["fal-seedream-5-pro", 10], ["fal-seedream-55", 10], ["fal-grok-2", 5]]);
+  assert.deepEqual(of("fal"), [["fal-mai-27", 5], ["fal-seedream-5-pro", 10], ["fal-seedream-55", 10], ["fal-grok-2", 5], ["fal-z-image-turbo", 1]]);
+  assert.match(M.IMAGE_MODELS.find((m) => m.tier === "fal-z-image-turbo").label, /Z-Image Turbo \(테스트용\)/);
   for (const m of M.IMAGE_MODELS) if (/GPT/.test(m.label)) assert.equal(m.provider, "openai");
 });
 
@@ -191,6 +192,30 @@ test("fal: data URI 결과는 받으러 가지 않고 실제 형식으로 돌려
   assert.equal(n.calls.length, 1);
 });
 
+test("fal Z-Image: 생성과 편집의 고정 경로에서 PNG 한 장을 요청하고 안전 차단 응답을 처리한다", async () => {
+  for (const [images, path] of [[[], "fal-ai/z-image/turbo"], [[REF], "fal-ai/z-image/turbo/image-to-image"]]) {
+    const payload = { images: [{ url: dataUrl("image/png", PNG) }], has_nsfw_concepts: [false] };
+    const n = net(() => json(200, payload));
+    assert.deepEqual(await gen(n, { provider: "fal", family: "z-image-turbo", images }), {
+      base64: PNG.toString("base64"), mimeType: "image/png",
+    });
+    assert.equal(n.calls.length, 1);
+    const [c] = n.calls;
+    assert.equal(c.url, "https://fal.run/" + path);
+    assert.equal(c.init.headers.Authorization, "Key " + KEYS.fal);
+    assert.equal(c.init.headers["X-Fal-No-Retry"], "1");
+    assert.equal(c.init.headers["X-Fal-Store-IO"], "0");
+    assert.deepEqual(c.body, {
+      prompt: "portrait", sync_mode: true, image_size: "portrait_16_9", output_format: "png", num_images: 1,
+      enable_safety_checker: true, enable_prompt_expansion: false, ...(images.length ? { image_url: REF } : {}),
+    });
+
+    const blocked = net(() => json(200, { ...payload, images: [{ url: F_OUT }], has_nsfw_concepts: [true] }));
+    await assert.rejects(gen(blocked, { provider: "fal", family: "z-image-turbo", images }), { code: "SAFETY_BLOCKED" });
+    assert.equal(blocked.calls.length, 1);
+  }
+});
+
 test("Seedream 크기: 네 비율 모두 1536² 이하(값 2배 구간 방지)·최소 화소 이상", async () => {
   for (const aspectRatio of M.OPENAI_ASPECTS) {
     const n = net();
@@ -250,7 +275,8 @@ test("시간 초과: 청구 가능성을 알리고 다시 보내지 않는다", 
 
 test("호출 전 거절: 키 없음·지시문 길이 초과·사진 수 초과 → 요청 0", async () => {
   for (const over of [{ apiKey: " " }, { prompt: "x".repeat(4001) }, { family: "grok", images: [REF, REF] }, { provider: "fal", family: "grok", prompt: "x".repeat(8001) }, { family: "mai" },
-    { family: "seedream-55" }, { provider: "fal", family: "seedream-55", images: Array(11).fill(REF) }]) {
+    { family: "seedream-55" }, { provider: "fal", family: "seedream-55", images: Array(11).fill(REF) },
+    { family: "z-image-turbo" }, { provider: "fal", family: "z-image-turbo", images: [REF, REF] }]) {
     const n = net();
     await assert.rejects(gen(n, over));
     assert.equal(n.calls.length, 0);
@@ -285,8 +311,31 @@ test("라우트: Seedream 5.5는 사진 유무에 맞는 fal 경로를 사용한
   }
 });
 
+test("라우트: Z-Image는 본인 fal 키로 생성·편집하고 사진 두 장은 키 조회 전에 거절한다", async () => {
+  for (const personImage of [undefined, REF]) {
+    const w = world(), n = net();
+    const r = await route({ imageModel: "fal-z-image-turbo", aspectRatio: "3:4", personImage }, n);
+    assert.equal(r.status, 200);
+    assert.deepEqual(w.key, ["fal"]);
+    assert.equal(n.paid().length, 1);
+    const [call] = n.paid();
+    assert.equal(call.url, "https://fal.run/fal-ai/z-image/turbo" + (personImage ? "/image-to-image" : ""));
+    assert.equal(call.body.image_size, "portrait_4_3");
+    assert.equal(call.body.image_url, personImage);
+    assert.equal(call.body.image_urls, undefined);
+  }
+
+  const w = world(), n = net();
+  const rejected = await route({ imageModel: "fal-z-image-turbo", personImage: REF, placeImage: REF }, n);
+  assert.equal(rejected.status, 400);
+  assert.equal(rejected.body.code, "IMAGE_REFERENCE_TOO_MANY");
+  assert.match(rejected.body.error, /1장/);
+  assert.deepEqual(w.key, []);
+  assert.equal(n.calls.length, 0);
+});
+
 test("라우트: 키가 없으면 그 플랫폼 키 창 안내 — 다른 키·다른 플랫폼으로 넘기지 않는다", async () => {
-  for (const [imageModel, provider] of [["replicate-grok-2", "replicate"], ["fal-grok-2", "fal"], ["fal-seedream-55", "fal"]]) {
+  for (const [imageModel, provider] of [["replicate-grok-2", "replicate"], ["fal-grok-2", "fal"], ["fal-seedream-55", "fal"], ["fal-z-image-turbo", "fal"]]) {
     const w = world({ keys: { ...KEYS, [provider]: null } }), n = net();
     const r = await route({ imageModel }, n);
     assert.equal(r.status, 400); assert.equal(r.body.needApiKey, true); assert.equal(r.body.code, provider.toUpperCase() + "_KEY_REQUIRED");
