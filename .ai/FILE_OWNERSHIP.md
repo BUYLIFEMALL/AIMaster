@@ -1654,3 +1654,5 @@ MUSIC-STARTUP-RELEASE-HANDOFF / Codex(Music) 해제: 기록 f0707ac19. 기록 �
 ENGINE-089-STARTUP-NODE-READ-ADAPTER / Codex(Music): Master msg_2f51c081e8fc. free-music-studio/engine/{src/ownerHelper.mjs,src/startupOwnerReadAdapter.mjs,tests/ownerHelper.test.mjs,tests/startupOwnerReadAdapter.test.mjs} 네 경로. 고정 지문 Node 호출과 주입 시험만. Go/main·실 EXE·회원·설치·배포 제외.
 
 ENGINE-089-STARTUP-NODE-READ-ADAPTER / Codex(Music) 해제: 고정 1ccec7486, Node 주입 집중 61/61·호환 248 통과·실행물 조건부 10 건너뜀. 승인 네 경로 미커밋 0. Mac 모의 독립 검수 대기.
+
+ENGINE-089-STARTUP-READ-ENTRY / Codex(Music): Master msg_6b3ea57e0986. free-music-studio/engine/{src/main.mjs,tests/bootRecovery.test.mjs} 두 파일. 첫 mkdir 전 내부 주입과 source 구간 모의. 실제 main·포트·EXE·회원·쓰기·설치·배포 제외.
