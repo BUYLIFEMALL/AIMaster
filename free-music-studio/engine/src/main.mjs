@@ -27,6 +27,9 @@ import { createScopedTokens, newToken, publicImageSystem, SCOPED_SITE_ORIGINS } 
 import { claimFailureLines, createInitGuard, createStartupOwner } from "./startup.mjs";
 import { bootSettings, createEngineSettings, SETTINGS_HOLD_MESSAGE } from "./engineSettings.mjs";
 import { BOOT_HOLD_MESSAGE, BOOT_HOLD_STAGE, runBootRecovery } from "./bootRecovery.mjs";
+import { validOwnerId, validStartupReadPath } from "./ownerHelper.mjs";
+import { createStartupOwnerReadAdapter } from "./startupOwnerReadAdapter.mjs";
+import { readStartupBoundary } from "./startupReadBoundary.mjs";
 import { createModelRootView, moveJournalSummary } from "./modelRootView.mjs";
 import { createMoveJournal } from "./persist.mjs";
 import { lstat as fsLstat, realpath as fsRealpath } from "node:fs/promises";
@@ -127,7 +130,9 @@ const startOptions = qualityOptions({ device: device.supported ? device.device :
 const defaultProfile = qualityProfile({ device: device.device, vramGb });
 let profile = defaultProfile; // P2-FRESH: 저장된 음질은 연결 문을 잡은 뒤 bootSettings로 정한다
 const state = { ready: false, stage: "시작 중", mode: device.mode, device: device.device, note: device.reason, error: "" };
+const startupReadConfig = undefined; // 합성 시험에서만 이 내부 의존성을 주입한다.
 
+// ▼ 첫 초기화 진입 구간
 // ENGINE-STARTUP-OWNERSHIP-P1(Master msg_f81a903b4f98, 설계 15절): 여기까지는 읽기만 했다. 고정 연결 문을 실제로 잡은(listening) 뒤에만
 // 데이터 폴더·보관함·대기열 쓰기, 도구 받기, 기록 파일 열기, 남은 음악 엔진 끄기, 음악 시작을 한다 — 진 쪽(이미 켜진 엔진)은 쓰기 0으로 끝난다.
 const owner = createStartupOwner({ port: GATEWAY_PORT, version: VERSION, getState: () => ({ ...state }), scopedOrigins: SCOPED_SITE_ORIGINS });
@@ -141,6 +146,9 @@ owner.server.on("error", (err) => logLine(`⚠ 연결 문 오류: ${err.message}
 // 초기화 중 처리 안 된 오류 → 안내·소유권 해제·종료 코드 1(정상 핸들러를 켜면 해제)
 const initGuard = createInitGuard({ owner, log: logLine, exit: (code) => process.exit(code) });
 initGuard.install();
+
+if (startupReadConfig === undefined) {
+// ▲ 첫 초기화 진입 구간
 
 await mkdir(dataDir, { recursive: true });
 let tokens = new Set();
@@ -790,3 +798,22 @@ if (bootHeld()) {
   }
 }
 // ▲ 기동 마무리 구간
+} else {
+  try {
+    const { parent, parentId, exePath, startupExecutableSha256 } = startupReadConfig ?? {};
+    const name = "FreeMusicEngine";
+    if (owner.claimed && process.platform === "win32" &&
+        validStartupReadPath(parent) && validOwnerId(parentId) && !parentId.endsWith(":0") &&
+        validStartupReadPath(exePath) && typeof startupExecutableSha256 === "string" &&
+        /^[a-f0-9]{64}$/.test(startupExecutableSha256) && dataDir === path.win32.join(parent, name)) {
+      const probe = createStartupOwnerReadAdapter({ parent, parentId, exePath, startupExecutableSha256 });
+      await readStartupBoundary({ listening: owner.claimed, parentId, name, probe });
+    }
+  } catch {
+    // 관측 실패도 초기화 전 보류 상태로 처리한다.
+  }
+  state.ready = false;
+  state.stage = "기동 상태 확인 필요";
+  state.error = "엔진 데이터 폴더의 초기화 조건을 확인할 때까지 시작을 보류합니다.";
+  initGuard.uninstall();
+}

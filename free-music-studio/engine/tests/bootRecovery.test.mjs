@@ -1,6 +1,7 @@
 // ENGINE-STARTUP-RECOVERY-P4 — 기동 복구 판정 시험(실제 dispatcher + planRecovery + 메모리 persist 주입, 실제 OS·포트·파일·엔진 0)
 import test from "node:test";
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
 import path from "node:path";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -10,6 +11,10 @@ import { planRecovery } from "../src/observe.mjs";
 import { createRecoveryDispatcher } from "../src/dispatch.mjs";
 import { createEngineSettings, bootSettings } from "../src/engineSettings.mjs";
 import { BOOT_HOLD_MESSAGE, BOOT_HOLD_STAGE, classifyBootRecovery, runBootRecovery } from "../src/bootRecovery.mjs";
+import { validOwnerId, validStartupReadPath } from "../src/ownerHelper.mjs";
+import { SCOPED_SITE_ORIGINS } from "../src/security.mjs";
+import { claimFailureLines, createInitGuard, createStartupOwner, STARTING_MESSAGE } from "../src/startup.mjs";
+import { readStartupBoundary } from "../src/startupReadBoundary.mjs";
 
 const p = path.win32;
 const DIR = "C:\\Users\\u\\AppData\\Local\\FreeMusicEngine";
@@ -283,6 +288,224 @@ const segment = (name) => {
   assert.ok(a >= 0 && b > a, `구간 없음: ${name}`);
   return MAIN_SRC.slice(a, b);
 };
+
+const ENTRY_PARENT = "D:\\synthetic\\Anchor";
+const ENTRY_DIR = p.join(ENTRY_PARENT, "FreeMusicEngine");
+const ENTRY_PARENT_ID = "11:99";
+const ENTRY_DIR_ID = "11:100";
+const ENTRY_SETTINGS_ID = "11:101";
+const ENTRY_CONFIG = Object.freeze({
+  parent: ENTRY_PARENT, parentId: ENTRY_PARENT_ID, exePath: "D:\\synthetic\\fms-owner.exe",
+  startupExecutableSha256: "3731e058284844cffca128bc444ea2ba8c1520df20495d5f8f02a38ccc939575",
+});
+const ENTRY_HOLD_STAGE = "기동 상태 확인 필요";
+const ENTRY_HOLD_MESSAGE = "엔진 데이터 폴더의 초기화 조건을 확인할 때까지 시작을 보류합니다.";
+
+function entryProbe(outcome, trace) {
+  const noFolder = outcome === "data-dir-absent";
+  const hasSettings = ["existing-settings", "corrupt-settings"].includes(outcome);
+  const setting = { name: "engine-settings.json", kind: "file", id: ENTRY_SETTINGS_ID, plain: true };
+  return {
+    async lookup(parentId, name) {
+      trace.push("lookup");
+      assert.deepEqual({ parentId, name }, { parentId: ENTRY_PARENT_ID, name: "FreeMusicEngine" });
+      if (outcome === "unsupported") {
+        throw Object.assign(new Error("D:\\synthetic\\private-path"), { code: "UNSUPPORTED_VOLUME" });
+      }
+      return {
+        parentId, name, parentKind: "directory", parentPlain: true, supported: true, direct: true,
+        complete: true, kind: noFolder ? "absent" : "directory", childId: noFolder ? null : ENTRY_DIR_ID,
+        childPlain: noFolder ? null : true,
+      };
+    },
+    async list(dirId) {
+      trace.push("list");
+      assert.equal(dirId, ENTRY_DIR_ID);
+      return { dirId, kind: "directory", plain: true, complete: true, entries: hasSettings ? [setting] : [] };
+    },
+    async read(dirId, name, limit) {
+      trace.push("settings-proof");
+      assert.deepEqual([dirId, name, limit], [ENTRY_DIR_ID, setting.name, 65536]);
+      return {
+        dirId, entryId: setting.id, openedId: setting.id, finalId: setting.id, kind: "file",
+        plain: true, linkCount: 1, eof: true,
+        bytes: Buffer.from(outcome === "corrupt-settings" ? "{" : '{"gen":4,"private":"fixture-placeholder"}'),
+      };
+    },
+  };
+}
+
+async function runEntry({ startupReadConfig, outcome, claimCode, platform = "win32", dataDir = ENTRY_DIR } = {}) {
+  const trace = [];
+  const logs = [];
+  const observed = [];
+  const state = { ready: false, stage: "시작 중", error: "" };
+  const stopped = Symbol("expected process exit");
+  const proc = Object.assign(new EventEmitter(), {
+    platform,
+    exit(code) {
+      trace.push(["exit", code]);
+      throw stopped;
+    },
+  });
+  const server = new EventEmitter();
+  server.listen = () => {
+    trace.push("claim");
+    server.emit(claimCode ? "error" : "listening", claimCode ? err(claimCode) : undefined);
+  };
+  server.close = (done) => { trace.push("close"); done(); };
+  let listener, owner;
+  const deps = {
+    startupReadConfig, dataDir, path, process: proc, state, SCOPED_SITE_ORIGINS,
+    VERSION: "fixture", GATEWAY_PORT: 47821, validOwnerId, validStartupReadPath, claimFailureLines,
+    logLine: (line) => logs.push(line),
+    createStartupOwner(options) {
+      owner = createStartupOwner({ ...options, createServer(fn) { listener = fn; return server; } });
+      const activate = owner.activate;
+      const release = owner.release;
+      owner.activate = (handler) => { trace.push("activate"); return activate(handler); };
+      owner.release = () => { trace.push("release"); return release(); };
+      return owner;
+    },
+    createInitGuard(options) {
+      const guard = createInitGuard({ ...options, proc });
+      return {
+        install() { trace.push("guard-install"); guard.install(); },
+        uninstall() { trace.push("guard-uninstall"); guard.uninstall(); },
+      };
+    },
+    createStartupOwnerReadAdapter(opts) {
+      trace.push("adapter");
+      assert.deepEqual(opts, ENTRY_CONFIG);
+      if (outcome === "adapter-throws") throw new Error("D:\\synthetic\\private-path");
+      return entryProbe(outcome, trace);
+    },
+    async readStartupBoundary(input) {
+      trace.push("read-boundary");
+      if (outcome === "read-throws") throw new Error("D:\\synthetic\\private-path");
+      const result = await readStartupBoundary(input);
+      observed.push(result);
+      return result;
+    },
+    tokensFile: p.join(dataDir, "paired.json"),
+    async mkdir() { trace.push("mkdir"); },
+    async readFile() { trace.push("tokens-read"); return '{"tokens":[]}'; },
+    async writeFile() { trace.push("write"); },
+    createScopedTokens() {
+      trace.push("scoped-create");
+      return { async load() { trace.push("scoped-load"); } };
+    },
+    newToken() { trace.push("token"); return "fixture"; },
+    createLibrary() {
+      trace.push("library-create");
+      return { async init() { trace.push("library-init"); } };
+    },
+  };
+  const mainEntry = MAIN_SRC.slice(MAIN_SRC.indexOf("// ▼ 첫 초기화 진입 구간"));
+  assert.ok(mainEntry.startsWith(segment("첫 초기화 진입 구간")));
+  // Selected cases execute the entire remaining source. Legacy exercises its real first initializers.
+  const code = startupReadConfig === undefined
+    ? mainEntry.slice(0, mainEntry.indexOf("const queueSourceDir")) + "\n}"
+    : mainEntry;
+  const names = Object.keys(deps);
+  const run = new AsyncFunction(...names, code);
+  try {
+    await run(...names.map((name) => deps[name]));
+  } catch (error) {
+    if (error !== stopped) throw error;
+  }
+
+  return { trace, logs, observed, state, owner, proc, request(method, url, origin) {
+    let status, headers, body;
+    listener({ method, url, headers: { origin } }, {
+      writeHead(code, responseHeaders) { status = code; headers = responseHeaders; },
+      end(value) { body = value; },
+    });
+    return { status, headers, body };
+  } };
+}
+
+test("첫 초기화 진입은 기본 미주입 상태에서 기존 폴더·토큰·보관함 순서를 보존한다", async () => {
+  assert.match(MAIN_SRC, /const startupReadConfig = undefined;/);
+  const r = await runEntry();
+  assert.deepEqual(r.trace, ["claim", "guard-install", "mkdir", "tokens-read", "scoped-create", "scoped-load", "token", "library-create", "library-init"]);
+  assert.deepEqual(r.state, { ready: false, stage: "시작 중", error: "" });
+  assert.deepEqual(r.observed, []);
+});
+
+test("포트 확보 실패면 주입 여부와 무관하게 읽기와 초기화에 진입하지 않는다", async () => {
+  for (const startupReadConfig of [undefined, ENTRY_CONFIG]) {
+    for (const claimCode of ["EADDRINUSE", "EACCES"]) {
+      const r = await runEntry({ startupReadConfig, claimCode });
+      assert.deepEqual(r.trace, ["claim", ["exit", 1]]);
+      assert.equal(r.owner.claimed, false);
+      assert.deepEqual(r.logs, claimFailureLines(err(claimCode), 47821));
+      assert.deepEqual(r.observed, []);
+    }
+  }
+});
+
+for (const [outcome, readTrace] of [
+  ["existing-settings", ["lookup", "list", "settings-proof", "list", "settings-proof", "lookup"]],
+  ["corrupt-settings", ["lookup", "list", "settings-proof"]],
+  ["settings-absent", ["lookup", "list", "list", "lookup"]],
+  ["data-dir-absent", ["lookup", "lookup"]],
+  ["unsupported", ["lookup"]],
+  ["adapter-throws", []],
+  ["read-throws", []],
+]) {
+  test(`선택된 첫 초기화 읽기 결과는 모두 기존 리스너에서 보류 (${outcome})`, async () => {
+    const r = await runEntry({ startupReadConfig: ENTRY_CONFIG, outcome });
+    assert.deepEqual(r.trace, ["claim", "guard-install", "adapter",
+      ...(outcome === "adapter-throws" ? [] : ["read-boundary", ...readTrace]), "guard-uninstall"]);
+    const expectedProof = ["adapter-throws", "read-throws"].includes(outcome) ? [] :
+      [["unsupported", "corrupt-settings"].includes(outcome) ? "needs-check" : outcome];
+    assert.deepEqual(r.observed.map((result) => result.kind ?? result.reason), expectedProof);
+    if (outcome === "corrupt-settings") assert.equal(r.observed[0].detail, "settings-corrupt");
+    assert.deepEqual(r.state, { ready: false, stage: ENTRY_HOLD_STAGE, error: ENTRY_HOLD_MESSAGE });
+    assert.deepEqual(r.logs, []);
+    assert.equal(r.owner.claimed, true);
+    assert.equal(r.owner.active, false);
+    assert.equal(r.proc.listenerCount("uncaughtException"), 0);
+    assert.equal(r.proc.listenerCount("unhandledRejection"), 0);
+
+    const origin = SCOPED_SITE_ORIGINS[0];
+    const status = r.request("GET", "/status", origin);
+    assert.equal(status.status, 200);
+    const body = JSON.parse(status.body);
+    assert.deepEqual([body.ready, body.stage, body.error], [false, ENTRY_HOLD_STAGE, ENTRY_HOLD_MESSAGE]);
+    assert.doesNotMatch(status.body, /private|fixture-placeholder|engine-settings|11:10[01]|[A-Za-z]:\\/);
+    const options = r.request("OPTIONS", "/pair", origin);
+    assert.equal(options.status, 204);
+    assert.equal(options.headers["Access-Control-Allow-Origin"], origin);
+    assert.equal(r.request("OPTIONS", "/pair", "https://forbidden.invalid").status, 403);
+    assert.equal(r.request("GET", "/status", "https://forbidden.invalid").status, 403);
+    for (const [method, url] of [["POST", "/pair"], ["GET", "/library"], ["POST", "/queue"]]) {
+      const denied = r.request(method, url, origin);
+      assert.deepEqual([denied.status, JSON.parse(denied.body).error], [503, STARTING_MESSAGE]);
+    }
+  });
+}
+
+test("선택된 모드의 누락·손상된 설정과 미지원 플랫폼은 기존 쓰기 경로를 선택하지 않는다", async () => {
+  for (const options of [
+    { startupReadConfig: null },
+    { startupReadConfig: {} },
+    { startupReadConfig: { ...ENTRY_CONFIG, startupExecutableSha256: undefined } },
+    { startupReadConfig: { ...ENTRY_CONFIG, startupExecutableSha256: "broken" } },
+    { startupReadConfig: { ...ENTRY_CONFIG, parentId: "11:0" } },
+    { startupReadConfig: { ...ENTRY_CONFIG, exePath: "relative.exe" } },
+    { startupReadConfig: ENTRY_CONFIG, dataDir: p.join(ENTRY_PARENT, "wrong-leaf") },
+    { startupReadConfig: ENTRY_CONFIG, platform: "darwin" },
+  ]) {
+    const r = await runEntry(options);
+    assert.deepEqual(r.trace, ["claim", "guard-install", "guard-uninstall"]);
+    assert.deepEqual(r.state, { ready: false, stage: ENTRY_HOLD_STAGE, error: ENTRY_HOLD_MESSAGE });
+    assert.deepEqual(r.observed, []);
+    assert.equal(r.owner.claimed, true);
+    assert.equal(r.owner.active, false);
+  }
+});
 
 /** 기동 마무리 구간 실행 — held·장치·도구 유무 조합에서 부수 작업 호출 수 */
 async function runTail({ held, supported = true, uv = true, ffmpegPresent = true, musicFails = false }) {
