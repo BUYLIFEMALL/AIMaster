@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { APP_VERSION, APP_NAME } from "@/lib/version";
-import { Music2, FileText, Clapperboard, Film, KeyRound, LogOut, Menu, X, BookOpen, ExternalLink, Disc, Sparkles } from "lucide-react";
+import { Archive, FileText, Clapperboard, Film, KeyRound, LogOut, Menu, X, BookOpen, ExternalLink } from "lucide-react";
 
 interface SidebarProps {
   userEmail?: string;
@@ -60,6 +60,7 @@ function Brand({ onNavigate }: { onNavigate?: () => void }) {
 function NavBody({ userEmail, onNavigate }: SidebarProps & { onNavigate?: () => void }) {
   const pathname = usePathname();
   const isActive = (href: string) => pathname === href || (href !== "/music" && pathname.startsWith(`${href}/`));
+  const archiveActive = isActive("/archive");
 
   return (
     <nav className="min-h-0 shrink overflow-y-auto p-3 flex flex-col">
@@ -110,6 +111,20 @@ function NavBody({ userEmail, onNavigate }: SidebarProps & { onNavigate?: () => 
             );
           })}
         </div>
+
+        <Link
+          href="/archive"
+          onClick={onNavigate}
+          aria-current={archiveActive ? "page" : undefined}
+          className={`mt-2 flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
+            archiveActive
+              ? "border-cyan-500/30 bg-gradient-to-r from-cyan-950/40 to-purple-950/30 text-cyan-200"
+              : "border-transparent text-slate-200 hover:bg-[#0e1424]"
+          }`}
+        >
+          <Archive size={15} aria-hidden="true" className={archiveActive ? "text-cyan-400" : "text-slate-400"} />
+          <span>보관함</span>
+        </Link>
 
         {/* 구분선 아래: 연동/유틸리티 */}
         <div className="mt-4 border-t border-[#1e293b] pt-3">

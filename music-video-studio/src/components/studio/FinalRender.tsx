@@ -3,12 +3,13 @@
 // v1.15 최종 뮤직비디오 만들기 — 장면 영상(없으면 장면 이미지) + 이 뮤직비디오의 곡 + 장면별 가사 자막을 회원 PC 브라우저에서 MP4 한 편으로 렌더한다(서버 비용 0).
 // 그리기·시간 계산은 공용 기준 코드 사본(video-edit-composition·video-edit-timeline, 기준 ai-video-studio). 장면 영상은 업체 서버에서 만든 파일이라 R1 시험을 하지 않는다.
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Player } from "@remotion/player";
 import { renderMediaOnWeb } from "@remotion/web-renderer";
 import { Archive, Download, Film, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { RenderArchive } from "@/components/studio/RenderArchive";
-import { checkRenderSize } from "@/lib/music/renderArchive";
+import { checkRenderSize, MAX_RENDER_MB } from "@/lib/music/renderArchive";
 import { EditComposition } from "@/components/edit/Composition";
 import { CAPTION_SIZE_NAMES, CAPTION_STYLE_NAMES, FPS, dimensions, layout, splitEvenly, validate, type CaptionSize, type CaptionStyle, type EditClip, type EditProject, type EditQuality } from "@/lib/edit/timeline";
 import { loadLocalSong } from "@/lib/music/localSong";
@@ -66,6 +67,7 @@ export function FinalRender() {
   const [result, setResult] = useState<{ url: string; mb: number; seconds: number; blob: Blob; saved?: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveNote, setSaveNote] = useState("");
+  const [upgradeUrl, setUpgradeUrl] = useState("");
   const [archiveKey, setArchiveKey] = useState(0);
   const [error, setError] = useState("");
   const [canRender, setCanRender] = useState(true);
@@ -157,6 +159,7 @@ export function FinalRender() {
     const problem = validate(editProject, MAX_TOTAL_S);
     if (problem) { setError(problem.replace("영상을 1개 이상 넣어 주세요", "장면 이미지나 영상을 1개 이상 먼저 만들어 주세요")); return; }
     setError("");
+    setUpgradeUrl("");
     if (result) URL.revokeObjectURL(result.url);
     setResult(null);
     const ctrl = new AbortController();
@@ -186,21 +189,24 @@ export function FinalRender() {
     if (!result || saving || result.saved) return;
     const tooBig = checkRenderSize(result.blob.size);
     if (tooBig) { setSaveNote(tooBig); return; }
-    setSaving(true); setSaveNote("");
+    setSaving(true); setSaveNote(""); setUpgradeUrl("");
     try {
       const res = await fetch("/api/music/renders", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title: project.title, songTitle: song?.title ?? "", bytes: result.blob.size, seconds: result.seconds, width, height }),
       });
       const d = await res.json();
-      if (!res.ok) throw new Error(d.error || "보관을 시작하지 못했습니다.");
+      if (!res.ok) {
+        if (d.code === "STORAGE_FULL" && typeof d.upgradeUrl === "string") setUpgradeUrl(d.upgradeUrl);
+        throw new Error(d.error || "보관을 시작하지 못했습니다.");
+      }
       const { error: upErr } = await createClient().storage.from(d.bucket).uploadToSignedUrl(d.path, d.token, result.blob, { contentType: "video/mp4" });
       if (upErr) throw new Error("파일을 올리지 못했습니다. 네트워크를 확인한 뒤 다시 저장해 주세요.");
       const done = await fetch(`/api/music/renders/${d.id}/done`, { method: "POST" });
       const dd = await done.json().catch(() => ({}));
       if (!done.ok) throw new Error(dd.error || "보관을 마치지 못했습니다.");
       setResult((cur) => (cur ? { ...cur, saved: true } : cur));
-      setSaveNote("보관함에 저장했습니다. 30일 동안 아래 「보관한 완성본」에서 다시 볼 수 있습니다.");
+      setSaveNote("보관함에 저장했습니다.");
       setArchiveKey((k) => k + 1);
     } catch (e) { setSaveNote((e as Error).message); } finally { setSaving(false); }
   }
@@ -267,7 +273,7 @@ export function FinalRender() {
             <button type="button" className={BTN_GHOST} onClick={() => render.ctrl.abort()}>멈추기</button>
           </>
         ) : (
-          <button type="button" className={BTN_PRIMARY} disabled={usable.length === 0} onClick={() => void start()}>
+          <button type="button" className={BTN_PRIMARY} disabled={usable.length === 0 || saving} onClick={() => void start()}>
             <Film className="h-4 w-4" aria-hidden="true" /> <span>최종 뮤직비디오 만들기 (추가 비용 없음)</span>
           </button>
         )}
@@ -285,8 +291,16 @@ export function FinalRender() {
               <span>{result.saved ? "보관함에 저장됨" : saving ? "저장하는 중…" : "보관함에 저장 (30일)"}</span>
             </button>
           </div>
-          {saveNote && <p role="status" className={`text-xs ${result.saved ? "text-emerald-200" : "text-rose-300"}`}>{saveNote}</p>}
-          <p className="text-[11px] text-slate-500">보관함에 저장하지 않으면 이 화면을 닫을 때 사라집니다. 내려받거나 보관해 주세요.</p>
+          {saveNote && (
+            <p role="status" className={`text-xs ${result.saved ? "text-emerald-200" : "text-rose-300"}`}>
+              {saveNote}{" "}
+              {result.saved && <Link href="/archive" className="font-medium underline underline-offset-2">보관함 열기</Link>}
+              {upgradeUrl && <a href={upgradeUrl} className="font-medium underline underline-offset-2">저장공간 확인</a>}
+            </p>
+          )}
+          {!result.saved && (
+            <p className="text-[11px] text-slate-500">파일당 최대 {MAX_RENDER_MB}MB까지 보관할 수 있습니다. 저장하지 않은 완성본은 화면을 닫으면 사라집니다.</p>
+          )}
         </div>
       )}
 

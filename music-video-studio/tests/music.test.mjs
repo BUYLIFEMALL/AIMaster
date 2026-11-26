@@ -235,9 +235,12 @@ test("v1.21 장면별 카메라 움직임: 자동은 예전 문장, 고르면 �
 test("v1.22 완성본 보관: 크기 검사·제목 정리·경로·남은 날", async () => {
   const { checkRenderSize, cleanTitle, renderPath, daysLeft, isRenderId, MAX_RENDER_BYTES, RETENTION_DAYS } = await import("../src/lib/music/renderArchive.ts");
   assert.equal(checkRenderSize(1024), null);
+  assert.equal(MAX_RENDER_BYTES, 314_572_800);
+  assert.equal(checkRenderSize(52_953_088), null, "50.5MB 완성본");
   assert.equal(checkRenderSize(MAX_RENDER_BYTES), null);
-  assert.match(checkRenderSize(MAX_RENDER_BYTES + 1), /50MB/);
+  assert.match(checkRenderSize(MAX_RENDER_BYTES + 1), /300MB/);
   assert.match(checkRenderSize(0), /올바르지/);
+  assert.match(checkRenderSize(0.5), /올바르지/);
   assert.match(checkRenderSize("x"), /올바르지/);
   assert.equal(cleanTitle("  비 오는\n밤\t "), "비 오는 밤");
   assert.equal(cleanTitle(""), "뮤직비디오");

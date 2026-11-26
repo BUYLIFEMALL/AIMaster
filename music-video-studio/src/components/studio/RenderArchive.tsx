@@ -1,6 +1,6 @@
 "use client";
 
-// v1.22 보관한 완성본 — 최종 뮤직비디오 칸 아래 목록(재생·MP4 내려받기·지우기·남은 보관일). 30일 뒤 자동 삭제.
+// 보관함 화면과 최종 뮤직비디오 칸이 공유하는 완성본 목록.
 import { useEffect, useState } from "react";
 import { Archive, Download, Loader2, Trash2 } from "lucide-react";
 import { RETENTION_DAYS, MAX_RENDERS } from "@/lib/music/renderArchive";
@@ -8,11 +8,12 @@ import { BTN_GHOST } from "@/components/studio/ui";
 
 export interface ArchivedRender { id: string; title: string; songTitle: string | null; mb: number; seconds: number | null; width: number | null; height: number | null; createdAt: string; daysLeft: number; url: string | null; downloadUrl: string | null }
 
-export function RenderArchive({ reloadKey }: { reloadKey: number }) {
+export function RenderArchive({ reloadKey = 0, standalone = false }: { reloadKey?: number; standalone?: boolean }) {
   const [items, setItems] = useState<ArchivedRender[] | null>(null);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
   const [open, setOpen] = useState("");
+  const Heading = standalone ? "h1" : "h3";
 
   const load = async () => {
     try {
@@ -37,7 +38,11 @@ export function RenderArchive({ reloadKey }: { reloadKey: number }) {
 
   return (
     <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/40 p-3">
-      <p className="flex items-center gap-2 text-sm font-bold text-slate-100"><Archive className="h-4 w-4 text-cyan-300" aria-hidden="true" /> 보관한 완성본 {items ? <span className="text-xs font-normal text-slate-400">{items.length}/{MAX_RENDERS}개</span> : null}</p>
+      <Heading className={`flex items-center gap-2 font-bold text-slate-100 ${standalone ? "text-2xl" : "text-sm"}`}>
+        <Archive className={`${standalone ? "h-6 w-6" : "h-4 w-4"} text-cyan-300`} aria-hidden="true" />
+        {standalone ? "보관함" : "보관한 완성본"}
+        {items ? <span className="text-xs font-normal text-slate-400">{items.length}/{MAX_RENDERS}개</span> : null}
+      </Heading>
       <p className="text-[11px] text-slate-500">「보관함에 저장」한 완성본은 다른 PC에서도 다시 보고 내려받을 수 있습니다. 저장한 날부터 {RETENTION_DAYS}일 뒤 자동으로 지워집니다.</p>
       {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
       {!items ? (
