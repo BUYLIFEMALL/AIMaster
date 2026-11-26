@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-26T18:57:16.000Z",
-  "method": "2026-11-27 03:57 KST Orca check follow-up: sent Blog integration closeout, sent Music helper QA disposition/Phase2 scope, and requested SNS read-only schema/write-barrier/rollout decision package. No new QA or product edit was dispatched.",
+  "checkedAt": "2026-11-26T19:05:00.000Z",
+  "method": "2026-11-27 04:05 KST periodic Master review and Orca results: received Stage3 design, Blog integration confirmation and route correction; verified Harness STATUS/CHECKPOINT rev40 seq742 and ownerCoverage 11/12 due; inspected candidate branch-path divergence; sent read-only SNS integration audit. Music assignment delivery remains unresolved because its prior dispatch is inactive and role endpoint records conflict.",
   "tasks": [
     {
       "task_id": "ENGINE-089-STARTUP-PRODUCT-READ-1B",
@@ -7978,8 +7978,8 @@
       "title": "ENGINE-089 Windows production owner lease core Phase 1",
       "sha": "1576ca8b18838ba2fe311ca31399a56c89a27c90",
       "scopeRef": "Orca child worktree engine089-windows-lease-core",
-      "next": "Independent helper evidence: 113 helper tests PASS with 3 expected SKIP; fmsownertest 268 PASS, 11 platform/peer skips; no failures. Cross go vet darwin/amd64, darwin/arm64, linux/amd64 all exit 0, no diagnostics. Phase 2 incomplete: dataDir precedes owner lock, bootRecovery is unconnected, product restart and multiple writer/child paths unresolved. Mac APFS review/owner acceptance remains pending. Do not claim product completion; Master direct child diff is still blocked by missing worktree metadata pointer.",
-      "evidence": "msg_191f8de9ad6f / msg_67feac8d4f91 / msg_49f125869f57 / helper 1576ca8b18838ba2fe311ca31399a56c89a27c90 / source helper bea2678194288af9c151358e0a4ce6ddeaab522d"
+      "next": "Independent helper evidence: 113 helper tests PASS with 3 expected SKIP; fmsownertest 268 PASS, 11 platform/peer skips; no failures. Cross go vet darwin/amd64, darwin/arm64, linux/amd64 all exit 0, no diagnostics. Phase 2 incomplete: dataDir precedes owner lock, bootRecovery is unconnected, product restart and multiple writer/child paths unresolved. Mac APFS review/owner acceptance remains pending. Do not claim product completion; Master direct child diff is still blocked by missing worktree metadata pointer. Master attempted follow-up to the registered live dispatch ctx_9eabc7dc3009 but Orca returned dispatch_inactive (request fc71cd87-394d-4dad-84f1-f694fec46480); the earlier status was misrouted to Blog and Blog flagged it (msg_d2b5125798eb). No new worker/terminal was created and no retry was made. Registered endpoint records conflict: .ai/TEAM.md says term_d958d917-c70c-41b9-8b21-044d3443afa5, docs/roles/music.md says term_024a6a8c-55a7-440d-add0-60a57ef77103. Resolve via owner/registry before the next assignment; helper QA does not count as product acceptance.",
+      "evidence": "msg_191f8de9ad6f / msg_67feac8d4f91 / msg_49f125869f57 / helper 1576ca8b18838ba2fe311ca31399a56c89a27c90 / source helper bea2678194288af9c151358e0a4ce6ddeaab522d / routing failure request fc71cd87-394d-4dad-84f1-f694fec46480 / routing discrepancy msg_d2b5125798eb"
     },
     {
       "task_id": "MOV-MVS-GLOBAL-300-STORAGE-SETTINGS",
@@ -8105,8 +8105,8 @@
       "delivery": "independent_windows_qa_pass_master_accepted_isolated_unintegrated",
       "title": "AIF Stage2 composite candidate: b14 + 7a UI safeguards + af9 identity reference",
       "scopeRef": "Isolated child aif-character-integrated; exactly six paths: IMPROVEMENT_BACKLOG.md, IMPROVEMENTS.md, LibraryView.tsx, InfluencerStudio.tsx, influencer-engine.ts, characterCreation.test.mjs; b14 model/key/1MiB + narrow 7a UI safety + af9 saved-ID-and-photo reference priority",
-      "next": "Master accepts the fixed six-path candidate for Stage2 QA scope: focused 24/24, full 1217/1217, TSC, NOTICE and diff checks PASS on exact commit/tree. Candidate remains isolated/unintegrated. No live provider/API/browser/DB/build/deploy/push was run. Stage3 code remains blocked until its exact DB/schema/write-barrier scope and human decision are resolved.",
-      "evidence": "msg_e2e56d2772a2 / task_92cc615cae20 / ctx_135ac0f7ddd1 / report SHA256 f154c43a5b6ce6b82dbad1ec15b307cb96d13283bcbe72b016f8aaad70b5452a / commit ffdcd9c16604424355257039ad7ffa193d4f47b4 / tree 1c496b75e8e23a5f40e07312d7d73d44a499feb5 / patch SHA256 29d7a3e2266ac92a30fa8f281ff407679922ab73516792ae5da89b1efba85f3a",
+      "next": "Independent Windows QA and Master acceptance are complete for the fixed six-path commit, but current HEAD has diverged from the candidate base in four of those paths (IMPROVEMENTS.md, InfluencerStudio.tsx, LibraryView.tsx changed; characterCreation.test.mjs deleted). Do not apply the candidate over HEAD. Read-only exact blob/reconciliation audit sent to SNS msg_96960b428c43; await response, then decide whether exact patch is safe or a new merged candidate and fresh QA are required.",
+      "evidence": "msg_e2e56d2772a2 / task_92cc615cae20 / ctx_135ac0f7ddd1 / report SHA256 f154c43a5b6ce6b82dbad1ec15b307cb96d13283bcbe72b016f8aaad70b5452a / commit ffdcd9c16604424355257039ad7ffa193d4f47b4 / tree 1c496b75e8e23a5f40e07312d7d73d44a499feb5 / patch SHA256 29d7a3e2266ac92a30fa8f281ff407679922ab73516792ae5da89b1efba85f3a / current HEAD path divergence: git diff --stat b14c51a3aa2652101c1de32014aeae6cded872de HEAD -- allowlist = 4 paths, 33 insertions/539 deletions / read-only audit msg_96960b428c43",
       "sha": "ffdcd9c16604424355257039ad7ffa193d4f47b4",
       "tree": "1c496b75e8e23a5f40e07312d7d73d44a499feb5",
       "patchSha256": "29d7a3e2266ac92a30fa8f281ff407679922ab73516792ae5da89b1efba85f3a"
@@ -8124,7 +8124,7 @@
       "sha": "d014ee0df36237ed1f727183d29ecd1c332b6d5a",
       "scopeRef": ".ai/results/QA-AIBLOG-PPLX19-CORRECTION-CX-QA-WIN-01.md (worker report) / fixed 19-path manifest",
       "next": "Windows isolated retest passed exact 19-path candidate: focused 50/50, regression 149/149, TSC 0; delayed auth/account switch/preferences mocks passed. Master integrated seven correction paths in 6c79018a0b874508ff9b095ce032e22e9de5a27b and recorded in ai-auto-blog/docs/IMPROVEMENTS.md at f6b8ad63f7f12283e3eec39a21e64312dad5e228. No version bump, build, deploy, push, or live API/DB/browser test. Keep release pending its normal approved window.",
-      "evidence": "msg_6253c526eed6 / task_53106c5fb318 / report body SHA256 84391c5c81b0a7d6b87bce2887bedaeea11995f4fd57c5216cbf7adc7a86ab91 / report .ai/results/QA-AIBLOG-PPLX19-8A37130F-CX-QA-WIN-01.md SHA256 64ADCC4E0F8E7ACFD0669BAF3C17660E75BCA61D5BCC4E9392CA8714DFA0B982 / fix 6c79018a0b874508ff9b095ce032e22e9de5a27b / docs f6b8ad63f7f12283e3eec39a21e64312dad5e228"
+      "evidence": "msg_6253c526eed6 / task_53106c5fb318 / report body SHA256 84391c5c81b0a7d6b87bce2887bedaeea11995f4fd57c5216cbf7adc7a86ab91 / report .ai/results/QA-AIBLOG-PPLX19-8A37130F-CX-QA-WIN-01.md SHA256 64ADCC4E0F8E7ACFD0669BAF3C17660E75BCA61D5BCC4E9392CA8714DFA0B982 / fix 6c79018a0b874508ff9b095ce032e22e9de5a27b / docs f6b8ad63f7f12283e3eec39a21e64312dad5e228 / owner independently rechecked all 7 integrated blobs and one documentation path: msg_d2b5125798eb"
     },
     {
       "task_id": "AIF-STAGE3-DELETE-ACCEPTANCE-DESIGN",
@@ -8132,11 +8132,11 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AIF Stage3 deletion partial-failure and stale-list acceptance design",
-      "status": "reviewing",
-      "delivery": "read_only_design_and_writer_inventory_complete_human_schema_gate",
+      "status": "waiting_human",
+      "delivery": "read_only_design_complete_owner_decisions_required",
       "scopeRef": "Response-only design: durable delete/retry state, Storage→DB→library-index partial failures, delayed list race, ownership/isolation/preservation checks",
-      "next": "Design and exact writer inventory received (msg_e8f0c7aa8534). Implementation requires durable DB deletion state plus serialization of all existing aif_videos storage/index writers; old in-flight Storage writes and rollout drain are unresolved. Do not edit or apply a migration until the owner reviews the concrete schema/permissions/rollout proposal and explicitly decides. Stage2 QA passed and Master accepted, but remains isolated.",
-      "evidence": "msg_8c7bcfd3c443 / msg_cb074f113774 / msg_e8f0c7aa8534 / msg_e2e56d2772a2 / report .ai/results/QA-AIF-STAGE2-COMPOSITE-CX-QA-WIN-01.md SHA256 f154c43a5b6ce6b82dbad1ec15b307cb96d13283bcbe72b016f8aaad70b5452a"
+      "next": "Full response-only schema/serialization/rollout proposal received msg_5922630f848f. No code/tests/migration/API/DB/deploy. Before implementation, owner decisions required: (1) approve additive private artifact/tombstone table and AIF-only member_assets trigger/RPC privileges; (2) retain minimal tombstones until account deletion or choose another retention rule; (3) require proof all old API/worker/Storage requests are drained before enabling, otherwise leave feature disabled; (4) accept fresh sourceRef 404 while already-issued signed URLs expire normally, or add immediate URL revocation scope; (5) release Stage2 separately from Stage3 or bundle. SNS read-only integration audit is a separate task and does not alter this gate.",
+      "evidence": "msg_8c7bcfd3c443 / msg_cb074f113774 / msg_e8f0c7aa8534 / msg_e2e56d2772a2 / report .ai/results/QA-AIF-STAGE2-COMPOSITE-CX-QA-WIN-01.md SHA256 f154c43a5b6ce6b82dbad1ec15b307cb96d13283bcbe72b016f8aaad70b5452a / design decision package msg_5922630f848f"
     },
     {
       "task_id": "AIF-STAGE3-WRITER-INVENTORY",
@@ -8149,6 +8149,18 @@
       "scopeRef": "AI influencer photo/history, video, shared member_assets and AVS consumers; no edits/tests/DB/API",
       "next": "Inventory is input to the schema/write-barrier decision. Await a reviewed human decision before implementation or migration.",
       "evidence": "msg_cb074f113774 / msg_e8f0c7aa8534"
+    },
+    {
+      "task_id": "AIF-STAGE2-INTEGRATION-AUDIT",
+      "parent_task_id": "AIF-STAGE2-COMPOSITE-IDENTITY",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AIF Stage2 QA-passed candidate vs current HEAD integration compatibility review",
+      "status": "dispatched_waiting_owner_ack",
+      "delivery": "terminal_only_read_only_request_sent_unconfirmed",
+      "scopeRef": "Exact path/blob comparison only; no edit/test/commit/build/API/DB/deploy",
+      "next": "Compare candidate ffdcd9c16604424355257039ad7ffa193d4f47b4 against current HEAD at send time and report file-level hunks, safe exact application vs new merged candidate/fresh QA, and no code changes.",
+      "evidence": "msg_96960b428c43 / candidate base b14c51a3aa2652101c1de32014aeae6cded872de / current HEAD ff5c966b4e3eab1e545600c2d2296d97ee98af31"
     }
   ],
   "programOverrides": [
@@ -11948,6 +11960,12 @@
       "condition": "B2B anon EXEC audit privilege validation",
       "action": "Approve or decline the documented read-only Lab has_function_privilege('anon') query.",
       "recommendation": "No Lab query or revoke migration until explicit approval. Static audit has not been checked against current DB. Exclude guest calls, restock_request and seven uncertain functions pending intent/DB-state review. 0110 is planning reservation only."
+    },
+    {
+      "condition": "AIF Stage3 durable deletion schema and rollout approval",
+      "action": "Decide private artifact/tombstone table and AIF-only member_assets write guard; tombstone retention; old-worker/Storage drain requirement; immediate revocation of already-issued signed URLs or expiry-only; Stage2 separate release or Stage3 bundle.",
+      "recommendation": "Approve the read-only design in principle only with the feature disabled until every writer and in-flight request is fenced. Keep minimal tombstones to account deletion; accept new sourceRef 404 with existing signed URLs expiring normally; release Stage2 independently. These are recommendations, not approvals.",
+      "evidence": "msg_5922630f848f / msg_e8f0c7aa8534 / AIF-STAGE3-DELETE-ACCEPTANCE-DESIGN"
     }
   ],
   "redispatch": {
@@ -11974,22 +11992,21 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-26T18:57:16.000Z",
+      "at": "2026-11-26T19:05:00.000Z",
       "timezone": "Asia/Seoul",
-      "trigger": "Orca check requested by owner; three new messages were returned.",
-      "scope": "Review exact QA report artifacts and fixed candidates, reconcile Blog/Music/SNS ownership reports, inspect current task ledger and shared work ownership, update plan and status; preserve human/DB/release gates.",
+      "trigger": "Orca scheduled periodic review msg_0c0ce19dacf2 and four new reports.",
+      "scope": "Reconcile new Orca messages; inspect Harness STATUS/CHECKPOINT and ownerCoverage; verify Blog integration hashes, review SNS Stage3 design, assess AIF candidate integration against current HEAD, inspect Music endpoint mismatch and existing assignment state; record human gates and next work.",
       "evidence": [
-        "Blog msg_6253c526eed6: corrected candidate exact 19-path hashes; Windows 50/50 focused, 149/149 regression, TSC 0; delayed auth/account-switch/preferences behavior checks passed. Integrated only seven corrected paths in 6c79018a0b874508ff9b095ce032e22e9de5a27b; docs f6b8ad63f7f12283e3eec39a21e64312dad5e228. No release/build/deploy/push. Preserved ai-auto-blog/supabase/.temp/.",
-        "AIF msg_e2e56d2772a2: exact six-path commit ffdcd9c16604424355257039ad7ffa193d4f47b4/tree 1c496b75e8e23a5f40e07312d7d73d44a499feb5/patch SHA256 29d7a3e2266ac92a30fa8f281ff407679922ab73516792ae5da89b1efba85f3a; Windows focused 24/24, full 1217/1217, TSC, NOTICE, diff and focused prompt checks PASS. Report .ai/results/QA-AIF-STAGE2-COMPOSITE-CX-QA-WIN-01.md SHA256 f154c43a5b6ce6b82dbad1ec15b307cb96d13283bcbe72b016f8aaad70b5452a. Master accepts this fixed candidate for isolated Stage2 scope; no product integration/live API/browser/DB/build/deploy/push.",
-        "SNS msg_e8f0c7aa8534 read-only writer inventory: history photo writers/backfill do not serialize against deletion; video start/check/forget/list/saveMp4 can recreate MP4/JSON/index after stale reads; API DELETE swallows some index/storage failures; all old writers need one durable deletion gate. DB schema, RLS/function grants, in-flight storage completion and rollout drain need explicit decision. No code/test/DB/API changes.",
-        "Music msg_191f8de9ad6f + msg_67feac8d4f91: helper-only Windows tests and three-platform go vet pass. Product Phase2 startup ordering, recovery, restart and writer/child wiring incomplete; Mac APFS review/acceptance pending.",
-        "Checked source notice for ai-influencer-studio: zero missing; shared ACTIVE_WORK/HANDOFF/PENDING_DEPLOYS/FILE_OWNERSHIP were dirty by other work and preserved. Blog .temp untracked state preserved.",
-        "Follow-up terminal-only messages sent: SNS schema/write-barrier design request msg_46289cbf1766; Music QA disposition msg_a37fd6e57e1b; Blog integration closeout msg_c18c4a44371e. Each Orca receipt warned the terminal mailbox is non-durable; sent does not mean accepted.",
-        "Master role dev-request queue checked with node scripts/dev-requests.mjs list --role codex-master: no pending requests."
+        "Harness STATUS.md and CHECKPOINT.json agree RUNNING_WITH_HUMAN_PENDING rev40/seq742, sourceCheckedAt 2026-11-26T18:57:16Z, 12 roles/96 assignments/ownerCoverage 11 of 12 due. Controller status/checkpoint read; no task or count changed.",
+        "Blog msg_d2b5125798eb confirms exact seven integrated blobs match the Windows-tested correction and docs commit changes only ai-auto-blog/docs/IMPROVEMENTS.md. No code changes requested.",
+        "SNS msg_5922630f848f completes read-only design: proposed private artifact/tombstone state, constrained RPC/trigger permissions, serialized writer permits, explicit old in-flight request drain and fail-closed rollout/rollback. The proposal is not implementation or owner approval; five decisions recorded in humanActions.",
+        "AIF candidate ffdcd9c16604424355257039ad7ffa193d4f47b4 is QA-passed but cannot be applied blindly: current HEAD ff5c966b4e3eab1e545600c2d2296d97ee98af31 differs from base b14 on four candidate paths (2 changed TSX files, docs/IMPROVEMENTS.md changed, characterCreation.test.mjs deleted), total 33 insertions/539 deletions. Worktree is clean for those paths. Read-only SNS audit sent msg_96960b428c43; delivery is terminal-only and unconfirmed.",
+        "Music status report was misrouted to Blog; Blog flagged owner mismatch msg_d2b5125798eb. Correct dispatch ctx_9eabc7dc3009 is completed/inactive (request fc71cd87-394d-4dad-84f1-f694fec46480); TEAM and Music role record conflicting terminal addresses. No retry/new worker was made. Existing Music helper QA remains narrow; product phase2 remains open.",
+        "Master dev-request queue and Music role queue have no pending requests. Source notice ai-influencer-studio check returned zero missing. Shared ACTIVE_WORK/HANDOFF/PENDING_DEPLOYS/FILE_OWNERSHIP dirty work was preserved."
       ],
-      "judgment": "Blog corrected behavior is accepted and seven scoped corrections are committed but unreleased. AIF Stage2 candidate passes independent QA and is accepted as isolated; Stage3 remains blocked on a concrete schema/write-barrier proposal and explicit owner decision. Music is helper-only pass, not product acceptance. Do not duplicate QA or claim wider completion.",
-      "nextAction": "Await SNS read-only schema/write-barrier/rollout proposal; AIF Stage3 remains human-decision gated. Music owner continues existing Phase2 and Mac track. Blog code is integrated and unreleased. Follow ordinary Orca wake/check process; no duplicate QA.",
-      "unverified": "AIF Stage3 live production behavior and migration permissions; product startup/multiwriter behavior and Mac APFS; Blog actual release/build/deployment; due owner liveness not named in these three reports.; SNS/Music/Blog terminal-only closeout messages were sent but are not durable and acceptance is unconfirmed."
+      "judgment": "Stage3 design is complete for owner decision only. Do not implement schema or alter production. AIF Stage2 test acceptance stands for its exact candidate, but integration is blocked on path divergence; fresh QA will be needed if reconciliation changes the tested blobs. Music product work has no successfully delivered new assignment due invalid dispatch/routing conflict. Other role due items retain their pre-existing blockers; do not duplicate tasks.",
+      "nextAction": "Await owner decisions for AIF Stage3. Receive SNS blob-level compatibility audit before any Stage2 integration; keep candidate isolated. Resolve Music endpoint from its owner/authoritative current session before resending any assignment. Continue other existing tasks only within their already accepted ownership and user gates.",
+      "unverified": "AIF candidate compatibility audit response; human Stage3 decisions; Music current terminal/assignment route; any due role activity after the current Harness snapshot; all AIF production deletion and rollout behavior."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
@@ -12336,6 +12353,23 @@
       "judgment": "Blog corrected behavior is accepted and seven scoped corrections are committed but unreleased. AIF Stage2 candidate passes independent QA and is accepted as isolated; Stage3 remains blocked on a concrete schema/write-barrier proposal and explicit owner decision. Music is helper-only pass, not product acceptance. Do not duplicate QA or claim wider completion.",
       "nextAction": "Await SNS read-only schema/write-barrier/rollout proposal; AIF Stage3 remains human-decision gated. Music owner continues existing Phase2 and Mac track. Blog code is integrated and unreleased. Follow ordinary Orca wake/check process; no duplicate QA.",
       "unverified": "AIF Stage3 live production behavior and migration permissions; product startup/multiwriter behavior and Mac APFS; Blog actual release/build/deployment; due owner liveness not named in these three reports.; SNS/Music/Blog terminal-only closeout messages were sent but are not durable and acceptance is unconfirmed."
+    },
+    "round0063": {
+      "at": "2026-11-26T19:05:00.000Z",
+      "timezone": "Asia/Seoul",
+      "trigger": "Orca scheduled periodic review msg_0c0ce19dacf2 and four new reports.",
+      "scope": "Reconcile new Orca messages; inspect Harness STATUS/CHECKPOINT and ownerCoverage; verify Blog integration hashes, review SNS Stage3 design, assess AIF candidate integration against current HEAD, inspect Music endpoint mismatch and existing assignment state; record human gates and next work.",
+      "evidence": [
+        "Harness STATUS.md and CHECKPOINT.json agree RUNNING_WITH_HUMAN_PENDING rev40/seq742, sourceCheckedAt 2026-11-26T18:57:16Z, 12 roles/96 assignments/ownerCoverage 11 of 12 due. Controller status/checkpoint read; no task or count changed.",
+        "Blog msg_d2b5125798eb confirms exact seven integrated blobs match the Windows-tested correction and docs commit changes only ai-auto-blog/docs/IMPROVEMENTS.md. No code changes requested.",
+        "SNS msg_5922630f848f completes read-only design: proposed private artifact/tombstone state, constrained RPC/trigger permissions, serialized writer permits, explicit old in-flight request drain and fail-closed rollout/rollback. The proposal is not implementation or owner approval; five decisions recorded in humanActions.",
+        "AIF candidate ffdcd9c16604424355257039ad7ffa193d4f47b4 is QA-passed but cannot be applied blindly: current HEAD ff5c966b4e3eab1e545600c2d2296d97ee98af31 differs from base b14 on four candidate paths (2 changed TSX files, docs/IMPROVEMENTS.md changed, characterCreation.test.mjs deleted), total 33 insertions/539 deletions. Worktree is clean for those paths. Read-only SNS audit sent msg_96960b428c43; delivery is terminal-only and unconfirmed.",
+        "Music status report was misrouted to Blog; Blog flagged owner mismatch msg_d2b5125798eb. Correct dispatch ctx_9eabc7dc3009 is completed/inactive (request fc71cd87-394d-4dad-84f1-f694fec46480); TEAM and Music role record conflicting terminal addresses. No retry/new worker was made. Existing Music helper QA remains narrow; product phase2 remains open.",
+        "Master dev-request queue and Music role queue have no pending requests. Source notice ai-influencer-studio check returned zero missing. Shared ACTIVE_WORK/HANDOFF/PENDING_DEPLOYS/FILE_OWNERSHIP dirty work was preserved."
+      ],
+      "judgment": "Stage3 design is complete for owner decision only. Do not implement schema or alter production. AIF Stage2 test acceptance stands for its exact candidate, but integration is blocked on path divergence; fresh QA will be needed if reconciliation changes the tested blobs. Music product work has no successfully delivered new assignment due invalid dispatch/routing conflict. Other role due items retain their pre-existing blockers; do not duplicate tasks.",
+      "nextAction": "Await owner decisions for AIF Stage3. Receive SNS blob-level compatibility audit before any Stage2 integration; keep candidate isolated. Resolve Music endpoint from its owner/authoritative current session before resending any assignment. Continue other existing tasks only within their already accepted ownership and user gates.",
+      "unverified": "AIF candidate compatibility audit response; human Stage3 decisions; Music current terminal/assignment route; any due role activity after the current Harness snapshot; all AIF production deletion and rollout behavior."
     }
   },
   "planCorrections": [
