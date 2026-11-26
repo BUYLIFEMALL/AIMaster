@@ -1648,3 +1648,5 @@ ENGINE-089-STARTUP-EVIDENCE-PROTOCOL / Codex(Music) 해제: 고정 e125db4f8, �
 MUSIC-STARTUP-RELEASE-HANDOFF / Codex(Music): 주인님 인수인계 기록 및 마무리 지시. free-music-studio/docs/HANDOFF_20261126_ENGINE089_TO_CODEX_MUSIC.md의 Codex(Music) 진행 기록 말미만. 수락 시험·최신 Go 소스·QA/배포 대기 기록.
 
 MUSIC-STARTUP-RELEASE-HANDOFF / Codex(Music) 해제: 기록 f0707ac19. 기록 경로 미커밋 0, 배포용 r6 제품 형식 NTFS 실측 배정 대기.
+
+ENGINE-089-STARTUP-NODE-READ-ADAPTER / Codex(Music): Master msg_2f51c081e8fc. free-music-studio/engine/{src/ownerHelper.mjs,src/startupOwnerReadAdapter.mjs,tests/ownerHelper.test.mjs,tests/startupOwnerReadAdapter.test.mjs} 네 경로. 고정 지문 Node 호출과 주입 시험만. Go/main·실 EXE·회원·설치·배포 제외.
