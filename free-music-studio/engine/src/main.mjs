@@ -136,15 +136,46 @@ const startupReadConfig = undefined; // 합성 시험에서만 이 내부 의존
 // ENGINE-STARTUP-OWNERSHIP-P1(Master msg_f81a903b4f98, 설계 15절): 여기까지는 읽기만 했다. 고정 연결 문을 실제로 잡은(listening) 뒤에만
 // 데이터 폴더·보관함·대기열 쓰기, 도구 받기, 기록 파일 열기, 남은 음악 엔진 끄기, 음악 시작을 한다 — 진 쪽(이미 켜진 엔진)은 쓰기 0으로 끝난다.
 const owner = createStartupOwner({ port: GATEWAY_PORT, version: VERSION, getState: () => ({ ...state }), scopedOrigins: SCOPED_SITE_ORIGINS });
+const startupReadAuthority = startupReadConfig === undefined ? null : (() => {
+  const server = owner.server;
+  let heardListening = false;
+  let revoked = false;
+  const revoke = () => { revoked = true; };
+  const onListening = () => {
+    if (heardListening) revoke();
+    heardListening = true;
+  };
+  const logConnectionError = () => logLine("⚠ 연결 문 오류가 발생했습니다.");
+  const onError = () => {
+    revoke();
+    if (heardListening) logConnectionError();
+  };
+  // Attach before claim so events inside the first listening turn cannot be missed.
+  server.on("listening", onListening);
+  server.on("close", revoke);
+  server.on("error", onError);
+  return {
+    requireCurrent() {
+      if (!owner.claimed || owner.server !== server) revoke();
+      if (!heardListening || revoked) throw new Error("startup-read-authority-lost");
+    },
+    stop(keepErrorLog = false) {
+      revoke();
+      if (keepErrorLog) server.on("error", logConnectionError);
+      server.off("error", onError);
+      server.off("close", revoke);
+      server.off("listening", onListening);
+    },
+  };
+})();
 try {
   await owner.claim();
 } catch (err) {
+  startupReadAuthority?.stop();
   for (const line of claimFailureLines(err, GATEWAY_PORT)) logLine(line);
   process.exit(1);
 }
-owner.server.on("error", startupReadConfig === undefined
-  ? (err) => logLine(`⚠ 연결 문 오류: ${err.message}`)
-  : () => logLine("⚠ 연결 문 오류가 발생했습니다."));
+if (!startupReadAuthority) owner.server.on("error", (err) => logLine(`⚠ 연결 문 오류: ${err.message}`));
 // 초기화 중 처리 안 된 오류 → 안내·소유권 해제·종료 코드 1(정상 핸들러를 켜면 해제)
 const initGuard = createInitGuard({ owner, log: logLine, exit: (code) => process.exit(code) });
 initGuard.install();
@@ -802,17 +833,34 @@ if (bootHeld()) {
 // ▲ 기동 마무리 구간
 } else {
   try {
+    startupReadAuthority.requireCurrent();
     const { parent, parentId, exePath, startupExecutableSha256 } = startupReadConfig ?? {};
     const name = "FreeMusicEngine";
-    if (owner.claimed && process.platform === "win32" &&
+    if (process.platform === "win32" &&
         validStartupReadPath(parent) && validOwnerId(parentId) && !parentId.endsWith(":0") &&
         validStartupReadPath(exePath) && typeof startupExecutableSha256 === "string" &&
         /^[a-f0-9]{64}$/.test(startupExecutableSha256) && dataDir === path.win32.join(parent, name)) {
-      const probe = createStartupOwnerReadAdapter({ parent, parentId, exePath, startupExecutableSha256 });
-      await readStartupBoundary({ listening: owner.claimed, parentId, name, probe });
+      startupReadAuthority.requireCurrent();
+      const adapter = createStartupOwnerReadAdapter({ parent, parentId, exePath, startupExecutableSha256 });
+      const readUnderClaim = async (read) => {
+        startupReadAuthority.requireCurrent();
+        try {
+          return await read();
+        } finally {
+          startupReadAuthority.requireCurrent();
+        }
+      };
+      const probe = {};
+      for (const method of ["lookup", "list", "read"]) {
+        const read = adapter[method].bind(adapter);
+        probe[method] = (...args) => readUnderClaim(() => read(...args));
+      }
+      await readUnderClaim(() => readStartupBoundary({ listening: true, parentId, name, probe }));
     }
   } catch {
     // 관측 실패도 초기화 전 보류 상태로 처리한다.
+  } finally {
+    startupReadAuthority.stop(true);
   }
   state.ready = false;
   state.stage = "기동 상태 확인 필요";

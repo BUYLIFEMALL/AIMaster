@@ -301,7 +301,7 @@ const ENTRY_CONFIG = Object.freeze({
 const ENTRY_HOLD_STAGE = "기동 상태 확인 필요";
 const ENTRY_HOLD_MESSAGE = "엔진 데이터 폴더의 초기화 조건을 확인할 때까지 시작을 보류합니다.";
 
-function entryProbe(outcome, trace, beforeSettingsRead) {
+function entryProbe(outcome, trace, beforeReply) {
   const noFolder = outcome === "data-dir-absent";
   const hasSettings = ["existing-settings", "corrupt-settings"].includes(outcome);
   const setting = { name: "engine-settings.json", kind: "file", id: ENTRY_SETTINGS_ID, plain: true };
@@ -309,6 +309,7 @@ function entryProbe(outcome, trace, beforeSettingsRead) {
     async lookup(parentId, name) {
       trace.push("lookup");
       assert.deepEqual({ parentId, name }, { parentId: ENTRY_PARENT_ID, name: "FreeMusicEngine" });
+      if (beforeReply) await beforeReply("lookup");
       if (outcome === "unsupported") {
         throw Object.assign(new Error("D:\\synthetic\\private-path"), { code: "UNSUPPORTED_VOLUME" });
       }
@@ -321,12 +322,13 @@ function entryProbe(outcome, trace, beforeSettingsRead) {
     async list(dirId) {
       trace.push("list");
       assert.equal(dirId, ENTRY_DIR_ID);
+      if (beforeReply) await beforeReply("list");
       return { dirId, kind: "directory", plain: true, complete: true, entries: hasSettings ? [setting] : [] };
     },
     async read(dirId, name, limit) {
       trace.push("settings-proof");
       assert.deepEqual([dirId, name, limit], [ENTRY_DIR_ID, setting.name, 65536]);
-      if (beforeSettingsRead) await beforeSettingsRead();
+      if (beforeReply) await beforeReply("settings-proof");
       return {
         dirId, entryId: setting.id, openedId: setting.id, finalId: setting.id, kind: "file",
         plain: true, linkCount: 1, eof: true,
@@ -337,7 +339,8 @@ function entryProbe(outcome, trace, beforeSettingsRead) {
 }
 
 async function runEntry({
-  startupReadConfig, outcome, claimCode, platform = "win32", dataDir = ENTRY_DIR, beforeSettingsRead,
+  startupReadConfig, outcome, claimCode, platform = "win32", dataDir = ENTRY_DIR,
+  beforeProbeReply, afterListening, afterObservation,
 } = {}) {
   const trace = [];
   const logs = [];
@@ -352,12 +355,13 @@ async function runEntry({
     },
   });
   const server = new EventEmitter();
+  let listener, owner;
   server.listen = () => {
     trace.push("claim");
     server.emit(claimCode ? "error" : "listening", claimCode ? err(claimCode) : undefined);
+    if (!claimCode) afterListening?.({ owner, server });
   };
   server.close = (done) => { trace.push("close"); done(); };
-  let listener, owner;
   const deps = {
     startupReadConfig, dataDir, path, process: proc, state, SCOPED_SITE_ORIGINS,
     VERSION: "fixture", GATEWAY_PORT: 47821, validOwnerId, validStartupReadPath, claimFailureLines,
@@ -381,8 +385,8 @@ async function runEntry({
       trace.push("adapter");
       assert.deepEqual(opts, ENTRY_CONFIG);
       if (outcome === "adapter-throws") throw new Error("D:\\synthetic\\private-path");
-      const beforeRead = beforeSettingsRead
-        ? () => beforeSettingsRead({ owner, server, trace, observed, state })
+      const beforeRead = beforeProbeReply
+        ? (operation) => beforeProbeReply({ operation, owner, server, trace, observed, state })
         : undefined;
       return entryProbe(outcome, trace, beforeRead);
     },
@@ -391,6 +395,7 @@ async function runEntry({
       if (outcome === "read-throws") throw new Error("D:\\synthetic\\private-path");
       const result = await readStartupBoundary(input);
       observed.push(result);
+      if (afterObservation) await afterObservation({ owner, server, result, probe: input.probe });
       return result;
     },
     tokensFile: p.join(dataDir, "paired.json"),
@@ -407,7 +412,7 @@ async function runEntry({
       return { async init() { trace.push("library-init"); } };
     },
   };
-  if (beforeSettingsRead) {
+  if (beforeProbeReply || afterListening || afterObservation) {
     // These doubles make a caught attempt to enter any later stage visible.
     for (const name of ["runBootRecovery", "saveEngineSettings", "createQueue", "ensureTools", "spawn", "spawnSync", "createWriteStream"]) {
       deps[name] = () => {
@@ -500,25 +505,64 @@ test("합성 보류의 연결 오류 처리에서 message getter에 접근하지
   assert.equal(r.owner.active, false);
 });
 
-test("선택 읽기 대기 중 연결 권위 변동 뒤에도 공개 기동은 보류된다", async (t) => {
-  const prefix = ["claim", "guard-install", "adapter", "read-boundary", "lookup", "list", "settings-proof"];
-  const privateError = "fixture-private-pending-read-connection";
-  for (const [event, interrupt, claimed, interruptionTrace] of [
-    ["error", ({ server }) => server.emit("error", new Error(privateError)), true, []],
-    ["close", ({ server }) => server.emit("close"), true, []],
-    ["release", ({ owner }) => owner.release(), false, ["release", "close"]],
+function assertSelectedReadHeld(r) {
+  assert.equal(r.owner.active, false);
+  assert.deepEqual(r.state, { ready: false, stage: ENTRY_HOLD_STAGE, error: ENTRY_HOLD_MESSAGE });
+  assert.equal(r.owner.server.listenerCount("listening"), 0);
+  assert.equal(r.owner.server.listenerCount("close"), 0);
+  assert.equal(r.owner.server.listenerCount("error"), 1);
+  assert.equal(r.proc.listenerCount("uncaughtException"), 0);
+  assert.equal(r.proc.listenerCount("unhandledRejection"), 0);
+
+  // A captured listener can verify the response format after a simulated
+  // close even though the closed transport could not accept a new request.
+  const origin = SCOPED_SITE_ORIGINS[0];
+  const status = r.request("GET", "/status", origin);
+  assert.equal(status.status, 200);
+  assert.deepEqual(JSON.parse(status.body), {
+    name: "AI 무료음악 자동화 엔진", version: "fixture", ready: false, stage: ENTRY_HOLD_STAGE, error: ENTRY_HOLD_MESSAGE,
+  });
+  const denied = r.request("POST", "/queue", origin);
+  assert.deepEqual([denied.status, JSON.parse(denied.body).error], [503, STARTING_MESSAGE]);
+}
+
+const READ_ENTRY = ["claim", "guard-install", "adapter", "read-boundary"];
+const COMPLETE_READ = ["lookup", "list", "settings-proof", "list", "settings-proof", "lookup"];
+const PRIVATE_CONNECTION_ERROR = "fixture-private-pending-read-connection";
+const SAFE_CONNECTION_LOG = "⚠ 연결 문 오류가 발생했습니다.";
+
+test("선택 읽기 대기 중 연결 권위가 사라지면 해당 응답과 후속 대역 호출을 차단한다", async (t) => {
+  const reportError = ({ server }) => server.emit("error", new Error(PRIVATE_CONNECTION_ERROR));
+  const reportClose = ({ server }) => server.emit("close");
+  const release = ({ owner }) => owner.release();
+  const reClaim = async ({ owner }) => {
+    await owner.release();
+    await owner.claim();
+  };
+  for (const [name, call, interrupt, actions, claimed, logs, reject] of [
+    ["첫 조회 중 error", 0, reportError, [], true, [SAFE_CONNECTION_LOG]],
+    ["첫 목록 중 close", 1, reportClose, [], true, []],
+    ["첫 설정 응답 중 release", 2, release, ["release", "close"], false, []],
+    ["둘째 설정 응답 중 close", 4, reportClose, [], true, []],
+    ["둘째 설정 응답 중 해제 후 새 listening", 4, reClaim, ["release", "close", "claim"], true, []],
+    ["최종 조회 중 새 listening", 5, ({ server }) => server.emit("listening"), [], true, []],
+    ["둘째 설정 응답 중 error와 응답 거절", 4, reportError, [], true, [SAFE_CONNECTION_LOG], true],
+    ["연결 유지 중 첫 설정 응답 거절", 2, undefined, [], true, [], true],
+    ["정상인 둘째 설정 응답", 4, undefined, [], true, []],
   ]) {
-    await t.test(event, async (t) => {
+    await t.test(name, async () => {
       const paused = Promise.withResolvers();
       const resume = Promise.withResolvers();
-      let reads = 0;
+      let calls = 0;
+      const prefix = [...READ_ENTRY, ...COMPLETE_READ.slice(0, call + 1)];
       const pending = runEntry({
         startupReadConfig: ENTRY_CONFIG,
         outcome: "existing-settings",
-        async beforeSettingsRead(atRead) {
-          if (++reads !== 1) return;
+        async beforeProbeReply(atRead) {
+          if (calls++ !== call) return;
           paused.resolve(atRead);
           await resume.promise;
+          if (reject) throw new Error(PRIVATE_CONNECTION_ERROR);
         },
       });
       try {
@@ -528,44 +572,119 @@ test("선택 읽기 대기 중 연결 권위 변동 뒤에도 공개 기동은 �
         ]);
         assert.equal(atRead.owner.server, atRead.server);
         assert.equal(atRead.owner.claimed, true);
+        assert.equal(atRead.operation, COMPLETE_READ[call]);
         assert.equal(atRead.state.ready, false);
         assert.deepEqual(atRead.trace, prefix);
         assert.deepEqual(atRead.observed, []);
-        await interrupt(atRead);
+        if (interrupt) await interrupt(atRead);
         assert.equal(atRead.owner.claimed, claimed);
         assert.deepEqual(atRead.observed, []);
-        assert.deepEqual(atRead.trace, [...prefix, ...interruptionTrace]);
+        assert.deepEqual(atRead.trace, [...prefix, ...actions]);
       } finally {
         resume.resolve();
       }
       const r = await pending;
-      assert.deepEqual(r.trace, [...prefix, ...interruptionTrace, "list", "settings-proof", "lookup", "guard-uninstall"]);
-      assert.equal(reads, 2);
+      const completed = !interrupt && !reject;
+      assert.deepEqual(r.trace, [
+        ...prefix, ...actions, ...(completed ? COMPLETE_READ.slice(call + 1) : []), "guard-uninstall",
+      ]);
+      assert.equal(calls, completed ? COMPLETE_READ.length : call + 1);
       assert.equal(r.owner.claimed, claimed);
-      assert.equal(r.owner.active, false);
-      assert.deepEqual(r.logs, event === "error" ? ["⚠ 연결 문 오류가 발생했습니다."] : []);
-      assert.deepEqual(r.state, { ready: false, stage: ENTRY_HOLD_STAGE, error: ENTRY_HOLD_MESSAGE });
-
-      // Current behavior. The entry passes a Boolean snapshot to the reader
-      // and discards its eventual result even when the authority changed.
-      assert.deepEqual(r.observed, [{
-        state: "observed", kind: "existing-settings", dirId: ENTRY_DIR_ID,
-        settings: { fileId: ENTRY_SETTINGS_ID, gen: 4, value: { gen: 4, private: "fixture-placeholder" } },
-      }]);
-      t.diagnostic(`claimed=${r.owner.claimed}, late read=${r.observed[0].kind}, public ready=false`);
-
-      // Call the captured listener for response formatting only. A closed
-      // transport would not accept these requests.
-      const origin = SCOPED_SITE_ORIGINS[0];
-      const status = r.request("GET", "/status", origin);
-      assert.equal(status.status, 200);
-      assert.deepEqual(JSON.parse(status.body), {
-        name: "AI 무료음악 자동화 엔진", version: "fixture", ready: false, stage: ENTRY_HOLD_STAGE, error: ENTRY_HOLD_MESSAGE,
-      });
-      const denied = r.request("POST", "/queue", origin);
-      assert.deepEqual([denied.status, JSON.parse(denied.body).error], [503, STARTING_MESSAGE]);
+      assert.deepEqual(r.logs, logs);
+      assert.equal(r.observed.length, 1);
+      if (completed) {
+        assert.deepEqual(r.observed[0], {
+          state: "observed", kind: "existing-settings", dirId: ENTRY_DIR_ID,
+          settings: { fileId: ENTRY_SETTINGS_ID, gen: 4, value: { gen: 4, private: "fixture-placeholder" } },
+        });
+      } else {
+        assert.equal(r.observed[0].state, "failed");
+        assert.equal(r.observed[0].reason, "needs-check");
+        assert.doesNotMatch(JSON.stringify(r.observed), /fixture-private|fixture-placeholder/);
+      }
+      assertSelectedReadHeld(r);
     });
   }
+});
+
+test("선택 읽기 대기 중 감시는 claim 직후 이벤트도 읽기 전에 차단한다", async (t) => {
+  for (const event of ["error", "close", "listening"]) {
+    await t.test(event, async () => {
+      const r = await runEntry({
+        startupReadConfig: ENTRY_CONFIG,
+        outcome: "existing-settings",
+        afterListening({ server }) {
+          server.emit(event, event === "error" ? new Error(PRIVATE_CONNECTION_ERROR) : undefined);
+        },
+      });
+      assert.deepEqual(r.trace, ["claim", "guard-install", "guard-uninstall"]);
+      assert.deepEqual(r.observed, []);
+      assert.deepEqual(r.logs, event === "error" ? [SAFE_CONNECTION_LOG] : []);
+      assertSelectedReadHeld(r);
+    });
+  }
+  await t.test("어댑터 준비 직전 close", async () => {
+    let server;
+    const config = {
+      ...ENTRY_CONFIG,
+      get parent() {
+        server.emit("close");
+        return ENTRY_CONFIG.parent;
+      },
+    };
+    const r = await runEntry({
+      startupReadConfig: config,
+      afterListening(value) { server = value.server; },
+    });
+    assert.deepEqual(r.trace, ["claim", "guard-install", "guard-uninstall"]);
+    assert.deepEqual(r.observed, []);
+    assertSelectedReadHeld(r);
+  });
+});
+
+test("선택 읽기 대기 중 최종 판정이 끝난 뒤에도 처음 연결 권위를 다시 확인한다", async () => {
+  let authorityChecks = 0;
+  const r = await runEntry({
+    startupReadConfig: ENTRY_CONFIG,
+    outcome: "existing-settings",
+    afterObservation({ owner, server, result }) {
+      assert.equal(result.kind, "existing-settings");
+      const claimed = Object.getOwnPropertyDescriptor(owner, "claimed");
+      Object.defineProperty(owner, "claimed", {
+        get() {
+          authorityChecks++;
+          return claimed.get.call(owner);
+        },
+      });
+      server.emit("close");
+    },
+  });
+  assert.equal(authorityChecks, 1);
+  assert.deepEqual(r.trace, [...READ_ENTRY, ...COMPLETE_READ, "guard-uninstall"]);
+  assertSelectedReadHeld(r);
+
+  const before = [...r.trace];
+  r.owner.server.emit("close");
+  r.owner.server.emit("listening");
+  r.emitConnectionError(new Error(PRIVATE_CONNECTION_ERROR));
+  assert.deepEqual(r.trace, before);
+  assert.deepEqual(r.logs, [SAFE_CONNECTION_LOG]);
+  assertSelectedReadHeld(r);
+});
+
+test("선택 읽기 대기 중 사용한 대역도 범위가 끝난 뒤에는 다시 호출할 수 없다", async () => {
+  let probe;
+  const r = await runEntry({
+    startupReadConfig: ENTRY_CONFIG,
+    outcome: "existing-settings",
+    afterObservation(observation) { probe = observation.probe; },
+  });
+  assert.equal(r.observed[0].kind, "existing-settings");
+  assert.equal(r.owner.claimed, true);
+  assert.deepEqual(r.trace, [...READ_ENTRY, ...COMPLETE_READ, "guard-uninstall"]);
+  await assert.rejects(probe.lookup(ENTRY_PARENT_ID, "FreeMusicEngine"), { message: "startup-read-authority-lost" });
+  assert.deepEqual(r.trace, [...READ_ENTRY, ...COMPLETE_READ, "guard-uninstall"]);
+  assertSelectedReadHeld(r);
 });
 
 test("포트 확보 실패면 주입 여부와 무관하게 읽기와 초기화에 진입하지 않는다", async () => {
@@ -576,6 +695,7 @@ test("포트 확보 실패면 주입 여부와 무관하게 읽기와 초기화�
       assert.equal(r.owner.claimed, false);
       assert.deepEqual(r.logs, claimFailureLines(err(claimCode), 47821));
       assert.deepEqual(r.observed, []);
+      assert.deepEqual(r.owner.server.eventNames(), []);
     }
   }
 });
