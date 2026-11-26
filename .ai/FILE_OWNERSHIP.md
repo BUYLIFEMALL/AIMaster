@@ -1753,3 +1753,5 @@ SHOTS-V152-RELEASE / CC-MOVIE-01 점유 해제: 2026-11-26, 점유 d9c5a0db8, �
 MOV-MVS-ARCHIVE-300-OPS-PREFLIGHT / CC-MOVIE-01 등록: 주인님 「순서대로 작업 진행해」, Master 순번 대조 msg_d12c4482af56. .ai/results/MOV-MVS-ARCHIVE-300-CC-MOVIE-01.md에 11-27 운영 사전 읽기와 합성 MP4 준비 결과만 추가. 운영 설정·빌드·배포는 이 문서 점유 범위 밖.
 
 MOV-MVS-ARCHIVE-300-OPS-PREFLIGHT / CC-MOVIE-01 점유 해제: 2026-11-27, 점유 61ded82ed, 결과 d9a5eb8fa. 운영 v1.32·비공개 MP4 버킷 50MiB 읽기 및 크기 경계 합성 파일 확인. 전역 상한·적용 순번 확인 대기. 운영 변경 0.
+
+MOV-M4-GIF-PRIVACY-READ / CC-MOVIE-01 등록: 주인님 연속 작업 지시, Master 알림 msg_71075de726bf. video-to-gif 트리 4e8c457d와 공식 OCR 자료를 읽어 .ai/results/MOV-M4-GIF-PRIVACY-READ-CC-MOVIE-01.md 한 파일만 작성. 제품 코드·설치·빌드·배포·운영 0.
