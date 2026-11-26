@@ -533,7 +533,7 @@
 - 상자 경로 정정(2026-11-22, Master 지적 반영 — 처음 판은 `moov → trak → stsd`로 줄여 써 중간 상자가 빠졌음). 판정 함수가 따라갈 실제 경로:
   - 소리 형식: `moov` → `trak` → `mdia` → `hdlr`(handler_type이 `soun`인 트랙만, `vide`는 건너뜀) → 같은 `mdia` → `minf` → `stbl` → `stsd` → 첫 sample entry 이름. `mp4a`면 `aac`, `Opus`면 `opus`. `soun` 트랙이 하나도 없으면 `none`, `soun` 트랙은 있는데 `stsd`까지 못 가거나 다른 이름이면 `unknown`.
   - 길이: `moov` → `mvhd`의 `timescale`과 `duration`으로 `durationSec`를 계산한다(2026-11-24 검수 P3 보완):
-    - `mvhd` 본문은 버전(1바이트)·플래그(3바이트) 뒤에 생성·수정 시각이 오고, 그 길이가 버전마다 다르다 — version 0은 각 4바이트, version 1은 각 8바이트. 그래서 `timescale`(두 버전 모두 32비트) 위치는 **상자 시작 기준 version 0은 20바이트, version 1은 28바이트**이고, 바로 뒤 `duration`은 version 0이 32비트, version 1이 64비트다. 다른 버전 값이면 `unknown`.
+    - `mvhd` 본문은 버전(1바이트)·플래그(3바이트) 뒤에 생성·수정 시각이 오고, 그 길이가 버전마다 다르다 — version 0은 각 4바이트, version 1은 각 8바이트. `timescale`(두 버전 모두 32비트)은 **`mvhd` 본문 시작 기준 v0 +12바이트, v1 +20바이트**에 있다. 상자 시작 기준으로는 기본 8바이트 헤더에서 v0 +20·v1 +28바이트, 확장 16바이트 헤더에서 v0 +28·v1 +36바이트다. 바로 뒤 `duration`은 version 0이 32비트, version 1이 64비트다. 다른 버전 값이면 `unknown`.
     - `timescale = 0`이거나 `duration`이 모든 비트가 1인 값(길이 모름 표시: v0 `0xFFFFFFFF`, v1 `0xFFFFFFFFFFFFFFFF`)이면 `durationSec`를 비우고, 길이 판정은 `unknown`으로 막는다(0 나누기·엉뚱한 길이 방지). 64비트 `duration`이 자바스크립트 안전 정수(2^53−1)를 넘어도 같은 처리.
     - 참고: 공용 모듈의 `mp4-muxer`는 생성 시각·길이가 32비트를 넘을 때만 version 1을 쓰고 보통은 version 0(Windows 검수 확인).
   - 목차 위치: 최상위 상자 순서에서 `moov`가 `mdat`보다 먼저 나오면 `moovBeforeMdat: true`. 그 밖의 최상위 상자(`ftyp`·`free`·`skip`·`uuid` 등)는 크기만 읽고 건너뛴다(P3).
