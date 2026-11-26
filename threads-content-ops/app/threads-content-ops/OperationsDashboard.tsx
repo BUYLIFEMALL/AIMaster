@@ -1,5 +1,7 @@
 import Link from "next/link";
 import ScheduleSetupNotice from "./ScheduleSetupNotice";
+import { TokenRenewalGuidePanel, TokenStatusBadge } from "./TokenExpiryAlert";
+import { summarizeAccountsTokenStatus } from "@/threads-content-ops/lib/tokenStatus";
 import {
   CalendarClock,
   CircleAlert,
@@ -46,6 +48,7 @@ export default function OperationsDashboard({ accounts, posts, postCounts, confi
   const scheduled = posts.filter((post) => post.status === "scheduled");
   const providers = new Set(configuredProviders);
   const accountName = account?.username ? `@${account.username}` : "연결된 Threads 계정 없음";
+  const tokenSummary = summarizeAccountsTokenStatus(accounts);
   const tokenValid = Boolean(account && (!account.token_expires_at || new Date(account.token_expires_at) > new Date()));
 
   // 가장 최근 포스팅 본문 또는 기본 예시 텍스트
@@ -77,10 +80,11 @@ export default function OperationsDashboard({ accounts, posts, postCounts, confi
           <div className="flex flex-wrap items-center gap-3">
             <div className="rounded-xl border border-neutral-700 bg-neutral-950/60 px-4 py-2.5 backdrop-blur-sm">
               <p className="text-[11px] font-medium text-neutral-400">현재 운영 계정</p>
-              <p className="mt-0.5 flex items-center gap-2 text-sm font-bold text-white">
-                <span className={`h-2.5 w-2.5 rounded-full ${tokenValid ? "bg-emerald-400 shadow-[0_0_8px_#34d399]" : "bg-amber-400 shadow-[0_0_8px_#fbbf24]"}`} />
-                {accountName}
-              </p>
+              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-sm font-bold text-white">
+                <span className={`h-2.5 w-2.5 rounded-full ${tokenValid ? "bg-emerald-400 shadow-[0_0_8px_#34d399]" : "bg-rose-400 shadow-[0_0_8px_#fb7185]"}`} />
+                <span>{accountName}</span>
+                {account && <TokenStatusBadge tokenExpiresAt={account.token_expires_at} variant="dark" />}
+              </div>
             </div>
             <Link href="/threads-content-ops?tab=create" className="btn-3d-amber">
               <Sparkles size={16} /> + 새 바이럴 초안 생성
@@ -89,12 +93,28 @@ export default function OperationsDashboard({ accounts, posts, postCounts, confi
         </div>
       </section>
 
+      {/* 1-1. IMP-08: 계정 토큰 만료일 실시간 알림 및 원클릭 갱신 가이드 */}
+      {accounts.length > 0 && <TokenRenewalGuidePanel accounts={accounts} />}
+
       {/* 2. 5대 핵심 KPI 메트릭 카드 */}
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <MetricCard icon={Send} label="포스팅 완료" value={postCounts.published} tone="text-emerald-600" bgTone="bg-emerald-50 border-emerald-200/80" subtext="누적 노출 극대화" />
         <MetricCard icon={FilePenLine} label="초안 완료" value={postCounts.draft} tone="text-violet-600" bgTone="bg-violet-50 border-violet-200/80" subtext="검토 및 발행 대기" />
         <MetricCard icon={CalendarClock} label="대기 작업" value={postCounts.scheduled} tone="text-amber-600" bgTone="bg-amber-50 border-amber-200/80" subtext="정시 자동 발행 예약" />
-        <MetricCard icon={Settings2} label="연결 계정" value={accounts.length} tone="text-sky-600" bgTone="bg-sky-50 border-sky-200/80" subtext="토큰 정상 유지 중" />
+        <MetricCard
+          icon={Settings2}
+          label="연결 계정"
+          value={accounts.length}
+          tone={tokenSummary.needsAttentionCount > 0 ? "text-rose-600" : "text-sky-600"}
+          bgTone={tokenSummary.needsAttentionCount > 0 ? "bg-rose-50 border-rose-200/80" : "bg-sky-50 border-sky-200/80"}
+          subtext={
+            accounts.length === 0
+              ? "계정 연결 필요"
+              : tokenSummary.needsAttentionCount > 0
+                ? `갱신 필요 ${tokenSummary.needsAttentionCount}개`
+                : "전 계정 토큰 정상"
+          }
+        />
         <MetricCard icon={CircleAlert} label="발행 실패" value={postCounts.failed} tone="text-rose-600" bgTone="bg-rose-50 border-rose-200/80" subtext={postCounts.failed ? "오류 확인 요망" : "이상 0건 (무결)"} />
       </section>
 

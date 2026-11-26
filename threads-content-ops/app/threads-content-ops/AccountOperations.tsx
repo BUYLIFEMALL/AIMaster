@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { CheckCircle2, CircleAlert, Save, Settings2 } from "lucide-react";
 import GlassCard from "@/components/ui/GlassCard";
 import { saveOperationProfile } from "./web-actions";
+import { TokenRenewalGuidePanel, TokenStatusBadge } from "./TokenExpiryAlert";
 
 type Account = { id: string; username: string | null; token_expires_at: string | null };
 type Profile = {
@@ -76,7 +77,9 @@ export default function AccountOperations({ accounts, profiles }: { accounts: Ac
   };
 
   return <div className="space-y-5">
-    <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm"><div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between"><div><p className="text-xs font-bold text-gold">ACCOUNT OPERATIONS</p><h2 className="mt-1 text-xl font-bold text-neutral-900">계정 콘셉트 설정</h2><p className="mt-2 text-sm text-neutral-600">계정별 콘텐츠 성격과 운영 시간은 회원님 계정 안에만 저장됩니다.</p></div><select aria-label="운영 계정 선택" className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-semibold text-neutral-800" value={accountId} onChange={(event) => selectAccount(event.target.value)}>{accounts.map((account) => <option key={account.id} value={account.id}>@{account.username ?? "Threads 계정"}</option>)}</select></div></section>
+    <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm"><div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between"><div><p className="text-xs font-bold text-gold">ACCOUNT OPERATIONS</p><h2 className="mt-1 text-xl font-bold text-neutral-900">계정 콘셉트 설정</h2><p className="mt-2 text-sm text-neutral-600">계정별 콘텐츠 성격과 운영 시간은 회원님 계정 안에만 저장됩니다.</p></div><div className="flex flex-wrap items-center gap-2"><TokenStatusBadge tokenExpiresAt={selected.token_expires_at} /><select aria-label="운영 계정 선택" className="min-h-11 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-semibold text-neutral-800" value={accountId} onChange={(event) => selectAccount(event.target.value)}>{accounts.map((account) => <option key={account.id} value={account.id}>@{account.username ?? "Threads 계정"}</option>)}</select></div></div></section>
+
+    <TokenRenewalGuidePanel accounts={[selected]} compact />
 
     <section className="grid gap-3 sm:grid-cols-3"><OverviewCard label="전체 계정" value={accounts.length} tone="text-violet-700" /><OverviewCard label="운영정보 저장" value={profiles.length} tone="text-emerald-700" /><OverviewCard label="자동화 사용 설정" value={profiles.filter((profile) => profile.automation_enabled).length} tone="text-amber-700" /></section>
 

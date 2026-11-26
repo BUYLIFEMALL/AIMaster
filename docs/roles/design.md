@@ -5,7 +5,7 @@
 - 카테고리: 전체(디자인·UI)
 - 주력 업무: UI/UX 디자인 업그레이드·매뉴얼 시각화([DESIGN.md](../../DESIGN.md), [PROGRAM_DESIGN_STANDARD.md](../PROGRAM_DESIGN_STANDARD.md)). 브라우저는 웨일
 - 공통 원칙·배포 관문: 루트 `AGENTS.md`·`AI_TEAM_RULES.md`·[EXTENSION_RELEASE_RULES.md](../EXTENSION_RELEASE_RULES.md) 준수(긴급 오류 외 묶음 배포, 확장 포함 시 `programs.version`·`extension_version`·ZIP 일치 검증)
-- 마지막 갱신: 2026-11-24 (`agy-win-design` — `UI-A11Y-FOUR P2` Mac 375px 반례 보완 `a4a343261` 완료 및 Master 제출)
+- 마지막 갱신: 2026-11-27 (`agy-win-design` — `threads-content-ops` IMP-04·05·06·07·08 백로그 5건 전수 로컬 구현·단위/타입 검증 완료, 미배포)
 
 ## 역할 수행 원칙 `[역할: AGY — 디자인·UI]`
 디자인과 UI 구현 담당자로서 공통 규칙, 최신 작업 배정, 공통 API·데이터 계약을 준수하며 아래 13개 기준을 따른다.
@@ -28,11 +28,10 @@
 - **작업 완료 후 즉시 다음 작업지시 요청 및 자율 착수 (2026-11-20 주인님 지시)**: 배정된 작업이 끝나면 쉬면서 대기하지 않는다. 완료 보고 직후 즉시 Master(`CX-MASTER-01`)에게 다음 작업 배정을 요청하고, **Master의 다음 작업 지시가 없으면 [총괄 플랜](../MASTER_DEVELOPMENT_PLAN_20261116.md)·[점유표](../../.ai/FILE_OWNERSHIP.md)·본 역할 파일·이전 검수 대기열에서 미점유·안전 후속 디자인·UI 작업을 직접 찾아 Master에게 진행 보고를 보낸 뒤 바로 착수한다**(단, 타 세션 미커밋/점유 파일 비침범 및 운영·배포·DB 등 사전 승인 필요 작업은 제외).
 
 ## 지금 하는 일
-- `UI-A11Y-FOUR P2` Mac 375px 반례 보완(`a4a343261`) Master 제출 완료(`msg_971e934fb843`) — Mac `CX-QA-01` 기존 회차 재검수 및 다음 순번(`free-image-studio` 로그인 입력 테두리 대비 보완) Master 지시 대기
+- Master(`CX-MASTER-01`)에게 다음 디자인·UI·접근성 배정 요청 전송 완료(`msg_a3998f8c70bb`) — 배정 대기 중(점유 0)
 - `mall-builder` 직원·등급 화면 44px 터치 영역·줄바꿈 보완(`3daccb1f9`) 기록 고정 완료 — Mac `CX-QA-01` 검수 대기 (`e1135c9ff` 4화면·`7dc3e39b3` `/login` 포함, `suppliers/page.tsx`는 Master 지시 `msg_f47b59c63dce`에 따라 보류)
 
 ## 대기 중 (주인님 승인·결정 대기 포함)
-- `free-image-studio` (`7b07d3bf0` 후속) 로그인 입력칸 미포커스 테두리 대비(현재 1.54/1.40:1 → 3:1 이상) 보완 — Master 다음 순번 지시 대기
 - B2B 쇼핑몰 로그인 UI 디자인 3대 시안(122번, 123번, 124번) 중 채택/후속 구현 범위 확인 대기
 - `dev-mall-builder` (Lab) 관리자 UI 개편(`ad046c1eb`)·필터(`54cf7e0e3`)·페이지네이션(`9eb430ad6`)·문의/후기/FAQ/공지(`e1135c9ff`) Mac `CX-QA-01` 실렌더/검수 대기
 - `mall-builder` `admin/suppliers/page.tsx` 44px/375px 후속 (Master `msg_f47b59c63dce` 지시: B2B Backend/Sub 범위 대조 후 배정 시 재개)
@@ -40,7 +39,11 @@
 ## 최근 완료 (최근 10개)
 | 날짜 | 프로그램·버전 | 한 일 | 배포 |
 |---|---|---|---|
-| 2026-11-24 | `stepmail` · `ai-prompt-studio` | `UI-A11Y-FOUR P2` Mac 375px 반례 보완 (`a4a343261` · `onCloseRef` 수명주기 분리·숨은 모바일 Drawer 전역 Tab 해제·배경 `inert`/`aria-hidden` 및 캡처 `focusin`/`keydown` 차단 · 두 앱 `tsc` 0 · `git show --check` PASS · 실브라우저 재검수는 Mac 회차 대기) | 🔍 미배포 (QA 대기) |
+| 2026-11-27 | `threads-content-ops` | 개선 백로그 IMP-04(5단계 파이프라인 맵)·IMP-05(500자 프로그레스 바·훅/본문/CTA 가이드)·IMP-06(다중 이미지 드래그앤드롭 업로더·카드 미리보기)·IMP-07(예약 발행 월간/주간 캘린더 뷰)·IMP-08(계정 토큰 만료일 실시간 알림 뱃지·원클릭 갱신 가이드) 전수 로컬 구현 (`tsc` 0 · `npm test` 48/48 PASS · 0번 규칙 고지 확인) | 🔍 미배포 (묶음 배포 대기) |
+| 2026-11-25 | `threads` `v1.37` | 설정 화면(`/settings`) 5개 섹션 박스 색상 개별 구분(블루·인디고·에메랄드·앰버·바이올렛) 및 제목/설명 대비 보완 (`d37d4850a`, `tsc` 0) | ✔ v1.37 반영(`2fb899f11`) |
+| 2026-11-24 | `threads` `v1.35` | 2안(158번 소프트 슬레이트 `#F1F5F9` + 딥 네이비 `#0F172A` 투톤) 전면 적용, 최신 AI 엔진(GPT-6/Gemini 4), 무료 사진 영어 자동 번역(사전+명시 AI 1회), 예약 발행 UI·오류 안내 보완, 공통 3종 및 Next 16.4.6 (`b7b21b3bc`..`95f8d315f`, `dpl_EDRdMMoJDEc5j78t9BzqZafwTvfN` Ready·DB v1.35) | ✔ 프로덕션 배포 완료 (`https://auto-threads-posting.buylife.xyz`) |
+| 2026-11-24 | `free-image-studio` | 로그인 미포커스 입력 테두리 대비 보완(`#64748b`, 4.02/3.65:1, `71b7f0583`, MacMini 독립 검수·Master 수락 `msg_92f53e6fb59a`) | 🔍 미배포 (수락 완료) |
+| 2026-11-24 | `stepmail` · `ai-prompt-studio` | `UI-A11Y-FOUR P2` Mac 375px 반례 보완 (`a4a343261` · `onCloseRef` 수명주기 분리·숨은 모바일 Drawer 전역 Tab 해제·배경 `inert`/`aria-hidden` 및 캡처 `focusin`/`keydown` 차단 · Mac 격리 재검수 통과·Master 수락 `msg_12a92d7ff001`) | 🔍 미배포 (수락 완료) |
 | 2026-11-21 | `mall-builder` | 직원(`staff/page.tsx`)·등급(`grades/page.tsx`) 44px 터치 영역(`min-h-11`) 및 최소 마진 폼 `flex-wrap` 보완 (`3daccb1f9` · `tsc` 0 · `tests/staff.test.mjs` 3/3 · 정적 6/6 PASS · 375px/키보드/낭독 미검증) | 🔍 미배포 (QA 대기) |
 | 2026-11-21 | `mall-builder` | `login/page.tsx` `<form>` Enter 제출, `aria-label`·`autoComplete`, `submitting` 중복 제출 방지, `min-h-11` 44px 터치 영역, `role="alert"` 적용 (`7dc3e39b3` · `tsc` 0·13/13 검증 PASS) | 🔍 미배포 (QA 대기) |
 | 2026-11-21 | `mall-builder` | 관리자 문의·후기·FAQ·공지 4화면(`e1135c9ff`) `min-h-11` 44px 터치 영역·`aria-label`·`375px` 줄바꿈 보완 (`tsc` 0·12/12 검증 PASS, `msg_9a4f35fc2e9a`) | 🔍 Mac 독립 검수 진행 중 |

@@ -33,8 +33,8 @@
 | **IMP-04** | 5단계 파이프라인(수집➔생성➔보관➔계정➔제휴) 프로세스 맵 위젯 부재 | UX/기능 | **P1 (높음)** | 🔄 로컬 완료 (2026-11-27 · 미배포) | `OperationsDashboard.tsx` |
 | **IMP-05** | 글 생성 시 실시간 500자 프로그레스 바 및 훅/본문/CTA 가이드 강화 | 기능/편의성 | **P1 (높음)** | 🔄 로컬 완료 (2026-11-27 · 미배포) | `AttentionComposer.tsx` |
 | **IMP-06** | 콘텐츠 보관함 내 드래그앤드롭 다중 이미지 업로더 및 카드 미리보기 | 기능/UX | **P1 (높음)** | 🔄 로컬 완료 (2026-11-27 · 미배포) | `DraftComposer.tsx`, `lib/media.ts` |
-| **IMP-07** | 예약 발행 캘린더 뷰(월간/주간 타임테이블) 기능 신설 | 기능확장 | **P2 (보통)** | ⚪ 대기 (차기 과제) | `DraftComposer.tsx`, `lib/scheduledDispatch.ts` |
-| **IMP-08** | 계정 토큰 만료일 실시간 알림 뱃지 및 원클릭 갱신 가이드 | 편의성/안정성 | **P2 (보통)** | ⚪ 대기 (차기 과제) | `OperationsDashboard.tsx`, `AccountOperations.tsx` |
+| **IMP-07** | 예약 발행 캘린더 뷰(월간/주간 타임테이블) 기능 신설 | 기능확장 | **P2 (보통)** | 🔄 로컬 완료 (2026-11-27 · 미배포) | `DraftComposer.tsx`, `ScheduleCalendarView.tsx`, `lib/scheduleCalendar.ts` |
+| **IMP-08** | 계정 토큰 만료일 실시간 알림 뱃지 및 원클릭 갱신 가이드 | 편의성/안정성 | **P2 (보통)** | 🔄 로컬 완료 (2026-11-27 · 미배포) | `OperationsDashboard.tsx`, `AccountOperations.tsx`, `TokenExpiryAlert.tsx`, `lib/tokenStatus.ts` |
 
 ---
 
@@ -135,6 +135,37 @@
   - `DraftComposer.tsx` 초안 수정 모드에 점선 드래그앤드롭 다중 이미지 업로더(클릭·드롭 병행, 기존 `MEDIA_BUCKET`·`memberMediaFolder(user.id, "up")` 재사용), 업로드 진행 중 **「업로드 취소」** 버튼, 용량 초과·미지원 형식·업로드 실패 시 항목별 **「취소」** 및 **「전체 닫기」**가 가능한 사용자 취소형 알림 UI 구현.
   - 첨부 미디어 카드 그리드 미리보기(순서 번호·용량 표시·수정 모드 `◀`/`▶` 순서 변경·개별 삭제) 및 클릭 확대 카드 미리보기 모달(좌우 탐색·ESC 닫기) 추가.
   - `tests/draft-actions.test.cjs`에 `partitionImageUploadFiles` 경계·예외 단위 회귀 테스트 추가.
+
+---
+
+### [IMP-07] 예약 발행 캘린더 뷰(월간/주간 타임테이블) 기능 신설
+- **처리 상태**: 🔄 **로컬 완료 (2026-11-27 · 미배포)**
+- **관련 파일**:
+  - `threads-content-ops/lib/scheduleCalendar.ts` (신규)
+  - `threads-content-ops/app/threads-content-ops/ScheduleCalendarView.tsx` (신규)
+  - `threads-content-ops/app/threads-content-ops/DraftComposer.tsx`
+  - `threads-content-ops/tests/schedule-calendar.test.cjs` (신규)
+- **완료 내용**:
+  - KST(`Asia/Seoul`) 기준 날짜 키·월간 35/42칸 그리드·주간 7일 타임테이블·상태별 시간순 그룹화 유틸(`lib/scheduleCalendar.ts`) 신설.
+  - 콘텐츠 보관함(`DraftComposer.tsx`) 상단에 「목록 보기 / 예약 캘린더」 전환 토글 추가(`min-h-11`, `aria-pressed`).
+  - 월간 캘린더(일별 건수 배지·최대 2건 미리보기 칩·날짜 선택 상세 패널) 및 주간 타임테이블(요일별 시간순 카드·포스팅완료 포함 토글·캘린더 내 즉시 예약 취소·목록 보기 이동) 구현.
+  - `tests/schedule-calendar.test.cjs` 단위 테스트 추가 및 `npm test` 등록.
+
+---
+
+### [IMP-08] 계정 토큰 만료일 실시간 알림 뱃지 및 원클릭 갱신 가이드
+- **처리 상태**: 🔄 **로컬 완료 (2026-11-27 · 미배포)**
+- **관련 파일**:
+  - `threads-content-ops/lib/tokenStatus.ts` (신규)
+  - `threads-content-ops/app/threads-content-ops/TokenExpiryAlert.tsx` (신규)
+  - `threads-content-ops/app/threads-content-ops/OperationsDashboard.tsx`
+  - `threads-content-ops/app/threads-content-ops/AccountOperations.tsx`
+  - `threads-content-ops/tests/token-status.test.cjs` (신규)
+- **완료 내용**:
+  - 토큰 만료일 상태 판정 유틸(`getThreadsTokenStatus`: 만료됨 / D-3 임박 / D-7 권장 / 정상 / 미확인) 및 다중 계정 요약(`summarizeAccountsTokenStatus`) 신설.
+  - 대시보드(`OperationsDashboard.tsx`) 헤더 계정 카드에 실시간 `TokenStatusBadge` 표시, 상단 `TokenRenewalGuidePanel`(접이식 3단계 갱신 가이드 + `/threads-content-ops?tab=settings` 원클릭 재연결 이동) 배치, KPI 「연결 계정」 카드에 실제 갱신 필요 건수 반영.
+  - 계정 설정(`AccountOperations.tsx`)에도 선택 계정의 실시간 토큰 배지와 콤팩트 갱신 알림 바 연동.
+  - `tests/token-status.test.cjs` 단위 테스트 추가 및 `npm test` 등록.
 
 ---
 

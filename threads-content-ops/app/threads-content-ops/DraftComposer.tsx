@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CalendarClock, ChevronLeft, ChevronRight, ExternalLink, FilePenLine, FolderCog, FolderInput, ImagePlus, LoaderCircle, Pencil, RotateCcw, Upload, X } from "lucide-react";
+import { AlertTriangle, CalendarClock, CalendarDays, ChevronLeft, ChevronRight, ExternalLink, FilePenLine, FolderCog, FolderInput, ImagePlus, List, LoaderCircle, Pencil, RotateCcw, Upload, X } from "lucide-react";
 import RetentionNotice from "./RetentionNotice";
+import ScheduleCalendarView from "./ScheduleCalendarView";
 import { retentionDaysLeft } from "@/threads-content-ops/lib/retention";
 import { POST_STATUS, POST_STATUSES, safePostLink, type PostCounts, type PostStatus } from "@/threads-content-ops/lib/postStatus";
 import ViralCategoryManager, { type ViralCategory } from "./ViralCategoryManager";
@@ -46,6 +47,7 @@ export default function DraftComposer({ accounts, drafts, categories, postCounts
   const lock = useRef(false);
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
   const [managing, setManaging] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const router = useRouter();
@@ -87,9 +89,35 @@ export default function DraftComposer({ accounts, drafts, categories, postCounts
     <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 font-bold text-neutral-900"><FilePenLine size={18} className="text-amber-600" />콘텐츠 보관함</h2>
-        <select aria-label="콘텐츠 상태 필터" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-800"><option value="all">전체 상태</option>{POST_STATUSES.map((status) => <option key={status} value={status}>{POST_STATUS[status].label}</option>)}</select>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border border-neutral-300 bg-neutral-50 p-0.5" role="group" aria-label="보관함 보기 형식">
+            <button
+              type="button"
+              aria-pressed={viewMode === "list"}
+              onClick={() => setViewMode("list")}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 ${
+                viewMode === "list" ? "bg-neutral-900 text-white" : "text-neutral-700 hover:bg-neutral-100"
+              }`}
+            >
+              <List size={14} />목록 보기
+            </button>
+            <button
+              type="button"
+              aria-pressed={viewMode === "calendar"}
+              onClick={() => setViewMode("calendar")}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 ${
+                viewMode === "calendar" ? "bg-neutral-900 text-white" : "text-neutral-700 hover:bg-neutral-100"
+              }`}
+            >
+              <CalendarDays size={14} />예약 캘린더
+            </button>
+          </div>
+          {viewMode === "list" && (
+            <select aria-label="콘텐츠 상태 필터" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="min-h-11 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-800"><option value="all">전체 상태</option>{POST_STATUSES.map((status) => <option key={status} value={status}>{POST_STATUS[status].label}</option>)}</select>
+          )}
+        </div>
       </div>
-      <p className="mt-2 text-xs text-neutral-500">수정 버튼으로 본문을 고친 뒤 저장하거나 지금 발행하세요. 포스팅완료 콘텐츠도 이곳에서 확인할 수 있습니다.</p>
+      <p className="mt-2 text-xs text-neutral-500">수정 버튼으로 본문을 고친 뒤 저장하거나 지금 발행하세요. 예약 캘린더에서 월간·주간 발행 일정을 한눈에 확인할 수 있습니다.</p>
       {drafts.length >= 300 && <p className="mt-2 text-xs text-neutral-500">목록과 카테고리 건수는 최근 콘텐츠 300건 기준이며, 위 상태별 집계는 전체 콘텐츠 기준입니다.</p>}
       <div className="my-4 flex flex-wrap items-center gap-2" role="tablist" aria-label="카테고리 필터">
         <CategoryChip active={categoryFilter === "all"} onClick={() => setCategoryFilter("all")}>전체 ({drafts.length})</CategoryChip>
@@ -97,7 +125,20 @@ export default function DraftComposer({ accounts, drafts, categories, postCounts
         <CategoryChip active={categoryFilter === "none"} onClick={() => setCategoryFilter("none")}>미분류 ({categoryCounts.none ?? 0})</CategoryChip>
         <button type="button" onClick={() => setManaging(true)} className={`${buttonClass} ml-auto inline-flex items-center gap-1`}><FolderCog size={13} />카테고리 관리</button>
       </div>
-      {visibleDrafts.length ? <div className="space-y-3">{visibleDrafts.map((draft) => <DraftCard key={draft.id} draft={draft} categories={categories} categoryId={categoryOf(draft)} account={accounts.find((item) => item.id === draft.account_id)} busy={busy} onRun={run} />)}</div> : <p className="text-sm text-neutral-500">{drafts.length ? "조건에 맞는 콘텐츠가 없습니다. 필터를 바꿔 보세요." : "아직 보관된 콘텐츠가 없습니다."}</p>}
+      {viewMode === "calendar" ? (
+        <ScheduleCalendarView
+          posts={drafts.filter((draft) => categoryFilter === "all" || (categoryFilter === "none" ? !categoryOf(draft) : categoryOf(draft) === categoryFilter))}
+          accounts={accounts}
+          busy={busy}
+          onCancelScheduled={async (draftId) => {
+            await run(() => runDraftAction({ draftId, intent: "cancel" }), "예약을 취소하고 초안으로 되돌렸습니다.");
+          }}
+          onOpenInList={(nextStatus) => {
+            setStatusFilter(POST_STATUSES.includes(nextStatus as PostStatus) ? nextStatus : "all");
+            setViewMode("list");
+          }}
+        />
+      ) : visibleDrafts.length ? <div className="space-y-3">{visibleDrafts.map((draft) => <DraftCard key={draft.id} draft={draft} categories={categories} categoryId={categoryOf(draft)} account={accounts.find((item) => item.id === draft.account_id)} busy={busy} onRun={run} />)}</div> : <p className="text-sm text-neutral-500">{drafts.length ? "조건에 맞는 콘텐츠가 없습니다. 필터를 바꿔 보세요." : "아직 보관된 콘텐츠가 없습니다."}</p>}
     </section>
     {managing && <ViralCategoryManager categories={categories} counts={categoryCounts} onClose={() => setManaging(false)} />}
   </div>;
