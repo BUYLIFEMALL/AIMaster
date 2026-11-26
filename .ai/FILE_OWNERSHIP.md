@@ -1673,3 +1673,5 @@ ENGINE-089-STARTUP-READ-LATE-ERROR / Codex(Music) 해제: 고정 bd13d43fb, 집�
 ENGINE-089-STARTUP-READ-OWNER-FIRST-EFFECT / Codex(Music): Master msg_cdfbc3e574b4. free-music-studio/engine/tests/startupWriteOwnership.test.mjs only, baseline bd13d43f / 3f51d00e44bde1de99f874f0e8e257539e790f3c. Memory doubles only. No product, real IO, startup, build or release.
 
 ENGINE-089-STARTUP-READ-OWNER-FIRST-EFFECT / Codex(Music) release: 2026-11-26, claim 72b4ae112, fixed 5bf6a02dd / blob 0a8d26f674a101eecc6ca3b6c3d9ab791abae11e. Memory focused 116/116, related 297/297. In-memory async-edge mutation rejected. Windows independent QA then Mac focused independent QA pending. Product integration, install and release pending.
+
+ENGINE-089-STARTUP-EFFECT-DIRECT-PARENT / Codex(Music): Master msg_e67968fc734e. free-music-studio/engine/owner-helper/data_owner_startup_effect_windows_test.go only, baseline 5bf6a02d / 2fb84de5bd3ecea8391d6baaeec74fb645ada386. GT1_Mega D: NTFS synthetic fixtures and Go test runner only. Product, install and release excluded.
