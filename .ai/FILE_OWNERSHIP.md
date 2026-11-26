@@ -1682,3 +1682,5 @@ ENGINE-089-STARTUP-EFFECT-DIRECT-PARENT / Codex(Music): Master msg_e67968fc734e.
 ENGINE-089-STARTUP-EFFECT-DIRECT-PARENT / Codex(Music) release: 2026-11-26, claim d2b5a4d85, fixed 0a9938ef9 / blob 2e5dc0ad2b836ad3bab9a9a7c8966829156aeaef. Windows D: NTFS 12 top + 11 sub pass. Native sharing block verified; replacement and evidence mismatch remain zero. Test processes, artifacts and roots 0. Windows independent QA pending.
 
 ENGINE-089-STARTUP-OWNER-SESSION / Codex(Music): Master msg_d03fa378aba1. New free-music-studio/engine/owner-helper/startup_owner_session_windows_test.go only. Baseline 0a9938ef / helper 419942b4. GT1_Mega D: NTFS test-only persistent child and synthetic existing clean lock. Product, Node, install and release excluded.
+
+ENGINE-089-STARTUP-OWNER-SESSION / Codex(Music) release: 2026-11-26, claim 3aa16c246, fixed 446040277 / blob b3b904ff932f85316d76aa9cd80f9d98907bde92. Windows D: NTFS 8 top + 29 sub pass, including 4 top + 26 sub new. Clean mismatch preserves lock, exclusive session records one memory effect, lost final needs-check and zero retry. Test processes, artifacts and roots 0. Windows independent QA pending.
