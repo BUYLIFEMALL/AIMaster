@@ -1,5 +1,10 @@
 # AI 할 일·성과 관리 — 작업 재개 인수인계
 
+## 2026-11-27 타이머 한글화 후보 검수 · Codex(Workspace)
+
+- `CC-WORKSPACE-01` · `WS-PLANNER-TIMER-KO` 로컬 후보 검수 완료, 점유 해제. 대시보드의 집중·짧은 휴식·긴 휴식·시작 표기를 `src/components/Overview.tsx`에서 맞추고 `tests/browser.mjs`에 390px 화면의 표시 문구 검사를 추가했다. 기존 코드에서 새 검사가 실패했고 후보에서 단위 29/29, Chrome 모의 32/32, 타입 검사 통과를 확인했다.
+- 570쪽 노션 ZIP 검수 우선순위(Master `msg_408442465c04`)에 따라 제품과 시험 파일은 기존 상태로 복원했다. 검수한 변경은 로컬 `test-artifacts/WS-PLANNER-TIMER-KO.patch`에 보관하며 `git apply --check`를 통과했다. 운영 버전은 v1.14다. 결과 전달은 Master `msg_a4d717f0203b`, 디자인 담당 `msg_05e280b079af`.
+
 ## 2026-10-13 재개 이후 최신 상태 — v1.04
 
 주인님이 “남은 작업 이어가줘”로 대기를 해제했습니다. W01~W05 코드를 구현하고 빌드·단위/SQL/API/공급사 모의22·보이는 격리 Chrome30·실제 Next 차단15 검수를 완료했습니다. 상세와 운영 결과는 [CONTINUATION_RELEASE](CONTINUATION_RELEASE.md), 남은 실검수는 [WORK_QUEUE](WORK_QUEUE.md)를 먼저 보세요. 아래 v1.03 작성 시점의 ‘구현 대기’·미커밋 파일 기록은 과거 이력이며 현재 Git를 기준으로 확인합니다. 기존 다른 CLI의 수정·인덱스는 포함하지 않습니다.
