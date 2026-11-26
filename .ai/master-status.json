@@ -8052,14 +8052,14 @@
       "task_id": "BLOG-AUTO-BLOG-PERPLEXITY-V192",
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
-      "status": "reviewing",
-      "delivery": "corrected_candidate_independent_windows_qa_pass_integration_package_diff_review_pending",
+      "status": "done",
+      "delivery": "corrected_candidate_qa_pass_seven_blobs_integrated_package_diff_reviewed_unreleased",
       "title": "AI auto-blog v1.92 Perplexity ordered follow-up",
       "sha": "6c79018a0b874508ff9b095ce032e22e9de5a27b",
       "scopeRef": "19-path allowlist from msg_2c40ecd24428",
-      "next": "Orca Blog-owner reconciliation msg_f177cdb9c010 establishes the Windows QA PASS applies exactly to candidate app tree d014ee0df36237ed1f727183d29ecd1c332b6d5a (focused 50/50, regression 149/149, TSC 0). Seven fix blobs are integrated in 6c79018a0b874508ff9b095ce032e22e9de5a27b; integration app tree 29762c968940595aa14c9401455b0c5d2ff2eda3 differs from candidate in 1/19 paths: package.json includes an additional existing test:models entry. Do not claim integrated-tree execution. Keep release acceptance pending the scope distinction; browser/Flight, live API/DB, build/deploy remain unverified.",
-      "evidence": "msg_f177cdb9c010 reconciliation of worker_done msg_6253c526eed6 / candidate report SHA256 84391c5c81b0a7d6b87bce2887bedaeea11995f4fd57c5216cbf7adc7a86ab91 / corrected report restored at D:/ai-blog-pplx-19-4ept6neq/qa-correction-xkg9oq8c/qa-retest-proof-ysga4x29/QA-AIBLOG-PPLX19-CORRECTION-CX-QA-WIN-01.md / candidate d014ee0df36237ed1f727183d29ecd1c332b6d5a / integrated app tree 29762c968940595aa14c9401455b0c5d2ff2eda3 / code commit 6c79018a0b874508ff9b095ce032e22e9de5a27b",
-      "reviewedAt": "2026-11-26T20:49:20Z",
+      "next": "Correction candidate Windows QA PASS was accepted and all 7 correction blobs were integrated in 6c79018a0b874508ff9b095ce032e22e9de5a27b. Windows Tester static comparison msg_135205cb4a5d confirms the sole package.json delta adds tests/model-hint-ui.test.cjs to test:models; package.json/test file already matched parent 6600f314, other scripts/dependencies are identical, and this does not affect focused 50/50, regression 149/149, or direct TSC reported for candidate d014ee0df36237ed1f727183d29ecd1c332b6d5a. QA task complete; no integrated test:models/full-tree execution, browser/Flight, live API/DB, build/deploy/version bump. Release remains a separate gated task.",
+      "evidence": "msg_f177cdb9c010 / msg_6253c526eed6 / canonical report SHA256 84391c5c81b0a7d6b87bce2887bedaeea11995f4fd57c5216cbf7adc7a86ab91 / msg_135205cb4a5d / package and added test blobs equal parent 6600f314 / corrected candidate d014ee0df36237ed1f727183d29ecd1c332b6d5a / integration 6c79018a0b874508ff9b095ce032e22e9de5a27b / integrated app tree 29762c968940595aa14c9401455b0c5d2ff2eda3",
+      "reviewedAt": "2026-11-26T20:51:25Z",
       "tree": "bfb5d7a392a4b1524e04c28959769bf22ce18f16"
     },
     {
@@ -8122,15 +8122,15 @@
       "owner": "CX-QA-WIN-01",
       "reviewer": "CX-MASTER-01",
       "title": "Blog v1.92 Perplexity corrected candidate Windows retest",
-      "status": "reviewing",
-      "delivery": "independent_windows_qa_pass_candidate_integration_scope_review_pending",
+      "status": "done",
+      "delivery": "independent_windows_qa_pass_candidate_and_integration_manifest_diff_reviewed",
       "taskId": "task_53106c5fb318",
       "dispatchId": "ctx_d5659c5252aa",
       "sha": "d014ee0df36237ed1f727183d29ecd1c332b6d5a",
       "scopeRef": ".ai/results/QA-AIBLOG-PPLX19-CORRECTION-CX-QA-WIN-01.md (worker report) / fixed 19-path manifest",
-      "next": "Windows independent QA PASS confirmed for corrected candidate app tree d014ee0df36237ed1f727183d29ecd1c332b6d5a: focused 50/50, regression 149/149, TSC 0, no failed/skipped/cancelled. The canonical report was recovered in the retained Orca worker workspace and hash-matched. This is not a test of the integrated app tree; keep the integration package.json difference and release readiness separate.",
-      "evidence": "task_53106c5fb318 / ctx_d5659c5252aa / msg_f177cdb9c010 / canonical report SHA256 84391c5c81b0a7d6b87bce2887bedaeea11995f4fd57c5216cbf7adc7a86ab91 / candidate d014ee0df36237ed1f727183d29ecd1c332b6d5a / integrated tree 29762c968940595aa14c9401455b0c5d2ff2eda3 / legacy report SHA256 64adcc4e0f8e7acfd0669baf3c17660e75bca61d5bcc4e9392ca8714dfa0b982 belongs to old candidate 8a37130ff274ff48d8affc20e302f63d53ebe843",
-      "reviewedAt": "2026-11-26T20:45:08.285Z"
+      "next": "Independent Windows QA candidate PASS and static integration-manifest review are accepted. Follow-up task task_0a3da9cacdd5 confirms the one package.json delta is pre-existing test:models registration and does not affect the reported candidate checks. No integrated test:models/full-tree execution was run; no install/build/API/DB/deploy.",
+      "evidence": "task_53106c5fb318 / ctx_d5659c5252aa / msg_f177cdb9c010 / msg_135205cb4a5d / canonical report SHA256 84391c5c81b0a7d6b87bce2887bedaeea11995f4fd57c5216cbf7adc7a86ab91 / candidate d014ee0df36237ed1f727183d29ecd1c332b6d5a / integrated tree 29762c968940595aa14c9401455b0c5d2ff2eda3 / package.json and tests/model-hint-ui.test.cjs match parent 6600f314 / legacy report SHA256 64adcc4e0f8e7acfd0669baf3c17660e75bca61d5bcc4e9392ca8714dfa0b982 belongs to old candidate 8a37130ff274ff48d8affc20e302f63d53ebe843",
+      "reviewedAt": "2026-11-26T20:51:25Z"
     },
     {
       "task_id": "AIF-STAGE3-DELETE-ACCEPTANCE-DESIGN",
@@ -12006,7 +12006,7 @@
     "tester": "msg_6701f7855675 QA029→030",
     "support": "주인님전담·재배정제외"
   },
-  "qaQueue": "Priority review queue: Workspace v1.65 fixed A bundle first (owner-reported tsc + 14 scoped files/222 tests PASS; independent QA/Master review pending), then Workspace flat Notion P2 candidate 57dde57cb (focused tests/tsc owner-reported; Master static review only), then Blog d359aec0c, then Realty/SNS. Existing ECOM quota QA task_2163a923fe10 liveness remains unverifiable, so no duplicate or new QA dispatch. No reviewer availability is verified. Keep Notion outside v1.65 pending independent review and separate bundle decision. Human gates unchanged.\n\n2026-11-27 05:40 KST: AIF Windows QA passed only fixed 6-path candidate ffdcd9c; integration remains held because current HEAD has conflicting 23-path scope and owner decision is pending. Blog corrected QA report linkage is in conflict and owner reconciliation is requested (msg_95460678e111). AG-UI IMP-04~08 has a fixed candidate and one combined Mac Tester QA request (msg_d0569ec96aa7), acceptance pending. Workspace/ECOM active-task liveness remains unverifiable; no duplicate dispatch.",
+  "qaQueue": "Priority review queue: Workspace v1.65 fixed A bundle first (owner-reported tsc + 14 scoped files/222 tests PASS; independent QA/Master review pending), then Workspace flat Notion P2 candidate 57dde57cb (focused tests/tsc owner-reported; Master static review only), then Blog d359aec0c, then Realty/SNS. Existing ECOM quota QA task_2163a923fe10 liveness remains unverifiable, so no duplicate or new QA dispatch. No reviewer availability is verified. Keep Notion outside v1.65 pending independent review and separate bundle decision. Human gates unchanged.\n\n2026-11-27 05:40 KST: AIF Windows QA passed only fixed 6-path candidate ffdcd9c; integration remains held because current HEAD has conflicting 23-path scope and owner decision is pending. Blog corrected-candidate Windows QA PASS and package.json integration delta are reconciled; QA task done (msg_135205cb4a5d), release remains separate. AG-UI IMP-04~08 has a fixed candidate and one combined Mac Tester QA request (msg_d0569ec96aa7), acceptance pending. Workspace/ECOM active-task liveness remains unverifiable; no duplicate dispatch.",
   "monitoring": {
     "policyVersion": "2.0",
     "activeTurnIntervalMinutes": 5,
@@ -12018,23 +12018,23 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-26T20:49:20Z",
+      "at": "2026-11-26T20:51:25Z",
       "timezone": "Asia/Seoul",
-      "trigger": "Orca check msg_f177cdb9c010 delivered Blog owner reconciliation; Master sent narrow read-only Windows QA follow-up task_0a3da9cacdd5.",
+      "trigger": "Orca worker_done msg_135205cb4a5d completed the narrow read-only integration manifest review.",
       "scope": "Read Harness status/checkpoint after sync; read ownerCoverage 11/12 due rows, all dev-request queue summary, recent result artifacts, changed role reports, Orca worker-list, and exact candidate/report identities. Reconcile reports separately from delivery, acceptance, actual activity, QA and release. Preserve dirty shared work.",
       "evidence": [
         "Harness controller status and external CHECKPOINT agree RUNNING_WITH_HUMAN_PENDING rev40/seq745, sourceCheckedAt 2026-11-26T19:34:07Z, 12 roles, 96 assignments, ownerCoverage 11/12 due. controller sync ran but imported no newer source event; sequence and sourceCheckedAt unchanged. Developer request list reports no pending requests.",
         "Orca worker-list: Workspace task_207db38bc314 and ECOM QA task_2163a923fe10 are in_progress with liveness unverifiable; no resend/stop/replacement. MacMini worker-list was empty immediately before sending the AG-UI QA request.",
         "B2B fixed checker Windows report confirms 70db3307e5ad864c104188b84f8c840b4b304f83 14/14 PASS, 0 FAIL/SKIP; Lab and production not tested.",
         "AIF Windows composite report covers only six paths at ffdcd9c16604424355257039ad7ffa193d4f47b4/tree 1c496b75e8e23a5f40e07312d7d73d44a499feb5: focused 24/24, full 1217/1217, TSC 0, NOTICE/diff passes. Candidate is not cleanly applicable to current HEAD; 23-path dependency stack would expand QA scope, and integration remains gated.",
-        "Blog owner reconciliation msg_f177cdb9c010 recovered canonical Windows QA report from retained worker workspace and hash-matched it to worker_done msg_6253c526eed6 and prior ledger SHA256 84391c5c81b0a7d6b87bce2887bedaeea11995f4fd57c5216cbf7adc7a86ab91. Fixed candidate app tree d014ee0df36237ed1f727183d29ecd1c332b6d5a independently passed focused 50/50, regression 149/149, TSC 0, no failed/skipped/cancelled. Integrated commit 6c79018a0b874508ff9b095ce032e22e9de5a27b app tree 29762c968940595aa14c9401455b0c5d2ff2eda3 matches 18/19 paths; only package.json adds existing test:models entry. QA pass is limited to candidate, integrated tree not executed. Prior report SHA256 64adcc4e0f8e7acfd0669baf3c17660e75bca61d5bcc4e9392ca8714dfa0b982 is confirmed old-candidate evidence.",
         "Movie read-only packet records user-approved 300MB settings only; separate deployment/test-account approval and actual GIF product integration remain unverified. Music ENGINE-089 QA is helper-only; Phase2/Mac APFS open and owner terminal handles conflict.",
         "AG-UI role log reports commits 2b9666719, 5e54e7e36, 47baa3ce7, final tree 5d7155214e435e1193fb8589dff9c5514fef17fb, 48/48 owner tests and TSC 0. Exact scope QA request sent to existing Mac Tester msg_d0569ec96aa7; acceptance/results pending.",
-        "Other due roles retain existing gates: B2B Front runtime fixture absent; Realty 14-day extension report not independently queried and user hold remains; Support is direct-user-only. Shared ACTIVE_WORK/HANDOFF/PENDING_DEPLOYS/FILE_OWNERSHIP remain dirty by other work and were not edited."
+        "Other due roles retain existing gates: B2B Front runtime fixture absent; Realty 14-day extension report not independently queried and user hold remains; Support is direct-user-only. Shared ACTIVE_WORK/HANDOFF/PENDING_DEPLOYS/FILE_OWNERSHIP remain dirty by other work and were not edited.",
+        "Blog owner reconciliation msg_f177cdb9c010 established corrected candidate QA PASS. Windows Tester follow-up msg_135205cb4a5d statically compared all 19 paths: seven correction blobs match; only package.json differs, adding tests/model-hint-ui.test.cjs to test:models. package.json and test file equal parent 6600f314; all other scripts/dependencies identical. Reported candidate checks (focused 50/50, regression 149/149, TSC 0) are unaffected. No integrated test:models/full-tree execution was run."
       ],
-      "judgment": "Blog evidence identity is reconciled and independent Windows QA PASS is accepted for candidate d014ee0 only. The separate integrated app tree was not tested; package.json scope is the remaining QA question before release readiness. No build/deploy/live API/DB was run. AG-UI QA delivery remains unaccepted. Workspace/ECOM liveness uncertainty does not authorize duplicate dispatch.",
-      "nextAction": "Keep Blog QA acceptance scoped to d014ee0 while existing Windows QA performs read-only package.json impact review task_0a3da9cacdd5; no edits/tests/install/build/release are authorized by this narrow follow-up. Await its evidence before deciding whether the integrated tree needs separate QA. Also await existing Mac Tester receipt and fixed-candidate QA result for AG-UI IMP-04~08. Preserve AIF, Workspace/ECOM, and human/release gates.",
-      "unverified": "Blog integrated tree package.json/test:models relevance and release readiness; Mac Tester receipt/activity/results; Workspace/ECOM actual worker activity; B2B Lab state; Movie separate deployment/test-account approval and real GIF product; Music Mac/Phase2 and valid endpoint; Realty 14-day extension; AIF integration decision; due-role runtime/human gates."
+      "judgment": "Blog candidate QA PASS and integration-manifest delta review are accepted; independent correction QA task is complete. The test:models/full-tree suite on integrated tree was not executed, so do not claim it. Release/deploy remains a separate gated task. AG-UI QA delivery remains unaccepted. Workspace/ECOM liveness uncertainty does not authorize duplicate dispatch.",
+      "nextAction": "Keep Blog correction QA closed at fixed candidate plus static manifest review; do not run or claim integrated full-tree/test:models execution without a separate authorized task. Await Mac Tester receipt and fixed-candidate QA result for AG-UI IMP-04~08. Preserve AIF, Workspace/ECOM, and human/release gates.",
+      "unverified": "Blog integrated test:models/full-tree execution and release readiness; Mac Tester receipt/activity/results; Workspace/ECOM actual worker activity; B2B Lab state; Movie separate deployment/test-account approval and real GIF product; Music Mac/Phase2 and valid endpoint; Realty 14-day extension; AIF integration decision; due-role runtime/human gates."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
