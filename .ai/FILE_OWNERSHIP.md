@@ -1751,3 +1751,5 @@ SHOTS-V152-RELEASE / CC-MOVIE-01 등록: Master msg_b1950ee46ad1. f96032e4c 고�
 SHOTS-V152-RELEASE / CC-MOVIE-01 점유 해제: 2026-11-26, 점유 d9c5a0db8, 결과 b78c209a8·역할 bc4d8d92f. f96032e4c 고정, v1.52 기존 배포와 0078 운영 이력 대조. 별도 0079 적용 도구와 공용 순번, 이번 독립 검수 회신은 대기. 운영 실행 0.
 
 MOV-MVS-ARCHIVE-300-OPS-PREFLIGHT / CC-MOVIE-01 등록: 주인님 「순서대로 작업 진행해」, Master 순번 대조 msg_d12c4482af56. .ai/results/MOV-MVS-ARCHIVE-300-CC-MOVIE-01.md에 11-27 운영 사전 읽기와 합성 MP4 준비 결과만 추가. 운영 설정·빌드·배포는 이 문서 점유 범위 밖.
+
+MOV-MVS-ARCHIVE-300-OPS-PREFLIGHT / CC-MOVIE-01 점유 해제: 2026-11-27, 점유 61ded82ed, 결과 d9a5eb8fa. 운영 v1.32·비공개 MP4 버킷 50MiB 읽기 및 크기 경계 합성 파일 확인. 전역 상한·적용 순번 확인 대기. 운영 변경 0.
