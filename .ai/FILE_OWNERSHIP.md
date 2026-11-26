@@ -1667,3 +1667,5 @@ ENGINE-089-STARTUP-READ-ENTRY / Codex(Music) 해제: 고정 e441b9a37, Node 주�
 ENGINE-089-STARTUP-READ-LATE-ERROR / Codex(Music): Master msg_4392dfd02175, Mac msg_87aff3469833. free-music-studio/engine/{src/main.mjs,tests/bootRecovery.test.mjs} 두 파일, 합성 늦은 오류 안내와 모의만. 실제 기동·포트·EXE·회원·설치·배포 제외.
 
 ENGINE-089-STARTUP-READ-LATE-ERROR / Codex(Music) 해제: 고정 bd13d43fb, 집중 25/25 및 관련 154/154, 실패/건너뜀 0. 원문 및 getter 이전판 재현, 대상 두 경로 미커밋 0. Mac 국소 재검수 대기.
+
+ENGINE-089-STARTUP-READ-OWNER-FIRST-EFFECT / Codex(Music): Master msg_cdfbc3e574b4. free-music-studio/engine/tests/startupWriteOwnership.test.mjs only, baseline bd13d43f / 3f51d00e44bde1de99f874f0e8e257539e790f3c. Memory doubles only. No product, real IO, startup, build or release.
