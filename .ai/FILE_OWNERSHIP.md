@@ -1708,3 +1708,5 @@ ENGINE-089-STARTUP-OWNER-SESSION-GO-MODE / Codex(Music) release: 2026-11-26, cla
 ENGINE-089-STARTUP-OWNER-SESSION-QA-JOIN / Codex(Music): Master msg_90efc4c38426. New free-music-studio/engine/tests/startupOwnerSessionExecutable.test.mjs only. 61913bc9f / engine e305e456, pinned test EXE e90bb2dd, adapter b0f4ff4e. Opt-in GT1_Mega D: NTFS synthetic root only; no product, install or release.
 
 ENGINE-089-STARTUP-OWNER-SESSION-QA-JOIN / Codex(Music) release: 2026-11-26, claim 727668d4d, fixed c5262ce20 / engine 9605a7c2. Windows opt-in fixed test EXE 7/7 (six cases), default opt-in test skipped and 70/70 injected tests pass. Own fixtures and children 0. Windows independent QA pending.
+
+ENGINE-089-DATA-OWNER-CHILD-LIFETIME / Codex(Music): Master msg_24fe0a3e01fa. New free-music-studio/engine/owner-helper/data_owner_child_lifetime_windows_test.go only. c5262ce20 / engine 9605a7c2. GT1_Mega D: NTFS, own tagged test processes and synthetic fixtures only. No product, ports, installation or release.
