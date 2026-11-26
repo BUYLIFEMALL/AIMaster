@@ -31,7 +31,8 @@ type Dependencies = Readonly<{
   // Resolve the verified server session. The request is available for session lookup only.
   checkAccess: (request: Request) => PromiseLike<{ allowed: true; memberId: string } | { allowed: false } | null>;
   loadContext: (scope: MemberScope) => PromiseLike<AppContext | null>;
-  // Return the pending first-link state together with the authority captured at issue.
+  // Read pending state with its issued authority only while that authority is current.
+  // Consumed, invalidated, or superseded authority returns null.
   loadPendingState: (lookup: StateLookup) => PromiseLike<{ state: TikTokOAuthState; binding: Binding } | null>;
   // The injected fixture atomically verifies binding and applies the named state operation.
   // consumeDenied uses ordinary consumption without a receipt or a provider call.
@@ -173,8 +174,18 @@ export function createTikTokFirstLinkOAuthHttp(deps: Dependencies) {
       if (!challenge || !(await writeConfirmed("issue", binding, challenge.record)) ||
           !(await recheck(request, context))) return respond(403);
 
+      // A later issue can invalidate this tab after its own commit but before its ACK arrives.
+      const { record } = challenge;
+      const pending = await deps.loadPendingState({ memberId: binding.memberId, mode: binding.mode, stateHash: record.stateHash });
+      const issued = readBinding(pending?.binding, binding);
+      const live = pending?.state;
+      if (!issued || !sameBinding(binding, issued) || !live || live.memberId !== record.memberId || live.mode !== record.mode ||
+          live.keyGeneration !== record.keyGeneration || live.stateHash !== record.stateHash || live.browserNonceHash !== record.browserNonceHash ||
+          live.callbackUri !== record.callbackUri || live.expiresAt !== record.expiresAt || live.consumedAt !== null ||
+          resolveTikTokMode(binding.memberId, env) !== binding.mode) return respond(403);
+
       const checkedAt = now();
-      const maxAge = Math.floor((challenge.record.expiresAt - Math.max(startedAt, checkedAt)) / 1000);
+      const maxAge = Math.floor((record.expiresAt - Math.max(startedAt, checkedAt)) / 1000);
       if (!positiveInteger(checkedAt) || maxAge < 1) return respond(403);
       return respond(303, { Location: challenge.authorizeUrl,
         "Set-Cookie": `${cookieName(challenge.record.stateHash)}=${challenge.browserNonce}; ${COOKIE_FLAGS}; Max-Age=${maxAge}` });

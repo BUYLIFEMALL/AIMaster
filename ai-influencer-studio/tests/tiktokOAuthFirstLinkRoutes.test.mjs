@@ -52,6 +52,7 @@ function fixture(options = {}) {
   let currentTime = at;
   let draw = 0;
   let lease = 0;
+  let lookups = 0;
   const receive = (operation, proof) => {
     const session = `synthetic-checkout:${++lease}`;
     return { data: true, error: null, completion: "committed", operation, ...proof,
@@ -74,11 +75,12 @@ function fixture(options = {}) {
     },
     async loadPendingState(lookup) {
       events.push("lookup");
+      options.beforeLookup?.();
       const record = records.get(lookup.stateHash);
-      const visible = record && record.state.memberId === lookup.memberId && !record.consumed && !record.invalidated
+      const visible = record && record.state.memberId === lookup.memberId && !record.consumed && !record.invalidated && matches(record.binding)
         ? { state: { ...record.state }, binding: { ...record.binding } } : null;
-      await options.onLookup?.();
-      return visible;
+      await options.onLookup?.(++lookups);
+      return options.pendingState ? options.pendingState(visible) : visible;
     },
     async writeState(operation, { state, binding: issued }) {
       events.push(operation);
@@ -267,6 +269,63 @@ test("issue must identify its exact state and checkout, and current authority an
   blockedStart(await f.start(startRequest()));
 });
 
+test("a late ACK for a superseded issue cannot put the earlier tab on the provider redirect", async () => {
+  let markIssued;
+  let releaseAck;
+  const firstIssued = new Promise((resolve) => { markIssued = resolve; });
+  const firstAck = new Promise((resolve) => { releaseAck = resolve; });
+  const f = fixture({ stateAck(operation, ack) {
+    if (operation === "issue" && f.records.size === 1) {
+      markIssued(ack.stateHash);
+      return firstAck.then(() => ack);
+    }
+    return ack;
+  } });
+  const earlier = f.start(startRequest());
+  let later;
+  try {
+    const earlierState = await Promise.race([firstIssued, earlier.then(() => null)]);
+    assert.ok(earlierState, "Expected earlier issue to commit before its ACK");
+    later = await launch(f);
+    assert.equal(f.records.get(earlierState).invalidated, true);
+    assert.ok(f.records.get(hash(later.state)) && hash(later.state) !== earlierState);
+  } finally {
+    releaseAck();
+  }
+  blockedStart(await earlier);
+  assert.equal(f.events.filter((event) => event === "issue").length, 2);
+  assert.equal(f.events.filter((event) => event === "lookup").length, 2);
+  callbackResult(await f.callback(callbackRequest(later)), "exchanged", later, true);
+});
+
+test("the final pending lookup must match the issued state, owner, authority, nonce and expiry exactly", async () => {
+  const changeState = (patch) => (pending) => ({ ...pending, state: { ...pending.state, ...patch } });
+  const changeBinding = (patch) => (pending) => ({ ...pending, binding: { ...pending.binding, ...patch } });
+  for (const pendingState of [
+    () => null, () => { throw new Error(diagnostic); },
+    ...[{ memberId: anotherMember }, { mode: "production" }, { keyGeneration: 4 }, { stateHash: "e".repeat(64) },
+      { browserNonceHash: "a".repeat(64) }, { callbackUri: `${TIKTOK_CALLBACK_URI}/` }, { expiresAt: at + 600_001 },
+      { consumedAt: at }].map(changeState),
+    ...[{ memberId: anotherMember }, { appScope: "other-app" }, { approvalGeneration: 2 },
+      { expectedRevision: 1, subject }, { subject }].map(changeBinding),
+  ]) {
+    const f = fixture({ pendingState });
+    blockedStart(await f.start(startRequest()));
+    assert.deepEqual(f.events, ["access", "context", "issue", "access", "context", "lookup"]);
+  }
+
+  const reapproved = fixture({ pendingState: changeBinding({ subject: Buffer.from([0xff, 0x00]) }) });
+  reapproved.changeBinding({ expectedRevision: 2, subject });
+  blockedStart(await reapproved.start(startRequest()));
+
+  const expired = fixture({ onLookup() { expired.setNow(at + 600_000); } });
+  blockedStart(await expired.start(startRequest()));
+  const replaced = fixture({ beforeLookup() { replaced.changeBinding({ approvalGeneration: 2 }); } });
+  blockedStart(await replaced.start(startRequest()));
+  const disabled = fixture({ onLookup() { disabled.env.AIF_TIKTOK_MODE = "off"; } });
+  blockedStart(await disabled.start(startRequest()));
+});
+
 test("callback rejects wrong observed URLs, duplicate query/cookies, wrong session, expired or stale state", async () => {
   const f = fixture();
   const flow = await launch(f);
@@ -394,7 +453,11 @@ test("concurrent denial and code callbacks share the pending state and at most o
   let lookups = 0;
   let release;
   const bothRead = new Promise((resolve) => { release = resolve; });
-  const f = fixture({ onLookup: () => { if (++lookups === 2) release(); return bothRead; } });
+  const f = fixture({ onLookup: (read) => {
+    if (read === 1) return; // The start rechecks the pending row before returning its redirect.
+    if (++lookups === 2) release();
+    return bothRead;
+  } });
   const flow = await launch(f);
   const [deny, exchange] = await Promise.all([
     f.callback(callbackRequest(flow, { url: deniedUrl(flow) })), f.callback(callbackRequest(flow, { cookie: `${flow.cookie}; ${otherCookie}` })),
@@ -428,7 +491,7 @@ test("injected exceptions return fixed outcomes and never expose upstream diagno
   const fail = () => { throw new Error(diagnostic); };
   const init = fixture({ stateAck: fail });
   blockedStart(await init.start(startRequest()));
-  for (const [options, expired] of [[{ onLookup: fail }, false], [{ transportAck: fail }, false], [{ exchange: fail }, true]]) {
+  for (const [options, expired] of [[{ onLookup: (read) => { if (read > 1) fail(); } }, false], [{ transportAck: fail }, false], [{ exchange: fail }, true]]) {
     const f = fixture(options);
     const flow = await launch(f);
     callbackResult(await f.callback(callbackRequest(flow)), "failed", flow, expired);
