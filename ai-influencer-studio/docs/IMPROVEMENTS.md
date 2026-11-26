@@ -1,3 +1,7 @@
+> **✅ v1.40 운영 배포 (2026-11-26, Codex(sns), `CC-SNS-01`)** — 주인님 진행 지시와 Master 순번 `msg_8169c4f684fb`. 운영 v1.39와 비교한 변경은 Z-Image Turbo 문구 5경로, 페르소나 저장 코드·시험 10경로, 버전 1경로다. 페르소나 보관 예외 P3 `20261126104630` 적용 뒤에 배포했다. 후보 SHA-256 목록 지문 `e77f3e6cf7fd5d6b3e68ea3c2ec749e45f88689ae64bd9a85c7db0b1a67e491e`.
+>
+> **검증** — Mac 독립 정적 검수 통과, 격리 회귀 938/938 및 타입 검사 통과. Vercel 빌드 1회 `dpl_FZxhN6tbow5utwJT9cvjjmNj9qv7` Ready, 운영 주소·공개 화면·`programs.version` v1.40 확인. Vercel 소스 368→374경로, 정확히 승인 16경로 차이. 로그인 시험 계정 화면에 Seedream 5.5와 Z-Image Turbo가 표시되고 Z-Image Turbo의 「테스트용」 문구가 사라졌다. 페르소나 저장 OFF 상태에서 기존 목록 HTTP 200, 세 항목. 0번 고지 및 저장공간 위젯 확인. 복귀 기준은 v1.39 `dpl_3VPUZJoFJc1NAFWhknPfnUWt9bXK`.
+
 > **✅ v1.39 운영 배포 (2026-11-26 18:43 KST, Codex(sns), `CC-SNS-01`)** — 주인님 「배포해」 승인과 Master 순번 `msg_18ef8588f431`로 Seedream 5.5 및 Z-Image Turbo(테스트용)를 출시했다. 운영 v1.38을 기록대로 재현한 뒤 모델 커밋 `77ac8adce`·`5131a2f85`의 7경로와 버전 한 경로만 변경했다. Vercel에 업로드된 소스 368경로를 기존 배포와 비교해 정확히 8경로 차이를 확인했다. 후보 SHA-256 목록 지문 `0e072f80ec55145bbd4a3cb91cb514218a891223da1ed9883324b43977bc608d`.
 >
 > **검증** — 집중 모의 46/46, 운영 기준 862/862, 배포 후보 865/865, 양쪽 타입 검사 통과. 원래 시험의 Kling 기본값 기대 차이는 기준과 후보에 동일하게 재현됐고, 이미 승인된 `85399ab80`의 Kling 시험을 검수 폴더에서만 사용했다. 0번 저작권 고지와 저장공간 위젯 확인. Vercel 빌드 1회 `dpl_3VPUZJoFJc1NAFWhknPfnUWt9bXK` Ready 및 운영 주소 연결, 로그인 화면 HTTP 200과 v1.39 표시, `programs.version` v1.39 재조회. 두 모델은 업로드 소스 지문으로 확인했으며 실제 fal 생성·이미지 품질 검수는 대기다. 복귀 기준은 v1.38 `dpl_CdUB7MjEpUa5wW1Pkwg2an63PHiF`.
