@@ -4,6 +4,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"errors"
 	"io"
 	"os"
 )
@@ -67,8 +68,21 @@ func readLine(r *bufio.Reader) (line []byte, tooLong, eof bool, err error) {
 	}
 }
 
+var errStartupSession = errors.New("startup owner session unavailable or unconfirmed")
+
+func runOwnerHelper(args []string, in io.Reader, out io.Writer, vol VolumeFunc) error {
+	switch len(args) {
+	case 0:
+		return Serve(in, out, vol)
+	case 1:
+		return runStartupOwnerMode(args[0], in, out)
+	default:
+		return errStartupSession
+	}
+}
+
 func main() {
-	if err := Serve(os.Stdin, os.Stdout, queryVolume); err != nil {
+	if err := runOwnerHelper(os.Args[1:], os.Stdin, os.Stdout, queryVolume); err != nil {
 		os.Exit(1) // 원문 오류 출력 0
 	}
 }

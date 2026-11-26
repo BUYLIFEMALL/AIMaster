@@ -7,6 +7,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -16,59 +17,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 	"syscall"
 	"testing"
 	"time"
-	"unicode/utf8"
 )
 
-const (
-	startupSessionPeerEnv = "FMS_STARTUP_OWNER_SESSION_TEST_PEER"
-	startupSessionLimit   = 2048
-)
-
-type startupSessionRequest struct {
-	State      string `json:"state"`
-	Request    string `json:"request"`
-	Path       string `json:"path"`
-	ParentID   string `json:"parentId"`
-	DataID     string `json:"dataId"`
-	SettingsID string `json:"settingsId"`
-	LockID     string `json:"lockId"`
-	Settings   string `json:"settings"`
-	Clean      string `json:"clean"`
-}
-
-type startupSessionFrame struct {
-	State   string `json:"state"`
-	Request string `json:"request"`
-	Nonce   string `json:"nonce"`
-}
-
-var startupSessionOpenKeys = map[string]bool{
-	"state": true, "request": true, "path": true, "parentId": true, "dataId": true,
-	"settingsId": true, "lockId": true, "settings": true, "clean": true,
-}
-
-var startupSessionFrameKeys = map[string]bool{"state": true, "request": true, "nonce": true}
-
-func startupSessionDecode(raw []byte, keys map[string]bool, target any) bool {
-	if len(raw) >= startupSessionLimit || !utf8.Valid(raw) {
-		return false
-	}
-	fields, ok := strictObject(raw, keys)
-	return ok && len(fields) == len(keys) && json.Unmarshal(raw, target) == nil
-}
-
-func startupSessionRead(reader *bufio.Reader) []byte {
-	line, err := reader.ReadSlice('\n')
-	if err != nil || len(line) > startupSessionLimit {
-		return nil
-	}
-	return line[:len(line)-1]
-}
+const startupSessionPeerEnv = "FMS_STARTUP_OWNER_SESSION_TEST_PEER"
 
 func startupSessionToken(t *testing.T) string {
 	t.Helper()
@@ -79,153 +34,54 @@ func startupSessionToken(t *testing.T) string {
 	return hex.EncodeToString(raw[:])
 }
 
-func startupSessionValidToken(token string) bool {
-	if len(token) != 32 || token != strings.ToLower(token) {
-		return false
-	}
-	_, err := hex.DecodeString(token)
-	return err == nil
+type startupSessionTestOutput struct {
+	out  io.Writer
+	mode string
 }
 
-func (r startupSessionRequest) valid(root string) bool {
-	parent := filepath.Dir(r.Path)
-	if r.State != "open" || !startupSessionValidToken(r.Request) || filepath.Clean(r.Path) != r.Path ||
-		filepath.Base(r.Path) != startupEvidenceLeaf || filepath.Join(parent, startupEvidenceLeaf) != r.Path ||
-		filepath.Dir(parent) != root || !strings.HasPrefix(filepath.Base(parent), "case-lock-") ||
-		r.Settings != startupEffectBody || !cleanDataOwnerRecord([]byte(r.Clean), r.DataID) {
-		return false
+func (w startupSessionTestOutput) Write(raw []byte) (int, error) {
+	var frame startupSessionFrame
+	if json.Unmarshal(raw, &frame) != nil || frame.State != "final" {
+		return w.out.Write(raw)
 	}
-	volume, _, _ := strings.Cut(r.DataID, ":")
-	seen := make(map[string]bool, 4)
-	for _, id := range []string{r.ParentID, r.DataID, r.SettingsID, r.LockID} {
-		if !validNonzeroID(id) || !strings.HasPrefix(id, volume+":") || seen[id] {
-			return false
+	switch w.mode {
+	case "drop-final":
+		return 0, io.ErrClosedPipe
+	case "wrong-final":
+		frame.Nonce = strings.Repeat("0", 32)
+		if !startupSessionSend(w.out, frame) {
+			return 0, io.ErrShortWrite
 		}
-		seen[id] = true
+		return len(raw), nil
+	default:
+		return w.out.Write(raw)
 	}
-	return true
-}
-
-// Open only the registered fixture files. Keep the same directory, settings
-// and exclusive lock handles from the clean comparison through the effect.
-func armStartupSession(t *testing.T, req startupSessionRequest) (*startupEffectLab, bool) {
-	t.Helper()
-	dirs, ok := openDataOwnerDirs(req.Path, req.DataID)
-	if !ok {
-		return nil, false
-	}
-	owner := &dataOwnerLock{dirs: dirs, path: req.Path, dirID: req.DataID, fileID: req.LockID}
-	t.Cleanup(func() {
-		if !owner.close() {
-			t.Error("synthetic owner handles did not close")
-		}
-	})
-	if len(dirs) < 2 {
-		return nil, false
-	}
-	parent, data := dirs[len(dirs)-2], dirs[len(dirs)-1]
-	lock, disposition, status, code := openRelativeChild(data, dataOwnerFile,
-		syscall.GENERIC_READ|syscall.GENERIC_WRITE, 0, ntFileNonDirectoryFile, ntFileOpen)
-	if status != 0 || code != "" {
-		return nil, false
-	}
-	owner.file = lock
-	if disposition != ntFileOpened || syscall.SetHandleInformation(lock, syscall.HANDLE_FLAG_INHERIT, 0) != nil {
-		return nil, false
-	}
-	settings, disposition, status, code := openRelativeChild(data, startupEffectSettings,
-		fileReadData|fileReadAttributes|synchronize, syscall.FILE_SHARE_READ, ntFileNonDirectoryFile, ntFileOpen)
-	if status != 0 || code != "" {
-		return nil, false
-	}
-	t.Cleanup(func() {
-		if err := syscall.CloseHandle(settings); err != nil {
-			t.Errorf("synthetic settings handle close: %v", err)
-		}
-	})
-	if disposition != ntFileOpened || syscall.SetHandleInformation(settings, syscall.HANDLE_FLAG_INHERIT, 0) != nil {
-		return nil, false
-	}
-
-	owner.run = startupSessionToken(t)
-	clean, readOK := owner.read()
-	if !readOK || !bytes.Equal(clean, []byte(req.Clean)) ||
-		!effectsReadExact(settings, filepath.Join(req.Path, startupEffectSettings), req.DataID, req.SettingsID, []byte(req.Settings)) ||
-		verifyDirectory(data, req.Path, req.DataID) != "" ||
-		verifyDirectory(parent, filepath.Dir(req.Path), req.ParentID) != "" {
-		return nil, false
-	}
-	volume, _, _ := strings.Cut(req.DataID, ":")
-	items, code := scanTargetChildren(data, volume)
-	want := []targetChild{
-		{Name: dataOwnerFile, Kind: "file", ID: req.LockID},
-		{Name: startupEffectSettings, Kind: "file", ID: req.SettingsID},
-	}
-	if code != "" || !slices.Equal(items, want) {
-		return nil, false
-	}
-	if !owner.writeState("armed") || !owner.owns() {
-		return nil, true
-	}
-	return &startupEffectLab{
-		binding: startupEffectBinding{path: req.Path, parentID: req.DataID, directParentID: req.ParentID, settingsID: req.SettingsID},
-		owner:   owner, parent: data, directParent: parent, lock: lock, settings: settings,
-		lockID: req.LockID, run: owner.run,
-	}, true
 }
 
 func TestStartupOwnerSessionPeer(t *testing.T) {
 	mode := os.Getenv(startupSessionPeerEnv)
-	if mode == "" {
+	switch mode {
+	case "":
 		t.Skip("session peer only")
-	}
-	if mode != "normal" && mode != "drop-final" && mode != "wrong-final" {
+	case "command":
+		// Exercise the real argument dispatcher in the temporary test child.
+		// Exit before the test runner can append PASS to the protocol stream.
+		if err := runOwnerHelper([]string{startupSessionArg}, os.Stdin, os.Stdout, queryVolume); err != nil {
+			os.Exit(1)
+		}
+		os.Exit(0)
+	case "normal", "drop-final", "wrong-final":
+	default:
 		t.Fatal("unknown synthetic mode")
 	}
 	root := lockLabRoot(t)
-	reader := bufio.NewReaderSize(os.Stdin, startupSessionLimit+1)
-	proof := startupEffectChildEvidence{PID: os.Getpid(), Phase: "pre-arm-held"}
-	defer func() {
-		if err := json.NewEncoder(os.Stderr).Encode(proof); err != nil {
-			t.Fatal(err)
-		}
-	}()
-
-	var req startupSessionRequest
-	if !startupSessionDecode(startupSessionRead(reader), startupSessionOpenKeys, &req) || !req.valid(root) {
-		return
+	ctx, cancel := context.WithTimeout(context.Background(), lockLabTimeout)
+	defer cancel()
+	result, _ := serveStartupOwnerSession(ctx, os.Stdin, startupSessionTestOutput{os.Stdout, mode}, root, openStartupSession)
+	proof := startupEffectChildEvidence{PID: os.Getpid(), Phase: result.phase, Effects: result.effects}
+	if err := json.NewEncoder(os.Stderr).Encode(proof); err != nil {
+		t.Fatal(err)
 	}
-	lab, attemptedArm := armStartupSession(t, req)
-	if lab == nil {
-		if attemptedArm {
-			proof.Phase = "arm-unknown"
-		}
-		return
-	}
-	proof.Phase = "armed-held"
-	if !lab.observe() {
-		return
-	}
-	ready := startupSessionFrame{State: "ready", Request: req.Request, Nonce: lab.run}
-	out := json.NewEncoder(os.Stdout)
-	if err := out.Encode(ready); err != nil {
-		return
-	}
-	var next startupSessionFrame
-	authorized := startupSessionDecode(startupSessionRead(reader), startupSessionFrameKeys, &next) &&
-		next == (startupSessionFrame{State: "continue", Request: ready.Request, Nonce: ready.Nonce})
-	if !authorized || !lab.attempt(startupEffectAllowed) {
-		return
-	}
-	proof.Phase, proof.Effects = "effect", lab.effects
-	if mode != "drop-final" {
-		final := startupSessionFrame{State: "final", Request: ready.Request, Nonce: ready.Nonce}
-		if mode == "wrong-final" {
-			final.Nonce = startupSessionToken(t)
-		}
-		_ = out.Encode(final)
-	}
-	// Dropped or observed final frames do not allow any more commands.
 }
 
 func seedStartupSession(t *testing.T) (*lockLabFixture, startupSessionRequest, startupEffectBinding) {
@@ -274,7 +130,7 @@ func startStartupSession(t *testing.T, f *lockLabFixture, mode string) *startupS
 	}
 	f.children = append(f.children, p)
 	go func() {
-		child.scanErr = readStartupSessionOutput(out, p.lines)
+		child.scanErr = readStartupSessionOutput(out, p.lines, mode != "command")
 		_ = out.Close()
 		close(p.lines)
 		p.wait <- cmd.Wait()
@@ -290,7 +146,7 @@ func startStartupSession(t *testing.T, f *lockLabFixture, mode string) *startupS
 	return child
 }
 
-func readStartupSessionOutput(out io.Reader, frames chan<- string) error {
+func readStartupSessionOutput(out io.Reader, frames chan<- string, allowTestPass bool) error {
 	reader := bufio.NewReaderSize(out, startupSessionLimit+1)
 	count := 0
 	testPassed := false
@@ -304,6 +160,9 @@ func readStartupSessionOutput(out io.Reader, frames chan<- string) error {
 		}
 		frame := string(line[:len(line)-1])
 		if frame == "PASS" { // The Go test executable writes this after the peer returns.
+			if !allowTestPass {
+				return errors.New("test runner output on the synthetic protocol")
+			}
 			testPassed = true
 			continue
 		}
@@ -387,6 +246,160 @@ func requireSessionExclusive(t *testing.T, path string) {
 	}
 }
 
+func TestStartupOwnerSessionModeDispatch(t *testing.T) {
+	const versionRequest = "{\"id\":1,\"op\":\"version\"}\n"
+	var output bytes.Buffer
+	if err := runOwnerHelper(nil, strings.NewReader(versionRequest), &output, queryVolume); err != nil {
+		t.Fatal(err)
+	}
+	const legacy = "{\"id\":1,\"ok\":true,\"result\":{\"version\":\"r6\",\"protocol\":1,\"ops\":[\"version\",\"volumeInfo\",\"mkdirOwned\",\"openOwned\",\"createAdoptLock\",\"readAdoptLock\",\"listTargetChildren\",\"readStartupEvidence\"]}}\n"
+	if output.String() != legacy {
+		t.Fatalf("unexpected legacy dispatch: %s", output.String())
+	}
+	output.Reset()
+	input := strings.NewReader(versionRequest)
+	const identity = "{\"version\":\"r7\",\"feature\":\"startup-owner-session\",\"protocol\":1,\"maxFrameBytes\":2048}\n"
+	if err := runOwnerHelper([]string{startupSessionVersionArg}, input, &output, queryVolume); err != nil ||
+		input.Len() != len(versionRequest) || output.String() != identity {
+		t.Fatal("isolated identity is unconfirmed")
+	}
+	t.Setenv(startupSessionRootEnv, "")
+	for _, args := range [][]string{
+		{"--startup-owner-session"}, {"--startup-owner-session-v1=other"},
+		{startupSessionVersionArg, startupSessionArg}, {startupSessionArg},
+	} {
+		output.Reset()
+		if err := runOwnerHelper(args, input, &output, queryVolume); err != errStartupSession ||
+			input.Len() != len(versionRequest) || output.Len() != 0 {
+			t.Fatalf("unsupported arguments reached the protocol: %q", args)
+		}
+	}
+}
+
+func TestStartupOwnerSessionRejectsUnapprovedRootOrPath(t *testing.T) {
+	for _, wrongRoot := range []bool{true, false} {
+		f, req, b := seedStartupSession(t)
+		root := filepath.Dir(f.path)
+		if wrongRoot {
+			root = filepath.Join(startupSessionRootBase, "not-a-registered-root")
+		} else {
+			req.Path = filepath.Join(root, "not-a-registered-case", startupEvidenceLeaf)
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), lockLabTimeout)
+		var out bytes.Buffer
+		result, err := serveStartupOwnerSession(ctx, strings.NewReader(startupSessionJSON(t, req)+"\n"), &out, root,
+			func(context.Context, startupSessionRequest) (startupSessionOwner, bool) {
+				t.Error("unapproved path reached the native owner")
+				return nil, false
+			})
+		cancel()
+		if err != errStartupSession || result.effects != 0 || out.Len() != 0 {
+			t.Fatal("unapproved synthetic root or path produced an effect")
+		}
+		requireStartupEffectArm(t, b, req.LockID, []byte(req.Clean))
+	}
+}
+
+type startupSessionTestOwner struct {
+	token       string
+	observed    int
+	closeCount  int
+	secondGood  bool
+	closeResult bool
+}
+
+func (o *startupSessionTestOwner) nonce() string { return o.token }
+
+func (o *startupSessionTestOwner) verified() bool {
+	o.observed++
+	return o.observed == 1 || o.secondGood
+}
+
+func (o *startupSessionTestOwner) close() bool {
+	o.closeCount++
+	return o.closeResult
+}
+
+func TestStartupOwnerSessionNoSuccessWithoutFinalProofAndCleanup(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		secondGood  bool
+		closeResult bool
+		expired     bool
+		effects     int
+	}{
+		{name: "final-proof-lost", closeResult: true},
+		{name: "cleanup-failed", secondGood: true, effects: 1},
+		{name: "deadline-before-first-frame", expired: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f, req, _ := seedStartupSession(t)
+			held := &startupSessionTestOwner{
+				token: startupSessionToken(t), secondGood: tc.secondGood, closeResult: tc.closeResult,
+			}
+			in := strings.NewReader(startupSessionJSON(t, req) + "\n" + startupSessionJSON(t, startupSessionFrame{
+				State: "continue", Request: req.Request, Nonce: held.token,
+			}) + "\n")
+			var out bytes.Buffer
+			deadline := lockLabTimeout
+			if tc.expired {
+				deadline = -time.Second
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), deadline)
+			defer cancel()
+			opens := 0
+			result, err := serveStartupOwnerSession(ctx, in, &out, filepath.Dir(f.path),
+				func(context.Context, startupSessionRequest) (startupSessionOwner, bool) {
+					opens++
+					return held, true
+				})
+			if err != errStartupSession || result.effects != tc.effects || strings.Contains(out.String(), "\"state\":\"final\"") {
+				t.Fatalf("unconfirmed synthetic session escaped: %+v", result)
+			}
+			if tc.expired {
+				if opens != 0 || held.closeCount != 0 || out.Len() != 0 {
+					t.Fatal("expired session produced side effects before its first frame")
+				}
+			} else if opens != 1 || held.closeCount != 1 || held.observed != 2 ||
+				!strings.Contains(out.String(), "\"state\":\"ready\"") {
+				t.Fatal("expected one acquisition, two observations and one cleanup")
+			}
+			requireStartupEffectArm(t, startupEffectBinding{path: req.Path}, req.LockID, []byte(req.Clean))
+		})
+	}
+}
+
+func TestStartupOwnerSessionCommandChild(t *testing.T) {
+	for _, timeout := range []bool{false, true} {
+		name := "normal"
+		if timeout {
+			name = "actual-input-timeout"
+		}
+		t.Run(name, func(t *testing.T) {
+			f, req, b := seedStartupSession(t)
+			child := startStartupSession(t, f, "command")
+			ready := child.open(t, req)
+			requireSessionExclusive(t, b.path)
+			want := dataOwnerNeedsCheck
+			exitCode := 1
+			if !timeout {
+				next := ready
+				next.State = "continue"
+				child.send(t, startupSessionJSON(t, next))
+				want = startupEffectConfirmed
+				exitCode = 0
+			}
+			// In the timeout case the parent leaves stdin open and sends nothing.
+			if got := child.result(t, ready); got != want || len(f.children) != 1 || child.scanErr != nil ||
+				!child.settled || child.cmd.ProcessState == nil || child.cmd.ProcessState.ExitCode() != exitCode ||
+				child.private.Len() != 0 {
+				t.Fatalf("isolated command result=%s, want %s", got, want)
+			}
+			requireSessionArmed(t, b, req, ready)
+		})
+	}
+}
+
 func TestStartupOwnerSessionOutputBounds(t *testing.T) {
 	for _, tc := range []struct {
 		name, output string
@@ -400,7 +413,7 @@ func TestStartupOwnerSessionOutputBounds(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			frames := make(chan string, 2)
-			if err := readStartupSessionOutput(strings.NewReader(tc.output), frames); (err == nil) != tc.valid {
+			if err := readStartupSessionOutput(strings.NewReader(tc.output), frames, true); (err == nil) != tc.valid {
 				t.Fatalf("synthetic output accepted=%t, want %t", err == nil, tc.valid)
 			}
 		})
