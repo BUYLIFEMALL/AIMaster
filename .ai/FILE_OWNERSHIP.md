@@ -1696,3 +1696,5 @@ ENGINE-089-STARTUP-OWNER-SESSION-NODE / Codex(Music): Master msg_69580f82a072. N
 ENGINE-089-STARTUP-OWNER-SESSION-NODE / Codex(Music) release: 2026-11-26, claim 30308d3e5, fixed 7099cf3ba / engine 78b88c15. In-memory Node focused 70/70, related 324/324. No retry or new write authority. Windows independent QA then Mac focused QA pending.
 
 ENGINE-089-STARTUP-OWNER-SESSION-GO-MODE / Codex(Music): Master msg_e63ad2244d7c. free-music-studio/engine/owner-helper/{main.go,startup_owner_session_windows.go,startup_owner_session_other.go,startup_owner_session_windows_test.go} only, 7099cf3b / helper 0ae9d2e8. windows && fmsownertest synthetic D: NTFS only. No production artifact, Node, install or release.
+
+ENGINE-089-STARTUP-OWNER-SESSION-GO-MODE / Codex(Music) release: 2026-11-26, claim 66b9a757e, fixed 61913bc9f / helper 1ede5acf. Windows D: NTFS test tag 14 top + 34 sub pass including actual child input deadline. Legacy r5/r6 artifact hashes match. Static Windows tagged/untagged and Mac x64/arm64 vet pass. Test processes, artifacts and roots 0. Windows independent QA then Mac QA pending.
