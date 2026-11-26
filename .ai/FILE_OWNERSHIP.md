@@ -1775,3 +1775,5 @@ MOV-MVS-ARCHIVE-300-RELEASE-PREP / CC-MOVIE-01 등록: Master msg_a30b28456e84 �
 MOV-MVS-ARCHIVE-300-RELEASE-PREP / CC-MOVIE-01 점유 해제: 2026-11-27, 점유 e140280da, 결과 b107adc4c. f5d8b3489 및 운영 v1.32 12경로·원복 대조, 실행 승인 대기. 운영 쓰기·배포 0.
 
 MOV-MVS-ARCHIVE-300-VERSION-EVIDENCE / CC-MOVIE-01 등록: CC-MUSIC-01 msg_707dbe625af5 참고. .ai/results/MOV-MVS-ARCHIVE-300-RELEASE-PREP-CC-MOVIE-01.md의 버전 메타데이터 근거만 보강. 운영 및 제품 파일 무변경.
+
+MOV-MVS-ARCHIVE-300-VERSION-EVIDENCE / CC-MOVIE-01 점유 해제: 점유 db609926c, 문서 8f8611db6, 기존 제품 트리 66d2627d. v1.33 메타데이터 승인 경계 확인. 제품·DB·배포 0.
