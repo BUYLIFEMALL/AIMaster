@@ -1747,3 +1747,5 @@ ECOM-089-CONNECTION-EVIDENCE / Codex(eCommerce)·CC-ECOM-01 등록: Master msg_3
 ECOM-089-CONNECTION-EVIDENCE / Codex(eCommerce)·CC-ECOM-01 해제: 2a5ecc5d4 (인수인계 한 줄). 제품 수정·기기 조작·설치·빌드·배포 0.
 
 SHOTS-V152-RELEASE / CC-MOVIE-01 등록: Master msg_b1950ee46ad1. f96032e4c 고정 운영 이력·SQL 경로·0079 순번 문서 대조만. docs/roles/video.md, shots/docs/IMPROVEMENTS.md와 .ai/results/SHOTS-V152-RELEASE-CC-MOVIE-01.md만 편집. 제품·SQL 실행·빌드·배포·실제 Edge 0.
+
+SHOTS-V152-RELEASE / CC-MOVIE-01 점유 해제: 2026-11-26, 점유 d9c5a0db8, 결과 b78c209a8·역할 bc4d8d92f. f96032e4c 고정, v1.52 기존 배포와 0078 운영 이력 대조. 별도 0079 적용 도구와 공용 순번, 이번 독립 검수 회신은 대기. 운영 실행 0.
