@@ -7,6 +7,7 @@ import { createWriteStream } from "node:fs";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { checkTarget, freeBytes, listItems, moveHeavy, removeBestEffort, removeHeavy, sizeOf, SKIP_DIRS, HEAVY_ENTRIES } from "./storage.mjs";
@@ -27,8 +28,8 @@ import { createScopedTokens, newToken, publicImageSystem, SCOPED_SITE_ORIGINS } 
 import { claimFailureLines, createInitGuard, createStartupOwner } from "./startup.mjs";
 import { bootSettings, createEngineSettings, SETTINGS_HOLD_MESSAGE } from "./engineSettings.mjs";
 import { BOOT_HOLD_MESSAGE, BOOT_HOLD_STAGE, runBootRecovery } from "./bootRecovery.mjs";
-import { validOwnerId, validStartupReadPath } from "./ownerHelper.mjs";
 import { createStartupOwnerReadAdapter } from "./startupOwnerReadAdapter.mjs";
+import { resolveStartupProductRead, selectStartupProductRead } from "./startupProductRead.mjs";
 import { readStartupBoundary } from "./startupReadBoundary.mjs";
 import { createModelRootView, moveJournalSummary } from "./modelRootView.mjs";
 import { createMoveJournal } from "./persist.mjs";
@@ -49,11 +50,19 @@ const dataDir =
 const tokensFile = path.join(dataDir, "paired.json");
 const logLine = (s) => process.stdout.write(s.endsWith("\n") ? s : s + "\n");
 
+const startupReadConfig = selectStartupProductRead({
+  platform: process.platform, arch: process.arch, executable: process.execPath,
+  entry: fileURLToPath(import.meta.url), args: process.argv.slice(2),
+});
+const startupReadSelected = startupReadConfig !== undefined;
+
 // 엔진 0.3.0: 데이터 폴더 tools/에 받아 둔 uv·ffmpeg를 먼저 쓴다(설치 파일 회원은 따로 설치하지 않음)
-useTools(dataDir);
-const device = chooseDevice({ platform: process.platform, arch: process.arch, nvidia: process.platform === "win32" && hasNvidia() });
+if (!startupReadSelected) useTools(dataDir);
+const device = startupReadSelected
+  ? { supported: false, mode: "기동 확인 중", device: "", reason: "" }
+  : chooseDevice({ platform: process.platform, arch: process.arch, nvidia: process.platform === "win32" && hasNvidia() });
 const vramGb = device.device === "cuda" ? nvidiaVramGb() : null;
-let ffmpeg = hasFfmpeg(); // 도구를 받은 뒤 다시 확인한다
+let ffmpeg = !startupReadSelected && hasFfmpeg(); // 도구를 받은 뒤 다시 확인한다
 const engineSettingsFile = path.join(dataDir, "engine-settings.json");
 /**
  * 엔진 설정 — tier(음악 모델 구성) · modelsDir(모델 저장 폴더, 0.5.0) · imageDir(그림 모델 폴더, 0.7.1) · gen·lastJob(옮기기 확정).
@@ -130,7 +139,7 @@ const startOptions = qualityOptions({ device: device.supported ? device.device :
 const defaultProfile = qualityProfile({ device: device.device, vramGb });
 let profile = defaultProfile; // P2-FRESH: 저장된 음질은 연결 문을 잡은 뒤 bootSettings로 정한다
 const state = { ready: false, stage: "시작 중", mode: device.mode, device: device.device, note: device.reason, error: "" };
-const startupReadConfig = undefined; // 합성 시험에서만 이 내부 의존성을 주입한다.
+if (startupReadSelected) state.startupReadVerification = true;
 
 // ▼ 첫 초기화 진입 구간
 // ENGINE-STARTUP-OWNERSHIP-P1(Master msg_f81a903b4f98, 설계 15절): 여기까지는 읽기만 했다. 고정 연결 문을 실제로 잡은(listening) 뒤에만
@@ -834,29 +843,28 @@ if (bootHeld()) {
 // ▲ 기동 마무리 구간
 } else {
   try {
-    startupReadAuthority.requireCurrent();
-    const { parent, parentId, exePath, startupExecutableSha256 } = startupReadConfig ?? {};
-    const name = "FreeMusicEngine";
-    if (process.platform === "win32" &&
-        validStartupReadPath(parent) && validOwnerId(parentId) && !parentId.endsWith(":0") &&
-        validStartupReadPath(exePath) && typeof startupExecutableSha256 === "string" &&
-        /^[a-f0-9]{64}$/.test(startupExecutableSha256) && dataDir === path.win32.join(parent, name)) {
+    const readUnderClaim = async (read) => {
       startupReadAuthority.requireCurrent();
-      const adapter = createStartupOwnerReadAdapter({ parent, parentId, exePath, startupExecutableSha256 });
-      const readUnderClaim = async (read) => {
+      try {
+        return await read();
+      } finally {
         startupReadAuthority.requireCurrent();
-        try {
-          return await read();
-        } finally {
-          startupReadAuthority.requireCurrent();
-        }
-      };
+      }
+    };
+    const config = await readUnderClaim(() => resolveStartupProductRead(startupReadConfig, {
+      dataDir,
+      lstat: (...args) => readUnderClaim(() => fsLstat(...args)),
+      realpath: (...args) => readUnderClaim(() => fsRealpath(...args)),
+    }));
+    startupReadAuthority.requireCurrent();
+    if (config) {
+      const adapter = createStartupOwnerReadAdapter(config);
       const probe = {};
       for (const method of ["lookup", "list", "read"]) {
         const read = adapter[method].bind(adapter);
         probe[method] = (...args) => readUnderClaim(() => read(...args));
       }
-      await readUnderClaim(() => readStartupBoundary({ listening: true, parentId, name, probe }));
+      await readUnderClaim(() => readStartupBoundary({ listening: true, parentId: config.parentId, name: "FreeMusicEngine", probe }));
     }
   } catch {
     // 관측 실패도 초기화 전 보류 상태로 처리한다.

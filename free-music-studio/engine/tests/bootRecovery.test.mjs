@@ -11,9 +11,9 @@ import { planRecovery } from "../src/observe.mjs";
 import { createRecoveryDispatcher } from "../src/dispatch.mjs";
 import { createEngineSettings, bootSettings } from "../src/engineSettings.mjs";
 import { BOOT_HOLD_MESSAGE, BOOT_HOLD_STAGE, classifyBootRecovery, runBootRecovery } from "../src/bootRecovery.mjs";
-import { validOwnerId, validStartupReadPath } from "../src/ownerHelper.mjs";
 import { SCOPED_SITE_ORIGINS } from "../src/security.mjs";
 import { claimFailureLines, createInitGuard, createStartupOwner, STARTING_MESSAGE } from "../src/startup.mjs";
+import { resolveStartupProductRead } from "../src/startupProductRead.mjs";
 import { readStartupBoundary } from "../src/startupReadBoundary.mjs";
 
 const p = path.win32;
@@ -295,7 +295,7 @@ const ENTRY_PARENT_ID = "11:99";
 const ENTRY_DIR_ID = "11:100";
 const ENTRY_SETTINGS_ID = "11:101";
 const ENTRY_CONFIG = Object.freeze({
-  parent: ENTRY_PARENT, parentId: ENTRY_PARENT_ID, exePath: "D:\\synthetic\\fms-owner.exe",
+  exePath: "D:\\synthetic\\resources\\engine\\bin\\fms-owner.exe",
   startupExecutableSha256: "3731e058284844cffca128bc444ea2ba8c1520df20495d5f8f02a38ccc939575",
 });
 const ENTRY_HOLD_STAGE = "기동 상태 확인 필요";
@@ -339,8 +339,8 @@ function entryProbe(outcome, trace, beforeReply) {
 }
 
 async function runEntry({
-  startupReadConfig, outcome, claimCode, platform = "win32", dataDir = ENTRY_DIR,
-  beforeProbeReply, afterListening, afterObservation,
+  startupReadConfig, outcome, claimCode, dataDir = ENTRY_DIR,
+  beforeProbeReply, afterListening, afterObservation, beforeParentReply,
 } = {}) {
   const trace = [];
   const logs = [];
@@ -348,7 +348,6 @@ async function runEntry({
   const state = { ready: false, stage: "시작 중", error: "" };
   const stopped = Symbol("expected process exit");
   const proc = Object.assign(new EventEmitter(), {
-    platform,
     exit(code) {
       trace.push(["exit", code]);
       throw stopped;
@@ -366,7 +365,7 @@ async function runEntry({
   server.close = (done) => { server.listening = false; trace.push("close"); done(); };
   const deps = {
     startupReadConfig, dataDir, path, process: proc, state, SCOPED_SITE_ORIGINS,
-    VERSION: "fixture", GATEWAY_PORT: 47821, validOwnerId, validStartupReadPath, claimFailureLines,
+    VERSION: "fixture", GATEWAY_PORT: 47821, claimFailureLines, resolveStartupProductRead,
     logLine: (line) => logs.push(line),
     createStartupOwner(options) {
       owner = createStartupOwner({ ...options, createServer(fn) { listener = fn; return server; } });
@@ -383,9 +382,19 @@ async function runEntry({
         uninstall() { trace.push("guard-uninstall"); guard.uninstall(); },
       };
     },
+    async fsLstat(file, options) {
+      assert.deepEqual([file, options], [ENTRY_PARENT, { bigint: true }]);
+      if (beforeParentReply) await beforeParentReply({ operation: "lstat", owner, server });
+      return { dev: 11n, ino: 99n, isDirectory: () => true, isSymbolicLink: () => false };
+    },
+    async fsRealpath(file) {
+      assert.equal(file, ENTRY_PARENT);
+      if (beforeParentReply) await beforeParentReply({ operation: "realpath", owner, server });
+      return file;
+    },
     createStartupOwnerReadAdapter(opts) {
       trace.push("adapter");
-      assert.deepEqual(opts, ENTRY_CONFIG);
+      assert.deepEqual(opts, { ...ENTRY_CONFIG, parent: ENTRY_PARENT, parentId: ENTRY_PARENT_ID });
       if (outcome === "adapter-throws") throw new Error("D:\\synthetic\\private-path");
       const beforeRead = beforeProbeReply
         ? (operation) => beforeProbeReply({ operation, owner, server, trace, observed, state })
@@ -451,8 +460,8 @@ async function runEntry({
   };
 }
 
-test("첫 초기화 진입은 기본 미주입 상태에서 기존 폴더·토큰·보관함 순서를 보존한다", async () => {
-  assert.match(MAIN_SRC, /const startupReadConfig = undefined;/);
+test("명시적 검수 모드가 없으면 기존 폴더·토큰·보관함 순서를 보존한다", async () => {
+  assert.match(MAIN_SRC, /const startupReadConfig = selectStartupProductRead\(/);
   const r = await runEntry();
   assert.deepEqual(r.trace, ["claim", "guard-install", "mkdir", "tokens-read", "scoped-create", "scoped-load", "token", "library-create", "library-init"]);
   assert.deepEqual(r.state, { ready: false, stage: "시작 중", error: "" });
@@ -691,19 +700,16 @@ test("선택 읽기 대기 중 감시는 claim 직후 이벤트도 읽기 전에
       assertSelectedReadHeld(r);
     });
   }
-  await t.test("어댑터 준비 직전 close", async () => {
-    let server;
-    const config = {
-      ...ENTRY_CONFIG,
-      get parent() {
-        server.emit("close");
-        return ENTRY_CONFIG.parent;
-      },
-    };
+  await t.test("부모 정체성 응답 중 close", async () => {
+    const metadata = [];
     const r = await runEntry({
-      startupReadConfig: config,
-      afterListening(value) { server = value.server; },
+      startupReadConfig: ENTRY_CONFIG,
+      beforeParentReply({ operation, server }) {
+        metadata.push(operation);
+        server.emit("close");
+      },
     });
+    assert.deepEqual(metadata, ["lstat"]);
     assert.deepEqual(r.trace, ["claim", "guard-install", "guard-uninstall"]);
     assert.deepEqual(r.observed, []);
     assertSelectedReadHeld(r);
@@ -810,16 +816,10 @@ for (const [outcome, readTrace] of [
   });
 }
 
-test("선택된 모드의 누락·손상된 설정과 미지원 플랫폼은 기존 쓰기 경로를 선택하지 않는다", async () => {
+test("선택된 모드의 누락된 핀이나 대상 경로 불일치는 기존 쓰기 경로를 선택하지 않는다", async () => {
   for (const options of [
     { startupReadConfig: null },
-    { startupReadConfig: {} },
-    { startupReadConfig: { ...ENTRY_CONFIG, startupExecutableSha256: undefined } },
-    { startupReadConfig: { ...ENTRY_CONFIG, startupExecutableSha256: "broken" } },
-    { startupReadConfig: { ...ENTRY_CONFIG, parentId: "11:0" } },
-    { startupReadConfig: { ...ENTRY_CONFIG, exePath: "relative.exe" } },
     { startupReadConfig: ENTRY_CONFIG, dataDir: p.join(ENTRY_PARENT, "wrong-leaf") },
-    { startupReadConfig: ENTRY_CONFIG, platform: "darwin" },
   ]) {
     const r = await runEntry(options);
     assert.deepEqual(r.trace, ["claim", "guard-install", "guard-uninstall"]);

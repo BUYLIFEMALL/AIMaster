@@ -22,6 +22,19 @@ const DATA_DIR = process.env.FMS_DATA_DIR || (process.platform === "win32"
   : path.join(require("node:os").homedir(), "Library", "Application Support", "FreeMusicEngine"));
 const ENGINE_DIR = app.isPackaged ? path.join(process.resourcesPath, "engine") : path.join(__dirname, "..", "engine");
 const ICON = app.isPackaged ? path.join(process.resourcesPath, "icon.png") : path.join(__dirname, "build", "icon.png");
+// Only the internal Windows x64 package sets this marker. A missing pin still selects verification.
+const STARTUP_READ_VERIFICATION = app.isPackaged && process.platform === "win32" && process.arch === "x64" &&
+  require("./package.json").fmsStartupReadVerification === true;
+
+function startupReadArguments() {
+  if (!STARTUP_READ_VERIFICATION) return [];
+  let pin = "";
+  try {
+    const text = fs.readFileSync(path.join(__dirname, "startup-owner-pin.json"), "utf8");
+    if (text.length <= 1024) pin = text;
+  } catch {}
+  return ["--fms-startup-read-verification", process.resourcesPath, pin];
+}
 
 // 한 번만 실행 — 두 번째로 켜면 켜진 창을 앞으로(사이트 [엔진 켜기]도 여기로 들어온다)
 if (!app.requestSingleInstanceLock()) {
@@ -29,7 +42,7 @@ if (!app.requestSingleInstanceLock()) {
   return;
 }
 // 사이트 [엔진 켜기] 주소·자동 실행은 설치한 프로그램만 등록한다(개발 모드로 켜면 개발용 electron.exe가 등록돼 꼬였음 — 2026-11-04)
-if (app.isPackaged) app.setAsDefaultProtocolClient("freemusic-engine");
+if (app.isPackaged && !STARTUP_READ_VERIFICATION) app.setAsDefaultProtocolClient("freemusic-engine");
 
 let tray = null;
 let win = null;
@@ -58,7 +71,7 @@ function autoStart() {
   return item ? item.enabled !== false : s.openAtLogin;
 }
 function setAutoStart(on) {
-  if (!app.isPackaged) return;
+  if (!app.isPackaged || STARTUP_READ_VERIFICATION) return;
   app.setLoginItemSettings({ openAtLogin: on, args: AUTOSTART.args, ...(process.platform === "win32" ? { name: AUTOSTART.name } : {}) });
 }
 
@@ -81,7 +94,8 @@ function addLines(text) {
 async function getStatus() {
   try {
     const r = await fetch(STATUS_URL, { signal: AbortSignal.timeout(1500) });
-    return r.ok ? await r.json() : null;
+    const status = r.ok ? await r.json() : null;
+    return STARTUP_READ_VERIFICATION && status?.startupReadVerification !== true ? null : status;
   } catch {
     return null;
   }
@@ -122,14 +136,19 @@ function killTree(c) {
 
 async function startEngine() {
   if (child && child.exitCode == null) return;
+  if (STARTUP_READ_VERIFICATION && path.basename(process.execPath).toLowerCase() !== "freemusicengine.exe") {
+    shell_.message = "검수용 엔진 실행 파일을 확인할 수 없습니다.";
+    push();
+    return;
+  }
   // 이미 다른 엔진이 연결 문을 쓰고 있으면(예전에 PowerShell로 켠 엔진) 끄고 우리가 띄운다
-  if (await getStatus()) {
+  if (!STARTUP_READ_VERIFICATION && await getStatus()) {
     const pids = killManualEngines();
     shell_.message = pids.length ? `예전에 켜 둔 엔진을 끄고 새로 켰습니다(PID ${pids.join(", ")}).` : "";
     await new Promise((r) => setTimeout(r, 2500));
   }
   shell_.pairCode = "";
-  child = spawn(process.execPath, [path.join(ENGINE_DIR, "src", "main.mjs")], {
+  child = spawn(process.execPath, [path.join(ENGINE_DIR, "src", "main.mjs"), ...startupReadArguments()], {
     cwd: ENGINE_DIR,
     windowsHide: true,
     env: { ...process.env, ELECTRON_RUN_AS_NODE: "1", FMS_DESKTOP: app.getVersion() },
@@ -141,7 +160,7 @@ async function startEngine() {
   child.on("exit", (code) => {
     shell_.running = false;
     addLines(`— 엔진이 꺼졌습니다(코드 ${code})`);
-    if (quitting) return;
+    if (quitting || STARTUP_READ_VERIFICATION) return;
     // 갑자기 꺼지면 잠시 뒤 다시 켠다(계속 꺼지면 3번에서 멈추고 창에 알림)
     if (restarts < 3) {
       restarts += 1;
@@ -276,14 +295,19 @@ app.on("window-all-closed", (e) => e.preventDefault()); // 창을 닫아도 작�
 
 app.whenReady().then(async () => {
   // 처음 설치한 뒤 한 번: 자동 실행 켜기(회원이 끄면 그대로 둔다)
-  const st = readSettings();
-  if (!st.autoStartInitialized) {
+  const st = STARTUP_READ_VERIFICATION ? {} : readSettings();
+  if (!STARTUP_READ_VERIFICATION && !st.autoStartInitialized) {
     setAutoStart(true);
     writeSettings({ ...st, autoStartInitialized: true });
   }
   tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }));
   tray.on("click", showWindow);
   updateTray();
+  if (STARTUP_READ_VERIFICATION) {
+    if (!process.argv.includes("--hidden")) showWindow();
+    await startEngine();
+    return;
+  }
   // 이미 사이트와 연결된 PC에서 새 버전으로 바꾼 직후(설치 프로그램이 켬)에는 창 대신 알림만(2026-11-04 주인님 「이게 뜨네 필요한건가」)
   const paired = (() => {
     try {
