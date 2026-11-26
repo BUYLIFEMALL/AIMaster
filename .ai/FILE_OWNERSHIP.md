@@ -1688,3 +1688,5 @@ ENGINE-089-STARTUP-OWNER-SESSION / Codex(Music): Master msg_d03fa378aba1. New fr
 ENGINE-089-STARTUP-OWNER-SESSION / Codex(Music) release: 2026-11-26, claim 3aa16c246, fixed 446040277 / blob b3b904ff932f85316d76aa9cd80f9d98907bde92. Windows D: NTFS 8 top + 29 sub pass, including 4 top + 26 sub new. Clean mismatch preserves lock, exclusive session records one memory effect, lost final needs-check and zero retry. Test processes, artifacts and roots 0. Windows independent QA pending.
 
 ENGINE-089-STARTUP-OWNER-SESSION-NODE / Codex(Music): Master msg_69580f82a072. New free-music-studio/engine/src/startupOwnerSessionAdapter.mjs and free-music-studio/engine/tests/startupOwnerSessionAdapter.test.mjs only, baseline 44604027 / engine 8d44ee34. Injected in-memory child, timers and port/evidence only. Product, Go, I/O, installation and release excluded.
+
+ENGINE-089-STARTUP-OWNER-SESSION-NODE / Codex(Music) release: 2026-11-26, claim 30308d3e5, fixed 7099cf3ba / engine 78b88c15. In-memory Node focused 70/70, related 324/324. No retry or new write authority. Windows independent QA then Mac focused QA pending.
