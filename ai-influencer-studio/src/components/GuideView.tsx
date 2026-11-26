@@ -119,7 +119,7 @@ const PREP = [
   {
     icon: "⚡",
     title: "fal API 키 (MAI·Grok·Seedream·Z-Image를 쓸 때)",
-    desc: "fal 키로 MAI 2.7과 Grok 2.0(각각 참고 사진 5장까지), Seedream 5.0 Pro와 Seedream 5.5를 쓸 수 있어요. 테스트용 Z-Image Turbo는 사진 없이 생성하거나 참고 사진 1장으로 편집할 수 있어요.",
+    desc: "fal 키로 MAI 2.7과 Grok 2.0(각각 참고 사진 5장까지), Seedream 5.0 Pro와 Seedream 5.5를 쓸 수 있어요. Z-Image Turbo는 사진 없이 생성하거나 참고 사진 1장으로 편집할 수 있어요.",
     href: "https://www.buylife.xyz/guides/f5f46fea-6eb4-4886-a006-e89c486cc2f8",
     linkLabel: "📖 fal 키 발급 방법",
   },

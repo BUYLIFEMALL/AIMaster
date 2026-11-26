@@ -60,7 +60,7 @@ export const IMAGE_MODELS: readonly ImageModelOption[] = [
   hosted("fal-seedream-5-pro", "fal", "seedream", "Seedream 5.0 Pro", "참고 사진 10장까지 · 9:16은 1080x1920"),
   hosted("fal-seedream-55", "fal", "seedream-55", "Seedream 5.5", "사진 없이 생성하거나 참고 사진으로 편집 · 9:16은 1080x1920"),
   hosted("fal-grok-2", "fal", "grok", "Grok Imagine 2.0", "참고 사진 5장까지 · 비율 그대로"),
-  hosted("fal-z-image-turbo", "fal", "z-image-turbo", "Z-Image Turbo (테스트용)", "사진 없이 생성하거나 참고 사진 1장으로 편집"),
+  hosted("fal-z-image-turbo", "fal", "z-image-turbo", "Z-Image Turbo", "사진 없이 생성하거나 참고 사진 1장으로 편집"),
 ];
 
 /** 아무것도 고르지 않은 회원 = 지금까지와 같은 모델 */

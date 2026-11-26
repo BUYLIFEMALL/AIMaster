@@ -85,11 +85,11 @@ async function route(body, n) {
 }
 
 // ── 선택 규칙 ──
-test("목록: Replicate 2개·fal 5개, Z-Image Turbo는 fal 테스트 모델, GPT는 OpenAI에만", () => {
+test("목록: Replicate 2개·fal 5개, Z-Image Turbo는 fal 모델, GPT는 OpenAI에만", () => {
   const of = (p) => M.IMAGE_MODELS.filter((m) => m.provider === p).map((m) => [m.tier, m.maxRefs]);
   assert.deepEqual(of("replicate"), [["replicate-seedream-5-pro", 10], ["replicate-grok-2", 1]]);
   assert.deepEqual(of("fal"), [["fal-mai-27", 5], ["fal-seedream-5-pro", 10], ["fal-seedream-55", 10], ["fal-grok-2", 5], ["fal-z-image-turbo", 1]]);
-  assert.match(M.IMAGE_MODELS.find((m) => m.tier === "fal-z-image-turbo").label, /Z-Image Turbo \(테스트용\)/);
+  assert.equal(M.IMAGE_MODELS.find((m) => m.tier === "fal-z-image-turbo").label, "fal · Z-Image Turbo");
   for (const m of M.IMAGE_MODELS) if (/GPT/.test(m.label)) assert.equal(m.provider, "openai");
 });
 
