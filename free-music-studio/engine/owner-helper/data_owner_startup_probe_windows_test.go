@@ -276,6 +276,11 @@ func (p *startupProbe) read(name string, limit int) (startupProof, string) {
 	if limit <= 0 || limit != startupFileLimit(name) {
 		return startupProof{}, "read-unproven"
 	}
+	return p.readListed(name, limit)
+}
+
+// Callers select a fixed, bounded file before using the listed-entry proof.
+func (p *startupProbe) readListed(name string, limit int) (startupProof, string) {
 	if !p.verifyParent() {
 		return startupProof{}, "parent-unproven"
 	}
