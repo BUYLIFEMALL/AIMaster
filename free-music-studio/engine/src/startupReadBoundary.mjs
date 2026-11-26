@@ -15,6 +15,7 @@ const FILE_FIELDS = ["dirId", "entryId", "openedId", "finalId", "kind", "plain",
 const hold = (detail) => Object.freeze({ state: "failed", reason: "needs-check", detail });
 const validId = (id) => validOwnerId(id) && !id.endsWith(":0");
 const sameVolume = (id, parent) => validId(id) && id.startsWith(parent.slice(0, parent.indexOf(":") + 1));
+const isSettingsEntry = ({ name }) => name.toUpperCase().toLowerCase() === SETTINGS;
 const validLeaf = (name) => typeof name === "string" && name.length > 0 && name.isWellFormed() &&
   Buffer.byteLength(name) <= 128 && !/[<>:"/\\|?*\p{Cc}\p{Cf}]/u.test(name) && !/[. ]$/.test(name) &&
   !/^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]) *(?:\.|$)/i.test(name);
@@ -60,17 +61,17 @@ function captureListing(raw, dirId) {
   return { ...list, entries };
 }
 
-async function captureSettings(list, read, parentId) {
+async function captureSettings(list, read) {
   if (list.entries.some(({ name }) => name.toLowerCase().startsWith("." + SETTINGS + ".tmp-"))) {
     return hold("settings-temp-evidence");
   }
   // Match case aliases before accepting that the exact name is absent.
-  const entries = list.entries.filter((entry) => entry.name.toUpperCase().toLowerCase() === SETTINGS);
+  const entries = list.entries.filter(isSettingsEntry);
   if (entries.length === 0) return { fileId: null, bytes: null, gen: 0, value: {} };
   const [entry] = entries;
   const { dirId } = list;
   if (entries.length !== 1 || entry.name !== SETTINGS || entry.kind !== "file" || entry.plain !== true ||
-      entry.id === dirId || entry.id === parentId || !sameVolume(entry.id, dirId)) return hold("settings-entry-unproven");
+      entry.id === dirId || !sameVolume(entry.id, dirId)) return hold("settings-entry-unproven");
 
   let file;
   try {
@@ -104,7 +105,12 @@ async function readExisting({ dirId, parentId, list, read, stillSameTarget }) {
   const capture = async () => {
     const listing = captureListing(await list(dirId), dirId);
     if (!listing) return { failure: hold("listing-unknown") };
-    const settings = await captureSettings(listing, (name, limit) => read(dirId, name, limit), parentId);
+    const parentAliases = listing.entries.filter(({ id }) => id === parentId);
+    if (parentAliases.length > 0) {
+      const detail = parentAliases.some(isSettingsEntry) ? "settings-entry-unproven" : "listing-unknown";
+      return { failure: hold(detail) };
+    }
+    const settings = await captureSettings(listing, (name, limit) => read(dirId, name, limit));
     return settings.state === "failed" ? { failure: settings } : { listing, settings };
   };
   const before = await capture();

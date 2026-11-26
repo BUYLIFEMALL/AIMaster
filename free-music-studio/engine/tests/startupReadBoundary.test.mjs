@@ -277,6 +277,42 @@ test("settings and lock IDs must denote distinct files", async () => {
   await expectHold({ frames: [frame([settings(), same])] }, "listing-unknown", ["lookup", "list", SETTINGS]);
 });
 
+for (const withSettings of [true, false]) {
+  const label = withSettings ? "settings present" : "settings absent";
+  const listedSettings = withSettings ? [settings()] : [];
+  const normal = frame([...listedSettings, lock()]);
+  const alias = frame([...listedSettings, lock(lockBytes("clean"), { entry: { id: PARENT } })]);
+
+  test("a clean lock cannot reuse the parent ID in the first listing: " + label, async () => {
+    await expectHold({ frames: once(alias) }, "listing-unknown", ["lookup", "list"]);
+  });
+
+  test("a clean lock cannot reuse the parent ID in the second listing: " + label, async () => {
+    const firstReads = withSettings ? [SETTINGS, LOCK] : [LOCK];
+    await expectHold({ frames: [normal, alias] }, "listing-unknown", ["lookup", "list", ...firstReads, "list"]);
+  });
+}
+
+for (const kind of ["file", "directory"]) {
+  test("an unrelated direct " + kind + " cannot reuse the parent ID", async () => {
+    const direct = item("other", PARENT, null, { entry: { kind } });
+    const alias = frame([settings(), lock(), direct]);
+    await expectHold({ frames: once(alias) }, "listing-unknown", ["lookup", "list"]);
+    const normal = frame([settings(), lock(), item("other", "11:109", null, { entry: { kind } })]);
+    await expectHold({ frames: [normal, alias] }, "listing-unknown", ["lookup", "list", SETTINGS, LOCK, "list"]);
+  });
+}
+
+test("distinct parent and child IDs allow reordered complete listings without settings", async () => {
+  const entries = [lock(), item("other", "11:109", null)];
+  const f = fixture({ frames: [frame(entries), frame([...entries].reverse())] });
+  assert.deepEqual(await readStartupBoundary(f.input), {
+    state: "observed", kind: "settings-absent", dirId: DIR, settings: { fileId: null, gen: 0, value: {} },
+  });
+  assert.deepEqual(f.calls, ["lookup", "list", LOCK, "list", LOCK, "lookup"]);
+  assert.deepEqual(f.effects, []);
+});
+
 for (const [description, proof] of [
   ["partial read", { eof: false }],
   ["hard links", { linkCount: 2 }],
