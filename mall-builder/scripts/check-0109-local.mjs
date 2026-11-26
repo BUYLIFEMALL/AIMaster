@@ -111,7 +111,7 @@ const expected = b.def
   .replace("(select max(e.created_at) from public.mall_builder_order_events e where e.order_id = o.id and e.to_status = 'shipping')", "mall_builder_private.status_entered_at(o.id, 'shipping')")
   .replace("(select max(e.created_at) from public.mall_builder_order_events e where e.order_id = o.id and e.to_status = 'delivered')", "mall_builder_private.status_entered_at(o.id, 'delivered')");
 check("R2-body-two-lines-only", expected !== b.def && a.def === expected && b.acl === a.acl, `본문 차이 = 기준 시각 두 줄만, 권한·정의자·search_path ${b.acl === a.acl ? "그대로" : "다름"}`);
-const helper = q(`select p.prosecdef || '|' || has_function_privilege('anon', p.oid, 'execute') || '|' || has_function_privilege('authenticated', p.oid, 'execute') || '|' || has_function_privilege('public', p.oid, 'execute') || '|' || array_to_string(p.proconfig, ',') || '|' || p.provolatile
+const helper = q(`select p.prosecdef || '|' || has_function_privilege('anon', p.oid, 'execute') || '|' || has_function_privilege('authenticated', p.oid, 'execute') || '|' || has_function_privilege('public', p.oid, 'execute') || '|' || array_to_string(p.proconfig, ',') || '|' || p.provolatile::text
   from pg_proc p where p.oid = 'mall_builder_private.status_entered_at(uuid,text)'::regprocedure;`);
 check("R3-helper-privileges", helper === 'false|false|false|false|search_path=""|s', `도우미 ${helper}`);
 { const r = run(D, sp + mig(M109)); check("R4-reapply", r.status === 0 && fnSnap() === a.fn && apDef() === a.def, "같은 파일 다시 적용해도 오류·변화 0"); }
