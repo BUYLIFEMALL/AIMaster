@@ -1773,3 +1773,5 @@ MOV-MVS-ARCHIVE-300-SETTINGS / MOV-M4-GIF-PRIVACY-PILOT / CC-MOVIE-01 점유 해
 MOV-MVS-ARCHIVE-300-RELEASE-PREP / CC-MOVIE-01 등록: Master msg_a30b28456e84 및 주인님 다음 업무·공유 지시. .ai/results/MOV-MVS-ARCHIVE-300-RELEASE-PREP-CC-MOVIE-01.md 한 경로만. Git·기존 Vercel 배포 읽기, 후보·원복·시험계정 승인자료. 운영·제품 변경 0.
 
 MOV-MVS-ARCHIVE-300-RELEASE-PREP / CC-MOVIE-01 점유 해제: 2026-11-27, 점유 e140280da, 결과 b107adc4c. f5d8b3489 및 운영 v1.32 12경로·원복 대조, 실행 승인 대기. 운영 쓰기·배포 0.
+
+MOV-MVS-ARCHIVE-300-VERSION-EVIDENCE / CC-MOVIE-01 등록: CC-MUSIC-01 msg_707dbe625af5 참고. .ai/results/MOV-MVS-ARCHIVE-300-RELEASE-PREP-CC-MOVIE-01.md의 버전 메타데이터 근거만 보강. 운영 및 제품 파일 무변경.
