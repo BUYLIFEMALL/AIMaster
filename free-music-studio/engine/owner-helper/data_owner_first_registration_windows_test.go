@@ -5,11 +5,14 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -173,6 +176,7 @@ const firstLockLabName = ".aimaster-data-owner.lock"
 type firstLockLabHooks struct {
 	onFolder     func(firstRegistrationDirectory)
 	beforeCreate func()
+	checkpoint   func(stage, folderID, lockID string, body []byte)
 	write        func(syscall.Handle, []byte) (int, error)
 	flush        func(dir, file syscall.Handle) error
 }
@@ -201,6 +205,12 @@ func observeFirstLockReply(reply *firstLockReply) firstLockReply {
 }
 
 func registerFirstLockInLab(parentPath, parentID, run string, current func() bool, hooks firstLockLabHooks) firstLockObservation {
+	_, lock := observeFirstRegistrationInLab(parentPath, parentID, run, current, hooks)
+	return lock
+}
+
+func observeFirstRegistrationInLab(parentPath, parentID, run string, current func() bool,
+	hooks firstLockLabHooks) (firstFolderObservation, firstLockObservation) {
 	out := firstLockObservation{reply: observeFirstLockReply(nil)}
 	folder := registerFirstFolderWithFollowupInLab(parentPath, parentID, current, nil, func(dir firstRegistrationDirectory) {
 		if hooks.onFolder != nil {
@@ -211,7 +221,7 @@ func registerFirstLockInLab(parentPath, parentID, run string, current func() boo
 	if folder.reply.state != firstFolderCreated {
 		out.reply = observeFirstLockReply(nil)
 	}
-	return out
+	return folder, out
 }
 
 func createFirstLockInLab(dir firstRegistrationDirectory, run string, hooks firstLockLabHooks) (out firstLockObservation) {
@@ -259,6 +269,9 @@ func createFirstLockInLab(dir firstRegistrationDirectory, run string, hooks firs
 	if !onlyNewLock() || !dir.current() {
 		return out
 	}
+	if hooks.checkpoint != nil {
+		hooks.checkpoint(firstRestartEmptyLock, dir.id, id, nil)
+	}
 
 	want := dataOwnerRecord(dir.id, run, "armed")
 	write := hooks.write
@@ -286,6 +299,9 @@ func createFirstLockInLab(dir firstRegistrationDirectory, run string, hooks firs
 	if !ok || !bytes.Equal(got, want) || !onlyNewLock() || !dir.current() {
 		return out
 	}
+	if hooks.checkpoint != nil {
+		hooks.checkpoint(firstRestartArmedLock, dir.id, id, got)
+	}
 	out.reply = firstLockReply{state: "registered", folderID: dir.id, lockID: id}
 	return out
 }
@@ -307,6 +323,274 @@ func firstLockLabRun(t *testing.T) string {
 
 func firstLockLabArmed(folderID, run string) []byte {
 	return []byte("aimaster-data-owner-v1\n" + folderID + "\n" + run + "\narmed\n")
+}
+
+const (
+	firstRestartPeerEnv   = "FMS_FIRST_REGISTRATION_RESTART_PEER"
+	firstRestartParentEnv = "FMS_FIRST_REGISTRATION_RESTART_PARENT"
+	firstRestartIDEnv     = "FMS_FIRST_REGISTRATION_RESTART_PARENT_ID"
+	firstRestartFolder    = "folder-before-lock"
+	firstRestartEmptyLock = "empty-lock-before-write"
+	firstRestartArmedLock = "armed-before-reply"
+)
+
+type firstRestartEvidence struct {
+	FolderID string
+	LockID   string
+	Record   string
+}
+
+type firstRestartNotice struct {
+	State          string
+	PID            int
+	FolderBranch   string
+	FolderAttempts int
+	LockEffects    [4]int // create, write, flush, reread
+	GrantIDs       [2]string
+	CanWrite       bool
+	Evidence       firstRestartEvidence
+}
+
+func firstRestartReadback(t *testing.T, parent string) firstRestartEvidence {
+	t.Helper()
+	folder := filepath.Join(parent, firstFolderLabLeaf)
+	if actual, err := filepath.EvalSymlinks(folder); err != nil || actual != folder {
+		t.Fatalf("first-registration folder unverified: %v", err)
+	}
+	requireFirstFolderEntries(t, parent, firstFolderLabLeaf)
+	evidence := firstRestartEvidence{FolderID: idOfPath(t, folder)}
+	lock := filepath.Join(folder, firstLockLabName)
+	info, err := os.Lstat(lock)
+	if errors.Is(err, os.ErrNotExist) {
+		requireFirstFolderEntries(t, folder)
+		return evidence
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !info.Mode().IsRegular() || info.Size() > dataOwnerMaxBytes {
+		t.Fatal("unexpected first-registration lock metadata")
+	}
+	if actual, err := filepath.EvalSymlinks(lock); err != nil || actual != lock {
+		t.Fatalf("first-registration lock unverified: %v", err)
+	}
+	requireFirstFolderEntries(t, folder, firstLockLabName)
+	evidence.LockID = idOfPath(t, lock)
+	evidence.Record = string(lockLabRead(t, lock))
+	return evidence
+}
+
+func TestDataOwnerFirstRegistrationRestartPeer(t *testing.T) {
+	if os.Getenv(firstRestartPeerEnv) != "1" {
+		t.Skip("first registration restart peer entry only")
+	}
+	root := lockLabRoot(t)
+	parent := os.Getenv(firstRestartParentEnv)
+	parentID := os.Getenv(firstRestartIDEnv)
+	actual, err := filepath.EvalSymlinks(parent)
+	if err != nil || actual != parent || filepath.Dir(parent) != root ||
+		!strings.HasPrefix(filepath.Base(parent), "case-lock-") || !validNonzeroID(parentID) ||
+		idOfPath(t, parent) != parentID {
+		t.Fatal("peer requires its own verified direct synthetic parent")
+	}
+	input := bufio.NewScanner(os.Stdin)
+	output := json.NewEncoder(os.Stdout)
+	send := func(notice firstRestartNotice) {
+		notice.PID = os.Getpid()
+		if err := output.Encode(notice); err != nil {
+			t.Fatal(err)
+		}
+	}
+	send(firstRestartNotice{State: "ready"})
+	if !input.Scan() {
+		t.Fatal("missing first registration peer command")
+	}
+	stage := input.Text()
+	current := func() bool { return true }
+	if stage == "observe" {
+		folder, lock := observeFirstRegistrationInLab(parent, parentID, firstLockLabRun(t), current, firstLockLabHooks{})
+		send(firstRestartNotice{
+			State: lock.reply.state, FolderBranch: folder.reply.state, FolderAttempts: folder.attempts,
+			LockEffects: [4]int{lock.effects.creates, lock.effects.writes, lock.effects.flushes, lock.effects.reads},
+			GrantIDs:    [2]string{lock.reply.folderID, lock.reply.lockID},
+			CanWrite:    lock.reply.state == "registered",
+			Evidence:    firstRestartReadback(t, parent),
+		})
+		if !input.Scan() || input.Text() != "exit" {
+			t.Fatal("missing observer exit command")
+		}
+		return
+	}
+	switch stage {
+	case firstRestartFolder, firstRestartEmptyLock, firstRestartArmedLock:
+	default:
+		t.Fatal("unknown first registration checkpoint")
+	}
+
+	waitAt := func(point, folderID, lockID string, body []byte) {
+		if point != stage {
+			return
+		}
+		send(firstRestartNotice{State: point, Evidence: firstRestartEvidence{
+			FolderID: folderID, LockID: lockID, Record: string(body),
+		}})
+		// The holder cannot proceed or return a grant. Closing the pipe is also a test failure.
+		input.Scan()
+		t.Fatal("interrupted holder was expected to be stopped at its checkpoint")
+	}
+	hooks := firstLockLabHooks{
+		onFolder:   func(dir firstRegistrationDirectory) { waitAt(firstRestartFolder, dir.id, "", nil) },
+		checkpoint: waitAt,
+	}
+	folder, lock := observeFirstRegistrationInLab(parent, parentID, firstLockLabRun(t), current, hooks)
+	t.Fatalf("holder returned without reaching %s: folder=%+v lock=%+v", stage, folder, lock)
+}
+
+func receiveFirstRestartNotice(t *testing.T, peer *lockLabPeer) firstRestartNotice {
+	t.Helper()
+	select {
+	case line, ok := <-peer.lines:
+		var notice firstRestartNotice
+		if !ok || json.Unmarshal([]byte(line), &notice) != nil || notice.PID != peer.pid {
+			t.Fatalf("unexpected first-registration child response: %q", line)
+		}
+		return notice
+	case <-time.After(lockLabTimeout):
+		t.Fatal("first-registration child response timeout")
+		return firstRestartNotice{}
+	}
+}
+
+func startFirstRestartPeer(t *testing.T, f *lockLabFixture, parentID string) *lockLabPeer {
+	t.Helper()
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(exe, "-test.run=^TestDataOwnerFirstRegistrationRestartPeer$", "-test.timeout=45s")
+	cmd.Env = []string{
+		"SystemRoot=" + os.Getenv("SystemRoot"),
+		lockLabRootEnv + "=" + lockLabRoot(t),
+		firstRestartPeerEnv + "=1",
+		firstRestartParentEnv + "=" + f.path,
+		firstRestartIDEnv + "=" + parentID,
+	}
+	in, err := cmd.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = in.Close() })
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = out.Close() })
+	cmd.Stderr = os.Stderr
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	p := &lockLabPeer{cmd: cmd, input: in, lines: make(chan string, 32), wait: make(chan error, 1), pid: cmd.Process.Pid}
+	f.children = append(f.children, p)
+	t.Cleanup(func() {
+		if !p.settled {
+			if err := cmd.Process.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
+				f.keep = true
+				t.Errorf("directly created first-registration child could not be stopped: %v", err)
+				return
+			}
+			p.await(t, false)
+		}
+	})
+	go func() {
+		lines := bufio.NewScanner(out)
+		for lines.Scan() {
+			p.lines <- lines.Text()
+		}
+		close(p.lines)
+		p.wait <- cmd.Wait()
+	}()
+	if ready := receiveFirstRestartNotice(t, p); ready.State != "ready" || p.pid == os.Getpid() {
+		t.Fatalf("first-registration child identity unverified: %+v", ready)
+	}
+	return p
+}
+
+func stopFirstRestartHolder(t *testing.T, p *lockLabPeer) {
+	t.Helper()
+	err := p.cmd.Process.WithHandle(func(raw uintptr) {
+		handle := syscall.Handle(raw)
+		if lifetimeWait(t, handle, 0) != syscall.WAIT_TIMEOUT {
+			t.Fatal("first-registration holder was not alive at its checkpoint")
+		}
+		if err := p.cmd.Process.Kill(); err != nil {
+			t.Fatal(err)
+		}
+		if lifetimeWait(t, handle, uint32(lockLabTimeout.Milliseconds())) != syscall.WAIT_OBJECT_0 {
+			t.Fatal("first-registration holder handle was not signaled")
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.await(t, false)
+	if !p.settled || p.cmd.ProcessState == nil || !p.cmd.ProcessState.Exited() || p.cmd.ProcessState.Success() {
+		t.Fatal("forced first-registration holder exit unconfirmed")
+	}
+	if line, ok := <-p.lines; ok {
+		t.Fatalf("holder produced a response after its checkpoint: %q", line)
+	}
+}
+
+func TestDataOwnerFirstRegistrationRestart(t *testing.T) {
+	for _, stage := range []string{firstRestartFolder, firstRestartEmptyLock, firstRestartArmedLock} {
+		t.Run(stage, func(t *testing.T) {
+			f := newLockLabFixture(t)
+			parentID := idOfPath(t, f.path)
+			holder := startFirstRestartPeer(t, f, parentID)
+			holder.send(t, stage)
+			checkpoint := receiveFirstRestartNotice(t, holder)
+			want := checkpoint.Evidence
+			if checkpoint.State != stage || checkpoint.CanWrite || checkpoint.GrantIDs != ([2]string{}) ||
+				!validNonzeroID(want.FolderID) || want.FolderID == parentID {
+				t.Fatalf("invalid checkpoint: %+v", checkpoint)
+			}
+			switch stage {
+			case firstRestartFolder:
+				if want.LockID != "" || want.Record != "" {
+					t.Fatal("lock present before lock creation")
+				}
+			case firstRestartEmptyLock:
+				if !validNonzeroID(want.LockID) || want.Record != "" {
+					t.Fatal("expected the verified zero-byte lock")
+				}
+			case firstRestartArmedLock:
+				fields := strings.Split(want.Record, "\n")
+				if !validNonzeroID(want.LockID) || len(fields) != 5 || !startupSessionValidToken(fields[2]) ||
+					want.Record != string(firstLockLabArmed(want.FolderID, fields[2])) {
+					t.Fatal("armed checkpoint record did not match")
+				}
+			}
+			stopFirstRestartHolder(t, holder)
+			if got := firstRestartReadback(t, f.path); got != want {
+				t.Fatalf("holder exit changed evidence: got %+v, want %+v", got, want)
+			}
+
+			observer := startFirstRestartPeer(t, f, parentID)
+			observer.send(t, "observe")
+			got := receiveFirstRestartNotice(t, observer)
+			wantNotice := firstRestartNotice{
+				State: "needs-check", PID: observer.pid, FolderBranch: "existing", Evidence: want,
+			}
+			if got != wantNotice {
+				t.Fatalf("fresh child reply: got %+v, want %+v", got, wantNotice)
+			}
+			observer.finish(t)
+			if !observer.settled || observer.cmd.ProcessState == nil || !observer.cmd.ProcessState.Success() ||
+				idOfPath(t, f.path) != parentID || firstRestartReadback(t, f.path) != want {
+				t.Fatal("fresh child exit or evidence preservation unverified")
+			}
+		})
+	}
 }
 
 func TestDataOwnerFirstRegistrationLock(t *testing.T) {
