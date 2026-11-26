@@ -142,7 +142,9 @@ try {
   for (const line of claimFailureLines(err, GATEWAY_PORT)) logLine(line);
   process.exit(1);
 }
-owner.server.on("error", (err) => logLine(`⚠ 연결 문 오류: ${err.message}`));
+owner.server.on("error", startupReadConfig === undefined
+  ? (err) => logLine(`⚠ 연결 문 오류: ${err.message}`)
+  : () => logLine("⚠ 연결 문 오류가 발생했습니다."));
 // 초기화 중 처리 안 된 오류 → 안내·소유권 해제·종료 코드 1(정상 핸들러를 켜면 해제)
 const initGuard = createInitGuard({ owner, log: logLine, exit: (code) => process.exit(code) });
 initGuard.install();

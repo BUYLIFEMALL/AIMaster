@@ -415,14 +415,18 @@ async function runEntry({ startupReadConfig, outcome, claimCode, platform = "win
     if (error !== stopped) throw error;
   }
 
-  return { trace, logs, observed, state, owner, proc, request(method, url, origin) {
-    let status, headers, body;
-    listener({ method, url, headers: { origin } }, {
-      writeHead(code, responseHeaders) { status = code; headers = responseHeaders; },
-      end(value) { body = value; },
-    });
-    return { status, headers, body };
-  } };
+  return {
+    trace, logs, observed, state, owner, proc,
+    emitConnectionError(error) { server.emit("error", error); },
+    request(method, url, origin) {
+      let status, headers, body;
+      listener({ method, url, headers: { origin } }, {
+        writeHead(code, responseHeaders) { status = code; headers = responseHeaders; },
+        end(value) { body = value; },
+      });
+      return { status, headers, body };
+    },
+  };
 }
 
 test("첫 초기화 진입은 기본 미주입 상태에서 기존 폴더·토큰·보관함 순서를 보존한다", async () => {
@@ -431,6 +435,54 @@ test("첫 초기화 진입은 기본 미주입 상태에서 기존 폴더·토�
   assert.deepEqual(r.trace, ["claim", "guard-install", "mkdir", "tokens-read", "scoped-create", "scoped-load", "token", "library-create", "library-init"]);
   assert.deepEqual(r.state, { ready: false, stage: "시작 중", error: "" });
   assert.deepEqual(r.observed, []);
+});
+
+test("기본 미주입에서는 늦은 연결 오류의 기존 문구와 초기화 순서를 보존한다", async () => {
+  const r = await runEntry();
+  r.emitConnectionError(new Error("fixture connection diagnostic"));
+  assert.deepEqual(r.logs, ["⚠ 연결 문 오류: fixture connection diagnostic"]);
+  assert.deepEqual(r.trace, ["claim", "guard-install", "mkdir", "tokens-read", "scoped-create", "scoped-load", "token", "library-create", "library-init"]);
+  assert.deepEqual(r.state, { ready: false, stage: "시작 중", error: "" });
+});
+
+test("합성 보류의 늦은 연결 오류에서 원문이 로그와 상태 응답에 남지 않는다", async () => {
+  const marker = "fixture-private-connection";
+  for (const startupReadConfig of [ENTRY_CONFIG, null]) {
+    const r = await runEntry({ startupReadConfig, outcome: "existing-settings" });
+    const before = [...r.trace];
+    r.emitConnectionError(new Error(marker));
+    assert.deepEqual(r.logs, ["⚠ 연결 문 오류가 발생했습니다."]);
+    const origin = SCOPED_SITE_ORIGINS[0];
+    const status = r.request("GET", "/status", origin);
+    assert.equal(status.status, 200);
+    assert.deepEqual(JSON.parse(status.body), {
+      name: "AI 무료음악 자동화 엔진", version: "fixture", ready: false, stage: ENTRY_HOLD_STAGE, error: ENTRY_HOLD_MESSAGE,
+    });
+    assert.doesNotMatch(JSON.stringify({ logs: r.logs, status }), new RegExp(marker));
+    assert.equal(r.request("OPTIONS", "/pair", origin).status, 204);
+    assert.equal(r.request("POST", "/pair", origin).status, 503);
+    assert.deepEqual(r.trace, before);
+    assert.equal(r.owner.claimed, true);
+    assert.equal(r.owner.active, false);
+  }
+});
+
+test("합성 보류의 연결 오류 처리에서 message getter에 접근하지 않는다", async () => {
+  const r = await runEntry({ startupReadConfig: ENTRY_CONFIG, outcome: "unsupported" });
+  const before = [...r.trace];
+  let reads = 0;
+  r.emitConnectionError({
+    get message() {
+      reads++;
+      throw new Error("fixture-private-getter");
+    },
+  });
+  assert.equal(reads, 0);
+  assert.deepEqual(r.logs, ["⚠ 연결 문 오류가 발생했습니다."]);
+  assert.deepEqual(r.trace, before);
+  assert.deepEqual(r.state, { ready: false, stage: ENTRY_HOLD_STAGE, error: ENTRY_HOLD_MESSAGE });
+  assert.equal(r.owner.claimed, true);
+  assert.equal(r.owner.active, false);
 });
 
 test("포트 확보 실패면 주입 여부와 무관하게 읽기와 초기화에 진입하지 않는다", async () => {
