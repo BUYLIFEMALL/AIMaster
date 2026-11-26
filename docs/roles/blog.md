@@ -1,6 +1,6 @@
 # 블로그
 
-> **임시 담당 · 2026-11-26** — **Codex(Blog)** `codex-win-20261126-blog`가 Claude(Blog)의 블로그 및 SNS 겸임 업무를 맡는다. Master 등록 확인 `msg_49701a3a8978`, Orca 배정 주소 `term_a0dd371d-0091-493a-a192-618940a3c97e`. 티스토리·네이버 블로그·네이버 카페·Threads·Threads 콘텐츠 운영·인스타·카카오는 맥미니 검수 후 Master 로컬 수락. 웹 크롤러 수동 AI 목록 분석(앱 `af2ee5b3b`, 공용 `a8b07bc4c`)을 모의 45/45와 타입 검사 통과로 제출했고 맥미니 독립 검수를 기다린다. [인수인계 및 임시 담당 작업 기록](../HANDOFF_20261126_BLOG_TO_CODEX_BLOG.md)
+> **임시 담당 · 2026-11-26** — **Codex(Blog)** `codex-win-20261126-blog`가 Claude(Blog)의 블로그 및 SNS 겸임 업무를 맡는다. Master 등록 확인 `msg_49701a3a8978`, Orca 배정 주소 `term_a0dd371d-0091-493a-a192-618940a3c97e`. 티스토리·네이버 블로그·네이버 카페·Threads·Threads 콘텐츠 운영·인스타·카카오는 맥미니 검수 후 Master 로컬 수락. 웹 크롤러 수동 AI 목록 분석은 앱 `0619cf564`·공용 `a8b07bc4c`를 맥미니 집중 2/2·독립 2/2(`msg_b0d584ebe372`)로 로컬 수락했다. Python Perplexity 오류 안내와 필수 셀렉터 검증은 앱 `2936c55cc`(트리 `9e6c4a15`), 맥미니 집중 37/37·독립 16/16(`msg_1e5d22f331ff`)으로 로컬 수락했다. 두 변경 모두 미배포이며 실화면·실계정 검수는 별도다. [인수인계 및 임시 담당 작업 기록](../HANDOFF_20261126_BLOG_TO_CODEX_BLOG.md)
 
 > **SNS 겸임** — AI 인플루언서·웹툰·4컷 만화와 블로그 연계를 포함한다. AI 인플루언서 P3의 개별 배정은 `CC-SNS-01`이 맡는다. [SNS 역할](sns.md)
 
