@@ -1734,3 +1734,5 @@ ENGINE-089-DATA-FIRST-REGISTRATION-FOLDER / Codex(Music) release: fdbe7eea0. D: 
 ENGINE-089-DATA-FIRST-REGISTRATION-LOCK / Codex(Music): Master msg_89f45bbca63e, fdbe7eea0 / engine 1893dc9d. free-music-studio/engine/owner-helper/data_owner_first_registration_windows_test.go only. Windows D: synthetic same-handle first lock and armed proof only; no product startup, build or release.
 
 ENGINE-089-DATA-FIRST-REGISTRATION-LOCK / Codex(Music) release: 6b3d26719. Same-handle NTFS lock and previous folder suite 20/20 each; 520 PASS lines, skipped and residual 0. Sole test path released; Windows independent QA pending.
+
+ENGINE-089-DATA-FIRST-REGISTRATION-RESTART / Codex(Music): Master msg_c433f2f22e85, 6b3d26719 / engine a28e9abb7. free-music-studio/engine/owner-helper/data_owner_first_registration_windows_test.go only. Windows D: synthetic three first-registration interruption points and fresh-process readback; no product startup, build or release.
