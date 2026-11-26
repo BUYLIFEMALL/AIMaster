@@ -1,3 +1,11 @@
+### 2026-11-27 04:09 KST — Stage2 통합 후보 범위 판정·Stage3 응답조건 수정
+- SNS `msg_45548898a98e`에 따르면 QA가 통과한 `ffdcd9c16604424355257039ad7ffa193d4f47b4` 6경로 패치는 현재 HEAD에 깨끗이 적용되지 않는다. 전체 AIF dependency stack은 공통 조상 `7c22edca20d7819365d1cba1fde48cd0f760e701` 기준 23경로이며, 고정 6경로 QA의 검수 범위를 넘는다. SNS 보고의 merge-tree는 21 merge·2 add·충돌 표식 0이라고 한다.
+- Master가 읽기 전용으로 확인한 최신 HEAD `3bc5f1a5857aaaed257c4f5f7b97eae2dada6961`의 AIF subtree는 공통 조상 subtree와 같은 `a8f2173c3983b047200c48bb5ec615d3d59cda47`; 후보 AIF subtree는 `a94f2a5f9349704e167cbb8fe67a239523f89125`. 공통 조상→후보는 23개 경로 전부 AIF 폴더 안이며, 후보 `character-preview/route.ts`는 HEAD에 없다. Stage2 통합은 보류하고 주인님께 6경로 후보 격리 유지 또는 23경로 새 후보 구성 승인을 요청한다. 23경로를 택하면 새 고정 SHA/tree/manifest와 Windows 독립 QA가 필요하다.
+- SNS `msg_a5735ae08870`가 Stage3 응답조건을 정정했다: 삭제 성공 뒤 사진·영상 항목은 목록 응답에서 제외되지만 AIF 목록 HTTP는 200, 새 AVS `sourceRef` GET은 404, 이미 없는 사진은 기존대로 200 `removed:0`이며 실제 삭제 성공과 구분한다. 이는 설계 제안의 acceptance contract다.
+- Stage3 설계의 주인님 결정 항목은 계속 대기: private table/trigger/RPC 허용, tombstone 보존 기간, 구버전 요청 종료 증명 실패 시 기능 off, 이미 발급된 URL 회수 범위, Stage2/Stage3 출시 순서. 권고 외 구현·migration은 0.
+- Harness sync after round0064: RUNNING_WITH_HUMAN_PENDING, rev40/seq744, sourceCheckedAt 2026-11-26T19:09:15.000Z, event sync-c50dd97b-e00e-4192-ae82-a1d251bf493d; 12 roles, 96 assignments, ownerCoverage 11/12 due.
+- 후속: 결정 전 Stage2 candidate·Stage3 코드는 건드리지 않음. Stage2 확장 승인이 오면 별도 23경로 후보→독립 QA→Master 인수 순으로 진행. Harness rev40/seq744의 ownerCoverage 11/12 due 유지; Music dispatch 문제는 round0063에 기록했고 재발송하지 않았다.
+
 ### 2026-11-27 04:05 KST — AIF Stage3 설계 결정 대기·Stage2 통합 경로 점검·Music 라우팅 오류
 - SNS `msg_5922630f848f` 설계 응답을 검토했다. 권고는 비공개 artifact/tombstone 표, 사진·영상 ID별 durable 상태, 잠금/토큰 기반 쓰기 permit, 기존 AIF 색인과 Storage writer 전체 직렬화, 종료가 증명된 옛 API/worker 요청 drain 뒤 기능 활성화, 실패 시 fail-closed다. DB/API/Storage 동시성이나 운영 권한을 실험한 결과가 아니라 설계안이다.
 - 주인님 결정 필요: (1) AIF 전용 신규 private table과 `member_assets` trigger/RPC grant, (2) 최소 tombstone을 회원 탈퇴 때까지 보존할지, (3) 이전 앱·worker·Storage 요청 drain을 증명 못 하면 기능을 계속 꺼둘지, (4) 신규 `sourceRef` 404만 계약으로 삼고 기존 signed URL은 만료를 기다릴지 아니면 즉시 폐기 범위를 추가할지, (5) Stage2를 별도 release할지 Stage3와 묶을지. SNS 권고와 차이를 `AIF-STAGE3-DELETE-ACCEPTANCE-DESIGN`에 정리했고, 결정 전 코드·migration 금지.
