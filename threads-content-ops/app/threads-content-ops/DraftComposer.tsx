@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, ExternalLink, FilePenLine, FolderCog, FolderInput, LoaderCircle, Pencil, RotateCcw } from "lucide-react";
+import { AlertTriangle, CalendarClock, ChevronLeft, ChevronRight, ExternalLink, FilePenLine, FolderCog, FolderInput, ImagePlus, LoaderCircle, Pencil, RotateCcw, Upload, X } from "lucide-react";
 import RetentionNotice from "./RetentionNotice";
 import { retentionDaysLeft } from "@/threads-content-ops/lib/retention";
 import { POST_STATUS, POST_STATUSES, safePostLink, type PostCounts, type PostStatus } from "@/threads-content-ops/lib/postStatus";
@@ -11,8 +11,18 @@ import { CategoryChip } from "./ViralCollector";
 import { moveDrafts, runDraftAction } from "./web-actions";
 import { FreePhotoPicker } from "./FreePhotoPicker";
 import SendToWorkspaceButton from "./SendToWorkspaceButton";
-import { MAX_MEDIA, type PostMedia } from "@/threads-content-ops/lib/media";
+import {
+  MAX_MEDIA,
+  MEDIA_BUCKET,
+  MEDIA_RETENTION_DAYS,
+  formatMediaSize,
+  imageExtensionForFile,
+  memberMediaFolder,
+  partitionImageUploadFiles,
+  type PostMedia,
+} from "@/threads-content-ops/lib/media";
 import { IS_STANDALONE } from "@/threads-content-ops/lib/deployment";
+import { createClient } from "@/lib/supabase/client";
 
 type Account = { id: string; username: string | null };
 type Draft = {
@@ -106,7 +116,14 @@ function DraftCard({ draft, categories, categoryId, account, busy, onRun }: {
   const [editing, setEditing] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   const [scheduledAt, setScheduledAt] = useState(() => localDateTime(new Date(Date.now() + 30 * 60_000)));
+  const [dragActive, setDragActive] = useState(false);
+  const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null);
+  const [uploadIssues, setUploadIssues] = useState<Array<{ id: string; name: string; message: string }>>([]);
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cancelUploadRef = useRef(false);
+  const dragDepthRef = useRef(0);
   useEffect(() => { setBody(draft.body); }, [draft.body]);
   // 서버 목록이 새로 오면 그때만 맞춘다(수정 중이면 그대로). 수정이 끝나는 순간 옛 목록으로 되돌리면 저장 직후 뺀 사진이 몇 초 다시 보였다.
   const editingRef = useRef(editing);
@@ -118,18 +135,127 @@ function DraftCard({ draft, categories, categoryId, account, busy, onRun }: {
     el.style.height = "auto"; el.style.height = `${el.scrollHeight + 4}px`;
   }, [body, editing]);
   useEffect(() => { if (editing) bodyRef.current?.focus(); }, [editing]);
+  useEffect(() => {
+    if (previewIndex === null) return;
+    if (previewIndex >= media.length) { setPreviewIndex(null); return; }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPreviewIndex(null);
+      else if (event.key === "ArrowLeft") setPreviewIndex((cur) => (cur !== null && cur > 0 ? cur - 1 : cur));
+      else if (event.key === "ArrowRight") setPreviewIndex((cur) => (cur !== null && cur < media.length - 1 ? cur + 1 : cur));
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [previewIndex, media.length]);
   const status = POST_STATUS[draft.status as PostStatus] ?? { label: draft.status, tone: "bg-neutral-100 text-neutral-600" };
   const isDraft = draft.status === "draft";
   const length = body.trim().length;
   const canPost = length > 0 && length <= 500 && Boolean(account);
   const link = safePostLink(draft.permalink);
+  const remainingSlots = Math.max(0, MAX_MEDIA - media.length);
+
+  const pushUploadIssues = (items: Array<{ name: string; message: string }>) => {
+    if (!items.length) return;
+    const stamp = Date.now();
+    setUploadIssues((current) => [
+      ...current,
+      ...items.map((item, idx) => ({ id: `${stamp}-${idx}-${Math.random().toString(36).slice(2, 7)}`, ...item })),
+    ]);
+  };
+
+  const moveMedia = (index: number, delta: -1 | 1) => setMedia((current) => {
+    const target = index + delta;
+    if (target < 0 || target >= current.length) return current;
+    const next = [...current];
+    [next[index], next[target]] = [next[target], next[index]];
+    return next;
+  });
+
+  const handleImageFiles = async (rawFiles: File[]) => {
+    if (!rawFiles.length || uploading || busy) return;
+    const { accepted, rejected } = partitionImageUploadFiles(rawFiles, media.length, MAX_MEDIA);
+    if (rejected.length) {
+      pushUploadIssues(rejected.map((item) => ({ name: item.name, message: item.message })));
+    }
+    if (!accepted.length) return;
+
+    cancelUploadRef.current = false;
+    setUploading({ done: 0, total: accepted.length });
+    try {
+      const supabase = createClient();
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        pushUploadIssues([{ name: "인증 확인", message: "로그인 상태를 확인하지 못했습니다. 새로고침 후 다시 시도해 주세요." }]);
+        return;
+      }
+      let completed = 0;
+      for (const file of accepted) {
+        if (cancelUploadRef.current) {
+          pushUploadIssues([{ name: "업로드 취소됨", message: `${completed}장 업로드 후 나머지 ${accepted.length - completed}장을 취소했습니다.` }]);
+          break;
+        }
+        const ext = imageExtensionForFile(file);
+        const storagePath = `${memberMediaFolder(user.id, "up")}/${crypto.randomUUID()}.${ext}`;
+        const { error: uploadError } = await supabase.storage.from(MEDIA_BUCKET).upload(storagePath, file, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: file.type || (ext === "png" ? "image/png" : "image/jpeg"),
+        });
+        if (uploadError) {
+          pushUploadIssues([{ name: file.name, message: `업로드 실패: ${uploadError.message}` }]);
+        } else {
+          const { data } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(storagePath);
+          setMedia((current) => (
+            current.length >= MAX_MEDIA || current.some((m) => m.url === data.publicUrl)
+              ? current
+              : [...current, { url: data.publicUrl, type: "IMAGE", size: file.size }]
+          ));
+        }
+        completed += 1;
+        setUploading({ done: completed, total: accepted.length });
+      }
+    } catch (uploadErr) {
+      pushUploadIssues([{
+        name: "이미지 업로드",
+        message: uploadErr instanceof Error ? uploadErr.message : "업로드 중 오류가 발생했습니다.",
+      }]);
+    } finally {
+      setUploading(null);
+      cancelUploadRef.current = false;
+    }
+  };
+
+  const onDropZoneDragEnter = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    dragDepthRef.current += 1;
+    if (!busy && !uploading && remainingSlots > 0) setDragActive(true);
+  };
+  const onDropZoneDragOver = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  const onDropZoneDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) setDragActive(false);
+  };
+  const onDropZoneDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    dragDepthRef.current = 0;
+    setDragActive(false);
+    const files = Array.from(event.dataTransfer?.files ?? []);
+    if (files.length) void handleImageFiles(files);
+  };
+
   const submit = async (intent: "save" | "publish" | "schedule" | "cancel" | "retry", success: string) => {
-    if (busy || pending) return;
+    if (busy || pending || uploading) return;
     if (intent === "publish" && !window.confirm(`이 콘텐츠를 ${account?.username ? `@${account.username}` : "연결된 계정"}에 지금 포스팅하시겠습니까?`)) return;
     setPending(intent);
     try {
       const ok = await onRun(() => runDraftAction({ draftId: draft.id, intent, body, scheduledAt: intent === "schedule" ? toIsoOrRaw(scheduledAt) : undefined, media: editing ? media : undefined }), success);
-      if (ok) setEditing(false);
+      if (ok) { setEditing(false); setUploadIssues([]); }
     } finally { setPending(null); }
   };
 
@@ -164,14 +290,249 @@ function DraftCard({ draft, categories, categoryId, account, busy, onRun }: {
         {editing && <span className="text-[11px] text-neutral-400">발행/예약 시 수정한 본문이 함께 저장됩니다</span>}
       </div>
     )}
-    {media.length > 0 && <div className="mt-3">
-      <p className="text-xs text-neutral-500">첨부 미디어 {media.length}개 (이미지 {media.filter((item) => item.type === "IMAGE").length} · 영상 {media.filter((item) => item.type === "VIDEO").length})</p>
-      <div className="mt-2 flex gap-2 overflow-x-auto">{media.map((item, index) => item.type === "VIDEO"
-        ? <video key={item.url} src={item.url} preload="metadata" muted className="h-20 w-20 shrink-0 rounded-lg object-cover" aria-label={`첨부 영상 ${index + 1}`} />
-        // eslint-disable-next-line @next/next/no-img-element
-        : <span key={item.url} className="relative shrink-0"><img src={item.url} alt={`첨부 이미지 ${index + 1}`} className="h-20 w-20 rounded-lg object-cover" />{editing && <button type="button" aria-label={`첨부 이미지 ${index + 1} 빼기`} disabled={busy} onClick={() => setMedia((current) => current.filter((m) => m.url !== item.url))} className="absolute right-1 top-1 rounded-full bg-black/70 px-1.5 text-xs font-bold text-white">✕</button>}</span>)}</div>
+    {media.length > 0 && <div className="mt-3 rounded-xl border border-neutral-200 bg-white p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-semibold text-neutral-700">
+          첨부 미디어 {media.length}/{MAX_MEDIA}개
+          <span className="ml-1.5 font-normal text-neutral-500">
+            (이미지 {media.filter((item) => item.type === "IMAGE").length} · 영상 {media.filter((item) => item.type === "VIDEO").length})
+          </span>
+        </p>
+        <span className="text-[11px] text-neutral-400">카드를 눌러 크게 미리보기{editing ? " · ◀ ▶로 순서 변경" : ""}</span>
+      </div>
+      <ul className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+        {media.map((item, index) => {
+          const sizeLabel = formatMediaSize(item.size);
+          return <li key={item.url} className="group flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50">
+            <div className="relative aspect-square w-full overflow-hidden bg-neutral-100">
+              {item.type === "VIDEO" ? (
+                <video
+                  src={item.url}
+                  preload="metadata"
+                  muted
+                  onClick={() => setPreviewIndex(index)}
+                  className="h-full w-full cursor-pointer object-cover"
+                  aria-label={`첨부 영상 ${index + 1} 크게 보기`}
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setPreviewIndex(index)}
+                  aria-label={`첨부 이미지 ${index + 1} 크게 미리보기`}
+                  className="block h-full w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={item.url} alt={`첨부 이미지 ${index + 1}`} className="h-full w-full object-cover transition-transform duration-150 group-hover:scale-105" />
+                </button>
+              )}
+              <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-full bg-neutral-900/80 px-2 py-0.5 text-[10px] font-bold text-[#ffffff]">
+                #{index + 1}
+              </span>
+              {sizeLabel && (
+                <span className="pointer-events-none absolute bottom-1.5 left-1.5 rounded bg-neutral-900/75 px-1.5 py-0.5 text-[10px] font-medium text-[#ffffff]">
+                  {sizeLabel}
+                </span>
+              )}
+              {editing && (
+                <button
+                  type="button"
+                  aria-label={`첨부 ${item.type === "VIDEO" ? "영상" : "이미지"} ${index + 1} 빼기`}
+                  disabled={busy || Boolean(uploading)}
+                  onClick={() => setMedia((current) => current.filter((m) => m.url !== item.url))}
+                  className="absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-neutral-900/80 text-xs font-bold text-[#ffffff] hover:bg-rose-600 disabled:opacity-50"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+            {editing && media.length > 1 && (
+              <div className="flex items-center justify-between border-t border-neutral-200 bg-white px-2 py-1">
+                <button
+                  type="button"
+                  aria-label={`미디어 ${index + 1} 앞으로 이동`}
+                  disabled={busy || Boolean(uploading) || index === 0}
+                  onClick={() => moveMedia(index, -1)}
+                  className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] font-semibold text-neutral-700 hover:bg-neutral-100 disabled:opacity-35"
+                >
+                  <ChevronLeft size={12} />앞으로
+                </button>
+                <button
+                  type="button"
+                  aria-label={`미디어 ${index + 1} 뒤로 이동`}
+                  disabled={busy || Boolean(uploading) || index === media.length - 1}
+                  onClick={() => moveMedia(index, 1)}
+                  className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] font-semibold text-neutral-700 hover:bg-neutral-100 disabled:opacity-35"
+                >
+                  뒤로<ChevronRight size={12} />
+                </button>
+              </div>
+            )}
+          </li>;
+        })}
+      </ul>
     </div>}
-    {isDraft && editing && <div className="mt-3"><FreePhotoPicker defaultQuery="" remaining={MAX_MEDIA - media.length} disabled={busy} onPicked={(item) => setMedia((current) => (current.length >= MAX_MEDIA || current.some((m) => m.url === item.url) ? current : [...current, item]))} /></div>}
+    {isDraft && editing && <div className="mt-3 space-y-2.5">
+      <div
+        onDragEnter={onDropZoneDragEnter}
+        onDragOver={onDropZoneDragOver}
+        onDragLeave={onDropZoneDragLeave}
+        onDrop={onDropZoneDrop}
+        className={`rounded-xl border-2 border-dashed p-4 transition-colors ${
+          dragActive
+            ? "border-blue-500 bg-blue-50/70"
+            : remainingSlots === 0
+            ? "border-neutral-200 bg-neutral-100/70"
+            : "border-neutral-300 bg-white hover:border-blue-400"
+        }`}
+      >
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/jpeg,image/png"
+          multiple
+          className="hidden"
+          disabled={busy || Boolean(uploading) || remainingSlots === 0}
+          onChange={(event) => {
+            const files = Array.from(event.target.files ?? []);
+            event.target.value = "";
+            if (files.length) void handleImageFiles(files);
+          }}
+        />
+        <div className="flex flex-col items-center justify-between gap-3 text-center sm:flex-row sm:text-left">
+          <div className="flex items-center gap-3">
+            <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${dragActive ? "bg-blue-600 text-[#ffffff]" : "bg-blue-50 text-blue-700"}`}>
+              {uploading ? <LoaderCircle size={18} className="animate-spin" /> : dragActive ? <Upload size={18} /> : <ImagePlus size={18} />}
+            </span>
+            <div>
+              <p className="text-xs font-bold text-neutral-900">
+                {uploading
+                  ? `이미지 업로드 중… (${uploading.done}/${uploading.total}장)`
+                  : dragActive
+                  ? "여기에 이미지를 놓아 업로드하세요"
+                  : remainingSlots === 0
+                  ? `최대 ${MAX_MEDIA}개가 모두 첨부되었습니다`
+                  : "다중 이미지 드래그앤드롭 또는 파일 선택"}
+              </p>
+              <p className="mt-0.5 text-[11px] text-neutral-500">
+                JPEG·PNG · 장당 최대 8MB · 남은 슬롯 {remainingSlots}개 · 업로드 파일은 {MEDIA_RETENTION_DAYS}일 보관 후 자동 정리됩니다
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {uploading ? (
+              <button
+                type="button"
+                onClick={() => { cancelUploadRef.current = true; }}
+                className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+              >
+                업로드 취소
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={busy || remainingSlots === 0}
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-300 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-800 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Upload size={13} />이미지 선택
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+      {uploadIssues.length > 0 && (
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-800">
+              <AlertTriangle size={14} />업로드 제외·실패 {uploadIssues.length}건
+            </p>
+            <button
+              type="button"
+              onClick={() => setUploadIssues([])}
+              className="rounded-md border border-rose-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"
+            >
+              전체 닫기
+            </button>
+          </div>
+          <ul className="mt-2 space-y-1.5">
+            {uploadIssues.map((issue) => (
+              <li key={issue.id} className="flex items-start justify-between gap-2 rounded-lg bg-white/80 px-2.5 py-1.5 text-xs text-rose-800">
+                <span className="min-w-0 break-words">
+                  <strong className="font-semibold">{issue.name}</strong> — {issue.message}
+                </span>
+                <button
+                  type="button"
+                  aria-label={`${issue.name} 알림 취소`}
+                  onClick={() => setUploadIssues((current) => current.filter((item) => item.id !== issue.id))}
+                  className="shrink-0 rounded border border-rose-200 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"
+                >
+                  취소
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <FreePhotoPicker defaultQuery="" remaining={remainingSlots} disabled={busy || Boolean(uploading)} onPicked={(item) => setMedia((current) => (current.length >= MAX_MEDIA || current.some((m) => m.url === item.url) ? current : [...current, item]))} />
+    </div>}
+    {previewIndex !== null && media[previewIndex] && (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`첨부 미디어 ${previewIndex + 1} 미리보기`}
+        onClick={() => setPreviewIndex(null)}
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+      >
+        <div
+          onClick={(event) => event.stopPropagation()}
+          className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+        >
+          <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
+            <p className="text-sm font-bold text-neutral-900">
+              카드 미리보기 #{previewIndex + 1} / {media.length}
+              {formatMediaSize(media[previewIndex].size) ? ` · ${formatMediaSize(media[previewIndex].size)}` : ""}
+            </p>
+            <button
+              type="button"
+              onClick={() => setPreviewIndex(null)}
+              aria-label="미리보기 닫기"
+              className="inline-flex items-center gap-1 rounded-lg border border-neutral-300 bg-white px-2.5 py-1 text-xs font-semibold text-neutral-700 hover:bg-neutral-100"
+            >
+              <X size={13} />닫기
+            </button>
+          </div>
+          <div className="flex max-h-[70vh] items-center justify-center bg-neutral-950 p-3">
+            {media[previewIndex].type === "VIDEO" ? (
+              <video src={media[previewIndex].url} controls className="max-h-[65vh] max-w-full rounded-lg" />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={media[previewIndex].url} alt={`첨부 이미지 ${previewIndex + 1} 확대`} className="max-h-[65vh] max-w-full rounded-lg object-contain" />
+            )}
+          </div>
+          {media.length > 1 && (
+            <div className="flex items-center justify-between border-t border-neutral-200 bg-neutral-50 px-4 py-2.5">
+              <button
+                type="button"
+                disabled={previewIndex === 0}
+                onClick={() => setPreviewIndex((cur) => (cur !== null && cur > 0 ? cur - 1 : cur))}
+                className={`${buttonClass} inline-flex items-center gap-1`}
+              >
+                <ChevronLeft size={13} />이전 카드
+              </button>
+              <span className="text-xs text-neutral-500">키보드 ← / → · ESC 닫기</span>
+              <button
+                type="button"
+                disabled={previewIndex === media.length - 1}
+                onClick={() => setPreviewIndex((cur) => (cur !== null && cur < media.length - 1 ? cur + 1 : cur))}
+                className={`${buttonClass} inline-flex items-center gap-1`}
+              >
+                다음 카드<ChevronRight size={13} />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    )}
     {(draft.status === "failed" || draft.status === "publishing") && draft.error_message && <p role="alert" className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{draft.error_message}</p>}
     {draft.status === "scheduled" && draft.scheduled_at && <p className="mt-3 flex items-center gap-1 text-xs font-semibold text-amber-800"><CalendarClock size={13} />{new Date(draft.scheduled_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })} 예약</p>}
     {draft.status === "published" && <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800"><span className="font-semibold">✓ 포스팅완료{draft.published_at ? ` · ${new Date(draft.published_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}` : ""}</span>{link ? <a className="inline-flex items-center gap-1 font-bold underline" href={link} target="_blank" rel="noopener noreferrer"><ExternalLink size={13} />게시글 보기</a> : <span>Threads 계정에서 게시글을 확인하세요.</span>}</div>}
@@ -183,10 +544,10 @@ function DraftCard({ draft, categories, categoryId, account, busy, onRun }: {
     </div>}
     <div className="mt-3 flex flex-wrap justify-end gap-2">
       {isDraft && <>
-        {editing && <button type="button" className={buttonClass} disabled={busy} onClick={() => { setBody(draft.body); setMedia(Array.isArray(draft.media) ? draft.media : []); setEditing(false); }}>수정 취소</button>}
+        {editing && <button type="button" className={buttonClass} disabled={busy} onClick={() => { cancelUploadRef.current = true; setBody(draft.body); setMedia(Array.isArray(draft.media) ? draft.media : []); setUploadIssues([]); setEditing(false); }}>수정 취소</button>}
         <button type="button" className={`${buttonClass} inline-flex items-center gap-1`} disabled={busy || editing} onClick={() => setEditing(true)}><Pencil size={12} />{editing ? "수정 중" : "수정"}</button>
-        <button type="button" className={buttonClass} disabled={busy || !body.trim()} onClick={() => void submit("save", "수정한 본문과 첨부 사진을 저장했습니다.")}>{pending === "save" ? "저장 중…" : "저장"}</button>
-        <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-bold text-[#ffffff] hover:bg-neutral-700 disabled:cursor-not-allowed disabled:bg-neutral-300" disabled={busy || !canPost} onClick={() => void submit("publish", "Threads에 포스팅완료했습니다. 아래 완료 상태와 게시글 링크를 확인하세요.")}>{pending === "publish" && <LoaderCircle size={13} className="animate-spin" />}{pending === "publish" ? "포스팅 중…" : "지금 발행"}</button>
+        <button type="button" className={buttonClass} disabled={busy || Boolean(uploading) || !body.trim()} onClick={() => void submit("save", "수정한 본문과 첨부 사진을 저장했습니다.")}>{pending === "save" ? "저장 중…" : "저장"}</button>
+        <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-bold text-[#ffffff] hover:bg-neutral-700 disabled:cursor-not-allowed disabled:bg-neutral-300" disabled={busy || Boolean(uploading) || !canPost} onClick={() => void submit("publish", "Threads에 포스팅완료했습니다. 아래 완료 상태와 게시글 링크를 확인하세요.")}>{pending === "publish" && <LoaderCircle size={13} className="animate-spin" />}{pending === "publish" ? "포스팅 중…" : "지금 발행"}</button>
       </>}
       {isDraft && !account && <p className="w-full text-right text-xs text-amber-800">이 콘텐츠의 Threads 계정을 다시 연결한 뒤 발행하세요.</p>}
       {draft.status === "scheduled" && <button type="button" className={buttonClass} disabled={busy} onClick={() => void submit("cancel", "예약을 취소하고 검토 대기로 되돌렸습니다. 수정 후 다시 발행하거나 예약할 수 있습니다.")}>예약 취소</button>}

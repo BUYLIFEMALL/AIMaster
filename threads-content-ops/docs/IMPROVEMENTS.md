@@ -32,7 +32,7 @@
 | **IMP-09** | 사이드바 대시보드 메뉴 검은색 직사각형 바 및 텍스트 묻힘 버그 | UI/버그 | **P0 (긴급)** | ✅ **완료 (v1.97)** | `ContentOpsSidebar.tsx` |
 | **IMP-04** | 5단계 파이프라인(수집➔생성➔보관➔계정➔제휴) 프로세스 맵 위젯 부재 | UX/기능 | **P1 (높음)** | 🔄 로컬 완료 (2026-11-27 · 미배포) | `OperationsDashboard.tsx` |
 | **IMP-05** | 글 생성 시 실시간 500자 프로그레스 바 및 훅/본문/CTA 가이드 강화 | 기능/편의성 | **P1 (높음)** | 🔄 로컬 완료 (2026-11-27 · 미배포) | `AttentionComposer.tsx` |
-| **IMP-06** | 콘텐츠 보관함 내 드래그앤드롭 다중 이미지 업로더 및 카드 미리보기 | 기능/UX | **P1 (높음)** | ⚪ 대기 (차기 과제) | `DraftComposer.tsx`, `lib/media.ts` |
+| **IMP-06** | 콘텐츠 보관함 내 드래그앤드롭 다중 이미지 업로더 및 카드 미리보기 | 기능/UX | **P1 (높음)** | 🔄 로컬 완료 (2026-11-27 · 미배포) | `DraftComposer.tsx`, `lib/media.ts` |
 | **IMP-07** | 예약 발행 캘린더 뷰(월간/주간 타임테이블) 기능 신설 | 기능확장 | **P2 (보통)** | ⚪ 대기 (차기 과제) | `DraftComposer.tsx`, `lib/scheduledDispatch.ts` |
 | **IMP-08** | 계정 토큰 만료일 실시간 알림 뱃지 및 원클릭 갱신 가이드 | 편의성/안정성 | **P2 (보통)** | ⚪ 대기 (차기 과제) | `OperationsDashboard.tsx`, `AccountOperations.tsx` |
 
@@ -125,13 +125,16 @@
   - 이미지 첨부 시 파일 선택 대화상자 위주로 되어 있어 여러 장의 카드뉴스나 상품 사진을 신속하게 올리기 불편함.
 - **영향**: 비주얼 미디어 중심의 스레드 포스팅 작성 속도 저하.
 - **우선순위**: **P1 (높음)**
-- **처리 상태**: 대기
+- **처리 상태**: 🔄 **로컬 완료 (2026-11-27 · 미배포)**
 - **관련 파일**:
   - `threads-content-ops/app/threads-content-ops/DraftComposer.tsx`
   - `threads-content-ops/lib/media.ts`
-- **남은 작업**:
-  - 점선 드래그앤드롭 파일 업로드 영역 추가.
-  - 업로드된 이미지 순서 변경 및 캐러셀 미리보기 UI 개선.
+  - `threads-content-ops/tests/draft-actions.test.cjs`
+- **완료 내용**:
+  - `lib/media.ts`에 다중 이미지 검증 유틸(`partitionImageUploadFiles`, `imageExtensionForFile`, `formatMediaSize`, `SUPPORTED_IMAGE_MIME_TYPES`) 추가 — JPEG/PNG, 8MB, 최대 20개 제한을 기존 정책 그대로 유지하며 거절 사유별 분류.
+  - `DraftComposer.tsx` 초안 수정 모드에 점선 드래그앤드롭 다중 이미지 업로더(클릭·드롭 병행, 기존 `MEDIA_BUCKET`·`memberMediaFolder(user.id, "up")` 재사용), 업로드 진행 중 **「업로드 취소」** 버튼, 용량 초과·미지원 형식·업로드 실패 시 항목별 **「취소」** 및 **「전체 닫기」**가 가능한 사용자 취소형 알림 UI 구현.
+  - 첨부 미디어 카드 그리드 미리보기(순서 번호·용량 표시·수정 모드 `◀`/`▶` 순서 변경·개별 삭제) 및 클릭 확대 카드 미리보기 모달(좌우 탐색·ESC 닫기) 추가.
+  - `tests/draft-actions.test.cjs`에 `partitionImageUploadFiles` 경계·예외 단위 회귀 테스트 추가.
 
 ---
 

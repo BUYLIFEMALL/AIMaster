@@ -249,3 +249,38 @@ test("페르소나 생성도 회원 권한·본인 AI 키가 없으면 호출하
     assert.equal(state.generations.length, 0);
   }
 });
+
+function loadMediaLib() {
+  const mediaSource = fs.readFileSync(path.join(root, "threads-content-ops/lib/media.ts"), "utf8");
+  const mediaCompiled = ts.transpileModule(mediaSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const mod = { exports: {} };
+  vm.runInNewContext(mediaCompiled, { module: mod, exports: mod.exports, process, Error, Set, Number, Math, decodeURIComponent }, { filename: "media.ts" });
+  return mod.exports;
+}
+
+test("IMP-06 다중 이미지 업로드 검증: JPEG·PNG 8MB 이하만 수락하고 초과·미지원·개수초과를 사유별로 분리한다", () => {
+  const media = loadMediaLib();
+  const files = [
+    { name: "card-1.jpg", type: "image/jpeg", size: 512 * 1024 },
+    { name: "exact-8mb.png", type: "image/png", size: media.MAX_IMAGE_BYTES },
+    { name: "too-big.jpg", type: "image/jpeg", size: media.MAX_IMAGE_BYTES + 1 },
+    { name: "anim.gif", type: "image/gif", size: 100 * 1024 },
+    { name: "photo.webp", type: "image/webp", size: 100 * 1024 },
+    { name: "card-3.png", type: "image/png", size: 200 * 1024 },
+  ];
+  const { accepted, rejected } = media.partitionImageUploadFiles(files, media.MAX_MEDIA - 2);
+  assert.deepEqual(Array.from(accepted, (item) => item.name), ["card-1.jpg", "exact-8mb.png"]);
+  assert.deepEqual(
+    Array.from(rejected, (item) => [item.name, item.code]),
+    [
+      ["too-big.jpg", "oversize"],
+      ["anim.gif", "unsupported_type"],
+      ["photo.webp", "unsupported_type"],
+      ["card-3.png", "limit_exceeded"],
+    ],
+  );
+  assert.equal(media.imageExtensionForFile({ name: "a.PNG", type: "image/png" }), "png");
+  assert.equal(media.imageExtensionForFile({ name: "a.jpeg", type: "image/jpeg" }), "jpg");
+  assert.equal(media.formatMediaSize(2 * 1024 * 1024), "2.0MB");
+  assert.equal(media.formatMediaSize(512 * 1024), "512KB");
+});

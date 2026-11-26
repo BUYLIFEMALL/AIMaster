@@ -13,6 +13,16 @@ export const MAX_MEDIA = 20; // Threads 캐러셀 상한
 export const MAX_VIDEO_BYTES = 1024 * 1024 * 1024; // Threads 공식 제한: 1GB, 최대 5분, MP4/MOV
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // Threads 공식 제한: JPEG/PNG 8MB
 export const MEDIA_RETENTION_DAYS = 30;
+export const SUPPORTED_IMAGE_MIME_TYPES = ["image/jpeg", "image/png"] as const;
+
+export type ImageUploadCandidate = { name: string; type: string; size: number };
+export type ImageUploadRejectionCode = "unsupported_type" | "oversize" | "limit_exceeded";
+export type ImageUploadRejection = {
+  name: string;
+  size: number;
+  code: ImageUploadRejectionCode;
+  message: string;
+};
 
 const VIDEO_EXT = /\.(mp4|mov)(\?.*)?$/i;
 const IMAGE_EXT = /\.(jpe?g|png)(\?.*)?$/i;
@@ -20,6 +30,67 @@ const IMAGE_EXT = /\.(jpe?g|png)(\?.*)?$/i;
 export const isVideoUrl = (url: string) => VIDEO_EXT.test(url);
 export const isSupportedMediaUrl = (url: string) => VIDEO_EXT.test(url) || IMAGE_EXT.test(url);
 export const mediaTypeOf = (url: string): "IMAGE" | "VIDEO" => (isVideoUrl(url) ? "VIDEO" : "IMAGE");
+
+export function formatMediaSize(bytes?: number): string | null {
+  if (typeof bytes !== "number" || !Number.isFinite(bytes) || bytes <= 0) return null;
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))}KB`;
+}
+
+export function imageExtensionForFile(file: { name: string; type: string }): "jpg" | "png" {
+  if (file.type === "image/png") return "png";
+  if (file.type === "image/jpeg") return "jpg";
+  return /\.png$/i.test(file.name) ? "png" : "jpg";
+}
+
+/** 다중 이미지 업로드 전 형식(JPEG/PNG)·용량(8MB)·최대 개수(20개)를 분류한다. */
+export function partitionImageUploadFiles<T extends ImageUploadCandidate>(
+  files: readonly T[],
+  currentCount: number,
+  maxCount = MAX_MEDIA,
+): { accepted: T[]; rejected: ImageUploadRejection[] } {
+  const accepted: T[] = [];
+  const rejected: ImageUploadRejection[] = [];
+  const safeCurrent = Math.max(0, Math.floor(currentCount));
+  let remaining = Math.max(0, maxCount - safeCurrent);
+
+  for (const file of files) {
+    const typeOk = (SUPPORTED_IMAGE_MIME_TYPES as readonly string[]).includes(file.type)
+      || (!file.type && IMAGE_EXT.test(file.name));
+    if (!typeOk) {
+      rejected.push({
+        name: file.name,
+        size: file.size,
+        code: "unsupported_type",
+        message: "Threads는 JPEG·PNG 이미지만 올릴 수 있습니다(webp·gif 등 불가).",
+      });
+      continue;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      const sizeLabel = formatMediaSize(file.size) ?? "8MB 초과";
+      rejected.push({
+        name: file.name,
+        size: file.size,
+        code: "oversize",
+        message: `이미지 용량이 8MB를 초과했습니다 (${sizeLabel} / 최대 8MB).`,
+      });
+      continue;
+    }
+    if (remaining <= 0) {
+      rejected.push({
+        name: file.name,
+        size: file.size,
+        code: "limit_exceeded",
+        message: `미디어는 최대 ${maxCount}개까지 첨부할 수 있어 제외되었습니다.`,
+      });
+      continue;
+    }
+    accepted.push(file);
+    remaining -= 1;
+  }
+
+  return { accepted, rejected };
+}
 
 /** 회원 전용 저장 경로(첫 폴더가 회원 id). kind: ai = AI 생성, up = PC 업로드. */
 export const memberMediaFolder = (userId: string, kind: "ai" | "up") => `${userId}/${MEDIA_FOLDER}/${kind}`;
