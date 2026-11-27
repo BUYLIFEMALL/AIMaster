@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T06:12:33.585Z",
+  "checkedAt": "2026-11-27T06:13:20.206Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -8578,10 +8578,10 @@
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "공개 고지 정확 경로의 스토리보드·문서앱 순차 로컬 반영",
-      "status": "reviewing",
-      "delivery": "exact_paths_verified_sequential_scope_registered",
+      "status": "dispatched",
+      "delivery": "storyboard_first_local_integration_sent",
       "next": "Video 스토리보드 한 파일의 커밋·점유 해제를 확인한 뒤 AG-UI 문서앱 한 파일을 이어간다.",
-      "evidence": "msg_d2c427a38682, msg_4474234fe135; master 15:09 fixed patch hashes and clean checks. Publish in each next approved bundle."
+      "evidence": "msg_d2c427a38682, msg_4474234fe135; master 15:09 fixed patch hashes and clean checks. Publish in each next approved bundle. Reservation 2e00b5933, Video first exact path msg_58f2224f0ce9."
     },
     {
       "task_id": "B2B-SETTINGS-WARNING-V3-19PATH",
