@@ -19,3 +19,11 @@
 | `focused.json` | `d8183a7feb78b92d6d10b7e9291ea6af0933b30803a3eee42ba8a8c40a22436a` |
 | `notice-tool.tap` | `ac33c328aa0ba6e879bbed841e68d0d9ba754f1a293283c922d4984400d3e7cd` |
 | `run-notice-proxy.mjs` | `a1690a642d448b14a35f55a43918ed640cf087fb22c9a28fd120dbca4b86b582` |
+
+## 공유 로컬 반영
+
+2026-11-27 · 배정 `msg_58f2224f0ce9` · 착수 `msg_ee7919065143` · 작업 순서 `2e00b5933` · 점유 `ac7e1fb9d`.
+
+- 편집 직전 다른 세션 점유와 인덱스 잠금, 대상 파일 상태를 확인했다. 스토리보드 기준 HEAD·인덱스 blob `f3e7cefd9b543f579e8c987ea691b1f948641280`, 고정 패치 SHA-256 `581c43740211a6e6299f48f4f10a4e68da81362598062f54ba13d7a7b264be9e`가 일치했다.
+- `git apply --check --whitespace=error` 후 승인된 패치를 적용했다. 제품 커밋 `be6cf3a98a80b84e9f1e3cf9cabf4bfa8bdd8c40`에는 `cinematic-storyboard-studio/src/proxy.ts`만 있다. 커밋 및 작업 트리의 결과 blob `8a544396607d16da6dcde428e6ae287ed215b6a6`을 확인했고 대상 상태는 clean이다.
+- 반영 뒤 0번 규칙 고지 검사 보완 0개다. 고정 blob에는 앞 절의 집중 검수 22/22와 도구 검수 27/27 결과가 적용된다. 다음 승인 배포 묶음 대기 상태다.
