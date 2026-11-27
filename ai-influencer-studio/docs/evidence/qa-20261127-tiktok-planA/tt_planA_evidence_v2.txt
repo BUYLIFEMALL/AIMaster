@@ -1,0 +1,163 @@
+
+######## E0 environment
+postgres|f|17.12|supabase_auth_admin
+
+######## E1 prerequisite prod-shape table + roles + 3 fixed state candidates (unchanged HEAD)
+pre ok
+aif_tiktok_oauth_state_candidate.sql exit=0
+aif_tiktok_oauth_issue_candidate.sql exit=0
+aif_tiktok_oauth_state_lookup_candidate.sql exit=0
+auth_users_acl|supabase_auth_admin=arwdDxtm/supabase_auth_admin,dashboard_user=arwdDxtm/supabase_auth_admin,postgres=ar*wdDxtm/supabase_auth_admin
+auth_users_triggers|
+cred_functions|0
+cred_schema_acl|<none>
+keys_acl|postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres
+keys_policies|4
+keys_triggers|user_api_keys_set_updated_at:O
+owner_cred_create|<none>
+owner_members|postgres set=false admin=true
+schema_public_acl|pg_database_owner=UC/pg_database_owner,=U/pg_database_owner,postgres=U/pg_database_owner,anon=U/pg_database_owner,authenticated=U/pg_database_owner,service_role=U/pg_database_owner
+
+######## E2 HEAD original shared_credentials (expect failure, nothing left)
+ERROR:  TikTok credential candidate requires its isolated fixture database
+STATEMENT:  do $$
+unchanged after original failure
+
+######## E3 Plan A with injected failure at the end (expect full rollback)
+ERROR:  division by zero
+unchanged after injected failure
+
+######## E4 apply Plan A (single transaction)
+exit=0
+3,8c3,8
+< cred_functions|0
+< cred_schema_acl|<none>
+< keys_acl|postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres
+< keys_policies|4
+< keys_triggers|user_api_keys_set_updated_at:O
+< owner_cred_create|<none>
+---
+> cred_functions|5
+> cred_schema_acl|postgres=UC/postgres,aif_tt_envelope_lab_owner=U/postgres,aif_tt_envelope_lab_connector=U/postgres
+> keys_acl|postgres=arwdDxtm/postgres,anon=arwdxtm/postgres,authenticated=arwdxtm/postgres,service_role=arwdxtm/postgres,aif_tt_envelope_lab_owner=d/postgres
+> keys_policies|6
+> keys_triggers|aif_tiktok_protect_pair:A,user_api_keys_set_updated_at:O
+> owner_cred_create|false
+
+######## E5 re-apply Plan A (expect clean refusal, unchanged)
+ERROR:  policy "aif_tiktok_hide_app_credentials" for table "user_api_keys" already exists
+unchanged after repeat
+
+######## E6 grants: browser roles cannot execute credential functions
+anon|f|f
+authenticated|f|f
+service_role|f|f
+aif_tt_envelope_lab_connector|t|t
+
+######## E7 deletion probes
+== setup synthetic members A B C (+ generic openai key for A)
+INSERT 0 3
+INSERT 0 1
+GRANT ROLE
+SET
+   k    | v 
+--------+---
+ pair_A | t
+ pair_B | t
+ pair_C | t
+(3 rows)
+
+RESET
+REVOKE ROLE
+  k   | tiktok_rows | generations 
+------+-------------+-------------
+ rows | 6           | 3
+(1 row)
+
+== ALIVE-1 service_role deletes A reserved row while A exists (expect 42501 reserved TikTok credential row)
+SET
+ERROR:  reserved TikTok credential row
+CONTEXT:  PL/pgSQL function aif_tiktok_credentials.protect_pair() line 19 at RAISE
+RESET
+== ALIVE-2 table owner postgres deletes A reserved row while A exists (expect 42501)
+ERROR:  reserved TikTok credential row
+CONTEXT:  PL/pgSQL function aif_tiktok_credentials.protect_pair() line 19 at RAISE
+== ALIVE-3 postgres updates A reserved row while A exists (expect 42501)
+== ALIVE-4 authenticated A deletes own reserved rows (restrictive policy hides them: expect DELETE 0)
+ERROR:  reserved TikTok credential row
+CONTEXT:  PL/pgSQL function aif_tiktok_credentials.protect_pair() line 19 at RAISE
+BEGIN
+SET
+              set_config              
+--------------------------------------
+ a0000000-0000-4000-8000-00000000000a
+(1 row)
+
+DELETE 0
+COMMIT
+== ALIVE-5 another trigger-like path: service_role deletes via generic table delete of all A rows (expect 42501, openai row kept)
+SET
+ERROR:  reserved TikTok credential row
+CONTEXT:  PL/pgSQL function aif_tiktok_credentials.protect_pair() line 19 at RAISE
+RESET
+      k      | a_rows 
+-------------+--------
+ after_alive | 3
+(1 row)
+
+== ROLLBACK-1 delete A then rollback (rows intact)
+BEGIN
+DELETE 1
+     k     | a_rows_in_tx 
+-----------+--------------
+ inside_tx | 0
+(1 row)
+
+ROLLBACK
+== ROLLBACK-2 delete A then fail (rows intact)
+BEGIN
+DELETE 1
+ERROR:  division by zero
+ROLLBACK
+        k        | a_user | a_rows 
+-----------------+--------+--------
+ after_rollbacks | 1      | 3
+(1 row)
+
+== CASCADE-1 postgres (SQL editor / admin_delete_user RPC path) deletes member A
+DELETE 1
+    k    | a_rows | a_generations | bc_rows 
+---------+--------+---------------+---------
+ after_A | 0      | 0             | 4
+(1 row)
+
+== CASCADE-2 supabase_auth_admin (GoTrue admin deleteUser / dashboard path) deletes member B
+    current_user     
+---------------------
+ supabase_auth_admin
+(1 row)
+
+DELETE 1
+    k    | b_rows | b_generations | c_rows_kept 
+---------+--------+---------------+-------------
+ after_B | 0      | 0             | 2
+(1 row)
+
+== REPLICA boundary: postgres sets session_replication_role=replica and deletes member C
+BEGIN
+SET
+DELETE 1
+     k      | c_orphan_keys | c_orphan_generations 
+------------+---------------+----------------------
+ in_replica | 2             | 1
+(1 row)
+
+ROLLBACK
+          k          | c_user | c_rows 
+---------------------+--------+--------
+ replica_rolled_back | 1      | 2
+(1 row)
+
+
+######## E8 final snapshot vs after-apply (test-only connector grant removed)
+final equals after-apply
