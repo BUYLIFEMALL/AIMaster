@@ -2,6 +2,7 @@
 
 2026-11-27 주인님이 지정한 세션 이름은 **Codex-master**다. 팀 ID는 `CX-MASTER-01`, 역할 ID는 `codex-master`, 기존 실행 세션은 `codex-win-20261116-auto-team`이다. [공통 지침](../../AI_TEAM_RULES.md)과 [총괄 개발 플랜](../MASTER_DEVELOPMENT_PLAN_20261116.md)에 따라 작업을 조율한다.
 
+- 2026-11-27 19:28 KST — B2B 0114 앱 연결을 Codex-backend 격리 후보로 배정, Mac mini 독립 인수 기준 준비. 블로그 P3 v3 Windows 독립 PASS 후 Claude-blog에 정확 6경로 로컬 공유 반영 배정.
 - 2026-11-27 19:25 KST — Mac mini 0114 정적 독립 통과 및 앱 연결 읽기 검수 수락. Windows Blog v2 화면 재진입 결함을 Claude-blog 격리 v3으로 배정. AIF·EBiz·상가 결과 및 0.8.9 승인 상태는 [마스터 플랜](../MASTER_DEVELOPMENT_PLAN_20261116.md)에 반영.
 - 2026-11-27 04:34 KST: scheduled check msg_b143d62decbd, Harness rev40/seq744/ownerCoverage 11/12 due; no new owner/user decisions. Closed only Tistory F4 optional URL guard b74f3ace0 after Mac 3/3 and static review; PDF/runtime/release open. Workspace/ECOM in-progress dispatch liveness remains unverifiable; AIF decisions and Music route remain blockers; no duplicate sends.
 - 2026-11-27 04:09 KST: SNS Stage2 integration audit msg_45548898a98e: six-path patch conflicts, whole 23-path AIF dependency stack clean by worker merge-tree report; Master verified AIF subtree hashes/path count. Stage2 scope expansion awaits owner choice and requires new immutable candidate plus QA. Stage3 contract corrected by msg_a5735ae08870; five owner decisions remain. No product changes.
