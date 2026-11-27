@@ -29,7 +29,7 @@ const baseSql = [
   pinned("./candidates/aif_tiktok_first_link_candidate.sql", "22a03c4289fd09057a8663953ab4e82b0419c76f58999129f3b8482ed50161fc"),
 ].join("\n");
 pinned("./_fixtureGuard.mjs", "1e6265a203d4bf97f17344ea5d8171eddd484cb1512763f774aea674b7098b2b");
-pinned("../../src/lib/tiktok/firstLinkOAuthHttp.ts", "ba8d09853769645fec85c7683e53228e91f7369ef444c21b2a0405d384cdc80e");
+pinned("../../src/lib/tiktok/firstLinkOAuthHttp.ts", "845264319744bd7ce40955b4162ec099a8c4bcd09488be1e5ad7c40bd5d27bf3");
 const { requireLocalFixtureTarget } = await import("./_fixtureGuard.mjs");
 const target = requireLocalFixtureTarget();
 const fixture = target.available ? {} : { skip: target.reason };

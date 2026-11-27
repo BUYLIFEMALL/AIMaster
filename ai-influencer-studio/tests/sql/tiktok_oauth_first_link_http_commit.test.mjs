@@ -29,7 +29,7 @@ const sql = [
 ].join("\n");
 fixed("./_fixtureGuard.mjs", "1e6265a203d4bf97f17344ea5d8171eddd484cb1512763f774aea674b7098b2b");
 for (const [file, expected] of [
-  ["firstLinkOAuthHttp.ts", "ba8d09853769645fec85c7683e53228e91f7369ef444c21b2a0405d384cdc80e"],
+  ["firstLinkOAuthHttp.ts", "845264319744bd7ce40955b4162ec099a8c4bcd09488be1e5ad7c40bd5d27bf3"],
   ["firstLinkTokenConnectionStore.ts", "e19d677a6fa40dcc109fcd1e0bcc8fd7ceab2f69a7b3296d13e59425bd3a76cf"],
   ["firstLinkTokenEnvelopes.ts", "ff09386e50cb6c6ae07cdf1a624164e82d3372dd25eeff323c91b1d77c4d7764"],
   ["oauth.ts", "e294a2e76392bf73d4132f70a52bc4c4c341106bec8c8e38667cdc136c0692ff"],
@@ -330,12 +330,21 @@ function blockedStart(response) {
   assert.equal(response.headers.get("set-cookie"), null);
 }
 
+// Fixed guidance addresses as test data (Master msg_8aeb73928d3f), not read from the implementation.
+const EXPECTED_CALLBACK_LOCATION = Object.freeze({
+  exchanged: "https://ai-influencer.buylife.xyz/?tiktok=connected",
+  denied: "https://ai-influencer.buylife.xyz/?tiktok=cancelled",
+  scope_rejected: "https://ai-influencer.buylife.xyz/?tiktok=scope_rejected",
+  invalid: "https://ai-influencer.buylife.xyz/?tiktok=invalid",
+  failed: "https://ai-influencer.buylife.xyz/?tiktok=failed",
+});
+
 function expectCallback(result, outcome, flow, expires = false) {
   assert.equal(result.outcome, outcome);
   const { response } = result;
   safeHeaders(response);
   assert.equal(response.status, 303);
-  assert.equal(response.headers.get("location"), `${modules.TIKTOK_SANDBOX_ORIGIN}/`);
+  assert.equal(response.headers.get("location"), EXPECTED_CALLBACK_LOCATION[outcome]);
   assert.equal(response.headers.get("set-cookie"), expires
     ? `${flow.name}=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT` : null);
   const output = JSON.stringify([...response.headers]);

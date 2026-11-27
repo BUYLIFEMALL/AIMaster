@@ -186,12 +186,22 @@ async function launch(f, request = startRequest(), maxAge = 600) {
   return { name, nonce, cookie, state, callbackUrl };
 }
 
+// Guidance only (Master msg_dad23904079a): one fixed same-origin address per allowed result.
+// Connection status is decided later from server state, never from this query value.
+const RESULT_LOCATION = Object.freeze({
+  exchanged: `${origin}/?tiktok=connected`,
+  denied: `${origin}/?tiktok=cancelled`,
+  scope_rejected: `${origin}/?tiktok=scope_rejected`,
+  invalid: `${origin}/?tiktok=invalid`,
+  failed: `${origin}/?tiktok=failed`,
+});
+
 function callbackResult(result, outcome, flow, expires = false) {
   const { response } = result;
   assert.equal(result.outcome, outcome);
   safeHeaders(response);
   assert.equal(response.status, 303);
-  assert.equal(response.headers.get("location"), `${origin}/`);
+  assert.equal(response.headers.get("location"), RESULT_LOCATION[outcome]);
   assert.equal(response.headers.get("set-cookie"), expires
     ? `${flow.name}=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT` : null);
   const serialized = JSON.stringify([...response.headers]);
@@ -498,4 +508,28 @@ test("injected exceptions return fixed outcomes and never expose upstream diagno
     assert.equal(f.saves.length, 0);
   }
   assert.ok(mocks.every((mock) => mock.mock.callCount() === 0));
+});
+
+test("each callback result maps to one fixed same-origin guidance address carrying only the result value", async () => {
+  const seen = new Set();
+  for (const [outcome, href] of Object.entries(RESULT_LOCATION)) {
+    const url = new URL(href);
+    assert.equal(url.origin, origin);
+    assert.equal(url.pathname, "/");
+    assert.equal(url.hash, "");
+    assert.deepEqual([...url.searchParams.keys()], ["tiktok"]);
+    const value = url.searchParams.get("tiktok");
+    assert.match(value, /^[a-z_]{1,20}$/);
+    assert.ok(!seen.has(value), `duplicate guidance value for ${outcome}`);
+    seen.add(value);
+  }
+  assert.equal(seen.size, 5);
+  // Extra query parameters (a foreign return address, a forged result value) are ignored by the callback
+  // and never reach Location: the success address stays the fixed one.
+  const f = fixture();
+  const flow = await launch(f);
+  const hostile = `${flow.callbackUrl}&next=${encodeURIComponent("https://evil.example/")}&tiktok=failed`;
+  const result = await f.callback(callbackRequest(flow, { url: hostile }));
+  callbackResult(result, "exchanged", flow, true);
+  assert.ok(!result.response.headers.get("location").includes("evil.example"));
 });

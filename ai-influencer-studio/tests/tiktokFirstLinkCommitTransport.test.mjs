@@ -412,13 +412,14 @@ function sandboxHttp({ loseCommitFor, returnFalseFor, denied } = {}) {
   };
 }
 
-for (const [description, options, operations, outcome, expired, exchanged] of [
-  ["success", {}, ["issue", "consume", "save"], "exchanged", true, 1],
-  ["denial", { denied: true }, ["issue", "consumeDenied"], "denied", true, 0],
-  ["denial without proof", { denied: true, loseCommitFor: "consumeDenied" }, ["issue", "consumeDenied"], "failed", false, 0],
-  ["committed false consume", { returnFalseFor: "consume" }, ["issue", "consume"], "failed", false, 0],
-  ["consume without proof", { loseCommitFor: "consume" }, ["issue", "consume"], "failed", false, 0],
-  ["save without proof", { loseCommitFor: "save" }, ["issue", "consume", "save"], "failed", true, 1],
+// Fixed guidance addresses are written here as test data (Master msg_ae8f557bbd81), not read from the implementation.
+for (const [description, options, operations, outcome, expired, exchanged, location] of [
+  ["success", {}, ["issue", "consume", "save"], "exchanged", true, 1, "https://ai-influencer.buylife.xyz/?tiktok=connected"],
+  ["denial", { denied: true }, ["issue", "consumeDenied"], "denied", true, 0, "https://ai-influencer.buylife.xyz/?tiktok=cancelled"],
+  ["denial without proof", { denied: true, loseCommitFor: "consumeDenied" }, ["issue", "consumeDenied"], "failed", false, 0, "https://ai-influencer.buylife.xyz/?tiktok=failed"],
+  ["committed false consume", { returnFalseFor: "consume" }, ["issue", "consume"], "failed", false, 0, "https://ai-influencer.buylife.xyz/?tiktok=failed"],
+  ["consume without proof", { loseCommitFor: "consume" }, ["issue", "consume"], "failed", false, 0, "https://ai-influencer.buylife.xyz/?tiktok=failed"],
+  ["save without proof", { loseCommitFor: "save" }, ["issue", "consume", "save"], "failed", true, 1, "https://ai-influencer.buylife.xyz/?tiktok=failed"],
 ]) {
   test(`preserves HTTP and store behavior for ${description}`, async () => {
     const f = sandboxHttp(options);
@@ -427,7 +428,7 @@ for (const [description, options, operations, outcome, expired, exchanged] of [
     const { outcome: actualOutcome, response: result } = await f.callback(start);
     assert.equal(actualOutcome, outcome);
     assert.equal(result.status, 303);
-    assert.equal(result.headers.get("Location"), `${TIKTOK_SANDBOX_ORIGIN}/`);
+    assert.equal(result.headers.get("Location"), location);
     assert.equal(result.headers.get("Set-Cookie")?.includes("Max-Age=0") ?? false, expired);
     assert.equal(result.headers.get("Cache-Control"), "no-store");
     assert.equal(result.headers.get("Referrer-Policy"), "no-referrer");

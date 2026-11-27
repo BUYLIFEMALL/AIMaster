@@ -41,7 +41,16 @@ type Dependencies = Readonly<{
 }>;
 
 const START_URI = `${TIKTOK_SANDBOX_ORIGIN}/api/tiktok/start`;
-const RETURN_URI = `${TIKTOK_SANDBOX_ORIGIN}/`;
+// Guidance only (Master msg_dad23904079a): one fixed same-origin address per allowed result value.
+// Nothing from the request (state, code, scopes, extra parameters) or the provider is copied here, and the
+// page must decide the connection status from server state, never from this query value.
+const RESULT_LOCATION: Readonly<Record<CallbackOutcome, string>> = Object.freeze({
+  exchanged: `${TIKTOK_SANDBOX_ORIGIN}/?tiktok=connected`,
+  denied: `${TIKTOK_SANDBOX_ORIGIN}/?tiktok=cancelled`,
+  scope_rejected: `${TIKTOK_SANDBOX_ORIGIN}/?tiktok=scope_rejected`,
+  invalid: `${TIKTOK_SANDBOX_ORIGIN}/?tiktok=invalid`,
+  failed: `${TIKTOK_SANDBOX_ORIGIN}/?tiktok=failed`,
+});
 const SAFE_HEADERS = Object.freeze({ "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
 const COOKIE_FLAGS = "Path=/; Secure; HttpOnly; SameSite=Lax";
 const OPAQUE_TOKEN = /^[A-Za-z0-9_-]{43}$/;
@@ -117,7 +126,7 @@ function respond(status: number, headers?: Record<string, string>): Response {
 }
 
 function callbackResult(outcome: CallbackOutcome, expiredCookie?: string) {
-  const headers: Record<string, string> = { Location: RETURN_URI };
+  const headers: Record<string, string> = { Location: RESULT_LOCATION[outcome] ?? RESULT_LOCATION.failed };
   if (expiredCookie) headers["Set-Cookie"] = `${expiredCookie}=; ${COOKIE_FLAGS}; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT`;
   // `outcome` belongs to the server fixture. Only `response` represents the HTTP result.
   return { outcome, response: respond(303, headers) } as const;
