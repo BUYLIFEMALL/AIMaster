@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T11:43:30.232Z",
+  "checkedAt": "2026-11-27T11:46:39.171Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -10,20 +10,20 @@
       "reviewer": "CX-MASTER-01",
       "title": "Workspace 큰 ZIP 첨부 제외 안내 누락 진단",
       "status": "in_progress",
-      "delivery": "read_only_local_diagnosis_sent",
-      "next": "큰 ZIP 응답·완료 화면의 알림 누락 위치, 합성 확인과 최소 수정 범위를 회신한다.",
-      "evidence": "운영 승인 ZIP 완료 화면에서 50MiB 초과 첨부 제외 안내 불관찰(89049ea65). 진단 배정 msg_d0220315acf8. 새 운영 업로드, 제품 편집, 카탈로그 변경 없음. 영어 기본명·다른 공간 최근 목록은 별도 관찰이며 접근 격리 결함 미확인."
+      "delivery": "completion_dialog_missing_summary_isolated_two_path_sent",
+      "next": "Claude-workspace가 큰 ZIP 완료 창에 보이는 제외 목록의 격리 후보를 제출한다.",
+      "evidence": "운영 승인 ZIP 완료 화면에서 50MiB 초과 첨부 제외 안내 불관찰(89049ea65). 진단 배정 msg_d0220315acf8. 새 운영 업로드, 제품 편집, 카탈로그 변경 없음. 영어 기본명·다른 공간 최근 목록은 별도 관찰이며 접근 격리 결함 미확인. msg_39cbd36a67f8·1bdd73066 정정: 50MiB 초과 안내가 운영 본문에 존재. 완료 창의 지속 요약은 없고 지나가는 토스트만 있다. 고정 08a8a7a17 계열 기준 ImportPanel.tsx와 importPanelDom.test.ts 정확 두 경로 안 A 격리 승인 msg_2bfd193117c3. 작은 ZIP·서버 응답·운영 쓰기는 별도."
     },
     {
       "task_id": "MUSIC-STUDIO-COVER-LYRICS-EXTEND-PAID-QA",
       "owner": "CX-QA-ADMIN-01",
       "reviewer": "CC-MUSIC-01",
       "title": "AI 음악 스튜디오 커버·새 작사·자동 연장 실호출 재검수",
-      "status": "reviewing",
-      "delivery": "paid_mashup_pass_one_call_remainder_budget_blocked",
-      "scopeRef": "시험 회원 본인 키: Suno 최대 4호출·60크레딧, OpenAI 최대 5호출, 불확실 재시도 없음",
-      "next": "Music 담당이 남은 3회 안에 커버·자동 연장을 보장할 수 있는 경로 또는 추가 사용자 결정을 읽기로 정리한다.",
-      "evidence": "CMD-20261127-014, Claude-music 사용자 승인 보고 msg_5a1ddea081fe, 원격 Admin 수신함에서 단일 배정 msg_762ba277794a 확인. 실호출 시작·결과·비용 미확인. msg_267ef07f493a 호출 전 0회 및 OpenAI 스타일/작사 선행 확인. Master createRemixAction에서 호출 순서를 확인. msg_40638c64e9f4 사용자 추가 승인 및 Admin msg_17f90b676fe0 실제 받은편지함 대조, CMD-20261127-016. OpenAI 시험 회원 본인 최대 5회, Suno 4회·60크레딧 유지, 불확실 재시도 없음. 실행·비용 미확인. msg_9cd70294724f: 공식 v1.65 영어 새 작사 매시업 1회·변주 2종 저장/재생, Suno 12.0 차감, OpenAI 스타일+작사 두 경로(실제 토큰 미확인). 입력 가사 표시 60줄, 시간 가사 API는 차단. 스타일 커버의 자동 연장 최대 3회로 최악 새 접수 4회라 남은 3회에는 미실행. 보고서 SHA fde3f1bcefe4336ae71107acfc85dda4df1dcd11b44640236ca25fd755a3a508. 승인 확대 없이 범위 진단 msg_e2adcde6201e."
+      "status": "waiting_human",
+      "delivery": "five_calls_approved_credit_cap_hold_acknowledged",
+      "scopeRef": "시험 회원 본인 키: Suno 누적 5회 및 60크레딧, OpenAI 약 5회. 새 접수 보류.",
+      "next": "기존 60크레딧 안의 하드 상한 근거가 확보되거나 사용자 비용 범위가 변경될 때만 새 커버·자동 연장을 재개한다.",
+      "evidence": "CMD-20261127-014, Claude-music 사용자 승인 보고 msg_5a1ddea081fe, 원격 Admin 수신함에서 단일 배정 msg_762ba277794a 확인. 실호출 시작·결과·비용 미확인. msg_267ef07f493a 호출 전 0회 및 OpenAI 스타일/작사 선행 확인. Master createRemixAction에서 호출 순서를 확인. msg_40638c64e9f4 사용자 추가 승인 및 Admin msg_17f90b676fe0 실제 받은편지함 대조, CMD-20261127-016. OpenAI 시험 회원 본인 최대 5회, Suno 4회·60크레딧 유지, 불확실 재시도 없음. 실행·비용 미확인. msg_9cd70294724f: 공식 v1.65 영어 새 작사 매시업 1회·변주 2종 저장/재생, Suno 12.0 차감, OpenAI 스타일+작사 두 경로(실제 토큰 미확인). 입력 가사 표시 60줄, 시간 가사 API는 차단. 스타일 커버의 자동 연장 최대 3회로 최악 새 접수 4회라 남은 3회에는 미실행. 보고서 SHA fde3f1bcefe4336ae71107acfc85dda4df1dcd11b44640236ca25fd755a3a508. 승인 확대 없이 범위 진단 msg_e2adcde6201e. CMD-20261127-020 msg_336ebf1ac33f 사용자 Suno 누적 5회 승인, 60크레딧과 OpenAI 기존 최대 약 5회는 그대로. 커버 최악 추가 4회 및 누적 60~62 추정, 사전 보장 경로 없음. Admin 받은편지함 msg_f82356e4a2a8 대조, Master 누적 비용 상한 보류 msg_84337a4480c3·Music msg_0e95831b905c. Admin 수락 msg_810fb48e7f94, 새 접수/재시도 0, 누적 1회·12.0크레딧."
     },
     {
       "task_id": "MOV-AVS-M22-AUTHENTICATED-PREVIEW-QA",
@@ -32,10 +32,10 @@
       "reviewer": "CX-MASTER-01",
       "title": "AVS M2-2 Preview 실제 저장과 재열기",
       "status": "waiting_human",
-      "delivery": "unaliased_candidate_ready_requires_user_sign_in",
+      "delivery": "candidate_authenticated_browser_redirects_official_site",
       "scopeRef": "v1.38 운영 기준과 e93564135 8경로. 앱 트리 8fec16ccefda65917db4313bca1cc535dea48b7c.",
-      "next": "사용자가 도메인 미연결 검수 주소에서 Vercel·AVS 로그인하면 Claude-video가 승인된 한 편집의 저장·재열기를 검수한다.",
-      "evidence": "CMD-20261127-012, 사용자 3항목 승인 전언 msg_a8adc26d4f81, 세부 승인 준비 msg_593d3e3eda24. Master 기존 v1.38과 고정 8경로 근거 문서 대조. 기 승인 티스토리 종료 후 단독 배정 msg_468ed3cc996b. Preview 한 회만, 사용자가 직접 로그인, 전용 합성 자산 업로드 3개 이하·편집 행 1·동일 ID 저장 1~2회. 유료 생성과 운영 공개 승인 없음, 시작/실제 결과 미확인. msg_58115fd85674: Claude-video 수락·사전 읽기 완료. 팀 대기열 0, 지정 시험 계정 이용 권한 확인, 진행 생성 0. Preview 환경변수 0개로 인증/DB 환경 누락, 빌드 0·자료 업로드·저장 검수 미실행. 대체 방식은 담당이 사용자에게 결정 요청했으며 기존 Preview 승인으로 환경변경·production 대상 배포 확대 없음. CMD-20261127-015. 사용자 대체 방식 승인 후 첫 빌드 ERROR H4ByNSSn8xDo5q8pMSj9svbzNgpM(prefer-const), msg_6e7c3b3f64c0. Master 8fec16c→ab3fdebdf80e4b8ec4d5ac51cd65010c31d401dc 한 파일·4733b92f와 로컬 빌드 로그 검증, msg_20078bd4b26b 수락, 1d0850dcf 기록. 추가 사용자 1회 승인 msg_efbf601b3af3, 순번 msg_5bc0d429c90c. msg_b3d6dbe58605 dpl_9GFkJmwDUa7gg19eRkVxBAT4KZ1T Ready 및 공식 v1.38 유지, 총 2회. Master 후보 /edit 302·공식 /edit 307 확인. 사용자 Vercel/AVS 로그인 이후 합성 3개 이하·행 1·동일 ID 저장 1~2회. 실제 검수 아직."
+      "next": "사용자가 임시 검수 주소 등 대체 방식을 별도 결정한 뒤 인증과 후보 도착을 확인한다.",
+      "evidence": "CMD-20261127-012, 사용자 3항목 승인 전언 msg_a8adc26d4f81, 세부 승인 준비 msg_593d3e3eda24. Master 기존 v1.38과 고정 8경로 근거 문서 대조. 기 승인 티스토리 종료 후 단독 배정 msg_468ed3cc996b. Preview 한 회만, 사용자가 직접 로그인, 전용 합성 자산 업로드 3개 이하·편집 행 1·동일 ID 저장 1~2회. 유료 생성과 운영 공개 승인 없음, 시작/실제 결과 미확인. msg_58115fd85674: Claude-video 수락·사전 읽기 완료. 팀 대기열 0, 지정 시험 계정 이용 권한 확인, 진행 생성 0. Preview 환경변수 0개로 인증/DB 환경 누락, 빌드 0·자료 업로드·저장 검수 미실행. 대체 방식은 담당이 사용자에게 결정 요청했으며 기존 Preview 승인으로 환경변경·production 대상 배포 확대 없음. CMD-20261127-015. 사용자 대체 방식 승인 후 첫 빌드 ERROR H4ByNSSn8xDo5q8pMSj9svbzNgpM(prefer-const), msg_6e7c3b3f64c0. Master 8fec16c→ab3fdebdf80e4b8ec4d5ac51cd65010c31d401dc 한 파일·4733b92f와 로컬 빌드 로그 검증, msg_20078bd4b26b 수락, 1d0850dcf 기록. 추가 사용자 1회 승인 msg_efbf601b3af3, 순번 msg_5bc0d429c90c. msg_b3d6dbe58605 dpl_9GFkJmwDUa7gg19eRkVxBAT4KZ1T Ready 및 공식 v1.38 유지, 총 2회. Master 후보 /edit 302·공식 /edit 307 확인. 사용자 Vercel/AVS 로그인 이후 합성 3개 이하·행 1·동일 ID 저장 1~2회. 실제 검수 아직. msg_5f5202687269 사용자 Vercel 및 AVS 로그인 완료 보고. 후보 화면의 *.vercel.app 비 API 요청을 middleware.ts:10~11이 공식 v1.38로 308 이동. Master 고정 운영 기준 코드 동일 확인. 편집·저장 0. 임시 별칭 등 대안은 담당이 사용자 결정 요청, 아직 연결·추가 빌드 없음."
     },
     {
       "task_id": "BLOG-COLLECTOR-4APP-PLAN",
@@ -74,11 +74,11 @@
       "owner": "CC-ECOM-01",
       "reviewer": "CX-QA-ADMIN-01",
       "title": "무료이미지 375px 모델 동작 버튼 넘침",
-      "status": "reviewing",
-      "delivery": "v111_public_ready_mobile_layout_review_queued",
+      "status": "done",
+      "delivery": "v111_admin_live_375_and_desktop_wrap_pass",
       "sha": "7e95a7006",
-      "next": "Admin 운영 v1.11에서 375px 넘침 없음, 768px 이상 한 줄 및 표시 경로·복구 안내를 확인한다.",
-      "evidence": "msg_b0ab3cc4362a 사용자 좁은 폭만 줄바꿈 지시, EngineScreen.tsx 및 시험 한 경로. 7e95a7006 / 대기 33a7b1a76. Admin msg_d9c9f659fb04 LF 사본 10/10, 실제 최신 화면은 미배포. CMD-20261127-019 msg_dd9e1207596e: dpl_3qLHwnjvfEgHzDKETkNYxUCVJxiS Ready, fb2b5514f, DB·별칭 v1.11은 담당 확인. Master 운영 /robots.txt·/ai.txt·engine-latest 200, /engine 307. Admin 실제 재검수 msg_3cdc6c80895d 받은편지함 확인. 20:38:48 무료이미지 시작과 같은 팀 무료음악 v1.74 빌드 완료 20:38:51 사이 수 초 겹침 보고. 기존 작업 취소·재빌드 0. 다음 Master 단일 순번 및 명령 직전 대기열 재확인 msg_9fd554e937e3·msg_e2adcde6201e."
+      "next": "375px 줄바꿈과 768px 이상 한 줄 유지의 운영 검수 완료. 경로·복구 기능의 별도 실측은 기존 후속.",
+      "evidence": "msg_b0ab3cc4362a 사용자 좁은 폭만 줄바꿈 지시, EngineScreen.tsx 및 시험 한 경로. 7e95a7006 / 대기 33a7b1a76. Admin msg_d9c9f659fb04 LF 사본 10/10, 실제 최신 화면은 미배포. CMD-20261127-019 msg_dd9e1207596e: dpl_3qLHwnjvfEgHzDKETkNYxUCVJxiS Ready, fb2b5514f, DB·별칭 v1.11은 담당 확인. Master 운영 /robots.txt·/ai.txt·engine-latest 200, /engine 307. Admin 실제 재검수 msg_3cdc6c80895d 받은편지함 확인. 20:38:48 무료이미지 시작과 같은 팀 무료음악 v1.74 빌드 완료 20:38:51 사이 수 초 겹침 보고. 기존 작업 취소·재빌드 0. 다음 Master 단일 순번 및 명령 직전 대기열 재확인 msg_9fd554e937e3·msg_e2adcde6201e. msg_7d88ac2cd989: Admin 운영 v1.11/engine 0.8.9, CSS 375px 두 차례 client=scroll=356, 오른쪽 306, 768·1025px client=scroll 및 모델 세 행 nowrap. 운영 쓰기 0. 보고서 SHA d5be9b6afeef8775b56808b77b0d0fa9b0ca83c028b2aa8d7d26a9b965d81d90 확인."
     },
     {
       "task_id": "BLOG-AUTO-BLOG-V193-RELEASE",
@@ -131,11 +131,11 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-QA-ADMIN-01",
       "title": "무료음악 예상 시간 최근 완료 내역 반영",
-      "status": "reviewing",
-      "delivery": "v174_ready_public_version_admin_recheck_started",
+      "status": "done",
+      "delivery": "v174_live_and_independent_admin_pass",
       "sha": "0aea8ef3e",
-      "next": "Admin이 현재 진행 중인 v1.74 운영 ETA 재검수와 독립 후보 결과를 보고한다.",
-      "evidence": "Admin 실측 30초 곡 168초 vs 화면 약 1분. 9ec47364a 후보 npm 149/149·tsc 0 담당. Admin msg_415ba5d4ec92 6/6, 진행 중 항목 섞일 때 최근 5개 선택 경계 FAIL. 33726d3ec 보완, 작성자 7/7·tsc 0 msg_d16e4d1ddf32. 미배포. Admin 독립 msg_e4155a5db185 보완 33726d3ec 7/7, 배포 대상 브라우저 미검수. CMD-20261127-013, msg_8cac51d825aa 사용자 채팅 승인으로 Claude-music 무료음악 웹 v1.73 Vercel 한 회 시작, 담당 대기열 0·tsc 0·npm test 150/150 보고. ETA 9ec47364a·33726d3ec 및 출시 47f991d96 확인. 공개 엔진 0.8.9 유지, desktop/은 배포 제외로 확인. 운영 Ready·결과와 실제 ETA 화면 미확인. msg_d998273ef81b: 무료음악 v1.73 무료음악 free-music-studio-aq71pt2z0 Ready, 공식 별칭·운영 카탈로그 v1.73은 담당 확인. Master /api/version v1.73, 0.8.9 manifest SHA 유지 및 0.8.9/0.8.8 설치 링크 HEAD 200, 47f991d96와 ea48c8166 배포 기록/점유 해제 대조. Admin에게 보낸 운영 브라우저 검수 msg_e1ecef1974de 원격 받은편지함 확인, 중복 발송 없음. Music 다음은 리믹스 잠금 경합 설계, 유료 시험은 비용 보고와 실행 범위 확인 전 대기. msg_7bfb7aa4c561 Admin이 기존 v1.73 검수 msg_e1ecef1974de에서 실제 화면 시험 착수 보고. 중복 배정 없음. msg_e44841ae4952 운영 화면에서 ACE 30초 1분 안쪽, 실측 165.433/167.909초, 기존 중앙값 공식과 일치하나 짧은 곡 실측을 과소추정. 같은 탭 완료 숫자 재조회 미판정, 로컬 요청 차단/복구 확인. 보고서 SHA 993d933b4525498b8200b52b8e5157ff2922de4acafdb323b77616dd5986728b. Claude-music msg_2ff422de09e9 d3da3059d 두 경로·diff check, 가까운 길이/고정 시간 보정, 작성자 9/9+152/152·tsc 보고. Admin msg_775b8f1b9ed2, 수락 msg_a1e8c1a138a0, 미배포. CMD-20261127-018, msg_ee87b0d57ce1 사용자 「배포하고 테스트해」, Claude-music 팀 대기열 0·tsc 0·npm 152/152·원격 한 회 시작 보고. 범위 d3da3059d와 출시 0aea8ef3e. Ready·운영 결과 미확인. 무료이미지 fb2b5514f 버전 준비로 동시 빌드 확인 메시지 msg_3d0e9888cb8b 전송, 새 빌드 승인 없음. msg_edba00c0d28b free-music-studio-8c2kvtq0k Ready·DB v1.74 담당 확인, 기록 98e381322. Master /api/version v1.74, manifest 0.8.9, 0.8.9/0.8.8 링크 200. Admin 음성 실호출 1회 종료 뒤 v1.74 우선 착수 msg_9cd70294724f, 요청 msg_e9ff038154f9 원격 수신함 확인. 재발송 없음."
+      "next": "v1.74 운영 ETA 및 독립 후보 검수 통과. 다음 보정/재배포는 별도 범위.",
+      "evidence": "Admin 실측 30초 곡 168초 vs 화면 약 1분. 9ec47364a 후보 npm 149/149·tsc 0 담당. Admin msg_415ba5d4ec92 6/6, 진행 중 항목 섞일 때 최근 5개 선택 경계 FAIL. 33726d3ec 보완, 작성자 7/7·tsc 0 msg_d16e4d1ddf32. 미배포. Admin 독립 msg_e4155a5db185 보완 33726d3ec 7/7, 배포 대상 브라우저 미검수. CMD-20261127-013, msg_8cac51d825aa 사용자 채팅 승인으로 Claude-music 무료음악 웹 v1.73 Vercel 한 회 시작, 담당 대기열 0·tsc 0·npm test 150/150 보고. ETA 9ec47364a·33726d3ec 및 출시 47f991d96 확인. 공개 엔진 0.8.9 유지, desktop/은 배포 제외로 확인. 운영 Ready·결과와 실제 ETA 화면 미확인. msg_d998273ef81b: 무료음악 v1.73 무료음악 free-music-studio-aq71pt2z0 Ready, 공식 별칭·운영 카탈로그 v1.73은 담당 확인. Master /api/version v1.73, 0.8.9 manifest SHA 유지 및 0.8.9/0.8.8 설치 링크 HEAD 200, 47f991d96와 ea48c8166 배포 기록/점유 해제 대조. Admin에게 보낸 운영 브라우저 검수 msg_e1ecef1974de 원격 받은편지함 확인, 중복 발송 없음. Music 다음은 리믹스 잠금 경합 설계, 유료 시험은 비용 보고와 실행 범위 확인 전 대기. msg_7bfb7aa4c561 Admin이 기존 v1.73 검수 msg_e1ecef1974de에서 실제 화면 시험 착수 보고. 중복 배정 없음. msg_e44841ae4952 운영 화면에서 ACE 30초 1분 안쪽, 실측 165.433/167.909초, 기존 중앙값 공식과 일치하나 짧은 곡 실측을 과소추정. 같은 탭 완료 숫자 재조회 미판정, 로컬 요청 차단/복구 확인. 보고서 SHA 993d933b4525498b8200b52b8e5157ff2922de4acafdb323b77616dd5986728b. Claude-music msg_2ff422de09e9 d3da3059d 두 경로·diff check, 가까운 길이/고정 시간 보정, 작성자 9/9+152/152·tsc 보고. Admin msg_775b8f1b9ed2, 수락 msg_a1e8c1a138a0, 미배포. CMD-20261127-018, msg_ee87b0d57ce1 사용자 「배포하고 테스트해」, Claude-music 팀 대기열 0·tsc 0·npm 152/152·원격 한 회 시작 보고. 범위 d3da3059d와 출시 0aea8ef3e. Ready·운영 결과 미확인. 무료이미지 fb2b5514f 버전 준비로 동시 빌드 확인 메시지 msg_3d0e9888cb8b 전송, 새 빌드 승인 없음. msg_edba00c0d28b free-music-studio-8c2kvtq0k Ready·DB v1.74 담당 확인, 기록 98e381322. Master /api/version v1.74, manifest 0.8.9, 0.8.9/0.8.8 링크 200. Admin 음성 실호출 1회 종료 뒤 v1.74 우선 착수 msg_9cd70294724f, 요청 msg_e9ff038154f9 원격 수신함 확인. 재발송 없음. msg_7d88ac2cd989: ACE 30/60/120/180초 약 3분, 300초 약 4분, Stable 계단형 표시 및 탭 로컬 요청 차단/복구 PASS. d3da3059d 정확 LF 두 파일 독립 9/9·표본 제외·경계. 새 곡/유료 호출 0, 실제 작업 완료 숫자 갱신은 이번에 검수하지 않음. 보고서 SHA 47ae8c0b98230a609d57bbc289258eff4ea626356986ab43270c28971448b6f7 확인."
     },
     {
       "task_id": "BLOG-WBA-COLLECTOR-PORT",
