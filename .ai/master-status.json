@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T07:33:39.914Z",
+  "checkedAt": "2026-11-27T07:35:11.227Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -124,11 +124,24 @@
       "owner": "AG-UI-01",
       "reviewer": "CX-MASTER-01",
       "title": "AGY-Q-06 공급사 관리 화면 한 경로 375px 접근성",
-      "status": "dispatched",
-      "delivery": "supplier_one_path_shared_local_handoff_sent",
+      "status": "done",
+      "delivery": "supplier_exact_one_path_local_commit_and_release_verified",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/suppliers/page.tsx only",
-      "next": "AG-UI가 한 경로 clean과 기준을 재확인해 로컬 반영·해제를 보고한다. 세 하위 파일은 별도 범위다.",
-      "evidence": "msg_7ac0dcb71ec6 / msg_88fe366d4502, fixed ddb05eef5 mall-builder tree 489d468ff7bb86b9293eb729808f9d7d501066fb and clean blob 99a2b28475bf2ae1df3e97cac4167168f0946e30 verified, source notice zero. Scoped msg_f6cd19152d0d. msg_ca26f0d6bbc6, 375px overflow +95→0, twelve controls 44px, Tab eight and zero writes. Raw patch 2261af0457d52a94bbb823d0a75f77f9678b2c1e5efd2c3646be0bb2be7a8f98, metrics before 02ba9028d2cb0ef895b38bbbe47b65a44f5575a352e081ab85bb44ffff0531304 and after 1de7de9f4d56c923da881bf051b05a978e8f30ccda5de934a096b64ac491450a verified. Exact one clean file, apply --check, base 99a2b28475bf2ae1df3e97cac4167168f0946e30, result 74d2e91cce7d9325e438227ebf2254f1704ea41c. Registered 8b7550ce5, sent msg_6a01a4f6e9cc."
+      "next": "공급사 페이지 로컬 반영 완료. 하위 세 파일의 합성 후속은 별도 작업이다.",
+      "evidence": "msg_7ac0dcb71ec6 / msg_88fe366d4502, fixed ddb05eef5 mall-builder tree 489d468ff7bb86b9293eb729808f9d7d501066fb and clean blob 99a2b28475bf2ae1df3e97cac4167168f0946e30 verified, source notice zero. Scoped msg_f6cd19152d0d. msg_ca26f0d6bbc6, 375px overflow +95→0, twelve controls 44px, Tab eight and zero writes. Raw patch 2261af0457d52a94bbb823d0a75f77f9678b2c1e5efd2c3646be0bb2be7a8f98, metrics before 02ba9028d2cb0ef895b38bbbe47b65a44f5575a352e081ab85bb44ffff0531304 and after 1de7de9f4d56c923da881bf051b05a978e8f30ccda5de934a096b64ac491450a verified. Exact one clean file, apply --check, base 99a2b28475bf2ae1df3e97cac4167168f0946e30, result 74d2e91cce7d9325e438227ebf2254f1704ea41c. Registered 8b7550ce5, sent msg_6a01a4f6e9cc. msg_b43c5a1ca189 single path and blob 74d2e91cce7d9325e438227ebf2254f1704ea41c verified, target clean and release. Coupon WIP still exists.",
+      "sha": "029f9ab9f9b14b6819e1b5521e9d5c054b3ab2f4"
+    },
+    {
+      "task_id": "B2B-SUPPLIER-CHILD-CONTROLS-A11Y-ISOLATED",
+      "parent_task_id": "B2B-SUPPLIER-ADMIN-A11Y-ISOLATED",
+      "owner": "AG-UI-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "공급사 하위 화면의 44px 미달 조작 요소 격리 검수",
+      "status": "in_progress",
+      "delivery": "three_isolated_paths_registered",
+      "scopeRef": "mall-builder/src/app/s/[store]/admin/suppliers/{reinvite-button,pending-products,invite-form}.tsx",
+      "next": "AG-UI가 보고된 미달 항목만 고정 사본에서 재현·개선해 패치와 합성 결과를 제출한다.",
+      "evidence": "msg_ca26f0d6bbc6 raised child sizes; fixed 029f9ab9f, three clean blobs 05ea2b69578acb467ceaf3e8ee9c4dc6c33d4ee5 / 34bdbe70a8be150d2bedcb09ecf1a4ce33b722eb / d437d1c8a61f9c054efbbdf8d9e86a5f934c4c92."
     },
     {
       "task_id": "B2B-LOGIN-A11Y-LOCAL",
@@ -8306,11 +8319,11 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AIF 단계 B 보호 기반 세 경로 격리 검수",
-      "status": "reviewing",
-      "delivery": "typecheck_static_and_three_path_patch_verified_waiting_shared_writer_release",
+      "status": "in_progress",
+      "delivery": "three_path_shared_local_reservation_registered_after_ag_release",
       "scopeRef": "ai-influencer-studio/src/lib/gallery/deleteItem.ts, tests/sql/candidates/gallery_delete_gate_candidate.sql, tests/sql/candidates/gallery_video_member_lease_candidate.sql",
-      "next": "AG-UI 공급사 공유 경로 해제 뒤 SNS의 3경로 로컬 반영을 순차 배정한다. SQL 실행, writer 연결과 운영은 별도다.",
-      "evidence": "msg_4e5eb060f8ff sequencing and msg_ff94d03701f0 clean A commit basis. B hashes in the verified frozen archive manifest; source notice zero. Scoped msg_429bf981e84b. msg_60fef8162285 TypeScript diagnostics zero; 216 inputs static, no calls from current application, candidate ACL only. Original A manifest 2e25e0655c67f3a1145994f2748e2f67e91d38d02303d8e68c486bf48ca45dca; B 447-file fa3c18ee62c136ff56862d6dd72b498b4406d92bd0b1a38e626d73131f98f7e4; A planning digest divergence is committed helper LF. Raw patch aeef881bc644a54518ab8a70110cfae4cca542470c03d4a94270ee3b6be4d730 and LF ba92d19917b110d05f1ecf46bc96af18d8c38ea5308fc0656c19a450426666da verified, strict --directory apply check passed; static JSON 00eeaf0c33aa6bc163fd3f87df8fbaa926f877c4229b93c21ed399ffaa4eee0b. Git blobs expected 73b00e1ecbb22f0f9c4673de13587d81047c5e13 / a3ab64828df50f92e3ce180393f55aed99cbad0b / 2de21fa18a07057c7585c05827f3429024a9e0ad."
+      "next": "SNS가 세 신규 파일만 로컬 반영 후 정확한 커밋·blob·clean·해제를 보고한다. SQL 실행과 C/D는 후속이다.",
+      "evidence": "msg_4e5eb060f8ff sequencing and msg_ff94d03701f0 clean A commit basis. B hashes in the verified frozen archive manifest; source notice zero. Scoped msg_429bf981e84b. msg_60fef8162285 TypeScript diagnostics zero; 216 inputs static, no calls from current application, candidate ACL only. Original A manifest 2e25e0655c67f3a1145994f2748e2f67e91d38d02303d8e68c486bf48ca45dca; B 447-file fa3c18ee62c136ff56862d6dd72b498b4406d92bd0b1a38e626d73131f98f7e4; A planning digest divergence is committed helper LF. Raw patch aeef881bc644a54518ab8a70110cfae4cca542470c03d4a94270ee3b6be4d730 and LF ba92d19917b110d05f1ecf46bc96af18d8c38ea5308fc0656c19a450426666da verified, strict --directory apply check passed; static JSON 00eeaf0c33aa6bc163fd3f87df8fbaa926f877c4229b93c21ed399ffaa4eee0b. Git blobs expected 73b00e1ecbb22f0f9c4673de13587d81047c5e13 / a3ab64828df50f92e3ce180393f55aed99cbad0b / 2de21fa18a07057c7585c05827f3429024a9e0ad. Supplier shared release confirmed msg_b43c5a1ca189. AIF app unchanged 38a991a4f98ddec599018ca8107570c600b7dd57 and clean, strict scoped apply check repeated for frozen LF stage B patch."
     },
     {
       "task_id": "MOV-AVS-AIF-SOURCE-REF-ISOLATED-ROUTE",
