@@ -3981,3 +3981,4 @@ AG-UI가 사용자 지시로 제출한 [발견 사항 8건](BACKLOG_20261127_AG_
 - **Music.** 고정 YuE2 엔진 위 영상 세션의 쓰기·종료 경계 문서 지문을 확인했다. 임시 범위는 `free-music-studio/engine/src/video.mjs`와 신규 `free-music-studio/engine/tests/videoDrain.test.mjs` 두 경로로 등록한다. 합성 스트림에서 조각의 한 번 쓰기, 입력 차단, 파일 닫힘과 자료 보존을 검수한다. 실제 ffmpeg/프로세스, 보호 설치·Windows 독립 승인 및 APFS는 후속이다(`msg_b7307908a888`).
 - **Workspace.** 커밋 `32c3fe32b`의 세 문서와 담당의 Gmail 276/276 격리 검수 보고를 대조했다. 현재 활성과 역할 권한은 담당 읽기 확인이고, 문서의 초기 비활성 표기는 출시 전 이력이다. 지정 계정의 실제 OAuth 콜백과 받은 업무 저장 화면은 미검증이다(`msg_b90d3fe8d465`).
 - **AG-UI.** 몰 접근성 배포 후보의 추적 10개 경로와 Git blob을 대조했다. 쿠폰의 Backend 미커밋 편집, 실제 초대·상품 제출·VoiceOver와 빌드·배포 조건은 별도다(`msg_52c918bee55e`).
+- 등록 `0773da719` 뒤 SNS에 사이드바 한 줄의 공유 반영, Music에 영상 쓰기 종료의 격리 검수, AG-UI에 기존 몰 네 경로와 신규 10경로의 중복 대조를 전달했다(`msg_f9d539f037c3`, `msg_7061e0b39abe`, `msg_efbf8463923b`).

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T07:46:39.086Z",
+  "checkedAt": "2026-11-27T07:47:30.607Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -477,8 +477,8 @@
       "status": "waiting_human",
       "delivery": "static_accepted_browser_pending",
       "title": "B2B 관리자 문의·후기·FAQ·공지 접근성",
-      "next": "e1135c9ff Mac 정적 통과, 기존 사설 Lab은 후보 4블롭 미포함. 후보 포함 Lab과 계정·제어 확보 뒤 375px 줄바꿈·행 폭·낭독 확인. 공급사 경로는 B2B 담당·점유 조정 전 보류.",
-      "evidence": "msg_cef77e727a24 / msg_9a4f35fc2e9a / msg_2cfa92671f9e / msg_ac4aba2feebc / msg_f47b59c63dce / msg_6d358a9712ff / msg_28c0c56260b3 / ae73d94d8",
+      "next": "기존 네 경로와 새 10경로가 겹치는지 읽기 대조한다. 승인된 Lab 후속은 대기다.",
+      "evidence": "msg_cef77e727a24 / msg_9a4f35fc2e9a / msg_2cfa92671f9e / msg_ac4aba2feebc / msg_f47b59c63dce / msg_6d358a9712ff / msg_28c0c56260b3 / ae73d94d8 Follow-up msg_efbf8463923b.",
       "sha": "e1135c9ff",
       "reviewer": "CX-QA-01"
     },
@@ -8492,11 +8492,11 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-MASTER-01",
       "title": "공용 엔진 영상 세션 쓰기 및 종료 격리 후보",
-      "status": "in_progress",
-      "delivery": "two_path_isolated_scope_registered",
+      "status": "dispatched",
+      "delivery": "two_path_isolated_synthetic_handoff_sent",
       "scopeRef": "free-music-studio/engine/src/video.mjs and tests/videoDrain.test.mjs only",
       "next": "고정 YuE2 엔진 위 같은 lease의 쓰기 직렬화와 닫힘·정리를 합성으로 검수한다. 실제 ffmpeg·OS 결선은 별도다.",
-      "evidence": "msg_b7307908a888, design SHA-256 78a0a3b03830c7ecad93d7580cf17b6088a1b0c4b7ef5bbfbc4e3bd5b8d4bca3, base engine 4a5435158e4d05d40da9e4dc76b71648d1e75b60, video blob 5be3a583ea18b87e22cc266bea3382a025c71349. Notice zero. No native process run."
+      "evidence": "msg_b7307908a888, design SHA-256 78a0a3b03830c7ecad93d7580cf17b6088a1b0c4b7ef5bbfbc4e3bd5b8d4bca3, base engine 4a5435158e4d05d40da9e4dc76b71648d1e75b60, video blob 5be3a583ea18b87e22cc266bea3382a025c71349. Notice zero. No native process run. Follow-up msg_7061e0b39abe."
     },
     {
       "task_id": "ENGINE-089-WINDOWS-PROTECTED-INSTALL-DECISION",
@@ -8588,11 +8588,11 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AIF 사이드바 캐릭터 생성/관리 한 줄 로컬 반영",
-      "status": "in_progress",
-      "delivery": "one_file_local_reservation_registered_before_gallery_c",
+      "status": "dispatched",
+      "delivery": "one_path_shared_local_handoff_sent",
       "scopeRef": "ai-influencer-studio/src/components/Sidebar.tsx only",
       "next": "SNS가 한 경로·기준·clean을 확인하고 한 줄 로컬 반영 및 해제를 보고한다. 실제 배포는 별도 승인 범위로 검토한다.",
-      "evidence": "msg_997c88619c74. Strict apply check and exact one-line diff. Base 7ee04a072f627f1f6b3f483f36f35398c9fc4c1e, result 6d9c4202e4f027d4b1bbd396c90be16ee062983d, patch SHA d98e63bcdd060271813084cd335a2d70d710313c5eb7ed794a82b236aa913809. Source notice zero."
+      "evidence": "msg_997c88619c74. Strict apply check and exact one-line diff. Base 7ee04a072f627f1f6b3f483f36f35398c9fc4c1e, result 6d9c4202e4f027d4b1bbd396c90be16ee062983d, patch SHA d98e63bcdd060271813084cd335a2d70d710313c5eb7ed794a82b236aa913809. Source notice zero. Follow-up msg_f9d539f037c3."
     },
     {
       "task_id": "AIF-V141-LIVE-CHARACTER-RELEASE",
