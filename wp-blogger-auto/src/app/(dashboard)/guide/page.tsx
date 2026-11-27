@@ -100,14 +100,34 @@ export default function GuidePage() {
       <Section id="step3" icon="🅑" title="STEP 3. 구글 블로그 연결(처음 한 번)">
         <ol className="space-y-1">
           <Li><a className="font-bold text-[color:var(--wp)] underline" href="https://www.blogger.com" target="_blank" rel="noreferrer">blogger.com</a>에 블로그가 없으면 먼저 만듭니다.</Li>
-          <Li><a className="font-bold text-[color:var(--wp)] underline" href="https://console.cloud.google.com/apis/library/blogger.googleapis.com" target="_blank" rel="noreferrer">구글 클라우드 콘솔</a>에서 <b>유튜브 자동화용으로 만든 프로젝트</b>를 고르고 「Blogger API v3」를 <b>사용</b>으로 켭니다. 구글 앱이 아직 없으면 <a className="font-bold text-[color:var(--wp)] underline" href="https://www.buylife.xyz/guides/523e7401-7393-44f5-ba45-dd437e10fa2d" target="_blank" rel="noreferrer">📘 내 구글 앱 만들기(공용 매뉴얼)</a>를 따라 내 구글 계정으로 먼저 만듭니다.</Li>
-          <Li>「API 및 서비스 → 사용자 인증 정보」에서 OAuth 클라이언트 ID(웹 애플리케이션)를 열고, <b>승인된 리디렉션 URI</b>에 아래 주소를 <b>추가</b>한 뒤 저장합니다(기존 주소는 지우지 않음).</Li>
+          <Li><a className="font-bold text-[color:var(--wp)] underline" href="https://console.cloud.google.com/" target="_blank" rel="noreferrer">Google Cloud 콘솔</a> 상단에서 프로젝트(유튜브 자동화용 등 기존 프로젝트)를 선택하거나 <b>새 프로젝트</b>를 만듭니다. 구글 앱이 아직 없으면 <a className="font-bold text-[color:var(--wp)] underline" href="https://www.buylife.xyz/guides/523e7401-7393-44f5-ba45-dd437e10fa2d" target="_blank" rel="noreferrer">📘 내 구글 앱 만들기(공용 매뉴얼)</a>도 함께 참고해 주세요.</Li>
+          <Li>같은 프로젝트에서 <a className="font-bold text-[color:var(--wp)] underline" href="https://console.cloud.google.com/apis/library/blogger.googleapis.com" target="_blank" rel="noreferrer">Blogger API v3</a>를 열고 <b>사용(사용 설정)</b> 버튼을 누릅니다.</Li>
+          <Li>왼쪽 메뉴 <a className="font-bold text-[color:var(--wp)] underline" href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noreferrer">API 및 서비스 → 사용자 인증 정보</a>에서 <b>OAuth 클라이언트 ID(웹 애플리케이션)</b>를 열고, <b>승인된 리디렉션 URI</b>에 아래 주소를 <b>추가</b>한 뒤 저장합니다(기존 주소는 지우지 않음).</Li>
         </ol>
         <CodeLine code={REDIRECT} />
-        <ol className="space-y-1" start={4}>
+        <ol className="space-y-1" start={5}>
           <Li>Client ID·Secret을 아직 안 넣었다면 <a className="font-bold text-[color:var(--wp)] underline" href="https://www.buylife.xyz/api-settings" target="_blank" rel="noreferrer">AIMaster 키 등록</a>에 넣습니다.</Li>
           <Li><Link className="font-bold text-[color:var(--wp)] underline" href="/connect">🔑 API키등록·플랫폼연동</Link>에서 「구글 연결」 → 동의 화면에서 <b>블로그 권한에 체크</b> → 돌아오면 내 블로그를 고릅니다.</Li>
         </ol>
+
+        <div id="blogger-api-key" className="scroll-mt-24 space-y-2 rounded-2xl bg-[color:var(--surface-soft)] p-4 text-sm">
+          <p className="font-black">🔑 구글 블로거(Blogger·Blogspot) API 키 생성 방법</p>
+          <p className="leading-6 text-[color:var(--muted)]">
+            구글 블로거(Blogger·Blogspot) API 키는{" "}
+            <a className="font-bold text-[color:var(--wp)] underline" href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noreferrer">Google Cloud 사용자 인증 정보 페이지</a>
+            에서 생성합니다(<a className="font-bold text-[color:var(--wp)] underline" href="https://docs.cloud.google.com" target="_blank" rel="noreferrer">docs.cloud.google.com</a> 기준).
+          </p>
+          <ol className="space-y-1">
+            <Li><a className="font-bold text-[color:var(--wp)] underline" href="https://console.cloud.google.com/" target="_blank" rel="noreferrer">Google Cloud 콘솔</a> 상단의 프로젝트 선택 메뉴에서 기존 프로젝트를 선택하거나 <b>새 프로젝트</b>를 만듭니다.</Li>
+            <Li>같은 프로젝트에서 <a className="font-bold text-[color:var(--wp)] underline" href="https://console.cloud.google.com/apis/library/blogger.googleapis.com" target="_blank" rel="noreferrer">Blogger API v3</a>를 열고 <b>사용 설정(사용)</b> 버튼을 누릅니다.</Li>
+            <Li>왼쪽 메뉴 <a className="font-bold text-[color:var(--wp)] underline" href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noreferrer">API 및 서비스 → 사용자 인증 정보</a>로 이동해 상단의 <b>「+ 사용자 인증 정보 만들기」 → 「API 키」</b>를 선택합니다.</Li>
+            <Li>생성된 키 설정(키 수정)의 <b>API 제한사항 → 키 제한</b>에서 <b>Blogger API v3</b>를 선택하고 저장(생성)합니다. <i>(권한을 Blogger API v3로만 제한해 두면 다른 Google Cloud API 오남용을 막을 수 있습니다.)</i></Li>
+          </ol>
+          <p className="text-xs leading-5 text-[color:var(--muted)]">
+            ※ <b>API 키</b>는 공개 블로그 정보 조회 등에 쓰이며, 이 프로그램에서 <b>초안 저장·바로 발행·예약 발행</b>을 실행하려면 위 STEP 3의 <b>OAuth 클라이언트 ID·Secret</b>을 <a className="font-bold text-[color:var(--wp)] underline" href="https://www.buylife.xyz/api-settings" target="_blank" rel="noreferrer">AIMaster 키 등록</a>에 넣고 구글 연결을 함께 완료해야 합니다.
+          </p>
+        </div>
+
         <Trap>구글 앱이 「테스트 중」이면 <b>7일마다 연결이 끊깁니다</b>(테스트 사용자 등록만으로는 유지되지 않습니다). 구글 콘솔 「대상 → 앱 게시」로 프로덕션으로 바꾼 뒤 다시 연결해 주세요.</Trap>
         <Tip>주소 반영에는 몇 분 걸릴 수 있습니다. 「redirect_uri_mismatch」가 나오면 주소를 한 글자도 다르지 않게 넣었는지 확인하고 5분 뒤 다시 눌러 주세요.</Tip>
       </Section>
