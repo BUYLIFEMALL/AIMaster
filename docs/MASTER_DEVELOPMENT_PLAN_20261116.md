@@ -4056,3 +4056,6 @@ AG-UI가 사용자 지시로 제출한 [발견 사항 8건](BACKLOG_20261127_AG_
 - **맥미니 0.8.9 stderr 독립 정적 검수 통과.** `msg_50ece1e2992a`의 보고서 지문, 두 파일 blob·트리 및 보관된 31/31 TAP을 확인했다. 실제 FFmpeg/Win32 writer 종료 및 설치·APFS는 대기다.
 - **SNS A~D 승인 자료 확인.** 실제 DB/앱 회귀, 기존 writer 종료, 회원 잠금 활성화 및 복귀의 각 승인 범위를 확보했다. v1.41 공개 안내 리비전과 별도다.
 - **AG-UI 문의 목록 격리 범위 등록.** `inquiries/page.tsx`의 상품 링크는 기존 실측 16px, 인접 주문 링크는 기존 스텁에서 미렌더였다. 두 링크의 44px, 키보드, 좁은 화면을 한 파일 격리 후보로 검증한다.
+
+- **Workspace 단일 파일 공유 반영 완료.** 전달 `msg_56090dda4236`, 결과 `msg_7237dd430226`, 제품 `08a8a7a17`. 결과 blob·clean 및 담당 해제를 확인했다. 실제 Preview 저장과 W06은 별도다. AG-UI에는 문의 목록 두 링크 격리 후보를 `msg_b4a7967065a0`로 전달했다.
+- **다음 공유 순서 등록.** Backend의 `mall-builder/supabase/migrations/0112_order_partial_cancel_snapshot.sql`과 `mall-builder/scripts/scenario-0112-partial-cancel-snapshot.sql` 신규 경로만 고정 패치로 반영한다. 기존 주문 UI·쓰기·카드·DB 적용은 이번 범위 밖이다.
