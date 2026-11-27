@@ -68,3 +68,29 @@ AVS 운영 기록 `2cad0a4e19ce26e71cdd504393ab677cf560ac84`와 현재 HEAD에�
 직접 수정 후보는 `lib/library/memberAssets.ts`와 `ai-video-studio/app/api/library/asset/route.ts`다. 공용 모듈 등록부를 통해 `ai-video-studio/lib/memberAssets.ts`, `shorts-onestop-studio/src/lib/memberAssets.ts`, `music-video-studio/src/lib/memberAssets.ts` 세 사본을 맞추면 총 5경로다. AVS 화면은 기존 5xx 안내를 사용한다. 후속 검수에서 실제 0행·다른 회원의 404, 조회 실패와 예외의 500 및 no-store, 배경음악의 기본 실패 동작을 구분해서 대조한다. [공용 모듈 등록부](../../docs/SHARED_MODULES.md)
 
 이번 검토는 소스 읽기와 제안 기록까지다. 기존 시험·SNS writer를 재실행하지 않았고 공유 제품·운영·배포 변경도 없었다.
+
+## 조회 오류 분리의 격리 후보
+
+2026-11-27 · 배정 `msg_7dde4b6eb809` · 착수 `msg_2117a5f36ef6` · 점유 `992958e62`.
+
+기준 `934f2189f6a2353df9e8b92969a036d9f3e0edcb`에서 지정된 다섯 경로만 임시 후보로 옮겼다. AVS 자산 GET이 `throwOnLookupError`를 사용해 반환된 조회 오류를 기존 재시도 안내 500으로 보낸다. 200·404·500은 `Cache-Control: private, no-store`를 사용한다. 공용 함수의 기본 호출에서 반환 조회 오류는 `null`로 처리한다.
+
+- `ai-video-studio/app/api/library/asset/route.ts` 후보 Git blob `0bbf2486ee857c88b0400326d7e2c6dcc5f806de`.
+- `lib/library/memberAssets.ts`, `ai-video-studio/lib/memberAssets.ts`, `shorts-onestop-studio/src/lib/memberAssets.ts`, `music-video-studio/src/lib/memberAssets.ts` 후보 Git blob은 모두 `7c9d71e254c35d0b7361e96c96531f5be80aef1f`다. 임시 기준 사본에 패치를 적용해 다섯 경로의 후보 SHA-256과 일치함을 확인했다.
+
+| 기존 대역을 재사용한 집중 회귀 조건 | 결과 |
+| --- | --- |
+| 정상 조회에서 0행 | 404 · `private, no-store` |
+| 타인 행이 회원 필터에서 제외됨 | 404 · `private, no-store` |
+| 조회 대역이 타인 행을 반환함 | 회원 ID 재확인으로 404 · `private, no-store` |
+| AVS GET의 조회 오류 반환 | 기존 재시도 안내 500 · `private, no-store` |
+| AVS GET의 조회 예외 | 기존 재시도 안내 500 · `private, no-store` |
+| 공용 함수 기본 호출의 조회 오류 반환 | `null` |
+
+집중 회귀 6/6 통과. 모두 서명 호출 0회였고 HTTP 실패 응답에 URL은 없었다. 조회 오류 상세는 500 응답에 포함되지 않았다. 기존 Next `14.2.35`의 `NextResponse`와 두 후보 원문을 실행했다. 합성 입력을 정리했고 외부 호출·SNS writer·공유 동기화·빌드·운영·배포 변경은 없었다. 0번 규칙 고지는 세 프로그램에서 확인했다.
+
+로컬 증거 `%TEMP%/avs-asset-error-candidate-8g2Xvb/`.
+
+- `avs-asset-lookup-error.patch` SHA-256 `7b4d6452c8e5bd4e84ca9f07f0076781c7cad8ded6388168cd2b9ba5bd5322e9`.
+- `focused.log` SHA-256 `321b5bd51f39d6a1aa62ecf45835e9225d07042ea80ffe19ff2178dd02079476`.
+- `run-focused.mjs` SHA-256 `d0eb2c1b75a4901168933df1cd794802738b74c21536eb19bfbfe74d15bd44d0`, `manifest.json` SHA-256 `c8a1b61cc9e1a878557b724194c86fef298f18725c13fc0bb601fb459b4043b7`.
