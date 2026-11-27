@@ -31,6 +31,8 @@
    - 다음: 원본 후보 파일을 A안 확정판으로 바꾸는 공유 SQL 편집(Master 배정 필요) → 운영 적용은 틱톡 연결 화면 구현·검수 뒤 주인님 확인 창.
    - 주인님 차례(조사 문서 표 1~8단계): developers.tiktok.com 로그인 → 앱 만들기(아이콘·약관·개인정보 주소) → Cloudflare에 `buylife.xyz` 소유 TXT → Login Kit·Content Posting API(`user.info.basic`·`video.upload`) → Redirect URI `https://ai-influencer.buylife.xyz/api/tiktok/callback` → Sandbox Target users에 시험 계정 → Client key·secret을 시험 계정 설정에 저장(화면은 구현 단계에서).
    - SNS 차례(승인 뒤): 콜백·연결·초안 보내기 경로·화면 연결 → Mac 검수 → 빌드 1회 → 시험 계정 초안 1회(AI 호출 0) → 시연 영상 → 정식 심사.
+   - 2026-11-27 진행(모두 **미배포**, 독립 검수 Mac CX-QA-01 통과): A안 SQL 확정 `02fac1094` · 콜백 결과별 고정 안내 주소 `f68f47a50` · **닫힌 Next 경로** `src/app/api/tiktok/start/route.ts`(언제나 403)·`callback/route.ts`(언제나 303 `/?tiktok=invalid`)·시험 4개(커밋은 아래 기록 줄). 증거 `.ai/results/AIF-TIKTOK-*-CC-SNS-01/`.
+   - ⚠️ **미배포 대기 — 배포 영향**: 다음에 AI 인플루언서를 배포하면 `/api/tiktok/start`(POST)·`/api/tiktok/callback`(GET) 두 주소가 운영에 실제로 생긴다. 응답은 항상 거절(403)·고정 안내(303 invalid)이고 세션·DB·키·틱톡 호출이 없어 회원 영향은 없지만, 지금 HEAD(단계 C 갤러리 보호 등)와 같은 묶음으로 나간다. 실제 활성화(DB 직접 연결·열쇠·토큰 받기)와 이 파일들을 포함한 배포는 별도 판정.
 7. [ ] **마지막**: 원본 저장 운영 ON(선행 조건 15개) · 상위 모델 품질 비교(P0) · 원격 푸시(Master 순번)
 
 ## 2026-11-27 캐릭터 관리 개발 플랜
