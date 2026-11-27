@@ -1855,3 +1855,5 @@ MOV-AVS-AIF-ASSET-ISOLATION-RUN / CC-MOVIE-01 해제: 점유 43fc132c5, 결과 c
 MOV-AVS-ASSET-CALLERS / CC-MOVIE-01 등록: Master msg_4ed28ebbd5f0. .ai/results/MOV-AVS-AIF-ASSET-ISOLATION-SCOPE-CC-MOVIE-01.md 호출자 영향 절만. 제품 변경·재시험 없음.
 
 MOV-AVS-ASSET-CALLERS / CC-MOVIE-01 해제: 점유 9808d39cf, 결과 374d23bbe. 실제 영상 가져오기·편집 부분 복원·공용 사본 영향 대조와 최소 수정 후보 제안. 제품·운영 변경 없음.
+
+MOV-AVS-ASSET-ERROR-FIX / CC-MOVIE-01 등록: Master msg_7dde4b6eb809. .ai/results/MOV-AVS-AIF-ASSET-ISOLATION-SCOPE-CC-MOVIE-01.md 후보 결과 한 절. 제품 다섯 경로는 임시 사본에서만 편집·검수.
