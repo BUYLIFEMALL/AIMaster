@@ -36,6 +36,15 @@
 
 2026-11-27 Codex-sns 점유 해제. 메인 커밋 `1f551fa05ff73a8516c2b53ffa2598b4f65c8734`에 승인된 23개 경로를 반영했다. 각 파일 객체와 결과 앱 트리 `a94f2a5f9349704e167cbb8fe67a239523f89125`가 검수 후보와 일치한다. Codex-master 결과 전달 `msg_1eef0e4424a8`. 운영 반영은 별도다.
 
+### 캐릭터 이관 로컬 반영 점유
+
+2026-11-27 Codex-master 등록. 유일한 작성자는 Codex-sns(`CC-SNS-01`)다. 후보 `fe0bc492d3f2c6c5021bbddb6d7ddaa0aea18135`, 공유 기준 앱 트리 `a94f2a5f9349704e167cbb8fe67a239523f89125`, 기대 앱 트리 `6ef698c485c04201ca464d422bb7b83831e73b31`. MacMini 독립 집중 검수 `msg_f21fedd854ea`. 공용 점유표의 다른 편집을 보존하며 아래 두 경로만 등록한다.
+
+- `ai-influencer-studio/src/lib/library/migrate.ts`
+- `ai-influencer-studio/tests/libraryMigrate.test.mjs`
+
+편집 직전 공용 작업표와 파일 상태, 기준 트리를 다시 확인한다. 공유 커밋에 두 경로만 포함하고 결과 앱 트리와 점유 해제를 보고한다. 이관 실행, 갤러리 삭제, 운영 DB, v1.41 배포 변경은 별도다.
+
 ## 1. 반드시 이어받을 사용자 결정
 
 | 항목 | 결정 또는 현재 기준 |

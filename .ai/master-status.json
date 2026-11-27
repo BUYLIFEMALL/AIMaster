@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T04:40:47.499Z",
+  "checkedAt": "2026-11-27T04:48:05.426Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -7953,11 +7953,11 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "status": "reviewing",
-      "delivery": "independent_focused_pass_scope_registration_pending",
+      "delivery": "exact_two_path_local_scope_registered",
       "title": "AI Influencer 페르소나 이관 국소 checkpoint/quota 복구 회귀",
-      "scopeRef": "ai-influencer-studio/src/lib/library/migrate.ts + ai-influencer-studio/tests/libraryMigrate.test.mjs",
-      "next": "MacMini 집중 결과 39/39 중 이관 시험 확인. SNS 요청 두 경로는 배포와 분리해 다음 공유 순번에 등록한다.",
-      "evidence": "msg_d8dd80378149 / candidate fe0bc492d3f2c6c5021bbddb6d7ddaa0aea18135 / tree 6ef698c485c04201ca464d422bb7b83831e73b31 / owner 34/34 / MacMini queue msg_723c409fa46e. msg_f21fedd854ea / msg_bc45736efe0f."
+      "scopeRef": "docs/analysis-ai-influencer-20261118/HANDOFF.md; ai-influencer-studio/src/lib/library/migrate.ts and ai-influencer-studio/tests/libraryMigrate.test.mjs only",
+      "next": "Codex-sns가 기준 앱 트리와 정확한 두 경로를 재확인하고 로컬 커밋·결과 트리·점유 해제를 제출한다.",
+      "evidence": "msg_d8dd80378149 / candidate fe0bc492d3f2c6c5021bbddb6d7ddaa0aea18135 / tree 6ef698c485c04201ca464d422bb7b83831e73b31 / owner 34/34 / MacMini queue msg_723c409fa46e. msg_f21fedd854ea / msg_bc45736efe0f. HEAD subtree a94f2a5f9349704e167cbb8fe67a239523f89125 matches candidate parent; targets clean and source notice check passed. msg_83ed00cde70b production read-only found 4 legacy JSON objects; character count unknown."
     },
     {
       "task_id": "AIF-GALLERY-ITEM-DELETE",
@@ -8066,11 +8066,22 @@
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "AVS M2-2 트랙 패널 Edge 격리 검수",
-      "status": "in_progress",
-      "delivery": "fixture_preparation_scope_accepted",
+      "status": "done",
+      "delivery": "actual_isolated_full_editor_edge_pass_and_release_verified",
       "sha": "e93564135",
-      "next": "Video가 기존 localhost 하네스를 재사용해 격리 합성 로그인과 두 트랙 fixture를 준비한 뒤 Edge에서 상위 편집 흐름을 검수한다.",
-      "evidence": "msg_43317061bb93 accepted msg_ee6a142e5a40; blocker msg_275a2b38fea1, report 9c0a57cb8 and release a2d552ee0. Fixture follow-up msg_826b3746ed21 accepted msg_9e449c9b3744."
+      "next": "두 트랙 측정·적용·중복 방지 확인 완료. 저장·재열기는 별도 격리 검수다.",
+      "evidence": "msg_43317061bb93 accepted msg_ee6a142e5a40; blocker msg_275a2b38fea1, report 9c0a57cb8 and release a2d552ee0. Fixture follow-up msg_826b3746ed21 accepted msg_9e449c9b3744. msg_03d8e7c0d056 and msg_bd1369c4b48a / result cb294cd52 release a31c7e96a verified / ZIP 9763f51d4dbf825acdc11cf4def148a499e69f38efe5ae6ccdd0a5260b977d22."
+    },
+    {
+      "task_id": "MOV-AVS-SYNTHETIC-TRACK-SAVE-REOPEN",
+      "parent_task_id": "MOV-M2-2-TRACK-PANEL-ISOLATED-EDGE",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AVS 합성 트랙 저장 후 재열기 Edge 검수",
+      "status": "in_progress",
+      "delivery": "isolated_scope_accepted",
+      "next": "기존 합성 e93564135 UI에 임시 저장 대역을 연결해 다른 트랙 값 보존과 재열기 결과를 확인한다.",
+      "evidence": "msg_0a65cb851522 accepted msg_6a914b40e491."
     },
     {
       "task_id": "BLOG-TISTORY-UI-FLIGHT-LOOPBACK",
@@ -8198,10 +8209,10 @@
       "reviewer": "CX-MASTER-01",
       "title": "AIF Stage3 deletion partial-failure and stale-list acceptance design",
       "status": "reviewing",
-      "delivery": "independent_mock_pass_sql_and_live_isolation_pending",
+      "delivery": "isolated_sql_and_memory_storage_pass_live_writer_integration_pending",
       "scopeRef": "ai-influencer-studio/src/lib/gallery/deleteItem.ts, tests/galleryDeleteItem.test.mjs, tests/sql/candidates/gallery_delete_gate_candidate.sql",
-      "next": "MacMini 집중 39/39와 정확한 후보 경로를 확인했다. SQL 실행, 실제 member isolation, writer 종료는 별도 검수다.",
-      "evidence": "msg_8c7bcfd3c443 / msg_cb074f113774 / msg_e8f0c7aa8534 / msg_e2e56d2772a2 / report .ai/results/QA-AIF-STAGE2-COMPOSITE-CX-QA-WIN-01.md SHA256 f154c43a5b6ce6b82dbad1ec15b307cb96d13283bcbe72b016f8aaad70b5452a / design decision package msg_5922630f848f / semantics clarification msg_a5735ae08870: successful deletion filters photo/video from the still-200 AIF list; AVS fresh sourceRef GET is 404; nonexistent photo remains HTTP 200 removed:0 and is not reported as deletion success. / msg_d8dd80378149 gallery a354f35d01a5834eb153f3094ad562cff51616b3, tree f2d9ed809ddb3a6bf060dd6d2b5c20b59f327855, owner 39/39 focused and 1224/1224 full; MacMini msg_723c409fa46e. 운영 읽기 점검에서 임시 삭제 후보 0, 게시 객체 7건의 직접 소유자·ID 메타데이터 미확인. msg_f21fedd854ea, msg_bc209330a95d."
+      "next": "격리 SQL·메모리 Storage의 8개 조건을 접수했다. 실제 Storage writer 연결·종료와 운영 삭제 검증은 별도다.",
+      "evidence": "msg_8c7bcfd3c443 / msg_cb074f113774 / msg_e8f0c7aa8534 / msg_e2e56d2772a2 / report .ai/results/QA-AIF-STAGE2-COMPOSITE-CX-QA-WIN-01.md SHA256 f154c43a5b6ce6b82dbad1ec15b307cb96d13283bcbe72b016f8aaad70b5452a / design decision package msg_5922630f848f / semantics clarification msg_a5735ae08870: successful deletion filters photo/video from the still-200 AIF list; AVS fresh sourceRef GET is 404; nonexistent photo remains HTTP 200 removed:0 and is not reported as deletion success. / msg_d8dd80378149 gallery a354f35d01a5834eb153f3094ad562cff51616b3, tree f2d9ed809ddb3a6bf060dd6d2b5c20b59f327855, owner 39/39 focused and 1224/1224 full; MacMini msg_723c409fa46e. 운영 읽기 점검에서 임시 삭제 후보 0, 게시 객체 7건의 직접 소유자·ID 메타데이터 미확인. msg_f21fedd854ea, msg_bc209330a95d. msg_e8935b1d8659 owner isolated PostgreSQL 17 + real Gallery/AVS modules and in-memory Storage 8 conditions; live synthetic sourceRef 200/unknown ref 404, no live deletion."
     },
     {
       "task_id": "AIF-STAGE3-WRITER-INVENTORY",
@@ -8297,21 +8308,34 @@
       "reviewer": "CX-MASTER-01",
       "title": "Windows helper 전용 stdio 전송 및 실제 opener 후보",
       "status": "dispatched",
-      "delivery": "broker_forced_exit_isolated_followup_sent",
+      "delivery": "suspended_job_proof_verified_atomic_assignment_dispatched",
       "scopeRef": "Isolated stdio, opener, executable guard, and native launcher; owner-helper/{owner_launcher_windows.go,owner_launcher_windows_test.go} latest.",
-      "next": "합성 broker 강제 종료 때 자식 잔류·쓰기 부작용 및 보호 핸들 해제 순서를 확인한다. 실제 helper 연결은 뒤따른다.",
-      "evidence": "msg_13186cd3a19a / candidate tree aae68b3cb287b0aff26319775c019decdaf5abc1 / owner stdio 5/5 / patch SHA-256 1a9eb2d35988a74426734dbae41aa635b22276d74491ca9f78f116dc9a1c9d83 / QA log SHA-256 3b8bdbe23daac4e6d44c128c43fbabd6eb5bca7849bad1392c894fc7faa46332 / opener msg_c5b22b66e305. Opener msg_5ea2c9615ae3, tree f06bec2ded95a6d353dd33f7a0695e093f5b7c23, owner 6/6, patch f553c8485449876b916df0cd3d27370716f8213e1e899dc70a970e4d0d6d2b59 and log 666f8ee3aa518fd01e5660b006e5bdf2130ef72d44be9af8c0efe9cdffd35b2d verified. Guard assigned msg_9825b0b45c1b, accepted msg_a21c8d8e0b3c. Guard 2/2 msg_dbe29a0c9010 (Mac independent static/log msg_9a0d9914e3dc). Native owner 3/3 + guard 2/2 msg_27b0205066b7; patch f1e9b98f648a1244aa558a886d048d06f0e91328038c8e8eb01f5b2bd041d773 and log 8c4bee2cab9a99a6ebc1a5e836bcff7fa95dc57943ed438732c51130d6de7e62 verified. msg_9f4b903e9eee broker forced-exit follow-up."
+      "next": "생성과 동시에 Job을 지정해 broker 조기 종료의 잔류 자식을 막는지 합성 시험한다. 제품 연결은 후속이다.",
+      "evidence": "msg_13186cd3a19a / candidate tree aae68b3cb287b0aff26319775c019decdaf5abc1 / owner stdio 5/5 / patch SHA-256 1a9eb2d35988a74426734dbae41aa635b22276d74491ca9f78f116dc9a1c9d83 / QA log SHA-256 3b8bdbe23daac4e6d44c128c43fbabd6eb5bca7849bad1392c894fc7faa46332 / opener msg_c5b22b66e305. Opener msg_5ea2c9615ae3, tree f06bec2ded95a6d353dd33f7a0695e093f5b7c23, owner 6/6, patch f553c8485449876b916df0cd3d27370716f8213e1e899dc70a970e4d0d6d2b59 and log 666f8ee3aa518fd01e5660b006e5bdf2130ef72d44be9af8c0efe9cdffd35b2d verified. Guard assigned msg_9825b0b45c1b, accepted msg_a21c8d8e0b3c. Guard 2/2 msg_dbe29a0c9010 (Mac independent static/log msg_9a0d9914e3dc). Native owner 3/3 + guard 2/2 msg_27b0205066b7; patch f1e9b98f648a1244aa558a886d048d06f0e91328038c8e8eb01f5b2bd041d773 and log 8c4bee2cab9a99a6ebc1a5e836bcff7fa95dc57943ed438732c51130d6de7e62 verified. msg_9f4b903e9eee broker forced-exit follow-up. Broker owner NTFS 2/2 linked/control plus 5/5 regressions msg_62d62ea284c4, patch 21ea86d652d2b64cae426434b53aa0c598d79b52bce91e333295fae32183123b and log 75c712150b25d0f37d132dbc8251099959bb159fd4330ad5756afd3d699ef0f6 hashes verified; next msg_c768fdeb9e62. msg_1a7d5f63a277 owner 2/2 +7/7; SHA-256 B03364326E90B1BA04B4F3D3F56B023AF6C3A0B5A9AB606A658E4568004EFB31 and log 10A5533ECC8FE9C9581A645D16938AA0A01CD464D3D7741C94A8F5A1ABC062BA verified; msg_f1a6df44ee95 next."
     },
     {
       "task_id": "B2B-SUPPLIER-SETTLEMENT-0111",
       "owner": "CC-B2B-BACK-01",
       "reviewer": "CX-MASTER-01",
-      "status": "dispatched",
-      "delivery": "registered_one_path_local_integration_sent",
+      "status": "done",
+      "delivery": "one_path_local_commit_tree_and_release_verified",
       "title": "B2B 공급사 정산 동시 지급 방지",
       "scopeRef": "mall-builder/supabase/migrations/0111_supplier_settlement_lock.sql (reserved); 0056 and existing runner read-only",
-      "next": "정확한 한 경로를 Codex-backend가 로컬 반영한다. 운영·Lab 적용은 별도다.",
-      "evidence": "msg_14818dafa0ca owner 5/5; msg_0ffc77a2ebb7 ZIP SHA256 304daec87c83cf6d4ba67187a229c5844529ff4161defb26b3f15650d1b6cca5, verified 10 entries and SQL/patch/results hashes. MacMini request msg_84af70f4136e. 0108 pins JSON SHA256 3208e5585b4c0e25f56c36588671d548718cdd4ec30c48dac84a43f242c944d8. Operating meta SELECT msg_cb4993b7f436; fixed candidate msg_b4343937bdfe and independent review msg_e0eaf97f598a. SQL 04eb3c74484b2591371572c967d1c98e422302d290789c6e8b25bcb832fc29ba and blob 41056a3213f34ae11ec44939fed4b96bd39510fd verified; actual settlement RPC isolation not measured. Registration fd44b85a5; exact one-path integration msg_ce2981b0ded7."
+      "next": "로컬 반영 완료. 격리 Data API 확인을 준비한다. 운영·Lab 적용은 별도다.",
+      "evidence": "msg_14818dafa0ca owner 5/5; msg_0ffc77a2ebb7 ZIP SHA256 304daec87c83cf6d4ba67187a229c5844529ff4161defb26b3f15650d1b6cca5, verified 10 entries and SQL/patch/results hashes. MacMini request msg_84af70f4136e. 0108 pins JSON SHA256 3208e5585b4c0e25f56c36588671d548718cdd4ec30c48dac84a43f242c944d8. Operating meta SELECT msg_cb4993b7f436; fixed candidate msg_b4343937bdfe and independent review msg_e0eaf97f598a. SQL 04eb3c74484b2591371572c967d1c98e422302d290789c6e8b25bcb832fc29ba and blob 41056a3213f34ae11ec44939fed4b96bd39510fd verified; actual settlement RPC isolation not measured. Registration fd44b85a5; exact one-path integration msg_ce2981b0ded7. msg_e5028d214f74 / exact path, new migration tree 0ced14646572747005554ceac8b6ac03772c9b88, blob and raw SHA verified; owner released scope.",
+      "sha": "c17579a2c42556418a4c1ef6a1161a6492219084"
+    },
+    {
+      "task_id": "B2B-SUPPLIER-SETTLEMENT-0111-ISOLATED-DATA-API",
+      "parent_task_id": "B2B-SUPPLIER-SETTLEMENT-0111",
+      "owner": "CC-B2B-BACK-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "정산 0111 격리 Data API 거래 검수 준비",
+      "status": "blocked",
+      "delivery": "local_postgrest_fixture_unavailable",
+      "scopeRef": "Existing local synthetic PostgREST and DB only; exact 0111 blob",
+      "next": "공식 고정 PostgREST 이미지 digest와 기존 합성 DB 전용 격리 실행 승인 확보 후 HTTP 거래를 검증한다.",
+      "evidence": "msg_285a2ae9da7e after 0111 local integration. msg_b382465c023d; no approved local PostgREST found; actual HTTP settlement transaction NOT_RUN."
     },
     {
       "task_id": "B2B-SUPPLIER-SETTLEMENT-0111-INDEPENDENT-EVIDENCE",
@@ -8347,8 +8371,20 @@
       "title": "AIF Stage2 고정 23경로 로컬 통합",
       "sha": "7f322c0fe88fabf02fef2573bbffb76f32c0be8a",
       "scopeRef": "23 paths exclusively under ai-influencer-studio; app tree a94f2a5f9349704e167cbb8fe67a239523f89125",
-      "next": "v1.41 Ready. 기존 승인 내 같은 배포의 공개 전환 및 지정 계정 무과금 smoke를 전달했다. 완료 회신과 alias 확인을 기다린다.",
-      "evidence": "msg_5ef423f2fcc6, registration 08489400c, dispatch msg_e87d150de02e accepted msg_dd0fdee82a56; integration 1f551fa05 matches app tree a94f2a5f9349704e167cbb8fe67a239523f89125 and release 0363b8cf0, reported msg_1eef0e4424a8 and msg_9832e4501bdc. Follow-up msg_ea3445d54f7d. Owner approval reported by SNS msg_755389be296c; candidate pin/approval evidence requested msg_6d1a394d2d79 and accepted msg_18ec4391008d. v1.41 24 paths and tree 8575ba5d0371c523cdeab24b2f6c0759f227f0d5; production-files manifest 471039a3fedac5cbc43d5e0b2ed65b69ffe831127b3dfe586583d4b8259536bd, identical baseline failure #31 on v1.40/v1.41 verified msg_6f0702ce85f5; staged build msg_f1e8d57eb89b / msg_f4e3980f8f68 dpl_DN1sEnTUzx2CMbEXQee6M2wKgHYp INITIALIZING. Ready 377/377 msg_fa50dea86693, candidate unauthenticated login v1.41/route 401 confirmed, authenticated candidate UI NOT_RUN due to SSO msg_4433ea6afd9d; exact promotion msg_b0147ed4b5a3."
+      "next": "AIF v1.41 운영 도메인 전환과 지정 시험 계정의 두 무과금 경로 검수 완료. 별도 이관 작업은 공유 로컬 반영으로 등록했다.",
+      "evidence": "msg_5ef423f2fcc6, registration 08489400c, dispatch msg_e87d150de02e accepted msg_dd0fdee82a56; integration 1f551fa05 matches app tree a94f2a5f9349704e167cbb8fe67a239523f89125 and release 0363b8cf0, reported msg_1eef0e4424a8 and msg_9832e4501bdc. Follow-up msg_ea3445d54f7d. Owner approval reported by SNS msg_755389be296c; candidate pin/approval evidence requested msg_6d1a394d2d79 and accepted msg_18ec4391008d. v1.41 24 paths and tree 8575ba5d0371c523cdeab24b2f6c0759f227f0d5; production-files manifest 471039a3fedac5cbc43d5e0b2ed65b69ffe831127b3dfe586583d4b8259536bd, identical baseline failure #31 on v1.40/v1.41 verified msg_6f0702ce85f5; staged build msg_f1e8d57eb89b / msg_f4e3980f8f68 dpl_DN1sEnTUzx2CMbEXQee6M2wKgHYp INITIALIZING. Ready 377/377 msg_fa50dea86693, candidate unauthenticated login v1.41/route 401 confirmed, authenticated candidate UI NOT_RUN due to SSO msg_4433ea6afd9d; exact promotion msg_b0147ed4b5a3. msg_1feb70777d30 owner production smoke PASS; Vercel get_alias independently confirmed dpl_DN1sEnTUzx2CMbEXQee6M2wKgHYp."
+    },
+    {
+      "task_id": "AIF-V141-LIVE-CHARACTER-RELEASE",
+      "parent_task_id": "AIF-STAGE2-23PATH-LOCAL-INTEGRATION",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AIF v1.41 캐릭터 관리 운영 배포 및 카탈로그 동기화",
+      "status": "waiting_human",
+      "delivery": "verified_live_release_catalog_version_write_separate",
+      "scopeRef": "Vercel dpl_DN1sEnTUzx2CMbEXQee6M2wKgHYp; conditional programs.version sync of one AIF row",
+      "next": "공개 v1.41 및 무과금 화면 검수 완료. 운영 카탈로그 v1.40→v1.41 한 행 쓰기 승인을 확인한 뒤 수행하고 읽기 확인한다.",
+      "evidence": "msg_1feb70777d30 / two modes and blank input HTTP 400 / independently verified Vercel alias ai-influencer.buylife.xyz / catalog still v1.40 owner report."
     },
     {
       "task_id": "AIF-POSTING-STORAGE-REMOTE-PREFLIGHT",
@@ -8523,10 +8559,21 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "Blog 사이드바·Perplexity·Tistory 고정 후보 경로 대조",
+      "status": "done",
+      "delivery": "read_only_scope_comparison_reported",
+      "next": "티스토리 고정본에서 인증 대기 중 연속 제출의 모의 수집 요청 개수를 별도로 검증한다.",
+      "evidence": "msg_490e66038386 after cbe775cf8 scope release. msg_22de36f459b7 AI 19+1 vs HEAD 6 paths; Tistory fixed 20 vs HEAD 36 paths. Next isolated regression msg_07d5b2c2b2bd."
+    },
+    {
+      "task_id": "BLOG-TISTORY-SUBMIT-AUTH-DELAY",
+      "parent_task_id": "BLOG-FIXED-RELEASE-CANDIDATE-PATH-COMPARE",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "Tistory 인증 지연 중 연속 제출 모의 검수",
       "status": "dispatched",
-      "delivery": "read_only_followup_sent",
-      "next": "Blog가 후보/운영 기준의 정확한 파일 범위와 다음 검수 한 건을 보고한다.",
-      "evidence": "msg_490e66038386 after cbe775cf8 scope release."
+      "delivery": "isolated_focused_request_sent",
+      "next": "e9b0e65a의 getUser 지연 중 모의 수집 요청 최대 1회 여부를 시험한다.",
+      "evidence": "msg_22de36f459b7 / msg_07d5b2c2b2bd."
     },
     {
       "task_id": "B2B-ADMIN-QA-READINESS-20261127",
