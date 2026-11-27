@@ -4,15 +4,26 @@
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
+      "task_id": "MOV-ONESTOP-LOUDNESS-DEPLOY-RECONCILE",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "쇼츠 원스톱 공용 browser-loudness 배포 기록 대조",
+      "status": "queued",
+      "delivery": "orca_message_queued_acceptance_pending",
+      "next": "b515ded5e의 원스톱쪽 포함 여부를 기존 배포 버전·Git 기준·원본 트리로 판정. 빠진 근거와 다음 조건을 읽기 결과로 제출.",
+      "evidence": "msg_fd487776385d 제안, msg_23a727b87a07 읽기 배정. PENDING_DEPLOYS의 원스톱과 AVS 별도."
+    },
+    {
       "task_id": "MOV-AVS-V139-IMPROVEMENTS-RECONCILE",
       "parent_task_id": "MOV-AVS-V139-PRODUCTION",
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "AVS v1.39 개선 문서의 미배포 표시 정합화",
-      "status": "queued",
-      "delivery": "orca_message_queued_acceptance_pending",
-      "next": "ai-video-studio/docs/IMPROVEMENTS.md 한 파일. v1.39에 실제 포함된 항목의 상태만 정정하고 Master가 조상 관계와 결과 범위를 대조한다.",
-      "evidence": "msg_da3c2de04ef5 후속 제안. msg_9bb7b50b4e26로 첫 작업만 배정. c9effb37b·38541aef9 기준, 원스톱 미포함."
+      "status": "done",
+      "delivery": "orca_report_returned_and_four_rows_verified",
+      "next": "AVS v1.39 포함 4개 기록 정정 완료. 원스톱은 별도 배포 근거 확인 대기.",
+      "evidence": "msg_fd487776385d 결과 6ec41a12c 단일 문서. Master가 v1.39 c9effb37b 앱 트리 10d7e476 및 4f93888e7·d140dcceb·40e37e71c·463a3d48f·756c51b93·63ce2ba9b 조상 관계 확인.",
+      "sha": "6ec41a12c"
     },
     {
       "task_id": "MOV-ROLE-VIDEO-AVS-STATUS-20261128",
@@ -15798,11 +15809,11 @@
     },
     {
       "owner": "CC-MOVIE-01",
-      "state": "영상 역할 문서 연락처와 AVS v1.39 운영 이력 정합화 완료.",
-      "next": "AVS 개선 문서의 확인된 배포 항목만 표시 정정. 원스톱과 추가 실기는 별도.",
-      "evidence": "0ffd832c4·msg_da3c2de04ef5·msg_9bb7b50b4e26",
-      "reviewedAt": "2026-11-27T22:34:42.268Z",
-      "evidenceLevel": "담당 제출과 단일 파일 커밋·근거 대조. 다음 배정 수락 미확인.",
+      "state": "AVS v1.39에 포함된 개선 문서 상태 4건 정정 완료.",
+      "next": "원스톱 browser-loudness의 기존 배포 근거 읽기 대조. 결과 수신 뒤 Master 확인.",
+      "evidence": "6ec41a12c·msg_fd487776385d·msg_23a727b87a07",
+      "reviewedAt": "2026-11-27T22:36:48.989Z",
+      "evidenceLevel": "담당 제출·단일 파일 커밋·조상 관계 확인. 다음 배정 수락 미확인.",
       "boardReconciledAt": "2026-11-27T21:06:34.197Z"
     },
     {
