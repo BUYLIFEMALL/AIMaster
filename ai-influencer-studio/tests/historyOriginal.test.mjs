@@ -3,8 +3,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { postHistory, MAX_IMAGE_BYTES } from "../src/lib/historyStore.ts";
+import { importHistoryStore } from "./helpers/importHistoryStore.mjs";
 import { originalForHistory, HISTORY_ORIGINAL_MAX_BYTES } from "../src/lib/historyImage.ts";
+
+const { postHistory, MAX_IMAGE_BYTES } = await importHistoryStore();
 
 const U = "11111111-1111-1111-1111-111111111111";
 const HEAD = {

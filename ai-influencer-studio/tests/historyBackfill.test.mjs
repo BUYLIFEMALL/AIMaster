@@ -3,8 +3,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import * as S from "../src/lib/historyStore.ts";
+import { importHistoryStore } from "./helpers/importHistoryStore.mjs";
 import * as I from "../src/lib/historyImage.ts";
+
+const S = await importHistoryStore();
 
 const U = "11111111-1111-1111-1111-111111111111";
 const DIR = `${U}/history`;
