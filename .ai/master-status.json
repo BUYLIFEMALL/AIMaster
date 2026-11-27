@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T02:48:00.000Z",
-  "method": "2026-11-27 11:48 KST: reconciled three B2B reports, checked F-01 fixed patch and isolated 0111 evidence digests, and forwarded outstanding QA context.",
+  "checkedAt": "2026-11-27T02:49:00.000Z",
+  "method": "2026-11-27 11:49 KST: reconciled the common-guide v3 report and checked current list/detail behavior against the proposed link-preserving plan.",
   "tasks": [
     {
       "task_id": "ENGINE-089-STARTUP-PRODUCT-READ-1B",
@@ -8321,13 +8321,13 @@
       "task_id": "AG-PLATFORM-GUIDES-LINK-AUDIT",
       "owner": "AG-UI-01",
       "reviewer": "CX-MASTER-01",
-      "status": "reviewing",
-      "delivery": "v2_received_refinement_sent_ack_pending",
+      "status": "waiting_human",
+      "delivery": "v3_reviewed_production_approval_pending",
       "title": "공통 가이드 정리 제안의 링크·되돌리기 검토",
-      "sha": "7e5432d08",
+      "sha": "f4725237e",
       "scopeRef": "F-02a/b, F-03~04, provider source citations for F-07",
-      "next": "Review row/link preservation, private guarded snapshot restore, and precise copy edits before any production decision.",
-      "evidence": "Proposal v2 msg_6a65fed5db94, verified commit 7e5432d08; scoped refinement msg_50900761ab8a."
+      "next": "Await production approval for the link-preserving stage 1. Recheck current rows and capture actual post-write versions for guarded restore. F-03/F-04 consolidation is a separate stage.",
+      "evidence": "v3 msg_000dc5e9d7c8, commit f4725237e. Source list/detail is_active filters and ascending sort_order checked. No production action."
     },
     {
       "task_id": "ECOM-TO-EBIZ-20261127",
