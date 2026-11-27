@@ -1,6 +1,13 @@
 # 작업 중요 지침 — 에러 해결 기록 · 점검 체크리스트
 
 
+## 2026-11-27 [역할: ecommerce-image] 작업 폴더에서 코드 모양 시험이 거짓 실패 6건 (`free-image-studio`, 원인 `core.autocrlf=true`)
+
+- 증상: 한 줄 className만 고친 뒤 `npm test`가 263개 중 6개 실패(이동·잠금·읽기 순서 시험, 수정과 무관).
+- 원인: 이 저장소는 `core.autocrlf=true`라 작업 폴더 파일 줄 끝이 CRLF다. 소스 문자열을 줄바꿈(`\n`) 정규식으로 읽는 시험이 CRLF에서 어긋난다(음악 담당도 엔진에서 같은 현상 보고 `msg_470cfeb54229`).
+- 해결: `git -c core.autocrlf=false archive HEAD <폴더>/src <폴더>/tests …`로 LF 사본을 스크래치에 꺼내, HEAD 사본과 내 변경 사본(`tr -d '\r'`로 LF 변환)을 나란히 돌려 비교 → 둘 다 실패는 사본에 `docs/`가 없어 생긴 1건뿐, 실제로는 전부 통과.
+- 다음부터: 코드 모양 검사 시험이 작업 폴더에서만 무더기로 실패하면 먼저 줄 끝(`grep -c $'\r$' <파일>`)을 보고 LF 사본으로 다시 돌린다. 「실패 N개」로 보고하기 전에 HEAD 사본과 비교한다.
+
 ## 2026-11-25 [역할: ecommerce-image] Next 16 `next dev`가 저장소의 `AGENTS.md`를 고치고, `127.0.0.1` 주소에서는 화면 코드가 돌지 않음 (free-image-studio 격리 검수)
 - 증상: ① `npx next dev`를 켜자 「Generated AGENTS.md for AI agents」와 함께 커밋된 `<프로그램>/AGENTS.md` 끝에 영어 안내 블록(`nextjs-agent-rules`)이 붙음(켤 때마다 다시 붙음) ② `http://127.0.0.1:<포트>`로 열면 서버 화면은 나오지만 브라우저 코드(상태·버튼)가 돌지 않음, `http://localhost:<포트>`는 정상 ③ `.env.local`에 Supabase 값이 없으면 로그인 프록시가 「URL and Key are required」로 500.
 - 원인: ① Next 16.4 기본값 `agentRules`(설정에서 끄지 않으면 dev 때 파일 생성) ② 개발 서버가 다른 출처(127.0.0.1·LAN IP)의 개발용 자원 요청을 막음(`allowedDevOrigins` 미설정) — 그래서 맥미니가 윈도우 dev 서버에 네트워크로 붙는 검수도 지금 설정으로는 안 됨 ③ 프로젝트 `.env.local`이 배포 도구 토큰만 가짐.
