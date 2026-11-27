@@ -1859,3 +1859,5 @@ MOV-AVS-ASSET-CALLERS / CC-MOVIE-01 해제: 점유 9808d39cf, 결과 374d23bbe. 
 MOV-AVS-ASSET-ERROR-FIX / CC-MOVIE-01 등록: Master msg_7dde4b6eb809. .ai/results/MOV-AVS-AIF-ASSET-ISOLATION-SCOPE-CC-MOVIE-01.md 후보 결과 한 절. 제품 다섯 경로는 임시 사본에서만 편집·검수.
 ECOM-EBIZ-HANDOFF-CLOSE / Codex(eCommerce) 등록: Codex-ebiz 수락 msg_7bac14d17cb2 확인, 역할 파일과 임시 인계 문서의 수락·재개 위치만 동기화. 제품 및 팀 등록부 편집 0.
 ECOM-EBIZ-HANDOFF-CLOSE / Codex(eCommerce) 해제: 70dc373d9 (수락과 역할 문서 2경로). 제품·팀 등록부 편집, 빌드·배포 0.
+
+MOV-AVS-ASSET-ERROR-FIX / CC-MOVIE-01 해제: 점유 992958e62, 결과 75b682483. 임시 5경로 패치 적용 재현·집중 회귀 6/6. 공유 제품·운영·배포 변경 없음.
