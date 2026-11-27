@@ -3882,3 +3882,11 @@ AG-UI가 사용자 지시로 제출한 [발견 사항 8건](BACKLOG_20261127_AG_
 - **Music 0.8.9.** 다운로드 writer 격리 2경로의 담당 17/17, 패치·로그, 별도 독립 ZIP SHA-256 `127bfdd5e65f3141569575ea3410b97fbfbdff3775604f64fd97e0fe1df83132`을 대조했다(`msg_069adbace317`, `msg_c60501740d24`, `msg_4b0fd030e085`). 다음 범위는 Music이 다운로드 기준 엔진 `4fd7ac55ee096a8acb38523f9d7864b338834d62` 위에서 `engine/src/download.mjs`, `engine/src/yue2.mjs`, `engine/tests/yue2RuntimeDrain.test.mjs` 3경로를 임시 루트에서 검수하는 것이다. 같은 lease에서 자식·후손·채널 종료와 후보 검사·정리 뒤에만 완료 표식을 확정한다. 기존 런타임과 ZIP을 보존한다. 실제 OS 연결, 보호 설치·서명, Windows 독립 단말 및 Mac APFS는 별도다.
 - **AIF 사진 전체 삭제와 만료.** SNS와 Video의 기존 호출부 검토 뒤, 임시 `src/lib/historyStore.ts`, `src/app/api/history/route.ts`, `tests/sql/gallery_photo_cleanup_gate.check.mjs`를 승인·전달했다. 개별 삭제 게이트와 기존 30일·30개 기준, 예외·소유권을 보존하고 부분 실패와 저장 성공을 각각 검수한다. 중앙 cron과 운영은 별도다(`msg_0fbdc60e6ab8`, `msg_5ded9dfb4e0f`, `msg_c2ba25444ea3`).
 - **Backend M3.** WSL 디코더 합성 6/6 후속으로 기존 `assembleApplyRoute` → `handleApplyPost`의 격리 검수를 배정했다. 제품 소스 변경은 0경로다. 기존 아카이브 캐시 4개와 lock에 고정된 공식 npm 아카이브 2개로만 재현한다(`msg_214c4e62e08f`, `msg_a70eab1ecc69`, `msg_c3b3d4e8e844`, `msg_37214b1d7753`).
+
+### 2026-11-27 15:38 KST — 반영 결과와 다음 검수
+
+- **Threads.** P2 한 파일을 AG-UI에 전달한 뒤 단일 커밋 `460dc0068`, 기대 결과 blob `544561c54be6efebef43a2d50a8beff33fc3df9d`, 경로 clean과 점유 해제를 확인했다. 같은 커밋에서 P1 16개와 P2 12개가 함께 작동하는 375px 합성 회귀를 배정했다(`msg_96d57eb697a6`, `msg_23e64239113e`, `msg_76a23c0faa8e`).
+- **Music.** 같은 lease의 YuE2 압축 프로세스 종료와 후보 완료 표식을 검수하는 임시 3경로를 Music에 전달했다. Windows 설치·서명 및 Mac APFS의 실기 검수 결론은 아직 없다(`msg_61333f0d47f0`).
+- **AIF.** 사진 전체 삭제·자동 정리의 PG17 및 임시 HTTP 합성 6/6과 6개 지문을 확인했고 Video도 대조했다. 부분 실패 뒤 재개, 다른 회원 보존, 예외·불명 자동 삭제 방지, 원본 사용 중 보류를 확인했다. 기존 테스트 대역 두 파일의 적응·회귀를 SNS에 배정했다. 첫 16개가 모두 보류될 때 후순위 사진의 지연을 해결할 범위는 제안 단계다(`msg_a4d886fb8864`, `msg_d3d2332ae391`, `msg_5cea70c520d7`).
+- **Backend M3.** 기존 조립 → 처리기와 실제 Sharp 로딩의 WSL 합성 15/15, 고정 앱 트리와 보고서·로그·실행기 지문을 대조했다. 정상 요청은 재인코딩·게시·되읽기·확정 1회, 결과 불명은 자동 재시도 0회였다. Node 모듈 유형 경고가 있었으며 실제 Next 경로·실서명·Storage·RLS·CDN은 미검증이다. Backend에 실제 HTTP 경로, 패키징 및 Lab 시험 선행조건을 읽기 대조하도록 배정했다(`msg_7ef1a11f6b2c`, `msg_38412379f825`).
+- **Video.** AVS 8경로·5경로 후보의 겹침과 실제 화면 검수에 필요한 URL·시험 입력·0쓰기/0비용 조건 대조를 배정했다. Video가 수락했으며 기존 Mac 인계를 대조한다(`msg_328a54e7f873`, `msg_ec4c20b5ac90`).
