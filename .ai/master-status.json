@@ -1,19 +1,52 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T17:31:43.676Z",
+  "checkedAt": "2026-11-27T17:42:43.234Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "WS-V169-NOTION-CALENDAR-PRODUCTION",
+      "parent_task_id": "WS-NOTION-CSV-CALENDAR-LOCAL",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "Workspace v1.69 Notion ZIP 달력 보기 운영 준비",
+      "status": "in_progress",
+      "delivery": "build_approval_reported_local_candidate_requested",
+      "sha": "fdf5d2391",
+      "next": "v1.68 기준 네 경로와 버전 한 줄의 로컬 검증 제출 후 순번 배정.",
+      "evidence": "msg_2e38988a1ce4 사용자 빌드 1회 승인 전언, msg_305ba164178b 로컬 고정 후보 지시. 운영 dpl_CYFsa3894eK9EXLG94b6z6w36MxW Ready. 신규 원격/DB 실행 전 순번 대기."
+    },
+    {
+      "task_id": "FREE-IMAGE-LOCAL-MODEL-PLATFORM-RESEARCH",
+      "owner": "CX-QA-ADMIN-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "무료 이미지 모델 후보와 배포 플랫폼 조사",
+      "status": "done",
+      "delivery": "admin_read_only_report_returned_and_checked",
+      "next": "공용 엔진 담당 호환성 및 실기 조건 검토.",
+      "evidence": "msg_97e1c1694edc·Admin 실제 msg_add3c4714677·결과 msg_bb2ec3170f21. .ai/results/FREE-IMAGE-LOCAL-MODEL-PLATFORM-RESEARCH-CODEX-TEST.md. SDXL-Lightning 4-step, Chroma1-HD Q4, PixArt-Σ. 다운로드·설치·렌더·유료 호출 0."
+    },
+    {
+      "task_id": "ENGINE-IMAGE-NEW-MODEL-LOCAL-PREFLIGHT",
+      "parent_task_id": "FREE-IMAGE-LOCAL-MODEL-PLATFORM-RESEARCH",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "공용 엔진 SDXL-Lightning 첫 후보 호환성과 실기 조건 검토",
+      "status": "queued",
+      "delivery": "music_terminal_request_accepted",
+      "next": "Claude-ebiz 협조, 고정 체크포인트·모델별 실행 옵션·라이선스 조건·검수안 회수.",
+      "evidence": "msg_0a194997ec5b 내부 전달 등록. 코드 편집·모델 다운로드/설치/생성·유료 호출·배포 0의 읽기 검토."
+    },
     {
       "task_id": "FREE-IMAGE-GALLERY-VARIANT-MAC-QA",
       "parent_task_id": "FREE-IMAGE-GALLERY-BULK-DISMISS-LOCAL",
       "owner": "CX-QA-01",
       "reviewer": "CX-MASTER-01",
       "title": "무료이미지 갤러리 선택 지우기·세부 모델 Mac 독립 검수",
-      "status": "queued",
-      "delivery": "two_fixed_locals_independent_qa_sent",
-      "sha": "65cccbc7c",
-      "next": "모의 선택 6건·모델 3건 및 기존 흐름, Mac 결과 회수.",
-      "evidence": "msg_d8d530943f57, 앱 cc50cc0d50e1a9b1a5fbbf2999e67d936055b740. 실제 이미지 삭제·엔진/DB·공유·배포 제외."
+      "status": "done",
+      "delivery": "mac_focused_15_pass_and_storage_failure_case_preserved",
+      "sha": "fe7be273f",
+      "next": "갤러리·모델 선택 모두 독립 로컬 검수 완료. 실제 브라우저 및 공개 순번 별도.",
+      "evidence": "msg_d8d530943f57, 앱 cc50cc0d50e1a9b1a5fbbf2999e67d936055b740. 실제 이미지 삭제·엔진/DB·공유·배포 제외. msg_e89e83d89c2d, msg_30718b66a296, msg_54203e09717c, msg_0a11211145a1, msg_bd91d4f52f5f 및 동일 결과 msg_c77eb86bcc50. 앱 트리 0dd191badb45f0317452bfaa898de9dc567e0c23, 모델 3/3, 갤러리 15/15, 모의 최초 ledger 읽기 오류 후 성공에서 기록 보존·forget/DELETE 0·건너뜀 1. 로그 819e6c6f917194dd6b8a1e4c73b02c1a3e88e525fe9604c10db5b81db7aa87dd·1602a42f9fd8f361043c6ee2612588d4d20f2a2391df5e7e1a86fcb40f452867."
     },
     {
       "task_id": "BLOG-PPLX-DEFAULT-AGENT-SEO-MAC-QA",
@@ -153,11 +186,11 @@
       "owner": "CC-ECOM-01",
       "reviewer": "CX-MASTER-01",
       "title": "무료이미지 결과 갤러리 선택 후 묶음 지우기",
-      "status": "ready_review",
-      "delivery": "local_owner_result_mac_requested",
-      "sha": "57e0fd702",
-      "next": "Mac 독립에서 모의 대상 선택·상태 변화·기존 결과 유지 이후 통합 판정.",
-      "evidence": "msg_71949dc42de2 직접 사용자, JobsScreen·bulkDelete·집중 시험. 소스 후보만, 실 데이터 삭제·운영·A1 및 배포 없음. msg_49a5f581fa6d. Master 57e0fd702 정확 제품/테스트 및 좁은 문서 대조. 기존 dismiss/discard 사용, 사용자 보관 이미지 파일 유지, 실행 중 제외, 기존 승인된 제품 로컬. 작성자 279 통과/기존 1스킵 및 tsc/eslint, 미배포. Mac msg_d8d530943f57."
+      "status": "done",
+      "delivery": "local_fix_mac_verified_unreleased",
+      "sha": "fe7be273f",
+      "next": "실제 화면 검수 및 공개 빌드 범위 확정 대기. 운영 v1.13.",
+      "evidence": "msg_71949dc42de2 직접 사용자, JobsScreen·bulkDelete·집중 시험. 소스 후보만, 실 데이터 삭제·운영·A1 및 배포 없음. msg_49a5f581fa6d. Master 57e0fd702 정확 제품/테스트 및 좁은 문서 대조. 기존 dismiss/discard 사용, 사용자 보관 이미지 파일 유지, 실행 중 제외, 기존 승인된 제품 로컬. 작성자 279 통과/기존 1스킵 및 tsc/eslint, 미배포. Mac msg_d8d530943f57. msg_f82332763cd5·msg_54203e09717c. 711ed6d32 후 fe7be273f 두 경로. 작성자 283 통과·1 skip, Mac 15/15 및 최초 읽기 오류 회귀 통과 msg_bd91d4f52f5f. 엔진 API 변경 없음."
     },
     {
       "task_id": "FREE-IMAGE-MODEL-VARIANT-UI-LOCAL",
@@ -165,11 +198,11 @@
       "owner": "CC-ECOM-01",
       "reviewer": "CX-MASTER-01",
       "title": "무료이미지 만들기 모델 하위 구성 선택",
-      "status": "ready_review",
-      "delivery": "local_owner_result_mac_requested",
+      "status": "done",
+      "delivery": "local_owner_result_mac_pass_unreleased",
       "sha": "65cccbc7c",
-      "next": "Mac 모의 variantId와 전환 회귀 후 별도 묶음.",
-      "evidence": "msg_71949dc42de2 두 번째 직접 지시. 기존 엔진·운영·A1 및 배포 없음. msg_49a5f581fa6d. CreateScreen·presets·테스트·설계 문서. 사용자 가족별 선택, 불가/삭제된 구성의 자동 선택, 웹만. 작성자 282 통과/기존 1스킵·tsc/eslint. 고정 앱 tree cc50cc0d50e1a9b1a5fbbf2999e67d936055b740, Mac msg_d8d530943f57."
+      "next": "기존 모델 선택은 유지하고 공개 빌드 순번 별도.",
+      "evidence": "msg_71949dc42de2 두 번째 직접 지시. 기존 엔진·운영·A1 및 배포 없음. msg_49a5f581fa6d. CreateScreen·presets·테스트·설계 문서. 사용자 가족별 선택, 불가/삭제된 구성의 자동 선택, 웹만. 작성자 282 통과/기존 1스킵·tsc/eslint. 고정 앱 tree cc50cc0d50e1a9b1a5fbbf2999e67d936055b740, Mac msg_d8d530943f57. msg_e89e83d89c2d. 모델 3/3·선택 variantId POST 전달 모의 통과, 실제 렌더·설치 0."
     },
     {
       "task_id": "WS-NOTION-CSV-CALENDAR-LOCAL",
@@ -297,11 +330,11 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "SEO v2.31 글 수집 배포 전 확장·버전 고정",
-      "status": "in_progress",
-      "delivery": "final_after_agent_mac_scope_sent",
-      "sha": "b520d5156",
-      "next": "09d0503c 기준 SEO v2.31 버전·확장 manifest·ZIP 고정 후보 회수. 키워드는 이후.",
-      "evidence": "msg_ad08cbd546c3. 승인 4앱 순서의 SEO만 먼저, v2.31 버전·확장 ZIP·기존 명칭, 다른 미배포 제외. 공유 쓰기·Vercel/DB/비용 0. msg_cfae6cfcfed9 직접 지시 이후 초기 SEO 사용자가 인지한 기본 검색 동작과 새 등급을 별도로 대조한다. msg_94ba2504cc52 및 msg_9954a6050db8. 기존 확장 준비가 있으면 차이만, 원격/DB0."
+      "status": "done",
+      "delivery": "verified_single_production_build_and_zip_catalog_match",
+      "sha": "693358760c36009b1a14299e79d7050c2b8b4d8d",
+      "next": "공유 경로 차이 정리 및 키워드 v1.14 고정 로컬 후보. SEO 로그인 뒤 화면 및 유료 API는 별도.",
+      "evidence": "msg_ad08cbd546c3. 승인 4앱 순서의 SEO만 먼저, v2.31 버전·확장 ZIP·기존 명칭, 다른 미배포 제외. 공유 쓰기·Vercel/DB/비용 0. msg_cfae6cfcfed9 직접 지시 이후 초기 SEO 사용자가 인지한 기본 검색 동작과 새 등급을 별도로 대조한다. msg_94ba2504cc52 및 msg_9954a6050db8. 기존 확장 준비가 있으면 차이만, 원격/DB0. msg_b6ec29100944 → msg_cd03b8589ee4 → msg_f11c2019bcee, 고정 트리 0b3a6aef8f7af30a57b8c17c8bb93e5fd898f150. 원격 빌드 1회 dpl_48vPNAv7yUscFrUSnsKSeqtx1HQT Ready 및 정식 별칭 Master 확인. 이전 dpl_53hKh3kGeQRV47UF2w31oz2xazsx. DB·ext·zip v2.31 검사 실패/경고 0. 최신/v2.31 및 구 v2.30 ZIP 전체 바이트·SHA 직접 대조, 모두 200. 작성자 LF reconcile 26/26·tsc/로컬 build, collector 23/23. 실 Perplexity 0. msg_7fc165dbbb38 후속 전달."
     },
     {
       "task_id": "ENGINE-091-PUBLIC-RELEASE-PREFLIGHT",
@@ -9931,11 +9964,11 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AIF v1.41 캐릭터 관리 운영 배포 및 카탈로그 동기화",
-      "status": "waiting_human",
-      "delivery": "owner_applied_two_approved_production_migrations_web_release_pending",
+      "status": "in_progress",
+      "delivery": "build_approval_reported_exact_live_baseline_candidate_requested",
       "scopeRef": "Vercel dpl_DN1sEnTUzx2CMbEXQee6M2wKgHYp; conditional programs.version sync of one AIF row",
-      "next": "Web 배포 승인과 v1.41/새 후보의 소스·전체 읽기 검수 대기. DB 적용을 반복하지 않는다.",
-      "evidence": "msg_1feb70777d30 / two modes and blank input HTTP 400 / independently verified Vercel alias ai-influencer.buylife.xyz / catalog still v1.40 owner report. msg_c8adbfc44807 전달, msg_9864812ea3a4 및 msg_8d8448c36bc3. 담당 보고 운영 v1.41/공유 코드·카탈로그 v1.40, 운영에 갤러리 RPC 미확인 상태. 현 공유 HEAD 운영 발행 및 카탈로그 반영은 승인 대기. msg_3c839dec856c 보관 예외/게시 표식 집계는 읽기만. 공유 HEAD의 운영 미확인 RPC 때문에 배포 보류와 SQL 사전 문서 범위 msg_e0b3e0d1941c. msg_ba2c87648e05: 운영 보류 수락 및 3db4ae8d0 단일 적용 준비 문서 대조. 두 SQL 순서, 15 사진·11 영상 담당 사전 읽기, 공용 member_assets 소비 16곳, 트리거 및 auth.users FK 역할 영향. 승인된 Lab과 영향 판정 뒤 다음 단계. SQL 적용 0. msg_64e75ce01468 Lab 권한 없음·CLI 미로그인, 운영·Lab 적용 0. 비superuser 로컬 Supabase 원본 두 권한 오류 재현. 격리 두 SQL 보정 msg_5199466bc312 후 msg_abe3eadfb840 SHA 676b88f6b6eb76f6b80eb78385aedeb72fdeceff8016f81da8d0eb23df09bec5, 작성자 임시 권한 회수, 실패 롤백, 재실행 무변경, 공용 대조·auth 연쇄 증거. 담당 사용자/BUYLIFE-DEV 조직 연결 해소 필요. 별도 토큰·계정 정보는 기록하지 않음. CMD-20261127-008, Claude-sns msg_15ff3815959f 주인님 직접 운영 DB 지시로 Lab 선행 대체. 두 비superuser 보정 SQL 이력 20261127110006 및 20261127110030, 9424b2f7f 정확 두 migration 및 3d18425d7 확인. 담당 사후 사진 15·자산 276 유지, 임시 CREATE·SET 회수, 역할·RLS·공용 트리거 확인. Master 운영 DB 직접 실행 0, 웹 v1.41에는 새 RPC 연결 없음."
+      "next": "기존 실제 운영본과 일치하는 기준 위에 캐릭터 기능만 격리해 제출. 공개 순번 및 카탈로그 동기화는 검증 후.",
+      "evidence": "msg_1feb70777d30 / two modes and blank input HTTP 400 / independently verified Vercel alias ai-influencer.buylife.xyz / catalog still v1.40 owner report. msg_c8adbfc44807 전달, msg_9864812ea3a4 및 msg_8d8448c36bc3. 담당 보고 운영 v1.41/공유 코드·카탈로그 v1.40, 운영에 갤러리 RPC 미확인 상태. 현 공유 HEAD 운영 발행 및 카탈로그 반영은 승인 대기. msg_3c839dec856c 보관 예외/게시 표식 집계는 읽기만. 공유 HEAD의 운영 미확인 RPC 때문에 배포 보류와 SQL 사전 문서 범위 msg_e0b3e0d1941c. msg_ba2c87648e05: 운영 보류 수락 및 3db4ae8d0 단일 적용 준비 문서 대조. 두 SQL 순서, 15 사진·11 영상 담당 사전 읽기, 공용 member_assets 소비 16곳, 트리거 및 auth.users FK 역할 영향. 승인된 Lab과 영향 판정 뒤 다음 단계. SQL 적용 0. msg_64e75ce01468 Lab 권한 없음·CLI 미로그인, 운영·Lab 적용 0. 비superuser 로컬 Supabase 원본 두 권한 오류 재현. 격리 두 SQL 보정 msg_5199466bc312 후 msg_abe3eadfb840 SHA 676b88f6b6eb76f6b80eb78385aedeb72fdeceff8016f81da8d0eb23df09bec5, 작성자 임시 권한 회수, 실패 롤백, 재실행 무변경, 공용 대조·auth 연쇄 증거. 담당 사용자/BUYLIFE-DEV 조직 연결 해소 필요. 별도 토큰·계정 정보는 기록하지 않음. CMD-20261127-008, Claude-sns msg_15ff3815959f 주인님 직접 운영 DB 지시로 Lab 선행 대체. 두 비superuser 보정 SQL 이력 20261127110006 및 20261127110030, 9424b2f7f 정확 두 migration 및 3d18425d7 확인. 담당 사후 사진 15·자산 276 유지, 임시 CREATE·SET 회수, 역할·RLS·공용 트리거 확인. Master 운영 DB 직접 실행 0, 웹 v1.41에는 새 RPC 연결 없음. msg_cc91f14ce583 빌드 1회 사용자 승인 전언. 03a98e29a는 전체 공유 후보에 별도 변경이 포함되어 있음. msg_1c533bf9811c와 msg_98be03cd21e2로 고정 운영 별칭 dpl_DN1sEnTUzx2CMbEXQee6M2wKgHYp 기준 차이 요구, TikTok·Stage2/3·이미 실행한 DB 변경 제외. Master 운영 별칭 Ready 확인."
     },
     {
       "task_id": "AIF-POSTING-STORAGE-REMOTE-PREFLIGHT",
