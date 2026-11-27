@@ -52,7 +52,7 @@ const PIPELINE_STEPS = [
     step: "03",
     title: "16:9 배경 & 1:1 채널 로고 등록",
     subtitle: "고화질 비주얼 세팅",
-    desc: "16:10 황금비 배경 미디어(이미지/비디오)를 업로드하거나 AI로 생성하고, 1:1 정사각형 채널 로고와 GIF 애니메이션 스티커를 배치합니다.",
+    desc: "16:9 와이드 배경 미디어(이미지/비디오)를 업로드하거나 AI로 생성하고, 1:1 정사각형 채널 로고와 GIF 애니메이션 스티커를 배치합니다.",
     icon: ImageIcon,
     color: "from-red-700 to-red-500",
     badge: "16:9 & 1:1 비율",
@@ -76,7 +76,7 @@ const PIPELINE_STEPS = [
     icon: Film,
     color: "from-red-600 to-red-800",
     badge: "초고속 무음 해결",
-    tip: "v1.05 오디오 엔진 탑재로 완벽한 사운드 보장",
+    tip: "브라우저 내장 48kHz 스테레오 오디오·GPU 인코딩 엔진 탑재",
   },
 ];
 

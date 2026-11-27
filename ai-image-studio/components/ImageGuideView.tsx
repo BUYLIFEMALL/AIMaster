@@ -28,15 +28,15 @@ const STEPS: StepItem[] = [
   },
   {
     step: "STEP 03",
-    title: "AI 프롬프트 강화기 (make.com Nanobanana 엔진)",
-    desc: "단 한 번의 클릭으로 카메라 렌즈(Sony A7R IV 50mm f/1.8), 황금빛 조명, 사실적 질감, 네거티브 제외 블록(no text, no illustration)이 자동으로 조합된 마스터 프롬프트로 고도화됩니다. 픽사 3D, 지브리 감성, 극장판 2D 등 화풍 프리셋도 지원합니다.",
+    title: "AI 프롬프트 자동 강화기",
+    desc: "단 한 번의 클릭으로 카메라 렌즈(Sony A7R IV 50mm f/1.8), 황금빛 조명, 사실적 질감, 글자 제외 설정(no text)이 자동으로 조합된 고품질 프롬프트로 고도화됩니다. 픽사 3D, 지브리 감성, 극장판 2D 등 화풍 프리셋도 지원합니다.",
     icon: "✨",
     tags: ["포토리얼리즘", "Sony A7R IV 메타데이터", "화풍 프리셋 3종"],
   },
   {
     step: "STEP 04",
     title: "AI 모델 엔진 & 종횡비 맞춤 생성",
-    desc: "Gemini Nano Banana 2.1(1K/2K/4K), Gemini 3 Pro Image, FLUX 2.0, Z-Image, Recraft(SVG 벡터) 등 원하는 엔진과 화면비(16:9, 1:1, 9:16)를 선택하고 연속 1~10장을 고속 생성합니다.",
+    desc: "Google Gemini(나노바나나), FLUX, Z-Image, Recraft(SVG 벡터) 등 최신 이미지 엔진과 화면비(16:9, 1:1, 9:16)를 선택해 연속 1~10장을 생성합니다. 지원 모델과 해상도별 예상 비용은 생성 화면에서 실시간으로 확인할 수 있습니다.",
     icon: "🚀",
     tags: ["최신 정식 모델", "종횡비 선택", "1~10장 연속 생성"],
   },

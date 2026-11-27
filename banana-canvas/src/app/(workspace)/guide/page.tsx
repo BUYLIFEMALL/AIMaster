@@ -55,13 +55,13 @@ export default function GuidePage() {
         <div className="luxury-mascot-box">🍌</div>
         <div className="luxury-hero-text">
           <div style={{ display: "flex", gap: "8px", alignItems: "center", marginBottom: "8px" }}>
-            <span className="brand-3d-badge">PRO v1.38 Master Guide</span>
+            <span className="brand-3d-badge">PRO Master Guide</span>
             <span className="nav-badge-free">⚡ 0원 초고속 WebGPU 탑재</span>
           </div>
           <h2>나노바나나 크리에이티브 아틀리에에 오신 것을 환영합니다!</h2>
           <p>
             전문가 수준의 고화질 이미지 복원, 20종 프리미엄 스타일 변환, 5장 멀티 합성, 상업용 템플릿 제작 및 8컷 시네마틱 스토리까지 
-            브라우저에서 바로 실현할 수 있습니다. 1~2단계만 숙지하셔도 모든 핵심 기능을 자유자재로 활용하실 수 있습니다.
+            브라우저에서 바로 실현할 수 있습니다. AI 무료 이미지 스튜디오에서 만든 그림을 바로 불러오거나, 완성 이미지를 무료 지우개(/erase)로 이어서 다듬고 쇼핑몰·상세페이지 대표사진으로 바로 반환할 수도 있습니다.
           </p>
         </div>
       </section>

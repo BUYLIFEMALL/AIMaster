@@ -72,7 +72,7 @@ export default function GuidePage() {
             <Step n={2} title="이 프로그램에 등록">왼쪽 메뉴 [API키등록·플랫폼연동]에서 붙여 넣고 [키 등록] → [연결 확인]을 누릅니다.</Step>
           </ol>
           {GEMINI_GUIDE_URL && <div className="actions" style={{ marginTop: 14 }}><GuideLinkButton url={GEMINI_GUIDE_URL} label="Gemini 키 발급 상세 매뉴얼 (그림 포함, 팝업)" /></div>}
-          <p className="gd-warn">⚠️ 이미지 생성은 누를 때마다 본인 Gemini 키 사용량으로 계산됩니다. 이미지 모델은 무료 한도가 없거나 유료 설정이 필요할 수 있어요. Pro·2K/4K일수록 비용이 늘어납니다.</p>
+          <p className="gd-warn">⚠️ 이미지 생성은 누를 때마다 본인 Gemini 키 사용량으로 계산됩니다. 이미지 모델은 무료 한도가 없거나 유료 설정이 필요할 수 있으며, 일반 회원의 서버 보관 이미지는 생성일 기준 30일 뒤 자동 정리되니 필요한 사진은 미리 저장해 두세요.</p>
         </section>
 
         <section id="quick" className="card">

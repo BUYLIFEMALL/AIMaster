@@ -20,7 +20,7 @@ export default function GuidePage() {
         <p className="eyebrow" style={{ color: "var(--brand)" }}>FASHION MAGAZINE EDITORIAL GUIDE</p>
         <h1 style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span>👗 AI 패션스타일 연동 & 사용 매뉴얼</span>
-          <span style={{ fontSize: 13, padding: "3px 9px", borderRadius: 999, background: "rgba(244,114,182,0.18)", color: "var(--brand)", fontWeight: 700, border: "1px solid rgba(244,114,182,0.3)" }}>v1.10 매거진 미드나잇 에디션</span>
+          <span style={{ fontSize: 13, padding: "3px 9px", borderRadius: 999, background: "rgba(244,114,182,0.18)", color: "var(--brand)", fontWeight: 700, border: "1px solid rgba(244,114,182,0.3)" }}>매거진 미드나잇 에디션</span>
         </h1>
         <p>내 사진에 스타일리시한 코디를 직접 입혀보고 메이크업·헤어 뷰티 분석까지 완성하는 프리미엄 가이드북입니다.</p>
       </div>
