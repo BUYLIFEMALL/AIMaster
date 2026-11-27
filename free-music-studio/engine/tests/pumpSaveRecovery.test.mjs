@@ -35,9 +35,9 @@ function makeQueue(file, over = {}) {
     onQueuedCancel: () => (ctl.wakes += 1),
     writeFileImpl: (p, d) => writeFile(p, d),
     renameImpl: async (a, b) => {
-      ctl.renames += 1;
-      if (ctl.gate) await ctl.gate.promise;
-      if (ctl.fail) throw Object.assign(new Error("EIO 시험"), { code: "EIO" });
+      const n = (ctl.renames += 1);
+      if (ctl.gate && (!ctl.gateAt || ctl.gateAt === n)) await ctl.gate.promise;
+      if (ctl.fail || ctl.failAt?.has(n)) throw Object.assign(new Error("EIO 시험"), { code: "EIO" });
       return rename(a, b);
     },
     ...over,
@@ -184,5 +184,96 @@ setTimeout(() => console.log("살아 있음"), 400);
   assert.equal(r.status, 0, `종료 코드 ${r.status}, stderr ${r.stderr}`);
   assert.match(r.stdout, /살아 있음/);
   assert.doesNotMatch(r.stderr, /EIO/);
+  await clean(d);
+});
+
+// ── 보정(Master msg_722b5a043ef6) ──
+test("보정: 시작 저장 재시도를 기다리는 동안 pump를 여러 번 불러도 타이머 전 저장 시도는 늘지 않고, 그동안 상대 대기열은 진행, 타이머 뒤 정상 시작", async () => {
+  const d = await tmp();
+  let gate = false;
+  let other;
+  const A = makeQueue(path.join(d, "a.json"), { retryDelays: [300], canRun: (j) => gate && sharedTurn(j, other.q), onQueuedCancel: () => void other.q.pump() });
+  other = makeQueue(path.join(d, "b.json"), { canRun: (j) => sharedTurn(j, A.q), onFinished: () => void A.q.pump() });
+  await A.q.load();
+  await other.q.load();
+  const a = await A.q.add(song(1)); // 먼저 접수(아직 시작 안 함)
+  A.ctl.fail = true;
+  gate = true;
+  await A.q.pump(); // 시작 저장 실패 → 재시도 대기(300ms)
+  const n0 = A.ctl.renames;
+  for (let i = 0; i < 4; i++) await A.q.pump(); // 이어서 4번
+  const b = await other.q.add(song(2)); // 상대 대기열 진행 — 끝나면 A.pump()도 부른다
+  assert.ok(await until(() => other.q.get(b.id)?.status === "done", 250), "기다리는 동안 상대 대기열은 진행");
+  await sleep(50);
+  assert.equal(A.ctl.renames, n0, "타이머 전 추가 저장 시도 0");
+  assert.equal(A.ctl.runs.length, 0);
+  assert.equal(A.q.get(a.id).status, "queued");
+  A.ctl.fail = false;
+  assert.ok(await until(() => A.q.get(a.id)?.status === "done", 1000), "타이머 뒤 정상 시작");
+  assert.equal(A.ctl.runs.length, 1);
+  await sleep(30);
+  await clean(d);
+});
+
+test("보정: 먼저 줄 선 다른 저장(다른 범위 멈춤)에는 확정 전 시작 상태가 들어가지 않는다 — 시작 저장만 실패하면 메모리·파일·재로드 모두 대기", async () => {
+  const d = await tmp();
+  const file = path.join(d, "q.json");
+  let gate = false;
+  const { q, ctl } = makeQueue(file, { scopeRecords: true, retryDelays: [5000], canRun: () => gate });
+  await q.load();
+  const a = await q.add(song(1));
+  // 다음 저장(+1): 다른 작업 Z 접수 저장을 붙잡아 둔다 → +2 멈춤 저장이 그 뒤에 줄 서고 → +3 A 시작 저장만 실패
+  const base = ctl.renames; // load·접수 저장 뒤 횟수
+  let open;
+  ctl.gate = { promise: new Promise((r) => (open = r)) };
+  ctl.gateAt = base + 1;
+  ctl.failAt = new Set([base + 3]);
+  const z = q.add(song(9));
+  await sleep(5);
+  const pausing = q.setPaused("https://free-image-studio.buylife.xyz", "other", true);
+  await sleep(5);
+  gate = true;
+  const pumping = q.pump(); // A를 「만드는 중」으로 표시하고 시작 저장(4번)을 줄 세움
+  assert.equal(q.get(a.id).status, "running");
+  open();
+  await z;
+  await pausing;
+  await pumping;
+  assert.equal(ctl.runs.length, 0, "실행 0");
+  assert.equal(q.get(a.id).status, "queued", "메모리 대기");
+  const rows = JSON.parse(await readFile(file, "utf8")).jobs;
+  assert.equal(rows.find((r) => r.id === a.id).status, "queued", "파일도 대기(멈춤 저장에 확정 전 「만드는 중」이 들어가지 않음)");
+  assert.equal(rows.find((r) => r.id === a.id).startedAt, undefined);
+  const again = makeQueue(file, { scopeRecords: true, canRun: () => false }).q;
+  await again.load();
+  assert.equal(again.get(a.id).status, "queued", "다시 켜도 대기(중단됨 아님)");
+  await clean(d);
+});
+
+test("보정: 시작 저장이 확정 전일 때 취소하고 시작 저장이 실패하면, 파일·재로드 모두 취소", async () => {
+  const d = await tmp();
+  const file = path.join(d, "q.json");
+  let gate = false;
+  const { q, ctl } = makeQueue(file, { retryDelays: [5000], canRun: () => gate });
+  await q.load();
+  const a = await q.add(song(1));
+  const base = ctl.renames;
+  let open;
+  ctl.gate = { promise: new Promise((r) => (open = r)) };
+  ctl.gateAt = base + 1; // 다음 = 시작 저장, 붙잡았다가 실패 / 그다음 = 취소 저장(성공)
+  ctl.failAt = new Set([base + 1]);
+  gate = true;
+  const pumping = q.pump();
+  await sleep(5);
+  const cancelling = q.cancel(a.id);
+  open();
+  await pumping;
+  assert.equal(await cancelling, true);
+  assert.equal(q.get(a.id).status, "cancelled");
+  assert.equal(JSON.parse(await readFile(file, "utf8")).jobs[0].status, "cancelled");
+  const again = makeQueue(file, { canRun: () => false }).q;
+  await again.load();
+  assert.equal(again.get(a.id).status, "cancelled");
+  assert.equal(ctl.runs.length, 0);
   await clean(d);
 });

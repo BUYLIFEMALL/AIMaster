@@ -85,13 +85,14 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
     if (broken) return paused; // 닫힌 대기열은 깨진 원본을 덮어쓰지 않는다
     await mkdir(path.dirname(file), { recursive: true });
     const tmp = `${file}.tmp`;
-    const rows = jobs.filter((j) => !pending.has(j) || j === c.job); // 확정된 작업 + 이번에 확정할 작업 하나만
+    const rows = jobs
+      .filter((j) => !pending.has(j) || j === c.job) // 확정된 작업 + 이번에 확정할 작업 하나만
+      .map((j) => (starting && j === starting.job && c.start !== j ? starting.prev : j)); // 확정 전 시작은 시작 전 모습으로
     const pausedOut = c.pause ? withPause(paused, c.pause) : paused; // 확정된 멈춤 + 이번 변경 하나만
     await writeFileImpl(tmp, JSON.stringify(scopeRecords ? { jobs: rows, removed, paused: pausedOut } : { jobs: rows }, null, 2));
     await renameImpl(tmp, file);
     dirty = false; // 어떤 저장이든 성공하면 밀린 완료 기록도 함께 파일에 들어갔다
     retryStep = 0;
-    yielding = false;
     return pausedOut;
   };
   const save = (c) => (saving = saving.catch(() => {}).then(() => saveNow(c)));
@@ -160,23 +161,24 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
   let dirty = false; // 메모리의 완료 기록이 아직 파일에 없음
   let retryStep = 0;
   let retryTimer = null;
-  let yielding = false; // 시작 저장이 실패해 다시 시도를 기다리는 동안은 상대 대기열에 차례를 양보한다(맨 앞 자리를 붙잡고 있지 않게)
+  let yielding = false;
+  let starting = null; // { job, prev } — 시작 저장이 아직 확정되지 않은 작업과 그 직전 모습 // 시작 저장이 실패해 다시 시도를 기다리는 동안은 상대 대기열에 차례를 양보한다(맨 앞 자리를 붙잡고 있지 않게)
   const scheduleRetry = () => {
     if (retryTimer) return; // 타이머 겹침 없음
     const ms = retryDelays[Math.min(retryStep, retryDelays.length - 1)];
     retryStep += 1;
     retryTimer = setTimeout(async () => {
       retryTimer = null;
-      yielding = false; // 다시 시도 — 이제 다시 차례를 본다
       if (dirty) {
         try {
           await save();
         } catch (e) {
           log(e);
           scheduleRetry();
-          return;
+          return; // 양보 중이었다면 그대로(다음 타이머까지 시작하지 않음)
         }
       }
+      yielding = false; // 다시 시도 — 이제 다시 차례를 본다
       void q.pump();
     }, ms);
     retryTimer.unref?.(); // 이 타이머 때문에 엔진이 꺼지지 못하는 일 없게
@@ -430,17 +432,23 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
 
     /** 대기 중인 작업을 차례로 처리한다. 음악 엔진이 준비되지 않았으면 기다린다(준비되면 다시 부른다). */
     async pump() {
-      if (working || broken) return;
+      if (working || broken || yielding) return; // 시작 저장 재시도를 기다리는 동안은 어떤 계기로도 시작하지 않는다(타이머만 푼다)
       working = true;
       try {
         // 차례는 넣은 순서 그대로 — 맨 앞 작업을 지금 만들 수 없으면(예: 음악 엔진 준비 중) 기다린다
         for (let job; (job = jobs.find(takeable)) && canRun(job); ) {
           controller = new AbortController();
           executing = true; // 「확인 → 표시」 사이에 await 없음. 실행 함수가 끝나고 정리를 마칠 때까지 유지한다
+          starting = { job, prev: { ...job } };
           Object.assign(job, { status: "running", stage: "작업 준비 중", startedAt: new Date().toISOString() });
-          try {
-            await save();
-          } catch (e) {
+          // 확정·해제는 저장 약속에 가장 먼저 걸린 처리 — 뒤따르는 다음 저장보다 먼저 starting을 푼다
+          const startSaved = save({ start: job }).then(
+            () => ((starting = null), null),
+            (e) => ((starting = null), e)
+          );
+          const startError = await startSaved;
+          if (startError) {
+            const e = startError;
             // 시작 저장 실패 — 실행 함수는 부르지 않았다. 대기로 되돌리고(그사이 회원이 취소했으면 취소 그대로) 실행 표지를 푼다.
             // 이 대기열은 잠시 뒤 다시 시도하고, 상대 대기열에는 차례를 다시 보라고 알린다(이 작업 때문에 멈춰 있지 않게)
             if (job.status === "running") {
