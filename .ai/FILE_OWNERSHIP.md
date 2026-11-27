@@ -1959,3 +1959,4 @@ ENGINE-090-PAUSE-ORDER / CC-MUSIC-01 Claude-music(새 단말 term_2018ec48): Mas
 ENGINE-090-QUEUE-ACCEPT-COMMIT·ENGINE-090-PAUSE-ORDER / CC-MUSIC-01 해제: 98be94133·046dde857·4296698d6·18dac3b34, Mac 독립 통과 msg_ea32496b7949. ENGINE-090-GATEWAY 줄(엔진 네 파일)은 버전·설치판 순번까지 유지.
 ENGINE-090-PUMP-SAVE-RECOVERY / CC-MUSIC-01 Claude-music: Master msg_2b9a1ce2a010(상위 ENGINE-090-GATEWAY). free-music-studio/engine/src/queue.mjs, 새 free-music-studio/engine/tests/pumpSaveRecovery.test.mjs 두 경로, 기준 18dac3b34. D/E·cancel·dismiss·main.mjs·VERSION·설치판·배포 0.
 ENGINE-090-PUMP-SAVE-RECOVERY 보정 / CC-MUSIC-01: Master msg_722b5a043ef6. 같은 두 경로(queue.mjs·tests/pumpSaveRecovery.test.mjs), 기준 ef318e0e0.
+ENGINE-090-PUMP-SAVE-RECOVERY / CC-MUSIC-01 해제: ef318e0e0·03a1b6679·8d37fd1bd, Mac 재검수 통과 msg_ba8374a43458. ENGINE-090-GATEWAY 줄은 버전·설치판 순번까지 유지.
