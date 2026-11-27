@@ -1919,3 +1919,4 @@ ENGINE-089-REAL-TOOL-EXIT-QA-DESIGN / CC-MUSIC-01 Claude-music: Codex-master msg
 ENGINE-089-REAL-TOOL-EXIT-QA-DESIGN / CC-MUSIC-01 Claude-music 해제: 1e9da4089.
 ENGINE-089-INSTALL-PROTECTION-COMPARE / CC-MUSIC-01 Claude-music: Codex-master msg_ee4c5994957c. free-music-studio/docs/PLAN_20261127_ENGINE089_INSTALL_PROTECTION_COMPARE.md(새, 읽기 전용 비교)만. 설치·실기·빌드·서명·발행·정책 선택 0.
 ENGINE-089-INSTALL-PROTECTION-COMPARE / CC-MUSIC-01 Claude-music 해제: 821e92014.
+ENGINE-089-PROTECTED-PATH-TEST-TABLE / CC-MUSIC-01 Claude-music: Codex-master msg_19a8a1af6672. free-music-studio/docs/PLAN_20261127_ENGINE089_PROTECTED_PATH_TEST_TABLE.md(새, 읽기 전용 시험표)만. 제품·ACL 편집·설치·실행·빌드·서명·배포 0.
