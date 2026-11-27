@@ -44,6 +44,7 @@ WORK.md) — 동시 작업 | `esm-register/` (새 프로그램) | [역할: ecomm
 
 | 폴더 | 에이전트(장비) | 시작 | 작업 |
 |---|---|---|---|
+| `free-image-studio`(범위: `src/components/studio/JobsScreen.tsx` · `tests/bulkDelete.test.mjs`) | [역할: ecommerce-image] Claude Code(윈도우) Claude-ebiz `term_2a3feeef` | 2026-11-28 | 갤러리 일괄 삭제 2차 보정 — Mac QA `msg_0e7daa4e87e8`(기록 읽기 실패로 빈 목록이면 지우지 않기). 로컬만 |
 | `ai-work-workspace`(범위: `src/lib/version.ts` 1줄·배포·DB `programs.version`·문서) | [역할: workspace] Claude-workspace `CC-WORKSPACE-01` · 메인 Windows | 2026-11-28 | Workspace v1.69 격리 검증·운영 빌드 1회(Master `msg_305ba164178b`) |
 | `music`(범위: `lib/ai/suno.ts`·`lib/remixSync.ts`·`app/api/webhooks/suno/route.ts`·`lib/actions/remix.ts` 리믹스 동기화 부분·`components/remix/RemixCard.tsx` 문구·`supabase/migrations/20261120_remix_variant_lyrics.sql`·`tests/` 국소) + `lyric-video-studio`(범위: `src/lib/suno.ts`·`src/lib/remixLyrics.ts`(사본)·`src/app/api/suno/*`·`src/components/studio/SunoImportCard.tsx` 안내 1곳·`tests/`) + 공용 사본 `ai-music-studio/lib/ai/suno.ts`·`shots/src/lib/ai/suno.ts`(--sync만) — 리믹스 가사 1차 로컬 구현, DB 적용·빌드는 보고 뒤 / + 고지 307: `playlist-channel-studio`·`music-video-studio`의 `src/proxy.ts` matcher·`tests/` 국소(배포·push 없음) | [역할: music] Claude Code(윈도우) `claude-win-20261024-music` | 2026-11-20 | 주인님 「진행해」 승인 |
 | `crm-google-form` v1.18 실검수 | Claude Code(윈도우) `[역할: mall-builder]` CC-B2B-BACK-01 claude-sub-20261119-b2bbackend (Sub) | 2026-11-18 | 운영 배포 완료. 사용자 본인 시험 접수 신호 뒤 지정 1건 운영 읽기 확인 대기. 신규 DB 쓰기·배포 범위 없음. |
