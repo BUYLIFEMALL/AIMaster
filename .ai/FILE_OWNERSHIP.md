@@ -1799,3 +1799,6 @@ MOV-M4-GIF-PRIVACY-INTEGRATE / CC-MOVIE-01 범위 추가: video-to-gif/tsconfig.
 MOV-MVS-ARCHIVE-300-RELEASE / CC-MOVIE-01 해제: 점유 ea21421ff, v1.33 메타 b587deafc, 운영 트리 81ca2f2f, Ready dpl_C6rtEZAWM7Kd6nDgSZweVeP3GARo, 문서 beeb2feb1. Edge 시험 계정 보관함 0/20, 합성 실업로드·삭제는 미검수.
 MOV-M4-GIF-PRIVACY-INTEGRATE / CC-MOVIE-01 해제: 점유 fbaf109dd·da01fa397, GIF b2acfd842(구현 1215b7d71), 트리 fbe0bd0360. 시험 59/59, 타입, Edge OCR·취소·교체·375/1440, 로컬 필터 출력 통과. 제품 미배포.
 MOV-M3-SCRIBE-TRIAL / CC-MOVIE-01 등록: 주인님 「진행해」의 세 번째 항목. .ai/results/MOV-M3-SCRIBE-PREFLIGHT-CC-MOVIE-01.md 실제 1회 검증 절만. 지정 시험 계정 본인 키·60초 합성 WAV·scribe_v3 배치 1회, 세전 예상 $0.00333, 자동 재요청 없음. 제품·운영 DB·빌드·배포 없음.
+
+MOV-M3-SCRIBE-TRIAL / CC-MOVIE-01 해제: 점유 079c8ebb6, 결과 4a059ce84. 승인된 합성 60초·scribe_v3 1회 HTTP 200·58낱말 시각·169글자 차이 0. 운영 제품·DB·빌드·배포 없음.
+MOV-MVS-ARCHIVE-300-BOUNDARY / CC-MOVIE-01 등록: 주인님 동일 승인 범위의 시험 계정 합성 파일 두 개. 제품 저장 함수에서 운영 Storage 크기 경계와 완료를 확인한 뒤 실제 Edge 보관함에서 조회·재생하고 시험 행·파일만 삭제. .ai/results/MOV-MVS-ARCHIVE-300-RELEASE-PREP-CC-MOVIE-01.md만.
