@@ -2,6 +2,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { stripTypeScriptTypes } from "node:module";
+import { newerThan } from "../src/lib/studio/engineDownload.ts";
+import { parseRoot, shownPath } from "../src/lib/studio/folderView.ts";
 import { SPEED_ROWS, parsePc, recommended, storageSummary, systemRows } from "../src/lib/studio/engineView.ts";
 
 const GiB = 1024 ** 3;
@@ -73,9 +76,45 @@ test("화면 연결 — 묶음 머리 두 개, PC 보호 카드, 검사 결과·
   const s = await readFile(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
   assert.ok(s.includes('<SectionHead title="⚙️ 공통 — 엔진 설치·연결"') && s.includes('<SectionHead title="🎨 그림용"'));
   assert.ok(s.indexOf("<PcProtectionNotice />") < s.indexOf("스마트 앱 컨트롤이 … 앱을 차단했습니다"));
-  assert.ok(s.includes("<PcCheckView pc={pc} models={models} />") && s.includes("<StorageView pc={pc} models={models} />") && s.includes("<SpeedTable />"));
+  assert.ok(s.includes("<PcCheckView pc={pc} models={models} />") && s.includes("<StorageView pc={pc} models={models} savesToOutput={hasOutput} />") && s.includes("<SpeedTable />"));
   assert.match(s, /\{manage \? \([\s\S]{0,120}<PcCheckView pc=\{pc\} models=\{models\} \/>/, "PC 검사는 관리 기능이 있는 엔진(0.8.7+)에서만 — 맨 위 칸(2026-11-25 무료음악 배치)");
   assert.ok(!/function parsePc/.test(s), "사양 해석은 engineView 한 곳");
+  const p = await readFile(new URL("../src/components/studio/EnginePanels.tsx", import.meta.url), "utf8");
+  assert.match(p, /savesToOutput \? "완성 이미지는 위 「그림 저장 폴더」에 저장됩니다\." : "완성 이미지는 「작업 결과 갤러리」에서 저장하거나 내려받을 수 있습니다\."/);
+  assert.match(s, /Windows 10·11 64비트용 공용 엔진입니다/);
+  assert.match(s, /첫 생성에는 모델을 받는 시간이 더해지며, 진행은 작업 대기열에서 확인합니다/);
+  assert.match(s, /const modelFolder = mine && paired \? reportedModelFolder\(mine, models\) : ""/);
+  const modelFolder = s.indexOf("현재 그림 모델 폴더");
+  assert.ok(modelFolder > s.indexOf("💾 그림 모델 저장 공간") && modelFolder < s.indexOf("그림 모델 폴더 옮기기(다른 드라이브로)", modelFolder));
+  assert.match(s, /data-testid="current-image-model-folder"[^>]+>\{modelFolder\}/);
+});
+
+test("현재 모델 폴더는 0.9.1+의 가린 표시값만 허용하고 이동·예외·누락 시 표시하지 않는다", async () => {
+  const s = await readFile(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
+  const source = s.match(/function reportedModelFolder\([\s\S]*?\n\}/)?.[0];
+  assert.ok(source, "화면이 쓰는 실제 경로 판단 함수");
+  const show = new Function("newerThan", "parseRoot", "shownPath", stripTypeScriptTypes(source) + "\nreturn reportedModelFolder;")(newerThan, parseRoot, shownPath);
+  const folderShown = "C:\\Users\\…\\AIMaster\\Image_Model";
+  const dir = "C:\\Users\\private-name\\Stale";
+  const root = { shown: "D:\\SharedRoot", move: { state: "idle" } };
+  const models = { folderShown, dir, root };
+
+  assert.equal(show("0.9.1", models), folderShown);
+  assert.equal(show("0.9.2", { folderShown: "/Users/…/AIMaster/Image_Model" }), "/Users/…/AIMaster/Image_Model");
+  assert.equal(show("0.9.0", { dir, root }), "");
+  assert.equal(show("0.9.0", models), "");
+  assert.equal(show("unknown", models), "");
+  assert.equal(show("0.9.1", null), "");
+  assert.equal(show("0.9.1", { dir, root }), "");
+  assert.equal(show("0.9.1", { ...models, folderShown: dir }), "");
+  assert.equal(show("0.9.1", { ...models, folderShown: "/Users/private-name/Models" }), "");
+  assert.equal(show("0.9.1", { ...models, folderShown: "\\\\server\\private-share" }), "");
+  assert.equal(show("0.9.1", { ...models, moving: { done: 1, total: 2 } }), "");
+  assert.equal(show("0.9.1", { ...models, moveFailed: true }), "");
+  assert.equal(show("0.9.1", { ...models, reason: "모델 조회 실패" }), "");
+  for (const state of ["copying", "recovering", "failed", "unexpected"]) {
+    assert.equal(show("0.9.1", { ...models, root: { ...root, move: { state } } }), "", state);
+  }
 });
 
 test("누락값: 사양 {}·정보 부족은 확인 불가, 모델 목록 미확인과 확인된 0개를 구분 (msg_e12ce8a93d64)", async () => {
@@ -178,6 +217,6 @@ test("이 PC 검사 첫 표시(주인님 「무료음악 자동화처럼 바로 
   const s = readFileSync(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
   assert.match(s, /const \[statusRead, setStatusRead\] = useState\(false\);/);
   assert.match(s, /setFeatures\([^\n]*\n\s*setStatusRead\(true\);/, "상태를 읽으면 표시");
-  assert.match(s, /if \(g !== reader\.generation\) return "stale";\s*setStatusRead\(true\);[^\n]*\n\s*return "failed";/, "엔진이 꺼져 있어도 읽기는 끝남");
+  assert.match(s, /if \(g !== reader\.generation \|\| !lock\.claim\(n\)\) return "stale";\s*setModels\(\(current\) => current\?\.folderShown \? \{ \.\.\.current, folderShown: undefined \} : current\);\s*setStatusRead\(true\);[^\n]*\n\s*return "failed";/, "엔진이 꺼져 있어도 읽기는 끝남");
   assert.match(s, /\{!statusRead \? \(\s*<p[^>]*>엔진 상태를 확인하는 중입니다…<\/p>\s*\) : !online \|\| !paired \? \(/);
 });

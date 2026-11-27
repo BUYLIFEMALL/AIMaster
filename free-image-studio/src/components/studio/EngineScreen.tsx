@@ -2,7 +2,6 @@
 
 // 「💻 내 PC 엔진」 — 무료음악 자동화의 내 PC 엔진 화면(free-music-studio/src/app/(dashboard)/engine, components/engine/*)을 참고해
 // 그림 사이트가 쓸 수 있는 부분만 옮겼다(2026-11-24 주인님 「무료음악 자동화 어떻게 구현했나 참고해」).
-// PC 사양 검사·그림 모델 지우기·모델 폴더 옮기기는 엔진이 그림 사이트에 아직 열지 않았다(엔진 PR-C 대기).
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -11,7 +10,7 @@ import { SPEC_NOTICE_8GB } from "@/lib/studio/notices";
 import { loadLatestEngine, newerThan, type LatestEngine } from "@/lib/studio/engineDownload";
 import { createModelReader } from "@/lib/studio/modelReader";
 import { AUTO_CHECK_TRIES, deleteSequential, noteSummary, readAtGeneration, recoverListed, shouldAutoCheck, type DeleteNote } from "@/lib/studio/engineActions";
-import { folderError, folderLabel, moveBusy, moveHold, moveLine, parseOutput, parseRoot, rootSummary, type OutputInfo } from "@/lib/studio/folderView";
+import { folderError, folderLabel, moveBusy, moveHold, moveLine, parseOutput, parseRoot, rootSummary, shownPath, type OutputInfo } from "@/lib/studio/folderView";
 import { engineCards, gb, parsePc, recommended, storageGroups, variantOptions, variantVerdict, type PcInfo } from "@/lib/studio/engineView";
 import { ModelStorageTable, PcCheckView, PcProtectionNotice, SectionHead, SpeedTable, StorageView } from "./EnginePanels";
 import { isKind, messageOf, useEngine } from "./useEngine";
@@ -19,9 +18,17 @@ import { isKind, messageOf, useEngine } from "./useEngine";
 const card = "rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5";
 const button = "rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-black disabled:opacity-40";
 const ghost = "rounded-xl border border-[var(--line)] px-3 py-1.5 text-xs disabled:opacity-40";
+const setupCard = `${card} border-[var(--accent)]/30 bg-gradient-to-b from-[var(--accent)]/5 to-[var(--surface)]`;
 
 /** 엔진 0.8.7부터 오는 폴더 옮기기 진행 칸(0.8.6에는 없음) */
-type EngineModels = ModelState & { moving?: { done?: number; total?: number } | null; moveFailed?: boolean };
+type EngineModels = ModelState & { moving?: { done?: number; total?: number } | null; moveFailed?: boolean; folderShown?: string };
+
+function reportedModelFolder(version: string, models: EngineModels | null): string {
+  if (!/^\d+\.\d+\.\d+$/.test(version) || newerThan("0.9.1", version) || !models || models.reason || models.moving || models.moveFailed) return "";
+  const move = parseRoot(models)?.move;
+  if (move && move.state !== "idle") return "";
+  return shownPath(models.folderShown);
+}
 /** 이 모델 상태에서 폴더 쓰기를 막아야 하는가 — 그림 폴더 옮기는 중·루트 옮기기 진행·모르는 상태·확인 필요 */
 const lockedBy = (m: EngineModels | null) => {
   const mv = parseRoot(m)?.move;
@@ -181,8 +188,9 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       if (moveClean(m)) setMsg(dropMoveNotice); // 실제로 정상 복구됐으면 지난 이동 보류·실패 안내 정리(최신 순번만 여기까지 옴)
       return m && isPaired ? "ok" : "failed";
     } catch {
-      // 화면이 바뀐 뒤의 응답은 버린다
-      if (g !== reader.generation) return "stale";
+      // 화면이 바뀐 뒤의 응답은 버리고, 최신 상태 읽기가 실패하면 이전 경로 표시만 비운다.
+      if (g !== reader.generation || !lock.claim(n)) return "stale";
+      setModels((current) => current?.folderShown ? { ...current, folderShown: undefined } : current);
       setStatusRead(true); // 엔진이 꺼져 있어도 읽기는 끝남 — 그때부터 연결 안내
       return "failed";
     }
@@ -261,6 +269,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   // 모르는 상태·「확인 필요」 → 새 쓰기 보류(폴링 없이 「상태 다시 읽기」 한 번으로 확인, Master msg_2b7ba1cf8004)
   const hold = moveHold(root?.move);
   const locked = moving || hold;
+  const modelFolder = mine && paired ? reportedModelFolder(mine, models) : "";
 
   // 옮기는 중(또는 접수 직후 첫 확인 전)에만 2초마다 그림 모델 상태를 읽는다. 끝·실패·연결 해제·화면 이탈이면 멈춘다.
   useEffect(() => {
@@ -454,24 +463,27 @@ export function EngineScreen({ memberId }: { memberId: string }) {
     }, "그림 모델 폴더를 옮기지 못했습니다.");
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <header className={`${card} flex flex-wrap items-center gap-3`}>
+    <div className="mx-auto max-w-3xl space-y-5">
+      <header className={`${setupCard} flex flex-wrap items-center gap-3`}>
+        <span aria-hidden="true" className="rounded-xl border border-[var(--accent)]/30 bg-[var(--accent)]/10 p-2 text-lg">🖥️</span>
         <div className="min-w-0 flex-1">
-          {/* 무료음악 /engine 머리와 같은 모양(2026-11-25 주인님 「내PC 엔진 기능과 UI을 같게 맞춰」), 문구는 그림 기준 */}
-          <h1 className="text-xl font-bold">🖥️ AIMaster-MyPC-Engine</h1>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            그림은 회원님 PC에서 그려지고, 그림 파일도 회원님 PC에만 저장됩니다. 서버·AI 이미지 비용이 들지 않습니다. AI 무료음악 자동화와 같은 엔진이라 이미 설치했다면 다시 설치하지 않아도 됩니다(이전 이름: AIMaster 내 PC 엔진).
+          <h1 className="break-words text-xl font-bold tracking-tight">AIMaster-MyPC-Engine</h1>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
+            이미지 모델이 회원님 PC에서 실행되고 완성 이미지도 PC에 저장됩니다.
           </p>
         </div>
-        <span role="status" className="rounded-full border border-[var(--line)] px-3 py-1 text-xs font-bold">
-          {mine === undefined ? "확인 중…" : !online ? "엔진 꺼짐" : !paired ? "연결 코드 입력 필요" : !canDraw ? "그림 기능 없는 엔진" : `연결됨${pc?.build ? ` · ${pc.build}` : ""}`}
+        <span
+          role="status"
+          className={`rounded-full border px-3 py-1 text-xs font-bold ${online ? paired && canDraw ? "border-emerald-500/40 bg-emerald-950/40 text-emerald-200" : "border-amber-500/40 bg-amber-950/30 text-amber-200" : "border-[var(--line)] text-[var(--muted)]"}`}
+        >
+          {!statusRead ? "확인 중…" : !online ? "엔진 꺼짐" : !paired ? "연결 코드 입력 필요" : !canDraw ? "그림 기능 없는 엔진" : `연결됨${pc?.build ? ` · ${pc.build}` : ""}`}
         </span>
       </header>
 
-      <SectionHead title="⚙️ 공통 — 엔진 설치·연결" sub="AI 무료음악 자동화와 같은 엔진 하나로 그림을 그립니다" />
+      <SectionHead title="⚙️ 공통 — 엔진 설치·연결" sub="무료음악에서 설치한 엔진을 무료이미지에서도 연결해 쓸 수 있습니다" />
 
       {/* 무료음악 「이 PC 검사 · 음악 모델 고르기」를 그림용으로(2026-11-25 주인님 「확인해보고 똑같이 기능 추가해놔」「이부분도 넣어야지」) */}
-      <section className={card} aria-labelledby="pc-check-title">
+      <section className={setupCard} aria-labelledby="pc-check-title">
         <h2 id="pc-check-title" className="text-base font-bold">🧪 이 PC 검사 · 그림 모델 고르기</h2>
         {!statusRead ? (
           <p className="mt-2 text-sm text-[var(--muted)]">엔진 상태를 확인하는 중입니다…</p>
@@ -607,9 +619,11 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       </section>
 
 
-      <section className={card}>
-        <h2 className="text-base font-bold">🔗 내 PC 엔진 연결</h2>
-        {!online ? (
+      <section className={setupCard} aria-labelledby="engine-connection-title">
+        <h2 id="engine-connection-title" className="text-base font-bold">🔗 내 PC 엔진 연결</h2>
+        {!statusRead ? (
+          <p className="mt-2 text-sm text-[var(--muted)]">엔진 상태를 확인하는 중입니다…</p>
+        ) : !online ? (
           <p className="mt-2 text-sm text-[var(--muted)]">
             엔진이 꺼져 있거나 브라우저가 연결을 막고 있습니다. 엔진을 켠 뒤 「다시 확인」을 눌러 주세요. 브라우저가 「로컬 네트워크 접근」을 물으면 허용해 주세요(주소창 왼쪽 사이트 설정에서도 바꿀 수 있습니다).
           </p>
@@ -671,15 +685,15 @@ export function EngineScreen({ memberId }: { memberId: string }) {
         </div>
         {!ready && (
           <p id="not-ready" className="mt-2 text-xs text-[var(--muted)]">
-            엔진을 켜고 연결하면 이미지 생성으로 갈 수 있습니다.
+            {!statusRead ? "연결 상태를 확인하고 있습니다." : !online || !paired ? "엔진을 켜고 연결하면 이미지 생성으로 갈 수 있습니다." : !canDraw ? "이미지 생성을 지원하는 엔진을 설치해 주세요." : "그림 모델 목록을 확인한 뒤 이미지 생성을 시작할 수 있습니다."}
           </p>
         )}
         {paired && <p className="mt-2 text-xs text-[var(--muted)]">연결을 끊으면 이 브라우저의 연결 정보만 지워집니다. 엔진에 남은 작업은 엔진 창에서 볼 수 있고, 앞서 맡긴 작업은 이 화면에서 더 볼 수 없게 됩니다.</p>}
       </section>
 
-      <section className={card}>
+      <section className={setupCard} aria-labelledby="engine-download-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-bold">📥 원클릭 다운로드 센터</h2>
+          <h2 id="engine-download-title" className="text-base font-bold">📥 원클릭 다운로드 센터</h2>
           <span className="flex flex-wrap gap-1.5 text-xs">
             {mine && <span className="rounded-lg border border-[var(--line)] px-2.5 py-1">설치된 엔진 v{mine}</span>}
             {latest && mine && outdated && <span className="rounded-lg bg-amber-400 px-2.5 py-1 font-bold text-black">⬆ 새 버전 v{latest.version} 나옴</span>}
@@ -688,9 +702,12 @@ export function EngineScreen({ memberId }: { memberId: string }) {
             {latest === undefined && <span>최신 버전 확인 중…</span>}
           </span>
         </div>
+        <p className="mt-2 text-xs leading-relaxed text-[var(--muted)]">
+          Windows 10·11 64비트용 공용 엔진입니다. 무료음악에서 이미 설치했다면 엔진을 켜고 이 브라우저만 연결하세요.
+        </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <a href="/api/engine-download" target="_blank" rel="noreferrer" className={`${button} inline-block`}>
-            ⬇ 설치 파일 받기 (Windows){latest ? ` · 엔진 ${latest.version}` : ""}{latest?.sizeMb ? ` (${latest.sizeMb}MB)` : ""}
+            ⬇ {outdated ? "새 설치 파일 받기" : "설치 파일 받기"} (Windows){latest ? ` · 엔진 ${latest.version}` : ""}{latest?.sizeMb ? ` (${latest.sizeMb}MB)` : ""}
           </a>
           {!online && (
             <a href="freemusic-engine://start" className={`${ghost} inline-block`}>
@@ -708,32 +725,42 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       <section className="space-y-3 rounded-2xl border border-rose-500/30 bg-rose-950/10 p-5">
         <h2 className="text-sm font-bold text-rose-200">🛑 「스마트 앱 컨트롤이 … 앱을 차단했습니다」 창이 뜨면</h2>
         <p className="text-xs leading-relaxed">
-          윈도우 11의 <b>스마트 앱 컨트롤</b>이 켜져 있으면 서명이 없는 설치 파일이 <b>[실행] 버튼 없이</b> 막힙니다.
+          Windows 11의 스마트 앱 컨트롤이 앱을 막으면 개별 앱만 허용하는 옵션이 없습니다.
         </p>
-        <ol className="grid gap-3 sm:grid-cols-2">
+        <div className="rounded-xl bg-neutral-800 p-4 text-white">
+          <p className="text-sm font-bold">스마트 앱 컨트롤이 안전하지 않을 수 있는 앱을 차단했습니다.</p>
+          <p className="mt-1 text-xs text-neutral-300">Windows가 설치 파일 게시자를 확인하지 못했습니다.</p>
+          <span aria-hidden="true" className="mt-3 block text-right text-xs font-bold text-rose-200">확인</span>
+        </div>
+        <ul className="grid gap-3 sm:grid-cols-2">
           <li className="rounded-xl border border-[var(--line)] p-4 text-xs leading-relaxed">
-            <b className="block text-sm">방법 1 · 파일 「차단 해제」</b>
-            받은 설치 파일을 마우스 오른쪽 버튼 → <b>[속성]</b> → 「일반」 탭 맨 아래 <b>「보안: 차단 해제」</b> 체크 → <b>[확인]</b> 뒤 다시 실행합니다.
+            <b className="block text-sm">공식 설치 파일 확인</b>
+            위 다운로드 센터에서 받은 파일인지 확인하세요. 계속 차단되면 AIMaster에 서명된 설치 파일이 있는지 문의하세요.
           </li>
           <li className="rounded-xl border border-[var(--line)] p-4 text-xs leading-relaxed">
-            <b className="block text-sm">방법 2 · 스마트 앱 컨트롤 끄기</b>
-            시작 메뉴 <b>「Windows 보안」</b> → <b>「앱 및 브라우저 컨트롤」</b> → <b>「스마트 앱 컨트롤 설정」</b> → <b>「끄기」</b> 뒤 설치 파일을 다시 실행합니다.
+            <b className="block text-sm">회사·학교 PC</b>
+            기기의 보안 정책과 설치 허용 여부를 PC 관리자에게 확인하세요.
           </li>
-        </ol>
-        <p className="text-[11px] leading-relaxed text-amber-200/90">⚠️ 윈도우 버전에 따라 한 번 끄면 다시 켜기 어려울 수 있습니다. 바이러스 검사는 그대로 동작합니다. 회사 PC라면 관리자에게 요청해 주세요.</p>
+        </ul>
+        <a href="https://support.microsoft.com/en-gb/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions" target="_blank" rel="noreferrer" className="inline-block text-xs text-rose-200 underline underline-offset-2">
+          Microsoft 스마트 앱 컨트롤 도움말
+        </a>
       </section>
 
       <section className={card}>
         <h2 className="text-base font-bold">🪜 초간단 3단계 설치</h2>
         <ol className="mt-3 grid gap-3 sm:grid-cols-3">
-          <li className="rounded-xl border border-[var(--line)] p-3 text-sm">
-            <b className="block text-xs text-[var(--accent)]">STEP 1</b>받은 설치 파일을 더블클릭해 설치합니다. 설치하면 엔진이 바로 켜집니다.
+          <li className="rounded-xl border border-[var(--accent)]/20 bg-[var(--accent)]/5 p-3">
+            <b className="text-sm">설치 파일 실행</b>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">받은 Windows 설치 파일을 실행합니다. 엔진이 이미 설치되어 있으면 엔진 창을 켜세요.</p>
           </li>
-          <li className="rounded-xl border border-[var(--line)] p-3 text-sm">
-            <b className="block text-xs text-[var(--accent)]">STEP 2</b>엔진 창의 연결 코드 6자리를 위 「내 PC 엔진 연결」 칸에 넣습니다.
+          <li className="rounded-xl border border-[var(--accent)]/20 bg-[var(--accent)]/5 p-3">
+            <b className="text-sm">연결 코드 입력</b>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">엔진 창에 나온 6자리 코드를 입력하고, 브라우저가 물으면 로컬 네트워크 접근을 허용하세요.</p>
           </li>
-          <li className="rounded-xl border border-[var(--line)] p-3 text-sm">
-            <b className="block text-xs text-[var(--accent)]">STEP 3</b>「연결됨」이 되면 이미지 생성에서 그림을 맡깁니다. 첫 그림은 모델을 받느라 오래 걸립니다(진행은 작업 결과 갤러리에 보임).
+          <li className="rounded-xl border border-[var(--accent)]/20 bg-[var(--accent)]/5 p-3">
+            <b className="text-sm">이미지 만들기</b>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">이미지 생성에서 작업을 맡기세요. 첫 생성에는 모델을 받는 시간이 더해지며, 진행은 작업 대기열에서 확인합니다.</p>
           </li>
         </ol>
       </section>
@@ -860,6 +887,18 @@ export function EngineScreen({ memberId }: { memberId: string }) {
 
       <section className={card}>
         <h2 className="text-base font-bold">💾 그림 모델 저장 공간</h2>
+        <dl className="mt-3 min-w-0 rounded-xl border border-[var(--line)] p-3">
+          <dt className="text-xs text-[var(--muted)]">현재 그림 모델 폴더</dt>
+          <dd className="mt-1 text-sm">
+            {modelFolder ? (
+              <code data-testid="current-image-model-folder" className="font-mono [overflow-wrap:anywhere]">{modelFolder}</code>
+            ) : (
+              <span className="text-[var(--muted)]">
+                {!statusRead ? "엔진 상태 확인 중…" : !online || !paired ? "엔진을 연결하면 확인할 수 있습니다." : locked ? "폴더 상태가 확인되면 표시됩니다." : "현재 폴더 경로를 확인할 수 없습니다."}
+              </span>
+            )}
+          </dd>
+        </dl>
         {/* 엔진 모델 루트(0.8.9 model-root) — 기본은 루트 하나 아래 그림·음악 모델·결과, 원하면 각각 다른 폴더(주인님 결정, 계약 §10) */}
         {hasRoot && root && (
           <div className="mt-3 space-y-2 rounded-xl border border-[var(--accent)]/40 p-3 text-sm" data-testid="model-root">
@@ -913,7 +952,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
             {msg.text}
           </p>
         )}
-        <p className="mt-1 text-xs text-[var(--muted)]">사용하거나 사용할 수 있는 그림 모델입니다(2026-11-25 무료음악 「모델 저장 공간」 표 방식).</p>
+        <p className="mt-1 text-xs text-[var(--muted)]">사용 중이거나 설치할 수 있는 그림 모델입니다.</p>
         {!paired || !models || models.reason ? (
           <p className="mt-2 text-sm text-[var(--muted)]">엔진을 켜고 연결하면 그림 모델 목록과 크기가 보입니다.</p>
         ) : (
@@ -935,7 +974,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
                 void removeFamily(gid, gname, [vid]);
               }}
             />
-            <p className="text-[11px] text-[var(--muted)]">크기는 엔진이 알려 주는 받을 때 크기(약)입니다. 「사용 중」 구성은 다른 구성을 기본 엔진으로 바꾼 뒤 지울 수 있습니다{manage ? "" : "(지우기·폴더 바꾸기는 엔진 0.8.8부터)"}. 완성한 그림은 여기가 아니라 「작업 결과 갤러리」에서 고른 폴더에 저장됩니다.</p>
+            <p className="text-[11px] text-[var(--muted)]">크기는 엔진이 알려 주는 받을 때 크기(약)입니다. 「사용 중」 구성은 다른 구성을 기본 엔진으로 바꾼 뒤 지울 수 있습니다{manage ? "" : "(지우기·폴더 바꾸기는 엔진 0.8.8부터)"}.</p>
           </div>
         )}
         {/* 표에서 지운 결과·「다시 확인」은 목록 유무(models)와 상관없이 — 목록 GET이 실패해 표가 사라져도 결과와 버튼이 남는다(Master msg_bc4e3fc1fd9a) */}
@@ -958,7 +997,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
           </p>
         ) : (
           <div className="mt-4 space-y-4 text-sm">
-            <StorageView pc={pc} models={models} />
+            <StorageView pc={pc} models={models} savesToOutput={hasOutput} />
             <div>
               <p className="font-bold">{hasRoot ? "📁 그림 모델만 다른 폴더로 옮기기" : "📁 그림 모델 폴더 옮기기(다른 드라이브로)"}</p>
               <p className="mt-1 text-xs text-[var(--muted)]">버튼을 누르면 회원님 PC에 폴더 선택 창이 뜹니다. 고른 폴더는 5분 안에 한 번만 쓸 수 있습니다. 그림을 그리는 중에는 옮길 수 없습니다.</p>

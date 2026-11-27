@@ -22,7 +22,7 @@ export function PcProtectionNotice() {
     <section className="space-y-3 rounded-2xl border border-amber-500/30 bg-amber-950/10 p-5">
       <h2 className="text-sm font-bold text-amber-200">⚠️ 「Windows의 PC 보호」 창이 뜨면</h2>
       <p className="text-xs leading-relaxed">
-        새로 나온 프로그램이라 윈도우가 처음 한 번 확인 창을 띄웁니다. 창 안의 <b>[추가 정보]</b>를 누른 뒤 <b>[실행]</b>을 누르면 설치됩니다. 바이러스 검사 프로그램이 막으면 「허용」을 눌러 주세요.
+        Windows가 처음 보는 설치 파일에 SmartScreen 경고를 표시할 수 있습니다. 이 페이지의 다운로드 센터에서 받은 파일임을 확인한 뒤, 창에 <b>[추가 정보]</b>와 <b>[실행]</b>이 표시되는 경우 아래 순서대로 진행하세요.
       </p>
       <ol className="grid gap-3 sm:grid-cols-2" aria-label="PC 보호 창 넘기는 순서">
         <li className="rounded-xl bg-[#0b5cad] p-4 text-white shadow">
@@ -115,7 +115,7 @@ export function PcCheckView({ pc, models }: { pc: PcInfo; models: ModelState | n
 }
 
 /** 그림 모델 저장 공간 요약 — 받아 둔 모델(받을 때 크기 기준 어림)·여유 공간·지워서 돌려받을 수 있는 공간 */
-export function StorageView({ pc, models }: { pc: PcInfo | null; models: ModelState | null }) {
+export function StorageView({ pc, models, savesToOutput }: { pc: PcInfo | null; models: ModelState | null; savesToOutput: boolean }) {
   const st = storageSummary(models, pc);
   const cells: [string, string, string?][] = [
     ["받아 둔 그림 모델", !st.known ? "모델 목록 확인 전" : st.installedCount ? `${gb(st.installedBytes)} · ${st.installedCount}개` : "없음(0개)"],
@@ -125,7 +125,9 @@ export function StorageView({ pc, models }: { pc: PcInfo | null; models: ModelSt
   return (
     <div>
       <p className="font-bold">💾 그림 모델 저장 공간</p>
-      <p className="mt-1 text-xs text-[var(--muted)]">그림 모델이 쌓이는 곳입니다. 완성한 그림 파일은 여기가 아니라 「작업 결과 갤러리」에서 고른 폴더(또는 내려받기)에 저장됩니다. 기본 엔진이 아닌 모델은 위 「그림 모델」 목록의 「지우기」로 공간을 돌려받습니다.</p>
+      <p className="mt-1 text-xs text-[var(--muted)]">
+        모델 파일을 보관하는 공간입니다. {savesToOutput ? "완성 이미지는 위 「그림 저장 폴더」에 저장됩니다." : "완성 이미지는 「작업 결과 갤러리」에서 저장하거나 내려받을 수 있습니다."} 쓰지 않는 모델은 위 목록에서 지워 공간을 확보할 수 있습니다.
+      </p>
       <div className="mt-2 grid gap-2 sm:grid-cols-3">
         {cells.map(([k, v, cls]) => (
           <div key={k} className="rounded-xl border border-[var(--line)] p-3">
