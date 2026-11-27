@@ -272,3 +272,4 @@
 - 2026-11-27 13:43 KST: AIF v1.41 운영 도메인과 무과금 화면 검수 결과, 정산 0111의 로컬 한 경로 반영·해제, Music broker 종료 대역 시험을 확인했다. AIF 캐릭터 이관 두 경로를 별도 로컬 반영으로 등록했다.
 - 2026-11-27 14:00 KST: 정기 점검 `msg_b2c74b4e2df7`, Harness rev40/seq754, 개발 요청 0건. Music 제품 연결 경로와 독립 검수 묶음, SNS 임시 사진 writer 경합, MacMini Tistory 독립 검수, Video AVS 8경로 운영 기준 대조를 배정하거나 수락을 확인했다. AIF 카탈로그와 정산 PostgREST 재개 조건을 기록했다.
 - 2026-11-27 14:30 KST: 정기 점검 `msg_ba4f3c5a2ac3`, Harness rev40/seq756와 요청 0건을 확인했다. Music 14패치 Go 합본 근거를 수락해 Node 합본 초점 검수를 배정했다. Tistory·AIF·AVS·B2B P3·Workspace의 최근 근거와 보호 설치·실화면·운영 승인 선행조건을 총괄표에 반영했다.
+- 2026-11-27 15:00 KST: 정기 점검 `msg_a0ec60784cab`, Harness rev40/seq758를 대조했다. AG-UI 대기 항목 8건과 Codex-ebiz 업무 인수 연락처, Music·SNS·Video·Backend의 격리 검수 범위를 총괄표에 반영했다. 팀 등록부의 기존 미커밋 편집은 보존했다.
