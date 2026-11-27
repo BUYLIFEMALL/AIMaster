@@ -4,15 +4,27 @@
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
+      "task_id": "MOV-ONESTOP-V162-ADMIN-HANDOFF",
+      "parent_task_id": "MOV-ONESTOP-V162-375-QA",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "쇼츠 원스톱 실제 MP4 렌더 검수 인수 준비",
+      "status": "queued",
+      "delivery": "orca_message_queued_acceptance_pending",
+      "next": "기존 합성 입력·고정 후보 실행 경로·검수 범위 및 누락 조건 읽기 확인. AdminPC 응답과 실행 환경이 확보되면 실제 렌더 검수 배정.",
+      "evidence": "msg_48a85adb9a4a. Admin Orca remote_runtime_unavailable. 기존 패킷이 있으면 재사용, 새 렌더·빌드·운영 없음."
+    },
+    {
       "task_id": "MOV-ONESTOP-V162-375-QA",
       "parent_task_id": "MOV-ONESTOP-V162-MAC-QA",
       "owner": "CX-QA-01",
       "reviewer": "CX-MASTER-01",
       "title": "쇼츠 원스톱 375px 렌더 옵션 화면 검수",
-      "status": "queued",
-      "delivery": "orca_message_queued_acceptance_pending",
-      "next": "기존 격리 브라우저와 고정 후보 CSS가 가용할 때 기본값·토글·키보드·넘침·모의 성공 표시 확인. 가용 환경이 없으면 차단과 필요한 입력 회수.",
-      "evidence": "msg_d9c81c92f74b. 기준 68b7ed7d. 기존 모의 반복 없음, 실제 고부하 렌더·정식 빌드 없음."
+      "status": "done",
+      "delivery": "independent_375px_browser_harness_pass",
+      "next": "격리 375px 렌더 옵션 검수 완료. 실기기·전체 인증 화면 및 MP4 실렌더는 별도.",
+      "evidence": "Mac msg_5d4871e268cf, 실제 RenderView와 CSS의 375×812 Chrome 하네스. 초기 꺼짐, 토글·키보드, 가로 넘침 없음, 모의 Blob 성공 뒤 측정 표시. 로그 SHA-256 5dcf02f87d4cb7d8c2203e9ba48b02f2c91193cd1aa0a4a8306233ed4f6596ce. Claude-video msg_e5a14f525b1a 대조.",
+      "sha": "68b7ed7d04971419486483f0e262c87aaaa71fae"
     },
     {
       "task_id": "MOV-ONESTOP-V162-MAC-QA",
@@ -15857,11 +15869,11 @@
     },
     {
       "owner": "CC-MOVIE-01",
-      "state": "원스톱 고정 후보 독립 집중 34/34·타입 검사·모의 내보내기 2/2 완료.",
-      "next": "375px 모의 화면 가능 조건 확인. 실제 렌더·정식 빌드·배포 별도.",
-      "evidence": "msg_dd6dae654041·msg_25d635d2d159·msg_d9c81c92f74b",
-      "reviewedAt": "2026-11-27T22:44:18.064Z",
-      "evidenceLevel": "담당자·독립 검수 보고와 후보 식별자 대조. 후속 화면 검수 수락 미확인.",
+      "state": "원스톱 375px 실제 RenderView·CSS 격리 브라우저 통과.",
+      "next": "실렌더 기존 인수 자료를 확인. Admin 연결과 승인된 후보 환경 확보 후 실제 MP4 검수.",
+      "evidence": "msg_5d4871e268cf·msg_e5a14f525b1a·msg_48a85adb9a4a",
+      "reviewedAt": "2026-11-27T22:47:42.528Z",
+      "evidenceLevel": "독립 검수와 담당 대조. 실렌더 준비 배정 수락 미확인.",
       "boardReconciledAt": "2026-11-27T21:06:34.197Z"
     },
     {
