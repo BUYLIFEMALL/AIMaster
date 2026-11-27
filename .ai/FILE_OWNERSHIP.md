@@ -1888,3 +1888,5 @@ MOV-M2-2-AVS-MAC-STATIC-RESULT / CC-MOVIE-01 해제: 점유 8b172a385, 결과 16
 MOV-MVS-ARCHIVE-DOWNLOAD-NAME / CC-MOVIE-01 등록: 주인님 자율 후속 지시, Master 착수 msg_ee71a7ffe0ef. .ai/results/MOV-MVS-ARCHIVE-DOWNLOAD-NAME-CC-MOVIE-01.md 한 경로. 제품 renders.ts는 임시 사본 한 경로.
 
 MOV-MVS-ARCHIVE-DOWNLOAD-NAME / CC-MOVIE-01 해제: 점유 9d7c4ef19, 결과 7559c38f9. renders.ts 한 파일 임시 후보, 실제 Edge 로컬 한글명 확인, 보관함 회귀 8/8. 제품·운영 변경 없음.
+
+MOV-M3-SCRIBE-OFFLINE-SHAPE / CC-MOVIE-01 등록: Master 착수 msg_d8bf52c9e3da. .ai/results/MOV-M3-SCRIBE-PREFLIGHT-CC-MOVIE-01.md 후속 변환 절만. 기존 합성 응답을 로컬에서만 검수.
