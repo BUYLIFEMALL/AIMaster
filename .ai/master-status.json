@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T12:46:18.177Z",
+  "checkedAt": "2026-11-27T12:48:47.083Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -21,10 +21,10 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-QA-01",
       "title": "틱톡 첫 연결 콜백 결과 격리 후보",
-      "status": "reviewing",
-      "delivery": "fixed_five_path_patch_and_author_logs_verified_mac_independent_sent",
-      "next": "Mac mini가 같은 고정 패치의 정적 검사와 Node 모의 독립 결과를 반환하면 Master가 공유 반영 여부를 판단한다.",
-      "evidence": "msg_dad23904079a. 기존 firstLinkOAuthHttp.ts와 짝 단위 시험만. 동일 출처 고정 주소·허용 enum·토큰 등 민감 입력 배제·기존 nonce 삭제와 안전 헤더·5가지 결과의 합성 검증. 공유 적용·실 OAuth·Lab·운영 0. msg_925a082f4e78: 작성자 격리 초기 패치 SHA 75277ba50ebc94a1a7d23ace1f68a198f65b291b48d2e162144572acd41cfdab 보고, 최초 집중 15/15·전송 35/41(기존 Location 기대 6건만 실패), tsc 미실행. Master 기준 blobs 6cd623edc00f/b1f208991d7e 및 전송 127251b79b48 확인. msg_ae8f557bbd81 전송 기대값, msg_8aeb73928d3f를 이어 최종 격리 5경로 확정: firstLinkOAuthHttp.ts, tiktokOAuthFirstLinkRoutes.test.mjs, tiktokFirstLinkCommitTransport.test.mjs, SQL tiktok_oauth_first_link_http_commit.test.mjs(b09c07822c2f) Location·어댑터 SHA, tiktok_oauth_first_link_pending_denied.test.mjs(112d3e68a5e5) 어댑터 SHA만. git grep로 현재 직접 참조 4시험·문서 1 확인. 기존 시험 가드와 콜백 계약 보존, 공유 반영·Lab·운영 0. 최초 패치와 결과 증거는 작성자 보고, 최종 후보 대기. msg_d3790cfba037: base 2a671a095d46eaaafc810ebf6074633f1a380936, 고정 patch SHA 41b18f6165c5c986503bf19273a6d8b255f3c8c58934796babde952e8a140d6e, Master 현재 HEAD에 git apply --check --whitespace=error-all 및 정확 5경로 확인. 작성자 routes 15/15·transport 41/41·PG 두 파일 각각 9/9 네 로그 내용/지문 대조(실패·skip 0), 작성자 틱톡 묶음 15파일 및 tsc 0 보고. 증거 .ai/results/AIF-TIKTOK-CALLBACK-RESULT-LOCAL-CC-SNS-01. Mac 독립 msg_0d1c1d5e7e0d 발송, 수락·결과 미확인. PG 재실행 없이 작성자 증거만 판정. 공유 적용·실제 OAuth·운영/Lab 없음."
+      "status": "in_progress",
+      "delivery": "mac_independent_56_pass_exact_local_integration_sent",
+      "next": "Claude-sns가 점유 재확인 뒤 고정 패치 다섯 경로를 공유 로컬에 적용하고 결과 blob·집중 검증·커밋·점유 해제를 제출한다.",
+      "evidence": "msg_dad23904079a. 기존 firstLinkOAuthHttp.ts와 짝 단위 시험만. 동일 출처 고정 주소·허용 enum·토큰 등 민감 입력 배제·기존 nonce 삭제와 안전 헤더·5가지 결과의 합성 검증. 공유 적용·실 OAuth·Lab·운영 0. msg_925a082f4e78: 작성자 격리 초기 패치 SHA 75277ba50ebc94a1a7d23ace1f68a198f65b291b48d2e162144572acd41cfdab 보고, 최초 집중 15/15·전송 35/41(기존 Location 기대 6건만 실패), tsc 미실행. Master 기준 blobs 6cd623edc00f/b1f208991d7e 및 전송 127251b79b48 확인. msg_ae8f557bbd81 전송 기대값, msg_8aeb73928d3f를 이어 최종 격리 5경로 확정: firstLinkOAuthHttp.ts, tiktokOAuthFirstLinkRoutes.test.mjs, tiktokFirstLinkCommitTransport.test.mjs, SQL tiktok_oauth_first_link_http_commit.test.mjs(b09c07822c2f) Location·어댑터 SHA, tiktok_oauth_first_link_pending_denied.test.mjs(112d3e68a5e5) 어댑터 SHA만. git grep로 현재 직접 참조 4시험·문서 1 확인. 기존 시험 가드와 콜백 계약 보존, 공유 반영·Lab·운영 0. 최초 패치와 결과 증거는 작성자 보고, 최종 후보 대기. msg_d3790cfba037: base 2a671a095d46eaaafc810ebf6074633f1a380936, 고정 patch SHA 41b18f6165c5c986503bf19273a6d8b255f3c8c58934796babde952e8a140d6e, Master 현재 HEAD에 git apply --check --whitespace=error-all 및 정확 5경로 확인. 작성자 routes 15/15·transport 41/41·PG 두 파일 각각 9/9 네 로그 내용/지문 대조(실패·skip 0), 작성자 틱톡 묶음 15파일 및 tsc 0 보고. 증거 .ai/results/AIF-TIKTOK-CALLBACK-RESULT-LOCAL-CC-SNS-01. Mac 독립 msg_0d1c1d5e7e0d 발송, 수락·결과 미확인. PG 재실행 없이 작성자 증거만 판정. 공유 적용·실제 OAuth·운영/Lab 없음. Mac msg_faecaeaefd56 및 SNS msg_3356064dd60d 중복 근거 한 건. basis 2a671a095, patch SHA 41b18f6165c5c986503bf19273a6d8b255f3c8c58934796babde952e8a140d6e, Mac archive 임시사본 5/5 blob·SHA, Node v24.18.0 독립 routes 15/15+transport 41/41, 로그 SHA 5da390d2bf41a5b58c0920f9e9bd515fbe9766edc3b78922d0041efc37d6a7f3 및 876b2677a8fb0485205d552522899db11eeac0fecfa436b390fdec24ff54800c 보고. PG 두 로그 지문과 9/9씩 대조, 독립 PG/tsc/실 OAuth 미실행. 작성자 tsc 재실행 exit 0, tsc_exit.txt SHA c37aa9117552c995ac4f21046afab92b5caba9849fdf8657339d134232f9d85e Master 대조. 공유 5경로 clean·strict apply 가능 직접 확인 뒤 로컬 반영 msg_b0507983e724 발송·수신함 확인, 실제 반영 미확인. Next API/UI·배포/푸시·운영/Lab·외부 호출 제외."
     },
     {
       "task_id": "WS-SPACE-DOMAIN-STEP2-AGGREGATE-READBACK",
