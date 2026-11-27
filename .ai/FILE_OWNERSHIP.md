@@ -1937,3 +1937,4 @@ FMS-SONG-ETA-FIX / CC-MUSIC-01 Claude-music 해제: 33726d3ec(미배포, 9ec4736
 ENGINE-UPDATE-UI-APPLY / CC-MUSIC-01 Claude-music: Master msg_48ab69439ed8 승인. 패치 sha beb8f073(독립 8/8 msg_25c27d805a6a)을 free-music-studio/desktop/main.cjs·desktop/status.html 두 경로에만 반영. desktop/build/icon.png(다른 세션 미커밋) 보존. 빌드·배포 0.
 ENGINE-UPDATE-UI-APPLY / CC-MUSIC-01 Claude-music 해제: 3980ed71f(blob main.cjs 6381826a·status.html 73de034b, 미배포).
 FMS-WEB-V173-DEPLOY / CC-MUSIC-01 Claude-music: 주인님 채팅 「진행해」(v1.73 배포 빌드 1회 승인). free-music-studio/src/lib/version.ts·docs(배포 기록)만 + 운영 DB programs.version. 곡 예상 시간 9ec47364a·33726d3ec 포함.
+FMS-WEB-V173-DEPLOY / CC-MUSIC-01 Claude-music 해제: v1.73 배포 free-music-studio-aq71pt2z0 Ready, DB v1.73, 버전 커밋 47f991d96.
