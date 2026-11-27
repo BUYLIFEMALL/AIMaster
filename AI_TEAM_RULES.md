@@ -1,10 +1,12 @@
 # AI 자동운영 협업팀 공통 지침
 
 버전: 2.2\
-최종 수정일: 2026-11-24\
+최종 수정일: 2026-11-27\
 프로젝트: AIMaster  
 최종 의사결정권자: 주인님  
-운영 총괄: Codex Master (`CX-MASTER-01`)
+운영 총괄 세션 이름: **Codex-master** (`CX-MASTER-01`)
+
+2026-11-27 주인님 지정. 공지·배정·인수인계에서는 운영 총괄 세션을 **Codex-master**로 부른다. 기존 문서의 「Master」와 「Codex Master」는 같은 총괄 역할을 뜻한다. 기존 팀 ID `CX-MASTER-01`과 역할 ID `codex-master`를 사용한다.
 
 공통 정책과 운영 순서는 이 문서, 작업 수명주기·인수 조건은 [하네스 운영 절차](harness/README.md)가 정본이다. 사람용 우선순위·남은 일은 [총괄 개발 플랜](docs/MASTER_DEVELOPMENT_PLAN_20261116.md), 작업 ID·시도·상태 이벤트의 기계 판독 원장은 [.ai/master-status.json](.ai/master-status.json), 역할 등록은 [.ai/TEAM.md](.ai/TEAM.md), 경로 점유는 [.ai/FILE_OWNERSHIP.md](.ai/FILE_OWNERSHIP.md), 실제 전달 방법은 [.ai/TRANSPORT.md](.ai/TRANSPORT.md), 프로젝트 적용 설정은 [.ai/PROJECT.md](.ai/PROJECT.md)에 둔다. 같은 변경 가능 상태를 `STATUS.md`나 다른 표에 복제하지 말고 해당 정본을 갱신한다. 역할별 추가 조건은 [Master](docs/roles/codex-master.md)·[Tester](docs/AI_TEAM_TESTER.md)·[Claude Code](docs/AI_TEAM_CLAUDE.md)·[Antigravity](docs/AI_TEAM_ANTIGRAVITY.md)에 둔다. 충돌 시 최신 명시 지시를 우선하되, 법·보안·승인·장비 제약을 유지하고, 공통 정책과 프로젝트별 제약이 함께 적용되면 더 구체적인 조건을 추가 적용한다.
 

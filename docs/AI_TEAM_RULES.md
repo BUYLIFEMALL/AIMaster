@@ -3,7 +3,7 @@
 정본은 루트 [AI_TEAM_RULES.md](../AI_TEAM_RULES.md) 한 곳이다. 모든 세션은 배정·협조·검토·인수인계 전에 정본을 읽는다.
 
 - [총괄 개발 플랜·작업 지휘표](MASTER_DEVELOPMENT_PLAN_20261116.md)
-- [Master 역할](roles/codex-master.md)
+- [Codex-master 역할 지침](roles/codex-master.md)
 - [실제 팀 등록부](../.ai/TEAM.md)
 - [파일 점유·수정 전 확인](../.ai/FILE_OWNERSHIP.md)
 - [호출·전달·결과 회수](../.ai/TRANSPORT.md)

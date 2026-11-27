@@ -5,6 +5,16 @@
 - 범위: **설계만**. 엔진·웹 코드, 버전(0.8.9 고정), 설치판, 빌드, 배포, 실제 이동·삭제는 설계 수락과 별도 순번 뒤. 기준 엔진: 공식 0.8.8(`1d0c36e50`).
 - 역할: 엔진·무료음악 계약 = Music, 무료 이미지 화면 = ECOM.
 
+## 현재 작업 점유 — ENGINE-089 Phase 2
+
+2026-11-27 Codex-master 등록. 공용 점유표와 작업표에 기존 미커밋 변경이 있어 이 엔진 플랜에서 아래 범위를 고정한다. 착수 전에도 공용 표와 대상 파일 상태를 재확인한다.
+
+| 작성자 | 정확한 경로 | 기준 및 다음 조치 |
+| --- | --- | --- |
+| Codex(Music) `CC-MUSIC-01` | `engine/src/main.mjs`, `engine/src/startup.mjs`, `engine/src/bootRecovery.mjs`, `engine/tests/startup.test.mjs`, `engine/tests/bootRecovery.test.mjs`, `engine/tests/startupPort.test.mjs` | 엔진 트리 `836490f41f5f0170c30e1764126d6d2ab9726850`, helper 트리 `0ecc0e330f5ed500fe724999159fd2371c79b8ad`. 먼저 공유 작업공간 밖에서 고정 패치와 메모리 대역 검증 근거를 제출한다. Codex-master가 근거와 현재 여섯 경로를 대조한 뒤 공유 반영을 배정한다. |
+
+0.8.9 정식 설치 후보의 순서는 Phase 2와 쓰기 프로세스 종료 검증, helper 포함 설치물 및 플랫폼별 SHA-256 고정, 동일 후보의 무료음악·무료이미지 설치 검수, 승인 후 공개 manifest 전환이다. Mac 설치물은 APFS 실기 검증 후 포함한다. 공개 manifest의 현재 Git 기준은 0.8.8이다.
+
 ## 1. 지금 구조 (0.8.8 코드 기준)
 
 | 무엇 | 설정 칸 | 기본 위치 | 옮기기 | 근거 |

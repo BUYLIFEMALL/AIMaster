@@ -3645,3 +3645,11 @@ Orca가 접수한 후속 지시의 담당자 수락·착수는 회신으로 확�
 - **검수 순서.** F-01 커밋·점유 해제와 매뉴얼 83/83, AIF 24/24 및 웹툰 독립 정적 결과는 이미 반영됐다. MacMini 연결에서 0111과 Blog 순서를 인지한 기록을 확인했다. 독립 결과는 아직 없다. AIF·웹툰과 Music Phase 2는 공유 점유 조율 전 착수 대기다.
 - **역할별 재개 조건.** B2B Front는 후보 URL·실기기, Backend는 0111 독립 검수와 0108 인계·S70 Lab 입력, eCommerce는 지정 회원 직접 로그인과 Music 0.8.9 정식 설치물, Workspace는 570쪽 ZIP 실제 화면·키·빌드, Blog는 기존 독립 검수 결과를 기다린다. Video의 MVS·GIF·Scribe, Design 공통 가이드 v3는 기존 승인 조건 유지. Realty는 기존 실화면·배포 조건, Support는 직접 지시 범위를 유지한다.
 - 기존 Workspace `task_207db38bc314`와 eCommerce `task_2163a923fe10`는 진행 기록이 있지만 liveness 확인이 안 된다. 기존 배정·미커밋 파일을 보존했다. 새로 선행조건이 해소된 과제가 없어 다음 배정은 기존 결과나 승인 도착 시 진행한다.
+
+### 2026-11-27 12:44 KST — Music Phase 2 착수와 총괄 이름 갱신
+
+- **정기 점검.** `msg_ae0520297c2a`의 Harness STATUS·CHECKPOINT는 `RUNNING_WITH_HUMAN_PENDING`, rev40/seq750, sourceCheckedAt `03:02:12Z`, 12개 역할 중 점검 표시 11개다. 개발 요청 대기 0. 지난 점검 이후 Git·인수인계·결과와 Orca 활동을 대조했다. 기존 Workspace·eCommerce 두 실행의 liveness가 확인되지 않아 중복 배정하지 않았다. 기존 지원·현장 실기기·운영 승인 조건은 유지한다.
+- **Music.** 주인님 지시로 기존 Music의 실제 연결을 확인했고, 엔진과 helper 트리 및 대상 여섯 파일의 깨끗한 상태를 대조했다. 기존 설계의 범위에서 격리 수정안과 메모리 대역 검증을 배정했다(`msg_47db056bd5b5`). [엔진 전용 플랜](../free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md)에 단일 작성자·여섯 경로·정확한 기준을 등록했다. 수정안과 경로를 총괄이 대조한 뒤 공유 적용을 배정한다. Phase 2·writer 검증 → helper 포함 정식 설치물과 플랫폼별 SHA-256 → 동일 후보의 무료음악·무료이미지 검수 → 승인 후 공개 전환 순이다. Mac은 APFS 실검수 후 포함한다. 공개 Git manifest는 0.8.8이며 이번 배정은 설치 파일 빌드를 시작한 단계가 아니다.
+- **MacMini·Video.** MacMini 진행 확인 `msg_3cd44c51b6b9`에서 0111 ZIP·SQL과 Blog 패치의 SMB 접근 및 지문 일치를 확인했다. 0111은 독립 근거 대조 중이고 Blog는 다음 순서다. Video `msg_18bbc81cf6fe`로 주인님의 진행 지시 후 MVS 300MB 1회 배포 준비 착수를 접수했다. 정확한 배포 후보·버전·승인 범위 확인을 기다리며 이번 점검에서 배포 완료를 확인한 것은 아니다.
+- **이름.** 주인님이 운영 총괄 세션 이름을 **Codex-master**로 지정했다. 공통 지침과 역할 지침서를 갱신했다. 팀 ID `CX-MASTER-01`과 역할 ID `codex-master`를 사용한다.
+- **SNS 호칭.** 사용자 직접 지정으로 현 `CC-SNS-01` 세션 호칭은 **Codex-sns**다(`msg_c3752876df6c`). GT1_Mega 주소와 담당 범위를 유지하며 SNS가 자기 역할 지침서를 갱신한다. 공용 팀 등록부의 미커밋 변경은 별도 조율한다.

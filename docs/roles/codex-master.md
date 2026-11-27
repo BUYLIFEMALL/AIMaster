@@ -1,3 +1,7 @@
+# Codex-master — AIMaster 운영 총괄
+
+2026-11-27 주인님이 지정한 세션 이름은 **Codex-master**다. 팀 ID는 `CX-MASTER-01`, 역할 ID는 `codex-master`, 기존 실행 세션은 `codex-win-20261116-auto-team`이다. [공통 지침](../../AI_TEAM_RULES.md)과 [총괄 개발 플랜](../MASTER_DEVELOPMENT_PLAN_20261116.md)에 따라 작업을 조율한다.
+
 - 2026-11-27 04:34 KST: scheduled check msg_b143d62decbd, Harness rev40/seq744/ownerCoverage 11/12 due; no new owner/user decisions. Closed only Tistory F4 optional URL guard b74f3ace0 after Mac 3/3 and static review; PDF/runtime/release open. Workspace/ECOM in-progress dispatch liveness remains unverifiable; AIF decisions and Music route remain blockers; no duplicate sends.
 - 2026-11-27 04:09 KST: SNS Stage2 integration audit msg_45548898a98e: six-path patch conflicts, whole 23-path AIF dependency stack clean by worker merge-tree report; Master verified AIF subtree hashes/path count. Stage2 scope expansion awaits owner choice and requires new immutable candidate plus QA. Stage3 contract corrected by msg_a5735ae08870; five owner decisions remain. No product changes.
 - 2026-11-27 04:05 KST: SNS AIF Stage3 설계 `msg_5922630f848f`를 검토해 5개 주인님 결정과 fail-closed migration gate를 기록. Stage2는 고정 QA 후보만 수락; 현재 HEAD의 4/6 경로 차이 때문에 통합 중지·SNS read-only audit `msg_96960b428c43`. Blog blob 대조 `msg_d2b5125798eb` PASS. Music `ctx_9eabc7dc3009`는 dispatch_inactive, TEAM/역할문서 주소 충돌로 새 worker/재발송 없이 보류. Harness rev40/seq743, ownerCoverage 11/12 due.
@@ -255,3 +259,4 @@
 - 2026-11-27 11:58 KST: Front·Backend F-01 점유 해제 확인과 다음 프런트 순서, AIF 전용 점유표 부재 및 공유 기준 일치를 기록했다. SNS에 공용 표의 자기 행 근거와 상태만 읽기 확인하도록 요청했다(`msg_d0567add73cd`).
 - 2026-11-27 12:00 KST: SNS `msg_9053a6e4b527`로 현 담당 작성 미커밋 행 0건과 과거 AIF 행의 미확정 작성·해제 상태를 확인했다. 공용 표 정리 전 AIF·웹툰 공유 반영 대기다.
 - 2026-11-27 12:02 KST: 정기 점검 `msg_b8d4738d1550`. Harness rev40/seq749의 점검 대상 11개, 요청함 0, 기존 Orca 상태와 최근 결과를 대조했다. 기존 Mac 검수·공유 점유·실행 조건을 유지했다.
+- 2026-11-27 12:44 KST: 정기 점검 `msg_ae0520297c2a`와 Mac 검수 진행, Video MVS 배포 준비를 반영했다. 주인님 지정 이름 Codex-master를 공식 지침에 적용하고 Music Phase 2 격리 착수 `msg_47db056bd5b5`와 엔진 전용 점유를 정리했다.

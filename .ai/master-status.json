@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T03:02:12.000Z",
-  "method": "2026-11-27 12:02 KST: scheduled inspection reconciled controller checkpoint, eleven due roles, request queue, Orca activity and recent evidence. No new owner report or ready replacement assignment.",
+  "checkedAt": "2026-11-27T03:44:05.000Z",
+  "method": "2026-11-27 12:44 KST: scheduled review and direct user follow-up. Codex-master is the assigned display name. Music Phase 2 isolated implementation dispatched and program scope recorded.",
   "tasks": [
     {
       "task_id": "ENGINE-089-STARTUP-PRODUCT-READ-1B",
@@ -8186,13 +8186,13 @@
       "task_id": "ENGINE-089-PHASE2-STARTUP-GUARD",
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-MASTER-01",
-      "status": "blocked",
-      "delivery": "read_only_plan_accepted_reply_received_scope_pending",
+      "status": "dispatched",
+      "delivery": "isolated_candidate_sent_program_scope_registered",
       "title": "ENGINE-089 Phase 2 startup/recovery guard",
       "sha": "6eb3a8c43",
       "scopeRef": "free-music-studio/engine/src/{main,startup,bootRecovery}.mjs; free-music-studio/engine/tests/{startup,bootRecovery,startupPort}.test.mjs; engine tree 836490f41f5f0170c30e1764126d6d2ab9726850; helper tree 0ecc0e330f5ed500fe724999159fd2371c79b8ad",
-      "next": "Music has received design-only acceptance. Wait for safe exact six-path registration in .ai/FILE_OWNERSHIP.md and docs/ACTIVE_WORK.md, then Master must recheck before any source edits/tests.",
-      "evidence": "owner msg_6bcc9fb07047; Master reply msg_06c616dd36f0 (terminal-only delivery warning; receipt unconfirmed); HEAD 6eb3a8c43; engine 836490f41f5f0170c30e1764126d6d2ab9726850; helper 0ecc0e330f5ed500fe724999159fd2371c79b8ad; target git status clean; owner plan msg_f2e5e82d870e; Master design-only acceptance msg_cfa3d0678b97 (terminal-only delivery warning; receipt unconfirmed); worker-read transcript confirms Music read/acknowledged Master reply msg_cfa3d0678b97"
+      "next": "Collect isolated patch and memory-only validation. Recheck exact paths and candidate before shared integration. Then writer shutdown, APFS for Mac, fixed installer candidate per platform and dual-site QA before public manifest switch.",
+      "evidence": "Music plan msg_f2e5e82d870e, acceptance msg_cfa3d0678b97, exact clean engine and helper trees verified again. User asked to unblock. Current connected Music terminal got isolated dispatch msg_47db056bd5b5, acceptance pending. Scope recorded in free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md."
     },
     {
       "task_id": "MOV-MVS-GUIDE-MANUAL-READ",
@@ -8222,11 +8222,11 @@
       "parent_task_id": "B2B-SUPPLIER-SETTLEMENT-0111",
       "owner": "CX-QA-01",
       "reviewer": "CX-MASTER-01",
-      "status": "dispatched",
-      "delivery": "owner_ack_smb_access_check_pending",
+      "status": "in_progress",
+      "delivery": "smb_access_and_hash_confirmed_review_running",
       "title": "정산 0111 합성 검증 근거 MacMini 독립 대조",
       "next": "After AIF and Webtoon, report SMB access, fixed SQL/input identity and whether owner logs establish the reported invariants.",
-      "evidence": "msg_84af70f4136e accepted in Mac status msg_3673ea1fe87d; SMB access not yet verified; no new database run."
+      "evidence": "msg_3cd44c51b6b9 confirms 0111 ZIP/SQL and Blog patch SMB access and SHA-256, 0111 review in progress. Next Blog queued. Inquiry msg_f9684bfbe69e."
     },
     {
       "task_id": "AIF-STAGE2-23PATH-INDEPENDENT-QA",
@@ -12281,19 +12281,19 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-27T03:02:12.000Z",
+      "at": "2026-11-27T03:44:05.000Z",
       "timezone": "Asia/Seoul",
-      "trigger": "Scheduled Orca inspection msg_b8d4738d1550; no new owner report in this wake.",
-      "scope": "Reviewed 11 due role refs plus Support's direct-assignment boundary. Compared Harness STATUS and CHECKPOINT, global dev requests, Orca dispatch/liveness, recent commits, handoffs, results, pending release and shared ownership against the plan.",
+      "trigger": "Scheduled Orca msg_ae0520297c2a and direct user guidance on Music and Codex-master name.",
+      "scope": "Compared 11 due role refs and Support boundary, Harness STATUS/CHECKPOINT, requests, Orca activity, Git/ownership, result and release evidence. Confirmed Music connected and exact engine paths.",
       "evidence": [
-        "Harness RUNNING_WITH_HUMAN_PENDING, revision 40, sequence 749, sourceCheckedAt 2026-11-27T02:58:00.000Z, ownerCoverage 11/12 due; dev requests 0.",
-        "F-01 fdcd45728 and release 9dd32df23; audit fefc3a2ee 83/83; AIF and Webtoon reports already accepted within scoped tasks.",
-        "Connected Mac terminal acknowledges existing 0111 then Blog work; no new result file or settlement. Workspace task_207db38bc314 and ECOM task_2163a923fe10 remain in_progress with liveness unverifiable.",
-        "SNS ownership verification msg_9053a6e4b527 already recorded. Shared ledger, work status, handoff and pending-release changes preserved. No changed approval, fixture or release prerequisite."
+        "Harness RUNNING_WITH_HUMAN_PENDING, revision 40, sequence 750, sourceCheckedAt 2026-11-27T03:02:12.000Z, ownerCoverage 11/12 due; dev requests 0.",
+        "Mac msg_3cd44c51b6b9 confirmed both SMB artifacts and 0111 review activity. Blog is next. Workspace task_207db38bc314 and ECOM task_2163a923fe10 liveness remains unverifiable.",
+        "Music verified live terminal and exact engine/helper trees; isolated six-path task msg_47db056bd5b5; program scope and role name updated.",
+        "Video reported owner authorization and preflight activity msg_18bbc81cf6fe; deployment not independently verified. SNS label change reported in msg_c3752876df6c."
       ],
-      "judgment": "Existing QA and preconditions already cover the next actionable scopes. No duplicate or new dispatch this inspection. Preserve documented manual-completion and independent QA scope.",
-      "nextAction": "Collect 0111 then Blog evidence; resume AIF/Webtoon and Music Phase 2 after ownership reconciliation, B2B and Workspace after fixtures, eCommerce after account or installer, and Video/Design/Realty on existing approvals.",
-      "unverified": "0111 SMB verification and Blog QA results; activity of older Workspace/eCommerce dispatches; ownership of pre-existing shared edits; live and production checks."
+      "judgment": "Music isolated implementation can progress in parallel with read-only QA. Existing ownership, fixture and approval gates still apply to other work.",
+      "nextAction": "Collect Music candidate and Mac 0111/Blog results; verify Video preflight/release scope, coordinate AIF/Webtoon ownership and existing B2B/Workspace/eCommerce fixture gates.",
+      "unverified": "Music receipt and patch, Mac results, Video actual release, existing shared edit provenance and older in-progress dispatch activity."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
