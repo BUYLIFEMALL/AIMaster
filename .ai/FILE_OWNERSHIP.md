@@ -1938,3 +1938,4 @@ ENGINE-UPDATE-UI-APPLY / CC-MUSIC-01 Claude-music: Master msg_48ab69439ed8 승�
 ENGINE-UPDATE-UI-APPLY / CC-MUSIC-01 Claude-music 해제: 3980ed71f(blob main.cjs 6381826a·status.html 73de034b, 미배포).
 FMS-WEB-V173-DEPLOY / CC-MUSIC-01 Claude-music: 주인님 채팅 「진행해」(v1.73 배포 빌드 1회 승인). free-music-studio/src/lib/version.ts·docs(배포 기록)만 + 운영 DB programs.version. 곡 예상 시간 9ec47364a·33726d3ec 포함.
 FMS-WEB-V173-DEPLOY / CC-MUSIC-01 Claude-music 해제: v1.73 배포 free-music-studio-aq71pt2z0 Ready, DB v1.73, 버전 커밋 47f991d96.
+FMS-SONG-ETA-FIXED-COST / CC-MUSIC-01 Claude-music: Admin v1.73 실검수 msg_f0a949b883c2(30초 곡 실제 약 168초인데 「1분 안쪽」 — 고정 시간 큰데 비례 계산). free-music-studio/src/lib/songEta.ts·tests/songEta.test.mjs만. 배포 0(미배포 대기).
