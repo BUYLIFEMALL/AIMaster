@@ -1,18 +1,41 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T19:11:55.835Z",
+  "checkedAt": "2026-11-27T19:16:54.693Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "ENGINE-MUSIC-QUEUE-MIXED-REGRESSION",
+      "parent_task_id": "ENGINE-MUSIC-QUEUE-RELEASE-READONLY",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "다음 엔진 설치판 전 음악·그림 혼합 대기열 모의 회귀",
+      "status": "queued",
+      "delivery": "mock_regression_sent_to_music",
+      "next": "78dfe39bb 격리 사본에서 0.9.1 형식의 혼합 대기열로 음악 순서, 그림 실패 후 계속 진행, 멈춤·재개, 저장 실패 복구를 확인. 집중 시험 파일과 로그를 제출.",
+      "evidence": "msg_41da43901a55. 모의 실행만. 제품 코드, 실제 음악/GPU, 빌드·설치·운영 변경 없음."
+    },
+    {
+      "task_id": "MUSIC-LEVO-LFS-NOTE",
+      "parent_task_id": "ENGINE-MUSIC-QUEUE-RELEASE-READONLY",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "LeVo Git LFS 대응 버전 기록 정정",
+      "status": "queued",
+      "delivery": "documentation_followup_sent_to_music",
+      "next": "혼합 회귀 시험 이후 문서 한 줄을 0.6.1 근거로 정정. 점유 및 기존 변경 확인 후 작업하고, 경합 시 패치만 반환.",
+      "evidence": "msg_41da43901a55. free-music-studio/docs/IMPROVEMENTS.md 115행, 별도 커밋."
+    },
     {
       "task_id": "ENGINE-MUSIC-QUEUE-RELEASE-READONLY",
       "parent_task_id": "ENGINE-091-PROTOCOL-DIALOG-LABEL-PREFLIGHT",
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-MASTER-01",
       "title": "무료음악 웹·공용 엔진 음악 대기열의 다음 설치판 범위 대조",
-      "status": "queued",
-      "delivery": "read_only_music_followup_sent",
-      "next": "v1.76/0.9.1에 공개된 보완과 다음 독립 회귀 1~2건 구분.",
-      "evidence": "msg_6f581d29134f Music에 읽기 대조 지시. 실제 음악 실행·공유 편집·빌드·배포 없음."
+      "status": "done",
+      "delivery": "published_release_scope_comparison_reviewed",
+      "next": "혼합 모의 회귀를 먼저 실시하고 LeVo LFS 문서 근거를 별도 정정한다.",
+      "evidence": "msg_6f581d29134f Music에 읽기 대조 지시. 실제 음악 실행·공유 편집·빌드·배포 없음. msg_1c9fa2d998da와 단일 결과 문서 커밋 2a1e7721b 확인. v1.76/0.9.1 대비 미공개 음악 대기열 보완 0, 78dfe39bb는 그림 분기. msg_41da43901a55로 혼합 모의 시험과 문서 정정 요청.",
+      "sha": "2a1e7721b"
     },
     {
       "task_id": "THREADS-CONTENT-OPS-CATEGORY-MODAL-FIT",
@@ -20,11 +43,11 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-QA-01",
       "title": "375px 카테고리 이름 표시와 모달 초기 포커스 보완",
-      "status": "queued",
-      "delivery": "scoped_isolated_fix_sent_to_sns",
+      "status": "reviewing",
+      "delivery": "fixed_two_path_candidate_reproduced_mac_review_queued",
       "sha": "feccc9c00",
-      "next": "375px 이름·긴 이름·편집/터치·초기 포커스·Escape 복귀, 390px/데스크톱 확인 뒤 고정 후보 제출.",
-      "evidence": "msg_db9f73a0cab0 + Master 실제 컴포넌트와 근거 해시 확인. msg_a44b9a6e7613. ViralCategoryManager.tsx 및 집중 확인만, 보관함 select/전역·운영/실 API·공유 편집·배포 0."
+      "next": "Mac mini 독립 검수. 실기 불가 시 모의 결과와 실기 미검수 구분. 공유 반영은 결과 확인 후.",
+      "evidence": "msg_db9f73a0cab0 + Master 실제 컴포넌트와 근거 해시 확인. msg_a44b9a6e7613. ViralCategoryManager.tsx 및 집중 확인만, 보관함 select/전역·운영/실 API·공유 편집·배포 0. msg_dddd637265b4 작성자 집중 4/4·기존 48/48·tsc 및 375/390/1280 모의. Master 기존 feccc9c00에서 두 파일을 엄격 적용하여 앱 트리 da53cc06a05dc1a1d3909b3d8045e14566e8bcd5 재현, 패치 6c3147645e87409eab4458f4565e79f7d605da6be30fd0f9c0fb7d40c39ded97 확인. msg_87c88dfbb05f Mac 독립 검수 등록."
     },
     {
       "task_id": "SNS-PORTFOLIO-ROLE-HANDOVER",
@@ -9432,10 +9455,10 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "Tistory F2 원고 서술 구조 로컬 후보",
-      "status": "reviewing",
-      "delivery": "six_path_fixed_v203_candidate_and_mac_review_requested",
-      "next": "Mac 집중 시험 후 F4 텍스트/YouTube의 의존 조립, PDF 별도.",
-      "evidence": "msg_ba79d9cca1ce / 96b346907 msg_822b24d6b65f. 고정 v2.03 기준 dd908287, 기존 96b346907만, 이미지 재감시·F4·다른 미배포 제외. 실제 호출/공유/운영 0. msg_5f26d42ed370. strict 6경로 tree 69cc7ac91c4a460cc274c16c5631c5736ac5fcbb 및 패치 fd6d10f573dd49945483a7fa4e1c17a6579528fe8c6251bf2f7f8e319b1b603b Master 재현. 작성자 F2 5/5 및 기존 243·tsc·build, 375px 합성 default·answer-first·잘못된 값 기본, 화면 넘침 0. msg_f0695f2c64bc Mac 독립 배정. 실 AI·로그인·운영 0.",
+      "status": "done",
+      "delivery": "fixed_v203_six_path_candidate_independently_verified_unreleased",
+      "next": "F4 출처 입력 조립으로 진행. 실제 로그인·AI·DB·운영 화면 검증은 별도.",
+      "evidence": "msg_ba79d9cca1ce / 96b346907 msg_822b24d6b65f. 고정 v2.03 기준 dd908287, 기존 96b346907만, 이미지 재감시·F4·다른 미배포 제외. 실제 호출/공유/운영 0. msg_5f26d42ed370. strict 6경로 tree 69cc7ac91c4a460cc274c16c5631c5736ac5fcbb 및 패치 fd6d10f573dd49945483a7fa4e1c17a6579528fe8c6251bf2f7f8e319b1b603b Master 재현. 작성자 F2 5/5 및 기존 243·tsc·build, 375px 합성 default·answer-first·잘못된 값 기본, 화면 넘침 0. msg_f0695f2c64bc Mac 독립 배정. 실 AI·로그인·운영 0. msg_01cf1589d2cb Mac tree 69cc7ac91c4a460cc274c16c5631c5736ac5fcbb, 14/14, 기본 지시문 및 출력 동일, 유효 8개 선택과 잘못된 값 기본 처리, API·JSX 모의 검수. 로그 de2ec9a8f05706d50373984545c975eec9fe2b5ac894c84710eda586e18e991d. 운영·배포 0.",
       "sha": "e1499e7"
     },
     {
@@ -9519,10 +9542,10 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-QA-01",
       "title": "Tistory F4 option 1: paste + YouTube source reading",
-      "status": "reviewing",
-      "delivery": "bounded_optional_url_fix_owner_reported_uncommitted_master_static_pass_independent_qa_pending",
-      "next": "Owner report msg_4de09237d7ba fixes malformed optional http:// source URL via pasteSource; Master read-only diff review accepted the bounded three-file change, no commit/staging. Owner reports focused tests/tsc pass, not rerun by Master. Independent CX-QA review remains pending; no PDF/dependency/live Gemini/browser/build/release.",
-      "evidence": "msg_005346d5c78b / 834b16367 / static P2; task_a27a678c0c83 / msg_4de09237d7ba / inspected working diff 3 files / owner-reported focused verification."
+      "status": "queued",
+      "delivery": "isolated_f4_reassembly_after_f2_sent_to_blog",
+      "next": "고정 v2.03와 독립 검수된 F2를 기준으로 붙여넣기·YouTube만 격리 조립하고, optional URL 가드 재사용 및 실패·기본 흐름 확인. PDF 별도.",
+      "evidence": "msg_005346d5c78b / 834b16367 / static P2; task_a27a678c0c83 / msg_4de09237d7ba / inspected working diff 3 files / owner-reported focused verification. 기존 URL 가드는 독립 3/3 부분 검수 완료. msg_135613b823a0 후속 조립 전달 대기열 등록."
     },
     {
       "task_id": "BLOG-TISTORY-F4-OPTIONAL-URL-FIX",
