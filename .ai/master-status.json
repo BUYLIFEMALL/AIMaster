@@ -1,8 +1,19 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T11:27:33.600Z",
+  "checkedAt": "2026-11-27T11:29:59.317Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "MUSIC-STUDIO-COVER-LYRICS-EXTEND-PAID-QA",
+      "owner": "CX-QA-ADMIN-01",
+      "reviewer": "CC-MUSIC-01",
+      "title": "AI 음악 스튜디오 커버·새 작사·자동 연장 실호출 재검수",
+      "status": "queued",
+      "delivery": "one_admin_test_authorized_queued_after_active_qa",
+      "scopeRef": "시험 회원 본인 Suno 키, 최대 4호출 및 60크레딧, 불확실 재시도 없음",
+      "next": "Admin이 진행 중 검수 뒤 승인 범위 내 실제 호출·차감·사용 흐름 근거를 보고한다.",
+      "evidence": "CMD-20261127-014, Claude-music 사용자 승인 보고 msg_5a1ddea081fe, 원격 Admin 수신함에서 단일 배정 msg_762ba277794a 확인. 실호출 시작·결과·비용 미확인."
+    },
     {
       "task_id": "MOV-AVS-M22-AUTHENTICATED-PREVIEW-QA",
       "parent_task_id": "MOV-AVS-M22-OPERATIONAL-BASELINE-SCOPE-COMPARE",
@@ -99,9 +110,9 @@
       "reviewer": "CX-QA-ADMIN-01",
       "title": "엔진 데스크톱 업데이트 받기 및 종료 로그 오류",
       "status": "reviewing",
-      "delivery": "two_path_patch_local_integrated_packaging_decision_pending",
-      "next": "수정 설치판을 0.8.10으로 별도 제작할지 0.9.0에 포함할지 확정한 뒤 Admin 실기 검수와 배포를 분리한다.",
-      "evidence": "Mac msg_ec26dd1f3d91→msg_bc07a27389d0: 0.8.9 뒤 한국어 조사, 표시 버전 오인 정정. GT1 msg_4dfe297c4e36: 격리 Electron 버튼이 상대 /downloads URL을 직접 전달, 실제 트레이 클릭은 미실행. 공식 절대 URL GET·112075313B·SHA 일치. Music msg_d16e4d1ddf32: desktop/main.cjs:285 및 창 파괴 후 child exit send 별도 결함. Admin 전담 msg_59aa082d44d9, 다운로드 msg_135d310a53db 수락 msg_c0207cb85eab. msg_e4155a5db185 음악 실제 브라우저와 이미지 302→200 EXE 112075313B 및 SHA 일치. 0.8.8/0.8.9 데스크톱 상대 URL 결함 확인, 구버전 설치 앱 클릭은 미검증. msg_a68827eb2a81 Mac 0.7.5 서버 복구 후 Electron 빈 화면 관측, 원인 미확정. 읽기 진단 msg_d16e4d1ddf32. 격리 수정 msg_d2c2b3c4b30d, 0.9.0 설계 799fbf836/ msg_045e30128685는 코드·빌드 미승인. msg_0e1999f4fc90 및 222f919b5, 기준 desktop 650e57c9b4df519b0f51f3cfb60bb72feebedf61; beb8f0734a07cd41f0c4fea74e041eb5ea73371613d7c2b7c889675731e55a6f 정확 두 경로 Master 확인. 작성자 모의 원본 1/7→후보 7/7. Admin 격리 검수 msg_6b306fb726f1. Admin msg_8ca017cbcac4 독립 모의 8/8, 지연 캡처 원본 오류 재현. 보고서 SHA 2f1ba45c502091e78b3301f81a8549bbe21d8165c192eb3c281c078c11e4270d 확인, 분리 인덱스 7a1e653bc strict 적용 통과. Music 결과 접수 msg_4f0982fdfdd5, 정확 두 경로 로컬 배정 msg_48ab69439ed8. 다른 작업자의 icon.png 보존. msg_bad1c5d0f690: 3980ed71f desktop/main.cjs 및 status.html 두 경로. Master diff check와 6381826a2f03c19a8e3e8c92b3d226cad2864e56 / 73de034bacb055495eb14ff1080cbb3e023bb3f2 blob 대조. 담당 공유 재시험 7/7, node --check, ca05e331d 점유 해제/미배포. 다른 icon.png 미커밋 유지. 실제 Electron·브라우저 다운로드·창 닫기와 재열기 수락 조건 등록, 설치 파일 빌드/배포 0. 현재 앱은 기존 47821 포트/앱 단일 인스턴스를 사용하므로 운영 중인 Admin의 설치본을 직접 대체하지 않는다.",
+      "delivery": "actual_electron_shell_pass_download_completion_unverified",
+      "next": "0.8.10 또는 0.9.0 설치판 범위를 확정한 뒤 실제 받은 파일과 배포를 검수한다.",
+      "evidence": "Mac msg_ec26dd1f3d91→msg_bc07a27389d0: 0.8.9 뒤 한국어 조사, 표시 버전 오인 정정. GT1 msg_4dfe297c4e36: 격리 Electron 버튼이 상대 /downloads URL을 직접 전달, 실제 트레이 클릭은 미실행. 공식 절대 URL GET·112075313B·SHA 일치. Music msg_d16e4d1ddf32: desktop/main.cjs:285 및 창 파괴 후 child exit send 별도 결함. Admin 전담 msg_59aa082d44d9, 다운로드 msg_135d310a53db 수락 msg_c0207cb85eab. msg_e4155a5db185 음악 실제 브라우저와 이미지 302→200 EXE 112075313B 및 SHA 일치. 0.8.8/0.8.9 데스크톱 상대 URL 결함 확인, 구버전 설치 앱 클릭은 미검증. msg_a68827eb2a81 Mac 0.7.5 서버 복구 후 Electron 빈 화면 관측, 원인 미확정. 읽기 진단 msg_d16e4d1ddf32. 격리 수정 msg_d2c2b3c4b30d, 0.9.0 설계 799fbf836/ msg_045e30128685는 코드·빌드 미승인. msg_0e1999f4fc90 및 222f919b5, 기준 desktop 650e57c9b4df519b0f51f3cfb60bb72feebedf61; beb8f0734a07cd41f0c4fea74e041eb5ea73371613d7c2b7c889675731e55a6f 정확 두 경로 Master 확인. 작성자 모의 원본 1/7→후보 7/7. Admin 격리 검수 msg_6b306fb726f1. Admin msg_8ca017cbcac4 독립 모의 8/8, 지연 캡처 원본 오류 재현. 보고서 SHA 2f1ba45c502091e78b3301f81a8549bbe21d8165c192eb3c281c078c11e4270d 확인, 분리 인덱스 7a1e653bc strict 적용 통과. Music 결과 접수 msg_4f0982fdfdd5, 정확 두 경로 로컬 배정 msg_48ab69439ed8. 다른 작업자의 icon.png 보존. msg_bad1c5d0f690: 3980ed71f desktop/main.cjs 및 status.html 두 경로. Master diff check와 6381826a2f03c19a8e3e8c92b3d226cad2864e56 / 73de034bacb055495eb14ff1080cbb3e023bb3f2 blob 대조. 담당 공유 재시험 7/7, node --check, ca05e331d 점유 해제/미배포. 다른 icon.png 미커밋 유지. 실제 Electron·브라우저 다운로드·창 닫기와 재열기 수락 조건 등록, 설치 파일 빌드/배포 0. 현재 앱은 기존 47821 포트/앱 단일 인스턴스를 사용하므로 운영 중인 Admin의 설치본을 직접 대체하지 않는다. msg_7bfb7aa4c561와 담당 확인 msg_4d0655c92e4b. Admin Electron 44.9.2 고정 source 3980ed71f 및 preload, 실제 IPC/Windows 셸이 HTTPS 열기, 외부 거절·창 lifecycle 통과. 실제 OS 트레이 클릭은 콜백 호출로 대체, 엔진 자식·목록 모의. Edge 경고가 표시됐고 경고 상세 및 새 완성 파일을 확인하지 못했으므로 이번 크기/SHA 미완료. 이전 웹 직접 다운로드 SHA 증거는 별도. 보고서 SHA d63dacbeeb18ce8a574c28db2b08831396c18a462db735c166505912db8ac094 확인. 설치·빌드·배포·실제 설치본 변화 없음. Admin 다음 v1.73 ETA 착수.",
       "sha": "3980ed71f"
     },
     {
@@ -110,10 +121,10 @@
       "reviewer": "CX-QA-ADMIN-01",
       "title": "무료음악 예상 시간 최근 완료 내역 반영",
       "status": "reviewing",
-      "delivery": "v173_ready_public_version_and_install_links_verified",
+      "delivery": "v173_public_admin_browser_review_started",
       "sha": "47f991d96",
-      "next": "Admin Codex-test의 운영 ETA 브라우저 검수 결과를 확인한다. 공개 처리는 완료됐으며 엔진 설치판은 0.8.9 그대로다.",
-      "evidence": "Admin 실측 30초 곡 168초 vs 화면 약 1분. 9ec47364a 후보 npm 149/149·tsc 0 담당. Admin msg_415ba5d4ec92 6/6, 진행 중 항목 섞일 때 최근 5개 선택 경계 FAIL. 33726d3ec 보완, 작성자 7/7·tsc 0 msg_d16e4d1ddf32. 미배포. Admin 독립 msg_e4155a5db185 보완 33726d3ec 7/7, 배포 대상 브라우저 미검수. CMD-20261127-013, msg_8cac51d825aa 사용자 채팅 승인으로 Claude-music 무료음악 웹 v1.73 Vercel 한 회 시작, 담당 대기열 0·tsc 0·npm test 150/150 보고. ETA 9ec47364a·33726d3ec 및 출시 47f991d96 확인. 공개 엔진 0.8.9 유지, desktop/은 배포 제외로 확인. 운영 Ready·결과와 실제 ETA 화면 미확인. msg_d998273ef81b: 무료음악 v1.73 무료음악 free-music-studio-aq71pt2z0 Ready, 공식 별칭·운영 카탈로그 v1.73은 담당 확인. Master /api/version v1.73, 0.8.9 manifest SHA 유지 및 0.8.9/0.8.8 설치 링크 HEAD 200, 47f991d96와 ea48c8166 배포 기록/점유 해제 대조. Admin에게 보낸 운영 브라우저 검수 msg_e1ecef1974de 원격 받은편지함 확인, 중복 발송 없음. Music 다음은 리믹스 잠금 경합 설계, 유료 시험은 비용 보고와 실행 범위 확인 전 대기."
+      "next": "Admin Codex-test의 운영 브라우저 ETA 결과를 확인한다.",
+      "evidence": "Admin 실측 30초 곡 168초 vs 화면 약 1분. 9ec47364a 후보 npm 149/149·tsc 0 담당. Admin msg_415ba5d4ec92 6/6, 진행 중 항목 섞일 때 최근 5개 선택 경계 FAIL. 33726d3ec 보완, 작성자 7/7·tsc 0 msg_d16e4d1ddf32. 미배포. Admin 독립 msg_e4155a5db185 보완 33726d3ec 7/7, 배포 대상 브라우저 미검수. CMD-20261127-013, msg_8cac51d825aa 사용자 채팅 승인으로 Claude-music 무료음악 웹 v1.73 Vercel 한 회 시작, 담당 대기열 0·tsc 0·npm test 150/150 보고. ETA 9ec47364a·33726d3ec 및 출시 47f991d96 확인. 공개 엔진 0.8.9 유지, desktop/은 배포 제외로 확인. 운영 Ready·결과와 실제 ETA 화면 미확인. msg_d998273ef81b: 무료음악 v1.73 무료음악 free-music-studio-aq71pt2z0 Ready, 공식 별칭·운영 카탈로그 v1.73은 담당 확인. Master /api/version v1.73, 0.8.9 manifest SHA 유지 및 0.8.9/0.8.8 설치 링크 HEAD 200, 47f991d96와 ea48c8166 배포 기록/점유 해제 대조. Admin에게 보낸 운영 브라우저 검수 msg_e1ecef1974de 원격 받은편지함 확인, 중복 발송 없음. Music 다음은 리믹스 잠금 경합 설계, 유료 시험은 비용 보고와 실행 범위 확인 전 대기. msg_7bfb7aa4c561 Admin이 기존 v1.73 검수 msg_e1ecef1974de에서 실제 화면 시험 착수 보고. 중복 배정 없음."
     },
     {
       "task_id": "BLOG-WBA-COLLECTOR-PORT",
@@ -8051,10 +8062,10 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-MASTER-01",
       "title": "Music Remix steps 5+6 release readiness",
-      "status": "waiting_human",
-      "delivery": "local_candidate_reported_remote_build_not_approved",
-      "next": "Owner reports step 6 commit 047aad92b with tests/typecheck/eslint/local build pass; asks one remote build to ship steps 5+6 as v1.61. No approval is present in this review. Keep release build/deploy stopped pending explicit approval and existing Lab prerequisites.",
-      "evidence": "msg_d1121dc602bf / 047aad92b"
+      "status": "superseded",
+      "delivery": "older_v161_gate_superseded_by_v165_owner_verified",
+      "next": "기존 리믹스 잠금 경합은 사용자 승인 v1.65에 들어갔다. 별도 v1.61 빌드는 필요 없다. 음악 스튜디오 실호출은 별도.",
+      "evidence": "msg_d1121dc602bf / 047aad92b msg_5a1ddea081fe, 4c69c0ed1 및 기존 배포 기록 PENDING_DEPLOYS:135 대조. 담당 v1.65 music-4lo8qtc7t에서 047aad92b·12167a302·6d520791a 토큰·작업ID·단계 조건부 저장 반영 확인. 이번 제품·운영 변경 0, 실제 경합 재발 검수 없음."
     },
     {
       "task_id": "AG-UI-SHIPPING-COUPON-A11Y",
