@@ -1,0 +1,201 @@
+ok
+
+######## S0 reset synthetic DB (rollback SQL + prerequisite tables)
+DETAIL:  drop cascades to table aif_private.gallery_artifacts
+drop cascades to function aif_private.gallery_key(uuid,text,uuid)
+drop cascades to function aif_private.gallery_guard_video_index()
+drop cascades to table aif_private.video_member_leases
+pre ok
+aif_history_acl|postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres
+aif_private_exists|0
+auth_users_acl|supabase_auth_admin=arwdDxtm/supabase_auth_admin,dashboard_user=arwdDxtm/supabase_auth_admin,postgres=ar*wdDxtm/supabase_auth_admin
+gate_role_exists|0
+gate_role_members|<none>
+gate_role_public_create|<no role>
+member_assets_acl|postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres
+member_assets_triggers|0
+policies_hist_assets|2
+schema_public_acl|pg_database_owner=UC/pg_database_owner,=U/pg_database_owner,postgres=U/pg_database_owner,anon=U/pg_database_owner,authenticated=U/pg_database_owner,service_role=U/pg_database_owner
+
+######## S1 exception rollback: fixed gate with an injected failure just before commit
+ERROR:  division by zero
+exit=3
+state identical to before (role/schema/grants fully rolled back)
+
+######## S2 apply fixed gate
+exit=0
+1,2c1,2
+< aif_history_acl|postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres
+< aif_private_exists|0
+---
+> aif_history_acl|postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres,aif_gallery_gate_owner=d/postgres
+> aif_private_exists|1
+4,10c4,10
+< gate_role_exists|0
+< gate_role_members|<none>
+< gate_role_public_create|<no role>
+< member_assets_acl|postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres
+< member_assets_triggers|0
+< policies_hist_assets|2
+< schema_public_acl|pg_database_owner=UC/pg_database_owner,=U/pg_database_owner,postgres=U/pg_database_owner,anon=U/pg_database_owner,authenticated=U/pg_database_owner,service_role=U/pg_database_owner
+---
+> gate_role_exists|1
+> gate_role_members|postgres via supabase_admin admin=true set=false
+> gate_role_public_create|false
+> member_assets_acl|postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres,aif_gallery_gate_owner=d/postgres
+> member_assets_triggers|1
+> policies_hist_assets|6
+> schema_public_acl|pg_database_owner=UC/pg_database_owner,=U/pg_database_owner,postgres=U/pg_database_owner,anon=U/pg_database_owner,authenticated=U/pg_database_owner,service_role=U/pg_database_owner,aif_gallery_gate_owner=U/pg_database_owner
+
+######## S3 interrupted between files: lease functions absent while gate exists (expected app state = video start pending)
+0
+
+######## S4 apply fixed lease
+exit=0
+lease added no ACL/membership change
+
+######## S5 repeat both files (must fail cleanly, state unchanged)
+ERROR:  role "aif_gallery_gate_owner" already exists
+ERROR:  relation "video_member_leases" already exists
+repeat left state unchanged
+
+######## S6 function probe (grants, legacy photo, lease, trigger, auth cascade)
+== 1 schema objects
+ schema_n | role_n | func_n | trig_n | policy_n 
+----------+--------+--------+--------+----------
+        1 |      1 |      4 |      1 |        6
+(1 row)
+
+== 2 grants (anon/authenticated must be false, service_role true)
+       r       | gate | lease 
+---------------+------+-------
+ anon          | f    | f
+ authenticated | f    | f
+ service_role  | t    | t
+(3 rows)
+
+== 3 real auth user (GoTrue schema)
+INSERT 0 2
+INSERT 0 1
+== 4 gate as service_role (existing photo without gate row, absent video)
+SET
+ photo_observe 
+---------------
+ absent
+(1 row)
+
+ video_observe 
+---------------
+ absent
+(1 row)
+
+== 5 lease
+ first_acquire 
+---------------
+ t
+(1 row)
+
+ second_acquire_other_video 
+----------------------------
+ f
+(1 row)
+
+ holds 
+-------
+ t
+(1 row)
+
+RESET
+== 6 trigger on shared member_assets (other program row, aif video index 0, index 1)
+INSERT 0 1
+INSERT 0 1
+(next must fail: invalid gallery video index)
+ERROR:  invalid gallery video index
+CONTEXT:  PL/pgSQL function aif_private.gallery_guard_video_index() line 8 at RAISE
+ source_table | count 
+--------------+-------
+ aif_videos   |     1
+ other_table  |     1
+(2 rows)
+
+== 7 gate rows / leases before user delete
+ artifacts | leases 
+-----------+--------
+         0 |      1
+(1 row)
+
+== 8 delete auth user A (cascade through tables owned by low-privilege role)
+DELETE 1
+ artifacts | leases | history | assets 
+-----------+--------+---------+--------
+         0 |      0 |       0 |      1
+(1 row)
+
+ observe | {"status": "absent", "revision": -1}
+ begin | {"kind": "photo", "phase": "storage_pending", "status": "storage_pending", "io_token": null, "revision": 1, "io
+ claim | storage_pending
+ confirmed | files_removed
+ finish | deleted
+ history_row_left | gate_phase 
+                0 | deleted
+ missing
+
+######## S7 other consumers + browser role + other member cascade
+== other consumers on shared member_assets (service_role, as other programs do)
+INSERT 0 1
+SET
+INSERT 0 2
+UPDATE 2
+UPDATE 1
+DELETE 1
+         k          | count 
+--------------------+-------
+ other_program_rows |     1
+(1 row)
+
+(next must fail: aif video identity change)
+INSERT 0 1
+ERROR:  gallery video index identity is immutable
+CONTEXT:  PL/pgSQL function aif_private.gallery_guard_video_index() line 5 at RAISE
+ d_lease 
+---------
+ t
+(1 row)
+
+RESET
+== authenticated (browser role) cannot call gate or write member_assets
+SET
+ERROR:  permission denied for function aif_gallery_step
+ERROR:  new row violates row-level security policy for table "member_assets"
+RESET
+== delete other program member D (cascade through shared table, trigger, lease)
+DELETE 1
+ d_assets | d_leases 
+----------+----------
+        0 |        0
+(1 row)
+
+
+######## S8 final snapshot vs before
+1,2c1,2
+< aif_history_acl|postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres
+< aif_private_exists|0
+---
+> aif_history_acl|postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres,aif_gallery_gate_owner=d/postgres
+> aif_private_exists|1
+4,10c4,10
+< gate_role_exists|0
+< gate_role_members|<none>
+< gate_role_public_create|<no role>
+< member_assets_acl|postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres
+< member_assets_triggers|0
+< policies_hist_assets|2
+< schema_public_acl|pg_database_owner=UC/pg_database_owner,=U/pg_database_owner,postgres=U/pg_database_owner,anon=U/pg_database_owner,authenticated=U/pg_database_owner,service_role=U/pg_database_owner
+---
+> gate_role_exists|1
+> gate_role_members|postgres via supabase_admin admin=true set=false
+> gate_role_public_create|false
+> member_assets_acl|postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres,aif_gallery_gate_owner=d/postgres
+> member_assets_triggers|1
+> policies_hist_assets|6
+> schema_public_acl|pg_database_owner=UC/pg_database_owner,=U/pg_database_owner,postgres=U/pg_database_owner,anon=U/pg_database_owner,authenticated=U/pg_database_owner,service_role=U/pg_database_owner,aif_gallery_gate_owner=U/pg_database_owner

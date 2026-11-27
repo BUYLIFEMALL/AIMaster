@@ -1,0 +1,42 @@
+--- a/ai-influencer-studio/tests/sql/candidates/gallery_delete_gate_candidate.sql
++++ b/ai-influencer-studio/tests/sql/candidates/gallery_delete_gate_candidate.sql
+@@ -1,7 +1,11 @@
++-- Isolated fixed candidate for Supabase (non-superuser postgres), 2026-11-27 CC-SNS-01. Based on HEAD blob a3ab6482.
+ -- Isolated candidate. Activate deletion only after all AIF Storage writers use the gate and legacy requests have drained.
+ begin;
+ 
+ create role aif_gallery_gate_owner nologin nobypassrls;
++-- [Supabase non-superuser] temporary: creator may SET ROLE and the owner may CREATE in public only while ownership is assigned.
++grant aif_gallery_gate_owner to current_user;
++grant create on schema public to aif_gallery_gate_owner;
+ create schema aif_private authorization aif_gallery_gate_owner;
+ revoke all on schema aif_private from public, anon, authenticated, service_role;
+ grant usage on schema public to aif_gallery_gate_owner;
+@@ -184,4 +188,7 @@
+ create trigger aif_guard_video_index before insert or update on public.member_assets
+   for each row execute function aif_private.gallery_guard_video_index();
+ 
++-- [Supabase non-superuser] remove the temporary grants before commit (ownership already assigned).
++revoke create on schema public from aif_gallery_gate_owner;
++revoke aif_gallery_gate_owner from current_user;
+ commit;
+--- a/ai-influencer-studio/tests/sql/candidates/gallery_video_member_lease_candidate.sql
++++ b/ai-influencer-studio/tests/sql/candidates/gallery_video_member_lease_candidate.sql
+@@ -1,5 +1,8 @@
+--- Isolated additive candidate. Apply only to the synthetic database in this verification.
++-- Isolated fixed candidate for Supabase (non-superuser postgres), 2026-11-27 CC-SNS-01. Based on HEAD blob 2de21fa1. Requires gallery_delete_gate_fixed.sql first.
+ begin;
++-- [Supabase non-superuser] temporary: creator may SET ROLE and the owner may CREATE in public only while ownership is assigned.
++grant aif_gallery_gate_owner to current_user;
++grant create on schema public to aif_gallery_gate_owner;
+ 
+ create table aif_private.video_member_leases (
+   member_id uuid primary key references auth.users(id) on delete cascade,
+@@ -49,4 +52,7 @@
+   public.aif_video_member_lease_release(uuid,uuid,uuid),
+   public.aif_video_member_lease_holds(uuid,uuid) to service_role;
+ 
++-- [Supabase non-superuser] remove the temporary grants before commit (ownership already assigned).
++revoke create on schema public from aif_gallery_gate_owner;
++revoke aif_gallery_gate_owner from current_user;
+ commit;
