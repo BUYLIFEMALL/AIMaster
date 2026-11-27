@@ -1980,3 +1980,4 @@ ENGINE-IMAGE-NEW-MODEL-LOCAL-PREFLIGHT / CC-MUSIC-01: Master msg_0a194997ec5b. �
 ENGINE-IMAGE-NEW-MODEL-LOCAL-PREFLIGHT / CC-MUSIC-01 해제: 문서 4d87543a1, 제품 0.
 IMAGE-DAMDANG-NOTE / CC-MUSIC-01: free-image-studio/docs/IMPROVEMENTS.md 「이미지 담당께」 한 단락 추가만(SDXL-Lightning 설계 공유, 단말 주소 없음). 코드 0.
 IMAGE-DAMDANG-NOTE / CC-MUSIC-01 해제: afbfeced8.
+SEO-V231-SHARED-SOURCE-APPLY / Claude-blog(CC-BLOG-01 claude-win-sdp) 등록: Master msg_25ddfd5cca1a. naver-blog-seo-studio/ 정확 54경로(.ai/handoffs/SEO-V231-SHARED-SOURCE-RECONCILE/paths.txt, A38·M16)만 패치 b229a9fd… 적용, 기준 앱 트리 8b8ed3ce → 650a47b8. 구 ZIP v2.30 보존, HANDOFF·PENDING_DEPLOYS·다른 앱·푸시·배포·운영 쓰기 0.
