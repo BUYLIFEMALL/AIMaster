@@ -89,3 +89,27 @@
   - 실제 React 18.3.1 개발 StrictMode + 실제 Edge: [`strict-mode-check/result-before-v3.json`](strict-mode-check/result-before-v3.json)(v2: E 1,0,1) → [`result-after-v3.json`](strict-mode-check/result-after-v3.json)(A 1·키 소비·B 0·C 삭제 실패 0·D 다른 job 0·원래 키 보존·E 1,0,0·F 읽기 실패 0, 외부 요청 0, pass). 두 분석 버튼 [`entry-check/result-entry-v3.json`](entry-check/result-entry-v3.json): 정상·저장 실패·sessionStorage 접근 실패 모두 두 버튼 이동 1회, 정상만 저장, 외부 요청·화면 오류 0, pass.
 - **2026-11-27 · v3 Windows 독립 검수 통과** — Codex-test `msg_3a43d32548fd`: `00679423e` + v3 패치(`6fbbcbd6…77a1`)를 자체 React StrictMode/Edge 하네스로 재시험해 PASS. 같은 인스턴스 A→B→A v2 [1,0,1] → v3 [1,0,0], 재마운트 [1,0,0], 최초 표시·키 소비·새로고침·다른 작업·삭제/읽기 오류 통과, 두 분석 버튼 정상·setItem 실패·getter 실패 모두 이동하고 정상만 안내. 외부 요청·페이지 오류 0, 공유 파일 변경 0. 결과 GT1 `%TEMP%/codex-test-competitor-p3-kYhyry/result.json` SHA-256 `4cc77fa400a8d7770fe53c9b2af7d1d51fc29c50f8bba9d098259df09f8028c8`. 격리 검수 수락 권고 — 공유 반영 판정은 Master. 실제 Next 라우터·운영은 미검증.
 - **2026-11-27 · 공유 반영 완료(Master `msg_896cac7c202e`)** — v3 정확 6경로를 공유에 반영, 제품 커밋 `1784b2766`(blob 격리와 일치). 공유 폴더 시험 11/11·tsc 0. 격리 `D:/ca-next-1784b2766-claudeblog`(`.env` 없음, node_modules 정션 — 지울 때 정션만 먼저 해제)에서 실제 `next build` 통과, 가짜 연결값으로 `next start` 비로그인 결과 화면 307→`/login?redirect=…`·서버 오류 0. 미배포 기록 `74e6c779e`·`5f66340d4`, 회신 `msg_f9c5ed6bd56a`. 남은 일: 배포 승인(버전 +0.01, DB `extension_version` v1.13 불일치 정리), 로그인 뒤 실제 화면.
+
+## 다음 블로그 담당에게 — Claude-blog(`term_24c8cab8`) → 다음 블로그 담당 (2026-11-27 저녁)
+
+주인님 지시(2026-11-27): 「넌 영상 담당인데 경쟁사분석과 블로그 관련 내용을 왜 얘기하지?」「블로그 담당에게 인수인계하고 전달해」. 이 단말 `term_24c8cab8-06b6-4288-b3c7-661414b7ccd5`는 영상 담당(Claude-video `CC-MOVIE-01`)으로 돌아간다. 블로그 `CC-BLOG-01`은 새 담당 지정 대기(Master 결정).
+
+### 1. 넘기는 시점의 상태
+- 제품 파일 편집 0 · 점유 0 · 공유 미커밋 0(이 세션 경로). 푸시 없음.
+- **경쟁사 분석 부분 실패 안내 — 공유 반영 완료·미배포**: 제품 커밋 `1784b2766`(정확 6경로, Master 수락 `msg_896cac7c202e`), 그 앞 원문 차단 `00679423e`도 미배포. 미배포 기록 `competitor-analysis/docs/IMPROVEMENTS.md` 맨 위 🟡(`74e6c779e`), `docs/PENDING_DEPLOYS.md` 한 줄(`5f66340d4`). Master 회신 `msg_f9c5ed6bd56a`, 최종 통합 판정은 Master.
+  - 배포 때: 버전 +0.01, 운영 DB `programs.version` v1.14 ≠ `extension_version` v1.13 불일치를 manifest·ZIP·DB 함께 맞춤, 저장공간 위젯 한 줄 함께. 배포(빌드 비용)는 주인님 승인 뒤.
+  - 미검증: 로그인 뒤 실제 결과 화면 안내 표시(375px 포함) — 배포 뒤 시험 계정으로.
+  - 격리 폴더 `D:/ca-next-1784b2766-claudeblog`(실제 next build·start 확인용, `.env` 없음). **`competitor-analysis/node_modules`가 공유 폴더 정션이므로 지울 때 정션부터 해제**(통째 삭제하면 공유 의존성이 지워질 수 있음).
+- **AI 자동 블로그 `e9eca638`·티스토리 `345bc333`**: 빌드·공개 전환·실계정 4종 주인님 승인 대기(변경 없음).
+
+### 2. 하다가 멈춘 일 — 블로그 미배포 대조표(읽기 전용, 비용 없음)
+운영 DB(11-27 읽기): 운영 중 블로그 7개 = `ai-auto-blog` v1.92 · `blog-keyword` v1.13 · `blog-neighbor-care` v1.22 · `naver-blog-agent` v2.31 · `naver-blog-seo-studio` v2.30 · `tistory-auto-blog` v2.02 · `wp-blogger-auto` v1.05. 「백업」(개발 중지, 배포 제외) 5개 = `naver-blog-allinone`·`blog-workroom`·`blog-content-maker`·`naver-blog-auto-poster`·`naver-blog-auto-poster-web`.
+지금까지 찾은 것:
+1. **AI 자동 블로그 고정 후보 `e9eca638`에 미배포 `cdc437ce9`(글쓰기 화면 모델 안내·`tests/model-hint-ui.test.cjs`)가 빠져 있다** — 후보 `D:/aiab-e9eca638-browser-slai79zx/ai-auto-blog/app/write/ai-form/page.tsx` blob `519367cb` ≠ `cdc437ce9`의 `b2f32449`, 시험 파일 없음. 후보 그대로 배포하면 계속 대기로 남는다(Master에 알림).
+2. `docs/PENDING_DEPLOYS.md`의 `naver-blog-agent` 줄 「v2.31 묶음(`66f94b05f`~`cdf926cce`)도 아직 미배포」는 v2.31이 11-20 배포돼 낡은 문구로 보인다. 실제 대기분은 11-23~24 커밋(`bb377fb32`·`a724b8d57`·`e56d6d2e1`·`2a9eecb02`·`50dfcb2e2`·`c71b60668`) → v2.32 대상. 고치기 전 v2.31 배포 소스 커밋을 다시 확인할 것.
+3. 남은 대조: 티스토리 대기 10여 줄 중 v2.02/`345bc333` 후보에 들어간 것과 남은 것, SEO(`69a95fb5f`·`50dfcb2e2` → v2.31), 키워드(`c5ccbd79f`), 워드프레스(`50dfcb2e2`), 이웃 소통 대기 여부. 끝나면 주인님 배포 승인 자료로 정리.
+
+### 3. 다음 첫 단계
+1. Orca 수신함과 `node scripts/dev-requests.mjs list --role blog` 확인, Master에 인수 수락 보고(새 주소 포함).
+2. 위 2번 대조표를 이어서 마무리해 Master·주인님께 승인 자료로 올린다.
+3. 경쟁사 분석 배포는 주인님 승인이 나면 위 1번 주의사항대로.
