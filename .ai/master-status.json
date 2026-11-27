@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T08:57:33.246Z",
+  "checkedAt": "2026-11-27T08:58:07.295Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -6906,11 +6906,11 @@
       "owner": "AG-UI-01",
       "reviewer": "CX-MASTER-01",
       "title": "관리자 상품 목록·메시지 로그 접근성",
-      "status": "in_progress",
-      "delivery": "two_page_paths_isolated_scope_registered",
+      "status": "dispatched",
+      "delivery": "two_page_paths_isolated_handoff_sent",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/{products/page.tsx,messages/log/page.tsx}",
       "next": "AG-UI가 상품 목록 선택 이름과 두 페이지 조작 요소를 기존 증거/고정 소스로 격리 보완한다.",
-      "evidence": "msg_c6d623ded864. 고정 mall tree 1104a7d65a328c83bf6b6ab2097fc712d9699610. 2 clean base blobs 3bfe0c60946cae7f11ced8a7fddfde64a0fab63f / cd375176ffdcafcb74b80756408927cbb252020c. 기존 보고서 dcd2ca97d5611fcff307e69adeee46ab4a168ba65a3d4cbf94696a687b8e75a6 확인. 공급사 공용 products/banana-send.tsx 버튼은 별도."
+      "evidence": "msg_c6d623ded864. 고정 mall tree 1104a7d65a328c83bf6b6ab2097fc712d9699610. 2 clean base blobs 3bfe0c60946cae7f11ced8a7fddfde64a0fab63f / cd375176ffdcafcb74b80756408927cbb252020c. 기존 보고서 dcd2ca97d5611fcff307e69adeee46ab4a168ba65a3d4cbf94696a687b8e75a6 확인. 공급사 공용 products/banana-send.tsx 버튼은 별도. c1aaa23c5 뒤 격리 전달 msg_b5846070f568."
     },
     {
       "task_id": "B2B-ADMINUI-ORDER-GUEST-BADGE-LABELS",
