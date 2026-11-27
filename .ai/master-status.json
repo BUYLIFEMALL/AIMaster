@@ -1,18 +1,30 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T13:16:51.725Z",
+  "checkedAt": "2026-11-27T13:19:19.760Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "AIF-TIKTOK-FIRST-LINK-CONTEXT-FIXTURE",
+      "parent_task_id": "AIF-TIKTOK-START-CALLBACK-WIRING-PREFLIGHT",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-QA-GT1-01",
+      "title": "틱톡 첫 연결의 현재 승인 정보 조회 격리 후보",
+      "status": "in_progress",
+      "delivery": "two_path_context_binding_fixture_sent",
+      "next": "고정 SQL 후보와 시험·정리 근거 뒤 GT1 격리 검수를 배정한다.",
+      "evidence": "msg_115293792316. 격리 신규 first_link_context 후보/시험 두 경로. 기존 issue와 readBinding 기준으로 sandbox·활성 앱/승인·앱 세대·approval epoch·revision·subject 조회. 키·토큰·봉투 열 접근/반환 제외, 기존 loadAppPair(expectedGeneration)과 같은 세대의 연결은 별도. runner 제한·원시 표 권한 보존, 공유/운영/Lab/외부 OAuth 0."
+    },
     {
       "task_id": "AIF-TIKTOK-PENDING-STATE-BINDING-FIXTURE",
       "parent_task_id": "AIF-TIKTOK-START-CALLBACK-WIRING-PREFLIGHT",
       "owner": "CC-SNS-01",
       "reviewer": "CX-QA-GT1-01",
       "title": "틱톡 발급 상태와 권한 묶음 읽기 격리 후보",
-      "status": "in_progress",
-      "delivery": "gt1_independent_nine_pass_exact_two_path_local_integration_sent",
-      "next": "Claude-sns가 정확한 신규 SQL 후보와 시험 두 파일을 로컬 공유에 반영하고 고정 의존성·커밋·점유 해제를 제출한다.",
-      "evidence": "msg_85e26f756878. 격리 신규 pending_state_binding SQL 후보와 시험 각 한 개. 인증된 회원·sandbox·해시, 발급 당시 binding을 현재 권한 및 세대·리비전과 대조, 만료/소비/철회/타인은 빈 결과. 기존 가드·runner·권한 보존, 키/토큰/운영/Lab/제품 편집 없음. msg_61508132a193. base 2a0257b7c1e77641222cf58bd7fba3559af5839b, patch SHA e83f79ede171941345d8c9301d06775f088bb6b2ea88979d9cd18ba6ff1995e6. Master 신규 SQL·시험 정확 두 경로와 strict git apply 가능 확인. SQL 기존 조회에 현재 승인/세대/epoch/subject·연결 revision·예약 제외를 대조하고 runner만 실행 가능. 작성자 PG 대상 9/9·기존 10/10+7/7·잔여 0|0 로그 SHA 대조, 변형은 작성자 근거. GT1 msg_1d8ffc269f85 독립 배정, 수락·결과 대기. 공유 반영·실 OAuth·운영/Lab 없음. GT1 msg_ca3871ee03e5 및 SNS msg_8b0c490e1699 동일 결과 한 건. Master GT1 TEMP raw SHA 8f90ad1234d8c16c0855c47ede748573771793c3fc0e3ad4c882d586f9b28413 / verified-result.json SHA 8ccf050f5dc8afb4976e21a932cf34a83d0280a1f019d31e9f282f1971bd4ab5 직접 대조. PG17.11 UNIX socket, 종료 0·독립 9/9·skip 0, 사전·사후 남은 DB/역할/연결 0|0|0, 기존 컨테이너 exited 복귀. 검증기 TAP 표기 오류는 기존 spec 출력을 다시 해석하여 확인, DB 시험 중복 실행 없음. 현재 신규 정확 두 파일·패치 SHA·strict 적용 직접 확인. 로컬 반영 msg_0c434b7f4432: 원본 4 SQL+가드 동일, 구문 검사, 공유 운영/Lab 없음. 공유 실제 반영 대기."
+      "status": "done",
+      "delivery": "gt1_verified_two_path_sql_fixture_integrated_local_only",
+      "next": "공유 SQL 후보 로컬 반영 완료. 실제 적용 없음. 첫 연결의 현재 승인 정보 조회는 별도 격리 작업.",
+      "evidence": "msg_85e26f756878. 격리 신규 pending_state_binding SQL 후보와 시험 각 한 개. 인증된 회원·sandbox·해시, 발급 당시 binding을 현재 권한 및 세대·리비전과 대조, 만료/소비/철회/타인은 빈 결과. 기존 가드·runner·권한 보존, 키/토큰/운영/Lab/제품 편집 없음. msg_61508132a193. base 2a0257b7c1e77641222cf58bd7fba3559af5839b, patch SHA e83f79ede171941345d8c9301d06775f088bb6b2ea88979d9cd18ba6ff1995e6. Master 신규 SQL·시험 정확 두 경로와 strict git apply 가능 확인. SQL 기존 조회에 현재 승인/세대/epoch/subject·연결 revision·예약 제외를 대조하고 runner만 실행 가능. 작성자 PG 대상 9/9·기존 10/10+7/7·잔여 0|0 로그 SHA 대조, 변형은 작성자 근거. GT1 msg_1d8ffc269f85 독립 배정, 수락·결과 대기. 공유 반영·실 OAuth·운영/Lab 없음. GT1 msg_ca3871ee03e5 및 SNS msg_8b0c490e1699 동일 결과 한 건. Master GT1 TEMP raw SHA 8f90ad1234d8c16c0855c47ede748573771793c3fc0e3ad4c882d586f9b28413 / verified-result.json SHA 8ccf050f5dc8afb4976e21a932cf34a83d0280a1f019d31e9f282f1971bd4ab5 직접 대조. PG17.11 UNIX socket, 종료 0·독립 9/9·skip 0, 사전·사후 남은 DB/역할/연결 0|0|0, 기존 컨테이너 exited 복귀. 검증기 TAP 표기 오류는 기존 spec 출력을 다시 해석하여 확인, DB 시험 중복 실행 없음. 현재 신규 정확 두 파일·패치 SHA·strict 적용 직접 확인. 로컬 반영 msg_0c434b7f4432: 원본 4 SQL+가드 동일, 구문 검사, 공유 운영/Lab 없음. 공유 실제 반영 대기. msg_3fd3662aca7a, Master 신규 정확 두 경로 a830ea6b4 blob e3ddf0572b1fab2099cba03643b6f1276672a5cf / 2404e0907700cdcb7af1f703cfd63808c07274af, git show --check, node --check 및 해제 077bae3de 대조. 작성자 참조 4 SQL/가드 동일 및 commit LF digest 일치, Windows checkout CRLF는 테스트가 정규화. GT1 독립 9/9 증거 유지, 공유 PG 재실행 0. 저작권 고지 고칠 곳 0. 운영/Lab/런타임/배포 0.",
+      "sha": "a830ea6b4"
     },
     {
       "task_id": "AIF-TIKTOK-CLOSED-ROUTE-CANDIDATE",
