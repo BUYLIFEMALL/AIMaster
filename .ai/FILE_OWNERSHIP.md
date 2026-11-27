@@ -1789,3 +1789,5 @@ ECOM-TO-EBIZ-20261127 / Codex(eCommerce)·CC-ECOM-01 해제: fe54d016d (합성 �
 MOV-M3-SCRIBE-TIMING / CC-MOVIE-01 등록: 주인님 자율 후속 지시, Master 알림 msg_7caf276e6633. .ai/results/MOV-M3-SCRIBE-PREFLIGHT-CC-MOVIE-01.md 문장 파형 검수 절만. 합성 음원 오프라인 비교, 제품·유료·운영 변경 없음.
 
 MOV-M3-SCRIBE-TIMING / CC-MOVIE-01 점유 해제: 점유 2085b634a, 결과 ac64c5665. 합성 WAV 8조각의 문장 발성 9구간을 음량 기준 3개로 대조. 유료 호출·운영 0.
+
+MOV-MVS-ARCHIVE-300-RELEASE / CC-MOVIE-01 등록: 주인님 「진행해」, Master msg_18bbc81cf6fe. f5d8b3489에 music-video-studio/src/lib/version.ts, package.json, package-lock.json, supabase/migrations/20261127124400_v1_33_archive_300.sql만 추가해 v1.33 출시. 결과는 .ai/results/MOV-MVS-ARCHIVE-300-RELEASE-PREP-CC-MOVIE-01.md. 운영 버전 1행·합성 시험 저장과 정리.
