@@ -1863,3 +1863,4 @@ ECOM-EBIZ-HANDOFF-CLOSE / Codex(eCommerce) 해제: 70dc373d9 (수락과 역할 �
 MOV-AVS-ASSET-ERROR-FIX / CC-MOVIE-01 해제: 점유 992958e62, 결과 75b682483. 임시 5경로 패치 적용 재현·집중 회귀 6/6. 공유 제품·운영·배포 변경 없음.
 
 EBIZ-Q07-NOTICE-EXACT / Codex-ebiz(CC-ECOM-01) 등록: 주인님 자율 진행 지시, Codex-master 착수 알림 msg_c2c0768fb354. image-convert-studio/src/proxy.ts·style-dna-analyzer/src/proxy.ts의 정확한 두 고지 경로 적용과 docs/roles/ecommerce-image.md·docs/HANDOFF_20261126_ECOMMERCE_TEMP_CODEX.md 현재 기록만. 로컬 검증, 운영·빌드·배포 없음.
+EBIZ-Q07-NOTICE-EXACT / Codex-ebiz(CC-ECOM-01) 해제: 제품 두 경로 b181c096e, 역할·인수 기록 a27a92702. 경로 회귀 30/30, 기존 89/89, 타입 검사와 0번 고지 통과. 앱별 다음 승인 배포 후보.
