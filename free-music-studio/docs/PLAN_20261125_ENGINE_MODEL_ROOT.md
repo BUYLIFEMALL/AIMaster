@@ -15,6 +15,20 @@
 
 0.8.9 정식 설치 후보의 순서는 Phase 2와 쓰기 프로세스 종료 검증, helper 포함 설치물 및 플랫폼별 SHA-256 고정, 동일 후보의 무료음악·무료이미지 설치 검수, 승인 후 공개 manifest 전환이다. Mac 설치물은 APFS 실기 검증 후 포함한다. 공개 manifest의 현재 Git 기준은 0.8.8이다.
 
+**격리 결과와 다음 작업.** Music 보고 `msg_8e6d587162c4`의 5경로 패치와 메모리 대역 검증 55/55를 확인했다. 패치 SHA-256은 `a77e064b212797b7263a327e60dbf8a23f1110bafdd562d3bd1038bcaa36f463`이다. 이 패치는 실제 소유권 및 복구 어댑터가 연결되지 않은 시작 진입점을 보류하므로 단독 적용하면 정상 기동도 보류된다. Codex-master가 재사용할 helper·복구 코드와 결선 대상 파일, 정상·실패 인수 조건, writer 종료·APFS 시험 범위 정리를 Music에 요청했다(`msg_abaa700e25ac`). 결선 후보를 검토할 때 앞서 등록한 범위를 다시 대조한다.
+
+**결선 선행조건.** Music 문서 `msg_08558566f70d`의 SHA-256 `fe371765719b6c9a0a42188dcbb8555ab1bbad968664f086bc0f6ee1f200c3c0`과 현재 Windows 제품 helper 미결선 보고를 확인했다. Phase1 후보 `1576ca8b`의 고정 7경로를 현재 기준과 대조하는 일만 배정했다(`msg_134b505981a3`). helper 반영과 Node 9경로는 후보·검수 근거를 회수한 뒤 범위를 등록한다.
+
+**Windows helper 7경로 반영 점유.** 후보 `1576ca8b`의 패치 SHA-256 `87478d9c776a96042b8147bfcc40085e42f3e61390ee7b18c8f5f553b455a334`, 대상 helper 트리 `bea2678194288af9c151358e0a4ce6ddeaab522d`. 현재 기준 helper 트리 `0ecc0e330f5ed500fe724999159fd2371c79b8ad`. 첨부와 현재 기준 적용 검사 확인. 등록 담당은 Codex(Music) `CC-MUSIC-01` 한 명이다. AIF 공유 작업의 점유 해제와 다른 공유 작성자가 없음을 확인한 뒤 아래 경로만 반영한다. 독립 검수 기록은 기존 실행 근거이며 Mac APFS 확인은 별도다. 완료 후 커밋과 결과 helper 트리를 제출하고 이 점유 해제를 기록한다.
+
+- `engine/owner-helper/data_owner_windows.go`
+- `engine/owner-helper/main.go`
+- `engine/owner-helper/owner_lease_other.go`
+- `engine/owner-helper/owner_lease_windows.go`
+- `engine/owner-helper/owner_lease_windows_test.go`
+- `engine/owner-helper/protocol.go`
+- `engine/owner-helper/protocol_test.go`
+
 ## 1. 지금 구조 (0.8.8 코드 기준)
 
 | 무엇 | 설정 칸 | 기본 위치 | 옮기기 | 근거 |
