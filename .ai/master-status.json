@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T07:38:40.163Z",
+  "checkedAt": "2026-11-27T07:39:45.536Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -137,11 +137,11 @@
       "owner": "AG-UI-01",
       "reviewer": "CX-MASTER-01",
       "title": "공급사 하위 화면의 44px 미달 조작 요소 격리 검수",
-      "status": "dispatched",
-      "delivery": "three_paths_isolated_handoff_sent",
+      "status": "in_progress",
+      "delivery": "verified_three_file_shared_local_reservation_registered",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/suppliers/{reinvite-button,pending-products,invite-form}.tsx",
-      "next": "AG-UI가 보고된 미달 항목만 고정 사본에서 재현·개선해 패치와 합성 결과를 제출한다.",
-      "evidence": "msg_ca26f0d6bbc6 raised child sizes; fixed 029f9ab9f, three clean blobs 05ea2b69578acb467ceaf3e8ee9c4dc6c33d4ee5 / 34bdbe70a8be150d2bedcb09ecf1a4ce33b722eb / d437d1c8a61f9c054efbbdf8d9e86a5f934c4c92. Registered 72f24e9b6, sent msg_b010e5b89e06."
+      "next": "AG-UI가 정확 세 경로를 기준 및 clean 확인 후 로컬 반영하고 해제를 보고한다.",
+      "evidence": "msg_ca26f0d6bbc6 raised child sizes; fixed 029f9ab9f, three clean blobs 05ea2b69578acb467ceaf3e8ee9c4dc6c33d4ee5 / 34bdbe70a8be150d2bedcb09ecf1a4ce33b722eb / d437d1c8a61f9c054efbbdf8d9e86a5f934c4c92. Registered 72f24e9b6, sent msg_b010e5b89e06. msg_77035b06b70a: owner 375px no overflow, 44px reinvite + pending 6/6 + invite 7/7, zero writes/tsc errors. Patch c70e7615e7246104d960575863408d8d9d1b48783f6a1337a72001075000782b and results JSON 0a9a7f5072415adb16462470060ec8f6447538b67747a089f8bbfc6ee1da4db5 verified. Exact three clean files and strict apply check. Expected blobs 03bfb8754fa4eb972bc79b4c25f164bcde5df0c3 / 29f024f2c4f1e071fe3a6b2f9d571158048bc23c / 9fbf055781587726599a056ff7979b84b2cda947."
     },
     {
       "task_id": "B2B-LOGIN-A11Y-LOCAL",

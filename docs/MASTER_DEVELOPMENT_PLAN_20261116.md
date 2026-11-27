@@ -3957,3 +3957,7 @@ AG-UI가 사용자 지시로 제출한 [발견 사항 8건](BACKLOG_20261127_AG_
 
 - **단계 B.** 컨트롤러와 검수 SQL 후보 두 파일의 정확한 신규 커밋 `1f53f9a52`, 앱 트리 `f0753f873ab17a51ae8ef2ea8c15eb8f9396ce7c`, 기대 blob 세 개 및 공유 점유 해제를 확인했다. 회원 잠금 SQL은 BOM과 LF를 확인했고 실제 SQL 실행은 없었다(`msg_5bd54a1268e0`).
 - **단계 C.** 위 B 기준의 새 임시 사본에서만 저장·영상·삭제 제품 경로 7개와 대응 단위 시험 4개를 재구성하도록 SNS에 배정했다. 이전 사진 정리 패치는 현재 두 history 경로에 직접 적용하지 않고, 최종 고정 바이트를 현 기준과 대조한다. 정확한 11경로, TypeScript와 집중 단위 결과를 회수한다. 공유·SQL 실행·기존 writer 종료 및 운영 활성화는 별도다(`msg_a5b19f4581b7`).
+
+### 2026-11-27 16:39 KST — 공급사 하위 세 파일 공유 반영 등록
+
+- **AG-UI.** 공급사 재초대 버튼, 상품 승인 대기 목록 6개, 공급사 초대 폼 7개의 44px 합성 검수와 375px 가로 넘침 0, 키보드·라벨·쓰기 0을 확인했다. 패치와 결과 파일의 지문 및 현재 공유 기준에서 적용 가능성을 대조했다. 공유 범위는 `mall-builder/src/app/s/[store]/admin/suppliers/reinvite-button.tsx`, `mall-builder/src/app/s/[store]/admin/suppliers/pending-products.tsx`, `mall-builder/src/app/s/[store]/admin/suppliers/invite-form.tsx`다. 패치 SHA-256 `c70e7615e7246104d960575863408d8d9d1b48783f6a1337a72001075000782b`. 세 파일 단일 커밋과 해제 뒤 후속을 판정한다. 부모 화면과 쿠폰의 기존 편집을 보존하고 실제 초대·승인·배포는 후속이다(`msg_77035b06b70a`).
