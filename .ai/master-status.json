@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T11:22:00.660Z",
+  "checkedAt": "2026-11-27T11:22:40.119Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -9,11 +9,11 @@
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "AVS M2-2 Preview 실제 저장과 재열기",
-      "status": "in_progress",
-      "delivery": "user_preview_fixture_scope_approved_slot_sent",
+      "status": "waiting_human",
+      "delivery": "preview_environment_missing_precheck_pass_build_not_started",
       "scopeRef": "v1.38 운영 기준과 e93564135 8경로. 앱 트리 8fec16ccefda65917db4313bca1cc535dea48b7c.",
-      "next": "Claude-video가 현 Preview 순번 1회, 시험 계정 자격·진행 작업 없음 읽기, 사용자 로그인 및 전용 합성 편집으로 실화면을 검수한다.",
-      "evidence": "CMD-20261127-012, 사용자 3항목 승인 전언 msg_a8adc26d4f81, 세부 승인 준비 msg_593d3e3eda24. Master 기존 v1.38과 고정 8경로 근거 문서 대조. 기 승인 티스토리 종료 후 단독 배정 msg_468ed3cc996b. Preview 한 회만, 사용자가 직접 로그인, 전용 합성 자산 업로드 3개 이하·편집 행 1·동일 ID 저장 1~2회. 유료 생성과 운영 공개 승인 없음, 시작/실제 결과 미확인."
+      "next": "기존 Preview의 앱 인증 환경이 준비되지 않았다. 사용자 승인으로 공식 도메인 변경 없는 검수 방식이 확정된 뒤 대기열과 시험 계정을 다시 확인하고 한 번 진행한다.",
+      "evidence": "CMD-20261127-012, 사용자 3항목 승인 전언 msg_a8adc26d4f81, 세부 승인 준비 msg_593d3e3eda24. Master 기존 v1.38과 고정 8경로 근거 문서 대조. 기 승인 티스토리 종료 후 단독 배정 msg_468ed3cc996b. Preview 한 회만, 사용자가 직접 로그인, 전용 합성 자산 업로드 3개 이하·편집 행 1·동일 ID 저장 1~2회. 유료 생성과 운영 공개 승인 없음, 시작/실제 결과 미확인. msg_58115fd85674: Claude-video 수락·사전 읽기 완료. 팀 대기열 0, 지정 시험 계정 이용 권한 확인, 진행 생성 0. Preview 환경변수 0개로 인증/DB 환경 누락, 빌드 0·자료 업로드·저장 검수 미실행. 대체 방식은 담당이 사용자에게 결정 요청했으며 기존 Preview 승인으로 환경변경·production 대상 배포 확대 없음."
     },
     {
       "task_id": "BLOG-COLLECTOR-4APP-PLAN",
