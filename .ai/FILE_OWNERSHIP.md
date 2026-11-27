@@ -1807,3 +1807,5 @@ MOV-20261127-VIDEO-ROLE / CC-MOVIE-01 등록: docs/roles/video.md 최신 완료�
 
 MOV-MVS-ARCHIVE-300-BOUNDARY / CC-MOVIE-01 해제: 점유 016052bf0, 증거 24cea3379. 운영 50.5MB·300MB 저장, 300MB+1 거절, 실제 Edge 300MB 재생·다운로드 원본 SHA 일치, 시험 행·객체 2개씩 정리.
 MOV-20261127-VIDEO-ROLE / CC-MOVIE-01 해제: 점유 edce3affc, 문서 24cea3379. 보관함 v1.33·GIF M4·Scribe M3 현황 반영.
+
+MOV-ADMIN-ISOLATED-QA / CC-MOVIE-01 등록: Master msg_717c3a4c9259. .ai/results/MOV-ADMIN-ISOLATED-QA-CC-MOVIE-01.md 한 파일만. 로컬 GIF WASM·MVS 렌더 저장 묶음 SHA와 Admin 전달 기록. 제품·운영 무변경.
