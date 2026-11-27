@@ -4,15 +4,27 @@
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
+      "task_id": "MOV-ONESTOP-V162-OFFLINE-RENDER-PACKET",
+      "parent_task_id": "MOV-ONESTOP-V162-ADMIN-HANDOFF",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "쇼츠 원스톱 AdminPC 오프라인 MP4 검수 자료 준비",
+      "status": "queued",
+      "delivery": "orca_message_queued_acceptance_pending",
+      "next": "기존 도구로 고정 68b7ed7d의 로컬 exportMp4 하네스·합성 입력·켬/끔 비교 조건을 준비한다. 실제 렌더는 승인된 오프라인 환경과 AdminPC 연결 후 그 테스터에게 배정.",
+      "evidence": "msg_e1200d48e67a. 결과 폴더만 허용. 설치·제품 빌드·운영·실렌더 없음."
+    },
+    {
       "task_id": "MOV-ONESTOP-V162-ADMIN-HANDOFF",
       "parent_task_id": "MOV-ONESTOP-V162-375-QA",
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "쇼츠 원스톱 실제 MP4 렌더 검수 인수 준비",
-      "status": "queued",
-      "delivery": "orca_message_queued_acceptance_pending",
-      "next": "기존 합성 입력·고정 후보 실행 경로·검수 범위 및 누락 조건 읽기 확인. AdminPC 응답과 실행 환경이 확보되면 실제 렌더 검수 배정.",
-      "evidence": "msg_48a85adb9a4a. Admin Orca remote_runtime_unavailable. 기존 패킷이 있으면 재사용, 새 렌더·빌드·운영 없음."
+      "status": "done",
+      "delivery": "historical_render_evidence_reconciled_offline_path_selected",
+      "next": "exportMp4 브라우저 직접 호출 하네스와 합성 입력 준비. 전체 로그인 화면·실렌더·배포는 별도.",
+      "evidence": "msg_90121b346d41. MOV-ONESTOP-AUDIO-ADMIN 기존 NOT_RUN·VID-MP4-ADMIN-QA 기존 무음 영상 검수와 고정 RenderView의 logBrowserUsage 호출을 대조. 운영 화면 경로 대신 로컬 직접 호출로 준비.",
+      "sha": "68b7ed7d04971419486483f0e262c87aaaa71fae"
     },
     {
       "task_id": "MOV-ONESTOP-V162-375-QA",
@@ -15869,11 +15881,11 @@
     },
     {
       "owner": "CC-MOVIE-01",
-      "state": "원스톱 375px 실제 RenderView·CSS 격리 브라우저 통과.",
-      "next": "실렌더 기존 인수 자료를 확인. Admin 연결과 승인된 후보 환경 확보 후 실제 MP4 검수.",
-      "evidence": "msg_5d4871e268cf·msg_e5a14f525b1a·msg_48a85adb9a4a",
-      "reviewedAt": "2026-11-27T22:47:42.528Z",
-      "evidenceLevel": "독립 검수와 담당 대조. 실렌더 준비 배정 수락 미확인.",
+      "state": "원스톱 실렌더 선행 조건 및 운영 사용 기록 경로 확인.",
+      "next": "Claude-video 오프라인 렌더 검수 패킷 준비. AdminPC 연결 후 실렌더 별도.",
+      "evidence": "msg_90121b346d41·msg_e1200d48e67a·MOV-ONESTOP-AUDIO-ADMIN",
+      "reviewedAt": "2026-11-27T22:49:36.102Z",
+      "evidenceLevel": "담당 읽기 보고와 기존 자료 및 고정 코드 대조. 패킷 배정 수락 미확인.",
       "boardReconciledAt": "2026-11-27T21:06:34.197Z"
     },
     {
