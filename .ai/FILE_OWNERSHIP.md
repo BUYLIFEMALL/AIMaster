@@ -1870,3 +1870,5 @@ MOV-AVS-ASSET-ERROR-MAC / CC-MOVIE-01 등록: Master msg_edf68a9267ed. D:/VideoQ
 MOV-AVS-ASSET-ERROR-MAC / CC-MOVIE-01 해제: 점유 f12ae2008, 결과 dc55a6169. 공유 5 blob·관련 점유 대조, 읽기 전용 ZIP 지문·MacMini 및 Music 전달. 제품·동기화·운영 변경 없음.
 
 MOV-Q07-STORYBOARD-NOTICE / CC-MOVIE-01 등록: Master msg_cb85a3e456ff. .ai/results/MOV-Q07-STORYBOARD-NOTICE-CC-MOVIE-01.md 한 경로. cinematic-storyboard-studio/src/proxy.ts는 임시 사본에서만.
+
+MOV-Q07-STORYBOARD-NOTICE / CC-MOVIE-01 해제: 점유 c99f4a542, 결과 44a093f3f. 임시 단일 경로 패치, 기존 Next 집중 22/22와 공용 도구 27/27. 제품·운영·배포 변경 없음.
