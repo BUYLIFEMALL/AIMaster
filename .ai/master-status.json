@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T02:43:00.000Z",
-  "method": "2026-11-27 11:43 KST: reconciled seven Orca reports, verified scoped evidence and assigned the Blog sidebar follow-up.",
+  "checkedAt": "2026-11-27T02:46:00.000Z",
+  "method": "2026-11-27 11:46 KST: reconciled two Orca reports, reviewed Webtoon fixed candidate and common-guide v2, and sent sequenced QA and documentation follow-ups.",
   "tasks": [
     {
       "task_id": "ENGINE-089-STARTUP-PRODUCT-READ-1B",
@@ -8321,13 +8321,13 @@
       "task_id": "AG-PLATFORM-GUIDES-LINK-AUDIT",
       "owner": "AG-UI-01",
       "reviewer": "CX-MASTER-01",
-      "status": "dispatched",
-      "delivery": "read_only_followup_sent_ack_pending",
+      "status": "reviewing",
+      "delivery": "v2_received_refinement_sent_ack_pending",
       "title": "공통 가이드 정리 제안의 링크·되돌리기 검토",
-      "sha": "0e2e6aa2e",
+      "sha": "7e5432d08",
       "scopeRef": "F-02a/b, F-03~04, provider source citations for F-07",
-      "next": "Review replacement links and restoration proposal before any public or production changes.",
-      "evidence": "docs/PROPOSAL_20261127_PLATFORM_GUIDES_RENEWAL.md and Master reply msg_625a0c0b5d49."
+      "next": "Review row/link preservation, private guarded snapshot restore, and precise copy edits before any production decision.",
+      "evidence": "Proposal v2 msg_6a65fed5db94, verified commit 7e5432d08; scoped refinement msg_50900761ab8a."
     },
     {
       "task_id": "ECOM-TO-EBIZ-20261127",
@@ -8345,11 +8345,24 @@
       "task_id": "SNS-WEBTOON-INSTAGRAM-503-COPY",
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
-      "status": "in_progress",
-      "delivery": "owner_reported_isolated_preparation",
+      "status": "reviewing",
+      "delivery": "fixed_candidate_received_qa_requested",
       "title": "웹툰 인스타 연결 상태 조회 오류 안내",
-      "next": "Await fixed candidate and scoped validation evidence. AIF Stage2 independent QA remains separate.",
-      "evidence": "msg_f4502922c80d; owner reported manuscript failure recovery PASS and isolated 503 UI adjustment."
+      "sha": "04dc94c2528741998f14b6ecc185c4d424024b9c",
+      "next": "Review independent QA then check shared app tree before integration. Existing 200 false-unconnected server behavior remains outside this patch.",
+      "evidence": "msg_1f9f5f275b2b; four paths, app tree a3f0ea3d19be23658c91d0f8dbe49e2ffffd73da; shared app equals candidate parent. Owner 37/37 LF, targeted 3/3 and TSC exit 0."
+    },
+    {
+      "task_id": "SNS-WEBTOON-INSTAGRAM-503-INDEPENDENT-QA",
+      "parent_task_id": "SNS-WEBTOON-INSTAGRAM-503-COPY",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "dispatched",
+      "delivery": "sequenced_after_aif_ack_pending",
+      "title": "웹툰 인스타 상태 4경로 MacMini 독립 검수",
+      "sha": "04dc94c2528741998f14b6ecc185c4d424024b9c",
+      "next": "Start after AIF Stage2 independent result; compare normal states and unavailable/error copy and link visibility.",
+      "evidence": "MacMini request msg_6f65a491ed4e; AIF priority preserved."
     },
     {
       "task_id": "BLOG-INTEGRATED-6C79018A-UI-FLIGHT",
