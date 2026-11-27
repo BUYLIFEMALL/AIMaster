@@ -1784,3 +1784,4 @@ MOV-M3-SCRIBE-PREFLIGHT / CC-MOVIE-01 등록: 주인님 자율 후속·공유 �
 
 MOV-M3-SCRIBE-PREFLIGHT / CC-MOVIE-01 점유 해제: 2026-11-27, 점유 d34b3cb3a, 결과 0352fa9a4. 공식 배치 요금과 60초 합성 시료 확인. 유료 호출·제품·운영 0.
 ECOM-TO-EBIZ-20261127 / Codex(eCommerce)·CC-ECOM-01 등록: 주인님 Codex-ebiz 인계 지시. docs/HANDOFF_20261126_ECOMMERCE_TEMP_CODEX.md 하단 모의 검수·인계 한 줄만.
+ECOM-TO-EBIZ-20261127 / Codex(eCommerce)·CC-ECOM-01 해제: fe54d016d (합성 검수 10/10·인계 한 줄). 제품 편집·운영 쓰기·빌드·배포 0.
