@@ -1,0 +1,73 @@
+# 인수인계 2026-11-27 — Claude-blog(CC-BLOG-01) → 다음 세션
+
+- 넘기는 쪽: [역할: blog] **Claude-blog** `CC-BLOG-01`(윈도우, Orca `term_115f7ed6-c046-4f6d-b033-d5f06078dbf4`)
+- 이유: 주인님 지시 「다른 세션에서 이어갈테니 인수인계 문서로 만들어놔」(2026-11-27)
+- 지휘: Codex-master `CX-MASTER-01`(Orca `run:run_6e348395e1fe`). 배정·수락·공식 완료는 Master.
+- 이 문서 작성 시점: **제품 파일 편집 0 · 점유 0 · 공유 작업 폴더 미커밋 0**(제품 경로). 진행 중 작업은 저장소 밖 격리 위치에서만 했고, 그 변경은 이 폴더의 패치로 보존했다.
+
+## 1. 이름·역할
+- 호칭 **Claude-blog**(2026-11-27 주인님 지정, 이전 Claude(Blog)). 블로그 자동화 담당. SNS(인플루언서·웹툰·4컷)는 **Codex-sns(CC-SNS-01)** 정식 담당이라 겸임 해제.
+- 지금은 Master 교차 배정으로 `competitor-analysis`(키워드·경쟁사 분석, 마케팅)도 맡고 있다.
+- 먼저 읽을 것: 루트 `CLAUDE.md` 최상위 규칙, `AI_TEAM_RULES.md`, `docs/roles/blog.md`, `docs/HANDOFF_20261126_BLOG_TO_CODEX_BLOG.md`(끝의 역인수인계 절 포함).
+
+## 2. 진행 중인 작업 — 경쟁사 분석 「방금 실행의 부분 실패 안내」 격리 후보
+
+### 2-1. 배정
+- Master `msg_8c4504ccfd49`(등록 `2b3893c9b`). **기준 커밋 `00679423e`**(앱 트리 `b5fd3da62d8ad1891a3e7e6acf3b784e69c3ee84`).
+- **정확 6경로**(그 밖은 고치지 않음):
+  1. `competitor-analysis/lib/actions/analysis.ts`
+  2. `competitor-analysis/components/keywords/KeywordActions.tsx`
+  3. `competitor-analysis/components/keywords/JobListSidebar.tsx`
+  4. 새 `competitor-analysis/components/keywords/ResearchFailureNotice.tsx`
+  5. `competitor-analysis/app/(dashboard)/keywords/[id]/jobs/[jobId]/page.tsx`
+  6. 기존 `competitor-analysis/tests/perplexity-errors.test.mjs`
+- **반드시**: 실제 공유 worktree에 파일 작성·커밋 없이 **격리 패치 생성만**. 외부 API·배포·다른 영역 변경 0. 공용 사본 등록은 Master 보류.
+- **금지**: 회사 프로필이 없는 것을 실패로 추정, 주소 쿼리(`?research_failed=`), DB 영속, 응답 원문·키 노출.
+- **보고할 것**: 패치 SHA-256, 결과 blob(파일별), 모의 시험 근거 해시(시험 출력 등).
+
+### 2-2. 지금까지 한 것(격리 위치)
+- 격리 사본: 저장소 밖 scratchpad `ca-notice-iso-00679423e/competitor-analysis`(`git archive 00679423e competitor-analysis` + `node_modules` 정션). 세션 임시 폴더라 사라졌을 수 있다 → 아래 2-4로 다시 만든다.
+- **시험만 먼저 썼다(구현 전)**: 이 폴더의 [`competitor-notice-tests-wip.patch`](competitor-notice-tests-wip.patch)(91줄, SHA-256 `05d4a7beb6c8955cffe8a8fa3f3f7b7b2a15ec925aab1a720ae3d684684c0184`, 기준 파일에 `git apply --check` 통과). 기존 4개 시험 뒤에 새 시험 5개:
+  1. 한 도메인이 402 등급 실패면 결과가 `{ jobId, researchFailures: { failed: 1, codes: { tier: 1 } } }`, 원문·도메인 없음 / 실패가 없으면 `{ jobId }`(지금과 같음)
+  2. `stashResearchFailures(storage, jobId, f)` → `takeResearchFailures(storage, jobId)`가 그 작업에만 한 번 돌려주고 지움, 다른 jobId는 null
+  3. 저장소 차단·null이면 예외 없이 false(이동은 계속), 깨진 값·허용 밖 코드·음수 제거, 실패 0이면 null
+  4. `researchFailureLines(f)` — 허용 코드별 고정 한국어 안내(「회사 조사 n곳」·등급·잔액/크레딧·「다시 분석」), 모든 코드에 2줄 이상
+  5. 화면 정적: 두 진입점에서 `stashResearchFailures(`가 기존 `router.push(\`/keywords/${keywordId}/jobs/${result.jobId}\`)`보다 앞, 쿼리 문자열 없음 / 결과 화면에 `<ResearchFailureNotice jobId={params.jobId} />`가 「분석 · 총 검색결과」 줄 뒤, `searchParams` 없음 / 컴포넌트는 `sessionStorage`만(localStorage·fetch·supabase 없음)
+- 결과: 기존 4개 통과, 새 시험은 구현이 없어 실패(정상 — 빨간 단계 확인 완료).
+
+### 2-3. 구현 설계(다음 세션이 할 일)
+- `analysis.ts`
+  - 15~19행 `RunAnalysisState`에 `researchFailures?: { failed: number; codes: Partial<Record<PerplexityErrorCode | "other", number>> }`
+  - 112~125행 도메인별 catch(123행)에서 허용 코드만 세기(`isPerplexityRequestError(err) ? err.code : "other"`), 도메인·원문 없음. 기존 로그 한 줄·성공 저장 그대로
+  - 160행 `return { jobId: job.id }` → 실패가 있을 때만 `researchFailures` 포함
+- 새 `ResearchFailureNotice.tsx`("use client")
+  - 키 `researchRunKey(jobId) = "competitor-analysis:research-run:" + jobId`
+  - `stashResearchFailures(storage, jobId, f): boolean`(try/catch, 실패 false), `takeResearchFailures(storage, jobId)`(읽고 즉시 삭제, 형식 검사, 허용 코드만, 실패 0이면 null), `researchFailureLines(f): string[]`(고정 안내)
+  - 기본 내보내기 컴포넌트 `({ jobId })`: 마운트 때 `window.sessionStorage`로 한 번 take → 있으면 노란 안내 칸, 없으면 아무것도 안 그림
+  - 허용 코드: `auth·balance·tier·tier_or_balance·forbidden·rate_limit·model·setting·upstream·other`(`lib/ai/perplexityErrors.ts`의 `PerplexityErrorCode` + other)
+- 두 진입점(`KeywordActions.tsx` 26~27행, `JobListSidebar.tsx` 36~37행): `else if (result.jobId)` 안에서 `if (result.researchFailures) stashResearchFailures(tabStorage(), result.jobId, result.researchFailures)` 뒤 기존 push 그대로(저장 실패해도 push)
+- 결과 화면(`page.tsx`): 83~85행 분석 시각 `<p>` 바로 뒤에 `<ResearchFailureNotice jobId={params.jobId} />`, import 추가. 서버 화면은 이미 job을 회원 본인 것만 조회(35·43행)
+- 시험 모의: 시험 파일은 esbuild로 실제 코드를 묶고 `react`·`react/jsx-runtime`을 가짜 모듈로 바꿔 순수 함수만 검사한다(위 패치에 들어 있음)
+
+### 2-4. 이어서 하는 순서
+1. 격리 위치 다시 만들기(저장소 밖): `git archive 00679423e competitor-analysis | tar -x -C <격리폴더>` → `<격리폴더>/competitor-analysis/node_modules`에 `D:\AIMaster\competitor-analysis\node_modules` 정션
+2. 격리 폴더에서 `git apply`로 [`competitor-notice-tests-wip.patch`](competitor-notice-tests-wip.patch) 적용(줄 끝 차이가 있으면 `--ignore-whitespace`)
+3. 격리 폴더 루트에서 `node competitor-analysis/tests/perplexity-errors.test.mjs` → 새 시험 실패 확인 → 2-3대로 구현 → 9/9 통과
+4. 격리 폴더에서 `npx tsc --noEmit -p competitor-analysis`, 바꾼 파일 ESLint, 기존 `tests/retention.mjs`·`expansion.mjs`·`partners.mjs`·`partners-database.mjs`
+5. 기준 대비 패치 생성(줄 끝은 `--strip-trailing-cr`), 패치 SHA-256·파일별 결과 blob(`git hash-object`)·시험 출력 해시를 Master에 회신(`orca orchestration reply --id msg_8c4504ccfd49 …`)
+6. **공유 worktree에는 쓰지도 커밋하지도 않는다**(Master 지시). 공유 반영은 Master가 따로 지시할 때만.
+
+## 3. 그 밖의 상태
+- **완료·커밋됨**: 경쟁사 분석 서버 오류 원문 차단 `00679423e`(Master 「격리 후보」 요청이었는데 공유 HEAD에 직접 커밋함 — Master 확인 `msg_e4b2df230790`, 이후 공유 편집 금지 지시). 시험 4/4.
+- **공용 사본 등록 보류**: `scripts/check-shared-modules.mjs` 808행 `perplexity-shared-errors` copies와 `docs/SHARED_MODULES.md` 84행에 `competitor-analysis/lib/ai/perplexityErrors.ts` 추가 예정. 두 파일은 `docs/ACTIVE_WORK.md` 52행 mall-builder M1(CC-B2B-BACK-01, Sub PC, 11-19~)이 점유 중 → Master 조정 대기.
+- **BLOG-PPLX 확대**: Perplexity 호출 앱 13개 중 9개 처리 끝, shots는 영상 담당 처리, 남은 부동산·워크스페이스는 각 담당 몫(Master 회신 `msg_977cc256c020`).
+- **배포 승인 대기**: AI 자동 블로그 `e9eca638`(복귀 `dpl_7h5EbsMUng9JbAtuZ9ykXFpEwu2t`)·티스토리 `345bc333`(복귀 `dpl_DNztLs9bY2gyL5ieC3emoK3MPpzw`) — 빌드·공개 전환·실계정 4종 모두 주인님 승인 필요. 재검수·배포 금지(Master).
+
+## 4. 작업 규칙(요약)
+- 편집 전 점유, 커밋은 `node scripts/commit-paths.mjs`·공용 문서는 `safe-commit.mjs`(새 파일은 commit-paths — safe-commit은 새 파일을 빈 내용으로 커밋할 수 있음), push·stash·force·`--no-verify` 금지, `git add/rm`으로 공용 스테이징 직접 수정 금지
+- 회신 파일은 매번 새 이름, 보내기 전 첫 줄 제목·대상 SHA 확인
+- 유료 호출·운영 DB 쓰기·배포는 주인님 승인 뒤, `.env*`에 아무것도 쓰지 않음
+- 주인님께는 쉬운 한국어 존댓말(「계약」 대신 「동작 규칙」, 동그라미 숫자 금지), 끝에 비용 리포트
+
+## 이어받은 세션 작업 기록
+(다음 세션이 날짜·한 일·SHA·남은 일을 여기에 추가)
