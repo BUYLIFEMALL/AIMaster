@@ -1,6 +1,12 @@
 # 작업 중요 지침 — 에러 해결 기록 · 점검 체크리스트
 
 
+## 2026-11-28 [역할: mall-design-builder] 맥미니 `git push`가 pre-push 대량 삭제 검사에서 30분 가까이 멈춤 (공용 `scripts/check-index-health.mjs`, Claude-macb2bfront)
+- **증상**: 맥미니(SMB)에서 `git push origin master`가 pre-push 훅 `check-index-health.mjs --push` 단계에서 끝나지 않음(26분, 노드 CPU 3% — 거의 SMB 읽기 대기). 원격 변경 0.
+- **원인**: 올릴 범위가 4,091커밋(로컬 `origin/master`가 오래 안 갱신됨)인데 검사가 커밋마다 `git ls-tree -r` 2번(파일 약 1만 9천 개) + `git diff` 1번을 실행 → 약 1.2만 번 호출, SMB에서 커밋 1개 32초.
+- **해결**: 범위 전체의 지운 파일을 `git log --no-renames --diff-merges=first-parent --diff-filter=D --name-only` 한 번으로 받고, 50개 넘게 지운 커밋만 트리 수를 읽음(트리 절반 축소는 삭제 100개 초과라 삭제 검사에 포함). 옵션이 안 되는 옛 git은 예전 커밋별 검사로 돌아감. 실제 4,103커밋 0.6초, 표본 41개 예전 방식과 불일치 0, 시험 `scripts/check-index-health.test.mjs` 10개(중간 대량 삭제 뒤 되살림·병합 첫 부모·여러 ref·옛 git 복귀). `bdc009eac`. 멈춘 push는 Master 지시로 본인 백그라운드 작업만 정식 중지(검사 단계·전송 전, 원격 변경 0).
+- **다음부터 확인**: push 전 `git rev-list --count origin/master..HEAD`가 수백 이상이면 다른 세션 커밋이 섞인 것 — 내 범위만 올리는지 Master 순번 확인. git 명령 강제 종료(`kill`)는 하지 않고, 본인이 띄운 작업만 정식 중지.
+
 ## 2026-11-27 [역할: ecommerce-image] 팀 빌드 대기열 0 확인 뒤 십여 초 사이에 다른 세션 빌드가 시작돼 3~10초 겹침 (`free-image-studio` v1.11 · `free-music-studio` v1.74)
 
 - 증상: 대기열 0을 확인하고 버전 커밋을 한 뒤 `deploy.mjs --go`를 실행했다. 그 사이 20:38:34에 무료음악 v1.74 빌드가 시작돼, 20:38:48에 시작한 무료 이미지 v1.11과 겹쳤다(두 배포 모두 Ready, 취소·재실행 없음, Master `msg_3d0e9888cb8b`).
