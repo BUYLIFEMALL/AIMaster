@@ -95,7 +95,7 @@ export default function GuidePage() {
       <div className="grid gap-3 md:grid-cols-2">
         <div className="rounded-xl border border-teal-200 bg-teal-50 p-4 text-[13px] leading-relaxed text-teal-900">
           <p className="font-extrabold">💡 팁</p>
-          <p className="mt-1">엑셀에서 표를 복사해 「붙여 넣기」 칸에 넣으면 파일 없이도 바로 채워집니다. 미리보기 칸을 누르면 그 칸부터 인쇄를 시작해 쓰다 남은 라벨지를 아낄 수 있습니다.</p>
+          <p className="mt-1">엑셀에서 표를 복사해 「붙여 넣기」 칸에 넣으면 파일 없이도 바로 채워집니다. 미리보기 칸을 누르면 그 칸부터 인쇄를 시작해 쓰다 남은 라벨지를 아낄 수 있고, 「AI 쇼핑몰 주문·매출 리포트」에서 주문번호 목록(개인정보 제외)을 라벨로 바로 넘겨 받을 수도 있습니다.</p>
         </div>
         <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-[13px] leading-relaxed text-amber-900">
           <p className="font-extrabold">⚠ 주의</p>

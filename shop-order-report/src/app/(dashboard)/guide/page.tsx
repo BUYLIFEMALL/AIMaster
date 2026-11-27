@@ -87,7 +87,7 @@ export default function GuidePage() {
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div className="rounded-xl border border-teal-200 bg-teal-50 p-4 text-[13px] leading-relaxed text-teal-900">
           <p className="font-extrabold">💡 팁</p>
-          <p className="mt-1">한 달에 한 번 지난달 주문 파일(구매확정 포함)을 올리면 월별 추이가 쌓입니다. 이 PC 브라우저에 계속 보관되므로 몇 달 치를 나란히 볼 수 있습니다.</p>
+          <p className="mt-1">한 달에 한 번 지난달 주문 파일(구매확정 포함)을 올리면 월별 추이가 쌓입니다. 이 PC 브라우저에 계속 보관되므로 몇 달 치를 나란히 볼 수 있고, 필요한 주문은 「셀러 라벨·QR·서류 자동화」로 바로 넘겨 라벨을 인쇄할 수 있습니다(개인정보 제외).</p>
         </div>
         <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-[13px] leading-relaxed text-amber-900">
           <p className="font-extrabold">⚠ 주의</p>
