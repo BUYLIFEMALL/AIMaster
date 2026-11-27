@@ -4127,3 +4127,4 @@ AG-UI가 사용자 지시로 제출한 [발견 사항 8건](BACKLOG_20261127_AG_
 - **Claude-blog 정식 인수.** `1f4eb75e1`의 고유 문서 인계 및 `msg_3c1cd9a14614` 수신 확인을 대조했다. `CC-BLOG-01`의 기존 블로그 업무로 복귀하고 SNS는 Codex-sns가 맡는다. `e9eca6385`·`345bc333` 빌드/공개/실계정 승인 상태는 유지한다. BLOG-PPLX에서 이미 인계한 앱을 제외한 다음 미배정 앱 범위를 고른다.
 - **Claude-music 정식 인수.** 반납서 지문·`5cd37d954` 역할/인수 문서·`97f3cd7cb` 해제 및 `msg_e4e35231e208` 수락을 확인했다. 기존 Windows Tester 단말은 현재 Orca 목록에 없다. 실제 FFmpeg·tar·Job의 실행 조건 및 장비별 증거를 읽기 전용 준비하고, Windows 독립 NTFS·보호 설치 경로·서명자·APFS·운영 발행은 기존 선행조건을 유지한다.
 - 세 역할의 복귀와 연락처는 총괄표 및 개별 역할 문서에 기록했다. 공용 `.ai/TEAM.md`의 기존 미커밋 변경은 보존하고, 해당 변경의 작업자와 정리된 뒤 공식 연락처 행을 동기화한다.
+- **전달 기록.** AG-UI 공급사명 공유 한 파일 `msg_87e8b2e991f6`, Claude-ebiz 셀러 라벨 승인 자료 `msg_2d2db6bbbc7e`, Claude-blog 미배정 BLOG-PPLX 후보 `msg_b909a5301113`, Claude-music 0.8.9 실기 검수 조건 `msg_88f5098298ec`.
