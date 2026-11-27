@@ -13,12 +13,14 @@ import { TextOverlayDialog } from "./TextOverlayDialog";
 import { parseSaved } from "@/lib/studio/folderView";
 import { DONE_LIMIT, elapsedLabel, splitQueue, thumbTargets, timeLabel } from "@/lib/studio/queueView";
 import { useDismiss } from "./useDismiss";
+import { STATUS_PICKS, bulkDeleteMessage, deleteKind, deletableIds, idsByStatus, keepDeletable, toggleMany, type DeleteKind } from "@/lib/studio/bulkDelete";
 import { isKind, messageOf, useEngine } from "./useEngine";
 
 const noSubscribe = () => () => {};
 const card = "rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4";
 const button = "rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-bold text-black disabled:opacity-40";
 const ghost = "rounded-lg border border-[var(--line)] px-3 py-2 text-xs disabled:opacity-40";
+const danger = "rounded-lg border border-red-500/60 px-3 py-2 text-xs font-bold text-red-200 disabled:opacity-40";
 
 const ACTION_LABEL: Record<Action, string> = {
   confirm: "엔진에 확인",
@@ -75,6 +77,9 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
   const [now] = useState(() => createHolder(new Map<string, string | null>()));
   const [dir, setDir] = useState<DirHandle | null>(null);
   const [confirmReplace, setConfirmReplace] = useState<string | null>(null);
+  // 일괄 삭제(2026-11-28) — 고른 접수 번호와 확인 창. 목록이 3초마다 바뀌므로 화면에는 지금도 지울 수 있는 것만 센다(sel)
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [confirmBulk, setConfirmBulk] = useState(false);
   // 문구 넣기 창 — 연 순간의 접수 번호·전체 열쇠(회원|연결|작업)만 기억하고, 그리는 줄은 늘 최신 목록에서 찾는다
   const [overlayOpen, setOverlayOpen] = useState<{ requestId: string; key: string } | null>(null);
   // 보기: 묶음별(기본) / 전체 — 플랜 docs/PLAN_20261125_GALLERY_SEND_OVERLAY.md A
@@ -258,22 +263,28 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
         const r = await saves.saveOnce(row, () => engine.fetchArt(jobId), write, { force });
         return r.saved ? `저장했습니다: ${r.info.name}` : `이미 저장한 그림입니다: ${r.info.name}`;
       }
-      if (action === "dismiss" || action === "discard") {
-        if (action === "dismiss") {
-          try {
-            await dismissRow(engine, id);
-          } catch (e) {
-            if (!isKind(e, "notFound")) throw e; // 엔진에서 이미 사라진 작업이면 기록만 지운다(연결·상태가 바뀐 경우는 멈춘다)
-          }
-        }
-        // 받았는지 모르는 접수는 사용자가 「기록에서 지우기」를 고른 것이므로 지운다(엔진이 그렸다면 엔진 창에 남는다).
-        if (await engine.forget(id, { force: true })) {
-          saves.forget(id);
-          // 맡기다 만 묶음에서 이 접수 번호의 장을 뺀다(지운 그림이 「이어서 맡기기」로 되살아나지 않게). 내용이 같은 다른 장은 그대로다.
-          dropFromDraft(window.localStorage, memberId, id);
-        }
-      }
+      if (action === "dismiss" || action === "discard") return void (await deleteOne(id, action));
     });
+  };
+
+  /** 한 장 지우기 — 카드의 「지우기」·「기록에서 지우기」와 일괄 삭제가 같은 길을 쓴다 */
+  const deleteOne = async (id: string, kind: DeleteKind): Promise<boolean> => {
+    if (!engine || !saves) return false;
+    if (kind === "dismiss") {
+      try {
+        await dismissRow(engine, id);
+      } catch (e) {
+        if (!isKind(e, "notFound")) throw e; // 엔진에서 이미 사라진 작업이면 기록만 지운다(연결·상태가 바뀐 경우는 멈춘다)
+      }
+    }
+    // 받았는지 모르는 접수는 사용자가 「기록에서 지우기」를 고른 것이므로 지운다(엔진이 그렸다면 엔진 창에 남는다).
+    if (await engine.forget(id, { force: true })) {
+      saves.forget(id);
+      // 맡기다 만 묶음에서 이 접수 번호의 장을 뺀다(지운 그림이 「이어서 맡기기」로 되살아나지 않게). 내용이 같은 다른 장은 그대로다.
+      dropFromDraft(window.localStorage, memberId, id);
+      return true;
+    }
+    return false;
   };
 
   // 확인 창이 열리면 「그만두기」로 포커스를 옮긴다. Esc로 닫고, 닫히면 창을 연 버튼으로 돌려준다(공용 훅 —
@@ -302,6 +313,44 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
     void withRow("__all__", async () => {
       const r = await cancelAll(engine);
       return `${r.cancelled}개를 멈췄습니다${r.failed ? ` (${r.failed}개는 멈추지 못했습니다)` : ""}. 다시 그리려면 줄마다 「다시 시작」을 눌러 주세요.`;
+    });
+  };
+
+  // 일괄 삭제 — 고른 것 가운데 지금도 지울 수 있는 것만(sel). 한 장씩 차례로, 실행 직전 다시 확인해 그사이 진행 중이 된 것은 건너뛴다.
+  const sel = useMemo(() => keepDeletable(selected, rows), [selected, rows]);
+  const allIds = useMemo(() => deletableIds(rows), [rows]);
+  const bulkBusy = working.has("__bulkdel__");
+  const bulkCancel = useRef<HTMLButtonElement | null>(null);
+  // 확인 창을 여는 버튼은 「선택한 N개 삭제」 하나라 그 버튼에 ref를 붙인다 — 닫히면(Esc 포함) 그 버튼으로 초점이 돌아간다
+  const bulkOpener = useDismiss<HTMLButtonElement>(confirmBulk, () => setConfirmBulk(false));
+  useEffect(() => {
+    if (confirmBulk) bulkCancel.current?.focus();
+  }, [confirmBulk]);
+
+  const doBulkDelete = () => {
+    if (!engine || !saves) return;
+    const targets = rows.filter((r) => sel.has(r.requestId)).map((r) => ({ id: r.requestId, kind: deleteKind(r) }));
+    setConfirmBulk(false);
+    void withRow("__bulkdel__", async () => {
+      let deleted = 0;
+      let skipped = 0;
+      let failed = 0;
+      for (const t of targets) {
+        if (!t.kind) {
+          skipped++;
+          continue;
+        }
+        try {
+          if (await deleteOne(t.id, t.kind)) deleted++;
+          else skipped++;
+        } catch (e) {
+          // 끝난 작업이 아니게 됐거나 연결이 바뀌면 지우지 않는다(건너뜀). 그 밖의 오류만 실패로 센다. 한 장이 실패해도 나머지는 계속한다.
+          if (isKind(e, "invalid") || isKind(e, "stale")) skipped++;
+          else failed++;
+        }
+      }
+      setSelected(new Set());
+      return bulkDeleteMessage({ deleted, skipped, failed });
     });
   };
 
@@ -411,7 +460,13 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
   );
 
   const renderCard = (r: Row) => (
-    <li key={r.requestId} className={`${card} flex flex-col gap-3`}>
+    <li key={r.requestId} className={`${card} flex flex-col gap-3 ${sel.has(r.requestId) ? "ring-2 ring-red-400/70" : ""}`}>
+      {deleteKind(r) && (
+        <label className="flex min-h-10 w-fit cursor-pointer items-center gap-2 pr-2 text-xs">
+          <input type="checkbox" checked={sel.has(r.requestId)} disabled={bulkBusy} onChange={() => setSelected((s) => toggleMany(s, [r.requestId]))} aria-label={`${r.title} 삭제 대상으로 선택`} className="h-4 w-4" />
+          삭제 선택
+        </label>
+      )}
       <div className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-[var(--line)]">
         {shownThumbs[r.requestId] ? (
           // eslint-disable-next-line @next/next/no-img-element -- 엔진에서 받은 그림(blob 주소)이라 이미지 최적화 대상이 아니다
@@ -546,6 +601,50 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
         </section>
       )}
 
+      {confirmBulk && (
+        <section role="alertdialog" aria-modal="false" aria-labelledby="bulk-title" aria-describedby="bulk-desc" className={`${card} border-red-500/60`}>
+          <h2 id="bulk-title" className="text-sm font-bold">
+            선택한 {sel.size}개를 지울까요?
+          </h2>
+          <p id="bulk-desc" className="mt-2 text-sm text-[var(--muted)]">
+            끝난 작업은 엔진 목록과 이 브라우저 기록에서, 확인이 필요한 접수는 이 브라우저 기록에서 지웁니다. 지운 기록은 되돌릴 수 없습니다. 이미 저장해 둔 그림 파일은 PC 폴더에 그대로 남습니다.
+          </p>
+          <div className="mt-3 flex gap-2">
+            <button type="button" onClick={doBulkDelete} disabled={!sel.size} className={danger}>
+              🗑 {sel.size}개 지우기
+            </button>
+            <button type="button" ref={bulkCancel} onClick={() => setConfirmBulk(false)} className={ghost}>
+              그만두기
+            </button>
+          </div>
+        </section>
+      )}
+
+      {mode === "gallery" && rows.length > 0 && (
+        <section aria-label="여러 개 지우기" className={`${card} space-y-2`}>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => setSelected((s) => toggleMany(s, allIds))} disabled={!allIds.length || bulkBusy} aria-pressed={allIds.length > 0 && sel.size === allIds.length} className={ghost}>
+              {allIds.length > 0 && sel.size === allIds.length ? "☑ 전체 해제" : `☐ 전체 선택(${allIds.length})`}
+            </button>
+            {STATUS_PICKS.map((p) => {
+              const ids = idsByStatus(rows, p.id);
+              return (
+                <button key={p.id} type="button" onClick={() => setSelected(new Set(ids))} disabled={!ids.length || bulkBusy} className={ghost}>
+                  {p.label}({ids.length})
+                </button>
+              );
+            })}
+            <button type="button" onClick={() => setSelected(new Set())} disabled={!sel.size || bulkBusy} className={ghost}>
+              선택 해제
+            </button>
+            <button type="button" ref={bulkOpener} onClick={() => setConfirmBulk(true)} disabled={!sel.size || bulkBusy} className={danger}>
+              {bulkBusy ? "지우는 중…" : `🗑 선택한 ${sel.size}개 삭제`}
+            </button>
+          </div>
+          <p className="text-xs text-[var(--muted)]">대기 중·그리는 중인 그림은 「취소」한 뒤에 지울 수 있습니다. 「완료만」 같은 버튼은 그 상태만 새로 고릅니다.</p>
+        </section>
+      )}
+
       {mode === "queue" ? (
         <div className="space-y-6">
           <section aria-labelledby="q-active" className="space-y-3">
@@ -597,9 +696,20 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
                         {g.counts.needCheck > 0 && ` · 확인 필요 ${g.counts.needCheck}`}
                       </p>
                     </div>
-                    <button type="button" onClick={() => saveGroup(g)} disabled={!n || working.has(`__bulk__${g.key}`)} className={button}>
-                      {working.has(`__bulk__${g.key}`) ? "저장하는 중…" : n ? `✅ 완성 그림 모두 저장(${n}장)` : "저장할 새 그림 없음"}
-                    </button>
+                    <div className="flex flex-wrap gap-2">
+                      {(() => {
+                        const ids = deletableIds(g.rows);
+                        const all = ids.length > 0 && ids.every((id) => sel.has(id));
+                        return (
+                          <button type="button" onClick={() => setSelected((s) => toggleMany(s, ids))} disabled={!ids.length || bulkBusy} aria-pressed={all} className={ghost}>
+                            {all ? "☑ 이 묶음 선택 해제" : `☐ 이 묶음 전체 선택(${ids.length})`}
+                          </button>
+                        );
+                      })()}
+                      <button type="button" onClick={() => saveGroup(g)} disabled={!n || working.has(`__bulk__${g.key}`)} className={button}>
+                        {working.has(`__bulk__${g.key}`) ? "저장하는 중…" : n ? `✅ 완성 그림 모두 저장(${n}장)` : "저장할 새 그림 없음"}
+                      </button>
+                    </div>
                   </div>
                   <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{g.rows.map(renderCard)}</ul>
                 </section>

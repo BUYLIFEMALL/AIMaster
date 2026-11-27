@@ -271,10 +271,10 @@ test("좁은 화면·키보드 — 위쪽 접는 메뉴, 초점 표시, 눌림·
     const src = await read(`components/studio/${file}.tsx`);
     assert.equal((src.match(/role="alertdialog"/g) ?? []).length >= n && (src.match(/useDismiss(<[^>]+>)?\(/g) ?? []).length, n, file);
   }
-  // 작업 화면: 교체 확인 창 1 + 문구 넣기 창 1(TextOverlayDialog, 2026-11-25) — 창마다 훅 하나
+  // 작업 화면: 교체 확인 창 1 + 문구 넣기 창 1(TextOverlayDialog, 2026-11-25) + 일괄 삭제 확인 창 1(2026-11-28) — 창마다 훅 하나
   const jobsDlg = await read("components/studio/JobsScreen.tsx");
-  assert.equal((jobsDlg.match(/role="alertdialog"/g) ?? []).length + (jobsDlg.match(/<TextOverlayDialog/g) ?? []).length, 2, "JobsScreen 창 수");
-  assert.equal((jobsDlg.match(/useDismiss(<[^>]+>)?\(/g) ?? []).length, 2, "JobsScreen");
+  assert.equal((jobsDlg.match(/role="alertdialog"/g) ?? []).length + (jobsDlg.match(/<TextOverlayDialog/g) ?? []).length, 3, "JobsScreen 창 수");
+  assert.equal((jobsDlg.match(/useDismiss(<[^>]+>)?\(/g) ?? []).length, 3, "JobsScreen");
   assert.ok(sidebar.includes("max-h-[calc(100vh-3.5rem)] overflow-y-auto"), "메뉴가 길어도 화면 안에서 굴린다");
   assert.ok(sidebar.includes("h-10 w-10"), "메뉴 버튼 40px");
   // 화면마다: 고르는 버튼은 눌림 상태를, 오류는 알림을, 확인 창은 제목·설명을 알린다
