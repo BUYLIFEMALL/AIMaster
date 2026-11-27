@@ -85,6 +85,7 @@ const MENU_GROUPS = [
       { href: "/resale", label: "분양", icon: "🏬" },
       { href: "/stats", label: "통계", icon: "📊" },
       { href: "/staff", label: "직원", icon: "🛡️" },
+      { href: "/guide", label: "사용 가이드", icon: "📖" },
     ],
   },
 ] as const;
