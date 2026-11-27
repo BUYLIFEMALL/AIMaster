@@ -78,3 +78,8 @@
   - 시험: 원문 차단 시험 9/9(출력 [`competitor-notice-test-out.txt`](competitor-notice-test-out.txt), SHA-256 `1ed95e65fef817ebaaf629e326d8b1798c311d24c685e4ba59d026f1f600255c`), `tsc --noEmit` 0, 바꾼 5파일 ESLint 0(앱에 설정 파일이 없어 `eslint-config-next/core-web-vitals`를 임시 지정), 기존 retention·expansion·partners 9·partners-database 8 통과. 외부 API·DB·배포 0.
   - 주의: 격리 사본에서 retention 시험이 `docs/evidence/member-retention-actions.json`을 다시 써서 패치에서 뺐다(6경로만).
   - 남은 일: 맥미니 독립 검수 → Master 판정 → 공유 반영 지시가 있을 때만 반영. 화면 실물(375px 포함) 확인은 반영 후.
+- **2026-11-27 · 맥미니 P3 지적 보완(Master `msg_1bf515b314a8`)** — 맥미니 `msg_d98e10b0edb7`의 두 P3(개발 Strict Mode 효과 재실행 때 안내가 사라짐, 삭제 실패 저장소에서 새로고침 때 다시 보임)를 `ResearchFailureNotice.tsx`·시험 파일 두 경로만 고쳤다. 보완판 패치 [`competitor-notice-impl-6paths-v2.patch`](competitor-notice-impl-6paths-v2.patch)(기준 `00679423e`, 294줄 추가·3줄 삭제, SHA-256 `cf33b23a7f61bd75dc2c3c69f92a7f0a2cdce814076103de3b2a7a662c39faea`, `git apply --check` 통과).
+  - 바뀐 blob: `ResearchFailureNotice.tsx` e032a4e8 → `b849347514a90826a38b5def5ee1de358ebe7b0e`, 시험 e685e2d6 → `38900a6cb327dca8a13014ba6880a087bb0d7000`. 나머지 4경로 blob 그대로.
+  - 고친 내용: 효과가 빈 결과를 받으면 덮어쓰지 않음, 상태에 jobId를 함께 담아 다른 작업에는 예전 안내를 보이지 않음, `removeItem` 실패 때는 표시하지 않음.
+  - 단위 시험 11/11(새 2개는 각각 구현 전 실패 확인) — 출력 [`competitor-notice-test-out-v2.txt`](competitor-notice-test-out-v2.txt) SHA-256 `e3fedb0e3a1b5fcde03846aaa3e0294a3e849b8ee92d2c9e1de06ec15969912b`. tsc 0, 컴포넌트 ESLint 0, retention·expansion·partners·partners-database 통과.
+  - 실제 React 회귀: 설치된 React 18.3.1 개발판 `<StrictMode>` + Playwright 실제 Edge(보이는 창) [`strict-mode-check/`](strict-mode-check/). 고치기 전 `result-before.json` A 안내 0·C 지우기 실패 때 1(결함 재현) → 고친 뒤 `result-after.json` A 1·B 0·C 0·D 0, 외부 요청 0, pass true.
