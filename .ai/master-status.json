@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T22:33:20.279Z",
+  "checkedAt": "2026-11-27T23:02:17.526Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -15120,29 +15120,30 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-27T22:33:20.279Z",
+      "at": "2026-11-27T23:02:17.526Z",
       "timezone": "Asia/Seoul",
-      "trigger": "07:30 기존 Master 정기 메시지 msg_2705ba7827d4 수신. 스케줄러 07:30:01 성공(0), 다음 08:00.",
-      "scope": "07:02 이후 Orca·Git·신규 결과/인수인계, 체크포인트와 harness rev102 seq1093, 11개 검토 표시와 Support, 19개 카테고리 잔여 및 미배포, 사용자 요청과 공용 점유, GT1·Mac·Admin 접근을 대조.",
+      "trigger": "08:00 기존 Master 정기 메시지 msg_109badba0b98 수신. 스케줄러 08:00:01 성공(0), 다음 08:30.",
+      "scope": "07:33 이후 Orca 보고, Git·결과 문서 2건, harness rev102 seq1104·체크포인트와 11개 검토 표시 및 Support, 카테고리 19개, 미배포·공용 점유·GT1/Mac/Admin 접근·관리자 요청 대조.",
       "evidence": [
-        "이전 점검 이후 예약 전 새 작업자 결과·인수인계나 관리자 작업 지시 없음. B2B Lab 이력 07b9c050과 플래너 v1.16 결정 3efe8a3c는 open.",
-        "Claude-video가 msg_6c658cb7bc7a에서 팀 등록부의 term_04e0c718 주소와 현재 역할을 직접 확인. AVS v1.39 버전·이전 실기 근거 c9effb37b/38541aef9/39911ea5d 대조. 문서 1파일 정정 msg_8302c436cf3c 대기열 등록.",
-        "AGY 등록 주소 확인 실패, AdminPC Orca 미응답. 미커밋 공용 파일 범위 보존."
+        "Claude-video 0ffd832c4 역할과 6ec41a12c AVS 배포 표시 정정 수락. AVS v1.39 큰 내레이션 감쇠 실기 미검수 유지.",
+        "원스톱 v1.61 배포 기록 및 고정 후보 68b7ed7d, 068462dc1 7경로·패치 SHA-256, Mac 집중 34/34·모의 2/2·375px·시작 검수 대조. 오프라인 자료 9fe1e2ec5, 실제 렌더 0.",
+        "미배포 목록의 확인 기록과 대조해 이미지 v1.15, 원스톱 v1.61, Shots v1.52를 카테고리 원장에 반영. 기존 배포 기록만 검토.",
+        "새 작업 지시 0. Lab 이력 07b9c050·플래너 3efe8a3c는 open. AdminPC 원격 미응답, AGY 등록 주소 미확인, 기존 공용 파일 편집 유지."
       ],
-      "judgment": "영상 담당은 본인 수락으로 확인. AVS 과거 기록을 역할 문서에 정합화한다. 큰 내레이션 감쇠 실기는 미검수이고 반복 유료 검수 없음.",
-      "nextAction": "영상 담당의 문서 1파일 결과 회수 후 Master 확인. B2B Lab·플래너·기존 배포와 미확인 인수는 기존 재개 조건 뒤.",
-      "unverified": "역할 파일 정정 배정의 수락과 실제 완료, Lab 이력 및 승인, Admin 연결, AGY 현재 주소 및 기존 Realty/ECOM 검수 수락. 새 운영 접속 없음.",
+      "judgment": "영상 문서와 모의·화면·시작 검수는 확인된 범위에서 종료. 원스톱 실렌더는 지정 AdminPC와 승인된 오프라인 입력이 가용할 때 재개. 승인·입력 없이 중복 배정 없음.",
+      "nextAction": "AdminPC Orca 복구 확인 후 원스톱 실제 MP4 켬/끔 1개씩만 배정. B2B Lab·플래너와 기존 배포는 각각 기존 승인·입력에 따라 진행.",
+      "unverified": "원스톱 실렌더·전체 인증 화면, 정식 빌드와 배포, AdminPC와 AGY의 최신 연결, B2B 실제 Lab 이력과 승인. 19개 카테고리 전체 운영 새 접속 없음.",
       "ownerCoverage": {
         "CC-WORKSPACE-01": "Mac 인수 확인 유지. v1.16 승인 요청 open, 정식 Mac 회귀는 환경 뒤.",
         "CC-B2B-BACK-01": "0115·0116 초안 확보, 07b9c050 이력 요청 open. 저장공간 0077 격리 원자성 대조, Master의 실제 적용 여부·도구·승인 확인 뒤 재개.",
         "CC-B2B-FRONT-01": "pre-push 로컬 독립 통과. 원격 반영 범위 또는 모바일 시험 입력 확인 뒤 재개.",
-        "CC-ECOM-01": "무료 이미지 모의 근거 유지. 지정 설치판과 Admin 실기 순번 대기.",
+        "CC-ECOM-01": "무료 이미지 v1.15 기존 배포 기록 반영. 설치판과 실제 Animagine 렌더 순번 대기.",
         "CC-BLOG-01": "티스토리 고정 후보·ZIP 보존 근거 유지. 기존 승인 순번 대기.",
-        "CC-MOVIE-01": "Claude-video 등록 단말과 역할 본인 확인. AVS v1.39 기록과 연락처의 역할 문서 정정 msg_8302c436cf3c 배정.",
+        "CC-MOVIE-01": "Claude-video 역할 확인과 AVS 기록 정정 완료. 원스톱 고정 후보와 오프라인 자료 확인, AdminPC 연결 후 실렌더.",
         "CC-MUSIC-01": "설치판 포장 사전 대조 유지. Windows 설치와 두 앱 연결 시험 순번 대기.",
         "CC-REALTY-01": "Mac 등록 주소 유지, 기존 사용자 입력 후 동일 배정 수락 확인.",
         "AG-UI-01": "등록 GT1 주소 미노출. 담당 수락 또는 기존 승인 Lab 확보 후.",
-        "CX-QA-01": "W01y 모의 완료, 기존 정확한 ECOM 인수 liveness 미확인으로 재배정 보류.",
+        "CX-QA-01": "원스톱 집중·375px·시작 검수 완료. 실제 인코딩·전체 로그인 화면 및 기존 ECOM 인수 별도.",
         "CC-SNS-01": "D2 기존 적용 기록 정합화. AIF v1.44 우선의 승인·배포 순번 유지.",
         "CC-SUPPORT-01": "신규 직접 지시 없음. 전담 범위 유지."
       }
@@ -15991,10 +15992,10 @@
     },
     {
       "category": "이미지",
-      "stage": "무료이미지 운영 v1.14, 비교 보호·계열 후보 Mac 독립 통과.",
-      "next": "무료 이미지 표시 후보 독립 검수. Admin 기존 렌더 근거 재사용, 현재 연결과 Animagine·설치판 확인 대기.",
+      "stage": "기존 배포 기록상 무료 이미지 운영 v1.15. 비교 보호와 표시 후보는 기존 Mac 독립 근거 유지.",
+      "next": "공용 설치판·Animagine 및 실제 렌더는 기존 순번과 AdminPC 연결 뒤.",
       "coordinator": "Ecom·AGY / Master",
-      "reviewedAt": "2026-11-27T19:46:02.022Z"
+      "reviewedAt": "2026-11-27T23:02:17.526Z"
     },
     {
       "category": "쓰레드",
@@ -16012,17 +16013,17 @@
     },
     {
       "category": "영상",
-      "stage": "AVS v1.39 1080p·두 트랙 실기 기존 증거, 큰 내레이션 감쇠 미관측.",
-      "next": "기존 영상 후보 경계 유지, 유료 재시도 없음.",
+      "stage": "AVS v1.39 배포 및 기존 1080p·두 트랙 실기. 큰 내레이션 감쇠 미검수.",
+      "next": "원스톱 음량 후보 오프라인 준비 완료. AdminPC 연결 뒤 켬/끔 실제 MP4 검수.",
       "coordinator": "Movie / Master",
-      "reviewedAt": "2026-11-27T18:14:33.887Z"
+      "reviewedAt": "2026-11-27T23:02:17.526Z"
     },
     {
       "category": "유튜브",
-      "stage": "YVS1단계실검색/AI 담당운영완료·Shots1.51/원스톱1.59/플레이리스트1.42",
-      "next": "기완료검색/AI재실행0·공용인코더미배포/나머지개별문서현담당확인",
+      "stage": "기존 배포 기록상 Shots v1.52·쇼츠 원스톱 v1.61. YVS 1단계 및 플레이리스트 v1.42 기존 기록 유지.",
+      "next": "원스톱 v1.62 음량 68b7ed7d 독립 합성·375px·시작 검수 완료. 실렌더 및 빌드·배포는 별도.",
       "coordinator": "Movie·Music / Master",
-      "reviewedAt": "2026-11-17T16:58:50.290Z"
+      "reviewedAt": "2026-11-27T23:02:17.526Z"
     },
     {
       "category": "블로그",
