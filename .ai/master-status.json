@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T14:45:58.514Z",
+  "checkedAt": "2026-11-27T14:50:52.706Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -9,11 +9,11 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-QA-01",
       "title": "공용 엔진 시작·완료 저장 실패 복구",
-      "status": "in_progress",
-      "delivery": "start_save_snapshot_and_retry_backoff_corrections_sent",
-      "sha": "ef318e0e0",
-      "next": "동일 두 파일에서 시작 저장의 재시도 시간과 다른 저장 혼입을 보정한다. 고정 보정 뒤 Mac 독립 1회, 설치판은 승인과 이 보정의 독립 검수 대기.",
-      "evidence": "894b01885 A+B+C. 0.8.9 및 0.9.0 양쪽 모의 진단: 시작 저장 실패는 작업 정체, 완료 저장 실패는 정리 누락과 재실행 시 결과 중복, 비동기 호출에서 미처리 거부. msg_84db6cdbdde3 요청 및 Master 판정, msg_2b9a1ce2a010 전송 접수. 실행 전 저장 실패는 대기/실행 0, 회복 뒤 한 번. 완료 이후 실패는 결과 재실행·중복 정리 없이 저장만 지연 재시도. 별도 큐 진행·단일 타이머·재시도 간격과 이전 접수·멈춤 검수 보존. 강제 종료 D·E, cancel/dismiss 및 main.mjs 제외. 소스 고지 검사 0. msg_942af4308b63 / ef318e0e0b224205c50be4ae1fee9aff2964244e 정확 두 파일, engine tree fce13913edbabb87ffc61e8222fc42d3201ed37e, queue blob 687578ffb12f89258d0090e945896ec974d27973, 시험 blob 68f693ef3b98081fffee78283de4295fe8f03c76, diff SHA-256 b41aada62433a404e47d8a7f41b0ebbe36b717763cc5fa827a4e9067781ac7cf. 작성자 신규 6/6×25, 전체 1064 pass/26 skip. Master 고정 blob 임시 모의 2건. (1) 시작 실패 뒤 60초 타이머 전 순차 pump 4회로 저장 1→5회, 실행 0. (2) 먼저 넣은 다른 범위 멈춤 저장과 시작 저장을 겹치고 후자만 EIO, 3회 쓰기 중 마지막 실패, 실행 0, 메모리 queued, 디스크 running. 두 보정 msg_722b5a043ef6 기존 담당·두 파일 지정. Mac 검수 배정은 새 합본 대기. 설치판·공개·운영 미실행."
+      "status": "reviewing",
+      "delivery": "fixed_start_snapshot_and_backoff_mac_independent_sent",
+      "sha": "03a1b6679",
+      "next": "Mac mini가 고정 03a1b6679의 재시도 간격, 시작 전 디스크 상태·취소·완료 저장, 기존 호환을 독립 검수한다. Windows 설치 후보는 승인과 복구 검수 후.",
+      "evidence": "894b01885 A+B+C. 0.8.9 및 0.9.0 양쪽 모의 진단: 시작 저장 실패는 작업 정체, 완료 저장 실패는 정리 누락과 재실행 시 결과 중복, 비동기 호출에서 미처리 거부. msg_84db6cdbdde3 요청 및 Master 판정, msg_2b9a1ce2a010 전송 접수. 실행 전 저장 실패는 대기/실행 0, 회복 뒤 한 번. 완료 이후 실패는 결과 재실행·중복 정리 없이 저장만 지연 재시도. 별도 큐 진행·단일 타이머·재시도 간격과 이전 접수·멈춤 검수 보존. 강제 종료 D·E, cancel/dismiss 및 main.mjs 제외. 소스 고지 검사 0. msg_942af4308b63 / ef318e0e0b224205c50be4ae1fee9aff2964244e 정확 두 파일, engine tree fce13913edbabb87ffc61e8222fc42d3201ed37e, queue blob 687578ffb12f89258d0090e945896ec974d27973, 시험 blob 68f693ef3b98081fffee78283de4295fe8f03c76, diff SHA-256 b41aada62433a404e47d8a7f41b0ebbe36b717763cc5fa827a4e9067781ac7cf. 작성자 신규 6/6×25, 전체 1064 pass/26 skip. Master 고정 blob 임시 모의 2건. (1) 시작 실패 뒤 60초 타이머 전 순차 pump 4회로 저장 1→5회, 실행 0. (2) 먼저 넣은 다른 범위 멈춤 저장과 시작 저장을 겹치고 후자만 EIO, 3회 쓰기 중 마지막 실패, 실행 0, 메모리 queued, 디스크 running. 두 보정 msg_722b5a043ef6 기존 담당·두 파일 지정. Mac 검수 배정은 새 합본 대기. 설치판·공개·운영 미실행. msg_67d26877c5d1 및 03a1b6679628737927098c4397113b079e90ced8 git show --check, 정확 두 경로, tree 506c0be1a759e1bdb5428e583afc1eed9d908142, queue blob cbc188ae7878153279e746e8eadca171afae640b, 시험 blob 30341fdea663e519056f6cccee23b81d51d4089a 및 diff SHA-256 c0736576d54e5f73347b4ec4234dd6648b73ee0264aa92ef8f5c5f1ba9cf11e6 대조. 작성자 집중 9/9·33/33 각 25회, 전체 1067 pass/26 skip. 보정은 타이머까지 시작을 막고 다른 저장에는 확정 전 시작 상태를 넣지 않음. Mac 독립 msg_8b096492e580 전송 접수, 결과 대기."
     },
     {
       "task_id": "ENGINE-090-WINDOWS-LOCAL-CANDIDATE",
@@ -14223,10 +14223,10 @@
     },
     {
       "owner": "CC-MUSIC-01",
-      "state": "pump 저장 복구 후보 ef318e0e0 제출. Master 모의 점검에서 시작 실패 뒤의 재시도 시간과 디스크 상태 두 문제 확인.",
-      "next": "같은 두 파일 보정 뒤 Mac 독립 1회. 로컬 설치 후보는 별도 승인 및 복구 검수 후.",
-      "evidence": "msg_942af4308b63 / 고정 tree·두 blob·patch SHA와 Master 모의 2건 / msg_722b5a043ef6",
-      "reviewedAt": "2026-11-27T14:45:58.514Z",
+      "state": "시작 저장 재시도 간격과 다른 저장 혼입 보정 03a1b6679의 원본 및 시험 보고 확인.",
+      "next": "Mac mini 독립 msg_8b096492e580 및 Windows 로컬 후보 기존 승인 대기.",
+      "evidence": "msg_67d26877c5d1 / 03a1b6679 git show·tree·패치 SHA / msg_8b096492e580",
+      "reviewedAt": "2026-11-27T14:50:52.706Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
@@ -14247,10 +14247,10 @@
     },
     {
       "owner": "CX-QA-01",
-      "state": "고정 18dac3b34에서 54/54 Mac 독립 검수 합격.",
-      "next": "기존 pump 보정 고정본이 도착한 뒤 해당 저장 실패와 정상 흐름만 검수한다.",
-      "evidence": "msg_0ca3530e62eb / 로그 sha256 9a532dd4f9985be77e80bf6c75378faa8780e19370f73ec4fd05461451645304",
-      "reviewedAt": "2026-11-27T14:40:25.741Z",
+      "state": "엔진 저장 복구 후보의 고정 SHA로 Mac 독립 요청을 보냈다.",
+      "next": "03a1b6679 시작·완료의 저장 실패, 기존 호환을 확인한 뒤 회신.",
+      "evidence": "msg_8b096492e580 / 03a1b6679",
+      "reviewedAt": "2026-11-27T14:50:52.706Z",
       "evidenceLevel": "Master audited disclosed evidence and delivery separately from actual execution."
     },
     {
