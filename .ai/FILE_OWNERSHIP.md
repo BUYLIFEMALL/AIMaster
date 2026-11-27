@@ -1783,3 +1783,4 @@ ECOM-DETAIL-V150-LOGIN-CHECK / Codex(eCommerce)·CC-ECOM-01 해제: 5b28e5657 (�
 MOV-M3-SCRIBE-PREFLIGHT / CC-MOVIE-01 등록: 주인님 자율 후속·공유 지시, Master 알림 msg_e5769a52a583. .ai/results/MOV-M3-SCRIBE-PREFLIGHT-CC-MOVIE-01.md만. 공식 요금·AVS/원스톱 계약·로컬 합성 시료 대조. 제품·유료·배포·운영 무변경.
 
 MOV-M3-SCRIBE-PREFLIGHT / CC-MOVIE-01 점유 해제: 2026-11-27, 점유 d34b3cb3a, 결과 0352fa9a4. 공식 배치 요금과 60초 합성 시료 확인. 유료 호출·제품·운영 0.
+ECOM-TO-EBIZ-20261127 / Codex(eCommerce)·CC-ECOM-01 등록: 주인님 Codex-ebiz 인계 지시. docs/HANDOFF_20261126_ECOMMERCE_TEMP_CODEX.md 하단 모의 검수·인계 한 줄만.
