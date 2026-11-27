@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T11:13:45.757Z",
+  "checkedAt": "2026-11-27T11:16:04.209Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -30,10 +30,10 @@
       "reviewer": "CX-MASTER-01",
       "title": "Workspace v1.67 고정 후보 공개",
       "status": "reviewing",
-      "delivery": "v167_production_ready_catalog_and_zip_gates_separate",
+      "delivery": "production_ready_and_local_version_synchronized",
       "scopeRef": "174c14d03 앱 트리 3c7a12acc99204ace803031fbe6ec9f626634c8e + 버전 표기만",
-      "next": "버전 표기 한 로컬 경로 동기화 결과 대기. 운영 카탈로그 및 시험 계정 신규 ZIP 업로드는 별도 승인.",
-      "evidence": "msg_a037a93e68fa 사용자 직접 1빌드/강의 키 나중, CMD-20261127-009, Master 순번 msg_1b756ba529ea. a2f0dc512·4dd7a3c8e 미포함. 경쟁 배포는 티스토리 msg_ad24ae57446b로 대기 큐. msg_47698eeb0c35 고정 174c14d03 + 버전 1바이트, dpl_5vFS5pv5Aku5RhG48MUBZQRQvz5i Ready, 빌드 1회. 담당 v1.67 chunk·키 유지·503 안내 확인, Master /login·robots·ai.txt 200. 프로그램 카탈로그 현 v1.66 담당 확인. 로컬 version.ts만 동기화 허용 msg_b20c32cbfc7c. 티스토리 Workspace 순번 대기 해소 알림 msg_2d6f3aa14025, 정확 345bc333 승인 선행."
+      "next": "카탈로그 v1.67 동기화와 570쪽 ZIP 실계정 업로드의 별도 범위를 확인한다.",
+      "evidence": "msg_a037a93e68fa 사용자 직접 1빌드/강의 키 나중, CMD-20261127-009, Master 순번 msg_1b756ba529ea. a2f0dc512·4dd7a3c8e 미포함. 경쟁 배포는 티스토리 msg_ad24ae57446b로 대기 큐. msg_47698eeb0c35 고정 174c14d03 + 버전 1바이트, dpl_5vFS5pv5Aku5RhG48MUBZQRQvz5i Ready, 빌드 1회. 담당 v1.67 chunk·키 유지·503 안내 확인, Master /login·robots·ai.txt 200. 프로그램 카탈로그 현 v1.66 담당 확인. 로컬 version.ts만 동기화 허용 msg_b20c32cbfc7c. 티스토리 Workspace 순번 대기 해소 알림 msg_2d6f3aa14025, 정확 345bc333 승인 선행. msg_22523dcb7252 버전 하나 6b53f2c62, 역할/미배포 기록 및 점유 해제 7a1e653bc, 새 배포·카탈로그 DB·ZIP 0."
     },
     {
       "task_id": "FREE-IMAGE-375-MODEL-ROW-WRAP",
@@ -86,10 +86,10 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-QA-ADMIN-01",
       "title": "엔진 데스크톱 업데이트 받기 및 종료 로그 오류",
-      "status": "reviewing",
-      "delivery": "fixed_desktop_two_path_candidate_admin_qa_sent",
-      "next": "Admin 독립 후보 결과 및 범위 검토 뒤 공유 적용을 결정한다. 공개 설치물 새 빌드는 별도.",
-      "evidence": "Mac msg_ec26dd1f3d91→msg_bc07a27389d0: 0.8.9 뒤 한국어 조사, 표시 버전 오인 정정. GT1 msg_4dfe297c4e36: 격리 Electron 버튼이 상대 /downloads URL을 직접 전달, 실제 트레이 클릭은 미실행. 공식 절대 URL GET·112075313B·SHA 일치. Music msg_d16e4d1ddf32: desktop/main.cjs:285 및 창 파괴 후 child exit send 별도 결함. Admin 전담 msg_59aa082d44d9, 다운로드 msg_135d310a53db 수락 msg_c0207cb85eab. msg_e4155a5db185 음악 실제 브라우저와 이미지 302→200 EXE 112075313B 및 SHA 일치. 0.8.8/0.8.9 데스크톱 상대 URL 결함 확인, 구버전 설치 앱 클릭은 미검증. msg_a68827eb2a81 Mac 0.7.5 서버 복구 후 Electron 빈 화면 관측, 원인 미확정. 읽기 진단 msg_d16e4d1ddf32. 격리 수정 msg_d2c2b3c4b30d, 0.9.0 설계 799fbf836/ msg_045e30128685는 코드·빌드 미승인. msg_0e1999f4fc90 및 222f919b5, 기준 desktop 650e57c9b4df519b0f51f3cfb60bb72feebedf61; beb8f0734a07cd41f0c4fea74e041eb5ea73371613d7c2b7c889675731e55a6f 정확 두 경로 Master 확인. 작성자 모의 원본 1/7→후보 7/7. Admin 격리 검수 msg_6b306fb726f1."
+      "status": "in_progress",
+      "delivery": "admin_independent_eight_pass_exact_two_path_integration_sent",
+      "next": "Claude-music 두 경로 로컬 반영 결과를 확인한다. 설치판 패키징 0.8.10/0.9.0과 실제 수정판 실행은 별도.",
+      "evidence": "Mac msg_ec26dd1f3d91→msg_bc07a27389d0: 0.8.9 뒤 한국어 조사, 표시 버전 오인 정정. GT1 msg_4dfe297c4e36: 격리 Electron 버튼이 상대 /downloads URL을 직접 전달, 실제 트레이 클릭은 미실행. 공식 절대 URL GET·112075313B·SHA 일치. Music msg_d16e4d1ddf32: desktop/main.cjs:285 및 창 파괴 후 child exit send 별도 결함. Admin 전담 msg_59aa082d44d9, 다운로드 msg_135d310a53db 수락 msg_c0207cb85eab. msg_e4155a5db185 음악 실제 브라우저와 이미지 302→200 EXE 112075313B 및 SHA 일치. 0.8.8/0.8.9 데스크톱 상대 URL 결함 확인, 구버전 설치 앱 클릭은 미검증. msg_a68827eb2a81 Mac 0.7.5 서버 복구 후 Electron 빈 화면 관측, 원인 미확정. 읽기 진단 msg_d16e4d1ddf32. 격리 수정 msg_d2c2b3c4b30d, 0.9.0 설계 799fbf836/ msg_045e30128685는 코드·빌드 미승인. msg_0e1999f4fc90 및 222f919b5, 기준 desktop 650e57c9b4df519b0f51f3cfb60bb72feebedf61; beb8f0734a07cd41f0c4fea74e041eb5ea73371613d7c2b7c889675731e55a6f 정확 두 경로 Master 확인. 작성자 모의 원본 1/7→후보 7/7. Admin 격리 검수 msg_6b306fb726f1. Admin msg_8ca017cbcac4 독립 모의 8/8, 지연 캡처 원본 오류 재현. 보고서 SHA 2f1ba45c502091e78b3301f81a8549bbe21d8165c192eb3c281c078c11e4270d 확인, 분리 인덱스 7a1e653bc strict 적용 통과. Music 결과 접수 msg_4f0982fdfdd5, 정확 두 경로 로컬 배정 msg_48ab69439ed8. 다른 작업자의 icon.png 보존."
     },
     {
       "task_id": "FMS-SONG-ETA-RECENT-SAMPLES",
@@ -9211,10 +9211,10 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "Tistory 고정 후보 운영 기준·복귀 대조",
-      "status": "waiting_human",
-      "delivery": "fixed_twenty_path_release_evidence_and_live_rollback_verified",
-      "next": "고정 345bc333의 Vercel 빌드/공개 승인 대기. 운영 기준은 확인한 v2.02 배포다.",
-      "evidence": "msg_b2e9a00f72ae after exact isolated browser result. msg_036da1ed0339 report SHA-256 8ab4c20b4abdcB99247e27c0a0a689c752856b74fab83149a41248f0e25ed691 verified; Vercel confirmed READY production dpl_DNztLs9bY2gyL5ieC3emoK3MPpzw and live tistory-auto-blog.buylife.xyz alias. No release."
+      "status": "in_progress",
+      "delivery": "user_fixed_candidate_only_single_slot_sent",
+      "next": "Claude-blog가 고정 후보 345bc333과 v2.03 버전·확장만 포함해 승인 1회 빌드 후 Ready·별칭·버전 결과를 보고한다.",
+      "evidence": "msg_b2e9a00f72ae after exact isolated browser result. msg_036da1ed0339 report SHA-256 8ab4c20b4abdcB99247e27c0a0a689c752856b74fab83149a41248f0e25ed691 verified; Vercel confirmed READY production dpl_DNztLs9bY2gyL5ieC3emoK3MPpzw and live tistory-auto-blog.buylife.xyz alias. No release. CMD-20261127-011. 사용자 질문창 「고정 후보만 배포」 보고 msg_4e8262eca0fd, 280파일 후보 사본 경로 있음, 팀 대기열 0 담당 확인. Master 순번 msg_3907ab40fc38: 고정 지문 및 복귀 dpl_DNztLs9bY2gyL5ieC3emoK3MPpzw와 팀 대기열 재확인. 공유 HEAD 40여 파일 및 실계정 수집 제외."
     },
     {
       "task_id": "BLOG-AI-AB-SUBMIT-AUTH-LOCK-COMPARE",
