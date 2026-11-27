@@ -1,11 +1,11 @@
 # 쇼핑몰 디자인 UI 빌더(프론트)
 
-- 담당: **Claude(B2BFront)** `CC-B2B-FRONT-01` — Sub PC `codex-sub-20261119-mall-design`, 쇼핑몰 프런트 디자인 빌더. 이전 메인 세션 `claude-win-20261114-mall-design`에서 인수.
+- 담당: **Codex-b2bfront** `CC-B2B-FRONT-01` — GT1_Mega `term_eaa6a84d-4e2b-488d-8249-0748684f0ee4`, 쇼핑몰 프런트 디자인 빌더.
 - 맡은 폴더: `mall-builder/`의 디자인 빌더 범위(`src/lib/builder/**`·`src/lib/theme.ts`·`src/lib/blocks.ts`·`src/app/s/[store]/admin/design/**`·`admin/home/**`·`home-blocks.tsx`, `(shop)/layout.tsx` 테마 주입부)
 - 카테고리: 이커머스
 - 주력 업무: **프로셀에서 구현한 쇼핑몰 프론트단 디자인 UI 빌더(위지위그) 개발 전담**(2026-11-14 주인님 지정). B2B+리셀러몰·분양몰·독립몰 세 몰 공통 코어, 백엔드 담당(`mall-builder` 역할)과 계속 조율
 - 담당 아님: 주문·결제·가격·정산·분양·공급사 등 운영 기능(백엔드 담당 `mall-builder`), 쿠팡 등 마켓 연동
-- 마지막 갱신: 2026-11-20 작업지시 요청 지침 등록 및 첫 후속 작업 배정·결과 제출.
+- 마지막 갱신: 2026-11-27 프런트 검수 순서와 F-01 커밋·점유 해제 확인.
 
 ## 작업지시 요청 지침
 
@@ -19,22 +19,24 @@
 | 프로그램 | 작업 | 시작 | 상태 |
 |---|---|---|---|
 | `mall-builder` | 태블릿 빠른 메뉴 격리 후보 `4fb95eaba` | 2026-11-19 | 제품 2파일·시험 1파일과 맥미니 독립 30/30·12개 폭 근거 고정. 격리 서버 실행이 도구 정책으로 차단되어 후보 URL 확인은 대기. Master가 실행 경로를 확보하면 `CX-QA-01`이 실화면 검수 |
-| `mall-builder` | 모바일 머리글 커스텀 하위 메뉴 | 2026-11-20 | Master 배정 `msg_e7b591e06154`, `4adbe7c47` 구현·관련 회귀 31/31. Mac 독립 검수 대기, 미배포. [현재 기능 플랜](../../mall-builder/docs/DESIGN_BUILDER_TRACKER.md) |
+| `mall-builder` | 모바일 머리글 커스텀 하위 메뉴 | 2026-11-20 | 최신 검수 후보 `59677aa21`. Mac 독립 단위 11/11·격리 Chromium 10/10, Windows 합성 화면 터치 에뮬레이션 4/4. 전체 몰·실기기 `NOT_RUN`. [검수 근거](../../.ai/results/FRONT-20261123-MOBILE-NAV-BOUNDARY-CC-B2B-FRONT-01.md) |
 | `mall-builder` | 태블릿·모바일 메뉴 배포 입력 대조 | 2026-11-20 | 선착수 보고 `msg_1c3101e82a56`, Master 범위 확인 `msg_04f9db56e24f`. 태블릿 단독 3경로·함께 반영 4경로 확인. [배포 입력 기록](../../.ai/results/FRONT-20261119-RELEASE-SCOPE-CC-B2B-FRONT-01.md) |
 
 ## 대기 중 (주인님 승인·결정 대기 포함)
 | 프로그램 | 작업 | 기다리는 것 | 근거 문서 |
 |---|---|---|---|
 | `mall-builder` | FRONT-20261119-QUICKBAR 휴대폰 빠른 메뉴와 편집기 미리보기 | 공개 샘플몰 v1.16에서 Mac 모바일 동작 통과. 실제 편집기 화면은 Lab 로그인 후 확인 | `.ai/results/FRONT-20261119-QUICKBAR-CX-QA-01.md` |
-| `mall-builder` | HOMETABS `489c888e6`+`9f6b1c131` | Mac 모의 검수 완료. Lab 다크 테마·VoiceOver 검수 대기 | `.ai/results/` |
+| `mall-builder` | 홈 상품 탭 `489c888e6`+`9f6b1c131`, 접근성 보완 `b9d20a1cc` | 합성 화면에서 제목 유무에 따른 탭 이름과 키보드 이동 확인. 지정 Lab 계정과 제어권 확보 뒤 다크 테마·VoiceOver 검수 | [검수 근거](../../.ai/results/FRONT-20261123-HOMETABS-ACCESSIBLE-NAME-CC-B2B-FRONT-01.md) |
 | `mall-builder` | S70 현금영수증 `50d3e6162`+`ee35d6eb1` | 0105 포함 격리 Lab 적용·빌드 1회 승인 `CMD-20261120-008`. 백엔드 적용 결과와 시험 자료 수신 후 주문서 실화면 검수 | 총괄 작업표 `B2B-20261119-S70-LAB` |
 | `mall-builder` | 다음 배포 묶음: `77c50f27c`·`90248e5b1`(+`7c8ee3a81`·`e4ba29947`)·`86e5ad1bf`·HOMETABS·QUICKBAR | Master 배포 순서 | 인수인계 문서 §4-2 |
 | `mall-builder` | Lab 반영된 프론트 묶음(템플릿 4차·어두운 머리글·갤러리 키보드·파란 단추 대비·3색 단추 전용 색·어두운 단추 올림, 출처 `7609748ad`) — 운영 몰 배포는 별도 | 실고객 UI QA037(로그인 대기) | `.ai/results/FRONT-20261117-03-CC-B2B-FRONT-01.md` |
 | `mall-builder` | 실화면 검수: 실제 Tab·키보드 눌림·터치·운영 상점, 어두운 테마 평면 단추 올림(FRONT-04로 해결, 실화면 미검수) | Lab Ready 뒤 Mac QA | 같은 결과 파일 |
+| `mall-builder` | F-01 몰 관리자 사용 가이드 `fdcd45728` | 승인된 화면에서 Edge 375px 메뉴, 키보드 포커스와 대표·직원 접근 확인. 실화면 `NOT_RUN` | [Codex-master 확인](../MASTER_DEVELOPMENT_PLAN_20261116.md#2026-11-27-1158-kst--b2b-인계-확인aif-점유-조정) |
 
-## 최근 완료 (최근 10개)
+## 최근 완료
 | 날짜 | 프로그램·버전 | 한 일 | 배포 |
 |---|---|---|---|
+| 2026-11-27 | `mall-builder` 미배포 | F-01 관리자 사용 가이드 `fdcd45728`, 격리 검증 10/10·관련 회귀 14/14. 점유 해제 `9dd32df23`. Codex-master가 매뉴얼 개편 범위를 완료 처리 | 미배포 |
 | 2026-11-19 | `mall-builder` 미배포 | FRONT-20261119-QUICKBAR 주인님 휴대폰 실기기 지적(빠른 메뉴가 상품 가림) → 767px 이하 머리글 카테고리 줄 단추 40×40·비가림 0·포커스 복귀·Esc(`c8a134486`, Mac 독립 12/12), 편집기 미리보기 단추 끔(`51d4b2207`). 시험 28/28 | 미배포(다음 묶음) |
 | 2026-11-18 | `mall-builder` 미배포 | FRONT-20261118-02 머리글 카테고리 탭 올림 글자 대비 7색 3.25~4.41 → 4.56~4.59(`77c50f27c`, QA045 PASS). FRONT-20261118-01 143 탭은 이미 6.57로 수정 0 | 미배포(다음 묶음) |
 | 2026-11-17 | `mall-builder` Lab | FRONT-20261117-04 어두운 테마 평면 단추 마우스 올림 피드백(12색 올림 대비 최저 5.72, `7609748ad`, QA031 PASS) | Lab 반영 |
@@ -48,10 +50,9 @@
 | 2026-11-15 | `mall-builder` v1.13 운영 | I13 권장 크기·I14 블록 스킨 1차(배너·카테고리·공지)·I16 카테고리 위아래 글·고정 상품·I17·I18·I22 본문 정렬·I25·I27 — 백엔드 함께 배포(S49) | 운영 v1.13 |
 
 ## 다음 첫 단계
-0. **[SubPC 인수인계 문서](../../mall-builder/docs/HANDOFF_20261119_MALL_DESIGN_FRONT_SUBPC.md)를 먼저 읽는다** — 규칙·현재 상태·검증 방법·함정 정리.
-1. [작업 플랜표](../../mall-builder/docs/DESIGN_BUILDER_TRACKER.md)·[상호 인수인계](../../mall-builder/docs/HANDOFF_DESIGN_BUILDER_BACKEND_SYNC.md) 확인, 작업 전 `docs/ACTIVE_WORK.md` 내 줄에 점유.
-2. Master께 새 장비 별칭·세션명·새 터미널 주소와 인수 확인을 보고. 이관 끝나기 전 새 제품 작업 착수 금지. QUICKBAR는 로컬 완료라 다시 시험하지 않음.
-3. 새 코드는 Master 배정 뒤에만. 커밋 도우미 출력 맨 끝 ⚠ 줄(공용 스테이징 맞추기 보류)을 반드시 읽는다.
+1. 작업 요청함과 [작업 플랜표](../../mall-builder/docs/DESIGN_BUILDER_TRACKER.md)에서 새 배정과 재개 조건을 확인한다. 편집 전 [작업 중 표](../ACTIVE_WORK.md)와 [상호 인수인계](../../mall-builder/docs/HANDOFF_DESIGN_BUILDER_BACKEND_SYNC.md)에서 파일 점유를 대조하고, 자기 범위를 등록한다.
+2. 승인된 전체 몰 URL의 후보 반영 근거, 시험 상품, 실기기를 확보하면 모바일 머리글부터 확인한다. 태블릿 빠른 메뉴, 편집기·홈 상품 탭·분양몰 템플릿, S70, 프런트 후보 묶음 순으로 이어간다.
+3. [이전 Sub PC 인수인계](../../mall-builder/docs/HANDOFF_20261119_MALL_DESIGN_FRONT_SUBPC.md)는 기존 검증 근거를 찾을 때 사용한다. 현재 작업 주소는 이 문서 상단을 따른다. 커밋 도우미의 공용 스테이징 경고가 있으면 Codex-master에게 보고한다.
 
 ## 주인님께 여쭐 것
 - 없음
