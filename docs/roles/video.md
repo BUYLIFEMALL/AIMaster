@@ -5,7 +5,13 @@
 - 맡은 폴더: `ai-video-studio/` · 공용 `ai-video-*` 기준 코드 · 영상 합치기 공용화(`video-edit-composer` 예정) · `infinite-loop-video/` · 내 PC 렌더러 영상 쪽(`video-to-gif/local-renderer` 영상 명령) · 실제로 함께 맡아 온 폴더: `shorts-onestop-studio/`(v1.59) · `shots/`(v1.51) · `music-video-studio/`(v1.31, 음악 담당과 겹침) · `video-to-gif/`(v1.33) · `youtube-viral-studio/`(v1.30) — 버전은 2026-11-18 코드 `version.ts`·이 파일 배포 기록 기준
 - 카테고리: 유튜브·멀티미디어(영상)
 - 주력 업무: 영상 연동 레퍼런스·영상 합치기·무료 브라우저/내 PC 렌더
-- 마지막 갱신: 2026-11-26 Codex(Video) — [임시 인수](../HANDOFF_20261126_VIDEO_TO_CODEX.md), AVS M2-2 Master 수락 및 [Shots v1.52·0079 순번 대조](../../.ai/results/SHOTS-V152-RELEASE-CC-MOVIE-01.md)
+- 마지막 갱신 2026-11-27 · Codex(Video). [임시 인수](../HANDOFF_20261126_VIDEO_TO_CODEX.md)
+
+## 2026-11-27 진행 및 검수
+
+- **뮤직비디오 자동화 v1.33 운영**. 왼쪽 보관함과 파일당 300MB를 반영했다. 시험 계정의 50.5MB와 300MB 합성본은 저장 완료됐고, 300MB+1바이트 요청은 거절됐다. Edge에서 300MB 재생·다운로드·SHA-256 일치와 시험 데이터 정리 후 빈 목록을 확인했다. 작품 화면의 최종 렌더·저장 버튼 경로와 한글 다운로드 파일명은 후속 확인 대상이다. [운영 검수](../../.ai/results/MOV-MVS-ARCHIVE-300-RELEASE-PREP-CC-MOVIE-01.md)
+- **GIF 개인정보 가림 M4 후보** `b2acfd842`. 시험 59/59·타입 검사, Edge 격리에서 네 유형·취소·교체·모바일 폭, FFmpeg 출력 가림 확인. 미배포이며 제품 WASM 내보내기는 Codex-test의 실기기 검수 범위에 전달했다. MacMini에는 일반 기능을 공유했다. [검수](../../.ai/results/MOV-M4-GIF-PRIVACY-READ-CC-MOVIE-01.md)
+- **Scribe M3 시험** `4a059ce84`. 지정 계정의 합성 한국어 60초 한 건을 2.50초에 받아썼다. 정규화한 169글자 차이 0개, 58개 낱말 시각 범위·순서 통과. AVS와 원스톱 제품 연결은 후속 범위다. [시험 기록](../../.ai/results/MOV-M3-SCRIBE-PREFLIGHT-CC-MOVIE-01.md)
 
 ## 작업지시 요청 지침 (2026-11-20 주인님 지시: 「왜 쉬고 있지 작업이 끝났으면 master에게 다음 작업지시 요청을 해서 작업을 할당 받거나 너가 해야될 다음 작업을 찾아서 master에게 작업지시 해달라고 요청해 작업지시 요청 지침으로 등록하고 앞으로 지키도록 해」)
 - **작업 결과를 Master에게 보고(ready_review)한 같은 턴 안에서 바로 다음 작업지시를 요청한다. 보고만 하고 대기 상태로 멈추지 않는다.**
