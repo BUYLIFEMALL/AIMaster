@@ -94,3 +94,12 @@ AVS 운영 기록 `2cad0a4e19ce26e71cdd504393ab677cf560ac84`와 현재 HEAD에�
 - `avs-asset-lookup-error.patch` SHA-256 `7b4d6452c8e5bd4e84ca9f07f0076781c7cad8ded6388168cd2b9ba5bd5322e9`.
 - `focused.log` SHA-256 `321b5bd51f39d6a1aa62ecf45835e9225d07042ea80ffe19ff2178dd02079476`.
 - `run-focused.mjs` SHA-256 `d0eb2c1b75a4901168933df1cd794802738b74c21536eb19bfbfe74d15bd44d0`, `manifest.json` SHA-256 `c8a1b61cc9e1a878557b724194c86fef298f18725c13fc0bb601fb459b4043b7`.
+
+## 공용 5경로 독립 검수 인계
+
+2026-11-27 · 배정 `msg_edf68a9267ed` · 착수 `msg_23cf485d9cc1` · 점유 `f12ae2008`.
+
+- 공유 HEAD `edf37150f591f1a7f4de52a67fa7304b706f22fd`의 기준 원본·세 사본은 모두 `82202884e42fe51fe7b82f9dbcf5aef1e4ad31d6`, AVS 라우트는 `b15e1bc02bcb947d295cdea9f09497ce9fd0e725`로 고정 패치의 기준과 일치했다. 다섯 경로 모두 인덱스와 일치했고 미커밋 변경이 없었다.
+- 점유표와 실제 작업표에서 다섯 경로에 겹친 다른 담당의 열린 작업을 찾지 못했다. 음악 담당의 뮤직비디오 `src/proxy.ts`·관련 시험은 다른 경로다. 공용 기준 호출의 `null` 동작과 현재 사본을 음악 담당에게 공유했다(`msg_8f87fd5b7b0d`).
+- 읽기 전용 ZIP `smb://GT1_MEGA/D/VideoQA/20261127/MOV-AVS-ASSET-LOOKUP-ERROR-5PATH-934f2189.zip`, SHA-256 `ce424900e02903f8ae1e14f606c272355664199b70e15a39453c44815c072a9a`, 3,957바이트. 로컬/UNC 지문 일치 및 ZIP 내부 세 파일을 확인했다. 고정 패치, 기존 집중 결과 로그, 공용 기본 `null`과 대조 순서를 적은 README를 담았다.
+- 맥미니 검수의 기존 순서를 유지한 읽기 대조 자료로 전달했다(`msg_6ce68bae982d`). 시험 재실행·공유 소스 반영·사본 동기화·운영·배포는 별도다.
