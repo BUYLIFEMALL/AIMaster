@@ -1,18 +1,29 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T11:52:35.255Z",
+  "checkedAt": "2026-11-27T11:58:08.906Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "BLOG-COLLECTOR-SHARED-0079",
+      "parent_task_id": "BLOG-COLLECTOR-4APP-PLAN",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "블로그 공용 글감 0079 운영 적용 전 무결성 검수",
+      "status": "in_progress",
+      "delivery": "production_scope_approved_candidate_revision_required",
+      "next": "Claude-blog가 버전 누락/NULL 요청 거절·cron·권한을 확인한 고정 후보를 제출한다. 확인 후 승인 원래 순서대로 운영 적용한다.",
+      "evidence": "사용자 별도 운영 결정 msg_597b88ebc478 및 순서 msg_d4e8268c3c96. 원본 확인창 만료로 미적용은 담당 보고, 원격 읽기 필요. Master 80a6712a0의 SQL에서 누락된 revision의 일반 비교가 NULL이 될 수 있음을 확인. 보완 msg_20f6a9ab82ae, 원본 재실행 없이 고정 후보 순서 msg_28d3b8e1e847. cron 없이 작성자 10/10; 실제 cron 및 명시 ACL/RLS 추가 검수. 현재 운영 SQL/빌드 0."
+    },
     {
       "task_id": "WS-ZIP-LARGE-ATTACHMENT-NOTICE",
       "parent_task_id": "WS-20261119-ZIP-504",
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-MASTER-01",
       "title": "Workspace 큰 ZIP 첨부 제외 안내 누락 진단",
-      "status": "in_progress",
-      "delivery": "two_path_candidate_review_returned_ephemeral_notice",
-      "next": "Claude-workspace가 완료 창 전용 표시 및 기존 이력 형태를 보존하는 두 경로 후속 후보를 제출한다.",
-      "evidence": "운영 승인 ZIP 완료 화면에서 50MiB 초과 첨부 제외 안내 불관찰(89049ea65). 진단 배정 msg_d0220315acf8. 새 운영 업로드, 제품 편집, 카탈로그 변경 없음. 영어 기본명·다른 공간 최근 목록은 별도 관찰이며 접근 격리 결함 미확인. msg_39cbd36a67f8·1bdd73066 정정: 50MiB 초과 안내가 운영 본문에 존재. 완료 창의 지속 요약은 없고 지나가는 토스트만 있다. 고정 08a8a7a17 계열 기준 ImportPanel.tsx와 importPanelDom.test.ts 정확 두 경로 안 A 격리 승인 msg_2bfd193117c3. 작은 ZIP·서버 응답·운영 쓰기는 별도. msg_e90adca6e156 격리 후보 SHA 948a0c0200e75de94406008795667ead0399a726a5794291faa00b5a2a069de7, Master 정확 ImportPanel.tsx와 importPanelDom.test.ts 및 패치 확인. 작성자 DOM 12/12, 기준 표시 3실패, 전체 624/624·tsc 보고. Master 검수에서 화면 전용 제외 상세가 로컬 이력에 함께 저장되고 미연결 첨부의 본문 위치 표현이 과도함을 확인. 두 경로 내 결과 전용·이력 보존·간결한 제목 보완 msg_3063b7be305a. 공유·운영 반영 0."
+      "status": "reviewing",
+      "delivery": "fixed_v2_two_paths_mac_independent_review_sent",
+      "next": "Mac mini의 격리 독립 결과 뒤 Master가 공유 반영을 판정한다.",
+      "evidence": "운영 승인 ZIP 완료 화면에서 50MiB 초과 첨부 제외 안내 불관찰(89049ea65). 진단 배정 msg_d0220315acf8. 새 운영 업로드, 제품 편집, 카탈로그 변경 없음. 영어 기본명·다른 공간 최근 목록은 별도 관찰이며 접근 격리 결함 미확인. msg_39cbd36a67f8·1bdd73066 정정: 50MiB 초과 안내가 운영 본문에 존재. 완료 창의 지속 요약은 없고 지나가는 토스트만 있다. 고정 08a8a7a17 계열 기준 ImportPanel.tsx와 importPanelDom.test.ts 정확 두 경로 안 A 격리 승인 msg_2bfd193117c3. 작은 ZIP·서버 응답·운영 쓰기는 별도. msg_e90adca6e156 격리 후보 SHA 948a0c0200e75de94406008795667ead0399a726a5794291faa00b5a2a069de7, Master 정확 ImportPanel.tsx와 importPanelDom.test.ts 및 패치 확인. 작성자 DOM 12/12, 기준 표시 3실패, 전체 624/624·tsc 보고. Master 검수에서 화면 전용 제외 상세가 로컬 이력에 함께 저장되고 미연결 첨부의 본문 위치 표현이 과도함을 확인. 두 경로 내 결과 전용·이력 보존·간결한 제목 보완 msg_3063b7be305a. 공유·운영 반영 0. msg_5ee691583cf2 v2 SHA b5ac1ae2210d22e3fe55f62713c0f7be1af1d941dd4bd5dc470e5b74e7ebd6e4, Master 정확 두 경로·별도 index HEAD 1aeecd498 strict 적용 확인. 누락 목록은 반환 결과에만 합치고 이력은 이전 형태, 제목의 본문 위치 단정 제거, 50줄 상한. 작성자 DOM 14/14·전체 626/626·tsc 0. Mac msg_64161fe1c5fd 기존 검수 뒤 독립 배정, 수락 미확인."
     },
     {
       "task_id": "MUSIC-STUDIO-COVER-LYRICS-EXTEND-PAID-QA",
@@ -31,11 +42,11 @@
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "AVS M2-2 Preview 실제 저장과 재열기",
-      "status": "in_progress",
-      "delivery": "temporary_candidate_alias_user_approved_sent",
+      "status": "reviewing",
+      "delivery": "authenticated_measure_save_and_reopen_done_display_recovery_unverified",
       "scopeRef": "v1.38 운영 기준과 e93564135 8경로. 앱 트리 8fec16ccefda65917db4313bca1cc535dea48b7c.",
-      "next": "Claude-video가 임시 검수 주소를 후보에만 연결해 지정 편집 검수 후 제거한다. 공식 별칭 유지.",
-      "evidence": "CMD-20261127-012, 사용자 3항목 승인 전언 msg_a8adc26d4f81, 세부 승인 준비 msg_593d3e3eda24. Master 기존 v1.38과 고정 8경로 근거 문서 대조. 기 승인 티스토리 종료 후 단독 배정 msg_468ed3cc996b. Preview 한 회만, 사용자가 직접 로그인, 전용 합성 자산 업로드 3개 이하·편집 행 1·동일 ID 저장 1~2회. 유료 생성과 운영 공개 승인 없음, 시작/실제 결과 미확인. msg_58115fd85674: Claude-video 수락·사전 읽기 완료. 팀 대기열 0, 지정 시험 계정 이용 권한 확인, 진행 생성 0. Preview 환경변수 0개로 인증/DB 환경 누락, 빌드 0·자료 업로드·저장 검수 미실행. 대체 방식은 담당이 사용자에게 결정 요청했으며 기존 Preview 승인으로 환경변경·production 대상 배포 확대 없음. CMD-20261127-015. 사용자 대체 방식 승인 후 첫 빌드 ERROR H4ByNSSn8xDo5q8pMSj9svbzNgpM(prefer-const), msg_6e7c3b3f64c0. Master 8fec16c→ab3fdebdf80e4b8ec4d5ac51cd65010c31d401dc 한 파일·4733b92f와 로컬 빌드 로그 검증, msg_20078bd4b26b 수락, 1d0850dcf 기록. 추가 사용자 1회 승인 msg_efbf601b3af3, 순번 msg_5bc0d429c90c. msg_b3d6dbe58605 dpl_9GFkJmwDUa7gg19eRkVxBAT4KZ1T Ready 및 공식 v1.38 유지, 총 2회. Master 후보 /edit 302·공식 /edit 307 확인. 사용자 Vercel/AVS 로그인 이후 합성 3개 이하·행 1·동일 ID 저장 1~2회. 실제 검수 아직. msg_5f5202687269 사용자 Vercel 및 AVS 로그인 완료 보고. 후보 화면의 *.vercel.app 비 API 요청을 middleware.ts:10~11이 공식 v1.38로 308 이동. Master 고정 운영 기준 코드 동일 확인. 편집·저장 0. 임시 별칭 등 대안은 담당이 사용자 결정 요청, 아직 연결·추가 빌드 없음. CMD-20261127-022 msg_f9b85552c9d2, 사용자 임시 avs-m22-qa.buylife.xyz 한 개 승인 및 검수 뒤 제거. 기존 Ready dpl_9GFkJmwDUa7gg19eRkVxBAT4KZ1T, 운영 별칭 v1.38 유지, 빌드 0. Master 정확 범위 msg_1f60a94f36ba 전송. 연결·저장 검수·제거 결과 미확인."
+      "next": "Claude-video가 실제 재열기 후 배경음량 재표시와 중복 클릭 검수에 필요한 기존 서버 자료와 추가 범위를 확인한다.",
+      "evidence": "CMD-20261127-012, 사용자 3항목 승인 전언 msg_a8adc26d4f81, 세부 승인 준비 msg_593d3e3eda24. Master 기존 v1.38과 고정 8경로 근거 문서 대조. 기 승인 티스토리 종료 후 단독 배정 msg_468ed3cc996b. Preview 한 회만, 사용자가 직접 로그인, 전용 합성 자산 업로드 3개 이하·편집 행 1·동일 ID 저장 1~2회. 유료 생성과 운영 공개 승인 없음, 시작/실제 결과 미확인. msg_58115fd85674: Claude-video 수락·사전 읽기 완료. 팀 대기열 0, 지정 시험 계정 이용 권한 확인, 진행 생성 0. Preview 환경변수 0개로 인증/DB 환경 누락, 빌드 0·자료 업로드·저장 검수 미실행. 대체 방식은 담당이 사용자에게 결정 요청했으며 기존 Preview 승인으로 환경변경·production 대상 배포 확대 없음. CMD-20261127-015. 사용자 대체 방식 승인 후 첫 빌드 ERROR H4ByNSSn8xDo5q8pMSj9svbzNgpM(prefer-const), msg_6e7c3b3f64c0. Master 8fec16c→ab3fdebdf80e4b8ec4d5ac51cd65010c31d401dc 한 파일·4733b92f와 로컬 빌드 로그 검증, msg_20078bd4b26b 수락, 1d0850dcf 기록. 추가 사용자 1회 승인 msg_efbf601b3af3, 순번 msg_5bc0d429c90c. msg_b3d6dbe58605 dpl_9GFkJmwDUa7gg19eRkVxBAT4KZ1T Ready 및 공식 v1.38 유지, 총 2회. Master 후보 /edit 302·공식 /edit 307 확인. 사용자 Vercel/AVS 로그인 이후 합성 3개 이하·행 1·동일 ID 저장 1~2회. 실제 검수 아직. msg_5f5202687269 사용자 Vercel 및 AVS 로그인 완료 보고. 후보 화면의 *.vercel.app 비 API 요청을 middleware.ts:10~11이 공식 v1.38로 308 이동. Master 고정 운영 기준 코드 동일 확인. 편집·저장 0. 임시 별칭 등 대안은 담당이 사용자 결정 요청, 아직 연결·추가 빌드 없음. CMD-20261127-022 msg_f9b85552c9d2, 사용자 임시 avs-m22-qa.buylife.xyz 한 개 승인 및 검수 뒤 제거. 기존 Ready dpl_9GFkJmwDUa7gg19eRkVxBAT4KZ1T, 운영 별칭 v1.38 유지, 빌드 0. Master 정확 범위 msg_1f60a94f36ba 전송. 연결·저장 검수·제거 결과 미확인. msg_69e8055e9047: 승인 임시 주소에서 실제 음량 측정 및 배경음악 80%→100%, POST 한 회/전용 편집 한 행/DB 저장값 1. 같은 ID GET 재열기 성공, 로컬 파일 요구로 배경음량 재표시 미확인, 이 회차 중복 클릭 근거 없음. Storage 0·외부 0, 시험 행 보존. 임시 별칭 제거 보고와 Master 외부 404·공식 /edit 307 확인, 증거 D:/avs-m22-evidence-claudevideo 화면 파일 존재. 추가 자료 수집 범위 msg_c2fa1a51240e, 재연결·빌드 미승인."
     },
     {
       "task_id": "BLOG-COLLECTOR-4APP-PLAN",
@@ -43,10 +54,10 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "4종 블로그 글 수집과 생성 연계 설계",
-      "status": "reviewing",
-      "delivery": "local_wp_plus_shared_migration_committed_scope_confirmation_pending",
-      "next": "Claude-blog의 네 앱 설계/공유 0079 승인과 격리 검수 근거 회신 대기. 운영 적용·배포는 별도.",
-      "evidence": "msg_390e6bad4142 사용자 설계 우선 전달, CMD-20261127-010, 설계 배정 msg_9eba49a545c2. naver-blog-agent, wp-blogger-auto, naver-blog-seo-studio, blog-keyword. 기존 WP 단독 구현과 새 공용 DB 권한 분리. 80a6712a0에 계획, WP 이식 및 중앙 0079 함께 들어옴. 이전 WP 전용 승인과 공용 영향은 대조 필요. 확인 요청 msg_3f013577efd4는 터미널 사용자 prompt에서 대기, 수신 미확인."
+      "status": "done",
+      "delivery": "separate_user_shared_storage_and_four_app_plan_approved",
+      "next": "순서는 0079 공용 스키마, WP, SEO, 키워드, 네이버 에이전트. 운영 스키마 검수는 BLOG-COLLECTOR-SHARED-0079로 추적한다.",
+      "evidence": "msg_390e6bad4142 사용자 설계 우선 전달, CMD-20261127-010, 설계 배정 msg_9eba49a545c2. naver-blog-agent, wp-blogger-auto, naver-blog-seo-studio, blog-keyword. 기존 WP 단독 구현과 새 공용 DB 권한 분리. 80a6712a0에 계획, WP 이식 및 중앙 0079 함께 들어옴. 이전 WP 전용 승인과 공용 영향은 대조 필요. 확인 요청 msg_3f013577efd4는 터미널 사용자 prompt에서 대기, 수신 미확인. msg_597b88ebc478·msg_d4e8268c3c96, 공용 글감 및 분류 2개 표·30일 정리·네 앱을 사용자 별도 선택, 설계 docs/PLAN_20261127_BLOG_COLLECTOR_4APP.md/80a6712a0 대조. CMD-20261127-023. 기존 WP 전용 스키마 승인의 확대가 아니다."
     },
     {
       "task_id": "AIF-TIKTOK-SUPABASE-LOCAL-QA",
@@ -142,10 +153,10 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "WP 블로거 글 수집 이식",
-      "status": "in_progress",
-      "delivery": "owner_user_direct_scope_reported_started",
-      "next": "담당 검수와 고정 후보 결과를 받아 DB/회원 격리·배포 승인 범위 및 결과를 확인한다.",
-      "evidence": "msg_a6ce6c1dc4f2 보고. 사용자 직접 범위는 wp-blogger-auto 플랜, 전용 테이블·출처·정리, 회원 Claude 1회, 구글 뉴스 RSS, 모의 검수/tsc/빌드와 사용자 승인 범위의 v1.06 1회 배포. Mac 문서 3개 보존. 제품 완료/배포는 미확인."
+      "status": "reviewing",
+      "delivery": "owner_local_pass_and_wba_column_applied_shared_gate_pending",
+      "next": "보완된 공용 0079 적용 결과를 확인한 뒤 승인 WP v1.06의 한 회 빌드 순번을 조정한다.",
+      "evidence": "msg_a6ce6c1dc4f2 보고. 사용자 직접 범위는 wp-blogger-auto 플랜, 전용 테이블·출처·정리, 회원 Claude 1회, 구글 뉴스 RSS, 모의 검수/tsc/빌드와 사용자 승인 범위의 v1.06 1회 배포. Mac 문서 3개 보존. 제품 완료/배포는 미확인. msg_597b88ebc478 작성자 WP 89/89·로컬 DB 10/10(cron 제외)·타입/로컬 build. wba_posts.source_bundle만 운영 적용은 담당 보고. 80a6712a0 미배포, 새 원고/수집 유료 실행 없음. wp-blogger-auto 운영 릴리스 미실행."
     },
     {
       "task_id": "B2B-NONCARD-PARTIAL-CANCEL-VERSION-BOUNDARY",
