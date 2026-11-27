@@ -1,0 +1,376 @@
+diff --git a/competitor-analysis/app/(dashboard)/keywords/[id]/jobs/[jobId]/page.tsx b/competitor-analysis/app/(dashboard)/keywords/[id]/jobs/[jobId]/page.tsx
+index 259ed3b..6c013e8 100644
+--- a/competitor-analysis/app/(dashboard)/keywords/[id]/jobs/[jobId]/page.tsx
++++ b/competitor-analysis/app/(dashboard)/keywords/[id]/jobs/[jobId]/page.tsx
+@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
+ import { CompetitorToggle } from "@/components/keywords/CompetitorToggle";
+ import { ReportButton } from "@/components/keywords/ReportButton";
+ import { SendToWorkspaceButton } from "@/components/keywords/SendToWorkspaceButton";
++import ResearchFailureNotice from "@/components/keywords/ResearchFailureNotice";
+ import type { ResultType } from "@/types/database.types";
+ import { KpiCard } from "@/components/dashboard/KpiCard";
+ import { CopyButton } from "@/components/ui/CopyButton";
+@@ -84,6 +85,7 @@ export default async function JobDetailPage({ params }: PageProps) {
+       <p className="text-xs text-mx-muted">
+         🕒 {formatDateTime(job.executed_at)} 분석 · 총 검색결과 {job.total_results?.toLocaleString() ?? "-"}건
+       </p>
++      <ResearchFailureNotice jobId={params.jobId} />
+ 
+       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+         <KpiCard icon="🔵" label="자연 검색결과" value={grouped.get("organic")?.length ?? 0} />
+diff --git a/competitor-analysis/components/keywords/JobListSidebar.tsx b/competitor-analysis/components/keywords/JobListSidebar.tsx
+index ea2470c..9efce7c 100644
+--- a/competitor-analysis/components/keywords/JobListSidebar.tsx
++++ b/competitor-analysis/components/keywords/JobListSidebar.tsx
+@@ -6,6 +6,7 @@ import { useRouter, usePathname } from "next/navigation";
+ import { runKeywordAnalysisAction } from "@/lib/actions/analysis";
+ import { deleteJobAction } from "@/lib/actions/keywords";
+ import { ApiKeyRequiredModal } from "@/components/settings/ApiKeyRequiredModal";
++import { stashResearchFailures } from "@/components/keywords/ResearchFailureNotice";
+ import { formatDate, formatTime } from "@/lib/format";
+ 
+ export interface JobListItem {
+@@ -14,6 +15,15 @@ export interface JobListItem {
+   engine: "google" | "naver";
+ }
+ 
++// 탭 저장소를 쓸 수 없으면(사생활 보호 모드 등) null — 안내만 빠지고 화면 이동은 그대로다.
++function tabStorage(): Storage | null {
++  try {
++    return window.sessionStorage;
++  } catch {
++    return null;
++  }
++}
++
+ const ENGINE_LABEL: Record<"google" | "naver", string> = { google: "구글", naver: "네이버" };
+ 
+ export function JobListSidebar({ keywordId, jobs }: { keywordId: string; jobs: JobListItem[] }) {
+@@ -34,6 +44,7 @@ export function JobListSidebar({ keywordId, jobs }: { keywordId: string; jobs: J
+       } else if (result.error) {
+         setError(result.error);
+       } else if (result.jobId) {
++        if (result.researchFailures) stashResearchFailures(tabStorage(), result.jobId, result.researchFailures);
+         router.push(`/keywords/${keywordId}/jobs/${result.jobId}`);
+       }
+     } finally {
+diff --git a/competitor-analysis/components/keywords/KeywordActions.tsx b/competitor-analysis/components/keywords/KeywordActions.tsx
+index ec9c433..8cbab98 100644
+--- a/competitor-analysis/components/keywords/KeywordActions.tsx
++++ b/competitor-analysis/components/keywords/KeywordActions.tsx
+@@ -5,6 +5,16 @@ import { useRouter } from "next/navigation";
+ import { runKeywordAnalysisAction } from "@/lib/actions/analysis";
+ import { deleteKeywordAction } from "@/lib/actions/keywords";
+ import { ApiKeyRequiredModal } from "@/components/settings/ApiKeyRequiredModal";
++import { stashResearchFailures } from "@/components/keywords/ResearchFailureNotice";
++
++// 탭 저장소를 쓸 수 없으면(사생활 보호 모드 등) null — 안내만 빠지고 화면 이동은 그대로다.
++function tabStorage(): Storage | null {
++  try {
++    return window.sessionStorage;
++  } catch {
++    return null;
++  }
++}
+ 
+ // "지금 분석하기" + "삭제" — 표 보기와 카드 보기가 같은 동작을 쓰도록 분리했다.
+ export function KeywordActions({ keywordId, compact = false }: { keywordId: string; compact?: boolean }) {
+@@ -24,6 +34,7 @@ export function KeywordActions({ keywordId, compact = false }: { keywordId: stri
+       } else if (result.error) {
+         setError(result.error);
+       } else if (result.jobId) {
++        if (result.researchFailures) stashResearchFailures(tabStorage(), result.jobId, result.researchFailures);
+         router.push(`/keywords/${keywordId}/jobs/${result.jobId}`);
+       }
+     } finally {
+diff --git a/competitor-analysis/components/keywords/ResearchFailureNotice.tsx b/competitor-analysis/components/keywords/ResearchFailureNotice.tsx
+new file mode 100644
+index 0000000..e032a4e
+--- /dev/null
++++ b/competitor-analysis/components/keywords/ResearchFailureNotice.tsx
+@@ -0,0 +1,128 @@
++"use client";
++
++// 2026-11-27 Master msg_8c4504ccfd49: 방금 실행한 분석에서 회사 조사 일부가 실패했을 때만, 그 결과 화면에서 한 번 보여 주는 안내.
++// 분석 버튼이 이번 실행의 실패 수·허용 코드만 이 탭(sessionStorage)에 jobId별로 남기고, 결과 화면이 한 번 읽은 뒤 바로 지운다.
++// 주소 쿼리·DB 저장·네트워크 호출 없음, 도메인·응답 원문 없음. 회사 정보가 없다는 이유로 실패를 추정하지 않는다.
++import { useEffect, useState } from "react";
++
++export type ResearchFailureCode =
++  | "auth" | "balance" | "tier" | "tier_or_balance" | "forbidden" | "rate_limit" | "model" | "setting" | "upstream" | "other";
++export interface ResearchFailures { failed: number; codes: Partial<Record<ResearchFailureCode, number>> }
++
++const ALLOWED: readonly ResearchFailureCode[] = [
++  "auth", "balance", "tier", "tier_or_balance", "forbidden", "rate_limit", "model", "setting", "upstream", "other",
++];
++
++interface TabStorage {
++  getItem(key: string): string | null;
++  setItem(key: string, value: string): void;
++  removeItem(key: string): void;
++}
++
++export function researchRunKey(jobId: string): string {
++  return "competitor-analysis:research-run:" + jobId;
++}
++
++function clean(value: unknown): ResearchFailures | null {
++  if (!value || typeof value !== "object") return null;
++  const raw = (value as { codes?: unknown }).codes;
++  if (!raw || typeof raw !== "object") return null;
++  const codes: Partial<Record<ResearchFailureCode, number>> = {};
++  let sum = 0;
++  for (const code of ALLOWED) {
++    const n = (raw as Record<string, unknown>)[code];
++    if (typeof n === "number" && Number.isInteger(n) && n > 0) {
++      codes[code] = n;
++      sum += n;
++    }
++  }
++  const failedRaw = (value as { failed?: unknown }).failed;
++  const failed = typeof failedRaw === "number" && Number.isInteger(failedRaw) && failedRaw > 0 ? failedRaw : sum;
++  if (failed <= 0 || sum <= 0) return null;
++  return { failed, codes };
++}
++
++/** 저장이 막혀도 예외 없이 false — 화면 이동은 그대로 이어진다. */
++export function stashResearchFailures(storage: TabStorage | null | undefined, jobId: string, failures: ResearchFailures): boolean {
++  const value = clean(failures);
++  if (!storage || !jobId || !value) return false;
++  try {
++    storage.setItem(researchRunKey(jobId), JSON.stringify(value));
++    return true;
++  } catch {
++    return false;
++  }
++}
++
++/** 그 작업의 안내를 한 번만 돌려주고 바로 지운다. 깨진 값·허용 밖 코드는 버린다. */
++export function takeResearchFailures(storage: TabStorage | null | undefined, jobId: string): ResearchFailures | null {
++  if (!storage || !jobId) return null;
++  const key = researchRunKey(jobId);
++  let text: string | null = null;
++  try {
++    text = storage.getItem(key);
++  } catch {
++    return null;
++  }
++  try {
++    storage.removeItem(key);
++  } catch {
++    // 지우지 못해도 안내 판단에는 영향 없음
++  }
++  if (!text) return null;
++  try {
++    return clean(JSON.parse(text));
++  } catch {
++    return null;
++  }
++}
++
++const CODE_LINES: Record<ResearchFailureCode, string> = {
++  auth: "Perplexity API 키가 맞지 않거나 사용할 수 없습니다. 설정 화면에서 본인 키를 다시 확인해 주세요.",
++  balance: "Perplexity 계정의 잔액(크레딧)이 부족합니다. Perplexity 결제 화면에서 잔액을 확인해 주세요.",
++  tier: "Perplexity 계정 등급이 이 요청에 필요한 등급보다 낮습니다. Perplexity 콘솔에서 사용 등급을 확인해 주세요.",
++  tier_or_balance: "Perplexity 계정 등급 또는 잔액(크레딧) 때문에 요청이 거절됐습니다. Perplexity 콘솔에서 등급과 잔액을 확인해 주세요.",
++  forbidden: "Perplexity가 이 키의 요청을 허용하지 않았습니다. 키의 프로젝트 권한을 확인해 주세요.",
++  rate_limit: "Perplexity 요청이 잠시 너무 많았습니다. 잠시 뒤에 다시 시도해 주세요.",
++  model: "Perplexity 모델을 지금 사용할 수 없습니다. 잠시 뒤에 다시 시도해 주세요.",
++  setting: "Perplexity 설정 값이 올바르지 않습니다. 설정 화면을 확인해 주세요.",
++  upstream: "Perplexity 서비스가 일시적으로 응답하지 않았습니다. 잠시 뒤에 다시 시도해 주세요.",
++  other: "회사 이름 정리나 저장 단계에서 문제가 있었습니다. 잠시 뒤에 다시 시도해 주세요.",
++};
++
++/** 고정 한국어 안내만 만든다(원문 없음). */
++export function researchFailureLines(failures: ResearchFailures): string[] {
++  const lines = [`이번 분석에서 회사 조사 ${failures.failed}곳을 가져오지 못했습니다. 나머지 결과와 분석은 그대로 저장됐습니다.`];
++  for (const code of ALLOWED) {
++    if (failures.codes[code]) lines.push(`${CODE_LINES[code]} (${failures.codes[code]}곳)`);
++  }
++  lines.push("원인을 해결한 뒤 「다시 분석」을 누르면 빠진 회사 정보를 다시 조사합니다.");
++  return lines;
++}
++
++export default function ResearchFailureNotice({ jobId }: { jobId: string }) {
++  const [failures, setFailures] = useState<ResearchFailures | null>(null);
++
++  useEffect(() => {
++    let storage: TabStorage | null = null;
++    try {
++      storage = window.sessionStorage;
++    } catch {
++      storage = null;
++    }
++    setFailures(takeResearchFailures(storage, jobId));
++  }, [jobId]);
++
++  if (!failures) return null;
++  const [head, ...rest] = researchFailureLines(failures);
++  return (
++    <div role="status" className="mx-card border-l-4 border-l-[#f59e0b] p-4 text-sm text-[#fde68a]">
++      <p className="font-semibold">⚠️ {head}</p>
++      <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">
++        {rest.map((line) => (
++          <li key={line}>{line}</li>
++        ))}
++      </ul>
++    </div>
++  );
++}
+diff --git a/competitor-analysis/lib/actions/analysis.ts b/competitor-analysis/lib/actions/analysis.ts
+index ed26ed0..e6aae07 100644
+--- a/competitor-analysis/lib/actions/analysis.ts
++++ b/competitor-analysis/lib/actions/analysis.ts
+@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
+ import { resolveApiKey } from "@/lib/apiKeys";
+ import { searchSerp, extractDomain } from "@/lib/serp/client";
+ import { researchCompanyByDomain, extractCompanyName } from "@/lib/ai/research";
+-import { isPerplexityRequestError } from "@/lib/ai/perplexityErrors";
++import { isPerplexityRequestError, type PerplexityErrorCode } from "@/lib/ai/perplexityErrors";
+ import { analyzeKeywordCompetitors } from "@/lib/ai/analysis";
+ import { generateHtmlReport } from "@/lib/ai/report";
+ import { latestProfiles } from "@/lib/retention";
+@@ -16,6 +16,8 @@ export interface RunAnalysisState {
+   error?: string;
+   needsApiKey?: string; // "serpapi" | "perplexity" | "openai"
+   jobId?: string;
++  /** 2026-11-27 Master msg_8c4504ccfd49: 방금 실행에서 회사 조사가 실패한 곳 수와 허용 코드별 수만(도메인·원문 없음). 실패가 없으면 넣지 않는다. */
++  researchFailures?: { failed: number; codes: Partial<Record<PerplexityErrorCode | "other", number>> };
+ }
+ 
+ /**
+@@ -44,6 +46,7 @@ export async function runKeywordAnalysisAction(keywordId: string): Promise<RunAn
+   if (!openaiKey) return { needsApiKey: "openai" };
+ 
+   try {
++    let researchFailures: RunAnalysisState["researchFailures"];
+     const serpResult = await searchSerp(
+       keyword.engine,
+       {
+@@ -105,6 +108,8 @@ export async function runKeywordAnalysisAction(keywordId: string): Promise<RunAn
+       if (profilesError) throw new Error("본인의 회사 조사 정보를 조회하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+       const existingDomains = new Set((existingProfiles ?? []).map((p) => p.domain));
+       const newDomains = uniqueDomains.filter((d) => !existingDomains.has(d));
++      // 이번 실행의 실패 수만 센다(도메인·원문은 담지 않음). 실패 결과를 회사 정보가 없다는 이유로 추정하지 않고 catch에서만 센다.
++      const failureCodes: Partial<Record<PerplexityErrorCode | "other", number>> = {};
+ 
+       // 서로 무관한 도메인 리서치라 병렬로 처리한다 — 순차로 하면 도메인이 많을 때
+       // Vercel 함수 제한 시간을 넘길 위험이 크다. 개별 실패가 전체 분석을 막지 않도록
+@@ -120,10 +125,14 @@ export async function runKeywordAnalysisAction(keywordId: string): Promise<RunAn
+             if (error) throw error;
+           } catch (err) {
+             // 2026-11-27 Master msg_11a6e5437824: 원문·키·도메인을 남기지 않고 고정 문구와 허용 코드만 기록한다(Perplexity 분류 코드, 그 밖은 other).
+-            console.error("경쟁사 회사 조사 실패", isPerplexityRequestError(err) ? err.code : "other");
++            const code = isPerplexityRequestError(err) ? err.code : "other";
++            console.error("경쟁사 회사 조사 실패", code);
++            failureCodes[code] = (failureCodes[code] ?? 0) + 1;
+           }
+         }),
+       );
++      const failed = Object.values(failureCodes).reduce((sum, n) => sum + (n ?? 0), 0);
++      if (failed > 0) researchFailures = { failed, codes: failureCodes };
+     }
+ 
+     const { data: profiles, error: namesError } = await supabase
+@@ -157,7 +166,7 @@ export async function runKeywordAnalysisAction(keywordId: string): Promise<RunAn
+ 
+     revalidatePath("/keywords");
+     revalidatePath(`/keywords/${keyword.id}`);
+-    return { jobId: job.id };
++    return researchFailures ? { jobId: job.id, researchFailures } : { jobId: job.id };
+   } catch (err) {
+     return { error: err instanceof Error ? err.message : "분석 중 오류가 발생했습니다." };
+   }
+diff --git a/competitor-analysis/tests/perplexity-errors.test.mjs b/competitor-analysis/tests/perplexity-errors.test.mjs
+index 4283d88..e685e2d 100644
+--- a/competitor-analysis/tests/perplexity-errors.test.mjs
++++ b/competitor-analysis/tests/perplexity-errors.test.mjs
+@@ -143,4 +143,88 @@ await t('OpenAI company-name failure with raw body is also logged as a fixed mes
+   assert.match(joined, /\bother\b/);
+ });
+ 
++// ---------- 2026-11-27 Master msg_8c4504ccfd49: 방금 실행의 부분 실패만 jobId 기반 일회성 안내 ----------
++await t('action returns only this run counts and allowed codes when a domain fails, and the same shape as before when none fail', async () => {
++  db.state.inserts.length = 0;
++  reset((url, init) => {
++    if (url.startsWith('https://api.perplexity.ai')) {
++      const domain = JSON.parse(init.body).messages[1].content;
++      if (domain.includes('fail.example')) return new Response(`requires usage tier 2 or higher, and your organization is on tier 0 ${RAW}`, { status: 402 });
++      return json({ choices: [{ message: { content: '회사 정보' } }] });
++    }
++    return json({ choices: [{ message: { content: '오케이 주식회사' } }] });
++  });
++  const res = await analysis.runKeywordAnalysisAction('kw-1');
++  assert.deepEqual(JSON.parse(JSON.stringify(res)), { jobId: 'job-1', researchFailures: { failed: 1, codes: { tier: 1 } } });
++  assert.ok(!JSON.stringify(res).includes(RAW) && !JSON.stringify(res).includes('fail.example'), 'no raw body or domain in the result');
++
++  db.state.inserts.length = 0;
++  reset((url) => json({ choices: [{ message: { content: url.startsWith('https://api.perplexity.ai') ? '회사 정보' : '회사' } }] }));
++  const ok = await analysis.runKeywordAnalysisAction('kw-1');
++  assert.deepEqual(JSON.parse(JSON.stringify(ok)), { jobId: 'job-1' }, 'no failures -> unchanged response');
++});
++
++const notice = await load('competitor-analysis/components/keywords/ResearchFailureNotice.tsx', {
++  react: 'export const useEffect = () => {}; export const useState = (v) => [v, () => {}];',
++  'react/jsx-runtime': 'export const jsx = () => null; export const jsxs = () => null; export const Fragment = "f";',
++});
++function tabStorage(throwing = false) {
++  const m = new Map();
++  return { m, getItem: (k) => { if (throwing) throw Error('blocked'); return m.has(k) ? m.get(k) : null; },
++    setItem: (k, v) => { if (throwing) throw Error('blocked'); m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } };
++}
++
++await t('stash then take returns the counts once for that job only; another job sees nothing', async () => {
++  const s = tabStorage();
++  assert.equal(notice.stashResearchFailures(s, 'job-1', { failed: 2, codes: { tier: 1, auth: 1 } }), true);
++  assert.equal(notice.takeResearchFailures(s, 'job-2'), null, 'another job sees nothing');
++  assert.deepEqual(JSON.parse(JSON.stringify(notice.takeResearchFailures(s, 'job-1'))), { failed: 2, codes: { tier: 1, auth: 1 } });
++  assert.equal(notice.takeResearchFailures(s, 'job-1'), null, 'shown once, then gone');
++  assert.equal(s.m.size, 0);
++});
++
++await t('blocked storage never throws (navigation can continue); malformed or unknown codes are dropped', async () => {
++  assert.equal(notice.stashResearchFailures(tabStorage(true), 'job-1', { failed: 1, codes: { tier: 1 } }), false);
++  assert.equal(notice.takeResearchFailures(tabStorage(true), 'job-1'), null);
++  assert.equal(notice.stashResearchFailures(null, 'job-1', { failed: 1, codes: { tier: 1 } }), false);
++  const s = tabStorage();
++  s.m.set(notice.researchRunKey('job-1'), '{broken');
++  assert.equal(notice.takeResearchFailures(s, 'job-1'), null);
++  assert.equal(s.m.size, 0);
++  s.m.set(notice.researchRunKey('job-1'), JSON.stringify({ failed: 3, codes: { tier: 1, evil: 5, auth: -2, other: 2 } }));
++  assert.deepEqual(JSON.parse(JSON.stringify(notice.takeResearchFailures(s, 'job-1'))), { failed: 3, codes: { tier: 1, other: 2 } });
++  s.m.set(notice.researchRunKey('job-1'), JSON.stringify({ failed: 0, codes: {} }));
++  assert.equal(notice.takeResearchFailures(s, 'job-1'), null, 'zero failures -> nothing to show');
++});
++
++await t('fixed Korean guidance per allowed code, never any raw text', async () => {
++  const text = notice.researchFailureLines({ failed: 3, codes: { tier: 1, balance: 1, other: 1 } }).join('\n');
++  assert.match(text, /회사 조사 3곳/);
++  assert.match(text, /등급/);
++  assert.match(text, /잔액|크레딧/);
++  assert.match(text, /다시 분석/);
++  for (const code of ['auth', 'balance', 'tier', 'tier_or_balance', 'forbidden', 'rate_limit', 'model', 'upstream', 'other']) {
++    assert.ok(notice.researchFailureLines({ failed: 1, codes: { [code]: 1 } }).length >= 2, code);
++  }
++});
++
++const fs = await import('node:fs');
++await t('screens: both entry points stash before the unchanged push, the result page shows the notice after the timestamp, no query string', async () => {
++  for (const f of ['competitor-analysis/components/keywords/KeywordActions.tsx', 'competitor-analysis/components/keywords/JobListSidebar.tsx']) {
++    const src = fs.readFileSync(f, 'utf8');
++    const i = src.indexOf('stashResearchFailures(');
++    const j = src.indexOf('router.push(`/keywords/${keywordId}/jobs/${result.jobId}`)');
++    assert.ok(i > -1 && j > i, `${f}: stash before the same push`);
++    assert.ok(!/research_failed|\?research/.test(src), `${f}: no query string`);
++  }
++  const page = fs.readFileSync('competitor-analysis/app/(dashboard)/keywords/[id]/jobs/[jobId]/page.tsx', 'utf8');
++  const ts = page.indexOf('분석 · 총 검색결과');
++  const n = page.indexOf('<ResearchFailureNotice jobId={params.jobId} />');
++  assert.ok(ts > -1 && n > ts, 'notice placed after the timestamp line');
++  assert.ok(!/searchParams/.test(page), 'no query string read');
++  const comp = fs.readFileSync('competitor-analysis/components/keywords/ResearchFailureNotice.tsx', 'utf8');
++  assert.match(comp, /sessionStorage/);
++  assert.ok(!/localStorage|fetch\(|supabase/.test(comp), 'tab storage only, no network or DB');
++});
++
+ console.log(`\n${passed} passed`);

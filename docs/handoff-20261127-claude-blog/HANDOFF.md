@@ -73,3 +73,8 @@
 (다음 세션이 날짜·한 일·SHA·남은 일을 여기에 추가)
 
 - **2026-11-27 · 새 Claude-blog 세션 인수** — 주소 `term_24c8cab8-06b6-4288-b3c7-661414b7ccd5`. 이 문서·역인수인계 `1f4eb75e1`·역할 문서·마스터 플랜 18:30/18:50 줄을 읽고 수락했다. 공지 Master `msg_e34fa60ff86e`·이전 단말 `msg_8accac287477`·맥미니 `msg_948529e5e037`(Codex(Blog) 단말은 닫혀 있어 전송 불가, 반납 완료라 영향 없음). 제품 편집 0. 남은 일: Master 재개 지시를 받으면 §2-4 순서로 경쟁사 격리 구현.
+- **2026-11-27 · 경쟁사 부분 실패 안내 격리 구현 완료(공유 worktree 제품 편집 0)** — 재개 알림 Master `msg_71822ae6f3fa`. 기준 `00679423e` 깨끗한 사본에 시험 초안(05d4a7be…0184)을 적용해 빨간 단계 확인 → 설계 §2-3대로 구현. 결과 패치 [`competitor-notice-impl-6paths.patch`](competitor-notice-impl-6paths.patch)(정확 6경로, 248줄 추가·3줄 삭제, SHA-256 `05609815474fccb509d89c8b7fd6e4972821d7befe828343618c6d7e209451f3`, 기준에 `git apply --check` 통과·패치만 적용한 별도 사본에서도 9/9).
+  - 파일별 결과 blob: `analysis.ts` e6aae07a · `KeywordActions.tsx` 8cbab98e · `JobListSidebar.tsx` 9efce7cf · 새 `ResearchFailureNotice.tsx` e032a4e8 · 결과 화면 `page.tsx` 6c013e8a · 시험 e685e2d6.
+  - 시험: 원문 차단 시험 9/9(출력 [`competitor-notice-test-out.txt`](competitor-notice-test-out.txt), SHA-256 `1ed95e65fef817ebaaf629e326d8b1798c311d24c685e4ba59d026f1f600255c`), `tsc --noEmit` 0, 바꾼 5파일 ESLint 0(앱에 설정 파일이 없어 `eslint-config-next/core-web-vitals`를 임시 지정), 기존 retention·expansion·partners 9·partners-database 8 통과. 외부 API·DB·배포 0.
+  - 주의: 격리 사본에서 retention 시험이 `docs/evidence/member-retention-actions.json`을 다시 써서 패치에서 뺐다(6경로만).
+  - 남은 일: 맥미니 독립 검수 → Master 판정 → 공유 반영 지시가 있을 때만 반영. 화면 실물(375px 포함) 확인은 반영 후.
