@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T11:38:18.971Z",
+  "checkedAt": "2026-11-27T11:39:38.963Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -120,11 +120,11 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-QA-ADMIN-01",
       "title": "무료음악 예상 시간 최근 완료 내역 반영",
-      "status": "reviewing",
-      "delivery": "v173_live_underestimate_new_fixed_cost_candidate_qa_accepted",
-      "sha": "47f991d96",
-      "next": "Admin이 승인 리믹스 시험 뒤 d3da3059d 격리 독립 검수한다. v1.74와 완료 즉시 동일 탭 갱신의 별도 운영 검수는 대기.",
-      "evidence": "Admin 실측 30초 곡 168초 vs 화면 약 1분. 9ec47364a 후보 npm 149/149·tsc 0 담당. Admin msg_415ba5d4ec92 6/6, 진행 중 항목 섞일 때 최근 5개 선택 경계 FAIL. 33726d3ec 보완, 작성자 7/7·tsc 0 msg_d16e4d1ddf32. 미배포. Admin 독립 msg_e4155a5db185 보완 33726d3ec 7/7, 배포 대상 브라우저 미검수. CMD-20261127-013, msg_8cac51d825aa 사용자 채팅 승인으로 Claude-music 무료음악 웹 v1.73 Vercel 한 회 시작, 담당 대기열 0·tsc 0·npm test 150/150 보고. ETA 9ec47364a·33726d3ec 및 출시 47f991d96 확인. 공개 엔진 0.8.9 유지, desktop/은 배포 제외로 확인. 운영 Ready·결과와 실제 ETA 화면 미확인. msg_d998273ef81b: 무료음악 v1.73 무료음악 free-music-studio-aq71pt2z0 Ready, 공식 별칭·운영 카탈로그 v1.73은 담당 확인. Master /api/version v1.73, 0.8.9 manifest SHA 유지 및 0.8.9/0.8.8 설치 링크 HEAD 200, 47f991d96와 ea48c8166 배포 기록/점유 해제 대조. Admin에게 보낸 운영 브라우저 검수 msg_e1ecef1974de 원격 받은편지함 확인, 중복 발송 없음. Music 다음은 리믹스 잠금 경합 설계, 유료 시험은 비용 보고와 실행 범위 확인 전 대기. msg_7bfb7aa4c561 Admin이 기존 v1.73 검수 msg_e1ecef1974de에서 실제 화면 시험 착수 보고. 중복 배정 없음. msg_e44841ae4952 운영 화면에서 ACE 30초 1분 안쪽, 실측 165.433/167.909초, 기존 중앙값 공식과 일치하나 짧은 곡 실측을 과소추정. 같은 탭 완료 숫자 재조회 미판정, 로컬 요청 차단/복구 확인. 보고서 SHA 993d933b4525498b8200b52b8e5157ff2922de4acafdb323b77616dd5986728b. Claude-music msg_2ff422de09e9 d3da3059d 두 경로·diff check, 가까운 길이/고정 시간 보정, 작성자 9/9+152/152·tsc 보고. Admin msg_775b8f1b9ed2, 수락 msg_a1e8c1a138a0, 미배포."
+      "status": "in_progress",
+      "delivery": "user_approved_v174_build_started_owner_reported",
+      "sha": "0aea8ef3e",
+      "next": "Claude-music의 Ready·운영 별칭·엔진 목록을 확인하고, Admin Codex-test의 승인된 v1.74 운영 검수와 독립 후보 결과를 연결한다.",
+      "evidence": "Admin 실측 30초 곡 168초 vs 화면 약 1분. 9ec47364a 후보 npm 149/149·tsc 0 담당. Admin msg_415ba5d4ec92 6/6, 진행 중 항목 섞일 때 최근 5개 선택 경계 FAIL. 33726d3ec 보완, 작성자 7/7·tsc 0 msg_d16e4d1ddf32. 미배포. Admin 독립 msg_e4155a5db185 보완 33726d3ec 7/7, 배포 대상 브라우저 미검수. CMD-20261127-013, msg_8cac51d825aa 사용자 채팅 승인으로 Claude-music 무료음악 웹 v1.73 Vercel 한 회 시작, 담당 대기열 0·tsc 0·npm test 150/150 보고. ETA 9ec47364a·33726d3ec 및 출시 47f991d96 확인. 공개 엔진 0.8.9 유지, desktop/은 배포 제외로 확인. 운영 Ready·결과와 실제 ETA 화면 미확인. msg_d998273ef81b: 무료음악 v1.73 무료음악 free-music-studio-aq71pt2z0 Ready, 공식 별칭·운영 카탈로그 v1.73은 담당 확인. Master /api/version v1.73, 0.8.9 manifest SHA 유지 및 0.8.9/0.8.8 설치 링크 HEAD 200, 47f991d96와 ea48c8166 배포 기록/점유 해제 대조. Admin에게 보낸 운영 브라우저 검수 msg_e1ecef1974de 원격 받은편지함 확인, 중복 발송 없음. Music 다음은 리믹스 잠금 경합 설계, 유료 시험은 비용 보고와 실행 범위 확인 전 대기. msg_7bfb7aa4c561 Admin이 기존 v1.73 검수 msg_e1ecef1974de에서 실제 화면 시험 착수 보고. 중복 배정 없음. msg_e44841ae4952 운영 화면에서 ACE 30초 1분 안쪽, 실측 165.433/167.909초, 기존 중앙값 공식과 일치하나 짧은 곡 실측을 과소추정. 같은 탭 완료 숫자 재조회 미판정, 로컬 요청 차단/복구 확인. 보고서 SHA 993d933b4525498b8200b52b8e5157ff2922de4acafdb323b77616dd5986728b. Claude-music msg_2ff422de09e9 d3da3059d 두 경로·diff check, 가까운 길이/고정 시간 보정, 작성자 9/9+152/152·tsc 보고. Admin msg_775b8f1b9ed2, 수락 msg_a1e8c1a138a0, 미배포. CMD-20261127-018, msg_ee87b0d57ce1 사용자 「배포하고 테스트해」, Claude-music 팀 대기열 0·tsc 0·npm 152/152·원격 한 회 시작 보고. 범위 d3da3059d와 출시 0aea8ef3e. Ready·운영 결과 미확인. 무료이미지 fb2b5514f 버전 준비로 동시 빌드 확인 메시지 msg_3d0e9888cb8b 전송, 새 빌드 승인 없음."
     },
     {
       "task_id": "BLOG-WBA-COLLECTOR-PORT",
