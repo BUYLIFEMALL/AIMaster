@@ -1,5 +1,7 @@
 # 디자인
 
+> **현재 호칭** agy-design(`AG-UI-01`, GT1_Mega `term_4507f606-2ebd-4a6f-88d1-9ceeb441246b`). 디자인·UI, 프로그램 검수·개선 제안을 배정받고 결과를 총괄에 반환한다.
+
 - 담당: **Antigravity(`AG-UI-01`)** — 윈도우 `GT1_Mega` · 세션 `agy-win-design` (이전 `agy-win-inf-v1`, `agy-win-ssr-v1`)
 - 맡은 폴더: 전사 디자인·UI 구현 배정 범위 (고정 상시 폴더: `threads-content-ops`, 그 외는 Master 배정 및 `.ai/FILE_OWNERSHIP.md` 점유 범위 기준)
 - 카테고리: 전체(디자인·UI)

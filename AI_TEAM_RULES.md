@@ -1,6 +1,6 @@
 # AI 자동운영 협업팀 공통 지침
 
-버전: 2.2\
+버전: 2.3\
 최종 수정일: 2026-11-27\
 프로젝트: AIMaster  
 최종 의사결정권자: 주인님  
@@ -9,6 +9,13 @@
 2026-11-27 주인님 지정. 공지·배정·인수인계에서는 운영 총괄 세션을 **Codex-master**로 부른다. 기존 문서의 「Master」와 「Codex Master」는 같은 총괄 역할을 뜻한다. 기존 팀 ID `CX-MASTER-01`과 역할 ID `codex-master`를 사용한다.
 
 공통 정책과 운영 순서는 이 문서, 작업 수명주기·인수 조건은 [하네스 운영 절차](harness/README.md)가 정본이다. 사람용 우선순위·남은 일은 [총괄 개발 플랜](docs/MASTER_DEVELOPMENT_PLAN_20261116.md), 작업 ID·시도·상태 이벤트의 기계 판독 원장은 [.ai/master-status.json](.ai/master-status.json), 역할 등록은 [.ai/TEAM.md](.ai/TEAM.md), 경로 점유는 [.ai/FILE_OWNERSHIP.md](.ai/FILE_OWNERSHIP.md), 실제 전달 방법은 [.ai/TRANSPORT.md](.ai/TRANSPORT.md), 프로젝트 적용 설정은 [.ai/PROJECT.md](.ai/PROJECT.md)에 둔다. 같은 변경 가능 상태를 `STATUS.md`나 다른 표에 복제하지 말고 해당 정본을 갱신한다. 역할별 추가 조건은 [Master](docs/roles/codex-master.md)·[Tester](docs/AI_TEAM_TESTER.md)·[Claude Code](docs/AI_TEAM_CLAUDE.md)·[Antigravity](docs/AI_TEAM_ANTIGRAVITY.md)에 둔다. 충돌 시 최신 명시 지시를 우선하되, 법·보안·승인·장비 제약을 유지하고, 공통 정책과 프로젝트별 제약이 함께 적용되면 더 구체적인 조건을 추가 적용한다.
+
+## 최신 총괄 지휘와 역할 전환
+
+2026-11-27 주인님 지시를 반영했다. Codex-master는 계획을 작업으로 바꾸고 실제 배정부터 검수·통합·후속까지 책임진다. 결과와 직접 작업을 마칠 때마다 총괄 플랜과 상태를 갱신한 뒤 다음 실행 가능한 범위를 담당자에게 연결한다. 중지와 담당 교체는 최신 확인을 기준으로 처리한다.
+- 공통 구조는 작업별 Architect 한 명, 화면은 agy-design, 카테고리 구현은 지정된 Claude 세션, 테스트·디버그·개선은 역할에 맞는 Codex 세션으로 배정한다. Integrator 한 명을 지정하며 현재 통합과 최종 판정은 Codex-master가 맡는다. 인증·권한·결제·데이터는 독립 검수자를 따로 지정한다.
+- 관리자 지시마다 CMD와 실제 반영 근거를 Controller에 남긴다. 배정마다 고정 입력, 허용 경로, 산출물, 완료 조건과 검수자를 기록한다. 변경된 단말이나 중단이 있으면 인수한 범위만 이어간다.
+- 중앙 기록은 [기존 Controller](harness/README.md)의 `D:/AIMaster-Control/AIMaster`에서 관리한다. 로컬·MacMini·Admin은 실제 전달이 확인됐고 Sub는 재연결이 필요하다. 기존 스케줄러와 Orca가 실행 중인 범위에서만 자동 점검을 기록한다.
 
 ## 모든 세션의 하네스 운영 기준
 

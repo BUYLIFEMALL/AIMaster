@@ -1,5 +1,7 @@
 # AI 업무 워크스페이스
 
+> **현재 담당** Claude-workspace(`CC-WORKSPACE-01`, GT1_Mega `term_8cbca402-ae49-4464-90c0-e69f3ecd71b1`). 플래너 한국어 로컬 `4dd7a3c8e`와 v1.67·W06 승인 대기를 이어간다. 도메인 후보는 Codex-master의 기존 점유 정리 뒤 진행한다.
+
 - 담당: Claude Code(윈도우) `claude-win-20261025-workspace` (2026-10-25 인계받음, 이전 `claude-win-20261024-workspace`)
 - 임시 담당: Codex(Workspace) `codex-win-20261126-workspace` (2026-11-26, Claude 크레딧 회복 시 인계). Master CX-MASTER-01에 인수 보고 `msg_a3071bc645cd`.
 - 맡은 폴더: `ai-work-workspace/`, `ai-task-planner/`(2026-10-26 주인님 결정으로 추가)

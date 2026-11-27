@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T09:50:29.022Z",
+  "checkedAt": "2026-11-27T10:11:02.626Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -6841,11 +6841,11 @@
       "owner": "CC-REALTY-01",
       "reviewer": "CX-MASTER-01",
       "title": "부동산 시장 조사 오류 원문 차단",
-      "status": "waiting_human",
-      "delivery": "new_realty_session_required_user_stop_handoff_verified",
+      "status": "in_progress",
+      "delivery": "confirmed_realty_session_resumed_isolated_scope",
       "scopeRef": "real_estate_sales/src/lib/ai/{sentiment,perplexityErrors}.ts; tests/perplexitySentiment.test.mjs",
       "next": "주인님이 지정한 새 CC-REALTY-01 단말에서 기존 격리 범위의 인수 확인 후 진행한다.",
-      "evidence": "msg_4242961dd50a / 0bb59125b. 기준 tree d3528fbcf0a87f45d872e331c743570824186de7. 공용 사본 표와 스크립트는 별도 순서, 기존 다른 API/DB catch 및 예약 변경 제외. term_46b4cd4b… 전달 실패 879ca0ee-b58f-4508-9b7b-af194021a80b, 새 확인 메시지 msg_e3812b815006에 msg_8705ee90780d 수신·미착수. 현 담당 Claude-realstate term_bae5ec02…이 주인님 지시로 다른 세션 대기. 인계 15e692172."
+      "evidence": "msg_4242961dd50a / 0bb59125b. 기준 tree d3528fbcf0a87f45d872e331c743570824186de7. 공용 사본 표와 스크립트는 별도 순서, 기존 다른 API/DB catch 및 예약 변경 제외. term_46b4cd4b… 전달 실패 879ca0ee-b58f-4508-9b7b-af194021a80b, 새 확인 메시지 msg_e3812b815006에 msg_8705ee90780d 수신·미착수. 현 담당 Claude-realstate term_bae5ec02…이 주인님 지시로 다른 세션 대기. 인계 15e692172. 이전 새 세션 대기 msg_8705ee90780d를 msg_dad180c5d1ba에서 명시 철회, 현 Claude-realstate가 기존 범위 착수."
     },
     {
       "task_id": "B2B-20261119-HOMETABS",
@@ -7064,8 +7064,8 @@
       "title": "Workspace 일반 ZIP 다문서 가져오기 시간 초과 진단",
       "status": "waiting_human",
       "delivery": "one_path_a11y_local_integrated_and_released_preview_pending",
-      "next": "고정 v1.67 실제 저장의 승인 Preview/계정/빈 공간을 확인 후 재개한다.",
-      "evidence": "CC-WORKSPACE-01 v1.62 운영 실사용 보고·msg_aa669ac3568e·db3af264c·a43def56c·msg_8465c125b33a·4f801102a·msg_188d5f946fe6·msg_d48ab4279b48·msg_6a8c40f8d884·.ai/results/WS-20261119-03-CX-QA-01.md·080d30733·5900bdee4·msg_81e5f70393f6·9b6cf6f43·862a3f744·msg_18677013088e·msg_e3da08ce301c·msg_81884a8c4c54·ad9f6e443·73e846195·msg_9cfa5b749036·msg_e77dc726848f·v1.63 1회 승인 보고·담당 배포 전 변경 경로 대조·msg_80ea9fa320d8·msg_e62063905385·de8326242·845d62331·msg_0bcf3ac363cd·msg_61592856a873·msg_6a32a57772c5·addc48085·주인님 보완판 커밋·푸시·배포 직접 지시 보고·6de15de60·dpl_CxEYSzDhnScbAL5zdmiToQy3HB4n·msg_dbdc16360cb8·msg_652436d7b405·7053d5879·msg_cc823e8bdd96·msg_0094fd736d91·msg_b9c03dffb58d·3d446effa·msg_66f223d06e95·msg_0726003c8bcb·msg_3b04b47cad53·bc814dc28·feb1587a0 Separate Workspace domain unique preflight msg_406f701cf51f documented in b66858600, three docs verified, does not change ZIP actual UI gate. Workspace question msg_1aedfd8c8402: no approved 174c14d03 preview, owner read Vercel v1.66. Reply msg_6ae7aaa7828d; conditions msg_8f09267da8ef; independent local UI scope msg_cff718dcc0f5, 122605699-byte named input, no storage/network. msg_380cfb62647a: 174c14d03 실제 ImportPanel 격리 Chrome 및 122605699B 지정 ZIP 전후 해시 일치. upload 1회와 importFiles 1회 루프백 메모리 200, 초과 첨부 1건 안내 및 완료/열기 표시. 선택 버튼 키보드 포커스, 진행 역할, 제외·완료 알림의 접근성 문제 확인. ACL·실제 저장 미검증. Workspace one-path isolated handoff msg_318fd1a25e08. msg_0f8715a1e246: 합성 Chrome 접근성 11/11, 타입 검사와 기준 blob ca8c5d440ece64047254f170decfd45d04762cc3, 결과 blob d4b75a089d317f65186e1d89ea7586fe9fa5d6a7. Master 패치 9c4fc182e037bdf6bc2057007abd7e906a3cabc3a8f716eb8063d09868a40722/결과 JSON 9effc02b68ba8613af7915d842a44ab1734f32b5b8a3fdd952d70befa850f0f9, 현 기준 clean 및 적용 검사 확인. msg_6ab4b50a18e1: 플래너 W06 현 v1.14, 실제 비관리자 두 기기 검수 대상/로그인 대기. msg_56090dda4236 전달 뒤 msg_7237dd430226. 08a8a7a17f61dd4be9b9f9cb09ea7f681f2e8ea5의 ImportPanel 단일 경로, 결과 blob d4b75a089d317f65186e1d89ea7586fe9fa5d6a7·clean·점유 해제 확인. 공용 인덱스의 오래된 Master 문서 두 경로가 등록 작업에 의해 정상 동기화.",
+      "next": "Claude-workspace가 승인된 Preview/회원/빈 공간의 실제 저장과 W06 조건을 기다린다. 이전 인계와 로컬 접근성은 보존한다.",
+      "evidence": "CC-WORKSPACE-01 v1.62 운영 실사용 보고·msg_aa669ac3568e·db3af264c·a43def56c·msg_8465c125b33a·4f801102a·msg_188d5f946fe6·msg_d48ab4279b48·msg_6a8c40f8d884·.ai/results/WS-20261119-03-CX-QA-01.md·080d30733·5900bdee4·msg_81e5f70393f6·9b6cf6f43·862a3f744·msg_18677013088e·msg_e3da08ce301c·msg_81884a8c4c54·ad9f6e443·73e846195·msg_9cfa5b749036·msg_e77dc726848f·v1.63 1회 승인 보고·담당 배포 전 변경 경로 대조·msg_80ea9fa320d8·msg_e62063905385·de8326242·845d62331·msg_0bcf3ac363cd·msg_61592856a873·msg_6a32a57772c5·addc48085·주인님 보완판 커밋·푸시·배포 직접 지시 보고·6de15de60·dpl_CxEYSzDhnScbAL5zdmiToQy3HB4n·msg_dbdc16360cb8·msg_652436d7b405·7053d5879·msg_cc823e8bdd96·msg_0094fd736d91·msg_b9c03dffb58d·3d446effa·msg_66f223d06e95·msg_0726003c8bcb·msg_3b04b47cad53·bc814dc28·feb1587a0 Separate Workspace domain unique preflight msg_406f701cf51f documented in b66858600, three docs verified, does not change ZIP actual UI gate. Workspace question msg_1aedfd8c8402: no approved 174c14d03 preview, owner read Vercel v1.66. Reply msg_6ae7aaa7828d; conditions msg_8f09267da8ef; independent local UI scope msg_cff718dcc0f5, 122605699-byte named input, no storage/network. msg_380cfb62647a: 174c14d03 실제 ImportPanel 격리 Chrome 및 122605699B 지정 ZIP 전후 해시 일치. upload 1회와 importFiles 1회 루프백 메모리 200, 초과 첨부 1건 안내 및 완료/열기 표시. 선택 버튼 키보드 포커스, 진행 역할, 제외·완료 알림의 접근성 문제 확인. ACL·실제 저장 미검증. Workspace one-path isolated handoff msg_318fd1a25e08. msg_0f8715a1e246: 합성 Chrome 접근성 11/11, 타입 검사와 기준 blob ca8c5d440ece64047254f170decfd45d04762cc3, 결과 blob d4b75a089d317f65186e1d89ea7586fe9fa5d6a7. Master 패치 9c4fc182e037bdf6bc2057007abd7e906a3cabc3a8f716eb8063d09868a40722/결과 JSON 9effc02b68ba8613af7915d842a44ab1734f32b5b8a3fdd952d70befa850f0f9, 현 기준 clean 및 적용 검사 확인. msg_6ab4b50a18e1: 플래너 W06 현 v1.14, 실제 비관리자 두 기기 검수 대상/로그인 대기. msg_56090dda4236 전달 뒤 msg_7237dd430226. 08a8a7a17f61dd4be9b9f9cb09ea7f681f2e8ea5의 ImportPanel 단일 경로, 결과 blob d4b75a089d317f65186e1d89ea7586fe9fa5d6a7·clean·점유 해제 확인. 공용 인덱스의 오래된 Master 문서 두 경로가 등록 작업에 의해 정상 동기화. msg_449716f2bc54 새 역할 term_8cbca402…, 플래너 한국어 4dd7a3c8e/1371343cb 보고 msg_2102718ba537. 도메인 설정 구현 msg_184cd653725c 보류. 이전 task_207db38bc314와 공유 점유 조정 후 별도.",
       "lastReviewedAt": "2026-11-20T02:16:29.284Z"
     },
     {
@@ -8553,13 +8553,13 @@
       "owner": "AG-UI-01",
       "reviewer": "CX-QA-01",
       "status": "reviewing",
-      "delivery": "five_a11y_paths_shared_local_scope_registered",
+      "delivery": "five_exact_paths_local_integrated_and_released",
       "title": "threads-content-ops IMP-07 calendar and IMP-08 token expiry notice",
       "sha": "47baa3ce7f02844ef004f806ce235c9fd722623c",
       "tree": "5d7155214e435e1193fb8589dff9c5514fef17fb",
       "scopeRef": "threads-content-ops/app/threads-content-ops/ScheduleCalendarView.tsx; TokenExpiryAlert.tsx; lib/scheduleCalendar.ts; lib/tokenStatus.ts; OperationsDashboard.tsx; AccountOperations.tsx; package.json; tests/schedule-calendar.test.cjs; tests/token-status.test.cjs; docs/IMPROVEMENTS.md",
-      "next": "AG-UI가 고정 460dc0068 기준 다섯 경로만 공유 로컬 반영 후 blob 및 해제를 보고한다.",
-      "evidence": "docs/roles/design.md and git log through 47baa3ce7 / msg_d0569ec96aa7; Mac terminal-only dispatch, acceptance unconfirmed 8ccc2b3aa checklist; Mac msg_c86a4abd55bd focused 31/31; exact whole eight UI/full browser NOT_RUN. Fixture request msg_dbe9dbfd82af / msg_194a72550d30; no live loopback 3051. HEAD 4f00900054b50b9fb1b662584750d06e2d975e5e differs from 1a594b91b only in docs. Q-05 owner actual browser msg_e833641d10d3, fixed shared edf37150f exact 3 paths and tree 898c8d3ffb25ffe02793c24ca27578e1e28da365 verified, owner 4 tabs overflow 0 msg_b1e333e0e2dd; plan retained msg_6089b5d4c5b1, manifest msg_4474234fe135. Separate residual create target size read-only scope msg_eef953cedbbe. Existing edf37150f scope and QA unchanged. Residual task now scoped msg_905322f3546d with fixed AttentionComposer blob 5584f8e644d05ec432afbf251951929c5933fcb3; P1 16 targets isolated only msg_1738be86971b. Owner P1 create fixed one-path isolated 16/16 msg_d7f10e6301a7. Current file baseline and patch apply/notice checks verified. Exact one-path P1 local reservation is tracked separately. msg_4843d0e216f2: edf37150f 독립 48/48와 TSC 0. 보관 자료 375px 네 탭 넘침 0, 해당 고정판 <44px 48 및 최종 키보드/ARIA 미검수. 보고서 SHA-256 162452e5de96e86b5ae2402f0d1cc8ba7abbceb4604597ac6bb8fe005593a2b5. msg_bae3950bf5bc: 이후 4cb4b6f86·460dc0068의 AttentionComposer 한 경로와 create 28개 후속 보고. 최신 tree d951611421bdec7eacaba2c83651c04a4f4a73fb과 구 스냅샷을 구분하고 남은 수는 최신 근거 확인 필요. msg_d855053d5505. 최신 tree d951611421bdec7eacaba2c83651c04a4f4a73fb 및 구판 대비 28 create 통과 보고를 대조. 등록 6경로 SchedulePublishingControl.tsx/ViralCategoryManager.tsx/SendToWorkspaceButton.tsx/ScheduleCalendarView.tsx/AccountOperations.tsx/page.tsx. create 제품 편집 제외. 최신 고정판 후속 격리 msg_e3d1d8d647b2 전달. msg_efd0703eacc6: 고정 460dc0068 네 파일 패치 0792b668af01cae6e2d9f6e578915cf0dbc32a910e03725ecd4c46d3dffa223e, JSON 87df6dba20c8ed416da94375e3b49191451668737d0a4aeac4e65d93066b81ae, strict 적용 확인. create/accounts 잔여 0, 캘린더 Enter·모달 Escape 확인, manage 11개 DraftComposer. 기준 blob 333a67133fa373f1268736cc3392d7943a2b7cf9 확인. 안정된 격리 다섯 경로 최종본 전 공유 반영 대기. 2319b32e1 뒤 DraftComposer 격리 전달 msg_e06d06ba6602. msg_7c345284bbd1: 최신 460dc0068/tree d951611421bdec7eacaba2c83651c04a4f4a73fb. 375px 관리 19/19, 가로 넘침 0, 모달 포커스 복귀, 합성 취소 알림과 쓰기 없음. patch cec15d735e550ba8886a477affecf331a5d5f0f92276a155ffc948de2cec66b5, report adc657791b84bcf60db90e9fc9057bbde494d7055cb51691ffca5acf920ef6e0, PNG 35049080ba401ab737ea2eb6806921d9a5cbfcd25cd6f4c053010117dd692dee, strict 적용/clean 확인. SchedulePublishingControl.tsx, SendToWorkspaceButton.tsx, AccountOperations.tsx, ViralCategoryManager.tsx, DraftComposer.tsx 다섯 경로 등록.",
+      "next": "agy-design의 추가 설정/바이럴/가이드 발견을 별도 범위로 다룬다.",
+      "evidence": "docs/roles/design.md and git log through 47baa3ce7 / msg_d0569ec96aa7; Mac terminal-only dispatch, acceptance unconfirmed 8ccc2b3aa checklist; Mac msg_c86a4abd55bd focused 31/31; exact whole eight UI/full browser NOT_RUN. Fixture request msg_dbe9dbfd82af / msg_194a72550d30; no live loopback 3051. HEAD 4f00900054b50b9fb1b662584750d06e2d975e5e differs from 1a594b91b only in docs. Q-05 owner actual browser msg_e833641d10d3, fixed shared edf37150f exact 3 paths and tree 898c8d3ffb25ffe02793c24ca27578e1e28da365 verified, owner 4 tabs overflow 0 msg_b1e333e0e2dd; plan retained msg_6089b5d4c5b1, manifest msg_4474234fe135. Separate residual create target size read-only scope msg_eef953cedbbe. Existing edf37150f scope and QA unchanged. Residual task now scoped msg_905322f3546d with fixed AttentionComposer blob 5584f8e644d05ec432afbf251951929c5933fcb3; P1 16 targets isolated only msg_1738be86971b. Owner P1 create fixed one-path isolated 16/16 msg_d7f10e6301a7. Current file baseline and patch apply/notice checks verified. Exact one-path P1 local reservation is tracked separately. msg_4843d0e216f2: edf37150f 독립 48/48와 TSC 0. 보관 자료 375px 네 탭 넘침 0, 해당 고정판 <44px 48 및 최종 키보드/ARIA 미검수. 보고서 SHA-256 162452e5de96e86b5ae2402f0d1cc8ba7abbceb4604597ac6bb8fe005593a2b5. msg_bae3950bf5bc: 이후 4cb4b6f86·460dc0068의 AttentionComposer 한 경로와 create 28개 후속 보고. 최신 tree d951611421bdec7eacaba2c83651c04a4f4a73fb과 구 스냅샷을 구분하고 남은 수는 최신 근거 확인 필요. msg_d855053d5505. 최신 tree d951611421bdec7eacaba2c83651c04a4f4a73fb 및 구판 대비 28 create 통과 보고를 대조. 등록 6경로 SchedulePublishingControl.tsx/ViralCategoryManager.tsx/SendToWorkspaceButton.tsx/ScheduleCalendarView.tsx/AccountOperations.tsx/page.tsx. create 제품 편집 제외. 최신 고정판 후속 격리 msg_e3d1d8d647b2 전달. msg_efd0703eacc6: 고정 460dc0068 네 파일 패치 0792b668af01cae6e2d9f6e578915cf0dbc32a910e03725ecd4c46d3dffa223e, JSON 87df6dba20c8ed416da94375e3b49191451668737d0a4aeac4e65d93066b81ae, strict 적용 확인. create/accounts 잔여 0, 캘린더 Enter·모달 Escape 확인, manage 11개 DraftComposer. 기준 blob 333a67133fa373f1268736cc3392d7943a2b7cf9 확인. 안정된 격리 다섯 경로 최종본 전 공유 반영 대기. 2319b32e1 뒤 DraftComposer 격리 전달 msg_e06d06ba6602. msg_7c345284bbd1: 최신 460dc0068/tree d951611421bdec7eacaba2c83651c04a4f4a73fb. 375px 관리 19/19, 가로 넘침 0, 모달 포커스 복귀, 합성 취소 알림과 쓰기 없음. patch cec15d735e550ba8886a477affecf331a5d5f0f92276a155ffc948de2cec66b5, report adc657791b84bcf60db90e9fc9057bbde494d7055cb51691ffca5acf920ef6e0, PNG 35049080ba401ab737ea2eb6806921d9a5cbfcd25cd6f4c053010117dd692dee, strict 적용/clean 확인. SchedulePublishingControl.tsx, SendToWorkspaceButton.tsx, AccountOperations.tsx, ViralCategoryManager.tsx, DraftComposer.tsx 다섯 경로 등록. msg_1e64dde73c16 전달 뒤 msg_02097f4a333a exact feccc9c00 / tree e1f249a7ea41ec577d3e40abb1b2ea06f3324d0a clean·해제. msg_a6f56c18eada 설정 탭의 18개 입력 이름·조작 요소 문제를 별도 검토.",
       "reviewedAt": "2026-11-26T20:45:08.285Z"
     },
     {
@@ -8681,8 +8681,21 @@
       "title": "Windows 0.8.9 보호 설치 방식과 제품 서명자 결정",
       "status": "waiting_human",
       "delivery": "protected_machine_vs_separate_components_choice_requested",
-      "next": "사용자 데이터는 유지한다. 설치 방식과 서명자가 확정되면 보호 위치와 실제 패키징 범위를 등록한다.",
-      "evidence": "Placement msg_013f6e2417ad; currently user-writable installation path and unsigned 0.8.8. Windows architecture choice requested in Codex-master conversation."
+      "next": "보호 경로/옮기기는 별도 결정 대기. 주인님이 우선 지정한 배포 범위는 ENGINE-089-SHARED-INSTALLER-MOVEOFF에서 진행한다.",
+      "evidence": "Placement msg_013f6e2417ad; currently user-writable installation path and unsigned 0.8.8. Windows architecture choice requested in Codex-master conversation. msg_1373ca9a6395 주인님 지정 및 Claude-music 7908bd6f4 점유. 사용자별 설치의 옮기기 비활성 배포는 별도 후보."
+    },
+    {
+      "task_id": "ENGINE-089-SHARED-INSTALLER-MOVEOFF",
+      "parent_task_id": "ENGINE-089-WINDOWS-PROTECTED-INSTALL-DECISION",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-QA-GT1-01",
+      "priority": "P0",
+      "title": "무료음악·무료이미지 공용 엔진 0.8.9 설치 후보",
+      "status": "dispatched",
+      "delivery": "pinned_local_windows_package_and_independent_preflight_sent",
+      "scopeRef": "43d3b93cc 고정 LF engine/desktop",
+      "next": "Claude-music이 고정 소스 로컬 EXE·목록·SHA-256을 제출한다. Codex-test가 별도 환경을 확인 후 설치·두 앱 연결을 진행한다. 공개 전 승인 대기.",
+      "evidence": "msg_5aa2571b5df1, msg_6f52a361d08d: 엔진 tree 20125b8a277da2fbe7acd2a9e4eae9f1fd4ed577/desktop 650e57c9b4df519b0f51f3cfb60bb72feebedf61. Node 1024 통과/27 skip, 실제 기동 미검수(47821 사용). 미커밋 아이콘 포함 EXE 제외. msg_d3bfff3c1a08 독립 대조, 패키징 msg_959bb701bfbf, 테스트 환경 준비 msg_aa0c5f62cdb7. 공개 0.8.8 유지."
     },
     {
       "task_id": "B2B-SUPPLIER-SETTLEMENT-0111",
@@ -8779,8 +8792,8 @@
       "status": "waiting_human",
       "delivery": "verified_live_release_catalog_version_write_separate",
       "scopeRef": "Vercel dpl_DN1sEnTUzx2CMbEXQee6M2wKgHYp; conditional programs.version sync of one AIF row",
-      "next": "공개 v1.41 및 무과금 화면 검수 완료. 운영 카탈로그 v1.40→v1.41 한 행 쓰기 승인을 확인한 뒤 수행하고 읽기 확인한다.",
-      "evidence": "msg_1feb70777d30 / two modes and blank input HTTP 400 / independently verified Vercel alias ai-influencer.buylife.xyz / catalog still v1.40 owner report."
+      "next": "Claude-sns가 v1.41 실제 배포와 소스의 일치 근거를 읽기 검증한다. 공개 카탈로그/DB 및 최신 HEAD 배포는 대기.",
+      "evidence": "msg_1feb70777d30 / two modes and blank input HTTP 400 / independently verified Vercel alias ai-influencer.buylife.xyz / catalog still v1.40 owner report. msg_c8adbfc44807 전달, msg_9864812ea3a4 및 msg_8d8448c36bc3. 담당 보고 운영 v1.41/공유 코드·카탈로그 v1.40, 운영에 갤러리 RPC 미확인 상태. 현 공유 HEAD 운영 발행 및 카탈로그 반영은 승인 대기."
     },
     {
       "task_id": "AIF-POSTING-STORAGE-REMOTE-PREFLIGHT",
@@ -8907,11 +8920,11 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "경쟁사 분석 한 실행의 부분 실패 안내",
-      "status": "waiting_human",
-      "delivery": "tests_only_wip_handoff_waiting_new_blog_session",
+      "status": "in_progress",
+      "delivery": "new_claude_blog_accepted_and_isolated_scope_resumed",
       "scopeRef": "competitor-analysis/lib/actions/analysis.ts; components/keywords/{KeywordActions,JobListSidebar,ResearchFailureNotice}.tsx; app/(dashboard)/keywords/[id]/jobs/[jobId]/page.tsx; tests/perplexity-errors.test.mjs",
-      "next": "이전 Claude-blog 단말은 주인님 지정에 따라 SNS로 이동했다. 새 블로그 담당의 8162a75b5 인수 뒤 기존 격리 작업을 재개한다.",
-      "evidence": "msg_efdc429c6844. 기준 00679423e tree b5fd3da62d8ad1891a3e7e6acf3b784e69c3ee84, 허용 코드/개수만 탭 전달, jobId 구분·읽고 삭제·저장소 실패 시 이동 유지. 공유 경로/커밋, 원문·키·주소쿼리·DB 영속, 공용 등록, 유료/배포 제외. msg_8c4504ccfd49 전달 뒤 msg_5a80dd88ed40의 직접 중단/새 세션 지시. 8162a75b5 인계 2파일/patch 05d4a7beb6c8955cffe8a8fa3f3f7b7b2a15ec925aab1a720ae3d684684c0184 strict 적용 확인. 새 테스트 5개 실패 재현만, 제품 구현·공유 없음. msg_1f5c82c89386, 블로그 단말을 새 SNS 범위에 사용한다."
+      "next": "새 Claude-blog가 같은 6경로를 격리하고 테스트와 패치 지문을 보고한다.",
+      "evidence": "msg_efdc429c6844. 기준 00679423e tree b5fd3da62d8ad1891a3e7e6acf3b784e69c3ee84, 허용 코드/개수만 탭 전달, jobId 구분·읽고 삭제·저장소 실패 시 이동 유지. 공유 경로/커밋, 원문·키·주소쿼리·DB 영속, 공용 등록, 유료/배포 제외. msg_8c4504ccfd49 전달 뒤 msg_5a80dd88ed40의 직접 중단/새 세션 지시. 8162a75b5 인계 2파일/patch 05d4a7beb6c8955cffe8a8fa3f3f7b7b2a15ec925aab1a720ae3d684684c0184 strict 적용 확인. 새 테스트 5개 실패 재현만, 제품 구현·공유 없음. msg_1f5c82c89386, 블로그 단말을 새 SNS 범위에 사용한다. msg_e34fa60ff86e 새 단말 term_24c8cab8…, 53e466c15 인수, msg_71822ae6f3fa 착수. 이전 Claude-video 역할의 후속 주소는 현재 미확인."
     },
     {
       "task_id": "AG-UI-DISCOVERY-BACKLOG-REGISTERED-20261127",
@@ -9000,8 +9013,8 @@
       "title": "Codex-ebiz 이커머스·이미지 인수",
       "sha": "fe54d016d",
       "scopeRef": "GT1_Mega term_c5678ec1-5b91-41e0-bde2-5e24f6f3f7f6",
-      "next": "Claude-ebiz의 새 단말이 셀러 라벨·11번가 승인 대기를 이어받았다. 주문 리포트의 기존 공개 고지 후보를 읽기 확인한다.",
-      "evidence": "msg_02212a794fa6, msg_9222e1c633ea, acceptance msg_9f82812b0ae1 and predecessor confirmation msg_a15d27299d93; preflight msg_4d79518501c0 distinguishes Git 0.8.8 and Windows 1B from 0.8.9 installer. msg_f5452cacf73f 및 msg_fae272351860는 동일 Claude-ebiz 복귀 공지. GT1_MEGA claude-win-sdp term_9975a4b0-9e90-439f-b58b-3c43f2eae096. Role CC-ECOM-01 공유, 파일 점유를 이중 부여하지 않는다. .ai/TEAM.md 기존 변경은 인수인이 확인 후 공식 행을 동기화. Claude-ebiz msg_ad6a6d8a4f76, Codex-ebiz msg_ce049db45824. msg_a7622d7abe50: 운영 기준 v1.05 5db71776a, 확대 7b37c4ecb/3134f4bf0, 고지 f8b31fde9, 끌기 f3afc2f92/d385c07fd 및 사용법 02ae55ac6 미배포 근거. 실제 배포 승인 없음. 공용 미배포표 편집은 기존 다른 작업자 변경이 해결될 때까지 보류. 셀러 라벨 기존 근거 승인용 정리 msg_2d2db6bbbc7e 전달. msg_e672a197313b, 문서 6c1636be2 두 경로 확인. 운영 v1.05, v1.06 후보 확대 2·끌기 2·고지·팁, 원격 1회 빌드와 운영 버전 쓰기 승인 없음. 후보 현재 seller-label-docs tree 18d42d0809670e915fac15db34239e4a72939036. 기존 단위 확인 반복 없이 실제 브라우저 끌기 검수를 등록. 셀러 라벨 실제 브라우저 합성 끌기 전달 msg_c81553606c7a. msg_f30553f95f27: tree 18d42d0809670e915fac15db34239e4a72939036 브라우저 실제 끌기와 ZIP/PDF 결과 및 목록 밖 복귀 확인. Master ZIP 459a9b725cf093ffc9fb19f96570140aec65133c63fe71f56468a2366d85b363 / PDF 14276af92b1bd1efd45bd7224e62531932d53fb48d400328f615667ce08d8edb·046e52c7f00f482c101d94fa11384f8b0b6cbc9fd8fa05fb09404ed94906fe05 해시 확인. Esc, 캡처, 전체 로그인/HEIC 미검수. 기존 역할/인계 두 경로에 브라우저 증거 반영 msg_871d40a5107f 전달. msg_04943d5601f5 및 정확 두 역할/인계 문서 5a19789f5 확인. Esc와 실제 앱/HEIC 미확인 그대로. 11번가 읽기 전달 msg_fb2fe1b986e2 / 결과 msg_bbb8b4ab5cb7. 작성자 공개 경로 307 두 건, f8b31fde9 다섯 blob과 미배포. 불필요한 재확인 없이 소유자 보고로 기록. 11번가 IMPROVEMENTS는 Mac 미커밋 보존. msg_b7cbc2d291b3/msg_fbe692e3544f 공지, msg_93d22afc0684 중복 확인 후 주인님 단말 지정 msg_aed31b2a05d5. 8f6cf6713 인계 msg_57abc4041999 및 새 Claude-ebiz term_d3f4d75b-2cff-4659-83d4-b45df6ae6df0 수락 msg_c1070cbdda61. 기존 term_9975… 점유 0/역할 종료. Codex-ebiz의 기존 연결/상세페이지 범위 별도."
+      "next": "Claude-ebiz가 승인 배포 세 앱의 실제 화면을 후속 검수한다. 무료 이미지 엔진 연결은 지정된 설치물 검수 단계에서 조정한다.",
+      "evidence": "msg_02212a794fa6, msg_9222e1c633ea, acceptance msg_9f82812b0ae1 and predecessor confirmation msg_a15d27299d93; preflight msg_4d79518501c0 distinguishes Git 0.8.8 and Windows 1B from 0.8.9 installer. msg_f5452cacf73f 및 msg_fae272351860는 동일 Claude-ebiz 복귀 공지. GT1_MEGA claude-win-sdp term_9975a4b0-9e90-439f-b58b-3c43f2eae096. Role CC-ECOM-01 공유, 파일 점유를 이중 부여하지 않는다. .ai/TEAM.md 기존 변경은 인수인이 확인 후 공식 행을 동기화. Claude-ebiz msg_ad6a6d8a4f76, Codex-ebiz msg_ce049db45824. msg_a7622d7abe50: 운영 기준 v1.05 5db71776a, 확대 7b37c4ecb/3134f4bf0, 고지 f8b31fde9, 끌기 f3afc2f92/d385c07fd 및 사용법 02ae55ac6 미배포 근거. 실제 배포 승인 없음. 공용 미배포표 편집은 기존 다른 작업자 변경이 해결될 때까지 보류. 셀러 라벨 기존 근거 승인용 정리 msg_2d2db6bbbc7e 전달. msg_e672a197313b, 문서 6c1636be2 두 경로 확인. 운영 v1.05, v1.06 후보 확대 2·끌기 2·고지·팁, 원격 1회 빌드와 운영 버전 쓰기 승인 없음. 후보 현재 seller-label-docs tree 18d42d0809670e915fac15db34239e4a72939036. 기존 단위 확인 반복 없이 실제 브라우저 끌기 검수를 등록. 셀러 라벨 실제 브라우저 합성 끌기 전달 msg_c81553606c7a. msg_f30553f95f27: tree 18d42d0809670e915fac15db34239e4a72939036 브라우저 실제 끌기와 ZIP/PDF 결과 및 목록 밖 복귀 확인. Master ZIP 459a9b725cf093ffc9fb19f96570140aec65133c63fe71f56468a2366d85b363 / PDF 14276af92b1bd1efd45bd7224e62531932d53fb48d400328f615667ce08d8edb·046e52c7f00f482c101d94fa11384f8b0b6cbc9fd8fa05fb09404ed94906fe05 해시 확인. Esc, 캡처, 전체 로그인/HEIC 미검수. 기존 역할/인계 두 경로에 브라우저 증거 반영 msg_871d40a5107f 전달. msg_04943d5601f5 및 정확 두 역할/인계 문서 5a19789f5 확인. Esc와 실제 앱/HEIC 미확인 그대로. 11번가 읽기 전달 msg_fb2fe1b986e2 / 결과 msg_bbb8b4ab5cb7. 작성자 공개 경로 307 두 건, f8b31fde9 다섯 blob과 미배포. 불필요한 재확인 없이 소유자 보고로 기록. 11번가 IMPROVEMENTS는 Mac 미커밋 보존. msg_b7cbc2d291b3/msg_fbe692e3544f 공지, msg_93d22afc0684 중복 확인 후 주인님 단말 지정 msg_aed31b2a05d5. 8f6cf6713 인계 msg_57abc4041999 및 새 Claude-ebiz term_d3f4d75b-2cff-4659-83d4-b45df6ae6df0 수락 msg_c1070cbdda61. 기존 term_9975… 점유 0/역할 종료. Codex-ebiz의 기존 연결/상세페이지 범위 별도. msg_f94554f3c272 및 주문 리포트 msg_5863aa4b5238. 사용자 승인 보고 msg_b1bc5d4f7cf1: seller-label v1.06, elevenst v1.10, shop-order-report v1.08 및 공개 고지/운영 카탈로그 갱신. 실화면 msg_396add8e9f09 착수. 새 주소 Mac/‌Admin 수신 msg_27f639218a49/msg_3ba670703274. Sub 요청 5bebe48c-99fa-420d-9c10-11743ad6149c 원격 응답 없음/로컬 receipt absent, 중복 발송 없음."
     },
     {
       "task_id": "SNS-WEBTOON-INSTAGRAM-503-COPY",

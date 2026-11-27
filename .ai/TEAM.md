@@ -1,31 +1,34 @@
 # AI 협업팀 등록부
 
-최종 갱신: 2026-11-19 KST(macOS·Windows 검수 배정 원칙 반영; 기존 행의 최신 작업 상태는 총괄 플랜 기준). 총괄 `CX-MASTER-01`만 공식 배정·연결 상태를 갱신한다. 프로그램별 상세 현황은 기존 `docs/roles/`와 [총괄 플랜](../docs/MASTER_DEVELOPMENT_PLAN_20261116.md)을 사용한다.
+최종 갱신 2026-11-27 KST. Codex-master가 활성 연락처와 인수·수신 근거를 확정한다. 현재 업무와 최신 상태는 [총괄 개발 플랜](../docs/MASTER_DEVELOPMENT_PLAN_20261116.md)을 따른다.
 
 ## 사용자 확정 조직과 실제 연결
 
-| 사용자 호칭 | 팀 ID | 기존 역할 ID | 실제 세션·장비 | 연결 상태 | 현재 작업 |
+세션마다 고유 Orca 주소를 사용한다. 같은 이름은 장비로 구분하고 기존 담당 ID는 역할 연속성을 위해 유지한다. GT1_Mega 로컬 작업 루트는 `D:/AIMaster`다. 원격 작업 위치와 실행 제약은 [실제 전달 수단](TRANSPORT.md) 및 각 역할 문서에 기록한다.
+
+| 호칭 | 팀 ID | 역할 | 장비·Orca 주소 | 권한과 책임 | 확인 상태 |
 |---|---|---|---|---|---|
-| Codex(Master) | CX-MASTER-01 | codex-master | codex-win-20261116-auto-team · GT1_Mega | busy · 공식상태/파일범위 통합 | 146 구현·ESM 매뉴얼·결제예외/실행패키지 지휘 |
-| MacMini Codex(Tester) | CX-QA-01 | mac-mini | codex-mac-20261116-tester-role · 대화01a1c5a4-68b7-7c51-b919-9bc56cd17af5 · MacMini | 역할 확인 msg_5ce52c6c09a1 · 배정 기준 수신 msg_4c8027206903 | macOS·Windows용 프로그램의 기본 검수·디버깅·개선 제안 |
-| Codex(Tester) | AdminPC Tester | AdminPC | Windows 11 · NVIDIA RTX 5080 · RAM 64GB | RTX 첫 장 배정 수락, 고정 파일 검증 담당 보고 | 무거운 로컬 모델 실측과 해당 시험의 디버깅·개선 제안만 |
-| Antigravity | AG-UI-01 | design | agy-win-design · GT1_Mega (이전 등록 agy-win-hero-copy) | emotion제품동결유지·PORT19문서매핑배정 전송/수락미확인 | 문서JSON19건반환→Master근거판정·다른프로그램코드변경0 |
-| Claude(Movie) | CC-MOVIE-01 | video | claude-win-video · aimaster-57 · GT1_Mega | YVS실검색/AI기획안1회 담당운영완료·점유0 | 재호출0·새배정대기 |
-| Claude(Music) | CC-MUSIC-01 | music | claude-win-20261024-music · GT1_Mega | 현재기록정정완료·점유0·기존icon변경보존 | lyric2건다음묶음·Mac실MP4사람선택 |
-| Claude(ecommerce) | CC-ECOM-01 | ecommerce-image | claude-win-sdp · GT1_Mega | 재배포선택질문대기·후속메시지전달보류·운영1.29 | 追加빌드1예산결정전0·안전후보59cb고정·실3회기승인잔여 |
-| Claude(B2BFront) | CC-B2B-FRONT-01 | mall-design-builder | codex-sub-20261119-mall-design · Sub | 인수 확인 msg_1cc34028b4d9 · Chrome | 미배포 묶음 범위 대조 완료 36bdb31dd · Mac 실화면 대기 |
-| Claude(B2BBackend) | CC-B2B-BACK-01 | mall-builder | claude-sub-20261119-b2bbackend · Sub | 인수 직접 확인 msg_de84ea91930f | 0101~0105/M3 조건 대조 msg_21bea4cf8521 · 메인 3210 검수 유지 |
-| Claude(RealEstate) | CC-REALTY-01 | realty | claude-win-20261024-realty · aimaster-73 · GT1_Mega | 문서정정완료·점유0 | 독립자료미확보차단·정상회차이외새수집0 |
-| Claude(Workspace) | CC-WORKSPACE-01 | workspace | aimaster-46 · session dea6e4f6-37c0-4be8-ad50-8746e0f1c517 · GT1_Mega | Gmail공개방식/빌드선택질문대기·GCP완료신호반영 | 주인님결정→ClientID일치/실행순번확정·SQL/스위치0 |
-| Claude(Blog) | CC-BLOG-01 | blog | claude-win-blog · aimaster-92 · GT1_Mega | 현재요약정정완료·점유0 | 다음묶음/사람계정조건·T12문서조정, 새생성0 |
-| Claude(SNS) | CC-SNS-01 | sns | claude-win-20261118-sns · GT1_Mega | D1 OFF 후보 대조, 활성 터미널 변경 확인 | v1.26 운영 기준 격리 및 승인 원격 1회, 빌드 미시작 |
-| Claude(Support) | CC-SUPPORT-01 | support · policy | claude-win-20261112-policy · term_e4de9dda · GT1_Mega | 주인님직접키트작업전담·이번상태미조회 | Master다른작업배정제외·완료신호만취합 |
+| Codex-master | CX-MASTER-01 | codex-master | GT1_Mega · `term_6c4dd0b2-8e11-4845-99fc-7a25aa0acf86` | 총괄·단일 Integrator. 지시, 배정, 점유, 통합 및 승인 취합 | 현재 단말. 룰·등록부·지휘표 관리 |
+| Claude-music | CC-MUSIC-01 | music | GT1_Mega · `term_9b147e74-bc0e-453f-b1e7-a95118c98857` | 음악 및 공용 엔진. 현재 0.8.9의 공통 구조 담당 Architect | 인수 msg_e4e35231e208. 0.8.9 로컬 패키징 요청 msg_959bb701bfbf |
+| Claude-ebiz | CC-ECOM-01 | ecommerce-image | GT1_Mega · `term_d3f4d75b-2cff-4659-83d4-b45df6ae6df0` | 이커머스·이미지 자동화. 기존 Codex-ebiz 고정 인수 범위와 분리 | 인수 msg_c1070cbdda61; 배포 3건 보고 msg_b1bc5d4f7cf1 |
+| Claude-sns | CC-SNS-01 | sns | GT1_Mega · `term_115f7ed6-c046-4f6d-b033-d5f06078dbf4` | SNS, 우선 AI 인플루언서 마무리. 웹툰 인계 및 실제 운영 승인 대기 | 주인님 지정 msg_1f5c82c89386. 상태 대조 msg_9864812ea3a4 |
+| Claude-blog | CC-BLOG-01 | blog | GT1_Mega · `term_24c8cab8-06b6-4288-b3c7-661414b7ccd5` | 블로그 자동화. 경쟁사 부분 실패 안내의 기존 위임 범위 유지 | 인수 msg_e34fa60ff86e. 격리 착수 msg_71822ae6f3fa |
+| Claude-workspace | CC-WORKSPACE-01 | workspace | GT1_Mega · `term_8cbca402-ae49-4464-90c0-e69f3ecd71b1` | 업무 워크스페이스·플래너. 기존 v1.67·W06 검수 및 권한 경계 유지 | 지정 msg_449716f2bc54. 플래너 4dd7a3c8e. 도메인 편집 보류 |
+| Claude-realstate | CC-REALTY-01 | realty | GT1_Mega · `term_bae5ec02-cf63-4e2a-ad07-b1579db96415` | 부동산. 현재 시장 조사 오류 격리 후보 | 기존 인수 변경 후 재개 msg_dad180c5d1ba |
+| 영상 후속 담당 확인 대기 | CC-MOVIE-01 | video | GT1_Mega | 영상·GIF·MVS. 기존 결과 보존, 새 담당 확인 전 제품 편집 배정 없음 | 이전 Codex(Video) 단말 종료, 기존 Claude-video 단말은 현재 Claude-blog |
+| Codex-b2bfront | CC-B2B-FRONT-01 | mall-design-builder | GT1_Mega · `term_eaa6a84d-4e2b-488d-8249-0748684f0ee4` | B2B 프런트·디자인 빌더, 승인 Lab 및 디바이스 검수 범위 | 후속 4경로 검토 msg_07d500735d6b |
+| Codex-backend | CC-B2B-BACK-01 | mall-builder | GT1_Mega · `term_9a4f708b-d859-42c8-af32-c955cc4a500b` | B2B 백엔드. 현재 B2B 공통 변경의 Architect, 별도 권한·결제 검수 | 0114 26/26, 전달본 msg_464cc2827123. Sub 승계 미확인 |
+| agy-design | AG-UI-01 | design | GT1_Mega · `term_4507f606-2ebd-4a6f-88d1-9ceeb441246b` | 프런트·백엔드 디자인, UI·접근성, 프로그램 검수·개선 제안 | 사용자 명명 msg_17390a74c53d. Threads 5파일 feccc9c00 |
+| Codex-test | CX-QA-GT1-01 | tester-win | GT1_Mega · `term_f32f43b2-f62e-4153-a1da-369d33089b7a` | 프로그램 QA·디버깅·개선 제안과 Windows 전용 독립 설치 검수 | 사용자 명명 msg_5ad7e92072e3. 엔진 독립 준비 msg_aa0c5f62cdb7 |
+| Codex(Tester) | CX-QA-01 | mac-mini | MacMini · `term_2fdeb224-7ad6-496e-b231-fd85571af95a` | 메인 독립 검수·디버깅·개선 제안과 macOS/APFS 시험 | 연결·EBiz 주소 수신 msg_27f639218a49 |
+| Codex-test | AdminPC Tester | AdminPC | Admin · `term_5f551a09-8a06-491b-9a11-4c17c468bf04` | GPU 실기 이미지·영상·음악 렌더링 및 관련 검수 | 연결·EBiz 주소 수신 msg_3ba670703274 |
+| Claude(Support) | CC-SUPPORT-01 | support | GT1_Mega | 주인님 직접 지시와 키트 전담 | 현재 단말 미확인. 기존 범위·점유 유지 |
+| Claude(Tester) Windows 이전 기록 | CX-QA-WIN-01 | tester-win | GT1_Mega · `term_1df1c0e8-550d-47d6-9bf8-ed08ef73f819` | 기존 전용 Windows 검수 인계 기록 | 현재 단말 목록 없음. 신규 검수는 확인된 GT1 Codex-test 우선 |
+| B2B Sub 기존 단말 | CC-B2B-BACK-01 / CC-B2B-FRONT-01 | mall-builder / mall-design-builder | Sub | 기존 미커밋과 파일 점유 유지 | 연결 미확인, EBiz 공지 응답 없음 |
 
-`CC-ENG-01`은 Claude 공통 역할 지침의 예시 ID이며 모든 Claude 세션을 합치는 ID가 아니다. 위 세부 팀 ID가 실제 배정 단위다. 호칭 표기의 Claud/Claude 차이는 같은 사용자 지정 호칭의 표기 차이이며 별도 세션으로 세지 않는다.
-
-- 2026-11-21 사용자 직접 지정 보고 `msg_b533528ae8fa`. Sub PC Codex `term_d5a9f0eb-038d-4304-831a-c0b9672137f3`는 B2B몰 백엔드·몰 관리자 페이지만 담당한다. 기존 `CC-B2B-BACK-01` 담당과 점유를 유지하고 겹치는 작업은 Master가 배정 전에 조율한다. 몰 디자인 빌더는 Front 담당이다. 근거 `b16e214cf`, [역할 문서](../docs/roles/mall-builder.md).
-
-기존 Blog·policy·mac-mini·docbot-prompt·analysis-planning 등 역할은 유지한다. 최신 조직도에 없다는 이유로 폐지하거나 업무를 빼앗지 않는다. 추가 사용자 배정은 이 표에 한 행씩 반영한다.
+- 동시 작업 범위는 `.ai/FILE_OWNERSHIP.md`와 총괄 플랜의 최신 등록으로 확인한다. 작업별 근거는 `.ai/results/` 또는 지정 인수인계에 남기고 같은 Orca Run에서 총괄에게 반환한다.
+- 이전 11월 26일 블로그의 SNS 겸임과 임시 Codex 역할 배정은 인수인계 이력이다. 매번 같은 주소에 제품 쓰기를 겹치게 배정하기 전에 최신 인수와 점유를 확인한다.
+- 기존 직접 담당, 과거 Support 키트 및 미커밋 성격·운세 범위, Sub의 B2B 소유와 미완료 변경은 기존 지휘표·인계에 기록되어 있다.
 
 ## 정기 점검 실행 위치
 
@@ -39,28 +42,9 @@
 - 최초 수동 시험 실행 `9480775b-d46b-481e-847a-9bd93882700c`: 실제 터미널 `term_b6e992d2-81b3-497c-be5c-ecf8c226c4d7`, 2026-11-17 23:56 KST 점검 완료, 결과 파일과 `msg_361b6bda5258`의 기존 Master 수신 확인. 최초 정시 회차 `dd9ee668-cf1c-4c5f-affe-098050385970`도 11-18 00:00 예약→00:01:56 점검·`msg_96b4243b4ef3` Master 수신, `trigger=scheduled`·`completed` 확인.
 - 후속 실행은 이 자동화의 이전 세션을 재사용하며 세션이 없으면 새 점검 세션으로 시작할 수 있다. 실제 실행별 세션·결과·전달 상태는 자동화 이력과 `monitoring.outsideTurnAutomation`으로 확인한다. 제품·공유 작업표 수정과 직접 구현 배정 권한은 없다.
 
-## 확인된 주소
+## 실행 및 중앙 기록
 
-Orca run: `run_6e348395e1fe` · runtime `4c4b684f-d0e9-4878-97d5-ce1880c55b7d` · worktree `8596cd65-b178-4dc4-8e56-794c75a956a7::D:/AIMaster`.
-
-| 팀 ID | Orca 주소 | 증거 |
-|---|---|---|
-| CX-MASTER-01 | term_d8c5d7ed-7c8e-4a20-a22f-8f3919ad3a5a / run:run_6e348395e1fe | 현재 터미널·run-create |
-| AG-UI-01 | term_17973ba1-32c4-40c7-bee4-dd62d857de9e | PING-20261116-001 ACK msg_e468ba595b0a |
-| CC-MUSIC-01 | term_311ae122-f106-40cf-b104-1223985df3cd | REQ-STATUS-MUSIC-01 msg_4e3ab50d38a4 |
-| CC-ECOM-01 | term_fadcde70-c7d5-4e43-bab2-2f9411f46b35 | REQ-STATUS-ECOM-01 msg_f0e627e018fd |
-| CC-B2B-BACK-01 | **--on Sub** · term_79280560-c956-4d17-8fdd-a69b3a75d164 | 인수 msg_de84ea91930f / 수락 msg_254291ca1988 / 회신 msg_21bea4cf8521 |
-| CC-REALTY-01 | term_cd6b250d-2cdd-46f0-afe4-9377727d845d | REQ-STATUS-REALTY-01 msg_8f653629169e |
-| CC-MOVIE-01 | term_822b9d91-9a25-4d57-9c29-d69fc6de3d88 | IDENT msg_d5f24f5538d7 / 결과 msg_86b54902fdf7 |
-| CC-B2B-FRONT-01 | **--on Sub** · term_702b4152-b2bc-4152-835f-0c8b3c5a1d67 | 인수 msg_1cc34028b4d9 / 전달 msg_46d9e2cb9bb4 · 2026-11-20 현재 주소 msg_4192a6fa2aaf, Sub 연결 확인 |
-| CC-WORKSPACE-01 | term_d62d586f-e201-4b83-8d7b-8bace6a06049 | IDENT msg_ee909437f911 / 구현 msg_31beb6fd1c34 |
-| CC-BLOG-01 | term_78415ab7-52b8-49a9-adbf-c6450509ec54 | IDENT msg_196120a86386 / 결과 msg_b64aa460031c |
-| CC-SNS-01 | term_46946865-f9aa-4e38-a14f-daa1f320dd41 | 새 주소 확인 msg_ab5b76ba2021 / D1 후보 범위 msg_fe0626fbf3a1 |
-| 기존 policy | term_e4de9dda-0a1d-472f-87a5-e8b6e51faa14 | IDENT msg_1f604361cecb / 보류확인 msg_15c5dbecaf5e |
-| CX-QA-01 | **--on MacMini** · term_e1676007-3108-49cf-90f9-4518da3dfb27 | 요청 msg_43eca2fda35d / 원격 ACK msg_61fc7276a960 / 역할 확인 msg_5ce52c6c09a1 |
-| AdminPC Tester | **--on Admin** · term_83dc0547-9a71-45fd-bdf8-f4e10a6ff26b | 역할 수락 msg_5c32df5c7178 / 배정 기준 msg_287b5412841b |
-
-터미널 주소는 세션 종료 후 영속성을 보장하지 않는다. 전송 직전 현재 연결·실행환경·수신자를 다시 확인한다. 주소 발견과 수신 수락은 구분한다.
+Orca Run `run_6e348395e1fe`과 위 활성 단말을 사용한다. `CONTROL_ROOT`는 메인 PC `D:/AIMaster-Control/AIMaster`이고 Controller가 상태·로그·체크포인트를 기록한다. MacMini와 Admin의 기존 paired 전달 경로는 수신까지 확인됐다. Sub는 기존 경로 복구 후 전달 상태를 다시 대조한다.
 
 ## 아직 배정하지 않은 관찰 대상
 
