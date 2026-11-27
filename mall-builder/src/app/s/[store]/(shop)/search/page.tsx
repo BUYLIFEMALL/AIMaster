@@ -1,5 +1,6 @@
 import { getShopProducts, getStoreBySlug } from "@/lib/store";
 import { ProductGrid } from "../product-card";
+import PageBanner from "../page-banner";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,7 @@ export default async function SearchPage({
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <PageBanner storeId={store.id} page="search" />
       <form className="mb-6 sm:hidden">
         <div className="relative">
           <input

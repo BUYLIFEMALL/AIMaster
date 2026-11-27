@@ -9,6 +9,7 @@ import { formatWon } from "@/lib/products";
 import DeleteButton from "../../admin/categories/delete-button";
 import { removeItemAction, updateQtyAction } from "./actions";
 import { requestQuoteAction } from "../quotes/actions";
+import PageBanner from "../page-banner";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -48,6 +49,7 @@ export default async function CartPage({
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+      <PageBanner storeId={store.id} page="cart" />
       <div className="mb-6 border-b border-slate-200/80 pb-4">
         <span className="text-xs font-bold uppercase tracking-wider text-blue-600">Shopping Cart</span>
         <h1 className="mt-1 text-2xl sm:text-3xl font-black tracking-tight text-slate-900">장바구니</h1>

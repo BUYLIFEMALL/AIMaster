@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getNotices, getStoreBySlug } from "@/lib/store";
+import PageBanner from "../page-banner";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,7 @@ export default async function NoticesPage({ params }: { params: Promise<{ store:
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
+      <PageBanner storeId={store.id} page="notices" />
       <h1 className="text-2xl font-bold">공지사항</h1>
       {notices.length ? (
         <ul className="mt-4 divide-y border-y" data-notice-list>

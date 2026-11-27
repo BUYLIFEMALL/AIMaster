@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { getStoreBySlug } from "@/lib/store";
 import { getResellerShopData } from "@/lib/reseller-shop";
 import ResellerShareButton from "./share-button";
+import PageBanner from "../../page-banner";
 
 export const dynamic = "force-dynamic";
 
@@ -116,6 +117,7 @@ export default async function ResellerShopPage({
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <PageBanner storeId={store.id} page="reseller" />
       {/* 1. 상단 경로 안내 */}
       <nav className="mb-4 flex items-center gap-1.5 text-xs text-slate-500">
         <Link href={base} className="hover:text-blue-600 transition">

@@ -22,6 +22,7 @@ import { mallSlugFromHost } from "@/lib/host";
 import { getMyResellerSummary, getPayouts, getResellerLedger } from "@/lib/reseller-store";
 import ResellerPanel from "./reseller-panel";
 import { resellerApplyOpen } from "@/lib/reseller-apply";
+import PageBanner from "../page-banner";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -104,6 +105,7 @@ export default async function MyPage({
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
+      <PageBanner storeId={store.id} page="my" />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-bold">마이페이지</h1>
         <div className="flex items-center gap-2">

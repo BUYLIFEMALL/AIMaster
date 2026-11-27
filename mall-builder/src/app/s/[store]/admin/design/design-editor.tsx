@@ -14,7 +14,7 @@ import { previewSlotAction, saveDesignAction } from "@/lib/builder/design-action
 import { DEFAULT_THEME, readTheme, themeStyle, validateTheme, type ShopTheme, contrastWarning } from "@/lib/theme";
 import { DEFAULT_FOOTER, DEFAULT_HEADER, DEFAULT_POPUP, readFooter, readHeader, readPopup, type FooterDesign, type HeaderDesign, type PopupDesign } from "@/lib/builder/frame";
 import type { BusinessInfo } from "@/lib/businessInfo";
-import { DEFAULT_DETAIL, DEFAULT_LIST, LIST_SORT_LABEL, LIST_SORTS, readDetail, readList, type DetailDesign, type ListDesign } from "@/lib/builder/pages";
+import { DEFAULT_DETAIL, DEFAULT_LIST, LIST_SORT_LABEL, LIST_SORTS, PAGE_BANNER_KEYS, PAGE_BANNER_LABEL, readDetail, readList, type DetailDesign, type ListDesign } from "@/lib/builder/pages";
 import type { CardOptions } from "@/lib/blocks";
 import { ShopBand, ShopFooter, ShopHeader } from "../../(shop)/shop-frame";
 import HomePopup from "../../(shop)/home-popup";
@@ -315,6 +315,12 @@ function listFields(storeId: string, categories: Option[], products: Option[]) {
           pinned: { type: "custom", label: "📌 맨 위 고정 상품(선택, 8개까지)", render: ({ value, onChange }: { value: string[] | undefined; onChange: (v: string[]) => void }) => <PinnedPicker value={value} onChange={onChange} products={products} /> },
           bottom_html: { type: "textarea", label: "목록 아래 글(선택, HTML 가능, 5,000자)" },
         },
+      },
+      // E7 화면별 맨 위 배너(그림을 비우면 그 화면엔 배너 칸 자체가 없음). 결제·주문서·약관 화면은 넣지 않음
+      page_banners: {
+        type: "object",
+        label: "화면별 맨 위 배너(선택, 권장 가로 2200px × 세로 300~500px)",
+        objectFields: Object.fromEntries(PAGE_BANNER_KEYS.map((k) => [k, bannerFields(storeId, `${PAGE_BANNER_LABEL[k]} 화면`)])),
       },
     },
   };

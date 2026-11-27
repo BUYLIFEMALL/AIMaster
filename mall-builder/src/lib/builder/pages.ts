@@ -15,6 +15,11 @@ export type Banner = { image: string; link: string };
 export type ListOverride = { category_id: string; columns?: number; sort?: ListSort; banner?: Banner; top_html?: string; bottom_html?: string; pinned?: string[] };
 export const MAX_LIST_HTML = 5000;
 export const MAX_PINNED = 8;
+// E7(2026-11-28): 카테고리·상세 밖 화면의 맨 위 배너 한 장씩. 결제·주문서·약관 화면은 넣지 않는다
+export const PAGE_BANNER_KEYS = ["cart", "search", "notices", "faq", "my", "reseller"] as const;
+export type PageBannerKey = (typeof PAGE_BANNER_KEYS)[number];
+export const PAGE_BANNER_LABEL: Record<PageBannerKey, string> = { cart: "장바구니", search: "검색 결과", notices: "공지사항", faq: "자주 묻는 질문", my: "마이페이지", reseller: "리셀러 진열" };
+export type PageBanners = Partial<Record<PageBannerKey, Banner>>;
 export type ListDesign = {
   columns: number; // 큰 화면 열 수(휴대폰은 늘 2열)
   sort: ListSort;
@@ -22,6 +27,7 @@ export type ListDesign = {
   card?: CardOptions;
   banner?: Banner; // 모든 카테고리 목록 위 배너
   overrides: ListOverride[]; // 카테고리별 덮어쓰기(하위 카테고리에는 물려주지 않음)
+  page_banners?: PageBanners; // E7 화면별 맨 위 배너(그림 없는 화면은 키 자체가 없음)
 };
 export type DetailDesign = {
   show_coupons: boolean;
@@ -86,6 +92,13 @@ export function validateList(raw: unknown): Out<ListDesign> {
     const pinned = [...new Set(pins)];
     overrides.push({ category_id: id, ...(c ? { columns: c } : {}), ...(s && s !== "default" ? { sort: s } : {}), ...(ob.value ? { banner: ob.value } : {}), ...html, ...(pinned.length ? { pinned } : {}) });
   }
+  const pb = obj(o.page_banners);
+  const page_banners: PageBanners = {};
+  for (const k of PAGE_BANNER_KEYS) {
+    const r = banner(pb[k], `${PAGE_BANNER_LABEL[k]} 화면 배너`);
+    if (!r.ok) return r;
+    if (r.value) page_banners[k] = r.value;
+  }
   const card = normalizeCard(o.card);
   return {
     ok: true,
@@ -96,6 +109,7 @@ export function validateList(raw: unknown): Out<ListDesign> {
       ...(card ? { card } : {}),
       ...(b.value ? { banner: b.value } : {}),
       overrides,
+      ...(Object.keys(page_banners).length ? { page_banners } : {}),
     },
   };
 }
@@ -128,10 +142,12 @@ const okBanner = (it: unknown) => !!optionalImage(obj(it).image) && safeLink(obj
 export function readList(raw: unknown): ListDesign {
   const o = obj(raw);
   const seen = new Set<string>();
+  const pb = obj(o.page_banners);
   const clean = {
     ...o,
     columns: cols(o.columns) ?? undefined,
     banner: okBanner(o.banner) ? o.banner : undefined,
+    page_banners: Object.fromEntries(PAGE_BANNER_KEYS.filter((k) => okBanner(pb[k])).map((k) => [k, pb[k]])),
     overrides: arr(o.overrides)
       .filter((it) => {
         const id = String(obj(it).category_id ?? "");
@@ -159,7 +175,12 @@ export function listFor(list: ListDesign, categoryId: string): { columns: number
   return { columns: ov?.columns ?? list.columns, sort: ov?.sort ?? list.sort, hide_soldout: list.hide_soldout, card: list.card, banner: ov?.banner ?? list.banner, top_html: ov?.top_html ?? "", bottom_html: ov?.bottom_html ?? "", pinned: ov?.pinned ?? [] };
 }
 
-type Sortable = { name: string; status?: string; display: { unitPrice: number; priceHidden: boolean } };
+/** E7 한 화면의 맨 위 배너(없으면 undefined → 화면에 칸 자체가 없음) */
+export function pageBannerFor(list: ListDesign, key: PageBannerKey): Banner | undefined {
+  return list.page_banners?.[key];
+}
+
+type Sortable ={ name: string; status?: string; display: { unitPrice: number; priceHidden: boolean } };
 
 /** 화면에 보일 순서 — 가격은 보는 사람 기준 표시 가격, 가격 비공개 상품은 뒤로. 품절 숨기기는 표시만(상품 자체는 그대로) */
 export function arrangeProducts<T extends Sortable>(list: T[], opts: { sort: ListSort; hide_soldout: boolean }): T[] {

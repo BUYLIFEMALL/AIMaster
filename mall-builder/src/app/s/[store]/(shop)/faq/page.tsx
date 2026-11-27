@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getFaqs, getStoreBySlug } from "@/lib/store";
 import { groupFaqs } from "@/lib/reviews";
+import PageBanner from "../page-banner";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,7 @@ export default async function FaqPage({ params }: { params: Promise<{ store: str
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
+      <PageBanner storeId={store.id} page="faq" />
       <h1 className="text-2xl font-bold">자주 묻는 질문</h1>
       {groups.length === 0 ? (
         <p className="mt-8 text-center text-gray-500">아직 등록된 질문이 없습니다.</p>
