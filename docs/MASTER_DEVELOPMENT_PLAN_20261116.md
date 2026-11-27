@@ -4186,3 +4186,8 @@ AG-UI가 사용자 지시로 제출한 [발견 사항 8건](BACKLOG_20261127_AG_
 - **역할별 다음 범위.** Claude-ebiz 새 주소의 사용자 승인 3앱 배포 보고와 실화면 착수, Claude-sns v1.41 대조, Claude-blog의 경쟁사 격리 재개, Claude-workspace 플래너 `4dd7a3c8e` 및 v1.67·도메인 차단, Claude-realstate 격리 재개, agy-design Threads `feccc9c00`, Codex-b2bfront 4경로 합성 적용/복원, Codex-backend 0114 고정 검수 묶음을 담당별 기록에 반영했다. AIF 운영 DB와 공유 HEAD 간 차이를 보존한다.
 - **영상 인계.** Codex-test의 MVS 삭제 실패 200 재현은 `msg_db74cdc730d6`와 `msg_b93028dfbf32`로 보존했다. 영상의 기존 단말이 종료됐고 `term_24c8cab8…`는 Claude-blog다. 새 영상 담당 수락 후 제품 범위를 배정한다.
 - **전달 확인.** Claude-ebiz 새 주소는 MacMini와 Admin이 수신했다. Sub 무응답과 요청 receipt absent는 기록하고 재연결 전 중복 발송을 피한다. 알림 보고와 실제 인수·작업·검수를 독립적으로 확인한다.
+
+- **19:00 예약 실제 점검** 2026-11-27T10:19:13.730Z의 UTC 기록을 기준으로, 예약 `msg_64f1ea0d1649`와 Harness 상태·11개 담당/Support·관리자 요청 0건을 대조했다. 최신 역할 교체와 최우선 설치 결과를 먼저 처리한 뒤 완료 시간을 기록했다.
+- **0.8.9 고정 설치 및 실제 결과.** `ddfda663…`, 112,075,313바이트, 고정 65개 엔진 파일의 독립 정적 검수 및 주인님이 허용한 메인 `test.1 → 0.8.9` 덮어쓰기 통과. 무료음악·무료이미지 연결, 이동 API 404, 기존 파일(크기 기준) 9개를 확인했다. 별도 0.8.8 실기용 Admin은 장비·기존 엔진 변경 범위 승인 대기다. 공개 전환은 격리 패치만 준비했다.
+- **새 배정 및 확인.** agy-design WebSetup 한 파일 `msg_a3adbc253943`, Claude-workspace 도메인 두 파일 격리 `msg_702e5d1245d7`, Claude-blog P3 `msg_1bf515b314a8`, Mac 0114 독립 `msg_c98f20eec532`, Claude-sns 운영 보류 `msg_e0b3e0d1941c`, Claude-ebiz `msg_aada50a97469`, Front `msg_6cc88f33e6a9`, Backend `msg_20592c4ec178`, Realty `msg_19ca7ea66c52`, Admin `msg_219212c9cedf`. 확인된 수락은 agy/워크스페이스/Blog 및 0114의 별도 회신으로 갱신하며 EBiz·Realty·Admin은 수신을 확인했다.
+- **대기 범위.** Video 새 주소 없음, MVS 행 삭제 오류는 재현 기록 인계 대기. Sub 무응답, Codex-ebiz 단말 부재. Workspace 실제 저장·W06, B2B Lab/실기기, AIF 운영 함수·공개 전환, 승인된 렌더/실계정 자료, EBiz 운영에 시험 주문 업로드는 각각 선행조건 확보 뒤 진행한다.
