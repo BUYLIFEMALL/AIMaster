@@ -1897,3 +1897,5 @@ EBIZ-IMAGE-COMMON-PREP / Codex-ebiz(CC-ECOM-01) 등록: 주인님 자율 진행 
 
 MOV-M4-GIF-SHORT-EXPOSURE / CC-MOVIE-01 등록: 자율 착수 msg_627f2f7a9079. .ai/results/MOV-M4-GIF-PRIVACY-READ-CC-MOVIE-01.md 이동·짧은 노출 격리 검수 절만. 제품 편집·운영 무변경.
 EBIZ-IMAGE-COMMON-PREP / Codex-ebiz(CC-ECOM-01) 해제: 공유 제품 8경로 HEAD 원복 확인, 격리 패치 SHA-256 1b1c8ddc7327683ecebf2596b5cedb5d3dd2fc8d72a0d73bb76bbba653f763f0. 모의 36/36·기존 89/89·타입 2/2. 문서 9a2d3f1c5. 제품 공유 반영은 Codex-master 순서 재확인 뒤.
+
+MOV-M4-GIF-SHORT-EXPOSURE / CC-MOVIE-01 해제: 점유 30564d37e, 결과 e3bba8517. 합성 36초·실제 Edge: 샘플에 걸린 0.24초 검출, 샘플 사이 0.20초 미검출, 이동 후보 3곳, 검색 8.224초. 제품·운영 변경 없음.
