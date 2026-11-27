@@ -1941,3 +1941,4 @@ FMS-WEB-V173-DEPLOY / CC-MUSIC-01 Claude-music 해제: v1.73 배포 free-music-s
 FMS-SONG-ETA-FIXED-COST / CC-MUSIC-01 Claude-music: Admin v1.73 실검수 msg_f0a949b883c2(30초 곡 실제 약 168초인데 「1분 안쪽」 — 고정 시간 큰데 비례 계산). free-music-studio/src/lib/songEta.ts·tests/songEta.test.mjs만. 배포 0(미배포 대기).
 FMS-SONG-ETA-FIXED-COST / CC-MUSIC-01 Claude-music 해제: d3da3059d(미배포).
 FMS-WEB-V174-DEPLOY / CC-MUSIC-01 Claude-music: 주인님 채팅 「배포하고 테스트해」(빌드 1회). free-music-studio/src/lib/version.ts·docs만 + 운영 DB programs.version. 곡 예상 시간 고정 시간 반영 d3da3059d 포함.
+FMS-WEB-V174-DEPLOY / CC-MUSIC-01 Claude-music 해제: v1.74 free-music-studio-8c2kvtq0k Ready, DB v1.74, 버전 커밋 0aea8ef3e.
