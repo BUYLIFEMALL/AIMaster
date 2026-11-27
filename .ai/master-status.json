@@ -1,8 +1,30 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T12:07:42.442Z",
+  "checkedAt": "2026-11-27T12:12:18.926Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "MOV-AVS-M22-SHARED-LINT-ALIGN",
+      "parent_task_id": "MOV-AVS-M22-AUTHENTICATED-PREVIEW-QA",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AVS와 원스톱 공용 browser-loudness 린트 일치",
+      "status": "in_progress",
+      "delivery": "exact_two_canonical_and_copy_paths_sent",
+      "next": "정본/사본 두 파일이 4733b92f인지와 대상 모듈/관련 검사를 확인한다. v1.39 배포 승인 별도.",
+      "evidence": "최초 한 파일 msg_d1fbda6fee16. 담당 사전 중지 msg_8e915c58e70f: browser-loudness 사본 불일치 확인. Master scripts/check-shared-modules.mjs 등록 및 둘 다 clean baae554b 확인. 정본 shorts-onestop-studio/src/lib/audio/loudness.ts와 사본 ai-video-studio/lib/audio/loudness.ts 정확 두 파일 범위 msg_29695cf27b23, --module browser-loudness만. 실제 편집 결과 미확인, 운영/빌드/배포 없음."
+    },
+    {
+      "task_id": "AIF-TIKTOK-SHARED-CREDENTIALS-OWNER-DESIGN",
+      "parent_task_id": "AIF-TIKTOK-SUPABASE-LOCAL-QA",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "틱톡 공용 자격 정보 삭제 연쇄 격리 후보",
+      "status": "in_progress",
+      "delivery": "normal_member_deletion_candidate_a_isolated_sent",
+      "next": "SNS가 정상 삭제 및 접근 격리의 고정 후보를 반환하고 GT1 독립 검수를 배정한다. replica 의미와 운영 권한은 별도.",
+      "evidence": "설계 검토 msg_c57015161559·msg_acf3e18594f4. msg_2c7650ef3b2d 5ef3f12f6, 설계 SHA 940beae2e01e9ba819e43bddf5cd570897ef9b186fc7e6e14f7f5734a44c499f 대조. A의 정상 회원 삭제 경로에 한해 격리 구현 msg_8f676fd3042d. 운영 auth.users/공용 권한 변경 없음. PostgreSQL 17 session_replication_role 공식 문서상 replica 모드는 기본 FK 트리거 억제, 동일 연쇄 여부의 적용 필요성을 따로 확인한다."
+    },
     {
       "task_id": "BLOG-COLLECTOR-SHARED-0079",
       "parent_task_id": "BLOG-COLLECTOR-4APP-PLAN",
@@ -43,10 +65,10 @@
       "reviewer": "CX-MASTER-01",
       "title": "AVS M2-2 Preview 실제 저장과 재열기",
       "status": "done",
-      "delivery": "server_assets_save_reopen_and_dom_duplicate_pass_alias_removed",
+      "delivery": "live_scope_verified_release_readiness_recorded",
       "scopeRef": "v1.38 운영 기준과 e93564135 8경로. 앱 트리 8fec16ccefda65917db4313bca1cc535dea48b7c.",
-      "next": "AVS 사용자 승인 실화면 검수 완료. 공식 v1.38 유지, 출시 준비 문서(CX-MASTER-01 검토) 대기.",
-      "evidence": "CMD-20261127-012, 사용자 3항목 승인 전언 msg_a8adc26d4f81, 세부 승인 준비 msg_593d3e3eda24. Master 기존 v1.38과 고정 8경로 근거 문서 대조. 기 승인 티스토리 종료 후 단독 배정 msg_468ed3cc996b. Preview 한 회만, 사용자가 직접 로그인, 전용 합성 자산 업로드 3개 이하·편집 행 1·동일 ID 저장 1~2회. 유료 생성과 운영 공개 승인 없음, 시작/실제 결과 미확인. msg_58115fd85674: Claude-video 수락·사전 읽기 완료. 팀 대기열 0, 지정 시험 계정 이용 권한 확인, 진행 생성 0. Preview 환경변수 0개로 인증/DB 환경 누락, 빌드 0·자료 업로드·저장 검수 미실행. 대체 방식은 담당이 사용자에게 결정 요청했으며 기존 Preview 승인으로 환경변경·production 대상 배포 확대 없음. CMD-20261127-015. 사용자 대체 방식 승인 후 첫 빌드 ERROR H4ByNSSn8xDo5q8pMSj9svbzNgpM(prefer-const), msg_6e7c3b3f64c0. Master 8fec16c→ab3fdebdf80e4b8ec4d5ac51cd65010c31d401dc 한 파일·4733b92f와 로컬 빌드 로그 검증, msg_20078bd4b26b 수락, 1d0850dcf 기록. 추가 사용자 1회 승인 msg_efbf601b3af3, 순번 msg_5bc0d429c90c. msg_b3d6dbe58605 dpl_9GFkJmwDUa7gg19eRkVxBAT4KZ1T Ready 및 공식 v1.38 유지, 총 2회. Master 후보 /edit 302·공식 /edit 307 확인. 사용자 Vercel/AVS 로그인 이후 합성 3개 이하·행 1·동일 ID 저장 1~2회. 실제 검수 아직. msg_5f5202687269 사용자 Vercel 및 AVS 로그인 완료 보고. 후보 화면의 *.vercel.app 비 API 요청을 middleware.ts:10~11이 공식 v1.38로 308 이동. Master 고정 운영 기준 코드 동일 확인. 편집·저장 0. 임시 별칭 등 대안은 담당이 사용자 결정 요청, 아직 연결·추가 빌드 없음. CMD-20261127-022 msg_f9b85552c9d2, 사용자 임시 avs-m22-qa.buylife.xyz 한 개 승인 및 검수 뒤 제거. 기존 Ready dpl_9GFkJmwDUa7gg19eRkVxBAT4KZ1T, 운영 별칭 v1.38 유지, 빌드 0. Master 정확 범위 msg_1f60a94f36ba 전송. 연결·저장 검수·제거 결과 미확인. msg_69e8055e9047: 승인 임시 주소에서 실제 음량 측정 및 배경음악 80%→100%, POST 한 회/전용 편집 한 행/DB 저장값 1. 같은 ID GET 재열기 성공, 로컬 파일 요구로 배경음량 재표시 미확인, 이 회차 중복 클릭 근거 없음. Storage 0·외부 0, 시험 행 보존. 임시 별칭 제거 보고와 Master 외부 404·공식 /edit 307 확인, 증거 D:/avs-m22-evidence-claudevideo 화면 파일 존재. 추가 자료 수집 범위 msg_c2fa1a51240e, 재연결·빌드 미승인. msg_7a676c31550d: 운영 기준 loadEdit의 gallery 및 AMS/자료함 URL 복원 Master 대조. 시험 계정 gallery 24·AMS 13·서버 자료함 오디오 30은 담당 읽기, 원음 여부 불명. msg_5077a505c215 사용자 승인·착수 보고, CMD-20261127-025. 임시 별칭 한 번 재연결·제거, 새 편집 행 1, 동일 ID 업데이트 최대 1, 기존 64ee5c77 유지, Storage/빌드/유료 생성 0. 실제 결과 미확인. msg_68dd348bf155: 기존 서버 갤러리/자료함 재사용, 배경음악 80→100, 연속 DOM 클릭 2번에서 적용/안내 1번, 전용 새 편집 a2ea6703 한 행 및 동일 ID update 1회, 재열기 음량 100% 표시·DB 값 1. Storage·빌드·생성 0. 사용자 실제 마우스 더블 클릭·2트랙 동시 적용은 이번 회차 미검증. Master r2 근거 5장 존재, reopened SHA 1b083091a849df3f46d2952c0597ba9f3f9da92341b476a2398e513385ea53b8, 임시 404·공식 /edit 307 직접 확인. 다음 준비 msg_9d19d799f6d9, 운영 공개 승인 없음."
+      "next": "공식 v1.38 유지. 별도 MOV-AVS-M22-SHARED-LINT-ALIGN이 정본을 맞춘 뒤 v1.39 범위·빌드 결정을 준비한다.",
+      "evidence": "CMD-20261127-012, 사용자 3항목 승인 전언 msg_a8adc26d4f81, 세부 승인 준비 msg_593d3e3eda24. Master 기존 v1.38과 고정 8경로 근거 문서 대조. 기 승인 티스토리 종료 후 단독 배정 msg_468ed3cc996b. Preview 한 회만, 사용자가 직접 로그인, 전용 합성 자산 업로드 3개 이하·편집 행 1·동일 ID 저장 1~2회. 유료 생성과 운영 공개 승인 없음, 시작/실제 결과 미확인. msg_58115fd85674: Claude-video 수락·사전 읽기 완료. 팀 대기열 0, 지정 시험 계정 이용 권한 확인, 진행 생성 0. Preview 환경변수 0개로 인증/DB 환경 누락, 빌드 0·자료 업로드·저장 검수 미실행. 대체 방식은 담당이 사용자에게 결정 요청했으며 기존 Preview 승인으로 환경변경·production 대상 배포 확대 없음. CMD-20261127-015. 사용자 대체 방식 승인 후 첫 빌드 ERROR H4ByNSSn8xDo5q8pMSj9svbzNgpM(prefer-const), msg_6e7c3b3f64c0. Master 8fec16c→ab3fdebdf80e4b8ec4d5ac51cd65010c31d401dc 한 파일·4733b92f와 로컬 빌드 로그 검증, msg_20078bd4b26b 수락, 1d0850dcf 기록. 추가 사용자 1회 승인 msg_efbf601b3af3, 순번 msg_5bc0d429c90c. msg_b3d6dbe58605 dpl_9GFkJmwDUa7gg19eRkVxBAT4KZ1T Ready 및 공식 v1.38 유지, 총 2회. Master 후보 /edit 302·공식 /edit 307 확인. 사용자 Vercel/AVS 로그인 이후 합성 3개 이하·행 1·동일 ID 저장 1~2회. 실제 검수 아직. msg_5f5202687269 사용자 Vercel 및 AVS 로그인 완료 보고. 후보 화면의 *.vercel.app 비 API 요청을 middleware.ts:10~11이 공식 v1.38로 308 이동. Master 고정 운영 기준 코드 동일 확인. 편집·저장 0. 임시 별칭 등 대안은 담당이 사용자 결정 요청, 아직 연결·추가 빌드 없음. CMD-20261127-022 msg_f9b85552c9d2, 사용자 임시 avs-m22-qa.buylife.xyz 한 개 승인 및 검수 뒤 제거. 기존 Ready dpl_9GFkJmwDUa7gg19eRkVxBAT4KZ1T, 운영 별칭 v1.38 유지, 빌드 0. Master 정확 범위 msg_1f60a94f36ba 전송. 연결·저장 검수·제거 결과 미확인. msg_69e8055e9047: 승인 임시 주소에서 실제 음량 측정 및 배경음악 80%→100%, POST 한 회/전용 편집 한 행/DB 저장값 1. 같은 ID GET 재열기 성공, 로컬 파일 요구로 배경음량 재표시 미확인, 이 회차 중복 클릭 근거 없음. Storage 0·외부 0, 시험 행 보존. 임시 별칭 제거 보고와 Master 외부 404·공식 /edit 307 확인, 증거 D:/avs-m22-evidence-claudevideo 화면 파일 존재. 추가 자료 수집 범위 msg_c2fa1a51240e, 재연결·빌드 미승인. msg_7a676c31550d: 운영 기준 loadEdit의 gallery 및 AMS/자료함 URL 복원 Master 대조. 시험 계정 gallery 24·AMS 13·서버 자료함 오디오 30은 담당 읽기, 원음 여부 불명. msg_5077a505c215 사용자 승인·착수 보고, CMD-20261127-025. 임시 별칭 한 번 재연결·제거, 새 편집 행 1, 동일 ID 업데이트 최대 1, 기존 64ee5c77 유지, Storage/빌드/유료 생성 0. 실제 결과 미확인. msg_68dd348bf155: 기존 서버 갤러리/자료함 재사용, 배경음악 80→100, 연속 DOM 클릭 2번에서 적용/안내 1번, 전용 새 편집 a2ea6703 한 행 및 동일 ID update 1회, 재열기 음량 100% 표시·DB 값 1. Storage·빌드·생성 0. 사용자 실제 마우스 더블 클릭·2트랙 동시 적용은 이번 회차 미검증. Master r2 근거 5장 존재, reopened SHA 1b083091a849df3f46d2952c0597ba9f3f9da92341b476a2398e513385ea53b8, 임시 404·공식 /edit 307 직접 확인. 다음 준비 msg_9d19d799f6d9, 운영 공개 승인 없음. msg_3df318e7d769, 65e1311c0 배포 준비 한 파일과 점유 해제 b2b82c8bb 확인. 후보 ab3fdebd, v1.38 복귀 지문, 공유 HEAD 후보 대비 17 차이 담당 대조. 공식 공개나 신규 비용 승인 없음."
     },
     {
       "task_id": "BLOG-COLLECTOR-4APP-PLAN",
@@ -64,10 +86,10 @@
       "owner": "CX-QA-GT1-01",
       "reviewer": "CC-SNS-01",
       "title": "틱톡 후보 SQL Mac mini 비superuser 격리 검수",
-      "status": "in_progress",
-      "delivery": "mac_static_done_runtime_transferred_to_single_gt1_tester",
-      "next": "GT1이 고정 후보 실제 격리 DB 적용 가능한 범위를 시험해 SNS·Master에 함께 회신한다.",
-      "evidence": "사용자 요청 전언 msg_969b6e1b3cb1, SNS 요청서 및 시험 기록 47987d6a2, 9개 SQL shared_credentials 우선. Mac 단일 배정 msg_e8b701d64e8c, 기존 수신함 동일 요청 없음 확인. msg_cdfcd3ec5cea Mac 독립 정적, Docker/psql 등 없음, Node fixture 111 모두 skip, 실행 0. 보고서 SHA 8b3e7bcdcef1e931a70d11a9adab1c7d78c10313bbdae2d2d0d0cefe211b640f, shared_credentials owner 변경 4곳. 실제 실행만 GT1 msg_a2a7d0030550, SNS 요청 msg_1cdc0de2bb7b와 동일 실행이므로 한 건 msg_26f6c0b65dfe로 정리. 운영/Lab/설치 없음."
+      "status": "done",
+      "delivery": "gt1_supabase_eight_pass_one_owner_blocker_identified",
+      "next": "검수 완료. shared_credentials 보정은 AIF-TIKTOK-SHARED-CREDENTIALS-OWNER-DESIGN의 격리 후보로 분리.",
+      "evidence": "사용자 요청 전언 msg_969b6e1b3cb1, SNS 요청서 및 시험 기록 47987d6a2, 9개 SQL shared_credentials 우선. Mac 단일 배정 msg_e8b701d64e8c, 기존 수신함 동일 요청 없음 확인. msg_cdfcd3ec5cea Mac 독립 정적, Docker/psql 등 없음, Node fixture 111 모두 skip, 실행 0. 보고서 SHA 8b3e7bcdcef1e931a70d11a9adab1c7d78c10313bbdae2d2d0d0cefe211b640f, shared_credentials owner 변경 4곳. 실제 실행만 GT1 msg_a2a7d0030550, SNS 요청 msg_1cdc0de2bb7b와 동일 실행이므로 한 건 msg_26f6c0b65dfe로 정리. 운영/Lab/설치 없음. msg_7ffadc4eab97: GT1 기존 Supabase PG17.12 비superuser의 정확 9blob. 원본 8개 PASS·개별 롤백, shared_credentials 역할·스키마 보정 뒤에도 auth.users ALTER TABLE 소유자 문제에서 실패, 잔여 권한/객체 없다는 담당 결과. Master final-result SHA 503bec131b6e80275778d09d456701252c760ed61e07b7c6d9a2dae1bc6fb086 및 role-probes a850229ac2f0c7332ca05c2af82084d501051deb6be08b224cfae9c049a43328 대조. 9440097dc 정리. 운영/Lab/공유 SQL 0."
     },
     {
       "task_id": "WORKSPACE-V167-PRODUCTION-RELEASE",
