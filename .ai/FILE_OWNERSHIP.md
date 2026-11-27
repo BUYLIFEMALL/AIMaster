@@ -1976,3 +1976,4 @@ FMS-ENGINE-091-RELEASE / CC-MUSIC-01: 주인님 질문 창 「지금 공개」(2
 FMS-ENGINE-091-RELEASE / CC-MUSIC-01 해제: 0.9.1 공개 완료(웹 v1.76 dpl_74e6E6n6bX4EqcvafrbtEty1yrGk, 릴리스 372040318, DB v1.76).
 ENGINE-091-MAINPC-EGO-LINK / CC-MUSIC-01: 주인님 「자기 작업해봐」(2026-11-28, ego lite 실제 클릭 시험). 새 .ai/results/ENGINE-091-MAINPC-EGO-LINK-CC-MUSIC.md·free-music-studio/docs/IMPROVEMENTS.md(개선 한 줄). 메인 PC 엔진 0.8.9→0.9.1 설치(공개본 동일, 데이터 백업). 배포 0.
 ENGINE-091-MAINPC-EGO-LINK / CC-MUSIC-01 해제: 74551d11d.
+ENGINE-IMAGE-NEW-MODEL-LOCAL-PREFLIGHT / CC-MUSIC-01: Master msg_0a194997ec5b. 새 .ai/results/ENGINE-IMAGE-NEW-MODEL-LOCAL-PREFLIGHT-CC-MUSIC.md 한 경로(읽기 설계). 엔진 파일·다운로드·생성·배포 0.
