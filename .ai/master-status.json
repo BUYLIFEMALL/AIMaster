@@ -1,18 +1,53 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T15:28:28.135Z",
+  "checkedAt": "2026-11-27T15:37:54.808Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "MOV-AVS-V139-PRODUCTION",
+      "parent_task_id": "MOV-AVS-M22-AUTHENTICATED-PREVIEW-QA",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AI 영상 스튜디오 v1.39 운영 배포",
+      "status": "done",
+      "delivery": "approved_single_production_build_ready_source_checked",
+      "sha": "c9effb37b",
+      "next": "회원 실제 2트랙·내레이션·무음 자르기 렌더는 별도 검수. 운영 빌드 재실행 없음.",
+      "evidence": "CMD-20261128-008 msg_eb3f5a28932d, 고정 앱 tree 10d7e476f1fcf4609ee491f0871e6bcdd031fd18 및 격리 후보 17경로 차이, 기존 v1.38 dpl_DJdn1HC73Uhf5XmcZvugRAb9Go5M·대기열0. msg_80ba65b33182→msg_30cd76294f8b. 담당 183/183·타입·로컬 빌드, 원격 1회, DB v1.39 담당 확인. Master Vercel dpl_6yvnrDTPuBGJPXQ4KWpqoA2hHbdC Ready·공식 별칭·6개 소스 업로드 CRLF 지문 일치, edit 307·robots/ai.txt 200. 작성자 인증 편집 버튼 표시, 22e22cb7c 배포표 대조. 실렌더 미검증."
+    },
+    {
+      "task_id": "WS-PLANNER-V115-PRODUCTION",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AI 작업 플래너 v1.15 운영 배포",
+      "status": "in_progress",
+      "delivery": "authorized_single_production_build_slot_sent",
+      "next": "Claude-workspace의 고정 버전·단일 배포 ID·Ready 및 운영 검증을 확인한다.",
+      "sha": "4dd7a3c8e",
+      "evidence": "msg_ccc3d40ac0d2·msg_ca1aca610526 승인 보고, 기존 v1.14 d3e1c5e73 및 공식 별칭 dpl_5QMomfyYFBt1bG7pLNXxi79HxA5n 확인, 4dd7a3c8e 정확 제품·시험 및 문서 두 경로. AVS 완료와 팀 대기열 0 이후 msg_3c7c2e5f64ff 한 앱 순번. 타 앱·DDL·재시도 제외."
+    },
+    {
+      "task_id": "WS-WORKSPACE-V168-PRODUCTION",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "업무 워크스페이스 v1.68 운영 배포",
+      "status": "queued",
+      "delivery": "wait_for_planner_production_completion",
+      "sha": "174c14d03",
+      "next": "Planner v1.15 Ready·별칭·대기열 확인 뒤 운영 기준에 a2f0dc512 및 9b2906c5c/08a8a7a17과 버전만 반영한 고정 후보와 단일 순번.",
+      "evidence": "msg_ca1aca610526. 174c14d03 앱 tree 3c7a12acc99204ace803031fbe6ec9f626634c8e, 앱 코드/시험 정확 6경로. 도메인 1단계와 ZIP 결과 접근성, DB 스키마 변경 없음. 동일 담당 순차, 아직 원격 빌드 없음."
+    },
     {
       "task_id": "ECOM-ORDER-REPORT-V108-TEST-IMPORT",
       "parent_task_id": "ECOM-TO-EBIZ-20261127",
       "owner": "CC-ECOM-01",
       "reviewer": "CX-MASTER-01",
       "title": "주문 리포트 v1.08 시험 계정 예시 주문과 기간 빠른 선택",
-      "status": "in_progress",
-      "delivery": "user_approved_single_test_account_order_import_owner_started",
-      "next": "Claude-ebiz가 반영 건수·기간 빠른 선택 실화면을 결과로 제출한다. 결과 불명확 시 재업로드 전에 실제 반영만 확인.",
-      "evidence": "CMD-20261128-006 / msg_bb97fddcf1ae 주인님 채팅 승인과 담당 착수 보고. 운영 v1.08 지정 시험 계정 예시 파일 한 번, 해당 계정 보존과 기간 선택 확인. 개인정보 원문·다른 계정·코드·빌드·배포·AI 호출 제외, 결과 범위 msg_0610bf11f9c0. 반영 완료 미확인."
+      "status": "done",
+      "delivery": "owner_live_sample_import_and_quick_range_passed_local_storage_only",
+      "next": "시험 계정 브라우저 예시 데이터 보존. 재업로드 없음.",
+      "evidence": "CMD-20261128-006 / msg_bb97fddcf1ae 주인님 채팅 승인과 담당 착수 보고. 운영 v1.08 지정 시험 계정 예시 파일 한 번, 해당 계정 보존과 기간 선택 확인. 개인정보 원문·다른 계정·코드·빌드·배포·AI 호출 제외, 결과 범위 msg_0610bf11f9c0. 반영 완료 미확인. msg_fccc9d695ebe: 운영 v1.08의 스마트스토어 예시 파일 1회, 주문 줄 69, 날짜 2026-09-27~2026-10-24, 빠른 기간 5개(최근 7일·30일·이번 달·지난달·전체)와 aria-pressed 확인. 작성자의 초기 DB 쓰기 설명 정정, Master src/lib/browser/store.ts IndexedDB/업로드 고지·quickRange 대조. 운영 DB·다른 계정·AI·빌드·배포 0. 역할 기록 8e6773bd7 확인.",
+      "sha": "8e6773bd7"
     },
     {
       "task_id": "BLOG-SEO-COLLECTOR-LOCAL",
@@ -44,10 +79,10 @@
       "reviewer": "CX-MASTER-01",
       "title": "공용 엔진 0.9.0 AdminPC 격리 설치와 양쪽 앱 실기",
       "status": "in_progress",
-      "delivery": "user_authorized_existing_admin_install_recipient_handled",
+      "delivery": "admin_installed_once_launch_verified_remaining_smoke",
       "sha": "8c5b17156",
       "next": "Admin가 기존 0.8.9의 설치 전 상태·데이터 보존 근거를 고정하고 0.9.0 한 번 시험 후 보고. 실적 및 공개 승인 대기.",
-      "evidence": "GT1 로컬 후보 확인 msg_f009441a4ec0. EXE 112081546B SHA-256 b401bdc4501caf2133586eec62ed618a6ead7ede0a3dbc348644ad40c9a3ff3c 및 서명 없음. 기존 0.8.9·라이브러리·모델·작업 보존. 외부 유료 호출·실제 모델 이동·공개 및 Vercel 제외. 미착수. CMD-20261128-004 및 사용자 설치 시험 직접 전언 msg_bd424d4600a8. 요청서 7ccbc8667, 공유 후보 EXE Master 같은 SHA·크기 확인. 기존 요청 확인 msg_92d94f993090, Admin 사전 msg_fc239f3419f4, 시험 전용 조건 후속 msg_fec14daad2ca. msg_cd8c7b73c62f에서 기존 0.8.9 사용 출처를 전부 확인하지 못했고 동일 appId 병렬 설치 불가, 양쪽 SHA·작업 0 확인만. .ai/results/FMS-ENGINE-090-ADMIN-QA.md SHA-256 243238992f5f2a710bea4c9100f3ea0e7aa01559673d9aa167beaa861654bfe3. 설치·종료·렌더 0. 기존 별도 환경 읽기 확인 msg_d8fd7208afb2. 사람 요청 ad42f2a2는 직접 지시의 좁은 이미지 1장·음악 인식만으로 처리 완료. 공개 0.8.9 유지. msg_b0aaf25cb09e와 갱신 .ai/results/FMS-ENGINE-090-ADMIN-QA.md SHA-256 98bd6c2cd240c55d9888108f609b2ec08baef6b6bf54cfe0348fcf136a770725. 기존 Admin 일반 부팅 한 개, 가상화·Sandbox 비활성/검증된 GPU 시험 환경 없음. 이전 Electron 사본은 실제 NSIS·GPU 환경 아님. Master 설치 appId 및 앱 데이터 제거 안 함 설정 대조. 0.8.9 중지, 설치·렌더·설정 변경 0. 사람 결정 a587c065-20f7-48dc-8f8e-c20dc33c1fb1, A 격리 환경 지정 추천/B Admin 동일 PC 점검 시간·임시 중지 및 복귀 승인. CMD-20261128-005. msg_08711742a358 주인님 「Admin PC에 그대로」 결정, Admin 엔진 연결은 주인님 설치로 보고 같은 환경에서 시험함. 요청 a587c065 종료. Admin 서버 해당 단말에서 Music 전달 msg_2a7b4090e67d handled:true 확인. 0.8.9 복귀 후보와 연결 유지, 로컬 그림 1장·음악 인식만. 중복 설치 배정 0, 설치 및 결과 아직 미확인."
+      "evidence": "GT1 로컬 후보 확인 msg_f009441a4ec0. EXE 112081546B SHA-256 b401bdc4501caf2133586eec62ed618a6ead7ede0a3dbc348644ad40c9a3ff3c 및 서명 없음. 기존 0.8.9·라이브러리·모델·작업 보존. 외부 유료 호출·실제 모델 이동·공개 및 Vercel 제외. 미착수. CMD-20261128-004 및 사용자 설치 시험 직접 전언 msg_bd424d4600a8. 요청서 7ccbc8667, 공유 후보 EXE Master 같은 SHA·크기 확인. 기존 요청 확인 msg_92d94f993090, Admin 사전 msg_fc239f3419f4, 시험 전용 조건 후속 msg_fec14daad2ca. msg_cd8c7b73c62f에서 기존 0.8.9 사용 출처를 전부 확인하지 못했고 동일 appId 병렬 설치 불가, 양쪽 SHA·작업 0 확인만. .ai/results/FMS-ENGINE-090-ADMIN-QA.md SHA-256 243238992f5f2a710bea4c9100f3ea0e7aa01559673d9aa167beaa861654bfe3. 설치·종료·렌더 0. 기존 별도 환경 읽기 확인 msg_d8fd7208afb2. 사람 요청 ad42f2a2는 직접 지시의 좁은 이미지 1장·음악 인식만으로 처리 완료. 공개 0.8.9 유지. msg_b0aaf25cb09e와 갱신 .ai/results/FMS-ENGINE-090-ADMIN-QA.md SHA-256 98bd6c2cd240c55d9888108f609b2ec08baef6b6bf54cfe0348fcf136a770725. 기존 Admin 일반 부팅 한 개, 가상화·Sandbox 비활성/검증된 GPU 시험 환경 없음. 이전 Electron 사본은 실제 NSIS·GPU 환경 아님. Master 설치 appId 및 앱 데이터 제거 안 함 설정 대조. 0.8.9 중지, 설치·렌더·설정 변경 0. 사람 결정 a587c065-20f7-48dc-8f8e-c20dc33c1fb1, A 격리 환경 지정 추천/B Admin 동일 PC 점검 시간·임시 중지 및 복귀 승인. CMD-20261128-005. msg_08711742a358 주인님 「Admin PC에 그대로」 결정, Admin 엔진 연결은 주인님 설치로 보고 같은 환경에서 시험함. 요청 a587c065 종료. Admin 서버 해당 단말에서 Music 전달 msg_2a7b4090e67d handled:true 확인. 0.8.9 복귀 후보와 연결 유지, 로컬 그림 1장·음악 인식만. 중복 설치 배정 0, 설치 및 결과 아직 미확인. Admin msg_78337c64a324 승인 뒤 0.9.0 후보 설치 1회 exit 0, 등록 및 바로가기 각 1, loopback 0.9.0과 기존 27+신규 4 기능, 데이터 경로 유지, 대기열 작업 동일·새 metadata만. 음악 준비와 이미지 렌더 등 남은 실기 결과 대기. 공개 버전 0.8.9."
     },
     {
       "task_id": "ENGINE-090-PUMP-SAVE-RECOVERY",
@@ -256,10 +291,10 @@
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
       "title": "Workspace 공간 도메인 중복 집계 준비",
-      "status": "waiting_human",
-      "delivery": "mac_static_evidence_pass_owner_approval_request_open",
-      "next": "주인님 요청 d674e597 승인 뒤에만 Claude-workspace가 고정 v2 읽기 거래를 한 번 실행한다. 실패 시 종료하고 재시도 없이 보고한다.",
-      "evidence": "msg_54a899ffdf1b, 설계 20261125 §5~6. NULL 제외, 삭제 공간 포함, 그룹 수와 쌍 수 분리, templates 고정 seed 제외, 생성 시각 범위만. 작성 msg_b49109c409ac → 착수 msg_1646c8349676, Mac 검수 msg_fdfc085d4d63. 실제 운영 집계·정리·DDL 0. msg_31fec4500e76 격리 PG17 집계 SQL SHA 1602940428c3339be50a72bfc9f78e30d457fbc31b47993b54663d32dc3a42c5, 빈/혼합/5만행 및 읽기 전용 DELETE 거절 증거; Master SQL과 세 로그 지문 대조. Mac msg_aa4f0a6c7d40 구 설계 독립 지적 중 NULL 집계·원문 노출·시간 상한은 제출 후보에 반영 확인. 현재 두 SELECT 간 스냅숏 및 session timezone 차이를 막기 위해 msg_899e0b62d190 보완. 운영 쿼리 0. msg_d56f590e8ec6 작성자 격리 v2. SQL SHA d4761ce0140a047380fcf124a99edd0f09224ef2fa674cbeeeea240493d0114c 및 empty/mixed/snap-rr/snap-rc 네 SHA Master 직접 대조. 두 SELECT 본문과 ROLLBACK 동일. REPEATABLE READ READ ONLY, 5초 문장·2초 잠금 상한·시간대 UTC 고정. 작성자가 PG17 빈·혼합·서울 세션 UTC 및 동시 삽입 스냅숏을 검증했다. Mac에 동일 파일 제공 msg_da5fb65e121b 확인 후 독립 판정 msg_b96a81fc426a, 수락·결과 대기. 운영 연결·조회·DDL·제품 변경 0. Mac msg_4b735be57d93, QA SHA b3845080975bd72c6f2534504006f86705a12920b8699b467377517fa0515e1b 검증. 정적·제출 로그 PASS, 독립 실행·효과적 GUC/시간초과 실측은 아님. msg_ea875c57c590의 v3 제안은 원값 색인과 기준 일치를 위해 v2 유지로 판정. 공백만의 구 값은 원값 대조, SHOW 추가 없음. 관리자 요청함 d674e597-80d0-4a40-bc2d-e7e828fb74cc open 재확인, msg_c53b5675d468→msg_7d075425ab80 조건 수락. 운영 읽기/쓰기/DDL 0."
+      "status": "done",
+      "delivery": "approved_single_v3_aggregate_executed_read_only",
+      "next": "현재 운영 집계로 정리 대상 0. 고유 규칙과 DDL은 별도 승인·설계.",
+      "evidence": "msg_54a899ffdf1b, 설계 20261125 §5~6. NULL 제외, 삭제 공간 포함, 그룹 수와 쌍 수 분리, templates 고정 seed 제외, 생성 시각 범위만. 작성 msg_b49109c409ac → 착수 msg_1646c8349676, Mac 검수 msg_fdfc085d4d63. 실제 운영 집계·정리·DDL 0. msg_31fec4500e76 격리 PG17 집계 SQL SHA 1602940428c3339be50a72bfc9f78e30d457fbc31b47993b54663d32dc3a42c5, 빈/혼합/5만행 및 읽기 전용 DELETE 거절 증거; Master SQL과 세 로그 지문 대조. Mac msg_aa4f0a6c7d40 구 설계 독립 지적 중 NULL 집계·원문 노출·시간 상한은 제출 후보에 반영 확인. 현재 두 SELECT 간 스냅숏 및 session timezone 차이를 막기 위해 msg_899e0b62d190 보완. 운영 쿼리 0. msg_d56f590e8ec6 작성자 격리 v2. SQL SHA d4761ce0140a047380fcf124a99edd0f09224ef2fa674cbeeeea240493d0114c 및 empty/mixed/snap-rr/snap-rc 네 SHA Master 직접 대조. 두 SELECT 본문과 ROLLBACK 동일. REPEATABLE READ READ ONLY, 5초 문장·2초 잠금 상한·시간대 UTC 고정. 작성자가 PG17 빈·혼합·서울 세션 UTC 및 동시 삽입 스냅숏을 검증했다. Mac에 동일 파일 제공 msg_da5fb65e121b 확인 후 독립 판정 msg_b96a81fc426a, 수락·결과 대기. 운영 연결·조회·DDL·제품 변경 0. Mac msg_4b735be57d93, QA SHA b3845080975bd72c6f2534504006f86705a12920b8699b467377517fa0515e1b 검증. 정적·제출 로그 PASS, 독립 실행·효과적 GUC/시간초과 실측은 아님. msg_ea875c57c590의 v3 제안은 원값 색인과 기준 일치를 위해 v2 유지로 판정. 공백만의 구 값은 원값 대조, SHOW 추가 없음. 관리자 요청함 d674e597-80d0-4a40-bc2d-e7e828fb74cc open 재확인, msg_c53b5675d468→msg_7d075425ab80 조건 수락. 운영 읽기/쓰기/DDL 0. CMD-20261128-007, 승인 d674e597 및 새 단말 msg_ccc3d40ac0d2와 v2 발송 msg_8f0f498ac227. 도구의 마지막 결과 반환 때문에 실행 전 중단 msg_e4ff44527918. Master v2/v3 대상·정의 유지, 동일 읽기 전용·스냅숏·UTC·5초/2초·ROLLBACK, 반환만 한 SELECT. v3 SHA c3c514a16e636803e6ba87b51c574c71bab7228c9937bbd194a668a3d0bb3e54, 기존 승인 범위 단일 발송 msg_3b2d894aae8d. 결과 msg_c28873ac3920 및 보고 파일 SHA b66585c898e922be91d70b558ebc60cd98de19275fbe44224aa1ba3354d78248, 실행 1·오류 0·14개 집계, 공간 6·도메인 중복 0·templates 선점 0. 운영 쓰기·재시도 0."
     },
     {
       "task_id": "AIF-TIKTOK-SHARED-CREDENTIALS-PLAN-A-INDEPENDENT-QA",
@@ -842,8 +877,8 @@
       "status": "done",
       "delivery": "v162_news_run_read_observation_accepted",
       "title": "부동산 실거래 v1.62 뉴스 운영 회차 읽기 확인",
-      "next": "11-21 08:00:33 회차의 저장 51건과 발송일 표시를 담당 읽기 증거로 수락. 의견글 표시 순서 미확인(물리 반환 순서), AI 요약 미실행(시험 계정 비활성), 33건은 저장분 계산. 기존 승인 범위 유지.",
-      "evidence": "msg_25a19552c482 / d959b8c0346 / v1.62 7c0601126"
+      "next": "2026-11-28 운영 조회에서 요약 활성 계정과 회차가 0이다. 승인된 회차가 생기면 상한의 실제 적용을 확인한다.",
+      "evidence": "msg_25a19552c482 / d959b8c0346 / v1.62 7c0601126 msg_9fc9a60b92f7 및 msg_6daeffb0d043 작성자 집계 읽기 1회. 수집 활성 1·AI 요약 활성 0, 현재 조회 회차 0, 요약 입력 상한의 실제 동작 미검증. 기존 11-21 회차 검수 이력 보존. Master real_estate_sales/src/lib/news/radarCore.ts 및 runner.ts 경계 대조. 새 AI 호출 없음."
     },
     {
       "task_id": "ECOM-ROLE-STATUS-20261121",
@@ -13337,11 +13372,6 @@
       "recommendation": "A 기존 운영 주소의 시험 회원 한 명(추천), B 별도 Lab 앱/DB·콜백/권한 연결. 환경 선택만, 실제 배포·운영 SQL·환경·OAuth 별도."
     },
     {
-      "condition": "Workspace 운영 도메인 집계 읽기 1회 승인",
-      "action": "요청함 d674e597-80d0-4a40-bc2d-e7e828fb74cc 또는 채팅에서 「Workspace 도메인 집계 1회 승인」",
-      "recommendation": "고정 v2의 집계 두 문장만 한 번, 기존 연결·읽기 전용·5초/2초 상한, 개인 식별 원문·쓰기·정리·DDL 없음. Mac 정적·격리 로그 수락, 운영 집계 결과 미확인."
-    },
-    {
       "condition": "B2B Lab 배포 후 역할별 화면 검수",
       "action": "기존메인ego243 Lab 시험naver로그인→교환비3000원 토스시험카드입력/제출1회(주인님만), Mac29별도반환시QA037읽기",
       "recommendation": "waiting교환420bfb91… 준비완료·고정exfee id·시험키boolean확인,중복제출/실카드/운영0. 결제뒤Backend읽기"
@@ -13487,19 +13517,19 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-27T15:02:11.543Z",
+      "at": "2026-11-27T15:37:54.808Z",
       "timezone": "Asia/Seoul",
-      "trigger": "00:00 Orca 정기 점검 msg_ed98d99b587b. 로컬 예약 새 coordinator 대상 전송 접수 및 실제 수신 확인.",
-      "scope": "23:33 실제 점검 이후 ownerCoverage 역할 12개(정기 확인 11 및 Support 직접 전용), 카테고리 19개, STATUS/CHECKPOINT, Git과 점유·미배포·미추적 인계, 관리자 요청과 세 장비 연결을 대조.",
+      "trigger": "00:30 msg_11b5ae774865 실수신, 예약 영수증 00:30:04.779 KST.",
+      "scope": "00:02 이후 관리자 지시, STATUS/CHECKPOINT/ownerCoverage 역할 12, 카테고리 19, Orca 세 장비·Git·작업 범위·미배포·미추적 인수 자료 대조.",
       "evidence": [
-        "시작 STATUS/CHECKPOINT rev66 seq907 및 CMD-20261127-026 적용 일치. 요청함 새 지시 0. 기존 승인·사람 단계인 97b5ceca·d674e597·d2455187·62a5f777·07b9c050, B2B 기존 QA·키·화면 세 요청 열림.",
-        "새 주소 예약 msg_ed98d99b587b 접수 00:00:03.805 KST 및 실제 확인. 로컬 13, MacMini 3, Admin 3 연결·입력 가능. WS·ECOM 이전 별도 context dispatch 2개는 liveness unverifiable. GT1 일부 역할 새 주소는 미확인.",
-        "Music 최종 8d37fd1bd Mac 9/9·V2 1/1, 기존 통과 동일 제품 blob으로 적용 및 627ad4931 해제. 설치 후보 승인 대기 전송 msg_237d3fafb902. ECOM A1 msg_cce33798454f 처리와 격리 등록 0b2bef19a 확인.",
-        "미추적 변경은 예약 영수증 1개. 기존 .ai/FILE_OWNERSHIP.md·.ai/TRANSPORT.md·ACTIVE_WORK·HANDOFF·PENDING_DEPLOYS 공유 미커밋 보존. 추가 승인·비용·운영 배포 근거 없음."
+        "시작 rev72 seq929 CMD-20261128-006, 관리자 요청함 새 Master 지시 0. 새 사용자 직접 전언으로 Workspace 운영 읽기·두 앱, AVS 한 회 범위를 대조. 로컬 12, MacMini 3, Admin 3.",
+        "WordPress v1.06 운영 소스 179 일치, SEO 고정 b520d5156 착수. 무료이미지 A1 Mac 36/36 후 17e251af7 공유 로컬, 주문 시험 69 브라우저 로컬. 엔진 Admin 0.9.0 설치 1·기동, 실기 나머지 진행.",
+        "Workspace v3 운영 1회, 공간 6·중복/선점 0. AVS v1.39 Ready 및 alias, 소스 6경로 CRLF 지문. 플래너 1회 순번 발송, Workspace는 후속. Realty v1.37 별칭 확인, 뉴스 실제 요약 없음.",
+        "미추적 A1 patch 1·Admin 결과 1·예약 상태 1. 공유 FILE_OWNERSHIP/TRANSPORT/ACTIVE_WORK/HANDOFF/PENDING_DEPLOYS 및 CSV 미커밋 보존. SNS 모의 보정 새 주소/결과 없음, 기존 62a5f777·B2B 07b9c050·Front/AGY Lab·Support 직접 조건 유지."
       ],
-      "judgment": "엔진 소스 복구 완료. 0.9.0 Windows 로컬 후보는 기존 승인 뒤 1회, 공개 0.8.9 유지. A1 격리 작업이 이미 진행 중이어서 중복 배정은 없다. 다른 역할의 기존 보류와 승인 범위를 유지한다.",
-      "nextAction": "Music 승인 답변 뒤 GT1 빌드 순번, ECOM 같은 격리 패치 뒤 GT1 독립, SNS 모의 보정 결과와 새 주소 확인. Blog·Workspace·B2B는 이미 정해진 사람 단계 뒤 해당 한 작업을 재개.",
-      "unverified": "Windows 후보 및 실제 설치·렌더, ECOM 격리 결과, SNS 모의 보정 및 실제 환경, B2B Sub/Lab, Workspace 운영 집계, Blog 0079 운영 적용, Realty 실제 재실행, Support 단말 및 미확정 GT1 담당 주소."
+      "judgment": "승인된 AVS 완료 뒤 Planner 한 앱에만 순번 배정했다. 다른 배포, DDL, 값 원문 조회·유료 시험 추가 없음. Realty 전달은 단말 미연결, 동일 사람이 돌아오면 기존 패치만 확인.",
+      "nextAction": "Planner 완료 후 Workspace, Admin 나머지 실기 회수, SEO 격리 패치 검수. Realty CSV 충돌 없는 시점에 두 행 정리. SNS와 B2B 기존 승인·주소 확인.",
+      "unverified": "Planner/Workspace 배포 결과, Admin 실제 이미지 렌더/재기동, AVS 실제 두 트랙·렌더, Realty 실제 요약 및 카카오, SNS 새 주소·합성 결과, Front/AGY Lab, B2B Sub/Lab, Support 단말."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
@@ -14214,10 +14244,10 @@
   "sessionReviews": [
     {
       "owner": "CC-WORKSPACE-01",
-      "state": "v1.67의 570쪽 ZIP 운영 통과, 완료창 v2 두 파일 로컬 반영. 도메인 v2 Mac 정적 검수 PASS 및 승인 안내 수락.",
-      "next": "주인님 d674e597 승인에 운영 집계 1회. 카탈로그·후속 후보 배포는 별도.",
-      "evidence": "9b2906c5c / msg_4b735be57d93 / msg_7d075425ab80",
-      "reviewedAt": "2026-11-27T12:36:37.052Z",
+      "state": "새 단말과 승인 집계 v3 1회 성공. Planner 순번 접수 전송, Workspace는 대기.",
+      "next": "Planner 완료 뒤 Workspace v1.68을 고정한다. DDL은 별도.",
+      "evidence": "msg_ccc3d40ac0d2 / msg_c28873ac3920 / msg_3c7c2e5f64ff",
+      "reviewedAt": "2026-11-27T15:37:54.808Z",
       "evidenceLevel": "Master read-only audit of the current board, evidence and session availability; execution and approval tracked separately."
     },
     {
@@ -14238,10 +14268,10 @@
     },
     {
       "owner": "CC-ECOM-01",
-      "state": "주인님 승인으로 주문 리포트 v1.08 시험 업로드를 별도 착수했다. A1은 로컬 통합 완료·미배포.",
-      "next": "시험 계정 업로드 결과 및 기간 빠른 선택을 검수한다.",
-      "evidence": "msg_bb97fddcf1ae / msg_0610bf11f9c0 / CMD-20261128-006",
-      "reviewedAt": "2026-11-27T15:28:28.135Z",
+      "state": "주문 리포트 v1.08 예시 69줄 반영과 기간 선택 확인.",
+      "next": "브라우저 IndexedDB 예시 데이터 보존. 반복 업로드 없음.",
+      "evidence": "msg_fccc9d695ebe / 8e6773bd7",
+      "reviewedAt": "2026-11-27T15:37:54.808Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
@@ -14254,26 +14284,26 @@
     },
     {
       "owner": "CC-MOVIE-01",
-      "state": "이전 이름의 탭이 영상 담당임을 확인했다. 브라우저 음량 공용 린트와 AVS 사본 보정 로컬 완료.",
-      "next": "AVS v1.39 기존 승인 대기. 블로그 작업은 CC-BLOG-01 확인.",
-      "evidence": "msg_429fd95eb236 / msg_02056ed48d5a / b515ded5e / 875ad99ff",
-      "reviewedAt": "2026-11-27T15:14:00.847Z",
+      "state": "AVS v1.39 운영 및 소스 대조 완료.",
+      "next": "실제 2트랙·내레이션·무음 자르기 렌더는 승인된 시험 자료와 별도 검수.",
+      "evidence": "msg_30cd76294f8b / dpl_6yvnrDTPuBGJPXQ4KWpqoA2hHbdC / 22e22cb7c",
+      "reviewedAt": "2026-11-27T15:37:54.808Z",
       "evidenceLevel": "Master read-only audit of the current board, evidence and session availability; execution and approval tracked separately."
     },
     {
       "owner": "CC-MUSIC-01",
-      "state": "주인님이 Admin 기존 설치에서 시험을 선택했고 Admin 단말 수신 표시를 확인했다.",
-      "next": "Admin 설치·기동·두 앱 연결·이미지 1장 결과 대기. 0.8.9 복귀 준비.",
-      "evidence": "msg_08711742a358 / msg_2a7b4090e67d / CMD-20261128-005",
-      "reviewedAt": "2026-11-27T15:28:28.135Z",
+      "state": "Admin 승인 설치 1회 성공과 기동 보고 수신.",
+      "next": "음악 준비 및 이미지 실기 나머지 보고 대기. 공개 0.8.9.",
+      "evidence": "msg_78337c64a324 / msg_2a7b4090e67d",
+      "reviewedAt": "2026-11-27T15:37:54.808Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
       "owner": "CC-REALTY-01",
-      "state": "새 운영 재시도 증거 없음. 등록된 기존 담당 터미널의 연결과 기존 보류를 확인했다.",
-      "next": "직접 보류 경계를 지키고 승인된 자연 재시도·고정 결과 자료가 도착하면 재개.",
-      "evidence": ".ai/TEAM.md / term_bae5ec02 / 087812ec0",
-      "reviewedAt": "2026-11-27T12:36:37.052Z",
+      "state": "운영 alias 상가 v1.37 확인. 실거래 뉴스 요약 활성 0·회차 0 보고.",
+      "next": "구 주소 미연결. Perplexity 사전 확인은 재연결 후. C1·상가 카카오 기존 조건 유지.",
+      "evidence": "msg_6daeffb0d043 / 69bcda573 / dpl_AHbN2wmNmFs2rbWowHLNkqwQDL / terminal_not_found fd2bf15d",
+      "reviewedAt": "2026-11-27T15:37:54.808Z",
       "evidenceLevel": "Master read-only audit of the current board, evidence and session availability; execution and approval tracked separately."
     },
     {
@@ -14312,10 +14342,10 @@
   "categoryReviews": [
     {
       "category": "업무자동화",
-      "stage": "Workspace v1.67 운영의 570쪽 ZIP 확인. 완료창 v2 및 도메인 1단계는 로컬 반영.",
-      "next": "도메인 v2 읽기 승인 d674e597 대기. 완료창·도메인 1단계 배포 및 카탈로그 반영은 별도.",
+      "stage": "공간 도메인 운영 집계 1회 성공, 중복 0. 플래너 v1.15 배정, Workspace v1.68 후속.",
+      "next": "플래너 Ready/별칭 후 Workspace. 도메인 고유 규칙·DDL 별도.",
       "coordinator": "Workspace / Master",
-      "reviewedAt": "2026-11-27T12:36:37.052Z"
+      "reviewedAt": "2026-11-27T15:37:54.808Z"
     },
     {
       "category": "이커머스",
@@ -14354,10 +14384,10 @@
     },
     {
       "category": "영상",
-      "stage": "AVS v1.38 운영, M2-2 실제 저장 및 복원 통과. 공용 린트 정본·사본 보정 미배포.",
-      "next": "v1.39 고정 승인 후 1회 빌드. 실제 사람 더블클릭과 두 트랙 적용은 미검증.",
+      "stage": "AVS v1.39 운영 Ready 및 고정 소스 확인.",
+      "next": "원음·배경음악·내레이션 실제 적용과 무음 자르기 렌더는 별도 검수.",
       "coordinator": "Movie / Master",
-      "reviewedAt": "2026-11-27T12:36:37.052Z"
+      "reviewedAt": "2026-11-27T15:37:54.808Z"
     },
     {
       "category": "유튜브",
@@ -14396,10 +14426,10 @@
     },
     {
       "category": "부동산",
-      "stage": "Owner reports commercial v1.35 screen read PASS on 8 routes; /results content limited; mobile NOT_RUN; access valid through 2026-12-06",
-      "next": "After extension collection, inspect results table/statistics and check <=767px. No new DB or access extension without a new explicit request.",
+      "stage": "상가 매물 알림 운영 v1.37 별칭 직접 확인. 실거래 뉴스 요약 활성 0·회차 0 보고.",
+      "next": "실제 요약은 승인된 발생 회차 뒤. 카카오 요청 87d31907, C1 보류 및 기존 Perplexity 새 담당 주소 확인. CSV 공유 미커밋 정리 뒤 같은 상태 반영.",
       "coordinator": "Realty / Master",
-      "reviewedAt": "2026-11-22T07:00:47.000Z"
+      "reviewedAt": "2026-11-27T15:37:54.808Z"
     },
     {
       "category": "디자인",
