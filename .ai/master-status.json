@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T11:16:04.209Z",
+  "checkedAt": "2026-11-27T11:17:27.740Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -86,10 +86,11 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-QA-ADMIN-01",
       "title": "엔진 데스크톱 업데이트 받기 및 종료 로그 오류",
-      "status": "in_progress",
-      "delivery": "admin_independent_eight_pass_exact_two_path_integration_sent",
-      "next": "Claude-music 두 경로 로컬 반영 결과를 확인한다. 설치판 패키징 0.8.10/0.9.0과 실제 수정판 실행은 별도.",
-      "evidence": "Mac msg_ec26dd1f3d91→msg_bc07a27389d0: 0.8.9 뒤 한국어 조사, 표시 버전 오인 정정. GT1 msg_4dfe297c4e36: 격리 Electron 버튼이 상대 /downloads URL을 직접 전달, 실제 트레이 클릭은 미실행. 공식 절대 URL GET·112075313B·SHA 일치. Music msg_d16e4d1ddf32: desktop/main.cjs:285 및 창 파괴 후 child exit send 별도 결함. Admin 전담 msg_59aa082d44d9, 다운로드 msg_135d310a53db 수락 msg_c0207cb85eab. msg_e4155a5db185 음악 실제 브라우저와 이미지 302→200 EXE 112075313B 및 SHA 일치. 0.8.8/0.8.9 데스크톱 상대 URL 결함 확인, 구버전 설치 앱 클릭은 미검증. msg_a68827eb2a81 Mac 0.7.5 서버 복구 후 Electron 빈 화면 관측, 원인 미확정. 읽기 진단 msg_d16e4d1ddf32. 격리 수정 msg_d2c2b3c4b30d, 0.9.0 설계 799fbf836/ msg_045e30128685는 코드·빌드 미승인. msg_0e1999f4fc90 및 222f919b5, 기준 desktop 650e57c9b4df519b0f51f3cfb60bb72feebedf61; beb8f0734a07cd41f0c4fea74e041eb5ea73371613d7c2b7c889675731e55a6f 정확 두 경로 Master 확인. 작성자 모의 원본 1/7→후보 7/7. Admin 격리 검수 msg_6b306fb726f1. Admin msg_8ca017cbcac4 독립 모의 8/8, 지연 캡처 원본 오류 재현. 보고서 SHA 2f1ba45c502091e78b3301f81a8549bbe21d8165c192eb3c281c078c11e4270d 확인, 분리 인덱스 7a1e653bc strict 적용 통과. Music 결과 접수 msg_4f0982fdfdd5, 정확 두 경로 로컬 배정 msg_48ab69439ed8. 다른 작업자의 icon.png 보존."
+      "status": "reviewing",
+      "delivery": "two_path_patch_local_integrated_packaging_decision_pending",
+      "next": "수정 설치판을 0.8.10으로 별도 제작할지 0.9.0에 포함할지 확정한 뒤 Admin 실기 검수와 배포를 분리한다.",
+      "evidence": "Mac msg_ec26dd1f3d91→msg_bc07a27389d0: 0.8.9 뒤 한국어 조사, 표시 버전 오인 정정. GT1 msg_4dfe297c4e36: 격리 Electron 버튼이 상대 /downloads URL을 직접 전달, 실제 트레이 클릭은 미실행. 공식 절대 URL GET·112075313B·SHA 일치. Music msg_d16e4d1ddf32: desktop/main.cjs:285 및 창 파괴 후 child exit send 별도 결함. Admin 전담 msg_59aa082d44d9, 다운로드 msg_135d310a53db 수락 msg_c0207cb85eab. msg_e4155a5db185 음악 실제 브라우저와 이미지 302→200 EXE 112075313B 및 SHA 일치. 0.8.8/0.8.9 데스크톱 상대 URL 결함 확인, 구버전 설치 앱 클릭은 미검증. msg_a68827eb2a81 Mac 0.7.5 서버 복구 후 Electron 빈 화면 관측, 원인 미확정. 읽기 진단 msg_d16e4d1ddf32. 격리 수정 msg_d2c2b3c4b30d, 0.9.0 설계 799fbf836/ msg_045e30128685는 코드·빌드 미승인. msg_0e1999f4fc90 및 222f919b5, 기준 desktop 650e57c9b4df519b0f51f3cfb60bb72feebedf61; beb8f0734a07cd41f0c4fea74e041eb5ea73371613d7c2b7c889675731e55a6f 정확 두 경로 Master 확인. 작성자 모의 원본 1/7→후보 7/7. Admin 격리 검수 msg_6b306fb726f1. Admin msg_8ca017cbcac4 독립 모의 8/8, 지연 캡처 원본 오류 재현. 보고서 SHA 2f1ba45c502091e78b3301f81a8549bbe21d8165c192eb3c281c078c11e4270d 확인, 분리 인덱스 7a1e653bc strict 적용 통과. Music 결과 접수 msg_4f0982fdfdd5, 정확 두 경로 로컬 배정 msg_48ab69439ed8. 다른 작업자의 icon.png 보존. msg_bad1c5d0f690: 3980ed71f desktop/main.cjs 및 status.html 두 경로. Master diff check와 6381826a2f03c19a8e3e8c92b3d226cad2864e56 / 73de034bacb055495eb14ff1080cbb3e023bb3f2 blob 대조. 담당 공유 재시험 7/7, node --check, ca05e331d 점유 해제/미배포. 다른 icon.png 미커밋 유지. 실제 Electron·브라우저 다운로드·창 닫기와 재열기 수락 조건 등록, 설치 파일 빌드/배포 0. 현재 앱은 기존 47821 포트/앱 단일 인스턴스를 사용하므로 운영 중인 Admin의 설치본을 직접 대체하지 않는다.",
+      "sha": "3980ed71f"
     },
     {
       "task_id": "FMS-SONG-ETA-RECENT-SAMPLES",
