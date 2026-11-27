@@ -4,14 +4,26 @@
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
+      "task_id": "MOV-ONESTOP-V162-STATIC-SCOPE",
+      "parent_task_id": "MOV-ONESTOP-LOUDNESS-DEPLOY-RECONCILE",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "쇼츠 원스톱 차기 음량 후보 범위 읽기 준비",
+      "status": "queued",
+      "delivery": "orca_message_queued_acceptance_pending",
+      "next": "v1.61 기준과 6개 관련 변경의 경로·선행·기존 검증 대조. 기존 결과 재사용. 새 빌드·운영·배포는 별도.",
+      "evidence": "msg_f8e3220a392d → msg_463601923f3e. 기준 49f9fa6e6/b5485d88, 개별 범위 및 승인 조건만 읽기 대조."
+    },
+    {
       "task_id": "MOV-ONESTOP-LOUDNESS-DEPLOY-RECONCILE",
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "쇼츠 원스톱 공용 browser-loudness 배포 기록 대조",
-      "status": "queued",
-      "delivery": "orca_message_queued_acceptance_pending",
-      "next": "b515ded5e의 원스톱쪽 포함 여부를 기존 배포 버전·Git 기준·원본 트리로 판정. 빠진 근거와 다음 조건을 읽기 결과로 제출.",
-      "evidence": "msg_fd487776385d 제안, msg_23a727b87a07 읽기 배정. PENDING_DEPLOYS의 원스톱과 AVS 별도."
+      "status": "done",
+      "delivery": "stored_release_baseline_reconciled",
+      "next": "기록상 v1.61에 원스톱 변경 미포함. 차기 후보 범위 대조 후 기존 승인 순번. 운영 최신 상태 새 확인 없음.",
+      "evidence": "Claude-video msg_f8e3220a392d. Master가 b515ded5e의 두 앱과 원스톱 v1.61 커밋 49f9fa6e6 앱 트리 b5485d88d8425f0be179dadfa04e3f69b4372fab, 조상 아님을 확인했다. PENDING_DEPLOYS 기존 기록 대조.",
+      "sha": "b515ded5e"
     },
     {
       "task_id": "MOV-AVS-V139-IMPROVEMENTS-RECONCILE",
@@ -15809,11 +15821,11 @@
     },
     {
       "owner": "CC-MOVIE-01",
-      "state": "AVS v1.39에 포함된 개선 문서 상태 4건 정정 완료.",
-      "next": "원스톱 browser-loudness의 기존 배포 근거 읽기 대조. 결과 수신 뒤 Master 확인.",
-      "evidence": "6ec41a12c·msg_fd487776385d·msg_23a727b87a07",
-      "reviewedAt": "2026-11-27T22:36:48.989Z",
-      "evidenceLevel": "담당 제출·단일 파일 커밋·조상 관계 확인. 다음 배정 수락 미확인.",
+      "state": "쇼츠 원스톱 음량 보정은 기존 v1.61 배포 기준에 미포함.",
+      "next": "차기 원스톱 후보 범위만 읽기 대조 후 Master 확인. 빌드와 실렌더는 별도.",
+      "evidence": "msg_f8e3220a392d·49f9fa6e6·b515ded5e·msg_463601923f3e",
+      "reviewedAt": "2026-11-27T22:38:19.616Z",
+      "evidenceLevel": "등록 담당 보고와 버전 커밋·앱 트리 대조. 운영 새 접속 없음.",
       "boardReconciledAt": "2026-11-27T21:06:34.197Z"
     },
     {
