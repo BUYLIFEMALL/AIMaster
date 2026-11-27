@@ -51,7 +51,24 @@ export default function BlogSidebar() {
 
   useEffect(() => {
     const supabase = createClient();
-    supabase.auth.getUser().then(({ data }) => setUserEmail(data.user?.email ?? null));
+    let active = true;
+    let sawAuthEvent = false;
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active || (event === "INITIAL_SESSION" && sawAuthEvent)) return;
+      sawAuthEvent = true;
+      setUserEmail(session?.user.email ?? null);
+    });
+
+    // 초기 확인이 늦게 끝나도 그사이 바뀐 계정 표시를 덮어쓰지 않는다.
+    void supabase.auth.getUser().then(({ data }) => {
+      if (active && !sawAuthEvent) setUserEmail(data.user?.email ?? null);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const handleLogout = async () => {
