@@ -1787,3 +1787,5 @@ ECOM-TO-EBIZ-20261127 / Codex(eCommerce)·CC-ECOM-01 등록: 주인님 Codex-ebi
 ECOM-TO-EBIZ-20261127 / Codex(eCommerce)·CC-ECOM-01 해제: fe54d016d (합성 검수 10/10·인계 한 줄). 제품 편집·운영 쓰기·빌드·배포 0.
 
 MOV-M3-SCRIBE-TIMING / CC-MOVIE-01 등록: 주인님 자율 후속 지시, Master 알림 msg_7caf276e6633. .ai/results/MOV-M3-SCRIBE-PREFLIGHT-CC-MOVIE-01.md 문장 파형 검수 절만. 합성 음원 오프라인 비교, 제품·유료·운영 변경 없음.
+
+MOV-M3-SCRIBE-TIMING / CC-MOVIE-01 점유 해제: 점유 2085b634a, 결과 ac64c5665. 합성 WAV 8조각의 문장 발성 9구간을 음량 기준 3개로 대조. 유료 호출·운영 0.
