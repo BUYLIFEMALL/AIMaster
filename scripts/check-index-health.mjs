@@ -27,6 +27,27 @@ if (mode === "--staged") {
     const [, localSha, , remoteSha] = line.split(" ");
     if (!localSha || zero.test(localSha)) continue; // 브랜치 삭제 푸시
     const range = !remoteSha || zero.test(remoteSha) ? [localSha, "--not", "--remotes"] : [`${remoteSha}..${localSha}`];
+    // 2026-11-28 빠른 길: 범위 전체의 「지운 파일」 목록을 git 한 번으로 받는다(예전엔 커밋마다 ls-tree -r 2번 + diff 1번 —
+    // 맥미니 SMB에서 4,091커밋이 수십 시간 걸려 push가 멈춤). 트리가 절반 아래로 줄면 지운 파일이 100개를 넘으므로 삭제 검사가 포함한다.
+    // 병합은 예전과 같이 첫 번째 부모와 비교. 옛 git이라 옵션이 안 되면 아래 예전 방식으로 돌아간다.
+    let perCommit = null;
+    try {
+      perCommit = new Map();
+      let cur = null;
+      for (const l of git(["log", "--no-renames", "--diff-merges=first-parent", "--diff-filter=D", "--name-only", "--format=@@%H", ...range]).split("\n")) {
+        if (l.startsWith("@@")) { cur = l.slice(2); perCommit.set(cur, 0); }
+        else if (l && cur) perCommit.set(cur, perCommit.get(cur) + 1);
+      }
+    } catch { perCommit = null; }
+    if (perCommit) {
+      for (const [sha, deleted] of perCommit) {
+        if (deleted <= LIMIT) continue;
+        let parentCount = 0;
+        try { parentCount = treeCount(`${sha}^`); } catch { /* 첫 커밋 */ }
+        problems.push(`커밋 ${sha.slice(0, 9)} 「${git(["log", "-1", "--format=%s", sha])}」: 파일 ${deleted}개 삭제, 트리 ${parentCount} → ${treeCount(sha)}개.`);
+      }
+      continue;
+    }
     for (const sha of git(["rev-list", ...range]).split("\n").filter(Boolean)) {
       let parentCount = 0;
       try { parentCount = treeCount(`${sha}^`); } catch { continue; }
