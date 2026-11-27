@@ -4038,3 +4038,8 @@ AG-UI가 사용자 지시로 제출한 [발견 사항 8건](BACKLOG_20261127_AG_
 
 - **작업 전달.** SNS 단계 D `msg_e3c8bc4d8753`, Music 표준 오류 캡처 독립 검수 전달본 `msg_b9f7fe66b63b`. 각 전달에 대한 수락과 결과를 기다린다.
 - **Workspace ZIP 루프백 Chrome 검수 완료.** `msg_380cfb62647a`에서 고정 `174c14d03`의 실제 ImportPanel에 지정 ZIP 122,605,699B를 원본에서 선택. 루프백 업로드·가져오기 각 1회 200, 초과 첨부 1건 제외 안내와 완료·결과 열기 확인. 선택 버튼 키보드 포커스, 진행 역할, 상태 알림은 기존 Workspace 담당에게 `ai-work-workspace/src/litpage/web/features/import/ImportPanel.tsx` 1경로 격리 후보로 등록하고 `msg_318fd1a25e08`로 전달했다. 실제 인증 및 저장 검수는 승인된 Preview 환경 확보 후 진행한다.
+
+## 2026-11-27 17:17 KST — AIF 단계 D 반영 완료와 AG-UI 등록
+
+- **AIF 단계 D 반영 완료.** `83ebf83b8`의 신규 회귀 파일 다섯 경로, 결과 blob 5/5, 앱 트리 `f9718eef64e5f6a220f30e71ee49d4a34d54623b`, 앱 clean과 담당 해제를 확인했다. Video도 별도 대조했다. 다음 SNS 작업은 A~D 고정판의 단계별 DB·회귀·활성화 순서를 승인 자료로 정리하는 일이다.
+- **AG-UI 공유 로컬 순서 등록.** `mall-builder/src/app/s/[store]/admin/`의 `faq/page.tsx`, `notices/page.tsx`, `inquiries/ai-draft.tsx`, `reviews/page.tsx` 네 파일만. 기준 mall 트리 `25aafe21e2988b245f35551fce8fff13b455235f`와 정확한 경로 clean 확인. Backend 쿠폰 미커밋은 그대로 두며, 기존 승인 44px 격리 패치만 적용한다. Lab, VoiceOver 및 배포 검수는 별도다.
