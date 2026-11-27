@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CalendarClock, CalendarDays, ChevronLeft, ChevronRight, ExternalLink, FilePenLine, FolderCog, FolderInput, ImagePlus, List, LoaderCircle, Pencil, RotateCcw, Upload, X } from "lucide-react";
 import RetentionNotice from "./RetentionNotice";
@@ -8,7 +8,6 @@ import ScheduleCalendarView from "./ScheduleCalendarView";
 import { retentionDaysLeft } from "@/threads-content-ops/lib/retention";
 import { POST_STATUS, POST_STATUSES, safePostLink, type PostCounts, type PostStatus } from "@/threads-content-ops/lib/postStatus";
 import ViralCategoryManager, { type ViralCategory } from "./ViralCategoryManager";
-import { CategoryChip } from "./ViralCollector";
 import { moveDrafts, runDraftAction } from "./web-actions";
 import { FreePhotoPicker } from "./FreePhotoPicker";
 import SendToWorkspaceButton from "./SendToWorkspaceButton";
@@ -34,7 +33,11 @@ type Draft = {
 };
 type ActionResult = { ok: true } | { ok: false; error: string };
 type Run = (task: () => Promise<ActionResult>, success: string) => Promise<boolean>;
-const buttonClass = "rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50";
+const buttonClass = "inline-flex min-h-11 items-center justify-center rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50";
+
+function CategoryChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
+  return <button type="button" role="tab" aria-selected={active} onClick={onClick} className={`inline-flex min-h-11 items-center rounded-full px-3.5 py-2 text-xs font-semibold ${active ? "bg-neutral-900 text-[#ffffff]" : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"}`}>{children}</button>;
+}
 
 function localDateTime(date: Date) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
@@ -49,6 +52,7 @@ export default function DraftComposer({ accounts, drafts, categories, postCounts
   const [statusFilter, setStatusFilter] = useState("all");
   const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
   const [managing, setManaging] = useState(false);
+  const manageBtnRef = useRef<HTMLButtonElement>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const router = useRouter();
   const categoryIds = useMemo(() => new Set(categories.map((item) => item.id)), [categories]);
@@ -123,7 +127,7 @@ export default function DraftComposer({ accounts, drafts, categories, postCounts
         <CategoryChip active={categoryFilter === "all"} onClick={() => setCategoryFilter("all")}>전체 ({drafts.length})</CategoryChip>
         {categories.map((item) => <CategoryChip key={item.id} active={categoryFilter === item.id} onClick={() => setCategoryFilter(item.id)}>{item.name} ({categoryCounts[item.id] ?? 0})</CategoryChip>)}
         <CategoryChip active={categoryFilter === "none"} onClick={() => setCategoryFilter("none")}>미분류 ({categoryCounts.none ?? 0})</CategoryChip>
-        <button type="button" onClick={() => setManaging(true)} className={`${buttonClass} ml-auto inline-flex items-center gap-1`}><FolderCog size={13} />카테고리 관리</button>
+        <button ref={manageBtnRef} type="button" onClick={() => setManaging(true)} className={`${buttonClass} ml-auto inline-flex items-center gap-1`}><FolderCog size={13} />카테고리 관리</button>
       </div>
       {viewMode === "calendar" ? (
         <ScheduleCalendarView
@@ -140,7 +144,7 @@ export default function DraftComposer({ accounts, drafts, categories, postCounts
         />
       ) : visibleDrafts.length ? <div className="space-y-3">{visibleDrafts.map((draft) => <DraftCard key={draft.id} draft={draft} categories={categories} categoryId={categoryOf(draft)} account={accounts.find((item) => item.id === draft.account_id)} busy={busy} onRun={run} />)}</div> : <p className="text-sm text-neutral-500">{drafts.length ? "조건에 맞는 콘텐츠가 없습니다. 필터를 바꿔 보세요." : "아직 보관된 콘텐츠가 없습니다."}</p>}
     </section>
-    {managing && <ViralCategoryManager categories={categories} counts={categoryCounts} onClose={() => setManaging(false)} />}
+    {managing && <ViralCategoryManager categories={categories} counts={categoryCounts} onClose={() => { setManaging(false); requestAnimationFrame(() => manageBtnRef.current?.focus()); }} />}
   </div>;
 }
 
@@ -576,7 +580,7 @@ function DraftCard({ draft, categories, categoryId, account, busy, onRun }: {
     )}
     {(draft.status === "failed" || draft.status === "publishing") && draft.error_message && <p role="alert" className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{draft.error_message}</p>}
     {draft.status === "scheduled" && draft.scheduled_at && <p className="mt-3 flex items-center gap-1 text-xs font-semibold text-amber-800"><CalendarClock size={13} />{new Date(draft.scheduled_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })} 예약</p>}
-    {draft.status === "published" && <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800"><span className="font-semibold">✓ 포스팅완료{draft.published_at ? ` · ${new Date(draft.published_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}` : ""}</span>{link ? <a className="inline-flex items-center gap-1 font-bold underline" href={link} target="_blank" rel="noopener noreferrer"><ExternalLink size={13} />게시글 보기</a> : <span>Threads 계정에서 게시글을 확인하세요.</span>}</div>}
+    {draft.status === "published" && <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800"><span className="font-semibold">✓ 포스팅완료{draft.published_at ? ` · ${new Date(draft.published_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}` : ""}</span>{link ? <a className="inline-flex min-h-11 items-center gap-1 font-bold underline" href={link} target="_blank" rel="noopener noreferrer"><ExternalLink size={13} />게시글 보기</a> : <span>Threads 계정에서 게시글을 확인하세요.</span>}</div>}
     {/* U10(2026-11-06): 발행 기록을 업무 워크스페이스 「받은 업무」로(독립 설치본은 AIMaster 연결이 없어 숨김) */}
     {!IS_STANDALONE && <SendToWorkspaceButton postId={draft.id} />}
     {isDraft && <div className="mt-3 rounded-lg border border-neutral-200 bg-white p-3">
@@ -588,7 +592,7 @@ function DraftCard({ draft, categories, categoryId, account, busy, onRun }: {
         {editing && <button type="button" className={buttonClass} disabled={busy} onClick={() => { cancelUploadRef.current = true; setBody(draft.body); setMedia(Array.isArray(draft.media) ? draft.media : []); setUploadIssues([]); setEditing(false); }}>수정 취소</button>}
         <button type="button" className={`${buttonClass} inline-flex items-center gap-1`} disabled={busy || editing} onClick={() => setEditing(true)}><Pencil size={12} />{editing ? "수정 중" : "수정"}</button>
         <button type="button" className={buttonClass} disabled={busy || Boolean(uploading) || !body.trim()} onClick={() => void submit("save", "수정한 본문과 첨부 사진을 저장했습니다.")}>{pending === "save" ? "저장 중…" : "저장"}</button>
-        <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-bold text-[#ffffff] hover:bg-neutral-700 disabled:cursor-not-allowed disabled:bg-neutral-300" disabled={busy || Boolean(uploading) || !canPost} onClick={() => void submit("publish", "Threads에 포스팅완료했습니다. 아래 완료 상태와 게시글 링크를 확인하세요.")}>{pending === "publish" && <LoaderCircle size={13} className="animate-spin" />}{pending === "publish" ? "포스팅 중…" : "지금 발행"}</button>
+        <button type="button" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-2 text-xs font-bold text-[#ffffff] hover:bg-neutral-700 disabled:cursor-not-allowed disabled:bg-neutral-300" disabled={busy || Boolean(uploading) || !canPost} onClick={() => void submit("publish", "Threads에 포스팅완료했습니다. 아래 완료 상태와 게시글 링크를 확인하세요.")}>{pending === "publish" && <LoaderCircle size={13} className="animate-spin" />}{pending === "publish" ? "포스팅 중…" : "지금 발행"}</button>
       </>}
       {isDraft && !account && <p className="w-full text-right text-xs text-amber-800">이 콘텐츠의 Threads 계정을 다시 연결한 뒤 발행하세요.</p>}
       {draft.status === "scheduled" && <button type="button" className={buttonClass} disabled={busy} onClick={() => void submit("cancel", "예약을 취소하고 검토 대기로 되돌렸습니다. 수정 후 다시 발행하거나 예약할 수 있습니다.")}>예약 취소</button>}
