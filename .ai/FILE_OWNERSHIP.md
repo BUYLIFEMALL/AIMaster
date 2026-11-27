@@ -1777,3 +1777,4 @@ MOV-MVS-ARCHIVE-300-RELEASE-PREP / CC-MOVIE-01 점유 해제: 2026-11-27, 점유
 MOV-MVS-ARCHIVE-300-VERSION-EVIDENCE / CC-MOVIE-01 등록: CC-MUSIC-01 msg_707dbe625af5 참고. .ai/results/MOV-MVS-ARCHIVE-300-RELEASE-PREP-CC-MOVIE-01.md의 버전 메타데이터 근거만 보강. 운영 및 제품 파일 무변경.
 
 MOV-MVS-ARCHIVE-300-VERSION-EVIDENCE / CC-MOVIE-01 점유 해제: 점유 db609926c, 문서 8f8611db6, 기존 제품 트리 66d2627d. v1.33 메타데이터 승인 경계 확인. 제품·DB·배포 0.
+ECOM-DETAIL-V150-LOGIN-CHECK / Codex(eCommerce)·CC-ECOM-01 등록: 주인님 순서대로 진행 지시에 따른 상세페이지 운영 비로그인 확인 기록. docs/HANDOFF_20261126_ECOMMERCE_TEMP_CODEX.md 하단 한 줄만.
