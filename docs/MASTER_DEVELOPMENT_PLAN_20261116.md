@@ -3536,3 +3536,10 @@ SNS reports production `member_posted_assets` has 0 rows, so no current bucket-w
 
 - 2026-11-27 11:18 KST: Video 담당 msg_3d020c168126와 후속 Design 커밋을 대조했다. 당시 f5d8b3489의 앱 트리 66d2627은 당시 HEAD와 같았으나, 이후 29493180e가 여섯 영상·음악 매뉴얼을 갱신하며 music-video-studio 가이드 두 FAQ를 변경했다. 현재 앱 트리는 0d921cad이고 f5d8 후보 QA를 이 트리로 확장하지 않는다.
 - Gemini 엔진/5~10초 예상비용 문구와 300MB·일반회원 30일 보관 문구만 실제 UI·구현·승인 정책과 읽기 전용 대조하도록 Movie에 지시했다(msg_34a76bc29093). Orca terminal-only 전달 경고가 있어 수신·수락 미확인. 편집·시험·빌드·업로드·배포는 수행하지 않았다.
+### 2026-11-27 — 테스트 담당 장비별 역할 분리 (사용자 확정)
+
+- **MacMini Codex(Tester)** (`CX-QA-01`, 기존 역할 ID `mac-mini`)는 전체 프로그램의 기본 검수자다. 동작 테스트, 독립 검수, 결함 재현·디버깅, 기능 개선 제안을 맡고 검수 결과와 제안을 Master에 보고한다. Windows에서만 가능한 검수는 `CX-QA-WIN-01`에 분리 배정한다.
+- **AdminPC Codex(Tester)** (Windows 11, NVIDIA RTX 5080, RAM 64GB)는 이미지·영상·음악 렌더링의 실제 장비 테스트를 맡는다. 테스트별 렌더 성공/실패, 소요시간, GPU/RAM 사용량, 출력 품질·오류 로그와 재현 조건을 기록하고, 해당 렌더 테스트에서 드러난 디버깅 및 개선 제안만 보고한다. 일반 기능 검수의 기본 담당은 아니다.
+- **Codex Master `CX-MASTER-01`**은 두 담당의 작업을 나누고 중복을 막는다. 먼저 MacMini가 제품 흐름과 일반 기능을 검수하고, GPU/메모리 의존 렌더 검증이 필요한 항목만 AdminPC에 구체적으로 배정한다. 한 번의 렌더 검증을 두 장비에 중복 실행시키지 않는다. Windows 전용 GUI·설치 검수는 렌더 작업과 분리해 `CX-QA-WIN-01`에 배정한다.
+- AdminPC Tester의 기존 Orca 주소(`term_43bdecaf-fbb8-4c5e-90cd-016d401bb4ff`)는 2026-11-27 확인에서 stale이고 Admin 환경의 활성 터미널 목록도 비어 있었다. 역할 기준은 확정·기록했으나 실제 새 테스트 배정은 현재 전달 경로를 재확인한 뒤 수행한다. MacMini `term_2fdeb224-7ad6-496e-b231-fd85571af95a`는 MacMini 환경에서 연결 상태를 확인했다.
+- 세션 표기 정규안: **MacMini Codex(Tester) / `CX-QA-01` / 역할 `mac-mini`**, **AdminPC Codex(Tester) / `CX-QA-ADMIN-01` / 역할 `tester-adminpc`**, **Windows 전용 검수 / `CX-QA-WIN-01` / 역할 `tester-win`**. AdminPC의 신규 역할 행·공통 지침 반영은 현재 다른 세션의 미커밋 수정이 있는 `.ai/TEAM.md`, `docs/AI_TEAM_TESTER.md`, `docs/roles/README.md`, `docs/ACTIVE_WORK.md` 점유가 풀린 뒤 등록부 담당 Master가 함께 반영한다.\n

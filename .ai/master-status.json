@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-26T19:34:07.000Z",
+  "checkedAt": "2026-11-27T02:25:28.000Z",
   "method": "2026-11-27 04:34 KST scheduled Master review msg_b143d62decbd: Harness state/checkpoint and 11 due owner rows reconciled; no new owner reports or user decision. Closed only Blog Tistory F4 optional URL guard after independent Mac 3/3 and static diff review; all other open work remains on existing human/fixture/liveness gates.",
   "tasks": [
     {
@@ -8205,6 +8205,18 @@
       "scopeRef": "music-video-studio/src/app/(dashboard)/guide/page.tsx two FAQ entries only; current app tree 0d921cad; previous fixed f5d8b3489 tree 66d2627d",
       "next": "After receipt, compare selected-engine 5–10 second estimate and 300MB/30-day archive wording against actual app UI, implementation, and approved storage policy. Read-only report PASS/BLOCKED with evidence. No edits/tests/build/upload/deploy/ops.",
       "evidence": "Video report msg_3d020c168126; Design commit 29493180e; Master reply msg_34a76bc29093 (terminal-only warning, receipt unconfirmed)"
+    },
+    {
+      "task_id": "OPS-TEST-ROLE-ROUTING-20261127",
+      "owner": "CX-MASTER-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "in_progress",
+      "delivery": "master_plan_and_role_log_updated_admin_channel_unavailable",
+      "title": "Machine-specific QA role split and tester naming",
+      "sha": "",
+      "scopeRef": "docs/MASTER_DEVELOPMENT_PLAN_20261116.md; docs/roles/codex-master.md; pending canonical team/role registry sync",
+      "next": "Once the concurrent dirty team/QA/role/index files are released, synchronize AdminPC role ID CX-QA-ADMIN-01 / tester-adminpc across .ai/TEAM.md, docs/AI_TEAM_TESTER.md, docs/roles/README.md, docs/ACTIVE_WORK.md and generated manifest; refresh AdminPC terminal address before dispatch.",
+      "evidence": "User clarified MacMini primary QA/debugger/improvement proposer and AdminPC RTX 5080/64GB image/video/music rendering tester. Existing AdminPC terminal term_43bdecaf-fbb8-4c5e-90cd-016d401bb4ff is stale; Admin terminal list empty. Current shared role/QA docs are dirty from another session and preserved."
     }
   ],
   "programOverrides": [
