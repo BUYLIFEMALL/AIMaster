@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T09:05:47.721Z",
+  "checkedAt": "2026-11-27T09:08:16.736Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -6918,11 +6918,11 @@
       "owner": "AG-UI-01",
       "reviewer": "CX-MASTER-01",
       "title": "관리자·공급사 공용 사진 송신 버튼 크기",
-      "status": "dispatched",
-      "delivery": "one_shared_component_isolated_handoff_sent",
+      "status": "in_progress",
+      "delivery": "one_verified_common_button_path_shared_scope_registered",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/products/banana-send.tsx",
-      "next": "공용 버튼 30px를 격리 44px 후보로 만들고 두 호출 화면을 각각 합성 확인한다.",
-      "evidence": "552376a9e mall tree c992192e16dddb86526d7e797a4e038637d4afbf. banana-send.tsx 기준 e31ae6ee86db8b806bcca1c5d42e66cf6cce81d1 clean. 두 호출자는 admin/products/page.tsx 및 supplier/products/page.tsx(0238c9e5d2b98ae79dc3653d9e090c2baa4c5345). 두 호출 페이지는 읽기 전용. 41da7376f 등록 후 전달 msg_25c3b20f732e."
+      "next": "AG-UI가 공용 버튼 한 경로 공유 반영 후 blob·clean 및 해제를 보고한다. 관리자 상품 긴 공급사명 넘침은 별도 재현·범위를 확인한다.",
+      "evidence": "552376a9e mall tree c992192e16dddb86526d7e797a4e038637d4afbf. banana-send.tsx 기준 e31ae6ee86db8b806bcca1c5d42e66cf6cce81d1 clean. 두 호출자는 admin/products/page.tsx 및 supplier/products/page.tsx(0238c9e5d2b98ae79dc3653d9e090c2baa4c5345). 두 호출 페이지는 읽기 전용. 41da7376f 등록 후 전달 msg_25c3b20f732e. msg_049c5f0146f6: 합성 관리자/공급사 두 모드 375px 버튼 274.4×44px·Tab/선택자 유지, 송신 0, tsc 0. Master 1줄 className, strict 적용, patch 0c659c7c1647d5905bd40a03dac845480d1d1c7199b81bb5c4ce07a9b6dfb9a0, JSON 0c8a7c735068a8805be2122dc6c08341539f9494b78dac2806407c2e9ed760ea와 두 캡처 검증. 결과 예상 703d9595719853a49614ab364a74b7dc518a909d. 별도 합성 긴 공급사명에서 관리자 전체 scrollWidth 408px(+33), 공용 버튼 화면 안. 공급사 전체 375px."
     },
     {
       "task_id": "B2B-ADMINUI-ORDER-GUEST-BADGE-LABELS",
