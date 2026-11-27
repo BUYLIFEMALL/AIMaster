@@ -5,6 +5,7 @@
 - **증상**: 맥미니(SMB)에서 `git push origin master`가 pre-push 훅 `check-index-health.mjs --push` 단계에서 끝나지 않음(26분, 노드 CPU 3% — 거의 SMB 읽기 대기). 원격 변경 0.
 - **원인**: 올릴 범위가 4,091커밋(로컬 `origin/master`가 오래 안 갱신됨)인데 검사가 커밋마다 `git ls-tree -r` 2번(파일 약 1만 9천 개) + `git diff` 1번을 실행 → 약 1.2만 번 호출, SMB에서 커밋 1개 32초.
 - **해결**: 범위 전체의 지운 파일을 `git log --no-renames --diff-merges=first-parent --diff-filter=D --name-only` 한 번으로 받고, 50개 넘게 지운 커밋만 트리 수를 읽음(트리 절반 축소는 삭제 100개 초과라 삭제 검사에 포함). 옵션이 안 되는 옛 git은 예전 커밋별 검사로 돌아감. 실제 4,103커밋 0.6초, 표본 41개 예전 방식과 불일치 0, 시험 `scripts/check-index-health.test.mjs` 10개(중간 대량 삭제 뒤 되살림·병합 첫 부모·여러 ref·옛 git 복귀). `bdc009eac`. 멈춘 push는 Master 지시로 본인 백그라운드 작업만 정식 중지(검사 단계·전송 전, 원격 변경 0).
+- **보완(같은 날, Codex-master·Codex-mactest 반례)**: 첫 판 `bdc009eac`는 이름 변경 감지를 끈 채(`--no-renames`) 최종 판정까지 해서, 이름만 바꾼 파일 51~55개 커밋을 예전과 달리 막았고, 줄 단위 해석이라 `@@`로 시작하는 파일 이름을 커밋 표시로 오인할 수 있었다. → `b2e3b94de`: 빠른 스캔은 후보 고르기만, 최종 판정은 원래 커밋별 검사(`checkCommit`, 사용자 이름 변경 설정·첫 부모)를 그대로, `-z` + `%x00%H` 경계. 시험 14개, 재검수 통과. **교훈: 빠르게 바꿀 때는 「후보 고르기(넓게)」와 「최종 판정(원래 그대로)」을 나눠 판정 결과가 바뀌지 않게 한다.**
 - **다음부터 확인**: push 전 `git rev-list --count origin/master..HEAD`가 수백 이상이면 다른 세션 커밋이 섞인 것 — 내 범위만 올리는지 Master 순번 확인. git 명령 강제 종료(`kill`)는 하지 않고, 본인이 띄운 작업만 정식 중지.
 
 ## 2026-11-27 [역할: ecommerce-image] 팀 빌드 대기열 0 확인 뒤 십여 초 사이에 다른 세션 빌드가 시작돼 3~10초 겹침 (`free-image-studio` v1.11 · `free-music-studio` v1.74)
