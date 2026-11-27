@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T09:04:34.033Z",
+  "checkedAt": "2026-11-27T09:05:47.721Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -10,8 +10,8 @@
       "title": "B2B 비카드 부분 취소 버전·권한 경계",
       "status": "reviewing",
       "delivery": "isolated_two_0113_paths_40of40_verified_transition_pending",
-      "next": "Backend가 고정 0113 독립 검수 전달본과 실행 시점/화면 시점·구형 및 카드 전환 경계를 실제 결과에 맞춰 고정한다. 공유 반영은 대기다.",
-      "evidence": "msg_0ee72328a964 report SHA-256 238fc472c99b21c9bfcfe897eb8e6eb3fe216ad70d4f17a3ed77e695dafd4414, follow-up msg_cd668cf9f264 queued due to unsent terminal text. msg_4ca0bf47b7aa Sub remote delivery unverified; shared orders detail/partial cancel/v3 remain WIP; confirmation dialog tracked callers five form + two callback; eighth is untracked. msg_e751d60ce101 proposed collision-free 0112, report SHA 02182c0f0deceeb10e97fac71f2ac8ff1c4bbdc6e075a723254445c0ae7d0cb0 and migrations tree 0ced14646572747005554ceac8b6ac03772c9b88 verified. Existing shared order page and partial form dirty preserved. 9fd39079b 등록 뒤 msg_7bb9f6699719로 격리 0112 신규 두 경로 전달. msg_3bb5e73aeccf: PG17 합성 20/20. 후보 migration tree ca9ad626255c088993591cd66d6dbb479f51ff22. Master 패치/문서/하위 실행 로그 SHA-256, 현 기준 migration tree 0ced14646572747005554ceac8b6ac03772c9b88 및 적용 검사 대조. Workspace 08a8a7a17 및 점유 해제 뒤 Master가 기준 migration 트리와 새 두 경로 부재, 기존 패치 적용 검사 재확인 후 공유 등록. 등록 f56600aed 뒤 기존 Backend 로컬 Orca 단말에 msg_bc8cec340108 전달. 별도 Workspace 원격 Sub 알림 msg_632e07331ce6은 수신 미확인이며 중복 편집을 배정하지 않았다. msg_07a2c5f2d8a0: 7b8f5498ec2c527ee6245e7f87431c17c94e1a5f, 0112/시나리오 blob 2/2, migration tree ca9ad626255c088993591cd66d6dbb479f51ff22, 보고서 SHA-256 f54af8e877fb53adefb79fe2984a08ad9611dfbf61afb510bbad965f6ae54697 대조. 담당 점유 해제. 읽기 전용 쓰기 단계 범위 전달 msg_0f8b7bd85fe8. msg_fd67d5f81c1a 읽기 전용 검토 SHA-256 8ac853d75e1df58b7dbb3f4b033197c33fdc5c488760ff9e2de4742fd0265f88 확인. 기존 비카드 성공 오표시 위험/0029 카드 내부 호출 의존성 확인. 기준 migration tree ca9ad626255c088993591cd66d6dbb479f51ff22, 등록 두 신규 격리 경로 0113_order_partial_cancel_idempotency.sql 및 scenario-0113-partial-cancel-idempotency.sql. 레거시·카드 정의와 ACL 유지, 공유 반영·활성화는 전환 계획이 확보될 때까지 보류. 9a62f4fd0 뒤 격리 두 신규 경로 전달 msg_5ec45b4fc3bc. msg_d0c1af451984: 0008의 FK 없는 정책 ID 및 0065/0038의 별도 조회 확인. 0112와 같은 버전과 배송/쿠폰 값을 한 읽기에서 확보하는 제한적 별도 계산을 격리 두 경로로 승인. 정책 부재·동시 변경/권한·금액 대조 필수. 공유 반영/전환은 기존 별도 승인 경계 유지. 81d10d578 등록 뒤 승인 전달 msg_6d7353c41c3f. msg_5bed56aa347d: 0060 AFTER UPDATE OF shipping_fee는 배송비가 같은 UPDATE에도 재조회하고 공급사별 amount를 upsert한다. 트리거는 유지. 신규 두 격리 파일 안에서만 같은 스냅샷 기반 예상 행 집합과 실제 금액 비교를 승인. 0112 버전에 supplier_id/수취인 zip 기반 지역/정산 선행 행 등이 직접 묶이지 않는 경계는 별도 검증 및 통합 전 판정 대상. 0c2afca8c 뒤 결과 검증 격리 승인 전달 msg_6b7e7be4c0ac. msg_5d57b3b6b372: PG17 합성 시나리오 30/30 + 경합 10/10, 패치 a57a3907b50f0438b407df8cb82a47cab1f906ff54a2c9c93be2c22d37d6c5e0, 보고서 66f0d51d040a388b44f11b1deb5b17ee351106b81e453f5222652df55c49827c, 로그/카탈로그 SHA 및 두 신규 경로 strict 적용 대조. 기준 81d10d578, 결과 migration tree 84a79d0a75a4a56bac90ffbfddde797c1e0674d7. 0112 화면 토큰에 공급사 참조·우편번호 지역·선행 공급사 배송비 행이 없고 기존 공개 비카드/카드 경로가 유지된다."
+      "next": "Backend의 독립 검수 전달본 고정 결과를 받고 검수자를 배정한다. 기존 호출 전환 및 공유 반영은 대기다.",
+      "evidence": "msg_0ee72328a964 report SHA-256 238fc472c99b21c9bfcfe897eb8e6eb3fe216ad70d4f17a3ed77e695dafd4414, follow-up msg_cd668cf9f264 queued due to unsent terminal text. msg_4ca0bf47b7aa Sub remote delivery unverified; shared orders detail/partial cancel/v3 remain WIP; confirmation dialog tracked callers five form + two callback; eighth is untracked. msg_e751d60ce101 proposed collision-free 0112, report SHA 02182c0f0deceeb10e97fac71f2ac8ff1c4bbdc6e075a723254445c0ae7d0cb0 and migrations tree 0ced14646572747005554ceac8b6ac03772c9b88 verified. Existing shared order page and partial form dirty preserved. 9fd39079b 등록 뒤 msg_7bb9f6699719로 격리 0112 신규 두 경로 전달. msg_3bb5e73aeccf: PG17 합성 20/20. 후보 migration tree ca9ad626255c088993591cd66d6dbb479f51ff22. Master 패치/문서/하위 실행 로그 SHA-256, 현 기준 migration tree 0ced14646572747005554ceac8b6ac03772c9b88 및 적용 검사 대조. Workspace 08a8a7a17 및 점유 해제 뒤 Master가 기준 migration 트리와 새 두 경로 부재, 기존 패치 적용 검사 재확인 후 공유 등록. 등록 f56600aed 뒤 기존 Backend 로컬 Orca 단말에 msg_bc8cec340108 전달. 별도 Workspace 원격 Sub 알림 msg_632e07331ce6은 수신 미확인이며 중복 편집을 배정하지 않았다. msg_07a2c5f2d8a0: 7b8f5498ec2c527ee6245e7f87431c17c94e1a5f, 0112/시나리오 blob 2/2, migration tree ca9ad626255c088993591cd66d6dbb479f51ff22, 보고서 SHA-256 f54af8e877fb53adefb79fe2984a08ad9611dfbf61afb510bbad965f6ae54697 대조. 담당 점유 해제. 읽기 전용 쓰기 단계 범위 전달 msg_0f8b7bd85fe8. msg_fd67d5f81c1a 읽기 전용 검토 SHA-256 8ac853d75e1df58b7dbb3f4b033197c33fdc5c488760ff9e2de4742fd0265f88 확인. 기존 비카드 성공 오표시 위험/0029 카드 내부 호출 의존성 확인. 기준 migration tree ca9ad626255c088993591cd66d6dbb479f51ff22, 등록 두 신규 격리 경로 0113_order_partial_cancel_idempotency.sql 및 scenario-0113-partial-cancel-idempotency.sql. 레거시·카드 정의와 ACL 유지, 공유 반영·활성화는 전환 계획이 확보될 때까지 보류. 9a62f4fd0 뒤 격리 두 신규 경로 전달 msg_5ec45b4fc3bc. msg_d0c1af451984: 0008의 FK 없는 정책 ID 및 0065/0038의 별도 조회 확인. 0112와 같은 버전과 배송/쿠폰 값을 한 읽기에서 확보하는 제한적 별도 계산을 격리 두 경로로 승인. 정책 부재·동시 변경/권한·금액 대조 필수. 공유 반영/전환은 기존 별도 승인 경계 유지. 81d10d578 등록 뒤 승인 전달 msg_6d7353c41c3f. msg_5bed56aa347d: 0060 AFTER UPDATE OF shipping_fee는 배송비가 같은 UPDATE에도 재조회하고 공급사별 amount를 upsert한다. 트리거는 유지. 신규 두 격리 파일 안에서만 같은 스냅샷 기반 예상 행 집합과 실제 금액 비교를 승인. 0112 버전에 supplier_id/수취인 zip 기반 지역/정산 선행 행 등이 직접 묶이지 않는 경계는 별도 검증 및 통합 전 판정 대상. 0c2afca8c 뒤 결과 검증 격리 승인 전달 msg_6b7e7be4c0ac. msg_5d57b3b6b372: PG17 합성 시나리오 30/30 + 경합 10/10, 패치 a57a3907b50f0438b407df8cb82a47cab1f906ff54a2c9c93be2c22d37d6c5e0, 보고서 66f0d51d040a388b44f11b1deb5b17ee351106b81e453f5222652df55c49827c, 로그/카탈로그 SHA 및 두 신규 경로 strict 적용 대조. 기준 81d10d578, 결과 migration tree 84a79d0a75a4a56bac90ffbfddde797c1e0674d7. 0112 화면 토큰에 공급사 참조·우편번호 지역·선행 공급사 배송비 행이 없고 기존 공개 비카드/카드 경로가 유지된다. 41da7376f 등록 후 전달본 준비 지시 msg_9cb18c2e2e78."
     },
     {
       "task_id": "B2B-FRONT-LOCAL-CANDIDATE-INPUT-RECONCILIATION",
@@ -6918,11 +6918,11 @@
       "owner": "AG-UI-01",
       "reviewer": "CX-MASTER-01",
       "title": "관리자·공급사 공용 사진 송신 버튼 크기",
-      "status": "in_progress",
-      "delivery": "one_shared_component_isolated_scope_registered",
+      "status": "dispatched",
+      "delivery": "one_shared_component_isolated_handoff_sent",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/products/banana-send.tsx",
       "next": "공용 버튼 30px를 격리 44px 후보로 만들고 두 호출 화면을 각각 합성 확인한다.",
-      "evidence": "552376a9e mall tree c992192e16dddb86526d7e797a4e038637d4afbf. banana-send.tsx 기준 e31ae6ee86db8b806bcca1c5d42e66cf6cce81d1 clean. 두 호출자는 admin/products/page.tsx 및 supplier/products/page.tsx(0238c9e5d2b98ae79dc3653d9e090c2baa4c5345). 두 호출 페이지는 읽기 전용."
+      "evidence": "552376a9e mall tree c992192e16dddb86526d7e797a4e038637d4afbf. banana-send.tsx 기준 e31ae6ee86db8b806bcca1c5d42e66cf6cce81d1 clean. 두 호출자는 admin/products/page.tsx 및 supplier/products/page.tsx(0238c9e5d2b98ae79dc3653d9e090c2baa4c5345). 두 호출 페이지는 읽기 전용. 41da7376f 등록 후 전달 msg_25c3b20f732e."
     },
     {
       "task_id": "B2B-ADMINUI-ORDER-GUEST-BADGE-LABELS",
@@ -12949,19 +12949,18 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-27T08:32:20.435Z",
+      "at": "2026-11-27T09:05:47.721Z",
       "timezone": "Asia/Seoul",
-      "trigger": "Orca 17:30 schedule msg_3aa4062342bc, received by existing Codex-master terminal.",
-      "scope": "Harness STATUS/CHECKPOINT and ownerCoverage (11 flagged plus Support); Orca worker-list, requests inbox, Git main and exact blobs, changed results/handoffs/ownership/active work/pending deployments, direct holds, per-role next work.",
+      "trigger": "Orca 18:00 schedule msg_1d17150dd4df; existing Codex-master terminal received it and checked current worker reports.",
+      "scope": "Harness STATUS/CHECKPOINT and ownerCoverage (11 flagged plus Support), Orca retained dispatches, no pending admin requests, status and recent diffs/evidence/handoffs/ownership/pending releases from preceding actual 17:32 check; existing direct stop and approval gates.",
       "evidence": [
-        "RUNNING_WITH_HUMAN_PENDING rev40/seq783, sourceCheckedAt 2026-11-27T08:28:37.051Z, 12 roles, 11 flagged; global request inbox empty. Old Workspace/eCom attempts remain unverifiable. Current role replies are separately identified.",
-        "Local shared commits 0b435031b ebiz (release 333fc77fd), 83ebf83b8 SNS D, a7140f998 AG-UI and 08a8a7a17 Workspace. Their exact paths and releases are in the 17:13–17:24 plan. No new deployment evidence in this interval.",
-        "Mac stderr QA report c48428795e722cf9eee0f46c89a7a658ed3d6a6b6cb55571714efd312a0e367f; msg_50ece1e2992a. Mac reported existing document edits preserved at msg_f3a9702a6151. Checked new artifacts, existing shared sheet changes and deployment queue.",
-        "Backend isolated 20/20 and two-path local handoff msg_bc8cec340108; AG-UI one-path inquiry candidate msg_29908fffc04d verified, queued after Backend. SNS A–D release boundaries msg_924ea9ed5e4a are approval evidence."
+        "RUNNING_WITH_HUMAN_PENDING rev40/seq792, sourceCheckedAt 2026-11-27T08:58:07.295Z, 12 roles and 11 flagged. Older Workspace and eCom dispatch liveness remains unverifiable.",
+        "Backend 0112 7b8f5498 exact two local files and release. 0113 isolated exact two paths patch and report, PG17 30 + 10 logs, msg_5d57b3b6b372. No new deployment evidence.",
+        "AG-UI inquiry, order badge/labels, 17 touch controls, and two-page product/message local integration: 01e1ef455, b16780151, 3d1e80327 and 552376a9e. Last two paths receipt msg_08c242592d22. Mac independent static scope fixed eight paths only, msg_37faf13c79e5, report SHA verified."
       ],
-      "judgment": "Current shared writer allocation is Backend only. Latest accepted/reported scoped results supersede coarse old ownerCoverage flags for those results only. No new user approvals or duplicate dispatch. Preserve shared sheet edits, Realty direct hold, and Support direct-only scope.",
-      "nextAction": "Confirm Backend acceptance/report and release before registering AG-UI inquiries. Keep approval and test-fixture gates in per-role plan; next scheduled/event wake will use existing recipients.",
-      "unverified": "Backend current two-path acceptance/completion and separate Sub liveness; approved Workspace Preview/login/empty space and W06; Front 20-file actual device fixture, Video AVS login/server store, Blog approved build/activation, AIF DB/activation/deploy, image fixed release candidate, Music native/installer/APFS and sign, Mac ESM/11ST admin login, Realty actual validation while direct hold, and older Workspace/eCom liveness."
+      "judgment": "Product/message writer released. No new shared product writer assigned. AG-UI can proceed in one-file isolation and Backend can package existing isolated evidence in parallel. No new user approvals, no duplicate tests or dispatch. Preserve other sessions’ dirty shared sheets and Realty/Support direct instructions.",
+      "nextAction": "AG-UI isolated common send button (two consuming screens) msg_25c3b20f732e. Backend exact 0113 independent QA evidence bundle msg_9cb18c2e2e78. Confirm receipt, result and readiness at future wakes. Mac independent separate review after fixed 0113 handoff.",
+      "unverified": "AG-UI isolated button and Backend bundle acceptance/results; Backend 0113 legacy/card/app transition and deployment, Workspace approved Preview/login/storage and W06, Front actual device fixture, Video AVS real auth/storage, Blog build/activation approval, AIF live SQL and rollout, image fixed engine package, Music native/installer/signing/APFS, Mac ESM/11ST credentials and actual Lab/VoiceOver, older Workspace/ECOM or Backend Sub liveness."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
