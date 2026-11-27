@@ -1880,3 +1880,5 @@ MOV-Q07-STORYBOARD-LOCAL / CC-MOVIE-01 해제: 점유 ac7e1fb9d, 제품 be6cf3a9
 MOV-AVS-APPROVAL-INPUTS / CC-MOVIE-01 등록: Master msg_328a54e7f873. .ai/results/MOV-AVS-APPROVAL-INPUTS-CC-MOVIE-01.md에 운영 지문과 후속 승인 검수 입력만 기록. 제품·운영·시험·빌드 없음.
 
 MOV-AVS-APPROVAL-INPUTS / CC-MOVIE-01 해제: 점유 6f70e1665, 결과 2c04a21b0. 운영 기준 공통·변경 경로 중복 0, Edge 1회 승인 입력·실행 중 생성 없는 회원 조건 정리. 기존 Mac 순번 보존.
+
+MOV-M2-2-AVS-MAC-STATIC-RESULT / CC-MOVIE-01 등록: MacMini msg_c5a8647c2763. .ai/results/MOV-M2-2-AVS-RELEASE-SCOPE-CC-MOVIE-01.md 독립 검수 수신 절만.
