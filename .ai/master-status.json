@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T05:12:41.130Z",
+  "checkedAt": "2026-11-27T05:24:11.619Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -99,10 +99,10 @@
       "owner": "AG-UI-01",
       "reviewer": "CX-QA-01",
       "status": "reviewing",
-      "delivery": "independent_static_pass_browser_pending",
+      "delivery": "two_path_isolated_p3_candidate_verified_macmini_queued",
       "title": "B2B 직원·등급 모바일 접근성",
-      "next": "제품 3daccb1f9·문서 1e44f1724, Mac msg_eeee34d58101 정적 독립 PASS. P3 잔여(다른 등급 입력/할인율 셀 44px 미설정, 긴 공백 없는 이메일 줄바꿈)와 375px·키보드·낭독 NOT_RUN이라 전체 VERIFIED 보류.",
-      "evidence": "msg_bb4f7745d496 / msg_31041826b71f / 3daccb1f9 / 1e44f1724 / msg_eeee34d58101"
+      "next": "AVS·AIF 사진 뒤 MacMini 정적 검수를 회수한다. 실제 제품 375px 및 실화면은 미검증이다.",
+      "evidence": "msg_bb4f7745d496 / msg_31041826b71f / 3daccb1f9 / 1e44f1724 / msg_eeee34d58101 P3 read msg_73a3824dd877/result msg_fbe37347499c; exact staff/grades isolated candidate msg_5bcb07040868 and msg_18a55e1571c3, patch SHA-256 f8a935a7009e225faf56ca3c5d4dd359f04a374c26454f52e4b0c69ea78f8282 and both baseline blobs/apply check verified. Mac ready msg_ad13d5562ca7 / msg_ea964134e137; 375px synthetic HTML only."
     },
     {
       "task_id": "B2B-LOGIN-A11Y-LOCAL",
@@ -6911,8 +6911,19 @@
       "status": "done",
       "delivery": "owner_synthetic_server_pass_original_ux_unverified",
       "sha": "174c14d03",
-      "evidence": "msg_918cfed085ca; isolated PostgreSQL 17, HTTP 200, 111094 ms, 13691 blocks and 10 tables. Owner evidence only.",
+      "evidence": "msg_918cfed085ca; isolated PostgreSQL 17, HTTP 200, 111094 ms, 13691 blocks and 10 tables. Owner evidence only. Separate user-provided actual 122605699-byte ZIP reported in msg_9efb2fcc651f; tracked independently.",
       "next": "운영 570쪽 원본과 실제 페이지의 별도 확인이 필요하다. 기존 독립 검수와 제품 점유를 보존한다."
+    },
+    {
+      "task_id": "WORKSPACE-167-USER-NOTION-ZIP-IMPORT",
+      "parent_task_id": "WS-20261119-ZIP-504",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "Workspace v1.67 사용자 지정 대형 ZIP 격리 가져오기",
+      "status": "done",
+      "delivery": "owner_user_zip_isolated_import_twice_pass_browser_fixture_missing",
+      "next": "174c14d03 고정 승인 주소·시험 계정·빈 공간을 확보하면 실화면을 확인한다.",
+      "evidence": "User ZIP owner msg_9c3b753dfe8b, scope msg_6ce267103fb3, results msg_9efb2fcc651f. Owner 122605699 bytes SHA 95997533060cb52d9382ff306b77dd9c84fc692cec8ade1ba4f9e6083b7612a3; 200 x2 24.411/22.487s, cleanup. Separate from synthetic and historical operational input."
     },
     {
       "task_id": "WS-20261119-02",
@@ -8101,10 +8112,10 @@
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "AVS M2-2 운영 v1.38 및 필수 파일 대조",
-      "status": "in_progress",
-      "delivery": "video_docs_closed_packet_preparation_reported",
-      "next": "Video가 역할·플랜 정리 후 MacMini 검수용 경로·지문 묶음을 고정한다. 정확한 8경로의 앱 실행은 별도다.",
-      "evidence": "msg_c7b23842e323 accepted msg_a24c96b30140. msg_8370a688fe3a comparison app tree 8fec16ccefda65917db4313bca1cc535dea48b7c; report 9d1004d65, release f2158a0dd; follow-up msg_c95054b6986d accepted msg_4e9eec9fb55b. msg_988db1291866 / production src 185 owner-match, candidate fingerprint 8649a52661e13265299d1353a1a1f5dacef1f2509bb094c8487bf381c4fbe206, static imports 110, records fb1201f13/3bb5b0785 verified; docs msg_4316f21d343b, next packet msg_9c5c34e747c4. Owner reports docs de177a821 and pack in progress msg_e228505b460f."
+      "status": "reviewing",
+      "delivery": "fixed_eight_path_macmini_packet_sent_by_video",
+      "next": "Video가 전달한 고정 패치·목록 8경로를 MacMini가 독립 대조한다. exact 8-path runtime is separate.",
+      "evidence": "msg_c7b23842e323 accepted msg_a24c96b30140. msg_8370a688fe3a comparison app tree 8fec16ccefda65917db4313bca1cc535dea48b7c; report 9d1004d65, release f2158a0dd; follow-up msg_c95054b6986d accepted msg_4e9eec9fb55b. msg_988db1291866 / production src 185 owner-match, candidate fingerprint 8649a52661e13265299d1353a1a1f5dacef1f2509bb094c8487bf381c4fbe206, static imports 110, records fb1201f13/3bb5b0785 verified; docs msg_4316f21d343b, next packet msg_9c5c34e747c4. Owner reports docs de177a821 and pack in progress msg_e228505b460f. msg_a23df54f333e ZIP 5ddf4bfe1860ffa83180c33d6f6c6cbe1f5951e2710c6be81dca9d1ed4ef2565 and exactly three entries verified; evidence 2ce60f8fd/release 6d4529c03, Mac transfer msg_748ecd6b60c2."
     },
     {
       "task_id": "BLOG-TISTORY-UI-FLIGHT-LOOPBACK",
@@ -8232,10 +8243,10 @@
       "reviewer": "CX-MASTER-01",
       "title": "AIF Stage3 deletion partial-failure and stale-list acceptance design",
       "status": "in_progress",
-      "delivery": "photo_writer_race_artifacts_verified_generated_history_scope_authorized",
+      "delivery": "photo_and_generated_writer_verified_evidence_only_followup_running",
       "scopeRef": "ai-influencer-studio/src/lib/gallery/deleteItem.ts, tests/galleryDeleteItem.test.mjs, tests/sql/candidates/gallery_delete_gate_candidate.sql",
-      "next": "임시 5경로에서 생성 사진의 writer 연결과 정상·거부·불명 응답을 검수한다. 영상·보관·cron 및 운영은 별도다.",
-      "evidence": "msg_8c7bcfd3c443 / msg_cb074f113774 / msg_e8f0c7aa8534 / msg_e2e56d2772a2 / report .ai/results/QA-AIF-STAGE2-COMPOSITE-CX-QA-WIN-01.md SHA256 f154c43a5b6ce6b82dbad1ec15b307cb96d13283bcbe72b016f8aaad70b5452a / design decision package msg_5922630f848f / semantics clarification msg_a5735ae08870: successful deletion filters photo/video from the still-200 AIF list; AVS fresh sourceRef GET is 404; nonexistent photo remains HTTP 200 removed:0 and is not reported as deletion success. / msg_d8dd80378149 gallery a354f35d01a5834eb153f3094ad562cff51616b3, tree f2d9ed809ddb3a6bf060dd6d2b5c20b59f327855, owner 39/39 focused and 1224/1224 full; MacMini msg_723c409fa46e. 운영 읽기 점검에서 임시 삭제 후보 0, 게시 객체 7건의 직접 소유자·ID 메타데이터 미확인. msg_f21fedd854ea, msg_bc209330a95d. msg_e8935b1d8659 owner isolated PostgreSQL 17 + real Gallery/AVS modules and in-memory Storage 8 conditions; live synthetic sourceRef 200/unknown ref 404, no live deletion. Actual writer audit msg_35fee9c72ee3; isolated two paths msg_792658240e73 with frozen deleteItem/SQL; execution msg_e700af1a178e. msg_f65de3fcaf29 owner isolated HTTP race/Storage errors and focus 64/64; patch 03c21366d38ecdebdc1dee5178946f6c17ca4b395781924f65e65aaa4ad90d79 and result/log/events hashes verified. Generated server flow msg_e4c9768cecea, proposed msg_1fbeea05bca2, authorized isolated scope msg_47d80df6fb11."
+      "next": "MacMini가 AVS 뒤 사진 두 패치 증거를 독립 대조한다. SNS는 승인 3경로에서 불명 writer 판정 증거만 검증한다.",
+      "evidence": "msg_8c7bcfd3c443 / msg_cb074f113774 / msg_e8f0c7aa8534 / msg_e2e56d2772a2 / report .ai/results/QA-AIF-STAGE2-COMPOSITE-CX-QA-WIN-01.md SHA256 f154c43a5b6ce6b82dbad1ec15b307cb96d13283bcbe72b016f8aaad70b5452a / design decision package msg_5922630f848f / semantics clarification msg_a5735ae08870: successful deletion filters photo/video from the still-200 AIF list; AVS fresh sourceRef GET is 404; nonexistent photo remains HTTP 200 removed:0 and is not reported as deletion success. / msg_d8dd80378149 gallery a354f35d01a5834eb153f3094ad562cff51616b3, tree f2d9ed809ddb3a6bf060dd6d2b5c20b59f327855, owner 39/39 focused and 1224/1224 full; MacMini msg_723c409fa46e. 운영 읽기 점검에서 임시 삭제 후보 0, 게시 객체 7건의 직접 소유자·ID 메타데이터 미확인. msg_f21fedd854ea, msg_bc209330a95d. msg_e8935b1d8659 owner isolated PostgreSQL 17 + real Gallery/AVS modules and in-memory Storage 8 conditions; live synthetic sourceRef 200/unknown ref 404, no live deletion. Actual writer audit msg_35fee9c72ee3; isolated two paths msg_792658240e73 with frozen deleteItem/SQL; execution msg_e700af1a178e. msg_f65de3fcaf29 owner isolated HTTP race/Storage errors and focus 64/64; patch 03c21366d38ecdebdc1dee5178946f6c17ca4b395781924f65e65aaa4ad90d79 and result/log/events hashes verified. Generated server flow msg_e4c9768cecea, proposed msg_1fbeea05bca2, authorized isolated scope msg_47d80df6fb11. msg_e9dd158feea3 generated history focus 66/66 owner, patch 606a1ba146af0d7f115d0b774617a44b14e67219b53eca3fcfcd201066ea21b7 and five artifacts verified; Mac bundle msg_94c15bfbdd62 ZIP d7fd536cfe22e3d21985c0bbccf44a0aab88e6cfd5f35f5c7800a09a79a00ba6 verified, SMB msg_45e579358595, Mac scope msg_55ef4fe0b9ef. Evidence-only msg_6a28e86ed7a0 accepted msg_b3c98857615f."
     },
     {
       "task_id": "AIF-STAGE3-WRITER-INVENTORY",
@@ -8265,14 +8276,14 @@
       "task_id": "THREADS-CONTENT-OPS-IMP-07-08",
       "owner": "AG-UI-01",
       "reviewer": "CX-QA-01",
-      "status": "dispatched_waiting_owner_ack",
-      "delivery": "owner_implementation_reported_mac_qa_sent",
+      "status": "reviewing",
+      "delivery": "macmini_focused_pass_browser_fixture_missing",
       "title": "threads-content-ops IMP-07 calendar and IMP-08 token expiry notice",
       "sha": "47baa3ce7f02844ef004f806ce235c9fd722623c",
       "tree": "5d7155214e435e1193fb8589dff9c5514fef17fb",
       "scopeRef": "threads-content-ops/app/threads-content-ops/ScheduleCalendarView.tsx; TokenExpiryAlert.tsx; lib/scheduleCalendar.ts; lib/tokenStatus.ts; OperationsDashboard.tsx; AccountOperations.tsx; package.json; tests/schedule-calendar.test.cjs; tests/token-status.test.cjs; docs/IMPROVEMENTS.md",
-      "next": "Owner reports implemented as commit 47baa3ce7, within the five-feature candidate 2b9666719 + 5e54e7e36 + 47baa3ce7, tree 5d7155214e435e1193fb8589dff9c5514fef17fb; owner says npm test 48/48 and TSC 0. Existing Mac Tester received one combined scoped QA request msg_d0569ec96aa7. Acceptance/results pending; no code changes or product runtime/release.",
-      "evidence": "docs/roles/design.md and git log through 47baa3ce7 / msg_d0569ec96aa7; Mac terminal-only dispatch, acceptance unconfirmed",
+      "next": "375px·키보드·ARIA를 검수할 고정 1a594b91b 환경과 안전한 격리 브라우저 확보 뒤 재개한다.",
+      "evidence": "docs/roles/design.md and git log through 47baa3ce7 / msg_d0569ec96aa7; Mac terminal-only dispatch, acceptance unconfirmed 8ccc2b3aa checklist; Mac msg_c86a4abd55bd focused 31/31; exact whole eight UI/full browser NOT_RUN. Fixture request msg_dbe9dbfd82af / msg_194a72550d30; no live loopback 3051. HEAD 4f00900054b50b9fb1b662584750d06e2d975e5e differs from 1a594b91b only in docs.",
       "reviewedAt": "2026-11-26T20:45:08.285Z"
     },
     {
@@ -8330,11 +8341,11 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-MASTER-01",
       "title": "Windows helper 전용 stdio 전송 및 실제 opener 후보",
-      "status": "dispatched",
-      "delivery": "fixed_packet_independent_review_and_guardian_proof_verified_real_trust_review_sent",
+      "status": "in_progress",
+      "delivery": "os_trust_fixture_pass_restart_test_scope_accepted",
       "scopeRef": "Isolated stdio, opener, executable guard, and native launcher; owner-helper/{owner_launcher_windows.go,owner_launcher_windows_test.go} latest.",
-      "next": "현재 per-user 설치 ACL과 서명자/핀 신뢰 증거를 읽기 대조하고 실제 Windows 검증 경로를 고정한다. 실제 기동·재시작 저장·설치 검증은 후속이다.",
-      "evidence": "msg_13186cd3a19a / candidate tree aae68b3cb287b0aff26319775c019decdaf5abc1 / owner stdio 5/5 / patch SHA-256 1a9eb2d35988a74426734dbae41aa635b22276d74491ca9f78f116dc9a1c9d83 / QA log SHA-256 3b8bdbe23daac4e6d44c128c43fbabd6eb5bca7849bad1392c894fc7faa46332 / opener msg_c5b22b66e305. Opener msg_5ea2c9615ae3, tree f06bec2ded95a6d353dd33f7a0695e093f5b7c23, owner 6/6, patch f553c8485449876b916df0cd3d27370716f8213e1e899dc70a970e4d0d6d2b59 and log 666f8ee3aa518fd01e5660b006e5bdf2130ef72d44be9af8c0efe9cdffd35b2d verified. Guard assigned msg_9825b0b45c1b, accepted msg_a21c8d8e0b3c. Guard 2/2 msg_dbe29a0c9010 (Mac independent static/log msg_9a0d9914e3dc). Native owner 3/3 + guard 2/2 msg_27b0205066b7; patch f1e9b98f648a1244aa558a886d048d06f0e91328038c8e8eb01f5b2bd041d773 and log 8c4bee2cab9a99a6ebc1a5e836bcff7fa95dc57943ed438732c51130d6de7e62 verified. msg_9f4b903e9eee broker forced-exit follow-up. Broker owner NTFS 2/2 linked/control plus 5/5 regressions msg_62d62ea284c4, patch 21ea86d652d2b64cae426434b53aa0c598d79b52bce91e333295fae32183123b and log 75c712150b25d0f37d132dbc8251099959bb159fd4330ad5756afd3d699ef0f6 hashes verified; next msg_c768fdeb9e62. msg_1a7d5f63a277 owner 2/2 +7/7; SHA-256 B03364326E90B1BA04B4F3D3F56B023AF6C3A0B5A9AB606A658E4568004EFB31 and log 10A5533ECC8FE9C9581A645D16938AA0A01CD464D3D7741C94A8F5A1ABC062BA verified; msg_f1a6df44ee95 next. msg_9ca1d09609e6 owner NTFS 6/6, tree 37cc751de03cb86fea81b229cbf62def911e54fd; patch f3dbd9f1d13e715046cc206186930c3b3e3b34db1445cdd22c7fff993e49c04c and log dec71b2e178a8d536f2ab7ebf5e831a82d15b3379b19469208728ac426ab6643 SHA-256 verified. Next msg_29f6c6e38cf8. Job/stdio owner NTFS 12/12 msg_304484185d50 hash verified; guardian owner 3/3 msg_73245f7dda03, tree 41790024ad3a005c363c0343f0af5e888a8a88a3, patch 3632b7f242d279b45e69487b30ec64681028356d9ab357d04e879c60727fd8f8 and log 2e284ccbf63e35b691db2ff1da28c60f21c09f65e5ca8f6368302049cf1095a1 verified. Product plan dispatch msg_4bd737bee88d. Pack msg_1bb5fcd8a487: all 35 manifest entries/master verified, manifest SHA-256 1f05f1f5a8c26f882eccdf0b30a82a6d38f943c581db105f2f0f5d8bd622a288; final reconstructed engine f04d70c42d81bf98aac1a92ffef8108ce9540770/helper 41790024ad3a005c363c0343f0af5e888a8a88a3. Mac msg_856b260b36b6 completed independent static evidence msg_e01b59b3fc1a; reconstructed whole not run. Guardian assigned msg_8dd1a53ecba2; msg_7f026265f71b owner NTFS 9/9, helper ec59a5e59d1aff91b5b2f5d5c48d265c42358e96; patch 663339606a3e4ff857b72d240a4553a3c2dbf718ef3f8db5292d21e931f47056 and log 6773c9f585ddc2c20667439a5b50bff6827928e37e2358f68a3db71efc75528c verified. Current trust follow-up msg_7e1bf09a54c1."
+      "next": "기존 helper와 신규 단일 Windows 시험 파일에서 guardian·broker 동시 종료 뒤 armed 기록과 신규 writer 0을 검수한다. 보호 설치 위치·승인 서명자 증명은 후속이다.",
+      "evidence": "msg_13186cd3a19a / candidate tree aae68b3cb287b0aff26319775c019decdaf5abc1 / owner stdio 5/5 / patch SHA-256 1a9eb2d35988a74426734dbae41aa635b22276d74491ca9f78f116dc9a1c9d83 / QA log SHA-256 3b8bdbe23daac4e6d44c128c43fbabd6eb5bca7849bad1392c894fc7faa46332 / opener msg_c5b22b66e305. Opener msg_5ea2c9615ae3, tree f06bec2ded95a6d353dd33f7a0695e093f5b7c23, owner 6/6, patch f553c8485449876b916df0cd3d27370716f8213e1e899dc70a970e4d0d6d2b59 and log 666f8ee3aa518fd01e5660b006e5bdf2130ef72d44be9af8c0efe9cdffd35b2d verified. Guard assigned msg_9825b0b45c1b, accepted msg_a21c8d8e0b3c. Guard 2/2 msg_dbe29a0c9010 (Mac independent static/log msg_9a0d9914e3dc). Native owner 3/3 + guard 2/2 msg_27b0205066b7; patch f1e9b98f648a1244aa558a886d048d06f0e91328038c8e8eb01f5b2bd041d773 and log 8c4bee2cab9a99a6ebc1a5e836bcff7fa95dc57943ed438732c51130d6de7e62 verified. msg_9f4b903e9eee broker forced-exit follow-up. Broker owner NTFS 2/2 linked/control plus 5/5 regressions msg_62d62ea284c4, patch 21ea86d652d2b64cae426434b53aa0c598d79b52bce91e333295fae32183123b and log 75c712150b25d0f37d132dbc8251099959bb159fd4330ad5756afd3d699ef0f6 hashes verified; next msg_c768fdeb9e62. msg_1a7d5f63a277 owner 2/2 +7/7; SHA-256 B03364326E90B1BA04B4F3D3F56B023AF6C3A0B5A9AB606A658E4568004EFB31 and log 10A5533ECC8FE9C9581A645D16938AA0A01CD464D3D7741C94A8F5A1ABC062BA verified; msg_f1a6df44ee95 next. msg_9ca1d09609e6 owner NTFS 6/6, tree 37cc751de03cb86fea81b229cbf62def911e54fd; patch f3dbd9f1d13e715046cc206186930c3b3e3b34db1445cdd22c7fff993e49c04c and log dec71b2e178a8d536f2ab7ebf5e831a82d15b3379b19469208728ac426ab6643 SHA-256 verified. Next msg_29f6c6e38cf8. Job/stdio owner NTFS 12/12 msg_304484185d50 hash verified; guardian owner 3/3 msg_73245f7dda03, tree 41790024ad3a005c363c0343f0af5e888a8a88a3, patch 3632b7f242d279b45e69487b30ec64681028356d9ab357d04e879c60727fd8f8 and log 2e284ccbf63e35b691db2ff1da28c60f21c09f65e5ca8f6368302049cf1095a1 verified. Product plan dispatch msg_4bd737bee88d. Pack msg_1bb5fcd8a487: all 35 manifest entries/master verified, manifest SHA-256 1f05f1f5a8c26f882eccdf0b30a82a6d38f943c581db105f2f0f5d8bd622a288; final reconstructed engine f04d70c42d81bf98aac1a92ffef8108ce9540770/helper 41790024ad3a005c363c0343f0af5e888a8a88a3. Mac msg_856b260b36b6 completed independent static evidence msg_e01b59b3fc1a; reconstructed whole not run. Guardian assigned msg_8dd1a53ecba2; msg_7f026265f71b owner NTFS 9/9, helper ec59a5e59d1aff91b5b2f5d5c48d265c42358e96; patch 663339606a3e4ff857b72d240a4553a3c2dbf718ef3f8db5292d21e931f47056 and log 6773c9f585ddc2c20667439a5b50bff6827928e37e2358f68a3db71efc75528c verified. Current trust follow-up msg_7e1bf09a54c1. Placement report msg_013f6e2417ad SHA-256 582260de295d3bd183dfb8cd8d49de4e3233e054ac5cf6457e01e89542ec5724 verified; owner ACL FullControl and frozen 0.8.8 NotSigned. OS trust scope msg_6539e1f0fe52 / result msg_f12a3e09e571 owner 9/9, helper 1a387ec51de116e36adbc04961320641d50f9aa7, patch fe06f1225e40fdacf68c1c5438157e9bea58a8f84b5d1e591075b66934d5465b and log verified. Restart msg_e1971036b65b accepted msg_ed3a27a9d343."
     },
     {
       "task_id": "B2B-SUPPLIER-SETTLEMENT-0111",
@@ -8517,7 +8528,7 @@
       "sha": "f4725237e",
       "scopeRef": "F-02a/b, F-03~04, provider source citations for F-07",
       "next": "Await production approval for the link-preserving stage 1. Recheck current rows and capture actual post-write versions for guarded restore. F-03/F-04 consolidation is a separate stage.",
-      "evidence": "v3 msg_000dc5e9d7c8, commit f4725237e. Source list/detail is_active filters and ascending sort_order checked. No production action."
+      "evidence": "v3 msg_000dc5e9d7c8, commit f4725237e. Source list/detail is_active filters and ascending sort_order checked. No production action. AG-UI-01 msg_8c0c53616c98, 8ccc2b3aa draft script and owner dry-run 5/5; operational write still pending approval."
     },
     {
       "task_id": "ECOM-TO-EBIZ-20261127",
@@ -8595,10 +8606,21 @@
       "title": "Tistory 인증 지연 중 연속 제출 모의 검수",
       "status": "done",
       "delivery": "one_path_local_commit_and_scope_release_verified",
-      "next": "한 경로 로컬 반영을 마쳤다. 고정 후보의 실제 브라우저 검수 조건 확인은 별도다.",
-      "evidence": "msg_22de36f459b7 / msg_07d5b2c2b2bd. msg_aed3973f634f owner reproduced two concurrent mock requests and early unlock; result SHA-256 419882825d375243d9a0672342ec8c9d34bd5377219c5251ac9bc76d5c3ff565 verified; fix msg_d9fae759b990. msg_55673de024e8 candidate tree 345bc333b0d0d8f16d03ee589f5405a3d7177753, e9b0e65a base; patch SHA-256 637593587abe89bf558fad3d358162217baddc2ec2dd83d0694c3e99631da5cb and before/after logs verified; current target blob 8de84f22b4f7ddf2e6a04d5e6eef99a75323a142 and apply check matched. Owner 6/6, focused 43/43, TSC 0; Mac msg_058bcf9ac0c2, SMB supplied msg_de3dd63f94da. Mac msg_f5bbc7f41df8 independently ran 6/6, static PASS; .ai/results/TISTORY-SUBMIT-GUARD-CX-QA-01.md. Rechecked current baseline and clean apply; expect blob a0cbbcd7ad0c708c6b6e0aa82675d1da4ee223cd. Reservation d2860223a and dispatch msg_9f7586bcc7ea. msg_b739be412b26 exact one-path commit and result blob a0cbbcd7ad0c708c6b6e0aa82675d1da4ee223cd verified; owner released. Browser fixture follow-up msg_6d336069d5c1 queued pending terminal input.",
+      "next": "한 경로 로컬 반영 완료. 해당 고정 후보의 실제 브라우저 검수를 별도 배정했다.",
+      "evidence": "msg_22de36f459b7 / msg_07d5b2c2b2bd. msg_aed3973f634f owner reproduced two concurrent mock requests and early unlock; result SHA-256 419882825d375243d9a0672342ec8c9d34bd5377219c5251ac9bc76d5c3ff565 verified; fix msg_d9fae759b990. msg_55673de024e8 candidate tree 345bc333b0d0d8f16d03ee589f5405a3d7177753, e9b0e65a base; patch SHA-256 637593587abe89bf558fad3d358162217baddc2ec2dd83d0694c3e99631da5cb and before/after logs verified; current target blob 8de84f22b4f7ddf2e6a04d5e6eef99a75323a142 and apply check matched. Owner 6/6, focused 43/43, TSC 0; Mac msg_058bcf9ac0c2, SMB supplied msg_de3dd63f94da. Mac msg_f5bbc7f41df8 independently ran 6/6, static PASS; .ai/results/TISTORY-SUBMIT-GUARD-CX-QA-01.md. Rechecked current baseline and clean apply; expect blob a0cbbcd7ad0c708c6b6e0aa82675d1da4ee223cd. Reservation d2860223a and dispatch msg_9f7586bcc7ea. msg_b739be412b26 exact one-path commit and result blob a0cbbcd7ad0c708c6b6e0aa82675d1da4ee223cd verified; owner released. Browser fixture follow-up msg_6d336069d5c1 queued pending terminal input. Browser prep msg_122da7af6e15 hashes verified; follow-up msg_0832daabc157.",
       "scopeRef": "tistory-auto-blog/docs/PLAN_20261126_PERPLEXITY_REUSE.md; one path tistory-auto-blog/app/candidates/page.tsx",
       "sha": "2b9baff9c5e1e400804e093bc10b51136592aa8a"
+    },
+    {
+      "task_id": "BLOG-TISTORY-345BC333-ISOLATED-BROWSER-SUBMIT",
+      "parent_task_id": "BLOG-TISTORY-SUBMIT-AUTH-DELAY",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "Tistory 후보 345bc333 실제 브라우저 합성 제출 검수",
+      "status": "dispatched",
+      "delivery": "fixed_local_browser_scope_sent",
+      "next": "기존 localhost, 외부 네트워크 차단, 합성 Supabase와 Windows 브라우저에서 인증 보류 중 2회 제출→모의 요청 1회 및 버튼 수명을 확인한다.",
+      "evidence": "msg_122da7af6e15 fixed scripts 0a6815aac155ea81b77ce13cfbee17a332870808e26066b9b3da1df302f0d089, a991956361af71b089a18265e9d6d02382d45b838d75f06e68e18afc35541efb verified; narrowed execution msg_0832daabc157."
     },
     {
       "task_id": "BLOG-AI-AB-SUBMIT-AUTH-LOCK-COMPARE",

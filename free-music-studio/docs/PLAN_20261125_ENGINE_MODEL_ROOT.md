@@ -41,6 +41,10 @@
 
 **제품 연결 착수.** `D:/Tools/fms-owner-qa/engine089-windows-integration-41790024/`의 고정 계획과 SHA-256 35개를 확인했다. 공유 기준 `3e8dfab47`, 재구성 engine `f04d70c42d81bf98aac1a92ffef8108ce9540770`, helper `41790024ad3a005c363c0343f0af5e888a8a88a3`. MacMini는 Tistory 검수 뒤 고정 묶음을 대조한다. Music은 재구성 helper 위에 신규 `engine/owner-helper/owner_guardian_windows.go`와 `engine/owner-helper/owner_guardian_windows_test.go`만 임시 사본에서 작업한다. 공유 편집은 별도 등록한다(`msg_1bb5fcd8a487`, `msg_856b260b36b6`, `msg_8dd1a53ecba2`).
 
+**Windows 배치 신뢰.** `ENGINE-089-WINDOWS-PLACEMENT-TRUST.md` SHA-256 `582260de295d3bd183dfb8cd8d49de4e3233e054ac5cf6457e01e89542ec5724`를 확인했다. 담당 읽기 대조에서 현재 사용자별 설치·상위 폴더가 사용자에게 쓰기를 허용하며, SHA가 맞는 보관 0.8.8 설치 파일은 무서명이다. 임시 후보로만 `owner_guardian_trust_windows.go`와 대응 시험을 배정했고, 승인된 서명자·보호 위치 및 설치 방식은 별도다(`msg_013f6e2417ad`, `msg_6539e1f0fe52`).
+
+**Windows OS 신뢰 검증기.** 담당 합성 9/9, helper `1a387ec51de116e36adbc04961320641d50f9aa7`, 패치 `fe06f1225e40fdacf68c1c5438157e9bea58a8f84b5d1e591075b66934d5465b`와 로그 지문을 확인했다. 쓰기 가능한 ACL과 무서명을 거절했으며 실제 승인된 signer·설치 보호 위치·부트스트랩은 미검증이다. 다음은 동시 종료 후 `armed` 상태 보존의 격리 검수다(`msg_f12a3e09e571`, `msg_e1971036b65b`).
+
 **0.8.8 기존 폴더 업그레이드.** Windows 통합안 `msg_04940f2655df`에서 기존 무표식 폴더는 현재 신규 등록과 기존 clean 잠금 획득 모두를 통과하지 못함을 확인했다. 정상 신규 설치 검증 외에 기존 사용자 폴더의 보존형 등록과 실패 시 복귀를 검증해야 정식 0.8.9 업그레이드로 출고할 수 있다. 읽기 전용 사전 판정 및 등록 설계는 `msg_3669ddeeadb3`으로 배정했다.
 
 설계 `msg_5af1f50e1164`의 파일 지문을 확인했다. 다음은 임시 사본에 신규 `engine/src/legacyDataPreflight.mjs`와 `engine/tests/legacyDataPreflight.test.mjs`만 작성해 이전 writer 종료·재실행 차단, 동일 폴더, 저널 부재를 읽기 증거로 판정하는 단계다(`msg_cb012dc5e8a3`). 실제 등록과 설치기는 이후 통합 범위다.
