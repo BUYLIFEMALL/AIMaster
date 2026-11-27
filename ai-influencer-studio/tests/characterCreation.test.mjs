@@ -113,6 +113,24 @@ test("설명 모드는 사전 옵션만으로도 생성하고, 옵션과 직접 
   const res3 = await POST(req({ mode: "reference", referenceImage, look: { gender: valid.gender } }));
   assert.equal(res3.status, 200);
   assert.match(reference[2].input.parts[1].text, /Character options:\n- Gender: /);
+  assert.match(reference[2].input.parts[1].text, /head-and-shoulders/, "포즈가 없으면 상반신 그대로");
+});
+
+test("외형 옵션 전부 — 표정·포즈·피부 텍스처도 받아 넣고, 포즈를 고르면 넓게 잡는다", async () => {
+  const { EXPRESSIONS, POSES, SKIN_TEXTURES } = await import("../src/data/influencer-options.ts");
+  for (const [mode, extra] of [["description", {}], ["reference", { referenceImage }]]) {
+    const calls = server();
+    const look = { expression: EXPRESSIONS[0].id, pose: POSES[0].id, skin: [SKIN_TEXTURES[0].id, SKIN_TEXTURES[1].id] };
+    const response = await POST(req({ mode, look, ...extra }));
+    assert.equal(response.status, 200, mode);
+    const parts = calls[2].input.parts;
+    const text = parts[parts.length - 1].text;
+    assert.match(text, /- Expression: /);
+    assert.match(text, /- Pose: /);
+    assert.match(text, new RegExp(`- Skin texture: ${SKIN_TEXTURES[0].detail}, ${SKIN_TEXTURES[1].detail}`));
+    assert.match(text, /framed wide enough to show the selected pose/);
+    assert.doesNotMatch(text, /head-and-shoulders/);
+  }
 });
 
 test("사전 옵션은 목록 안의 값만 받고, 옵션도 설명도 없으면 유료 생성 0", async () => {
@@ -123,6 +141,11 @@ test("사전 옵션은 목록 안의 값만 받고, 옵션도 설명도 없으�
     { mode: "description", look: { gender: "" } },
     { mode: "description", look: { gender: "robot" } },
     { mode: "description", look: { skin: "pore" } },
+    { mode: "description", look: { skin: ["robot"] } },
+    { mode: "description", look: { skin: ["pore", "pore"] } },
+    { mode: "description", look: { expression: "robot" } },
+    { mode: "description", look: { pose: 3 } },
+    { mode: "description", look: { lighting: "studio" } },
     { mode: "description", look: { gender: 1 } },
     { mode: "description", look: ["female"] },
     { mode: "description", look: "female" },
@@ -324,7 +347,7 @@ for (const versioned of [false, true]) {
     assert.equal(w.attr("data-character-save-apply").disabled, true);
     const generate = w.attr("data-character-preview").onClick;
     await Promise.all([generate(), generate()]);
-    assert.deepEqual(w.calls.filter((c) => c.body), [{ url: "/api/character-preview", body: { mode: "description", imageModel: DEFAULT_IMAGE_TIER, description: "주근깨와 검은 단발" } }]);
+    assert.deepEqual(w.calls.filter((c) => c.body), [{ url: "/api/character-preview", body: { mode: "description", imageModel: DEFAULT_IMAGE_TIER, aspectRatio: "3:4", quality: "1K", description: "주근깨와 검은 단발" } }]);
     assert.equal(w.find((n) => n.props.alt === "생성한 캐릭터 미리보기").src, previewImage);
     w.attr("data-character-save-apply").onClick();
     await settle();
@@ -361,7 +384,7 @@ test("참고 사진은 입력에만 쓰고 모드·설명 변경 시 마지막 �
   assert.equal(w.find((n) => n.props.alt === "입력한 참고 이미지").src, referenceImage);
   assert.equal(w.attr("data-library-save").disabled, true);
   await w.attr("data-character-preview").onClick();
-  assert.deepEqual(w.calls.at(-1).body, { mode: "reference", imageModel, description: "", referenceImage });
+  assert.deepEqual(w.calls.at(-1).body, { mode: "reference", imageModel, aspectRatio: "3:4", quality: "1K", description: "", referenceImage });
   w.find((n) => n.props["aria-label"] === "이름").onChange({ target: { value: "나나" } });
   w.change("textarea", "안경 추가");
   assert.equal(w.attr("data-library-save").disabled, true);
@@ -391,7 +414,8 @@ test("생성 화면에도 기존 사전 옵션이 보이고, 옵션만 골라도
     })(w.find((n) => "data-character-options" in n.props) && [w.attr("data-character-options")].map((p) => ({ type: "div", props: p })));
     return found;
   };
-  assert.equal(selects().length, 5, "성별·국적·나이·헤어스타일·얼굴 분위기");
+  assert.equal(selects().length, 7, "성별·국적·나이·헤어스타일·얼굴 분위기·표정·포즈");
+  assert.ok(w.attr("data-character-skin"), "피부 텍스처 & 디테일도 보인다");
   assert.equal(w.attr("data-character-preview").disabled, true);
   // <select> 하위 = [「선택 안 함」 항목, 옵션 배열]
   const firstOption = (select) => select.children[1][0].props.value;
@@ -401,7 +425,7 @@ test("생성 화면에도 기존 사전 옵션이 보이고, 옵션만 골라도
   gender.onChange({ target: { value: first } });
   assert.equal(w.attr("data-character-preview").disabled, false, "옵션만 골라도 생성 가능");
   await w.attr("data-character-preview").onClick();
-  assert.deepEqual(w.calls.filter((c) => c.body).at(-1).body, { mode: "description", imageModel: DEFAULT_IMAGE_TIER, description: "", look: { gender: first } });
+  assert.deepEqual(w.calls.filter((c) => c.body).at(-1).body, { mode: "description", imageModel: DEFAULT_IMAGE_TIER, aspectRatio: "3:4", quality: "1K", description: "", look: { gender: first } });
   assert.equal(w.find((n) => n.props.alt === "생성한 캐릭터 미리보기").src, previewImage);
   selects()[2].onChange({ target: { value: firstOption(selects()[2]) } });
   assert.equal(w.find((n) => n.props.alt === "생성한 캐릭터 미리보기"), undefined, "옵션을 바꾸면 이전 미리보기를 다시 만들게 한다");
@@ -534,4 +558,39 @@ test("저장 캐릭터 기준 사진은 이전 외형 지시와 섞이지 않는
   for (const unchanged of [{ ...previousLook, personImage: referenceImage }, applyItem(previousLook, character, null)]) {
     assert.match(subject(unchanged), /previous gender, previous ethnicity, 18-year-old, previous face/);
   }
+});
+
+// 2026-11-28 주인님 「출력 설정 필요」「캐릭터 랜덤 생성 기능」
+test("출력 설정: 비율·화질을 고르면 그대로 생성하고, 목록 밖 값은 유료 생성 0", async () => {
+  const calls = server();
+  const response = await POST(req({ mode: "description", description: "캐릭터", aspectRatio: "9:16", quality: "2K" }));
+  assert.equal(response.status, 200);
+  assert.equal(calls[2].input.imageSize, "2K");
+  const bad = server();
+  for (const body of [{ aspectRatio: "4:5" }, { quality: "8K" }, { aspectRatio: 1 }, { quality: null }]) {
+    assert.equal((await POST(req({ mode: "description", description: "캐릭터", ...body }))).status, 400, JSON.stringify(body));
+  }
+  assert.deepEqual(bad, []);
+});
+
+test("랜덤 외형과 출력 설정이 생성 화면에서 동작한다", async (t) => {
+  const { randomLook } = await import("@/components/LibraryView");
+  const { SKIN_TEXTURES } = await import("../src/data/influencer-options.ts");
+  for (let i = 0; i < 20; i += 1) {
+    const look = randomLook();
+    for (const key of ["gender", "ethnicity", "age", "hairStyle", "faceStyle", "expression", "pose"]) assert.ok(look[key], key);
+    assert.ok(look.skin.length >= 1 && look.skin.length <= 3 && new Set(look.skin).size === look.skin.length);
+    assert.ok(look.skin.every((id) => SKIN_TEXTURES.some((o) => o.id === id)));
+  }
+  const w = ui(t);
+  w.attr("data-character-start").onClick();
+  w.attr("data-character-random").onClick();
+  assert.equal(w.attr("data-character-preview").disabled, false, "랜덤 외형만으로 생성 가능");
+  w.find((n) => n.props["aria-label"] === "출력 비율").onChange({ target: { value: "1:1" } });
+  w.find((n) => n.props["aria-label"] === "출력 화질").onChange({ target: { value: "2K" } });
+  await w.attr("data-character-preview").onClick();
+  const body = w.calls.filter((c) => c.body).at(-1).body;
+  assert.equal(body.aspectRatio, "1:1");
+  assert.equal(body.quality, "2K");
+  assert.equal(Object.keys(body.look).length, 8, "외형 7칸 + 피부");
 });

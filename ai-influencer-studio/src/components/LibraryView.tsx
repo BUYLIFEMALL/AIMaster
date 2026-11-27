@@ -3,7 +3,7 @@
 // 👤 페르소나·소재(2026-11-23 주인님 「가상의 캐릭터를 설정해놓으면 캐릭터 일관성을 가지고」). 팝업 없이 본문 화면.
 import { useEffect, useRef, useState } from "react";
 import { Pencil, Plus, Trash2, Upload } from "lucide-react";
-import { AGES, ETHNICITIES, FACE_STYLES, GENDERS, HAIR_STYLES } from "@/data/influencer-options";
+import { AGES, ASPECT_RATIO_OPTIONS, ETHNICITIES, EXPRESSIONS, FACE_STYLES, GENDERS, HAIR_STYLES, POSES, QUALITY_OPTIONS, SKIN_TEXTURES } from "@/data/influencer-options";
 import { loadHistoryImage } from "@/lib/historyImage";
 import { DEFAULT_IMAGE_TIER, IMAGE_MODELS, PROVIDER_NAME } from "@/lib/imageModels";
 import { KIND_NAME, LIBRARY_KINDS, NAME_MAX, NOTE_MAX, type LibraryItem, type LibraryKind, type Look } from "@/lib/library/model";
@@ -37,6 +37,8 @@ const LOOKS = [
   ["age", "나이", AGES],
   ["hairStyle", "헤어스타일", HAIR_STYLES],
   ["faceStyle", "얼굴 분위기", FACE_STYLES],
+  ["expression", "표정", EXPRESSIONS],
+  ["pose", "포즈", POSES],
 ] as const;
 const NOTE_HINT: Record<LibraryKind, string> = {
   persona: "성격·말투·직업·취향·특징을 적어 주세요. 예: 24세 카페 바리스타, 밝고 다정한 반말체, 베이지 옷을 즐겨 입음",
@@ -45,7 +47,17 @@ const NOTE_HINT: Record<LibraryKind, string> = {
 };
 const blank = (kind: LibraryKind): Draft => ({ kind, name: "", note: "", look: kind === "persona" ? { ethnicity: "kr" } : {} });
 /** 고른 사전 옵션만(빈 값 제외) — 미리보기 생성에 함께 보낸다(2026-11-28 주인님 「기존 사전 옵션을 살리고 직접 텍스트는 그 밑에」). */
-const pickedLook = (look: Look): Look => Object.fromEntries(Object.entries(look).filter(([, value]) => value)) as Look;
+const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
+/** 🎲 랜덤 외형 — 외형 옵션 전부를 목록 안에서 무작위로(2026-11-28 주인님 「캐릭터 랜덤 생성 기능」). 피부는 1~3개. */
+export function randomLook(): Look {
+  const look: Look = {};
+  for (const [key, , options] of LOOKS) look[key] = pick(options).id;
+  const skin = [...SKIN_TEXTURES].sort(() => Math.random() - 0.5).slice(0, 1 + Math.floor(Math.random() * 3));
+  look.skin = skin.map((o) => o.id);
+  return look;
+}
+const pickedLook = (look: Look): Look =>
+  Object.fromEntries(Object.entries(look).filter(([, value]) => (Array.isArray(value) ? value.length > 0 : !!value))) as Look;
 
 export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER, onApply, onRelease, persona, onOpenSettings }: Props) {
   const [items, setItems] = useState<LibraryItem[] | null>(null);
@@ -53,6 +65,9 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
   const [draft, setDraft] = useState<Draft | null>(null);
   const [mode, setMode] = useState<GenerationMode | null>(null);
   const [referenceImage, setReferenceImage] = useState("");
+  // 출력 설정(2026-11-28 주인님 「출력 설정 필요」) — 기본은 기존과 같은 3:4·1K.
+  const [aspectRatio, setAspectRatio] = useState("3:4");
+  const [quality, setQuality] = useState("1K");
   const [needsKey, setNeedsKey] = useState(false);
   const [saveUnconfirmed, setSaveUnconfirmed] = useState(false);
   const previewModel = IMAGE_MODELS.find((model) => model.tier === imageModel);
@@ -156,7 +171,7 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
       method: "POST",
       headers: { "Content-Type": "application/json" },
       signal,
-      body: JSON.stringify({ mode, imageModel: previewModel.tier, description: draft.note, ...(Object.keys(look).length ? { look } : {}), ...(mode === "reference" ? { referenceImage } : {}) }),
+      body: JSON.stringify({ mode, imageModel: previewModel.tier, aspectRatio, quality, description: draft.note, ...(Object.keys(look).length ? { look } : {}), ...(mode === "reference" ? { referenceImage } : {}) }),
     }).catch(() => { throw new Error(GENERATE_MESSAGES.unreadable); });
     const outcome = await readGenerateResponse(res);
     if (outcome.kind !== "image") {
@@ -270,10 +285,10 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
               <legend className="mb-2 text-xs font-bold text-if-text">캐릭터 생성 방식</legend>
               <div className="flex flex-wrap gap-2">
                 <label className={mode === "description" ? PRIMARY : BUTTON}>
-                  <input type="radio" name="character-mode" value="description" checked={mode === "description"} onChange={() => selectMode("description")} /> 설명으로 생성
+                  <input type="radio" name="character-mode" value="description" checked={mode === "description"} onChange={() => selectMode("description")} /> 레퍼런스 이미지 없이 생성
                 </label>
                 <label className={mode === "reference" ? PRIMARY : BUTTON}>
-                  <input type="radio" name="character-mode" value="reference" checked={mode === "reference"} onChange={() => selectMode("reference")} /> 참고 이미지로 생성
+                  <input type="radio" name="character-mode" value="reference" checked={mode === "reference"} onChange={() => selectMode("reference")} /> 레퍼런스 인물 이미지로 생성
                 </label>
               </div>
             </fieldset>}
@@ -296,6 +311,15 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
             <div className={`min-w-0 space-y-3 ${draft.kind === "prompt" ? "md:col-span-2" : ""}`}>
               <input value={draft.name} maxLength={NAME_MAX} aria-label="이름" disabled={!!busy} placeholder={`${KIND_NAME[draft.kind]} 이름`} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={FIELD} />
               {draft.kind === "persona" && (
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-bold text-if-text">외형 옵션</p>
+                  <button type="button" data-character-random disabled={!!busy}
+                    onClick={() => setDraft({ ...draft, look: randomLook(), ...(mode ? { image: undefined, preview: undefined } : {}) })} className={BUTTON}>
+                    🎲 랜덤 외형
+                  </button>
+                </div>
+              )}
+              {draft.kind === "persona" && (
                 <div data-character-options className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {LOOKS.map(([key, label, options]) => (
                     <label key={key} className="space-y-1 text-[11px] text-if-muted">
@@ -309,10 +333,30 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
                   ))}
                 </div>
               )}
+              {draft.kind === "persona" && (
+                <fieldset data-character-skin className="space-y-1.5" disabled={!!busy}>
+                  <legend className="text-[11px] text-if-muted">피부 텍스처 &amp; 디테일 <span className="text-if-muted/70">(여러 개 선택)</span></legend>
+                  <div className="grid max-h-40 grid-cols-2 gap-1.5 overflow-y-auto pr-1 lg:grid-cols-3">
+                    {SKIN_TEXTURES.map((o) => {
+                      const checked = draft.look.skin?.includes(o.id) ?? false;
+                      return (
+                        <label key={o.id} className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] ${checked ? "border-pink-500 bg-pink-500/10 text-if-text" : "border-if-border text-if-muted"}`}>
+                          <input type="checkbox" value={o.id} checked={checked}
+                            onChange={() => {
+                              const skin = checked ? (draft.look.skin ?? []).filter((id) => id !== o.id) : [...(draft.look.skin ?? []), o.id];
+                              setDraft({ ...draft, look: { ...draft.look, skin }, ...(mode ? { image: undefined, preview: undefined } : {}) });
+                            }} />
+                          {o.labelKo}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              )}
               {mode === "reference" && <div className="flex flex-wrap items-center gap-3">
                 {referenceImage && <img src={referenceImage} alt="입력한 참고 이미지" className="h-20 w-16 rounded-lg border border-if-border object-cover" />}
                 <label className={BUTTON}>
-                  <Upload className="h-4 w-4" /> {referenceImage ? "참고 이미지 바꾸기" : "참고 이미지 올리기"}
+                  <Upload className="h-4 w-4" /> {referenceImage ? "레퍼런스 인물 이미지 바꾸기" : "레퍼런스 인물 이미지 올리기"}
                   <input type="file" accept="image/*" className="sr-only" disabled={!!busy}
                     onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void run("사진 준비 중...", () => setPhoto(file)); }} />
                 </label>
@@ -336,6 +380,21 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
                   </div>
                 </div>
               )}
+              {mode && <fieldset data-character-output className="grid gap-2 sm:grid-cols-2" disabled={!!busy}>
+                <legend className="mb-1 text-[11px] font-bold text-if-text">출력 설정</legend>
+                <label className="space-y-1 text-[11px] text-if-muted">
+                  비율
+                  <select value={aspectRatio} aria-label="출력 비율" onChange={(e) => { setAspectRatio(e.target.value); clearPreview(); }} className={FIELD}>
+                    {ASPECT_RATIO_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.labelKo}</option>)}
+                  </select>
+                </label>
+                <label className="space-y-1 text-[11px] text-if-muted">
+                  화질
+                  <select value={quality} aria-label="출력 화질" onChange={(e) => { setQuality(e.target.value); clearPreview(); }} className={FIELD}>
+                    {QUALITY_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.labelKo}</option>)}
+                  </select>
+                </label>
+              </fieldset>}
               {mode && <div className="space-y-1.5">
                 <button type="button" data-character-preview disabled={!!busy || !previewModel || (mode === "description" ? !draft.note.trim() && !Object.keys(pickedLook(draft.look)).length : !referenceImage)} onClick={makePreview} className={PRIMARY}>
                   {draft.preview ? "미리보기 다시 생성" : "미리보기 생성"}

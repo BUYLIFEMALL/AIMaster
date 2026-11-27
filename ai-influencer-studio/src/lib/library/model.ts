@@ -8,7 +8,18 @@ export const NAME_MAX = 40;
 export const NOTE_MAX = 600;
 
 const LOOK_KEYS = ["gender", "ethnicity", "age", "hairStyle", "faceStyle"] as const;
-export type Look = Partial<Record<(typeof LOOK_KEYS)[number], string>>;
+/** 피부 텍스처 & 디테일 — 에디토리얼 패널처럼 여러 개(2026-11-28 주인님 「외형에 대한 옵션을 다 넣어」). */
+export const SKIN_MAX = 30;
+/** 표정·포즈 — 캐릭터 기본값으로 저장·적용하되, 사용 중 고정(keepLook)하지는 않는다(사진마다 바꿀 수 있게). */
+const SHOT_KEYS = ["expression", "pose"] as const;
+export type Look = Partial<Record<(typeof LOOK_KEYS)[number] | (typeof SHOT_KEYS)[number], string>> & { skin?: string[] };
+
+/** 피부 값 — 문자열 id만, 중복 없이, 최대 SKIN_MAX개. 그 밖이면 빈 배열. */
+function readSkin(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const ids = value.filter((v): v is string => typeof v === "string" && !!v && v.length <= 40);
+  return [...new Set(ids)].slice(0, SKIN_MAX);
+}
 export type LibraryInput = { kind: LibraryKind; name: string; note: string; look: Look };
 export type LibraryItem = LibraryInput & { id: string; /** 사진 파일 이름 */ photo?: string; imageUrl?: string; updatedAt: number };
 
@@ -23,10 +34,12 @@ export function checkLibraryInput(raw: unknown): { ok: true; value: LibraryInput
   if (kind === "prompt" && !note) return { ok: false, error: "프롬프트 내용을 적어 주세요." };
   const look: Look = {};
   if (kind === "persona" && b.look && typeof b.look === "object") {
-    for (const key of LOOK_KEYS) {
+    for (const key of [...LOOK_KEYS, ...SHOT_KEYS]) {
       const v = (b.look as Record<string, unknown>)[key];
       if (typeof v === "string" && v && v.length <= 40) look[key] = v;
     }
+    const skin = readSkin((b.look as Record<string, unknown>).skin);
+    if (skin.length) look.skin = skin;
   }
   return { ok: true, value: { kind, name, note, look } };
 }
@@ -51,6 +64,7 @@ export function keepLook(config: Look & { personaId?: string }): Look {
   const keep: Look = {};
   if (!config.personaId) return keep;
   for (const key of LOOK_KEYS) if (config[key]) keep[key] = config[key];
+  if (config.skin?.length) keep.skin = [...config.skin];
   return keep;
 }
 

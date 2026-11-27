@@ -112,6 +112,20 @@ test("적용: 페르소나는 외형·얼굴, 공간·프롬프트는 페르소�
   assert.equal(applyItem(q, { id: "r", kind: "prompt", name: "아침", note: "커피 내리는 아침" }, null).storyContext, "커피 내리는 아침");
 });
 
+test("외형 옵션 저장: 피부는 목록 여러 개, 표정·포즈는 저장·적용하되 고정하지 않는다", () => {
+  const r = checkLibraryInput({ ...persona, look: { ...persona.look, expression: "smile", pose: "selfie", skin: ["pore", "pore", "freckle", 7, ""] } });
+  assert.ok(r.ok);
+  assert.deepEqual(r.value.look.skin, ["pore", "freckle"]);
+  assert.equal(r.value.look.expression, "smile");
+  assert.equal(r.value.look.pose, "selfie");
+  assert.equal(checkLibraryInput({ ...persona, look: { skin: "pore" } }).value.look.skin, undefined);
+  const applied = applyItem({ skin: ["old"], expression: "x" }, { id: "p", ...persona, look: r.value.look }, JPG);
+  assert.deepEqual(applied.skin, ["pore", "freckle"]);
+  assert.equal(applied.pose, "selfie");
+  const kept = keepLook({ personaId: "p", gender: "female", skin: ["pore"], expression: "smile", pose: "selfie" });
+  assert.deepEqual(kept, { gender: "female", skin: ["pore"] }, "표정·포즈는 사진마다 바꿀 수 있게 고정 안 함");
+});
+
 test("페르소나를 쓰는 동안 랜덤·일과 기획이 외형을 바꾸지 않는다", () => {
   assert.deepEqual(keepLook({ gender: "female", age: "24" }), {});
   assert.equal(keepLook({ personaId: "p", gender: "female", age: "24" }).age, "24");

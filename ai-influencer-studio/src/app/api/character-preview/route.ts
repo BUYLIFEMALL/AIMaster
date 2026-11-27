@@ -6,8 +6,8 @@ import { generateInfluencerImage } from "@/lib/gemini";
 import { GeminiImageError } from "@/lib/geminiImage";
 import { HostedImageError } from "@/lib/hostedImage";
 import { checkImageSelection } from "@/lib/imageModels";
-import { AGES, ETHNICITIES, FACE_STYLES, GENDERS, HAIR_STYLES, type OptionItem } from "@/data/influencer-options";
-import { NOTE_MAX } from "@/lib/library/model";
+import { AGES, ASPECT_RATIO_OPTIONS, ETHNICITIES, EXPRESSIONS, FACE_STYLES, GENDERS, HAIR_STYLES, POSES, QUALITY_OPTIONS, SKIN_TEXTURES, type OptionItem } from "@/data/influencer-options";
+import { NOTE_MAX, SKIN_MAX } from "@/lib/library/model";
 import { OpenAIImageError } from "@/lib/openaiImage";
 import { JSON_BODY_MAX_BYTES, PER_IMAGE_MAX_BYTES, parseImageDataUrl, readJsonBodyLimited, referenceErrorMessage, REQUEST_ABORTED_MESSAGE } from "@/lib/referenceImage";
 import { checkStorageQuota } from "@/lib/storage/storageQuota";
@@ -39,6 +39,8 @@ const LOOK_OPTIONS: ReadonlyArray<readonly [string, string, OptionItem[]]> = [
   ["age", "Age", AGES],
   ["hairStyle", "Hairstyle", HAIR_STYLES],
   ["faceStyle", "Facial mood", FACE_STYLES],
+  ["expression", "Expression", EXPRESSIONS],
+  ["pose", "Pose", POSES],
 ];
 
 /** 고른 옵션을 목록 값으로만 받는다. 모르는 칸·목록 밖 값은 거절(null). */
@@ -46,7 +48,7 @@ function readLook(value: unknown): string[] | null {
   if (value === undefined) return [];
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const record = value as Record<string, unknown>;
-  if (Object.keys(record).some((key) => !LOOK_OPTIONS.some(([name]) => name === key))) return null;
+  if (Object.keys(record).some((key) => key !== "skin" && !LOOK_OPTIONS.some(([name]) => name === key))) return null;
   const lines: string[] = [];
   for (const [name, label, options] of LOOK_OPTIONS) {
     const picked = record[name];
@@ -54,6 +56,14 @@ function readLook(value: unknown): string[] | null {
     const option = typeof picked === "string" ? options.find((item) => item.id === picked) : undefined;
     if (!option) return null;
     lines.push(`- ${label}: ${option.labelEn}${option.detail ? ` (${option.detail})` : ""}`);
+  }
+  // 피부 텍스처 & 디테일(여러 개) — 목록 id만, 중복 없이, SKIN_MAX개까지.
+  if (record.skin !== undefined) {
+    const skin = record.skin;
+    if (!Array.isArray(skin) || skin.length > SKIN_MAX || new Set(skin).size !== skin.length) return null;
+    const picked = skin.map((id) => SKIN_TEXTURES.find((item) => typeof id === "string" && item.id === id));
+    if (picked.some((item) => !item)) return null;
+    if (picked.length) lines.push(`- Skin texture: ${picked.map((item) => item!.detail || item!.labelEn).join(", ")}`);
   }
   return lines;
 }
@@ -70,7 +80,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "보낸 내용이 올바르지 않거나 너무 큽니다." }, { status: body.ok ? 400 : body.status });
   }
 
-  const { mode, description, referenceImage, imageModel, look } = body.value as Record<string, unknown>;
+  const { mode, description, referenceImage, imageModel, look, aspectRatio, quality } = body.value as Record<string, unknown>;
+  // 출력 설정(2026-11-28 주인님 「출력 설정 필요」) — 보내지 않으면 기존 3:4·1K, 목록 밖 값은 거절. 모델별 지원은 아래 checkImageSelection.
+  const ratio = aspectRatio === undefined ? "3:4" : ASPECT_RATIO_OPTIONS.find((o) => o.id === aspectRatio)?.id;
+  const size = quality === undefined ? "1K" : QUALITY_OPTIONS.find((o) => o.id === quality)?.id;
+  if (!ratio || !size) return NextResponse.json({ error: "출력 비율·화질을 목록에서 다시 골라 주세요." }, { status: 400 });
   const note = typeof description === "string" ? description.trim() : "";
   if (mode !== "description" && mode !== "reference") {
     return NextResponse.json({ error: "캐릭터 생성 방식을 골라 주세요." }, { status: 400 });
@@ -91,13 +105,16 @@ export async function POST(req: Request) {
     if (!parsed.ok) return NextResponse.json({ error: referenceErrorMessage(parsed.code, "personImage") }, { status: 400 });
   }
 
-  const config = { imageModel: imageModel ?? "", quality: "1K", aspectRatio: "3:4", personImage: referenceImage };
+  const config = { imageModel: imageModel ?? "", quality: size, aspectRatio: ratio, personImage: referenceImage };
   const selection = checkImageSelection(config);
   if (!selection.ok) return NextResponse.json({ error: selection.message, code: selection.code }, { status: 400 });
 
+  const posePicked = typeof (look as Record<string, unknown> | undefined)?.pose === "string" && !!(look as Record<string, string>).pose;
   const prompt = [
-    "Create one realistic, front-facing head-and-shoulders portrait that can serve as the visual reference for a virtual character.",
-    "Use a plain background and soft lighting. Keep the face centered, clearly visible and unobstructed. No text, logo, collage or multiple views.",
+    posePicked
+      ? "Create one realistic portrait that can serve as the visual reference for a virtual character, framed wide enough to show the selected pose."
+      : "Create one realistic, front-facing head-and-shoulders portrait that can serve as the visual reference for a virtual character.",
+    "Use a plain background and soft lighting. Keep the face clearly visible and unobstructed. No text, logo, collage or multiple views.",
     mode === "reference"
       ? "Use the supplied image as the primary reference for facial features, proportions, apparent age and hairstyle. Follow the description for any requested adjustments."
       : "Design the character from the supplied description, using its appearance details to define the face and hairstyle.",
