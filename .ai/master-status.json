@@ -9,10 +9,11 @@
       "owner": "CX-QA-01",
       "reviewer": "CX-MASTER-01",
       "title": "쇼츠 원스톱 오프라인 렌더 하네스 초기 화면 검수",
-      "status": "queued",
-      "delivery": "orca_message_queued_acceptance_pending",
-      "next": "가용한 기존 공유 파일의 해시 대조, Chrome 초기 오류·WebCodecs 표시·외부 요청 유무만 확인. 렌더 미실행. 공유 미연결이면 차단 회수.",
-      "evidence": "Mac msg_29f55215555d. 후보 68b7ed7d, 자료 9fe1e2ec5."
+      "status": "done",
+      "delivery": "independent_chrome_file_startup_verified",
+      "next": "하네스의 Chrome file 시작 조건 확인 완료. AdminPC 실제 인코더·렌더·재생 검수 별도.",
+      "evidence": "Mac msg_5e4904dbccfe SMB 임시 사본 421127B, HTML SHA-256 d1e61fea63952f1ed4171ab4bd0d795050d7457bf3c9c36c822d9db06863d79e, secureContext true, WebCodecs VideoEncoder·AudioEncoder 있음, 초기 JS·관찰 HTTP(S) 0. 버튼 클릭·렌더 0. 로그 SHA-256 e94a315c7a5c8be8e1bcfa8f48fd78d89c780a78a0913d799e884bb29263ed11. Claude-video msg_e3e1bd246a31 대조.",
+      "sha": "68b7ed7d04971419486483f0e262c87aaaa71fae"
     },
     {
       "task_id": "MOV-ONESTOP-V162-ADMIN-RENDER-QA",
@@ -22,8 +23,8 @@
       "title": "쇼츠 원스톱 음량 켬/끔 실제 MP4 렌더·재생",
       "status": "blocked",
       "delivery": "prepared_admin_orca_unavailable_not_sent",
-      "next": "Master가 AdminPC Orca 연결을 확인한 뒤 동일 합성 입력 켬/끔 MP4 1개씩의 해시·재생·ffprobe·LUFS·피크 및 외부 요청 0을 검수하도록 배정. 정식 빌드·운영 없음.",
-      "evidence": "9fe1e2ec5 오프라인 자료 확인. 현재 Admin runtime remote_runtime_unavailable. 실제 배정·수락·실행 0."
+      "next": "AdminPC Orca와 등록 테스터 주소 응답이 확인되면 로컬 HTML 자료로 켬/끔 각 1개 실렌더·재생·ffprobe·LUFS·피크의 결과만 배정. 운영 접속·빌드 없음.",
+      "evidence": "9fe1e2ec5 오프라인 자료 확인. 현재 Admin runtime remote_runtime_unavailable. 실제 배정·수락·실행 0. / Mac 시작 조건 확인 msg_5e4904dbccfe. Master가 GT1 HTML 크기·해시와 Admin 원격 미응답을 재확인했다."
     },
     {
       "task_id": "MOV-ONESTOP-V162-OFFLINE-RENDER-PACKET",
@@ -15904,11 +15905,11 @@
     },
     {
       "owner": "CC-MOVIE-01",
-      "state": "원스톱 오프라인 렌더 하네스와 합성 입력 및 결과 기준 준비 완료.",
-      "next": "Mac 시작 화면 검수 및 Admin 연결 뒤 켬/끔 실제 MP4 검수.",
-      "evidence": "msg_5a6de397b2d0·9fe1e2ec5·msg_29f55215555d",
-      "reviewedAt": "2026-11-27T22:54:58.259Z",
-      "evidenceLevel": "결과 폴더 커밋·HTML과 입력 해시·구문 대조. Admin 실제 진행 미확인.",
+      "state": "원스톱 오프라인 자료 시작 화면 Mac 독립 검수 통과.",
+      "next": "연결이 확인되면 AdminPC 실제 렌더·재생과 음량 측정만 배정.",
+      "evidence": "msg_5e4904dbccfe·msg_e3e1bd246a31·9fe1e2ec5",
+      "reviewedAt": "2026-11-27T22:56:57.825Z",
+      "evidenceLevel": "Mac Chrome 초기 화면 관찰과 담당 근거 대조. Admin 실렌더 미시작.",
       "boardReconciledAt": "2026-11-27T21:06:34.197Z"
     },
     {
