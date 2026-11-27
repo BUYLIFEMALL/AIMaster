@@ -250,6 +250,10 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.setViewportSize({ width: 390, height: 844 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const timerModeButtons = page.getByRole("group", { name: "타이머 모드" }).getByRole("button");
+  assert.deepEqual(await timerModeButtons.allTextContents(), ["집중", "짧은 휴식", "긴 휴식"]);
+  assert.equal(await page.getByRole("button", { name: "시작", exact: true }).innerText(), "시작");
+  check("dashboard timer shows Korean mode and start labels at 390px");
   await page.getByRole("button", { name: "짧은 휴식", exact: true }).click();
   await page.getByRole("button", { name: "시작", exact: true }).click();
   await page.getByRole("button", { name: "현재 타이머 종료", exact: true }).click();

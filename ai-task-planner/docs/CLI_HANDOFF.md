@@ -1,5 +1,11 @@
 # AI 할 일·성과 관리 — 작업 재개 인수인계
 
+## 2026-11-27 타이머 한글화 로컬 커밋 · Claude-workspace
+
+- `CC-WORKSPACE-01`을 Claude-workspace(`term_8cbca402`)가 다시 맡아 보관 패치 `test-artifacts/WS-PLANNER-TIMER-KO.patch`를 적용하고 커밋했다. 570쪽 ZIP 검수가 원본·시험 화면 대기로 막혀 있어, 보류 사유였던 우선순위 충돌이 없어졌기 때문이다.
+- 다시 실행한 시험: 단위 29/29, Chrome 모의 32/32(새 검사 「dashboard timer shows Korean mode and start labels at 390px」 포함), `tsc --noEmit` 오류 0.
+- **미배포 대기**: 작은 문구 수정이라 다음 플래너 배포 때 함께 내보낸다. 버전(v1.15)은 실제 배포할 때만 올린다(`src/lib/version.ts` + DB `programs.version`). 운영은 v1.14 그대로다.
+
 ## 2026-11-27 타이머 한글화 후보 검수 · Codex(Workspace)
 
 - `CC-WORKSPACE-01` · `WS-PLANNER-TIMER-KO` 로컬 후보 검수 완료, 점유 해제. 대시보드의 집중·짧은 휴식·긴 휴식·시작 표기를 `src/components/Overview.tsx`에서 맞추고 `tests/browser.mjs`에 390px 화면의 표시 문구 검사를 추가했다. 기존 코드에서 새 검사가 실패했고 후보에서 단위 29/29, Chrome 모의 32/32, 타입 검사 통과를 확인했다.

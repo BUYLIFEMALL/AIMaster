@@ -183,12 +183,6 @@ function FocusToolbar({
     }
   };
 
-  const modeLabels: Record<Mode, string> = {
-    focus: "Focus",
-    short: "Short Break",
-    long: "Long Break"
-  };
-
   return (
     <section className="card overview-toolbar" aria-label="집중 타이머">
       <div className="toolbar-top-row">
@@ -209,7 +203,7 @@ function FocusToolbar({
                 disabled={busy || !!active}
                 onClick={() => setMode(value)}
               >
-                {modeLabels[value]}
+                {MODE_LABELS[value]}
               </button>
             ))}
           </div>
@@ -258,7 +252,7 @@ function FocusToolbar({
                 disabled={busy || (mode === "focus" && !taskId)}
                 onClick={() => void command({ type: "timer.start", mode, taskId: mode === "focus" ? taskId : null })}
               >
-                START
+                시작
               </button>
             </div>
           )}
