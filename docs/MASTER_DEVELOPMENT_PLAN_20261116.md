@@ -3691,3 +3691,27 @@ Orca가 접수한 후속 지시의 담당자 수락·착수는 회신으로 확�
 
 - Video 종료 보고 `msg_1e632b95d39d`와 GIF·MVS 점유 해제 `079c8ebb6`를 확인했다. GIF 후보 `b2acfd842` 앱 트리는 `fbe0bd036031e22cc7f396c90bf3d4315684ec1f`다. 담당 격리 59/59·실제 Edge 및 구간 픽셀 근거를 접수했다. MVS 운영 지정 계정 보관함 확인 문서 `beeb2feb1`을 확인했고 실제 저장·다운로드는 남았다.
 - 현재 helper 기준과 제품 대상 clean을 대조한 뒤 Music에 대기 중인 고정 7경로 반영 재개를 전달했다(`msg_e423a2796ca8`). 담당 수락·공유 커밋·결과 트리는 대기 중이다. 0.8.8 기존 폴더 사전 판정은 별도의 격리 작업으로 유지한다.
+
+### 2026-11-27 13:20 KST — 작업 결과 반영과 후속 배정
+
+- **공용 엔진 0.8.9.** Music의 Windows helper 7경로 커밋 `3e8dfab47`과 결과 트리 `bea2678194288af9c151358e0a4ce6ddeaab522d`, 점유 해제 보고 `msg_567605bc93a7`을 확인했다. 기존 폴더 사전 판정 4/4, 전용 stdio 5/5, opener 6/6은 각각 담당의 격리 결과이며 세 수정안 지문을 대조했다. Music은 바이너리와 상위 경로를 실행 동안 고정하는 Windows 보호 기능의 격리 검증을 수락했다(`msg_9825b0b45c1b`, `msg_a21c8d8e0b3c`). 실제 기동 연결, writer 종료, Windows NTFS 통합, Mac APFS 실기 검증이 남았다. 정식 설치 파일과 플랫폼별 SHA-256은 미확정이며 공개 manifest의 Git 기준은 0.8.8이다.
+- **AIF.** Codex-sns의 캐릭터 이관 `fe0bc492d`와 갤러리 삭제 `a354f35d0`의 정확한 변경 경로와 트리를 확인했다. MacMini에 독립 검수를 순서대로 요청했다(`msg_723c409fa46e`). 운영 읽기 점검의 임시 삭제 후보는 0건이며 게시 객체 7건의 직접 소유 대조는 남았다. 캐릭터 관리 배포 진행 승인 보고를 접수했고 Codex-sns가 운영 v1.40과 승인 Stage2 23경로를 대조해 고정 운영 후보를 준비 중이다(`msg_755389be296c`, `msg_6d1a394d2d79`, `msg_18ec4391008d`).
+- **B2B 정산 0111.** MacMini가 고정 ZIP·SQL과 담당 합성 실행 5/5 로그를 대조했다. 독립 DB 실행과 운영 실측은 미실행이다. Backend가 소스 기준 실행 권한과 격리 수준 확인 절차를 보고했고, 읽기 전용 초안과 보고서의 SHA-256을 확인했다(`msg_9bcd69f1eece`, `msg_e0a323210e2b`). 운영 카탈로그 읽기 권한을 확보한 뒤 실제 ACL과 RPC 경로의 격리 설정을 대조하고 공유 SQL 반영을 판단한다.
+- **Blog.** MacMini 정적 검수 통과와 현재 기준 blob을 확인했다. 사이드바 `BlogSidebar.tsx` 한 경로를 프로그램 플랜에 등록(`b10232605`)하고 Blog 담당에게 고정 패치 공유 반영을 전달했다(`msg_6a7d2507b19a`). 독립 런타임 검수는 미실행이며 제품 커밋을 기다린다.
+- **Video·Admin Codex-test.** Video가 MVS v1.33 운영에서 300MB 합성 파일 저장·Edge 재생·다운로드 해시 일치, 300MB+1바이트 거절 및 시험 자료 정리를 보고했다. 결과 `24cea3379`와 점유 해제 `c83fee33d`를 확인했다. Admin은 가림 화면의 WASM **MP4** 출력과 MVS 최종 렌더 화면 저장 경로를 순서대로 검수하기로 수락했다(`msg_5c84f11dcb3f`, `msg_9ae72ce170e8`). Video가 첫 검수 묶음과 MVS 격리 저장 대역을 준비 중이다(`msg_717c3a4c9259`, `msg_6cfb559ba3c1`). Scribe는 승인된 합성 음원 1회 응답 기록 `4a059ce84`와 점유 해제 `016052bf0`을 확인했다. MVS 공용 작업표 업데이트는 해당 문서의 기존 미커밋 변경이 정리된 뒤 반영한다.
+
+### 2026-11-27 13:28 KST — 후속 검수 결과와 배포 후보
+
+- **Music.** Windows 실행 경로 고정 패치와 NTFS 합성 2/2 로그를 확인했다. MacMini가 SMB 자료 지문과 소스·제공 로그를 독립 대조했다. 실제 실행 보호와 launcher 수명 연결, 기본 설치 경로 보호 및 volume GUID 실행 호환성은 다음 검증이다(`msg_dbe29a0c9010`, `msg_80082c47dbee`, `msg_9a0d9914e3dc`).
+- **AIF.** MacMini 독립 집중 39/39를 확인했다(`msg_f21fedd854ea`, 경로 정정 `msg_bc209330a95d`). Codex-sns는 고정 캐릭터 관리 배포 후보 v1.41과 24경로 범위를 제출했다. 전체 960/961의 영상 기본값 시험은 기존 운영본에서도 같은 쟁점이라는 담당 보고를 받았으며 운영 기준 재현을 확인한 뒤 배포 단계로 넘긴다(`msg_bc45736efe0f`). 이관 2경로는 배포 후보에서 제외했고 별도 등록을 요청받았다. 별도 `insta_posts` 기준 게시 6건의 직접 소유 판정을 완료해 쓰기 전 검증 계획만 배정했다(`msg_bcc62061167e`, `msg_6e6268380c44`). 삭제 SQL 실행과 운영 격리는 미검증이다.
+- **B2B.** Backend가 운영 카탈로그 SELECT에서 예상 ACL 일치와 SQL 세션 `READ COMMITTED`, DB·역할·함수별 재정의 0건을 보고했다. 운영 본문의 기존 거절 문구를 보존하도록 격리 후보 재고정과 합성 회귀를 배정했다(`msg_cb4993b7f436`, `msg_2d7f7d8b0ee3`). 실제 Data API RPC 실행은 미검증이다. Front의 역할·작업표 동기화 `b8a4116dc`와 점유 해제 `f9037562f`를 접수했다. 승인된 몰 URL·시험 상품과 실기기를 확보해야 모바일 실화면 검수를 재개한다(`msg_addd93ef43da`).
+- **Blog.** 공유 커밋 `cbe775cf8`의 정확한 한 경로와 고정 결과 blob을 확인하고 점유를 마감했다(`msg_5db1c679361a`).
+- **Video.** Admin Codex-test가 가림 화면 WASM의 MP4 다운로드·재생과 구간 밖 픽셀 변경 0을 확인했다. Admin Edge는 미실행이다(`msg_0c035387e32a`). Video가 MVS v1.33 격리 묶음을 구성하고 메인 Edge에서 실제 렌더→저장→재생·다운로드를 통과했다. Admin 독립 검수가 이어진다(`msg_aceede5188d8`).
+
+### 2026-11-27 13:30 KST 정기 점검 — 고정 후보와 공유 작업 순서
+
+- Harness `RUNNING_WITH_HUMAN_PENDING`, rev40/seq752, sourceCheckedAt `04:21:37.796Z`, 12개 역할 중 점검 표시 11개와 Codex-master 요청 0건을 대조했다(`msg_e14fbb8a0dd2`). 공유 작업표·점유표·인수인계는 다른 변경이 있어 전용 플랜과 총괄표로 기록했다. Workspace·eCommerce 기존 검수의 실행 여부는 미확인으로 유지하고 Realty의 사용자 대기와 Support의 직접 지시 범위를 보존한다. B2B Front는 승인 URL·시험 상품·실기기가 갖춰지면 검수를 재개한다.
+- AIF의 v1.40·v1.41 고정본에서 기존 영상 시험 #31의 동일 실패를 로그로 확인했다. Codex-sns가 기존 승인 범위에서 v1.41 비공개 생산 빌드 1건을 제출했다(`msg_f1e8d57eb89b`, `msg_f4e3980f8f68`, `dpl_DN1sEnTUzx2CMbEXQee6M2wKgHYp` INITIALIZING). Ready와 smoke 증거를 확인한 뒤 공개 전환을 판단한다. 이관·삭제·게시 표식은 별도 작업이다.
+- Music의 합성 launcher 패치와 로그 지문을 확인했다. 담당 NTFS 시험은 DOS 대조·volume GUID·자식 종료 3/3, 보호 기능 회귀 2/2다(`msg_27b0205066b7`). 실제 helper 연결·제품 서명과 설치 신뢰·broker 강제 종료 수명 검증이 남았다.
+- **정산 0111 로컬 반영 점유.** `CC-B2B-BACK-01`만 `mall-builder/supabase/migrations/0111_supplier_settlement_lock.sql` 한 경로를 신규 반영한다. 기준 migration 트리 `7251c62e6bbcd469da30817f172b40f528a3a6d4`, 후보 SHA-256 `04eb3c74484b2591371572c967d1c98e422302d290789c6e8b25bcb832fc29ba`, 기대 blob `41056a3213f34ae11ec44939fed4b96bd39510fd`. 담당 합성 5/5와 Mac 독립 근거 대조를 확인했다(`msg_b4343937bdfe`, `msg_e0eaf97f598a`). 착수 직전 경로·번호·공유 작업자를 재확인하고 단일 경로 커밋과 해제를 보고한다. Lab·운영 SQL 적용과 실제 Data API 거래 검증은 별도다.
+- Admin Codex-test는 고정 MVS v1.33의 격리 렌더·저장·보관함 재생과 세 파일의 동일 SHA-256을 확인했다(`msg_82f773e6deb0`, `5b29617bc`). Admin Edge와 삭제 버튼은 미실행이다. AVS M2-2는 고정 후보 검수용 `/edit` 주소·로컬 인증·합성 2트랙 편집본이 없어 Edge 확인을 재개하지 못했다(`msg_275a2b38fea1`).

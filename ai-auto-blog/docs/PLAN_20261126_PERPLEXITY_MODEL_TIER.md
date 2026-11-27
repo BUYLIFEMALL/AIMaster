@@ -8,6 +8,8 @@
 
 **사이드바 계정 표시 수정 점유(2026-11-27).** Codex-master가 `BLOG-SIDEBAR-AUTH-STALE-EMAIL`의 유일한 작성자로 Codex(Blog) `CC-BLOG-01`을 등록한다. 대상은 `ai-auto-blog/app/_components/BlogSidebar.tsx` 한 경로다. 기준 blob `b7615a41356d26392106ed3eb72160b42cd7dd9c`, 기대 blob `71455fde703b9090f7741a8b8ae6e4aadb917362`, 고정 패치 SHA-256 `1fe94efc62d0077738cf3090d6140ceb0c1c1cae221b65589b846367afe20c0e`. 공용 표의 기존 변경을 보존하며 착수 직전 다른 작성자·파일 상태·기준을 재확인한다. 정확한 한 경로 결과 커밋을 제출한 뒤 점유 해제를 기록한다. 실계정 확인과 배포는 별도다.
 
+**사이드바 점유 해제.** 공유 반영 `cbe775cf89ac4b1cecccf6ef972457ac54d422b7`의 한 경로와 기대 blob을 확인했다. 담당은 점유를 해제했다(`msg_5db1c679361a`). 기준 근거는 MacMini 독립 정적 검수와 담당의 격리 합성·Edge 결과다.
+
 | 위치 | 수정 전 |
 |---|---|
 | `utils/ai/collector.ts` `searchPerplexityTrending` | `POST https://api.perplexity.ai/chat/completions`, 모델 `sonar-pro` 고정, 회원 본인 키. 실패하면 `(${status}) ${응답 원문}`을 오류 문구에 그대로 붙여 화면에 노출 |

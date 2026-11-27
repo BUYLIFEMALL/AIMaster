@@ -29,9 +29,17 @@
 - `engine/owner-helper/protocol.go`
 - `engine/owner-helper/protocol_test.go`
 
+**Windows helper 점유 해제.** `3e8dfab476657dbc9e8f960eca65b806731f1bb0`의 정확한 7경로와 helper 트리 `bea2678194288af9c151358e0a4ce6ddeaab522d`를 확인했다. Music이 점유를 반환했다(`msg_567605bc93a7`).
+
+**후속 격리 검증.** `ownerLeaseTransport.mjs` 및 대응 시험은 메모리 stdio 5/5, `ownerLeaseOpener.mjs` 및 대응 시험은 NTFS 파일과 대역 프로세스 6/6을 담당이 보고했다. 패치와 로그의 SHA-256을 확인했다(`msg_13186cd3a19a`, `msg_5ea2c9615ae3`). Music은 격리 신규 `engine/owner-helper/owner_lease_executable_guard_windows.go`와 `engine/owner-helper/owner_lease_executable_guard_windows_test.go`만 사용해 바이너리·상위 경로 고정과 실패 시 실행 차단을 검증 중이다(`msg_a21c8d8e0b3c`). 실제 helper 실행, 공유 경로 적용과 기동 연결은 이후 단계다.
+
+**실행 경로 고정 결과.** 담당 NTFS 합성 2/2, 패치 SHA-256 `4324c09cc64f635281886898e808e8368b66145f83b14dbeb3fb471f98cf58ec`, helper 결과 트리 `442460d2da33ecb48f812c46135223db4f3851cf`. MacMini가 SMB 패치·기준 ZIP·로그와 두 경로의 코드를 독립 대조했다. Windows 재실행과 APFS는 미검증이다. launcher 설계에 따라 Windows 실행·종료 수명과 설치 경로 보호를 검증한다(`msg_dbe29a0c9010`, `msg_9a0d9914e3dc`).
+
 **0.8.8 기존 폴더 업그레이드.** Windows 통합안 `msg_04940f2655df`에서 기존 무표식 폴더는 현재 신규 등록과 기존 clean 잠금 획득 모두를 통과하지 못함을 확인했다. 정상 신규 설치 검증 외에 기존 사용자 폴더의 보존형 등록과 실패 시 복귀를 검증해야 정식 0.8.9 업그레이드로 출고할 수 있다. 읽기 전용 사전 판정 및 등록 설계는 `msg_3669ddeeadb3`으로 배정했다.
 
 설계 `msg_5af1f50e1164`의 파일 지문을 확인했다. 다음은 임시 사본에 신규 `engine/src/legacyDataPreflight.mjs`와 `engine/tests/legacyDataPreflight.test.mjs`만 작성해 이전 writer 종료·재실행 차단, 동일 폴더, 저널 부재를 읽기 증거로 판정하는 단계다(`msg_cb012dc5e8a3`). 실제 등록과 설치기는 이후 통합 범위다.
+
+읽기 사전 판정 수정안과 로그의 지문을 확인했다(`msg_acaec2263457`, 담당 메모리 시험 4/4). 실제 쓰기 프로세스 종료와 기존 폴더 등록은 미검증이다.
 
 ## 1. 지금 구조 (0.8.8 코드 기준)
 
