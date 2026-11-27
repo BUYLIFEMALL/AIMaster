@@ -1,0 +1,112 @@
+import { NextResponse } from "next/server";
+import { checkProgramAccessApi } from "@/lib/access";
+import { getUserGeminiApiKey, getUserHostedApiKey, getUserOpenAIApiKey } from "@/lib/apiKeys";
+import { limitResponseBody, needKeyMessage, PRECHECK_READ_TIMEOUT_MS, PRECHECK_TIMEOUT_MS } from "@/lib/assets/generation";
+import { generateInfluencerImage } from "@/lib/gemini";
+import { GeminiImageError } from "@/lib/geminiImage";
+import { HostedImageError } from "@/lib/hostedImage";
+import { checkImageSelection } from "@/lib/imageModels";
+import { NOTE_MAX } from "@/lib/library/model";
+import { OpenAIImageError } from "@/lib/openaiImage";
+import { JSON_BODY_MAX_BYTES, PER_IMAGE_MAX_BYTES, parseImageDataUrl, readJsonBodyLimited, referenceErrorMessage, REQUEST_ABORTED_MESSAGE } from "@/lib/referenceImage";
+import { checkStorageQuota } from "@/lib/storage/storageQuota";
+import { createAdminClient } from "@/lib/supabase/admin";
+import type { InfluencerConfig } from "@/types/influencer";
+
+export const maxDuration = 300;
+
+async function checkPreviewQuota(userId: string, signal: AbortSignal) {
+  const admin = createAdminClient();
+  const deadline = AbortSignal.any([signal, AbortSignal.timeout(PRECHECK_TIMEOUT_MS)]);
+  let answered = false;
+  // 미리보기를 저장 가능한 기준 사진(최대 1MiB)으로 줄이므로 그 크기를 먼저 확인한다.
+  const quota = await checkStorageQuota({
+    rpc: async (fn, args) => {
+      const result = await admin.rpc(fn, args).abortSignal(deadline);
+      answered = !result.error && Array.isArray(result.data) && typeof result.data[0]?.allowed === "boolean";
+      return result;
+    },
+  }, userId, PER_IMAGE_MAX_BYTES);
+  // 공용 저장 검사는 조회 실패에 허용으로 응답한다. 유료 호출은 확인된 결과가 있어야 시작한다.
+  return answered && !deadline.aborted ? quota : null;
+}
+
+/** 캐릭터 등록에 쓸 미리보기 한 장. 저장은 사용자가 확인한 뒤 기존 라이브러리에서 처리한다. */
+export async function POST(req: Request) {
+  const access = await checkProgramAccessApi();
+  if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
+
+  const body = await readJsonBodyLimited(req, JSON_BODY_MAX_BYTES, {
+    signal: AbortSignal.any([req.signal, AbortSignal.timeout(PRECHECK_READ_TIMEOUT_MS)]),
+  });
+  if (!body.ok || !body.value || typeof body.value !== "object" || Array.isArray(body.value)) {
+    return NextResponse.json({ error: "보낸 내용이 올바르지 않거나 너무 큽니다." }, { status: body.ok ? 400 : body.status });
+  }
+
+  const { mode, description, referenceImage, imageModel } = body.value as Record<string, unknown>;
+  const note = typeof description === "string" ? description.trim() : "";
+  if (mode !== "description" && mode !== "reference") {
+    return NextResponse.json({ error: "캐릭터 생성 방식을 골라 주세요." }, { status: 400 });
+  }
+  if ((description !== undefined && typeof description !== "string") || [...note].length > NOTE_MAX) {
+    return NextResponse.json({ error: `설명은 ${NOTE_MAX}자 안으로 적어 주세요.` }, { status: 400 });
+  }
+
+  if (mode === "description") {
+    if (!note || referenceImage !== undefined) {
+      return NextResponse.json({ error: "설명 기반 생성에는 캐릭터 설명만 적어 주세요." }, { status: 400 });
+    }
+  } else {
+    if (!referenceImage) return NextResponse.json({ error: "참고 이미지를 올려 주세요." }, { status: 400 });
+    const parsed = parseImageDataUrl(referenceImage);
+    if (!parsed.ok) return NextResponse.json({ error: referenceErrorMessage(parsed.code, "personImage") }, { status: 400 });
+  }
+
+  const config = { imageModel: imageModel ?? "", quality: "1K", aspectRatio: "3:4", personImage: referenceImage };
+  const selection = checkImageSelection(config);
+  if (!selection.ok) return NextResponse.json({ error: selection.message, code: selection.code }, { status: 400 });
+
+  const prompt = [
+    "Create one realistic, front-facing head-and-shoulders portrait that can serve as the visual reference for a virtual character.",
+    "Use a plain background and soft lighting. Keep the face centered, clearly visible and unobstructed. No text, logo, collage or multiple views.",
+    mode === "reference"
+      ? "Use the supplied image as the primary reference for facial features, proportions, apparent age and hairstyle. Follow the description for any requested adjustments."
+      : "Design the character from the supplied description, using its appearance details to define the face and hairstyle.",
+    note ? `Character description:\n${note}` : "",
+  ].filter(Boolean).join("\n");
+
+  const { provider } = selection;
+  const userId = access.user.id;
+  const aborted = () => NextResponse.json({ error: REQUEST_ABORTED_MESSAGE }, { status: 400 });
+  if (req.signal.aborted) return aborted();
+  const apiKey = await (provider === "gemini" ? getUserGeminiApiKey(userId)
+    : provider === "openai" ? getUserOpenAIApiKey(userId) : getUserHostedApiKey(userId, provider));
+  if (req.signal.aborted) return aborted();
+  if (!apiKey) {
+    return NextResponse.json({ error: needKeyMessage(provider), code: `${provider.toUpperCase()}_KEY_REQUIRED`, needApiKey: true }, { status: 400 });
+  }
+
+  const quota = await checkPreviewQuota(userId, req.signal).catch(() => null);
+  if (req.signal.aborted) return aborted();
+  if (!quota) {
+    return NextResponse.json({ error: "저장공간을 확인하지 못해 미리보기를 생성하지 않았습니다. 잠시 뒤 다시 시도해 주세요.", code: "STORAGE_CHECK_UNAVAILABLE" }, { status: 503 });
+  }
+  if (!quota.allowed) {
+    return NextResponse.json({ error: quota.message ?? "저장공간이 부족해 미리보기를 생성하지 않았습니다.", code: "STORAGE_LIMIT", upgradeUrl: quota.upgradeUrl }, { status: 507 });
+  }
+
+  try {
+    const imageUrl = await generateInfluencerImage(apiKey, config as InfluencerConfig, { prompt, signal: req.signal });
+    const result = limitResponseBody({ status: 200, body: { imageUrl } });
+    return NextResponse.json(result.body, { status: result.status });
+  } catch (err) {
+    if (err instanceof GeminiImageError) {
+      return NextResponse.json({ error: err.message, needApiKey: err.keyProblem }, { status: err.status });
+    }
+    if (err instanceof OpenAIImageError || err instanceof HostedImageError) {
+      const needApiKey = err.code === "INVALID_KEY";
+      return NextResponse.json({ error: err.message, needApiKey }, { status: needApiKey ? 401 : 502 });
+    }
+    return NextResponse.json({ error: "캐릭터 미리보기를 만들지 못했습니다." }, { status: 502 });
+  }
+}

@@ -1,5 +1,14 @@
 # 인수인계 — Claude(SNS) `CC-SNS-01` → 임시 담당 Codex(SNS) (2026-11-26)
 
+## 2026-11-27 캐릭터 생성 모드 작업 범위
+
+- 후속 배정 `task_4354929a0b96`, 기준 `8523c110d`. 이전과 같은 격리 브랜치에서 `InfluencerStudio.tsx` → `LibraryView.tsx` 모델 선택 전달, 캐릭터 미리보기 API, 기존 이미지 생성 함수의 인물 프롬프트 연결, 해당 회귀 및 인수인계·개선 기록만 작업한다.
+- 두 모드는 작업 화면과 같은 모델 선택 규칙으로 Gemini·OpenAI·Replicate·fal의 회원 키를 확인한다. 기준 사진 1MiB 용량이 부족하거나 판정이 불명확하면 생성 전에 종료한다. 미리보기 모의 20/20, 관련 회귀 248/248, TypeScript `noEmit` 진단 0. 0번 규칙 고지 확인 완료. 미배포 상태이며 다음 단계는 Master의 검토를 기다린다.
+- Orca `task_b1ceb3ca67d7`, 격리 브랜치 `BUYLIFEMALL/ai-influencer-character-terms`, 기준 `5755cb0a9`. 작업 범위는 `src/components/LibraryView.tsx`, `src/app/api/character-preview/route.ts`, `tests/characterCreation.test.mjs`, 개선 기록과 이 인수인계 항목이다.
+- 설명 생성과 참고 이미지 생성은 대상 입력을 각각 확인한 뒤 `POST /api/character-preview`로 한 장을 요청한다. 사용자가 미리보기에서 저장을 누르면 기존 `/api/library`의 `persona` 항목으로 저장하고, 「저장하고 적용」은 저장한 항목을 다시 읽어 기존 적용 흐름으로 넘긴다. 적용만 실패하면 목록에 남은 캐릭터를 다시 고를 수 있다.
+- 기존 형식·버전 저장, 202 재확인, 입력 변경 뒤 미리보기 재생성, 적용 실패, 직접 등록을 포함해 국소 회귀 139/139. 기존 프로그램 의존성을 참조한 TypeScript `noEmit` 검사 진단 0. 실제 화면·Gemini 호출은 검수하지 않았다. 격리 폴더에 요청함 연결 설정이 없어 관리자 요청 목록은 조회되지 않았다.
+- 0번 규칙 고지 확인 완료. 작업 범위 편집 완료, 미배포. 통합 판단은 Master에게 넘긴다.
+
 - 사유: 주인님 지시 「Claude(sns) 크레딧이 다 되어 Codex(sns)가 임시로 업무를 이어받는다」.
 - 담당 프로그램: **AI 인플루언서 자동화** `ai-influencer-studio/` — https://ai-influencer.buylife.xyz (운영 **v1.38**).
 - 인계 시점 상태: **미커밋 0 · 진행 중 실행 0 · 열린 점유 0**(이 문서 점유만 등록 후 해제). 운영 쓰기·배포·푸시 진행 중 없음.

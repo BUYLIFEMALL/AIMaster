@@ -81,13 +81,14 @@ function koreaNowRule(now: Date = new Date()): string {
  */
 export async function generateInfluencerImage(
   apiKey: string,
-  config: InfluencerConfig
+  config: InfluencerConfig,
+  preview?: { prompt: string; signal: AbortSignal },
 ): Promise<string> {
   if (!apiKey || !apiKey.trim()) {
     throw new Error("Gemini API 키가 등록되지 않았습니다. 설정에서 본인 키를 등록해주세요.");
   }
 
-  const finalPrompt = buildInfluencerPrompt(config);
+  const finalPrompt = preview?.prompt ?? buildInfluencerPrompt(config);
 
   // 참고 이미지(얼굴·장소·상품·직전 결과) — W01c(2026-11-18): data URL 형식·실제 서명·상한을 검사하고 실제 MIME으로 보낸다(예전엔 모두 image/png 고정).
   // 라우트가 먼저 같은 검사를 하므로 여기서 실패하면 호출 전에 멈춘다(유료 호출 없음). 붙이는 조건·순서는 예전과 같음.
@@ -109,7 +110,7 @@ export async function generateInfluencerImage(
   if (selection.provider === "openai") {
     const images = refs.items.map((i) => `data:${i.image.mime};base64,${i.image.base64}`);
     try {
-      const image = await generateOpenAIImage({ apiKey, model: selection.modelName, prompt: finalPrompt, images, size: selection.size, quality: selection.quality, timeoutMs: 240_000 });
+      const image = await generateOpenAIImage({ apiKey, model: selection.modelName, prompt: finalPrompt, images, size: selection.size, quality: selection.quality, timeoutMs: 240_000, signal: preview?.signal });
       return `data:${image.mimeType};base64,${image.base64}`;
     } catch (err: any) {
       console.error("OpenAI Image Generation Error:", err?.code ?? "");
@@ -138,6 +139,7 @@ export async function generateInfluencerImage(
       imageSize: selection.imageSize,
       timeoutMs: 240_000,
       retries: 0,
+      signal: preview?.signal,
     });
     return `data:${image.mimeType || "image/png"};base64,${image.base64}`;
   } catch (err: any) {

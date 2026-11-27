@@ -20,7 +20,7 @@ export function checkIdeaInput(raw: unknown): { ok: true; value: IdeaInput } | {
   if (!topic || [...topic].length > TOPIC_MAX) return { ok: false, error: `주제나 키워드를 1~${TOPIC_MAX}자로 적어 주세요.` };
   const personaName = typeof b.personaName === "string" ? b.personaName.trim() : "";
   const personaNote = typeof b.personaNote === "string" ? b.personaNote.trim() : "";
-  if ([...personaName].length > NAME_MAX || [...personaNote].length > NOTE_MAX) return { ok: false, error: "페르소나 설명이 너무 깁니다." };
+  if ([...personaName].length > NAME_MAX || [...personaNote].length > NOTE_MAX) return { ok: false, error: "캐릭터 설명이 너무 깁니다." };
   return { ok: true, value: { topic, model: ideaModel(b.model), personaName, personaNote } };
 }
 

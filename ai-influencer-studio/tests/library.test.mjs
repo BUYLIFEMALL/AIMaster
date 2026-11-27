@@ -132,7 +132,7 @@ test("프롬프트: 같은 얼굴 지시는 페르소나 + 기준 사진일 때,
 test("연결: 권한, 좌측 메뉴, 팝업 없음, 캡션 입력 상한", () => {
   const route = read("app/api/library/route.ts");
   assert.equal((route.match(/await checkProgramAccessApi\(\)/g) ?? []).length, 3);
-  assert.match(read("components/Sidebar.tsx"), /👤 페르소나·소재/);
+  assert.match(read("components/Sidebar.tsx"), /👤 캐릭터 관리/);
   assert.equal(/fixed inset-0|\balert\(|\bconfirm\(/.test(read("components/LibraryView.tsx")), false);
   assert.match(read("app/api/generate-caption/route.ts"), /personaNote: c\.personaNote/);
 });

@@ -80,7 +80,7 @@ function prepareOutcome(p: Record<string, unknown>, requestId: string): Result |
     case "prepared": return null;
     case "fingerprint_mismatch": return fail(422, "같은 요청 번호로 다른 내용을 보냈습니다. 새로 저장해 주세요.", { status: "fingerprint_mismatch", requestId });
     case "conflict": return fail(409, p.reason === "rev" ? "다른 곳에서 먼저 바뀌었습니다. 새로 불러온 뒤 다시 저장해 주세요." : p.reason === "deleted" ? "지운 항목입니다." : p.reason === "exists" ? "이미 있는 항목입니다." : "항목을 찾지 못했습니다.", { status: "conflict", reason: p.reason, currentRev: p.current_rev, requestId });
-    case "limit": return fail(400, "페르소나·소재는 모두 합쳐 50개까지 저장할 수 있습니다.", { status: "limit", requestId });
+    case "limit": return fail(400, "캐릭터·소재는 모두 합쳐 50개까지 저장할 수 있습니다.", { status: "limit", requestId });
     case "committed": return { status: 200, body: { status: "committed", rev: p.result_rev, replay: true, requestId } };
     case "aborted": return fail(409, "이 요청은 끝까지 저장되지 못했습니다. 새로 저장해 주세요.", { status: "aborted", reason: p.reason, replay: true, requestId });
     default: return fail(500, "저장할 준비를 하지 못했습니다.", { requestId });
@@ -270,15 +270,15 @@ async function readCurrent(d: ReadDeps, row: ItemRow): Promise<{ row: ItemRow; j
 /** 목록: 새 표 active 행(세 종류, 현재 JSON) + 구형 목록. 같은 id는 새 표가 우선, 새 표에 행이 있는(지운 것 포함) id의 구형 사본은 숨김. */
 export async function listVersioned(d: ReadDeps, legacy: LegacyRead): Promise<Result> {
   let active: ItemRow[];
-  try { active = await d.listActiveRows(ACTIVE_MAX + 1); } catch { return fail(500, "페르소나·소재를 불러오지 못했습니다."); }
-  if (active.length > ACTIVE_MAX) return fail(500, "페르소나·소재를 불러오지 못했습니다.");
+  try { active = await d.listActiveRows(ACTIVE_MAX + 1); } catch { return fail(500, "캐릭터·소재를 불러오지 못했습니다."); }
+  if (active.length > ACTIVE_MAX) return fail(500, "캐릭터·소재를 불러오지 못했습니다.");
   const old = await legacy.list();
   if (old.status !== 200) return old;
   const legacyItems = (old.body.items ?? []) as { id: string }[];
   const legacyIds = [...new Set(legacyItems.map((i) => i.id).filter((x) => typeof x === "string" && UUID.test(x)))];
   let known: ItemRow[] = [];
   if (legacyIds.length) {
-    try { known = await d.rowsForIds(legacyIds); } catch { return fail(500, "페르소나·소재를 불러오지 못했습니다."); }
+    try { known = await d.rowsForIds(legacyIds); } catch { return fail(500, "캐릭터·소재를 불러오지 못했습니다."); }
   }
   const hidden = new Set([...active, ...known].map((r) => r.id));
   // 두 조회 사이에 커밋이 끼면 같은 id가 다른 rev로 두 번 보일 수 있다 — 높은 rev가 진실(Mac 반례 1). 최신이 deleted면 어느 사본도 표시 0.

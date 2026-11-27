@@ -408,14 +408,14 @@ export function ImageDisplay({
                 보그 감성 <span className="text-transparent bg-clip-text bg-gradient-to-r from-rose-400 via-pink-400 to-amber-400">AI 인플루언서 화보</span> 렌더링 준비 완료
               </h3>
               <p className="text-xs text-slate-400 leading-relaxed">
-                좌측 패널에서 모델 페르소나, 스타일링, 룩북 착장 및 씬 연출을 선택하신 뒤 <span className="text-rose-300 font-bold">「보그 에디토리얼 화보 생성」</span> 버튼을 눌러주세요.
+                좌측 패널에서 모델 캐릭터, 스타일링, 룩북 착장 및 씬 연출을 선택하신 뒤 <span className="text-rose-300 font-bold">「보그 에디토리얼 화보 생성」</span> 버튼을 눌러주세요.
               </p>
             </div>
 
             {/* 4단계 파이프라인 칩 */}
             <div className="flex flex-wrap justify-center gap-2 pt-1">
               <span className="px-2.5 py-1 rounded-full bg-[#1c202e] border border-[#282e42] text-slate-300 text-[11px] font-bold">
-                👗 1. 모델 페르소나
+                👗 1. 모델 캐릭터
               </span>
               <span className="px-2.5 py-1 rounded-full bg-[#1c202e] border border-[#282e42] text-slate-300 text-[11px] font-bold">
                 🗓️ 2. 스타일링·앵글

@@ -5,8 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import { Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { AGES, ETHNICITIES, FACE_STYLES, GENDERS, HAIR_STYLES } from "@/data/influencer-options";
 import { loadHistoryImage } from "@/lib/historyImage";
+import { DEFAULT_IMAGE_TIER, IMAGE_MODELS, PROVIDER_NAME } from "@/lib/imageModels";
 import { KIND_NAME, LIBRARY_KINDS, NAME_MAX, NOTE_MAX, type LibraryItem, type LibraryKind, type Look } from "@/lib/library/model";
-import { fileToReferenceDataUrl } from "@/lib/referenceImage";
+import { fileToReferenceDataUrl, prepareLastResultForRefine } from "@/lib/referenceImage";
+import { GENERATE_MESSAGES, readGenerateResponse } from "@/lib/assets/generateResponse";
 import { buildDelete, buildSave, interpretResult, type Pending } from "@/lib/library/clientRequest";
 import type { HistoryItem } from "@/types/influencer";
 import { PromptHelper } from "./PromptHelper";
@@ -14,12 +16,14 @@ import { PromptHelper } from "./PromptHelper";
 type Props = {
   history: HistoryItem[];
   activeId?: string;
-  onApply: (item: LibraryItem, image: string | null) => void;
+  imageModel?: string;
+  onApply: (item: LibraryItem, image: string | null) => boolean;
   onRelease: () => void;
   persona?: { name?: string; note?: string };
   onOpenSettings: () => void;
 };
 type Draft = { id?: string; kind: LibraryKind; name: string; note: string; look: Look; /** 새 사진 / null = 빼기 / 없음 = 그대로 */ image?: string | null; preview?: string; /** 새 방식 항목의 버전 */ rev?: number; versioned?: boolean };
+type GenerationMode = "description" | "reference";
 /** 목록 항목(새 방식이면 rev·versioned가 붙어 온다) */
 type Listed = LibraryItem & { rev?: number; versioned?: boolean };
 const newRequestId = () => crypto.randomUUID();
@@ -41,37 +45,58 @@ const NOTE_HINT: Record<LibraryKind, string> = {
 };
 const blank = (kind: LibraryKind): Draft => ({ kind, name: "", note: "", look: kind === "persona" ? { ethnicity: "kr" } : {} });
 
-export function LibraryView({ history, activeId, onApply, onRelease, persona, onOpenSettings }: Props) {
+export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER, onApply, onRelease, persona, onOpenSettings }: Props) {
   const [items, setItems] = useState<LibraryItem[] | null>(null);
   const [kind, setKind] = useState<LibraryKind>("persona");
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [mode, setMode] = useState<GenerationMode | null>(null);
+  const [referenceImage, setReferenceImage] = useState("");
+  const [needsKey, setNeedsKey] = useState(false);
+  const [saveUnconfirmed, setSaveUnconfirmed] = useState(false);
+  const previewModel = IMAGE_MODELS.find((model) => model.tier === imageModel);
   const [removeId, setRemoveId] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const topRef = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<AbortController | null>(null);
+  const working = useRef(false);
+  const loadVersion = useRef(0);
   // 결과가 불확실하면 같은 내용·같은 번호로만 다시 확인(자동 재시도 0)
   const pendingSave = useRef<Pending | null>(null);
   const pendingDelete = useRef<Pending | null>(null);
 
   const load = async () => {
+    const version = ++loadVersion.current;
+    const signal = viewRef.current?.signal;
     try {
-      const res = await fetch("/api/library", { cache: "no-store" });
+      const res = await fetch("/api/library", { cache: "no-store", signal });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      setItems(data.items);
+      if (version === loadVersion.current && !signal?.aborted) setItems(data.items);
     } catch {
-      setError("페르소나·소재를 불러오지 못했습니다.");
+      if (version === loadVersion.current && !signal?.aborted) setError("캐릭터·소재를 불러오지 못했습니다.");
     }
   };
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    const view = new AbortController();
+    viewRef.current = view;
+    void load();
+    return () => view.abort();
+  }, []);
 
   const edit = (next: Draft | null) => {
     setDraft(next);
+    setMode(null);
+    setReferenceImage("");
+    setNeedsKey(false);
+    setSaveUnconfirmed(false);
     setRemoveId("");
     setError("");
     topRef.current?.scrollIntoView({ block: "start" });
   };
   const run = async (label: string, job: () => Promise<void>) => {
+    if (working.current) return;
+    working.current = true;
     setBusy(label);
     setError("");
     try {
@@ -79,45 +104,118 @@ export function LibraryView({ history, activeId, onApply, onRelease, persona, on
     } catch (e) {
       setError(e instanceof Error ? e.message : "처리하지 못했습니다.");
     } finally {
+      working.current = false;
       setBusy("");
     }
   };
   const request = async (url: string, init?: RequestInit) => {
-    const res = await fetch(url, { cache: "no-store", ...init });
+    const res = await fetch(url, { cache: "no-store", signal: viewRef.current?.signal, ...init });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || "처리하지 못했습니다.");
     return data;
+  };
+
+  const startGeneration = () => {
+    edit({ ...blank("persona"), look: {} });
+    setMode("description");
+  };
+  const clearPreview = () => setDraft((cur) => cur && { ...cur, image: undefined, preview: undefined });
+  const selectMode = (next: GenerationMode) => {
+    if (mode === next) return;
+    setMode(next);
+    setReferenceImage("");
+    setError("");
+    setNeedsKey(false);
+    clearPreview();
   };
 
   const setPhoto = async (file: File) => {
     const r = await fileToReferenceDataUrl(file);
     if (!r.ok) throw new Error(r.message);
     if (!/^data:image\/(png|jpeg|webp);/.test(r.dataUrl)) throw new Error("PNG·JPEG·WebP 사진으로 넣어 주세요.");
-    setDraft((cur) => (cur ? { ...cur, image: r.dataUrl, preview: r.dataUrl } : cur));
+    if (mode === "reference") {
+      setReferenceImage(r.dataUrl);
+      clearPreview();
+    } else {
+      setDraft((cur) => (cur ? { ...cur, image: r.dataUrl, preview: r.dataUrl } : cur));
+    }
   };
   const fromGallery = (h: HistoryItem) => run("사진 준비 중...", async () => {
     const blob = await loadHistoryImage(h.imageUrl);
     if (!blob) throw new Error("갤러리 사진을 불러오지 못했습니다.");
     await setPhoto(new File([blob], "gallery", { type: blob.type }));
   });
-  const save = () => run("저장 중...", async () => {
-    if (!draft) return;
+  const makePreview = () => run("캐릭터 미리보기 생성 중...", async () => {
+    if (!draft || !mode || !previewModel || (mode === "description" ? !draft.note.trim() : !referenceImage)) return;
+    setNeedsKey(false);
+    const signal = viewRef.current?.signal;
+    const res = await fetch("/api/character-preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal,
+      body: JSON.stringify({ mode, imageModel: previewModel.tier, description: draft.note, ...(mode === "reference" ? { referenceImage } : {}) }),
+    }).catch(() => { throw new Error(GENERATE_MESSAGES.unreadable); });
+    const outcome = await readGenerateResponse(res);
+    if (outcome.kind !== "image") {
+      setNeedsKey(outcome.kind === "error" && outcome.needApiKey);
+      throw new Error(outcome.message);
+    }
+    const photo = await prepareLastResultForRefine(outcome.imageUrl);
+    if (!photo.ok || !/^data:image\/(png|jpeg|webp);/.test(photo.dataUrl)) {
+      throw new Error("생성한 미리보기를 저장할 수 있는 사진 형식으로 준비하지 못했습니다.");
+    }
+    if (!signal?.aborted) setDraft((cur) => cur && { ...cur, image: photo.dataUrl, preview: photo.dataUrl });
+  });
+
+  const applySaved = async (id: string, requireImage = false) => {
+    const signal = viewRef.current?.signal;
+    const data = await request(`/api/library?id=${encodeURIComponent(id)}`);
+    if (!data.item || (requireImage && !data.image)) throw new Error("저장한 사진을 불러오지 못했습니다.");
+    if (!signal?.aborted && onApply(data.item, data.image) === false) {
+      throw new Error("진행 중인 화보 생성이 끝나면 다시 적용해 주세요.");
+    }
+  };
+
+  const save = (apply = false) => run("저장 중...", async () => {
+    if (!draft || (mode && (!draft.image || saveUnconfirmed))) return;
+    const signal = viewRef.current?.signal;
     const built = buildSave(draft, pendingSave.current, newRequestId);
     pendingSave.current = built.pending;
-    const res = await fetch("/api/library", { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(built.body) });
-    const r = interpretResult(res.status, await res.json().catch(() => ({})));
+    const res = await fetch("/api/library", { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(built.body) }).catch(() => null);
+    const data = await res?.json().catch(() => null);
+    const accepted = typeof data?.item?.id === "string" || data?.status === "committed";
+    if (mode && (!res || (res.ok && res.status !== 202 && !accepted) || (res.status >= 500 && data?.status !== "unknown"))) {
+      setSaveUnconfirmed(true);
+      if (!signal?.aborted) await load();
+      throw new Error("저장 결과를 확인하지 못했습니다. 중복 저장을 피하려면 입력을 닫고 목록에서 확인해 주세요.");
+    }
+    if (!res) throw new Error("저장 결과를 확인하지 못했습니다.");
+    const r = interpretResult(res.status, data ?? {});
     if (!r.done) {
       if (!r.keep) pendingSave.current = null;
       throw new Error(r.message);
     }
     pendingSave.current = null;
     setDraft(null);
+    setMode(null);
+    setReferenceImage("");
+    if (signal?.aborted) return;
+    if (apply) {
+      const id = data?.item?.id ?? (data?.status === "committed" ? built.pending?.itemId : undefined);
+      if (id) {
+        try {
+          await applySaved(id, true);
+          return;
+        } catch {
+          if (signal?.aborted) return;
+        }
+      }
+      await load();
+      throw new Error("캐릭터는 저장됐습니다. 목록에서 다시 적용해 주세요.");
+    }
     await load();
   });
-  const use = (item: LibraryItem) => run("불러오는 중...", async () => {
-    const data = await request(`/api/library?id=${encodeURIComponent(item.id)}`);
-    onApply(data.item, data.image);
-  });
+  const use = (item: LibraryItem) => run("불러오는 중...", () => applySaved(item.id));
   const remove = (item: Listed) => run("지우는 중...", async () => {
     const built = buildDelete(item, pendingDelete.current, newRequestId);
     pendingDelete.current = built.pending;
@@ -134,53 +232,72 @@ export function LibraryView({ history, activeId, onApply, onRelease, persona, on
   });
 
   const shown = items?.filter((i) => i.kind === kind) ?? [];
+  const canSave = draft && draft.name.trim() && (draft.kind !== "prompt" || draft.note.trim()) && (!mode || draft.image);
 
   return (
     <main data-library className="h-screen min-w-0 flex-1 overflow-y-auto bg-if-bg">
       <div ref={topRef} className="mx-auto max-w-6xl space-y-4 p-4 pb-10 md:p-6">
         <div>
-          <h1 className="text-xl font-extrabold text-if-text">👤 페르소나·소재</h1>
+          <h1 className="text-xl font-extrabold text-if-text">👤 캐릭터 관리</h1>
           <p className="mt-1 text-[11px] text-if-muted break-keep">가상 캐릭터와 공간, 자주 쓰는 프롬프트를 등록해 두고 한 번에 불러옵니다. 내 계정에만 저장되고 저장공간에 포함됩니다.</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {LIBRARY_KINDS.map((k) => (
-            <button key={k} type="button" data-library-kind={k} aria-pressed={kind === k} onClick={() => { setKind(k); edit(null); }}
+            <button key={k} type="button" data-library-kind={k} aria-pressed={kind === k} disabled={!!busy} onClick={() => { setKind(k); edit(null); }}
               className={`rounded-xl border px-4 py-2 text-xs font-bold cursor-pointer ${kind === k ? "border-pink-500 bg-pink-500 text-white" : "border-if-border text-if-muted"}`}>
               {KIND_NAME[k]}
             </button>
           ))}
-          {!draft && <button type="button" data-library-new onClick={() => edit(blank(kind))} className={`${PRIMARY} ml-auto`}><Plus className="h-4 w-4" /> {KIND_NAME[kind]} 등록</button>}
+          {!draft && <div className="ml-auto flex flex-wrap gap-2">
+            {kind === "persona" && <button type="button" data-character-start disabled={!!busy} onClick={startGeneration} className={PRIMARY}><Plus className="h-4 w-4" /> 캐릭터 생성</button>}
+            <button type="button" data-library-new disabled={!!busy} onClick={() => edit(blank(kind))} className={kind === "persona" ? BUTTON : PRIMARY}>
+              {kind === "persona" ? "직접 등록" : `${KIND_NAME[kind]} 등록`}
+            </button>
+          </div>}
         </div>
 
         {error && <p role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">{error}</p>}
+        {needsKey && previewModel && <button type="button" onClick={onOpenSettings} className={BUTTON}>{PROVIDER_NAME[previewModel.provider]} API 키 설정 열기</button>}
         {busy && <p role="status" className="text-xs text-pink-300">{busy}</p>}
 
         {draft && (
           <section data-library-form className="grid gap-4 rounded-2xl border border-if-border bg-if-surface p-4 md:grid-cols-[220px_1fr]">
+            {mode && <fieldset className="space-y-2 md:col-span-2" disabled={!!busy}>
+              <legend className="mb-2 text-xs font-bold text-if-text">캐릭터 생성 방식</legend>
+              <div className="flex flex-wrap gap-2">
+                <label className={mode === "description" ? PRIMARY : BUTTON}>
+                  <input type="radio" name="character-mode" value="description" checked={mode === "description"} onChange={() => selectMode("description")} /> 설명으로 생성
+                </label>
+                <label className={mode === "reference" ? PRIMARY : BUTTON}>
+                  <input type="radio" name="character-mode" value="reference" checked={mode === "reference"} onChange={() => selectMode("reference")} /> 참고 이미지로 생성
+                </label>
+              </div>
+            </fieldset>}
             {draft.kind !== "prompt" && (
               <div className="space-y-2">
+                {mode && <h2 className="text-xs font-bold text-if-text">생성 미리보기</h2>}
                 <div className="flex aspect-[3/4] items-center justify-center overflow-hidden rounded-xl border border-dashed border-if-border bg-if-raised">
                   {draft.preview
-                    ? <img src={draft.preview} alt="기준 사진" className="h-full w-full object-cover" />
-                    : <p className="px-3 text-center text-[11px] text-if-muted">{draft.kind === "persona" ? "얼굴이 잘 보이는 기준 사진" : "배경(공간) 사진"}</p>}
+                    ? <img src={draft.preview} alt={mode ? "생성한 캐릭터 미리보기" : "기준 사진"} className={`h-full w-full ${mode ? "object-contain" : "object-cover"}`} />
+                    : <p className="px-3 text-center text-[11px] text-if-muted">{mode ? "생성한 캐릭터가 여기에 표시됩니다." : draft.kind === "persona" ? "얼굴이 잘 보이는 기준 사진" : "배경(공간) 사진"}</p>}
                 </div>
-                <label className={`${BUTTON} w-full`}>
+                {!mode && <label className={`${BUTTON} w-full`}>
                   <Upload className="h-4 w-4" /> 사진 올리기
                   <input type="file" accept="image/*" className="hidden" disabled={!!busy}
                     onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void run("사진 준비 중...", () => setPhoto(file)); }} />
-                </label>
-                {draft.preview && <button type="button" onClick={() => setDraft({ ...draft, image: null, preview: undefined })} className={`${BUTTON} w-full`}>사진 빼기</button>}
+                </label>}
+                {!mode && draft.preview && <button type="button" disabled={!!busy} onClick={() => setDraft({ ...draft, image: null, preview: undefined })} className={`${BUTTON} w-full`}>사진 빼기</button>}
               </div>
             )}
             <div className={`min-w-0 space-y-3 ${draft.kind === "prompt" ? "md:col-span-2" : ""}`}>
-              <input value={draft.name} maxLength={NAME_MAX} aria-label="이름" placeholder={`${KIND_NAME[draft.kind]} 이름`} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={FIELD} />
-              {draft.kind === "persona" && (
+              <input value={draft.name} maxLength={NAME_MAX} aria-label="이름" disabled={!!busy} placeholder={`${KIND_NAME[draft.kind]} 이름`} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={FIELD} />
+              {draft.kind === "persona" && !mode && (
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {LOOKS.map(([key, label, options]) => (
                     <label key={key} className="space-y-1 text-[11px] text-if-muted">
                       {label}
-                      <select value={draft.look[key] ?? ""} onChange={(e) => setDraft({ ...draft, look: { ...draft.look, [key]: e.target.value } })} className={FIELD}>
+                      <select value={draft.look[key] ?? ""} disabled={!!busy} onChange={(e) => setDraft({ ...draft, look: { ...draft.look, [key]: e.target.value } })} className={FIELD}>
                         <option value="">선택 안 함</option>
                         {options.map((o) => <option key={o.id} value={o.id}>{o.labelKo}</option>)}
                       </select>
@@ -188,10 +305,23 @@ export function LibraryView({ history, activeId, onApply, onRelease, persona, on
                   ))}
                 </div>
               )}
-              <textarea value={draft.note} maxLength={NOTE_MAX} rows={5} aria-label="설명" placeholder={NOTE_HINT[draft.kind]} onChange={(e) => setDraft({ ...draft, note: e.target.value })} className={FIELD} />
-              {draft.kind !== "prompt" && history.length > 0 && (
+              {mode === "reference" && <div className="flex flex-wrap items-center gap-3">
+                {referenceImage && <img src={referenceImage} alt="입력한 참고 이미지" className="h-20 w-16 rounded-lg border border-if-border object-cover" />}
+                <label className={BUTTON}>
+                  <Upload className="h-4 w-4" /> {referenceImage ? "참고 이미지 바꾸기" : "참고 이미지 올리기"}
+                  <input type="file" accept="image/*" className="sr-only" disabled={!!busy}
+                    onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void run("사진 준비 중...", () => setPhoto(file)); }} />
+                </label>
+              </div>}
+              <textarea value={draft.note} maxLength={NOTE_MAX} rows={5} aria-label={mode === "reference" ? "설명 (선택)" : "설명"} disabled={!!busy}
+                placeholder={mode === "description" ? "얼굴과 헤어스타일 등 원하는 외형을 설명해 주세요."
+                  : mode === "reference" ? "바꾸고 싶은 외형이 있으면 적어 주세요. (선택)" : NOTE_HINT[draft.kind]}
+                onChange={(e) => {
+                  setDraft({ ...draft, note: e.target.value, ...(mode ? { image: undefined, preview: undefined } : {}) });
+                }} className={FIELD} />
+              {draft.kind !== "prompt" && mode !== "description" && history.length > 0 && (
                 <div className="space-y-1.5">
-                  <p className="text-[11px] text-if-muted">작업 갤러리에서 기준 사진 고르기</p>
+                  <p className="text-[11px] text-if-muted">작업 갤러리에서 {mode === "reference" ? "참고 이미지" : "기준 사진"} 고르기</p>
                   <div className="flex gap-1.5 overflow-x-auto pb-1">
                     {history.map((h) => (
                       <button key={h.id} type="button" data-library-from-gallery title={h.timestamp} disabled={!!busy} onClick={() => void fromGallery(h)} className="h-20 w-16 shrink-0 overflow-hidden rounded-lg border border-if-border cursor-pointer">
@@ -201,8 +331,17 @@ export function LibraryView({ history, activeId, onApply, onRelease, persona, on
                   </div>
                 </div>
               )}
+              {mode && <div className="space-y-1.5">
+                <button type="button" data-character-preview disabled={!!busy || !previewModel || (mode === "description" ? !draft.note.trim() : !referenceImage)} onClick={makePreview} className={PRIMARY}>
+                  {draft.preview ? "미리보기 다시 생성" : "미리보기 생성"}
+                </button>
+                <p className="text-[11px] text-if-muted">{previewModel
+                  ? `${previewModel.label} · 생성할 때마다 내 ${PROVIDER_NAME[previewModel.provider]} API 사용량이 차감될 수 있습니다.`
+                  : "선택한 이미지 모델을 사용할 수 없습니다. 작업 화면에서 모델을 다시 골라 주세요."}</p>
+              </div>}
               <div className="flex flex-wrap gap-2">
-                <button type="button" data-library-save disabled={!!busy || !draft.name.trim() || (draft.kind === "prompt" && !draft.note.trim())} onClick={save} className={PRIMARY}>저장</button>
+                <button type="button" data-library-save disabled={!!busy || !canSave || saveUnconfirmed} onClick={() => void save()} className={mode ? BUTTON : PRIMARY}>저장</button>
+                {mode && <button type="button" data-character-save-apply disabled={!!busy || !canSave || saveUnconfirmed} onClick={() => void save(true)} className={PRIMARY}>저장하고 적용</button>}
                 <button type="button" data-library-cancel disabled={!!busy} onClick={() => edit(null)} className={BUTTON}>취소</button>
               </div>
             </div>
@@ -242,8 +381,8 @@ export function LibraryView({ history, activeId, onApply, onRelease, persona, on
                     {item.id === activeId
                       ? <button type="button" onClick={onRelease} className={BUTTON}>사용 해제</button>
                       : <button type="button" data-library-use disabled={!!busy} onClick={() => void use(item)} className={PRIMARY}>불러와서 사용</button>}
-                    <button type="button" aria-label="수정" onClick={() => edit({ id: item.id, kind: item.kind, name: item.name, note: item.note, look: item.look ?? {}, preview: item.imageUrl, rev: (item as Listed).rev, versioned: (item as Listed).versioned })} className={BUTTON}><Pencil className="h-4 w-4" /></button>
-                    <button type="button" aria-label="삭제" onClick={() => setRemoveId(item.id)} className={BUTTON}><Trash2 className="h-4 w-4" /></button>
+                    <button type="button" aria-label="수정" disabled={!!busy} onClick={() => edit({ id: item.id, kind: item.kind, name: item.name, note: item.note, look: item.look ?? {}, preview: item.imageUrl, rev: (item as Listed).rev, versioned: (item as Listed).versioned })} className={BUTTON}><Pencil className="h-4 w-4" /></button>
+                    <button type="button" aria-label="삭제" disabled={!!busy} onClick={() => setRemoveId(item.id)} className={BUTTON}><Trash2 className="h-4 w-4" /></button>
                   </div>
                 )}
               </div>

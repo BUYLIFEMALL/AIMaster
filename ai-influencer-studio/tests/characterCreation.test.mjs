@@ -1,0 +1,463 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { register } from "node:module";
+import test from "node:test";
+import ts from "typescript";
+
+const src = new URL("../src/", import.meta.url).href;
+const stub = (code) => `data:text/javascript,${encodeURIComponent(code)}`;
+const libraryJs = ts.transpileModule(readFileSync(new URL("components/LibraryView.tsx", src), "utf8"), {
+  compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const adapter = (module, error, provider) => stub(`export { ${error} } from ${JSON.stringify(`${src}lib/${module}.ts`)};
+  export const generate${error.replace(/Error$/, "")} = (req) => globalThis.characterTest.generate(${provider}, req);`);
+const stubs = {
+  "@/components/LibraryView": stub(libraryJs),
+  "@/lib/access": stub("export const checkProgramAccessApi = () => globalThis.characterTest.access();"),
+  "@/lib/apiKeys": stub(`
+    export const getUserGeminiApiKey = (id) => globalThis.characterTest.key(id, 'gemini');
+    export const getUserOpenAIApiKey = (id) => globalThis.characterTest.key(id, 'openai');
+    export const getUserHostedApiKey = (id, provider) => globalThis.characterTest.key(id, provider);`),
+  "@/lib/supabase/admin": stub("export const createAdminClient = () => ({ rpc: (name, args) => ({ abortSignal: (signal) => globalThis.characterTest.quota(name, args, signal) }) });"),
+  "./geminiImage": adapter("geminiImage", "GeminiImageError", "'gemini'"),
+  "./openaiImage": adapter("openaiImage", "OpenAIImageError", "'openai'"),
+  "./hostedImage": adapter("hostedImage", "HostedImageError", "req.provider"),
+  "@google/genai": stub("export const GoogleGenAI = undefined; export const Type = undefined;"),
+  "./textClient": stub("export const textClient = undefined;"),
+  "@/lib/historyImage": stub("export const loadHistoryImage = () => null;"),
+  "./PromptHelper": stub("export const PromptHelper = () => null;"),
+  react: stub("export const useState = (x) => globalThis.characterTest.hooks.useState(x); export const useRef = (x) => globalThis.characterTest.hooks.useRef(x); export const useEffect = (f) => globalThis.characterTest.hooks.useEffect(f);"),
+  "react/jsx-runtime": stub("export const jsx = (type, props) => ({ type, props }); export const jsxs = jsx;"),
+  "lucide-react": stub("export const Pencil = 'pencil', Plus = 'plus', Trash2 = 'trash', Upload = 'upload';"),
+};
+register(stub(`
+const src = ${JSON.stringify(src)};
+const stubs = ${JSON.stringify(stubs)};
+export async function resolve(spec, context, next) {
+  if (stubs[spec]) return { url: stubs[spec], shortCircuit: true };
+  if (spec === "next/server") return next("next/server.js", context);
+  if (spec.startsWith("@/")) return next(src + spec.slice(2) + ".ts", context);
+  try { return await next(spec, context); }
+  catch (error) {
+    if (spec.startsWith(".") && !/\\.[a-z]+$/.test(spec)) return next(spec + ".ts", context);
+    throw error;
+  }
+}`));
+
+const { POST } = await import("../src/app/api/character-preview/route.ts");
+const { LibraryView } = await import("@/components/LibraryView");
+const { JSON_BODY_MAX_BYTES, PER_IMAGE_MAX_BYTES } = await import("../src/lib/referenceImage.ts");
+const { DEFAULT_IMAGE_TIER } = await import("../src/lib/imageModels.ts");
+const { applyItem } = await import("../src/lib/library/model.ts");
+const { buildInfluencerPrompt } = await import("../src/lib/influencer-engine.ts");
+const base64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+const previewImage = `data:image/png;base64,${base64}`;
+const referenceBase64 = "/9j/4AAQSkZJRgABAQAAAQABAAD/2Q==";
+const referenceImage = `data:image/jpeg;base64,${referenceBase64}`;
+const req = (body, signal) => new Request("http://local/api/character-preview", {
+  method: "POST", body: JSON.stringify({ imageModel: DEFAULT_IMAGE_TIER, ...body }), signal,
+});
+
+function server({ allowed = true, missingKey, generatedBase64 = base64, quota = { data: [{ allowed: true }], error: null }, onQuota } = {}) {
+  const calls = [];
+  globalThis.characterTest = {
+    access: async () => allowed ? { allowed: true, user: { id: "member" } } : { allowed: false, status: 401, error: "로그인이 필요합니다." },
+    key: async (id, provider) => { calls.push({ id, provider }); return provider === missingKey ? null : `member-${provider}-key`; },
+    quota: async (name, args, signal) => { calls.push({ name, args }); onQuota?.(signal); return quota; },
+    generate: async (provider, input) => { calls.push({ provider, input }); return { mimeType: "image/png", base64: generatedBase64 }; },
+  };
+  return calls;
+}
+const quotaCall = { name: "member_storage_check", args: { uid: "member", add_bytes: PER_IMAGE_MAX_BYTES } };
+
+test("설명 모드는 회원 본인 키로 설명만 전달해 미리보기 한 장을 돌려준다", async () => {
+  const calls = server();
+  const response = await POST(req({ mode: "description", description: "  곱슬머리와 주근깨  ", userId: "other" }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { imageUrl: previewImage });
+  assert.deepEqual(calls.slice(0, 2), [{ id: "member", provider: "gemini" }, quotaCall]);
+  assert.equal(calls.length, 3);
+  const { provider, input } = calls[2];
+  assert.equal(provider, "gemini");
+  assert.equal(input.modelName, "gemini-3-pro-image");
+  assert.equal(input.apiKey, "member-gemini-key");
+  assert.equal(input.retries, 0);
+  assert.equal(input.imageSize, "1K");
+  assert.equal(input.parts.length, 1);
+  assert.match(input.parts[0].text, /\n곱슬머리와 주근깨$/);
+});
+
+for (const [imageModel, provider, model] of [
+  ["balanced", "gemini", "gemini-nano-banana-2.1"],
+  ["openai-25-sunburst", "openai", "gpt-image-2.5-sunburst"],
+  ["replicate-grok-2", "replicate", "grok"],
+  ["fal-z-image-turbo", "fal", "z-image-turbo"],
+]) {
+  test(`참고 모드는 ${provider}의 선택 모델·회원 키·사진을 전달한다`, async () => {
+    const calls = server();
+    const response = await POST(req({ mode: "reference", imageModel, referenceImage, provider: "other", apiKey: "other" }));
+    assert.equal(response.status, 200);
+    assert.deepEqual(calls.slice(0, 2), [{ id: "member", provider }, quotaCall]);
+    assert.equal(calls.length, 3);
+    assert.equal(calls[2].provider, provider);
+    const { input } = calls[2];
+    assert.equal(input.apiKey, `member-${provider}-key`);
+    assert.equal(input.modelName ?? input.model ?? input.family, model);
+    if (provider === "gemini") {
+      assert.deepEqual(input.parts[0], { inlineData: { data: referenceBase64, mimeType: "image/jpeg" } });
+      assert.match(input.parts[1].text, /primary reference/);
+    } else {
+      assert.deepEqual(input.images, [referenceImage]);
+      assert.match(input.prompt, /primary reference/);
+    }
+  });
+
+  test(`${provider} 회원 키가 없으면 다른 키 조회와 생성 전에 거절한다`, async () => {
+    const calls = server({ missingKey: provider });
+    const response = await POST(req({ mode: "reference", imageModel, referenceImage }));
+    assert.equal(response.status, 400);
+    const data = await response.json();
+    assert.equal(data.needApiKey, true);
+    assert.equal(data.code, `${provider.toUpperCase()}_KEY_REQUIRED`);
+    assert.deepEqual(calls, [{ id: "member", provider }]);
+  });
+}
+
+test("권한·모드·설명·참고 이미지·요청 크기 검증에서 유료 생성을 막는다", async () => {
+  const denied = server({ allowed: false });
+  assert.equal((await POST(req({ mode: "description", description: "캐릭터" }))).status, 401);
+  assert.deepEqual(denied, []);
+
+  const calls = server();
+  for (const body of [
+    { mode: "unknown" },
+    { mode: "description", description: "  " },
+    { mode: "description", description: "설명", referenceImage },
+    { mode: "reference" },
+    { mode: "reference", referenceImage: "https://example.test/person.png" },
+    { mode: "reference", referenceImage, description: 1 },
+    { mode: "description", description: "가".repeat(601) },
+  ]) assert.equal((await POST(req(body))).status, 400);
+  assert.equal((await POST(req({ mode: "description", description: "x".repeat(JSON_BODY_MAX_BYTES) }))).status, 413);
+  assert.deepEqual(calls, []);
+
+  for (const imageModel of [undefined, null, "", "unknown-model", 42]) {
+    const response = await POST(req({ mode: "reference", imageModel, referenceImage }));
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).code, "IMAGE_MODEL_INVALID");
+  }
+  assert.deepEqual(calls, []);
+});
+
+test("두 모드 모두 저장 한도 부족을 확인하면 외부 생성을 시작하지 않는다", async () => {
+  const model = "fal-seedream-55";
+  for (const body of [{ mode: "description", description: "캐릭터" }, { mode: "reference", referenceImage }]) {
+    const calls = server({ quota: { data: [{ allowed: false, message: "저장공간 부족" }], error: null } });
+    const response = await POST(req({ ...body, imageModel: model }));
+    assert.equal(response.status, 507);
+    assert.deepEqual(await response.json(), { error: "저장공간 부족", code: "STORAGE_LIMIT", upgradeUrl: "https://www.buylife.xyz/storage" });
+    assert.deepEqual(calls, [{ id: "member", provider: "fal" }, quotaCall]);
+  }
+});
+
+test("저장 한도 판정을 확인할 수 없거나 확인 중 요청이 끊겨도 외부 생성 0", async () => {
+  const payload = { mode: "reference", imageModel: "openai-26-sunburst", referenceImage };
+  const expected = [{ id: "member", provider: "openai" }, quotaCall];
+  for (const quota of [{ data: null, error: { message: "unavailable" } }, { data: [{ allowed: "true" }], error: null }]) {
+    const calls = server({ quota });
+    const response = await POST(req(payload));
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).code, "STORAGE_CHECK_UNAVAILABLE");
+    assert.deepEqual(calls, expected);
+  }
+  const controller = new AbortController();
+  const calls = server({ onQuota: (signal) => { controller.abort(); assert.equal(signal.aborted, true); } });
+  assert.equal((await POST(req(payload, controller.signal))).status, 400);
+  assert.deepEqual(calls, expected);
+});
+
+test("미리보기가 응답 한도를 넘으면 이미지를 빼고 생성 여부를 알린다", async () => {
+  const calls = server({ generatedBase64: "X".repeat(4_000_000) });
+  const response = await POST(req({ mode: "description", description: "캐릭터" }));
+  assert.equal(response.status, 422);
+  const data = await response.json();
+  assert.equal(data.imageOmitted, true);
+  assert.equal(data.imageUrl, undefined);
+  assert.equal(calls.length, 3);
+});
+
+// 실제 TSX 이벤트를 실행한다. DOM, 회원 데이터와 네트워크는 사용하지 않는다.
+function ui(t, { versioned = false, applyFails = false, applyBlocked = false, firstSavePending = false, imageModel, keyError = false, losesSaveResponse = false, holdInitialList = false } = {}) {
+  const originalFetch = globalThis.fetch;
+  const originalReader = globalThis.FileReader;
+  t.after(() => { globalThis.fetch = originalFetch; globalThis.FileReader = originalReader; });
+  globalThis.FileReader = class {
+    readAsDataURL() { this.result = referenceImage; this.onloadend(); }
+  };
+  const calls = [];
+  let stored;
+  let applied;
+  let openedSettings = false;
+  let releaseInitialList;
+  let pending = firstSavePending;
+  globalThis.fetch = async (url, init) => {
+    const body = init?.body ? JSON.parse(init.body) : undefined;
+    calls.push({ url, body });
+    if (url === "/api/character-preview") return keyError
+      ? Response.json({ error: "OpenAI API 키를 등록해 주세요.", needApiKey: true }, { status: 400 })
+      : Response.json({ imageUrl: previewImage });
+    if (url.startsWith("/api/library?id=")) {
+      return applyFails ? Response.json({ error: "x" }, { status: 503 }) : Response.json({ item: stored, image: previewImage });
+    }
+    assert.equal(url, "/api/library");
+    if (!body) {
+      if (holdInitialList && !releaseInitialList) {
+        return new Promise((resolve) => { releaseInitialList = () => resolve(Response.json({ items: [] })); });
+      }
+      return Response.json({ items: stored ? [stored] : [] });
+    }
+    if (pending) { pending = false; return Response.json({}, { status: 202 }); }
+    stored = { kind: body.kind, name: body.name, note: body.note, look: body.look, id: versioned ? body.itemId : "legacy-id" };
+    if (losesSaveResponse) throw new Error("응답 유실");
+    return Response.json(versioned ? { status: "committed", rev: 1 } : { item: stored });
+  };
+
+  const slots = [];
+  let next = 0;
+  let effect;
+  const props = {
+    history: [],
+    imageModel,
+    onApply: (item, image) => {
+      if (applyBlocked) return false;
+      applied = applyItem({}, item, image);
+      return true;
+    },
+    onOpenSettings: () => { openedSettings = true; },
+    onRelease() {},
+  };
+  globalThis.characterTest = { hooks: {
+    useState(initial) {
+      const slot = next++;
+      if (!(slot in slots)) slots[slot] = initial;
+      return [slots[slot], (value) => { slots[slot] = typeof value === "function" ? value(slots[slot]) : value; }];
+    },
+    useRef(initial) {
+      const slot = next++;
+      return slots[slot] ??= { current: initial };
+    },
+    useEffect(fn) { effect ??= fn; },
+  } };
+  const render = () => { next = 0; return LibraryView(props); };
+  const find = (predicate) => {
+    function* nodes(node) {
+      if (Array.isArray(node)) { for (const child of node) yield* nodes(child); return; }
+      if (!node || typeof node !== "object") return;
+      yield node;
+      yield* nodes(node.props.children);
+    }
+    return [...nodes(render())].find(predicate)?.props;
+  };
+  render();
+  t.after(effect());
+  return {
+    calls, find, attr: (key) => find((n) => key in n.props),
+    change: (type, value) => find((n) => n.type === type).onChange({ target: { value } }),
+    applied: () => applied,
+    openedSettings: () => openedSettings,
+    releaseInitialList: () => releaseInitialList(),
+  };
+}
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+for (const versioned of [false, true]) {
+  test(`설명 → 미리보기 → 저장하고 적용 (${versioned ? "버전 저장" : "기존 저장"})`, async (t) => {
+    const w = ui(t, { versioned, firstSavePending: versioned });
+    w.attr("data-character-start").onClick();
+    assert.equal(w.attr("data-character-preview").disabled, true);
+    w.change("textarea", "주근깨와 검은 단발");
+    w.find((n) => n.props["aria-label"] === "이름").onChange({ target: { value: "미나" } });
+    assert.equal(w.attr("data-character-save-apply").disabled, true);
+    const generate = w.attr("data-character-preview").onClick;
+    await Promise.all([generate(), generate()]);
+    assert.deepEqual(w.calls.filter((c) => c.body), [{ url: "/api/character-preview", body: { mode: "description", imageModel: DEFAULT_IMAGE_TIER, description: "주근깨와 검은 단발" } }]);
+    assert.equal(w.find((n) => n.props.alt === "생성한 캐릭터 미리보기").src, previewImage);
+    w.attr("data-character-save-apply").onClick();
+    await settle();
+    if (versioned) {
+      assert.equal(w.applied(), undefined);
+      assert.equal(w.attr("data-character-save-apply").disabled, false);
+      w.attr("data-character-save-apply").onClick();
+      await settle();
+    }
+    const saves = w.calls.filter((c) => c.body && c.url === "/api/library");
+    assert.equal(saves.length, versioned ? 2 : 1);
+    if (versioned) assert.deepEqual(saves[0], saves[1]);
+    const { itemId, requestId, ...item } = saves[0].body;
+    assert.ok(itemId && requestId);
+    assert.deepEqual(item, { kind: "persona", name: "미나", note: "주근깨와 검은 단발", look: {}, image: previewImage });
+    const id = versioned ? itemId : "legacy-id";
+    assert.equal(w.calls.at(-1).url, `/api/library?id=${id}`);
+    assert.deepEqual(w.applied(), { personaId: id, personaName: "미나", personaNote: item.note, personImage: previewImage });
+  });
+}
+
+test("참고 사진은 입력에만 쓰고 모드·설명 변경 시 마지막 결과를 다시 확인하도록 한다", async (t) => {
+  const imageModel = "fal-z-image-turbo";
+  const w = ui(t, { imageModel });
+  w.attr("data-character-start").onClick();
+  w.change("textarea", "첫 설명");
+  await w.attr("data-character-preview").onClick();
+  w.find((n) => n.props.value === "reference").onChange();
+  assert.equal(w.find((n) => n.props.alt === "생성한 캐릭터 미리보기"), undefined);
+  w.change("textarea", "");
+  assert.equal(w.attr("data-character-preview").disabled, true);
+  w.find((n) => n.props.type === "file").onChange({ target: { files: [new File([Buffer.from(referenceBase64, "base64")], "reference.jpg", { type: "image/jpeg" })] } });
+  await settle();
+  assert.equal(w.find((n) => n.props.alt === "입력한 참고 이미지").src, referenceImage);
+  assert.equal(w.attr("data-library-save").disabled, true);
+  await w.attr("data-character-preview").onClick();
+  assert.deepEqual(w.calls.at(-1).body, { mode: "reference", imageModel, description: "", referenceImage });
+  w.find((n) => n.props["aria-label"] === "이름").onChange({ target: { value: "나나" } });
+  w.change("textarea", "안경 추가");
+  assert.equal(w.attr("data-library-save").disabled, true);
+  await w.attr("data-character-preview").onClick();
+  w.attr("data-library-save").onClick();
+  await settle();
+  const save = w.calls.find((c) => c.url === "/api/library" && c.body);
+  assert.equal(save.body.image, previewImage);
+  assert.equal(save.body.referenceImage, undefined);
+  assert.equal(w.applied(), undefined);
+  w.attr("data-library-use").onClick();
+  await settle();
+  assert.equal(w.applied().personImage, previewImage);
+});
+
+test("작업 모드를 전달하고 키 오류에는 선택한 플랫폼의 설정 바로가기를 표시한다", async (t) => {
+  const studio = readFileSync(new URL("components/InfluencerStudio.tsx", src), "utf8");
+  assert.match(studio, /<LibraryView\s[^>]*\bimageModel=\{config\.imageModel\}/);
+  const w = ui(t, { imageModel: "openai-26-sunburst", keyError: true });
+  w.attr("data-character-start").onClick();
+  w.change("textarea", "햇빛을 닮은 금발");
+  await w.attr("data-character-preview").onClick();
+  assert.equal(w.calls.at(-1).body.imageModel, "openai-26-sunburst");
+  const setup = w.find((n) => n.type === "button" && Array.isArray(n.props.children)
+    && n.props.children.join("") === "OpenAI API 키 설정 열기");
+  assert.ok(setup);
+  setup.onClick();
+  assert.equal(w.openedSettings(), true);
+  assert.equal(w.attr("data-library-save").disabled, true);
+});
+
+test("카탈로그에 없는 작업 모델은 UI에서도 생성할 수 없다", (t) => {
+  const w = ui(t, { imageModel: "retired-model" });
+  w.attr("data-character-start").onClick();
+  w.change("textarea", "캐릭터");
+  assert.equal(w.attr("data-character-preview").disabled, true);
+  assert.ok(w.find((n) => n.type === "p" && typeof n.props.children === "string" && n.props.children.includes("모델을 다시 골라")));
+  assert.equal(w.calls.some((call) => call.url === "/api/character-preview"), false);
+});
+
+test("새 캐릭터 저장 후 적용만 실패하면 저장된 목록에서 다시 적용할 수 있다", async (t) => {
+  const w = ui(t, { applyFails: true });
+  w.attr("data-character-start").onClick();
+  w.change("textarea", "짧은 머리");
+  w.find((n) => n.props["aria-label"] === "이름").onChange({ target: { value: "저장한 캐릭터" } });
+  await w.attr("data-character-preview").onClick();
+  w.attr("data-character-save-apply").onClick();
+  await settle();
+  assert.ok(w.attr("data-library-use"));
+  assert.equal(w.find((n) => n.props.role === "alert").children, "캐릭터는 저장됐습니다. 목록에서 다시 적용해 주세요.");
+  assert.equal(w.calls.filter((c) => c.url === "/api/library" && c.body).length, 1);
+  assert.equal(w.applied(), undefined);
+});
+
+test("저장 응답이 끊긴 새 캐릭터는 같은 버튼을 눌러도 다시 저장하지 않는다", async (t) => {
+  const w = ui(t, { losesSaveResponse: true });
+  w.attr("data-character-start").onClick();
+  w.change("textarea", "참고 설명");
+  w.find((n) => n.props["aria-label"] === "이름").onChange({ target: { value: "저장 확인" } });
+  await w.attr("data-character-preview").onClick();
+  w.attr("data-character-save-apply").onClick();
+  await settle();
+  assert.equal(w.attr("data-character-save-apply").disabled, true);
+  assert.match(w.find((n) => n.props.role === "alert").children, /목록에서 확인/);
+  w.attr("data-character-save-apply").onClick();
+  await settle();
+  assert.equal(w.calls.filter((c) => c.url === "/api/library" && c.body).length, 1);
+  assert.equal(w.applied(), undefined);
+});
+
+test("화보 생성 잠금으로 적용하지 못하면 저장한 카드를 다시 보여 준다", async (t) => {
+  const w = ui(t, { applyBlocked: true });
+  w.attr("data-character-start").onClick();
+  w.change("textarea", "참고 설명");
+  w.find((n) => n.props["aria-label"] === "이름").onChange({ target: { value: "잠금 중 저장" } });
+  await w.attr("data-character-preview").onClick();
+  w.attr("data-character-save-apply").onClick();
+  await settle();
+  assert.ok(w.attr("data-library-use"));
+  assert.equal(w.applied(), undefined);
+  assert.match(w.find((n) => n.props.role === "alert").children, /캐릭터는 저장됐습니다/);
+});
+
+test("직접 등록은 기존 외형 선택과 사진 없는 저장을 그대로 사용한다", async (t) => {
+  const w = ui(t);
+  w.attr("data-library-new").onClick();
+  assert.equal(w.attr("data-character-preview"), undefined);
+  assert.ok(w.find((n) => n.type === "select"));
+  w.find((n) => n.props["aria-label"] === "이름").onChange({ target: { value: "직접 등록" } });
+  w.attr("data-library-save").onClick();
+  await settle();
+  const save = w.calls.find((c) => c.url === "/api/library" && c.body);
+  assert.equal(save.body.kind, "persona");
+  assert.deepEqual(save.body.look, { ethnicity: "kr" });
+  assert.equal(save.body.image, undefined);
+  assert.ok(w.attr("data-library-use"));
+});
+
+test("늦게 도착한 첫 목록은 저장 후 목록을 덮어쓰지 않는다", async (t) => {
+  const w = ui(t, { holdInitialList: true });
+  w.attr("data-character-start").onClick();
+  w.change("textarea", "참고 설명");
+  w.find((n) => n.props["aria-label"] === "이름").onChange({ target: { value: "최근 저장" } });
+  await w.attr("data-character-preview").onClick();
+  w.attr("data-library-save").onClick();
+  await settle();
+  assert.ok(w.attr("data-library-use"));
+  w.releaseInitialList();
+  await settle();
+  assert.ok(w.attr("data-library-use"));
+});
+
+test("저장 캐릭터 기준 사진은 이전 외형 지시와 섞이지 않는다", () => {
+  const previousLook = {
+    gender: "previous gender",
+    ethnicity: "previous ethnicity",
+    age: "18",
+    faceStyle: "previous face",
+    hairStyle: "ref_same",
+    expression: "quiet smile",
+    pose: "standing",
+    outfit: "green coat",
+  };
+  const character = {
+    kind: "persona",
+    id: "generated-character",
+    name: "테스트 캐릭터",
+    note: "Older man with grey beard",
+    look: {},
+  };
+  const subject = (config) => buildInfluencerPrompt(config).split(/\r?\n/).find((line) => line.startsWith("[Subject]"));
+  const applied = applyItem(previousLook, character, referenceImage);
+  const prompt = buildInfluencerPrompt(applied);
+  assert.match(subject(applied), /The person in IMAGE 1/);
+  assert.doesNotMatch(subject(applied), /previous gender|previous ethnicity|18-year-old|previous face/);
+  assert.match(subject(applied), /EXACTLY MATCH THE HAIR STYLE.*Expression: quiet smile\. Pose: standing/);
+  assert.match(prompt, /Outfit: green coat/);
+  assert.match(prompt, /fixed reference of this virtual character/);
+  assert.match(prompt, /Older man with grey beard/);
+  for (const unchanged of [{ ...previousLook, personImage: referenceImage }, applyItem(previousLook, character, null)]) {
+    assert.match(subject(unchanged), /previous gender, previous ethnicity, 18-year-old, previous face/);
+  }
+});

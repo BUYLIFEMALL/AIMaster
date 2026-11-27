@@ -3,8 +3,8 @@ export type GuideTarget = "library" | "studio" | "gallery" | "settings";
 
 export const GUIDE_FLOW = [
   {
-    key: "persona", title: "페르소나 등록", summary: "얼굴·외형·말투를 한 번만 정해요.", minutes: 3, go: "library", button: "페르소나 등록하러 가기",
-    details: ["「페르소나·소재」를 열고 종류에서 페르소나를 골라요.", "이름, 기준 얼굴 사진, 성격·말투를 적고 저장해요.", "저장한 카드를 불러오면 다음 화보부터 같은 얼굴과 외형을 따라가요."],
+    key: "persona", title: "캐릭터 등록", summary: "얼굴·외형·말투를 한 번만 정해요.", minutes: 3, go: "library", button: "캐릭터 등록하러 가기",
+    details: ["「캐릭터 관리」를 열고 종류에서 캐릭터를 골라요.", "이름, 기준 얼굴 사진, 성격·말투를 적고 저장해요.", "저장한 카드를 불러오면 다음 화보부터 같은 얼굴과 외형을 따라가요."],
   },
   {
     key: "create", title: "화보 생성", summary: "같은 얼굴로 장면만 바꿔요.", minutes: 2, go: "studio", button: "화보 만들러 가기",

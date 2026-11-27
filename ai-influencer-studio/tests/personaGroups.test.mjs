@@ -53,7 +53,7 @@ test("사진이 없는 등록 페르소나도 보인다", () => {
 
 test("페르소나 없는 사진·기록은 따로 마지막에", () => {
   const groups = personaGroups([photo("1"), photo("2", A, "하린")], [post("p")], []);
-  assert.deepEqual(groups.at(-1), { id: NO_PERSONA, name: "페르소나 없음", photos: 1, posts: 1, registered: false });
+  assert.deepEqual(groups.at(-1), { id: NO_PERSONA, name: "캐릭터 없음", photos: 1, posts: 1, registered: false });
 });
 
 test("고른 묶음만 남기고, 전체는 모두", () => {

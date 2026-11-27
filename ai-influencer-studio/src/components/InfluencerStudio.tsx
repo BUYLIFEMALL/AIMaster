@@ -375,14 +375,16 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
     setShowSettings(false);
     setShowLibrary(true);
   };
-  const handleApplyLibrary = (item: LibraryItem, image: string | null) => {
-    setConfigGuarded((prev) => applyItem(prev, item, image));
+  const handleApplyLibrary = (item: LibraryItem, image: string | null): boolean => {
+    if (item.kind !== "prompt" && sessionRef.current?.locked) return false;
+    setConfig((prev) => applyItem(prev, item, image));
     setShowLibrary(false);
+    return true;
   };
   const handleUsePersona = async (id: string): Promise<boolean> => {
     const data = await fetch(`/api/library?id=${encodeURIComponent(id)}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null);
     if (!alive() || !data?.item) return false;
-    handleApplyLibrary(data.item, data.image ?? null);
+    if (!handleApplyLibrary(data.item, data.image ?? null)) return false;
     setShowGallery(false);
     return true;
   };
@@ -394,7 +396,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
     const data = await fetch(`/api/library?id=${encodeURIComponent(id)}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null);
     if (!alive()) return;
     if (!data) {
-      setResult((prev) => ({ ...prev, error: "이 사진의 페르소나를 불러오지 못했습니다. 「페르소나·소재」에서 다시 골라 주세요." }));
+      setResult((prev) => ({ ...prev, error: "이 사진의 캐릭터를 불러오지 못했습니다. 「캐릭터 관리」에서 다시 골라 주세요." }));
       return;
     }
     if (data.image) setConfigGuarded((prev) => (prev.personaId === id ? { ...prev, personImage: data.image } : prev));
@@ -740,7 +742,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
       />
 
       {showGuide && <GuideView onStart={() => setShowGuide(false)} onGo={(to) => (to === "library" ? openLibrary() : to === "gallery" ? openGallery() : to === "settings" ? openSettings() : setShowGuide(false))} />}
-      {showLibrary && <LibraryView history={historyItems} activeId={config.personaId} onApply={handleApplyLibrary} onRelease={handleReleasePersona} persona={{ name: config.personaName, note: config.personaNote }} onOpenSettings={openSettings} />}
+      {showLibrary && <LibraryView history={historyItems} activeId={config.personaId} imageModel={config.imageModel} onApply={handleApplyLibrary} onRelease={handleReleasePersona} persona={{ name: config.personaName, note: config.personaNote }} onOpenSettings={openSettings} />}
       {showGallery && <GalleryView items={historyItems} onRefresh={refreshHistory} onContinue={handleSelectHistoryItem} onCreate={() => setShowGallery(false)} onDelete={handleDeleteHistoryItem} onClearAll={handleClearAllHistory} onUsePersona={handleUsePersona} />}
       {showSettings && <SettingsView
         keys={keys}

@@ -34,10 +34,10 @@ export function personaGroups(
   library: readonly { id: string; name: string; kind: string }[],
 ): PersonaGroup[] {
   const groups = new Map<string, PersonaGroup>();
-  const none: PersonaGroup = { id: NO_PERSONA, name: "페르소나 없음", photos: 0, posts: 0, registered: false };
+  const none: PersonaGroup = { id: NO_PERSONA, name: "캐릭터 없음", photos: 0, posts: 0, registered: false };
   const of = (id: string | undefined, name?: string) => {
     if (!id) return none;
-    if (!groups.has(id)) groups.set(id, { id, name: name || "지운 페르소나", photos: 0, posts: 0, registered: false });
+    if (!groups.has(id)) groups.set(id, { id, name: name || "지운 캐릭터", photos: 0, posts: 0, registered: false });
     return groups.get(id)!;
   };
   for (const p of library) if (p.kind === "persona") of(p.id, p.name).registered = true;

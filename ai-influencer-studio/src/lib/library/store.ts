@@ -64,7 +64,7 @@ async function readItem(bucket: Bucket, dir: string, id: unknown): Promise<Libra
 export async function listLibrary({ bucket, userId }: Deps): Promise<Result> {
   const dir = `${userId}/library`;
   const data = await listAllNames(bucket, dir);
-  if (!data) return fail(500, "페르소나·소재를 불러오지 못했습니다.");
+  if (!data) return fail(500, "캐릭터·소재를 불러오지 못했습니다.");
   const ids = legacyIds(data).slice(0, LIBRARY_MAX);
   const items = (await Promise.all(ids.map((id) => readItem(bucket, dir, id)))).filter((i): i is LibraryItem => !!i).sort((a, b) => b.updatedAt - a.updatedAt);
   const paths = items.filter((i) => i.photo).map((i) => `${dir}/${i.photo}`);
@@ -108,7 +108,7 @@ export async function saveLibrary({ bucket, userId, checkQuota, newId = () => cr
     const data = await listAllNames(bucket, dir);
     if (!data) return fail(500, "저장할 준비를 하지 못했습니다.");
     if (legacyIds(data).length >= LIBRARY_MAX) {
-      return fail(400, `페르소나·소재는 모두 합쳐 ${LIBRARY_MAX}개까지 저장할 수 있습니다.`);
+      return fail(400, `캐릭터·소재는 모두 합쳐 ${LIBRARY_MAX}개까지 저장할 수 있습니다.`);
     }
   }
 

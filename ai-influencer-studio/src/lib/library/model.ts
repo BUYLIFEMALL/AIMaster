@@ -1,7 +1,7 @@
 // 페르소나·소재의 순수 규칙 — 화면·서버 공용(2026-11-23, CC-SNS-01, 플랜 docs/PLAN_20261123_PERSONA_LIBRARY.md).
 export const LIBRARY_KINDS = ["persona", "place", "prompt"] as const;
 export type LibraryKind = (typeof LIBRARY_KINDS)[number];
-export const KIND_NAME: Record<LibraryKind, string> = { persona: "페르소나", place: "공간", prompt: "프롬프트" };
+export const KIND_NAME: Record<LibraryKind, string> = { persona: "캐릭터", place: "공간", prompt: "프롬프트" };
 
 export const LIBRARY_MAX = 50;
 export const NAME_MAX = 40;

@@ -76,7 +76,7 @@ export function PromptHelper({ persona, onUse, onEdit, onOpenSettings }: Props) 
           <button type="button" data-prompt-make onClick={() => void make()} disabled={busy || !topic.trim()} className="rounded-xl if-gradient px-4 py-2 text-xs font-bold text-white disabled:opacity-40 cursor-pointer">{busy ? "만드는 중..." : "프롬프트 5개 만들기"}</button>
         </div>
         <p className="text-[11px] text-if-muted break-keep">
-          고른 모델의 회원 본인 키로 한 번 호출하며 요금이 청구됩니다.{persona?.name ? ` 지금 쓰는 페르소나 「${persona.name}」에 맞춰 만듭니다.` : ""}
+          고른 모델의 회원 본인 키로 한 번 호출하며 요금이 청구됩니다.{persona?.name ? ` 지금 쓰는 캐릭터 「${persona.name}」에 맞춰 만듭니다.` : ""}
         </p>
         {error && (
           <p role="alert" className="text-xs text-rose-300">

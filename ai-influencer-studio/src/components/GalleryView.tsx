@@ -55,7 +55,7 @@ export function GalleryView({ items: allItems, onRefresh, onContinue, onCreate, 
     void get("/api/library").then((d) => {
       if (!alive) return;
       if (d?.items) setLibrary(d.items);
-      else setMessage("페르소나 목록을 불러오지 못했습니다.");
+      else setMessage("캐릭터 목록을 불러오지 못했습니다.");
     });
     void get("/api/instagram/posts").then((d) => { if (alive && d?.posts) setPosts(d.posts); });
     return () => { alive = false; };
@@ -66,7 +66,7 @@ export function GalleryView({ items: allItems, onRefresh, onContinue, onCreate, 
     setMessage("");
     if (!(await onUsePersona(id))) {
       setStarting(false);
-      setMessage("페르소나를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.");
+      setMessage("캐릭터를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.");
     }
   };
 
@@ -177,7 +177,7 @@ export function GalleryView({ items: allItems, onRefresh, onContinue, onCreate, 
 
         {!open && groups.some((g) => g.id !== NO_PERSONA) && (
           <div data-persona-filter className="space-y-2">
-            <div role="group" aria-label="페르소나별로 보기" className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label="캐릭터별로 보기" className="flex flex-wrap gap-1.5">
               {[{ id: null, name: "전체", photos: allItems.length, posts: posts?.length ?? 0 }, ...groups].map((g) => (
                 <button key={g.id ?? "all"} type="button" data-persona-group={g.id ?? "all"} aria-pressed={group === g.id} onClick={() => setGroup(g.id)}
                   className={`max-w-full truncate rounded-full border px-3 py-1.5 text-[11px] font-bold cursor-pointer ${group === g.id ? "border-violet-400 bg-violet-500/20 text-violet-200" : "border-if-border bg-if-raised text-if-muted"}`}>
@@ -196,7 +196,7 @@ export function GalleryView({ items: allItems, onRefresh, onContinue, onCreate, 
         )}
 
         {!open && !groups.some((g) => g.id !== NO_PERSONA) && allItems.length > 0 && (
-          <p data-persona-hint className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-3 text-[11px] text-violet-200 break-keep">「페르소나·소재」에 캐릭터를 등록하고 화보를 만들면, 여기서 캐릭터별 사진과 게시 기록을 모아 볼 수 있습니다.</p>
+          <p data-persona-hint className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-3 text-[11px] text-violet-200 break-keep">「캐릭터 관리」에서 캐릭터를 등록하고 화보를 만들면, 여기서 캐릭터별 사진과 게시 기록을 모아 볼 수 있습니다.</p>
         )}
 
         {open ? (

@@ -290,7 +290,7 @@ export function ControlPanel({
         <div className="flex items-center gap-2">
           <span className="text-[11px] font-extrabold text-slate-200">에디토리얼 패널</span>
           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/40">
-            {config.personaId ? `페르소나 ${config.personaName ?? ""}` : config.personImage ? "기준 사진 참고 중" : "기준 사진 없음"}
+            {config.personaId ? `캐릭터 ${config.personaName ?? ""}` : config.personImage ? "기준 사진 참고 중" : "기준 사진 없음"}
           </span>
         </div>
         {/* 우측 툴바 아이콘 도구 */}

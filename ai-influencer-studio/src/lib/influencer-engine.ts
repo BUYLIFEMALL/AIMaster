@@ -115,6 +115,9 @@ export function buildInfluencerPrompt(config: InfluencerConfig): string {
 
   // 페르소나 일관성(없으면 프롬프트는 예전과 같다)
   const identity = identityBlock(config);
+  const subjectDetail = config.personaId && config.personImage
+    ? "The person in IMAGE 1, with the same facial features and apparent age"
+    : `${genderDetail}, ${ethnicityDetail}, ${ageDetail}, ${faceDetail}`;
 
   // 최종 결합 프롬프트
   const finalPrompt = `
@@ -122,7 +125,7 @@ export function buildInfluencerPrompt(config: InfluencerConfig): string {
 [Technical] ${lightingDetail}, ${cameraDetail}, ${filmDetail}. Skin: ${skinString}.
 [Perspective]
 ${perspectiveBlock}
-[Subject] ${genderDetail}, ${ethnicityDetail}, ${ageDetail}, ${faceDetail}. Hair: ${hairDetail}. Expression: ${config.expression || "natural neutral expression"}. Pose: ${finalPose}.
+[Subject] ${subjectDetail}. Hair: ${hairDetail}. Expression: ${config.expression || "natural neutral expression"}. Pose: ${finalPose}.
 [Setting] ${config.placeImage ? "MATCH PROVIDED BACKGROUND" : config.location || (config.storyContext ? "the place described in SCENE NARRATIVE" : "minimalist aesthetic background")}. Outfit: ${config.outfit || (config.storyContext ? "an outfit matching SCENE NARRATIVE" : "stylish casual chic outfit")}.
 ${narrativeBlock}
 ${adBlock}${identity ? `\n${identity}` : ""}

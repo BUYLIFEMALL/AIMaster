@@ -211,7 +211,7 @@ export function Sidebar({
             }`}
           >
             <UserRound size={19} />
-            <span>👤 페르소나·소재</span>
+            <span>👤 캐릭터 관리</span>
           </button>
 
           {/* 작업 갤러리 — 눈에 띄게 크게, 아래 구분선(2026-11-23 주인님) */}
