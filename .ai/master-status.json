@@ -1,8 +1,32 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T16:59:17.314Z",
+  "checkedAt": "2026-11-27T17:04:22.461Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "WS-NOTION-CSV-CALENDAR-LOCAL",
+      "parent_task_id": "WS-WORKSPACE-V168-PRODUCTION",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-QA-01",
+      "title": "Notion ZIP 날짜 하나인 표에 달력 보기 추가",
+      "status": "in_progress",
+      "delivery": "workspace_scope_confirmed_two_zip_paths_authorized",
+      "sha": "9e572de92",
+      "next": "기존 행·표 보존과 ZIP 두 경로의 집중 시험 및 정확 고정 패치, Mac 독립.",
+      "evidence": "사용자 질문 및 진단 msg_f4d1de7ce150, 문서만 188bff8e5. 기존 ZIP에는 보기가 없어 Table로만 가져오며 날짜 데이터는 유지. msg_d48293ba01cf → 공용 7개 호출 msg_21f4252a3fbc → A안 msg_e718d5225628. csv.ts 순수 보정 및 import.ts ZIP 두 호출과 시험만. 실제 값 있는 한 날짜로 결정될 때만; 기존 저장 표·단일 파일/AI·전역 UI·운영/DDL/배포 없음."
+    },
+    {
+      "task_id": "ENGINE-091-ADMIN-EGO-LINK",
+      "parent_task_id": "ENGINE-091-ADMIN-INSTALL-QA",
+      "owner": "CX-QA-ADMIN-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AdminPC 0.9.1 ego lite 실제 브라우저 링크",
+      "status": "blocked",
+      "delivery": "admin_reported_foreground_and_offline_link_prerequisites_unmet",
+      "sha": "20e54be85",
+      "next": "지정 ego lite 전경을 확인하고 엔진 오프라인 상태의 조정된 검수 시간이 생기면 한 번. 현재 설치 유지.",
+      "evidence": "기존 0.9.1 설치 합격의 별도 항목. msg_133ce19b75a8 → msg_3709d0d9cfdf. 전경은 mstsc, 앱 0.9.1 ready/paired 및 47821 유지, 링크는 오프라인일 때만 표시. 클릭·전환·종료·우회·재설치·운영 없음. 결과 .ai/results/ENGINE-091-ADMIN-EGO-LINK.md SHA-256 19787e84ed8ce9c66baf0792408232e7c6944f484d0691389d3354278d9e6a21."
+    },
     {
       "task_id": "ENGINE-091-PUBLIC-RELEASE",
       "parent_task_id": "ENGINE-091-PUBLIC-RELEASE-PREFLIGHT",
@@ -203,7 +227,7 @@
       "status": "done",
       "delivery": "final_admin_install_engine_compatibility_scope_accepted",
       "sha": "20e54be85",
-      "next": "0.9.1 유지. Windows 공개 사전 대조와 미검수 실제 ego 클릭·별도 웹 화면은 분리.",
+      "next": "실제 ego 링크 별도 차단 기록, 운영 0.9.1 공개 완료와 무료이미지 화면 별도 승인.",
       "evidence": "관리자 요청 242cd000-2c58-4d9b-bea1-3f827cd915b6. 새 폴더 표시, 기존 두 앱과 데이터·상태 창 확인. 운영 공개는 별도. CMD-20261128-012. 사용자 질문 창 「덮어 설치 승인」 Music 전언 msg_d0d04f383716. 이전 결정 요청 242cd000 처리 완료. Music 기존 전달 msg_05c227a88727 → Admin 수락 msg_978ed249b799, Master 수신 msg_4c993a1944a5. 동일 Admin 설치 한 회, folderShown 마스킹·이전 출처·두 앱 연결·장부/상태·ego lite·로컬 그림 1장 이내, 실패 시 고정 0.9.0 복귀. 실제 설치/시험 결과 미수신, 중복 설치 지시 0. Admin 직접 msg_1039b463cb7d로 0.9.0 기준 백업 11개 SHA와 앱 응답 세 종류 HTTP 200 확인. 모델 경로가 현재 사용자 프로필 외부에 있어 실기 가림 문자 관찰은 미확인이 될 수 있으며, 실제 모델 경로를 바꾸지 않고 응답 필드·표시를 구분해 판정한다. msg_c0eba21aead1 / msg_f3265e27069c: 0.9.1 설치 1회 exit 0, ready·31기능·11/11 보존, 새 범위 GET 200 folderShown만 추가 및 원본 dir/사용자명 없음, 기존 이미지자동화·음악 응답 키 동일. Admin 실경로가 프로필 밖이므로 마스킹 문자는 실환경 미관측; Win/Mac 모의 통과. v1.12 소비 코드 부재로 화면 미표시는 별도 후보 범위. 확인한 최종 버전·이상·상태 창/ego·복귀 증거만 요청 msg_fc3447682dca. msg_abfa232a87e9. .ai/results/ENGINE-091-ADMIN-QA.md SHA-256 90b6a21f5fa71226b11f1d89b32f71c5d52de2238a4729e8dba65468679578d0. 트레이 열기/다시 켜기/끄기와 리스너·준비/연결, Object has been destroyed 미발견. ego lite 전경 시험 클릭 0, Windows 등록 URI로 재기동 47821. Admin 0.9.1 ready·paired 유지, 롤백·새 그림/음악·유료·배포 0. 사용자 프로필 안 실기 마스킹 문자는 미관측."
     },
     {
@@ -13981,19 +14005,19 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-27T16:33:30.415Z",
+      "at": "2026-11-27T17:04:22.461Z",
       "timezone": "Asia/Seoul",
-      "trigger": "01:30 예약 메시지 msg_4194e5b0555f 확인.",
-      "scope": "01:14 점검 이후 관리자 요청, ownerCoverage 11개와 Support 직접 조건, 카테고리 19, 상태/체크포인트·Orca·Git·공용 점유·미배포·검수 및 운영 근거 대조.",
+      "trigger": "02:00 정기 수신 msg_acfe6c4e85fd, 전송 영수증 02:00:03.579 KST.",
+      "scope": "01:33 이후 19개 카테고리 잔여 작업과 11개 ownerCoverage 및 Support 직접 조건, Git·점유·미배포/인수·요청함·실제 연결 대조.",
       "evidence": [
-        "시작 rev77 seq953 CMD-20261128-011 applied. dev-requests list --role codex-master 신규 관리자 지시 0. Mac/Admin 양쪽 연결 및 결과 송신 확인.",
-        "Music 0.9.1 Mac 독립·공유 20e54be85·Windows EXE, Admin 사전 검수; 이미지 v1.12 한 회 운영 Ready 및 A1 제외. Video 기존 승인 2개와 무비용 두 트랙 결과 수용. Blog 모의·SNS v3 고정 후보 독립 완료.",
-        "Workspace는 기존 보안 운영 승인 3efe8a3c, B2B Backend 07b9c050/실 Lab 및 Front/AGY Lab 이전 입력, Realty 87d31907 기존 결정, Support 직접 지시 범위를 확인했다. 새 중복 발송 없음.",
-        "공유 점유표·TRANSPORT·ACTIVE_WORK·HANDOFF·PENDING_DEPLOYS·CSV 다른 세션 미커밋을 보존. 새 인수 자료 Blog 3개, Engine 후보/시험 기록 및 SNS v3 고유 결과."
+        "시작 rev82 seq983 CMD-20261128-016 applied 확인. 12 로컬·MacMini 3·Admin 3 연결. 단말 목록에서 Realty/AGY의 이전 지정 주소 재확인 불가, Support 직접 조건.",
+        "Music CMD-015 dpl_74e6E6n6bX4EqcvafrbtEty1yrGk 0.9.1·v1.76 운영 및 이전 링크 본문 검증. Admin 설치 최종 검수 후 ego 실링크 별도 전경/오프라인 조건 미충족(SHA 19787e84…). EBiz 웹 보정 Mac 51/51 및 0f3d5cd7.",
+        "Movie 1080p 실파일·연속 반영 1회, 큰 내레이션 감소 미관측. Blog SEO/KW 패치·인수 지문과 SEO 확장 로컬 순번, SNS 옵션 고정 Mac과 모의 브라우저 발송. B2B Front/Backend는 현재 단말 확인·기존 Lab 조건(07b9c050 등) 유지, 3efe8a3c·62a5f777·87d31907 대기.",
+        "01:33 이후 인수/결과의 키워드 CSS 1, SEO 2, 무료이미지 ZIP 1, Admin 2 및 AVS 증거 대조. AGY 오래된 결과 파일 현재 작업 트리에서 D 표기, Git fc7536040 내용 확인, 삭제 사유 미확인. 다른 세션 공유 변경 및 CSV 보존."
       ],
-      "judgment": "기존 승인 AVS와 무료이미지 v1.12만 좁은 범위로 실행. Windows 공개와 Admin 설치는 다음 단계. 실제 SNS·DB·키 없이 고정 모의 수용.",
-      "nextAction": "Admin 설치 방식 242cd000 확인, Claude-blog 모의 브라우저와 에이전트 격리 보고 회수. 업무 플래너 보안 승인과 각 기존 선행조건을 대조.",
-      "unverified": "Admin 0.9.1 실제 설치, Blog 실회원·브라우저, SNS 실제 OAuth, 무료이미지 로그인 뒤 v1.12 독립 화면, AVS 1080p/더블클릭, B2B/SNS 등 기존 Lab·운영 조건."
+      "judgment": "동일한 승인이나 배포를 재지시하지 않았다. 새로 확인한 Workspace 날짜 보기 문제를 ZIP 두 호출의 격리로 배정했다. Admin 미실행은 분리했고 현재 엔진 유지.",
+      "nextAction": "Workspace 패치 및 Blog SEO 고정 ZIP 회수, EBiz 0f3d5cd7 및 Planner 3efe8a3c 승인 확인, SNS 모의 브라우저 결과. B2B/Realty/AGY/Support 기존 선행 조건과 입력 변화 시만 재개.",
+      "unverified": "Admin 실제 0.9.1 ego 클릭, 무료이미지 v1.13 로그인 표시, SEO/키워드 새 운영, SNS 실제 AI/OAuth, 큰 내레이션 감쇠, 구 Realty/AGY/Support 세션 착수 및 오래된 AGY 결과 파일의 삭제 의도."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
@@ -14708,10 +14732,10 @@
   "sessionReviews": [
     {
       "owner": "CC-WORKSPACE-01",
-      "state": "Workspace v1.68 운영 확인, Planner Next 16.4.6 격리 검수 통과.",
-      "next": "Planner 보안 운영 반영은 별도 승인 순번.",
-      "evidence": "msg_f02e90052a44 / dpl_CYFsa3894eK9EXLG94b6z6w36MxW / msg_bb76755d5c2f",
-      "reviewedAt": "2026-11-27T16:14:18.532Z",
+      "state": "Workspace v1.68 운영, Planner 보안 승인 대기. ZIP 달력 보기 없음의 사용자 질문과 공용 호출 범위 확인.",
+      "next": "기존 가져오기 7개 동작은 유지하고 ZIP 두 경로의 좁은 후보 검수.",
+      "evidence": "msg_f4d1de7ce150 / 188bff8e5 / msg_21f4252a3fbc / msg_e718d5225628",
+      "reviewedAt": "2026-11-27T17:04:22.461Z",
       "evidenceLevel": "Master read-only audit of the current board, evidence and session availability; execution and approval tracked separately."
     },
     {
@@ -14806,10 +14830,10 @@
   "categoryReviews": [
     {
       "category": "업무자동화",
-      "stage": "Planner v1.15·Workspace v1.68 공개 확인, Planner 보안 패치 격리 통과.",
-      "next": "보안 전용 운영 반영은 별도 승인 뒤 한 회.",
+      "stage": "Planner v1.15·Workspace v1.68 운영. Planner 보안 후보 준비, Notion ZIP 달력 보기 후보 배정.",
+      "next": "플래너 3efe8a3c 승인 대기. ZIP 달력 격리 두 경로만.",
       "coordinator": "Workspace / Master",
-      "reviewedAt": "2026-11-27T16:14:18.532Z"
+      "reviewedAt": "2026-11-27T17:04:22.461Z"
     },
     {
       "category": "이커머스",
