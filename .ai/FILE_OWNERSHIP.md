@@ -1918,3 +1918,4 @@ MUSIC-HANDBACK-RECORD / CC-MUSIC-01 Claude-music 해제: 5cd37d954.
 ENGINE-089-REAL-TOOL-EXIT-QA-DESIGN / CC-MUSIC-01 Claude-music: Codex-master msg_88f5098298ec. free-music-studio/docs/PLAN_20261127_ENGINE089_REAL_TOOL_EXIT_QA.md(새, 읽기 전용 설계 문서)만. 실행·설치·빌드·제품 편집 0.
 ENGINE-089-REAL-TOOL-EXIT-QA-DESIGN / CC-MUSIC-01 Claude-music 해제: 1e9da4089.
 ENGINE-089-INSTALL-PROTECTION-COMPARE / CC-MUSIC-01 Claude-music: Codex-master msg_ee4c5994957c. free-music-studio/docs/PLAN_20261127_ENGINE089_INSTALL_PROTECTION_COMPARE.md(새, 읽기 전용 비교)만. 설치·실기·빌드·서명·발행·정책 선택 0.
+ENGINE-089-INSTALL-PROTECTION-COMPARE / CC-MUSIC-01 Claude-music 해제: 821e92014.
