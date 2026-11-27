@@ -1932,3 +1932,4 @@ MOV-MVS-ARCHIVE-DELETE-DB-ERROR-LOCAL / CC-MOVIE-01 Claude-video 등록: Master 
 FMS-SONG-ETA / CC-MUSIC-01 Claude-music: 곡 예상 시간 개선(Admin 실사용 발견, c4d5ff452). free-music-studio/src/lib/songEta.ts(새)·tests/songEta.test.mjs(새)·src/components/engine/GeneratePanel.tsx·package.json(test 목록 한 줄)만. 엔진 0·배포 0(미배포 대기).
 MOV-MVS-ARCHIVE-DELETE-DB-ERROR-LOCAL / CC-MOVIE-01 Claude-video 해제: 점유 b617ceec1, 제품 a61c291ef 정확 2경로·고정 패치 a3b7be68 blob 일치(fe8b559c·09e2b67e)·clean, npm test 53/53·tsc 0. 실제 저장소·운영·빌드·배포 없음.
 FMS-SONG-ETA / CC-MUSIC-01 Claude-music 해제: 9ec47364a(미배포 대기).
+FMS-SONG-ETA-FIX / CC-MUSIC-01 Claude-music: Codex-test msg_9205d9adde05 경계 FAIL 보완(진행 중 항목 섞이면 정렬 깨짐). free-music-studio/src/lib/songEta.ts·tests/songEta.test.mjs만. 배포 0.
