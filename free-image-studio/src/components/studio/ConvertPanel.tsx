@@ -9,6 +9,8 @@ import { ConvertRequestError, applyConverted, canConvert, fetchConvertStatus, li
 const MAIN_SITE_URL = process.env.NEXT_PUBLIC_MAIN_SITE_URL ?? "https://www.buylife.xyz";
 const button = "rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-black disabled:opacity-40";
 const ghost = "rounded-xl border border-[var(--line)] px-4 py-2.5 text-sm disabled:opacity-40";
+/** 변환 AI 목록 항목 — 어두운 바탕·밝은 글자로 고정(펼친 목록이 흰 바탕이어도 읽히게) */
+const OPTION = "bg-[var(--surface)] text-[var(--ink)]";
 
 /**
  * 한글 설명을 영문으로 바꾸는 선택 기능. 꺼져 있는 것이 기본이다.
@@ -212,10 +214,11 @@ export function ConvertPanel({ memberId, text, getText, onText, disabled, target
             <label htmlFor="convert-model" className="text-xs font-bold">
               변환에 쓸 AI
             </label>
-            <select id="convert-model" value={model?.id ?? ""} disabled={busy} onChange={(e) => update({ ...settings, model: e.target.value })} className="mt-1 block w-full rounded-xl border border-[var(--line)] bg-transparent px-3 py-2 text-sm">
-              {!model && <option value="">모델을 골라 주세요</option>}
+            <select id="convert-model" value={model?.id ?? ""} disabled={busy} onChange={(e) => update({ ...settings, model: e.target.value })} className="mt-1 block w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--ink)] [color-scheme:dark]">
+              {/* 펼친 목록은 브라우저 기본(흰 바탕)으로 그려져 밝은 글자가 안 보였다(2026-11-28 주인님 「모델명 안 보이는 부분 보이도록」) — 항목마다 바탕·글자색을 정한다 */}
+              {!model && <option value="" className={OPTION}>모델을 골라 주세요</option>}
               {status.models.map((m) => (
-                <option key={m.id} value={m.id}>
+                <option key={m.id} value={m.id} className={OPTION}>
                   {CONVERT_PROVIDER_LABEL[m.provider as ConvertProvider]} — {m.label}
                 </option>
               ))}

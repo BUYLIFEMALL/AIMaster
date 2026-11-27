@@ -8,6 +8,7 @@ import { gb } from "@/lib/studio/engineView";
 import { ART_STYLES, findArtStyle } from "@/lib/studio/artStyles";
 import { createTextCell } from "@/lib/convert/client";
 import { ConvertPanel } from "./ConvertPanel";
+import { countRows, countSummary } from "@/lib/studio/countView";
 import { convertTargetFor } from "@/lib/convert/protocol";
 import { PromptGenerator } from "./PromptGenerator";
 import { LedgerNotice } from "./LedgerNotice";
@@ -409,28 +410,33 @@ ${line}` : line))} />
         <p className="mt-2 text-xs text-[var(--muted)]">내 PC 그림 모델은 영어만 읽습니다. 고른 화풍과 용도에 맞는 표현(화풍·구도·글자 없음 등)은 자동으로 덧붙습니다.</p>
         <ConvertPanel key={memberId} memberId={memberId} target={convertTargetFor(family === "auto" ? null : family)} text={text} getText={textCell.get} onText={setText} disabled={running} />
         <p className="mt-2 text-xs text-[var(--muted)]">
-          한 줄에 한 장을 그립니다. 같은 설명으로 두 장이 필요하면 아래에서 그 줄을 {COPIES_MAX}장으로 바꾸거나, 줄 끝에 <code>x2</code>를 적어 주세요.
+          한 줄에 그림 하나입니다. 같은 프롬프트로 더 그리려면 아래에서 장수를 고르세요(최대 {COPIES_MAX}장).
         </p>
         {entries.length > 0 && (
-          <ol className="mt-3 space-y-1.5" aria-label="줄마다 그릴 장수">
-            {entries.map((e, i) => (
-              <li key={i} className="flex items-center gap-2 text-sm">
-                <span className="w-7 shrink-0 text-right text-xs text-[var(--muted)]">{i + 1}</span>
-                <span className="min-w-0 flex-1 truncate" title={e.source}>
-                  {e.source || "(설명 없음)"}
-                </span>
-                <span role="group" aria-label={`${i + 1}번째 줄 장수`} className="flex shrink-0 gap-1">
-                  {Array.from({ length: COPIES_MAX }, (_, k) => k + 1).map((n) => (
-                    <button key={n} type="button" disabled={running} aria-pressed={e.badCopies === undefined && e.copies === n} onClick={() => setText((t) => setLineCopies(t, i, n))} className={`${chip(e.badCopies === undefined && e.copies === n)} px-2.5 py-1.5 text-xs`}>
-                      {n}장
-                    </button>
-                  ))}
-                </span>
-              </li>
-            ))}
-          </ol>
+          <div className="mt-3 rounded-xl border border-[var(--line)] p-3">
+            <p className="text-sm font-bold">🖼 생성 장수</p>
+            <ol className="mt-2 space-y-2" aria-label="줄마다 그릴 장수">
+              {countRows(entries).map((r) => {
+                const i = r.index;
+                return (
+                  <li key={i} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span className="font-bold">{r.label}</span>
+                    <span role="group" aria-label={`${i + 1}번째 줄 장수`} className="flex shrink-0 gap-1.5">
+                      {Array.from({ length: COPIES_MAX }, (_, k) => k + 1).map((n) => (
+                        <button key={n} type="button" disabled={running} aria-pressed={r.copies === n} onClick={() => setText((t) => setLineCopies(t, i, n))} className={`${chip(r.copies === n)} min-h-10 min-w-14 px-3 py-2 text-sm`}>
+                          {n}장
+                        </button>
+                      ))}
+                    </span>
+                    {r.bad && <span className="w-full text-xs text-red-300">이 줄의 장수 표시가 올바르지 않습니다. 1장 또는 {COPIES_MAX}장을 눌러 주세요.</span>}
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
         )}
         <p className={`mt-3 text-right text-sm font-bold ${plan.total > BATCH_MAX ? "text-red-300" : ""}`} aria-live="polite">
+          {entries.length > 0 && <span className="mr-2 text-base text-[var(--accent)]">{countSummary(plan.total, entries.length)}</span>}
           지금 {plan.total}장 · {BATCH_MAX}장까지
         </p>
         {(topErrors.length > 0 || lineErrors.length > 0) && (
