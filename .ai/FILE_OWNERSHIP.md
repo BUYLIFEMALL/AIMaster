@@ -1878,3 +1878,5 @@ MOV-Q07-STORYBOARD-LOCAL / CC-MOVIE-01 등록: Master msg_58f2224f0ce9, 순서 2
 MOV-Q07-STORYBOARD-LOCAL / CC-MOVIE-01 해제: 점유 ac7e1fb9d, 제품 be6cf3a98, 기록 d6a8a2c82. proxy.ts 단일 파일 및 고정 blob 일치, 대상 clean·고지 보완 0. AG-UI 후순번 인계 가능.
 
 MOV-AVS-APPROVAL-INPUTS / CC-MOVIE-01 등록: Master msg_328a54e7f873. .ai/results/MOV-AVS-APPROVAL-INPUTS-CC-MOVIE-01.md에 운영 지문과 후속 승인 검수 입력만 기록. 제품·운영·시험·빌드 없음.
+
+MOV-AVS-APPROVAL-INPUTS / CC-MOVIE-01 해제: 점유 6f70e1665, 결과 2c04a21b0. 운영 기준 공통·변경 경로 중복 0, Edge 1회 승인 입력·실행 중 생성 없는 회원 조건 정리. 기존 Mac 순번 보존.
