@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T08:34:01.685Z",
+  "checkedAt": "2026-11-27T08:35:34.302Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -531,11 +531,11 @@
       "owner": "AG-UI-01",
       "reviewer": "CX-MASTER-01",
       "title": "관리자 문의 목록 상품·주문 링크 44px",
-      "status": "dispatched",
-      "delivery": "one_exact_local_path_handoff_sent",
+      "status": "done",
+      "delivery": "one_exact_local_path_integration_and_release_verified",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/inquiries/page.tsx",
-      "next": "AG-UI 한 경로 공유 로컬 반영 후 결과 blob과 clean 및 해제를 보고한다.",
-      "evidence": "msg_29908fffc04d 375px 합성 4/4, tsc 0. 7b8f5498 뒤 기준 blob 0e05f00a295e146e9801367f5e89d80c5baaa3c7·clean, patch 7b034a44ed67374b90b7b385cc854d2cc51fe37f2d50fd8ece80f0241643aa8a 및 적용 검사 대조. 예상 blob ae14285a8a33155698ca565119b961e90832d186. 554085d97 등록 뒤 실제 전달 msg_a7d0c3b66e02."
+      "next": "승인 Lab 환경 확보 뒤 실제 접근성 검수에 포함한다.",
+      "evidence": "msg_29908fffc04d 375px 합성 4/4, tsc 0. 7b8f5498 뒤 기준 blob 0e05f00a295e146e9801367f5e89d80c5baaa3c7·clean, patch 7b034a44ed67374b90b7b385cc854d2cc51fe37f2d50fd8ece80f0241643aa8a 및 적용 검사 대조. 예상 blob ae14285a8a33155698ca565119b961e90832d186. 554085d97 등록 뒤 실제 전달 msg_a7d0c3b66e02. msg_b8896eca8ddb: 01e1ef4554d98df4e3724d1b064edca63f1e3099 exact 1 path, 앱 트리 2eeb1f7969adc41a1f10996bd358fe3ba27aaef0, 결과 Git blob 및 clean/담당 점유 해제 대조. Backend 미커밋 보존."
     },
     {
       "task_id": "ECOM-COUPON-BASE-PRICE-NOTICE",
@@ -6896,8 +6896,8 @@
       "status": "reviewing",
       "delivery": "lab_ready_authenticated_screen_pending",
       "sha": "ad046c1eb",
-      "evidence": "b6b3ee7f5·msg_a57d427aa295·msg_e340a8a89bde·msg_90ebf53020b8·msg_9f9b2521f4a8·.ai/results/B2B-20261119-ADMINUI-CX-QA-01.md·msg_621b8cb49fa9·msg_aa1479ca4c17·c17cca668·msg_e5e7af9da7fe·msg_c15db5ced233·msg_b17ccd22bc09·msg_d96d3bf2fcdb·ad046c1eb·msg_07fb8a6c148a·msg_3c961902ac23·.ai/results/B2B-20261119-ADMINUI-CX-QA-01.md·msg_92995c9f1a9f·msg_1c61b1683760·msg_a52a36de3fcf·msg_9e0f5f913c2f·Master PID 46608 Tailscale 3210 login200·msg_ef8f4bba5a4e·msg_17dcab7ad585·msg_2422fec5a82d·msg_92bbb1de93f5·076b98a56·msg_7646ed272f65·msg_0f45dc5a9386·msg_6878dfe046a5·msg_502daaa1e03e·msg_b7332c640a14·msg_96ec8eb2731d·msg_00fe6b6f4415·msg_ac1221ecd028·msg_959de217f06a·msg_d85407110972·msg_92ae4eee9f76·msg_3917def109fd·msg_8a1a96eedb7d·msg_c1472bb8e2ae·msg_ec9f645101fd·msg_bb61f44d2dbe·msg_658293dc3cd6·msg_68bc1306310e·54cf7e0e3·msg_63a696ec0349·.ai/results/B2B-ADMINUI-FILTER-CURRENT-QA-CX-QA-01.md msg_5615d060cac0 synthetic products/messages/resellers have no overflow and target-level issues recorded. Orders 500/customers aborted from mock mismatch, unverified. Preserve Backend resellers and coupon WIP, no new scope.",
-      "next": "기존 사설 Lab SHA ad046c1eb. 주문 필터 후보 54cf7e0e3 MacMini 격리 검수 수락(주문 시험 7/7·분기 대조 7/7). Master가 후보 포함 Lab SHA와 직원 세션·제어 상태 확인 뒤 CX-QA-01 실제 375px·키보드·화면 낭독 검수.",
+      "evidence": "b6b3ee7f5·msg_a57d427aa295·msg_e340a8a89bde·msg_90ebf53020b8·msg_9f9b2521f4a8·.ai/results/B2B-20261119-ADMINUI-CX-QA-01.md·msg_621b8cb49fa9·msg_aa1479ca4c17·c17cca668·msg_e5e7af9da7fe·msg_c15db5ced233·msg_b17ccd22bc09·msg_d96d3bf2fcdb·ad046c1eb·msg_07fb8a6c148a·msg_3c961902ac23·.ai/results/B2B-20261119-ADMINUI-CX-QA-01.md·msg_92995c9f1a9f·msg_1c61b1683760·msg_a52a36de3fcf·msg_9e0f5f913c2f·Master PID 46608 Tailscale 3210 login200·msg_ef8f4bba5a4e·msg_17dcab7ad585·msg_2422fec5a82d·msg_92bbb1de93f5·076b98a56·msg_7646ed272f65·msg_0f45dc5a9386·msg_6878dfe046a5·msg_502daaa1e03e·msg_b7332c640a14·msg_96ec8eb2731d·msg_00fe6b6f4415·msg_ac1221ecd028·msg_959de217f06a·msg_d85407110972·msg_92ae4eee9f76·msg_3917def109fd·msg_8a1a96eedb7d·msg_c1472bb8e2ae·msg_ec9f645101fd·msg_bb61f44d2dbe·msg_658293dc3cd6·msg_68bc1306310e·54cf7e0e3·msg_63a696ec0349·.ai/results/B2B-ADMINUI-FILTER-CURRENT-QA-CX-QA-01.md msg_5615d060cac0 synthetic products/messages/resellers have no overflow and target-level issues recorded. Orders 500/customers aborted from mock mismatch, unverified. Preserve Backend resellers and coupon WIP, no new scope. 01e1ef455의 문의 링크 공유 해제 뒤 AG-UI 합성 격리 두 화면 범위 등록. 작성자 합성 검수는 누락된 두 화면과 합성 스텁 수정으로 한정한다.",
+      "next": "기존 6화면 합성 검수에서 스텁 불일치로 빠졌던 주문·고객 목록 두 화면만 고정판으로 후속 검수한다. 실제 Lab·VoiceOver는 승인 환경 확보 뒤 진행한다.",
       "lastReviewedAt": "2026-11-20T01:31:07.092Z"
     },
     {
