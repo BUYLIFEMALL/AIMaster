@@ -99,6 +99,33 @@ export function groupPerplexityModels() {
   }))
 }
 
+// 2026-11-28 주인님 지시: 검색 방식(3종)과 별개로, 회원의 Perplexity 사용 등급에 따라 고를 수 있는 모델을 나눈다.
+// 등급 기준(공식 Rate Limits & Usage Tiers 「Tier Progression」): 누적 크레딧 구매액 Tier 0 $0 · Tier 1 $50+ · Tier 2 $250+.
+// Orchestrator 모델 표는 Tier 0·1·2만 쓰므로 Tier 2 이상은 한 칸으로 묶는다(Tier 3~5도 Tier 2 모델까지 부를 수 있음).
+export const PERPLEXITY_TIERS: readonly { tier: PerplexityTier; label: string; note: string }[] = [
+  { tier: 0, label: 'Tier 0 · 누적 크레딧 구매 50달러 미만', note: '처음 쓰는 계정(Gemini Flash·Grok·GLM·DeepSeek·Kimi 등)' },
+  { tier: 1, label: 'Tier 1 · 누적 50달러 이상', note: 'Tier 0 모델 + Claude Sonnet·Haiku·Opus 4.x, GPT, Gemini 4' },
+  { tier: 2, label: 'Tier 2 이상 · 누적 250달러 이상', note: '전체 모델(Claude Opus 5·Fable 포함)' },
+]
+export const PERPLEXITY_TIER_SOURCE = 'https://docs.perplexity.ai/docs/admin/rate-limits-usage-tiers'
+
+export function isPerplexityTier(value: unknown): value is PerplexityTier {
+  return value === 0 || value === 1 || value === 2
+}
+
+export function perplexityTierLabel(tier: PerplexityTier): string {
+  return PERPLEXITY_TIERS.find((t) => t.tier === tier)?.label ?? `Tier ${tier}`
+}
+
+/** 이 등급에서 부를 수 있는 모델만(최소 등급 ≤ 회원 등급), 낮은 등급부터 묶어서. */
+export function perplexityModelsForTier(tier: PerplexityTier): { tier: PerplexityTier; label: string; models: PerplexityModel[] }[] {
+  return PERPLEXITY_TIERS.filter((t) => t.tier <= tier).map((t) => ({
+    tier: t.tier,
+    label: t.tier === 0 ? 'Tier 0부터 쓸 수 있는 모델' : `Tier ${t.tier}부터 쓸 수 있는 모델`,
+    models: PERPLEXITY_MODELS.filter((x) => x.minTier === t.tier),
+  }))
+}
+
 export function perplexityModelLabel(model: PerplexityModel): string {
   return model.minTier >= 2 ? `${model.id} (Tier 2 이상 필요)` : model.id
 }
@@ -133,17 +160,29 @@ export function validatePerplexityModel(value: unknown): PerplexityModelCheck {
 
 export type PerplexitySettingCheck =
   | { ok: true; mode: 'sonar' | 'search' }
-  | { ok: true; mode: 'search_model'; model: string }
-  | { ok: false; reason: 'mode' | 'missing' | 'prefix' | 'unsupported'; error: string }
+  | { ok: true; mode: 'search_model'; model: string; tier: PerplexityTier | null }
+  | { ok: false; reason: 'mode' | 'missing' | 'prefix' | 'unsupported' | 'tier'; error: string }
 
-/** 저장된 설정이 없으면(null·undefined) 지금의 Sonar. 저장된 값은 제공자 요청 전에 그대로 검사한다(조용한 대체 없음). */
+/** 저장된 설정이 없으면(null·undefined) 지금의 Sonar. 저장된 값은 제공자 요청 전에 그대로 검사한다(조용한 대체 없음).
+ *  2026-11-28: search_model에 회원 등급(tier)이 있으면 그 등급보다 높은 모델은 제공자 호출 전에 거절한다.
+ *  tier가 없는 예전 저장값은 그대로 통과(tier null)시켜 기존 동작을 깨지 않는다. */
 export function validatePerplexitySetting(saved: unknown): PerplexitySettingCheck {
   if (saved === null || saved === undefined) return { ok: true, mode: 'sonar' }
   const mode = saved && typeof saved === 'object' ? (saved as { mode?: unknown }).mode : undefined
   if (mode === 'sonar' || mode === 'search') return { ok: true, mode }
   if (mode === 'search_model') {
+    const rawTier = (saved as { tier?: unknown }).tier
+    if (rawTier !== undefined && rawTier !== null && !isPerplexityTier(rawTier)) {
+      return { ok: false, reason: 'tier', error: 'Perplexity 사용 등급 설정을 알 수 없습니다. 설정에서 내 등급을 다시 선택해 주세요.' }
+    }
     const check = validatePerplexityModel((saved as { model?: unknown }).model)
-    return check.ok ? { ok: true, mode, model: check.model } : check
+    if (!check.ok) return check
+    const tier = isPerplexityTier(rawTier) ? rawTier : null
+    const found = findPerplexityModel(check.model)
+    if (tier !== null && found && found.minTier > tier) {
+      return { ok: false, reason: 'tier', error: `선택한 등급(${perplexityTierLabel(tier)})으로는 부를 수 없는 모델입니다: ${check.model} — Tier ${found.minTier} 이상이 필요합니다. 설정에서 등급에 맞는 모델을 다시 선택해 주세요.` }
+    }
+    return { ok: true, mode, model: check.model, tier }
   }
   return { ok: false, reason: 'mode', error: 'Perplexity 검색 방식 설정을 알 수 없습니다. 설정에서 검색 방식을 다시 선택해 주세요.' }
 }
@@ -151,14 +190,15 @@ export function validatePerplexitySetting(saved: unknown): PerplexitySettingChec
 // ---------- S2(2026-11-26, Master msg_af77ea257874): 방식별 비용 안내(순수 데이터) ----------
 // 브라우저 저장(회원별 키)은 앱마다 다르므로 각 앱의 utils/ai/perplexitySetting.ts가 맡는다(Master msg_c37d55ec0cf7, 공용 사본 분리).
 /** 첫 설정 화면에서 보여 주는 방식별 비용 안내(공식 가격표 2026-11-26). */
+// 2026-11-28 Master msg_7d52f1ef3a07: 정리 AI 제공자는 앱마다 다르므로(SEO·WP Claude, 키워드 Gemini) 공용 표시 문구는 앱 중립 「본인 정리 AI 키(1회)」. 앱별 제공자 안내는 각 앱 화면이 따로 밝힌다.
 export const PERPLEXITY_MODE_INFO: Record<PerplexityMode, { label: string; cost: string }> = {
   sonar: { label: '현재 방식(Sonar Pro, 기본)', cost: '지금과 같은 방식·요금입니다(설정을 바꾸지 않으면 그대로).' },
   search: {
-    label: '검색만(Search API) + 지금처럼 OpenAI로 정리',
-    cost: 'Perplexity 검색 성공 1천 건당 $5(실패·429는 무과금) + 회원 OpenAI 정리 요금(지금과 같음). 모델 등급 제한이 없습니다.',
+    label: '검색만(Search API) + 본인 정리 AI 키로 정리',
+    cost: 'Perplexity 검색 성공 1천 건당 $5(실패·429는 무과금) + 회원 본인 정리 AI 키 요금(1회). 모델 등급 제한이 없습니다.',
   },
   search_model: {
     label: '검색 + 선택 모델로 화제 정리(Orchestrator)',
-    cost: '검색 성공 1천 건당 $5 + 선택 모델의 토큰 요금(모델 옆 가격, 100만 토큰당) + 회원 OpenAI 정리 요금. 검색과 모델은 같은 Perplexity 크레딧에서 각각 차감됩니다.',
+    cost: '검색 성공 1천 건당 $5 + 선택 모델의 토큰 요금(모델 옆 가격, 100만 토큰당) + 회원 본인 정리 AI 키 요금(1회). 검색과 모델은 같은 Perplexity 크레딧에서 각각 차감됩니다.',
   },
 }

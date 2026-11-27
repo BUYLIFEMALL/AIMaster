@@ -219,6 +219,40 @@ function getPerplexitySystemPrompt(): string {
 
 type PerplexityReport = { text: string; citations: string[] };
 type PerplexityCompletion = { choices?: { message?: { content?: string } }[]; citations?: unknown[] };
+// 2026-11-28 Master msg_e91372c9a943(SEO b9a9259와 같은 B안): 기본(sonar) 방식만 공식 Agent API(POST /v1/agent, effort "fast")로 옮김.
+// 근거: https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview — 「Sonar Chat Completions support ended on September 27, 2026」.
+// 공식 매핑 sonar-pro → effort fast, system → instructions, messages(user) → input. 응답은 output[]: message.content[].output_text 글 + search_results.results[].url 출처(없으면 annotations url).
+type AgentOutputItem = {
+  type?: unknown;
+  content?: { type?: unknown; text?: unknown; annotations?: { url?: unknown }[] }[];
+  results?: { url?: unknown }[];
+};
+type AgentResponse = { status?: unknown; error?: { message?: unknown } | null; output?: AgentOutputItem[] };
+
+const isWebUrl = (value: unknown): value is string => typeof value === "string" && /^https?:\/\//i.test(value.trim());
+
+/** Agent API 응답 → 기존 PerplexityReport 모양(답변 글 + 유효 출처 최대 10개). 실패·빈 답변은 기존처럼 오류. */
+export function readAgentReport(data: AgentResponse | null | undefined): PerplexityReport {
+  if (data?.status === "failed") throw new Error("Perplexity가 답변을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+  const items = Array.isArray(data?.output) ? data!.output! : [];
+  const texts: string[] = [];
+  const annotationUrls: string[] = [];
+  const resultUrls: string[] = [];
+  for (const item of items) {
+    if (item?.type === "message" && Array.isArray(item.content)) {
+      for (const part of item.content) {
+        if (part?.type === "output_text" && typeof part.text === "string") texts.push(part.text);
+        for (const a of Array.isArray(part?.annotations) ? part.annotations : []) if (isWebUrl(a?.url)) annotationUrls.push(a.url.trim());
+      }
+    } else if (item?.type === "search_results" && Array.isArray(item.results)) {
+      for (const r of item.results) if (isWebUrl(r?.url)) resultUrls.push(r.url.trim());
+    }
+  }
+  const content = texts.join("\n").trim();
+  if (!content) throw new Error("Perplexity가 빈 응답을 반환했습니다. 다른 주제로 다시 시도해 주세요.");
+  const citations = [...new Set(resultUrls.length ? resultUrls : annotationUrls)].slice(0, 10);
+  return { text: content, citations };
+}
 type PerplexityCollectSetting = { mode: "sonar" | "search" } | { mode: "search_model"; model: string };
 
 async function postPerplexity<T>(path: string, apiKey: string, body: unknown, context: PerplexityErrorContext): Promise<T> {
@@ -281,18 +315,13 @@ export async function searchPerplexityTrending(
     return { text: content, citations: sources.citations };
   }
 
-  const data = await postPerplexity<PerplexityCompletion>("/chat/completions", apiKey, {
-    model: "sonar-pro",
-    messages: [
-      { role: "system", content: getPerplexitySystemPrompt() },
-      { role: "user", content: `주제: ${topic}` },
-    ],
-    temperature: 0.3,
+  // 기본(sonar) 방식: 공식 Agent API 1회(회원 본인 키, 재시도 없음). 화면 라벨·설정값 "sonar"는 그대로.
+  const data = await postPerplexity<AgentResponse>("/v1/agent", apiKey, {
+    effort: "fast",
+    instructions: getPerplexitySystemPrompt(),
+    input: `주제: ${topic}`,
   }, "sonar");
-  const content = data?.choices?.[0]?.message?.content?.trim();
-  if (!content) throw new Error("Perplexity가 빈 응답을 반환했습니다. 다른 주제로 다시 시도해 주세요.");
-  const citations = Array.isArray(data.citations) ? data.citations : [];
-  return { text: content, citations: citations.filter((url): url is string => typeof url === "string").slice(0, 10) };
+  return readAgentReport(data);
 }
 
 // ---------------------------------------------------------------------------

@@ -97,17 +97,18 @@ test("collector checks the member and validates the model before looking up any 
   assert.deepEqual(calls, { provider: [], keys: [], structure: [], saved: [], list: [] });
 });
 
-test("legacy Sonar collection uses the original request, category, citations and saved response", async () => {
-  const { collect, calls } = setup(() => json({ choices: [{ message: { content: "원문" } }], citations: [url] }));
+// 2026-11-28 AGENT-PPLX-TIER-AGENT: 기본(sonar) 방식은 공식 Agent API(/v1/agent, effort fast) — 요청·응답 모양 기대값만 바꿈
+test("default (sonar) collection uses the Agent API request, category, citations and saved response", async () => {
+  const { collect, calls } = setup(() => json({ status: "completed", output: [{ type: "search_results", results: [{ url }] }, { type: "message", content: [{ type: "output_text", text: "원문", annotations: [] }] }] }));
   const response = await collect(undefined, undefined);
   assert.equal(response.status, 200);
-  assert.deepEqual(calls.provider.map(({ address }) => address), ["https://api.perplexity.ai/chat/completions"]);
+  assert.deepEqual(calls.provider.map(({ address }) => address), ["https://api.perplexity.ai/v1/agent"]);
   const { init } = calls.provider[0];
   const body = JSON.parse(init.body);
-  assert.equal(body.model, "sonar-pro");
-  assert.match(body.messages[0].content, /최근 72시간 이내 한국어권/);
-  assert.deepEqual(body.messages[1], { role: "user", content: "주제: " + topic });
-  assert.equal(body.temperature, 0.3);
+  assert.equal(body.effort, "fast");
+  assert.match(body.instructions, /최근 72시간 이내 한국어권/);
+  assert.equal(body.input, "주제: " + topic);
+  assert.equal(body.model, undefined); assert.equal(body.messages, undefined);
   assert.equal(init.cache, "no-store");
   assert.ok(init.signal instanceof AbortSignal);
   assert.equal(init.headers.Authorization, "Bearer fixture-perplexity");
@@ -162,4 +163,57 @@ test("model lookup requires matching member, list GET accepts legacy and rejects
   assert.equal(response.headers.get("cache-control"), "private, no-store");
   assert.deepEqual(await response.json(), { models: [model] });
   assert.deepEqual(calls.keys, [["member-b", "perplexity"]]);
+});
+
+// ---------- 2026-11-28 AGENT-PPLX-TIER-AGENT: 사용 등급별 선택 가능 모델 · 하향 · Agent 응답 읽기 ----------
+const loadPlain = (rel) => { const m = { exports: {} }; new Function("require", "module", "exports", ts.transpileModule(fs.readFileSync(path.join(src, rel), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)((id) => id.startsWith(".") ? loadPlain(path.join(path.dirname(rel), id + ".ts")) : require(id), m, m.exports); return m.exports; };
+
+test("tier lists only models callable at that tier; settings above the tier are refused before any provider call", async () => {
+  const pm = loadPlain("lib/perplexityModels.ts");
+  const ids = (t) => pm.perplexityModelsForTier(t).flatMap((g) => g.models.map((x) => x.id));
+  assert.ok(ids(0).length > 0 && ids(0).every((id) => pm.findPerplexityModel(id).minTier === 0));
+  assert.ok(ids(1).includes(model) && !ids(1).includes("anthropic/claude-fable-5-2"));
+  assert.ok(ids(2).includes("anthropic/claude-fable-5-2"));
+  assert.equal(pm.validatePerplexitySetting({ mode: "search_model", model, tier: 0 }).reason, "tier");
+  assert.deepEqual(pm.validatePerplexitySetting({ mode: "search_model", model, tier: 1 }), { ok: true, mode: "search_model", model, tier: 1 });
+  assert.equal(pm.validatePerplexitySetting({ mode: "search_model", model, tier: 7 }).reason, "tier");
+  assert.equal(pm.validatePerplexitySetting({ mode: "search_model", model }).tier, null); // 등급 없는 예전 값은 그대로 통과
+  const { collect, calls } = setup();
+  const response = await collect("member-b", { mode: "search_model", model, tier: 0 });
+  assert.equal(response.status, 400); assert.equal((await response.json()).code, "setting");
+  assert.deepEqual(calls.provider, []); assert.deepEqual(calls.keys, []);
+});
+
+test("downgrade saves tier only; the stale model is not kept and search_model stops until reselect", () => {
+  const store = new Map();
+  global.window = { localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) } };
+  try {
+    const ps = loadPlain("lib/perplexitySetting.ts");
+    const pm = loadPlain("lib/perplexityModels.ts");
+    assert.equal(ps.savePerplexitySetting("member-b", { mode: "search_model", model, tier: 1 }), "saved");
+    assert.deepEqual(JSON.parse(store.get(ps.perplexitySettingKey("member-b"))), { mode: "search_model", model, tier: 1 });
+    assert.equal(ps.savePerplexityTierOnly("member-b", 0), "saved");
+    const saved = JSON.parse(store.get(ps.perplexitySettingKey("member-b")));
+    assert.deepEqual(saved, { mode: "search_model", tier: 0 });
+    assert.equal(ps.pendingPerplexityTier(saved), 0);
+    assert.equal(pm.validatePerplexitySetting(saved).ok, false);
+    assert.equal(ps.savePerplexityTierOnly("member-b", 5), "invalid");
+    assert.equal(ps.savePerplexityTierOnly(null, 0), "failed");
+    assert.equal(store.has(ps.perplexitySettingKey("member-a")), false);
+  } finally { delete global.window; }
+});
+
+test("Agent report reading: search_results urls first, annotations fallback, failed/empty keep existing errors", async () => {
+  const pick = (respond) => { const { collect, calls } = setup(respond); return { collect, calls }; };
+  const viaAnnotations = pick(() => json({ output: [{ type: "message", content: [{ type: "output_text", text: "본문", annotations: [{ url }, { url }, { url: "javascript:x" }] }] }] }));
+  const ok = await viaAnnotations.collect(undefined, undefined);
+  assert.equal(ok.status, 200); assert.deepEqual((await ok.json()).candidates[0].source_urls, [url]);
+  for (const body of [{ status: "failed", output: [] }, { output: [{ type: "message", content: [{ type: "output_text", text: "  " }] }] }]) {
+    const { collect, calls } = pick(() => json(body));
+    const r = await collect(undefined, undefined);
+    assert.notEqual(r.status, 200); assert.equal(calls.provider.length, 1); assert.equal(calls.structure.length, 0); assert.equal(calls.saved.length, 0);
+  }
+  const rate = pick(() => new Response("limit", { status: 429 }));
+  const r429 = await rate.collect(undefined, undefined);
+  assert.equal(r429.status, 429); assert.equal(rate.calls.provider.length, 1); // 재시도 없음
 });

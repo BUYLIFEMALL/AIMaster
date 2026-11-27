@@ -11,13 +11,17 @@ import {
   PERPLEXITY_MODE_INFO,
   PERPLEXITY_MODELS_CHECKED,
   PERPLEXITY_MODES,
+  PERPLEXITY_TIERS,
+  PERPLEXITY_TIER_SOURCE,
   findPerplexityModel,
-  groupPerplexityModels,
   perplexityModelLabel,
+  perplexityModelsForTier,
+  perplexityTierLabel,
   validatePerplexitySetting,
   type PerplexityMode,
+  type PerplexityTier,
 } from '@/lib/perplexityModels'
-import { readSavedPerplexitySetting, savePerplexitySetting, type PerplexitySettingSaveResult } from '@/lib/perplexitySetting'
+import { pendingPerplexityTier, readSavedPerplexitySetting, savePerplexitySetting, savePerplexityTierOnly, type PerplexitySettingSaveResult } from '@/lib/perplexitySetting'
 
 type CheckState =
   | { kind: 'idle' }
@@ -61,6 +65,9 @@ export function PerplexityPreference({ userId }: { userId: string }) {
 function PerplexityOptions({ userId, isCurrent }: { userId: string; isCurrent: () => boolean }) {
   const [mode, setMode] = useState<PerplexityMode>('sonar')
   const [model, setModel] = useState('')
+  // 2026-11-28 주인님 지시: 검색 방식과 별개로 회원의 Perplexity 사용 등급 → 그 등급에서 부를 수 있는 모델만 고른다.
+  const [tier, setTier] = useState<PerplexityTier>(0)
+  const [tierChanged, setTierChanged] = useState(false)
   const [savedError, setSavedError] = useState<string | null>(null)
   const [notice, setNotice] = useState<PerplexitySettingSaveResult | null>(null)
   const [check, setCheck] = useState<CheckState>({ kind: 'idle' })
@@ -71,27 +78,60 @@ function PerplexityOptions({ userId, isCurrent }: { userId: string; isCurrent: (
     /* eslint-disable react-hooks/set-state-in-effect -- 브라우저 저장값 초기 반영 */
     setMode('sonar')
     setModel('')
+    setTier(0)
+    setTierChanged(false)
     setSavedError(null)
     setNotice(null)
     setCheck({ kind: 'idle' })
     if (result.ok) {
       setMode(result.mode)
-      if (result.mode === 'search_model') setModel(result.model)
+      if (result.mode === 'search_model') {
+        setModel(result.model)
+        // 등급 없이 저장된 예전 값은 그 모델이 요구하는 등급을 처음 표시값으로 쓴다(저장은 회원이 바꿀 때).
+        setTier(result.tier ?? findPerplexityModel(result.model)?.minTier ?? 0)
+      }
+    } else if (pendingPerplexityTier(saved) !== null) {
+      // 등급만 저장된 상태(등급을 낮춰 모델을 비움): 오류가 아니라 「모델 다시 선택」으로 보여 준다. 수집은 모델을 고를 때까지 막힘.
+      setMode('search_model')
+      setTier(pendingPerplexityTier(saved) as PerplexityTier)
+      setTierChanged(true)
     } else {
       setSavedError(`${result.error} (저장된 값을 사용하지 않고 있습니다)`)
     }
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [userId])
 
-  function save(nextMode: PerplexityMode, nextModel: string) {
+  function save(nextMode: PerplexityMode, nextModel: string, nextTier: PerplexityTier = tier) {
     if (!isCurrent()) return
     setMode(nextMode)
     setModel(nextModel)
+    setTier(nextTier)
     if (nextMode === 'search_model' && !nextModel) {
       setNotice(null)
       return // 모델을 고르기 전에는 저장하지 않는다(이전 저장값 유지).
     }
-    const result = savePerplexitySetting(userId, nextMode === 'search_model' ? { mode: nextMode, model: nextModel } : { mode: nextMode })
+    const result = savePerplexitySetting(userId, nextMode === 'search_model' ? { mode: nextMode, model: nextModel, tier: nextTier } : { mode: nextMode })
+    setNotice(result)
+    if (result === 'saved') {
+      setSavedError(null)
+      setTierChanged(false)
+    }
+  }
+
+  /** 등급을 바꾸면 낮춘 등급을 즉시 저장한다. 그 등급으로 부를 수 없는 이전 모델은 지우고(전송 안 함),
+   *  회원이 모델을 다시 고를 때까지 「검색 + 선택 모델」 수집이 막힌다(Master msg_9c68c45ad044). 모델이 등급 안이면 그대로 저장. */
+  function changeTier(nextTier: PerplexityTier) {
+    if (!isCurrent()) return
+    const current = findPerplexityModel(model)
+    if (current && current.minTier <= nextTier) {
+      save('search_model', model, nextTier)
+      return
+    }
+    setMode('search_model')
+    setTier(nextTier)
+    setModel('')
+    setTierChanged(Boolean(current))
+    const result = savePerplexityTierOnly(userId, nextTier)
     setNotice(result)
     if (result === 'saved') setSavedError(null)
   }
@@ -138,11 +178,32 @@ function PerplexityOptions({ userId, isCurrent }: { userId: string; isCurrent: (
       {mode === 'search_model' && (
         <>
           <label className="flex flex-wrap items-center gap-2">
+            <span className="w-24 shrink-0 text-xs font-bold text-neutral-600">내 사용 등급</span>
+            <select id="perplexity-tier" value={tier} onChange={(e) => changeTier(Number(e.target.value) as PerplexityTier)} className={selectClass}>
+              {PERPLEXITY_TIERS.map((t) => (
+                <option key={t.tier} value={t.tier}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="text-[11px] text-neutral-600">
+            🏷 {PERPLEXITY_TIERS.find((t) => t.tier === tier)?.note} — 등급은 Perplexity 콘솔 Pricing › Usage tiers에서 확인할 수 있습니다(누적 크레딧 구매액 기준,{' '}
+            <a href={PERPLEXITY_TIER_SOURCE} target="_blank" rel="noreferrer" className="underline">공식 기준</a>). 고른 등급에서 쓸 수 있는 모델만 아래 목록에 나옵니다.
+          </p>
+          {!model && (
+            <p className="text-[11px] font-semibold text-amber-700">
+              {tierChanged
+                ? `⚠️ 이전 모델은 ${perplexityTierLabel(tier)}에서 쓸 수 없어 지웠습니다. 아래에서 모델을 다시 고를 때까지 「검색 + 선택 모델」 화제 검색은 멈춥니다(다른 모델로 자동으로 바꾸지 않습니다).`
+                : '⚠️ 아래에서 모델을 고르면 저장됩니다. 고르기 전에는 「검색 + 선택 모델」 화제 검색을 할 수 없습니다.'}
+            </p>
+          )}
+          <label className="flex flex-wrap items-center gap-2">
             <span className="w-24 shrink-0 text-xs font-bold text-neutral-600">정리 모델</span>
-            <select value={model} onChange={(e) => save('search_model', e.target.value)} className={selectClass}>
+            <select id="perplexity-model" value={model} onChange={(e) => save('search_model', e.target.value)} className={selectClass}>
               <option value="">모델을 선택해 주세요</option>
-              {groupPerplexityModels().map((g) => (
-                <optgroup key={g.key} label={g.label}>
+              {perplexityModelsForTier(tier).map((g) => (
+                <optgroup key={g.tier} label={g.label}>
                   {g.models.map((m) => (
                     <option key={m.id} value={m.id}>
                       {perplexityModelLabel(m)} · {m.price}

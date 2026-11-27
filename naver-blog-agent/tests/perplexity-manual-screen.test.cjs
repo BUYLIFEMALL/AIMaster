@@ -222,6 +222,29 @@ test("manual Perplexity settings navigation and candidate reads stay with the co
       assert.equal(window.localStorage.getItem(bKey), null);
       assert.deepEqual(modelReads, ["member-a"]);
     });
+    // 2026-11-28 AGENT-PPLX-TIER-AGENT: 사용 등급 칸 — 등급별 모델 목록, 하향 시 모델 비움·경고·등급만 저장
+    await t.test("settings tier select lists models per tier and a downgrade clears the model", async () => {
+      await close();
+      member = "member-b";
+      const key = "naver-blog-agent:perplexity-setting:member-b";
+      window.localStorage.setItem(key, JSON.stringify({ mode: "search_model", model: "openai/gpt-5.4-mini", tier: 1 }));
+      await open(React.createElement(PerplexityPreference, { userId: "member-b" }));
+      const tierSel = () => host.querySelector("#perplexity-tier");
+      const modelIds = () => [...host.querySelectorAll("#perplexity-model option")].map((o) => o.value).filter(Boolean);
+      const change = async (el, value) => { await act(async () => { el.value = value; el.dispatchEvent(new window.Event("change", { bubbles: true })); }); };
+      assert.equal(tierSel().value, "1");
+      assert.equal(host.querySelector("#perplexity-model").value, "openai/gpt-5.4-mini");
+      assert.ok(modelIds().includes("openai/gpt-5.4-mini") && !modelIds().includes("anthropic/claude-fable-5-2"));
+      await change(tierSel(), "0");
+      assert.deepEqual(JSON.parse(window.localStorage.getItem(key)), { mode: "search_model", tier: 0 });
+      assert.equal(host.querySelector("#perplexity-model").value, "");
+      assert.ok(!modelIds().includes("openai/gpt-5.4-mini"));
+      assert.match(host.textContent, /이전 모델은 Tier 0 · 누적 크레딧 구매 50달러 미만에서 쓸 수 없어 지웠습니다/);
+      await change(tierSel(), "2");
+      assert.ok(modelIds().includes("anthropic/claude-fable-5-2"));
+      assert.doesNotMatch(host.textContent, /본인 Claude|OpenAI로 정리/);
+      assert.deepEqual(modelReads, ["member-a"]); // 등급을 바꿔도 모델 목록 확인(외부 호출)은 하지 않는다
+    });
   } finally {
     await close();
   }
