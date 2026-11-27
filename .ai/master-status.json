@@ -1,8 +1,18 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T20:20:44.603Z",
+  "checkedAt": "2026-11-27T20:25:49.611Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "OPS-SHARED-PUSH-RANGE-20261128",
+      "owner": "CX-MASTER-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "누적 공유 변경의 원격 반영 범위와 pre-push 지연 조정",
+      "status": "blocked",
+      "delivery": "broad_push_canceled_without_remote_change",
+      "next": "담당별 승인된 원격 반영 경로와 순번을 정한다. 기존 파일 삭제 보호를 유지하며 검사 성능 개선은 별도 검토.",
+      "evidence": "msg_47324cbda6c8: 각 커밋마다 두 전체 트리 조회와 diff, SMB 비용. Master origin/master c72dbc07c, local 0f322c8dd 및 추적 ref 기준 4093 ahead. msg_e6dad3b847df → msg_911f1a0f73a2 자신이 시작한 읽기 훅 단계 취소, 원격 c72dbc07c 유지, 공유 인덱스 정상. GT1 재실행/훅 우회/푸시 0."
+    },
     {
       "task_id": "OPS-QA-ROLE-SPLIT-20261128",
       "owner": "CX-MASTER-01",
@@ -21,40 +31,40 @@
       "status": "reviewing",
       "delivery": "orchestration_delta_reconciled",
       "sha": "57187701c",
-      "next": "Mac 합성 7/7 완료. 공유 의존성 때문에 Mac 정식 Vitest가 안 되는 범위만 GT1에 기존 환경으로 연결.",
-      "evidence": "4e4525af7 6경로·앱 7cbbac3a. Mac msg_2c3ef9b4c0a5 왼쪽 5/5, 홈 계약 차이, 임시 7/7. 기존 Windows msg_b6403e09abaf Vitest matchMedia에서 0건, 일반 640/640. 수정 msg_dcb98123cd55. DB·운영 0. msg_d87fa30858ea 0ed34ccd9·57187701c, msg_33cfc917409b tree 14b7bd1f·Mac 7/7 로그 43888cb187a279b607f6a3ee2a0848e8026ecfdb86850df2c7229bf3e2153341. Mac 직접 GT1 msg_05b019617d18. 실제 계정·운영 0."
+      "next": "고정 수정판 Mac 동작 7/7 수락. 맥미니 정식 Vitest 의존성 준비 뒤 해당 시험만 재개. 일반 회귀의 GT1 신규 배정 없음.",
+      "evidence": "4e4525af7 6경로·앱 7cbbac3a. Mac msg_2c3ef9b4c0a5 왼쪽 5/5, 홈 계약 차이, 임시 7/7. 기존 Windows msg_b6403e09abaf Vitest matchMedia에서 0건, 일반 640/640. 수정 msg_dcb98123cd55. DB·운영 0. msg_d87fa30858ea 0ed34ccd9·57187701c, msg_33cfc917409b tree 14b7bd1f·Mac 7/7 로그 43888cb187a279b607f6a3ee2a0848e8026ecfdb86850df2c7229bf3e2153341. Mac 직접 GT1 msg_05b019617d18. 실제 계정·운영 0. msg_bfe9bfdf7cce Windows 정식 미실행. 사용자 범위에 맞춰 Master msg_55988ff63ccf, 동일 시험 반복 없음."
     },
     {
       "task_id": "B2B-M3-S4-SALE-APPROVAL",
       "owner": "CC-B2B-BACK-MAC-01",
       "reviewer": "CX-QA-01",
       "title": "리셀러 판매 승인 S4 0115",
-      "status": "reviewing",
-      "delivery": "orchestration_delta_reconciled",
+      "status": "done",
+      "delivery": "static_mac_and_windows_dedicated_qa_pass",
       "sha": "832aafedf",
-      "next": "GT1 기존 전용 QA의 합성 DB 실행 확인 뒤 화면 범위를 결정. 실제 Lab/운영, 0116 반영 별도.",
-      "evidence": "52cb90f8a. Mac 초기 msg_b8b9d93003f5 두 지적 → 수정 832aafedf → msg_321a0a85e70f 정적 PASS. ACL·부정 검사·기대 행 개선. 앱 화면 요청 msg_36250dbe8810은 보류."
+      "next": "S4 소스·합성 계약 검수 완료. S4 화면 점유와 Lab/운영 적용 순번은 별도.",
+      "evidence": "52cb90f8a. Mac 초기 msg_b8b9d93003f5 두 지적 → 수정 832aafedf → msg_321a0a85e70f 정적 PASS. ACL·부정 검사·기대 행 개선. 앱 화면 요청 msg_36250dbe8810은 보류. Mac msg_321a0a85e70f + GT1 msg_ac8a8ec3b766. Master 완료 판정 msg_d1d9b70f65e7."
     },
     {
       "task_id": "B2B-M3-S4-WINDOWS-PG-QA",
       "owner": "CX-QA-WIN-01",
       "reviewer": "CX-MASTER-01",
       "title": "GT1 전용 기존 환경 0115 합성 DB 검수",
-      "status": "queued",
-      "delivery": "orchestration_delta_reconciled",
+      "status": "done",
+      "delivery": "dedicated_gt1_qa_scenario_pass_verified_by_log_hash",
       "sha": "832aafedf",
-      "next": "지정 GT1 로컬 컨테이너·포트·미사용 확인 시 수정판 전용 DB 검수. 다시 조건 미충족 시 보고.",
-      "evidence": "Windows에만 기존 전용 환경 확인. msg_11d55ee687ed 보류 수락, 수정판 배정 msg_9197bf3aeb49. 사용자 지시 기본 Mac·Windows 전용 GT1. msg_5b92b15279bb 컨테이너 Exited로 실행 0, 문서의 승인 기존 시험 환경을 대조해 msg_975d3529c13b 조건부 재개. 원격/운영 0."
+      "next": "지정 Windows 전용 합성 검수 완료. Lab과 운영 적용은 별도.",
+      "evidence": "Windows에만 기존 전용 환경 확인. msg_11d55ee687ed 보류 수락, 수정판 배정 msg_9197bf3aeb49. 사용자 지시 기본 Mac·Windows 전용 GT1. msg_5b92b15279bb 컨테이너 Exited로 실행 0, 문서의 승인 기존 시험 환경을 대조해 msg_975d3529c13b 조건부 재개. 원격/운영 0. msg_ac8a8ec3b766 고정 832aafedf, 전용 임시 QA DB 최초 격리 확인 및 복원. 관례 bootstrap/0115 적용/시나리오 1회 모두 0, 기대 거부 20. Master migrations 42355c90 및 로컬 로그 SHA 9db6e01b5d9b5c79c94ab2533aa9ff0bb6acf2b9c68a3e83f93f0ffdc6b918f1 재대조. Lab·운영·앱 0."
     },
     {
       "task_id": "B2B-M3-S5-RESELLER-VIEW",
       "owner": "CC-B2B-BACK-MAC-01",
       "reviewer": "CX-MASTER-01",
       "title": "공급사 리셀러 보기 S5 0116",
-      "status": "blocked",
-      "delivery": "orchestration_delta_reconciled",
-      "next": "S4 0115 독립 DB 검수 이후 다음 단계. 종속 초안과 운영 입력은 분리.",
-      "evidence": "msg_1583fb39627f. 작성자 msg_7dbfa96f6661에서 0116 미커밋 보류."
+      "status": "queued",
+      "delivery": "prior_gate_passed_isolated_three_path_work_queued",
+      "next": "기존 0116 초안 세 경로의 고정 SHA와 서로 다른 역할 기대 충족을 제출. 별도 적용·화면은 승인 순번.",
+      "evidence": "msg_1583fb39627f. 작성자 msg_7dbfa96f6661에서 0116 미커밋 보류. 0115 GT1 PASS 뒤 CLaude-b2bbackend에 msg_d1d9b70f65e7. 공유 실행 0."
     },
     {
       "task_id": "B2B-FRONT-E7-EXTENSION-PAGES",
@@ -64,19 +74,19 @@
       "status": "done",
       "delivery": "orchestration_delta_reconciled",
       "sha": "ba5e60f39",
-      "next": "공개 순번과 Lab 실제 저장/게시 대기. 진행 중 Mac push와 별도의 GT1 전체 push는 중복 실행하지 않는다.",
-      "evidence": "Mac f09b1c65c 4/4 msg_d47e293584ee, 7506653bb 6/6 msg_453f7b0cb5fc. 사용자 직접 빠른 주문 보고 msg_e6e6e1b6174c, ba5e60f39 5경로·작성자 15/15·tsc. 푸시 검사는 작업자 진행 중으로 보고. Codex-mactest msg_bb7956c7a581, ba5e60f39 5경로 트리 50c66bd6, 집중 15/15·375px 2/2로 12화면 모두 독립. msg_a025092704aa 진행 중/다수 범위 push 요청 및 msg_707068d278f8 보류."
+      "next": "E7 커밋은 로컬 보존. 원격 반영 범위 확인과 승인된 실 Lab 저장·게시를 기다린다.",
+      "evidence": "Mac f09b1c65c 4/4 msg_d47e293584ee, 7506653bb 6/6 msg_453f7b0cb5fc. 사용자 직접 빠른 주문 보고 msg_e6e6e1b6174c, ba5e60f39 5경로·작성자 15/15·tsc. 푸시 검사는 작업자 진행 중으로 보고. Codex-mactest msg_bb7956c7a581, ba5e60f39 5경로 트리 50c66bd6, 집중 15/15·375px 2/2로 12화면 모두 독립. msg_a025092704aa 진행 중/다수 범위 push 요청 및 msg_707068d278f8 보류. msg_911f1a0f73a2 Mac 자체 pre-push 취소 확인, 원격 변경 0."
     },
     {
       "task_id": "FREE-IMAGE-MODEL-FAMILY-INFO-POLISH",
       "owner": "CC-ECOM-01",
       "reviewer": "CX-QA-01",
       "title": "새 계열 모델 라이선스·설명 표시 개선",
-      "status": "queued",
+      "status": "reviewing",
       "delivery": "orchestration_delta_reconciled",
       "sha": "4175c1af0",
-      "next": "엔진 use 값 카드/버튼 일치 및 메타 필드 개별 fallback 수정 후 Mac 재검수.",
-      "evidence": "주인님 직접 우선순위 msg_f9792f81bc92, 결과 msg_22202ca2a4e8, 4175c1af0 b7d96e8c·작성자 326/328 실패 0. Mac msg_2ce03babaf9b. msg_bbf149668116 집중 31/31이나 추가 비일관 반례. 격리 수정 msg_41e65147f5d7."
+      "next": "Mac에서 단독 필드 출력 일치·기존 표시 재검수. 운영은 별도.",
+      "evidence": "주인님 직접 우선순위 msg_f9792f81bc92, 결과 msg_22202ca2a4e8, 4175c1af0 b7d96e8c·작성자 326/328 실패 0. Mac msg_2ce03babaf9b. msg_bbf149668116 집중 31/31이나 추가 비일관 반례. 격리 수정 msg_41e65147f5d7. msg_29ab3d1ad6d4. Master patch 98f3eb9b2bdf5faa3789f70dc0d23364ebde14c02c61e817d6f62c3c1714a486, 기준 124fa9d38 엄격 3경로 tree 2e557f932f407a5f5b28cdb405776259957ed703 재현. 작성자 329/331 실패 0. 검수 msg_f4ab69ac0c43."
     },
     {
       "task_id": "ENGINE-092-IMAGE-HANDOFF-PREFLIGHT",
