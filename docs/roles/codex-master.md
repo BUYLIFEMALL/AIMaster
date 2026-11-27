@@ -2,6 +2,7 @@
 
 2026-11-27 주인님이 지정한 세션 이름은 **Codex-master**다. 팀 ID는 `CX-MASTER-01`, 역할 ID는 `codex-master`, 기존 실행 세션은 `codex-win-20261116-auto-team`이다. [공통 지침](../../AI_TEAM_RULES.md)과 [총괄 개발 플랜](../MASTER_DEVELOPMENT_PLAN_20261116.md)에 따라 작업을 조율한다.
 
+- 2026-11-27 20:38 KST — 정기 점검 및 AVS 재빌드 Ready·로그인 대기, 570쪽 ZIP 지정 시험, Music 유료 한도·ETA 독립, Blog 공용 범위 대조를 [마스터 플랜](../MASTER_DEVELOPMENT_PLAN_20261116.md)에 반영.
 - 2026-11-27 20:05 KST — 0.8.9 공개·양쪽 연결·Admin 실사용 확인. Blog/Video 주소, Admin 전담, Workspace·MVS 로컬 통합, B2B 독립 검수·AIF Lab 대기를 [마스터 플랜](../MASTER_DEVELOPMENT_PLAN_20261116.md)에 반영.
 - 2026-11-27 19:28 KST — B2B 0114 앱 연결을 Codex-backend 격리 후보로 배정, Mac mini 독립 인수 기준 준비. 블로그 P3 v3 Windows 독립 PASS 후 Claude-blog에 정확 6경로 로컬 공유 반영 배정.
 - 2026-11-27 19:25 KST — Mac mini 0114 정적 독립 통과 및 앱 연결 읽기 검수 수락. Windows Blog v2 화면 재진입 결함을 Claude-blog 격리 v3으로 배정. AIF·EBiz·상가 결과 및 0.8.9 승인 상태는 [마스터 플랜](../MASTER_DEVELOPMENT_PLAN_20261116.md)에 반영.

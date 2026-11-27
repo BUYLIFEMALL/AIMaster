@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T11:29:59.317Z",
+  "checkedAt": "2026-11-27T11:38:18.971Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -9,10 +9,10 @@
       "reviewer": "CC-MUSIC-01",
       "title": "AI 음악 스튜디오 커버·새 작사·자동 연장 실호출 재검수",
       "status": "queued",
-      "delivery": "one_admin_test_authorized_queued_after_active_qa",
-      "scopeRef": "시험 회원 본인 Suno 키, 최대 4호출 및 60크레딧, 불확실 재시도 없음",
-      "next": "Admin이 진행 중 검수 뒤 승인 범위 내 실제 호출·차감·사용 흐름 근거를 보고한다.",
-      "evidence": "CMD-20261127-014, Claude-music 사용자 승인 보고 msg_5a1ddea081fe, 원격 Admin 수신함에서 단일 배정 msg_762ba277794a 확인. 실호출 시작·결과·비용 미확인."
+      "delivery": "user_openai_scope_confirmed_admin_mailbox_verified",
+      "scopeRef": "시험 회원 본인 키: Suno 최대 4호출·60크레딧, OpenAI 최대 5호출, 불확실 재시도 없음",
+      "next": "Admin이 기존 시험 순서로 승인 써드파티 호출의 실제 건수·차감을 검증해 보고한다.",
+      "evidence": "CMD-20261127-014, Claude-music 사용자 승인 보고 msg_5a1ddea081fe, 원격 Admin 수신함에서 단일 배정 msg_762ba277794a 확인. 실호출 시작·결과·비용 미확인. msg_267ef07f493a 호출 전 0회 및 OpenAI 스타일/작사 선행 확인. Master createRemixAction에서 호출 순서를 확인. msg_40638c64e9f4 사용자 추가 승인 및 Admin msg_17f90b676fe0 실제 받은편지함 대조, CMD-20261127-016. OpenAI 시험 회원 본인 최대 5회, Suno 4회·60크레딧 유지, 불확실 재시도 없음. 실행·비용 미확인."
     },
     {
       "task_id": "MOV-AVS-M22-AUTHENTICATED-PREVIEW-QA",
@@ -21,10 +21,10 @@
       "reviewer": "CX-MASTER-01",
       "title": "AVS M2-2 Preview 실제 저장과 재열기",
       "status": "waiting_human",
-      "delivery": "preview_environment_missing_precheck_pass_build_not_started",
+      "delivery": "unaliased_candidate_ready_requires_user_sign_in",
       "scopeRef": "v1.38 운영 기준과 e93564135 8경로. 앱 트리 8fec16ccefda65917db4313bca1cc535dea48b7c.",
-      "next": "기존 Preview의 앱 인증 환경이 준비되지 않았다. 사용자 승인으로 공식 도메인 변경 없는 검수 방식이 확정된 뒤 대기열과 시험 계정을 다시 확인하고 한 번 진행한다.",
-      "evidence": "CMD-20261127-012, 사용자 3항목 승인 전언 msg_a8adc26d4f81, 세부 승인 준비 msg_593d3e3eda24. Master 기존 v1.38과 고정 8경로 근거 문서 대조. 기 승인 티스토리 종료 후 단독 배정 msg_468ed3cc996b. Preview 한 회만, 사용자가 직접 로그인, 전용 합성 자산 업로드 3개 이하·편집 행 1·동일 ID 저장 1~2회. 유료 생성과 운영 공개 승인 없음, 시작/실제 결과 미확인. msg_58115fd85674: Claude-video 수락·사전 읽기 완료. 팀 대기열 0, 지정 시험 계정 이용 권한 확인, 진행 생성 0. Preview 환경변수 0개로 인증/DB 환경 누락, 빌드 0·자료 업로드·저장 검수 미실행. 대체 방식은 담당이 사용자에게 결정 요청했으며 기존 Preview 승인으로 환경변경·production 대상 배포 확대 없음."
+      "next": "사용자가 도메인 미연결 검수 주소에서 Vercel·AVS 로그인하면 Claude-video가 승인된 한 편집의 저장·재열기를 검수한다.",
+      "evidence": "CMD-20261127-012, 사용자 3항목 승인 전언 msg_a8adc26d4f81, 세부 승인 준비 msg_593d3e3eda24. Master 기존 v1.38과 고정 8경로 근거 문서 대조. 기 승인 티스토리 종료 후 단독 배정 msg_468ed3cc996b. Preview 한 회만, 사용자가 직접 로그인, 전용 합성 자산 업로드 3개 이하·편집 행 1·동일 ID 저장 1~2회. 유료 생성과 운영 공개 승인 없음, 시작/실제 결과 미확인. msg_58115fd85674: Claude-video 수락·사전 읽기 완료. 팀 대기열 0, 지정 시험 계정 이용 권한 확인, 진행 생성 0. Preview 환경변수 0개로 인증/DB 환경 누락, 빌드 0·자료 업로드·저장 검수 미실행. 대체 방식은 담당이 사용자에게 결정 요청했으며 기존 Preview 승인으로 환경변경·production 대상 배포 확대 없음. CMD-20261127-015. 사용자 대체 방식 승인 후 첫 빌드 ERROR H4ByNSSn8xDo5q8pMSj9svbzNgpM(prefer-const), msg_6e7c3b3f64c0. Master 8fec16c→ab3fdebdf80e4b8ec4d5ac51cd65010c31d401dc 한 파일·4733b92f와 로컬 빌드 로그 검증, msg_20078bd4b26b 수락, 1d0850dcf 기록. 추가 사용자 1회 승인 msg_efbf601b3af3, 순번 msg_5bc0d429c90c. msg_b3d6dbe58605 dpl_9GFkJmwDUa7gg19eRkVxBAT4KZ1T Ready 및 공식 v1.38 유지, 총 2회. Master 후보 /edit 302·공식 /edit 307 확인. 사용자 Vercel/AVS 로그인 이후 합성 3개 이하·행 1·동일 ID 저장 1~2회. 실제 검수 아직."
     },
     {
       "task_id": "BLOG-COLLECTOR-4APP-PLAN",
@@ -32,10 +32,10 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "4종 블로그 글 수집과 생성 연계 설계",
-      "status": "in_progress",
-      "delivery": "user_design_first_routed",
-      "next": "Claude-blog가 공용 데이터/회원/출처/보관/생성 연결과 1차 범위를 보고한다.",
-      "evidence": "msg_390e6bad4142 사용자 설계 우선 전달, CMD-20261127-010, 설계 배정 msg_9eba49a545c2. naver-blog-agent, wp-blogger-auto, naver-blog-seo-studio, blog-keyword. 기존 WP 단독 구현과 새 공용 DB 권한 분리."
+      "status": "reviewing",
+      "delivery": "local_wp_plus_shared_migration_committed_scope_confirmation_pending",
+      "next": "Claude-blog의 네 앱 설계/공유 0079 승인과 격리 검수 근거 회신 대기. 운영 적용·배포는 별도.",
+      "evidence": "msg_390e6bad4142 사용자 설계 우선 전달, CMD-20261127-010, 설계 배정 msg_9eba49a545c2. naver-blog-agent, wp-blogger-auto, naver-blog-seo-studio, blog-keyword. 기존 WP 단독 구현과 새 공용 DB 권한 분리. 80a6712a0에 계획, WP 이식 및 중앙 0079 함께 들어옴. 이전 WP 전용 승인과 공용 영향은 대조 필요. 확인 요청 msg_3f013577efd4는 터미널 사용자 prompt에서 대기, 수신 미확인."
     },
     {
       "task_id": "AIF-TIKTOK-SUPABASE-LOCAL-QA",
@@ -53,10 +53,10 @@
       "reviewer": "CX-MASTER-01",
       "title": "Workspace v1.67 고정 후보 공개",
       "status": "reviewing",
-      "delivery": "production_ready_and_local_version_synchronized",
+      "delivery": "web_ready_zip_live_user_approved_catalog_still_pending",
       "scopeRef": "174c14d03 앱 트리 3c7a12acc99204ace803031fbe6ec9f626634c8e + 버전 표기만",
-      "next": "카탈로그 v1.67 동기화와 570쪽 ZIP 실계정 업로드의 별도 범위를 확인한다.",
-      "evidence": "msg_a037a93e68fa 사용자 직접 1빌드/강의 키 나중, CMD-20261127-009, Master 순번 msg_1b756ba529ea. a2f0dc512·4dd7a3c8e 미포함. 경쟁 배포는 티스토리 msg_ad24ae57446b로 대기 큐. msg_47698eeb0c35 고정 174c14d03 + 버전 1바이트, dpl_5vFS5pv5Aku5RhG48MUBZQRQvz5i Ready, 빌드 1회. 담당 v1.67 chunk·키 유지·503 안내 확인, Master /login·robots·ai.txt 200. 프로그램 카탈로그 현 v1.66 담당 확인. 로컬 version.ts만 동기화 허용 msg_b20c32cbfc7c. 티스토리 Workspace 순번 대기 해소 알림 msg_2d6f3aa14025, 정확 345bc333 승인 선행. msg_22523dcb7252 버전 하나 6b53f2c62, 역할/미배포 기록 및 점유 해제 7a1e653bc, 새 배포·카탈로그 DB·ZIP 0."
+      "next": "공식 v1.67 배포 유지. 승인된 570쪽 ZIP 결과는 WS-20261119-ZIP-504로 추적한다. 카탈로그는 별도.",
+      "evidence": "msg_a037a93e68fa 사용자 직접 1빌드/강의 키 나중, CMD-20261127-009, Master 순번 msg_1b756ba529ea. a2f0dc512·4dd7a3c8e 미포함. 경쟁 배포는 티스토리 msg_ad24ae57446b로 대기 큐. msg_47698eeb0c35 고정 174c14d03 + 버전 1바이트, dpl_5vFS5pv5Aku5RhG48MUBZQRQvz5i Ready, 빌드 1회. 담당 v1.67 chunk·키 유지·503 안내 확인, Master /login·robots·ai.txt 200. 프로그램 카탈로그 현 v1.66 담당 확인. 로컬 version.ts만 동기화 허용 msg_b20c32cbfc7c. 티스토리 Workspace 순번 대기 해소 알림 msg_2d6f3aa14025, 정확 345bc333 승인 선행. msg_22523dcb7252 버전 하나 6b53f2c62, 역할/미배포 기록 및 점유 해제 7a1e653bc, 새 배포·카탈로그 DB·ZIP 0. CMD-20261127-017, msg_46c2285aa6ea 사용자 570쪽 한 회 시험 승인, 시험 회원 직접 로그인 후 새 빈 공간. 카탈로그 쓰기·강의 키·재배포 승인 없음."
     },
     {
       "task_id": "FREE-IMAGE-375-MODEL-ROW-WRAP",
@@ -121,10 +121,10 @@
       "reviewer": "CX-QA-ADMIN-01",
       "title": "무료음악 예상 시간 최근 완료 내역 반영",
       "status": "reviewing",
-      "delivery": "v173_public_admin_browser_review_started",
+      "delivery": "v173_live_underestimate_new_fixed_cost_candidate_qa_accepted",
       "sha": "47f991d96",
-      "next": "Admin Codex-test의 운영 브라우저 ETA 결과를 확인한다.",
-      "evidence": "Admin 실측 30초 곡 168초 vs 화면 약 1분. 9ec47364a 후보 npm 149/149·tsc 0 담당. Admin msg_415ba5d4ec92 6/6, 진행 중 항목 섞일 때 최근 5개 선택 경계 FAIL. 33726d3ec 보완, 작성자 7/7·tsc 0 msg_d16e4d1ddf32. 미배포. Admin 독립 msg_e4155a5db185 보완 33726d3ec 7/7, 배포 대상 브라우저 미검수. CMD-20261127-013, msg_8cac51d825aa 사용자 채팅 승인으로 Claude-music 무료음악 웹 v1.73 Vercel 한 회 시작, 담당 대기열 0·tsc 0·npm test 150/150 보고. ETA 9ec47364a·33726d3ec 및 출시 47f991d96 확인. 공개 엔진 0.8.9 유지, desktop/은 배포 제외로 확인. 운영 Ready·결과와 실제 ETA 화면 미확인. msg_d998273ef81b: 무료음악 v1.73 무료음악 free-music-studio-aq71pt2z0 Ready, 공식 별칭·운영 카탈로그 v1.73은 담당 확인. Master /api/version v1.73, 0.8.9 manifest SHA 유지 및 0.8.9/0.8.8 설치 링크 HEAD 200, 47f991d96와 ea48c8166 배포 기록/점유 해제 대조. Admin에게 보낸 운영 브라우저 검수 msg_e1ecef1974de 원격 받은편지함 확인, 중복 발송 없음. Music 다음은 리믹스 잠금 경합 설계, 유료 시험은 비용 보고와 실행 범위 확인 전 대기. msg_7bfb7aa4c561 Admin이 기존 v1.73 검수 msg_e1ecef1974de에서 실제 화면 시험 착수 보고. 중복 배정 없음."
+      "next": "Admin이 승인 리믹스 시험 뒤 d3da3059d 격리 독립 검수한다. v1.74와 완료 즉시 동일 탭 갱신의 별도 운영 검수는 대기.",
+      "evidence": "Admin 실측 30초 곡 168초 vs 화면 약 1분. 9ec47364a 후보 npm 149/149·tsc 0 담당. Admin msg_415ba5d4ec92 6/6, 진행 중 항목 섞일 때 최근 5개 선택 경계 FAIL. 33726d3ec 보완, 작성자 7/7·tsc 0 msg_d16e4d1ddf32. 미배포. Admin 독립 msg_e4155a5db185 보완 33726d3ec 7/7, 배포 대상 브라우저 미검수. CMD-20261127-013, msg_8cac51d825aa 사용자 채팅 승인으로 Claude-music 무료음악 웹 v1.73 Vercel 한 회 시작, 담당 대기열 0·tsc 0·npm test 150/150 보고. ETA 9ec47364a·33726d3ec 및 출시 47f991d96 확인. 공개 엔진 0.8.9 유지, desktop/은 배포 제외로 확인. 운영 Ready·결과와 실제 ETA 화면 미확인. msg_d998273ef81b: 무료음악 v1.73 무료음악 free-music-studio-aq71pt2z0 Ready, 공식 별칭·운영 카탈로그 v1.73은 담당 확인. Master /api/version v1.73, 0.8.9 manifest SHA 유지 및 0.8.9/0.8.8 설치 링크 HEAD 200, 47f991d96와 ea48c8166 배포 기록/점유 해제 대조. Admin에게 보낸 운영 브라우저 검수 msg_e1ecef1974de 원격 받은편지함 확인, 중복 발송 없음. Music 다음은 리믹스 잠금 경합 설계, 유료 시험은 비용 보고와 실행 범위 확인 전 대기. msg_7bfb7aa4c561 Admin이 기존 v1.73 검수 msg_e1ecef1974de에서 실제 화면 시험 착수 보고. 중복 배정 없음. msg_e44841ae4952 운영 화면에서 ACE 30초 1분 안쪽, 실측 165.433/167.909초, 기존 중앙값 공식과 일치하나 짧은 곡 실측을 과소추정. 같은 탭 완료 숫자 재조회 미판정, 로컬 요청 차단/복구 확인. 보고서 SHA 993d933b4525498b8200b52b8e5157ff2922de4acafdb323b77616dd5986728b. Claude-music msg_2ff422de09e9 d3da3059d 두 경로·diff check, 가까운 길이/고정 시간 보정, 작성자 9/9+152/152·tsc 보고. Admin msg_775b8f1b9ed2, 수락 msg_a1e8c1a138a0, 미배포."
     },
     {
       "task_id": "BLOG-WBA-COLLECTOR-PORT",
@@ -7195,10 +7195,10 @@
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-MASTER-01",
       "title": "Workspace 일반 ZIP 다문서 가져오기 시간 초과 진단",
-      "status": "waiting_human",
-      "delivery": "one_path_a11y_local_integrated_and_released_preview_pending",
-      "next": "Claude-workspace가 승인된 Preview/회원/빈 공간의 실제 저장과 W06 조건을 기다린다. 이전 인계와 로컬 접근성은 보존한다.",
-      "evidence": "CC-WORKSPACE-01 v1.62 운영 실사용 보고·msg_aa669ac3568e·db3af264c·a43def56c·msg_8465c125b33a·4f801102a·msg_188d5f946fe6·msg_d48ab4279b48·msg_6a8c40f8d884·.ai/results/WS-20261119-03-CX-QA-01.md·080d30733·5900bdee4·msg_81e5f70393f6·9b6cf6f43·862a3f744·msg_18677013088e·msg_e3da08ce301c·msg_81884a8c4c54·ad9f6e443·73e846195·msg_9cfa5b749036·msg_e77dc726848f·v1.63 1회 승인 보고·담당 배포 전 변경 경로 대조·msg_80ea9fa320d8·msg_e62063905385·de8326242·845d62331·msg_0bcf3ac363cd·msg_61592856a873·msg_6a32a57772c5·addc48085·주인님 보완판 커밋·푸시·배포 직접 지시 보고·6de15de60·dpl_CxEYSzDhnScbAL5zdmiToQy3HB4n·msg_dbdc16360cb8·msg_652436d7b405·7053d5879·msg_cc823e8bdd96·msg_0094fd736d91·msg_b9c03dffb58d·3d446effa·msg_66f223d06e95·msg_0726003c8bcb·msg_3b04b47cad53·bc814dc28·feb1587a0 Separate Workspace domain unique preflight msg_406f701cf51f documented in b66858600, three docs verified, does not change ZIP actual UI gate. Workspace question msg_1aedfd8c8402: no approved 174c14d03 preview, owner read Vercel v1.66. Reply msg_6ae7aaa7828d; conditions msg_8f09267da8ef; independent local UI scope msg_cff718dcc0f5, 122605699-byte named input, no storage/network. msg_380cfb62647a: 174c14d03 실제 ImportPanel 격리 Chrome 및 122605699B 지정 ZIP 전후 해시 일치. upload 1회와 importFiles 1회 루프백 메모리 200, 초과 첨부 1건 안내 및 완료/열기 표시. 선택 버튼 키보드 포커스, 진행 역할, 제외·완료 알림의 접근성 문제 확인. ACL·실제 저장 미검증. Workspace one-path isolated handoff msg_318fd1a25e08. msg_0f8715a1e246: 합성 Chrome 접근성 11/11, 타입 검사와 기준 blob ca8c5d440ece64047254f170decfd45d04762cc3, 결과 blob d4b75a089d317f65186e1d89ea7586fe9fa5d6a7. Master 패치 9c4fc182e037bdf6bc2057007abd7e906a3cabc3a8f716eb8063d09868a40722/결과 JSON 9effc02b68ba8613af7915d842a44ab1734f32b5b8a3fdd952d70befa850f0f9, 현 기준 clean 및 적용 검사 확인. msg_6ab4b50a18e1: 플래너 W06 현 v1.14, 실제 비관리자 두 기기 검수 대상/로그인 대기. msg_56090dda4236 전달 뒤 msg_7237dd430226. 08a8a7a17f61dd4be9b9f9cb09ea7f681f2e8ea5의 ImportPanel 단일 경로, 결과 blob d4b75a089d317f65186e1d89ea7586fe9fa5d6a7·clean·점유 해제 확인. 공용 인덱스의 오래된 Master 문서 두 경로가 등록 작업에 의해 정상 동기화. msg_449716f2bc54 새 역할 term_8cbca402…, 플래너 한국어 4dd7a3c8e/1371343cb 보고 msg_2102718ba537. 도메인 설정 구현 msg_184cd653725c 보류. 이전 task_207db38bc314와 공유 점유 조정 후 별도. Claude-workspace에 msg_702e5d1245d7: 도메인 1단계 workspace.ts/seed.ts 격리 별도 허용, 기존 공유 점유와 v1.67·W06 그대로.",
+      "status": "in_progress",
+      "delivery": "user_authorized_single_live_upload_started_owner_reported",
+      "next": "Claude-workspace가 운영 v1.67 빈 시험 공간에서 승인 원본 한 회의 생성 시간·페이지·표·오류를 제출한다.",
+      "evidence": "CC-WORKSPACE-01 v1.62 운영 실사용 보고·msg_aa669ac3568e·db3af264c·a43def56c·msg_8465c125b33a·4f801102a·msg_188d5f946fe6·msg_d48ab4279b48·msg_6a8c40f8d884·.ai/results/WS-20261119-03-CX-QA-01.md·080d30733·5900bdee4·msg_81e5f70393f6·9b6cf6f43·862a3f744·msg_18677013088e·msg_e3da08ce301c·msg_81884a8c4c54·ad9f6e443·73e846195·msg_9cfa5b749036·msg_e77dc726848f·v1.63 1회 승인 보고·담당 배포 전 변경 경로 대조·msg_80ea9fa320d8·msg_e62063905385·de8326242·845d62331·msg_0bcf3ac363cd·msg_61592856a873·msg_6a32a57772c5·addc48085·주인님 보완판 커밋·푸시·배포 직접 지시 보고·6de15de60·dpl_CxEYSzDhnScbAL5zdmiToQy3HB4n·msg_dbdc16360cb8·msg_652436d7b405·7053d5879·msg_cc823e8bdd96·msg_0094fd736d91·msg_b9c03dffb58d·3d446effa·msg_66f223d06e95·msg_0726003c8bcb·msg_3b04b47cad53·bc814dc28·feb1587a0 Separate Workspace domain unique preflight msg_406f701cf51f documented in b66858600, three docs verified, does not change ZIP actual UI gate. Workspace question msg_1aedfd8c8402: no approved 174c14d03 preview, owner read Vercel v1.66. Reply msg_6ae7aaa7828d; conditions msg_8f09267da8ef; independent local UI scope msg_cff718dcc0f5, 122605699-byte named input, no storage/network. msg_380cfb62647a: 174c14d03 실제 ImportPanel 격리 Chrome 및 122605699B 지정 ZIP 전후 해시 일치. upload 1회와 importFiles 1회 루프백 메모리 200, 초과 첨부 1건 안내 및 완료/열기 표시. 선택 버튼 키보드 포커스, 진행 역할, 제외·완료 알림의 접근성 문제 확인. ACL·실제 저장 미검증. Workspace one-path isolated handoff msg_318fd1a25e08. msg_0f8715a1e246: 합성 Chrome 접근성 11/11, 타입 검사와 기준 blob ca8c5d440ece64047254f170decfd45d04762cc3, 결과 blob d4b75a089d317f65186e1d89ea7586fe9fa5d6a7. Master 패치 9c4fc182e037bdf6bc2057007abd7e906a3cabc3a8f716eb8063d09868a40722/결과 JSON 9effc02b68ba8613af7915d842a44ab1734f32b5b8a3fdd952d70befa850f0f9, 현 기준 clean 및 적용 검사 확인. msg_6ab4b50a18e1: 플래너 W06 현 v1.14, 실제 비관리자 두 기기 검수 대상/로그인 대기. msg_56090dda4236 전달 뒤 msg_7237dd430226. 08a8a7a17f61dd4be9b9f9cb09ea7f681f2e8ea5의 ImportPanel 단일 경로, 결과 blob d4b75a089d317f65186e1d89ea7586fe9fa5d6a7·clean·점유 해제 확인. 공용 인덱스의 오래된 Master 문서 두 경로가 등록 작업에 의해 정상 동기화. msg_449716f2bc54 새 역할 term_8cbca402…, 플래너 한국어 4dd7a3c8e/1371343cb 보고 msg_2102718ba537. 도메인 설정 구현 msg_184cd653725c 보류. 이전 task_207db38bc314와 공유 점유 조정 후 별도. Claude-workspace에 msg_702e5d1245d7: 도메인 1단계 workspace.ts/seed.ts 격리 별도 허용, 기존 공유 점유와 v1.67·W06 그대로. msg_46c2285aa6ea, 원본 122,605,699바이트 SHA 95997533… 담당 고정, 사용자 직접 로그인. 기존 자료 유지·신규 시험 자료 보존, 실제 결과 대기.",
       "lastReviewedAt": "2026-11-20T02:16:29.284Z"
     },
     {
@@ -13142,18 +13142,19 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-27T11:05:55.508Z",
+      "at": "2026-11-27T11:38:18.971Z",
       "timezone": "Asia/Seoul",
-      "trigger": "Orca scheduled inspections msg_49b1fa1839b9 and msg_03db73e30c52; accumulated reports reconciled at actual completion time.",
-      "scope": "Harness STATUS/CHECKPOINT and 11 review roles plus Support, Git/ownership/pending deploys, requests, GT1/remote Orca and candidate/public evidence after 19:19 inspection.",
+      "trigger": "Orca 정기 점검 msg_d6aab3238b0b. 20:05 실제 점검 이후 결과를 확인한 실제 시각.",
+      "scope": "STATUS·CHECKPOINT·ownerCoverage, 담당별 다음 작업·미배포·승인·점유, Orca 수락/실행, 과거 명령 이후 결과 문서와 Git 상태를 대조.",
       "evidence": [
-        "CMD-20261127-003 승인, -004 양쪽 실사용, -005 Blog/Video 변경, -006 재부팅 생략. Admin 전담은 msg_59aa082d44d9와 실제 수락 근거. Harness rev46/seq816 및 기존 상태표·CHECKPOINT, 직접 요청 대기 없음(19:30 확인), 로컬/원격 받은편지함.",
-        "Workspace a2f0dc512 독립 9/9·로컬 집중 85/85; Blog v1.15 및 MVS a61c291ef. 0.8.9 출시는 Admin 실제 사용 PASS, Mac Intel 한계·복귀/시험 보완. 두 공개 EXE 200/크기 및 응답 manifest 일치.",
-        "B2B App Mac 독립 15/15, 공유 PendingButton 폼 두 겹침. Front 기존 4경로/59과 실기 조건 유지. AGY WebSetup 한 파일 기존 배정. AIF Lab 권한 차단과 로컬 보정. EBiz 무료이미지 공개 연결 PASS와 기존 시험 주문 승인 대기. Realty 재시도 관측 없음, Support 직접 요청 대기, Sub 수신 미확인."
+        "Harness STATUS/CHECKPOINT rev54/seq843 및 이후 실제 CMD-015~017, dev-requests Master 0, 로컬과 MacMini/Admin Orca 등록 및 아카이브, 11개 담당/Support, 공유 점유·미배포·결과. 최근 미추적 결과 3개 대조, 개인 prompt 1건 확인.",
+        "Workspace v1.67/6b53f2c62·실사용 ZIP 승인, B2B 격리 0114 조율/WIP 인계, Front 고정 사본/실기·Lab 대기, EBiz 무료이미지 375px 로컬 독립 결과와 승인 배포 대기.",
+        "Blog 고정 티스토리 v2.03 완료 및 WP/공용 80a6712a0 승인 대조, Video AVS 실패·린트 보정 1회 승인 재빌드 Ready·사용자 로그인, Music 무료음악 v1.73·ETA 보정·리믹스 과거 대기 해소. Admin 실제 Electron 부분 검수·새 ETA 독립 수락, 합의한 유료 호출 범위와 시작 여부 분리.",
+        "Realty 운영 재시도 실측 대기, AGY WebSetup 기존 배정 수락 미확인, Mac B2B 독립 완료 및 TikTok 격리 요청 발송, SNS 두 AIF SQL 적용 뒤 웹 승인 대기, Sub 승계 미확인, Support 직접 지시 대기."
       ],
-      "judgment": "Published Windows 0.8.9 and local Workspace/MVS scopes accepted. Blog v1.15 rollout reported; intended recipient reassignment taken up. New protected, public and device scopes distinguished.",
-      "nextAction": "Admin updater, Music desktop source, Mac B2B, video readiness and Claude-blog work as routed; correlate still-open gates without duplicate execution.",
-      "unverified": "Actual Windows tray click on an older installation, Apple Silicon generation/APFS, signed/protected installer; B2B shared conflict and permission/payment Lab; AIF Supabase DEV access; authenticated Blog result; AVS and Workspace approved live values; Sub liveness."
+      "judgment": "신규 보고 근거·승인 비용·실행 금지 범위를 분리했다. 사용자 직접 승인 작업만 기존 세션으로 배정하고 공용 미커밋은 보존.",
+      "nextAction": "AVS 사용자 로그인, Workspace 승인 ZIP 결과, Admin 순차 리믹스/ETA, Blog 공용 등록 근거 회신, B2B 인계 및 Mac/SNS 합성 결과를 확인한다.",
+      "unverified": "AVS 인증 뒤 저장·재열기, Workspace 실제 ZIP 및 카탈로그, Admin 실호출 차감과 v1.74 후보, Sub 승계·B2B Lab/카드·Front/AGY 수신 또는 실기 조건, WP/중앙 0079 승인, Realty 자연 일부 실패 재시도."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
