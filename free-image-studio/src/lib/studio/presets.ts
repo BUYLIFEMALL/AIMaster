@@ -103,6 +103,21 @@ export type ModelState = { recommendedId?: string | null; defaultId?: string | n
  * 순서: 엔진이 이 가족에서 추천한 구성 → 엔진 전체 추천이 이 가족이면 그것 → 받아 둔 구성 가운데 쓸 수 있는 것
  *       → 쓸 수 있는 첫 구성 → 느리지만 되는 첫 구성. 없으면 null(엔진이 정하게 구성 이름을 보내지 않는다).
  */
+/** 이 가족의 구성 목록(엔진이 알려 준 순서 그대로, 번호가 있는 것만) — 이미지 생성 화면의 세부 모델 버튼(2026-11-28 주인님 「서브모델은 없는거야?」) */
+export function familyVariants(models: ModelState | null | undefined, family: string): ModelVariant[] {
+  const rows = (models?.families ?? []).find((f) => f.id === family)?.variants ?? [];
+  return rows.filter((r) => r && typeof r.id === "string" && r.id.startsWith(`${family}:`));
+}
+
+/**
+ * 실제로 보낼 구성 — 회원이 고른 구성이 지금 목록에 있고 쓸 수 있으면(unavailable 아님) 그것, 아니면 자동(pickVariantId).
+ * 고른 구성이 엔진에서 사라졌거나 못 쓰게 되면 조용히 자동으로 돌아간다(화면에 「직접 고름」을 보이지 않는다).
+ */
+export function resolveVariantId(models: ModelState | null | undefined, family: string, chosen: string | null | undefined): { id: string | null; manual: boolean } {
+  const pick = chosen ? familyVariants(models, family).find((v) => v.id === chosen && v.status !== "unavailable") : undefined;
+  return pick ? { id: pick.id, manual: true } : { id: pickVariantId(models, family), manual: false };
+}
+
 export function pickVariantId(models: ModelState | null | undefined, family: string): string | null {
   const rows = (models?.families ?? []).find((f) => f.id === family)?.variants ?? [];
   const usable = rows.filter((r) => r && typeof r.id === "string" && r.status !== "unavailable");

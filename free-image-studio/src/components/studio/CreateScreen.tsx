@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { BATCH_MAX, COPIES_MAX, adoptDraft, buildPlan, clearDraft, confirmUncertain, discardUncertain, draftStatus, loadCompose, parseEntries, saveCompose, saveDraft, setLineCopies, submitRemaining, type DraftStatus, type RunResult } from "@/lib/studio/batch";
-import { PRESETS, SIZE_CHOICES, findPreset, findSize, pickVariantId, type ModelState, type PresetId } from "@/lib/studio/presets";
+import { PRESETS, SIZE_CHOICES, familyVariants, findPreset, findSize, resolveVariantId, type ModelState, type PresetId } from "@/lib/studio/presets";
+import { gb } from "@/lib/studio/engineView";
 import { ART_STYLES, findArtStyle } from "@/lib/studio/artStyles";
 import { createTextCell } from "@/lib/convert/client";
 import { ConvertPanel } from "./ConvertPanel";
@@ -47,6 +48,8 @@ function CreateBody({ memberId }: { memberId: string }) {
   const setText = useCallback((next: string | ((current: string) => string)) => setTextState(textCell.set(next)), [textCell]);
   const [family, setFamily] = useState<FamilyChoice>("auto");
   const [seedText, setSeedText] = useState("");
+  // 모델(가족)마다 회원이 고른 세부 구성 — 없으면 자동(엔진 추천). 모델을 바꿔도 각자 고른 것을 기억한다(2026-11-28)
+  const [variantPicks, setVariantPicks] = useState<Record<string, string>>({});
   const [models, setModels] = useState<ModelState | null>(null);
   // 맡기다 만 묶음의 상태 — 이어 맡길 수 있는 장 / 연결이 바뀐 장 / 예전 형식이라 맡겼는지 알 수 없는 장.
   // 브라우저에 보관한 묶음과 접수 기록에서 그때그때 읽는다. leftTick은 「다시 읽으라」는 표시일 뿐이다.
@@ -68,7 +71,17 @@ function CreateBody({ memberId }: { memberId: string }) {
   const preset = findPreset(presetId)!;
   const size = findSize(sizeId)!;
   const familyId = family === "auto" ? preset.family : family;
-  const variantId = useMemo(() => pickVariantId(models, familyId), [models, familyId]);
+  const variants = useMemo(() => familyVariants(models, familyId), [models, familyId]);
+  const resolved = useMemo(() => resolveVariantId(models, familyId, variantPicks[familyId]), [models, familyId, variantPicks]);
+  const variantId = resolved.id;
+  const autoVariant = useMemo(() => resolveVariantId(models, familyId, null).id, [models, familyId]);
+  const pickVariant = (id: string | null) =>
+    setVariantPicks((p) => {
+      const n = { ...p };
+      if (id) n[familyId] = id;
+      else delete n[familyId];
+      return n;
+    });
   const fixedSeed = seedText.trim() === "" ? null : Number(seedText);
   // 장수는 줄마다 정한다(줄 끝 「x2」, 표시가 없으면 1장). 아래 줄 목록의 버튼이 그 표시를 고쳐 준다.
   const entries = useMemo(() => parseEntries(text), [text]);
@@ -291,8 +304,52 @@ ${line}` : line))} />
               </button>
             ))}
           </div>
-          <p className="mt-2 text-xs text-[var(--muted)]">{variantId ? `쓸 구성: ${variantId} (이 PC에 맞는 구성을 엔진이 골랐습니다)` : "구성은 엔진이 정합니다."}</p>
+          {variants.length > 0 && (
+            <div className="mt-4">
+              <p className="text-xs font-bold">세부 모델(구성) 선택 <span className="font-normal text-[var(--muted)]">· 같은 모델의 용량·품질 차이 판</span></p>
+              <div role="group" aria-label="세부 모델(구성)" className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                <button type="button" aria-pressed={!resolved.manual} onClick={() => pickVariant(null)} className={`${chip(!resolved.manual)} text-left`}>
+                  <span className="block">✨ 자동(권장)</span>
+                  <span className="mt-1 block text-xs font-normal text-[var(--muted)]">{autoVariant ? `이 PC에 맞는 ${autoVariant.split(":")[1]?.toUpperCase()}을(를) 엔진이 고릅니다` : "엔진이 정합니다"}</span>
+                </button>
+                {variants.map((v) => {
+                  const on = resolved.manual && variantId === v.id;
+                  const off = v.status === "unavailable";
+                  const badge = off ? "못 씀" : v.status === "slow" ? "느림" : v.tight ? "메모리 빠듯" : "";
+                  return (
+                    <button key={v.id} type="button" aria-pressed={on} disabled={off} onClick={() => pickVariant(v.id)} title={v.reason ?? ""} className={`${chip(on)} text-left disabled:opacity-40`}>
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <b>{v.quant ?? v.id.split(":")[1]}</b>
+                        {v.familyRecommended && <span className="rounded bg-[var(--accent)]/20 px-1.5 text-xs font-normal">추천</span>}
+                        {badge && <span className="text-xs font-normal text-amber-300">⚠ {badge}</span>}
+                      </span>
+                      <span className="mt-1 block text-xs font-normal text-[var(--muted)]">
+                        {[v.note ?? "", typeof v.recVramGB === "number" ? `권장 그래픽 메모리 ${v.recVramGB}GB` : "", v.installed ? "받아 둠" : `처음 쓸 때 받기 ${gb(v.downloadBytes)}`].filter(Boolean).join(" · ")}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-xs text-[var(--muted)]">받아 두지 않은 구성을 고르면 처음 그릴 때 엔진이 내려받습니다(수 GB, 시간이 걸립니다). 그래픽 메모리가 모자라면 엔진이 한 단계 작은 구성으로 다시 그릴 수 있습니다.</p>
+            </div>
+          )}
+          <p className="mt-2 text-xs text-[var(--muted)]">
+            {variantId ? `쓸 구성: ${variantId} (${resolved.manual ? "직접 고름" : "이 PC에 맞는 구성을 엔진이 골랐습니다"})` : "구성은 엔진이 정합니다."}
+          </p>
         </div>
+
+        <details className={card}>
+          <summary className="cursor-pointer text-sm font-bold">⚙ 세부 옵션(시드)</summary>
+          <div className="mt-3 space-y-4 text-sm">
+            <div>
+              <label htmlFor="seed" className="font-bold">
+                시드(비워 두면 그림마다 무작위)
+              </label>
+              <input id="seed" inputMode="numeric" value={seedText} onChange={(e) => setSeedText(e.target.value.replace(/\D/g, "").slice(0, 10))} className="mt-2 block w-40 rounded-xl border border-[var(--line)] bg-transparent px-3 py-2" />
+              <p className="mt-1 text-xs text-[var(--muted)]">같은 시드·같은 설명·같은 구성이면 같은 그림이 나옵니다.</p>
+            </div>
+          </div>
+        </details>
 
       <section className={card}>
         <h2 className="text-sm font-bold">1. 용도</h2>
@@ -388,18 +445,6 @@ ${line}` : line))} />
           </ul>
         )}
       </section>
-
-      <details className={card}>
-        <summary className="cursor-pointer text-sm font-bold">⚙ 세부 옵션(시드)</summary>
-        <div className="mt-3 space-y-4 text-sm">
-          <div>
-            <label htmlFor="seed" className="font-bold">
-              시드(비워 두면 그림마다 무작위)
-            </label>
-            <input id="seed" inputMode="numeric" value={seedText} onChange={(e) => setSeedText(e.target.value.replace(/\D/g, "").slice(0, 10))} className="mt-2 block w-40 rounded-xl border border-[var(--line)] bg-transparent px-3 py-2" />
-          </div>
-        </div>
-      </details>
 
       {error && (
         <p role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">
