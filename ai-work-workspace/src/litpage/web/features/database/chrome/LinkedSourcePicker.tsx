@@ -15,6 +15,7 @@ import { Icon } from '../../../components/Icon.tsx';
 import { PageIcon } from '../../shell/PageIcon.tsx';
 import { viewsOfSource } from '../sources/sources.ts';
 import { tx } from '../../shell/i18n.ts';
+import { localizeViewName } from '#shared/database/viewName.ts';
 
 interface Result {
   collectionId: string;
@@ -80,7 +81,7 @@ export function ViewStep({ source, onChoose, onBack, close }: { source: Collecti
   const [q, setQ] = useState('');
   const [more, setMore] = useState(false);
   const all = useMemo(() => viewsOfSource(source), [source]);
-  const list = all.filter((v) => !q || (v.name || viewTypeMeta(v.type).label).toLowerCase().includes(q.toLowerCase()));
+  const list = all.filter((v) => !q || (localizeViewName(v.name, v.type, tx) || tx(viewTypeMeta(v.type).label)).toLowerCase().includes(q.toLowerCase()));
   const shown = q || more ? list : list.slice(0, 7);
   const name = toPlainText(source.name as never) || tx('Untitled');
   return (
@@ -104,7 +105,7 @@ export function ViewStep({ source, onChoose, onBack, close }: { source: Collecti
             <div className="nc-menu-section-title">Views on {name}</div>
             {shown.map((v) => (
               <div key={v.id} role="menuitem" className="nc-menu-item nc-link-source-view" onClick={() => onChoose({ copyViewId: v.id, type: v.type as ViewType })}>
-                <div className="nc-menu-item-inner"><div className="nc-menu-icon"><Icon name={viewTypeMeta(v.type).icon} size={20} /></div><div className="nc-menu-label nc-ellipsis">{v.name || viewTypeMeta(v.type).label}</div></div>
+                <div className="nc-menu-item-inner"><div className="nc-menu-icon"><Icon name={viewTypeMeta(v.type).icon} size={20} /></div><div className="nc-menu-label nc-ellipsis">{localizeViewName(v.name, v.type, tx) || tx(viewTypeMeta(v.type).label)}</div></div>
               </div>
             ))}
             {!q && !more && list.length > 7 && (

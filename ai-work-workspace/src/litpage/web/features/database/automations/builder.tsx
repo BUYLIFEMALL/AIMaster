@@ -27,6 +27,7 @@ import { ButtonTriggerSection, TriggerSection } from './triggers.tsx';
 import './automations.css';
 import { getLocale, tx } from '../../shell/i18n.ts';
 import { runMessageKo } from './runMessageKo.ts';
+import { localizeViewName } from '#shared/database/viewName.ts';
 
 function lookups(collectionId: string, surface: 'automation' | 'button_property', webhooksAllowed: boolean) {
   return {
@@ -106,7 +107,7 @@ function AutomationBuilder({ collectionId, automationId, close, state, initial }
       { items: [{ id: 'all', label: collectionName(col), icon: 'collection', description: tx('Whole dataset'), checked: draft.scope?.type !== 'view', onSelect: () => update({ scope: { type: 'collection' } }) }] },
       { title: tx('Views'), items: viewsOf(collectionId).filter((v) => !['form', 'dashboard', 'chart'].includes(v.type)).map((v) => {
         const n = countActive(combinedFilter(v) ?? null, col?.schema);
-        return { id: v.id, label: v.name || tx('Untitled view'), icon: viewIcon(v.type), description: n ? `${n} ${n === 1 ? 'filter' : 'filters'}` : 'Every entry in this layout', checked: draft.scope?.type === 'view' && draft.scope.view_id === v.id, onSelect: () => update({ scope: { type: 'view', view_id: v.id } }) };
+        return { id: v.id, label: localizeViewName(v.name, v.type, tx) || tx('Untitled view'), icon: viewIcon(v.type), description: n ? `${n} ${n === 1 ? 'filter' : 'filters'}` : 'Every entry in this layout', checked: draft.scope?.type === 'view' && draft.scope.view_id === v.id, onSelect: () => update({ scope: { type: 'view', view_id: v.id } }) };
       }) },
     ],
   }, { placement: 'bottom-start', parent: overlayIdOf(anchor), backdrop: 'transparent' });

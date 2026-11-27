@@ -14,6 +14,7 @@ import { addView, deleteView, duplicateView, renameView, reorderViews, updateVie
 import { confirmDialog } from '../../page/confirm.tsx';
 import { TRIM_VIEW_TYPES } from '../../shell/trimPolicy.ts';
 import { tx } from '../../shell/i18n.ts';
+import { localizeViewName } from '#shared/database/viewName.ts';
 
 export function viewIcon(type: string): string {
   return viewTypeMeta(type).icon;
@@ -229,7 +230,7 @@ export function ViewTabs({ block, views, activeId, collection, readOnly, onSelec
             aria-selected={measuring ? undefined : active}
             aria-haspopup="dialog"
             className={`lit-collection-view-tab ${active ? 'active' : ''}`}
-            data-tooltip={measuring ? undefined : v.name}
+            data-tooltip={measuring ? undefined : localizeViewName(v.name, v.type, tx)}
             data-tooltip-sub={measuring ? undefined : (v.format as any)?.description || `${tx(viewTypeMeta(v.type).label)} view of ${toPlainText(collection?.name as any) || tx('Untitled')}`}
             onClick={(e) => {
               if (measuring) return;
@@ -238,7 +239,7 @@ export function ViewTabs({ block, views, activeId, collection, readOnly, onSelec
             }}
           >
             {display !== 'text' && <Icon name={viewIcon(v.type)} size={20} className="nc-view-tab-icon" />}
-            {display !== 'icon' && <span className="nc-view-tab-name">{v.name || tx(viewTypeMeta(v.type).label)}</span>}
+            {display !== 'icon' && <span className="nc-view-tab-name">{localizeViewName(v.name, v.type, tx) || tx(viewTypeMeta(v.type).label)}</span>}
           </div>
         </div>
       </div>
@@ -259,7 +260,7 @@ export function ViewTabs({ block, views, activeId, collection, readOnly, onSelec
               width: 290,
               search: 'Find a layout...',
               sections: [
-                { items: views.map((v) => ({ id: v.id, label: v.name, icon: viewIcon(v.type), checked: v.id === activeId, onSelect: () => onSelect(v.id) })) },
+                { items: views.map((v) => ({ id: v.id, label: localizeViewName(v.name, v.type, tx), icon: viewIcon(v.type), checked: v.id === activeId, onSelect: () => onSelect(v.id) })) },
                 ...(readOnly ? [] : [{ items: [
                   { id: 'new', label: tx('New view'), icon: 'plus', onSelect: () => { setTimeout(() => openAddViewMenu(e.currentTarget as HTMLElement, { block, collection, onCreated: (id) => onAdded(id) }), 0); } },
                   { id: 'source', label: tx('Create a dataset'), icon: 'squareOnSquarePlus', onSelect: () => { const a = e.currentTarget as HTMLElement; setTimeout(() => void import('../sources/ManageSources.tsx').then((m) => m.openAddDataSource(a, block)), 0); } },

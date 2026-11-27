@@ -87,3 +87,5 @@
 ## 맥미니 작업 기록
 
 (여기부터 맥미니 세션이 추가합니다)
+
+- 2026-11-28 Claude-macworkspace: ① WS-MAC-TABLE-LABEL-SCOPE 읽기 검토 제출(`msg_6b144c96e823`) ② 주인님 「A안으로 진행해」 → 보기 이름 화면 번역 `shared/database/viewName.ts` + 표시 9곳 + 단위 시험(로컬 커밋, 미푸시·미배포). 상세: `docs/IMPROVEMENTS.md` 맨 위 목록 「WS-MAC-TABLE-LABEL A안」. GT1 요청: `npm test` 전체·브라우저 확인.

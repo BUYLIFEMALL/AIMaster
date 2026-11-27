@@ -13,13 +13,14 @@ import { openKeepMenu } from '../database/automations/keepMenu.ts';
 import { openOverlay, PopoverSurface, type Anchor } from '../../components/overlay.tsx';
 import { records } from '../../lib/store/records.ts';
 import { toPlainText } from '#shared/richtext.ts';
-import { t } from '../shell/i18n.ts';
+import { t, tx } from '../shell/i18n.ts';
 import { loadPage } from '../page/usePageLoader.ts';
 import { openRecurrenceEditor } from '../database/automations/recurrence.tsx';
 import { spaceMembers } from '../search/filterMenus.tsx';
 import '../database/automations/automations.css';
 import type { AgentDetail } from './agentsApi.ts';
 import { openChecklist, openResourcePicker, ResourceIcon, Toggle } from './ui.tsx';
+import { localizeViewName } from '#shared/database/viewName.ts';
 
 const NAV: { type: TriggerType; label: [string, string]; icon: string }[] = [
   { type: 'lit.page_created', label: ['workflow.agent.triggers.nav.lit.pageCreated', 'A page enters a database'], icon: 'agentPageAdd' },
@@ -140,7 +141,7 @@ function TriggerPane({ d, initial, isNew, close, onSave, onDelete }: { d: AgentD
     sections: [{
       items: [
         { label: t('lp.agents.entire_database', 'Entire database'), icon: 'agentDatabase', checked: !tr.view_id, onSelect: () => set({ view_id: undefined }) },
-        ...views.map((v) => ({ label: v.name || t('lp.agents.untitled_view', 'Untitled view'), icon: 'viewTable', checked: tr.view_id === v.id, onSelect: () => set({ view_id: v.id }) })),
+        ...views.map((v) => ({ label: localizeViewName(v.name, v.type, tx) || t('lp.agents.untitled_view', 'Untitled view'), icon: 'viewTable', checked: tr.view_id === v.id, onSelect: () => set({ view_id: v.id }) })),
       ],
     }],
   }, { placement: 'bottom-start' });
@@ -180,7 +181,7 @@ function TriggerPane({ d, initial, isNew, close, onSave, onDelete }: { d: AgentD
           <div className="nc-agent-field">
             <div className="nc-agent-field-label">{t('lp.agents.select_view', 'Select view')}</div>
             <div role="button" className="nc-agent-select" onClick={(e) => viewMenu(e.currentTarget)}>
-              <span className="nc-ellipsis">{view ? view.name || t('lp.agents.untitled_view', 'Untitled view') : t('lp.agents.entire_database', 'Entire database')}</span>
+              <span className="nc-ellipsis">{view ? localizeViewName(view.name, view.type, tx) || t('lp.agents.untitled_view', 'Untitled view') : t('lp.agents.entire_database', 'Entire database')}</span>
               <Icon name="arrowChevronSingleDownSmall" size={12} />
             </div>
           </div>

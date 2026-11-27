@@ -29,6 +29,7 @@ import { setDashboardMode, useDashboardMode, useEffectiveView, withExtraFilters 
 import { TRIM_VIEW_TYPES } from '../../../shell/trimPolicy.ts';
 import './dashboard.css';
 import { tx } from '../../../shell/i18n.ts';
+import { localizeViewName } from '#shared/database/viewName.ts';
 
 export interface DashboardWidget { id: string; view_id: string; /** relative width in its row (default 1) */ width?: number }
 export interface DashboardRow { id: string; height?: number; widgets: DashboardWidget[] }
@@ -159,7 +160,7 @@ function Widget({ widget, wv, rowIndex, index, rowCount, rowsTotal, props, editi
         data-tooltip={editing ? tx('Drag to reposition') : undefined}
       >
         <Icon name={viewIcon(wv.type)} size={16} color="var(--lp-icon-secondary)" />
-        <span className="nc-dash-widget-title">{wv.name || tx(viewTypeMeta(wv.type).label)}</span>
+        <span className="nc-dash-widget-title">{localizeViewName(wv.name, wv.type, tx) || tx(viewTypeMeta(wv.type).label)}</span>
         {!props.readOnly && <div role="button" className="nc-dash-widget-more" aria-label={tx('Widget options')} data-tooltip={tx('Widget options')} onClick={menu}><Icon name="ellipsis" size={16} /></div>}
       </div>
       <div className="nc-dash-widget-body lit-scroller vertical">
