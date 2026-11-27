@@ -206,7 +206,7 @@ export default function AttentionComposer({ userId, schedulerReady, operationAcc
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{PERSONAS.map((persona) => {
         const active = personaId === persona.id;
         const busy = generatingLabel === persona.name;
-        return <div key={persona.id} className={`rounded-2xl border p-5 text-left shadow-sm transition ${active ? "border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-200" : "border-neutral-200 bg-neutral-50/40"}`}>
+        return <div key={persona.id} className={`min-w-0 rounded-2xl border p-5 text-left shadow-sm transition ${active ? "border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-200" : "border-neutral-200 bg-neutral-50/40"}`}>
           <span className="flex flex-wrap items-center justify-between gap-2"><span className="text-base font-bold text-neutral-900">{persona.emoji} {persona.name}</span><span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${active ? "bg-emerald-600 text-[#ffffff]" : "bg-amber-100 text-amber-800"}`}>{persona.badge}</span></span>
           <span className="mt-2 block text-sm text-neutral-600">{persona.tagline}</span>
           <p className="mt-3 truncate text-xs text-neutral-500" title={persona.defaultTopic}>추천 주제: {persona.defaultTopic}</p>

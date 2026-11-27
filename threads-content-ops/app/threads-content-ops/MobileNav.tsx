@@ -26,7 +26,7 @@ export default function MobileNav({ email }: { email: string }) {
         </div>
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700 transition hover:bg-neutral-100"
+          className="flex h-11 w-11 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700 transition hover:bg-neutral-100"
           aria-label="메뉴 열기"
         >
           {isOpen ? <X size={20} /> : <Menu size={20} />}
@@ -48,7 +48,8 @@ export default function MobileNav({ email }: { email: string }) {
               <span className="text-sm font-extrabold text-neutral-900">전체 메뉴</span>
               <button
                 onClick={() => setIsOpen(false)}
-                className="rounded-lg p-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+                className="flex h-11 w-11 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+                aria-label="메뉴 닫기"
               >
                 <X size={18} />
               </button>

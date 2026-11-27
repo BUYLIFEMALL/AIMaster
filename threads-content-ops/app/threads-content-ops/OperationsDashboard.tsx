@@ -86,7 +86,7 @@ export default function OperationsDashboard({ accounts, posts, postCounts, confi
                 {account && <TokenStatusBadge tokenExpiresAt={account.token_expires_at} variant="dark" />}
               </div>
             </div>
-            <Link href="/threads-content-ops?tab=create" className="btn-3d-amber">
+            <Link href="/threads-content-ops?tab=create" className="btn-3d-amber min-h-11">
               <Sparkles size={16} /> + 새 바이럴 초안 생성
             </Link>
           </div>
@@ -209,19 +209,19 @@ export default function OperationsDashboard({ accounts, posts, postCounts, confi
       {/* 3. 메인 파이프라인 & 1:1 모바일 폰 뷰파인더 덱 목업 */}
       <div className="grid gap-6 lg:grid-cols-[1.3fr_minmax(340px,0.9fr)]">
         {/* 좌측: 즉시 작업 허브 & 실제 작업 진행 */}
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm md:p-6">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-base font-extrabold text-neutral-900 flex items-center gap-2">
-                  <Sparkles size={18} className="text-amber-500" />
+                  <Sparkles size={18} className="text-amber-500 shrink-0" />
                   즉시 실행 퀵스타트 파이프라인
                 </h3>
                 <p className="mt-1 text-xs text-neutral-600">
                   원하는 소스를 선택해 500자 바이럴 초안을 즉시 생성하고 검토 후 발행합니다.
                 </p>
               </div>
-              <Link className="btn-3d-threads shrink-0 text-xs py-2 px-3.5" href="/threads-content-ops?tab=create">
+              <Link className="btn-3d-threads inline-flex min-h-11 shrink-0 items-center justify-center text-xs py-2 px-3.5" href="/threads-content-ops?tab=create">
                 스튜디오 열기 &rarr;
               </Link>
             </div>
@@ -262,7 +262,7 @@ export default function OperationsDashboard({ accounts, posts, postCounts, confi
                 <ListChecks size={18} className="text-amber-500" />
                 <h3 className="text-sm font-extrabold text-neutral-900">최근 발행 및 초안 작업 이력</h3>
               </div>
-              <Link href="/threads-content-ops?tab=manage" className="text-xs font-bold text-amber-600 hover:underline">
+              <Link href="/threads-content-ops?tab=manage" className="inline-flex min-h-11 shrink-0 items-center text-xs font-bold text-amber-600 hover:underline">
                 보관함 전체보기 &rarr;
               </Link>
             </div>
@@ -301,7 +301,7 @@ export default function OperationsDashboard({ accounts, posts, postCounts, confi
         </div>
 
         {/* 우측: 1:1 스마트폰 모바일 피드 뷰파인더 덱 목업 */}
-        <div className="flex flex-col items-center">
+        <div className="flex min-w-0 flex-col items-center">
           <div className="w-full mb-2 flex items-center justify-between px-2">
             <span className="text-xs font-black text-neutral-900 flex items-center gap-1.5">
               <Smartphone size={16} className="text-amber-500" />
@@ -368,13 +368,13 @@ export default function OperationsDashboard({ accounts, posts, postCounts, confi
 
       {/* 4. 운영·API 상태 & 예약 작업 */}
       <section className="grid gap-6 md:grid-cols-2">
-        <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
-            <div className="flex items-center gap-2">
-              <Settings2 size={18} className="text-amber-500" />
+        <div className="min-w-0 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-2 border-b border-neutral-100 pb-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <Settings2 size={18} className="text-amber-500 shrink-0" />
               <h3 className="text-sm font-extrabold text-neutral-900">운영 및 API 연결 상태</h3>
             </div>
-            <Link href="/threads-content-ops?tab=settings" className="text-xs font-bold text-amber-600 hover:underline">
+            <Link href="/threads-content-ops?tab=settings" className="inline-flex min-h-11 shrink-0 items-center text-xs font-bold text-amber-600 hover:underline">
               설정 열기 &rarr;
             </Link>
           </div>
@@ -388,13 +388,13 @@ export default function OperationsDashboard({ accounts, posts, postCounts, confi
           </div>
         </div>
 
-        <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
-            <div className="flex items-center gap-2">
-              <CalendarClock size={18} className="text-amber-500" />
+        <div className="min-w-0 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-2 border-b border-neutral-100 pb-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <CalendarClock size={18} className="text-amber-500 shrink-0" />
               <h3 className="text-sm font-extrabold text-neutral-900">예약 발행 스케줄러 현황</h3>
             </div>
-            <Link className="btn-3d-threads text-xs py-1.5 px-3" href="/threads-content-ops?tab=manage">
+            <Link className="btn-3d-threads inline-flex min-h-11 shrink-0 items-center justify-center text-xs py-1.5 px-3" href="/threads-content-ops?tab=manage">
               예약 관리
             </Link>
           </div>
@@ -403,14 +403,14 @@ export default function OperationsDashboard({ accounts, posts, postCounts, confi
             {scheduled.length ? (
               <div className="mt-3 divide-y divide-neutral-100 rounded-xl border border-neutral-200">
                 {scheduled.map((post) => (
-                  <div className="flex items-center justify-between p-3 text-xs" key={post.id}>
-                    <span className="font-extrabold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-3 text-xs" key={post.id}>
+                    <span className="shrink-0 font-extrabold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
                       {post.scheduled_at ? formatDate(post.scheduled_at) : "시간 미지정"}
                     </span>
-                    <span className="truncate max-w-[200px] text-neutral-700 font-medium">
+                    <span className="min-w-0 flex-1 truncate text-neutral-700 font-medium">
                       {post.body}
                     </span>
-                    <span className="text-[11px] font-bold text-sky-600">예약 대기</span>
+                    <span className="shrink-0 text-[11px] font-bold text-sky-600">예약 대기</span>
                   </div>
                 ))}
               </div>
