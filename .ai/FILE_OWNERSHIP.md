@@ -1973,3 +1973,4 @@ ENGINE-IMAGE-FOLDER-SHOWN-091-MAC-REQ / CC-MUSIC-01: 주인님 「진행해」(2
 ENGINE-091-FOLDER-SHOWN-APPLY / CC-MUSIC-01 Claude-music: 주인님 「진행해」(2026-11-28), Mac 독립 통과 msg_d5f1e0cf2272. free-music-studio/engine/src/gateway.mjs·engine/tests/modelRootGateway.test.mjs(확정 패치 ca23a4e7 적용)·engine/src/main.mjs VERSION·desktop/package.json version(0.9.1). 설치판 빌드·공개·배포 0.
 ENGINE-091-FOLDER-SHOWN-APPLY·ENGINE-IMAGE-FOLDER-SHOWN-091-MAC-REQ / CC-MUSIC-01 해제: 20e54be85·a7fbdf34d, 0.9.1 로컬 설치 후보 D:\Tools\fms-engine091-20e54be85(sha 966e5be8…). 공개·배포 0.
 FMS-ENGINE-091-RELEASE / CC-MUSIC-01: 주인님 질문 창 「지금 공개」(2026-11-28, Admin 최종 msg_6bd81a3ff2e2). free-music-studio/src/lib/version.ts(v1.76)·public/downloads/engine-latest.json(0.9.1)·public/downloads/AI-Free-Music-Engine-Setup-0.9.1.exe(git 제외). Vercel 빌드 1회(Master 순번 뒤)·DB v1.76.
+FMS-ENGINE-091-RELEASE / CC-MUSIC-01 해제: 0.9.1 공개 완료(웹 v1.76 dpl_74e6E6n6bX4EqcvafrbtEty1yrGk, 릴리스 372040318, DB v1.76).
