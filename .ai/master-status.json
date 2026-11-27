@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T07:42:13.922Z",
+  "checkedAt": "2026-11-27T07:44:01.766Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -137,11 +137,11 @@
       "owner": "AG-UI-01",
       "reviewer": "CX-MASTER-01",
       "title": "공급사 하위 화면의 44px 미달 조작 요소 격리 검수",
-      "status": "reviewing",
-      "delivery": "shared_three_path_commit_verified_release_report_pending",
+      "status": "done",
+      "delivery": "shared_three_path_commit_and_release_verified",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/suppliers/{reinvite-button,pending-products,invite-form}.tsx",
-      "next": "공유 커밋과 기대 blob은 확인했다. 담당 해제 보고를 기다린다.",
-      "evidence": "msg_ca26f0d6bbc6 raised child sizes; fixed 029f9ab9f, three clean blobs 05ea2b69578acb467ceaf3e8ee9c4dc6c33d4ee5 / 34bdbe70a8be150d2bedcb09ecf1a4ce33b722eb / d437d1c8a61f9c054efbbdf8d9e86a5f934c4c92. Registered 72f24e9b6, sent msg_b010e5b89e06. msg_77035b06b70a: owner 375px no overflow, 44px reinvite + pending 6/6 + invite 7/7, zero writes/tsc errors. Patch c70e7615e7246104d960575863408d8d9d1b48783f6a1337a72001075000782b and results JSON 0a9a7f5072415adb16462470060ec8f6447538b67747a089f8bbfc6ee1da4db5 verified. Exact three clean files and strict apply check. Expected blobs 03bfb8754fa4eb972bc79b4c25f164bcde5df0c3 / 29f024f2c4f1e071fe3a6b2f9d571158048bc23c / 9fbf055781587726599a056ff7979b84b2cda947. Registered ce6322ddf, sent msg_b769c5454198. Shared commit and exactly three paths/blobs checked on Git; all clean. Formal owner release message not yet received.",
+      "next": "다음 몰 배포용 접근성 10경로의 고정 지문을 정리한다. 실제 계정·VoiceOver·배포는 별도다.",
+      "evidence": "msg_ca26f0d6bbc6 raised child sizes; fixed 029f9ab9f, three clean blobs 05ea2b69578acb467ceaf3e8ee9c4dc6c33d4ee5 / 34bdbe70a8be150d2bedcb09ecf1a4ce33b722eb / d437d1c8a61f9c054efbbdf8d9e86a5f934c4c92. Registered 72f24e9b6, sent msg_b010e5b89e06. msg_77035b06b70a: owner 375px no overflow, 44px reinvite + pending 6/6 + invite 7/7, zero writes/tsc errors. Patch c70e7615e7246104d960575863408d8d9d1b48783f6a1337a72001075000782b and results JSON 0a9a7f5072415adb16462470060ec8f6447538b67747a089f8bbfc6ee1da4db5 verified. Exact three clean files and strict apply check. Expected blobs 03bfb8754fa4eb972bc79b4c25f164bcde5df0c3 / 29f024f2c4f1e071fe3a6b2f9d571158048bc23c / 9fbf055781587726599a056ff7979b84b2cda947. Registered ce6322ddf, sent msg_b769c5454198. Shared commit and exactly three paths/blobs checked on Git; all clean. Formal owner release message not yet received. msg_ec7c5be5ca31 confirms exact commit 2d8fccdc0fa5a2bfc42afe8774259daf90524c61 and release. Three current target paths clean; coupon WIP preserved. Ten-path readback msg_647667b831e2.",
       "sha": "2d8fccdc0fa5a2bfc42afe8774259daf90524c61"
     },
     {
@@ -8686,9 +8686,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "AI 자동 블로그 고정 e9eca638 20경로 합본 검수",
       "status": "reviewing",
-      "delivery": "owner_actual_isolated_browser_pass_release_identity_pending",
-      "next": "운영 v1.92의 실제 Vercel ID/도메인과 복귀 지문을 고정한 뒤 배포 승인을 판단한다.",
-      "evidence": "msg_b07ec1f08788 fixed owner offline 50/50+149/149+6/6, source/summary SHA verified; msg_aea02b6c7ada plan, msg_138ecfa769da scope then msg_94d07ef0d65f actual isolated browser and 2 Flight 200 with result SHA-256 5605bc43c9c5315e2efe0afc020ad5c29b923ade5523f900e3aae632dac34a8a verified; release prep msg_98e96a6dc2c0."
+      "delivery": "production_identity_reconciled_two_runtime_differences_review_queued",
+      "next": "운영 두 런타임 경로의 실제 내용을 대조하고 보존할 방식을 판정한다. 후보 배포는 보류다.",
+      "evidence": "msg_b07ec1f08788 fixed owner offline 50/50+149/149+6/6, source/summary SHA verified; msg_aea02b6c7ada plan, msg_138ecfa769da scope then msg_94d07ef0d65f actual isolated browser and 2 Flight 200 with result SHA-256 5605bc43c9c5315e2efe0afc020ad5c29b923ade5523f900e3aae632dac34a8a verified; release prep msg_98e96a6dc2c0. msg_a03f8b1d9184 report SHA-256 711dcdcbe21ab9fc0a23121be93292b3672c8889452377eca325042df5ccbb62 verified. Owner read alias READY dpl_7h5EbsMUng9JbAtuZ9ykXFpEwu2t; original seven candidate paths match with four EOL-only, thirteen new absent. Production uploads app/auth/page.tsx, app/layout.tsx and docs/IMPROVEMENTS.md differ outside the twenty-path candidate. Follow-up msg_147d656c2d7e queued due to typed unsent terminal input; receipt not yet verified."
     },
     {
       "task_id": "AG-UI-DISCOVERY-BACKLOG-REGISTERED-20261127",
