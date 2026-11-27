@@ -1868,3 +1868,5 @@ EBIZ-Q07-NOTICE-EXACT / Codex-ebiz(CC-ECOM-01) 해제: 제품 두 경로 b181c09
 MOV-AVS-ASSET-ERROR-MAC / CC-MOVIE-01 등록: Master msg_edf68a9267ed. D:/VideoQA/20261127/MOV-AVS-ASSET-LOOKUP-ERROR-5PATH-934f2189.zip과 .ai/results/MOV-AVS-AIF-ASSET-ISOLATION-SCOPE-CC-MOVIE-01.md 인계 절만. 제품은 blob·점유 읽기 전용.
 
 MOV-AVS-ASSET-ERROR-MAC / CC-MOVIE-01 해제: 점유 f12ae2008, 결과 dc55a6169. 공유 5 blob·관련 점유 대조, 읽기 전용 ZIP 지문·MacMini 및 Music 전달. 제품·동기화·운영 변경 없음.
+
+MOV-Q07-STORYBOARD-NOTICE / CC-MOVIE-01 등록: Master msg_cb85a3e456ff. .ai/results/MOV-Q07-STORYBOARD-NOTICE-CC-MOVIE-01.md 한 경로. cinematic-storyboard-studio/src/proxy.ts는 임시 사본에서만.
