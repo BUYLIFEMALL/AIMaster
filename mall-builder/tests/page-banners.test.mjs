@@ -8,8 +8,8 @@ const IMG = "https://example.supabase.co/storage/v1/object/public/mall-builder-p
 const SHOP = new URL("../src/app/s/[store]/(shop)/", import.meta.url);
 const read = (p) => readFileSync(new URL(p, SHOP), "utf8");
 
-test("화면은 9곳(2차 주문 내역·문의·견적 포함), 결제·주문서·약관은 없음", () => {
-  assert.deepEqual([...PAGE_BANNER_KEYS], ["cart", "search", "notices", "faq", "my", "reseller", "orders", "inquiries", "quotes"]);
+test("화면은 10곳(주문 내역·문의·견적·빠른 주문 포함), 결제·주문서·약관은 없음", () => {
+  assert.deepEqual([...PAGE_BANNER_KEYS], ["cart", "search", "notices", "faq", "my", "reseller", "orders", "inquiries", "quotes", "quick_order"]);
   for (const k of PAGE_BANNER_KEYS) assert.ok(PAGE_BANNER_LABEL[k]);
 });
 
@@ -56,8 +56,8 @@ test("저장 → 읽기 왕복이 같음", () => {
   assert.deepEqual(readList(v.value), v.value);
 });
 
-test("11개 화면(비회원 장바구니·공지 상세·주문 내역·문의·견적 포함)에 배너 한 줄씩, 화면 키가 맞음", () => {
-  const map = { "cart/page.tsx": "cart", "cart/guest-cart.tsx": "cart", "notices/[id]/page.tsx": "notices", "search/page.tsx": "search", "notices/page.tsx": "notices", "faq/page.tsx": "faq", "my/page.tsx": "my", "r/[code]/page.tsx": "reseller", "orders/page.tsx": "orders", "inquiries/page.tsx": "inquiries", "quotes/page.tsx": "quotes" };
+test("12개 화면(비회원 장바구니·공지 상세·주문 내역·문의·견적·빠른 주문 포함)에 배너 한 줄씩, 화면 키가 맞음", () => {
+  const map = { "cart/page.tsx": "cart", "cart/guest-cart.tsx": "cart", "notices/[id]/page.tsx": "notices", "search/page.tsx": "search", "notices/page.tsx": "notices", "faq/page.tsx": "faq", "my/page.tsx": "my", "r/[code]/page.tsx": "reseller", "orders/page.tsx": "orders", "inquiries/page.tsx": "inquiries", "quotes/page.tsx": "quotes", "quick-order/page.tsx": "quick_order" };
   for (const [f, k] of Object.entries(map)) {
     const s = read(f);
     assert.equal((s.match(/<PageBanner /g) ?? []).length, 1, f);
