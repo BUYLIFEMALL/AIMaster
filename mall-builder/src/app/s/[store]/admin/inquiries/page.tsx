@@ -36,9 +36,9 @@ export default async function AdminInquiriesPage({ params, searchParams }: { par
               <span className="text-xs text-gray-400">{formatDateTime(q.created_at)}</span>
               {q.is_hidden && <span className="rounded bg-gray-200 px-1.5 text-xs">숨김</span>}
             </p>
-            <p className="mt-0.5 text-xs text-gray-500">
-              {q.product_id && q.product && <Link href={`/s/${store.slug}/p/${q.product_id}#inquiries`} className="underline">{q.product.name}</Link>}
-              {q.order_id && q.order && <> · <Link href={`/s/${store.slug}/admin/orders/${q.order_id}`} className="underline">주문 {q.order.order_no}</Link></>}
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-gray-500">
+              {q.product_id && q.product && <Link href={`/s/${store.slug}/p/${q.product_id}#inquiries`} className="inline-flex min-h-11 items-center underline">{q.product.name}</Link>}
+              {q.order_id && q.order && <> · <Link href={`/s/${store.slug}/admin/orders/${q.order_id}`} className="inline-flex min-h-11 items-center underline">주문 {q.order.order_no}</Link></>}
             </p>
             <p className="mt-1 whitespace-pre-line">{q.body}</p>
             <form action={answerInquiryAction.bind(null, store.slug, q.id)} className="mt-2 flex flex-wrap items-end gap-2">
