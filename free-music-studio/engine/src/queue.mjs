@@ -12,6 +12,7 @@ const FINISHED = new Set(["done", "failed", "cancelled", "interrupted"]);
 export const KEEP_FINISHED = 100;
 export const KEEP_DAYS = 30;
 export const MAX_QUEUED = 50;
+export const SAVE_RETRY_MS = [5000, 30000, 60000]; // 0.9.0: 실행 중 저장 실패 뒤 다시 시도 간격(계속 실패하면 마지막 간격으로 고정)
 export const REMOVED_KEEP = 200; // 0.9.0: 범위별로 남기는 정리·삭제된 접수 번호 수
 
 /** 화면에 보낼 모양 — 생성 요청 원문(task)과 원곡 파일 경로는 빼고 기록용 정보만 */
@@ -55,7 +56,7 @@ export function sharedTurn(job, other) {
  * 「일시정지한 범위」(paused)를 함께 저장한다. 기존 queue.json은 이 옵션 없이 예전 모양 그대로.
  * writeFileImpl·renameImpl: 시험에서 저장 하나하나를 골라 실패시키려고 바꿔 끼우는 칸(기본은 실제 fs 함수, createScopedTokens와 같은 방식).
  */
-export function createQueue({ file, run, canRun = () => true, onFinished = () => {}, onDrop = () => {}, log = () => {}, now = Date.now, failClosed = false, onQueuedCancel = () => {}, validate = () => true, scopeRecords = false, writeFileImpl = writeFile, renameImpl = rename }) {
+export function createQueue({ file, run, canRun = () => true, onFinished = () => {}, onDrop = () => {}, log = () => {}, now = Date.now, failClosed = false, onQueuedCancel = () => {}, validate = () => true, scopeRecords = false, writeFileImpl = writeFile, renameImpl = rename, retryDelays = SAVE_RETRY_MS }) {
   let jobs = [];
   const adding = new Map(); // 0.9.0: 넣은 뒤 아직 저장 중인 작업 → 저장 결과(true/false) 약속. 같은 접수 번호 재요청이 기다린다
   // 0.9.0(Master msg_68b71096e4a6): 아직 저장이 확정되지 않은 새 작업. 어떤 저장도 이 작업들을 파일에 쓰지 않는다(자기 저장만 예외) —
@@ -88,6 +89,9 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
     const pausedOut = c.pause ? withPause(paused, c.pause) : paused; // 확정된 멈춤 + 이번 변경 하나만
     await writeFileImpl(tmp, JSON.stringify(scopeRecords ? { jobs: rows, removed, paused: pausedOut } : { jobs: rows }, null, 2));
     await renameImpl(tmp, file);
+    dirty = false; // 어떤 저장이든 성공하면 밀린 완료 기록도 함께 파일에 들어갔다
+    retryStep = 0;
+    yielding = false;
     return pausedOut;
   };
   const save = (c) => (saving = saving.catch(() => {}).then(() => saveNow(c)));
@@ -151,6 +155,32 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
   // 0.9.0(Master msg_4a76545c1d7f): 멈춤·재개 요청은 들어온 순서대로 하나씩 — 앞 요청이 확정·실패로 끝난 뒤에 다음 요청이 상태를 본다.
   // (같은 범위 멈춤 저장이 도는 동안 재개가 확정 전 상태만 보고 바로 성공을 돌려주면, 뒤늦게 멈춤이 확정돼 마지막 요청과 반대가 됐다)
   let pauseTurn = Promise.resolve();
+  // 0.9.0(Master msg_2b9a1ce2a010, 분석 894b01885): 실행 중 저장 실패 복구 — 거부를 밖으로 내지 않고(엔진이 꺼지지 않게)
+  // 시작 저장 실패는 시작 안 한 것으로 되돌리고, 완료 저장 실패는 결과는 그대로 둔 채 저장만 다시 시도한다. 타이머는 한 번에 하나.
+  let dirty = false; // 메모리의 완료 기록이 아직 파일에 없음
+  let retryStep = 0;
+  let retryTimer = null;
+  let yielding = false; // 시작 저장이 실패해 다시 시도를 기다리는 동안은 상대 대기열에 차례를 양보한다(맨 앞 자리를 붙잡고 있지 않게)
+  const scheduleRetry = () => {
+    if (retryTimer) return; // 타이머 겹침 없음
+    const ms = retryDelays[Math.min(retryStep, retryDelays.length - 1)];
+    retryStep += 1;
+    retryTimer = setTimeout(async () => {
+      retryTimer = null;
+      yielding = false; // 다시 시도 — 이제 다시 차례를 본다
+      if (dirty) {
+        try {
+          await save();
+        } catch (e) {
+          log(e);
+          scheduleRetry();
+          return;
+        }
+      }
+      void q.pump();
+    }, ms);
+    retryTimer.unref?.(); // 이 타이머 때문에 엔진이 꺼지지 못하는 일 없게
+  };
   /** setPaused의 한 차례 — 앞선 멈춤·재개가 모두 끝난 뒤 확정된 상태로 판단한다 */
   const applyPause = async (site, scope, on) => {
     assertOpen();
@@ -253,7 +283,7 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
 
     /** 맨 앞 대기 작업의 접수 시각(ms), 없으면 Infinity — 두 대기열의 차례(접수 시각 순) */
     headQueuedAt() {
-      if (broken) return Infinity;
+      if (broken || yielding) return Infinity;
       const j = jobs.find(takeable);
       return j ? Date.parse(j.createdAt) : Infinity;
     },
@@ -408,7 +438,27 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
           controller = new AbortController();
           executing = true; // 「확인 → 표시」 사이에 await 없음. 실행 함수가 끝나고 정리를 마칠 때까지 유지한다
           Object.assign(job, { status: "running", stage: "작업 준비 중", startedAt: new Date().toISOString() });
-          await save();
+          try {
+            await save();
+          } catch (e) {
+            // 시작 저장 실패 — 실행 함수는 부르지 않았다. 대기로 되돌리고(그사이 회원이 취소했으면 취소 그대로) 실행 표지를 푼다.
+            // 이 대기열은 잠시 뒤 다시 시도하고, 상대 대기열에는 차례를 다시 보라고 알린다(이 작업 때문에 멈춰 있지 않게)
+            if (job.status === "running") {
+              Object.assign(job, { status: "queued", stage: STATUS_LABEL.queued });
+              delete job.startedAt;
+            }
+            controller = null;
+            executing = false;
+            yielding = true;
+            log(e);
+            scheduleRetry();
+            try {
+              onQueuedCancel(job);
+            } catch (x) {
+              log(x);
+            }
+            break;
+          }
           try {
             const result = await run(job, controller.signal, (s) => {
               if (job.status === "running") job.stage = s;
@@ -431,6 +481,11 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
           trim(now());
           try {
             await save();
+          } catch (e) {
+            // 완료 저장 실패 — 결과는 이미 만들었으니 다시 만들지 않는다. 완료·정리(onFinished)는 그대로 하고 저장만 다시 시도
+            dirty = true;
+            log(e);
+            scheduleRetry();
           } finally {
             executing = false; // 상대 대기열을 깨우는 onFinished보다 먼저 푼다
           }
@@ -440,6 +495,8 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
             log(e);
           }
         }
+      } catch (e) {
+        log(e); // 어떤 경우에도 pump는 거부하지 않는다 — 운영은 `void q.pump()`라 거부가 처리 안 된 오류로 엔진을 끄던 것
       } finally {
         executing = false;
         working = false;
