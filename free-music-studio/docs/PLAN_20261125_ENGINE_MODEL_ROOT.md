@@ -47,6 +47,10 @@
 
 **Windows 재시작 비교.** 신규 `owner_guardian_restart_windows_test.go` 한 파일, helper `ab4758f4d640af8d98d4bcc3b70585e486879ade`, NTFS 합성 12/12의 패치·로그 지문을 확인했다. 비정상 종료 뒤 기존 `armed` 자료와 파일 ID를 보존했고 정상 종료가 증명된 경우에만 시험 writer를 허용했다. 보호 설치 방식 결정과 병행해 합성 Go helper 통합 검수를 진행한다(`msg_f7daf0106256`, `msg_45c0bd5058e4`).
 
+**Windows 합본 회귀.** 14패치 engine `5264fa5e5971887dfa1780419fe91b4962ff410b`, helper `ab4758f4d640af8d98d4bcc3b70585e486879ade`의 담당 NTFS 합성 Go 회귀에서 상위 127건·하위 188건 통과, 예상 건너뜀 11, 실패 0이었다. 로그 SHA-256 `7d501e0e69cd0862e9ded5e6523dfb7ead929b3ec9d8a1b1c0008685651c6976`과 재구성 기록을 확인했다. 같은 합본의 Node 시작·복구 초점 검수를 배정했다. 보호 설치 방식과 제품 서명자는 결정 대기다(`msg_79aae48b64d5`, `msg_2a9593c697f4`).
+
+**Node 합본과 저널 읽기.** 고정 엔진의 Node 합성 77/77, 로그 SHA-256 `aad55376245bd1aa46a333eb1266cb833d1294d0ab68fc8f5a77ad8a2b473a03`을 확인했다. 새 v3의 같은 lease·nonce 저널 읽기를 Go와 대응 Node 어댑터에서 격리 검증하고 v1/v2를 유지한다. 실제 제품 시작·writer·패키징은 후속이다(`msg_4fbf74ce427a`, `msg_f01a90cacaf2`, `msg_d2ea1f39e7ab`).
+
 **0.8.8 기존 폴더 업그레이드.** Windows 통합안 `msg_04940f2655df`에서 기존 무표식 폴더는 현재 신규 등록과 기존 clean 잠금 획득 모두를 통과하지 못함을 확인했다. 정상 신규 설치 검증 외에 기존 사용자 폴더의 보존형 등록과 실패 시 복귀를 검증해야 정식 0.8.9 업그레이드로 출고할 수 있다. 읽기 전용 사전 판정 및 등록 설계는 `msg_3669ddeeadb3`으로 배정했다.
 
 설계 `msg_5af1f50e1164`의 파일 지문을 확인했다. 다음은 임시 사본에 신규 `engine/src/legacyDataPreflight.mjs`와 `engine/tests/legacyDataPreflight.test.mjs`만 작성해 이전 writer 종료·재실행 차단, 동일 폴더, 저널 부재를 읽기 증거로 판정하는 단계다(`msg_cb012dc5e8a3`). 실제 등록과 설치기는 이후 통합 범위다.
