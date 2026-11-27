@@ -1,8 +1,20 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T15:02:11.543Z",
+  "checkedAt": "2026-11-27T15:14:00.847Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "ENGINE-090-ADMIN-INSTALL-RENDER",
+      "parent_task_id": "ENGINE-090-WINDOWS-LOCAL-CANDIDATE",
+      "owner": "CX-QA-ADMIN-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "공용 엔진 0.9.0 AdminPC 격리 설치와 양쪽 앱 실기",
+      "status": "waiting_human",
+      "delivery": "admin_test_install_approval_requested",
+      "sha": "8c5b17156",
+      "next": "ad42f2a2 승인 뒤 Admin 테스트 환경의 기존 운영·데이터 비침범 확인, 장비로 후보 1회 설치·첫 기동·두 앱 연결과 대표 로컬 렌더 각 1회. 격리 불가면 실행 전에 보고.",
+      "evidence": "GT1 로컬 후보 확인 msg_f009441a4ec0. EXE 112081546B SHA-256 b401bdc4501caf2133586eec62ed618a6ead7ede0a3dbc348644ad40c9a3ff3c 및 서명 없음. 기존 0.8.9·라이브러리·모델·작업 보존. 외부 유료 호출·실제 모델 이동·공개 및 Vercel 제외. 미착수."
+    },
     {
       "task_id": "ENGINE-090-PUMP-SAVE-RECOVERY",
       "parent_task_id": "ENGINE-090-GATEWAY",
@@ -21,11 +33,11 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-MASTER-01",
       "title": "공용 엔진 0.9.0 Windows 로컬 설치 후보 및 SHA-256",
-      "status": "waiting_human",
-      "delivery": "mac_gate_passed_existing_approval_pending",
-      "next": "요청 97b5ceca-73fd-4a78-9643-e3123aebd394 승인 뒤 타 빌드와 충돌 확인 후 Claude-music에 GT1 버전과 고정 Windows 로컬 후보 1회.",
-      "evidence": "msg_84db6cdbdde3. 설치판 로컬 준비 비용 0은 담당 보고. 버전 0.9.0 반영과 Windows 로컬 패키징만 승인 요청. AdminPC 설치·렌더, 운영 엔진 교체, Mac 설치 파일과 외부 공개·Vercel 배포는 후속. 현재 공식 0.8.9. Mac 저장 복구 9/9·0.8.5 호환 1/1 통과. 00:00 점검에서도 관리자 요청은 열려 있음. msg_7845a63ea144 요청과 정확 두 버전 위치 및 clean archive 계획 수용, msg_237d3fafb902로 기존 승인 앞에 대기 전달. 승인 재등록 없음.",
-      "sha": "8d37fd1bd"
+      "status": "done",
+      "delivery": "approved_local_nsis_x64_candidate_built_and_digests_verified",
+      "next": "로컬 산출물 완료. AdminPC 설치·두 앱 실기는 ENGINE-090-ADMIN-INSTALL-RENDER 승인 ad42f2a2 뒤.",
+      "evidence": "msg_84db6cdbdde3. 설치판 로컬 준비 비용 0은 담당 보고. 버전 0.9.0 반영과 Windows 로컬 패키징만 승인 요청. AdminPC 설치·렌더, 운영 엔진 교체, Mac 설치 파일과 외부 공개·Vercel 배포는 후속. 현재 공식 0.8.9. Mac 저장 복구 9/9·0.8.5 호환 1/1 통과. 00:00 점검에서도 관리자 요청은 열려 있음. msg_7845a63ea144 요청과 정확 두 버전 위치 및 clean archive 계획 수용, msg_237d3fafb902로 기존 승인 앞에 대기 전달. 승인 재등록 없음. CMD-20261128-001, 사용자 진행해 보고 msg_69dd7f8ddaba, 97b5ceca 처리. 8c5b1715693fe230311f211d64e102b49a6f003f의 desktop/package.json 및 engine/src/main.mjs 버전 0.9.0 두 경로·git show 확인. GT1 단일 로컬 순번 msg_9f95cb8014f9. msg_f009441a4ec0의 x64 NSIS 빌드 1회 exit 0. D:/Tools/fms-engine090-8c5b17156의 EXE 112081546B SHA-256 b401bdc4501caf2133586eec62ed618a6ead7ede0a3dbc348644ad40c9a3ff3c, blockmap 119199B SHA-256 434d8c50d14772884da2b7d58857400d3014f10eea3a93204cbc100b1b3c0e4e. Master 상위 5파일·win-unpacked 86파일 해시 검산, queue와 main 고정 blob 일치, engine/NOTICE 포함·고지 검사 0·Authenticode NotSigned 확인. public engine-latest 0.8.9. 설치·렌더·공개·Vercel 0.",
+      "sha": "8c5b17156"
     },
     {
       "task_id": "ENGINE-090-PAUSE-COMMIT",
@@ -78,13 +90,13 @@
       "task_id": "FREE-IMAGE-ENGINE090-A1-QUEUED-LOCALLY",
       "parent_task_id": "ENGINE-090-GATEWAY",
       "owner": "CC-ECOM-01",
-      "reviewer": "CX-QA-GT1-01",
+      "reviewer": "CX-QA-01",
       "title": "무료이미지 0.9.0 대기열 접수 응답 A1 격리",
-      "status": "in_progress",
-      "delivery": "same_scope_received_isolated_work_claim_confirmed",
-      "next": "Claude-ebiz의 고정 두 파일 격리 패치와 반복 검증 결과 제출 뒤 GT1 독립에 보낸다.",
-      "evidence": "msg_58f846d17cc9·cc800a686·msg_cbf2c9c0d5b0. engine.ts와 tests/engine.test.mjs 격리만, queued/stage 대응, A2~A4 이후 별도. 신규 엔진 저장 보정이 통과해야 실제 통합/릴리스 검토. msg_2a56f975908b, Master 96b9cabbe 정확 2경로·공유 HEAD 포함·git show --check, 이전 지시의 격리 범위를 벗어난 공유 로컬 커밋. 20df49152 미배포/해제. 작성자 엔진 32 pass+1 skip, 전체 268 pass+2 skip, tsc/eslint 보고. 코드상 성공 응답의 queued 필드 누락은 기존 동작 유지, 비정상 필드가 존재할 때 unknown임을 msg_7ae3648663e5로 정정 요청. GT1 LF 독립 msg_f1cf430233a9. 실제 배포·설치 없음. msg_bda6ebd1b710. 96b9cabbe LF 독립 32 pass/1 fail/0 skip, 신규 7/7. 1실패는 메인 엔진 구현 문자열이 바뀐 기존 소스 시험, cache 전환 미갱신 재현. 로그 SHA ba8717b1fc99ea9bba82d7ffc2a6ab93fc346ae51d829da628e28c03002b9df8 및 b403ae0e66c381364f8ad3c63ba8f32b549432a06e81ee5c4ef3a57b436d7328 Master 대조. msg_e20e2dbcf696에서 캐시 무효화·광고 기능 성공 시 누락 unknown·기존 실동작 검증을 격리 보정, 대상 확인창으로 queued. 기존 96b9cabbe 미배포. 이전 주소 미수신·작업 없음, 새 주소 수락 msg_dbb301821415 및 두 제품 경로 깨끗함을 확인. 동일 작업 ID를 한 번 재전달 msg_cce33798454f. 사람 확인창에 의해 큐에 있고 수신·실행 미확인. msg_cce33798454f가 handled:true로 전환되고 수신 단말의 0b2bef19a에서 같은 요청을 명시한 범위 등록 확인. git diff-tree 결과 docs/ACTIVE_WORK.md만. 격리 두 파일 점유, 제품 공유 경로 미커밋 없음. 패치 결과·독립 검수 미확인.",
-      "sha": "96b9cabbe"
+      "status": "done",
+      "delivery": "mac_independent_pass_exact_patch_local_integration_verified",
+      "next": "검증한 A1 로컬 통합 완료. 운영 배포는 0.9.0 설치판 검수 및 승인 뒤 판정. A2~A4는 별도.",
+      "evidence": "msg_58f846d17cc9·cc800a686·msg_cbf2c9c0d5b0. engine.ts와 tests/engine.test.mjs 격리만, queued/stage 대응, A2~A4 이후 별도. 신규 엔진 저장 보정이 통과해야 실제 통합/릴리스 검토. msg_2a56f975908b, Master 96b9cabbe 정확 2경로·공유 HEAD 포함·git show --check, 이전 지시의 격리 범위를 벗어난 공유 로컬 커밋. 20df49152 미배포/해제. 작성자 엔진 32 pass+1 skip, 전체 268 pass+2 skip, tsc/eslint 보고. 코드상 성공 응답의 queued 필드 누락은 기존 동작 유지, 비정상 필드가 존재할 때 unknown임을 msg_7ae3648663e5로 정정 요청. GT1 LF 독립 msg_f1cf430233a9. 실제 배포·설치 없음. msg_bda6ebd1b710. 96b9cabbe LF 독립 32 pass/1 fail/0 skip, 신규 7/7. 1실패는 메인 엔진 구현 문자열이 바뀐 기존 소스 시험, cache 전환 미갱신 재현. 로그 SHA ba8717b1fc99ea9bba82d7ffc2a6ab93fc346ae51d829da628e28c03002b9df8 및 b403ae0e66c381364f8ad3c63ba8f32b549432a06e81ee5c4ef3a57b436d7328 Master 대조. msg_e20e2dbcf696에서 캐시 무효화·광고 기능 성공 시 누락 unknown·기존 실동작 검증을 격리 보정, 대상 확인창으로 queued. 기존 96b9cabbe 미배포. 이전 주소 미수신·작업 없음, 새 주소 수락 msg_dbb301821415 및 두 제품 경로 깨끗함을 확인. 동일 작업 ID를 한 번 재전달 msg_cce33798454f. 사람 확인창에 의해 큐에 있고 수신·실행 미확인. msg_cce33798454f가 handled:true로 전환되고 수신 단말의 0b2bef19a에서 같은 요청을 명시한 범위 등록 확인. git diff-tree 결과 docs/ACTIVE_WORK.md만. 격리 두 파일 점유, 제품 공유 경로 미커밋 없음. 패치 결과·독립 검수 미확인. msg_bd5cf4669c62 격리 패치 225625f8721cc2cfd0a6672324344d52c47cf9b2c701e5aecbab7a769759fbf9, Master LF 고정 96b9cabbe strict apply 및 두 파일 해시 확인. GT1 기존 QA 주소 미확인으로 Mac 독립 1회 msg_f826863ee600 → msg_2bf1777826aa 36/36, 로그 SHA e1db1d3f26e9bc8ffbfddb41bdce0be730ec9b4726f795d2fc0db32c13f741e3, 작성자 tsc 통과·Mac 선택 tsc 미실행. 같은 두 파일 로컬 반영 배정 msg_2e3ac8bb85d0 → msg_f2534b068549. Master 17e251af7의 정확 두 경로 및 적용 후 LF SHA f1c573da07ef8c66a888f6869d1d1008ec6ee466ef435bc7b4a172263f831012 / 9e7905d688958568d2a6f8b81be281a660c199132567d947fa58314127c88434 검증. 기관 점유 해제 1db866213, 앱 기록 ea2dacc1a, 미배포.",
+      "sha": "17e251af7"
     },
     {
       "task_id": "AIF-TIKTOK-FIRST-LINK-WIRING-APPROVAL-PREFLIGHT",
@@ -267,10 +279,11 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "블로그 공용 글감 0079 운영 적용 전 무결성 검수",
-      "status": "waiting_human",
-      "delivery": "tool_confirmation_expired_pending_reopen_owner_action",
-      "next": "기존 승인 유지. 확인창 사용 가능 응답 시 Claude-blog가 고정 0079 도구 요청을 한 번 열고 적용 후 운영 읽기를 확인한다.",
-      "evidence": "사용자 별도 운영 결정 msg_597b88ebc478 및 순서 msg_d4e8268c3c96. 원본 확인창 만료로 미적용은 담당 보고, 원격 읽기 필요. Master 80a6712a0의 SQL에서 누락된 revision의 일반 비교가 NULL이 될 수 있음을 확인. 보완 msg_20f6a9ab82ae, 원본 재실행 없이 고정 후보 순서 msg_28d3b8e1e847. cron 없이 작성자 10/10; 실제 cron 및 명시 ACL/RLS 추가 검수. 현재 운영 SQL/빌드 0. msg_fa76f6b5a974 원격 0079 두 표/함수/잡 없음 담당 읽기. Master SQL SHA b8c5c8b2e10e65d001a66146eb9a8da20fef97edb39ac3f28a276017ec337e84 및 7af478bafb2a784937f213a470799fd1d66d354b, NULL 비교·명시 GRANT/RLS 정확 diff와 시험 파일 지문 대조. 작성자 Supabase PG17.12 비superuser/cron 실제 7/7 및 WP DB 10/10. 기존 승인 023 재사용, 공유 0079 정확 한 파일 c069b6941 및 7af478ba blob 대조. 운영 결과/WP 빌드 대기. 단독 0079 반영·적용 msg_e4887a578c8d. 22:00 정기 점검 msg_4eb23899a63e에서 기존 승인·고정본 수신 경로에 최신 적용/읽기 회신 없음 재확인. 결과만 확인하는 msg_492694688f4e는 Orca 입력 전달 확인 불가로 queued. 실행 상태 미확인, 기존 1회 명령 반복·WP 빌드 없음. msg_af9fd54abc25 및 msg_617e5513db31 동일 운영 시도. Master c069b6941과 HEAD blob 7af478bafb2a784937f213a470799fd1d66d354b 및 파일 SHA b8c5c8b2e10e65d001a66146eb9a8da20fef97edb39ac3f28a276017ec337e84 직접 대조. 기존 승인에 따른 도구 요청 1회는 확인창 10분 만료로 실행 0. 담당 운영 읽기 두 표/두 함수/cron 및 migration 기록 모두 0, 대기 창 없음. 도구 확인 다시 열기 d2455187-fb2a-4ffc-b706-13093af15a56 등록, 기존 승인 유지 안내 msg_c7354efd1a5d 전달. 새 요청·운영 적용·WP 빌드 미실행."
+      "status": "done",
+      "delivery": "owner_verified_single_approved_production_migration",
+      "next": "운영 재적용 없음. WP 소스 범위 고정 및 기존 v1.06 순번은 별도.",
+      "evidence": "사용자 별도 운영 결정 msg_597b88ebc478 및 순서 msg_d4e8268c3c96. 원본 확인창 만료로 미적용은 담당 보고, 원격 읽기 필요. Master 80a6712a0의 SQL에서 누락된 revision의 일반 비교가 NULL이 될 수 있음을 확인. 보완 msg_20f6a9ab82ae, 원본 재실행 없이 고정 후보 순서 msg_28d3b8e1e847. cron 없이 작성자 10/10; 실제 cron 및 명시 ACL/RLS 추가 검수. 현재 운영 SQL/빌드 0. msg_fa76f6b5a974 원격 0079 두 표/함수/잡 없음 담당 읽기. Master SQL SHA b8c5c8b2e10e65d001a66146eb9a8da20fef97edb39ac3f28a276017ec337e84 및 7af478bafb2a784937f213a470799fd1d66d354b, NULL 비교·명시 GRANT/RLS 정확 diff와 시험 파일 지문 대조. 작성자 Supabase PG17.12 비superuser/cron 실제 7/7 및 WP DB 10/10. 기존 승인 023 재사용, 공유 0079 정확 한 파일 c069b6941 및 7af478ba blob 대조. 운영 결과/WP 빌드 대기. 단독 0079 반영·적용 msg_e4887a578c8d. 22:00 정기 점검 msg_4eb23899a63e에서 기존 승인·고정본 수신 경로에 최신 적용/읽기 회신 없음 재확인. 결과만 확인하는 msg_492694688f4e는 Orca 입력 전달 확인 불가로 queued. 실행 상태 미확인, 기존 1회 명령 반복·WP 빌드 없음. msg_af9fd54abc25 및 msg_617e5513db31 동일 운영 시도. Master c069b6941과 HEAD blob 7af478bafb2a784937f213a470799fd1d66d354b 및 파일 SHA b8c5c8b2e10e65d001a66146eb9a8da20fef97edb39ac3f28a276017ec337e84 직접 대조. 기존 승인에 따른 도구 요청 1회는 확인창 10분 만료로 실행 0. 담당 운영 읽기 두 표/두 함수/cron 및 migration 기록 모두 0, 대기 창 없음. 도구 확인 다시 열기 d2455187-fb2a-4ffc-b706-13093af15a56 등록, 기존 승인 유지 안내 msg_c7354efd1a5d 전달. 새 요청·운영 적용·WP 빌드 미실행. CMD-20261128-002 및 msg_4cdd4449ef41. 주인님 적용해 뒤 운영 직전 없음 확인, 고정 7af478ba SQL의 트랜잭션 경계 줄만 제외하여 도구 1회 success, 담당 운영 확인 migration 20261127150317:0079_blog_shared_collector. 2표·RLS 2개·2정책, 2함수와 authenticated 실행 권한 false, 정상 cron 1개, anon 없음, 계정별 접근 범위를 대조해 보고. Master 고정 커밋 단일 경로 확인 및 d2455187 완료 처리. 별도 Master 운영 SQL 호출은 없으며 WP 배포 미실행.",
+      "sha": "c069b6941"
     },
     {
       "task_id": "WS-ZIP-LARGE-ATTACHMENT-NOTICE",
@@ -412,10 +425,10 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "WP 블로거 글 수집 이식",
-      "status": "reviewing",
-      "delivery": "owner_local_pass_and_wba_column_applied_shared_gate_pending",
-      "next": "0079 확인창 재개와 운영 반영·읽기 결과 뒤 승인 WP v1.06의 한 회 빌드 순번을 조정한다.",
-      "evidence": "msg_a6ce6c1dc4f2 보고. 사용자 직접 범위는 wp-blogger-auto 플랜, 전용 테이블·출처·정리, 회원 Claude 1회, 구글 뉴스 RSS, 모의 검수/tsc/빌드와 사용자 승인 범위의 v1.06 1회 배포. Mac 문서 3개 보존. 제품 완료/배포는 미확인. msg_597b88ebc478 작성자 WP 89/89·로컬 DB 10/10(cron 제외)·타입/로컬 build. wba_posts.source_bundle만 운영 적용은 담당 보고. 80a6712a0 미배포, 새 원고/수집 유료 실행 없음. wp-blogger-auto 운영 릴리스 미실행. 기존 0079 도구 확인창 만료 msg_617e5513db31. WP 선행조건 미충족."
+      "status": "in_progress",
+      "delivery": "migration_gate_passed_blog_identity_confirmed_release_scope_preflight_sent",
+      "next": "CC-BLOG-01이 운영 카테고리와 승인 소스 격리 후보를 확인한다. 백업 카테고리면 중지. 정확 후보와 의존성을 확인한 뒤 기존 승인 v1.06 한 순번을 판정한다.",
+      "evidence": "msg_a6ce6c1dc4f2 보고. 사용자 직접 범위는 wp-blogger-auto 플랜, 전용 테이블·출처·정리, 회원 Claude 1회, 구글 뉴스 RSS, 모의 검수/tsc/빌드와 사용자 승인 범위의 v1.06 1회 배포. Mac 문서 3개 보존. 제품 완료/배포는 미확인. msg_597b88ebc478 작성자 WP 89/89·로컬 DB 10/10(cron 제외)·타입/로컬 build. wba_posts.source_bundle만 운영 적용은 담당 보고. 80a6712a0 미배포, 새 원고/수집 유료 실행 없음. wp-blogger-auto 운영 릴리스 미실행. 기존 0079 도구 확인창 만료 msg_617e5513db31. WP 선행조건 미충족. 운영 0079 담당 읽기 msg_4cdd4449ef41 및 새 단말·읽기 자료 msg_2de91da60d3e. 운영 v1.05 보고 dpl_FEevskBWd8suLgZbxief2yY99SC4, programs.is_active=false 카테고리 미확인, 전체 HEAD 앱 포함 58경로에는 별도 미배포 변경이 있어 승인 이식 80a6712a0의 앱 46경로만 baseline a7fd56f6e와 격리하는 사전 검토 msg_2f31ed56dc97. 맥미니 문서·증거 및 다른 가이드 미커밋 보존, 배포·DB version 미실행."
     },
     {
       "task_id": "B2B-NONCARD-PARTIAL-CANCEL-VERSION-BOUNDARY",
@@ -13279,9 +13292,9 @@
   ],
   "humanActions": [
     {
-      "condition": "공용 엔진 0.9.0 버전 반영과 Windows 로컬 설치 후보 1회",
-      "action": "요청함 97b5ceca-73fd-4a78-9643-e3123aebd394 또는 채팅 「0.9.0 로컬 설치 후보 진행」",
-      "recommendation": "pump 저장 실패 복구 독립 통과 조건으로 Claude-music 버전 반영·GT1 Windows 로컬 후보 1회와 파일 목록·SHA-256만 승인. 설치·실제 렌더·Mac 후보·공개·Vercel 제외."
+      "condition": "공용 엔진 0.9.0 AdminPC 설치 및 두 앱 실기",
+      "action": "요청함 ad42f2a2-438d-42be-88bb-b58c775bb24d 또는 「Admin 0.9.0 실기 진행」",
+      "recommendation": "테스트 환경과 0.8.9·기존 데이터를 분리해 최초 기동과 두 앱의 로컬 대표 렌더 각 1건. 공개 승인 별도."
     },
     {
       "condition": "B2B S70 기존 Lab 읽기 권한 인계",
@@ -13292,11 +13305,6 @@
       "condition": "틱톡 실제 Sandbox 시험 환경 선택",
       "action": "요청함 62a5f777-3b70-4bf0-b586-1ac43bc559c2 또는 채팅 「틱톡 시험 A안」/「틱톡 시험 B안」",
       "recommendation": "A 기존 운영 주소의 시험 회원 한 명(추천), B 별도 Lab 앱/DB·콜백/권한 연결. 환경 선택만, 실제 배포·운영 SQL·환경·OAuth 별도."
-    },
-    {
-      "condition": "블로그 0079 만료된 도구 확인창 다시 열기",
-      "action": "확인창을 볼 수 있을 때 채팅에 「0079 적용해」, 다시 뜨는 실행 확인창 승인. 요청함 d2455187-fb2a-4ffc-b706-13093af15a56",
-      "recommendation": "이미 승인한 고정 0079 c069b6941 동일 본문 한 번만 요청한다. 적용 뒤 두 표·두 함수·cron 1개와 권한·마이그레이션 확인 후 WP 한 순번."
     },
     {
       "condition": "Workspace 운영 도메인 집계 읽기 1회 승인",
@@ -14200,34 +14208,34 @@
     },
     {
       "owner": "CC-ECOM-01",
-      "state": "무료이미지 A1 격리 보정 수신과 같은 두 경로 작업 등록 확인.",
-      "next": "격리 패치와 모의 결과가 도착하면 GT1 독립. 공유 반영·실제 렌더 대기.",
-      "evidence": "msg_cce33798454f handled:true / 0b2bef19a / 두 제품 경로 git status clean",
-      "reviewedAt": "2026-11-27T15:02:11.543Z",
+      "state": "A1 격리 후보 Mac 독립 36/36 및 정확한 두 경로 로컬 통합 확인.",
+      "next": "현재 소스 완료, 배포와 A2~A4는 별도 순번.",
+      "evidence": "msg_2bf1777826aa / msg_f2534b068549 / 17e251af7",
+      "reviewedAt": "2026-11-27T15:14:00.847Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
       "owner": "CC-BLOG-01",
-      "state": "고정 0079 로컬 확인. 운영 도구 요청 만료로 실행되지 않았고 현재 확인창이 없다.",
-      "next": "주인님 확인 가능할 때 같은 승인 본문으로 도구 한 번, 적용 읽기 뒤 WP 순번.",
-      "evidence": "c069b6941 / msg_af9fd54abc25 / msg_617e5513db31 / d2455187 / msg_c7354efd1a5d",
-      "reviewedAt": "2026-11-27T13:36:17.468Z",
+      "state": "운영 0079 적용과 읽기, 새 단말을 확인했다. WP v1.06은 전체 HEAD에 권한이 다른 변경이 섞여 있다.",
+      "next": "운영 카테고리 확인과 승인 수집 이식만 포함한 격리 소스 사전 검토. 실제 배포 순번 보류.",
+      "evidence": "msg_4cdd4449ef41 / msg_2de91da60d3e / msg_2f31ed56dc97",
+      "reviewedAt": "2026-11-27T15:14:00.847Z",
       "evidenceLevel": "Master audited exact evidence and separates delivery, acceptance and execution."
     },
     {
       "owner": "CC-MOVIE-01",
-      "state": "AVS 저장 자산 재검수 및 임시 주소 제거 확인. 공용 린트 정본과 AVS 사본 반영.",
-      "next": "v1.39 공식 배포 승인 이후 고정 경로 한 순번. MVS와 별도.",
-      "evidence": "msg_68dd348bf155 / 65e1311c0 / b515ded5e",
-      "reviewedAt": "2026-11-27T12:36:37.052Z",
+      "state": "이전 이름의 탭이 영상 담당임을 확인했다. 브라우저 음량 공용 린트와 AVS 사본 보정 로컬 완료.",
+      "next": "AVS v1.39 기존 승인 대기. 블로그 작업은 CC-BLOG-01 확인.",
+      "evidence": "msg_429fd95eb236 / msg_02056ed48d5a / b515ded5e / 875ad99ff",
+      "reviewedAt": "2026-11-27T15:14:00.847Z",
       "evidenceLevel": "Master read-only audit of the current board, evidence and session availability; execution and approval tracked separately."
     },
     {
       "owner": "CC-MUSIC-01",
-      "state": "엔진 0.9.0 저장 복구 최종 소스 검수와 점유 해제 확인.",
-      "next": "97b5ceca 승인 뒤 Windows 로컬 후보 한 순번, 기존 0.8.9 공개 유지.",
-      "evidence": "msg_bf60b2927adb / 627ad4931 / msg_7845a63ea144 / msg_237d3fafb902",
-      "reviewedAt": "2026-11-27T15:02:11.543Z",
+      "state": "주인님 승인 보고, 버전 8c5b17156과 GT1 Windows 무서명 후보 빌드 1회 완료.",
+      "next": "AdminPC 격리 설치 승인·결과 뒤 공개 순번 판정. 현재 공개 0.8.9.",
+      "evidence": "msg_69dd7f8ddaba / msg_f009441a4ec0 / Master SHA 검산 / ad42f2a2",
+      "reviewedAt": "2026-11-27T15:14:00.847Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
@@ -14248,10 +14256,10 @@
     },
     {
       "owner": "CX-QA-01",
-      "state": "Mac mini에서 저장 복구 9/9 및 구버전 호환 1/1 통과.",
-      "next": "현재 범위의 엔진 독립 완료. 후속 설치판 검수와 실제 렌더는 장비별 승인 순서.",
-      "evidence": "msg_bf60b2927adb / 8d37fd1bd",
-      "reviewedAt": "2026-11-27T15:02:11.543Z",
+      "state": "무료이미지 A1 격리 보정 독립 36/36. 동일 엔진 원본으로 두 연결 상태 확인.",
+      "next": "선택 tsc는 Mac 의존성 부재로 미실행, 담당 GT1 타입 검사 근거 유지. 실제 설치는 Admin 검수.",
+      "evidence": "msg_2bf1777826aa / 17e251af7",
+      "reviewedAt": "2026-11-27T15:14:00.847Z",
       "evidenceLevel": "Master audited disclosed evidence and delivery separately from actual execution."
     },
     {
@@ -14295,10 +14303,10 @@
     },
     {
       "category": "이미지",
-      "stage": "무료이미지 v1.11 Admin 운영 확인. 0.9.0 A1 재연결 캐시 격리 보정의 Claude-ebiz 착수 범위 확인.",
-      "next": "격리 두 파일 결과 → GT1 독립 → 실제 통합 판정. Admin 고부하·모델 이동 및 주문은 기존 승인 조건.",
+      "stage": "무료이미지 엔진 0.9.0 A1 연결 보정 17e251af7 공유 로컬까지 완료, 미배포.",
+      "next": "설치판 실기 및 공개 순번은 기존 승인·독립 결과를 따른다.",
       "coordinator": "Ecom·AGY / Master",
-      "reviewedAt": "2026-11-27T15:02:11.543Z"
+      "reviewedAt": "2026-11-27T15:14:00.847Z"
     },
     {
       "category": "쓰레드",
@@ -14309,10 +14317,10 @@
     },
     {
       "category": "음악",
-      "stage": "무료음악 v1.74 Admin 운영 확인. 공개 엔진 0.8.9. 0.9.0 저장 복구까지 Mac 독립 완료.",
-      "next": "0.9.0 버전·Windows 로컬 후보 승인 97b5ceca 뒤 GT1 한 순번. 실제 설치와 렌더는 후속.",
+      "stage": "공용 엔진 0.9.0 GT1 Windows 로컬 후보 1회 완료. 무료음악 공개는 v1.74·엔진 0.8.9.",
+      "next": "ad42f2a2 승인 뒤 Admin 기존 데이터와 분리한 설치 및 두 앱 실기.",
       "coordinator": "Music·Movie / Master",
-      "reviewedAt": "2026-11-27T15:02:11.543Z"
+      "reviewedAt": "2026-11-27T15:14:00.847Z"
     },
     {
       "category": "영상",
@@ -14330,10 +14338,10 @@
     },
     {
       "category": "블로그",
-      "stage": "공용 0079 고정 후보 및 파일 일치 확인, 기존 운영 적용 확인창 만료.",
-      "next": "d2455187에서 같은 적용 확인창을 한 번 재개, 운영 결과 확인 후 WP v1.06 순번.",
+      "stage": "공용 0079 운영 1회와 적용 뒤 읽기 확인 보고. WP v1.06 기존 승인 있음.",
+      "next": "운영 카테고리와 승인 수집 이식만 격리 고정 후 Master가 한 회 배포 순서를 판정.",
       "coordinator": "Blog / Master",
-      "reviewedAt": "2026-11-27T15:02:11.543Z"
+      "reviewedAt": "2026-11-27T15:14:00.847Z"
     },
     {
       "category": "네이버",
