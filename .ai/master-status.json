@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T19:25:34.152Z",
+  "checkedAt": "2026-11-27T19:27:35.976Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -20,10 +20,11 @@
       "owner": "CC-ECOM-01",
       "reviewer": "CX-QA-01",
       "title": "무료 이미지 모델 계열 화면을 비교 생성 보호 후보 위에 격리 조립",
-      "status": "queued",
-      "delivery": "isolated_v4_reassembly_sent_to_ebiz",
-      "next": "고정 비교 v3 위에 기존 계열 웹 v4만 조립해 두 후보를 분리 보존. 비교 보호·A1 제외·구/신호환·단일 모드 회귀를 제출.",
-      "evidence": "msg_051063098656. 기존 v4 patch 34cadff535d5698677fc85572fec49fd92f8bde8f5dfee187bb09c4115cfd961, v3 앱 트리 23ead5113423e8baed9edb0799152ac0debd222d. 공유 코드·엔진·실다운로드·패키징·운영 변경 0."
+      "status": "reviewing",
+      "delivery": "fixed_v5_web_candidate_reproduced_mac_review_queued",
+      "next": "Mac에서 정확한 v5와 A1 제외 조합을 모의 검수한다. 구/신 계열 표시, 비교 보호, 화면 전환과 비율을 확인한 뒤 후보를 판정.",
+      "evidence": "msg_051063098656. 기존 v4 patch 34cadff535d5698677fc85572fec49fd92f8bde8f5dfee187bb09c4115cfd961, v3 앱 트리 23ead5113423e8baed9edb0799152ac0debd222d. 공유 코드·엔진·실다운로드·패키징·운영 변경 0. msg_86e4a9c40c97, 37d827b6a. Master 패치 SHA cb832f16afb6ba7cb5a328ff3a3b76f81f5896b3d4d3455376e3a56248a174b0과 엄격 적용 11경로 앱 tree 497e6988369e8632feacac92708c19f42f6d3316 확인. 작성자 322/324 및 A1 제외 312/314(실패 0), A1 제외 tree 69f62b5afaf444f2f8556f03e2e94027bc50fb01 보고. msg_d8a53808e998 Mac 검수 등록. 기존 v3·v4 및 공유 경로 보존.",
+      "sha": "37d827b6a"
     },
     {
       "task_id": "ENGINE-MUSIC-QUEUE-MIXED-REGRESSION",
