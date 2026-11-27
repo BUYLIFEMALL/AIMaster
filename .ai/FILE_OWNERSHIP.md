@@ -1804,3 +1804,6 @@ MOV-M3-SCRIBE-TRIAL / CC-MOVIE-01 해제: 점유 079c8ebb6, 결과 4a059ce84. �
 MOV-MVS-ARCHIVE-300-BOUNDARY / CC-MOVIE-01 등록: 주인님 동일 승인 범위의 시험 계정 합성 파일 두 개. 제품 저장 함수에서 운영 Storage 크기 경계와 완료를 확인한 뒤 실제 Edge 보관함에서 조회·재생하고 시험 행·파일만 삭제. .ai/results/MOV-MVS-ARCHIVE-300-RELEASE-PREP-CC-MOVIE-01.md만.
 
 MOV-20261127-VIDEO-ROLE / CC-MOVIE-01 등록: docs/roles/video.md 최신 완료·다음 확인 행만. 보관함 v1.33 운영, GIF M4 후보, Scribe 1회 결과 고정.
+
+MOV-MVS-ARCHIVE-300-BOUNDARY / CC-MOVIE-01 해제: 점유 016052bf0, 증거 24cea3379. 운영 50.5MB·300MB 저장, 300MB+1 거절, 실제 Edge 300MB 재생·다운로드 원본 SHA 일치, 시험 행·객체 2개씩 정리.
+MOV-20261127-VIDEO-ROLE / CC-MOVIE-01 해제: 점유 edce3affc, 문서 24cea3379. 보관함 v1.33·GIF M4·Scribe M3 현황 반영.
