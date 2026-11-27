@@ -1,19 +1,31 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T17:28:29.047Z",
+  "checkedAt": "2026-11-27T17:31:43.676Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "FREE-IMAGE-GALLERY-VARIANT-MAC-QA",
+      "parent_task_id": "FREE-IMAGE-GALLERY-BULK-DISMISS-LOCAL",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "무료이미지 갤러리 선택 지우기·세부 모델 Mac 독립 검수",
+      "status": "queued",
+      "delivery": "two_fixed_locals_independent_qa_sent",
+      "sha": "65cccbc7c",
+      "next": "모의 선택 6건·모델 3건 및 기존 흐름, Mac 결과 회수.",
+      "evidence": "msg_d8d530943f57, 앱 cc50cc0d50e1a9b1a5fbbf2999e67d936055b740. 실제 이미지 삭제·엔진/DB·공유·배포 제외."
+    },
     {
       "task_id": "BLOG-PPLX-DEFAULT-AGENT-SEO-MAC-QA",
       "parent_task_id": "BLOG-PPLX-DEFAULT-AGENT-SEO-LOCAL",
       "owner": "CX-QA-01",
       "reviewer": "CX-MASTER-01",
       "title": "Mac SEO Perplexity 기본 검색 Agent API 모의 검수",
-      "status": "queued",
-      "delivery": "fixed_two_path_candidate_sent",
+      "status": "done",
+      "delivery": "fixed_mac_23_pass",
       "sha": "b520d5156",
-      "next": "집중 23 및 두 기존 검색 모드·답변/출처 계약 결과 회수.",
-      "evidence": "msg_6b37b9047167. 공유 seo-pplx-default-agent.patch, 패치 41383ef2… 결과 앱 09d0503c4708ea7731944234231386c9e537f96a. 격리·모의만."
+      "next": "실 API/브라우저/운영 별도.",
+      "evidence": "msg_6b37b9047167. 공유 seo-pplx-default-agent.patch, 패치 41383ef2… 결과 앱 09d0503c4708ea7731944234231386c9e537f96a. 격리·모의만. msg_f5716c8d28b9. Mac Node 24.18.0 집중 23/23·fail/skip 0, strict 정확 2경로/트리 09d0503c4708ea7731944234231386c9e537f96a. CO22 Agent fast 1회 및 기존 두 모드, 오류/출처 대조. 번호를 해석하는 소비처 미확인, 본문과 URL 목록 별개(원래 숫자와 필터 후 순번은 대응 보장 없음). 로그 82ff150bbd7a86a399ec17441f20e3df96c7ba44c3637971da88ae2a79756f2e. 실제 브라우저·Perplexity·키·DB·배포 미실행."
     },
     {
       "task_id": "BLOG-PPLX-TIER-SEO-LOCAL",
@@ -45,11 +57,11 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-QA-01",
       "title": "SEO 기본 Perplexity 검색 지원 경로 전환 후보",
-      "status": "ready_review",
-      "delivery": "two_path_23_mock_candidate_mac_requested",
+      "status": "done",
+      "delivery": "fixed_mac_23_pass_and_source_list_contract_accepted",
       "sha": "b520d5156",
-      "next": "고정 Mac 독립 결과 뒤 SEO 버전·확장 ZIP과 최종 후보를 고정한다. 실호출 별도.",
-      "evidence": "msg_d61e11ee1073 → msg_a091c98ce024 → msg_23cef621d0c9. 공식 Sonar Chat Completions 지원 2026-09-27 종료, 동기 요청은 점진 재구성. 기본 모드만 Agent API fast 1회 모의, 다른 2모드/사용자 선택·계정·실비·운영 그대로. 다른 앱 이식 별도. msg_f092464df8b8. Master 992993761128511b4bbf37e6bcaeb56cd3ca6637 → strict 두 경로 → 09d0503c4708ea7731944234231386c9e537f96a, patch SHA 41383ef24ba363407de90e1afd6e169aff905c6def7c71566681c826479a8420. 작성자 집중 23/23·tsc, 실제 Perplexity/Next build 미실행. Agent API fast 한 회·회원 키·답변/유효 출처·오류·기존 두 경로 보존. Mac msg_6b37b9047167 발송."
+      "next": "SEO v2.31 로컬 버전·확장 최종 후보 회수. 출처 목록 표시 규칙 유지.",
+      "evidence": "msg_d61e11ee1073 → msg_a091c98ce024 → msg_23cef621d0c9. 공식 Sonar Chat Completions 지원 2026-09-27 종료, 동기 요청은 점진 재구성. 기본 모드만 Agent API fast 1회 모의, 다른 2모드/사용자 선택·계정·실비·운영 그대로. 다른 앱 이식 별도. msg_f092464df8b8. Master 992993761128511b4bbf37e6bcaeb56cd3ca6637 → strict 두 경로 → 09d0503c4708ea7731944234231386c9e537f96a, patch SHA 41383ef24ba363407de90e1afd6e169aff905c6def7c71566681c826479a8420. 작성자 집중 23/23·tsc, 실제 Perplexity/Next build 미실행. Agent API fast 한 회·회원 키·답변/유효 출처·오류·기존 두 경로 보존. Mac msg_6b37b9047167 발송. msg_f5716c8d28b9. Mac Node 24.18.0 집중 23/23·fail/skip 0, strict 정확 2경로/트리 09d0503c4708ea7731944234231386c9e537f96a. CO22 Agent fast 1회 및 기존 두 모드, 오류/출처 대조. 번호를 해석하는 소비처 미확인, 본문과 URL 목록 별개(원래 숫자와 필터 후 순번은 대응 보장 없음). 로그 82ff150bbd7a86a399ec17441f20e3df96c7ba44c3637971da88ae2a79756f2e. 실제 브라우저·Perplexity·키·DB·배포 미실행. msg_c10517683c80 → msg_9954a6050db8 범위 판정."
     },
     {
       "task_id": "FREE-IMAGE-V113-FOLDER-SHOWN-ADMIN-QA",
@@ -141,11 +153,11 @@
       "owner": "CC-ECOM-01",
       "reviewer": "CX-MASTER-01",
       "title": "무료이미지 결과 갤러리 선택 후 묶음 지우기",
-      "status": "in_progress",
-      "delivery": "owner_direct_scope_and_claim_reported",
-      "sha": "8807ffb9b",
-      "next": "정확 선택한 결과만·진행 중 제외·기존 카드와 같은 동작 모의 확인 후 후보 회수.",
-      "evidence": "msg_71949dc42de2 직접 사용자, JobsScreen·bulkDelete·집중 시험. 소스 후보만, 실 데이터 삭제·운영·A1 및 배포 없음."
+      "status": "ready_review",
+      "delivery": "local_owner_result_mac_requested",
+      "sha": "57e0fd702",
+      "next": "Mac 독립에서 모의 대상 선택·상태 변화·기존 결과 유지 이후 통합 판정.",
+      "evidence": "msg_71949dc42de2 직접 사용자, JobsScreen·bulkDelete·집중 시험. 소스 후보만, 실 데이터 삭제·운영·A1 및 배포 없음. msg_49a5f581fa6d. Master 57e0fd702 정확 제품/테스트 및 좁은 문서 대조. 기존 dismiss/discard 사용, 사용자 보관 이미지 파일 유지, 실행 중 제외, 기존 승인된 제품 로컬. 작성자 279 통과/기존 1스킵 및 tsc/eslint, 미배포. Mac msg_d8d530943f57."
     },
     {
       "task_id": "FREE-IMAGE-MODEL-VARIANT-UI-LOCAL",
@@ -153,11 +165,11 @@
       "owner": "CC-ECOM-01",
       "reviewer": "CX-MASTER-01",
       "title": "무료이미지 만들기 모델 하위 구성 선택",
-      "status": "queued",
-      "delivery": "owner_reported_followup_after_gallery",
-      "sha": "d9c623d94",
-      "next": "갤러리 작업 뒤 기존 엔진 목록/variantId 계약을 사용하는 웹 로컬 후보.",
-      "evidence": "msg_71949dc42de2 두 번째 직접 지시. 기존 엔진·운영·A1 및 배포 없음."
+      "status": "ready_review",
+      "delivery": "local_owner_result_mac_requested",
+      "sha": "65cccbc7c",
+      "next": "Mac 모의 variantId와 전환 회귀 후 별도 묶음.",
+      "evidence": "msg_71949dc42de2 두 번째 직접 지시. 기존 엔진·운영·A1 및 배포 없음. msg_49a5f581fa6d. CreateScreen·presets·테스트·설계 문서. 사용자 가족별 선택, 불가/삭제된 구성의 자동 선택, 웹만. 작성자 282 통과/기존 1스킵·tsc/eslint. 고정 앱 tree cc50cc0d50e1a9b1a5fbbf2999e67d936055b740, Mac msg_d8d530943f57."
     },
     {
       "task_id": "WS-NOTION-CSV-CALENDAR-LOCAL",
@@ -285,11 +297,11 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "SEO v2.31 글 수집 배포 전 확장·버전 고정",
-      "status": "queued",
-      "delivery": "local_only_exact_release_candidate_sent",
+      "status": "in_progress",
+      "delivery": "final_after_agent_mac_scope_sent",
       "sha": "b520d5156",
-      "next": "기존 확장 고정 준비는 유지. Perplexity 등급 v2 및 기본 호출 이관 검수 뒤 최종 후보·원격 순번.",
-      "evidence": "msg_ad08cbd546c3. 승인 4앱 순서의 SEO만 먼저, v2.31 버전·확장 ZIP·기존 명칭, 다른 미배포 제외. 공유 쓰기·Vercel/DB/비용 0. msg_cfae6cfcfed9 직접 지시 이후 초기 SEO 사용자가 인지한 기본 검색 동작과 새 등급을 별도로 대조한다."
+      "next": "09d0503c 기준 SEO v2.31 버전·확장 manifest·ZIP 고정 후보 회수. 키워드는 이후.",
+      "evidence": "msg_ad08cbd546c3. 승인 4앱 순서의 SEO만 먼저, v2.31 버전·확장 ZIP·기존 명칭, 다른 미배포 제외. 공유 쓰기·Vercel/DB/비용 0. msg_cfae6cfcfed9 직접 지시 이후 초기 SEO 사용자가 인지한 기본 검색 동작과 새 등급을 별도로 대조한다. msg_94ba2504cc52 및 msg_9954a6050db8. 기존 확장 준비가 있으면 차이만, 원격/DB0."
     },
     {
       "task_id": "ENGINE-091-PUBLIC-RELEASE-PREFLIGHT",
@@ -14155,19 +14167,20 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-27T17:04:22.461Z",
+      "at": "2026-11-27T17:31:43.676Z",
       "timezone": "Asia/Seoul",
-      "trigger": "02:00 정기 수신 msg_acfe6c4e85fd, 전송 영수증 02:00:03.579 KST.",
-      "scope": "01:33 이후 19개 카테고리 잔여 작업과 11개 ownerCoverage 및 Support 직접 조건, Git·점유·미배포/인수·요청함·실제 연결 대조.",
+      "trigger": "02:30 정기 수신 msg_e2aa75821df8, 실행 영수증 02:30:03.658 KST.",
+      "scope": "02:04 이후 Harness/checkpoint 및 11개 ownerCoverage와 Support 조건, 19분류, 실제 담당·공용 점유·새 인수·배포·요청함 대조.",
       "evidence": [
-        "시작 rev82 seq983 CMD-20261128-016 applied 확인. 12 로컬·MacMini 3·Admin 3 연결. 단말 목록에서 Realty/AGY의 이전 지정 주소 재확인 불가, Support 직접 조건.",
-        "Music CMD-015 dpl_74e6E6n6bX4EqcvafrbtEty1yrGk 0.9.1·v1.76 운영 및 이전 링크 본문 검증. Admin 설치 최종 검수 후 ego 실링크 별도 전경/오프라인 조건 미충족(SHA 19787e84…). EBiz 웹 보정 Mac 51/51 및 0f3d5cd7.",
-        "Movie 1080p 실파일·연속 반영 1회, 큰 내레이션 감소 미관측. Blog SEO/KW 패치·인수 지문과 SEO 확장 로컬 순번, SNS 옵션 고정 Mac과 모의 브라우저 발송. B2B Front/Backend는 현재 단말 확인·기존 Lab 조건(07b9c050 등) 유지, 3efe8a3c·62a5f777·87d31907 대기.",
-        "01:33 이후 인수/결과의 키워드 CSS 1, SEO 2, 무료이미지 ZIP 1, Admin 2 및 AVS 증거 대조. AGY 오래된 결과 파일 현재 작업 트리에서 D 표기, Git fc7536040 내용 확인, 삭제 사유 미확인. 다른 세션 공유 변경 및 CSV 보존."
+        "시작 rev84 seq994 CMD-018 applied. 로컬12·Mac3·Admin3 연결. Realty 새 주소 확인; AGY 이전 지정 단말과 Support 직접 실행 상태는 미확인.",
+        "CMD-018 무료이미지 v1.13 한 회와 운영 경로 확인. Admin 실제 화면은 전경 상실로 차단, 엔진 준비·응답 유지. 메인 PC 0.9.1 실제 브라우저 링크 통과.",
+        "Workspace fdf5d2391 로컬 4경로 보존. Video는 기존 1080p/연속 적용 확인·큰 내레이션 미관측 유지. Realty e5241f33e 로컬, 공용 사본 등록 별도. B2B Front 모의 문서 2+2와 Backend 기존 수정 겹침0, 실제 Lab·장비 조건 유지.",
+        "SEO 등급 Mac 22/22·기본 23/23, 확장 고정 지시. SNS 브라우저·오류 v2 37/37 및 a5e66137b 로컬, 사용자 승인 미확인. EBiz 로컬 두 후보 Mac 발송.",
+        "02:04 이후 자료 중 Blog tier/agent, Workspace 캘린더, Admin 결과, 메인 PC ego와 SNS 신규 패치·보고 대조. 타 세션 미커밋 PENDING/ACTIVE/HANDOFF·CSV 보존."
       ],
-      "judgment": "동일한 승인이나 배포를 재지시하지 않았다. 새로 확인한 Workspace 날짜 보기 문제를 ZIP 두 호출의 격리로 배정했다. Admin 미실행은 분리했고 현재 엔진 유지.",
-      "nextAction": "Workspace 패치 및 Blog SEO 고정 ZIP 회수, EBiz 0f3d5cd7 및 Planner 3efe8a3c 승인 확인, SNS 모의 브라우저 결과. B2B/Realty/AGY/Support 기존 선행 조건과 입력 변화 시만 재개.",
-      "unverified": "Admin 실제 0.9.1 ego 클릭, 무료이미지 v1.13 로그인 표시, SEO/키워드 새 운영, SNS 실제 AI/OAuth, 큰 내레이션 감쇠, 구 Realty/AGY/Support 세션 착수 및 오래된 AGY 결과 파일의 삭제 의도."
+      "judgment": "새 원격 빌드·실 API/DB·유료 실행을 정기 점검에서 승인하지 않았다. 확정 SEO 버전 후보 준비와 무료이미지 모의만 기존 소유자/검수자에게 연결.",
+      "nextAction": "Mac 무료이미지 모의 및 Blog 최종 ZIP 회수. 플래너 3efe8a3c·B2B Lab 07b9c050·TikTok 실 62a5f777·부동산 87d31907 및 SNS 직접 사용자 결정이 바뀌면 해당 순번만.",
+      "unverified": "실 SEO Perplexity·확장 새 운영, 무료이미지 v1.13 로그인 화면 및 375px, 무료이미지 두 로컬 후보 Mac, AIF 실제 AI·공개, Realty 공용 등록, B2B/AGY Lab 및 Support 실제 착수."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
@@ -14906,18 +14919,18 @@
     },
     {
       "owner": "CC-ECOM-01",
-      "state": "무료이미지 v1.13 운영 한 회 확인. 새 갤러리와 모델 하위 구성은 기존 담당 순차.",
-      "next": "Admin 로그인 부분 검수 별도, 새 두 작업은 로컬.",
-      "evidence": "msg_5453a3d3c0a5 / msg_175b10dcd3fa / msg_71949dc42de2",
-      "reviewedAt": "2026-11-27T17:26:17.066Z",
+      "state": "갤러리 선택 지우기·세부 구성 두 로컬 결과.",
+      "next": "Mac 두 범위 모의 결과 뒤 묶음 여부, v1.13 Admin UI 미실행 별도.",
+      "evidence": "msg_49a5f581fa6d / 57e0fd702 / 65cccbc7c",
+      "reviewedAt": "2026-11-27T17:31:43.676Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
       "owner": "CC-BLOG-01",
-      "state": "기본 Agent API 전환 격리 2경로 및 트리 대조.",
-      "next": "Mac 모의 결과 후 SEO 고정 공개 후보 확정.",
-      "evidence": "msg_f092464df8b8 / msg_6b37b9047167",
-      "reviewedAt": "2026-11-27T17:28:29.047Z",
+      "state": "기본 Agent 두 경로 Mac 23/23 수용.",
+      "next": "최종 v2.31 로컬 ZIP·버전 후보, SEO/키워드 순서.",
+      "evidence": "msg_f5716c8d28b9 / msg_94ba2504cc52",
+      "reviewedAt": "2026-11-27T17:31:43.676Z",
       "evidenceLevel": "Master audited exact evidence and separates delivery, acceptance and execution."
     },
     {
@@ -14954,10 +14967,10 @@
     },
     {
       "owner": "CX-QA-01",
-      "state": "SEO 기본 Agent 고정 후보 전달.",
-      "next": "집중 23 모의 결과를 반환.",
-      "evidence": "msg_6b37b9047167",
-      "reviewedAt": "2026-11-27T17:28:29.047Z",
+      "state": "SEO 기본 Agent 23/23 통과 반환.",
+      "next": "무료이미지 선택 지우기·세부 구성 고정 순번.",
+      "evidence": "msg_f5716c8d28b9 / msg_d8d530943f57",
+      "reviewedAt": "2026-11-27T17:31:43.676Z",
       "evidenceLevel": "Master audited disclosed evidence and delivery separately from actual execution."
     },
     {
@@ -15001,10 +15014,10 @@
     },
     {
       "category": "이미지",
-      "stage": "무료이미지 v1.13 운영 1회 및 Admin API 확인.",
-      "next": "로그인 폴더·375px 미실행, 후속 갤러리/구성 로컬.",
+      "stage": "무료이미지 v1.13 운영 유지. 갤러리 일괄 지우기와 세부 설정 로컬 결과.",
+      "next": "Mac 대상별 검수 대기. Admin 로그인 전경 조건 별도.",
       "coordinator": "Ecom·AGY / Master",
-      "reviewedAt": "2026-11-27T17:26:17.066Z"
+      "reviewedAt": "2026-11-27T17:31:43.676Z"
     },
     {
       "category": "쓰레드",
@@ -15036,10 +15049,10 @@
     },
     {
       "category": "블로그",
-      "stage": "회원 Perplexity API 등급별 모델 SEO 독립 통과.",
-      "next": "기본 호출이 지원되는 경로로 바뀌는 후보 검수 후 SEO.",
+      "stage": "SEO 기본 Agent 모의 및 등급 검수 완료.",
+      "next": "v2.31 로컬 후보와 확장 정보를 고정한 뒤 운영 순번. 키워드 다음.",
       "coordinator": "Blog / Master",
-      "reviewedAt": "2026-11-27T17:26:17.066Z"
+      "reviewedAt": "2026-11-27T17:31:43.676Z"
     },
     {
       "category": "네이버",
