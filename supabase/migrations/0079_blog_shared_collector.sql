@@ -35,12 +35,19 @@ create or replace function public.blog_edit_collected_materials(p_owner uuid, p_
 returns void language plpgsql security invoker set search_path = public as $$
 declare change jsonb; current_row public.blog_collected_materials;
 begin
-  if jsonb_typeof(p_changes) <> 'array' or jsonb_array_length(p_changes) > 500 then raise exception 'invalid_changes'; end if;
+  -- NULL을 「통과」로 읽지 않는다(2026-11-27 Master msg_20f6a9ab82ae): 목록 NULL·배열 아님·500 초과, 항목의 id·revision 빠짐, 수정 fields가 객체 아님은 모두 거절
+  if p_owner is null or p_changes is null or jsonb_typeof(p_changes) is distinct from 'array' or jsonb_array_length(p_changes) > 500 then raise exception 'invalid_changes'; end if;
+  if exists (select 1 from jsonb_array_elements(p_changes) e
+              where jsonb_typeof(e.value) is distinct from 'object'
+                 or e.value->>'id' is null or e.value->>'revision' is null
+                 or (coalesce(e.value->>'delete', '') <> 'true' and jsonb_typeof(e.value->'fields') is distinct from 'object')) then
+    raise exception 'invalid_changes';
+  end if;
   if (select count(*) <> count(distinct value->>'id') from jsonb_array_elements(p_changes)) then raise exception 'duplicate_changes'; end if;
   for change in select value from jsonb_array_elements(p_changes) order by value->>'id' loop
     select * into current_row from public.blog_collected_materials
       where id = (change->>'id')::uuid and user_id = p_owner and expires_at > now() for update;
-    if not found or current_row.updated_at <> (change->>'revision')::timestamptz then raise exception 'source_conflict'; end if;
+    if not found or current_row.updated_at is distinct from (change->>'revision')::timestamptz then raise exception 'source_conflict'; end if;
     if change->>'delete' = 'true' then
       delete from public.blog_collected_materials where id = current_row.id and user_id = p_owner;
     else
@@ -64,7 +71,10 @@ create table if not exists public.blog_content_categories (
   primary key (user_id, id)
 );
 alter table public.blog_content_categories enable row level security;
-revoke all on public.blog_content_categories from anon;
+-- 역할별 권한을 기본 권한에 기대지 않고 적는다: 비로그인 없음, 회원은 RLS(본인 행) 안에서 읽기·쓰기, 서버는 전부
+revoke all on public.blog_content_categories from public, anon, authenticated;
+grant select, insert, update, delete on public.blog_content_categories to authenticated;
+grant all on public.blog_content_categories to service_role;
 drop policy if exists blog_content_categories_owner_manage on public.blog_content_categories;
 create policy blog_content_categories_owner_manage on public.blog_content_categories
   for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
