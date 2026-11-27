@@ -2,7 +2,7 @@
 
 > **🔁 담당 겸임 (2026-11-26 주인님 지시: 「너가 sns담당자야」「역활 지침에 추가하고 master와 다른 세션에 전달해」)**: 블로그 담당 Claude(Blog) **`CC-BLOG-01`**(윈도우, Orca 터미널 `term_75d65694-bb37-4a9e-a9ca-4f8b93be7b56`)이 **SNS 담당(`CC-SNS-01` 역할)도 함께 맡는다.** AI 인플루언서(`ai-influencer-studio/`)·`ai-webtoon-studio/`·`four-cut-comics/`의 소스·문서·시험·요청은 이 세션이 직접 처리하고, 「SNS 담당 몫이라 건드리지 않음」으로 미루지 않는다. 아래 `CC-SNS-01` 이름의 기록·점유 줄은 같은 역할의 이력이다(다른 세션이 아직 그 이름으로 작업 중이면 점유를 확인하고 Master가 조정). 보고는 그대로 Master(run_6e348395e1fe)로.
 
-- 담당: Claude Code(윈도우 메인 PC `GT1_Mega`) `claude-win-20261118-sns` · 호칭 Claude(SNS)
+- 현재 호칭은 **Codex-sns**입니다(2026-11-27 주인님 지시). 윈도우 메인 PC `GT1_Mega`의 Orca 터미널 `term_9c2ec534-9aab-4905-a736-10d3479e0412`에서 응답합니다.
 - 맡은 폴더: `ai-influencer-studio/`(공식 표시명 「AI Influencer」), 분석 문서 `docs/analysis-ai-influencer-20261118/`
 - 담당 범위(2026-11-23 주인님 「너가 SNS담당자야」): SNS 분야 프로그램 담당. 담당이 비어 있던 `ai-webtoon-studio/`(공용 인스타 게시 코드 기준)·`four-cut-comics/`도 이 역할이 맡는다 — 다른 담당 배정을 요청하지 않고 직접 처리한다.
 - 재사용 대상(다른 담당 폴더, 읽기 전용·협의 후 사본): `ai-video-studio/`(Movie), `shorts-onestop-studio/`(Movie)
