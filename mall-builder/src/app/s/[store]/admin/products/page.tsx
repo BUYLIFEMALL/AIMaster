@@ -193,12 +193,12 @@ export default async function ProductsPage({
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className={`rounded px-1.5 py-0.5 text-xs ${STATUS_TONE[p.status]}`}>{PRODUCT_STATUS[p.status]}</span>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs ${STATUS_TONE[p.status]}`}>{PRODUCT_STATUS[p.status]}</span>
                         {p.product_code && <span className="shrink-0 font-mono text-xs text-gray-500">{p.product_code}</span>}
-                        <span className="truncate font-medium">{p.name}</span>
+                        <span className="min-w-0 truncate font-medium">{p.name}</span>
                         {sup ? (
-                          <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs ${sup.approval === "approved" ? "bg-indigo-50 text-indigo-700" : "bg-amber-50 text-amber-800"}`} data-supplier-badge>
+                          <span className={`max-w-full truncate rounded px-1.5 py-0.5 text-xs ${sup.approval === "approved" ? "bg-indigo-50 text-indigo-700" : "bg-amber-50 text-amber-800"}`} data-supplier-badge>
                             🏭 {sup.name}{sup.approval !== "approved" && ` · ${APPROVAL_LABEL[sup.approval]}`}
                           </span>
                         ) : (
