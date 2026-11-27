@@ -53,6 +53,8 @@
 
 **고정 v3 저널 후보.** 13경로의 격리 결과 engine `42b336f1ea26b5cc4bfc693f46887d0be74fd161`, helper `ccb3bb8667a1cb3c70f82dfcc91f1fe9f76c09fb`의 패치·Go·Node 로그와 Windows 독립 검수 ZIP 지문을 확인했다. 담당 Go 상위 5/하위 4, Node 83/83이다. 등록 Windows Tester의 연결을 확인한 뒤 독립 NTFS 검수를 진행한다. 대기 중 Music은 gateway·queue의 쓰기 시작 차단과 작업 종료 경계를 읽기 대조한다(`msg_eb9d457c4e1f`, `msg_75d18a3423fd`, `msg_215da98d8e3d`).
 
+**gateway·queue 종료 격리 후보.** 동일 lease에서 작업 시작과 승인된 작업 종료를 추적하는 다섯 파일의 결과 engine `401a376f4ace24eced2b2a0992c094171212efad`, 패치 `082ac3ec2a39cda5e249b6a8ecca596856f6e3bc0c58bb478b246704de076165`와 Node 30/30 로그 지문을 확인했다. 가상 공급자의 종료 조건을 시험했고 실제 OS 프로세스 및 제품 `clean` 연결은 후속이다. Music이 고정 인계와 다음 writer 경로를 준비한다(`msg_34d0b13776a8`, `msg_41d6f3032bfa`).
+
 **0.8.8 기존 폴더 업그레이드.** Windows 통합안 `msg_04940f2655df`에서 기존 무표식 폴더는 현재 신규 등록과 기존 clean 잠금 획득 모두를 통과하지 못함을 확인했다. 정상 신규 설치 검증 외에 기존 사용자 폴더의 보존형 등록과 실패 시 복귀를 검증해야 정식 0.8.9 업그레이드로 출고할 수 있다. 읽기 전용 사전 판정 및 등록 설계는 `msg_3669ddeeadb3`으로 배정했다.
 
 설계 `msg_5af1f50e1164`의 파일 지문을 확인했다. 다음은 임시 사본에 신규 `engine/src/legacyDataPreflight.mjs`와 `engine/tests/legacyDataPreflight.test.mjs`만 작성해 이전 writer 종료·재실행 차단, 동일 폴더, 저널 부재를 읽기 증거로 판정하는 단계다(`msg_cb012dc5e8a3`). 실제 등록과 설치기는 이후 통합 범위다.
