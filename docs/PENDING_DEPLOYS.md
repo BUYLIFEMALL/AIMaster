@@ -16,6 +16,7 @@
 
 ## 대기 중
 
+- **`free-music-studio` — 곡 예상 시간에 고정 시간(모델 불러오기) 반영 `d3da3059d`(2026-11-27 [역할: music] Claude-music)**: Admin v1.73 실검수(msg_f0a949b883c2)에서 30초 곡 실제 168초가 「1분 안쪽」으로 나옴 → 비슷한 길이 기록 우선, 없으면 고정+1초당 직선. 작은 화면 수정 — 다음 무료음악 웹 배포(v1.74) 때 함께. 시험 9/9·152/152
 - **공용 엔진 데스크톱 — 상태 창 「받기」 정식 HTTPS 주소·파괴된 창 송신 방지·버전 문구 `3980ed71f`(2026-11-27 [역할: music] Claude-music)**: 독립 검수 8/8(msg_25c27d805a6a). 새 설치판(0.8.10 단독 또는 0.9.0 묶음)에서만 나감 — Master 결정·빌드 승인 대기. 이미 설치된 앱은 그때까지 두 사이트 받기 버튼 사용. 근거 `.ai/results/ENGINE-UPDATE-UI-FIX-CC-MUSIC.md`
 - **`free-image-studio` — 375px 모델 버튼 넘침 `7e95a7006`(2026-11-27 [역할: ecommerce-image] Claude-ebiz)**: free-image-studio 내 PC 엔진 화면 그림 모델 구성 한 줄 — 767px 이하만 줄바꿈(`flex-wrap md:flex-nowrap`), PC는 한 줄 유지. 375px에서 「지우기…」 버튼 9px 가로 넘침(Admin Codex-test `msg_be65157bbf4f`) 수정, 주인님 채팅 「1번 방식으로 고쳐줘」. 시험 +1(LF 사본 기준 전부 통과). 배포 때: 다음 무료 이미지 배포에 함께(버전 +0.01), 배포 뒤 Codex-test 375px 재검수(`/engine` scrollWidth = clientWidth)
 - ✅ **배포됨(2026-11-27 v1.73 `free-music-studio-aq71pt2z0`, 보완 `33726d3ec` 포함)** **`free-music-studio` — 곡 만들기 예상 시간을 이 PC의 최근 실제 생성 기록으로 `9ec47364a`(2026-11-27 [역할: music] Claude-music)**: Admin 실사용에서 「약 1분」 안내 vs 실제 2분 48초 발견. 웹만(엔진 0), npm test 149/149·tsc 통과. 작은 화면 수정 — 다음 무료음악 웹 배포 때 함께(v1.73). 근거 `free-music-studio/docs/IMPROVEMENTS.md`
