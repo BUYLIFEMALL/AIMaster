@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T07:51:09.882Z",
+  "checkedAt": "2026-11-27T07:51:49.860Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -8344,11 +8344,11 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AIF 단계 C 저장·영상·삭제 11경로 격리 검수",
-      "status": "in_progress",
-      "delivery": "eleven_path_local_scope_registered_after_sidebar_release",
+      "status": "dispatched",
+      "delivery": "eleven_path_shared_local_handoff_sent",
       "scopeRef": "ai-influencer-studio src/app/api/{history,video-ai}/route.ts, src/lib/{historyStore,generatedHistory,generatedHistoryDeps}.ts, src/lib/video/aiVideo.ts, src/components/InfluencerStudio.tsx, tests/{historyRetention,historyThumb,generatedHistory,videoLibrary}.test.mjs",
       "next": "SNS가 현재 기준과 다른 작성자·공유 점유를 재확인하고 정확 11경로의 로컬 커밋·새 앱 트리·해제를 보고한다. SQL·D·운영은 제외다.",
-      "evidence": "AIF staged sequence msg_4e5eb060f8ff. B exact baseline f0753f873ab17a51ae8ef2ea8c15eb8f9396ce7c and source notice zero. Sent msg_a5b19f4581b7. msg_ef224a636ca9 exact LF patch 531e486ebcce06dd867b9cea0816d72125690226c170474750f49f978c0c3b96 and report 933a96d0096a2cc7aacb3bbe857a15cebde61e473a26ae5445adc3be2ab5f1df verified; TypeScript 0, native TAP 74/74 SHA 71eae604aeb7656aab89b10c7995bc79f4e541636f0ef681e075d1c7e30cb099, video 6/6 SHA 34aa5a6441ef8812ccf678435e26eee0c31c8db0159108051f07bc5b9bfd3362. Exact current scoped strict apply check. Old prospective C app tree 93d0580965562850906aae7f791f9543d39eaa9c under pre-Sidebar basis only. msg_a63c92acea74 confirms exact eleven bases unchanged after menu. Master strict current --directory apply check and 11-path diff verified on c92d1201c923afc988faa9a65f1f5b226805c25b; prospective result 6b51f82f773c35872d3f506a7439bffff9b4218d. Same fixed LF evidence and TypeScript/tests already recorded."
+      "evidence": "AIF staged sequence msg_4e5eb060f8ff. B exact baseline f0753f873ab17a51ae8ef2ea8c15eb8f9396ce7c and source notice zero. Sent msg_a5b19f4581b7. msg_ef224a636ca9 exact LF patch 531e486ebcce06dd867b9cea0816d72125690226c170474750f49f978c0c3b96 and report 933a96d0096a2cc7aacb3bbe857a15cebde61e473a26ae5445adc3be2ab5f1df verified; TypeScript 0, native TAP 74/74 SHA 71eae604aeb7656aab89b10c7995bc79f4e541636f0ef681e075d1c7e30cb099, video 6/6 SHA 34aa5a6441ef8812ccf678435e26eee0c31c8db0159108051f07bc5b9bfd3362. Exact current scoped strict apply check. Old prospective C app tree 93d0580965562850906aae7f791f9543d39eaa9c under pre-Sidebar basis only. msg_a63c92acea74 confirms exact eleven bases unchanged after menu. Master strict current --directory apply check and 11-path diff verified on c92d1201c923afc988faa9a65f1f5b226805c25b; prospective result 6b51f82f773c35872d3f506a7439bffff9b4218d. Same fixed LF evidence and TypeScript/tests already recorded. Registered f41450b71, sent msg_3bd4aaad92a8."
     },
     {
       "task_id": "MOV-AVS-AIF-SOURCE-REF-ISOLATED-ROUTE",
