@@ -25,13 +25,10 @@ if (manifest.version !== chromeVersion || manifest.version_name !== versionName)
   console.log(`manifest.json 동기화 완료 -> version ${chromeVersion}, version_name ${versionName}`);
 }
 
-// 2) ZIP 만들기 (이전 버전 ZIP 정리 후 최신 버전 파일 생성)
+// 2) ZIP 만들기 (최신 버전 파일 생성)
+// 2026-11-28 (CC-BLOG-01, Master msg_97614bb3ba1d): 이전 버전 ZIP(예: 공개 중인 v2.31)은 지우지 않는다 — 회원이 받은 공식 링크·해시를 그대로 보존.
+// 이 버전 이름의 ZIP과 latest만 새로 만든다.
 fs.mkdirSync(downloadsRoot, { recursive: true });
-for (const fileName of fs.readdirSync(downloadsRoot)) {
-  if (/^naver-blog-agent-extension-v\d+\.\d+\.zip$/.test(fileName)) {
-    fs.rmSync(path.join(downloadsRoot, fileName), { force: true });
-  }
-}
 
 const archivePath = path.join(downloadsRoot, `naver-blog-agent-extension-${versionName}.zip`);
 const latestPath = path.join(downloadsRoot, `naver-blog-agent-extension-latest.zip`);
