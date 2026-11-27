@@ -28,9 +28,11 @@ vi.mock('../../src/litpage/web/lib/api.ts', () => {
 
 // 50MB 넘는 ZIP의 전처리만 모의(내용 검사는 importNotionFlat.test.ts) — 여기서는 화면이 빠진 파일 목록을 서버로 넘기는지만 본다
 const OMITTED = [{ name: 'big.xlsx', reason: 'too_large', size: 117 * 1024 * 1024 }];
+// 2026-11-27(WS-ZIP-LARGE-ATTACHMENT-NOTICE): 시험마다 바꿀 수 있게 — 기본은 OMITTED
+let omittedNow: { name: string; reason: string; size?: number }[] = OMITTED;
 vi.mock('../../src/litpage/web/features/import/largeZipImport.ts', async (orig) => ({
   ...(await orig<object>()),
-  prepareLargeZip: async () => ({ name: 'big.zip', url: '/files/z1/big.zip', skipped: OMITTED, omitted: OMITTED, images: 0 }),
+  prepareLargeZip: async () => ({ name: 'big.zip', url: '/files/z1/big.zip', skipped: omittedNow, omitted: omittedNow, images: 0 }),
 }));
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -76,15 +78,28 @@ async function importOneFile(file: File = new File(['# 안녕하세요\n본문']
     importCalls: calls.filter((c) => c.name === 'importFiles').length,
     fetchedIds: calls.filter((c) => c.name === 'fetchRecords').map((c) => c.params.requests.map((r: any) => r.pointer.id).join(',')),
   };
+  // 빠진 파일 목록은 기존 시험의 반환 모양(toEqual)을 바꾸지 않도록 따로 남긴다
+  lastOmitted = {
+    title: host.querySelector('.nc-import-omitted-title')?.textContent ?? null,
+    lines: [...host.querySelectorAll('.nc-import-omitted-list li')].map((li) => li.textContent ?? ''),
+    more: host.querySelector('.nc-import-omitted-more')?.textContent ?? null,
+  };
   await act(async () => root.unmount());
   host.remove();
   return seen;
+}
+let lastOmitted: { title: string | null; lines: string[]; more: string | null } = { title: null, lines: [], more: null };
+/** importOneFile 결과 + 완료 창의 빠진 파일 목록 */
+async function importWithOmitted(file?: File) {
+  const seen = await importOneFile(file);
+  return { ...seen, omittedTitle: lastOmitted.title, omittedLines: lastOmitted.lines };
 }
 
 describe('가져오기 완료 화면: 응답 모양별 안내와 추가 조회', () => {
   beforeEach(() => {
     calls.length = 0;
     localStorage.clear();
+    omittedNow = OMITTED;
   });
 
   it.each([
@@ -128,5 +143,95 @@ describe('가져오기 완료 화면: 응답 모양별 안내와 추가 조회',
     const big = Object.defineProperty(new File(['z'], 'big.zip', { type: 'application/zip' }), 'size', { value: 60 * 1024 * 1024 });
     await importOneFile(big);
     expect(calls.find((c) => c.name === 'importFiles')!.params.files).toEqual([{ name: 'big.zip', url: '/files/z1/big.zip', job: undefined, omitted: OMITTED }]);
+  });
+});
+
+// 2026-11-27(WS-ZIP-LARGE-ATTACHMENT-NOTICE, [역할: workspace] Claude-workspace): 큰 ZIP의 빠진 파일을 토스트 한 번이 아니라
+// 완료 창에 남는 목록으로 보여 준다 — 이름·크기·사유(서버 본문 안내와 같은 한국어), 숨김·중복은 빼고, 0개면 칸을 그리지 않는다.
+describe('큰 ZIP 완료 창: 넣지 못한 파일 목록', () => {
+  const bigZip = () => Object.defineProperty(new File(['z'], 'big.zip', { type: 'application/zip' }), 'size', { value: 60 * 1024 * 1024 });
+  beforeEach(() => {
+    calls.length = 0;
+    localStorage.clear();
+    omittedNow = OMITTED;
+  });
+
+  it('너무 큰 첨부가 빠지면 완료 창에 이름·크기·사유가 남는다(완료 제목·결과 단추는 그대로)', async () => {
+    omittedNow = [{ name: '노션/자료/2024 추석특판.xlsx', reason: 'too_large', size: 117 * 1024 * 1024 }];
+    answer = (name) => (name === 'importFiles' ? imported() : {});
+    const seen = await importWithOmitted(bigZip());
+    expect(seen.done).toBe(true);
+    expect(seen.title).toBe('가져오기 완료');
+    expect(seen.notice).toBeNull();
+    expect(seen.omittedTitle).toBe('넣지 못한 파일 1개');
+    expect(seen.omittedLines).toEqual(['📎 2024 추석특판.xlsx — (117MB) 원본이 커서 함께 보관하지 않았습니다(파일당 50MB까지).']);
+  });
+
+  it('숨김·중복만 빠졌거나 빠진 파일이 없으면 목록 칸을 그리지 않는다', async () => {
+    answer = (name) => (name === 'importFiles' ? imported() : {});
+    omittedNow = [{ name: '.DS_Store', reason: 'hidden' }, { name: 'a/b.md', reason: 'duplicate', size: 10 }];
+    const onlyHidden = await importWithOmitted(bigZip());
+    omittedNow = [];
+    const none = await importWithOmitted(bigZip());
+    for (const seen of [onlyHidden, none]) {
+      expect(seen.done).toBe(true);
+      expect(seen.omittedTitle).toBeNull();
+      expect(seen.omittedLines).toEqual([]);
+    }
+  });
+
+  it('여러 사유는 각자 문구로, 크기가 없으면 크기 없이 — 작은 파일은 KB', async () => {
+    omittedNow = [
+      { name: 'x/video.mp4', reason: 'unsupported', size: 3 * 1024 },
+      { name: 'x/inner.zip', reason: 'nested_zip' },
+      { name: 'x/pic.png', reason: 'upload_failed', size: 2 * 1024 * 1024 },
+      { name: 'x/.hidden', reason: 'hidden' },
+    ];
+    answer = (name) => (name === 'importFiles' ? imported() : {});
+    const seen = await importWithOmitted(bigZip());
+    expect(seen.omittedTitle).toBe('넣지 못한 파일 3개');
+    expect(seen.omittedLines).toEqual([
+      '📎 video.mp4 — (3KB) 가져오기가 지원하지 않는 형식이라 보관하지 않았습니다.',
+      '📎 inner.zip — 압축 파일 안의 압축 파일이라 보관하지 않았습니다.',
+      '📎 pic.png — (2MB) 올리지 못했습니다.',
+    ]);
+  });
+
+  it('불완전 결과 안내와 빠진 파일 목록이 함께 보인다(서로 지우지 않음)', async () => {
+    answer = (name) => (name === 'importFiles' ? imported({ partial: true, pending: [ptr('b1')] }) : { recordMap: { __version__: 3 } });
+    const seen = await importWithOmitted(bigZip());
+    expect(seen.notice).toBe(NOTICE);
+    expect(seen.omittedTitle).toBe('넣지 못한 파일 1개');
+    expect(seen.omittedLines).toHaveLength(1);
+  });
+
+  it('작은 파일 가져오기에는 목록 칸이 없다', async () => {
+    answer = (name) => (name === 'importFiles' ? imported() : {});
+    const seen = await importWithOmitted();
+    expect(seen.omittedTitle).toBeNull();
+  });
+
+  it('50개를 넘으면 50줄만 보이고 나머지는 「외 N개」 — 제목 수는 전체', async () => {
+    omittedNow = Array.from({ length: 60 }, (_, i) => ({ name: `d/f${i + 1}.mp4`, reason: 'unsupported', size: 2048 }));
+    answer = (name) => (name === 'importFiles' ? imported() : {});
+    const seen = await importWithOmitted(bigZip());
+    expect(seen.omittedTitle).toBe('넣지 못한 파일 60개');
+    expect(seen.omittedLines).toHaveLength(50);
+    expect(seen.omittedLines[49]).toBe('📎 f50.mp4 — (2KB) 가져오기가 지원하지 않는 형식이라 보관하지 않았습니다.');
+    expect(lastOmitted.more).toBe('외 10개');
+  });
+
+  it('가져오기 이력(localStorage)은 예전 모양 그대로 — 빠진 파일의 이름·사유·크기를 저장하지 않는다', async () => {
+    omittedNow = [{ name: 'x/secret-big.xlsx', reason: 'too_large', size: 117 * 1024 * 1024 }];
+    answer = (name) => (name === 'importFiles' ? imported() : {});
+    const seen = await importWithOmitted(bigZip());
+    expect(seen.omittedLines).toHaveLength(1);
+    const raw = localStorage.getItem('nc:importHistory') ?? '';
+    const history = JSON.parse(raw);
+    expect(history).toHaveLength(1);
+    expect(Object.keys(history[0]).sort()).toEqual(['databases', 'files', 'pageIds', 'pages', 'spaceId', 'time']);
+    expect(history[0]).toMatchObject({ files: ['big.zip'], pageIds: ['p1'], pages: 1, databases: 0, spaceId: 's1' });
+    expect(raw).not.toContain('secret-big');
+    expect(raw).not.toContain('too_large');
   });
 });

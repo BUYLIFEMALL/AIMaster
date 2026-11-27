@@ -78,6 +78,36 @@ interface HistoryEntry {
   viewIncomplete?: boolean;
 }
 
+/**
+ * 2026-11-27 WS-ZIP-LARGE-ATTACHMENT-NOTICE: 이번 가져오기의 완료 결과 = 이력 모양 + 50MB 넘는 ZIP에서 넣지 못한 파일
+ * (숨김·중복 제외, 최대 OMITTED_KEEP개). 빠진 파일 목록은 완료 창에만 쓰고 이력(localStorage)에는 저장하지 않는다.
+ */
+type ImportResultEntry = HistoryEntry & {
+  omitted?: OmittedFile[];
+  /** omitted에 다 싣지 못한 나머지 수 */
+  omittedMore?: number;
+};
+
+type OmittedFile = { name: string; reason: string; size?: number };
+/** 완료 창에 줄로 보여 주는 빠진 파일 수의 상한 — 나머지는 수만 센다 */
+const OMITTED_KEEP = 50;
+/** 서버 본문 안내(import.ts MISSING_WHY)와 같은 사유 문구 */
+const OMITTED_WHY: Record<string, string> = {
+  too_large: '원본이 커서 함께 보관하지 않았습니다(파일당 50MB까지).',
+  unsupported: '가져오기가 지원하지 않는 형식이라 보관하지 않았습니다.',
+  nested_zip: '압축 파일 안의 압축 파일이라 보관하지 않았습니다.',
+  encrypted: '암호가 걸려 있어 꺼내지 못했습니다.',
+  bad_method: '지원하지 않는 압축 방식이라 꺼내지 못했습니다.',
+  path: '파일 경로가 너무 길어 꺼내지 못했습니다.',
+  upload_failed: '올리지 못했습니다.',
+};
+/** 「📎 이름 — (크기) 사유」 — 서버 missingNote와 같은 모양(원본 안내 문장은 본문에만) */
+function omittedLine(f: OmittedFile): string {
+  const MB = 1024 * 1024;
+  const size = typeof f.size === 'number' && f.size >= 0 ? `(${f.size >= MB ? `${Math.round(f.size / MB)}MB` : `${Math.ceil(f.size / 1024)}KB`}) ` : '';
+  return `📎 ${f.name.split('/').pop() || f.name} — ${size}${OMITTED_WHY[f.reason] ?? '가져오지 못했습니다.'}`;
+}
+
 function readHistory(): HistoryEntry[] {
   try {
     return JSON.parse(localStorage.getItem(HISTORY_KEY) ?? '[]') as HistoryEntry[];
@@ -99,7 +129,7 @@ type Status =
   | { state: 'working'; label: string; progress: number }
   | { state: 'mapping'; preview: CsvPreview; file: Uploaded }
   | { state: 'lecture'; header: string[]; file: Uploaded }
-  | { state: 'done'; entry: HistoryEntry }
+  | { state: 'done'; entry: ImportResultEntry }
   | { state: 'error'; message: string };
 
 export interface Uploaded {
@@ -177,7 +207,7 @@ export async function uploadImportFiles(
 }
 
 /** Convert uploaded files into pages / databases under the target (Private section by default). */
-export async function importUploaded(uploaded: Uploaded[], target: ImportTarget = {}, csvTypes?: Record<number, string>): Promise<HistoryEntry> {
+export async function importUploaded(uploaded: Uploaded[], target: ImportTarget = {}, csvTypes?: Record<number, string>): Promise<ImportResultEntry> {
   const spaceId = useSession.getState().spaceId ?? '';
   type ImportResult = { pageIds: string[]; pages: number; databases: number; recordMap: any } & ImportDeferred;
   const jobId = uploaded.find((u) => u.job)?.job?.id;
@@ -205,9 +235,13 @@ export async function importUploaded(uploaded: Uploaded[], target: ImportTarget 
     records.mergeRecordMap(got?.recordMap);
     return got?.recordMap; // 요청한 포인터가 실제로 왔는지는 loadImportPending이 확인한다
   });
+  // 큰 ZIP에서 넣지 못한 파일 — 본문에도 안내가 남지만 완료 창에서 바로 보이게 한다(숨김·중복은 알리지 않는다)
+  const omitted = uploaded.flatMap((u) => u.omitted ?? []).filter((o) => o && typeof o.name === 'string' && o.reason !== 'hidden' && o.reason !== 'duplicate');
   const entry: HistoryEntry = { time: Date.now(), files: uploaded.map((f) => f.name), pageIds: res.pageIds, pages: res.pages, databases: res.databases, spaceId, ...(loaded ? {} : { viewIncomplete: true }) };
+  // 이력에는 예전 모양 그대로만 저장한다(빠진 파일의 이름·사유·크기는 넣지 않음)
   pushHistory(entry);
-  return entry;
+  if (!omitted.length) return entry;
+  return { ...entry, omitted: omitted.slice(0, OMITTED_KEEP), ...(omitted.length > OMITTED_KEEP ? { omittedMore: omitted.length - OMITTED_KEEP } : {}) };
 }
 
 /** Import files into the user's Private section (or under `parentPageId`). */
@@ -256,7 +290,7 @@ export function ImportPanel({ onDone, parentPageId, afterBlockId, initialKind }:
     if (tab === 'completed') setHistory(readHistory());
   }, [tab]);
 
-  const finishWith = (entry: HistoryEntry) => {
+  const finishWith = (entry: ImportResultEntry) => {
     setStatus({ state: 'done', entry });
     useUI.getState().toast(t('lp.import.imported_count_plural_one_other', 'Imported {count, plural, one {# page} other {# pages}}', { count: entry.pages + entry.databases }));
   };
@@ -408,6 +442,17 @@ export function ImportPanel({ onDone, parentPageId, afterBlockId, initialKind }:
                   <div className="nc-import-drop-title" aria-hidden="true">{completion}</div>
                   {status.entry.viewIncomplete && (
                     <div className="nc-import-drop-note">{t('lp.import.saved_but_view_incomplete', 'Everything was saved. Some of it could not be loaded into this screen — refresh the page to see it.')}</div>
+                  )}
+                  {!!status.entry.omitted?.length && (
+                    <div className="nc-import-omitted" role="group" aria-label={t('lp.import.omitted_label', '넣지 못한 파일')} style={{ marginTop: 8, fontSize: 12, textAlign: 'left', maxWidth: '100%' }}>
+                      <div className="nc-import-omitted-title">
+                        {t('lp.import.omitted_title', '넣지 못한 파일 {count}개', { count: status.entry.omitted.length + (status.entry.omittedMore ?? 0) })}
+                      </div>
+                      <ul className="nc-import-omitted-list" style={{ margin: '4px 0 0', paddingLeft: 16, maxHeight: 120, overflowY: 'auto' }}>
+                        {status.entry.omitted.map((f, i) => <li key={`${i}:${f.name}`}>{omittedLine(f)}</li>)}
+                      </ul>
+                      {!!status.entry.omittedMore && <div className="nc-import-omitted-more">{t('lp.import.omitted_more', '외 {count}개', { count: status.entry.omittedMore })}</div>}
+                    </div>
                   )}
                   <div className="nc-import-results">
                     {status.entry.pageIds.map((id) => (
