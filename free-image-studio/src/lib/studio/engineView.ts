@@ -105,9 +105,23 @@ export const FAMILY_INFO: Record<string, { use: "commercial" | "personal"; badge
   "sdxl-lightning-4step": { use: "commercial", badge: "상업용", desc: "그림 만들기 · 상업용 사용 가능(CreativeML Open RAIL++-M, 사용 제한 적용) · 정사각 1024만 · 직접 고를 때만 사용(기본 엔진으로 정할 수 없음)" },
 };
 
-/** 표에 없는 새 계열 — 엔진이 알려 준 use·license로(개인용 = 비상업 가중치) */
-export function familyInfo(f: { id: string; use?: string; license?: string }): { use: "commercial" | "personal" | "unknown"; badge: string; desc: string } {
+/** 예전 두 가족 — 웹 설명표 그대로(엔진 값이 와도 바꾸지 않음) */
+const LEGACY_FAMILIES = ["z-image-turbo", "flux2-klein-4b"];
+
+/**
+ * 사용 조건 카드 — 새 계열은 엔진이 알려 준 license·description(엔진 0.9.2 후보 8454fcc4, ?families=all)을 먼저 쓰고,
+ * 없으면 웹 설명표(FAMILY_INFO), 그것도 없으면 엔진 use로. 개인용 = 비상업 가중치. 예전 두 가족은 웹 설명표 그대로
+ */
+export function familyInfo(f: { id: string; use?: string; license?: string; description?: string }): { use: "commercial" | "personal" | "unknown"; badge: string; desc: string } {
   const known = FAMILY_INFO[f.id];
+  const license = typeof f.license === "string" ? f.license.trim() : "";
+  const description = typeof f.description === "string" ? f.description.trim() : "";
+  if (!LEGACY_FAMILIES.includes(f.id) && (license || description)) {
+    const use = f.use === "personal" ? "personal" : f.use === "commercial" ? "commercial" : known?.use ?? "unknown";
+    const useText = use === "personal" ? "비상업(개인용)만" : use === "commercial" ? "상업용 사용 가능" : "사용 조건 확인 전";
+    const badge = use === "personal" ? "개인용" : use === "commercial" ? "상업용" : "사용 조건 확인 전";
+    return { use, badge, desc: ["그림 만들기", useText, license, description, "직접 고를 때만 사용(기본 엔진으로 정할 수 없음)"].filter(Boolean).join(" · ") };
+  }
   if (known) return known;
   if (f.use === "personal") return { use: "personal", badge: "개인용", desc: ["그림 만들기 · 비상업(개인용)만", f.license ?? ""].filter(Boolean).join(" · ") };
   if (f.use === "commercial") return { use: "commercial", badge: "상업용", desc: ["그림 만들기 · 상업용 사용 가능", f.license ?? ""].filter(Boolean).join(" · ") };

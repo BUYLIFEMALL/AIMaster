@@ -27,6 +27,21 @@ export const downloadText = (fam: Pick<ModelFamily, "variants">, lead = "처음 
   return b ? `${lead} 약 ${(b / 1e9).toFixed(1)}GB` : "";
 };
 
+/**
+ * 새 계열 버튼 앞에 붙일 강점 한마디(2026-11-28 주인님 「셋째부터 진행해」 — 세 SDXL 모델 설명이 이름 빼고 같아 고르기 어려움).
+ * 아는 계열은 정해 둔 문구, 모르는 계열은 엔진 description의 첫 문장(짧게). 둘 다 없으면 없음
+ */
+const FAMILY_STRENGTH: Record<string, string> = {
+  "sdxl-lightning-4step": "⚡ 4단계로 빠름",
+  "realvisxl-v5": "📷 사실적 인물·풍경",
+  "animagine-xl4": "🎨 애니·일러스트(태그식 짧은 글)",
+};
+export function familyStrength(fam: Pick<ModelFamily, "id" | "description">): string {
+  if (FAMILY_STRENGTH[fam.id]) return FAMILY_STRENGTH[fam.id];
+  const first = typeof fam.description === "string" ? fam.description.trim().split(/(?<=[.。!?])\s|입니다\.?\s?/)[0].trim() : "";
+  return first.length > 40 ? `${first.slice(0, 39)}…` : first;
+}
+
 /** 생성 화면 모델 버튼 — 예전 두 가족 + 엔진이 알려 준 새 계열(tier가 있는 것만, 엔진이 알려 준 순서) */
 export function familyButtons(models: ModelState | null | undefined): FamilyButton[] {
   const base: FamilyButton[] = LEGACY.map(([id, label, desc]) => ({ id, label, desc, isNew: false, use: "commercial" }));
@@ -35,7 +50,7 @@ export function familyButtons(models: ModelState | null | undefined): FamilyButt
     .map((fam): FamilyButton => {
       const use = fam.use === "personal" ? "personal" : fam.use === "commercial" ? "commercial" : null;
       const useText = use === "personal" ? "개인용(비상업)" : use === "commercial" ? "상업용 가능(사용 제한 적용)" : "사용 조건 확인 전";
-      return { id: fam.id, label: `🆕 ${fam.name ?? fam.id}`, desc: [useText, sizeLabel(fam.sizes), downloadText(fam), "직접 고를 때만 사용"].filter(Boolean).join(" · "), isNew: true, use };
+      return { id: fam.id, label: `🆕 ${fam.name ?? fam.id}`, desc: [familyStrength(fam), useText, sizeLabel(fam.sizes), downloadText(fam), "직접 고를 때만 사용"].filter(Boolean).join(" · "), isNew: true, use };
     });
   return [...base, ...extra];
 }

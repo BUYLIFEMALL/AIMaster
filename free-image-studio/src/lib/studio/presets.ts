@@ -98,7 +98,7 @@ export function buildPrompt(preset: Preset, subject: string, styleId?: unknown):
 export type ModelVariant = { id: string; family: string; status: string; installed?: boolean; recommended?: boolean; familyRecommended?: boolean; tight?: boolean; reason?: string; quant?: string; familyName?: string; note?: string; recVramGB?: number; downloadBytes?: number };
 export type ModelState = { recommendedId?: string | null; defaultId?: string | null; installed?: string[]; reason?: string; families?: ModelFamily[] };
 /** 그림 모델 가족. tier·kind·use·sizes는 엔진 0.9.2가 ?families=all 응답의 새 계열에만 붙인다(기존 두 가족은 칸 없음) */
-export type ModelFamily = { id: string; name?: string; license?: string; tier?: number; kind?: string; use?: "commercial" | "personal"; sizes?: { width: number; height: number }[]; variants?: ModelVariant[] };
+export type ModelFamily = { id: string; name?: string; license?: string; description?: string; tier?: number; kind?: string; use?: "commercial" | "personal"; sizes?: { width: number; height: number }[]; variants?: ModelVariant[] };
 
 /**
  * 이 가족에서 쓸 구성 고르기 — 사양 판단은 엔진이 한 것을 그대로 따른다(웹이 사양을 스스로 판단하지 않는다).

@@ -79,7 +79,7 @@ test("엔진 화면 카드 — SDXL 사용 조건(Open RAIL++-M·사용 제한·
   const cards = engineCards(NEW);
   const s = cards.find((c) => c.id === "sdxl-lightning-4step");
   assert.equal(s.badge, "상업용");
-  assert.match(s.desc, /Open RAIL\+\+-M, 사용 제한 적용/);
+  assert.match(s.desc, /CreativeML Open RAIL\+\+-M\(사용 제한 적용\)/, "엔진이 보낸 license를 먼저 씀");
   assert.match(s.desc, /받는 양 약 7\.3GB/, "엔진이 알려 준 받는 양");
   assert.equal(cards.find((c) => c.id === "z-image-turbo").desc, FAMILY_INFO["z-image-turbo"].desc);
   assert.equal(cards.find((c) => c.id === "flux2-klein-4b").desc, FAMILY_INFO["flux2-klein-4b"].desc);
