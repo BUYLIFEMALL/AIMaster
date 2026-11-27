@@ -1831,3 +1831,5 @@ MOV-M2-2-TRACK-SAVE-REOPEN / CC-MOVIE-01 해제: 점유 1a7bbc107, 결과 43087a
 MOV-M2-2-AVS-RELEASE-SCOPE / CC-MOVIE-01 등록: Master msg_c7b23842e323. .ai/results/MOV-M2-2-AVS-RELEASE-SCOPE-CC-MOVIE-01.md 한 경로. 운영 v1.38 대비 M2-2 제품 blob·대기 혼입·재현 지문 읽기 대조. 제품·운영·빌드·배포 무변경.
 
 MOV-M2-2-AVS-RELEASE-SCOPE / CC-MOVIE-01 해제: 점유 2b8beb635, 결과 9d1004d65. 운영 v1.38 기준 제품 8 blob, 전체 고정판 차이 23경로 및 모의 조립 트리 지문 확인. 제품·운영·빌드·배포 무변경.
+
+MOV-M2-2-AVS-OPERATING-SOURCE / CC-MOVIE-01 등록: Master msg_c95054b6986d. .ai/results/MOV-M2-2-AVS-RELEASE-SCOPE-CC-MOVIE-01.md 후속 검증 절 한 경로. 운영 원본 증거와 임시 8경로 대조 기록. 제품·운영·빌드·배포 변경 없음.
