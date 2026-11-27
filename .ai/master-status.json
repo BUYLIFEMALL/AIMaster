@@ -8266,11 +8266,12 @@
       "task_id": "AG-MANUAL-RENEWAL-WAVE-2D",
       "owner": "AG-UI-01",
       "reviewer": "CX-MASTER-01",
-      "status": "dispatched",
-      "delivery": "terminal_only_sent_ack_unconfirmed",
+      "status": "done",
+      "delivery": "owner_commit_and_checklist_reviewed",
       "title": "활성 앱 매뉴얼 Wave 2-D",
-      "next": "Collect results and coordinate F-01 entry/scope with B2B Front. Common guide findings remain proposals.",
-      "evidence": "msg_5998f6827a21; manual audit a9afe563e; progress 31/83; msg_57fbf046a05f."
+      "sha": "02ae55ac6",
+      "next": "Existing AG-UI-01 session was observed preparing Wave 3. Reconcile F-01 scope with B2B Front and review common guide proposals.",
+      "evidence": "msg_5998f6827a21; start reply msg_57fbf046a05f; commit 02ae55ac6 and audit checklist 38/83 (Wave 2-D four edited and three checked)."
     },
     {
       "task_id": "OPS-TEST-ROLE-ROUTING-20261127",

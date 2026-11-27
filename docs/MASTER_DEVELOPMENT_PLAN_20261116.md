@@ -3559,3 +3559,5 @@ SNS reports production `member_posted_assets` has 0 rows, so no current bucket-w
 | MacMini·AdminPC 테스트 역할 | MacMini가 `docs/AI_TEAM_TESTER.md`와 `docs/roles/mac-mini.md`에 새 역할 분담을 반영했다고 회신(`msg_058b61cafb81`). 두 파일에는 기존 미커밋 변경도 포함돼 있다. | 팀 등록부·역할 목록과 공용 점유표는 기존 미커밋 변경의 소유를 조율해 반영한다. AdminPC는 활성 주소 확인 후 신규 렌더를 배정한다. Windows 전용 검수의 기존 주소는 stale로 확인했다. |
 
 Orca가 접수한 후속 지시의 담당자 수락·착수는 회신으로 확인한다. 새 B2B 담당의 기존 작업 점유 인수 기록은 유지하고, 같은 범위의 Sub 작업을 중복 배정하지 않는다.
+
+**Design 후속 확인.** `02ae55ac6`과 점검표를 대조했다. Wave 2-D 7개 중 매뉴얼 수정 4개와 현행 확인 3개로 누적 38/83개다. 문서 챗봇은 공개 고지 파일 경로도 수정했다. 기존 Design 세션에서 Wave 3 준비 착수를 확인했으므로 같은 범위를 중복 배정하지 않는다. F-01 경로 조율과 공통 가이드 수정 제안은 앞서 정한 절차대로 이어간다.
