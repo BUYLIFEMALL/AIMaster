@@ -71,7 +71,8 @@ type Biquad = { b0: number; b1: number; b2: number; a1: number; a2: number };
 /** BS.1770 K-가중 계수(1단 고음 선반 + 2단 고역 통과), 표본률별 */
 export function kWeighting(rate: number): [Biquad, Biquad] {
   // 1단: 머리 효과 고음 선반
-  let f0 = 1681.974450955533, G = 3.999843853973347, Q = 0.7071752369554196;
+  let f0 = 1681.974450955533, Q = 0.7071752369554196;
+  const G = 3.999843853973347;
   let K = Math.tan((Math.PI * f0) / rate);
   const Vh = Math.pow(10, G / 20), Vb = Math.pow(Vh, 0.4996667741545416);
   let a0 = 1 + K / Q + K * K;
