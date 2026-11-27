@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T07:33:01.973Z",
+  "checkedAt": "2026-11-27T07:33:39.914Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -124,11 +124,11 @@
       "owner": "AG-UI-01",
       "reviewer": "CX-MASTER-01",
       "title": "AGY-Q-06 공급사 관리 화면 한 경로 375px 접근성",
-      "status": "in_progress",
-      "delivery": "verified_one_file_local_reservation_registered",
+      "status": "dispatched",
+      "delivery": "supplier_one_path_shared_local_handoff_sent",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/suppliers/page.tsx only",
       "next": "AG-UI가 한 경로 clean과 기준을 재확인해 로컬 반영·해제를 보고한다. 세 하위 파일은 별도 범위다.",
-      "evidence": "msg_7ac0dcb71ec6 / msg_88fe366d4502, fixed ddb05eef5 mall-builder tree 489d468ff7bb86b9293eb729808f9d7d501066fb and clean blob 99a2b28475bf2ae1df3e97cac4167168f0946e30 verified, source notice zero. Scoped msg_f6cd19152d0d. msg_ca26f0d6bbc6, 375px overflow +95→0, twelve controls 44px, Tab eight and zero writes. Raw patch 2261af0457d52a94bbb823d0a75f77f9678b2c1e5efd2c3646be0bb2be7a8f98, metrics before 02ba9028d2cb0ef895b38bbbe47b65a44f5575a352e081ab85bb44ffff0531304 and after 1de7de9f4d56c923da881bf051b05a978e8f30ccda5de934a096b64ac491450a verified. Exact one clean file, apply --check, base 99a2b28475bf2ae1df3e97cac4167168f0946e30, result 74d2e91cce7d9325e438227ebf2254f1704ea41c."
+      "evidence": "msg_7ac0dcb71ec6 / msg_88fe366d4502, fixed ddb05eef5 mall-builder tree 489d468ff7bb86b9293eb729808f9d7d501066fb and clean blob 99a2b28475bf2ae1df3e97cac4167168f0946e30 verified, source notice zero. Scoped msg_f6cd19152d0d. msg_ca26f0d6bbc6, 375px overflow +95→0, twelve controls 44px, Tab eight and zero writes. Raw patch 2261af0457d52a94bbb823d0a75f77f9678b2c1e5efd2c3646be0bb2be7a8f98, metrics before 02ba9028d2cb0ef895b38bbbe47b65a44f5575a352e081ab85bb44ffff0531304 and after 1de7de9f4d56c923da881bf051b05a978e8f30ccda5de934a096b64ac491450a verified. Exact one clean file, apply --check, base 99a2b28475bf2ae1df3e97cac4167168f0946e30, result 74d2e91cce7d9325e438227ebf2254f1704ea41c. Registered 8b7550ce5, sent msg_6a01a4f6e9cc."
     },
     {
       "task_id": "B2B-LOGIN-A11Y-LOCAL",
