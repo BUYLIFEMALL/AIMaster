@@ -4043,3 +4043,6 @@ AG-UI가 사용자 지시로 제출한 [발견 사항 8건](BACKLOG_20261127_AG_
 
 - **AIF 단계 D 반영 완료.** `83ebf83b8`의 신규 회귀 파일 다섯 경로, 결과 blob 5/5, 앱 트리 `f9718eef64e5f6a220f30e71ee49d4a34d54623b`, 앱 clean과 담당 해제를 확인했다. Video도 별도 대조했다. 다음 SNS 작업은 A~D 고정판의 단계별 DB·회귀·활성화 순서를 승인 자료로 정리하는 일이다.
 - **AG-UI 공유 로컬 순서 등록.** `mall-builder/src/app/s/[store]/admin/`의 `faq/page.tsx`, `notices/page.tsx`, `inquiries/ai-draft.tsx`, `reviews/page.tsx` 네 파일만. 기준 mall 트리 `25aafe21e2988b245f35551fce8fff13b455235f`와 정확한 경로 clean 확인. Backend 쿠폰 미커밋은 그대로 두며, 기존 승인 44px 격리 패치만 적용한다. Lab, VoiceOver 및 배포 검수는 별도다.
+
+- **후속 전달.** AG-UI 네 경로 `msg_2ed300815ce2`. SNS A~D 승인 판단 자료 `msg_47109b01f75e`.
+- **Music 표준 오류 캡처 독립 검수 등록.** `msg_9d810a637b66`에서 제출한 전달 ZIP 19,512B의 항목 7개와 원본·QA 공유본 SHA-256 `3cf4f7abe97c75f3e0f21fe0bcc5ea359ed3e7b067abb0f3836445d24b46267c`를 대조했다. 맥미니에서 별도 Git index 복원으로 두 경로·결과 트리·helper 불변 및 보관된 31/31 TAP을 독립 확인한다. 실제 FFmpeg·Win32·설치·APFS 실기는 여전히 대기다.
