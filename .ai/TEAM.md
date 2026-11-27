@@ -12,16 +12,16 @@
 | Claude-music | CC-MUSIC-01 | music | GT1_Mega · `term_9b147e74-bc0e-453f-b1e7-a95118c98857` | 음악 및 공용 엔진. 현재 0.8.9의 공통 구조 담당 Architect | 인수 msg_e4e35231e208. 0.8.9 로컬 패키징 요청 msg_959bb701bfbf |
 | Claude-ebiz | CC-ECOM-01 | ecommerce-image | GT1_Mega · `term_d3f4d75b-2cff-4659-83d4-b45df6ae6df0` | 이커머스·이미지 자동화. 기존 Codex-ebiz 고정 인수 범위와 분리 | 인수 msg_c1070cbdda61; 배포 3건 보고 msg_b1bc5d4f7cf1 |
 | Claude-sns | CC-SNS-01 | sns | GT1_Mega · `term_115f7ed6-c046-4f6d-b033-d5f06078dbf4` | SNS, 우선 AI 인플루언서 마무리. 웹툰 인계 및 실제 운영 승인 대기 | 주인님 지정 msg_1f5c82c89386. 상태 대조 msg_9864812ea3a4 |
-| Claude-blog | CC-BLOG-01 | blog | GT1_Mega · `term_24c8cab8-06b6-4288-b3c7-661414b7ccd5` | 블로그 자동화. 경쟁사 부분 실패 안내의 기존 위임 범위 유지 | 인수 msg_e34fa60ff86e. 격리 착수 msg_71822ae6f3fa |
+| Claude-blog | CC-BLOG-01 | blog | GT1_Mega · `term_9975a4b0-9e90-439f-b58b-3c43f2eae096` | 블로그 전담. 이전 EBiz 범위는 Claude-ebiz 인계 | 33a7350eb, 인수 수락 msg_53d7694d423d |
 | Claude-workspace | CC-WORKSPACE-01 | workspace | GT1_Mega · `term_8cbca402-ae49-4464-90c0-e69f3ecd71b1` | 업무 워크스페이스·플래너. 기존 v1.67·W06 검수 및 권한 경계 유지 | 지정 msg_449716f2bc54. 플래너 4dd7a3c8e. 도메인 편집 보류 |
 | Claude-realstate | CC-REALTY-01 | realty | GT1_Mega · `term_bae5ec02-cf63-4e2a-ad07-b1579db96415` | 부동산. 현재 시장 조사 오류 격리 후보 | 기존 인수 변경 후 재개 msg_dad180c5d1ba |
-| 영상 후속 담당 확인 대기 | CC-MOVIE-01 | video | GT1_Mega | 영상·GIF·MVS. 기존 결과 보존, 새 담당 확인 전 제품 편집 배정 없음 | 이전 Codex(Video) 단말 종료, 기존 Claude-video 단말은 현재 Claude-blog |
+| Claude-video | CC-MOVIE-01 | video | GT1_Mega · `term_24c8cab8-06b6-4288-b3c7-661414b7ccd5` | 영상·GIF·MVS. 블로그 인계 완료 후 영상 복귀 | msg_49eb5518460c, MVS 첫 결과 msg_1b70fd188106 |
 | Codex-b2bfront | CC-B2B-FRONT-01 | mall-design-builder | GT1_Mega · `term_eaa6a84d-4e2b-488d-8249-0748684f0ee4` | B2B 프런트·디자인 빌더, 승인 Lab 및 디바이스 검수 범위 | 후속 4경로 검토 msg_07d500735d6b |
 | Codex-backend | CC-B2B-BACK-01 | mall-builder | GT1_Mega · `term_9a4f708b-d859-42c8-af32-c955cc4a500b` | B2B 백엔드. 현재 B2B 공통 변경의 Architect, 별도 권한·결제 검수 | 0114 26/26, 전달본 msg_464cc2827123. Sub 승계 미확인 |
 | agy-design | AG-UI-01 | design | GT1_Mega · `term_4507f606-2ebd-4a6f-88d1-9ceeb441246b` | 프런트·백엔드 디자인, UI·접근성, 프로그램 검수·개선 제안 | 사용자 명명 msg_17390a74c53d. Threads 5파일 feccc9c00 |
 | Codex-test | CX-QA-GT1-01 | tester-win | GT1_Mega · `term_f32f43b2-f62e-4153-a1da-369d33089b7a` | 프로그램 QA·디버깅·개선 제안과 Windows 전용 독립 설치 검수 | 사용자 명명 msg_5ad7e92072e3. 엔진 독립 준비 msg_aa0c5f62cdb7 |
 | Codex(Tester) | CX-QA-01 | mac-mini | MacMini · `term_2fdeb224-7ad6-496e-b231-fd85571af95a` | 메인 독립 검수·디버깅·개선 제안과 macOS/APFS 시험 | 연결·EBiz 주소 수신 msg_27f639218a49 |
-| Codex-test | AdminPC Tester | AdminPC | Admin · `term_5f551a09-8a06-491b-9a11-4c17c468bf04` | GPU 실기 이미지·영상·음악 렌더링 및 관련 검수 | 연결·EBiz 주소 수신 msg_3ba670703274 |
+| Codex-test | AdminPC Tester | AdminPC | Admin · `term_5f551a09-8a06-491b-9a11-4c17c468bf04` | 무료음악·무료이미지 테스트 전담. Admin GPU 렌더, 공용 엔진 연동·생성·저장·회귀. | 사용자 지시 msg_59aa082d44d9, 0.8.9 실사용 msg_0b9936b8577a |
 | Claude(Support) | CC-SUPPORT-01 | support | GT1_Mega | 주인님 직접 지시와 키트 전담 | 현재 단말 미확인. 기존 범위·점유 유지 |
 | Claude(Tester) Windows 이전 기록 | CX-QA-WIN-01 | tester-win | GT1_Mega · `term_1df1c0e8-550d-47d6-9bf8-ed08ef73f819` | 기존 전용 Windows 검수 인계 기록 | 현재 단말 목록 없음. 신규 검수는 확인된 GT1 Codex-test 우선 |
 | B2B Sub 기존 단말 | CC-B2B-BACK-01 / CC-B2B-FRONT-01 | mall-builder / mall-design-builder | Sub | 기존 미커밋과 파일 점유 유지 | 연결 미확인, EBiz 공지 응답 없음 |

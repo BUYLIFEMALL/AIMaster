@@ -1,6 +1,6 @@
 # 영상
 
-> **현재 연결 대기** 영상 기존 단말은 종료됐고 `term_24c8cab8…`는 Claude-blog로 이동했다. 영상 인계는 기존 결과를 유지하고 새 담당 확인 후 진행한다.
+> **현재 담당 Claude-video**. 사용자 지시 전달 msg_49eb5518460c로 term_24c8cab8이 영상에 복귀했다. 블로그 인계 33a7350eb, 후임 수락 msg_53d7694d423d. MVS a61c291ef 로컬 검수 후 미배포.
 
 - 담당: **Claude-video**(`CC-MOVIE-01`, `video`, `claude-win-video`). GT1_MEGA `term_24c8cab8-06b6-4288-b3c7-661414b7ccd5`. Codex(Video)가 인수한 기존 범위는 Codex-master가 별도 인계 순서를 지정할 때까지 유지한다.
 - 임시 작업 세션: `codex-win-20261126-video`(GT1_Mega, Edge 실제 창) · 현재 Orca `term_d732e990-a67f-4dff-ba40-9afb58e7a55d`(회신 `msg_4ac6e78fedde`) · Master 인수 보고 `msg_85413da28a47`
