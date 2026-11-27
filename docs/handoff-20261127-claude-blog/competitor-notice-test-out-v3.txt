@@ -1,0 +1,13 @@
+ok - success keeps the same sonar request (one call, same body) and returns the content
+ok - failures are classified with fixed messages, one call each, and no raw body or key anywhere
+ok - one domain failing (Perplexity 402 tier with raw body) keeps the other domain saved and the analysis finishing; logs show only a fixed message and code
+ok - OpenAI company-name failure with raw body is also logged as a fixed message only
+ok - action returns only this run counts and allowed codes when a domain fails, and the same shape as before when none fail
+ok - stash then take returns the counts once for that job only; another job sees nothing
+ok - blocked storage never throws (navigation can continue); malformed or unknown codes are dropped
+ok - fixed Korean guidance per allowed code, never any raw text
+ok - when removing the stored notice fails, nothing is shown (never twice)
+ok - strict-mode double effect keeps the first notice; another job never shows the old one; A->B->A never re-shows
+ok - screens: both entry points stash before the unchanged push, the result page shows the notice after the timestamp, no query string
+
+11 passed
