@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T08:47:38.680Z",
+  "checkedAt": "2026-11-27T08:48:24.707Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -8,10 +8,10 @@
       "owner": "CC-B2B-BACK-01",
       "reviewer": "CX-MASTER-01",
       "title": "B2B 비카드 부분 취소 버전·권한 경계",
-      "status": "in_progress",
-      "delivery": "isolated_0113_supplier_trigger_result_guard_registered",
+      "status": "dispatched",
+      "delivery": "isolated_0113_supplier_trigger_result_guard_handoff_sent",
       "next": "동일 스냅샷에서 산출한 공급사별 배송비와 기존 0060 트리거 결과를 비교하고 차이가 날 때 모든 업무 쓰기와 영수증이 되돌아가는지 Backend가 합성 검증한다.",
-      "evidence": "msg_0ee72328a964 report SHA-256 238fc472c99b21c9bfcfe897eb8e6eb3fe216ad70d4f17a3ed77e695dafd4414, follow-up msg_cd668cf9f264 queued due to unsent terminal text. msg_4ca0bf47b7aa Sub remote delivery unverified; shared orders detail/partial cancel/v3 remain WIP; confirmation dialog tracked callers five form + two callback; eighth is untracked. msg_e751d60ce101 proposed collision-free 0112, report SHA 02182c0f0deceeb10e97fac71f2ac8ff1c4bbdc6e075a723254445c0ae7d0cb0 and migrations tree 0ced14646572747005554ceac8b6ac03772c9b88 verified. Existing shared order page and partial form dirty preserved. 9fd39079b 등록 뒤 msg_7bb9f6699719로 격리 0112 신규 두 경로 전달. msg_3bb5e73aeccf: PG17 합성 20/20. 후보 migration tree ca9ad626255c088993591cd66d6dbb479f51ff22. Master 패치/문서/하위 실행 로그 SHA-256, 현 기준 migration tree 0ced14646572747005554ceac8b6ac03772c9b88 및 적용 검사 대조. Workspace 08a8a7a17 및 점유 해제 뒤 Master가 기준 migration 트리와 새 두 경로 부재, 기존 패치 적용 검사 재확인 후 공유 등록. 등록 f56600aed 뒤 기존 Backend 로컬 Orca 단말에 msg_bc8cec340108 전달. 별도 Workspace 원격 Sub 알림 msg_632e07331ce6은 수신 미확인이며 중복 편집을 배정하지 않았다. msg_07a2c5f2d8a0: 7b8f5498ec2c527ee6245e7f87431c17c94e1a5f, 0112/시나리오 blob 2/2, migration tree ca9ad626255c088993591cd66d6dbb479f51ff22, 보고서 SHA-256 f54af8e877fb53adefb79fe2984a08ad9611dfbf61afb510bbad965f6ae54697 대조. 담당 점유 해제. 읽기 전용 쓰기 단계 범위 전달 msg_0f8b7bd85fe8. msg_fd67d5f81c1a 읽기 전용 검토 SHA-256 8ac853d75e1df58b7dbb3f4b033197c33fdc5c488760ff9e2de4742fd0265f88 확인. 기존 비카드 성공 오표시 위험/0029 카드 내부 호출 의존성 확인. 기준 migration tree ca9ad626255c088993591cd66d6dbb479f51ff22, 등록 두 신규 격리 경로 0113_order_partial_cancel_idempotency.sql 및 scenario-0113-partial-cancel-idempotency.sql. 레거시·카드 정의와 ACL 유지, 공유 반영·활성화는 전환 계획이 확보될 때까지 보류. 9a62f4fd0 뒤 격리 두 신규 경로 전달 msg_5ec45b4fc3bc. msg_d0c1af451984: 0008의 FK 없는 정책 ID 및 0065/0038의 별도 조회 확인. 0112와 같은 버전과 배송/쿠폰 값을 한 읽기에서 확보하는 제한적 별도 계산을 격리 두 경로로 승인. 정책 부재·동시 변경/권한·금액 대조 필수. 공유 반영/전환은 기존 별도 승인 경계 유지. 81d10d578 등록 뒤 승인 전달 msg_6d7353c41c3f. msg_5bed56aa347d: 0060 AFTER UPDATE OF shipping_fee는 배송비가 같은 UPDATE에도 재조회하고 공급사별 amount를 upsert한다. 트리거는 유지. 신규 두 격리 파일 안에서만 같은 스냅샷 기반 예상 행 집합과 실제 금액 비교를 승인. 0112 버전에 supplier_id/수취인 zip 기반 지역/정산 선행 행 등이 직접 묶이지 않는 경계는 별도 검증 및 통합 전 판정 대상."
+      "evidence": "msg_0ee72328a964 report SHA-256 238fc472c99b21c9bfcfe897eb8e6eb3fe216ad70d4f17a3ed77e695dafd4414, follow-up msg_cd668cf9f264 queued due to unsent terminal text. msg_4ca0bf47b7aa Sub remote delivery unverified; shared orders detail/partial cancel/v3 remain WIP; confirmation dialog tracked callers five form + two callback; eighth is untracked. msg_e751d60ce101 proposed collision-free 0112, report SHA 02182c0f0deceeb10e97fac71f2ac8ff1c4bbdc6e075a723254445c0ae7d0cb0 and migrations tree 0ced14646572747005554ceac8b6ac03772c9b88 verified. Existing shared order page and partial form dirty preserved. 9fd39079b 등록 뒤 msg_7bb9f6699719로 격리 0112 신규 두 경로 전달. msg_3bb5e73aeccf: PG17 합성 20/20. 후보 migration tree ca9ad626255c088993591cd66d6dbb479f51ff22. Master 패치/문서/하위 실행 로그 SHA-256, 현 기준 migration tree 0ced14646572747005554ceac8b6ac03772c9b88 및 적용 검사 대조. Workspace 08a8a7a17 및 점유 해제 뒤 Master가 기준 migration 트리와 새 두 경로 부재, 기존 패치 적용 검사 재확인 후 공유 등록. 등록 f56600aed 뒤 기존 Backend 로컬 Orca 단말에 msg_bc8cec340108 전달. 별도 Workspace 원격 Sub 알림 msg_632e07331ce6은 수신 미확인이며 중복 편집을 배정하지 않았다. msg_07a2c5f2d8a0: 7b8f5498ec2c527ee6245e7f87431c17c94e1a5f, 0112/시나리오 blob 2/2, migration tree ca9ad626255c088993591cd66d6dbb479f51ff22, 보고서 SHA-256 f54af8e877fb53adefb79fe2984a08ad9611dfbf61afb510bbad965f6ae54697 대조. 담당 점유 해제. 읽기 전용 쓰기 단계 범위 전달 msg_0f8b7bd85fe8. msg_fd67d5f81c1a 읽기 전용 검토 SHA-256 8ac853d75e1df58b7dbb3f4b033197c33fdc5c488760ff9e2de4742fd0265f88 확인. 기존 비카드 성공 오표시 위험/0029 카드 내부 호출 의존성 확인. 기준 migration tree ca9ad626255c088993591cd66d6dbb479f51ff22, 등록 두 신규 격리 경로 0113_order_partial_cancel_idempotency.sql 및 scenario-0113-partial-cancel-idempotency.sql. 레거시·카드 정의와 ACL 유지, 공유 반영·활성화는 전환 계획이 확보될 때까지 보류. 9a62f4fd0 뒤 격리 두 신규 경로 전달 msg_5ec45b4fc3bc. msg_d0c1af451984: 0008의 FK 없는 정책 ID 및 0065/0038의 별도 조회 확인. 0112와 같은 버전과 배송/쿠폰 값을 한 읽기에서 확보하는 제한적 별도 계산을 격리 두 경로로 승인. 정책 부재·동시 변경/권한·금액 대조 필수. 공유 반영/전환은 기존 별도 승인 경계 유지. 81d10d578 등록 뒤 승인 전달 msg_6d7353c41c3f. msg_5bed56aa347d: 0060 AFTER UPDATE OF shipping_fee는 배송비가 같은 UPDATE에도 재조회하고 공급사별 amount를 upsert한다. 트리거는 유지. 신규 두 격리 파일 안에서만 같은 스냅샷 기반 예상 행 집합과 실제 금액 비교를 승인. 0112 버전에 supplier_id/수취인 zip 기반 지역/정산 선행 행 등이 직접 묶이지 않는 경계는 별도 검증 및 통합 전 판정 대상. 0c2afca8c 뒤 결과 검증 격리 승인 전달 msg_6b7e7be4c0ac."
     },
     {
       "task_id": "B2B-FRONT-LOCAL-CANDIDATE-INPUT-RECONCILIATION",
@@ -6918,11 +6918,11 @@
       "owner": "AG-UI-01",
       "reviewer": "CX-MASTER-01",
       "title": "관리자 주문·고객 목록 조작 요소 크기",
-      "status": "in_progress",
-      "delivery": "isolated_three_paths_for_17_touch_targets_registered",
+      "status": "dispatched",
+      "delivery": "isolated_three_paths_for_17_touch_targets_handoff_sent",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/{orders/page.tsx,orders/tracking-form.tsx,customers/page.tsx}",
       "next": "고정 b16780151에서 주문 9/고객 8 요소의 44px 후보를 격리 검수 후 결과만 보고한다.",
-      "evidence": "msg_2fba5506b26e 375px 기존 측정. b16780151 뒤 orders/page a48e4707546a2ce94a96c46ec0f956edca7529c1, orders/tracking 9c6a7dd6f05c3ce9476e334eafd602a6ef7a76d8, customers/page a1aff3bf0edfc32875f4f936bfc254843a453b57 기준 3경로 clean 확인."
+      "evidence": "msg_2fba5506b26e 375px 기존 측정. b16780151 뒤 orders/page a48e4707546a2ce94a96c46ec0f956edca7529c1, orders/tracking 9c6a7dd6f05c3ce9476e334eafd602a6ef7a76d8, customers/page a1aff3bf0edfc32875f4f936bfc254843a453b57 기준 3경로 clean 확인. 범위 0c2afca8c 및 전달 msg_ff13f4c735fe."
     },
     {
       "task_id": "IMG-20261119-PLAN",
