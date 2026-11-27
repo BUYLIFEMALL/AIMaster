@@ -1945,3 +1945,5 @@ FMS-WEB-V174-DEPLOY / CC-MUSIC-01 Claude-music 해제: v1.74 free-music-studio-8
 
 MOV-AVS-M22-RELEASE-READINESS / CC-MOVIE-01 Claude-video 등록: Master msg_9d19d799f6d9. 새 문서 .ai/results/MOV-AVS-M22-RELEASE-READINESS-CC-MOVIE-01.md 한 경로(읽기 전용 배포 준비 정리). 제품·운영·배포·별칭 변경 없음.
 MOV-AVS-M22-RELEASE-READINESS / CC-MOVIE-01 Claude-video 해제: 점유 b3432053b, 문서 65e1311c0 한 경로. 제품·운영·배포 변경 없음.
+
+MOV-AVS-M22-SHARED-LINT-ALIGN / CC-MOVIE-01 Claude-video 등록: Master msg_29695cf27b23. 공용 browser-loudness 정확 2경로 — 정본 shorts-onestop-studio/src/lib/audio/loudness.ts(74줄 G를 const로 분리)·사본 ai-video-studio/lib/audio/loudness.ts(--module browser-loudness --sync). 빌드·배포·다른 모듈 없음.
