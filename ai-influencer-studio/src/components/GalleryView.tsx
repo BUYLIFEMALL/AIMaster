@@ -196,7 +196,7 @@ export function GalleryView({ items: allItems, onRefresh, onContinue, onCreate, 
         )}
 
         {!open && !groups.some((g) => g.id !== NO_PERSONA) && allItems.length > 0 && (
-          <p data-persona-hint className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-3 text-[11px] text-violet-200 break-keep">「캐릭터 관리」에서 캐릭터를 등록하고 화보를 만들면, 여기서 캐릭터별 사진과 게시 기록을 모아 볼 수 있습니다.</p>
+          <p data-persona-hint className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-3 text-[11px] text-violet-200 break-keep">「캐릭터 생성/관리」에서 캐릭터를 등록하고 화보를 만들면, 여기서 캐릭터별 사진과 게시 기록을 모아 볼 수 있습니다.</p>
         )}
 
         {open ? (

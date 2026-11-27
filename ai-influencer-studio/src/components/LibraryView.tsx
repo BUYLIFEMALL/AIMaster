@@ -282,7 +282,7 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
     <main data-library className="h-screen min-w-0 flex-1 overflow-y-auto bg-if-bg">
       <div ref={topRef} className="mx-auto max-w-6xl space-y-4 p-4 pb-10 md:p-6">
         <div>
-          <h1 className="text-xl font-extrabold text-if-text">👤 캐릭터 관리</h1>
+          <h1 className="text-xl font-extrabold text-if-text">👤 캐릭터 생성/관리</h1>
           <p className="mt-1 text-[11px] text-if-muted break-keep">가상 캐릭터와 공간, 자주 쓰는 프롬프트를 등록해 두고 한 번에 불러옵니다. 내 계정에만 저장되고 저장공간에 포함됩니다.</p>
         </div>
 

@@ -396,7 +396,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
     const data = await fetch(`/api/library?id=${encodeURIComponent(id)}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null);
     if (!alive()) return;
     if (!data) {
-      setResult((prev) => ({ ...prev, error: "이 사진의 캐릭터를 불러오지 못했습니다. 「캐릭터 관리」에서 다시 골라 주세요." }));
+      setResult((prev) => ({ ...prev, error: "이 사진의 캐릭터를 불러오지 못했습니다. 「캐릭터 생성/관리」에서 다시 골라 주세요." }));
       return;
     }
     if (data.image) setConfigGuarded((prev) => (prev.personaId === id ? { ...prev, personImage: data.image } : prev));
