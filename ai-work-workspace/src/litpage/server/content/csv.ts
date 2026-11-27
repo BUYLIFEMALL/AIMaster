@@ -153,3 +153,22 @@ export function rowsToDb(name: string, input: string[][], types?: Record<number,
   });
   return { name, schema, rows: dbRows, views: [{ type: 'table', name: 'Table' }] };
 }
+
+/**
+ * 2026-11-28 WS-NOTION-CSV-CALENDAR-LOCAL: ZIP으로 가져오는 표에 「달력」 보기를 하나 더한다(노션 CSV에는 보기 정보가 없다).
+ * 달력 화면이 날짜를 고르는 기준(viewKit `dateProperties` — date·created_time·last_edited_time·날짜 결과 formula)으로 후보를 세어
+ * 정확히 하나이고 그것이 date이며 값이 있는 행이 하나라도 있을 때만 더한다. 화면이 같은 속성 하나를 고르므로 calendar_by는 넣지 않는다.
+ * 후보가 0개·여러 개이거나 formula가 섞이거나 값이 모두 비었으면 db를 그대로 돌려준다(기존 보기·이름·행·값 그대로).
+ */
+export function withSingleDateCalendar(db: DbSpec): DbSpec {
+  const cands = Object.entries(db.schema).filter(([, p]) => p.type === 'date' || p.type === 'created_time' || p.type === 'last_edited_time' || p.type === 'formula');
+  if (cands.length !== 1 || cands[0][1].type !== 'date') return db;
+  const pid = cands[0][0];
+  const hasDate = db.rows.some((r) => {
+    const v = r.values[pid];
+    return !!v && typeof v === 'object' && !Array.isArray(v) && typeof v.date === 'string' && v.date !== '';
+  });
+  if (!hasDate || db.views.some((v) => v.type === 'calendar')) return db;
+  const views = db.views.length ? db.views : [{ type: 'table' as const, name: 'Table' }];
+  return { ...db, views: [...views, { type: 'calendar', name: '달력', visible: [pid] }] };
+}

@@ -21,7 +21,7 @@ import { RecordMapBuilder, applyTransactions, blockRole } from '../../records.ts
 import { OpsBuilder, encodeRowValue, shortPropId, type Spec } from '../../content/spec.ts';
 import { parseMarkdown } from '../../content/markdown.ts';
 import { parseHtml } from '../../content/html.ts';
-import { CSV_COLUMN_TYPES, csvToDb, inferColumnType, parseCsv, parseDateCell, rowsToDb } from '../../content/csv.ts';
+import { CSV_COLUMN_TYPES, csvToDb, inferColumnType, parseCsv, parseDateCell, rowsToDb, withSingleDateCalendar } from '../../content/csv.ts';
 import { readZip, type ZipEntry } from '../../content/zip.ts';
 import { fileIdFromUrl, fileRow, readFileContent, readStoredFile, storeFile, mimeFor } from '../../content/files.ts';
 import { docxToSpecs } from '../../content/docx.ts';
@@ -683,7 +683,7 @@ function zipPageSpec(path: string, z: ZipCtx, label?: string): Spec {
   if (/\.csv$/i.test(path) && z.flat) {
     const dataPath = csvDataPath(path, z.entries);
     z.consumed.add(dataPath);
-    const db = notionCsvToDb(stripDocExt(label) ?? zipTitle(path), decodeText(z.entries.get(dataPath)!.data));
+    const db = withSingleDateCalendar(notionCsvToDb(stripDocExt(label) ?? zipTitle(path), decodeText(z.entries.get(dataPath)!.data)));
     const assign = z.flat.rowPages.get(dataPath);
     db.rows.forEach((row, i) => {
       const m = assign?.get(i);
@@ -695,7 +695,7 @@ function zipPageSpec(path: string, z: ZipCtx, label?: string): Spec {
     });
     spec = { type: 'collection_view_page', db, id };
   } else if (/\.csv$/i.test(path)) {
-    const db = csvToDb(titleFromFileName(path), text);
+    const db = withSingleDateCalendar(csvToDb(titleFromFileName(path), text));
     // row pages exported next to the CSV ("<db>/<row title> <id>.md") become row content
     for (const row of db.rows) {
       const title = String(row.values.title ?? '');
