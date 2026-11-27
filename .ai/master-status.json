@@ -8181,6 +8181,18 @@
       "next": "Owner reports implemented as commit 47baa3ce7, within the five-feature candidate 2b9666719 + 5e54e7e36 + 47baa3ce7, tree 5d7155214e435e1193fb8589dff9c5514fef17fb; owner says npm test 48/48 and TSC 0. Existing Mac Tester received one combined scoped QA request msg_d0569ec96aa7. Acceptance/results pending; no code changes or product runtime/release.",
       "evidence": "docs/roles/design.md and git log through 47baa3ce7 / msg_d0569ec96aa7; Mac terminal-only dispatch, acceptance unconfirmed",
       "reviewedAt": "2026-11-26T20:45:08.285Z"
+    },
+    {
+      "task_id": "ENGINE-089-PHASE2-STARTUP-GUARD",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "blocked",
+      "delivery": "terminal_only_response_sent_ack_unconfirmed",
+      "title": "ENGINE-089 Phase 2 startup/recovery guard",
+      "sha": "6eb3a8c43",
+      "scopeRef": "free-music-studio/engine/src/{main,startup,bootRecovery}.mjs; free-music-studio/engine/tests/{startup,bootRecovery,startupPort}.test.mjs; engine tree 836490f41f5f0170c30e1764126d6d2ab9726850; helper tree 0ecc0e330f5ed500fe724999159fd2371c79b8ad",
+      "next": "Wait for .ai/FILE_OWNERSHIP.md and docs/ACTIVE_WORK.md to become safely editable, register exact six paths, recheck clean status/diff, and obtain owner acknowledgement before editing. Do not run tests until an authorized candidate exists. No member data, real writer/folder/config mutation, process termination, Mac APFS, packaging/install or release.",
+      "evidence": "owner msg_6bcc9fb07047; Master reply msg_06c616dd36f0 (terminal-only delivery warning; receipt unconfirmed); HEAD 6eb3a8c43; engine 836490f41f5f0170c30e1764126d6d2ab9726850; helper 0ecc0e330f5ed500fe724999159fd2371c79b8ad; target git status clean"
     }
   ],
   "programOverrides": [
@@ -12018,20 +12030,20 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-27T02:01:02Z",
+      "at": "2026-11-27T02:06:44Z",
       "timezone": "Asia/Seoul",
-      "trigger": "Orca scheduled Master review msg_a8c7c28a0af8; Harness sync completed.",
-      "scope": "Master periodic review §§1-5: reconciled Harness STATUS/CHECKPOINT/ownerCoverage, all role queues, task delivery/acceptance/activity separately, worker liveness, latest result/role file mtimes, and shared dirty-file boundaries.",
+      "trigger": "Music owner request msg_6bcc9fb07047; Master replied msg_06c616dd36f0.",
+      "scope": "Read-only reconciliation of ENGINE-089 Phase 2 proposal, candidate engine/helper trees, six requested product/test paths, active ownership records, target path diffs, and delivery state.",
       "evidence": [
-        "Harness RUNNING_WITH_HUMAN_PENDING rev40/seq747, 12 roles, 96 assignments, 22 human entries, ownerCoverage 11/12 due; sourceCheckedAt 2026-11-26T19:34:07Z and counts unchanged. STATUS/CHECKPOINT match.",
-        "All dev-request queues are empty. No result newer than QA-AIF-STAGE2-COMPOSITE-CX-QA-WIN-01.md (03:47 KST); no role report newer than design.md (03:16 KST), apart from the Master log updated in this review cycle.",
-        "Orca task-list has no ready task. Workspace task_207db38bc314 and ECOM QA task_2163a923fe10 remain dispatched/in_progress with liveness unverifiable; B2B QA remains blocked; AG-UI Mac QA receipt/result and Blog triage acknowledgement remain absent. Completed Blog manifest and AIF candidate QA tasks are scoped completions, not release/integration approval.",
-        "DES05 task_7d9f52f2c64e and Tistory task_215208d0f660 remain failed; no new evidence authorizes retry. No state change supports stop, resend, replacement, or duplicate QA.",
-        "docs/ACTIVE_WORK.md remains modified by other work; no shared file owned by another session was edited."
+        "Current HEAD 6eb3a8c43; engine tree 836490f41f5f0170c30e1764126d6d2ab9726850 and owner-helper tree 0ecc0e330f5ed500fe724999159fd2371c79b8ad match the request. Engine diff from reported root 8e645862e47266689ca4381dc6f0acd33509cdd9 is empty.",
+        "Six proposed paths are clean and no active ownership entry for the proposed Phase 2 scope was found.",
+        ".ai/FILE_OWNERSHIP.md and docs/ACTIVE_WORK.md are dirty from other sessions; their exact diffs were preserved and not edited, so the required canonical reservation cannot yet be registered.",
+        "Reply msg_06c616dd36f0 names fixed candidate and six-file scope, with code edits held until both shared ledgers can be updated and rechecked. Orca warned the recipient is a live terminal-only mailbox; durable delivery and receipt are unconfirmed. No retry was made.",
+        "No code, tests, build, packaging, install, product writer, process termination, Mac APFS, or release action was performed."
       ],
-      "judgment": "No new report, acceptance, verified activity, user decision, or cleared gate created a safe ready assignment. Preserve existing owners and gates; do not duplicate work.",
-      "nextAction": "Wait for Orca notifications from existing dispatched work and review each report against its fixed candidate and acceptance scope. Reopen blocked tasks only when their documented human/runtime/readiness conditions clear.",
-      "unverified": "Workspace/ECOM liveness; AG-UI QA delivery/receipt; Blog acknowledgement; all human, fixture/Lab, endpoint, hold, and release gates."
+      "judgment": "Candidate is technically fixed and target files are free, but canonical ownership registration is blocked by other-session edits to the shared ledgers. Treat Phase 2 as blocked and do not start code edits until those ledgers can safely be updated and the recipient confirms the scope.",
+      "nextAction": "After the existing dirty ledger edits are resolved, register exactly the six approved paths, recheck status/diff, then confirm scope and authorize the bounded startup/recovery guard implementation. Require fixed candidate report and separate independent QA before product integration acceptance.",
+      "unverified": "Reply receipt/owner acknowledgement; when other-session dirty changes to FILE_OWNERSHIP and ACTIVE_WORK will clear; implementation correctness and QA."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
@@ -12794,10 +12806,10 @@
     },
     {
       "owner": "CC-MUSIC-01",
-      "state": "ENGINE-089 Windows helper QA and cross go vet are reported PASS, limited to helper. Product startup integration/Phase2 and Mac APFS remain open. TEAM and music role terminal handles conflict; prior dispatch_inactive prevents safe follow-up.",
-      "next": "Resolve existing endpoint through owner/registry before another assignment; keep product and Mac gates open.",
-      "evidence": "msg_705a379f8cea / 37bd270a1 / msg_cc756826899a / msg_0d3d92fdb790; msg_0b85d3b740bb; msg_1a0ba5656dde / 07bd1b8aa",
-      "reviewedAt": "2026-11-27T02:01:02Z",
+      "state": "ENGINE-089 Phase 2 fixed candidate verified, but six-file reservation and code edit are blocked because shared FILE_OWNERSHIP/ACTIVE_WORK are dirty from other sessions. Master reply sent terminal-only; receipt unconfirmed. Product Phase2, Mac APFS and independent acceptance remain open.",
+      "next": "Wait for safe shared-ledger edit and owner acknowledgement; then register exactly six files, recheck, and proceed only within guarded startup/recovery scope.",
+      "evidence": "msg_705a379f8cea / 37bd270a1 / msg_cc756826899a / msg_0d3d92fdb790; msg_0b85d3b740bb; msg_1a0ba5656dde / 07bd1b8aa; msg_6bcc9fb07047 / msg_06c616dd36f0 / current engine 836490f41f5f0170c30e1764126d6d2ab9726850 / helper 0ecc0e330f5ed500fe724999159fd2371c79b8ad",
+      "reviewedAt": "2026-11-27T02:06:44Z",
       "evidenceLevel": "Master read-only reconciliation; owner reports and runtime/approval gates explicitly distinguished."
     },
     {

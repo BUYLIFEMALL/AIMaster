@@ -3519,3 +3519,8 @@ SNS reports production `member_posted_assets` has 0 rows, so no current bucket-w
 - 03:47 KST 이후 새 결과 파일은 없고 역할 보고도 갱신되지 않았다. Workspace와 ECOM QA task는 계속 dispatched/in_progress이나 liveness 불명, B2B 독립 QA는 blocked, AG-UI Mac QA 결과와 Blog triage acknowledgement는 미도착이다. Blog manifest 정적 판정과 AIF 후보 QA는 해당 좁은 검수 범위만 완료된 상태로 두며 제품 릴리스/통합 승인은 별도다.
 - DES05와 Tistory 검수 실패 상태는 기존 차단과 같고 재시도 조건이 충족되지 않았다. 새 report/acceptance/실제 진행 또는 인간·fixture·승인 게이트 해소가 없어 배정 가능한 ready task는 없다. 불확실한 worker에 메시지 재전송·중단·대체 배정을 하지 않고 기존 소유권 및 재개조건을 유지한다.
 - 이번 검토는 읽기 전용이다. 타 세션이 수정 중인 docs/ACTIVE_WORK.md 등 공용 파일은 보존했고 테스트·빌드·배포·운영 DB/API·유료 호출은 하지 않았다.
+
+### 2026-11-27 11:06 KST — ENGINE-089 Phase 2 범위·점유 게이트
+- Music 요청 msg_6bcc9fb07047에 대해 current HEAD 6eb3a8c43의 engine tree 836490f41f5f0170c30e1764126d6d2ab9726850와 helper tree 0ecc0e330f5ed500fe724999159fd2371c79b8ad를 확인했다. 요청 root HEAD 8e645862e47266689ca4381dc6f0acd33509cdd9 이후 engine 경로 diff는 없고, 제안된 src/main.mjs·src/startup.mjs·src/bootRecovery.mjs·tests/startup.test.mjs·tests/bootRecovery.test.mjs·tests/startupPort.test.mjs 여섯 파일도 clean이다.
+- 다만 .ai/FILE_OWNERSHIP.md와 docs/ACTIVE_WORK.md에 각각 SNS/Workspace 등 다른 세션 변경이 있어 점유표 등록을 위해 이를 편집하지 않았다. 따라서 여섯 파일의 코드 편집은 보류하고, 두 공용 원장이 안전하게 갱신된 뒤 정확한 범위를 등록·재확인하는 재개조건을 지정했다.
+- Orca reply msg_06c616dd36f0으로 기준 후보와 범위를 회신했으나 발신 terminal이 live terminal-only라 메시지 지속성이 보장되지 않는다는 경고가 반환됐다. 재전송하지 않았으며 수신/수락은 미확인이다. 구현·시험·제품 쓰기·프로세스 종료·설치·배포는 없었다.
