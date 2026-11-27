@@ -1,8 +1,20 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T19:05:51.088Z",
+  "checkedAt": "2026-11-27T19:09:43.635Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "THREADS-CONTENT-OPS-CATEGORY-MODAL-FIT",
+      "parent_task_id": "THREADS-CONTENT-OPS-V225-QA-SCOPE",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-QA-01",
+      "title": "375px 카테고리 이름 표시와 모달 초기 포커스 보완",
+      "status": "queued",
+      "delivery": "scoped_isolated_fix_sent_to_sns",
+      "sha": "feccc9c00",
+      "next": "375px 이름·긴 이름·편집/터치·초기 포커스·Escape 복귀, 390px/데스크톱 확인 뒤 고정 후보 제출.",
+      "evidence": "msg_db9f73a0cab0 + Master 실제 컴포넌트와 근거 해시 확인. msg_a44b9a6e7613. ViralCategoryManager.tsx 및 집중 확인만, 보관함 select/전역·운영/실 API·공유 편집·배포 0."
+    },
     {
       "task_id": "SNS-PORTFOLIO-ROLE-HANDOVER",
       "owner": "CC-SNS-01",
@@ -19,11 +31,11 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-QA-01",
       "title": "Threads Content Ops v2.25 최신 6경로 UI 검수",
-      "status": "in_progress",
-      "delivery": "latest_delta_isolated_verification_sent",
+      "status": "done",
+      "delivery": "isolated_375_measurement_reviewed_category_modal_regression_found",
       "sha": "feccc9c00",
-      "next": "375px 44px 터치·Escape/포커스·label 모의 실측, 이전 검수 범위 제외.",
-      "evidence": "msg_cc8be42ea6c7→msg_7b2648d66fdf. 운영 dpl_2yXXtg4TW2Hn81EdDAWN51MDzaLQ/0a043ae1 담당 대조, Master 6경로 및 HEAD e1f249a7 확인. 기존 31/31·48/48, 신규 4cb4b6f86·460dc0068·feccc9c00 변경만 msg_7538f47e8ffc 배정. 실제 계정·Meta/AI·DB·공유 수정/배포 0."
+      "next": "375px 카테고리 이름과 초기 포커스를 별도 좁은 후보로 보정. 실제 운영 미검수.",
+      "evidence": "msg_cc8be42ea6c7→msg_7b2648d66fdf. 운영 dpl_2yXXtg4TW2Hn81EdDAWN51MDzaLQ/0a043ae1 담당 대조, Master 6경로 및 HEAD e1f249a7 확인. 기존 31/31·48/48, 신규 4cb4b6f86·460dc0068·feccc9c00 변경만 msg_7538f47e8ffc 배정. 실제 계정·Meta/AI·DB·공유 수정/배포 0. msg_db9f73a0cab0, feccc9c00/tree e1f249a7. 작성자 모의 48/48·tsc, 별도 Pplx 5통과·1skip. 대상 버튼·탭 44px와 aria/Escape·복귀 통과, 375px 카테고리 이름 0px와 초기 포커스 미진입. .ai/results/THREADS-CONTENT-OPS-3COMMIT-375-QA-CC-SNS-01/(RESULT.md SHA a712fc44862a87c798962d519fcc8ab98cdaa37beb7a1bb3049d78e1c307e104, measure/a11y). 새 후보 범위는 모달만."
     },
     {
       "task_id": "FREE-IMAGE-COMPARE-INSTALLED-GUARD",
@@ -9364,11 +9376,11 @@
       "parent_task_id": "BLOG-RERENDER-FIX",
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
-      "status": "reviewing",
-      "delivery": "five_path_candidate_recreated_and_mac_independent_qa_sent",
+      "status": "done",
+      "delivery": "mac_12_pass_exact_fixed_five_paths_unreleased",
       "title": "Tistory 이미지 안내 재조회 결함 보완",
-      "next": "Mac 독립 검수 회수 후 로컬 반영 및 별도 공개 순서 판단.",
-      "evidence": "msg_c62168e1dd36 / ecd3c6e4a / msg_ba79d9cca1ce / 96b346907 / msg_0ed9bcda28c2 msg_66f2aff2ebad→msg_b9fdc17147c8, 활성 blog의 v2.03 및 dpl_GygRaqv58uvMzAtpZdV6TmxpP2jf. 이미지 재감시·F2·F4/PDF 네 커밋 미포함 보고. msg_60aa6795df81 이미지 관련 정확 5경로 독립 조립, 운영·실 AI 없음. msg_8830fd0dad5a. 운영 v2.03 복사 기준 앱 tree dd90828782d5c985c775e125c2ed6c9e71bcd82e, 패치 SHA 9827112a5c85c711b1901bf8742a5739e38800a06320914b8459d7cab63e352d. Master cr-at-eol strict 5경로 tree 7dcd760a7d7134cafb5a4d8e317325385e1e0fde 재현. 작성자 10/10+2/2·tsc·next build 및 375px 합성 넘침 0. 280파일 base ZIP .ai/handoffs/BLOG-TISTORY-BROKEN-IMAGE-REWATCH/tistory-v203-dd908287-base.zip SHA ed1919f7737489e0d748f0aaf07e86b6f56b3e499bc8f9db70e202b201641945. msg_7d3882d786d5 Mac 독립 배정. 실제 로그인·저장소·만료 시험/운영 0.",
+      "next": "미배포. F2 격리 확인을 이어가고 향후 승인된 운영 후보에 따로 포함.",
+      "evidence": "msg_c62168e1dd36 / ecd3c6e4a / msg_ba79d9cca1ce / 96b346907 / msg_0ed9bcda28c2 msg_66f2aff2ebad→msg_b9fdc17147c8, 활성 blog의 v2.03 및 dpl_GygRaqv58uvMzAtpZdV6TmxpP2jf. 이미지 재감시·F2·F4/PDF 네 커밋 미포함 보고. msg_60aa6795df81 이미지 관련 정확 5경로 독립 조립, 운영·실 AI 없음. msg_8830fd0dad5a. 운영 v2.03 복사 기준 앱 tree dd90828782d5c985c775e125c2ed6c9e71bcd82e, 패치 SHA 9827112a5c85c711b1901bf8742a5739e38800a06320914b8459d7cab63e352d. Master cr-at-eol strict 5경로 tree 7dcd760a7d7134cafb5a4d8e317325385e1e0fde 재현. 작성자 10/10+2/2·tsc·next build 및 375px 합성 넘침 0. 280파일 base ZIP .ai/handoffs/BLOG-TISTORY-BROKEN-IMAGE-REWATCH/tistory-v203-dd908287-base.zip SHA ed1919f7737489e0d748f0aaf07e86b6f56b3e499bc8f9db70e202b201641945. msg_7d3882d786d5 Mac 독립 배정. 실제 로그인·저장소·만료 시험/운영 0. msg_83eb9bef5228. Mac exact 5경로/tree 7dcd760a7d7134cafb5a4d8e317325385e1e0fde 12/12, logs f0080ac44042fa12a4174c47edb27787330a8a2d2904eed2e8652b914904c755. mock-unmount의 Windows 절대 경로는 임시 사본만 조정. 실제 HTTP 404/로그인/저장소/배포 미검수. 현재 공유의 원 변경 네 경로와 집중 시험 명령 보존 확인.",
       "sha": "83f435a1bb7b89924436d3ce77f6cefef5cbb114"
     },
     {
@@ -10302,11 +10314,11 @@
       "owner": "CC-B2B-FRONT-01",
       "reviewer": "CX-MASTER-01",
       "status": "blocked",
-      "delivery": "owner_accepted_and_reported_missing_fixture",
+      "delivery": "user_requested_physical_trial_received_conditions_unavailable",
       "title": "Codex-b2bfront 모바일 머리글 전체 몰·실기기 확인",
       "sha": "59677aa21",
-      "next": "Resume after approved candidate URL, test product and target device become available. Tablet, editor, S70 and release bundle retain their order and conditions.",
-      "evidence": "msg_5e821f5ec434 accepted msg_9151e9ee7302; inventory msg_750b9ea9d3a9 found previous preview lacks mobile menu and port 3210 has no listener. Follow-up fixture and priorities msg_8ac9a8481363. Existing Mac isolated QA and Windows emulation 4/4 retained. Front tracker b8a4116dc and release f9037562f, msg_addd93ef43da. Fixture and physical-device gates remain."
+      "next": "후보 적용이 확인된 승인 전체 몰 URL·시험 상품과 실제 모바일 기기/브라우저 확보 후 기존 요청으로 재개.",
+      "evidence": "msg_5e821f5ec434 accepted msg_9151e9ee7302; inventory msg_750b9ea9d3a9 found previous preview lacks mobile menu and port 3210 has no listener. Follow-up fixture and priorities msg_8ac9a8481363. Existing Mac isolated QA and Windows emulation 4/4 retained. Front tracker b8a4116dc and release f9037562f, msg_addd93ef43da. Fixture and physical-device gates remain. msg_2bd0a327654a 사용자 직접 지시 전언. Front→Mac msg_f235cd2856b1 전달 04:06:48 KST·읽음 확인. Mac msg_eabd442aaae6 및 실제 Front 수신 msg_0c48f7d83b3e, Front msg_191a559b5359. URL·상품·실기기 모두 미확인, USB 목록 해당 없음·devicectl/adb 없음. 후보 59677aa21 기존 단위 11/11·합성 Chromium 10/10 및 Windows 근거 유지, 실기 미실행."
     },
     {
       "task_id": "BLOG-INTEGRATED-6C79018A-OFFLINE",
