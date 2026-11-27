@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { rateOf, recentRate, songEta } from "../src/lib/songEta.ts";
+import { estimateSeconds, rateOf, recentRate, songEta } from "../src/lib/songEta.ts";
 
 const T0 = Date.parse("2026-11-27T10:00:00Z");
 const job = (sec, durationSec, o = {}) => ({
@@ -26,7 +26,8 @@ test("최근 5개 중앙값 — 첫 곡의 모델 받기(긴 값) 하나에 끌�
   const jobs = [job(900, 30), job(60, 30), job(66, 30), job(54, 30), job(72, 30)];
   assert.equal(recentRate(jobs, "cuda"), 2.2);
   assert.equal(songEta(60, "cuda", jobs), "약 2분");
-  assert.equal(songEta(20, "cuda", jobs), "1분 안쪽");
+  // 30초 기록만 있으면 더 짧은 20초 곡도 그 기록 시간(중앙값 66초) — 고정 시간은 곡이 짧아도 그대로 든다(2026-11-27 Admin 실측)
+  assert.equal(songEta(20, "cuda", jobs), "약 1분");
 });
 
 test("다른 장치·다른 엔진·실패·커버·이상한 시각은 빼고 계산", () => {
@@ -61,6 +62,25 @@ test("진행 중 항목(끝난 시각 없음)이 섞여도 최근 5개로 — Co
     assert.equal(Math.round(recentRate(jobs, "cuda")), 2);
     assert.equal(songEta(30, "cuda", jobs), "약 1분");
   }
+});
+
+test("고정 시간이 큰 실제 기록 — Admin v1.73 실측(msg_f0a949b883c2): 30초 곡 168초, 180초 곡 177~307초", () => {
+  const at = (t, d, i) => job(t, d, { startedAt: new Date(T0 + i * 1e6).toISOString(), finishedAt: new Date(T0 + i * 1e6 + t * 1000).toISOString() });
+  const admin = [at(188.335, 180, 1), at(176.735, 180, 2), at(191.98, 180, 3), at(307.24, 180, 4), at(167.909, 30, 5)];
+  // 예전 계산(1초당 시간 중앙값 비례)은 30초 곡을 「1분 안쪽」으로 잡았다 — 비슷한 길이 기록을 쓰면 실제와 같다
+  assert.equal(songEta(30, "cuda", admin), "약 3분");
+  assert.equal(songEta(180, "cuda", admin), "약 3분");
+  // 기록 사이·밖은 「고정 시간 + 1초당 시간」 직선 — 짧은 곡은 고정 시간 아래로 내려가지 않고, 긴 곡은 늘어난다
+  const s60 = estimateSeconds(60, admin, "cuda");
+  const s300 = estimateSeconds(300, admin, "cuda");
+  assert.ok(s60 > 150 && s60 < 200, `60초 ${s60}`);
+  assert.ok(s300 > estimateSeconds(180, admin, "cuda") && s300 < 400, `300초 ${s300}`);
+});
+
+test("한 길이 기록만 있을 때 — 더 짧은 곡은 그 기록 시간, 더 긴 곡은 비례", () => {
+  const rec = [job(170, 30), job(165, 30)];
+  assert.equal(Math.round(estimateSeconds(10, rec, "cuda")), 168);
+  assert.equal(Math.round(estimateSeconds(120, rec, "cuda")), Math.round(((170 / 30 + 165 / 30) / 2) * 120));
 });
 
 test("rateOf — 시작 이전에 끝난 기록·0 이하 길이는 null", () => {
