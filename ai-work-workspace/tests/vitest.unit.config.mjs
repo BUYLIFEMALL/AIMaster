@@ -28,6 +28,7 @@ export const DB_FREE_INTEGRATION = [
   'integration/notionSavedHtml.test.ts',
   'integration/pageWidth.test.ts',
   'integration/presenceE2.test.ts',
+  'integration/recentPagesSpaceGuardDom.test.ts',
   'integration/providerNoRetry.test.ts',
   'integration/receiptRpcBound.test.ts',
   'integration/receiptsRoute.test.ts',

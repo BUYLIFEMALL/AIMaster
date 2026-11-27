@@ -33,19 +33,39 @@ import { effectiveView, useViewTempVersion } from '../../database/viewState.ts';
 // ---------------- shared data (recents / shared-with-me) ----------------
 interface SidebarData {
   recents: string[];
+  /** 2026-11-28 WS-MAC-RECENT-PAGES-SPACE-GUARD: recents가 어느 워크스페이스의 목록인지. 지금 워크스페이스와 다르면 그리지 않는다. */
+  recentsSpaceId: string | null;
   sharedWithMe: string[];
   set: (p: Partial<SidebarData>) => void;
 }
-export const useSidebarData = create<SidebarData>((set) => ({ recents: [], sharedWithMe: [], set: (p) => set(p) }));
+export const useSidebarData = create<SidebarData>((set) => ({ recents: [], recentsSpaceId: null, sharedWithMe: [], set: (p) => set(p) }));
+
+const NO_RECENTS: string[] = [];
+// 마지막으로 보낸 최근 목록 요청 번호 — 늦게 도착한 앞 요청(다른 워크스페이스 또는 같은 워크스페이스의 옛 응답)은 버린다
+let recentsSeq = 0;
+
+/** 워크스페이스가 바뀌면 이전 목록을 바로 비운다(새 응답이 오거나 실패해도 이전 워크스페이스 목록이 보이지 않게). */
+export function resetRecentsFor(spaceId: string | null) {
+  recentsSeq++;
+  useSidebarData.getState().set({ recents: NO_RECENTS, recentsSpaceId: spaceId });
+}
 
 export function refreshRecents(spaceId: string | null) {
   if (!spaceId) return;
+  const seq = ++recentsSeq;
   void api('listRecentPages', { spaceId, limit: 100 })
     .then((res) => {
+      if (seq !== recentsSeq || useSession.getState().spaceId !== spaceId) return;
       records.mergeRecordMap(res.recordMap);
-      useSidebarData.getState().set({ recents: res.pages.map((p: { id: string }) => p.id) });
+      useSidebarData.getState().set({ recents: res.pages.map((p: { id: string }) => p.id), recentsSpaceId: spaceId });
     })
     .catch(() => {});
+}
+
+/** 지금 워크스페이스의 최근 목록만(다른 워크스페이스 목록이면 빈 목록). */
+export function useCurrentRecents(): string[] {
+  const spaceId = useSession((s) => s.spaceId);
+  return useSidebarData((s) => (spaceId && s.recentsSpaceId === spaceId ? s.recents : NO_RECENTS));
 }
 
 export function refreshSharedWithMe(spaceId: string | null) {
@@ -63,6 +83,7 @@ export function useSidebarDataLoader() {
   const { route } = useLocation();
   const pageId = route.name === 'page' ? route.pageId : null;
   useEffect(() => {
+    resetRecentsFor(spaceId);
     refreshRecents(spaceId);
     // Workspace records the visit after saving pending transactions, then fires nc:page-visited
     const onVisit = () => refreshRecents(spaceId);
@@ -318,7 +339,7 @@ function UpcomingEventsSection({ section }: { section: SidebarSection }) {
 }
 
 function RecentsSection({ section }: { section: SidebarSection }) {
-  const recents = useSidebarData((s) => s.recents);
+  const recents = useCurrentRecents();
   useRecords<BlockRecord>('block', recents);
   const ids = recents.filter(alive);
   if (!ids.length) return null;

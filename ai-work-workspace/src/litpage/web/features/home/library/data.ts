@@ -27,21 +27,28 @@ export function isMeetingNotePage(b: BlockRecord | undefined): boolean {
   });
 }
 
+const NO_VISITS: { rows: Row[]; loaded: boolean } = { rows: [], loaded: false };
+
 /** Recently visited pages with their visit time (shared by the Recents tab). */
 export function useRecentVisits(enabled = true): { rows: Row[]; loaded: boolean } {
   const spaceId = useSession((s) => s.spaceId);
-  const [state, setState] = useState<{ rows: Row[]; loaded: boolean }>({ rows: [], loaded: false });
+  // 2026-11-28 WS-MAC-RECENT-PAGES-SPACE-GUARD: 목록에 워크스페이스를 함께 기억해, 다른 워크스페이스 목록은 바로 숨긴다
+  const [state, setState] = useState<{ rows: Row[]; loaded: boolean; spaceId: string | null }>({ rows: [], loaded: false, spaceId: null });
   useEffect(() => {
     if (!spaceId || !enabled) return;
     let live = true;
-    const load = () =>
-      api('listRecentPages', { spaceId, limit: 100 })
+    let seq = 0;
+    setState({ rows: [], loaded: false, spaceId });
+    const load = () => {
+      const mine = ++seq;
+      return api('listRecentPages', { spaceId, limit: 100 })
         .then((res) => {
-          if (!live) return;
+          if (!live || mine !== seq) return;
           records.mergeRecordMap(res.recordMap);
-          setState({ rows: (res.pages as { id: string; visitedAt: number }[]).map((p) => ({ id: p.id, visitedAt: p.visitedAt })), loaded: true });
+          setState({ rows: (res.pages as { id: string; visitedAt: number }[]).map((p) => ({ id: p.id, visitedAt: p.visitedAt })), loaded: true, spaceId });
         })
-        .catch(() => live && setState((s) => ({ ...s, loaded: true })));
+        .catch(() => live && mine === seq && setState((s) => (s.spaceId === spaceId ? { ...s, loaded: true } : { rows: [], loaded: true, spaceId })));
+    };
     void load();
     window.addEventListener('nc:resync', load);
     return () => {
@@ -49,7 +56,7 @@ export function useRecentVisits(enabled = true): { rows: Row[]; loaded: boolean 
       window.removeEventListener('nc:resync', load);
     };
   }, [spaceId, enabled]);
-  return state;
+  return state.spaceId === spaceId ? state : NO_VISITS;
 }
 
 /** AI meeting notes (server query + anything already in the record cache). */
