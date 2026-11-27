@@ -1827,3 +1827,5 @@ MOV-M2-2-TRACK-ISOLATED-EDGE / CC-MOVIE-01 해제: 점유 711c8a1ea, 기록 cb29
 MOV-M2-2-TRACK-SAVE-REOPEN / CC-MOVIE-01 등록: Master msg_0a65cb851522. .ai/results/MOV-M2-2-TRACK-LIVE-QA-PREP-CC-MOVIE-01.md 합성 볼륨 저장·재열기 절. 기존 2트랙과 loopback 메모리 사용, 제품·운영 무변경.
 
 MOV-M2-2-TRACK-SAVE-REOPEN / CC-MOVIE-01 해제: 점유 1a7bbc107, 결과 43087ac09. Edge 배경음악 83→100% 한 번 수정·로컬 저장 1회·재열기 검수 통과, 원음 60%·내레이션 80% 유지.
+
+MOV-M2-2-AVS-RELEASE-SCOPE / CC-MOVIE-01 등록: Master msg_c7b23842e323. .ai/results/MOV-M2-2-AVS-RELEASE-SCOPE-CC-MOVIE-01.md 한 경로. 운영 v1.38 대비 M2-2 제품 blob·대기 혼입·재현 지문 읽기 대조. 제품·운영·빌드·배포 무변경.
