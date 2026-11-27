@@ -1929,3 +1929,4 @@ ENGINE-089-TESTS-WINDOWS-ONLY / CC-MUSIC-01 Claude-music: Mac CX-QA-01 결과(ms
 ENGINE-089-TESTS-WINDOWS-ONLY / CC-MUSIC-01 Claude-music 해제: 4e1e2017c.
 
 MOV-MVS-ARCHIVE-DELETE-DB-ERROR-LOCAL / CC-MOVIE-01 Claude-video 등록: Master msg_ef8950ec8f95(독립 PASS msg_b27b12231d6f). 고정 패치 a3b7be68의 정확 2경로 music-video-studio/src/lib/music/renders.ts(deleteRender)·music-video-studio/tests/renderArchive.test.mjs만 공유 로컬 반영. 실제 저장소·운영·빌드·배포 없음.
+FMS-SONG-ETA / CC-MUSIC-01 Claude-music: 곡 예상 시간 개선(Admin 실사용 발견, c4d5ff452). free-music-studio/src/lib/songEta.ts(새)·tests/songEta.test.mjs(새)·src/components/engine/GeneratePanel.tsx·package.json(test 목록 한 줄)만. 엔진 0·배포 0(미배포 대기).
