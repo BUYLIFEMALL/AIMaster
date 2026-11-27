@@ -1,18 +1,40 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T13:36:17.468Z",
+  "checkedAt": "2026-11-27T13:40:50.030Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "ENGINE-090-GATEWAY",
+      "parent_task_id": "ENGINE-089-SHARED-INSTALLER-MOVEOFF",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-QA-GT1-01",
+      "title": "공용 엔진 0.9.0 그림 범위 대기열·연결 제어",
+      "status": "in_progress",
+      "delivery": "user_approved_implementation_started_ecom_ack",
+      "next": "Music 고정 후보와 시험 뒤 GT1 독립 검수, 승인된 설치판 후보가 생기면 Admin에서 무료이미지·무료음악 실기 검수. 설치판·웹 배포 순번 별도.",
+      "evidence": "CMD-20261127-026, 사용자 「진행해」 전언 msg_df290d3ac2b2, 설계 799fbf836 §1~5·정지 재시작 유지, 등록 d573d9406. engine/src/{gateway,queue,security,main}.mjs 및 engine/tests/engine090.test.mjs. 데스크톱 보정 3980ed71f 로컬. 순서 queued 구분·접수 번호/정리·자기 토큰 폐기·범위 정지/재개. ECOM 전달 msg_772b42960578→수락 msg_857e574a4a82. 0.8.6~0.8.9 호환 유지·신규 기능 표시는 별도. 버전/설치판/공개/웹 배포 미승인."
+    },
+    {
+      "task_id": "FREE-IMAGE-V111-FOLDER-PICK-PATH-QA",
+      "parent_task_id": "FREE-IMAGE-375-MODEL-ROW-WRAP",
+      "owner": "CX-QA-ADMIN-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "무료이미지 v1.11 모델 폴더 선택 경로 실화면 검수",
+      "status": "in_progress",
+      "delivery": "admin_folder_picker_only_acknowledged",
+      "next": "Admin ego lite에서 v1.11·엔진 0.8.9로 테스트 폴더 선택 1회 및 화면 두 줄과 마스킹 확인. 실제 이동 요청 없는 근거 회신.",
+      "evidence": "ECOM msg_36763634fc33 폭 검수 375/768/1025 및 기존 보고서 SHA d5be9b6a…1d90 대조. 0.8.9 image-output/model-root 비광고, 선택 경로는 기존 모델 이동 패널만. Master 소스에서 pick-folder는 임시 pickId/화면 상태, 별도 folder 요청만 실제 이동 확인. Admin msg_94d95de09a44→수락 msg_7c7e615e6407. 모델 이동/UI 복구 실재·설정 쓰기·비용·빌드 0."
+    },
     {
       "task_id": "AIF-TIKTOK-FIRST-LINK-CONTEXT-COMPOSITION-LOCAL",
       "parent_task_id": "AIF-TIKTOK-START-CALLBACK-WIRING-PREFLIGHT",
       "owner": "CC-SNS-01",
       "reviewer": "CX-QA-01",
       "title": "틱톡 첫 연결의 서버 회원 범위와 앱 세대 연결 격리 후보",
-      "status": "in_progress",
-      "delivery": "two_path_context_composition_candidate_sent",
-      "next": "합성 환경의 고정 후보·검증 근거 뒤 Mac에 독립 검수를 배정한다.",
-      "evidence": "msg_95ecc296da0e. 신규 src/lib/tiktok/firstLinkContext.ts와 tests/tiktokFirstLinkContext.test.mjs만. 같은 검증 회원/sandbox·앱 세대의 승인 binding 및 client key만 조립. 기존 어댑터·SQL/핀·라우트 변경 0. 요청의 회원/세대 불신, 비밀 입력/출력 없음, 실제 DB·키·OAuth·운영/Lab/공유 적용 0."
+      "status": "reviewing",
+      "delivery": "fixed_two_path_composition_author_logs_verified_mac_independent_sent",
+      "next": "Mac CX-QA-01가 고정 후보 두 파일로 모의 12시험·의존성 결과를 반환한 뒤 공유 반영을 판단한다.",
+      "evidence": "msg_95ecc296da0e. 신규 src/lib/tiktok/firstLinkContext.ts와 tests/tiktokFirstLinkContext.test.mjs만. 같은 검증 회원/sandbox·앱 세대의 승인 binding 및 client key만 조립. 기존 어댑터·SQL/핀·라우트 변경 0. 요청의 회원/세대 불신, 비밀 입력/출력 없음, 실제 DB·키·OAuth·운영/Lab/공유 적용 0. msg_ae4d4054195a. 기준 eeda1d9520e0d164b778dc01d8300a4af3a1a5e7, patch SHA c4ba9dc0b3616e16c59ba4f5fdccade351ece9baa93faae39540c8ef83a26cad. 신규 정확 두 경로·strict 적용·작성자 집중 12/12 및 tsc exit 0 로그 SHA 확인. 작성자 기존 모의 106개. UUID 검사 제거 변이는 기존 credentialStore 가드로 시험 12/12 유지. 서버 scope 및 반환 generation을 같은 조회에 사용, 비밀·실키·실 DB 연결 없음. Mac msg_7dbbdd8ddfda 배정, 수락·결과 미확인."
     },
     {
       "task_id": "AIF-TIKTOK-FIRST-LINK-CONTEXT-FIXTURE",
@@ -14065,11 +14087,11 @@
     },
     {
       "owner": "CC-ECOM-01",
-      "state": "무료이미지 v1.11 Admin 운영 검수 확인. 별도 이미지 쿼터 기존 실행의 생존 여부 미확인.",
-      "next": "기존 ECOM 담당 검수 결과 또는 확인된 종료 뒤 후속 보정. 시험 주문·합성 화면은 고정 입력 뒤.",
-      "evidence": "msg_7d88ac2cd989 / ctx_2629ee99483a worker-list",
-      "reviewedAt": "2026-11-27T12:36:37.052Z",
-      "evidenceLevel": "Master read-only audit of the current board, evidence and session availability; execution and approval tracked separately."
+      "state": "무료이미지 v1.11 운영 폭 검수 대조. 엔진 0.9.0 기능 표시·구버전 호환 경계 수락.",
+      "next": "Admin 폴더 선택 경로 증거 대기. ECOM 편집은 엔진 고정 계약과 Master 범위 확정 이후.",
+      "evidence": "msg_36763634fc33 / msg_857e574a4a82 / msg_94d95de09a44",
+      "reviewedAt": "2026-11-27T13:40:50.030Z",
+      "evidenceLevel": "Master cross-checked exact scope and evidence; delivery, acceptance and execution tracked separately."
     },
     {
       "owner": "CC-BLOG-01",
@@ -14089,11 +14111,11 @@
     },
     {
       "owner": "CC-MUSIC-01",
-      "state": "무료음악 v1.74 운영 및 Admin 연주곡 커버 시험 확인. 공용 엔진 공개 0.8.9 유지.",
-      "next": "추가 유료 접수 없음. 후속 네이티브 장비 시험과 승인 빌드 기존 조건.",
-      "evidence": "98e381322 / msg_7d88ac2cd989 / msg_c02b26f0c4de",
-      "reviewedAt": "2026-11-27T12:36:37.052Z",
-      "evidenceLevel": "Master read-only audit of the current board, evidence and session availability; execution and approval tracked separately."
+      "state": "엔진 0.9.0 사용자 지시 착수 및 게이트웨이 다섯 경로 점유 확인.",
+      "next": "고정 구현·GT1 독립 뒤 Admin와 설치판/배포 별도.",
+      "evidence": "CMD-20261127-026 / msg_df290d3ac2b2 / d573d9406",
+      "reviewedAt": "2026-11-27T13:40:50.030Z",
+      "evidenceLevel": "Master cross-checked exact scope and evidence; delivery, acceptance and execution tracked separately."
     },
     {
       "owner": "CC-REALTY-01",
@@ -14121,11 +14143,11 @@
     },
     {
       "owner": "CC-SNS-01",
-      "state": "SQL fixture a830ea6b4 및 af5042551의 GT1 독립 결과와 로컬 통합을 확인했다. 서버 회원·앱 세대 연결을 격리 배정했다.",
-      "next": "신규 격리 결과 뒤 Mac 독립 확인. 실제 운영·배포·OAuth 승인 조건 유지.",
-      "evidence": "msg_3fd3662aca7a / msg_97e3d0ccf8d5 / msg_cfdc8b241cd1 / msg_95ecc296da0e",
-      "reviewedAt": "2026-11-27T13:33:03.310Z",
-      "evidenceLevel": "Master audited exact evidence and separates delivery, acceptance and execution."
+      "state": "서버 회원 범위·세대 조립의 두 파일 격리 결과와 작성자 12/12·타입 검사를 확인했다.",
+      "next": "Mac 독립 결과 뒤 로컬 통합 판단. 실제 DB/키·OAuth는 별도.",
+      "evidence": "msg_ae4d4054195a / msg_7dbbdd8ddfda",
+      "reviewedAt": "2026-11-27T13:40:50.030Z",
+      "evidenceLevel": "Master cross-checked exact scope and evidence; delivery, acceptance and execution tracked separately."
     },
     {
       "owner": "CC-SUPPORT-01",
