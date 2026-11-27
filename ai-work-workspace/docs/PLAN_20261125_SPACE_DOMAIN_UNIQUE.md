@@ -178,6 +178,7 @@
 
 ## 9. 보완 이력
 
+- 2026-11-27 **1단계 구현·로컬 반영** `a2f0dc512`(Claude-workspace). §6 1단계 그대로 — 잠금 키 함수는 회원 첫 생성(`runtime.ts`)과 맞춰 `hashtext`(초안의 `hashtextextended` 대신, 해시 겹침은 줄 세움만 늘 뿐 정확성에 영향 없음). 도우미는 `seed.ts`(`spaceUsingDomain`·`lockSpaceDomain`, `api/modules` 밖). 교차 순서 검증 (나)·(다)·(라)는 시험 S2·S3·S9로 확인, (가) 생성끼리 교차는 모두 비대기라 S3·S5(판정 중 후보 건너뜀·전부 막히면 긴 접미)로 대신함. 데모 공간 경로는 이번 범위 밖. 2·3단계와 §8 결정 항목 2~6은 그대로 대기.
 - 2026-11-27 격리 PostgreSQL 17 검증. 같은 주소 키에서 대기 잠금은 앞 거래의 커밋 뒤 저장된 행을 읽었고 비대기 잠금은 보유 중 건너뛰었다. 중복 행으로 동시 고유 인덱스 생성이 실패하면 무효 인덱스가 남았고 `IF NOT EXISTS`는 건너뛰었다. 합성 중복 정리 및 재생성 뒤에는 같은 타입의 중복 공간만 23505로 거부했다. 같은 유효 인덱스의 `pg_get_expr`가 `aww, extensions`에서는 `json_extract(...)`, `pg_catalog`에서는 `aww.json_extract(...)`를 돌려줘 정확 일치 확인 경로를 고정했다. 제품 파일과 운영 DB는 그대로이며 일회성 컨테이너를 정리했다.
 - 2026-11-25 A4(Master `msg_8222a8bee580`·Mac `msg_e48ecd005b52`): `aww` 안 같은 이름 relation 종류(`relkind`) 확인, 다른 스키마에만 같은 이름은 허용, 키 하나(`indnatts`·`indnkeyatts`·`indkey`)·식(`pg_get_expr(indexprs)`)·부분 조건(`pg_get_expr(indpred)`)·방식(btree) 정확 일치, 판정 순서에서 예상 밖 소유를 우선 중단으로.
 - 2026-11-25 A3 정정(Master `msg_3db0f29c171c`): PG17 `ALTER INDEX`에 `OWNER TO` 없음·색인은 표 `relowner`를 복사 → 소유권 변경 지시 삭제, 표·색인 `relowner` 동일 확인으로 교체. 확인 SQL을 `indrelid = 'aww.records'::regclass`로 고정. 정의 불일치는 곧바로 DROP하지 않고 판정 표(완료/우리 색인·미완료/예상 밖 정의/예상 밖 소유/다른 표 같은 이름)를 거쳐 「우리 색인·미완료」만 복구로.
