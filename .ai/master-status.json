@@ -1,19 +1,42 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T15:14:00.847Z",
+  "checkedAt": "2026-11-27T15:24:30.140Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "BLOG-SEO-COLLECTOR-LOCAL",
+      "parent_task_id": "BLOG-COLLECTOR-4APP-PLAN",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-QA-01",
+      "title": "SEO 스튜디오 공용 글 수집과 원고 연결 격리 구현",
+      "status": "in_progress",
+      "delivery": "isolated_scope_accepted_claim_confirmed",
+      "sha": "b520d5156",
+      "next": "고정 운영 v2.30 원본 위 격리 패치 제출 후 정확 경로·회귀 대조, Mac 독립. 공용 등록과 운영 별도.",
+      "evidence": "msg_92804b099060 → msg_deee6aabf3fc, FILE_OWNERSHIP 예정 경로, Git app tree cddacd14bd4950f6999d048a48588e061bc72c9f 직접 확인. 6600f3142·50dfcb2e2·69a95fb5f·3c7921c98 제외. 기존 글감 API/분류/UI와 서버 소유·만료 검증 후 materialId 출처 결합, 기존 access 및 sharedSafeFetch 유지, 본인 Claude 정리 1회·키 없으면 0·재시도 0, 기존 원고 생성 모델 유지. 모의 권한·교차회원·동시 편집·중복 완료·기존 생성 경로. notice 검사 0. 운영 DB·버전·공유 등록/커밋·실호출·배포 금지."
+    },
+    {
+      "task_id": "BLOG-SEO-COLLECTOR-PREFLIGHT",
+      "parent_task_id": "BLOG-COLLECTOR-4APP-PLAN",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "SEO 스튜디오 글감 및 원고 연결 사전 검토",
+      "status": "done",
+      "delivery": "read_only_scope_review_accepted",
+      "next": "확정 격리 구현은 BLOG-SEO-COLLECTOR-LOCAL에서 추적.",
+      "evidence": "msg_86d028539be0 → msg_b6827da67ceb. naver-blog-seo-studio 운영 v2.30 활성 blog 공개 보고, 0079 source_slug 허용 및 기존 lib/sharedSafeFetch.ts 재사용. 회원 Claude 키 1회 글감 정리, 기존 원고 모델 선택 유지. 코드·배포·비용 없음."
+    },
     {
       "task_id": "ENGINE-090-ADMIN-INSTALL-RENDER",
       "parent_task_id": "ENGINE-090-WINDOWS-LOCAL-CANDIDATE",
       "owner": "CX-QA-ADMIN-01",
       "reviewer": "CX-MASTER-01",
       "title": "공용 엔진 0.9.0 AdminPC 격리 설치와 양쪽 앱 실기",
-      "status": "waiting_human",
-      "delivery": "admin_test_install_approval_requested",
+      "status": "blocked",
+      "delivery": "admin_preflight_accepted_install_held_test_environment_not_proven",
       "sha": "8c5b17156",
-      "next": "ad42f2a2 승인 뒤 Admin 테스트 환경의 기존 운영·데이터 비침범 확인, 장비로 후보 1회 설치·첫 기동·두 앱 연결과 대표 로컬 렌더 각 1회. 격리 불가면 실행 전에 보고.",
-      "evidence": "GT1 로컬 후보 확인 msg_f009441a4ec0. EXE 112081546B SHA-256 b401bdc4501caf2133586eec62ed618a6ead7ede0a3dbc348644ad40c9a3ff3c 및 서명 없음. 기존 0.8.9·라이브러리·모델·작업 보존. 외부 유료 호출·실제 모델 이동·공개 및 Vercel 제외. 미착수."
+      "next": "Admin이 기존 VM/시험 Windows의 설치 ID·데이터·포트·GPU 격리 가능성을 읽기 확인한다. 전용 시험 근거 확보 후 같은 바이너리 1회만. 음악은 연결 확인까지.",
+      "evidence": "GT1 로컬 후보 확인 msg_f009441a4ec0. EXE 112081546B SHA-256 b401bdc4501caf2133586eec62ed618a6ead7ede0a3dbc348644ad40c9a3ff3c 및 서명 없음. 기존 0.8.9·라이브러리·모델·작업 보존. 외부 유료 호출·실제 모델 이동·공개 및 Vercel 제외. 미착수. CMD-20261128-004 및 사용자 설치 시험 직접 전언 msg_bd424d4600a8. 요청서 7ccbc8667, 공유 후보 EXE Master 같은 SHA·크기 확인. 기존 요청 확인 msg_92d94f993090, Admin 사전 msg_fc239f3419f4, 시험 전용 조건 후속 msg_fec14daad2ca. msg_cd8c7b73c62f에서 기존 0.8.9 사용 출처를 전부 확인하지 못했고 동일 appId 병렬 설치 불가, 양쪽 SHA·작업 0 확인만. .ai/results/FMS-ENGINE-090-ADMIN-QA.md SHA-256 243238992f5f2a710bea4c9100f3ea0e7aa01559673d9aa167beaa861654bfe3. 설치·종료·렌더 0. 기존 별도 환경 읽기 확인 msg_d8fd7208afb2. 사람 요청 ad42f2a2는 직접 지시의 좁은 이미지 1장·음악 인식만으로 처리 완료. 공개 0.8.9 유지."
     },
     {
       "task_id": "ENGINE-090-PUMP-SAVE-RECOVERY",
@@ -425,10 +448,11 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "WP 블로거 글 수집 이식",
-      "status": "in_progress",
-      "delivery": "migration_gate_passed_blog_identity_confirmed_release_scope_preflight_sent",
-      "next": "CC-BLOG-01이 운영 카테고리와 승인 소스 격리 후보를 확인한다. 백업 카테고리면 중지. 정확 후보와 의존성을 확인한 뒤 기존 승인 v1.06 한 순번을 판정한다.",
-      "evidence": "msg_a6ce6c1dc4f2 보고. 사용자 직접 범위는 wp-blogger-auto 플랜, 전용 테이블·출처·정리, 회원 Claude 1회, 구글 뉴스 RSS, 모의 검수/tsc/빌드와 사용자 승인 범위의 v1.06 1회 배포. Mac 문서 3개 보존. 제품 완료/배포는 미확인. msg_597b88ebc478 작성자 WP 89/89·로컬 DB 10/10(cron 제외)·타입/로컬 build. wba_posts.source_bundle만 운영 적용은 담당 보고. 80a6712a0 미배포, 새 원고/수집 유료 실행 없음. wp-blogger-auto 운영 릴리스 미실행. 기존 0079 도구 확인창 만료 msg_617e5513db31. WP 선행조건 미충족. 운영 0079 담당 읽기 msg_4cdd4449ef41 및 새 단말·읽기 자료 msg_2de91da60d3e. 운영 v1.05 보고 dpl_FEevskBWd8suLgZbxief2yY99SC4, programs.is_active=false 카테고리 미확인, 전체 HEAD 앱 포함 58경로에는 별도 미배포 변경이 있어 승인 이식 80a6712a0의 앱 46경로만 baseline a7fd56f6e와 격리하는 사전 검토 msg_2f31ed56dc97. 맥미니 문서·증거 및 다른 가이드 미커밋 보존, 배포·DB version 미실행."
+      "status": "done",
+      "delivery": "approved_isolated_production_build_ready_alias_uploaded_sources_verified",
+      "next": "v1.06 공개 전환 완료. 로그인 후 실제 수집·회원 Claude 사용은 미실행. SEO 격리 구현은 별도 작업.",
+      "evidence": "msg_a6ce6c1dc4f2 보고. 사용자 직접 범위는 wp-blogger-auto 플랜, 전용 테이블·출처·정리, 회원 Claude 1회, 구글 뉴스 RSS, 모의 검수/tsc/빌드와 사용자 승인 범위의 v1.06 1회 배포. Mac 문서 3개 보존. 제품 완료/배포는 미확인. msg_597b88ebc478 작성자 WP 89/89·로컬 DB 10/10(cron 제외)·타입/로컬 build. wba_posts.source_bundle만 운영 적용은 담당 보고. 80a6712a0 미배포, 새 원고/수집 유료 실행 없음. wp-blogger-auto 운영 릴리스 미실행. 기존 0079 도구 확인창 만료 msg_617e5513db31. WP 선행조건 미충족. 운영 0079 담당 읽기 msg_4cdd4449ef41 및 새 단말·읽기 자료 msg_2de91da60d3e. 운영 v1.05 보고 dpl_FEevskBWd8suLgZbxief2yY99SC4, programs.is_active=false 카테고리 미확인, 전체 HEAD 앱 포함 58경로에는 별도 미배포 변경이 있어 승인 이식 80a6712a0의 앱 46경로만 baseline a7fd56f6e와 격리하는 사전 검토 msg_2f31ed56dc97. 맥미니 문서·증거 및 다른 가이드 미커밋 보존, 배포·DB version 미실행. msg_c5e10343ad8f 운영 확인은 blog 공개·활성 v1.05, 백업 제외로 앞선 비공개 보고 정정. CMD-20261128-003, 주인님 진행해·공용 코드 활용 직접 전언 msg_d3d81680df60/ee4277939bcb. Master: a7fd56f6e + 80a6712a0 앱 46경로, 필요한 공용 safeFetch.ts 8ccbb5020fe2bcb53d8d4cec0362460fd4b78d58 및 version.ts 298da404c3b67ac6d3c338fbbd429f7579034788. 격리 180파일과 48경로(추가 36·수정 12, 목록 SHA f10c2cb23ccf69f5d1cb85fd224306edc9a20d56d7630c19f8971c191cc3c323) 대조. 50dfcb2e2 및 공유 가이드/문서 미커밋 제외. 담당 격리 88/88·tsc/next build 통과. Vercel 빌드 1회 dpl_CXjdhkAMCJ6XAwGVT4jd43BdnCsb READY, 운영 alias 전환, 소스 179파일 UID 일치·추가/상이 0(.gitignore 업로드 제외). Master 익명 login/robots/ai.txt 200, collector 307 로그인, materials 401. DB version v1.06은 담당 읽기 보고. 6030e2885 version 기록 한 줄·c39fc463d 미배포표 기록 대조. 회원 실제 수집·유료 정리·별도 DB 적용 없음.",
+      "sha": "6030e2885"
     },
     {
       "task_id": "B2B-NONCARD-PARTIAL-CANCEL-VERSION-BOUNDARY",
@@ -13292,11 +13316,6 @@
   ],
   "humanActions": [
     {
-      "condition": "공용 엔진 0.9.0 AdminPC 설치 및 두 앱 실기",
-      "action": "요청함 ad42f2a2-438d-42be-88bb-b58c775bb24d 또는 「Admin 0.9.0 실기 진행」",
-      "recommendation": "테스트 환경과 0.8.9·기존 데이터를 분리해 최초 기동과 두 앱의 로컬 대표 렌더 각 1건. 공개 승인 별도."
-    },
-    {
       "condition": "B2B S70 기존 Lab 읽기 권한 인계",
       "action": "요청함 07b9c050-e904-4812-8ad8-59d1753003b2에서 기존 Lab SQL 편집기를 연결하거나 권한 보유자가 적용 이력·준비 여부를 전달",
       "recommendation": "0105~0108 이력과 승인 시험 자료 충족 여부만. 실제 업로드 5경로는 담당 확인, 재빌드 시작 없음. 계정·키 원문 제외."
@@ -14216,10 +14235,10 @@
     },
     {
       "owner": "CC-BLOG-01",
-      "state": "운영 0079 적용과 읽기, 새 단말을 확인했다. WP v1.06은 전체 HEAD에 권한이 다른 변경이 섞여 있다.",
-      "next": "운영 카테고리 확인과 승인 수집 이식만 포함한 격리 소스 사전 검토. 실제 배포 순번 보류.",
-      "evidence": "msg_4cdd4449ef41 / msg_2de91da60d3e / msg_2f31ed56dc97",
-      "reviewedAt": "2026-11-27T15:14:00.847Z",
+      "state": "WP v1.06 운영 배포 및 승인 격리 소스 확인. 다음 SEO는 기존 공용 수집과 원고 연결 격리 착수.",
+      "next": "b520d5156 사본의 두 흐름 패치와 모의 검증 제출 후 Mac 독립.",
+      "evidence": "msg_ee4277939bcb / dpl_CXjdhkAMCJ6XAwGVT4jd43BdnCsb / 6030e2885 / msg_deee6aabf3fc",
+      "reviewedAt": "2026-11-27T15:24:30.140Z",
       "evidenceLevel": "Master audited exact evidence and separates delivery, acceptance and execution."
     },
     {
@@ -14232,10 +14251,10 @@
     },
     {
       "owner": "CC-MUSIC-01",
-      "state": "주인님 승인 보고, 버전 8c5b17156과 GT1 Windows 무서명 후보 빌드 1회 완료.",
-      "next": "AdminPC 격리 설치 승인·결과 뒤 공개 순번 판정. 현재 공개 0.8.9.",
-      "evidence": "msg_69dd7f8ddaba / msg_f009441a4ec0 / Master SHA 검산 / ad42f2a2",
-      "reviewedAt": "2026-11-27T15:14:00.847Z",
+      "state": "0.9.0 Admin 설치 시험을 직접 지시에 따라 인계. Admin은 기존 환경의 전용 여부 판정까지 수행했다.",
+      "next": "Admin 전용 환경 입증 또는 대안 확인 뒤 설치·이미지 1장, 공개는 후속.",
+      "evidence": "msg_bd424d4600a8 / 7ccbc8667 / msg_cd8c7b73c62f / msg_d8fd7208afb2",
+      "reviewedAt": "2026-11-27T15:24:30.140Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
@@ -14317,10 +14336,10 @@
     },
     {
       "category": "음악",
-      "stage": "공용 엔진 0.9.0 GT1 Windows 로컬 후보 1회 완료. 무료음악 공개는 v1.74·엔진 0.8.9.",
-      "next": "ad42f2a2 승인 뒤 Admin 기존 데이터와 분리한 설치 및 두 앱 실기.",
+      "stage": "0.9.0 GT1 설치 후보와 Admin 후보 SHA 확인. 기존 0.8.9의 시험 환경 전용 여부 미확인으로 설치 보류.",
+      "next": "Admin에 기존 격리 Windows/GPU 읽기 확인 배정. 음악은 연결만, 공개 0.8.9 유지.",
       "coordinator": "Music·Movie / Master",
-      "reviewedAt": "2026-11-27T15:14:00.847Z"
+      "reviewedAt": "2026-11-27T15:24:30.140Z"
     },
     {
       "category": "영상",
@@ -14338,10 +14357,10 @@
     },
     {
       "category": "블로그",
-      "stage": "공용 0079 운영 1회와 적용 뒤 읽기 확인 보고. WP v1.06 기존 승인 있음.",
-      "next": "운영 카테고리와 승인 수집 이식만 격리 고정 후 Master가 한 회 배포 순서를 판정.",
+      "stage": "0079 운영 적용 뒤 WP v1.06 운영 Ready와 소스 확인. SEO 스튜디오 v2.30 기준 격리 착수.",
+      "next": "SEO 공용 글감 및 원고 기능을 모의 경로로 구현한 뒤 Mac 독립. WP 실제 회원 수집·유료 호출 미실행.",
       "coordinator": "Blog / Master",
-      "reviewedAt": "2026-11-27T15:14:00.847Z"
+      "reviewedAt": "2026-11-27T15:24:30.140Z"
     },
     {
       "category": "네이버",
@@ -16107,6 +16126,20 @@
     }
   ],
   "releaseReservations": {
+    "wpBloggerAutoV106": {
+      "program": "wp-blogger-auto",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "live_verified_public_routes_authenticated_use_not_run",
+      "normalBudget": 1,
+      "normalUsed": 1,
+      "previousAlias": "dpl_FEevskBWd8suLgZbxief2yY99SC4",
+      "releaseSha": "6030e2885",
+      "deploymentId": "dpl_CXjdhkAMCJ6XAwGVT4jd43BdnCsb",
+      "alias": "wp-blogger-auto.buylife.xyz",
+      "candidateManifestSha256": "f10c2cb23ccf69f5d1cb85fd224306edc9a20d56d7630c19f8971c191cc3c323",
+      "verification": "180 local files, Vercel uploaded 179 verified with source UIDs; only .gitignore omitted. READY and production alias, public notices and logged-out collector access verified. programs.version v1.06 owner report."
+    },
     "threadsV135": {
       "owner": "AG-UI-01 on GT1_MEGA",
       "status": "production_ready_public_notice_fix_pending",
