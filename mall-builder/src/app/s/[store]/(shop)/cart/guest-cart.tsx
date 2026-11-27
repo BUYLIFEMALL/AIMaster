@@ -5,6 +5,7 @@ import { formatWon } from "@/lib/products";
 import { loadGuestCart } from "@/lib/guest-store";
 import DeleteButton from "../../admin/categories/delete-button";
 import { removeGuestLineAction, updateGuestQtyAction } from "./actions";
+import PageBanner from "../page-banner";
 
 // 1안 106. 네오 모던 B2B 커머스 & 셀렉트 큐레이션 스튜디오 스타일 비회원 장바구니
 export default async function GuestCart({ store, error }: { store: Store; error?: string }) {
@@ -17,6 +18,7 @@ export default async function GuestCart({ store, error }: { store: Store; error?
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6" data-guest-cart>
+      <PageBanner storeId={store.id} page="cart" />
       <div className="mb-6 border-b border-slate-200/80 pb-4">
         <div className="flex items-baseline gap-2">
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">장바구니</h1>

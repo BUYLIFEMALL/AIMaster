@@ -56,8 +56,8 @@ test("저장 → 읽기 왕복이 같음", () => {
   assert.deepEqual(readList(v.value), v.value);
 });
 
-test("6개 화면에 배너 한 줄씩, 화면 키가 맞음", () => {
-  const map = { "cart/page.tsx": "cart", "search/page.tsx": "search", "notices/page.tsx": "notices", "faq/page.tsx": "faq", "my/page.tsx": "my", "r/[code]/page.tsx": "reseller" };
+test("8개 화면(비회원 장바구니·공지 상세 포함)에 배너 한 줄씩, 화면 키가 맞음", () => {
+  const map = { "cart/page.tsx": "cart", "cart/guest-cart.tsx": "cart", "notices/[id]/page.tsx": "notices", "search/page.tsx": "search", "notices/page.tsx": "notices", "faq/page.tsx": "faq", "my/page.tsx": "my", "r/[code]/page.tsx": "reseller" };
   for (const [f, k] of Object.entries(map)) {
     const s = read(f);
     assert.equal((s.match(/<PageBanner /g) ?? []).length, 1, f);
