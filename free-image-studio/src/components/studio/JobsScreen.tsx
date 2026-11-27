@@ -280,8 +280,10 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
       // 기록만 지우기도 실행 직전 지금 상태를 다시 본다(Mac QA msg_037dc7c5dfec 반례): 화면을 그린 뒤 엔진이 받아 지금 목록에
       // 작업이 있으면 기록을 지우지 않는다 — 지우면 엔진은 계속 그리는데 화면 기록만 사라진다. 목록에 없으면(엔진 목록에 없음) 그대로 지운다.
       const sub = engine.submissions().find((s) => s.requestId === id);
-      if (sub?.state === "pending") throw new EngineError("invalid", "보내는 중인 접수는 지우지 않았습니다.");
-      if (sub?.state === "accepted" && sub.jobId && engine.inCurrentScope(id) && (await engine.listJobs()).some((j) => j.id === sub.jobId)) {
+      // 화면에 카드가 있었으니 기록은 있어야 한다 — 못 찾으면 읽기가 실패해 빈 목록이 온 것으로 보고 지우지 않는다(Mac QA msg_0e7daa4e87e8)
+      if (!sub) throw new EngineError("invalid", "접수 기록을 다시 읽지 못해 지우지 않았습니다. 잠시 뒤 다시 골라 주세요.");
+      if (sub.state === "pending") throw new EngineError("invalid", "보내는 중인 접수는 지우지 않았습니다.");
+      if (sub.state === "accepted" && sub.jobId && engine.inCurrentScope(id) && (await engine.listJobs()).some((j) => j.id === sub.jobId)) {
         throw new EngineError("invalid", "그사이 엔진이 이 그림을 받아 기록을 지우지 않았습니다. 목록을 확인한 뒤 다시 골라 주세요.");
       }
     }

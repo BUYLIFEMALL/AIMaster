@@ -78,8 +78,10 @@ test("기록만 지우기도 실행 직전 재확인(Mac QA 반례) — 보내�
   const one = s.slice(s.indexOf("const deleteOne = async"), s.indexOf("// 확인 창이 열리면"));
   const discard = one.slice(one.indexOf("} else {"), one.indexOf("if (await engine.forget("));
   assert.match(discard, /engine\.submissions\(\)\.find\(\(s\) => s\.requestId === id\)/, "지금 기록 상태를 다시 읽음");
-  assert.match(discard, /sub\?\.state === "pending"\) throw new EngineError\("invalid"/, "보내는 중이면 지우지 않음");
-  assert.match(discard, /sub\?\.state === "accepted" && sub\.jobId && engine\.inCurrentScope\(id\) && \(await engine\.listJobs\(\)\)\.some\(\(j\) => j\.id === sub\.jobId\)/, "받았고 지금 목록에 있으면");
+  assert.match(discard, /if \(!sub\) throw new EngineError\("invalid"/, "기록을 못 찾으면(읽기 실패로 빈 목록) 지우지 않음");
+  assert.ok(discard.indexOf("if (!sub)") < discard.indexOf('sub.state === "pending"'), "찾았는지부터 확인");
+  assert.match(discard, /sub\.state === "pending"\) throw new EngineError\("invalid"/, "보내는 중이면 지우지 않음");
+  assert.match(discard, /sub\.state === "accepted" && sub\.jobId && engine\.inCurrentScope\(id\) && \(await engine\.listJobs\(\)\)\.some\(\(j\) => j\.id === sub\.jobId\)/, "받았고 지금 목록에 있으면");
   assert.match(discard, /throw new EngineError\("invalid"/, "invalid로 던져 일괄 삭제에서는 건너뜀으로 셈");
   assert.ok(one.indexOf("} else {") < one.indexOf("if (await engine.forget("), "재확인이 forget보다 먼저");
 });
