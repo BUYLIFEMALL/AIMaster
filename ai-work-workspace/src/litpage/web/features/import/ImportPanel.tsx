@@ -3,7 +3,7 @@
 // 24px icons, grid minmax(240px,1fr) gap 4px 20px; dashed blue drop zone radius 8 padding 32).
 // Every tile imports files: CSV (+ TSV / Excel, with a column-mapping step), PDF, Text & Markdown, HTML, Word (docx);
 // third-party tiles take supported provider export files; account-based migration isn't available.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Icon } from '../../components/Icon.tsx';
 import { api, uploadFile, ApiError } from '../../lib/api.ts';
 import { isLargeZip, prepareLargeZip, settleLargeZip, type LargeZipDeps } from './largeZipImport.ts';
@@ -58,6 +58,14 @@ const SUPPORTED = /\.(md|markdown|txt|csv|tsv|html?|zip|docx|pdf|xlsx|opml|enex|
 const SHEET = /\.(csv|tsv|xlsx)$/i;
 const ANY_ACCEPT = '.md,.markdown,.txt,.csv,.tsv,.xlsx,.html,.htm,.zip,.docx,.pdf,.opml,.enex';
 const HISTORY_KEY = 'nc:importHistory';
+const liveRegionStyle: CSSProperties = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
+  whiteSpace: 'nowrap',
+};
 
 interface HistoryEntry {
   time: number;
@@ -131,7 +139,11 @@ export interface ImportTarget {
 }
 
 /** Upload the supported files (progress 0 → 0.8); returns them with the names of skipped files. */
-export async function uploadImportFiles(files: File[], onProgress?: (label: string, progress: number) => void): Promise<{ uploaded: Uploaded[]; skipped: string[] }> {
+export async function uploadImportFiles(
+  files: File[],
+  onProgress?: (label: string, progress: number) => void,
+  onOmission?: (message: string) => void,
+): Promise<{ uploaded: Uploaded[]; skipped: string[] }> {
   const spaceId = useSession.getState().spaceId ?? '';
   const ok = files.filter((f) => SUPPORTED.test(f.name));
   const skipped = files.filter((f) => !SUPPORTED.test(f.name)).map((f) => f.name);
@@ -150,7 +162,11 @@ export async function uploadImportFiles(files: File[], onProgress?: (label: stri
       }
       // 가져오기가 쓰지 않는 파일(동영상·첨부)은 예전에도 빠졌다 — 그림·글 파일을 못 넣은 경우만 알린다
       const missed = p.skipped.filter((x) => x.reason !== 'unsupported' && x.reason !== 'hidden' && x.reason !== 'nested_zip');
-      if (missed.length) useUI.getState().toast(`${tx('Some files in the ZIP couldn’t be imported')} (${missed.length}): ${missed.slice(0, 3).map((x) => x.name.split('/').pop()).join(', ')}${missed.length > 3 ? ' …' : ''}`);
+      if (missed.length) {
+        const message = `${tx('Some files in the ZIP couldn’t be imported')} (${missed.length}): ${missed.slice(0, 3).map((x) => x.name.split('/').pop()).join(', ')}${missed.length > 3 ? ' …' : ''}`;
+        useUI.getState().toast(message);
+        onOmission?.(message);
+      }
       uploaded.push({ name: p.name, url: p.url, job: p.job, omitted: p.omitted });
       continue;
     }
@@ -224,6 +240,7 @@ function ResultIcon({ id }: { id: string }) {
 export function ImportPanel({ onDone, parentPageId, afterBlockId, initialKind }: { onDone?: () => void; parentPageId?: string; afterBlockId?: string; initialKind?: ImportKind }) {
   const [tab, setTab] = useState<'discover' | 'completed'>('discover');
   const [status, setStatus] = useState<Status>({ state: 'idle' });
+  const [omission, setOmission] = useState('');
   const [dragOver, setDragOver] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>(() => readHistory());
   const input = useRef<HTMLInputElement>(null);
@@ -233,6 +250,7 @@ export function ImportPanel({ onDone, parentPageId, afterBlockId, initialKind }:
   const spaceId = useSession((s) => s.spaceId);
   const userId = useSession((s) => s.userId);
   const target: ImportTarget = { parentPageId, afterBlockId };
+  const completion = status.state === 'done' ? t('lp.import.import_complete', 'Import complete') : '';
 
   useEffect(() => {
     if (tab === 'completed') setHistory(readHistory());
@@ -245,6 +263,7 @@ export function ImportPanel({ onDone, parentPageId, afterBlockId, initialKind }:
 
   const run = async (files: File[], viaCsvTile = csvFlow, viaLectureTile = lectureFlow) => {
     if (!files.length) return;
+    setOmission('');
     // 강의 일정 타일: CSV 한 개만 — 올리기(uploadFile) 전에 확인해 여러 개·다른 형식은 아무것도 올리지 않는다(A2)
     if (viaLectureTile && (files.length !== 1 || !/\.csv$/i.test(files[0].name))) {
       setStatus({ state: 'error', message: t('lp.import.lecture_csv_only', '강의 일정은 CSV 파일 하나만 가져올 수 있습니다.') });
@@ -252,7 +271,11 @@ export function ImportPanel({ onDone, parentPageId, afterBlockId, initialKind }:
     }
     setStatus({ state: 'working', label: t('lp.import.importing', 'Importing…'), progress: 0.05 });
     try {
-      const { uploaded, skipped } = await uploadImportFiles(files, (label, progress) => setStatus({ state: 'working', label, progress }));
+      const { uploaded, skipped } = await uploadImportFiles(
+        files,
+        (label, progress) => setStatus({ state: 'working', label, progress }),
+        setOmission,
+      );
       if (skipped.length) useUI.getState().toast(t('lp.import.skipped_unsupported_file_s', 'Skipped {count} unsupported file(s)', { count: skipped.length }));
       // 강의 일정 타일: CSV 한 개만 — 머리줄만 기존 previewCsv로 읽고, 미리보기·저장은 강의 일정 화면이 한다
       if (viaLectureTile) {
@@ -311,6 +334,8 @@ export function ImportPanel({ onDone, parentPageId, afterBlockId, initialKind }:
 
   return (
     <section className="nc-import" data-testid="import-panel">
+      <div role="status" style={liveRegionStyle}>{omission}</div>
+      <div role="status" style={liveRegionStyle}>{completion}</div>
       <div role="tablist" aria-label={t('lp.import.imports', 'Imports')} className="nc-import-tabs">
         <div role="tab" aria-selected={tab === 'discover'} className={`nc-import-pill ${tab === 'discover' ? 'selected' : ''}`} onClick={() => setTab('discover')}>{t('lp.import.discover', 'Discover')}</div>
         <div role="tab" aria-selected={tab === 'completed'} className={`nc-import-pill ${tab === 'completed' ? 'selected' : ''}`} onClick={() => setTab('completed')}>{t('lp.import.completed', 'Completed')}</div>
@@ -368,12 +393,19 @@ export function ImportPanel({ onDone, parentPageId, afterBlockId, initialKind }:
                 <>
                   <Icon name="loader" size={24} className="nc-import-spin" style={{ color: 'var(--lp-blue-icon-accent)' }} />
                   <div className="nc-import-drop-title">{status.label}</div>
-                  <div className="nc-import-progress"><div style={{ width: `${Math.round(status.progress * 100)}%` }} /></div>
+                  <div
+                    className="nc-import-progress"
+                    role="progressbar"
+                    aria-label={t('lp.import.importing', 'Importing…')}
+                    aria-valuenow={Math.round(status.progress * 100)}
+                  >
+                    <div style={{ width: `${Math.round(status.progress * 100)}%` }} />
+                  </div>
                 </>
               ) : status.state === 'done' ? (
                 <>
                   <Icon name="circleCheck" size={24} style={{ color: 'var(--lp-green-icon-accent)' }} />
-                  <div className="nc-import-drop-title">{t('lp.import.import_complete', 'Import complete')}</div>
+                  <div className="nc-import-drop-title" aria-hidden="true">{completion}</div>
                   {status.entry.viewIncomplete && (
                     <div className="nc-import-drop-note">{t('lp.import.saved_but_view_incomplete', 'Everything was saved. Some of it could not be loaded into this screen — refresh the page to see it.')}</div>
                   )}
@@ -401,7 +433,12 @@ export function ImportPanel({ onDone, parentPageId, afterBlockId, initialKind }:
                   <div className="nc-import-drop-title">{t('lp.import.import_content_into_litpage', 'Import content into Workspace')}</div>
                   <div className="nc-import-drop-line">
                     <span>{t('lp.import.drop_html_markdown_text_pdf_csv', 'Drop HTML, markdown, text, PDF, CSV, or ZIP files here, or')}</span>
-                    <span role="button" className="nc-import-choose" onClick={() => pick()}>{t('lp.import.select_a_file', 'select a file')}</span>
+                    <button
+                      type="button"
+                      className="nc-import-choose"
+                      style={{ appearance: 'none', background: 'none', border: 0, padding: 0 }}
+                      onClick={() => pick()}
+                    >{t('lp.import.select_a_file', 'select a file')}</button>
                   </div>
                   <div className="nc-import-drop-note">{t('lp.import.zip_files_must_be_5gb_or', 'ZIP files up to 1 GB — each image inside up to 50 MB')}</div>
                   {status.state === 'error' && (
