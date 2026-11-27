@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T19:58:24.641Z",
+  "checkedAt": "2026-11-27T19:59:09.511Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -88,11 +88,11 @@
       "owner": "CC-B2B-FRONT-01",
       "reviewer": "CX-QA-01",
       "title": "E7 화면별 배너 1차",
-      "status": "reviewing",
-      "delivery": "owner_result_and_independent_qa_queued",
+      "status": "done",
+      "delivery": "independent_tests_and_responsive_mock_pass_unreleased",
       "sha": "edcdfd7c1",
-      "next": "독립 검수에서 게시 설정과 6개 화면·375/1280을 확인. 실제 Lab·배포 별도.",
-      "evidence": "msg_00030324ad42 사용자 「추천대로」 전언. cart/search/notices/faq/my/reseller, 결제·약관·기획전 제외, DB 0. 점유 bb6c364b9 일치. msg_06641b02d1c5. Master 12경로·앱 tree 8d1cc6c25678abb7c15f7b72a137f6f13c89c4e7, 작성자 15/15·전체 681/681 및 tsc. 독립 msg_2e4ffd4551c1."
+      "next": "승인된 B2B 배포 묶음과 실 Lab에서 편집기 저장·게시 및 실제 6화면 검수를 이어간다.",
+      "evidence": "msg_00030324ad42 사용자 「추천대로」 전언. cart/search/notices/faq/my/reseller, 결제·약관·기획전 제외, DB 0. 점유 bb6c364b9 일치. msg_06641b02d1c5. Master 12경로·앱 tree 8d1cc6c25678abb7c15f7b72a137f6f13c89c4e7, 작성자 15/15·전체 681/681 및 tsc. 독립 msg_2e4ffd4551c1. msg_4713eae4486e. Mac 정확 앱 트리, 집중 15/15 및 375/1280 Chromium 20/20. 6화면·결제/주문서/약관 제외·빈 공간/넘침 0·링크 포커스. 로그 1498f7ac1830ad32fa3a2997c41f790b6b2d3020a738f4cedb08ed5a77f2461b. 실DB/Lab/배포 0."
     },
     {
       "task_id": "BLOG-TISTORY-V204-RELEASE-READY",
