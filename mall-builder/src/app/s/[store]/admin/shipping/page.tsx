@@ -108,7 +108,7 @@ export default async function ShippingPage({
                     <button className="inline-flex min-h-11 items-center rounded border px-3 py-2 text-xs">기본으로</button>
                   </form>
                 )}
-                {!p.is_default && <DeleteButton name={p.name} noun="배송비 정책" action={deletePolicyAction.bind(null, store.slug, p.id)} />}
+                {!p.is_default && <DeleteButton name={p.name} noun="배송비 정책" action={deletePolicyAction.bind(null, store.slug, p.id)} buttonClassName="inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-red-200 px-3 py-2 text-xs text-red-700" />}
               </div>
             </div>
             <PolicyForm slug={store.slug} policy={p} />

@@ -10,17 +10,19 @@ export default function DeleteButton({
   noun = "카테고리",
   message,
   label = "삭제",
+  buttonClassName,
 }: {
   name: string;
   action: () => Promise<void>;
   noun?: string;
   message?: string;
   label?: string;
+  buttonClassName?: string;
 }) {
   const c = useInlineConfirm();
   return (
     <form action={action} onSubmit={c.guard(message ?? `「${name}」 ${noun}을(를) 삭제할까요?`)}>
-      <button className="rounded border border-red-200 px-2 py-1 text-xs text-red-700">{label}</button>
+      <button className={buttonClassName ?? "rounded border border-red-200 px-2 py-1 text-xs text-red-700"}>{label}</button>
       {c.box}
     </form>
   );
