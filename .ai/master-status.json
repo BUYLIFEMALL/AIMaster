@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T02:46:00.000Z",
-  "method": "2026-11-27 11:46 KST: reconciled two Orca reports, reviewed Webtoon fixed candidate and common-guide v2, and sent sequenced QA and documentation follow-ups.",
+  "checkedAt": "2026-11-27T02:48:00.000Z",
+  "method": "2026-11-27 11:48 KST: reconciled three B2B reports, checked F-01 fixed patch and isolated 0111 evidence digests, and forwarded outstanding QA context.",
   "tasks": [
     {
       "task_id": "ENGINE-089-STARTUP-PRODUCT-READ-1B",
@@ -8211,11 +8211,11 @@
       "owner": "CC-B2B-BACK-01",
       "reviewer": "CX-MASTER-01",
       "status": "blocked",
-      "delivery": "external_draft_hash_verified_isolated_validation_followup",
+      "delivery": "fixed_draft_owner_isolated_pass_evidence_verified",
       "title": "B2B 공급사 정산 동시 지급 방지",
       "scopeRef": "mall-builder/supabase/migrations/0111_supplier_settlement_lock.sql (reserved); 0056 and existing runner read-only",
-      "next": "Check scope and isolated fixture approval before testing the frozen 0111 in synthetic data. Shared edit awaits exact registration. Coordinate existing 0108 author before any runner edit.",
-      "evidence": "msg_5021a1e3e264; external SQL SHA256 81af330d94fb0f78d07ff41ed5dfd2c4b64be64977a45d704cca9c2ec5b111c9 and validation file hash verified. Existing 5/5 ran a different digest. Follow-up msg_9ae9e3193878."
+      "next": "Preserve SQL, fixed 109-file input manifest, harness and logs. Shared edit awaits exact registration and independent review. Coordinate existing 0108 author before runner edit.",
+      "evidence": "msg_14818dafa0ca reports isolated synthetic PostgreSQL 17.11 5/5 on this specific SQL. SHA256 81af330d94fb0f78d07ff41ed5dfd2c4b64be64977a45d704cca9c2ec5b111c9 and report 821463dcc3cccdd9f643bfde2523af1b1992676a3e3bacf50b5ef6b1ebeac8a9 verified, reply msg_a449bb8013e1."
     },
     {
       "task_id": "AIF-STAGE2-23PATH-INDEPENDENT-QA",
@@ -8310,12 +8310,12 @@
       "task_id": "B2B-F01-MALL-ADMIN-GUIDE",
       "owner": "CC-B2B-FRONT-01",
       "reviewer": "CX-MASTER-01",
-      "status": "in_progress",
-      "delivery": "isolated_draft_accepted",
+      "status": "reviewing",
+      "delivery": "fixed_draft_verified_shared_registration_pending",
       "title": "몰 대표 관리자 가이드 F-01",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/guide/page.tsx and same admin directory admin-shell.tsx; existing owner access",
-      "next": "Review isolated draft and confirm shared path registration before product edit. Design reviews guide content.",
-      "evidence": "msg_790693b8087a and msg_48dfeb035674; Master dispatch msg_c16f54daeb5f accepted in msg_827a85758306; Backend path confirmation msg_88ca3f36353b. Exact shared targets clean."
+      "next": "Keep fixed draft; confirm shared path registration before product edit. Actual Edge 375px, keyboard focus and role validation after candidate integration.",
+      "evidence": "Front msg_02fe7a75261d draft SHA256 efb62c8cb14e1a543c38f77167b6bd1778fb858b3244ec1a27da1ce7b1d65b4d verified; git apply --check passed. Design msg_4b8ba5af0217 flagged FAQ id but fixed patch lines 152/153 agree. Replies msg_a63a67955883 and msg_050d940cfec4."
     },
     {
       "task_id": "AG-PLATFORM-GUIDES-LINK-AUDIT",
@@ -8395,7 +8395,7 @@
       "delivery": "owner_artifact_digest_verified",
       "title": "B2B 관리자 설정 경고와 주문·상품 필터 검수 조건",
       "next": "Freeze the untracked hook together with approved form wiring and include visible pagination and accessible navigation names. Supplier withdrawal and operator proposals are separate.",
-      "evidence": "msg_c64fa0923855; admin-qa-readiness.md SHA256 f8b2b8c768b0ba8a4103827a4128716b27f2dbfbcee9cae8534236879ec5807d; earlier 33/33 referenced only."
+      "evidence": "msg_c64fa0923855; admin-qa-readiness.md SHA256 f8b2b8c768b0ba8a4103827a4128716b27f2dbfbcee9cae8534236879ec5807d; earlier 33/33 referenced only. Forwarded as existing QA context to connected Design terminal in msg_050d940cfec4 after earlier stale address."
     },
     {
       "task_id": "MOV-M3-SCRIBE-TIMING",
