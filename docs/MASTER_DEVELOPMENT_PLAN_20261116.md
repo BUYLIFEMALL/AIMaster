@@ -3932,3 +3932,4 @@ AG-UI가 사용자 지시로 제출한 [발견 사항 8건](BACKLOG_20261127_AG_
 
 - **B2B.** 직원 초대 폼 단일 커밋 `80f57d5b1`·기대 blob·경로 해제를 확인했다. AG-UI가 배송·쿠폰·직원·등급·초대 폼 접근성 변경의 네 커밋·여섯 경로를 대조했고, 추적 파일의 현재 여섯 blob을 확인했다. Backend의 쿠폰 중복 제출 방지 편집이 공유 파일에 남아 있다. 배포 묶음은 해당 편집 경계를 조정한 뒤 검토한다. 실제 초대 링크·VoiceOver는 미검증이고 공급사 화면은 기존 범위 확인 대기다(`msg_a9c588842ae9`, `msg_b0ad67d8b66d`).
 - **AIF 단계 A 공유 로컬 등록.** 현재 앱 기준의 격리 Node 10/10과 세 경로 패치·TAP 지문을 대조했다. SNS 공유 편집 범위는 `ai-influencer-studio/tests/helpers/importHistoryStore.mjs`, `ai-influencer-studio/tests/historyOriginal.test.mjs`, `ai-influencer-studio/tests/historyBackfill.test.mjs`다. 제출 패치의 CRLF를 LF로 맞춘 뒤 저장소 기준에서 엄격한 적용 검사를 통과했다. LF 패치 SHA-256 `e9fa519404006ac278e7c27d066cee31b68e7b5382c95fa95a362d234dd2df90`. 편집 직전 기타 작성자·기준을 확인하고 세 경로만 커밋·해제를 보고한다. B–D와 제품·SQL·운영은 후속이다(`msg_5cdb7a9b6665`).
+- 등록 `db9ed9d5d` 뒤 SNS에 AIF 시험 세 경로의 공유 로컬 반영을 전달했다. Backend에는 쿠폰 편집을 보존하며 공급사 화면 범위만 확인하도록 전달했다(`msg_a1f2e8a77444`, `msg_7ac0dcb71ec6`).
