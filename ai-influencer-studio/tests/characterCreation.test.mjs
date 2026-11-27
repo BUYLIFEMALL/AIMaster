@@ -87,6 +87,50 @@ test("설명 모드는 회원 본인 키로 설명만 전달해 미리보기 한
   assert.match(input.parts[0].text, /\n곱슬머리와 주근깨$/);
 });
 
+// 2026-11-28 주인님: 성별부터 캐릭터를 정의하는 기존 사전 옵션을 살리고, 직접 텍스트 설명은 그 아래에 더한다.
+test("설명 모드는 사전 옵션만으로도 생성하고, 옵션과 직접 설명을 함께 지시문에 넣는다", async () => {
+  const look = { gender: "female", ethnicity: "kr", age: "20s_early", hairStyle: "wave_bob", faceStyle: "elegant" };
+  const { GENDERS, ETHNICITIES, AGES, HAIR_STYLES, FACE_STYLES } = await import("../src/data/influencer-options.ts");
+  const valid = Object.fromEntries([["gender", GENDERS], ["ethnicity", ETHNICITIES], ["age", AGES], ["hairStyle", HAIR_STYLES], ["faceStyle", FACE_STYLES]]
+    .map(([key, list]) => [key, list.some((o) => o.id === look[key]) ? look[key] : list[0].id]));
+
+  const onlyOptions = server();
+  const res1 = await POST(req({ mode: "description", look: valid }));
+  assert.equal(res1.status, 200);
+  const text1 = onlyOptions[2].input.parts[0].text;
+  assert.match(text1, /Character options:\n- Gender: /);
+  for (const label of ["Gender", "Nationality / ethnicity", "Age", "Hairstyle", "Facial mood"]) assert.match(text1, new RegExp(`- ${label.replace("/", "\\/")}: `));
+  assert.doesNotMatch(text1, /Character description:/);
+
+  const both = server();
+  const res2 = await POST(req({ mode: "description", description: "웨이브 단발, 눈웃음", look: { gender: valid.gender, age: valid.age } }));
+  assert.equal(res2.status, 200);
+  const text2 = both[2].input.parts[0].text;
+  assert.ok(text2.indexOf("Character options:") < text2.indexOf("Character description:"), "옵션이 먼저, 직접 설명은 그 아래");
+  assert.match(text2, /Character description:\n웨이브 단발, 눈웃음$/);
+
+  const reference = server();
+  const res3 = await POST(req({ mode: "reference", referenceImage, look: { gender: valid.gender } }));
+  assert.equal(res3.status, 200);
+  assert.match(reference[2].input.parts[1].text, /Character options:\n- Gender: /);
+});
+
+test("사전 옵션은 목록 안의 값만 받고, 옵션도 설명도 없으면 유료 생성 0", async () => {
+  const calls = server();
+  for (const body of [
+    { mode: "description" },
+    { mode: "description", look: {} },
+    { mode: "description", look: { gender: "" } },
+    { mode: "description", look: { gender: "robot" } },
+    { mode: "description", look: { skin: "pore" } },
+    { mode: "description", look: { gender: 1 } },
+    { mode: "description", look: ["female"] },
+    { mode: "description", look: "female" },
+    { mode: "reference", referenceImage, look: { age: "999" } },
+  ]) assert.equal((await POST(req(body))).status, 400, JSON.stringify(body));
+  assert.deepEqual(calls, []);
+});
+
 for (const [imageModel, provider, model] of [
   ["balanced", "gemini", "gemini-nano-banana-2.1"],
   ["openai-25-sunburst", "openai", "gpt-image-2.5-sunburst"],
@@ -331,6 +375,36 @@ test("참고 사진은 입력에만 쓰고 모드·설명 변경 시 마지막 �
   w.attr("data-library-use").onClick();
   await settle();
   assert.equal(w.applied().personImage, previewImage);
+});
+
+test("생성 화면에도 기존 사전 옵션이 보이고, 옵션만 골라도 미리보기에 함께 보낸다", async (t) => {
+  const w = ui(t);
+  w.attr("data-character-start").onClick();
+  assert.ok(w.attr("data-character-options"), "설명으로 생성에서도 성별부터 사전 옵션이 보인다");
+  const selects = () => {
+    const found = [];
+    (function walk(node) {
+      if (Array.isArray(node)) return node.forEach(walk);
+      if (!node || typeof node !== "object") return;
+      if (node.type === "select") found.push(node.props);
+      walk(node.props.children);
+    })(w.find((n) => "data-character-options" in n.props) && [w.attr("data-character-options")].map((p) => ({ type: "div", props: p })));
+    return found;
+  };
+  assert.equal(selects().length, 5, "성별·국적·나이·헤어스타일·얼굴 분위기");
+  assert.equal(w.attr("data-character-preview").disabled, true);
+  // <select> 하위 = [「선택 안 함」 항목, 옵션 배열]
+  const firstOption = (select) => select.children[1][0].props.value;
+  const gender = selects()[0];
+  const first = firstOption(gender);
+  assert.ok(first);
+  gender.onChange({ target: { value: first } });
+  assert.equal(w.attr("data-character-preview").disabled, false, "옵션만 골라도 생성 가능");
+  await w.attr("data-character-preview").onClick();
+  assert.deepEqual(w.calls.filter((c) => c.body).at(-1).body, { mode: "description", imageModel: DEFAULT_IMAGE_TIER, description: "", look: { gender: first } });
+  assert.equal(w.find((n) => n.props.alt === "생성한 캐릭터 미리보기").src, previewImage);
+  selects()[2].onChange({ target: { value: firstOption(selects()[2]) } });
+  assert.equal(w.find((n) => n.props.alt === "생성한 캐릭터 미리보기"), undefined, "옵션을 바꾸면 이전 미리보기를 다시 만들게 한다");
 });
 
 test("작업 모드를 전달하고 키 오류에는 선택한 플랫폼의 설정 바로가기를 표시한다", async (t) => {

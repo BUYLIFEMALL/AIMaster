@@ -44,6 +44,8 @@ const NOTE_HINT: Record<LibraryKind, string> = {
   prompt: "자주 쓰는 장면·상황을 적어 주세요. 예: 출근 전 주방에서 커피를 내리는 조용한 아침",
 };
 const blank = (kind: LibraryKind): Draft => ({ kind, name: "", note: "", look: kind === "persona" ? { ethnicity: "kr" } : {} });
+/** 고른 사전 옵션만(빈 값 제외) — 미리보기 생성에 함께 보낸다(2026-11-28 주인님 「기존 사전 옵션을 살리고 직접 텍스트는 그 밑에」). */
+const pickedLook = (look: Look): Look => Object.fromEntries(Object.entries(look).filter(([, value]) => value)) as Look;
 
 export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER, onApply, onRelease, persona, onOpenSettings }: Props) {
   const [items, setItems] = useState<LibraryItem[] | null>(null);
@@ -146,14 +148,15 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
     await setPhoto(new File([blob], "gallery", { type: blob.type }));
   });
   const makePreview = () => run("캐릭터 미리보기 생성 중...", async () => {
-    if (!draft || !mode || !previewModel || (mode === "description" ? !draft.note.trim() : !referenceImage)) return;
+    const look = pickedLook(draft?.look ?? {});
+    if (!draft || !mode || !previewModel || (mode === "description" ? !draft.note.trim() && !Object.keys(look).length : !referenceImage)) return;
     setNeedsKey(false);
     const signal = viewRef.current?.signal;
     const res = await fetch("/api/character-preview", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       signal,
-      body: JSON.stringify({ mode, imageModel: previewModel.tier, description: draft.note, ...(mode === "reference" ? { referenceImage } : {}) }),
+      body: JSON.stringify({ mode, imageModel: previewModel.tier, description: draft.note, ...(Object.keys(look).length ? { look } : {}), ...(mode === "reference" ? { referenceImage } : {}) }),
     }).catch(() => { throw new Error(GENERATE_MESSAGES.unreadable); });
     const outcome = await readGenerateResponse(res);
     if (outcome.kind !== "image") {
@@ -292,12 +295,13 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
             )}
             <div className={`min-w-0 space-y-3 ${draft.kind === "prompt" ? "md:col-span-2" : ""}`}>
               <input value={draft.name} maxLength={NAME_MAX} aria-label="이름" disabled={!!busy} placeholder={`${KIND_NAME[draft.kind]} 이름`} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={FIELD} />
-              {draft.kind === "persona" && !mode && (
-                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {draft.kind === "persona" && (
+                <div data-character-options className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {LOOKS.map(([key, label, options]) => (
                     <label key={key} className="space-y-1 text-[11px] text-if-muted">
                       {label}
-                      <select value={draft.look[key] ?? ""} disabled={!!busy} onChange={(e) => setDraft({ ...draft, look: { ...draft.look, [key]: e.target.value } })} className={FIELD}>
+                      <select value={draft.look[key] ?? ""} disabled={!!busy}
+                        onChange={(e) => setDraft({ ...draft, look: { ...draft.look, [key]: e.target.value }, ...(mode ? { image: undefined, preview: undefined } : {}) })} className={FIELD}>
                         <option value="">선택 안 함</option>
                         {options.map((o) => <option key={o.id} value={o.id}>{o.labelKo}</option>)}
                       </select>
@@ -313,8 +317,9 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
                     onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void run("사진 준비 중...", () => setPhoto(file)); }} />
                 </label>
               </div>}
-              <textarea value={draft.note} maxLength={NOTE_MAX} rows={5} aria-label={mode === "reference" ? "설명 (선택)" : "설명"} disabled={!!busy}
-                placeholder={mode === "description" ? "얼굴과 헤어스타일 등 원하는 외형을 설명해 주세요."
+              {mode && <p className="text-[11px] font-bold text-if-text">직접 텍스트로 추가 설명 <span className="font-normal text-if-muted">(선택 — 위 옵션으로 다 표현하지 못한 부분)</span></p>}
+              <textarea value={draft.note} maxLength={NOTE_MAX} rows={5} aria-label={mode ? "직접 텍스트로 추가 설명 (선택)" : "설명"} disabled={!!busy}
+                placeholder={mode === "description" ? "예: 웨이브 단발, 눈웃음, 맑은 피부, 차분한 분위기"
                   : mode === "reference" ? "바꾸고 싶은 외형이 있으면 적어 주세요. (선택)" : NOTE_HINT[draft.kind]}
                 onChange={(e) => {
                   setDraft({ ...draft, note: e.target.value, ...(mode ? { image: undefined, preview: undefined } : {}) });
@@ -332,7 +337,7 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
                 </div>
               )}
               {mode && <div className="space-y-1.5">
-                <button type="button" data-character-preview disabled={!!busy || !previewModel || (mode === "description" ? !draft.note.trim() : !referenceImage)} onClick={makePreview} className={PRIMARY}>
+                <button type="button" data-character-preview disabled={!!busy || !previewModel || (mode === "description" ? !draft.note.trim() && !Object.keys(pickedLook(draft.look)).length : !referenceImage)} onClick={makePreview} className={PRIMARY}>
                   {draft.preview ? "미리보기 다시 생성" : "미리보기 생성"}
                 </button>
                 <p className="text-[11px] text-if-muted">{previewModel
