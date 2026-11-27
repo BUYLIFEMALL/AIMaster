@@ -1,5 +1,7 @@
 # ai-webtoon-studio 개선사항 (IMPROVEMENTS.md)
 
+> **화면 검수 진행 중단(2026-11-27, Claude-sns `CC-SNS-01`, Master `msg_47608e14981d`)** — 아래 미배포 3건(`0a4a5b12b`·`37d862dc6`·`da94db490`, 고정 트리 `7dea86d5…`)의 격리·가짜 서버 화면 검수는 **환경 준비 중 주인님 지시로 멈춤 — 세 건 모두 아직 화면 미확인**. 제품 코드·외부 요청·비용 0. 이어서 할 순서·가짜 서버·주의(연결 폴더 금지, Next 업그레이드 권고로 첫 실행 멈춤): [HANDOFF_20261127_WEBTOON_V134_SCREEN_QA.md](HANDOFF_20261127_WEBTOON_V134_SCREEN_QA.md).
+
 > **미배포 대기(2026-11-24, SNS 담당 `CC-SNS-01`)** — 설정 창(API키등록·플랫폼연동)에 인스타그램 연결 상태 한 줄: 게시 칸과 같은 `/api/instagram`으로 「연결됨 · @계정 / 만료 / 미연결」, 미연결·만료면 「INSTA에서 연결하기」. 새 `src/components/InstagramStatusLine.tsx`·`src/lib/instaStatus.ts`, 시험 36/36·tsc 0. 화면 미확인.
 >
 > **미배포 대기(2026-11-24, SNS 담당 `CC-SNS-01`)** — 원고 브라우저 저장 실패 안내: `saveStoredProject`가 성공 여부를 돌려주고, 실패하면 작업 화면 맨 위에 「저장 공간이 가득 차 최근 변경을 저장하지 못했습니다」 띠 + 「지금 내려받기」(JSON). 다음 저장 성공 때 사라짐. 시험 `tests/saveFailure.test.mjs`, 전체 34/34·tsc 0. 실제 브라우저의 가득 참 상황은 화면으로 확인하지 않음(가짜 저장소 시험).
