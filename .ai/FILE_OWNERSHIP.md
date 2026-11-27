@@ -1837,3 +1837,5 @@ MOV-M2-2-AVS-OPERATING-SOURCE / CC-MOVIE-01 등록: Master msg_c95054b6986d. .ai
 MOV-M2-2-AVS-OPERATING-SOURCE / CC-MOVIE-01 해제: 점유 4dde56181, 결과 fb1201f13. 운영 업로드 원본 185개 대조 및 임시 후보 8경로 변경·정적 의존성 48모듈 확인. 제품·운영·빌드·배포 변경 없음.
 
 MOV-M2-2-AVS-STATUS-SYNC / CC-MOVIE-01 등록: 자체 착수 보고 msg_4316f21d343b. docs/roles/video.md 및 docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md M2-2 검수 상태만. 제품·운영·빌드·배포 무변경.
+
+MOV-M2-2-AVS-STATUS-SYNC / CC-MOVIE-01 해제: 점유 bc3d77c1d, 문서 de177a821. 합성 Edge 검수·운영 기준 정적 대조·실제 회원 검수 선행조건 반영.
