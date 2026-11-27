@@ -1,19 +1,175 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T16:18:23.939Z",
+  "checkedAt": "2026-11-27T16:33:30.415Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "ENGINE-091-WINDOWS-LOCAL-CANDIDATE",
+      "parent_task_id": "ENGINE-IMAGE-FOLDER-SHOWN-091-LOCAL",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "공용 엔진 0.9.1 Windows 설치 후보 한 회",
+      "status": "done",
+      "delivery": "one_local_build_and_exe_digest_verified",
+      "sha": "20e54be85",
+      "next": "Admin 0.9.1 업그레이드 검수 방식 결정 후 실기.",
+      "evidence": "msg_06f221906873 → msg_fbde12bb35f2. Windows x64 NSIS 1회, engine tree 20301f252748081552a094937d75797b88aa96cb, desktop 0157dedce7bf95f2e1493a79dc1ef07453887f5d. Master EXE 112081860B SHA-256 966e5be8851f41216df827418dde00eaf22a94868485553f3a679e10aa19d770 및 서명 없음, 공유 복사 확인. 보고된 NOTICE·내부 버전 0.9.1, 기존 공개 0.9.0 유지."
+    },
+    {
+      "task_id": "ENGINE-091-ADMIN-PREFLIGHT",
+      "parent_task_id": "ENGINE-091-WINDOWS-LOCAL-CANDIDATE",
+      "owner": "CX-QA-ADMIN-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AdminPC 0.9.1 읽기 전용 설치 준비",
+      "status": "done",
+      "delivery": "admin_checked_candidate_current_queue_and_rollback",
+      "sha": "20e54be85",
+      "next": "ENGINE-091-ADMIN-INSTALL-QA 결정 대기.",
+      "evidence": "msg_8f7e3b3da346 → msg_c7f34599353b → msg_0def7f58641d, .ai/results/ENGINE-091-ADMIN-PREFLIGHT.md. 공유 SHA와 서명 없음, 0.9.0 ready·paired·CUDA 31 기능, 활성 0, 복귀 EXE 공유/로컬 동일. 같은 appId로 병렬 불가. 설치·중지 0."
+    },
+    {
+      "task_id": "ENGINE-091-ADMIN-INSTALL-QA",
+      "parent_task_id": "ENGINE-091-ADMIN-PREFLIGHT",
+      "owner": "CX-QA-ADMIN-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AdminPC 0.9.1 실제 설치 검수",
+      "status": "waiting_human",
+      "delivery": "scoped_install_choice_requested",
+      "sha": "20e54be85",
+      "next": "A 기존 Admin 설치 1회 교체 또는 B 분리 Windows 지정. 승인 뒤 유휴·백업·복귀 재확인.",
+      "evidence": "관리자 요청 242cd000-2c58-4d9b-bea1-3f827cd915b6. 새 폴더 표시, 기존 두 앱과 데이터·상태 창 확인. 운영 공개는 별도."
+    },
+    {
+      "task_id": "FREE-IMAGE-V112-PRODUCTION",
+      "parent_task_id": "FREE-IMAGE-SPEEDTABLE-THREE-COLUMNS",
+      "owner": "CC-ECOM-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "무료이미지 v1.12 속도 표 운영 배포",
+      "status": "done",
+      "delivery": "one_production_build_ready_alias_and_public_routes_verified",
+      "sha": "6cd2093aa",
+      "next": "A1 및 모델 폴더 표시 별도. 다음 요청은 고정 사본 범위 확인.",
+      "evidence": "주인님 직접 승인 보고 msg_a2eb3a79e8ae, 대기열 0 뒤 msg_946bdf0de3d6 → msg_9deeb324d32a. dpl_8SR1SvbJjNn4HRvDPjgpkgwrGPre Ready 공식 별칭. Master robots/ai/engine-latest 200 및 /engine 307, 최신 엔진 0.9.0, 두 제외 blob 기준 대조. 작성자 제품 3경로·후보 목록 SHA 10d5e8cdb82113bdec6d48896bdfdce3acc335b81e98136a7e300dd4ff467ed0·261통과, 서버 DB v1.12. 기존 dpl_3qLHwnjvfEgHzDKETkNYxUCVJxiS. b8d6237dd·04ff7463b."
+    },
+    {
+      "task_id": "MOV-AVS-V139-LIVE-TWO-TRACK",
+      "parent_task_id": "MOV-AVS-V139-PRODUCTION",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AVS v1.39 운영 원음·배경음악 두 트랙 실기",
+      "status": "done",
+      "delivery": "live_measure_apply_restore_verified_by_owner",
+      "sha": "38541aef9",
+      "next": "유료 내레이션과 M1 렌더는 별도 검수 기록.",
+      "evidence": "msg_00bfe98f2a36 → msg_6d7aa476c6d2 → msg_41e738d42702. 소리 없는 영상 보류 정상, 원음 77%·음악 100% 동시에 적용 후 다시 측정·저장/재열기에서 값 복원. 편집만 1행, 업로드·유료 0, 증거 캡처 5개 존재."
+    },
+    {
+      "task_id": "MOV-AVS-V139-LIVE-NARRATION-M1",
+      "parent_task_id": "MOV-AVS-V139-PRODUCTION",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AVS v1.39 내레이션과 M1 운영 실제 렌더",
+      "status": "done",
+      "delivery": "live_narration_and_one_render_returned",
+      "sha": "38541aef9",
+      "next": "실제 더블클릭, 큰 내레이션 조정, 1080p는 이번 검수에서 미확인.",
+      "evidence": "직접 사용자 「둘 다 진행」 보고 msg_071496b6d483 → 적용 범위 msg_964e936030ca → msg_a6045cf9e6e4. TTS 1회 3.4초 −15.3 LUFS, 받아쓰기·구간 1회씩, 44.9초 합성 입력에서 22초 720×1280 렌더. 임시 파일 0, 사용 기록 3건, 재시도 0, 약 10원 이내 작성자 보고. 추가 배포/복귀 0."
+    },
+    {
+      "task_id": "BLOG-KEYWORD-COLLECTOR-MAC-QA",
+      "parent_task_id": "BLOG-KEYWORD-COLLECTOR-LOCAL",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "키워드 글 수집 고정 후보 Mac 독립 모의 검수",
+      "status": "done",
+      "delivery": "mac_19_focused_and_42_all_pass",
+      "sha": "3f31a0788",
+      "next": "키워드 모의 브라우저 별도.",
+      "evidence": "msg_c4e00317374c → msg_9e779a9aa5e4 → msg_981468915a50. msg_592a810e4794 / msg_981468915a50. 고정 기준 tree 4c2f5dac2ab7456b5e616d43f8415fe6887bc9c6. Master 별도 Git 인덱스에서 49경로 제품(트리 0d6a33de0c14846af346f450e4fc7b659b4c9561, SHA 32d9a09bd496c67edaa29476c788b705559d2a36b2834ff91ffb1b04319a6466) → 의존 2경로(트리 b1f17cd71dae6fd26e333a15b31f0aa1bf9e3b9a, SHA 692a0af6a8bf07f9fb4d0f6566d10dcfadcf22fa3b85b509d03d6d66f8766a0f) 대조. Mac Node 24.18.0 임시 로더로 19/19 및 42/42, 합성 교차회원·만료·Origin 403/기대 회원 409·본인 Gemini·ID만 전달. Windows tsc·빌드 통과(작성자), Mac 실제 Next 런타임·브라우저·실 API/DB 미검수."
+    },
+    {
+      "task_id": "BLOG-KEYWORD-COLLECTOR-BROWSER-PREFLIGHT",
+      "parent_task_id": "BLOG-KEYWORD-COLLECTOR-LOCAL",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-QA-01",
+      "title": "키워드 글 수집 모의 브라우저와 등록 경로",
+      "status": "queued",
+      "delivery": "isolated_browser_followup_sent_after_seo",
+      "sha": "3f31a0788",
+      "next": "SEO 작업 뒤 동일 담당 순차. 등록과 배포는 별도.",
+      "evidence": "msg_ea1605f25f60. 767px·키설정·원고 링크·기존 결과, 모의 자료만."
+    },
+    {
+      "task_id": "BLOG-AGENT-COLLECTOR-PREFLIGHT",
+      "parent_task_id": "BLOG-COLLECTOR-4APP-PLAN",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "네이버 에이전트 공용 글감 연결 사전 검토",
+      "status": "done",
+      "delivery": "read_only_scope_returned_and_baseline_selected",
+      "sha": "de062d688",
+      "next": "고정 v2.31 국소 구현.",
+      "evidence": "msg_0598baf073fa → msg_f1324bb9829b. 현 별칭 dpl_Azg9KAmV3zLpeEGV5mt9vRaFfzUc Ready, 9b118b663은 확장 산출물 4경로. 기존 NULL/RPC 및 PATCH 경계 관찰, 별도 DDL 범위."
+    },
+    {
+      "task_id": "BLOG-AGENT-COLLECTOR-LOCAL",
+      "parent_task_id": "BLOG-AGENT-COLLECTOR-PREFLIGHT",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-QA-01",
+      "title": "네이버 에이전트 공용 글감 읽기 격리 구현",
+      "status": "queued",
+      "delivery": "v231_read_only_shared_collector_scope_sent",
+      "sha": "de062d688",
+      "next": "SEO·키워드 모의 브라우저 순번 보존. 후보 뒤 Mac 검수.",
+      "evidence": "msg_95b4845ccd22. 고정 tree 68b4834b19504bf108565397f1ff554926ddde64. 다른 22건 제외, 권한·회원·만료·서버 재조회·기존 전용 표 동작 보존. 실제 DB·DDL·공유·배포 0."
+    },
+    {
+      "task_id": "AIF-TIKTOK-CODE-EXCHANGE-MOCK-MAC-QA",
+      "parent_task_id": "AIF-TIKTOK-CODE-EXCHANGE-MOCK-LOCAL",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "TikTok 코드 교환 v2 Mac 독립 모의 검수",
+      "status": "done",
+      "delivery": "mac_18_of_18_then_v3_superseded",
+      "sha": "b6e55bb52",
+      "next": "실제 연결 후보에는 후속 v3만 취급.",
+      "evidence": "msg_c4e00317374c → msg_9e779a9aa5e4 → msg_9da31894bcca. 모의 18/18, 실제 OAuth·키·DB 제외."
+    },
+    {
+      "task_id": "AIF-TIKTOK-CODE-EXCHANGE-STREAM-CLEANUP",
+      "parent_task_id": "AIF-TIKTOK-CODE-EXCHANGE-MOCK-LOCAL",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-QA-01",
+      "title": "TikTok 모의 송신 거절·늦은 응답 본문 정리 v3",
+      "status": "done",
+      "delivery": "two_path_v3_isolated_candidate_accepted",
+      "sha": "b6e55bb52",
+      "next": "실제 시험 환경과 공유 연결 범위는 기존 승인 조건 유지.",
+      "evidence": "msg_8061d5797069 → msg_38b0e5c3802d. 두 경로 SHA dc269820dc03ffc752d09d6ec2f3691cfc174936901d9c6b6b82842fbc3e01fc 및 strict 검사, 작성자 22/22·tsc, Mac msg_a16b1dd734d7 22/22. 후보만 수용."
+    },
+    {
+      "task_id": "AIF-TIKTOK-CODE-EXCHANGE-STREAM-CLEANUP-QA",
+      "parent_task_id": "AIF-TIKTOK-CODE-EXCHANGE-STREAM-CLEANUP",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "TikTok 모의 v3 Mac 독립 검수",
+      "status": "done",
+      "delivery": "mac_22_of_22_fixed_v3_verified",
+      "sha": "b6e55bb52",
+      "next": "실제 OAuth·계정·운영 DB·라우트 제외.",
+      "evidence": "msg_687c6f58949b → msg_a16b1dd734d7. Node 24.18.0 22/22, 2 blob 일치, 제한 경과/거절 취소·성공 유지, 로그 b115cb0d86ce5728e7079a3a481e81c5bf21e72ae6ceae95e03fbdbb62dfbd9a."
+    },
     {
       "task_id": "ENGINE-IMAGE-FOLDER-SHOWN-091-MAC-QA",
       "parent_task_id": "ENGINE-IMAGE-FOLDER-SHOWN-091-LOCAL",
       "owner": "CX-QA-01",
       "reviewer": "CX-MASTER-01",
       "title": "Mac 공용 엔진 0.9.1 그림 모델 폴더 표시 독립 검수",
-      "status": "in_progress",
-      "delivery": "mac_received_and_started",
+      "status": "done",
+      "delivery": "fixed_mac_focused_and_full_output_verified",
       "sha": "b19531e76fba8f997d75210dd30725868cf962ac",
-      "next": "고정 두 경로와 집중 3개·엔진 전체 검증을 회수하고 기존 기준 차이를 대조.",
-      "evidence": "msg_417e4ad55516 → msg_f98f7cc9fe6e. .ai/handoffs/ENGINE-IMAGE-FOLDER-SHOWN-091/ENGINE-IMAGE-FOLDER-SHOWN-091.patch (공유 로컬 LF 원본, SHA-256 ca23a4e736107177761fdeec0323338461d20def6fd8fed04d02d5b1a3cb2964). 허용 범위는 저장소 밖 격리 사본의 모의 Node 시험과 자기 결과이며, 앱 실제 설치·실모델 이동·공유 코드·운영 없음."
+      "next": "독립 통과 후 20e54be85에 같은 두 blob을 반영했음을 확인.",
+      "evidence": "msg_4158a35dbc1d / msg_856e653f59b5. Mac 15.8.1 x86_64 Node 24.18.0, 같은 2경로·두 blob·ca23a4e7… 지문, 집중 3/3, 전체 1063 통과·0 실패·33 건너뜀, 기존 gateway 대조에서 3실패. 집중 SHA 43fa97dda3fbd3008b70bef4cbe0a46bf654ff1a3f3106776da32e616ab10e99, 전체 SHA d29e03e4b9e8dcab8476a5133efeaeec4c86ca3ef0fa7abb08b7412c634023f5. 실제 Mac 설치·모델 이동 미검수."
     },
     {
       "task_id": "WS-PLANNER-V116-SECURITY-PRODUCTION",
@@ -33,11 +189,11 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-QA-01",
       "title": "공용 엔진 0.9.1 그림 모델 폴더 표시 격리 후보",
-      "status": "ready_review",
-      "delivery": "fixed_candidate_returned_and_mac_review_started",
-      "sha": "c7be27803",
-      "next": "ENGINE-IMAGE-FOLDER-SHOWN-091-MAC-QA 결과 뒤 Master 판정. 공용 반영·버전·설치판은 후속 범위.",
-      "evidence": "msg_b4b48e6ed1b4. 0.9.0 기준 gateway.mjs·modelRootGateway.test.mjs만, 기존 출처에 folderShown 없음 및 뷰 예외/hold 시 200·두 칸 생략 회귀 보강. 원본 경로와 사용자 이름 보호, 모의 시험. msg_0d79bcc3525b, 기준 b19531e76fba8f997d75210dd30725868cf962ac, 보고 c7be27803. Master가 두 경로, patch SHA-256 ca23a4e736107177761fdeec0323338461d20def6fd8fed04d02d5b1a3cb2964, LF 원본 복사 및 현재 Git 충돌 검사 확인. 작성자 집중 3/3, 전체 1069 통과·0 실패·27 건너뜀, 기존 gateway 대조에서 집중 3/3 실패. gateway 결과 00659a73fb9fd1317c340ae2db9efd764dc4a6b5는 원패치 동일, test c06bb99a6d20a15276d7ed2cfb187c077c2c8a5e. Mac 발송 msg_417e4ad55516, 수신·착수 msg_f98f7cc9fe6e."
+      "status": "done",
+      "delivery": "mac_pass_and_shared_exact_four_path_commit_accepted",
+      "sha": "20e54be853e0b084a9adf2248ccd53a3beb5e2a2",
+      "next": "Windows 후보와 Admin 실기는 별개 작업으로 추적.",
+      "evidence": "msg_b4b48e6ed1b4. 0.9.0 기준 gateway.mjs·modelRootGateway.test.mjs만, 기존 출처에 folderShown 없음 및 뷰 예외/hold 시 200·두 칸 생략 회귀 보강. 원본 경로와 사용자 이름 보호, 모의 시험. msg_0d79bcc3525b, 기준 b19531e76fba8f997d75210dd30725868cf962ac, 보고 c7be27803. Master가 두 경로, patch SHA-256 ca23a4e736107177761fdeec0323338461d20def6fd8fed04d02d5b1a3cb2964, LF 원본 복사 및 현재 Git 충돌 검사 확인. 작성자 집중 3/3, 전체 1069 통과·0 실패·27 건너뜀, 기존 gateway 대조에서 집중 3/3 실패. gateway 결과 00659a73fb9fd1317c340ae2db9efd764dc4a6b5는 원패치 동일, test c06bb99a6d20a15276d7ed2cfb187c077c2c8a5e. Mac 발송 msg_417e4ad55516, 수신·착수 msg_f98f7cc9fe6e. msg_4158a35dbc1d / msg_856e653f59b5. Mac 15.8.1 x86_64 Node 24.18.0, 같은 2경로·두 blob·ca23a4e7… 지문, 집중 3/3, 전체 1063 통과·0 실패·33 건너뜀, 기존 gateway 대조에서 3실패. 집중 SHA 43fa97dda3fbd3008b70bef4cbe0a46bf654ff1a3f3106776da32e616ab10e99, 전체 SHA d29e03e4b9e8dcab8476a5133efeaeec4c86ca3ef0fa7abb08b7412c634023f5. 실제 Mac 설치·모델 이동 미검수. a7fbdf34d 문서 패치 동일. 사용자 직접 「진행해」 보고 msg_b2d796790096, 공유 처리 msg_b6a707c6644d. Master 정확 4경로, 동일 두 blob, main.mjs·desktop/package.json 0.9.1 확인. 작성자 전체 1070 통과·0 실패·26 스킵. 고지 수정 필요 0."
     },
     {
       "task_id": "ENGINE-IMAGE-FOLDER-SHOWN-091-REVIEW",
@@ -69,8 +225,8 @@
       "status": "done",
       "delivery": "exact_two_path_local_commit_accepted",
       "sha": "23b32dca4c9ee64757e643d4b915534ab71f8d35",
-      "next": "별도 웹 공개 지시가 있을 때 정확한 두 경로만. A1은 보류 유지.",
-      "evidence": "CMD-20261128-010. msg_72995e902429 → msg_564f0bc3e6a4 → msg_a4a81e196ceb → msg_3a7ddbc4c27f → msg_99dbe93b4ed0. 작성자 21/21·tsc, 375/768/1440. Master 커밋 정확한 두 경로와 diff 확인. 기존 측정값 보존. 원격 0, EVENT-20261128-010-APPLIED seq949."
+      "next": "FREE-IMAGE-V112-PRODUCTION에서 운영 1회 완료. A1 별도 보류.",
+      "evidence": "CMD-20261128-010. msg_72995e902429 → msg_564f0bc3e6a4 → msg_a4a81e196ceb → msg_3a7ddbc4c27f → msg_99dbe93b4ed0. 작성자 21/21·tsc, 375/768/1440. Master 커밋 정확한 두 경로와 diff 확인. 기존 측정값 보존. 원격 0, EVENT-20261128-010-APPLIED seq949. v1.12 원격 반영은 별도 기록."
     },
     {
       "task_id": "BLOG-SEO-COLLECTOR-BROWSER-PREFLIGHT",
@@ -102,11 +258,11 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-QA-01",
       "title": "AI 블로그 키워드 연구소 글 수집 격리 구현",
-      "status": "in_progress",
-      "delivery": "fixed_v113_isolated_scope_sent",
+      "status": "done",
+      "delivery": "fixed_product_and_security_patches_mac_mock_pass",
       "sha": "3f31a0788",
-      "next": "고정 v1.13 앱 내 글 수집·자기 글감 연결 후보 및 모의 근거 회수.",
-      "evidence": "msg_6e1ddf7dd9b6. 자기 글감만 SEO/WP 전달, 기존 회원 키·기존 조사 경로 유지, 모의 수집/권한 검증. 다른 앱·공용 파일·운영 DB·실비·배포 제외. Next 변경은 별도."
+      "next": "SEO 모의 검수 뒤 키워드 모의 브라우저와 등록 범위. 공개 의존 SEO v2 → 키워드 v1.14.",
+      "evidence": "msg_592a810e4794 / msg_981468915a50. 고정 기준 tree 4c2f5dac2ab7456b5e616d43f8415fe6887bc9c6. Master 별도 Git 인덱스에서 49경로 제품(트리 0d6a33de0c14846af346f450e4fc7b659b4c9561, SHA 32d9a09bd496c67edaa29476c788b705559d2a36b2834ff91ffb1b04319a6466) → 의존 2경로(트리 b1f17cd71dae6fd26e333a15b31f0aa1bf9e3b9a, SHA 692a0af6a8bf07f9fb4d0f6566d10dcfadcf22fa3b85b509d03d6d66f8766a0f) 대조. Mac Node 24.18.0 임시 로더로 19/19 및 42/42, 합성 교차회원·만료·Origin 403/기대 회원 409·본인 Gemini·ID만 전달. Windows tsc·빌드 통과(작성자), Mac 실제 Next 런타임·브라우저·실 API/DB 미검수."
     },
     {
       "task_id": "WS-NEXT-SECURITY-PATCH-PREFLIGHT",
@@ -255,10 +411,10 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-QA-01",
       "title": "틱톡 서버 코드 교환 모의 후보",
-      "status": "in_progress",
-      "delivery": "two_path_mock_evidence_verified_stream_byte_bound_correction_sent",
-      "next": "동일 격리 두 경로 v2에서 스트림 바이트 상한 보정과 시험을 확인한 뒤 Mac 독립 검수를 배정한다.",
-      "evidence": "msg_c9ca578990e2. 신규 firstLinkCodeExchange.ts와 모의 시험 한 개. TikTok 공식 문서 https://developers.tiktok.com/docs/en/oauth-get-a-user-access-token, 기존 exchange 수신 계약. 주입 가짜 fetch만·고정 HTTPS·권한/만료·오류·재시도 없음. 실제 OAuth/키/DB/운영·공유/빌드 0. msg_90d8c34dd39a. base b6e55bb52d3a2bf875ec05cfb0d590b8ff862a77, patch SHA ed2affe2820932a52abcce73cb6bf30c7fd5439bdd93f12d3c95e86a202ecb5b. Master 신규 정확 두 파일·strict git apply, 가짜 sender Node 11/11 로그 SHA 23511ec0df9b393695c0daf8b1d96b27b34a286587e64a7c33b6fb52df738a91 및 tsc exit 0 SHA c1348e53…882c. response.text()가 전체 응답을 먼저 읽으므로 스트림에서 바이트 상한 확인·초과 취소 및 UTF-8/오류 시험을 msg_af23b07bd318로 배정. 실제 외부 OAuth/DB/키/운영·공유 반영·빌드 0."
+      "status": "done",
+      "delivery": "mac_18_of_18_v2_later_superseded_by_v3",
+      "next": "별도 AIF-TIKTOK-CODE-EXCHANGE-STREAM-CLEANUP v3만 후속 고정.",
+      "evidence": "msg_c9ca578990e2. 신규 firstLinkCodeExchange.ts와 모의 시험 한 개. TikTok 공식 문서 https://developers.tiktok.com/docs/en/oauth-get-a-user-access-token, 기존 exchange 수신 계약. 주입 가짜 fetch만·고정 HTTPS·권한/만료·오류·재시도 없음. 실제 OAuth/키/DB/운영·공유/빌드 0. msg_90d8c34dd39a. base b6e55bb52d3a2bf875ec05cfb0d590b8ff862a77, patch SHA ed2affe2820932a52abcce73cb6bf30c7fd5439bdd93f12d3c95e86a202ecb5b. Master 신규 정확 두 파일·strict git apply, 가짜 sender Node 11/11 로그 SHA 23511ec0df9b393695c0daf8b1d96b27b34a286587e64a7c33b6fb52df738a91 및 tsc exit 0 SHA c1348e53…882c. response.text()가 전체 응답을 먼저 읽으므로 스트림에서 바이트 상한 확인·초과 취소 및 UTF-8/오류 시험을 msg_af23b07bd318로 배정. 실제 외부 OAuth/DB/키/운영·공유 반영·빌드 0. v2 msg_7fb909f81dda, d5de22ebbba8dc93683d56d5b07face692e630a2b1532fc194321c11071268b7 정확 2경로, Mac msg_9da31894bcca 모의 18/18. 사전 거절 및 시간 제한 이후 응답 정리는 v3만 적용. v1·v2 공유 적용 금지."
     },
     {
       "task_id": "ENGINE-090-QUEUE-ACCEPT-COMMIT",
@@ -13491,6 +13647,12 @@
   ],
   "humanActions": [
     {
+      "condition": "AdminPC 0.9.1 설치 검수 방식",
+      "action": "수정 요청함 242cd000-2c58-4d9b-bea1-3f827cd915b6에서 기존 설치 1회 교체 또는 분리 Windows를 결정.",
+      "recommendation": "A 기존 0.9.0 복귀본·유휴·백업 재확인 뒤 동일 AdminPC 한 회. 공개·실비·모델 이동 제외.",
+      "evidence": "ENGINE-091-ADMIN-PREFLIGHT / msg_0def7f58641d"
+    },
+    {
       "condition": "AI 업무 플래너 v1.16 보안 패치 배포 승인",
       "action": "수정 요청함 3efe8a3c-adb0-4b77-a48b-521ba9e7dd01에서 Vercel 운영 빌드 1회 여부 결정.",
       "recommendation": "Claude-workspace에 보안 lock/패키지와 버전만 한 회 허용. 재시도·다른 기능·DDL 제외.",
@@ -13652,19 +13814,19 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-27T16:14:18.532Z",
+      "at": "2026-11-27T16:33:30.415Z",
       "timezone": "Asia/Seoul",
-      "trigger": "01:00 msg_31da4ba41992, 예약 영수증 01:00:03.679 KST.",
-      "scope": "00:37 이후 관리자 지시·중앙 상태·역할 연결·카테고리 19·Git 변경·원격 배포·작업 결과 대조.",
+      "trigger": "01:30 예약 메시지 msg_4194e5b0555f 확인.",
+      "scope": "01:14 점검 이후 관리자 요청, ownerCoverage 11개와 Support 직접 조건, 카테고리 19, 상태/체크포인트·Orca·Git·공용 점유·미배포·검수 및 운영 근거 대조.",
       "evidence": [
-        "시작 rev77 seq948, 역할 커버리지 11개와 Support 기존 직접 실행 조건, Orca 로컬12·Mac3·Admin3. CMD-009/010/011 반영 후 seq951.",
-        "Workspace v1.68, 무료음악 v1.75 및 0.9.0 Windows 공개, 기존 Windows 0.8.9 본문 SHA 확인. Planner 16.4.6 격리 통과.",
-        "Admin 이미지 1장·ego lite 실기, Edge 요청 취소. SEO v2 Mac 20/20, 키워드 작업 분리, 0.9.1·무료이미지 속도 표 및 주소 두 곳 갱신.",
-        "공유 점유표·전달 지침·ACTIVE_WORK·HANDOFF·PENDING_DEPLOYS·CSV 미커밋 및 타 세션 이미지 보존. SNS 62a5f777·B2B 07b9c050·부동산 87d31907와 Front/AGY Lab·Support 조건 유지."
+        "시작 rev77 seq953 CMD-20261128-011 applied. dev-requests list --role codex-master 신규 관리자 지시 0. Mac/Admin 양쪽 연결 및 결과 송신 확인.",
+        "Music 0.9.1 Mac 독립·공유 20e54be85·Windows EXE, Admin 사전 검수; 이미지 v1.12 한 회 운영 Ready 및 A1 제외. Video 기존 승인 2개와 무비용 두 트랙 결과 수용. Blog 모의·SNS v3 고정 후보 독립 완료.",
+        "Workspace는 기존 보안 운영 승인 3efe8a3c, B2B Backend 07b9c050/실 Lab 및 Front/AGY Lab 이전 입력, Realty 87d31907 기존 결정, Support 직접 지시 범위를 확인했다. 새 중복 발송 없음.",
+        "공유 점유표·TRANSPORT·ACTIVE_WORK·HANDOFF·PENDING_DEPLOYS·CSV 다른 세션 미커밋을 보존. 새 인수 자료 Blog 3개, Engine 후보/시험 기록 및 SNS v3 고유 결과."
       ],
-      "judgment": "마지막 기존 승인 빌드인 Music 한 회 종료. SEO·키워드·엔진은 소스 후보 단위로 각 담당과 범위를 분리했다.",
-      "nextAction": "Music 0.9.1 격리 보강, Blog 모의 브라우저 및 키워드, 별도 Planner 운영 결정.",
-      "unverified": "실제 Windows 로그인 자동 시작, 무료음악 렌더, SDK 새 기능 실회원 브라우저·실 DB, Workspace 파일 API에서 잘린 4개 원격 지문, Planner 실회원 로그인·운영 패치, Mac 0.9.1, 앞선 SNS/B2B/Lab 조건."
+      "judgment": "기존 승인 AVS와 무료이미지 v1.12만 좁은 범위로 실행. Windows 공개와 Admin 설치는 다음 단계. 실제 SNS·DB·키 없이 고정 모의 수용.",
+      "nextAction": "Admin 설치 방식 242cd000 확인, Claude-blog 모의 브라우저와 에이전트 격리 보고 회수. 업무 플래너 보안 승인과 각 기존 선행조건을 대조.",
+      "unverified": "Admin 0.9.1 실제 설치, Blog 실회원·브라우저, SNS 실제 OAuth, 무료이미지 로그인 뒤 v1.12 독립 화면, AVS 1080p/더블클릭, B2B/SNS 등 기존 Lab·운영 조건."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
@@ -14403,34 +14565,34 @@
     },
     {
       "owner": "CC-ECOM-01",
-      "state": "주문 리포트 v1.08 예시 69줄 반영과 기간 선택 확인.",
-      "next": "브라우저 IndexedDB 예시 데이터 보존. 반복 업로드 없음.",
-      "evidence": "msg_fccc9d695ebe / 8e6773bd7",
-      "reviewedAt": "2026-11-27T15:37:54.808Z",
+      "state": "무료이미지 v1.12 운영 한 회 Ready, A1 제외.",
+      "next": "A1·모델 폴더 후보는 개별 조건.",
+      "evidence": "msg_9deeb324d32a / dpl_8SR1SvbJjNn4HRvDPjgpkgwrGPre",
+      "reviewedAt": "2026-11-27T16:33:30.415Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
       "owner": "CC-BLOG-01",
-      "state": "SEO 격리 v2 Mac 20/20 및 Master 확인, 키워드 수집 사전 검토 완료.",
-      "next": "SEO 모의 브라우저·등록 준비, 키워드 v1.13 앱 내 수집 격리 준비. 이 역할 안에서 순차.",
-      "evidence": "msg_a017129850a3 / msg_23b7d676e5e0 / msg_6e1ddf7dd9b6",
-      "reviewedAt": "2026-11-27T16:14:18.532Z",
+      "state": "키워드 수집 두 패치 Mac 42/42 및 에이전트 사전 검토 수용.",
+      "next": "SEO→키워드 브라우저, 에이전트 v2.31 격리 순차.",
+      "evidence": "msg_981468915a50 / msg_ea1605f25f60 / msg_95b4845ccd22",
+      "reviewedAt": "2026-11-27T16:33:30.415Z",
       "evidenceLevel": "Master audited exact evidence and separates delivery, acceptance and execution."
     },
     {
       "owner": "CC-MOVIE-01",
-      "state": "AVS v1.39 운영 및 소스 대조 완료.",
-      "next": "실제 2트랙·내레이션·무음 자르기 렌더는 승인된 시험 자료와 별도 검수.",
-      "evidence": "msg_30cd76294f8b / dpl_6yvnrDTPuBGJPXQ4KWpqoA2hHbdC / 22e22cb7c",
-      "reviewedAt": "2026-11-27T15:37:54.808Z",
+      "state": "AVS v1.39 운영 두 트랙·내레이션·M1 렌더 실제 결과 반환.",
+      "next": "추가 배포/복귀 없음. 범위 밖 점검은 후속으로 유지.",
+      "evidence": "msg_41e738d42702 / msg_a6045cf9e6e4 / 38541aef9",
+      "reviewedAt": "2026-11-27T16:33:30.415Z",
       "evidenceLevel": "Master read-only audit of the current board, evidence and session availability; execution and approval tracked separately."
     },
     {
       "owner": "CC-MUSIC-01",
-      "state": "0.9.1 2경로 확정 후보 반환. 집중 3/3·엔진 1069 통과, Mac 수신 및 착수.",
-      "next": "Mac 독립 결과에 따라 Master 판정.",
-      "evidence": "c7be27803 / msg_0d79bcc3525b / msg_f98f7cc9fe6e",
-      "reviewedAt": "2026-11-27T16:18:23.939Z",
+      "state": "0.9.1 공유 4경로·Windows 후보 1회 완료.",
+      "next": "Admin 기존 설치 교체 방식 결정 대기.",
+      "evidence": "20e54be85 / msg_fbde12bb35f2 / 242cd000-2c58-4d9b-bea1-3f827cd915b6",
+      "reviewedAt": "2026-11-27T16:33:30.415Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
@@ -14451,18 +14613,18 @@
     },
     {
       "owner": "CX-QA-01",
-      "state": "0.9.1 엔진 두 경로 독립 검수 착수 회신. SEO v2 집중 20/20은 반환 완료.",
-      "next": "0.9.1 집중 3개·엔진 전체 결과 및 로그를 회수.",
-      "evidence": "msg_f98f7cc9fe6e / msg_a017129850a3",
-      "reviewedAt": "2026-11-27T16:18:23.939Z",
+      "state": "엔진 0.9.1·키워드 글 수집·TikTok v2 및 v3 격리 검수 반환.",
+      "next": "고정 추가 후보가 준비되면 기존 검수와 중복 없이 연결.",
+      "evidence": "msg_4158a35dbc1d / msg_981468915a50 / msg_a16b1dd734d7",
+      "reviewedAt": "2026-11-27T16:33:30.415Z",
       "evidenceLevel": "Master audited disclosed evidence and delivery separately from actual execution."
     },
     {
       "owner": "CC-SNS-01",
-      "state": "서버 조립 1e0733f2a 로컬 통합. 토큰 교환 모의 응답의 읽기 크기 보정을 이전 단말에서 수신.",
-      "next": "보정본과 재개 단말을 확인한 뒤 Mac 독립. 실제 시험 환경은 결정 62a5f777 뒤.",
-      "evidence": "1e0733f2a / msg_af23b07bd318 handled:true / 새 결과 미수신",
-      "reviewedAt": "2026-11-27T14:33:41.461Z",
+      "state": "재시작 주소 확인. TikTok 두 경로 v3가 Mac 독립 22/22.",
+      "next": "실제 연결은 환경 결정 62a5f777과 별도.",
+      "evidence": "msg_38b0e5c3802d / msg_a16b1dd734d7 / 62a5f777",
+      "reviewedAt": "2026-11-27T16:33:30.415Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
@@ -14498,10 +14660,10 @@
     },
     {
       "category": "이미지",
-      "stage": "Admin 실제 이미지 1장과 ego lite 링크 확인. 무료이미지 속도 표 로컬 수용.",
-      "next": "무료이미지 폴더 화면과 엔진 후보를 독립 검수. A1 별도 조건 유지.",
+      "stage": "무료이미지 v1.12 운영 한 회 확인.",
+      "next": "모델 폴더·A1 별도 범위 유지.",
       "coordinator": "Ecom·AGY / Master",
-      "reviewedAt": "2026-11-27T16:14:18.532Z"
+      "reviewedAt": "2026-11-27T16:33:30.415Z"
     },
     {
       "category": "쓰레드",
@@ -14512,17 +14674,17 @@
     },
     {
       "category": "음악",
-      "stage": "무료음악 v1.75 및 Windows 엔진 0.9.0 공개. 0.9.1 두 경로 확정 후보의 Mac 독립 검수 착수.",
-      "next": "Mac 보고를 바탕으로 Master가 공용 소스 반영 범위를 판정.",
+      "stage": "엔진 0.9.1 Mac 독립·Windows 설치 후보 완료. 공개 0.9.0.",
+      "next": "Admin 실제 설치 242cd000 결정 대기.",
       "coordinator": "Music·Movie / Master",
-      "reviewedAt": "2026-11-27T16:18:23.939Z"
+      "reviewedAt": "2026-11-27T16:33:30.415Z"
     },
     {
       "category": "영상",
-      "stage": "AVS v1.39 운영 Ready 및 고정 소스 확인.",
-      "next": "원음·배경음악·내레이션 실제 적용과 무음 자르기 렌더는 별도 검수.",
+      "stage": "AVS v1.39 운영 두 트랙·내레이션·무음 자르기 렌더 확인.",
+      "next": "1080p·더블클릭·큰 내레이션 조정은 해당 실기 범위 밖.",
       "coordinator": "Movie / Master",
-      "reviewedAt": "2026-11-27T15:37:54.808Z"
+      "reviewedAt": "2026-11-27T16:33:30.415Z"
     },
     {
       "category": "유튜브",
@@ -14533,10 +14695,10 @@
     },
     {
       "category": "블로그",
-      "stage": "WordPress v1.06 공개, SEO v2 격리·Mac 집중 검수 완료.",
-      "next": "SEO 모의 브라우저 및 키워드 앱 내 수집 격리.",
+      "stage": "키워드 글 수집 격리·Mac 42/42, 에이전트 기준 v2.31 선정.",
+      "next": "SEO와 키워드 모의 브라우저, 에이전트 격리 순차.",
       "coordinator": "Blog / Master",
-      "reviewedAt": "2026-11-27T16:14:18.532Z"
+      "reviewedAt": "2026-11-27T16:33:30.415Z"
     },
     {
       "category": "네이버",
