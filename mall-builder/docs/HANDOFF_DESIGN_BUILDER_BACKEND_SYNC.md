@@ -26,7 +26,7 @@
 ### 지금 만지는 파일
 | 쪽 | 파일·폴더 | 목적 | 시작 | 예상 끝 |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| 프론트 Claude-macb2bfront | `src/lib/builder/pages.ts`(키 3개)·`(shop)/{orders,inquiries,quotes}/page.tsx`(배너 한 줄씩)·`tests/page-banners.test.mjs`·`docs/PLAN_20261128_E7_PAGE_BANNERS.md`·`docs/DESIGN_BUILDER_TRACKER.md` | E7 2차 — 주문 목록·문의·견적 목록(DB 0) | 2026-11-28 | 2026-11-28 |
 
 
 ## 1. 주고받는 메시지
