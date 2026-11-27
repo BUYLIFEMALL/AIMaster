@@ -446,7 +446,11 @@ export function createEngineClient(opts: EngineClientOptions) {
         try {
           takeFeatures(await requestJson("/status", { auth: false, timeoutMs: 3000 }));
         } catch (e) {
-          if (e instanceof EngineError && e.kind === "stale") throw e;
+          // 상태를 읽는 사이 연결이 바뀌었으면 접수는 엔진에 **가지 않았다** — 확실한 미접수로 적고(다시 보내기 대상 아님) 멈춘다
+          if (e instanceof EngineError && e.kind === "stale") {
+            await settle(entry.requestId, "rejected", unsent(e), "stale");
+            throw e;
+          }
         }
       }
       queuedFlag = features?.includes("queue-queued-flag") === true;
@@ -524,6 +528,7 @@ export function createEngineClient(opts: EngineClientOptions) {
         throw new EngineError("storage", "브라우저에 연결 정보를 적지 못했습니다.");
       }
       epoch += 1; // 이전 토큰으로 보낸 요청의 응답은 버린다
+      features = null; // 다른 엔진(다른 버전)일 수 있다 — 기능 표시는 새로 읽는다
       try {
         storage.removeItem(legacyLinkKey);
       } catch {}
@@ -533,6 +538,7 @@ export function createEngineClient(opts: EngineClientOptions) {
     /** 연결 끊기 — 이 브라우저의 토큰만 지운다(엔진의 기록 파일에는 남는다). 접수 기록은 남긴다 */
     disconnect() {
       epoch += 1;
+      features = null; // 다음 연결의 엔진 기능은 새로 읽는다
       try {
         storage.removeItem(tokenKey); // 토큰과 범위 표시가 함께 사라진다 — 다음 연결은 새 범위다
         storage.removeItem(legacyLinkKey);

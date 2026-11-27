@@ -903,10 +903,10 @@ test("반례 4 — 늦게 온 확인 결과가 접수됨을 되돌리지 않는�
   assert.equal(stateOf(c, r.requestId), "accepted");
 });
 
-test("계약 대조: 모의 엔진이 흉내 낸 규칙이 엔진 소스(e8e52b505 기준)에 그대로 있다", async (t) => {
+test("계약 대조: 모의 엔진이 흉내 낸 규칙이 엔진 소스(0.9.0 56f50ebdb 기준, 0.8.x 문구 호환 포함)에 그대로 있다", async (t) => {
   const dir = fileURLToPath(new URL("../../free-music-studio/engine/src/", import.meta.url));
   if (!existsSync(`${dir}gateway.mjs`)) return t.skip("엔진 소스가 이 장비에 없음");
-  const [gateway, security, queue, imageArt] = await Promise.all(["gateway.mjs", "security.mjs", "queue.mjs", "imageArt.mjs"].map((f) => readFile(dir + f, "utf8")));
+  const [gateway, security, queue, imageArt, main] = await Promise.all(["gateway.mjs", "security.mjs", "queue.mjs", "imageArt.mjs", "main.mjs"].map((f) => readFile(dir + f, "utf8")));
   const has = (src, text, what) => assert.ok(src.includes(text), `엔진 계약이 바뀌었을 수 있다 — ${what}: ${text}`);
   // 접수 번호 형식·필수, 접수 본문
   has(gateway, "const CLIENT_REQUEST_ID = /^[A-Za-z0-9-]{8,64}$/;", "접수 번호 형식");
@@ -915,11 +915,11 @@ test("계약 대조: 모의 엔진이 흉내 낸 규칙이 엔진 소스(e8e52b5
   has(gateway, "site: origin, scope, clientRequestId, digest", "작업에 범위·접수 번호 기록");
   has(gateway, "JSON.stringify([variantId ?? null, prompt, width ?? null, height ?? null, seed ?? null])", "내용 요약 항목");
   has(gateway, "seed >= 0 && seed <= 2147483647", "시드 범위");
-  has(gateway, '{ error: "그릴 수 없는 크기입니다(1024×1024 · 1280×720 · 720×1280)." }', "크기 거절");
+  has(gateway, 'return reject(400, "그릴 수 없는 크기입니다(1024×1024 · 1280×720 · 720×1280).");', "크기 거절(넣기 전, queued:false)");
   // 범위 격리·오류 상태
   has(gateway, "const ownedBy = (origin, scope) => (j) => !!j && j.site === origin && j.scope === scope;", "자기 범위만");
   has(gateway, 'if (!own(job)) return json(res, 404, { error: "그 작업을 찾지 못했습니다." }, origin);', "남의 작업 404");
-  has(gateway, "if (q.broken) return json(res, 503,", "닫힌 대기열 503");
+  has(gateway, "return isAdd ? reject(503, error) : json(res, 503, { error }, origin);", "닫힌 대기열 503(접수는 queued:false)");
   has(gateway, '{ error: "끝난 작업만 지울 수 있습니다." }', "끝난 작업만 지움");
   has(gateway, '{ error: "PC 연결이 필요합니다.", needPair: true }', "연결 필요 401");
   // 연결·이전 토큰
@@ -933,12 +933,19 @@ test("계약 대조: 모의 엔진이 흉내 낸 규칙이 엔진 소스(e8e52b5
   has(queue, "this.status = 409;", "409");
   has(queue, "this.status = 503;", "503");
   has(queue, "export const MAX_QUEUED = 50;", "대기 상한");
-  // 넣은 뒤 저장: 저장이 실패하면 작업은 목록에 남고 연결 문은 기본 400으로 답한다 → 400은 문구로 가려야 한다
+  // 0.8.x 넣은 뒤 저장: 저장이 실패하면 작업은 목록에 남고 연결 문은 기본 400으로 답한다 → 400은 문구로 가려야 한다(옛 엔진 호환 경로)
   has(queue, "jobs.push(job);\n      await save();", "목록에 넣은 뒤 저장을 기다림");
   has(gateway, 'return json(res, e?.status ?? 400, { error: e instanceof Error ? e.message : "작업 요청을 처리하지 못했습니다." }, origin);', "기본 오류는 400");
   has(queue, "throw new Error(`대기열에는 ${MAX_QUEUED}개까지 넣을 수 있습니다. 앞의 작업이 끝난 뒤 넣어 주세요.`);", "가득 참은 넣기 전");
-  has(gateway, '{ error: "그림 작업 내용이 올바르지 않습니다." }', "사전 거절 문구");
-  has(gateway, '{ error: "시드 값이 올바르지 않습니다." }', "사전 거절 문구");
+  has(gateway, 'return reject(400, "그림 작업 내용이 올바르지 않습니다.");', "사전 거절 문구(0.8.x 문구 대조와 같은 글자)");
+  has(gateway, 'return reject(400, "시드 값이 올바르지 않습니다.");', "사전 거절 문구(0.8.x 문구 대조와 같은 글자)");
+  // 0.9.0 queue-queued-flag 동작 규칙(웹 send()가 이 기능 표시가 있을 때만 queued를 먼저 읽는다)
+  has(main, '"queue-queued-flag"', "기능 표시 이름");
+  has(gateway, "const reject = (status, error, extra = {}) => json(res, status, { error, queued: false, ...extra }, origin);", "넣기 전 거절은 모두 queued:false");
+  has(gateway, "return json(res, 200, { job, queued: true }, origin);", "성공은 job과 queued:true");
+  has(gateway, 'return reject(e?.status ?? 400, e instanceof Error ? e.message : "작업을 넣지 못했습니다.", e?.stage ? { stage: e.stage } : {});', "add 실패(409·가득 참·닫힘·저장 실패)도 queued:false, stage 전달");
+  has(queue, "jobs = jobs.filter((j) => j !== job);", "저장 실패면 넣은 작업을 되돌림");
+  has(queue, '{ status: 500, stage: "save" }', "저장 실패는 500·stage:save");
   has(imageArt, 'throw new Error("그림 설명을 영어로 3단어 이상 적어 주세요(내 PC 그림 모델은 영어만 읽습니다).");', "사전 거절 문구");
   has(queue, "if (broken) throw new QueueClosedError(broken);", "닫힘은 넣기 전");
   // 끝난 기록 정리: 목록에 없다는 것만으로는 미접수가 아니다
@@ -1066,4 +1073,72 @@ test("기능 표시 읽기 실패·비정상 응답이면 모름으로 두고 �
   assert.equal(r2.state, "unknown", "features가 배열이 아니면 기능 없음");
   assert.equal(engine.st.calls.filter((x) => x.path === "/status").length, 2, "실패한 다음에만 다시 읽고, 읽은 뒤로는 기억");
   engine.st.override = null;
+});
+
+// ── A1 보정(Master msg_cce33798454f): 연결이 바뀌면 이전 엔진의 기능 표시·늦게 끝난 옛 요청이 새 연결에 영향을 주지 않는다 ──
+const statusCalls = (engine) => engine.st.calls.filter((x) => x.path === "/status").length;
+
+test("재연결 회귀 — 0.9.0 엔진에서 기억한 기능 표시는 연결 끊기·새 연결 뒤 버리고 새 엔진 것을 다시 읽는다", async () => {
+  const engine = createMockEngine();
+  const { c } = await paired(engine);
+  engine.st.override = both(STATUS_090, postOnly(() => reply(400, { error: "엔진이 새로 정한 거절 문구", queued: false })));
+  const r1 = await c.submit(ART);
+  assert.equal(r1.state, "rejected", "0.9.0이면 queued:false로 확실한 거절");
+  assert.equal(statusCalls(engine), 1);
+  c.disconnect();
+  await c.pair(engine.st.codes[0]);
+  // 새 연결의 엔진은 옛 버전(기능 표시 없음) — 같은 queued:false 응답이 와도 옛 문구 대조로 판정해야 한다
+  engine.st.override = postOnly(() => reply(400, { error: "엔진이 새로 정한 거절 문구", queued: false }));
+  const r2 = await c.submit(ART);
+  engine.st.override = null;
+  assert.equal(r2.state, "unknown", "이전 엔진의 기능 표시를 새 연결에 쓰지 않는다");
+  assert.equal(statusCalls(engine), 2, "새 연결 뒤 기능 표시를 다시 읽었다");
+});
+
+test("재연결 회귀 — 보내기 전 기능 읽기가 끝나기 전에 연결이 바뀌면 POST를 보내지 않고 확실한 미접수(다시 보내기 대상 아님)", async () => {
+  const engine = createMockEngine();
+  const { c } = await paired(engine);
+  let open;
+  const gate = new Promise((res) => (open = res));
+  engine.st.override = STATUS_090;
+  engine.st.hold = (call) => (call.path === "/status" ? gate : null);
+  const pending = c.submit(ART);
+  await new Promise((r) => setTimeout(r, 0));
+  engine.st.hold = null;
+  await c.pair(engine.st.codes[0]); // 연결이 바뀜(epoch 변경)
+  open(); // 늦게 끝난 옛 상태 응답
+  await assert.rejects(pending, kind("stale"));
+  engine.st.override = null;
+  assert.equal(posts(engine).length, 0, "엔진에 접수를 보내지 않았다");
+  const row = c.submissions().at(-1);
+  assert.equal(row.state, "rejected");
+  assert.equal(row.errorKind, "stale");
+  assert.equal(c.canResend(row.requestId), false, "옛 범위 접수는 새 연결로 다시 보내지 않는다");
+  // 늦은 옛 상태 응답이 기능 표시를 채우지 않았다 → 다음 전송 때 새로 읽는다
+  const before = statusCalls(engine);
+  const r = await c.submit(ART);
+  assert.equal(r.state, "accepted");
+  assert.equal(statusCalls(engine), before + 1);
+});
+
+test("재연결 회귀 — 연결 끊기 뒤 늦게 도착한 getStatus 응답은 버리고 기능 표시를 채우지 않는다", async () => {
+  const engine = createMockEngine();
+  const { c } = await paired(engine);
+  let open;
+  const gate = new Promise((res) => (open = res));
+  engine.st.override = STATUS_090;
+  engine.st.hold = (call) => (call.path === "/status" ? gate : null);
+  const late = c.getStatus();
+  await new Promise((r) => setTimeout(r, 0));
+  engine.st.hold = null;
+  c.disconnect();
+  open();
+  await assert.rejects(late, kind("stale"));
+  await c.pair(engine.st.codes[0]);
+  engine.st.override = postOnly(() => reply(400, { error: "엔진이 새로 정한 거절 문구", queued: false })); // 새 엔진은 기능 표시 없음
+  const before = statusCalls(engine);
+  const r = await c.submit(ART);
+  engine.st.override = null;
+  assert.equal(r.state, "unknown", "늦은 0.9.0 상태 응답이 새 연결의 판정을 바꾸지 않았다");
+  assert.equal(statusCalls(engine), before + 1);
 });
