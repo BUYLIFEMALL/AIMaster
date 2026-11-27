@@ -14,7 +14,7 @@
 | Claude-sns | CC-SNS-01 | sns | GT1_Mega · `term_76f22608-3bdb-45d4-9929-43c7c37aee61` | SNS, 우선 AI 인플루언서 마무리. 웹툰 인계 및 실제 운영 승인 대기 | 주인님 지정 msg_1f5c82c89386. 상태 대조 msg_9864812ea3a4 |
 | Claude-blog | CC-BLOG-01 | blog | GT1_Mega · `term_1fe8371d-df68-44ad-9b06-d50077d4b3e3` | 블로그 전담. 이전 EBiz 범위는 Claude-ebiz 인계 | 33a7350eb, 현재 단말 인수 msg_2de91da60d3e |
 | Claude-workspace | CC-WORKSPACE-01 | workspace | GT1_Mega · `term_427fd9c2-5d88-4284-bc4d-c1d1228d7a2d` | 업무 워크스페이스·플래너. 기존 v1.67·W06 검수 및 권한 경계 유지 | 현재 단말 확인 msg_ccc3d40ac0d2. 읽기 집계 완료, Planner 순번 |
-| Claude-realstate | CC-REALTY-01 | realty | GT1_Mega · `term_bae5ec02-cf63-4e2a-ad07-b1579db96415` | 부동산. 현재 시장 조사 오류 격리 후보 | 기존 인수 변경 후 재개 msg_dad180c5d1ba |
+| Claude-realstate | CC-REALTY-01 | realty | GT1_Mega · `term_ab4a3b75-5156-48ab-a115-6c4cc0eebf65` | 부동산. 현재 시장 조사 오류 격리 후보 | 기존 인수 변경 후 재개 msg_dad180c5d1ba |
 | Claude-video | CC-MOVIE-01 | video | GT1_Mega · `term_04e0c718-197d-4bdc-9f03-5fb778e32edd` | 영상·GIF·MVS. 블로그 인계 완료 후 영상 복귀 | 현재 영상 단말 인수 msg_429fd95eb236. MVS 첫 결과 msg_1b70fd188106 |
 | Codex-b2bfront | CC-B2B-FRONT-01 | mall-design-builder | GT1_Mega · `term_383c3540-ebd5-40c4-bf8b-e53331520969` | B2B 프런트·디자인 빌더, 승인 Lab 및 디바이스 검수 범위 | 후속 4경로 검토 msg_07d500735d6b |
 | Codex-backend | CC-B2B-BACK-01 | mall-builder | GT1_Mega · `term_8a05745c-df51-4f91-bdf7-185177c4395a` | B2B 백엔드. 현재 B2B 공통 변경의 Architect, 별도 권한·결제 검수 | 0114 26/26, 전달본 msg_464cc2827123. Sub 승계 미확인 |

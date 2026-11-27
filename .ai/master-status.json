@@ -1,19 +1,163 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T17:04:22.461Z",
+  "checkedAt": "2026-11-27T17:26:17.066Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "BLOG-PPLX-TIER-SEO-LOCAL",
+      "parent_task_id": "BLOG-SEO-V231-RELEASE-CANDIDATE",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-QA-01",
+      "title": "SEO Perplexity API 등급별 모델 선택",
+      "status": "done",
+      "delivery": "fixed_tier_v2_mac_pass",
+      "sha": "b520d5156",
+      "next": "기본 검색 호출 이관 및 최종 SEO 후보와 대조.",
+      "evidence": "CMD-20261128-017 msg_cfae6cfcfed9→msg_46dec6a5fcaf→msg_62c0fe880414→msg_9c68c45ad044→msg_36cb30c34353. v2 SHA 214286743bdab73a39027e23a56dd2727b0d296e52a4792fc56a1fed9ef228c0 네 경로 tree 992993761128511b4bbf37e6bcaeb56cd3ca6637 Master 재현. 회원별 등급 하향 즉시 저장, 재선택 전 search_model만 차단·호출 0, 앱 권한/기존 세 방식 보존. Mac 22/22 msg_30f7cc03700a. 공식 Orchestrator 등급 참고."
+    },
+    {
+      "task_id": "BLOG-PPLX-TIER-SEO-MAC-QA",
+      "parent_task_id": "BLOG-PPLX-TIER-SEO-LOCAL",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "SEO Perplexity 등급 v2 Mac 독립",
+      "status": "done",
+      "delivery": "fixed_tier_v2_mac_22_pass",
+      "sha": "b520d5156",
+      "next": "실계정 및 운영 호출 없음.",
+      "evidence": "msg_a8c6f3509c62→msg_30f7cc03700a. 4경로·22/22, 로그 SHA 1e62b94de54d3808db2593b4b5f67d39aa94e4c632fa3516e193abaae7159a3e."
+    },
+    {
+      "task_id": "BLOG-PPLX-DEFAULT-AGENT-SEO-LOCAL",
+      "parent_task_id": "BLOG-SEO-V231-RELEASE-CANDIDATE",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-QA-01",
+      "title": "SEO 기본 Perplexity 검색 지원 경로 전환 후보",
+      "status": "queued",
+      "delivery": "isolated_agent_compatibility_scope_sent",
+      "sha": "99299376",
+      "next": "기존 세 방식과 출력·출처 보존 검수 뒤 SEO 후보 판정.",
+      "evidence": "msg_d61e11ee1073 → msg_a091c98ce024 → msg_23cef621d0c9. 공식 Sonar Chat Completions 지원 2026-09-27 종료, 동기 요청은 점진 재구성. 기본 모드만 Agent API fast 1회 모의, 다른 2모드/사용자 선택·계정·실비·운영 그대로. 다른 앱 이식 별도."
+    },
+    {
+      "task_id": "FREE-IMAGE-V113-FOLDER-SHOWN-ADMIN-QA",
+      "parent_task_id": "FREE-IMAGE-V113-FOLDER-SHOWN-PRODUCTION",
+      "owner": "CX-QA-ADMIN-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "무료이미지 v1.13 운영 모델 폴더 표시 Admin 확인",
+      "status": "blocked",
+      "delivery": "engine_response_passed_browser_foreground_lost",
+      "sha": "d9c623d94",
+      "next": "기존 계정·브라우저 전경이 안정될 때 표시와 375px의 읽기 확인.",
+      "evidence": "msg_3a5db71bca28→msg_534fb722a0c6→msg_175b10dcd3fa. 0.9.1 scoped 200, folderShown 비공개 SHA 요약, raw dir/사용자명 없음. 검사 직전 전경 해제, 화면 일치/375px 미실행. 다운그레이드/쓰기/이동/렌더 0. .ai/results/FREE-IMAGE-V113-FOLDER-SHOWN-ADMIN-QA.md."
+    },
+    {
+      "task_id": "ENGINE-091-MAINPC-EGO-LINK",
+      "parent_task_id": "ENGINE-091-PUBLIC-RELEASE",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "메인 PC 0.9.1 ego lite 엔진 링크 실제 클릭",
+      "status": "done",
+      "delivery": "gt1_real_click_and_user_confirmation_passed",
+      "sha": "74551d11d",
+      "next": "옛 확인 창 앱 이름은 별도 출시 후보, Admin 링크 시도와 구분.",
+      "evidence": "사용자 직접 「자기 작업해봐」 msg_0044096cd63b. 공개 동일 SHA 및 백업 10개, 메인 PC 0.8.9→0.9.1 1회. CDP 클릭은 실패, 실제 Windows 마우스 뒤 사용자가 확인하여 0.9.1 ready/paired, 보고 커밋 및 경로 대조."
+    },
+    {
+      "task_id": "RE-PPLX-ERROR-REDACTION-SOURCE-INTEGRATION",
+      "parent_task_id": "RE-PPLX-ERROR-REDACTION-ISOLATED",
+      "owner": "CC-REALTY-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "실거래 시장조사 오류 원문 차단의 로컬 반영",
+      "status": "done",
+      "delivery": "exact_three_paths_verified_and_unreleased",
+      "sha": "e5241f33e",
+      "next": "공용 등록은 한 담당 조정 후, 배포 별도.",
+      "evidence": "msg_7f8e5c82cf64→msg_74939a25b227. Master 3경로·tree 58f5be5ec1bfed2be7187cda4b63cc199dc5ed3b·공용 e618b3e4… blob 동일. 작성자 집중 15/15, 전체 106통과·1스킵, tsc, 무실호출. 점유 해제 e0bca928d. 운영 미배포."
+    },
+    {
+      "task_id": "AIF-CHARACTER-PREVIEW-ERROR-VISIBILITY-LOCAL",
+      "parent_task_id": "AIF-CHARACTER-OPTIONS-EXTENDED-BROWSER",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-QA-01",
+      "title": "AIF 캐릭터 버튼 옆 오류 알림 후보",
+      "status": "ready_review",
+      "delivery": "v2_mac_37_pass_local_integration_sent",
+      "sha": "2d9492fcc",
+      "next": "확정 v2 적용 2경로와 커밋 회수, 배포 별도.",
+      "evidence": "msg_16d1d08c8df1→msg_4a04b2036a55 v1 Mac 36/36 msg_800c16e66544. 초안 이전 키 메시지 재현 → 보정 msg_3e23e9bb7476→msg_376b4293b509. v2 1485619d96d2bce740838c02b8083692560294386064f9477830d1bb0d5d5eb7 두 경로 strict, Mac msg_9c9862113ce2 37/37. 공유 반영 정확 2경로 msg_38e6c81766be, 아직 결과 미수신."
+    },
+    {
+      "task_id": "AIF-CHARACTER-PREVIEW-ERROR-VISIBILITY-DRAFT-RESET-MAC-QA",
+      "parent_task_id": "AIF-CHARACTER-PREVIEW-ERROR-VISIBILITY-LOCAL",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AIF 알림 위치 및 초안 전환 Mac 독립 v2",
+      "status": "done",
+      "delivery": "mac_37_pass_both_paths_and_reset_verified",
+      "sha": "2d9492fcc",
+      "next": "확정 v2만 로컬 반영.",
+      "evidence": "msg_5931b7e4b67f→msg_9c9862113ce2. 37/37, 결과 4a2467aebf89… /28c8bd25e78e… strict, 이전 키 안내 제거. 모의 및 실제 UI 미실행."
+    },
+    {
+      "task_id": "WS-NOTION-CSV-CALENDAR-MAC-QA",
+      "parent_task_id": "WS-NOTION-CSV-CALENDAR-LOCAL",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "Mac Notion ZIP 달력 독립 단위 및 범위 검수",
+      "status": "done",
+      "delivery": "mac_focused_8_pass_pg_not_run",
+      "sha": "3ec1aa709",
+      "next": "작성자 격리 PG 통합 근거 함께 수용.",
+      "evidence": "msg_b37c1c1284b0→msg_9f3c9b03d84c. 8/8, ZIP 두 호출 정적 대조, PG 독립 3건 미실행."
+    },
+    {
+      "task_id": "B2B-FRONT-MOBILE-HEADER-DOCUMENT-BACK-QA",
+      "parent_task_id": "FRONT-MOBILE-CUSTOM-NAV-READINESS",
+      "owner": "CC-B2B-FRONT-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "B2B 모바일 머리글 같은 탭과 뒤로 가기 모의",
+      "status": "done",
+      "delivery": "local_navigation_fixtures_pass_production_not_run",
+      "sha": "59677aa21",
+      "next": "기존 승인 전체 몰·실상품/실기기 뒤 재개.",
+      "evidence": "msg_f3f27b85637c→msg_0f4e0ff60e44, 파일 터치 2/2·HTTP 키보드 복원 2/2, HTTP 터치 대기 타임아웃, 전체 몰 실기 미실행."
+    },
+    {
+      "task_id": "FREE-IMAGE-GALLERY-BULK-DISMISS-LOCAL",
+      "parent_task_id": "FREE-IMAGE-V113-FOLDER-SHOWN-PRODUCTION",
+      "owner": "CC-ECOM-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "무료이미지 결과 갤러리 선택 후 묶음 지우기",
+      "status": "in_progress",
+      "delivery": "owner_direct_scope_and_claim_reported",
+      "sha": "8807ffb9b",
+      "next": "정확 선택한 결과만·진행 중 제외·기존 카드와 같은 동작 모의 확인 후 후보 회수.",
+      "evidence": "msg_71949dc42de2 직접 사용자, JobsScreen·bulkDelete·집중 시험. 소스 후보만, 실 데이터 삭제·운영·A1 및 배포 없음."
+    },
+    {
+      "task_id": "FREE-IMAGE-MODEL-VARIANT-UI-LOCAL",
+      "parent_task_id": "FREE-IMAGE-GALLERY-BULK-DISMISS-LOCAL",
+      "owner": "CC-ECOM-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "무료이미지 만들기 모델 하위 구성 선택",
+      "status": "queued",
+      "delivery": "owner_reported_followup_after_gallery",
+      "sha": "d9c623d94",
+      "next": "갤러리 작업 뒤 기존 엔진 목록/variantId 계약을 사용하는 웹 로컬 후보.",
+      "evidence": "msg_71949dc42de2 두 번째 직접 지시. 기존 엔진·운영·A1 및 배포 없음."
+    },
     {
       "task_id": "WS-NOTION-CSV-CALENDAR-LOCAL",
       "parent_task_id": "WS-WORKSPACE-V168-PRODUCTION",
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
       "title": "Notion ZIP 날짜 하나인 표에 달력 보기 추가",
-      "status": "in_progress",
-      "delivery": "workspace_scope_confirmed_two_zip_paths_authorized",
-      "sha": "9e572de92",
-      "next": "기존 행·표 보존과 ZIP 두 경로의 집중 시험 및 정확 고정 패치, Mac 독립.",
-      "evidence": "사용자 질문 및 진단 msg_f4d1de7ce150, 문서만 188bff8e5. 기존 ZIP에는 보기가 없어 Table로만 가져오며 날짜 데이터는 유지. msg_d48293ba01cf → 공용 7개 호출 msg_21f4252a3fbc → A안 msg_e718d5225628. csv.ts 순수 보정 및 import.ts ZIP 두 호출과 시험만. 실제 값 있는 한 날짜로 결정될 때만; 기존 저장 표·단일 파일/AI·전역 UI·운영/DDL/배포 없음."
+      "status": "done",
+      "delivery": "four_local_paths_integrated_with_independent_unit_and_owner_pg_pass",
+      "sha": "fdf5d239195a6be599a53587f64f9b6d7eee82b5",
+      "next": "v1.69 묶음에 대기. 기존 저장 표 변경 없음.",
+      "evidence": "사용자 질문 및 진단 msg_f4d1de7ce150, 문서만 188bff8e5. 기존 ZIP에는 보기가 없어 Table로만 가져오며 날짜 데이터는 유지. msg_d48293ba01cf → 공용 7개 호출 msg_21f4252a3fbc → A안 msg_e718d5225628. csv.ts 순수 보정 및 import.ts ZIP 두 호출과 시험만. 실제 값 있는 한 날짜로 결정될 때만; 기존 저장 표·단일 파일/AI·전역 UI·운영/DDL/배포 없음. msg_6539d83864ff, SHA ca5a40bf139c6af3e2f6e664a0e30efad7d42a361c83e1390e2f90cc751e33e7 정확 4경로·strict. 작성자 단위 634/634, PG 통합 1574/9스킵 및 신규 3/3. Mac msg_9f3c9b03d84c 8/8 및 ZIP 두 경로 정적, 격리 PG 미실행. msg_8c5ab5ae1d93→msg_d78a534114a8: local 4경로·tree 6b73eaa9080e4b407392478a77807364828db68f Master 대조. 문서 01d372aa7·ba7934a59."
     },
     {
       "task_id": "ENGINE-091-ADMIN-EGO-LINK",
@@ -69,11 +213,11 @@
       "owner": "CC-ECOM-01",
       "reviewer": "CX-MASTER-01",
       "title": "무료이미지 v1.13 모델 폴더 화면 운영 공개",
-      "status": "waiting_human",
-      "delivery": "one_scoped_production_build_decision_registered",
-      "sha": "6cd2093aa",
-      "next": "관리자 승인 뒤 세 경로 및 버전·A1 기존 blob 고정, 운영 1회와 Admin 로그인 검수.",
-      "evidence": "요청 0f3d5cd7-f9e8-43a2-a948-f9b73c6d1568. 무료음악 엔진 공개는 이미 완료했고 무료이미지 v1.12는 유지."
+      "status": "done",
+      "delivery": "v113_ready_public_alias_and_routes_verified",
+      "sha": "d9c623d94",
+      "next": "로그인 실기와 Admin 접근 조건은 별도.",
+      "evidence": "요청 0f3d5cd7-f9e8-43a2-a948-f9b73c6d1568. 무료음악 엔진 공개는 이미 완료했고 무료이미지 v1.12는 유지. CMD-20261128-018 사용자 직접 승인 msg_1bc9cd4a02d1; 요청 0f3d5cd7 종료. edc912ced 3경로 blob·d9c623d94 버전 Master 대조. msg_d462042b40b8→msg_5453a3d3c0a5. 고정 배포 tree f865e5cf2d2d6226fd884f37095364036f9f2d4f, 지문 a1737ad0d469ab386f7ecee0de08f25bab858ca0659594fa59efe242ca50143f, A1 제외. 1회·재시도 0, Master 공식 dpl_FVdUpw3g11EfSSn4kPdFAFFkqcmM Ready, /robots.txt·/ai.txt·/api/engine-latest 200, /engine 307, 엔진 최신 0.9.1. DB v1.13 담당 보고. 문서 47ec01831·a97b4fedc."
     },
     {
       "task_id": "AIF-CHARACTER-OPTIONS-EXTENDED",
@@ -105,11 +249,11 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-QA-01",
       "title": "AIF 추가 캐릭터 옵션의 모의 브라우저 검수",
-      "status": "queued",
-      "delivery": "mock_browser_assignment_sent",
+      "status": "done",
+      "delivery": "author_mock_browser_existing_saved_forms_verified",
       "sha": "2d9492fcc",
-      "next": "고정 390 및 데스크톱, 두 모드·실패 안내·기존 캐릭터 재열기 회수.",
-      "evidence": "msg_7019cde05630. 가짜 응답 및 격리로만 수행."
+      "next": "새 오류 위치 보정과 공개는 별도.",
+      "evidence": "msg_7019cde05630. 가짜 응답 및 격리로만 수행. msg_944b0860435c·msg_f4e812db648f 동일 보고. 고정 후보, 옵션/미리보기/두 모드/키 422 버튼/390px 넘침0/기존·신규 저장 캐릭터 재열기. 13캡처 및 보고 SHA 31b4ad2a3146a9f7dfe2ec56a6e571c696031947c447e0524a35083643ffbc3c. 실 API·운영 없음."
     },
     {
       "task_id": "BLOG-COLLECTOR-SEO-KEYWORD-RELEASE-PREFLIGHT",
@@ -132,8 +276,8 @@
       "status": "queued",
       "delivery": "local_only_exact_release_candidate_sent",
       "sha": "b520d5156",
-      "next": "로컬 후보/ZIP SHA·확장 기준 실패 대조를 회수한 다음 SEO 한 회 순번.",
-      "evidence": "msg_ad08cbd546c3. 승인 4앱 순서의 SEO만 먼저, v2.31 버전·확장 ZIP·기존 명칭, 다른 미배포 제외. 공유 쓰기·Vercel/DB/비용 0."
+      "next": "기존 확장 고정 준비는 유지. Perplexity 등급 v2 및 기본 호출 이관 검수 뒤 최종 후보·원격 순번.",
+      "evidence": "msg_ad08cbd546c3. 승인 4앱 순서의 SEO만 먼저, v2.31 버전·확장 ZIP·기존 명칭, 다른 미배포 제외. 공유 쓰기·Vercel/DB/비용 0. msg_cfae6cfcfed9 직접 지시 이후 초기 SEO 사용자가 인지한 기본 검색 동작과 새 등급을 별도로 대조한다."
     },
     {
       "task_id": "ENGINE-091-PUBLIC-RELEASE-PREFLIGHT",
@@ -7814,11 +7958,11 @@
       "owner": "CC-REALTY-01",
       "reviewer": "CX-MASTER-01",
       "title": "부동산 시장 조사 오류 원문 차단",
-      "status": "reviewing",
-      "delivery": "three_isolated_paths_14_pass_one_skip_owner_ack_integration_pending",
+      "status": "done",
+      "delivery": "reconnected_owner_scope_verified_and_product_integrated",
       "scopeRef": "real_estate_sales/src/lib/ai/{sentiment,perplexityErrors}.ts; tests/perplexitySentiment.test.mjs",
-      "next": "두 앱 공용 등록과 별도 공유 순서가 정해지면 검토를 이어간다.",
-      "evidence": "msg_4242961dd50a / 0bb59125b. 기준 tree d3528fbcf0a87f45d872e331c743570824186de7. 공용 사본 표와 스크립트는 별도 순서, 기존 다른 API/DB catch 및 예약 변경 제외. term_46b4cd4b… 전달 실패 879ca0ee-b58f-4508-9b7b-af194021a80b, 새 확인 메시지 msg_e3812b815006에 msg_8705ee90780d 수신·미착수. 현 담당 Claude-realstate term_bae5ec02…이 주인님 지시로 다른 세션 대기. 인계 15e692172. 이전 새 세션 대기 msg_8705ee90780d를 msg_dad180c5d1ba에서 명시 철회, 현 Claude-realstate가 기존 범위 착수. msg_6df36e5c36f9, patch c42daaa40c0063fc33cfe5c1313d103880b59d870d7706b64bcdc16a08b6ce2e, 합성 14 PASS/1 skip. 읽기 상태 회신 msg_19ca7ea66c52, Claude-realstate 수락 msg_8feb332c7675."
+      "next": "제품 로컬 반영 완료. 공용 등록 한 줄·미배포 기록은 Master 조정.",
+      "evidence": "msg_4242961dd50a / 0bb59125b. 기준 tree d3528fbcf0a87f45d872e331c743570824186de7. 공용 사본 표와 스크립트는 별도 순서, 기존 다른 API/DB catch 및 예약 변경 제외. term_46b4cd4b… 전달 실패 879ca0ee-b58f-4508-9b7b-af194021a80b, 새 확인 메시지 msg_e3812b815006에 msg_8705ee90780d 수신·미착수. 현 담당 Claude-realstate term_bae5ec02…이 주인님 지시로 다른 세션 대기. 인계 15e692172. 이전 새 세션 대기 msg_8705ee90780d를 msg_dad180c5d1ba에서 명시 철회, 현 Claude-realstate가 기존 범위 착수. msg_6df36e5c36f9, patch c42daaa40c0063fc33cfe5c1313d103880b59d870d7706b64bcdc16a08b6ce2e, 합성 14 PASS/1 skip. 읽기 상태 회신 msg_19ca7ea66c52, Claude-realstate 수락 msg_8feb332c7675. msg_b003e3a5d209→msg_8bddedb41b0e→msg_1d9ef4bbc462. 현 tree d3528fbc… 일치 및 기존 패치/공용 사본 규칙 대조. 별도 e5241f33e 반영."
     },
     {
       "task_id": "B2B-20261119-HOMETABS",
@@ -13838,12 +13982,6 @@
   ],
   "humanActions": [
     {
-      "condition": "무료이미지 v1.13 모델 폴더 표시 운영 전환",
-      "action": "수정 요청함 0f3d5cd7-f9e8-43a2-a948-f9b73c6d1568에서 한 회 여부 결정.",
-      "recommendation": "공개 엔진 0.9.1과 표시만, A1 제외, 이전 엔진 생략. Claude-ebiz 단일 배포와 Admin 실기.",
-      "evidence": "msg_17950841c2ce / msg_880cd2a179e2"
-    },
-    {
       "condition": "AI 업무 플래너 v1.16 보안 패치 배포 승인",
       "action": "수정 요청함 3efe8a3c-adb0-4b77-a48b-521ba9e7dd01에서 Vercel 운영 빌드 1회 여부 결정.",
       "recommendation": "Claude-workspace에 보안 lock/패키지와 버전만 한 회 허용. 재시도·다른 기능·DDL 제외.",
@@ -14732,42 +14870,42 @@
   "sessionReviews": [
     {
       "owner": "CC-WORKSPACE-01",
-      "state": "Workspace v1.68 운영, Planner 보안 승인 대기. ZIP 달력 보기 없음의 사용자 질문과 공용 호출 범위 확인.",
-      "next": "기존 가져오기 7개 동작은 유지하고 ZIP 두 경로의 좁은 후보 검수.",
-      "evidence": "msg_f4d1de7ce150 / 188bff8e5 / msg_21f4252a3fbc / msg_e718d5225628",
-      "reviewedAt": "2026-11-27T17:04:22.461Z",
+      "state": "Notion ZIP 달력 4경로 로컬 완료.",
+      "next": "v1.69 미배포 묶음; 플래너 보안 요청 별도.",
+      "evidence": "fdf5d2391 / msg_9f3c9b03d84c",
+      "reviewedAt": "2026-11-27T17:26:17.066Z",
       "evidenceLevel": "Master read-only audit of the current board, evidence and session availability; execution and approval tracked separately."
     },
     {
       "owner": "CC-B2B-BACK-01",
-      "state": "무료이미지 v1.12 정확한 세 경로 후보 Mac 51/51 수용.",
-      "next": "운영 후속은 EBiz, 기존 B2B Lab 조건 유지.",
-      "evidence": "msg_b68e9ae5dcf5 / msg_880cd2a179e2",
-      "reviewedAt": "2026-11-27T16:59:17.314Z",
+      "state": "역할 및 현 주소 재확인, 0114 네 경로는 기존 변경과 겹침 없음.",
+      "next": "S70 기존 Lab 권한/0108 인계 대기.",
+      "evidence": "msg_3e9c599ace38 / msg_0895f439c125",
+      "reviewedAt": "2026-11-27T17:26:17.066Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
       "owner": "CC-B2B-FRONT-01",
-      "state": "새 주소 term_383c3540 확인. 무료이미지 속도 표 2경로 로컬 커밋 수용.",
-      "next": "현재 B2B Lab 승인 범위 유지. 무료이미지 후보는 별도 공개 지시 때만.",
-      "evidence": "msg_679dd56cb958 / 23b32dca4",
-      "reviewedAt": "2026-11-27T16:14:18.532Z",
+      "state": "모바일 같은 탭·캐시 복원 모의 반환.",
+      "next": "승인된 실몰/상품/장비 확인 전 운영·Lab 실행 안 함.",
+      "evidence": "msg_0f4e0ff60e44",
+      "reviewedAt": "2026-11-27T17:26:17.066Z",
       "evidenceLevel": "Master read-only audit of the current board, evidence and session availability; execution and approval tracked separately."
     },
     {
       "owner": "CC-ECOM-01",
-      "state": "무료이미지 세 경로 공개 준비 검토 완료.",
-      "next": "별도 공개 결정 0f3d5cd7-f9e8-43a2-a948-f9b73c6d1568.",
-      "evidence": "msg_17950841c2ce",
-      "reviewedAt": "2026-11-27T16:59:17.314Z",
+      "state": "무료이미지 v1.13 운영 한 회 확인. 새 갤러리와 모델 하위 구성은 기존 담당 순차.",
+      "next": "Admin 로그인 부분 검수 별도, 새 두 작업은 로컬.",
+      "evidence": "msg_5453a3d3c0a5 / msg_175b10dcd3fa / msg_71949dc42de2",
+      "reviewedAt": "2026-11-27T17:26:17.066Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
       "owner": "CC-BLOG-01",
-      "state": "SEO 겹침 국소 보정 및 키워드 공개 사전 대조 확인.",
-      "next": "SEO v2.31 확장 ZIP 고정 뒤 한 회 순번. 키워드는 SEO 검수 뒤.",
-      "evidence": "msg_bbbc62702bc5 / msg_7612b50250a6 / msg_ad08cbd546c3",
-      "reviewedAt": "2026-11-27T16:59:17.314Z",
+      "state": "회원 Perplexity API 등급 v2 Mac 22/22 수용.",
+      "next": "기본 호출 지원 경로의 SEO 격리 이후 공개 후보 대조.",
+      "evidence": "msg_30f7cc03700a / msg_23cef621d0c9",
+      "reviewedAt": "2026-11-27T17:26:17.066Z",
       "evidenceLevel": "Master audited exact evidence and separates delivery, acceptance and execution."
     },
     {
@@ -14780,18 +14918,18 @@
     },
     {
       "owner": "CC-MUSIC-01",
-      "state": "Windows 엔진 0.9.1·무료음악 v1.76 한 회 운영 전환 확인.",
-      "next": "기존 파일 보존·무료이미지 화면 별도.",
-      "evidence": "msg_b934e4128d15 / dpl_74e6E6n6bX4EqcvafrbtEty1yrGk",
-      "reviewedAt": "2026-11-27T16:59:17.314Z",
+      "state": "0.9.1 메인 PC 실제 브라우저 링크 통과.",
+      "next": "공개 0.9.1 유지, 확인 창 앱 이름 후보는 차후.",
+      "evidence": "msg_0044096cd63b / 74551d11d",
+      "reviewedAt": "2026-11-27T17:26:17.066Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
       "owner": "CC-REALTY-01",
-      "state": "운영 alias 상가 v1.37 확인. 실거래 뉴스 요약 활성 0·회차 0 보고.",
-      "next": "구 주소 미연결. Perplexity 사전 확인은 재연결 후. C1·상가 카카오 기존 조건 유지.",
-      "evidence": "msg_6daeffb0d043 / 69bcda573 / dpl_AHbN2wmNmFs2rbWowHLNkqwQDL / terminal_not_found fd2bf15d",
-      "reviewedAt": "2026-11-27T15:37:54.808Z",
+      "state": "새 Orca 주소 확인, 실거래 조사 오류 e5241f33e 로컬 완료.",
+      "next": "공용 등록과 미배포 기록은 Master 조정, 기존 부동산 실제 조건 유지.",
+      "evidence": "msg_b003e3a5d209 / msg_74939a25b227",
+      "reviewedAt": "2026-11-27T17:26:17.066Z",
       "evidenceLevel": "Master read-only audit of the current board, evidence and session availability; execution and approval tracked separately."
     },
     {
@@ -14804,18 +14942,18 @@
     },
     {
       "owner": "CX-QA-01",
-      "state": "무료이미지 51/51 및 추가 캐릭터 옵션/기존 저장 검수 반환.",
-      "next": "새 후보 및 브라우저 결과 독립 확인.",
-      "evidence": "msg_880cd2a179e2 / msg_e85766c908d2",
-      "reviewedAt": "2026-11-27T16:59:17.314Z",
+      "state": "SEO 등급 22/22·ZIP 달력 8/8·캐릭터 v2 37/37 독립 반환.",
+      "next": "새 고정 후보만 이어감.",
+      "evidence": "msg_30f7cc03700a / msg_9f3c9b03d84c / msg_9c9862113ce2",
+      "reviewedAt": "2026-11-27T17:26:17.066Z",
       "evidenceLevel": "Master audited disclosed evidence and delivery separately from actual execution."
     },
     {
       "owner": "CC-SNS-01",
-      "state": "AIF 추가 옵션 8경로 Mac 모의 수용.",
-      "next": "고정 모의 브라우저 및 후속 보고.",
-      "evidence": "msg_e85766c908d2 / msg_7019cde05630",
-      "reviewedAt": "2026-11-27T16:59:17.314Z",
+      "state": "캐릭터 두 모드·기존 저장 모의 화면 확인, 오류 위치 확정 v2 Mac 37/37.",
+      "next": "v2 정확 2경로 로컬 반영, 공개 순번 승인 별도.",
+      "evidence": "msg_944b0860435c / msg_9c9862113ce2 / msg_38e6c81766be",
+      "reviewedAt": "2026-11-27T17:26:17.066Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
@@ -14830,10 +14968,10 @@
   "categoryReviews": [
     {
       "category": "업무자동화",
-      "stage": "Planner v1.15·Workspace v1.68 운영. Planner 보안 후보 준비, Notion ZIP 달력 보기 후보 배정.",
-      "next": "플래너 3efe8a3c 승인 대기. ZIP 달력 격리 두 경로만.",
+      "stage": "Workspace v1.68 운영, 새 ZIP 달력 fdf5d2391 로컬 완료.",
+      "next": "v1.69 후보 대기, 플래너 보안 별도.",
       "coordinator": "Workspace / Master",
-      "reviewedAt": "2026-11-27T17:04:22.461Z"
+      "reviewedAt": "2026-11-27T17:26:17.066Z"
     },
     {
       "category": "이커머스",
@@ -14851,10 +14989,10 @@
     },
     {
       "category": "이미지",
-      "stage": "무료이미지 v1.12 운영, v1.13 A1 제외 3경로 후보 독립 통과.",
-      "next": "별도 운영 한 회 결정 0f3d5cd7-f9e8-43a2-a948-f9b73c6d1568.",
+      "stage": "무료이미지 v1.13 운영 1회 및 Admin API 확인.",
+      "next": "로그인 폴더·375px 미실행, 후속 갤러리/구성 로컬.",
       "coordinator": "Ecom·AGY / Master",
-      "reviewedAt": "2026-11-27T16:59:17.314Z"
+      "reviewedAt": "2026-11-27T17:26:17.066Z"
     },
     {
       "category": "쓰레드",
@@ -14886,10 +15024,10 @@
     },
     {
       "category": "블로그",
-      "stage": "SEO 글감 카드 보정 및 키워드 모의 검수 확인.",
-      "next": "SEO v2.31 확장 후보 준비 뒤 순차.",
+      "stage": "회원 Perplexity API 등급별 모델 SEO 독립 통과.",
+      "next": "기본 호출이 지원되는 경로로 바뀌는 후보 검수 후 SEO.",
       "coordinator": "Blog / Master",
-      "reviewedAt": "2026-11-27T16:59:17.314Z"
+      "reviewedAt": "2026-11-27T17:26:17.066Z"
     },
     {
       "category": "네이버",
@@ -14914,10 +15052,10 @@
     },
     {
       "category": "부동산",
-      "stage": "상가 매물 알림 운영 v1.37 별칭 직접 확인. 실거래 뉴스 요약 활성 0·회차 0 보고.",
-      "next": "실제 요약은 승인된 발생 회차 뒤. 카카오 요청 87d31907, C1 보류 및 기존 Perplexity 새 담당 주소 확인. CSV 공유 미커밋 정리 뒤 같은 상태 반영.",
+      "stage": "상가 v1.37 운영 확인 유지, Claude-realstate 새 주소와 오류 차단 로컬.",
+      "next": "공용 등록과 미배포 순서 Master, 기존 요약·카카오 검수 조건 유지.",
       "coordinator": "Realty / Master",
-      "reviewedAt": "2026-11-27T15:37:54.808Z"
+      "reviewedAt": "2026-11-27T17:26:17.066Z"
     },
     {
       "category": "디자인",
