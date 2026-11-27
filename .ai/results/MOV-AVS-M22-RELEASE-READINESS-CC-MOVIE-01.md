@@ -59,3 +59,13 @@
 ## 6. 비용
 
 빌드 누적 2회(실패 1, 성공 1, 주인님 승인 안). 임시 별칭 연결·제거 비용 없음. DB 쓰기는 시험 계정 편집 insert 2·update 1. 외부 유료 호출 0.
+
+## 7. 운영 배포 v1.39와 운영 재검수 (2026-11-28)
+
+- 배포: 주인님 채팅 「AVS M2-2 배포 승인」, Master 순번 `msg_80ba65b33182`. 범위는 공유 HEAD 전체(버전 `c9effb37b`, 트리 `10d7e476`). 격리 폴더 시험 183/183·tsc 0·`next build` 통과 → 빌드 1회 `dpl_6yvnrDTPuBGJPXQ4KWpqoA2hHbdC`(`ai-video-studio-ksk0s3q3r`) Ready·공식 별칭 연결·DB v1.39. 복귀 기준은 v1.38 `dpl_DJdn1HC73Uhf5XmcZvugRAb9Go5M`.
+- 두 트랙(무비용, Master `msg_6d7aa476c6d2`): 갤러리 Veo+Omni는 원음 「소리 트랙이 없는 파일」 보류, 립싱크 원음 -18.7 LUFS 그대로 좋음(100% 위로 안 키움). 내 PC `loud-6s.mp4`(ffmpeg -11.8 LUFS)+Suno 곡 → 원음 -11.8 LUFS(일치)→77%, 배경음악 -14.5 LUFS 80→100%, 두 칸 적용 1회 → 다시 재기 77%·100%. 저장 `75d9c029`(clipVolume 0.77·music.volume 1) → 새로 시작 → 불러오기에서 볼륨 복원.
+- 내레이션(유료 1회, 주인님 「둘 다 진행」·Master `msg_964e936030ca`): Gemini 3.8 Flash-Lite TTS 20자 3.4초 → 내레이션 트랙 -15.3 LUFS(ffmpeg 일치) 그대로 좋음, 원음 꺼짐·배경음악 없음 보류 표시. 음성은 저장소에 남지 않음(응답으로만 받음), 편집은 저장하지 않음.
+- 무음 자르기 M1 실제 렌더(유료 각 1회): 내 PC 합성 `silence-talk.mp4` 44.9초(Windows 음성, 긴 쉼 5곳 2.4~3.1초) → 받아쓰기 Gemini 3.5 Flash Lite(43초, 9문장)·구간 고르기 Claude Haiku 5.5(후보 2) → 화면 「무음 5곳」, 0:01~0:33 구간 22초·장면 6개. 남길 쉼 0.1초로 바꾸면 21.2초, 줄일 쉼은 최대 1.2초로 맞춰짐, 기본값 복귀. 브라우저 렌더 22.0초·720×1280·h264/aac, ffmpeg로 긴 쉼 0곳(남은 0.87초는 원본 0.86초 쉼, 기준 1.2초 아래).
+- 정리·자료 변화: 저장소 `ai-video-studio/<시험계정>/clip/` 임시 파일 0, `avs_edits` 4→5(두 트랙 저장 1행), `avs_generations` 27·`member_assets` 220 그대로, 갤러리 저장 0. 사용 기록 `edit_save` 1·`edit_voice` 1·`clip_transcribe` 1·`clip_pick` 1. 증거 `D:/avs-m22-evidence-claudevideo/v139-*.png`·`v139-m1-render.mp4`.
+- 아직 안 한 것: 사람 마우스 실제 더블클릭, 내레이션이 목표보다 큰 경우의 내레이션 볼륨 적용, 1080p 렌더.
+- 비용: Vercel 빌드 1회, 시험 계정 키 유료 3회(TTS·받아쓰기·구간 고르기, 합계 약 10원 안쪽).
