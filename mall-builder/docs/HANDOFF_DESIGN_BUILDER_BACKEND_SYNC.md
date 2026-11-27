@@ -26,7 +26,7 @@
 ### 지금 만지는 파일
 | 쪽 | 파일·폴더 | 목적 | 시작 | 예상 끝 |
 |---|---|---|---|---|
-| 프론트 Claude-macb2bfront | `(shop)/cart/guest-cart.tsx`·`(shop)/notices/[id]/page.tsx`(배너 한 줄씩)·`tests/page-banners.test.mjs`·`docs/PLAN_20261128_E7_PAGE_BANNERS.md`·`docs/DESIGN_BUILDER_TRACKER.md` | E7 1차 마무리 — 비회원 장바구니·공지 상세(기존 cart·notices 키, DB 0) | 2026-11-28 | 2026-11-28 |
+| — | — | — | — | — |
 
 
 ## 1. 주고받는 메시지
