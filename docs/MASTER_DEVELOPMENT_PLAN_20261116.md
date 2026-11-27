@@ -3961,3 +3961,4 @@ AG-UI가 사용자 지시로 제출한 [발견 사항 8건](BACKLOG_20261127_AG_
 ### 2026-11-27 16:39 KST — 공급사 하위 세 파일 공유 반영 등록
 
 - **AG-UI.** 공급사 재초대 버튼, 상품 승인 대기 목록 6개, 공급사 초대 폼 7개의 44px 합성 검수와 375px 가로 넘침 0, 키보드·라벨·쓰기 0을 확인했다. 패치와 결과 파일의 지문 및 현재 공유 기준에서 적용 가능성을 대조했다. 공유 범위는 `mall-builder/src/app/s/[store]/admin/suppliers/reinvite-button.tsx`, `mall-builder/src/app/s/[store]/admin/suppliers/pending-products.tsx`, `mall-builder/src/app/s/[store]/admin/suppliers/invite-form.tsx`다. 패치 SHA-256 `c70e7615e7246104d960575863408d8d9d1b48783f6a1337a72001075000782b`. 세 파일 단일 커밋과 해제 뒤 후속을 판정한다. 부모 화면과 쿠폰의 기존 편집을 보존하고 실제 초대·승인·배포는 후속이다(`msg_77035b06b70a`).
+- 등록 `ce6322ddf` 뒤 AG-UI에 공급사 하위 세 파일의 로컬 반영을 전달했다. SNS 단계 C는 격리 검수 범위를 유지한다(`msg_b769c5454198`).
