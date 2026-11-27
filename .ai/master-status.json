@@ -8215,8 +8215,8 @@
       "title": "Machine-specific QA role split and tester naming",
       "sha": "",
       "scopeRef": "docs/MASTER_DEVELOPMENT_PLAN_20261116.md; docs/roles/codex-master.md; pending canonical team/role registry sync",
-      "next": "Once the concurrent dirty team/QA/role/index files are released, synchronize AdminPC role ID CX-QA-ADMIN-01 / tester-adminpc across .ai/TEAM.md, docs/AI_TEAM_TESTER.md, docs/roles/README.md, docs/ACTIVE_WORK.md and generated manifest; refresh AdminPC terminal address before dispatch.",
-      "evidence": "User clarified MacMini primary QA/debugger/improvement proposer and AdminPC RTX 5080/64GB image/video/music rendering tester. Existing AdminPC terminal term_43bdecaf-fbb8-4c5e-90cd-016d401bb4ff is stale; Admin terminal list empty. Current shared role/QA docs are dirty from another session and preserved."
+      "next": "Review MacMini msg_298b9633ff9d report and integrate exact registration changes once shared docs are clear; refresh AdminPC terminal address before assigning rendering test.",
+      "evidence": "User clarified MacMini primary QA/debugger/improvement proposer and AdminPC RTX 5080/64GB image/video/music rendering tester. Existing AdminPC terminal term_43bdecaf-fbb8-4c5e-90cd-016d401bb4ff is stale; Admin terminal list empty. Current shared role/QA docs are dirty from another session and preserved. MacMini role-doc update dispatched msg_298b9633ff9d; receipt/result pending."
     }
   ],
   "programOverrides": [
