@@ -192,3 +192,118 @@ test("작업 메뉴의 보관함 링크가 활성화되고 별도 화면에 공�
   assert.match(page, /<h1[^>]*>.*보관함<\/h1>/);
   assert.match(page, /불러오는 중/);
 });
+
+// 2026-11-27 Claude-video(CC-MOVIE-01) MVS-ARCHIVE-DELETE-DB-ERROR — 보관 삭제의 조회·행 삭제 DB 오류를 성공으로 숨기지 않는다.
+// 실제 저장소·DB 없음(모의). 「없는 파일 remove가 오류 없이 통과」는 Supabase Storage 동작을 모의로 가정한 것이라 실제 저장소로는 미검증.
+const RAW_DB = "SYNTHETIC_DB_ERROR_DO_NOT_LEAK";
+function loadDelete({ row = { output_path: path }, lookupError = null, removeError = null, deleteErrors = [null] } = {}) {
+  const calls = [];
+  let deletes = 0;
+  const admin = {
+    from(table) {
+      assert.equal(table, "mvs_renders");
+      const filters = {};
+      let deleting = false;
+      const query = {
+        select() { return this; },
+        delete() { deleting = true; return this; },
+        eq(column, value) { filters[column] = value; return this; },
+        maybeSingle() {
+          calls.push(["lookup", { ...filters }]);
+          return Promise.resolve(lookupError ? { data: null, error: { message: RAW_DB } } : { data: row, error: null });
+        },
+        then(resolve, reject) {
+          if (!deleting) return Promise.resolve({ data: [] }).then(resolve, reject);
+          calls.push(["delete", { ...filters }]);
+          const err = deleteErrors[Math.min(deletes++, deleteErrors.length - 1)];
+          return Promise.resolve({ error: err ? { message: RAW_DB } : null }).then(resolve, reject);
+        },
+      };
+      return query;
+    },
+    storage: {
+      from(bucket) {
+        assert.equal(bucket, archive.RENDER_BUCKET);
+        return {
+          async remove(paths) {
+            calls.push(["remove", paths]);
+            return removeError ? { data: null, error: { message: RAW_DB } } : { data: [], error: null };
+          },
+        };
+      },
+    },
+  };
+  const renders = loadModule("../src/lib/music/renders.ts", {
+    "server-only": {},
+    "@/lib/supabase/admin": { createAdminClient: () => admin },
+    "@/lib/storage/storageQuota": storageQuota,
+    "./renderArchive": archive,
+  });
+  return { renders, calls };
+}
+async function rejectsWith(promise, status, pattern) {
+  let caught;
+  try { await promise; } catch (err) { caught = err; }
+  assert.ok(caught, "예외가 나야 한다");
+  assert.equal(caught.status, status);
+  if (pattern) assert.match(caught.message, pattern);
+  assert.ok(!String(caught.message).includes(RAW_DB), "DB 오류 원문을 싣지 않는다");
+  return caught;
+}
+
+test("보관 삭제 정상: 본인 행 조회 → 파일 1회 → 본인 조건 행 삭제 1회", async () => {
+  const { renders, calls } = loadDelete();
+  await renders.deleteRender(userId, id);
+  assert.deepEqual(calls, [
+    ["lookup", { id, user_id: userId }],
+    ["remove", [path]],
+    ["delete", { id, user_id: userId }],
+  ]);
+});
+
+test("보관 삭제: 저장소 오류는 500이고 행 삭제를 시도하지 않는다", async () => {
+  const { renders, calls } = loadDelete({ removeError: true });
+  await rejectsWith(renders.deleteRender(userId, id), 500, /파일을 지우지 못했습니다/);
+  assert.equal(calls.filter((c) => c[0] === "delete").length, 0);
+});
+
+test("보관 삭제: 없는 행은 404이고 파일·행을 건드리지 않는다", async () => {
+  const { renders, calls } = loadDelete({ row: null });
+  await rejectsWith(renders.deleteRender(userId, id), 404);
+  assert.deepEqual(calls.map((c) => c[0]), ["lookup"]);
+});
+
+test("보관 삭제: 조회 DB 오류는 404가 아니라 500이며 파일·행을 건드리지 않는다", async () => {
+  const { renders, calls } = loadDelete({ lookupError: true });
+  await rejectsWith(renders.deleteRender(userId, id), 500, /지우지 못했습니다/);
+  assert.deepEqual(calls.map((c) => c[0]), ["lookup"]);
+});
+
+test("보관 삭제: 행 삭제 DB 오류는 성공으로 숨기지 않고 500", async () => {
+  const { renders } = loadDelete({ deleteErrors: [true] });
+  await rejectsWith(renders.deleteRender(userId, id), 500, /보관 기록을 지우지 못했습니다/);
+});
+
+test("보관 삭제: 행 삭제 실패 뒤 같은 요청을 다시 보내면 회복된다(모의: 없는 파일 remove는 오류 없음)", async () => {
+  const { renders, calls } = loadDelete({ deleteErrors: [true, null] });
+  await rejectsWith(renders.deleteRender(userId, id), 500);
+  await renders.deleteRender(userId, id);
+  assert.deepEqual(calls.map((c) => c[0]), ["lookup", "remove", "delete", "lookup", "remove", "delete"]);
+});
+
+test("보관 삭제 API: DB 오류면 ok:true 없이 500, 정상이면 200 ok:true, 없음 404", async () => {
+  const json = (body, init = {}) => ({ status: init.status ?? 200, body });
+  for (const [mode, status, ok] of [["db", 500, false], ["ok", 200, true], ["missing", 404, false]]) {
+    const { renders } = loadDelete(mode === "db" ? { deleteErrors: [true] } : mode === "missing" ? { row: null } : {});
+    const route = loadModule("../src/app/api/music/renders/[id]/route.ts", {
+      "next/server": { NextResponse: { json } },
+      "@/lib/apiGuard": { authorize: async () => ({ ok: true, auth: { user: { id: userId } } }), errorJson: (error, s) => json({ error }, { status: s }) },
+      "@/lib/music/renders": renders,
+      "@/lib/music/renderArchive": archive,
+    });
+    const res = await route.DELETE(new Request("http://x"), { params: Promise.resolve({ id }) });
+    assert.equal(res.status, status, mode);
+    assert.equal(res.body.ok === true, ok, mode);
+    assert.ok(!JSON.stringify(res.body).includes(RAW_DB), mode);
+  }
+});

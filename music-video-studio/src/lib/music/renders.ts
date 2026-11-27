@@ -100,9 +100,13 @@ export async function listRenders(userId: string) {
 /** 보관한 완성본 지우기(파일 먼저, 그다음 행) */
 export async function deleteRender(userId: string, id: string) {
   const admin = createAdminClient();
-  const { data } = await admin.from("mvs_renders").select("output_path").eq("id", id).eq("user_id", userId).maybeSingle();
+  // 조회·행 삭제의 DB 오류를 「없음」이나 성공으로 숨기지 않는다(MVS-ARCHIVE-DELETE-DB-ERROR). 오류 원문은 싣지 않는다.
+  const { data, error: lookupError } = await admin.from("mvs_renders").select("output_path").eq("id", id).eq("user_id", userId).maybeSingle();
+  if (lookupError) throw new RenderError(500, "지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
   if (!data) throw new RenderError(404, "보관한 완성본을 찾지 못했습니다. 이미 지워졌을 수 있습니다.");
   const { error: e1 } = await admin.storage.from(RENDER_BUCKET).remove([data.output_path as string]);
   if (e1) throw new RenderError(500, "파일을 지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
-  await admin.from("mvs_renders").delete().eq("id", id).eq("user_id", userId);
+  // 파일을 지운 뒤 행 삭제가 실패하면 실패로 알린다 — 같은 버튼을 다시 누르면 행을 찾아 다시 지운다.
+  const { error: deleteError } = await admin.from("mvs_renders").delete().eq("id", id).eq("user_id", userId);
+  if (deleteError) throw new RenderError(500, "보관 기록을 지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
 }
