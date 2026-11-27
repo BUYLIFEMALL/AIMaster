@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T02:36:00.000Z",
-  "method": "2026-11-27 11:36 KST: scheduled Master inspection and eight Orca messages. Reconciled Harness ownerCoverage, source and worker status, queue, recent Git and result evidence, and issued one Design priority instruction.",
+  "checkedAt": "2026-11-27T02:40:00.000Z",
+  "method": "2026-11-27 11:40 KST: reconciled eleven Orca reports, manual checklist 82/83, B2B draft scopes, Codex-ebiz succession and video/SNS follow-ups.",
   "tasks": [
     {
       "task_id": "ENGINE-089-STARTUP-PRODUCT-READ-1B",
@@ -8211,11 +8211,11 @@
       "owner": "CC-B2B-BACK-01",
       "reviewer": "CX-MASTER-01",
       "status": "blocked",
-      "delivery": "number_reserved_preparation_sent_ack_pending",
+      "delivery": "external_draft_hash_verified_isolated_validation_followup",
       "title": "B2B 공급사 정산 동시 지급 방지",
       "scopeRef": "mall-builder/supabase/migrations/0111_supplier_settlement_lock.sql (reserved); 0056 and existing runner read-only",
-      "next": "Codex-backend term_9a4f708b-d859-42c8-af32-c955cc4a500b may prepare the patch and verification plan outside shared tracked files. Exact shared file reservation and author handoff must be reconciled before product edit. 0110 remains reserved for its prior purpose.",
-      "evidence": "msg_72025cef1b5f, msg_c0fba8233ef4; no 0111 file in mall-builder or matching commits in local refs; .ai/FILE_OWNERSHIP.md and docs/ACTIVE_WORK.md have pre-existing edits. Preparation-only reply msg_c7ab9f8ea738; no DB application."
+      "next": "Check scope and isolated fixture approval before testing the frozen 0111 in synthetic data. Shared edit awaits exact registration. Coordinate existing 0108 author before any runner edit.",
+      "evidence": "msg_5021a1e3e264; external SQL SHA256 81af330d94fb0f78d07ff41ed5dfd2c4b64be64977a45d704cca9c2ec5b111c9 and validation file hash verified. Existing 5/5 ran a different digest. Follow-up msg_9ae9e3193878."
     },
     {
       "task_id": "AIF-STAGE2-23PATH-INDEPENDENT-QA",
@@ -8260,7 +8260,7 @@
       "delivery": "anonymous_step_owner_evidence_received",
       "title": "상세페이지 v1.50 일반 계정 로그인 후 원래 화면 복귀",
       "next": "Resume after user signs in with the designated account.",
-      "evidence": "msg_c2d25d97448c; handoff 5b28e5657; ownership release 0c46fbb4b. fe54d016d records Codex-ebiz handoff and candidate synthetic checks 10/10; successor acceptance unconfirmed."
+      "evidence": "msg_c2d25d97448c; handoff 5b28e5657; ownership release 0c46fbb4b. fe54d016d records Codex-ebiz handoff and candidate synthetic checks 10/10. Successor accepted in msg_9f82812b0ae1."
     },
     {
       "task_id": "AG-MANUAL-RENEWAL-WAVE-2D",
@@ -8277,23 +8277,23 @@
       "task_id": "AG-MANUAL-RENEWAL-WAVE-3",
       "owner": "AG-UI-01",
       "reviewer": "CX-MASTER-01",
-      "status": "dispatched",
-      "delivery": "terminal_only_sent_ack_unconfirmed",
+      "status": "done",
+      "delivery": "commits_and_checklist_verified",
       "title": "활성 앱 매뉴얼 Wave 3",
       "scopeRef": "P2/P3 44 active apps in docs/MANUAL_RENEWAL_AUDIT_20261127.md",
-      "next": "Collect grouped reports. F-01 scope with Front/Backend and common-guide proposals after Wave 3.",
-      "evidence": "Wave 2-D final msg_721e7c5bcd82; priority reply msg_e4b96e252811."
+      "next": "Mall-builder F-01 and common-guide link verification are tracked separately.",
+      "evidence": "msg_90027b370906 and msg_bd717cadb24e; 0e2e6aa2e and 06645156a; audit 82/83 counted."
     },
     {
       "task_id": "MOV-M3-SCRIBE-PREFLIGHT-20261127",
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
-      "status": "in_progress",
-      "delivery": "owner_reported_read_only_preflight",
+      "status": "done",
+      "delivery": "owner_report_and_preflight_artifact_reviewed",
       "title": "M3 Scribe 호출 비용과 입력 범위 사전 검토",
-      "sha": "d34b3cb3a",
-      "next": "Review the documented provider price, input constraints and single-run proposal before any trial.",
-      "evidence": "msg_e5769a52a583 and ownership commit d34b3cb3a."
+      "sha": "0352fa9a4",
+      "next": "Owner offline waveform comparison may continue. Provider call requires separate approval.",
+      "evidence": "msg_3dd5a79e816f, preflight report 0352fa9a4, release 1a08f9d70, offline comparison msg_7caf276e6633."
     },
     {
       "task_id": "WS-V167-IMPORT-LECTURE-LOCAL-20261127",
@@ -8305,6 +8305,51 @@
       "sha": "174c14d03",
       "next": "Real 570-page ZIP browser run, production lecture key/settings, and build remain gated.",
       "evidence": "msg_d64d9f13d0d9 owner 68/68; HEAD app diff two documentation files only. Reporter connected at term_8b6e9b94-b955-48f1-bcda-56db43080500."
+    },
+    {
+      "task_id": "B2B-F01-MALL-ADMIN-GUIDE",
+      "owner": "CC-B2B-FRONT-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "dispatched",
+      "delivery": "draft_only_sent_ack_pending",
+      "title": "몰 대표 관리자 가이드 F-01",
+      "scopeRef": "mall-builder/src/app/s/[store]/admin/guide/page.tsx and same admin directory admin-shell.tsx; existing owner access",
+      "next": "Review isolated draft and confirm shared path registration before product edit. Design reviews guide content.",
+      "evidence": "msg_790693b8087a, msg_48dfeb035674, Master dispatch msg_c16f54daeb5f."
+    },
+    {
+      "task_id": "AG-PLATFORM-GUIDES-LINK-AUDIT",
+      "owner": "AG-UI-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "dispatched",
+      "delivery": "read_only_followup_sent_ack_pending",
+      "title": "공통 가이드 정리 제안의 링크·되돌리기 검토",
+      "sha": "0e2e6aa2e",
+      "scopeRef": "F-02a/b, F-03~04, provider source citations for F-07",
+      "next": "Review replacement links and restoration proposal before any public or production changes.",
+      "evidence": "docs/PROPOSAL_20261127_PLATFORM_GUIDES_RENEWAL.md and Master reply msg_625a0c0b5d49."
+    },
+    {
+      "task_id": "ECOM-TO-EBIZ-20261127",
+      "owner": "CC-ECOM-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "in_progress",
+      "delivery": "succession_accepted_plan_registry_recorded_shared_registry_pending",
+      "title": "Codex-ebiz 이커머스·이미지 인수",
+      "sha": "fe54d016d",
+      "scopeRef": "GT1_Mega term_c5678ec1-5b91-41e0-bde2-5e24f6f3f7f6",
+      "next": "Codex-ebiz checks existing 0.8.9 installer and manifest gates. Synchronize canonical TEAM rows once pre-existing changes are reconciled.",
+      "evidence": "msg_02212a794fa6, msg_9222e1c633ea, accepted msg_9f82812b0ae1, connected terminal, Master reply msg_d8f63fb4cb38."
+    },
+    {
+      "task_id": "SNS-WEBTOON-INSTAGRAM-503-COPY",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "in_progress",
+      "delivery": "owner_reported_isolated_preparation",
+      "title": "웹툰 인스타 연결 상태 조회 오류 안내",
+      "next": "Await fixed candidate and scoped validation evidence. AIF Stage2 independent QA remains separate.",
+      "evidence": "msg_f4502922c80d; owner reported manuscript failure recovery PASS and isolated 503 UI adjustment."
     },
     {
       "task_id": "OPS-TEST-ROLE-ROUTING-20261127",
