@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T11:50:05.248Z",
+  "checkedAt": "2026-11-27T11:52:35.255Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -10,9 +10,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "Workspace 큰 ZIP 첨부 제외 안내 누락 진단",
       "status": "in_progress",
-      "delivery": "completion_dialog_missing_summary_isolated_two_path_sent",
-      "next": "Claude-workspace가 큰 ZIP 완료 창에 보이는 제외 목록의 격리 후보를 제출한다.",
-      "evidence": "운영 승인 ZIP 완료 화면에서 50MiB 초과 첨부 제외 안내 불관찰(89049ea65). 진단 배정 msg_d0220315acf8. 새 운영 업로드, 제품 편집, 카탈로그 변경 없음. 영어 기본명·다른 공간 최근 목록은 별도 관찰이며 접근 격리 결함 미확인. msg_39cbd36a67f8·1bdd73066 정정: 50MiB 초과 안내가 운영 본문에 존재. 완료 창의 지속 요약은 없고 지나가는 토스트만 있다. 고정 08a8a7a17 계열 기준 ImportPanel.tsx와 importPanelDom.test.ts 정확 두 경로 안 A 격리 승인 msg_2bfd193117c3. 작은 ZIP·서버 응답·운영 쓰기는 별도."
+      "delivery": "two_path_candidate_review_returned_ephemeral_notice",
+      "next": "Claude-workspace가 완료 창 전용 표시 및 기존 이력 형태를 보존하는 두 경로 후속 후보를 제출한다.",
+      "evidence": "운영 승인 ZIP 완료 화면에서 50MiB 초과 첨부 제외 안내 불관찰(89049ea65). 진단 배정 msg_d0220315acf8. 새 운영 업로드, 제품 편집, 카탈로그 변경 없음. 영어 기본명·다른 공간 최근 목록은 별도 관찰이며 접근 격리 결함 미확인. msg_39cbd36a67f8·1bdd73066 정정: 50MiB 초과 안내가 운영 본문에 존재. 완료 창의 지속 요약은 없고 지나가는 토스트만 있다. 고정 08a8a7a17 계열 기준 ImportPanel.tsx와 importPanelDom.test.ts 정확 두 경로 안 A 격리 승인 msg_2bfd193117c3. 작은 ZIP·서버 응답·운영 쓰기는 별도. msg_e90adca6e156 격리 후보 SHA 948a0c0200e75de94406008795667ead0399a726a5794291faa00b5a2a069de7, Master 정확 ImportPanel.tsx와 importPanelDom.test.ts 및 패치 확인. 작성자 DOM 12/12, 기준 표시 3실패, 전체 624/624·tsc 보고. Master 검수에서 화면 전용 제외 상세가 로컬 이력에 함께 저장되고 미연결 첨부의 본문 위치 표현이 과도함을 확인. 두 경로 내 결과 전용·이력 보존·간결한 제목 보완 msg_3063b7be305a. 공유·운영 반영 0."
     },
     {
       "task_id": "MUSIC-STUDIO-COVER-LYRICS-EXTEND-PAID-QA",
