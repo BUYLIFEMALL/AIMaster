@@ -1,6 +1,12 @@
 # 작업 중요 지침 — 에러 해결 기록 · 점검 체크리스트
 
 
+## 2026-11-27 [역할: video] 고정 후보를 배포 전 로컬 빌드 없이 올려 린트 오류로 빌드 실패 (`ai-video-studio` M2-2, Claude-video)
+- 증상: 시험·타입 검사·맥미니 정적 8/8을 통과한 고정 후보(앱 트리 `8fec16cc`)를 `vercel deploy --prod --skip-domain`으로 올렸더니 `next build` 린트 단계에서 `lib/audio/loudness.ts` 74:31 `prefer-const` 오류로 실패(빌드 1회 낭비, 운영 별칭은 v1.38 그대로).
+- 원인: `npm test`·`tsc`는 ESLint를 돌리지 않고, 격리 검수들도 린트를 확인하지 않았다. 배포 전 로컬 `next build`(무료)를 건너뛰었다.
+- 해결: 해당 줄을 `let`/`const`로 나눈 사본에서 로컬 `next build`·`npm test` 122/122 통과 확인 후 Master·주인님 재승인 요청(`msg_6e7c3b3f64c0`).
+- 다음부터: 고정 후보라도 배포 직전 그 트리 그대로 로컬 `next build`를 먼저 돌린다(DB 연결값이 없으면 `127.0.0.1:9` 같은 연결 안 되는 가짜 공개값으로). 미리보기 환경변수가 비어 있는 프로젝트(AVS는 Preview 0개)는 Preview 대신 `--prod --skip-domain`을 쓴다.
+
 ## 2026-11-27 [역할: ecommerce-image] 작업 폴더에서 코드 모양 시험이 거짓 실패 6건 (`free-image-studio`, 원인 `core.autocrlf=true`)
 
 - 증상: 한 줄 className만 고친 뒤 `npm test`가 263개 중 6개 실패(이동·잠금·읽기 순서 시험, 수정과 무관).
