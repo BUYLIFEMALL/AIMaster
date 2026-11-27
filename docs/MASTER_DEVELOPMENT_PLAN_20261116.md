@@ -3836,7 +3836,7 @@ AG-UI가 사용자 지시로 제출한 [발견 사항 8건](BACKLOG_20261127_AG_
 | AGY-Q-03 | P2 | B2B 직원·등급 P3 접근성 두 파일 | MacMini 독립 검수 후 제품 반영 판단 |
 | AGY-Q-04 | P3 | B2B 직원 초대 폼의 44px 표적 4곳 | Q-03 뒤 별도 범위 등록 |
 | AGY-Q-05 | P1 | Threads IMP-04~08 375px·키보드·ARIA 실측 | 고정 `1a594b91b`의 loopback 검수를 배정했다. 배포는 별도(`msg_e3553ec49ea3`, `msg_e361bbf73e9f`) |
-| AGY-Q-06 | P2 | B2B 공급사 관리 44px·375px 개선 | Backend/Sub 범위 확정 대기 |
+| AGY-Q-06 | P2 | B2B 공급사 관리 44px·375px 개선 | Backend 범위 대조 완료. AG-UI 한 경로 격리 검수 배정 |
 | AGY-Q-07 | P1 | 크롤러 접근 수정 4개 앱과 매뉴얼 35개 앱 | 각 프로그램 다음 승인 묶음에 포함. 4컷 편입 유지 |
 | AGY-Q-08 | P3 | B2B 로그인 UI 시안 122·123·124 | 사용자 시안 선택 대기 |
 
@@ -3933,3 +3933,8 @@ AG-UI가 사용자 지시로 제출한 [발견 사항 8건](BACKLOG_20261127_AG_
 - **B2B.** 직원 초대 폼 단일 커밋 `80f57d5b1`·기대 blob·경로 해제를 확인했다. AG-UI가 배송·쿠폰·직원·등급·초대 폼 접근성 변경의 네 커밋·여섯 경로를 대조했고, 추적 파일의 현재 여섯 blob을 확인했다. Backend의 쿠폰 중복 제출 방지 편집이 공유 파일에 남아 있다. 배포 묶음은 해당 편집 경계를 조정한 뒤 검토한다. 실제 초대 링크·VoiceOver는 미검증이고 공급사 화면은 기존 범위 확인 대기다(`msg_a9c588842ae9`, `msg_b0ad67d8b66d`).
 - **AIF 단계 A 공유 로컬 등록.** 현재 앱 기준의 격리 Node 10/10과 세 경로 패치·TAP 지문을 대조했다. SNS 공유 편집 범위는 `ai-influencer-studio/tests/helpers/importHistoryStore.mjs`, `ai-influencer-studio/tests/historyOriginal.test.mjs`, `ai-influencer-studio/tests/historyBackfill.test.mjs`다. 제출 패치의 CRLF를 LF로 맞춘 뒤 저장소 기준에서 엄격한 적용 검사를 통과했다. LF 패치 SHA-256 `e9fa519404006ac278e7c27d066cee31b68e7b5382c95fa95a362d234dd2df90`. 편집 직전 기타 작성자·기준을 확인하고 세 경로만 커밋·해제를 보고한다. B–D와 제품·SQL·운영은 후속이다(`msg_5cdb7a9b6665`).
 - 등록 `db9ed9d5d` 뒤 SNS에 AIF 시험 세 경로의 공유 로컬 반영을 전달했다. Backend에는 쿠폰 편집을 보존하며 공급사 화면 범위만 확인하도록 전달했다(`msg_a1f2e8a77444`, `msg_7ac0dcb71ec6`).
+
+### 2026-11-27 16:27 KST — AIF 단계 A 완료와 공급사 화면 배정
+
+- **AIF.** 단계 A 시험 로더 세 경로의 로컬 커밋 `326879f59`, 앱 트리 `38a991a4f98ddec599018ca8107570c600b7dd57`, 기대 blob 세 개와 점유 해제를 확인했다. SNS에 단계 B의 갤러리 컨트롤러와 합성 검수용 SQL 후보 두 파일만 임시 사본에서 정적·TypeScript 검수하도록 배정했다. 실제 SQL 실행과 writer 연결은 후속이다(`msg_ff94d03701f0`, `msg_429bf981e84b`).
+- **B2B 공급사 화면.** Backend/Sub 기록과 현재 파일을 대조해 공급사 관리 한 경로의 기준 blob `99a2b28475bf2ae1df3e97cac4167168f0946e30` 및 변경 없음 상태를 확인했다. AG-UI에 고정 사본의 375px·44px·키보드 검수와 해당 파일 안의 개선을 배정했다. 쿠폰에 남아 있는 Backend 변경과 공유 폼은 보존한다. 실계정과 배포는 후속이다(`msg_88fe366d4502`, `msg_f6cd19152d0d`).

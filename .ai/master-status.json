@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T07:24:42.139Z",
+  "checkedAt": "2026-11-27T07:28:36.729Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -115,8 +115,20 @@
       "delivery": "one_path_shared_local_commit_released_verified",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/staff/invite-form.tsx only",
       "next": "다음 몰 배포 묶음. 실제 초대 링크와 VoiceOver는 승인된 환경에서 별도 검수한다.",
-      "evidence": "AGY-Q-04. Baseline 1d35a2fa3 blob af6a33dd7b876256ae0065fd159350c31f92d22e, dispatched msg_796d7c0c0a49. msg_a3649c6c756f exact one-file patch 40c4e70d90be26c9711764ffcb7311a70ff4c4c3f69dfe8a41716e68258454cd, JSON d2efc42fb1698ea4b3abbb0f9d86fc50f73ec4e5b4a958d5d42e29febebc1b3b verified. 375px overflow zero, keyboard and no write. Conditional link sizes statically verified only. Target clean, apply check, base af6a33dd7b876256ae0065fd159350c31f92d22e, result 55ad51e9a89ca67ec98f9f67ddb8b5fe03700953. Registered d85ffed55 and delivered msg_45330859d21b. msg_a9c588842ae9 single clean path and blob 55ad51e9a89ca67ec98f9f67ddb8b5fe03700953 verified. AG-UI six-path packaging readback msg_927cc2256afd / msg_b0ad67d8b66d, six current Git blobs verified. Coupon existing Backend modified blob 9434d3af65b3b9139d8b8186dcaf931c60218854 kept. Backend boundary/read-only supplier scope request msg_7ac0dcb71ec6.",
+      "evidence": "AGY-Q-04. Baseline 1d35a2fa3 blob af6a33dd7b876256ae0065fd159350c31f92d22e, dispatched msg_796d7c0c0a49. msg_a3649c6c756f exact one-file patch 40c4e70d90be26c9711764ffcb7311a70ff4c4c3f69dfe8a41716e68258454cd, JSON d2efc42fb1698ea4b3abbb0f9d86fc50f73ec4e5b4a958d5d42e29febebc1b3b verified. 375px overflow zero, keyboard and no write. Conditional link sizes statically verified only. Target clean, apply check, base af6a33dd7b876256ae0065fd159350c31f92d22e, result 55ad51e9a89ca67ec98f9f67ddb8b5fe03700953. Registered d85ffed55 and delivered msg_45330859d21b. msg_a9c588842ae9 single clean path and blob 55ad51e9a89ca67ec98f9f67ddb8b5fe03700953 verified. AG-UI six-path packaging readback msg_927cc2256afd / msg_b0ad67d8b66d, six current Git blobs verified. Coupon existing Backend modified blob 9434d3af65b3b9139d8b8186dcaf931c60218854 kept. Backend boundary/read-only supplier scope request msg_7ac0dcb71ec6. Backend supplier permission/scope readback msg_88fe366d4502 verified clean separate path, coupons dirty unchanged.",
       "sha": "80f57d5b1e026cc7983ec5def28d07a16196895e"
+    },
+    {
+      "task_id": "B2B-SUPPLIER-ADMIN-A11Y-ISOLATED",
+      "parent_task_id": "B2B-20261119-ADMINUI",
+      "owner": "AG-UI-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AGY-Q-06 공급사 관리 화면 한 경로 375px 접근성",
+      "status": "dispatched",
+      "delivery": "backend_boundary_verified_one_path_isolated_scope_dispatched",
+      "scopeRef": "mall-builder/src/app/s/[store]/admin/suppliers/page.tsx only",
+      "next": "실제 앱의 읽기 전용 합성 화면에서 375px/44px·탭을 전후 대조한다. 서버 액션·공용 파일 변경 없음.",
+      "evidence": "msg_7ac0dcb71ec6 / msg_88fe366d4502, fixed ddb05eef5 mall-builder tree 489d468ff7bb86b9293eb729808f9d7d501066fb and clean blob 99a2b28475bf2ae1df3e97cac4167168f0946e30 verified, source notice zero. Scoped msg_f6cd19152d0d."
     },
     {
       "task_id": "B2B-LOGIN-A11Y-LOCAL",
@@ -8281,11 +8293,24 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AIF 공유 기준의 테스트 로더 독립 세 경로",
-      "status": "dispatched",
-      "delivery": "stage_a_exact_three_path_local_handoff_sent",
+      "status": "done",
+      "delivery": "exact_three_path_local_commit_and_release_verified",
       "scopeRef": "ai-influencer-studio/tests/helpers/importHistoryStore.mjs, tests/historyOriginal.test.mjs, tests/historyBackfill.test.mjs",
-      "next": "기존 공유 작성자와 기준 blob을 확인하고 LF로 대조한 세 시험 경로만 반영한다. 결과 커밋·해제 후 단계 B를 검토한다.",
-      "evidence": "msg_4e5eb060f8ff; approved isolated candidate expected manifest 7c759482233dab9fe51a8f7ecc41bfbbf13a5c399208778d2affd03751c19f45, frozen ZIP da068ded5c26d90686a2a756547f5bf2d31e68fff0db78b52d008aab3ceb956f; source notice zero. Registered d85ffed55 and delivered msg_90f529b01d17. msg_5cdb7a9b6665 native TAP 10/10 and expected manifest 7c759482233dab9fe51a8f7ecc41bfbbf13a5c399208778d2affd03751c19f45. Raw patch 691e4643804ee5d72c450933da7ec7adc1f1e5b79e9ba2436e364e0d45966508 and TAP 712970b3561cc6d151b6aa510f8a30d27d956297313271cb4a26bcb08d93c793 verified. Raw mixed-EOL patch does not apply to LF checkout; strict check after CRLF→LF normalization passed, normalized patch SHA e9fa519404006ac278e7c27d066cee31b68e7b5382c95fa95a362d234dd2df90. Result Git blobs helper 49850b6196baf9b6f75490d61301b698c8a2b3e6, original 2080ba933854592afbef8ee7507bfba4cdd4b3f2, backfill a9f64d7de28a62e72e750cf21f2c10e42f283bdd. Registered db9ed9d5d, sent msg_a1f2e8a77444."
+      "next": "단계 B 보호 기반의 세 경로 격리 검수를 별도 배정했다.",
+      "evidence": "msg_4e5eb060f8ff; approved isolated candidate expected manifest 7c759482233dab9fe51a8f7ecc41bfbbf13a5c399208778d2affd03751c19f45, frozen ZIP da068ded5c26d90686a2a756547f5bf2d31e68fff0db78b52d008aab3ceb956f; source notice zero. Registered d85ffed55 and delivered msg_90f529b01d17. msg_5cdb7a9b6665 native TAP 10/10 and expected manifest 7c759482233dab9fe51a8f7ecc41bfbbf13a5c399208778d2affd03751c19f45. Raw patch 691e4643804ee5d72c450933da7ec7adc1f1e5b79e9ba2436e364e0d45966508 and TAP 712970b3561cc6d151b6aa510f8a30d27d956297313271cb4a26bcb08d93c793 verified. Raw mixed-EOL patch does not apply to LF checkout; strict check after CRLF→LF normalization passed, normalized patch SHA e9fa519404006ac278e7c27d066cee31b68e7b5382c95fa95a362d234dd2df90. Result Git blobs helper 49850b6196baf9b6f75490d61301b698c8a2b3e6, original 2080ba933854592afbef8ee7507bfba4cdd4b3f2, backfill a9f64d7de28a62e72e750cf21f2c10e42f283bdd. Registered db9ed9d5d, sent msg_a1f2e8a77444. msg_ff94d03701f0, three expected Git blobs and tracked app tree 38a991a4f98ddec599018ca8107570c600b7dd57 verified, clean/released. No product paths.",
+      "sha": "326879f59ebcfa1cbf24fba8d616779c1a670fde"
+    },
+    {
+      "task_id": "AIF-GALLERY-SHARED-STAGE-B-FOUNDATION",
+      "parent_task_id": "AIF-STAGE3-DELETE-ACCEPTANCE-DESIGN",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AIF 단계 B 보호 기반 세 경로 격리 검수",
+      "status": "dispatched",
+      "delivery": "foundation_three_paths_isolated_static_and_typecheck_dispatched",
+      "scopeRef": "ai-influencer-studio/src/lib/gallery/deleteItem.ts, tests/sql/candidates/gallery_delete_gate_candidate.sql, tests/sql/candidates/gallery_video_member_lease_candidate.sql",
+      "next": "단계 A 위에 고정 후보를 적용해 미연결 상태 및 TypeScript를 대조한다. SQL 파일은 정적 검수만.",
+      "evidence": "msg_4e5eb060f8ff sequencing and msg_ff94d03701f0 clean A commit basis. B hashes in the verified frozen archive manifest; source notice zero. Scoped msg_429bf981e84b."
     },
     {
       "task_id": "MOV-AVS-AIF-SOURCE-REF-ISOLATED-ROUTE",
