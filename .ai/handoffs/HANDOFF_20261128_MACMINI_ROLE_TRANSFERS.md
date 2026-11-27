@@ -16,4 +16,6 @@
 
 - **테스터 분담.** 맥미니 Codex-mactest는 프로그램 기본 테스트·디버깅·기능 개선 제안을 이끈다. GT1 Codex-Test는 Windows에서만 필요한 검수, AdminPC Codex-test는 이미지·영상·음악 고부하 렌더 실기를 맡는다.
 
+- **워크스페이스 주소 정정.** Claude-macworkspace의 실제 Orca 주소는 `term_624b2589-775e-4a85-9f9d-2cbed98b03d3`이다. 이전 Workspace 주소는 연결 목록에서 빠졌다. 부동산 Claude-macrealestate의 주소는 그대로다. 두 세션의 정정 및 교차 확인을 받았다.
+
 기존 미커밋과 파일 점유는 해당 파일을 넘겨받았다는 근거를 확인한 뒤 이관한다. [팀 등록부](../TEAM.md) · [마스터 개발 플랜](../../docs/MASTER_DEVELOPMENT_PLAN_20261116.md)
