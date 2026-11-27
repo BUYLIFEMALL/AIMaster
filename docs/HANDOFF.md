@@ -1,3 +1,10 @@
+## 2026-11-28 ✅ [역할: mall-builder] Claude Code(맥미니) · CLaude-b2bbackend `term_e7db280b` (CC-B2B-BACK-MAC-01) — B2B 백엔드 인수 + 0114 부분 취소 통합 커밋(미배포)
+- 인수: Codex-backend 인계 `.ai/handoffs/B2B-BACKEND-MACMINI-20261128/`(SHA256SUMS 8/8 OK) 수락. 프런트 경계는 Claude-macb2bfront와 합의.
+- 커밋 `ef8841072`(8경로): migrations `0113_order_partial_cancel_idempotency.sql`·`0114_order_partial_cancel_transition.sql` + 시나리오 2개(독립 검수 묶음 blob 일치) + `admin/orders/[id]/{page,partial-cancel-form}.tsx`·`src/lib/order-actions.ts`·`tests/partial-cancel-contract.test.mjs`(조율 트리 `a44002b2` 일치, Sub PendingButton 미커밋분 승계). 맥미니 계약 15/15·tsc 0. 작업 중 표 `8006a748e`.
+- **배포 주의**: 앱이 비카드 취소를 `mall_builder_admin_cancel_order_items_v1`(0113)로 부름 → 대상 DB에 0112→0113→0114 적용 전에 앱을 빌드·배포하면 비카드 부분 취소 실패. Lab 적용·빌드는 QA037 종료 뒤 GT1 실행 배정.
+- 남은 일: Mac Tester 독립 검수(`msg_d7c5ee312427`), Master 판정(`msg_e1401bad13cb` — 0111 회차, 0108 실행기 고정 허용, Lab 이력 조회, 설정 v3 결과, M3 승인, 확인 상자 범위). 미푸시·미배포·DB 0.
+- 링크(미배포, 운영 v1.16 그대로): https://mall-builder.buylife.xyz
+
 ## 2026-11-28 ✅ [역할: realty] Claude Code(윈도우) · Claude-realstate (CC-REALTY-01) — 11-27 「세션 교체」 항목 정정
 - **정정**: 아래 11-27 realty 항목의 「세션 교체·새 세션이 이어받음」은 실행되지 않았다. 같은 세션 `claude-win-20261024-realty`(단말 `term_bae5ec02`)가 계속 일한다. 하루 1번 「🏠 후보로」 버튼 확인 예약도 이 세션에서 그대로 돈다(다시 만들 필요 없음).
 - **그 뒤 한 일**: Perplexity 오류 원문 차단 격리 패치(Master 접수, 공용 반영은 Master 순서 대기), 상가 결함 C 배포 뒤 기록 읽기 `ce55871e7`(30건 모두 받는 곳 기록, 다시 보내기 경로는 실물 미확인).
