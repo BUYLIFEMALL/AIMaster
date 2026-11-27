@@ -1,13 +1,13 @@
 # 영상
 
-> **현재 담당 Claude-video**. 사용자 지시 전달 msg_49eb5518460c로 term_24c8cab8이 영상에 복귀했다. 블로그 인계 33a7350eb, 후임 수락 msg_53d7694d423d. MVS a61c291ef 로컬 검수 후 미배포.
+> **현재 담당 Claude-video**. 사용자 지시 전달 msg_49eb5518460c로 term_24c8cab8이 영상에 복귀했고, 2026-11-28 현재 Orca 주소는 팀 등록부와 같은 `term_04e0c718`이다(Master 확인 msg_8302c436cf3c). 블로그 인계 33a7350eb, 후임 수락 msg_53d7694d423d. MVS a61c291ef 로컬 검수 후 미배포.
 
-- 담당: **Claude-video**(`CC-MOVIE-01`, `video`, `claude-win-video`). GT1_MEGA `term_24c8cab8-06b6-4288-b3c7-661414b7ccd5`. Codex(Video)가 인수한 기존 범위는 Codex-master가 별도 인계 순서를 지정할 때까지 유지한다.
+- 담당: **Claude-video**(`CC-MOVIE-01`, `video`, `claude-win-video`). GT1_MEGA `term_04e0c718-197d-4bdc-9f03-5fb778e32edd`(2026-11-28 기준, 이전 `term_24c8cab8-06b6-4288-b3c7-661414b7ccd5`). Codex(Video)가 인수한 기존 범위는 Codex-master가 별도 인계 순서를 지정할 때까지 유지한다.
 - 임시 작업 세션: `codex-win-20261126-video`(GT1_Mega, Edge 실제 창) · 현재 Orca `term_d732e990-a67f-4dff-ba40-9afb58e7a55d`(회신 `msg_4ac6e78fedde`) · Master 인수 보고 `msg_85413da28a47`
 - 맡은 폴더: `ai-video-studio/` · 공용 `ai-video-*` 기준 코드 · 영상 합치기 공용화(`video-edit-composer` 예정) · `infinite-loop-video/` · 내 PC 렌더러 영상 쪽(`video-to-gif/local-renderer` 영상 명령) · 실제로 함께 맡아 온 폴더: `shorts-onestop-studio/`(v1.59) · `shots/`(v1.51) · `music-video-studio/`(v1.31, 음악 담당과 겹침) · `video-to-gif/`(v1.33) · `youtube-viral-studio/`(v1.30) — 버전은 2026-11-18 코드 `version.ts`·이 파일 배포 기록 기준
 - 카테고리: 유튜브·멀티미디어(영상)
 - 주력 업무: 영상 연동 레퍼런스·영상 합치기·무료 브라우저/내 PC 렌더
-- 마지막 갱신 2026-11-27 · Codex(Video). [임시 인수](../HANDOFF_20261126_VIDEO_TO_CODEX.md)
+- 마지막 갱신 2026-11-28 · Claude-video(연락처·AVS v1.39 기록 정정, MOV-ROLE-VIDEO-AVS-STATUS-20261128). 이전 갱신 2026-11-27 · Codex(Video). [임시 인수](../HANDOFF_20261126_VIDEO_TO_CODEX.md)
 
 ## 2026-11-27 진행 및 검수
 
@@ -27,7 +27,7 @@
 | 프로그램 | 작업 | 시작 | 상태 |
 |---|---|---|---|
 | `shots` | SHOTS-V152-RELEASE 읽기 대조 `f96032e4c` | 2026-11-26 | 운영 v1.52 및 0078 이력 확인. 별도 0079 SQL 적용 경로·중앙 0077 순번·이번 독립 검수 회신 대기. [대조 결과](../../.ai/results/SHOTS-V152-RELEASE-CC-MOVIE-01.md) |
-| `ai-video-studio` | MOV-M2-2 트랙별 소리 크기 제안 `e93564135` | 2026-11-25 | 11-27 기준 맥미니 독립 패널과 Windows Edge 합성 편집의 측정·중복 적용 방지·저장·동일 ID 재열기 통과. 운영 v1.38 원본 기준 8경로 후보 정적 검증 완료. 미배포. [Edge 검수](../../.ai/results/MOV-M2-2-TRACK-LIVE-QA-PREP-CC-MOVIE-01.md) · [운영 원본 대조](../../.ai/results/MOV-M2-2-AVS-RELEASE-SCOPE-CC-MOVIE-01.md) |
+| `ai-video-studio` | MOV-M2-2 트랙별 소리 크기 `e93564135` → **운영 v1.39** | 2026-11-25 | 운영 배포 완료. 버전 `c9effb37b`, 운영 배포·실사용 검수 `38541aef9`, 보충 검수 `39911ea5d`. 큰 내레이션 감쇠(내레이션을 줄이는 경로)는 시험 음성이 작아 운영 실기 미검수이며 단위 시험만 통과했다. 이전 기록: 맥미니 독립 패널과 Windows Edge 합성 편집의 측정·중복 적용 방지·저장·동일 ID 재열기 통과, 운영 v1.38 원본 기준 8경로 정적 검증. [배포 검수](../../.ai/results/MOV-AVS-M22-RELEASE-READINESS-CC-MOVIE-01.md) · [Edge 검수](../../.ai/results/MOV-M2-2-TRACK-LIVE-QA-PREP-CC-MOVIE-01.md) · [운영 원본 대조](../../.ai/results/MOV-M2-2-AVS-RELEASE-SCOPE-CC-MOVIE-01.md) |
 | `shorts-onestop-studio`↔`shop-detail-page` | MOV-20261119-01 시험 쇼츠 `UJDJnEsKTdM` 일부 공개 업로드·확인 카드까지 통과. 내 대본 상품 출처 수정 `e11bd8d19` 미배포 | 2026-11-23 | ready_review — 맥미니 첫 붙이기·중복 PASS(`961478fa7`)·DB 대조 통과. 다음 첫 단계: Master 최종 판정, 수정은 다음 배포 묶음 |
 | `video-to-gif` | **v1.35 배포 완료(2026-11-20)** — 크기 변경 녹화 GIF 고정 캔버스 `389a12a07`+`b4ba68bc5`, `dpl_2uuLRMitXmnAG9vNBzjdFjsm5wGy`, 운영 B1~B3 통과 | 2026-11-20 | 완료 — 내 PC 렌더러 같은 방식은 별도 후보 |
 | `video-to-gif` | **v1.34 배포 완료(2026-11-20)** — 화면 녹화본 0바이트 「완료」 버그(`9d26cf18d`·`e5c092a3f`), `dpl_8V2R6kb81x29Qhn5YcGZ4qvLNZoE`, 운영 합성 2종 통과(Master 수락) | 2026-11-20 | 완료 — 실제 녹화·상세페이지 전송·내 PC 렌더러는 미실행 보존 |
@@ -139,7 +139,7 @@
 - **2026-10-27 Program_dev 묶음**: 영상 관련 새 개발 없음(Movavi 데스크톱 편집기는 제외). 유튜브 A4 「협업 크리에이터 찾기」만 `youtube-viral-studio` 병합 후보(연락처는 채널에 공개 등록된 비즈니스 이메일만, 마케팅 예외 지침 §3 적용).
 
 ## 다음 첫 단계 (2026-11-13 정리)
-0. **2026-11-27 AVS M2-2** — Windows Edge 합성 편집과 운영 v1.38 기준 8경로 정적 대조를 마쳤다. 실제 회원 인증과 서버 저장공간을 포함한 검수는 고정 후보 주소·지정 계정·격리 편집 ID·저장 범위가 승인된 뒤 진행한다. AVS v1.39와 원스톱 v1.62는 각 승인 배포 묶음이다.
+0. **2026-11-27 AVS M2-2** — Windows Edge 합성 편집과 운영 v1.38 기준 8경로 정적 대조를 마쳤다. 실제 회원 인증과 서버 저장공간을 포함한 검수는 고정 후보 주소·지정 계정·격리 편집 ID·저장 범위가 승인된 뒤 진행한다. AVS v1.39와 원스톱 v1.62는 각 승인 배포 묶음이다. → 2026-11-28 정정: AVS v1.39는 운영 배포·검수 완료(`c9effb37b`·`38541aef9`·`39911ea5d`), 큰 내레이션 감쇠 실기만 미검수. 원스톱 v1.62 상태는 그대로다.
 1. ~~shots 백로그 6~~ 구현 완료(11-14, 미배포).
 2. ~~공용 인코더 안정화~~ 구현 완료(11-14, 미배포 — 세 프로그램 다음 배포 때). 목록 `shorts-onestop-studio/docs/IMPROVEMENT_BACKLOG.md`.
 3. ~~메이커 2단계~~ 원스톱 v1.55로 배포(11-14). 메이커 v0.3.3 후속 M3-①·M2·M3-② 모두 배포(11-15). 남은 연계: GIF 변환 「상품 사진 영상」 결과에 「상세페이지로」 WebP 버튼(이커머스 이미지 담당이 `gif-handoff`에 WebP 받기를 넣은 뒤).
