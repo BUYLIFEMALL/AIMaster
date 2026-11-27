@@ -40,7 +40,7 @@ export default async function AdminStaffPage({ params, searchParams }: { params:
             <li key={s.user_id} className={`space-y-2 px-3 py-3 ${s.removed_at ? "opacity-50" : ""}`}>
               <div className="flex flex-wrap items-center gap-2">
                 <span className={`rounded px-1.5 text-xs ${s.role === "owner" ? "bg-gray-900 text-white" : "bg-gray-100"}`}>{s.role === "owner" ? "대표" : "직원"}</span>
-                <b>{s.email}</b>
+                <b className="min-w-0 break-all">{s.email}</b>
                 <span className="text-xs text-gray-500">{s.role === "owner" ? "모든 메뉴" : permsLabel(s.perms)}</span>
                 <span className="ml-auto text-xs text-gray-400">{formatDateTime(s.created_at)}{s.removed_at ? ` · ${formatDateTime(s.removed_at)} 내보냄` : ""}</span>
               </div>
@@ -64,7 +64,7 @@ export default async function AdminStaffPage({ params, searchParams }: { params:
           <ul className="mt-2 divide-y rounded border text-sm" data-staff-invites>
             {l.invites.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
-                <b>{i.email}</b>
+                <b className="min-w-0 break-all">{i.email}</b>
                 <span className="text-xs text-gray-500">{permsLabel(i.perms)} · {formatDateTime(i.expires_at)}까지</span>
                 <form action={revokeInviteAction.bind(null, store.slug, i.id)} className="ml-auto">
                   <button className="inline-flex min-h-11 items-center rounded border px-3 py-2 text-xs">초대 거두기</button>
@@ -85,9 +85,9 @@ export default async function AdminStaffPage({ params, searchParams }: { params:
             {((logs ?? []) as LogRow[]).map((g) => (
               <li key={g.id} className="flex flex-wrap gap-2 px-3 py-1.5">
                 <span className="text-gray-400">{formatDateTime(g.created_at)}</span>
-                <span>{(g.user_id && emailOf.get(g.user_id)) || "(알 수 없음)"}</span>
+                <span className="min-w-0 break-all">{(g.user_id && emailOf.get(g.user_id)) || "(알 수 없음)"}</span>
                 <b>{ACCESS_ACTION_LABEL[g.action] ?? g.action}</b>
-                <span className="text-gray-500">{g.target_type === "email" ? g.target_id : g.target_id.slice(0, 8)}</span>
+                <span className="min-w-0 break-all text-gray-500">{g.target_type === "email" ? g.target_id : g.target_id.slice(0, 8)}</span>
               </li>
             ))}
           </ul>

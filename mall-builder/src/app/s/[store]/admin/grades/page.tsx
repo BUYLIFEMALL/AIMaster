@@ -44,15 +44,15 @@ export default async function AdminGradesPage({ params, searchParams }: { params
           {grades.map((g) => (
             <li key={g.id} className="rounded border p-3 text-sm" data-grade-row>
               <form action={saveGradeAction.bind(null, store.slug, g.id)} className="flex flex-wrap items-end gap-2">
-                <label className="grid text-xs">이름<input name="name" required maxLength={20} defaultValue={g.name} className="w-28 rounded border px-2 py-1.5 text-sm" /></label>
+                <label className="grid text-xs">이름<input name="name" required maxLength={20} defaultValue={g.name} className="min-h-11 w-28 rounded border px-2 py-1.5 text-sm" /></label>
                 <label className="grid text-xs">구분
-                  <select name="type" defaultValue={g.is_business ? "business" : "consumer"} disabled={isBase(g)} className="rounded border px-2 py-1.5 text-sm">
+                  <select name="type" defaultValue={g.is_business ? "business" : "consumer"} disabled={isBase(g)} className="min-h-11 rounded border px-2 py-1.5 text-sm">
                     <option value="consumer">소비자</option><option value="business">사업자</option>
                   </select>
                   {isBase(g) && <input type="hidden" name="type" value={g.is_business ? "business" : "consumer"} />}
                 </label>
-                <label className="grid text-xs">순서<input name="rank" inputMode="numeric" defaultValue={g.rank} className="w-16 rounded border px-2 py-1.5 text-sm" /></label>
-                <label className="grid text-xs">기본 할인율(%)<input name="default_rate" inputMode="numeric" defaultValue={g.default_discount_rate} className="w-20 rounded border px-2 py-1.5 text-sm" data-default-rate /></label>
+                <label className="grid text-xs">순서<input name="rank" inputMode="numeric" defaultValue={g.rank} className="min-h-11 w-16 rounded border px-2 py-1.5 text-sm" /></label>
+                <label className="grid text-xs">기본 할인율(%)<input name="default_rate" inputMode="numeric" defaultValue={g.default_discount_rate} className="min-h-11 w-20 rounded border px-2 py-1.5 text-sm" data-default-rate /></label>
                 <button className="inline-flex min-h-11 items-center rounded border px-3.5 py-2 text-xs">저장</button>
                 <span className="text-xs text-gray-500">{isBase(g) ? "기본 등급 · " : ""}유저 {used.get(g.id) ?? 0}명</span>
               </form>
@@ -63,10 +63,10 @@ export default async function AdminGradesPage({ params, searchParams }: { params
           ))}
         </ul>
         <form action={saveGradeAction.bind(null, store.slug, null)} className="mt-3 flex flex-wrap items-end gap-2 rounded border border-dashed p-3 text-sm" data-grade-new>
-          <label className="grid text-xs">새 등급 이름<input name="name" required maxLength={20} placeholder="예: 도매상" className="w-28 rounded border px-2 py-1.5 text-sm" /></label>
-          <label className="grid text-xs">구분<select name="type" defaultValue="business" className="rounded border px-2 py-1.5 text-sm"><option value="consumer">소비자</option><option value="business">사업자</option></select></label>
-          <label className="grid text-xs">순서<input name="rank" inputMode="numeric" defaultValue={(grades.at(-1)?.rank ?? 0) + 10} className="w-16 rounded border px-2 py-1.5 text-sm" /></label>
-          <label className="grid text-xs">기본 할인율(%)<input name="default_rate" inputMode="numeric" defaultValue={0} className="w-20 rounded border px-2 py-1.5 text-sm" /></label>
+          <label className="grid text-xs">새 등급 이름<input name="name" required maxLength={20} placeholder="예: 도매상" className="min-h-11 w-28 rounded border px-2 py-1.5 text-sm" /></label>
+          <label className="grid text-xs">구분<select name="type" defaultValue="business" className="min-h-11 rounded border px-2 py-1.5 text-sm"><option value="consumer">소비자</option><option value="business">사업자</option></select></label>
+          <label className="grid text-xs">순서<input name="rank" inputMode="numeric" defaultValue={(grades.at(-1)?.rank ?? 0) + 10} className="min-h-11 w-16 rounded border px-2 py-1.5 text-sm" /></label>
+          <label className="grid text-xs">기본 할인율(%)<input name="default_rate" inputMode="numeric" defaultValue={0} className="min-h-11 w-20 rounded border px-2 py-1.5 text-sm" /></label>
           <button className="inline-flex min-h-11 items-center rounded bg-gray-900 px-3.5 py-2 text-xs text-white">등급 추가</button>
         </form>
         <p className="mt-1 text-xs text-gray-500">가입하면 「일반」, 사업자 승인을 받으면 「사업자」 등급이 됩니다. 다른 등급은 유저 상세 화면에서 바꿔 주세요(사업자 등급은 승인된 사업자만).</p>
@@ -88,7 +88,7 @@ export default async function AdminGradesPage({ params, searchParams }: { params
                       <td className="px-2 py-1.5" style={{ paddingLeft: `${(c.depth - 1) * 16 + 8}px` }}>{c.depth > 1 && "└ "}{c.name}</td>
                       {grades.map((g) => (
                         <td key={g.id} className="px-2 py-1.5 text-center">
-                          <input name={`rate_${c.id}_${g.id}`} inputMode="numeric" defaultValue={rate.get(`${c.id}_${g.id}`) ?? ""} aria-label={`${c.name} ${g.name} 할인율`} className="w-14 rounded border px-1.5 py-1 text-center" />
+                          <input name={`rate_${c.id}_${g.id}`} inputMode="numeric" defaultValue={rate.get(`${c.id}_${g.id}`) ?? ""} aria-label={`${c.name} ${g.name} 할인율`} className="min-h-11 w-14 rounded border px-1.5 py-1 text-center" />
                         </td>
                       ))}
                     </tr>
@@ -105,7 +105,7 @@ export default async function AdminGradesPage({ params, searchParams }: { params
         <h3 className="text-sm font-semibold">최저 판매가(공급사 상품)</h3>
         <p className="mt-1 text-xs text-gray-500">어떤 등급 할인·수량 할인·특가를 적용해도 공급사 상품은 「공급가 × (1 + 최소 마진)」 밑으로 팔리지 않습니다. 몰 자체 상품에는 적용되지 않습니다.</p>
         <form action={saveMinMarginAction.bind(null, store.slug)} className="mt-2 flex flex-wrap items-end gap-2 text-sm">
-          <label className="grid text-xs">최소 마진(%)<input name="min_margin" inputMode="decimal" defaultValue={rule?.min_margin_rate ?? 0} className="w-24 rounded border px-2 py-1.5 text-sm" /></label>
+          <label className="grid text-xs">최소 마진(%)<input name="min_margin" inputMode="decimal" defaultValue={rule?.min_margin_rate ?? 0} className="min-h-11 w-24 rounded border px-2 py-1.5 text-sm" /></label>
           <button className="inline-flex min-h-11 items-center rounded border px-3.5 py-2 text-xs">저장</button>
           <span className="text-xs text-gray-500">예: 공급가 10,000원·최소 마진 5% → 10,500원 밑으로 안 팔림</span>
         </form>
