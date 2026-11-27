@@ -10,7 +10,7 @@ export default function ReinviteButton({ slug, supplierId }: { slug: string; sup
   return (
     <div>
       <form action={action}>
-        <button disabled={pending} className="rounded border px-2 py-1 text-xs disabled:opacity-50" data-supplier-reinvite>{pending ? "만드는 중…" : "초대 링크 새로 만들기"}</button>
+        <button disabled={pending} className="inline-flex min-h-11 items-center rounded border px-3 py-2 text-xs disabled:opacity-50" data-supplier-reinvite>{pending ? "만드는 중…" : "초대 링크 새로 만들기"}</button>
       </form>
       {state.error && <p className="mt-1 text-xs text-red-600">{state.error}</p>}
       {state.link && <InviteLink link={state.link} />}

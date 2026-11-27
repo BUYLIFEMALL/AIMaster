@@ -48,13 +48,13 @@ export default function PendingProducts({
               </div>
               <div className="mt-2 flex flex-wrap items-end gap-2">
                 <form action={reviewSupplierProductAction.bind(null, slug, p.id, "approve")} className="flex flex-wrap items-center gap-2" data-approve-form>
-                  <label className="text-xs">판매가 <input name="base_price" inputMode="numeric" defaultValue={p.base_price} className="w-28 rounded border px-2 py-1.5" /></label>
-                  <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="on_sale" defaultChecked /> 바로 판매</label>
-                  <button className="min-h-10 rounded bg-gray-900 px-3 py-1.5 text-xs text-white" data-approve>승인</button>
+                  <label className="text-xs">판매가 <input name="base_price" inputMode="numeric" defaultValue={p.base_price} className="min-h-11 w-28 rounded border px-2 py-2" /></label>
+                  <label className="flex min-h-11 items-center gap-1.5 text-xs"><input type="checkbox" name="on_sale" defaultChecked /> 바로 판매</label>
+                  <button className="inline-flex min-h-11 items-center rounded bg-gray-900 px-3 py-2 text-xs text-white" data-approve>승인</button>
                 </form>
-                <form action={reviewSupplierProductAction.bind(null, slug, p.id, "reject")} className="flex items-center gap-2" data-reject-form>
-                  <input name="note" maxLength={300} placeholder="반려 사유(공급사에게 보임)" className="rounded border px-2 py-1.5 text-xs" />
-                  <button className="min-h-10 rounded border border-red-300 px-3 py-1.5 text-xs text-red-700" data-reject>반려</button>
+                <form action={reviewSupplierProductAction.bind(null, slug, p.id, "reject")} className="flex flex-wrap items-center gap-2" data-reject-form>
+                  <input name="note" maxLength={300} placeholder="반려 사유(공급사에게 보임)" aria-label="반려 사유" className="min-h-11 min-w-0 flex-1 rounded border px-2 py-2 text-xs" />
+                  <button className="inline-flex min-h-11 items-center rounded border border-red-300 px-3 py-2 text-xs text-red-700" data-reject>반려</button>
                 </form>
               </div>
               <p className="mt-1 text-xs text-gray-400">카테고리·배송비·노출 범위는 승인 뒤 「상품」 수정 화면에서 정할 수 있습니다.</p>
