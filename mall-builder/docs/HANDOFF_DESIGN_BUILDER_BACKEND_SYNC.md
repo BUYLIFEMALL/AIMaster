@@ -26,6 +26,7 @@
 ### 지금 만지는 파일
 | 쪽 | 파일·폴더 | 목적 | 시작 | 예상 끝 |
 |---|---|---|---|---|
+| Codex-b2bfront `CC-B2B-FRONT-01` | `docs/roles/mall-design-builder.md`, `mall-builder/docs/DESIGN_BUILDER_TRACKER.md` 현재 상태 | 프런트 검수 상태와 재개 조건 갱신. Codex-master 착수 보고 `msg_a45aad0d6e97`. | 2026-11-27 13:22 KST | 문서 확인 및 결과 제출 뒤 해제 |
 | — | — | — | — | — |
 
 
