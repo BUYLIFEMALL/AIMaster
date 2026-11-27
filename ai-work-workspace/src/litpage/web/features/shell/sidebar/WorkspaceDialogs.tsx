@@ -16,7 +16,8 @@ export function openCreateWorkspaceDialog() {
 
 function CreateWorkspace({ close }: { close: () => void }) {
   const user = records.get('lit_user', useSession.getState().userId) as { name?: string } | undefined;
-  const [name, setName] = useState(user?.name ? `${user.name}'s Workspace` : '');
+  // 기본 이름은 온보딩과 같은 번역 키(한국어: 「{name}의 워크스페이스」)
+  const [name, setName] = useState(user?.name ? t('lp.auth.s_workspace', '{name}’s Workspace', { name: user.name }) : '');
   const [icon, setIcon] = useState<string>('');
   const [busy, setBusy] = useState(false);
   const create = async () => {
