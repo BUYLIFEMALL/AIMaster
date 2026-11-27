@@ -21,7 +21,7 @@
 | agy-design | AG-UI-01 | design | GT1_Mega · `term_4507f606-2ebd-4a6f-88d1-9ceeb441246b` | 프런트·백엔드 디자인, UI·접근성, 프로그램 검수·개선 제안 | 사용자 명명 msg_17390a74c53d. Threads 5파일 feccc9c00 |
 | Codex-test | CX-QA-GT1-01 | tester-win | GT1_Mega · `term_f32f43b2-f62e-4153-a1da-369d33089b7a` | 프로그램 QA·디버깅·개선 제안과 Windows 전용 독립 설치 검수 | 사용자 명명 msg_5ad7e92072e3. 엔진 독립 준비 msg_aa0c5f62cdb7 |
 | Codex(Tester) | CX-QA-01 | mac-mini | MacMini · `term_2fdeb224-7ad6-496e-b231-fd85571af95a` | 메인 독립 검수·디버깅·개선 제안과 macOS/APFS 시험 | 연결·EBiz 주소 수신 msg_27f639218a49 |
-| Codex-test | CX-QA-ADMIN-01 | AdminPC | Admin · `term_5f551a09-8a06-491b-9a11-4c17c468bf04` | 무료음악·무료이미지 테스트 전담. Admin GPU 렌더, 공용 엔진 연동·생성·저장·회귀. | 사용자 지시 msg_59aa082d44d9, 0.8.9 실사용 msg_0b9936b8577a |
+| Codex-test | CX-QA-ADMIN-01 | AdminPC | Admin · `term_5f551a09-8a06-491b-9a11-4c17c468bf04` | 무료음악·무료이미지 테스트 전담. Admin GPU 렌더, 공용 엔진 연동·생성·저장·회귀. 지정 브라우저 ego lite. | 사용자 지시 msg_59aa082d44d9·msg_9963789b94bd, 0.8.9 실사용 msg_0b9936b8577a |
 | Claude(Support) | CC-SUPPORT-01 | support | GT1_Mega | 주인님 직접 지시와 키트 전담 | 현재 단말 미확인. 기존 범위·점유 유지 |
 | Claude(Tester) Windows 이전 기록 | CX-QA-WIN-01 | tester-win | GT1_Mega · `term_1df1c0e8-550d-47d6-9bf8-ed08ef73f819` | 기존 전용 Windows 검수 인계 기록 | 현재 단말 목록 없음. 신규 검수는 확인된 GT1 Codex-test 우선 |
 | B2B Sub 기존 단말 | CC-B2B-BACK-01 / CC-B2B-FRONT-01 | mall-builder / mall-design-builder | Sub | 기존 미커밋과 파일 점유 유지 | 연결 미확인, EBiz 공지 응답 없음 |

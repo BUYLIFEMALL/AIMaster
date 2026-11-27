@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T11:58:08.906Z",
+  "checkedAt": "2026-11-27T12:07:42.442Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -10,9 +10,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "블로그 공용 글감 0079 운영 적용 전 무결성 검수",
       "status": "in_progress",
-      "delivery": "production_scope_approved_candidate_revision_required",
-      "next": "Claude-blog가 버전 누락/NULL 요청 거절·cron·권한을 확인한 고정 후보를 제출한다. 확인 후 승인 원래 순서대로 운영 적용한다.",
-      "evidence": "사용자 별도 운영 결정 msg_597b88ebc478 및 순서 msg_d4e8268c3c96. 원본 확인창 만료로 미적용은 담당 보고, 원격 읽기 필요. Master 80a6712a0의 SQL에서 누락된 revision의 일반 비교가 NULL이 될 수 있음을 확인. 보완 msg_20f6a9ab82ae, 원본 재실행 없이 고정 후보 순서 msg_28d3b8e1e847. cron 없이 작성자 10/10; 실제 cron 및 명시 ACL/RLS 추가 검수. 현재 운영 SQL/빌드 0."
+      "delivery": "hardened_candidate_verified_user_approved_application_sent",
+      "next": "Claude-blog가 동일 고정 0079를 승인 범위에서 1회 적용하고 두 표·두 함수·cron 1과 권한을 확인한다. WP 빌드 순번은 적용 결과 뒤.",
+      "evidence": "사용자 별도 운영 결정 msg_597b88ebc478 및 순서 msg_d4e8268c3c96. 원본 확인창 만료로 미적용은 담당 보고, 원격 읽기 필요. Master 80a6712a0의 SQL에서 누락된 revision의 일반 비교가 NULL이 될 수 있음을 확인. 보완 msg_20f6a9ab82ae, 원본 재실행 없이 고정 후보 순서 msg_28d3b8e1e847. cron 없이 작성자 10/10; 실제 cron 및 명시 ACL/RLS 추가 검수. 현재 운영 SQL/빌드 0. msg_fa76f6b5a974 원격 0079 두 표/함수/잡 없음 담당 읽기. Master SQL SHA b8c5c8b2e10e65d001a66146eb9a8da20fef97edb39ac3f28a276017ec337e84 및 7af478bafb2a784937f213a470799fd1d66d354b, NULL 비교·명시 GRANT/RLS 정확 diff와 시험 파일 지문 대조. 작성자 Supabase PG17.12 비superuser/cron 실제 7/7 및 WP DB 10/10. 기존 승인 023 재사용, 공유 0079 정확 한 파일 c069b6941 및 7af478ba blob 대조. 운영 결과/WP 빌드 대기. 단독 0079 반영·적용 msg_e4887a578c8d."
     },
     {
       "task_id": "WS-ZIP-LARGE-ATTACHMENT-NOTICE",
@@ -21,20 +21,20 @@
       "reviewer": "CX-MASTER-01",
       "title": "Workspace 큰 ZIP 첨부 제외 안내 누락 진단",
       "status": "reviewing",
-      "delivery": "fixed_v2_two_paths_mac_independent_review_sent",
-      "next": "Mac mini의 격리 독립 결과 뒤 Master가 공유 반영을 판정한다.",
-      "evidence": "운영 승인 ZIP 완료 화면에서 50MiB 초과 첨부 제외 안내 불관찰(89049ea65). 진단 배정 msg_d0220315acf8. 새 운영 업로드, 제품 편집, 카탈로그 변경 없음. 영어 기본명·다른 공간 최근 목록은 별도 관찰이며 접근 격리 결함 미확인. msg_39cbd36a67f8·1bdd73066 정정: 50MiB 초과 안내가 운영 본문에 존재. 완료 창의 지속 요약은 없고 지나가는 토스트만 있다. 고정 08a8a7a17 계열 기준 ImportPanel.tsx와 importPanelDom.test.ts 정확 두 경로 안 A 격리 승인 msg_2bfd193117c3. 작은 ZIP·서버 응답·운영 쓰기는 별도. msg_e90adca6e156 격리 후보 SHA 948a0c0200e75de94406008795667ead0399a726a5794291faa00b5a2a069de7, Master 정확 ImportPanel.tsx와 importPanelDom.test.ts 및 패치 확인. 작성자 DOM 12/12, 기준 표시 3실패, 전체 624/624·tsc 보고. Master 검수에서 화면 전용 제외 상세가 로컬 이력에 함께 저장되고 미연결 첨부의 본문 위치 표현이 과도함을 확인. 두 경로 내 결과 전용·이력 보존·간결한 제목 보완 msg_3063b7be305a. 공유·운영 반영 0. msg_5ee691583cf2 v2 SHA b5ac1ae2210d22e3fe55f62713c0f7be1af1d941dd4bd5dc470e5b74e7ebd6e4, Master 정확 두 경로·별도 index HEAD 1aeecd498 strict 적용 확인. 누락 목록은 반환 결과에만 합치고 이력은 이전 형태, 제목의 본문 위치 단정 제거, 50줄 상한. 작성자 DOM 14/14·전체 626/626·tsc 0. Mac msg_64161fe1c5fd 기존 검수 뒤 독립 배정, 수락 미확인."
+      "delivery": "fixed_v2_two_paths_mac_tiktok_static_finished_pending_zip",
+      "next": "Mac mini의 v2 격리 독립 검수 결과를 기다린다.",
+      "evidence": "운영 승인 ZIP 완료 화면에서 50MiB 초과 첨부 제외 안내 불관찰(89049ea65). 진단 배정 msg_d0220315acf8. 새 운영 업로드, 제품 편집, 카탈로그 변경 없음. 영어 기본명·다른 공간 최근 목록은 별도 관찰이며 접근 격리 결함 미확인. msg_39cbd36a67f8·1bdd73066 정정: 50MiB 초과 안내가 운영 본문에 존재. 완료 창의 지속 요약은 없고 지나가는 토스트만 있다. 고정 08a8a7a17 계열 기준 ImportPanel.tsx와 importPanelDom.test.ts 정확 두 경로 안 A 격리 승인 msg_2bfd193117c3. 작은 ZIP·서버 응답·운영 쓰기는 별도. msg_e90adca6e156 격리 후보 SHA 948a0c0200e75de94406008795667ead0399a726a5794291faa00b5a2a069de7, Master 정확 ImportPanel.tsx와 importPanelDom.test.ts 및 패치 확인. 작성자 DOM 12/12, 기준 표시 3실패, 전체 624/624·tsc 보고. Master 검수에서 화면 전용 제외 상세가 로컬 이력에 함께 저장되고 미연결 첨부의 본문 위치 표현이 과도함을 확인. 두 경로 내 결과 전용·이력 보존·간결한 제목 보완 msg_3063b7be305a. 공유·운영 반영 0. msg_5ee691583cf2 v2 SHA b5ac1ae2210d22e3fe55f62713c0f7be1af1d941dd4bd5dc470e5b74e7ebd6e4, Master 정확 두 경로·별도 index HEAD 1aeecd498 strict 적용 확인. 누락 목록은 반환 결과에만 합치고 이력은 이전 형태, 제목의 본문 위치 단정 제거, 50줄 상한. 작성자 DOM 14/14·전체 626/626·tsc 0. Mac msg_64161fe1c5fd 기존 검수 뒤 독립 배정, 수락 미확인. Mac mini 이전 TikTok 정적 결과 msg_cdfcd3ec5cea 수신. 기존 ZIP 독립 msg_64161fe1c5fd를 유지하고 반복 요청은 없다. 본 ZIP 수락·실행 미확인."
     },
     {
       "task_id": "MUSIC-STUDIO-COVER-LYRICS-EXTEND-PAID-QA",
       "owner": "CX-QA-ADMIN-01",
       "reviewer": "CC-MUSIC-01",
       "title": "AI 음악 스튜디오 커버·새 작사·자동 연장 실호출 재검수",
-      "status": "waiting_human",
-      "delivery": "user_65_credit_cover_approved_edge_foreground_pending",
+      "status": "reviewing",
+      "delivery": "approved_new_lyrics_and_cover_complete_auto_extend_not_triggered",
       "scopeRef": "시험 회원 본인 키: Suno 누적 5회·65크레딧, OpenAI 약 5회. 한국어 저장 가사 원곡·연주곡 커버 한 회.",
-      "next": "시험에 사용 중인 AdminPC의 기존 Edge 창을 사용자가 앞으로 올리면 연주곡 커버 한 회를 진행한다.",
-      "evidence": "CMD-20261127-014, Claude-music 사용자 승인 보고 msg_5a1ddea081fe, 원격 Admin 수신함에서 단일 배정 msg_762ba277794a 확인. 실호출 시작·결과·비용 미확인. msg_267ef07f493a 호출 전 0회 및 OpenAI 스타일/작사 선행 확인. Master createRemixAction에서 호출 순서를 확인. msg_40638c64e9f4 사용자 추가 승인 및 Admin msg_17f90b676fe0 실제 받은편지함 대조, CMD-20261127-016. OpenAI 시험 회원 본인 최대 5회, Suno 4회·60크레딧 유지, 불확실 재시도 없음. 실행·비용 미확인. msg_9cd70294724f: 공식 v1.65 영어 새 작사 매시업 1회·변주 2종 저장/재생, Suno 12.0 차감, OpenAI 스타일+작사 두 경로(실제 토큰 미확인). 입력 가사 표시 60줄, 시간 가사 API는 차단. 스타일 커버의 자동 연장 최대 3회로 최악 새 접수 4회라 남은 3회에는 미실행. 보고서 SHA fde3f1bcefe4336ae71107acfc85dda4df1dcd11b44640236ca25fd755a3a508. 승인 확대 없이 범위 진단 msg_e2adcde6201e. CMD-20261127-020 msg_336ebf1ac33f 사용자 Suno 누적 5회 승인, 60크레딧과 OpenAI 기존 최대 약 5회는 그대로. 커버 최악 추가 4회 및 누적 60~62 추정, 사전 보장 경로 없음. Admin 받은편지함 msg_f82356e4a2a8 대조, Master 누적 비용 상한 보류 msg_84337a4480c3·Music msg_0e95831b905c. Admin 수락 msg_810fb48e7f94, 새 접수/재시도 0, 누적 1회·12.0크레딧. CMD-20261127-021 msg_522bf43f4992·msg_cdb308cadd61 사용자 Suno 누적 5회·65크레딧, OpenAI 약 5회, 한국어 저장 가사 원곡+연주곡 출력, Edge 포그라운드 한 탭. Admin 원격함 msg_41d30fee843f 확인; msg_a764c04a6bba·Master remixCallbackWiring.ts:39 확인, 보컬은 연장 작사 생성 경로를 타고 연주곡 연장 작사는 0. msg_3f86263a466f 사용자 데스크톱 포그라운드 전환 거부, 시작 잔액 4864.8, 새 커버 접수 0·추가 유료 차감 없음, 사용자 확인 전 대기."
+      "next": "승인된 새 작사와 커버 접수 완료. 자동 연장 실호출은 이번 곡에서 발동하지 않았으며 추가 접수는 별도 승인.",
+      "evidence": "CMD-20261127-014, Claude-music 사용자 승인 보고 msg_5a1ddea081fe, 원격 Admin 수신함에서 단일 배정 msg_762ba277794a 확인. 실호출 시작·결과·비용 미확인. msg_267ef07f493a 호출 전 0회 및 OpenAI 스타일/작사 선행 확인. Master createRemixAction에서 호출 순서를 확인. msg_40638c64e9f4 사용자 추가 승인 및 Admin msg_17f90b676fe0 실제 받은편지함 대조, CMD-20261127-016. OpenAI 시험 회원 본인 최대 5회, Suno 4회·60크레딧 유지, 불확실 재시도 없음. 실행·비용 미확인. msg_9cd70294724f: 공식 v1.65 영어 새 작사 매시업 1회·변주 2종 저장/재생, Suno 12.0 차감, OpenAI 스타일+작사 두 경로(실제 토큰 미확인). 입력 가사 표시 60줄, 시간 가사 API는 차단. 스타일 커버의 자동 연장 최대 3회로 최악 새 접수 4회라 남은 3회에는 미실행. 보고서 SHA fde3f1bcefe4336ae71107acfc85dda4df1dcd11b44640236ca25fd755a3a508. 승인 확대 없이 범위 진단 msg_e2adcde6201e. CMD-20261127-020 msg_336ebf1ac33f 사용자 Suno 누적 5회 승인, 60크레딧과 OpenAI 기존 최대 약 5회는 그대로. 커버 최악 추가 4회 및 누적 60~62 추정, 사전 보장 경로 없음. Admin 받은편지함 msg_f82356e4a2a8 대조, Master 누적 비용 상한 보류 msg_84337a4480c3·Music msg_0e95831b905c. Admin 수락 msg_810fb48e7f94, 새 접수/재시도 0, 누적 1회·12.0크레딧. CMD-20261127-021 msg_522bf43f4992·msg_cdb308cadd61 사용자 Suno 누적 5회·65크레딧, OpenAI 약 5회, 한국어 저장 가사 원곡+연주곡 출력, Edge 포그라운드 한 탭. Admin 원격함 msg_41d30fee843f 확인; msg_a764c04a6bba·Master remixCallbackWiring.ts:39 확인, 보컬은 연장 작사 생성 경로를 타고 연주곡 연장 작사는 0. msg_3f86263a466f 사용자 데스크톱 포그라운드 전환 거부, 시작 잔액 4864.8, 새 커버 접수 0·추가 유료 차감 없음, 사용자 확인 전 대기. msg_9963789b94bd 사용자 Admin Codex-test 브라우저 ego lite 지정, CMD-20261127-024. 이전 Edge 포그라운드 대기 조건을 최신 브라우저 지시로 대체, 기존 누적 65/Suno 5/OpenAI 약 5 조건 유지. 담당 AGENTS.md 및 ADMIN_PC_WORK_GUIDE.md 정확 두 경로 기록 c3f31c01e 대조. 실제 접수·비용 신규 미확인. msg_c465933a1c0a 및 msg_c02b26f0c4de. 기존 ego lite 포그라운드 한 탭에서 한국어 원곡 연주곡 커버 1회. 목표 175초, 두 변주 183.624/183.504초, 고유 오디오·정상 재생·가사 비적용. 연장 0, 커버 Suno 12.0·누적 2회 24.0, OpenAI 경로 추정 누적 3회, 토큰 수 미확인, 재접수 0. 보고서 SHA ba8cce405a9523418faa18da4d92b95cc51ad0d9bbeadce9764bb5572919faf2. Admin c3f31c01e 두 경로, 처음 공유 인덱스 동기화 실패 보고 뒤 Master의 HEAD·작업폴더·스테이징 비교가 모두 일치하여 별도 stage 작업 없음."
     },
     {
       "task_id": "MOV-AVS-M22-AUTHENTICATED-PREVIEW-QA",
@@ -42,11 +42,11 @@
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "AVS M2-2 Preview 실제 저장과 재열기",
-      "status": "reviewing",
-      "delivery": "authenticated_measure_save_and_reopen_done_display_recovery_unverified",
+      "status": "done",
+      "delivery": "server_assets_save_reopen_and_dom_duplicate_pass_alias_removed",
       "scopeRef": "v1.38 운영 기준과 e93564135 8경로. 앱 트리 8fec16ccefda65917db4313bca1cc535dea48b7c.",
-      "next": "Claude-video가 실제 재열기 후 배경음량 재표시와 중복 클릭 검수에 필요한 기존 서버 자료와 추가 범위를 확인한다.",
-      "evidence": "CMD-20261127-012, 사용자 3항목 승인 전언 msg_a8adc26d4f81, 세부 승인 준비 msg_593d3e3eda24. Master 기존 v1.38과 고정 8경로 근거 문서 대조. 기 승인 티스토리 종료 후 단독 배정 msg_468ed3cc996b. Preview 한 회만, 사용자가 직접 로그인, 전용 합성 자산 업로드 3개 이하·편집 행 1·동일 ID 저장 1~2회. 유료 생성과 운영 공개 승인 없음, 시작/실제 결과 미확인. msg_58115fd85674: Claude-video 수락·사전 읽기 완료. 팀 대기열 0, 지정 시험 계정 이용 권한 확인, 진행 생성 0. Preview 환경변수 0개로 인증/DB 환경 누락, 빌드 0·자료 업로드·저장 검수 미실행. 대체 방식은 담당이 사용자에게 결정 요청했으며 기존 Preview 승인으로 환경변경·production 대상 배포 확대 없음. CMD-20261127-015. 사용자 대체 방식 승인 후 첫 빌드 ERROR H4ByNSSn8xDo5q8pMSj9svbzNgpM(prefer-const), msg_6e7c3b3f64c0. Master 8fec16c→ab3fdebdf80e4b8ec4d5ac51cd65010c31d401dc 한 파일·4733b92f와 로컬 빌드 로그 검증, msg_20078bd4b26b 수락, 1d0850dcf 기록. 추가 사용자 1회 승인 msg_efbf601b3af3, 순번 msg_5bc0d429c90c. msg_b3d6dbe58605 dpl_9GFkJmwDUa7gg19eRkVxBAT4KZ1T Ready 및 공식 v1.38 유지, 총 2회. Master 후보 /edit 302·공식 /edit 307 확인. 사용자 Vercel/AVS 로그인 이후 합성 3개 이하·행 1·동일 ID 저장 1~2회. 실제 검수 아직. msg_5f5202687269 사용자 Vercel 및 AVS 로그인 완료 보고. 후보 화면의 *.vercel.app 비 API 요청을 middleware.ts:10~11이 공식 v1.38로 308 이동. Master 고정 운영 기준 코드 동일 확인. 편집·저장 0. 임시 별칭 등 대안은 담당이 사용자 결정 요청, 아직 연결·추가 빌드 없음. CMD-20261127-022 msg_f9b85552c9d2, 사용자 임시 avs-m22-qa.buylife.xyz 한 개 승인 및 검수 뒤 제거. 기존 Ready dpl_9GFkJmwDUa7gg19eRkVxBAT4KZ1T, 운영 별칭 v1.38 유지, 빌드 0. Master 정확 범위 msg_1f60a94f36ba 전송. 연결·저장 검수·제거 결과 미확인. msg_69e8055e9047: 승인 임시 주소에서 실제 음량 측정 및 배경음악 80%→100%, POST 한 회/전용 편집 한 행/DB 저장값 1. 같은 ID GET 재열기 성공, 로컬 파일 요구로 배경음량 재표시 미확인, 이 회차 중복 클릭 근거 없음. Storage 0·외부 0, 시험 행 보존. 임시 별칭 제거 보고와 Master 외부 404·공식 /edit 307 확인, 증거 D:/avs-m22-evidence-claudevideo 화면 파일 존재. 추가 자료 수집 범위 msg_c2fa1a51240e, 재연결·빌드 미승인."
+      "next": "AVS 사용자 승인 실화면 검수 완료. 공식 v1.38 유지, 출시 준비 문서(CX-MASTER-01 검토) 대기.",
+      "evidence": "CMD-20261127-012, 사용자 3항목 승인 전언 msg_a8adc26d4f81, 세부 승인 준비 msg_593d3e3eda24. Master 기존 v1.38과 고정 8경로 근거 문서 대조. 기 승인 티스토리 종료 후 단독 배정 msg_468ed3cc996b. Preview 한 회만, 사용자가 직접 로그인, 전용 합성 자산 업로드 3개 이하·편집 행 1·동일 ID 저장 1~2회. 유료 생성과 운영 공개 승인 없음, 시작/실제 결과 미확인. msg_58115fd85674: Claude-video 수락·사전 읽기 완료. 팀 대기열 0, 지정 시험 계정 이용 권한 확인, 진행 생성 0. Preview 환경변수 0개로 인증/DB 환경 누락, 빌드 0·자료 업로드·저장 검수 미실행. 대체 방식은 담당이 사용자에게 결정 요청했으며 기존 Preview 승인으로 환경변경·production 대상 배포 확대 없음. CMD-20261127-015. 사용자 대체 방식 승인 후 첫 빌드 ERROR H4ByNSSn8xDo5q8pMSj9svbzNgpM(prefer-const), msg_6e7c3b3f64c0. Master 8fec16c→ab3fdebdf80e4b8ec4d5ac51cd65010c31d401dc 한 파일·4733b92f와 로컬 빌드 로그 검증, msg_20078bd4b26b 수락, 1d0850dcf 기록. 추가 사용자 1회 승인 msg_efbf601b3af3, 순번 msg_5bc0d429c90c. msg_b3d6dbe58605 dpl_9GFkJmwDUa7gg19eRkVxBAT4KZ1T Ready 및 공식 v1.38 유지, 총 2회. Master 후보 /edit 302·공식 /edit 307 확인. 사용자 Vercel/AVS 로그인 이후 합성 3개 이하·행 1·동일 ID 저장 1~2회. 실제 검수 아직. msg_5f5202687269 사용자 Vercel 및 AVS 로그인 완료 보고. 후보 화면의 *.vercel.app 비 API 요청을 middleware.ts:10~11이 공식 v1.38로 308 이동. Master 고정 운영 기준 코드 동일 확인. 편집·저장 0. 임시 별칭 등 대안은 담당이 사용자 결정 요청, 아직 연결·추가 빌드 없음. CMD-20261127-022 msg_f9b85552c9d2, 사용자 임시 avs-m22-qa.buylife.xyz 한 개 승인 및 검수 뒤 제거. 기존 Ready dpl_9GFkJmwDUa7gg19eRkVxBAT4KZ1T, 운영 별칭 v1.38 유지, 빌드 0. Master 정확 범위 msg_1f60a94f36ba 전송. 연결·저장 검수·제거 결과 미확인. msg_69e8055e9047: 승인 임시 주소에서 실제 음량 측정 및 배경음악 80%→100%, POST 한 회/전용 편집 한 행/DB 저장값 1. 같은 ID GET 재열기 성공, 로컬 파일 요구로 배경음량 재표시 미확인, 이 회차 중복 클릭 근거 없음. Storage 0·외부 0, 시험 행 보존. 임시 별칭 제거 보고와 Master 외부 404·공식 /edit 307 확인, 증거 D:/avs-m22-evidence-claudevideo 화면 파일 존재. 추가 자료 수집 범위 msg_c2fa1a51240e, 재연결·빌드 미승인. msg_7a676c31550d: 운영 기준 loadEdit의 gallery 및 AMS/자료함 URL 복원 Master 대조. 시험 계정 gallery 24·AMS 13·서버 자료함 오디오 30은 담당 읽기, 원음 여부 불명. msg_5077a505c215 사용자 승인·착수 보고, CMD-20261127-025. 임시 별칭 한 번 재연결·제거, 새 편집 행 1, 동일 ID 업데이트 최대 1, 기존 64ee5c77 유지, Storage/빌드/유료 생성 0. 실제 결과 미확인. msg_68dd348bf155: 기존 서버 갤러리/자료함 재사용, 배경음악 80→100, 연속 DOM 클릭 2번에서 적용/안내 1번, 전용 새 편집 a2ea6703 한 행 및 동일 ID update 1회, 재열기 음량 100% 표시·DB 값 1. Storage·빌드·생성 0. 사용자 실제 마우스 더블 클릭·2트랙 동시 적용은 이번 회차 미검증. Master r2 근거 5장 존재, reopened SHA 1b083091a849df3f46d2952c0597ba9f3f9da92341b476a2398e513385ea53b8, 임시 404·공식 /edit 307 직접 확인. 다음 준비 msg_9d19d799f6d9, 운영 공개 승인 없음."
     },
     {
       "task_id": "BLOG-COLLECTOR-4APP-PLAN",
@@ -61,13 +61,13 @@
     },
     {
       "task_id": "AIF-TIKTOK-SUPABASE-LOCAL-QA",
-      "owner": "CX-QA-01",
+      "owner": "CX-QA-GT1-01",
       "reviewer": "CC-SNS-01",
       "title": "틱톡 후보 SQL Mac mini 비superuser 격리 검수",
       "status": "in_progress",
-      "delivery": "mac_local_review_sent",
-      "next": "Mac mini가 합성 로컬 권한·롤백 결과를 두 담당에게 보고한다. 운영/Lab 별도.",
-      "evidence": "사용자 요청 전언 msg_969b6e1b3cb1, SNS 요청서 및 시험 기록 47987d6a2, 9개 SQL shared_credentials 우선. Mac 단일 배정 msg_e8b701d64e8c, 기존 수신함 동일 요청 없음 확인."
+      "delivery": "mac_static_done_runtime_transferred_to_single_gt1_tester",
+      "next": "GT1이 고정 후보 실제 격리 DB 적용 가능한 범위를 시험해 SNS·Master에 함께 회신한다.",
+      "evidence": "사용자 요청 전언 msg_969b6e1b3cb1, SNS 요청서 및 시험 기록 47987d6a2, 9개 SQL shared_credentials 우선. Mac 단일 배정 msg_e8b701d64e8c, 기존 수신함 동일 요청 없음 확인. msg_cdfcd3ec5cea Mac 독립 정적, Docker/psql 등 없음, Node fixture 111 모두 skip, 실행 0. 보고서 SHA 8b3e7bcdcef1e931a70d11a9adab1c7d78c10313bbdae2d2d0d0cefe211b640f, shared_credentials owner 변경 4곳. 실제 실행만 GT1 msg_a2a7d0030550, SNS 요청 msg_1cdc0de2bb7b와 동일 실행이므로 한 건 msg_26f6c0b65dfe로 정리. 운영/Lab/설치 없음."
     },
     {
       "task_id": "WORKSPACE-V167-PRODUCTION-RELEASE",
@@ -13164,19 +13164,19 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-27T11:38:18.971Z",
+      "at": "2026-11-27T12:04:06.273Z",
       "timezone": "Asia/Seoul",
-      "trigger": "Orca 정기 점검 msg_d6aab3238b0b. 20:05 실제 점검 이후 결과를 확인한 실제 시각.",
-      "scope": "STATUS·CHECKPOINT·ownerCoverage, 담당별 다음 작업·미배포·승인·점유, Orca 수락/실행, 과거 명령 이후 결과 문서와 Git 상태를 대조.",
+      "trigger": "21:00 Orca 정기 점검 msg_da4c362239b9의 실제 완료 시각.",
+      "scope": "STATUS·CHECKPOINT·ownerCoverage, 11개 담당과 Support, 로컬/원격 Orca, 요청함, Git·점유·미배포 및 신규 인수 근거를 20:38 실제 점검 이후 대조.",
       "evidence": [
-        "Harness STATUS/CHECKPOINT rev54/seq843 및 이후 실제 CMD-015~017, dev-requests Master 0, 로컬과 MacMini/Admin Orca 등록 및 아카이브, 11개 담당/Support, 공유 점유·미배포·결과. 최근 미추적 결과 3개 대조, 개인 prompt 1건 확인.",
-        "Workspace v1.67/6b53f2c62·실사용 ZIP 승인, B2B 격리 0114 조율/WIP 인계, Front 고정 사본/실기·Lab 대기, EBiz 무료이미지 375px 로컬 독립 결과와 승인 배포 대기.",
-        "Blog 고정 티스토리 v2.03 완료 및 WP/공용 80a6712a0 승인 대조, Video AVS 실패·린트 보정 1회 승인 재빌드 Ready·사용자 로그인, Music 무료음악 v1.73·ETA 보정·리믹스 과거 대기 해소. Admin 실제 Electron 부분 검수·새 ETA 독립 수락, 합의한 유료 호출 범위와 시작 여부 분리.",
-        "Realty 운영 재시도 실측 대기, AGY WebSetup 기존 배정 수락 미확인, Mac B2B 독립 완료 및 TikTok 격리 요청 발송, SNS 두 AIF SQL 적용 뒤 웹 승인 대기, Sub 승계 미확인, Support 직접 지시 대기."
+        "STATUS/CHECKPOINT rev63 seq868, 로컬 및 MacMini/Admin 등록, 기존 중앙 역할 11개와 Support, Master 요청함 0, 20:38 이후 Git·공유 점유·미배포·미추적 결과 4건 대조. 공용 미커밋과 Admin의 AGENTS/운영 가이드 변경을 보존.",
+        "Workspace 570쪽 ZIP 통과·완료 창 v2 Mac, B2B 0114 Sub 기존 변경 인계 대기·Front 고정 실기, EBiz v1.11·Music v1.74 Admin 둘 다 운영 통과 및 짧은 빌드 겹침 조정.",
+        "Blog 0079 고정본·승인 1회 적용 전달, Video AVS 1회 음량 저장/다시 열기 후 별칭 제거·서버 자산 재검수 승인, Music 제한된 커버과 Admin ego lite 지정.",
+        "Realty 실제 분기 재시도 근거·AGY WebSetup 수락·Sub 인수 미확인, Mac TikTok 정적 후 실행 GT1 한 번 배정, SNS AIF DB 적용 뒤 웹 승인 대기, Support 사용자 직접 지시 대기."
       ],
-      "judgment": "신규 보고 근거·승인 비용·실행 금지 범위를 분리했다. 사용자 직접 승인 작업만 기존 세션으로 배정하고 공용 미커밋은 보존.",
-      "nextAction": "AVS 사용자 로그인, Workspace 승인 ZIP 결과, Admin 순차 리믹스/ETA, Blog 공용 등록 근거 회신, B2B 인계 및 Mac/SNS 합성 결과를 확인한다.",
-      "unverified": "AVS 인증 뒤 저장·재열기, Workspace 실제 ZIP 및 카탈로그, Admin 실호출 차감과 v1.74 후보, Sub 승계·B2B Lab/카드·Front/AGY 수신 또는 실기 조건, WP/중앙 0079 승인, Realty 자연 일부 실패 재시도."
+      "judgment": "운영 검수·보정본·리뷰 결과와 승인 대기 범위를 구분했다. 동일 TikTok 두 요청을 한 실행으로 정리했고 새 세션이나 추가 무단 배포를 만들지 않았다.",
+      "nextAction": "Claude-blog 0079 적용 읽기 및 WP 순번, Claude-video AVS 서버 자산 재검수, Admin 커버, Mac ZIP/GT1 TikTok의 결과를 추적.",
+      "unverified": "Blog 운영 적용·WP 빌드, AVS 2차 실결과/별칭 정리, Admin 신규 유료 차감, Mac ZIP 실행·GT1 합성 DB, Sub 인계·B2B Lab/카드·Front/AGY 실제 상태, AIF 웹 승인·Realty 실제 재시도."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
