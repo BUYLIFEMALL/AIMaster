@@ -109,3 +109,24 @@
 - **2026-11-26 · 인스타 로컬 수락과 카카오 재사용** — 인스타 Mac `msg_42487266f6cb` 모의 19/19·독립 4/4, Master 수락과 카카오 배정 `msg_b9280464c001`, 카카오 범위 승인 `msg_4466a64afdcd`. 카카오 수동 리포트 앱 `0b4283d06`, 공용 `5d9545d22`, 제출 `msg_63aecd721d3e`. 한국 날짜 조회 기간, 같은 회원 자료 조회, 설정 복원, 불명확한 결과의 같은 탭 재실행 제어, 예약 Sonar 바이트·이미지·저장·발송 순서를 모의 15/15로 확인했다. 타입·ESLint·0번 고지 통과, 사본 28/28 일치. 실제 API·발송과 배포는 별도이며 카카오 Mac 독립 검수 대기. [카카오 변경 기록](../kakao_auto_poster/docs/IMPROVEMENTS.md)
 - **2026-11-26 · 카카오 게재일 보완과 수락** — Mac `msg_6a7d0cb5bdcf` 반례로 승인 경로 두 곳에서 실제 달력 날짜를 검증했다. 보완 `85f104160`, 제출 `msg_2512dae7acb9`, Mac 재검수 `msg_3ca75a27e68f` 집중 9/9·독립 11/11·기존 예약 비교 5건 일치, Master 로컬 수락 `msg_c19e1773db0c`.
 - **2026-11-26 · 웹 크롤러 수동 AI 목록 분석** — 조사 `msg_aaaaaceb2bd9`, 승인 `msg_e9d0a5ce9c22`, 앱 `af2ee5b3b`, 공용 `a8b07bc4c`, 제출 `msg_9480fc88c542`. 같은 회원을 확인한 뒤 제공자 이름 조회와 기존 Sonar·Sonar Pro의 본인 키 요청을 연결했다. 설정 복귀 시 URL과 모델만 한 번 복원한다. 합성 모의 45/45, 타입·0번 고지 통과, ESLint는 카카오 Next 설정 지정으로 통과, 사본 31/31 일치. 실제 사이트·API·배포 없이 맥미니 독립 검수 대기. [웹 크롤러 변경 기록](../web-crawler/IMPROVEMENTS.md)
+
+### 2026-11-27 · Codex(Blog) → Claude(Blog) 역인수인계
+
+주인님 지시로 블로그 담당 기간의 작업과 증거를 Claude(Blog) `CC-BLOG-01`에게 넘긴다. 이 절을 먼저 읽고, [블로그 역할 문서](roles/blog.md)와 [마스터 플랜](MASTER_DEVELOPMENT_PLAN_20261116.md)의 최신 승인 상태를 확인한다. §3의 앱 상태와 §7의 재개 순서는 인수 당시 기록이다.
+
+| 작업 | 인계할 결과 | 남은 일 |
+| --- | --- | --- |
+| AI 자동 블로그 Perplexity·사이드바 | 고정 앱 트리 `e9eca638534afb910aa0d36bad509173327f2358`, 기준 v1.92 기록 커밋 `0c1bafcfd19f56b7c5571cf4d9af87205c8aae80`. Perplexity 19경로의 독립 QA 50/50·149/149·타입 통과, 보완 통합 `6c79018a`, 사이드바 반영 `cbe775cf8`. 정확한 20경로 합본은 205/205·타입, 격리 Edge 중복 제출 1회·A→B 계정 전환·Flight 2건 200 통과. | 빌드·공개 전환 및 실계정 4종은 각각 승인 대기. 복귀 대상은 현재 v1.92 `dpl_7h5EbsMUng9JbAtuZ9ykXFpEwu2t`. 공식 도메인 대상은 공개 직전에 재확인한다. |
+| 티스토리 Perplexity | 일반 설정 왕복 초안은 `e260f01e1`, 인증 전 제출 잠금은 `2b9baff9c5e1e400804e093bc10b51136592aa8a`. 20경로 고정 앱 트리 `345bc333b0d0d8f16d03ee589f5405a3d7177753`는 Mac 합성 6/6·Windows Edge의 인증 1회와 모의 수집 1회·잠금 해제 통과. 두 화면 전체 UI·Flight 200 증거는 직전 후보 `e9b0e65a04b924ff6f4d45cd0928ed6b188cd9f7`에 해당한다. | 빌드·공개 전환 승인 대기. 현재 v2.02 복귀 대상 `dpl_DNztLs9bY2gyL5ieC3emoK3MPpzw`. 30일 정리 P3·F2·F4·이미지 재조회 등은 별도 배포 범위다. |
+| 앱 확대와 웹 크롤러 | 네이버 블로그 `66692a4b8`, 네이버 카페 `ea904c8e9`, Threads `31a6f4f14`, Threads 콘텐츠 운영 `c4cd79d6a`, 인스타 `bb951c67a`, 카카오 `85f104160`는 Mac 검수와 Master 로컬 수락까지 완료했다. 웹 크롤러 수동 AI 목록 분석 `0619cf564`·공용 `a8b07bc4c`와 Python 오류 안내·필수 셀렉터 검증 `2936c55cc`도 로컬 수락했다. | 앱별 배포·실계정 검수와 13개 확대의 후속 범위는 최신 마스터 플랜을 대조한다. 웹 크롤러의 실화면·실계정 검수는 남았다. |
+| 블로그 후속 및 SNS 협업 | 이웃 소통 B1·C3, 워드프레스/구글 블로그 P3·P7은 [블로그 역할 문서](roles/blog.md)의 시험 계정·사람 조작 조건을 따른다. AI 인플루언서 P3·갤러리 단계별 작업은 최신 [SNS 역할 문서](roles/sns.md)와 Master 배정에 맞춰 인계한다. | 블로그 인계와 SNS 개별 작업의 소유권을 각각 확인한다. |
+
+**AI 자동 블로그 운영 소스 대조.** Vercel 원본 `app/auth/page.tsx`·`app/layout.tsx`는 혼합 CRLF/LF를 LF로 통일하면 Git·고정 후보와 각각 동일하다. 두 경로는 후보에 추가하지 않는다. 운영 `docs/IMPROVEMENTS.md`의 차이는 제품 범위 밖이다. 승인 자료는 실제 상대 경로 20개(수정 7, 추가 13)와 증거 지문 19개를 복원한 정정본만 사용한다. Master는 수신 `msg_bf8d48e78baf` 후 빌드·공개를 승인 대기로 기록했다.
+
+**증거 위치(메인 Windows D:).**
+
+- AI 자동 블로그 정정 승인 자료 `D:/aiab-e9eca638-browser-slai79zx/evidence-final/AIAB-E9ECA638-RELEASE-APPROVAL-CORRECTED-20261127-170648-684661.md`, SHA-256 `814980cff29bb1e0d872a0fa9e87692e5924c1a385ec734ee23d19617a9edcd4`. 같은 폴더의 `result.json`, `phases.jsonl`, `sha256.txt`에 브라우저 원본 근거가 있다.
+- 티스토리 승인 자료 `D:/tistory-submit-guard-e9b0e65a-bubcmtds/browser-submit-run/TISTORY-RELEASE-DECISION-345BC333-20261127-143205-669.md`, Master 보고 `msg_036da1ed0339`. 같은 폴더에 브라우저 단계 기록이 있다.
+- 운영 두 파일의 원본과 지문 비교는 `D:/aiab-v192-runtime-audit-pn4qd7bd/runtime-audit.json`에 있으며, Master 보고는 `msg_b32e1d6e56f1`이다. 맥미니에서는 공유 D: 경로를 사용한다.
+
+**재개 순서.** Orca와 개발 요청함을 확인하고 Master에게 인수 수신을 알려 준다. 고정 후보와 복귀 대상을 확인한 뒤 이미 통과한 격리 검수를 중복 실행 없이 재사용한다. 승인 범위에만 빌드·공개 전환·유료 호출을 적용한다. 공용 Perplexity 네 사본을 고칠 때는 기준 앱만 수정한 뒤 `node scripts/check-shared-modules.mjs --module perplexity-shared --sync`로 맞춘다. 임시 담당 기간의 이 Perplexity 후보 관련 실제 공급자 호출·운영 DB 쓰기·공개 전환은 0이다.
