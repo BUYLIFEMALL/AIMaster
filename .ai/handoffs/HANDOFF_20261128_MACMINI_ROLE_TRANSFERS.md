@@ -12,6 +12,8 @@
 - **B2B 백엔드.** 0114 조율본의 4개 파일과 Sub 작업본을 대조했다. 0113·0114 SQL과 Sub 점유 승계를 확인한 뒤 통합한다. Codex-backend는 Architect와 GT1 실행 책임을 유지한다. [프로그램 인수인계](B2B-BACKEND-MACMINI-20261128/HANDOFF.md)
 - **워크스페이스.** 이전 Claude-workspace는 인계 후 휴식한다. 새 담당은 사용자에게 보이는 Table 라벨을 읽기 전용으로 조사했다. 기존 자료와 사용자가 지정한 이름을 어떻게 표시할지 결정이 남았다. 빌드·배포·운영 DB 작업은 필요한 시점에 Codex-master가 기존 승인과 순번을 확인하고 GT1 담당을 지정한다. [프로그램 인수인계](../../ai-work-workspace/docs/HANDOFF_20261128_MACMINI.md)
 
-- **부동산.** Claude-macrealestate가 부동산 4개 프로그램 인수 후보로 등록됐다. 이전 담당 문서는 확인했고 맥미니 수락을 기다린다. [프로그램 인수인계](../../docs/HANDOFF_20261128_REALTY_TO_MAC.md)
+- **부동산.** Claude-macrealestate가 부동산 4개 프로그램을 인수했다. 공유 경로와 점유를 확인했으며 실거래 미배포 기록을 정리했다. [프로그램 인수인계](../../docs/HANDOFF_20261128_REALTY_TO_MAC.md)
+
+- **테스터 분담.** 맥미니 Codex-mactest는 프로그램 기본 테스트·디버깅·기능 개선 제안을 이끈다. GT1 Codex-Test는 Windows에서만 필요한 검수, AdminPC Codex-test는 이미지·영상·음악 고부하 렌더 실기를 맡는다.
 
 기존 미커밋과 파일 점유는 해당 파일을 넘겨받았다는 근거를 확인한 뒤 이관한다. [팀 등록부](../TEAM.md) · [마스터 개발 플랜](../../docs/MASTER_DEVELOPMENT_PLAN_20261116.md)

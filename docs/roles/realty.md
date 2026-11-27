@@ -1,6 +1,6 @@
 # 부동산
 
-- 담당: **Claude-macrealestate**(`CC-REALTY-MAC-01`, 맥미니 `term_25a63e63-f837-4897-8767-fe0ebe18f150`, 2026-11-28 주인님 지시로 인수 — 팀 등록과 인수 요청 완료. 새 담당의 수락과 기존 점유 확인 대기). 인수인계: [`HANDOFF_20261128_REALTY_TO_MAC.md`](../HANDOFF_20261128_REALTY_TO_MAC.md). 이전 담당 Claude-realstate(`CC-REALTY-01`, `claude-win-20261024-realty`, 윈도우 `term_ab4a3b75`)는 넘긴 뒤 새 작업을 받지 않음.
+- 담당: **Claude-macrealestate**(`CC-REALTY-MAC-01`, 맥미니 `term_25a63e63-f837-4897-8767-fe0ebe18f150`, 2026-11-28 주인님 지시로 인수 — 인수 수락과 작업 범위 확인 완료 msg_e99bcc354566). 인수인계: [`HANDOFF_20261128_REALTY_TO_MAC.md`](../HANDOFF_20261128_REALTY_TO_MAC.md). 이전 담당 Claude-realstate(`CC-REALTY-01`, `claude-win-20261024-realty`, 윈도우 `term_ab4a3b75`)는 넘긴 뒤 새 작업을 받지 않음.
 - 맡은 폴더(2026-11-18 확인, 저장소 `version.ts` 기준 운영 버전): `realty-listing-alert/` v1.46(부동산 실시간 매물 알림, ego 시험 계정 확장도 v1.46) · `real_estate_sales/` v1.61(부동산 실거래 투자분석 자동화) · `commercial-land-trade-alert/` v1.34(상가·건물·토지 매물 알림) · `realty-client-desk/` v1.10(AI 중개사무소 고객관리 자동화)
 - 카테고리: 부동산
 - 주력 업무: 부동산 카테고리 4개 프로그램 운영·개선(매물 알림·실거래·상가·고객관리). 처음 인수인계: [`HANDOFF_20261024_REALTY_LISTING_ALERT.md`](../analysis-naver-realty-collector-20261024/HANDOFF_20261024_REALTY_LISTING_ALERT.md)

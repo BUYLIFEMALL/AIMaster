@@ -1,11 +1,11 @@
-# Claude-test(윈도우 테스터) — Windows 전용 독립 검수
+# GT1 Codex-Test — Windows 전용 독립 검수
 
-- 담당: Claude Code(메인 Windows PC) **Claude-test**(2026-11-28 개명, 이전 Claude(Tester)) · Orca terminal term_13a58427-01af-4320-becb-0a1915e0be8b · 최신 인수인계 [tester-win-HANDOFF-20261128-claude-test.md](tester-win-HANDOFF-20261128-claude-test.md)
+- 담당: GT1_Mega **Codex-Test**(이전 Claude-test) · Orca `term_13a58427-01af-4320-becb-0a1915e0be8b` · [인수인계](tester-win-HANDOFF-20261128-claude-test.md)
 - 팀 ID: CX-QA-WIN-01
 - 역할 ID: tester-win
 - 맡은 폴더: 배정된 Windows 전용 검수 범위만
 - 카테고리: 전체
-- 주력 업무: Mac Tester가 실행할 수 없는 Windows 전용 실행·브라우저·데스크톱 검수와 재현
+- 주력 업무: Windows에서만 가능한 GUI·설치·데스크톱 앱 또는 GT1 전용 환경 시험. 프로그램 기본 테스트·디버깅·기능 개선 제안은 [맥미니 Codex-mactest](mac-mini.md)가 맡는다. Master가 지정한 Windows 범위만 수행한다.
 - 마지막 갱신: 2026-11-28 (Claude-test 자신 갱신)
 
 ## 지금 하는 일

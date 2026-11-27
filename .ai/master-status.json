@@ -1,8 +1,113 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T19:59:09.511Z",
+  "checkedAt": "2026-11-27T20:20:44.603Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "OPS-QA-ROLE-SPLIT-20261128",
+      "owner": "CX-MASTER-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "기본 QA는 Mac, Windows 전용은 GT1, 고부하 렌더는 Admin",
+      "status": "done",
+      "delivery": "orchestration_delta_reconciled",
+      "next": "일반 검수 요청은 맥미니 Codex-mactest. Windows가 필요한 항목만 GT1, 영상·이미지·음악 고부하 실기는 AdminPC.",
+      "evidence": "주인님 05시대 직접 지시. Mac 역할 ACK msg_d3533ddea78c·개명 msg_b6ac004a6cd4; GT1 msg_de6f586f5903·msg_11d55ee687ed; Admin msg_ec2fff5b3dca. 사용자 직접 Windows 전용 지시. 맥미니 현 이름 Codex-mactest msg_b6ac004a6cd4, GT1 Codex-Test msg_de6f586f5903."
+    },
+    {
+      "task_id": "WS-MAC-RECENT-PAGES-SPACE-GUARD",
+      "owner": "CC-WORKSPACE-MAC-01",
+      "reviewer": "CX-QA-01",
+      "title": "최근 본 페이지 워크스페이스 경계",
+      "status": "reviewing",
+      "delivery": "orchestration_delta_reconciled",
+      "sha": "57187701c",
+      "next": "Mac 합성 7/7 완료. 공유 의존성 때문에 Mac 정식 Vitest가 안 되는 범위만 GT1에 기존 환경으로 연결.",
+      "evidence": "4e4525af7 6경로·앱 7cbbac3a. Mac msg_2c3ef9b4c0a5 왼쪽 5/5, 홈 계약 차이, 임시 7/7. 기존 Windows msg_b6403e09abaf Vitest matchMedia에서 0건, 일반 640/640. 수정 msg_dcb98123cd55. DB·운영 0. msg_d87fa30858ea 0ed34ccd9·57187701c, msg_33cfc917409b tree 14b7bd1f·Mac 7/7 로그 43888cb187a279b607f6a3ee2a0848e8026ecfdb86850df2c7229bf3e2153341. Mac 직접 GT1 msg_05b019617d18. 실제 계정·운영 0."
+    },
+    {
+      "task_id": "B2B-M3-S4-SALE-APPROVAL",
+      "owner": "CC-B2B-BACK-MAC-01",
+      "reviewer": "CX-QA-01",
+      "title": "리셀러 판매 승인 S4 0115",
+      "status": "reviewing",
+      "delivery": "orchestration_delta_reconciled",
+      "sha": "832aafedf",
+      "next": "GT1 기존 전용 QA의 합성 DB 실행 확인 뒤 화면 범위를 결정. 실제 Lab/운영, 0116 반영 별도.",
+      "evidence": "52cb90f8a. Mac 초기 msg_b8b9d93003f5 두 지적 → 수정 832aafedf → msg_321a0a85e70f 정적 PASS. ACL·부정 검사·기대 행 개선. 앱 화면 요청 msg_36250dbe8810은 보류."
+    },
+    {
+      "task_id": "B2B-M3-S4-WINDOWS-PG-QA",
+      "owner": "CX-QA-WIN-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "GT1 전용 기존 환경 0115 합성 DB 검수",
+      "status": "queued",
+      "delivery": "orchestration_delta_reconciled",
+      "sha": "832aafedf",
+      "next": "지정 GT1 로컬 컨테이너·포트·미사용 확인 시 수정판 전용 DB 검수. 다시 조건 미충족 시 보고.",
+      "evidence": "Windows에만 기존 전용 환경 확인. msg_11d55ee687ed 보류 수락, 수정판 배정 msg_9197bf3aeb49. 사용자 지시 기본 Mac·Windows 전용 GT1. msg_5b92b15279bb 컨테이너 Exited로 실행 0, 문서의 승인 기존 시험 환경을 대조해 msg_975d3529c13b 조건부 재개. 원격/운영 0."
+    },
+    {
+      "task_id": "B2B-M3-S5-RESELLER-VIEW",
+      "owner": "CC-B2B-BACK-MAC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "공급사 리셀러 보기 S5 0116",
+      "status": "blocked",
+      "delivery": "orchestration_delta_reconciled",
+      "next": "S4 0115 독립 DB 검수 이후 다음 단계. 종속 초안과 운영 입력은 분리.",
+      "evidence": "msg_1583fb39627f. 작성자 msg_7dbfa96f6661에서 0116 미커밋 보류."
+    },
+    {
+      "task_id": "B2B-FRONT-E7-EXTENSION-PAGES",
+      "owner": "CC-B2B-FRONT-01",
+      "reviewer": "CX-QA-01",
+      "title": "E7 추가 화면의 독립 모의 검수",
+      "status": "done",
+      "delivery": "orchestration_delta_reconciled",
+      "sha": "ba5e60f39",
+      "next": "공개 순번과 Lab 실제 저장/게시 대기. 진행 중 Mac push와 별도의 GT1 전체 push는 중복 실행하지 않는다.",
+      "evidence": "Mac f09b1c65c 4/4 msg_d47e293584ee, 7506653bb 6/6 msg_453f7b0cb5fc. 사용자 직접 빠른 주문 보고 msg_e6e6e1b6174c, ba5e60f39 5경로·작성자 15/15·tsc. 푸시 검사는 작업자 진행 중으로 보고. Codex-mactest msg_bb7956c7a581, ba5e60f39 5경로 트리 50c66bd6, 집중 15/15·375px 2/2로 12화면 모두 독립. msg_a025092704aa 진행 중/다수 범위 push 요청 및 msg_707068d278f8 보류."
+    },
+    {
+      "task_id": "FREE-IMAGE-MODEL-FAMILY-INFO-POLISH",
+      "owner": "CC-ECOM-01",
+      "reviewer": "CX-QA-01",
+      "title": "새 계열 모델 라이선스·설명 표시 개선",
+      "status": "queued",
+      "delivery": "orchestration_delta_reconciled",
+      "sha": "4175c1af0",
+      "next": "엔진 use 값 카드/버튼 일치 및 메타 필드 개별 fallback 수정 후 Mac 재검수.",
+      "evidence": "주인님 직접 우선순위 msg_f9792f81bc92, 결과 msg_22202ca2a4e8, 4175c1af0 b7d96e8c·작성자 326/328 실패 0. Mac msg_2ce03babaf9b. msg_bbf149668116 집중 31/31이나 추가 비일관 반례. 격리 수정 msg_41e65147f5d7."
+    },
+    {
+      "task_id": "ENGINE-092-IMAGE-HANDOFF-PREFLIGHT",
+      "owner": "CC-ECOM-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "엔진 0.9.2 그림 후보 설치판 입력 읽기 대조",
+      "status": "queued",
+      "delivery": "orchestration_delta_reconciled",
+      "next": "Music 설치 준비용 정확 경로와 해시·남은 실제 검수 및 승인 반환. 공유 수정·빌드 없음.",
+      "evidence": "Admin RealVis 통과 msg_ec2fff5b3dca, msg_ceeb0ff08691 등록. 전송은 수신측 입력 대기. Animagine 실기 없음."
+    },
+    {
+      "task_id": "ECOM-ALI-KEYWORD-RELEASE-PREFLIGHT",
+      "owner": "CC-ECOM-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "상품소싱 알리 키워드 번역 릴리스 입력 대조",
+      "status": "done",
+      "delivery": "orchestration_delta_reconciled",
+      "next": "타 프로그램과 분리. 실제 v1.39 배포 파일과 기준 대조, 문구/안내서 포함 여부 및 1회 빌드 승인 대기.",
+      "evidence": "msg_139ce90ae7ce→msg_cc2370b52177. a6bffe1ab와 현재 번역 지문 일치, Mac 12/12 재사용. 실제 유료·배포·파일 변경 0."
+    },
+    {
+      "task_id": "AIF-V144-SCOPED-RELEASE-READINESS",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-QA-01",
+      "title": "AI 인플루언서 다음 후보의 정확 경로 대조",
+      "status": "reviewing",
+      "delivery": "orchestration_delta_reconciled",
+      "next": "정확 19파일에서 삭제 호환·단일 실패·장치 스위치 꺼짐을 합성 검증한 뒤 Codex-mactest 검수. 별도 승인 전 배포 0.",
+      "evidence": "주인님 AIF 우선 msg_bb94bcbf4e94, msg_3b294a56f7b9 읽기 배정. 기존 Threads 유지. msg_dcd652ca0952 ai-influencer v1.43→aa4fadfc, tsc 0·1244/1244 작업자. 틱톡·Persona와 스위치 유지. msg_94957ae52148 합성 범위 지정."
+    },
     {
       "task_id": "B2B-0114-INTEGRATED-EF8841072",
       "parent_task_id": "B2B-BACK-MAC-0114-HANDOVER-REVIEW",
@@ -32,11 +137,11 @@
       "owner": "CC-ECOM-01",
       "reviewer": "CX-MASTER-01",
       "title": "무료 이미지 웹 v1.15 승인 배포 1회",
-      "status": "queued",
-      "delivery": "one_approved_production_build_order_sent",
+      "status": "done",
+      "delivery": "production_ready_alias_and_public_version_independently_verified",
       "sha": "e194317ae",
-      "next": "기존 v1.14 Ready·별칭과 팀 대기열 0 확인 뒤 A1 제외 48033838로 1회. 실제 배포 ID·카탈로그·로그아웃 경계·고지 보고.",
-      "evidence": "사용자 1회 승인 전언 msg_edd36e9364e5, 고정 후보 직접 재현, Master msg_dea9a8812d70 순번. 고정 기준 e194317ae. 엔진·재시도·다른 앱 없음."
+      "next": "웹 v1.15 공개 완료. 엔진 설치판 0.9.2는 실제 모델별 검수와 별도 승인을 이어간다.",
+      "evidence": "사용자 1회 승인 전언 msg_edd36e9364e5, 고정 후보 직접 재현, Master msg_dea9a8812d70 순번. 고정 기준 e194317ae. 엔진·재시도·다른 앱 없음. msg_2fd3eb42ee12. Vercel dpl_3w8ALogcvLGKaQDkQAYSBF7jjFqP READY production·공개 별칭 일치. Master 로그인 200/v1.15, 고지 200, /create 307→/login 및 /api/convert 401. 배포 담당 결과 카탈로그 v1.15와 0.9.1 비교 잠김. 1회, 재시도 0, 엔진 0. msg_8f5613b9da1d."
     },
     {
       "task_id": "WS-MAC-TABLE-LABEL-A-IMPLEMENTATION",
@@ -44,31 +149,31 @@
       "owner": "CC-WORKSPACE-MAC-01",
       "reviewer": "CX-QA-01",
       "title": "워크스페이스 기본 보기 이름 한국어 표시",
-      "status": "reviewing",
-      "delivery": "owner_code_and_focused_test_report_received",
+      "status": "done",
+      "delivery": "mac_focused_and_gt1_existing_suite_pass_unreleased",
       "sha": "d7a2f92b1",
-      "next": "공유 커밋의 표시 전용 9파일, 저장 이름·타입·다른 로케일, 가져오기 모의 화면 독립 검수. 운영·푸시는 별도.",
-      "evidence": "msg_a4e2e26e9173 사용자 A안 진행 전언. d7a2f92b1 9경로, tsc 0 및 내부 Node 14/14 보고, 기존 Mac 빌드 구성상 vitest 미실행. Master 범위와 git show --check 확인, 독립 msg_2e4ffd4551c1."
+      "next": "승인된 다음 묶음에서 운영 확인. 기존 이름과 저장값은 유지. Windows 합성 브라우저는 마무리 지시로 미실행.",
+      "evidence": "msg_a4e2e26e9173 사용자 A안 진행 전언. d7a2f92b1 9경로, tsc 0 및 내부 Node 14/14 보고, 기존 Mac 빌드 구성상 vitest 미실행. Master 범위와 git show --check 확인, 독립 msg_2e4ffd4551c1. msg_e616f8190283 Codex-mactest 14/14 및 합성 UI, GT1 msg_69ca625516f5 640/640 및 viewName 6/6. 14614ae34. 실제 운영·저장 0."
     },
     {
       "task_id": "WS-MAC-RECENT-PAGES-SCOPE",
       "owner": "CC-WORKSPACE-MAC-01",
       "reviewer": "CX-MASTER-01",
       "title": "최근 본 페이지의 워크스페이스 경계 읽기 확인",
-      "status": "running",
-      "delivery": "reported_started_read_only_scope_confirmed",
-      "next": "권한과 쿼리 범위, 영향 경로와 모의 검수 조건 제출. 회원 자료·코드 쓰기 없음.",
-      "evidence": "msg_a4e2e26e9173에서 착수 예고, Mac 직접 전달 msg_6cf7d35b3b9f."
+      "status": "done",
+      "delivery": "read_only_diagnosis_confirmed",
+      "next": "최근 본 페이지 UI 범위로 수정·검수. 회원 자료·서버·DB는 제외.",
+      "evidence": "msg_a4e2e26e9173에서 착수 예고, Mac 직접 전달 msg_6cf7d35b3b9f. msg_b5243a12164d. 전환 전 목록 지속·늦은 응답 원인. msg_6f0df71e988e."
     },
     {
       "task_id": "REALTY-MACMINI-HANDOVER-20261128",
       "owner": "CC-REALTY-MAC-01",
       "reviewer": "CX-MASTER-01",
       "title": "부동산 4개 프로그램 맥미니 인수",
-      "status": "queued",
-      "delivery": "old_owner_completed_candidate_connected_receipt_pending",
-      "next": "공유 경로·인계·미커밋과 역할 수락 근거 회수 뒤 현재 담당 확정. 첫 후보는 기록 대조만.",
-      "evidence": "새 단말 실재 msg_fa5769cc7cab 및 Mac 목록, 구 담당 msg_c888bac804f5·b7b053211, Master 인수 요청 msg_0cf636efb39d. 기존 Claude-realstate 종료 지시. 운영·점유 이관 없음."
+      "status": "done",
+      "delivery": "actual_ack_and_current_owner_registration",
+      "next": "Claude-macrealestate가 담당. 기존 미배포와 승인 항목 유지.",
+      "evidence": "새 단말 실재 msg_fa5769cc7cab 및 Mac 목록, 구 담당 msg_c888bac804f5·b7b053211, Master 인수 요청 msg_0cf636efb39d. 기존 Claude-realstate 종료 지시. 운영·점유 이관 없음. msg_e99bcc354566 인수·작업공간·4개 경로 점유 없음 확인, msg_343e44d89561 공식 회신. msg_5072d87eac5b 문서 1경로 3cc6158fe 확인."
     },
     {
       "task_id": "FREE-IMAGE-V115-SOURCE-INTEGRATION",
@@ -328,11 +433,11 @@
       "owner": "CX-QA-ADMIN-01",
       "reviewer": "CX-MASTER-01",
       "title": "AdminPC RealVisXL V5 첫 1024 PNG 실기",
-      "status": "blocked",
-      "delivery": "admin_preflight_passed_existing_music_queue_active",
+      "status": "done",
+      "delivery": "fixed_realvis_single_render_pass_admin_independent",
       "sha": "38c8c7dfc",
-      "next": "기존 음악 큐 자연 종료 및 47821 ready·가용 VRAM 8GiB 이상에서 동일 고정본 1장 재개. 결과는 Master에서 Claude-ebiz에 인계.",
-      "evidence": "msg_5969bd7e26eb. Master ZIP 172파일 .ai/handoffs/ENGINE-REALVIS-ADMIN-SMOKE-PACKET/engine-495269a3.zip SHA e0bfd32eeb656cf10eec74beaea311e552c15155f593ce0a1486627b87bb302c·runner 8dbd35478dfc44aeb15f4ce0862ec24db9e46e1767a9352846943e51ba523ed2. msg_3cbd8e097024→msg_204c7913fa96·msg_ded5ef5637eb preflight, 큐 1실행/6대기·4,971MiB 가용 최저; 확정 다운로드·렌더 0. msg_18dea49a30b9. Admin 기존 큐 실행 1·대기 2, ready=false 및 VRAM 1265MiB, 다운로드·렌더 0. 모델 담당 전환 때문에 작업자나 실기 묶음은 변경하지 않음."
+      "next": "정확 엔진 후보·설치판 입력 검토. Animagine 실기·Windows 설치는 별도.",
+      "evidence": "msg_5969bd7e26eb. Master ZIP 172파일 .ai/handoffs/ENGINE-REALVIS-ADMIN-SMOKE-PACKET/engine-495269a3.zip SHA e0bfd32eeb656cf10eec74beaea311e552c15155f593ce0a1486627b87bb302c·runner 8dbd35478dfc44aeb15f4ce0862ec24db9e46e1767a9352846943e51ba523ed2. msg_3cbd8e097024→msg_204c7913fa96·msg_ded5ef5637eb preflight, 큐 1실행/6대기·4,971MiB 가용 최저; 확정 다운로드·렌더 0. msg_18dea49a30b9. Admin 기존 큐 실행 1·대기 2, ready=false 및 VRAM 1265MiB, 다운로드·렌더 0. 모델 담당 전환 때문에 작업자나 실기 묶음은 변경하지 않음. msg_ec2fff5b3dca 기존 승인 1회. 172/172·1024px PNG 1장 27.9초·VRAM 증분 6.1GiB. SHA 9a03bb2f288d27f9f5e8ba8c3d1801e3552cf1ae1834500ad6a472de1adeb6b9. 기존 공용 엔진 전후 유지. 추가 렌더 0."
     },
     {
       "task_id": "ENGINE-IMAGE-FAMILY-META-MAC-QA",
@@ -14782,19 +14887,19 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-27T19:47:33.270Z",
+      "at": "2026-11-27T20:18:40.705Z",
       "timezone": "Asia/Seoul",
-      "trigger": "04:30 기존 Master 예약 msg_6d14460462db. 스케줄러 04:30:01 성공(0), 다음 05:00. 실제 수신 뒤 보고·인수 점검을 완료했다.",
-      "scope": "04:03:27 이후 19분류, harness rev96/seq1066 및 ownerCoverage·체크포인트, 기존 GT1·MacMini·Admin 단말과 메시지, dev-requests 전체 0건, Git/작업표/파일 점유/새 인계·결과 대조.",
+      "trigger": "05:00 예약 msg_b311494bdb09, 스케줄러 05:00:01 성공, 다음 05:30. 기존 Master 수신 후 실제 대조.",
+      "scope": "04:47 이후 19카테고리 운영·미배포 차이, harness rev100/seq1079와 체크포인트, Mac·GT1·Admin 실제 주소·Orca 보고, 요청함 0, Git·공용 점유·신규 인수 파일.",
       "evidence": [
-        "티스토리 통합 독립 36/36·ZIP 보존 Master 4/4·17경로 배포 후보, 무료 이미지 두 조합 각각 48/48·375px 4/4, Threads 두 진입점 8/8. 실제 배포·설치·렌더 없음.",
-        "B2B Front 수락/4파일 16/16 및 E7 직접지시 착수, Backend 문서·수락과 0114 4경로/SQL 차단, Workspace 인수 및 Table 읽기 결과. 인수·기존 점유·GT1 실행 별도.",
-        "기존 Workspace Planner 3efe8a3c·도메인/G2/키, Realty Kakao와 운영 승인, 영상 기존 근거, AGY/Windows 단말 인수와 Support 직접 경계 유지. 확대된 실행 근거 없음.",
-        "Admin RealVis 재개 조건 유지. 다른 세션의 공용 점유·ACTIVE_WORK·HANDOFF·TRANSPORT 편집 보존."
+        "무료 이미지 v1.15 운영 독립 확인, Admin RealVis 1장 통과. 설치판과 다음 실제 검수 별도.",
+        "B2B E7 모의, 0114 통합, S4 0115 초기 반환과 수정판 정적 통과. Workspace Table 합성/GT1 통과·최근 페이지 수정 반환.",
+        "Realty 인수 수락·문서 1경로. AIF 우선 적용, GT1/맥미니/Admin 역할 지시 및 ACK. Blog 배포 승인 대기, Music 설치판 별도, Video·AGY·Support 새 근거 없음.",
+        "공용 점유표·인수기록·목록의 타 작업 변경을 확인하고 보존."
       ],
-      "judgment": "실제 수신·수락과 작업/배포 상태를 구분했다. 역할 인계 3건 등록 및 후속 읽기 작업을 연결했다. 기존 승인·중지·충돌 경계를 유지했다.",
-      "nextAction": "E7 결과, 0113/0114 SQL 및 Sub 점유, 기존 실기 입력, 무료 이미지 웹 배포 후보와 티스토리 배포 순번을 확인. Workspace Table 표시 범위·Planner 등 기존 결정을 추적.",
-      "unverified": "B2B 모바일 승인 몰/상품/기기, Sub 점유 승계, 실제 Admin 렌더·정식 Windows 설치, 티스토리 실 로그인·AI·저장, AGY 역할 인수와 Support 신규 직접 작업."
+      "judgment": "기본 검수는 Codex-mactest, Windows 전용만 GT1, 고부하 실기는 Admin. 테스트·DB·운영 승인과 실제 실행을 구분했다.",
+      "nextAction": "Codex-mactest 최근 페이지 수정판·계열 화면, GT1 0115 전용 QA, Claude-ebiz 엔진 입력, Claude-sns AIF 최소 후보를 추적.",
+      "unverified": "0115 실제 시험과 B2B Lab·앱 배포, E7 빠른 주문 독립·실 Lab, Animagine 렌더·정식 Windows 설치, Realty 기존 Kakao/C1, Workspace 실제 로그인, Video/AGY/Support 새 범위."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
