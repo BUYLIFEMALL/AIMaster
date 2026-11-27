@@ -9,6 +9,8 @@ import path from "node:path";
 import { createGateway, hasModelRoot } from "../src/gateway.mjs";
 import { createPickStore, createScopedTokens, scopedImageAllows } from "../src/security.mjs";
 import { SCOPED_MESSAGES } from "../src/modelRoot.mjs";
+// 윈도우 경로(드라이브 글자·UNC·사용자 폴더) 동작을 검사하는 시험 — 게이트웨이는 실행 OS의 node:path 규칙을 쓰므로 다른 OS에서는 건너뜀(Mac CX-QA-01 msg_bfed92456a83)
+const WIN_ONLY = process.platform !== "win32" ? "윈도우 경로 동작 시험" : false;
 
 const NEW = "https://free-image-studio.buylife.xyz";
 const NEW2 = "https://other-image.test";
@@ -478,7 +480,7 @@ test("main.mjs는 실행기를 만들지 않아 기능을 광고하지 않음(mo
   assert.doesNotMatch(main, /"model-root"|"image-output"|modelRoot\s*:/);
 });
 
-test("N5 이름 경계 — 고른 폴더 이름이 사용자 이름을 드러내면 name 칸 생략(4곳), 그 밖은 그대로", async () => {
+test("N5 이름 경계 — 고른 폴더 이름이 사용자 이름을 드러내면 name 칸 생략(4곳), 그 밖은 그대로", { skip: WIN_ONLY }, async () => {
   const B = String.fromCharCode(92);
   const win = (...s) => s.join(B);
   const PROF = win("C:", "Users", "홍길동");
@@ -523,7 +525,7 @@ test("N5 이름 경계 — 고른 폴더 이름이 사용자 이름을 드러내
   }
 });
 
-test("N5 2단계 shown — 다섯 응답에 프로필 한 칸만 가린 전체 경로, 확실하지 않으면 칸 생략", async () => {
+test("N5 2단계 shown — 다섯 응답에 프로필 한 칸만 가린 전체 경로, 확실하지 않으면 칸 생략", { skip: WIN_ONLY }, async () => {
   const B = String.fromCharCode(92);
   const win = (...s) => s.join(B);
   const PROF = win("C:", "Users", "홍길동");
@@ -560,7 +562,7 @@ test("N5 2단계 shown — 다섯 응답에 프로필 한 칸만 가린 전체 �
   for (const r of await run(win("D:", "link"), junction)) assert.equal(r.body.shown, win("C:", "Users", "…", "AI"));
 });
 
-test("N5 표시 보완 — pick-folder drive는 실제 드라이브 뿌리만, UNC·장치 경로는 칸 생략(서버·공유 이름 노출 0)", async () => {
+test("N5 표시 보완 — pick-folder drive는 실제 드라이브 뿌리만, UNC·장치 경로는 칸 생략(서버·공유 이름 노출 0)", { skip: WIN_ONLY }, async () => {
   const B = String.fromCharCode(92);
   const win = (...s) => s.join(B);
   const UNC_PROF = B + B + win("server", "SyntheticProfileUser");
@@ -591,7 +593,7 @@ test("N5 표시 보완 — pick-folder drive는 실제 드라이브 뿌리만, U
   }
 });
 
-test("N5 3단계(게이트웨이) — 스냅숏 root 칸·설정 변경 잠금, 스냅숏 없으면 기존 동작", async () => {
+test("N5 3단계(게이트웨이) — 스냅숏 root 칸·설정 변경 잠금, 스냅숏 없으면 기존 동작", { skip: WIN_ONLY }, async () => {
   const B = String.fromCharCode(92);
   const win = (...s) => s.join(B);
   const PROF = win("C:", "Users", "홍길동");
@@ -670,7 +672,7 @@ test("N5 3단계(게이트웨이) — 스냅숏 root 칸·설정 변경 잠금, 
   }
 });
 
-test("12절 root 모양 — 세 상태 칸이 하나라도 불명이면 root 카드 생략(빈 칸을 false·idle로 오해 방지), 정상 함께/분리/이동 표시", async () => {
+test("12절 root 모양 — 세 상태 칸이 하나라도 불명이면 root 카드 생략(빈 칸을 false·idle로 오해 방지), 정상 함께/분리/이동 표시", { skip: WIN_ONLY }, async () => {
   const B = String.fromCharCode(92);
   const R = ["E:", "Free_AI_Model"].join(B);
   const run = async (view) => {

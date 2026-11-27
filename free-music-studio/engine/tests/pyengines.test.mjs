@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { buildPyJob, checkWav, fixLfsFiles, heartTags, isInstalledState, levoDescriptions, levoLyric, parseLfsPointer, parsePyLine, pyCatalog, pyErrorCause, pyEngine, pyPaths, pySupport, stepArgs, weightsKey, weightsPlan } from "../src/pyengines.mjs";
+// 윈도우 경로(드라이브 글자·UNC·사용자 폴더) 동작을 검사하는 시험 — 게이트웨이는 실행 OS의 node:path 규칙을 쓰므로 다른 OS에서는 건너뜀(Mac CX-QA-01 msg_bfed92456a83)
+const WIN_ONLY = process.platform !== "win32" ? "윈도우 경로 동작 시험" : false;
 
 const win = { platform: "win32", nvidia: true };
 
@@ -96,7 +98,7 @@ test("설치 명령: torch는 cu128에서, {src}는 원본 폴더로, LeVo는 �
   assert.ok(req.includes(path.join(p.src) + "/requirements.txt"));
 });
 
-test("모델 받기 목록: 폴더 있는 것은 models 아래, 원본 폴더({src})는 그대로, 없는 것은 보관 폴더", () => {
+test("모델 받기 목록: 폴더 있는 것은 models 아래, 원본 폴더({src})는 그대로, 없는 것은 보관 폴더", { skip: WIN_ONLY }, () => {
   const lv = pyEngine("levo2");
   const p = pyPaths("C:/d", lv);
   const plan = weightsPlan(lv, p);
