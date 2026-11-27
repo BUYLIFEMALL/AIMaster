@@ -21,30 +21,30 @@
       "status": "done",
       "delivery": "evidence_and_orca_action_recorded",
       "sha": "40bd4fc8d",
-      "next": "승인된 묶음 전까지 미배포. 기존 버튼 키보드 비초점은 별도 범위.",
-      "evidence": "msg_ae11b8c475b7 → msg_f6f9df7aac07. 40bd4fc8d CSS, a41e685ba 이름. Mac msg_6c84c8308b21 합성 7/7, 정식 신규 계정/운영 0, msg_a7a95cc71fd3 중복 필요 없음."
+      "next": "두 변경을 다음 승인된 워크스페이스 배포 후보에 포함. 기존 키보드 동작은 별도 범위.",
+      "evidence": "40bd4fc8d CSS, a41e685ba 이름. Mac msg_6c84c8308b21 합성 7/7, 담당 확인 msg_076a1207ca44, Master 수락 및 다음 배정 msg_fa030c96e309. 실제 계정·운영 검수 없음."
     },
     {
       "task_id": "B2B-M3-S5-WINDOWS-PG-QA",
       "owner": "CX-QA-WIN-01",
       "reviewer": "CX-MASTER-01",
       "title": "고정 0116 전용 Windows 격리 DB 검수",
-      "status": "queued",
+      "status": "done",
       "delivery": "evidence_and_orca_action_recorded",
       "sha": "38e20d37b",
-      "next": "기존 로컬 전용 QA 환경에서 1회 제출. Lab·운영은 제외.",
-      "evidence": "맥미니 msg_9d21615943f0, GT1 msg_3989cc04f57c."
+      "next": "0116 실 Lab 적용은 기존 승인과 순번 대기. GT1 로컬 시험 반복 없음.",
+      "evidence": "맥미니 정적 검수 msg_9d21615943f0, GT1 msg_c4dc6b490090 고정 38e20d37b·tree 5f8d54cb 1회 PASS. Master 로그 SHA-256 c11bf35f9be44e40981b371887691dbb2f5088e960cb2e961f47ff6bfbf094a0 대조. 새 QA DB만 정리하고 컨테이너 종료 복원."
     },
     {
       "task_id": "GIT-PREPUSH-PERFORMANCE-REVIEW",
       "owner": "CC-B2B-FRONT-01",
       "reviewer": "CX-MASTER-01",
       "title": "pre-push 검사 시간과 이름 변경 동작 보존",
-      "status": "reviewing",
+      "status": "done",
       "delivery": "evidence_and_orca_action_recorded",
-      "sha": "bdc009eac",
-      "next": "실제 삭제 차단을 유지하면서 이름 변경 판단을 이전과 맞춘 수정 후보 재검수. 실제 푸시 없음.",
-      "evidence": "msg_b5515c125580 사용자 직접, bdc009eac 작성자 10/10·4103커밋 0.58초. Master 합성 55파일 이름 변경의 기존 PASS/새 FAIL 재현. 반환 msg_f18a0d5cb286."
+      "sha": "b2e3b94de",
+      "next": "검수된 두 로컬 커밋은 공용 원격 반영 순번 대기.",
+      "evidence": "bdc009eac 이동 판정 차이를 b2e3b94de에서 보완, 작성자 msg_0723fe4b04e0. Mac msg_98327842fe82 격리 14/14와 이전 이동 반례 1/1. 실제 삭제 60 차단·40 통과. 기록 2cc0eab83, 공용 훅 설치나 원격 푸시 없음."
     },
     {
       "task_id": "REALTY-EXISTING-QA-HANDOFF",
@@ -71,10 +71,30 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "Threads Perplexity 후보 고정과 합성 시험",
+      "status": "done",
+      "delivery": "evidence_and_orca_action_recorded",
+      "next": "후보 앱 트리 2a5d2f69의 승인과 배포 순번 대기. Instagram 후보 별도.",
+      "evidence": "SNS msg_ef43dfcf2a47, 앱 17경로와 합성 검증 1파일. Mac 배정 msg_139a0847d5cb, 결과 msg_155ea8629d52에서 패치와 앱 트리 재현, 합성 28/28, tsc 오류 0. 실제 API·운영 로그인·배포 없음."
+    },
+    {
+      "task_id": "WS-PLANNER-NEXT-1646",
+      "owner": "CC-WORKSPACE-MAC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "플래너 v1.16 Next 패치와 남은 인수 조건 대조",
+      "status": "waiting_human",
+      "delivery": "evidence_and_orca_action_recorded",
+      "next": "기존 요청함 결정 뒤 GT1의 허용된 실행 순번 설정. 실제 회원 로그인 검수 남음.",
+      "evidence": "msg_fa030c96e309 → msg_6f125efc0dcd. Next 16.4.2→16.4.6 패치 두 파일과 적용 가능 여부 확인. 브라우저 기존 32/32는 합성. 요청함 3efe8a3c."
+    },
+    {
+      "task_id": "SNS-INSTA-PERPLEXITY-ISOLATED-QA",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-QA-01",
+      "title": "Instagram 모델 선택 후보 고정과 합성 검수",
       "status": "queued",
       "delivery": "evidence_and_orca_action_recorded",
-      "next": "17경로 고정 후보, 회원별 선택·401/403 및 보호 합성 제출.",
-      "evidence": "msg_fd1045a4638d. Instagram/AIF/운영·빌드·실 API 0."
+      "next": "기존 검수 근거를 우선 회수하고 없으면 20경로의 후보 식별자와 회원별 합성 결과를 받는다.",
+      "evidence": "Orca msg_be87cf251abf 대기열 등록. 운영 기준 54f153c13. 담당 수락 미확인."
     },
     {
       "task_id": "OPS-SHARED-PUSH-RANGE-20261128",
