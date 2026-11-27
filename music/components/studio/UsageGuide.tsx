@@ -73,7 +73,7 @@ export function UsageGuide() {
             </p>
           </div>
           <span className="px-3 py-1 rounded-full bg-zinc-800 text-zinc-300 text-[11px] font-semibold border border-zinc-700">
-            Flow Wizard v1.10
+            Flow Wizard
           </span>
         </div>
 

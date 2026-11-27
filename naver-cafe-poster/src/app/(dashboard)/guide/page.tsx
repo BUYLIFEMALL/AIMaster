@@ -77,7 +77,7 @@ export default function GuidePage() {
                 <span>📖</span> 공식 사용 & 연동 매뉴얼
               </span>
               <span className="rounded-full bg-emerald-100/90 px-2.5 py-0.5 text-xs font-bold text-[#029a45] border border-emerald-300">
-                v1.20 표준 가이드
+                표준 가이드
               </span>
               <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700 border border-amber-200">
                 네이버 공식 Cafe API

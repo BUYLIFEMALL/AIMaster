@@ -54,7 +54,7 @@ export function Guide() {
             FOCUS STUDIO MANUAL
           </span>
           <span style={{ fontSize: "12px", opacity: 0.9 }}>
-            v1.20 소프트 크림 에디션
+            소프트 크림 에디션
           </span>
         </div>
         <h2>📖 AI 문서번역 & 3중 검수 스튜디오 완전 정복 가이드</h2>
