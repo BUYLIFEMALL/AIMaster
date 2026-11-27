@@ -3867,3 +3867,9 @@ AG-UI가 사용자 지시로 제출한 [발견 사항 8건](BACKLOG_20261127_AG_
 - **Music.** 파형 변환 3경로 후보의 담당 Node 15/15와 패치·로그 지문을 확인했다. 실제 ffmpeg 및 OS 종료는 미검증이다. Music에는 독립 검수 인계와 다운로드 writer의 최소 연결 범위 대조를 배정했다(`msg_15f75cbca4cd`, `msg_76f6a88197f5`).
 - **Backend M3.** 제품 lock·package·디코더 blob을 확인했다. 정확히 6개 lock 무결성 고정 archive와 합성 입력으로 임시 Linux 디코더만 검수하도록 배정했다. 실제 apply route·서명과 운영 파일 검수는 후속이다(`msg_5e813bb41776`, `msg_d0e21e693ae9`).
 - **격리 범위 확정.** AG-UI는 Threads 작성 탭의 핵심 버튼 16개만 `AttentionComposer.tsx` 한 파일에서 격리 검수한다. Music은 파형 인계 ZIP 지문을 고정했고, 다운로드의 스트림 종료·검증·파일 확정을 추적할 `download.mjs`와 대응 시험 두 파일을 합성 환경에서 검수한다(`msg_905322f3546d`, `msg_1738be86971b`, `msg_4e00fb8b8700`, `msg_9dbfcdf62723`).
+
+### 2026-11-27 15:25 KST — Threads 반영 등록·AIF와 M3 격리 검수
+
+- **Threads P1 공유 로컬 점유.** AG-UI가 `threads-content-ops/app/threads-content-ops/AttentionComposer.tsx` 한 파일을 작성한다. 기준 blob `5584f8e644d05ec432afbf251951929c5933fcb3`, 기대 결과 `628c0636dc9cf6544fcab42477c9a32e23ff30fb`, 패치 SHA-256 `2839a2de40918402e1acc11b9f916b22b91ea4cf13c7b05f7c7f9599b3e08c9b`. 고정 375px 합성 검수의 핵심 버튼 16/16과 적용 가능성, 0번 고지 0을 확인했다(`msg_d7f10e6301a7`). 작업 직전 공유 작성자·파일 상태·기준을 재확인하고 단일 경로 커밋·해제를 보고한다. 다른 탭·버튼과 실계정·배포는 별도다.
+- **AIF.** 영상 최초 프레임과 사진 삭제 경합의 합성 PG17·실제 임시 route 검수 5/5와 패치·결과·TAP 지문을 확인했다. 사진 삭제가 먼저면 영상 파일·생성 호출 0, 원본을 읽는 중에는 삭제 보류, 프레임 저장 뒤에는 사진 삭제와 기존 영상 보존을 확인했다는 결과다. Video도 같은 증거를 대조했다. SNS는 다음으로 사진 전체 삭제와 만료 처리의 기존 개별 삭제 게이트 재사용 범위를 읽기 대조한다(`msg_1f519901fcde`, `msg_2abdca91c1b4`, `msg_00540ad33b83`).
+- **Backend M3.** 고정 아카이브 6개를 사용한 실제 WSL Linux 네이티브 디코더 로딩과 최종 합성 6/6의 지문을 확인했다. 첫 실행은 검수기의 경로 비교 문제로 시험 전 종료했고, 수정 뒤 통과했다. 실제 apply route·서명·Vercel 런타임은 미검증이다. Backend가 합성 서버 연결의 최소 범위를 읽기 대조한다(`msg_8e247bfea455`, `msg_cf800dc06ceb`).
