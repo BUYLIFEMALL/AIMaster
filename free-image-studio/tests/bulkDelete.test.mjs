@@ -72,3 +72,14 @@ test("화면 연결 — 카드·일괄 삭제가 같은 한 장 지우기(delete
   assert.match(s, /이 묶음 전체 선택\(\$\{ids\.length\}\)/);
   assert.match(s, /\{deleteKind\(r\) && \(\s*<label/, "지울 수 있는 카드에만 체크 칸");
 });
+
+test("기록만 지우기도 실행 직전 재확인(Mac QA 반례) — 보내는 중·지금 엔진 목록에 있는 받은 작업은 지우지 않고 건너뜀", () => {
+  const s = readFileSync(new URL("../src/components/studio/JobsScreen.tsx", import.meta.url), "utf8");
+  const one = s.slice(s.indexOf("const deleteOne = async"), s.indexOf("// 확인 창이 열리면"));
+  const discard = one.slice(one.indexOf("} else {"), one.indexOf("if (await engine.forget("));
+  assert.match(discard, /engine\.submissions\(\)\.find\(\(s\) => s\.requestId === id\)/, "지금 기록 상태를 다시 읽음");
+  assert.match(discard, /sub\?\.state === "pending"\) throw new EngineError\("invalid"/, "보내는 중이면 지우지 않음");
+  assert.match(discard, /sub\?\.state === "accepted" && sub\.jobId && engine\.inCurrentScope\(id\) && \(await engine\.listJobs\(\)\)\.some\(\(j\) => j\.id === sub\.jobId\)/, "받았고 지금 목록에 있으면");
+  assert.match(discard, /throw new EngineError\("invalid"/, "invalid로 던져 일괄 삭제에서는 건너뜀으로 셈");
+  assert.ok(one.indexOf("} else {") < one.indexOf("if (await engine.forget("), "재확인이 forget보다 먼저");
+});

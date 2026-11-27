@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import type { EngineJob, Submission } from "@/lib/engine";
+import { EngineError, type EngineJob, type Submission } from "@/lib/engine";
 import { dropFromDraft } from "@/lib/studio/batch";
 import { PHASE_LABEL, again, buildRows, cancelAll, cancelRow, dismissRow, replace, restart, sendMessage, summarize, type Action, type Row } from "@/lib/studio/jobsView";
 import { createSaveStore, hasCrossTabLock, type SavedInfo, type Writer } from "@/lib/studio/saveStore";
@@ -275,6 +275,14 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
         await dismissRow(engine, id);
       } catch (e) {
         if (!isKind(e, "notFound")) throw e; // 엔진에서 이미 사라진 작업이면 기록만 지운다(연결·상태가 바뀐 경우는 멈춘다)
+      }
+    } else {
+      // 기록만 지우기도 실행 직전 지금 상태를 다시 본다(Mac QA msg_037dc7c5dfec 반례): 화면을 그린 뒤 엔진이 받아 지금 목록에
+      // 작업이 있으면 기록을 지우지 않는다 — 지우면 엔진은 계속 그리는데 화면 기록만 사라진다. 목록에 없으면(엔진 목록에 없음) 그대로 지운다.
+      const sub = engine.submissions().find((s) => s.requestId === id);
+      if (sub?.state === "pending") throw new EngineError("invalid", "보내는 중인 접수는 지우지 않았습니다.");
+      if (sub?.state === "accepted" && sub.jobId && engine.inCurrentScope(id) && (await engine.listJobs()).some((j) => j.id === sub.jobId)) {
+        throw new EngineError("invalid", "그사이 엔진이 이 그림을 받아 기록을 지우지 않았습니다. 목록을 확인한 뒤 다시 골라 주세요.");
       }
     }
     // 받았는지 모르는 접수는 사용자가 「기록에서 지우기」를 고른 것이므로 지운다(엔진이 그렸다면 엔진 창에 남는다).
