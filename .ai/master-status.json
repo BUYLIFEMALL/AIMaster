@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T11:22:40.119Z",
+  "checkedAt": "2026-11-27T11:25:24.302Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -109,11 +109,11 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-QA-ADMIN-01",
       "title": "무료음악 예상 시간 최근 완료 내역 반영",
-      "status": "reviewing",
-      "delivery": "admin_independent_7_pass_browser_v173_pending",
-      "sha": "33726d3ec",
-      "next": "미배포 v1.73 화면 후보에서 같은 화면의 완료 기록 반영을 검수한다.",
-      "evidence": "Admin 실측 30초 곡 168초 vs 화면 약 1분. 9ec47364a 후보 npm 149/149·tsc 0 담당. Admin msg_415ba5d4ec92 6/6, 진행 중 항목 섞일 때 최근 5개 선택 경계 FAIL. 33726d3ec 보완, 작성자 7/7·tsc 0 msg_d16e4d1ddf32. 미배포. Admin 독립 msg_e4155a5db185 보완 33726d3ec 7/7, 배포 대상 브라우저 미검수."
+      "status": "in_progress",
+      "delivery": "user_approved_v173_build_started_owner_reported",
+      "sha": "47f991d96",
+      "next": "Ready와 운영 별칭·버전·0.8.9 설치 링크를 확인한 뒤 기존 Admin 브라우저 ETA 검수를 진행한다.",
+      "evidence": "Admin 실측 30초 곡 168초 vs 화면 약 1분. 9ec47364a 후보 npm 149/149·tsc 0 담당. Admin msg_415ba5d4ec92 6/6, 진행 중 항목 섞일 때 최근 5개 선택 경계 FAIL. 33726d3ec 보완, 작성자 7/7·tsc 0 msg_d16e4d1ddf32. 미배포. Admin 독립 msg_e4155a5db185 보완 33726d3ec 7/7, 배포 대상 브라우저 미검수. CMD-20261127-013, msg_8cac51d825aa 사용자 채팅 승인으로 Claude-music 무료음악 웹 v1.73 Vercel 한 회 시작, 담당 대기열 0·tsc 0·npm test 150/150 보고. ETA 9ec47364a·33726d3ec 및 출시 47f991d96 확인. 공개 엔진 0.8.9 유지, desktop/은 배포 제외로 확인. 운영 Ready·결과와 실제 ETA 화면 미확인."
     },
     {
       "task_id": "BLOG-WBA-COLLECTOR-PORT",
