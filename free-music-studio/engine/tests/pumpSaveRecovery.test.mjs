@@ -22,7 +22,13 @@ const QUEUE_URL = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta
 
 /** 실패를 고를 수 있는 대기열. ctl.fail이 true면 이름 바꾸기가 EIO, ctl.gate가 있으면 이름 바꾸기 전에 기다린다 */
 function makeQueue(file, over = {}) {
-  const ctl = { fail: false, gate: null, renames: 0, runs: [], finished: 0, wakes: 0 };
+  const ctl = { fail: false, gate: null, renames: 0, runs: [], finished: 0, wakes: 0, written: null, waiters: [] };
+  /** 이름 바꾸기까지 성공한 저장 내용이 조건에 맞을 때 풀리는 약속(파일 완료 신호) — ms 안에 오지 않으면 실패 */
+  ctl.savedWhere = (pred, ms = 3000) =>
+    new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error(`${ms}ms 안에 조건에 맞는 저장이 오지 않음`)), ms);
+      ctl.waiters.push({ pred, done: (data) => (clearTimeout(t), resolve(data)) });
+    });
   const q = createQueue({
     file,
     retryDelays: [20, 40, 80],
@@ -33,12 +39,14 @@ function makeQueue(file, over = {}) {
     },
     onFinished: () => (ctl.finished += 1),
     onQueuedCancel: () => (ctl.wakes += 1),
-    writeFileImpl: (p, d) => writeFile(p, d),
+    writeFileImpl: (p, d) => ((ctl.written = d), writeFile(p, d)),
     renameImpl: async (a, b) => {
       const n = (ctl.renames += 1);
       if (ctl.gate && (!ctl.gateAt || ctl.gateAt === n)) await ctl.gate.promise;
       if (ctl.fail || ctl.failAt?.has(n)) throw Object.assign(new Error("EIO 시험"), { code: "EIO" });
-      return rename(a, b);
+      const data = JSON.parse(ctl.written); // 저장은 한 번에 하나라 바로 앞 쓰기가 이 이름 바꾸기의 내용
+      await rename(a, b);
+      ctl.waiters = ctl.waiters.filter((w) => (w.pred(data) ? (w.done(data), false) : true));
     },
     ...over,
   });
@@ -62,10 +70,14 @@ test("시작 저장 실패 — pump는 거부하지 않고, 실행 0·대기로 
   assert.equal(ctl.runs.length, 0);
   assert.equal((await onDisk(file))[0].status, "queued");
   assert.ok(ctl.wakes >= 1, "상대 대기열에 차례를 다시 보라고 알림");
+  // 메모리 완료 뒤 완료 저장이 이어서 끝난다 — 파일 완료 신호(이름 바꾸기 성공 + 내용 done)로 맞춘다
+  // (Mac CX-QA-01 msg_0c0359a28939·Master msg_f37092fbaa4e: 메모리 done만 기다리면 느린 환경에서 파일 running을 관측)
+  const fileDone = ctl.savedWhere((data) => data.jobs[0]?.id === a.id && data.jobs[0].status === "done");
   ctl.fail = false;
-  assert.ok(await until(() => q.get(a.id)?.status === "done"), "다시 시도 타이머가 이어서 실행");
-  assert.equal(ctl.runs.length, 1);
-  assert.equal((await onDisk(file))[0].status, "done");
+  await fileDone;
+  assert.equal(q.get(a.id).status, "done", "다시 시도 타이머가 이어서 실행");
+  assert.equal(ctl.runs.length, 1, "실행 1회");
+  assert.equal((await onDisk(file))[0].status, "done", "파일도 완료");
   await clean(d);
 });
 
@@ -84,10 +96,12 @@ test("완료 저장 실패 — 결과를 다시 만들지 않고 완료·정리(
   assert.equal(ctl.finished, 1, "onFinished 한 번(상대 대기열 깨우기·정리 빠지지 않음)");
   assert.equal(ctl.runs.length, 1);
   assert.equal((await onDisk(file))[0].status, "running", "아직 파일에는 이전 상태");
+  const fileDone = ctl.savedWhere((data) => data.jobs[0]?.id === a.id && data.jobs[0].status === "done");
   ctl.failOnFinish = false;
   ctl.fail = false;
-  assert.ok(await until(async () => (await onDisk(file))[0].status === "done"), "다시 시도 저장으로 파일에도 완료");
-  await sleep(100);
+  await fileDone; // 다시 시도 저장으로 파일에도 완료(파일 완료 신호)
+  assert.equal((await onDisk(file))[0].status, "done");
+  await sleep(100); // 동기화가 아니라 「그 뒤에도 다시 만들지 않는다」를 지켜보는 시간
   assert.equal(ctl.runs.length, 1, "결과는 한 번만");
   assert.equal(ctl.finished, 1);
   const again = makeQueue(file).q;
