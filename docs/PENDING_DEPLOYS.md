@@ -16,6 +16,7 @@
 
 ## 대기 중
 
+- **`free-music-studio` — 곡 만들기 예상 시간을 이 PC의 최근 실제 생성 기록으로 `9ec47364a`(2026-11-27 [역할: music] Claude-music)**: Admin 실사용에서 「약 1분」 안내 vs 실제 2분 48초 발견. 웹만(엔진 0), npm test 149/149·tsc 통과. 작은 화면 수정 — 다음 무료음악 웹 배포 때 함께(v1.73). 근거 `free-music-studio/docs/IMPROVEMENTS.md`
 - **공용 `browser-mp4-encoder` 멈춤 대비 `44db8e230`(2026-11-15 [역할: video] `claude-win-video`)**: `shorts-onestop-studio`(기준)·`shots`·~~`lyric-video-studio`~~(v1.15로 배포됨 — `f78967bad` 포함 확인, MUS-07·MOV-06) — 인코더 대기열 대기 중 멈추기·오류 확인, 10초 진행 없으면 오류(메모리 방식은 하드웨어 가속 끄고 1회 다시), flush도 같은 제한. 맥 상품 영상 5% 정지 대응(`video-to-gif` v1.32로 먼저 배포). 시험·tsc 통과. 각 프로그램 다음 배포 때 함께(버전 +0.01). ✅ 2026-11-24 영상 담당 `CC-MOVIE-01` 배포(원스톱 v1.61·Shots v1.52·뮤직비디오 v1.32·영상 스튜디오 v1.37)에 이 프로그램들 몫이 실림 — 남은 대상만 대기.
 - **공용 `browser-mp4-encoder` 「파일로 바로 저장」 그래픽 가속 멈춤 대체 `4936c5e72`(2026-11-16 [역할: video] `claude-win-video`, MOV-20261116-05)**: 선택 `reopenStream`으로 같은 파일 새 스트림에 기본 방식 1회 다시 쓰기. ~~실제 사용처 `lyric-video-studio`~~ → 가사 영상 **v1.16으로 배포 완료**(2026-11-16 음악 담당, 배포 `lyric-video-studio-38f1zi7y1`, 커밋 `d65c40617` — `4936c5e72` 포함 확인, MOV-20261116-08 정정) · **아직 미배포**: 사본 동기화만(동작 변화 없음) `shorts-onestop-studio`(기준)·`shots`·`video-to-gif` — 각 프로그램 다음 배포 때 함께. 회귀 7/7·tsc 4개·MUS-06 독립 PASS. ✅ 2026-11-24 영상 담당 `CC-MOVIE-01` 배포(원스톱 v1.61·Shots v1.52·뮤직비디오 v1.32·영상 스튜디오 v1.37)에 이 프로그램들 몫이 실림 — 남은 대상만 대기.
 
