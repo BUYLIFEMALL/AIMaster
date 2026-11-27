@@ -1890,3 +1890,5 @@ MOV-MVS-ARCHIVE-DOWNLOAD-NAME / CC-MOVIE-01 등록: 주인님 자율 후속 지�
 MOV-MVS-ARCHIVE-DOWNLOAD-NAME / CC-MOVIE-01 해제: 점유 9d7c4ef19, 결과 7559c38f9. renders.ts 한 파일 임시 후보, 실제 Edge 로컬 한글명 확인, 보관함 회귀 8/8. 제품·운영 변경 없음.
 
 MOV-M3-SCRIBE-OFFLINE-SHAPE / CC-MOVIE-01 등록: Master 착수 msg_d8bf52c9e3da. .ai/results/MOV-M3-SCRIBE-PREFLIGHT-CC-MOVIE-01.md 후속 변환 절만. 기존 합성 응답을 로컬에서만 검수.
+
+MOV-M3-SCRIBE-OFFLINE-SHAPE / CC-MOVIE-01 해제: 점유 ef88a747f, 결과 581af91be. 기존 58낱말 입력의 AVS 9구간·원스톱 글자 169자·합성 6/6. 재호출·제품·운영 변경 없음.
