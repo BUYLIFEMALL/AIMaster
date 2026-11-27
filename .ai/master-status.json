@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T02:51:00.000Z",
-  "method": "2026-11-27 11:51 KST: reconciled F-01 owner evidence, registered two exact paths in the mall-builder coordination ledger, and issued the shared patch assignment.",
+  "checkedAt": "2026-11-27T02:53:00.000Z",
+  "method": "2026-11-27 11:53 KST: reconciled two B2B reports, confirmed the exact F-01 repository commit and verified 0111 evidence archive digests.",
   "tasks": [
     {
       "task_id": "ENGINE-089-STARTUP-PRODUCT-READ-1B",
@@ -8210,12 +8210,23 @@
       "task_id": "B2B-SUPPLIER-SETTLEMENT-0111",
       "owner": "CC-B2B-BACK-01",
       "reviewer": "CX-MASTER-01",
-      "status": "blocked",
-      "delivery": "fixed_draft_owner_isolated_pass_evidence_verified",
+      "status": "reviewing",
+      "delivery": "independent_evidence_review_queued_after_existing_qa",
       "title": "B2B 공급사 정산 동시 지급 방지",
       "scopeRef": "mall-builder/supabase/migrations/0111_supplier_settlement_lock.sql (reserved); 0056 and existing runner read-only",
-      "next": "Preserve SQL, fixed 109-file input manifest, harness and logs. Shared edit awaits exact registration and independent review. Coordinate existing 0108 author before runner edit.",
-      "evidence": "msg_14818dafa0ca reports isolated synthetic PostgreSQL 17.11 5/5 on this specific SQL. SHA256 81af330d94fb0f78d07ff41ed5dfd2c4b64be64977a45d704cca9c2ec5b111c9 and report 821463dcc3cccdd9f643bfde2523af1b1992676a3e3bacf50b5ef6b1ebeac8a9 verified, reply msg_a449bb8013e1."
+      "next": "MacMini independent read-only evidence review after AIF and Webtoon. Shared migration still needs registration, and 0108 actual author handoff is unconfirmed.",
+      "evidence": "msg_14818dafa0ca owner 5/5; msg_0ffc77a2ebb7 ZIP SHA256 304daec87c83cf6d4ba67187a229c5844529ff4161defb26b3f15650d1b6cca5, verified 10 entries and SQL/patch/results hashes. MacMini request msg_84af70f4136e. 0108 pins JSON SHA256 3208e5585b4c0e25f56c36588671d548718cdd4ec30c48dac84a43f242c944d8."
+    },
+    {
+      "task_id": "B2B-SUPPLIER-SETTLEMENT-0111-INDEPENDENT-EVIDENCE",
+      "parent_task_id": "B2B-SUPPLIER-SETTLEMENT-0111",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "dispatched",
+      "delivery": "sequenced_after_aif_and_webtoon_ack_pending",
+      "title": "정산 0111 합성 검증 근거 MacMini 독립 대조",
+      "next": "After AIF and Webtoon, report SMB access, fixed SQL/input identity and whether owner logs establish the reported invariants.",
+      "evidence": "msg_84af70f4136e; read-only review of ZIP, no new database run."
     },
     {
       "task_id": "AIF-STAGE2-23PATH-INDEPENDENT-QA",
@@ -8310,12 +8321,13 @@
       "task_id": "B2B-F01-MALL-ADMIN-GUIDE",
       "owner": "CC-B2B-FRONT-01",
       "reviewer": "CX-MASTER-01",
-      "status": "dispatched",
-      "delivery": "program_scope_registered_product_apply_sent_ack_pending",
+      "status": "reviewing",
+      "delivery": "owner_accepted_product_commit_verified_report_pending",
       "title": "몰 대표 관리자 가이드 F-01",
+      "sha": "fdcd45728",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/guide/page.tsx and same admin directory admin-shell.tsx; existing owner access",
-      "next": "Await acceptance and exact two-path candidate commit. Review owner result and available Edge 375px, keyboard focus and role evidence; release reservation after result.",
-      "evidence": "Fixed draft verified SHA256 efb62c8cb14e1a543c38f77167b6bd1778fb858b3244ec1a27da1ce7b1d65b4d. Owner 10/10 msg_5839f3f7c99a. Program ownership d3ab2e3bf; product apply instruction msg_94ec1b59fa1d."
+      "next": "Await owner results and report of available Edge 375px, keyboard focus, role evidence and reservation release.",
+      "evidence": "Owner 10/10 msg_5839f3f7c99a; ownership d3ab2e3bf; apply instruction msg_94ec1b59fa1d accepted and started in msg_8dad2af5153d. fdcd45728 exact two paths, Git whitespace and fixed reverse-apply check passed."
     },
     {
       "task_id": "AG-PLATFORM-GUIDES-LINK-AUDIT",
