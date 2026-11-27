@@ -19,7 +19,7 @@ const FAQS: FaqItem[] = [
   },
   {
     q: "AI 로직 생성기를 사용하려면 반드시 API 키가 필요한가요?",
-    a: "순수 프리셋 선택 및 5대 랙 수동 조절, 오디오 마스터링 렌더링은 API 키 없이도 무제한 무료로 즉시 사용 가능합니다. 오직 'AI 로직 생성기'를 통해 자연어 텍스트로 맞춤형 마스터링 파라미터를 추천받을 때만 Google Gemini (또는 OpenAI) 본인 키를 사용합니다.",
+    a: "순수 프리셋 선택 및 5대 랙 수동 조절, 오디오 마스터링 렌더링은 API 키 없이도 무제한 무료로 즉시 사용 가능합니다. 오직 'AI 로직 생성기'를 통해 자연어 텍스트로 맞춤형 마스터링 파라미터를 추천받을 때만 Google Gemini 또는 최신 OpenAI(GPT) 본인 키를 사용합니다.",
   },
   {
     q: "WAV 외에 MP3 파일도 마스터링 및 변환이 가능한가요?",
@@ -88,7 +88,7 @@ export default function GuidePage() {
           <div className="space-y-3">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#00f0ff]/30 bg-[#00f0ff]/10 px-3.5 py-1 text-xs font-semibold text-[#00f0ff]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#00f0ff] animate-pulse" />
-              v1.10 비주얼 가이드북 & 마스터링 매뉴얼
+              비주얼 가이드북 &amp; 마스터링 매뉴얼
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
               🎧 AI 오디오 마스터링 콘솔 마스터 가이드

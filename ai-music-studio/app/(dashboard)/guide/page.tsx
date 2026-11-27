@@ -7,9 +7,9 @@ export const fetchCache = "force-no-store";
 // 연동 & 사용 매뉴얼 — docs/MANUAL_AND_INTEGRATION_GUIDELINES.md 형식(머리 정보 막대·개요·4단계 카드·상세·팁·함정 방지·직링크)
 const STEPS = [
   { icon: "🔑", title: "API 키 연결", desc: "쓰려는 음악 AI의 본인 키를 등록합니다. 처음이라면 Gemini 키 하나로 시작하세요.", href: "/settings" },
-  { icon: "✍️", title: "곡 설명·가사", desc: "장르·분위기를 적고 보컬곡/연주곡을 고릅니다. 가사는 직접 쓰거나 AI 가사 쓰기로 받습니다.", href: "/create" },
+  { icon: "✍️", title: "곡 설명·가사", desc: "장르·분위기를 적고 보컬곡/연주곡을 고릅니다. 가사는 직접 쓰거나 최신 OpenAI/Gemini AI 가사 쓰기로 받습니다.", href: "/create" },
   { icon: "🎛️", title: "모델 고르고 만들기", desc: "모델 하나로 만들거나, 모델 비교에서 최대 3개로 한 번에 만듭니다.", href: "/compare" },
-  { icon: "🎧", title: "보관함에서 듣기", desc: "완성곡을 나란히 듣고 내려받습니다. 30일 뒤 자동 삭제됩니다.", href: "/library" },
+  { icon: "🎧", title: "보관함에서 듣기", desc: "완성곡을 나란히 듣고 내려받습니다. 일반 회원은 30일 뒤 자동 삭제됩니다.", href: "/library" },
 ];
 
 export default function GuidePage() {
