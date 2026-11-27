@@ -1823,3 +1823,5 @@ MOV-M2-2-TRACK-ISOLATED-PREFLIGHT / CC-MOVIE-01 해제: 점유 3ddc76e77, 결과
 MOV-M2-2-TRACK-ISOLATED-EDGE / CC-MOVIE-01 등록: Master msg_826b3746ed21. .ai/results/MOV-M2-2-TRACK-LIVE-QA-PREP-CC-MOVIE-01.md 실제 격리 편집 화면 검수 절만. e93564135 합성 2트랙·Edge, 제품·운영 수정 없음.
 
 MOV-M2-2-TRACK-ISOLATED-EDGE / CC-MOVIE-01 해제: 점유 711c8a1ea, 기록 cb294cd52. 합성 인증·실제 Edge 전체 편집 측정, 동일 작업 클릭 두 번·트랙별 성공 안내 통과. 제품·운영 무변경.
+
+MOV-M2-2-TRACK-SAVE-REOPEN / CC-MOVIE-01 등록: Master msg_0a65cb851522. .ai/results/MOV-M2-2-TRACK-LIVE-QA-PREP-CC-MOVIE-01.md 합성 볼륨 저장·재열기 절. 기존 2트랙과 loopback 메모리 사용, 제품·운영 무변경.
