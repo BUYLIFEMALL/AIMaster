@@ -1,0 +1,621 @@
+diff --git a/free-music-studio/engine/src/gateway.mjs b/free-music-studio/engine/src/gateway.mjs
+index 00659a7..56d0871 100644
+--- a/free-music-studio/engine/src/gateway.mjs
++++ b/free-music-studio/engine/src/gateway.mjs
+@@ -9,7 +9,7 @@ import { browseDir, browseRoots, makeDir } from "./folderBrowse.mjs";
+ import { audioWaveform } from "./waveform.mjs";
+ import { validateMasteringOptions } from "./mastering.mjs";
+ import { EXTEND_SECONDS, prepareExtendSource } from "./ending.mjs";
+-import { cleanArtPrompt, findImageVariant, isImageSize } from "./imageArt.mjs";
++import { cleanArtPrompt, findImageVariant, isImageSize, isLegacyFamilyId, legacyImageState, V2_PROMPT_PLACEHOLDER, variantRenderSize } from "./imageArt.mjs";
+ import { createHash } from "node:crypto";
+ import { mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
+ import { createReadStream } from "node:fs";
+@@ -283,7 +283,8 @@ export function createGateway(ctx) {
+       if (key === "GET /image-models") {
+         try {
+           const state = await ctx.imageArt.state();
+-          const pub = publicImageModels(state);
++          const all = url.searchParams.get("families") === "all"; // 0.9.2: 기능 「image-families」를 아는 화면만 새 계열을 받는다
++          const pub = publicImageModels(all ? state : legacyImageState(state), { extended: all });
+           const view = await readModelRootView(ctx);
+           const stable = typeof ctx.modelRootView !== "function" || (view?.busy === false && !view.hold);
+           const [root, folderShown] = await Promise.all([
+@@ -788,12 +789,16 @@ async function handleScopedQueue(req, res, url, origin, ctx, json, scope) {
+       } catch (e) {
+         return reject(400, e.message);
+       }
+-      const variantId = typeof body.task.variantId === "string" && findImageVariant(body.task.variantId) ? body.task.variantId : undefined;
++      const picked = typeof body.task.variantId === "string" ? findImageVariant(body.task.variantId) : null;
++      const variantId = picked ? body.task.variantId : undefined;
+       const { width, height, seed } = body.task;
+       const sized = width !== undefined || height !== undefined;
+       if (sized && !(Number.isInteger(width) && Number.isInteger(height) && isImageSize(width, height))) return reject(400, "그릴 수 없는 크기입니다(1024×1024 · 1280×720 · 720×1280).");
+       if (seed !== undefined && !(Number.isInteger(seed) && seed >= 0 && seed <= 2147483647)) return reject(400, "시드 값이 올바르지 않습니다.");
+-      const task = { prompt, variantId, ...(sized ? { width, height } : {}), ...(seed !== undefined ? { seed } : {}) };
++      if (picked?.sizes && !variantRenderSize(picked, body.task)) return reject(400, "이 그림 모델이 그릴 수 없는 크기입니다.");
++      // 0.9.2: 새 계열 작업은 옛 엔진으로 되돌려도 그 건만 실패하도록 variantKey·promptV2에(V2_PROMPT_PLACEHOLDER 설명은 imageArt.mjs)
++      const v2 = picked?.tier ? { prompt: V2_PROMPT_PLACEHOLDER, promptV2: prompt, variantKey: variantId } : { prompt, variantId };
++      const task = { ...v2, ...(sized ? { width, height } : {}), ...(seed !== undefined ? { seed } : {}) };
+       // 같은 접수 번호가 다른 내용으로 오면 막기 위한 요약(모델 판·설명·크기·시드)
+       const digest = createHash("sha256").update(JSON.stringify([variantId ?? null, prompt, width ?? null, height ?? null, seed ?? null])).digest("hex");
+       let job;
+@@ -969,7 +974,7 @@ async function handleImage(req, res, url, origin, ctx, json) {
+       return res.end(buf);
+     }
+     if (parts[0] === "image-models") {
+-      if (req.method === "GET" && parts.length === 1) return json(res, 200, await ctx.imageArt.state(), origin);
++      if (req.method === "GET" && parts.length === 1) return json(res, 200, legacyImageState(await ctx.imageArt.state()), origin); // 0.9.2: 기존 화면은 새 계열 없이 예전 목록 그대로
+       if (req.method === "POST" && parts.length === 2 && parts[1] === "folder") {
+         const body = await readSmall(req).catch(() => null);
+         if (!ctx.moveImageModels) return json(res, 501, { error: "이 엔진은 그림 모델 폴더를 바꿀 수 없습니다." }, origin);
+@@ -1082,7 +1087,8 @@ async function handleQueue(req, res, url, origin, ctx, json, imageOnly = false)
+         } catch (e) {
+           return json(res, 400, { error: e.message }, origin);
+         }
+-        const variantId = typeof body.task.variantId === "string" && findImageVariant(body.task.variantId) ? body.task.variantId : undefined;
++        // 0.9.2: 기존 대기열은 기존 계열 판만(새 계열은 새 그림 사이트 범위 전용)
++        const variantId = typeof body.task.variantId === "string" && findImageVariant(body.task.variantId) && isLegacyFamilyId(body.task.variantId.split(":")[0]) ? body.task.variantId : undefined;
+         return json(res, 200, { job: await q.add({ ...meta, task: { prompt, variantId }, engine: "art", license: "commercial" }) }, origin);
+       }
+       if (!meta || meta.kind !== "text2music" || !body.task || typeof body.task !== "object") return json(res, 400, { error: "작업 내용이 올바르지 않습니다." }, origin);
+diff --git a/free-music-studio/engine/src/imageArt.mjs b/free-music-studio/engine/src/imageArt.mjs
+index d5d6d8c..46833cd 100644
+--- a/free-music-studio/engine/src/imageArt.mjs
++++ b/free-music-studio/engine/src/imageArt.mjs
+@@ -20,7 +20,7 @@ export const IMAGE_ENGINE_BUILDS = {
+   "win-cpu": { label: "CPU", assets: [asset("sd-master-1b0ba10-bin-win-cpu-x64.zip", 17543461, "39c2ea1cc03f697864c858ad0b22b9b8ce62f945ba428e8596a814527e6db6fb")] },
+   "mac-metal": { label: "Apple Metal", assets: [asset("sd-master-1b0ba10-bin-Darwin-macOS-26.6.2-arm64.zip", 35158090, "72c18ca1ba4177ca77cd288a9cb1e0f78d63ad3bde4b91fd7c84f3f4187b5761")] },
+ };
+-const hf = (repo, file, bytes, sha256, folder) => ({ filename: file.split("/").pop(), url: `${HF}/${repo}/resolve/main/${file}`, bytes, sha256, folder });
++const hf = (repo, file, bytes, sha256, folder, rev = "main") => ({ filename: file.split("/").pop(), url: `${HF}/${repo}/resolve/${rev}/${file}`, bytes, sha256, folder });
+ // Qwen3-4B 글 이해 모델 — 두 가족이 같은 파일(같은 SHA-256)을 함께 쓴다
+ const TEXT_ENCODERS = {
+   q4: hf("unsloth/Qwen3-4B-GGUF", "Qwen3-4B-Q4_K_M.gguf", 2497281312, "f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a", "text-encoders"),
+@@ -35,6 +35,7 @@ export const IMAGE_FAMILIES = [
+     license: "Apache-2.0",
+     parameters: "6B",
+     description: "사실적인 질감과 조명이 강한 고품질 모델입니다. 8단계로 그립니다.",
++    kind: "diffusion-llm",
+     steps: 8,
+     cfgScale: 1,
+     vae: hf("Comfy-Org/z_image_turbo", "split_files/vae/ae.safetensors", 335304388, "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38", "z-image-turbo"),
+@@ -54,6 +55,7 @@ export const IMAGE_FAMILIES = [
+     license: "Apache-2.0",
+     parameters: "4B",
+     description: "가장 빠른 모델입니다. 4단계로 그려 낮은 사양에서도 기다림이 짧습니다.",
++    kind: "diffusion-llm",
+     steps: 4,
+     cfgScale: 1,
+     vae: hf("Comfy-Org/flux2-klein-4B", "split_files/vae/flux2-vae.safetensors", 336211292, "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3", "flux2-klein-4b"),
+@@ -64,14 +66,53 @@ export const IMAGE_FAMILIES = [
+     ],
+   },
+ ];
++/**
++ * 엔진 0.9.2 후보(ENGINE-IMAGE-MODEL-FAMILY-CONTRACT) — 모델 계열 데이터 규칙.
++ *  kind: "diffusion-llm" = 본체 --diffusion-model + --vae + 글 이해 모델 --llm(기존 Z-Image·FLUX.2, 인자 바이트 단위 불변)
++ *        "unet-ckpt"     = 전체 체크포인트 -m + --vae(SDXL 계열). 글 인코더는 체크포인트 안
++ *        (예약) "t5"     = --diffusion-model + --vae + --t5xxl(Chroma·PixArt) — Codex-test 후보 데이터셋 뒤 추가
++ *  tier: 없음 = 기존 계열(모든 화면) · 2 = 새 계열(기능 「image-families」를 확인하고 ?families=all로 묻는 화면에만)
++ *  sampler·scheduler: 비우면 넘기지 않는다(엔진 기본) · sizes: 비우면 IMAGE_SIZES 전부
++ *  use: "commercial" | "personal"(비상업 가중치 — 개인용 표시)
++ */
++export const IMAGE_FAMILIES_V2 = [
++  {
++    id: "sdxl-lightning-4step",
++    name: "SDXL-Lightning 4-step",
++    vendor: "ByteDance",
++    license: "CreativeML Open RAIL++-M(사용 제한 적용)",
++    use: "commercial",
++    parameters: "2.6B",
++    description: "SDXL을 4단계로 줄인 빠른 범용 모델입니다. 1024×1024 정사각형으로 그립니다.",
++    tier: 2,
++    kind: "unet-ckpt",
++    steps: 4,
++    cfgScale: 1,
++    sampler: "euler",
++    scheduler: "sgm_uniform",
++    sizes: [{ width: 1024, height: 1024 }],
++    vae: hf("madebyollin/sdxl-vae-fp16-fix", "sdxl_vae.safetensors", 334641162, "235745af8d86bf4a4c1b5b4f529868b37019a10f7c0b2e79ad0abca3a22bc6e1", "sdxl-lightning-4step", "207b116dae70ace3637169f1ddd2434b91b3a8cd"),
++    variants: [
++      { quant: "FP16", note: "공식 전체 체크포인트(줄이지 않은 판), 8GB 이상 그래픽카드", minVramGB: 8, recVramGB: 12, checkpoint: hf("ByteDance/SDXL-Lightning", "sdxl_lightning_4step.safetensors", 6938040682, "e0d996ee0013e79d9d3561f50fcafb9a17e3ff07b780358e3b66d67932c4d490", "sdxl-lightning-4step", "c9a24f48e1c025556787b0c58dd67a091ece2e44") },
++    ],
++  },
++];
++/** 모든 계열(기존 + 새) — 판 목록·찾기·설치·그리기는 전부 이것을 본다 */
++export const ALL_IMAGE_FAMILIES = [...IMAGE_FAMILIES, ...IMAGE_FAMILIES_V2];
++export const isLegacyFamilyId = (id) => IMAGE_FAMILIES.some((f) => f.id === id);
++/** 그림 작업 저장용 — 새 계열 작업은 옛 엔진(0.9.1 이하)이 대기열을 닫지 않게 variantId 대신 variantKey·promptV2에 담고, prompt에는
++ *  ASCII가 하나도 없는 안내문을 둔다(옛 엔진 cleanArtPrompt가 그 작업만 「영어 3단어」 오류로 실패시키고 다른 작업은 계속). */
++export const V2_PROMPT_PLACEHOLDER = "새 엔진에서만 그릴 수 있는 그림 모델 작업입니다";
++
+ const GB = 1024 ** 3;
+ export const variantId = (family, variant) => `${family.id}:${variant.quant.toLowerCase()}`;
+ 
+ /** 판마다 필요한 파일(그림 모델·VAE·공용 글 이해 모델) */
+ export function imageVariants() {
+-  return IMAGE_FAMILIES.flatMap((family) =>
++  return ALL_IMAGE_FAMILIES.flatMap((family) =>
+     family.variants.map((v) => {
+-      const files = [v.diffusion, family.vae, TEXT_ENCODERS[v.textEncoder]];
++      const ckpt = family.kind === "unet-ckpt";
++      const files = ckpt ? [v.checkpoint, family.vae] : [v.diffusion, family.vae, TEXT_ENCODERS[v.textEncoder]];
+       return {
+         id: variantId(family, v),
+         family: family.id,
+@@ -82,14 +123,50 @@ export function imageVariants() {
+         recVramGB: v.recVramGB,
+         steps: family.steps,
+         cfgScale: family.cfgScale,
++        kind: family.kind,
++        ...(family.tier ? { tier: family.tier } : {}),
++        ...(family.sampler ? { sampler: family.sampler } : {}),
++        ...(family.scheduler ? { scheduler: family.scheduler } : {}),
++        ...(family.sizes ? { sizes: family.sizes } : {}),
+         files,
+         modelBytes: files.reduce((s, f) => s + f.bytes, 0),
+-        weightsGB: (v.diffusion.bytes + TEXT_ENCODERS[v.textEncoder].bytes) / GB,
++        weightsGB: (ckpt ? v.checkpoint.bytes : v.diffusion.bytes + TEXT_ENCODERS[v.textEncoder].bytes) / GB,
+       };
+     })
+   );
+ }
+ export const findImageVariant = (id) => imageVariants().find((v) => v.id === id) || null;
++/** 기존 화면용 상태 — 새 계열(tier 2)을 빼서 0.9.1까지와 같은 목록(계열·설치·기본·추천)으로 */
++export function legacyImageState(st) {
++  if (!st || typeof st !== "object") return st;
++  // 있는 칸만 거른다 — 없던 칸을 새로 만들지 않아 기존 응답 모양(키 집합)이 0.9.1과 같다
++  const keep = (id) => typeof id === "string" && isLegacyFamilyId(id.split(":")[0]);
++  const out = { ...st };
++  if (Array.isArray(st.families)) out.families = st.families.filter((f) => isLegacyFamilyId(f?.id));
++  if (Array.isArray(st.installed)) out.installed = st.installed.filter(keep);
++  if (typeof st.defaultId === "string" && !keep(st.defaultId)) out.defaultId = null;
++  if (typeof st.recommendedId === "string" && !keep(st.recommendedId)) out.recommendedId = null;
++  return out;
++}
++/** 계열 크기 제한까지 본 실행 크기 — 제한이 있으면 그 목록 안이어야(아니면 null) */
++export function variantRenderSize(v, task) {
++  const sz = imageRenderSize(task);
++  if (!v?.sizes) return sz;
++  const sized = task?.width !== undefined || task?.height !== undefined;
++  if (!sized) return { ...v.sizes[0] };
++  return v.sizes.some((s) => s.width === sz.width && s.height === sz.height) ? sz : null;
++}
++/** sd-cli 인자 — kind별. diffusion-llm은 0.9.1과 바이트 단위로 같은 배열 */
++export function renderArgs(v, { prompt, size, seed, out }) {
++  const tail = ["--cfg-scale", String(v.cfgScale), "--steps", String(v.steps), "-W", String(size.width), "-H", String(size.height), "--offload-to-cpu", "--diffusion-fa", "-s", String(seed), "-o", out];
++  const rel = v.files.map((f) => `${f.folder}/${f.filename}`);
++  if (v.kind === "unet-ckpt") {
++    const [ckpt, vae] = rel;
++    return ["-m", ckpt, "--vae", vae, "-p", prompt, ...(v.sampler ? ["--sampling-method", v.sampler] : []), ...(v.scheduler ? ["--scheduler", v.scheduler] : []), ...tail];
++  }
++  const [diffusion, vae, llm] = rel;
++  return ["--diffusion-model", diffusion, "--vae", vae, "--llm", llm, "-p", prompt, ...tail];
++}
+ 
+ const num = (v) => {
+   const p = parseFloat(String(v ?? "").replace(/,/g, ""));
+@@ -150,7 +227,7 @@ export function localImageChoices(system = {}, { installed = [], engineInstalled
+   });
+   // 추천: 가족마다 권장 그래픽 메모리가 맞는 가장 높은 판, 전체는 Z-Image 먼저(원본)
+   const pick = (fam) => [...rows].filter((r) => r.family === fam && r.status === "available" && hw.gpuGB >= r.recVramGB).pop() || rows.find((r) => r.family === fam && r.status === "available");
+-  const recommended = pick("z-image-turbo") || pick("flux2-klein-4b") || rows.find((r) => r.status === "slow") || null;
++  const recommended = pick("z-image-turbo") || pick("flux2-klein-4b") || rows.find((r) => r.status === "slow" && isLegacyFamilyId(r.family)) || null;
+   for (const f of IMAGE_FAMILIES) {
+     const best = pick(f.id);
+     if (best) best.familyRecommended = true;
+@@ -161,7 +238,7 @@ export function localImageChoices(system = {}, { installed = [], engineInstalled
+     reason: build.id ? "" : build.reason,
+     hardware: { gpuGB: Math.round(hw.gpuGB * 10) / 10, ramGB: Math.round(hw.ramGB), diskGB: Math.round(hw.diskGB), shared: hw.shared, unknownVram: !!hw.unknownVram },
+     recommendedId: recommended?.id || null,
+-    families: IMAGE_FAMILIES.map((f) => ({ id: f.id, name: f.name, vendor: f.vendor, license: f.license, parameters: f.parameters, description: f.description, variants: rows.filter((r) => r.family === f.id) })),
++    families: ALL_IMAGE_FAMILIES.map((f) => ({ id: f.id, name: f.name, vendor: f.vendor, license: f.license, parameters: f.parameters, description: f.description, ...(f.tier ? { tier: f.tier, kind: f.kind, use: f.use, ...(f.sizes ? { sizes: f.sizes } : {}) } : {}), variants: rows.filter((r) => r.family === f.id) })),
+   };
+ }
+ 
+@@ -185,7 +262,7 @@ export function smallerImageVariant(id, installed = []) {
+ export function pickImageVariant(requested, st = {}) {
+   if (requested) return requested;
+   if (st.defaultId) return st.defaultId;
+-  const installed = st.installed || [];
++  const installed = (st.installed || []).filter((id) => isLegacyFamilyId(String(id).split(":")[0]));
+   const rows = (st.families || []).flatMap((f) => f.variants || []);
+   if (st.recommendedId && installed.includes(st.recommendedId)) return st.recommendedId;
+   return installed.find((id) => { const r = rows.find((x) => x.id === id); return r && r.status === "available" && !r.tight; }) || installed[0] || st.recommendedId;
+@@ -228,7 +305,10 @@ export function isScopedArtJob(j) {
+   if (!j.track || typeof j.track !== "object" || !str(j.track.id)) return false;
+   const t = j.task;
+   if (!t || typeof t !== "object" || Array.isArray(t) || !str(t.prompt)) return false;
+-  if (t.variantId !== undefined && !(str(t.variantId) && findImageVariant(t.variantId))) return false;
++  // 0.9.2: 모르는 판 id는 형식만 본다(대기열 전체를 닫지 않음 — 그 작업만 실행 때 「엔진에 없는 그림 모델」로 실패)
++  if (t.variantId !== undefined && !(str(t.variantId) && /^[A-Za-z0-9_.:-]{1,80}$/.test(t.variantId))) return false;
++  if (t.variantKey !== undefined && !(str(t.variantKey) && /^[A-Za-z0-9_.:-]{1,80}$/.test(t.variantKey))) return false;
++  if (t.promptV2 !== undefined && !str(t.promptV2)) return false;
+   const sized = t.width !== undefined || t.height !== undefined;
+   if (sized && !(Number.isInteger(t.width) && Number.isInteger(t.height) && isImageSize(t.width, t.height))) return false;
+   if (t.seed !== undefined && !(Number.isInteger(t.seed) && t.seed >= 0 && t.seed <= 2147483647)) return false;
+@@ -486,6 +566,8 @@ export function createImageArt({ dataDir, getCustomDir = () => "", getSystem, lo
+ 
+   async function setDefault(id) {
+     if (!findImageVariant(id)) throw new Error("없는 그림 모델입니다.");
++    // 새 계열은 기본 판으로 정하지 않는다 — 옛 엔진으로 되돌리면 모르는 기본 판 때문에 모든 그림이 실패하므로
++    if (!isLegacyFamilyId(id.split(":")[0])) throw new Error("새 그림 모델은 기본 판으로 정할 수 없습니다. 그릴 때 직접 골라 주세요.");
+     await writeReceipt({ ...(await readReceipt()), defaultId: id });
+   }
+ 
+@@ -523,11 +605,15 @@ export function createImageArt({ dataDir, getCustomDir = () => "", getSystem, lo
+   }
+ 
+   async function runOnce(job, signal, stage, jobLog, forceId = "") {
+-    const prompt = cleanArtPrompt(job.task?.prompt);
++    const prompt = cleanArtPrompt(job.task?.promptV2 ?? job.task?.prompt);
+     const st = await state();
+-    const id = forceId || pickImageVariant(job.task?.variantId, st);
++    const asked = job.task?.variantKey ?? job.task?.variantId;
++    const id = forceId || pickImageVariant(asked, st);
+     const v = findImageVariant(id);
++    if (!v && asked && !forceId) throw new Error(`이 엔진에 없는 그림 모델입니다(${String(asked).slice(0, 80)}). 엔진을 최신으로 업데이트해 주세요.`);
+     if (!v) throw new Error(st.reason || "이 PC에서 쓸 수 있는 그림 모델이 없습니다.");
++    const size = variantRenderSize(v, job.task);
++    if (!size) throw new Error("이 그림 모델이 그릴 수 없는 크기입니다.");
+     if (!st.installed.includes(id)) await install(id, { signal, stage });
+     stage("그림 모델 확인 중");
+     const verified = (await readReceipt()).verified || {};
+@@ -549,11 +635,9 @@ export function createImageArt({ dataDir, getCustomDir = () => "", getSystem, lo
+     const scratch = path.join(p.models, ".render");
+     const name = `${randomUUID()}.png`;
+     await mkdir(scratch, { recursive: true });
+-    const [diffusion, vae, llm] = v.files.map((f) => `${f.folder}/${f.filename}`);
+     const seed = Number.isInteger(job.task?.seed) ? job.task.seed : Math.floor(Math.random() * 2147483647);
+-    const size = imageRenderSize(job.task);
+     const scoped = !!job.site; // 새 그림 사이트 범위 작업이면 결과를 results-scoped에
+-    const args = ["--diffusion-model", diffusion, "--vae", vae, "--llm", llm, "-p", prompt, "--cfg-scale", String(v.cfgScale), "--steps", String(v.steps), "-W", String(size.width), "-H", String(size.height), "--offload-to-cpu", "--diffusion-fa", "-s", String(seed), "-o", `.render/${name}`];
++    const args = renderArgs(v, { prompt, size, seed, out: `.render/${name}` });
+     const quietMs = cpu ? 30 * 60000 : 5 * 60000; // 멈춘 실행이 그래픽카드를 붙잡지 않게(CPU는 단계가 느림)
+     const started = Date.now();
+     log(`🖼 내 PC 그림: ${v.familyName} ${v.quant} ${size.width}×${size.height}`);
+diff --git a/free-music-studio/engine/src/main.mjs b/free-music-studio/engine/src/main.mjs
+index 8ff70be..69fb127 100644
+--- a/free-music-studio/engine/src/main.mjs
++++ b/free-music-studio/engine/src/main.mjs
+@@ -582,7 +582,7 @@ let pendingPairCode = "";
+ const showPairCode = (code) => logLine(`\n  🔑 연결 코드: ${code}  (사이트 「내 PC 엔진」 화면에 입력)\n`);
+ const gateway = createGateway({
+   version: VERSION,
+-  getState: () => ({ ...state, paired: tokens.size > 0, features: ["library", "folder", "browse", "quality", "system", "queue", "engines", "pyengines", "storage", "art", "cover", "waveform", "safe-delete", "local-art", "albums", "image-manage", "queue-queued-flag", "queue-by-request", "pair-revoke", "queue-pause", ...(ffmpeg ? ["master", "master-tone", "video", "extend"] : []), ...(yue2.ok ? ["yue2cover"] : []), ...(stemDev().ok ? ["stems", ...(ffmpeg ? ["align"] : [])] : []), ...(yue2.ok ? ["yue2"] : []), ...pyOk], libraryDir: library.dir, modelsDir: bootHeld() ? "" : heavyDir, quality: { ...profile, vramGb, ffmpeg } }),
++  getState: () => ({ ...state, paired: tokens.size > 0, features: ["library", "folder", "browse", "quality", "system", "queue", "engines", "pyengines", "storage", "art", "cover", "waveform", "safe-delete", "local-art", "albums", "image-manage", "queue-queued-flag", "queue-by-request", "pair-revoke", "queue-pause", "image-families", ...(ffmpeg ? ["master", "master-tone", "video", "extend"] : []), ...(yue2.ok ? ["yue2cover"] : []), ...(stemDev().ok ? ["stems", ...(ffmpeg ? ["align"] : [])] : []), ...(yue2.ok ? ["yue2"] : []), ...pyOk], libraryDir: library.dir, modelsDir: bootHeld() ? "" : heavyDir, quality: { ...profile, vramGb, ffmpeg } }),
+   systemReport,
+   // 엔진 이름 → 분류(없는 엔진·이 PC에서 안 되는 엔진은 null)
+   engineLicense: (id) => (id === "yue2" ? (yue2.ok ? YUE2_LICENSE : null) : pyOk.includes(id) ? pyEngine(id).license : null),
+diff --git a/free-music-studio/engine/src/security.mjs b/free-music-studio/engine/src/security.mjs
+index 083b038..287bc08 100644
+--- a/free-music-studio/engine/src/security.mjs
++++ b/free-music-studio/engine/src/security.mjs
+@@ -53,13 +53,16 @@ export function publicImageSystem(sys, art) {
+  */
+ const VARIANT_FIELDS = ["id", "family", "familyName", "quant", "note", "minVramGB", "recVramGB", "status", "reason", "tight", "installed", "downloadBytes", "recommended", "familyRecommended"];
+ const ID_LIKE = /^[A-Za-z0-9_.:-]{1,80}$/;
+-export function publicImageModels(st) {
++export function publicImageModels(st, { extended = false } = {}) {
+   const s = st && typeof st === "object" ? st : {};
++  // 0.9.2: ?families=all(기능 「image-families」) 응답에만 계열 칸 tier·kind·use·sizes — 기존 응답 모양은 그대로
++  const sizeList = (v) => (Array.isArray(v) ? v.filter((z) => z && Number.isInteger(z.width) && Number.isInteger(z.height)).map((z) => ({ width: z.width, height: z.height })) : undefined);
+   const b = s.build && typeof s.build === "object" ? s.build : null;
+   const flag = (v) => (typeof v === "boolean" ? v : undefined);
+   const families = (Array.isArray(s.families) ? s.families : []).map((f) => ({
+     id: plain(f?.id),
+     name: plain(f?.name),
++    ...(extended && f?.tier ? { tier: plain(f.tier), kind: plain(f.kind), use: f.use === "personal" ? "personal" : "commercial", ...(sizeList(f.sizes) ? { sizes: sizeList(f.sizes) } : {}) } : {}),
+     variants: (Array.isArray(f?.variants) ? f.variants : []).map((v) => {
+       const out = {};
+       for (const k of VARIANT_FIELDS) {
+diff --git a/free-music-studio/engine/tests/imageArt.test.mjs b/free-music-studio/engine/tests/imageArt.test.mjs
+index 23c88e0..79b4821 100644
+--- a/free-music-studio/engine/tests/imageArt.test.mjs
++++ b/free-music-studio/engine/tests/imageArt.test.mjs
+@@ -5,12 +5,16 @@ import os from "node:os";
+ import path from "node:path";
+ import { IMAGE_ENGINE_BUILDS, checkPng, cleanArtPrompt, imageFailMessage, createImageArt, defaultImageDir, imageEngineBuild, imageVariants, localImageChoices, settleImageDir } from "../src/imageArt.mjs";
+ 
+-test("내 PC 그림 목록 — 두 가족 8개 판, 모든 파일은 고정 주소·크기·SHA-256", () => {
++test("내 PC 그림 목록 — 기존 두 가족 8개 판(주소 resolve/main 그대로), 새 계열은 리비전 고정, 모든 파일 크기·SHA-256", () => {
+   const all = imageVariants();
+-  assert.equal(all.length, 8);
++  // 0.9.2: 새 계열(tier 2)이 더해져도 기존 두 가족의 판·주소는 그대로(tests/imageFamilies.test.mjs가 새 계열을 따로 본다)
++  const legacy = all.filter((v) => !v.tier);
++  assert.equal(legacy.length, 8);
++  assert.deepEqual([...new Set(legacy.map((v) => v.family))], ["z-image-turbo", "flux2-klein-4b"]);
+   for (const v of all) for (const f of v.files) {
+     assert.match(f.sha256, /^[0-9a-f]{64}$/);
+-    assert.ok(f.bytes > 0 && /^https:\/\/huggingface\.co\/.+\/resolve\/main\//.test(f.url), f.url);
++    const rev = v.tier ? /\/resolve\/[0-9a-f]{40}\// : /\/resolve\/main\//;
++    assert.ok(f.bytes > 0 && /^https:\/\/huggingface\.co\//.test(f.url) && rev.test(f.url), f.url);
+   }
+   for (const b of Object.values(IMAGE_ENGINE_BUILDS)) for (const a of b.assets) assert.match(a.url, /\/master-956-1b0ba10\//);
+ });
+diff --git a/free-music-studio/engine/tests/imageFamilies.test.mjs b/free-music-studio/engine/tests/imageFamilies.test.mjs
+new file mode 100644
+index 0000000..5746466
+--- /dev/null
++++ b/free-music-studio/engine/tests/imageFamilies.test.mjs
+@@ -0,0 +1,265 @@
++// 엔진 0.9.2 후보 ENGINE-IMAGE-MODEL-FAMILY-CONTRACT — 그림 모델 계열 데이터 규칙(kind·tier·sampler·scheduler·sizes·use)
++// 기존 Z-Image·FLUX.2 인자·목록·대기열 보존, 새 계열은 「image-families」(?families=all) 화면에만, 옛 엔진으로 되돌려도 새 계열 작업은 그 건만 실패.
++// 모델 다운로드·그래픽카드·실제 그리기 없이 모의로 확인한다.
++import test from "node:test";
++import assert from "node:assert/strict";
++import http from "node:http";
++import { execFileSync } from "node:child_process";
++import { randomUUID } from "node:crypto";
++import { mkdtemp, readFile, rm } from "node:fs/promises";
++import os from "node:os";
++import path from "node:path";
++import { fileURLToPath, pathToFileURL } from "node:url";
++import { createGateway } from "../src/gateway.mjs";
++import { createQueue, sharedTurn } from "../src/queue.mjs";
++import { createScopedTokens, publicImageModels } from "../src/security.mjs";
++import {
++  IMAGE_FAMILIES,
++  IMAGE_FAMILIES_V2,
++  V2_PROMPT_PLACEHOLDER,
++  cleanArtPrompt,
++  createImageArt,
++  findImageVariant,
++  imageVariants,
++  isScopedArtJob,
++  legacyImageState,
++  localImageChoices,
++  pickImageVariant,
++  renderArgs,
++  variantRenderSize,
++} from "../src/imageArt.mjs";
++
++const HERE = path.dirname(fileURLToPath(import.meta.url));
++const NEW = "https://free-image-studio.buylife.xyz";
++const MUSIC = "https://free-music-studio.buylife.xyz";
++const STUDIO = "https://ai-image-studio.buylife.xyz";
++const SDXL = "sdxl-lightning-4step:fp16";
++const tmp = () => mkdtemp(path.join(os.tmpdir(), "fms-fam-"));
++const clean = (d) => rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
++const NV16 = { platform: "win32", arch: "x64", gpuVendor: "NVIDIA", gpu: "RTX 4080", vramGb: 16, ramGb: 32, freeGb: 500 };
++
++// 0.9.1의 인자 배열(바이트 단위 비교용) — imageArt.mjs runOnce가 만들던 그대로
++const argsV091 = (v, { prompt, size, seed, out }) => {
++  const [diffusion, vae, llm] = v.files.map((f) => `${f.folder}/${f.filename}`);
++  return ["--diffusion-model", diffusion, "--vae", vae, "--llm", llm, "-p", prompt, "--cfg-scale", String(v.cfgScale), "--steps", String(v.steps), "-W", String(size.width), "-H", String(size.height), "--offload-to-cpu", "--diffusion-fa", "-s", String(seed), "-o", out];
++};
++
++test("데이터 규칙: SDXL-Lightning — 정확한 두 파일(체크포인트·fp16 VAE), 리비전 고정, unet-ckpt·euler·sgm_uniform·4단계·CFG 1·정사각형만·상업용", () => {
++  const v = findImageVariant(SDXL);
++  assert.ok(v);
++  assert.equal(v.kind, "unet-ckpt");
++  assert.equal(v.tier, 2);
++  assert.equal(v.sampler, "euler");
++  assert.equal(v.scheduler, "sgm_uniform");
++  assert.equal(v.steps, 4);
++  assert.equal(v.cfgScale, 1);
++  assert.deepEqual(v.sizes, [{ width: 1024, height: 1024 }]);
++  assert.equal(v.files.length, 2);
++  const [ckpt, vae] = v.files;
++  assert.equal(ckpt.url, "https://huggingface.co/ByteDance/SDXL-Lightning/resolve/c9a24f48e1c025556787b0c58dd67a091ece2e44/sdxl_lightning_4step.safetensors");
++  assert.equal(ckpt.bytes, 6938040682);
++  assert.equal(ckpt.sha256, "e0d996ee0013e79d9d3561f50fcafb9a17e3ff07b780358e3b66d67932c4d490");
++  assert.equal(vae.url, "https://huggingface.co/madebyollin/sdxl-vae-fp16-fix/resolve/207b116dae70ace3637169f1ddd2434b91b3a8cd/sdxl_vae.safetensors");
++  assert.equal(vae.bytes, 334641162);
++  assert.equal(vae.sha256, "235745af8d86bf4a4c1b5b4f529868b37019a10f7c0b2e79ad0abca3a22bc6e1");
++  assert.equal(v.modelBytes, 6938040682 + 334641162);
++  assert.ok(Math.abs(v.weightsGB - 6938040682 / 1024 ** 3) < 1e-9, "weightsGB = 체크포인트(글 인코더 내장)");
++  assert.equal(IMAGE_FAMILIES_V2.find((f) => f.id === "sdxl-lightning-4step").use, "commercial");
++  // 기존 계열은 tier·sampler·scheduler·sizes 칸이 없다(동작 불변)
++  for (const f of IMAGE_FAMILIES) assert.equal(f.kind, "diffusion-llm");
++  for (const x of imageVariants().filter((x) => !x.tier)) for (const k of ["tier", "sampler", "scheduler", "sizes"]) assert.equal(k in x, false, `${x.id} ${k}`);
++});
++
++test("인자: 기존 8개 판은 0.9.1과 바이트 단위로 같은 배열, SDXL은 -m·--vae·euler·sgm_uniform이고 --diffusion-model·--llm 없음", () => {
++  const ctx = { prompt: "a red apple on a wooden table", size: { width: 1280, height: 720 }, seed: 7, out: ".render/x.png" };
++  for (const v of imageVariants().filter((x) => !x.tier)) assert.deepEqual(renderArgs(v, ctx), argsV091(v, ctx), v.id);
++  const a = renderArgs(findImageVariant(SDXL), { ...ctx, size: { width: 1024, height: 1024 } });
++  assert.deepEqual(a, ["-m", "sdxl-lightning-4step/sdxl_lightning_4step.safetensors", "--vae", "sdxl-lightning-4step/sdxl_vae.safetensors", "-p", ctx.prompt, "--sampling-method", "euler", "--scheduler", "sgm_uniform", "--cfg-scale", "1", "--steps", "4", "-W", "1024", "-H", "1024", "--offload-to-cpu", "--diffusion-fa", "-s", "7", "-o", ".render/x.png"]);
++  assert.equal(a.includes("--diffusion-model"), false);
++  assert.equal(a.includes("--llm"), false);
++});
++
++test("크기: SDXL은 정사각형만(지정 없으면 1024×1024, 1280×720은 거절), 기존 계열은 0.9.1 그대로", () => {
++  const s = findImageVariant(SDXL);
++  assert.deepEqual(variantRenderSize(s, {}), { width: 1024, height: 1024 });
++  assert.deepEqual(variantRenderSize(s, { width: 1024, height: 1024 }), { width: 1024, height: 1024 });
++  assert.equal(variantRenderSize(s, { width: 1280, height: 720 }), null);
++  const z = imageVariants().find((x) => x.family === "z-image-turbo");
++  assert.deepEqual(variantRenderSize(z, { width: 1280, height: 720 }), { width: 1280, height: 720 });
++  assert.deepEqual(variantRenderSize(z, {}), { width: 1024, height: 1024 });
++});
++
++test("추천·기본 고르기: 새 계열은 자동 추천·판 미지정 작업에 쓰이지 않는다(회원이 직접 고를 때만)", () => {
++  const st = localImageChoices(NV16, { installed: [SDXL], engineInstalled: true });
++  assert.ok(!String(st.recommendedId).startsWith("sdxl"), `추천 ${st.recommendedId}`);
++  // 새 계열만 설치돼 있어도 판 미지정 작업은 새 계열로 가지 않는다
++  assert.notEqual(pickImageVariant(undefined, { installed: [SDXL], families: st.families, recommendedId: st.recommendedId }), SDXL);
++  // 직접 고르면 그 판
++  assert.equal(pickImageVariant(SDXL, st), SDXL);
++  // GPU가 너무 작아 기존 계열이 모두 「느림」이 아닌 경우에도 추천 대안에 새 계열이 끼지 않는다
++  const tiny = localImageChoices({ ...NV16, vramGb: 2, ramGb: 64 }, { installed: [], engineInstalled: true });
++  assert.ok(!String(tiny.recommendedId ?? "").startsWith("sdxl"));
++});
++
++test("기존 화면용 상태: 새 계열 계열·설치·기본·추천을 빼고, 원래 없던 칸은 만들지 않는다", () => {
++  const st = localImageChoices(NV16, { installed: ["z-image-turbo:q8_0", SDXL], engineInstalled: true });
++  const full = { ...st, installed: ["z-image-turbo:q8_0", SDXL], defaultId: SDXL };
++  const lg = legacyImageState(full);
++  assert.deepEqual(lg.families.map((f) => f.id), ["z-image-turbo", "flux2-klein-4b"]);
++  assert.deepEqual(lg.installed, ["z-image-turbo:q8_0"]);
++  assert.equal(lg.defaultId, null);
++  assert.ok(full.families.some((f) => f.id === "sdxl-lightning-4step"), "전체 상태에는 새 계열이 있다");
++  assert.deepEqual(Object.keys(legacyImageState({ variants: [], dir: "x", moving: null })).sort(), ["dir", "moving", "variants"]);
++  // 공개 목록: 기존 모양(확장 칸 없음) / 확장 요청에만 tier·kind·use·sizes
++  const plain = publicImageModels(lg);
++  assert.equal(plain.families.some((f) => "tier" in f || "use" in f), false);
++  const ext = publicImageModels(full, { extended: true });
++  const fam = ext.families.find((f) => f.id === "sdxl-lightning-4step");
++  assert.deepEqual({ tier: fam.tier, kind: fam.kind, use: fam.use, sizes: fam.sizes }, { tier: 2, kind: "unet-ckpt", use: "commercial", sizes: [{ width: 1024, height: 1024 }] });
++  assert.equal(ext.families.find((f) => f.id === "z-image-turbo").tier, undefined, "기존 계열은 확장 응답에서도 칸 그대로");
++});
++
++test("기본 판: 새 계열은 기본 판으로 정할 수 없다(옛 엔진으로 되돌렸을 때 모든 그림 실패 방지)", async () => {
++  const d = await tmp();
++  const art = createImageArt({ dataDir: () => d, getSystem: async () => NV16 });
++  await assert.rejects(art.setDefault(SDXL), /기본 판으로 정할 수 없습니다/);
++  await art.setDefault("z-image-turbo:q8_0");
++  await clean(d);
++});
++
++test("저장 기록: 형식이 맞는 모르는 판(variantId·variantKey)은 기록을 보존(그 작업만 실행 때 실패), 형식이 깨진 판은 손상", () => {
++  const base = { kind: "art", title: "t", site: NEW, scope: "s", clientRequestId: "req-abcdefgh", digest: "a".repeat(64), track: { id: "x" } };
++  assert.equal(isScopedArtJob({ ...base, task: { prompt: "a red apple on a table", variantId: "future-model:q9" } }), true);
++  assert.equal(isScopedArtJob({ ...base, task: { prompt: V2_PROMPT_PLACEHOLDER, promptV2: "a red apple on a table", variantKey: "future-model:q9" } }), true);
++  assert.equal(isScopedArtJob({ ...base, task: { prompt: "a red apple on a table", variantId: "bad id/q9" } }), false);
++  assert.equal(isScopedArtJob({ ...base, task: { prompt: V2_PROMPT_PLACEHOLDER, promptV2: "" } }), false);
++});
++
++test("되돌리기: 새 엔진이 저장한 새 계열 작업을 0.9.1 엔진이 읽으면 대기열은 닫지 않고, 그 작업만 그리기 전 「영어 3단어」 오류로 실패", async (t) => {
++  const repo = process.env.FMS_OLD_ENGINE_GIT || path.resolve(HERE, "../../..");
++  const dir = await tmp();
++  try {
++    // 0.9.1 공개 커밋(372040318)의 엔진 소스 — git이 없는 사본이면 건너뛴다(scopedImage V2와 같은 방식)
++    const tar = path.join(dir, "old.tar");
++    try {
++      execFileSync("git", ["-C", repo, "archive", "--format=tar", "-o", tar, "372040318", "free-music-studio/engine/src"], { stdio: "ignore" });
++      execFileSync(process.platform === "win32" ? path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe") : "tar", ["-xf", tar, "-C", dir], { stdio: "ignore" });
++    } catch (e) {
++      t.skip(`0.9.1 코드를 꺼내지 못함: ${e.message}`);
++      return;
++    }
++    const old = await import(pathToFileURL(path.join(dir, "free-music-studio/engine/src/imageArt.mjs")).href);
++    assert.equal(old.findImageVariant(SDXL), null, "0.9.1은 새 계열을 모른다");
++    const job = { kind: "art", title: "t", site: NEW, scope: "s", clientRequestId: "req-abcdefgh", digest: "a".repeat(64), track: { id: "x" }, task: { prompt: V2_PROMPT_PLACEHOLDER, promptV2: "a red apple on a wooden table", variantKey: SDXL } };
++    assert.equal(old.isScopedArtJob(job), true, "0.9.1 검사 통과 → 대기열을 닫지 않는다");
++    assert.throws(() => old.cleanArtPrompt(job.task.prompt), /영어로 3단어/, "0.9.1 runOnce 첫 줄에서 그 작업만 실패(모델 받기·그리기 전)");
++    // 비교: 같은 작업을 variantId로 저장했다면 0.9.1은 대기열 전체를 닫았다
++    assert.equal(old.isScopedArtJob({ ...job, task: { prompt: "a red apple on a wooden table", variantId: SDXL } }), false);
++    // 새 엔진은 promptV2·variantKey로 정상 처리
++    assert.equal(cleanArtPrompt(job.task.promptV2 ?? job.task.prompt), "a red apple on a wooden table");
++  } finally {
++    await clean(dir);
++  }
++});
++
++/** 연결 문(모의) — 그림 상태는 localImageChoices로 만들고 실행은 하지 않는다 */
++async function gw() {
++  const dir = await tmp();
++  const run = async () => ({});
++  let scopedQueue;
++  const queue = createQueue({ file: path.join(dir, "queue.json"), run, canRun: () => false });
++  scopedQueue = createQueue({ file: path.join(dir, "queue-scoped.json"), failClosed: true, validate: isScopedArtJob, run, canRun: () => false });
++  await queue.load();
++  await scopedQueue.load();
++  const scopedTokens = createScopedTokens({ file: path.join(dir, "paired-scoped.json") });
++  await scopedTokens.load();
++  const st = { ...localImageChoices(NV16, { installed: ["z-image-turbo:q8_0", SDXL], engineInstalled: true }), engineInstalled: true, installed: ["z-image-turbo:q8_0", SDXL], defaultId: null, dir: "D:\\ImageModels", moving: null };
++  let code = "";
++  const server = createGateway({
++    version: "test",
++    getState: () => ({ ready: true }),
++    tokens: new Set(),
++    saveTokens: async () => {},
++    queue,
++    imageArt: { resultFile: () => "", state: async () => st, setDefault: async () => {} },
++    scoped: { origins: [NEW], tokens: scopedTokens, queue: scopedQueue },
++    acestepPort: 1,
++    acestepKey: "k",
++    onPairCode: (c) => (code = c),
++  });
++  await new Promise((r) => server.listen(0, "127.0.0.1", r));
++  const port = server.address().port;
++  const call = (method, p, { origin, token, body } = {}) =>
++    new Promise((resolve, reject) => {
++      const data = body === undefined ? null : Buffer.from(JSON.stringify(body));
++      const req = http.request({ host: "127.0.0.1", port, method, path: p, headers: { ...(origin ? { Origin: origin } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(data ? { "Content-Type": "application/json", "Content-Length": data.length } : {}) } }, (res) => {
++        const chunks = [];
++        res.on("data", (c) => chunks.push(c));
++        res.on("end", () => {
++          const text = Buffer.concat(chunks).toString("utf8");
++          resolve({ status: res.statusCode, body: text ? JSON.parse(text) : null });
++        });
++      });
++      req.on("error", reject);
++      if (data) req.write(data);
++      req.end();
++    });
++  const pair = async (origin) => (await call("POST", "/pair", { origin, body: { code } })).body.token;
++  return { call, pair, queue, scopedQueue, close: async () => (await new Promise((r) => server.close(r)), await clean(dir)) };
++}
++
++test("연결 문: 새 계열은 ?families=all을 보낸 새 그림 사이트에만, 기존 화면·출처는 0.9.1 목록 그대로", async () => {
++  const g = await gw();
++  try {
++    const t = await g.pair(NEW);
++    const plain = await g.call("GET", "/image-models", { origin: NEW, token: t });
++    assert.equal(plain.status, 200);
++    assert.deepEqual(plain.body.families.map((f) => f.id), ["z-image-turbo", "flux2-klein-4b"]);
++    assert.deepEqual(plain.body.installed, ["z-image-turbo:q8_0"]);
++    const all = await g.call("GET", "/image-models?families=all", { origin: NEW, token: t });
++    assert.deepEqual(all.body.families.map((f) => f.id), ["z-image-turbo", "flux2-klein-4b", "sdxl-lightning-4step"]);
++    assert.equal(all.body.families[2].use, "commercial");
++    const legacy = await g.pair(MUSIC);
++    for (const origin of [MUSIC, STUDIO]) {
++      const r = await g.call("GET", "/image-models?families=all", { origin, token: legacy });
++      assert.equal(r.status, 200, origin);
++      assert.deepEqual(r.body.families.map((f) => f.id), ["z-image-turbo", "flux2-klein-4b"], `${origin}는 새 계열 없음`);
++      assert.deepEqual(r.body.installed, ["z-image-turbo:q8_0"]);
++    }
++  } finally {
++    await g.close();
++  }
++});
++
++test("연결 문 접수: 새 계열 작업은 variantKey·promptV2·안내문으로 저장, 1280×720은 400, 기존 대기열은 새 계열 판을 버린다", async () => {
++  const g = await gw();
++  try {
++    const t = await g.pair(NEW);
++    const body = (task) => ({ kind: "art", title: "시험", track: { id: randomUUID() }, clientRequestId: `req-${randomUUID()}`, task: { prompt: "a red apple on a wooden table", ...task } });
++    const ok = await g.call("POST", "/queue", { origin: NEW, token: t, body: body({ variantId: SDXL }) });
++    assert.equal(ok.status, 200);
++    assert.equal(ok.body.queued, true);
++    const saved = g.scopedQueue.get(ok.body.job.id).task;
++    assert.deepEqual(saved, { prompt: V2_PROMPT_PLACEHOLDER, promptV2: "a red apple on a wooden table", variantKey: SDXL });
++    const wide = await g.call("POST", "/queue", { origin: NEW, token: t, body: body({ variantId: SDXL, width: 1280, height: 720 }) });
++    assert.equal(wide.status, 400);
++    assert.equal(wide.body.queued, false);
++    // 기존 계열은 예전 저장 모양 그대로
++    const z = await g.call("POST", "/queue", { origin: NEW, token: t, body: body({ variantId: "z-image-turbo:q8_0", width: 1280, height: 720 }) });
++    assert.deepEqual(g.scopedQueue.get(z.body.job.id).task, { prompt: "a red apple on a wooden table", variantId: "z-image-turbo:q8_0", width: 1280, height: 720 });
++    // 기존 대기열(이미지 자동화·음악): 새 계열 판은 저장하지 않는다(기본 판으로)
++    const legacy = await g.pair(MUSIC);
++    const l = await g.call("POST", "/queue", { origin: MUSIC, token: legacy, body: { kind: "art", title: "기존", track: { id: randomUUID() }, task: { prompt: "a blue cup on a white desk", variantId: SDXL } } });
++    assert.equal(l.status, 200);
++    assert.equal(g.queue.get(l.body.job.id).task.variantId, undefined);
++  } finally {
++    await g.close();
++  }
++});
++
++test("기능 표시: main.mjs가 「image-families」를 알린다", async () => {
++  const src = await readFile(path.join(HERE, "../src/main.mjs"), "utf8");
++  assert.ok(src.includes('"image-families"'));
++});
++
++test.after(() => void sharedTurn);
+diff --git a/free-music-studio/engine/tests/scopedImage.test.mjs b/free-music-studio/engine/tests/scopedImage.test.mjs
+index f6666e9..3b4ec73 100644
+--- a/free-music-studio/engine/tests/scopedImage.test.mjs
++++ b/free-music-studio/engine/tests/scopedImage.test.mjs
+@@ -631,7 +631,8 @@ test("검수 잔여: 출처·범위·그림 내용이 빠진 저장 기록은 
+     "허용 밖 크기": withTask({ prompt: "a red apple on a wooden table", width: 1344, height: 768 }),
+     "크기 한쪽만": withTask({ prompt: "a red apple on a wooden table", width: 1280 }),
+     "시드가 글자": withTask({ prompt: "a red apple on a wooden table", seed: "7" }),
+-    "모르는 모델 판": withTask({ prompt: "a red apple on a wooden table", variantId: "no-such:q9" }),
++    // 0.9.2: 형식이 맞는 모르는 판은 기록을 보존하고 그 작업만 실패(tests/imageFamilies.test.mjs) — 여기서는 형식이 깨진 판 이름만 손상으로 본다
++    "판 이름 형식 손상": withTask({ prompt: "a red apple on a wooden table", variantId: "no such/q9" }),
+   };
+   for (const [name, job] of Object.entries(cases)) {
+     assert.equal(isScopedArtJob(job), false, `${name}: 검증이 걸러야 함`);
