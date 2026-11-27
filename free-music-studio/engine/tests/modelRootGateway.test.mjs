@@ -699,3 +699,112 @@ test("12절 root 모양 — 세 상태 칸이 하나라도 불명이면 root 카
   // 열거 밖 상태는 scopedMove 규칙으로 failed·needs-check
   assert.equal((await run(async () => ({ busy: true, root: R, modelsTogether: true, outputsUnderRoot: true, move: { state: "weird" } }))).move.state, "failed");
 });
+
+test("현재 그림 모델 폴더 — 실제 사용 경로만 가려서 표시하고 이동 중·확인 불가면 생략", async () => {
+  const profileDir = process.platform === "win32" ? "C:\\Users\\tester-local" : "/Users/tester-local";
+  const active = path.join(profileDir, "Documents", "CurrentModels");
+  const expected = path.join(path.dirname(profileDir), "…", "Documents", "CurrentModels");
+  const rootDir = path.join(path.parse(profileDir).root, "AIMaster");
+  const state = { variants: [], dir: active, moving: null };
+  const view = { busy: false, root: rootDir, modelsTogether: false, outputsUnderRoot: false, move: { state: "idle" } };
+  let show = true;
+  const e = await engine({ extra: {
+    imageArt: { state: async () => state },
+    modelRootView: async () => view,
+    profileDir,
+    realpathFs: { realpath: async (value) => {
+      if (!show) throw new Error("확인 불가");
+      return value;
+    } },
+  } });
+  try {
+    const token = await e.pair(NEW);
+    const read = () => e.call("GET", "/image-models", { origin: NEW, token });
+    const result = await read();
+    assert.equal(result.status, 200);
+    assert.equal(result.body.folderShown, expected);
+    assert.equal(result.body.root.shown, rootDir);
+    assert.doesNotMatch(result.text, /tester-local/);
+    assert.equal("dir" in result.body, false);
+
+    state.moving = { done: 1, total: 2 };
+    assert.equal("folderShown" in (await read()).body, false);
+    state.moving = null;
+    view.busy = true;
+    assert.equal("folderShown" in (await read()).body, false);
+    view.busy = false;
+
+    state.dir = path.join(path.parse(profileDir).root, "NewImageModels");
+    assert.equal((await read()).body.folderShown, state.dir);
+    show = false;
+    assert.equal("folderShown" in (await read()).body, false);
+  } finally {
+    await e.close();
+  }
+});
+
+test("현재 그림 모델 폴더 — 기존 이미지 자동화·음악 출처 응답에는 folderShown이 없고 기존 모양 그대로(경계 고정)", async () => {
+  const STUDIO = "https://ai-image-studio.buylife.xyz";
+  const profileDir = process.platform === "win32" ? "C:\\Users\\tester-local" : "/Users/tester-local";
+  const state = { variants: [], dir: path.join(profileDir, "Documents", "CurrentModels"), moving: null };
+  const view = { busy: false, root: path.join(path.parse(profileDir).root, "AIMaster"), modelsTogether: false, outputsUnderRoot: false, move: { state: "idle" } };
+  const e = await engine({ extra: { imageArt: { state: async () => state }, modelRootView: async () => view, profileDir, realpathFs: { realpath: async (v) => v } } });
+  try {
+    const legacy = await e.pair(MUSIC); // 기존 토큰(범위 밖)
+    for (const origin of [STUDIO, MUSIC]) {
+      const r = await e.call("GET", "/image-models", { origin, token: legacy });
+      assert.equal(r.status, 200, origin);
+      assert.equal("folderShown" in r.body, false, `${origin}에 folderShown 없음`);
+      assert.equal("root" in r.body, false, `${origin}에 root 카드 없음`);
+      assert.deepEqual(r.body, state, `${origin}는 기존 공용 응답(imageArt.state 원본) 그대로`);
+    }
+    // 같은 엔진의 새 범위 응답만 folderShown — 원본 dir·사용자 이름은 없음
+    const t = await e.pair(NEW);
+    const s = await e.call("GET", "/image-models", { origin: NEW, token: t });
+    assert.equal(s.body.folderShown, path.join(path.dirname(profileDir), "…", "Documents", "CurrentModels"));
+    assert.equal("dir" in s.body, false);
+    assert.doesNotMatch(s.text, /tester-local/);
+  } finally {
+    await e.close();
+  }
+});
+
+test("현재 그림 모델 폴더 — modelRootView 예외·보류(hold)면 200이고 root·folderShown 둘 다 없음, 경로·오류 글 비노출", async () => {
+  const profileDir = process.platform === "win32" ? "C:\\Users\\tester-local" : "/Users/tester-local";
+  const state = { variants: [], dir: path.join(profileDir, "Documents", "CurrentModels"), moving: null };
+  const root =path.join(path.parse(profileDir).root, "AIMaster");
+  const views = [
+    async () => {
+      throw new Error(`읽기 실패 ${profileDir} secret`);
+    },
+    async () => ({ busy: true, hold: "boot", root, modelsTogether: false, outputsUnderRoot: false, move: { state: "idle" } }),
+    async () => ({ busy: false, hold: "boot", root, modelsTogether: false, outputsUnderRoot: false, move: { state: "idle" } }),
+  ];
+  for (const modelRootView of views) {
+    const e = await engine({ extra: { imageArt: { state: async () => state }, modelRootView, profileDir, realpathFs: { realpath: async (v) => v } } });
+    try {
+      const t = await e.pair(NEW);
+      const r = await e.call("GET", "/image-models", { origin: NEW, token: t });
+      assert.equal(r.status, 200);
+      assert.equal("root" in r.body, false);
+      assert.equal("folderShown" in r.body, false);
+      assert.equal("dir" in r.body, false);
+      assert.doesNotMatch(r.text, /tester-local|secret/);
+      assert.ok(Array.isArray(r.body.families), "그림 모델 목록 칸은 그대로");
+    } finally {
+      await e.close();
+    }
+  }
+  // 대조: 같은 준비에서 보기가 정상이면 root·folderShown이 실제로 나온다(위 생략이 준비 실수가 아님을 확인)
+  const stable = async () => ({ busy: false, root, modelsTogether: false, outputsUnderRoot: false, move: { state: "idle" } });
+  const e = await engine({ extra: { imageArt: { state: async () => state }, modelRootView: stable, profileDir, realpathFs: { realpath: async (v) => v } } });
+  try {
+    const t = await e.pair(NEW);
+    const r = await e.call("GET", "/image-models", { origin: NEW, token: t });
+    assert.equal(r.body.folderShown, path.join(path.dirname(profileDir), "…", "Documents", "CurrentModels"));
+    assert.equal(r.body.root.shown, root);
+    assert.doesNotMatch(r.text, /tester-local/);
+  } finally {
+    await e.close();
+  }
+});

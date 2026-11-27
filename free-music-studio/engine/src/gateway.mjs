@@ -67,11 +67,17 @@ async function settingsLocked(ctx) {
     return true;
   }
 }
-/** GET /image-models에 붙이는 루트 칸 — 스냅숏의 root 경로로 { name(이름 경계), drive(글자), shown }만. 불명이면 undefined */
-async function rootCardOf(ctx) {
-  if (typeof ctx.modelRootView !== "function") return undefined;
+async function readModelRootView(ctx) {
   try {
-    const v = await ctx.modelRootView();
+    return await ctx.modelRootView?.();
+  } catch {
+    return null;
+  }
+}
+
+/** GET /image-models에 붙이는 루트 칸 — 스냅숏의 root 경로로 { name(이름 경계), drive(글자), shown }만. 불명이면 undefined */
+async function rootCardOf(ctx, v) {
+  try {
     if (!v || typeof v !== "object" || v.hold || typeof v.root !== "string" || !v.root) return undefined;
     // 12절 격리 root 모양 { name, drive, modelsTogether, outputsUnderRoot, move } — 세 상태 칸이 하나라도 불명이면 카드 생략
     // (화면이 빈 칸을 false·idle로 읽어 잘못 표시하지 않게, ECOM msg_6850fb69b881·Master msg_8d3f2f0bc67c)
@@ -273,12 +279,18 @@ export function createGateway(ctx) {
       }
       if (isModelRoot) return handleScopedModelRoot(req, res, url, origin, ctx, json, { scope, token, picks, pickerLock });
       if (url.pathname === "/image-models/pick-folder" || url.pathname === "/image-models/folder") return handleScopedFolder(req, res, url, origin, ctx, json, { scope, token, picks });
-      // PR-C 후속: 그림 모델 목록은 웹이 쓰는 칸만(폴더 경로·옮기기 오류 글 없음). 기존 음악·이미지 자동화 응답은 아래 공용 처리 그대로
+      // 그림 모델의 실제 폴더는 같은 상태에서 읽되, 프로필 이름을 가린 표시용 문자열만 보낸다.
       if (key === "GET /image-models") {
         try {
-          const pub = publicImageModels(await ctx.imageArt.state());
-          const root = await rootCardOf(ctx); // N5 3단계 — 스냅숏이 있을 때만 정해진 공개 형식 root
-          return json(res, 200, root ? { ...pub, root } : pub, origin);
+          const state = await ctx.imageArt.state();
+          const pub = publicImageModels(state);
+          const view = await readModelRootView(ctx);
+          const stable = typeof ctx.modelRootView !== "function" || (view?.busy === false && !view.hold);
+          const [root, folderShown] = await Promise.all([
+            rootCardOf(ctx, view),
+            stable && !pub.moving && typeof state?.dir === "string" ? shownOf(ctx, state.dir) : undefined,
+          ]);
+          return json(res, 200, { ...pub, ...(root && { root }), ...(folderShown && { folderShown }) }, origin);
         } catch {
           return json(res, 500, { error: "그림 모델 상태를 읽지 못했습니다." }, origin);
         }
