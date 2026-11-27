@@ -25,3 +25,10 @@
 | `mvs-archive-download-name.patch` | `87930ad82942ff3f98e990048ce7170d5680ba5145af3fbdfdf89ee42ae3d8dd` |
 | `list-renders.json` | `038c042f73d5c33fc4324d17b3ef3d8bf1678bf6ce108c0e7b26b6de3d89fc59` |
 | `edge-download.json` | `c9a5a812c3b302dbcff13556bccad2eeb9329f603364710d74dfa02776efa02c` |
+
+## 2026-11-27 · 공유 로컬 반영
+
+Master 전달 `msg_2e3fc704b331`, 계획 등록 `e92498a8e`, 점유 `f00534cd6`. `music-video-studio/src/lib/music/renders.ts`의 HEAD와 인덱스가 기대 기준 blob `0e49b74604f73ad884c7d3fddd1cff74ada8cd6c`와 일치했다. 위 고정 패치의 SHA-256을 다시 확인하고 공유 작업 공간의 한 경로에 적용했다.
+
+- 커밋 `96ee1428a7df4a004b4c39d2e8e925d37f0c97cb`, 결과 blob `45d64c24b25e4946b4e94b2a42f034229f883924`. 격리 Edge에서 검수한 후보와 같은 바이트다. 한 경로 커밋, `git show --check` 통과, 해당 경로의 미커밋 변경 0.
+- 보관함 회귀를 공유 작업 공간에서 다시 실행해 8/8 통과. 0번 저작권·분석 금지 고지 검사 누락 0. 이번 반영은 로컬이며, 실제 저장소의 파일명 응답과 300MB 재전송 검수는 운영 승인 뒤 범위다.
