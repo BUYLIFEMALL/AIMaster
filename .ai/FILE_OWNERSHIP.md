@@ -1964,3 +1964,4 @@ ENGINE-090-VERSION-CANDIDATE / CC-MUSIC-01 Claude-music: 주인님 채팅 「진
 FMS-ENGINE-090-ADMIN-REQ / CC-MUSIC-01: 주인님 채팅 「Admin PC에 설치 시험 요청해」「진행해」(2026-11-28). 새 free-music-studio/docs/REQUEST_20261128_ADMIN_ENGINE_090.md 한 경로. 설치 파일은 git 제외 desktop/release/0.9.0-8c5b17156/. 빌드·공개·배포 0.
 FMS-ENGINE-090-RELEASE / CC-MUSIC-01: 주인님 질문 창 「지금 공개」(2026-11-28, Admin 실검수 msg_f6acca060f04). free-music-studio/src/lib/version.ts(v1.75)·public/downloads/engine-latest.json(0.9.0)·public/downloads/AI-Free-Music-Engine-Setup-0.9.0.exe(git 제외). Vercel 빌드 1회(Master 순번 뒤)·DB programs.version v1.75.
 FMS-ENGINE-090-RELEASE 추가 / CC-MUSIC-01: Master msg_ff6d02c4b12a — free-music-studio/package.json·package-lock.json Next 16.4.4→16.4.6(보안, 동반 잠금만). 같은 빌드 1회 순번.
+FMS-ENGINE-090-RELEASE·ENGINE-090-VERSION-CANDIDATE·FMS-ENGINE-090-ADMIN-REQ·ENGINE-090-GATEWAY / CC-MUSIC-01 해제: 엔진 0.9.0 공개 완료(웹 v1.75 dpl_GHG2ysE9GMn4bQ9SZKzUt1ssxFb2, 릴리스 94943a9d8·Next 16.4.6 de1451ed9, DB v1.75).
