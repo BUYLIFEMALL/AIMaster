@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T13:57:52.344Z",
+  "checkedAt": "2026-11-27T13:59:56.214Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -10,9 +10,9 @@
       "reviewer": "CX-QA-01",
       "title": "틱톡 서버 코드 교환 모의 후보",
       "status": "in_progress",
-      "delivery": "synthetic_code_exchange_only_sent",
-      "next": "고정 격리 후보 뒤 Mac 독립 검수. 환경 선택이나 실제 외부 호출과 별도.",
-      "evidence": "msg_c9ca578990e2. 신규 firstLinkCodeExchange.ts와 모의 시험 한 개. TikTok 공식 문서 https://developers.tiktok.com/docs/en/oauth-get-a-user-access-token, 기존 exchange 수신 계약. 주입 가짜 fetch만·고정 HTTPS·권한/만료·오류·재시도 없음. 실제 OAuth/키/DB/운영·공유/빌드 0."
+      "delivery": "two_path_mock_evidence_verified_stream_byte_bound_correction_sent",
+      "next": "동일 격리 두 경로 v2에서 스트림 바이트 상한 보정과 시험을 확인한 뒤 Mac 독립 검수를 배정한다.",
+      "evidence": "msg_c9ca578990e2. 신규 firstLinkCodeExchange.ts와 모의 시험 한 개. TikTok 공식 문서 https://developers.tiktok.com/docs/en/oauth-get-a-user-access-token, 기존 exchange 수신 계약. 주입 가짜 fetch만·고정 HTTPS·권한/만료·오류·재시도 없음. 실제 OAuth/키/DB/운영·공유/빌드 0. msg_90d8c34dd39a. base b6e55bb52d3a2bf875ec05cfb0d590b8ff862a77, patch SHA ed2affe2820932a52abcce73cb6bf30c7fd5439bdd93f12d3c95e86a202ecb5b. Master 신규 정확 두 파일·strict git apply, 가짜 sender Node 11/11 로그 SHA 23511ec0df9b393695c0daf8b1d96b27b34a286587e64a7c33b6fb52df738a91 및 tsc exit 0 SHA c1348e53…882c. response.text()가 전체 응답을 먼저 읽으므로 스트림에서 바이트 상한 확인·초과 취소 및 UTF-8/오류 시험을 msg_af23b07bd318로 배정. 실제 외부 OAuth/DB/키/운영·공유 반영·빌드 0."
     },
     {
       "task_id": "ENGINE-090-QUEUE-ACCEPT-COMMIT",
