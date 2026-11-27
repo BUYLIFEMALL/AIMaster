@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T12:27:08.009Z",
+  "checkedAt": "2026-11-27T12:29:15.659Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -9,10 +9,10 @@
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-QA-01",
       "title": "Workspace 공간 도메인 중복 집계 준비",
-      "status": "in_progress",
-      "delivery": "fixture_and_mac_contract_reviewed_consistent_snapshot_utc_requested",
-      "next": "담당자가 같은 스냅숏과 UTC를 고정한 쿼리를 격리에서 검증하고 Mac에 제출한다. 운영 조회 검수 및 승인 전 실행 금지.",
-      "evidence": "msg_54a899ffdf1b, 설계 20261125 §5~6. NULL 제외, 삭제 공간 포함, 그룹 수와 쌍 수 분리, templates 고정 seed 제외, 생성 시각 범위만. 작성 msg_b49109c409ac → 착수 msg_1646c8349676, Mac 검수 msg_fdfc085d4d63. 실제 운영 집계·정리·DDL 0. msg_31fec4500e76 격리 PG17 집계 SQL SHA 1602940428c3339be50a72bfc9f78e30d457fbc31b47993b54663d32dc3a42c5, 빈/혼합/5만행 및 읽기 전용 DELETE 거절 증거; Master SQL과 세 로그 지문 대조. Mac msg_aa4f0a6c7d40 구 설계 독립 지적 중 NULL 집계·원문 노출·시간 상한은 제출 후보에 반영 확인. 현재 두 SELECT 간 스냅숏 및 session timezone 차이를 막기 위해 msg_899e0b62d190 보완. 운영 쿼리 0."
+      "status": "reviewing",
+      "delivery": "v2_sql_and_four_fixture_hashes_verified_mac_final_review_sent",
+      "next": "Mac mini가 고정 v2와 격리 실행 근거의 독립 판정을 회신하면 운영 집계 1회 승인 요청을 취합한다.",
+      "evidence": "msg_54a899ffdf1b, 설계 20261125 §5~6. NULL 제외, 삭제 공간 포함, 그룹 수와 쌍 수 분리, templates 고정 seed 제외, 생성 시각 범위만. 작성 msg_b49109c409ac → 착수 msg_1646c8349676, Mac 검수 msg_fdfc085d4d63. 실제 운영 집계·정리·DDL 0. msg_31fec4500e76 격리 PG17 집계 SQL SHA 1602940428c3339be50a72bfc9f78e30d457fbc31b47993b54663d32dc3a42c5, 빈/혼합/5만행 및 읽기 전용 DELETE 거절 증거; Master SQL과 세 로그 지문 대조. Mac msg_aa4f0a6c7d40 구 설계 독립 지적 중 NULL 집계·원문 노출·시간 상한은 제출 후보에 반영 확인. 현재 두 SELECT 간 스냅숏 및 session timezone 차이를 막기 위해 msg_899e0b62d190 보완. 운영 쿼리 0. msg_d56f590e8ec6 작성자 격리 v2. SQL SHA d4761ce0140a047380fcf124a99edd0f09224ef2fa674cbeeeea240493d0114c 및 empty/mixed/snap-rr/snap-rc 네 SHA Master 직접 대조. 두 SELECT 본문과 ROLLBACK 동일. REPEATABLE READ READ ONLY, 5초 문장·2초 잠금 상한·시간대 UTC 고정. 작성자가 PG17 빈·혼합·서울 세션 UTC 및 동시 삽입 스냅숏을 검증했다. Mac에 동일 파일 제공 msg_da5fb65e121b 확인 후 독립 판정 msg_b96a81fc426a, 수락·결과 대기. 운영 연결·조회·DDL·제품 변경 0."
     },
     {
       "task_id": "AIF-TIKTOK-SHARED-CREDENTIALS-PLAN-A-INDEPENDENT-QA",
