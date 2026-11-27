@@ -18,7 +18,7 @@ export async function convertBatch(body: unknown, deps: ConvertDeps): Promise<{ 
   const model = findConvertModel(request.model)!;
   const key = await deps.getKey(model.provider);
   if (typeof key !== "string" || !key.trim()) throw new ConvertError("needKey", missingKeyMessage(model.provider), 400);
-  const { system, user } = buildMessages(request.items, (deps.now?.() ?? new Date()).getFullYear());
+  const { system, user } = buildMessages(request.items, (deps.now?.() ?? new Date()).getFullYear(), { mode: request.mode, target: request.target });
   const text = await callModel({ model, key: key.trim(), system, user, signal: deps.signal, fetcher: deps.fetcher }); // 한 번만
   return { model: model.id, items: parseResponse(text, request.items) };
 }

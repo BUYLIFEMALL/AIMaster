@@ -3,7 +3,7 @@
 // 자동 호출·자동 재시도가 없다 — 사용자가 「변환」을 누를 때 한 번만 요청한다.
 import { parseEntries, parseLines } from "../studio/batch.ts";
 import type { KeyValueStore } from "../engine.ts";
-import { ITEM_ID, CONVERT_MAX_ITEMS, KO_LIMIT, endsLikeCopiesMark, type ConvertItem, type ConvertedItem } from "./protocol.ts";
+import { ITEM_ID, CONVERT_MAX_ITEMS, KO_LIMIT, endsLikeCopiesMark, type ConvertItem, type ConvertedItem, type ConvertMode, type ConvertTarget } from "./protocol.ts";
 import { findConvertModel } from "./models.ts";
 
 const HAS_NON_ASCII = /[^\x20-\x7e]/;
@@ -120,14 +120,20 @@ export class ConvertRequestError extends Error {
 }
 
 /** 변환 API를 **한 번** 부른다. 실패하면 예외 — 다시 부르지 않는다 */
-export async function requestConversion(fetcher: typeof fetch, model: string, items: PendingLine[], signal?: AbortSignal): Promise<ConvertedItem[]> {
+export async function requestConversion(
+  fetcher: typeof fetch,
+  model: string,
+  items: PendingLine[],
+  signal?: AbortSignal,
+  opts: { mode: ConvertMode; target: ConvertTarget } = { mode: "literal", target: "natural" },
+): Promise<ConvertedItem[]> {
   let res: Response;
   try {
     res = await fetcher("/api/convert", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       // consent: 화면이 비용 안내 동의를 받은 뒤에만 이 함수를 부른다(서버도 이 표시가 없으면 거절한다).
-      body: JSON.stringify({ consent: true, model, items: items.map(({ id, ko }) => ({ id, ko })) }),
+      body: JSON.stringify({ consent: true, model, mode: opts.mode, target: opts.target, items: items.map(({ id, ko }) => ({ id, ko })) }),
       cache: "no-store",
       signal,
     });
@@ -203,6 +209,24 @@ export function loadConvertSettings(storage: KeyValueStore, memberId: string): C
 export function saveConvertSettings(storage: KeyValueStore, memberId: string, s: ConvertSettings): boolean {
   try {
     storage.setItem(settingsKey(memberId), JSON.stringify({ v: 1, enabled: s.consent && s.enabled, consent: s.consent, model: findConvertModel(s.model)?.id ?? null }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// 변환 방식(최적화/그대로)은 기존 설정 칸과 따로 회원별로 기억한다 — 기존 설정 모양(v1)을 바꾸지 않기 위해. 기본은 최적화(권장)
+const modeKey = (memberId: string) => `fis.convertMode.v1:${memberId}`;
+export function loadConvertMode(storage: KeyValueStore, memberId: string): ConvertMode {
+  try {
+    return storage.getItem(modeKey(memberId)) === "literal" ? "literal" : "optimize";
+  } catch {
+    return "optimize";
+  }
+}
+export function saveConvertMode(storage: KeyValueStore, memberId: string, mode: ConvertMode): boolean {
+  try {
+    storage.setItem(modeKey(memberId), mode);
     return true;
   } catch {
     return false;

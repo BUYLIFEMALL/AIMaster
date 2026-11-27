@@ -248,7 +248,7 @@ test("중복 누름 억제 — 한 화면 안에서는 실행 중 다시 불러�
   assert.ok(panel.includes("const gate = useRef(singleFlight()).current;"));
   assert.ok(/const convert = \(\) =>\s+gate\.run\(async \(\) => \{\s+\/\/[^\n]*\n\s+if \(disabled \|\| !model \|\| !canConvert\(settings, status, pending\)\) return;/.test(panel));
   const client = await read("../src/lib/convert/client.ts");
-  assert.ok(client.includes("body: JSON.stringify({ consent: true, model, items:"));
+  assert.ok(client.includes("body: JSON.stringify({ consent: true, model, mode: opts.mode, target: opts.target, items:"));
   // 경로 파일은 처리 순서를 handler에 맡긴다(같은 순서가 시험된 그대로 운영에 쓰인다)
   const route = await read("../src/app/api/convert/route.ts");
   assert.ok(route.includes("handleConvertPost(request, { checkAccess, getKey: getUserApiKey })"));

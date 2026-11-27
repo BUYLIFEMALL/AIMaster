@@ -15,7 +15,29 @@ export const ITEM_ID = /^[a-z0-9]{6,16}$/;
 
 export type ConvertItem = { id: string; ko: string };
 export type ConvertedItem = { id: string; en: string };
-export type ConvertRequest = { model: string; items: ConvertItem[] };
+/**
+ * 변환 방식(2026-11-28 주인님 「한글 텍스트를 넣으면 최상의 결과물을 만들 수 있는 영문 프롬프트 변환」)
+ * - optimize: 한글 뜻은 그대로 두고 구도·조명·재질 같은 장면 묘사를 더해 그림 모델이 잘 그리는 영문으로(권장)
+ * - literal: 뜻만 옮기기(예전 방식)
+ */
+export const CONVERT_MODES = ["optimize", "literal"] as const;
+export type ConvertMode = (typeof CONVERT_MODES)[number];
+/**
+ * 그림 모델이 글을 읽는 방식에 맞춘 형식
+ * - natural: 자연스러운 영어 문단(Z-Image·FLUX — 긴 글을 읽는 글 인코더)
+ * - tags: 핵심을 앞에 둔 짧은 쉼표 구분 문구(SDXL 계열 — CLIP이 약 75토큰까지만 읽음)
+ */
+export const CONVERT_TARGETS = ["natural", "tags"] as const;
+export type ConvertTarget = (typeof CONVERT_TARGETS)[number];
+/** tags 형식의 단어 상한(CLIP 약 75토큰 안) */
+export const TAGS_WORD_LIMIT = 50;
+
+/** 고른 그림 모델 가족에 맞는 변환 형식. 모르는 가족·자동은 natural */
+export function convertTargetFor(familyId: string | null | undefined): ConvertTarget {
+  return typeof familyId === "string" && /^sdxl/.test(familyId) ? "tags" : "natural";
+}
+
+export type ConvertRequest = { model: string; items: ConvertItem[]; mode: ConvertMode; target: ConvertTarget };
 
 export type ConvertErrorCode = "invalid" | "needKey" | "auth" | "busy" | "model" | "refused" | "mismatch" | "upstream" | "aborted";
 
@@ -65,7 +87,12 @@ export function validateRequest(body: unknown): ConvertRequest {
     if (text.length > KO_LIMIT) throw invalid(`한 줄은 ${KO_LIMIT}자까지 변환할 수 있습니다.`);
     items.push({ id, ko: text });
   }
-  return { model: model.id, items };
+  // 예전 화면(방식·형식 칸 없음)은 예전 동작 그대로: 뜻만 옮기기 + 문단
+  const mode = b.mode === undefined ? "literal" : b.mode;
+  if (!CONVERT_MODES.includes(mode as ConvertMode)) throw invalid("변환 방식이 올바르지 않습니다.");
+  const target = b.target === undefined ? "natural" : b.target;
+  if (!CONVERT_TARGETS.includes(target as ConvertTarget)) throw invalid("변환 형식이 올바르지 않습니다.");
+  return { model: model.id, items, mode: mode as ConvertMode, target: target as ConvertTarget };
 }
 
 /** Claude 구조화 응답용 스키마(다른 플랫폼은 JSON 응답 모드 + 아래 parseResponse 검사) */
@@ -90,13 +117,36 @@ export const RESPONSE_SCHEMA = {
  * 모델에 보낼 지시문과 입력. 이 프로그램 고유의 문구다(다른 프로그램과 공유하지 않는다).
  * 용도별 표현(조명·구도·글자 없음 등)은 변환 뒤에 프리셋 틀이 덧붙이므로, 여기서는 **내용만 옮기게** 한다.
  */
-export function buildMessages(items: ConvertItem[], year: number): { system: string; user: string } {
+export function buildMessages(
+  items: ConvertItem[],
+  year: number,
+  opts: { mode?: ConvertMode; target?: ConvertTarget } = {},
+): { system: string; user: string } {
+  const mode = opts.mode ?? "literal";
+  const target = opts.target ?? "natural";
+  const intro =
+    mode === "optimize"
+      ? "You are a master prompt writer. You turn short Korean image descriptions into English prompts that get the best possible picture from a local text-to-image model."
+      : "You translate short Korean image descriptions into English prompts for a local text-to-image model.";
+  const content =
+    mode === "optimize"
+      ? [
+          "- Keep every subject, object, action, count, color, place and mood the Korean text states, and never contradict it. Do not add new people, products, brands, animals or written text.",
+          "- Make the picture concrete: add visual detail that fits the description - framing and composition, camera angle, lighting, materials and textures, background and setting, atmosphere.",
+          "- Do not add an art style or medium (photo, illustration, 3D, anime, watercolor and so on) unless the Korean text states one, and do not add quality tags or negative keywords. The application appends the chosen style and use afterwards.",
+          target === "tags"
+            ? `- Write a compact comma-separated list of short phrases, the main subject first, then the most important details. At most ${TAGS_WORD_LIMIT} words, because this model reads only about 75 tokens.`
+            : "- Write one flowing paragraph of natural English sentences, the main subject in the first sentence. Aim for 30 to 60 words.",
+        ]
+      : [
+          "- Translate the meaning faithfully into one concise English phrase or sentence per item. Do not add subjects, objects or scenes that are not in the Korean text.",
+          "- Do not add style, lighting, camera, quality or negative keywords. They are appended later by the application.",
+        ];
   const system = [
-    "You translate short Korean image descriptions into English prompts for a local text-to-image model.",
+    intro,
     `[Reference year: the current year is ${year}. If a description refers to "this year", "latest" or a season without a year, treat it as ${year}. Never assume an earlier year.]`,
     "Rules:",
-    "- Translate the meaning faithfully into one concise English phrase or sentence per item. Do not add subjects, objects or scenes that are not in the Korean text.",
-    "- Do not add style, lighting, camera, quality or negative keywords. They are appended later by the application.",
+    ...content,
     "- If the text mentions a person without stating nationality or ethnicity, describe the person as Korean. If a nationality, country or a specific foreign person is stated, keep it as written.",
     "- Use plain ASCII characters only (letters, digits, spaces and basic punctuation). No Korean characters, no emoji, no quotation marks around the whole phrase.",
     "- Do not request written text, captions, logos or watermarks inside the image unless the Korean text explicitly asks for them.",

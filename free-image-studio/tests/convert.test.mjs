@@ -70,7 +70,7 @@ test("모델 목록 — 플랫폼마다 저가·균형, 기본은 저가. 키가
 
 test("요청 검사 — 모델·줄 수·번호·길이. 통과한 값만 남긴다", () => {
   const ok = validateRequest({ model: "claude-haiku-5-5", items: [{ id: "aaaaaa01", ko: "  식탁   위의\n빨간 사과 ", extra: 1 }], other: true });
-  assert.deepEqual(ok, { model: "claude-haiku-5-5", items: [{ id: "aaaaaa01", ko: "식탁 위의 빨간 사과" }] });
+  assert.deepEqual(ok, { model: "claude-haiku-5-5", items: [{ id: "aaaaaa01", ko: "식탁 위의 빨간 사과" }], mode: "literal", target: "natural" });
   const bad = [
     null, [], "x", {}, { model: "gpt-6-astra", items: ITEMS }, { model: "claude-haiku-5-5" }, { model: "claude-haiku-5-5", items: [] }, { model: "claude-haiku-5-5", items: "x" },
     { model: "claude-haiku-5-5", items: [null] }, { model: "claude-haiku-5-5", items: [{ id: "AB", ko: "가" }] }, { model: "claude-haiku-5-5", items: [{ id: "aaaaaa01", ko: 5 }] },
@@ -310,7 +310,7 @@ test("화면 — 요청은 한 번, 실패하면 예외만(다시 부르지 않�
   assert.equal(ok.calls.length, 1);
   assert.equal(ok.calls[0].url, "/api/convert");
   assert.equal(ok.calls[0].init.method, "POST");
-  assert.deepEqual(JSON.parse(ok.calls[0].init.body), { consent: true, model: "claude-haiku-5-5", items: [{ id: "cccccc01", ko: "식탁 위의 빨간 사과" }] }, "줄 번호(lineIndex)·키는 보내지 않는다");
+  assert.deepEqual(JSON.parse(ok.calls[0].init.body), { consent: true, model: "claude-haiku-5-5", mode: "literal", target: "natural", items: [{ id: "cccccc01", ko: "식탁 위의 빨간 사과" }] }, "줄 번호(lineIndex)·키는 보내지 않는다");
   const cases = [
     [mk(400, { error: "Claude (Anthropic) 본인 API 키가 등록돼 있지 않습니다.", code: "needKey" }), "needKey", 400],
     [mk(429, { error: "한도", code: "busy" }), "busy", 429],

@@ -8,6 +8,7 @@ import { gb } from "@/lib/studio/engineView";
 import { ART_STYLES, findArtStyle } from "@/lib/studio/artStyles";
 import { createTextCell } from "@/lib/convert/client";
 import { ConvertPanel } from "./ConvertPanel";
+import { convertTargetFor } from "@/lib/convert/protocol";
 import { PromptGenerator } from "./PromptGenerator";
 import { LedgerNotice } from "./LedgerNotice";
 import { useDismiss } from "./useDismiss";
@@ -406,7 +407,7 @@ ${line}` : line))} />
           className="mt-3 w-full rounded-xl border border-[var(--line)] bg-transparent p-3 text-sm leading-relaxed"
         />
         <p className="mt-2 text-xs text-[var(--muted)]">내 PC 그림 모델은 영어만 읽습니다. 고른 화풍과 용도에 맞는 표현(화풍·구도·글자 없음 등)은 자동으로 덧붙습니다.</p>
-        <ConvertPanel key={memberId} memberId={memberId} text={text} getText={textCell.get} onText={setText} disabled={running} />
+        <ConvertPanel key={memberId} memberId={memberId} target={convertTargetFor(family === "auto" ? null : family)} text={text} getText={textCell.get} onText={setText} disabled={running} />
         <p className="mt-2 text-xs text-[var(--muted)]">
           한 줄에 한 장을 그립니다. 같은 설명으로 두 장이 필요하면 아래에서 그 줄을 {COPIES_MAX}장으로 바꾸거나, 줄 끝에 <code>x2</code>를 적어 주세요.
         </p>
@@ -442,6 +443,7 @@ ${line}` : line))} />
                 {e.line}번째 줄: {e.message}
               </li>
             ))}
+            {/[가-힣]/.test(text) && <li className="text-amber-200">💡 한글 줄은 위 「한글로 적고 영문으로 바꾸기」의 「✨ 최적화」로 한 번에 그림 모델용 영문으로 바꿀 수 있습니다.</li>}
           </ul>
         )}
       </section>
