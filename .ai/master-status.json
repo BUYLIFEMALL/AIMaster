@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T12:13:55.763Z",
+  "checkedAt": "2026-11-27T12:15:17.867Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -44,9 +44,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "Workspace 큰 ZIP 첨부 제외 안내 누락 진단",
       "status": "reviewing",
-      "delivery": "fixed_v2_two_paths_mac_tiktok_static_finished_pending_zip",
-      "next": "Mac mini의 v2 격리 독립 검수 결과를 기다린다.",
-      "evidence": "운영 승인 ZIP 완료 화면에서 50MiB 초과 첨부 제외 안내 불관찰(89049ea65). 진단 배정 msg_d0220315acf8. 새 운영 업로드, 제품 편집, 카탈로그 변경 없음. 영어 기본명·다른 공간 최근 목록은 별도 관찰이며 접근 격리 결함 미확인. msg_39cbd36a67f8·1bdd73066 정정: 50MiB 초과 안내가 운영 본문에 존재. 완료 창의 지속 요약은 없고 지나가는 토스트만 있다. 고정 08a8a7a17 계열 기준 ImportPanel.tsx와 importPanelDom.test.ts 정확 두 경로 안 A 격리 승인 msg_2bfd193117c3. 작은 ZIP·서버 응답·운영 쓰기는 별도. msg_e90adca6e156 격리 후보 SHA 948a0c0200e75de94406008795667ead0399a726a5794291faa00b5a2a069de7, Master 정확 ImportPanel.tsx와 importPanelDom.test.ts 및 패치 확인. 작성자 DOM 12/12, 기준 표시 3실패, 전체 624/624·tsc 보고. Master 검수에서 화면 전용 제외 상세가 로컬 이력에 함께 저장되고 미연결 첨부의 본문 위치 표현이 과도함을 확인. 두 경로 내 결과 전용·이력 보존·간결한 제목 보완 msg_3063b7be305a. 공유·운영 반영 0. msg_5ee691583cf2 v2 SHA b5ac1ae2210d22e3fe55f62713c0f7be1af1d941dd4bd5dc470e5b74e7ebd6e4, Master 정확 두 경로·별도 index HEAD 1aeecd498 strict 적용 확인. 누락 목록은 반환 결과에만 합치고 이력은 이전 형태, 제목의 본문 위치 단정 제거, 50줄 상한. 작성자 DOM 14/14·전체 626/626·tsc 0. Mac msg_64161fe1c5fd 기존 검수 뒤 독립 배정, 수락 미확인. Mac mini 이전 TikTok 정적 결과 msg_cdfcd3ec5cea 수신. 기존 ZIP 독립 msg_64161fe1c5fd를 유지하고 반복 요청은 없다. 본 ZIP 수락·실행 미확인."
+      "delivery": "mac_static_tsc_pass_dom_blocked_windows_execution_sent",
+      "next": "GT1 Windows 독립 DOM 실행 뒤 Master가 공유 반영을 판정한다.",
+      "evidence": "운영 승인 ZIP 완료 화면에서 50MiB 초과 첨부 제외 안내 불관찰(89049ea65). 진단 배정 msg_d0220315acf8. 새 운영 업로드, 제품 편집, 카탈로그 변경 없음. 영어 기본명·다른 공간 최근 목록은 별도 관찰이며 접근 격리 결함 미확인. msg_39cbd36a67f8·1bdd73066 정정: 50MiB 초과 안내가 운영 본문에 존재. 완료 창의 지속 요약은 없고 지나가는 토스트만 있다. 고정 08a8a7a17 계열 기준 ImportPanel.tsx와 importPanelDom.test.ts 정확 두 경로 안 A 격리 승인 msg_2bfd193117c3. 작은 ZIP·서버 응답·운영 쓰기는 별도. msg_e90adca6e156 격리 후보 SHA 948a0c0200e75de94406008795667ead0399a726a5794291faa00b5a2a069de7, Master 정확 ImportPanel.tsx와 importPanelDom.test.ts 및 패치 확인. 작성자 DOM 12/12, 기준 표시 3실패, 전체 624/624·tsc 보고. Master 검수에서 화면 전용 제외 상세가 로컬 이력에 함께 저장되고 미연결 첨부의 본문 위치 표현이 과도함을 확인. 두 경로 내 결과 전용·이력 보존·간결한 제목 보완 msg_3063b7be305a. 공유·운영 반영 0. msg_5ee691583cf2 v2 SHA b5ac1ae2210d22e3fe55f62713c0f7be1af1d941dd4bd5dc470e5b74e7ebd6e4, Master 정확 두 경로·별도 index HEAD 1aeecd498 strict 적용 확인. 누락 목록은 반환 결과에만 합치고 이력은 이전 형태, 제목의 본문 위치 단정 제거, 50줄 상한. 작성자 DOM 14/14·전체 626/626·tsc 0. Mac msg_64161fe1c5fd 기존 검수 뒤 독립 배정, 수락 미확인. Mac mini 이전 TikTok 정적 결과 msg_cdfcd3ec5cea 수신. 기존 ZIP 독립 msg_64161fe1c5fd를 유지하고 반복 요청은 없다. 본 ZIP 수락·실행 미확인. msg_c9b980faebce: Mac v2 고정 패치 SHA/정확 두 경로 적용·tsc·정적 통과. Vitest 시작에 @rolldown/binding-wasm32-wasi가 없어 DOM 0회. 보고서 SHA 368d4346075c90a1b857dd7c6a2b49b5edbe9c1975dc22adebcc99dc4e52695b 확인. 실제 시험은 tests/integration/importPanelDom.test.ts. DOM 실행만 GT1 msg_972625923676에 이관, 같은 정적 검토 반복 없음. 제품/공유 편집·운영 미실행."
     },
     {
       "task_id": "MUSIC-STUDIO-COVER-LYRICS-EXTEND-PAID-QA",
