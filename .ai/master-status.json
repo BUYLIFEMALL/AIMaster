@@ -1,19 +1,124 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T15:50:21.495Z",
+  "checkedAt": "2026-11-27T16:14:18.532Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "WS-PLANNER-V116-SECURITY-PRODUCTION",
+      "parent_task_id": "WS-NEXT-SECURITY-PATCH-PREFLIGHT",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AI 업무 플래너 v1.16 보안 전용 운영 전환",
+      "status": "waiting_human",
+      "delivery": "one_production_build_approval_requested",
+      "sha": "6f92af970",
+      "next": "승인 뒤 package·lock 및 버전만 포함한 고정 후보 대조, 팀 대기열 확인 뒤 Vercel 한 회. 운영 로그인·접근 게이트·버전 검수.",
+      "evidence": "관리자 요청 3efe8a3c-adb0-4b77-a48b-521ba9e7dd01. Next 16.4.6 격리 단위 29/29·모의 브라우저 32/32·tsc·빌드 통과. 원격 실행 0."
+    },
+    {
+      "task_id": "ENGINE-IMAGE-FOLDER-SHOWN-091-LOCAL",
+      "parent_task_id": "ENGINE-090-PUBLIC-RELEASE",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-QA-01",
+      "title": "공용 엔진 0.9.1 그림 모델 폴더 표시 격리 후보",
+      "status": "in_progress",
+      "delivery": "isolated_two_path_followup_sent",
+      "sha": "6991c2150",
+      "next": "Music 고정 기준/2경로 패치와 보강 결과 회수 후 Mac 독립. 버전, 설치 파일 및 운영은 별도.",
+      "evidence": "msg_b4b48e6ed1b4. 0.9.0 기준 gateway.mjs·modelRootGateway.test.mjs만, 기존 출처에 folderShown 없음 및 뷰 예외/hold 시 200·두 칸 생략 회귀 보강. 원본 경로와 사용자 이름 보호, 모의 시험."
+    },
+    {
+      "task_id": "ENGINE-IMAGE-FOLDER-SHOWN-091-REVIEW",
+      "parent_task_id": "ENGINE-090-PUBLIC-RELEASE",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "그림 모델 폴더 표시 엔진 패치 검토",
+      "status": "done",
+      "delivery": "music_review_returned_and_master_accepted_for_local_candidate",
+      "sha": "6991c2150",
+      "next": "ENGINE-IMAGE-FOLDER-SHOWN-091-LOCAL 격리 보강.",
+      "evidence": "msg_ebd1e67643af → msg_4042c8bdb65b. 0.9.0 기준 2경로 적용, 무료이미지 그림 GET /image-models 범위, 경로 마스킹, 이동/hold/실패 생략. 전체 1067 통과·0 실패·27 건너뜀, 새 시험 단독 통과. Mac 실제 검수는 보강 후보 확정 뒤."
+    },
+    {
+      "task_id": "FREE-IMAGE-ENGINE-FOLDER-SHOWN",
+      "owner": "CC-B2B-BACK-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "무료이미지 엔진 화면 그림 모델 폴더 표시 후보",
+      "status": "reviewing",
+      "delivery": "fixed_web_and_engine_patch_evidence_received",
+      "next": "웹 후보는 엔진 및 운영 배정과 별도 검토. A1 및 SpeedTable은 각각 별도 배포 경계.",
+      "evidence": "msg_360b70acfe43, msg_8d3ccbb0dba3. Master 후보 지문 대조: 웹 3경로 SHA-256 34f3326ba115980336c1b75cf1fa80b152187eebf69486756ce758523ac4ce5c, 엔진 2경로 5f7de370ed66e39c6d86bb0a9db5ba7b585f40351870b3e280f2676d2a426146. 작성자 웹 273/273·50/50, 엔진 20/20. 공유 소스 적용과 공개 0."
+    },
+    {
+      "task_id": "FREE-IMAGE-SPEEDTABLE-THREE-COLUMNS",
+      "owner": "CC-B2B-FRONT-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "무료이미지 속도 표 측정 근거 열 제거",
+      "status": "done",
+      "delivery": "exact_two_path_local_commit_accepted",
+      "sha": "23b32dca4c9ee64757e643d4b915534ab71f8d35",
+      "next": "별도 웹 공개 지시가 있을 때 정확한 두 경로만. A1은 보류 유지.",
+      "evidence": "CMD-20261128-010. msg_72995e902429 → msg_564f0bc3e6a4 → msg_a4a81e196ceb → msg_3a7ddbc4c27f → msg_99dbe93b4ed0. 작성자 21/21·tsc, 375/768/1440. Master 커밋 정확한 두 경로와 diff 확인. 기존 측정값 보존. 원격 0, EVENT-20261128-010-APPLIED seq949."
+    },
+    {
+      "task_id": "BLOG-SEO-COLLECTOR-BROWSER-PREFLIGHT",
+      "parent_task_id": "BLOG-SEO-COLLECTOR-LOCAL",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-QA-01",
+      "title": "SEO 글 수집 v2 모의 브라우저와 등록 범위 확인",
+      "status": "in_progress",
+      "delivery": "mock_browser_and_registration_prep_sent",
+      "sha": "b520d5156",
+      "next": "v2.30 고정 후보 모의 브라우저 근거 및 공유 등록 범위 회수. 실제 등록·공개 별도.",
+      "evidence": "msg_23b7d676e5e0. 검수 통과한 패치만, 뒤의 다른 변경 제외. 기존 확장 테스트 19실패는 기준선에서 확인."
+    },
+    {
+      "task_id": "BLOG-KEYWORD-COLLECTOR-PREFLIGHT",
+      "parent_task_id": "BLOG-COLLECTOR-4APP-PLAN",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AI 블로그 키워드 연구소 수집 범위 사전 검토",
+      "status": "done",
+      "delivery": "owner_read_only_report_scope_matched_to_approved_four_app_plan",
+      "sha": "3f31a0788",
+      "next": "BLOG-KEYWORD-COLLECTOR-LOCAL에서 앱 내 수집 흐름.",
+      "evidence": "msg_66e746fe59b3, v1.13 기반 트리 4c2f5dac2ab7456b5e616d43f8415fe6887bc9c6. 기존 승인 플랜에서 앱 내 수집과 자기 글감 ID의 SEO/WP 전달·기존 회원 Gemini 키 재사용 대조. 뒤의 무관 커밋 5개 제외."
+    },
+    {
+      "task_id": "BLOG-KEYWORD-COLLECTOR-LOCAL",
+      "parent_task_id": "BLOG-COLLECTOR-4APP-PLAN",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-QA-01",
+      "title": "AI 블로그 키워드 연구소 글 수집 격리 구현",
+      "status": "in_progress",
+      "delivery": "fixed_v113_isolated_scope_sent",
+      "sha": "3f31a0788",
+      "next": "고정 v1.13 앱 내 글 수집·자기 글감 연결 후보 및 모의 근거 회수.",
+      "evidence": "msg_6e1ddf7dd9b6. 자기 글감만 SEO/WP 전달, 기존 회원 키·기존 조사 경로 유지, 모의 수집/권한 검증. 다른 앱·공용 파일·운영 DB·실비·배포 제외. Next 변경은 별도."
+    },
+    {
+      "task_id": "WS-NEXT-SECURITY-PATCH-PREFLIGHT",
+      "parent_task_id": "WS-PLANNER-V115-PRODUCTION",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AI 업무 플래너 Next.js 16.4.6 보안 후보 격리 검수",
+      "status": "done",
+      "delivery": "isolated_build_and_browser_pass_returned",
+      "sha": "6f92af970",
+      "next": "운영 적용은 v1.16 보안 전용 1회 승인 뒤 고정 후보 준비.",
+      "evidence": "msg_0a290edbd876 → msg_a0e1deb8be35 → msg_80518b4c8061 → msg_bb76755d5c2f. Master 2경로 patch SHA-256 5090eb0a0040cc86788c8f2d104c5a5bfb8384d3a0ed48f191ee2fe4739050fe 대조. 작성자 npm ci, tsc, 29/29, 모의 브라우저 32/32, next build 16.4.6 경고 없이 0 및 v1.15 경로 동일. 실제 회원 로그인 미검수. 공용 소스·운영 실행 0."
+    },
     {
       "task_id": "ENGINE-090-PUBLIC-RELEASE",
       "parent_task_id": "ENGINE-090-WINDOWS-LOCAL-CANDIDATE",
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-MASTER-01",
       "title": "공용 엔진 0.9.0 및 무료음악 v1.75 공개",
-      "status": "queued",
-      "delivery": "user_approved_release_fixed_candidate_queued_after_workspace",
-      "sha": "94943a9d8",
-      "next": "Workspace v1.68의 Ready·alias와 팀 대기열 확인 후 Vercel 한 회. 공식 engine-latest와 신규 EXE SHA/크기, 기존 0.8.9 링크 확인.",
-      "evidence": "CMD-20261128-009 주인님 「지금 공개」 msg_015a33798029. 94943a9d8 두 경로/앱 tree 6aac52783d54ee5a37d3c9a7407e5cc8226592db, v1.75·engine-latest 0.9.0. EXE 112081546B SHA b401bdc4501caf2133586eec62ed618a6ead7ede0a3dbc348644ad40c9a3ff3c. 기존 v1.74 공식 별칭 dpl_HUthRwNby3PVC4DXVbvPgE1jvuot. .vercelignore desktop/ 제외, 0.8.5·0.8.6·0.8.8·0.8.9의 기존 EXE 파일 존재 확인, 다른 세션 icon.png 보존. Workspace 다음 예약 msg_c3d699215cc6→수락·업로드 계획 msg_f2797ba01bf3. Vercel 빌드/alias 전환 미실행."
+      "status": "done",
+      "delivery": "production_ready_manifest_and_current_previous_windows_installer_verified",
+      "sha": "de1451ed905e5675234e34f9c2c2ba822b9cf714",
+      "next": "0.9.1 모델 폴더 표시 후보는 ENGINE-IMAGE-FOLDER-SHOWN-091-LOCAL로 별도 추적.",
+      "evidence": "CMD-20261128-009 공개 승인 msg_015a33798029 → 대기열 0 뒤 msg_ff6d02c4b12a → msg_905cb19b9c17. 94943a9d8 기준 대비 package/lock만 Next 16.4.4→16.4.6 보안 패치, tree 633fb98996ccf82c9889944e3e6cdcb23d2dbbe9. 작성자 152/152·tsc·build, Vercel 1회·재시도 0, DB v1.75. 공식 free-music-studio.buylife.xyz dpl_GHG2ysE9GMn4bQ9SZKzUt1ssxFb2 Ready, engine-latest 0.9.0. Master 직접 HTTP 200 본문 검증: 0.9.0 112081546B SHA-256 b401bdc4501caf2133586eec62ed618a6ead7ede0a3dbc348644ad40c9a3ff3c, 0.8.9 112075313B SHA-256 ddfda6633f6e54db2393bbcf2bed830686d9d1cdc9245ddadebf8454542c4a6e. 기존 파일 유지, Windows 공개 확인. 문서 b2670a634·b19531e76, EVENT-20261128-009-APPLIED seq951."
     },
     {
       "task_id": "MOV-AVS-V139-PRODUCTION",
@@ -43,11 +148,11 @@
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-MASTER-01",
       "title": "업무 워크스페이스 v1.68 운영 배포",
-      "status": "in_progress",
-      "delivery": "planner_ready_workspace_one_production_slot_sent",
-      "sha": "174c14d03",
-      "next": "고정 후보 6경로·버전·Ready 및 별칭 보고 후 완료 판정. 다음 원격 순번은 엔진 0.9.0.",
-      "evidence": "msg_ca1aca610526. 174c14d03 앱 tree 3c7a12acc99204ace803031fbe6ec9f626634c8e, 앱 코드/시험 정확 6경로. 도메인 1단계와 ZIP 결과 접근성, DB 스키마 변경 없음. 동일 담당 순차, 아직 원격 빌드 없음. Planner Ready/alias 및 팀 대기열 0 확인 뒤 msg_8526b80614f7. 운영 v1.67 별칭 dpl_5vFS5pv5Aku5RhG48MUBZQRQvz5i 확인. 제품 소스·시험 6경로 및 버전. DDL·정리·재업로드·비용 재시도 제외. 원격 실행 상태 미확인."
+      "status": "done",
+      "delivery": "production_ready_owner_report_master_alias_version_seed_verified",
+      "sha": "9e572de92018084bd58a478e0074172022b42c15",
+      "next": "Planner Next 보안 후보는 WS-NEXT-SECURITY-PATCH-PREFLIGHT로 추적. Workspace 추가 원격 실행 없음.",
+      "evidence": "msg_f02e90052a44. 승인 순번 msg_8526b80614f7 뒤 단일 운영 실행. 앱 트리 85c1dae7a4b4bde991bf5960e9f8a144c4e750bd, 코드·시험 6경로. 작성자 단위 626, 통합 1571 통과/9 건너뜀, 신규 23/23, DB 프로그램 v1.68 및 운영 경로 확인. Master Vercel ai-work-workspace.buylife.xyz dpl_CYFsa3894eK9EXLG94b6z6w36MxW Ready·대기열 0·버전/seed 대조. 파일 API 503/1083에서 보이지 않은 나머지 4경로 원격 지문 미확인. DDL·정리 0. 기록 63c808f4d, 844474035."
     },
     {
       "task_id": "ECOM-ORDER-REPORT-V108-TEST-IMPORT",
@@ -67,11 +172,11 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-QA-01",
       "title": "SEO 스튜디오 공용 글 수집과 원고 연결 격리 구현",
-      "status": "in_progress",
-      "delivery": "candidate_v1_received_material_draft_origin_member_guard_correction_sent",
+      "status": "done",
+      "delivery": "isolated_v2_verified_mac_and_accepted_mock_browser_followup_sent",
       "sha": "b520d5156",
-      "next": "새 materialId 쓰기 경계 보정 v2를 검토한 뒤 Mac 독립. 기존 확장 환경 오류와 공용 파일 등록·운영은 별도.",
-      "evidence": "msg_92804b099060 → msg_deee6aabf3fc, FILE_OWNERSHIP 예정 경로, Git app tree cddacd14bd4950f6999d048a48588e061bc72c9f 직접 확인. 6600f3142·50dfcb2e2·69a95fb5f·3c7921c98 제외. 기존 글감 API/분류/UI와 서버 소유·만료 검증 후 materialId 출처 결합, 기존 access 및 sharedSafeFetch 유지, 본인 Claude 정리 1회·키 없으면 0·재시도 0, 기존 원고 생성 모델 유지. 모의 권한·교차회원·동시 편집·중복 완료·기존 생성 경로. notice 검사 0. 운영 DB·버전·공유 등록/커밋·실호출·배포 금지. msg_2606a8dcd24e. 기준 b520d5156 앱 트리 일치, 격리 패치 SHA-256 6f6e7a410cbcf3820ddcdc9d85b685e76f20a32a07629b8bc16c518fa95a8e1c 및 경로 목록 SHA 708a30d3d4a5279ca6452e6eff5f4a1703040f36839c331b4384ade5493f2480, 50개(추가37·수정13) 대조. 작성자 신규19/19·tsc·빌드; 기준과 공통 test:reconcile-target 19실패 및 브라우저 미실행. 추가 SDK/Zod/cheerio와 공유 package.json 스크립트 겹침 기록. Master 새 materialId 생성 branch에 sameOrigin과 기대 회원 미적용, 기존 helper 사용 및 비용/API/쓰기 직전 거절 회귀 msg_735276860144. 다른 앱·공유 반영·운영/실비/배포 없음."
+      "next": "BLOG-SEO-COLLECTOR-BROWSER-PREFLIGHT에서 모의 브라우저와 공유 등록 범위 대조. 실제 배포는 별도.",
+      "evidence": "msg_92804b099060 → msg_deee6aabf3fc, FILE_OWNERSHIP 예정 경로, Git app tree cddacd14bd4950f6999d048a48588e061bc72c9f 직접 확인. 6600f3142·50dfcb2e2·69a95fb5f·3c7921c98 제외. 기존 글감 API/분류/UI와 서버 소유·만료 검증 후 materialId 출처 결합, 기존 access 및 sharedSafeFetch 유지, 본인 Claude 정리 1회·키 없으면 0·재시도 0, 기존 원고 생성 모델 유지. 모의 권한·교차회원·동시 편집·중복 완료·기존 생성 경로. notice 검사 0. 운영 DB·버전·공유 등록/커밋·실호출·배포 금지. msg_2606a8dcd24e. 기준 b520d5156 앱 트리 일치, 격리 패치 SHA-256 6f6e7a410cbcf3820ddcdc9d85b685e76f20a32a07629b8bc16c518fa95a8e1c 및 경로 목록 SHA 708a30d3d4a5279ca6452e6eff5f4a1703040f36839c331b4384ade5493f2480, 50개(추가37·수정13) 대조. 작성자 신규19/19·tsc·빌드; 기준과 공통 test:reconcile-target 19실패 및 브라우저 미실행. 추가 SDK/Zod/cheerio와 공유 package.json 스크립트 겹침 기록. Master 새 materialId 생성 branch에 sameOrigin과 기대 회원 미적용, 기존 helper 사용 및 비용/API/쓰기 직전 거절 회귀 msg_735276860144. 다른 앱·공유 반영·운영/실비/배포 없음. 후속 msg_9db72c55f1c5: Windows 원본 v2 SHA-256 15f482608989d336c6fc39648a70559975edc19714dd285190834cdc5643f76d, LF 이동본 9fc72a00ca7ab0eb71c6d0e7d6f7b1c9e8483e875d47fce858283a11c19ff898. Master 같은 Git tree에 v1/v2 적용, 파일 50개·변경 3개(generation route, useStudio, collector test) 대조. Mac msg_a017129850a3 20/20, Node 24.18, 로그 e2a5b8f29c0a744ec64af30d919c86d71f104c5bcfcd1220333716418990dc39. 동일 출처 403·기대 회원 409는 서비스·키·호출·쓰기 전 거절, 기존 요청 3건과 자기 글감·만료 유지. 모의 브라우저·공유 등록 준비를 msg_23b7d676e5e0으로 별도 전달."
     },
     {
       "task_id": "BLOG-SEO-COLLECTOR-PREFLIGHT",
@@ -89,12 +194,12 @@
       "parent_task_id": "ENGINE-090-WINDOWS-LOCAL-CANDIDATE",
       "owner": "CX-QA-ADMIN-01",
       "reviewer": "CX-MASTER-01",
-      "title": "공용 엔진 0.9.0 AdminPC 격리 설치와 양쪽 앱 실기",
-      "status": "reviewing",
-      "delivery": "admin_install_image_and_shell_pass_ego_deep_link_failed_optional_checks_pending",
+      "title": "공용 엔진 0.9.0 AdminPC 설치와 앱 연결 실기",
+      "status": "done",
+      "delivery": "scoped_admin_install_render_and_real_ego_lite_click_verified",
       "sha": "8c5b17156",
-      "next": "Admin 0.9.0 유지. 트레이 메뉴 표시 통과. Edge 외부 링크 비교 1ed13a7f 대기 및 실제 로그인 자동 실행 미검수. 공개는 별도 승인 순번.",
-      "evidence": "GT1 로컬 후보 확인 msg_f009441a4ec0. EXE 112081546B SHA-256 b401bdc4501caf2133586eec62ed618a6ead7ede0a3dbc348644ad40c9a3ff3c 및 서명 없음. 기존 0.8.9·라이브러리·모델·작업 보존. 외부 유료 호출·실제 모델 이동·공개 및 Vercel 제외. 미착수. CMD-20261128-004 및 사용자 설치 시험 직접 전언 msg_bd424d4600a8. 요청서 7ccbc8667, 공유 후보 EXE Master 같은 SHA·크기 확인. 기존 요청 확인 msg_92d94f993090, Admin 사전 msg_fc239f3419f4, 시험 전용 조건 후속 msg_fec14daad2ca. msg_cd8c7b73c62f에서 기존 0.8.9 사용 출처를 전부 확인하지 못했고 동일 appId 병렬 설치 불가, 양쪽 SHA·작업 0 확인만. .ai/results/FMS-ENGINE-090-ADMIN-QA.md SHA-256 243238992f5f2a710bea4c9100f3ea0e7aa01559673d9aa167beaa861654bfe3. 설치·종료·렌더 0. 기존 별도 환경 읽기 확인 msg_d8fd7208afb2. 사람 요청 ad42f2a2는 직접 지시의 좁은 이미지 1장·음악 인식만으로 처리 완료. 공개 0.8.9 유지. msg_b0aaf25cb09e와 갱신 .ai/results/FMS-ENGINE-090-ADMIN-QA.md SHA-256 98bd6c2cd240c55d9888108f609b2ec08baef6b6bf54cfe0348fcf136a770725. 기존 Admin 일반 부팅 한 개, 가상화·Sandbox 비활성/검증된 GPU 시험 환경 없음. 이전 Electron 사본은 실제 NSIS·GPU 환경 아님. Master 설치 appId 및 앱 데이터 제거 안 함 설정 대조. 0.8.9 중지, 설치·렌더·설정 변경 0. 사람 결정 a587c065-20f7-48dc-8f8e-c20dc33c1fb1, A 격리 환경 지정 추천/B Admin 동일 PC 점검 시간·임시 중지 및 복귀 승인. CMD-20261128-005. msg_08711742a358 주인님 「Admin PC에 그대로」 결정, Admin 엔진 연결은 주인님 설치로 보고 같은 환경에서 시험함. 요청 a587c065 종료. Admin 서버 해당 단말에서 Music 전달 msg_2a7b4090e67d handled:true 확인. 0.8.9 복귀 후보와 연결 유지, 로컬 그림 1장·음악 인식만. 중복 설치 배정 0, 설치 및 결과 아직 미확인. Admin msg_78337c64a324 승인 뒤 0.9.0 후보 설치 1회 exit 0, 등록 및 바로가기 각 1, loopback 0.9.0과 기존 27+신규 4 기능, 데이터 경로 유지, 대기열 작업 동일·새 metadata만. 음악 준비와 이미지 렌더 등 남은 실기 결과 대기. 공개 버전 0.8.9. msg_6b9b102f62ea 및 최종 msg_832bf3ac2ff1, .ai/results/FMS-ENGINE-090-ADMIN-QA.md SHA-256 4af8a914b51d8317e9d23f5bbef939194190fb150499e81c69b7af4231fe9b6c. 설치 한 번 exit0, 기존 작업 66·연결·모델/보관함 경로 유지, 이미지 Z-Image 1280×720 1장·39초, 갤러리 1건. 무료음악 연결만, 상태 창 숨김/재열기·다시 켜기/종료 통과. Windows 셸 freemusic-engine://start 냉기동 PASS, ego lite ERR_UNKNOWN_URL_SCHEME/프로세스 0, Edge 미실행. 자동 시작 등록 1, 실제 로그인/재부팅 미검수. 0.9.0 ready·paired 유지, 롤백/재설치 0. 트레이 표시 전용 msg_050702b9839b→msg_12e8472486bb, Edge만 1ed13a7f 요청. msg_2a8a314a03a2 트레이 실제 메뉴의 열기·엔진 다시 켜기·끄기·자동 실행 체크 표시, 메뉴 실행 0/PID 동일. 보고 SHA 39d60667708f47c15c969735820fb8067db3869463a19dd6fc9e65dc2afc8b4b 및 090-tray-menu.png SHA 92014fe4ef1e596c3076d5116bf18e8c3b58cd3cf9537fe7c3834d79cad50afa 대조."
+      "next": "Admin 0.9.0 ready·paired 유지. Windows 실제 로그인 자동 실행 및 트레이 메뉴 동작은 이번 실기 범위에서 검수하지 않음.",
+      "evidence": "GT1 로컬 후보 확인 msg_f009441a4ec0. EXE 112081546B SHA-256 b401bdc4501caf2133586eec62ed618a6ead7ede0a3dbc348644ad40c9a3ff3c 및 서명 없음. 기존 0.8.9·라이브러리·모델·작업 보존. 외부 유료 호출·실제 모델 이동·공개 및 Vercel 제외. 미착수. CMD-20261128-004 및 사용자 설치 시험 직접 전언 msg_bd424d4600a8. 요청서 7ccbc8667, 공유 후보 EXE Master 같은 SHA·크기 확인. 기존 요청 확인 msg_92d94f993090, Admin 사전 msg_fc239f3419f4, 시험 전용 조건 후속 msg_fec14daad2ca. msg_cd8c7b73c62f에서 기존 0.8.9 사용 출처를 전부 확인하지 못했고 동일 appId 병렬 설치 불가, 양쪽 SHA·작업 0 확인만. .ai/results/FMS-ENGINE-090-ADMIN-QA.md SHA-256 243238992f5f2a710bea4c9100f3ea0e7aa01559673d9aa167beaa861654bfe3. 설치·종료·렌더 0. 기존 별도 환경 읽기 확인 msg_d8fd7208afb2. 사람 요청 ad42f2a2는 직접 지시의 좁은 이미지 1장·음악 인식만으로 처리 완료. 공개 0.8.9 유지. msg_b0aaf25cb09e와 갱신 .ai/results/FMS-ENGINE-090-ADMIN-QA.md SHA-256 98bd6c2cd240c55d9888108f609b2ec08baef6b6bf54cfe0348fcf136a770725. 기존 Admin 일반 부팅 한 개, 가상화·Sandbox 비활성/검증된 GPU 시험 환경 없음. 이전 Electron 사본은 실제 NSIS·GPU 환경 아님. Master 설치 appId 및 앱 데이터 제거 안 함 설정 대조. 0.8.9 중지, 설치·렌더·설정 변경 0. 사람 결정 a587c065-20f7-48dc-8f8e-c20dc33c1fb1, A 격리 환경 지정 추천/B Admin 동일 PC 점검 시간·임시 중지 및 복귀 승인. CMD-20261128-005. msg_08711742a358 주인님 「Admin PC에 그대로」 결정, Admin 엔진 연결은 주인님 설치로 보고 같은 환경에서 시험함. 요청 a587c065 종료. Admin 서버 해당 단말에서 Music 전달 msg_2a7b4090e67d handled:true 확인. 0.8.9 복귀 후보와 연결 유지, 로컬 그림 1장·음악 인식만. 중복 설치 배정 0, 설치 및 결과 아직 미확인. Admin msg_78337c64a324 승인 뒤 0.9.0 후보 설치 1회 exit 0, 등록 및 바로가기 각 1, loopback 0.9.0과 기존 27+신규 4 기능, 데이터 경로 유지, 대기열 작업 동일·새 metadata만. 음악 준비와 이미지 렌더 등 남은 실기 결과 대기. 공개 버전 0.8.9. msg_6b9b102f62ea 및 최종 msg_832bf3ac2ff1, .ai/results/FMS-ENGINE-090-ADMIN-QA.md SHA-256 4af8a914b51d8317e9d23f5bbef939194190fb150499e81c69b7af4231fe9b6c. 설치 한 번 exit0, 기존 작업 66·연결·모델/보관함 경로 유지, 이미지 Z-Image 1280×720 1장·39초, 갤러리 1건. 무료음악 연결만, 상태 창 숨김/재열기·다시 켜기/종료 통과. Windows 셸 freemusic-engine://start 냉기동 PASS, ego lite ERR_UNKNOWN_URL_SCHEME/프로세스 0, Edge 미실행. 자동 시작 등록 1, 실제 로그인/재부팅 미검수. 0.9.0 ready·paired 유지, 롤백/재설치 0. 트레이 표시 전용 msg_050702b9839b→msg_12e8472486bb, Edge만 1ed13a7f 요청. msg_2a8a314a03a2 트레이 실제 메뉴의 열기·엔진 다시 켜기·끄기·자동 실행 체크 표시, 메뉴 실행 0/PID 동일. 보고 SHA 39d60667708f47c15c969735820fb8067db3869463a19dd6fc9e65dc2afc8b4b 및 090-tray-menu.png SHA 92014fe4ef1e596c3076d5116bf18e8c3b58cd3cf9537fe7c3834d79cad50afa 대조. 후속 CMD-20261128-011: Edge 요청 1ed13a7f 사용자 취소로 닫음, 실제 ego lite 링크 1회 msg_e89c3ea5dae6 → msg_8c16da802e64. 01:02:09 실제 클릭·외부 앱 확인 창 표시, 01:02:17 ego 프로세스 출처의 URI 기동과 loopback 47821 ready·paired 0.9.0 확인. 확인 버튼의 클릭 주체·실제 로그인 자동 실행·트레이 메뉴 실행 미확인. Edge·재설치·추가 렌더 0. 보고 SHA-256 5161ee92094691121a8a1ad6ba64b572a6aefc5aa5bb76cf6e6daa8b2ea1bbed. EVENT-20261128-011-APPLIED seq950."
     },
     {
       "task_id": "ENGINE-090-PUMP-SAVE-RECOVERY",
@@ -13374,9 +13479,10 @@
   ],
   "humanActions": [
     {
-      "condition": "엔진 0.9.0 AdminPC Edge 외부 앱 링크 비교 1회",
-      "action": "요청함 1ed13a7f-a3fa-46e6-a33a-0f91191b492e 또는 「Admin Edge 링크 1회」",
-      "recommendation": "기존 Edge 창에서 같은 무료음악 링크만 한 번 비교. ego lite 실패와 Windows 셸 성공은 각각 기록. 공개 지시와 별도."
+      "condition": "AI 업무 플래너 v1.16 보안 패치 배포 승인",
+      "action": "수정 요청함 3efe8a3c-adb0-4b77-a48b-521ba9e7dd01에서 Vercel 운영 빌드 1회 여부 결정.",
+      "recommendation": "Claude-workspace에 보안 lock/패키지와 버전만 한 회 허용. 재시도·다른 기능·DDL 제외.",
+      "evidence": "WS-NEXT-SECURITY-PATCH-PREFLIGHT / msg_bb76755d5c2f"
     },
     {
       "condition": "B2B S70 기존 Lab 읽기 권한 인계",
@@ -13534,19 +13640,19 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-27T15:37:54.808Z",
+      "at": "2026-11-27T16:14:18.532Z",
       "timezone": "Asia/Seoul",
-      "trigger": "00:30 msg_11b5ae774865 실수신, 예약 영수증 00:30:04.779 KST.",
-      "scope": "00:02 이후 관리자 지시, STATUS/CHECKPOINT/ownerCoverage 역할 12, 카테고리 19, Orca 세 장비·Git·작업 범위·미배포·미추적 인수 자료 대조.",
+      "trigger": "01:00 msg_31da4ba41992, 예약 영수증 01:00:03.679 KST.",
+      "scope": "00:37 이후 관리자 지시·중앙 상태·역할 연결·카테고리 19·Git 변경·원격 배포·작업 결과 대조.",
       "evidence": [
-        "시작 rev72 seq929 CMD-20261128-006, 관리자 요청함 새 Master 지시 0. 새 사용자 직접 전언으로 Workspace 운영 읽기·두 앱, AVS 한 회 범위를 대조. 로컬 12, MacMini 3, Admin 3.",
-        "WordPress v1.06 운영 소스 179 일치, SEO 고정 b520d5156 착수. 무료이미지 A1 Mac 36/36 후 17e251af7 공유 로컬, 주문 시험 69 브라우저 로컬. 엔진 Admin 0.9.0 설치 1·기동, 실기 나머지 진행.",
-        "Workspace v3 운영 1회, 공간 6·중복/선점 0. AVS v1.39 Ready 및 alias, 소스 6경로 CRLF 지문. 플래너 1회 순번 발송, Workspace는 후속. Realty v1.37 별칭 확인, 뉴스 실제 요약 없음.",
-        "미추적 A1 patch 1·Admin 결과 1·예약 상태 1. 공유 FILE_OWNERSHIP/TRANSPORT/ACTIVE_WORK/HANDOFF/PENDING_DEPLOYS 및 CSV 미커밋 보존. SNS 모의 보정 새 주소/결과 없음, 기존 62a5f777·B2B 07b9c050·Front/AGY Lab·Support 직접 조건 유지."
+        "시작 rev77 seq948, 역할 커버리지 11개와 Support 기존 직접 실행 조건, Orca 로컬12·Mac3·Admin3. CMD-009/010/011 반영 후 seq951.",
+        "Workspace v1.68, 무료음악 v1.75 및 0.9.0 Windows 공개, 기존 Windows 0.8.9 본문 SHA 확인. Planner 16.4.6 격리 통과.",
+        "Admin 이미지 1장·ego lite 실기, Edge 요청 취소. SEO v2 Mac 20/20, 키워드 작업 분리, 0.9.1·무료이미지 속도 표 및 주소 두 곳 갱신.",
+        "공유 점유표·전달 지침·ACTIVE_WORK·HANDOFF·PENDING_DEPLOYS·CSV 미커밋 및 타 세션 이미지 보존. SNS 62a5f777·B2B 07b9c050·부동산 87d31907와 Front/AGY Lab·Support 조건 유지."
       ],
-      "judgment": "승인된 AVS 완료 뒤 Planner 한 앱에만 순번 배정했다. 다른 배포, DDL, 값 원문 조회·유료 시험 추가 없음. Realty 전달은 단말 미연결, 동일 사람이 돌아오면 기존 패치만 확인.",
-      "nextAction": "Planner 완료 후 Workspace, Admin 나머지 실기 회수, SEO 격리 패치 검수. Realty CSV 충돌 없는 시점에 두 행 정리. SNS와 B2B 기존 승인·주소 확인.",
-      "unverified": "Planner/Workspace 배포 결과, Admin 실제 이미지 렌더/재기동, AVS 실제 두 트랙·렌더, Realty 실제 요약 및 카카오, SNS 새 주소·합성 결과, Front/AGY Lab, B2B Sub/Lab, Support 단말."
+      "judgment": "마지막 기존 승인 빌드인 Music 한 회 종료. SEO·키워드·엔진은 소스 후보 단위로 각 담당과 범위를 분리했다.",
+      "nextAction": "Music 0.9.1 격리 보강, Blog 모의 브라우저 및 키워드, 별도 Planner 운영 결정.",
+      "unverified": "실제 Windows 로그인 자동 시작, 무료음악 렌더, SDK 새 기능 실회원 브라우저·실 DB, Workspace 파일 API에서 잘린 4개 원격 지문, Planner 실회원 로그인·운영 패치, Mac 0.9.1, 앞선 SNS/B2B/Lab 조건."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
@@ -14261,26 +14367,26 @@
   "sessionReviews": [
     {
       "owner": "CC-WORKSPACE-01",
-      "state": "Planner v1.15 운영 및 소스 확인, Workspace v1.68 단일 배포 순번 전송.",
-      "next": "Workspace 결과 회수, Next 16.4.2 알림은 공식 근거 확인 후 별도.",
-      "evidence": "msg_6b7208d647d3 / dpl_8SshvVnZBynzqqQNkd3VNn9Xi8Ds / msg_8526b80614f7",
-      "reviewedAt": "2026-11-27T15:48:11.049Z",
+      "state": "Workspace v1.68 운영 확인, Planner Next 16.4.6 격리 검수 통과.",
+      "next": "Planner 보안 운영 반영은 별도 승인 순번.",
+      "evidence": "msg_f02e90052a44 / dpl_CYFsa3894eK9EXLG94b6z6w36MxW / msg_bb76755d5c2f",
+      "reviewedAt": "2026-11-27T16:14:18.532Z",
       "evidenceLevel": "Master read-only audit of the current board, evidence and session availability; execution and approval tracked separately."
     },
     {
       "owner": "CC-B2B-BACK-01",
-      "state": "0111과 0109 로컬 완료. 0108 Sub 변경 인수 미확인. S70 기존 Lab DB 읽기 양쪽 거절.",
-      "next": "기존 Lab 편집기 인계 07b9c050 뒤 승인 읽기 범위만. 새 빌드, DB 쓰기, 시험 주문은 각각 기존 선행조건.",
-      "evidence": "c17579a2c / 70db3307e / msg_3a567df8e667 / msg_ad219e0bdabe / 07b9c050",
-      "reviewedAt": "2026-11-27T14:33:41.461Z",
+      "state": "새 주소 term_8a05745c 확인. 0111·0109 로컬. 무료이미지 그림 폴더 후보 반환.",
+      "next": "기존 S70 Lab DB 읽기 07b9c050 및 0108 Sub 인계 조건 유지. 화면 통합은 Master 조정.",
+      "evidence": "msg_8d3ccbb0dba3 / msg_360b70acfe43 / 07b9c050",
+      "reviewedAt": "2026-11-27T16:14:18.532Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
       "owner": "CC-B2B-FRONT-01",
-      "state": "로컬 기존 후보를 유지한다. 이번 회차 새 응답·실기 승인 근거는 확인되지 않았다.",
-      "next": "승인된 Lab URL과 고정 화면 자료 뒤 실제 확인, 기존 요청 중복 없음.",
-      "evidence": "등록부 term_eaa6 / msg_6cc88f33e6a9 / 현재 Orca 받은편지함",
-      "reviewedAt": "2026-11-27T12:36:37.052Z",
+      "state": "새 주소 term_383c3540 확인. 무료이미지 속도 표 2경로 로컬 커밋 수용.",
+      "next": "현재 B2B Lab 승인 범위 유지. 무료이미지 후보는 별도 공개 지시 때만.",
+      "evidence": "msg_679dd56cb958 / 23b32dca4",
+      "reviewedAt": "2026-11-27T16:14:18.532Z",
       "evidenceLevel": "Master read-only audit of the current board, evidence and session availability; execution and approval tracked separately."
     },
     {
@@ -14293,10 +14399,10 @@
     },
     {
       "owner": "CC-BLOG-01",
-      "state": "SEO 50경로 격리 후보와 작성자 19/19 회수. 새 글감 기반 요청의 출처·회원 확인 보정 배정.",
-      "next": "v2 정확 범위와 모의 권한 회귀 뒤 Mac 독립.",
-      "evidence": "msg_2606a8dcd24e / 패치 6f6e7a41 / msg_735276860144",
-      "reviewedAt": "2026-11-27T15:50:21.495Z",
+      "state": "SEO 격리 v2 Mac 20/20 및 Master 확인, 키워드 수집 사전 검토 완료.",
+      "next": "SEO 모의 브라우저·등록 준비, 키워드 v1.13 앱 내 수집 격리 준비. 이 역할 안에서 순차.",
+      "evidence": "msg_a017129850a3 / msg_23b7d676e5e0 / msg_6e1ddf7dd9b6",
+      "reviewedAt": "2026-11-27T16:14:18.532Z",
       "evidenceLevel": "Master audited exact evidence and separates delivery, acceptance and execution."
     },
     {
@@ -14309,10 +14415,10 @@
     },
     {
       "owner": "CC-MUSIC-01",
-      "state": "Admin 설치·이미지·연결 검수 수신. 주인님 0.9.0 공개 지시를 받았다.",
-      "next": "Workspace v1.68 후 94943a9d8 및 고정 EXE 한 순번. 브라우저 비교는 별도.",
-      "evidence": "msg_832bf3ac2ff1 / msg_015a33798029 / msg_f2797ba01bf3 / CMD-20261128-009",
-      "reviewedAt": "2026-11-27T15:48:11.049Z",
+      "state": "무료음악 v1.75 및 공용 엔진 Windows 0.9.0 운영 확인.",
+      "next": "0.9.1 그림 모델 폴더 표시 2경로 격리 보강과 결과 회수.",
+      "evidence": "msg_905cb19b9c17 / dpl_GHG2ysE9GMn4bQ9SZKzUt1ssxFb2 / msg_b4b48e6ed1b4",
+      "reviewedAt": "2026-11-27T16:14:18.532Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
@@ -14333,10 +14439,10 @@
     },
     {
       "owner": "CX-QA-01",
-      "state": "무료이미지 A1 격리 보정 독립 36/36. 동일 엔진 원본으로 두 연결 상태 확인.",
-      "next": "선택 tsc는 Mac 의존성 부재로 미실행, 담당 GT1 타입 검사 근거 유지. 실제 설치는 Admin 검수.",
-      "evidence": "msg_2bf1777826aa / 17e251af7",
-      "reviewedAt": "2026-11-27T15:14:00.847Z",
+      "state": "SEO 스튜디오 v2 집중 20/20 독립 검수 반환.",
+      "next": "SEO 모의 브라우저 및 0.9.1 고정 패치가 준비되면 서로 다른 범위로 검수.",
+      "evidence": "msg_a017129850a3 / e2a5b8f29c0a",
+      "reviewedAt": "2026-11-27T16:14:18.532Z",
       "evidenceLevel": "Master audited disclosed evidence and delivery separately from actual execution."
     },
     {
@@ -14359,10 +14465,10 @@
   "categoryReviews": [
     {
       "category": "업무자동화",
-      "stage": "Planner v1.15 공개 완료. Workspace v1.68 한 회 순번 발송.",
-      "next": "Workspace 운영 대상 대조 뒤 공개 확인. Next 알림은 정확 근거 별도.",
+      "stage": "Planner v1.15·Workspace v1.68 공개 확인, Planner 보안 패치 격리 통과.",
+      "next": "보안 전용 운영 반영은 별도 승인 뒤 한 회.",
       "coordinator": "Workspace / Master",
-      "reviewedAt": "2026-11-27T15:48:11.049Z"
+      "reviewedAt": "2026-11-27T16:14:18.532Z"
     },
     {
       "category": "이커머스",
@@ -14380,10 +14486,10 @@
     },
     {
       "category": "이미지",
-      "stage": "무료이미지 엔진 0.9.0 A1 연결 보정 17e251af7 공유 로컬까지 완료, 미배포.",
-      "next": "설치판 실기 및 공개 순번은 기존 승인·독립 결과를 따른다.",
+      "stage": "Admin 실제 이미지 1장과 ego lite 링크 확인. 무료이미지 속도 표 로컬 수용.",
+      "next": "무료이미지 폴더 화면과 엔진 후보를 독립 검수. A1 별도 조건 유지.",
       "coordinator": "Ecom·AGY / Master",
-      "reviewedAt": "2026-11-27T15:14:00.847Z"
+      "reviewedAt": "2026-11-27T16:14:18.532Z"
     },
     {
       "category": "쓰레드",
@@ -14394,10 +14500,10 @@
     },
     {
       "category": "음악",
-      "stage": "Admin 0.9.0 설치·앱 연결·이미지 렌더 통과. ego lite 링크 실패, Windows 셸 통과.",
-      "next": "주인님 승인 v1.75/0.9.0 공개는 Workspace 배포 뒤 한 회. Edge 비교·자동 실행 실기는 별도.",
+      "stage": "무료음악 v1.75 및 공용 엔진 Windows 0.9.0 공개 확인.",
+      "next": "Music 0.9.1 2경로 격리 후보, Mac 독립 검수 대기.",
       "coordinator": "Music·Movie / Master",
-      "reviewedAt": "2026-11-27T15:48:11.049Z"
+      "reviewedAt": "2026-11-27T16:14:18.532Z"
     },
     {
       "category": "영상",
@@ -14415,10 +14521,10 @@
     },
     {
       "category": "블로그",
-      "stage": "0079 운영 적용 뒤 WP v1.06 운영 Ready와 소스 확인. SEO 스튜디오 v2.30 기준 격리 착수.",
-      "next": "SEO 공용 글감 및 원고 기능을 모의 경로로 구현한 뒤 Mac 독립. WP 실제 회원 수집·유료 호출 미실행.",
+      "stage": "WordPress v1.06 공개, SEO v2 격리·Mac 집중 검수 완료.",
+      "next": "SEO 모의 브라우저 및 키워드 앱 내 수집 격리.",
       "coordinator": "Blog / Master",
-      "reviewedAt": "2026-11-27T15:24:30.140Z"
+      "reviewedAt": "2026-11-27T16:14:18.532Z"
     },
     {
       "category": "네이버",

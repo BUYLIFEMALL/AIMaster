@@ -16,8 +16,8 @@
 | Claude-workspace | CC-WORKSPACE-01 | workspace | GT1_Mega · `term_427fd9c2-5d88-4284-bc4d-c1d1228d7a2d` | 업무 워크스페이스·플래너. 기존 v1.67·W06 검수 및 권한 경계 유지 | 현재 단말 확인 msg_ccc3d40ac0d2. 읽기 집계 완료, Planner 순번 |
 | Claude-realstate | CC-REALTY-01 | realty | GT1_Mega · `term_bae5ec02-cf63-4e2a-ad07-b1579db96415` | 부동산. 현재 시장 조사 오류 격리 후보 | 기존 인수 변경 후 재개 msg_dad180c5d1ba |
 | Claude-video | CC-MOVIE-01 | video | GT1_Mega · `term_04e0c718-197d-4bdc-9f03-5fb778e32edd` | 영상·GIF·MVS. 블로그 인계 완료 후 영상 복귀 | 현재 영상 단말 인수 msg_429fd95eb236. MVS 첫 결과 msg_1b70fd188106 |
-| Codex-b2bfront | CC-B2B-FRONT-01 | mall-design-builder | GT1_Mega · `term_eaa6a84d-4e2b-488d-8249-0748684f0ee4` | B2B 프런트·디자인 빌더, 승인 Lab 및 디바이스 검수 범위 | 후속 4경로 검토 msg_07d500735d6b |
-| Codex-backend | CC-B2B-BACK-01 | mall-builder | GT1_Mega · `term_9a4f708b-d859-42c8-af32-c955cc4a500b` | B2B 백엔드. 현재 B2B 공통 변경의 Architect, 별도 권한·결제 검수 | 0114 26/26, 전달본 msg_464cc2827123. Sub 승계 미확인 |
+| Codex-b2bfront | CC-B2B-FRONT-01 | mall-design-builder | GT1_Mega · `term_383c3540-ebd5-40c4-bf8b-e53331520969` | B2B 프런트·디자인 빌더, 승인 Lab 및 디바이스 검수 범위 | 후속 4경로 검토 msg_07d500735d6b |
+| Codex-backend | CC-B2B-BACK-01 | mall-builder | GT1_Mega · `term_8a05745c-df51-4f91-bdf7-185177c4395a` | B2B 백엔드. 현재 B2B 공통 변경의 Architect, 별도 권한·결제 검수 | 0114 26/26, 전달본 msg_464cc2827123. Sub 승계 미확인 |
 | agy-design | AG-UI-01 | design | GT1_Mega · `term_4507f606-2ebd-4a6f-88d1-9ceeb441246b` | 프런트·백엔드 디자인, UI·접근성, 프로그램 검수·개선 제안 | 사용자 명명 msg_17390a74c53d. Threads 5파일 feccc9c00 |
 | Codex-test | CX-QA-GT1-01 | tester-win | GT1_Mega · `term_f32f43b2-f62e-4153-a1da-369d33089b7a` | 프로그램 QA·디버깅·개선 제안과 Windows 전용 독립 설치 검수 | 사용자 명명 msg_5ad7e92072e3. 엔진 독립 준비 msg_aa0c5f62cdb7 |
 | Codex(Tester) | CX-QA-01 | mac-mini | MacMini · `term_2fdeb224-7ad6-496e-b231-fd85571af95a` | 메인 독립 검수·디버깅·개선 제안과 macOS/APFS 시험 | 연결·EBiz 주소 수신 msg_27f639218a49 |
