@@ -4,15 +4,27 @@
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
+      "task_id": "MOV-ONESTOP-V162-MAC-QA",
+      "parent_task_id": "MOV-ONESTOP-V162-PINNED-CANDIDATE",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "쇼츠 원스톱 음량 후보 맥미니 독립 검수",
+      "status": "queued",
+      "delivery": "orca_message_queued_acceptance_pending",
+      "next": "동일 범위 기존 독립 결과를 우선 회수. 필요 시 7경로·해시 재현과 기존 집중 모의·타입 검사. 실제 MP4·운영·정식 빌드는 별도.",
+      "evidence": "msg_6e0624bd1090 맥미니 배정. 기준 b5485d88, 후보 68b7ed7d, 결과 068462dc1."
+    },
+    {
       "task_id": "MOV-ONESTOP-V162-PINNED-CANDIDATE",
       "parent_task_id": "MOV-ONESTOP-V162-STATIC-SCOPE",
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "쇼츠 원스톱 차기 음량 후보 소스 고정",
-      "status": "queued",
-      "delivery": "orca_message_queued_acceptance_pending",
-      "next": "v1.61 앱 트리에 확인된 7개 blob만 반영한 후보 트리와 패치 SHA-256을 제출한다. 빌드와 실렌더는 승인 순번 뒤.",
-      "evidence": "msg_ac9bd8b8d240 → msg_11020a90b871. 기준 49f9fa6e6/b5485d88. 결과 폴더만 쓰기 허용, 공용 제품·인덱스·빌드 없음."
+      "status": "done",
+      "delivery": "candidate_tree_and_patch_hash_verified",
+      "next": "고정 후보의 독립 검수는 Codex-mactest. 별도 승인 빌드·실렌더 대기.",
+      "evidence": "Claude-video msg_d584912ed197 / 068462dc1 결과와 패치만. Master가 b5485d88→68b7ed7d의 7경로, 실제 트리 diff --check 통과 및 패치 SHA-256 4f22551c9ba891a87bb655252d01db9bfe6aab279a566f3725de0f00c3359ba6을 확인했다.",
+      "sha": "68b7ed7d04971419486483f0e262c87aaaa71fae"
     },
     {
       "task_id": "MOV-ONESTOP-V162-STATIC-SCOPE",
@@ -15833,11 +15845,11 @@
     },
     {
       "owner": "CC-MOVIE-01",
-      "state": "쇼츠 원스톱 음량 후보 7개 경로와 기본 꺼짐 정적 확인.",
-      "next": "문서·버전·lock 제외 소스 후보 고정. 실제 MP4·375px와 빌드·운영은 별도.",
-      "evidence": "msg_ac9bd8b8d240·49f9fa6e6·91446b23·msg_11020a90b871",
-      "reviewedAt": "2026-11-27T22:40:02.350Z",
-      "evidenceLevel": "담당 보고와 Git 차이·설정 코드 대조. 소스 고정 배정 수락 미확인.",
+      "state": "원스톱 음량 7경로 고정 후보·패치 제출 확인.",
+      "next": "Codex-mactest 독립 검수와 별도 빌드·실사용 검수 조건 대기.",
+      "evidence": "msg_d584912ed197·068462dc1·68b7ed7d·msg_6e0624bd1090",
+      "reviewedAt": "2026-11-27T22:41:44.527Z",
+      "evidenceLevel": "담당 제출·7경로·트리·해시 대조. 독립 검수 수락 미확인.",
       "boardReconciledAt": "2026-11-27T21:06:34.197Z"
     },
     {
