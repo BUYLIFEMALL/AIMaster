@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T07:53:06.190Z",
+  "checkedAt": "2026-11-27T07:55:24.266Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -475,12 +475,24 @@
       "task_id": "B2B-ADMINUI-FOUR-PAGES-A11Y",
       "owner": "AG-UI-01",
       "status": "reviewing",
-      "delivery": "four_current_paths_no_overlap_synthetic_loopback_dispatched",
+      "delivery": "four_synthetic_pages_zero_overflow_four_touch_targets_found",
       "title": "B2B 관리자 문의·후기·FAQ·공지 접근성",
-      "next": "기설치 브라우저의 합성 375px 결과를 회수한다. 실제 Lab 회원·CRUD 및 VoiceOver는 승인·시험 입력 뒤다.",
-      "evidence": "msg_cef77e727a24 / msg_9a4f35fc2e9a / msg_2cfa92671f9e / msg_ac4aba2feebc / msg_f47b59c63dce / msg_6d358a9712ff / msg_28c0c56260b3 / ae73d94d8 Follow-up msg_efbf8463923b. msg_dbe0a7038265 exact four e1135c9ff blobs match HEAD, no overlap with tracked ten. Fixed tree a49ec26dfeefdf85fcd64e5dee42c1f3fd04d5fa, scoped msg_5ab6ee188be6.",
+      "next": "네 미달 요소의 격리 후속 후보를 검수한다. 실제 Lab 제출·VoiceOver는 별도다.",
+      "evidence": "msg_cef77e727a24 / msg_9a4f35fc2e9a / msg_2cfa92671f9e / msg_ac4aba2feebc / msg_f47b59c63dce / msg_6d358a9712ff / msg_28c0c56260b3 / ae73d94d8 Follow-up msg_efbf8463923b. msg_dbe0a7038265 exact four e1135c9ff blobs match HEAD, no overlap with tracked ten. Fixed tree a49ec26dfeefdf85fcd64e5dee42c1f3fd04d5fa, scoped msg_5ab6ee188be6. msg_6abec0fdfd68 fixed 4/4 pages no overflow, unlabeled inputs or actual submissions. One dev stack-frame request only. Report JSON fd68b16b19b35708e14b0a4492be10157f2c4c1601b5d5b4918a373d4841f3a5 and table d6586604d15e5e4803fc1aa777e4ce6f13af551370ca5b7ee5c047387453d83a verified. One small control per page.",
       "sha": "e1135c9ff",
       "reviewer": "CX-QA-01"
+    },
+    {
+      "task_id": "B2B-ADMINUI-FOUR-TOUCH-TARGETS-ISOLATED",
+      "parent_task_id": "B2B-ADMINUI-FOUR-PAGES-A11Y",
+      "owner": "AG-UI-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "몰 FAQ·공지·문의·후기 조작 요소 4개 격리 검수",
+      "status": "dispatched",
+      "delivery": "four_exact_paths_isolated_candidate_handoff_sent",
+      "scopeRef": "mall-builder/src/app/s/[store]/admin/{faq/page.tsx,notices/page.tsx,inquiries/ai-draft.tsx,reviews/page.tsx}",
+      "next": "같은 375px 읽기 전용 합성 조건에서 44px·Tab·라벨과 쓰기/제공자 호출 0을 검수한다.",
+      "evidence": "Current mall tree 25aafe21e2988b245f35551fce8fff13b455235f, exact scopes clean, source notice zero. Preserve shared DeleteButton defaults and reuse optional styling. Sent msg_0f7ba6f3457b."
     },
     {
       "task_id": "ECOM-COUPON-BASE-PRICE-NOTICE",
@@ -8087,7 +8099,18 @@
       "delivery": "synthetic_edge_profile_ocr_check_reported",
       "title": "GIF M4 합성 MP4 OCR 후보 검수",
       "next": "합성물 OCR/위치/오탐 보고를 받음. 실제 제품 가림 통합·실자료 효능은 확인되지 않았고 이번 직접 승인 task는 종료.",
-      "evidence": "msg_0bf0743306e7 / msg_b8c32596130c"
+      "evidence": "msg_0bf0743306e7 / msg_b8c32596130c New owner offline moving/brief-text follow-up start msg_627f2f7a9079, no duplicate dispatch."
+    },
+    {
+      "task_id": "MOV-GIF-M4-OCR-BRIEF-MOVING-ISOLATED",
+      "parent_task_id": "MOV-GIF-M4-OCR-SYNTHETIC",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "GIF M4 이동·짧은 노출 글자 검출 추가 격리 검수",
+      "status": "in_progress",
+      "delivery": "video_owner_autonomous_isolated_start_reported",
+      "next": "합성 영상에서 정답 시각·좌표와 검출 오차를 보고한다. 제품·운영은 별도다.",
+      "evidence": "msg_627f2f7a9079, existing Tesseract/Edge assets only. MVS shared handoff remains queued separately."
     },
     {
       "task_id": "MOV-MVS-DEPLOYMENT-PREFLIGHT",
@@ -8344,11 +8367,12 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AIF 단계 C 저장·영상·삭제 11경로 격리 검수",
-      "status": "dispatched",
-      "delivery": "eleven_path_shared_local_handoff_sent",
+      "status": "reviewing",
+      "delivery": "eleven_path_shared_commit_observed_release_pending",
       "scopeRef": "ai-influencer-studio src/app/api/{history,video-ai}/route.ts, src/lib/{historyStore,generatedHistory,generatedHistoryDeps}.ts, src/lib/video/aiVideo.ts, src/components/InfluencerStudio.tsx, tests/{historyRetention,historyThumb,generatedHistory,videoLibrary}.test.mjs",
-      "next": "SNS가 현재 기준과 다른 작성자·공유 점유를 재확인하고 정확 11경로의 로컬 커밋·새 앱 트리·해제를 보고한다. SQL·D·운영은 제외다.",
-      "evidence": "AIF staged sequence msg_4e5eb060f8ff. B exact baseline f0753f873ab17a51ae8ef2ea8c15eb8f9396ce7c and source notice zero. Sent msg_a5b19f4581b7. msg_ef224a636ca9 exact LF patch 531e486ebcce06dd867b9cea0816d72125690226c170474750f49f978c0c3b96 and report 933a96d0096a2cc7aacb3bbe857a15cebde61e473a26ae5445adc3be2ab5f1df verified; TypeScript 0, native TAP 74/74 SHA 71eae604aeb7656aab89b10c7995bc79f4e541636f0ef681e075d1c7e30cb099, video 6/6 SHA 34aa5a6441ef8812ccf678435e26eee0c31c8db0159108051f07bc5b9bfd3362. Exact current scoped strict apply check. Old prospective C app tree 93d0580965562850906aae7f791f9543d39eaa9c under pre-Sidebar basis only. msg_a63c92acea74 confirms exact eleven bases unchanged after menu. Master strict current --directory apply check and 11-path diff verified on c92d1201c923afc988faa9a65f1f5b226805c25b; prospective result 6b51f82f773c35872d3f506a7439bffff9b4218d. Same fixed LF evidence and TypeScript/tests already recorded. Registered f41450b71, sent msg_3bd4aaad92a8."
+      "next": "정확한 커밋과 기대 앱 트리를 확인했다. 담당 해제 보고 뒤 Video 한 파일을 전달한다.",
+      "evidence": "AIF staged sequence msg_4e5eb060f8ff. B exact baseline f0753f873ab17a51ae8ef2ea8c15eb8f9396ce7c and source notice zero. Sent msg_a5b19f4581b7. msg_ef224a636ca9 exact LF patch 531e486ebcce06dd867b9cea0816d72125690226c170474750f49f978c0c3b96 and report 933a96d0096a2cc7aacb3bbe857a15cebde61e473a26ae5445adc3be2ab5f1df verified; TypeScript 0, native TAP 74/74 SHA 71eae604aeb7656aab89b10c7995bc79f4e541636f0ef681e075d1c7e30cb099, video 6/6 SHA 34aa5a6441ef8812ccf678435e26eee0c31c8db0159108051f07bc5b9bfd3362. Exact current scoped strict apply check. Old prospective C app tree 93d0580965562850906aae7f791f9543d39eaa9c under pre-Sidebar basis only. msg_a63c92acea74 confirms exact eleven bases unchanged after menu. Master strict current --directory apply check and 11-path diff verified on c92d1201c923afc988faa9a65f1f5b226805c25b; prospective result 6b51f82f773c35872d3f506a7439bffff9b4218d. Same fixed LF evidence and TypeScript/tests already recorded. Registered f41450b71, sent msg_3bd4aaad92a8. Git exact 11 paths, tree 6b51f82f773c35872d3f506a7439bffff9b4218d, app clean. Await formal worker release; D and live remain separate.",
+      "sha": "bee79f7b2d4fb98796554ec7d6cad9b9f8ddb661"
     },
     {
       "task_id": "MOV-AVS-AIF-SOURCE-REF-ISOLATED-ROUTE",
