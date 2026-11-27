@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T07:40:23.182Z",
+  "checkedAt": "2026-11-27T07:42:13.922Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -25,7 +25,7 @@
       "title": "공용 엔진 0.8.9 Windows 포장 검수안",
       "sha": "2440ff25c",
       "next": "포장 구성 변경 범위는 별도 Master 배정 전까지 대기한다. 기준 2440ff25c의 package 0.8.8·lockfile metadata 0.7.5 불일치, builder 26.18.0, 설치판 QA marker와 실행기 pin 미포함을 확인했다. 제품 바이너리·설치·빌드·배포는 수행하지 않았다.",
-      "evidence": "msg_1122b6cf830f / msg_58b8aa1cf148 / 기준 2440ff25c"
+      "evidence": "msg_1122b6cf830f / msg_58b8aa1cf148 / 기준 2440ff25c Legacy image/eCommerce handoff term_59501d78-df62-4a66-ad1c-b58c719db022 sent read-only baseline msg_7728d4327b55: both 0.8.8 manifests HTTP 200 with same listed hash, image redirect 302, free-music 0.8.5/0.8.6/0.8.8 HEAD 200 and early-byte GET 206 total sizes 111967729/111976749/112064489. Full live binaries not hashed. Current tracked manifest 6b04c03dedc1b63c4b6e740885cef85f61d6d247 and listed 0.8.8 SHA match. Evidence only, no new assignment."
     },
     {
       "task_id": "MOV-MVS-ARCHIVE-300-QA",
@@ -137,11 +137,12 @@
       "owner": "AG-UI-01",
       "reviewer": "CX-MASTER-01",
       "title": "공급사 하위 화면의 44px 미달 조작 요소 격리 검수",
-      "status": "dispatched",
-      "delivery": "exact_three_child_paths_shared_local_handoff_sent",
+      "status": "reviewing",
+      "delivery": "shared_three_path_commit_verified_release_report_pending",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/suppliers/{reinvite-button,pending-products,invite-form}.tsx",
-      "next": "AG-UI가 정확 세 경로를 기준 및 clean 확인 후 로컬 반영하고 해제를 보고한다.",
-      "evidence": "msg_ca26f0d6bbc6 raised child sizes; fixed 029f9ab9f, three clean blobs 05ea2b69578acb467ceaf3e8ee9c4dc6c33d4ee5 / 34bdbe70a8be150d2bedcb09ecf1a4ce33b722eb / d437d1c8a61f9c054efbbdf8d9e86a5f934c4c92. Registered 72f24e9b6, sent msg_b010e5b89e06. msg_77035b06b70a: owner 375px no overflow, 44px reinvite + pending 6/6 + invite 7/7, zero writes/tsc errors. Patch c70e7615e7246104d960575863408d8d9d1b48783f6a1337a72001075000782b and results JSON 0a9a7f5072415adb16462470060ec8f6447538b67747a089f8bbfc6ee1da4db5 verified. Exact three clean files and strict apply check. Expected blobs 03bfb8754fa4eb972bc79b4c25f164bcde5df0c3 / 29f024f2c4f1e071fe3a6b2f9d571158048bc23c / 9fbf055781587726599a056ff7979b84b2cda947. Registered ce6322ddf, sent msg_b769c5454198."
+      "next": "공유 커밋과 기대 blob은 확인했다. 담당 해제 보고를 기다린다.",
+      "evidence": "msg_ca26f0d6bbc6 raised child sizes; fixed 029f9ab9f, three clean blobs 05ea2b69578acb467ceaf3e8ee9c4dc6c33d4ee5 / 34bdbe70a8be150d2bedcb09ecf1a4ce33b722eb / d437d1c8a61f9c054efbbdf8d9e86a5f934c4c92. Registered 72f24e9b6, sent msg_b010e5b89e06. msg_77035b06b70a: owner 375px no overflow, 44px reinvite + pending 6/6 + invite 7/7, zero writes/tsc errors. Patch c70e7615e7246104d960575863408d8d9d1b48783f6a1337a72001075000782b and results JSON 0a9a7f5072415adb16462470060ec8f6447538b67747a089f8bbfc6ee1da4db5 verified. Exact three clean files and strict apply check. Expected blobs 03bfb8754fa4eb972bc79b4c25f164bcde5df0c3 / 29f024f2c4f1e071fe3a6b2f9d571158048bc23c / 9fbf055781587726599a056ff7979b84b2cda947. Registered ce6322ddf, sent msg_b769c5454198. Shared commit and exactly three paths/blobs checked on Git; all clean. Formal owner release message not yet received.",
+      "sha": "2d8fccdc0fa5a2bfc42afe8774259daf90524c61"
     },
     {
       "task_id": "B2B-LOGIN-A11Y-LOCAL",
@@ -8110,7 +8111,18 @@
       "title": "MVS v1.33 300MB 보관함 운영 및 계정 검수",
       "sha": "b587deafc",
       "next": "운영 보관함 300MB 경계 검수 완료. Admin Codex-test가 가림 화면 MP4 검수 후 MVS 최종 렌더 화면 저장 경로를 이어간다. Video가 운영 호출 없는 격리 환경을 준비 중이다.",
-      "evidence": "msg_18bbc81cf6fe, msg_8b060f859f5e; owner reported dpl_C6rtEZAWM7Kd6nDgSZweVeP3GARo Ready; b587deafc version scope and 372de6e71 report. GIF local work msg_b065fd59f437. msg_a7d1632e1131 / 24cea3379 live synthetic archive evidence, c83fee33d release / 300 MB write, Edge playback and same-hash download, +1 byte rejected and test artifacts removed. Admin msg_bde91830c727 accepted msg_9ae72ce170e8; environment msg_717c3a4c9259 accepted msg_6cfb559ba3c1."
+      "evidence": "msg_18bbc81cf6fe, msg_8b060f859f5e; owner reported dpl_C6rtEZAWM7Kd6nDgSZweVeP3GARo Ready; b587deafc version scope and 372de6e71 report. GIF local work msg_b065fd59f437. msg_a7d1632e1131 / 24cea3379 live synthetic archive evidence, c83fee33d release / 300 MB write, Edge playback and same-hash download, +1 byte rejected and test artifacts removed. Admin msg_bde91830c727 accepted msg_9ae72ce170e8; environment msg_717c3a4c9259 accepted msg_6cfb559ba3c1. Earlier live archive record observed percent-encoded Hangul name. Video independently started a separate bounded read/isolated follow-up msg_ee71a7ffe0ef."
+    },
+    {
+      "task_id": "MOV-MVS-ARCHIVE-KOREAN-FILENAME-ISOLATED",
+      "parent_task_id": "MOV-MVS-V133-ARCHIVE-RELEASE",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "뮤직비디오 보관함 한글 다운로드 파일명 격리 검수",
+      "status": "in_progress",
+      "delivery": "video_owner_autonomous_isolated_start_reported",
+      "next": "활성 앱과 기존 호출 경로·재현 여부를 확인하고 최소 패치와 집중 시험 근거를 제출한다. 공유·운영은 별도다.",
+      "evidence": "msg_ee71a7ffe0ef, existing v1.33 archive report .ai/results/MOV-MVS-ARCHIVE-300-RELEASE-PREP-CC-MOVIE-01.md describes percent-encoded Hangul on actual download. No duplicate dispatch."
     },
     {
       "task_id": "MOV-M4-WASM-ADMIN-MP4-VERIFICATION",
