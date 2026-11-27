@@ -16,6 +16,7 @@
 
 ## 대기 중
 
+- **공용 엔진 데스크톱 — 상태 창 「받기」 정식 HTTPS 주소·파괴된 창 송신 방지·버전 문구 `3980ed71f`(2026-11-27 [역할: music] Claude-music)**: 독립 검수 8/8(msg_25c27d805a6a). 새 설치판(0.8.10 단독 또는 0.9.0 묶음)에서만 나감 — Master 결정·빌드 승인 대기. 이미 설치된 앱은 그때까지 두 사이트 받기 버튼 사용. 근거 `.ai/results/ENGINE-UPDATE-UI-FIX-CC-MUSIC.md`
 - **`free-image-studio` — 375px 모델 버튼 넘침 `7e95a7006`(2026-11-27 [역할: ecommerce-image] Claude-ebiz)**: free-image-studio 내 PC 엔진 화면 그림 모델 구성 한 줄 — 767px 이하만 줄바꿈(`flex-wrap md:flex-nowrap`), PC는 한 줄 유지. 375px에서 「지우기…」 버튼 9px 가로 넘침(Admin Codex-test `msg_be65157bbf4f`) 수정, 주인님 채팅 「1번 방식으로 고쳐줘」. 시험 +1(LF 사본 기준 전부 통과). 배포 때: 다음 무료 이미지 배포에 함께(버전 +0.01), 배포 뒤 Codex-test 375px 재검수(`/engine` scrollWidth = clientWidth)
 - **`free-music-studio` — 곡 만들기 예상 시간을 이 PC의 최근 실제 생성 기록으로 `9ec47364a`(2026-11-27 [역할: music] Claude-music)**: Admin 실사용에서 「약 1분」 안내 vs 실제 2분 48초 발견. 웹만(엔진 0), npm test 149/149·tsc 통과. 작은 화면 수정 — 다음 무료음악 웹 배포 때 함께(v1.73). 근거 `free-music-studio/docs/IMPROVEMENTS.md`
 - **공용 `browser-mp4-encoder` 멈춤 대비 `44db8e230`(2026-11-15 [역할: video] `claude-win-video`)**: `shorts-onestop-studio`(기준)·`shots`·~~`lyric-video-studio`~~(v1.15로 배포됨 — `f78967bad` 포함 확인, MUS-07·MOV-06) — 인코더 대기열 대기 중 멈추기·오류 확인, 10초 진행 없으면 오류(메모리 방식은 하드웨어 가속 끄고 1회 다시), flush도 같은 제한. 맥 상품 영상 5% 정지 대응(`video-to-gif` v1.32로 먼저 배포). 시험·tsc 통과. 각 프로그램 다음 배포 때 함께(버전 +0.01). ✅ 2026-11-24 영상 담당 `CC-MOVIE-01` 배포(원스톱 v1.61·Shots v1.52·뮤직비디오 v1.32·영상 스튜디오 v1.37)에 이 프로그램들 몫이 실림 — 남은 대상만 대기.
