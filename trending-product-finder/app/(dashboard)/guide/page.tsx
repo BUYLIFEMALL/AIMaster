@@ -73,7 +73,7 @@ export default async function GuidePage() {
   return (
     <div className="mx-auto max-w-5xl space-y-8">
       <PageHero
-        badge="📖 QUANT SOURCING PLAYBOOK v1.37"
+        badge="📖 QUANT SOURCING PLAYBOOK"
         title="실시간 급상승 소싱 트렌드 발굴 가이드북"
         description="초보 셀러부터 파워 셀러까지 역마진 없는 퀀트 소싱 자동화 공식과 5단계 파이프라인 운영 노하우를 안내합니다."
       />
