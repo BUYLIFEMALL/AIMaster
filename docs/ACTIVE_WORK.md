@@ -37,7 +37,7 @@ WORK.md) — 동시 작업 | `esm-register/` (새 프로그램) | [역할: ecomm
 
 ## 작업 중
 
-> **[역할: blog] 점유 등록 · Codex(Blog) CC-BLOG-01 · 2026-11-27** — `docs/HANDOFF_20261126_BLOG_TO_CODEX_BLOG.md` 말미 역인수인계 한 절만. Claude(Blog) 사용자 직접 인계 지시, Master 통보 `msg_e184a73d3f78`. 상태: 편집 중.
+> **[역할: blog] 점유 해제 · Codex(Blog) CC-BLOG-01 · 2026-11-27** — `docs/HANDOFF_20261126_BLOG_TO_CODEX_BLOG.md` 역인수인계 문서 `1f4eb75e1`. 제품 편집 범위 없음.
 
 
 
