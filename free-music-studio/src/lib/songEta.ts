@@ -33,12 +33,15 @@ function median(xs: number[]): number {
 
 /** 이 PC의 최근 기록으로 고른 「곡 1초당 걸린 초」 — 기록이 없으면 null */
 export function recentRate(jobs: EtaJob[], device: string, engine: string = "acestep"): number | null {
+  // 쓸 수 있는 기록(끝난 시각·요율이 올바른 것)을 먼저 고른 뒤 정렬한다 — 진행 중 항목(끝난 시각 없음)이 섞이면
+  // 정렬 비교가 NaN이 되어 순서가 깨지고 오래된 기록이 뽑혔음(2026-11-27 Codex-test 경계 시험 msg_9205d9adde05)
   const rates = jobs
     .filter((j) => (j.track?.device ?? "") === device && (j.engine ?? "acestep") === engine)
-    .sort((x, y) => Date.parse(y.finishedAt ?? "") - Date.parse(x.finishedAt ?? ""))
-    .map(rateOf)
-    .filter((r): r is number => r !== null)
-    .slice(0, SAMPLE);
+    .map((j) => ({ rate: rateOf(j), at: Date.parse(j.finishedAt ?? "") }))
+    .filter((x): x is { rate: number; at: number } => x.rate !== null && Number.isFinite(x.at))
+    .sort((x, y) => y.at - x.at)
+    .slice(0, SAMPLE)
+    .map((x) => x.rate);
   return rates.length ? median(rates) : null;
 }
 

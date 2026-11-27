@@ -51,6 +51,18 @@ test("가장 최근 5개만 — 오래된 기록은 반영 안 함", () => {
   assert.equal(Math.round(recentRate([...old, ...recent], "cuda")), 2);
 });
 
+test("진행 중 항목(끝난 시각 없음)이 섞여도 최근 5개로 — Codex-test 경계 시험(옛 300초 5개 + 진행 중 + 최근 60초 5개)", () => {
+  const old = Array.from({ length: 5 }, (_, i) =>
+    job(300, 30, { startedAt: new Date(T0 - 86400000 - i).toISOString(), finishedAt: new Date(T0 - 86400000 + 300000 - i).toISOString() }),
+  );
+  const running = { kind: "text2music", status: "running", startedAt: new Date(T0).toISOString(), track: { duration_sec: 30, device: "cuda" } };
+  const recent = Array.from({ length: 5 }, (_, i) => job(60, 30, { finishedAt: new Date(T0 + 60000 + i).toISOString() }));
+  for (const jobs of [[...old, running, ...recent], [running, ...recent, ...old], [...recent, running, ...old]]) {
+    assert.equal(Math.round(recentRate(jobs, "cuda")), 2);
+    assert.equal(songEta(30, "cuda", jobs), "약 1분");
+  }
+});
+
 test("rateOf — 시작 이전에 끝난 기록·0 이하 길이는 null", () => {
   assert.equal(rateOf(job(-5, 30)), null);
   assert.equal(rateOf(job(30, -1)), null);
