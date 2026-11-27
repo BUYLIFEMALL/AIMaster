@@ -1,0 +1,542 @@
+diff --git a/free-image-studio/src/components/studio/CreateScreen.tsx b/free-image-studio/src/components/studio/CreateScreen.tsx
+index 4ca4508..d07347c 100644
+--- a/free-image-studio/src/components/studio/CreateScreen.tsx
++++ b/free-image-studio/src/components/studio/CreateScreen.tsx
+@@ -9,6 +9,7 @@ import { ART_STYLES, findArtStyle } from "@/lib/studio/artStyles";
+ import { createTextCell } from "@/lib/convert/client";
+ import { ConvertPanel } from "./ConvertPanel";
+ import { convertTargetFor } from "@/lib/convert/protocol";
++import { SHORT_PROMPT_WORDS, effectiveSizeId, familyButtons, familyKind, familyListed, familySizeIds, wantsAllFamilies, wordCount } from "@/lib/studio/modelFamilies";
+ import { PromptGenerator } from "./PromptGenerator";
+ import { LedgerNotice } from "./LedgerNotice";
+ import { useDismiss } from "./useDismiss";
+@@ -19,7 +20,8 @@ const button = "rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-bold text-b
+ const ghost = "rounded-xl border border-[var(--line)] px-4 py-2.5 text-sm disabled:opacity-40";
+ const chip = (on: boolean) => `rounded-xl border px-3 py-2.5 text-sm ${on ? "border-[var(--accent)] bg-[var(--accent)]/15 font-bold" : "border-[var(--line)]"}`;
+ 
+-type FamilyChoice = "auto" | "z-image-turbo" | "flux2-klein-4b";
++/** "auto" 또는 그림 모델 가족 id(예전 두 가족 + 엔진 0.9.2가 알려 준 새 계열) */
++type FamilyChoice = string;
+ 
+ const NOTHING_LEFT: DraftStatus = { remaining: 0, otherScope: 0, legacy: 0, uncertain: 0 };
+ 
+@@ -69,9 +71,15 @@ function CreateBody({ memberId }: { memberId: string }) {
+   const [error, setError] = useState<string | null>(null);
+   const stop = useRef(false);
+ 
++  // 고른 새 계열이 엔진 목록에서 사라지면(옛 엔진으로 되돌림 등) 자동으로 돌아간다 — 고른 값은 그대로 두고 계산으로만
++  const familyOn: FamilyChoice = family !== "auto" && !familyListed(models, family) ? "auto" : family;
+   const preset = findPreset(presetId)!;
+-  const size = findSize(sizeId)!;
+-  const familyId = family === "auto" ? preset.family : family;
++  const familyIdForSize = familyOn === "auto" ? preset.family : familyOn;
++  const allowedSizes = useMemo(() => familySizeIds(models, familyIdForSize), [models, familyIdForSize]);
++  // 회원이 고른 비율(저장 값)은 바꾸지 않고, 고른 모델이 못 그리는 비율이면 이번에만 허용 비율로 그린다
++  const effSizeId = effectiveSizeId(sizeId, allowedSizes);
++  const size = findSize(effSizeId)!;
++  const familyId = familyIdForSize;
+   const variants = useMemo(() => familyVariants(models, familyId), [models, familyId]);
+   const resolved = useMemo(() => resolveVariantId(models, familyId, variantPicks[familyId]), [models, familyId, variantPicks]);
+   const variantId = resolved.id;
+@@ -97,10 +105,17 @@ function CreateBody({ memberId }: { memberId: string }) {
+ 
+   useEffect(() => {
+     if (!engine) return;
+-    engine
+-      .getImageModels()
+-      .then((m) => setModels(m as ModelState))
+-      .catch(() => setModels(null)); // 못 읽으면 구성 이름을 보내지 않고 엔진이 정하게 한다
++    let gone = false;
++    // 엔진 0.9.2 「image-families」를 알릴 때만 새 계열까지 묻는다(0.9.1 이하는 예전 주소 그대로)
++    void (async () => {
++      const s = await engine.getStatus().catch(() => null);
++      return engine.getImageModels({ all: wantsAllFamilies(s?.features) });
++    })()
++      .then((m) => !gone && setModels(m as ModelState))
++      .catch(() => !gone && setModels(null)); // 못 읽으면 구성 이름을 보내지 않고 엔진이 정하게 한다
++    return () => {
++      gone = true;
++    };
+   }, [engine]);
+ 
+   const run = async (fresh: boolean) => {
+@@ -292,14 +307,11 @@ ${line}` : line))} />
+         <div className={card}>
+           <h3 className="text-sm font-bold">그림 모델 선택 <span className="font-normal text-[var(--muted)]">· 내 PC(무료, 키 불필요)</span></h3>
+           <div className="mt-3 grid gap-2 sm:grid-cols-3">
+-            {(
+-              [
+-                ["auto", "✨ 용도에 맞게(권장)", "고른 용도에 맞는 모델을 자동으로"],
+-                ["z-image-turbo", "📷 Z-Image Turbo", "실사·인물에 강함 · 상업용 가능"],
+-                ["flux2-klein-4b", "⚡ FLUX.2 klein 4B", "빠름 · 일러스트·상품에 강함 · 상업용 가능"],
+-              ] as const
+-            ).map(([id, label, desc]) => (
+-              <button key={id} type="button" aria-pressed={family === id} onClick={() => setFamily(id)} className={`${chip(family === id)} text-left`}>
++            {[
++              ["auto", "✨ 용도에 맞게(권장)", familyButtons(models).some((b) => b.isNew) ? "고른 용도에 맞는 모델을 자동으로(🆕 새 모델은 직접 고를 때만)" : "고른 용도에 맞는 모델을 자동으로"] as const,
++              ...familyButtons(models).map((b) => [b.id, b.label, b.desc] as const),
++            ].map(([id, label, desc]) => (
++              <button key={id} type="button" aria-pressed={familyOn === id} onClick={() => setFamily(id)} className={`${chip(familyOn === id)} text-left`}>
+                 <span className="block">{label}</span>
+                 <span className="mt-1 block text-xs font-normal text-[var(--muted)]">{desc}</span>
+               </button>
+@@ -385,11 +397,16 @@ ${line}` : line))} />
+         <h2 className="text-sm font-bold">3. 비율</h2>
+         <div className="mt-3 flex flex-wrap gap-2">
+           {SIZE_CHOICES.map((s) => (
+-            <button key={s.id} type="button" aria-pressed={s.id === sizeId} onClick={() => setSizeId(s.id)} className={chip(s.id === sizeId)}>
++            <button key={s.id} type="button" aria-pressed={s.id === effSizeId} disabled={!!allowedSizes && !allowedSizes.includes(s.id)} onClick={() => setSizeId(s.id)} className={`${chip(s.id === effSizeId)} disabled:opacity-40`}>
+               {s.label} <span className="text-xs text-[var(--muted)]">{s.width}×{s.height}</span>
+             </button>
+           ))}
+         </div>
++        {allowedSizes && (
++          <p className="mt-2 text-xs text-amber-200">
++            고른 모델은 {SIZE_CHOICES.filter((c) => allowedSizes.includes(c.id)).map((c) => c.label).join(" · ")}만 그립니다.{effSizeId !== sizeId && " 이번에는 이 비율로 그리고, 고르신 비율은 다른 모델을 고르면 다시 쓰입니다."}
++          </p>
++        )}
+       </section>
+ 
+ 
+@@ -407,7 +424,12 @@ ${line}` : line))} />
+           className="mt-3 w-full rounded-xl border border-[var(--line)] bg-transparent p-3 text-sm leading-relaxed"
+         />
+         <p className="mt-2 text-xs text-[var(--muted)]">내 PC 그림 모델은 영어만 읽습니다. 고른 화풍과 용도에 맞는 표현(화풍·구도·글자 없음 등)은 자동으로 덧붙습니다.</p>
+-        <ConvertPanel key={memberId} memberId={memberId} target={convertTargetFor(family === "auto" ? null : family)} text={text} getText={textCell.get} onText={setText} disabled={running} />
++        {familyKind(models, familyIdForSize) === "unet-ckpt" && plan.items.some((it) => wordCount(it.prompt) > SHORT_PROMPT_WORDS) && (
++          <p className="mt-2 text-xs text-amber-200">
++            ⚠ 고른 모델은 설명 앞부분(약 {SHORT_PROMPT_WORDS}단어)만 읽습니다. 화풍·용도 문구가 뒤에 붙으므로 핵심을 앞에 짧게 적어 주세요(그대로 보내도 됩니다).
++          </p>
++        )}
++        <ConvertPanel key={memberId} memberId={memberId} target={familyKind(models, familyIdForSize) === "unet-ckpt" ? "tags" : convertTargetFor(familyOn === "auto" ? null : familyOn)} text={text} getText={textCell.get} onText={setText} disabled={running} />
+         <p className="mt-2 text-xs text-[var(--muted)]">
+           한 줄에 한 장을 그립니다. 같은 설명으로 두 장이 필요하면 아래에서 그 줄을 {COPIES_MAX}장으로 바꾸거나, 줄 끝에 <code>x2</code>를 적어 주세요.
+         </p>
+diff --git a/free-image-studio/src/components/studio/EngineScreen.tsx b/free-image-studio/src/components/studio/EngineScreen.tsx
+index 509f18f..244fc92 100644
+--- a/free-image-studio/src/components/studio/EngineScreen.tsx
++++ b/free-image-studio/src/components/studio/EngineScreen.tsx
+@@ -5,6 +5,8 @@
+ 
+ import { useCallback, useEffect, useState } from "react";
+ import Link from "next/link";
++import { isLegacyFamily, wantsAllFamilies } from "@/lib/studio/modelFamilies";
++
+ import type { ModelState, ModelVariant } from "@/lib/studio/presets";
+ import { SPEC_NOTICE_8GB } from "@/lib/studio/notices";
+ import { loadLatestEngine, newerThan, type LatestEngine } from "@/lib/studio/engineDownload";
+@@ -151,7 +153,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
+       let isPaired = engine.isPaired();
+       let m: EngineModels | null = null;
+       if (s && isPaired) {
+-        const r = await reader.read(() => engine.getImageModels() as Promise<EngineModels>);
++        const r = await reader.read(() => engine.getImageModels({ all: wantsAllFamilies(s.features) }) as Promise<EngineModels>);
+         if (r.stale) return "stale"; // 연결 해제 뒤 늦게 온 응답 — 화면을 되돌리지 않는다
+         if (r.ok) m = r.value;
+         else if (isKind(r.error, "needPair")) isPaired = false;
+@@ -229,6 +231,8 @@ export function EngineScreen({ memberId }: { memberId: string }) {
+   const canDraw = online && features.includes("local-art");
+   const ready = online && paired && canDraw && !!models && !models.reason;
+   const manage = paired && features.includes("image-manage");
++  // 엔진 0.9.2 「image-families」 — 새 그림 모델 계열까지 목록에(기본 엔진으로는 정할 수 없음)
++  const allFamilies = wantsAllFamilies(features);
+   // 0.8.9 기능 — 표시가 없으면 새 화면·새 주소 모두 쓰지 않는다
+   const hasRoot = paired && features.includes("model-root");
+   const hasOutput = paired && features.includes("image-output");
+@@ -282,7 +286,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
+       void (async () => {
+         const n = lock.begin();
+         try {
+-          const r = await reader.read(() => engine.getImageModels() as Promise<EngineModels>);
++          const r = await reader.read(() => engine.getImageModels({ all: allFamilies }) as Promise<EngineModels>);
+           if (stopped || r.stale) return; // 화면을 떠났거나 연결을 끊었으면 버린다
+           if (!r.ok) throw r.error;
+           const m = r.value;
+@@ -317,7 +321,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
+       stopped = true;
+       window.clearInterval(t);
+     };
+-  }, [engine, reader, lock, manage, pollOff, watchMove, moving]);
++  }, [engine, reader, lock, manage, pollOff, watchMove, moving, allFamilies]);
+ 
+   /** 버튼 하나를 누르는 동안 다른 버튼을 막고, 결과·오류 한 줄을 보인다 */
+   const act = async (key: string, fn: () => Promise<string | void>, fail: string, place?: "top" | "folder") => {
+@@ -850,7 +854,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
+                           {v.recommended && <span className="shrink-0 whitespace-nowrap rounded bg-[var(--accent)]/20 px-1.5">엔진 추천</span>}
+                           {isDefault && <span className="shrink-0 whitespace-nowrap rounded bg-[var(--accent)] px-1.5 text-black" title={auto ? "기본으로 정한 구성이 없어 엔진이 고른 구성입니다" : undefined}>{auto ? "기본 엔진(엔진이 정함)" : "기본 엔진"}</span>}
+                           {warn && <span className="shrink-0 whitespace-nowrap text-amber-300" title={v.reason ?? ""}>⚠ {warn}</span>}
+-                          {(!isDefault || auto) && v.status !== "unavailable" && (
++                          {(!isDefault || auto) && v.status !== "unavailable" && isLegacyFamily(f.id) && (
+                             <button type="button" disabled={!!busy} onClick={() => void makeDefault(v, f.name ?? f.id)} className={`${ghost} shrink-0 whitespace-nowrap`}>
+                               {busy === v.id ? "바꾸는 중…" : "기본 엔진으로"}
+                             </button>
+diff --git a/free-image-studio/src/lib/engine.ts b/free-image-studio/src/lib/engine.ts
+index 1a7e3b9..719e1f2 100644
+--- a/free-image-studio/src/lib/engine.ts
++++ b/free-image-studio/src/lib/engine.ts
+@@ -24,6 +24,8 @@ const PATH = /^\/[A-Za-z0-9/-]*$/;
+ const VARIANT_ID = /^(?!\.+$)[A-Za-z0-9_.:-]{1,80}$/;
+ /** 판 이름에 점·콜론이 들어가므로 PATH를 넓히지 않고 기본 판 주소 한 가지만 따로 허용한다 */
+ const DEFAULT_MODEL_PATH = /^\/image-models\/(?!\.+\/)[A-Za-z0-9_.:-]{1,80}\/default$/;
++/** 엔진 0.9.2 새 그림 모델 계열까지 묻는 주소 — PATH는 ?를 막으므로 이 한 주소만 따로 허용 */
++export const IMAGE_MODELS_ALL_PATH = "/image-models?families=all";
+ /** 엔진 0.8.7(PR-C) 그림 모델 지우기 주소 — 같은 판 이름 규칙 */
+ const MODEL_PATH = /^\/image-models\/(?!\.+$)[A-Za-z0-9_.:-]{1,80}$/;
+ /** 그림 저장 폴더 선택 번호(pick-output) 발급 주소 — Music 계약 고정 d3c4a2f18 §11-1(취소면 pickId null, 10분·1회, 목적이 다르면 400) */
+@@ -251,7 +253,7 @@ export function createEngineClient(opts: EngineClientOptions) {
+   /** init.token: 부르는 쪽이 이미 읽어 검증한 연결의 토큰. 주면 저장소를 다시 읽지 않고 그 토큰으로 보낸다 */
+   async function request(path: string, init: { method?: string; body?: unknown; auth?: boolean; timeoutMs?: number; token?: string } = {}): Promise<Response> {
+     if (disposed) throw unsent(new EngineError("stale", "연결이 바뀌어 요청을 보내지 않았습니다."));
+-    if (!(PATH.test(path) || DEFAULT_MODEL_PATH.test(path) || MODEL_PATH.test(path)) || path.includes("//")) throw unsent(new EngineError("invalid", "엔진 주소가 올바르지 않습니다."));
++    if (!(PATH.test(path) || path === IMAGE_MODELS_ALL_PATH || DEFAULT_MODEL_PATH.test(path) || MODEL_PATH.test(path)) || path.includes("//")) throw unsent(new EngineError("invalid", "엔진 주소가 올바르지 않습니다."));
+     const e0 = epoch;
+     const token = init.auth === false ? null : (init.token ?? readToken());
+     const headers: Record<string, string> = {};
+@@ -550,7 +552,8 @@ export function createEngineClient(opts: EngineClientOptions) {
+       disposed = true;
+     },
+ 
+-    getImageModels: () => requestJson("/image-models"),
++    // 엔진 0.9.2(features "image-families")부터 — 화면이 그 표시를 확인했을 때만 all로 새 계열까지 묻는다
++    getImageModels: (opts?: { all?: boolean }) => requestJson(opts?.all ? IMAGE_MODELS_ALL_PATH : "/image-models"),
+ 
+     /** 이 PC에서 그림 그릴 때 쓸 기본 판을 정한다(엔진이 그림 사이트에 허용한 기능, 파일을 받거나 지우지 않는다) */
+     async setDefaultImageModel(id: string): Promise<void> {
+diff --git a/free-image-studio/src/lib/studio/engineView.ts b/free-image-studio/src/lib/studio/engineView.ts
+index b8605d0..91583d8 100644
+--- a/free-image-studio/src/lib/studio/engineView.ts
++++ b/free-image-studio/src/lib/studio/engineView.ts
+@@ -2,6 +2,7 @@
+ // 그림 사이트가 엔진에서 읽을 수 있는 값(/image-system, /image-models)만 쓴다. 사양 판단은 엔진이 한 것을 그대로 보여 주고,
+ // 웹이 기준 숫자를 새로 정해 「된다/안 된다」를 말하지 않는다(사양 지원 문구 금지 — tests/screens.test.mjs).
+ import type { ModelState, ModelVariant } from "./presets.ts";
++import { downloadText } from "./modelFamilies.ts";
+ 
+ export type PcInfo = {
+   os: string;
+@@ -100,8 +101,19 @@ export function recommended(models: ModelState | null, pc: PcInfo | null): { fam
+ export const FAMILY_INFO: Record<string, { use: "commercial" | "personal"; badge: string; desc: string }> = {
+   "z-image-turbo": { use: "commercial", badge: "상업용", desc: "그림 만들기 · 상업용 사용 가능(Apache-2.0) · RTX 5080 실측 한 장 약 14초" },
+   "flux2-klein-4b": { use: "commercial", badge: "상업용", desc: "그림 만들기 · 상업용 사용 가능(Apache-2.0) · 가벼운 모델, RTX 5080 실측 한 장 약 8초" },
++  // 엔진 0.9.2 새 계열(31087c355) — 실측 시간은 Admin 실기 뒤 채운다
++  "sdxl-lightning-4step": { use: "commercial", badge: "상업용", desc: "그림 만들기 · 상업용 사용 가능(CreativeML Open RAIL++-M, 사용 제한 적용) · 정사각 1024만 · 직접 고를 때만 사용(기본 엔진으로 정할 수 없음)" },
+ };
+ 
++/** 표에 없는 새 계열 — 엔진이 알려 준 use·license로(개인용 = 비상업 가중치) */
++export function familyInfo(f: { id: string; use?: string; license?: string }): { use: "commercial" | "personal" | "unknown"; badge: string; desc: string } {
++  const known = FAMILY_INFO[f.id];
++  if (known) return known;
++  if (f.use === "personal") return { use: "personal", badge: "개인용", desc: ["그림 만들기 · 비상업(개인용)만", f.license ?? ""].filter(Boolean).join(" · ") };
++  if (f.use === "commercial") return { use: "commercial", badge: "상업용", desc: ["그림 만들기 · 상업용 사용 가능", f.license ?? ""].filter(Boolean).join(" · ") };
++  return { use: "unknown", badge: "사용 조건 확인 전", desc: "" };
++}
++
+ export type VariantOption = { id: string; family: string; familyId: string; variant: ModelVariant; label: string; isDefault: boolean; isRecommended: boolean };
+ 
+ /** 「그림 모델 구성」 고르기 목록 — 무료음악 구성 고르기처럼 「이 PC에 추천 · 지금 사용 중」을 이름 뒤에 붙인다 */
+@@ -148,14 +160,14 @@ export function engineCards(models: ModelState | null): EngineCard[] {
+   const installed = new Set(models?.installed ?? []);
+   const def = defaultFamilyId(models);
+   return (models?.families ?? []).map((f) => {
+-    const info = FAMILY_INFO[f.id];
++    const info = familyInfo(f);
+     const vs = f.variants ?? [];
+     return {
+       id: f.id,
+       name: f.name ?? f.id,
+-      use: info?.use ?? "unknown",
+-      badge: info?.badge ?? "사용 조건 확인 전",
+-      desc: info?.desc ?? "",
++      use: info.use,
++      badge: info.badge,
++      desc: [info.desc, f.tier ? downloadText(f, "받는 양") : ""].filter(Boolean).join(" · "),
+       isDefault: f.id === def,
+       installedIds: vs.filter((v) => v.installed || installed.has(v.id)).map((v) => v.id),
+       usableCount: vs.filter((v) => v.status !== "unavailable").length,
+diff --git a/free-image-studio/src/lib/studio/modelFamilies.ts b/free-image-studio/src/lib/studio/modelFamilies.ts
+new file mode 100644
+index 0000000..d23afbd
+--- /dev/null
++++ b/free-image-studio/src/lib/studio/modelFamilies.ts
+@@ -0,0 +1,65 @@
++// 그림 모델 가족 버튼·크기 제한·사용 조건 — 엔진이 알려 준 계열 칸을 그대로 따른다(웹이 모델을 고정하지 않음).
++// 엔진 0.9.2 후보 동작 규칙: .ai/results/ENGINE-IMAGE-MODEL-FAMILY-CONTRACT-CC-MUSIC.md(31087c355) 「웹 협조 사항」
++import { SIZE_CHOICES, type ModelFamily, type ModelState } from "./presets.ts";
++
++/** 새 계열을 아는 엔진의 기능 표시 */
++export const IMAGE_FAMILIES_FEATURE = "image-families";
++/** 이 엔진에 새 계열까지 물어도 되는가 — 표시가 없으면(0.9.1 이하) 예전 주소 그대로 */
++export const wantsAllFamilies = (features: unknown): boolean => Array.isArray(features) && features.includes(IMAGE_FAMILIES_FEATURE);
++
++/** 예전부터 있던 두 가족 — 버튼 글은 예전 그대로(엔진과 무관하게 항상 보인다) */
++const LEGACY: [id: string, label: string, desc: string][] = [
++  ["z-image-turbo", "📷 Z-Image Turbo", "실사·인물에 강함 · 상업용 가능"],
++  ["flux2-klein-4b", "⚡ FLUX.2 klein 4B", "빠름 · 일러스트·상품에 강함 · 상업용 가능"],
++];
++export const isLegacyFamily = (id: string) => LEGACY.some(([x]) => x === id);
++
++export type FamilyButton = { id: string; label: string; desc: string; isNew: boolean; use: "commercial" | "personal" | null };
++
++const sizeLabel = (sizes: ModelFamily["sizes"]) =>
++  !sizes?.length ? "" : sizes.every((s) => s.width === s.height) ? `정사각 ${sizes.map((s) => s.width).join("·")}만` : `${sizes.map((s) => `${s.width}×${s.height}`).join(" · ")}만`;
++
++/** 새 계열의 받는 양 — 엔진이 알려 준 downloadBytes(십진 GB, 모델 카드의 표기와 같게). 받아 뒀으면 「받아 둠」 */
++export const downloadText = (fam: Pick<ModelFamily, "variants">, lead = "처음 쓸 때 받기") => {
++  const vs = (fam.variants ?? []).filter((v) => v.status !== "unavailable");
++  if (vs.some((v) => v.installed)) return "받아 둠";
++  const b = vs.map((v) => v.downloadBytes).find((x): x is number => typeof x === "number" && x > 0);
++  return b ? `${lead} 약 ${(b / 1e9).toFixed(1)}GB` : "";
++};
++
++/** 생성 화면 모델 버튼 — 예전 두 가족 + 엔진이 알려 준 새 계열(tier가 있는 것만, 엔진이 알려 준 순서) */
++export function familyButtons(models: ModelState | null | undefined): FamilyButton[] {
++  const base: FamilyButton[] = LEGACY.map(([id, label, desc]) => ({ id, label, desc, isNew: false, use: "commercial" }));
++  const extra = (models?.families ?? [])
++    .filter((fam) => fam && typeof fam.id === "string" && !isLegacyFamily(fam.id) && typeof fam.tier === "number")
++    .map((fam): FamilyButton => {
++      const use = fam.use === "personal" ? "personal" : fam.use === "commercial" ? "commercial" : null;
++      const useText = use === "personal" ? "개인용(비상업)" : use === "commercial" ? "상업용 가능(사용 제한 적용)" : "사용 조건 확인 전";
++      return { id: fam.id, label: `🆕 ${fam.name ?? fam.id}`, desc: [useText, sizeLabel(fam.sizes), downloadText(fam), "직접 고를 때만 사용"].filter(Boolean).join(" · "), isNew: true, use };
++    });
++  return [...base, ...extra];
++}
++
++/** 이 가족이 지금 고를 수 있는가(예전 두 가족은 항상, 새 계열은 엔진 목록에 있을 때만) */
++export const familyListed = (models: ModelState | null | undefined, id: string) => isLegacyFamily(id) || familyButtons(models).some((b) => b.id === id);
++
++const familyOf = (models: ModelState | null | undefined, id: string) => (models?.families ?? []).find((x) => x?.id === id) ?? null;
++
++/** 이 가족의 글 읽는 방식(SDXL 계열 = unet-ckpt). 모르면 null */
++export const familyKind = (models: ModelState | null | undefined, id: string): string | null => familyOf(models, id)?.kind ?? null;
++
++/** 이 가족이 그릴 수 있는 비율 버튼(id). null = 제한 없음(예전 세 가지 모두) */
++export function familySizeIds(models: ModelState | null | undefined, id: string): string[] | null {
++  const sizes = familyOf(models, id)?.sizes;
++  if (!Array.isArray(sizes) || !sizes.length) return null;
++  return SIZE_CHOICES.filter((c) => sizes.some((s) => s.width === c.width && s.height === c.height)).map((c) => c.id);
++}
++
++/** 실제로 쓸 비율 — 회원이 고른 비율(저장된 값)은 그대로 두고, 이 가족이 못 그리면 이번에만 첫 허용 비율 */
++export function effectiveSizeId(chosen: string, allowed: string[] | null): string {
++  return !allowed || !allowed.length || allowed.includes(chosen) ? chosen : allowed[0];
++}
++
++/** 짧은 글만 읽는 모델(SDXL 계열 CLIP 약 75토큰)의 단어 안내 기준 */
++export const SHORT_PROMPT_WORDS = 60;
++export const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+diff --git a/free-image-studio/src/lib/studio/presets.ts b/free-image-studio/src/lib/studio/presets.ts
+index 7961e9a..849796a 100644
+--- a/free-image-studio/src/lib/studio/presets.ts
++++ b/free-image-studio/src/lib/studio/presets.ts
+@@ -96,7 +96,9 @@ export function buildPrompt(preset: Preset, subject: string, styleId?: unknown):
+ 
+ /** 엔진의 /image-models 응답에서 쓰는 부분 */
+ export type ModelVariant = { id: string; family: string; status: string; installed?: boolean; recommended?: boolean; familyRecommended?: boolean; tight?: boolean; reason?: string; quant?: string; familyName?: string; note?: string; recVramGB?: number; downloadBytes?: number };
+-export type ModelState = { recommendedId?: string | null; defaultId?: string | null; installed?: string[]; reason?: string; families?: { id: string; name?: string; variants?: ModelVariant[] }[] };
++export type ModelState = { recommendedId?: string | null; defaultId?: string | null; installed?: string[]; reason?: string; families?: ModelFamily[] };
++/** 그림 모델 가족. tier·kind·use·sizes는 엔진 0.9.2가 ?families=all 응답의 새 계열에만 붙인다(기존 두 가족은 칸 없음) */
++export type ModelFamily = { id: string; name?: string; license?: string; tier?: number; kind?: string; use?: "commercial" | "personal"; sizes?: { width: number; height: number }[]; variants?: ModelVariant[] };
+ 
+ /**
+  * 이 가족에서 쓸 구성 고르기 — 사양 판단은 엔진이 한 것을 그대로 따른다(웹이 사양을 스스로 판단하지 않는다).
+diff --git a/free-image-studio/tests/convertMode.test.mjs b/free-image-studio/tests/convertMode.test.mjs
+index 0ccad73..7966861 100644
+--- a/free-image-studio/tests/convertMode.test.mjs
++++ b/free-image-studio/tests/convertMode.test.mjs
+@@ -76,6 +76,6 @@ test("화면 연결 — 패널이 방식을 보내고, 생성 화면이 고른 
+   assert.match(panel, /requestConversion\(fetch, model\.id, items, undefined, \{ mode, target \}\)/);
+   assert.match(panel, /aria-pressed=\{mode === id\}/);
+   const create = readFileSync(new URL("../src/components/studio/CreateScreen.tsx", import.meta.url), "utf8");
+-  assert.match(create, /target=\{convertTargetFor\(family === "auto" \? null : family\)\}/);
++  assert.match(create, /convertTargetFor\(familyOn === "auto" \? null : familyOn\)\}/);
+   assert.match(create, /\/\[가-힣\]\/\.test\(text\)/);
+ });
+diff --git a/free-image-studio/tests/engineScreen.test.mjs b/free-image-studio/tests/engineScreen.test.mjs
+index 8001c91..50d7527 100644
+--- a/free-image-studio/tests/engineScreen.test.mjs
++++ b/free-image-studio/tests/engineScreen.test.mjs
+@@ -79,7 +79,7 @@ test("내 PC 엔진 화면: 세 기능은 엔진이 image-manage를 알려 줄 
+ test("폴더 옮기기 진행 보기: 옮기는 중·접수 직후에만 2초마다 읽기만 하고, 끝·실패·연결 해제·화면 이탈이면 멈춘다", () => {
+   const s = readFileSync(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
+   const start = s.indexOf("// 옮기는 중(또는 접수 직후 첫 확인 전)에만");
+-  const end = s.indexOf("}, [engine, reader, lock, manage, pollOff, watchMove, moving]);", start);
++  const end = s.indexOf("}, [engine, reader, lock, manage, pollOff, watchMove, moving, allFamilies]);", start);
+   const body = s.slice(start, end);
+   assert.ok(start > 0 && end > start);
+   assert.match(body, /if \(!engine \|\| !manage \|\| pollOff \|\| !\(watchMove \|\| moving\)\) return;/, "0.8.6·옮기는 중 아님·실패로 멈춤이면 돌지 않는다");
+@@ -87,12 +87,12 @@ test("폴더 옮기기 진행 보기: 옮기는 중·접수 직후에만 2초마
+   assert.match(body, /setWatchMove\(false\);\s*setPollOff\(true\);/, "실패하면 진행 보기를 끝낸다");
+   assert.match(body, /if \(inFlight\) return;\s*inFlight = true;/, "한 번에 읽기 하나만");
+   assert.match(body, /finally \{\s*inFlight = false;/);
+-  assert.match(body, /const r = await reader\.read\(\(\) => engine\.getImageModels\(\)/, "자동 진행 보기도 공유 읽기로");
++  assert.match(body, new RegExp("const r = await reader\\.read\\(\\(\\) => engine\\.getImageModels\\((?:\\{ all: [^}]+ \\})?\\)"), "자동 진행 보기도 공유 읽기로");
+   assert.match(body, /if \(stopped \|\| r\.stale\) return;/, "연결 해제·화면 이탈 뒤 늦은 응답은 버린다");
+   assert.match(s, /const recheck = \(\) => \{\s*setPollOff\(false\);[\s\S]{0,120}void refresh\(\)\.then\(/, "다시 확인하면 다시 연다");
+   assert.match(s, /onClick=\{recheck\}/);
+   assert.match(s, /setPollOff\(false\);\s*setWatchMove\(true\);/, "새로 옮기면 다시 연다");
+-  assert.match(body, /engine\.getImageModels\(\)/, "읽기만");
++  assert.match(body, new RegExp("engine\\.getImageModels\\((?:\\{ all: [^}]+ \\})?\\)"), "읽기만");
+   assert.ok(!/deleteImageModel|moveModelFolder|pickModelFolder|setDefaultImageModel/.test(body), "지우기·옮기기를 다시 보내지 않는다");
+   assert.match(body, /if \(!m\.moving && !moveBusy\(rm\)\) \{\s*setWatchMove\(false\);/, "끝나면 멈춤(그림 폴더·루트 옮기기 둘 다 끝났을 때)");
+   assert.match(body, /isKind\(e, "needPair"\)\) setPaired\(false\)/, "연결이 끊기면 멈춤");
+@@ -163,8 +163,8 @@ test("반례 2: 수동 GET 대기 중 연결을 끊으면 늦은 응답이 화
+ 
+ test("화면 연결: 수동 확인·자동 진행 보기가 같은 공유 읽기를 쓰고, 연결 끊기·화면 이탈 때 세대를 바꾼다", () => {
+   const s = readFileSync(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
+-  assert.equal((s.match(/reader\.read\(\(\) => engine\.getImageModels\(\)/g) ?? []).length, 2, "두 경로 모두 공유 읽기");
+-  assert.equal((s.match(/engine\.getImageModels\(\)/g) ?? []).length, 2, "공유 읽기를 거치지 않는 GET이 없다");
++  assert.equal((s.match(new RegExp("reader\\.read\\(\\(\\) => engine\\.getImageModels\\((?:\\{ all: [^}]+ \\})?\\)", "g")) ?? []).length, 2, "두 경로 모두 공유 읽기");
++  assert.equal((s.match(new RegExp("engine\\.getImageModels\\((?:\\{ all: [^}]+ \\})?\\)", "g")) ?? []).length, 2, "공유 읽기를 거치지 않는 GET이 없다");
+   assert.match(s, /const \[reader\] = useState\(\(\) => createModelReader<EngineModels>\(\)\);/);
+   assert.match(s, /useEffect\(\(\) => \(\) => reader\.reset\(\), \[reader, engine\]\);/, "화면 이탈·회원 전환 때 세대 변경");
+   assert.match(s, /reader\.reset\(\);[^\n]*\n\s*engine\.disconnect\(\);/, "연결 끊기 전에 세대 변경");
+diff --git a/free-image-studio/tests/folderView.test.mjs b/free-image-studio/tests/folderView.test.mjs
+index 8d2cefb..d9d10f8 100644
+--- a/free-image-studio/tests/folderView.test.mjs
++++ b/free-image-studio/tests/folderView.test.mjs
+@@ -184,7 +184,7 @@ test("반례(Mac msg_ef864981c054·msg_ea0d2c8a5b35) — 소스 계약: 모델 
+   assert.match(body, /if \(!lock\.apply\(n, lockedBy\(m\)\)\) return "stale";[^\n]*\n\s*if \(lock\.get\(\)\) \{\s*setPicked\(null\);\s*setRootPick\(null\);\s*setOutPick\(null\);/);
+   assert.ok(!/lock\.set\(/.test(s), "순번 없는 덮어쓰기 없음");
+   // 진행 보기도 같은 순번 규칙
+-  assert.match(s, /const n = lock\.begin\(\);\s*try \{\s*const r = await reader\.read\(\(\) => engine\.getImageModels\(\)/);
++  assert.match(s, new RegExp("const n = lock\\.begin\\(\\);\\s*try \\{\\s*const r = await reader\\.read\\(\\(\\) => engine\\.getImageModels\\((?:\\{ all: [^}]+ \\})?\\)"));
+   assert.equal((s.match(/if \(!lock\.apply\(n, lockedBy\(m\)\)\) return[^\n]*\n\s*if \(lock\.get\(\)\) \{\s*setPicked\(null\);\s*setRootPick\(null\);\s*setOutPick\(null\);/g) || []).length, 2, "refresh·진행 보기 두 곳");
+   // B: 세 선택 모두 시작할 때 표를 받고, 돌아왔을 때 무효면 창을 열지 않음
+   for (const [call, setter] of [["folderCall(engine!.pickModelRoot())", "setRootPick"], ["folderCall(engine!.pickImageOutput())", "setOutPick"], ["engine!.pickModelFolder()", "setPicked"]]) {
+diff --git a/free-image-studio/tests/modelFamilies.test.mjs b/free-image-studio/tests/modelFamilies.test.mjs
+new file mode 100644
+index 0000000..f905196
+--- /dev/null
++++ b/free-image-studio/tests/modelFamilies.test.mjs
+@@ -0,0 +1,131 @@
++// 무료 이미지 새 그림 모델 계열 화면(FREE-IMAGE-MODEL-FAMILY-WEB-LOCAL) — 구(0.9.1)/신(0.9.2 후보) 엔진 모의
++// 엔진 동작 규칙: .ai/results/ENGINE-IMAGE-MODEL-FAMILY-CONTRACT-CC-MUSIC.md(31087c355)
++import test from "node:test";
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++import { IMAGE_MODELS_ALL_PATH, createEngineClient } from "../src/lib/engine.ts";
++import { PRESETS } from "../src/lib/studio/presets.ts";
++import { engineCards, familyInfo, FAMILY_INFO } from "../src/lib/studio/engineView.ts";
++import { effectiveSizeId, familyButtons, familyKind, familyListed, familySizeIds, isLegacyFamily, wantsAllFamilies, wordCount } from "../src/lib/studio/modelFamilies.ts";
++import { createMockEngine, memoryStorage } from "./mockEngine.mjs";
++
++const A = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
++const V = (family, quant, extra = {}) => ({ id: `${family}:${quant}`, family, status: "available", quant, ...extra });
++// 0.9.1(구): 두 계열만, 계열 칸 없음
++const OLD = {
++  recommendedId: "flux2-klein-4b:q4_0",
++  families: [
++    { id: "z-image-turbo", name: "Z-Image Turbo", variants: [V("z-image-turbo", "Q8_0")] },
++    { id: "flux2-klein-4b", name: "FLUX.2 klein 4B", variants: [V("flux2-klein-4b", "Q4_0")] },
++  ],
++};
++// 0.9.2(신) ?families=all: 새 계열 + tier·kind·use·sizes
++const NEW = {
++  ...OLD,
++  families: [
++    ...OLD.families,
++    {
++      id: "sdxl-lightning-4step",
++      name: "SDXL-Lightning 4-step",
++      license: "CreativeML Open RAIL++-M(사용 제한 적용)",
++      tier: 2,
++      kind: "unet-ckpt",
++      use: "commercial",
++      sizes: [{ width: 1024, height: 1024 }],
++      variants: [V("sdxl-lightning-4step", "fp16", { downloadBytes: 7_272_681_844 })],
++    },
++  ],
++};
++const PERSONAL = { families: [...NEW.families, { id: "flux1-dev", name: "FLUX.1 dev", tier: 2, kind: "diffusion-llm", use: "personal", variants: [V("flux1-dev", "Q4_0")] }] };
++
++test("구 엔진(0.9.1) — 기능 표시 없으면 예전 주소, 버튼은 예전 두 모델 그대로(글자 동일)", async () => {
++  assert.equal(wantsAllFamilies(["queue", "image-manage"]), false);
++  assert.equal(wantsAllFamilies(undefined), false);
++  const b = familyButtons(OLD);
++  assert.deepEqual(b.map((x) => [x.id, x.label, x.desc]), [
++    ["z-image-turbo", "📷 Z-Image Turbo", "실사·인물에 강함 · 상업용 가능"],
++    ["flux2-klein-4b", "⚡ FLUX.2 klein 4B", "빠름 · 일러스트·상품에 강함 · 상업용 가능"],
++  ]);
++  assert.deepEqual(familyButtons(null).map((x) => x.id), ["z-image-turbo", "flux2-klein-4b"], "목록을 못 읽어도 예전 버튼");
++  assert.equal(familySizeIds(OLD, "z-image-turbo"), null, "크기 제한 없음");
++  // tier 없는 모르는 계열은 버튼을 만들지 않는다(옛 응답 모양에서 새 모델을 추측하지 않음)
++  assert.equal(familyButtons({ families: [...OLD.families, { id: "mystery", variants: [] }] }).length, 2);
++});
++
++test("신 엔진(0.9.2) — 「image-families」이면 ?families=all, SDXL 버튼에 상업용·정사각 1024·약 7.3GB·직접 고를 때만", async () => {
++  assert.equal(wantsAllFamilies(["queue", "image-families"]), true);
++  const sdxl = familyButtons(NEW).find((x) => x.id === "sdxl-lightning-4step");
++  assert.ok(sdxl && sdxl.isNew);
++  assert.equal(sdxl.label, "🆕 SDXL-Lightning 4-step");
++  assert.match(sdxl.desc, /상업용 가능\(사용 제한 적용\)/);
++  assert.match(sdxl.desc, /정사각 1024만/);
++  assert.match(sdxl.desc, /처음 쓸 때 받기 약 7\.3GB/);
++  assert.match(sdxl.desc, /직접 고를 때만 사용/);
++  assert.equal(familyKind(NEW, "sdxl-lightning-4step"), "unet-ckpt");
++  assert.deepEqual(familySizeIds(NEW, "sdxl-lightning-4step"), ["square"]);
++  const installed = { families: NEW.families.map((f) => (f.tier ? { ...f, variants: [V(f.id, "fp16", { installed: true })] } : f)) };
++  assert.match(familyButtons(installed).find((x) => x.isNew).desc, /받아 둠/);
++});
++
++test("비상업 계열은 「개인용(비상업)」 — 빼지 않고 표시", () => {
++  const p = familyButtons(PERSONAL).find((x) => x.id === "flux1-dev");
++  assert.equal(p.use, "personal");
++  assert.match(p.desc, /개인용\(비상업\)/);
++  assert.deepEqual(familyInfo({ id: "flux1-dev", use: "personal", license: "FLUX.1 [dev] Non-Commercial" }).badge, "개인용");
++  assert.equal(familyInfo({ id: "x" }).badge, "사용 조건 확인 전");
++});
++
++test("엔진 화면 카드 — SDXL 사용 조건(Open RAIL++-M·사용 제한·7.3GB), 기존 두 계열 설명은 그대로", () => {
++  const cards = engineCards(NEW);
++  const s = cards.find((c) => c.id === "sdxl-lightning-4step");
++  assert.equal(s.badge, "상업용");
++  assert.match(s.desc, /Open RAIL\+\+-M, 사용 제한 적용/);
++  assert.match(s.desc, /받는 양 약 7\.3GB/, "엔진이 알려 준 받는 양");
++  assert.equal(cards.find((c) => c.id === "z-image-turbo").desc, FAMILY_INFO["z-image-turbo"].desc);
++  assert.equal(cards.find((c) => c.id === "flux2-klein-4b").desc, FAMILY_INFO["flux2-klein-4b"].desc);
++});
++
++test("고른 비율(프리셋 저장 값)은 바꾸지 않고 이번에만 허용 비율로 — 제한 없으면 그대로", () => {
++  assert.equal(effectiveSizeId("wide", ["square"]), "square");
++  assert.equal(effectiveSizeId("square", ["square"]), "square");
++  assert.equal(effectiveSizeId("wide", null), "wide");
++  assert.equal(effectiveSizeId("tall", []), "tall");
++});
++
++test("자동 추천(용도 프리셋)은 새 계열을 고르지 않음 — PRESETS 불변", () => {
++  for (const p of PRESETS) assert.ok(isLegacyFamily(p.family), `${p.id} → ${p.family}`);
++});
++
++test("되돌리기 — 새 계열을 고른 뒤 엔진 목록에서 사라지면 고를 수 없음(자동으로 돌아감), 예전 두 모델은 항상 고를 수 있음", () => {
++  assert.equal(familyListed(NEW, "sdxl-lightning-4step"), true);
++  assert.equal(familyListed(OLD, "sdxl-lightning-4step"), false);
++  assert.equal(familyListed(null, "z-image-turbo"), true);
++});
++
++test("짧은 글 안내 기준 — 단어 수", () => {
++  assert.equal(wordCount("  a red  apple \n on table "), 5);
++});
++
++test("엔진 연결 — getImageModels({ all: true })만 ?families=all, 기본은 예전 주소(모의 엔진 실제 호출)", async () => {
++  const engine = createMockEngine();
++  const c = createEngineClient({ memberId: A, storage: memoryStorage(), fetch: engine.fetch });
++  await c.pair(engine.st.codes[0]);
++  await c.getImageModels();
++  await c.getImageModels({ all: true });
++  const urls = engine.st.calls.filter((x) => x.path === "/image-models").map((x) => new URL(x.url).search);
++  assert.deepEqual(urls, ["", "?families=all"]);
++  assert.equal(IMAGE_MODELS_ALL_PATH, "/image-models?families=all");
++});
++
++test("화면 연결 — 생성 화면·엔진 화면이 기능 표시를 확인한 뒤에만 all, 새 계열은 「기본 엔진으로」 없음", () => {
++  const create = readFileSync(new URL("../src/components/studio/CreateScreen.tsx", import.meta.url), "utf8");
++  assert.match(create, /engine\.getImageModels\(\{ all: wantsAllFamilies\(s\?\.features\) \}\)/);
++  assert.match(create, /\.\.\.familyButtons\(models\)\.map/);
++  assert.match(create, /const familyOn: FamilyChoice = family !== "auto" && !familyListed\(models, family\) \? "auto" : family;/);
++  assert.match(create, /disabled=\{!!allowedSizes && !allowedSizes\.includes\(s\.id\)\}/);
++  assert.match(create, /familyKind\(models, familyIdForSize\) === "unet-ckpt" \? "tags"/);
++  const eng = readFileSync(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
++  assert.match(eng, /engine\.getImageModels\(\{ all: wantsAllFamilies\(s\.features\) \}\)/);
++  assert.match(eng, /engine\.getImageModels\(\{ all: allFamilies \}\)/);
++  assert.match(eng, /isLegacyFamily\(f\.id\) && \(/);
++});
