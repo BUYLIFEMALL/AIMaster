@@ -1,0 +1,6 @@
+worker.min.js -text -diff
+tesseract-core-lstm.wasm.js -text -diff
+*.traineddata.gz -text -diff
+APACHE-2.0.txt -text -diff
+TESSERACT-JS-LICENSE.md -text
+worker.min.js.LICENSE.txt -text
