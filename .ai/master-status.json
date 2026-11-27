@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T14:58:43.456Z",
+  "checkedAt": "2026-11-27T15:02:11.543Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -9,11 +9,11 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-QA-01",
       "title": "공용 엔진 시작·완료 저장 실패 복구",
-      "status": "reviewing",
-      "delivery": "test_only_completion_sync_fixed_mac_targeted_recheck_sent",
+      "status": "done",
+      "delivery": "mac_targeted_recheck_passed_fixed_implementation_accepted",
       "sha": "8d37fd1bd",
-      "next": "8d37fd1bd Mac 저장 복구 시험과 앞서 못 한 0.8.5 호환 1건 결과를 대조한다. Windows 설치 후보 요청 97b5ceca는 기존 승인 대기.",
-      "evidence": "894b01885 A+B+C. 0.8.9 및 0.9.0 양쪽 모의 진단: 시작 저장 실패는 작업 정체, 완료 저장 실패는 정리 누락과 재실행 시 결과 중복, 비동기 호출에서 미처리 거부. msg_84db6cdbdde3 요청 및 Master 판정, msg_2b9a1ce2a010 전송 접수. 실행 전 저장 실패는 대기/실행 0, 회복 뒤 한 번. 완료 이후 실패는 결과 재실행·중복 정리 없이 저장만 지연 재시도. 별도 큐 진행·단일 타이머·재시도 간격과 이전 접수·멈춤 검수 보존. 강제 종료 D·E, cancel/dismiss 및 main.mjs 제외. 소스 고지 검사 0. msg_942af4308b63 / ef318e0e0b224205c50be4ae1fee9aff2964244e 정확 두 파일, engine tree fce13913edbabb87ffc61e8222fc42d3201ed37e, queue blob 687578ffb12f89258d0090e945896ec974d27973, 시험 blob 68f693ef3b98081fffee78283de4295fe8f03c76, diff SHA-256 b41aada62433a404e47d8a7f41b0ebbe36b717763cc5fa827a4e9067781ac7cf. 작성자 신규 6/6×25, 전체 1064 pass/26 skip. Master 고정 blob 임시 모의 2건. (1) 시작 실패 뒤 60초 타이머 전 순차 pump 4회로 저장 1→5회, 실행 0. (2) 먼저 넣은 다른 범위 멈춤 저장과 시작 저장을 겹치고 후자만 EIO, 3회 쓰기 중 마지막 실패, 실행 0, 메모리 queued, 디스크 running. 두 보정 msg_722b5a043ef6 기존 담당·두 파일 지정. Mac 검수 배정은 새 합본 대기. 설치판·공개·운영 미실행. msg_67d26877c5d1 및 03a1b6679628737927098c4397113b079e90ced8 git show --check, 정확 두 경로, tree 506c0be1a759e1bdb5428e583afc1eed9d908142, queue blob cbc188ae7878153279e746e8eadca171afae640b, 시험 blob 30341fdea663e519056f6cccee23b81d51d4089a 및 diff SHA-256 c0736576d54e5f73347b4ec4234dd6648b73ee0264aa92ef8f5c5f1ba9cf11e6 대조. 작성자 집중 9/9·33/33 각 25회, 전체 1067 pass/26 skip. 보정은 타이머까지 시작을 막고 다른 저장에는 확정 전 시작 상태를 넣지 않음. Mac 독립 msg_8b096492e580 전송 접수, 결과 대기. msg_d78a058c78bb, Mac 동일 SHA·트리·두 blob, Node 24.18.0 exit 1: 126 pass/1 fail/1 skip, 집중 8/9, 로그 SHA-256 5ff729706235250c998f07937214d0a193537840763117bca923e1a8c5d1c7de. line 68: 비동기 완료 저장 전에 파일 running을 읽음. 두 제품 보정 조건, 취소·완료 저장만 재시도·두 큐 진행 통과. 장기 불일치 미판정. Git archive에 저장소 이력이 없어 scopedImage 0.8.5 비교 skip. Master 소스 line 66~68 및 작업 중 시험 diff 확인, 고정 지연·읽기 오류 무시 없이 완료 관측을 기다리고 제품은 그대로 두는 한 경로 보정 msg_f37092fbaa4e. msg_2b1446540ed8 / 8d37fd1bdde2a89d7cf2f566f488368e09bc5900 정확 시험 한 경로, git show --check, engine tree f27dfaa9966f00063b3c9a077b8e404f7b3b939c, 시험 a6d1a8f9f1d8bc4760be685528c24e636dffb8d7, 기존 제품 blob cbc188ae7878153279e746e8eadca171afae640b 동일, diff SHA-256 ab3c282b4386fa5518a4b8c5bfc246cec56e08bb00dbeb524e554b838d504739 대조. 파일 rename 성공과 완료 상태로 두 시험을 동기화. 작성자 집중 9/9×30, 원래 검수 5파일 128/128·skip 0, 지연 사본 9/9×5. Mac 재검수 msg_a95aa3b4cb6a 접수, 이전 0.8.5 커밋 bc946e04c 존재 확인. 실제 설치·렌더·배포 미수행."
+      "next": "제품 로컬 검수 완료. Windows 버전 반영과 로컬 설치 후보는 기존 승인 요청 97b5ceca 이후 한 순번.",
+      "evidence": "894b01885 A+B+C. 0.8.9 및 0.9.0 양쪽 모의 진단: 시작 저장 실패는 작업 정체, 완료 저장 실패는 정리 누락과 재실행 시 결과 중복, 비동기 호출에서 미처리 거부. msg_84db6cdbdde3 요청 및 Master 판정, msg_2b9a1ce2a010 전송 접수. 실행 전 저장 실패는 대기/실행 0, 회복 뒤 한 번. 완료 이후 실패는 결과 재실행·중복 정리 없이 저장만 지연 재시도. 별도 큐 진행·단일 타이머·재시도 간격과 이전 접수·멈춤 검수 보존. 강제 종료 D·E, cancel/dismiss 및 main.mjs 제외. 소스 고지 검사 0. msg_942af4308b63 / ef318e0e0b224205c50be4ae1fee9aff2964244e 정확 두 파일, engine tree fce13913edbabb87ffc61e8222fc42d3201ed37e, queue blob 687578ffb12f89258d0090e945896ec974d27973, 시험 blob 68f693ef3b98081fffee78283de4295fe8f03c76, diff SHA-256 b41aada62433a404e47d8a7f41b0ebbe36b717763cc5fa827a4e9067781ac7cf. 작성자 신규 6/6×25, 전체 1064 pass/26 skip. Master 고정 blob 임시 모의 2건. (1) 시작 실패 뒤 60초 타이머 전 순차 pump 4회로 저장 1→5회, 실행 0. (2) 먼저 넣은 다른 범위 멈춤 저장과 시작 저장을 겹치고 후자만 EIO, 3회 쓰기 중 마지막 실패, 실행 0, 메모리 queued, 디스크 running. 두 보정 msg_722b5a043ef6 기존 담당·두 파일 지정. Mac 검수 배정은 새 합본 대기. 설치판·공개·운영 미실행. msg_67d26877c5d1 및 03a1b6679628737927098c4397113b079e90ced8 git show --check, 정확 두 경로, tree 506c0be1a759e1bdb5428e583afc1eed9d908142, queue blob cbc188ae7878153279e746e8eadca171afae640b, 시험 blob 30341fdea663e519056f6cccee23b81d51d4089a 및 diff SHA-256 c0736576d54e5f73347b4ec4234dd6648b73ee0264aa92ef8f5c5f1ba9cf11e6 대조. 작성자 집중 9/9·33/33 각 25회, 전체 1067 pass/26 skip. 보정은 타이머까지 시작을 막고 다른 저장에는 확정 전 시작 상태를 넣지 않음. Mac 독립 msg_8b096492e580 전송 접수, 결과 대기. msg_d78a058c78bb, Mac 동일 SHA·트리·두 blob, Node 24.18.0 exit 1: 126 pass/1 fail/1 skip, 집중 8/9, 로그 SHA-256 5ff729706235250c998f07937214d0a193537840763117bca923e1a8c5d1c7de. line 68: 비동기 완료 저장 전에 파일 running을 읽음. 두 제품 보정 조건, 취소·완료 저장만 재시도·두 큐 진행 통과. 장기 불일치 미판정. Git archive에 저장소 이력이 없어 scopedImage 0.8.5 비교 skip. Master 소스 line 66~68 및 작업 중 시험 diff 확인, 고정 지연·읽기 오류 무시 없이 완료 관측을 기다리고 제품은 그대로 두는 한 경로 보정 msg_f37092fbaa4e. msg_2b1446540ed8 / 8d37fd1bdde2a89d7cf2f566f488368e09bc5900 정확 시험 한 경로, git show --check, engine tree f27dfaa9966f00063b3c9a077b8e404f7b3b939c, 시험 a6d1a8f9f1d8bc4760be685528c24e636dffb8d7, 기존 제품 blob cbc188ae7878153279e746e8eadca171afae640b 동일, diff SHA-256 ab3c282b4386fa5518a4b8c5bfc246cec56e08bb00dbeb524e554b838d504739 대조. 파일 rename 성공과 완료 상태로 두 시험을 동기화. 작성자 집중 9/9×30, 원래 검수 5파일 128/128·skip 0, 지연 사본 9/9×5. Mac 재검수 msg_a95aa3b4cb6a 접수, 이전 0.8.5 커밋 bc946e04c 존재 확인. 실제 설치·렌더·배포 미수행. Mac msg_bf60b2927adb: 고정 8d37fd1bd 및 동일 제품 blob, 시험 9/9 및 V2 0.8.5 1/1 exit 0. 로그 SHA-256 75eb1eed971675b5b46a67555f0b7a34036f5d40955eb05f38b0268e54ec2da1 및 4dcec3296f4e4d791d7557b485175c42eac9283016ba73896bb60618e9a1804b. 이전 통과 126개 중 변경 없이 적용 가능한 근거를 이어받음. 627ad4931 점유 해제, Music 순번 요청 msg_7845a63ea144, Master 판정·승인 대기 전송 msg_237d3fafb902. 실제 설치·렌더·배포 0."
     },
     {
       "task_id": "ENGINE-090-WINDOWS-LOCAL-CANDIDATE",
@@ -22,9 +22,10 @@
       "reviewer": "CX-MASTER-01",
       "title": "공용 엔진 0.9.0 Windows 로컬 설치 후보 및 SHA-256",
       "status": "waiting_human",
-      "delivery": "conditional_local_build_approval_open",
-      "next": "pump 복구 Mac 독립 통과 및 요청 97b5ceca-73fd-4a78-9643-e3123aebd394 승인 뒤 GT1 로컬 후보 1회. 버전·정확한 소스와 파일 목록·SHA-256을 Master 검토.",
-      "evidence": "msg_84db6cdbdde3. 설치판 로컬 준비 비용 0은 담당 보고. 버전 0.9.0 반영과 Windows 로컬 패키징만 승인 요청. AdminPC 설치·렌더, 운영 엔진 교체, Mac 설치 파일과 외부 공개·Vercel 배포는 후속. 현재 공식 0.8.9."
+      "delivery": "mac_gate_passed_existing_approval_pending",
+      "next": "요청 97b5ceca-73fd-4a78-9643-e3123aebd394 승인 뒤 타 빌드와 충돌 확인 후 Claude-music에 GT1 버전과 고정 Windows 로컬 후보 1회.",
+      "evidence": "msg_84db6cdbdde3. 설치판 로컬 준비 비용 0은 담당 보고. 버전 0.9.0 반영과 Windows 로컬 패키징만 승인 요청. AdminPC 설치·렌더, 운영 엔진 교체, Mac 설치 파일과 외부 공개·Vercel 배포는 후속. 현재 공식 0.8.9. Mac 저장 복구 9/9·0.8.5 호환 1/1 통과. 00:00 점검에서도 관리자 요청은 열려 있음. msg_7845a63ea144 요청과 정확 두 버전 위치 및 clean archive 계획 수용, msg_237d3fafb902로 기존 승인 앞에 대기 전달. 승인 재등록 없음.",
+      "sha": "8d37fd1bd"
     },
     {
       "task_id": "ENGINE-090-PAUSE-COMMIT",
@@ -79,10 +80,10 @@
       "owner": "CC-ECOM-01",
       "reviewer": "CX-QA-GT1-01",
       "title": "무료이미지 0.9.0 대기열 접수 응답 A1 격리",
-      "status": "blocked",
-      "delivery": "same_scope_resend_queued_at_human_prompt",
-      "next": "Claude-ebiz의 사람 대기 표시가 해소되고 같은 요청 수신이 확인되면 격리 두 파일 보정과 GT1 독립을 진행한다.",
-      "evidence": "msg_58f846d17cc9·cc800a686·msg_cbf2c9c0d5b0. engine.ts와 tests/engine.test.mjs 격리만, queued/stage 대응, A2~A4 이후 별도. 신규 엔진 저장 보정이 통과해야 실제 통합/릴리스 검토. msg_2a56f975908b, Master 96b9cabbe 정확 2경로·공유 HEAD 포함·git show --check, 이전 지시의 격리 범위를 벗어난 공유 로컬 커밋. 20df49152 미배포/해제. 작성자 엔진 32 pass+1 skip, 전체 268 pass+2 skip, tsc/eslint 보고. 코드상 성공 응답의 queued 필드 누락은 기존 동작 유지, 비정상 필드가 존재할 때 unknown임을 msg_7ae3648663e5로 정정 요청. GT1 LF 독립 msg_f1cf430233a9. 실제 배포·설치 없음. msg_bda6ebd1b710. 96b9cabbe LF 독립 32 pass/1 fail/0 skip, 신규 7/7. 1실패는 메인 엔진 구현 문자열이 바뀐 기존 소스 시험, cache 전환 미갱신 재현. 로그 SHA ba8717b1fc99ea9bba82d7ffc2a6ab93fc346ae51d829da628e28c03002b9df8 및 b403ae0e66c381364f8ad3c63ba8f32b549432a06e81ee5c4ef3a57b436d7328 Master 대조. msg_e20e2dbcf696에서 캐시 무효화·광고 기능 성공 시 누락 unknown·기존 실동작 검증을 격리 보정, 대상 확인창으로 queued. 기존 96b9cabbe 미배포. 이전 주소 미수신·작업 없음, 새 주소 수락 msg_dbb301821415 및 두 제품 경로 깨끗함을 확인. 동일 작업 ID를 한 번 재전달 msg_cce33798454f. 사람 확인창에 의해 큐에 있고 수신·실행 미확인.",
+      "status": "in_progress",
+      "delivery": "same_scope_received_isolated_work_claim_confirmed",
+      "next": "Claude-ebiz의 고정 두 파일 격리 패치와 반복 검증 결과 제출 뒤 GT1 독립에 보낸다.",
+      "evidence": "msg_58f846d17cc9·cc800a686·msg_cbf2c9c0d5b0. engine.ts와 tests/engine.test.mjs 격리만, queued/stage 대응, A2~A4 이후 별도. 신규 엔진 저장 보정이 통과해야 실제 통합/릴리스 검토. msg_2a56f975908b, Master 96b9cabbe 정확 2경로·공유 HEAD 포함·git show --check, 이전 지시의 격리 범위를 벗어난 공유 로컬 커밋. 20df49152 미배포/해제. 작성자 엔진 32 pass+1 skip, 전체 268 pass+2 skip, tsc/eslint 보고. 코드상 성공 응답의 queued 필드 누락은 기존 동작 유지, 비정상 필드가 존재할 때 unknown임을 msg_7ae3648663e5로 정정 요청. GT1 LF 독립 msg_f1cf430233a9. 실제 배포·설치 없음. msg_bda6ebd1b710. 96b9cabbe LF 독립 32 pass/1 fail/0 skip, 신규 7/7. 1실패는 메인 엔진 구현 문자열이 바뀐 기존 소스 시험, cache 전환 미갱신 재현. 로그 SHA ba8717b1fc99ea9bba82d7ffc2a6ab93fc346ae51d829da628e28c03002b9df8 및 b403ae0e66c381364f8ad3c63ba8f32b549432a06e81ee5c4ef3a57b436d7328 Master 대조. msg_e20e2dbcf696에서 캐시 무효화·광고 기능 성공 시 누락 unknown·기존 실동작 검증을 격리 보정, 대상 확인창으로 queued. 기존 96b9cabbe 미배포. 이전 주소 미수신·작업 없음, 새 주소 수락 msg_dbb301821415 및 두 제품 경로 깨끗함을 확인. 동일 작업 ID를 한 번 재전달 msg_cce33798454f. 사람 확인창에 의해 큐에 있고 수신·실행 미확인. msg_cce33798454f가 handled:true로 전환되고 수신 단말의 0b2bef19a에서 같은 요청을 명시한 범위 등록 확인. git diff-tree 결과 docs/ACTIVE_WORK.md만. 격리 두 파일 점유, 제품 공유 경로 미커밋 없음. 패치 결과·독립 검수 미확인.",
       "sha": "96b9cabbe"
     },
     {
@@ -13448,19 +13449,19 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-27T14:33:41.461Z",
+      "at": "2026-11-27T15:02:11.543Z",
       "timezone": "Asia/Seoul",
-      "trigger": "23:00 msg_869c5fdf67bc와 23:30 msg_0002f878feeb 점검을 기존 Run에서 대조한 실제 완료 시각.",
-      "scope": "22:33 실제 점검 이후 STATUS/CHECKPOINT 및 ownerCoverage 12, 카테고리 19, Git·점유·인계, 요청함, 연결 로컬·MacMini·Admin과 역할별 최신 결과를 대조.",
+      "trigger": "00:00 Orca 정기 점검 msg_ed98d99b587b. 로컬 예약 새 coordinator 대상 전송 접수 및 실제 수신 확인.",
+      "scope": "23:33 실제 점검 이후 ownerCoverage 역할 12개(정기 확인 11 및 Support 직접 전용), 카테고리 19개, STATUS/CHECKPOINT, Git과 점유·미배포·미추적 인계, 관리자 요청과 세 장비 연결을 대조.",
       "evidence": [
-        "점검 시작 STATUS/CHECKPOINT rev66 seq901, CMD-20261127-026 적용. Master 요청함 신규 0. 활성 단말 로컬 13, MacMini 3, Admin 3 연결·입력 가능. 기존 Master가 활성 목록에서 사라져 같은 Run을 term_0bf04631-7ae2-4e0d-809c-9ea7f708ae25로 연결, consumer generation 6 확인. 승인된 기존 예약의 로컬 설정에서 대상 단말 주소만 갱신. 다음 정기 수신은 미확인.",
-        "Music 046dde857·4296698d6, 같은 범위 요청 순서 합성 재현 및 새 단말 전송 msg_4a76545c1d7f. 무료이미지 GT1 신규 7/7, 전체 32/33, 격리 보정 msg_e20e2dbcf696 미처리. TikTok 서버 조립 1e0733f2a와 응답 보정 msg_af23b07bd318 수신.",
-        "블로그 0079 확인창 만료 d2455187, Workspace 운영 읽기 d674e597, TikTok 환경 선택 62a5f777, B2B S70 Lab 읽기 인계 07b9c050 및 기존 승인 3건 대기. Front·AGY 기존 Lab, Movie v1.39 승인, Realty 실제 재실행 입력, Support 사용자 직접 작업 조건 유지.",
-        "미추적 새 증거는 기존 TikTok 후보/사전검토, Admin 경로 시험, 예약 상태에 연결. 공유 파일 미커밋 5개와 이전 작업자 변경 보존. 기존 WS와 ECOM context-only worker 2개의 liveness unverifiable."
+        "시작 STATUS/CHECKPOINT rev66 seq907 및 CMD-20261127-026 적용 일치. 요청함 새 지시 0. 기존 승인·사람 단계인 97b5ceca·d674e597·d2455187·62a5f777·07b9c050, B2B 기존 QA·키·화면 세 요청 열림.",
+        "새 주소 예약 msg_ed98d99b587b 접수 00:00:03.805 KST 및 실제 확인. 로컬 13, MacMini 3, Admin 3 연결·입력 가능. WS·ECOM 이전 별도 context dispatch 2개는 liveness unverifiable. GT1 일부 역할 새 주소는 미확인.",
+        "Music 최종 8d37fd1bd Mac 9/9·V2 1/1, 기존 통과 동일 제품 blob으로 적용 및 627ad4931 해제. 설치 후보 승인 대기 전송 msg_237d3fafb902. ECOM A1 msg_cce33798454f 처리와 격리 등록 0b2bef19a 확인.",
+        "미추적 변경은 예약 영수증 1개. 기존 .ai/FILE_OWNERSHIP.md·.ai/TRANSPORT.md·ACTIVE_WORK·HANDOFF·PENDING_DEPLOYS 공유 미커밋 보존. 추가 승인·비용·운영 배포 근거 없음."
       ],
-      "judgment": "동일한 Music 보정 한 건을 활성 단말에서 이어가도록 배정했다. 설치판 순번은 고정 합본 독립 검수와 필요한 승인 이후다. 동시 역할 유지, 새 운영 실행·배포 없음.",
-      "nextAction": "Music 보정 고정 뒤 Mac 독립 1회, ECOM 활성 역할 확인 뒤 기존 A1 후보만 재개, SNS 보정 결과 또는 활성 주소 확인. 기존 관리자 요청은 응답이 있는 시점에 해당 단계만 재개.",
-      "unverified": "Music 후속 수락·실행과 Mac 최종 합본, 기존 2 worker 상태, GT1 전체 역할의 재개 주소, 실제 TikTok OAuth, 운영 DB 0079·Workspace 읽기, B2B Sub/Lab, Realty 실제 재시도, Support 단말."
+      "judgment": "엔진 소스 복구 완료. 0.9.0 Windows 로컬 후보는 기존 승인 뒤 1회, 공개 0.8.9 유지. A1 격리 작업이 이미 진행 중이어서 중복 배정은 없다. 다른 역할의 기존 보류와 승인 범위를 유지한다.",
+      "nextAction": "Music 승인 답변 뒤 GT1 빌드 순번, ECOM 같은 격리 패치 뒤 GT1 독립, SNS 모의 보정 결과와 새 주소 확인. Blog·Workspace·B2B는 이미 정해진 사람 단계 뒤 해당 한 작업을 재개.",
+      "unverified": "Windows 후보 및 실제 설치·렌더, ECOM 격리 결과, SNS 모의 보정 및 실제 환경, B2B Sub/Lab, Workspace 운영 집계, Blog 0079 운영 적용, Realty 실제 재실행, Support 단말 및 미확정 GT1 담당 주소."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
@@ -14199,10 +14200,10 @@
     },
     {
       "owner": "CC-ECOM-01",
-      "state": "현재 Claude-ebiz 단말과 이전 지시 미수신·작업 없음 확인. A1 두 파일 격리 보정 재전달은 확인창 대기.",
-      "next": "사람 확인창 해소 뒤 같은 작업 한 번만 접수하고 GT1 독립 검수로 넘긴다.",
-      "evidence": "msg_dbb301821415 / msg_cce33798454f / 두 경로 git status clean",
-      "reviewedAt": "2026-11-27T14:37:47.359Z",
+      "state": "무료이미지 A1 격리 보정 수신과 같은 두 경로 작업 등록 확인.",
+      "next": "격리 패치와 모의 결과가 도착하면 GT1 독립. 공유 반영·실제 렌더 대기.",
+      "evidence": "msg_cce33798454f handled:true / 0b2bef19a / 두 제품 경로 git status clean",
+      "reviewedAt": "2026-11-27T15:02:11.543Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
@@ -14223,10 +14224,10 @@
     },
     {
       "owner": "CC-MUSIC-01",
-      "state": "파일 완료 신호를 기다리는 시험 보정 8d37fd1bd를 제출했다. 제품 queue.mjs 동일.",
-      "next": "Mac의 필요한 재검수 및 Windows 로컬 설치 후보 승인 대기.",
-      "evidence": "msg_2b1446540ed8 / 8d37fd1bd / msg_a95aa3b4cb6a",
-      "reviewedAt": "2026-11-27T14:58:43.456Z",
+      "state": "엔진 0.9.0 저장 복구 최종 소스 검수와 점유 해제 확인.",
+      "next": "97b5ceca 승인 뒤 Windows 로컬 후보 한 순번, 기존 0.8.9 공개 유지.",
+      "evidence": "msg_bf60b2927adb / 627ad4931 / msg_7845a63ea144 / msg_237d3fafb902",
+      "reviewedAt": "2026-11-27T15:02:11.543Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
@@ -14247,10 +14248,10 @@
     },
     {
       "owner": "CX-QA-01",
-      "state": "03a1b6679 독립 126 통과·1 실패·1 건너뜀 뒤 시험 한 경로만 바뀐 고정본의 재검수 전송.",
-      "next": "8d37fd1bd 시험 9건 및 0.8.5 호환의 이전 건너뜀 1건을 확인한다.",
-      "evidence": "msg_d78a058c78bb / msg_a95aa3b4cb6a",
-      "reviewedAt": "2026-11-27T14:58:43.456Z",
+      "state": "Mac mini에서 저장 복구 9/9 및 구버전 호환 1/1 통과.",
+      "next": "현재 범위의 엔진 독립 완료. 후속 설치판 검수와 실제 렌더는 장비별 승인 순서.",
+      "evidence": "msg_bf60b2927adb / 8d37fd1bd",
+      "reviewedAt": "2026-11-27T15:02:11.543Z",
       "evidenceLevel": "Master audited disclosed evidence and delivery separately from actual execution."
     },
     {
@@ -14280,10 +14281,10 @@
     },
     {
       "category": "이커머스",
-      "stage": "B2B v1.16 R4-1 0108 gate; 0109 test NOT_RUN; Ecom quota has two separate candidates and current QA liveness unknown",
-      "next": "Preserve B2B staging; do not broaden QA. Await exact 0108 25/25 and current Ecom QA result before distinct follow-ups.",
+      "stage": "B2B 0111·0109 로컬 확인. 0108 격리 25/25, 공유 변경 Sub 인계 미확인. S70 기존 Lab DB 읽기 차단.",
+      "next": "S70 07b9c050으로 기존 SQL 편집기만 인계. 0108 실제 인계 뒤 검토, 다른 기존 테스트는 승인 범위대로.",
       "coordinator": "B2BBackend/Front·Ecom / Master",
-      "reviewedAt": "2026-11-22T01:44:48.371Z"
+      "reviewedAt": "2026-11-27T15:02:11.543Z"
     },
     {
       "category": "이커머스 (현재 비공개)",
@@ -14294,10 +14295,10 @@
     },
     {
       "category": "이미지",
-      "stage": "무료이미지 v1.11 Admin 독립 운영 확인. 375px 및 넓은 화면 검수 완료.",
-      "next": "기존 감성 합성 UI는 고정 탭, 쿼터 검수는 기존 worker의 결과·종료, 실제 주문은 자료 조건.",
+      "stage": "무료이미지 v1.11 Admin 운영 확인. 0.9.0 A1 재연결 캐시 격리 보정의 Claude-ebiz 착수 범위 확인.",
+      "next": "격리 두 파일 결과 → GT1 독립 → 실제 통합 판정. Admin 고부하·모델 이동 및 주문은 기존 승인 조건.",
       "coordinator": "Ecom·AGY / Master",
-      "reviewedAt": "2026-11-27T12:36:37.052Z"
+      "reviewedAt": "2026-11-27T15:02:11.543Z"
     },
     {
       "category": "쓰레드",
@@ -14308,10 +14309,10 @@
     },
     {
       "category": "음악",
-      "stage": "무료음악 v1.74 Admin 운영 확인, 기존 엔진 0.8.9. 연주곡 커버 승인 시험 완료.",
-      "next": "추가 유료 호출 없이 기존 장비 실측과 배포 승인 조건 유지.",
+      "stage": "무료음악 v1.74 Admin 운영 확인. 공개 엔진 0.8.9. 0.9.0 저장 복구까지 Mac 독립 완료.",
+      "next": "0.9.0 버전·Windows 로컬 후보 승인 97b5ceca 뒤 GT1 한 순번. 실제 설치와 렌더는 후속.",
       "coordinator": "Music·Movie / Master",
-      "reviewedAt": "2026-11-27T12:36:37.052Z"
+      "reviewedAt": "2026-11-27T15:02:11.543Z"
     },
     {
       "category": "영상",
@@ -14329,10 +14330,10 @@
     },
     {
       "category": "블로그",
-      "stage": "공용 0079 고정 후보 7/7 격리, 기존 범위의 운영 1회 적용 배정.",
-      "next": "정확한 운영 반영 및 읽기 근거 후 WP 1회 순번. 재시도 배정 없음.",
+      "stage": "공용 0079 고정 후보 및 파일 일치 확인, 기존 운영 적용 확인창 만료.",
+      "next": "d2455187에서 같은 적용 확인창을 한 번 재개, 운영 결과 확인 후 WP v1.06 순번.",
       "coordinator": "Blog / Master",
-      "reviewedAt": "2026-11-27T12:36:37.052Z"
+      "reviewedAt": "2026-11-27T15:02:11.543Z"
     },
     {
       "category": "네이버",
