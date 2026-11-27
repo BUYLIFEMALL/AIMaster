@@ -75,6 +75,8 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
   const [removeId, setRemoveId] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  // 오류를 낸 버튼(2026-11-28) — 미리보기·자동 선택 오류는 그 버튼 바로 옆에 보여 화면 아래쪽·휴대폰에서도 바로 보인다.
+  const [errorAt, setErrorAt] = useState<"preview" | "autopick" | null>(null);
   const topRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<AbortController | null>(null);
   const working = useRef(false);
@@ -107,16 +109,18 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
     setMode(null);
     setReferenceImage("");
     setNeedsKey(false);
+    setTextKeyMissing(false);
     setSaveUnconfirmed(false);
     setRemoveId("");
     setError("");
     topRef.current?.scrollIntoView({ block: "start" });
   };
-  const run = async (label: string, job: () => Promise<void>) => {
+  const run = async (label: string, job: () => Promise<void>, place: "preview" | "autopick" | null = null) => {
     if (working.current) return;
     working.current = true;
     setBusy(label);
     setError("");
+    setErrorAt(place);
     try {
       await job();
     } catch (e) {
@@ -184,12 +188,13 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
       throw new Error("생성한 미리보기를 저장할 수 있는 사진 형식으로 준비하지 못했습니다.");
     }
     if (!signal?.aborted) setDraft((cur) => cur && { ...cur, image: photo.dataUrl, preview: photo.dataUrl });
-  });
+  }, "preview");
 
   // ✨ 적은 글로 외형 옵션 자동 선택(2026-11-28 주인님) — 회원 본인 글 모델 키로 한 번, 받은 목록 값만 칸에 채운다.
   const autoPick = () => run("적은 글로 옵션을 고르는 중...", async () => {
     if (!draft || draft.kind !== "persona" || !draft.note.trim()) return;
     setNeedsKey(false);
+    setTextKeyMissing(false);
     const res = await fetch("/api/character-options", {
       method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" },
       signal: viewRef.current?.signal, body: JSON.stringify({ description: draft.note }),
@@ -201,7 +206,7 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
     }
     setTextKeyMissing(false);
     setDraft((cur) => cur && { ...cur, look: { ...cur.look, ...(data.look as Look) }, ...(mode ? { image: undefined, preview: undefined } : {}) });
-  });
+  }, "autopick");
 
   const applySaved = async (id: string, requireImage = false) => {
     const signal = viewRef.current?.signal;
@@ -269,6 +274,9 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
 
   const shown = items?.filter((i) => i.kind === kind) ?? [];
   const canSave = draft && draft.name.trim() && (draft.kind !== "prompt" || draft.note.trim()) && (!mode || draft.image);
+  // 그 버튼이 화면에 있을 때만 옆에 보이고, 아니면 지금처럼 맨 위에 한 번만 보인다.
+  const inlineAt = error && draft && ((errorAt === "preview" && mode) || (errorAt === "autopick" && draft.kind === "persona")) ? errorAt : null;
+  const errorBox = <p role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">{error}</p>;
 
   return (
     <main data-library className="h-screen min-w-0 flex-1 overflow-y-auto bg-if-bg">
@@ -293,9 +301,7 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
           </div>}
         </div>
 
-        {error && <p role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">{error}</p>}
-        {needsKey && previewModel && <button type="button" onClick={onOpenSettings} className={BUTTON}>{PROVIDER_NAME[previewModel.provider]} API 키 설정 열기</button>}
-        {textKeyMissing && <button type="button" onClick={onOpenSettings} className={BUTTON}>글 모델 API 키 설정 열기</button>}
+        {error && !inlineAt && errorBox}
         {busy && <p role="status" className="text-xs text-pink-300">{busy}</p>}
 
         {draft && (
@@ -393,6 +399,8 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
                     ✨ 적은 글로 외형 옵션 자동 선택
                   </button>
                   <p className="text-[11px] text-if-muted">대충 원하는 스타일을 적으면 위 외형 옵션을 골라 드립니다. 내 글 모델 API 키로 한 번 호출됩니다.</p>
+                  {inlineAt === "autopick" && errorBox}
+                  {textKeyMissing && <button type="button" onClick={onOpenSettings} className={BUTTON}>글 모델 API 키 설정 열기</button>}
                 </div>
               )}
               {draft.kind !== "prompt" && mode !== "description" && history.length > 0 && (
@@ -429,6 +437,8 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
                 <p className="text-[11px] text-if-muted">{previewModel
                   ? `${previewModel.label} · 생성할 때마다 내 ${PROVIDER_NAME[previewModel.provider]} API 사용량이 차감될 수 있습니다.`
                   : "선택한 이미지 모델을 사용할 수 없습니다. 작업 화면에서 모델을 다시 골라 주세요."}</p>
+                {inlineAt === "preview" && errorBox}
+                {needsKey && previewModel && <button type="button" onClick={onOpenSettings} className={BUTTON}>{PROVIDER_NAME[previewModel.provider]} API 키 설정 열기</button>}
               </div>}
               <div className="flex flex-wrap gap-2">
                 <button type="button" data-library-save disabled={!!busy || !canSave || saveUnconfirmed} onClick={() => void save()} className={mode ? BUTTON : PRIMARY}>저장</button>

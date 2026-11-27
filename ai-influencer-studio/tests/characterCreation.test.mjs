@@ -254,7 +254,7 @@ test("미리보기가 응답 한도를 넘으면 이미지를 빼고 생성 여�
 });
 
 // 실제 TSX 이벤트를 실행한다. DOM, 회원 데이터와 네트워크는 사용하지 않는다.
-function ui(t, { versioned = false, applyFails = false, applyBlocked = false, firstSavePending = false, imageModel, keyError = false, losesSaveResponse = false, holdInitialList = false } = {}) {
+function ui(t, { versioned = false, applyFails = false, applyBlocked = false, firstSavePending = false, imageModel, keyError = false, losesSaveResponse = false, holdInitialList = false, previewFails = false, optionsError = "" } = {}) {
   const originalFetch = globalThis.fetch;
   const originalReader = globalThis.FileReader;
   t.after(() => { globalThis.fetch = originalFetch; globalThis.FileReader = originalReader; });
@@ -272,8 +272,12 @@ function ui(t, { versioned = false, applyFails = false, applyBlocked = false, fi
     calls.push({ url, body });
     if (url === "/api/character-preview") return keyError
       ? Response.json({ error: "OpenAI API 키를 등록해 주세요.", needApiKey: true }, { status: 400 })
+      : previewFails ? Response.json({ error: "이미지 모델이 응답하지 않았습니다." }, { status: 502 })
       : Response.json({ imageUrl: previewImage });
-    if (url === "/api/character-options") return Response.json({ look: { gender: "female", hairStyle: "wave_bob", skin: ["freckle"] } });
+    if (url === "/api/character-options") return optionsError === "422"
+      ? Response.json({ error: "적은 내용에서 고를 수 있는 옵션을 찾지 못했습니다." }, { status: 422 })
+      : optionsError === "key" ? Response.json({ error: "Claude API 키를 등록해 주세요.", needApiKey: true }, { status: 400 })
+      : Response.json({ look: { gender: "female", hairStyle: "wave_bob", skin: ["freckle"] } });
     if (url.startsWith("/api/library?id=")) {
       return applyFails ? Response.json({ error: "x" }, { status: 503 }) : Response.json({ item: stored, image: previewImage });
     }
@@ -329,7 +333,7 @@ function ui(t, { versioned = false, applyFails = false, applyBlocked = false, fi
   render();
   t.after(effect());
   return {
-    calls, find, attr: (key) => find((n) => key in n.props),
+    calls, find, tree: render, attr: (key) => find((n) => key in n.props),
     change: (type, value) => find((n) => n.type === type).onChange({ target: { value } }),
     applied: () => applied,
     openedSettings: () => openedSettings,
@@ -611,4 +615,122 @@ test("적은 글로 외형 옵션 자동 선택: 글이 있어야 켜지고, 받
   await w.attr("data-character-preview").onClick();
   const body = w.calls.filter((c) => c.url === "/api/character-preview").at(-1).body;
   assert.deepEqual(body.look, { gender: "female", hairStyle: "wave_bob", skin: ["freckle"] });
+});
+
+// 오류 안내 위치(2026-11-28 Master AIF-CHARACTER-PREVIEW-ERROR-VISIBILITY-LOCAL) — 누른 버튼 바로 옆에 한 번만 보인다.
+function* walkNodes(node) {
+  if (Array.isArray(node)) { for (const child of node) yield* walkNodes(child); return; }
+  if (!node || typeof node !== "object") return;
+  yield node;
+  yield* walkNodes(node.props.children);
+}
+const directChildren = (node) => [node.props.children].flat(Infinity).filter((c) => c && typeof c === "object");
+const groupOf = (tree, key) => [...walkNodes(tree)].find((n) => directChildren(n).some((c) => key in c.props));
+const alertsIn = (node) => [...walkNodes(node)].filter((n) => n.props.role === "alert");
+const textOf = (node) => [node.props.children].flat(Infinity).filter((c) => typeof c === "string").join("");
+const keyButtonsIn = (node) => [...walkNodes(node)].filter((n) => n.type === "button" && textOf(n).endsWith("API 키 설정 열기"));
+
+test("미리보기 키 오류는 미리보기 버튼 바로 옆에 안내와 설정 버튼을 한 번만 보여 준다", async (t) => {
+  const w = ui(t, { imageModel: "openai-26-sunburst", keyError: true });
+  w.attr("data-character-start").onClick();
+  w.change("textarea", "햇빛을 닮은 금발");
+  await w.attr("data-character-preview").onClick();
+  const tree = w.tree();
+  const group = groupOf(tree, "data-character-preview");
+  assert.equal(alertsIn(tree).length, 1, "안내는 한 번만");
+  assert.equal(textOf(alertsIn(group)[0] ?? { props: {} }), "OpenAI API 키를 등록해 주세요.");
+  assert.deepEqual(keyButtonsIn(tree).map(textOf), ["OpenAI API 키 설정 열기"]);
+  assert.equal(keyButtonsIn(group).length, 1, "설정 버튼도 미리보기 버튼 옆");
+  keyButtonsIn(group)[0].props.onClick();
+  assert.equal(w.openedSettings(), true);
+});
+
+test("레퍼런스 모드의 미리보기 오류도 미리보기 버튼 옆에 보인다", async (t) => {
+  const w = ui(t, { previewFails: true });
+  w.attr("data-character-start").onClick();
+  w.find((n) => n.props.value === "reference").onChange();
+  w.find((n) => n.props.type === "file").onChange({ target: { files: [new File([Buffer.from(referenceBase64, "base64")], "reference.jpg", { type: "image/jpeg" })] } });
+  await settle();
+  await w.attr("data-character-preview").onClick();
+  const tree = w.tree();
+  assert.equal(alertsIn(tree).length, 1);
+  assert.equal(textOf(alertsIn(groupOf(tree, "data-character-preview"))[0] ?? { props: {} }), "이미지 모델이 응답하지 않았습니다.");
+  assert.equal(keyButtonsIn(tree).length, 0, "키 문제가 아니면 설정 버튼 없음");
+});
+
+test("자동 선택 실패(422)는 자동 선택 버튼 옆에 안내만 보이고 옵션은 그대로다", async (t) => {
+  const w = ui(t, { optionsError: "422" });
+  w.attr("data-character-start").onClick();
+  w.change("textarea", "웨이브 단발");
+  w.attr("data-character-autopick").onClick();
+  await settle();
+  const tree = w.tree();
+  assert.equal(alertsIn(tree).length, 1);
+  assert.equal(textOf(alertsIn(groupOf(tree, "data-character-autopick"))[0] ?? { props: {} }), "적은 내용에서 고를 수 있는 옵션을 찾지 못했습니다.");
+  assert.equal(keyButtonsIn(tree).length, 0);
+  assert.equal(w.attr("data-character-preview").disabled, false, "글은 남아 있어 미리보기는 가능");
+});
+
+test("자동 선택 키 없음은 버튼 옆에 글 모델 설정 버튼을 보여 주고, 다음 동작에서 안내가 지워진다", async (t) => {
+  const w = ui(t, { optionsError: "key" });
+  w.attr("data-character-start").onClick();
+  w.change("textarea", "웨이브 단발");
+  w.attr("data-character-autopick").onClick();
+  await settle();
+  let tree = w.tree();
+  const group = groupOf(tree, "data-character-autopick");
+  assert.equal(alertsIn(tree).length, 1);
+  assert.equal(textOf(alertsIn(group)[0] ?? { props: {} }), "Claude API 키를 등록해 주세요.");
+  assert.deepEqual(keyButtonsIn(group).map(textOf), ["글 모델 API 키 설정 열기"]);
+  await w.attr("data-character-preview").onClick();
+  tree = w.tree();
+  assert.equal(alertsIn(tree).length, 0, "미리보기 성공 뒤 이전 안내 없음");
+  assert.ok(w.find((n) => n.props.alt === "생성한 캐릭터 미리보기"));
+});
+
+test("저장 오류는 지금처럼 맨 위 한 곳에 보인다", async (t) => {
+  const w = ui(t, { applyFails: true });
+  w.attr("data-character-start").onClick();
+  w.change("textarea", "짧은 머리");
+  w.find((n) => n.props["aria-label"] === "이름").onChange({ target: { value: "저장한 캐릭터" } });
+  await w.attr("data-character-preview").onClick();
+  w.attr("data-character-save-apply").onClick();
+  await settle();
+  const tree = w.tree();
+  assert.equal(alertsIn(tree).length, 1);
+  assert.equal([...walkNodes(tree)].find((n) => "data-library-form" in n.props), undefined, "저장 뒤 입력 칸은 닫힌다");
+  assert.match(textOf(alertsIn(tree)[0]), /캐릭터는 저장됐습니다/);
+});
+
+test("초안 A의 글 모델 키 안내는 새 초안·저장 캐릭터 B로 넘어가면 남지 않는다", async (t) => {
+  const w = ui(t, { optionsError: "key" });
+  // 저장 캐릭터 B를 하나 만들어 둔다(자동 선택 없이 미리보기·저장).
+  w.attr("data-character-start").onClick();
+  w.change("textarea", "짧은 머리");
+  w.find((n) => n.props["aria-label"] === "이름").onChange({ target: { value: "캐릭터 B" } });
+  await w.attr("data-character-preview").onClick();
+  w.attr("data-library-save").onClick();
+  await settle();
+  assert.ok(w.attr("data-library-use"), "B 저장됨");
+  const keyButtons = () => keyButtonsIn(w.tree()).map(textOf);
+  const raiseKeyError = async () => {
+    w.change("textarea", "웨이브 단발");
+    w.attr("data-character-autopick").onClick();
+    await settle();
+    assert.deepEqual(keyButtons(), ["글 모델 API 키 설정 열기"]);
+  };
+  // 초안 A → 취소 → 새 생성 초안
+  w.attr("data-character-start").onClick();
+  await raiseKeyError();
+  w.attr("data-library-cancel").onClick();
+  w.attr("data-character-start").onClick();
+  assert.deepEqual(keyButtons(), [], "새 초안에는 이전 키 버튼 없음");
+  assert.equal(alertsIn(w.tree()).length, 0);
+  // 초안 A → 저장 캐릭터 B 수정
+  await raiseKeyError();
+  w.attr("data-library-cancel").onClick();
+  w.find((n) => n.props["aria-label"] === "수정").onClick();
+  assert.equal(w.find((n) => n.props["aria-label"] === "이름").value, "캐릭터 B");
+  assert.deepEqual(keyButtons(), [], "저장 캐릭터 B에도 이전 키 버튼 없음");
+  assert.equal(alertsIn(w.tree()).length, 0);
 });
