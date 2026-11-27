@@ -4046,3 +4046,5 @@ AG-UI가 사용자 지시로 제출한 [발견 사항 8건](BACKLOG_20261127_AG_
 
 - **후속 전달.** AG-UI 네 경로 `msg_2ed300815ce2`. SNS A~D 승인 판단 자료 `msg_47109b01f75e`.
 - **Music 표준 오류 캡처 독립 검수 등록.** `msg_9d810a637b66`에서 제출한 전달 ZIP 19,512B의 항목 7개와 원본·QA 공유본 SHA-256 `3cf4f7abe97c75f3e0f21fe0bcc5ea359ed3e7b067abb0f3836445d24b46267c`를 대조했다. 맥미니에 `msg_0ae571fbcf25`로 별도 Git index 복원과 두 경로·결과 트리·helper 불변 및 보관된 31/31 TAP 확인을 배정했다. 실제 FFmpeg·Win32·설치·APFS 실기는 여전히 대기다.
+
+- **AG-UI 네 경로 로컬 반영 완료.** `msg_17a6c3ea039a`의 `a7140f998`에서 정확한 경로·결과 blob 4/4와 트리, 대상 clean 및 Backend 쿠폰 미커밋 존치를 확인했다. 담당 점유가 해제됐다. 다음 AG-UI 작업은 별도 문의 링크의 소스와 수정 범위 확인이며 실제 Lab·VoiceOver 검수는 승인 환경이 필요하다.

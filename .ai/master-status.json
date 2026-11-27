@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T08:20:23.014Z",
+  "checkedAt": "2026-11-27T08:21:18.224Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -519,11 +519,11 @@
       "owner": "AG-UI-01",
       "reviewer": "CX-MASTER-01",
       "title": "몰 FAQ·공지·문의·후기 조작 요소 4개 격리 검수",
-      "status": "dispatched",
-      "delivery": "four_exact_local_paths_shared_handoff_sent",
+      "status": "done",
+      "delivery": "exact_four_paths_local_integration_and_release_verified",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/{faq/page.tsx,notices/page.tsx,inquiries/ai-draft.tsx,reviews/page.tsx}",
-      "next": "AG-UI가 등록한 네 경로의 공유 로컬 반영 후 변경 blob·clean 및 점유 해제를 보고한다.",
-      "evidence": "Current mall tree 25aafe21e2988b245f35551fce8fff13b455235f, exact scopes clean, source notice zero. Preserve shared DeleteButton defaults and reuse optional styling. Sent msg_0f7ba6f3457b. msg_f0c2c0e782c8 owner autonomous reported possible direct commit despite isolated scope. Four paths observed dirty, safe scope reiterated msg_c34601b0d066. Coupon WIP not touched. msg_ca7587758a75 confirms four shared WIP paths clean and isolated candidate. Patch 17b4dc14d42a98cd78bf8b6587862318c59688fe81b3d7d385912847be8acd5a and JSON 105eacbefd368150d47fe61d02b5a2ecda12bc6daab66053a68834d424e399aa verified. Apply check and zero writes/actual submissions; one unrelated inquiry link undersized. AIF D 공유 점유 해제 뒤 Master가 mall-builder HEAD 트리 25aafe21e2988b245f35551fce8fff13b455235f, 네 경로 clean과 Backend 쿠폰 WIP 존치를 대조하고 다음 공유 로컬 쓰기 순서 등록. 등록 94b92ccf9 뒤 전달 msg_2ed300815ce2."
+      "next": "기존 합성 검수에서 발견한 별도 문의 링크의 정확 파일과 최소 수정 범위를 AG-UI가 읽기 전용 확인한다.",
+      "evidence": "Current mall tree 25aafe21e2988b245f35551fce8fff13b455235f, exact scopes clean, source notice zero. Preserve shared DeleteButton defaults and reuse optional styling. Sent msg_0f7ba6f3457b. msg_f0c2c0e782c8 owner autonomous reported possible direct commit despite isolated scope. Four paths observed dirty, safe scope reiterated msg_c34601b0d066. Coupon WIP not touched. msg_ca7587758a75 confirms four shared WIP paths clean and isolated candidate. Patch 17b4dc14d42a98cd78bf8b6587862318c59688fe81b3d7d385912847be8acd5a and JSON 105eacbefd368150d47fe61d02b5a2ecda12bc6daab66053a68834d424e399aa verified. Apply check and zero writes/actual submissions; one unrelated inquiry link undersized. AIF D 공유 점유 해제 뒤 Master가 mall-builder HEAD 트리 25aafe21e2988b245f35551fce8fff13b455235f, 네 경로 clean과 Backend 쿠폰 WIP 존치를 대조하고 다음 공유 로컬 쓰기 순서 등록. 등록 94b92ccf9 뒤 전달 msg_2ed300815ce2. msg_17a6c3ea039a: a7140f998bd54e6fad4a615483c00a24f9ec85f9 / mall tree 0afbb7e718d39780d04f3815a8de388898fed008. Master 네 경로와 blob 4/4, 쿠폰 미커밋 존치 확인. 담당 점유 해제."
     },
     {
       "task_id": "ECOM-COUPON-BASE-PRICE-NOTICE",
