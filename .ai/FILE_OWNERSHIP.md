@@ -1907,3 +1907,5 @@ MOV-M4-GIF-ROLE-SYNC / CC-MOVIE-01 해제: 점유 663485726, 문서 e52d46033. W
 MOV-MVS-ARCHIVE-DOWNLOAD-NAME-LOCAL / CC-MOVIE-01 등록: Master msg_2e3fc704b331, e92498a8e. 제품 music-video-studio/src/lib/music/renders.ts 한 경로와 기존 .ai/results/MOV-MVS-ARCHIVE-DOWNLOAD-NAME-CC-MOVIE-01.md 결과 절. 운영·실제 저장소·빌드·배포 없음.
 
 MOV-MVS-ARCHIVE-DOWNLOAD-NAME-LOCAL / CC-MOVIE-01 해제: 점유 f00534cd6, 제품 96ee1428a 정확 한 경로·후보 blob 일치·clean, 결과 424265df0, 보관함 회귀 8/8·0번 고지 누락 0. 실제 저장소·300MB 재전송·빌드·배포 없음. 다음 공유 순서는 ebiz.
+
+MOV-ENGINE089-VIDEO-CALLERS / CC-MOVIE-01 등록: 자율 착수 msg_e827fb35b075. .ai/results/MOV-M4-GIF-PRIVACY-READ-CC-MOVIE-01.md의 렌더 경로 대조 절만. 제품·엔진·운영 변경 없음.
