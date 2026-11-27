@@ -10,6 +10,9 @@ export const KEY_PROVIDERS = [
   "naver_ads_api_key",
   "naver_ads_secret_key",
   "naver_ads_customer_id",
+  // 2026-11-28 글 수집(선택): 공용 user_api_keys 같은 이름이라 다른 블로그 프로그램에 등록한 키를 그대로 쓴다.
+  "perplexity",
+  "youtube_api_key",
 ] as const;
 export type KeyProvider = (typeof KEY_PROVIDERS)[number];
 

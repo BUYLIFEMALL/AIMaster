@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BookMarked, Download, ExternalLink, FileText, Loader2, Play, Sparkles } from "lucide-react";
 import { FEATURE_INFO, type AnalysisResult, type Feature } from "@/lib/kw/types";
-import { seoHandoffUrl, TREND_CATEGORIES, TREND_LINKS } from "@/lib/kw/links";
+import { collectorUrlForReport, seoHandoffUrl, TREND_CATEGORIES, TREND_LINKS } from "@/lib/kw/links";
 import { toCsv, toMarkdown } from "@/lib/kw/export";
 import { SendToWorkspaceButton } from "@/components/kw/SendToWorkspaceButton";
 import { cleanKeyword } from "@/lib/kw/util";
@@ -265,6 +265,10 @@ export function Workbench({ initialReportId }: { initialReportId?: string }) {
                   {/* 묶음 C 새 3종은 SEO 스튜디오가 아직 넘겨받지 않음(422) — 표의 검색어 → 경쟁력 분석 결과를 보내도록 숨김 */}
                   {seoHandoffUrl(reportId) && !["discover", "surge", "benchmark"].includes(result.kind) && (
                     <a className="kw-mini" href={seoHandoffUrl(reportId) ?? undefined} target="_blank" rel="noreferrer noopener" title="이 기록 번호만 넘깁니다. SEO 스튜디오가 내 기록을 다시 읽어 실측 값과 AI 추정 값을 나눠 보여 줍니다."><ExternalLink size={12} />SEO 스튜디오로 보내기</a>
+                  )}
+                  {/* 2026-11-28 🧲 글 수집: 기록 번호만 넘기고 글 수집 화면 서버가 본인 기록을 다시 읽어 검색어를 채운다 */}
+                  {collectorUrlForReport(reportId) && (
+                    <a className="kw-mini" href={collectorUrlForReport(reportId) ?? undefined} title="이 키워드로 뉴스·Perplexity 글감을 모읍니다. 모은 글감은 SEO 스튜디오·워드프레스로 넘겨 원고를 만듭니다.">🧲 이 키워드로 수집</a>
                   )}
                   {reportId && <SendToWorkspaceButton reportId={reportId} />}
                   {toCsv(result) && (

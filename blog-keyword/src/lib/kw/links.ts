@@ -25,3 +25,16 @@ const REPORT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 export function seoHandoffUrl(reportId: string | null | undefined): string | null {
   return reportId && REPORT_ID.test(reportId) ? `${SEO_STUDIO_URL}/dashboard#title&keyword-report=${reportId.toLowerCase()}` : null;
 }
+
+// 2026-11-28 🧲 글 수집 → 원고: 공용 글감 보관함의 글감 번호만 넘기고, 받는 앱이 같은 회원·만료 전인지 다시 읽는다(내용은 주소에 넣지 않음).
+export const WP_BLOGGER_URL = "https://wp-blogger-auto.buylife.xyz";
+export function seoMaterialUrl(materialId: string | null | undefined): string | null {
+  return materialId && REPORT_ID.test(materialId) ? `${SEO_STUDIO_URL}/dashboard#new-draft&material=${materialId.toLowerCase()}` : null;
+}
+export function wpMaterialUrl(materialId: string | null | undefined): string | null {
+  return materialId && REPORT_ID.test(materialId) ? `${WP_BLOGGER_URL}/write?source=${materialId.toLowerCase()}` : null;
+}
+/** 분석 결과 → 「이 키워드로 수집」: 같은 앱 글 수집 화면으로 기록 번호만 넘긴다(서버가 본인 기록을 다시 읽어 검색어를 채움). */
+export function collectorUrlForReport(reportId: string | null | undefined): string | null {
+  return reportId && REPORT_ID.test(reportId) ? `/collector?keyword-report=${reportId.toLowerCase()}` : null;
+}

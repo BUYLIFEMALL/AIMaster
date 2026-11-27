@@ -1,6 +1,6 @@
 {
   "name": "blog-keyword",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3027",
@@ -10,14 +10,18 @@
     "test:browser": "node tests/browser.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@google/genai": "^1.21.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.117.3",
+    "cheerio": "^1.2.0",
     "lucide-react": "1.48.0",
-    "next": "16.4.2",
+    "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "server-only": "0.0.1"
+    "server-only": "0.0.1",
+    "undici": "7.30.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "26.6.5",

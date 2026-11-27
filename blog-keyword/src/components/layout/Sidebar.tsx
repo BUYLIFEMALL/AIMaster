@@ -35,6 +35,9 @@ export function Sidebar({ userEmail, currentPath }: { userEmail?: string; curren
         <a className="flow-item" aria-current={currentPath === "/history" ? "page" : undefined} href="/history">
           <span className="step-number">2</span><div><strong>분석 기록</strong><small>저장된 결과 · 즐겨찾기 · 내보내기</small></div>
         </a>
+        <a className="flow-item" aria-current={currentPath === "/collector" ? "page" : undefined} href="/collector">
+          <span className="step-number">3</span><div><strong>🧲 글 수집</strong><small>뉴스·웹·Perplexity·쇼츠 → SEO·워드프레스 원고</small></div>
+        </a>
         <div className="utility-menu">
           <a className="nav-item" aria-current={currentPath === "/settings" ? "page" : undefined} href="/settings"><KeyRound size={17} />API키등록·플랫폼연동</a>
           <a className="nav-item" aria-current={currentPath === "/guide" ? "page" : undefined} href="/guide"><BookOpen size={17} />연동 & 사용 매뉴얼</a>

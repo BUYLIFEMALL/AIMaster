@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { APP_NAME } from "@/lib/version";
 import "./globals.css";
 import "./kw.css";
+import "./collector.css";
 
 export const metadata: Metadata = {
   title: `${APP_NAME} | AIMaster`,

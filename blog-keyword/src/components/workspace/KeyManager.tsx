@@ -18,7 +18,7 @@ interface Group {
   createUrl: string;
   signupUrl: string;
   required: boolean;
-  testTarget: "gemini" | "naver" | "ads";
+  testTarget?: "gemini" | "naver" | "ads"; // 없으면 [연결 확인] 버튼을 숨긴다(글 수집용 선택 키)
   guideUrl: string | null;
   guideLabel: string;
   fields: Field[];
@@ -77,6 +77,31 @@ function groups(g: GuideUrls): Group[] {
         { provider: "naver_ads_secret_key", label: "SECRET KEY", secret: true, placeholder: "SECRET KEY" },
         { provider: "naver_ads_customer_id", label: "CUSTOMER ID", secret: false, placeholder: "숫자 고객 ID" },
       ],
+    },
+    // 2026-11-28 🧲 글 수집(선택) — SEO 스튜디오·워드프레스와 같은 공용 키 이름
+    {
+      id: "perplexity",
+      title: "Perplexity (선택 · 글 수집 화제 검색)",
+      platformName: "Perplexity",
+      required: false,
+      hint: "🧲 글 수집의 「화제 검색(Perplexity)」에 사용합니다. 유료이며 회원님 키로 청구됩니다. 다른 블로그 프로그램에 이미 등록했다면 그대로 쓰입니다.",
+      createUrl: "https://www.perplexity.ai/account/api/keys",
+      signupUrl: "https://www.perplexity.ai/",
+      guideUrl: null,
+      guideLabel: "",
+      fields: [{ provider: "perplexity", label: "API 키", secret: true, placeholder: "pplx-..." }],
+    },
+    {
+      id: "youtube",
+      title: "YouTube Data API v3 (선택 · 글 수집 쇼츠 검색)",
+      platformName: "Google Cloud",
+      required: false,
+      hint: "🧲 글 수집의 「유튜브 쇼츠」 검색에 사용합니다. 무료 할당량(검색 1번 약 100유닛)이며 키 제한은 「없음」으로 두세요.",
+      createUrl: "https://console.cloud.google.com/apis/library/youtube.googleapis.com",
+      signupUrl: "https://console.cloud.google.com/apis/credentials",
+      guideUrl: null,
+      guideLabel: "",
+      fields: [{ provider: "youtube_api_key", label: "API 키", secret: true, placeholder: "AIza..." }],
     },
   ];
 }
@@ -248,9 +273,9 @@ function GroupCard({
           <button type="submit" className="primary" disabled={busy || filled.length === 0}>
             {allSet ? "키 바꾸기" : "키 등록"}
           </button>
-          <button type="button" disabled={busy || registered === 0} onClick={test}>
+          {group.testTarget && <button type="button" disabled={busy || registered === 0} onClick={test}>
             연결 확인
-          </button>
+          </button>}
           {registered > 0 && (
             <button type="button" disabled={busy} onClick={remove}>
               <Trash2 size={14} />
