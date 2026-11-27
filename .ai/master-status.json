@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T13:27:37.102Z",
+  "checkedAt": "2026-11-27T13:29:55.110Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -9,10 +9,10 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-QA-GT1-01",
       "title": "틱톡 첫 연결의 현재 승인 정보 조회 격리 후보",
-      "status": "reviewing",
-      "delivery": "fixed_two_path_context_fixture_and_author_logs_verified_gt1_review_sent",
-      "next": "GT1의 고정 두 경로 독립 PG17 시험과 역할·정리 결과 뒤 로컬 반영 여부를 결정한다.",
-      "evidence": "msg_115293792316. 격리 신규 first_link_context 후보/시험 두 경로. 기존 issue와 readBinding 기준으로 sandbox·활성 앱/승인·앱 세대·approval epoch·revision·subject 조회. 키·토큰·봉투 열 접근/반환 제외, 기존 loadAppPair(expectedGeneration)과 같은 세대의 연결은 별도. runner 제한·원시 표 권한 보존, 공유/운영/Lab/외부 OAuth 0. msg_4798c20c268f. base 067cebb2b1066017559b51986add7c0faa6958bc, patch SHA 068ffd9c0405dc5feb371d89496d2621d2a8a81bf4754a17675148410b64ee5b. Master exact 신규 SQL+시험, strict apply, 고정 scope/generation/revision/subject 조건과 runner 제한 확인. 작성자 10/10·기존 13+10+9 로그 SHA 및 잔여 0|0|0 대조. 회원 검증은 서버 전제; 아직 실제 loadAppPair 조립 없음. 변형 6개는 작성자 결과. GT1 msg_bc15ddf441e8 독립 실행 배정 및 수락/결과 대기. 공유 적용·실제 Lab/운영/외부 OAuth 0."
+      "status": "in_progress",
+      "delivery": "gt1_independent_ten_pass_exact_two_path_local_integration_sent",
+      "next": "Claude-sns가 격리 SQL 후보와 시험 두 경로만 공유 로컬에 반영하고 커밋·점유 해제를 제출한다.",
+      "evidence": "msg_115293792316. 격리 신규 first_link_context 후보/시험 두 경로. 기존 issue와 readBinding 기준으로 sandbox·활성 앱/승인·앱 세대·approval epoch·revision·subject 조회. 키·토큰·봉투 열 접근/반환 제외, 기존 loadAppPair(expectedGeneration)과 같은 세대의 연결은 별도. runner 제한·원시 표 권한 보존, 공유/운영/Lab/외부 OAuth 0. msg_4798c20c268f. base 067cebb2b1066017559b51986add7c0faa6958bc, patch SHA 068ffd9c0405dc5feb371d89496d2621d2a8a81bf4754a17675148410b64ee5b. Master exact 신규 SQL+시험, strict apply, 고정 scope/generation/revision/subject 조건과 runner 제한 확인. 작성자 10/10·기존 13+10+9 로그 SHA 및 잔여 0|0|0 대조. 회원 검증은 서버 전제; 아직 실제 loadAppPair 조립 없음. 변형 6개는 작성자 결과. GT1 msg_bc15ddf441e8 독립 실행 배정 및 수락/결과 대기. 공유 적용·실제 Lab/운영/외부 OAuth 0. GT1 msg_97e3d0ccf8d5와 SNS msg_952aa04976bc 동일 결과 한 건. Master GT1 TEMP raw SHA 79f0c4abc2fb06f78c495117ca751d0d5e45285f31669d19a8bd85219ba2108f / result.json SHA a068c4ad0d66b3ebc957970411d3a95f1e4e2eb7116051e9ff07f625b7af78cc, TAP 10/10/skip 0·exit 0, PG17.11 local socket·컨테이너 exited 복귀 및 0|0|0 직접 대조. 신규 2경로 patch SHA·strict 적용 확인. 로컬 반영 msg_59ffd9216326, 참조 3 SQL+가드 동일, 구문/지문·커밋 확인 대기. p_user 신뢰 서버 보장은 실제 조립으로 별도, loadAppPair 및 운영/Lab 0."
     },
     {
       "task_id": "AIF-TIKTOK-PENDING-STATE-BINDING-FIXTURE",
