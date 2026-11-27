@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T09:34:03.705Z",
+  "checkedAt": "2026-11-27T09:35:53.346Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -6831,7 +6831,7 @@
       "title": "부동산 추가 개선 순차 진행",
       "status": "running",
       "delivery": "local_independent_acceptance_real_screen_db_pending",
-      "evidence": "msg_c042ddbde7d9·481829768·msg_d71d13d13791·msg_8689d9857513·8767db0a8·msg_51fbe0b8b070·msg_611c47959bd0·msg_6898c765a184·msg_11e579abb78b·63e7c429f·a6544db4e·msg_37fee34e31a2·msg_fd4070a962c7·msg_812736bb6257·msg_c4f750983a84·e7084ca24·msg_ed97e4233323·msg_557c23dbeb70·msg_aa5d5224bad6·msg_0383dfa7adbe·dab9d80e1·msg_fef16dc91fd1·msg_3d838ec1338e·msg_ca348a97c6ce·.ai/results/RE-20261119-CROSS-COMMERCIAL-CX-QA-01.md·msg_292f3841389f·a6e11f679·msg_eaab1602a473·msg_0a5e1faf648c·msg_e9656d3909fb",
+      "evidence": "msg_c042ddbde7d9·481829768·msg_d71d13d13791·msg_8689d9857513·8767db0a8·msg_51fbe0b8b070·msg_611c47959bd0·msg_6898c765a184·msg_11e579abb78b·63e7c429f·a6544db4e·msg_37fee34e31a2·msg_fd4070a962c7·msg_812736bb6257·msg_c4f750983a84·e7084ca24·msg_ed97e4233323·msg_557c23dbeb70·msg_aa5d5224bad6·msg_0383dfa7adbe·dab9d80e1·msg_fef16dc91fd1·msg_3d838ec1338e·msg_ca348a97c6ce·.ai/results/RE-20261119-CROSS-COMMERCIAL-CX-QA-01.md·msg_292f3841389f·a6e11f679·msg_eaab1602a473·msg_0a5e1faf648c·msg_e9656d3909fb msg_85d1fa175659에 따른 주인님 재개 지시 보고. Realty는 기존 msg_1b8b7a70016f의 real_estate_sales Perplexity 원문 차단 검토를 고정 90fc94af9/current로 읽기 전용 착수. 기존 EXT·운영 작업 및 별도 제품 수정은 새 범위가 아님.",
       "next": "Local linkage work accepted from existing evidence; actual screen and DB permission validation plus deployment remain pending, CRM plan is the routed next candidate. Do not claim operational completion; await authorized screen/DB stage.",
       "lastReviewedAt": "2026-11-18T19:53:31.653Z",
       "sha": "a6e11f679"
@@ -8500,7 +8500,7 @@
       "delivery": "exact_five_new_paths_local_commit_and_release_verified",
       "scopeRef": "ai-influencer-studio/tests/sql/gallery_{photo_cleanup_gate,photo_clear_cursor,video_index_backfill,video_member_lease,video_photo_source}.check.mjs",
       "next": "A–D 고정판의 실제 DB·앱 회귀·기존 writer 종료·회원 잠금 활성화는 각각 승인 대기다.",
-      "evidence": "Fixed app 6b51f82f773c35872d3f506a7439bffff9b4218d, scope msg_cfa5ee35213b. msg_3575d7911848 static current C source confirms the five files absent and frozen candidates match; expected D app tree f9718eef64e5f6a220f30e71ee49d4a34d54623b, execution results pending. msg_d443de4273e1. Synthetic 6+6+6+1+5=24/24, result JSON 3181baa7511bccb75edbd31f77d1c16199a00014875f81a974166ae6b91ed9fd and patch b2d4b7a302cf3f141fce02462783a9c2db1ec06477adec507fd3409d6faf02e7 verified, strict current apply check. Expected app tree f9718eef64e5f6a220f30e71ee49d4a34d54623b. msg_199c44d26e58: 이미지 해제 뒤 AIF 기준 트리 6b51f82f773c35872d3f506a7439bffff9b4218d·clean·패치 b2d4b7a302cf3f141fce02462783a9c2db1ec06477adec507fd3409d6faf02e7 적용 검사 일치. 등록 43539ca5d, 실제 전달 msg_e3c8bc4d8753. 수락/커밋/해제 응답 대기. msg_72361d6b5807 + msg_5566b9a205fa. 커밋 83ebf83b83ba2422be2a8b476e95131b55d45f48, 결과 앱 트리 f9718eef64e5f6a220f30e71ee49d4a34d54623b 확인. 다섯 신규 경로·blob 5/5·AIF clean. 작성자 편집 점유 해제 및 Video 독립 대조. 읽기 전용 후속 전달 msg_47109b01f75e. msg_924ea9ed5e4a: AIF-Gallery-AD-Approval-20261127.md SHA-256 9d64cdbf8fd312befd8e84df297c780bca26c0e0c7c5ec44220fe9dccea35ab3 확인. v1.41 공개 안내 리비전은 별도."
+      "evidence": "Fixed app 6b51f82f773c35872d3f506a7439bffff9b4218d, scope msg_cfa5ee35213b. msg_3575d7911848 static current C source confirms the five files absent and frozen candidates match; expected D app tree f9718eef64e5f6a220f30e71ee49d4a34d54623b, execution results pending. msg_d443de4273e1. Synthetic 6+6+6+1+5=24/24, result JSON 3181baa7511bccb75edbd31f77d1c16199a00014875f81a974166ae6b91ed9fd and patch b2d4b7a302cf3f141fce02462783a9c2db1ec06477adec507fd3409d6faf02e7 verified, strict current apply check. Expected app tree f9718eef64e5f6a220f30e71ee49d4a34d54623b. msg_199c44d26e58: 이미지 해제 뒤 AIF 기준 트리 6b51f82f773c35872d3f506a7439bffff9b4218d·clean·패치 b2d4b7a302cf3f141fce02462783a9c2db1ec06477adec507fd3409d6faf02e7 적용 검사 일치. 등록 43539ca5d, 실제 전달 msg_e3c8bc4d8753. 수락/커밋/해제 응답 대기. msg_72361d6b5807 + msg_5566b9a205fa. 커밋 83ebf83b83ba2422be2a8b476e95131b55d45f48, 결과 앱 트리 f9718eef64e5f6a220f30e71ee49d4a34d54623b 확인. 다섯 신규 경로·blob 5/5·AIF clean. 작성자 편집 점유 해제 및 Video 독립 대조. 읽기 전용 후속 전달 msg_47109b01f75e. msg_924ea9ed5e4a: AIF-Gallery-AD-Approval-20261127.md SHA-256 9d64cdbf8fd312befd8e84df297c780bca26c0e0c7c5ec44220fe9dccea35ab3 확인. v1.41 공개 안내 리비전은 별도. msg_d50d11a4e7f3: Claude-sns 복귀 공지 term_8cbca402-ae49-4464-90c0-e69f3ecd71b1. 진행 중 AIF A–D/v1.41은 Codex-sns 유지. Claude-sns는 미배정 웹툰/4컷 우선 읽기 검토, 별도 파일 점유와 역할 분리."
     },
     {
       "task_id": "MOV-AVS-AIF-SOURCE-REF-ISOLATED-ROUTE",

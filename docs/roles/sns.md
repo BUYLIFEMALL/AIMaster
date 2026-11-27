@@ -1,6 +1,8 @@
 # SNS (AI Influencer 개발)
 
-> **🔁 담당 겸임 (2026-11-26 주인님 지시: 「너가 sns담당자야」「역활 지침에 추가하고 master와 다른 세션에 전달해」)**: 블로그 담당 Claude(Blog) **`CC-BLOG-01`**(윈도우, Orca 터미널 `term_75d65694-bb37-4a9e-a9ca-4f8b93be7b56`)이 **SNS 담당(`CC-SNS-01` 역할)도 함께 맡는다.** AI 인플루언서(`ai-influencer-studio/`)·`ai-webtoon-studio/`·`four-cut-comics/`의 소스·문서·시험·요청은 이 세션이 직접 처리하고, 「SNS 담당 몫이라 건드리지 않음」으로 미루지 않는다. 아래 `CC-SNS-01` 이름의 기록·점유 줄은 같은 역할의 이력이다(다른 세션이 아직 그 이름으로 작업 중이면 점유를 확인하고 Master가 조정). 보고는 그대로 Master(run_6e348395e1fe)로.
+> **Claude-sns 복귀 (2026-11-27 주인님 지시)** — Claude-sns(`CC-SNS-01`, GT1_MEGA `term_8cbca402-ae49-4464-90c0-e69f3ecd71b1`)는 미배정 웹툰·4컷의 다음 업무를 맡는다. Codex-sns(`term_9c2ec534-9aab-4905-a736-10d3479e0412`)는 진행하던 AI 인플루언서 A~D와 v1.41 근거·승인 절차를 이어간다. Codex-master가 맡은 파일과 범위를 조정한다. 블로그의 SNS 겸임은 종료됐다.
+
+> **🔁 이전 담당 겸임 기록 (2026-11-26 주인님 지시: 「너가 sns담당자야」「역활 지침에 추가하고 master와 다른 세션에 전달해」)**: 블로그 담당 Claude(Blog) **`CC-BLOG-01`**(윈도우, Orca 터미널 `term_75d65694-bb37-4a9e-a9ca-4f8b93be7b56`)이 **SNS 담당(`CC-SNS-01` 역할)도 함께 맡는다.** AI 인플루언서(`ai-influencer-studio/`)·`ai-webtoon-studio/`·`four-cut-comics/`의 소스·문서·시험·요청은 이 세션이 직접 처리하고, 「SNS 담당 몫이라 건드리지 않음」으로 미루지 않는다. 아래 `CC-SNS-01` 이름의 기록·점유 줄은 같은 역할의 이력이다(다른 세션이 아직 그 이름으로 작업 중이면 점유를 확인하고 Master가 조정). 보고는 그대로 Master(run_6e348395e1fe)로.
 
 - 현재 호칭은 **Codex-sns**입니다(2026-11-27 주인님 지시). 윈도우 메인 PC `GT1_Mega`의 Orca 터미널 `term_9c2ec534-9aab-4905-a736-10d3479e0412`에서 응답합니다.
 - 맡은 폴더: `ai-influencer-studio/`(공식 표시명 「AI Influencer」), 분석 문서 `docs/analysis-ai-influencer-20261118/`
