@@ -15,6 +15,22 @@ const DISPLAY_NAME = "AIMaster-MyPC-Engine"; // 2026-11-25 주인님 결정(「�
 // 윈도우 자동 실행 등록(HKCU Run) 값 이름·인수 — 0.8.6까지 기본값으로 쓰인 그 값에 고정해 표시명과 분리(이름이 바뀌어 옛 등록이 남는 일 방지)
 const AUTOSTART = { name: "electron.app.AI 무료음악 자동화 엔진", args: ["--hidden"] };
 const LATEST_URL = `${SITE}/downloads/engine-latest.json`;
+// 새 버전 받기 주소 — 공개 목록의 url은 같은 사이트 상대 경로(/downloads/…exe, 무료이미지도 이 모양만 받음)라 사이트 주소를 붙여
+// 완성한다. 정식 HTTPS 사이트·/downloads/ 아래 .exe 하나만 허용하고, 그 밖은 null(2026-11-27 ENGINE-UPDATE-UI-WINDOWS:
+// 상대 경로를 그대로 openExternal에 넘겨 아무것도 받지 못하던 결함)
+const SITE_ORIGIN = new URL(SITE).origin;
+function downloadUrl(raw) {
+  if (typeof raw !== "string" || !raw) return null;
+  let u;
+  try {
+    u = new URL(raw, SITE);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:" || u.origin !== SITE_ORIGIN || u.username || u.password || u.search || u.hash) return null;
+  if (!/^\/downloads\/[A-Za-z0-9._-]+\.exe$/.test(u.pathname)) return null;
+  return u.href;
+}
 const PORT = 47821;
 const STATUS_URL = `http://127.0.0.1:${PORT}/status`;
 const DATA_DIR = process.env.FMS_DATA_DIR || (process.platform === "win32"
@@ -76,7 +92,8 @@ function setAutoStart(on) {
 }
 
 function push(state) {
-  win?.webContents.send("state", { ...shell_, autoStart: autoStart(), version: app.getVersion(), platform: process.platform, ...state });
+  // 끌 때 창이 먼저 사라진 뒤 엔진 종료 기록이 오면 파괴된 창에 보내 예외가 났다(맥 「Object has been destroyed」, 2026-11-27)
+  if (win && !win.isDestroyed()) win.webContents.send("state", { ...shell_, autoStart: autoStart(), version: app.getVersion(), platform: process.platform, ...state });
   updateTray();
 }
 
@@ -253,7 +270,7 @@ function showWindow() {
       if (STARTUP_READ_VERIFICATION) return;
       // 개발 확인용: FMS_DESKTOP_SNAPSHOT=<파일.png>이면 8초 뒤 창 화면을 저장한다(화면 캡처가 막힌 환경에서 모양 확인)
       const snap = process.env.FMS_DESKTOP_SNAPSHOT;
-      if (snap) setTimeout(() => win.webContents.capturePage().then((img) => fs.writeFileSync(snap, img.toPNG()), () => {}), 8000);
+      if (snap) setTimeout(() => win && !win.isDestroyed() && win.webContents.capturePage().then((img) => fs.writeFileSync(snap, img.toPNG()), () => {}), 8000);
     });
     // X는 숨기기만 — 완전히 끄려면 [끄기]
     win.on("close", (e) => {
@@ -261,6 +278,10 @@ function showWindow() {
         e.preventDefault();
         win.hide();
       }
+    });
+    // 창이 실제로 사라지면 참조를 비운다(다음 showWindow가 새 창을 만들고, push는 보내지 않는다)
+    win.on("closed", () => {
+      win = null;
     });
   }
   win.show();
@@ -273,6 +294,24 @@ function quitAll() {
   app.quit();
 }
 
+/** 새 버전 받기 — 주소가 올바르지 않거나 열지 못하면 상태 창에 알리고 false */
+async function openDownload() {
+  const fail = (why) => {
+    shell_.message = `새 버전 설치 파일을 열지 못했습니다(${why}). 음악 사이트의 「내 PC 엔진」 화면에서 [설치 파일 받기]로 받아 주세요.`;
+    push();
+    return false;
+  };
+  if (!shell_.latest) return fail("새 버전 정보 없음");
+  const url = downloadUrl(shell_.latest.url);
+  if (!url) return fail("받기 주소가 올바르지 않음");
+  try {
+    await shell.openExternal(url);
+  } catch {
+    return fail("브라우저를 열지 못함");
+  }
+  return true;
+}
+
 ipcMain.handle("action", async (_e, name, value) => {
   if (name === "site") return shell.openExternal(SITE);
   if (name === "engine-page") return shell.openExternal(`${SITE}/engine`);
@@ -282,7 +321,7 @@ ipcMain.handle("action", async (_e, name, value) => {
   if (name === "logs") return shell.openPath(DATA_DIR);
   if (name === "restart") return restartEngine();
   if (name === "autostart") return (setAutoStart(!!value), push());
-  if (name === "download" && shell_.latest?.url) return shell.openExternal(shell_.latest.url);
+  if (name === "download") return openDownload();
   if (name === "quit") return quitAll();
 });
 
