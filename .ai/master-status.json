@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T09:01:51.347Z",
+  "checkedAt": "2026-11-27T09:04:34.033Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -8,10 +8,10 @@
       "owner": "CC-B2B-BACK-01",
       "reviewer": "CX-MASTER-01",
       "title": "B2B 비카드 부분 취소 버전·권한 경계",
-      "status": "dispatched",
-      "delivery": "isolated_0113_supplier_trigger_result_guard_handoff_sent",
-      "next": "동일 스냅샷에서 산출한 공급사별 배송비와 기존 0060 트리거 결과를 비교하고 차이가 날 때 모든 업무 쓰기와 영수증이 되돌아가는지 Backend가 합성 검증한다.",
-      "evidence": "msg_0ee72328a964 report SHA-256 238fc472c99b21c9bfcfe897eb8e6eb3fe216ad70d4f17a3ed77e695dafd4414, follow-up msg_cd668cf9f264 queued due to unsent terminal text. msg_4ca0bf47b7aa Sub remote delivery unverified; shared orders detail/partial cancel/v3 remain WIP; confirmation dialog tracked callers five form + two callback; eighth is untracked. msg_e751d60ce101 proposed collision-free 0112, report SHA 02182c0f0deceeb10e97fac71f2ac8ff1c4bbdc6e075a723254445c0ae7d0cb0 and migrations tree 0ced14646572747005554ceac8b6ac03772c9b88 verified. Existing shared order page and partial form dirty preserved. 9fd39079b 등록 뒤 msg_7bb9f6699719로 격리 0112 신규 두 경로 전달. msg_3bb5e73aeccf: PG17 합성 20/20. 후보 migration tree ca9ad626255c088993591cd66d6dbb479f51ff22. Master 패치/문서/하위 실행 로그 SHA-256, 현 기준 migration tree 0ced14646572747005554ceac8b6ac03772c9b88 및 적용 검사 대조. Workspace 08a8a7a17 및 점유 해제 뒤 Master가 기준 migration 트리와 새 두 경로 부재, 기존 패치 적용 검사 재확인 후 공유 등록. 등록 f56600aed 뒤 기존 Backend 로컬 Orca 단말에 msg_bc8cec340108 전달. 별도 Workspace 원격 Sub 알림 msg_632e07331ce6은 수신 미확인이며 중복 편집을 배정하지 않았다. msg_07a2c5f2d8a0: 7b8f5498ec2c527ee6245e7f87431c17c94e1a5f, 0112/시나리오 blob 2/2, migration tree ca9ad626255c088993591cd66d6dbb479f51ff22, 보고서 SHA-256 f54af8e877fb53adefb79fe2984a08ad9611dfbf61afb510bbad965f6ae54697 대조. 담당 점유 해제. 읽기 전용 쓰기 단계 범위 전달 msg_0f8b7bd85fe8. msg_fd67d5f81c1a 읽기 전용 검토 SHA-256 8ac853d75e1df58b7dbb3f4b033197c33fdc5c488760ff9e2de4742fd0265f88 확인. 기존 비카드 성공 오표시 위험/0029 카드 내부 호출 의존성 확인. 기준 migration tree ca9ad626255c088993591cd66d6dbb479f51ff22, 등록 두 신규 격리 경로 0113_order_partial_cancel_idempotency.sql 및 scenario-0113-partial-cancel-idempotency.sql. 레거시·카드 정의와 ACL 유지, 공유 반영·활성화는 전환 계획이 확보될 때까지 보류. 9a62f4fd0 뒤 격리 두 신규 경로 전달 msg_5ec45b4fc3bc. msg_d0c1af451984: 0008의 FK 없는 정책 ID 및 0065/0038의 별도 조회 확인. 0112와 같은 버전과 배송/쿠폰 값을 한 읽기에서 확보하는 제한적 별도 계산을 격리 두 경로로 승인. 정책 부재·동시 변경/권한·금액 대조 필수. 공유 반영/전환은 기존 별도 승인 경계 유지. 81d10d578 등록 뒤 승인 전달 msg_6d7353c41c3f. msg_5bed56aa347d: 0060 AFTER UPDATE OF shipping_fee는 배송비가 같은 UPDATE에도 재조회하고 공급사별 amount를 upsert한다. 트리거는 유지. 신규 두 격리 파일 안에서만 같은 스냅샷 기반 예상 행 집합과 실제 금액 비교를 승인. 0112 버전에 supplier_id/수취인 zip 기반 지역/정산 선행 행 등이 직접 묶이지 않는 경계는 별도 검증 및 통합 전 판정 대상. 0c2afca8c 뒤 결과 검증 격리 승인 전달 msg_6b7e7be4c0ac."
+      "status": "reviewing",
+      "delivery": "isolated_two_0113_paths_40of40_verified_transition_pending",
+      "next": "Backend가 고정 0113 독립 검수 전달본과 실행 시점/화면 시점·구형 및 카드 전환 경계를 실제 결과에 맞춰 고정한다. 공유 반영은 대기다.",
+      "evidence": "msg_0ee72328a964 report SHA-256 238fc472c99b21c9bfcfe897eb8e6eb3fe216ad70d4f17a3ed77e695dafd4414, follow-up msg_cd668cf9f264 queued due to unsent terminal text. msg_4ca0bf47b7aa Sub remote delivery unverified; shared orders detail/partial cancel/v3 remain WIP; confirmation dialog tracked callers five form + two callback; eighth is untracked. msg_e751d60ce101 proposed collision-free 0112, report SHA 02182c0f0deceeb10e97fac71f2ac8ff1c4bbdc6e075a723254445c0ae7d0cb0 and migrations tree 0ced14646572747005554ceac8b6ac03772c9b88 verified. Existing shared order page and partial form dirty preserved. 9fd39079b 등록 뒤 msg_7bb9f6699719로 격리 0112 신규 두 경로 전달. msg_3bb5e73aeccf: PG17 합성 20/20. 후보 migration tree ca9ad626255c088993591cd66d6dbb479f51ff22. Master 패치/문서/하위 실행 로그 SHA-256, 현 기준 migration tree 0ced14646572747005554ceac8b6ac03772c9b88 및 적용 검사 대조. Workspace 08a8a7a17 및 점유 해제 뒤 Master가 기준 migration 트리와 새 두 경로 부재, 기존 패치 적용 검사 재확인 후 공유 등록. 등록 f56600aed 뒤 기존 Backend 로컬 Orca 단말에 msg_bc8cec340108 전달. 별도 Workspace 원격 Sub 알림 msg_632e07331ce6은 수신 미확인이며 중복 편집을 배정하지 않았다. msg_07a2c5f2d8a0: 7b8f5498ec2c527ee6245e7f87431c17c94e1a5f, 0112/시나리오 blob 2/2, migration tree ca9ad626255c088993591cd66d6dbb479f51ff22, 보고서 SHA-256 f54af8e877fb53adefb79fe2984a08ad9611dfbf61afb510bbad965f6ae54697 대조. 담당 점유 해제. 읽기 전용 쓰기 단계 범위 전달 msg_0f8b7bd85fe8. msg_fd67d5f81c1a 읽기 전용 검토 SHA-256 8ac853d75e1df58b7dbb3f4b033197c33fdc5c488760ff9e2de4742fd0265f88 확인. 기존 비카드 성공 오표시 위험/0029 카드 내부 호출 의존성 확인. 기준 migration tree ca9ad626255c088993591cd66d6dbb479f51ff22, 등록 두 신규 격리 경로 0113_order_partial_cancel_idempotency.sql 및 scenario-0113-partial-cancel-idempotency.sql. 레거시·카드 정의와 ACL 유지, 공유 반영·활성화는 전환 계획이 확보될 때까지 보류. 9a62f4fd0 뒤 격리 두 신규 경로 전달 msg_5ec45b4fc3bc. msg_d0c1af451984: 0008의 FK 없는 정책 ID 및 0065/0038의 별도 조회 확인. 0112와 같은 버전과 배송/쿠폰 값을 한 읽기에서 확보하는 제한적 별도 계산을 격리 두 경로로 승인. 정책 부재·동시 변경/권한·금액 대조 필수. 공유 반영/전환은 기존 별도 승인 경계 유지. 81d10d578 등록 뒤 승인 전달 msg_6d7353c41c3f. msg_5bed56aa347d: 0060 AFTER UPDATE OF shipping_fee는 배송비가 같은 UPDATE에도 재조회하고 공급사별 amount를 upsert한다. 트리거는 유지. 신규 두 격리 파일 안에서만 같은 스냅샷 기반 예상 행 집합과 실제 금액 비교를 승인. 0112 버전에 supplier_id/수취인 zip 기반 지역/정산 선행 행 등이 직접 묶이지 않는 경계는 별도 검증 및 통합 전 판정 대상. 0c2afca8c 뒤 결과 검증 격리 승인 전달 msg_6b7e7be4c0ac. msg_5d57b3b6b372: PG17 합성 시나리오 30/30 + 경합 10/10, 패치 a57a3907b50f0438b407df8cb82a47cab1f906ff54a2c9c93be2c22d37d6c5e0, 보고서 66f0d51d040a388b44f11b1deb5b17ee351106b81e453f5222652df55c49827c, 로그/카탈로그 SHA 및 두 신규 경로 strict 적용 대조. 기준 81d10d578, 결과 migration tree 84a79d0a75a4a56bac90ffbfddde797c1e0674d7. 0112 화면 토큰에 공급사 참조·우편번호 지역·선행 공급사 배송비 행이 없고 기존 공개 비카드/카드 경로가 유지된다."
     },
     {
       "task_id": "B2B-FRONT-LOCAL-CANDIDATE-INPUT-RECONCILIATION",
@@ -6906,11 +6906,23 @@
       "owner": "AG-UI-01",
       "reviewer": "CX-MASTER-01",
       "title": "관리자 상품 목록·메시지 로그 접근성",
-      "status": "in_progress",
-      "delivery": "two_page_paths_shared_local_scope_registered",
+      "status": "done",
+      "delivery": "two_exact_page_paths_local_integration_and_release_verified",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/{products/page.tsx,messages/log/page.tsx}",
-      "next": "AG-UI가 고정 패치의 두 페이지를 공유 로컬 반영 후 결과 blob 및 clean과 해제를 보고한다.",
-      "evidence": "msg_c6d623ded864. 고정 mall tree 1104a7d65a328c83bf6b6ab2097fc712d9699610. 2 clean base blobs 3bfe0c60946cae7f11ced8a7fddfde64a0fab63f / cd375176ffdcafcb74b80756408927cbb252020c. 기존 보고서 dcd2ca97d5611fcff307e69adeee46ab4a168ba65a3d4cbf94696a687b8e75a6 확인. 공급사 공용 products/banana-send.tsx 버튼은 별도. c1aaa23c5 뒤 격리 전달 msg_b5846070f568. msg_60a63d7a0fdf: 375px 상품 범위 9/9 및 메시지 3/3 44px, 상품 이름 추가, 두 화면 넘침 0과 타입 검사. 고정 patch 437bb5531bfcdc20696de132060852ec6e5ac98ba21f12dc9d931fb7a3837535, JSON cfe1a8e76fc0418e558ea7f31d7134c2cf71726492b592a595ff5e30978ccb49 및 두 캡처, strict 적용과 2경로 clean 확인. 기대 blob f9d90f025cfe3f1d7502c47ff0058443fabdd8bb / 4c91eb1975e519b8a008fbd46362c6a4d665417e. 공급사 송신 버튼 30px 별도."
+      "next": "공용 송신 버튼의 후속은 B2B-ADMINUI-SHARED-BANANA-SEND-TOUCH에서 추적한다.",
+      "evidence": "msg_c6d623ded864. 고정 mall tree 1104a7d65a328c83bf6b6ab2097fc712d9699610. 2 clean base blobs 3bfe0c60946cae7f11ced8a7fddfde64a0fab63f / cd375176ffdcafcb74b80756408927cbb252020c. 기존 보고서 dcd2ca97d5611fcff307e69adeee46ab4a168ba65a3d4cbf94696a687b8e75a6 확인. 공급사 공용 products/banana-send.tsx 버튼은 별도. c1aaa23c5 뒤 격리 전달 msg_b5846070f568. msg_60a63d7a0fdf: 375px 상품 범위 9/9 및 메시지 3/3 44px, 상품 이름 추가, 두 화면 넘침 0과 타입 검사. 고정 patch 437bb5531bfcdc20696de132060852ec6e5ac98ba21f12dc9d931fb7a3837535, JSON cfe1a8e76fc0418e558ea7f31d7134c2cf71726492b592a595ff5e30978ccb49 및 두 캡처, strict 적용과 2경로 clean 확인. 기대 blob f9d90f025cfe3f1d7502c47ff0058443fabdd8bb / 4c91eb1975e519b8a008fbd46362c6a4d665417e. 공급사 송신 버튼 30px 별도. ca9984842 뒤 전달 msg_276f26a1043c 및 msg_08c242592d22: 552376a9e492ee5d71532778b33ae9e2a38bb3da, 정확 2경로, blob 2/2, mall tree c992192e16dddb86526d7e797a4e038637d4afbf 및 clean, 점유 해제 확인."
+    },
+    {
+      "task_id": "B2B-ADMINUI-SHARED-BANANA-SEND-TOUCH",
+      "parent_task_id": "B2B-20261119-ADMINUI",
+      "owner": "AG-UI-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "관리자·공급사 공용 사진 송신 버튼 크기",
+      "status": "in_progress",
+      "delivery": "one_shared_component_isolated_scope_registered",
+      "scopeRef": "mall-builder/src/app/s/[store]/admin/products/banana-send.tsx",
+      "next": "공용 버튼 30px를 격리 44px 후보로 만들고 두 호출 화면을 각각 합성 확인한다.",
+      "evidence": "552376a9e mall tree c992192e16dddb86526d7e797a4e038637d4afbf. banana-send.tsx 기준 e31ae6ee86db8b806bcca1c5d42e66cf6cce81d1 clean. 두 호출자는 admin/products/page.tsx 및 supplier/products/page.tsx(0238c9e5d2b98ae79dc3653d9e090c2baa4c5345). 두 호출 페이지는 읽기 전용."
     },
     {
       "task_id": "B2B-ADMINUI-ORDER-GUEST-BADGE-LABELS",
