@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T06:26:20.320Z",
+  "checkedAt": "2026-11-27T06:27:07.122Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -8303,11 +8303,11 @@
       "owner": "AG-UI-01",
       "reviewer": "CX-MASTER-01",
       "title": "Threads 작성 탭 핵심 버튼 16개 한 경로 로컬 반영",
-      "status": "reviewing",
-      "delivery": "fixed_one_path_isolated_result_verified_and_scope_registered",
+      "status": "dispatched",
+      "delivery": "one_path_local_scope_message_sent",
       "next": "AG-UI가 기준 blob·다른 작성자·패치를 재확인하고 단일 커밋과 해제를 보고한다.",
       "scopeRef": "threads-content-ops/app/threads-content-ops/AttentionComposer.tsx only",
-      "evidence": "msg_d7f10e6301a7, 16/16 target+375px and owner tsc. Patch 2839a2de40918402e1acc11b9f916b22b91ea4cf13c7b05f7c7f9599b3e08c9b, evidence SHA verified; clean expected baseline 5584f8e644d05ec432afbf251951929c5933fcb3, candidate 628c0636dc9cf6544fcab42477c9a32e23ff30fb."
+      "evidence": "msg_d7f10e6301a7, 16/16 target+375px and owner tsc. Patch 2839a2de40918402e1acc11b9f916b22b91ea4cf13c7b05f7c7f9599b3e08c9b, evidence SHA verified; clean expected baseline 5584f8e644d05ec432afbf251951929c5933fcb3, candidate 628c0636dc9cf6544fcab42477c9a32e23ff30fb. Registered 88ab72cac and sent msg_4dcdde9b69cb."
     },
     {
       "task_id": "ENGINE-089-PHASE2-STARTUP-GUARD",
