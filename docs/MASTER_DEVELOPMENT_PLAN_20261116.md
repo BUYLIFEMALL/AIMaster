@@ -4035,3 +4035,6 @@ AG-UI가 사용자 지시로 제출한 [발견 사항 8건](BACKLOG_20261127_AG_
 - **다음 공유 파일 등록.** Codex-sns에 단계 D의 `ai-influencer-studio/tests/sql/` 아래 신규 파일 다섯 경로를 등록한다. `gallery_photo_cleanup_gate.check.mjs`, `gallery_photo_clear_cursor.check.mjs`, `gallery_video_index_backfill.check.mjs`, `gallery_video_member_lease.check.mjs`, `gallery_video_photo_source.check.mjs`. 해제 후 고정 기준 앱 트리와 patch SHA-256을 대조했고 적용 검사 통과. 범위는 24/24 검증한 로컬 회귀 파일이며 SQL 실행, 설정 활성화, 배포는 별도다. AG-UI 네 경로는 D 반영과 해제 후 순서다.
 - **Backend 0112 격리 배정 전달.** `msg_7bb9f6699719`로 기존 비카드 부분취소 경로의 관리자 읽기 스냅샷 신규 두 파일 검증을 배정했다. 공유 주문 상세 및 부분취소 폼 점유는 유지한다.
 - **Music 0.8.9 표준 오류 수집 계약 합성 31/31.** `msg_09eb48259234`의 격리 변경 두 경로, 패치·TAP·결과 문서 SHA-256을 대조했다. 캡처 상한 32,768B 및 종료 증거를 합성 검증했다. 다음 Music 작업은 이 결과를 고정한 독립 검수 전달본이다. 실제 FFmpeg/Win32 종료·NTFS 설치 및 APFS 실기는 기기별 검수로 남아 있다.
+
+- **작업 전달.** SNS 단계 D `msg_e3c8bc4d8753`, Music 표준 오류 캡처 독립 검수 전달본 `msg_b9f7fe66b63b`. 각 전달에 대한 수락과 결과를 기다린다.
+- **Workspace ZIP 루프백 Chrome 검수 완료.** `msg_380cfb62647a`에서 고정 `174c14d03`의 실제 ImportPanel에 지정 ZIP 122,605,699B를 원본에서 선택. 루프백 업로드·가져오기 각 1회 200, 초과 첨부 1건 제외 안내와 완료·결과 열기 확인. 선택 버튼 키보드 포커스, 진행 역할, 상태 알림은 기존 Workspace 담당에게 `ai-work-workspace/src/litpage/web/features/import/ImportPanel.tsx` 1경로 격리 후보로 등록한다. 실제 인증 및 저장 검수는 승인된 Preview 환경 확보 후 진행한다.
