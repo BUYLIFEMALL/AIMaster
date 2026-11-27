@@ -16,6 +16,7 @@
 ### 마무리까지 남은 일 (순서)
 1. [ ] **v1.41 기록 맞추기** — 역할 파일은 「v1.41 운영 전환 `dpl_DN1sEnTUzx2CMbEXQee6M2wKgHYp`」인데 코드 `lib/version.ts`는 v1.40, 운영 카탈로그도 v1.40. 실제 운영 버전 확인 뒤 코드·DB `programs.version`을 같은 값으로(빌드 없이 기록만인지 Master 확인)
 2. [ ] **갤러리 개별 삭제 연결** — 격리 후보 A~D를 화면·쓰기 경로에 연결, 확인한 항목만 삭제·실패 시 성공 표시 금지 → 독립 검수(맥미니) → 다음 배포 묶음
+   - ⚠️ **배포 순서 주의(2026-11-27 Claude-sns 읽기 확인)**: 공유 HEAD는 이미 단계 C(`bee79f7b2`)로 사진 원본 저장(`historyStore.ts` 72행 `aif_gallery_step`, 없으면 「Photo gate unavailable」)·사진/영상 삭제·영상 시작(`video-ai/route.ts` `aif_video_member_lease_*`)이 새 DB 함수를 부른다. 운영 DB에는 `aif_private` 스키마·두 함수·`aif_gallery_gate_owner` 역할이 **모두 0개**. → 후보 SQL(`tests/sql/candidates/gallery_delete_gate_candidate.sql`·`gallery_video_member_lease_candidate.sql`) 운영 적용 **전에** 지금 HEAD로 배포하면 사진 원본 저장·삭제·AI 영상 시작이 막힌다. 다음 배포는 SQL 적용 뒤, 또는 v1.41 운영 소스 기준 별도 묶음으로.
 3. [ ] **캐릭터 자료 이관·새 저장 켜기** — 이관 실행·임시 파일 회수 연결, 중앙 정리 예외(`library/persona/`) 확인 뒤 `AIF_PERSONA_STORE` 켜기(Master 실행 순번)
 4. [ ] **페르소나 Lab 확인** — Supabase DEV 연결 권한(주인님, 요청함 `12f0acec`)
 5. [ ] **0077 쇼핑몰 용량 귀속**(다른 담당·Master) — 인플루언서 D2와는 독립, 완료 여부만 확인
