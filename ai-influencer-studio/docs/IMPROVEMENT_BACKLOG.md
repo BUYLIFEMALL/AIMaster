@@ -26,7 +26,7 @@
 6-1. [ ] **틱톡 올리기** (2026-11-27 Claude-sns 상태 확인 — `docs/RESEARCH_20261124_TIKTOK_OFFICIAL_API.md`)
    - 결정 완료(2026-11-25 주인님 「진행해」): **초안 보내기 `video.upload` + 회원 본인 TikTok 앱**(바로 게시·공용 앱 아님).
    - 코드: `src/lib/tiktok/` 17개 모듈(OAuth 준비·상태 일회성 소비·앱 키 암호화·첫 연결·초안 init 시도 기록 등)이 **모의·격리 DB 시험만 통과, 화면·API 경로 연결 0**(`src/app/api/tiktok/` 없음 — 콜백 `/api/tiktok/callback` 미구현). 운영 DB 틱톡 표·함수·키 행 **모두 0**.
-   - 후보 SQL(운영 미적용): `tests/sql/candidates/aif_tiktok_oauth_state_candidate.sql`·`aif_tiktok_shared_credentials_candidate.sql` — 갤러리 SQL처럼 **Supabase 로컬판 적용 시험 필요**(superuser 전제 여부).
+   - 후보 SQL 9개 실제 Supabase 시험 완료(2026-11-27 Codex-test, `docs/REQUEST_20261127_MACMINI_TIKTOK_SQL_SUPABASE.md` 결과 절): **8개 원본 그대로 통과**, **`aif_tiktok_shared_credentials_candidate.sql` 1개 실패** — `auth.users`(소유자 `supabase_auth_admin`)에 `enable always trigger`를 거는 96행은 Supabase `postgres`로 불가. 권한 보탬으로 해결 안 됨 → 회원 삭제 처리 방식 재설계·판정 필요(선택지 3개 문서에 정리, 결정은 설계 담당·Master).
    - 주인님 차례(조사 문서 표 1~8단계): developers.tiktok.com 로그인 → 앱 만들기(아이콘·약관·개인정보 주소) → Cloudflare에 `buylife.xyz` 소유 TXT → Login Kit·Content Posting API(`user.info.basic`·`video.upload`) → Redirect URI `https://ai-influencer.buylife.xyz/api/tiktok/callback` → Sandbox Target users에 시험 계정 → Client key·secret을 시험 계정 설정에 저장(화면은 구현 단계에서).
    - SNS 차례(승인 뒤): 콜백·연결·초안 보내기 경로·화면 연결 → Mac 검수 → 빌드 1회 → 시험 계정 초안 1회(AI 호출 0) → 시연 영상 → 정식 심사.
 7. [ ] **마지막**: 원본 저장 운영 ON(선행 조건 15개) · 상위 모델 품질 비교(P0) · 원격 푸시(Master 순번)

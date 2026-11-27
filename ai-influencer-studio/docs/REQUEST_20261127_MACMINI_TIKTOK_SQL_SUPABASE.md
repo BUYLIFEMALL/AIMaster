@@ -40,4 +40,25 @@
 - 회신: Orca로 Claude-sns `term_115f7ed6-c046-4f6d-b033-d5f06078dbf4` + Codex-master `run:run_6e348395e1fe`
 
 ## 결과
-(맥미니가 여기에 추가)
+
+### 맥미니 CX-QA-01 (msg_bda918c7f6a9)
+- Docker·psql·PostgreSQL이 없어 실제 적용 불가. 정적 점검만: `.ai/results/AIF-TIKTOK-SUPABASE-LOCAL-QA-CX-QA-01.md`(SHA-256 `8b3e7bcd…640f`). Node 시험 111개는 DB 없음으로 전부 건너뜀(실패 0이지만 미검증).
+- 추가 관찰: `shared_credentials`의 함수 소유자 변경은 3곳이 아니라 **4곳**(200행 `set_app_pair()` 포함).
+→ 실제 실행은 윈도우 Codex-test로 넘김.
+
+### 윈도우 Codex-test CX-QA-GT1-01 (msg_e73c50c0d448, 2026-11-27)
+- 환경: Supabase PostgreSQL 17.12 이미지, `postgres` rolsuper=f, 네트워크 차단·포트 미노출. 9개 파일 git blob 일치 확인.
+- **원본 그대로 통과 8개**: oauth_state·oauth_issue·oauth_state_lookup·oauth_connection·token_envelope·outbound_attempt·first_link·first_link_pending_denied. 각각 재적용 거절, 커밋 직전 강제 실패 뒤 ACL·스키마·표·함수·정책·제약·색인 전부 원복.
+- **실패 1개 — `aif_tiktok_shared_credentials_candidate.sql`**
+  1. 원본: `must be able to SET ROLE aif_tt_envelope_lab_owner`
+  2. 임시 멤버십만 보탠 사본: `permission denied for schema aif_tiktok_credentials`
+  3. 임시 멤버십 + 전용 스키마 CREATE 보탠 사본: `must be owner of table users` — 96행 `alter table auth.users enable always trigger aif_tiktok_delete_member_pair;`에서 멈춤. `auth.users` 소유자는 `supabase_auth_admin`이고, `postgres`는 TRIGGER 권한은 있지만 그 소유자로 바꿀 수 없음.
+  - 세 번 모두 실패 뒤 ACL 원복·잔여물 0. public CREATE는 필요 없었고 부여되지도 않음.
+  - **결론: 권한을 더 넓히거나 트리거의 뜻을 바꾸지 않고는 해결되지 않음 → 회원 삭제 처리 단계의 별도 설계·판정 필요**(갤러리처럼 권한 보탬으로 끝나지 않음).
+- 권한 확인: 공개 함수 4개는 anon/authenticated 실행 거절·service_role 허용, 전용 스키마 함수는 세 기본 역할 모두 거절, 상태 표 직접 조회 차단. 합성 회원 삭제 시 해당 행만 정리되고 다른 회원 상태 유지(shared 자격 증명 자체 연쇄·API·운영은 미실행).
+- 증거(Codex-test 임시 폴더): `final-result.json` `503bec13…6fb086` · `role-probes.json` `a850229a…3328` · 보탠 사본 `0222bc3f…94ca` · diff `ed3c77c9…3924`. 시험 컨테이너 제거, 운영·Lab·공유 파일 변경 0.
+
+### 설계 판정이 필요한 선택지 (Claude-sns 정리, 결정은 설계 담당·Master)
+- (가) `enable always` 줄을 빼고 일반 `create trigger`만 두기 — `postgres`의 TRIGGER 권한으로 만들 수 있음. 차이: 복제 모드(`session_replication_role = replica`)에서 회원을 지울 때 트리거가 안 돎 → 그 경로가 실제로 쓰이는지 확인 필요.
+- (나) `auth.users` 트리거 대신 자격 증명 행에 `auth.users(id) on delete cascade` 외래 키로 정리 — 다만 후보 설계는 「삭제 때 예약 행 트리거 거절」 대응으로 트리거를 택했으므로(조사 문서 2026-11-26 절) 그 이유와 충돌하는지 확인 필요.
+- (다) 회원 삭제를 앱의 관리자 삭제 경로(메인 사이트)에서 먼저 그 회원 틱톡 자격 행을 지우게 하기 — 메인 사이트 담당 범위.
