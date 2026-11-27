@@ -1791,3 +1791,5 @@ MOV-M3-SCRIBE-TIMING / CC-MOVIE-01 등록: 주인님 자율 후속 지시, Maste
 MOV-M3-SCRIBE-TIMING / CC-MOVIE-01 점유 해제: 점유 2085b634a, 결과 ac64c5665. 합성 WAV 8조각의 문장 발성 9구간을 음량 기준 3개로 대조. 유료 호출·운영 0.
 
 MOV-MVS-ARCHIVE-300-RELEASE / CC-MOVIE-01 등록: 주인님 「진행해」, Master msg_18bbc81cf6fe. f5d8b3489에 music-video-studio/src/lib/version.ts, package.json, package-lock.json, supabase/migrations/20261127124400_v1_33_archive_300.sql만 추가해 v1.33 출시. 결과는 .ai/results/MOV-MVS-ARCHIVE-300-RELEASE-PREP-CC-MOVIE-01.md. 운영 버전 1행·합성 시험 저장과 정리.
+
+MOV-M4-GIF-PRIVACY-INTEGRATE / CC-MOVIE-01 등록: 주인님 「진행해」, Master 알림 msg_b065fd59f437. video-to-gif/components/EraseStudio.tsx·lib/{privacyOcr.ts,privacyOcr.test.ts,privacyScan.ts,eraseRegion.ts,eraseRegion.test.ts}·package.json·package-lock.json·public/ocr/tesseract-7.0.0/*·docs/IMPROVEMENTS.md 및 .ai/results/MOV-M4-GIF-PRIVACY-READ-CC-MOVIE-01.md. 같은 출처 OCR 가림 후보·취소·불투명 가림·로컬 검수. 운영·배포 없음.
