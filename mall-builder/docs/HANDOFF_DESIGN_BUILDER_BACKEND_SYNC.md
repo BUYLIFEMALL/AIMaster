@@ -26,7 +26,7 @@
 ### 지금 만지는 파일
 | 쪽 | 파일·폴더 | 목적 | 시작 | 예상 끝 |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| 프론트 Claude-macb2bfront | `src/lib/builder/pages.ts`·새 `(shop)/page-banner.tsx`·`(shop)/{cart,search,notices,faq,my,r/[code]}/page.tsx`(배너 한 줄씩)·`admin/design/design-editor.tsx`(목록 칸)·새 `tests/page-banners.test.mjs`·새 `docs/PLAN_20261128_E7_PAGE_BANNERS.md`·`docs/DESIGN_BUILDER_TRACKER.md` | E7 화면별 배너 1차(주인님 「추천대로」 2026-11-28, DB 0) | 2026-11-28 | 2026-11-28 |
 
 
 ## 1. 주고받는 메시지
