@@ -26,7 +26,6 @@
 ### 지금 만지는 파일
 | 쪽 | 파일·폴더 | 목적 | 시작 | 예상 끝 |
 |---|---|---|---|---|
-| Codex-b2bfront `CC-B2B-FRONT-01` | `mall-builder/src/app/s/[store]/admin/guide/page.tsx` 신규, `mall-builder/src/app/s/[store]/admin/admin-shell.tsx` 메뉴 한 항목 | Master 배정 `B2B-F01-MALL-ADMIN-GUIDE`. 고정 패치 SHA-256 `efb62c8cb14e1a543c38f77167b6bd1778fb858b3244ec1a27da1ce7b1d65b4d`, 메뉴 기준 blob `ad7e2c473`. 기존 대표 권한 유지. | 2026-11-27 11:50 KST | 두 경로 커밋과 근거 제출 후 점유 해제 |
 | — | — | — | — | — |
 
 
