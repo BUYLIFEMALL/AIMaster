@@ -149,6 +149,8 @@ test("1: 넣기 전 거절은 모두 queued:false, 성공은 queued:true + job",
     assert.equal(ok.body.queued, true);
     assert.ok(ok.body.job?.id);
     assert.equal(e.scopedQueue.list().length, 1, "거절된 요청은 하나도 들어가지 않음");
+    assert.ok(await until(() => e.scopedQueue.get(ok.body.job.id)?.status === "done"));
+    await sleep(30);
   } finally {
     await e.close();
     await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
@@ -442,8 +444,9 @@ test("4: 멈춤 저장에 실패하면 500이고 상태는 그대로(멈추지 �
   const e = await engine(dir);
   try {
     const t = await e.pair(NEW);
-    await e.call("POST", "/queue", { origin: NEW, token: t, body: artBody() }); // 파일 생성
-    await sleep(50);
+    const made = (await e.call("POST", "/queue", { origin: NEW, token: t, body: artBody() })).body.job; // 파일 생성
+    assert.ok(await until(() => e.scopedQueue.get(made.id)?.status === "done"));
+    await sleep(30);
     await mkdir(`${e.files.queueScoped}.tmp`, { recursive: true });
     const r = await e.call("POST", "/queue/pause", { origin: NEW, token: t });
     assert.equal(r.status, 500);
@@ -486,4 +489,104 @@ test("기능 표시: main.mjs가 새 이름 4개를 알린다", async () => {
   const src = await readFile(path.join(path.dirname(fileURLToPath(import.meta.url)), "../src/main.mjs"), "utf8");
   for (const f of ["queue-queued-flag", "queue-by-request", "pair-revoke", "queue-pause"]) assert.ok(src.includes(`"${f}"`), f);
   assert.match(src, /scopeRecords: true/);
+});
+
+// ── 보정 ENGINE-090-QUEUE-ACCEPT-COMMIT(Master msg_3e23449d17e6, Mac msg_471c86a237df) — 겹친 같은 번호 요청은 실제 저장 결과를 함께 따른다 ──
+const req = (over = {}) => ({ kind: "art", title: "t", track: { id: randomUUID() }, task: { prompt: "p" }, site: NEW, scope: "s1", clientRequestId: "req-overlap-1", digest: "d1", ...over });
+
+test("보정: 저장 중인 작업은 목록·조회·한 건 찾기·차례·실행 어디에도 보이지 않는다", async () => {
+  const dir = await tmp();
+  const file = path.join(dir, "q.json");
+  const ran = [];
+  const q = createQueue({ file, run: async (j) => (ran.push(j.id), {}), scopeRecords: true, failClosed: true });
+  await q.load();
+  const p = q.add(req()); // 동기 구간에서 넣고 저장을 기다리는 중
+  assert.equal(q.list().length, 0);
+  assert.equal(q.findByRequest(NEW, "s1", "req-overlap-1"), null);
+  assert.equal(q.headQueuedAt(), Infinity);
+  void q.pump(); // 다른 계기로 차례를 봐도 꺼내지 않는다
+  assert.equal(ran.length, 0);
+  const job = await p;
+  assert.equal(q.get(job.id)?.id, job.id, "저장 뒤에는 보인다");
+  assert.ok(await until(() => q.get(job.id)?.status === "done"));
+  assert.equal(ran.length, 1);
+  await sleep(30);
+  await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+});
+
+test("보정: 겹친 같은 번호·같은 내용 — 성공이면 둘 다 같은 작업 하나, 실패면 둘 다 stage:save이고 남은 항목·실행 0", async () => {
+  const dir = await tmp();
+  const file = path.join(dir, "q.json");
+  const ran = [];
+  const q = createQueue({ file, run: async (j) => (ran.push(j.id), {}), scopeRecords: true, failClosed: true });
+  await q.load();
+  const [a, b] = await Promise.all([q.add(req()), q.add(req())]);
+  assert.equal(a.id, b.id);
+  assert.equal(q.list().length, 1);
+  assert.ok(await until(() => q.get(a.id)?.status === "done")); // 실행 쪽 저장 실패(별건 pump 분석)와 섞이지 않게 먼저 끝낸다
+  await sleep(30);
+
+  await mkdir(`${file}.tmp`, { recursive: true });
+  const r = await Promise.allSettled([q.add(req({ clientRequestId: "req-overlap-2" })), q.add(req({ clientRequestId: "req-overlap-2" }))]);
+  for (const x of r) {
+    assert.equal(x.status, "rejected");
+    assert.equal(x.reason.stage, "save");
+    assert.equal(x.reason.status, 500);
+  }
+  assert.equal(q.findByRequest(NEW, "s1", "req-overlap-2"), null, "재조회해도 미접수");
+  assert.equal(q.list().length, 1);
+  await rm(`${file}.tmp`, { recursive: true, force: true });
+  assert.equal(ran.length, 1, "실패한 번호는 그리지 않음");
+  const again = await q.add(req({ clientRequestId: "req-overlap-2" }));
+  assert.ok(q.get(again.id), "실패 뒤 합법적인 새 시도는 들어감");
+  assert.ok(await until(() => q.get(again.id)?.status === "done"));
+  await sleep(30);
+  await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+});
+
+test("보정: 저장 중에 같은 번호·다른 내용은 바로 409, 다른 범위의 같은 번호는 따로 들어감", async () => {
+  const dir = await tmp();
+  const file = path.join(dir, "q.json");
+  const q = createQueue({ file, run: async () => ({}), scopeRecords: true, failClosed: true });
+  await q.load();
+  const first = q.add(req());
+  await assert.rejects(q.add(req({ digest: "d2" })), (e) => e.status === 409);
+  const other = q.add(req({ scope: "s2" }));
+  const [x, y] = await Promise.all([first, other]);
+  assert.notEqual(x.id, y.id);
+  assert.equal(q.list().length, 2);
+  assert.ok(await until(() => q.list().every((j) => j.status === "done")));
+  await sleep(30);
+  await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+});
+
+test("보정(연결 문): 동시에 보낸 같은 요청 두 개 — 성공은 한 행·같은 ID, 저장 실패는 둘 다 queued:false·stage:save·재조회 404", async () => {
+  const dir = await tmp();
+  const e = await engine(dir);
+  try {
+    const t = await e.pair(NEW);
+    const body = artBody();
+    const [a, b] = await Promise.all([e.call("POST", "/queue", { origin: NEW, token: t, body }), e.call("POST", "/queue", { origin: NEW, token: t, body })]);
+    assert.equal(a.body.queued, true);
+    assert.equal(b.body.queued, true);
+    assert.equal(a.body.job.id, b.body.job.id);
+    assert.equal((await e.call("GET", "/queue", { origin: NEW, token: t })).body.jobs.length, 1);
+    assert.ok(await until(() => e.scopedQueue.get(a.body.job.id)?.status === "done"));
+    await sleep(30);
+
+    await mkdir(`${e.files.queueScoped}.tmp`, { recursive: true });
+    const body2 = artBody();
+    const r = await Promise.all([e.call("POST", "/queue", { origin: NEW, token: t, body: body2 }), e.call("POST", "/queue", { origin: NEW, token: t, body: body2 })]);
+    for (const x of r) {
+      assert.equal(x.status, 500);
+      assert.equal(x.body.queued, false);
+      assert.equal(x.body.stage, "save");
+    }
+    assert.equal((await e.call("GET", `/queue/by-request/${body2.clientRequestId}`, { origin: NEW, token: t })).status, 404);
+    assert.equal(e.ran.length, 1, "실패한 요청은 그리지 않음");
+    await rm(`${e.files.queueScoped}.tmp`, { recursive: true, force: true });
+  } finally {
+    await e.close();
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
 });
