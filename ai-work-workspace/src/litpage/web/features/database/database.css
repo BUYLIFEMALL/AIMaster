@@ -112,7 +112,8 @@
 .lit-collection-view-tab.active:hover { background: rgb(from var(--lp-bg-interactive-transparent) r g b / calc(alpha * 1.5)); }
 .nc-view-tabs-more { display: flex; align-items: center; height: 32px; padding: 6px 10px; border-radius: 20px; font-size: 14px; color: var(--lp-text-secondary); cursor: pointer; white-space: nowrap; }
 .nc-view-tabs-more:hover { background: var(--lp-bg-interactive-transparent); }
-.nc-view-add-wrap { opacity: 0; transition: opacity 200ms ease; margin-inline-start: 2px; }
+/* 보기 추가 +는 편집 가능한 화면에서 늘 보이게(터치 화면엔 마우스 올림이 없음). 읽기 전용은 ViewTabs가 아예 그리지 않음 */
+.nc-view-add-wrap { opacity: 1; transition: opacity 200ms ease; margin-inline-start: 2px; }
 .nc-view-add-wrap.visible { opacity: 1; }
 .nc-view-add { width: 28px; height: 28px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; color: var(--lp-icon-secondary); cursor: pointer; }
 .nc-view-add:hover { background: var(--lp-bg-interactive-transparent); }
