@@ -1,3 +1,11 @@
+## 2026-11-27 ⏸ [역할: realty] Claude Code(윈도우) · 세션 claude-win-20261024-realty (CC-REALTY-01) — 세션 교체(주인님 「다른 세션에서 다시 시작하자」)
+- **이름 변경**: 주인님 지정으로 부동산 담당 세션 이름은 **Claude-realstate**(이전 Claude(RealEstate), 팀 ID `CC-REALTY-01`·역할 `realty`는 그대로).
+- **방금 끝낸 일**: Master `msg_1b8b7a70016f` 실거래 분석 Perplexity 오류 원문 차단 **범위 확인(읽기 전용)** → `.ai/results/RE-PPLX-ERROR-SCOPE-CC-REALTY-01.md`(`0bb59125b`), Master 보고 `msg_4242961dd50a`. 제품 코드 편집·빌드·배포·DB 0. 점유 등록 `97478e123`·해제 `707ffe75a`.
+- **다음 첫 단계**: Master 승인 회신을 기다린 뒤 결과 문서 §2(사본 `real_estate_sales/src/lib/ai/perplexityErrors.ts` 추가 + `sentiment.ts` 한 곳 수정) → §3 가상 시험. 사본 추가는 Claude-blog(`CC-BLOG-01`) `perplexity-shared-errors` 묶음과 순서 조율.
+- **계속 도는 예약**: 하루 1번 매물 알림 결과 화면 「🏠 후보로」 버튼 확인(이 세션의 CronCreate — 세션을 닫으면 사라짐). 새 세션에서 계속하려면 예약을 다시 만들 것(지시문: `realty-client-desk/docs/PLAN_20261120_C1_LISTING_HANDOFF.md` §6-3, 결과 파일 `.ai/results/RE-CRM-C1-LIVE-E-CC-REALTY-01.md`). 11-25~27 세 번 모두 버튼 0개.
+- **주인님 손이 필요한 일**: 요청함 `87d31907` 상가·매물 알림 카카오 다시 연결 1회(동의 내역 확인, 급하지 않음).
+- **미푸시**: push는 Master 순번(이 세션 커밋 다수 미푸시).
+
 ## 2026-11-26 ⏸ [역할: workspace] Claude Code(윈도우) · 세션 claude-win-20261025-workspace (CC-WORKSPACE-01) — Codex(Workspace) 임시 인수
 
 - 사유: Claude(Workspace) 크레딧 소진(주인님 채팅 2026-11-26). Codex(Workspace)가 `ai-work-workspace/`·`ai-task-planner/`를 임시로 맡는다.
