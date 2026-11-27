@@ -29,6 +29,7 @@
 - 2026-11-21 **WS-USER-ROOT-SPACE-VIEWS 1단계(Master 로컬 수락)**: `seed.ts` createWorkspace(user_root를 tx 첫머리에 실제 잠금)·addMember(space → 기본 team → user_root 정렬 잠금), 잠근 뒤 재읽기로 svId·권한·팀 멤버 보존과 중복 space_view 판정, 필요한 행이 0행 잠금이면 쓰기 전 거부. 고정 코드 `cb0d3df1f`→`29fe78918`, 시험 `ccb02c046`(U1~U12, openUncommitted 정리 보강 `e9d4b56a9`·`ccb02c046`). CX-QA-01 최종 정적 PASS `msg_0a0edb3e3f00`. 작성자 전용 PG(`aww_zip1119_wf`) 12/12·tsc 0 — 독립 실행 아님. 미실행: 전체 회귀·독립 PG·실제 다중 인스턴스·운영·빌드·배포. 범위 밖: detachMember/commit(2단계), 받은 업무·캘린더 기존 시험 3건 불일치(별도 배정 전 착수 안 함).
 | 날짜 | 프로그램·버전 | 한 일 | 배포 |
 |---|---|---|---|
+| 2026-11-27 | `ai-work-workspace` v1.67 | 고정 `174c14d03` + 버전 1바이트 배포(잠금 묶음·빌드 수정·페이지 요청 결정 등). 운영 /login 200·화면 v1.67. 강의 확정 저장은 키 미등록으로 꺼짐. 버전 커밋 `6b53f2c62`. 미확인: 570쪽 ZIP 실화면, 카탈로그 DB 버전(v1.66) | `dpl_5vFS5pv5Aku5RhG48MUBZQRQvz5i` 빌드 1회 |
 | 2026-11-20 | `ai-work-workspace` v1.64 | 가져오기 응답 3,000,000바이트 예산(전체 → partial → `pending` 포인터, 화면 개별 받기) + 완료 화면 jsdom 회귀 시험. 배포 소스는 `54183605c` + 버전 한 줄 사본(타이머 후보 제외). 운영 확인: 화면 스크립트 v1.64·`/login` 200. 미확인: 실제 브라우저 가져오기·570쪽 ZIP | `dpl_77wfskxvNZj2BHGkaEAC9vmcpSye` 빌드 1회 |
 | 2026-11-19 | `ai-work-workspace` v1.63 | 문서 많은 ZIP 가져오기 성능 묶음(응답 축소·`putRecord` 캐시 비움 축소·쪽 단위 스냅숏·`tx` 깊이). 계기: 운영 570쪽 ZIP 504. 운영 실제 ZIP 재시도는 미확인 | `dpl_CxEYSzDhnScbAL5zdmiToQy3HB4n` 빌드 1회 |
 | 2026-11-19 | `ai-work-workspace` v1.62 | 큰 파일 가져오기(4MiB 초과 Storage 읽기·50MB 초과 ZIP 작업 단위 올리기·CSV 합치기 동시 실행·문구). 운영 실제 큰 파일은 미확인 | `dpl_7jQpBZotPMrMxbYT7XzSCfXBHbqT` 빌드 1회 |
@@ -99,6 +100,7 @@
 | 2026-10-24 | `ai-work-workspace` v1.07 | 로그인·회원가입 화면을 공식 표준 2탭으로 교체 + 회원가입 버튼 404 수정(`/signup` → `/register`) | 배포 |
 
 ## 다음 첫 단계
+- **2026-11-27 v1.67 배포 완료** `dpl_5vFS5pv5Aku5RhG48MUBZQRQvz5i`(Master 수락 `msg_b20c32cbfc7c`). 다음: 카탈로그 DB `programs.version` v1.67 갱신과 570쪽 ZIP 실화면 검수(시험 계정·원본 `D:\PDS\2ebcd551-…zip` SHA `95997533…`)는 Master 범위 확인 뒤. 상위 권한 결정 1~3 대기.
 - **2026-11-27 도메인 중복 방지 1단계 로컬 반영** `a2f0dc512`(Master 수락 `msg_9b07580d10e4`, 3경로 이관 `msg_a4c4e81aa237`, 독립 QA PASS `msg_6a87fb3941c0`) — 집중 85/85·tsc 0, v1.67 고정 밖 별도 미배포 후보(배포 묶음은 Master 결정), 문서 `e9430693d`. 다음: 상위 페이지 권한 잠금 결정 항목 1~3(`msg_59a699c5f562`) 판정 대기, 도메인 2·3단계는 결정 항목 2~6 대기.
 - **2026-11-27 담당 복귀 — Claude-workspace(`term_8cbca402`)** 주인님 지정으로 이 역할을 다시 맡음(Codex(Workspace) 임시 담당 터미널은 닫혀 있음, 등록부 정정은 Master께 요청 `msg_449716f2bc54`). 첫 작업으로 보류 중이던 플래너 타이머 한글화 패치를 적용·커밋 `4dd7a3c8e`(단위 29/29·Chrome 모의 32/32·tsc 0, 미배포 대기 — 다음 플래너 배포 때 v1.15). v1.67은 그대로 570쪽 ZIP 실화면·운영 강의 키·빌드 승인 대기.
 - **2026-11-27 ZIP 실제 화면 준비** — Vercel 프로젝트에 v1.67 고정 SHA 배포가 없으며 공식 별칭은 v1.66 READY다. `AWW_IMPORT_PREVIEW_KEY`도 프로젝트 환경변수 목록에 없다. Codex-master에 승인 시험 주소·계정·빈 공간 확인을 요청했다.
