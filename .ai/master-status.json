@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T07:47:30.607Z",
+  "checkedAt": "2026-11-27T07:49:52.558Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -474,11 +474,11 @@
     {
       "task_id": "B2B-ADMINUI-FOUR-PAGES-A11Y",
       "owner": "AG-UI-01",
-      "status": "waiting_human",
-      "delivery": "static_accepted_browser_pending",
+      "status": "reviewing",
+      "delivery": "four_current_paths_no_overlap_synthetic_loopback_dispatched",
       "title": "B2B 관리자 문의·후기·FAQ·공지 접근성",
-      "next": "기존 네 경로와 새 10경로가 겹치는지 읽기 대조한다. 승인된 Lab 후속은 대기다.",
-      "evidence": "msg_cef77e727a24 / msg_9a4f35fc2e9a / msg_2cfa92671f9e / msg_ac4aba2feebc / msg_f47b59c63dce / msg_6d358a9712ff / msg_28c0c56260b3 / ae73d94d8 Follow-up msg_efbf8463923b.",
+      "next": "기설치 브라우저의 합성 375px 결과를 회수한다. 실제 Lab 회원·CRUD 및 VoiceOver는 승인·시험 입력 뒤다.",
+      "evidence": "msg_cef77e727a24 / msg_9a4f35fc2e9a / msg_2cfa92671f9e / msg_ac4aba2feebc / msg_f47b59c63dce / msg_6d358a9712ff / msg_28c0c56260b3 / ae73d94d8 Follow-up msg_efbf8463923b. msg_dbe0a7038265 exact four e1135c9ff blobs match HEAD, no overlap with tracked ten. Fixed tree a49ec26dfeefdf85fcd64e5dee42c1f3fd04d5fa, scoped msg_5ab6ee188be6.",
       "sha": "e1135c9ff",
       "reviewer": "CX-QA-01"
     },
@@ -8119,10 +8119,10 @@
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "뮤직비디오 보관함 한글 다운로드 파일명 격리 검수",
-      "status": "in_progress",
-      "delivery": "video_owner_autonomous_isolated_start_reported",
-      "next": "활성 앱과 기존 호출 경로·재현 여부를 확인하고 최소 패치와 집중 시험 근거를 제출한다. 공유·운영은 별도다.",
-      "evidence": "msg_ee71a7ffe0ef, existing v1.33 archive report .ai/results/MOV-MVS-ARCHIVE-300-RELEASE-PREP-CC-MOVIE-01.md describes percent-encoded Hangul on actual download. No duplicate dispatch."
+      "status": "reviewing",
+      "delivery": "isolated_edge_and_single_path_patch_verified_local_queue",
+      "next": "SNS 사이드바 공유 해제 뒤 MVS 한 경로 로컬 반영을 검토한다. 실제 운영의 서명·헤더와 300MB 검수는 별도다.",
+      "evidence": "msg_ee71a7ffe0ef, existing v1.33 archive report .ai/results/MOV-MVS-ARCHIVE-300-RELEASE-PREP-CC-MOVIE-01.md describes percent-encoded Hangul on actual download. No duplicate dispatch. msg_b530b9ade24b. report 7559c38f9 SHA-256 62d9be01b82dc6547eba3834c30604f570123b847724705e8b1e50e583524ef3, release c42958639 verified. Exact Edge synthetic name and 24B equal, 8/8. Patch 87930ad82942ff3f98e990048ce7170d5680ba5145af3fbdfdf89ee42ae3d8dd, list and Edge JSON confirmed, strict apply check and clean current source. Base 0e49b74604f73ad884c7d3fddd1cff74ada8cd6c → result 45d64c24b25e4946b4e94b2a42f034229f883924."
     },
     {
       "task_id": "MOV-M4-WASM-ADMIN-MP4-VERIFICATION",
@@ -8588,11 +8588,12 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AIF 사이드바 캐릭터 생성/관리 한 줄 로컬 반영",
-      "status": "dispatched",
-      "delivery": "one_path_shared_local_handoff_sent",
+      "status": "reviewing",
+      "delivery": "one_path_commit_observed_release_report_pending",
       "scopeRef": "ai-influencer-studio/src/components/Sidebar.tsx only",
-      "next": "SNS가 한 경로·기준·clean을 확인하고 한 줄 로컬 반영 및 해제를 보고한다. 실제 배포는 별도 승인 범위로 검토한다.",
-      "evidence": "msg_997c88619c74. Strict apply check and exact one-line diff. Base 7ee04a072f627f1f6b3f483f36f35398c9fc4c1e, result 6d9c4202e4f027d4b1bbd396c90be16ee062983d, patch SHA d98e63bcdd060271813084cd335a2d70d710313c5eb7ed794a82b236aa913809. Source notice zero. Follow-up msg_f9d539f037c3."
+      "next": "공유 Git 및 TypeScript 근거 확인. 담당의 반영·해제 보고 및 현재 v1.41만의 운영 소스 기준을 대조한다.",
+      "evidence": "msg_997c88619c74. Strict apply check and exact one-line diff. Base 7ee04a072f627f1f6b3f483f36f35398c9fc4c1e, result 6d9c4202e4f027d4b1bbd396c90be16ee062983d, patch SHA d98e63bcdd060271813084cd335a2d70d710313c5eb7ed794a82b236aa913809. Source notice zero. Follow-up msg_f9d539f037c3. msg_34d1dee27a0d isolated noEmit passed and B+menu expected app tree c92d1201c923afc988faa9a65f1f5b226805c25b, confirmed current Git with Sidebar result 6d9c4202e4f027d4b1bbd396c90be16ee062983d. Shared release report pending. C after menu prospective tree 6b51f82f773c35872d3f506a7439bffff9b4218d; v1.41 release assembly remains gated.",
+      "sha": "f6e51154a3b3ef21e2d8564bfbae707b3bde8571"
     },
     {
       "task_id": "AIF-V141-LIVE-CHARACTER-RELEASE",
@@ -8925,7 +8926,18 @@
       "title": "Scribe 합성 음원 문장 시각 기준",
       "sha": "ac64c566511468af3c5d4b2afa0c5cf8e50607c6",
       "next": "승인된 합성 입력 1회 응답의 시간 기준을 남겼다. 실제 통합은 별도다.",
-      "evidence": "msg_a25f98471a0c; ac64c5665 document and fd98bb50d ownership release. Nine segments, 21 ms maximum boundary spread. msg_8aad63328dfe / one approved synthetic 60s trial, HTTP 200 and owner 58 words; evidence 4a059ce84 and release 016052bf0."
+      "evidence": "msg_a25f98471a0c; ac64c5665 document and fd98bb50d ownership release. Nine segments, 21 ms maximum boundary spread. msg_8aad63328dfe / one approved synthetic 60s trial, HTTP 200 and owner 58 words; evidence 4a059ce84 and release 016052bf0. Video autonomous offline mapping start msg_d8bf52c9e3da / ownership ef88a747f; no provider replay."
+    },
+    {
+      "task_id": "MOV-M3-SCRIBE-OFFLINE-RESPONSE-MAPPING",
+      "parent_task_id": "MOV-M3-SCRIBE-TIMING",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "M3 기존 Scribe 합성 응답의 AVS·원스톱 오프라인 변환",
+      "status": "in_progress",
+      "delivery": "owner_offline_start_reported",
+      "next": "기존 응답만 쓰는 순수 변환의 결과와 제품 조건을 보고한다. 제공자 호출·제품 반영은 별도다.",
+      "evidence": "msg_d8bf52c9e3da, ownership reservation ef88a747f. Read existing synthetic evidence only, no repeat dispatch."
     },
     {
       "task_id": "OPS-TEST-ROLE-ROUTING-20261127",
