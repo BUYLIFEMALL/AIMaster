@@ -1,8 +1,19 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T19:23:35.186Z",
+  "checkedAt": "2026-11-27T19:25:34.152Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "BLOG-TISTORY-V203-VERIFIED-COMPOSITION",
+      "parent_task_id": "BLOG-TISTORY-F4-OPTION1",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-QA-01",
+      "title": "티스토리 v2.03 기준 검수된 글 전개·출처 입력·이미지 재감시 통합 후보",
+      "status": "queued",
+      "delivery": "isolated_verified-composition_sent_to_blog",
+      "next": "9+5개 비중복 경로만 별도 격리 조립. 고정 트리, 집중 회귀, 배포 전 확인 항목을 제출한다. 분리 후보 보존, PDF 제외.",
+      "evidence": "msg_37e919dd51e7. F2+F4 0c619a72, 재감시 7dcd760a, 기준 dd908287. Master 격리 Git 차이로 9경로와 5경로 비중복 확인. 공유 제품 변경·배포 없음."
+    },
     {
       "task_id": "FREE-IMAGE-FAMILY-WEB-V4-AFTER-INSTALLED-GUARD",
       "parent_task_id": "FREE-IMAGE-COMPARE-INSTALLED-GUARD",
@@ -9556,10 +9567,10 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-QA-01",
       "title": "Tistory F4 option 1: paste + YouTube source reading",
-      "status": "reviewing",
-      "delivery": "fixed_f4_option1_candidate_and_mac_review_queued",
-      "next": "Mac에서 8경로 1안 트리로 격리 독립 검수. 375px는 1안 트리에서 별도 확인. PDF와 실 Gemini·로그인·저장 미검수.",
-      "evidence": "msg_005346d5c78b / 834b16367 / static P2; task_a27a678c0c83 / msg_4de09237d7ba / inspected working diff 3 files / owner-reported focused verification. 기존 URL 가드는 독립 3/3 부분 검수 완료. msg_135613b823a0 후속 조립 전달 대기열 등록. msg_a93cd9b7577a. Master 패치 ef4888dadd08b319e68a22db73bb0a3053881f0e4b84a542afea634fa15ad0d2·fixture 2f2e129aae3e10e2a10a1d0a9a561ef6535645f85093f40fcad88ea92a63c733 및 8경로 트리 0c619a72c2a10c450290d22d729776efe216c1fd·줄바꿈 기준 diff check 확인. 작성자 모의 5/5, tsc/build, 375px는 PDF 포함 다른 갈래. Blog 직접 전송 실패 msg_dcd1c630e2b1. Master Mac 연결 msg_91c680ef58d3 등록.",
+      "status": "done",
+      "delivery": "exact_f4_candidate_independent_mock_and_375px_checks_passed",
+      "next": "검수된 F4 1안을 F2와 함께 보존하고, 이미지 재감시를 포함한 별도 통합 후보를 작성한다. 운영 로그인·Gemini·저장 미검수.",
+      "evidence": "msg_005346d5c78b / 834b16367 / static P2; task_a27a678c0c83 / msg_4de09237d7ba / inspected working diff 3 files / owner-reported focused verification. 기존 URL 가드는 독립 3/3 부분 검수 완료. msg_135613b823a0 후속 조립 전달 대기열 등록. msg_a93cd9b7577a. Master 패치 ef4888dadd08b319e68a22db73bb0a3053881f0e4b84a542afea634fa15ad0d2·fixture 2f2e129aae3e10e2a10a1d0a9a561ef6535645f85093f40fcad88ea92a63c733 및 8경로 트리 0c619a72c2a10c450290d22d729776efe216c1fd·줄바꿈 기준 diff check 확인. 작성자 모의 5/5, tsc/build, 375px는 PDF 포함 다른 갈래. Blog 직접 전송 실패 msg_dcd1c630e2b1. Master Mac 연결 msg_91c680ef58d3 등록. msg_e2be5a4d3eb8. 맥미니 동일 8경로 tree 0c619a72c2a10c450290d22d729776efe216c1fd, 24/24. 정확한 갈래 375px Chromium 입력 영역 343px 5개, 넘침 0·표시와 모의 요청·비용 안내 확인. package/lock 동일·unpdf 없음. 로그 8399d7e0c4cbe20de77e1a35b9d97306d6f99cd406f494ec19d67dc32c414cfd, 브라우저 6d3823dbae690b22626c9a7035b291649e445ac01e6866109147b4f61877b44c. 배포 0.",
       "sha": "79542a6"
     },
     {
