@@ -11,6 +11,7 @@ import { ConvertPanel } from "./ConvertPanel";
 import { countRows } from "@/lib/studio/countView";
 import { COMPARE_COUNT_MAX, INSTALLED_ONLY_FEATURE, UNSUPPORTED_MESSAGE as UNSUPPORTED_NOTE, buildComparePlan, commonSizeIds, compareRows, compareSummary, liveSelection, sameCompareTargets, supportsInstalledOnly } from "@/lib/studio/compare";
 import { convertTargetFor } from "@/lib/convert/protocol";
+import { SHORT_PROMPT_WORDS, effectiveSizeId, familyButtons, familyKind, familyListed, familySizeIds, wantsAllFamilies, wordCount } from "@/lib/studio/modelFamilies";
 import { PromptGenerator } from "./PromptGenerator";
 import { LedgerNotice } from "./LedgerNotice";
 import { useDismiss } from "./useDismiss";
@@ -21,7 +22,8 @@ const button = "rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-bold text-b
 const ghost = "rounded-xl border border-[var(--line)] px-4 py-2.5 text-sm disabled:opacity-40";
 const chip = (on: boolean) => `rounded-xl border px-3 py-2.5 text-sm ${on ? "border-[var(--accent)] bg-[var(--accent)]/15 font-bold" : "border-[var(--line)]"}`;
 
-type FamilyChoice = "auto" | "z-image-turbo" | "flux2-klein-4b";
+/** "auto" 또는 그림 모델 가족 id(예전 두 가족 + 엔진 0.9.2가 알려 준 새 계열) */
+type FamilyChoice = string;
 
 const NOTHING_LEFT: DraftStatus = { remaining: 0, otherScope: 0, legacy: 0, uncertain: 0 };
 
@@ -76,13 +78,19 @@ function CreateBody({ memberId }: { memberId: string }) {
   const [error, setError] = useState<string | null>(null);
   const stop = useRef(false);
 
+  // 고른 새 계열이 엔진 목록에서 사라지면(옛 엔진으로 되돌림 등) 자동으로 돌아간다 — 고른 값은 그대로 두고 계산으로만
+  const familyOn: FamilyChoice = family !== "auto" && !familyListed(models, family) ? "auto" : family;
   const preset = findPreset(presetId)!;
+  const familyIdForSize = familyOn === "auto" ? preset.family : familyOn;
+  const allowedSizes = useMemo(() => familySizeIds(models, familyIdForSize), [models, familyIdForSize]);
   const cmpRows = useMemo(() => compareRows(models), [models]);
   const cmpSel = useMemo(() => liveSelection(cmpRows, comparePicks), [cmpRows, comparePicks]);
-  // 비교 생성: 고른 모델들이 함께 그릴 수 있는 비율만(회원이 고른 비율 저장값은 덮지 않음)
+  // 비교 생성: 고른 모델들이 함께 그릴 수 있는 비율만 / 단일: 고른 모델이 그릴 수 있는 비율만 — 회원이 고른 비율(저장 값)은 덮지 않고 이번에만
   const cmpSizes = compareOn ? commonSizeIds(cmpRows, cmpSel.map((c) => c.family)) : null;
-  const size = findSize(cmpSizes && cmpSizes.length && !cmpSizes.includes(sizeId) ? cmpSizes[0] : sizeId)!;
-  const familyId = family === "auto" ? preset.family : family;
+  const sizeLimit = compareOn ? cmpSizes : allowedSizes;
+  const effSizeId = effectiveSizeId(sizeId, sizeLimit && sizeLimit.length ? sizeLimit : null);
+  const size = findSize(effSizeId)!;
+  const familyId = familyIdForSize;
   const variants = useMemo(() => familyVariants(models, familyId), [models, familyId]);
   const resolved = useMemo(() => resolveVariantId(models, familyId, variantPicks[familyId]), [models, familyId, variantPicks]);
   const variantId = resolved.id;
@@ -114,14 +122,19 @@ function CreateBody({ memberId }: { memberId: string }) {
 
   useEffect(() => {
     if (!engine) return;
-    engine
-      .getImageModels()
-      .then((m) => setModels(m as ModelState))
-      .catch(() => setModels(null)); // 못 읽으면 구성 이름을 보내지 않고 엔진이 정하게 한다
-    engine
-      .getStatus()
-      .then((s) => setFeatures(Array.isArray(s?.features) ? s.features.filter((f): f is string => typeof f === "string") : []))
-      .catch(() => setFeatures([]));
+    let gone = false;
+    // 엔진 기능 표시를 한 번 읽는다 — 새 계열까지 물을지(image-families)와 비교 생성을 맡길 수 있는지(image-installed-only)에 함께 쓴다
+    void (async () => {
+      const s = await engine.getStatus().catch(() => null);
+      const list = Array.isArray(s?.features) ? s.features.filter((f): f is string => typeof f === "string") : [];
+      if (!gone) setFeatures(list);
+      return engine.getImageModels({ all: wantsAllFamilies(list) });
+    })()
+      .then((m) => !gone && setModels(m as ModelState))
+      .catch(() => !gone && setModels(null)); // 못 읽으면 구성 이름을 보내지 않고 엔진이 정하게 한다
+    return () => {
+      gone = true;
+    };
   }, [engine]);
 
   const run = async (fresh: boolean) => {
@@ -135,7 +148,7 @@ function CreateBody({ memberId }: { memberId: string }) {
         if (plan.errors.length || !plan.items.length) return;
         if (compareOn) {
           // 시작 직전에 엔진 목록·기능을 다시 읽는다 — 그사이 지웠거나 바뀐 모델이 있으면 한 장도 맡기지 않는다
-          const fm = (await engine.getImageModels()) as ModelState;
+          const fm = (await engine.getImageModels({ all: wantsAllFamilies(features) })) as ModelState;
           const ok = await supportsInstalledOnly(engine);
           const again = buildComparePlan({ text, preset, styleId, width: size.width, height: size.height, models: fm, picks: comparePicks, variantPicks, fixedSeed, supported: ok });
           if (again.errors.length || !sameCompareTargets(plan.items, again.items)) {
@@ -357,14 +370,11 @@ ${line}` : line))} />
             </ul>
           )}
           <div className={`mt-3 grid gap-2 sm:grid-cols-3 ${compareOn ? "hidden" : ""}`}>
-            {(
-              [
-                ["auto", "✨ 용도에 맞게(권장)", "고른 용도에 맞는 모델을 자동으로"],
-                ["z-image-turbo", "📷 Z-Image Turbo", "실사·인물에 강함 · 상업용 가능"],
-                ["flux2-klein-4b", "⚡ FLUX.2 klein 4B", "빠름 · 일러스트·상품에 강함 · 상업용 가능"],
-              ] as const
-            ).map(([id, label, desc]) => (
-              <button key={id} type="button" aria-pressed={family === id} onClick={() => setFamily(id)} className={`${chip(family === id)} text-left`}>
+            {[
+              ["auto", "✨ 용도에 맞게(권장)", familyButtons(models).some((b) => b.isNew) ? "고른 용도에 맞는 모델을 자동으로(🆕 새 모델은 직접 고를 때만)" : "고른 용도에 맞는 모델을 자동으로"] as const,
+              ...familyButtons(models).map((b) => [b.id, b.label, b.desc] as const),
+            ].map(([id, label, desc]) => (
+              <button key={id} type="button" aria-pressed={familyOn === id} onClick={() => setFamily(id)} className={`${chip(familyOn === id)} text-left`}>
                 <span className="block">{label}</span>
                 <span className="mt-1 block text-xs font-normal text-[var(--muted)]">{desc}</span>
               </button>
@@ -450,11 +460,16 @@ ${line}` : line))} />
         <h2 className="text-sm font-bold">3. 비율</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           {SIZE_CHOICES.map((s) => (
-            <button key={s.id} type="button" aria-pressed={s.id === size.id} disabled={!!cmpSizes && cmpSizes.length > 0 && !cmpSizes.includes(s.id)} onClick={() => setSizeId(s.id)} className={`${chip(s.id === size.id)} disabled:opacity-40`}>
+            <button key={s.id} type="button" aria-pressed={s.id === size.id} disabled={!!sizeLimit && sizeLimit.length > 0 && !sizeLimit.includes(s.id)} onClick={() => setSizeId(s.id)} className={`${chip(s.id === size.id)} disabled:opacity-40`}>
               {s.label} <span className="text-xs text-[var(--muted)]">{s.width}×{s.height}</span>
             </button>
           ))}
         </div>
+        {!compareOn && allowedSizes && (
+          <p className="mt-2 text-xs text-amber-200">
+            고른 모델은 {SIZE_CHOICES.filter((c) => allowedSizes.includes(c.id)).map((c) => c.label).join(" · ")}만 그립니다.{effSizeId !== sizeId && " 이번에는 이 비율로 그리고, 고르신 비율은 다른 모델을 고르면 다시 쓰입니다."}
+          </p>
+        )}
       </section>
 
 
@@ -472,7 +487,12 @@ ${line}` : line))} />
           className="mt-3 w-full rounded-xl border border-[var(--line)] bg-transparent p-3 text-sm leading-relaxed"
         />
         <p className="mt-2 text-xs text-[var(--muted)]">내 PC 그림 모델은 영어만 읽습니다. 고른 화풍과 용도에 맞는 표현(화풍·구도·글자 없음 등)은 자동으로 덧붙습니다.</p>
-        <ConvertPanel key={memberId} memberId={memberId} target={convertTargetFor(family === "auto" ? null : family)} text={text} getText={textCell.get} onText={setText} disabled={running} />
+        {familyKind(models, familyIdForSize) === "unet-ckpt" && plan.items.some((it) => wordCount(it.prompt) > SHORT_PROMPT_WORDS) && (
+          <p className="mt-2 text-xs text-amber-200">
+            ⚠ 고른 모델은 설명 앞부분(약 {SHORT_PROMPT_WORDS}단어)만 읽습니다. 화풍·용도 문구가 뒤에 붙으므로 핵심을 앞에 짧게 적어 주세요(그대로 보내도 됩니다).
+          </p>
+        )}
+        <ConvertPanel key={memberId} memberId={memberId} target={familyKind(models, familyIdForSize) === "unet-ckpt" ? "tags" : convertTargetFor(familyOn === "auto" ? null : familyOn)} text={text} getText={textCell.get} onText={setText} disabled={running} />
         <p className="mt-2 text-xs text-[var(--muted)]">
           {compareOn
             ? "비교 생성 중입니다. 프롬프트는 한 줄만 쓰고, 장수는 위 「그림 모델 선택」에서 모델마다 정합니다."

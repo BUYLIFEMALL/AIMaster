@@ -24,6 +24,8 @@ const PATH = /^\/[A-Za-z0-9/-]*$/;
 const VARIANT_ID = /^(?!\.+$)[A-Za-z0-9_.:-]{1,80}$/;
 /** 판 이름에 점·콜론이 들어가므로 PATH를 넓히지 않고 기본 판 주소 한 가지만 따로 허용한다 */
 const DEFAULT_MODEL_PATH = /^\/image-models\/(?!\.+\/)[A-Za-z0-9_.:-]{1,80}\/default$/;
+/** 엔진 0.9.2 새 그림 모델 계열까지 묻는 주소 — PATH는 ?를 막으므로 이 한 주소만 따로 허용 */
+export const IMAGE_MODELS_ALL_PATH = "/image-models?families=all";
 /** 엔진 0.8.7(PR-C) 그림 모델 지우기 주소 — 같은 판 이름 규칙 */
 const MODEL_PATH = /^\/image-models\/(?!\.+$)[A-Za-z0-9_.:-]{1,80}$/;
 /** 그림 저장 폴더 선택 번호(pick-output) 발급 주소 — Music 계약 고정 d3c4a2f18 §11-1(취소면 pickId null, 10분·1회, 목적이 다르면 400) */
@@ -254,7 +256,7 @@ export function createEngineClient(opts: EngineClientOptions) {
   /** init.token: 부르는 쪽이 이미 읽어 검증한 연결의 토큰. 주면 저장소를 다시 읽지 않고 그 토큰으로 보낸다 */
   async function request(path: string, init: { method?: string; body?: unknown; auth?: boolean; timeoutMs?: number; token?: string } = {}): Promise<Response> {
     if (disposed) throw unsent(new EngineError("stale", "연결이 바뀌어 요청을 보내지 않았습니다."));
-    if (!(PATH.test(path) || DEFAULT_MODEL_PATH.test(path) || MODEL_PATH.test(path)) || path.includes("//")) throw unsent(new EngineError("invalid", "엔진 주소가 올바르지 않습니다."));
+    if (!(PATH.test(path) || path === IMAGE_MODELS_ALL_PATH || DEFAULT_MODEL_PATH.test(path) || MODEL_PATH.test(path)) || path.includes("//")) throw unsent(new EngineError("invalid", "엔진 주소가 올바르지 않습니다."));
     const e0 = epoch;
     const token = init.auth === false ? null : (init.token ?? readToken());
     const headers: Record<string, string> = {};
@@ -553,7 +555,8 @@ export function createEngineClient(opts: EngineClientOptions) {
       disposed = true;
     },
 
-    getImageModels: () => requestJson("/image-models"),
+    // 엔진 0.9.2(features "image-families")부터 — 화면이 그 표시를 확인했을 때만 all로 새 계열까지 묻는다
+    getImageModels: (opts?: { all?: boolean }) => requestJson(opts?.all ? IMAGE_MODELS_ALL_PATH : "/image-models"),
 
     /** 이 PC에서 그림 그릴 때 쓸 기본 판을 정한다(엔진이 그림 사이트에 허용한 기능, 파일을 받거나 지우지 않는다) */
     async setDefaultImageModel(id: string): Promise<void> {

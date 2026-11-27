@@ -93,10 +93,10 @@ test("다시 그리기·다시 시작 — 비교 장은 표시를 실어 다시 
 
 test("화면 연결 — 기능 표시 읽기·지원 안내·시작 직전 다시 읽기(다르면 0장)", () => {
   const s = readFileSync(new URL("../src/components/studio/CreateScreen.tsx", import.meta.url), "utf8");
-  assert.match(s, /\.getStatus\(\)\s*\.then\(\(s\) => setFeatures\(/);
+  assert.match(s, /const s = await engine\.getStatus\(\)\.catch\(\(\) => null\);[\s\S]{0,200}if \(!gone\) setFeatures\(list\);/);
   assert.match(s, /compareOn && !features\.includes\(INSTALLED_ONLY_FEATURE\) &&/);
   const run = s.slice(s.indexOf("const run = async"), s.indexOf("const discardLeft"));
-  assert.ok(run.indexOf("await engine.getImageModels()") > -1 && run.indexOf("await engine.getImageModels()") < run.indexOf("saveDraft("), "다시 읽기가 보관보다 먼저");
+  assert.ok(run.indexOf("await engine.getImageModels(") > -1 && run.indexOf("await engine.getImageModels(") < run.indexOf("saveDraft("), "다시 읽기가 보관보다 먼저");
   assert.match(run, /if \(again\.errors\.length \|\| !sameCompareTargets\(plan\.items, again\.items\)\) \{/);
   assert.match(run, /맡기지 않았습니다\(0장\)/);
 });

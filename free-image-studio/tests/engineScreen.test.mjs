@@ -79,7 +79,7 @@ test("내 PC 엔진 화면: 세 기능은 엔진이 image-manage를 알려 줄 �
 test("폴더 옮기기 진행 보기: 옮기는 중·접수 직후에만 2초마다 읽기만 하고, 끝·실패·연결 해제·화면 이탈이면 멈춘다", () => {
   const s = readFileSync(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
   const start = s.indexOf("// 옮기는 중(또는 접수 직후 첫 확인 전)에만");
-  const end = s.indexOf("}, [engine, reader, lock, manage, pollOff, watchMove, moving]);", start);
+  const end = s.indexOf("}, [engine, reader, lock, manage, pollOff, watchMove, moving, allFamilies]);", start);
   const body = s.slice(start, end);
   assert.ok(start > 0 && end > start);
   assert.match(body, /if \(!engine \|\| !manage \|\| pollOff \|\| !\(watchMove \|\| moving\)\) return;/, "0.8.6·옮기는 중 아님·실패로 멈춤이면 돌지 않는다");
@@ -87,12 +87,12 @@ test("폴더 옮기기 진행 보기: 옮기는 중·접수 직후에만 2초마
   assert.match(body, /setWatchMove\(false\);\s*setPollOff\(true\);/, "실패하면 진행 보기를 끝낸다");
   assert.match(body, /if \(inFlight\) return;\s*inFlight = true;/, "한 번에 읽기 하나만");
   assert.match(body, /finally \{\s*inFlight = false;/);
-  assert.match(body, /const r = await reader\.read\(\(\) => engine\.getImageModels\(\)/, "자동 진행 보기도 공유 읽기로");
+  assert.match(body, new RegExp("const r = await reader\\.read\\(\\(\\) => engine\\.getImageModels\\((?:\\{ all: [^}]+ \\})?\\)"), "자동 진행 보기도 공유 읽기로");
   assert.match(body, /if \(stopped \|\| r\.stale\) return;/, "연결 해제·화면 이탈 뒤 늦은 응답은 버린다");
   assert.match(s, /const recheck = \(\) => \{\s*setPollOff\(false\);[\s\S]{0,120}void refresh\(\)\.then\(/, "다시 확인하면 다시 연다");
   assert.match(s, /onClick=\{recheck\}/);
   assert.match(s, /setPollOff\(false\);\s*setWatchMove\(true\);/, "새로 옮기면 다시 연다");
-  assert.match(body, /engine\.getImageModels\(\)/, "읽기만");
+  assert.match(body, new RegExp("engine\\.getImageModels\\((?:\\{ all: [^}]+ \\})?\\)"), "읽기만");
   assert.ok(!/deleteImageModel|moveModelFolder|pickModelFolder|setDefaultImageModel/.test(body), "지우기·옮기기를 다시 보내지 않는다");
   assert.match(body, /if \(!m\.moving && !moveBusy\(rm\)\) \{\s*setWatchMove\(false\);/, "끝나면 멈춤(그림 폴더·루트 옮기기 둘 다 끝났을 때)");
   assert.match(body, /isKind\(e, "needPair"\)\) setPaired\(false\)/, "연결이 끊기면 멈춤");
@@ -163,8 +163,8 @@ test("반례 2: 수동 GET 대기 중 연결을 끊으면 늦은 응답이 화�
 
 test("화면 연결: 수동 확인·자동 진행 보기가 같은 공유 읽기를 쓰고, 연결 끊기·화면 이탈 때 세대를 바꾼다", () => {
   const s = readFileSync(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
-  assert.equal((s.match(/reader\.read\(\(\) => engine\.getImageModels\(\)/g) ?? []).length, 2, "두 경로 모두 공유 읽기");
-  assert.equal((s.match(/engine\.getImageModels\(\)/g) ?? []).length, 2, "공유 읽기를 거치지 않는 GET이 없다");
+  assert.equal((s.match(new RegExp("reader\\.read\\(\\(\\) => engine\\.getImageModels\\((?:\\{ all: [^}]+ \\})?\\)", "g")) ?? []).length, 2, "두 경로 모두 공유 읽기");
+  assert.equal((s.match(new RegExp("engine\\.getImageModels\\((?:\\{ all: [^}]+ \\})?\\)", "g")) ?? []).length, 2, "공유 읽기를 거치지 않는 GET이 없다");
   assert.match(s, /const \[reader\] = useState\(\(\) => createModelReader<EngineModels>\(\)\);/);
   assert.match(s, /useEffect\(\(\) => \(\) => reader\.reset\(\), \[reader, engine\]\);/, "화면 이탈·회원 전환 때 세대 변경");
   assert.match(s, /reader\.reset\(\);[^\n]*\n\s*engine\.disconnect\(\);/, "연결 끊기 전에 세대 변경");

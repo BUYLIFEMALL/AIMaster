@@ -2,6 +2,7 @@
 // 그림 사이트가 엔진에서 읽을 수 있는 값(/image-system, /image-models)만 쓴다. 사양 판단은 엔진이 한 것을 그대로 보여 주고,
 // 웹이 기준 숫자를 새로 정해 「된다/안 된다」를 말하지 않는다(사양 지원 문구 금지 — tests/screens.test.mjs).
 import type { ModelState, ModelVariant } from "./presets.ts";
+import { downloadText } from "./modelFamilies.ts";
 
 export type PcInfo = {
   os: string;
@@ -100,7 +101,18 @@ export function recommended(models: ModelState | null, pc: PcInfo | null): { fam
 export const FAMILY_INFO: Record<string, { use: "commercial" | "personal"; badge: string; desc: string }> = {
   "z-image-turbo": { use: "commercial", badge: "상업용", desc: "그림 만들기 · 상업용 사용 가능(Apache-2.0) · RTX 5080 실측 한 장 약 14초" },
   "flux2-klein-4b": { use: "commercial", badge: "상업용", desc: "그림 만들기 · 상업용 사용 가능(Apache-2.0) · 가벼운 모델, RTX 5080 실측 한 장 약 8초" },
+  // 엔진 0.9.2 새 계열(31087c355) — 실측 시간은 Admin 실기 뒤 채운다
+  "sdxl-lightning-4step": { use: "commercial", badge: "상업용", desc: "그림 만들기 · 상업용 사용 가능(CreativeML Open RAIL++-M, 사용 제한 적용) · 정사각 1024만 · 직접 고를 때만 사용(기본 엔진으로 정할 수 없음)" },
 };
+
+/** 표에 없는 새 계열 — 엔진이 알려 준 use·license로(개인용 = 비상업 가중치) */
+export function familyInfo(f: { id: string; use?: string; license?: string }): { use: "commercial" | "personal" | "unknown"; badge: string; desc: string } {
+  const known = FAMILY_INFO[f.id];
+  if (known) return known;
+  if (f.use === "personal") return { use: "personal", badge: "개인용", desc: ["그림 만들기 · 비상업(개인용)만", f.license ?? ""].filter(Boolean).join(" · ") };
+  if (f.use === "commercial") return { use: "commercial", badge: "상업용", desc: ["그림 만들기 · 상업용 사용 가능", f.license ?? ""].filter(Boolean).join(" · ") };
+  return { use: "unknown", badge: "사용 조건 확인 전", desc: "" };
+}
 
 export type VariantOption = { id: string; family: string; familyId: string; variant: ModelVariant; label: string; isDefault: boolean; isRecommended: boolean };
 
@@ -148,14 +160,14 @@ export function engineCards(models: ModelState | null): EngineCard[] {
   const installed = new Set(models?.installed ?? []);
   const def = defaultFamilyId(models);
   return (models?.families ?? []).map((f) => {
-    const info = FAMILY_INFO[f.id];
+    const info = familyInfo(f);
     const vs = f.variants ?? [];
     return {
       id: f.id,
       name: f.name ?? f.id,
-      use: info?.use ?? "unknown",
-      badge: info?.badge ?? "사용 조건 확인 전",
-      desc: info?.desc ?? "",
+      use: info.use,
+      badge: info.badge,
+      desc: [info.desc, f.tier ? downloadText(f, "받는 양") : ""].filter(Boolean).join(" · "),
       isDefault: f.id === def,
       installedIds: vs.filter((v) => v.installed || installed.has(v.id)).map((v) => v.id),
       usableCount: vs.filter((v) => v.status !== "unavailable").length,

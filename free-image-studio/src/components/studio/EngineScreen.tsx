@@ -5,6 +5,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { isLegacyFamily, wantsAllFamilies } from "@/lib/studio/modelFamilies";
+
 import type { ModelState, ModelVariant } from "@/lib/studio/presets";
 import { SPEC_NOTICE_8GB } from "@/lib/studio/notices";
 import { loadLatestEngine, newerThan, type LatestEngine } from "@/lib/studio/engineDownload";
@@ -151,7 +153,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       let isPaired = engine.isPaired();
       let m: EngineModels | null = null;
       if (s && isPaired) {
-        const r = await reader.read(() => engine.getImageModels() as Promise<EngineModels>);
+        const r = await reader.read(() => engine.getImageModels({ all: wantsAllFamilies(s.features) }) as Promise<EngineModels>);
         if (r.stale) return "stale"; // 연결 해제 뒤 늦게 온 응답 — 화면을 되돌리지 않는다
         if (r.ok) m = r.value;
         else if (isKind(r.error, "needPair")) isPaired = false;
@@ -229,6 +231,8 @@ export function EngineScreen({ memberId }: { memberId: string }) {
   const canDraw = online && features.includes("local-art");
   const ready = online && paired && canDraw && !!models && !models.reason;
   const manage = paired && features.includes("image-manage");
+  // 엔진 0.9.2 「image-families」 — 새 그림 모델 계열까지 목록에(기본 엔진으로는 정할 수 없음)
+  const allFamilies = wantsAllFamilies(features);
   // 0.8.9 기능 — 표시가 없으면 새 화면·새 주소 모두 쓰지 않는다
   const hasRoot = paired && features.includes("model-root");
   const hasOutput = paired && features.includes("image-output");
@@ -282,7 +286,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       void (async () => {
         const n = lock.begin();
         try {
-          const r = await reader.read(() => engine.getImageModels() as Promise<EngineModels>);
+          const r = await reader.read(() => engine.getImageModels({ all: allFamilies }) as Promise<EngineModels>);
           if (stopped || r.stale) return; // 화면을 떠났거나 연결을 끊었으면 버린다
           if (!r.ok) throw r.error;
           const m = r.value;
@@ -317,7 +321,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       stopped = true;
       window.clearInterval(t);
     };
-  }, [engine, reader, lock, manage, pollOff, watchMove, moving]);
+  }, [engine, reader, lock, manage, pollOff, watchMove, moving, allFamilies]);
 
   /** 버튼 하나를 누르는 동안 다른 버튼을 막고, 결과·오류 한 줄을 보인다 */
   const act = async (key: string, fn: () => Promise<string | void>, fail: string, place?: "top" | "folder") => {
@@ -850,7 +854,7 @@ export function EngineScreen({ memberId }: { memberId: string }) {
                           {v.recommended && <span className="shrink-0 whitespace-nowrap rounded bg-[var(--accent)]/20 px-1.5">엔진 추천</span>}
                           {isDefault && <span className="shrink-0 whitespace-nowrap rounded bg-[var(--accent)] px-1.5 text-black" title={auto ? "기본으로 정한 구성이 없어 엔진이 고른 구성입니다" : undefined}>{auto ? "기본 엔진(엔진이 정함)" : "기본 엔진"}</span>}
                           {warn && <span className="shrink-0 whitespace-nowrap text-amber-300" title={v.reason ?? ""}>⚠ {warn}</span>}
-                          {(!isDefault || auto) && v.status !== "unavailable" && (
+                          {(!isDefault || auto) && v.status !== "unavailable" && isLegacyFamily(f.id) && (
                             <button type="button" disabled={!!busy} onClick={() => void makeDefault(v, f.name ?? f.id)} className={`${ghost} shrink-0 whitespace-nowrap`}>
                               {busy === v.id ? "바꾸는 중…" : "기본 엔진으로"}
                             </button>

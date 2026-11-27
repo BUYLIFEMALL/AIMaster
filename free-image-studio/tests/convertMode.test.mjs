@@ -76,6 +76,6 @@ test("화면 연결 — 패널이 방식을 보내고, 생성 화면이 고른 �
   assert.match(panel, /requestConversion\(fetch, model\.id, items, undefined, \{ mode, target \}\)/);
   assert.match(panel, /aria-pressed=\{mode === id\}/);
   const create = readFileSync(new URL("../src/components/studio/CreateScreen.tsx", import.meta.url), "utf8");
-  assert.match(create, /target=\{convertTargetFor\(family === "auto" \? null : family\)\}/);
+  assert.match(create, /convertTargetFor\(familyOn === "auto" \? null : familyOn\)\}/);
   assert.match(create, /\/\[가-힣\]\/\.test\(text\)/);
 });

@@ -184,7 +184,7 @@ test("반례(Mac msg_ef864981c054·msg_ea0d2c8a5b35) — 소스 계약: 모델 �
   assert.match(body, /if \(!lock\.apply\(n, lockedBy\(m\)\)\) return "stale";[^\n]*\n\s*if \(lock\.get\(\)\) \{\s*setPicked\(null\);\s*setRootPick\(null\);\s*setOutPick\(null\);/);
   assert.ok(!/lock\.set\(/.test(s), "순번 없는 덮어쓰기 없음");
   // 진행 보기도 같은 순번 규칙
-  assert.match(s, /const n = lock\.begin\(\);\s*try \{\s*const r = await reader\.read\(\(\) => engine\.getImageModels\(\)/);
+  assert.match(s, new RegExp("const n = lock\\.begin\\(\\);\\s*try \\{\\s*const r = await reader\\.read\\(\\(\\) => engine\\.getImageModels\\((?:\\{ all: [^}]+ \\})?\\)"));
   assert.equal((s.match(/if \(!lock\.apply\(n, lockedBy\(m\)\)\) return[^\n]*\n\s*if \(lock\.get\(\)\) \{\s*setPicked\(null\);\s*setRootPick\(null\);\s*setOutPick\(null\);/g) || []).length, 2, "refresh·진행 보기 두 곳");
   // B: 세 선택 모두 시작할 때 표를 받고, 돌아왔을 때 무효면 창을 열지 않음
   for (const [call, setter] of [["folderCall(engine!.pickModelRoot())", "setRootPick"], ["folderCall(engine!.pickImageOutput())", "setOutPick"], ["engine!.pickModelFolder()", "setPicked"]]) {
