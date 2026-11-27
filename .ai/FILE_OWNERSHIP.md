@@ -1911,3 +1911,5 @@ MOV-MVS-ARCHIVE-DOWNLOAD-NAME-LOCAL / CC-MOVIE-01 해제: 점유 f00534cd6, 제�
 MOV-ENGINE089-VIDEO-CALLERS / CC-MOVIE-01 등록: 자율 착수 msg_e827fb35b075. .ai/results/MOV-M4-GIF-PRIVACY-READ-CC-MOVIE-01.md의 렌더 경로 대조 절만. 제품·엔진·운영 변경 없음.
 
 MOV-ENGINE089-VIDEO-CALLERS / CC-MOVIE-01 해제: 점유 e6a16bf92, 결과 bfb732edd. ZIP SHA 일치 및 FMS 세션·내 PC 확장·GIF 가림 WASM 경로 대조. 실행·설치·제품·운영 변경 없음.
+
+EBIZ-IMAGE-COMMON-INTEGRATE / Codex-ebiz(CC-ECOM-01) 해제: Codex-master msg_1d3089fde73e·등록 9fd39079b의 공유 로컬 8경로 반영 0b435031b1e75dc670e40f44dd220fb40271dcef. 고정 패치 SHA-256 일치, 기준/결과 Git blob 8/8 및 대상 clean. 공개 고지·키트 경로 보존, 운영·설치·빌드·배포 없음. 공유 제품 쓰기 종료.
