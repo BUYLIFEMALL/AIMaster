@@ -44,7 +44,6 @@ WORK.md) — 동시 작업 | `esm-register/` (새 프로그램) | [역할: ecomm
 
 | 폴더 | 에이전트(장비) | 시작 | 작업 |
 |---|---|---|---|
-| `docs/HANDOFF_20261128_REALTY_TO_MAC.md`(새 파일) · `docs/roles/realty.md`(담당 줄) | [역할: realty] Claude Code(윈도우) Claude-realstate `term_ab4a3b75` | 2026-11-28 | 부동산 담당 → Claude-macrealestate 인수인계 문서 작성(문서만, 제품 코드·배포 0) |
 | `free-image-studio`(범위: `src/`·`tests/` 중 보호 v3·새 계열 v5 패치 경로 + `src/lib/version.ts`. docs의 다른 세션 미커밋 2개는 제외) | [역할: ecommerce-image] Claude Code(윈도우) Claude-ebiz `term_2a3feeef` | 2026-11-28 | 무료 이미지 v1.15 소스 반영(Master msg_a72628bffd07) — 경로별 커밋만, 빌드·배포는 다음 단계 |
 | `music`(범위: `lib/ai/suno.ts`·`lib/remixSync.ts`·`app/api/webhooks/suno/route.ts`·`lib/actions/remix.ts` 리믹스 동기화 부분·`components/remix/RemixCard.tsx` 문구·`supabase/migrations/20261120_remix_variant_lyrics.sql`·`tests/` 국소) + `lyric-video-studio`(범위: `src/lib/suno.ts`·`src/lib/remixLyrics.ts`(사본)·`src/app/api/suno/*`·`src/components/studio/SunoImportCard.tsx` 안내 1곳·`tests/`) + 공용 사본 `ai-music-studio/lib/ai/suno.ts`·`shots/src/lib/ai/suno.ts`(--sync만) — 리믹스 가사 1차 로컬 구현, DB 적용·빌드는 보고 뒤 / + 고지 307: `playlist-channel-studio`·`music-video-studio`의 `src/proxy.ts` matcher·`tests/` 국소(배포·push 없음) | [역할: music] Claude Code(윈도우) `claude-win-20261024-music` | 2026-11-20 | 주인님 「진행해」 승인 |
 | `crm-google-form` v1.18 실검수 | Claude Code(윈도우) `[역할: mall-builder]` CC-B2B-BACK-01 claude-sub-20261119-b2bbackend (Sub) | 2026-11-18 | 운영 배포 완료. 사용자 본인 시험 접수 신호 뒤 지정 1건 운영 읽기 확인 대기. 신규 DB 쓰기·배포 범위 없음. |
