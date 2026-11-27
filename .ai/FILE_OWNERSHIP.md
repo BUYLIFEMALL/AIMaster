@@ -1944,3 +1944,4 @@ FMS-WEB-V174-DEPLOY / CC-MUSIC-01 Claude-music: 주인님 채팅 「배포하고
 FMS-WEB-V174-DEPLOY / CC-MUSIC-01 Claude-music 해제: v1.74 free-music-studio-8c2kvtq0k Ready, DB v1.74, 버전 커밋 0aea8ef3e.
 
 MOV-AVS-M22-RELEASE-READINESS / CC-MOVIE-01 Claude-video 등록: Master msg_9d19d799f6d9. 새 문서 .ai/results/MOV-AVS-M22-RELEASE-READINESS-CC-MOVIE-01.md 한 경로(읽기 전용 배포 준비 정리). 제품·운영·배포·별칭 변경 없음.
+MOV-AVS-M22-RELEASE-READINESS / CC-MOVIE-01 Claude-video 해제: 점유 b3432053b, 문서 65e1311c0 한 경로. 제품·운영·배포 변경 없음.
