@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T03:44:05.000Z",
-  "method": "2026-11-27 12:44 KST: scheduled review and direct user follow-up. Codex-master is the assigned display name. Music Phase 2 isolated implementation dispatched and program scope recorded.",
+  "checkedAt": "2026-11-27T04:00:30.000Z",
+  "method": "2026-11-27 13:00 KST: reconciled scheduled review, Codex-master and Admin Codex-test announcements, AIF local integration, Music helper and Node candidates, and Video owner deployment report.",
   "tasks": [
     {
       "task_id": "ENGINE-089-STARTUP-PRODUCT-READ-1B",
@@ -8014,6 +8014,18 @@
       "scopeRef": ".ai/results/MOV-MVS-ARCHIVE-300-RELEASE-PREP-CC-MOVIE-01.md"
     },
     {
+      "task_id": "MOV-MVS-V133-ARCHIVE-RELEASE",
+      "parent_task_id": "MOV-MVS-DEPLOYMENT-PREFLIGHT",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "waiting_human",
+      "delivery": "owner_reported_ready_authenticated_validation_pending",
+      "title": "MVS v1.33 300MB 보관함 운영 및 계정 검수",
+      "sha": "b587deafc",
+      "next": "Designated user login then authenticated archive UX/data validation. GIF work is separate and local.",
+      "evidence": "msg_18bbc81cf6fe, msg_8b060f859f5e; owner reported dpl_C6rtEZAWM7Kd6nDgSZweVeP3GARo Ready; b587deafc version scope and 372de6e71 report. GIF local work msg_b065fd59f437."
+    },
+    {
       "task_id": "BLOG-TISTORY-UI-FLIGHT-LOOPBACK",
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
@@ -8138,10 +8150,10 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AIF Stage3 deletion partial-failure and stale-list acceptance design",
-      "status": "waiting_human",
-      "delivery": "read_only_design_complete_owner_decisions_required",
+      "status": "reviewing",
+      "delivery": "isolated_continuation_reported_production_gate_retained",
       "scopeRef": "Response-only design: durable delete/retry state, Storage→DB→library-index partial failures, delayed list race, ownership/isolation/preservation checks",
-      "next": "Full response-only schema/serialization/rollout proposal received msg_5922630f848f. No code/tests/migration/API/DB/deploy. Before implementation, owner decisions required: (1) approve additive private artifact/tombstone table and AIF-only member_assets trigger/RPC privileges; (2) retain minimal tombstones until account deletion or choose another retention rule; (3) require proof all old API/worker/Storage requests are drained before enabling, otherwise leave feature disabled; (4) accept fresh sourceRef 404 while already-issued signed URLs expire normally, or add immediate URL revocation scope; (5) release Stage2 separately from Stage3 or bundle. SNS read-only integration audit is a separate task and does not alter this gate.",
+      "next": "SNS reported separate isolated continuation with minimum tombstone, old writer drain and natural expiry of existing URLs. Review exact isolated candidate. Production writes, activation and release remain separate.",
       "evidence": "msg_8c7bcfd3c443 / msg_cb074f113774 / msg_e8f0c7aa8534 / msg_e2e56d2772a2 / report .ai/results/QA-AIF-STAGE2-COMPOSITE-CX-QA-WIN-01.md SHA256 f154c43a5b6ce6b82dbad1ec15b307cb96d13283bcbe72b016f8aaad70b5452a / design decision package msg_5922630f848f / semantics clarification msg_a5735ae08870: successful deletion filters photo/video from the still-200 AIF list; AVS fresh sourceRef GET is 404; nonexistent photo remains HTTP 200 removed:0 and is not reported as deletion success."
     },
     {
@@ -8186,13 +8198,26 @@
       "task_id": "ENGINE-089-PHASE2-STARTUP-GUARD",
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-MASTER-01",
-      "status": "dispatched",
-      "delivery": "isolated_candidate_sent_program_scope_registered",
+      "status": "reviewing",
+      "delivery": "two_isolated_candidates_checked_actual_runtime_wiring_pending",
       "title": "ENGINE-089 Phase 2 startup/recovery guard",
       "sha": "6eb3a8c43",
       "scopeRef": "free-music-studio/engine/src/{main,startup,bootRecovery}.mjs; free-music-studio/engine/tests/{startup,bootRecovery,startupPort}.test.mjs; engine tree 836490f41f5f0170c30e1764126d6d2ab9726850; helper tree 0ecc0e330f5ed500fe724999159fd2371c79b8ad",
-      "next": "Collect isolated patch and memory-only validation. Recheck exact paths and candidate before shared integration. Then writer shutdown, APFS for Mac, fixed installer candidate per platform and dual-site QA before public manifest switch.",
-      "evidence": "Music plan msg_f2e5e82d870e, acceptance msg_cfa3d0678b97, exact clean engine and helper trees verified again. User asked to unblock. Current connected Music terminal got isolated dispatch msg_47db056bd5b5, acceptance pending. Scope recorded in free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md."
+      "next": "Private Windows helper transport, lease-bound journal observation and writer/child lifetime must yield a normal-start candidate. Both mock drafts hold normal product startup alone. After runtime and APFS checks, pin installers and verify both apps before public switch.",
+      "evidence": "Five-path 55/55 msg_8e6d587162c4 and adapter plan msg_08558566f70d. B nine-path 62/62 msg_de4cc374d8ac, patch SHA256 ec60adb3d3c39794ed74f5e3aab1d2fb2e21d83165700e961f318138fba305c7 and log SHA256 7d53beeb8a1fbe911d58a984ec30d19c8cf1346667b34ed4afef37ecce5abf32 verified. Runtime wiring follow-up msg_91ec1a1837ad."
+    },
+    {
+      "task_id": "ENGINE-089-PHASE1-HELPER-LOCAL-INTEGRATION",
+      "parent_task_id": "ENGINE-089-WIN-LEASE-CORE-PHASE1",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "blocked",
+      "delivery": "program_scope_registered_sender_waiting_shared_writer",
+      "title": "공용 엔진 Windows helper 고정 7경로 반영",
+      "sha": "1576ca8b18838ba2fe311ca31399a56c89a27c90",
+      "scopeRef": "free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md; seven owner-helper paths",
+      "next": "After Video finishes shared writes, recheck and apply exact verified helper patch only. Result helper tree bea2678194288af9c151358e0a4ce6ddeaab522d; release ownership. Product runtime wiring and builds are separate.",
+      "evidence": "msg_64c6dd0c4382; patch SHA256 87478d9c776a96042b8147bfcc40085e42f3e61390ee7b18c8f5f553b455a334. Program reservation 269aa825a and direction msg_92d6bcd46aa6. Shared writer blocked msg_795c2cab4c70; Video handoff msg_6e1f40b4d0ac. Same tagged log corrected from 268 to 281 PASS by owner recount."
     },
     {
       "task_id": "MOV-MVS-GUIDE-MANUAL-READ",
@@ -8246,13 +8271,13 @@
       "parent_task_id": "AIF-STAGE2-23PATH-INDEPENDENT-QA",
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
-      "status": "blocked",
-      "delivery": "sns_provenance_received_shared_ownership_pending",
+      "status": "done",
+      "delivery": "local_integration_tree_and_release_verified",
       "title": "AIF Stage2 고정 23경로 로컬 통합",
       "sha": "7f322c0fe88fabf02fef2573bbffb76f32c0be8a",
       "scopeRef": "23 paths exclusively under ai-influencer-studio; app tree a94f2a5f9349704e167cbb8fe67a239523f89125",
-      "next": "Reconcile existing ownership rows before exact-path registration; current SNS has no authored pending rows to release. Recheck shared app baseline before integrating.",
-      "evidence": "SNS msg_70963b2bd318 and parent app a8f2173c3983b047200c48bb5ec615d3d59cda47; msg_9053a6e4b527 reports zero current SNS-authored pending rows. Prior AIF commits a3d09bf88 and b805d5761 corroborate activity but not authorship or release of the uncommitted rows. Shared ledgers unstaged dirty."
+      "next": "Stage3 and character migration remain separately scoped. Exact production-marker, aggregation, temp cleanup and remote reference are being prepared separately.",
+      "evidence": "msg_5ef423f2fcc6, registration 08489400c, dispatch msg_e87d150de02e accepted msg_dd0fdee82a56; integration 1f551fa05 matches app tree a94f2a5f9349704e167cbb8fe67a239523f89125 and release 0363b8cf0, reported msg_1eef0e4424a8 and msg_9832e4501bdc. Follow-up msg_ea3445d54f7d."
     },
     {
       "task_id": "B2B-FRONT-MOBILE-FULL-STORE-20261127",
@@ -8438,12 +8463,12 @@
       "owner": "CX-MASTER-01",
       "reviewer": "CX-MASTER-01",
       "status": "in_progress",
-      "delivery": "mac_role_docs_reported_registry_sync_pending",
+      "delivery": "admin_codex_test_current_endpoint_confirmed",
       "title": "Machine-specific QA role split and tester naming",
       "sha": "",
       "scopeRef": "docs/MASTER_DEVELOPMENT_PLAN_20261116.md; docs/roles/codex-master.md; pending canonical team/role registry sync",
-      "next": "Reconcile pending ownership of shared role and registry changes before integration. Refresh AdminPC terminal address before assigning a rendering test.",
-      "evidence": "MacMini acknowledged msg_298b9633ff9d and reported two role docs updated in msg_058b61cafb81. Prior edits remain in both docs. AdminPC handle remains unresolved. Existing Windows-only tester handle is stale."
+      "next": "Use Codex-test on Admin for real rendering after a fixed build and test input exist. Sync shared TEAM.md after existing edits are reconciled.",
+      "evidence": "Mac role docs msg_058b61cafb81. Admin old handle stale; term_5f551a09-8a06-491b-9a11-4c17c468bf04 connected and confirmed by Codex-test msg_cd28c1d19cab after notice msg_703d06d5f3b6. Common rules and Admin guide updated."
     }
   ],
   "programOverrides": [
@@ -12280,20 +12305,29 @@
     ],
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
+    "coordinatorDisplayName": {
+      "name": "Codex-master",
+      "teamId": "CX-MASTER-01",
+      "roleId": "codex-master",
+      "roleGuidanceCommit": "8d698f2ae",
+      "orcaPaneTitleVerified": true,
+      "announcementReceipts": "local:msg_2f3181c12efb, local:msg_be489c832d07, local:msg_97e7c5133fb4, local:msg_4f6be90acc90, local:msg_f9a160c319ea, local:msg_b30fa15381bd, local:msg_56699eeeef76, local:msg_51e02c9edaf2, local:msg_3052c3c9a18a, local:msg_50a6ad08654c, local:msg_2db7012a1d09, local:msg_601af4eab12a, local:msg_f4d7c1f1e2bc, local:msg_c84fa574ed44, local:msg_776e47c08dc2, local:msg_d7748d7915f7, local:msg_ae8bb885dac4, MacMini:msg_a390aeb75b4e, MacMini:msg_c46d5b7f1514, MacMini:msg_c4a183e88d23, Admin:msg_703d06d5f3b6",
+      "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
+    },
     "lastInspection": {
-      "at": "2026-11-27T03:44:05.000Z",
+      "at": "2026-11-27T04:00:30.000Z",
       "timezone": "Asia/Seoul",
-      "trigger": "Scheduled Orca msg_ae0520297c2a and direct user guidance on Music and Codex-master name.",
-      "scope": "Compared 11 due role refs and Support boundary, Harness STATUS/CHECKPOINT, requests, Orca activity, Git/ownership, result and release evidence. Confirmed Music connected and exact engine paths.",
+      "trigger": "Scheduled Orca msg_2a02c859e8f4 and recent user-directed owner reports.",
+      "scope": "Compared 11 due role refs and Support boundary, Harness STATUS/CHECKPOINT, requests, Orca activity, Git/ownership, result and release evidence.",
       "evidence": [
-        "Harness RUNNING_WITH_HUMAN_PENDING, revision 40, sequence 750, sourceCheckedAt 2026-11-27T03:02:12.000Z, ownerCoverage 11/12 due; dev requests 0.",
+        "Harness RUNNING_WITH_HUMAN_PENDING, revision 40, sequence 751, sourceCheckedAt 2026-11-27T03:44:05.000Z, ownerCoverage 11/12 due; dev requests 0.",
         "Mac msg_3cd44c51b6b9 confirmed both SMB artifacts and 0111 review activity. Blog is next. Workspace task_207db38bc314 and ECOM task_2163a923fe10 liveness remains unverifiable.",
-        "Music verified live terminal and exact engine/helper trees; isolated six-path task msg_47db056bd5b5; program scope and role name updated.",
-        "Video reported owner authorization and preflight activity msg_18bbc81cf6fe; deployment not independently verified. SNS label change reported in msg_c3752876df6c."
+        "Music helper 7 paths registered 269aa825a and waits for Video shared release; isolated Node 9 paths returned 62/62 msg_de4cc374d8ac. Real runtime adapters still needed.",
+        "AIF local Stage2 integration and release; Video owner reported MVS v1.33 Ready with authenticated QA pending, GIF local in progress. Admin Codex-test endpoint confirmed; no render run before fixed installation candidate."
       ],
-      "judgment": "Music isolated implementation can progress in parallel with read-only QA. Existing ownership, fixture and approval gates still apply to other work.",
-      "nextAction": "Collect Music candidate and Mac 0111/Blog results; verify Video preflight/release scope, coordinate AIF/Webtoon ownership and existing B2B/Workspace/eCommerce fixture gates.",
-      "unverified": "Music receipt and patch, Mac results, Video actual release, existing shared edit provenance and older in-progress dispatch activity."
+      "judgment": "Preserve existing shared writer, preconditions and release gates. Current AIF local scope verified; Music mock-only candidates cannot release the installer.",
+      "nextAction": "Collect Video shared release, relay Music helper turn and runtime wiring scope; collect Mac results, and keep B2B/Workspace/eCommerce fixture and live validation gates.",
+      "unverified": "Music real runtime and installer; Mac independent 0111/Blog results; Video authenticated archive; older in-progress dispatch activity."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",

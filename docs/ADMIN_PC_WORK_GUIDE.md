@@ -6,6 +6,10 @@
 
 ## 1. Admin PC가 누구인가
 
+### Codex-test 렌더링 검수
+
+2026-11-27 주인님 지정 이름은 **Codex-test**다. AdminPC Windows 11·RTX 5080·RAM 64GB에서 이미지·음악·영상의 실제 렌더링과 실기기 검수를 담당한다. Orca 작업 주소는 `--on Admin`의 `term_5f551a09-8a06-491b-9a11-4c17c468bf04`이며 세션 회신 `msg_cd28c1d19cab`과 연결을 확인했다. Codex-master가 전달한 고정 버전·시험 입력·완료 조건으로 실행하고 결과를 제출한다. 일반 Windows GUI·설치 검수는 별도 Windows Tester가 맡는다.
+
 | 항목 | 내용 |
 |---|---|
 | 장비 | 윈도우 PC, 호스트명 `Admin`(사용자 `Administrator`). **윈도우 메인 PC와 다른 장비**다 |
