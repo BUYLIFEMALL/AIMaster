@@ -1961,3 +1961,4 @@ ENGINE-090-PUMP-SAVE-RECOVERY / CC-MUSIC-01 Claude-music: Master msg_2b9a1ce2a01
 ENGINE-090-PUMP-SAVE-RECOVERY 보정 / CC-MUSIC-01: Master msg_722b5a043ef6. 같은 두 경로(queue.mjs·tests/pumpSaveRecovery.test.mjs), 기준 ef318e0e0.
 ENGINE-090-PUMP-SAVE-RECOVERY / CC-MUSIC-01 해제: ef318e0e0·03a1b6679·8d37fd1bd, Mac 재검수 통과 msg_ba8374a43458. ENGINE-090-GATEWAY 줄은 버전·설치판 순번까지 유지.
 ENGINE-090-VERSION-CANDIDATE / CC-MUSIC-01 Claude-music: 주인님 채팅 「진행해」(2026-11-28, 요청함 97b5ceca 0.9.0 버전 반영·Windows 로컬 설치 후보 1회). free-music-studio/desktop/package.json version·free-music-studio/engine/src/main.mjs VERSION 줄. 빌드는 저장소 밖 고정 LF 사본, 0.8.9 정본 보존. public/downloads·engine-latest·웹 배포 0.
+FMS-ENGINE-090-ADMIN-REQ / CC-MUSIC-01: 주인님 채팅 「Admin PC에 설치 시험 요청해」「진행해」(2026-11-28). 새 free-music-studio/docs/REQUEST_20261128_ADMIN_ENGINE_090.md 한 경로. 설치 파일은 git 제외 desktop/release/0.9.0-8c5b17156/. 빌드·공개·배포 0.
