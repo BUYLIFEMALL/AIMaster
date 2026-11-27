@@ -1,3 +1,10 @@
+## 2026-11-27 ✅ [역할: ecommerce-image] Claude Code(윈도우) · Claude-ebiz `term_d3f4d75b` (CC-ECOM-01) — 셀러 라벨 v1.06 · 11번가 v1.10 · 주문 리포트 v1.08 배포
+- **인수**: claude-win-sdp(`term_9975a4b0`)에게서 이커머스·이미지 역할을 넘겨받음(인계 `docs/HANDOFF_20261127_EBIZ_SESSION_SWITCH.md` `8f6cf6713`, Master 확정 `dfac036d5`).
+- **한 일**: 2026-11-27 Claude-ebiz 배포 3건(주인님 채팅 「세 개 다 배포 승인할게, 순서대로 진행해」, 빌드 3회, 커밋본만 --from-head, 팀 대기열 매번 0 확인). 셀러 라벨 v1.06(`seller-label-docs-djx94ash9`, 버전 `f351ff015`, 시험 47) → 11번가 v1.10(`elevenst-register-rayiz2y7m`, `3295434b6`, 시험 42) → 주문 리포트 v1.08(`shop-order-report-ggqqclbmf`, `850d4d7ce`, 시험 50). 세 앱 tsc 통과·DB 버전 갱신·운영 `/robots.txt`·`/ai.txt` 200 text/plain, 회원 화면 307→/login 유지. 고지 `f8b31fde9` 대상 6개 앱 모두 배포 완료.
+- **문서**: `docs/PENDING_DEPLOYS.md` 대기 4줄 → 「내보낸 기록」 3줄, 프로그램 비교표 버전 5곳, 역할 파일.
+- **못 한 것**: 로그인한 실제 화면 확인(셀러 라벨 확대·끌기, 주문 리포트 빠른 기간 버튼). 11번가 맥미니 미커밋 `docs/IMPROVEMENTS.md` 4줄·주문 리포트 미추적 `scratch/`는 손대지 않음(배포에도 안 나감).
+- **다음 첫 단계**: 시험 계정 ego 화면에서 위 남은 확인 → 이어서 마스터 플랜 이커머스·이미지 다음 일.
+
 ## 2026-11-27 ⏸ [역할: realty] Claude Code(윈도우) · 세션 claude-win-20261024-realty (CC-REALTY-01) — 세션 교체(주인님 「다른 세션에서 다시 시작하자」)
 - **이름 변경**: 주인님 지정으로 부동산 담당 세션 이름은 **Claude-realstate**(이전 Claude(RealEstate), 팀 ID `CC-REALTY-01`·역할 `realty`는 그대로).
 - **방금 끝낸 일**: Master `msg_1b8b7a70016f` 실거래 분석 Perplexity 오류 원문 차단 **범위 확인(읽기 전용)** → `.ai/results/RE-PPLX-ERROR-SCOPE-CC-REALTY-01.md`(`0bb59125b`), Master 보고 `msg_4242961dd50a`. 제품 코드 편집·빌드·배포·DB 0. 점유 등록 `97478e123`·해제 `707ffe75a`.
