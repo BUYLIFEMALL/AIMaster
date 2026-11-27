@@ -109,3 +109,9 @@ Codex(Music)은 마지막에 이 문서 아래에 「Codex(Music) 진행 기록�
 - 2026-11-26 09:54 KST — 배포용 Go 읽기 명령 소스 `e125db4f8`, 엔진 트리 `4661c6d2a7cf7956cb6353fb8680b8f454b0c941`. Go 오프라인 단위 20+4와 태그 호환 23+4 통과, 각 실행은 비 Windows 분기 1건을 조건부 건너뜀. Windows·Darwin amd64/arm64·Linux 대상 vet 통과, 기존 r5 두 실행 파일 지문 유지. 소스 점유 `75482ba60` → 해제 `7042cbb65`. 보고 및 다음 실측 범위 요청 `msg_4fc77e214ed6`은 확인 시점 Master 미처리. 새 제품 형식 보조 파일 생성·실행과 NTFS 실측은 배정 대기다.
 
 - 2026-11-26 09:54 KST — 검수 분담은 Codex(Music) 구현·첫 검증, Claude(Tester) Windows `CX-QA-WIN-01` Windows 독립 검수, MacMini Codex(Tester) `CX-QA-01` Mac·주입형 독립 검수, Codex(Master) 배정·수락이다. 통합 배포 순서는 제품 형식 보조 파일의 합성 NTFS 검수, Node 호출부와 실제 기동 전 읽기·지속 소유/첫 mkdir·복구 검증, 공용 설치 후보의 두 웹 앱 연동 검수, 승인된 설치본·웹 배포다. [배포 기록](../../docs/PENDING_DEPLOYS.md)의 무료음악 v1.68 및 무료이미지 v1.10 웹 배포는 이 엔진 0.8.9 통합 배포와 별도다. 메인 PC `test.1` 롤백 결정은 주인님 대기다. 인수인계 기록 점유 `e6b263c2a`는 이 문서 커밋 후 해제한다.
+
+## 반납 수령 기록 (Claude-music)
+
+- 2026-11-27 KST — 주인님 지시로 음악 업무를 **Claude-music**(이전 Claud(Music))이 다시 맡는다. Codex(Music) 반납서 `msg_5228edfc4e7c` 수령. 반납서의 자료 6개(`D:/Tools/fms-engine089-*` 아래 v3 저널·YuE2·영상 입력 종료·제한 stderr 검수 묶음, ffmpeg 연결안, 공개 전환 사전 검수 로그) SHA-256 앞자리 모두 일치 확인. 고정 후보(engine `42b336f1…`·`4a543515…`·`41f281cf…`·`d3c2acef…`, helper `ccb3bb86…`)는 공유 저장소 커밋이 아니라 각 묶음 안의 패치·git pack으로 고정되어 있음을 확인(저장소에서는 찾을 수 없는 것이 정상). 공유 저장소 엔진 최신은 `3e8dfab47`(Windows owner lease helper 연결).
+- 이어받는 다음 일(반납서 기준, 착수는 Master 배정 확인 뒤): Windows v3 저널 고정 후보의 독립 NTFS 실행 합격 확보와 보호 설치 경로·서명자 확정 → 실제 ffmpeg·tar·Job 후손·전용 파이프 종료, 0.8.8 폴더 업그레이드·실패 복구 증명 → 설치물 묶음·두 사이트 짝 검수 → 배포 승인 뒤 공개 manifest 전환. 공개 0.8.8 EXE 보존 기준 `2af843dc…445c`, 설치된 0.8.9-test.1은 임의 롤백하지 않음.
+- 남은 확인: `.ai/TEAM.md` 연락처 갱신은 다른 세션 미커밋 변경이 있어 Master께 넘김.

@@ -1,6 +1,8 @@
 # 음악
 
-> **임시 담당 (2026-11-26 주인님 지시)**. **Codex(Music)**이 음악 업무를 이어 맡는다. 팀 ID `CC-MUSIC-01`, 역할 `music`. 현재 회신 주소는 GT1_Mega의 `term_024a6a8c-55a7-440d-add0-60a57ef77103`이다. Master 알림은 `msg_fcb8de8631e5`. 이전 진행 기록과 Claude 복귀 시 반납 절차는 [엔진 0.8.9 인수인계](../../free-music-studio/docs/HANDOFF_20261126_ENGINE089_TO_CODEX_MUSIC.md)를 따른다.
+> **담당 복귀 (2026-11-27 주인님 지시: 「지금까지 작업 하던것을 Clude-music에게 인수 인계 하도록 해」)**: 음악 업무를 **Claude-music**(이전 Claud(Music), `claude-win-20261024-music`, 팀 ID `CC-MUSIC-01`)이 다시 맡는다. 연락 주소 GT1_MEGA `term_9b147e74-bc0e-453f-b1e7-a95118c98857`. Codex(Music) 반납서 `msg_5228edfc4e7c`(보낸 단말 `term_d958d917-…`), 고정 후보·검수 자료는 `D:\Tools\fms-engine089-*`(패치·git pack, 저장소 미커밋)이며 해시 6개 일치 확인. 다음 첫 단계: Windows v3 저널 독립 NTFS 검수 결과 확보 + 보호 설치 경로·서명자 확정(Master 배정 확인 뒤).
+>
+> ~~**임시 담당 (2026-11-26 주인님 지시)**~~ (2026-11-27 반납). **Codex(Music)**이 음악 업무를 이어 맡는다. 팀 ID `CC-MUSIC-01`, 역할 `music`. 현재 회신 주소는 GT1_Mega의 `term_024a6a8c-55a7-440d-add0-60a57ef77103`이다. Master 알림은 `msg_fcb8de8631e5`. 이전 진행 기록과 Claude 복귀 시 반납 절차는 [엔진 0.8.9 인수인계](../../free-music-studio/docs/HANDOFF_20261126_ENGINE089_TO_CODEX_MUSIC.md)를 따른다.
 
 - 기존 담당: **Claud(Music)** — Claude Code(윈도우) `claude-win-20261024-music`. **음악 관련 작업 총괄**(2026-11-16 주인님 지정: 「너의 이름은 Claud(Music) 음악관련 작업을 총괄해」) — 음악 프로그램 개발·배포 순서·다른 세션의 음악 작업 확인·인계를 이 역할이 맡는다
 - 맡은 폴더: `free-music-studio/`(엔진 포함) `ai-music-studio/` `music/` `lyric-video-studio/` `playlist-channel-studio/` `music-video-studio/` `ai-mastering-studio/` 등(쇼츠·shots의 음악 부분 포함)
