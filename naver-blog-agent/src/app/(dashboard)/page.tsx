@@ -48,6 +48,9 @@ import type { PipelineResult } from "@/lib/ai/pipeline";
 import { sanitizeYear } from "@/lib/yearPolicy";
 import { BLOG_PERSONAS, type BlogPersona } from "@/types/persona";
 import type { BlogViralCandidate, CollectorCategory } from "@/types/collector";
+import { createClient } from "@/lib/supabase/client";
+import { fetchWritingMaterials } from "@/lib/writingMaterialsRequest";
+import { mergeCandidates } from "@/lib/sharedCollectedMaterials";
 import { useContentCategories } from "@/hooks/useContentCategories";
 import { buildEditedPostPatch } from "@/lib/editedPostSave";
 import { PostSaveClient, mergeSavedPosts } from "@/lib/postSaveClient";
@@ -229,11 +232,13 @@ export default function MainPage() {
       .catch(() => {});
 
     // 회원 서버 목록만 사용한다. 출처와 주제는 URL에 복제하지 않는다.
-    fetch("/api/collector/materials", {cache: "no-store"})
+    // 2026-11-28: 블로그 공용 글감 보관함(다른 블로그 프로그램에서 모은 본인 글감)도 읽기 전용으로 함께 받는다 — 로그인 세션 회원을 기대 회원으로 보낼 때만.
+    fetchWritingMaterials(async () => (await createClient().auth.getUser()).data.user?.id ?? null)
       .then(async response => {const data = await response.json(); if (!response.ok) throw new Error(data.error); return data;})
       .then(data => {
         const list: BlogViralCandidate[] = data.candidates || [];
         setViralCandidates(list);
+        if (data.sharedUnavailable) setError("다른 블로그 프로그램에서 모은 글감을 불러오지 못했습니다. 이 프로그램 글감은 그대로 쓸 수 있습니다.");
         const params = new URLSearchParams(window.location.search);
         if (params.get("format") === "homefeed") setArticleFormat("homefeed");
         const id = params.get("viralId");
@@ -618,11 +623,13 @@ export default function MainPage() {
       }
 
       // 생성 원고 저장 ACK 뒤에만 사용 표시. 원본/수명은 수정하지 않는다.
-      if (selectedViral && data.saved) {
+      // 공용 보관함 글감(store shared)은 이 프로그램 표 수정(PATCH)으로 보내지 않는다(읽기 전용).
+      if (selectedViral && data.saved && selectedViral.store !== "shared") {
         try {
           const response = await fetch("/api/collector/materials", {method: "PATCH", headers: {"Content-Type": "application/json"}, body: JSON.stringify({changes: [{id: selectedViral.id, revision: selectedViral.revision, fields: {title: selectedViral.title, content: selectedViral.content, category: selectedViral.category, status: "used", is_archived: Boolean(selectedViral.is_archived)}}]})});
           const updated = await response.json();
-          if (response.ok) {setViralCandidates(updated.candidates); setSelectedViral(updated.candidates.find((candidate: BlogViralCandidate) => candidate.id === selectedViral.id) || null);}
+          // 응답은 이 프로그램 글감만 — 화면에 있던 공용 글감(읽기 전용)은 그대로 둔다.
+          if (response.ok) {setViralCandidates(prev => mergeCandidates(updated.candidates, prev.filter(candidate => candidate.store === "shared"))); setSelectedViral(updated.candidates.find((candidate: BlogViralCandidate) => candidate.id === selectedViral.id) || null);}
           else setError("원고는 저장됐지만 글감 사용 표시를 확인하지 못했습니다. 목록을 다시 확인해 주세요.");
         } catch {setError("원고는 저장됐지만 글감 사용 표시를 확인하지 못했습니다.");}
       }
@@ -1126,7 +1133,7 @@ export default function MainPage() {
                   </option>
                   {viralCandidates.map((c) => (
                     <option key={c.id} value={c.id}>
-                      [{c.category}] {c.title} ({c.status === "used" ? "사용완료" : "사용가능"})
+                      {c.store === "shared" ? "[다른 블로그 프로그램] " : ""}[{c.category}] {c.title} ({c.status === "used" ? "사용완료" : "사용가능"})
                     </option>
                   ))}
                 </select>

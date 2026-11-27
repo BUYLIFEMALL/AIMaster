@@ -15,6 +15,8 @@ export interface BlogViralCandidate {
   angle?: string;
   status: "ready" | "used" | "archived";
   is_archived?: boolean; // 보관 여부 (사용 상태 ready/used와 완전히 독립적인 보관 속성)
+  store?: "shared"; // 2026-11-28: 블로그 공용 글감 보관함(blog_collected_materials)에서 읽은 글감 — 읽기 전용, 자기 표 수정 대상 아님
+  source_slug?: string; // 공용 글감을 모은 프로그램
   created_at: string;
 }
 
