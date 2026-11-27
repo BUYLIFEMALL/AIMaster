@@ -631,7 +631,8 @@ test("검수 잔여: 출처·범위·그림 내용이 빠진 저장 기록은 �
     "허용 밖 크기": withTask({ prompt: "a red apple on a wooden table", width: 1344, height: 768 }),
     "크기 한쪽만": withTask({ prompt: "a red apple on a wooden table", width: 1280 }),
     "시드가 글자": withTask({ prompt: "a red apple on a wooden table", seed: "7" }),
-    "모르는 모델 판": withTask({ prompt: "a red apple on a wooden table", variantId: "no-such:q9" }),
+    // 0.9.2: 형식이 맞는 모르는 판은 기록을 보존하고 그 작업만 실패(tests/imageFamilies.test.mjs) — 여기서는 형식이 깨진 판 이름만 손상으로 본다
+    "판 이름 형식 손상": withTask({ prompt: "a red apple on a wooden table", variantId: "no such/q9" }),
   };
   for (const [name, job] of Object.entries(cases)) {
     assert.equal(isScopedArtJob(job), false, `${name}: 검증이 걸러야 함`);

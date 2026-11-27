@@ -9,7 +9,7 @@ import { browseDir, browseRoots, makeDir } from "./folderBrowse.mjs";
 import { audioWaveform } from "./waveform.mjs";
 import { validateMasteringOptions } from "./mastering.mjs";
 import { EXTEND_SECONDS, prepareExtendSource } from "./ending.mjs";
-import { cleanArtPrompt, findImageVariant, isImageSize } from "./imageArt.mjs";
+import { cleanArtPrompt, findImageVariant, isImageSize, isLegacyFamilyId, legacyImageState, V2_PROMPT_PLACEHOLDER, variantRenderSize } from "./imageArt.mjs";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { createReadStream } from "node:fs";
@@ -283,7 +283,8 @@ export function createGateway(ctx) {
       if (key === "GET /image-models") {
         try {
           const state = await ctx.imageArt.state();
-          const pub = publicImageModels(state);
+          const all = url.searchParams.get("families") === "all"; // 0.9.2: 기능 「image-families」를 아는 화면만 새 계열을 받는다
+          const pub = publicImageModels(all ? state : legacyImageState(state), { extended: all });
           const view = await readModelRootView(ctx);
           const stable = typeof ctx.modelRootView !== "function" || (view?.busy === false && !view.hold);
           const [root, folderShown] = await Promise.all([
@@ -788,12 +789,16 @@ async function handleScopedQueue(req, res, url, origin, ctx, json, scope) {
       } catch (e) {
         return reject(400, e.message);
       }
-      const variantId = typeof body.task.variantId === "string" && findImageVariant(body.task.variantId) ? body.task.variantId : undefined;
+      const picked = typeof body.task.variantId === "string" ? findImageVariant(body.task.variantId) : null;
+      const variantId = picked ? body.task.variantId : undefined;
       const { width, height, seed } = body.task;
       const sized = width !== undefined || height !== undefined;
       if (sized && !(Number.isInteger(width) && Number.isInteger(height) && isImageSize(width, height))) return reject(400, "그릴 수 없는 크기입니다(1024×1024 · 1280×720 · 720×1280).");
       if (seed !== undefined && !(Number.isInteger(seed) && seed >= 0 && seed <= 2147483647)) return reject(400, "시드 값이 올바르지 않습니다.");
-      const task = { prompt, variantId, ...(sized ? { width, height } : {}), ...(seed !== undefined ? { seed } : {}) };
+      if (picked?.sizes && !variantRenderSize(picked, body.task)) return reject(400, "이 그림 모델이 그릴 수 없는 크기입니다.");
+      // 0.9.2: 새 계열 작업은 옛 엔진으로 되돌려도 그 건만 실패하도록 variantKey·promptV2에(V2_PROMPT_PLACEHOLDER 설명은 imageArt.mjs)
+      const v2 = picked?.tier ? { prompt: V2_PROMPT_PLACEHOLDER, promptV2: prompt, variantKey: variantId } : { prompt, variantId };
+      const task = { ...v2, ...(sized ? { width, height } : {}), ...(seed !== undefined ? { seed } : {}) };
       // 같은 접수 번호가 다른 내용으로 오면 막기 위한 요약(모델 판·설명·크기·시드)
       const digest = createHash("sha256").update(JSON.stringify([variantId ?? null, prompt, width ?? null, height ?? null, seed ?? null])).digest("hex");
       let job;
@@ -969,7 +974,7 @@ async function handleImage(req, res, url, origin, ctx, json) {
       return res.end(buf);
     }
     if (parts[0] === "image-models") {
-      if (req.method === "GET" && parts.length === 1) return json(res, 200, await ctx.imageArt.state(), origin);
+      if (req.method === "GET" && parts.length === 1) return json(res, 200, legacyImageState(await ctx.imageArt.state()), origin); // 0.9.2: 기존 화면은 새 계열 없이 예전 목록 그대로
       if (req.method === "POST" && parts.length === 2 && parts[1] === "folder") {
         const body = await readSmall(req).catch(() => null);
         if (!ctx.moveImageModels) return json(res, 501, { error: "이 엔진은 그림 모델 폴더를 바꿀 수 없습니다." }, origin);
@@ -1082,7 +1087,8 @@ async function handleQueue(req, res, url, origin, ctx, json, imageOnly = false) 
         } catch (e) {
           return json(res, 400, { error: e.message }, origin);
         }
-        const variantId = typeof body.task.variantId === "string" && findImageVariant(body.task.variantId) ? body.task.variantId : undefined;
+        // 0.9.2: 기존 대기열은 기존 계열 판만(새 계열은 새 그림 사이트 범위 전용)
+        const variantId = typeof body.task.variantId === "string" && findImageVariant(body.task.variantId) && isLegacyFamilyId(body.task.variantId.split(":")[0]) ? body.task.variantId : undefined;
         return json(res, 200, { job: await q.add({ ...meta, task: { prompt, variantId }, engine: "art", license: "commercial" }) }, origin);
       }
       if (!meta || meta.kind !== "text2music" || !body.task || typeof body.task !== "object") return json(res, 400, { error: "작업 내용이 올바르지 않습니다." }, origin);

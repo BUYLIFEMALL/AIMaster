@@ -5,12 +5,16 @@ import os from "node:os";
 import path from "node:path";
 import { IMAGE_ENGINE_BUILDS, checkPng, cleanArtPrompt, imageFailMessage, createImageArt, defaultImageDir, imageEngineBuild, imageVariants, localImageChoices, settleImageDir } from "../src/imageArt.mjs";
 
-test("내 PC 그림 목록 — 두 가족 8개 판, 모든 파일은 고정 주소·크기·SHA-256", () => {
+test("내 PC 그림 목록 — 기존 두 가족 8개 판(주소 resolve/main 그대로), 새 계열은 리비전 고정, 모든 파일 크기·SHA-256", () => {
   const all = imageVariants();
-  assert.equal(all.length, 8);
+  // 0.9.2: 새 계열(tier 2)이 더해져도 기존 두 가족의 판·주소는 그대로(tests/imageFamilies.test.mjs가 새 계열을 따로 본다)
+  const legacy = all.filter((v) => !v.tier);
+  assert.equal(legacy.length, 8);
+  assert.deepEqual([...new Set(legacy.map((v) => v.family))], ["z-image-turbo", "flux2-klein-4b"]);
   for (const v of all) for (const f of v.files) {
     assert.match(f.sha256, /^[0-9a-f]{64}$/);
-    assert.ok(f.bytes > 0 && /^https:\/\/huggingface\.co\/.+\/resolve\/main\//.test(f.url), f.url);
+    const rev = v.tier ? /\/resolve\/[0-9a-f]{40}\// : /\/resolve\/main\//;
+    assert.ok(f.bytes > 0 && /^https:\/\/huggingface\.co\//.test(f.url) && rev.test(f.url), f.url);
   }
   for (const b of Object.values(IMAGE_ENGINE_BUILDS)) for (const a of b.assets) assert.match(a.url, /\/master-956-1b0ba10\//);
 });

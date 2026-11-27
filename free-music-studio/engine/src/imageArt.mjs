@@ -20,7 +20,7 @@ export const IMAGE_ENGINE_BUILDS = {
   "win-cpu": { label: "CPU", assets: [asset("sd-master-1b0ba10-bin-win-cpu-x64.zip", 17543461, "39c2ea1cc03f697864c858ad0b22b9b8ce62f945ba428e8596a814527e6db6fb")] },
   "mac-metal": { label: "Apple Metal", assets: [asset("sd-master-1b0ba10-bin-Darwin-macOS-26.6.2-arm64.zip", 35158090, "72c18ca1ba4177ca77cd288a9cb1e0f78d63ad3bde4b91fd7c84f3f4187b5761")] },
 };
-const hf = (repo, file, bytes, sha256, folder) => ({ filename: file.split("/").pop(), url: `${HF}/${repo}/resolve/main/${file}`, bytes, sha256, folder });
+const hf = (repo, file, bytes, sha256, folder, rev = "main") => ({ filename: file.split("/").pop(), url: `${HF}/${repo}/resolve/${rev}/${file}`, bytes, sha256, folder });
 // Qwen3-4B 글 이해 모델 — 두 가족이 같은 파일(같은 SHA-256)을 함께 쓴다
 const TEXT_ENCODERS = {
   q4: hf("unsloth/Qwen3-4B-GGUF", "Qwen3-4B-Q4_K_M.gguf", 2497281312, "f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a", "text-encoders"),
@@ -35,6 +35,7 @@ export const IMAGE_FAMILIES = [
     license: "Apache-2.0",
     parameters: "6B",
     description: "사실적인 질감과 조명이 강한 고품질 모델입니다. 8단계로 그립니다.",
+    kind: "diffusion-llm",
     steps: 8,
     cfgScale: 1,
     vae: hf("Comfy-Org/z_image_turbo", "split_files/vae/ae.safetensors", 335304388, "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38", "z-image-turbo"),
@@ -54,6 +55,7 @@ export const IMAGE_FAMILIES = [
     license: "Apache-2.0",
     parameters: "4B",
     description: "가장 빠른 모델입니다. 4단계로 그려 낮은 사양에서도 기다림이 짧습니다.",
+    kind: "diffusion-llm",
     steps: 4,
     cfgScale: 1,
     vae: hf("Comfy-Org/flux2-klein-4B", "split_files/vae/flux2-vae.safetensors", 336211292, "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3", "flux2-klein-4b"),
@@ -64,14 +66,53 @@ export const IMAGE_FAMILIES = [
     ],
   },
 ];
+/**
+ * 엔진 0.9.2 후보(ENGINE-IMAGE-MODEL-FAMILY-CONTRACT) — 모델 계열 데이터 규칙.
+ *  kind: "diffusion-llm" = 본체 --diffusion-model + --vae + 글 이해 모델 --llm(기존 Z-Image·FLUX.2, 인자 바이트 단위 불변)
+ *        "unet-ckpt"     = 전체 체크포인트 -m + --vae(SDXL 계열). 글 인코더는 체크포인트 안
+ *        (예약) "t5"     = --diffusion-model + --vae + --t5xxl(Chroma·PixArt) — Codex-test 후보 데이터셋 뒤 추가
+ *  tier: 없음 = 기존 계열(모든 화면) · 2 = 새 계열(기능 「image-families」를 확인하고 ?families=all로 묻는 화면에만)
+ *  sampler·scheduler: 비우면 넘기지 않는다(엔진 기본) · sizes: 비우면 IMAGE_SIZES 전부
+ *  use: "commercial" | "personal"(비상업 가중치 — 개인용 표시)
+ */
+export const IMAGE_FAMILIES_V2 = [
+  {
+    id: "sdxl-lightning-4step",
+    name: "SDXL-Lightning 4-step",
+    vendor: "ByteDance",
+    license: "CreativeML Open RAIL++-M(사용 제한 적용)",
+    use: "commercial",
+    parameters: "2.6B",
+    description: "SDXL을 4단계로 줄인 빠른 범용 모델입니다. 1024×1024 정사각형으로 그립니다.",
+    tier: 2,
+    kind: "unet-ckpt",
+    steps: 4,
+    cfgScale: 1,
+    sampler: "euler",
+    scheduler: "sgm_uniform",
+    sizes: [{ width: 1024, height: 1024 }],
+    vae: hf("madebyollin/sdxl-vae-fp16-fix", "sdxl_vae.safetensors", 334641162, "235745af8d86bf4a4c1b5b4f529868b37019a10f7c0b2e79ad0abca3a22bc6e1", "sdxl-lightning-4step", "207b116dae70ace3637169f1ddd2434b91b3a8cd"),
+    variants: [
+      { quant: "FP16", note: "공식 전체 체크포인트(줄이지 않은 판), 8GB 이상 그래픽카드", minVramGB: 8, recVramGB: 12, checkpoint: hf("ByteDance/SDXL-Lightning", "sdxl_lightning_4step.safetensors", 6938040682, "e0d996ee0013e79d9d3561f50fcafb9a17e3ff07b780358e3b66d67932c4d490", "sdxl-lightning-4step", "c9a24f48e1c025556787b0c58dd67a091ece2e44") },
+    ],
+  },
+];
+/** 모든 계열(기존 + 새) — 판 목록·찾기·설치·그리기는 전부 이것을 본다 */
+export const ALL_IMAGE_FAMILIES = [...IMAGE_FAMILIES, ...IMAGE_FAMILIES_V2];
+export const isLegacyFamilyId = (id) => IMAGE_FAMILIES.some((f) => f.id === id);
+/** 그림 작업 저장용 — 새 계열 작업은 옛 엔진(0.9.1 이하)이 대기열을 닫지 않게 variantId 대신 variantKey·promptV2에 담고, prompt에는
+ *  ASCII가 하나도 없는 안내문을 둔다(옛 엔진 cleanArtPrompt가 그 작업만 「영어 3단어」 오류로 실패시키고 다른 작업은 계속). */
+export const V2_PROMPT_PLACEHOLDER = "새 엔진에서만 그릴 수 있는 그림 모델 작업입니다";
+
 const GB = 1024 ** 3;
 export const variantId = (family, variant) => `${family.id}:${variant.quant.toLowerCase()}`;
 
 /** 판마다 필요한 파일(그림 모델·VAE·공용 글 이해 모델) */
 export function imageVariants() {
-  return IMAGE_FAMILIES.flatMap((family) =>
+  return ALL_IMAGE_FAMILIES.flatMap((family) =>
     family.variants.map((v) => {
-      const files = [v.diffusion, family.vae, TEXT_ENCODERS[v.textEncoder]];
+      const ckpt = family.kind === "unet-ckpt";
+      const files = ckpt ? [v.checkpoint, family.vae] : [v.diffusion, family.vae, TEXT_ENCODERS[v.textEncoder]];
       return {
         id: variantId(family, v),
         family: family.id,
@@ -82,14 +123,50 @@ export function imageVariants() {
         recVramGB: v.recVramGB,
         steps: family.steps,
         cfgScale: family.cfgScale,
+        kind: family.kind,
+        ...(family.tier ? { tier: family.tier } : {}),
+        ...(family.sampler ? { sampler: family.sampler } : {}),
+        ...(family.scheduler ? { scheduler: family.scheduler } : {}),
+        ...(family.sizes ? { sizes: family.sizes } : {}),
         files,
         modelBytes: files.reduce((s, f) => s + f.bytes, 0),
-        weightsGB: (v.diffusion.bytes + TEXT_ENCODERS[v.textEncoder].bytes) / GB,
+        weightsGB: (ckpt ? v.checkpoint.bytes : v.diffusion.bytes + TEXT_ENCODERS[v.textEncoder].bytes) / GB,
       };
     })
   );
 }
 export const findImageVariant = (id) => imageVariants().find((v) => v.id === id) || null;
+/** 기존 화면용 상태 — 새 계열(tier 2)을 빼서 0.9.1까지와 같은 목록(계열·설치·기본·추천)으로 */
+export function legacyImageState(st) {
+  if (!st || typeof st !== "object") return st;
+  // 있는 칸만 거른다 — 없던 칸을 새로 만들지 않아 기존 응답 모양(키 집합)이 0.9.1과 같다
+  const keep = (id) => typeof id === "string" && isLegacyFamilyId(id.split(":")[0]);
+  const out = { ...st };
+  if (Array.isArray(st.families)) out.families = st.families.filter((f) => isLegacyFamilyId(f?.id));
+  if (Array.isArray(st.installed)) out.installed = st.installed.filter(keep);
+  if (typeof st.defaultId === "string" && !keep(st.defaultId)) out.defaultId = null;
+  if (typeof st.recommendedId === "string" && !keep(st.recommendedId)) out.recommendedId = null;
+  return out;
+}
+/** 계열 크기 제한까지 본 실행 크기 — 제한이 있으면 그 목록 안이어야(아니면 null) */
+export function variantRenderSize(v, task) {
+  const sz = imageRenderSize(task);
+  if (!v?.sizes) return sz;
+  const sized = task?.width !== undefined || task?.height !== undefined;
+  if (!sized) return { ...v.sizes[0] };
+  return v.sizes.some((s) => s.width === sz.width && s.height === sz.height) ? sz : null;
+}
+/** sd-cli 인자 — kind별. diffusion-llm은 0.9.1과 바이트 단위로 같은 배열 */
+export function renderArgs(v, { prompt, size, seed, out }) {
+  const tail = ["--cfg-scale", String(v.cfgScale), "--steps", String(v.steps), "-W", String(size.width), "-H", String(size.height), "--offload-to-cpu", "--diffusion-fa", "-s", String(seed), "-o", out];
+  const rel = v.files.map((f) => `${f.folder}/${f.filename}`);
+  if (v.kind === "unet-ckpt") {
+    const [ckpt, vae] = rel;
+    return ["-m", ckpt, "--vae", vae, "-p", prompt, ...(v.sampler ? ["--sampling-method", v.sampler] : []), ...(v.scheduler ? ["--scheduler", v.scheduler] : []), ...tail];
+  }
+  const [diffusion, vae, llm] = rel;
+  return ["--diffusion-model", diffusion, "--vae", vae, "--llm", llm, "-p", prompt, ...tail];
+}
 
 const num = (v) => {
   const p = parseFloat(String(v ?? "").replace(/,/g, ""));
@@ -150,7 +227,7 @@ export function localImageChoices(system = {}, { installed = [], engineInstalled
   });
   // 추천: 가족마다 권장 그래픽 메모리가 맞는 가장 높은 판, 전체는 Z-Image 먼저(원본)
   const pick = (fam) => [...rows].filter((r) => r.family === fam && r.status === "available" && hw.gpuGB >= r.recVramGB).pop() || rows.find((r) => r.family === fam && r.status === "available");
-  const recommended = pick("z-image-turbo") || pick("flux2-klein-4b") || rows.find((r) => r.status === "slow") || null;
+  const recommended = pick("z-image-turbo") || pick("flux2-klein-4b") || rows.find((r) => r.status === "slow" && isLegacyFamilyId(r.family)) || null;
   for (const f of IMAGE_FAMILIES) {
     const best = pick(f.id);
     if (best) best.familyRecommended = true;
@@ -161,7 +238,7 @@ export function localImageChoices(system = {}, { installed = [], engineInstalled
     reason: build.id ? "" : build.reason,
     hardware: { gpuGB: Math.round(hw.gpuGB * 10) / 10, ramGB: Math.round(hw.ramGB), diskGB: Math.round(hw.diskGB), shared: hw.shared, unknownVram: !!hw.unknownVram },
     recommendedId: recommended?.id || null,
-    families: IMAGE_FAMILIES.map((f) => ({ id: f.id, name: f.name, vendor: f.vendor, license: f.license, parameters: f.parameters, description: f.description, variants: rows.filter((r) => r.family === f.id) })),
+    families: ALL_IMAGE_FAMILIES.map((f) => ({ id: f.id, name: f.name, vendor: f.vendor, license: f.license, parameters: f.parameters, description: f.description, ...(f.tier ? { tier: f.tier, kind: f.kind, use: f.use, ...(f.sizes ? { sizes: f.sizes } : {}) } : {}), variants: rows.filter((r) => r.family === f.id) })),
   };
 }
 
@@ -185,7 +262,7 @@ export function smallerImageVariant(id, installed = []) {
 export function pickImageVariant(requested, st = {}) {
   if (requested) return requested;
   if (st.defaultId) return st.defaultId;
-  const installed = st.installed || [];
+  const installed = (st.installed || []).filter((id) => isLegacyFamilyId(String(id).split(":")[0]));
   const rows = (st.families || []).flatMap((f) => f.variants || []);
   if (st.recommendedId && installed.includes(st.recommendedId)) return st.recommendedId;
   return installed.find((id) => { const r = rows.find((x) => x.id === id); return r && r.status === "available" && !r.tight; }) || installed[0] || st.recommendedId;
@@ -228,7 +305,10 @@ export function isScopedArtJob(j) {
   if (!j.track || typeof j.track !== "object" || !str(j.track.id)) return false;
   const t = j.task;
   if (!t || typeof t !== "object" || Array.isArray(t) || !str(t.prompt)) return false;
-  if (t.variantId !== undefined && !(str(t.variantId) && findImageVariant(t.variantId))) return false;
+  // 0.9.2: 모르는 판 id는 형식만 본다(대기열 전체를 닫지 않음 — 그 작업만 실행 때 「엔진에 없는 그림 모델」로 실패)
+  if (t.variantId !== undefined && !(str(t.variantId) && /^[A-Za-z0-9_.:-]{1,80}$/.test(t.variantId))) return false;
+  if (t.variantKey !== undefined && !(str(t.variantKey) && /^[A-Za-z0-9_.:-]{1,80}$/.test(t.variantKey))) return false;
+  if (t.promptV2 !== undefined && !str(t.promptV2)) return false;
   const sized = t.width !== undefined || t.height !== undefined;
   if (sized && !(Number.isInteger(t.width) && Number.isInteger(t.height) && isImageSize(t.width, t.height))) return false;
   if (t.seed !== undefined && !(Number.isInteger(t.seed) && t.seed >= 0 && t.seed <= 2147483647)) return false;
@@ -486,6 +566,8 @@ export function createImageArt({ dataDir, getCustomDir = () => "", getSystem, lo
 
   async function setDefault(id) {
     if (!findImageVariant(id)) throw new Error("없는 그림 모델입니다.");
+    // 새 계열은 기본 판으로 정하지 않는다 — 옛 엔진으로 되돌리면 모르는 기본 판 때문에 모든 그림이 실패하므로
+    if (!isLegacyFamilyId(id.split(":")[0])) throw new Error("새 그림 모델은 기본 판으로 정할 수 없습니다. 그릴 때 직접 골라 주세요.");
     await writeReceipt({ ...(await readReceipt()), defaultId: id });
   }
 
@@ -523,11 +605,15 @@ export function createImageArt({ dataDir, getCustomDir = () => "", getSystem, lo
   }
 
   async function runOnce(job, signal, stage, jobLog, forceId = "") {
-    const prompt = cleanArtPrompt(job.task?.prompt);
+    const prompt = cleanArtPrompt(job.task?.promptV2 ?? job.task?.prompt);
     const st = await state();
-    const id = forceId || pickImageVariant(job.task?.variantId, st);
+    const asked = job.task?.variantKey ?? job.task?.variantId;
+    const id = forceId || pickImageVariant(asked, st);
     const v = findImageVariant(id);
+    if (!v && asked && !forceId) throw new Error(`이 엔진에 없는 그림 모델입니다(${String(asked).slice(0, 80)}). 엔진을 최신으로 업데이트해 주세요.`);
     if (!v) throw new Error(st.reason || "이 PC에서 쓸 수 있는 그림 모델이 없습니다.");
+    const size = variantRenderSize(v, job.task);
+    if (!size) throw new Error("이 그림 모델이 그릴 수 없는 크기입니다.");
     if (!st.installed.includes(id)) await install(id, { signal, stage });
     stage("그림 모델 확인 중");
     const verified = (await readReceipt()).verified || {};
@@ -549,11 +635,9 @@ export function createImageArt({ dataDir, getCustomDir = () => "", getSystem, lo
     const scratch = path.join(p.models, ".render");
     const name = `${randomUUID()}.png`;
     await mkdir(scratch, { recursive: true });
-    const [diffusion, vae, llm] = v.files.map((f) => `${f.folder}/${f.filename}`);
     const seed = Number.isInteger(job.task?.seed) ? job.task.seed : Math.floor(Math.random() * 2147483647);
-    const size = imageRenderSize(job.task);
     const scoped = !!job.site; // 새 그림 사이트 범위 작업이면 결과를 results-scoped에
-    const args = ["--diffusion-model", diffusion, "--vae", vae, "--llm", llm, "-p", prompt, "--cfg-scale", String(v.cfgScale), "--steps", String(v.steps), "-W", String(size.width), "-H", String(size.height), "--offload-to-cpu", "--diffusion-fa", "-s", String(seed), "-o", `.render/${name}`];
+    const args = renderArgs(v, { prompt, size, seed, out: `.render/${name}` });
     const quietMs = cpu ? 30 * 60000 : 5 * 60000; // 멈춘 실행이 그래픽카드를 붙잡지 않게(CPU는 단계가 느림)
     const started = Date.now();
     log(`🖼 내 PC 그림: ${v.familyName} ${v.quant} ${size.width}×${size.height}`);

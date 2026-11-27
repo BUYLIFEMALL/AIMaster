@@ -53,13 +53,16 @@ export function publicImageSystem(sys, art) {
  */
 const VARIANT_FIELDS = ["id", "family", "familyName", "quant", "note", "minVramGB", "recVramGB", "status", "reason", "tight", "installed", "downloadBytes", "recommended", "familyRecommended"];
 const ID_LIKE = /^[A-Za-z0-9_.:-]{1,80}$/;
-export function publicImageModels(st) {
+export function publicImageModels(st, { extended = false } = {}) {
   const s = st && typeof st === "object" ? st : {};
+  // 0.9.2: ?families=all(기능 「image-families」) 응답에만 계열 칸 tier·kind·use·sizes — 기존 응답 모양은 그대로
+  const sizeList = (v) => (Array.isArray(v) ? v.filter((z) => z && Number.isInteger(z.width) && Number.isInteger(z.height)).map((z) => ({ width: z.width, height: z.height })) : undefined);
   const b = s.build && typeof s.build === "object" ? s.build : null;
   const flag = (v) => (typeof v === "boolean" ? v : undefined);
   const families = (Array.isArray(s.families) ? s.families : []).map((f) => ({
     id: plain(f?.id),
     name: plain(f?.name),
+    ...(extended && f?.tier ? { tier: plain(f.tier), kind: plain(f.kind), use: f.use === "personal" ? "personal" : "commercial", ...(sizeList(f.sizes) ? { sizes: sizeList(f.sizes) } : {}) } : {}),
     variants: (Array.isArray(f?.variants) ? f.variants : []).map((v) => {
       const out = {};
       for (const k of VARIANT_FIELDS) {
