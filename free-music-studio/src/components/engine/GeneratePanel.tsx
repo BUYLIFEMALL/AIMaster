@@ -23,8 +23,11 @@ import {
   hasLibrary,
   saveToLibrary,
   startTask,
+  listQueue,
   type SongForEngine,
 } from "@/lib/engine";
+// 예상 시간은 이 PC의 최근 실제 생성 기록으로(2026-11-27 Admin 실사용: 「약 1분」 안내 vs 실제 2분 48초)
+import { songEta, type EtaJob } from "@/lib/songEta";
 
 type Take = { id: string; trackId: string | null; ext: string; title: string; url: string; seconds: number; at: string; saved: "saved" | "record-failed" | "old-engine" };
 
@@ -33,11 +36,6 @@ const MAX_WAIT_MS = 45 * 60_000; // CPU 모드 4분 곡 + 첫 모델 내려받�
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-/** 대략 걸리는 시간 — 2026-11-03 측정(CPU 30초 곡 약 90초, 3분 곡 약 371초). 그래픽카드는 훨씬 빠르다. */
-function estimate(device: string, durationSec: number) {
-  if (device === "cpu") return `약 ${Math.max(2, Math.round((durationSec * 2.1) / 60))}분`;
-  return "1분 안팎";
-}
 
 /** 곡 만들기 화면 아래 칸 — 지금 편집 중인 가사·스타일로 내 PC 엔진에 노래를 맡긴다. */
 export function GeneratePanel({ song, title, songId }: { song: SongForEngine; title: string; songId: string | null }) {
@@ -107,6 +105,18 @@ export function GeneratePanel({ song, title, songId }: { song: SongForEngine; ti
   // Stable Audio 3는 영어 설명으로만 학습됨(모델 카드) — 한글 설명이면 알린다
   const koreanStyle = picked.id === "stableaudio3" && /[가-힣]/.test(song.style_prompt);
   const [queued, setQueued] = useState(0);
+  // 최근 생성 기록(대기열 끝난 작업) — 연결·준비가 되면 한 번, 새로 넣을 때마다 다시. 못 읽으면 예전 계산으로
+  const [etaJobs, setEtaJobs] = useState<EtaJob[]>([]);
+  useEffect(() => {
+    if (!queueMode || !ready) return;
+    let live = true;
+    listQueue()
+      .then((jobs) => live && setEtaJobs(jobs))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [queueMode, ready, queued]);
 
   const addToQueue = async () => {
     if (!status) return;
@@ -204,7 +214,7 @@ export function GeneratePanel({ song, title, songId }: { song: SongForEngine; ti
                 ? "PC 연결 필요"
                 : !ready
                   ? status?.stage
-                  : `연결됨 · ${status?.mode} · 예상 ${estimate(status!.device, song.duration_sec)}`}
+                  : `연결됨 · ${status?.mode} · 예상 ${songEta(song.duration_sec, status!.device, etaJobs, engineToUse)}`}
         </span>
       </div>
 
