@@ -1779,3 +1779,5 @@ MOV-MVS-ARCHIVE-300-VERSION-EVIDENCE / CC-MOVIE-01 등록: CC-MUSIC-01 msg_707db
 MOV-MVS-ARCHIVE-300-VERSION-EVIDENCE / CC-MOVIE-01 점유 해제: 점유 db609926c, 문서 8f8611db6, 기존 제품 트리 66d2627d. v1.33 메타데이터 승인 경계 확인. 제품·DB·배포 0.
 ECOM-DETAIL-V150-LOGIN-CHECK / Codex(eCommerce)·CC-ECOM-01 등록: 주인님 순서대로 진행 지시에 따른 상세페이지 운영 비로그인 확인 기록. docs/HANDOFF_20261126_ECOMMERCE_TEMP_CODEX.md 하단 한 줄만.
 ECOM-DETAIL-V150-LOGIN-CHECK / Codex(eCommerce)·CC-ECOM-01 해제: 5b28e5657 (운영 비로그인 307·쿼리 유지, 기존 시험 6/6). 로그인 뒤 복귀는 사용자 InPrivate 시험 계정 로그인 대기.
+
+MOV-M3-SCRIBE-PREFLIGHT / CC-MOVIE-01 등록: 주인님 자율 후속·공유 지시, Master 알림 msg_e5769a52a583. .ai/results/MOV-M3-SCRIBE-PREFLIGHT-CC-MOVIE-01.md만. 공식 요금·AVS/원스톱 계약·로컬 합성 시료 대조. 제품·유료·배포·운영 무변경.
