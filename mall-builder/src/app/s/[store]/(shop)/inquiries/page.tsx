@@ -4,6 +4,7 @@ import { formatDateTime } from "@/lib/orders";
 import { INQUIRY_KIND_LABEL, MAX_INQUIRY_BODY, MAX_INQUIRY_TITLE } from "@/lib/reviews";
 import { editInquiryAction, removeInquiryAction, writeInquiryAction } from "@/lib/review-actions";
 import DeleteButton from "@/app/s/[store]/admin/categories/delete-button";
+import PageBanner from "../page-banner";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -30,6 +31,7 @@ export default async function InquiriesPage({ params, searchParams }: { params: 
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
+      <PageBanner storeId={store.id} page="inquiries" />
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">1:1 문의</h1>
         <Link href={`${base}/my`} className="text-sm underline">마이페이지</Link>

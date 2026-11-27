@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getQuotes, getStoreBySlug, requireUser } from "@/lib/store";
 import { QUOTE_STATUS_LABEL, displayStatus } from "@/lib/quotes";
 import { formatDateTime } from "@/lib/orders";
+import PageBanner from "../page-banner";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -15,6 +16,7 @@ export default async function QuotesPage({ params }: { params: Promise<{ store: 
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
+      <PageBanner storeId={store.id} page="quotes" />
       <h1 className="text-xl font-bold">견적 내역</h1>
       <p className="mt-1 text-sm text-gray-500">장바구니에서 「견적 요청」을 누르면 담긴 상품으로 견적을 받을 수 있습니다.</p>
       {quotes.length === 0 ? (

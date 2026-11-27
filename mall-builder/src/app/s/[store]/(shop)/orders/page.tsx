@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getMyOrders, getStoreBySlug, requireUser } from "@/lib/store";
 import { ORDER_STATUS_LABEL, formatDateTime } from "@/lib/orders";
 import { formatWon } from "@/lib/products";
+import PageBanner from "../page-banner";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -15,6 +16,7 @@ export default async function OrdersPage({ params }: { params: Promise<{ store: 
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
+      <PageBanner storeId={store.id} page="orders" />
       <h1 className="text-xl font-bold">주문 내역</h1>
       {orders.length === 0 ? (
         <p className="mt-8 rounded border border-dashed p-8 text-center text-gray-500">

@@ -197,3 +197,4 @@
 - 2026-11-18 Claude(B2BFront): FRONT-20261118-02 카테고리 탭 올림 글자 대비 7색(밝게 오렌지·코랄·에메랄드·핑크·레드, 어둡게 차콜·네이비) 3.25~4.41 → 4.56~4.59, `77c50f27c`(theme.ts navHoverColor + globals 상점 표식 1규칙). 나머지·평상시·관리자·단추 불변(실측 diff). 결과 `.ai/results/FRONT-20261118-02-CC-B2B-FRONT-01.md`.
 - 2026-11-28 Claude-macb2bfront(맥미니): E7 화면별 맨 위 배너 1차 — 6화면, 저장은 list 문서 `page_banners`(DB 0, 0073 사진 보호 확인), 새 `(shop)/page-banner.tsx`·편집기 목록 칸, 시험 page-banners 10·전체 681/681·tsc 0. 비회원 장바구니·공지 상세 등은 2차. 미배포 대기, 실화면 Lab 필요. [플랜](PLAN_20261128_E7_PAGE_BANNERS.md)
 - 2026-11-28 Claude-macb2bfront: E7 마무리 — 비회원 장바구니·공지 상세에도 배너(기존 cart·notices 키, DB 0), 시험 8화면. 1차는 CX-QA-01 독립 검수 통과(msg_255c4e291c6d). 미배포 대기.
+- 2026-11-28 Claude-macb2bfront: E7 2차 — 주문 내역·1:1 문의·견적 요청 목록에 배너(새 키 orders·inquiries·quotes, DB 0, 편집기 칸 자동). 마무리분은 CX-QA-01 통과(msg_aab84f8907ed). 미배포 대기.

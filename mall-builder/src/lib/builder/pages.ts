@@ -16,9 +16,9 @@ export type ListOverride = { category_id: string; columns?: number; sort?: ListS
 export const MAX_LIST_HTML = 5000;
 export const MAX_PINNED = 8;
 // E7(2026-11-28): 카테고리·상세 밖 화면의 맨 위 배너 한 장씩. 결제·주문서·약관 화면은 넣지 않는다
-export const PAGE_BANNER_KEYS = ["cart", "search", "notices", "faq", "my", "reseller"] as const;
+export const PAGE_BANNER_KEYS = ["cart", "search", "notices", "faq", "my", "reseller", "orders", "inquiries", "quotes"] as const;
 export type PageBannerKey = (typeof PAGE_BANNER_KEYS)[number];
-export const PAGE_BANNER_LABEL: Record<PageBannerKey, string> = { cart: "장바구니", search: "검색 결과", notices: "공지사항", faq: "자주 묻는 질문", my: "마이페이지", reseller: "리셀러 진열" };
+export const PAGE_BANNER_LABEL: Record<PageBannerKey, string> = { cart: "장바구니", search: "검색 결과", notices: "공지사항", faq: "자주 묻는 질문", my: "마이페이지", reseller: "리셀러 진열", orders: "주문 내역", inquiries: "1:1 문의", quotes: "견적 요청" };
 export type PageBanners = Partial<Record<PageBannerKey, Banner>>;
 export type ListDesign = {
   columns: number; // 큰 화면 열 수(휴대폰은 늘 2열)
