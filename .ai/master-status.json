@@ -1,8 +1,18 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T22:02:01.272Z",
+  "checkedAt": "2026-11-27T22:33:20.279Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "MOV-ROLE-VIDEO-AVS-STATUS-20261128",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "영상 역할 문서 연락처 및 AVS v1.39 정정",
+      "status": "queued",
+      "delivery": "orca_message_queued_acceptance_pending",
+      "next": "docs/roles/video.md만 수정해 현재 주소와 AVS v1.39 운영·실기 근거, 내레이션 감쇠 미검수 범위를 기록. 단일 파일 커밋 수신 뒤 Master 문서 검수.",
+      "evidence": "현재 Claude-video 역할 msg_723cc8667aad→msg_6c658cb7bc7a. 과거 결과 c9effb37b·38541aef9·39911ea5d. Master 배정 msg_8302c436cf3c."
+    },
     {
       "task_id": "OPS-ROLE-REFRESH-20261128",
       "owner": "CX-MASTER-01",
@@ -14991,25 +15001,25 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-27T22:02:01.272Z",
+      "at": "2026-11-27T22:33:20.279Z",
       "timezone": "Asia/Seoul",
-      "trigger": "07:00 기존 Master 정기 메시지 msg_80440fed4e77 수신. 스케줄러 07:00:01 성공(0), 다음 07:30.",
-      "scope": "06:32 이후 Orca 보고, Git·신규 결과/인수인계, 역할별 검토 표시 11개와 Support, 19개 카테고리 잔여, 공용 점유·미배포, harness rev102 seq1092와 체크포인트, GT1·Mac·Admin 연결 및 기존 승인 2건 상태를 대조.",
+      "trigger": "07:30 기존 Master 정기 메시지 msg_2705ba7827d4 수신. 스케줄러 07:30:01 성공(0), 다음 08:00.",
+      "scope": "07:02 이후 Orca·Git·신규 결과/인수인계, 체크포인트와 harness rev102 seq1093, 11개 검토 표시와 Support, 19개 카테고리 잔여 및 미배포, 사용자 요청과 공용 점유, GT1·Mac·Admin 접근을 대조.",
       "evidence": [
-        "새 작업자 보고, 결과 및 인수인계 없음. 신규 관리자 작업 지시 0, CMD-20261128-036 적용 유지. 공용 문서 기존 편집 유지.",
-        "루트 저장공간 0077 고정 33cf714e0 SQL 및 B2B Windows 격리 원자성 result.json SHA-256을 대조했다. 해당 로그의 37/37과 오류 시 함수 및 이력 전체 원복 근거 확인. 운영 적용·도구 검증 미실행.",
-        "B2B Lab 이력 07b9c050, 플래너 v1.16 결정 3efe8a3c는 open. AdminPC runtime 미응답, GT1·Mac 목록 기준 주소 변동 없음."
+        "이전 점검 이후 예약 전 새 작업자 결과·인수인계나 관리자 작업 지시 없음. B2B Lab 이력 07b9c050과 플래너 v1.16 결정 3efe8a3c는 open.",
+        "Claude-video가 msg_6c658cb7bc7a에서 팀 등록부의 term_04e0c718 주소와 현재 역할을 직접 확인. AVS v1.39 버전·이전 실기 근거 c9effb37b/38541aef9/39911ea5d 대조. 문서 1파일 정정 msg_8302c436cf3c 대기열 등록.",
+        "AGY 등록 주소 확인 실패, AdminPC Orca 미응답. 미커밋 공용 파일 범위 보존."
       ],
-      "judgment": "0077 기존 격리 증거만 공식 작업표에 연결. 운영 실행 도구·이력·권한 확인 전 실제 적용 보류. 작업표에서 새로 실행 가능한 승인 작업을 확인하지 못했다.",
-      "nextAction": "Master가 0077 실제 실행 경로와 이력·순번을 확인한 뒤 재개. B2B Lab·플래너와 기존 배포는 승인·입력 뒤. 비용·운영 쓰기·중복 배정 없음.",
-      "unverified": "0077 운영 적용 여부와 도구, 실제 B2B Lab 이력, AdminPC 응답, AGY 현재 주소, 영상 현재 역할 및 부동산·이미지 QA 기존 작업 수락.",
+      "judgment": "영상 담당은 본인 수락으로 확인. AVS 과거 기록을 역할 문서에 정합화한다. 큰 내레이션 감쇠 실기는 미검수이고 반복 유료 검수 없음.",
+      "nextAction": "영상 담당의 문서 1파일 결과 회수 후 Master 확인. B2B Lab·플래너·기존 배포와 미확인 인수는 기존 재개 조건 뒤.",
+      "unverified": "역할 파일 정정 배정의 수락과 실제 완료, Lab 이력 및 승인, Admin 연결, AGY 현재 주소 및 기존 Realty/ECOM 검수 수락. 새 운영 접속 없음.",
       "ownerCoverage": {
         "CC-WORKSPACE-01": "Mac 인수 확인 유지. v1.16 승인 요청 open, 정식 Mac 회귀는 환경 뒤.",
         "CC-B2B-BACK-01": "0115·0116 초안 확보, 07b9c050 이력 요청 open. 저장공간 0077 격리 원자성 대조, Master의 실제 적용 여부·도구·승인 확인 뒤 재개.",
         "CC-B2B-FRONT-01": "pre-push 로컬 독립 통과. 원격 반영 범위 또는 모바일 시험 입력 확인 뒤 재개.",
         "CC-ECOM-01": "무료 이미지 모의 근거 유지. 지정 설치판과 Admin 실기 순번 대기.",
         "CC-BLOG-01": "티스토리 고정 후보·ZIP 보존 근거 유지. 기존 승인 순번 대기.",
-        "CC-MOVIE-01": "등록 주소는 연결. 영상 현재 역할 문맥과 입력 미확인.",
+        "CC-MOVIE-01": "Claude-video 등록 단말과 역할 본인 확인. AVS v1.39 기록과 연락처의 역할 문서 정정 msg_8302c436cf3c 배정.",
         "CC-MUSIC-01": "설치판 포장 사전 대조 유지. Windows 설치와 두 앱 연결 시험 순번 대기.",
         "CC-REALTY-01": "Mac 등록 주소 유지, 기존 사용자 입력 후 동일 배정 수락 확인.",
         "AG-UI-01": "등록 GT1 주소 미노출. 담당 수락 또는 기존 승인 Lab 확보 후.",
@@ -15776,11 +15786,11 @@
     },
     {
       "owner": "CC-MOVIE-01",
-      "state": "등록 주소는 목록에 있고 표시 제목은 이전 블로그 문맥. 신규 영상 결과 없음.",
-      "next": "실제 영화 역할 문맥과 기존 시험 입력 확인 후 재개.",
-      "evidence": ".ai/TEAM.md·Orca GT1 목록",
-      "reviewedAt": "2026-11-27T18:14:33.887Z",
-      "evidenceLevel": "기존 근거와 이번 직접 보고·연결 또는 미확인 상태를 함께 대조.",
+      "state": "Claude-video의 팀 등록부 주소와 역할을 본인 회신으로 확인했다. 표시 제목은 이전 블로그 명칭.",
+      "next": "docs/roles/video.md 연락처와 AVS v1.39 상태를 단일 파일로 정정. 큰 내레이션 감쇠 실기는 별도.",
+      "evidence": "msg_6c658cb7bc7a·msg_8302c436cf3c·38541aef9·39911ea5d",
+      "reviewedAt": "2026-11-27T22:33:20.279Z",
+      "evidenceLevel": "담당 수락과 기존 Git 기록 확인. 문서 후속 배정 수락 대기.",
       "boardReconciledAt": "2026-11-27T21:06:34.197Z"
     },
     {
