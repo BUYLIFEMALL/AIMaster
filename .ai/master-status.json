@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T05:27:05.639Z",
+  "checkedAt": "2026-11-27T05:29:06.401Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -8243,10 +8243,10 @@
       "reviewer": "CX-MASTER-01",
       "title": "AIF Stage3 deletion partial-failure and stale-list acceptance design",
       "status": "in_progress",
-      "delivery": "photo_write_evidence_readonly_pass_video_writer_scope_requested",
+      "delivery": "video_writer_scope_and_separate_gallery_ui_authorized_in_isolation",
       "scopeRef": "ai-influencer-studio/src/lib/gallery/deleteItem.ts, tests/galleryDeleteItem.test.mjs, tests/sql/candidates/gallery_delete_gate_candidate.sql",
-      "next": "사진 불명 상태 읽기 증거를 접수했다. SNS가 영상 MP4 writer 경합의 다음 좁은 격리 범위와 경로를 제출한다.",
-      "evidence": "msg_8c7bcfd3c443 / msg_cb074f113774 / msg_e8f0c7aa8534 / msg_e2e56d2772a2 / report .ai/results/QA-AIF-STAGE2-COMPOSITE-CX-QA-WIN-01.md SHA256 f154c43a5b6ce6b82dbad1ec15b307cb96d13283bcbe72b016f8aaad70b5452a / design decision package msg_5922630f848f / semantics clarification msg_a5735ae08870: successful deletion filters photo/video from the still-200 AIF list; AVS fresh sourceRef GET is 404; nonexistent photo remains HTTP 200 removed:0 and is not reported as deletion success. / msg_d8dd80378149 gallery a354f35d01a5834eb153f3094ad562cff51616b3, tree f2d9ed809ddb3a6bf060dd6d2b5c20b59f327855, owner 39/39 focused and 1224/1224 full; MacMini msg_723c409fa46e. 운영 읽기 점검에서 임시 삭제 후보 0, 게시 객체 7건의 직접 소유자·ID 메타데이터 미확인. msg_f21fedd854ea, msg_bc209330a95d. msg_e8935b1d8659 owner isolated PostgreSQL 17 + real Gallery/AVS modules and in-memory Storage 8 conditions; live synthetic sourceRef 200/unknown ref 404, no live deletion. Actual writer audit msg_35fee9c72ee3; isolated two paths msg_792658240e73 with frozen deleteItem/SQL; execution msg_e700af1a178e. msg_f65de3fcaf29 owner isolated HTTP race/Storage errors and focus 64/64; patch 03c21366d38ecdebdc1dee5178946f6c17ca4b395781924f65e65aaa4ad90d79 and result/log/events hashes verified. Generated server flow msg_e4c9768cecea, proposed msg_1fbeea05bca2, authorized isolated scope msg_47d80df6fb11. msg_e9dd158feea3 generated history focus 66/66 owner, patch 606a1ba146af0d7f115d0b774617a44b14e67219b53eca3fcfcd201066ea21b7 and five artifacts verified; Mac bundle msg_94c15bfbdd62 ZIP d7fd536cfe22e3d21985c0bbccf44a0aab88e6cfd5f35f5c7800a09a79a00ba6 verified, SMB msg_45e579358595, Mac scope msg_55ef4fe0b9ef. Evidence-only msg_6a28e86ed7a0 accepted msg_b3c98857615f. msg_c1a187f275a5 owner read-only evidence 8/8, patch 25ce250a922443760d24f96c474f46724f3cd8088a6ddc1a6ad09eafc477ed81 and TAP d67c88dc06019d5978a03a5b7666b8f8e418ad53ff969c07325271aa612384b5 verified; no live recovery. Video writer scope request msg_cfe4f1c6f9ea."
+      "next": "영상 route·aiVideo 두 파일의 삭제 경합부터 검증하고, 이후 별도 GalleryView·PersonaActivity 두 파일 화면 후보를 검수한다.",
+      "evidence": "msg_8c7bcfd3c443 / msg_cb074f113774 / msg_e8f0c7aa8534 / msg_e2e56d2772a2 / report .ai/results/QA-AIF-STAGE2-COMPOSITE-CX-QA-WIN-01.md SHA256 f154c43a5b6ce6b82dbad1ec15b307cb96d13283bcbe72b016f8aaad70b5452a / design decision package msg_5922630f848f / semantics clarification msg_a5735ae08870: successful deletion filters photo/video from the still-200 AIF list; AVS fresh sourceRef GET is 404; nonexistent photo remains HTTP 200 removed:0 and is not reported as deletion success. / msg_d8dd80378149 gallery a354f35d01a5834eb153f3094ad562cff51616b3, tree f2d9ed809ddb3a6bf060dd6d2b5c20b59f327855, owner 39/39 focused and 1224/1224 full; MacMini msg_723c409fa46e. 운영 읽기 점검에서 임시 삭제 후보 0, 게시 객체 7건의 직접 소유자·ID 메타데이터 미확인. msg_f21fedd854ea, msg_bc209330a95d. msg_e8935b1d8659 owner isolated PostgreSQL 17 + real Gallery/AVS modules and in-memory Storage 8 conditions; live synthetic sourceRef 200/unknown ref 404, no live deletion. Actual writer audit msg_35fee9c72ee3; isolated two paths msg_792658240e73 with frozen deleteItem/SQL; execution msg_e700af1a178e. msg_f65de3fcaf29 owner isolated HTTP race/Storage errors and focus 64/64; patch 03c21366d38ecdebdc1dee5178946f6c17ca4b395781924f65e65aaa4ad90d79 and result/log/events hashes verified. Generated server flow msg_e4c9768cecea, proposed msg_1fbeea05bca2, authorized isolated scope msg_47d80df6fb11. msg_e9dd158feea3 generated history focus 66/66 owner, patch 606a1ba146af0d7f115d0b774617a44b14e67219b53eca3fcfcd201066ea21b7 and five artifacts verified; Mac bundle msg_94c15bfbdd62 ZIP d7fd536cfe22e3d21985c0bbccf44a0aab88e6cfd5f35f5c7800a09a79a00ba6 verified, SMB msg_45e579358595, Mac scope msg_55ef4fe0b9ef. Evidence-only msg_6a28e86ed7a0 accepted msg_b3c98857615f. msg_c1a187f275a5 owner read-only evidence 8/8, patch 25ce250a922443760d24f96c474f46724f3cd8088a6ddc1a6ad09eafc477ed81 and TAP d67c88dc06019d5978a03a5b7666b8f8e418ad53ff969c07325271aa612384b5 verified; no live recovery. Video writer scope request msg_cfe4f1c6f9ea. User missing gallery delete reported via SNS msg_50fc043d69e7; v1.41 detail-only photo action and missing list/video action. Exact isolated backend then separate UI msg_7d0970baeb7c. No live delete/release."
     },
     {
       "task_id": "AIF-STAGE3-WRITER-INVENTORY",
@@ -8628,10 +8628,21 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "Tistory 후보 345bc333 실제 브라우저 합성 제출 검수",
+      "status": "done",
+      "delivery": "owner_actual_browser_mock_pass_review_artifact_hashes_verified",
+      "next": "실제 후보의 격리 Edge 검수 완료. 별도 배포 판정 자료를 준비한다.",
+      "evidence": "msg_122da7af6e15 fixed scripts 0a6815aac155ea81b77ce13cfbee17a332870808e26066b9b3da1df302f0d089, a991956361af71b089a18265e9d6d02382d45b838d75f06e68e18afc35541efb verified; narrowed execution msg_0832daabc157. msg_6cc9c53960f9 fixed 345bc333 repeated submit generated auth 1/mock collect 1, button held then released; no real collector route; loopback-only allowed and listeners closed. result SHA-256 4c4462e4d849b7377003bbb43257d3d4b857d3d2b296ab7f7ad6c71e4ac9d1d2 and phases 8a048bfecec1461d8e73c44a7cd1d33489cd8e5d818dbac4ce460866a5d08ed8 verified."
+    },
+    {
+      "task_id": "BLOG-TISTORY-345BC333-RELEASE-DECISION-PACKET",
+      "parent_task_id": "BLOG-TISTORY-345BC333-ISOLATED-BROWSER-SUBMIT",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "Tistory 고정 후보 운영 기준·복귀 대조",
       "status": "dispatched",
-      "delivery": "fixed_local_browser_scope_sent",
-      "next": "기존 localhost, 외부 네트워크 차단, 합성 Supabase와 Windows 브라우저에서 인증 보류 중 2회 제출→모의 요청 1회 및 버튼 수명을 확인한다.",
-      "evidence": "msg_122da7af6e15 fixed scripts 0a6815aac155ea81b77ce13cfbee17a332870808e26066b9b3da1df302f0d089, a991956361af71b089a18265e9d6d02382d45b838d75f06e68e18afc35541efb verified; narrowed execution msg_0832daabc157."
+      "delivery": "read_only_prep_sent",
+      "next": "고정 345bc333의 정확한 배포 대상과 운영 기준·복귀 ID를 대조한다. 배포는 승인 후 별도다.",
+      "evidence": "msg_b2e9a00f72ae after exact isolated browser result."
     },
     {
       "task_id": "BLOG-AI-AB-SUBMIT-AUTH-LOCK-COMPARE",
