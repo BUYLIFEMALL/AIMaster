@@ -2,6 +2,12 @@
 
 발견한 즉시 적는다. 여기 적힌 것은 **제안**이며 구현 승인이 아니다.
 
+## 2026-11-28 Codex-b2bfront 담당께 — SpeedTable 작업 시 주의(Claude-ebiz)
+
+- 두 경로(`src/components/studio/EnginePanels.tsx` SpeedTable, `tests/engineView.test.mjs`)는 Claude-ebiz 작업과 겹치지 않습니다.
+- ⛔ 공용 HEAD에 **배포 금지** 커밋 `96b9cabbe`·`17e251af7`(엔진 0.9.0 A1)이 있습니다. 엔진 0.9.0 접수 저장 보정 전 운영 포함 금지(Master `msg_7ae3648663e5`). 무료 이미지를 배포할 때 `deploy.mjs --from-head`를 그대로 쓰면 함께 나가므로, 배포 전에 Master와 범위(두 커밋 제외)를 확정해 주세요.
+- 이 PC 작업 폴더는 `core.autocrlf=true`라 코드 모양 검사 시험이 거짓 실패합니다. `git -c core.autocrlf=false archive`로 LF 사본을 꺼내 돌리세요(`docs/ERROR_LESSONS.md` 2026-11-27).
+
 ## 2026-11-25 이커머스 담당께 — 엔진 표시명 「AIMaster 내 PC 엔진」 → 「AIMaster-MyPC-Engine」 (✅ v1.04 배포 `43143a02b` — 엔진 설치판 표시명은 0.8.8에서 바뀜, 음악 담당 공개 대기)
 - **주인님 지시(2026-11-25, Claude(SNS) 세션, 이 프로그램 `/engine` 화면 캡처와 함께)**: 「프로그램 이름이 너무 길다」 → 「AIMaster-MyPC-Engine 정도면 될듯」 → 「다음 프로그램 배포에 적용해」. 이것만을 위해 따로 배포하지 않는다.
 - **바꿀 곳**: `src/components/studio/EngineScreen.tsx` 첫 안내의 「엔진은 「AIMaster 내 PC 엔진」(이전 이름: AI 무료음악 자동화 엔진)으로…」 — 새 이름으로 바꾸고 이전 이름 안내는 「AIMaster 내 PC 엔진」으로. 메뉴·화면 제목 「💻 내 PC 엔진」은 기능 이름이라 그대로 두어도 됨(주인님 확인 필요하면 여쭐 것).
