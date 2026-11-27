@@ -171,7 +171,7 @@ export default function UsageGuide() {
                     </span>
                   </div>
                   <p className="mt-1.5 text-sm leading-relaxed text-neutral-700">
-                    인터넷 웹 링크(뉴스, 칼럼, 블로그), <strong>Perplexity AI 실시간 트렌드 리서치</strong>, 또는{" "}
+                    인터넷 웹 링크(뉴스, 칼럼, 블로그), <strong>Perplexity AI 실시간 트렌드 검색</strong>(설정에서 기본 Sonar · Search API · 선택 모델 방식 지원), 또는{" "}
                     <strong>유튜브 쇼츠 영상 구조 분석</strong>을 통해 알고리즘에서 이미 검증된 인기 주제와 글감을 원클릭으로 수집합니다.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2 text-xs text-neutral-600">
@@ -221,13 +221,13 @@ export default function UsageGuide() {
                     </span>
                   </div>
                   <p className="mt-1.5 text-sm leading-relaxed text-neutral-700">
-                    작성된 초안을 인라인으로 자유롭게 수정하고, 카드뉴스/상품 이미지 미디어를 첨부합니다.
-                    <strong>[지금 발행]</strong>을 누르면 즉시 연동된 내 Threads 계정에 업로드되며, 원하는 날짜와 시각을 지정하여 <strong>[예약 발행]</strong>할 수 있습니다.
+                    작성된 초안을 바로 수정하고, <strong>드래그앤드롭 다중 이미지 업로더</strong>로 카드뉴스·상품 사진을 손쉽게 첨부·순서 변경·확대 미리보기할 수 있습니다.
+                    <strong>[지금 발행]</strong>을 누르면 즉시 연동된 내 Threads 계정에 업로드되며, 원하는 날짜와 시각을 지정해 <strong>[예약 발행]</strong>하고 <strong>월간/주간 예약 캘린더 뷰</strong>에서 전체 일정을 한눈에 관리합니다.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2 text-xs text-neutral-600">
                     <span className="rounded-md border border-neutral-200 bg-white px-2 py-1">⚡ 즉시 원클릭 포스팅</span>
-                    <span className="rounded-md border border-neutral-200 bg-white px-2 py-1">⏰ 분 단위 정밀 예약 발행</span>
-                    <span className="rounded-md border border-neutral-200 bg-white px-2 py-1">🖼️ 다중 미디어 이미지 첨부</span>
+                    <span className="rounded-md border border-neutral-200 bg-white px-2 py-1">📅 월간·주간 예약 캘린더</span>
+                    <span className="rounded-md border border-neutral-200 bg-white px-2 py-1">🖼️ 드래그앤드롭 다중 업로드(최대 20개)</span>
                   </div>
                 </div>
               </div>
@@ -512,7 +512,7 @@ export default function UsageGuide() {
                 },
                 {
                   q: "Meta Threads 토큰이 만료되었다고 나옵니다.",
-                  a: "Meta의 사용자 접근 토큰은 보안상 기본 60일의 유효기간을 갖습니다. 만료 임박(14일 이내) 또는 만료 시, [API키등록·플랫폼연동] 메뉴에서 [Threads 계정 재연결]을 한 번만 클릭해 주시면 즉시 새로운 60일 토큰으로 자동 갱신됩니다."
+                  a: "Meta의 사용자 접근 토큰은 보안상 기본 60일의 유효기간을 갖습니다. 만료 7일 이내(갱신 권장) · 3일 이내(만료 임박) · 만료 시 대시보드와 [계정 콘셉트 설정] 화면에 실시간 알림 뱃지와 3단계 갱신 가이드가 표시됩니다. [원클릭 재연결 이동]을 눌러 [API키등록·플랫폼연동]에서 계정을 다시 승인하면 새 60일 토큰으로 자동 갱신됩니다."
                 },
                 {
                   q: "예약 발행을 걸어두면 컴퓨터를 꺼두어도 발행되나요?",
@@ -524,7 +524,7 @@ export default function UsageGuide() {
                 },
                 {
                   q: "게시글에 이미지는 몇 장까지 첨부할 수 있나요?",
-                  a: "Threads는 최대 10장의 캐러셀 이미지를 지원합니다. 본 프로그램의 보관함에서 미디어를 첨부하면 고화질 규격(JPEG/PNG, 1:1 또는 4:5 비율 권장)으로 자동 최적화되어 안전하게 게시됩니다."
+                  a: "보관함 초안 수정 화면의 드래그앤드롭 업로더에서 JPEG·PNG 이미지(장당 최대 8MB)를 최대 20개까지 한 번에 올리고, 좌우 버튼으로 순서 변경 및 카드 확대 미리보기를 할 수 있습니다."
                 }
               ].map((faq, idx) => (
                 <div key={idx} className="rounded-xl border border-neutral-200 bg-neutral-50/50">

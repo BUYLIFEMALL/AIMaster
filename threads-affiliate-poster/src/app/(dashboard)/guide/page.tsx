@@ -178,10 +178,10 @@ export default function GuidePage() {
                   </div>
                 </td>
                 <td className="p-3 text-neutral-200">
-                  브랜드커넥트에서 발급받은 제휴 링크 직접 복사/붙여넣기
+                  브랜드커넥트 제휴 링크 직접 붙여넣기 또는 <span className="font-bold text-emerald-300">전용 크롬 확장(선택)</span>으로 수집
                 </td>
                 <td className="p-3 text-emerald-400 font-medium">
-                  별도 API 키 발급 불필요 (누구나 즉시 사용)
+                  별도 API 키 발급 불필요 · 확장은 네이버 수집 편의용(선택 설치)
                 </td>
                 <td className="p-3 text-neutral-300">
                   네이버 브랜드 기획전 및 고단가 뷰티/패션 상품에 유리
@@ -278,6 +278,18 @@ export default function GuidePage() {
             <p className="text-xs text-neutral-400 leading-relaxed pl-4">
               네, 클라우드 스케줄러를 통해 설정하신 일시에 맞춰 자동으로 Meta Threads 서버로 안전하게 발행됩니다.
               대시보드의 &quot;예약 게시 실행&quot; 버튼을 통해 수동으로 즉시 동기화할 수도 있습니다.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-neutral-800 bg-[#1f1f1f] p-4 space-y-1.5">
+            <h4 className="text-xs font-bold text-white flex items-center gap-2">
+              <span className="text-amber-400 font-black">Q.</span>
+              <span>크롬 확장 프로그램은 꼭 설치해야 하나요?</span>
+            </h4>
+            <p className="text-xs text-neutral-400 leading-relaxed pl-4">
+              아니요, 선택 사항입니다. 쿠팡·알리·토스 상품 등록은 확장 없이 웹에서 바로 동작합니다.
+              네이버 브랜드커넥트 페이지에서 여러 상품 링크를 빠르게 모아 등록하고 싶을 때만 확장을 설치해 사용하시면 되며,
+              이미 등록된 상품은 중복 등록되지 않도록 자동으로 걸러집니다.
             </p>
           </div>
 
