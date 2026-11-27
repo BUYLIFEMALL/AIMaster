@@ -3921,3 +3921,8 @@ AG-UI가 사용자 지시로 제출한 [발견 사항 8건](BACKLOG_20261127_AG_
 - **Music·MacMini.** 정확한 다운로드 기준에서 YuE2의 최종 root/engine/helper와 변경 세 blob을 독립 재구성해 일치했다. 최종 보고서 SHA-256 `06878cebd592376d30d450be529b26076425414c06d7545b36ff6d1c774564b6` 확인. 실제 tar·Windows Job·보호 입출력·제품 결선·설치와 Mac APFS는 별도다(`msg_c034c74baf95`, `msg_2b66cdb16bf6`, `msg_93683fb2788c`).
 - **AIF.** 전체 단위 1,221/1,221 최종 ZIP 47항목의 지문과 공유 앱 트리를 대조했다. 적용 후보 11개에 별도 선행 경로 11개가 필요하다. 두 history 파일의 기준이 현재 공유와 달라 일괄 반영을 보류하고 SNS에 첫 독립 적용 범위와 순서 검토를 전달했다. SQL 및 기존 writer가 동작하는 운영 전환은 별도다(`msg_c3b9fd7236b3`, `msg_72021e7f90be`, `msg_10c2f2db7009`).
 - **AG-UI.** 직원·등급 P3 두 경로 `1d35a2fa3`와 기대 blob·공유 경로 clean·해제를 확인했다. 초대 폼의 44px 표적 네 곳은 다음 한 파일의 격리 검수로 배정했다. 실제 초대와 배포는 별도다(`msg_e1995ca860a5`, `msg_4ec0e76e52f1`, `msg_796d7c0c0a49`).
+
+### 2026-11-27 16:18 KST — AIF 적용 순서와 직원 초대 폼
+
+- **AIF 공유 적용 순서.** SNS 보고의 22경로를 A 시험 로더 3개, B 보호 기반 3개, C writer·런타임·대응 시험 11개, D 격리 회귀 5개로 확인했다. 최종 ZIP에서 A의 기준·결과 다섯 지문을 대조했다. 첫 검수는 현재 공유 앱 트리 `6ef698c485c04201ca464d422bb7b83831e73b31`의 임시 사본에서 `tests/helpers/importHistoryStore.mjs`, `tests/historyOriginal.test.mjs`, `tests/historyBackfill.test.mjs`만 다룬다. 제품·SQL·공유 반영은 결과 확인 뒤 별도다. 운영 전환에는 권한·트리거 확인과 기존 writer 종료 증거가 필요하다(`msg_4e5eb060f8ff`).
+- **AG-UI 직원 초대 폼 공유 로컬 등록.** `mall-builder/src/app/s/[store]/admin/staff/invite-form.tsx` 한 경로만 반영한다. 기준 blob `af6a33dd7b876256ae0065fd159350c31f92d22e`, 결과 `55ad51e9a89ca67ec98f9f67ddb8b5fe03700953`, 패치 SHA-256 `40c4e70d90be26c9711764ffcb7311a70ff4c4c3f69dfe8a41716e68258454cd`. 375px 합성 화면의 넘침·쓰기 0, 표시된 표적·키보드와 소스의 조건부 초대 링크를 확인했다. 실제 초대와 배포는 별도다. 작업 직전 다른 작성자·경로 상태를 확인하고 단일 커밋 및 해제를 보고한다(`msg_a3649c6c756f`).
