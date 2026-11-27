@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T19:16:54.693Z",
+  "checkedAt": "2026-11-27T19:21:16.066Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -9,10 +9,11 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-MASTER-01",
       "title": "다음 엔진 설치판 전 음악·그림 혼합 대기열 모의 회귀",
-      "status": "queued",
-      "delivery": "mock_regression_sent_to_music",
-      "next": "78dfe39bb 격리 사본에서 0.9.1 형식의 혼합 대기열로 음악 순서, 그림 실패 후 계속 진행, 멈춤·재개, 저장 실패 복구를 확인. 집중 시험 파일과 로그를 제출.",
-      "evidence": "msg_41da43901a55. 모의 실행만. 제품 코드, 실제 음악/GPU, 빌드·설치·운영 변경 없음."
+      "status": "done",
+      "delivery": "fixed_test_candidate_reproduced_and_focus_tests_passed",
+      "next": "다음 Windows 설치 후보의 검수에서 모의 시험 패치를 사용한다. 실제 설치 및 배포는 기존 순서.",
+      "evidence": "msg_41da43901a55. 모의 실행만. 제품 코드, 실제 음악/GPU, 빌드·설치·운영 변경 없음. msg_d9edc2ec3b66 작업자 반복 3회, 전체 1109개 실패 0·skip 27. Master SHA 87f90a5f475b2834b92e8b42c062e0110281094e1ffd9a07a76699fad371948f, 고정 tree ff585188fd3281b6d363571940b0fb3dce529d37 및 집중 2/2 직접 재현. 공유 엔진에 적용되지 않은 시험 패치.",
+      "sha": "6560d7148"
     },
     {
       "task_id": "MUSIC-LEVO-LFS-NOTE",
@@ -20,10 +21,11 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-MASTER-01",
       "title": "LeVo Git LFS 대응 버전 기록 정정",
-      "status": "queued",
-      "delivery": "documentation_followup_sent_to_music",
-      "next": "혼합 회귀 시험 이후 문서 한 줄을 0.6.1 근거로 정정. 점유 및 기존 변경 확인 후 작업하고, 경합 시 패치만 반환.",
-      "evidence": "msg_41da43901a55. free-music-studio/docs/IMPROVEMENTS.md 115행, 별도 커밋."
+      "status": "done",
+      "delivery": "one_line_documentation_commit_verified",
+      "next": "버전 기록 정정 완료.",
+      "evidence": "msg_41da43901a55. free-music-studio/docs/IMPROVEMENTS.md 115행, 별도 커밋. msg_d9edc2ec3b66와 8faa878f7 단일 경로 +1/-1, git show --check 확인.",
+      "sha": "8faa878f7"
     },
     {
       "task_id": "ENGINE-MUSIC-QUEUE-RELEASE-READONLY",
@@ -43,11 +45,11 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-QA-01",
       "title": "375px 카테고리 이름 표시와 모달 초기 포커스 보완",
-      "status": "reviewing",
-      "delivery": "fixed_two_path_candidate_reproduced_mac_review_queued",
+      "status": "queued",
+      "delivery": "mac_qa_reported_viral_collector_focus_failure_fix_queued",
       "sha": "feccc9c00",
-      "next": "Mac mini 독립 검수. 실기 불가 시 모의 결과와 실기 미검수 구분. 공유 반영은 결과 확인 후.",
-      "evidence": "msg_db9f73a0cab0 + Master 실제 컴포넌트와 근거 해시 확인. msg_a44b9a6e7613. ViralCategoryManager.tsx 및 집중 확인만, 보관함 select/전역·운영/실 API·공유 편집·배포 0. msg_dddd637265b4 작성자 집중 4/4·기존 48/48·tsc 및 375/390/1280 모의. Master 기존 feccc9c00에서 두 파일을 엄격 적용하여 앱 트리 da53cc06a05dc1a1d3909b3d8045e14566e8bcd5 재현, 패치 6c3147645e87409eab4458f4565e79f7d605da6be30fd0f9c0fb7d40c39ded97 확인. msg_87c88dfbb05f Mac 독립 검수 등록."
+      "next": "SNS가 글감 수집 진입점 관리 버튼 포커스를 좁게 수정하고, 두 진입점 Escape·닫기 및 375/390 기존 조건을 재검수한다.",
+      "evidence": "msg_db9f73a0cab0 + Master 실제 컴포넌트와 근거 해시 확인. msg_a44b9a6e7613. ViralCategoryManager.tsx 및 집중 확인만, 보관함 select/전역·운영/실 API·공유 편집·배포 0. msg_dddd637265b4 작성자 집중 4/4·기존 48/48·tsc 및 375/390/1280 모의. Master 기존 feccc9c00에서 두 파일을 엄격 적용하여 앱 트리 da53cc06a05dc1a1d3909b3d8045e14566e8bcd5 재현, 패치 6c3147645e87409eab4458f4565e79f7d605da6be30fd0f9c0fb7d40c39ded97 확인. msg_87c88dfbb05f Mac 독립 검수 등록. msg_36da93b08177 Mac 독립 고정 2경로, 집중 4/4·두 폭 이름/44px/가로 넘침/초기 입력 통과. 닫힌 뒤 DraftComposer 통과, ViralCollector는 BODY로 이동해 복귀 실패. 브라우저 로그 61298d360dc6500a7e32ee0acd8a1c8e322276f29a6c3006f689f6cc6275f7ee, 실기·운영 미검수. msg_6ba82ff63921로 보완 등록."
     },
     {
       "task_id": "SNS-PORTFOLIO-ROLE-HANDOVER",
@@ -77,10 +79,11 @@
       "owner": "CC-ECOM-01",
       "reviewer": "CX-QA-01",
       "title": "비교 생성 시 설치 모델 최신 재확인 및 자동 다운로드 방지",
-      "status": "queued",
-      "delivery": "image_engine_owner_transferred_and_isolated_web_engine_scope_sent",
-      "next": "격리 웹·엔진 계약, 시작 전 목록 변경/대기 중 제거/구버전·기존 단일 설치 회귀 모의.",
-      "evidence": "msg_8e9664ccb939 사용자 이미지 업무 이관, 846e6dffb 인계. msg_85edc1b96107 Claude-ebiz 수신, msg_ed14dab3cf79 비교 v2 제안, msg_4f6cd88a45d4 실제 배정. Music 음악·설치판/공용 파일 점유 경계. 실엔진·다운로드·공유 적용·배포 없음."
+      "status": "reviewing",
+      "delivery": "fixed_web_and_engine_candidates_reproduced_mac_review_queued",
+      "next": "맥미니 모의 독립 검수 후 엔진 설치 후보와 웹 반영 순서를 결정한다. RealVisXL 실기와 설치판은 기존 순서에서 별도 처리.",
+      "evidence": "msg_8e9664ccb939 사용자 이미지 업무 이관, 846e6dffb 인계. msg_85edc1b96107 Claude-ebiz 수신, msg_ed14dab3cf79 비교 v2 제안, msg_4f6cd88a45d4 실제 배정. Music 음악·설치판/공용 파일 점유 경계. 실엔진·다운로드·공유 적용·배포 없음. msg_9364b4a3dd7a. Master 패치 SHA와 엄격 적용, 웹 14경로 tree 23ead5113423e8baed9edb0799152ac0debd222d·엔진 4경로 tree 402c5bb1919e314445e30fe93ee4f82b7f4ee73d 재현. 작업자 웹 312/314·A1 제외 302/304·엔진 1098/1128(실패 0); Music msg_6042bf43faec 혼합 시험 포함 엔진 1130개 실패 0·skip 27 보고. msg_fecd4193da31 Mac 독립 검수 등록. 모델 다운로드/실렌더/설치/공유 제품·운영 변경 0.",
+      "sha": "7762441c9"
     },
     {
       "task_id": "ENGINE-091-PROTOCOL-DIALOG-LABEL-PREFLIGHT",
@@ -9542,10 +9545,11 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-QA-01",
       "title": "Tistory F4 option 1: paste + YouTube source reading",
-      "status": "queued",
-      "delivery": "isolated_f4_reassembly_after_f2_sent_to_blog",
-      "next": "고정 v2.03와 독립 검수된 F2를 기준으로 붙여넣기·YouTube만 격리 조립하고, optional URL 가드 재사용 및 실패·기본 흐름 확인. PDF 별도.",
-      "evidence": "msg_005346d5c78b / 834b16367 / static P2; task_a27a678c0c83 / msg_4de09237d7ba / inspected working diff 3 files / owner-reported focused verification. 기존 URL 가드는 독립 3/3 부분 검수 완료. msg_135613b823a0 후속 조립 전달 대기열 등록."
+      "status": "reviewing",
+      "delivery": "fixed_f4_option1_candidate_and_mac_review_queued",
+      "next": "Mac에서 8경로 1안 트리로 격리 독립 검수. 375px는 1안 트리에서 별도 확인. PDF와 실 Gemini·로그인·저장 미검수.",
+      "evidence": "msg_005346d5c78b / 834b16367 / static P2; task_a27a678c0c83 / msg_4de09237d7ba / inspected working diff 3 files / owner-reported focused verification. 기존 URL 가드는 독립 3/3 부분 검수 완료. msg_135613b823a0 후속 조립 전달 대기열 등록. msg_a93cd9b7577a. Master 패치 ef4888dadd08b319e68a22db73bb0a3053881f0e4b84a542afea634fa15ad0d2·fixture 2f2e129aae3e10e2a10a1d0a9a561ef6535645f85093f40fcad88ea92a63c733 및 8경로 트리 0c619a72c2a10c450290d22d729776efe216c1fd·줄바꿈 기준 diff check 확인. 작성자 모의 5/5, tsc/build, 375px는 PDF 포함 다른 갈래. Blog 직접 전송 실패 msg_dcd1c630e2b1. Master Mac 연결 msg_91c680ef58d3 등록.",
+      "sha": "79542a6"
     },
     {
       "task_id": "BLOG-TISTORY-F4-OPTIONAL-URL-FIX",
