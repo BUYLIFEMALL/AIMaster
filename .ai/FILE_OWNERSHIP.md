@@ -1813,3 +1813,5 @@ MOV-ADMIN-ISOLATED-QA / CC-MOVIE-01 등록: Master msg_717c3a4c9259. .ai/results
 MOV-ADMIN-ISOLATED-QA / CC-MOVIE-01 해제: 점유 e0bd48928, 결과 30b6d3eb4. 두 로컬 ZIP 지문 검증·Admin 전달, GT1 Edge GIF WASM·MVS 렌더→저장→보관함 통과. Admin GIF Chromium 통과, MVS 검수 전달 완료.
 
 MOV-ADMIN-MVS-INDEPENDENT / CC-MOVIE-01 등록: Codex-test msg_cdcc1392a258 수신. .ai/results/MOV-ADMIN-ISOLATED-QA-CC-MOVIE-01.md 독립 검수 결과 한 절만. 운영·제품 변경 없음.
+
+MOV-ADMIN-MVS-INDEPENDENT / CC-MOVIE-01 해제: 점유 d5180d1c7, 결과 5b29617bc. Admin Chromium 실제 720p 렌더→로컬 저장→보관함 재생·동일 다운로드 PASS. Admin Edge·삭제 버튼 미실행. 제품·운영 무변경.
