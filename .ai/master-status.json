@@ -1,18 +1,63 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T13:40:50.030Z",
+  "checkedAt": "2026-11-27T13:49:12.244Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "ENGINE-090-QUEUE-ACCEPT-COMMIT",
+      "parent_task_id": "ENGINE-090-GATEWAY",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-QA-01",
+      "title": "엔진 0.9.0 중첩 접수 저장 완료 확인",
+      "status": "in_progress",
+      "delivery": "p1_queue_acceptance_race_correction_sent",
+      "next": "동일 번호 동시 요청과 저장 실패를 고정 모의 회귀로 보정하고 Mac 재검수한다.",
+      "evidence": "msg_5997b3721a93 / Master queue.mjs add와 gateway queued:true 소스 / msg_3e23449d17e6. queue.mjs·engine090.test.mjs만, 저장 전 가시성/펌프 차단·실패 두 요청 처리·독립 범위/음악 보존. 설치판·버전·배포 0."
+    },
+    {
+      "task_id": "ENGINE-QUEUE-PUMP-SAVE-FAILURE-ANALYSIS",
+      "parent_task_id": "ENGINE-090-GATEWAY",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "기존 pump의 시작·완료 저장 실패 영향 대조",
+      "status": "queued",
+      "delivery": "read_only_followup_sent_prioritized_after_acceptance_fix",
+      "next": "0.9.0 접수 보정 뒤 시작/완료 저장 실패의 원본·재시작·상대 큐 영향과 보정안을 읽기로 확인한다.",
+      "evidence": "msg_f4e36b51a396 / msg_030d1df9627c / msg_3e23449d17e6. 기존에도 가능, 실제 실측·제품 수정 없음."
+    },
+    {
+      "task_id": "FREE-IMAGE-ENGINE090-A1-QUEUED-LOCALLY",
+      "parent_task_id": "ENGINE-090-GATEWAY",
+      "owner": "CC-ECOM-01",
+      "reviewer": "CX-QA-GT1-01",
+      "title": "무료이미지 0.9.0 대기열 접수 응답 A1 격리",
+      "status": "in_progress",
+      "delivery": "isolated_feature_gated_a1_two_paths_sent",
+      "next": "고정 후보에서 기능 표시와 0.8.6–0.8.9 유지, 중복/불확실 반환 시험을 대조한다.",
+      "evidence": "msg_58f846d17cc9·cc800a686·msg_cbf2c9c0d5b0. engine.ts와 tests/engine.test.mjs 격리만, queued/stage 대응, A2~A4 이후 별도. 신규 엔진 저장 보정이 통과해야 실제 통합/릴리스 검토."
+    },
+    {
+      "task_id": "AIF-TIKTOK-FIRST-LINK-WIRING-APPROVAL-PREFLIGHT",
+      "parent_task_id": "AIF-TIKTOK-START-CALLBACK-WIRING-PREFLIGHT",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "틱톡 전용 전송과 샌드박스 연결 승인 준비 대조",
+      "status": "in_progress",
+      "delivery": "single_wiring_approval_preflight_sent",
+      "next": "의존성·격리 Lab·최소 권한·SQL 순서와 콜백 등록의 실제 준비 및 승인 항목을 취합한다.",
+      "evidence": "msg_1a5a243a588b. 서버 회원/앱 세대 계약 유지, 기존 경로와 설치·환경/DB·외부 OAuth·운영 분리. 실제 값/키·제품/DB 변경 없음."
+    },
     {
       "task_id": "ENGINE-090-GATEWAY",
       "parent_task_id": "ENGINE-089-SHARED-INSTALLER-MOVEOFF",
       "owner": "CC-MUSIC-01",
-      "reviewer": "CX-QA-GT1-01",
+      "reviewer": "CX-QA-01",
       "title": "공용 엔진 0.9.0 그림 범위 대기열·연결 제어",
-      "status": "in_progress",
-      "delivery": "user_approved_implementation_started_ecom_ack",
-      "next": "Music 고정 후보와 시험 뒤 GT1 독립 검수, 승인된 설치판 후보가 생기면 Admin에서 무료이미지·무료음악 실기 검수. 설치판·웹 배포 순번 별도.",
-      "evidence": "CMD-20261127-026, 사용자 「진행해」 전언 msg_df290d3ac2b2, 설계 799fbf836 §1~5·정지 재시작 유지, 등록 d573d9406. engine/src/{gateway,queue,security,main}.mjs 및 engine/tests/engine090.test.mjs. 데스크톱 보정 3980ed71f 로컬. 순서 queued 구분·접수 번호/정리·자기 토큰 폐기·범위 정지/재개. ECOM 전달 msg_772b42960578→수락 msg_857e574a4a82. 0.8.6~0.8.9 호환 유지·신규 기능 표시는 별도. 버전/설치판/공개/웹 배포 미승인."
+      "status": "reviewing",
+      "delivery": "mac_38_pass_concurrent_queue_ack_defect_build_gate",
+      "next": "중첩 접수 저장 보정 ENGINE-090-QUEUE-ACCEPT-COMMIT의 고정 재검수 뒤 버전·설치판 순번을 판정한다. 별건 pump도 검토한다.",
+      "evidence": "CMD-20261127-026, 사용자 「진행해」 전언 msg_df290d3ac2b2, 설계 799fbf836 §1~5·정지 재시작 유지, 등록 d573d9406. engine/src/{gateway,queue,security,main}.mjs 및 engine/tests/engine090.test.mjs. 데스크톱 보정 3980ed71f 로컬. 순서 queued 구분·접수 번호/정리·자기 토큰 폐기·범위 정지/재개. ECOM 전달 msg_772b42960578→수락 msg_857e574a4a82. 0.8.6~0.8.9 호환 유지·신규 기능 표시는 별도. 버전/설치판/공개/웹 배포 미승인. msg_f4e36b51a396, engine tree 8b7e38886c0a1fecd7240bfe7fffbb2acb65aef5, 제품 4+시험 2. 추가 점유 edca395b5의 startupProductRead 두 가짜 환경 줄은 기존 데스크톱 3980ed71f 대응. 작성자 1042 pass, 26 skip, 0 fail 및 고지 0. Mac msg_4ee53e8bae13→msg_5997b3721a93 PG 아님 Node 모의 17+21, 최초 archive 데스크톱 누락은 동일 커밋 파일 추가 후 해결. 중첩 접수 저장 전에 queued 성공할 수 있는 발견을 소스 대조, msg_3e23449d17e6 보정 배정. 버전/설치판/GUI/실 렌더·배포 0.",
+      "sha": "56f50ebdb"
     },
     {
       "task_id": "FREE-IMAGE-V111-FOLDER-PICK-PATH-QA",
@@ -20,10 +65,10 @@
       "owner": "CX-QA-ADMIN-01",
       "reviewer": "CX-MASTER-01",
       "title": "무료이미지 v1.11 모델 폴더 선택 경로 실화면 검수",
-      "status": "in_progress",
-      "delivery": "admin_folder_picker_only_acknowledged",
-      "next": "Admin ego lite에서 v1.11·엔진 0.8.9로 테스트 폴더 선택 1회 및 화면 두 줄과 마스킹 확인. 실제 이동 요청 없는 근거 회신.",
-      "evidence": "ECOM msg_36763634fc33 폭 검수 375/768/1025 및 기존 보고서 SHA d5be9b6a…1d90 대조. 0.8.9 image-output/model-root 비광고, 선택 경로는 기존 모델 이동 패널만. Master 소스에서 pick-folder는 임시 pickId/화면 상태, 별도 folder 요청만 실제 이동 확인. Admin msg_94d95de09a44→수락 msg_7c7e615e6407. 모델 이동/UI 복구 실재·설정 쓰기·비용·빌드 0."
+      "status": "done",
+      "delivery": "admin_live_folder_preview_masked_no_apply_verified",
+      "next": "선택 경로 표시 검수 완료. 실제 이동 및 중단 복구 화면은 보류한다.",
+      "evidence": "ECOM msg_36763634fc33 폭 검수 375/768/1025 및 기존 보고서 SHA d5be9b6a…1d90 대조. 0.8.9 image-output/model-root 비광고, 선택 경로는 기존 모델 이동 패널만. Master 소스에서 pick-folder는 임시 pickId/화면 상태, 별도 folder 요청만 실제 이동 확인. Admin msg_94d95de09a44→수락 msg_7c7e615e6407. 모델 이동/UI 복구 실재·설정 쓰기·비용·빌드 0. Admin msg_b73ec3eb31b3 및 ECOM msg_ff6da7ca254f 동일 QA. Master .ai/results/FREE-IMAGE-V111-FOLDER-PICK-PATH-CODEX-TEST.md SHA 27f550520cb564f5b73da17c5f6479ec14c6c887d7c05eb1980ebaf6d9bec7fd. v1.11/0.8.9, 빈 테스트 폴더 한 회, 사용자명 가림 및 ImageModels 위치 표시, 취소 후 사라짐, pick-folder 1회 200/적용 0, 파일 위치 전후 동일. ECOM 역할 기록 f8bd3d11c. 복구 시험·이동 안 함."
     },
     {
       "task_id": "AIF-TIKTOK-FIRST-LINK-CONTEXT-COMPOSITION-LOCAL",
@@ -31,10 +76,11 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-QA-01",
       "title": "틱톡 첫 연결의 서버 회원 범위와 앱 세대 연결 격리 후보",
-      "status": "reviewing",
-      "delivery": "fixed_two_path_composition_author_logs_verified_mac_independent_sent",
-      "next": "Mac CX-QA-01가 고정 후보 두 파일로 모의 12시험·의존성 결과를 반환한 뒤 공유 반영을 판단한다.",
-      "evidence": "msg_95ecc296da0e. 신규 src/lib/tiktok/firstLinkContext.ts와 tests/tiktokFirstLinkContext.test.mjs만. 같은 검증 회원/sandbox·앱 세대의 승인 binding 및 client key만 조립. 기존 어댑터·SQL/핀·라우트 변경 0. 요청의 회원/세대 불신, 비밀 입력/출력 없음, 실제 DB·키·OAuth·운영/Lab/공유 적용 0. msg_ae4d4054195a. 기준 eeda1d9520e0d164b778dc01d8300a4af3a1a5e7, patch SHA c4ba9dc0b3616e16c59ba4f5fdccade351ece9baa93faae39540c8ef83a26cad. 신규 정확 두 경로·strict 적용·작성자 집중 12/12 및 tsc exit 0 로그 SHA 확인. 작성자 기존 모의 106개. UUID 검사 제거 변이는 기존 credentialStore 가드로 시험 12/12 유지. 서버 scope 및 반환 generation을 같은 조회에 사용, 비밀·실키·실 DB 연결 없음. Mac msg_7dbbdd8ddfda 배정, 수락·결과 미확인."
+      "status": "done",
+      "delivery": "mac_independent_twelve_pass_exact_two_path_integrated",
+      "next": "로컬 두 파일 통합 완료. 실제 전용 전송 및 샌드박스 연결 승인 준비를 별도 사전점검한다.",
+      "evidence": "msg_95ecc296da0e. 신규 src/lib/tiktok/firstLinkContext.ts와 tests/tiktokFirstLinkContext.test.mjs만. 같은 검증 회원/sandbox·앱 세대의 승인 binding 및 client key만 조립. 기존 어댑터·SQL/핀·라우트 변경 0. 요청의 회원/세대 불신, 비밀 입력/출력 없음, 실제 DB·키·OAuth·운영/Lab/공유 적용 0. msg_ae4d4054195a. 기준 eeda1d9520e0d164b778dc01d8300a4af3a1a5e7, patch SHA c4ba9dc0b3616e16c59ba4f5fdccade351ece9baa93faae39540c8ef83a26cad. 신규 정확 두 경로·strict 적용·작성자 집중 12/12 및 tsc exit 0 로그 SHA 확인. 작성자 기존 모의 106개. UUID 검사 제거 변이는 기존 credentialStore 가드로 시험 12/12 유지. 서버 scope 및 반환 generation을 같은 조회에 사용, 비밀·실키·실 DB 연결 없음. Mac msg_7dbbdd8ddfda 배정, 수락·결과 미확인. Mac msg_a95888b68941 고정 두 파일/5 참조 12/12, 작성자 로그·106·tsc 확인. SNS 중복 msg_e6c2a838650f. strict 적용 및 새 두 파일 확인 → msg_d14445a6bfac → f516a73d4 → msg_5fdbfd05df70. Master 1e0733f2a 정확 두 신규 경로·blob 06de35517854db46be761f02754856f1edd75d4f / d5cb42e66b38671ee86248f0054c04c675046300·git show --check·10668c655 해제·공유 tsc exit 0 SHA 73e9a26d…ab4e·고지 보완 0. UUID 검사 제거 변이는 기존 저장소가 차단 유지. 실제 조립 운용·DB/키/Next/OAuth·배포 0.",
+      "sha": "1e0733f2a"
     },
     {
       "task_id": "AIF-TIKTOK-FIRST-LINK-CONTEXT-FIXTURE",
@@ -7130,10 +7176,10 @@
       "owner": "CC-B2B-BACK-01",
       "reviewer": "CX-MASTER-01",
       "title": "S70 Lab 적용 준비와 주문서 실화면·접수 검수",
-      "status": "queued",
-      "delivery": "front_handoff_accepted_lab_fixture_pending",
-      "evidence": "주인님 작업 분배 요청·msg_57c5d97fdf29·msg_64d807748c54·msg_bc90cdca98d9·msg_c6e71fca6800·195f9ba43·ab87ecabc·da2b77ae2·msg_403e6ec01677; Backend msg_68105176a4ec and Front receipt msg_08779095da85. Lab and test order not run.",
-      "next": "승인 CMD-20261120-008. Sub Codex가 0105·실행기·0100 원복 가드 3/3과 주문서 4소스·시험 1개의 블롭 5/5 대조 msg_fbd70c940985. 기존 Backend 담당의 격리 Lab 시험 자료·실제 실행과 승인된 빌드 순번 대기.",
+      "status": "in_progress",
+      "delivery": "existing_approval_current_backend_assigned_lab_readiness_only",
+      "evidence": "주인님 작업 분배 요청·msg_57c5d97fdf29·msg_64d807748c54·msg_bc90cdca98d9·msg_c6e71fca6800·195f9ba43·ab87ecabc·da2b77ae2·msg_403e6ec01677; Backend msg_68105176a4ec and Front receipt msg_08779095da85. Lab and test order not run. msg_489cb189ee0f. CMD-20261120-008 기존 승인 및 0105/실행기/중단 가드 3/3, 주문서 4+시험 5/5. 담당 최신 기록 Lab DB 0104·앱 7609748ad, 실제 최신/0105 이후 순서 미확인. msg_a5a414d4182e로 CC-B2B-BACK-01 GT1 실행 담당 지정 및 기존 연결에서 사전 읽기만. Front 후속, QA037/볼타는 별도. 적용/빌드/시험 주문은 아직 안 함.",
+      "next": "현재 GT1 Backend가 지정 Lab 최신 이력·앱/기존 빌드·시험 입력을 읽기로 확인하면 Master가 실제 승인 슬롯 조정한다.",
       "lastReviewedAt": "2026-11-18T19:14:59.091Z",
       "validation": {
         "backend": "0100 존재·checkout 없음 보고. 시험 후보 몰 현금영수증 OFF·볼타 키 없음.",
@@ -8151,10 +8197,10 @@
       "owner": "CC-B2B-BACK-01",
       "reviewer": "CX-MASTER-01",
       "status": "blocked",
-      "delivery": "implementation_waiting_isolated_0108_25of25",
+      "delivery": "isolated_0108_25_pass_runner_exact_owner_handoff_pending",
       "title": "메이커 M3 공급사 제안 거절 API·DB 구현",
-      "next": "R4-1 reject/undo remains gated on authorized isolated check-0108-local.mjs 25/25; no passing result received. Supplier proposal list/preview/withdraw commit a86655e4d (msg_f5b9b094af37) is R4-2, outside approved scope; do not accept or integrate absent explicit scope approval and required review. 0109 candidate 2f67f50c0 test is NOT_RUN because isolated Sub DB is missing (msg_53236d9ee164). Master delivery attempt failed terminal_not_found; do not retry through an alternate terminal. Preserve B2B staged deletions/untracked replacements and wait for owner clarification. No Lab/production/build/deploy.",
-      "evidence": "msg_cf30dbbc5092 / msg_ab2dcfdb3442 / msg_f5b9b094af37 / a86655e4d / msg_53236d9ee164 / 2f67f50c0 / task_975? / send failure request aea8ece5-7867-411a-b6ad-510cde1bd8f9"
+      "next": "0108 실행기 단일 경로의 원작성자 인수 또는 전환을 확인하면 고정한다. R4-2 범위·Lab·운영은 별도.",
+      "evidence": "msg_cf30dbbc5092 / msg_ab2dcfdb3442 / msg_f5b9b094af37 / a86655e4d / msg_53236d9ee164 / 2f67f50c0 / task_975? / send failure request aea8ece5-7867-411a-b6ad-510cde1bd8f9 msg_24d067d5b8c4, Master 패치 SHA 0306e801edc7703060cb442f65e4ef1d65a2afcd0ddd1d90b69b728b5d96125c와 보고서 SHA 696bd02765501746b226dd44bd0239210cb671fedb721b2f901b71c5093e2737. check-0108-local.mjs 단일, 현재 공유 WIP blob 8a9e455dc507e2b04dda17447663f7e73a8c2036 일치, HEAD 543a912c9. 이전 보정본 격리 25/25 2회; 고정 실행기는 24/25였음. 0111 c17579a2c/합성 5 및 0109 완료. Sub 새 연결 조회 remote_runtime_unavailable, 공유 실행기와 쇼핑몰 플랜 미커밋 유지. msg_559f093fb0bc. 인수 전 커밋/재시험/Lab 0."
     },
     {
       "task_id": "ECOM-DETAIL-CUSTOM-IMAGE-QUOTA-LOCAL",
@@ -8280,10 +8326,11 @@
       "owner": "CC-B2B-BACK-01",
       "reviewer": "CX-MASTER-01",
       "title": "B2B 자동 진행 0109 후보 격리 시험",
-      "status": "blocked",
-      "delivery": "corrected_local_runner_pass_uncommitted",
-      "next": "Frozen runner fails R3; corrected uncommitted runner passed 14/14 twice in isolated Windows QA, SQL unchanged. Owner must confirm a harness-only commit; Sub runtime unreachable.",
-      "evidence": "msg_53236d9ee164 / 2f67f50c0 / msg_d89758e10a62 / msg_152c26e8fda5 / msg_2a50c91b17b7"
+      "status": "done",
+      "delivery": "fixed_runner_70db3307e_independent_14_pass_reconciled",
+      "next": "0109 실행기의 로컬 검수 완료. 운영이나 Lab 적용과 S70은 별도.",
+      "evidence": "msg_53236d9ee164 / 2f67f50c0 / msg_d89758e10a62 / msg_152c26e8fda5 / msg_2a50c91b17b7 msg_24d067d5b8c4 대조. 이미 완료된 B2B-0109-LOCAL-CHECKER-FIX와 동일 결과, 70db3307e 정확 한 경로 및 독립 14/14 문서 SHA 9e66a9740789e3fff6bed5586ad0096f38c5b1f5653ae46b0cfcbf077823e5d0 Master 대조. 재실행 없음.",
+      "sha": "70db3307e"
     },
     {
       "task_id": "ECOM-DETAIL-CUSTOM-IMAGE-QUOTA-SECOND-CANDIDATE",
