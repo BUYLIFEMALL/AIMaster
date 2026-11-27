@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T05:11:24.416Z",
+  "checkedAt": "2026-11-27T05:12:41.130Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -8593,11 +8593,12 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "Tistory 인증 지연 중 연속 제출 모의 검수",
-      "status": "dispatched",
-      "delivery": "exact_one_path_local_integration_sent",
-      "next": "Blog가 등록된 기준 blob과 패치 지문을 재확인하고 한 경로를 공유에 반영한다. 운영 검수·배포는 별도다.",
-      "evidence": "msg_22de36f459b7 / msg_07d5b2c2b2bd. msg_aed3973f634f owner reproduced two concurrent mock requests and early unlock; result SHA-256 419882825d375243d9a0672342ec8c9d34bd5377219c5251ac9bc76d5c3ff565 verified; fix msg_d9fae759b990. msg_55673de024e8 candidate tree 345bc333b0d0d8f16d03ee589f5405a3d7177753, e9b0e65a base; patch SHA-256 637593587abe89bf558fad3d358162217baddc2ec2dd83d0694c3e99631da5cb and before/after logs verified; current target blob 8de84f22b4f7ddf2e6a04d5e6eef99a75323a142 and apply check matched. Owner 6/6, focused 43/43, TSC 0; Mac msg_058bcf9ac0c2, SMB supplied msg_de3dd63f94da. Mac msg_f5bbc7f41df8 independently ran 6/6, static PASS; .ai/results/TISTORY-SUBMIT-GUARD-CX-QA-01.md. Rechecked current baseline and clean apply; expect blob a0cbbcd7ad0c708c6b6e0aa82675d1da4ee223cd. Reservation d2860223a and dispatch msg_9f7586bcc7ea.",
-      "scopeRef": "tistory-auto-blog/docs/PLAN_20261126_PERPLEXITY_REUSE.md; one path tistory-auto-blog/app/candidates/page.tsx"
+      "status": "done",
+      "delivery": "one_path_local_commit_and_scope_release_verified",
+      "next": "한 경로 로컬 반영을 마쳤다. 고정 후보의 실제 브라우저 검수 조건 확인은 별도다.",
+      "evidence": "msg_22de36f459b7 / msg_07d5b2c2b2bd. msg_aed3973f634f owner reproduced two concurrent mock requests and early unlock; result SHA-256 419882825d375243d9a0672342ec8c9d34bd5377219c5251ac9bc76d5c3ff565 verified; fix msg_d9fae759b990. msg_55673de024e8 candidate tree 345bc333b0d0d8f16d03ee589f5405a3d7177753, e9b0e65a base; patch SHA-256 637593587abe89bf558fad3d358162217baddc2ec2dd83d0694c3e99631da5cb and before/after logs verified; current target blob 8de84f22b4f7ddf2e6a04d5e6eef99a75323a142 and apply check matched. Owner 6/6, focused 43/43, TSC 0; Mac msg_058bcf9ac0c2, SMB supplied msg_de3dd63f94da. Mac msg_f5bbc7f41df8 independently ran 6/6, static PASS; .ai/results/TISTORY-SUBMIT-GUARD-CX-QA-01.md. Rechecked current baseline and clean apply; expect blob a0cbbcd7ad0c708c6b6e0aa82675d1da4ee223cd. Reservation d2860223a and dispatch msg_9f7586bcc7ea. msg_b739be412b26 exact one-path commit and result blob a0cbbcd7ad0c708c6b6e0aa82675d1da4ee223cd verified; owner released. Browser fixture follow-up msg_6d336069d5c1 queued pending terminal input.",
+      "scopeRef": "tistory-auto-blog/docs/PLAN_20261126_PERPLEXITY_REUSE.md; one path tistory-auto-blog/app/candidates/page.tsx",
+      "sha": "2b9baff9c5e1e400804e093bc10b51136592aa8a"
     },
     {
       "task_id": "BLOG-AI-AB-SUBMIT-AUTH-LOCK-COMPARE",
