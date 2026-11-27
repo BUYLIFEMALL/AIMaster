@@ -34,7 +34,7 @@
 - `ai-influencer-studio/tests/library.test.mjs`
 - `ai-influencer-studio/tests/personaGroups.test.mjs`
 
-정확한 23경로 커밋과 결과 트리를 Codex-master에 제출하고 이 등록의 해제를 기록한다.
+2026-11-27 Codex-sns 점유 해제. 메인 커밋 `1f551fa05ff73a8516c2b53ffa2598b4f65c8734`에 승인된 23개 경로를 반영했다. 각 파일 객체와 결과 앱 트리 `a94f2a5f9349704e167cbb8fe67a239523f89125`가 검수 후보와 일치한다. Codex-master 결과 전달 `msg_1eef0e4424a8`. 운영 반영은 별도다.
 
 ## 1. 반드시 이어받을 사용자 결정
 
