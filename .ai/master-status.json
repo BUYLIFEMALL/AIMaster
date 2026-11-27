@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T14:52:45.743Z",
+  "checkedAt": "2026-11-27T14:58:43.456Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -9,11 +9,11 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-QA-01",
       "title": "공용 엔진 시작·완료 저장 실패 복구",
-      "status": "in_progress",
-      "delivery": "mac_one_timing_failure_test_only_correction_coordinated",
-      "sha": "03a1b6679",
-      "next": "Claude-music이 시험 한 파일에서 디스크 완료 관측 순서를 보정한다. 제품 blob이 같으면 Mac 실패 사례와 미실행 호환만 재검수한다. 설치 후보는 독립 검수·승인 대기.",
-      "evidence": "894b01885 A+B+C. 0.8.9 및 0.9.0 양쪽 모의 진단: 시작 저장 실패는 작업 정체, 완료 저장 실패는 정리 누락과 재실행 시 결과 중복, 비동기 호출에서 미처리 거부. msg_84db6cdbdde3 요청 및 Master 판정, msg_2b9a1ce2a010 전송 접수. 실행 전 저장 실패는 대기/실행 0, 회복 뒤 한 번. 완료 이후 실패는 결과 재실행·중복 정리 없이 저장만 지연 재시도. 별도 큐 진행·단일 타이머·재시도 간격과 이전 접수·멈춤 검수 보존. 강제 종료 D·E, cancel/dismiss 및 main.mjs 제외. 소스 고지 검사 0. msg_942af4308b63 / ef318e0e0b224205c50be4ae1fee9aff2964244e 정확 두 파일, engine tree fce13913edbabb87ffc61e8222fc42d3201ed37e, queue blob 687578ffb12f89258d0090e945896ec974d27973, 시험 blob 68f693ef3b98081fffee78283de4295fe8f03c76, diff SHA-256 b41aada62433a404e47d8a7f41b0ebbe36b717763cc5fa827a4e9067781ac7cf. 작성자 신규 6/6×25, 전체 1064 pass/26 skip. Master 고정 blob 임시 모의 2건. (1) 시작 실패 뒤 60초 타이머 전 순차 pump 4회로 저장 1→5회, 실행 0. (2) 먼저 넣은 다른 범위 멈춤 저장과 시작 저장을 겹치고 후자만 EIO, 3회 쓰기 중 마지막 실패, 실행 0, 메모리 queued, 디스크 running. 두 보정 msg_722b5a043ef6 기존 담당·두 파일 지정. Mac 검수 배정은 새 합본 대기. 설치판·공개·운영 미실행. msg_67d26877c5d1 및 03a1b6679628737927098c4397113b079e90ced8 git show --check, 정확 두 경로, tree 506c0be1a759e1bdb5428e583afc1eed9d908142, queue blob cbc188ae7878153279e746e8eadca171afae640b, 시험 blob 30341fdea663e519056f6cccee23b81d51d4089a 및 diff SHA-256 c0736576d54e5f73347b4ec4234dd6648b73ee0264aa92ef8f5c5f1ba9cf11e6 대조. 작성자 집중 9/9·33/33 각 25회, 전체 1067 pass/26 skip. 보정은 타이머까지 시작을 막고 다른 저장에는 확정 전 시작 상태를 넣지 않음. Mac 독립 msg_8b096492e580 전송 접수, 결과 대기. msg_d78a058c78bb, Mac 동일 SHA·트리·두 blob, Node 24.18.0 exit 1: 126 pass/1 fail/1 skip, 집중 8/9, 로그 SHA-256 5ff729706235250c998f07937214d0a193537840763117bca923e1a8c5d1c7de. line 68: 비동기 완료 저장 전에 파일 running을 읽음. 두 제품 보정 조건, 취소·완료 저장만 재시도·두 큐 진행 통과. 장기 불일치 미판정. Git archive에 저장소 이력이 없어 scopedImage 0.8.5 비교 skip. Master 소스 line 66~68 및 작업 중 시험 diff 확인, 고정 지연·읽기 오류 무시 없이 완료 관측을 기다리고 제품은 그대로 두는 한 경로 보정 msg_f37092fbaa4e."
+      "status": "reviewing",
+      "delivery": "test_only_completion_sync_fixed_mac_targeted_recheck_sent",
+      "sha": "8d37fd1bd",
+      "next": "8d37fd1bd Mac 저장 복구 시험과 앞서 못 한 0.8.5 호환 1건 결과를 대조한다. Windows 설치 후보 요청 97b5ceca는 기존 승인 대기.",
+      "evidence": "894b01885 A+B+C. 0.8.9 및 0.9.0 양쪽 모의 진단: 시작 저장 실패는 작업 정체, 완료 저장 실패는 정리 누락과 재실행 시 결과 중복, 비동기 호출에서 미처리 거부. msg_84db6cdbdde3 요청 및 Master 판정, msg_2b9a1ce2a010 전송 접수. 실행 전 저장 실패는 대기/실행 0, 회복 뒤 한 번. 완료 이후 실패는 결과 재실행·중복 정리 없이 저장만 지연 재시도. 별도 큐 진행·단일 타이머·재시도 간격과 이전 접수·멈춤 검수 보존. 강제 종료 D·E, cancel/dismiss 및 main.mjs 제외. 소스 고지 검사 0. msg_942af4308b63 / ef318e0e0b224205c50be4ae1fee9aff2964244e 정확 두 파일, engine tree fce13913edbabb87ffc61e8222fc42d3201ed37e, queue blob 687578ffb12f89258d0090e945896ec974d27973, 시험 blob 68f693ef3b98081fffee78283de4295fe8f03c76, diff SHA-256 b41aada62433a404e47d8a7f41b0ebbe36b717763cc5fa827a4e9067781ac7cf. 작성자 신규 6/6×25, 전체 1064 pass/26 skip. Master 고정 blob 임시 모의 2건. (1) 시작 실패 뒤 60초 타이머 전 순차 pump 4회로 저장 1→5회, 실행 0. (2) 먼저 넣은 다른 범위 멈춤 저장과 시작 저장을 겹치고 후자만 EIO, 3회 쓰기 중 마지막 실패, 실행 0, 메모리 queued, 디스크 running. 두 보정 msg_722b5a043ef6 기존 담당·두 파일 지정. Mac 검수 배정은 새 합본 대기. 설치판·공개·운영 미실행. msg_67d26877c5d1 및 03a1b6679628737927098c4397113b079e90ced8 git show --check, 정확 두 경로, tree 506c0be1a759e1bdb5428e583afc1eed9d908142, queue blob cbc188ae7878153279e746e8eadca171afae640b, 시험 blob 30341fdea663e519056f6cccee23b81d51d4089a 및 diff SHA-256 c0736576d54e5f73347b4ec4234dd6648b73ee0264aa92ef8f5c5f1ba9cf11e6 대조. 작성자 집중 9/9·33/33 각 25회, 전체 1067 pass/26 skip. 보정은 타이머까지 시작을 막고 다른 저장에는 확정 전 시작 상태를 넣지 않음. Mac 독립 msg_8b096492e580 전송 접수, 결과 대기. msg_d78a058c78bb, Mac 동일 SHA·트리·두 blob, Node 24.18.0 exit 1: 126 pass/1 fail/1 skip, 집중 8/9, 로그 SHA-256 5ff729706235250c998f07937214d0a193537840763117bca923e1a8c5d1c7de. line 68: 비동기 완료 저장 전에 파일 running을 읽음. 두 제품 보정 조건, 취소·완료 저장만 재시도·두 큐 진행 통과. 장기 불일치 미판정. Git archive에 저장소 이력이 없어 scopedImage 0.8.5 비교 skip. Master 소스 line 66~68 및 작업 중 시험 diff 확인, 고정 지연·읽기 오류 무시 없이 완료 관측을 기다리고 제품은 그대로 두는 한 경로 보정 msg_f37092fbaa4e. msg_2b1446540ed8 / 8d37fd1bdde2a89d7cf2f566f488368e09bc5900 정확 시험 한 경로, git show --check, engine tree f27dfaa9966f00063b3c9a077b8e404f7b3b939c, 시험 a6d1a8f9f1d8bc4760be685528c24e636dffb8d7, 기존 제품 blob cbc188ae7878153279e746e8eadca171afae640b 동일, diff SHA-256 ab3c282b4386fa5518a4b8c5bfc246cec56e08bb00dbeb524e554b838d504739 대조. 파일 rename 성공과 완료 상태로 두 시험을 동기화. 작성자 집중 9/9×30, 원래 검수 5파일 128/128·skip 0, 지연 사본 9/9×5. Mac 재검수 msg_a95aa3b4cb6a 접수, 이전 0.8.5 커밋 bc946e04c 존재 확인. 실제 설치·렌더·배포 미수행."
     },
     {
       "task_id": "ENGINE-090-WINDOWS-LOCAL-CANDIDATE",
@@ -14223,10 +14223,10 @@
     },
     {
       "owner": "CC-MUSIC-01",
-      "state": "Mac 독립의 완료 파일 관측 순서 실패를 시험 한 경로에서 보정 중이다.",
-      "next": "제품 queue.mjs를 유지한 시험 커밋과 검증 결과 회신 뒤 Mac 필요한 항목만 재검수.",
-      "evidence": "msg_d78a058c78bb / line 66~68 및 기존 시험 diff / msg_f37092fbaa4e",
-      "reviewedAt": "2026-11-27T14:52:45.743Z",
+      "state": "파일 완료 신호를 기다리는 시험 보정 8d37fd1bd를 제출했다. 제품 queue.mjs 동일.",
+      "next": "Mac의 필요한 재검수 및 Windows 로컬 설치 후보 승인 대기.",
+      "evidence": "msg_2b1446540ed8 / 8d37fd1bd / msg_a95aa3b4cb6a",
+      "reviewedAt": "2026-11-27T14:58:43.456Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
@@ -14247,10 +14247,10 @@
     },
     {
       "owner": "CX-QA-01",
-      "state": "03a1b6679 독립 126 통과·1 실패·1 건너뜀. 두 보정 인수 조건은 통과.",
-      "next": "시험 고정본의 해당 실패를 재검수한다. 0.8.5 호환 비교는 과거 SHA 접근 가능한 격리 방법으로 확인.",
-      "evidence": "msg_d78a058c78bb / 로그 SHA-256 5ff729706235250c998f07937214d0a193537840763117bca923e1a8c5d1c7de",
-      "reviewedAt": "2026-11-27T14:52:45.743Z",
+      "state": "03a1b6679 독립 126 통과·1 실패·1 건너뜀 뒤 시험 한 경로만 바뀐 고정본의 재검수 전송.",
+      "next": "8d37fd1bd 시험 9건 및 0.8.5 호환의 이전 건너뜀 1건을 확인한다.",
+      "evidence": "msg_d78a058c78bb / msg_a95aa3b4cb6a",
+      "reviewedAt": "2026-11-27T14:58:43.456Z",
       "evidenceLevel": "Master audited disclosed evidence and delivery separately from actual execution."
     },
     {
