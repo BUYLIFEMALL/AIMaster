@@ -26,10 +26,13 @@ export function imageSiteAllows(method, pathname) {
 const MODEL = /^\/image-models\/(?!\.+$)[A-Za-z0-9_.:-]{1,80}$/;
 /** ENGINE-MODEL-ROOT-GATEWAY: 루트 통째로·그림 결과 폴더 쓰기 주소(게이트웨이는 주입 실행기가 있을 때만 처리, 없으면 404) */
 export const MODEL_ROOT_POSTS = new Set(["/image-models/pick-root", "/image-models/root", "/image-output/pick", "/image-output", "/image-output/open"]);
+// 엔진 0.9.0: 접수 번호 한 건 조회(번호 형식은 게이트웨이가 다시 확인 — 틀리면 400)·자기 토큰 폐기·범위 일시정지/재개
+const BY_REQUEST = /^\/queue\/by-request\/[^/]{1,128}$/;
+export const SCOPED_0900_POSTS = new Set(["/pair/revoke", "/queue/pause", "/queue/resume"]);
 export function scopedImageAllows(method, pathname) {
   if (imageSiteAllows(method, pathname)) return true;
-  if (method === "GET") return pathname === "/image-system" || pathname === "/image-output";
-  if (method === "POST") return pathname === "/image-models/pick-folder" || pathname === "/image-models/folder" || MODEL_ROOT_POSTS.has(pathname);
+  if (method === "GET") return pathname === "/image-system" || pathname === "/image-output" || BY_REQUEST.test(pathname);
+  if (method === "POST") return pathname === "/image-models/pick-folder" || pathname === "/image-models/folder" || MODEL_ROOT_POSTS.has(pathname) || SCOPED_0900_POSTS.has(pathname);
   if (method === "DELETE") return MODEL.test(pathname);
   return false;
 }
@@ -227,6 +230,23 @@ export function createScopedTokens({ file, readFileImpl = readFile, writeFileImp
         await saveNow(next);
         entries = next;
         return { token: entry.token, scope, inherited: !!prev };
+      });
+      saving = run;
+      return run;
+    },
+    /**
+     * 엔진 0.9.0 — 요청에 쓴 그 토큰 하나만 지운다(같은 출처일 때만). 지웠으면 true, 없으면 false.
+     * 파일에 쓰지 못하면 토큰을 그대로 두고 예외(「지웠다」고 답하지 않는다). 다른 토큰·paired.json은 건드리지 않는다.
+     */
+    async revoke(token, origin) {
+      if (broken) throw Object.assign(new Error(`연결 기록 파일을 읽지 못해 연결을 끊을 수 없습니다(${broken}).`), { status: 503 });
+      const run = saving.catch(() => {}).then(async () => {
+        const hit = find(token, origin);
+        if (!hit) return false;
+        const next = entries.filter((e) => e !== hit);
+        await saveNow(next);
+        entries = next;
+        return true;
       });
       saving = run;
       return run;

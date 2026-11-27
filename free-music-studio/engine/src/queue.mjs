@@ -12,6 +12,7 @@ const FINISHED = new Set(["done", "failed", "cancelled", "interrupted"]);
 export const KEEP_FINISHED = 100;
 export const KEEP_DAYS = 30;
 export const MAX_QUEUED = 50;
+export const REMOVED_KEEP = 200; // 0.9.0: 범위별로 남기는 정리·삭제된 접수 번호 수
 
 /** 화면에 보낼 모양 — 생성 요청 원문(task)과 원곡 파일 경로는 빼고 기록용 정보만 */
 export function publicJob(j) {
@@ -50,9 +51,13 @@ export function sharedTurn(job, other) {
  * failClosed(IMG-P1 PR-A, 새 그림 사이트 범위 전용): 파일이 있는데 읽지 못하면 원본을 덮어쓰지 않고 이 대기열을 닫는다
  * (목록·넣기·실행 모두 거절). 없으면 빈 대기열. 기존 queue.json은 이 옵션 없이 예전 동작 그대로.
  * validate(failClosed와 함께): 저장돼 있던 작업 항목이 이 대기열의 저장 형식에 맞는지 — 하나라도 false면 닫는다.
+ * scopeRecords(엔진 0.9.0, 새 그림 사이트 범위 전용): 같은 파일에 범위별 「정리·삭제된 접수 번호」(removed, 최근 200개)와
+ * 「일시정지한 범위」(paused)를 함께 저장한다. 기존 queue.json은 이 옵션 없이 예전 모양 그대로.
  */
-export function createQueue({ file, run, canRun = () => true, onFinished = () => {}, onDrop = () => {}, log = () => {}, now = Date.now, failClosed = false, onQueuedCancel = () => {}, validate = () => true }) {
+export function createQueue({ file, run, canRun = () => true, onFinished = () => {}, onDrop = () => {}, log = () => {}, now = Date.now, failClosed = false, onQueuedCancel = () => {}, validate = () => true, scopeRecords = false }) {
   let jobs = [];
+  let removed = []; // [{ site, scope, clientRequestId, at, reason: "deleted"|"pruned" }] — 작업 내용·설명문은 남기지 않는다
+  let paused = []; // [{ site, scope }] — 그 범위의 대기 작업은 꺼내지 않는다(만드는 중인 작업은 끝까지)
   let working = false;
   let executing = false; // 실행 함수가 도는 중(취소로 표시 상태가 바뀌어도 실제로 끝날 때까지 true)
   let controller = null;
@@ -64,7 +69,7 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
     if (broken) return; // 닫힌 대기열은 깨진 원본을 덮어쓰지 않는다
     await mkdir(path.dirname(file), { recursive: true });
     const tmp = `${file}.tmp`;
-    await writeFile(tmp, JSON.stringify({ jobs }, null, 2));
+    await writeFile(tmp, JSON.stringify(scopeRecords ? { jobs, removed, paused } : { jobs }, null, 2));
     await rename(tmp, file);
   };
   const save = () => (saving = saving.catch(() => {}).then(saveNow));
@@ -85,6 +90,27 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
     Number.isFinite(Date.parse(j.createdAt)) &&
     (j.finishedAt === undefined || (typeof j.finishedAt === "string" && Number.isFinite(Date.parse(j.finishedAt))));
 
+  const sameScope = (a, site, scope) => a.site === site && a.scope === scope;
+  /** 그 범위가 일시정지돼 있는가 */
+  const isPaused = (site, scope) => !!site && paused.some((p) => sameScope(p, site, scope));
+  /** 지금 꺼낼 수 있는 대기 작업인가 — 일시정지한 범위의 작업은 차례에서도 빠진다(상대 대기열을 막지 않게) */
+  const takeable = (j) => j.status === "queued" && !isPaused(j.site, j.scope);
+  /** 정리·삭제한 접수 번호 기록(범위별 최근 REMOVED_KEEP개) */
+  const remember = (j, reason) => {
+    if (!scopeRecords || !j?.clientRequestId || !j.site) return;
+    const key = (r) => sameScope(r, j.site, j.scope) && r.clientRequestId === j.clientRequestId;
+    removed = removed.filter((r) => !key(r));
+    removed.push({ site: j.site, scope: j.scope, clientRequestId: j.clientRequestId, at: new Date(now()).toISOString(), reason });
+    const mine = removed.filter((r) => sameScope(r, j.site, j.scope));
+    if (mine.length > REMOVED_KEEP) {
+      const cut = new Set(mine.slice(0, mine.length - REMOVED_KEEP));
+      removed = removed.filter((r) => !cut.has(r));
+    }
+  };
+  const validRemoved = (r) =>
+    !!r && typeof r === "object" && typeof r.site === "string" && typeof r.scope === "string" && typeof r.clientRequestId === "string" && typeof r.at === "string" && Number.isFinite(Date.parse(r.at)) && (r.reason === "deleted" || r.reason === "pruned");
+  const validPaused = (p) => !!p && typeof p === "object" && typeof p.site === "string" && !!p.site && typeof p.scope === "string" && !!p.scope;
+
   // 끝난 작업은 100개까지, 그리고 끝난 지 30일 지난 기록은 지운다(0.6.9, 원본 boks-music `store.mjs pruneJobs` 규칙, MIT).
   // 사이트에 아직 기록하지 않은 완성 작업은 남긴다. 지운 작업의 원곡 사본은 onDrop으로 부르는 쪽이 지운다.
   const trim = (now = Date.now()) => {
@@ -92,7 +118,11 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
     const finished = jobs.filter((j) => FINISHED.has(j.status));
     const drop = new Set([...finished.slice(0, Math.max(0, finished.length - KEEP_FINISHED)), ...jobs.filter(old)].map((j) => j.id));
     if (!drop.size) return;
-    for (const j of jobs) if (drop.has(j.id)) Promise.resolve(onDrop(j)).catch(() => {});
+    for (const j of jobs) {
+      if (!drop.has(j.id)) continue;
+      remember(j, "pruned");
+      Promise.resolve(onDrop(j)).catch(() => {});
+    }
     jobs = jobs.filter((j) => !drop.has(j.id));
   };
 
@@ -110,8 +140,16 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
         const data = text == null ? { jobs: [] } : JSON.parse(text);
         if (!Array.isArray(data?.jobs)) throw new Error("jobs 없음");
         jobs = data.jobs;
+        if (scopeRecords) {
+          // 0.8.x가 남긴 파일에는 두 칸이 없다 — 빈 기록으로 시작. 있는데 모양이 틀리면 아래에서 닫는다
+          removed = data.removed ?? [];
+          paused = data.paused ?? [];
+          if (!Array.isArray(removed) || !Array.isArray(paused) || !removed.every(validRemoved) || !paused.every(validPaused)) throw new Error("기록 칸이 올바르지 않음");
+        }
       } catch {
         jobs = [];
+        removed = [];
+        paused = [];
         if (failClosed) broken = broken || "내용이 올바르지 않음";
       }
       // 새 그림 사이트 범위(failClosed): 배열 안 항목까지 본다 — 항목이 깨졌는데 그대로 쓰면 아래 정리에서 예외가 나
@@ -170,7 +208,7 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
     /** 맨 앞 대기 작업의 접수 시각(ms), 없으면 Infinity — 두 대기열의 차례(접수 시각 순) */
     headQueuedAt() {
       if (broken) return Infinity;
-      const j = jobs.find((x) => x.status === "queued");
+      const j = jobs.find(takeable);
       return j ? Date.parse(j.createdAt) : Infinity;
     },
 
@@ -209,9 +247,59 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
         recorded: false,
       };
       jobs.push(job);
-      await save();
+      try {
+        await save();
+      } catch (e) {
+        // 저장하지 못했으면 넣지 않은 것으로 되돌린다(0.9.0) — 웹이 「접수됨」으로 오해하고 같은 작업을 다시 넣지 않게
+        jobs = jobs.filter((j) => j !== job);
+        log(e);
+        throw Object.assign(new Error("작업을 저장하지 못해 넣지 않았습니다. 엔진 창을 확인해 주세요."), { status: 500, stage: "save" });
+      }
       void q.pump();
       return publicJob(job);
+    },
+
+    /**
+     * 접수 번호 한 건 찾기(0.9.0, scopeRecords) — { job } | { removed: { at, reason } } | null.
+     * 같은 출처·범위만 본다(남의 범위 번호는 null).
+     */
+    findByRequest(site, scope, clientRequestId) {
+      if (broken || !site) return null;
+      const job = jobs.find((j) => j.clientRequestId === clientRequestId && sameScope(j, site, scope));
+      if (job) return { job: publicJob(job) };
+      const r = removed.find((x) => x.clientRequestId === clientRequestId && sameScope(x, site, scope));
+      return r ? { removed: { at: r.at, reason: r.reason } } : null;
+    },
+
+    /** 그 범위가 일시정지돼 있는가(0.9.0) */
+    isPaused(site, scope) {
+      return !broken && isPaused(site, scope);
+    },
+
+    /**
+     * 범위 일시정지·재개(0.9.0) — 대기 중인 작업만 멈춘다(만드는 중인 작업은 끝까지). 파일에 저장해 엔진을 다시 켜도 유지한다.
+     * 저장하지 못하면 예전 상태로 되돌리고 500. 맨 앞 대기 작업이 바뀌므로 상대 대기열에도 알린다.
+     */
+    async setPaused(site, scope, on) {
+      assertOpen();
+      if (!site || !scope) throw Object.assign(new Error("범위가 올바르지 않습니다."), { status: 400 });
+      if (isPaused(site, scope) === !!on) return !!on;
+      const prev = paused;
+      paused = on ? [...paused, { site, scope }] : paused.filter((p) => !sameScope(p, site, scope));
+      try {
+        await save();
+      } catch (e) {
+        paused = prev;
+        log(e);
+        throw Object.assign(new Error("멈춤 상태를 저장하지 못했습니다. 엔진 창을 확인해 주세요."), { status: 500 });
+      }
+      try {
+        onQueuedCancel({ site, scope });
+      } catch (e) {
+        log(e);
+      }
+      if (!on) void q.pump();
+      return !!on;
     },
 
     /** 대기 중이면 바로 빼고, 만드는 중이면 기다리기를 멈춘다(음악 엔진 안에서는 그 곡이 끝까지 만들어질 수 있음). */
@@ -253,6 +341,7 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
       const job = q.get(id);
       if (!job || !FINISHED.has(job.status)) return false;
       jobs = jobs.filter((j) => j !== job);
+      remember(job, "deleted");
       await save();
       return true;
     },
@@ -272,7 +361,7 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
       working = true;
       try {
         // 차례는 넣은 순서 그대로 — 맨 앞 작업을 지금 만들 수 없으면(예: 음악 엔진 준비 중) 기다린다
-        for (let job; (job = jobs.find((j) => j.status === "queued")) && canRun(job); ) {
+        for (let job; (job = jobs.find(takeable)) && canRun(job); ) {
           controller = new AbortController();
           executing = true; // 「확인 → 표시」 사이에 await 없음. 실행 함수가 끝나고 정리를 마칠 때까지 유지한다
           Object.assign(job, { status: "running", stage: "작업 준비 중", startedAt: new Date().toISOString() });

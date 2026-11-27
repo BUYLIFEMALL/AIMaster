@@ -1,0 +1,489 @@
+// 엔진 0.9.0 — 새 그림 사이트 범위 4건 모의 시험(설계 docs/PLAN_20261127_ENGINE090_DESIGN_MEMO.md 1~4)
+//  1) POST /queue queued 칸  2) GET /queue/by-request/<번호>  3) POST /pair/revoke  4) POST /queue/pause·resume
+// 연결 문을 포트 0으로 띄우고 그림 실행은 가짜(run)로 대신한다 — 그래픽카드·모델·네트워크를 쓰지 않는다.
+import test from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+import { randomUUID } from "node:crypto";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createGateway } from "../src/gateway.mjs";
+import { createQueue, sharedTurn, REMOVED_KEEP } from "../src/queue.mjs";
+import { createScopedTokens, scopedImageAllows, imageSiteAllows } from "../src/security.mjs";
+import { isScopedArtJob } from "../src/imageArt.mjs";
+
+const MUSIC = "https://free-music-studio.buylife.xyz";
+const STUDIO = "https://ai-image-studio.buylife.xyz";
+const NEW = "https://free-image-studio.buylife.xyz";
+const PNG = Buffer.from("89504e470d0a1a0a", "hex");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 4000) => {
+  for (const end = Date.now() + ms; Date.now() < end; await sleep(10)) if (await fn()) return true;
+  return false;
+};
+const tmp = () => mkdtemp(path.join(os.tmpdir(), "fms-090-"));
+const artBody = (over = {}, task = {}) => ({ kind: "art", title: "시험 그림", track: { id: randomUUID() }, clientRequestId: `req-${randomUUID()}`, task: { prompt: "a red apple on a wooden table", ...task }, ...over });
+const legacyArt = () => ({ kind: "art", title: "기존 그림", track: { id: randomUUID() }, task: { prompt: "a blue cup on a white desk" } });
+
+/** 엔진 한 벌. hold()로 실행을 붙잡고 release()로 놓는다. tokenWriteFail.on이면 범위 토큰 파일 쓰기가 실패한다 */
+async function engine(dir) {
+  const files = { paired: path.join(dir, "paired.json"), pairedScoped: path.join(dir, "paired-scoped.json"), queue: path.join(dir, "queue.json"), queueScoped: path.join(dir, "queue-scoped.json") };
+  let tokens = new Set();
+  try {
+    tokens = new Set(JSON.parse(await readFile(files.paired, "utf8")).tokens ?? []);
+  } catch {}
+  const saveTokens = () => writeFile(files.paired, JSON.stringify({ tokens: [...tokens] }, null, 2));
+  const resultFile = (id, scoped = false) => path.join(dir, scoped ? "results-scoped" : "results", `${id}.png`);
+  let gate = null;
+  const ran = [];
+  const run = async (job) => {
+    ran.push(job.id);
+    if (gate) await gate.promise;
+    const f = resultFile(job.id, !!job.site);
+    await mkdir(path.dirname(f), { recursive: true });
+    await writeFile(f, PNG);
+    return { seconds: 0 };
+  };
+  let scopedQueue;
+  const queue = createQueue({ file: files.queue, run, canRun: (job) => sharedTurn(job, scopedQueue), onFinished: () => void scopedQueue.pump(), onQueuedCancel: () => void scopedQueue.pump() });
+  scopedQueue = createQueue({
+    file: files.queueScoped,
+    failClosed: true,
+    validate: isScopedArtJob,
+    scopeRecords: true,
+    run,
+    canRun: (job) => sharedTurn(job, queue),
+    onFinished: () => void queue.pump(),
+    onQueuedCancel: () => {
+      void queue.pump();
+      void scopedQueue.pump();
+    },
+  });
+  await queue.load();
+  await scopedQueue.load();
+  const tokenWriteFail = { on: false };
+  const scopedTokens = createScopedTokens({
+    file: files.pairedScoped,
+    writeFileImpl: async (...a) => {
+      if (tokenWriteFail.on) throw Object.assign(new Error("EACCES C:\\Users\\someone\\secret"), { code: "EACCES" });
+      return writeFile(...a);
+    },
+  });
+  await scopedTokens.load();
+  let code = "";
+  const server = createGateway({
+    version: "test",
+    getState: () => ({ ready: true }),
+    tokens,
+    saveTokens,
+    queue,
+    imageArt: { resultFile, state: async () => ({ variants: [] }) },
+    scoped: { origins: [NEW], tokens: scopedTokens, queue: scopedQueue },
+    acestepPort: 1,
+    acestepKey: "k",
+    onPairCode: (c) => (code = c),
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const port = server.address().port;
+  const call = (method, pathname, { origin, token, body } = {}) =>
+    new Promise((resolve, reject) => {
+      const data = body === undefined ? null : Buffer.from(JSON.stringify(body));
+      const req = http.request({ host: "127.0.0.1", port, method, path: pathname, headers: { ...(origin ? { Origin: origin } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(data ? { "Content-Type": "application/json", "Content-Length": data.length } : {}) } }, (res) => {
+        const chunks = [];
+        res.on("data", (c) => chunks.push(c));
+        res.on("end", () => {
+          const buf = Buffer.concat(chunks);
+          resolve({ status: res.statusCode, body: String(res.headers["content-type"] ?? "").includes("json") ? JSON.parse(buf.toString("utf8") || "null") : buf });
+        });
+      });
+      req.on("error", reject);
+      if (data) req.write(data);
+      req.end();
+    });
+  const pair = async (origin, extra = {}) => (await call("POST", "/pair", { origin, body: { code, ...extra } })).body.token;
+  return {
+    files,
+    call,
+    pair,
+    queue,
+    scopedQueue,
+    scopedTokens,
+    tokenWriteFail,
+    ran,
+    hold() {
+      let release;
+      gate = { promise: new Promise((r) => (release = r)) };
+      gate.release = release;
+    },
+    release() {
+      gate?.release();
+      gate = null;
+    },
+    close: () => new Promise((r) => server.close(r)),
+  };
+}
+
+// ── 1) queued 칸 ─────────────────────────────────────────────
+test("1: 넣기 전 거절은 모두 queued:false, 성공은 queued:true + job", async () => {
+  const dir = await tmp();
+  const e = await engine(dir);
+  try {
+    const t = await e.pair(NEW);
+    const bad = [
+      [{ kind: "music" }, {}], // 종류
+      [{ task: "x" }, {}], // 모양
+      [{}, { width: 999, height: 999 }], // 크기
+      [{}, { seed: -1 }], // 시드
+      [{ clientRequestId: "x" }, {}], // 접수 번호
+    ];
+    for (const [over, task] of bad) {
+      const r = await e.call("POST", "/queue", { origin: NEW, token: t, body: artBody(over, task) });
+      assert.equal(r.status, 400, JSON.stringify(over));
+      assert.equal(r.body.queued, false);
+      assert.equal(r.body.stage, undefined);
+    }
+    const ok = await e.call("POST", "/queue", { origin: NEW, token: t, body: artBody() });
+    assert.equal(ok.status, 200);
+    assert.equal(ok.body.queued, true);
+    assert.ok(ok.body.job?.id);
+    assert.equal(e.scopedQueue.list().length, 1, "거절된 요청은 하나도 들어가지 않음");
+  } finally {
+    await e.close();
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});
+
+test("1: 같은 번호·같은 내용은 같은 작업 queued:true, 다른 내용은 409 queued:false", async () => {
+  const dir = await tmp();
+  const e = await engine(dir);
+  try {
+    const t = await e.pair(NEW);
+    const body = artBody();
+    const a = await e.call("POST", "/queue", { origin: NEW, token: t, body });
+    const b = await e.call("POST", "/queue", { origin: NEW, token: t, body });
+    assert.equal(b.body.queued, true);
+    assert.equal(b.body.job.id, a.body.job.id);
+    const c = await e.call("POST", "/queue", { origin: NEW, token: t, body: { ...body, task: { prompt: "a green pear on a plate" } } });
+    assert.equal(c.status, 409);
+    assert.equal(c.body.queued, false);
+    assert.ok(await until(() => e.scopedQueue.get(a.body.job.id)?.status === "done"));
+    await sleep(30);
+  } finally {
+    await e.close();
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});
+
+test("1: 저장에 실패하면 500 queued:false stage:save, 작업은 넣지 않은 것으로 되돌림(경로 노출 없음)", async () => {
+  const dir = await tmp();
+  const e = await engine(dir);
+  try {
+    const t = await e.pair(NEW);
+    await mkdir(`${e.files.queueScoped}.tmp`, { recursive: true }); // 임시 파일 자리에 폴더 → 쓰기 실패
+    const body = artBody();
+    const r = await e.call("POST", "/queue", { origin: NEW, token: t, body });
+    assert.equal(r.status, 500);
+    assert.equal(r.body.queued, false);
+    assert.equal(r.body.stage, "save");
+    assert.doesNotMatch(r.body.error, /[A-Za-z]:\\|\/tmp|fms-090/);
+    assert.equal(e.scopedQueue.list().length, 0);
+    assert.equal(e.ran.length, 0, "실행도 시작하지 않음");
+    await rm(`${e.files.queueScoped}.tmp`, { recursive: true, force: true });
+    const again = await e.call("POST", "/queue", { origin: NEW, token: t, body });
+    assert.equal(again.status, 200);
+    assert.equal(again.body.queued, true);
+    assert.ok(await until(() => e.scopedQueue.get(again.body.job.id)?.status === "done"));
+    await sleep(30);
+  } finally {
+    await e.close();
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});
+
+// ── 2) 접수 번호 한 건 조회 ────────────────────────────────────
+test("2: 있음 → job, 지움 → removed deleted, 없음·다른 범위 → 404, 형식 틀림 → 400", async () => {
+  const dir = await tmp();
+  const e = await engine(dir);
+  try {
+    const t = await e.pair(NEW);
+    const other = await e.pair(NEW); // 다른 범위(이어받기 없이 새로 짝지음)
+    const body = artBody();
+    const add = await e.call("POST", "/queue", { origin: NEW, token: t, body });
+    const id = body.clientRequestId;
+    const hit = await e.call("GET", `/queue/by-request/${id}`, { origin: NEW, token: t });
+    assert.equal(hit.status, 200);
+    assert.equal(hit.body.job.id, add.body.job.id);
+    assert.equal(hit.body.job.task, undefined, "작업 원문은 내보내지 않음");
+    assert.equal((await e.call("GET", `/queue/by-request/${id}`, { origin: NEW, token: other })).status, 404, "다른 범위는 404");
+    assert.equal((await e.call("GET", `/queue/by-request/req-${randomUUID()}`, { origin: NEW, token: t })).status, 404);
+    assert.equal((await e.call("GET", "/queue/by-request/bad!", { origin: NEW, token: t })).status, 400);
+
+    assert.ok(await until(() => e.scopedQueue.get(add.body.job.id)?.status === "done"));
+    assert.equal((await e.call("DELETE", `/queue/${add.body.job.id}`, { origin: NEW, token: t })).status, 200);
+    const gone = await e.call("GET", `/queue/by-request/${id}`, { origin: NEW, token: t });
+    assert.equal(gone.status, 200);
+    assert.equal(gone.body.removed.reason, "deleted");
+    assert.ok(Number.isFinite(Date.parse(gone.body.removed.at)));
+    assert.equal(gone.body.job, undefined);
+    assert.equal((await e.call("GET", `/queue/by-request/${id}`, { origin: NEW, token: other })).status, 404, "지운 기록도 다른 범위는 404");
+    const saved = JSON.parse(await readFile(e.files.queueScoped, "utf8"));
+    assert.deepEqual(Object.keys(saved.removed[0]).sort(), ["at", "clientRequestId", "reason", "scope", "site"], "번호·시각만 남김(설명문 없음)");
+  } finally {
+    await e.close();
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});
+
+test("2: 30일 지나 정리된 작업은 removed pruned, 다시 켜도 기록 유지", async () => {
+  const dir = await tmp();
+  const file = path.join(dir, "q.json");
+  const run = async () => ({ seconds: 0 });
+  const q = createQueue({ file, run, scopeRecords: true, failClosed: true });
+  await q.load();
+  const job = await q.add({ kind: "art", title: "t", track: { id: "1" }, task: { prompt: "p" }, site: NEW, scope: "s1", clientRequestId: "req-abcdefgh", digest: "d" });
+  assert.ok(await until(() => q.get(job.id)?.status === "done"));
+  await q.markRecorded(job.id);
+  await sleep(30);
+  const later = createQueue({ file, run, scopeRecords: true, failClosed: true, now: () => Date.now() + 31 * 864e5 });
+  await later.load();
+  assert.equal(later.get(job.id), null);
+  assert.equal(later.findByRequest(NEW, "s1", "req-abcdefgh").removed.reason, "pruned");
+  assert.equal(later.findByRequest(NEW, "s2", "req-abcdefgh"), null);
+  const again = createQueue({ file, run, scopeRecords: true, failClosed: true });
+  await again.load();
+  assert.equal(again.findByRequest(NEW, "s1", "req-abcdefgh").removed.reason, "pruned");
+  await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+});
+
+test(`2: 범위별 ${REMOVED_KEEP}개를 넘으면 오래된 번호부터 빠진다(다른 범위 기록은 그대로)`, async () => {
+  const dir = await tmp();
+  const file = path.join(dir, "q.json");
+  const at = new Date().toISOString();
+  const mk = (i, scope) => ({ id: randomUUID(), kind: "art", status: "done", recorded: true, createdAt: at, finishedAt: at, site: NEW, scope, clientRequestId: `req-${scope}-${String(i).padStart(4, "0")}`, digest: "d" });
+  // 켤 때 끝난 작업은 100개만 남기므로(KEEP_FINISHED) 50개씩 나눠 넣고 지운다 — 지운 번호 기록은 파일에 이어 쌓인다
+  const all = [...Array.from({ length: REMOVED_KEEP + 5 }, (_, i) => mk(i, "a")), mk(0, "b")];
+  let q;
+  for (let i = 0; i < all.length; i += 50) {
+    const prev = await readFile(file, "utf8").then(JSON.parse).catch(() => ({ removed: [], paused: [] }));
+    const batch = all.slice(i, i + 50);
+    await writeFile(file, JSON.stringify({ jobs: batch, removed: prev.removed, paused: prev.paused }));
+    q = createQueue({ file, run: async () => ({}), scopeRecords: true, failClosed: true });
+    await q.load();
+    for (const j of batch) assert.equal(await q.dismiss(j.id), true);
+  }
+  for (let i = 0; i < 5; i++) assert.equal(q.findByRequest(NEW, "a", `req-a-${String(i).padStart(4, "0")}`), null, `오래된 ${i}번은 빠짐`);
+  assert.equal(q.findByRequest(NEW, "a", `req-a-${String(REMOVED_KEEP + 4).padStart(4, "0")}`).removed.reason, "deleted");
+  assert.equal(q.findByRequest(NEW, "b", "req-b-0000").removed.reason, "deleted");
+  const saved = JSON.parse(await readFile(file, "utf8"));
+  assert.equal(saved.removed.filter((r) => r.scope === "a").length, REMOVED_KEEP);
+  await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+});
+
+test("2: 기록 칸(removed·paused)이 깨졌으면 그 범위 대기열만 닫고 파일은 그대로, 0.8.x 파일(칸 없음)은 정상", async () => {
+  const dir = await tmp();
+  const file = path.join(dir, "q.json");
+  const broken = JSON.stringify({ jobs: [], removed: [{ site: NEW }], paused: [] });
+  await writeFile(file, broken);
+  const q = createQueue({ file, run: async () => ({}), scopeRecords: true, failClosed: true });
+  await q.load();
+  assert.ok(q.broken);
+  assert.equal(await readFile(file, "utf8"), broken);
+  await writeFile(file, JSON.stringify({ jobs: [], paused: "x" }));
+  const q2 = createQueue({ file, run: async () => ({}), scopeRecords: true, failClosed: true });
+  await q2.load();
+  assert.ok(q2.broken);
+  await writeFile(file, JSON.stringify({ jobs: [] }));
+  const old = createQueue({ file, run: async () => ({}), scopeRecords: true, failClosed: true });
+  await old.load();
+  assert.equal(old.broken, "");
+  assert.equal(old.isPaused(NEW, "s"), false);
+  await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+});
+
+test("2: 기존 queue.json(scopeRecords 없음)은 예전 모양 { jobs } 그대로 저장", async () => {
+  const dir = await tmp();
+  const e = await engine(dir);
+  try {
+    const legacy = await e.pair(MUSIC);
+    const r = await e.call("POST", "/queue", { origin: STUDIO, token: legacy, body: legacyArt() });
+    assert.ok(await until(() => e.queue.get(r.body.job.id)?.status === "done"));
+    await sleep(30);
+    assert.deepEqual(Object.keys(JSON.parse(await readFile(e.files.queue, "utf8"))), ["jobs"]);
+    assert.equal(r.body.queued, undefined, "기존 대기열 응답 모양도 그대로");
+  } finally {
+    await e.close();
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});
+
+// ── 3) 자기 토큰 폐기 ─────────────────────────────────────────
+test("3: 자기 토큰만 지워지고 다시 쓰면 401, 다른 범위·기존 토큰은 그대로", async () => {
+  const dir = await tmp();
+  const e = await engine(dir);
+  try {
+    const mine = await e.pair(NEW);
+    const other = await e.pair(NEW);
+    const legacy = await e.pair(MUSIC);
+    const r = await e.call("POST", "/pair/revoke", { origin: NEW, token: mine });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body, { revoked: true });
+    assert.equal((await e.call("GET", "/queue", { origin: NEW, token: mine })).status, 401);
+    assert.equal((await e.call("POST", "/pair/revoke", { origin: NEW, token: mine })).status, 401, "이미 없는 토큰");
+    assert.equal((await e.call("GET", "/queue", { origin: NEW, token: other })).status, 200, "다른 범위 토큰은 남음");
+    assert.equal((await e.call("GET", "/queue", { origin: STUDIO, token: legacy })).status, 200, "기존 토큰은 남음");
+    const saved = await readFile(e.files.pairedScoped, "utf8");
+    assert.ok(!saved.includes(mine) && saved.includes(other));
+    assert.ok((await readFile(e.files.paired, "utf8")).includes(legacy));
+  } finally {
+    await e.close();
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});
+
+test("3: 음악·기존 이미지 출처는 /pair/revoke가 404이고 토큰을 지우지 않는다", async () => {
+  const dir = await tmp();
+  const e = await engine(dir);
+  try {
+    const legacy = await e.pair(MUSIC);
+    assert.equal((await e.call("POST", "/pair/revoke", { origin: MUSIC, token: legacy })).status, 404);
+    assert.equal((await e.call("POST", "/pair/revoke", { origin: STUDIO, token: legacy })).status, 404);
+    assert.equal((await e.call("POST", "/pair/revoke", {})).status, 404, "출처 없는 요청");
+    assert.equal((await e.call("GET", "/queue", { origin: MUSIC, token: legacy })).status, 200);
+  } finally {
+    await e.close();
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});
+
+test("3: 파일 쓰기에 실패하면 500, 토큰은 그대로 쓸 수 있고 경로를 내보내지 않는다", async () => {
+  const dir = await tmp();
+  const e = await engine(dir);
+  try {
+    const mine = await e.pair(NEW);
+    e.tokenWriteFail.on = true;
+    const r = await e.call("POST", "/pair/revoke", { origin: NEW, token: mine });
+    assert.equal(r.status, 500);
+    assert.equal(r.body.revoked, undefined);
+    assert.doesNotMatch(r.body.error, /Users|EACCES/);
+    e.tokenWriteFail.on = false;
+    assert.equal((await e.call("GET", "/queue", { origin: NEW, token: mine })).status, 200, "지웠다고 하지 않았으니 남아 있음");
+  } finally {
+    await e.close();
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});
+
+// ── 4) 일시정지·재개 ─────────────────────────────────────────
+test("4: 멈추면 만드는 중 작업은 끝나고 다음 대기 작업은 시작하지 않으며, 음악 쪽 대기열은 막히지 않는다", async () => {
+  const dir = await tmp();
+  const e = await engine(dir);
+  try {
+    const t = await e.pair(NEW);
+    const legacy = await e.pair(MUSIC);
+    e.hold();
+    const a = (await e.call("POST", "/queue", { origin: NEW, token: t, body: artBody() })).body.job;
+    assert.ok(await until(() => e.scopedQueue.get(a.id)?.status === "running"));
+    const b = (await e.call("POST", "/queue", { origin: NEW, token: t, body: artBody() })).body.job;
+    const p = await e.call("POST", "/queue/pause", { origin: NEW, token: t });
+    assert.deepEqual(p.body, { ok: true, paused: true });
+    assert.equal((await e.call("GET", "/queue", { origin: NEW, token: t })).body.paused, true);
+    // 멈춘 뒤 들어온 기존 대기열 작업 — 멈춘 b가 「맨 앞」으로 계산되면 영원히 기다린다
+    const l = (await e.call("POST", "/queue", { origin: STUDIO, token: legacy, body: legacyArt() })).body.job;
+    e.release();
+    assert.ok(await until(() => e.scopedQueue.get(a.id)?.status === "done"), "만드는 중이던 작업은 끝까지");
+    assert.ok(await until(() => e.queue.get(l.id)?.status === "done"), "기존 대기열은 막히지 않음");
+    await sleep(80);
+    assert.equal(e.scopedQueue.get(b.id).status, "queued", "멈춘 범위의 대기 작업은 시작 안 함");
+  } finally {
+    e.release();
+    await e.close();
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});
+
+test("4: 다른 범위의 멈춤은 내 범위에 영향 없음, 엔진을 다시 켜도 멈춤 유지, 재개하면 순서대로", async () => {
+  const dir = await tmp();
+  let e = await engine(dir);
+  let ids;
+  try {
+    const t = await e.pair(NEW);
+    const other = await e.pair(NEW);
+    await e.call("POST", "/queue/pause", { origin: NEW, token: other });
+    const x = (await e.call("POST", "/queue", { origin: NEW, token: t, body: artBody() })).body.job;
+    assert.ok(await until(() => e.scopedQueue.get(x.id)?.status === "done"), "다른 범위가 멈춰도 내 작업은 진행");
+    assert.equal((await e.call("GET", "/queue", { origin: NEW, token: t })).body.paused, false);
+
+    await e.call("POST", "/queue/pause", { origin: NEW, token: t });
+    const b = (await e.call("POST", "/queue", { origin: NEW, token: t, body: artBody() })).body.job;
+    const c = (await e.call("POST", "/queue", { origin: NEW, token: t, body: artBody() })).body.job;
+    ids = { t, b: b.id, c: c.id };
+    await sleep(60);
+    assert.equal(e.scopedQueue.get(b.id).status, "queued");
+    await e.close();
+
+    e = await engine(dir); // 다시 켬
+    await sleep(60);
+    assert.equal(e.scopedQueue.get(ids.b).status, "queued", "다시 켜도 멈춤 유지");
+    assert.equal((await e.call("GET", "/queue", { origin: NEW, token: ids.t })).body.paused, true);
+    const r = await e.call("POST", "/queue/resume", { origin: NEW, token: ids.t });
+    assert.deepEqual(r.body, { ok: true, paused: false });
+    assert.ok(await until(() => e.scopedQueue.get(ids.c)?.status === "done"));
+    assert.deepEqual(e.ran.slice(-2), [ids.b, ids.c], "접수 순서대로");
+  } finally {
+    await e.close();
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});
+
+test("4: 멈춤 저장에 실패하면 500이고 상태는 그대로(멈추지 않은 것으로)", async () => {
+  const dir = await tmp();
+  const e = await engine(dir);
+  try {
+    const t = await e.pair(NEW);
+    await e.call("POST", "/queue", { origin: NEW, token: t, body: artBody() }); // 파일 생성
+    await sleep(50);
+    await mkdir(`${e.files.queueScoped}.tmp`, { recursive: true });
+    const r = await e.call("POST", "/queue/pause", { origin: NEW, token: t });
+    assert.equal(r.status, 500);
+    assert.equal(e.scopedQueue.isPaused(NEW, e.scopedTokens.scopeOf(t, NEW)), false);
+  } finally {
+    await e.close();
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});
+
+test("4: 음악·기존 이미지 출처는 /queue/pause가 일반 작업 번호로 해석돼 404, 멈춤 없음", async () => {
+  const dir = await tmp();
+  const e = await engine(dir);
+  try {
+    const legacy = await e.pair(MUSIC);
+    assert.equal((await e.call("POST", "/queue/pause", { origin: STUDIO, token: legacy })).status, 403, "기존 이미지 자동화 허용 목록 밖");
+    assert.equal((await e.call("POST", "/queue/pause", { origin: MUSIC, token: legacy })).status, 404);
+  } finally {
+    await e.close();
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});
+
+// ── 허용 목록·기능 표시 ─────────────────────────────────────
+test("허용 목록: 새 주소는 범위 출처에만, 기존 이미지 자동화 목록은 그대로", () => {
+  for (const [m, p] of [
+    ["GET", "/queue/by-request/req-abcdefgh"],
+    ["POST", "/pair/revoke"],
+    ["POST", "/queue/pause"],
+    ["POST", "/queue/resume"],
+  ]) {
+    assert.equal(scopedImageAllows(m, p), true, `${m} ${p}`);
+    assert.equal(imageSiteAllows(m, p), false, `기존 목록 ${m} ${p}`);
+  }
+  assert.equal(scopedImageAllows("GET", "/queue/by-request/a/b"), false);
+  assert.equal(scopedImageAllows("DELETE", "/queue/pause"), false);
+});
+
+test("기능 표시: main.mjs가 새 이름 4개를 알린다", async () => {
+  const src = await readFile(path.join(path.dirname(fileURLToPath(import.meta.url)), "../src/main.mjs"), "utf8");
+  for (const f of ["queue-queued-flag", "queue-by-request", "pair-revoke", "queue-pause"]) assert.ok(src.includes(`"${f}"`), f);
+  assert.match(src, /scopeRecords: true/);
+});

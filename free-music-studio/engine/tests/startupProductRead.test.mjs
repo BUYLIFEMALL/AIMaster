@@ -117,6 +117,7 @@ async function launchDesktop({ packaged = true, platform = "win32", arch = "x64"
   const desktopDir = path.join(RESOURCES, "app.asar");
   const web = {
     AbortSignal,
+    URL, // 데스크톱 main.cjs가 받기 주소 검사에 URL을 쓴다(3980ed71f) — 실제 Electron에는 항상 있음
     process: {
       platform, arch, execPath: executable, resourcesPath: RESOURCES,
       argv: [executable, "app", ...(snapshot ? [] : ["--hidden"]), MODE, RESOURCES, PIN_TEXT],
@@ -165,6 +166,7 @@ async function launchDesktop({ packaged = true, platform = "win32", arch = "x64"
           loadFile() { queueMicrotask(() => this.webContents.emit("did-finish-load")); }
           show() {}
           focus() {}
+          isDestroyed() { return false; } // 실제 Electron 창에 있는 함수 — main.cjs가 보내기 전에 확인(3980ed71f)
         },
         Menu: { buildFromTemplate: (items) => items }, nativeImage: { createFromPath: () => ({ resize: () => ({}) }) },
       };

@@ -553,6 +553,7 @@ const scopedQueue = createQueue({
   file: path.join(dataDir, "queue-scoped.json"),
   failClosed: true,
   validate: isScopedArtJob, // 출처·범위·접수 번호·그림 내용이 빠진 기록은 실행하지 않고 이 대기열만 닫는다
+  scopeRecords: true, // 0.9.0: 정리·삭제된 접수 번호(최근 200개)와 범위 일시정지를 같은 파일에 저장
   run: (job, signal, stage) => artRun(job, signal, stage),
   canRun: (job) => !bootHeld() && sharedTurn(job, queue) && !restarting && !aceStarting, // P4: 보류 중 그림 작업 0
   onFinished: (job) => {
@@ -581,7 +582,7 @@ let pendingPairCode = "";
 const showPairCode = (code) => logLine(`\n  🔑 연결 코드: ${code}  (사이트 「내 PC 엔진」 화면에 입력)\n`);
 const gateway = createGateway({
   version: VERSION,
-  getState: () => ({ ...state, paired: tokens.size > 0, features: ["library", "folder", "browse", "quality", "system", "queue", "engines", "pyengines", "storage", "art", "cover", "waveform", "safe-delete", "local-art", "albums", "image-manage", ...(ffmpeg ? ["master", "master-tone", "video", "extend"] : []), ...(yue2.ok ? ["yue2cover"] : []), ...(stemDev().ok ? ["stems", ...(ffmpeg ? ["align"] : [])] : []), ...(yue2.ok ? ["yue2"] : []), ...pyOk], libraryDir: library.dir, modelsDir: bootHeld() ? "" : heavyDir, quality: { ...profile, vramGb, ffmpeg } }),
+  getState: () => ({ ...state, paired: tokens.size > 0, features: ["library", "folder", "browse", "quality", "system", "queue", "engines", "pyengines", "storage", "art", "cover", "waveform", "safe-delete", "local-art", "albums", "image-manage", "queue-queued-flag", "queue-by-request", "pair-revoke", "queue-pause", ...(ffmpeg ? ["master", "master-tone", "video", "extend"] : []), ...(yue2.ok ? ["yue2cover"] : []), ...(stemDev().ok ? ["stems", ...(ffmpeg ? ["align"] : [])] : []), ...(yue2.ok ? ["yue2"] : []), ...pyOk], libraryDir: library.dir, modelsDir: bootHeld() ? "" : heavyDir, quality: { ...profile, vramGb, ffmpeg } }),
   systemReport,
   // 엔진 이름 → 분류(없는 엔진·이 PC에서 안 되는 엔진은 null)
   engineLicense: (id) => (id === "yue2" ? (yue2.ok ? YUE2_LICENSE : null) : pyOk.includes(id) ? pyEngine(id).license : null),

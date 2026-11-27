@@ -245,7 +245,8 @@ export function createGateway(ctx) {
     // ENGINE-MODEL-ROOT-GATEWAY: 루트 통째로·그림 결과 폴더 — 필요한 함수를 다 갖춘 실행기(ctx.modelRoot)가 주입됐을 때만 있는 주소(없으면 0.8.8처럼 404)
     const isModelRoot = key === "GET /image-output" || (req.method === "POST" && MODEL_ROOT_POSTS.has(url.pathname));
     if (isModelRoot && !hasModelRoot(ctx)) return json(res, 404, { error: "없는 주소입니다." }, origin);
-    if (!target && !isLibrary && !isSystem && !isQueue && !isStorage && !isVideo && !isImage && !isImageSystem && !isModelRoot) return json(res, 404, { error: "없는 주소입니다." }, origin);
+    const isRevoke = key === "POST /pair/revoke"; // 0.9.0: 새 그림 사이트 범위 전용(그 밖 출처는 404)
+    if (!target && !isLibrary && !isSystem && !isQueue && !isStorage && !isVideo && !isImage && !isImageSystem && !isModelRoot && !isRevoke) return json(res, 404, { error: "없는 주소입니다." }, origin);
     // 영상 재생(<video>)은 머리글을 못 붙여 주소의 t=토큰도 받는다(GET 파일만, 0.6.9)
     const fileView = req.method === "GET" && /^\/videos\/[0-9a-f-]{36}\/file$/.test(url.pathname);
     const token = bearer(req.headers.authorization) ?? (fileView ? url.searchParams.get("t") : null);
@@ -254,6 +255,14 @@ export function createGateway(ctx) {
       const scope = token ? ctx.scoped.tokens.scopeOf(token, origin) : null;
       if (!scope) return json(res, 401, { error: "PC 연결이 필요합니다.", needPair: true }, origin);
       if (!scopedImageAllows(req.method, url.pathname)) return json(res, 403, { error: "이 사이트에서는 내 PC 그림 기능만 쓸 수 있습니다." }, origin);
+      // 0.9.0: 「연결 끊기」 — 요청에 쓴 그 토큰 하나만 지운다. 저장에 실패하면 토큰은 남기고 500
+      if (isRevoke) {
+        try {
+          return (await ctx.scoped.tokens.revoke(token, origin)) ? json(res, 200, { revoked: true }, origin) : json(res, 401, { error: "PC 연결이 필요합니다.", needPair: true }, origin);
+        } catch (e) {
+          return json(res, e?.status === 503 ? 503 : 500, { error: "연결을 끊지 못했습니다. 엔진 창을 확인해 주세요." }, origin);
+        }
+      }
       if (isImageSystem) {
         if (!ctx.imageSystemPublic) return json(res, 501, { error: "이 엔진은 PC 검사를 지원하지 않습니다." }, origin);
         try {
@@ -290,6 +299,7 @@ export function createGateway(ctx) {
       if (isQueue) return handleScopedQueue(req, res, url, origin, ctx, json, scope);
       return json(res, 404, { error: "없는 주소입니다." }, origin);
     }
+    if (isRevoke) return json(res, 404, { error: "없는 주소입니다." }, origin);
     // PR-C 후속: 그림용 PC 검사는 새 그림 사이트 범위 전용 — 음악·기존 이미지 자동화·출처 없는 요청은 여기서 닫는다(음악 엔진으로 넘기지 않음)
     if (isImageSystem || isModelRoot) return json(res, 403, { error: "이 주소는 새 그림 사이트에서만 쓸 수 있습니다." }, origin);
     if (!token || ![...ctx.tokens].some((t) => sameSecret(t, token))) {
@@ -725,36 +735,63 @@ async function handleScopedArt(req, res, url, origin, ctx, json, scope) {
  *  POST   /queue                { kind:"art", title, track, clientRequestId, task:{ prompt, variantId?, width?, height?, seed? } }
  *                                 → 같은 범위·같은 접수 번호·같은 내용이면 기존 작업, 내용이 다르면 409
  *  POST   /queue/<번호>/cancel   · DELETE /queue/<번호> → 자기 범위 작업만, 아니면 404
+ * 엔진 0.9.0
+ *  POST /queue 응답에 queued: true|false — 넣기 전 거절은 모두 false, 저장 실패는 false + stage:"save"(넣지 않은 것으로 되돌림)
+ *  GET  /queue/by-request/<접수 번호> → { job } | { removed: { at, reason: "deleted"|"pruned" } } | 404 (자기 범위만)
+ *  POST /queue/pause · /queue/resume → 자기 범위의 대기 작업만 멈춤·재개(만드는 중인 작업은 끝까지), 다시 켜도 유지. GET /queue에 paused
  */
 async function handleScopedQueue(req, res, url, origin, ctx, json, scope) {
   const q = ctx.scoped.queue;
-  if (q.broken) return json(res, 503, { error: `작업 기록 파일을 읽지 못해 이 사이트의 작업을 멈췄습니다(${q.broken}). 엔진 창을 확인해 주세요.` }, origin);
-  const own = ownedBy(origin, scope);
   const parts = url.pathname.split("/").filter(Boolean);
+  const isAdd = req.method === "POST" && parts.length === 1;
+  /** 넣기 전 거절 — queued:false를 붙인다 */
+  const reject = (status, error, extra = {}) => json(res, status, { error, queued: false, ...extra }, origin);
+  if (q.broken) {
+    const error = `작업 기록 파일을 읽지 못해 이 사이트의 작업을 멈췄습니다(${q.broken}). 엔진 창을 확인해 주세요.`;
+    return isAdd ? reject(503, error) : json(res, 503, { error }, origin);
+  }
+  const own = ownedBy(origin, scope);
   try {
-    if (req.method === "GET" && parts.length === 1) return json(res, 200, { jobs: q.list(own) }, origin);
-    if (req.method === "POST" && parts.length === 1) {
+    if (req.method === "GET" && parts.length === 1) return json(res, 200, { jobs: q.list(own), paused: q.isPaused(origin, scope) }, origin);
+    if (req.method === "GET" && parts[1] === "by-request" && parts.length === 3) {
+      const id = decodeURIComponent(parts[2]);
+      if (!CLIENT_REQUEST_ID.test(id)) return json(res, 400, { error: "접수 번호가 올바르지 않습니다." }, origin);
+      const hit = q.findByRequest(origin, scope, id);
+      return hit ? json(res, 200, hit, origin) : json(res, 404, { error: "그 접수 번호의 작업이 없습니다." }, origin);
+    }
+    if (req.method === "POST" && parts.length === 2 && (parts[1] === "pause" || parts[1] === "resume")) {
+      const paused = await q.setPaused(origin, scope, parts[1] === "pause");
+      return json(res, 200, { ok: true, paused }, origin);
+    }
+    if (isAdd) {
       const body = await readSmall(req, 256 * 1024).catch(() => null);
       const meta = parseQueueMeta(body);
-      if (!meta || meta.kind !== "art" || !body.task || typeof body.task !== "object") return json(res, 400, { error: "그림 작업 내용이 올바르지 않습니다." }, origin);
-      if (!ctx.imageArt) return json(res, 501, { error: "이 엔진은 내 PC 그림을 그릴 수 없습니다." }, origin);
+      if (!meta || meta.kind !== "art" || !body.task || typeof body.task !== "object") return reject(400, "그림 작업 내용이 올바르지 않습니다.");
+      if (!ctx.imageArt) return reject(501, "이 엔진은 내 PC 그림을 그릴 수 없습니다.");
       const clientRequestId = body.clientRequestId;
-      if (typeof clientRequestId !== "string" || !CLIENT_REQUEST_ID.test(clientRequestId)) return json(res, 400, { error: "접수 번호가 올바르지 않습니다." }, origin);
+      if (typeof clientRequestId !== "string" || !CLIENT_REQUEST_ID.test(clientRequestId)) return reject(400, "접수 번호가 올바르지 않습니다.");
       let prompt;
       try {
         prompt = cleanArtPrompt(body.task.prompt);
       } catch (e) {
-        return json(res, 400, { error: e.message }, origin);
+        return reject(400, e.message);
       }
       const variantId = typeof body.task.variantId === "string" && findImageVariant(body.task.variantId) ? body.task.variantId : undefined;
       const { width, height, seed } = body.task;
       const sized = width !== undefined || height !== undefined;
-      if (sized && !(Number.isInteger(width) && Number.isInteger(height) && isImageSize(width, height))) return json(res, 400, { error: "그릴 수 없는 크기입니다(1024×1024 · 1280×720 · 720×1280)." }, origin);
-      if (seed !== undefined && !(Number.isInteger(seed) && seed >= 0 && seed <= 2147483647)) return json(res, 400, { error: "시드 값이 올바르지 않습니다." }, origin);
+      if (sized && !(Number.isInteger(width) && Number.isInteger(height) && isImageSize(width, height))) return reject(400, "그릴 수 없는 크기입니다(1024×1024 · 1280×720 · 720×1280).");
+      if (seed !== undefined && !(Number.isInteger(seed) && seed >= 0 && seed <= 2147483647)) return reject(400, "시드 값이 올바르지 않습니다.");
       const task = { prompt, variantId, ...(sized ? { width, height } : {}), ...(seed !== undefined ? { seed } : {}) };
       // 같은 접수 번호가 다른 내용으로 오면 막기 위한 요약(모델 판·설명·크기·시드)
       const digest = createHash("sha256").update(JSON.stringify([variantId ?? null, prompt, width ?? null, height ?? null, seed ?? null])).digest("hex");
-      return json(res, 200, { job: await q.add({ ...meta, task, engine: "art", license: "commercial", site: origin, scope, clientRequestId, digest }) }, origin);
+      let job;
+      try {
+        job = await q.add({ ...meta, task, engine: "art", license: "commercial", site: origin, scope, clientRequestId, digest });
+      } catch (e) {
+        // 같은 번호 다른 내용(409)·대기열 가득·닫힘(503)·저장 실패(500, stage:"save") — 모두 넣지 않음
+        return reject(e?.status ?? 400, e instanceof Error ? e.message : "작업을 넣지 못했습니다.", e?.stage ? { stage: e.stage } : {});
+      }
+      return json(res, 200, { job, queued: true }, origin);
     }
     const job = parts[1] ? q.get(parts[1]) : null;
     if (!own(job)) return json(res, 404, { error: "그 작업을 찾지 못했습니다." }, origin);
