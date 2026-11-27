@@ -1,10 +1,10 @@
 # AI 쇼핑몰 빌더
 
-- 담당: **Claude(B2BBackend)** `CC-B2B-BACK-01` — Sub PC `claude-sub-20261119-b2bbackend`, 쇼핑몰 백엔드. 이전 메인 세션 `claude-win-20261025-workspace`에서 인수.
+- 현재 실행·Architect: **Codex-backend** `CC-B2B-BACK-01` — GT1_Mega `term_8a05745c-df51-4f91-bdf7-185177c4395a`. Sub의 이전 인수 기록을 유지한다.
 - 맡은 폴더: `mall-builder/`(2026-11-12 `labs/`에서 옮김), `docs/mall/`
 - 카테고리: 이커머스
 - 주력 업무: **B2B몰 백엔드와 몰 관리자 페이지** — 서버·API·DB·권한 및 운영사 대시보드, 상품·주문·회원·공급사·리셀러·정산·설정 등 몰 관리 기능.
-- 마지막 갱신: 2026-11-21 주인님 직접 지시로 백엔드·관리자 페이지 전담 범위와 후속 착수 절차 명시. [인수인계](../../mall-builder/docs/HANDOFF_20261119_B2BBACKEND_TO_SUBPC.md) · [팀 등록부](../../.ai/TEAM.md).
+- 마지막 갱신: 2026-11-28 **CLaude-b2bbackend** `CC-B2B-BACK-MAC-01`(MacMini `term_e7db280b-af2f-4c1a-9425-9ca81b447cbf`)가 몰 관리자·서버·API·DB·권한 업무 자료를 인수했다. 기존 Sub 점유와 GT1 운영 실행은 유지한다. 첫 0114 검토에서 0113·0114 SQL 등록과 기존 점유 조정이 선행조건임을 확인했다. [인수인계](../../.ai/handoffs/B2B-BACKEND-MACMINI-20261128/HANDOFF.md) · [팀 등록부](../../.ai/TEAM.md).
 
 ## 작업 범위 지침
 

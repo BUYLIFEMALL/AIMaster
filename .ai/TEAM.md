@@ -1,6 +1,6 @@
 # AI 협업팀 등록부
 
-최종 갱신 2026-11-27 KST. Codex-master가 활성 연락처와 인수·수신 근거를 확정한다. 현재 업무와 최신 상태는 [총괄 개발 플랜](../docs/MASTER_DEVELOPMENT_PLAN_20261116.md)을 따른다.
+최종 갱신 2026-11-28 KST. Codex-master가 활성 연락처와 인수·수신 근거를 확정한다. 현재 업무와 최신 상태는 [총괄 개발 플랜](../docs/MASTER_DEVELOPMENT_PLAN_20261116.md)을 따른다.
 
 ## 사용자 확정 조직과 실제 연결
 
@@ -13,11 +13,13 @@
 | Claude-ebiz | CC-ECOM-01 | ecommerce-image | GT1_Mega · `term_2a3feeef-0e3d-49e5-820e-41e646d4ff7c` | 이커머스·무료 이미지 제품과 공용 엔진 그림 모델 담당. 공용 엔진 경로는 Master가 순서 조정 | 사용자 이관 msg_8e9664ccb939, 담당 지시 msg_4f6cd88a45d4 |
 | Claude-sns | CC-SNS-01 | sns | GT1_Mega · `term_76f22608-3bdb-45d4-9929-43c7c37aee61` | AI 인플루언서·Threads·Instagram 제품 담당. 범위와 기존 작업 조정은 [SNS 역할 지침](../docs/roles/sns.md) 참조 | 사용자 범위 확정 msg_b945ebf2fe22. 인수 결과 msg_f9f824470ce2 |
 | Claude-blog | CC-BLOG-01 | blog | GT1_Mega · `term_1fe8371d-df68-44ad-9b06-d50077d4b3e3` | 블로그 전담. 이전 EBiz 범위는 Claude-ebiz 인계 | 33a7350eb, 현재 단말 인수 msg_2de91da60d3e |
-| Claude-workspace | CC-WORKSPACE-01 | workspace | GT1_Mega · `term_427fd9c2-5d88-4284-bc4d-c1d1228d7a2d` | 업무 워크스페이스·플래너. 기존 v1.67·W06 검수 및 권한 경계 유지 | 현재 단말 확인 msg_ccc3d40ac0d2. 읽기 집계 완료, Planner 순번 |
+| Claude-workspace | CC-WORKSPACE-01 | workspace | GT1_Mega · `term_427fd9c2-5d88-4284-bc4d-c1d1228d7a2d` | 이전 담당. 인계 후 휴식 | 인계 b34cfaf33·39639f3b1, 결과 msg_24da05ed9754 |
+| Claude-macworkspace | CC-WORKSPACE-MAC-01 | workspace | MacMini · `term_673ea386-88e4-470f-8894-74bcb2d0225a` | 워크스페이스·플래너 편집 및 검수. GT1 실행자는 필요 시 Master 지정 | 인수 수락 및 첫 읽기 검토 착수 msg_6adc756b48c4 |
 | Claude-realstate | CC-REALTY-01 | realty | GT1_Mega · `term_ab4a3b75-5156-48ab-a115-6c4cc0eebf65` | 부동산. 현재 시장 조사 오류 격리 후보 | 기존 인수 변경 후 재개 msg_dad180c5d1ba |
 | Claude-video | CC-MOVIE-01 | video | GT1_Mega · `term_04e0c718-197d-4bdc-9f03-5fb778e32edd` | 영상·GIF·MVS. 블로그 인계 완료 후 영상 복귀 | 현재 영상 단말 인수 msg_429fd95eb236. MVS 첫 결과 msg_1b70fd188106 |
-| Codex-b2bfront | CC-B2B-FRONT-01 | mall-design-builder | GT1_Mega · `term_383c3540-ebd5-40c4-bf8b-e53331520969` | B2B 프런트·디자인 빌더, 승인 Lab 및 디바이스 검수 범위 | 후속 4경로 검토 msg_07d500735d6b |
-| Codex-backend | CC-B2B-BACK-01 | mall-builder | GT1_Mega · `term_8a05745c-df51-4f91-bdf7-185177c4395a` | B2B 백엔드. 현재 B2B 공통 변경의 Architect, 별도 권한·결제 검수 | 0114 26/26, 전달본 msg_464cc2827123. Sub 승계 미확인 |
+| Claude-macb2bfront | CC-B2B-FRONT-01 | mall-design-builder | MacMini · `term_59308f82-5664-4e8c-886a-39ea4036cd7b` | B2B 프런트·디자인 빌더. GT1 Codex-b2bfront는 Windows 협업과 인계 이력 | 수락 msg_bb44ecfcca09, 보존 4파일·시험 16/16 msg_6529edbbd833, 업무 범위 ACK msg_88ec294366ac |
+| Codex-backend | CC-B2B-BACK-01 | mall-builder | GT1_Mega · `term_8a05745c-df51-4f91-bdf7-185177c4395a` | B2B 백엔드. 현재 B2B 공통 변경의 Architect, 별도 권한·결제 검수 | 0114 26/26, 전달본 msg_464cc2827123. Mac 인계 문서 준비 msg_6309a2ef961f. 기존 점유와 실행 담당 유지 |
+| CLaude-b2bbackend | CC-B2B-BACK-MAC-01 | mall-builder | MacMini · `term_e7db280b-af2f-4c1a-9425-9ca81b447cbf` | B2B몰 관리자·서버·API·DB·권한의 Mac 담당. 설치·빌드·운영 실행은 GT1 | 역할 공지 msg_0565409b3170, 인수 수락 msg_d544e673fd42·msg_50a55d9cedbf. 기존 Sub 점유 유지 |
 | agy-design | AG-UI-01 | design | GT1_Mega · `term_4507f606-2ebd-4a6f-88d1-9ceeb441246b` | 프런트·백엔드 디자인, UI·접근성, 프로그램 검수·개선 제안 | 사용자 명명 msg_17390a74c53d. Threads 5파일 feccc9c00 |
 | Codex-test | CX-QA-GT1-01 | tester-win | GT1_Mega · `term_f32f43b2-f62e-4153-a1da-369d33089b7a` | 프로그램 QA·디버깅·개선 제안과 Windows 전용 독립 설치 검수 | 사용자 명명 msg_5ad7e92072e3. 엔진 독립 준비 msg_aa0c5f62cdb7 |
 | Codex(Tester) | CX-QA-01 | mac-mini | MacMini · `term_2fdeb224-7ad6-496e-b231-fd85571af95a` | 메인 독립 검수·디버깅·개선 제안과 macOS/APFS 시험 | 연결·EBiz 주소 수신 msg_27f639218a49 |
@@ -26,6 +28,7 @@
 | Claude(Tester) Windows 이전 기록 | CX-QA-WIN-01 | tester-win | GT1_Mega · `term_1df1c0e8-550d-47d6-9bf8-ed08ef73f819` | 기존 전용 Windows 검수 인계 기록 | 현재 단말 목록 없음. 신규 검수는 확인된 GT1 Codex-test 우선 |
 | B2B Sub 기존 단말 | CC-B2B-BACK-01 / CC-B2B-FRONT-01 | mall-builder / mall-design-builder | Sub | 기존 미커밋과 파일 점유 유지 | 연결 미확인, EBiz 공지 응답 없음 |
 
+- [2026-11-28 Mac mini 역할 인수인계](handoffs/HANDOFF_20261128_MACMINI_ROLE_TRANSFERS.md)에서 업무·작업본 수락과 파일 점유 이관 상태를 확인한다.
 - 동시 작업 범위는 `.ai/FILE_OWNERSHIP.md`와 총괄 플랜의 최신 등록으로 확인한다. 작업별 근거는 `.ai/results/` 또는 지정 인수인계에 남기고 같은 Orca Run에서 총괄에게 반환한다.
 - 이전 11월 26일 블로그의 SNS 겸임과 임시 Codex 역할 배정은 인수인계 이력이다. 매번 같은 주소에 제품 쓰기를 겹치게 배정하기 전에 최신 인수와 점유를 확인한다.
 - 기존 직접 담당, 과거 Support 키트 및 미커밋 성격·운세 범위, Sub의 B2B 소유와 미완료 변경은 기존 지휘표·인계에 기록되어 있다.

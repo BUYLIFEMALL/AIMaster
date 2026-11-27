@@ -1,6 +1,6 @@
 # AI 업무 워크스페이스
 
-> **현재 담당(2026-11-28 주인님 지시로 이관)** Claude-macworkspace(맥미니 Orca `term_673ea386-88e4-470f-8894-74bcb2d0225a`). 이전 담당 Claude-workspace(`CC-WORKSPACE-01`, GT1 `term_427fd9c2-5d88-4284-bc4d-c1d1228d7a2d`)는 쉬고, 빌드·배포·DB 쓰기 요청만 받습니다. 운영 워크스페이스 v1.69·플래너 v1.15, 미커밋 0, 점유 0. 인계 문서 `ai-work-workspace/docs/HANDOFF_20261128_MACMINI.md`(7장 인계 확인 6항목). 남은 대기: 플래너 v1.16 보안 패치(요청함 3efe8a3c), 공간 주소 3단계 결정, Master 판단 항목, AWW_IMPORT_PREVIEW_KEY(보류).
+> **현재 담당(2026-11-28 주인님 지시로 이관)** Claude-macworkspace(`CC-WORKSPACE-MAC-01`, MacMini `term_673ea386-88e4-470f-8894-74bcb2d0225a`). 이전 Claude-workspace는 인수인계 후 휴식한다. 빌드·배포·운영 DB는 기존 승인과 순번에 따라 Codex-master가 가능한 GT1 세션을 지정한다. 운영 워크스페이스 v1.69·플래너 v1.15. [인수인계](../../ai-work-workspace/docs/HANDOFF_20261128_MACMINI.md) 및 인수 수락 msg_6adc756b48c4. 플래너 v1.16, 도메인, G2와 키 보류는 기존 결정에 따른다.
 
 - 담당: Claude Code(윈도우) `claude-win-20261025-workspace` (2026-10-25 인계받음, 이전 `claude-win-20261024-workspace`)
 - 임시 담당: Codex(Workspace) `codex-win-20261126-workspace` (2026-11-26, Claude 크레딧 회복 시 인계). Master CX-MASTER-01에 인수 보고 `msg_a3071bc645cd`.

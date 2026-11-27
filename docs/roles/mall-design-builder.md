@@ -1,11 +1,11 @@
 # 쇼핑몰 디자인 UI 빌더(프론트)
 
-- 담당: **Codex-b2bfront** `CC-B2B-FRONT-01` — GT1_Mega `term_eaa6a84d-4e2b-488d-8249-0748684f0ee4`, 쇼핑몰 프런트 디자인 빌더.
+- 담당: **Claude-macb2bfront** `CC-B2B-FRONT-01` — MacMini `term_59308f82-5664-4e8c-886a-39ea4036cd7b`. GT1의 Codex-b2bfront는 Windows 협업과 이전 인계 기록을 맡는다.
 - 맡은 폴더: `mall-builder/`의 디자인 빌더 범위(`src/lib/builder/**`·`src/lib/theme.ts`·`src/lib/blocks.ts`·`src/app/s/[store]/admin/design/**`·`admin/home/**`·`home-blocks.tsx`, `(shop)/layout.tsx` 테마 주입부)
 - 카테고리: 이커머스
 - 주력 업무: **프로셀에서 구현한 쇼핑몰 프론트단 디자인 UI 빌더(위지위그) 개발 전담**(2026-11-14 주인님 지정). B2B+리셀러몰·분양몰·독립몰 세 몰 공통 코어, 백엔드 담당(`mall-builder` 역할)과 계속 조율
 - 담당 아님: 주문·결제·가격·정산·분양·공급사 등 운영 기능(백엔드 담당 `mall-builder`), 쿠팡 등 마켓 연동
-- 마지막 갱신: 2026-11-27 프런트 검수 순서와 F-01 커밋·점유 해제 확인.
+- 마지막 갱신: 2026-11-28 맥미니 인수 수락, 작업본 4파일 지문 일치·로컬 시험 16/16. 현재는 승인 몰 URL·시험 상품·실기기를 기다린다. [인수인계](../../mall-builder/docs/HANDOFF_20261128_B2B_FRONT_MACMINI.md).
 
 ## 작업지시 요청 지침
 
