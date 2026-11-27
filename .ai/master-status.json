@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T02:25:28.000Z",
-  "method": "2026-11-27 04:34 KST scheduled Master review msg_b143d62decbd: Harness state/checkpoint and 11 due owner rows reconciled; no new owner reports or user decision. Closed only Blog Tistory F4 optional URL guard after independent Mac 3/3 and static diff review; all other open work remains on existing human/fixture/liveness gates.",
+  "checkedAt": "2026-11-27T02:30:00.000Z",
+  "method": "2026-11-27 11:30 KST: reconciled 11 Orca reports in run_6e348395e1fe, checked scoped Git and terminal evidence, and recorded follow-up dispatches and blockers.",
   "tasks": [
     {
       "task_id": "ENGINE-089-STARTUP-PRODUCT-READ-1B",
@@ -8198,25 +8198,91 @@
       "task_id": "MOV-MVS-GUIDE-MANUAL-READ",
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
+      "status": "done",
+      "delivery": "owner_report_and_followup_correction_reviewed",
+      "title": "MVS manual cost and retention claims read-only check",
+      "sha": "11c6790c6",
+      "scopeRef": "music-video-studio/src/app/(dashboard)/guide/page.tsx two FAQ entries",
+      "next": "Keep QA pinned to f5d8b3489 tree 66d2627d. Archive rollout and runtime validation remain separate.",
+      "evidence": "msg_d2bd607b664e flagged earlier 29493180e copy. Master compared 11c6790c6 correction with UI evidence and replied msg_fe7e31b945f8."
+    },
+    {
+      "task_id": "B2B-SUPPLIER-SETTLEMENT-0111",
+      "owner": "CC-B2B-BACK-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "blocked",
+      "delivery": "number_reserved_preparation_sent_ack_pending",
+      "title": "B2B 공급사 정산 동시 지급 방지",
+      "scopeRef": "mall-builder/supabase/migrations/0111_supplier_settlement_lock.sql (reserved); 0056 and existing runner read-only",
+      "next": "Codex-backend term_9a4f708b-d859-42c8-af32-c955cc4a500b may prepare the patch and verification plan outside shared tracked files. Exact shared file reservation and author handoff must be reconciled before product edit. 0110 remains reserved for its prior purpose.",
+      "evidence": "msg_72025cef1b5f, msg_c0fba8233ef4; no 0111 file in mall-builder or matching commits in local refs; .ai/FILE_OWNERSHIP.md and docs/ACTIVE_WORK.md have pre-existing edits. Preparation-only reply msg_c7ab9f8ea738; no DB application."
+    },
+    {
+      "task_id": "AIF-STAGE2-23PATH-INDEPENDENT-QA",
+      "parent_task_id": "AIF-STAGE2-INTEGRATION-AUDIT",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "dispatched",
+      "delivery": "orca_sent_ack_pending",
+      "title": "AIF Stage2 통합 23경로 MacMini 독립 검수",
+      "sha": "7f322c0fe88fabf02fef2573bbffb76f32c0be8a",
+      "scopeRef": "ai-influencer-studio, 23 paths, tree a94f2a5f9349704e167cbb8fe67a239523f89125",
+      "next": "Review MacMini result and recheck shared tree before integration.",
+      "evidence": "msg_c25ee300ed04; MacMini dispatch msg_d682747588db; SNS receipt sent msg_674395cd6f19."
+    },
+    {
+      "task_id": "B2B-FRONT-MOBILE-FULL-STORE-20261127",
+      "owner": "CC-B2B-FRONT-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "blocked",
+      "delivery": "scoped_followup_sent_ack_pending",
+      "title": "Codex-b2bfront 모바일 머리글 전체 몰·실기기 확인",
+      "sha": "59677aa21",
+      "next": "Confirm approved candidate URL and target device then perform remaining checks. F-01 app guide entry inventory only.",
+      "evidence": "msg_83b1a130fb80, msg_0a28446d57ea; Mac isolated QA in msg_45ea16f2fa96; Windows touch emulation 4/4; msg_5e821f5ec434."
+    },
+    {
+      "task_id": "BLOG-INTEGRATED-6C79018A-OFFLINE",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "done",
+      "delivery": "owner_report_and_local_artifact_reviewed",
+      "title": "AI 자동 블로그 통합 후보 오프라인 검증 근거 수락",
+      "sha": "6c79018a0b874508ff9b095ce032e22e9de5a27b",
+      "next": "Live account and release remain separate.",
+      "evidence": "msg_3041b287bbe9; report SHA256 1d19ff3c32d35089271dcd1b57e1321d736b0fdbece9a00a905dc2532f94a53e; 202/202 and TSC exit 0, owner evidence."
+    },
+    {
+      "task_id": "ECOM-SDP-V150-LOGIN-RETURN",
+      "owner": "CC-ECOM-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "blocked",
+      "delivery": "anonymous_step_owner_evidence_received",
+      "title": "상세페이지 v1.50 일반 계정 로그인 후 원래 화면 복귀",
+      "next": "Resume after user signs in with the designated account.",
+      "evidence": "msg_c2d25d97448c; handoff 5b28e5657; ownership release 0c46fbb4b."
+    },
+    {
+      "task_id": "AG-MANUAL-RENEWAL-WAVE-2D",
+      "owner": "AG-UI-01",
+      "reviewer": "CX-MASTER-01",
       "status": "dispatched",
       "delivery": "terminal_only_sent_ack_unconfirmed",
-      "title": "MVS manual cost and retention claims read-only check",
-      "sha": "29493180e07295783f27511e19398f8c958b847e",
-      "scopeRef": "music-video-studio/src/app/(dashboard)/guide/page.tsx two FAQ entries only; current app tree 0d921cad; previous fixed f5d8b3489 tree 66d2627d",
-      "next": "After receipt, compare selected-engine 5–10 second estimate and 300MB/30-day archive wording against actual app UI, implementation, and approved storage policy. Read-only report PASS/BLOCKED with evidence. No edits/tests/build/upload/deploy/ops.",
-      "evidence": "Video report msg_3d020c168126; Design commit 29493180e; Master reply msg_34a76bc29093 (terminal-only warning, receipt unconfirmed)"
+      "title": "활성 앱 매뉴얼 Wave 2-D",
+      "next": "Collect results and coordinate F-01 entry/scope with B2B Front. Common guide findings remain proposals.",
+      "evidence": "msg_5998f6827a21; manual audit a9afe563e; progress 31/83; msg_57fbf046a05f."
     },
     {
       "task_id": "OPS-TEST-ROLE-ROUTING-20261127",
       "owner": "CX-MASTER-01",
       "reviewer": "CX-MASTER-01",
       "status": "in_progress",
-      "delivery": "master_plan_and_role_log_updated_admin_channel_unavailable",
+      "delivery": "mac_role_docs_reported_registry_sync_pending",
       "title": "Machine-specific QA role split and tester naming",
       "sha": "",
       "scopeRef": "docs/MASTER_DEVELOPMENT_PLAN_20261116.md; docs/roles/codex-master.md; pending canonical team/role registry sync",
-      "next": "Review MacMini msg_298b9633ff9d report and integrate exact registration changes once shared docs are clear; refresh AdminPC terminal address before assigning rendering test.",
-      "evidence": "User clarified MacMini primary QA/debugger/improvement proposer and AdminPC RTX 5080/64GB image/video/music rendering tester. Existing AdminPC terminal term_43bdecaf-fbb8-4c5e-90cd-016d401bb4ff is stale; Admin terminal list empty. Current shared role/QA docs are dirty from another session and preserved. MacMini role-doc update dispatched msg_298b9633ff9d; receipt/result pending."
+      "next": "Reconcile pending ownership of shared role and registry changes before integration. Refresh AdminPC terminal address before assigning a rendering test.",
+      "evidence": "MacMini acknowledged msg_298b9633ff9d and reported two role docs updated in msg_058b61cafb81. Prior edits remain in both docs. AdminPC handle remains unresolved. Existing Windows-only tester handle is stale."
     }
   ],
   "programOverrides": [

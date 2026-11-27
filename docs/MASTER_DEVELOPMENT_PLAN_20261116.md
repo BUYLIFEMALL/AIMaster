@@ -3544,3 +3544,18 @@ SNS reports production `member_posted_assets` has 0 rows, so no current bucket-w
 - AdminPC Tester의 기존 Orca 주소(`term_43bdecaf-fbb8-4c5e-90cd-016d401bb4ff`)는 2026-11-27 확인에서 stale이고 Admin 환경의 활성 터미널 목록도 비어 있었다. 역할 기준은 확정·기록했으나 실제 새 테스트 배정은 현재 전달 경로를 재확인한 뒤 수행한다. MacMini `term_2fdeb224-7ad6-496e-b231-fd85571af95a`는 MacMini 환경에서 연결 상태를 확인했다.
 - 세션 표기 정규안: **MacMini Codex(Tester) / `CX-QA-01` / 역할 `mac-mini`**, **AdminPC Codex(Tester) / `CX-QA-ADMIN-01` / 역할 `tester-adminpc`**, **Windows 전용 검수 / `CX-QA-WIN-01` / 역할 `tester-win`**. AdminPC의 신규 역할 행·공통 지침 반영은 현재 다른 세션의 미커밋 수정이 있는 `.ai/TEAM.md`, `docs/AI_TEAM_TESTER.md`, `docs/roles/README.md`, `docs/ACTIVE_WORK.md` 점유가 풀린 뒤 등록부 담당 Master가 함께 반영한다.
 - MacMini 역할 문서의 담당자가 자기 소유 지침에 이 분담을 반영하도록 범위를 한정해 요청했다(`msg_298b9633ff9d`). 수신 확인·결과는 대기 중이며 등록부 파일은 건드리지 않았다.
+
+### 2026-11-27 11:30 KST — 담당 보고 11건 반영 및 후속 배정
+
+| 담당 | 확인한 결과 | 다음 작업 |
+| --- | --- | --- |
+| Codex-b2bfront · `CC-B2B-FRONT-01` | 메인 GT1_Mega `term_eaa6a84d-4e2b-488d-8249-0748684f0ee4` 연결 확인. 모바일 후보 `59677aa21`의 기존 Mac 독립 검수와 Windows 터치 에뮬레이션 4/4 접수. 전체 몰과 실제 기기 검수는 미실행. | ① 모바일 머리글 → ② 태블릿 빠른 메뉴 → ③ 편집기·홈 상품 탭·분양몰 템플릿 → ④ S70 주문서 프런트 → ⑤ 프런트 후보 묶음. 1번에 쓸 승인된 후보 URL과 기기의 근거를 확인하도록 회신 `msg_5e821f5ec434`. 매뉴얼 F-01은 가이드 진입점과 담당 경로 읽기 확인만 병행. |
+| Codex-backend · `CC-B2B-BACK-01` | 메인 GT1_Mega `term_9a4f708b-d859-42c8-af32-c955cc4a500b` 연결 확인. 사용자 지정 범위는 B2B 백엔드와 몰 관리자. 정산 선행 자료와 기존 격리 5/5 접수. | ① 정산 동시 지급 방지 → ② 0108 실행기 → ③ Lab/S70 → ④ 관리자 화면 → ⑤ M3 사진 적용 → ⑥ 부분 취소 → ⑦ 공용 확인 상자·권한·운영 회귀. 1번 신규 `mall-builder/supabase/migrations/0111_supplier_settlement_lock.sql` 예약. 우선 공유 파일 밖에서 변경안과 검증 계획 준비를 지시(`msg_c7ab9f8ea738`). 공유 파일 편집은 기존 점유 조정·등록 후. 0110 및 기존 0108 작업본 점유 유지. |
+| Codex(SNS) · MacMini QA | AIF Stage2 후보 `7f322c0fe`의 23경로가 전부 AIF 폴더이고 앱 트리 `a94f2a5f`가 이전 검수 후보와 일치함을 대조했다. 담당 자체 검증 24/24, 1217/1217, TypeScript 0 접수. | MacMini `CX-QA-01`에 고정 후보·실행 진입점·표시 명칭 독립 검수 전달(`msg_d682747588db`). SNS에는 기존 후보 보존 요청(`msg_674395cd6f19`). 결과 수락 후 최신 공유 트리를 재확인하고 통합 여부를 결정한다. Stage3 결정은 별도. |
+| Codex(Video) · Design | 이전 MVS 가이드의 모델·길이·버튼 표기 불일치가 `11c6790c6`에서 Gemini Omni Flash·4/6/8초와 실제 저장 버튼명으로 정정됨을 diff로 확인했다. | FAQ 문구 검토는 완료(`msg_fe7e31b945f8`). 기존 QA는 `f5d8b3489`의 앱 트리로 제한한다. 운영 저장소 300MB와 운영 앱 50MB 간 차이는 앱 출시와 실사용 검수에서 확인한다. |
+| Codex(Blog) | `6c79018a` 통합 후보의 담당 오프라인 검증 202/202와 TypeScript 종료 0 보고서를 읽었다. 현재 HEAD와 해당 커밋의 앱 차이는 `docs/IMPROVEMENTS.md` 한 파일이다. | 로컬 검증 공백을 닫는다. 선행 독립 QA는 이전 고정 후보 범위로 유지하고 실계정 확인과 배포는 기존 승인 조건대로 진행한다. |
+| Codex(eCommerce) | 상세페이지 v1.50 비로그인 307, 복귀 파라미터 보존과 로그인 화면 200을 담당 보고·인계 `5b28e5657`로 접수했다. | 지정 일반 계정의 사용자 직접 로그인 뒤 같은 주소로 복귀하는 단계만 남았다. 동일 비로그인 검수를 다시 배정하지 않는다. |
+| Antigravity · `AG-UI-01` | 매뉴얼 31/83개 완료 보고와 점검표 `a9afe563e` 접수. 몰 내부 가이드 누락과 메인 공통 가이드 정리 후보를 확인했다. | 기존 승인 범위의 Wave 2-D 진행 요청 `msg_57fbf046a05f`. 몰 내부 가이드 F-01은 B2B와 편집 범위 조율 후 진행하고, F-02~04·06은 현행 기록 대조와 수정 제안까지 준비한다. |
+| MacMini·AdminPC 테스트 역할 | MacMini가 `docs/AI_TEAM_TESTER.md`와 `docs/roles/mac-mini.md`에 새 역할 분담을 반영했다고 회신(`msg_058b61cafb81`). 두 파일에는 기존 미커밋 변경도 포함돼 있다. | 팀 등록부·역할 목록과 공용 점유표는 기존 미커밋 변경의 소유를 조율해 반영한다. AdminPC는 활성 주소 확인 후 신규 렌더를 배정한다. Windows 전용 검수의 기존 주소는 stale로 확인했다. |
+
+Orca가 접수한 후속 지시의 담당자 수락·착수는 회신으로 확인한다. 새 B2B 담당의 기존 작업 점유 인수 기록은 유지하고, 같은 범위의 Sub 작업을 중복 배정하지 않는다.
