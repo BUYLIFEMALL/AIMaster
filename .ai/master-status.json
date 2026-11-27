@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T02:49:00.000Z",
-  "method": "2026-11-27 11:49 KST: reconciled the common-guide v3 report and checked current list/detail behavior against the proposed link-preserving plan.",
+  "checkedAt": "2026-11-27T02:51:00.000Z",
+  "method": "2026-11-27 11:51 KST: reconciled F-01 owner evidence, registered two exact paths in the mall-builder coordination ledger, and issued the shared patch assignment.",
   "tasks": [
     {
       "task_id": "ENGINE-089-STARTUP-PRODUCT-READ-1B",
@@ -8310,12 +8310,12 @@
       "task_id": "B2B-F01-MALL-ADMIN-GUIDE",
       "owner": "CC-B2B-FRONT-01",
       "reviewer": "CX-MASTER-01",
-      "status": "reviewing",
-      "delivery": "fixed_draft_verified_shared_registration_pending",
+      "status": "dispatched",
+      "delivery": "program_scope_registered_product_apply_sent_ack_pending",
       "title": "몰 대표 관리자 가이드 F-01",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/guide/page.tsx and same admin directory admin-shell.tsx; existing owner access",
-      "next": "Keep fixed draft; confirm shared path registration before product edit. Actual Edge 375px, keyboard focus and role validation after candidate integration.",
-      "evidence": "Front msg_02fe7a75261d draft SHA256 efb62c8cb14e1a543c38f77167b6bd1778fb858b3244ec1a27da1ce7b1d65b4d verified; git apply --check passed. Design msg_4b8ba5af0217 flagged FAQ id but fixed patch lines 152/153 agree. Replies msg_a63a67955883 and msg_050d940cfec4."
+      "next": "Await acceptance and exact two-path candidate commit. Review owner result and available Edge 375px, keyboard focus and role evidence; release reservation after result.",
+      "evidence": "Fixed draft verified SHA256 efb62c8cb14e1a543c38f77167b6bd1778fb858b3244ec1a27da1ce7b1d65b4d. Owner 10/10 msg_5839f3f7c99a. Program ownership d3ab2e3bf; product apply instruction msg_94ec1b59fa1d."
     },
     {
       "task_id": "AG-PLATFORM-GUIDES-LINK-AUDIT",
