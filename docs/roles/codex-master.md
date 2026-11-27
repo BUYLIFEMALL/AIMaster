@@ -274,3 +274,4 @@
 - 2026-11-27 14:30 KST: 정기 점검 `msg_ba4f3c5a2ac3`, Harness rev40/seq756와 요청 0건을 확인했다. Music 14패치 Go 합본 근거를 수락해 Node 합본 초점 검수를 배정했다. Tistory·AIF·AVS·B2B P3·Workspace의 최근 근거와 보호 설치·실화면·운영 승인 선행조건을 총괄표에 반영했다.
 - 2026-11-27 15:00 KST: 정기 점검 `msg_a0ec60784cab`, Harness rev40/seq758를 대조했다. AG-UI 대기 항목 8건과 Codex-ebiz 업무 인수 연락처, Music·SNS·Video·Backend의 격리 검수 범위를 총괄표에 반영했다. 팀 등록부의 기존 미커밋 편집은 보존했다.
 - 2026-11-27 15:30 KST: 정기 점검 `msg_8b4df00c68d8`, Harness rev40/seq760, 요청함 0건을 반영했다. Threads P1 반영을 확인하고 P2 한 경로를 등록했다. Music YuE2 격리 범위, SNS 사진 일괄 삭제·만료, Backend M3 합성 apply를 각 담당에 연결했다. 다른 세션 편집이 있는 공용표는 보존했다.
+- 2026-11-27 16:00 KST: 정기 점검 `msg_66526dcd94d8`, Harness rev40/seq763과 요청함 0건을 대조했다. YuE2 Mac 기준을 복구해 기존 검수에 전달했고 M3 Linux 5/5, AIF 격리 1,221/1,221, 배송 로컬 결과와 P3 두 경로 후속을 반영했다. 운영·공유 점유와 기존 승인 경계를 보존했다.
