@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T04:00:30.000Z",
-  "method": "2026-11-27 13:00 KST: reconciled scheduled review, Codex-master and Admin Codex-test announcements, AIF local integration, Music helper and Node candidates, and Video owner deployment report.",
+  "checkedAt": "2026-11-27T04:07:11.000Z",
+  "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
       "task_id": "ENGINE-089-STARTUP-PRODUCT-READ-1B",
@@ -8203,21 +8203,21 @@
       "title": "ENGINE-089 Phase 2 startup/recovery guard",
       "sha": "6eb3a8c43",
       "scopeRef": "free-music-studio/engine/src/{main,startup,bootRecovery}.mjs; free-music-studio/engine/tests/{startup,bootRecovery,startupPort}.test.mjs; engine tree 836490f41f5f0170c30e1764126d6d2ab9726850; helper tree 0ecc0e330f5ed500fe724999159fd2371c79b8ad",
-      "next": "Private Windows helper transport, lease-bound journal observation and writer/child lifetime must yield a normal-start candidate. Both mock drafts hold normal product startup alone. After runtime and APFS checks, pin installers and verify both apps before public switch.",
-      "evidence": "Five-path 55/55 msg_8e6d587162c4 and adapter plan msg_08558566f70d. B nine-path 62/62 msg_de4cc374d8ac, patch SHA256 ec60adb3d3c39794ed74f5e3aab1d2fb2e21d83165700e961f318138fba305c7 and log SHA256 7d53beeb8a1fbe911d58a984ec30d19c8cf1346667b34ed4afef37ecce5abf32 verified. Runtime wiring follow-up msg_91ec1a1837ad."
+      "next": "Private Windows helper transport, lease-bound journal and writer lifetime require a real normal-start candidate. Legacy 0.8.8 unmarked dataDir needs separately reviewed registration and preservation evidence. Then NTFS/APFS, installers and dual-site QA.",
+      "evidence": "Owner 55/55 msg_8e6d587162c4 and 62/62 msg_de4cc374d8ac. Windows integration plan msg_04940f2655df SHA256 1016da81e5210a7262b2af1deed7c3cca4690c21320a219cfe458d89d99d7a9a verified. Existing-data upgrade design requested msg_3669ddeeadb3."
     },
     {
       "task_id": "ENGINE-089-PHASE1-HELPER-LOCAL-INTEGRATION",
       "parent_task_id": "ENGINE-089-WIN-LEASE-CORE-PHASE1",
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-MASTER-01",
-      "status": "blocked",
-      "delivery": "program_scope_registered_sender_waiting_shared_writer",
+      "status": "dispatched",
+      "delivery": "video_released_helper_resumption_sent",
       "title": "공용 엔진 Windows helper 고정 7경로 반영",
       "sha": "1576ca8b18838ba2fe311ca31399a56c89a27c90",
       "scopeRef": "free-music-studio/docs/PLAN_20261125_ENGINE_MODEL_ROOT.md; seven owner-helper paths",
-      "next": "After Video finishes shared writes, recheck and apply exact verified helper patch only. Result helper tree bea2678194288af9c151358e0a4ce6ddeaab522d; release ownership. Product runtime wiring and builds are separate.",
-      "evidence": "msg_64c6dd0c4382; patch SHA256 87478d9c776a96042b8147bfcc40085e42f3e61390ee7b18c8f5f553b455a334. Program reservation 269aa825a and direction msg_92d6bcd46aa6. Shared writer blocked msg_795c2cab4c70; Video handoff msg_6e1f40b4d0ac. Same tagged log corrected from 268 to 281 PASS by owner recount."
+      "next": "Await Music acceptance, exact seven-path commit and helper tree bea2678194288af9c151358e0a4ce6ddeaab522d, then scope release. Runtime/installer separate.",
+      "evidence": "msg_64c6dd0c4382 fixed patch, program scope 269aa825a. Video msg_1e632b95d39d and release 079c8ebb6; current base and clean targets verified; resume msg_e423a2796ca8."
     },
     {
       "task_id": "MOV-MVS-GUIDE-MANUAL-READ",
@@ -8230,6 +8230,18 @@
       "scopeRef": "music-video-studio/src/app/(dashboard)/guide/page.tsx two FAQ entries",
       "next": "Keep QA pinned to f5d8b3489 tree 66d2627d. Archive rollout and runtime validation remain separate.",
       "evidence": "msg_d2bd607b664e flagged earlier 29493180e copy. Master compared 11c6790c6 correction with UI evidence and replied msg_fe7e31b945f8."
+    },
+    {
+      "task_id": "ENGINE-089-LEGACY-DATA-PREFLIGHT",
+      "parent_task_id": "ENGINE-089-PHASE2-STARTUP-GUARD",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "dispatched",
+      "delivery": "legacy_design_verified_isolated_preflight_sent",
+      "title": "0.8.8 기존 폴더 읽기 사전 판정",
+      "scopeRef": "isolated engine/src/legacyDataPreflight.mjs and engine/tests/legacyDataPreflight.test.mjs only",
+      "next": "Review fixed isolated read-only decision evidence; actual legacy adoption, installer and shared paths are separate.",
+      "evidence": "Design msg_5af1f50e1164 SHA256 b53b1e838f8f8b01cbdce3ea8f0c0798b2c8adb50dcbe889b46657f0e8b8c181 verified. Follow-on msg_cb012dc5e8a3."
     },
     {
       "task_id": "B2B-SUPPLIER-SETTLEMENT-0111",
@@ -8278,6 +8290,16 @@
       "scopeRef": "23 paths exclusively under ai-influencer-studio; app tree a94f2a5f9349704e167cbb8fe67a239523f89125",
       "next": "Stage3 and character migration remain separately scoped. Exact production-marker, aggregation, temp cleanup and remote reference are being prepared separately.",
       "evidence": "msg_5ef423f2fcc6, registration 08489400c, dispatch msg_e87d150de02e accepted msg_dd0fdee82a56; integration 1f551fa05 matches app tree a94f2a5f9349704e167cbb8fe67a239523f89125 and release 0363b8cf0, reported msg_1eef0e4424a8 and msg_9832e4501bdc. Follow-up msg_ea3445d54f7d."
+    },
+    {
+      "task_id": "AIF-POSTING-STORAGE-REMOTE-PREFLIGHT",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "reviewing",
+      "delivery": "read_only_scope_reviewed_followup_sent",
+      "title": "AIF 게시 표식·저장 집계·임시 사진·원격 범위",
+      "next": "Read-only candidate and protection counts for published markers and temp images. No duplicate aggregation. Confirm matching isolated remote base before any push; production writes/deletion need precise scope.",
+      "evidence": "msg_1a030cfa5f20; local tracking c72dbc07 vs 1f551fa05 verified 3315 commits and 331 app paths. Scoped follow-up msg_34d249a702aa."
     },
     {
       "task_id": "B2B-FRONT-MOBILE-FULL-STORE-20261127",
