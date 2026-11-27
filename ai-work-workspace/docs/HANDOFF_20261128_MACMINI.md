@@ -68,6 +68,22 @@
 - 작업 기록: `ai-work-workspace/AGENTS.md` 맨 위(v1.68·v1.69 줄)
 - 맥미니 작업법: `docs/MAC_MINI_AGENT_PLAYBOOK.md`
 
+## 7. 인계 확인 6항목 (Claude-macworkspace 요청 `msg_c29e3d7ba6e7` 회신)
+
+1. **하던 일과 중단 지점**: 진행 중인 일은 없습니다. v1.69 배포·기록·요청함 결과(`484be8c1`)까지 끝낸 뒤 이 인계 문서를 쓰고 멈췄습니다.
+2. **미커밋 파일**: 없습니다. `git status --porcelain -- ai-work-workspace ai-task-planner docs/roles/workspace.md` 결과가 비어 있습니다(2026-11-28 확인). 테스트 산출물 폴더(`test-artifacts/`)는 gitignore 대상이라 원래 커밋하지 않습니다.
+3. **점유 행**: `docs/ACTIVE_WORK.md`에 Claude-workspace 줄은 없습니다(마지막 해제 `062d6eccf`). `.ai/FILE_OWNERSHIP.md`에 남은 `CC-WORKSPACE-01` 줄(11-16~11-17 `WS-2026111x-*`)은 모두 끝난 옛 배정 기록이며 Master 관리 파일이라 제가 고치지 않았습니다. 이관 또는 정리는 Master께 맡깁니다.
+4. **승인 대기 정리**:
+   - v1.67: 2026-11-27 배포 완료(`dpl_5vFS5pv5Aku5RhG48MUBZQRQvz5i`, `6b53f2c62`). 이후 v1.68·v1.69로 이어져 대기가 아닙니다.
+   - v1.63·v1.64 `programs.version` 갱신: 이미 지난 일입니다. 지금 DB는 v1.69입니다(11-28 확인).
+   - W06·플래너 한국어 `4dd7a3c8e`: 플래너 v1.15로 배포 완료(`dpl_8SshvVnZBynzqqQNkd3VNn9Xi8Ds`). 「W06」이라는 이름의 별도 근거 문서는 찾지 못했습니다. 다른 뜻이면 Master께 확인해 주십시오.
+   - 예전 미배포 후보(타이머 분류 `53add833c`, 강의 서명 키 읽기 `6a266567d`, 목록 잠금 `29fe78918`, 시험 보정 `98649f9a7`): 모두 v1.69 기준 커밋 안에 들어가 운영에 나갔습니다(`git merge-base --is-ancestor`로 확인).
+   - 노션 570쪽 ZIP 재시도 신호(요청함 `9b63cdd2…`): 열린 요청 목록에 더 이상 없습니다. 주인님이 「넣었어」라고 하시면 서버 기록·DB 읽기로 확인하는 일만 남습니다.
+   - 남은 진짜 대기: 플래너 v1.16 보안 패치(요청함 `3efe8a3c…`), 공간 주소 3단계 결정, 4장 3번 Master 판단 항목, `AWW_IMPORT_PREVIEW_KEY` 등록(보류).
+   - 참고: 요청함에 옛 세션(`claude-win-20261025-workspace`) 이름으로 남은 쇼핑몰(`mall-builder`) 요청 3건(`a26609f8`·`4aad82c0`·`28931d34`)은 워크스페이스 일이 아니라 쇼핑몰 담당 몫입니다.
+5. **윈도우(GT1)에서만 할 수 있는 남은 일**: 플래너 v1.16 패치 적용·빌드·배포, 워크스페이스 다음 배포 빌드, Docker 통합 시험, 운영 DB 쓰기(`programs.version` 등), `AWW_IMPORT_PREVIEW_KEY` 환경변수 등록.
+6. **다음 첫 단계**: 6장과 같습니다.
+
 ## 맥미니 작업 기록
 
 (여기부터 맥미니 세션이 추가합니다)
