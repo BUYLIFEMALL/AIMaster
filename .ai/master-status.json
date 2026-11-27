@@ -4,15 +4,38 @@
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
+      "task_id": "MOV-ONESTOP-V162-OFFLINE-STARTUP",
+      "parent_task_id": "MOV-ONESTOP-V162-OFFLINE-RENDER-PACKET",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "쇼츠 원스톱 오프라인 렌더 하네스 초기 화면 검수",
+      "status": "queued",
+      "delivery": "orca_message_queued_acceptance_pending",
+      "next": "가용한 기존 공유 파일의 해시 대조, Chrome 초기 오류·WebCodecs 표시·외부 요청 유무만 확인. 렌더 미실행. 공유 미연결이면 차단 회수.",
+      "evidence": "Mac msg_29f55215555d. 후보 68b7ed7d, 자료 9fe1e2ec5."
+    },
+    {
+      "task_id": "MOV-ONESTOP-V162-ADMIN-RENDER-QA",
+      "parent_task_id": "MOV-ONESTOP-V162-OFFLINE-RENDER-PACKET",
+      "owner": "CX-QA-ADMIN-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "쇼츠 원스톱 음량 켬/끔 실제 MP4 렌더·재생",
+      "status": "blocked",
+      "delivery": "prepared_admin_orca_unavailable_not_sent",
+      "next": "Master가 AdminPC Orca 연결을 확인한 뒤 동일 합성 입력 켬/끔 MP4 1개씩의 해시·재생·ffprobe·LUFS·피크 및 외부 요청 0을 검수하도록 배정. 정식 빌드·운영 없음.",
+      "evidence": "9fe1e2ec5 오프라인 자료 확인. 현재 Admin runtime remote_runtime_unavailable. 실제 배정·수락·실행 0."
+    },
+    {
       "task_id": "MOV-ONESTOP-V162-OFFLINE-RENDER-PACKET",
       "parent_task_id": "MOV-ONESTOP-V162-ADMIN-HANDOFF",
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "쇼츠 원스톱 AdminPC 오프라인 MP4 검수 자료 준비",
-      "status": "queued",
-      "delivery": "orca_message_queued_acceptance_pending",
-      "next": "기존 도구로 고정 68b7ed7d의 로컬 exportMp4 하네스·합성 입력·켬/끔 비교 조건을 준비한다. 실제 렌더는 승인된 오프라인 환경과 AdminPC 연결 후 그 테스터에게 배정.",
-      "evidence": "msg_e1200d48e67a. 결과 폴더만 허용. 설치·제품 빌드·운영·실렌더 없음."
+      "status": "done",
+      "delivery": "offline_packet_and_hash_verified",
+      "next": "Codex-mactest 시작 화면·브라우저 전제만 확인. AdminPC 연결 뒤 실제 켬/끔 렌더·재생 별도.",
+      "evidence": "msg_5a6de397b2d0: 9fe1e2ec5 결과 폴더 4경로. Master가 HTML SHA-256 d1e61fea63952f1ed4171ab4bd0d795050d7457bf3c9c36c822d9db06863d79e, WAV·PNG 해시, 소스와 HTML 번들 구문 및 오프라인 연결 정책을 확인. 실제 MP4 미실행.",
+      "sha": "9fe1e2ec5"
     },
     {
       "task_id": "MOV-ONESTOP-V162-ADMIN-HANDOFF",
@@ -15881,11 +15904,11 @@
     },
     {
       "owner": "CC-MOVIE-01",
-      "state": "원스톱 실렌더 선행 조건 및 운영 사용 기록 경로 확인.",
-      "next": "Claude-video 오프라인 렌더 검수 패킷 준비. AdminPC 연결 후 실렌더 별도.",
-      "evidence": "msg_90121b346d41·msg_e1200d48e67a·MOV-ONESTOP-AUDIO-ADMIN",
-      "reviewedAt": "2026-11-27T22:49:36.102Z",
-      "evidenceLevel": "담당 읽기 보고와 기존 자료 및 고정 코드 대조. 패킷 배정 수락 미확인.",
+      "state": "원스톱 오프라인 렌더 하네스와 합성 입력 및 결과 기준 준비 완료.",
+      "next": "Mac 시작 화면 검수 및 Admin 연결 뒤 켬/끔 실제 MP4 검수.",
+      "evidence": "msg_5a6de397b2d0·9fe1e2ec5·msg_29f55215555d",
+      "reviewedAt": "2026-11-27T22:54:58.259Z",
+      "evidenceLevel": "결과 폴더 커밋·HTML과 입력 해시·구문 대조. Admin 실제 진행 미확인.",
       "boardReconciledAt": "2026-11-27T21:06:34.197Z"
     },
     {
