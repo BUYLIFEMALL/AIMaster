@@ -5,7 +5,7 @@
 - 카테고리: 전체(디자인·UI)
 - 주력 업무: UI/UX 디자인 업그레이드·매뉴얼 시각화([DESIGN.md](../../DESIGN.md), [PROGRAM_DESIGN_STANDARD.md](../PROGRAM_DESIGN_STANDARD.md)). 브라우저는 웨일
 - 공통 원칙·배포 관문: 루트 `AGENTS.md`·`AI_TEAM_RULES.md`·[EXTENSION_RELEASE_RULES.md](../EXTENSION_RELEASE_RULES.md) 준수(긴급 오류 외 묶음 배포, 확장 포함 시 `programs.version`·`extension_version`·ZIP 일치 검증)
-- 마지막 갱신: 2026-11-27 (`agy-win-design` — 전사 83개 활성 공개 프로그램 사용자 매뉴얼 리뉴얼 83/83 완료 + 0번 규칙 `proxy.ts` 4건 해결 + 공통 가이드 승인 자료 v3 `f4725237e` 제출)
+- 마지막 갱신: 2026-11-27 (`agy-win-design` — Q-05 `threads-content-ops` 격리 브라우저 375px·ARIA 실측 및 `edf37150f` 3경로 4/4 탭 0px 고정, `AGY-Q-07` `ai-doc-chatbot/src/proxy.ts` 격리 패치 22/22 PASS 제출)
 
 ## 역할 수행 원칙 `[역할: AGY — 디자인·UI]`
 디자인과 UI 구현 담당자로서 공통 규칙, 최신 작업 배정, 공통 API·데이터 계약을 준수하며 아래 13개 기준을 따른다.
@@ -28,8 +28,9 @@
 - **작업 완료 후 즉시 다음 작업지시 요청 및 자율 착수 (2026-11-20 주인님 지시)**: 배정된 작업이 끝나면 쉬면서 대기하지 않는다. 완료 보고 직후 즉시 Master(`CX-MASTER-01`)에게 다음 작업 배정을 요청하고, **Master의 다음 작업 지시가 없으면 [총괄 플랜](../MASTER_DEVELOPMENT_PLAN_20261116.md)·[점유표](../../.ai/FILE_OWNERSHIP.md)·본 역할 파일·이전 검수 대기열에서 미점유·안전 후속 디자인·UI 작업을 직접 찾아 Master에게 진행 보고를 보낸 뒤 바로 착수한다**(단, 타 세션 미커밋/점유 파일 비침범 및 운영·배포·DB 등 사전 승인 필요 작업은 제외).
 
 ## 지금 하는 일
-- Master(`CX-MASTER-01`)에게 다음 디자인·UI·접근성 배정 요청 전송 완료(`msg_a3998f8c70bb`) — 배정 대기 중(점유 0)
-- `mall-builder` 직원·등급 화면 44px 터치 영역·줄바꿈 보완(`3daccb1f9`) 기록 고정 완료 — Mac `CX-QA-01` 검수 대기 (`e1135c9ff` 4화면·`7dc3e39b3` `/login` 포함, `suppliers/page.tsx`는 Master 지시 `msg_f47b59c63dce`에 따라 보류)
+- Q-05 `threads-content-ops` 미배포 고정 후보(`edf37150f`, 3경로) 지문·실측 경계표 고정 완료(`D:/AIMaster/.qa-files/tco-imp04-08-edf37150f-20261127/MANIFEST.md`) — `Codex-master` 보고 완료(`msg_4474234fe135`)
+- `AGY-Q-07` `ai-doc-chatbot/src/proxy.ts` 정확 경로 일치 격리 패치(`90e2550b…`, `tsc` 0 · 방어 회귀 22/22 PASS) 제출 완료(`msg_4474234fe135`)
+- `AGY-Q-01~08` 마스터 대기 목록 등재 완료(`docs/BACKLOG_20261127_AG_UI_DISCOVERED_ITEMS.md`, `04e8d75b5`) — 현재 활성 파일 점유 0, 다음 `Codex-master` 배정 또는 미점유 디자인·UI 후속 대기 중
 
 ## 대기 중 (주인님 승인·결정 대기 포함)
 - B2B 쇼핑몰 로그인 UI 디자인 3대 시안(122번, 123번, 124번) 중 채택/후속 구현 범위 확인 대기
@@ -39,6 +40,7 @@
 ## 최근 완료 (최근 10개)
 | 날짜 | 프로그램·버전 | 한 일 | 배포 |
 |---|---|---|---|
+| 2026-11-27 | `threads-content-ops` · `ai-doc-chatbot` | Q-05(`1a594b91b`) 격리 브라우저 375px·키보드·ARIA 실측 후 P1 오버플로 2탭(`dashboard +336px`, `create +118px`) 및 `MobileNav`/대시보드 CTA 44px 수정(`edf37150f`, 재실측 4/4 탭 0px·`dashboard` 미달 0건, 지문 고정), `AGY-Q-07` `ai-doc-chatbot/src/proxy.ts` 정확 일치 격리 패치(`tsc` 0·22/22 PASS, 공유 무변경) Master 보고(`msg_4474234fe135`) | 🔍 미배포 (독립 QA·묶음 배포 대기) |
 | 2026-11-27 | 전사 83개 활성 앱 · `platform_guides` | 사용자 매뉴얼 전사 리뉴얼 **83/83 완료**(수정 35개·현행 확인 47개·`mall-builder` F-01 검토 완료 `fdcd45728`), 0번 규칙 `proxy.ts` 차단 버그 4건 해결(`8e645862e`·`02ae55ac6`·`0e2e6aa2e`), 공통 가이드 행·링크 보존형 승인 자료 v3(`f4725237e`) Master 제출 | 🔍 미배포 (묶음 배포·DB 승인 대기) |
 | 2026-11-27 | `threads-content-ops` | 개선 백로그 IMP-04(5단계 파이프라인 맵)·IMP-05(500자 프로그레스 바·훅/본문/CTA 가이드)·IMP-06(다중 이미지 드래그앤드롭 업로더·카드 미리보기)·IMP-07(예약 발행 월간/주간 캘린더 뷰)·IMP-08(계정 토큰 만료일 실시간 알림 뱃지·원클릭 갱신 가이드) 전수 로컬 구현 (`tsc` 0 · `npm test` 48/48 PASS · 0번 규칙 고지 확인) | 🔍 미배포 (묶음 배포 대기) |
 | 2026-11-25 | `threads` `v1.37` | 설정 화면(`/settings`) 5개 섹션 박스 색상 개별 구분(블루·인디고·에메랄드·앰버·바이올렛) 및 제목/설명 대비 보완 (`d37d4850a`, `tsc` 0) | ✔ v1.37 반영(`2fb899f11`) |
