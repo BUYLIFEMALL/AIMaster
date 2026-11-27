@@ -4,15 +4,27 @@
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
+      "task_id": "MOV-ONESTOP-V162-PINNED-CANDIDATE",
+      "parent_task_id": "MOV-ONESTOP-V162-STATIC-SCOPE",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "쇼츠 원스톱 차기 음량 후보 소스 고정",
+      "status": "queued",
+      "delivery": "orca_message_queued_acceptance_pending",
+      "next": "v1.61 앱 트리에 확인된 7개 blob만 반영한 후보 트리와 패치 SHA-256을 제출한다. 빌드와 실렌더는 승인 순번 뒤.",
+      "evidence": "msg_ac9bd8b8d240 → msg_11020a90b871. 기준 49f9fa6e6/b5485d88. 결과 폴더만 쓰기 허용, 공용 제품·인덱스·빌드 없음."
+    },
+    {
       "task_id": "MOV-ONESTOP-V162-STATIC-SCOPE",
       "parent_task_id": "MOV-ONESTOP-LOUDNESS-DEPLOY-RECONCILE",
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "쇼츠 원스톱 차기 음량 후보 범위 읽기 준비",
-      "status": "queued",
-      "delivery": "orca_message_queued_acceptance_pending",
-      "next": "v1.61 기준과 6개 관련 변경의 경로·선행·기존 검증 대조. 기존 결과 재사용. 새 빌드·운영·배포는 별도.",
-      "evidence": "msg_f8e3220a392d → msg_463601923f3e. 기준 49f9fa6e6/b5485d88, 개별 범위 및 승인 조건만 읽기 대조."
+      "status": "done",
+      "delivery": "seven_path_static_scope_and_default_verified",
+      "next": "음량 변경 7경로만 다음 소스 후보로 고정한다. 문서 2경로·버전·lock 제외.",
+      "evidence": "Claude-video msg_ac9bd8b8d240. Master가 기준 49f9fa6e6/b5485d88와 현재 앱 트리 91446b23, 제품·시험 7경로 및 별도 문서 2경로, 기본 꺼짐과 최종 믹스 뒤 적용 코드 확인. 실제 MP4·375px 미검수.",
+      "sha": "91446b23"
     },
     {
       "task_id": "MOV-ONESTOP-LOUDNESS-DEPLOY-RECONCILE",
@@ -15821,11 +15833,11 @@
     },
     {
       "owner": "CC-MOVIE-01",
-      "state": "쇼츠 원스톱 음량 보정은 기존 v1.61 배포 기준에 미포함.",
-      "next": "차기 원스톱 후보 범위만 읽기 대조 후 Master 확인. 빌드와 실렌더는 별도.",
-      "evidence": "msg_f8e3220a392d·49f9fa6e6·b515ded5e·msg_463601923f3e",
-      "reviewedAt": "2026-11-27T22:38:19.616Z",
-      "evidenceLevel": "등록 담당 보고와 버전 커밋·앱 트리 대조. 운영 새 접속 없음.",
+      "state": "쇼츠 원스톱 음량 후보 7개 경로와 기본 꺼짐 정적 확인.",
+      "next": "문서·버전·lock 제외 소스 후보 고정. 실제 MP4·375px와 빌드·운영은 별도.",
+      "evidence": "msg_ac9bd8b8d240·49f9fa6e6·91446b23·msg_11020a90b871",
+      "reviewedAt": "2026-11-27T22:40:02.350Z",
+      "evidenceLevel": "담당 보고와 Git 차이·설정 코드 대조. 소스 고정 배정 수락 미확인.",
       "boardReconciledAt": "2026-11-27T21:06:34.197Z"
     },
     {
