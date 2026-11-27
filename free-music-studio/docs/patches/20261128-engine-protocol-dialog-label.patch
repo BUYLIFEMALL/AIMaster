@@ -1,0 +1,54 @@
+diff --git a/free-music-studio/desktop/build/installer.nsh b/free-music-studio/desktop/build/installer.nsh
+index 3c3cfc4..17f9b10 100644
+--- a/free-music-studio/desktop/build/installer.nsh
++++ b/free-music-studio/desktop/build/installer.nsh
+@@ -6,7 +6,8 @@
+ !macroend
+ 
+ ; 2026-11-24 설치 창 제목·하단 문구만 표시명(2026-11-25 「AIMaster-MyPC-Engine」, 11-24 「AIMaster 내 PC 엔진」 대체)으로 — common.nsh의 Name·BrandingText(PRODUCT_NAME) 뒤에 다시 정한다.
+-; PRODUCT_NAME(=build.productName)은 맥 앱 번들·기본 앱 ID·자동 실행 값 이름과 이어져 있어 바꾸지 않는다. 한글은 파일에 쓰지 않고 SHORTCUT_NAME(nsis.shortcutName) 정의를 쓴다.
++; PRODUCT_NAME(=build.productName)도 표시명이다(2026-11-28 「AIMaster-MyPC-Engine」). 앱 ID는 appId, 설치 폴더는 name, 실행 파일·제거 프로그램은 executableName,
++; 자동 실행 값 이름은 main.cjs AUTOSTART에 고정돼 있어 바뀌지 않는다. 한글은 파일에 쓰지 않고 SHORTCUT_NAME(nsis.shortcutName) 정의를 쓴다.
+ ; 다시 정하면 makensis가 경고 6029(specified multiple times)를 내고, electron-builder는 경고를 오류(-WX)로 다룬다 → 이 두 줄에서만 끄고 바로 되돌린다.
+ !macro customHeader
+   !pragma warning push
+@@ -15,3 +16,11 @@
+   BrandingText "${SHORTCUT_NAME} ${VERSION}"
+   !pragma warning pop
+ !macroend
++
++; 2026-11-28 ENGINE-091-PROTOCOL-DIALOG-LABEL-PREFLIGHT: 크롬 「여시겠습니까?」 확인 창의 앱 이름은 윈도우가 실행 파일 설명을
++; MuiCache(실행 파일 경로별)에 저장해 둔 값이다. 덮어 설치해도 경로가 같아 옛 이름(「AI 무료음악 자동화 엔진」)이 남을 수 있으므로,
++; 이 실행 파일 경로의 캐시 두 값만 지운다(다음에 윈도우가 새 실행 파일 설명으로 다시 만든다). 다른 프로그램 값·다른 키는 건드리지 않는다.
++!macro customInstall
++  DeleteRegValue HKCU "Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache" "$INSTDIR\${APP_EXECUTABLE_FILENAME}.FriendlyAppName"
++  DeleteRegValue HKCU "Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache" "$INSTDIR\${APP_EXECUTABLE_FILENAME}.ApplicationCompany"
++!macroend
+diff --git a/free-music-studio/desktop/main.cjs b/free-music-studio/desktop/main.cjs
+index 6381826..7602929 100644
+--- a/free-music-studio/desktop/main.cjs
++++ b/free-music-studio/desktop/main.cjs
+@@ -10,7 +10,9 @@ const path = require("node:path");
+ const SITE = "https://free-music-studio.buylife.xyz";
+ // 엔진 0.8.6부터 격리 범위로 연결되는 그림 사이트(engine/src/security.mjs SCOPED_SITE_ORIGINS)
+ const IMAGE_SITE = "https://free-image-studio.buylife.xyz";
+-// 보이는 이름만 바꾼다. 앱 ID·패키지 name·실행 파일·프로토콜·설치/userData 폴더·build.productName(맥 앱 번들·기본 앱 ID)은 그대로 — 덮어쓰기 호환
++// 보이는 이름만 바꾼다. 앱 ID·패키지 name·실행 파일·프로토콜·설치/userData 폴더는 그대로 — 덮어쓰기 호환.
++// build.productName도 표시명(실행 파일 설명·크롬 「여시겠습니까?」 확인 창의 앱 이름)으로만 쓰인다 — 설치 폴더·userData는 name,
++// 실행 파일·제거 프로그램·맥 .app 파일 이름은 executableName, 앱 ID는 appId에서 나오므로 바뀌지 않는다(ENGINE-091-PROTOCOL-DIALOG-LABEL-PREFLIGHT).
+ const DISPLAY_NAME = "AIMaster-MyPC-Engine"; // 2026-11-25 주인님 결정(「이름이 너무 길다」 → 짧은 영문 표시명, 11-24 「AIMaster 내 PC 엔진」 대체). 표시 전용 — 식별자는 그대로
+ // 윈도우 자동 실행 등록(HKCU Run) 값 이름·인수 — 0.8.6까지 기본값으로 쓰인 그 값에 고정해 표시명과 분리(이름이 바뀌어 옛 등록이 남는 일 방지)
+ const AUTOSTART = { name: "electron.app.AI 무료음악 자동화 엔진", args: ["--hidden"] };
+diff --git a/free-music-studio/desktop/package.json b/free-music-studio/desktop/package.json
+index 49e5a48..6620f73 100644
+--- a/free-music-studio/desktop/package.json
++++ b/free-music-studio/desktop/package.json
+@@ -17,7 +17,7 @@
+   },
+   "build": {
+     "appId": "xyz.buylife.free-music-engine",
+-    "productName": "AI 무료음악 자동화 엔진",
++    "productName": "AIMaster-MyPC-Engine",
+     "executableName": "FreeMusicEngine",
+     "asar": true,
+     "directories": {
