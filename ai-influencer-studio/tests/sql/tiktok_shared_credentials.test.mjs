@@ -336,7 +336,7 @@ test("only the narrow connector can call the three app functions and it has no d
   denied(asRole(CONNECTOR, `set role ${OWNER};`));
   assert.equal(q(`select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = '${CREDENTIALS}' and 'search_path=""' = any(p.proconfig)
-      and not exists (select 1 from aclexplode(p.proacl) where grantee = 0);`), "6");
+      and not exists (select 1 from aclexplode(p.proacl) where grantee = 0);`), "5");
   assert.equal(q(`select count(*) from pg_roles where rolname in (${roleNames}) and not (
     rolcanlogin or rolinherit or rolsuper or rolcreatedb or rolcreaterole or rolreplication or rolbypassrls
   );`), "3");
@@ -472,7 +472,9 @@ test("rotation and disable advance the generation, invalidate pending states and
   assertOpens(member, 4, plaintext("one"));
 });
 
-test("bare FK delete is rejected, while the parent hook deletes just its own pair and existing children", fixture, () => {
+// Plan A (Master msg_8fde1d9834b4): no TikTok trigger on auth.users. The reserved-row guard admits only the
+// origin-mode FK cascade after the parent row is gone; a live parent keeps every direct delete refused.
+test("an origin FK delete removes just this member's pair and children, with no auth.users trigger", fixture, () => {
   const member = addMember();
   const other = addMember();
   assert.equal(change(member, 0), "t");
@@ -480,14 +482,34 @@ test("bare FK delete is rejected, while the parent hook deletes just its own pai
   q(`insert into ${KEYS} values (${literal(member)}, 'openai', 'legacy');`);
   issue(member, 1);
   issue(other, 1);
+  assert.equal(q(`select count(*) from pg_trigger where tgrelid = 'auth.users'::regclass and not tgisinternal;`), "0");
   const beforeDelete = snapshot(member);
   const beforeOther = snapshot(other);
-  denied(`begin; alter table auth.users disable trigger aif_tiktok_delete_member_pair; ${removeMember(member)}`);
+  // A live parent: even the table owner cannot delete the reserved rows directly.
+  denied(`delete from ${KEYS} where user_id = ${literal(member)} and provider = '${KEY}';`);
+  assert.deepEqual(snapshot(member), beforeDelete);
+  // A failed member deletion restores everything.
+  assert.equal(run(`begin; ${removeMember(member)} select 1 / 0; commit;`).ok, false);
   assert.deepEqual(snapshot(member), beforeDelete);
   assert.equal(q(removeMember(member)), member);
   assert.deepEqual(snapshot(member), { member: false, app: null, keys: [], states: [] });
   assert.deepEqual(snapshot(other), beforeOther);
   assert.equal(change(member, 0), "f");
+});
+
+test("the candidate refuses any database other than its isolated fixture and leaves it unchanged", fixture, () => {
+  const wrongDb = `${DB}_wrong_target`;
+  assert.equal(q(`select count(*) from pg_database where datname = '${wrongDb}';`, "postgres"), "0", "Refusing an existing wrong-target database");
+  q(`create database ${wrongDb} template template0;`, "postgres");
+  try {
+    const result = run(`begin; ${sqlFile("aif_tiktok_shared_credentials_candidate.sql")} commit;`, wrongDb);
+    assert.equal(result.ok, false, "Candidate must stop outside its fixture database");
+    assert.equal(result.state, "P0001");
+    assert.equal(q(`select count(*) from pg_namespace where nspname = '${CREDENTIALS}';`, wrongDb), "0");
+  } finally {
+    q(`drop database ${wrongDb};`, "postgres");
+  }
+  assert.equal(q(`select count(*) from pg_database where datname = '${wrongDb}';`, "postgres"), "0");
 });
 
 function openTransaction(name, sql) {
