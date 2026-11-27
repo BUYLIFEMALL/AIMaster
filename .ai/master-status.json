@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T08:10:07.666Z",
+  "checkedAt": "2026-11-27T08:14:23.809Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -8,10 +8,10 @@
       "owner": "CC-B2B-BACK-01",
       "reviewer": "CX-MASTER-01",
       "title": "B2B 비카드 부분 취소 버전·권한 경계",
-      "status": "in_progress",
-      "delivery": "two_path_0112_isolated_read_snapshot_scope_registered",
-      "next": "두 SQL 경로의 격리 후보 및 합성 관리자 스냅샷 검수를 요청한다. 운영 쓰기·카드 전환 및 공유 주문 화면은 별도다.",
-      "evidence": "msg_0ee72328a964 report SHA-256 238fc472c99b21c9bfcfe897eb8e6eb3fe216ad70d4f17a3ed77e695dafd4414, follow-up msg_cd668cf9f264 queued due to unsent terminal text. msg_4ca0bf47b7aa Sub remote delivery unverified; shared orders detail/partial cancel/v3 remain WIP; confirmation dialog tracked callers five form + two callback; eighth is untracked. msg_e751d60ce101 proposed collision-free 0112, report SHA 02182c0f0deceeb10e97fac71f2ac8ff1c4bbdc6e075a723254445c0ae7d0cb0 and migrations tree 0ced14646572747005554ceac8b6ac03772c9b88 verified. Existing shared order page and partial form dirty preserved."
+      "status": "dispatched",
+      "delivery": "isolated_0112_two_path_snapshot_handoff_sent",
+      "next": "Backend 결과에서 신규 두 경로, SQL 시나리오 결과, 기준 객체를 대조한다.",
+      "evidence": "msg_0ee72328a964 report SHA-256 238fc472c99b21c9bfcfe897eb8e6eb3fe216ad70d4f17a3ed77e695dafd4414, follow-up msg_cd668cf9f264 queued due to unsent terminal text. msg_4ca0bf47b7aa Sub remote delivery unverified; shared orders detail/partial cancel/v3 remain WIP; confirmation dialog tracked callers five form + two callback; eighth is untracked. msg_e751d60ce101 proposed collision-free 0112, report SHA 02182c0f0deceeb10e97fac71f2ac8ff1c4bbdc6e075a723254445c0ae7d0cb0 and migrations tree 0ced14646572747005554ceac8b6ac03772c9b88 verified. Existing shared order page and partial form dirty preserved. 9fd39079b 등록 뒤 msg_7bb9f6699719로 격리 0112 신규 두 경로 전달."
     },
     {
       "task_id": "B2B-FRONT-LOCAL-CANDIDATE-INPUT-RECONCILIATION",
@@ -240,10 +240,10 @@
       "owner": "CC-ECOM-01",
       "reviewer": "CX-MASTER-01",
       "title": "이미지 변환·스타일 분석기 공통 배포 준비",
-      "status": "in_progress",
-      "delivery": "verified_eight_path_local_reservation_registered_after_video_release",
-      "next": "ebiz가 MVS 해제 후 두 앱의 정확한 여덟 파일을 반영하고 커밋·해제를 보고한다.",
-      "evidence": "msg_718c124a82f6, reservation 2e74c27a3, eight modified layout/auth paths observed. Reconciliation msg_9cc5250b6ee5. msg_756b5a56465f, in-scope shared WIP moved to isolated candidate per owner. Docs 9a2d3f1c5 and ownership release dbabaf6f4 verified; eight shared paths now clean. Patch 1b1c8ddc7327683ecebf2596b5cedb5d3dd2fc8d72a0d73bb76bbba653f763f0 and checked application. Owner mock 36/36, original tests 89/89 and 2/2 tsc recorded. Formal isolated evidence msg_c01284ab52be, exact shared clean/no stage. MVS release 1bf7ffc2b and readiness msg_d9f5eb02d6ba. Eight-path exact patch and current apply check verified. Source notice evidence reuse."
+      "status": "done",
+      "delivery": "eight_path_local_integration_and_release_verified",
+      "next": "이미지 후속 설치·운영 검수는 공용 엔진 후보와 승인 범위에 맞춰 별도 검토한다.",
+      "evidence": "msg_718c124a82f6, reservation 2e74c27a3, eight modified layout/auth paths observed. Reconciliation msg_9cc5250b6ee5. msg_756b5a56465f, in-scope shared WIP moved to isolated candidate per owner. Docs 9a2d3f1c5 and ownership release dbabaf6f4 verified; eight shared paths now clean. Patch 1b1c8ddc7327683ecebf2596b5cedb5d3dd2fc8d72a0d73bb76bbba653f763f0 and checked application. Owner mock 36/36, original tests 89/89 and 2/2 tsc recorded. Formal isolated evidence msg_c01284ab52be, exact shared clean/no stage. MVS release 1bf7ffc2b and readiness msg_d9f5eb02d6ba. Eight-path exact patch and current apply check verified. Source notice evidence reuse. 등록·전달 9fd39079b/msg_1d3089fde73e. msg_d541a5ceafba: 제품 0b435031b1e75dc670e40f44dd220fb40271dcef, 해제 333fc77fd38fdd4964c9a6bab55c6df25a628a03. Master 변경 경로 8개 확인."
     },
     {
       "task_id": "AIF-W00-S5-C9K-DESIGN-FOLLOWUP",
@@ -8424,11 +8424,11 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AIF 단계 D 다섯 SQL 검수 파일의 격리 활용",
-      "status": "reviewing",
-      "delivery": "five_exact_files_24of24_verified_waiting_shared_writer",
+      "status": "in_progress",
+      "delivery": "five_new_sql_checks_shared_local_scope_registered",
       "scopeRef": "ai-influencer-studio/tests/sql/gallery_{photo_cleanup_gate,photo_clear_cursor,video_index_backfill,video_member_lease,video_photo_source}.check.mjs",
-      "next": "ebiz 해제 뒤 검수 파일 다섯 경로의 로컬 공유 범위를 등록한다. 운영·정책 활성화는 별도다.",
-      "evidence": "Fixed app 6b51f82f773c35872d3f506a7439bffff9b4218d, scope msg_cfa5ee35213b. msg_3575d7911848 static current C source confirms the five files absent and frozen candidates match; expected D app tree f9718eef64e5f6a220f30e71ee49d4a34d54623b, execution results pending. msg_d443de4273e1. Synthetic 6+6+6+1+5=24/24, result JSON 3181baa7511bccb75edbd31f77d1c16199a00014875f81a974166ae6b91ed9fd and patch b2d4b7a302cf3f141fce02462783a9c2db1ec06477adec507fd3409d6faf02e7 verified, strict current apply check. Expected app tree f9718eef64e5f6a220f30e71ee49d4a34d54623b."
+      "next": "Codex-sns가 등록된 신규 SQL 검증 다섯 경로를 로컬 반영한 뒤 결과 blob 및 점유 해제를 보고한다.",
+      "evidence": "Fixed app 6b51f82f773c35872d3f506a7439bffff9b4218d, scope msg_cfa5ee35213b. msg_3575d7911848 static current C source confirms the five files absent and frozen candidates match; expected D app tree f9718eef64e5f6a220f30e71ee49d4a34d54623b, execution results pending. msg_d443de4273e1. Synthetic 6+6+6+1+5=24/24, result JSON 3181baa7511bccb75edbd31f77d1c16199a00014875f81a974166ae6b91ed9fd and patch b2d4b7a302cf3f141fce02462783a9c2db1ec06477adec507fd3409d6faf02e7 verified, strict current apply check. Expected app tree f9718eef64e5f6a220f30e71ee49d4a34d54623b. msg_199c44d26e58: 이미지 해제 뒤 AIF 기준 트리 6b51f82f773c35872d3f506a7439bffff9b4218d·clean·패치 b2d4b7a302cf3f141fce02462783a9c2db1ec06477adec507fd3409d6faf02e7 적용 검사 일치."
     },
     {
       "task_id": "MOV-AVS-AIF-SOURCE-REF-ISOLATED-ROUTE",
@@ -8584,11 +8584,11 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-MASTER-01",
       "title": "엔진 영상 stderr 수집의 Node 격리 동작 시험",
-      "status": "dispatched",
-      "delivery": "two_path_isolated_capture_contract_dispatched",
+      "status": "done",
+      "delivery": "two_path_synthetic_capture_contract_31of31_verified",
       "scopeRef": "free-music-studio/engine/src/writerSupervisor.mjs, engine/tests/writerSupervisorCapture.test.mjs",
-      "next": "기존 정수 결과와 별도 제한 stderr·EOF·지연 및 동일 작업 증거를 합성 검수한다.",
-      "evidence": "msg_b6b6413a8dd8 and msg_146f9eb6d5fe; no OS/product fallback or provider execution."
+      "next": "Music이 현재 고정 기준과 결과에서 독립 검수용 전달본을 준비한다. 실제 인코더·설치 검수는 기기별 후보와 별도 관리한다.",
+      "evidence": "msg_b6b6413a8dd8 and msg_146f9eb6d5fe; no OS/product fallback or provider execution. msg_09eb48259234. Node 합성 TAP 31/31, 저장 상한 32768B. 패치 6fc77fd2adf3f283899d18af90373bfaa0068eef829101865faa307b10213f0f, TAP e472aa8b640482f6e54e606700826fbeae544c9c55a591fa6f2fcfa24faa40ac, 결과 문서 f34fc1018750baef8e965584c3a44f336c012b7c131067e8712c88bf71f147eb Master 대조. 엔진 결과 트리 d3c2acef101dabff59e033f56493a99c457dc494."
     },
     {
       "task_id": "ENGINE-089-WINDOWS-PROTECTED-INSTALL-DECISION",

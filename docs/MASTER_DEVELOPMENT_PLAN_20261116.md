@@ -4028,3 +4028,10 @@ AG-UI가 사용자 지시로 제출한 [발견 사항 8건](BACKLOG_20261127_AG_
 - **AIF·AG-UI.** D 다섯 파일은 합성 PG·loopback 24/24, 현재 LF 패치의 적용 검사와 지문을 확인했다. AG-UI의 네 화면 44px 후보도 격리 검수를 통과했고 이전 공유 변경은 복구돼 대상 경로가 clean이다. 공유 순서는 ebiz 완료 뒤 SNS D, 그 뒤 AG-UI 네 경로다. 별도 로그인·관리자 일부 화면은 기존 합성 근거를 접수했다. 주문·고객 화면은 스텁 불일치로 미검수, 쿠폰·리셀러 공유 편집과 실제 Lab·VoiceOver는 그대로 대기다(`msg_d443de4273e1`, `msg_ca7587758a75`, `msg_5615d060cac0`).
 - **Music·MacMini.** 영상 입력 종료 ZIP의 두 파일 변경과 정확 Git 트리를 Mac이 독립 재구성했고 보고 지문을 확인했다. Music에는 기존 정수 반환을 보존하는 제한 stderr의 Node 두 경로를 격리 배정했다. 실제 ffmpeg·보호 Job/입출력·Windows 설치와 APFS는 후속이다(`msg_b6b6413a8dd8`, `msg_146f9eb6d5fe`, `msg_0ea25d957b9c`).
 - **Blog·Workspace·Backend.** Blog 승인 표의 누락된 경로명을 복원한 20경로 자료를 확인했다. 빌드·공개는 승인 대기다. Workspace는 고정 v1.67의 승인 Preview·계정·빈 공간이 없어 실제 저장이 대기이며, 기존 ZIP의 브라우저 화면만 루프백 메모리로 추가 검수하도록 배정했다. Backend는 기존 주문 화면의 미커밋을 보존하며 `0112_order_partial_cancel_snapshot.sql`와 `scenario-0112-partial-cancel-snapshot.sql`의 별도 읽기 스냅샷 후보를 등록한다. 운영 DB·카드·주문 UI는 후속이다(`msg_bf8d48e78baf`, `msg_8f09267da8ef`, `msg_cff718dcc0f5`, `msg_e751d60ce101`).
+
+## 2026-11-27 17:13 KST — 이미지 공통 반영 완료와 SNS 단계 D 등록
+
+- **이미지 두 앱 공통 8경로 반영 완료.** Codex-ebiz 전달 `msg_1d3089fde73e` 후 제품 `0b435031b`, 점유 해제 `333fc77fd`를 대조했다. 담당자가 기준/결과 blob 8/8과 clean을 확인했다. 제품 커밋 경로는 두 앱의 layout, logout route, auth action, Supabase server 각 하나다. 설치 및 배포는 후보 확정 뒤 검수한다.
+- **다음 공유 파일 등록.** Codex-sns에 단계 D의 `ai-influencer-studio/tests/sql/` 아래 신규 파일 다섯 경로를 등록한다. `gallery_photo_cleanup_gate.check.mjs`, `gallery_photo_clear_cursor.check.mjs`, `gallery_video_index_backfill.check.mjs`, `gallery_video_member_lease.check.mjs`, `gallery_video_photo_source.check.mjs`. 해제 후 고정 기준 앱 트리와 patch SHA-256을 대조했고 적용 검사 통과. 범위는 24/24 검증한 로컬 회귀 파일이며 SQL 실행, 설정 활성화, 배포는 별도다. AG-UI 네 경로는 D 반영과 해제 후 순서다.
+- **Backend 0112 격리 배정 전달.** `msg_7bb9f6699719`로 기존 비카드 부분취소 경로의 관리자 읽기 스냅샷 신규 두 파일 검증을 배정했다. 공유 주문 상세 및 부분취소 폼 점유는 유지한다.
+- **Music 0.8.9 표준 오류 수집 계약 합성 31/31.** `msg_09eb48259234`의 격리 변경 두 경로, 패치·TAP·결과 문서 SHA-256을 대조했다. 캡처 상한 32,768B 및 종료 증거를 합성 검증했다. 다음 Music 작업은 이 결과를 고정한 독립 검수 전달본이다. 실제 FFmpeg/Win32 종료·NTFS 설치 및 APFS 실기는 기기별 검수로 남아 있다.
