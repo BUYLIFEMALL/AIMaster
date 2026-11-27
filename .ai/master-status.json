@@ -4,14 +4,26 @@
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
+      "task_id": "MOV-AVS-V139-IMPROVEMENTS-RECONCILE",
+      "parent_task_id": "MOV-AVS-V139-PRODUCTION",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AVS v1.39 개선 문서의 미배포 표시 정합화",
+      "status": "queued",
+      "delivery": "orca_message_queued_acceptance_pending",
+      "next": "ai-video-studio/docs/IMPROVEMENTS.md 한 파일. v1.39에 실제 포함된 항목의 상태만 정정하고 Master가 조상 관계와 결과 범위를 대조한다.",
+      "evidence": "msg_da3c2de04ef5 후속 제안. msg_9bb7b50b4e26로 첫 작업만 배정. c9effb37b·38541aef9 기준, 원스톱 미포함."
+    },
+    {
       "task_id": "MOV-ROLE-VIDEO-AVS-STATUS-20261128",
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "영상 역할 문서 연락처 및 AVS v1.39 정정",
-      "status": "queued",
-      "delivery": "orca_message_queued_acceptance_pending",
-      "next": "docs/roles/video.md만 수정해 현재 주소와 AVS v1.39 운영·실기 근거, 내레이션 감쇠 미검수 범위를 기록. 단일 파일 커밋 수신 뒤 Master 문서 검수.",
-      "evidence": "현재 Claude-video 역할 msg_723cc8667aad→msg_6c658cb7bc7a. 과거 결과 c9effb37b·38541aef9·39911ea5d. Master 배정 msg_8302c436cf3c."
+      "status": "done",
+      "delivery": "orca_report_returned_and_scoped_commit_verified",
+      "next": "다음은 AVS 개선 문서의 미배포 표시 정정. 제품·운영 검수는 별도.",
+      "evidence": "현재 Claude-video 역할 msg_723cc8667aad→msg_6c658cb7bc7a. 과거 결과 c9effb37b·38541aef9·39911ea5d. Master 배정 msg_8302c436cf3c. 결과 msg_da3c2de04ef5의 0ffd832c4. Master가 docs/roles/video.md 단일 경로와 연락처·v1.39·큰 내레이션 감쇠 미확인 문구를 대조.",
+      "sha": "0ffd832c4"
     },
     {
       "task_id": "OPS-ROLE-REFRESH-20261128",
@@ -15786,11 +15798,11 @@
     },
     {
       "owner": "CC-MOVIE-01",
-      "state": "Claude-video의 팀 등록부 주소와 역할을 본인 회신으로 확인했다. 표시 제목은 이전 블로그 명칭.",
-      "next": "docs/roles/video.md 연락처와 AVS v1.39 상태를 단일 파일로 정정. 큰 내레이션 감쇠 실기는 별도.",
-      "evidence": "msg_6c658cb7bc7a·msg_8302c436cf3c·38541aef9·39911ea5d",
-      "reviewedAt": "2026-11-27T22:33:20.279Z",
-      "evidenceLevel": "담당 수락과 기존 Git 기록 확인. 문서 후속 배정 수락 대기.",
+      "state": "영상 역할 문서 연락처와 AVS v1.39 운영 이력 정합화 완료.",
+      "next": "AVS 개선 문서의 확인된 배포 항목만 표시 정정. 원스톱과 추가 실기는 별도.",
+      "evidence": "0ffd832c4·msg_da3c2de04ef5·msg_9bb7b50b4e26",
+      "reviewedAt": "2026-11-27T22:34:42.268Z",
+      "evidenceLevel": "담당 제출과 단일 파일 커밋·근거 대조. 다음 배정 수락 미확인.",
       "boardReconciledAt": "2026-11-27T21:06:34.197Z"
     },
     {
