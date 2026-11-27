@@ -12,6 +12,18 @@ Claude-sns(`CC-SNS-01`)가 제품 업무를 맡는다. 현재 회신 단말은 [
 
 현재 운영 AI 인플루언서는 v1.43이다. 로그인 뒤 화면은 승인된 기존 시험 공간이 필요하다. Threads Content Ops v2.25는 최근 UI 변경 6경로의 375px 터치 목표와 모달 키보드 동작을 격리 검수한다. 다음 작업과 근거는 [마스터 개발 플랜](../MASTER_DEVELOPMENT_PLAN_20261116.md)에 기록한다.
 
+## 지금 하는 일 (2026-11-28, Claude-sns `term_76f22608`)
+
+주인님 지시(11-28): **AI 인플루언서 남은 작업 최우선.** 함께 일하는 검수 세션 — 일반 테스트·재현은 **Codex-mactest**(`CX-QA-01`, 맥미니 `term_2fdeb224`), 윈도우 전용 실행 검수는 **Codex-Test**(`CX-QA-WIN-01`, GT1 `term_13a58427`). 배정·완료 확정은 Codex-master.
+
+| 프로그램 | 작업 | 상태 | 근거 |
+|---|---|---|---|
+| AI Influencer | v1.44 최소 묶음(갤러리 개별 삭제 보호 + 이관 보완, 틱톡 제외) 후보 앱 트리 `f79b0926` | 기존 자료 호환 합성 시험 13/13·전체 1257/1257 제출, Codex-mactest 독립 검수 대기 → 빌드 1회(주인님 승인)·Master 순번 | `.ai/results/AIF-V144-SCOPED-RELEASE-READINESS-CC-SNS-01/`, `.ai/results/AIF-V144-LEGACY-COMPAT-MOCK-CC-SNS-01/` |
+| AI Influencer | 캐릭터 자료 이관·임시 파일 회수 연결 → 저장 스위치 `AIF_PERSONA_STORE=v2` | v1.44 뒤. 실행 위치 Master 결정, 스위치는 운영 환경변수 변경 별도 승인 | `ai-influencer-studio/docs/HANDOFF_20261126_TO_CODEX_SNS.md` §2 |
+| AI Influencer | 영상 회원 점유 스위치 `AIF_VIDEO_MEMBER_LEASE` | 꺼짐 유지. 켜기 전 운영에 `aif_video_member_lease_holds` 함수 추가 필요 | 위 결과 문서 §3 |
+| Threads Content Ops | 미검수 3커밋 + 카테고리 창(375px 이름·초기 포커스·글감 수집 닫은 뒤 포커스 복귀) 격리 후보 | Codex-mactest 재검수 8/8 통과, 공유 반영 Master 승인 대기 | `.ai/results/THREADS-CONTENT-OPS-CATEGORY-MODAL-FOCUS-RETURN-CC-SNS-01/` |
+| Threads·Instagram 6개 | `threads`·`threads-affiliate-poster`·`threads-comment-reply`·`threads-easy-planner`·`insta_auto_poster`·`instagram-comment-reply` 미배포 대기 점검 | 아직 시작 전(인플루언서 뒤) | — |
+
 ## 담당 인계 이력
 
 > **당시 AI 인플루언서 담당 (2026-11-27 지시)** — Claude-sns(`CC-SNS-01`)는 GT1_MEGA `term_115f7ed6-c046-4f6d-b033-d5f06078dbf4`에서 인플루언서 마무리를 맡는다. 작업표 `d21b58b22`. 이전 SNS 단말의 웹툰 검수는 `7ab5acda7` 인계 후 중단, Codex-sns와 겹치는 제품 범위는 Codex-master 확인 전 편집하지 않는다.
@@ -47,11 +59,11 @@ Claude-sns(`CC-SNS-01`)가 제품 업무를 맡는다. 현재 회신 단말은 [
 ## 대기 중 (주인님 승인·결정 대기 포함)
 | 프로그램 | 작업 | 기다리는 것 | 근거 문서 |
 |---|---|---|---|
-| AI Influencer | 저장 한도 판정 수정 D2 운영 SQL(적용판 aif_quota_state_apply.sql 준비됨, 격리 6/6) | Master 순번: 0077(다른 담당) 뒤 D2 단독 회차 + 주인님 확인 창 | docs/APPLY_PREP_20261124_R1_D2.md |
-| AI Influencer | 플랫폼별 글 저장 표 aif_platform_texts 운영 적용(SHA A30FEC24…7B34) | D2 뒤 별도 순번 + 주인님 확인 창 | ai-influencer-studio/docs/APPLY_PREP_20261124_PLATFORM_TEXTS.md |
+| AI Influencer | ~~D2 운영 SQL~~ — **완료**(운영 `aif_quota_state_d2` 적용, 2026-11-28 확인) | — | docs/APPLY_PREP_20261124_R1_D2.md |
+| AI Influencer | ~~플랫폼별 글 저장 표~~ — **완료**(운영 `aif_platform_texts` 있음, 2026-11-28 확인) | — | ai-influencer-studio/docs/APPLY_PREP_20261124_PLATFORM_TEXTS.md |
 | AI Influencer | 틱톡 올리기 — 공식 API 초안 보내기(video.upload) 방식 | 주인님 결정 + 시험용 틱톡 개발자 앱(주인님 로그인) | ai-influencer-studio/docs/RESEARCH_20261124_TIKTOK_OFFICIAL_API.md |
 | 공용(insta-post-images) | 「포스팅됨」 표식 기록/활성화 분리 — 시험 후보 완료(c4fbe1397·92407f6a3, 격리 16/16, Mac 정적·Windows 독립 통과) | 운영 SQL·백필·활성화 순번은 Master가 아직 열지 않음 | ai-influencer-studio/docs/DESIGN_20261124_MARKPOSTED_RECORD_ACTIVATE_SPLIT.md |
-| AI Influencer | 페르소나·소재 새 저장 방식 Lab 확인(저장소 삭제·목록 응답 모양, DB 함수 응답) | Supabase DEV(AIMaster_dev) 연결 도구가 2026-11-26 「권한 없음」 — 주인님이 연결 권한을 다시 주시면 무비용(빌드 0)으로 진행. 코드 1~3단계 1d4e3f510·38ae35467·87036030a, 스위치 꺼짐 | 요청함 12f0acec |
+| AI Influencer | ~~페르소나·소재 새 저장 방식 Lab 확인~~ — **종료**: 주인님 「메인 db에서 그냥 작업해」(11-26)·「본서버에서 작업해」(11-28). 운영 DB 응답 모양 확인(P2) 완료, 코드는 v1.43에 포함·스위치 꺼짐 → 「지금 하는 일」의 이관·스위치 줄로 합침 | — | 요청함 12f0acec(닫힘) |
 | AI 웹툰 | 무료 대체 그림이 외부 서비스로 줄거리를 보냄(쓸지 회원이 고르게), 원고가 브라우저에만 저장(저장 실패 알림) | 정책 판단(주인님) — 이번엔 외부 전달 안내 문구만 붙임 | ai-webtoon-studio/docs/IMPROVEMENTS.md 2026-11-13 |
 | 메인 사이트(다른 담당) | 관리자 회원 삭제 사전 확인에 인플루언서 청구 연결 개수 추가 — 청구 표가 운영에 적용될 때 함께 | Master의 담당 배정(제 범위 밖) | 회신 `msg_4d566748dffa` |
 | 저장소 | 미푸시 커밋 푸시 | Master 순번 | 요청함 |
