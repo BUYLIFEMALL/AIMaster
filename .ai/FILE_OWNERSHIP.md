@@ -1843,3 +1843,5 @@ MOV-M2-2-AVS-STATUS-SYNC / CC-MOVIE-01 해제: 점유 bc3d77c1d, 문서 de177a82
 MOV-M2-2-AVS-MAC-STATIC / CC-MOVIE-01 등록: Master msg_9c5c34e747c4. D:/VideoQA/20261127/MOV-AVS-M22-V138-STATIC-e93564135.zip 및 .ai/results/MOV-M2-2-AVS-RELEASE-SCOPE-CC-MOVIE-01.md 묶음 근거 한 절. 패치·지문·절차만 공유.
 
 MOV-M2-2-AVS-MAC-STATIC / CC-MOVIE-01 해제: 점유 604982123, 결과 2ce60f8fd. 읽기 전용 ZIP 경로·지문·패치 8파일 재현 확인, MacMini msg_748ecd6b60c2 전달.
+
+MOV-AVS-AIF-ASSET-ISOLATION-SCOPE / CC-MOVIE-01 등록: Master msg_4aa641dd7f97. .ai/results/MOV-AVS-AIF-ASSET-ISOLATION-SCOPE-CC-MOVIE-01.md 한 경로. 고정 라우트의 후속 격리 시험 범위만 문서화.
