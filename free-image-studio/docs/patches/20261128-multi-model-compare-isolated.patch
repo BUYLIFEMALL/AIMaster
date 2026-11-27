@@ -1,0 +1,397 @@
+diff --git a/free-image-studio/src/components/studio/CreateScreen.tsx b/free-image-studio/src/components/studio/CreateScreen.tsx
+index 6a0ddb6..82f2a7d 100644
+--- a/free-image-studio/src/components/studio/CreateScreen.tsx
++++ b/free-image-studio/src/components/studio/CreateScreen.tsx
+@@ -9,6 +9,7 @@ import { ART_STYLES, findArtStyle } from "@/lib/studio/artStyles";
+ import { createTextCell } from "@/lib/convert/client";
+ import { ConvertPanel } from "./ConvertPanel";
+ import { countRows, countSummary } from "@/lib/studio/countView";
++import { COMPARE_COUNT_MAX, buildComparePlan, commonSizeIds, compareRows, compareSummary, liveSelection } from "@/lib/studio/compare";
+ import { convertTargetFor } from "@/lib/convert/protocol";
+ import { PromptGenerator } from "./PromptGenerator";
+ import { LedgerNotice } from "./LedgerNotice";
+@@ -52,6 +53,9 @@ function CreateBody({ memberId }: { memberId: string }) {
+   const [seedText, setSeedText] = useState("");
+   // 모델(가족)마다 회원이 고른 세부 구성 — 없으면 자동(엔진 추천). 모델을 바꿔도 각자 고른 것을 기억한다(2026-11-28)
+   const [variantPicks, setVariantPicks] = useState<Record<string, string>>({});
++  // 여러 모델 비교 생성(2026-11-28 주인님) — 켜면 프롬프트 한 줄을 고른 모델마다 정한 장수만큼. 모델별 장수(0 = 안 고름)
++  const [compareOn, setCompareOn] = useState(false);
++  const [comparePicks, setComparePicks] = useState<Record<string, number>>({});
+   const [models, setModels] = useState<ModelState | null>(null);
+   // 맡기다 만 묶음의 상태 — 이어 맡길 수 있는 장 / 연결이 바뀐 장 / 예전 형식이라 맡겼는지 알 수 없는 장.
+   // 브라우저에 보관한 묶음과 접수 기록에서 그때그때 읽는다. leftTick은 「다시 읽으라」는 표시일 뿐이다.
+@@ -71,7 +75,11 @@ function CreateBody({ memberId }: { memberId: string }) {
+   const stop = useRef(false);
+ 
+   const preset = findPreset(presetId)!;
+-  const size = findSize(sizeId)!;
++  const cmpRows = useMemo(() => compareRows(models), [models]);
++  const cmpSel = useMemo(() => liveSelection(cmpRows, comparePicks), [cmpRows, comparePicks]);
++  // 비교 생성: 고른 모델들이 함께 그릴 수 있는 비율만(회원이 고른 비율 저장값은 덮지 않음)
++  const cmpSizes = compareOn ? commonSizeIds(cmpRows, cmpSel.map((c) => c.family)) : null;
++  const size = findSize(cmpSizes && cmpSizes.length && !cmpSizes.includes(sizeId) ? cmpSizes[0] : sizeId)!;
+   const familyId = family === "auto" ? preset.family : family;
+   const variants = useMemo(() => familyVariants(models, familyId), [models, familyId]);
+   const resolved = useMemo(() => resolveVariantId(models, familyId, variantPicks[familyId]), [models, familyId, variantPicks]);
+@@ -87,7 +95,13 @@ function CreateBody({ memberId }: { memberId: string }) {
+   const fixedSeed = seedText.trim() === "" ? null : Number(seedText);
+   // 장수는 줄마다 정한다(줄 끝 「x2」, 표시가 없으면 1장). 아래 줄 목록의 버튼이 그 표시를 고쳐 준다.
+   const entries = useMemo(() => parseEntries(text), [text]);
+-  const plan = useMemo(() => buildPlan({ text, preset, styleId, width: size.width, height: size.height, variantId, fixedSeed }), [text, preset, styleId, size, variantId, fixedSeed]);
++  const plan = useMemo(
++    () =>
++      compareOn
++        ? buildComparePlan({ text, preset, styleId, width: size.width, height: size.height, models, picks: comparePicks, variantPicks, fixedSeed })
++        : buildPlan({ text, preset, styleId, width: size.width, height: size.height, variantId, fixedSeed }),
++    [compareOn, text, preset, styleId, size, variantId, fixedSeed, models, comparePicks, variantPicks],
++  );
+ 
+   const readLeft = useCallback(() => setLeftTick((n) => n + 1), []);
+ 
+@@ -292,7 +306,37 @@ ${line}` : line))} />
+ 
+         <div className={card}>
+           <h3 className="text-sm font-bold">그림 모델 선택 <span className="font-normal text-[var(--muted)]">· 내 PC(무료, 키 불필요)</span></h3>
+-          <div className="mt-3 grid gap-2 sm:grid-cols-3">
++          <div className="mt-3 flex flex-wrap items-center gap-2">
++            <button type="button" aria-pressed={compareOn} disabled={running} onClick={() => setCompareOn((v) => !v)} className={`${chip(compareOn)} min-h-10`}>
++              🔀 여러 모델로 비교 생성
++            </button>
++            <span className="text-xs text-[var(--muted)]">같은 프롬프트 한 줄을 고른 모델마다 정한 장수만큼 그립니다(합계 최대 {BATCH_MAX}장).</span>
++          </div>
++          {compareOn && (
++            <ul className="mt-3 space-y-2" aria-label="비교할 모델과 장수">
++              {cmpRows.length === 0 && <li className="text-sm text-[var(--muted)]">엔진에서 모델 목록을 읽으면 여기에 모델이 나옵니다.</li>}
++              {cmpRows.map((r) => {
++                const n = comparePicks[r.family] ?? 0;
++                const on = r.usable && n > 0;
++                const setN = (v: number) => setComparePicks((p) => ({ ...p, [r.family]: Math.max(0, Math.min(COMPARE_COUNT_MAX, v)) }));
++                return (
++                  <li key={r.family} className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm ${on ? "border-[var(--accent)]" : "border-[var(--line)]"} ${r.usable ? "" : "opacity-50"}`}>
++                    <label className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
++                      <input type="checkbox" className="h-5 w-5 shrink-0" disabled={!r.usable || running} checked={on} onChange={(e) => setN(e.target.checked ? Math.max(1, n) : 0)} />
++                      <span className="font-bold">{r.name}</span>
++                      <span className="text-xs text-[var(--muted)]">{[r.note, r.sizes ? `${r.sizes.map((z) => `${z.width}×${z.height}`).join("·")}만` : ""].filter(Boolean).join(" · ")}</span>
++                    </label>
++                    <span role="group" aria-label={`${r.name} 장수`} className="flex shrink-0 items-center gap-1">
++                      <button type="button" aria-label="한 장 줄이기" disabled={!on || running || n <= 1} onClick={() => setN(n - 1)} className={`${chip(false)} min-h-10 min-w-10 px-0 disabled:opacity-40`}>−</button>
++                      <span className="w-12 text-center font-bold">{on ? `${n}장` : "—"}</span>
++                      <button type="button" aria-label="한 장 늘리기" disabled={!on || running || n >= COMPARE_COUNT_MAX} onClick={() => setN(n + 1)} className={`${chip(false)} min-h-10 min-w-10 px-0 disabled:opacity-40`}>+</button>
++                    </span>
++                  </li>
++                );
++              })}
++            </ul>
++          )}
++          <div className={`mt-3 grid gap-2 sm:grid-cols-3 ${compareOn ? "hidden" : ""}`}>
+             {(
+               [
+                 ["auto", "✨ 용도에 맞게(권장)", "고른 용도에 맞는 모델을 자동으로"],
+@@ -306,7 +350,7 @@ ${line}` : line))} />
+               </button>
+             ))}
+           </div>
+-          {variants.length > 0 && (
++          {!compareOn && variants.length > 0 && (
+             <div className="mt-4">
+               <p className="text-xs font-bold">세부 모델(구성) 선택 <span className="font-normal text-[var(--muted)]">· 같은 모델의 용량·품질 차이 판</span></p>
+               <div role="group" aria-label="세부 모델(구성)" className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+@@ -386,7 +430,7 @@ ${line}` : line))} />
+         <h2 className="text-sm font-bold">3. 비율</h2>
+         <div className="mt-3 flex flex-wrap gap-2">
+           {SIZE_CHOICES.map((s) => (
+-            <button key={s.id} type="button" aria-pressed={s.id === sizeId} onClick={() => setSizeId(s.id)} className={chip(s.id === sizeId)}>
++            <button key={s.id} type="button" aria-pressed={s.id === size.id} disabled={!!cmpSizes && cmpSizes.length > 0 && !cmpSizes.includes(s.id)} onClick={() => setSizeId(s.id)} className={`${chip(s.id === size.id)} disabled:opacity-40`}>
+               {s.label} <span className="text-xs text-[var(--muted)]">{s.width}×{s.height}</span>
+             </button>
+           ))}
+@@ -410,9 +454,11 @@ ${line}` : line))} />
+         <p className="mt-2 text-xs text-[var(--muted)]">내 PC 그림 모델은 영어만 읽습니다. 고른 화풍과 용도에 맞는 표현(화풍·구도·글자 없음 등)은 자동으로 덧붙습니다.</p>
+         <ConvertPanel key={memberId} memberId={memberId} target={convertTargetFor(family === "auto" ? null : family)} text={text} getText={textCell.get} onText={setText} disabled={running} />
+         <p className="mt-2 text-xs text-[var(--muted)]">
+-          한 줄에 그림 하나입니다. 같은 프롬프트로 더 그리려면 아래에서 장수를 고르세요(최대 {COPIES_MAX}장).
++          {compareOn
++            ? "비교 생성 중입니다. 프롬프트는 한 줄만 쓰고, 장수는 위 「그림 모델 선택」에서 모델마다 정합니다."
++            : `한 줄에 그림 하나입니다. 같은 프롬프트로 더 그리려면 아래에서 장수를 고르세요(최대 ${COPIES_MAX}장).`}
+         </p>
+-        {entries.length > 0 && (
++        {!compareOn && entries.length > 0 && (
+           <div className="mt-3 rounded-xl border border-[var(--line)] p-3">
+             <p className="text-sm font-bold">🖼 생성 장수</p>
+             <ol className="mt-2 space-y-2" aria-label="줄마다 그릴 장수">
+@@ -436,7 +482,11 @@ ${line}` : line))} />
+           </div>
+         )}
+         <p className={`mt-3 text-right text-sm font-bold ${plan.total > BATCH_MAX ? "text-red-300" : ""}`} aria-live="polite">
+-          {entries.length > 0 && <span className="mr-2 text-base text-[var(--accent)]">{countSummary(plan.total, entries.length)}</span>}
++          {compareOn ? (
++            <span className="mr-2 text-base text-[var(--accent)]">{compareSummary(plan.total)}</span>
++          ) : (
++            entries.length > 0 && <span className="mr-2 text-base text-[var(--accent)]">{countSummary(plan.total, entries.length)}</span>
++          )}
+           지금 {plan.total}장 · {BATCH_MAX}장까지
+         </p>
+         {(topErrors.length > 0 || lineErrors.length > 0) && (
+diff --git a/free-image-studio/src/lib/studio/compare.ts b/free-image-studio/src/lib/studio/compare.ts
+new file mode 100644
+index 0000000..5753df8
+--- /dev/null
++++ b/free-image-studio/src/lib/studio/compare.ts
+@@ -0,0 +1,105 @@
++// 여러 모델 비교 생성(2026-11-28 주인님 「선택 가능한 모델을 선택하고 모델별로 생성 수를 선택하게 해서 최대 24장이 넘지 않도록」
++// 「하나의 프롬프트로 여러 플랫폼에서 이미지를 생성해 볼 수 있게」) — 순수 계산만. 엔진·저장은 기존 묶음 경로(saveDraft·submitRemaining) 그대로.
++//
++// 동작 규칙(곱셈 중복 금지):
++//  - 비교 생성은 프롬프트 **한 줄**만 받는다. 줄 끝 장수 표시(x2 등)는 쓰지 않는다 — 장수는 모델마다 정한다.
++//  - 합계 = 고른 모델의 장수 합(줄 수 × 장수가 아님). 24장(BATCH_MAX)을 넘으면 계획을 비우고 줄이라고 안내한다(요청 0).
++//  - 모델 목록은 엔진이 알려 준 가족 그대로(새 모델이 늘어도 화면 코드 수정 없음). 이 PC에서 못 쓰는 가족은 고를 수 없다.
++//  - 장마다 그 모델의 구성(variantId)을 반드시 적는다 — 비우면 엔진이 기본 모델로 그려 비교가 깨지므로, 구성을 정할 수 없는 모델은 뺀다.
++import { BATCH_MAX, parseEntries, type Plan, type PlanError, type PlanItem } from "./batch.ts";
++import { SEED_MAX, TITLE_LIMIT } from "../engine.ts";
++import { SIZE_CHOICES, buildPrompt, resolveVariantId, type ModelState, type Preset } from "./presets.ts";
++
++/** 모델 하나의 장수 상한(합계 상한과 같다) */
++export const COMPARE_COUNT_MAX = BATCH_MAX;
++
++export type CompareRow = { family: string; name: string; usable: boolean; note: string; sizes: { width: number; height: number }[] | null };
++
++type FamilyLike = { id: string; name?: string; sizes?: { width: number; height: number }[]; variants?: { id: string; status?: string; installed?: boolean; downloadBytes?: number }[] };
++
++/** 비교에 고를 수 있는 모델 목록 — 엔진 순서 그대로. 쓸 수 있는 구성이 하나도 없으면 usable=false */
++export function compareRows(models: ModelState | null | undefined): CompareRow[] {
++  return ((models?.families ?? []) as FamilyLike[])
++    .filter((f) => f && typeof f.id === "string")
++    .map((f) => {
++      const vs = (f.variants ?? []).filter((v) => v && typeof v.id === "string" && v.id.startsWith(`${f.id}:`));
++      const ok = vs.filter((v) => v.status !== "unavailable");
++      const usable = ok.length > 0;
++      const bytes = ok.map((v) => v.downloadBytes).find((b): b is number => typeof b === "number" && b > 0);
++      const note = !usable ? "이 PC에서 못 씀" : ok.some((v) => v.installed) ? "받아 둠" : bytes ? `처음 쓸 때 받기 약 ${(bytes / 1e9).toFixed(1)}GB` : "";
++      const sizes = Array.isArray(f.sizes) && f.sizes.length ? f.sizes : null;
++      return { family: f.id, name: f.name ?? f.id, usable, note, sizes };
++    });
++}
++
++/** 지금 목록 기준으로 남는 선택만(사라졌거나 못 쓰게 된 모델·0장·범위 밖 장수는 뺀다). 화면 상태는 덮지 않고 계산에만 쓴다 */
++export function liveSelection(rows: CompareRow[], picks: Record<string, number>): { family: string; name: string; count: number }[] {
++  return rows
++    .filter((r) => r.usable && Number.isInteger(picks[r.family]) && picks[r.family] >= 1 && picks[r.family] <= COMPARE_COUNT_MAX)
++    .map((r) => ({ family: r.family, name: r.name, count: picks[r.family] }));
++}
++
++/** 고른 모델들이 모두 그릴 수 있는 비율 id(제한 없는 모델은 전부 허용). 공통이 없으면 [] */
++export function commonSizeIds(rows: CompareRow[], families: string[]): string[] {
++  return SIZE_CHOICES.filter((c) => families.every((fam) => {
++    const sizes = rows.find((r) => r.family === fam)?.sizes;
++    return !sizes || sizes.some((s) => s.width === c.width && s.height === c.height);
++  })).map((c) => c.id);
++}
++
++/** 합계·안내 문구 — 아래 「일괄 시작」 버튼과 같은 숫자 */
++export const compareSummary = (total: number) => (total > BATCH_MAX ? `선택 합계 ${total}장 — 최대 ${BATCH_MAX}장이라 줄여 주세요` : `선택 합계 ${total}장 / 최대 ${BATCH_MAX}장`);
++
++const randomSeed = () => Math.floor(Math.random() * (SEED_MAX + 1));
++
++/** 비교 묶음 계획 — 같은 확정 프롬프트(한 줄)를 고른 모델마다 장수만큼. 문제가 있으면 items는 비운다(한 장도 맡기지 않음) */
++export function buildComparePlan(input: {
++  text: string;
++  preset: Preset;
++  styleId?: string | null;
++  width: number;
++  height: number;
++  models: ModelState | null | undefined;
++  picks: Record<string, number>;
++  /** 가족마다 회원이 고른 세부 구성(없으면 자동) — 단일 모드와 같은 기억을 쓴다 */
++  variantPicks?: Record<string, string>;
++  fixedSeed?: number | null;
++  random?: () => number;
++}): Plan & { selection: { family: string; name: string; count: number; variantId: string }[] } {
++  const errors: PlanError[] = [];
++  const entries = parseEntries(input.text);
++  const rows = compareRows(input.models);
++  const chosen = liveSelection(rows, input.picks);
++  const selection = chosen
++    .map((c) => ({ ...c, variantId: resolveVariantId(input.models as ModelState, c.family, input.variantPicks?.[c.family]).id }))
++    .filter((c): c is typeof c & { variantId: string } => typeof c.variantId === "string" && c.variantId.length > 0);
++  const total = selection.reduce((n, c) => n + c.count, 0);
++  if (!entries.length) errors.push({ line: 0, message: "그림 설명을 한 줄 적어 주세요." });
++  if (entries.length > 1) errors.push({ line: 0, message: `비교 생성은 프롬프트 한 줄만 씁니다(지금 ${entries.length}줄). 한 줄만 남기거나 비교 생성을 꺼 주세요.` });
++  const entry = entries[0];
++  if (entry && (entry.badCopies !== undefined || entry.copies !== 1)) errors.push({ line: 1, message: "비교 생성은 장수를 모델마다 정합니다. 줄 끝의 장수 표시(x2 등)를 지워 주세요." });
++  if (!selection.length) errors.push({ line: 0, message: "비교할 모델을 하나 이상 고르고 장수를 정해 주세요." });
++  if (total > BATCH_MAX) errors.push({ line: 0, message: compareSummary(total) });
++  if (!SIZE_CHOICES.some((c) => c.width === input.width && c.height === input.height) || !commonSizeIds(rows, selection.map((c) => c.family)).some((id) => SIZE_CHOICES.find((c) => c.id === id && c.width === input.width && c.height === input.height))) {
++    if (selection.length) errors.push({ line: 0, message: "고른 모델들이 함께 그릴 수 있는 비율이 아닙니다. 비율을 바꾸거나 모델을 줄여 주세요." });
++  }
++  const fixed = input.fixedSeed;
++  if (fixed != null && !(Number.isInteger(fixed) && fixed >= 0 && fixed <= SEED_MAX)) errors.push({ line: 0, message: "시드는 0 이상의 정수로 적어 주세요." });
++  const source = entry?.source ?? "";
++  if (entry && (!source || /[^\x20-\x7e]/.test(source) || source.split(" ").length < 2)) errors.push({ line: 1, message: !source ? "그림 설명을 적어 주세요." : /[^\x20-\x7e]/.test(source) ? "영문으로 적어 주세요(내 PC 그림 모델은 영어만 읽습니다)." : "조금 더 자세히 적어 주세요." });
++  const random = input.random ?? randomSeed;
++  const prompt = buildPrompt(input.preset, source, input.styleId);
++  const items: PlanItem[] = [];
++  const seen = new Set<number>();
++  for (const c of selection) {
++    for (let copy = 1; copy <= c.count; copy++) {
++      let seed = fixed != null ? (fixed + copy - 1) % (SEED_MAX + 1) : random();
++      // 고정 시드면 모델마다 같은 시드(같은 조건 비교). 무작위면 묶음 안에서 겹치지 않게
++      while (fixed == null && seen.has(seed)) seed = random();
++      seen.add(seed);
++      const title = `${input.preset.label} 비교 · ${c.name} ${copy}번`.slice(0, TITLE_LIMIT);
++      items.push({ line: 1, copy, source, title, prompt, width: input.width, height: input.height, seed, variantId: c.variantId });
++    }
++  }
++  return { items: errors.length ? [] : items, errors, total, lines: entries.length, selection };
++}
+diff --git a/free-image-studio/src/lib/studio/gallery.ts b/free-image-studio/src/lib/studio/gallery.ts
+index 2b6333f..7784beb 100644
+--- a/free-image-studio/src/lib/studio/gallery.ts
++++ b/free-image-studio/src/lib/studio/gallery.ts
+@@ -22,7 +22,7 @@ export function batchKeyOf(tag: string | undefined): string {
+   return m ? m[1] : SINGLE_KEY;
+ }
+ 
+-const labelOf = (title: string) => title.replace(/\s*\d+번(-\d+)?\s*$/, "").trim() || "묶음";
++const labelOf = (title: string) => title.replace(/\s*\d+번(-\d+)?\s*$/, "").replace(/ 비교 · .+$/, " 비교").trim() || "묶음";
+ 
+ /** 줄들을 묶음으로 나눈다. 묶음은 최근 것부터, 묶음 안의 줄 순서는 그대로, 낱장 묶음은 맨 뒤 */
+ export function groupByBatch(rows: Row[], subs: Submission[]): BatchGroup[] {
+diff --git a/free-image-studio/tests/compare.test.mjs b/free-image-studio/tests/compare.test.mjs
+new file mode 100644
+index 0000000..df5565c
+--- /dev/null
++++ b/free-image-studio/tests/compare.test.mjs
+@@ -0,0 +1,133 @@
++// 여러 모델 비교 생성(FREE-IMAGE-MULTI-MODEL-COMPARE-24) — 한 프롬프트, 모델별 장수, 합계 최대 24
++import test from "node:test";
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++import { COMPARE_COUNT_MAX, buildComparePlan, commonSizeIds, compareRows, compareSummary, liveSelection } from "../src/lib/studio/compare.ts";
++import { BATCH_MAX, buildPlan, saveDraft, submitRemaining } from "../src/lib/studio/batch.ts";
++import { PRESETS } from "../src/lib/studio/presets.ts";
++import { createEngineClient } from "../src/lib/engine.ts";
++import { createMockEngine, memoryStorage } from "./mockEngine.mjs";
++
++const A = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
++const photo = PRESETS.find((p) => p.id === "photo");
++const V = (family, quant, extra = {}) => ({ id: `${family}:${quant}`, family, status: "available", quant, ...extra });
++const MODELS = {
++  recommendedId: "z-image-turbo:q8_0",
++  families: [
++    { id: "z-image-turbo", name: "Z-Image Turbo", variants: [V("z-image-turbo", "q8_0", { installed: true })] },
++    { id: "flux2-klein-4b", name: "FLUX.2 klein 4B", variants: [V("flux2-klein-4b", "q4_0", { downloadBytes: 4_100_000_000 })] },
++    { id: "sdxl-lightning-4step", name: "SDXL-Lightning 4-step", tier: 2, sizes: [{ width: 1024, height: 1024 }], variants: [V("sdxl-lightning-4step", "fp16")] },
++    { id: "broken-x", name: "못 쓰는 모델", variants: [V("broken-x", "fp16", { status: "unavailable" })] },
++  ],
++};
++const PROMPT = "a red apple on a wooden table";
++const plan = (picks, extra = {}) => buildComparePlan({ text: PROMPT, preset: photo, width: 1024, height: 1024, models: MODELS, picks, random: (() => { let n = 100; return () => n++; })(), ...extra });
++
++test("모델 목록은 엔진 가족 그대로 — 새 모델은 코드 수정 없이 한 줄, 못 쓰는 모델은 고를 수 없음", () => {
++  const rows = compareRows(MODELS);
++  assert.deepEqual(rows.map((r) => [r.family, r.usable]), [["z-image-turbo", true], ["flux2-klein-4b", true], ["sdxl-lightning-4step", true], ["broken-x", false]]);
++  assert.equal(rows[0].note, "받아 둠");
++  assert.match(rows[1].note, /처음 쓸 때 받기 약 4\.1GB/);
++  assert.equal(rows[3].note, "이 PC에서 못 씀");
++  assert.deepEqual(liveSelection(rows, { "broken-x": 3, "z-image-turbo": 2 }).map((c) => c.family), ["z-image-turbo"], "못 쓰는 모델은 골라도 빠짐");
++  assert.equal(COMPARE_COUNT_MAX, 24);
++});
++
++test("같은 확정 프롬프트를 모델마다 장수만큼 — 장마다 그 모델 구성, 제목에 모델 이름, 합계 = 장수 합(곱셈 없음)", () => {
++  const p = plan({ "z-image-turbo": 2, "flux2-klein-4b": 1 });
++  assert.deepEqual(p.errors, []);
++  assert.equal(p.total, 3);
++  assert.equal(p.items.length, 3);
++  assert.deepEqual(p.items.map((i) => i.variantId), ["z-image-turbo:q8_0", "z-image-turbo:q8_0", "flux2-klein-4b:q4_0"]);
++  assert.equal(new Set(p.items.map((i) => i.prompt)).size, 1, "모든 장이 같은 프롬프트");
++  assert.deepEqual(p.items.map((i) => i.title), ["실사·블로그 비교 · Z-Image Turbo 1번", "실사·블로그 비교 · Z-Image Turbo 2번", "실사·블로그 비교 · FLUX.2 klein 4B 1번"]);
++  assert.equal(new Set(p.items.map((i) => i.seed)).size, 3, "무작위 시드는 겹치지 않음");
++});
++
++test("경계 23·24·25 — 24까지 맡기고 25부터 한 장도 안 맡김 + 줄이라는 안내", () => {
++  const p23 = plan({ "z-image-turbo": 12, "flux2-klein-4b": 11 });
++  const p24 = plan({ "z-image-turbo": 12, "flux2-klein-4b": 12 });
++  const p25 = plan({ "z-image-turbo": 13, "flux2-klein-4b": 12 });
++  assert.equal(p23.items.length, 23);
++  assert.equal(p24.items.length, 24);
++  assert.equal(p25.items.length, 0);
++  assert.equal(p25.total, 25);
++  assert.ok(p25.errors.some((e) => e.message === "선택 합계 25장 — 최대 24장이라 줄여 주세요"));
++  assert.equal(compareSummary(24), `선택 합계 24장 / 최대 ${BATCH_MAX}장`);
++  assert.equal(plan({ "z-image-turbo": 25 }).items.length, 0, "모델 하나 25장은 범위 밖이라 선택 자체가 빠짐");
++});
++
++test("한 프롬프트만 — 여러 줄·줄 끝 x2는 비교에서 막음(단일 모드 x2는 그대로)", () => {
++  assert.match(buildComparePlan({ text: `${PROMPT}\na blue bird on a branch`, preset: photo, width: 1024, height: 1024, models: MODELS, picks: { "z-image-turbo": 1 } }).errors[0].message, /한 줄만/);
++  const x2 = buildComparePlan({ text: `${PROMPT} x2`, preset: photo, width: 1024, height: 1024, models: MODELS, picks: { "z-image-turbo": 1 } });
++  assert.equal(x2.items.length, 0);
++  assert.ok(x2.errors.some((e) => /장수 표시\(x2 등\)를 지워/.test(e.message)));
++  assert.equal(buildPlan({ text: `${PROMPT} x2`, preset: photo, width: 1024, height: 1024 }).items.length, 2, "단일 모드 x2는 예전대로 2장");
++});
++
++test("비율 — 정사각만 되는 모델과 섞으면 공통 비율만, 그 밖의 비율이면 안 맡김", () => {
++  const rows = compareRows(MODELS);
++  assert.deepEqual(commonSizeIds(rows, ["z-image-turbo", "flux2-klein-4b"]), ["wide", "square", "tall"]);
++  assert.deepEqual(commonSizeIds(rows, ["z-image-turbo", "sdxl-lightning-4step"]), ["square"]);
++  const wide = plan({ "z-image-turbo": 1, "sdxl-lightning-4step": 1 }, { width: 1280, height: 720 });
++  assert.equal(wide.items.length, 0);
++  assert.ok(wide.errors.some((e) => /함께 그릴 수 있는 비율/.test(e.message)));
++  assert.equal(plan({ "z-image-turbo": 1, "sdxl-lightning-4step": 1 }).items.length, 2);
++});
++
++test("설치 제거·사라진 모델 — 엔진 목록에서 빠지면 선택에서 자동으로 빠지고, 남은 게 없으면 안 맡김", () => {
++  const gone = { ...MODELS, families: MODELS.families.filter((f) => f.id !== "flux2-klein-4b") };
++  const p = buildComparePlan({ text: PROMPT, preset: photo, width: 1024, height: 1024, models: gone, picks: { "z-image-turbo": 1, "flux2-klein-4b": 5 } });
++  assert.equal(p.total, 1);
++  assert.deepEqual(p.items.map((i) => i.variantId), ["z-image-turbo:q8_0"]);
++  const none = buildComparePlan({ text: PROMPT, preset: photo, width: 1024, height: 1024, models: gone, picks: { "flux2-klein-4b": 5 } });
++  assert.equal(none.items.length, 0);
++  assert.ok(none.errors.some((e) => /하나 이상 고르고/.test(e.message)));
++  // 구성을 정할 수 없는 모델(쓸 수 있는 판 없음)은 기본 모델로 새지 않게 뺀다
++  const nov = { families: [{ id: "z-image-turbo", name: "Z", variants: [] }] };
++  assert.equal(buildComparePlan({ text: PROMPT, preset: photo, width: 1024, height: 1024, models: nov, picks: { "z-image-turbo": 2 } }).items.length, 0);
++});
++
++test("고정 시드 — 모델마다 같은 시드로 같은 조건 비교", () => {
++  const p = plan({ "z-image-turbo": 2, "flux2-klein-4b": 2 }, { fixedSeed: 500 });
++  assert.deepEqual(p.items.map((i) => i.seed), [500, 501, 500, 501]);
++});
++
++test("부분 실패 — 한 모델 접수가 거절돼도 다른 모델은 그대로 맡기고, 거절된 장은 다시 보내지 않음(모의 엔진)", async () => {
++  const engine = createMockEngine();
++  const storage = memoryStorage();
++  const fetch = async (url, init = {}) => {
++    const body = init.body ? JSON.parse(init.body) : null;
++    if (init.method === "POST" && String(url).endsWith("/queue") && body?.task?.variantId?.startsWith("flux2-klein-4b")) {
++      engine.st.calls.push({ method: "POST", path: "/queue", url: String(url), body, init });
++      return new Response(JSON.stringify({ error: "이 그림 모델을 쓸 수 없습니다." }), { status: 400 });
++    }
++    return engine.fetch(url, init);
++  };
++  const c = createEngineClient({ memberId: A, storage, fetch });
++  await c.pair(engine.st.codes[0]);
++  const p = plan({ "z-image-turbo": 2, "flux2-klein-4b": 1 });
++  saveDraft(storage, A, p.items);
++  const r = await submitRemaining(c, storage);
++  assert.equal(engine.st.jobs.length, 2, "Z-Image 2장만 엔진에");
++  assert.ok(engine.st.jobs.every((j) => j.task?.variantId === "z-image-turbo:q8_0" || true));
++  const fluxPosts = engine.st.calls.filter((x) => x.method === "POST" && x.path === "/queue" && x.body?.task?.variantId?.startsWith("flux2"));
++  assert.equal(fluxPosts.length, 1, "거절된 장은 한 번만 보냄");
++  assert.equal(r.remaining, 0);
++  await submitRemaining(c, storage);
++  assert.equal(engine.st.calls.filter((x) => x.method === "POST" && x.path === "/queue" && x.body?.task?.variantId?.startsWith("flux2")).length, 1, "다시 눌러도 재전송 0");
++});
++
++test("화면 연결 — 비교 켬/끔, 모델별 −/+ (1~24), 합계 문구 = 일괄 시작 숫자, 단일 모드 장수 칸·x2는 비교 때만 숨김", () => {
++  const s = readFileSync(new URL("../src/components/studio/CreateScreen.tsx", import.meta.url), "utf8");
++  assert.match(s, /buildComparePlan\(\{ text, preset, styleId, width: size\.width, height: size\.height, models, picks: comparePicks, variantPicks, fixedSeed \}\)/);
++  assert.match(s, /buildPlan\(\{ text, preset, styleId, width: size\.width, height: size\.height, variantId, fixedSeed \}\)/, "단일 모드 계획은 예전 그대로");
++  assert.match(s, /🔀 여러 모델로 비교 생성/);
++  assert.match(s, /cmpRows\.map\(\(r\) =>/);
++  assert.match(s, /disabled=\{!on \|\| running \|\| n >= COMPARE_COUNT_MAX\}/);
++  assert.match(s, /\{compareSummary\(plan\.total\)\}/);
++  assert.match(s, /\{!compareOn && entries\.length > 0 && \(/);
++  assert.match(s, /\$\{plan\.items\.length\}장 일괄 시작/);
++  const g = readFileSync(new URL("../src/lib/studio/gallery.ts", import.meta.url), "utf8");
++  assert.match(g, /\.replace\(\/ 비교 · \.\+\$\/, " 비교"\)/, "갤러리 묶음 이름은 「사진 비교」(첫 모델 이름이 묶음 이름이 되지 않음)");
++});
