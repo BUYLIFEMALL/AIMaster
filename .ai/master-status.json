@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T05:38:54.369Z",
+  "checkedAt": "2026-11-27T05:39:29.291Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -8254,10 +8254,10 @@
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "AVS 실제 자산 라우트 AIF 삭제 전후 격리 검수 준비",
-      "status": "dispatched",
-      "delivery": "actual_fixed_route_isolated_mock_execution_sent",
+      "status": "in_progress",
+      "delivery": "actual_fixed_route_isolated_mock_execution_accepted",
       "next": "Video가 실제 고정 AVS GET과 helper로 합성 정상 1행/0행·조회 오류·예외, 캐시 및 서명 횟수를 검증한다.",
-      "evidence": "msg_a3d678f54eb0 / scope msg_4aa641dd7f97 accepted msg_822155dff614. No runtime yet. msg_c566f1b620ef exact product blobs b15e1bc02bcb947d295cdea9f09497ce9fd0e725/82202884e42fe51fe7b82f9dbcf5aef1e4ad31d6 and scope/release cf29ec3a1/e2001529c verified. Isolated execution msg_0f16b5149e48."
+      "evidence": "msg_a3d678f54eb0 / scope msg_4aa641dd7f97 accepted msg_822155dff614. No runtime yet. msg_c566f1b620ef exact product blobs b15e1bc02bcb947d295cdea9f09497ce9fd0e725/82202884e42fe51fe7b82f9dbcf5aef1e4ad31d6 and scope/release cf29ec3a1/e2001529c verified. Isolated execution msg_0f16b5149e48. Owner accepted msg_aab238bd2613; execution result pending."
     },
     {
       "task_id": "AIF-STAGE3-WRITER-INVENTORY",
