@@ -1,0 +1,74 @@
+# 운영 user_api_keys_provider_check 읽기 스냅숏 (esgxyikcnnvmlhygjkth, select only)
+# 읽은 시각(UTC): 2026-11-27 12:21:18.374606+00 · 같은 날 앞선 읽기(약 21시 KST)와 목록 동일
+# 그 시각 운영 user_api_keys 행 364개, 실제 쓰이는 제공자 60종 (개수만, 값·회원 정보 없음)
+# 원문 정의(pg_get_constraintdef) 한 줄:
+CHECK ((provider = ANY ('{bolta_webhook_secret,bolta_api_key,vidu,runway,aliexpress_app_key,aliexpress_app_secret,aliexpress_tracking_id,anthropic,apify,cloudflare_account_id,cloudflare_workers_ai_token,coupang_access_key,coupang_secret_key,coupang_wing_access_key,coupang_wing_secret_key,coupang_wing_user_id,coupang_wing_vendor_id,cronjob_org_api_key,data_go_kr_service_key,domeggook_api_key,elevenlabs,elevenst_api_key,facebook_app_id,facebook_app_secret,fal,fixed_ip_proxy_url,gemini,google_client_id,google_client_secret,groq,huggingface,json2video,kakao_admin_key,kakao_client_secret,kakao_js_key,kakao_rest_api_key,meta_app_id,meta_app_secret,naver_ads_api_key,naver_ads_customer_id,naver_ads_secret_key,naver_client_id,naver_client_secret,ncp_access_key,ncp_secret_key,openai,openrouter,perplexity,pexels,pixabay,replicate,resend_api_key,seoul_opendata_api_key,serpapi,suno,tavily,threads_app_id,threads_app_secret,toss_access_key,toss_publisher_id,toss_secret_key,unsplash,upstage,vworld_api_key,vworld_domain,xai,youtube_api_key}'::text[])))
+# 정렬 목록(한 줄에 하나), 개수 = 67
+aliexpress_app_key
+aliexpress_app_secret
+aliexpress_tracking_id
+anthropic
+apify
+bolta_api_key
+bolta_webhook_secret
+cloudflare_account_id
+cloudflare_workers_ai_token
+coupang_access_key
+coupang_secret_key
+coupang_wing_access_key
+coupang_wing_secret_key
+coupang_wing_user_id
+coupang_wing_vendor_id
+cronjob_org_api_key
+data_go_kr_service_key
+domeggook_api_key
+elevenlabs
+elevenst_api_key
+facebook_app_id
+facebook_app_secret
+fal
+fixed_ip_proxy_url
+gemini
+google_client_id
+google_client_secret
+groq
+huggingface
+json2video
+kakao_admin_key
+kakao_client_secret
+kakao_js_key
+kakao_rest_api_key
+meta_app_id
+meta_app_secret
+naver_ads_api_key
+naver_ads_customer_id
+naver_ads_secret_key
+naver_client_id
+naver_client_secret
+ncp_access_key
+ncp_secret_key
+openai
+openrouter
+perplexity
+pexels
+pixabay
+replicate
+resend_api_key
+runway
+seoul_opendata_api_key
+serpapi
+suno
+tavily
+threads_app_id
+threads_app_secret
+toss_access_key
+toss_publisher_id
+toss_secret_key
+unsplash
+upstage
+vidu
+vworld_api_key
+vworld_domain
+xai
+youtube_api_key
+# 후보 사본 aif_tiktok_shared_credentials_planA.sql 제약 목록과 대조: 후보 69개, 운영에 없는 추가 = tiktok_sandbox_client_key,tiktok_sandbox_client_secret, 운영에서 빠진 것 = 없음
