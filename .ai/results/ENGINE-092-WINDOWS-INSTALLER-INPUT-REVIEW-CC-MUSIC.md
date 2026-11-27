@@ -82,3 +82,12 @@
 ## 이번 작업
 
 - 저장소 밖 사본에서 적용·시험만 했습니다. 공유 엔진·설치판·배포·다운로드·비용은 0입니다.
+
+## 정정 (Master msg_ad0092ada438, 같은 날)
+
+- **RealVisXL 실기 PASS**: Admin msg_ec2fff5b3dca, 1024² 1장 27.9초. Animagine은 계속 미검수입니다.
+- **설치판 공개에 무료이미지 빌드는 필요 없습니다.**
+  - 무료이미지(v1.15 공개 중)는 엔진 최신 정보를 무료음악 사이트의 `https://free-music-studio.buylife.xyz/downloads/engine-latest.json`에서 실행할 때마다 읽습니다(`free-image-studio/src/lib/studio/engineDownload.ts` 5~6줄, 자체 `/api/engine-latest`).
+  - 무료음악 배포 한 번으로 `engine-latest.json`이 0.9.2가 되면, 무료이미지의 「새 엔진」 안내와 받기 주소도 빌드 없이 0.9.2로 바뀝니다.
+  - 무료이미지 웹 빌드는 새 계열 화면·비교 installedOnly 같은 **웹 기능 배포**를 위한 것입니다. 설치판 공개와 분리하고, 그림 담당(Claude-ebiz) 일정과 승인으로 따로 진행합니다.
+- **설치판 공개 승인 요청 비용: Vercel 빌드 1회(무료음악)**. 로컬 설치판 빌드 1회와 다운로드는 무료이고, 유료 호출은 0입니다.
