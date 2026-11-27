@@ -1,19 +1,42 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T14:37:47.359Z",
+  "checkedAt": "2026-11-27T14:40:25.741Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "ENGINE-090-PUMP-SAVE-RECOVERY",
+      "parent_task_id": "ENGINE-090-GATEWAY",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-QA-01",
+      "title": "공용 엔진 시작·완료 저장 실패 복구",
+      "status": "in_progress",
+      "delivery": "recovery_abc_sent_to_single_music_owner",
+      "sha": "18dac3b34",
+      "next": "queue.mjs 한 경로와 독립 저장 회귀 시험 한 경로 점유 확인, A+B+C 보정 제출 후 Mac 독립. 버전·설치판은 해당 단계에 승인 이후.",
+      "evidence": "894b01885 A+B+C. 0.8.9 및 0.9.0 양쪽 모의 진단: 시작 저장 실패는 작업 정체, 완료 저장 실패는 정리 누락과 재실행 시 결과 중복, 비동기 호출에서 미처리 거부. msg_84db6cdbdde3 요청 및 Master 판정, msg_2b9a1ce2a010 전송 접수. 실행 전 저장 실패는 대기/실행 0, 회복 뒤 한 번. 완료 이후 실패는 결과 재실행·중복 정리 없이 저장만 지연 재시도. 별도 큐 진행·단일 타이머·재시도 간격과 이전 접수·멈춤 검수 보존. 강제 종료 D·E, cancel/dismiss 및 main.mjs 제외. 소스 고지 검사 0."
+    },
+    {
+      "task_id": "ENGINE-090-WINDOWS-LOCAL-CANDIDATE",
+      "parent_task_id": "ENGINE-090-GATEWAY",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "공용 엔진 0.9.0 Windows 로컬 설치 후보 및 SHA-256",
+      "status": "waiting_human",
+      "delivery": "conditional_local_build_approval_open",
+      "next": "pump 복구 Mac 독립 통과 및 요청 97b5ceca-73fd-4a78-9643-e3123aebd394 승인 뒤 GT1 로컬 후보 1회. 버전·정확한 소스와 파일 목록·SHA-256을 Master 검토.",
+      "evidence": "msg_84db6cdbdde3. 설치판 로컬 준비 비용 0은 담당 보고. 버전 0.9.0 반영과 Windows 로컬 패키징만 승인 요청. AdminPC 설치·렌더, 운영 엔진 교체, Mac 설치 파일과 외부 공개·Vercel 배포는 후속. 현재 공식 0.8.9."
+    },
     {
       "task_id": "ENGINE-090-PAUSE-COMMIT",
       "parent_task_id": "ENGINE-090-GATEWAY",
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-QA-01",
       "title": "엔진 0.9.0 일시정지 저장 및 같은 범위 멈춤·재개 순서",
-      "status": "reviewing",
-      "delivery": "ordered_pause_candidate_verified_mac_independent_sent",
+      "status": "done",
+      "delivery": "fixed_source_integrated_mac_acceptance_passed",
       "sha": "18dac3b34",
-      "next": "고정 18dac3b34의 저장 순서·실패·재로드·기존 호환을 Mac mini가 독립 검수 1회. 결과 뒤 설치판 단계 판정.",
-      "evidence": "046dde857에서 다른 접수 저장에 실패한 멈춤이 섞임을 직접 재현해 msg_4b48db321e26으로 보정 지시. msg_f8a1d0c57b4c의 4296698d6 두 경로 및 tree 21b31cf2db00b0e1ebf9883147b4628fd280d650, queue blob 4ba88739ef94a01b5f84ac87b79792647c891c20, 시험 blob 993c91002c441c96d64eb689730690bde308fa28. 작성자 집중 29/29×30, 전체 1054 pass/26 skip. Master가 해당 blob을 고정해 멈춤 첫 쓰기 차단 중 재개가 먼저 응답하는 것과 이후 메모리·재로드 true, 디스크 멈춤 1개, 쓰기 1회를 모의 확인했다. 옛 단말 전송은 terminal_not_found, a6be0915-0ca3-4c2b-9d75-6426254ff428. 현재 Music 단말 msg_4a76545c1d7f 전송 접수, 수락·시작 미확인. 기존 취소/삭제 및 pump와 버전·빌드·설치·배포 제외. 새 단말 담당 인수 및 점유 30b79731e 확인. 같은 범위 후속 요청은 앞선 저장 종료 뒤 판단하고 실패 뒤에도 줄을 이어간다. msg_6e0a756861b2, 작성자 33/33×30 및 전체 1058 pass/26 skip. Master 18dac3b3438713baa296aed11612cb7b7d7c18ef 정확 두 경로, git show --check, engine tree 01b7bb9abb847298ce7317439c772709f87af40b, queue 110ae0d6468b6173bbbec24b462cd96815e14113, 시험 dcf126ded06d65f496f8288c743efaab4d8db6ee, diff SHA-256 bb866340ecf90d810f262cf4482d35c52ee2600bcb5447e9c56a77db6f3e2abe 대조. Mac 독립 요청 msg_b328367a93f9 접수, 담당 회신 대기."
+      "next": "18dac3b34 로컬 구현과 독립 검수 완료. 설치판 후속은 ENGINE-090-PUMP-SAVE-RECOVERY 및 ENGINE-090-WINDOWS-LOCAL-CANDIDATE에서 추적.",
+      "evidence": "046dde857에서 다른 접수 저장에 실패한 멈춤이 섞임을 직접 재현해 msg_4b48db321e26으로 보정 지시. msg_f8a1d0c57b4c의 4296698d6 두 경로 및 tree 21b31cf2db00b0e1ebf9883147b4628fd280d650, queue blob 4ba88739ef94a01b5f84ac87b79792647c891c20, 시험 blob 993c91002c441c96d64eb689730690bde308fa28. 작성자 집중 29/29×30, 전체 1054 pass/26 skip. Master가 해당 blob을 고정해 멈춤 첫 쓰기 차단 중 재개가 먼저 응답하는 것과 이후 메모리·재로드 true, 디스크 멈춤 1개, 쓰기 1회를 모의 확인했다. 옛 단말 전송은 terminal_not_found, a6be0915-0ca3-4c2b-9d75-6426254ff428. 현재 Music 단말 msg_4a76545c1d7f 전송 접수, 수락·시작 미확인. 기존 취소/삭제 및 pump와 버전·빌드·설치·배포 제외. 새 단말 담당 인수 및 점유 30b79731e 확인. 같은 범위 후속 요청은 앞선 저장 종료 뒤 판단하고 실패 뒤에도 줄을 이어간다. msg_6e0a756861b2, 작성자 33/33×30 및 전체 1058 pass/26 skip. Master 18dac3b3438713baa296aed11612cb7b7d7c18ef 정확 두 경로, git show --check, engine tree 01b7bb9abb847298ce7317439c772709f87af40b, queue 110ae0d6468b6173bbbec24b462cd96815e14113, 시험 dcf126ded06d65f496f8288c743efaab4d8db6ee, diff SHA-256 bb866340ecf90d810f262cf4482d35c52ee2600bcb5447e9c56a77db6f3e2abe 대조. Mac 독립 요청 msg_b328367a93f9 접수, 담당 회신 대기. msg_0ca3530e62eb: Mac mini Node 24.18.0, 동일 커밋 archive에 데스크톱 포함, engine090 33/33·startupProductRead 21/21, exit 0/실패 0/skip 0. SHA와 tree·두 blob 일치, 로그 SHA-256 9a532dd4f9985be77e80bf6c75378faa8780e19370f73ec4fd05461451645304. 저장 전 미노출, 실패 혼입, 같은 범위 응답/최종 순서, 실패 뒤 진행, 다른 범위, 음악·토큰 회귀 확인. 실제 설치·렌더·운영 미수행. 점유 하위 해제 1b10e5736."
     },
     {
       "task_id": "AIF-TIKTOK-CODE-EXCHANGE-MOCK-LOCAL",
@@ -32,10 +55,10 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-QA-01",
       "title": "엔진 0.9.0 중첩 접수 저장 완료 확인",
-      "status": "reviewing",
-      "delivery": "fixed_candidate_in_combined_mac_qa",
-      "next": "고정 18dac3b34의 저장 순서·실패·재로드·기존 호환을 Mac mini가 독립 검수 1회. 결과 뒤 설치판 단계 판정.",
-      "evidence": "msg_5997b3721a93 / Master queue.mjs add와 gateway queued:true 소스 / msg_3e23449d17e6. queue.mjs·engine090.test.mjs만, 저장 전 가시성/펌프 차단·실패 두 요청 처리·독립 범위/음악 보존. 설치판·버전·배포 0. msg_3268ab874551, 98be94133 정확 두 경로·git show --check, tree 1325cc1d61a3157831d2befad0183bceca0a6aca. 담당 집중 21/21×40·전체 1046 pass/26 skip. Master 동일 queue blob 88b2c116fe1dde3eed22461ed5ceab0b24755c95에 서로 다른 두 범위 요청, 두 번째 rename EIO를 주입해 A fulfilled, B save reject, 디스크 [A,B], 메모리 [A] 직접 재현(격리 임시 파일 삭제). msg_68b71096e4a6 기존 queue.mjs·engine090.test.mjs 두 경로 보정, 성공/실패 두 순서 및 재로드. 설치판/업데이트/배포 중단 유지. msg_3583464e0038 / 046dde857 엔진 tree 4616dfd4b2780294506d4b838ae166594d712195, queue blob 616b3c66e94269fcb1475f732cc987135863efb4, 시험 blob 9679d591fbae9365068eb83ac4a1ae3d40a994de 및 두 경로 확인. 담당 집중 25/25×30, 엔진 전체 1050 pass/26 skip. 같은 범위 접수+멈춤을 겹쳐 멈춤 저장만 실패시키면 디스크에 실패한 멈춤이 남는 별도 문제를 직접 확인하여 ENGINE-090-PAUSE-COMMIT으로 연결했다. 기존 접수 보정은 18dac3b34 합본에 보존. Mac 이전 실패 재현 반복 없이 최종 합본 독립 요청 msg_b328367a93f9에 함께 포함.",
+      "status": "done",
+      "delivery": "fixed_source_integrated_mac_acceptance_passed",
+      "next": "18dac3b34 로컬 구현과 독립 검수 완료. 설치판 후속은 ENGINE-090-PUMP-SAVE-RECOVERY 및 ENGINE-090-WINDOWS-LOCAL-CANDIDATE에서 추적.",
+      "evidence": "msg_5997b3721a93 / Master queue.mjs add와 gateway queued:true 소스 / msg_3e23449d17e6. queue.mjs·engine090.test.mjs만, 저장 전 가시성/펌프 차단·실패 두 요청 처리·독립 범위/음악 보존. 설치판·버전·배포 0. msg_3268ab874551, 98be94133 정확 두 경로·git show --check, tree 1325cc1d61a3157831d2befad0183bceca0a6aca. 담당 집중 21/21×40·전체 1046 pass/26 skip. Master 동일 queue blob 88b2c116fe1dde3eed22461ed5ceab0b24755c95에 서로 다른 두 범위 요청, 두 번째 rename EIO를 주입해 A fulfilled, B save reject, 디스크 [A,B], 메모리 [A] 직접 재현(격리 임시 파일 삭제). msg_68b71096e4a6 기존 queue.mjs·engine090.test.mjs 두 경로 보정, 성공/실패 두 순서 및 재로드. 설치판/업데이트/배포 중단 유지. msg_3583464e0038 / 046dde857 엔진 tree 4616dfd4b2780294506d4b838ae166594d712195, queue blob 616b3c66e94269fcb1475f732cc987135863efb4, 시험 blob 9679d591fbae9365068eb83ac4a1ae3d40a994de 및 두 경로 확인. 담당 집중 25/25×30, 엔진 전체 1050 pass/26 skip. 같은 범위 접수+멈춤을 겹쳐 멈춤 저장만 실패시키면 디스크에 실패한 멈춤이 남는 별도 문제를 직접 확인하여 ENGINE-090-PAUSE-COMMIT으로 연결했다. 기존 접수 보정은 18dac3b34 합본에 보존. Mac 이전 실패 재현 반복 없이 최종 합본 독립 요청 msg_b328367a93f9에 함께 포함. msg_0ca3530e62eb: Mac mini Node 24.18.0, 동일 커밋 archive에 데스크톱 포함, engine090 33/33·startupProductRead 21/21, exit 0/실패 0/skip 0. SHA와 tree·두 blob 일치, 로그 SHA-256 9a532dd4f9985be77e80bf6c75378faa8780e19370f73ec4fd05461451645304. 저장 전 미노출, 실패 혼입, 같은 범위 응답/최종 순서, 실패 뒤 진행, 다른 범위, 음악·토큰 회귀 확인. 실제 설치·렌더·운영 미수행. 점유 하위 해제 1b10e5736.",
       "sha": "046dde857"
     },
     {
@@ -46,8 +69,8 @@
       "title": "기존 pump의 시작·완료 저장 실패 영향 대조",
       "status": "done",
       "delivery": "existing_failure_reproduction_report_received_followup_sequenced_after_acceptance_fix",
-      "next": "중첩 접수 보정과 겹치지 않게 기존 pump의 시작·완료 저장 실패 복구안을 따로 판정한다.",
-      "evidence": "msg_f4e36b51a396 / msg_030d1df9627c / msg_3e23449d17e6. 기존에도 가능, 실제 실측·제품 수정 없음. msg_2a5c5b1c85cd. Master 결과 단일 문서 SHA 30e2a2ff7ccb8b40fb1d1a3e975f262509440376acee33b0d535cf7fc75fe184. 작성자 기존 0.8.9·0.9.0 두 판 각 6 재현: 시작 실패 시 메모리 running·디스크 queued, 상대 큐 진행 대기. 완료 실패 시 이미 결과 생성·onFinished 생략·디스크 running, 재시작 뒤 중복 가능, 자식 프로세스 종료 1 보고. 제품 변경 없음.",
+      "next": "독립 완료한 순서 보정 이후 ENGINE-090-PUMP-SAVE-RECOVERY에서 A+B+C를 단일 담당으로 적용한다.",
+      "evidence": "msg_f4e36b51a396 / msg_030d1df9627c / msg_3e23449d17e6. 기존에도 가능, 실제 실측·제품 수정 없음. msg_2a5c5b1c85cd. Master 결과 단일 문서 SHA 30e2a2ff7ccb8b40fb1d1a3e975f262509440376acee33b0d535cf7fc75fe184. 작성자 기존 0.8.9·0.9.0 두 판 각 6 재현: 시작 실패 시 메모리 running·디스크 queued, 상대 큐 진행 대기. 완료 실패 시 이미 결과 생성·onFinished 생략·디스크 running, 재시작 뒤 중복 가능, 자식 프로세스 종료 1 보고. 제품 변경 없음. msg_84db6cdbdde3 판정 요청을 받고 Master가 테스트 근거의 결과 중복과 실행 정체를 평가하여 0.9.0 설치판 앞에 보정 배정 msg_2b9a1ce2a010.",
       "sha": "894b01885"
     },
     {
@@ -79,11 +102,11 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-QA-01",
       "title": "공용 엔진 0.9.0 그림 범위 대기열·연결 제어",
-      "status": "reviewing",
-      "delivery": "fixed_joint_candidate_pending_mac_independent_acceptance",
-      "next": "고정 18dac3b34의 저장 순서·실패·재로드·기존 호환을 Mac mini가 독립 검수 1회. 결과 뒤 설치판 단계 판정.",
-      "evidence": "CMD-20261127-026, 사용자 「진행해」 전언 msg_df290d3ac2b2, 설계 799fbf836 §1~5·정지 재시작 유지, 등록 d573d9406. engine/src/{gateway,queue,security,main}.mjs 및 engine/tests/engine090.test.mjs. 데스크톱 보정 3980ed71f 로컬. 순서 queued 구분·접수 번호/정리·자기 토큰 폐기·범위 정지/재개. ECOM 전달 msg_772b42960578→수락 msg_857e574a4a82. 0.8.6~0.8.9 호환 유지·신규 기능 표시는 별도. 버전/설치판/공개/웹 배포 미승인. msg_f4e36b51a396, engine tree 8b7e38886c0a1fecd7240bfe7fffbb2acb65aef5, 제품 4+시험 2. 추가 점유 edca395b5의 startupProductRead 두 가짜 환경 줄은 기존 데스크톱 3980ed71f 대응. 작성자 1042 pass, 26 skip, 0 fail 및 고지 0. Mac msg_4ee53e8bae13→msg_5997b3721a93 PG 아님 Node 모의 17+21, 최초 archive 데스크톱 누락은 동일 커밋 파일 추가 후 해결. 중첩 접수 저장 전에 queued 성공할 수 있는 발견을 소스 대조, msg_3e23449d17e6 보정 배정. 버전/설치판/GUI/실 렌더·배포 0. 98be94133 담당·Master 범위 확인. 독립 접수의 두 번째 저장 실패 후 디스크에 남는 현상을 Master 임시 시험에서 확인했고 msg_68b71096e4a6 보정 배정. 894b01885의 0.8.9/0.9.0 pump 별건 자료 수신. 기존 제품 공개 변경 없음. 046dde857 접수 확정과 4296698d6 멈춤 실패 격리 보정을 대조했다. Master의 차단 저장 시험에서 후속 재개가 먼저 답하고 마지막 디스크·메모리·재로드는 멈춤으로 남아 같은 범위 순서 보정 요청 msg_4a76545c1d7f. 기존 정식 0.8.9, 설치판 대기. 18dac3b34가 앞선 저장 완료 뒤 멈춤·재개를 접수 순서로 판정. Mac 최종 합본 검수 단일 요청 msg_b328367a93f9, 빌드·버전·설치·배포 미실행.",
-      "sha": "56f50ebdb"
+      "status": "done",
+      "delivery": "fixed_source_integrated_mac_acceptance_passed",
+      "next": "18dac3b34 로컬 구현과 독립 검수 완료. 설치판 후속은 ENGINE-090-PUMP-SAVE-RECOVERY 및 ENGINE-090-WINDOWS-LOCAL-CANDIDATE에서 추적.",
+      "evidence": "CMD-20261127-026, 사용자 「진행해」 전언 msg_df290d3ac2b2, 설계 799fbf836 §1~5·정지 재시작 유지, 등록 d573d9406. engine/src/{gateway,queue,security,main}.mjs 및 engine/tests/engine090.test.mjs. 데스크톱 보정 3980ed71f 로컬. 순서 queued 구분·접수 번호/정리·자기 토큰 폐기·범위 정지/재개. ECOM 전달 msg_772b42960578→수락 msg_857e574a4a82. 0.8.6~0.8.9 호환 유지·신규 기능 표시는 별도. 버전/설치판/공개/웹 배포 미승인. msg_f4e36b51a396, engine tree 8b7e38886c0a1fecd7240bfe7fffbb2acb65aef5, 제품 4+시험 2. 추가 점유 edca395b5의 startupProductRead 두 가짜 환경 줄은 기존 데스크톱 3980ed71f 대응. 작성자 1042 pass, 26 skip, 0 fail 및 고지 0. Mac msg_4ee53e8bae13→msg_5997b3721a93 PG 아님 Node 모의 17+21, 최초 archive 데스크톱 누락은 동일 커밋 파일 추가 후 해결. 중첩 접수 저장 전에 queued 성공할 수 있는 발견을 소스 대조, msg_3e23449d17e6 보정 배정. 버전/설치판/GUI/실 렌더·배포 0. 98be94133 담당·Master 범위 확인. 독립 접수의 두 번째 저장 실패 후 디스크에 남는 현상을 Master 임시 시험에서 확인했고 msg_68b71096e4a6 보정 배정. 894b01885의 0.8.9/0.9.0 pump 별건 자료 수신. 기존 제품 공개 변경 없음. 046dde857 접수 확정과 4296698d6 멈춤 실패 격리 보정을 대조했다. Master의 차단 저장 시험에서 후속 재개가 먼저 답하고 마지막 디스크·메모리·재로드는 멈춤으로 남아 같은 범위 순서 보정 요청 msg_4a76545c1d7f. 기존 정식 0.8.9, 설치판 대기. 18dac3b34가 앞선 저장 완료 뒤 멈춤·재개를 접수 순서로 판정. Mac 최종 합본 검수 단일 요청 msg_b328367a93f9, 빌드·버전·설치·배포 미실행. msg_0ca3530e62eb: Mac mini Node 24.18.0, 동일 커밋 archive에 데스크톱 포함, engine090 33/33·startupProductRead 21/21, exit 0/실패 0/skip 0. SHA와 tree·두 blob 일치, 로그 SHA-256 9a532dd4f9985be77e80bf6c75378faa8780e19370f73ec4fd05461451645304. 저장 전 미노출, 실패 혼입, 같은 범위 응답/최종 순서, 실패 뒤 진행, 다른 범위, 음악·토큰 회귀 확인. 실제 설치·렌더·운영 미수행. 점유 하위 해제 1b10e5736.",
+      "sha": "18dac3b34"
     },
     {
       "task_id": "FREE-IMAGE-V111-FOLDER-PICK-PATH-QA",
@@ -13255,6 +13278,11 @@
   ],
   "humanActions": [
     {
+      "condition": "공용 엔진 0.9.0 버전 반영과 Windows 로컬 설치 후보 1회",
+      "action": "요청함 97b5ceca-73fd-4a78-9643-e3123aebd394 또는 채팅 「0.9.0 로컬 설치 후보 진행」",
+      "recommendation": "pump 저장 실패 복구 독립 통과 조건으로 Claude-music 버전 반영·GT1 Windows 로컬 후보 1회와 파일 목록·SHA-256만 승인. 설치·실제 렌더·Mac 후보·공개·Vercel 제외."
+    },
+    {
       "condition": "B2B S70 기존 Lab 읽기 권한 인계",
       "action": "요청함 07b9c050-e904-4812-8ad8-59d1753003b2에서 기존 Lab SQL 편집기를 연결하거나 권한 보유자가 적용 이력·준비 여부를 전달",
       "recommendation": "0105~0108 이력과 승인 시험 자료 충족 여부만. 실제 업로드 5경로는 담당 확인, 재빌드 시작 없음. 계정·키 원문 제외."
@@ -14195,10 +14223,10 @@
     },
     {
       "owner": "CC-MUSIC-01",
-      "state": "현재 단말·두 파일 점유 30b79731e와 최종 순서 보정 18dac3b34를 확인했다.",
-      "next": "고정 18dac3b34의 저장 순서·실패·재로드·기존 호환을 Mac mini가 독립 검수 1회. 결과 뒤 설치판 단계 판정.",
-      "evidence": "msg_6e0a756861b2 / 18dac3b34 / msg_b328367a93f9",
-      "reviewedAt": "2026-11-27T14:37:47.359Z",
+      "state": "고정 18dac3b34의 독립 합격. 기존 pump 저장 실패 복구를 별도 배정했다.",
+      "next": "A+B+C 로컬 보정 뒤 Mac 독립을 받는다. Windows 설치 후보는 조건부 관리자 승인 단계.",
+      "evidence": "msg_0ca3530e62eb / msg_84db6cdbdde3 / msg_2b9a1ce2a010 / 97b5ceca",
+      "reviewedAt": "2026-11-27T14:40:25.741Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
@@ -14219,10 +14247,10 @@
     },
     {
       "owner": "CX-QA-01",
-      "state": "Mac mini 단말 연결과 0.9.0 고정 합본 독립 검수 전송을 확인했다.",
-      "next": "18dac3b34의 같은 범위 상태 순서와 실패·재로드·기존 호환을 독립 검수 뒤 근거를 반환한다.",
-      "evidence": "term_2fdeb224-7ad6-496e-b231-fd85571af95a / msg_b328367a93f9",
-      "reviewedAt": "2026-11-27T14:37:47.359Z",
+      "state": "고정 18dac3b34에서 54/54 Mac 독립 검수 합격.",
+      "next": "기존 pump 보정 고정본이 도착한 뒤 해당 저장 실패와 정상 흐름만 검수한다.",
+      "evidence": "msg_0ca3530e62eb / 로그 sha256 9a532dd4f9985be77e80bf6c75378faa8780e19370f73ec4fd05461451645304",
+      "reviewedAt": "2026-11-27T14:40:25.741Z",
       "evidenceLevel": "Master audited disclosed evidence and delivery separately from actual execution."
     },
     {
