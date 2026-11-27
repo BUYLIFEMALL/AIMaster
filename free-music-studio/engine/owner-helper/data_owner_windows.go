@@ -21,8 +21,6 @@ const (
 	dataOwnerFormat     = "aimaster-data-owner-v1"
 	dataOwnerBusy       = "busy"
 	dataOwnerNeedsCheck = "needs-check"
-	dataOwnerMaxBytes   = 160
-	ntFileOpenIf        = 3
 	statusSharing       = 0xC0000043
 	classStandardInfo   = 1
 )
@@ -35,7 +33,7 @@ type dataOwnerFileInfo struct {
 	_                [2]byte
 }
 
-// dataOwnerLock belongs to one serialized controller. No protocol command exposes it.
+// dataOwnerLock belongs to one serialized controller and never exposes its handles.
 type dataOwnerLock struct {
 	dirs                     []syscall.Handle
 	file                     syscall.Handle
@@ -63,6 +61,10 @@ func dataOwnerNTFS(h syscall.Handle) bool {
 
 // Pin every path component. The next name is opened relative to its verified parent.
 func openDataOwnerDirs(dir, wantID string) ([]syscall.Handle, bool) {
+	return openDataOwnerDirsWithAccess(dir, wantID, fileAddFile)
+}
+
+func openDataOwnerDirsWithAccess(dir, wantID string, writeAccess uint32) ([]syscall.Handle, bool) {
 	if !validNonzeroID(wantID) || !validPath(dir) || len(dir) <= 3 ||
 		dir[1:3] != `:\` || strings.Contains(dir, "/") || filepath.Clean(dir) != dir ||
 		!strings.ContainsRune("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", rune(dir[0])) {
@@ -105,7 +107,7 @@ func openDataOwnerDirs(dir, wantID string) ([]syscall.Handle, bool) {
 	for i, part := range parts {
 		access := uint32(readDir)
 		if i == len(parts)-1 {
-			access |= fileAddFile
+			access |= writeAccess
 		}
 		child, opened, status, code := openRelativeChild(h, part, access, shareDir, ntFileDirectoryFile, ntFileOpen)
 		if status != 0 || code != "" {
@@ -196,22 +198,48 @@ func (o *dataOwnerLock) writeState(state string) bool {
 	return ok && bytes.Equal(actual, want)
 }
 
-// The bounded W5 listing is sufficient in the isolated fixture. An unknown entry fails closed.
+// Fail closed on incomplete listings and known or unrecognized work records.
 func (o *dataOwnerLock) withoutWork() bool {
 	dir := o.dirs[len(o.dirs)-1]
 	volume, _, _ := strings.Cut(o.dirID, ":")
 	items, code := scanTargetChildren(dir, volume)
-	if code != "" || verifyDirectory(dir, o.path, o.dirID) != "" {
+	if code != "" || !validTargetChildren(items, volume) || verifyDirectory(dir, o.path, o.dirID) != "" {
 		return false
 	}
+	foundLock := false
 	for _, entry := range items {
 		name := strings.ToLower(entry.Name)
+		if o.file != 0 && name == dataOwnerFile {
+			if entry != (targetChild{Name: dataOwnerFile, Kind: "file", ID: o.fileID}) {
+				return false
+			}
+			foundLock = true
+		}
 		if name == "model-root-move.json" || strings.HasPrefix(name, ".model-root-move.") ||
 			strings.HasPrefix(name, ".aimaster-move-") || name == adoptLockName {
 			return false
 		}
 	}
-	return true
+	return o.file == 0 || foundLock
+}
+
+func (o *dataOwnerLock) identifyFile(expectedID string) (int, bool) {
+	id, size, ok := inspectDataOwnerFile(o.file, o.path, o.dirID)
+	if !ok || (expectedID != "" && id != expectedID) ||
+		syscall.SetHandleInformation(o.file, syscall.HANDLE_FLAG_INHERIT, 0) != nil {
+		return 0, false
+	}
+	o.fileID = id
+	return size, true
+}
+
+func (o *dataOwnerLock) arm() bool {
+	var nonce [16]byte
+	if _, err := rand.Read(nonce[:]); err != nil {
+		return false
+	}
+	o.run = hex.EncodeToString(nonce[:])
+	return o.writeState("armed") && o.owns()
 }
 
 // acquireDataOwner attempts one claim. First creation requires explicit approval and no known work evidence.
@@ -231,7 +259,10 @@ func acquireDataOwner(dir, expectedID string, initialize bool) (*dataOwnerLock, 
 	const access = syscall.GENERIC_READ | syscall.GENERIC_WRITE
 	file, disposition, status, code := openRelativeChild(h, dataOwnerFile, access, 0, ntFileNonDirectoryFile, ntFileOpen)
 	if code == "" && (status == statusObjectNameNotFound || status == statusNoSuchFile) && initialize && o.withoutWork() {
-		file, disposition, status, code = openRelativeChild(h, dataOwnerFile, access, 0, ntFileNonDirectoryFile, ntFileOpenIf)
+		file, disposition, status, code = openRelativeChild(h, dataOwnerFile, access, 0, ntFileNonDirectoryFile, ntFileCreate)
+		if status == statusNameCollision && code == "" {
+			return nil, dataOwnerBusy
+		}
 	}
 	if status == statusSharing && code == "" {
 		return nil, dataOwnerBusy
@@ -240,11 +271,10 @@ func acquireDataOwner(dir, expectedID string, initialize bool) (*dataOwnerLock, 
 		return nil, dataOwnerNeedsCheck
 	}
 	o.file = file
-	id, size, ok := inspectDataOwnerFile(file, dir, expectedID)
-	if !ok || syscall.SetHandleInformation(file, syscall.HANDLE_FLAG_INHERIT, 0) != nil {
+	size, ok := o.identifyFile("")
+	if !ok {
 		return nil, dataOwnerNeedsCheck
 	}
-	o.fileID = id
 	switch disposition {
 	case ntFileOpened:
 		record, verified := o.read()
@@ -258,15 +288,7 @@ func acquireDataOwner(dir, expectedID string, initialize bool) (*dataOwnerLock, 
 	default:
 		return nil, dataOwnerNeedsCheck
 	}
-	if !o.withoutWork() {
-		return nil, dataOwnerNeedsCheck
-	}
-	var nonce [16]byte
-	if _, err := rand.Read(nonce[:]); err != nil {
-		return nil, dataOwnerNeedsCheck
-	}
-	o.run = hex.EncodeToString(nonce[:])
-	if !o.writeState("armed") || !o.owns() {
+	if !o.withoutWork() || !o.arm() {
 		return nil, dataOwnerNeedsCheck
 	}
 	keep = true

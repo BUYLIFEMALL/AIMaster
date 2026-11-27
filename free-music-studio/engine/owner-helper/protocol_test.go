@@ -65,6 +65,63 @@ func TestVersion(t *testing.T) {
 	}
 }
 
+func TestOwnerLeaseV2Protocol(t *testing.T) {
+	var out bytes.Buffer
+	input := "{\"id\":1,\"op\":\"version\"}\n"
+	vol := (&call{}).vol("")
+	if err := runOwnerHelper(nil, strings.NewReader(input), &out, vol); err != nil {
+		t.Fatal(err)
+	}
+	if want := append(HandleLine([]byte(strings.TrimSuffix(input, "\n")), vol), '\n'); !bytes.Equal(out.Bytes(), want) {
+		t.Fatalf("default v1 stream response changed: %s", &out)
+	}
+	out.Reset()
+	if err := runOwnerHelper([]string{ownerLeaseArg}, strings.NewReader(input), &out, vol); err != nil {
+		t.Fatal(err)
+	}
+	ops := `"version"`
+	if runtime.GOOS == "windows" {
+		ops += `,"acquireDataOwner","registerDataOwner","checkDataOwner","releaseDataOwner"`
+	}
+	if want := `{"id":1,"ok":true,"result":{"version":"r7","protocol":2,"ops":[` + ops + "]}}\n"; out.String() != want {
+		t.Fatalf("unexpected v2 version: %s", &out)
+	}
+	register := `{"id":2,"op":"registerDataOwner","args":{"parent":` + q(absSample()) + `,"parentId":"11:10"}}`
+	if reply := decode(t, HandleLine([]byte(register), vol)); reply["code"] != CodeBadOp {
+		t.Fatalf("v1 made registration available: %v", reply)
+	}
+	if runtime.GOOS != "windows" {
+		out.Reset()
+		if err := runOwnerHelper([]string{ownerLeaseArg}, strings.NewReader(register+"\n"), &out, vol); err != nil {
+			t.Fatal(err)
+		}
+		if want := "{\"id\":2,\"ok\":false,\"code\":\"UNPROVABLE\"}\n"; out.String() != want {
+			t.Fatalf("unexpected unsupported host response: %s", &out)
+		}
+	}
+	for _, tc := range []struct{ line, code string }{
+		{`{"id":2,"op":"mkdirOwned"}`, CodeBadOp},
+		{`{"id":2,"op":"version","args":{"protocol":2}}`, CodeBadArgs},
+		{`{"id":2,"op":"registerDataOwner","args":{"parent":` + q(absSample()) + `,"parentId":null}}`, CodeBadArgs},
+		{strings.Replace(register, `"parentId":"11:10"`, `"parentId":"11:10","parentId":"11:10"`, 1), CodeBadArgs},
+		{strings.Replace(register, `"parentId":"11:10"`, `"parentId":"11:10","name":"FreeMusicEngine"`, 1), CodeBadArgs},
+		{`{"id":2,"op":"acquireDataOwner","args":{"parent":` + q(absSample()) + `,"parentId":"11:10","dirId":"12:1","lockId":"11:11","clean":"evidence"}}`, CodeBadArgs},
+		{`{"id":2,"op":"acquireDataOwner","args":{"parent":` + q(absSample()) + `,"parentId":"11:10","dirId":"11:11","lockId":"11:11","clean":"evidence"}}`, CodeBadArgs},
+		{`{"id":2,"op":"checkDataOwner","args":{"nonce":"wrong"}}`, CodeBadArgs},
+		{`{"id":2,"op":"releaseDataOwner","args":{"nonce":"` + strings.Repeat("a", 32) + `","outcome":"retry"}}`, CodeBadArgs},
+	} {
+		if _, code := parseOwnerLeaseRequest([]byte(tc.line)); code != tc.code {
+			t.Errorf("expected %s for %s, got %s", tc.code, tc.line, code)
+		}
+	}
+	for _, partial := range []string{strings.TrimSuffix(input, "\n"), strings.Repeat(" ", MaxLine+1) + "\n"} {
+		out.Reset()
+		if err := runOwnerHelper([]string{ownerLeaseArg}, strings.NewReader(partial), &out, vol); err != errOwnerLease || out.Len() != 0 {
+			t.Fatal("incomplete or overlong v2 request received a response")
+		}
+	}
+}
+
 func startupEvidenceLine(phase, extra string) string {
 	return `{"id":5,"op":"readStartupEvidence","args":{"phase":` + q(phase) +
 		`,"parent":` + q(absSample()) + `,"parentId":"11:99"` + extra + `}}`

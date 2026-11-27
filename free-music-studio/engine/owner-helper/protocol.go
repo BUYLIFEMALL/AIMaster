@@ -39,7 +39,124 @@ const (
 	CodeIO            = "IO"
 	CodeOwnerMismatch = "OWNER_MISMATCH"
 	CodeEEXIST        = "EEXIST"
+	CodeBusy          = "BUSY"
+	CodeNeedsCheck    = "NEEDS_CHECK"
 )
+
+// The v2 lease uses a dedicated stream. The default v1 stream retains its
+// version, operation list, and per-request behavior.
+const (
+	ownerLeaseArg      = "--owner-lease-v2"
+	ownerLeaseAcquire  = "acquireDataOwner"
+	ownerLeaseRegister = "registerDataOwner"
+	ownerLeaseCheck    = "checkDataOwner"
+	ownerLeaseRelease  = "releaseDataOwner"
+)
+
+type ownerLeaseRequest struct {
+	id                            *int64
+	op, parent, parentID, dirID   string
+	lockID, clean, nonce, outcome string
+}
+
+type ownerLeaseProof struct {
+	ParentID string `json:"parentId"`
+	DirID    string `json:"dirId"`
+	LockID   string `json:"lockId"`
+	Nonce    string `json:"nonce"`
+}
+
+type ownerLeaseReleaseResult struct {
+	State string `json:"state"`
+}
+
+type ownerLease interface {
+	proof() ownerLeaseProof
+	owns() bool
+	releaseClean() bool
+	close() bool
+}
+
+func ownerLeaseVersion() versionResult {
+	ops := []string{"version"}
+	if ownerLeaseSupported {
+		ops = append(ops, ownerLeaseAcquire, ownerLeaseRegister, ownerLeaseCheck, ownerLeaseRelease)
+	}
+	return versionResult{Version: "r7", Protocol: 2, Ops: ops}
+}
+
+func parseOwnerLeaseRequest(line []byte) (req ownerLeaseRequest, code string) {
+	if !utf8.Valid(line) || bytes.ContainsRune(line, '\r') {
+		return req, CodeBadArgs
+	}
+	top, ok := strictObject(line, map[string]bool{"id": true, "op": true, "args": true})
+	if !ok {
+		return req, CodeBadArgs
+	}
+	id, ok := parseID(top["id"])
+	if !ok {
+		return req, CodeBadArgs
+	}
+	req.id = &id
+	if json.Unmarshal(top["op"], &req.op) != nil || req.op == "" {
+		return req, CodeBadArgs
+	}
+	var fields map[string]*string
+	switch req.op {
+	case "version":
+		if _, hasArgs := top["args"]; !hasArgs {
+			return req, ""
+		}
+	case ownerLeaseRegister:
+		fields = map[string]*string{"parent": &req.parent, "parentId": &req.parentID}
+	case ownerLeaseAcquire:
+		fields = map[string]*string{"parent": &req.parent, "parentId": &req.parentID, "dirId": &req.dirID,
+			"lockId": &req.lockID, "clean": &req.clean}
+	case ownerLeaseCheck:
+		fields = map[string]*string{"nonce": &req.nonce}
+	case ownerLeaseRelease:
+		fields = map[string]*string{"nonce": &req.nonce, "outcome": &req.outcome}
+	default:
+		return req, CodeBadOp
+	}
+	allowed := make(map[string]bool, len(fields))
+	for name := range fields {
+		allowed[name] = true
+	}
+	args, ok := strictObject(top["args"], allowed)
+	if !ok || len(args) != len(fields) {
+		return req, CodeBadArgs
+	}
+	for name, dest := range fields {
+		if json.Unmarshal(args[name], dest) != nil || *dest == "" {
+			return req, CodeBadArgs
+		}
+	}
+	switch req.op {
+	case ownerLeaseAcquire, ownerLeaseRegister:
+		if !validPath(req.parent) || filepath.Clean(req.parent) != req.parent || !validNonzeroID(req.parentID) {
+			return req, CodeBadArgs
+		}
+		if req.op == ownerLeaseAcquire {
+			volume, _, _ := strings.Cut(req.parentID, ":")
+			if !validNonzeroID(req.dirID) || !validNonzeroID(req.lockID) || req.dirID == req.lockID ||
+				req.dirID == req.parentID || req.lockID == req.parentID || !strings.HasPrefix(req.dirID, volume+":") ||
+				!strings.HasPrefix(req.lockID, volume+":") || len(req.clean) > dataOwnerMaxBytes {
+				return req, CodeBadArgs
+			}
+		}
+	case ownerLeaseCheck, ownerLeaseRelease:
+		if !ownerLeaseNoncePattern.MatchString(req.nonce) ||
+			(req.op == ownerLeaseRelease && req.outcome != "unknown" && req.outcome != "clean") {
+			return req, CodeBadArgs
+		}
+	}
+	return req, ""
+}
+
+const dataOwnerMaxBytes = 160
+
+var ownerLeaseNoncePattern = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
 // W1 허용 이름 — modelRoot.mjs NAMES_089.image·music 고정값 두 개만(Master msg_ed287f2582cc)
 var ownedNames = map[string]bool{"Image_Model": true, "Music_Model": true}
