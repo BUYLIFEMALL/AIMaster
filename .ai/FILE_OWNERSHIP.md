@@ -1934,3 +1934,4 @@ MOV-MVS-ARCHIVE-DELETE-DB-ERROR-LOCAL / CC-MOVIE-01 Claude-video 해제: 점유 
 FMS-SONG-ETA / CC-MUSIC-01 Claude-music 해제: 9ec47364a(미배포 대기).
 FMS-SONG-ETA-FIX / CC-MUSIC-01 Claude-music: Codex-test msg_9205d9adde05 경계 FAIL 보완(진행 중 항목 섞이면 정렬 깨짐). free-music-studio/src/lib/songEta.ts·tests/songEta.test.mjs만. 배포 0.
 FMS-SONG-ETA-FIX / CC-MUSIC-01 Claude-music 해제: 33726d3ec(미배포, 9ec47364a와 함께 v1.73).
+ENGINE-UPDATE-UI-APPLY / CC-MUSIC-01 Claude-music: Master msg_48ab69439ed8 승인. 패치 sha beb8f073(독립 8/8 msg_25c27d805a6a)을 free-music-studio/desktop/main.cjs·desktop/status.html 두 경로에만 반영. desktop/build/icon.png(다른 세션 미커밋) 보존. 빌드·배포 0.
