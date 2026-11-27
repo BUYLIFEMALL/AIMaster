@@ -1876,3 +1876,5 @@ MOV-Q07-STORYBOARD-NOTICE / CC-MOVIE-01 해제: 점유 c99f4a542, 결과 44a093f
 MOV-Q07-STORYBOARD-LOCAL / CC-MOVIE-01 등록: Master msg_58f2224f0ce9, 순서 2e00b5933. cinematic-storyboard-studio/src/proxy.ts 고정 패치 반영 한 경로 및 결과 .ai/results/MOV-Q07-STORYBOARD-NOTICE-CC-MOVIE-01.md 한 절. AG-UI는 이 점유 해제 뒤. 운영·빌드·배포 없음.
 
 MOV-Q07-STORYBOARD-LOCAL / CC-MOVIE-01 해제: 점유 ac7e1fb9d, 제품 be6cf3a98, 기록 d6a8a2c82. proxy.ts 단일 파일 및 고정 blob 일치, 대상 clean·고지 보완 0. AG-UI 후순번 인계 가능.
+
+MOV-AVS-APPROVAL-INPUTS / CC-MOVIE-01 등록: Master msg_328a54e7f873. .ai/results/MOV-AVS-APPROVAL-INPUTS-CC-MOVIE-01.md에 운영 지문과 후속 승인 검수 입력만 기록. 제품·운영·시험·빌드 없음.
