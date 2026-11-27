@@ -1,8 +1,75 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T17:57:12.616Z",
+  "checkedAt": "2026-11-27T18:14:33.887Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "BLOG-KEYWORD-PUBLIC-NOTICE-NEXT-RELEASE",
+      "parent_task_id": "BLOG-KEYWORD-V114-RELEASE-CANDIDATE",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "키워드 다음 운영 후보에 저작권·검색 고지 포함",
+      "status": "blocked",
+      "delivery": "public_notice_404_reproduced_next_approved_release_gate",
+      "next": "다음 승인 키워드 배포에서 NOTICE, public/ai.txt, public/robots.txt의 입력·HTTP 확인. 공유 v1.14 기록은 진행.",
+      "evidence": "msg_4fe6151c0ca7·msg_5ebc4cbf6aab. 공유 9810804f1 검사 고칠 곳 0. v1.14 고정 배포 입력에 누락, 두 응답 404. 0번 규칙에 따라 고지만의 별도 배포 없음. 팀 archive 검증과 위젯 함께 확인."
+    },
+    {
+      "task_id": "ENGINE-SDXL-ADMIN-SMOKE-PACKET",
+      "parent_task_id": "ENGINE-IMAGE-MODEL-FAMILY-CONTRACT",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AdminPC SDXL 실기용 고정 소스 준비",
+      "status": "done",
+      "delivery": "reviewed_engine_archive_and_smoke_driver_fixed",
+      "sha": "38397290b",
+      "next": "Admin에서 설치 상태 분리 후 PNG 한 장.",
+      "evidence": "msg_cdb8785758f1→msg_14911a49bc0d. Music GT1 plan/legacy/reject 확인. 구성 도구의 재귀 .git 정리를 쓸 필요 없이 Master가 fixed tree Git archive 171파일 `.ai/handoffs/ENGINE-SDXL-ADMIN-SMOKE-PACKET/engine-375efda5.zip` SHA 99e7e48fe33d3750a2aecc4aca663ba9867fb4b092149eabceb77a62be241efb 및 실행 파일 sdxl-smoke.mjs SHA c10edde7ce17b688cb3dde2cca4e7be83f65e6d9ba77cb11c7ef19428328b945 고정. 기존 설치/운영 변경 없음."
+    },
+    {
+      "task_id": "ENGINE-SDXL-ADMIN-SMOKE",
+      "parent_task_id": "ENGINE-SDXL-ADMIN-SMOKE-PACKET",
+      "owner": "CX-QA-ADMIN-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AdminPC SDXL-Lightning 첫 1024×1024 실렌더",
+      "status": "queued",
+      "delivery": "admin_readiness_returned_exact_one_render_dispatched",
+      "next": "결과 PNG SHA/해상도/시간/최대 VRAM 및 기존 엔진 유지 확인.",
+      "evidence": "msg_2f9f8f277294→msg_33c95dfec04b RTX5080 가용 VRAM 약 12 GB·저장 약 1.24 TB 및 기존 설치 겹침 0. 사용자 Admin 우선 msg_cccd6dec5484. msg_685c1820a8de 고정 테스트 ZIP/실행기, 설치 모델 약 7.3GB 및 PNG 1장만 배정. 다운로드·실행 결과 미확인."
+    },
+    {
+      "task_id": "FREE-IMAGE-PROMPT-CONVERT-MAC-QA",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "무료 이미지 모델별 프롬프트 변환 검수",
+      "status": "done",
+      "delivery": "isolated_mac_24_pass_unreleased",
+      "sha": "7c13370f1",
+      "next": "A1 제외 기존 v1.14 묶음만 공개 승인 후 검토. 실 변환 품질 별도.",
+      "evidence": "msg_1839f0ab2962·msg_1e2799fda111·msg_1ab09e5743b9. exact 9경로 tree 15ed4868e6c96b859c98f9fe3985160e7a596db9, 작성자 289 통과/2 skip·tsc·eslint, Mac 24/24·옛 요청 보존·단발 본인 키·경계. 실 호출 0. Mac SMB 인덱스 읽기 일회 실패, 임시 인덱스 복구, Master 로컬 인덱스 읽기 정상."
+    },
+    {
+      "task_id": "FREE-IMAGE-MODEL-FAMILY-WEB-LOCAL",
+      "parent_task_id": "ENGINE-IMAGE-MODEL-FAMILY-CONTRACT",
+      "owner": "CC-ECOM-01",
+      "reviewer": "CX-QA-01",
+      "title": "무료 이미지 동적 계열·구버전 표시 계약 격리 후보",
+      "status": "queued",
+      "delivery": "web_isolated_scope_assigned_after_prompt_candidate",
+      "next": "Music의 후보 계약에 맞춘 모의 UI와 고정 패치, 기존 버전·A1 제외 보존.",
+      "evidence": "msg_b4fc0dc610f4. 격리만, 기존 v1.14 묶음과 분리. 실제 렌더/변환/운영 편집 없음."
+    },
+    {
+      "task_id": "AIF-CHARACTER-LOOK-MODEL-MAC-QA",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-QA-01",
+      "title": "AI 인플루언서 추가 외형·직접 입력·생성 모델 선택 로컬 검수",
+      "status": "done",
+      "delivery": "seven_paths_local_and_mac_104_pass_unreleased",
+      "sha": "25ee26b46",
+      "next": "메뉴/제목 후보와 배포 승인·묶음 결정 분리, 실제 화면/호출 별도.",
+      "evidence": "msg_d525c626d0dd의 직접 지시 결과, 1916f1574 점유 후 공유 25ee26b46, 7경로 tree 65d35f96b978d9820e22935745e82dd6e71b9d06, 작성자 1261/1261 및 tsc. msg_eab4529be02e→msg_2f6f98d44ec2 Mac 104/104, 직접 입력/200자·기존 기록·모델/본인 키 경계 확인. 배포/실 호출 0."
+    },
     {
       "task_id": "AIF-V142-POSTDEPLOY-BROWSER-QA",
       "parent_task_id": "AIF-V141-LIVE-CHARACTER-RELEASE",
@@ -21,10 +88,10 @@
       "reviewer": "CX-MASTER-01",
       "title": "AI 인플루언서 메뉴 명칭을 캐릭터 생성/관리로 변경",
       "status": "waiting_human",
-      "delivery": "three_path_candidate_waiting_for_separate_build_approval",
+      "delivery": "latest_eight_path_menu_title_candidate_awaiting_approved_build",
       "sha": "1aad180b9",
-      "next": "이미 요청한 단일 빌드 승인 회수 뒤 기존 운영 기준과 정확 후보를 재확인.",
-      "evidence": "msg_5a264beea519 사용자 메뉴명 변경 직접 전언. app tree 0b0aff2defab20358f083a064df7b744152808f0 작성자. 파일 3개 각 1줄, patch cccaae880e951788cb50669871510b96b736af6f0541666094152897faf1090b Master 해시/통계 확인. library 18/18. 배포·추가 DB 0."
+      "next": "위임된 빌드 승인 확인 후 새 8경로 후보만. 외형 옵션은 별도.",
+      "evidence": "msg_5a264beea519 사용자 메뉴명 변경 직접 전언. app tree 0b0aff2defab20358f083a064df7b744152808f0 작성자. 파일 3개 각 1줄, patch cccaae880e951788cb50669871510b96b736af6f0541666094152897faf1090b Master 해시/통계 확인. library 18/18. 배포·추가 DB 0. msg_391fea726c9c→msg_486fe296620b. 기존 3경로 후보 대체, 8dfd8db36의 표시 6줄만 포함한 tree 71bd66a7550cae72b039a81448747f8b25721ddb, patch 7f735e644a67d8f6fbeb6fb3988e47991fe4e52c9108d97a96cca1731713ae47 지문/통계 확인. 8파일 9줄 변경, 작성자 194/194·tsc, 운영 0."
     },
     {
       "task_id": "FREE-IMAGE-ALL-MODELS-DATASET",
@@ -32,10 +99,10 @@
       "owner": "CX-QA-ADMIN-01",
       "reviewer": "CX-MASTER-01",
       "title": "무료 이미지 모델 전 계열 호환성과 라이선스 데이터셋",
-      "status": "queued",
-      "delivery": "admin_mailbox_with_full_research_scope_verified",
-      "next": "기존 엔진과 최신 문서 대비 모델/계열/조건, 상업·개인용·제외 구분과 근거 회수.",
-      "evidence": "사용자 지시 전언 msg_5c1e9c8d1ee9·msg_cccd6dec5484. Codex-test 실제 받은편지함 msg_55b10942d282 확인. 읽기·자료, 다운로드/설치·실기·유료 0. 실기 장비는 AdminPC 우선, 필요 시 GT1."
+      "status": "done",
+      "delivery": "admin_dataset_returned_json_132_unique_rows_verified",
+      "next": "SDXL 먼저, 이후 동일 실행 방식 RealVisXL·Animagine, 그 다음 T5 계열을 각각 검토.",
+      "evidence": "사용자 지시 전언 msg_5c1e9c8d1ee9·msg_cccd6dec5484. Codex-test 실제 받은편지함 msg_55b10942d282 확인. 읽기·자료, 다운로드/설치·실기·유료 0. 실기 장비는 AdminPC 우선, 필요 시 GT1. msg_4f2a93ac12f2·msg_245eabae6dee. .ai/results/FREE-IMAGE-LOCAL-MODEL-DATASET-CODEX-TEST.json 및 .md. 132개 고유 후보 직접 확인, Admin 103 문서 매핑·20 실행 방식·75 상업/12 조건부/23 비상업/22 확인필요. JSON SHA 2b6038a91d19505ccc4a740931c804338d78722feedbd1273fa354f5bf94ac94. 실기 0."
     },
     {
       "task_id": "ENGINE-IMAGE-MODEL-FAMILY-CONTRACT",
@@ -43,10 +110,11 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-QA-01",
       "title": "공용 엔진 여러 이미지 계열 계약과 SDXL 모의 첫 후보",
-      "status": "queued",
-      "delivery": "engine_owner_scope_and_mock_contract_sent",
-      "next": "Music 격리 후보 후 Mac 독립, 제품 UI/엔진 양쪽 합의 후 AdminPC 실기, 필요 시 GT1.",
-      "evidence": "msg_9b90eefc070d 작성자 요청·msg_4acd454ca805 실제 전달 등록. Z-Image/FLUX 기존 인자 유지, capability에 따른 새 모델 표시, 미지원 작업 한 건만 안전하게 보존하여 큐 막힘 방지, 라이선스 기준 및 후보 데이터셋 반영. UI 협조 CC-ECOM-01. 이번 배정은 격리·모의."
+      "status": "done",
+      "delivery": "isolated_author_and_mac_tests_validated",
+      "next": "Admin SDXL 첫 실기, 웹 동적 UI 후보 분리. 공유 엔진 0.9.1 유지.",
+      "evidence": "msg_9b90eefc070d 작성자 요청·msg_4acd454ca805 실제 전달 등록. Z-Image/FLUX 기존 인자 유지, capability에 따른 새 모델 표시, 미지원 작업 한 건만 안전하게 보존하여 큐 막힘 방지, 라이선스 기준 및 후보 데이터셋 반영. UI 협조 CC-ECOM-01. 이번 배정은 격리·모의. msg_a2451898a32d. 패치 366c4917aa926c182e2054cd16f7c022cd46cc12aa5c02b1195390afeee35a08, 기준 1aad180b9 엔진 tree 20301f252748081552a094937d75797b88aa96cb, Master strict exact 7경로 tree 375efda5f7f8b5bdf1172f59e3ed8af550897965. 작성자 1107 fail 0, Mac msg_ab0826882e38→msg_e258446028ea 97/97, 공개 0.9.1 실제 큐 코드의 격리 모의에서 새 모델만 실패·기록 보존·뒤 작업 진행. 실제 렌더·배포 0.",
+      "sha": "31087c355"
     },
     {
       "task_id": "BLOG-KEYWORD-V114-RELEASE-CANDIDATE",
@@ -54,11 +122,11 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "블로그 키워드 v1.14 고정 후보와 정리 AI 안내 검수",
-      "status": "in_progress",
-      "delivery": "exact_v114_isolated_release_slot_granted_after_workspace",
+      "status": "done",
+      "delivery": "one_v114_deploy_alias_and_catalog_verified_notice_404_separate",
       "sha": "7e9040aa7f71bb66dec0260280f8f9a0526e7aa1",
-      "next": "1회 운영 결과·별칭·카탈로그·접근 확인 후 네이버 에이전트 계속.",
-      "evidence": "msg_40ada4a810dd. 최종 tree 0fe168ce320dcab2d25a481f7722899565114b76 및 두 패치 SHA d33b9acdfd69e566612c98b111078e3ef4d8eccfc99312a5c75ed05a3afc7a23·be03f72ed08b0caa96e8359adcf5231ae8e98056419acfe083d2fab28cf4b704 대조. 8경로, 작성자 45/45·tsc·build. 기존 Claude 정리 표기가 Gemini 동작과 어긋남. msg_7d52f1ef3a07 국소 보정·모의 UI 지시. 실 호출·운영 0. msg_3657d113cabe. 정확 2경로 패치 165eb738c957a98c326a339a7d3b5461f40c2809f843174181aa29ad5f20c3fa, tree e3d9ab985a4b846fc15b3b9b20d2dc3fb94393e1 직접 확인. 45/45·tsc·빌드, 390px 모의 가로 넘침 0, Tier 0 12개/Tier 1 44개 및 하향 차단, 앱 중립 안내와 Gemini 명시 보존. Workspace 종료·팀 대기열 0·키워드 v1.13/활성 및 기존 dpl_8L8NdSa29aos6WHmuV58UG45fmS8 Ready 직접 확인. tree e3d9ab985a4b846fc15b3b9b20d2dc3fb94393e1. 기존 4앱 승인 순서의 1회 운영 msg_fb058795888c 등록. 운영 결과는 미확인."
+      "next": "키워드 공유 인수 진행. 다음 운영 빌드 전 고지 3파일·위젯 필수 점검.",
+      "evidence": "msg_40ada4a810dd. 최종 tree 0fe168ce320dcab2d25a481f7722899565114b76 및 두 패치 SHA d33b9acdfd69e566612c98b111078e3ef4d8eccfc99312a5c75ed05a3afc7a23·be03f72ed08b0caa96e8359adcf5231ae8e98056419acfe083d2fab28cf4b704 대조. 8경로, 작성자 45/45·tsc·build. 기존 Claude 정리 표기가 Gemini 동작과 어긋남. msg_7d52f1ef3a07 국소 보정·모의 UI 지시. 실 호출·운영 0. msg_3657d113cabe. 정확 2경로 패치 165eb738c957a98c326a339a7d3b5461f40c2809f843174181aa29ad5f20c3fa, tree e3d9ab985a4b846fc15b3b9b20d2dc3fb94393e1 직접 확인. 45/45·tsc·빌드, 390px 모의 가로 넘침 0, Tier 0 12개/Tier 1 44개 및 하향 차단, 앱 중립 안내와 Gemini 명시 보존. Workspace 종료·팀 대기열 0·키워드 v1.13/활성 및 기존 dpl_8L8NdSa29aos6WHmuV58UG45fmS8 Ready 직접 확인. tree e3d9ab985a4b846fc15b3b9b20d2dc3fb94393e1. 기존 4앱 승인 순서의 1회 운영 msg_fb058795888c 등록. 운영 결과는 미확인. msg_4fe6151c0ca7. dpl_5quE1UYC3pddnn4cuE1qRgqzr4AM 운영 Ready·별칭 및 프로그램 활성 v1.14 Master 확인. /login 200, /collector 307, /api/collector/materials 401. /robots.txt·/ai.txt 404 재현. 공유 고지 검사 0. 빌드 1회·실 API 0. msg_5ebc4cbf6aab 키워드 공유 기록 및 다음 게이트 전달."
     },
     {
       "task_id": "FREE-IMAGE-SDXL-UI-FEASIBILITY",
@@ -592,10 +660,10 @@
       "reviewer": "CX-QA-01",
       "title": "네이버 에이전트 공용 글감 읽기 격리 구현",
       "status": "in_progress",
-      "delivery": "exact_isolated_agent_source_dispatched_after_seo_merge",
-      "sha": "de062d688",
-      "next": "기존 권한·만료·전용 표 회귀와 고정 패치 제출 후 Mac 검수.",
-      "evidence": "msg_95b4845ccd22. 고정 tree 68b4834b19504bf108565397f1ff554926ddde64. 다른 22건 제외, 권한·회원·만료·서버 재조회·기존 전용 표 동작 보존. 실제 DB·DDL·공유·배포 0. msg_dc711f690892. de062d688의 앱 tree 68b4834b19504bf108565397f1ff554926ddde64 직접 확인. 공유 .temp·다른 변경 보존."
+      "delivery": "mac_13_plus_one_pass_exact_local_integration_sent",
+      "sha": "4c126b2",
+      "next": "키워드 공유 인수와 순차로 exact 7개 파일만 로컬 반영. 기존 Perplexity 호출 경로는 별도 격리 검토.",
+      "evidence": "msg_95b4845ccd22. 고정 tree 68b4834b19504bf108565397f1ff554926ddde64. 다른 22건 제외, 권한·회원·만료·서버 재조회·기존 전용 표 동작 보존. 실제 DB·DDL·공유·배포 0. msg_dc711f690892. de062d688의 앱 tree 68b4834b19504bf108565397f1ff554926ddde64 직접 확인. 공유 .temp·다른 변경 보존. msg_339b7901b0c1, de062d688+패치 c52fe6a552e6df78c1226957e331714f2b0e9c91a95cb2d25d40f0ba9b4df720 Master strict 7경로 tree dd86d290ce3afba46a69e9d3b5bc57fd2017a6f2·고지·위젯 작성자 확인. msg_c6d6f7a0042a 소유/미존재/만료 동일 410, 공용 읽기 전용 확정. msg_9304efdccf83→msg_e84ec6a02860 Mac 13+1 통과(전용 조회 실패 503 포함), msg_0c711b0e93b2 로컬 통합 지시. 운영·실 API·DB 0."
     },
     {
       "task_id": "AIF-TIKTOK-CODE-EXCHANGE-MOCK-MAC-QA",
@@ -14283,20 +14351,19 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-27T17:31:43.676Z",
+      "at": "2026-11-27T18:14:33.887Z",
       "timezone": "Asia/Seoul",
-      "trigger": "02:30 정기 수신 msg_e2aa75821df8, 실행 영수증 02:30:03.658 KST.",
-      "scope": "02:04 이후 Harness/checkpoint 및 11개 ownerCoverage와 Support 조건, 19분류, 실제 담당·공용 점유·새 인수·배포·요청함 대조.",
+      "trigger": "03:00 기존 Master 예약 msg_91d2f8cb6f09 (전송 03:00:04, 수신 03:00:05 KST).",
+      "scope": "02:31 이후 Harness/checkpoint와 ownerCoverage 11개+Support, 19분류, 로컬 12/Mac 3/Admin 3 터미널, Orca·Git·공용 점유·신규 결과·요청함 대조.",
       "evidence": [
-        "시작 rev84 seq994 CMD-018 applied. 로컬12·Mac3·Admin3 연결. Realty 새 주소 확인; AGY 이전 지정 단말과 Support 직접 실행 상태는 미확인.",
-        "CMD-018 무료이미지 v1.13 한 회와 운영 경로 확인. Admin 실제 화면은 전경 상실로 차단, 엔진 준비·응답 유지. 메인 PC 0.9.1 실제 브라우저 링크 통과.",
-        "Workspace fdf5d2391 로컬 4경로 보존. Video는 기존 1080p/연속 적용 확인·큰 내레이션 미관측 유지. Realty e5241f33e 로컬, 공용 사본 등록 별도. B2B Front 모의 문서 2+2와 Backend 기존 수정 겹침0, 실제 Lab·장비 조건 유지.",
-        "SEO 등급 Mac 22/22·기본 23/23, 확장 고정 지시. SNS 브라우저·오류 v2 37/37 및 a5e66137b 로컬, 사용자 승인 미확인. EBiz 로컬 두 후보 Mac 발송.",
-        "02:04 이후 자료 중 Blog tier/agent, Workspace 캘린더, Admin 결과, 메인 PC ego와 SNS 신규 패치·보고 대조. 타 세션 미커밋 PENDING/ACTIVE/HANDOFF·CSV 보존."
+        "시작 seq1022 CMD-023 planned, Master 역할 직접 요청 대기 0. 공용 HANDOFF·ACTIVE_WORK·PENDING·CSV의 기존 타 세션 변경 보존.",
+        "키워드 public Ready/DB v1.14, 고지 404. SEO 공유 54경로·Workspace v1.69·AIF v1.42 완료 근거 대조.",
+        "Music fixed 7경로→Mac 97/97→고정 ZIP SHA→Admin 사전 확인/실기 전달. Admin 데이터 132 고유 행, 프롬프트 24/24, SNS 104/104, Blog 13+1 자료 확인.",
+        "B2B 현재 주소·기존 Lab/장비/이관 조건, Realty e5241f33e, AVS 기존 실기와 새 증거 부재, AGY 역할 연결과 Support 사용자 지시 조건 대조. 확인한 새 파일은 해당 작업에 귀속."
       ],
-      "judgment": "새 원격 빌드·실 API/DB·유료 실행을 정기 점검에서 승인하지 않았다. 확정 SEO 버전 후보 준비와 무료이미지 모의만 기존 소유자/검수자에게 연결.",
-      "nextAction": "Mac 무료이미지 모의 및 Blog 최종 ZIP 회수. 플래너 3efe8a3c·B2B Lab 07b9c050·TikTok 실 62a5f777·부동산 87d31907 및 SNS 직접 사용자 결정이 바뀌면 해당 순번만.",
-      "unverified": "실 SEO Perplexity·확장 새 운영, 무료이미지 v1.13 로그인 화면 및 375px, 무료이미지 두 로컬 후보 Mac, AIF 실제 AI·공개, Realty 공용 등록, B2B/AGY Lab 및 Support 실제 착수."
+      "judgment": "정기 점검 자체에서 추가 운영 빌드·DB·유료 API 승인을 부여하지 않음. 키워드 기존 승인 실행 1회 정리, 사용자 지정 Admin 실기는 고정 범위로 배정.",
+      "nextAction": "Admin PNG 결과, Blog 7경로 및 키워드 공유 인수, EBiz 모의 UI, AIF v1.43 승인. B2B Lab/실몰, Planner, TikTok와 Realty 기존 조건이 바뀌면 해당 담당만 다시 배정.",
+      "unverified": "Admin 실제 설치/렌더 결과, 키워드·AIF·Workspace 인증 뒤 화면과 실 API, AGY 기존 역할의 새 단말 인수, Support 직접 착수, Video 새 작업 증거, B2B/부동산 외부·Lab 단계."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
@@ -15011,108 +15078,108 @@
   "sessionReviews": [
     {
       "owner": "CC-WORKSPACE-01",
-      "state": "Notion ZIP 달력 4경로 로컬 완료.",
-      "next": "v1.69 미배포 묶음; 플래너 보안 요청 별도.",
-      "evidence": "fdf5d2391 / msg_9f3c9b03d84c",
-      "reviewedAt": "2026-11-27T17:26:17.066Z",
+      "state": "Workspace v1.69 배포와 공개 검수 완료.",
+      "next": "플래너 3efe8a3c 또는 승인된 ZIP 실기 조건을 기다린다.",
+      "evidence": "msg_f071b74d202e·cfbffe331",
+      "reviewedAt": "2026-11-27T18:14:33.887Z",
       "evidenceLevel": "Master read-only audit of the current board, evidence and session availability; execution and approval tracked separately."
     },
     {
       "owner": "CC-B2B-BACK-01",
-      "state": "역할 및 현 주소 재확인, 0114 네 경로는 기존 변경과 겹침 없음.",
-      "next": "S70 기존 Lab 권한/0108 인계 대기.",
-      "evidence": "msg_3e9c599ace38 / msg_0895f439c125",
-      "reviewedAt": "2026-11-27T17:26:17.066Z",
+      "state": "현재 GT1 연결 및 기존 0114 네 경로 모의 범위 유지.",
+      "next": "S70 Lab 07b9c050·Sub 0108 인계가 확인되면 기존 후속을 재개.",
+      "evidence": "msg_0895f439c125, 새 결과/관련 Git 변경 없음",
+      "reviewedAt": "2026-11-27T18:14:33.887Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
       "owner": "CC-B2B-FRONT-01",
-      "state": "모바일 같은 탭·캐시 복원 모의 반환.",
-      "next": "승인된 실몰/상품/장비 확인 전 운영·Lab 실행 안 함.",
-      "evidence": "msg_0f4e0ff60e44",
-      "reviewedAt": "2026-11-27T17:26:17.066Z",
+      "state": "모바일 열기·뒤로가기를 모의 확인, 운영 Lab 미검수.",
+      "next": "승인된 몰·상품·장비 확인 뒤 동일 업무를 이어간다.",
+      "evidence": "msg_0f4e0ff60e44, 현재 GT1 단말 확인",
+      "reviewedAt": "2026-11-27T18:14:33.887Z",
       "evidenceLevel": "Master read-only audit of the current board, evidence and session availability; execution and approval tracked separately."
     },
     {
       "owner": "CC-ECOM-01",
-      "state": "갤러리 선택 지우기·세부 구성 두 로컬 결과.",
-      "next": "Mac 두 범위 모의 결과 뒤 묶음 여부, v1.13 Admin UI 미실행 별도.",
-      "evidence": "msg_49a5f581fa6d / 57e0fd702 / 65cccbc7c",
-      "reviewedAt": "2026-11-27T17:31:43.676Z",
+      "state": "프롬프트 변환 9경로와 Mac 검수 완료. 갤러리·세부 구성 미배포.",
+      "next": "동적 가족 UI 격리, 실제 품질/공개는 별도.",
+      "evidence": "msg_1839f0ab2962·msg_1ab09e5743b9·msg_b4fc0dc610f4",
+      "reviewedAt": "2026-11-27T18:14:33.887Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
       "owner": "CC-BLOG-01",
-      "state": "기본 Agent 두 경로 Mac 23/23 수용.",
-      "next": "최종 v2.31 로컬 ZIP·버전 후보, SEO/키워드 순서.",
-      "evidence": "msg_f5716c8d28b9 / msg_94ba2504cc52",
-      "reviewedAt": "2026-11-27T17:31:43.676Z",
+      "state": "키워드 v1.14 공개, 고지 404. 네이버 에이전트 7경로 Mac 통과.",
+      "next": "키워드 공유 인수 및 정확 에이전트 로컬 반영.",
+      "evidence": "msg_4fe6151c0ca7·msg_5ebc4cbf6aab·msg_0c711b0e93b2",
+      "reviewedAt": "2026-11-27T18:14:33.887Z",
       "evidenceLevel": "Master audited exact evidence and separates delivery, acceptance and execution."
     },
     {
       "owner": "CC-MOVIE-01",
-      "state": "AVS 1080p 및 연속 적용 확인, 큰 내레이션 감쇠는 재현되지 않음.",
-      "next": "기존 작업 유지, 유료 재시도 없음.",
-      "evidence": "msg_38117ad427db / 39911ea5d",
-      "reviewedAt": "2026-11-27T16:48:14.443Z",
+      "state": "기존 AVS 실제 세트 결과 유지, 새 영상 결과 확인 안 됨.",
+      "next": "기존 영상 과제는 사용자 시험 범위와 단말 문맥 확인 뒤 이어간다.",
+      "evidence": "GT1 등록 단말 연결, 최근 출력에서 영상 실행 증거 없음",
+      "reviewedAt": "2026-11-27T18:14:33.887Z",
       "evidenceLevel": "Master read-only audit of the current board, evidence and session availability; execution and approval tracked separately."
     },
     {
       "owner": "CC-MUSIC-01",
-      "state": "0.9.1 메인 PC 실제 브라우저 링크 통과.",
-      "next": "공개 0.9.1 유지, 확인 창 앱 이름 후보는 차후.",
-      "evidence": "msg_0044096cd63b / 74551d11d",
-      "reviewedAt": "2026-11-27T17:26:17.066Z",
+      "state": "새 모델 엔진 구조 Mac 97/97, 시험 번들 준비 완료.",
+      "next": "Admin SDXL 실기 결과 수용 뒤 다음 모델 및 엔진 반영.",
+      "evidence": "msg_e258446028ea·msg_14911a49bc0d·msg_685c1820a8de",
+      "reviewedAt": "2026-11-27T18:14:33.887Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
       "owner": "CC-REALTY-01",
-      "state": "새 Orca 주소 확인, 실거래 조사 오류 e5241f33e 로컬 완료.",
-      "next": "공용 등록과 미배포 기록은 Master 조정, 기존 부동산 실제 조건 유지.",
-      "evidence": "msg_b003e3a5d209 / msg_74939a25b227",
-      "reviewedAt": "2026-11-27T17:26:17.066Z",
+      "state": "공용 오류 원문 차단 e5241f33e 로컬 및 GT1 연결 유지.",
+      "next": "공용 등록 기준 보완, 실제 Kakao 87d31907은 사람 입력 뒤.",
+      "evidence": "msg_74939a25b227, 새 관련 Git 변경 없음",
+      "reviewedAt": "2026-11-27T18:14:33.887Z",
       "evidenceLevel": "Master read-only audit of the current board, evidence and session availability; execution and approval tracked separately."
     },
     {
       "owner": "AG-UI-01",
-      "state": "WebSetup 및 Front와 맞닿은 기존 독립·Lab 검수 건에 신규 결과가 없다.",
-      "next": "기존 작업 수락 또는 자산·Lab 조건이 확인된 뒤 검수, 중복 배정 없음.",
-      "evidence": "msg_a3adbc253943 / msg_d0569ec96aa7 / term_4507f606",
-      "reviewedAt": "2026-11-27T12:36:37.052Z",
+      "state": "기존 합성 검수 자료 확인, 등록 GT1 단말은 현재 목록에 없음.",
+      "next": "Mac의 AGY 연결은 보이나 동일 역할 인수 미확인. 기존 승인 Lab 또는 등록 담당 확인 뒤 재개.",
+      "evidence": ".ai/TEAM.md·Orca local/Mac terminal list·기존 독립 결과",
+      "reviewedAt": "2026-11-27T18:14:33.887Z",
       "evidenceLevel": "Master read-only audit of the current board, evidence and session availability; execution and approval tracked separately."
     },
     {
       "owner": "CX-QA-01",
-      "state": "SEO 기본 Agent 23/23 통과 반환.",
-      "next": "무료이미지 선택 지우기·세부 구성 고정 순번.",
-      "evidence": "msg_f5716c8d28b9 / msg_d8d530943f57",
-      "reviewedAt": "2026-11-27T17:31:43.676Z",
+      "state": "엔진 후보 97/97, 프롬프트 24/24, AIF 104/104, 글감 13+1 마침.",
+      "next": "Admin 실렌더와 분리; 인증 전용 공간 확보 뒤 UI 확인.",
+      "evidence": "msg_e258446028ea·msg_1ab09e5743b9·msg_2f6f98d44ec2·msg_e84ec6a02860",
+      "reviewedAt": "2026-11-27T18:14:33.887Z",
       "evidenceLevel": "Master audited disclosed evidence and delivery separately from actual execution."
     },
     {
       "owner": "CC-SNS-01",
-      "state": "캐릭터 오류 안내 v2 Mac 검수와 동일하게 두 경로 로컬 반영.",
-      "next": "별도 직접 승인과 정확한 웹 후보·순번이 확인되면 배포.",
-      "evidence": "msg_59803eaeaeef / a5e66137b",
-      "reviewedAt": "2026-11-27T17:28:29.047Z",
+      "state": "v1.42 공개. 제목 후보 검수와 새 캐릭터 104/104 로컬 검수.",
+      "next": "v1.43 승인 및 기존 시험 전용 브라우저를 기다린다.",
+      "evidence": "msg_486fe296620b·msg_2f6f98d44ec2, 공개 v1.42",
+      "reviewedAt": "2026-11-27T18:14:33.887Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
       "owner": "CC-SUPPORT-01",
-      "state": "Reserved for user-directed Support work; no direct instruction received in this review.",
-      "next": "Wait for direct user request; no general reassignment.",
-      "evidence": "SUP-20261116-05 / scheduled review msg_9c10fcf7480c",
-      "reviewedAt": "2026-11-27T02:01:02Z",
+      "state": "직접 지시 전담, 신규 직접 전언과 고유 단말은 미확인.",
+      "next": "기존 키트와 미커밋 유지, 사용자 직접 지시 때 재개.",
+      "evidence": ".ai/TEAM.md·docs/ACTIVE_WORK.md·Orca 조회",
+      "reviewedAt": "2026-11-27T18:14:33.887Z",
       "evidenceLevel": "Master read-only reconciliation; owner reports and runtime/approval gates explicitly distinguished."
     }
   ],
   "categoryReviews": [
     {
       "category": "업무자동화",
-      "stage": "Workspace v1.68 운영, 새 ZIP 달력 fdf5d2391 로컬 완료.",
-      "next": "v1.69 후보 대기, 플래너 보안 별도.",
+      "stage": "Workspace v1.69 공개 검수 완료.",
+      "next": "실제 ZIP 가져오기 및 플래너 별도 승인 대기.",
       "coordinator": "Workspace / Master",
-      "reviewedAt": "2026-11-27T17:26:17.066Z"
+      "reviewedAt": "2026-11-27T18:14:33.887Z"
     },
     {
       "category": "이커머스",
@@ -15130,10 +15197,10 @@
     },
     {
       "category": "이미지",
-      "stage": "무료이미지 v1.13 운영 유지. 갤러리 일괄 지우기와 세부 설정 로컬 결과.",
-      "next": "Mac 대상별 검수 대기. Admin 로그인 전경 조건 별도.",
+      "stage": "v1.13 공개 유지. 프롬프트 24/24와 앞선 갤러리/선택 검수 통과, 미배포.",
+      "next": "동적 계열 격리, 첫 SDXL 실기는 Admin 담당.",
       "coordinator": "Ecom·AGY / Master",
-      "reviewedAt": "2026-11-27T17:31:43.676Z"
+      "reviewedAt": "2026-11-27T18:14:33.887Z"
     },
     {
       "category": "쓰레드",
@@ -15144,17 +15211,17 @@
     },
     {
       "category": "음악",
-      "stage": "무료음악 v1.76 및 공용 Windows 엔진 0.9.1 공개 확인.",
-      "next": "이전 설치 파일 유지; 무료이미지 표시 별도.",
+      "stage": "공용 Windows 엔진 0.9.1 운영, 새 모델 모의 97/97.",
+      "next": "Admin SDXL 1장 실기 배정. 엔진/다운로드 릴리스 별도.",
       "coordinator": "Music·Movie / Master",
-      "reviewedAt": "2026-11-27T16:59:17.314Z"
+      "reviewedAt": "2026-11-27T18:14:33.887Z"
     },
     {
       "category": "영상",
-      "stage": "AVS v1.39 운영 두 트랙·내레이션·무음 자르기 렌더 확인.",
-      "next": "1080p·더블클릭·큰 내레이션 조정은 해당 실기 범위 밖.",
+      "stage": "AVS v1.39 1080p·두 트랙 실기 기존 증거, 큰 내레이션 감쇠 미관측.",
+      "next": "기존 영상 후보 경계 유지, 유료 재시도 없음.",
       "coordinator": "Movie / Master",
-      "reviewedAt": "2026-11-27T16:33:30.415Z"
+      "reviewedAt": "2026-11-27T18:14:33.887Z"
     },
     {
       "category": "유튜브",
@@ -15165,10 +15232,10 @@
     },
     {
       "category": "블로그",
-      "stage": "SEO 기본 Agent 모의 및 등급 검수 완료.",
-      "next": "v2.31 로컬 후보와 확장 정보를 고정한 뒤 운영 순번. 키워드 다음.",
+      "stage": "SEO v2.31 운영·공유 일치, 키워드 v1.14 운영 및 고지 404 확인.",
+      "next": "키워드 공유 인수·다음 고지, 에이전트 7경로 Mac 통과 후 로컬 통합.",
       "coordinator": "Blog / Master",
-      "reviewedAt": "2026-11-27T17:31:43.676Z"
+      "reviewedAt": "2026-11-27T18:14:33.887Z"
     },
     {
       "category": "네이버",
