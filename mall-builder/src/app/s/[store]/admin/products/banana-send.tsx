@@ -116,7 +116,7 @@ export function BananaSend({ rows, storeId, pickSelector = DEFAULT_PICK }: { row
   return (
     <div className="mt-3 rounded-lg border border-dashed px-3 py-2 text-sm" data-banana-send>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={start} className="rounded border px-3 py-1 hover:bg-gray-50">🛍 고른 상품 바나나로 대표사진 보내기</button>
+        <button type="button" onClick={start} className="inline-flex min-h-11 items-center rounded border px-3 py-2 hover:bg-gray-50">🛍 고른 상품 바나나로 대표사진 보내기</button>
         <span className="text-xs text-gray-500">메인 = 첫 사진, 서브 = 다음 사진(최대 4장) · 분양몰 거울 상품·사진 없는 상품은 빠짐 · AI 비용 없음</span>
       </div>
       {notice && <p className="mt-2 text-xs text-gray-700" role="status">{notice}</p>}
