@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { resolveApiKey } from "@/lib/apiKeys";
 import { searchSerp, extractDomain } from "@/lib/serp/client";
 import { researchCompanyByDomain, extractCompanyName } from "@/lib/ai/research";
+import { isPerplexityRequestError } from "@/lib/ai/perplexityErrors";
 import { analyzeKeywordCompetitors } from "@/lib/ai/analysis";
 import { generateHtmlReport } from "@/lib/ai/report";
 import { latestProfiles } from "@/lib/retention";
@@ -118,7 +119,8 @@ export async function runKeywordAnalysisAction(keywordId: string): Promise<RunAn
             );
             if (error) throw error;
           } catch (err) {
-            console.error(`경쟁사 리서치 실패 (${domain}):`, err);
+            // 2026-11-27 Master msg_11a6e5437824: 원문·키·도메인을 남기지 않고 고정 문구와 허용 코드만 기록한다(Perplexity 분류 코드, 그 밖은 other).
+            console.error("경쟁사 회사 조사 실패", isPerplexityRequestError(err) ? err.code : "other");
           }
         }),
       );

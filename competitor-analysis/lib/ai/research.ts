@@ -1,4 +1,5 @@
 import "server-only";
+import { PerplexityRequestError } from "./perplexityErrors";
 
 /**
  * Perplexity로 도메인 소유 회사를 리서치한다. 원본 Make.com 시나리오의 "경쟁사 분석"
@@ -27,8 +28,9 @@ export async function researchCompanyByDomain(domain: string, apiKey: string): P
     }),
   });
   if (!response.ok) {
+    // 2026-11-27 Master msg_11a6e5437824: 응답 원문은 분류에만 쓰고 오류 문구·로그에 넣지 않는다(고정 문구·코드만). 자동 재시도 없음.
     const text = await response.text().catch(() => "");
-    throw new Error(`Perplexity 호출에 실패했습니다 (${response.status}): ${text.slice(0, 300)}`);
+    throw new PerplexityRequestError(response.status, text);
   }
   const json = await response.json();
   return json.choices?.[0]?.message?.content ?? "";
