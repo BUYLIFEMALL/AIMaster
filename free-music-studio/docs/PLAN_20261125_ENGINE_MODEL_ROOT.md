@@ -55,6 +55,8 @@
 
 **gateway·queue 종료 격리 후보.** 동일 lease에서 작업 시작과 승인된 작업 종료를 추적하는 다섯 파일의 결과 engine `401a376f4ace24eced2b2a0992c094171212efad`, 패치 `082ac3ec2a39cda5e249b6a8ecca596856f6e3bc0c58bb478b246704de076165`와 Node 30/30 로그 지문을 확인했다. 가상 공급자의 종료 조건을 시험했고 실제 OS 프로세스 및 제품 `clean` 연결은 후속이다. Music이 고정 인계와 다음 writer 경로를 준비한다(`msg_34d0b13776a8`, `msg_41d6f3032bfa`).
 
+**다운로드 종료와 YuE2 다음 범위.** Music의 다운로드 합성 검수 17/17과 패치·로그 지문, 파형과 분리된 독립 검수 ZIP SHA-256 `127bfdd5e65f3141569575ea3410b97fbfbdff3775604f64fd97e0fe1df83132`를 확인했다. 후보 engine `4fd7ac55ee096a8acb38523f9d7864b338834d62` 기준 다음 격리 단위는 `download.mjs`, `yue2.mjs`, `yue2RuntimeDrain.test.mjs`다. 가짜 tar에서 같은 lease의 종료 증거와 후보 표식을 검수하고 기존 런타임·ZIP을 보존한다. 실제 tar, 제품 결선, Windows 독립 시험과 APFS 검수는 후속이다(`msg_069adbace317`, `msg_4b0fd030e085`).
+
 **0.8.8 기존 폴더 업그레이드.** Windows 통합안 `msg_04940f2655df`에서 기존 무표식 폴더는 현재 신규 등록과 기존 clean 잠금 획득 모두를 통과하지 못함을 확인했다. 정상 신규 설치 검증 외에 기존 사용자 폴더의 보존형 등록과 실패 시 복귀를 검증해야 정식 0.8.9 업그레이드로 출고할 수 있다. 읽기 전용 사전 판정 및 등록 설계는 `msg_3669ddeeadb3`으로 배정했다.
 
 설계 `msg_5af1f50e1164`의 파일 지문을 확인했다. 다음은 임시 사본에 신규 `engine/src/legacyDataPreflight.mjs`와 `engine/tests/legacyDataPreflight.test.mjs`만 작성해 이전 writer 종료·재실행 차단, 동일 폴더, 저널 부재를 읽기 증거로 판정하는 단계다(`msg_cb012dc5e8a3`). 실제 등록과 설치기는 이후 통합 범위다.
