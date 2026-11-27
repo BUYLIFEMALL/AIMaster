@@ -1,3 +1,9 @@
+## 2026-11-28 ✅ [역할: realty] Claude Code(윈도우) · Claude-realstate (CC-REALTY-01) — 11-27 「세션 교체」 항목 정정
+- **정정**: 아래 11-27 realty 항목의 「세션 교체·새 세션이 이어받음」은 실행되지 않았다. 같은 세션 `claude-win-20261024-realty`(단말 `term_bae5ec02`)가 계속 일한다. 하루 1번 「🏠 후보로」 버튼 확인 예약도 이 세션에서 그대로 돈다(다시 만들 필요 없음).
+- **그 뒤 한 일**: Perplexity 오류 원문 차단 격리 패치(Master 접수, 공용 반영은 Master 순서 대기), 상가 결함 C 배포 뒤 기록 읽기 `ce55871e7`(30건 모두 받는 곳 기록, 다시 보내기 경로는 실물 미확인).
+- **주인님 손이 필요한 일**: 요청함 `87d31907` 카카오 다시 연결 1회 — 11-28 상가 알림 설정 화면을 ego 창에 띄워 드림.
+- 비용 없음(문서만).
+
 ## 2026-11-27 ✅ [역할: ecommerce-image] Claude Code(윈도우) · Claude-ebiz `term_d3f4d75b` (CC-ECOM-01) — 셀러 라벨 v1.06 · 11번가 v1.10 · 주문 리포트 v1.08 배포
 - **인수**: claude-win-sdp(`term_9975a4b0`)에게서 이커머스·이미지 역할을 넘겨받음(인계 `docs/HANDOFF_20261127_EBIZ_SESSION_SWITCH.md` `8f6cf6713`, Master 확정 `dfac036d5`).
 - **한 일**: 2026-11-27 Claude-ebiz 배포 3건(주인님 채팅 「세 개 다 배포 승인할게, 순서대로 진행해」, 빌드 3회, 커밋본만 --from-head, 팀 대기열 매번 0 확인). 셀러 라벨 v1.06(`seller-label-docs-djx94ash9`, 버전 `f351ff015`, 시험 47) → 11번가 v1.10(`elevenst-register-rayiz2y7m`, `3295434b6`, 시험 42) → 주문 리포트 v1.08(`shop-order-report-ggqqclbmf`, `850d4d7ce`, 시험 50). 세 앱 tsc 통과·DB 버전 갱신·운영 `/robots.txt`·`/ai.txt` 200 text/plain, 회원 화면 307→/login 유지. 고지 `f8b31fde9` 대상 6개 앱 모두 배포 완료.
