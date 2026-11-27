@@ -16,6 +16,7 @@
 
 ## 미배포 대기
 
+- ⏸ **미배포 대기(2026-11-28, Codex-b2bfront)**: 엔진 화면 속도 표 「측정 근거」 열 빼고 세 열 넓힘 `23b32dca4`(2026-11-28 Codex-b2bfront, 주인님 직접 요청, LF 시험 21/21·375/768/1440px 넘침 0 로컬 미리보기). 배포 가능 — 단 같은 배포에서 A1 두 커밋은 제외.
 - ⏸ **미배포 대기(2026-11-27, Claude-ebiz, A1 + 보정 `17e251af7` 2026-11-28, Mac 36/36)**: 엔진 0.9.0 queue-queued-flag 대응 `96b9cabbe` — /status에 기능 표시가 있을 때만 POST /queue의 queued:false(저장 실패 stage:"save" 포함)를 확실한 거절로, queued:true·계약 밖 성공은 모름으로 판정. 옛 엔진(0.8.6~0.8.9)은 문구 대조 그대로, 기능 표시는 모를 때만 한 번 읽음. 시험 +7(LF 사본 270/268·실패 0). 파일 `src/lib/engine.ts`·`tests/engine.test.mjs`. ⛔ 엔진 0.9.0 접수 저장 이슈 보정 전 배포·실기 금지(Master `msg_7ae3648663e5`). A2~A4와 보정은 범위 재확정 뒤. 참고: 성공 응답에 queued 칸이 **없으면** 기존 계약대로 접수됨, 칸이 **있는데 true가 아니면** 모름.
 - ⏳ **엔진 0.9.0 적용 준비(2026-11-27, Claude-ebiz, 읽기만 — 코드 수정 0)**: 음악 설계 `free-music-studio/docs/PLAN_20261127_ENGINE090_DESIGN_MEMO.md`(`799fbf836`). 엔진 고정 후보 수령 뒤 Master 범위 확정 → 기능 표시가 있을 때만 새 주소 사용, 0.8.6~0.8.9는 지금 그대로.
   - `queue-queued-flag` → `src/lib/engine.ts` 426행 `POST /queue` 결과 판정(46행 넣기 전 거절 상태 목록, 134행 rejected 설명). `queued:false`·`stage:"save"`를 문구 대조보다 먼저 본다.
