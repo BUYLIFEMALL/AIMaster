@@ -1909,3 +1909,5 @@ MOV-MVS-ARCHIVE-DOWNLOAD-NAME-LOCAL / CC-MOVIE-01 등록: Master msg_2e3fc704b33
 MOV-MVS-ARCHIVE-DOWNLOAD-NAME-LOCAL / CC-MOVIE-01 해제: 점유 f00534cd6, 제품 96ee1428a 정확 한 경로·후보 blob 일치·clean, 결과 424265df0, 보관함 회귀 8/8·0번 고지 누락 0. 실제 저장소·300MB 재전송·빌드·배포 없음. 다음 공유 순서는 ebiz.
 
 MOV-ENGINE089-VIDEO-CALLERS / CC-MOVIE-01 등록: 자율 착수 msg_e827fb35b075. .ai/results/MOV-M4-GIF-PRIVACY-READ-CC-MOVIE-01.md의 렌더 경로 대조 절만. 제품·엔진·운영 변경 없음.
+
+MOV-ENGINE089-VIDEO-CALLERS / CC-MOVIE-01 해제: 점유 e6a16bf92, 결과 bfb732edd. ZIP SHA 일치 및 FMS 세션·내 PC 확장·GIF 가림 WASM 경로 대조. 실행·설치·제품·운영 변경 없음.
