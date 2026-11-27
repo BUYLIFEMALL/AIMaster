@@ -1,8 +1,19 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T19:09:43.635Z",
+  "checkedAt": "2026-11-27T19:11:55.835Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "ENGINE-MUSIC-QUEUE-RELEASE-READONLY",
+      "parent_task_id": "ENGINE-091-PROTOCOL-DIALOG-LABEL-PREFLIGHT",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "무료음악 웹·공용 엔진 음악 대기열의 다음 설치판 범위 대조",
+      "status": "queued",
+      "delivery": "read_only_music_followup_sent",
+      "next": "v1.76/0.9.1에 공개된 보완과 다음 독립 회귀 1~2건 구분.",
+      "evidence": "msg_6f581d29134f Music에 읽기 대조 지시. 실제 음악 실행·공유 편집·빌드·배포 없음."
+    },
     {
       "task_id": "THREADS-CONTENT-OPS-CATEGORY-MODAL-FIT",
       "parent_task_id": "THREADS-CONTENT-OPS-V225-QA-SCOPE",
@@ -53,10 +64,11 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-MASTER-01",
       "title": "Windows 브라우저 내 PC 엔진 시작 확인 창 표시명 사전 검토",
-      "status": "queued",
-      "delivery": "music_and_installer_only_followup_sent",
-      "next": "기존 제품 ID·경로·복구 보존하는 격리 변경안과 Windows 인수 조건.",
-      "evidence": "msg_e5dc255c539f. 기존 74551d11d/0.9.1 실제 시작 정상, productName/FileDescription 옛 표시. 새 이관 뒤 Music 음악·패키징 담당 범위. 레지스트리 쓰기·실설치/빌드·공개 0."
+      "status": "done",
+      "delivery": "fixed_three_path_candidate_statically_reproduced_windows_installer_unverified",
+      "next": "기존 엔진 0.9.1 유지. 승인된 다음 설치판 순번에서 NSIS 빌드/Windows 덮어 설치·표시명 검수.",
+      "evidence": "msg_e5dc255c539f. 기존 74551d11d/0.9.1 실제 시작 정상, productName/FileDescription 옛 표시. 새 이관 뒤 Music 음악·패키징 담당 범위. 레지스트리 쓰기·실설치/빌드·공개 0. msg_3423ac7d3f99, 패치 1eb55bedb9e6996f4453b2e93e37646f2220497e14dc1d2939e97e26d1335bb4 exact 3경로 strict desktop tree 1dfcc2650489c8d2c18538eee8f0d5f1e4cd7ce7. appId·exe 식별자와 NSIS APP_EXECUTABLE_FILENAME 로컬 확인, HKCU MuiCache 경로 특정 두 값만. 작성자 엔진 시험 1107 실패 0, 실제 NSIS/설치/레지스트리·배포 0. 기존 icon.png 미커밋 보존.",
+      "sha": "e456e3c44"
     },
     {
       "task_id": "AGENT-V232-SHARED-RELEASE-RECORD",
@@ -9420,11 +9432,11 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "Tistory F2 원고 서술 구조 로컬 후보",
-      "status": "in_progress",
-      "delivery": "current_live_baseline_isolated_f2_only_requested",
-      "next": "운영 기준에 기존 F2만 조립한 고정 패치와 기본 프롬프트 회귀 반환.",
-      "evidence": "msg_ba79d9cca1ce / 96b346907 msg_822b24d6b65f. 고정 v2.03 기준 dd908287, 기존 96b346907만, 이미지 재감시·F4·다른 미배포 제외. 실제 호출/공유/운영 0.",
-      "sha": "96b346907"
+      "status": "reviewing",
+      "delivery": "six_path_fixed_v203_candidate_and_mac_review_requested",
+      "next": "Mac 집중 시험 후 F4 텍스트/YouTube의 의존 조립, PDF 별도.",
+      "evidence": "msg_ba79d9cca1ce / 96b346907 msg_822b24d6b65f. 고정 v2.03 기준 dd908287, 기존 96b346907만, 이미지 재감시·F4·다른 미배포 제외. 실제 호출/공유/운영 0. msg_5f26d42ed370. strict 6경로 tree 69cc7ac91c4a460cc274c16c5631c5736ac5fcbb 및 패치 fd6d10f573dd49945483a7fa4e1c17a6579528fe8c6251bf2f7f8e319b1b603b Master 재현. 작성자 F2 5/5 및 기존 243·tsc·build, 375px 합성 default·answer-first·잘못된 값 기본, 화면 넘침 0. msg_f0695f2c64bc Mac 독립 배정. 실 AI·로그인·운영 0.",
+      "sha": "e1499e7"
     },
     {
       "task_id": "MUSIC-REMIX-STEPS5-6-RELEASE",
