@@ -1,6 +1,6 @@
 # 공간 도메인 중복 막기 — 읽기 설계 (2026-11-25, [역할: workspace] CC-WORKSPACE-01)
 
-요청: Master `msg_99476b1874e3`·`msg_fbbd083a7e15`(1번 읽기 설계). 근거는 저장소 코드와 합성 예시뿐이다 — **운영 DB 조회·쓰기 0, 마이그레이션 파일·적용 0, 코드 변경 0**. 구현은 이 문서 검토 뒤 별도 배정.
+요청: Master `msg_99476b1874e3`·`msg_fbbd083a7e15`(1번 읽기 설계). 근거는 저장소 코드와 격리 PostgreSQL의 합성 시험이다. 제품 구현과 운영 중복 점검·마이그레이션 적용은 별도 결정 항목이다.
 
 ## 1. 결론 요약
 
@@ -122,8 +122,11 @@
     where c.relname = 'idx_records_space_domain';     -- 모든 스키마
     ```
     `aww`에 행이 있고 `relkind <> 'i'`(표·뷰·시퀀스 등) → 중단. **다른 스키마에만** 같은 이름이 있으면 허용(이름 공간이 스키마마다 따로라 충돌 없음, 대상 판정은 항상 `nspname = 'aww'`).
-  - **정확 일치 조건(A4)** — 이름만이 아니라 구조를 대조:
+  - **정확 일치 조건(A4, 2026-11-27 보완)**. `pg_get_expr`는 현재 `search_path`에서 함수 이름이 보이면 스키마를 생략한다. 검사 결과를 같은 문자열로 비교하도록 이 확인을 `search_path = pg_catalog`인 읽기 전용 거래 안에서 실행한다.
     ```sql
+    begin read only;
+    set local search_path = pg_catalog;
+
     select i.indisunique, i.indisvalid, i.indisready, i.indnatts, i.indnkeyatts, i.indkey::text,
            c.relowner = t.relowner as owner_same,
            pg_get_expr(i.indexprs, i.indrelid) as expr,
@@ -135,8 +138,10 @@
     join pg_class t on t.oid = i.indrelid
     join pg_am am on am.oid = c.relam
     where i.indrelid = 'aww.records'::regclass and n.nspname = 'aww' and c.relname = 'idx_records_space_domain';
+
+    commit;
     ```
-    참이어야 하는 것: `indisunique`·`indisvalid`·`indisready`, **키 하나**(`indnatts = 1`, `indnkeyatts = 1`, `indkey = '0'` — 0은 표 칼럼이 아닌 식), `expr`이 `json_extract(data, '$.domain'::text)`와 문자 그대로 같음, `pred`가 `(tbl = 'space'::text)`와 같음, `amname = 'btree'`, `owner_same`. 하나라도 다르면 아래 판정으로.
+    `indisunique`·`indisvalid`·`indisready`·`owner_same`가 모두 참이고 `amname = 'btree'`여야 한다. 키 하나(`indnatts = 1`, `indnkeyatts = 1`, `indkey = '0'`, 0은 식 키), 식 `aww.json_extract(data, '$.domain'::text)`, 조건 `(tbl = 'space'::text)`을 대조한다. 하나라도 다르면 아래 판정으로 진행한다.
   - **판정 단계(A3·A4: 정의 불일치를 곧바로 지우지 않음, 위에서부터 첫 일치로 분류)**
 
     | 순서 | 분류 | 조건 | 처리 |
@@ -173,6 +178,7 @@
 
 ## 9. 보완 이력
 
+- 2026-11-27 격리 PostgreSQL 17 검증. 같은 주소 키에서 대기 잠금은 앞 거래의 커밋 뒤 저장된 행을 읽었고 비대기 잠금은 보유 중 건너뛰었다. 중복 행으로 동시 고유 인덱스 생성이 실패하면 무효 인덱스가 남았고 `IF NOT EXISTS`는 건너뛰었다. 합성 중복 정리 및 재생성 뒤에는 같은 타입의 중복 공간만 23505로 거부했다. 같은 유효 인덱스의 `pg_get_expr`가 `aww, extensions`에서는 `json_extract(...)`, `pg_catalog`에서는 `aww.json_extract(...)`를 돌려줘 정확 일치 확인 경로를 고정했다. 제품 파일과 운영 DB는 그대로이며 일회성 컨테이너를 정리했다.
 - 2026-11-25 A4(Master `msg_8222a8bee580`·Mac `msg_e48ecd005b52`): `aww` 안 같은 이름 relation 종류(`relkind`) 확인, 다른 스키마에만 같은 이름은 허용, 키 하나(`indnatts`·`indnkeyatts`·`indkey`)·식(`pg_get_expr(indexprs)`)·부분 조건(`pg_get_expr(indpred)`)·방식(btree) 정확 일치, 판정 순서에서 예상 밖 소유를 우선 중단으로.
 - 2026-11-25 A3 정정(Master `msg_3db0f29c171c`): PG17 `ALTER INDEX`에 `OWNER TO` 없음·색인은 표 `relowner`를 복사 → 소유권 변경 지시 삭제, 표·색인 `relowner` 동일 확인으로 교체. 확인 SQL을 `indrelid = 'aww.records'::regclass`로 고정. 정의 불일치는 곧바로 DROP하지 않고 판정 표(완료/우리 색인·미완료/예상 밖 정의/예상 밖 소유/다른 표 같은 이름)를 거쳐 「우리 색인·미완료」만 복구로.
 - 2026-11-25 A2 Mac 독립 결과 반영(Master `msg_38fdd32b2546`·Mac `msg_5e5467f802e2`): 스키마 `aww`·대상 표 `aww.records`·고유 식·조건 명시, 관리 계정 수동 실행은 스키마 지정·소유자 맞춤, 유효·준비 확인 SQL을 스키마·식·조건까지 대조, 스키마 지정 복구 6단계, 고정 ID 외 `templates` 단독 선점 읽기 점검.

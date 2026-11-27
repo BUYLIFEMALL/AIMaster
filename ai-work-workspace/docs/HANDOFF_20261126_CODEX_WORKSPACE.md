@@ -51,7 +51,7 @@
 - 유휴 스냅숏 P 실패 하한 `701074ed2`(실패 끝 시각 기준).
 
 ### 3-3. 설계 문서만 있고 구현 미배정
-- 도메인 중복 막기 `docs/PLAN_20261125_SPACE_DOMAIN_UNIQUE.md`(A4까지, 최신 `49f3f7d24`): 1단계 코드(advisory·try-lock)→2단계 기존 중복 정리→3단계 고유 식 색인. 결정 항목 6개 대기.
+- 도메인 중복 막기 `docs/PLAN_20261125_SPACE_DOMAIN_UNIQUE.md`: 1단계 코드(advisory·try-lock) → 2단계 기존 중복 정리 → 3단계 고유 식 색인. 2026-11-27 격리 PostgreSQL로 잠금·무효 인덱스 동작과 `pg_get_expr`의 검색 경로 차이를 확인해 인덱스 판정 SQL을 보완했다. 결정 항목 6개 대기.
 - 상위 페이지 권한 잠금 `docs/PLAN_20261125_ANCESTOR_PERMISSION_LOCK.md`(최신 `f373d2fe6`): 결정형 명령 2곳만 조상 공유 잠금 제안. 페이지 요청 결정 부분은 이미 구현됨(`41ae5a77f`).
 - 유휴·타이머 근거 색인 `docs/EVIDENCE_20261125_IDLE_TIMER_CANDIDATES.md`.
 
