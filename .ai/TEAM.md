@@ -9,8 +9,8 @@
 | 호칭 | 팀 ID | 역할 | 장비·Orca 주소 | 권한과 책임 | 확인 상태 |
 |---|---|---|---|---|---|
 | Codex-master | CX-MASTER-01 | codex-master | GT1_Mega · `term_0bf04631-7ae2-4e0d-809c-9ea7f708ae25` | 총괄·단일 Integrator. 지시, 배정, 점유, 통합 및 승인 취합 | 기존 Run 재연결 확인. 룰·등록부·지휘표 관리 |
-| Claude-music | CC-MUSIC-01 | music | GT1_Mega · `term_2018ec48-cd2c-4fff-b74f-e6d84c26198d` | 음악 및 공용 엔진. 현재 0.8.9의 공통 구조 담당 Architect | 이전 인수 msg_e4e35231e208. 현재 단말 전송 msg_4a76545c1d7f, 수락 대기 |
-| Claude-ebiz | CC-ECOM-01 | ecommerce-image | GT1_Mega · `term_d3f4d75b-2cff-4659-83d4-b45df6ae6df0` | 이커머스·이미지 자동화. 기존 Codex-ebiz 고정 인수 범위와 분리 | 인수 msg_c1070cbdda61; 배포 3건 보고 msg_b1bc5d4f7cf1 |
+| Claude-music | CC-MUSIC-01 | music | GT1_Mega · `term_2018ec48-cd2c-4fff-b74f-e6d84c26198d` | 음악 및 공용 엔진. 현재 0.8.9의 공통 구조 담당 Architect | 현재 단말 인수 msg_6e0a756861b2. 엔진 공통 구조·0.9.0 순서 보정 |
+| Claude-ebiz | CC-ECOM-01 | ecommerce-image | GT1_Mega · `term_2a3feeef-0e3d-49e5-820e-41e646d4ff7c` | 이커머스·이미지 자동화. 기존 Codex-ebiz 고정 인수 범위와 분리 | 현재 단말 인수 msg_dbb301821415. 기존 배포 3건 msg_b1bc5d4f7cf1 |
 | Claude-sns | CC-SNS-01 | sns | GT1_Mega · `term_115f7ed6-c046-4f6d-b033-d5f06078dbf4` | SNS, 우선 AI 인플루언서 마무리. 웹툰 인계 및 실제 운영 승인 대기 | 주인님 지정 msg_1f5c82c89386. 상태 대조 msg_9864812ea3a4 |
 | Claude-blog | CC-BLOG-01 | blog | GT1_Mega · `term_9975a4b0-9e90-439f-b58b-3c43f2eae096` | 블로그 전담. 이전 EBiz 범위는 Claude-ebiz 인계 | 33a7350eb, 인수 수락 msg_53d7694d423d |
 | Claude-workspace | CC-WORKSPACE-01 | workspace | GT1_Mega · `term_8cbca402-ae49-4464-90c0-e69f3ecd71b1` | 업무 워크스페이스·플래너. 기존 v1.67·W06 검수 및 권한 경계 유지 | 지정 msg_449716f2bc54. 플래너 4dd7a3c8e. 도메인 편집 보류 |
