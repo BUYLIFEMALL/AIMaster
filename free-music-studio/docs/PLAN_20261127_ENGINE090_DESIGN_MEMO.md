@@ -7,7 +7,7 @@
   - 업데이트 진단 `msg_d16e4d1ddf32`와 시험 결과
     - Admin: `.ai/results/ENGINE-UPDATE-UI-WINDOWS-CODEX-TEST.md`
     - 맥: `.ai/results/FMS-ENGINE-089-MAC-CX-QA-01.md`
-- 상태: **설계만**. 엔진 코드 수정 0, 빌드 0, 배포 0.
+- 상태: **1~4 코드 구현 완료 `56f50ebdb`**(2026-11-27 주인님 「진행해」 — 1~5 전부, 일시정지는 다시 켜도 유지). 시험 `engine/tests/engine090.test.mjs` 17건, 엔진 전체 1042 통과·0 실패. 5번 데스크톱 수정은 `3980ed71f`. 남은 것: Admin·맥 독립 검수 → 버전 0.9.0·설치판 로컬 빌드(Master 순번) → 공개·웹 배포(비용 승인).
 
 ## 0. 공통 원칙
 
