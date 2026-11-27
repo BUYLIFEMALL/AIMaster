@@ -1,5 +1,11 @@
 # 개선사항 기록 — 경쟁사 키워드분석 자동화 (`competitor-analysis`)
 
+## 2026-11-27 🟡 미배포 대기 — 회사 조사 일부 실패 안내 + 오류 원문 차단 ([역할: blog] Claude-blog `CC-BLOG-01`, Master `msg_896cac7c202e`)
+- `00679423e`: 회사 조사(Perplexity)·회사명 추출 실패 때 로그에 원문·키·도메인 대신 고정 문구와 허용 코드만 남김(같은 sonar 요청·도메인별 1회·다른 도메인 저장 유지).
+- `1784b2766`: 방금 실행에서 회사 조사 일부가 실패하면 결과 화면 분석 시각 줄 아래에 한 번만 고정 한국어 안내(실패 곳 수·원인 종류). 분석 버튼이 이 탭 sessionStorage에 작업별로 남기고 결과 화면이 한 번 읽고 지움. 도메인·원문·주소 쿼리·DB 저장·네트워크 없음, 실패가 없으면 응답 모양 그대로. Strict Mode 재실행·삭제/읽기/저장 실패·A→B→A 재표시 방지.
+- 검수: `tests/perplexity-errors.test.mjs` 11/11, tsc 0, 실제 `next build` 통과, 비로그인 결과 화면 307 → `/login?redirect=…`·서버 오류 0(가짜 연결값, 운영 연결 없음). 맥미니 정적·Windows Codex-test 독립 검수 PASS. 근거 `docs/handoff-20261127-claude-blog/HANDOFF.md`.
+- 남은 일: 다음 배포 때 버전 +0.01(코드·DB, 확장 코드 변경 없음 → manifest·ZIP·`extension_version`도 맞춤 — 지금 DB `version` v1.14·`extension_version` v1.13 불일치). 로그인 후 실제 화면(375px 포함)은 배포 뒤 시험 계정으로. 저장공간 위젯 한 줄 함께.
+
 - 2026-11-11 v1.13 배포(U10 2차 「📨 업무 워크스페이스로 보내기」 함께 나감, 확장 manifest·ZIP·DB v1.13, check OK, [역할: workspace]).
 
 ## 2026-11-07 🟡 미배포 대기 — 분석 결과 「📨 업무 워크스페이스로 보내기」 (U10 2차, [역할: workspace] Claude Code 윈도우, 주인님 결정 1번 「버튼·라우트만」)
