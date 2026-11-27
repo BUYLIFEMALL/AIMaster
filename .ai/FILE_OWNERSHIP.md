@@ -1927,3 +1927,5 @@ ENGINE-089-RELEASE-MOVEOFF / CC-MUSIC-01 Claude-music: 주인님 「무료음악
 ENGINE-089-RELEASE-MOVEOFF / CC-MUSIC-01 Claude-music 해제: 후보 43d3b93cc, 공개 ea610fb0b·29f2f4e5f, 배포 free-music-studio-c524mv75d Ready, DB v1.72.
 ENGINE-089-TESTS-WINDOWS-ONLY / CC-MUSIC-01 Claude-music: Mac CX-QA-01 결과(msg_bfed92456a83) 6실패 = 윈도우 경로 전제 시험. free-music-studio/engine/tests/modelRootGateway.test.mjs(5개)·tests/pyengines.test.mjs(1개)에 윈도우 전용 표시만. 제품 코드 0.
 ENGINE-089-TESTS-WINDOWS-ONLY / CC-MUSIC-01 Claude-music 해제: 4e1e2017c.
+
+MOV-MVS-ARCHIVE-DELETE-DB-ERROR-LOCAL / CC-MOVIE-01 Claude-video 등록: Master msg_ef8950ec8f95(독립 PASS msg_b27b12231d6f). 고정 패치 a3b7be68의 정확 2경로 music-video-studio/src/lib/music/renders.ts(deleteRender)·music-video-studio/tests/renderArchive.test.mjs만 공유 로컬 반영. 실제 저장소·운영·빌드·배포 없음.
