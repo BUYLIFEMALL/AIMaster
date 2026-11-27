@@ -1853,3 +1853,5 @@ MOV-AVS-AIF-ASSET-ISOLATION-RUN / CC-MOVIE-01 등록: Master msg_0f16b5149e48. .
 MOV-AVS-AIF-ASSET-ISOLATION-RUN / CC-MOVIE-01 해제: 점유 43fc132c5, 결과 c79364aa4. 실제 고정 AVS GET의 합성 4조건 통과 및 임시 입력 정리 확인. SNS writer·운영·공유 제품 무변경.
 
 MOV-AVS-ASSET-CALLERS / CC-MOVIE-01 등록: Master msg_4ed28ebbd5f0. .ai/results/MOV-AVS-AIF-ASSET-ISOLATION-SCOPE-CC-MOVIE-01.md 호출자 영향 절만. 제품 변경·재시험 없음.
+
+MOV-AVS-ASSET-CALLERS / CC-MOVIE-01 해제: 점유 9808d39cf, 결과 374d23bbe. 실제 영상 가져오기·편집 부분 복원·공용 사본 영향 대조와 최소 수정 후보 제안. 제품·운영 변경 없음.
