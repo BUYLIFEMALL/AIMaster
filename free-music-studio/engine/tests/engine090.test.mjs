@@ -683,3 +683,74 @@ test("보정2: 같은 번호 겹친 요청 약속·다른 범위 독립은 그�
   assert.deepEqual(await e.reload(), ["req-D-000001", "req-E-000001"]);
   await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 });
+
+// ── 보정 3(Master msg_4b48db321e26) — 멈춤 변경도 자기 저장이 성공해야 확정, 그 전엔 다른 저장·조회에 섞이지 않음 ──
+const pausedOnDisk = async (file) => JSON.parse(await readFile(file, "utf8")).paused;
+const reloadPaused = async (file, site, scope) => {
+  const q2 = createQueue({ file, run: async () => ({}), canRun: () => false, scopeRecords: true, failClosed: true });
+  await q2.load();
+  return q2.isPaused(site, scope);
+};
+
+test("보정3: 접수 A와 같은 범위 멈춤을 겹치고 멈춤 저장만 EIO → A 성공·멈춤 500, 메모리·파일·다시 켠 뒤 모두 안 멈춤", async () => {
+  const dir = await tmp();
+  const e = await injected(dir, { failRename: new Set([2]) });
+  const a = e.q.add(req({ clientRequestId: "req-PA-00001" }));
+  const p = e.q.setPaused(NEW, "s1", true);
+  assert.equal(e.q.isPaused(NEW, "s1"), false, "저장 전에는 멈춤이 보이지 않음");
+  const [ra, rp] = await Promise.allSettled([a, p]);
+  assert.equal(ra.status, "fulfilled");
+  assert.equal(rp.status, "rejected");
+  assert.equal(rp.reason.status, 500);
+  assert.equal(e.q.isPaused(NEW, "s1"), false);
+  assert.deepEqual(await pausedOnDisk(e.file), [], "A의 저장에 확정 전 멈춤이 섞이지 않음");
+  assert.ok(!e.writes[0].includes('"s1"') || !JSON.parse(e.writes[0]).paused.length);
+  assert.equal(await reloadPaused(e.file, NEW, "s1"), false);
+  // 다시 시도하면 정상 확정
+  assert.equal(await e.q.setPaused(NEW, "s1", true), true);
+  assert.equal(await reloadPaused(e.file, NEW, "s1"), true);
+  await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+});
+
+test("보정3: 재개 저장 실패 → 메모리·파일·다시 켠 뒤 모두 멈춤 유지", async () => {
+  const dir = await tmp();
+  const e = await injected(dir, { failRename: new Set([2]) });
+  assert.equal(await e.q.setPaused(NEW, "s1", true), true); // 이름 바꾸기 1회 성공
+  await assert.rejects(e.q.setPaused(NEW, "s1", false), (x) => x.status === 500);
+  assert.equal(e.q.isPaused(NEW, "s1"), true);
+  assert.deepEqual(await pausedOnDisk(e.file), [{ site: NEW, scope: "s1" }]);
+  assert.equal(await reloadPaused(e.file, NEW, "s1"), true);
+  await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+});
+
+test("보정3: 다른 두 범위를 동시에 멈추면 둘 다 확정(서로 덮어쓰지 않음), 같은 범위 멈춤·재개 동시는 마지막 요청대로 메모리·파일 일치", async () => {
+  const dir = await tmp();
+  const e = await injected(dir);
+  await Promise.all([e.q.setPaused(NEW, "s1", true), e.q.setPaused(NEW, "s2", true)]);
+  assert.equal(e.q.isPaused(NEW, "s1"), true);
+  assert.equal(e.q.isPaused(NEW, "s2"), true);
+  assert.equal((await pausedOnDisk(e.file)).length, 2);
+  await Promise.all([e.q.setPaused(NEW, "s3", true), e.q.setPaused(NEW, "s3", false)]);
+  // 둘 다 확정된 「안 멈춤」에서 출발해 차례로 저장 — 재개 요청은 이미 안 멈춤이라 바로 끝나고 멈춤만 저장된다
+  const mem = e.q.isPaused(NEW, "s3");
+  assert.equal(await reloadPaused(e.file, NEW, "s3"), mem, "메모리와 파일이 같다");
+  await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+});
+
+test("보정3: 멈춤 저장이 붙잡힌 동안 다른 저장(접수)은 확정된 멈춤만 쓰고, 멈춤 확정 뒤 다시 켜도 그대로", async () => {
+  const dir = await tmp();
+  let open;
+  const gateWrite = { promise: new Promise((r) => (open = r)) };
+  const e = await injected(dir, { gateWrite });
+  const p = e.q.setPaused(NEW, "s1", true); // 첫 저장 — 쓰기에서 붙잡힘
+  await sleep(10);
+  assert.equal(e.q.isPaused(NEW, "s1"), false, "확정 전 멈춤은 조회에 안 보임");
+  const a = e.q.add(req({ clientRequestId: "req-PB-00001" }));
+  open();
+  await p;
+  await a;
+  assert.equal(e.q.isPaused(NEW, "s1"), true);
+  assert.deepEqual(JSON.parse(e.writes[1]).paused, [{ site: NEW, scope: "s1" }], "확정 뒤의 접수 저장은 확정된 멈춤을 씀");
+  assert.equal(await reloadPaused(e.file, NEW, "s1"), true);
+  await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+});

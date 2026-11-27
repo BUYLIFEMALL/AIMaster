@@ -70,15 +70,27 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
 
   // 저장은 한 번에 하나씩 — 넣기와 처리가 같은 임시 파일에 동시에 쓰면 윈도우에서 이름 바꾸기가 부딪혀 실패했다(2026-11-04 시험에서 가끔 재현)
   let saving = Promise.resolve();
-  const saveNow = async (candidate) => {
-    if (broken) return; // 닫힌 대기열은 깨진 원본을 덮어쓰지 않는다
+  /** 멈춤 목록에 한 범위의 멈춤·재개를 얹은 새 목록(같은 값이면 그대로) */
+  const withPause = (list, { site, scope, on }) => {
+    const rest = list.filter((p) => !(p.site === site && p.scope === scope));
+    return on ? [...rest, { site, scope }] : rest;
+  };
+  /**
+   * 저장 하나 — 확정된 상태 + 이번 후보만 쓴다(0.9.0, Master msg_68b71096e4a6·msg_4b48db321e26).
+   * c.job: 이번에 확정할 새 작업 하나(그 밖의 확정 전 작업은 쓰지 않음). c.pause: 이번에 확정할 멈춤 변경(확정된 멈춤 목록 위에 얹음).
+   * 쓴 멈춤 목록을 돌려준다 — 부르는 쪽이 성공 처리에서 그 값으로 확정한다(다음 저장보다 먼저).
+   */
+  const saveNow = async (c = {}) => {
+    if (broken) return paused; // 닫힌 대기열은 깨진 원본을 덮어쓰지 않는다
     await mkdir(path.dirname(file), { recursive: true });
     const tmp = `${file}.tmp`;
-    const rows = jobs.filter((j) => !pending.has(j) || j === candidate); // 확정된 작업 + 이번에 확정할 작업 하나만
-    await writeFileImpl(tmp, JSON.stringify(scopeRecords ? { jobs: rows, removed, paused } : { jobs: rows }, null, 2));
+    const rows = jobs.filter((j) => !pending.has(j) || j === c.job); // 확정된 작업 + 이번에 확정할 작업 하나만
+    const pausedOut = c.pause ? withPause(paused, c.pause) : paused; // 확정된 멈춤 + 이번 변경 하나만
+    await writeFileImpl(tmp, JSON.stringify(scopeRecords ? { jobs: rows, removed, paused: pausedOut } : { jobs: rows }, null, 2));
     await renameImpl(tmp, file);
+    return pausedOut;
   };
-  const save = (candidate) => (saving = saving.catch(() => {}).then(() => saveNow(candidate)));
+  const save = (c) => (saving = saving.catch(() => {}).then(() => saveNow(c)));
   const assertOpen = () => {
     if (broken) throw new QueueClosedError(broken);
   };
@@ -264,7 +276,7 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
       // 저장하지 못했으면 넣지 않은 것으로 되돌린다(0.9.0) — 웹이 「접수됨」으로 오해하고 같은 작업을 다시 넣지 않게.
       // 되돌리기까지 끝난 뒤에 결과를 알리는 약속 하나를 두고, 같은 접수 번호로 겹쳐 온 요청도 이것을 기다린다
       // 이 처리는 저장 약속에 가장 먼저 걸려, 뒤따르는 다음 저장보다 먼저 확정·되돌리기가 끝난다(다음 저장은 두 틱 뒤 시작)
-      const saved = save(job).then(
+      const saved = save({ job }).then(
         () => (pending.delete(job), true),
         (e) => {
           pending.delete(job);
@@ -306,15 +318,13 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
       assertOpen();
       if (!site || !scope) throw Object.assign(new Error("범위가 올바르지 않습니다."), { status: 400 });
       if (isPaused(site, scope) === !!on) return !!on;
-      const prev = paused;
-      paused = on ? [...paused, { site, scope }] : paused.filter((p) => !sameScope(p, site, scope));
-      try {
-        await save();
-      } catch (e) {
-        paused = prev;
-        log(e);
-        throw Object.assign(new Error("멈춤 상태를 저장하지 못했습니다. 엔진 창을 확인해 주세요."), { status: 500 });
-      }
+      // 저장이 성공해야 확정한다 — 그 전에는 목록·차례·다른 저장 어디에도 바뀐 멈춤이 보이지 않는다.
+      // 확정은 저장 약속에 가장 먼저 걸린 처리라 뒤따르는 다음 저장(두 틱 뒤 시작)보다 먼저 끝난다
+      const committed = save({ pause: { site, scope, on: !!on } }).then(
+        (out) => ((paused = out), true),
+        (e) => (log(e), false)
+      );
+      if (!(await committed)) throw Object.assign(new Error("멈춤 상태를 저장하지 못했습니다. 엔진 창을 확인해 주세요."), { status: 500 });
       try {
         onQueuedCancel({ site, scope });
       } catch (e) {
