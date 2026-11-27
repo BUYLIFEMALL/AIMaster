@@ -1839,3 +1839,5 @@ MOV-M2-2-AVS-OPERATING-SOURCE / CC-MOVIE-01 해제: 점유 4dde56181, 결과 fb1
 MOV-M2-2-AVS-STATUS-SYNC / CC-MOVIE-01 등록: 자체 착수 보고 msg_4316f21d343b. docs/roles/video.md 및 docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md M2-2 검수 상태만. 제품·운영·빌드·배포 무변경.
 
 MOV-M2-2-AVS-STATUS-SYNC / CC-MOVIE-01 해제: 점유 bc3d77c1d, 문서 de177a821. 합성 Edge 검수·운영 기준 정적 대조·실제 회원 검수 선행조건 반영.
+
+MOV-M2-2-AVS-MAC-STATIC / CC-MOVIE-01 등록: Master msg_9c5c34e747c4. D:/VideoQA/20261127/MOV-AVS-M22-V138-STATIC-e93564135.zip 및 .ai/results/MOV-M2-2-AVS-RELEASE-SCOPE-CC-MOVIE-01.md 묶음 근거 한 절. 패치·지문·절차만 공유.
