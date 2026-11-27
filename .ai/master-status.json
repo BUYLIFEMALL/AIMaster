@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T02:56:00.000Z",
-  "method": "2026-11-27 11:56 KST: reconciled five reports, accepted scoped Mac results, closed the manual checklist and preserved release and Lab gates.",
+  "checkedAt": "2026-11-27T02:58:00.000Z",
+  "method": "2026-11-27 11:58 KST: reconciled three reports, confirmed both F-01 roles' ownership release evidence and AIF integration registration blocker.",
   "tasks": [
     {
       "task_id": "ENGINE-089-STARTUP-PRODUCT-READ-1B",
@@ -8242,6 +8242,19 @@
       "evidence": "MacMini msg_5302c579cb2b and result AIF-STAGE2-23PATH-INDEPENDENT-QA-CX-QA-01.md: 24/24 and static 23 paths. Current app equals candidate parent. SNS follow-up msg_199e81bc82dc."
     },
     {
+      "task_id": "AIF-STAGE2-23PATH-LOCAL-INTEGRATION",
+      "parent_task_id": "AIF-STAGE2-23PATH-INDEPENDENT-QA",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "blocked",
+      "delivery": "scope_confirmed_ownership_reconciliation_sent",
+      "title": "AIF Stage2 고정 23경로 로컬 통합",
+      "sha": "7f322c0fe88fabf02fef2573bbffb76f32c0be8a",
+      "scopeRef": "23 paths exclusively under ai-influencer-studio; app tree a94f2a5f9349704e167cbb8fe67a239523f89125",
+      "next": "Identify and reconcile existing ownership rows before registering exact paths. Recheck shared app baseline and current scope before integrating. Stage3 and release are separate.",
+      "evidence": "SNS msg_70963b2bd318 and Master HEAD app a8f2173c3983b047200c48bb5ec615d3d59cda47 equals parent. No program-local owner ledger. Scoped, read-only ownership reconciliation requested msg_d0567add73cd."
+    },
+    {
       "task_id": "B2B-FRONT-MOBILE-FULL-STORE-20261127",
       "owner": "CC-B2B-FRONT-01",
       "reviewer": "CX-MASTER-01",
@@ -8249,8 +8262,8 @@
       "delivery": "owner_accepted_and_reported_missing_fixture",
       "title": "Codex-b2bfront 모바일 머리글 전체 몰·실기기 확인",
       "sha": "59677aa21",
-      "next": "Resume after approved candidate URL, test product and target device become available. F-01 proposal is with Design and Backend.",
-      "evidence": "msg_5e821f5ec434 accepted msg_9151e9ee7302; inventory msg_750b9ea9d3a9 found previous preview lacks mobile menu and port 3210 has no listener. Existing Mac isolated QA and Windows emulation 4/4 retained."
+      "next": "Resume after approved candidate URL, test product and target device become available. Tablet, editor, S70 and release bundle retain their order and conditions.",
+      "evidence": "msg_5e821f5ec434 accepted msg_9151e9ee7302; inventory msg_750b9ea9d3a9 found previous preview lacks mobile menu and port 3210 has no listener. Follow-up fixture and priorities msg_8ac9a8481363. Existing Mac isolated QA and Windows emulation 4/4 retained."
     },
     {
       "task_id": "BLOG-INTEGRATED-6C79018A-OFFLINE",
@@ -8327,7 +8340,7 @@
       "sha": "fdcd45728",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/guide/page.tsx and same admin directory admin-shell.tsx; existing owner access",
       "next": "Candidate browser/real account validation and any deployment remain separate.",
-      "evidence": "Owner msg_aefd987b3496 10/10 and 14/14, role and menu mocks; fdcd45728 exact two paths; ownership release 9dd32df23; audit fefc3a2ee 83/83. Live Edge not run."
+      "evidence": "Owner msg_aefd987b3496 10/10 and 14/14, role and menu mocks; fdcd45728 exact two paths; ownership release 9dd32df23; audit fefc3a2ee 83/83. Front release msg_8ac9a8481363 and Backend confirmation msg_36aa957e10aa; clean product paths. Live Edge not run."
     },
     {
       "task_id": "AG-PLATFORM-GUIDES-LINK-AUDIT",
