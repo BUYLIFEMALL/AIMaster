@@ -1,8 +1,55 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T18:27:15.412Z",
+  "checkedAt": "2026-11-27T18:43:23.767Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "ENGINE-REALVIS-ADMIN-SMOKE",
+      "parent_task_id": "ENGINE-SDXL-ADDITIONAL-DATA-MAC-QA",
+      "owner": "CX-QA-ADMIN-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AdminPC RealVisXL V5 첫 1024 PNG 실기",
+      "status": "blocked",
+      "delivery": "admin_preflight_passed_existing_music_queue_active",
+      "sha": "38c8c7dfc",
+      "next": "기존 음악 큐 자연 종료 및 47821 ready·가용 VRAM 8GiB 이상에서 동일 고정본 1장 재개.",
+      "evidence": "msg_5969bd7e26eb. Master ZIP 172파일 .ai/handoffs/ENGINE-REALVIS-ADMIN-SMOKE-PACKET/engine-495269a3.zip SHA e0bfd32eeb656cf10eec74beaea311e552c15155f593ce0a1486627b87bb302c·runner 8dbd35478dfc44aeb15f4ce0862ec24db9e46e1767a9352846943e51ba523ed2. msg_3cbd8e097024→msg_204c7913fa96·msg_ded5ef5637eb preflight, 큐 1실행/6대기·4,971MiB 가용 최저; 확정 다운로드·렌더 0."
+    },
+    {
+      "task_id": "ENGINE-IMAGE-FAMILY-META-MAC-QA",
+      "parent_task_id": "ENGINE-SDXL-ADDITIONAL-DATA-MAC-QA",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-QA-01",
+      "title": "확장 모델 라이선스·설명 응답 격리 모의 검수",
+      "status": "done",
+      "delivery": "two_path_isolated_metadata_mac_four_pass",
+      "sha": "328f874e0",
+      "next": "첫 SDXL 기준은 유지하고 후속 모델 통합 시 조건을 함께 검토.",
+      "evidence": "msg_034dbc98af11→msg_dcc1fac171bb→msg_16ae0fdbfffc. b623bef2774a8f1770a8d5ac6d0d37b5ff04ac45e0d15ea33c3646d1c6125a85, exact 2경로 strict tree 8454fcc4ae1630d878e6151de71fa4bb67d29fab. msg_ad357f7473a9→msg_8b0e38ec0ded Mac 4/4, 기존 응답 보존·확장 tier만 80/160. 공유/배포 0."
+    },
+    {
+      "task_id": "FREE-IMAGE-MULTI-MODEL-COMPARE-24",
+      "parent_task_id": "FREE-IMAGE-CREATE-COUNT-CLARITY",
+      "owner": "CC-ECOM-01",
+      "reviewer": "CX-QA-01",
+      "title": "한 프롬프트 모델별 장수 및 합계 24장 비교 생성",
+      "status": "queued",
+      "delivery": "latest_user_scope_transmitted",
+      "next": "엔진 가용 모델 동적 표시·(23/24/25) 상한·큐/갤러리 모델 비교의 격리 후보/모의 제출.",
+      "evidence": "msg_7529c2a2c3bb·msg_9e55c9d79142 이후 최신 결정 msg_6f35d55c45fc·msg_c0bee459aa9a. msg_b87312bdcc9a 전달 등록. 무료 내 PC 엔진, 기존 xN 모드 보존. 실제 생성/외부 유료·공유·운영 0."
+    },
+    {
+      "task_id": "AGENT-V232-RELEASE-CANDIDATE",
+      "parent_task_id": "AGENT-PPLX-TIER-AGENT",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "승인 네 앱 마지막 네이버 에이전트 v2.32 운영 후보",
+      "status": "in_progress",
+      "delivery": "fixed_33_paths_one_production_slot_sent",
+      "sha": "155bb564915dabbde0c5ff262b3758ac1884d01f",
+      "next": "운영 빌드 한 회 결과·정식 alias/카탈로그·기존 ZIP 전부 대조.",
+      "evidence": "msg_97614bb3ba1d→msg_da6fd58b0487. patch SHA 4975875d2101e75d7d3c85cb66d0b0deb62b335394e4aa7ac8a69b400bf82fb4 exact 33경로, tree 46d49f249c7f2ef79f178f37f9fa7aa337fd0a91, 관련 시험·prebuild 성공. 기존 운영 dpl_Azg9KAmV3zLpeEGV5mt9vRaFfzUc / v2.31 ZIP 53881B dd73af59…·v2.30 404 직접 확인. 새/latest 53745B 701ddd59… . msg_1e06361e1cf3 운영 한 회 지시."
+    },
     {
       "task_id": "FREE-IMAGE-V114-PRODUCTION",
       "parent_task_id": "FREE-IMAGE-PROMPT-CONVERT-MAC-QA",
@@ -21,10 +68,11 @@
       "owner": "CC-ECOM-01",
       "reviewer": "CX-QA-01",
       "title": "무료 이미지 생성 장수 및 변환 모델 목록 대비",
-      "status": "in_progress",
-      "delivery": "user_relayed_two_create_screen_requests_assigned",
-      "next": "v1.14 뒤 관련 경로만 수정. 기존 입력 파싱·AI 모델 ID 유지, 375px와 어두운 테마 목록 검수.",
-      "evidence": "사용자 지시 전언 msg_d656b48645d2·msg_4c9f58747924, a785aa935·4a98ada17. msg_cfde4fef6f54·msg_cda34cc89da1. 작성자 배포 후 시작 확인 msg_56ec67b74ce7."
+      "status": "done",
+      "delivery": "four_paths_and_mobile_fixture_verified_unreleased_followon_requested",
+      "next": "새 모델별 24장 설계와 함께 후속 공개 범위를 조정한다. 현재 운영 v1.14.",
+      "evidence": "사용자 지시 전언 msg_d656b48645d2·msg_4c9f58747924, a785aa935·4a98ada17. msg_cfde4fef6f54·msg_cda34cc89da1. 작성자 배포 후 시작 확인 msg_56ec67b74ce7. msg_2e03716125b4, exact 4경로 tree 91cfb30c0bd524622af383cbe2acea957b13b2fe, 작성자 295 통과·2 skip, msg_72f1b83b767d Mac 6/6. msg_e909ea4c1bf0 GT1 합성 375px 넘침 0·옵션 대비 15.88:1(네이티브 팝업 대신 size=7), 실제 팝업/운영 미검수. 사용자 후속 모델별 합 24 작업 FREE-IMAGE-MULTI-MODEL-COMPARE-24.",
+      "sha": "5a00c3eaf"
     },
     {
       "task_id": "ENGINE-092-SDXL-SOURCE-INTEGRATION",
@@ -44,11 +92,11 @@
       "owner": "CX-QA-01",
       "reviewer": "CX-MASTER-01",
       "title": "RealVisXL·Animagine 모델 데이터 독립 모의 검수",
-      "status": "queued",
-      "delivery": "three_path_candidate_reconstructed_and_mac_qa_sent",
+      "status": "done",
+      "delivery": "mac_70_pass_real_install_separate",
       "sha": "bc9997209",
-      "next": "Mac 집중 모의 후 데이터 통합 판정. 신규 다운로드·실기는 별도.",
-      "evidence": "msg_80b264d67de8·5841e0d88→msg_21945c1186bf→msg_06eddca3db8c. SHA 4a988a5af1efb5d71d8f45ccfa1181c65c293f0b88fc1f98e762a67a2b307f69, strict 3경로 tree 495269a3c79a5c6ee542036e0b8a7c3fae35ca43 재현, 작성자 1113 실패 0. msg_13edbdb1ede2 Mac 배정."
+      "next": "RealVisXL 실기 후 후보 판단. 공개 0.9.1 및 기준 375efda5 유지.",
+      "evidence": "msg_80b264d67de8·5841e0d88→msg_21945c1186bf→msg_06eddca3db8c. SHA 4a988a5af1efb5d71d8f45ccfa1181c65c293f0b88fc1f98e762a67a2b307f69, strict 3경로 tree 495269a3c79a5c6ee542036e0b8a7c3fae35ca43 재현, 작성자 1113 실패 0. msg_13edbdb1ede2 Mac 배정. msg_8d28faf2dd4f Mac 70/70 및 두 이전 엔진에서 신규 두 작업만 안전 실패, 큐 회귀 확인. msg_d85e6aa8bb74로 RealVis 시험 묶음만 우선. 실제 모델·공유/배포 0."
     },
     {
       "task_id": "AGENT-PPLX-TIER-AGENT",
@@ -56,11 +104,11 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-QA-01",
       "title": "네이버 에이전트 기본 Agent 검색과 등급별 모델 격리 후보",
-      "status": "in_progress",
-      "delivery": "sequenced_after_verified_shared_reader",
-      "sha": "5e2aa7574",
-      "next": "기존 검색 3방식과 기대 회원·본인 키 유지하며 패치/모의 반환.",
-      "evidence": "msg_8a9f4c0163ba 기존 운영/공유 기본 sonar-pro와 등급 누락의 담당 소스 대조. msg_e91372c9a943 격리 배정 후 msg_84f714c0a422에서 시작 확인. 운영에서 실제 공급자 실패 미확인, 중복 긴급 배포 없음."
+      "status": "done",
+      "delivery": "six_paths_mac_verified_and_shared_integrated",
+      "sha": "9d6acbebc",
+      "next": "v2.32 고정 운영 후보 별도. 실제 Perplexity 미검수.",
+      "evidence": "msg_8a9f4c0163ba 기존 운영/공유 기본 sonar-pro와 등급 누락의 담당 소스 대조. msg_e91372c9a943 격리 배정 후 msg_84f714c0a422에서 시작 확인. 운영에서 실제 공급자 실패 미확인, 중복 긴급 배포 없음. msg_41011e63e10e, strict 6경로 tree 394601bedf9873d6b1ea696f75cd04675e0cf01c 및 패치 7c78b185e06d7cf96e138184e0cacc0b6e857ead00f9707d1c0504a7a200c322. Mac msg_2489de6b50ff→msg_042d811cb604 14/14 및 공용 글감 3 blob 동일. msg_746e2bb0d1a0→msg_32a39a1be7b6, 공유 9d6acbebc, 점유 해제 60b51b368."
     },
     {
       "task_id": "BLOG-KEYWORD-PUBLIC-NOTICE-NEXT-RELEASE",
@@ -115,8 +163,8 @@
       "title": "무료 이미지 동적 계열·구버전 표시 계약 격리 후보",
       "status": "done",
       "delivery": "two_fixed_candidates_mac_49_pass_no_a1_unreleased",
-      "next": "SDXL 호환 엔진 릴리스와 함께 별도의 웹 후보로 검토. v1.14 제외.",
-      "evidence": "msg_b4fc0dc610f4. 격리만, 기존 v1.14 묶음과 분리. 실제 렌더/변환/운영 편집 없음. msg_d4b858ec4e96. SHA 6a73fb82b4528662c481e5f68e09bfd821e45b68275a7f4b837428a35548d8c0 10경로 strict tree 4f678b75284f17733d17c9053f0d8e8651be9d4c. msg_6b53011618fc→msg_4bc11c31b4de HEAD/구 v1.11 A1 제외 모두 49/49, 모델 미노출과 정사각/저장 비율/라이선스·용량 모의 통과. 실 화면·운영 0.",
+      "next": "v2 격리만 유지하고 이후 호환 엔진과 함께 공개 검토. A1 제외 유지.",
+      "evidence": "msg_b4fc0dc610f4. 격리만, 기존 v1.14 묶음과 분리. 실제 렌더/변환/운영 편집 없음. msg_d4b858ec4e96. SHA 6a73fb82b4528662c481e5f68e09bfd821e45b68275a7f4b837428a35548d8c0 10경로 strict tree 4f678b75284f17733d17c9053f0d8e8651be9d4c. msg_6b53011618fc→msg_4bc11c31b4de HEAD/구 v1.11 A1 제외 모두 49/49, 모델 미노출과 정사각/저장 비율/라이선스·용량 모의 통과. 실 화면·운영 0. 3adc0171d 패치 뒤 표시 변경으로 v2 a94773a39. SHA 43e500d9e66bd684b28154ff9439c3eb65e5e8fe90865af0a055f696fd278d35 기준 9094b80fb exact 10경로 tree fef3135553aee51db45989a209f4450350fe92df. msg_72f1b83b767d v2 겹침/A1 제외 사본 각각 5/5, 기본 v2 트리에는 A1 존재. msg_ec592c8caf94 RealVis/Animagine 표시 모의 추가·코드 불필요, license 메타데이터 경계는 별도.",
       "sha": "3adc0171d"
     },
     {
@@ -147,11 +195,11 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AI 인플루언서 메뉴 명칭을 캐릭터 생성/관리로 변경",
-      "status": "in_progress",
-      "delivery": "approved_combined_thirteen_path_v143_slot_granted",
-      "sha": "1aad180b9",
-      "next": "Claude-sns 단독 1회 Vercel 결과와 운영 검수 후 기록.",
-      "evidence": "msg_5a264beea519 사용자 메뉴명 변경 직접 전언. app tree 0b0aff2defab20358f083a064df7b744152808f0 작성자. 파일 3개 각 1줄, patch cccaae880e951788cb50669871510b96b736af6f0541666094152897faf1090b Master 해시/통계 확인. library 18/18. 배포·추가 DB 0. msg_391fea726c9c→msg_486fe296620b. 기존 3경로 후보 대체, 8dfd8db36의 표시 6줄만 포함한 tree 71bd66a7550cae72b039a81448747f8b25721ddb, patch 7f735e644a67d8f6fbeb6fb3988e47991fe4e52c9108d97a96cca1731713ae47 지문/통계 확인. 8파일 9줄 변경, 작성자 194/194·tsc, 운영 0. msg_f01eb66131c6 사용자 승인 전언, 메뉴 및 25ee26b46 승인 범위 합본 13경로 tree 07ef622708ce9247f21a1fb00b85353d099e7248, 패치 56ac2e9707dccb400cf9fc2cd8671189b210b0c7234ef2a0c549dfdd98228ce2 strict, 고지 3/위젯 확인, 작성자 207/207. msg_f926a1cb4b22 대기 후 무료 이미지 종료·팀 대기열 0·기존 v1.42 검증 뒤 msg_5f76b2256d8b 개시. 결과 미확인."
+      "status": "done",
+      "delivery": "v143_single_release_alias_catalog_public_verified",
+      "sha": "811aa94ae",
+      "next": "로그인 전용 시험 공간 또는 승인된 기존 세션 확보 뒤 실제 화면 검수.",
+      "evidence": "msg_5a264beea519 사용자 메뉴명 변경 직접 전언. app tree 0b0aff2defab20358f083a064df7b744152808f0 작성자. 파일 3개 각 1줄, patch cccaae880e951788cb50669871510b96b736af6f0541666094152897faf1090b Master 해시/통계 확인. library 18/18. 배포·추가 DB 0. msg_391fea726c9c→msg_486fe296620b. 기존 3경로 후보 대체, 8dfd8db36의 표시 6줄만 포함한 tree 71bd66a7550cae72b039a81448747f8b25721ddb, patch 7f735e644a67d8f6fbeb6fb3988e47991fe4e52c9108d97a96cca1731713ae47 지문/통계 확인. 8파일 9줄 변경, 작성자 194/194·tsc, 운영 0. msg_f01eb66131c6 사용자 승인 전언, 메뉴 및 25ee26b46 승인 범위 합본 13경로 tree 07ef622708ce9247f21a1fb00b85353d099e7248, 패치 56ac2e9707dccb400cf9fc2cd8671189b210b0c7234ef2a0c549dfdd98228ce2 strict, 고지 3/위젯 확인, 작성자 207/207. msg_f926a1cb4b22 대기 후 무료 이미지 종료·팀 대기열 0·기존 v1.42 검증 뒤 msg_5f76b2256d8b 개시. 결과 미확인. msg_bc855a90d5bb. 한 번 배포 dpl_Dvjk5NKt3dQcgFCLzqL3ZwEwW5oZ Ready, 정식 별칭·catalog v1.43·robots/ai 200, 로그인 위젯·library401, TikTok404 Master 직접 확인. 07ef6227 13경로, 공유 버전 한 줄 811aa94ae. 로그인 화면·AI 미검수."
     },
     {
       "task_id": "FREE-IMAGE-ALL-MODELS-DATASET",
@@ -14411,19 +14459,19 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-27T18:14:33.887Z",
+      "at": "2026-11-27T18:43:23.767Z",
       "timezone": "Asia/Seoul",
-      "trigger": "03:00 기존 Master 예약 msg_91d2f8cb6f09 (전송 03:00:04, 수신 03:00:05 KST).",
-      "scope": "02:31 이후 Harness/checkpoint와 ownerCoverage 11개+Support, 19분류, 로컬 12/Mac 3/Admin 3 터미널, Orca·Git·공용 점유·신규 결과·요청함 대조.",
+      "trigger": "03:30 기존 Master 예약 msg_271aa7bf00b2, 전송 03:30:04·수신 03:30:05 KST.",
+      "scope": "직전 실제 03:14:33 이후 Harness seq1037/rev92와 ownerCoverage, 중앙 19분류, 기존 로컬12/Mac3/Admin3 단말, 요청함 및 Git/새 자료·공용 점유 대조.",
       "evidence": [
-        "시작 seq1022 CMD-023 planned, Master 역할 직접 요청 대기 0. 공용 HANDOFF·ACTIVE_WORK·PENDING·CSV의 기존 타 세션 변경 보존.",
-        "키워드 public Ready/DB v1.14, 고지 404. SEO 공유 54경로·Workspace v1.69·AIF v1.42 완료 근거 대조.",
-        "Music fixed 7경로→Mac 97/97→고정 ZIP SHA→Admin 사전 확인/실기 전달. Admin 데이터 132 고유 행, 프롬프트 24/24, SNS 104/104, Blog 13+1 자료 확인.",
-        "B2B 현재 주소·기존 Lab/장비/이관 조건, Realty e5241f33e, AVS 기존 실기와 새 증거 부재, AGY 역할 연결과 Support 사용자 지시 조건 대조. 확인한 새 파일은 해당 작업에 귀속."
+        "AIF v1.43·무료 이미지 v1.14 기존 각각 승인 1회 운영 근거, Workspace v1.69 유지. 키워드 공유 인수와 에이전트 후속 근거 대조.",
+        "SDXL 한 장 기록·RealVisXL Admin 기존 큐 차단·계열 메타데이터 Mac 4/4·생성 화면 모의 375px/사용자 최신 24장 지시 확인.",
+        "Blog fixed 33경로·기존 v2.31 ZIP 온전한 파일 해시/실제 별칭·운영 대기열 확인 후 한 회를 기존 승인 아래 배정.",
+        "B2B 양쪽·Workspace·부동산·Video 신규 결과 없음, 이전 Lab/장비/사람 조건 유지. AGY 등록 GT1 단말 없음·Support 직접 범위 유지. 공용 점유·HANDOFF·ACTIVE_WORK·CSV 미커밋 보존."
       ],
-      "judgment": "정기 점검 자체에서 추가 운영 빌드·DB·유료 API 승인을 부여하지 않음. 키워드 기존 승인 실행 1회 정리, 사용자 지정 Admin 실기는 고정 범위로 배정.",
-      "nextAction": "Admin PNG 결과, Blog 7경로 및 키워드 공유 인수, EBiz 모의 UI, AIF v1.43 승인. B2B Lab/실몰, Planner, TikTok와 Realty 기존 조건이 바뀌면 해당 담당만 다시 배정.",
-      "unverified": "Admin 실제 설치/렌더 결과, 키워드·AIF·Workspace 인증 뒤 화면과 실 API, AGY 기존 역할의 새 단말 인수, Support 직접 착수, Video 새 작업 증거, B2B/부동산 외부·Lab 단계."
+      "judgment": "새 비용이나 권한은 점검으로 확대하지 않았다. 기존 승인 순번, Admin 장비의 기존 음악 작업 보존, 사용자 최신 무료 모델 비교 요구 분리.",
+      "nextAction": "Agent v2.32 운영 결과, EBiz 격리 후보, Admin RealVisXL 큐 자연 종료 후 시험. B2B·AGY·Support·부동산은 기존 선행조건 변화 때 진행.",
+      "unverified": "Agent 실제 Perplexity·로그인 화면, AIF v1.43 인증 화면, 375px 네이티브 펼침, RealVis 다운로드·렌더, B2B Lab·장비, AGY 재연결 및 Video 신규 실행."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
