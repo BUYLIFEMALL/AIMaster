@@ -14,6 +14,17 @@ const allowed = process.env.AIMASTER_ALLOW_MASS_DELETE === "1";
 const mode = process.argv[2];
 const problems = [];
 
+// 커밋 하나의 최종 판정(2026-10-23 원래 규칙 그대로 — 사용자 git의 이름 변경 설정을 따르는 diff, 첫 번째 부모와 비교)
+function checkCommit(sha) {
+  let parentCount = 0;
+  try { parentCount = treeCount(`${sha}^`); } catch { return; } // 첫 커밋
+  const deleted = count(git(["diff", "--name-only", "--diff-filter=D", `${sha}^`, sha]));
+  const after = treeCount(sha);
+  if (deleted > LIMIT || (parentCount > 200 && after < parentCount / 2)) {
+    problems.push(`커밋 ${sha.slice(0, 9)} 「${git(["log", "-1", "--format=%s", sha])}」: 파일 ${deleted}개 삭제, 트리 ${parentCount} → ${after}개.`);
+  }
+}
+
 if (mode === "--staged") {
   let headCount = 0;
   try { headCount = treeCount("HEAD"); } catch { process.exit(0); } // 첫 커밋 등
@@ -27,36 +38,24 @@ if (mode === "--staged") {
     const [, localSha, , remoteSha] = line.split(" ");
     if (!localSha || zero.test(localSha)) continue; // 브랜치 삭제 푸시
     const range = !remoteSha || zero.test(remoteSha) ? [localSha, "--not", "--remotes"] : [`${remoteSha}..${localSha}`];
-    // 2026-11-28 빠른 길: 범위 전체의 「지운 파일」 목록을 git 한 번으로 받는다(예전엔 커밋마다 ls-tree -r 2번 + diff 1번 —
-    // 맥미니 SMB에서 4,091커밋이 수십 시간 걸려 push가 멈춤). 트리가 절반 아래로 줄면 지운 파일이 100개를 넘으므로 삭제 검사가 포함한다.
-    // 병합은 예전과 같이 첫 번째 부모와 비교. 옛 git이라 옵션이 안 되면 아래 예전 방식으로 돌아간다.
-    let perCommit = null;
+    // 2026-11-28 빠른 길(맥미니 SMB에서 4,091커밋이 수십 시간 걸려 push가 멈춤 — 예전엔 커밋마다 ls-tree -r 2번 + diff 1번):
+    // ① 후보 고르기 — 범위 전체의 「지운 파일」을 git log 한 번으로, 이름 변경 감지를 끈 채(--no-renames) 센다. 끄면 이름 변경도
+    //    삭제로 세져 실제 삭제 수 이상이 되고, 트리가 절반 아래로 줄면 지운 파일이 100개를 넘으므로 걸러야 할 커밋을 빠뜨리지 않는다.
+    // ② 최종 판정 — 후보(50개 초과)만 예전과 똑같이 checkCommit(사용자 git 이름 변경 설정·첫 부모·삭제/트리 기준)으로 다시 본다.
+    // 옛 git이라 --diff-merges가 안 되면 예전처럼 모든 커밋을 checkCommit으로 본다.
+    let candidates = null;
     try {
-      perCommit = new Map();
-      let cur = null;
-      for (const l of git(["log", "--no-renames", "--diff-merges=first-parent", "--diff-filter=D", "--name-only", "--format=@@%H", ...range]).split("\n")) {
-        if (l.startsWith("@@")) { cur = l.slice(2); perCommit.set(cur, 0); }
-        else if (l && cur) perCommit.set(cur, perCommit.get(cur) + 1);
+      const del = new Map();
+      // -z: 파일 이름은 NUL로 끝남. 커밋 표시를 「빈 칸 + 커밋 번호」(%x00%H)로 — 파일 이름은 비어 있을 수 없어 빈 칸 다음은 항상 커밋 번호
+      let cur = null, nextIsSha = false;
+      for (const t of git(["log", "-z", "--no-renames", "--diff-merges=first-parent", "--diff-filter=D", "--name-only", "--format=%x00%H", ...range]).split("\0")) {
+        if (t === "") { nextIsSha = true; continue; }
+        if (nextIsSha) { cur = t.trim(); del.set(cur, 0); nextIsSha = false; }
+        else if (cur) del.set(cur, del.get(cur) + 1);
       }
-    } catch { perCommit = null; }
-    if (perCommit) {
-      for (const [sha, deleted] of perCommit) {
-        if (deleted <= LIMIT) continue;
-        let parentCount = 0;
-        try { parentCount = treeCount(`${sha}^`); } catch { /* 첫 커밋 */ }
-        problems.push(`커밋 ${sha.slice(0, 9)} 「${git(["log", "-1", "--format=%s", sha])}」: 파일 ${deleted}개 삭제, 트리 ${parentCount} → ${treeCount(sha)}개.`);
-      }
-      continue;
-    }
-    for (const sha of git(["rev-list", ...range]).split("\n").filter(Boolean)) {
-      let parentCount = 0;
-      try { parentCount = treeCount(`${sha}^`); } catch { continue; }
-      const deleted = count(git(["diff", "--name-only", "--diff-filter=D", `${sha}^`, sha]));
-      const after = treeCount(sha);
-      if (deleted > LIMIT || (parentCount > 200 && after < parentCount / 2)) {
-        problems.push(`커밋 ${sha.slice(0, 9)} 「${git(["log", "-1", "--format=%s", sha])}」: 파일 ${deleted}개 삭제, 트리 ${parentCount} → ${after}개.`);
-      }
-    }
+      candidates = [...del].filter(([, n]) => n > LIMIT).map(([sha]) => sha);
+    } catch { candidates = null; }
+    for (const sha of candidates ?? git(["rev-list", ...range]).split("\n").filter(Boolean)) checkCommit(sha);
   }
 } else {
   console.error("사용법: node scripts/check-index-health.mjs --staged | --push");

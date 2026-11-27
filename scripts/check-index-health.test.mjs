@@ -156,3 +156,47 @@ test("새 방식(git log --diff-merges)이 실패하면 예전 커밋별 검사�
   rmSync(bin, { recursive: true, force: true });
   r.done();
 });
+
+// 2026-11-28 Codex-master 반례(msg_f18a0d5cb286): 내용 그대로 이름만 바꾼 파일은 예전처럼 삭제로 세지 않는다
+const mvBulk = (r, from, to) => { mkdirSync(join(r.dir, "moved"), { recursive: true }); for (let i = from; i < to; i++) r.git("mv", `bulk/f${i}.txt`, `moved/f${i}.txt`); };
+
+test("이름만 바꾼 파일 55개(내용 그대로)는 예전처럼 통과", () => {
+  const r = repo(300);
+  const base = r.git("rev-parse", "HEAD");
+  const tip = r.commit("rename 55", () => mvBulk(r, 0, 55));
+  const p = r.push(tip, base);
+  assert.equal(p.status, 0, p.stderr);
+  r.done();
+});
+
+test("이름 변경 55개와 실제 삭제 60개가 섞이면 실제 삭제만 세어 막음", () => {
+  const r = repo(300);
+  const base = r.git("rev-parse", "HEAD");
+  const tip = r.commit("rename 55 + delete 60", () => { mvBulk(r, 0, 55); r.rmBulk(100, 160); });
+  const p = r.push(tip, base);
+  assert.equal(p.status, 1);
+  assert.match(p.stderr, /「rename 55 \+ delete 60」: 파일 60개 삭제, 트리 301 → 241개/);
+  r.done();
+});
+
+test("이름 변경 55개 + 실제 삭제 40개(합치면 95, 실제는 50 이하)는 통과", () => {
+  const r = repo(300);
+  const base = r.git("rev-parse", "HEAD");
+  const tip = r.commit("rename 55 + delete 40", () => { mvBulk(r, 0, 55); r.rmBulk(100, 140); });
+  const p = r.push(tip, base);
+  assert.equal(p.status, 0, p.stderr);
+  r.done();
+});
+
+test("파일 이름이 @@·줄바꿈·띄어쓰기·커밋 번호처럼 생겨도 삭제 수를 바르게 셈(-z 레코드 경계)", () => {
+  const r = repo(0);
+  const base = r.git("rev-parse", "HEAD");
+  const odd = ["@@trap", "line\nbreak", "sp ace", "a".repeat(40)];
+  r.commit("odd names", () => { for (let i = 0; i < 60; i++) writeFileSync(join(r.dir, `${odd[i % 4]}-${i}`), `${i}\n`); });
+  const tip = r.commit("delete odd 60", () => { for (let i = 0; i < 60; i++) rmSync(join(r.dir, `${odd[i % 4]}-${i}`)); });
+  const p = r.push(tip, base);
+  assert.equal(p.status, 1);
+  assert.match(p.stderr, /「delete odd 60」: 파일 60개 삭제/);
+  assert.doesNotMatch(p.stderr, /「odd names」/);
+  r.done();
+});
