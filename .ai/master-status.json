@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T07:28:36.729Z",
+  "checkedAt": "2026-11-27T07:33:01.973Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -124,11 +124,11 @@
       "owner": "AG-UI-01",
       "reviewer": "CX-MASTER-01",
       "title": "AGY-Q-06 공급사 관리 화면 한 경로 375px 접근성",
-      "status": "dispatched",
-      "delivery": "backend_boundary_verified_one_path_isolated_scope_dispatched",
+      "status": "in_progress",
+      "delivery": "verified_one_file_local_reservation_registered",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/suppliers/page.tsx only",
-      "next": "실제 앱의 읽기 전용 합성 화면에서 375px/44px·탭을 전후 대조한다. 서버 액션·공용 파일 변경 없음.",
-      "evidence": "msg_7ac0dcb71ec6 / msg_88fe366d4502, fixed ddb05eef5 mall-builder tree 489d468ff7bb86b9293eb729808f9d7d501066fb and clean blob 99a2b28475bf2ae1df3e97cac4167168f0946e30 verified, source notice zero. Scoped msg_f6cd19152d0d."
+      "next": "AG-UI가 한 경로 clean과 기준을 재확인해 로컬 반영·해제를 보고한다. 세 하위 파일은 별도 범위다.",
+      "evidence": "msg_7ac0dcb71ec6 / msg_88fe366d4502, fixed ddb05eef5 mall-builder tree 489d468ff7bb86b9293eb729808f9d7d501066fb and clean blob 99a2b28475bf2ae1df3e97cac4167168f0946e30 verified, source notice zero. Scoped msg_f6cd19152d0d. msg_ca26f0d6bbc6, 375px overflow +95→0, twelve controls 44px, Tab eight and zero writes. Raw patch 2261af0457d52a94bbb823d0a75f77f9678b2c1e5efd2c3646be0bb2be7a8f98, metrics before 02ba9028d2cb0ef895b38bbbe47b65a44f5575a352e081ab85bb44ffff0531304 and after 1de7de9f4d56c923da881bf051b05a978e8f30ccda5de934a096b64ac491450a verified. Exact one clean file, apply --check, base 99a2b28475bf2ae1df3e97cac4167168f0946e30, result 74d2e91cce7d9325e438227ebf2254f1704ea41c."
     },
     {
       "task_id": "B2B-LOGIN-A11Y-LOCAL",
@@ -8306,11 +8306,11 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AIF 단계 B 보호 기반 세 경로 격리 검수",
-      "status": "dispatched",
-      "delivery": "foundation_three_paths_isolated_static_and_typecheck_dispatched",
+      "status": "reviewing",
+      "delivery": "typecheck_static_and_three_path_patch_verified_waiting_shared_writer_release",
       "scopeRef": "ai-influencer-studio/src/lib/gallery/deleteItem.ts, tests/sql/candidates/gallery_delete_gate_candidate.sql, tests/sql/candidates/gallery_video_member_lease_candidate.sql",
-      "next": "단계 A 위에 고정 후보를 적용해 미연결 상태 및 TypeScript를 대조한다. SQL 파일은 정적 검수만.",
-      "evidence": "msg_4e5eb060f8ff sequencing and msg_ff94d03701f0 clean A commit basis. B hashes in the verified frozen archive manifest; source notice zero. Scoped msg_429bf981e84b."
+      "next": "AG-UI 공급사 공유 경로 해제 뒤 SNS의 3경로 로컬 반영을 순차 배정한다. SQL 실행, writer 연결과 운영은 별도다.",
+      "evidence": "msg_4e5eb060f8ff sequencing and msg_ff94d03701f0 clean A commit basis. B hashes in the verified frozen archive manifest; source notice zero. Scoped msg_429bf981e84b. msg_60fef8162285 TypeScript diagnostics zero; 216 inputs static, no calls from current application, candidate ACL only. Original A manifest 2e25e0655c67f3a1145994f2748e2f67e91d38d02303d8e68c486bf48ca45dca; B 447-file fa3c18ee62c136ff56862d6dd72b498b4406d92bd0b1a38e626d73131f98f7e4; A planning digest divergence is committed helper LF. Raw patch aeef881bc644a54518ab8a70110cfae4cca542470c03d4a94270ee3b6be4d730 and LF ba92d19917b110d05f1ecf46bc96af18d8c38ea5308fc0656c19a450426666da verified, strict --directory apply check passed; static JSON 00eeaf0c33aa6bc163fd3f87df8fbaa926f877c4229b93c21ed399ffaa4eee0b. Git blobs expected 73b00e1ecbb22f0f9c4673de13587d81047c5e13 / a3ab64828df50f92e3ce180393f55aed99cbad0b / 2de21fa18a07057c7585c05827f3429024a9e0ad."
     },
     {
       "task_id": "MOV-AVS-AIF-SOURCE-REF-ISOLATED-ROUTE",
@@ -12722,18 +12722,18 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-27T07:13:57.791Z",
+      "at": "2026-11-27T07:33:01.973Z",
       "timezone": "Asia/Seoul",
-      "trigger": "Orca scheduled msg_66526dcd94d8 and incident/worker wakes.",
-      "scope": "Harness STATUS/CHECKPOINT and ownerCoverage 11 flagged plus Support; administrator queue; roles, active work, ownership, pending rollouts, Git/result/handoff changes since prior review and independent artifacts.",
+      "trigger": "Orca scheduled msg_7ad2d25a4cc5 and new worker replies.",
+      "scope": "Harness STATUS/CHECKPOINT, eleven flagged plus Support, requests inbox, active ownership, pending releases and Git/role/result/handoff changes since 07:13:57.791Z, exact evidence.",
       "evidence": [
-        "RUNNING_WITH_HUMAN_PENDING rev40/seq763, sourceCheckedAt 2026-11-27T06:59:50.014Z, 12 owners and 11 flagged; 22 human entries; inbox zero.",
-        "Mac AVS 8, AIF photo writer and character 4, P3 2 and partial YuE2 static; WSL B2B M3 fixed build/trace/5 HTTP plus ZIP; owner/Video AIF full fixture-restored 1221/1221; AG-UI shipping shared commit and staff/grades 375px.",
-        "Workspace isolated and existing v1.64 570-page report checked separately from real UI; eCommerce existing handoff and link/candidate conditions; B2B Front synthetic F-01 and unapproved live fixture; Blog Tistory/AIAB fixed candidate/release hold; Realty and Support unchanged. Shared TEAM, FILE_OWNERSHIP, ACTIVE_WORK, HANDOFF and pending-deploy edits retained."
+        "RUNNING_WITH_HUMAN_PENDING rev40/seq767 sourceCheckedAt 2026-11-27T07:28:36.729Z; 12 roles, 11 flagged, 22 pending human entries, inbox zero.",
+        "AG-UI B2B invite addition 80f57d5b1 and six-path bundle, Backend supplier boundary and coupon WIP, AGY-Q-06 isolated 12/12 and one-path apply check. AIF stage A 326879f59 and stage B isolated static/typecheck verified.",
+        "Mac exact YuE2 inspection previously received; signed release and registered main Windows Tester terminal remain pending. M3 Linux/Lab boundary, AVS independent static and live fixture, Workspace and B2B Front actual UI, eCommerce delivery, Blog candidate approval, Realty hold and Support direct scope reviewed. Shared dirty tables retained."
       ],
-      "judgment": "Mark exact scopes verified locally. Existing owner and device boundaries preserved. Do not infer active execution from legacy Harness delivery rows.",
-      "nextAction": "Mac exact YuE2 Git evidence and current queue. AG-UI staff/grades exact shared sequence after shipping. SNS frozen shared preflight. Backend M3 Lab and 0111 approval, existing 0108 and settings queue.",
-      "unverified": "Windows engine protected placement/signing/final install/access and Mac APFS; actual AVS UI and AIF login/rollout/catalog; Vercel/Lab M3 real signing/Storage/CDN; Workspace and B2B Front approved fixtures, Tistory/AIAB publishing, older Workspace/eCommerce work receipt and canonical team table."
+      "judgment": "Apply AG-UI one path, then consider AIF stage B after verified release. Preserve role boundaries, existing deployment/DB holds and unknown legacy delivery statuses.",
+      "nextAction": "Send supplier exact one path to AG-UI after registration. Queue SNS B after AG release. Music block protected install/signing. Backend M3 Lab, Video approved fixture, Mac existing queue.",
+      "unverified": "B2B/Workspace/AVS actual authorized UI, AIF B shared and C/D activation/SQL, Tistory/AIAB publishing, engine actual protected process/installation/signing/APFS, legacy dispatch execution and shared team sync."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
