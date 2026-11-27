@@ -67,3 +67,15 @@ Tesseract.js v7 브라우저 로더는 기기 지원에 따라 WASM 변형을 �
 - 실제 Edge 검색 완료까지 8.224초, 외부 페이지 요청 0회, 임시 프로필과 서버 정리. 0번 고지 확인. 사용한 것은 기존 검수 화면, 합성 MP4, 같은 출처의 OCR 자산이다. 제품 수정·운영 호출·빌드·배포 없음.
 
 증거는 로컬 `%TEMP%/gif-m4-motion-29af62cc/`. 합성 영상 SHA-256 `57cc5f6dc199c721b928e033f25e78a8f303b33d57ee5b233f72ad9f4e0bd4a7`, `sample-ground-truth.json` `de504ea430cab763dd43904b1b099465bf41e2a959721abedfc9783d0fcd0492`, `motion-evidence.json` `6483d9f7c4a96a5f406a953536880d5147e18e5d36e6108e4254f37bc25cb909`.
+
+## 2026-11-27 · 엔진 0.8.9와 영상 화면의 호출 경로
+
+Music 인계 `msg_baef2e10b2f0`, 착수 `msg_e827fb35b075`, 점유 `e6a16bf92`. 같은 엔진 후보 `41f281cf488187a8567f84cd630be9583d28c13b`의 독립 인계 ZIP SHA-256 `916ca9dd83acfc926953953f0ff2ca7d32916f322de98184530ef86b9836b716` 일치. 새 엔진 실행 없이 호출부를 대조했다.
+
+| 화면 | 코드에서 확인한 실행 경로 |
+| --- | --- |
+| 무료 음악 스튜디오의 완성 영상 | `free-music-studio/src/lib/engine.ts`가 `/video`에서 세션을 열고 H.264 조각과 종료 요청을 해당 엔진 게이트웨이에 보낸다. Music이 보고한 입력 종료 후보의 검사 경로다. 실제 ffmpeg 조립·후손 종료는 후속 검수다. |
+| GIF 고속 변환 및 AI 영상 스튜디오의 내 PC 처리 | `video-to-gif/lib/localRenderer.ts`와 `ai-video-studio/lib/pcRenderer.ts`는 같은 확장 ID로 연결한다. `video-to-gif/extension/background.js`의 Native Messaging 호스트가 Windows `local-renderer/host/host.ps1`의 ffmpeg를 사용한다. 이 호스트의 취소·종료는 별도 검수 범위다. |
+| GIF 개인정보 찾기·가림 MP4 | `video-to-gif/components/EraseStudio.tsx`는 브라우저 OCR과 FFmpeg WASM을 실행한다. 위 실기기 MP4 가림과 이번 짧은 노출 검수의 대상이다. |
+
+입력 종료 후보의 영향 범위는 무료 음악 스튜디오의 영상 세션이다. GIF 가림과 내 PC 고속 변환의 근거는 각각의 기존 검수에서 확인한다. 이번에는 호출부와 인계 파일 지문만 대조했으며 실행·설치·운영 변경 0회였다.
