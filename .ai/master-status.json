@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T12:36:37.052Z",
+  "checkedAt": "2026-11-27T12:41:11.878Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -22,9 +22,9 @@
       "reviewer": "CX-QA-01",
       "title": "틱톡 첫 연결 콜백 결과 격리 후보",
       "status": "in_progress",
-      "delivery": "callback_adapter_and_focused_test_candidate_sent",
-      "next": "격리 어댑터·짝 시험 두 경로를 수신한 뒤 Mac 독립 검수를 배정한다.",
-      "evidence": "msg_dad23904079a. 기존 firstLinkOAuthHttp.ts와 짝 단위 시험만. 동일 출처 고정 주소·허용 enum·토큰 등 민감 입력 배제·기존 nonce 삭제와 안전 헤더·5가지 결과의 합성 검증. 공유 적용·실 OAuth·Lab·운영 0."
+      "delivery": "first_candidate_regression_found_five_exact_paths_correction_sent",
+      "next": "SNS가 어댑터 한 개와 회귀 시험 네 개의 고정 격리 후보 및 시험 지문을 제출하면 Mac 독립 검수를 한 번 배정한다.",
+      "evidence": "msg_dad23904079a. 기존 firstLinkOAuthHttp.ts와 짝 단위 시험만. 동일 출처 고정 주소·허용 enum·토큰 등 민감 입력 배제·기존 nonce 삭제와 안전 헤더·5가지 결과의 합성 검증. 공유 적용·실 OAuth·Lab·운영 0. msg_925a082f4e78: 작성자 격리 초기 패치 SHA 75277ba50ebc94a1a7d23ace1f68a198f65b291b48d2e162144572acd41cfdab 보고, 최초 집중 15/15·전송 35/41(기존 Location 기대 6건만 실패), tsc 미실행. Master 기준 blobs 6cd623edc00f/b1f208991d7e 및 전송 127251b79b48 확인. msg_ae8f557bbd81 전송 기대값, msg_8aeb73928d3f를 이어 최종 격리 5경로 확정: firstLinkOAuthHttp.ts, tiktokOAuthFirstLinkRoutes.test.mjs, tiktokFirstLinkCommitTransport.test.mjs, SQL tiktok_oauth_first_link_http_commit.test.mjs(b09c07822c2f) Location·어댑터 SHA, tiktok_oauth_first_link_pending_denied.test.mjs(112d3e68a5e5) 어댑터 SHA만. git grep로 현재 직접 참조 4시험·문서 1 확인. 기존 시험 가드와 콜백 계약 보존, 공유 반영·Lab·운영 0. 최초 패치와 결과 증거는 작성자 보고, 최종 후보 대기."
     },
     {
       "task_id": "WS-SPACE-DOMAIN-STEP2-AGGREGATE-READBACK",
