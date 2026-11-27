@@ -91,10 +91,10 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-QA-01",
       "title": "Instagram 모델 선택 후보 고정과 합성 검수",
-      "status": "ready_review",
+      "status": "done",
       "delivery": "evidence_and_orca_action_recorded",
-      "next": "Codex-mactest가 20경로 재현과 모의 회원 격리·권한 동작을 독립 확인한다. 실 API·운영 검수는 별도.",
-      "evidence": "Claude-sns msg_a646fd372d34, 기준 54f153c13, 후보 앱 트리 bfdea444d8f1243440b3df7f2256157ee2fb9abc. 타입 검사 오류 0·모의 19/19. Master 패치 SHA-256 91d97a2d9c2e25370df99038734dd60ddd5d3d7c830113de1114ee7f55b244a3 대조. Mac 독립 검수 msg_754b532db550 대기열 등록."
+      "next": "고정 후보는 승인 및 배포 순번 대기. 실제 API·운영 로그인 검수는 별도. Claude-sns는 기존 AI 인플루언서 작업 근거 확인으로 복귀한다.",
+      "evidence": "Claude-sns msg_a646fd372d34, 기준 54f153c13, 후보 앱 트리 bfdea444d8f1243440b3df7f2256157ee2fb9abc. Master 패치 SHA-256 91d97a2d9c2e25370df99038734dd60ddd5d3d7c830113de1114ee7f55b244a3 대조. Mac msg_7f1400664364 20경로 재현·모의 19/19·타입 검사 오류 0. Master 수락과 AI 인플루언서 후속 전달 msg_53ab3aef3c15."
     },
     {
       "task_id": "OPS-SHARED-PUSH-RANGE-20261128",
@@ -9463,7 +9463,7 @@
       "title": "AI Influencer S5 C9k 권한·쓰기 경로 근거 보완",
       "sha": "97617fded",
       "next": "Owner msg_1393d152686e reports four decisions received: 3 retries then RESOLUTION_UNSTABLE/0 writes/retryable; reject P5 delete/change while in use; one P1 write function and revoke direct DML; FK user_id ON DELETE RESTRICT while mapping exists. Isolated PG candidate implementation/tests only started. Await evidence; production DB/deploy remain unapproved.",
-      "evidence": "msg_910dc1c68cfa / msg_4141269d5901 / 97617fded / user decision reported msg_1393d152686e",
+      "evidence": "msg_910dc1c68cfa / msg_4141269d5901 / 97617fded / user decision reported msg_1393d152686e. 2026-11-28 후속 msg_53ab3aef3c15는 기존 근거·v1.44와의 범위 대조만 요청, 담당 수락 대기.",
       "lastReviewedAt": "2026-11-21T05:03:55.000Z"
     },
     {
