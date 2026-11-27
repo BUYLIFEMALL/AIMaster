@@ -12,6 +12,7 @@ import { APP_VERSION } from "@/lib/version";
 const PROGRAMS_URL = "https://www.buylife.xyz/programs";
 const OVERVIEW_ITEM = { href: "/dashboard", icon: "🏠", label: "오늘의 발행" };
 const FLOW_STEPS = [
+  { step: 0, href: "/collector", icon: "🧲", label: "글 수집", description: "뉴스·웹·RSS·쇼츠·메모 → 글감" },
   { step: 1, href: "/write", icon: "✍️", label: "원고 만들기", description: "주제 → AI 글·이미지 완성" },
   { step: 2, href: "/posts", icon: "🚀", label: "보관함·발행", description: "초안 · 바로 발행 · 예약" },
 ];

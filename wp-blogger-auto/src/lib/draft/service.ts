@@ -6,6 +6,7 @@ import { pickModel, pickLength, type DraftModelId } from "./models";
 import { parseRefUrls, readReference, type Reference } from "./reference";
 import { generateDraft, DraftError, type DraftInput, type Draft } from "./generate";
 import { sanitizeBody, cleanSlug, cleanTags } from "./sanitize";
+import { loadCollected, markCollectedUsed, isUuid } from "../collector/collectedMaterials";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AdminDb = { from: (table: string) => any };
@@ -29,7 +30,10 @@ export function parseDraftRequest(body: unknown) {
   const platform = b.platform === "blogger" ? "blogger" : "wordpress";
   const language = b.language === "en" ? "en" : "ko";
   const memo = String(b.memo ?? "").trim().slice(0, 1000);
-  return { topic, keywords, platform, language, length: pickLength(b.length), model: pickModel(b.model), memo, refUrls: parseRefUrls(b.refUrls) } as const;
+  // 글 수집에서 넘어온 글감(선택) — 서버가 다시 읽어 소유자·만료를 확인한다(화면 값은 믿지 않음)
+  if (b.source_id !== undefined && b.source_id !== null && b.source_id !== "" && !isUuid(b.source_id)) throw new InputError("글감을 다시 선택해 주세요.", 400, "bad_source");
+  const sourceId = isUuid(b.source_id) ? b.source_id : null;
+  return { topic, keywords, platform, language, length: pickLength(b.length), model: pickModel(b.model), memo, refUrls: parseRefUrls(b.refUrls), sourceId } as const;
 }
 
 export async function createDraft(admin: AdminDb, userId: string, body: unknown, deps: CreateDeps = {}): Promise<{ id: string; draft: Draft; references: Reference[] }> {
@@ -37,12 +41,22 @@ export async function createDraft(admin: AdminDb, userId: string, body: unknown,
   const apiKey = await getMemberKey(admin, userId, "anthropic");
   if (!apiKey) throw new InputError("원고를 만들려면 본인 Anthropic(Claude) API 키를 먼저 등록해 주세요.", 400, "need_key");
 
+  // 글감 원문 근거 — 남의 것·없는 것 404, 만료 410(원고 줄을 만들기 전에 막는다)
+  let source: Awaited<ReturnType<typeof loadCollected>> | null = null;
+  if (req.sourceId) {
+    try { source = await loadCollected(admin, userId, req.sourceId, (deps.now ?? Date.now)()); }
+    catch (e) {
+      const se = e as { message?: string; status?: number; code?: string };
+      throw new InputError(se.message ?? "글감을 확인하지 못했습니다.", se.status ?? 400, se.code ?? "source");
+    }
+  }
+
   const now = (deps.now ?? Date.now)();
   const { data: busy } = await admin.from("wba_posts").select("id").eq("user_id", userId).eq("status", "writing").gte("created_at", new Date(now - 5 * 60_000).toISOString()).limit(1);
   if (Array.isArray(busy) && busy.length) throw new InputError("이미 원고를 만드는 중입니다. 끝난 뒤 다시 눌러 주세요.", 409, "busy");
 
   const { data: row, error: insErr } = await admin.from("wba_posts")
-    .insert({ user_id: userId, platform: req.platform, topic: [req.topic, ...req.keywords].join(" · ").slice(0, 500), status: "writing" })
+    .insert({ user_id: userId, platform: req.platform, topic: [req.topic, ...req.keywords].join(" · ").slice(0, 500), status: "writing", ...(source ? { source_bundle: source.bundle } : {}) })
     .select("id").single();
   if (insErr || !row?.id) throw new InputError("원고를 시작하지 못했습니다. 잠시 뒤 다시 시도해 주세요.", 500, "server");
   const id = String(row.id);
@@ -51,11 +65,13 @@ export async function createDraft(admin: AdminDb, userId: string, body: unknown,
     const read = deps.readRef ?? ((u: string) => readReference(u));
     const references = await Promise.all(req.refUrls.map((u) => read(u)));
     const gen = deps.generate ?? ((k, m, i) => generateDraft(k, m, i));
-    const draft = await gen(apiKey, req.model, { topic: req.topic, keywords: req.keywords, platform: req.platform, language: req.language, length: req.length, memo: req.memo, references });
+    const draft = await gen(apiKey, req.model, { topic: req.topic, keywords: req.keywords, platform: req.platform, language: req.language, length: req.length, memo: req.memo, references, ...(source ? { source: source.material } : {}) });
     const { error: upErr } = await admin.from("wba_posts")
       .update({ title: draft.title, excerpt: draft.excerpt, slug: draft.slug, html: draft.html, tags: draft.tags, status: "ready", updated_at: new Date().toISOString() })
       .eq("id", id).eq("user_id", userId);
     if (upErr) throw new InputError("원고를 저장하지 못했습니다.", 500, "server");
+    // 성공한 뒤에만 글감을 「사용 완료」로(실패해도 원고는 그대로 — 다른 탭에서 바뀐 글감은 건너뜀)
+    if (source) await markCollectedUsed(admin, userId, source.candidate).catch(() => false);
     return { id, draft, references };
   } catch (e) {
     await admin.from("wba_posts").delete().eq("id", id).eq("user_id", userId).eq("status", "writing");

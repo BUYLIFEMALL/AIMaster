@@ -9,7 +9,7 @@ const STEPS = [
   { n: 1, icon: "🔑", title: "AI 키 등록", desc: "원고는 Claude, 이미지는 Gemini 키(본인 것)", time: "2분" },
   { n: 2, icon: "🅦", title: "워드프레스 연결", desc: "응용 비밀번호 한 번", time: "3분" },
   { n: 3, icon: "🅑", title: "구글 블로그 연결", desc: "구글 콘솔 설정 후 구글 연결", time: "10분" },
-  { n: 4, icon: "🚀", title: "원고 → 발행", desc: "초안·바로·예약 중 고르기", time: "매번 1분" },
+  { n: 4, icon: "🚀", title: "원고 → 발행", desc: "초안·바로·예약 중 고르기(글감은 🧲 글 수집에서)", time: "매번 1분" },
 ];
 
 const FAQ = [
@@ -20,6 +20,9 @@ const FAQ = [
   ["원고와 이미지는 얼마나 보관되나요?", "발행하지 않은 원고(초안·예약 대기·실패·확인 필요)는 만든 날부터 30일 뒤 이미지와 함께 지워집니다. 실제로 발행된 글(구글 블로그·워드프레스 모두)은 원고·이미지·발행 기록을 발행일부터 1년 보관한 뒤 함께 지웁니다. 예약 시각이 아직 오지 않은 예약 글은 지우지 않습니다. 블로그에 올라간 글 자체는 블로그에 그대로 남습니다."],
   ["이미지가 구글 블로그에서 깨질까 봐 걱정돼요", "구글 블로그는 이미지를 이 프로그램 저장소 주소로 불러옵니다. 실제로 발행된 글의 이미지는 발행일부터 1년 보관합니다. 1년 넘게 이미지를 유지하려면 그 전에 구글 블로그 편집기에서 이미지를 직접 올려 바꿔 주세요. 워드프레스는 발행할 때 내 사이트 미디어 보관함에 복사되므로 상관없습니다."],
   ["예약한 글은 언제 「발행됨」으로 바뀌나요?", "예약 시각이 지나면 하루 한 번 내 블로그 연결로 실제로 올라갔는지 읽어서 확인한 뒤 「발행됨」으로 바꿉니다. 확인되기 전까지는 발행하지 않은 원고로 보아 30일 규칙을 따릅니다. 확인이 안 되면 다시 보내지 않고 다음 날 다시 확인합니다."],
+  ["글 수집 글감은 얼마나 보관되나요?", "수집한 글감은 수집일부터 30일 뒤 자동으로 정리됩니다. 「보관」을 눌러도 일괄 삭제에서만 빠질 뿐 30일 규칙은 같습니다. 글감으로 만든 원고는 원고 보관 규칙(발행 전 30일·발행 후 1년)을 따르고, 원고에는 그때의 출처가 함께 고정돼 남습니다."],
+  ["글 수집에서 어떤 키가 필요한가요?", "구글 뉴스·웹 주소·RSS·메모는 Claude 키 하나면 됩니다(글감 정리 1번, 약 1원 안팎). Perplexity 화제 검색은 본인 Perplexity 키(유료), 유튜브 쇼츠 검색은 본인 YouTube Data API 키(무료 할당량)가 더 필요합니다. 다른 AIMaster 프로그램에 이미 넣은 키는 그대로 씁니다."],
+  ["웹 주소를 넣었는데 「본문을 읽지 못했습니다」가 나와요", "로그인이 필요하거나 화면을 스크립트로 그리는 사이트는 읽을 수 없습니다. 기사 1건의 주소로 다시 넣거나, 그 사이트의 RSS 피드(워드프레스는 주소 끝에 /feed)나 구글 뉴스 검색을 써 보세요."],
   ["비용은 얼마나 드나요?", "원고는 본인 Claude 키로 1편 약 5~400원(모델에 따라), 이미지는 본인 Gemini 키로 1장 약 50~70원입니다. 워드프레스·구글 블로그 발행 자체는 무료입니다."],
 ];
 
@@ -119,6 +122,22 @@ export default function GuidePage() {
         <Trap>예약 날짜는 <b>원고 보관 만료(만든 날부터 30일) 하루 전까지</b>만 고를 수 있습니다. 발행되지 않은 원고의 이미지는 30일 뒤 지워지므로, 그보다 늦게 공개되면 글의 이미지가 깨지기 때문입니다.</Trap>
         <Tip>보관 기간 — 발행하지 않은 원고는 30일, 실제로 발행된 글은 원고·이미지·발행 기록 모두 발행일부터 1년입니다. 자세한 내용은 아래 FAQ를 봐 주세요.</Tip>
         <Tip>「발행 전까지」를 고르면 블로그에 초안으로만 저장되고, 마지막 발행 버튼은 블로그에서 직접 누릅니다. 처음 몇 번은 이 방식으로 모양을 확인해 보세요.</Tip>
+      </Section>
+
+      <Section id="collector" icon="🧲" title="(선택) 글 수집 → 글감으로 원고 만들기">
+        <ol className="space-y-1">
+          <Li><Link className="font-bold text-[color:var(--wp)] underline" href="/collector">🧲 글 수집</Link>에서 저장할 분류(또는 AI 자동 판정)와 글감 언어(한국어·English 블로그용)를 고릅니다.</Li>
+          <Li>가져올 곳을 고릅니다 — <b>📰 구글 뉴스 화제</b>(분야 버튼·국내/해외·검색어, 키 불필요) · <b>🌐 웹 페이지 주소</b> · <b>📡 RSS 피드</b> · <b>⚡ Perplexity 화제 검색</b> · <b>🎬 유튜브 쇼츠</b> · <b>📝 메모·파일</b>.</Li>
+          <Li>본인 Claude 키로 제목·요약·검색 키워드·관점이 정리된 글감이 보관함에 저장됩니다. 「🔎 수집 원문·출처 확인」에서 근거를 확인합니다.</Li>
+          <Li>마음에 드는 글감의 <b>「✍️ 이 글감으로 원고 만들기」</b>를 누르면 원고 만들기 화면에 주제·키워드가 채워지고, 수집 원문이 사실 근거로 함께 들어갑니다. 만들고 나면 그 글감은 「사용 완료」가 됩니다.</Li>
+        </ol>
+        <Tip>Perplexity 검색 방식(지금 방식·검색만·검색+모델)은 「⚙️ AI 키·모델」 화면의 Perplexity 줄에서 바꿉니다. 고른 값은 이 브라우저에만 기억됩니다.</Tip>
+        <Trap>수집 자료가 원고의 모든 주장을 입증하지는 않습니다. 수치·날짜·가격은 발행 전에 출처에서 한 번 더 확인해 주세요.</Trap>
+        <div id="collector-keys" className="scroll-mt-24 space-y-2 rounded-2xl bg-[color:var(--surface-soft)] p-4 text-sm">
+          <p className="font-black">🔑 글 수집용 선택 키 발급</p>
+          <p><b>Perplexity</b> — <a className="font-bold text-[color:var(--wp)] underline" href="https://www.perplexity.ai/settings/api" target="_blank" rel="noreferrer">Perplexity API 설정</a>에서 결제 수단을 넣고 「API 키 만들기」 → <code>pplx-</code>로 시작하는 키를 <a className="font-bold text-[color:var(--wp)] underline" href="https://www.buylife.xyz/api-settings" target="_blank" rel="noreferrer">AIMaster 키 등록</a>의 Perplexity 칸에 넣습니다.</p>
+          <p><b>YouTube Data API v3</b> — <a className="font-bold text-[color:var(--wp)] underline" href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noreferrer">구글 클라우드 콘솔</a>에서 「YouTube Data API v3」를 사용으로 켜고 「사용자 인증 정보 → API 키 만들기」 → AIMaster 키 등록의 YouTube 칸에 넣습니다(하루 무료 할당량 10,000유닛, 쇼츠 검색 1번 약 100유닛).</p>
+        </div>
       </Section>
 
       {/* ⑧ FAQ */}

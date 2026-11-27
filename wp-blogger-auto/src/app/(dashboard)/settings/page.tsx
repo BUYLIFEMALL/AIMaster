@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getMemberKey } from "@/lib/memberKeys";
 import { DRAFT_MODELS } from "@/lib/draft/models";
 import { IMAGE_MODELS } from "@/lib/image/models";
+import Link from "next/link";
+import { PerplexityPreference } from "@/components/settings/PerplexityPreference";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -13,7 +15,10 @@ const KEYS = [
   { provider: "gemini", label: "Gemini API 키", use: "본문·대표 이미지 만들기", get: "https://aistudio.google.com/apikey" },
   { provider: "google_client_id", label: "Google OAuth Client ID", use: "구글 블로그 연결(유튜브 자동화와 같은 키)", get: "https://console.cloud.google.com/apis/credentials" },
   { provider: "google_client_secret", label: "Google OAuth Client Secret", use: "구글 블로그 연결", get: "https://console.cloud.google.com/apis/credentials" },
-];
+  // 글 수집(선택) — 다른 AIMaster 프로그램과 같은 이름이라 이미 등록한 키를 그대로 씀
+  { provider: "perplexity", label: "Perplexity API 키(선택)", use: "글 수집 · 화제 검색(유료)", get: "https://www.perplexity.ai/settings/api", guide: "/guide#collector-keys" },
+  { provider: "youtube_api_key", label: "YouTube Data API v3 키(선택)", use: "글 수집 · 유튜브 쇼츠 검색(무료 할당량)", get: "https://console.cloud.google.com/apis/library/youtube.googleapis.com", guide: "/guide#collector-keys" },
+] as { provider: string; label: string; use: string; get: string; guide?: string }[];
 
 export default async function SettingsPage() {
   const user = await requireProgramAccess();
@@ -39,7 +44,11 @@ export default async function SettingsPage() {
               <span className={`lp-tag ${status[i] ? "lp-tag-ok" : "lp-tag-warn"}`}>{status[i] ? "등록됨" : "없음"}</span>
               <b>{k.label}</b>
               <span className="text-[color:var(--muted)]">{k.use}</span>
-              {!status[i] && <a href={k.get} target="_blank" rel="noreferrer" className="ml-auto text-xs font-bold text-[color:var(--wp)] underline">발급받는 곳 ↗</a>}
+              <span className="ml-auto flex gap-3">
+                {k.guide && <Link href={k.guide} className="text-xs font-bold text-[color:var(--wp)] underline">📖 발급 매뉴얼</Link>}
+                {!status[i] && <a href={k.get} target="_blank" rel="noreferrer" className="text-xs font-bold text-[color:var(--wp)] underline">발급받는 곳 ↗</a>}
+              </span>
+              {k.provider === "perplexity" && <div className="w-full"><PerplexityPreference key={user.id} userId={user.id} /></div>}
             </li>
           ))}
         </ul>

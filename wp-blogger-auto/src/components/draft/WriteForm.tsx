@@ -1,11 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DRAFT_MODELS, DEFAULT_DRAFT_MODEL, LENGTHS } from "@/lib/draft/models";
+import type { BlogViralCandidate } from "@/lib/collector/types";
+import SourceEvidence from "@/components/collector/SourceEvidence";
 
-export function WriteForm({ hasKey, connected }: { hasKey: boolean; connected: { wordpress: boolean; blogger: boolean } }) {
+export function WriteForm({ hasKey, connected, sourceId = null }: { hasKey: boolean; connected: { wordpress: boolean; blogger: boolean }; sourceId?: string | null }) {
   const router = useRouter();
+  // 글 수집에서 고른 글감 — 주제·키워드를 채우고, 생성 요청에 source_id를 넣는다(서버가 소유자·만료를 다시 확인)
+  const [source, setSource] = useState<BlogViralCandidate | null>(null);
+  const [sourceError, setSourceError] = useState<string | null>(null);
   const [topic, setTopic] = useState("");
   const [keywords, setKeywords] = useState("");
   const [refUrls, setRefUrls] = useState("");
@@ -17,6 +23,24 @@ export function WriteForm({ hasKey, connected }: { hasKey: boolean; connected: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; needKey?: boolean } | null>(null);
 
+  useEffect(() => {
+    if (!sourceId) return;
+    let live = true;
+    fetch(`/api/collector/materials?id=${encodeURIComponent(sourceId)}`, { cache: "no-store" })
+      .then(async (res) => ({ ok: res.ok, data: await res.json().catch(() => ({})) }))
+      .then(({ ok, data }) => {
+        if (!live) return;
+        if (!ok || !data.candidate) { setSourceError(data.error || "글감을 불러오지 못했습니다."); return; }
+        const c = data.candidate as BlogViralCandidate;
+        setSource(c);
+        setTopic(c.title.slice(0, 200));
+        setKeywords((c.keywords || []).slice(0, 8).join(", "));
+        if (c.angle) setMemo((m) => m || `관점: ${c.angle}`.slice(0, 1000));
+      })
+      .catch(() => { if (live) setSourceError("글감을 불러오지 못했습니다."); });
+    return () => { live = false; };
+  }, [sourceId]);
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
@@ -24,7 +48,7 @@ export function WriteForm({ hasKey, connected }: { hasKey: boolean; connected: {
     const res = await fetch("/api/posts/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ topic, keywords, refUrls: refUrls.split(/\s+/).filter(Boolean), memo, platform, language, length, model }),
+      body: JSON.stringify({ topic, keywords, refUrls: refUrls.split(/\s+/).filter(Boolean), memo, platform, language, length, model, ...(source ? { source_id: source.id } : {}) }),
     }).catch(() => null);
     const data = res ? await res.json().catch(() => ({})) : {};
     if (!res || !res.ok) {
@@ -42,6 +66,15 @@ export function WriteForm({ hasKey, connected }: { hasKey: boolean; connected: {
   return (
     <form onSubmit={submit} className="grid gap-5 lg:grid-cols-[1fr_360px]">
       <div className="lp-card space-y-4">
+        {sourceId && (source ? (
+          <div className="rounded-xl border-2 border-green-200 bg-green-50 px-3 py-2.5 text-sm">
+            <p className="font-bold text-green-900">🧲 글 수집 글감으로 만듭니다 — 수집 원문이 사실 근거로 들어갑니다.</p>
+            <p className="mt-1 text-xs text-green-900">원고를 만들면 이 글감은 「사용 완료」로 바뀝니다. <button type="button" className="font-bold underline" onClick={() => setSource(null)}>글감 없이 만들기</button></p>
+            <SourceEvidence source={source.source} />
+          </div>
+        ) : sourceError ? (
+          <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">⚠️ {sourceError} <Link href="/collector" className="font-bold underline">글 수집으로 가기</Link></p>
+        ) : <p className="text-xs text-[color:var(--muted)]">글감을 불러오는 중…</p>)}
         {!hasKey && (
           <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">🔑 원고를 만들려면 본인 Anthropic(Claude) API 키가 필요합니다. <a href="https://www.buylife.xyz/api-settings" target="_blank" rel="noreferrer" className="font-bold underline">AIMaster 키 등록</a>에서 한 번만 넣어 주세요.</p>
         )}
