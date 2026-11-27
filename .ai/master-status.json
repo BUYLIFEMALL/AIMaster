@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T16:38:58.322Z",
+  "checkedAt": "2026-11-27T16:40:01.831Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -34,10 +34,10 @@
       "reviewer": "CX-MASTER-01",
       "title": "AdminPC 0.9.1 실제 설치 검수",
       "status": "in_progress",
-      "delivery": "owner_approved_music_delivered_admin_acknowledged",
+      "delivery": "admin_acknowledged_verified_backup_and_baselines",
       "sha": "20e54be85",
       "next": "Admin이 설치 직전 유휴·백업·두 앱 기준·복귀본을 확보하고 승인 1회 실행. 실제 결과와 로그 회수 후 Master 판정.",
-      "evidence": "관리자 요청 242cd000-2c58-4d9b-bea1-3f827cd915b6. 새 폴더 표시, 기존 두 앱과 데이터·상태 창 확인. 운영 공개는 별도. CMD-20261128-012. 사용자 질문 창 「덮어 설치 승인」 Music 전언 msg_d0d04f383716. 이전 결정 요청 242cd000 처리 완료. Music 기존 전달 msg_05c227a88727 → Admin 수락 msg_978ed249b799, Master 수신 msg_4c993a1944a5. 동일 Admin 설치 한 회, folderShown 마스킹·이전 출처·두 앱 연결·장부/상태·ego lite·로컬 그림 1장 이내, 실패 시 고정 0.9.0 복귀. 실제 설치/시험 결과 미수신, 중복 설치 지시 0."
+      "evidence": "관리자 요청 242cd000-2c58-4d9b-bea1-3f827cd915b6. 새 폴더 표시, 기존 두 앱과 데이터·상태 창 확인. 운영 공개는 별도. CMD-20261128-012. 사용자 질문 창 「덮어 설치 승인」 Music 전언 msg_d0d04f383716. 이전 결정 요청 242cd000 처리 완료. Music 기존 전달 msg_05c227a88727 → Admin 수락 msg_978ed249b799, Master 수신 msg_4c993a1944a5. 동일 Admin 설치 한 회, folderShown 마스킹·이전 출처·두 앱 연결·장부/상태·ego lite·로컬 그림 1장 이내, 실패 시 고정 0.9.0 복귀. 실제 설치/시험 결과 미수신, 중복 설치 지시 0. Admin 직접 msg_1039b463cb7d로 0.9.0 기준 백업 11개 SHA와 앱 응답 세 종류 HTTP 200 확인. 모델 경로가 현재 사용자 프로필 외부에 있어 실기 가림 문자 관찰은 미확인이 될 수 있으며, 실제 모델 경로를 바꾸지 않고 응답 필드·표시를 구분해 판정한다."
     },
     {
       "task_id": "FREE-IMAGE-V112-PRODUCTION",
