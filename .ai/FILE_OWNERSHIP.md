@@ -1924,3 +1924,4 @@ ENGINE-089-PROTECTED-PATH-TEST-TABLE / CC-MUSIC-01 Claude-music 해제: f970c4d2
 MUSIC-PENDING-CLEANUP / CC-MUSIC-01 Claude-music: 음악 미배포 표 옛 줄 정리(이미 배포된 것 표시만). docs/PENDING_DEPLOYS.md 음악 4줄 + docs/roles/music.md 미배포 문구만. 다른 세션 줄 0.
 MUSIC-PENDING-CLEANUP / CC-MUSIC-01 Claude-music 해제: 57104cf82.
 ENGINE-089-RELEASE-MOVEOFF / CC-MUSIC-01 Claude-music: 주인님 「무료음악·무료이미지 설치프로그램 배포 최우선」·범위 「옮기기 끈 0.8.9」, Master 알림 msg_1373ca9a6395. free-music-studio/desktop/package.json(version)·free-music-studio/engine/src/main.mjs(VERSION 줄)·이후 웹 릴리스 파일(public/downloads/engine-latest.json·src/lib/version.ts·engine·guide 페이지 문구). 설치판 로컬 빌드·이 PC 덮어쓰기 시험. Vercel 배포는 주인님 승인 뒤.
+ENGINE-089-RELEASE-MOVEOFF / CC-MUSIC-01 Claude-music 해제: 후보 43d3b93cc, 공개 ea610fb0b·29f2f4e5f, 배포 free-music-studio-c524mv75d Ready, DB v1.72.
