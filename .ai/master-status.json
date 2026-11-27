@@ -1,8 +1,20 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T17:26:17.066Z",
+  "checkedAt": "2026-11-27T17:28:29.047Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "BLOG-PPLX-DEFAULT-AGENT-SEO-MAC-QA",
+      "parent_task_id": "BLOG-PPLX-DEFAULT-AGENT-SEO-LOCAL",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "Mac SEO Perplexity 기본 검색 Agent API 모의 검수",
+      "status": "queued",
+      "delivery": "fixed_two_path_candidate_sent",
+      "sha": "b520d5156",
+      "next": "집중 23 및 두 기존 검색 모드·답변/출처 계약 결과 회수.",
+      "evidence": "msg_6b37b9047167. 공유 seo-pplx-default-agent.patch, 패치 41383ef2… 결과 앱 09d0503c4708ea7731944234231386c9e537f96a. 격리·모의만."
+    },
     {
       "task_id": "BLOG-PPLX-TIER-SEO-LOCAL",
       "parent_task_id": "BLOG-SEO-V231-RELEASE-CANDIDATE",
@@ -33,11 +45,11 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-QA-01",
       "title": "SEO 기본 Perplexity 검색 지원 경로 전환 후보",
-      "status": "queued",
-      "delivery": "isolated_agent_compatibility_scope_sent",
-      "sha": "99299376",
-      "next": "기존 세 방식과 출력·출처 보존 검수 뒤 SEO 후보 판정.",
-      "evidence": "msg_d61e11ee1073 → msg_a091c98ce024 → msg_23cef621d0c9. 공식 Sonar Chat Completions 지원 2026-09-27 종료, 동기 요청은 점진 재구성. 기본 모드만 Agent API fast 1회 모의, 다른 2모드/사용자 선택·계정·실비·운영 그대로. 다른 앱 이식 별도."
+      "status": "ready_review",
+      "delivery": "two_path_23_mock_candidate_mac_requested",
+      "sha": "b520d5156",
+      "next": "고정 Mac 독립 결과 뒤 SEO 버전·확장 ZIP과 최종 후보를 고정한다. 실호출 별도.",
+      "evidence": "msg_d61e11ee1073 → msg_a091c98ce024 → msg_23cef621d0c9. 공식 Sonar Chat Completions 지원 2026-09-27 종료, 동기 요청은 점진 재구성. 기본 모드만 Agent API fast 1회 모의, 다른 2모드/사용자 선택·계정·실비·운영 그대로. 다른 앱 이식 별도. msg_f092464df8b8. Master 992993761128511b4bbf37e6bcaeb56cd3ca6637 → strict 두 경로 → 09d0503c4708ea7731944234231386c9e537f96a, patch SHA 41383ef24ba363407de90e1afd6e169aff905c6def7c71566681c826479a8420. 작성자 집중 23/23·tsc, 실제 Perplexity/Next build 미실행. Agent API fast 한 회·회원 키·답변/유효 출처·오류·기존 두 경로 보존. Mac msg_6b37b9047167 발송."
     },
     {
       "task_id": "FREE-IMAGE-V113-FOLDER-SHOWN-ADMIN-QA",
@@ -81,11 +93,11 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-QA-01",
       "title": "AIF 캐릭터 버튼 옆 오류 알림 후보",
-      "status": "ready_review",
-      "delivery": "v2_mac_37_pass_local_integration_sent",
-      "sha": "2d9492fcc",
-      "next": "확정 v2 적용 2경로와 커밋 회수, 배포 별도.",
-      "evidence": "msg_16d1d08c8df1→msg_4a04b2036a55 v1 Mac 36/36 msg_800c16e66544. 초안 이전 키 메시지 재현 → 보정 msg_3e23e9bb7476→msg_376b4293b509. v2 1485619d96d2bce740838c02b8083692560294386064f9477830d1bb0d5d5eb7 두 경로 strict, Mac msg_9c9862113ce2 37/37. 공유 반영 정확 2경로 msg_38e6c81766be, 아직 결과 미수신."
+      "status": "done",
+      "delivery": "mac_37_pass_exact_two_paths_locally_integrated",
+      "sha": "a5e66137b",
+      "next": "사용자에게 이미 전달된 배포 승인 결과와 고정 후보를 회수. 미배포.",
+      "evidence": "msg_16d1d08c8df1→msg_4a04b2036a55 v1 Mac 36/36 msg_800c16e66544. 초안 이전 키 메시지 재현 → 보정 msg_3e23e9bb7476→msg_376b4293b509. v2 1485619d96d2bce740838c02b8083692560294386064f9477830d1bb0d5d5eb7 두 경로 strict, Mac msg_9c9862113ce2 37/37. 공유 반영 정확 2경로 msg_38e6c81766be, 아직 결과 미수신. msg_59803eaeaeef. Master git show/check 두 경로 및 Mac과 동일한 blob 4a2467aebf89b4dd620d3f8e6f7372125063f1bf/28c8bd25e78e26cd29cbd1df38b08b10ab6c6625. 앱 24253bb94e116ece17ada73accb27aeabe8665d5. 점유 428b51e0d→df10324c0. push·배포·운영·유료·DB 0."
     },
     {
       "task_id": "AIF-CHARACTER-PREVIEW-ERROR-VISIBILITY-DRAFT-RESET-MAC-QA",
@@ -14902,10 +14914,10 @@
     },
     {
       "owner": "CC-BLOG-01",
-      "state": "회원 Perplexity API 등급 v2 Mac 22/22 수용.",
-      "next": "기본 호출 지원 경로의 SEO 격리 이후 공개 후보 대조.",
-      "evidence": "msg_30f7cc03700a / msg_23cef621d0c9",
-      "reviewedAt": "2026-11-27T17:26:17.066Z",
+      "state": "기본 Agent API 전환 격리 2경로 및 트리 대조.",
+      "next": "Mac 모의 결과 후 SEO 고정 공개 후보 확정.",
+      "evidence": "msg_f092464df8b8 / msg_6b37b9047167",
+      "reviewedAt": "2026-11-27T17:28:29.047Z",
       "evidenceLevel": "Master audited exact evidence and separates delivery, acceptance and execution."
     },
     {
@@ -14942,18 +14954,18 @@
     },
     {
       "owner": "CX-QA-01",
-      "state": "SEO 등급 22/22·ZIP 달력 8/8·캐릭터 v2 37/37 독립 반환.",
-      "next": "새 고정 후보만 이어감.",
-      "evidence": "msg_30f7cc03700a / msg_9f3c9b03d84c / msg_9c9862113ce2",
-      "reviewedAt": "2026-11-27T17:26:17.066Z",
+      "state": "SEO 기본 Agent 고정 후보 전달.",
+      "next": "집중 23 모의 결과를 반환.",
+      "evidence": "msg_6b37b9047167",
+      "reviewedAt": "2026-11-27T17:28:29.047Z",
       "evidenceLevel": "Master audited disclosed evidence and delivery separately from actual execution."
     },
     {
       "owner": "CC-SNS-01",
-      "state": "캐릭터 두 모드·기존 저장 모의 화면 확인, 오류 위치 확정 v2 Mac 37/37.",
-      "next": "v2 정확 2경로 로컬 반영, 공개 순번 승인 별도.",
-      "evidence": "msg_944b0860435c / msg_9c9862113ce2 / msg_38e6c81766be",
-      "reviewedAt": "2026-11-27T17:26:17.066Z",
+      "state": "캐릭터 오류 안내 v2 Mac 검수와 동일하게 두 경로 로컬 반영.",
+      "next": "별도 직접 승인과 정확한 웹 후보·순번이 확인되면 배포.",
+      "evidence": "msg_59803eaeaeef / a5e66137b",
+      "reviewedAt": "2026-11-27T17:28:29.047Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
