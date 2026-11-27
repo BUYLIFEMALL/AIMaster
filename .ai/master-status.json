@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T07:58:48.870Z",
+  "checkedAt": "2026-11-27T08:01:52.426Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -11,17 +11,17 @@
       "status": "reviewing",
       "delivery": "boundary_read_report_verified_followup_queued",
       "next": "기존 미커밋 주문 UI를 보존하며 신규 migration 번호·카드 의존·격리 첫 범위를 대조한다.",
-      "evidence": "msg_0ee72328a964 report SHA-256 238fc472c99b21c9bfcfe897eb8e6eb3fe216ad70d4f17a3ed77e695dafd4414, follow-up msg_cd668cf9f264 queued due to unsent terminal text."
+      "evidence": "msg_0ee72328a964 report SHA-256 238fc472c99b21c9bfcfe897eb8e6eb3fe216ad70d4f17a3ed77e695dafd4414, follow-up msg_cd668cf9f264 queued due to unsent terminal text. msg_4ca0bf47b7aa Sub remote delivery unverified; shared orders detail/partial cancel/v3 remain WIP; confirmation dialog tracked callers five form + two callback; eighth is untracked."
     },
     {
       "task_id": "B2B-FRONT-LOCAL-CANDIDATE-INPUT-RECONCILIATION",
       "owner": "CC-B2B-FRONT-01",
       "reviewer": "CX-MASTER-01",
       "title": "B2B 프런트 v1.16 기준 기존 후보 입력 대조",
-      "status": "in_progress",
-      "delivery": "front_owner_autonomous_read_only_start_reported",
-      "next": "기존 18후보 및 모바일·홈 탭을 v1.16 기록에 대조한 결과를 받는다. 실화면 승인·장비는 별도다.",
-      "evidence": "msg_920aab998f9e. Read/temporary Git index only; no duplicate dispatch."
+      "status": "done",
+      "delivery": "twenty_path_release_input_24_replay_and_59_unit_verified",
+      "next": "공유 반영 순서를 확정하고 승인 URL·시험 상품·실기기 확인 뒤 실제 화면 검수한다.",
+      "evidence": "msg_920aab998f9e. Read/temporary Git index only; no duplicate dispatch. msg_90302bc76c34 exact 24 replay checks and 20 paths, 59/59 owner. Input-map 3efb86b3ea98ba3ec90e6a34432c5748837ed718cdc073b4c1861a3f40ffb745 and report verified. HEAD differs on four tracked inputs compared against worker working bytes; no shared edits accepted by this finding."
     },
     {
       "task_id": "ENGINE-089-STARTUP-PRODUCT-READ-1B",
@@ -44,8 +44,8 @@
       "delivery": "read_only_preflight_complete",
       "title": "공용 엔진 0.8.9 Windows 포장 검수안",
       "sha": "2440ff25c",
-      "next": "포장 구성 변경 범위는 별도 Master 배정 전까지 대기한다. 기준 2440ff25c의 package 0.8.8·lockfile metadata 0.7.5 불일치, builder 26.18.0, 설치판 QA marker와 실행기 pin 미포함을 확인했다. 제품 바이너리·설치·빌드·배포는 수행하지 않았다.",
-      "evidence": "msg_1122b6cf830f / msg_58b8aa1cf148 / 기준 2440ff25c Legacy image/eCommerce handoff term_59501d78-df62-4a66-ad1c-b58c719db022 sent read-only baseline msg_7728d4327b55: both 0.8.8 manifests HTTP 200 with same listed hash, image redirect 302, free-music 0.8.5/0.8.6/0.8.8 HEAD 200 and early-byte GET 206 total sizes 111967729/111976749/112064489. Full live binaries not hashed. Current tracked manifest 6b04c03dedc1b63c4b6e740885cef85f61d6d247 and listed 0.8.8 SHA match. Evidence only, no new assignment. msg_317e19c6bc0e owner full HTTP response SHA-256 for Windows public files: 0.8.5 eac2cc569435b79917f9893d456dcc011b64b1b1395e2162f70a21d9f99c0b1e; 0.8.6 c41093caeff0d7c8df5ef05df32414ee28677a63c8a1843077091b940315af41; 0.8.8 2af843dc03cef587cf6b35f8073280f89b9f83983cfe8c7e5d1b6317544e445c. 3/3 match known local copies per worker. No installer run."
+      "next": "무료이미지의 상대 EXE 주소 형식을 유지한다. 승인 설치물에서 기존 트레이 클릭·실물 SHA와 설치 복귀를 확인한다.",
+      "evidence": "msg_1122b6cf830f / msg_58b8aa1cf148 / 기준 2440ff25c Legacy image/eCommerce handoff term_59501d78-df62-4a66-ad1c-b58c719db022 sent read-only baseline msg_7728d4327b55: both 0.8.8 manifests HTTP 200 with same listed hash, image redirect 302, free-music 0.8.5/0.8.6/0.8.8 HEAD 200 and early-byte GET 206 total sizes 111967729/111976749/112064489. Full live binaries not hashed. Current tracked manifest 6b04c03dedc1b63c4b6e740885cef85f61d6d247 and listed 0.8.8 SHA match. Evidence only, no new assignment. msg_317e19c6bc0e owner full HTTP response SHA-256 for Windows public files: 0.8.5 eac2cc569435b79917f9893d456dcc011b64b1b1395e2162f70a21d9f99c0b1e; 0.8.6 c41093caeff0d7c8df5ef05df32414ee28677a63c8a1843077091b940315af41; 0.8.8 2af843dc03cef587cf6b35f8073280f89b9f83983cfe8c7e5d1b6317544e445c. 3/3 match known local copies per worker. No installer run. msg_135b6fc4aca7 offline preflight 12/12, log SHA a321004a20fb51fa8178e04043f3b030c3ecdb1dc77c071661a4e8f494909d9e verified. Image routes relative EXE only; malformed SHA can still redirect; existing mocked tray receives relative URL; manifest rollback does not downgrade. Actual 0.8.9 package gates unchanged."
     },
     {
       "task_id": "MOV-MVS-ARCHIVE-300-QA",
@@ -241,9 +241,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "이미지 변환·스타일 분석기 공통 배포 준비",
       "status": "reviewing",
-      "delivery": "owner_autonomous_prep_shared_wip_scope_reconciliation_pending",
-      "next": "기존 8경로 공유 미커밋과 현재 쓰기 상태를 확인하고 격리 후보·검수를 회수한다. 키트와 배포는 별도다.",
-      "evidence": "msg_718c124a82f6, reservation 2e74c27a3, eight modified layout/auth paths observed. Reconciliation msg_9cc5250b6ee5."
+      "delivery": "eight_paths_isolated_patch_verified_shared_clean_queued_after_mvs",
+      "next": "MVS 공유 해제 뒤 이미지 여덟 경로의 공유 반영 범위를 검토한다. 운영·키트 재포장은 별도다.",
+      "evidence": "msg_718c124a82f6, reservation 2e74c27a3, eight modified layout/auth paths observed. Reconciliation msg_9cc5250b6ee5. msg_756b5a56465f, in-scope shared WIP moved to isolated candidate per owner. Docs 9a2d3f1c5 and ownership release dbabaf6f4 verified; eight shared paths now clean. Patch 1b1c8ddc7327683ecebf2596b5cedb5d3dd2fc8d72a0d73bb76bbba653f763f0 and checked application. Owner mock 36/36, original tests 89/89 and 2/2 tsc recorded."
     },
     {
       "task_id": "AIF-W00-S5-C9K-DESIGN-FOLLOWUP",
@@ -6982,8 +6982,19 @@
       "status": "waiting_human",
       "delivery": "v164_production_import_570_pages_http_200_browser_pending",
       "next": "담당자 직접 승인 수신 후 고정 사본으로 v1.64 1회 READY dpl_77wfskxvNZj2BHGkaEAC9vmcpSye, alias·로그인 200. 타이머·강의 모듈 미포함. 570쪽 약 0.5MB 글·표 ZIP 운영 upload/importFiles 200, 504 없음. 실제 화면·programs.version 갱신·push 미확인 또는 미실행.",
-      "evidence": "CC-WORKSPACE-01 v1.62 운영 실사용 보고·msg_aa669ac3568e·db3af264c·a43def56c·msg_8465c125b33a·4f801102a·msg_188d5f946fe6·msg_d48ab4279b48·msg_6a8c40f8d884·.ai/results/WS-20261119-03-CX-QA-01.md·080d30733·5900bdee4·msg_81e5f70393f6·9b6cf6f43·862a3f744·msg_18677013088e·msg_e3da08ce301c·msg_81884a8c4c54·ad9f6e443·73e846195·msg_9cfa5b749036·msg_e77dc726848f·v1.63 1회 승인 보고·담당 배포 전 변경 경로 대조·msg_80ea9fa320d8·msg_e62063905385·de8326242·845d62331·msg_0bcf3ac363cd·msg_61592856a873·msg_6a32a57772c5·addc48085·주인님 보완판 커밋·푸시·배포 직접 지시 보고·6de15de60·dpl_CxEYSzDhnScbAL5zdmiToQy3HB4n·msg_dbdc16360cb8·msg_652436d7b405·7053d5879·msg_cc823e8bdd96·msg_0094fd736d91·msg_b9c03dffb58d·3d446effa·msg_66f223d06e95·msg_0726003c8bcb·msg_3b04b47cad53·bc814dc28·feb1587a0",
+      "evidence": "CC-WORKSPACE-01 v1.62 운영 실사용 보고·msg_aa669ac3568e·db3af264c·a43def56c·msg_8465c125b33a·4f801102a·msg_188d5f946fe6·msg_d48ab4279b48·msg_6a8c40f8d884·.ai/results/WS-20261119-03-CX-QA-01.md·080d30733·5900bdee4·msg_81e5f70393f6·9b6cf6f43·862a3f744·msg_18677013088e·msg_e3da08ce301c·msg_81884a8c4c54·ad9f6e443·73e846195·msg_9cfa5b749036·msg_e77dc726848f·v1.63 1회 승인 보고·담당 배포 전 변경 경로 대조·msg_80ea9fa320d8·msg_e62063905385·de8326242·845d62331·msg_0bcf3ac363cd·msg_61592856a873·msg_6a32a57772c5·addc48085·주인님 보완판 커밋·푸시·배포 직접 지시 보고·6de15de60·dpl_CxEYSzDhnScbAL5zdmiToQy3HB4n·msg_dbdc16360cb8·msg_652436d7b405·7053d5879·msg_cc823e8bdd96·msg_0094fd736d91·msg_b9c03dffb58d·3d446effa·msg_66f223d06e95·msg_0726003c8bcb·msg_3b04b47cad53·bc814dc28·feb1587a0 Separate Workspace domain unique preflight msg_406f701cf51f documented in b66858600, three docs verified, does not change ZIP actual UI gate.",
       "lastReviewedAt": "2026-11-20T02:16:29.284Z"
+    },
+    {
+      "task_id": "WS-SPACE-DOMAIN-UNIQUE-INDEX-PREFLIGHT",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "Workspace 도메인 고유 색인 격리 판정",
+      "status": "done",
+      "delivery": "synthetic_pg17_index_preflight_and_docs_verified",
+      "sha": "b66858600cfb94504c971589c2f60e9ed590800a",
+      "next": "기존 중복 읽기 점검과 제품 구현·운영 DDL의 승인 범위를 확정한다.",
+      "evidence": "msg_406f701cf51f, lock/duplicate/invalid index and deterministic search_path evidence in verified docs commit. Production reads/writes and DDL zero."
     },
     {
       "task_id": "WORKSPACE-167-SYNTHETIC-ZIP-571",
@@ -8173,10 +8184,10 @@
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "뮤직비디오 보관함 한글 다운로드 파일명 격리 검수",
-      "status": "reviewing",
-      "delivery": "one_path_ready_shared_writer_reconciliation_pending",
-      "next": "C 해제는 확인했다. AG-UI·ebiz의 공유 편집 상태를 확인한 뒤 Video 한 경로를 전달한다.",
-      "evidence": "msg_ee71a7ffe0ef, existing v1.33 archive report .ai/results/MOV-MVS-ARCHIVE-300-RELEASE-PREP-CC-MOVIE-01.md describes percent-encoded Hangul on actual download. No duplicate dispatch. msg_b530b9ade24b. report 7559c38f9 SHA-256 62d9be01b82dc6547eba3834c30604f570123b847724705e8b1e50e583524ef3, release c42958639 verified. Exact Edge synthetic name and 24B equal, 8/8. Patch 87930ad82942ff3f98e990048ce7170d5680ba5145af3fbdfdf89ee42ae3d8dd, list and Edge JSON confirmed, strict apply check and clean current source. Base 0e49b74604f73ad884c7d3fddd1cff74ada8cd6c → result 45d64c24b25e4946b4e94b2a42f034229f883924. Sidebar released, C exact eleven-file shared scope takes next slot. MVS one-file candidate kept in queue. AIF C formal release. Found four AG-UI and eight image/ecom shared modified paths during preflight, all unrelated files preserved. Scope confirmation asked msg_c34601b0d066 and msg_9cc5250b6ee5. MVS target clean and exact patch apply check verified."
+      "status": "in_progress",
+      "delivery": "one_file_shared_local_reservation_registered_after_worktree_reconciliation",
+      "next": "Video가 다른 활성 작성자와 대상 clean을 재확인하고 한 경로 로컬 커밋·해제를 보고한다.",
+      "evidence": "msg_ee71a7ffe0ef, existing v1.33 archive report .ai/results/MOV-MVS-ARCHIVE-300-RELEASE-PREP-CC-MOVIE-01.md describes percent-encoded Hangul on actual download. No duplicate dispatch. msg_b530b9ade24b. report 7559c38f9 SHA-256 62d9be01b82dc6547eba3834c30604f570123b847724705e8b1e50e583524ef3, release c42958639 verified. Exact Edge synthetic name and 24B equal, 8/8. Patch 87930ad82942ff3f98e990048ce7170d5680ba5145af3fbdfdf89ee42ae3d8dd, list and Edge JSON confirmed, strict apply check and clean current source. Base 0e49b74604f73ad884c7d3fddd1cff74ada8cd6c → result 45d64c24b25e4946b4e94b2a42f034229f883924. Sidebar released, C exact eleven-file shared scope takes next slot. MVS one-file candidate kept in queue. AIF C formal release. Found four AG-UI and eight image/ecom shared modified paths during preflight, all unrelated files preserved. Scope confirmation asked msg_c34601b0d066 and msg_9cc5250b6ee5. MVS target clean and exact patch apply check verified. msg_7a3b78146cc2. AIF C released, ebiz release dbabaf6f4, AG-UI four earlier dirty files and ebiz eight checked clean and unstaged. Further active writer check required just before edit. MVS current blob and exact patch apply check verified."
     },
     {
       "task_id": "MOV-M4-WASM-ADMIN-MP4-VERIFICATION",
@@ -8415,7 +8426,7 @@
       "delivery": "five_synthetic_isolated_regressions_dispatched",
       "scopeRef": "ai-influencer-studio/tests/sql/gallery_{photo_cleanup_gate,photo_clear_cursor,video_index_backfill,video_member_lease,video_photo_source}.check.mjs",
       "next": "단계 C의 고정 앱에서 합성 PG·loopback으로 다섯 검수와 패치 지문을 반환한다. 공유·운영 금지.",
-      "evidence": "Fixed app 6b51f82f773c35872d3f506a7439bffff9b4218d, scope msg_cfa5ee35213b."
+      "evidence": "Fixed app 6b51f82f773c35872d3f506a7439bffff9b4218d, scope msg_cfa5ee35213b. msg_3575d7911848 static current C source confirms the five files absent and frozen candidates match; expected D app tree f9718eef64e5f6a220f30e71ee49d4a34d54623b, execution results pending."
     },
     {
       "task_id": "MOV-AVS-AIF-SOURCE-REF-ISOLATED-ROUTE",
@@ -8658,8 +8669,8 @@
       "status": "done",
       "delivery": "exact_one_line_shared_commit_and_release_verified",
       "scopeRef": "ai-influencer-studio/src/components/Sidebar.tsx only",
-      "next": "기존 v1.41의 소스에서 한 줄 전용 배포 후보의 읽기 대조를 준비한다. 운영 전환은 별도다.",
-      "evidence": "msg_997c88619c74. Strict apply check and exact one-line diff. Base 7ee04a072f627f1f6b3f483f36f35398c9fc4c1e, result 6d9c4202e4f027d4b1bbd396c90be16ee062983d, patch SHA d98e63bcdd060271813084cd335a2d70d710313c5eb7ed794a82b236aa913809. Source notice zero. Follow-up msg_f9d539f037c3. msg_34d1dee27a0d isolated noEmit passed and B+menu expected app tree c92d1201c923afc988faa9a65f1f5b226805c25b, confirmed current Git with Sidebar result 6d9c4202e4f027d4b1bbd396c90be16ee062983d. Shared release report pending. C after menu prospective tree 6b51f82f773c35872d3f506a7439bffff9b4218d; v1.41 release assembly remains gated. msg_94bfc26b741e verified exact one path f6e51154a3b3ef21e2d8564bfbae707b3bde8571, app tree c92d1201c923afc988faa9a65f1f5b226805c25b and target blob, clean and release.",
+      "next": "v1.41 기존 운영 소스의 메뉴 한 줄 후보를 승인 자료로 사용한다. 공유 AIF의 단계 C와 분리한다.",
+      "evidence": "msg_997c88619c74. Strict apply check and exact one-line diff. Base 7ee04a072f627f1f6b3f483f36f35398c9fc4c1e, result 6d9c4202e4f027d4b1bbd396c90be16ee062983d, patch SHA d98e63bcdd060271813084cd335a2d70d710313c5eb7ed794a82b236aa913809. Source notice zero. Follow-up msg_f9d539f037c3. msg_34d1dee27a0d isolated noEmit passed and B+menu expected app tree c92d1201c923afc988faa9a65f1f5b226805c25b, confirmed current Git with Sidebar result 6d9c4202e4f027d4b1bbd396c90be16ee062983d. Shared release report pending. C after menu prospective tree 6b51f82f773c35872d3f506a7439bffff9b4218d; v1.41 release assembly remains gated. msg_94bfc26b741e verified exact one path f6e51154a3b3ef21e2d8564bfbae707b3bde8571, app tree c92d1201c923afc988faa9a65f1f5b226805c25b and target blob, clean and release. msg_3575d7911848: owner checks 377/377 prod source id dpl_DN1sEnTUzx2CMbEXQee6M2wKgHYp, manifest SHA 471039a3fedac5cbc43d5e0b2ed65b69ffe831127b3dfe586583d4b8259536bd; projected one-file-only manifest 4c0c70f32398977790215870e26b0cdb700a9a042bf108b468d3316d08b548f3. No build/deploy.",
       "sha": "f6e51154a3b3ef21e2d8564bfbae707b3bde8571"
     },
     {
