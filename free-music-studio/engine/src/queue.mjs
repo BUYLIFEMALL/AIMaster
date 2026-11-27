@@ -53,10 +53,14 @@ export function sharedTurn(job, other) {
  * validate(failClosed와 함께): 저장돼 있던 작업 항목이 이 대기열의 저장 형식에 맞는지 — 하나라도 false면 닫는다.
  * scopeRecords(엔진 0.9.0, 새 그림 사이트 범위 전용): 같은 파일에 범위별 「정리·삭제된 접수 번호」(removed, 최근 200개)와
  * 「일시정지한 범위」(paused)를 함께 저장한다. 기존 queue.json은 이 옵션 없이 예전 모양 그대로.
+ * writeFileImpl·renameImpl: 시험에서 저장 하나하나를 골라 실패시키려고 바꿔 끼우는 칸(기본은 실제 fs 함수, createScopedTokens와 같은 방식).
  */
-export function createQueue({ file, run, canRun = () => true, onFinished = () => {}, onDrop = () => {}, log = () => {}, now = Date.now, failClosed = false, onQueuedCancel = () => {}, validate = () => true, scopeRecords = false }) {
+export function createQueue({ file, run, canRun = () => true, onFinished = () => {}, onDrop = () => {}, log = () => {}, now = Date.now, failClosed = false, onQueuedCancel = () => {}, validate = () => true, scopeRecords = false, writeFileImpl = writeFile, renameImpl = rename }) {
   let jobs = [];
   const adding = new Map(); // 0.9.0: 넣은 뒤 아직 저장 중인 작업 → 저장 결과(true/false) 약속. 같은 접수 번호 재요청이 기다린다
+  // 0.9.0(Master msg_68b71096e4a6): 아직 저장이 확정되지 않은 새 작업. 어떤 저장도 이 작업들을 파일에 쓰지 않는다(자기 저장만 예외) —
+  // 겹친 두 접수에서 A의 저장이 B까지 써 두면, B의 저장만 실패해 메모리에서 되돌려도 파일에 남아 다시 켤 때 되살아났다
+  const pending = new Set();
   let removed = []; // [{ site, scope, clientRequestId, at, reason: "deleted"|"pruned" }] — 작업 내용·설명문은 남기지 않는다
   let paused = []; // [{ site, scope }] — 그 범위의 대기 작업은 꺼내지 않는다(만드는 중인 작업은 끝까지)
   let working = false;
@@ -66,14 +70,15 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
 
   // 저장은 한 번에 하나씩 — 넣기와 처리가 같은 임시 파일에 동시에 쓰면 윈도우에서 이름 바꾸기가 부딪혀 실패했다(2026-11-04 시험에서 가끔 재현)
   let saving = Promise.resolve();
-  const saveNow = async () => {
+  const saveNow = async (candidate) => {
     if (broken) return; // 닫힌 대기열은 깨진 원본을 덮어쓰지 않는다
     await mkdir(path.dirname(file), { recursive: true });
     const tmp = `${file}.tmp`;
-    await writeFile(tmp, JSON.stringify(scopeRecords ? { jobs, removed, paused } : { jobs }, null, 2));
-    await rename(tmp, file);
+    const rows = jobs.filter((j) => !pending.has(j) || j === candidate); // 확정된 작업 + 이번에 확정할 작업 하나만
+    await writeFileImpl(tmp, JSON.stringify(scopeRecords ? { jobs: rows, removed, paused } : { jobs: rows }, null, 2));
+    await renameImpl(tmp, file);
   };
-  const save = () => (saving = saving.catch(() => {}).then(saveNow));
+  const save = (candidate) => (saving = saving.catch(() => {}).then(() => saveNow(candidate)));
   const assertOpen = () => {
     if (broken) throw new QueueClosedError(broken);
   };
@@ -96,7 +101,7 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
   const isPaused = (site, scope) => !!site && paused.some((p) => sameScope(p, site, scope));
   /** 지금 꺼낼 수 있는 대기 작업인가 — 일시정지한 범위의 작업은 차례에서도 빠진다(상대 대기열을 막지 않게) */
   /** 저장을 마친 작업인가 — 넣은 뒤 저장 중인 작업은 목록·조회·한 건 찾기·실행 차례 어디에도 보이지 않는다(0.9.0, Master msg_3e23449d17e6) */
-  const visible = (j) => !adding.has(j);
+  const visible = (j) => !pending.has(j);
   const takeable = (j) => j.status === "queued" && visible(j) && !isPaused(j.site, j.scope);
   /** 정리·삭제한 접수 번호 기록(범위별 최근 REMOVED_KEEP개) */
   const remember = (j, reason) => {
@@ -255,11 +260,14 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
         recorded: false,
       };
       jobs.push(job);
+      pending.add(job);
       // 저장하지 못했으면 넣지 않은 것으로 되돌린다(0.9.0) — 웹이 「접수됨」으로 오해하고 같은 작업을 다시 넣지 않게.
       // 되돌리기까지 끝난 뒤에 결과를 알리는 약속 하나를 두고, 같은 접수 번호로 겹쳐 온 요청도 이것을 기다린다
-      const saved = save().then(
-        () => true,
+      // 이 처리는 저장 약속에 가장 먼저 걸려, 뒤따르는 다음 저장보다 먼저 확정·되돌리기가 끝난다(다음 저장은 두 틱 뒤 시작)
+      const saved = save(job).then(
+        () => (pending.delete(job), true),
         (e) => {
+          pending.delete(job);
           jobs = jobs.filter((j) => j !== job);
           log(e);
           return false;

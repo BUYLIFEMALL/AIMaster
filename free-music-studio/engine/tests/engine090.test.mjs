@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { randomUUID } from "node:crypto";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -589,4 +589,97 @@ test("보정(연결 문): 동시에 보낸 같은 요청 두 개 — 성공은 �
     await e.close();
     await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
+});
+
+// ── 보정 2(Master msg_68b71096e4a6) — 저장은 확정된 작업 + 자기 작업만 파일에 쓴다(겹친 다른 접수가 파일에 섞이지 않게) ──
+/** n번째 이름 바꾸기만 EIO로 실패시키는 대기열(실행은 꺼 둠 — 실행 쪽 저장이 섞이지 않게) */
+async function injected(dir, { failRename = new Set(), gateWrite = null } = {}) {
+  const file = path.join(dir, "q.json");
+  const writes = [];
+  let renames = 0;
+  const opts = (extra = {}) => ({
+    file,
+    run: async () => ({}),
+    canRun: () => false,
+    scopeRecords: true,
+    failClosed: true,
+    writeFileImpl: async (p, data) => {
+      writes.push(String(data));
+      if (gateWrite && writes.length === 1) await gateWrite.promise;
+      return writeFile(p, data);
+    },
+    renameImpl: async (a, b) => {
+      renames += 1;
+      if (failRename.has(renames)) throw Object.assign(new Error("EIO 시험"), { code: "EIO" });
+      return rename(a, b);
+    },
+    ...extra,
+  });
+  const q = createQueue(opts());
+  await q.load(); // 파일이 없고 작업도 없으면 저장하지 않음(이름 바꾸기 0회)
+  const ids = async () => JSON.parse(await readFile(file, "utf8")).jobs.map((j) => j.clientRequestId);
+  const reload = async () => {
+    const q2 = createQueue({ file, run: async () => ({}), canRun: () => false, scopeRecords: true, failClosed: true });
+    await q2.load();
+    return q2.list().map((j) => j.clientRequestId);
+  };
+  return { q, file, writes, ids, reload };
+}
+
+test("보정2: 겹친 두 접수 A 저장 성공·B 저장 실패 → 응답 A 성공/B stage:save, 메모리·파일·다시 켠 뒤 모두 A만", async () => {
+  const dir = await tmp();
+  const e = await injected(dir, { failRename: new Set([2]) });
+  const [a, b] = await Promise.allSettled([e.q.add(req({ clientRequestId: "req-A-000001" })), e.q.add(req({ clientRequestId: "req-B-000001", digest: "dB" }))]);
+  assert.equal(a.status, "fulfilled");
+  assert.equal(b.status, "rejected");
+  assert.equal(b.reason.stage, "save");
+  assert.deepEqual(e.q.list().map((j) => j.clientRequestId), ["req-A-000001"]);
+  assert.deepEqual(await e.ids(), ["req-A-000001"], "파일에 B가 섞이지 않음");
+  assert.ok(!e.writes[0].includes("req-B-000001"), "A의 저장 내용에 저장 전인 B가 없음");
+  assert.deepEqual(await e.reload(), ["req-A-000001"], "다시 켜도 B는 되살아나지 않음");
+  await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+});
+
+test("보정2: 겹친 두 접수 A 저장 실패·B 저장 성공 → 메모리·파일·다시 켠 뒤 모두 B만", async () => {
+  const dir = await tmp();
+  const e = await injected(dir, { failRename: new Set([1]) });
+  const [a, b] = await Promise.allSettled([e.q.add(req({ clientRequestId: "req-A-000002" })), e.q.add(req({ clientRequestId: "req-B-000002", digest: "dB" }))]);
+  assert.equal(a.status, "rejected");
+  assert.equal(a.reason.stage, "save");
+  assert.equal(b.status, "fulfilled");
+  assert.deepEqual(e.q.list().map((j) => j.clientRequestId), ["req-B-000002"]);
+  assert.deepEqual(await e.ids(), ["req-B-000002"]);
+  assert.deepEqual(await e.reload(), ["req-B-000002"]);
+  await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+});
+
+test("보정2: 확정 전 작업이 있는 동안 다른 상태 저장(멈춤)은 그 작업을 쓰지 않고, 그 작업 저장이 실패하면 파일에 끝내 없다", async () => {
+  const dir = await tmp();
+  let open;
+  const gateWrite = { promise: new Promise((r) => (open = r)) };
+  // 저장 차례: 1) X 넣기(쓰기에서 붙잡힘) 2) 멈춤 3) C 넣기 — 멈춤 저장이 내용을 만들 때 C는 이미 들어와 있지만 아직 확정 전
+  const e = await injected(dir, { failRename: new Set([3]), gateWrite });
+  const x = e.q.add(req({ clientRequestId: "req-X-000003" }));
+  await sleep(10);
+  const pausing = e.q.setPaused(NEW, "s9", true);
+  const adding = e.q.add(req({ clientRequestId: "req-C-000003" }));
+  open();
+  await x;
+  await pausing;
+  await assert.rejects(adding, (err) => err.stage === "save");
+  assert.ok(!e.writes[1].includes("req-C-000003"), "멈춤 저장에는 확정 전 작업 C가 없음");
+  assert.deepEqual(await e.ids(), ["req-X-000003"], "C 저장이 실패해 파일에 끝내 없음");
+  assert.equal(e.q.isPaused(NEW, "s9"), true, "멈춤은 저장됨");
+  assert.deepEqual(await e.reload(), ["req-X-000003"]);
+  await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+});
+
+test("보정2: 같은 번호 겹친 요청 약속·다른 범위 독립은 그대로, 성공한 작업 순서는 접수 순", async () => {
+  const dir = await tmp();
+  const e = await injected(dir);
+  const r = await Promise.all([e.q.add(req({ clientRequestId: "req-D-000001" })), e.q.add(req({ clientRequestId: "req-D-000001" })), e.q.add(req({ clientRequestId: "req-E-000001", scope: "s2" }))]);
+  assert.equal(r[0].id, r[1].id);
+  assert.deepEqual(await e.ids(), ["req-D-000001", "req-E-000001"]);
+  assert.deepEqual(await e.reload(), ["req-D-000001", "req-E-000001"]);
+  await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 });
