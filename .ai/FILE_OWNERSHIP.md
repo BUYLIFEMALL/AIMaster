@@ -1821,3 +1821,5 @@ MOV-M2-2-TRACK-ISOLATED-PREFLIGHT / CC-MOVIE-01 등록: Master msg_43317061bb93.
 MOV-M2-2-TRACK-ISOLATED-PREFLIGHT / CC-MOVIE-01 해제: 점유 3ddc76e77, 결과 9c0a57cb8. 고정판 시험 주소·로컬 인증·합성 전용 편집본 미확인. 실제 Edge 편집 검수는 재개 조건 보고, 기존 독립 패널 검수 유지.
 
 MOV-M2-2-TRACK-ISOLATED-EDGE / CC-MOVIE-01 등록: Master msg_826b3746ed21. .ai/results/MOV-M2-2-TRACK-LIVE-QA-PREP-CC-MOVIE-01.md 실제 격리 편집 화면 검수 절만. e93564135 합성 2트랙·Edge, 제품·운영 수정 없음.
+
+MOV-M2-2-TRACK-ISOLATED-EDGE / CC-MOVIE-01 해제: 점유 711c8a1ea, 기록 cb294cd52. 합성 인증·실제 Edge 전체 편집 측정, 동일 작업 클릭 두 번·트랙별 성공 안내 통과. 제품·운영 무변경.
