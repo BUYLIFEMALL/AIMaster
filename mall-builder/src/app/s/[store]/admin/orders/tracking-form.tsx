@@ -14,14 +14,14 @@ export default function TrackingForm({ slug, downloadHref }: { slug: string; dow
       <summary className="cursor-pointer font-semibold">📦 송장 엑셀로 한꺼번에 넣기</summary>
       <ol className="mt-2 list-decimal space-y-0.5 pl-5 text-gray-600">
         <li>
-          <a href={downloadHref} className="text-blue-700 underline">주문 엑셀 내려받기</a> — 지금 목록 조건 그대로(최대 3,000건). 「송장 없음」을 켜고 받으면 보낼 주문만 나옵니다.
+          <a href={downloadHref} className="inline-flex min-h-11 items-center text-blue-700 underline">주문 엑셀 내려받기</a> — 지금 목록 조건 그대로(최대 3,000건). 「송장 없음」을 켜고 받으면 보낼 주문만 나옵니다.
         </li>
         <li>노란 칸 「택배사」「송장번호」를 채워 저장합니다(다른 칸은 그대로 두셔도 됩니다).</li>
         <li>아래에 올리면 결제 완료·배송 준비 주문이 「배송 중」으로 바뀝니다. 한 번에 500건까지.</li>
       </ol>
       <form action={action} className="mt-3 flex flex-wrap items-center gap-2">
         <input type="file" name="file" aria-label="송장 엑셀 파일" accept=".xlsx" required className="text-sm" />
-        <button disabled={pending} className="rounded bg-gray-900 px-3 py-1.5 text-white disabled:opacity-50">
+        <button disabled={pending} className="inline-flex min-h-11 items-center rounded bg-gray-900 px-3.5 py-2 text-white disabled:opacity-50">
           {pending ? "넣는 중…" : "송장 넣기"}
         </button>
       </form>

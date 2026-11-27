@@ -67,11 +67,11 @@ export default async function AdminOrdersPage({
       </div>
 
       <nav aria-label="주문 상태 필터" className="flex flex-wrap gap-1.5 text-sm" data-order-tabs>
-        <Link href={orderListHref(base, f, { status: undefined, page: 1 })} aria-current={!filter ? "page" : undefined} className={`rounded-xl px-3.5 py-1.5 font-semibold transition ${!filter ? "bg-slate-900 text-white shadow-xs" : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"}`}>
+        <Link href={orderListHref(base, f, { status: undefined, page: 1 })} aria-current={!filter ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-xl px-3.5 py-2 font-semibold transition ${!filter ? "bg-slate-900 text-white shadow-xs" : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"}`}>
           {capped ? "전체 (5,000+)" : `전체 ${total}`}
         </Link>
         {visibleTabs.map((s) => (
-          <Link key={s} href={orderListHref(base, f, { status: s, page: 1 })} aria-current={filter === s ? "page" : undefined} className={`rounded-xl px-3.5 py-1.5 font-semibold transition ${filter === s ? "bg-slate-900 text-white shadow-xs" : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"}`}>
+          <Link key={s} href={orderListHref(base, f, { status: s, page: 1 })} aria-current={filter === s ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-xl px-3.5 py-2 font-semibold transition ${filter === s ? "bg-slate-900 text-white shadow-xs" : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"}`}>
             {ORDER_STATUS_LABEL[s]}
             {capped ? (counts[s] ? ` ${counts[s]}+` : "") : ` ${counts[s] ?? 0}`}
           </Link>
@@ -99,16 +99,16 @@ export default async function AdminOrdersPage({
         <label className="flex items-center gap-1 py-1.5" title="취소·반품된 무통장 주문 중 아직 환불하지 않은 것">
           <input type="checkbox" name="refund" value="1" defaultChecked={f.refundPending} /> 환불 대기
         </label>
-        <button className="rounded bg-gray-900 px-3 py-1.5 text-white">찾기</button>
+        <button className="inline-flex min-h-11 items-center rounded bg-gray-900 px-3.5 py-2 text-white">찾기</button>
         {narrowed && (
-          <Link href={orderListHref(base, { ...f, q: "", from: undefined, to: undefined, noTracking: false, refundPending: false }, { page: 1 })} className="py-1.5 text-gray-500 underline">
+          <Link href={orderListHref(base, { ...f, q: "", from: undefined, to: undefined, noTracking: false, refundPending: false }, { page: 1 })} className="inline-flex min-h-11 items-center py-2 text-gray-500 underline">
             조건 지우기
           </Link>
         )}
       </form>
       <p className="mt-2 flex flex-wrap items-center gap-3 text-xs text-gray-500" data-order-found>
         <span>{found}건{pages > 1 && ` · ${f.page}/${pages}쪽`}</span>
-        <a href={orderListHref(`${base}/excel`, f, { page: 1 })} className="text-blue-700 underline" data-order-excel>
+        <a href={orderListHref(`${base}/excel`, f, { page: 1 })} className="inline-flex min-h-11 items-center text-blue-700 underline" data-order-excel>
           ⬇ 이 조건으로 엑셀 내려받기{found > 3000 && "(최근 3,000건)"}
         </a>
       </p>
@@ -133,7 +133,7 @@ export default async function AdminOrdersPage({
               <option key={v} value={v}>{label}</option>
             ))}
           </select>
-          <button className="rounded bg-gray-900 px-3 py-1 text-white">한꺼번에 바꾸기</button>
+          <button className="inline-flex min-h-11 items-center rounded bg-gray-900 px-3.5 py-2 text-white">한꺼번에 바꾸기</button>
           <span className="text-xs text-gray-400">한 번에 {BULK_MAX}건까지 · 취소·환불·송장은 주문마다(송장은 위 엑셀로)</span>
         </div>
         <ul className="mt-2 divide-y border-y text-sm">
@@ -158,12 +158,12 @@ export default async function AdminOrdersPage({
       )}
       {pages > 1 && (
         <nav aria-label="주문 목록 페이지" className="mt-4 flex items-center justify-center gap-3 text-sm" data-order-pages>
-          {f.page > 1 ? <Link href={orderListHref(base, f, { page: f.page - 1 })} className="rounded bg-gray-100 px-3 py-1.5">‹ 이전</Link> : <span aria-disabled="true" className="px-3 py-1.5 text-gray-300">‹ 이전</span>}
+          {f.page > 1 ? <Link href={orderListHref(base, f, { page: f.page - 1 })} className="inline-flex min-h-11 items-center rounded bg-gray-100 px-3 py-2">‹ 이전</Link> : <span aria-disabled="true" className="inline-flex min-h-11 items-center px-3 py-2 text-gray-300">‹ 이전</span>}
           <span aria-current="page">
             <span aria-hidden="true">{f.page} / {pages}</span>
             <span className="sr-only">현재 {f.page}페이지 / 전체 {pages}페이지</span>
           </span>
-          {f.page < pages ? <Link href={orderListHref(base, f, { page: f.page + 1 })} className="rounded bg-gray-100 px-3 py-1.5">다음 ›</Link> : <span aria-disabled="true" className="px-3 py-1.5 text-gray-300">다음 ›</span>}
+          {f.page < pages ? <Link href={orderListHref(base, f, { page: f.page + 1 })} className="inline-flex min-h-11 items-center rounded bg-gray-100 px-3 py-2">다음 ›</Link> : <span aria-disabled="true" className="inline-flex min-h-11 items-center px-3 py-2 text-gray-300">다음 ›</span>}
         </nav>
       )}
     </AdminShell>

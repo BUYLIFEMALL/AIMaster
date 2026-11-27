@@ -30,11 +30,11 @@ export default async function AdminCustomersPage({
   return (
     <AdminShell slug={store.slug} storeName={store.name} active="/customers">
       <nav aria-label="고객 상태 필터" className="flex flex-wrap gap-1 text-sm" data-customer-tabs>
-        <Link href={customerListHref(base, f, tab)} aria-current={!f.approval && !f.member ? "page" : undefined} className={`rounded px-3 py-1.5 ${!f.approval && !f.member ? "bg-gray-900 text-white" : "bg-gray-100"}`}>전체 {counts.all}</Link>
+        <Link href={customerListHref(base, f, tab)} aria-current={!f.approval && !f.member ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded px-3 py-2 ${!f.approval && !f.member ? "bg-gray-900 text-white" : "bg-gray-100"}`}>전체 {counts.all}</Link>
         {MEMBER_TABS.map((m) => {
           const n = counts.member[m];
           return n || (closed.enabled && m === "pending") || f.member === m ? (
-            <Link key={m} href={customerListHref(base, f, { ...tab, member: m })} aria-current={f.member === m ? "page" : undefined} className={`rounded px-3 py-1.5 ${f.member === m ? "bg-amber-600 text-white" : "bg-amber-50 text-amber-800"}`} data-member-tab={m}>
+            <Link key={m} href={customerListHref(base, f, { ...tab, member: m })} aria-current={f.member === m ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded px-3 py-2 ${f.member === m ? "bg-amber-600 text-white" : "bg-amber-50 text-amber-800"}`} data-member-tab={m}>
               {MEMBER_STATUS_LABEL[m]} {n ?? 0}
             </Link>
           ) : null;
@@ -42,7 +42,7 @@ export default async function AdminCustomersPage({
         {APPROVAL_TABS.map((t) => {
           const n = counts.approval[t];
           return n || f.approval === t ? (
-            <Link key={t} href={customerListHref(base, f, { ...tab, approval: t })} aria-current={f.approval === t ? "page" : undefined} className={`rounded px-3 py-1.5 ${f.approval === t ? "bg-gray-900 text-white" : "bg-gray-100"}`}>
+            <Link key={t} href={customerListHref(base, f, { ...tab, approval: t })} aria-current={f.approval === t ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded px-3 py-2 ${f.approval === t ? "bg-gray-900 text-white" : "bg-gray-100"}`}>
               {APPROVAL_LABEL[t]} {n ?? 0}
             </Link>
           ) : null;
@@ -64,9 +64,9 @@ export default async function AdminCustomersPage({
           <span className="text-xs text-gray-500">까지</span>
           <input type="date" name="to" defaultValue={f.to} className="rounded border px-2 py-1.5" />
         </label>
-        <button className="rounded bg-gray-900 px-3 py-1.5 text-white">찾기</button>
+        <button className="inline-flex min-h-11 items-center rounded bg-gray-900 px-3.5 py-2 text-white">찾기</button>
         {narrowed && (
-          <Link href={customerListHref(base, { ...f, q: "", from: undefined, to: undefined }, { page: 1 })} className="py-1.5 text-gray-500 underline">
+          <Link href={customerListHref(base, { ...f, q: "", from: undefined, to: undefined }, { page: 1 })} className="inline-flex min-h-11 items-center py-2 text-gray-500 underline">
             조건 지우기
           </Link>
         )}
@@ -74,10 +74,10 @@ export default async function AdminCustomersPage({
 
       <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
         <span className="text-gray-600" data-customer-found>{narrowed || f.approval || f.member ? `찾은 유저 ${found}명` : `유저 ${found}명`}</span>
-        <a href={customerListHref(`${base}/excel`, f, { page: 1 })} className="text-blue-700 underline" data-customer-excel>
+        <a href={customerListHref(`${base}/excel`, f, { page: 1 })} className="inline-flex min-h-11 items-center text-blue-700 underline" data-customer-excel>
           ⬇ 지금 조건으로 엑셀 내려받기
         </a>
-        <a href={customerListHref(`/s/${store.slug}/admin/messages`, f, { page: 1 })} className="text-blue-700 underline" data-customer-message>
+        <a href={customerListHref(`/s/${store.slug}/admin/messages`, f, { page: 1 })} className="inline-flex min-h-11 items-center text-blue-700 underline" data-customer-message>
           ✉ 지금 조건으로 메시지 보내기
         </a>
         <span className="text-xs text-gray-400">최대 5,000명 · 내려받을 때마다 열람 기록이 남습니다</span>
@@ -106,12 +106,12 @@ export default async function AdminCustomersPage({
 
       {pages > 1 && (
         <nav aria-label="고객 목록 페이지" className="mt-4 flex items-center justify-center gap-2 text-sm" data-customer-pages>
-          {f.page > 1 ? <Link href={customerListHref(base, f, { page: f.page - 1 })} className="rounded bg-gray-100 px-3 py-1.5">‹ 이전</Link> : <span aria-disabled="true" className="px-3 py-1.5 text-gray-300">‹ 이전</span>}
+          {f.page > 1 ? <Link href={customerListHref(base, f, { page: f.page - 1 })} className="inline-flex min-h-11 items-center rounded bg-gray-100 px-3 py-2">‹ 이전</Link> : <span aria-disabled="true" className="inline-flex min-h-11 items-center px-3 py-2 text-gray-300">‹ 이전</span>}
           <span aria-current="page" className="text-gray-600">
             <span aria-hidden="true">{f.page} / {pages}</span>
             <span className="sr-only">현재 {f.page}페이지 / 전체 {pages}페이지</span>
           </span>
-          {f.page < pages ? <Link href={customerListHref(base, f, { page: f.page + 1 })} className="rounded bg-gray-100 px-3 py-1.5">다음 ›</Link> : <span aria-disabled="true" className="px-3 py-1.5 text-gray-300">다음 ›</span>}
+          {f.page < pages ? <Link href={customerListHref(base, f, { page: f.page + 1 })} className="inline-flex min-h-11 items-center rounded bg-gray-100 px-3 py-2">다음 ›</Link> : <span aria-disabled="true" className="inline-flex min-h-11 items-center px-3 py-2 text-gray-300">다음 ›</span>}
         </nav>
       )}
     </AdminShell>
