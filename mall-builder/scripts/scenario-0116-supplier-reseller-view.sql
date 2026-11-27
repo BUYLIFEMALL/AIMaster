@@ -21,11 +21,11 @@ do $g$ declare t text; begin
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
   end loop;
 end $g$;
-select 'ACL' t, 1 / (has_table_privilege('authenticated', 'public.mall_builder_supplier_reseller_notes', 'SELECT')
+select 'ACL' t, 1 / coalesce((has_table_privilege('authenticated', 'public.mall_builder_supplier_reseller_notes', 'SELECT')
               and not has_table_privilege('authenticated', 'public.mall_builder_supplier_reseller_notes', 'INSERT')
               and not has_table_privilege('authenticated', 'public.mall_builder_supplier_reseller_notes', 'UPDATE')
               and not has_table_privilege('authenticated', 'public.mall_builder_supplier_reseller_notes', 'DELETE')
-              and not has_table_privilege('anon', 'public.mall_builder_supplier_reseller_notes', 'SELECT'))::int ok;
+              and not has_table_privilege('anon', 'public.mall_builder_supplier_reseller_notes', 'SELECT')), false)::int ok;
 
 -- 상품: 공급사 b1 티셔츠 P(10,000원, 리셀러율 10%), 본사 컵 H(5,000원, 리셀러율 5%)
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000a1', false);
@@ -72,18 +72,18 @@ update mall_builder_orders set status = 'paid' where id = :'o1';
 -- A 보기: b1은 R1(픽 1·판매 0)·R2(픽 0·주문 1·수량 2·20,000) / b2는 0줄 / 리셀러는 막힘. 개인정보 칸 없음
 select pg_temp.as_user('b1'); set role authenticated;
 select 'A1' t, code, active, picks, orders, qty, sales, blocked from mall_builder_supplier_resellers('00000000-0000-0000-0000-00000000005a') order by code; -- RSLR01 t 1 0 0 0 f / RSLR02 t 0 1 2 20000 f (취소 T-9 제외)
-select 'A1 단정' t, 1 / ((select count(*) from mall_builder_supplier_resellers('00000000-0000-0000-0000-00000000005a')) = 2
+select 'A1 단정' t, 1 / coalesce(((select count(*) from mall_builder_supplier_resellers('00000000-0000-0000-0000-00000000005a')) = 2
   and (select count(*) from mall_builder_supplier_resellers('00000000-0000-0000-0000-00000000005a')
         where (code = 'RSLR01' and active and picks = 1 and orders = 0 and qty = 0 and sales = 0 and not blocked)
-           or (code = 'RSLR02' and active and picks = 0 and orders = 1 and qty = 2 and sales = 20000 and not blocked)) = 2)::int ok;
+           or (code = 'RSLR02' and active and picks = 0 and orders = 1 and qty = 2 and sales = 20000 and not blocked)) = 2), false)::int ok;
 reset role;
 select 'A2 돌려주는 칸' t, string_agg(parameter_name, ',' order by ordinal_position) from information_schema.parameters
  where specific_schema = 'public' and specific_name like 'mall_builder_supplier_resellers%' and parameter_mode = 'OUT';
-select 'A2 단정' t, 1 / ((select string_agg(parameter_name, ',' order by ordinal_position) from information_schema.parameters
+select 'A2 단정' t, 1 / coalesce(((select string_agg(parameter_name, ',' order by ordinal_position) from information_schema.parameters
  where specific_schema = 'public' and specific_name like 'mall_builder_supplier_resellers%' and parameter_mode = 'OUT')
- = 'reseller_id,code,active,picks,orders,qty,sales,last_sold_at,memo,blocked,block_reason')::int ok;
+ = 'reseller_id,code,active,picks,orders,qty,sales,last_sold_at,memo,blocked,block_reason'), false)::int ok;
 select pg_temp.as_user('b2'); set role authenticated;
-select 'A3 다른 공급사' t, 1 / ((select count(*) from mall_builder_supplier_resellers('00000000-0000-0000-0000-00000000005a')) = 0)::int ok; -- 기대 0
+select 'A3 다른 공급사' t, 1 / coalesce(((select count(*) from mall_builder_supplier_resellers('00000000-0000-0000-0000-00000000005a')) = 0), false)::int ok; -- 기대 0
 reset role;
 select pg_temp.as_user('f1'); set role authenticated;
 do $$ begin perform * from mall_builder_supplier_resellers('00000000-0000-0000-0000-00000000005a'); raise exception 'A4 리셀러가 공급사 보기 — 통과됨(문제)'; exception when others then if position('공급사 계정이 아닙니다' in sqlerrm) = 0 then raise exception 'A4 예상 밖 결과: %', sqlerrm; end if; raise notice 'A4 막힘(기대 오류): %', sqlerrm; end $$;
@@ -98,13 +98,13 @@ select 'B4' t, mall_builder_supplier_reseller_note_save('00000000-0000-0000-0000
 select 'B5' t, count(*), max(memo), bool_and(blocked), max(block_reason) from mall_builder_supplier_reseller_notes; -- 1 인스타 위주 t 최저가 위반
 reset role;
 select pg_temp.as_user('f1'); set role authenticated;
-select 'B6 리셀러가 보는 메모 줄' t, 1 / ((select count(*) from mall_builder_supplier_reseller_notes) = 0)::int ok; -- 기대 0
+select 'B6 리셀러가 보는 메모 줄' t, 1 / coalesce(((select count(*) from mall_builder_supplier_reseller_notes) = 0), false)::int ok; -- 기대 0
 reset role;
 select pg_temp.as_user('b2'); set role authenticated;
-select 'B7 다른 공급사가 보는 메모 줄' t, 1 / ((select count(*) from mall_builder_supplier_reseller_notes) = 0)::int ok; -- 기대 0
+select 'B7 다른 공급사가 보는 메모 줄' t, 1 / coalesce(((select count(*) from mall_builder_supplier_reseller_notes) = 0), false)::int ok; -- 기대 0
 reset role;
 select pg_temp.as_user('a1'); set role authenticated;
-select 'B8 운영사가 보는 메모 줄' t, 1 / ((select count(*) from mall_builder_supplier_reseller_notes) = 1)::int ok; -- 기대 1
+select 'B8 운영사가 보는 메모 줄' t, 1 / coalesce(((select count(*) from mall_builder_supplier_reseller_notes) = 1), false)::int ok; -- 기대 1
 reset role;
 
 -- C 차단 효과(R1·b1 상품만): 티셔츠 픽 끄기는 됨, 다시 켜기·링크 막힘 / 컵(본사)은 그대로 / 접근표 / 리워드는 티셔츠 0·컵 생김 / 승인제 켜도 요청 막힘
@@ -115,16 +115,16 @@ do $$ begin perform mall_builder_reseller_link_make('00000000-0000-0000-0000-000
 select 'C4 컵 링크' t, length(mall_builder_reseller_link_make('00000000-0000-0000-0000-00000000005a', '00000000-0000-0000-0000-0000000000d9')) len; -- 7
 select 'C5' t, (select can_sell from mall_builder_reseller_sale_access('00000000-0000-0000-0000-00000000005a') where product_id = :'pid') tee,
                (select can_sell from mall_builder_reseller_sale_access('00000000-0000-0000-0000-00000000005a') where product_id = '00000000-0000-0000-0000-0000000000d9') cup; -- f t
-select 'C5 단정' t, 1 / ((select not can_sell from mall_builder_reseller_sale_access('00000000-0000-0000-0000-00000000005a') where product_id = :'pid')
+select 'C5 단정' t, 1 / coalesce(((select not can_sell from mall_builder_reseller_sale_access('00000000-0000-0000-0000-00000000005a') where product_id = :'pid')
                     and (select can_sell from mall_builder_reseller_sale_access('00000000-0000-0000-0000-00000000005a') where product_id = '00000000-0000-0000-0000-0000000000d9')
-                    and (select can_sell from mall_builder_reseller_sale_access('00000000-0000-0000-0000-00000000005a') where product_id = :'pid2'))::int ok;
-select 'C8 다른 공급사 상품 픽(차단 영향 없음)' t, 1 / (mall_builder_reseller_pick_toggle('00000000-0000-0000-0000-00000000005a', :'pid2'))::int ok;
+                    and (select can_sell from mall_builder_reseller_sale_access('00000000-0000-0000-0000-00000000005a') where product_id = :'pid2')), false)::int ok;
+select 'C8 다른 공급사 상품 픽(차단 영향 없음)' t, 1 / coalesce((mall_builder_reseller_pick_toggle('00000000-0000-0000-0000-00000000005a', :'pid2')), false)::int ok;
 reset role;
 select pg_temp.ord(2, 'scn=RSLR01', jsonb_build_array(jsonb_build_object('pid', :'pid', 'name', '티셔츠', 'qty', 1, 'line', 10000), jsonb_build_object('pid', '00000000-0000-0000-0000-0000000000d9', 'name', '본사 컵', 'qty', 2, 'line', 10000))) as o2 \gset
 update mall_builder_orders set status = 'paid' where id = :'o2';
 select 'C6' t, name_snapshot, amount from mall_builder_reseller_rewards where order_id = :'o2' order by name_snapshot; -- 본사 컵 700 (1줄, 10,000×(5+2)%)
-select 'C6 단정' t, 1 / ((select count(*) from mall_builder_reseller_rewards where order_id = :'o2') = 1
-  and (select count(*) from mall_builder_reseller_rewards where order_id = :'o2' and name_snapshot = '본사 컵' and amount = 700) = 1)::int ok;
+select 'C6 단정' t, 1 / coalesce(((select count(*) from mall_builder_reseller_rewards where order_id = :'o2') = 1
+  and (select count(*) from mall_builder_reseller_rewards where order_id = :'o2' and name_snapshot = '본사 컵' and amount = 700) = 1), false)::int ok;
 update mall_builder_products set reseller_approval = true where id = :'pid';
 select pg_temp.as_user('f1'); set role authenticated;
 do $$ begin perform mall_builder_reseller_sale_request('00000000-0000-0000-0000-00000000005a', (select id from mall_builder_products where name = '티셔츠'), null); raise exception 'C7 차단 뒤 판매 요청 — 통과됨(문제)'; exception when others then if position('이 공급사 상품은 판매할 수 없습니다' in sqlerrm) = 0 then raise exception 'C7 예상 밖 결과: %', sqlerrm; end if; raise notice 'C7 막힘(기대 오류): %', sqlerrm; end $$;
@@ -142,7 +142,7 @@ reset role;
 select pg_temp.ord(3, 'scn=RSLR01', jsonb_build_array(jsonb_build_object('pid', :'pid', 'name', '티셔츠', 'qty', 1, 'line', 10000))) as o3 \gset
 update mall_builder_orders set status = 'paid' where id = :'o3';
 select 'D4' t, amount from mall_builder_reseller_rewards where order_id = :'o3'; -- 1200
-select 'D4 단정' t, 1 / ((select count(*) from mall_builder_reseller_rewards where order_id = :'o3' and amount = 1200) = 1)::int ok;
+select 'D4 단정' t, 1 / coalesce(((select count(*) from mall_builder_reseller_rewards where order_id = :'o3' and amount = 1200) = 1), false)::int ok;
 
 -- E 다른 몰 섞임: scn2 리셀러를 scn 공급사가 저장 막힘, scn2 이름으로 보기 막힘
 insert into mall_builder_stores (id, name, owner_id, slug, status) values ('00000000-0000-0000-0000-00000000005b','다른몰','00000000-0000-0000-0000-0000000000b2','scn2','active');
@@ -151,7 +151,7 @@ insert into mall_builder_resellers (id, store_id, customer_id, code, rate, activ
 select pg_temp.as_user('b1'); set role authenticated;
 do $$ begin perform mall_builder_supplier_reseller_note_save('00000000-0000-0000-0000-00000000005a', '00000000-0000-0000-0000-0000000000e3', null, true, 'x'); raise exception 'E1 남의 몰 리셀러 차단 — 통과됨(문제)'; exception when others then if position('이 몰의 리셀러가 아닙니다' in sqlerrm) = 0 then raise exception 'E1 예상 밖 결과: %', sqlerrm; end if; raise notice 'E1 막힘(기대 오류): %', sqlerrm; end $$;
 do $$ begin perform * from mall_builder_supplier_resellers('00000000-0000-0000-0000-00000000005b'); raise exception 'E2 남의 몰 보기 — 통과됨(문제)'; exception when others then if position('공급사 계정이 아닙니다' in sqlerrm) = 0 then raise exception 'E2 예상 밖 결과: %', sqlerrm; end if; raise notice 'E2 막힘(기대 오류): %', sqlerrm; end $$;
-select 'E3 scn 목록에 OTHER1 없음' t, 1 / ((select count(*) from mall_builder_supplier_resellers('00000000-0000-0000-0000-00000000005a') where code = 'OTHER1') = 0)::int ok; -- 기대 0
+select 'E3 scn 목록에 OTHER1 없음' t, 1 / coalesce(((select count(*) from mall_builder_supplier_resellers('00000000-0000-0000-0000-00000000005a') where code = 'OTHER1') = 0), false)::int ok; -- 기대 0
 reset role;
 
 -- F 일시 중지 공급사: 보기는 됨, 저장 막힘 / 비로그인 막힘
