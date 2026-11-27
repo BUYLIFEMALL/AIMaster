@@ -62,3 +62,35 @@ commit;
 ```
 
 되돌린 뒤에는 HEAD(단계 C 이후)를 배포하면 안 된다(함수가 다시 없어짐). 운영은 v1.41 소스로 유지.
+
+## 6. 시험 적용 결과 — 이 PC의 실제 Supabase 로컬판 (2026-11-27 19시대, 주인님 「Lab에 시험 적용 진행해」)
+
+- Lab(AIMaster_dev) 연결은 MCP 「권한 없음」·CLI 미로그인으로 불가(요청함 `12f0acec`와 같은 원인). 대신 Docker로 실제 Supabase 로컬판(PostgreSQL 17.12 + GoTrue 회원 인증, `postgres`는 운영처럼 superuser 아님)을 저장소 밖 임시 폴더에 띄워 시험했다. 운영·Lab 무변경, 비용 0.
+- 선행 표는 운영 읽기 구조 그대로(`aif_history`·`member_assets` 열·제약·RLS·정책).
+
+**발견 — 후보 그대로는 Supabase에서 적용 실패(운영도 같은 구조라 같은 실패 예상)**
+
+| 단계 | 결과 | 원인 |
+|---|---|---|
+| 원본 1번 | `must be able to SET ROLE "aif_gallery_gate_owner"`, 전체 되돌림 | Supabase `postgres`는 superuser가 아니라, 만든 역할의 구성원이어야 `create schema … authorization` 가능 |
+| 한 줄 보탠 뒤 | `permission denied for schema public` (`alter function public.aif_gallery_step … owner to aif_gallery_gate_owner`) | 함수 소유자를 바꾸려면 새 소유자가 `public` 스키마 CREATE 권한 필요(후보는 USAGE만) |
+
+**시험용 보탬(저장소 후보 파일은 안 고침 — 확정판 작성은 담당·Master 결정)**
+1. 1번 `create role …;` 바로 뒤: `grant aif_gallery_gate_owner to current_user;`
+2. 1번 `grant usage on schema public …;` 바로 뒤: `grant create on schema public to aif_gallery_gate_owner;` → `commit` 직전 `revoke create on schema public from aif_gallery_gate_owner;`
+3. 2번 `begin;` 바로 뒤 같은 `grant create`, `commit` 직전 같은 `revoke`
+- 보탠 사본 SHA-256: 1번 `fd9e0671b4fd0e443feec25d2654ed52a9cb017c730bc575e9d154696259ac10` · 2번 `f67bb5583a5d29b18da5bbbcb0bae4909392905c3b9e633310f01889ce62fac8`
+
+**보탠 사본 시험 결과 — 모두 기대대로**
+- 적용: 1번·2번 exit 0, 끝난 뒤 게이트 역할의 `public` CREATE 권한 `f`(회수 확인)
+- 만들어진 것: 스키마 1·역할 1·함수 4·트리거 1·정책 2→6
+- 실행 권한: anon·authenticated 두 함수 모두 `f`, service_role `t`
+- 기존 사진(게이트 기록 없음)·없는 영상 observe → `absent, revision -1`
+- **기존 사진 끝까지 삭제**: begin_delete(-1) → storage_pending(원본 경로 정확) → claim_remove → files_removed → finish → deleted, `aif_history` 행 0, 게이트 phase deleted
+- 다른 회원 ID로 같은 사진 begin_delete → `missing`(남의 자료 못 건드림)
+- 영상 점유: 첫 획득 t · 같은 회원 다른 영상 f · holds t
+- 공용 `member_assets` 트리거: 다른 프로그램 행 통과 · aif_videos 색인 0 통과 · 색인 1 → `invalid gallery video index`로 거절
+- **회원 삭제(auth.users) 연쇄**: 권한 적은 역할 소유 표(`gallery_artifacts`·`video_member_leases`)까지 함께 지워짐(점유 1→0, 사진 기록 0) → 3절 우려 3번 해소
+- 출력 지문: 원본 실패 `d4e131d1…5614` · 보탠 사본 시험 `2865eaea…b2ea` · 기존 사진 삭제 `3cebddc0…7aad`
+
+**다음**: 확정판 SQL(위 보탬 + 머리 주석 「운영 적용용」으로 정리)을 새 지문으로 고정 → 3절 1·2번(공용 트리거 담당 확인, 영상 색인 백필 단계) 정리 → 주인님 확인 창.
