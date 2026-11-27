@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T02:53:00.000Z",
-  "method": "2026-11-27 11:53 KST: reconciled two B2B reports, confirmed the exact F-01 repository commit and verified 0111 evidence archive digests.",
+  "checkedAt": "2026-11-27T02:56:00.000Z",
+  "method": "2026-11-27 11:56 KST: reconciled five reports, accepted scoped Mac results, closed the manual checklist and preserved release and Lab gates.",
   "tasks": [
     {
       "task_id": "ENGINE-089-STARTUP-PRODUCT-READ-1B",
@@ -6718,8 +6718,8 @@
       "reviewer": "CX-MASTER-01",
       "title": "S70 Lab 적용 준비와 주문서 실화면·접수 검수",
       "status": "queued",
-      "delivery": "approval_delivered_isolated_lab_preflight_pending",
-      "evidence": "주인님 작업 분배 요청·msg_57c5d97fdf29·msg_64d807748c54·msg_bc90cdca98d9·msg_c6e71fca6800·195f9ba43·ab87ecabc·da2b77ae2·msg_403e6ec01677",
+      "delivery": "front_handoff_accepted_lab_fixture_pending",
+      "evidence": "주인님 작업 분배 요청·msg_57c5d97fdf29·msg_64d807748c54·msg_bc90cdca98d9·msg_c6e71fca6800·195f9ba43·ab87ecabc·da2b77ae2·msg_403e6ec01677; Backend msg_68105176a4ec and Front receipt msg_08779095da85. Lab and test order not run.",
       "next": "승인 CMD-20261120-008. Sub Codex가 0105·실행기·0100 원복 가드 3/3과 주문서 4소스·시험 1개의 블롭 5/5 대조 msg_fbd70c940985. 기존 Backend 담당의 격리 Lab 시험 자료·실제 실행과 승인된 빌드 순번 대기.",
       "lastReviewedAt": "2026-11-18T19:14:59.091Z",
       "validation": {
@@ -8223,23 +8223,23 @@
       "owner": "CX-QA-01",
       "reviewer": "CX-MASTER-01",
       "status": "dispatched",
-      "delivery": "sequenced_after_aif_and_webtoon_ack_pending",
+      "delivery": "owner_ack_smb_access_check_pending",
       "title": "정산 0111 합성 검증 근거 MacMini 독립 대조",
       "next": "After AIF and Webtoon, report SMB access, fixed SQL/input identity and whether owner logs establish the reported invariants.",
-      "evidence": "msg_84af70f4136e; read-only review of ZIP, no new database run."
+      "evidence": "msg_84af70f4136e accepted in Mac status msg_3673ea1fe87d; SMB access not yet verified; no new database run."
     },
     {
       "task_id": "AIF-STAGE2-23PATH-INDEPENDENT-QA",
       "parent_task_id": "AIF-STAGE2-INTEGRATION-AUDIT",
       "owner": "CX-QA-01",
       "reviewer": "CX-MASTER-01",
-      "status": "dispatched",
-      "delivery": "orca_sent_ack_pending",
+      "status": "done",
+      "delivery": "independent_focused_and_static_review_accepted",
       "title": "AIF Stage2 통합 23경로 MacMini 독립 검수",
       "sha": "7f322c0fe88fabf02fef2573bbffb76f32c0be8a",
       "scopeRef": "ai-influencer-studio, 23 paths, tree a94f2a5f9349704e167cbb8fe67a239523f89125",
-      "next": "Review MacMini result and recheck shared tree before integration.",
-      "evidence": "msg_c25ee300ed04; MacMini dispatch msg_d682747588db (Mac acceptance pending); SNS preservation reply msg_674395cd6f19 accepted in msg_e5ccc22eef38."
+      "next": "Coordinate exact 23-path ownership before local integration. Preserve separate live, release and Stage3 gates.",
+      "evidence": "MacMini msg_5302c579cb2b and result AIF-STAGE2-23PATH-INDEPENDENT-QA-CX-QA-01.md: 24/24 and static 23 paths. Current app equals candidate parent. SNS follow-up msg_199e81bc82dc."
     },
     {
       "task_id": "B2B-FRONT-MOBILE-FULL-STORE-20261127",
@@ -8321,13 +8321,13 @@
       "task_id": "B2B-F01-MALL-ADMIN-GUIDE",
       "owner": "CC-B2B-FRONT-01",
       "reviewer": "CX-MASTER-01",
-      "status": "reviewing",
-      "delivery": "owner_accepted_product_commit_verified_report_pending",
+      "status": "done",
+      "delivery": "local_product_and_ownership_release_reviewed",
       "title": "몰 대표 관리자 가이드 F-01",
       "sha": "fdcd45728",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/guide/page.tsx and same admin directory admin-shell.tsx; existing owner access",
-      "next": "Await owner results and report of available Edge 375px, keyboard focus, role evidence and reservation release.",
-      "evidence": "Owner 10/10 msg_5839f3f7c99a; ownership d3ab2e3bf; apply instruction msg_94ec1b59fa1d accepted and started in msg_8dad2af5153d. fdcd45728 exact two paths, Git whitespace and fixed reverse-apply check passed."
+      "next": "Candidate browser/real account validation and any deployment remain separate.",
+      "evidence": "Owner msg_aefd987b3496 10/10 and 14/14, role and menu mocks; fdcd45728 exact two paths; ownership release 9dd32df23; audit fefc3a2ee 83/83. Live Edge not run."
     },
     {
       "task_id": "AG-PLATFORM-GUIDES-LINK-AUDIT",
@@ -8358,10 +8358,10 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "status": "reviewing",
-      "delivery": "fixed_candidate_received_qa_requested",
+      "delivery": "owner_and_independent_static_evidence_reviewed",
       "title": "웹툰 인스타 연결 상태 조회 오류 안내",
       "sha": "04dc94c2528741998f14b6ecc185c4d424024b9c",
-      "next": "Review independent QA then check shared app tree before integration. Existing 200 false-unconnected server behavior remains outside this patch.",
+      "next": "Plan exact independent candidate integration separately from AIF. Existing 200 false-unconnected server behavior remains outside this patch.",
       "evidence": "msg_1f9f5f275b2b; four paths, app tree a3f0ea3d19be23658c91d0f8dbe49e2ffffd73da; shared app equals candidate parent. Owner 37/37 LF, targeted 3/3 and TSC exit 0."
     },
     {
@@ -8369,12 +8369,12 @@
       "parent_task_id": "SNS-WEBTOON-INSTAGRAM-503-COPY",
       "owner": "CX-QA-01",
       "reviewer": "CX-MASTER-01",
-      "status": "dispatched",
-      "delivery": "sequenced_after_aif_ack_pending",
+      "status": "done",
+      "delivery": "independent_static_result_accepted",
       "title": "웹툰 인스타 상태 4경로 MacMini 독립 검수",
       "sha": "04dc94c2528741998f14b6ecc185c4d424024b9c",
-      "next": "Start after AIF Stage2 independent result; compare normal states and unavailable/error copy and link visibility.",
-      "evidence": "MacMini request msg_6f65a491ed4e; AIF priority preserved."
+      "next": "Static verification complete; focused runtime tests and live UI were not run by MacMini.",
+      "evidence": "msg_3673ea1fe87d; fixed SHA 04dc94c25 static PASS. Correct app tree a3f0ea3d19be23658c91d0f8dbe49e2ffffd73da; ad06931f5a51ab22ffd358a7be178cd4fcf30942 is root tree. Clarification sent in msg_a115b5e9c6e6."
     },
     {
       "task_id": "BLOG-INTEGRATED-6C79018A-UI-FLIGHT",
@@ -8391,13 +8391,13 @@
       "task_id": "BLOG-SIDEBAR-AUTH-STALE-EMAIL",
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
-      "status": "dispatched",
-      "delivery": "isolated_draft_sent_ack_pending",
+      "status": "reviewing",
+      "delivery": "fixed_candidate_independent_review_queued",
       "title": "AI 자동 블로그 사이드바 계정 전환 표시 수정",
       "sha": "6c79018a0b874508ff9b095ce032e22e9de5a27b",
       "scopeRef": "ai-auto-blog/app/_components/BlogSidebar.tsx; isolated draft and synthetic result only",
-      "next": "Review candidate and A→B delayed-response evidence. Register shared file ownership before any shared edit.",
-      "evidence": "msg_df4c6bd6c17d and static one-time getUser; follow-up msg_240dcc2502c5."
+      "next": "MacMini independent QA after 0111. Register shared scope before edit and keep user-facing Tistory follow-up separate.",
+      "evidence": "msg_b40a1d9f4dcb isolated candidate tree 61575efaadec9ed1e771adfc2997be224924f291; patch SHA256 1fe94efc62d0077738cf3090d6140ceb0c1c1cae221b65589b846367afe20c0e and current base blob confirmed; owner 6/6 and Edge A-to-B; Mac request msg_a115b5e9c6e6."
     },
     {
       "task_id": "B2B-ADMIN-QA-READINESS-20261127",
