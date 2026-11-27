@@ -1953,3 +1953,4 @@ ENGINE-090-GATEWAY / CC-MUSIC-01 Claude-music 등록: 주인님 채팅 「진행
 ENGINE-090-GATEWAY 추가 경로 / CC-MUSIC-01: free-music-studio/engine/tests/startupProductRead.test.mjs — 데스크톱 수정 3980ed71f 뒤 깨진 시험 환경에 URL·가짜 창 isDestroyed만 추가(시험 7건 회귀, 제품 코드 0).
 
 ENGINE-QUEUE-PUMP-SAVE-FAILURE-ANALYSIS / CC-MUSIC-01 Claude-music 등록: Master msg_030d1df9627c. 새 문서 .ai/results/ENGINE-QUEUE-PUMP-SAVE-FAILURE-ANALYSIS-CC-MUSIC.md 한 경로. 제품·시험 파일 수정 0(재현 시험은 저장소 밖 scratchpad), 모델·운영·GPU·설치·외부 호출 0.
+ENGINE-090-QUEUE-ACCEPT-COMMIT / CC-MUSIC-01 Claude-music: Master msg_3e23449d17e6. free-music-studio/engine/src/queue.mjs·engine/tests/engine090.test.mjs 두 경로(ENGINE-090-GATEWAY 점유 안), 기준 56f50ebdb. 버전·설치판·배포 0.
