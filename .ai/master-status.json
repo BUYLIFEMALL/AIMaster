@@ -1,8 +1,41 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T12:15:17.867Z",
+  "checkedAt": "2026-11-27T12:27:08.009Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "WS-SPACE-DOMAIN-STEP2-AGGREGATE-READBACK",
+      "parent_task_id": "WS-SPACE-DOMAIN-UNIQUE-INDEX-PREFLIGHT",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-QA-01",
+      "title": "Workspace 공간 도메인 중복 집계 준비",
+      "status": "in_progress",
+      "delivery": "fixture_and_mac_contract_reviewed_consistent_snapshot_utc_requested",
+      "next": "담당자가 같은 스냅숏과 UTC를 고정한 쿼리를 격리에서 검증하고 Mac에 제출한다. 운영 조회 검수 및 승인 전 실행 금지.",
+      "evidence": "msg_54a899ffdf1b, 설계 20261125 §5~6. NULL 제외, 삭제 공간 포함, 그룹 수와 쌍 수 분리, templates 고정 seed 제외, 생성 시각 범위만. 작성 msg_b49109c409ac → 착수 msg_1646c8349676, Mac 검수 msg_fdfc085d4d63. 실제 운영 집계·정리·DDL 0. msg_31fec4500e76 격리 PG17 집계 SQL SHA 1602940428c3339be50a72bfc9f78e30d457fbc31b47993b54663d32dc3a42c5, 빈/혼합/5만행 및 읽기 전용 DELETE 거절 증거; Master SQL과 세 로그 지문 대조. Mac msg_aa4f0a6c7d40 구 설계 독립 지적 중 NULL 집계·원문 노출·시간 상한은 제출 후보에 반영 확인. 현재 두 SELECT 간 스냅숏 및 session timezone 차이를 막기 위해 msg_899e0b62d190 보완. 운영 쿼리 0."
+    },
+    {
+      "task_id": "AIF-TIKTOK-SHARED-CREDENTIALS-PLAN-A-INDEPENDENT-QA",
+      "parent_task_id": "AIF-TIKTOK-SHARED-CREDENTIALS-OWNER-DESIGN",
+      "owner": "CX-QA-GT1-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "틱톡 공용 자격 A안 Windows 격리 독립 검수",
+      "status": "done",
+      "delivery": "gt1_45_step_independent_pass_exact_candidate",
+      "next": "독립 격리 검수 완료. 후보와 회귀 시험의 공유 통합은 상위 작업에서 추적한다.",
+      "evidence": "msg_7b33fdee8432, bd3e025dd 후보 SHA a6816a07a70557b04db3537140b6ca7500a0bd9217c85f230bc536a07a6e98e4. 작성자 실행기의 경로·컨테이너는 독립 fixture로 치환. 실패 주입/재실행 무변화, 역할별 권한, 두 정상 삭제 역할 연쇄, 원복, auth.users ACL/트리거 보존. msg_172a39504e64 실제 67+2 정정·GT1 작업 중 기준 자료 요청, 스냅숏 6f78ba3be 공유. 운영/Lab·공유 적용 0. msg_541cda8fb80f: 비superuser PG17.12·네트워크 차단·무포트, 45단계 PASS. 67 제공자 원래 값 보존, 틱톡 2개 추가. 정상 권한·원복·두 역할 origin 대상 연쇄·타 회원 보존·auth.users ACL/트리거 동일. Master 결과 SHA 2791c9af02c433c5465e70dbad64f6e377977f4627ad87b98ac3e7e8ae7eb04b, 프로브 SHA 9c3c13de635ad6bdfa9890139b06fa43d5915a29cfd163f5320e525aea767d14, 하네스 SHA 6cc07771a0e681e3c50d482525cf0a6cb3d5f69f1f09bc39dacd4fe61c87e2e6 직접 대조. replica 가상 고아 롤백. 작성자 패치 diff 문맥 및 psql 포맷 로그의 공백 경고는 원시 증거 지문을 보존했고 후보 SQL git show --check는 통과. 실제 GoTrue HTTP·운영·Lab 검증 없음.",
+      "sha": "bd3e025dd"
+    },
+    {
+      "task_id": "B2B-LEGACY-WORKSPACE-REQUEST-ROUTING",
+      "owner": "CC-B2B-BACK-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "mall-builder 기존 관리자 요청 세 건 담당 인수",
+      "status": "done",
+      "delivery": "backend_confirmed_legacy_request_crosswalk_original_open",
+      "next": "28931d34 관리자 기존 승인 범위 Lab 로그인 뒤 Mac QA037. 4aad82c0 테스트 키 등록여부 확인과 필요 시 관리자 직접 등록. a26609f8 새 Lab 시험 주문 승인·검수 담당 확정 뒤 E2E.",
+      "evidence": "Workspace msg_54a899ffdf1b → Backend msg_3333ad389e3a → 결과 msg_603b4e35d4db. 세 요청 ID 및 open 유지. 28931d34 0101–0104/7609748ad, 결제 0 화면 QA037은 기존 ego lite 공간 29에서 관리자 Lab 로그인·Return to agent 필요. 4aad82c0 DEC-20261116-001·0100/v1.16·C1–C10, 실제 키 등록/발급 미확인. a26609f8 M5-2 운영 v1.15, 기존 주문 만료·퀵계좌이체/본사 전달 미검증. 보고서 SHA 91886f795961346d61829ce90dcb094d4583bac7137afaed0849301a0bc6b629. Sub와 0114 별도. 로그인·키·결제·발급 0."
+    },
     {
       "task_id": "MOV-AVS-M22-SHARED-LINT-ALIGN",
       "parent_task_id": "MOV-AVS-M22-AUTHENTICATED-PREVIEW-QA",
@@ -22,9 +55,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "틱톡 공용 자격 정보 삭제 연쇄 격리 후보",
       "status": "in_progress",
-      "delivery": "normal_member_deletion_candidate_a_isolated_sent",
-      "next": "SNS가 정상 삭제 및 접근 격리의 고정 후보를 반환하고 GT1 독립 검수를 배정한다. replica 의미와 운영 권한은 별도.",
-      "evidence": "설계 검토 msg_c57015161559·msg_acf3e18594f4. msg_2c7650ef3b2d 5ef3f12f6, 설계 SHA 940beae2e01e9ba819e43bddf5cd570897ef9b186fc7e6e14f7f5734a44c499f 대조. A의 정상 회원 삭제 경로에 한해 격리 구현 msg_8f676fd3042d. 운영 auth.users/공용 권한 변경 없음. PostgreSQL 17 session_replication_role 공식 문서상 replica 모드는 기본 FK 트리거 억제, 동일 연쇄 여부의 적용 필요성을 따로 확인한다."
+      "delivery": "independent_a_pass_guarded_two_path_integration_sent",
+      "next": "SNS가 고정 A안 본문을 기존 전용 DB 가드와 함께 테스트 후보에 반영한다. 두 경로와 시험 근거만 Master가 대조한다.",
+      "evidence": "설계 검토 msg_c57015161559·msg_acf3e18594f4. msg_2c7650ef3b2d 5ef3f12f6, 설계 SHA 940beae2e01e9ba819e43bddf5cd570897ef9b186fc7e6e14f7f5734a44c499f 대조. A의 정상 회원 삭제 경로에 한해 격리 구현 msg_8f676fd3042d. 운영 auth.users/공용 권한 변경 없음. PostgreSQL 17 session_replication_role 공식 문서상 replica 모드는 기본 FK 트리거 억제, 동일 연쇄 여부의 적용 필요성을 따로 확인한다. msg_1ff588332b33, bd3e025dd 정확 후보·패치·증거 SHA 대조. 작성자 격리 비superuser PG17.12 정상 postgres 및 supabase_auth_admin 연쇄, 권한 차단·원복 통과. replica에서 FK 억제로 고아 관찰. msg_172a39504e64의 정정: 운영 제공자 67개 + 추가 2개, 후보 69개. 상세 스냅숏 6f78ba3be SHA 276758ebe93b09750f95dd6e72cfeff6feba8851e07996939ebc980b16fa144b 대조. GT1 msg_7b33fdee8432 독립 배정, SNS 기준 자료 msg_ef86d3f2133a 송부. 운영/Lab 적용 없음. msg_541cda8fb80f와 SNS msg_4a93ad4a51d7를 한 검수 결과로 처리. Master result.json/independent-probes.json/independent-harness.mjs 삼중 SHA 및 결과 PASS, PG17.12, 67→69 대조. 정상 origin 격리 수락, replica 제한 기록 유지. msg_8fde1d9834b4 정확 tests/sql 원본 후보 및 짝 시험에만 반영, 격리 DB 가드 보존·본문 대조·잘못된 대상 차단 검증. 운영·Lab·실키·GoTrue HTTP 미검증."
     },
     {
       "task_id": "BLOG-COLLECTOR-SHARED-0079",
@@ -43,10 +76,11 @@
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-MASTER-01",
       "title": "Workspace 큰 ZIP 첨부 제외 안내 누락 진단",
-      "status": "reviewing",
-      "delivery": "mac_static_tsc_pass_dom_blocked_windows_execution_sent",
-      "next": "GT1 Windows 독립 DOM 실행 뒤 Master가 공유 반영을 판정한다.",
-      "evidence": "운영 승인 ZIP 완료 화면에서 50MiB 초과 첨부 제외 안내 불관찰(89049ea65). 진단 배정 msg_d0220315acf8. 새 운영 업로드, 제품 편집, 카탈로그 변경 없음. 영어 기본명·다른 공간 최근 목록은 별도 관찰이며 접근 격리 결함 미확인. msg_39cbd36a67f8·1bdd73066 정정: 50MiB 초과 안내가 운영 본문에 존재. 완료 창의 지속 요약은 없고 지나가는 토스트만 있다. 고정 08a8a7a17 계열 기준 ImportPanel.tsx와 importPanelDom.test.ts 정확 두 경로 안 A 격리 승인 msg_2bfd193117c3. 작은 ZIP·서버 응답·운영 쓰기는 별도. msg_e90adca6e156 격리 후보 SHA 948a0c0200e75de94406008795667ead0399a726a5794291faa00b5a2a069de7, Master 정확 ImportPanel.tsx와 importPanelDom.test.ts 및 패치 확인. 작성자 DOM 12/12, 기준 표시 3실패, 전체 624/624·tsc 보고. Master 검수에서 화면 전용 제외 상세가 로컬 이력에 함께 저장되고 미연결 첨부의 본문 위치 표현이 과도함을 확인. 두 경로 내 결과 전용·이력 보존·간결한 제목 보완 msg_3063b7be305a. 공유·운영 반영 0. msg_5ee691583cf2 v2 SHA b5ac1ae2210d22e3fe55f62713c0f7be1af1d941dd4bd5dc470e5b74e7ebd6e4, Master 정확 두 경로·별도 index HEAD 1aeecd498 strict 적용 확인. 누락 목록은 반환 결과에만 합치고 이력은 이전 형태, 제목의 본문 위치 단정 제거, 50줄 상한. 작성자 DOM 14/14·전체 626/626·tsc 0. Mac msg_64161fe1c5fd 기존 검수 뒤 독립 배정, 수락 미확인. Mac mini 이전 TikTok 정적 결과 msg_cdfcd3ec5cea 수신. 기존 ZIP 독립 msg_64161fe1c5fd를 유지하고 반복 요청은 없다. 본 ZIP 수락·실행 미확인. msg_c9b980faebce: Mac v2 고정 패치 SHA/정확 두 경로 적용·tsc·정적 통과. Vitest 시작에 @rolldown/binding-wasm32-wasi가 없어 DOM 0회. 보고서 SHA 368d4346075c90a1b857dd7c6a2b49b5edbe9c1975dc22adebcc99dc4e52695b 확인. 실제 시험은 tests/integration/importPanelDom.test.ts. DOM 실행만 GT1 msg_972625923676에 이관, 같은 정적 검토 반복 없음. 제품/공유 편집·운영 미실행."
+      "status": "done",
+      "delivery": "gt1_dom_pass_exact_two_path_local_integration_unreleased",
+      "next": "로컬 반영 완료. 같은 파일을 바꾼 08a8a7a17과 다음 Workspace 승인 배포 묶음에서 검토한다.",
+      "evidence": "운영 승인 ZIP 완료 화면에서 50MiB 초과 첨부 제외 안내 불관찰(89049ea65). 진단 배정 msg_d0220315acf8. 새 운영 업로드, 제품 편집, 카탈로그 변경 없음. 영어 기본명·다른 공간 최근 목록은 별도 관찰이며 접근 격리 결함 미확인. msg_39cbd36a67f8·1bdd73066 정정: 50MiB 초과 안내가 운영 본문에 존재. 완료 창의 지속 요약은 없고 지나가는 토스트만 있다. 고정 08a8a7a17 계열 기준 ImportPanel.tsx와 importPanelDom.test.ts 정확 두 경로 안 A 격리 승인 msg_2bfd193117c3. 작은 ZIP·서버 응답·운영 쓰기는 별도. msg_e90adca6e156 격리 후보 SHA 948a0c0200e75de94406008795667ead0399a726a5794291faa00b5a2a069de7, Master 정확 ImportPanel.tsx와 importPanelDom.test.ts 및 패치 확인. 작성자 DOM 12/12, 기준 표시 3실패, 전체 624/624·tsc 보고. Master 검수에서 화면 전용 제외 상세가 로컬 이력에 함께 저장되고 미연결 첨부의 본문 위치 표현이 과도함을 확인. 두 경로 내 결과 전용·이력 보존·간결한 제목 보완 msg_3063b7be305a. 공유·운영 반영 0. msg_5ee691583cf2 v2 SHA b5ac1ae2210d22e3fe55f62713c0f7be1af1d941dd4bd5dc470e5b74e7ebd6e4, Master 정확 두 경로·별도 index HEAD 1aeecd498 strict 적용 확인. 누락 목록은 반환 결과에만 합치고 이력은 이전 형태, 제목의 본문 위치 단정 제거, 50줄 상한. 작성자 DOM 14/14·전체 626/626·tsc 0. Mac msg_64161fe1c5fd 기존 검수 뒤 독립 배정, 수락 미확인. Mac mini 이전 TikTok 정적 결과 msg_cdfcd3ec5cea 수신. 기존 ZIP 독립 msg_64161fe1c5fd를 유지하고 반복 요청은 없다. 본 ZIP 수락·실행 미확인. msg_c9b980faebce: Mac v2 고정 패치 SHA/정확 두 경로 적용·tsc·정적 통과. Vitest 시작에 @rolldown/binding-wasm32-wasi가 없어 DOM 0회. 보고서 SHA 368d4346075c90a1b857dd7c6a2b49b5edbe9c1975dc22adebcc99dc4e52695b 확인. 실제 시험은 tests/integration/importPanelDom.test.ts. DOM 실행만 GT1 msg_972625923676에 이관, 같은 정적 검토 반복 없음. 제품/공유 편집·운영 미실행. GT1 독립 msg_13a562345146 격리 DOM 14/14, 종료 0, 로그 SHA eb30fe8e78ef82bc4d8e8acc11f2ef9854f928b4f9f3b583de42c9c953db50bc. Windows 짧은 경로 실패는 긴 경로 재실행으로 해소. Master 고정 v2 SHA·공유 git apply --check 통과. msg_b49109c409ac 정확 두 경로 로컬 지시 후 msg_1646c8349676: 등록 93e88a03a, 공유 9b2906c5c. Master 정확 두 파일·blob f73bfea4cb989bc5de5f112d714a7dc05e6edfc6 / 9bd28c07698e32342e2d0e86a83993e7fc51d3b4 및 로그 SHA 0ec14ee28fc14899ce4e391b14e51edd90694f1eb3e69f9906d3ca8950ee10c8 대조. 작성자 공유 DOM 14/14·tsc·고지 통과. 미배포 표 378a570e2·6e9f40517 및 점유 해제. 실제 브라우저·운영 ZIP·배포 미실행.",
+      "sha": "9b2906c5c"
     },
     {
       "task_id": "MUSIC-STUDIO-COVER-LYRICS-EXTEND-PAID-QA",
