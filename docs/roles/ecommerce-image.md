@@ -1,7 +1,7 @@
 # 이커머스·이미지
 
 - 담당: **Claude-ebiz**와 **Codex-ebiz**(`CC-ECOM-01`, 메인 Windows PC GT1_MEGA). Codex-master가 코드·검수·배포 순서를 지정한다.
-  - **Claude-ebiz** `claude-win-sdp`, `term_9975a4b0-9e90-439f-b58b-3c43f2eae096`. 주인님 지정으로 복귀했으며 새로 배정되는 이커머스·이미지 작업을 맡는다. 첫 범위는 셀러 라벨 미배포 후보 읽기 확인이다.
+  - **Claude-ebiz** `term_d3f4d75b-2cff-4659-83d4-b45df6ae6df0`. 주인님 지정으로 기존 `claude-win-sdp`의 이커머스·이미지 업무를 인수했다(`8f6cf6713`, `msg_c1070cbdda61`). 이전 `term_9975a4b0…`의 새 편집 점유는 종료됐다.
   - **Codex-ebiz** `term_c5678ec1-5b91-41e0-bde2-5e24f6f3f7f6`. 이미 맡은 0.8.9 무료 이미지 연결, 이미지 두 앱 공통 변경, 상세페이지 기존 검수를 이어간다. 전환은 Codex-master 인계와 점유 해제 뒤 진행한다.
 - 맡은 폴더: `banana-canvas/` `shop-detail-page/` `ai-image-studio/`(이미지 연동 기준) · `trending-product-finder/` · 썸네일 등 이미지 프로그램(카테고리 지도 「이미지」·「이커머스」 줄) · 맥미니 이커머스 작업 마무리(배포·확인)
 - **2026-10-31 담당 변경(주인님 「넌 쇼핑몰 관련 담당이야」「이미지 쪽은 다른 작업자에게 넘기도록 하자」)**: 당시에는 이 세션이 쇼핑몰(이커머스)만 맡았다. 이미지(`banana-canvas`·`ai-image-studio`·썸네일 등)는 새 작업자에게 넘기며, 작업자 지정 전까지 아래 「이미지 인계 대기」에 남겨 둔다. 역할 ID·파일 이름은 링크 보존을 위해 유지하고, 위 담당·폴더 줄과 아래 카테고리 줄의 「이미지」는 옛 기록이다.
