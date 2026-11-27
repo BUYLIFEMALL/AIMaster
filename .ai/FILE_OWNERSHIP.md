@@ -1982,3 +1982,4 @@ IMAGE-DAMDANG-NOTE / CC-MUSIC-01: free-image-studio/docs/IMPROVEMENTS.md 「이�
 IMAGE-DAMDANG-NOTE / CC-MUSIC-01 해제: afbfeced8.
 SEO-V231-SHARED-SOURCE-APPLY / Claude-blog(CC-BLOG-01 claude-win-sdp) 등록: Master msg_25ddfd5cca1a. naver-blog-seo-studio/ 정확 54경로(.ai/handoffs/SEO-V231-SHARED-SOURCE-RECONCILE/paths.txt, A38·M16)만 패치 b229a9fd… 적용, 기준 앱 트리 8b8ed3ce → 650a47b8. 구 ZIP v2.30 보존, HANDOFF·PENDING_DEPLOYS·다른 앱·푸시·배포·운영 쓰기 0.
 SEO-V231-SHARED-SOURCE-APPLY / Claude-blog(CC-BLOG-01) 해제: 105dd74eb(54경로, 앱 트리 650a47b8), ZIP v2.30 보존. 푸시·배포 0.
+KEYWORD-V114-SHARED-SOURCE-APPLY / Claude-blog(CC-BLOG-01 claude-win-sdp) 등록: Master msg_de3918ad04b7. blog-keyword/ 정확 50경로(.ai/handoffs/KEYWORD-V114-SHARED-SOURCE-RECONCILE/paths.txt, A40·M10)만, 기준 앱 트리 5448c189 → 42582176. 고지 3파일·로그인 시험 보존, HANDOFF·PENDING·다른 앱·빌드·배포 0.
