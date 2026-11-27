@@ -32,20 +32,149 @@ export async function changeOrderStatusAction(slug: string, orderId: string, to:
   redirect(`${path}?ok=1${card && typeof data === "string" ? `&msg=${encodeURIComponent(data)}` : ""}`);
 }
 
-/** 운영사 부분 취소(D5) — 품목별 「cancel_<품목 id>」 수량. 권한·상태·수량·금액 다시 계산은 DB 함수 mall_builder_cancel_order_items(카드 주문은 _card_cancel_items로 부분 환불까지) */
+type PartialCancelItem = {
+  id: string;
+  name_snapshot: string;
+  option_snapshot: string;
+  unit_price: number;
+  qty: number;
+  cancelled_qty: number;
+};
+
+type PartialCancelSnapshot = {
+  version: string;
+  is_credit: boolean;
+  used_benefits: boolean;
+  items: PartialCancelItem[];
+};
+
+export type PartialCancelResult =
+  | "done" | "unknown" | "not_allowed" | "invalid_request" | "invalid_items"
+  | "version_conflict" | "request_conflict";
+
+const PARTIAL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PARTIAL_VERSION = /^[0-9a-f]{64}$/;
+const PARTIAL_REFRESH = "주문 상세를 새로고침한 뒤 다시 시도해 주세요.";
+
+function isPartialItem(item: unknown): item is PartialCancelItem {
+  if (typeof item !== "object" || item === null) return false;
+  const row = item as Record<string, unknown>;
+  return typeof row.id === "string" && PARTIAL_UUID.test(row.id)
+    && typeof row.name_snapshot === "string" && typeof row.option_snapshot === "string"
+    && typeof row.unit_price === "number" && Number.isSafeInteger(row.unit_price)
+    && typeof row.qty === "number" && Number.isInteger(row.qty) && row.qty >= 1 && row.qty <= 999
+    && typeof row.cancelled_qty === "number" && Number.isInteger(row.cancelled_qty)
+    && row.cancelled_qty >= 0 && row.cancelled_qty <= row.qty;
+}
+
+function asPartialSnapshot(data: unknown): PartialCancelSnapshot | null {
+  if (typeof data !== "object" || data === null) return null;
+  const row = data as Record<string, unknown>;
+  if (typeof row.version !== "string" || !PARTIAL_VERSION.test(row.version)
+      || typeof row.is_credit !== "boolean" || typeof row.used_benefits !== "boolean"
+      || !Array.isArray(row.items) || !row.items.every(isPartialItem)
+      || new Set(row.items.map((item) => item.id)).size !== row.items.length) return null;
+  return { version: row.version, is_credit: row.is_credit, used_benefits: row.used_benefits, items: row.items };
+}
+
+/** 0112의 한 읽기에서 반환한 품목과 버전으로만 비카드 확인 폼을 구성한다. */
+export async function loadPartialCancelConfirmation(storeId: string, orderId: string): Promise<{
+  actorId: string;
+  snapshot: PartialCancelSnapshot | null;
+} | null> {
+  if (![storeId, orderId].every((id) => typeof id === "string" && PARTIAL_UUID.test(id))) return null;
+  let actorId: string | null = null;
+  try {
+    const supabase = await createClient();
+    const { data: auth, error: authError } = await supabase.auth.getUser();
+    if (authError || !auth.user || !PARTIAL_UUID.test(auth.user.id)) return null;
+    actorId = auth.user.id;
+    const { data, error } = await supabase.rpc("mall_builder_admin_partial_cancel_snapshot", {
+      p_store_id: storeId, p_order_id: orderId,
+    });
+    return { actorId, snapshot: error ? null : asPartialSnapshot(data) };
+  } catch {
+    return actorId === null ? null : { actorId, snapshot: null };
+  }
+}
+
+function partialItems(form: FormData) {
+  const ids = new Set<string>();
+  const items: { item_id: string; qty: number }[] = [];
+  for (const [key, value] of form.entries()) {
+    if (!key.startsWith("cancel_")) continue;
+    const id = key.slice("cancel_".length).toLowerCase();
+    if (!PARTIAL_UUID.test(id) || ids.has(id) || typeof value !== "string") return null;
+    ids.add(id);
+    const qty = value.trim();
+    if (qty === "" || qty === "0") continue;
+    if (!/^[1-9][0-9]{0,2}$/.test(qty)) return null;
+    items.push({ item_id: id, qty: Number(qty) });
+  }
+  return items.length ? items : null;
+}
+
+function partialResult(data: unknown): PartialCancelResult {
+  const row = (typeof data === "object" && data !== null) ? data as Record<string, unknown> : null;
+  if (row?.ok === true) return "done";
+  if (row?.ok !== false) return "unknown";
+  switch (row.code) {
+    case "not_allowed":
+    case "invalid_request":
+    case "invalid_items":
+    case "version_conflict":
+    case "request_conflict":
+      return row.code;
+    default:
+      return "unknown";
+  }
+}
+
+/** 비카드 제출. 네트워크 결과를 모르면 같은 버전·요청 ID·품목을 다시 보내 영수증을 확인한다. */
+export async function versionedPartialCancelAction(
+  slug: string, storeId: string, orderId: string, actorId: string,
+  requestId: string, version: string, form: FormData,
+): Promise<PartialCancelResult> {
+  if (![storeId, orderId, actorId, requestId].every((id) => typeof id === "string" && PARTIAL_UUID.test(id))
+      || typeof version !== "string" || !PARTIAL_VERSION.test(version) || !(form instanceof FormData)) return "invalid_request";
+  const items = partialItems(form);
+  const notes = form.getAll("note");
+  const note = notes[0] ?? "";
+  if (!items || notes.length > 1 || typeof note !== "string" || [...note].length > 200) return "invalid_request";
+
+  try {
+    const supabase = await createClient();
+    const { data: auth, error: authError } = await supabase.auth.getUser();
+    if (authError || auth.user?.id !== actorId) return "not_allowed";
+    const { data, error } = await supabase.rpc("mall_builder_admin_cancel_order_items_v1", {
+      p_store_id: storeId, p_order_id: orderId, p_request_id: requestId,
+      p_expected_version: version, p_items: items, p_note: note,
+    });
+    if (error) return "unknown";
+    const result = partialResult(data);
+    if (result === "done") revalidatePath("/s/" + slug, "layout");
+    return result;
+  } catch {
+    return "unknown";
+  }
+}
+
+/** 기존 카드 서명과 문자열 수량은 유지한다. 구형 비카드 화면에서는 새로 확인해야 한다. */
 export async function partialCancelAction(slug: string, orderId: string, form: FormData) {
   const items = [...form.entries()]
     .filter(([k, v]) => k.startsWith("cancel_") && String(v).trim() !== "" && String(v).trim() !== "0")
     .map(([k, v]) => ({ item_id: k.slice("cancel_".length), qty: String(v).trim() }));
-  const back = (q: string) => redirect(`/s/${slug}/admin/orders/${orderId}?${q}`);
-  if (!items.length) back(`error=${encodeURIComponent("취소할 수량을 1개 이상 넣어 주세요.")}`);
+  const back = (q: string) => redirect("/s/" + slug + "/admin/orders/" + orderId + "?" + q);
+  if (!items.length) back("error=" + encodeURIComponent("취소할 수량을 1개 이상 넣어 주세요."));
   const supabase = await createClient();
+  const { data: order, error: readError } = await supabase.from("mall_builder_orders")
+    .select("is_card").eq("id", orderId).maybeSingle();
+  if (readError || order?.is_card !== true) back("error=" + encodeURIComponent(PARTIAL_REFRESH));
+
   const note = String(form.get("note") ?? "");
-  const { error } = (await isCardOrder(supabase, orderId))
-    ? await supabase.rpc("mall_builder_card_cancel_items", { p_order_id: orderId, p_items: items, p_note: note })
-    : await supabase.rpc("mall_builder_cancel_order_items", { p_order_id: orderId, p_items: items, p_note: note });
-  revalidatePath(`/s/${slug}`, "layout");
-  back(error ? `error=${encodeURIComponent(error.message)}` : "ok=partial");
+  const { error } = await supabase.rpc("mall_builder_card_cancel_items", { p_order_id: orderId, p_items: items, p_note: note });
+  revalidatePath("/s/" + slug, "layout");
+  back(error ? "error=" + encodeURIComponent(error.message) : "ok=partial");
 }
 
 const TOSS_STATUS_LABEL: Record<string, string> = {

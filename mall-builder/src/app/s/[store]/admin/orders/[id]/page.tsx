@@ -3,8 +3,8 @@ import TrackingLink from "@/app/tracking-link";
 import { notFound } from "next/navigation";
 import { getOrder, getStaffStore, logStaffView } from "@/lib/store";
 import { ORDER_STATUS_LABEL, PARTIAL_CANCEL_STATUSES, formatDateTime } from "@/lib/orders";
-import { partialCancelAction } from "@/lib/order-actions";
-import PartialCancelForm from "./partial-cancel-form";
+import { loadPartialCancelConfirmation, partialCancelAction, versionedPartialCancelAction } from "@/lib/order-actions";
+import PartialCancelForm, { VersionedPartialCancelForm } from "./partial-cancel-form";
 import { formatWon } from "@/lib/products";
 import OrderStatusButtons from "@/app/order-status-buttons";
 import { CustomerReturnPanel, StaffReturnPanel } from "@/app/return-panels";
@@ -18,6 +18,7 @@ import { amendTaxInvoiceAction, issueTaxInvoiceAction, markTaxInvoiceIssuedActio
 import { taxInvoiceButtons } from "@/lib/taxInvoice";
 import { createClient } from "@/lib/supabase/server";
 import { AdminShell, NoPermission } from "../../admin-shell";
+import PendingButton from "@/app/pending-button";
 import NotifyLog, { loadNotifyLog } from "@/app/notify-log";
 import { getCardPayment } from "@/lib/card-payments";
 import { CARD_STATUS_LABEL } from "@/lib/payment";
@@ -54,6 +55,9 @@ export default async function AdminOrderDetailPage({
   const supplyMap = await getItemSupplyForAdmin(order.id);
   const notifyLog = await loadNotifyLog(store.id, order.id);
   const card = order.is_card ? await getCardPayment(order.id) : null;
+  const partialEligible = PARTIAL_CANCEL_STATUSES.some((status) => status === order.status)
+    && items.some((it) => it.qty > it.cancelled_qty);
+  const confirmation = order.is_card ? null : await loadPartialCancelConfirmation(store.id, order.id);
   const r = order.receiver;
   const here = `/s/${store.slug}/admin/orders/${order.id}`;
   // 세금계산서 발행(D19, 볼타) — 키 있음 여부와 버튼, 발행 전이면 미리보기(DB 함수가 실제 보낼 품목을 계산)
@@ -124,7 +128,7 @@ export default async function AdminOrderDetailPage({
                     card.amount - card.canceled_amount > (order.status === "returned" ? (ret.info?.return_fee ?? 0) : 0) && ( // M2-7 반품비로 남긴 금액은 미환불이 아님
                       <form action={refundRemainingAction.bind(null, store.slug, order.id)} className="mt-2" data-card-refund-remaining>
                         <p className="text-xs text-red-700">끝난 주문인데 환불하지 않은 카드 결제 {formatWon(card.amount - card.canceled_amount)}이 남아 있습니다.</p>
-                        <button className="mt-1 min-h-10 rounded border border-red-200 px-4 text-sm text-red-700">남은 결제 금액 환불</button>
+                        <PendingButton className="mt-1 min-h-10 rounded border border-red-200 px-4 text-sm text-red-700">남은 결제 금액 환불</PendingButton>
                       </form>
                     )}
                 </>
@@ -244,9 +248,21 @@ export default async function AdminOrderDetailPage({
         ))}
       </ul>
 
-      {(PARTIAL_CANCEL_STATUSES as readonly string[]).includes(order.status) && items.some((it) => it.qty > it.cancelled_qty) && (
-        <PartialCancelForm items={items} isCredit={order.is_credit} isCard={order.is_card} usedBenefits={order.coupon_discount > 0 || order.point_used > 0} action={partialCancelAction.bind(null, store.slug, order.id)} />
+      {order.is_card && partialEligible && (
+        <PartialCancelForm items={items} isCredit={order.is_credit} usedBenefits={order.coupon_discount > 0 || order.point_used > 0} action={partialCancelAction.bind(null, store.slug, order.id)} />
       )}
+      {!order.is_card && (confirmation ? (
+        <VersionedPartialCancelForm
+          key={confirmation.actorId + ":" + store.id + ":" + order.id}
+          storageKey={"mall-builder:partial-cancel:" + confirmation.actorId + ":" + store.id + ":" + order.id}
+          snapshot={confirmation.snapshot}
+          here={here}
+          showUnavailable={partialEligible}
+          action={versionedPartialCancelAction.bind(null, store.slug, store.id, order.id, confirmation.actorId)}
+        />
+      ) : partialEligible && (
+        <p className="mt-6 text-sm text-red-700" role="alert">부분 취소 확인 정보를 읽지 못했습니다. 주문을 새로고침해 주세요.</p>
+      ))}
 
       <section className="mt-6 text-sm">
         <p className="mb-2 font-medium">진행 기록</p>
