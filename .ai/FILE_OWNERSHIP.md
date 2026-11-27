@@ -1809,3 +1809,5 @@ MOV-MVS-ARCHIVE-300-BOUNDARY / CC-MOVIE-01 해제: 점유 016052bf0, 증거 24ce
 MOV-20261127-VIDEO-ROLE / CC-MOVIE-01 해제: 점유 edce3affc, 문서 24cea3379. 보관함 v1.33·GIF M4·Scribe M3 현황 반영.
 
 MOV-ADMIN-ISOLATED-QA / CC-MOVIE-01 등록: Master msg_717c3a4c9259. .ai/results/MOV-ADMIN-ISOLATED-QA-CC-MOVIE-01.md 한 파일만. 로컬 GIF WASM·MVS 렌더 저장 묶음 SHA와 Admin 전달 기록. 제품·운영 무변경.
+
+MOV-ADMIN-ISOLATED-QA / CC-MOVIE-01 해제: 점유 e0bd48928, 결과 30b6d3eb4. 두 로컬 ZIP 지문 검증·Admin 전달, GT1 Edge GIF WASM·MVS 렌더→저장→보관함 통과. Admin GIF Chromium 통과, MVS 검수 전달 완료.
