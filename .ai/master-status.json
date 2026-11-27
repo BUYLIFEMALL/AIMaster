@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T17:55:21.374Z",
+  "checkedAt": "2026-11-27T17:57:12.616Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -54,11 +54,11 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "블로그 키워드 v1.14 고정 후보와 정리 AI 안내 검수",
-      "status": "ready_review",
-      "delivery": "wording_fixed_45_tests_and_mobile_mock_verified_waiting_release_slot",
-      "sha": "7e9040a",
-      "next": "Workspace 운영 순번 종료 뒤 기존 승인 순서로 키워드 한 번. 실제 로그인·실 API 별도.",
-      "evidence": "msg_40ada4a810dd. 최종 tree 0fe168ce320dcab2d25a481f7722899565114b76 및 두 패치 SHA d33b9acdfd69e566612c98b111078e3ef4d8eccfc99312a5c75ed05a3afc7a23·be03f72ed08b0caa96e8359adcf5231ae8e98056419acfe083d2fab28cf4b704 대조. 8경로, 작성자 45/45·tsc·build. 기존 Claude 정리 표기가 Gemini 동작과 어긋남. msg_7d52f1ef3a07 국소 보정·모의 UI 지시. 실 호출·운영 0. msg_3657d113cabe. 정확 2경로 패치 165eb738c957a98c326a339a7d3b5461f40c2809f843174181aa29ad5f20c3fa, tree e3d9ab985a4b846fc15b3b9b20d2dc3fb94393e1 직접 확인. 45/45·tsc·빌드, 390px 모의 가로 넘침 0, Tier 0 12개/Tier 1 44개 및 하향 차단, 앱 중립 안내와 Gemini 명시 보존."
+      "status": "in_progress",
+      "delivery": "exact_v114_isolated_release_slot_granted_after_workspace",
+      "sha": "7e9040aa7f71bb66dec0260280f8f9a0526e7aa1",
+      "next": "1회 운영 결과·별칭·카탈로그·접근 확인 후 네이버 에이전트 계속.",
+      "evidence": "msg_40ada4a810dd. 최종 tree 0fe168ce320dcab2d25a481f7722899565114b76 및 두 패치 SHA d33b9acdfd69e566612c98b111078e3ef4d8eccfc99312a5c75ed05a3afc7a23·be03f72ed08b0caa96e8359adcf5231ae8e98056419acfe083d2fab28cf4b704 대조. 8경로, 작성자 45/45·tsc·build. 기존 Claude 정리 표기가 Gemini 동작과 어긋남. msg_7d52f1ef3a07 국소 보정·모의 UI 지시. 실 호출·운영 0. msg_3657d113cabe. 정확 2경로 패치 165eb738c957a98c326a339a7d3b5461f40c2809f843174181aa29ad5f20c3fa, tree e3d9ab985a4b846fc15b3b9b20d2dc3fb94393e1 직접 확인. 45/45·tsc·빌드, 390px 모의 가로 넘침 0, Tier 0 12개/Tier 1 44개 및 하향 차단, 앱 중립 안내와 Gemini 명시 보존. Workspace 종료·팀 대기열 0·키워드 v1.13/활성 및 기존 dpl_8L8NdSa29aos6WHmuV58UG45fmS8 Ready 직접 확인. tree e3d9ab985a4b846fc15b3b9b20d2dc3fb94393e1. 기존 4앱 승인 순서의 1회 운영 msg_fb058795888c 등록. 운영 결과는 미확인."
     },
     {
       "task_id": "FREE-IMAGE-SDXL-UI-FEASIBILITY",
@@ -90,11 +90,11 @@
       "owner": "CC-WORKSPACE-01",
       "reviewer": "CX-MASTER-01",
       "title": "Workspace v1.69 Notion ZIP 달력 보기 운영 준비",
-      "status": "in_progress",
-      "delivery": "exact_five_path_v169_release_slot_granted",
+      "status": "done",
+      "delivery": "one_v169_deploy_alias_catalog_and_public_access_verified",
       "sha": "2f23bfbcf",
-      "next": "Workspace 한 번의 운영 결과와 독립 검수 후 키워드 순번.",
-      "evidence": "msg_2e38988a1ce4 사용자 빌드 1회 승인 전언, msg_305ba164178b 로컬 고정 후보 지시. 운영 dpl_CYFsa3894eK9EXLG94b6z6w36MxW Ready. 신규 원격/DB 실행 전 순번 대기. msg_2f993c1d2d7c. 작성자 634 단위·1574 로컬 PG 통과(9 skip)·tsc·build. app tree 79b23fb3a4460169f7ae99a90ba7261dec00fc2a에 기록 2경로 포함 직접 발견. v1.68 문서 그대로 exact 5 제품 경로만 root e507fa5e53e6ffa5c00b5e4d038b919b4374e2f3 및 app tree 8800298baca7f919dfc6b68390c11e4fdc41ed3b 재현. dpl_CYFsa3894eK9EXLG94b6z6w36MxW/DB v1.68 대조 뒤 msg_7948c33a3e8a 순번 배정. 운영 결과 미확인."
+      "next": "로그인 자료 업로드 실기는 승인된 전용 환경에 별도.",
+      "evidence": "msg_2e38988a1ce4 사용자 빌드 1회 승인 전언, msg_305ba164178b 로컬 고정 후보 지시. 운영 dpl_CYFsa3894eK9EXLG94b6z6w36MxW Ready. 신규 원격/DB 실행 전 순번 대기. msg_2f993c1d2d7c. 작성자 634 단위·1574 로컬 PG 통과(9 skip)·tsc·build. app tree 79b23fb3a4460169f7ae99a90ba7261dec00fc2a에 기록 2경로 포함 직접 발견. v1.68 문서 그대로 exact 5 제품 경로만 root e507fa5e53e6ffa5c00b5e4d038b919b4374e2f3 및 app tree 8800298baca7f919dfc6b68390c11e4fdc41ed3b 재현. dpl_CYFsa3894eK9EXLG94b6z6w36MxW/DB v1.68 대조 뒤 msg_7948c33a3e8a 순번 배정. 운영 결과 미확인. msg_f071b74d202e. 앱 tree 8800298baca7f919dfc6b68390c11e4fdc41ed3b, 앱 추적 1,184 파일, dpl_EYEKtai3zD7SaX3hDo4cRLbKuaXJ Ready/별칭·DB v1.69 활성 독립 확인. /login·robots·ai.txt 200, /와 /api/workspace 로그인 307. 빌드 1회·재시도/DDL/업무 자료 0, 작성자 배포 js 버전 확인. 기록 c9d12264d·92d9c0e99."
     },
     {
       "task_id": "FREE-IMAGE-LOCAL-MODEL-PLATFORM-RESEARCH",
