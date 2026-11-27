@@ -17,10 +17,17 @@
 1. [ ] **v1.41 기록 맞추기** — 역할 파일은 「v1.41 운영 전환 `dpl_DN1sEnTUzx2CMbEXQee6M2wKgHYp`」인데 코드 `lib/version.ts`는 v1.40, 운영 카탈로그도 v1.40. 실제 운영 버전 확인 뒤 코드·DB `programs.version`을 같은 값으로(빌드 없이 기록만인지 Master 확인)
 2. [ ] **갤러리 개별 삭제 연결** — 격리 후보 A~D를 화면·쓰기 경로에 연결, 확인한 항목만 삭제·실패 시 성공 표시 금지 → 독립 검수(맥미니) → 다음 배포 묶음
    - ⚠️ **배포 순서 주의(2026-11-27 Claude-sns 읽기 확인)**: 공유 HEAD는 이미 단계 C(`bee79f7b2`)로 사진 원본 저장(`historyStore.ts` 72행 `aif_gallery_step`, 없으면 「Photo gate unavailable」)·사진/영상 삭제·영상 시작(`video-ai/route.ts` `aif_video_member_lease_*`)이 새 DB 함수를 부른다. 운영 DB에는 `aif_private` 스키마·두 함수·`aif_gallery_gate_owner` 역할이 **모두 0개**. → 후보 SQL(`tests/sql/candidates/gallery_delete_gate_candidate.sql`·`gallery_video_member_lease_candidate.sql`) 운영 적용 **전에** 지금 HEAD로 배포하면 사진 원본 저장·삭제·AI 영상 시작이 막힌다. 다음 배포는 SQL 적용 뒤, 또는 v1.41 운영 소스 기준 별도 묶음으로.
+   - 적용 준비·로컬 Supabase 시험(`docs/APPLY_PREP_20261127_GALLERY_GATE.md`, `61e1c77f3`): **후보 원본은 Supabase에서 실패**(superuser 아닌 `postgres`) → 권한 보탬 2가지로 전부 통과(기존 사진 삭제·회원 삭제 연쇄 포함). 다음: 확정판 SQL 고정 → 공용 `member_assets` 트리거 담당 확인 → 주인님 확인 창.
 3. [ ] **캐릭터 자료 이관·새 저장 켜기** — 이관 실행·임시 파일 회수 연결, 중앙 정리 예외(`library/persona/`) 확인 뒤 `AIF_PERSONA_STORE` 켜기(Master 실행 순번)
 4. [ ] **페르소나 Lab 확인** — Supabase DEV 연결 권한(주인님, 요청함 `12f0acec`)
 5. [ ] **0077 쇼핑몰 용량 귀속**(다른 담당·Master) — 인플루언서 D2와는 독립, 완료 여부만 확인
-6. [ ] **결정 대기**: 「포스팅됨」 표식 활성화(Master) · 틱톡 공식 API 방식(주인님, `93937f45`) · 큰 움직임 영상 시험 최대 $0.42(Master) · 저장공간 집계·임시 사진 정리(Master)
+6. [ ] **결정 대기**: 「포스팅됨」 표식 활성화(Master, 백필 후보 1파일 — `PRECHECK_20261127_POSTED_TEMP_READONLY.md`) · 큰 움직임 영상 시험 최대 $0.42(Master) · 저장공간 집계·임시 사진 정리(Master, 결정 A=30일·B=보관 예외 제외 확정 2026-11-25, 현재 정리 후보 0)
+6-1. [ ] **틱톡 올리기** (2026-11-27 Claude-sns 상태 확인 — `docs/RESEARCH_20261124_TIKTOK_OFFICIAL_API.md`)
+   - 결정 완료(2026-11-25 주인님 「진행해」): **초안 보내기 `video.upload` + 회원 본인 TikTok 앱**(바로 게시·공용 앱 아님).
+   - 코드: `src/lib/tiktok/` 17개 모듈(OAuth 준비·상태 일회성 소비·앱 키 암호화·첫 연결·초안 init 시도 기록 등)이 **모의·격리 DB 시험만 통과, 화면·API 경로 연결 0**(`src/app/api/tiktok/` 없음 — 콜백 `/api/tiktok/callback` 미구현). 운영 DB 틱톡 표·함수·키 행 **모두 0**.
+   - 후보 SQL(운영 미적용): `tests/sql/candidates/aif_tiktok_oauth_state_candidate.sql`·`aif_tiktok_shared_credentials_candidate.sql` — 갤러리 SQL처럼 **Supabase 로컬판 적용 시험 필요**(superuser 전제 여부).
+   - 주인님 차례(조사 문서 표 1~8단계): developers.tiktok.com 로그인 → 앱 만들기(아이콘·약관·개인정보 주소) → Cloudflare에 `buylife.xyz` 소유 TXT → Login Kit·Content Posting API(`user.info.basic`·`video.upload`) → Redirect URI `https://ai-influencer.buylife.xyz/api/tiktok/callback` → Sandbox Target users에 시험 계정 → Client key·secret을 시험 계정 설정에 저장(화면은 구현 단계에서).
+   - SNS 차례(승인 뒤): 콜백·연결·초안 보내기 경로·화면 연결 → Mac 검수 → 빌드 1회 → 시험 계정 초안 1회(AI 호출 0) → 시연 영상 → 정식 심사.
 7. [ ] **마지막**: 원본 저장 운영 ON(선행 조건 15개) · 상위 모델 품질 비교(P0) · 원격 푸시(Master 순번)
 
 ## 2026-11-27 캐릭터 관리 개발 플랜
