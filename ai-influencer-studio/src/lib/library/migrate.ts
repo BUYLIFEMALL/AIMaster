@@ -26,10 +26,10 @@ export type MigrateDeps = {
 export type MetaEntry = { updated_at: string | null; size: number | null; eTag: string | null };
 export type Generation = { jsonSha: string; jsonLen: number; photoSha: string | null; photoLen: number; meta: { json: MetaEntry | null; photo: MetaEntry | null } };
 export type MigrateReport = {
-  held?: "list_error" | "incomplete_list";
+  held?: "list_error" | "incomplete_list" | "quota" | "quota_unavailable" | "needs_review";
   /** copied = 이번 실행의 새 복사, alreadyCopied = 같은 원본으로 이미 복사됨(replay), existing = 새 표에 이미 행(active·deleted) */
   copied: number; alreadyCopied: number; existing: number; failed: number; changed: number; quota: number; unknown: number; inProgress: number;
-  /** 다음 묶음 커서(마지막으로 다룬 id) — 남은 대상이 있으면 값, 끝까지 다뤘으면 null. 다음 실행은 { after: next } */
+  /** 다음 묶음 커서. held가 있으면 중단 지점이며, 첫 항목에서 막히면 null이어도 완료로 처리하지 않는다. */
   next: string | null;
 };
 
@@ -204,10 +204,22 @@ export async function migrateLegacyPersonas(d: MigrateDeps, { limit = MIGRATE_BA
     } catch { rep.unknown += 1; lastHandled = itemId; continue; }
     if (prep.status === "conflict") { rep.existing += 1; lastHandled = itemId; continue; } // 기존 행(active·deleted) — 복사 0, 원본 유지
     if (prep.status === "committed") { rep.alreadyCopied += 1; lastHandled = itemId; continue; } // 같은 원본으로 이미 복사됨(replay) — 새 복사와 구분
+    if (prep.status === "aborted" || prep.status === "stale") {
+      rep.held = "needs_review";
+      stoppedEarly = true;
+      break;
+    }
     if (prep.status !== "prepared") { rep.failed += 1; lastHandled = itemId; continue; }
     // 실제 업로드 직전 한도 — 원본은 이미 사용량에 있으므로 복사본 크기를 더해 검사(합산). 막히면 업로드 0, 나머지도 중단.
-    const q = await d.checkQuota(copy.length + (src.photo?.length ?? 0));
-    if (!q.allowed) { rep.quota += 1; stoppedEarly = true; break; } // 커서는 막힌 항목 앞 — 다음 실행이 그 항목부터
+    const quota = await Promise.resolve()
+      .then(() => d.checkQuota(copy.length + (src.photo?.length ?? 0)))
+      .catch(() => null);
+    if (quota?.allowed !== true) {
+      rep.quota += 1;
+      rep.held = quota?.allowed === false ? "quota" : "quota_unavailable";
+      stoppedEarly = true;
+      break;
+    }
     const steps: [("json" | "photo"), string, Buffer, string][] = [];
     if (photoPath && src.photo && src.photoExt) steps.push(["photo", photoPath, src.photo, CT[src.photoExt]]);
     steps.push(["json", jsonPath, copy, "application/json"]);
@@ -218,7 +230,11 @@ export async function migrateLegacyPersonas(d: MigrateDeps, { limit = MIGRATE_BA
     }
     if (stop === "unknown") { rep.unknown += 1; lastHandled = itemId; continue; }
     if (stop === "inProgress") { rep.inProgress += 1; lastHandled = itemId; continue; }
-    if (stop === "aborted") { rep.failed += 1; lastHandled = itemId; continue; }
+    if (stop === "aborted") {
+      rep.held = "needs_review";
+      stoppedEarly = true;
+      break;
+    }
     if (stop === "failed") {
       // 실패 표시가 됐으니 커밋이 같은 트랜잭션에서 aborted·회수 pending으로 닫는다
       try { await d.rpc("aif_library_commit", { p_user: d.userId, p_request: requestId }); } catch { /* 결과 불명 — 느린 정리 */ }

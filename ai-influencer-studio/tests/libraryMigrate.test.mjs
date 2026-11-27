@@ -356,6 +356,37 @@ test("N-5 한도에 막혀 멈추면 커서는 막힌 항목 앞에서 멈춰 �
   assert.deepEqual([b.copied, b.next], [2, null]);
 });
 
+test("첫 항목의 한도 중단은 완료와 구분하고, 확인할 수 없는 응답으로 업로드하지 않는다", async () => {
+  for (const [check, reason] of [
+    [async () => ({ allowed: false }), "quota"],
+    [async () => ({}), "quota_unavailable"],
+    [async () => ({ allowed: "true" }), "quota_unavailable"],
+    [async () => { throw new Error("quota check unavailable"); }, "quota_unavailable"],
+  ]) {
+    const t = fake(many(2));
+    t.deps.checkQuota = check;
+    const r = await run(t);
+    assert.deepEqual([r.held, r.next, r.quota, r.copied], [reason, null, 1, 0]);
+    assert.equal(t.calls.upload.length, 0);
+    assert.deepEqual(t.calls.rpc, ["aif_library_prepare"]);
+  }
+});
+
+test("용량 확인이 복구돼도 이미 폐기된 요청을 다시 만들거나 넘어가지 않는다", async () => {
+  const t = fake(many(2));
+  t.deps.checkQuota = async () => ({ allowed: false });
+  assert.equal((await run(t)).held, "quota");
+  const prepare = t.deps.rpc;
+  t.deps.rpc = async (name, input) => name === "aif_library_prepare"
+    ? { status: "aborted", reason: "stale" }
+    : prepare(name, input);
+  t.deps.checkQuota = async () => ({ allowed: true });
+  const r = await run(t);
+  assert.deepEqual([r.held, r.next, r.copied], ["needs_review", null, 0]);
+  assert.equal(t.calls.upload.length, 0);
+  assert.equal(t.reqs.size, 1);
+});
+
 // ── 최신 메타데이터·폐기 응답 판정(Master msg_cd943a7910da · Mac msg_c513419d5297) ──
 const JNAME = (n) => `${id(n)}.json`;
 const PNAME = (n) => `${id(n)}.1700000000000.jpg`;
