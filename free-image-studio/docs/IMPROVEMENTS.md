@@ -10,6 +10,12 @@
 
 ## 미배포 대기
 
+- ⏳ **엔진 0.9.0 적용 준비(2026-11-27, Claude-ebiz, 읽기만 — 코드 수정 0)**: 음악 설계 `free-music-studio/docs/PLAN_20261127_ENGINE090_DESIGN_MEMO.md`(`799fbf836`). 엔진 고정 후보 수령 뒤 Master 범위 확정 → 기능 표시가 있을 때만 새 주소 사용, 0.8.6~0.8.9는 지금 그대로.
+  - `queue-queued-flag` → `src/lib/engine.ts` 426행 `POST /queue` 결과 판정(46행 넣기 전 거절 상태 목록, 134행 rejected 설명). `queued:false`·`stage:"save"`를 문구 대조보다 먼저 본다.
+  - `queue-by-request` → 576·643·816행 `GET /queue` 목록에서 번호를 못 찾을 때만 `GET /queue/by-request/<번호>`로 「삭제·정리됨」과 「아직 없음」을 구분.
+  - `pair-revoke` → 501행 `disconnect()`에서 로컬 연결 정보를 지우기 전에 `POST /pair/revoke` 1회(실패해도 로컬은 지움, 거짓 「지웠음」 표시 금지).
+  - `queue-pause` → 842행 `cancel` 옆에 일시정지·재개 버튼, `GET /queue`의 `paused` 표시. 가장 큰 화면 변경.
+  - 주의: 이 PC 작업 폴더는 CRLF라 코드 모양 시험이 거짓 실패한다 — LF 사본으로 시험(ERROR_LESSONS 2026-11-27).
 - ✅ **v1.11 배포 완료(2026-11-27, `free-image-studio-7q1qw2udm`, DB v1.11, 버전 `fb2b5514f`)** — 원래 **미배포 대기(2026-11-27, Claude-ebiz `7e95a7006`)**: free-image-studio 내 PC 엔진 화면 그림 모델 구성 한 줄 — 767px 이하만 줄바꿈(`flex-wrap md:flex-nowrap`), PC는 한 줄 유지. 375px에서 「지우기…」 버튼 9px 가로 넘침(Admin Codex-test `msg_be65157bbf4f`) 수정, 주인님 채팅 「1번 방식으로 고쳐줘」. `src/components/studio/EngineScreen.tsx` 한 줄 className + `tests/engineScreen.test.mjs` 1개. 배포 뒤 Codex-test 375px 재검수.
 - ✅ **v1.11 배포 완료(2026-11-27, `free-image-studio-7q1qw2udm`, DB v1.11, 버전 `fb2b5514f`)** — 원래 **미배포 대기(2026-11-26, CC-ECOM-01, 주인님 「전체 경로, 사용자 이름만 가림」)**: 엔진이 보내는 가린 전체 경로 `shown`(계약 free-music-studio 13-2 `213303880`)을 폴더 표시에 사용 — 드라이브 글자로 시작하는 경로만·제어 글자 제거·260자, 가리지 않은 「X:\Users\<이름>」·UNC면 지금처럼 「드라이브 … \ 이름」. 세 폴더 선택 결과에도 전달 `83212de64`. 엔진 쪽 연결은 0.8.9(Master N5 순번) — 그 전에는 화면 변화 0.
 - ✅ **v1.10 배포 완료(2026-11-26, `free-image-studio-4u4enfpmr` Ready·운영 주소·DB v1.10, 주인님 질문 창 「지금 배포 (빌드 1회)」)** — 버전 `50aca63b1`. 배포 뒤 ego lite에서 v1.10·폴더 버튼 1개·검사 결과 자동 표시 확인.
