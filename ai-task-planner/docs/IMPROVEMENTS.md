@@ -4,7 +4,7 @@
 
 ## 미배포 대기
 
-- 2026-11-27 [역할: workspace] Claude-workspace — 대시보드 타이머 버튼 한글화(집중·짧은 휴식·긴 휴식·시작, 아래 2026-11-10 맥미니 제안 반영) + 390px 문구 검사. 단위 29/29·Chrome 모의 32/32·tsc 0. 다음 플래너 배포 때 함께(버전은 그때 v1.15). 커밋은 `CLI_HANDOFF.md` 맨 위 참고.
+- (없음) — 2026-11-28 v1.15로 배포 완료: 대시보드 타이머 버튼 한글화 `4dd7a3c8e`(아래 2026-11-10 맥미니 제안 반영). 배포 `dpl_8SshvVnZBynzqqQNkd3VNn9Xi8Ds`, 기록은 `AGENTS.md` 맨 위.
 
 ## 🍎 2026-11-10 맥미니 macOS 화면 확인 ([역할: mac-mini] Claude Code(맥미니) `claude-mac-20261110-test`)
 

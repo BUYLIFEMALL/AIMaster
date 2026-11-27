@@ -1,5 +1,11 @@
 # AI 할 일·성과 관리 — 인수인계
 
+## 2026-11-28 v1.15 — 대시보드 타이머 버튼 한글화 (Claude Code 윈도우, [역할: workspace] Claude-workspace)
+
+- **바뀐 것**: 타이머 모드·시작 버튼을 「집중·짧은 휴식·긴 휴식·시작」으로(`src/components/Overview.tsx`, `4dd7a3c8e`) + 390px 문구 시험(`tests/browser.mjs`). 버전 `src/lib/version.ts` v1.15(`6f92af970`, 앱 트리 `6d563618474c59408578b60e05bcb5c0419773af`). `package.json` 버전 칸(1.14.0)은 고정 배포 범위 밖이라 그대로.
+- **검수**: 고정 SHA 격리 사본에서 tsc 0·단위 29/29·Chrome 모의 32/32(390px 타이머 한글 포함)·저작권 고지 0건·로컬 `next build` 통과(`next 16.4.2`, 의존성 변경 없음 — 첫 실행은 Next 보안 안내로 멈췄고 다시 실행해 통과, 업그레이드는 범위 밖이라 별도 보고).
+- **배포**: Master 순번 `msg_3c7c2e5f64ff`, 주인님 채팅 승인 「진행해」, 팀 대기열 0 확인 뒤 빌드 1회 → `dpl_8SshvVnZBynzqqQNkd3VNn9Xi8Ds` Ready, 별칭 `ai-task-planner.buylife.xyz`. 운영 확인: /login 200, / → /dashboard → /login 이동, /api/workspace·/api/keys 401, 운영 스크립트에 `v1.15`. DB `programs.version` v1.14 → v1.15.
+
 ## 2026-11-15 v1.14 — 받은 할 일 한꺼번에 추가·분류 고르기·메뉴 개수 (Claude Code 윈도우, [역할: workspace])
 - **한 일**: 「📥 받은 할 일」 칸에 「넣을 분류」 선택(하나씩·한꺼번에 공통, 보관·없는 분류는 기본 분류), 2개 이상이면 「➕ 모두 추가 (N개)」(`POST /api/work-inbox/received` `action: "addAll"`, ids 1~50, 기록 저장 1번, 실패하면 가져감 표시 모두 되돌림, 응답 `addedIds`), 좌측 메뉴 「대시보드」 옆 `📥 N` 배지. 매뉴얼 카드 문구 갱신. 공통 항목 함께: 저장공간 위젯 한 줄, 로그아웃 `scope: "local"`. 입력 한도 2,000→4,000바이트(50개 묶음).
 - **구조**: `src/lib/planner/received.ts`(`receivedCategoryId`, `receivedTaskInput(row, w, date, categoryId?)`, 스키마 `addAll`), `src/app/api/work-inbox/received/route.ts`, `src/components/ReceivedTasks.tsx`·`Planner.tsx`·`Sidebar.tsx`(`receivedCount`), CSS `globals.css` 끝 「분류 고르기·한꺼번에 추가·메뉴 개수 배지」.
