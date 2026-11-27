@@ -229,3 +229,5 @@
 - 2026-11-27 09:30 KST: 정기점검 `msg_f79c2faeda37`, Harness rev40/seq747·ownerCoverage 11/12 due·counts 동일. 새 보고·수락·요청 없음; Workspace/ECOM liveness 불확실, AG-UI QA/Blog ack 대기, 나머지 선행조건 미해소. 신규 배정 없이 현 담당/재개 조건 유지.
 - 2026-11-27 10:00 KST: 정기점검 `msg_4b1656a6fa84`, Harness rev40/seq747·ownerCoverage 11/12 due·counts 동일. 새 보고·수락 없음. Workspace/ECOM liveness 불명, AG-UI QA 및 Blog ack 대기, 남은 선행조건 유지. 새 배정 없이 상태/재개조건 기록.
 - 2026-11-27 10:43 KST: 사용자 요청으로 Harness·요청 큐·Orca task/worker·최근 파일 시각 재대조. 새 보고/수락 없음; Workspace·ECOM liveness 불명, DES05 readiness timeout, AG-UI QA·Blog ack 대기. 기존 담당과 재개조건 유지, 신규/중복 배정 없음.
+
+- 2026-11-27 11:01 KST: 정기점검 msg_a8c7c28a0af8, Harness rev40/seq747·ownerCoverage 11/12 due·요청 큐 empty. 새 보고/acceptance 없음; Workspace·ECOM liveness 불명, AG-UI QA/Blog ack 대기, B2B blocked, DES05/Tistory 실패 조건 미해소. ready 작업 없어 기존 담당·재개조건 유지; 재전송/중복 배정 없음.
