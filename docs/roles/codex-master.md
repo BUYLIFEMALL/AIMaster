@@ -225,3 +225,4 @@
 - 2026-11-27 07:30 KST: 정기 점검 `msg_f8cb9d75904c`, Harness rev40/seq747·ownerCoverage 11/12 due·sourceCheckedAt·counts 변화 없음. 새 보고·수락·요청이 없고 Workspace/ECOM liveness 불확실, AG-UI QA와 Blog ack 대기, 나머지 선행 gate도 미해소. 새 dispatch 없이 상태 및 재개 조건을 기록.
 - 2026-11-27 08:00 KST: 정기 점검 `msg_3bcc142532f1`, Harness rev40/seq747·ownerCoverage 11/12 due·sourceCheckedAt/counts 변화 없음. 새 보고·수락·요청 없음. Workspace/ECOM liveness unverifiable, AG-UI QA·Blog ack 대기, 기타 human/fixture/approval/endpoint 조건 유지. 안전한 신규 배정 없이 상태와 재개조건 기록.
 - 2026-11-27 08:30 KST: 정기점검 `msg_5cae2b748918`, Harness rev40/seq747 및 ownerCoverage 11/12 due 변동 없음. 새 보고·수락·요청 없음. Workspace/ECOM liveness 불확실, AG-UI QA와 Blog ack 대기, 나머지 선행조건 미해소. 신규 안전 배정 없이 현 담당과 재개조건 보존.
+- 2026-11-27 09:00 KST: 정기점검 `msg_7e2635fc0a5e`, Harness rev40/seq747·ownerCoverage 11/12 due·sourceCheckedAt/counts 동일. 새 보고·요청·수락 없음. Workspace/ECOM liveness 불확실, AG-UI QA/Blog ack 대기, 나머지 선행조건 미해소로 신규 배정 없이 상태·재개 조건을 기록.
