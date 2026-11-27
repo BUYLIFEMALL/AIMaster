@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T19:01:46.572Z",
+  "checkedAt": "2026-11-27T19:03:27.989Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -14516,19 +14516,19 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-27T18:43:23.767Z",
+      "at": "2026-11-27T19:03:27.989Z",
       "timezone": "Asia/Seoul",
-      "trigger": "03:30 기존 Master 예약 msg_271aa7bf00b2, 전송 03:30:04·수신 03:30:05 KST.",
-      "scope": "직전 실제 03:14:33 이후 Harness seq1037/rev92와 ownerCoverage, 중앙 19분류, 기존 로컬12/Mac3/Admin3 단말, 요청함 및 Git/새 자료·공용 점유 대조.",
+      "trigger": "04:00 기존 Master 예약 msg_edd4e05ed9d4, 전송 04:00:03·수신 04:00:04 KST.",
+      "scope": "03:43:23 실제 점검 이후 harness seq1049/rev94와 ownerCoverage 11개+Support, 19분류, 기존 GT1 12/Mac 3/Admin 3 단말, 요청함·신규 결과·공용 점유·Git 대조.",
       "evidence": [
-        "AIF v1.43·무료 이미지 v1.14 기존 각각 승인 1회 운영 근거, Workspace v1.69 유지. 키워드 공유 인수와 에이전트 후속 근거 대조.",
-        "SDXL 한 장 기록·RealVisXL Admin 기존 큐 차단·계열 메타데이터 Mac 4/4·생성 화면 모의 375px/사용자 최신 24장 지시 확인.",
-        "Blog fixed 33경로·기존 v2.31 ZIP 온전한 파일 해시/실제 별칭·운영 대기열 확인 후 한 회를 기존 승인 아래 배정.",
-        "B2B 양쪽·Workspace·부동산·Video 신규 결과 없음, 이전 Lab/장비/사람 조건 유지. AGY 등록 GT1 단말 없음·Support 직접 범위 유지. 공용 점유·HANDOFF·ACTIVE_WORK·CSV 미커밋 보존."
+        "네이버 에이전트 v2.32 운영·공식 ZIP 및 6경로 공유 b79893490 확인. 티스토리 v2.03 카탈로그 활성·과거 후보 미포함 및 고정 5경로 배정.",
+        "비교 v2 두 사본 Mac 31/31과 공개 엔진의 미설치 자동 설치 경로 대조. 운영에는 미반영. Admin RealVis 큐·메모리 대기 유지.",
+        "사용자 SNS 범위·그림 엔진 이관 423021c0b, Backend 기존 TAP 과제 2건 종료 및 충돌 0, SNS 8활성/1백업·Content Ops 새 6경로 검수. Music Windows 표시명 별도 배정.",
+        "Workspace v1.69 및 기존 플래너, Realty·B2B·Video·AGY·Support의 추가 실행 근거 없음/기존 범위. 공용 HANDOFF·ACTIVE_WORK·점유표·CSV 타인 변경 보존. Master 직접 요청함 대기 0."
       ],
-      "judgment": "새 비용이나 권한은 점검으로 확대하지 않았다. 기존 승인 순번, Admin 장비의 기존 음악 작업 보존, 사용자 최신 무료 모델 비교 요구 분리.",
-      "nextAction": "Agent v2.32 운영 결과, EBiz 격리 후보, Admin RealVisXL 큐 자연 종료 후 시험. B2B·AGY·Support·부동산은 기존 선행조건 변화 때 진행.",
-      "unverified": "Agent 실제 Perplexity·로그인 화면, AIF v1.43 인증 화면, 375px 네이티브 펼침, RealVis 다운로드·렌더, B2B Lab·장비, AGY 재연결 및 Video 신규 실행."
+      "judgment": "마지막 점검 뒤 새 운영 승인 확대 없음. 사용자 역할 지시에 따라 코드·패키징·검수 책임을 조정하고 이미 배정한 B2B/AGY/Support/Video를 중복 호출하지 않음.",
+      "nextAction": "Claude-ebiz 격리 설치 필수 계약, CC-SNS-01 375px 키보드/타깃 모의, 티스토리 정확 이미지 후보 및 Admin 자연 종료 뒤 동일 RealVis. 기존 사람/Lab·전용 브라우저 조건 확인 후 해당 담당 일을 재개.",
+      "unverified": "RealVis 다운로드·렌더, 비교 실제 런타임/화면, 에이전트·AIF 실제 인증 검수, AGY 구 단말 인계·Video 신규 실행·Support 직접 지시·B2B 및 Realty 운영 조건."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",

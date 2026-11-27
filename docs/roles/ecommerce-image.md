@@ -1,6 +1,16 @@
 # 이커머스·이미지
 
-- 담당: **Claude-ebiz**와 **Codex-ebiz**(`CC-ECOM-01`, 메인 Windows PC GT1_MEGA). Codex-master가 코드·검수·배포 순서를 지정한다.
+## 현재 이미지 엔진 담당 (2026-11-28)
+
+Claude-ebiz(`CC-ECOM-01`)가 무료 이미지 웹과 공용 엔진의 그림 모델·그림 전용 요청 규칙을 맡는다. 현재 단말은 [팀 등록부](../../.ai/TEAM.md)에서 확인한다. [그림 모델 인수인계](../../.ai/results/HANDOFF-ENGINE-IMAGE-MODELS-FROM-CC-MUSIC-20261128.md)에 검수된 후보와 AdminPC 실기 인계가 있다.
+
+Claude-music은 음악 기능과 공용 설치판을 맡고, 두 역할이 쓰는 엔진 파일의 점유와 설치판 순서는 Codex-master가 조정한다. 배포 승인과 보고는 아래 고정 지침을 따른다. 기존 Codex-ebiz 인수 과제는 해당 파일의 점유와 인계 기록에서 확인한다.
+
+현재 무료 이미지 비교는 내 PC 무료 모델만 대상으로 한다. 제출 직전에 설치 상태를 확인하고 실행 시에도 비교 작업이 자동 다운로드로 이어지지 않도록 한다. 상한 24장과 단일 모드 회귀, 새 구형 엔진 계약을 격리에서 검수한다.
+
+## 이전 담당 인계
+
+- 당시 담당: **Claude-ebiz**와 **Codex-ebiz**(`CC-ECOM-01`, 메인 Windows PC GT1_MEGA). Codex-master가 코드·검수·배포 순서를 지정한다.
   - **Claude-ebiz** `term_d3f4d75b-2cff-4659-83d4-b45df6ae6df0`. 주인님 지정으로 기존 `claude-win-sdp`의 이커머스·이미지 업무를 인수했다(`8f6cf6713`, `msg_c1070cbdda61`). 이전 `term_9975a4b0…`의 새 편집 점유는 종료됐다.
   - **Codex-ebiz** `term_c5678ec1-5b91-41e0-bde2-5e24f6f3f7f6`. 이미 맡은 0.8.9 무료 이미지 연결, 이미지 두 앱 공통 변경, 상세페이지 기존 검수를 이어간다. 전환은 Codex-master 인계와 점유 해제 뒤 진행한다.
 - 맡은 폴더: `banana-canvas/` `shop-detail-page/` `ai-image-studio/`(이미지 연동 기준) · `trending-product-finder/` · 썸네일 등 이미지 프로그램(카테고리 지도 「이미지」·「이커머스」 줄) · 맥미니 이커머스 작업 마무리(배포·확인)
