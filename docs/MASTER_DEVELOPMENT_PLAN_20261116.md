@@ -4059,3 +4059,6 @@ AG-UI가 사용자 지시로 제출한 [발견 사항 8건](BACKLOG_20261127_AG_
 
 - **Workspace 단일 파일 공유 반영 완료.** 전달 `msg_56090dda4236`, 결과 `msg_7237dd430226`, 제품 `08a8a7a17`. 결과 blob·clean 및 담당 해제를 확인했다. 실제 Preview 저장과 W06은 별도다. AG-UI에는 문의 목록 두 링크 격리 후보를 `msg_b4a7967065a0`로 전달했다.
 - **다음 공유 순서 등록.** Backend의 `mall-builder/supabase/migrations/0112_order_partial_cancel_snapshot.sql`과 `mall-builder/scripts/scenario-0112-partial-cancel-snapshot.sql` 신규 경로만 고정 패치로 반영한다. 기존 주문 UI·쓰기·카드·DB 적용은 이번 범위 밖이다.
+
+- **Backend 0112 전달.** `f56600aed` 등록 뒤 기존 담당 단말로 `msg_bc8cec340108`를 발신했다. 수락 및 로컬 결과를 확인한다.
+- **AG-UI 문의 목록 합성 검수 완료 및 공유 대기.** `msg_29908fffc04d`의 상품·주문 링크 44px, 375px 화면 넘침 0px, 전체 조작 요소 4/4와 키보드 순서를 확인했다. 고정 패치와 결과 SHA-256 및 적용 검사 통과. Backend 0112 점유 해제 뒤 한 경로만 공유 반영 순서를 등록한다.
