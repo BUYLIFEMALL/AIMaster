@@ -1969,3 +1969,4 @@ ENGINE-IMAGE-FOLDER-SHOWN-091-REVIEW / CC-MUSIC-01: Master msg_ebd1e67643af. 새
 ENGINE-IMAGE-FOLDER-SHOWN-091-REVIEW / CC-MUSIC-01 해제: 문서 6991c2150, 제품 0.
 ENGINE-IMAGE-FOLDER-SHOWN-091-LOCAL / CC-MUSIC-01: Master msg_b4b48e6ed1b4. 새 문서 .ai/results/ENGINE-IMAGE-FOLDER-SHOWN-091-LOCAL-CC-MUSIC.md 한 경로. 패치는 저장소 밖 D:\Tools\fms-engine091-folder-shown, 공유 소스·버전·설치판·배포 0.
 ENGINE-IMAGE-FOLDER-SHOWN-091-LOCAL / CC-MUSIC-01 해제: 문서 c7be27803, 제품 0.
+ENGINE-IMAGE-FOLDER-SHOWN-091-MAC-REQ / CC-MUSIC-01: 주인님 「진행해」(2026-11-28). 새 free-music-studio/docs/patches/20261128-engine-091-folder-shown.patch 한 경로(확정 패치 사본). 제품 0.
