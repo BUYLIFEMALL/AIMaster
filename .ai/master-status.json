@@ -1,8 +1,54 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T16:40:01.831Z",
+  "checkedAt": "2026-11-27T16:44:49.423Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "FREE-IMAGE-ENGINE-FOLDER-SHOWN-V112-LOCAL",
+      "parent_task_id": "FREE-IMAGE-ENGINE-FOLDER-SHOWN",
+      "owner": "CC-B2B-BACK-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "무료이미지 v1.12 고정 사본 그림 모델 폴더 화면",
+      "status": "queued",
+      "delivery": "isolated_preflight_sent_acceptance_unverified",
+      "sha": "6cd2093aa",
+      "next": "고정 트리·3경로·모의 화면 근거 회수 후 Mac 독립.",
+      "evidence": "msg_365cf50f2c71. v1.12 기준이며 engine.ts·engine.test.mjs는 v1.11 동일, 기존 속도 표 유지. 0.9.1 안전 표시 사용, 0.9.0·이동/예외 응답 생략, 원본 dir/추정 금지. 공유·실제 운영·A1/엔진 변경 0."
+    },
+    {
+      "task_id": "AIF-CHARACTER-PRESET-RESTORE",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AI 인플루언서 캐릭터 옵션 5종 복원",
+      "status": "ready_review",
+      "delivery": "owner_direct_request_exact_commit_mac_requested",
+      "sha": "46733e43c66123a8bca997367b76a1b437697cc2",
+      "next": "Mac QA에서 기존 옵션·텍스트·미리보기와 부모 메뉴 명칭 시험 대조. 배포 별도.",
+      "evidence": "CMD-20261128-013 msg_66c67ab3f0e6. Master 커밋과 제품 정확 3경로, app tree bf75a5b7c50f9c6f491d25894b9318717e795b9d. 작성자 52/53·tsc. Sidebar 기대값 f6e51154a 이전부터라고 보고; 부모 비교 필요. 피부 질감은 기존 저장 형식 밖. 푸시·빌드·배포·DB 0."
+    },
+    {
+      "task_id": "AIF-CHARACTER-PRESET-RESTORE-MAC-QA",
+      "parent_task_id": "AIF-CHARACTER-PRESET-RESTORE",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AI 인플루언서 캐릭터 옵션 복원 Mac 모의 검수",
+      "status": "queued",
+      "delivery": "fixed_tree_three_path_review_sent",
+      "sha": "46733e43c",
+      "next": "실행 여부·결과 및 Sidebar 부모 대조 회수.",
+      "evidence": "msg_18e6fd7af85e. 5개 옵션·직접 설명·설명/참고 이미지 모드·허용 목록 방어·기존 초안 호환. 모의, 실제 렌더·실 API/DB·배포 0."
+    },
+    {
+      "task_id": "MOV-AVS-V139-LIVE-REMAINDER",
+      "parent_task_id": "MOV-AVS-V139-PRODUCTION",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AVS v1.39 연속 클릭·1080p·큰 내레이션 검수",
+      "status": "in_progress",
+      "delivery": "owner_direct_remaining_checks_started_limited_cost_scope_replied",
+      "next": "연속 클릭·1080p·내레이션의 실제 상태, 비용 및 임시 자료 정리 회수.",
+      "evidence": "CMD-20261128-014 msg_3ce579b2430b → msg_9264df731275. 두 무비용 검수, 내레이션 무비용 대안 우선 또는 기존 총액 내 TTS 한 문장 1회·재시도 0. 추가 배포·버전 변경 없음."
+    },
     {
       "task_id": "ENGINE-091-WINDOWS-LOCAL-CANDIDATE",
       "parent_task_id": "ENGINE-IMAGE-FOLDER-SHOWN-091-LOCAL",
@@ -33,11 +79,11 @@
       "owner": "CX-QA-ADMIN-01",
       "reviewer": "CX-MASTER-01",
       "title": "AdminPC 0.9.1 실제 설치 검수",
-      "status": "in_progress",
-      "delivery": "admin_acknowledged_verified_backup_and_baselines",
+      "status": "reviewing",
+      "delivery": "one_admin_install_and_api_compatibility_pass_final_pending",
       "sha": "20e54be85",
-      "next": "Admin이 설치 직전 유휴·백업·두 앱 기준·복귀본을 확보하고 승인 1회 실행. 실제 결과와 로그 회수 후 Master 판정.",
-      "evidence": "관리자 요청 242cd000-2c58-4d9b-bea1-3f827cd915b6. 새 폴더 표시, 기존 두 앱과 데이터·상태 창 확인. 운영 공개는 별도. CMD-20261128-012. 사용자 질문 창 「덮어 설치 승인」 Music 전언 msg_d0d04f383716. 이전 결정 요청 242cd000 처리 완료. Music 기존 전달 msg_05c227a88727 → Admin 수락 msg_978ed249b799, Master 수신 msg_4c993a1944a5. 동일 Admin 설치 한 회, folderShown 마스킹·이전 출처·두 앱 연결·장부/상태·ego lite·로컬 그림 1장 이내, 실패 시 고정 0.9.0 복귀. 실제 설치/시험 결과 미수신, 중복 설치 지시 0. Admin 직접 msg_1039b463cb7d로 0.9.0 기준 백업 11개 SHA와 앱 응답 세 종류 HTTP 200 확인. 모델 경로가 현재 사용자 프로필 외부에 있어 실기 가림 문자 관찰은 미확인이 될 수 있으며, 실제 모델 경로를 바꾸지 않고 응답 필드·표시를 구분해 판정한다."
+      "next": "Admin 최종 상태 창/ego/복귀 여부 보고를 회수. 운영 웹 화면은 별도 v1.12 기준 후보 QA.",
+      "evidence": "관리자 요청 242cd000-2c58-4d9b-bea1-3f827cd915b6. 새 폴더 표시, 기존 두 앱과 데이터·상태 창 확인. 운영 공개는 별도. CMD-20261128-012. 사용자 질문 창 「덮어 설치 승인」 Music 전언 msg_d0d04f383716. 이전 결정 요청 242cd000 처리 완료. Music 기존 전달 msg_05c227a88727 → Admin 수락 msg_978ed249b799, Master 수신 msg_4c993a1944a5. 동일 Admin 설치 한 회, folderShown 마스킹·이전 출처·두 앱 연결·장부/상태·ego lite·로컬 그림 1장 이내, 실패 시 고정 0.9.0 복귀. 실제 설치/시험 결과 미수신, 중복 설치 지시 0. Admin 직접 msg_1039b463cb7d로 0.9.0 기준 백업 11개 SHA와 앱 응답 세 종류 HTTP 200 확인. 모델 경로가 현재 사용자 프로필 외부에 있어 실기 가림 문자 관찰은 미확인이 될 수 있으며, 실제 모델 경로를 바꾸지 않고 응답 필드·표시를 구분해 판정한다. msg_c0eba21aead1 / msg_f3265e27069c: 0.9.1 설치 1회 exit 0, ready·31기능·11/11 보존, 새 범위 GET 200 folderShown만 추가 및 원본 dir/사용자명 없음, 기존 이미지자동화·음악 응답 키 동일. Admin 실경로가 프로필 밖이므로 마스킹 문자는 실환경 미관측; Win/Mac 모의 통과. v1.12 소비 코드 부재로 화면 미표시는 별도 후보 범위. 확인한 최종 버전·이상·상태 창/ego·복귀 증거만 요청 msg_fc3447682dca."
     },
     {
       "task_id": "FREE-IMAGE-V112-PRODUCTION",
@@ -214,8 +260,8 @@
       "title": "무료이미지 엔진 화면 그림 모델 폴더 표시 후보",
       "status": "reviewing",
       "delivery": "fixed_web_and_engine_patch_evidence_received",
-      "next": "웹 후보는 엔진 및 운영 배정과 별도 검토. A1 및 SpeedTable은 각각 별도 배포 경계.",
-      "evidence": "msg_360b70acfe43, msg_8d3ccbb0dba3. Master 후보 지문 대조: 웹 3경로 SHA-256 34f3326ba115980336c1b75cf1fa80b152187eebf69486756ce758523ac4ce5c, 엔진 2경로 5f7de370ed66e39c6d86bb0a9db5ba7b585f40351870b3e280f2676d2a426146. 작성자 웹 273/273·50/50, 엔진 20/20. 공유 소스 적용과 공개 0."
+      "next": "운영 v1.12 기준의 동일 3경로 격리 후보 FREE-IMAGE-ENGINE-FOLDER-SHOWN-V112-LOCAL 검수.",
+      "evidence": "msg_360b70acfe43, msg_8d3ccbb0dba3. Master 후보 지문 대조: 웹 3경로 SHA-256 34f3326ba115980336c1b75cf1fa80b152187eebf69486756ce758523ac4ce5c, 엔진 2경로 5f7de370ed66e39c6d86bb0a9db5ba7b585f40351870b3e280f2676d2a426146. 작성자 웹 273/273·50/50, 엔진 20/20. 공유 소스 적용과 공개 0. Admin 0.9.1 folderShown 응답 확인, 운영 v1.12 화면 미표시. 배포 제품 후보에서 소비 코드 없음 대조."
     },
     {
       "task_id": "FREE-IMAGE-SPEEDTABLE-THREE-COLUMNS",
@@ -14543,10 +14589,10 @@
     },
     {
       "owner": "CC-B2B-BACK-01",
-      "state": "새 주소 term_8a05745c 확인. 0111·0109 로컬. 무료이미지 그림 폴더 후보 반환.",
-      "next": "기존 S70 Lab DB 읽기 07b9c050 및 0108 Sub 인계 조건 유지. 화면 통합은 Master 조정.",
-      "evidence": "msg_8d3ccbb0dba3 / msg_360b70acfe43 / 07b9c050",
-      "reviewedAt": "2026-11-27T16:14:18.532Z",
+      "state": "무료이미지 3경로 후보에 운영 v1.12 격리 기준 전달.",
+      "next": "A1 제외한 v1.12 유지 및 0.9.0/0.9.1 모의 후보 회수. 기존 B2B Lab 조건 별도.",
+      "evidence": "msg_365cf50f2c71",
+      "reviewedAt": "2026-11-27T16:44:49.423Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
@@ -14575,18 +14621,18 @@
     },
     {
       "owner": "CC-MOVIE-01",
-      "state": "AVS v1.39 운영 두 트랙·내레이션·M1 렌더 실제 결과 반환.",
-      "next": "추가 배포/복귀 없음. 범위 밖 점검은 후속으로 유지.",
-      "evidence": "msg_41e738d42702 / msg_a6045cf9e6e4 / 38541aef9",
-      "reviewedAt": "2026-11-27T16:33:30.415Z",
+      "state": "AVS 실기 후 사용자 남은 검수 착수.",
+      "next": "1080p, 연속 적용, 큰 내레이션 및 정리 보고.",
+      "evidence": "msg_3ce579b2430b / msg_9264df731275",
+      "reviewedAt": "2026-11-27T16:44:49.423Z",
       "evidenceLevel": "Master read-only audit of the current board, evidence and session availability; execution and approval tracked separately."
     },
     {
       "owner": "CC-MUSIC-01",
-      "state": "0.9.1 후보 1회 완료, 사용자 Admin 덮어 설치 승인 및 수락 연결.",
-      "next": "Admin 한 회 설치·검수 결과 회수. 공개 별도.",
-      "evidence": "msg_d0d04f383716 / msg_05c227a88727 / msg_978ed249b799 / msg_4c993a1944a5",
-      "reviewedAt": "2026-11-27T16:38:58.322Z",
+      "state": "Admin 0.9.1 설치·엔진 응답 검증 통과 보고.",
+      "next": "Admin 최종 버전/ego/상태/복귀 여부 회수. 별도 무료이미지 화면 후보.",
+      "evidence": "msg_c0eba21aead1 / msg_fc3447682dca / msg_f3265e27069c",
+      "reviewedAt": "2026-11-27T16:44:49.423Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
@@ -14607,18 +14653,18 @@
     },
     {
       "owner": "CX-QA-01",
-      "state": "엔진 0.9.1·키워드 글 수집·TikTok v2 및 v3 격리 검수 반환.",
-      "next": "고정 추가 후보가 준비되면 기존 검수와 중복 없이 연결.",
-      "evidence": "msg_4158a35dbc1d / msg_981468915a50 / msg_a16b1dd734d7",
-      "reviewedAt": "2026-11-27T16:33:30.415Z",
+      "state": "AIF 캐릭터 옵션 고정 후보 별도 발송.",
+      "next": "모의 결과 및 알려진 부모 실패; 웹 폴더 후보 고정 뒤 검수 별도.",
+      "evidence": "msg_18e6fd7af85e",
+      "reviewedAt": "2026-11-27T16:44:49.423Z",
       "evidenceLevel": "Master audited disclosed evidence and delivery separately from actual execution."
     },
     {
       "owner": "CC-SNS-01",
-      "state": "재시작 주소 확인. TikTok 두 경로 v3가 Mac 독립 22/22.",
-      "next": "실제 연결은 환경 결정 62a5f777과 별도.",
-      "evidence": "msg_38b0e5c3802d / msg_a16b1dd734d7 / 62a5f777",
-      "reviewedAt": "2026-11-27T16:33:30.415Z",
+      "state": "사용자 용도에 맞춰 캐릭터 옵션 5종·텍스트 복원 46733e43c.",
+      "next": "고정된 Mac 모의 결과, Sidebar 기준 차이를 회수. 기존 TikTok 실환경 결정 유지.",
+      "evidence": "msg_66c67ab3f0e6 / 46733e43c / msg_18e6fd7af85e",
+      "reviewedAt": "2026-11-27T16:44:49.423Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
