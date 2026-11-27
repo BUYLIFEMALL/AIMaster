@@ -3758,3 +3758,17 @@ Orca가 접수한 후속 지시의 담당자 수락·착수는 회신으로 확�
 - **Music.** 강제 종료 보호 핸들 수명 NTFS 합성 3/3, 결과 `41790024ad3a005c363c0343f0af5e888a8a88a3`와 지문을 확인했다. 고정된 소유권 보호·launcher·Node·설치 구성의 제품 연결 경로와 독립 검수 묶음을 Music에 배정했다(`msg_73245f7dda03`, `msg_4bd737bee88d`). 실제 기동과 Windows 설치·Mac APFS 검사, 정식 설치 파일과 플랫폼별 SHA-256이 남았다.
 - **SNS·Blog·Video.** SNS의 실제 갤러리 쓰기 경로 대조 뒤, 임시 history route·historyStore 두 파일로 사진 원본/썸네일 쓰기와 개별 삭제 경합만 검증하도록 배정했다(`msg_35fee9c72ee3`, `msg_792658240e73`, `msg_e700af1a178e`). AI 자동 블로그의 동일 제출 경로는 인증 전에 잠그고 있으며 공유와 검수 대상 blob이 같았다(`msg_02413ee53207`). Tistory는 MacMini 독립 검수 중이고, Video는 8경로 후보의 운영 기준 확인을 이어간다.
 - **남은 재개 조건.** AIF 운영 카탈로그 한 행 쓰기는 승인 대기다. 정산 0111의 로컬 PostgREST 실행물과 승인, B2B Front의 승인 URL·시험 상품·실기기가 필요하다. Workspace는 571쪽 합성 기록 `37d59a43e`을 확인했으며 운영 570쪽 원본 및 실화면과 기존 검수 실행 상태가 미확인이다. eCommerce의 기존 검수 실행 여부도 미확인이라 중복 배정하지 않았다. Realty의 사용자 대기, AG-UI의 기존 검수, Support의 직접 지시 범위를 유지한다.
+
+### 2026-11-27 14:05 KST — Windows 엔진 연결 1단계
+
+- Music의 Windows 통합 계획·독립 검수 묶음의 SHA-256 35개와 현재 공유 기준 engine/helper를 확인했다(`msg_1bb5fcd8a487`). 담당이 11패치로 재구성한 격리 engine `f04d70c42d81bf98aac1a92ffef8108ce9540770`, helper `41790024ad3a005c363c0343f0af5e888a8a88a3`는 합본 실행 전이다. MacMini에 Tistory 뒤 묶음 독립 대조를 배정했다(`msg_856b260b36b6`).
+- Music은 재구성 helper 기준으로 `owner_guardian_windows.go`와 대응 시험 두 파일만 격리 구현한다(`msg_8dd1a53ecba2`). 신뢰 증거 미확인 시 기동 보류, 자식 종료 및 Job 잔여 0까지 보호 유지, 동시 종료가 미입증이면 `clean` 기록 금지가 완료 조건이다. 기존 사용자별 설치의 신뢰 경계, 실제 기동·저널·writer 연결, 설치와 서명, NTFS·APFS 실기 검수는 후속이다.
+- MacMini가 Windows 통합 묶음 SHA-256 35개, 패치 11단계와 끝 트리를 독립 대조했다(`msg_e01b59b3fc1a`). 제공 NTFS 로그는 개별 단계 근거다. 합본 실행, 동시 종료의 경로 보호, Windows 설치·업그레이드 및 Mac APFS는 미검증이다.
+- **Tistory.** MacMini의 고정 제출 잠금 합성 검수 6/6을 수락했다(`msg_f5bbc7f41df8`). 공유 기준 blob, clean, 패치 적용 검사를 확인하고 [티스토리 플랜](../tistory-auto-blog/docs/PLAN_20261126_PERPLEXITY_REUSE.md)에 Blog 한 파일의 로컬 반영 점유를 등록했다.
+- **AIF.** 사진 원본·썸네일 지연 중 삭제 보류, 기존 writer 종료 후 삭제 성공, 명백한 404와 400·403·통신 불명 구분을 합성 Next·PostgreSQL·파일 저장에서 확인한 담당 결과와 네 지문을 접수했다(`msg_f65de3fcaf29`). 서버 생성의 `generatedHistory` 연결을 분리해 정확한 경로와 격리 검수를 준비하도록 배정했다(`msg_e4c9768cecea`).
+
+### 2026-11-27 14:09 KST — 다음 검수 단계
+
+- **Music.** guardian 두 파일의 담당 NTFS 합성 9/9, 결과 helper `ec59a5e59d1aff91b5b2f5d5c48d265c42358e96`, 패치·로그 지문을 확인했다(`msg_7f026265f71b`). 실제 서명자·설치 ACL과 동시 종료의 재시작 지속성은 미검증이다. 현재 사용자별 설치의 신뢰 근거와 최소 Windows 검증 경로를 읽기 대조하도록 배정했다(`msg_7e1bf09a54c1`).
+- **AIF.** 서버 사진 생성 writer는 임시 5경로로 범위를 확정했다. 기존 합성 DB와 대역으로 정상 저장 한 번 및 게이트 누락·닫힘·불명에서 writer와 재시도 0을 확인한다(`msg_1fbeea05bca2`, `msg_47d80df6fb11`).
+- **AVS.** 실제 운영 원본 185개 기준의 8경로 후보 지문 `8649a52661e13265299d1353a1a1f5dacef1f2509bb094c8487bf381c4fbe206`, 정적 참조 110개 누락 0을 담당이 보고했다. 기록 `fb1201f13`과 해제 `3bb5b0785`를 확인했다. Video는 역할·플랜 문서를 마친 뒤 MacMini용 검수 묶음을 준비한다(`msg_988db1291866`, `msg_4316f21d343b`, `msg_9c5c34e747c4`). 정확한 8경로 후보의 런타임은 미실행이다.

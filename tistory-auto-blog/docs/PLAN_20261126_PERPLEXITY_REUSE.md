@@ -4,6 +4,12 @@
 - 출처: Master msg_c37d55ec0cf7 — AI 자동 블로그(ai-auto-blog)에서 Mac 검수까지 끝난 Perplexity 기준(8b5e0682f)을 13개 확대 대상 중 다음 한 앱인 tistory-auto-blog에 로컬 재사용
 - 상태: **로컬 구현·모의 검증 완료, 미배포.** 실계정·유료 호출·빌드 비용·운영 배포·다른 11개 편집 0. v2.02 배포분·원고 보호 보완과 묶지 않음.
 
+## 0. 인증 전 제출 잠금 로컬 반영 점유
+
+2026-11-27 Codex-master 등록. Codex(Blog) `CC-BLOG-01`만 `tistory-auto-blog/app/candidates/page.tsx` 한 경로를 반영한다. 기준 blob `8de84f22b4f7ddf2e6a04d5e6eef99a75323a142`, 기대 blob `a0cbbcd7ad0c708c6b6e0aa82675d1da4ee223cd`, 패치 SHA-256 `637593587abe89bf558fad3d358162217baddc2ec2dd83d0694c3e99631da5cb`. MacMini가 고정 후보 `345bc333`에서 합성 회귀 6/6을 독립 재실행했다(`msg_f5bbc7f41df8`).
+
+기존 공용 작업표의 변경을 보존한다. 편집 직전 다른 작성자, Git 상태, 기준 blob 및 패치를 다시 확인하고 한 경로 커밋과 기대 blob, 점유 해제를 보고한다. 브라우저·Flight·실계정·배포는 별도 검수다.
+
 ## 1. 공통과 앱별 경계
 
 | 구분 | 파일 | 방식 |
