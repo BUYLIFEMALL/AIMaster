@@ -1,0 +1,121 @@
+diff --git a/free-image-studio/src/lib/studio/engineView.ts b/free-image-studio/src/lib/studio/engineView.ts
+index 825d90f..b9a4cfb 100644
+--- a/free-image-studio/src/lib/studio/engineView.ts
++++ b/free-image-studio/src/lib/studio/engineView.ts
+@@ -2,7 +2,7 @@
+ // 그림 사이트가 엔진에서 읽을 수 있는 값(/image-system, /image-models)만 쓴다. 사양 판단은 엔진이 한 것을 그대로 보여 주고,
+ // 웹이 기준 숫자를 새로 정해 「된다/안 된다」를 말하지 않는다(사양 지원 문구 금지 — tests/screens.test.mjs).
+ import type { ModelState, ModelVariant } from "./presets.ts";
+-import { downloadText } from "./modelFamilies.ts";
++import { downloadText, newFamilyMeta } from "./modelFamilies.ts";
+ 
+ export type PcInfo = {
+   os: string;
+@@ -114,13 +114,15 @@ const LEGACY_FAMILIES = ["z-image-turbo", "flux2-klein-4b"];
+  */
+ export function familyInfo(f: { id: string; use?: string; license?: string; description?: string }): { use: "commercial" | "personal" | "unknown"; badge: string; desc: string } {
+   const known = FAMILY_INFO[f.id];
+-  const license = typeof f.license === "string" ? f.license.trim() : "";
+-  const description = typeof f.description === "string" ? f.description.trim() : "";
+-  if (!LEGACY_FAMILIES.includes(f.id) && (license || description)) {
+-    const use = f.use === "personal" ? "personal" : f.use === "commercial" ? "commercial" : known?.use ?? "unknown";
++  if (LEGACY_FAMILIES.includes(f.id) && known) return known;
++  // 새 계열(또는 모르는 계열): 엔진 값 → 웹 기존값을 항목별로(생성 화면 버튼과 같은 newFamilyMeta)
++  const m = newFamilyMeta(f);
++  if (m.use || m.license || m.description) {
++    const use = m.use ?? "unknown";
+     const useText = use === "personal" ? "비상업(개인용)만" : use === "commercial" ? "상업용 사용 가능" : "사용 조건 확인 전";
+     const badge = use === "personal" ? "개인용" : use === "commercial" ? "상업용" : "사용 조건 확인 전";
+-    return { use, badge, desc: ["그림 만들기", useText, license, description, "직접 고를 때만 사용(기본 엔진으로 정할 수 없음)"].filter(Boolean).join(" · ") };
++    const fixed = m.use || known ? "직접 고를 때만 사용(기본 엔진으로 정할 수 없음)" : "";
++    return { use, badge, desc: ["그림 만들기", useText, m.license, m.description, fixed].filter(Boolean).join(" · ") };
+   }
+   if (known) return known;
+   if (f.use === "personal") return { use: "personal", badge: "개인용", desc: ["그림 만들기 · 비상업(개인용)만", f.license ?? ""].filter(Boolean).join(" · ") };
+diff --git a/free-image-studio/src/lib/studio/modelFamilies.ts b/free-image-studio/src/lib/studio/modelFamilies.ts
+index bf6e698..94fbe46 100644
+--- a/free-image-studio/src/lib/studio/modelFamilies.ts
++++ b/free-image-studio/src/lib/studio/modelFamilies.ts
+@@ -27,6 +27,24 @@ export const downloadText = (fam: Pick<ModelFamily, "variants">, lead = "처음
+   return b ? `${lead} 약 ${(b / 1e9).toFixed(1)}GB` : "";
+ };
+ 
++/**
++ * 새 계열의 웹 기존값(엔진이 메타를 안 보내거나 일부만 보낼 때 항목별로 채움). 엔진이 보낸 유효한 값이 항상 먼저다.
++ * 카드(engineView familyInfo)와 생성 화면 버튼(familyButtons)이 같은 newFamilyMeta로 판정한다 — 둘이 다르게 보이지 않게.
++ */
++const WEB_NEW_FAMILY_META: Record<string, { use: "commercial" | "personal"; license: string; description: string }> = {
++  "sdxl-lightning-4step": { use: "commercial", license: "CreativeML Open RAIL++-M(사용 제한 적용)", description: "정사각 1024만" },
++  "realvisxl-v5": { use: "commercial", license: "CreativeML Open RAIL++-M(사용 제한 적용)", description: "정사각 1024만 · 50단계라 한 장이 더 오래 걸림" },
++  "animagine-xl4": { use: "commercial", license: "CreativeML Open RAIL++-M(사용 제한 적용)", description: "정사각 1024만 · 태그처럼 짧은 글을 잘 읽음" },
++};
++export type NewFamilyMeta = { use: "commercial" | "personal" | null; license: string; description: string };
++const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
++/** 새 계열 메타 — use는 엔진의 유효한 값(commercial·personal) → 웹 기존값 → null, license·description도 항목마다 엔진 값 → 웹 기존값 */
++export function newFamilyMeta(fam: Pick<ModelFamily, "id"> & { use?: unknown; license?: unknown; description?: unknown }): NewFamilyMeta {
++  const web = WEB_NEW_FAMILY_META[fam.id];
++  const use = fam.use === "personal" || fam.use === "commercial" ? fam.use : web?.use ?? null;
++  return { use, license: text(fam.license) || web?.license || "", description: text(fam.description) || web?.description || "" };
++}
++
+ /**
+  * 새 계열 버튼 앞에 붙일 강점 한마디(2026-11-28 주인님 「셋째부터 진행해」 — 세 SDXL 모델 설명이 이름 빼고 같아 고르기 어려움).
+  * 아는 계열은 정해 둔 문구, 모르는 계열은 엔진 description의 첫 문장(짧게). 둘 다 없으면 없음
+@@ -48,7 +66,7 @@ export function familyButtons(models: ModelState | null | undefined): FamilyButt
+   const extra = (models?.families ?? [])
+     .filter((fam) => fam && typeof fam.id === "string" && !isLegacyFamily(fam.id) && typeof fam.tier === "number")
+     .map((fam): FamilyButton => {
+-      const use = fam.use === "personal" ? "personal" : fam.use === "commercial" ? "commercial" : null;
++      const use = newFamilyMeta(fam).use; // 카드와 같은 판정
+       const useText = use === "personal" ? "개인용(비상업)" : use === "commercial" ? "상업용 가능(사용 제한 적용)" : "사용 조건 확인 전";
+       return { id: fam.id, label: `🆕 ${fam.name ?? fam.id}`, desc: [familyStrength(fam), useText, sizeLabel(fam.sizes), downloadText(fam), "직접 고를 때만 사용"].filter(Boolean).join(" · "), isNew: true, use };
+     });
+diff --git a/free-image-studio/tests/familyInfo.test.mjs b/free-image-studio/tests/familyInfo.test.mjs
+index 23d7ca8..1aa673f 100644
+--- a/free-image-studio/tests/familyInfo.test.mjs
++++ b/free-image-studio/tests/familyInfo.test.mjs
+@@ -39,9 +39,41 @@ test("예전 두 계열 카드는 웹 설명표 그대로(엔진 값과 무관)"
+   assert.deepEqual(familyInfo({ id: "z-image-turbo", license: "x", description: "y" }), FAMILY_INFO["z-image-turbo"]);
+ });
+ 
+-test("엔진이 license·description을 안 보내면(지금 후보 이전) 웹 설명표로 보완", () => {
+-  assert.deepEqual(familyInfo({ id: "sdxl-lightning-4step", use: "commercial" }), FAMILY_INFO["sdxl-lightning-4step"]);
+-  assert.equal(familyInfo({ id: "realvisxl-v5", use: "commercial" }).desc, "그림 만들기 · 상업용 사용 가능");
++test("엔진이 license·description을 안 보내면(지금 후보 이전) 웹 기존값으로 항목별 보완", () => {
++  assert.equal(familyInfo({ id: "sdxl-lightning-4step", use: "commercial" }).desc, "그림 만들기 · 상업용 사용 가능 · CreativeML Open RAIL++-M(사용 제한 적용) · 정사각 1024만 · 직접 고를 때만 사용(기본 엔진으로 정할 수 없음)");
++  assert.match(familyInfo({ id: "realvisxl-v5", use: "commercial" }).desc, /^그림 만들기 · 상업용 사용 가능 · CreativeML Open RAIL\+\+-M\(사용 제한 적용\) · 정사각 1024만 · 50단계/);
++  assert.equal(familyInfo({ id: "x" }).badge, "사용 조건 확인 전", "모르는 계열·메타 없음은 그대로");
++});
++
++test("반례 1 — 알려진 새 계열이 use=personal만 보내도 카드와 버튼이 같이 「개인용」", () => {
++  const fam = { id: "realvisxl-v5", name: "RealVisXL V5.0", tier: 2, use: "personal", variants: [{ id: "realvisxl-v5:fp16", family: "realvisxl-v5", status: "available" }] };
++  const card = engineCards({ families: [fam] })[0];
++  const button = familyButtons({ families: [fam] }).find((b) => b.id === "realvisxl-v5");
++  assert.equal(card.use, "personal");
++  assert.equal(card.badge, "개인용");
++  assert.match(card.desc, /비상업\(개인용\)만/);
++  assert.equal(button.use, "personal");
++  assert.match(button.desc, /개인용\(비상업\)/);
++  assert.ok(card.desc.includes("CreativeML Open RAIL++-M(사용 제한 적용)"), "license가 없으면 웹 기존 라이선스");
++});
++
++test("반례 2 — description만 오면 엔진 설명을 쓰고 라이선스는 웹 기존값으로 유지", () => {
++  const card = familyInfo({ id: "sdxl-lightning-4step", description: "엔진이 보낸 새 설명" });
++  assert.equal(card.use, "commercial", "use가 없으면 웹 기존값");
++  assert.ok(card.desc.includes("CreativeML Open RAIL++-M(사용 제한 적용)"));
++  assert.ok(card.desc.includes("엔진이 보낸 새 설명"));
++  assert.ok(!card.desc.includes("정사각 1024만"), "설명은 엔진 값이 먼저(웹 설명으로 덮지 않음)");
++});
++
++test("카드·버튼 사용 조건 판정이 모든 조합에서 같음(use 유효·무효·없음 × 아는·모르는 계열)", () => {
++  for (const id of ["sdxl-lightning-4step", "realvisxl-v5", "animagine-xl4", "unknown-new"]) {
++    for (const use of ["commercial", "personal", "weird", undefined]) {
++      const fam = { id, name: id, tier: 2, ...(use ? { use } : {}), variants: [{ id: `${id}:fp16`, family: id, status: "available" }] };
++      const card = engineCards({ families: [fam] })[0];
++      const button = familyButtons({ families: [fam] }).find((b) => b.id === id);
++      assert.equal(card.use === "unknown" ? null : card.use, button.use, `${id} · ${use}`);
++    }
++  }
+ });
+ 
+ test("새 계열 버튼 — 강점 한마디가 맨 앞(세 SDXL 모델이 서로 구분됨), 모르는 모델은 엔진 설명 첫 문장", () => {
