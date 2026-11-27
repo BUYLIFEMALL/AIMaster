@@ -1,0 +1,761 @@
+diff --git a/package.json b/package.json
+index 026efb0f2e8dbcf54de0dcecb4cebdb5e07dff2d..8490fd87193d4b67f47bc2a5f5c6933675494e81 100644
+--- a/package.json
++++ b/package.json
+@@ -6,7 +6,7 @@
+     "dev": "next dev -p 3066",
+     "build": "next build",
+     "start": "next start",
+-    "test": "node --test tests/video.test.ts tests/reference.test.ts tests/refBlocks.test.ts tests/freeTts.test.ts tests/productShorts.test.ts tests/rewrite.test.ts tests/seoTiers.test.ts tests/fmsBgm.test.ts tests/transcribeModels.test.ts tests/retentionRows.test.ts tests/youtubeInboxContent.test.ts tests/disclosure.test.ts tests/productTemplates.test.ts tests/sfxVersions.test.ts tests/refHandoff.test.ts tests/mp4FileFallback.test.ts tests/productInbox.test.ts",
++    "test": "node --test tests/loudness.test.ts tests/loudnessExport.test.ts tests/video.test.ts tests/reference.test.ts tests/refBlocks.test.ts tests/freeTts.test.ts tests/productShorts.test.ts tests/rewrite.test.ts tests/seoTiers.test.ts tests/fmsBgm.test.ts tests/transcribeModels.test.ts tests/retentionRows.test.ts tests/youtubeInboxContent.test.ts tests/disclosure.test.ts tests/productTemplates.test.ts tests/sfxVersions.test.ts tests/refHandoff.test.ts tests/mp4FileFallback.test.ts tests/productInbox.test.ts",
+     "predev": "node scripts/copy-ort.mjs",
+     "prebuild": "node scripts/copy-ort.mjs"
+   },
+diff --git a/src/components/views/RenderView.tsx b/src/components/views/RenderView.tsx
+index bcf104872063619c0ccb86df3dec1dd5b4d3ea05..67ae50e7c9025b515c88577cab94447702f5cdfe 100644
+--- a/src/components/views/RenderView.tsx
++++ b/src/components/views/RenderView.tsx
+@@ -12,7 +12,17 @@ import { FreeTtsError, loadFreeTts } from "@/lib/freeTts/engine";
+ import { FREE_TTS_LICENSE_URL } from "@/lib/freeTts/protocol";
+ import { freeTtsAgreed, loadVoicePref, samePref, saveVoicePref, setFreeTtsAgreed, withVoicePref, type VoicePref } from "@/lib/voicePref";
+ import { sceneVoices, type ShortsScript, type Voice } from "@/lib/script";
+-import { CAPTION_STYLES, DEFAULT_TTS, TTS_MODELS, TTS_VOICES, normalizeAudio, speedRange, type AudioSettings } from "@/lib/voice";
++import { CAPTION_STYLES, DEFAULT_TTS, LOUDNESS_TARGET, TTS_MODELS, TTS_VOICES, normalizeAudio, speedRange, type AudioSettings } from "@/lib/voice";
++import type { LoudnessReport } from "@/lib/audio/loudness";
++
++// 2026-11-25 M2-1-UI: 완성 카드 소리 크기 한 줄 — 인코딩 전 최종 혼합 기준(MP4 실측 아님), 실제 값만
++const UNMEASURABLE_TEXT: Record<string, string> = { silent: "소리가 없거나 너무 작음", short: "소리가 0.4초보다 짧음", rate: "지원하지 않는 표본률", channels: "지원하지 않는 채널 수", length: "채널 길이가 다름", nonfinite: "소리 값 오류" };
++function loudnessLine(r: LoudnessReport): string {
++  if (r.kind === "unmeasurable") return `🔊 소리 크기: 측정 불가(${UNMEASURABLE_TEXT[r.reason] ?? "측정할 수 없음"}) — 소리는 그대로 두었습니다`;
++  const peak = r.samplePeakDb === null ? "" : ` · 샘플 피크 ${r.samplePeakDb.toFixed(1)} dBFS`;
++  const why = r.reachedTarget ? "" : r.limitedBy === "peak" ? ` — 목표 ${r.target} LUFS까지 키우면 샘플 피크가 -1 dBFS를 넘어 여기까지만 맞췄습니다` : r.limitedBy === "max" ? ` — 목표 ${r.target} LUFS까지는 최대 키움(+12 dB)을 넘어 여기까지만 맞췄습니다` : "";
++  return `🔊 소리 크기(인코딩 전 최종 혼합 기준): 통합 ${r.lufs.toFixed(1)} LUFS${peak}${why}`;
++}
+ import { FONT_CSS, H, W, loadFontsFor, normalizeDesign, renderFrame, timeline } from "@/lib/render/scene";
+ import { exportMp4, type ExportProgress } from "@/lib/render/export";
+ import { measureAudio as measure } from "@/lib/pipeline";
+@@ -67,7 +77,7 @@ export function RenderView() {
+   const [fmsNote, setFmsNote] = useState("");
+   const [playing, setPlaying] = useState(false), [t, setT] = useState(0.9);
+   const canvas = useRef<HTMLCanvasElement>(null); const tRef = useRef(0.9);
+-  const [exp, setExp] = useState<ExportProgress | null>(null), [file, setFile] = useState<{ url: string; name: string; mb: number; blob: Blob } | null>(null);
++  const [exp, setExp] = useState<ExportProgress | null>(null), [file, setFile] = useState<{ url: string; name: string; mb: number; blob: Blob; loud: LoudnessReport | null } | null>(null);
+   const abort = useRef<AbortController | null>(null);
+   const media = useMedia(script); const audio = useAudio(script);
+   const a = useMemo(() => normalizeAudio(script?.audio), [script]);
+@@ -254,11 +264,13 @@ export function RenderView() {
+     if (!script || exp) return;
+     setPlaying(false); setMsg(null); setFile((f) => { if (f) URL.revokeObjectURL(f.url); return null; });
+     const ac = new AbortController(); abort.current = ac; const started = performance.now();
++    // 소리 크기 결과는 이번 내보내기 안에서만 받고, MP4(Blob)를 받은 뒤에만 완성 파일과 함께 보여 준다(멈춤·실패 때 옛 결과와 섞이지 않게)
++    let loud: LoudnessReport | null = null;
+     try {
+-      const blob = await exportMp4({ script, media: media.resolve, audioUrls: audio.urls, signal: ac.signal, onProgress: setExp });
++      const blob = await exportMp4({ script, media: media.resolve, audioUrls: audio.urls, signal: ac.signal, onProgress: setExp, onLoudness: (r) => { loud = r; } });
+       void logBrowserUsage({ action: "mp4_made", projectId: item?.id ?? null });
+       const name = `${(item?.title || script.intro.title || "shorts").replace(/[\\/:*?"<>|]/g, "").slice(0, 40).trim() || "shorts"}.mp4`;
+-      setFile({ url: URL.createObjectURL(blob), name, mb: Math.round((blob.size / 1048576) * 10) / 10, blob });
++      setFile({ url: URL.createObjectURL(blob), name, mb: Math.round((blob.size / 1048576) * 10) / 10, blob, loud });
+       setMsg({ text: `MP4를 만들었습니다(${Math.round((performance.now() - started) / 1000)}초 걸림). [MP4 내려받기]로 저장하거나 ⑥에서 유튜브에 바로 올리세요.`, ok: true });
+     } catch (e) {
+       setMsg(e instanceof DOMException && e.name === "AbortError" ? { text: "MP4 만들기를 멈췄습니다." } : { text: e instanceof Error ? e.message : "MP4를 만들지 못했습니다. 다시 시도해 주세요." });
+@@ -389,6 +401,12 @@ export function RenderView() {
+                   {a.sfx?.on && <label style={{ flex: 1, minWidth: 180 }}>효과음 크기({Math.round((a.sfx.volume ?? 0.5) * 100)}%)<input type="range" min={0.1} max={1} step={0.05} value={a.sfx.volume} onChange={(e) => setA({ sfx: { on: true, volume: Number(e.target.value) } })} /></label>}
+                 </div>
+                 {a.sfx?.on && <small className="muted">효과음은 MP4 파일에만 들어갑니다(미리보기에서는 들리지 않음). 배경음악이 있으면 박자에 맞춰 조금씩 옮기고, 박자를 못 찾으면 장면 경계에 둡니다.</small>}
++                {/* 2026-11-25 M2-1-UI 완성 영상 소리 크기 맞춤 — 기본 끔, 켜면 목표 -14 LUFS(허용 -24~-8), 대본 소리 설정에 저장 */}
++                <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>
++                  <label className="row" style={{ gap: 8, fontWeight: 500 }}><input type="checkbox" data-loudness-toggle checked={a.loudness?.on === true} onChange={(e) => setA({ loudness: { on: e.target.checked, target: a.loudness?.target ?? LOUDNESS_TARGET.default } })} />🔊 완성 영상 소리 크기 맞추기</label>
++                  {a.loudness?.on && <label style={{ flex: 1, minWidth: 180 }}>목표 소리 크기({a.loudness.target} LUFS)<input type="range" data-loudness-target min={LOUDNESS_TARGET.min} max={LOUDNESS_TARGET.max} step={1} value={a.loudness.target} onChange={(e) => setA({ loudness: { on: true, target: Number(e.target.value) } })} /></label>}
++                </div>
++                {a.loudness?.on && <small className="muted">MP4를 만들 때 목소리·배경음악·효과음을 다 섞은 소리를 재서 목표에 맞춥니다(기본 -14 LUFS는 이 프로그램의 제안값). 소리가 찌그러지지 않게 샘플 피크 -1 dBFS·최대 +12 dB까지만 키웁니다. 미리보기 소리는 바뀌지 않습니다.</small>}
+                 {a.bgm ? <div className="list-item"><div><strong>🎵 {a.bgm.name}</strong><small>목소리가 나올 때 35%로 자동으로 작아집니다</small></div><button type="button" className="danger" onClick={() => setA({ bgm: undefined })}><Trash2 size={13} />빼기</button></div>
+                   : <p className="muted">내 PC의 음악 파일(mp3·m4a·wav·ogg·aac, 15MB 이하)을 올리거나, AI 음악 스튜디오에서 내가 만든 곡을 고르세요. AI 무료음악 자동화 「모든 음악」의 「쇼츠 배경음악으로」로 보낸 곡도 여기에 들어옵니다. 저작권이 있는 음악은 쓰지 마시고, 무료 음원(예: 유튜브 오디오 보관함)을 권장합니다.</p>}
+                 <div className="row">
+@@ -417,6 +435,7 @@ export function RenderView() {
+                   {file && <a className="button primary" href={file.url} download={file.name}><Download size={14} />MP4 내려받기 ({file.mb}MB)</a>}
+                 </div>
+                 {file && <video src={file.url} controls playsInline style={{ width: "100%", maxWidth: 240, borderRadius: 12, alignSelf: "center" }} />}
++                {file?.loud && <small data-loudness-result className="muted">{loudnessLine(file.loud)}</small>}
+               </section>
+               <section className="card stack">
+                 <h2>🔎 ⑤ 업로드 문구(SEO)</h2>
+diff --git a/src/lib/audio/loudness.ts b/src/lib/audio/loudness.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..4733b92fb71239063d0dc131d737b60e348ac2e8
+--- /dev/null
++++ b/src/lib/audio/loudness.ts
+@@ -0,0 +1,245 @@
++// 공용 모듈 browser-loudness (기준: shorts-onestop-studio, 2026-11-25 영상 자동화 플랜 M2-1 — docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md, Master msg_dbb6dea31c9d)
++// 화면·서버·Web Audio와 무관한 순수 함수만 둔다(Float32Array 채널 배열 입력). 사본은 글자 그대로 쓴다.
++// 측정: ITU-R BS.1770(최신 BS.1770-5) 통합 소리 크기 — K-가중 필터 2단 + 400ms 블록(100ms 간격, 75% 겹침) + 절대 게이트 -70 LUFS·상대 게이트 -10 LU.
++//   근거 https://www.itu.int/rec/R-REC-BS.1770 . 필터 계수는 표본률에 맞춰 계산(libebur128과 같은 식) — 48kHz에서 표준 표 값과 같다.
++// 피크: 이 모듈은 「샘플 피크」(표본 절댓값 최대)만 잰다. true peak(4배 오버샘플링)는 계산하지 않으므로 화면·기록에서 true peak로 부르지 않는다.
++// 목표: 회원이 켤 때 기본 -14 LUFS(우리 제안값, 플랫폼 공통 규격이라는 뜻 아님) · 샘플 피크 상한 -1 dBFS · 최대 키움 +12 dB.
++
++export interface LoudnessResult {
++  /** 통합 소리 크기(LUFS). 400ms 블록이 없거나 모두 게이트에서 빠지면 null(측정 불가) */
++  lufs: number | null;
++  /** 샘플 피크(0~, 표본 절댓값 최대) — true peak 아님 */
++  samplePeak: number;
++  /** 샘플 피크(dBFS). 전부 0이면 null */
++  samplePeakDb: number | null;
++  /** 계산에 쓴 400ms 블록 수(게이트 전) */
++  blocks: number;
++  /** 측정 불가 이유(측정됐으면 없음) */
++  unmeasurable?: UnmeasurableReason;
++}
++
++/** 측정 불가 이유: 입력 검사 실패(rate·channels·length·nonfinite)는 할당·필터 전에 걸러진다 */
++export type UnmeasurableReason = "rate" | "channels" | "length" | "nonfinite" | "short" | "silent";
++
++/** 지원 범위(2026-11-25 Master msg_b3215b3d78cb 경계 보완) — 원스톱 실제 경로는 48kHz 2채널 */
++export const SUPPORTED_RATE = { min: 8000, max: 192000 } as const;
++export const SUPPORTED_CHANNELS = { min: 1, max: 2 } as const;
++
++/**
++ * 입력 검사 — 통과하면 null, 아니면 이유. 할당·필터 전에 부른다.
++ * 표본률: 유한한 8000~192000Hz(400ms·100ms 블록이 1표본 이상, K-가중 필터가 나이퀴스트 아래에서 동작) ·
++ * 채널: Float32Array 1~2개(모노·스테레오만, 가중치 1.0) · 길이: 모든 채널 같고 1표본 이상 · 표본: 모두 유한한 수(NaN·Infinity 없음)
++ */
++export function checkLoudnessInput(channels: unknown, rate: unknown): Exclude<UnmeasurableReason, "short" | "silent"> | null {
++  if (typeof rate !== "number" || !Number.isFinite(rate) || rate < SUPPORTED_RATE.min || rate > SUPPORTED_RATE.max) return "rate";
++  if (!Array.isArray(channels) || channels.length < SUPPORTED_CHANNELS.min || channels.length > SUPPORTED_CHANNELS.max) return "channels";
++  // 빈 슬롯(Array(1)·Object.assign(Array(2), {0: x}))은 every·map이 건너뛰므로 숫자 인덱스마다 직접 확인한다(Mac·Master 재현 2026-11-25)
++  for (let k = 0; k < channels.length; k++) if (!(channels[k] instanceof Float32Array)) return "channels";
++  const list = channels as Float32Array[];
++  const n = list[0].length;
++  if (n < 1) return "length";
++  for (let k = 1; k < list.length; k++) if (list[k].length !== n) return "length";
++  for (let k = 0; k < list.length; k++) { const c = list[k]; for (let i = 0; i < n; i++) if (!Number.isFinite(c[i])) return "nonfinite"; }
++  return null;
++}
++
++export interface LoudnessTarget {
++  /** 목표 통합 소리 크기(LUFS) */
++  target: number;
++  /** 샘플 피크 상한(dBFS) */
++  peakCeilingDb: number;
++  /** 최대 키움(dB) — 아주 작은 소리·소음을 지나치게 키우지 않게 */
++  maxGainDb: number;
++}
++
++/** 기본: 끔(첫 배포), 켜면 -14 LUFS · 샘플 피크 -1 dBFS · 최대 +12 dB */
++export const LOUDNESS_DEFAULTS: LoudnessTarget = { target: -14, peakCeilingDb: -1, maxGainDb: 12 };
++
++export type GainLimit = "unmeasurable" | "target" | "peak" | "max";
++export interface GainPlan { gain: number; gainDb: number; limitedBy: GainLimit }
++
++const BLOCK_S = 0.4;
++const HOP_S = 0.1;
++const ABS_GATE = -70;
++const REL_GATE = -10;
++const toDb = (v: number) => 20 * Math.log10(v);
++const fromDb = (db: number) => Math.pow(10, db / 20);
++const lufsOf = (meanSquareSum: number) => -0.691 + 10 * Math.log10(meanSquareSum);
++
++type Biquad = { b0: number; b1: number; b2: number; a1: number; a2: number };
++
++/** BS.1770 K-가중 계수(1단 고음 선반 + 2단 고역 통과), 표본률별 */
++export function kWeighting(rate: number): [Biquad, Biquad] {
++  // 1단: 머리 효과 고음 선반
++  let f0 = 1681.974450955533, Q = 0.7071752369554196;
++  const G = 3.999843853973347;
++  let K = Math.tan((Math.PI * f0) / rate);
++  const Vh = Math.pow(10, G / 20), Vb = Math.pow(Vh, 0.4996667741545416);
++  let a0 = 1 + K / Q + K * K;
++  const shelf: Biquad = {
++    b0: (Vh + (Vb * K) / Q + K * K) / a0,
++    b1: (2 * (K * K - Vh)) / a0,
++    b2: (Vh - (Vb * K) / Q + K * K) / a0,
++    a1: (2 * (K * K - 1)) / a0,
++    a2: (1 - K / Q + K * K) / a0,
++  };
++  // 2단: RLB 고역 통과
++  f0 = 38.13547087602444; Q = 0.5003270373238773;
++  K = Math.tan((Math.PI * f0) / rate);
++  a0 = 1 + K / Q + K * K;
++  const hp: Biquad = { b0: 1, b1: -2, b2: 1, a1: (2 * (K * K - 1)) / a0, a2: (1 - K / Q + K * K) / a0 };
++  return [shelf, hp];
++}
++
++function filter(x: Float32Array, f: Biquad): Float64Array {
++  const y = new Float64Array(x.length);
++  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
++  for (let i = 0; i < x.length; i++) {
++    const v = x[i];
++    const o = f.b0 * v + f.b1 * x1 + f.b2 * x2 - f.a1 * y1 - f.a2 * y2;
++    x2 = x1; x1 = v; y2 = y1; y1 = o; y[i] = o;
++  }
++  return y;
++}
++
++function filter64(x: Float64Array, f: Biquad): Float64Array {
++  const y = new Float64Array(x.length);
++  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
++  for (let i = 0; i < x.length; i++) {
++    const v = x[i];
++    const o = f.b0 * v + f.b1 * x1 + f.b2 * x2 - f.a1 * y1 - f.a2 * y2;
++    x2 = x1; x1 = v; y2 = y1; y1 = o; y[i] = o;
++  }
++  return y;
++}
++
++/** 샘플 피크(표본 절댓값 최대, 모든 채널) — true peak 아님 */
++export function samplePeak(channels: Float32Array[]): number {
++  let p = 0;
++  for (const ch of channels) for (let i = 0; i < ch.length; i++) { const a = Math.abs(ch[i]); if (a > p) p = a; }
++  return p;
++}
++
++/**
++ * 통합 소리 크기(BS.1770). 채널 가중치는 모두 1.0(모노·스테레오용 — 서라운드 가중치 1.41은 다루지 않음).
++ * 입력 배열은 바꾸지 않는다.
++ */
++export function measureLoudness(channels: Float32Array[], rate: number): LoudnessResult {
++  // 잘못된 입력은 할당·필터 전에 측정 불가(→ gainForTarget 배율 1)
++  const bad = checkLoudnessInput(channels, rate);
++  if (bad) return { lufs: null, samplePeak: 0, samplePeakDb: null, blocks: 0, unmeasurable: bad };
++  const peak = samplePeak(channels);
++  const samplePeakDb = peak > 0 ? toDb(peak) : null;
++  if (peak === 0) return { lufs: null, samplePeak: 0, samplePeakDb: null, blocks: 0, unmeasurable: "silent" };
++  const n = channels[0].length;
++  const blockLen = Math.round(BLOCK_S * rate), hop = Math.round(HOP_S * rate);
++  if (n < blockLen) return { lufs: null, samplePeak: peak, samplePeakDb, blocks: 0, unmeasurable: "short" };
++  const [shelf, hp] = kWeighting(rate);
++  // 채널별 K-가중 제곱의 누적합 → 블록 평균 제곱을 빨리 구한다
++  const cum = channels.map((ch) => {
++    const y = filter64(filter(ch, shelf), hp);
++    const c = new Float64Array(n + 1);
++    for (let i = 0; i < n; i++) c[i + 1] = c[i] + y[i] * y[i];
++    return c;
++  });
++  const count = Math.floor((n - blockLen) / hop) + 1;
++  const z = new Float64Array(count); // 블록별 채널 평균 제곱의 합(가중치 1)
++  for (let j = 0; j < count; j++) {
++    const a = j * hop, b = a + blockLen;
++    let s = 0;
++    for (const c of cum) s += (c[b] - c[a]) / blockLen;
++    z[j] = s;
++  }
++  const absKept: number[] = [];
++  for (let j = 0; j < count; j++) if (z[j] > 0 && lufsOf(z[j]) > ABS_GATE) absKept.push(z[j]);
++  if (!absKept.length) return { lufs: null, samplePeak: peak, samplePeakDb, blocks: count, unmeasurable: "silent" };
++  const relGate = lufsOf(absKept.reduce((x, y) => x + y, 0) / absKept.length) + REL_GATE;
++  const kept = absKept.filter((v) => lufsOf(v) > relGate);
++  const lufs = kept.length ? lufsOf(kept.reduce((x, y) => x + y, 0) / kept.length) : null;
++  return lufs === null ? { lufs, samplePeak: peak, samplePeakDb, blocks: count, unmeasurable: "silent" } : { lufs, samplePeak: peak, samplePeakDb, blocks: count };
++}
++
++/** 목표까지의 배율 — 목표·샘플 피크 상한·최대 키움 중 가장 작은 값. 측정 불가면 1(그대로) */
++export function gainForTarget(m: LoudnessResult, t: LoudnessTarget = LOUDNESS_DEFAULTS): GainPlan {
++  if (m.lufs === null) return { gain: 1, gainDb: 0, limitedBy: "unmeasurable" };
++  let gainDb = t.target - m.lufs;
++  let limitedBy: GainLimit = "target";
++  if (gainDb > t.maxGainDb) { gainDb = t.maxGainDb; limitedBy = "max"; }
++  if (m.samplePeakDb !== null && m.samplePeakDb + gainDb > t.peakCeilingDb) { gainDb = t.peakCeilingDb - m.samplePeakDb; limitedBy = "peak"; }
++  return { gain: fromDb(gainDb), gainDb, limitedBy };
++}
++
++/** 최종 혼합 버퍼 모양(AudioBuffer가 그대로 맞음) */
++export interface LoudnessBuffer {
++  readonly numberOfChannels: number;
++  readonly sampleRate: number;
++  readonly length: number;
++  getChannelData(channel: number): Float32Array;
++}
++
++/** 회원 설정(voice.ts normalizeAudio가 만든 값) */
++export interface LoudnessSetting { on: boolean; target: number }
++
++/** 버퍼 적용 결과 — 화면 표시·기록용(버퍼 자체는 같은 객체) */
++export interface LoudnessStage {
++  /** 표본을 실제로 바꿨는지 */
++  applied: boolean;
++  /** 끔·버퍼 없음이면 측정하지 않아 null */
++  measured: LoudnessResult | null;
++  plan: GainPlan | null;
++}
++
++/**
++ * 최종 혼합 버퍼에 소리 크기 맞춤 적용(2026-11-25 MOV-M2-1-EXPORT, Master msg_3e3d660e1e9c 제안 A).
++ * - 설정이 명시적으로 켜진 경우만 측정. 끔·설정 없음·버퍼 null이면 측정 없이 바로 반환(표본 읽기 0).
++ * - 측정 불가이거나 배율이 1(|배율 dB| < 1e-6)이면 표본 쓰기 없이 그대로.
++ * - 그 밖에는 버퍼를 **그 자리에서** 배율만 곱한다 — 최종 버퍼는 호출한 쪽이 새로 만든 것이라 전체 복사하지 않는다.
++ *   길이·채널 수·표본률·버퍼 객체는 그대로(시간표·반환 계약 보존). 목표는 설정값, 샘플 피크 -1 dBFS·최대 +12 dB는 LOUDNESS_DEFAULTS.
++ */
++export function applyLoudnessToBuffer(buffer: LoudnessBuffer | null, setting?: LoudnessSetting | null): LoudnessStage {
++  if (!buffer || setting?.on !== true) return { applied: false, measured: null, plan: null };
++  const channels: Float32Array[] = [];
++  for (let k = 0; k < buffer.numberOfChannels; k++) channels.push(buffer.getChannelData(k)); // 사본 아님(같은 메모리)
++  const measured = measureLoudness(channels, buffer.sampleRate);
++  const plan = gainForTarget(measured, { ...LOUDNESS_DEFAULTS, target: setting.target });
++  if (measured.lufs === null || !Number.isFinite(plan.gain) || plan.gain <= 0 || Math.abs(plan.gainDb) < 1e-6) return { applied: false, measured, plan };
++  for (const ch of channels) for (let i = 0; i < ch.length; i++) ch[i] *= plan.gain;
++  return { applied: true, measured, plan };
++}
++
++/** 완성 카드 표시값(2026-11-25 MOV-M2-1-UI) — 인코딩 전 최종 혼합 PCM 기준(MP4 실측 아님) */
++export type LoudnessReport =
++  | { kind: "measured"; lufs: number; samplePeakDb: number | null; target: number; gainDb: number; reachedTarget: boolean; limitedBy: GainLimit }
++  | { kind: "unmeasurable"; reason: UnmeasurableReason };
++
++/**
++ * 표시값 계산 — 꺼짐·측정 안 함(버퍼 없음)은 null(표시 없음).
++ * 배율을 실제로 적용했으면 **조정 뒤 버퍼를 다시 잰다**(Master msg_0821ab7186d3: 측정값 + dB는 키운 뒤 -70 LUFS 절대 게이트를 새로 넘는 구간이 생기면 틀림).
++ * 배율 1(적용 안 함)이면 기존 측정을 그대로 쓴다. 표시값은 인코딩 전 최종 혼합 PCM 값이며 MP4 실측이 아니다. 상한으로 목표에 못 미쳐도 실제 값만 낸다.
++ * 이 함수는 결과를 보여 줄 화면(보고 콜백)이 있을 때만 부른다 — 묶음 만들기는 부르지 않아 추가 측정 0.
++ */
++export function loudnessReport(stage: LoudnessStage, setting: LoudnessSetting | null | undefined, buffer: LoudnessBuffer | null): LoudnessReport | null {
++  if (setting?.on !== true || !stage.measured) return null;
++  const m = stage.measured;
++  if (m.lufs === null) return { kind: "unmeasurable", reason: m.unmeasurable ?? "silent" };
++  const gainDb = stage.applied && stage.plan ? stage.plan.gainDb : 0;
++  let after: LoudnessResult = m;
++  if (stage.applied && buffer) {
++    const chs: Float32Array[] = [];
++    for (let k = 0; k < buffer.numberOfChannels; k++) chs.push(buffer.getChannelData(k));
++    after = measureLoudness(chs, buffer.sampleRate);
++  }
++  if (after.lufs === null) return { kind: "unmeasurable", reason: after.unmeasurable ?? "silent" };
++  return {
++    kind: "measured", lufs: after.lufs, samplePeakDb: after.samplePeakDb,
++    target: setting.target, gainDb, reachedTarget: Math.abs(after.lufs - setting.target) < 0.05,
++    limitedBy: stage.plan?.limitedBy ?? "target",
++  };
++}
++
++/** 배율을 곱한 새 채널 배열(입력은 바꾸지 않음, 길이·채널 수 그대로) */
++export function applyGain(channels: Float32Array[], gain: number): Float32Array[] {
++  // 배율이 유한한 양수가 아니면 그대로(복사본) — 잘못된 배율로 소리를 망치지 않게
++  if (!Number.isFinite(gain) || gain <= 0) gain = 1;
++  return channels.map((ch) => { const out = new Float32Array(ch.length); for (let i = 0; i < ch.length; i++) out[i] = ch[i] * gain; return out; });
++}
+diff --git a/src/lib/render/export.ts b/src/lib/render/export.ts
+index 8eb112f840791117d9dd0926fe503e4f61bdfcdb..d3d17e2945be9254c9dfb25c185b9d0b731423c8 100644
+--- a/src/lib/render/export.ts
++++ b/src/lib/render/export.ts
+@@ -3,6 +3,7 @@ import { sceneVoices, type Bg, type ShortsScript } from "@/lib/script";
+ import { normalizeAudio } from "@/lib/voice";
+ import { FPS, H, LEAD, W, bgFor, loadFontsFor, normalizeDesign, renderFrame, segmentAt, timeline } from "@/lib/render/scene";
+ import { MP4_AUDIO_RATE, assertWebCodecs, encodeMp4, mixVoiceAndBgm, type ExportProgress, type VoiceClip } from "@/lib/render/mp4Encoder";
++import { applyLoudnessToBuffer, loudnessReport, type LoudnessReport } from "@/lib/audio/loudness";
+ import { addCues, estimateBeats, sfxCues, snapToBeat } from "@/lib/sfx";
+ import { PRODUCT_TEMPLATES } from "@/lib/productTemplates";
+ 
+@@ -50,6 +51,8 @@ async function syncVideo(v: HTMLVideoElement, t: number): Promise<void> {
+ export async function exportMp4(o: {
+   script: ShortsScript; media: (bg: Bg) => CanvasImageSource | null; audioUrls: Record<string, string>;
+   onProgress: (p: ExportProgress) => void; signal: AbortSignal;
++  /** 2026-11-25 M2-1-UI 선택: 소리 크기 맞춤 결과(켜진 경우만 값, 꺼짐은 null). 인코딩 전에 불리므로 표시는 Blob을 받은 뒤에 할 것 */
++  onLoudness?: (r: LoudnessReport | null) => void;
+ }): Promise<Blob> {
+   assertWebCodecs();
+   const s = o.script, d = normalizeDesign(s.design as never); const { segs, total } = timeline(s);
+@@ -63,6 +66,10 @@ export async function exportMp4(o: {
+   let audio = await mixVoiceAndBgm({ total, voices, bgm: bgm && urls[bgm.path] ? { src: urls[bgm.path], volume: bgm.volume } : null, onStatus: (status) => o.onProgress({ pct: 3, status }) });
+   stop();
+   audio = await withSfx(s, segs, total, audio, bgm && urls[bgm.path] ? urls[bgm.path] : null, (status) => o.onProgress({ pct: 4, status }));
++  // 2026-11-25 M2-1: 효과음까지 섞은 최종 버퍼에 소리 크기 맞춤 — 회원이 켠 경우만(기본 끔), 같은 버퍼 그대로(길이·채널·표본률 불변)
++  const loudSetting = normalizeAudio(s.audio).loudness;
++  const loudStage = applyLoudnessToBuffer(audio, loudSetting);
++  if (o.onLoudness) o.onLoudness(loudnessReport(loudStage, loudSetting, audio)); // 화면이 결과를 받을 때만 표시값 계산(묶음은 추가 측정 0)
+ 
+   const touched = new Set<HTMLVideoElement>();
+   const local = await localVideos(s, segs, o.media, (status) => o.onProgress({ pct: 4, status })); stop();
+diff --git a/src/lib/voice.ts b/src/lib/voice.ts
+index 40de9108f45c8bfbcbe9cbb256d094348bbb5a4a..a7228efa658a4b6fed5be98d34103faf9dc32275 100644
+--- a/src/lib/voice.ts
++++ b/src/lib/voice.ts
+@@ -50,7 +50,12 @@ export interface AudioSettings {
+   bgm?: { path: string; name: string; volume: number };
+   /** v1.57 효과음(코드로 합성, src/lib/sfx.ts) — MP4에만 들어간다 */
+   sfx?: { on: boolean; volume: number };
++  /** 2026-11-25 M2-1 완성 영상 소리 크기 맞춤(src/lib/audio/loudness.ts) — MP4에만, 기본 끔, 켜면 목표 -14 LUFS */
++  loudness?: { on: boolean; target: number };
+ }
++
++/** 소리 크기 맞춤 목표 허용 범위(LUFS)·기본값 — 샘플 피크 -1 dBFS·최대 +12 dB는 측정 모듈 LOUDNESS_DEFAULTS 그대로 */
++export const LOUDNESS_TARGET = { min: -24, max: -8, default: -14 } as const;
+ export const DEFAULT_AUDIO: AudioSettings = { ...DEFAULT_TTS, speed: 1.05, tone: "밝고 친근한 한국어 쇼츠 내레이션. 또렷하고 리듬감 있게.", captions: { on: true, style: "band", y: 380, size: 1, voiceOnly: true } };
+ 
+ // 말 빠르기 허용 범위(ElevenLabs 0.7~1.2, 무료 음성 0.9~1.5)
+@@ -70,6 +75,11 @@ export function normalizeAudio(a: Partial<AudioSettings> | undefined): AudioSett
+     captions: { on: c.on !== false, style: c.style && c.style in CAPTION_STYLES ? c.style : "band", y: typeof c.y === "number" ? Math.min(1500, Math.max(160, c.y)) : 380, size: typeof c.size === "number" ? Math.min(1.6, Math.max(0.7, c.size)) : 1, voiceOnly: c.voiceOnly !== false },
+     sfx: { on: a?.sfx?.on === true, volume: typeof a?.sfx?.volume === "number" ? Math.min(1, Math.max(0, a.sfx.volume)) : 0.5 },
+     bgm: a?.bgm?.path ? { path: a.bgm.path, name: String(a.bgm.name ?? "배경음악").slice(0, 80), volume: typeof a.bgm.volume === "number" ? Math.min(1, Math.max(0, a.bgm.volume)) : 0.35 } : undefined,
++    // 기존·새 대본 모두 설정이 없거나 on이 true가 아니면 끔(명시적으로 켠 경우만), 목표는 유한한 수만 -24~-8로
++    loudness: {
++      on: a?.loudness?.on === true,
++      target: typeof a?.loudness?.target === "number" && Number.isFinite(a.loudness.target) ? Math.min(LOUDNESS_TARGET.max, Math.max(LOUDNESS_TARGET.min, a.loudness.target)) : LOUDNESS_TARGET.default,
++    },
+   };
+ }
+ 
+diff --git a/tests/loudness.test.ts b/tests/loudness.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..1d6778de228a7c68331e725515d4cb903d12b9a7
+--- /dev/null
++++ b/tests/loudness.test.ts
+@@ -0,0 +1,160 @@
++// 공용 모듈 browser-loudness 집중 합성 시험 (2026-11-25, 영상 자동화 플랜 M2-1, Master msg_dbb6dea31c9d)
++import test from "node:test";
++import assert from "node:assert/strict";
++import { LOUDNESS_DEFAULTS, applyGain, gainForTarget, kWeighting, measureLoudness, samplePeak } from "../src/lib/audio/loudness.ts";
++
++const sine = (peakDb: number, seconds: number, rate = 48000, hz = 997) => {
++  const a = Math.pow(10, peakDb / 20), n = Math.round(seconds * rate), x = new Float32Array(n);
++  for (let i = 0; i < n; i++) x[i] = a * Math.sin((2 * Math.PI * hz * i) / rate);
++  return x;
++};
++const near = (v: number | null, want: number, tol: number, why: string) => { assert.ok(v !== null, `${why}: null`); assert.ok(Math.abs((v as number) - want) <= tol, `${why}: ${v} ≠ ${want}±${tol}`); };
++
++// 참조 실측(재실행하지 않음): Master msg_624821fb43ef, Windows ffmpeg ebur128, 997Hz·48kHz·4초·채널별 같은 피크
++const REF = [
++  { peakDb: 0, ch: 1, lufs: -3.0 }, { peakDb: 0, ch: 2, lufs: 0.0 },
++  { peakDb: -20, ch: 1, lufs: -23.0 }, { peakDb: -20, ch: 2, lufs: -20.0 },
++];
++
++test("참조 사인파 4종: ffmpeg ebur128 실측과 ±0.1 LU", () => {
++  for (const r of REF) {
++    const x = sine(r.peakDb, 4);
++    const m = measureLoudness(Array.from({ length: r.ch }, () => x), 48000);
++    near(m.lufs, r.lufs, 0.1, `${r.peakDb} dBFS ${r.ch}채널`);
++  }
++});
++
++test("모노와 같은 신호 스테레오는 약 3 LU 차이", () => {
++  const x = sine(-10, 4);
++  const mono = measureLoudness([x], 48000).lufs!, st = measureLoudness([x, x], 48000).lufs!;
++  near(st - mono, 3.01, 0.02, "차이");
++});
++
++test("다른 표본률(44.1kHz)도 같은 값(필터 계수 재계산)", () => {
++  near(measureLoudness([sine(-20, 4, 44100)], 44100).lufs, -23.0, 0.1, "44.1kHz 모노");
++  const [s48] = kWeighting(48000); // 48kHz 표준 표 값
++  near(s48.b0, 1.53512485958697, 1e-9, "1단 b0"); near(s48.a1, -1.69065929318241, 1e-9, "1단 a1");
++});
++
++test("무음: 측정 불가 → 배율 1", () => {
++  const m = measureLoudness([new Float32Array(48000 * 2)], 48000);
++  assert.equal(m.lufs, null); assert.equal(m.samplePeak, 0); assert.equal(m.samplePeakDb, null);
++  assert.deepEqual(gainForTarget(m), { gain: 1, gainDb: 0, limitedBy: "unmeasurable" });
++});
++
++test("400ms 경계: 399ms 측정 불가, 400ms 블록 1개", () => {
++  const short = measureLoudness([sine(-20, 0.399)], 48000);
++  assert.equal(short.lufs, null); assert.equal(short.blocks, 0);
++  const one = measureLoudness([sine(-20, 0.4)], 48000);
++  assert.equal(one.blocks, 1); assert.notEqual(one.lufs, null);
++  assert.equal(measureLoudness([sine(-20, 0.5)], 48000).blocks, 2);
++});
++
++test("게이트: 절대(-70) 아래 무음 구간·상대(-10 LU) 아래 작은 구간은 빠짐", () => {
++  const tone = sine(-20, 2), quiet = sine(-60, 2), joined = new Float32Array(tone.length * 2);
++  // 경계에 걸친 블록(소리 일부만 든 400ms)은 게이트를 통과해 평균에 들어가 조금 낮아진다(BS.1770 표준 동작, 실측 약 -23.35) → ±0.5
++  joined.set(tone); joined.set(new Float32Array(tone.length), tone.length); // 뒤 2초 무음
++  near(measureLoudness([joined], 48000).lufs, -23.0, 0.5, "뒤 무음");
++  joined.set(quiet, tone.length); // 뒤 2초 -60 dBFS
++  near(measureLoudness([joined], 48000).lufs, -23.0, 0.5, "뒤 작은 소리");
++  // 게이트가 없으면(소리 2초 + 무음 2초를 그냥 평균) 약 -26이 되므로 게이트가 작동한 것
++  assert.ok(measureLoudness([joined], 48000).lufs! > -24);
++});
++
++test("피크 제한: 조용한 소리 + 큰 표본 하나 → 샘플 피크 -1 dBFS를 넘지 않음", () => {
++  const x = sine(-30, 4); x[1000] = 0.9;
++  const m = measureLoudness([x, x], 48000);
++  const g = gainForTarget(m);
++  assert.equal(g.limitedBy, "peak");
++  const out = applyGain([x, x], g.gain);
++  assert.ok(samplePeak(out) <= Math.pow(10, -1 / 20) + 1e-6, `${samplePeak(out)}`);
++});
++
++test("최대 키움 +12 dB에서 멈춤", () => {
++  const m = measureLoudness([sine(-50, 4)], 48000);
++  const g = gainForTarget(m);
++  assert.equal(g.limitedBy, "max"); near(g.gainDb, 12, 1e-9, "dB");
++});
++
++test("이미 목표 근처면 배율 ≈ 1, 너무 크면 줄임, 목표값 바꾸면 그만큼", () => {
++  const x = sine(-11, 4); // 모노 -14.0 근처
++  const m = measureLoudness([x], 48000);
++  near(gainForTarget(m).gainDb, 0, 0.1, "≈0");
++  assert.ok(gainForTarget(measureLoudness([sine(-1, 4), sine(-1, 4)], 48000)).gainDb < 0);
++  const d16 = gainForTarget(m, { ...LOUDNESS_DEFAULTS, target: -16 }).gainDb, d12 = gainForTarget(m, { ...LOUDNESS_DEFAULTS, target: -12 }).gainDb;
++  near(d12 - d16, 4, 1e-9, "-12 대 -16");
++});
++
++test("입력 불변·채널 수와 길이 유지", () => {
++  const a = sine(-20, 1), b = sine(-26, 1), ca = a.slice(), cb = b.slice();
++  measureLoudness([a, b], 48000);
++  const out = applyGain([a, b], 2);
++  assert.deepEqual(a, ca); assert.deepEqual(b, cb);
++  assert.equal(out.length, 2); assert.equal(out[0].length, a.length); assert.equal(out[1].length, b.length);
++  assert.ok(Math.abs(out[0][100] - a[100] * 2) < 1e-6);
++});
++
++test("빈 입력·0 표본률은 측정 불가", () => {
++  assert.equal(measureLoudness([], 48000).lufs, null);
++  assert.equal(measureLoudness([sine(-20, 1)], 0).lufs, null);
++});
++
++// Master 재현 msg_b3215b3d78cb: Float32Array(4)·0.1Hz → RangeError, 3채널도 수치가 나옴
++test("입력 경계: 잘못된 입력은 예외 없이 측정 불가·배율 1(할당·필터 전)", () => {
++  const bad = (ch: unknown, rate: unknown, why: string) => {
++    const m = measureLoudness(ch as Float32Array[], rate as number);
++    assert.equal(m.lufs, null, why); assert.equal(m.unmeasurable, why.split(":")[0]);
++    assert.deepEqual(gainForTarget(m), { gain: 1, gainDb: 0, limitedBy: "unmeasurable" });
++  };
++  bad([new Float32Array(4)], 0.1, "rate: 0.1Hz");
++  for (const r of [0, -48000, 7999, 192001, Number.NaN, Number.POSITIVE_INFINITY, "48000"]) bad([sine(-20, 1)], r, `rate: ${String(r)}`);
++  const x = sine(-20, 1);
++  bad([x, x, x], 48000, "channels: 3채널");
++  bad([], 48000, "channels: 0채널");
++  bad([Array.from(x)], 48000, "channels: 일반 배열");
++  bad(null, 48000, "channels: null");
++  bad([x, x.subarray(0, x.length - 1)], 48000, "length: 길이 다름");
++  bad([new Float32Array(0)], 48000, "length: 0표본");
++  const nan = x.slice(); nan[10] = Number.NaN; bad([nan], 48000, "nonfinite: NaN");
++  const inf = x.slice(); inf[10] = Number.POSITIVE_INFINITY; bad([x, inf], 48000, "nonfinite: Infinity");
++});
++
++test("입력 경계: 지원 범위 끝값과 기존 유효 입력은 그대로 측정", () => {
++  for (const r of [8000, 44100, 48000, 96000, 192000]) assert.notEqual(measureLoudness([sine(-20, 1, r, 440)], r).lufs, null, `${r}Hz`);
++  assert.equal(measureLoudness([sine(-20, 0.3)], 48000).unmeasurable, "short");
++  assert.equal(measureLoudness([new Float32Array(48000)], 48000).unmeasurable, "silent");
++  assert.equal(measureLoudness([sine(-20, 4)], 48000).unmeasurable, undefined);
++  near(measureLoudness([sine(-20, 4), sine(-20, 4)], 48000).lufs, -20.0, 0.1, "스테레오 그대로");
++});
++
++// Mac·Master 재현 msg_1c72f9e4712b: 빈 슬롯은 every가 건너뛰어 TypeError
++test("입력 경계: 채널 배열의 빈 슬롯(처음·끝)은 channels·측정 불가·배율 1", () => {
++  const x = sine(-20, 1);
++  const cases: [unknown, string][] = [
++    [Array(1), "Array(1)"],
++    [Object.assign(Array(2), { 0: x }), "끝 슬롯 빔"],
++    [Object.assign(Array(2), { 1: x }), "처음 슬롯 빔"],
++    [Array(2), "두 슬롯 모두 빔"],
++  ];
++  for (const [ch, why] of cases) {
++    let m;
++    assert.doesNotThrow(() => { m = measureLoudness(ch as Float32Array[], 48000); }, why);
++    assert.equal(m!.lufs, null, why); assert.equal(m!.unmeasurable, "channels", why);
++    assert.deepEqual(gainForTarget(m!), { gain: 1, gainDb: 0, limitedBy: "unmeasurable" }, why);
++  }
++});
++
++test("입력 경계 회귀: 정상 44.1kHz·48kHz 모노·스테레오는 그대로", () => {
++  near(measureLoudness([sine(-20, 4, 44100)], 44100).lufs, -23.0, 0.1, "44.1k 모노");
++  near(measureLoudness([sine(-20, 4, 44100), sine(-20, 4, 44100)], 44100).lufs, -20.0, 0.1, "44.1k 스테레오");
++  near(measureLoudness([sine(-20, 4)], 48000).lufs, -23.0, 0.1, "48k 모노");
++  near(measureLoudness([sine(-20, 4), sine(-20, 4)], 48000).lufs, -20.0, 0.1, "48k 스테레오");
++});
++
++test("applyGain: 잘못된 배율은 그대로(복사본)", () => {
++  const x = sine(-20, 0.5);
++  for (const g of [Number.NaN, Number.POSITIVE_INFINITY, 0, -1]) {
++    const out = applyGain([x], g);
++    assert.deepEqual(out[0], x); assert.notEqual(out[0], x);
++  }
++});
+diff --git a/tests/loudnessExport.test.ts b/tests/loudnessExport.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..89889c702481cbb809013b43a8062ea1865e1dbd
+--- /dev/null
++++ b/tests/loudnessExport.test.ts
+@@ -0,0 +1,195 @@
++// M2-1 원스톱 공통 출력 연결(2026-11-25, Master msg_d2610ca20bb0·msg_3e3d660e1e9c MOV-M2-1-EXPORT)
++// 설정 정규화 · 최종 혼합 버퍼 적용(applyLoudnessToBuffer) · export.ts 호출 순서와 진입점
++import test from "node:test";
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++import { LOUDNESS_TARGET, normalizeAudio } from "../src/lib/voice.ts";
++import { applyLoudnessToBuffer, loudnessReport, measureLoudness, samplePeak } from "../src/lib/audio/loudness.ts";
++
++const sine = (peakDb: number, seconds: number, rate = 48000, hz = 997) => {
++  const a = Math.pow(10, peakDb / 20), n = Math.round(seconds * rate), x = new Float32Array(n);
++  for (let i = 0; i < n; i++) x[i] = a * Math.sin((2 * Math.PI * hz * i) / rate);
++  return x;
++};
++const near = (v: number | null, want: number, tol: number, why: string) => { assert.ok(v !== null, `${why}: null`); assert.ok(Math.abs((v as number) - want) <= tol, `${why}: ${v} ≠ ${want}±${tol}`); };
++
++// ── 설정 정규화 ──
++test("설정 없음(기존 대본)·빈 설정은 끔, 목표 -14", () => {
++  assert.deepEqual(normalizeAudio(undefined).loudness, { on: false, target: -14 });
++  assert.deepEqual(normalizeAudio({}).loudness, { on: false, target: -14 });
++  assert.deepEqual(normalizeAudio({ loudness: undefined }).loudness, { on: false, target: -14 });
++});
++
++test("명시적으로 true일 때만 켬", () => {
++  assert.equal(normalizeAudio({ loudness: { on: true, target: -14 } }).loudness?.on, true);
++  for (const on of [false, "true", 1, null, undefined]) assert.equal(normalizeAudio({ loudness: { on, target: -14 } as never }).loudness?.on, false, String(on));
++});
++
++test("목표값: 범위 -24~-8로 자르고, 숫자 아니면 -14", () => {
++  assert.equal(LOUDNESS_TARGET.default, -14);
++  const t = (target: unknown) => normalizeAudio({ loudness: { on: true, target } as never }).loudness?.target;
++  assert.equal(t(-16), -16); assert.equal(t(-30), -24); assert.equal(t(0), -8);
++  for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, "-12", null]) assert.equal(t(bad), -14, String(bad));
++});
++
++test("다른 소리 설정은 그대로(회귀)", () => {
++  const a = normalizeAudio({ sfx: { on: true, volume: 0.4 }, bgm: { path: "u/bgm/a.mp3", name: "곡", volume: 0.2 } });
++  assert.deepEqual(a.sfx, { on: true, volume: 0.4 });
++  assert.deepEqual(a.bgm, { path: "u/bgm/a.mp3", name: "곡", volume: 0.2 });
++  assert.equal(normalizeAudio(undefined).sfx?.on, false);
++  assert.equal(normalizeAudio(undefined).bgm, undefined);
++});
++
++// ── 최종 혼합 버퍼 적용 ──
++const fakeBuffer = (chs: Float32Array[], rate = 48000) => {
++  let reads = 0;
++  return {
++    numberOfChannels: chs.length, sampleRate: rate, length: chs[0]?.length ?? 0,
++    getChannelData(k: number) { reads++; return chs[k]; },
++    get reads() { return reads; },
++  };
++};
++
++test("버퍼 적용: 끔·설정 없음·null 버퍼는 측정 0(표본 읽기 0)·그대로", () => {
++  const x = sine(-30, 2), copy = x.slice();
++  for (const setting of [undefined, null, { on: false, target: -14 }, { on: "true", target: -14 } as never, normalizeAudio(undefined).loudness]) {
++    const b = fakeBuffer([x, x]);
++    assert.deepEqual(applyLoudnessToBuffer(b, setting), { applied: false, measured: null, plan: null });
++    assert.equal(b.reads, 0); assert.deepEqual(x, copy);
++  }
++  assert.deepEqual(applyLoudnessToBuffer(null, { on: true, target: -14 }), { applied: false, measured: null, plan: null });
++});
++
++test("버퍼 적용: 켜면 같은 버퍼를 그 자리에서 맞춤(길이·채널·표본률·채널 배열 그대로)", () => {
++  const L = sine(-30, 4), R = sine(-30, 4), len = L.length;
++  const b = fakeBuffer([L, R]);
++  const r = applyLoudnessToBuffer(b, normalizeAudio({ loudness: { on: true, target: -14 } }).loudness);
++  assert.equal(r.applied, true); assert.equal(r.plan?.limitedBy, "max"); // 약 -27 LUFS → +12 dB 상한
++  assert.equal(b.getChannelData(0), L); assert.equal(b.getChannelData(1), R);
++  assert.equal(L.length, len); assert.equal(b.numberOfChannels, 2); assert.equal(b.sampleRate, 48000);
++  near(measureLoudness([L, R], 48000).lufs, r.measured!.lufs! + 12, 0.01, "+12 dB 뒤");
++});
++
++test("버퍼 적용: 목표값(-16)을 따르고 샘플 피크 상한 -1 dBFS를 지킴", () => {
++  const x = sine(-20, 4), y = x.slice();
++  applyLoudnessToBuffer(fakeBuffer([x, y]), { on: true, target: -16 });
++  near(measureLoudness([x, y], 48000).lufs, -16, 0.05, "-16");
++  assert.ok(samplePeak([x, y]) <= Math.pow(10, -1 / 20) + 1e-6);
++});
++
++test("버퍼 적용: 측정 불가(무음·짧음·3채널)와 배율 1은 표본 쓰기 없음", () => {
++  for (const chs of [[new Float32Array(48000), new Float32Array(48000)], [sine(-20, 0.3)], [sine(-20, 1), sine(-20, 1), sine(-20, 1)]]) {
++    const before = chs.map((c) => c.slice());
++    const r = applyLoudnessToBuffer(fakeBuffer(chs), { on: true, target: -14 });
++    assert.equal(r.applied, false); assert.equal(r.plan?.limitedBy, "unmeasurable");
++    chs.forEach((c, k) => assert.deepEqual(c, before[k]));
++  }
++  const x = sine(-20, 4), y = x.slice(), keep = x.slice();
++  const r = applyLoudnessToBuffer(fakeBuffer([x, y]), { on: true, target: measureLoudness([x, y], 48000).lufs! });
++  assert.equal(r.applied, false); assert.deepEqual(x, keep);
++});
++
++// ── 호출 순서·진입점(소스 구조 확인 — export.ts는 @/ 경로라 node 시험에서 직접 불러오지 않음) ──
++const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
++
++test("export.ts: withSfx 뒤·encodeMp4 앞 한 곳에서만 적용, 설정은 normalizeAudio에서", () => {
++  const e = src("src/lib/render/export.ts");
++  const body = e.slice(e.indexOf("export async function exportMp4"), e.indexOf("async function withSfx"));
++  const sfx = body.indexOf("await withSfx("), setting = body.indexOf("const loudSetting = normalizeAudio(s.audio).loudness"), apply = body.indexOf("applyLoudnessToBuffer(audio, loudSetting)"), enc = body.indexOf("encodeMp4({");
++  assert.ok(sfx > 0 && setting > sfx && apply > setting && enc > apply, `${sfx} ${setting} ${apply} ${enc}`);
++  assert.equal(e.split("applyLoudnessToBuffer(").length - 1, 1, "호출은 한 곳");
++  // 결과는 선택 콜백으로만(반환 Blob 계약 그대로)
++  assert.ok(body.includes("const loudStage = applyLoudnessToBuffer(audio, loudSetting)"));
++  assert.ok(body.includes("if (o.onLoudness) o.onLoudness(loudnessReport(loudStage, loudSetting, audio))"), "콜백 있을 때만 표시값 계산");
++  assert.ok(e.includes("}): Promise<Blob> {"));
++});
++
++// ── 완성 카드 표시값(MOV-M2-1-UI) ──
++const reportOf = (chs: Float32Array[] | null, setting: { on: boolean; target: number }) => {
++  const b = chs ? fakeBuffer(chs) : null;
++  return loudnessReport(applyLoudnessToBuffer(b, setting), setting, b);
++};
++test("표시값: 꺼짐·측정 안 함은 표시 없음(null)", () => {
++  const x = sine(-30, 2);
++  assert.equal(reportOf([x, x], { on: false, target: -14 }), null);
++  assert.equal(reportOf(null, { on: true, target: -14 }), null);
++});
++
++test("표시값: 측정 불가는 이유만(무음·짧음·채널)", () => {
++  const on = { on: true, target: -14 };
++  const r = (chs: Float32Array[]) => reportOf(chs, on);
++  assert.deepEqual(r([new Float32Array(48000), new Float32Array(48000)]), { kind: "unmeasurable", reason: "silent" });
++  assert.deepEqual(r([sine(-20, 0.3)]), { kind: "unmeasurable", reason: "short" });
++  assert.deepEqual(r([sine(-20, 1), sine(-20, 1), sine(-20, 1)]), { kind: "unmeasurable", reason: "channels" });
++});
++
++test("표시값: 조정 뒤 실제 값 = 버퍼를 다시 잰 값(목표 도달)", () => {
++  const on = { on: true, target: -16 };
++  const x = sine(-20, 4), y = x.slice();
++  const rep = reportOf([x, y], on);
++  assert.equal(rep?.kind, "measured");
++  if (rep?.kind !== "measured") return;
++  const again = measureLoudness([x, y], 48000);
++  near(rep.lufs, again.lufs!, 0.01, "통합"); near(rep.samplePeakDb, again.samplePeakDb!, 0.01, "피크");
++  assert.equal(rep.reachedTarget, true); assert.equal(rep.target, -16);
++});
++
++test("표시값: 피크·최대 상한으로 목표에 못 미치면 실제 값과 사유만", () => {
++  const on = { on: true, target: -14 };
++  const quiet = sine(-30, 4); quiet[1000] = 0.9; // 피크 상한
++  const p = reportOf([quiet, quiet.slice()], on);
++  assert.ok(p?.kind === "measured" && !p.reachedTarget && p.limitedBy === "peak" && p.lufs < -20);
++  const tiny = sine(-50, 4); // 최대 +12 상한
++  const m = reportOf([tiny], on);
++  assert.ok(m?.kind === "measured" && !m.reachedTarget && m.limitedBy === "max");
++  near(m.kind === "measured" ? m.lufs : null, measureLoudness([tiny], 48000).lufs!, 0.01, "실제 값");
++});
++
++test("표시값: 키운 뒤 -70 LUFS 절대 게이트를 새로 넘는 구간이 있으면 다시 잰 값(측정값 + dB 아님)", () => {
++  const on = { on: true, target: -14 };
++  // 앞 2초 약 -65 LUFS(모노 피크 -62 dBFS), 뒤 2초 약 -72 LUFS(피크 -69 dBFS, 처음엔 절대 게이트 아래) → +12 dB 뒤 둘 다 게이트 위
++  const a = sine(-62, 2), q = sine(-69, 2), x = new Float32Array(a.length + q.length); x.set(a); x.set(q, a.length);
++  const before = measureLoudness([x], 48000).lufs!;
++  const b = fakeBuffer([x]);
++  const st = applyLoudnessToBuffer(b, on);
++  const r = loudnessReport(st, on, b);
++  assert.ok(r?.kind === "measured" && st.plan?.limitedBy === "max");
++  if (r?.kind !== "measured") return;
++  near(r.lufs, measureLoudness([x], 48000).lufs!, 1e-9, "다시 잰 값");
++  assert.ok(Math.abs(r.lufs - (before + 12)) > 1, `측정값+dB ${before + 12} 와 다시 잰 값 ${r.lufs}가 달라야 함`);
++});
++
++test("표시값: 배율 1이면 다시 재지 않고 기존 측정을 씀(표본 읽기 추가 0)", () => {
++  const x = sine(-20, 4), y = x.slice();
++  const target = measureLoudness([x, y], 48000).lufs!;
++  const on = { on: true, target };
++  const b = fakeBuffer([x, y]);
++  const st = applyLoudnessToBuffer(b, on);
++  const readsAfterApply = b.reads;
++  const r = loudnessReport(st, on, b);
++  assert.equal(st.applied, false); assert.equal(b.reads, readsAfterApply, "다시 읽지 않음");
++  assert.ok(r?.kind === "measured"); near(r?.kind === "measured" ? r.lufs : null, target, 1e-9, "기존 측정");
++});
++
++test("RenderView: 켜기·목표 범위·결과 줄, 결과는 성공한 Blob에만 묶음", () => {
++  const v = src("src/components/views/RenderView.tsx");
++  assert.ok(v.includes("data-loudness-toggle") && v.includes("checked={a.loudness?.on === true}"));
++  assert.ok(v.includes("min={LOUDNESS_TARGET.min} max={LOUDNESS_TARGET.max}") && v.includes("target: a.loudness?.target ?? LOUDNESS_TARGET.default"));
++  // 회원에게 보이는 결과 문구: 인코딩 전 기준이라고 밝히고, MP4를 잰 값처럼 쓰지 않음
++  const line = v.slice(v.indexOf("function loudnessLine"), v.indexOf("export function RenderView") > 0 ? v.indexOf("export function RenderView") : v.indexOf("function loudnessLine") + 1200);
++  assert.ok(line.includes("인코딩 전 최종 혼합 기준") && !/MP4[^`]*(측정|잰)/.test(line));
++  const fn = v.slice(v.indexOf("async function makeMp4"), v.indexOf("async function makeMp4") + 2500);
++  const clear = fn.indexOf("setFile((f) =>"), local = fn.indexOf("let loud: LoudnessReport | null = null"), blob = fn.indexOf("await exportMp4("), set = fn.indexOf("blob, loud })");
++  assert.ok(clear > 0 && local > clear && blob > local && set > blob, `${clear} ${local} ${blob} ${set}`);
++  assert.ok(v.includes("{file?.loud && <small data-loudness-result"));
++});
++
++test("단일(RenderView)·묶음(PlanView) 모두 같은 exportMp4를 거친다", () => {
++  assert.ok(src("src/components/views/RenderView.tsx").includes("exportMp4({"));
++  assert.ok(src("src/components/views/PlanView.tsx").includes("exportMp4({"));
++});
++
++test("공용 인코더·미리보기는 소리 크기 코드를 쓰지 않는다", () => {
++  assert.ok(!src("src/lib/render/mp4Encoder.ts").includes("loudness"));
++  assert.ok(!src("src/components/ui/useAudio.ts").includes("loudness"));
++});
