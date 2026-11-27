@@ -273,6 +273,7 @@ function ui(t, { versioned = false, applyFails = false, applyBlocked = false, fi
     if (url === "/api/character-preview") return keyError
       ? Response.json({ error: "OpenAI API 키를 등록해 주세요.", needApiKey: true }, { status: 400 })
       : Response.json({ imageUrl: previewImage });
+    if (url === "/api/character-options") return Response.json({ look: { gender: "female", hairStyle: "wave_bob", skin: ["freckle"] } });
     if (url.startsWith("/api/library?id=")) {
       return applyFails ? Response.json({ error: "x" }, { status: 503 }) : Response.json({ item: stored, image: previewImage });
     }
@@ -593,4 +594,21 @@ test("랜덤 외형과 출력 설정이 생성 화면에서 동작한다", async
   assert.equal(body.aspectRatio, "1:1");
   assert.equal(body.quality, "2K");
   assert.equal(Object.keys(body.look).length, 8, "외형 7칸 + 피부");
+});
+
+test("적은 글로 외형 옵션 자동 선택: 글이 있어야 켜지고, 받은 옵션을 칸에 채우고 미리보기를 지운다", async (t) => {
+  const w = ui(t);
+  w.attr("data-character-start").onClick();
+  assert.equal(w.attr("data-character-autopick").disabled, true, "글이 없으면 꺼짐");
+  w.change("textarea", "주근깨 있는 웨이브 단발 여자");
+  await w.attr("data-character-preview").onClick();
+  assert.ok(w.find((n) => n.props.alt === "생성한 캐릭터 미리보기"));
+  w.attr("data-character-autopick").onClick();
+  await settle();
+  const sent = w.calls.find((c) => c.url === "/api/character-options");
+  assert.deepEqual(sent.body, { description: "주근깨 있는 웨이브 단발 여자" });
+  assert.equal(w.find((n) => n.props.alt === "생성한 캐릭터 미리보기"), undefined, "옵션이 바뀌면 미리보기를 다시 만든다");
+  await w.attr("data-character-preview").onClick();
+  const body = w.calls.filter((c) => c.url === "/api/character-preview").at(-1).body;
+  assert.deepEqual(body.look, { gender: "female", hairStyle: "wave_bob", skin: ["freckle"] });
 });

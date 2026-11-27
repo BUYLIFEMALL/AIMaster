@@ -69,6 +69,7 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
   const [aspectRatio, setAspectRatio] = useState("3:4");
   const [quality, setQuality] = useState("1K");
   const [needsKey, setNeedsKey] = useState(false);
+  const [textKeyMissing, setTextKeyMissing] = useState(false);
   const [saveUnconfirmed, setSaveUnconfirmed] = useState(false);
   const previewModel = IMAGE_MODELS.find((model) => model.tier === imageModel);
   const [removeId, setRemoveId] = useState("");
@@ -185,6 +186,23 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
     if (!signal?.aborted) setDraft((cur) => cur && { ...cur, image: photo.dataUrl, preview: photo.dataUrl });
   });
 
+  // ✨ 적은 글로 외형 옵션 자동 선택(2026-11-28 주인님) — 회원 본인 글 모델 키로 한 번, 받은 목록 값만 칸에 채운다.
+  const autoPick = () => run("적은 글로 옵션을 고르는 중...", async () => {
+    if (!draft || draft.kind !== "persona" || !draft.note.trim()) return;
+    setNeedsKey(false);
+    const res = await fetch("/api/character-options", {
+      method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" },
+      signal: viewRef.current?.signal, body: JSON.stringify({ description: draft.note }),
+    }).catch(() => null);
+    const data = await res?.json().catch(() => null);
+    if (!res?.ok || !data?.look || typeof data.look !== "object") {
+      if (data?.needApiKey) setTextKeyMissing(true);
+      throw new Error(data?.error || "옵션을 고르지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+    }
+    setTextKeyMissing(false);
+    setDraft((cur) => cur && { ...cur, look: { ...cur.look, ...(data.look as Look) }, ...(mode ? { image: undefined, preview: undefined } : {}) });
+  });
+
   const applySaved = async (id: string, requireImage = false) => {
     const signal = viewRef.current?.signal;
     const data = await request(`/api/library?id=${encodeURIComponent(id)}`);
@@ -277,6 +295,7 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
 
         {error && <p role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">{error}</p>}
         {needsKey && previewModel && <button type="button" onClick={onOpenSettings} className={BUTTON}>{PROVIDER_NAME[previewModel.provider]} API 키 설정 열기</button>}
+        {textKeyMissing && <button type="button" onClick={onOpenSettings} className={BUTTON}>글 모델 API 키 설정 열기</button>}
         {busy && <p role="status" className="text-xs text-pink-300">{busy}</p>}
 
         {draft && (
@@ -368,6 +387,14 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
                 onChange={(e) => {
                   setDraft({ ...draft, note: e.target.value, ...(mode ? { image: undefined, preview: undefined } : {}) });
                 }} className={FIELD} />
+              {draft.kind === "persona" && (
+                <div className="space-y-1">
+                  <button type="button" data-character-autopick disabled={!!busy || !draft.note.trim()} onClick={() => void autoPick()} className={BUTTON}>
+                    ✨ 적은 글로 외형 옵션 자동 선택
+                  </button>
+                  <p className="text-[11px] text-if-muted">대충 원하는 스타일을 적으면 위 외형 옵션을 골라 드립니다. 내 글 모델 API 키로 한 번 호출됩니다.</p>
+                </div>
+              )}
               {draft.kind !== "prompt" && mode !== "description" && history.length > 0 && (
                 <div className="space-y-1.5">
                   <p className="text-[11px] text-if-muted">작업 갤러리에서 {mode === "reference" ? "참고 이미지" : "기준 사진"} 고르기</p>
