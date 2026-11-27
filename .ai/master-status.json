@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T07:51:49.860Z",
+  "checkedAt": "2026-11-27T07:53:06.190Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -8934,10 +8934,11 @@
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "M3 기존 Scribe 합성 응답의 AVS·원스톱 오프라인 변환",
-      "status": "in_progress",
-      "delivery": "owner_offline_start_reported",
-      "next": "기존 응답만 쓰는 순수 변환의 결과와 제품 조건을 보고한다. 제공자 호출·제품 반영은 별도다.",
-      "evidence": "msg_d8bf52c9e3da, ownership reservation ef88a747f. Read existing synthetic evidence only, no repeat dispatch."
+      "status": "done",
+      "delivery": "offline_response_mapping_six_cases_and_release_verified",
+      "next": "제품 모델 선택·연결 범위의 결정 이후 별도 작업. 다음 공유 순서는 AIF 단계 C 해제 뒤 MVS 한 파일이다.",
+      "evidence": "msg_d8bf52c9e3da, ownership reservation ef88a747f. Read existing synthetic evidence only, no repeat dispatch. msg_dbfd49cfda6b confirmed 6/6 with existing 60-second response, 9 AVS segments, 58 words and 169 OneStop chars. Document SHA-256 1f4df2849fa5dc831977b70f27f79bd98a7af28c660fb469dde5118d6a750eae, runner 81ff6785f263c7bb1ec994e819d5162a3383e533a8ab2c114069fefd6fde2290 and TAP 8f0284b7ea3152e4c617574fcf25482304b39f67403e70d11e5cbc47fe30e05b verified. Release 9504190e3. No provider replay or product hookup.",
+      "sha": "581af91be4243368526f63f8e1ab3d75ef3e4037"
     },
     {
       "task_id": "OPS-TEST-ROLE-ROUTING-20261127",
