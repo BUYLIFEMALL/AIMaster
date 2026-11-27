@@ -3715,3 +3715,10 @@ Orca가 접수한 후속 지시의 담당자 수락·착수는 회신으로 확�
 - Music의 합성 launcher 패치와 로그 지문을 확인했다. 담당 NTFS 시험은 DOS 대조·volume GUID·자식 종료 3/3, 보호 기능 회귀 2/2다(`msg_27b0205066b7`). 실제 helper 연결·제품 서명과 설치 신뢰·broker 강제 종료 수명 검증이 남았다.
 - **정산 0111 로컬 반영 점유.** `CC-B2B-BACK-01`만 `mall-builder/supabase/migrations/0111_supplier_settlement_lock.sql` 한 경로를 신규 반영한다. 기준 migration 트리 `7251c62e6bbcd469da30817f172b40f528a3a6d4`, 후보 SHA-256 `04eb3c74484b2591371572c967d1c98e422302d290789c6e8b25bcb832fc29ba`, 기대 blob `41056a3213f34ae11ec44939fed4b96bd39510fd`. 담당 합성 5/5와 Mac 독립 근거 대조를 확인했다(`msg_b4343937bdfe`, `msg_e0eaf97f598a`). 착수 직전 경로·번호·공유 작업자를 재확인하고 단일 경로 커밋과 해제를 보고한다. Lab·운영 SQL 적용과 실제 Data API 거래 검증은 별도다.
 - Admin Codex-test는 고정 MVS v1.33의 격리 렌더·저장·보관함 재생과 세 파일의 동일 SHA-256을 확인했다(`msg_82f773e6deb0`, `5b29617bc`). Admin Edge와 삭제 버튼은 미실행이다. AVS M2-2는 고정 후보 검수용 `/edit` 주소·로컬 인증·합성 2트랙 편집본이 없어 Edge 확인을 재개하지 못했다(`msg_275a2b38fea1`).
+
+### 2026-11-27 13:40 KST — 후속 작업 전달
+
+- **Codex-sns.** AIF v1.41 `dpl_DN1sEnTUzx2CMbEXQee6M2wKgHYp` Ready, 소스 377/377, 비로그인 route 401을 접수했다. 후보 인증 UI는 Vercel SSO에서 멈췄다. 기존 승인 범위에서 동일 배포 ID 공개 전환과 지정 시험 계정의 무과금 두 모드 화면 검수를 배정했다(`msg_fa50dea86693`, `msg_4433ea6afd9d`, `msg_b0147ed4b5a3`). 배정 시 운영 alias는 v1.40이었다. 별도의 v1.40 모델 시험은 모델별 1회, 세 응답 200이다. Seedream의 편집 지시 반영과 Z-Image의 약한 변경은 담당 관찰이며 실제 청구액과 전신 동작은 미확인이다(`msg_350d8e6b2983`, `msg_f467c6d44a66`).
+- **Codex-backend·Music.** 정산 0111의 등록 `fd44b85a5`에 따라 SQL 한 파일을 로컬 반영으로 전달했다(`msg_ce2981b0ded7`). Music에는 launcher의 broker 강제 종료 때 합성 자식과 잠금 수명을 검증하도록 전달했다(`msg_9f4b903e9eee`).
+- **Video·Blog.** Video는 AVS e93564135의 합성 2트랙과 로컬 인증을 구성해 실제 Edge 편집 흐름을 검수하기로 수락했다(`msg_826b3746ed21`, `msg_9e449c9b3744`). Blog는 사이드바와 기존 Perplexity·Tistory 후보 경로를 읽기 대조하고 다음 안전한 검수를 확인한다(`msg_490e66038386`).
+- **Workspace.** v1.67 고정 후보 `174c14d03`에서 571쪽 합성 ZIP의 격리 서버 가져오기 HTTP 200, 약 111초, 생성 블록 13,691개를 담당이 보고했다(`msg_918cfed085ca`). 운영 570쪽 원본과 실제 페이지 확인은 대기다.
