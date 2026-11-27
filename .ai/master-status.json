@@ -1,8 +1,28 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T07:55:24.266Z",
+  "checkedAt": "2026-11-27T07:58:48.870Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "B2B-NONCARD-PARTIAL-CANCEL-VERSION-BOUNDARY",
+      "owner": "CC-B2B-BACK-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "B2B 비카드 부분 취소 버전·권한 경계",
+      "status": "reviewing",
+      "delivery": "boundary_read_report_verified_followup_queued",
+      "next": "기존 미커밋 주문 UI를 보존하며 신규 migration 번호·카드 의존·격리 첫 범위를 대조한다.",
+      "evidence": "msg_0ee72328a964 report SHA-256 238fc472c99b21c9bfcfe897eb8e6eb3fe216ad70d4f17a3ed77e695dafd4414, follow-up msg_cd668cf9f264 queued due to unsent terminal text."
+    },
+    {
+      "task_id": "B2B-FRONT-LOCAL-CANDIDATE-INPUT-RECONCILIATION",
+      "owner": "CC-B2B-FRONT-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "B2B 프런트 v1.16 기준 기존 후보 입력 대조",
+      "status": "in_progress",
+      "delivery": "front_owner_autonomous_read_only_start_reported",
+      "next": "기존 18후보 및 모바일·홈 탭을 v1.16 기록에 대조한 결과를 받는다. 실화면 승인·장비는 별도다.",
+      "evidence": "msg_920aab998f9e. Read/temporary Git index only; no duplicate dispatch."
+    },
     {
       "task_id": "ENGINE-089-STARTUP-PRODUCT-READ-1B",
       "owner": "CC-MUSIC-01",
@@ -25,7 +45,7 @@
       "title": "공용 엔진 0.8.9 Windows 포장 검수안",
       "sha": "2440ff25c",
       "next": "포장 구성 변경 범위는 별도 Master 배정 전까지 대기한다. 기준 2440ff25c의 package 0.8.8·lockfile metadata 0.7.5 불일치, builder 26.18.0, 설치판 QA marker와 실행기 pin 미포함을 확인했다. 제품 바이너리·설치·빌드·배포는 수행하지 않았다.",
-      "evidence": "msg_1122b6cf830f / msg_58b8aa1cf148 / 기준 2440ff25c Legacy image/eCommerce handoff term_59501d78-df62-4a66-ad1c-b58c719db022 sent read-only baseline msg_7728d4327b55: both 0.8.8 manifests HTTP 200 with same listed hash, image redirect 302, free-music 0.8.5/0.8.6/0.8.8 HEAD 200 and early-byte GET 206 total sizes 111967729/111976749/112064489. Full live binaries not hashed. Current tracked manifest 6b04c03dedc1b63c4b6e740885cef85f61d6d247 and listed 0.8.8 SHA match. Evidence only, no new assignment."
+      "evidence": "msg_1122b6cf830f / msg_58b8aa1cf148 / 기준 2440ff25c Legacy image/eCommerce handoff term_59501d78-df62-4a66-ad1c-b58c719db022 sent read-only baseline msg_7728d4327b55: both 0.8.8 manifests HTTP 200 with same listed hash, image redirect 302, free-music 0.8.5/0.8.6/0.8.8 HEAD 200 and early-byte GET 206 total sizes 111967729/111976749/112064489. Full live binaries not hashed. Current tracked manifest 6b04c03dedc1b63c4b6e740885cef85f61d6d247 and listed 0.8.8 SHA match. Evidence only, no new assignment. msg_317e19c6bc0e owner full HTTP response SHA-256 for Windows public files: 0.8.5 eac2cc569435b79917f9893d456dcc011b64b1b1395e2162f70a21d9f99c0b1e; 0.8.6 c41093caeff0d7c8df5ef05df32414ee28677a63c8a1843077091b940315af41; 0.8.8 2af843dc03cef587cf6b35f8073280f89b9f83983cfe8c7e5d1b6317544e445c. 3/3 match known local copies per worker. No installer run."
     },
     {
       "task_id": "MOV-MVS-ARCHIVE-300-QA",
@@ -212,7 +232,18 @@
       "delivery": "read_only_report_received",
       "title": "이커머스 미배포 묶음 기존 배정 재개",
       "next": "후보별 검수·자료·빌드 조건 분리. 주문 빠른 기간을 CX-QA-01에 우선 배정.",
-      "evidence": "msg_24704e59eb2c / msg_125ccff22b1a / msg_8a0f68864b10 / msg_be0e530300bf / b38ee7485 / 5c8ce39f1 Codex-ebiz accepted official role at term_c5678ec1-5b91-41e0-bde2-5e24f6f3f7f6, 70dc373d9/c53eaee2f. TEAM existing dirty edits preserved. Separate Q07 repairs b181c096e two image files and adaf54560 release verified msg_45150312c87d; next approved bundle only."
+      "evidence": "msg_24704e59eb2c / msg_125ccff22b1a / msg_8a0f68864b10 / msg_be0e530300bf / b38ee7485 / 5c8ce39f1 Codex-ebiz accepted official role at term_c5678ec1-5b91-41e0-bde2-5e24f6f3f7f6, 70dc373d9/c53eaee2f. TEAM existing dirty edits preserved. Separate Q07 repairs b181c096e two image files and adaf54560 release verified msg_45150312c87d; next approved bundle only. Codex-ebiz image app autonomous prep msg_718c124a82f6 and ownership 2e74c27a3. Shared state clarification separate."
+    },
+    {
+      "task_id": "ECOM-IMAGE-TWO-APP-COMMON-ROLLOUT-PREP",
+      "parent_task_id": "ECOM-PORTFOLIO-RELEASE-GROUPS",
+      "owner": "CC-ECOM-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "이미지 변환·스타일 분석기 공통 배포 준비",
+      "status": "reviewing",
+      "delivery": "owner_autonomous_prep_shared_wip_scope_reconciliation_pending",
+      "next": "기존 8경로 공유 미커밋과 현재 쓰기 상태를 확인하고 격리 후보·검수를 회수한다. 키트와 배포는 별도다.",
+      "evidence": "msg_718c124a82f6, reservation 2e74c27a3, eight modified layout/auth paths observed. Reconciliation msg_9cc5250b6ee5."
     },
     {
       "task_id": "AIF-W00-S5-C9K-DESIGN-FOLLOWUP",
@@ -488,11 +519,11 @@
       "owner": "AG-UI-01",
       "reviewer": "CX-MASTER-01",
       "title": "몰 FAQ·공지·문의·후기 조작 요소 4개 격리 검수",
-      "status": "dispatched",
-      "delivery": "four_exact_paths_isolated_candidate_handoff_sent",
+      "status": "reviewing",
+      "delivery": "owner_autonomous_work_report_shared_wip_scope_reconciliation_pending",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/{faq/page.tsx,notices/page.tsx,inquiries/ai-draft.tsx,reviews/page.tsx}",
-      "next": "같은 375px 읽기 전용 합성 조건에서 44px·Tab·라벨과 쓰기/제공자 호출 0을 검수한다.",
-      "evidence": "Current mall tree 25aafe21e2988b245f35551fce8fff13b455235f, exact scopes clean, source notice zero. Preserve shared DeleteButton defaults and reuse optional styling. Sent msg_0f7ba6f3457b."
+      "next": "공유 제품 경로의 기존 변경을 보존하고 현재 수정/쓰기 상태 및 격리 패치를 확인한다. 직접 커밋은 별도다.",
+      "evidence": "Current mall tree 25aafe21e2988b245f35551fce8fff13b455235f, exact scopes clean, source notice zero. Preserve shared DeleteButton defaults and reuse optional styling. Sent msg_0f7ba6f3457b. msg_f0c2c0e782c8 owner autonomous reported possible direct commit despite isolated scope. Four paths observed dirty, safe scope reiterated msg_c34601b0d066. Coupon WIP not touched."
     },
     {
       "task_id": "ECOM-COUPON-BASE-PRICE-NOTICE",
@@ -8143,9 +8174,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "뮤직비디오 보관함 한글 다운로드 파일명 격리 검수",
       "status": "reviewing",
-      "delivery": "isolated_edge_and_single_path_patch_verified_local_queue",
-      "next": "AIF 단계 C의 공유 점유 해제 뒤 한 경로 로컬 반영을 등록한다. 운영 300MB와 다운로드 응답 검수는 후속이다.",
-      "evidence": "msg_ee71a7ffe0ef, existing v1.33 archive report .ai/results/MOV-MVS-ARCHIVE-300-RELEASE-PREP-CC-MOVIE-01.md describes percent-encoded Hangul on actual download. No duplicate dispatch. msg_b530b9ade24b. report 7559c38f9 SHA-256 62d9be01b82dc6547eba3834c30604f570123b847724705e8b1e50e583524ef3, release c42958639 verified. Exact Edge synthetic name and 24B equal, 8/8. Patch 87930ad82942ff3f98e990048ce7170d5680ba5145af3fbdfdf89ee42ae3d8dd, list and Edge JSON confirmed, strict apply check and clean current source. Base 0e49b74604f73ad884c7d3fddd1cff74ada8cd6c → result 45d64c24b25e4946b4e94b2a42f034229f883924. Sidebar released, C exact eleven-file shared scope takes next slot. MVS one-file candidate kept in queue."
+      "delivery": "one_path_ready_shared_writer_reconciliation_pending",
+      "next": "C 해제는 확인했다. AG-UI·ebiz의 공유 편집 상태를 확인한 뒤 Video 한 경로를 전달한다.",
+      "evidence": "msg_ee71a7ffe0ef, existing v1.33 archive report .ai/results/MOV-MVS-ARCHIVE-300-RELEASE-PREP-CC-MOVIE-01.md describes percent-encoded Hangul on actual download. No duplicate dispatch. msg_b530b9ade24b. report 7559c38f9 SHA-256 62d9be01b82dc6547eba3834c30604f570123b847724705e8b1e50e583524ef3, release c42958639 verified. Exact Edge synthetic name and 24B equal, 8/8. Patch 87930ad82942ff3f98e990048ce7170d5680ba5145af3fbdfdf89ee42ae3d8dd, list and Edge JSON confirmed, strict apply check and clean current source. Base 0e49b74604f73ad884c7d3fddd1cff74ada8cd6c → result 45d64c24b25e4946b4e94b2a42f034229f883924. Sidebar released, C exact eleven-file shared scope takes next slot. MVS one-file candidate kept in queue. AIF C formal release. Found four AG-UI and eight image/ecom shared modified paths during preflight, all unrelated files preserved. Scope confirmation asked msg_c34601b0d066 and msg_9cc5250b6ee5. MVS target clean and exact patch apply check verified."
     },
     {
       "task_id": "MOV-M4-WASM-ADMIN-MP4-VERIFICATION",
@@ -8330,10 +8361,10 @@
       "reviewer": "CX-MASTER-01",
       "title": "AIF Stage3 deletion partial-failure and stale-list acceptance design",
       "status": "in_progress",
-      "delivery": "a_b_shared_complete_c_writer_candidate_isolated_dispatched",
+      "delivery": "a_b_c_shared_complete_d_five_regressions_isolated",
       "scopeRef": "ai-influencer-studio/src/lib/gallery/deleteItem.ts, tests/galleryDeleteItem.test.mjs, tests/sql/candidates/gallery_delete_gate_candidate.sql",
-      "next": "SNS 단계 C 11경로 격리 결과를 회수한다. D 및 운영 권한·기존 writer 종료·활성화는 후속이다.",
-      "evidence": "msg_8c7bcfd3c443 / msg_cb074f113774 / msg_e8f0c7aa8534 / msg_e2e56d2772a2 / report .ai/results/QA-AIF-STAGE2-COMPOSITE-CX-QA-WIN-01.md SHA256 f154c43a5b6ce6b82dbad1ec15b307cb96d13283bcbe72b016f8aaad70b5452a / design decision package msg_5922630f848f / semantics clarification msg_a5735ae08870: successful deletion filters photo/video from the still-200 AIF list; AVS fresh sourceRef GET is 404; nonexistent photo remains HTTP 200 removed:0 and is not reported as deletion success. / msg_d8dd80378149 gallery a354f35d01a5834eb153f3094ad562cff51616b3, tree f2d9ed809ddb3a6bf060dd6d2b5c20b59f327855, owner 39/39 focused and 1224/1224 full; MacMini msg_723c409fa46e. 운영 읽기 점검에서 임시 삭제 후보 0, 게시 객체 7건의 직접 소유자·ID 메타데이터 미확인. msg_f21fedd854ea, msg_bc209330a95d. msg_e8935b1d8659 owner isolated PostgreSQL 17 + real Gallery/AVS modules and in-memory Storage 8 conditions; live synthetic sourceRef 200/unknown ref 404, no live deletion. Actual writer audit msg_35fee9c72ee3; isolated two paths msg_792658240e73 with frozen deleteItem/SQL; execution msg_e700af1a178e. msg_f65de3fcaf29 owner isolated HTTP race/Storage errors and focus 64/64; patch 03c21366d38ecdebdc1dee5178946f6c17ca4b395781924f65e65aaa4ad90d79 and result/log/events hashes verified. Generated server flow msg_e4c9768cecea, proposed msg_1fbeea05bca2, authorized isolated scope msg_47d80df6fb11. msg_e9dd158feea3 generated history focus 66/66 owner, patch 606a1ba146af0d7f115d0b774617a44b14e67219b53eca3fcfcd201066ea21b7 and five artifacts verified; Mac bundle msg_94c15bfbdd62 ZIP d7fd536cfe22e3d21985c0bbccf44a0aab88e6cfd5f35f5c7800a09a79a00ba6 verified, SMB msg_45e579358595, Mac scope msg_55ef4fe0b9ef. Evidence-only msg_6a28e86ed7a0 accepted msg_b3c98857615f. msg_c1a187f275a5 owner read-only evidence 8/8, patch 25ce250a922443760d24f96c474f46724f3cd8088a6ddc1a6ad09eafc477ed81 and TAP d67c88dc06019d5978a03a5b7666b8f8e418ad53ff969c07325271aa612384b5 verified; no live recovery. Video writer scope request msg_cfe4f1c6f9ea. User missing gallery delete reported via SNS msg_50fc043d69e7; v1.41 detail-only photo action and missing list/video action. Exact isolated backend then separate UI msg_7d0970baeb7c. No live delete/release. msg_cd41d9ef6263 exact video route/aiVideo, synthetic 409 before completion/200 after/late 404 and no writer, patch 27d23b40db9f19dbf62a6ecdd77414c2e790446b73dec28439490fffa9d469e2 plus result/log verified. Distinct UI msg_85b4facd2b47. Gallery UI 2 path owner 10/10/SNS browser and separate ZIP fe2d1c9c31423453ee1fe36df5a92b92bd4b579d61f0a9179fdf8e6dd027b001 verified msg_32ad507d80ea/msg_47e3d1893fae. Member lock evidence msg_c61d78c07533 hashes verified; scope msg_7209d4fbc1e3 authorized msg_646f3d35faed. Member lease app msg_bb3ef5e2ab7d, patch ae5e0e32e25bc386feb48ee06c01a394633f13bc804e15b0a77bed0eb22b3541 and four artifacts verified, independent reading msg_441077e49698. Backfill scope msg_a8a58434a08d authorized msg_71a5fdd3d14e. Index msg_cd489ac433b0 final synthetic 6/6, patch d1b28c937dcbcc9f53072010ee9aa0362e7e5c991bb8438b2b9e20d8b4984dcd and four evidence hashes verified, Video readback msg_1cdd61d1f437. Source scope msg_fdd72454d09c then msg_a310fe91e724 / approved msg_17d677bee501, baseline msg_4f62d9863a91 hash verified. msg_1f519901fcde fixed two paths synthetic 5/5, patch 651523a76cfd7aa005f03c238a4b24ccb7d8ad5e3f01c4d18af6a553f6cb6cf2/result/TAP verified; Video readback msg_2abdca91c1b4 and SNS ack msg_b82151340c4a. Photo bulk/expiry scope msg_00540ad33b83. Photo bulk/expiry owner scope msg_0fbdc60e6ab8 and Video existing caller readback msg_5ded9dfb4e0f; three temporary paths authorized msg_c2ba25444ea3. msg_a4d886fb8864 synthetic PG17/loopback 6/6, patch 1708c8e1342c4b3087a741193098ab64ecab97644c2fd10557618a7d3035574b and baseline/result/TAP/events/Next six SHA verified, independent Video msg_d3d2332ae391. Regression fixture follow-up msg_5cea70c520d7. SNS msg_16168afcd318 and Video msg_83fd111d5b87, 36+8 fixture regressions and baseline/patch/TAP hashes verified. Patch a7d9a6f88557013d51378a91fda98b036811e2f35262332cb58279da4973729e, TAP e076f50b58e42d0b7c2d4df325de6e5c5cb7e0bae41725076d4af9950acf4c1e. Isolated cursor follow-up msg_12b62d4bdee1. Owner cursor msg_1627c57c3585 new 6/6, prior 6/6 and 44/44 fixed patch 2e620889d96d9adab8393ab89b82949d509e8091266ffb8407cd1bb46ced13ce and JSON/TAP verified; Video msg_cae9ddac634d and msg_3898428aab74. Frozen packet msg_06acdeb054e3 ZIP 0b48a2aaf14dbca4d1faccd74945f40a6af2ec89168d8f9b6725760d8a1485a9 and Node path report verified, Video also confirmed msg_83548d3e2274. Direct tests scope msg_530fae267d78, owner msg_4d546e4318bb 74/74, patch b0ee4abd47ec0f007b6fcec96520767f49e02a4e1ca047ed174d4555f24db999 and TAP 2ff0582ff3390720ec50f45aa5f839b8ab2b0de01f56590a3a844228b80208a0 verified, Video msg_e319adecd6d2. Full scope msg_30250c073a70. Separate earlier writer Mac report msg_0bf25657e559: .ai/results/AIF-GALLERY-PHOTO-WRITER-CX-QA-01.md SHA 623b818cda408a44d3aa99458db01bbbe55298eeB0b056feebec6b61de333b2d, static 15/15 and owner logs only. First msg_1252de79f9be 1201/1210; two raw/derived artifacts verified, Video msg_c6769b458ad5. Eight lacked 10 sibling fixtures, one existing inline assertion stale. Candidate msg_23f1a08cf55d, exact ten base blobs verified, approval msg_3102eb0da80e. Follow-up msg_5dc5f090b0d1 and Video msg_4a8d176611f8 confirmed focused 6/6 and full 1221/1221 with same video route. Final manifest d129fa345466f988c5d1c04a3c704e97807fc8f2cde1bbb811a3d50c4c049955, patch 665157a840c71e6c46bd6aca8458e93bf6d15b935e9c49c06fb417c9abf0edeb and native TAP 687ff8918fcf8326ae7b1b7a46937e3197ea53802fe35171e6c974151969e2dc verified. Shared preflight msg_82bd28697627. msg_c3b9fd7236b3 and msg_4e2aff83e700, Video msg_72021e7f90be. Final reproduction ZIP 47 entries SHA-256 da068ded5c26d90686a2a756547f5bf2d31e68fff0db78b52d008aab3ceb956f and shared JSON 2e6bb1e7b5cecd7e713fa890a263a727e3df6d03a72849f1f699ec2bb1902dfd verified. Current app tree 6ef698c485c04201ca464d422bb7b83831e73b31 clean. 11 final scoped plus 11 base dependencies, two history paths not direct apply. Read-only split plan msg_10c2f2db7009. msg_4e5eb060f8ff: A 3 test paths, B 3 foundation paths, C 11 inseparable writer/runtime paths, D 5 isolated regressions; current app tree 6ef698c485c04201ca464d422bb7b83831e73b31, ZIP and A five byte hashes verified. SQL/permissions, old writers drain and activation separate. B exact shared commit verified msg_5bd54a1268e0, C fixed isolated scope dispatched msg_a5b19f4581b7."
+      "next": "D 합성 다섯 경로와 운영 권한·기존 writer 종료·설정은 이어서 별도 확인한다.",
+      "evidence": "msg_8c7bcfd3c443 / msg_cb074f113774 / msg_e8f0c7aa8534 / msg_e2e56d2772a2 / report .ai/results/QA-AIF-STAGE2-COMPOSITE-CX-QA-WIN-01.md SHA256 f154c43a5b6ce6b82dbad1ec15b307cb96d13283bcbe72b016f8aaad70b5452a / design decision package msg_5922630f848f / semantics clarification msg_a5735ae08870: successful deletion filters photo/video from the still-200 AIF list; AVS fresh sourceRef GET is 404; nonexistent photo remains HTTP 200 removed:0 and is not reported as deletion success. / msg_d8dd80378149 gallery a354f35d01a5834eb153f3094ad562cff51616b3, tree f2d9ed809ddb3a6bf060dd6d2b5c20b59f327855, owner 39/39 focused and 1224/1224 full; MacMini msg_723c409fa46e. 운영 읽기 점검에서 임시 삭제 후보 0, 게시 객체 7건의 직접 소유자·ID 메타데이터 미확인. msg_f21fedd854ea, msg_bc209330a95d. msg_e8935b1d8659 owner isolated PostgreSQL 17 + real Gallery/AVS modules and in-memory Storage 8 conditions; live synthetic sourceRef 200/unknown ref 404, no live deletion. Actual writer audit msg_35fee9c72ee3; isolated two paths msg_792658240e73 with frozen deleteItem/SQL; execution msg_e700af1a178e. msg_f65de3fcaf29 owner isolated HTTP race/Storage errors and focus 64/64; patch 03c21366d38ecdebdc1dee5178946f6c17ca4b395781924f65e65aaa4ad90d79 and result/log/events hashes verified. Generated server flow msg_e4c9768cecea, proposed msg_1fbeea05bca2, authorized isolated scope msg_47d80df6fb11. msg_e9dd158feea3 generated history focus 66/66 owner, patch 606a1ba146af0d7f115d0b774617a44b14e67219b53eca3fcfcd201066ea21b7 and five artifacts verified; Mac bundle msg_94c15bfbdd62 ZIP d7fd536cfe22e3d21985c0bbccf44a0aab88e6cfd5f35f5c7800a09a79a00ba6 verified, SMB msg_45e579358595, Mac scope msg_55ef4fe0b9ef. Evidence-only msg_6a28e86ed7a0 accepted msg_b3c98857615f. msg_c1a187f275a5 owner read-only evidence 8/8, patch 25ce250a922443760d24f96c474f46724f3cd8088a6ddc1a6ad09eafc477ed81 and TAP d67c88dc06019d5978a03a5b7666b8f8e418ad53ff969c07325271aa612384b5 verified; no live recovery. Video writer scope request msg_cfe4f1c6f9ea. User missing gallery delete reported via SNS msg_50fc043d69e7; v1.41 detail-only photo action and missing list/video action. Exact isolated backend then separate UI msg_7d0970baeb7c. No live delete/release. msg_cd41d9ef6263 exact video route/aiVideo, synthetic 409 before completion/200 after/late 404 and no writer, patch 27d23b40db9f19dbf62a6ecdd77414c2e790446b73dec28439490fffa9d469e2 plus result/log verified. Distinct UI msg_85b4facd2b47. Gallery UI 2 path owner 10/10/SNS browser and separate ZIP fe2d1c9c31423453ee1fe36df5a92b92bd4b579d61f0a9179fdf8e6dd027b001 verified msg_32ad507d80ea/msg_47e3d1893fae. Member lock evidence msg_c61d78c07533 hashes verified; scope msg_7209d4fbc1e3 authorized msg_646f3d35faed. Member lease app msg_bb3ef5e2ab7d, patch ae5e0e32e25bc386feb48ee06c01a394633f13bc804e15b0a77bed0eb22b3541 and four artifacts verified, independent reading msg_441077e49698. Backfill scope msg_a8a58434a08d authorized msg_71a5fdd3d14e. Index msg_cd489ac433b0 final synthetic 6/6, patch d1b28c937dcbcc9f53072010ee9aa0362e7e5c991bb8438b2b9e20d8b4984dcd and four evidence hashes verified, Video readback msg_1cdd61d1f437. Source scope msg_fdd72454d09c then msg_a310fe91e724 / approved msg_17d677bee501, baseline msg_4f62d9863a91 hash verified. msg_1f519901fcde fixed two paths synthetic 5/5, patch 651523a76cfd7aa005f03c238a4b24ccb7d8ad5e3f01c4d18af6a553f6cb6cf2/result/TAP verified; Video readback msg_2abdca91c1b4 and SNS ack msg_b82151340c4a. Photo bulk/expiry scope msg_00540ad33b83. Photo bulk/expiry owner scope msg_0fbdc60e6ab8 and Video existing caller readback msg_5ded9dfb4e0f; three temporary paths authorized msg_c2ba25444ea3. msg_a4d886fb8864 synthetic PG17/loopback 6/6, patch 1708c8e1342c4b3087a741193098ab64ecab97644c2fd10557618a7d3035574b and baseline/result/TAP/events/Next six SHA verified, independent Video msg_d3d2332ae391. Regression fixture follow-up msg_5cea70c520d7. SNS msg_16168afcd318 and Video msg_83fd111d5b87, 36+8 fixture regressions and baseline/patch/TAP hashes verified. Patch a7d9a6f88557013d51378a91fda98b036811e2f35262332cb58279da4973729e, TAP e076f50b58e42d0b7c2d4df325de6e5c5cb7e0bae41725076d4af9950acf4c1e. Isolated cursor follow-up msg_12b62d4bdee1. Owner cursor msg_1627c57c3585 new 6/6, prior 6/6 and 44/44 fixed patch 2e620889d96d9adab8393ab89b82949d509e8091266ffb8407cd1bb46ced13ce and JSON/TAP verified; Video msg_cae9ddac634d and msg_3898428aab74. Frozen packet msg_06acdeb054e3 ZIP 0b48a2aaf14dbca4d1faccd74945f40a6af2ec89168d8f9b6725760d8a1485a9 and Node path report verified, Video also confirmed msg_83548d3e2274. Direct tests scope msg_530fae267d78, owner msg_4d546e4318bb 74/74, patch b0ee4abd47ec0f007b6fcec96520767f49e02a4e1ca047ed174d4555f24db999 and TAP 2ff0582ff3390720ec50f45aa5f839b8ab2b0de01f56590a3a844228b80208a0 verified, Video msg_e319adecd6d2. Full scope msg_30250c073a70. Separate earlier writer Mac report msg_0bf25657e559: .ai/results/AIF-GALLERY-PHOTO-WRITER-CX-QA-01.md SHA 623b818cda408a44d3aa99458db01bbbe55298eeB0b056feebec6b61de333b2d, static 15/15 and owner logs only. First msg_1252de79f9be 1201/1210; two raw/derived artifacts verified, Video msg_c6769b458ad5. Eight lacked 10 sibling fixtures, one existing inline assertion stale. Candidate msg_23f1a08cf55d, exact ten base blobs verified, approval msg_3102eb0da80e. Follow-up msg_5dc5f090b0d1 and Video msg_4a8d176611f8 confirmed focused 6/6 and full 1221/1221 with same video route. Final manifest d129fa345466f988c5d1c04a3c704e97807fc8f2cde1bbb811a3d50c4c049955, patch 665157a840c71e6c46bd6aca8458e93bf6d15b935e9c49c06fb417c9abf0edeb and native TAP 687ff8918fcf8326ae7b1b7a46937e3197ea53802fe35171e6c974151969e2dc verified. Shared preflight msg_82bd28697627. msg_c3b9fd7236b3 and msg_4e2aff83e700, Video msg_72021e7f90be. Final reproduction ZIP 47 entries SHA-256 da068ded5c26d90686a2a756547f5bf2d31e68fff0db78b52d008aab3ceb956f and shared JSON 2e6bb1e7b5cecd7e713fa890a263a727e3df6d03a72849f1f699ec2bb1902dfd verified. Current app tree 6ef698c485c04201ca464d422bb7b83831e73b31 clean. 11 final scoped plus 11 base dependencies, two history paths not direct apply. Read-only split plan msg_10c2f2db7009. msg_4e5eb060f8ff: A 3 test paths, B 3 foundation paths, C 11 inseparable writer/runtime paths, D 5 isolated regressions; current app tree 6ef698c485c04201ca464d422bb7b83831e73b31, ZIP and A five byte hashes verified. SQL/permissions, old writers drain and activation separate. B exact shared commit verified msg_5bd54a1268e0, C fixed isolated scope dispatched msg_a5b19f4581b7. C release msg_a5c46bd5fd10 and D handoff msg_cfa5ee35213b."
     },
     {
       "task_id": "AIF-GALLERY-SHARED-STAGE-A-TEST-LOADER",
@@ -8367,12 +8398,24 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AIF 단계 C 저장·영상·삭제 11경로 격리 검수",
-      "status": "reviewing",
-      "delivery": "eleven_path_shared_commit_observed_release_pending",
+      "status": "done",
+      "delivery": "exact_eleven_path_local_commit_and_release_verified",
       "scopeRef": "ai-influencer-studio src/app/api/{history,video-ai}/route.ts, src/lib/{historyStore,generatedHistory,generatedHistoryDeps}.ts, src/lib/video/aiVideo.ts, src/components/InfluencerStudio.tsx, tests/{historyRetention,historyThumb,generatedHistory,videoLibrary}.test.mjs",
-      "next": "정확한 커밋과 기대 앱 트리를 확인했다. 담당 해제 보고 뒤 Video 한 파일을 전달한다.",
-      "evidence": "AIF staged sequence msg_4e5eb060f8ff. B exact baseline f0753f873ab17a51ae8ef2ea8c15eb8f9396ce7c and source notice zero. Sent msg_a5b19f4581b7. msg_ef224a636ca9 exact LF patch 531e486ebcce06dd867b9cea0816d72125690226c170474750f49f978c0c3b96 and report 933a96d0096a2cc7aacb3bbe857a15cebde61e473a26ae5445adc3be2ab5f1df verified; TypeScript 0, native TAP 74/74 SHA 71eae604aeb7656aab89b10c7995bc79f4e541636f0ef681e075d1c7e30cb099, video 6/6 SHA 34aa5a6441ef8812ccf678435e26eee0c31c8db0159108051f07bc5b9bfd3362. Exact current scoped strict apply check. Old prospective C app tree 93d0580965562850906aae7f791f9543d39eaa9c under pre-Sidebar basis only. msg_a63c92acea74 confirms exact eleven bases unchanged after menu. Master strict current --directory apply check and 11-path diff verified on c92d1201c923afc988faa9a65f1f5b226805c25b; prospective result 6b51f82f773c35872d3f506a7439bffff9b4218d. Same fixed LF evidence and TypeScript/tests already recorded. Registered f41450b71, sent msg_3bd4aaad92a8. Git exact 11 paths, tree 6b51f82f773c35872d3f506a7439bffff9b4218d, app clean. Await formal worker release; D and live remain separate.",
+      "next": "D의 SQL 검수 파일 다섯 경로를 합성 환경에서 대조한다. 실제 SQL·운영은 별도다.",
+      "evidence": "AIF staged sequence msg_4e5eb060f8ff. B exact baseline f0753f873ab17a51ae8ef2ea8c15eb8f9396ce7c and source notice zero. Sent msg_a5b19f4581b7. msg_ef224a636ca9 exact LF patch 531e486ebcce06dd867b9cea0816d72125690226c170474750f49f978c0c3b96 and report 933a96d0096a2cc7aacb3bbe857a15cebde61e473a26ae5445adc3be2ab5f1df verified; TypeScript 0, native TAP 74/74 SHA 71eae604aeb7656aab89b10c7995bc79f4e541636f0ef681e075d1c7e30cb099, video 6/6 SHA 34aa5a6441ef8812ccf678435e26eee0c31c8db0159108051f07bc5b9bfd3362. Exact current scoped strict apply check. Old prospective C app tree 93d0580965562850906aae7f791f9543d39eaa9c under pre-Sidebar basis only. msg_a63c92acea74 confirms exact eleven bases unchanged after menu. Master strict current --directory apply check and 11-path diff verified on c92d1201c923afc988faa9a65f1f5b226805c25b; prospective result 6b51f82f773c35872d3f506a7439bffff9b4218d. Same fixed LF evidence and TypeScript/tests already recorded. Registered f41450b71, sent msg_3bd4aaad92a8. Git exact 11 paths, tree 6b51f82f773c35872d3f506a7439bffff9b4218d, app clean. Await formal worker release; D and live remain separate. msg_a5c46bd5fd10 formal scoped release and expected eleven blobs. Exact Git result tree 6b51f82f773c35872d3f506a7439bffff9b4218d verified; app clean.",
       "sha": "bee79f7b2d4fb98796554ec7d6cad9b9f8ddb661"
+    },
+    {
+      "task_id": "AIF-GALLERY-SHARED-STAGE-D-REGRESSIONS-ISOLATED",
+      "parent_task_id": "AIF-STAGE3-DELETE-ACCEPTANCE-DESIGN",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AIF 단계 D 다섯 SQL 검수 파일의 격리 활용",
+      "status": "dispatched",
+      "delivery": "five_synthetic_isolated_regressions_dispatched",
+      "scopeRef": "ai-influencer-studio/tests/sql/gallery_{photo_cleanup_gate,photo_clear_cursor,video_index_backfill,video_member_lease,video_photo_source}.check.mjs",
+      "next": "단계 C의 고정 앱에서 합성 PG·loopback으로 다섯 검수와 패치 지문을 반환한다. 공유·운영 금지.",
+      "evidence": "Fixed app 6b51f82f773c35872d3f506a7439bffff9b4218d, scope msg_cfa5ee35213b."
     },
     {
       "task_id": "MOV-AVS-AIF-SOURCE-REF-ISOLATED-ROUTE",
@@ -8516,11 +8559,11 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-MASTER-01",
       "title": "공용 엔진 영상 세션 쓰기 및 종료 격리 후보",
-      "status": "dispatched",
-      "delivery": "two_path_isolated_synthetic_handoff_sent",
+      "status": "done",
+      "delivery": "video_write_drain_synthetic_13_and_130_evidence_verified",
       "scopeRef": "free-music-studio/engine/src/video.mjs and tests/videoDrain.test.mjs only",
-      "next": "고정 YuE2 엔진 위 같은 lease의 쓰기 직렬화와 닫힘·정리를 합성으로 검수한다. 실제 ffmpeg·OS 결선은 별도다.",
-      "evidence": "msg_b7307908a888, design SHA-256 78a0a3b03830c7ecad93d7580cf17b6088a1b0c4b7ef5bbfbc4e3bd5b8d4bca3, base engine 4a5435158e4d05d40da9e4dc76b71648d1e75b60, video blob 5be3a583ea18b87e22cc266bea3382a025c71349. Notice zero. No native process run. Follow-up msg_7061e0b39abe."
+      "next": "별도 독립 인계와 ffmpeg/후손·stderr 실제 제품 연결의 최소 범위를 읽기 대조한다.",
+      "evidence": "msg_b7307908a888, design SHA-256 78a0a3b03830c7ecad93d7580cf17b6088a1b0c4b7ef5bbfbc4e3bd5b8d4bca3, base engine 4a5435158e4d05d40da9e4dc76b71648d1e75b60, video blob 5be3a583ea18b87e22cc266bea3382a025c71349. Notice zero. No native process run. Follow-up msg_7061e0b39abe. msg_e0b415fdcca5 owner 13/13, repeats 130/130, engine 41f281cf488187a8567f84cd630be9583d28c13b, root 7e5e67c4a3a57ba785875500acb08128465aee02. Patch, TAP, result and repeat digests independently checked. Follow-up msg_8ecc61d769f5."
     },
     {
       "task_id": "ENGINE-089-WINDOWS-PROTECTED-INSTALL-DECISION",
@@ -8735,9 +8778,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "AI 자동 블로그 고정 e9eca638 20경로 합본 검수",
       "status": "reviewing",
-      "delivery": "production_identity_reconciled_two_runtime_differences_review_queued",
-      "next": "운영 두 런타임 경로의 실제 내용을 대조하고 보존할 방식을 판정한다. 후보 배포는 보류다.",
-      "evidence": "msg_b07ec1f08788 fixed owner offline 50/50+149/149+6/6, source/summary SHA verified; msg_aea02b6c7ada plan, msg_138ecfa769da scope then msg_94d07ef0d65f actual isolated browser and 2 Flight 200 with result SHA-256 5605bc43c9c5315e2efe0afc020ad5c29b923ade5523f900e3aae632dac34a8a verified; release prep msg_98e96a6dc2c0. msg_a03f8b1d9184 report SHA-256 711dcdcbe21ab9fc0a23121be93292b3672c8889452377eca325042df5ccbb62 verified. Owner read alias READY dpl_7h5EbsMUng9JbAtuZ9ykXFpEwu2t; original seven candidate paths match with four EOL-only, thirteen new absent. Production uploads app/auth/page.tsx, app/layout.tsx and docs/IMPROVEMENTS.md differ outside the twenty-path candidate. Follow-up msg_147d656c2d7e queued due to typed unsent terminal input; receipt not yet verified."
+      "delivery": "runtime_lf_identity_verified_release_approval_packet_queued",
+      "next": "기존 20경로 후보 승인 자료를 마무리한다. 공개 전환은 승인 대기다.",
+      "evidence": "msg_b07ec1f08788 fixed owner offline 50/50+149/149+6/6, source/summary SHA verified; msg_aea02b6c7ada plan, msg_138ecfa769da scope then msg_94d07ef0d65f actual isolated browser and 2 Flight 200 with result SHA-256 5605bc43c9c5315e2efe0afc020ad5c29b923ade5523f900e3aae632dac34a8a verified; release prep msg_98e96a6dc2c0. msg_a03f8b1d9184 report SHA-256 711dcdcbe21ab9fc0a23121be93292b3672c8889452377eca325042df5ccbb62 verified. Owner read alias READY dpl_7h5EbsMUng9JbAtuZ9ykXFpEwu2t; original seven candidate paths match with four EOL-only, thirteen new absent. Production uploads app/auth/page.tsx, app/layout.tsx and docs/IMPROVEMENTS.md differ outside the twenty-path candidate. Follow-up msg_147d656c2d7e queued due to typed unsent terminal input; receipt not yet verified. msg_b32e1d6e56f1 report SHA-256 6c14c8b6f3b46c4dbf234642d193e23ef8d620774232653e4c1ba4158e3fc760 and audit JSON e28617a394846d8b4fa05fd9e8b708b496f9f4ca0fd79e77912219f612c9488b verified. Actual Vercel runtime auth/layout bytes match after CRLF→LF; docs difference separate. Read-only packet msg_a9c43ba1b4d4 queued due to unsent terminal text."
     },
     {
       "task_id": "AG-UI-DISCOVERY-BACKLOG-REGISTERED-20261127",
