@@ -1835,3 +1835,5 @@ MOV-M2-2-AVS-RELEASE-SCOPE / CC-MOVIE-01 해제: 점유 2b8beb635, 결과 9d1004
 MOV-M2-2-AVS-OPERATING-SOURCE / CC-MOVIE-01 등록: Master msg_c95054b6986d. .ai/results/MOV-M2-2-AVS-RELEASE-SCOPE-CC-MOVIE-01.md 후속 검증 절 한 경로. 운영 원본 증거와 임시 8경로 대조 기록. 제품·운영·빌드·배포 변경 없음.
 
 MOV-M2-2-AVS-OPERATING-SOURCE / CC-MOVIE-01 해제: 점유 4dde56181, 결과 fb1201f13. 운영 업로드 원본 185개 대조 및 임시 후보 8경로 변경·정적 의존성 48모듈 확인. 제품·운영·빌드·배포 변경 없음.
+
+MOV-M2-2-AVS-STATUS-SYNC / CC-MOVIE-01 등록: 자체 착수 보고 msg_4316f21d343b. docs/roles/video.md 및 docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md M2-2 검수 상태만. 제품·운영·빌드·배포 무변경.
