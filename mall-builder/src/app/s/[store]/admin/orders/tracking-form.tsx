@@ -20,7 +20,7 @@ export default function TrackingForm({ slug, downloadHref }: { slug: string; dow
         <li>아래에 올리면 결제 완료·배송 준비 주문이 「배송 중」으로 바뀝니다. 한 번에 500건까지.</li>
       </ol>
       <form action={action} className="mt-3 flex flex-wrap items-center gap-2">
-        <input type="file" name="file" accept=".xlsx" required className="text-sm" />
+        <input type="file" name="file" aria-label="송장 엑셀 파일" accept=".xlsx" required className="text-sm" />
         <button disabled={pending} className="rounded bg-gray-900 px-3 py-1.5 text-white disabled:opacity-50">
           {pending ? "넣는 중…" : "송장 넣기"}
         </button>

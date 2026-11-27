@@ -127,7 +127,7 @@ export default async function AdminOrdersPage({
         <form action={bulkStatusAction.bind(null, store.slug, keep)} data-bulk-form>
         <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
           <span className="text-gray-500">고른 주문을</span>
-          <select name="to" defaultValue="" className="rounded border px-2 py-1" required>
+          <select name="to" aria-label="일괄 변경할 주문 상태" defaultValue="" className="rounded border px-2 py-1" required>
             <option value="" disabled>상태 고르기</option>
             {Object.entries(BULK_TARGETS).map(([v, label]) => (
               <option key={v} value={v}>{label}</option>
@@ -146,8 +146,8 @@ export default async function AdminOrdersPage({
                 <span className="min-w-0 flex-1 truncate">
                   {o.first_item}
                   {o.item_count > 1 && ` 외 ${o.item_count - 1}건`} · {o.receiver.receiver} · 입금자 {o.depositor}
-                  {o.is_guest && <span className="ml-1 rounded bg-amber-50 px-1.5 text-xs text-amber-800" data-guest-badge>비회원</span>}
                 </span>
+                {o.is_guest && <span className="shrink-0 rounded bg-amber-50 px-1.5 text-xs text-amber-800" data-guest-badge>비회원</span>}
                 <b>{formatWon(o.total)}</b>
                 <span className="rounded bg-gray-100 px-2 py-0.5 text-xs">{ORDER_STATUS_LABEL[o.status]}</span>
               </Link>
