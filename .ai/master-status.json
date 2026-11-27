@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T08:28:37.051Z",
+  "checkedAt": "2026-11-27T08:32:20.435Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -12889,18 +12889,19 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-27T08:10:07.666Z",
+      "at": "2026-11-27T08:32:20.435Z",
       "timezone": "Asia/Seoul",
-      "trigger": "Orca scheduled msg_316c703dcc48 and worker reports.",
-      "scope": "Harness STATUS/CHECKPOINT and 11 flagged owners plus Support; requests inbox, changes since preceding inspection, active/ownership/handoff/pending docs, fixed evidence and scope.",
+      "trigger": "Orca 17:30 schedule msg_3aa4062342bc, received by existing Codex-master terminal.",
+      "scope": "Harness STATUS/CHECKPOINT and ownerCoverage (11 flagged plus Support); Orca worker-list, requests inbox, Git main and exact blobs, changed results/handoffs/ownership/active work/pending deployments, direct holds, per-role next work.",
       "evidence": [
-        "RUNNING_WITH_HUMAN_PENDING rev40/seq779, sourceCheckedAt 2026-11-27T07:58:48.870Z; 12 roles, 11 flagged, inbox zero.",
-        "MVS one-file commit and release; AIF D 24/24 and menu isolated basis; ebiz eight candidates and AG-UI four/6-screen reports; Music 12/12 preflight, ffmpeg handoff and Mac exact static; Blog corrected 20-path approval package; Front 59/59; Workspace actual candidate UI preconditions.",
-        "Current approvals and responsibilities retained: Backend M3/0111/0108, pending Blog activation and actual Workspace/B2B Front/AVS screens, Realty direct hold, Support direct-only, no changes to dirty canonical team and work sheets."
+        "RUNNING_WITH_HUMAN_PENDING rev40/seq783, sourceCheckedAt 2026-11-27T08:28:37.051Z, 12 roles, 11 flagged; global request inbox empty. Old Workspace/eCom attempts remain unverifiable. Current role replies are separately identified.",
+        "Local shared commits 0b435031b ebiz (release 333fc77fd), 83ebf83b8 SNS D, a7140f998 AG-UI and 08a8a7a17 Workspace. Their exact paths and releases are in the 17:13–17:24 plan. No new deployment evidence in this interval.",
+        "Mac stderr QA report c48428795e722cf9eee0f46c89a7a658ed3d6a6b6cb55571714efd312a0e367f; msg_50ece1e2992a. Mac reported existing document edits preserved at msg_f3a9702a6151. Checked new artifacts, existing shared sheet changes and deployment queue.",
+        "Backend isolated 20/20 and two-path local handoff msg_bc8cec340108; AG-UI one-path inquiry candidate msg_29908fffc04d verified, queued after Backend. SNS A–D release boundaries msg_924ea9ed5e4a are approval evidence."
       ],
-      "judgment": "One shared writer. ebiz follows released MVS; AIF D and B2B four wait. Local isolated tests run separately. Distinguish old Harness delivery from active/latest replies.",
-      "nextAction": "Dispatch ebiz eight after registration, scoped Backend 0112 isolated, receive Workspace local UI and Music stderr synthetic tests, then review AIF D and AG-UI exact scopes.",
-      "unverified": "Protected engine actual Windows/APFS/signing/release; Blog deploy approval; AIF live SQL/writer activation and label deployment; B2B lab/VoiceOver and Front physical device; Workspace approved Preview and live auth/store; AVS approved fixture; old Workspace/eCom attempts."
+      "judgment": "Current shared writer allocation is Backend only. Latest accepted/reported scoped results supersede coarse old ownerCoverage flags for those results only. No new user approvals or duplicate dispatch. Preserve shared sheet edits, Realty direct hold, and Support direct-only scope.",
+      "nextAction": "Confirm Backend acceptance/report and release before registering AG-UI inquiries. Keep approval and test-fixture gates in per-role plan; next scheduled/event wake will use existing recipients.",
+      "unverified": "Backend current two-path acceptance/completion and separate Sub liveness; approved Workspace Preview/login/empty space and W06; Front 20-file actual device fixture, Video AVS login/server store, Blog approved build/activation, AIF DB/activation/deploy, image fixed release candidate, Music native/installer/APFS and sign, Mac ESM/11ST admin login, Realty actual validation while direct hold, and older Workspace/eCom liveness."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
