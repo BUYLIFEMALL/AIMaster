@@ -59,6 +59,8 @@
 
 **YuE2 압축 종료 격리 결과.** 담당 Node 합성 22/22, 패치·로그 지문과 3경로를 확인했다. 결과 engine `4a5435158e4d05d40da9e4dc76b71648d1e75b60`. 가짜 tar 종료, 구조 확인과 정리 뒤에만 후보 `.version`을 기록하고 기존 런타임·ZIP을 보존했다. Music은 별도 독립 인계와 보호된 실제 tar·입출력·Job 연결 조건을 정리한다(`msg_b87b8ed903eb`, `msg_fc64c0e27eed`).
 
+**보호된 제품 입력과 YuE2 독립 인계.** 별도 YuE2 ZIP `6e10f7506ea386716e9574d73ab7d08548bb76ca4a58ee2490eaa63500be0ca1`과 내부 4항목 대조 완료. MacMini는 기존 순번 뒤 정적 대조를 수락했다. 두 Windows 배치안 모두 제품 helper·launcher·guardian, 보호 `owner-pins.json`, 실제 private 채널·Job 결선이 선행한다. 텍스트 스테이징 검수 11/11과 보고 지문을 확인했으며 실제 패키지 입력은 미확정이다(`msg_d0f8c806f942`, `msg_512af3f84c93`, `msg_7bf42340375d`, `msg_05d6c902162d`).
+
 **0.8.8 기존 폴더 업그레이드.** Windows 통합안 `msg_04940f2655df`에서 기존 무표식 폴더는 현재 신규 등록과 기존 clean 잠금 획득 모두를 통과하지 못함을 확인했다. 정상 신규 설치 검증 외에 기존 사용자 폴더의 보존형 등록과 실패 시 복귀를 검증해야 정식 0.8.9 업그레이드로 출고할 수 있다. 읽기 전용 사전 판정 및 등록 설계는 `msg_3669ddeeadb3`으로 배정했다.
 
 설계 `msg_5af1f50e1164`의 파일 지문을 확인했다. 다음은 임시 사본에 신규 `engine/src/legacyDataPreflight.mjs`와 `engine/tests/legacyDataPreflight.test.mjs`만 작성해 이전 writer 종료·재실행 차단, 동일 폴더, 저널 부재를 읽기 증거로 판정하는 단계다(`msg_cb012dc5e8a3`). 실제 등록과 설치기는 이후 통합 범위다.
