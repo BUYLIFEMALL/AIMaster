@@ -31,6 +31,10 @@ vi.mock('../../src/litpage/web/lib/api.ts', () => {
   };
 });
 
+(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+// jsdom에는 matchMedia가 없다(테마 저장소가 불러올 때 쓴다) — importPanelDom.test.ts와 같은 준비. 반드시 아래 불러오기보다 먼저.
+if (!window.matchMedia) (window as any).matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
+
 const { useSession } = await import('../../src/litpage/web/lib/store/session.ts');
 const { useSidebarData, resetRecentsFor, refreshRecents, useCurrentRecents } = await import('../../src/litpage/web/features/shell/sidebar/Sections.tsx');
 const { useRecentVisits } = await import('../../src/litpage/web/features/home/library/data.ts');
