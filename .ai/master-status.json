@@ -1,8 +1,20 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T16:14:18.532Z",
+  "checkedAt": "2026-11-27T16:18:23.939Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "ENGINE-IMAGE-FOLDER-SHOWN-091-MAC-QA",
+      "parent_task_id": "ENGINE-IMAGE-FOLDER-SHOWN-091-LOCAL",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "Mac 공용 엔진 0.9.1 그림 모델 폴더 표시 독립 검수",
+      "status": "in_progress",
+      "delivery": "mac_received_and_started",
+      "sha": "b19531e76fba8f997d75210dd30725868cf962ac",
+      "next": "고정 두 경로와 집중 3개·엔진 전체 검증을 회수하고 기존 기준 차이를 대조.",
+      "evidence": "msg_417e4ad55516 → msg_f98f7cc9fe6e. .ai/handoffs/ENGINE-IMAGE-FOLDER-SHOWN-091/ENGINE-IMAGE-FOLDER-SHOWN-091.patch (공유 로컬 LF 원본, SHA-256 ca23a4e736107177761fdeec0323338461d20def6fd8fed04d02d5b1a3cb2964). 허용 범위는 저장소 밖 격리 사본의 모의 Node 시험과 자기 결과이며, 앱 실제 설치·실모델 이동·공유 코드·운영 없음."
+    },
     {
       "task_id": "WS-PLANNER-V116-SECURITY-PRODUCTION",
       "parent_task_id": "WS-NEXT-SECURITY-PATCH-PREFLIGHT",
@@ -21,11 +33,11 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-QA-01",
       "title": "공용 엔진 0.9.1 그림 모델 폴더 표시 격리 후보",
-      "status": "in_progress",
-      "delivery": "isolated_two_path_followup_sent",
-      "sha": "6991c2150",
-      "next": "Music 고정 기준/2경로 패치와 보강 결과 회수 후 Mac 독립. 버전, 설치 파일 및 운영은 별도.",
-      "evidence": "msg_b4b48e6ed1b4. 0.9.0 기준 gateway.mjs·modelRootGateway.test.mjs만, 기존 출처에 folderShown 없음 및 뷰 예외/hold 시 200·두 칸 생략 회귀 보강. 원본 경로와 사용자 이름 보호, 모의 시험."
+      "status": "ready_review",
+      "delivery": "fixed_candidate_returned_and_mac_review_started",
+      "sha": "c7be27803",
+      "next": "ENGINE-IMAGE-FOLDER-SHOWN-091-MAC-QA 결과 뒤 Master 판정. 공용 반영·버전·설치판은 후속 범위.",
+      "evidence": "msg_b4b48e6ed1b4. 0.9.0 기준 gateway.mjs·modelRootGateway.test.mjs만, 기존 출처에 folderShown 없음 및 뷰 예외/hold 시 200·두 칸 생략 회귀 보강. 원본 경로와 사용자 이름 보호, 모의 시험. msg_0d79bcc3525b, 기준 b19531e76fba8f997d75210dd30725868cf962ac, 보고 c7be27803. Master가 두 경로, patch SHA-256 ca23a4e736107177761fdeec0323338461d20def6fd8fed04d02d5b1a3cb2964, LF 원본 복사 및 현재 Git 충돌 검사 확인. 작성자 집중 3/3, 전체 1069 통과·0 실패·27 건너뜀, 기존 gateway 대조에서 집중 3/3 실패. gateway 결과 00659a73fb9fd1317c340ae2db9efd764dc4a6b5는 원패치 동일, test c06bb99a6d20a15276d7ed2cfb187c077c2c8a5e. Mac 발송 msg_417e4ad55516, 수신·착수 msg_f98f7cc9fe6e."
     },
     {
       "task_id": "ENGINE-IMAGE-FOLDER-SHOWN-091-REVIEW",
@@ -14415,10 +14427,10 @@
     },
     {
       "owner": "CC-MUSIC-01",
-      "state": "무료음악 v1.75 및 공용 엔진 Windows 0.9.0 운영 확인.",
-      "next": "0.9.1 그림 모델 폴더 표시 2경로 격리 보강과 결과 회수.",
-      "evidence": "msg_905cb19b9c17 / dpl_GHG2ysE9GMn4bQ9SZKzUt1ssxFb2 / msg_b4b48e6ed1b4",
-      "reviewedAt": "2026-11-27T16:14:18.532Z",
+      "state": "0.9.1 2경로 확정 후보 반환. 집중 3/3·엔진 1069 통과, Mac 수신 및 착수.",
+      "next": "Mac 독립 결과에 따라 Master 판정.",
+      "evidence": "c7be27803 / msg_0d79bcc3525b / msg_f98f7cc9fe6e",
+      "reviewedAt": "2026-11-27T16:18:23.939Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
@@ -14439,10 +14451,10 @@
     },
     {
       "owner": "CX-QA-01",
-      "state": "SEO 스튜디오 v2 집중 20/20 독립 검수 반환.",
-      "next": "SEO 모의 브라우저 및 0.9.1 고정 패치가 준비되면 서로 다른 범위로 검수.",
-      "evidence": "msg_a017129850a3 / e2a5b8f29c0a",
-      "reviewedAt": "2026-11-27T16:14:18.532Z",
+      "state": "0.9.1 엔진 두 경로 독립 검수 착수 회신. SEO v2 집중 20/20은 반환 완료.",
+      "next": "0.9.1 집중 3개·엔진 전체 결과 및 로그를 회수.",
+      "evidence": "msg_f98f7cc9fe6e / msg_a017129850a3",
+      "reviewedAt": "2026-11-27T16:18:23.939Z",
       "evidenceLevel": "Master audited disclosed evidence and delivery separately from actual execution."
     },
     {
@@ -14500,10 +14512,10 @@
     },
     {
       "category": "음악",
-      "stage": "무료음악 v1.75 및 공용 엔진 Windows 0.9.0 공개 확인.",
-      "next": "Music 0.9.1 2경로 격리 후보, Mac 독립 검수 대기.",
+      "stage": "무료음악 v1.75 및 Windows 엔진 0.9.0 공개. 0.9.1 두 경로 확정 후보의 Mac 독립 검수 착수.",
+      "next": "Mac 보고를 바탕으로 Master가 공용 소스 반영 범위를 판정.",
       "coordinator": "Music·Movie / Master",
-      "reviewedAt": "2026-11-27T16:14:18.532Z"
+      "reviewedAt": "2026-11-27T16:18:23.939Z"
     },
     {
       "category": "영상",
