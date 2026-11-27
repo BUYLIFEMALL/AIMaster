@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T11:17:27.740Z",
+  "checkedAt": "2026-11-27T11:19:59.691Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -9212,10 +9212,11 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "Tistory 고정 후보 운영 기준·복귀 대조",
-      "status": "in_progress",
-      "delivery": "user_fixed_candidate_only_single_slot_sent",
-      "next": "Claude-blog가 고정 후보 345bc333과 v2.03 버전·확장만 포함해 승인 1회 빌드 후 Ready·별칭·버전 결과를 보고한다.",
-      "evidence": "msg_b2e9a00f72ae after exact isolated browser result. msg_036da1ed0339 report SHA-256 8ab4c20b4abdcB99247e27c0a0a689c752856b74fab83149a41248f0e25ed691 verified; Vercel confirmed READY production dpl_DNztLs9bY2gyL5ieC3emoK3MPpzw and live tistory-auto-blog.buylife.xyz alias. No release. CMD-20261127-011. 사용자 질문창 「고정 후보만 배포」 보고 msg_4e8262eca0fd, 280파일 후보 사본 경로 있음, 팀 대기열 0 담당 확인. Master 순번 msg_3907ab40fc38: 고정 지문 및 복귀 dpl_DNztLs9bY2gyL5ieC3emoK3MPpzw와 팀 대기열 재확인. 공유 HEAD 40여 파일 및 실계정 수집 제외."
+      "status": "done",
+      "delivery": "v203_fixed_candidate_public_release_verified",
+      "next": "고정 후보 v2.03 공개 완료. 실계정 수집·로그인 뒤 실행은 승인된 자료 범위에서 별도 확인한다. Claude-blog 다음은 네 앱 연계 설계다.",
+      "evidence": "msg_b2e9a00f72ae after exact isolated browser result. msg_036da1ed0339 report SHA-256 8ab4c20b4abdcB99247e27c0a0a689c752856b74fab83149a41248f0e25ed691 verified; Vercel confirmed READY production dpl_DNztLs9bY2gyL5ieC3emoK3MPpzw and live tistory-auto-blog.buylife.xyz alias. No release. CMD-20261127-011. 사용자 질문창 「고정 후보만 배포」 보고 msg_4e8262eca0fd, 280파일 후보 사본 경로 있음, 팀 대기열 0 담당 확인. Master 순번 msg_3907ab40fc38: 고정 지문 및 복귀 dpl_DNztLs9bY2gyL5ieC3emoK3MPpzw와 팀 대기열 재확인. 공유 HEAD 40여 파일 및 실계정 수집 제외. msg_051450407dd5: 고정 345bc333 280파일 및 v2.03/확장 예외 대조, 12묶음 243/243·tsc 0, 승인 빌드 1회. dpl_GygRaqv58uvMzAtpZdV6TmxpP2jf Ready·운영 별칭·DB version/extension_version v2.03 담당 확인. Master 운영 robots/ai.txt 200, candidates/settings 비로그인 307, latest 및 v2.03 ZIP HEAD 200, a59117c89 변경 범위와 08254fa84 기록 확인. 작업자가 git mv로 공유 인덱스에 rename을 잠깐 등록했다고 보고했으며 반영 뒤 타 Tistory 스테이징·미커밋 없음 확인. 내역 외 HEAD 40여 파일·실계정/수집/로그인 뒤 실행 미포함.",
+      "sha": "a59117c89"
     },
     {
       "task_id": "BLOG-AI-AB-SUBMIT-AUTH-LOCK-COMPARE",
