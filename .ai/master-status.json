@@ -1,8 +1,20 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T11:19:59.691Z",
+  "checkedAt": "2026-11-27T11:22:00.660Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "MOV-AVS-M22-AUTHENTICATED-PREVIEW-QA",
+      "parent_task_id": "MOV-AVS-M22-OPERATIONAL-BASELINE-SCOPE-COMPARE",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AVS M2-2 Preview 실제 저장과 재열기",
+      "status": "in_progress",
+      "delivery": "user_preview_fixture_scope_approved_slot_sent",
+      "scopeRef": "v1.38 운영 기준과 e93564135 8경로. 앱 트리 8fec16ccefda65917db4313bca1cc535dea48b7c.",
+      "next": "Claude-video가 현 Preview 순번 1회, 시험 계정 자격·진행 작업 없음 읽기, 사용자 로그인 및 전용 합성 편집으로 실화면을 검수한다.",
+      "evidence": "CMD-20261127-012, 사용자 3항목 승인 전언 msg_a8adc26d4f81, 세부 승인 준비 msg_593d3e3eda24. Master 기존 v1.38과 고정 8경로 근거 문서 대조. 기 승인 티스토리 종료 후 단독 배정 msg_468ed3cc996b. Preview 한 회만, 사용자가 직접 로그인, 전용 합성 자산 업로드 3개 이하·편집 행 1·동일 ID 저장 1~2회. 유료 생성과 운영 공개 승인 없음, 시작/실제 결과 미확인."
+    },
     {
       "task_id": "BLOG-COLLECTOR-4APP-PLAN",
       "parent_task_id": "BLOG-WBA-COLLECTOR-PORT",
@@ -8438,8 +8450,8 @@
       "title": "AVS M2-2 운영 v1.38 및 필수 파일 대조",
       "status": "reviewing",
       "delivery": "macmini_independent_static_pass_live_fixture_pending",
-      "next": "정확한 8경로 정적 재현은 합격. Edge 실제 화면은 승인 주소·격리 회원·합성 파일·생성 진행 0건을 확인한 뒤 진행한다.",
-      "evidence": "msg_c7b23842e323 accepted msg_a24c96b30140. msg_8370a688fe3a comparison app tree 8fec16ccefda65917db4313bca1cc535dea48b7c; report 9d1004d65, release f2158a0dd; follow-up msg_c95054b6986d accepted msg_4e9eec9fb55b. msg_988db1291866 / production src 185 owner-match, candidate fingerprint 8649a52661e13265299d1353a1a1f5dacef1f2509bb094c8487bf381c4fbe206, static imports 110, records fb1201f13/3bb5b0785 verified; docs msg_4316f21d343b, next packet msg_9c5c34e747c4. Owner reports docs de177a821 and pack in progress msg_e228505b460f. msg_a23df54f333e ZIP 5ddf4bfe1860ffa83180c33d6f6c6cbe1f5951e2710c6be81dca9d1ed4ef2565 and exactly three entries verified; evidence 2ce60f8fd/release 6d4529c03, Mac transfer msg_748ecd6b60c2. msg_328a54e7f873, accepted msg_ec4c20b5ac90, result msg_e0cf8a206cfa. Report commit 2c04a21b0, release b50bad91b; no intersection between AVS candidate file sets, total AVS app paths ten. Existing Mac packets msg_748ecd6b60c2 and msg_6ce68bae982d, no duplicate handoff. Mac msg_2b59eaa8a907, static eight hashes/blobs and apply check; report SHA 20e89149ce75ca8da4cd1bf54183e62d090bf2237cf6ee6dbe7c881f50eb9b2b verified locally. Video receipt msg_83548d3e2274, commit 16b1b4b85 and release e67414e3a. QA source report remains unstaged at inspection."
+      "next": "8경로 정적 대조 수락. 실제 Preview 검수는 MOV-AVS-M22-AUTHENTICATED-PREVIEW-QA에서 추적한다.",
+      "evidence": "msg_c7b23842e323 accepted msg_a24c96b30140. msg_8370a688fe3a comparison app tree 8fec16ccefda65917db4313bca1cc535dea48b7c; report 9d1004d65, release f2158a0dd; follow-up msg_c95054b6986d accepted msg_4e9eec9fb55b. msg_988db1291866 / production src 185 owner-match, candidate fingerprint 8649a52661e13265299d1353a1a1f5dacef1f2509bb094c8487bf381c4fbe206, static imports 110, records fb1201f13/3bb5b0785 verified; docs msg_4316f21d343b, next packet msg_9c5c34e747c4. Owner reports docs de177a821 and pack in progress msg_e228505b460f. msg_a23df54f333e ZIP 5ddf4bfe1860ffa83180c33d6f6c6cbe1f5951e2710c6be81dca9d1ed4ef2565 and exactly three entries verified; evidence 2ce60f8fd/release 6d4529c03, Mac transfer msg_748ecd6b60c2. msg_328a54e7f873, accepted msg_ec4c20b5ac90, result msg_e0cf8a206cfa. Report commit 2c04a21b0, release b50bad91b; no intersection between AVS candidate file sets, total AVS app paths ten. Existing Mac packets msg_748ecd6b60c2 and msg_6ce68bae982d, no duplicate handoff. Mac msg_2b59eaa8a907, static eight hashes/blobs and apply check; report SHA 20e89149ce75ca8da4cd1bf54183e62d090bf2237cf6ee6dbe7c881f50eb9b2b verified locally. Video receipt msg_83548d3e2274, commit 16b1b4b85 and release e67414e3a. QA source report remains unstaged at inspection. CMD-20261127-012, 사용자 3항목 승인 전언 msg_a8adc26d4f81, 세부 승인 준비 msg_593d3e3eda24. Master 기존 v1.38과 고정 8경로 근거 문서 대조. 기 승인 티스토리 종료 후 단독 배정 msg_468ed3cc996b. Preview 한 회만, 사용자가 직접 로그인, 전용 합성 자산 업로드 3개 이하·편집 행 1·동일 ID 저장 1~2회. 유료 생성과 운영 공개 승인 없음, 시작/실제 결과 미확인."
     },
     {
       "task_id": "BLOG-TISTORY-UI-FLIGHT-LOOPBACK",
