@@ -1,8 +1,20 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T13:59:56.214Z",
+  "checkedAt": "2026-11-27T14:33:41.461Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "ENGINE-090-PAUSE-COMMIT",
+      "parent_task_id": "ENGINE-090-GATEWAY",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-QA-01",
+      "title": "엔진 0.9.0 일시정지 저장 및 같은 범위 멈춤·재개 순서",
+      "status": "in_progress",
+      "delivery": "pause_save_fix_checked_order_correction_sent_to_live_terminal",
+      "sha": "4296698d6",
+      "next": "두 파일의 같은 범위 멈춤·재개 순서만 보정한다. 앞선 저장 대기 및 실패, 반대 순서, 다중 범위와 재로드까지 완료 후 Mac 독립 1회.",
+      "evidence": "046dde857에서 다른 접수 저장에 실패한 멈춤이 섞임을 직접 재현해 msg_4b48db321e26으로 보정 지시. msg_f8a1d0c57b4c의 4296698d6 두 경로 및 tree 21b31cf2db00b0e1ebf9883147b4628fd280d650, queue blob 4ba88739ef94a01b5f84ac87b79792647c891c20, 시험 blob 993c91002c441c96d64eb689730690bde308fa28. 작성자 집중 29/29×30, 전체 1054 pass/26 skip. Master가 해당 blob을 고정해 멈춤 첫 쓰기 차단 중 재개가 먼저 응답하는 것과 이후 메모리·재로드 true, 디스크 멈춤 1개, 쓰기 1회를 모의 확인했다. 옛 단말 전송은 terminal_not_found, a6be0915-0ca3-4c2b-9d75-6426254ff428. 현재 Music 단말 msg_4a76545c1d7f 전송 접수, 수락·시작 미확인. 기존 취소/삭제 및 pump와 버전·빌드·설치·배포 제외."
+    },
     {
       "task_id": "AIF-TIKTOK-CODE-EXCHANGE-MOCK-LOCAL",
       "parent_task_id": "AIF-TIKTOK-FIRST-LINK-WIRING-APPROVAL-PREFLIGHT",
@@ -20,11 +32,11 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-QA-01",
       "title": "엔진 0.9.0 중첩 접수 저장 완료 확인",
-      "status": "in_progress",
-      "delivery": "first_fix_digest_verified_cross_write_persistence_failure_reproduced_correction_sent",
-      "next": "Music가 각 저장에 다른 미확정 접수가 섞이는 문제를 보정한 뒤 고정 동시·재로드 회귀를 독립 검수한다.",
-      "evidence": "msg_5997b3721a93 / Master queue.mjs add와 gateway queued:true 소스 / msg_3e23449d17e6. queue.mjs·engine090.test.mjs만, 저장 전 가시성/펌프 차단·실패 두 요청 처리·독립 범위/음악 보존. 설치판·버전·배포 0. msg_3268ab874551, 98be94133 정확 두 경로·git show --check, tree 1325cc1d61a3157831d2befad0183bceca0a6aca. 담당 집중 21/21×40·전체 1046 pass/26 skip. Master 동일 queue blob 88b2c116fe1dde3eed22461ed5ceab0b24755c95에 서로 다른 두 범위 요청, 두 번째 rename EIO를 주입해 A fulfilled, B save reject, 디스크 [A,B], 메모리 [A] 직접 재현(격리 임시 파일 삭제). msg_68b71096e4a6 기존 queue.mjs·engine090.test.mjs 두 경로 보정, 성공/실패 두 순서 및 재로드. 설치판/업데이트/배포 중단 유지.",
-      "sha": "98be94133"
+      "status": "reviewing",
+      "delivery": "cross_write_job_fix_checked_combined_qa_waiting_pause_order",
+      "next": "접수 확정 보정을 보존하고 멈춤·재개 순서가 고정된 합본에서 Mac이 동시 저장과 재로드를 독립 검수한다.",
+      "evidence": "msg_5997b3721a93 / Master queue.mjs add와 gateway queued:true 소스 / msg_3e23449d17e6. queue.mjs·engine090.test.mjs만, 저장 전 가시성/펌프 차단·실패 두 요청 처리·독립 범위/음악 보존. 설치판·버전·배포 0. msg_3268ab874551, 98be94133 정확 두 경로·git show --check, tree 1325cc1d61a3157831d2befad0183bceca0a6aca. 담당 집중 21/21×40·전체 1046 pass/26 skip. Master 동일 queue blob 88b2c116fe1dde3eed22461ed5ceab0b24755c95에 서로 다른 두 범위 요청, 두 번째 rename EIO를 주입해 A fulfilled, B save reject, 디스크 [A,B], 메모리 [A] 직접 재현(격리 임시 파일 삭제). msg_68b71096e4a6 기존 queue.mjs·engine090.test.mjs 두 경로 보정, 성공/실패 두 순서 및 재로드. 설치판/업데이트/배포 중단 유지. msg_3583464e0038 / 046dde857 엔진 tree 4616dfd4b2780294506d4b838ae166594d712195, queue blob 616b3c66e94269fcb1475f732cc987135863efb4, 시험 blob 9679d591fbae9365068eb83ac4a1ae3d40a994de 및 두 경로 확인. 담당 집중 25/25×30, 엔진 전체 1050 pass/26 skip. 같은 범위 접수+멈춤을 겹쳐 멈춤 저장만 실패시키면 디스크에 실패한 멈춤이 남는 별도 문제를 직접 확인하여 ENGINE-090-PAUSE-COMMIT으로 연결했다.",
+      "sha": "046dde857"
     },
     {
       "task_id": "ENGINE-QUEUE-PUMP-SAVE-FAILURE-ANALYSIS",
@@ -68,9 +80,9 @@
       "reviewer": "CX-QA-01",
       "title": "공용 엔진 0.9.0 그림 범위 대기열·연결 제어",
       "status": "reviewing",
-      "delivery": "build_held_cross_write_persistence_failure_and_baseline_pump_followup",
-      "next": "중첩 저장 스냅숏을 보정하고 독립 재검수한다. 기존 pump 저장 재현은 별도 복구 판정. 빌드 순번 대기.",
-      "evidence": "CMD-20261127-026, 사용자 「진행해」 전언 msg_df290d3ac2b2, 설계 799fbf836 §1~5·정지 재시작 유지, 등록 d573d9406. engine/src/{gateway,queue,security,main}.mjs 및 engine/tests/engine090.test.mjs. 데스크톱 보정 3980ed71f 로컬. 순서 queued 구분·접수 번호/정리·자기 토큰 폐기·범위 정지/재개. ECOM 전달 msg_772b42960578→수락 msg_857e574a4a82. 0.8.6~0.8.9 호환 유지·신규 기능 표시는 별도. 버전/설치판/공개/웹 배포 미승인. msg_f4e36b51a396, engine tree 8b7e38886c0a1fecd7240bfe7fffbb2acb65aef5, 제품 4+시험 2. 추가 점유 edca395b5의 startupProductRead 두 가짜 환경 줄은 기존 데스크톱 3980ed71f 대응. 작성자 1042 pass, 26 skip, 0 fail 및 고지 0. Mac msg_4ee53e8bae13→msg_5997b3721a93 PG 아님 Node 모의 17+21, 최초 archive 데스크톱 누락은 동일 커밋 파일 추가 후 해결. 중첩 접수 저장 전에 queued 성공할 수 있는 발견을 소스 대조, msg_3e23449d17e6 보정 배정. 버전/설치판/GUI/실 렌더·배포 0. 98be94133 담당·Master 범위 확인. 독립 접수의 두 번째 저장 실패 후 디스크에 남는 현상을 Master 임시 시험에서 확인했고 msg_68b71096e4a6 보정 배정. 894b01885의 0.8.9/0.9.0 pump 별건 자료 수신. 기존 제품 공개 변경 없음.",
+      "delivery": "build_held_concurrent_pause_resume_request_order",
+      "next": "4296698d6 이후 같은 범위 멈춤·재개 순서를 보정하고 Mac 독립 1회. 기존 pump·취소·삭제 저장 문제는 별도 검토.",
+      "evidence": "CMD-20261127-026, 사용자 「진행해」 전언 msg_df290d3ac2b2, 설계 799fbf836 §1~5·정지 재시작 유지, 등록 d573d9406. engine/src/{gateway,queue,security,main}.mjs 및 engine/tests/engine090.test.mjs. 데스크톱 보정 3980ed71f 로컬. 순서 queued 구분·접수 번호/정리·자기 토큰 폐기·범위 정지/재개. ECOM 전달 msg_772b42960578→수락 msg_857e574a4a82. 0.8.6~0.8.9 호환 유지·신규 기능 표시는 별도. 버전/설치판/공개/웹 배포 미승인. msg_f4e36b51a396, engine tree 8b7e38886c0a1fecd7240bfe7fffbb2acb65aef5, 제품 4+시험 2. 추가 점유 edca395b5의 startupProductRead 두 가짜 환경 줄은 기존 데스크톱 3980ed71f 대응. 작성자 1042 pass, 26 skip, 0 fail 및 고지 0. Mac msg_4ee53e8bae13→msg_5997b3721a93 PG 아님 Node 모의 17+21, 최초 archive 데스크톱 누락은 동일 커밋 파일 추가 후 해결. 중첩 접수 저장 전에 queued 성공할 수 있는 발견을 소스 대조, msg_3e23449d17e6 보정 배정. 버전/설치판/GUI/실 렌더·배포 0. 98be94133 담당·Master 범위 확인. 독립 접수의 두 번째 저장 실패 후 디스크에 남는 현상을 Master 임시 시험에서 확인했고 msg_68b71096e4a6 보정 배정. 894b01885의 0.8.9/0.9.0 pump 별건 자료 수신. 기존 제품 공개 변경 없음. 046dde857 접수 확정과 4296698d6 멈춤 실패 격리 보정을 대조했다. Master의 차단 저장 시험에서 후속 재개가 먼저 답하고 마지막 디스크·메모리·재로드는 멈춤으로 남아 같은 범위 순서 보정 요청 msg_4a76545c1d7f. 기존 정식 0.8.9, 설치판 대기.",
       "sha": "56f50ebdb"
     },
     {
@@ -13408,18 +13420,19 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-27T13:33:03.310Z",
+      "at": "2026-11-27T14:33:41.461Z",
       "timezone": "Asia/Seoul",
-      "trigger": "22:30 Orca 정기 점검 msg_31a0291c99a7 실제 완료 시각.",
-      "scope": "22:04 실제 점검 이후 STATUS/CHECKPOINT 및 ownerCoverage, 연결 로컬·MacMini·Admin과 확인 대상 11역할+Support, 카테고리 19개 잔여 및 기존 보류, Orca·요청함·Git·점유·미배포·미추적 인수 증거를 대조.",
+      "trigger": "23:00 msg_869c5fdf67bc와 23:30 msg_0002f878feeb 점검을 기존 Run에서 대조한 실제 완료 시각.",
+      "scope": "22:33 실제 점검 이후 STATUS/CHECKPOINT 및 ownerCoverage 12, 카테고리 19, Git·점유·인계, 요청함, 연결 로컬·MacMini·Admin과 역할별 최신 결과를 대조.",
       "evidence": [
-        "STATUS/CHECKPOINT rev65 seq892, lastCommand CMD-20261127-025 적용. Master 요청함 새 지시 0, Workspace d674e597 및 B2B 기존 a26609f8/4aad82c0/28931d34 open. 로컬 16, MacMini 3, Admin 3 연결·입력 가능 확인, 실제 활동과 구분.",
-        "SNS 신규 콜백의 발급 상태 a830ea6b4 및 현재 승인 af5042551, 독립 GT1 9/9·10/10, 두 작업 점유 해제 077bae3de·eeda1d952. 22:04 이후 미추적 인수 증거는 두 SNS 후보 폴더와 예약 상태 파일에 연결. 기존 공유 미커밋 5개 보존.",
-        "블로그 기존 0079 상태문의 msg_492694688f4e handled:false, 운영 결과 없음. WS와 ECOM 기존 두 worker liveness unverifiable, Front/AGY 승인 Lab, B2B Sub/관리자, AVS v1.39, Music 추가 비용, Realty 보류, Support 직접 지시 조건 유지."
+        "점검 시작 STATUS/CHECKPOINT rev66 seq901, CMD-20261127-026 적용. Master 요청함 신규 0. 활성 단말 로컬 13, MacMini 3, Admin 3 연결·입력 가능. 기존 Master가 활성 목록에서 사라져 같은 Run을 term_0bf04631-7ae2-4e0d-809c-9ea7f708ae25로 연결, consumer generation 6 확인. 승인된 기존 예약의 로컬 설정에서 대상 단말 주소만 갱신. 다음 정기 수신은 미확인.",
+        "Music 046dde857·4296698d6, 같은 범위 요청 순서 합성 재현 및 새 단말 전송 msg_4a76545c1d7f. 무료이미지 GT1 신규 7/7, 전체 32/33, 격리 보정 msg_e20e2dbcf696 미처리. TikTok 서버 조립 1e0733f2a와 응답 보정 msg_af23b07bd318 수신.",
+        "블로그 0079 확인창 만료 d2455187, Workspace 운영 읽기 d674e597, TikTok 환경 선택 62a5f777, B2B S70 Lab 읽기 인계 07b9c050 및 기존 승인 3건 대기. Front·AGY 기존 Lab, Movie v1.39 승인, Realty 실제 재실행 입력, Support 사용자 직접 작업 조건 유지.",
+        "미추적 새 증거는 기존 TikTok 후보/사전검토, Admin 경로 시험, 예약 상태에 연결. 공유 파일 미커밋 5개와 이전 작업자 변경 보존. 기존 WS와 ECOM context-only worker 2개의 liveness unverifiable."
       ],
-      "judgment": "고정 첫 연결 승인 조회의 로컬 통합을 수락했다. 승인된 격리 서버 조립 하나만 배정하고 운영 조회·배포·유료 호출·재실행을 추가하지 않았다.",
-      "nextAction": "Claude-sns 격리 서버 조립 후 Mac 검수, 블로그 기존 운영 결과 뒤 WP, Workspace 승인 뒤 1회 및 B2B Lab·Front·AGY·Video 기존 선행조건.",
-      "unverified": "실제 TikTok 회원·키 연결/운영 OAuth, Blog 0079 적용·읽기, Workspace 운영 집계, 늦은 worker 실제 진행, B2B Sub 및 Lab, Realty 실제 재시도, Support 터미널."
+      "judgment": "동일한 Music 보정 한 건을 활성 단말에서 이어가도록 배정했다. 설치판 순번은 고정 합본 독립 검수와 필요한 승인 이후다. 동시 역할 유지, 새 운영 실행·배포 없음.",
+      "nextAction": "Music 보정 고정 뒤 Mac 독립 1회, ECOM 활성 역할 확인 뒤 기존 A1 후보만 재개, SNS 보정 결과 또는 활성 주소 확인. 기존 관리자 요청은 응답이 있는 시점에 해당 단계만 재개.",
+      "unverified": "Music 후속 수락·실행과 Mac 최종 합본, 기존 2 worker 상태, GT1 전체 역할의 재개 주소, 실제 TikTok OAuth, 운영 DB 0079·Workspace 읽기, B2B Sub/Lab, Realty 실제 재시도, Support 단말."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
@@ -14142,11 +14155,11 @@
     },
     {
       "owner": "CC-B2B-BACK-01",
-      "state": "기존 요청 세 건 Codex-backend 인수, 0114는 로컬 검수 이후 Sub 변경 인수 미확인.",
-      "next": "관리자 기존 Lab 로그인·테스트 키 확인·새 시험 주문 승인 순서. Sub 변경은 실제 인계 확인 뒤.",
-      "evidence": "msg_603b4e35d4db / msg_464cc2827123 / 세 기존 요청 open 재확인",
-      "reviewedAt": "2026-11-27T12:36:37.052Z",
-      "evidenceLevel": "Master read-only audit of the current board, evidence and session availability; execution and approval tracked separately."
+      "state": "0111과 0109 로컬 완료. 0108 Sub 변경 인수 미확인. S70 기존 Lab DB 읽기 양쪽 거절.",
+      "next": "기존 Lab 편집기 인계 07b9c050 뒤 승인 읽기 범위만. 새 빌드, DB 쓰기, 시험 주문은 각각 기존 선행조건.",
+      "evidence": "c17579a2c / 70db3307e / msg_3a567df8e667 / msg_ad219e0bdabe / 07b9c050",
+      "reviewedAt": "2026-11-27T14:33:41.461Z",
+      "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
       "owner": "CC-B2B-FRONT-01",
@@ -14158,11 +14171,11 @@
     },
     {
       "owner": "CC-ECOM-01",
-      "state": "무료이미지 v1.11 운영 폭 검수 대조. 엔진 0.9.0 기능 표시·구버전 호환 경계 수락.",
-      "next": "Admin 폴더 선택 경로 증거 대기. ECOM 편집은 엔진 고정 계약과 Master 범위 확정 이후.",
-      "evidence": "msg_36763634fc33 / msg_857e574a4a82 / msg_94d95de09a44",
-      "reviewedAt": "2026-11-27T13:40:50.030Z",
-      "evidenceLevel": "Master cross-checked exact scope and evidence; delivery, acceptance and execution tracked separately."
+      "state": "Admin 경로 가림 확인, 실제 모델 이동 0. A1 GT1 독립 32/33와 재연결 캐시 문제 확인.",
+      "next": "기존 보정 전송 미처리. GT1의 이전 단말이 사라져 이름이 일치하는 후보에 역할·기존 A1 수신 여부만 확인 요청했다. 답변 뒤 동일 건만 배정한다.",
+      "evidence": "msg_bda6ebd1b710 / msg_e20e2dbcf696 handled:false / 23:30 로컬 단말 목록 / msg_cbd05cd1ad0d 인수 확인 전송",
+      "reviewedAt": "2026-11-27T14:33:41.461Z",
+      "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
       "owner": "CC-BLOG-01",
@@ -14182,11 +14195,11 @@
     },
     {
       "owner": "CC-MUSIC-01",
-      "state": "엔진 0.9.0 사용자 지시 착수 및 게이트웨이 다섯 경로 점유 확인.",
-      "next": "고정 구현·GT1 독립 뒤 Admin와 설치판/배포 별도.",
-      "evidence": "CMD-20261127-026 / msg_df290d3ac2b2 / d573d9406",
-      "reviewedAt": "2026-11-27T13:40:50.030Z",
-      "evidenceLevel": "Master cross-checked exact scope and evidence; delivery, acceptance and execution tracked separately."
+      "state": "접수 확정과 일시정지 실패 격리 보정 제출. 같은 범위 멈춤·재개 순서 문제 확인.",
+      "next": "현재 Claude 음악 단말의 메시지 처리 표시를 확인했다. 담당 수락과 보정 결과 뒤 Mac 독립 1회.",
+      "evidence": "msg_f8a1d0c57b4c / 046dde857 / 4296698d6 / Master 모의 시험 / msg_4a76545c1d7f",
+      "reviewedAt": "2026-11-27T14:33:41.461Z",
+      "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
       "owner": "CC-REALTY-01",
@@ -14214,11 +14227,11 @@
     },
     {
       "owner": "CC-SNS-01",
-      "state": "서버 회원 범위·세대 조립의 두 파일 격리 결과와 작성자 12/12·타입 검사를 확인했다.",
-      "next": "Mac 독립 결과 뒤 로컬 통합 판단. 실제 DB/키·OAuth는 별도.",
-      "evidence": "msg_ae4d4054195a / msg_7dbbdd8ddfda",
-      "reviewedAt": "2026-11-27T13:40:50.030Z",
-      "evidenceLevel": "Master cross-checked exact scope and evidence; delivery, acceptance and execution tracked separately."
+      "state": "서버 조립 1e0733f2a 로컬 통합. 토큰 교환 모의 응답의 읽기 크기 보정을 이전 단말에서 수신.",
+      "next": "보정본과 재개 단말을 확인한 뒤 Mac 독립. 실제 시험 환경은 결정 62a5f777 뒤.",
+      "evidence": "1e0733f2a / msg_af23b07bd318 handled:true / 새 결과 미수신",
+      "reviewedAt": "2026-11-27T14:33:41.461Z",
+      "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
       "owner": "CC-SUPPORT-01",
