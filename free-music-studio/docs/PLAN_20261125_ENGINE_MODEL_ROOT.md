@@ -45,6 +45,8 @@
 
 **Windows OS 신뢰 검증기.** 담당 합성 9/9, helper `1a387ec51de116e36adbc04961320641d50f9aa7`, 패치 `fe06f1225e40fdacf68c1c5438157e9bea58a8f84b5d1e591075b66934d5465b`와 로그 지문을 확인했다. 쓰기 가능한 ACL과 무서명을 거절했으며 실제 승인된 signer·설치 보호 위치·부트스트랩은 미검증이다. 다음은 동시 종료 후 `armed` 상태 보존의 격리 검수다(`msg_f12a3e09e571`, `msg_e1971036b65b`).
 
+**Windows 재시작 비교.** 신규 `owner_guardian_restart_windows_test.go` 한 파일, helper `ab4758f4d640af8d98d4bcc3b70585e486879ade`, NTFS 합성 12/12의 패치·로그 지문을 확인했다. 비정상 종료 뒤 기존 `armed` 자료와 파일 ID를 보존했고 정상 종료가 증명된 경우에만 시험 writer를 허용했다. 보호 설치 방식 결정과 병행해 합성 Go helper 통합 검수를 진행한다(`msg_f7daf0106256`, `msg_45c0bd5058e4`).
+
 **0.8.8 기존 폴더 업그레이드.** Windows 통합안 `msg_04940f2655df`에서 기존 무표식 폴더는 현재 신규 등록과 기존 clean 잠금 획득 모두를 통과하지 못함을 확인했다. 정상 신규 설치 검증 외에 기존 사용자 폴더의 보존형 등록과 실패 시 복귀를 검증해야 정식 0.8.9 업그레이드로 출고할 수 있다. 읽기 전용 사전 판정 및 등록 설계는 `msg_3669ddeeadb3`으로 배정했다.
 
 설계 `msg_5af1f50e1164`의 파일 지문을 확인했다. 다음은 임시 사본에 신규 `engine/src/legacyDataPreflight.mjs`와 `engine/tests/legacyDataPreflight.test.mjs`만 작성해 이전 writer 종료·재실행 차단, 동일 폴더, 저널 부재를 읽기 증거로 판정하는 단계다(`msg_cb012dc5e8a3`). 실제 등록과 설치기는 이후 통합 범위다.
