@@ -1795,3 +1795,7 @@ MOV-MVS-ARCHIVE-300-RELEASE / CC-MOVIE-01 등록: 주인님 「진행해」, Mas
 MOV-M4-GIF-PRIVACY-INTEGRATE / CC-MOVIE-01 등록: 주인님 「진행해」, Master 알림 msg_b065fd59f437. video-to-gif/components/EraseStudio.tsx·lib/{privacyOcr.ts,privacyOcr.test.ts,privacyScan.ts,eraseRegion.ts,eraseRegion.test.ts}·package.json·package-lock.json·public/ocr/tesseract-7.0.0/*·docs/IMPROVEMENTS.md 및 .ai/results/MOV-M4-GIF-PRIVACY-READ-CC-MOVIE-01.md. 같은 출처 OCR 가림 후보·취소·불투명 가림·로컬 검수. 운영·배포 없음.
 
 MOV-M4-GIF-PRIVACY-INTEGRATE / CC-MOVIE-01 범위 추가: video-to-gif/tsconfig.json의 noEmit용 allowImportingTsExtensions 한 줄. 기존 Node 직접 시험과 제품에서 같은 좌표 계산 모듈을 불러온다.
+
+MOV-MVS-ARCHIVE-300-RELEASE / CC-MOVIE-01 해제: 점유 ea21421ff, v1.33 메타 b587deafc, 운영 트리 81ca2f2f, Ready dpl_C6rtEZAWM7Kd6nDgSZweVeP3GARo, 문서 beeb2feb1. Edge 시험 계정 보관함 0/20, 합성 실업로드·삭제는 미검수.
+MOV-M4-GIF-PRIVACY-INTEGRATE / CC-MOVIE-01 해제: 점유 fbaf109dd·da01fa397, GIF b2acfd842(구현 1215b7d71), 트리 fbe0bd0360. 시험 59/59, 타입, Edge OCR·취소·교체·375/1440, 로컬 필터 출력 통과. 제품 미배포.
+MOV-M3-SCRIBE-TRIAL / CC-MOVIE-01 등록: 주인님 「진행해」의 세 번째 항목. .ai/results/MOV-M3-SCRIBE-PREFLIGHT-CC-MOVIE-01.md 실제 1회 검증 절만. 지정 시험 계정 본인 키·60초 합성 WAV·scribe_v3 배치 1회, 세전 예상 $0.00333, 자동 재요청 없음. 제품·운영 DB·빌드·배포 없음.
