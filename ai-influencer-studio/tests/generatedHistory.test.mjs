@@ -44,6 +44,7 @@ const SMALL = png(4096);
 function world(over = {}) {
   const n = { rpc: [], uploads: [], removed: [], rows: [], updates: [], generate: 0 };
   let uploads = 0;
+  const permits = new Map();
   const table = (name) => {
     const st = { op: "select", filters: {} };
     const api = {
@@ -56,7 +57,7 @@ function world(over = {}) {
       insert: (p) => { st.op = "insert"; st.row = p; return api; },
       update: (p) => { st.op = "update"; st.row = p; return api; },
       single: async () => {
-        if (over.insertFail) return { data: null, error: { message: "x" } };
+        if (over.insertFail) return { data: null, error: { message: "x", code: over.insertFail === "unknown" ? undefined : "23514" } };
         n.rows.push(st.row);
         return { data: { created_at: "2026-11-23T00:00:00.000Z" }, error: null };
       },
@@ -71,6 +72,17 @@ function world(over = {}) {
   const admin = {
     rpc: async (fn, args) => {
       n.rpc.push([fn, args]);
+      if (fn === "aif_gallery_step") {
+        if (over.gateFailure) return {data:null,error:{message:"gate unavailable"}};
+        if (over.gateClosed) return {data:{status:"draining",revision:1},error:null};
+        const saved = permits.get(args.p_item);
+        if (args.p_step === "observe") return {data:saved ?? {status:"absent",revision:-1},error:null};
+        const next = {status:"active",revision:(saved?.revision ?? -1)+1,
+          original_path:args.p_original ?? saved?.original_path,
+          io_token:args.p_step === "claim_write" ? args.p_token : null};
+        permits.set(args.p_item,next);
+        return {data:next,error:null};
+      }
       if (over.rpc) return over.rpc();
       return { data: [{ allowed: !over.full, used_bytes: 0, quota_bytes: 500 * MB }], error: null };
     },
@@ -79,7 +91,7 @@ function world(over = {}) {
       upload: async (path, bytes, opts) => {
         uploads++;
         if (over.hang) return new Promise(() => undefined);
-        if (over.uploadFail && uploads <= over.uploadFail) return { error: { message: "x" } };
+        if (over.uploadFail && uploads <= over.uploadFail) return { error: { message: "x", status: 413 } };
         n.uploads.push({ path, bytes, opts });
         return { error: null };
       },
@@ -87,7 +99,7 @@ function world(over = {}) {
       createSignedUrl: async (p) => ({ data: over.noSign ? null : { signedUrl: "https://proj.supabase.co/storage/v1/object/sign/aif-history/" + p + "?token=t" } }),
     }) },
   };
-  const history = GH.createGeneratedHistory({ getAdmin: () => admin, loadExemptIds: async () => new Set([U]), timeouts: over.timeouts });
+  const history = GH.createGeneratedHistory({ getAdmin: () => admin, getPhotoGate: over.gateMissing ? undefined : Store.createHistoryPhotoGate, loadExemptIds: async () => new Set([U]), timeouts: over.timeouts });
   return { n, admin, history, attempts: () => uploads };
 }
 async function run(w, image, config = {}) {
@@ -244,8 +256,31 @@ test("화면: 서버가 저장했으면 다시 올리지 않고 캡션만 잇는
 // 2026-11-23 주인님 「작업갤러리에 … 사용된 생성 모델과 프롬프트를 확인할수 있도록」
 test("저장할 때 실제 보낸 프롬프트를 설정에 함께 남긴다", async () => {
   const w = world();
-  const h = GH.createGeneratedHistory({ getAdmin: () => w.admin, loadExemptIds: async () => new Set([U]), promptOf: (c) => "PROMPT:" + c.location });
+  const h = GH.createGeneratedHistory({ getAdmin: () => w.admin, getPhotoGate: Store.createHistoryPhotoGate, loadExemptIds: async () => new Set([U]), promptOf: (c) => "PROMPT:" + c.location });
   const r = await h.save(U, { location: "서울 카페", age: 25 }, url(SMALL), 30000);
   assert.equal(r.status, "saved");
   assert.equal(w.n.rows[0].config.usedPrompt, "PROMPT:서울 카페");
+});
+
+test("닫힌 사진과 게이트 누락·장애는 기록을 보류하고 생성 결과를 반환한다", async () => {
+  for (const option of ["gateClosed", "gateFailure", "gateMissing"]) {
+    const w = world({ [option]: true });
+    const res = await run(w, url(SMALL));
+    assert.equal(res.status, 200);
+    assert.equal(res.body.historySaved, "unknown");
+    assert.equal(res.body.imageUrl, url(SMALL));
+    assert.equal(w.n.generate, 1);
+    assert.equal(w.attempts(), 0);
+    assert.equal(w.n.rows.length, 0);
+    assert.equal(w.n.rpc.filter(([fn]) => fn === "aif_gallery_step").length, option === "gateMissing" ? 0 : 1);
+  }
+});
+
+test("히스토리 행의 저장 결과를 확인할 수 없으면 원본과 쓰기 허가를 보존한다", async () => {
+  const w = world({ insertFail: "unknown" });
+  const res = await run(w, url(SMALL));
+  assert.equal(res.body.historySaved, "unknown");
+  assert.equal(w.attempts(), 1);
+  assert.equal(w.n.removed.length, 0);
+  assert.deepEqual(w.n.rpc.filter(([fn]) => fn === "aif_gallery_step").map(([,arg]) => arg.p_step), ["observe", "claim_write", "write_uncertain"]);
 });

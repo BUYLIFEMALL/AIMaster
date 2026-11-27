@@ -15,11 +15,37 @@ export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 export const maxDuration = 300;
 
+function galleryIndexBatchRejected(error: { code?: string; message?: string }): boolean {
+  return (error.code === "55000" && error.message === "gallery video is closing or deleted")
+    || (error.code === "40001" && error.message === "gallery index changed concurrently");
+}
+
 function deps(userId: string): VideoDeps {
   const admin = createAdminClient();
+  const memberLeaseRpc = async (name: string, id: string, token?: string): Promise<boolean> => {
+    const { data, error } = await admin.rpc(name, {
+      p_member: userId,
+      p_video: id,
+      ...(token ? { p_token: token } : {}),
+    });
+    if (error || typeof data !== "boolean") throw new Error("Video member lease unavailable");
+    return data;
+  };
   return {
     bucket: admin.storage.from(BUCKET),
     userId,
+    ...(process.env.AIF_VIDEO_MEMBER_LEASE === "1" ? {
+      memberLease: {
+        acquire: (id, token) => memberLeaseRpc("aif_video_member_lease_acquire", id, token),
+        release: (id, token) => memberLeaseRpc("aif_video_member_lease_release", id, token),
+        holds: (id) => memberLeaseRpc("aif_video_member_lease_holds", id),
+      },
+    } : {}),
+    videoGate: async (input) => {
+      const { data, error } = await admin.rpc("aif_gallery_step", input);
+      if (error || !data || typeof data.status !== "string") throw new Error("Video gate unavailable");
+      return data;
+    },
     getKey: (provider) => (provider === "gemini" ? getUserGeminiApiKey(userId) : getUserHostedApiKey(userId, provider)),
     checkQuota: (bytes) => checkStorageQuota(admin, userId, bytes),
     findPhoto: async (id) => {
@@ -34,7 +60,23 @@ function deps(userId: string): VideoDeps {
     library: {
       add: async (recs, bytes) => {
         const rows = recs.map((r) => videoAssetRow(userId, r, { bytes: recs.length === 1 ? bytes : null, modelName: findVideoChoice(r.model)?.name })).filter((x): x is VideoAssetRow => !!x);
-        if (rows.length) await admin.from("member_assets").upsert(rows, { onConflict: "source_table,source_id,source_index", ignoreDuplicates: true });
+        if (!rows.length) return;
+        const upsert = (batch: VideoAssetRow[]) => admin.from("member_assets").upsert(batch, {
+          onConflict: "source_table,source_id,source_index",
+          ignoreDuplicates: true,
+        });
+        const { error } = await upsert(rows);
+        if (!error) return;
+        if (rows.length === 1 || !galleryIndexBatchRejected(error)) {
+          throw new Error("Video index acknowledgement unavailable");
+        }
+
+        // The trigger rejected the whole batch. Retry each row independently so one
+        // deleted or busy video cannot prevent unrelated videos from being indexed.
+        const outcomes = await Promise.allSettled(rows.map((row) => upsert([row])));
+        if (outcomes.some((outcome) => outcome.status === "rejected" || outcome.value.error)) {
+          throw new Error("Some video index writes were not acknowledged");
+        }
       },
       remove: async (ids) => {
         await admin.from("member_assets").delete().eq("user_id", userId).eq("source_table", VIDEO_SOURCE_TABLE).in("source_id", ids);

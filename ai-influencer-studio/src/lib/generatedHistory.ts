@@ -6,7 +6,7 @@
 //  * 어떤 경우에도 던지지 않는다(이미 과금된 결과를 잃지 않게).
 import { checkStorageQuota } from "./storage/storageQuota";
 import { RESERVE_BYTES } from "./historyImage";
-import { ORIGINAL_MAX_BYTES, detectImageMime, saveHistoryRecord } from "./historyStore";
+import { ORIGINAL_MAX_BYTES, PHOTO_WRITE_UNKNOWN, detectImageMime, saveHistoryRecord, type PhotoGate } from "./historyStore";
 
 export { RESERVE_BYTES };
 const CHECK_TIMEOUT_MS = 10_000;
@@ -45,6 +45,7 @@ function summaryOf(c: Record<string, unknown>): string {
 
 export function createGeneratedHistory(opts: {
   getAdmin: () => Admin;
+  getPhotoGate: (admin: Admin) => PhotoGate;
   loadExemptIds: (admin: Admin) => Promise<Set<string>>;
   makeThumb?: (bytes: Buffer) => Promise<Buffer | null>;
   timeouts?: { checkMs?: number; saveMs?: number };
@@ -76,12 +77,16 @@ export function createGeneratedHistory(opts: {
         const file = decode(imageUrl);
         if (!file) return { status: "failed" };
         const admin = opts.getAdmin();
+        const photoGate = opts.getPhotoGate?.(admin);
+        if (!photoGate) return { status: "unknown" };
+        const id = crypto.randomUUID();
         const summary = summaryOf(config);
         let usedPrompt: string | undefined;
         try { usedPrompt = opts.promptOf?.(config)?.slice(0, 20_000); } catch { usedPrompt = undefined; }
         const keep = usedPrompt ? { ...config, usedPrompt } : config;
         for (let attempt = 0; attempt < 2 && !expired; attempt++) {
-          const r = await saveHistoryRecord({ admin, userId, loadExemptIds: () => opts.loadExemptIds(admin), makeThumb: opts.makeThumb }, { ...file, captions: [], config: keep, summary });
+          const r = await saveHistoryRecord({ admin, userId, photoGate, loadExemptIds: () => opts.loadExemptIds(admin), makeThumb: opts.makeThumb }, { ...file, captions: [], config: keep, summary }, () => id);
+          if (r.body.code === PHOTO_WRITE_UNKNOWN) return { status: "unknown" };
           if (r.status === 200) {
             const { id, createdAt, imageUrl: signed, thumbUrl } = r.body.item as SavedHistory;
             return { status: "saved", item: { id, createdAt, imageUrl: signed, thumbUrl, summary } };

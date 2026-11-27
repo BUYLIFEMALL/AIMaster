@@ -4,6 +4,8 @@
 // 목록 응답은 누구나 최근 30개까지만 보여 준다(응답 제한일 뿐 삭제 아님). 수동 삭제(DELETE)는 예전 그대로.
 // 시험에서 바로 불러올 수 있게 경로 별칭·Next 모듈을 쓰지 않고, DB/저장소 클라이언트와 예외 조회 함수는 호출부가 넘긴다.
 
+import { deleteGalleryItem } from "./gallery/deleteItem";
+
 export const TABLE = "aif_history";
 export const BUCKET = "aif-history";
 export const MAX_ITEMS = 30;
@@ -56,22 +58,112 @@ export function planList(rows: Row[], now: number, state: ExemptState): { visibl
   return { visible: keep, remove: rows.filter((r) => !keep.includes(r)) };
 }
 
-async function removeRows(admin: Admin, userId: string, rows: Pick<Row, "id" | "image_path">[]) {
-  if (!rows.length) return;
-  await admin.storage.from(BUCKET).remove(rows.flatMap((r) => [r.image_path, thumbPathOf(r.image_path)])).catch(() => undefined);
-  await admin.from(TABLE).delete().eq("user_id", userId).in("id", rows.map((r) => r.id));
+type PhotoGateState = "active" | "draining" | "storage_pending" | "files_removed" | "deleted" | "absent" | "running" | "missing" | "stale" | "closed" | "busy";
+export type PhotoGate = (args: {
+  p_user: string; p_kind: "photo"; p_item: string;
+  p_step: "observe" | "claim_write" | "write_confirmed" | "write_uncertain" | "begin_delete" | "claim_remove" | "remove_confirmed" | "remove_uncertain" | "finish";
+  p_revision?: number; p_original?: string; p_token?: string;
+}) => Promise<{ status: PhotoGateState; revision?: number; io_token?: string | null; original_path?: string | null }>;
+
+export const PHOTO_WRITE_UNKNOWN = "PHOTO_WRITE_UNKNOWN";
+
+export function createHistoryPhotoGate(admin: Admin): PhotoGate {
+  return async (args) => {
+    const { data, error } = await admin.rpc("aif_gallery_step", args);
+    if (error || !data || typeof data.status !== "string") throw new Error("Photo gate unavailable");
+    return data;
+  };
 }
 
-type Deps = { admin: Admin; userId: string; loadExemptIds: () => Promise<Set<string>>; now?: number; /** 작은 사진 만들기(서버가 넘김). 없으면 만들지 않는다 */ makeThumb?: (bytes: Buffer) => Promise<Buffer | null> };
+function confirmedUploadRejection(error: unknown): boolean {
+  const e = error as { status?: unknown; statusCode?: unknown } | null;
+  const status = e?.statusCode ?? e?.status;
+  const code = typeof status === "string" && /^[0-9]{3}$/.test(status) ? Number(status) : status;
+  return typeof code === "number" && Number.isInteger(code) && code >= 400 && code < 500 && ![408, 409, 429].includes(code);
+}
+
+function confirmedInsertRejection(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === "string" && ["23502", "23503", "23514", "22P02"].includes(code);
+}
+
+async function photoWritePermit(gate: PhotoGate, userId: string, id: string, original: string) {
+  const key = { p_user: userId, p_kind: "photo", p_item: id } as const;
+  const current = await gate({ ...key, p_step: "observe" });
+  if ((current.status !== "active" && current.status !== "absent") || typeof current.revision !== "number" || !Number.isSafeInteger(current.revision)) return null;
+  const token = crypto.randomUUID();
+  const claim = await gate({ ...key, p_step: "claim_write", p_revision: current.revision, p_token: token, p_original: original });
+  if (claim.status !== "active" || claim.io_token !== token || claim.original_path !== original) return null;
+  return async (certain: boolean) => {
+    const settled = await gate({ ...key, p_step: certain ? "write_confirmed" : "write_uncertain", p_token: token });
+    if (settled.status !== "active" && settled.status !== "draining" && settled.status !== "storage_pending") throw new Error("Photo write acknowledgement unavailable");
+  };
+}
+
+type Deps = { admin: Admin; userId: string; photoGate?: PhotoGate; loadExemptIds: () => Promise<Set<string>>; now?: number; /** 작은 사진 만들기(서버가 넘김). 없으면 만들지 않는다 */ makeThumb?: (bytes: Buffer) => Promise<Buffer | null> };
+
+type DeleteDeps = Pick<Deps, "admin" | "userId" | "photoGate">;
+const AUTO_CLEANUP_LIMIT = 8;
+const AUTO_CLEANUP_WAIT_MS = 4_000;
+const CLEAR_BATCH_LIMIT = 16;
+const CLEAR_CURSOR = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+
+async function deleteHistoryPhoto({ admin, userId, photoGate }: DeleteDeps, id: string) {
+  const gate = photoGate ?? createHistoryPhotoGate(admin);
+  const bucket = admin.storage.from(BUCKET);
+  return deleteGalleryItem({
+    gate: (item, step) => gate({
+      p_user: item.userId, p_kind: "photo", p_item: item.id, p_step: step.name,
+      ...("revision" in step ? { p_revision: step.revision } : {}),
+      ...("token" in step ? { p_token: step.token } : {}),
+    }),
+    legacyVideo: async () => "missing",
+    remove: async (paths) => !(await bucket.remove(paths)).error,
+    exists: async (path) => {
+      try {
+        const { data, error } = await bucket.exists(path);
+        if (data === true && !error) return true;
+        const detail = error as { status?: unknown; originalError?: { status?: unknown } } | null;
+        const status = detail?.status ?? detail?.originalError?.status;
+        return String(status) === "404" ? false : null;
+      } catch {
+        return null;
+      }
+    },
+    newToken: () => crypto.randomUUID(),
+  }, { userId, kind: "photo", id });
+}
+
+async function cleanOldPhotos(d: DeleteDeps, loadRows: () => Promise<Pick<Row, "id">[]>) {
+  let expired = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stopWaiting = new Promise<void>((resolve) => {
+    timer = setTimeout(() => { expired = true; resolve(); }, AUTO_CLEANUP_WAIT_MS);
+  });
+  const run = async () => {
+    const rows = await loadRows();
+    for (const { id } of rows.slice(-AUTO_CLEANUP_LIMIT)) {
+      if (expired) break;
+      await deleteHistoryPhoto(d, id);
+    }
+  };
+  try {
+    await Promise.race([run(), stopWaiting]);
+  } catch {
+    // Cleanup failures do not change the result of a successful read or save.
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /** GET — 내 히스토리(최근 30개, 이미지는 1시간 서명 주소). 예외 회원이 아니라고 확인된 경우에만 30일·30개 넘는 것을 지운다. */
-export async function getHistory({ admin, userId, loadExemptIds, now = Date.now() }: Deps): Promise<Result> {
+export async function getHistory({ admin, userId, photoGate, loadExemptIds, now = Date.now() }: Deps): Promise<Result> {
   const { data, error } = await admin.from(TABLE).select("id, image_path, captions, config, summary, created_at").eq("user_id", userId).order("created_at", { ascending: false });
   if (error) return { status: 500, body: { error: "작업 히스토리를 불러오지 못했습니다." } };
   const rows = (Array.isArray(data) ? data : []) as Row[];
   const state = await resolveExemptState(loadExemptIds, userId);
   const { visible, remove } = planList(rows, now, state);
-  await removeRows(admin, userId, remove);
+  await cleanOldPhotos({ admin, userId, photoGate }, async () => remove);
 
   const signed = visible.length ? (await admin.storage.from(BUCKET).createSignedUrls(visible.map((r) => r.image_path), 60 * 60)).data ?? [] : [];
   const urlOf = new Map((signed as { path: string; signedUrl: string }[]).map((s) => [s.path, s.signedUrl]));
@@ -90,7 +182,7 @@ export async function getHistory({ admin, userId, loadExemptIds, now = Date.now(
 
 /** POST — 히스토리 한 건 저장. body: { image: "data:image/(png|jpeg|webp);base64,…"(받은 바이트 그대로 저장), captions: string[], config: object, summary: string }
  *  예외 여부는 쓰기 전에 한 번 확인한다. 확인 실패는 저장을 막지 않고, 저장 뒤 30개 초과 정리만 건너뛴다(쓰기 결과는 늘 확정 상태). */
-export async function postHistory({ admin, userId, loadExemptIds, makeThumb }: Deps, body: unknown, newId: () => string = () => crypto.randomUUID()): Promise<Result> {
+export async function postHistory({ admin, userId, photoGate, loadExemptIds, makeThumb }: Deps, body: unknown, newId: () => string = () => crypto.randomUUID()): Promise<Result> {
   const b = (body && typeof body === "object" ? body : null) as { image?: unknown; captions?: unknown; config?: unknown; summary?: unknown } | null;
   const m = typeof b?.image === "string" ? /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(b.image) : null;
   if (!m) return { status: 400, body: { error: "저장할 이미지가 올바르지 않습니다." } };
@@ -99,12 +191,12 @@ export async function postHistory({ admin, userId, loadExemptIds, makeThumb }: D
   if (bytes.length > MAX_IMAGE_BYTES) return { status: 400, body: { error: "이미지가 너무 큽니다." } };
   if (!FORMATS[mime].matches(bytes)) return { status: 400, body: { error: "저장할 이미지가 올바르지 않습니다." } };
 
-  return saveHistoryRecord({ admin, userId, loadExemptIds, makeThumb }, { bytes, mime, captions: b?.captions, config: b?.config, summary: b?.summary }, newId);
+  return saveHistoryRecord({ admin, userId, photoGate, loadExemptIds, makeThumb }, { bytes, mime, captions: b?.captions, config: b?.config, summary: b?.summary }, newId);
 }
 
 /** 형식·크기를 확인한 바이트 한 건을 저장한다 — 브라우저 저장(postHistory)과 서버의 생성 직후 저장(generatedHistory.ts)이 함께 쓴다 */
 export async function saveHistoryRecord(
-  { admin, userId, loadExemptIds, makeThumb }: Deps,
+  { admin, userId, photoGate, loadExemptIds, makeThumb }: Deps,
   input: { bytes: Buffer; mime: string; captions: unknown; config: unknown; summary: unknown },
   newId: () => string = () => crypto.randomUUID(),
 ): Promise<Result> {
@@ -118,39 +210,63 @@ export async function saveHistoryRecord(
 
   const id = newId();
   const path = `${userId}/history/${id}.${FORMATS[mime].ext}`;
-  const { error: upErr } = await admin.storage.from(BUCKET).upload(path, bytes, { contentType: mime, upsert: false });
-  if (upErr) return { status: 500, body: { error: "이미지를 저장하지 못했습니다." } };
-  const { data: row, error } = await admin.from(TABLE).insert({ id, user_id: userId, image_path: path, captions, config, summary }).select("created_at").single();
-  if (error || !row) {
-    await admin.storage.from(BUCKET).remove([path]).catch(() => undefined);
-    return { status: 500, body: { error: "작업 히스토리를 저장하지 못했습니다." } };
-  }
-
-  // 30개를 넘으면 오래된 것부터 지운다 — 예외 회원이 아니라고 확인된 경우에만
-  if (state === "not_exempt") {
-    const { data: extra } = await admin.from(TABLE).select("id, image_path").eq("user_id", userId).order("created_at", { ascending: false }).range(MAX_ITEMS, MAX_ITEMS + 50);
-    await removeRows(admin, userId, (Array.isArray(extra) ? extra : []) as Pick<Row, "id" | "image_path">[]);
-  }
-
-  let thumbUrl: string | undefined;
-  if (makeThumb && bytes.length > THUMB_MIN_BYTES) {
-    try {
-      const small = await makeThumb(bytes);
-      const thumbPath = thumbPathOf(path);
-      if (small && !(await admin.storage.from(BUCKET).upload(thumbPath, small, { contentType: "image/jpeg", upsert: false })).error) {
-        thumbUrl = (await admin.storage.from(BUCKET).createSignedUrl(thumbPath, THUMB_URL_SECONDS)).data?.signedUrl;
+  const settle = photoGate ? await photoWritePermit(photoGate, userId, id, path) : null;
+  if (photoGate && !settle) return { status: 503, body: { error: "사진 저장 상태를 확인하지 못했습니다.", code: PHOTO_WRITE_UNKNOWN } };
+  let certain = true;
+  try {
+    certain = false;
+    const { error: upErr } = await admin.storage.from(BUCKET).upload(path, bytes, { contentType: mime, upsert: false });
+    if (upErr) {
+      certain = !settle || confirmedUploadRejection(upErr);
+      return { status: 500, body: { error: "이미지를 저장하지 못했습니다.", ...(!certain && { code: PHOTO_WRITE_UNKNOWN }) } };
+    }
+    const { data: row, error } = await admin.from(TABLE).insert({ id, user_id: userId, image_path: path, captions, config, summary }).select("created_at").single();
+    if (error || !row) {
+      // When the insert outcome is unknown, the database row may already own the original.
+      if (!settle || confirmedInsertRejection(error)) {
+        const removed = await admin.storage.from(BUCKET).remove([path]).catch(() => null);
+        certain = !settle || (!!removed && !removed.error);
       }
-    } catch { /* 작은 사진 실패는 원본 저장을 막지 않는다 */ }
+      return { status: 500, body: { error: "작업 히스토리를 저장하지 못했습니다.", ...(!certain && { code: PHOTO_WRITE_UNKNOWN }) } };
+    }
+    certain = true;
+
+    // 30개를 넘으면 오래된 것부터 지운다 — 예외 회원이 아니라고 확인된 경우에만
+    if (state === "not_exempt") {
+      await cleanOldPhotos({ admin, userId, photoGate }, async () => {
+        const { data: extra, error: extraError } = await admin.from(TABLE).select("id").eq("user_id", userId)
+          .order("created_at", { ascending: false }).range(MAX_ITEMS, MAX_ITEMS + 50);
+        return !extraError && Array.isArray(extra) ? (extra as Pick<Row, "id">[]).filter((item) => item.id !== id) : [];
+      });
+    }
+
+    let thumbUrl: string | undefined;
+    if (makeThumb && bytes.length > THUMB_MIN_BYTES) {
+      try {
+        const small = await makeThumb(bytes);
+        const thumbPath = thumbPathOf(path);
+        if (small) {
+          certain = false;
+          const { error } = await admin.storage.from(BUCKET).upload(thumbPath, small, { contentType: "image/jpeg", upsert: false });
+          if (!error) {
+            certain = true;
+            thumbUrl = (await admin.storage.from(BUCKET).createSignedUrl(thumbPath, THUMB_URL_SECONDS)).data?.signedUrl;
+          }
+        }
+      } catch { /* 작은 사진 실패는 원본 저장을 막지 않는다 */ }
+    }
+    const { data: s } = await admin.storage.from(BUCKET).createSignedUrl(path, 60 * 60);
+    return { status: 200, body: { item: { id, createdAt: row.created_at, imageUrl: s?.signedUrl ?? "", thumbUrl, captions, config, summary } } };
+  } finally {
+    if (settle) await settle(certain);
   }
-  const { data: s } = await admin.storage.from(BUCKET).createSignedUrl(path, 60 * 60);
-  return { status: 200, body: { item: { id, createdAt: row.created_at, imageUrl: s?.signedUrl ?? "", thumbUrl, captions, config, summary } } };
 }
 
 /** 목록을 열 때 한 번에 만드는 예전 사진의 작은 사진 수 */
 const BACKFILL_LIMIT = 3;
 
 /** 작은 사진이 없는 예전 큰 원본에 작은 사진을 만든다(목록 응답을 보낸 뒤). 본인 폴더만, 던지지 않는다. 만든 수를 돌려준다 */
-export async function backfillThumbs({ admin, userId, makeThumb }: Pick<Deps, "admin" | "userId" | "makeThumb">): Promise<number> {
+export async function backfillThumbs({ admin, userId, photoGate, makeThumb }: Pick<Deps, "admin" | "userId" | "photoGate" | "makeThumb">): Promise<number> {
   if (!makeThumb) return 0;
   const dir = `${userId}/history`;
   let made = 0;
@@ -165,11 +281,31 @@ export async function backfillThumbs({ admin, userId, makeThumb }: Pick<Deps, "a
     }).slice(0, BACKFILL_LIMIT);
     for (const f of todo) {
       try {
-        const path = `${dir}/${f.name}`;
-        const got = await admin.storage.from(BUCKET).download(path);
-        if (got.error || !got.data) continue;
-        const small = await makeThumb(Buffer.from(await got.data.arrayBuffer()));
-        if (small && !(await admin.storage.from(BUCKET).upload(thumbPathOf(path), small, { contentType: "image/jpeg", upsert: false })).error) made++;
+        const path = dir + "/" + f.name;
+        const id = /^([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.(png|jpg|webp)$/.exec(f.name)?.[1];
+        if (photoGate && !id) continue;
+        if (photoGate) {
+          const { data: row, error } = await admin.from(TABLE).select("image_path").eq("user_id", userId).eq("id", id).maybeSingle();
+          if (error || row?.image_path !== path) continue;
+        }
+        const settle = photoGate ? await photoWritePermit(photoGate, userId, id!, path) : null;
+        if (photoGate && !settle) continue;
+        let certain = true;
+        try {
+          const got = await admin.storage.from(BUCKET).download(path);
+          if (got.error || !got.data) continue;
+          const small = await makeThumb(Buffer.from(await got.data.arrayBuffer()));
+          if (small) {
+            certain = false;
+            const { error } = await admin.storage.from(BUCKET).upload(thumbPathOf(path), small, { contentType: "image/jpeg", upsert: false });
+            if (!error) {
+              certain = true;
+              made++;
+            }
+          }
+        } finally {
+          if (settle) await settle(certain);
+        }
       } catch { /* 이 사진은 원본으로 보인다 */ }
     }
   } catch { /* 목록은 이미 보냈다 */ }
@@ -188,13 +324,46 @@ export async function updateHistoryCaptions({ admin, userId }: Pick<Deps, "admin
   return { status: 200, body: { ok: true } };
 }
 
-/** DELETE — ?id=한 건 / ?all=1 전체 (회원이 직접 누른 삭제, 예외 회원도 그대로 지움) */
-export async function deleteHistory({ admin, userId }: Pick<Deps, "admin" | "userId">, opts: { id: string | null; all: boolean }): Promise<Result> {
-  if (!opts.id && !opts.all) return { status: 400, body: { error: "지울 항목을 알려 주세요." } };
-  let q = admin.from(TABLE).select("id, image_path").eq("user_id", userId);
-  if (opts.id) q = q.eq("id", opts.id);
-  const { data, error } = await q;
-  if (error) return { status: 500, body: { error: "작업 히스토리를 지우지 못했습니다." } };
-  await removeRows(admin, userId, (data ?? []) as Pick<Row, "id" | "image_path">[]);
-  return { status: 200, body: { ok: true, removed: (data ?? []).length } };
+/** DELETE — 회원이 요청한 전체 삭제. 처리 중인 행이나 다음 배치가 남으면 다시 시도한다. */
+export async function deleteHistory(d: DeleteDeps, opts: { id: string | null; all: boolean; after?: string | null }): Promise<Result> {
+  const { after } = opts;
+  if (after != null && (!opts.all || opts.id || after.length !== 36 || !CLEAR_CURSOR.test(after))) {
+    return { status: 400, body: { error: "삭제를 이어갈 위치가 올바르지 않습니다." } };
+  }
+  if (opts.id) {
+    const result = await deleteHistoryPhoto(d, opts.id);
+    return result.status === 200
+      ? { status: 200, body: { ok: true, removed: result.removed } }
+      : { status: result.status, body: { error: "사진 삭제 결과를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.", code: result.code } };
+  }
+  if (!opts.all) return { status: 400, body: { error: "지울 항목을 알려 주세요." } };
+  const { admin, userId } = d;
+  let query = admin.from(TABLE).select("id").eq("user_id", userId).order("id", { ascending: true });
+  if (after) query = query.gt("id", after);
+  const { data, error } = await query.range(0, CLEAR_BATCH_LIMIT);
+  if (error || !Array.isArray(data)) return { status: 500, body: { error: "작업 히스토리를 지우지 못했습니다." } };
+
+  const page = (data as Pick<Row, "id">[]).slice(0, CLEAR_BATCH_LIMIT);
+  let removed = 0;
+  for (const { id } of page) {
+    const result = await deleteHistoryPhoto(d, id);
+    if (result.status === 200) removed += result.removed;
+  }
+
+  const { data: remaining, error: remainingError } = await admin.from(TABLE).select("id").eq("user_id", userId).range(0, 0);
+  if (!remainingError && Array.isArray(remaining) && !remaining.length) {
+    return { status: 200, body: { ok: true, removed } };
+  }
+  const lastId = page.at(-1)?.id;
+  const nextAfter = !remainingError && Array.isArray(remaining) && data.length > CLEAR_BATCH_LIMIT
+    && lastId && lastId.length === 36 && CLEAR_CURSOR.test(lastId) && (!after || lastId > after)
+    ? lastId : undefined;
+  return {
+    status: 503,
+    body: {
+      error: "아직 삭제를 확인하지 못한 사진이 있습니다. 잠시 뒤 다시 시도해 주세요.",
+      removed,
+      ...(nextAfter ? { nextAfter } : {}),
+    },
+  };
 }

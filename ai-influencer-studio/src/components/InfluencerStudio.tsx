@@ -425,12 +425,28 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
   };
 
   const handleClearAllHistory = async (): Promise<boolean> => {
-    const ok = await fetch("/api/history?all=1", { method: "DELETE" }).then((r) => r.ok, () => false);
-    if (ok && alive()) {
-      setHistoryItems([]);
-      localStorage.removeItem(LOCAL_STORAGE_KEY);
+    let after = "";
+    try {
+      for (let page = 0; page < 16 && alive(); page++) {
+        const params = new URLSearchParams({ all: "1" });
+        if (after) params.set("after", after);
+        const response = await fetch(`/api/history?${params}`, { method: "DELETE" });
+        const body = await response.json();
+        if (!alive()) return false;
+        if (response.status === 200 && body?.ok === true) {
+          setHistoryItems([]);
+          localStorage.removeItem(LOCAL_STORAGE_KEY);
+          return true;
+        }
+        const next = body?.nextAfter;
+        if (response.status !== 503 || typeof next !== "string" || next.length !== 36
+          || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(next) || next <= after) return false;
+        after = next;
+      }
+    } catch {
+      return false;
     }
-    return ok;
+    return false;
   };
 
   // 이미지 & 캡션 생성 실행 함수

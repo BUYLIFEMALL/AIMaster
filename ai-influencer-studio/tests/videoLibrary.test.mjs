@@ -105,7 +105,8 @@ test("자료함이 실패해도 영상 만들기·목록·지우기는 그대로
 
 test("연결: 서버 키로 member_assets에 묶어 넣고(중복 무시) 본인 줄만 지움, 화면은 영상 번호를 넘겨 ?asset= 주소로 연다", () => {
   const route = read("src/app/api/video-ai/route.ts");
-  assert.match(route, /\.from\("member_assets"\)\.upsert\(rows, \{ onConflict: "source_table,source_id,source_index", ignoreDuplicates: true \}\)/);
+  assert.match(route, /const upsert = \(batch: VideoAssetRow\[\]\) => admin\.from\("member_assets"\)\.upsert\(batch,\s*\{\s*onConflict: "source_table,source_id,source_index",\s*ignoreDuplicates: true,\s*\}\)/);
+  assert.match(route, /const \{ error \} = await upsert\(rows\);/);
   assert.match(route, /\.from\("member_assets"\)\.delete\(\)\.eq\("user_id", userId\)\.eq\("source_table", VIDEO_SOURCE_TABLE\)\.in\("source_id", ids\)/);
   assert.match(read("src/components/AiVideoMaker.tsx"), /onVideo\(new Blob\(\[await res\.arrayBuffer\(\)\], \{ type: "video\/mp4" \}\), item\.id\)/);
   const panel = read("src/components/ShortsPublishPanel.tsx");

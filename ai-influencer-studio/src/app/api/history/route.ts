@@ -1,7 +1,7 @@
 import { NextResponse, after } from "next/server";
 import { checkProgramAccessApi } from "@/lib/access";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { backfillThumbs, deleteHistory, getHistory, postHistory, updateHistoryCaptions } from "@/lib/historyStore";
+import { backfillThumbs, createHistoryPhotoGate, deleteHistory, getHistory, postHistory, updateHistoryCaptions } from "@/lib/historyStore";
 import { makeHistoryThumb } from "@/lib/historyThumb";
 import { loadRetentionExemptIdsStrict } from "@/lib/retentionExempt";
 
@@ -14,7 +14,7 @@ export const fetchCache = "force-no-store";
 
 function deps(userId: string) {
   const admin = createAdminClient();
-  return { admin, userId, loadExemptIds: () => loadRetentionExemptIdsStrict(admin) };
+  return { admin, userId, photoGate: createHistoryPhotoGate(admin), loadExemptIds: () => loadRetentionExemptIdsStrict(admin) };
 }
 
 /** GET — 내 히스토리(최근 30개, 이미지는 1시간 서명 주소) */
@@ -51,6 +51,12 @@ export async function DELETE(request: Request) {
   const access = await checkProgramAccessApi();
   if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
   const url = new URL(request.url);
-  const r = await deleteHistory(deps(access.user.id), { id: url.searchParams.get("id"), all: url.searchParams.get("all") === "1" });
+  const cursors = url.searchParams.getAll("after");
+  if (cursors.length > 1) {
+    return NextResponse.json({ error: "삭제를 이어갈 위치는 하나만 입력해 주세요." }, { status: 400 });
+  }
+  const r = await deleteHistory(deps(access.user.id), {
+    id: url.searchParams.get("id"), all: url.searchParams.get("all") === "1", after: cursors[0],
+  });
   return NextResponse.json(r.body, { status: r.status });
 }
