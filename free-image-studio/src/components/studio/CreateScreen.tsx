@@ -8,7 +8,8 @@ import { gb } from "@/lib/studio/engineView";
 import { ART_STYLES, findArtStyle } from "@/lib/studio/artStyles";
 import { createTextCell } from "@/lib/convert/client";
 import { ConvertPanel } from "./ConvertPanel";
-import { countRows, countSummary } from "@/lib/studio/countView";
+import { countRows } from "@/lib/studio/countView";
+import { COMPARE_COUNT_MAX, INSTALLED_ONLY_FEATURE, UNSUPPORTED_MESSAGE as UNSUPPORTED_NOTE, buildComparePlan, commonSizeIds, compareRows, compareSummary, liveSelection, sameCompareTargets, supportsInstalledOnly } from "@/lib/studio/compare";
 import { convertTargetFor } from "@/lib/convert/protocol";
 import { PromptGenerator } from "./PromptGenerator";
 import { LedgerNotice } from "./LedgerNotice";
@@ -52,7 +53,12 @@ function CreateBody({ memberId }: { memberId: string }) {
   const [seedText, setSeedText] = useState("");
   // 모델(가족)마다 회원이 고른 세부 구성 — 없으면 자동(엔진 추천). 모델을 바꿔도 각자 고른 것을 기억한다(2026-11-28)
   const [variantPicks, setVariantPicks] = useState<Record<string, string>>({});
+  // 여러 모델 비교 생성(2026-11-28 주인님) — 켜면 프롬프트 한 줄을 고른 모델마다 정한 장수만큼. 모델별 장수(0 = 안 고름)
+  const [compareOn, setCompareOn] = useState(false);
+  const [comparePicks, setComparePicks] = useState<Record<string, number>>({});
   const [models, setModels] = useState<ModelState | null>(null);
+  // 엔진 기능 표시(비교 생성은 INSTALLED_ONLY_FEATURE가 있을 때만 맡긴다)
+  const [features, setFeatures] = useState<string[]>([]);
   // 맡기다 만 묶음의 상태 — 이어 맡길 수 있는 장 / 연결이 바뀐 장 / 예전 형식이라 맡겼는지 알 수 없는 장.
   // 브라우저에 보관한 묶음과 접수 기록에서 그때그때 읽는다. leftTick은 「다시 읽으라」는 표시일 뿐이다.
   const [leftTick, setLeftTick] = useState(0);
@@ -71,7 +77,11 @@ function CreateBody({ memberId }: { memberId: string }) {
   const stop = useRef(false);
 
   const preset = findPreset(presetId)!;
-  const size = findSize(sizeId)!;
+  const cmpRows = useMemo(() => compareRows(models), [models]);
+  const cmpSel = useMemo(() => liveSelection(cmpRows, comparePicks), [cmpRows, comparePicks]);
+  // 비교 생성: 고른 모델들이 함께 그릴 수 있는 비율만(회원이 고른 비율 저장값은 덮지 않음)
+  const cmpSizes = compareOn ? commonSizeIds(cmpRows, cmpSel.map((c) => c.family)) : null;
+  const size = findSize(cmpSizes && cmpSizes.length && !cmpSizes.includes(sizeId) ? cmpSizes[0] : sizeId)!;
   const familyId = family === "auto" ? preset.family : family;
   const variants = useMemo(() => familyVariants(models, familyId), [models, familyId]);
   const resolved = useMemo(() => resolveVariantId(models, familyId, variantPicks[familyId]), [models, familyId, variantPicks]);
@@ -87,7 +97,13 @@ function CreateBody({ memberId }: { memberId: string }) {
   const fixedSeed = seedText.trim() === "" ? null : Number(seedText);
   // 장수는 줄마다 정한다(줄 끝 「x2」, 표시가 없으면 1장). 아래 줄 목록의 버튼이 그 표시를 고쳐 준다.
   const entries = useMemo(() => parseEntries(text), [text]);
-  const plan = useMemo(() => buildPlan({ text, preset, styleId, width: size.width, height: size.height, variantId, fixedSeed }), [text, preset, styleId, size, variantId, fixedSeed]);
+  const plan = useMemo(
+    () =>
+      compareOn
+        ? buildComparePlan({ text, preset, styleId, width: size.width, height: size.height, models, picks: comparePicks, variantPicks, fixedSeed, supported: features.includes(INSTALLED_ONLY_FEATURE) })
+        : buildPlan({ text, preset, styleId, width: size.width, height: size.height, variantId, fixedSeed }),
+    [compareOn, text, preset, styleId, size, variantId, fixedSeed, models, comparePicks, variantPicks, features],
+  );
 
   const readLeft = useCallback(() => setLeftTick((n) => n + 1), []);
 
@@ -102,6 +118,10 @@ function CreateBody({ memberId }: { memberId: string }) {
       .getImageModels()
       .then((m) => setModels(m as ModelState))
       .catch(() => setModels(null)); // 못 읽으면 구성 이름을 보내지 않고 엔진이 정하게 한다
+    engine
+      .getStatus()
+      .then((s) => setFeatures(Array.isArray(s?.features) ? s.features.filter((f): f is string => typeof f === "string") : []))
+      .catch(() => setFeatures([]));
   }, [engine]);
 
   const run = async (fresh: boolean) => {
@@ -113,6 +133,17 @@ function CreateBody({ memberId }: { memberId: string }) {
     try {
       if (fresh) {
         if (plan.errors.length || !plan.items.length) return;
+        if (compareOn) {
+          // 시작 직전에 엔진 목록·기능을 다시 읽는다 — 그사이 지웠거나 바뀐 모델이 있으면 한 장도 맡기지 않는다
+          const fm = (await engine.getImageModels()) as ModelState;
+          const ok = await supportsInstalledOnly(engine);
+          const again = buildComparePlan({ text, preset, styleId, width: size.width, height: size.height, models: fm, picks: comparePicks, variantPicks, fixedSeed, supported: ok });
+          if (again.errors.length || !sameCompareTargets(plan.items, again.items)) {
+            setModels(fm);
+            setError(again.errors[0]?.message ?? "엔진의 모델 목록이 바뀌어 맡기지 않았습니다(0장). 선택을 다시 확인한 뒤 일괄 시작을 눌러 주세요.");
+            return;
+          }
+        }
         saveDraft(window.localStorage, memberId, plan.items);
       }
       const out = await submitRemaining(engine, window.localStorage, { onProgress: (d, t) => setProgress([d, t]), shouldStop: () => stop.current });
@@ -292,7 +323,40 @@ ${line}` : line))} />
 
         <div className={card}>
           <h3 className="text-sm font-bold">그림 모델 선택 <span className="font-normal text-[var(--muted)]">· 내 PC(무료, 키 불필요)</span></h3>
-          <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button type="button" aria-pressed={compareOn} disabled={running} onClick={() => setCompareOn((v) => !v)} className={`${chip(compareOn)} min-h-10`}>
+              🔀 여러 모델로 비교 생성
+            </button>
+            <span className="text-xs text-[var(--muted)]">같은 프롬프트 한 줄을 고른 모델마다 정한 장수만큼 그립니다(합계 최대 {BATCH_MAX}장).</span>
+          </div>
+          {compareOn && !features.includes(INSTALLED_ONLY_FEATURE) && (
+            <p role="alert" className="mt-3 rounded-xl border border-amber-500/40 p-3 text-sm text-amber-200">{UNSUPPORTED_NOTE}</p>
+          )}
+          {compareOn && (
+            <ul className="mt-3 space-y-2" aria-label="비교할 모델과 장수">
+              {cmpRows.length === 0 && <li className="text-sm text-[var(--muted)]">엔진에서 모델 목록을 읽으면 여기에 모델이 나옵니다.</li>}
+              {cmpRows.map((r) => {
+                const n = comparePicks[r.family] ?? 0;
+                const on = r.usable && n > 0;
+                const setN = (v: number) => setComparePicks((p) => ({ ...p, [r.family]: Math.max(0, Math.min(COMPARE_COUNT_MAX, v)) }));
+                return (
+                  <li key={r.family} className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm ${on ? "border-[var(--accent)]" : "border-[var(--line)]"} ${r.usable ? "" : "opacity-50"}`}>
+                    <label className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                      <input type="checkbox" className="h-5 w-5 shrink-0" disabled={!r.usable || running} checked={on} onChange={(e) => setN(e.target.checked ? Math.max(1, n) : 0)} />
+                      <span className="font-bold">{r.name}</span>
+                      <span className="text-xs text-[var(--muted)]">{[r.note, r.sizes ? `${r.sizes.map((z) => `${z.width}×${z.height}`).join("·")}만` : ""].filter(Boolean).join(" · ")}</span>
+                    </label>
+                    <span role="group" aria-label={`${r.name} 장수`} className="flex shrink-0 items-center gap-1">
+                      <button type="button" aria-label="한 장 줄이기" disabled={!on || running || n <= 1} onClick={() => setN(n - 1)} className={`${chip(false)} min-h-10 min-w-10 px-0 disabled:opacity-40`}>−</button>
+                      <span className="w-12 text-center font-bold">{on ? `${n}장` : "—"}</span>
+                      <button type="button" aria-label="한 장 늘리기" disabled={!on || running || n >= COMPARE_COUNT_MAX} onClick={() => setN(n + 1)} className={`${chip(false)} min-h-10 min-w-10 px-0 disabled:opacity-40`}>+</button>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <div className={`mt-3 grid gap-2 sm:grid-cols-3 ${compareOn ? "hidden" : ""}`}>
             {(
               [
                 ["auto", "✨ 용도에 맞게(권장)", "고른 용도에 맞는 모델을 자동으로"],
@@ -306,7 +370,7 @@ ${line}` : line))} />
               </button>
             ))}
           </div>
-          {variants.length > 0 && (
+          {!compareOn && variants.length > 0 && (
             <div className="mt-4">
               <p className="text-xs font-bold">세부 모델(구성) 선택 <span className="font-normal text-[var(--muted)]">· 같은 모델의 용량·품질 차이 판</span></p>
               <div role="group" aria-label="세부 모델(구성)" className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -386,7 +450,7 @@ ${line}` : line))} />
         <h2 className="text-sm font-bold">3. 비율</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           {SIZE_CHOICES.map((s) => (
-            <button key={s.id} type="button" aria-pressed={s.id === sizeId} onClick={() => setSizeId(s.id)} className={chip(s.id === sizeId)}>
+            <button key={s.id} type="button" aria-pressed={s.id === size.id} disabled={!!cmpSizes && cmpSizes.length > 0 && !cmpSizes.includes(s.id)} onClick={() => setSizeId(s.id)} className={`${chip(s.id === size.id)} disabled:opacity-40`}>
               {s.label} <span className="text-xs text-[var(--muted)]">{s.width}×{s.height}</span>
             </button>
           ))}
@@ -410,9 +474,11 @@ ${line}` : line))} />
         <p className="mt-2 text-xs text-[var(--muted)]">내 PC 그림 모델은 영어만 읽습니다. 고른 화풍과 용도에 맞는 표현(화풍·구도·글자 없음 등)은 자동으로 덧붙습니다.</p>
         <ConvertPanel key={memberId} memberId={memberId} target={convertTargetFor(family === "auto" ? null : family)} text={text} getText={textCell.get} onText={setText} disabled={running} />
         <p className="mt-2 text-xs text-[var(--muted)]">
-          한 줄에 그림 하나입니다. 같은 프롬프트로 더 그리려면 아래에서 장수를 고르세요(최대 {COPIES_MAX}장).
+          {compareOn
+            ? "비교 생성 중입니다. 프롬프트는 한 줄만 쓰고, 장수는 위 「그림 모델 선택」에서 모델마다 정합니다."
+            : `한 줄에 그림 하나입니다. 같은 프롬프트로 더 그리려면 아래에서 장수를 고르세요(최대 ${COPIES_MAX}장).`}
         </p>
-        {entries.length > 0 && (
+        {!compareOn && entries.length > 0 && (
           <div className="mt-3 rounded-xl border border-[var(--line)] p-3">
             <p className="text-sm font-bold">🖼 생성 장수</p>
             <ol className="mt-2 space-y-2" aria-label="줄마다 그릴 장수">
@@ -436,8 +502,8 @@ ${line}` : line))} />
           </div>
         )}
         <p className={`mt-3 text-right text-sm font-bold ${plan.total > BATCH_MAX ? "text-red-300" : ""}`} aria-live="polite">
-          {entries.length > 0 && <span className="mr-2 text-base text-[var(--accent)]">{countSummary(plan.total, entries.length)}</span>}
-          지금 {plan.total}장 · {BATCH_MAX}장까지
+          {/* 2026-11-28 주인님 「아래 표시를 「선택 합계 N장 / 최대 24장」으로」 — 단일·비교 모두 같은 문구, 아래 일괄 시작과 같은 계획의 숫자 */}
+          <span className="text-base text-[var(--accent)]">{compareSummary(plan.total)}</span>
         </p>
         {(topErrors.length > 0 || lineErrors.length > 0) && (
           <ul role="alert" className="mt-3 space-y-1 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">

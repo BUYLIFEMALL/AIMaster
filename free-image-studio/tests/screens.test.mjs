@@ -61,7 +61,7 @@ test("만들기: 계획에 문제가 있거나 맡기다 만 장이 있으면 �
   assert.match(s, /if \(plan\.errors\.length \|\| !plan\.items\.length\) return;/, "버튼을 우회해도 문제 있는 계획은 맡기지 않는다");
   assert.match(s, /saveDraft\(window\.localStorage, memberId, plan\.items\);/);
   assert.match(s, /submitRemaining\(engine, window\.localStorage,/);
-  assert.match(s, /지금 \{plan\.total\}장 · \{BATCH_MAX\}장까지/);
+  assert.match(s, /\{compareSummary\(plan\.total\)\}/);
   assert.ok(!/client\.submit|engine\.submit/.test(s), "화면이 한 장씩 직접 맡기지 않는다(묶음 로직만 쓴다)");
 });
 

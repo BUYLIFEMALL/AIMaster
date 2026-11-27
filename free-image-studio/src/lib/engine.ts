@@ -102,6 +102,7 @@ export function isSubmissionRow(v: unknown): v is Submission {
   const task = t as Record<string, unknown>;
   if (typeof task.prompt !== "string") return false;
   if (!optional(task.variantId, "string") || !optional(task.width, "number") || !optional(task.height, "number") || !optional(task.seed, "number")) return false;
+  if (task.installedOnly !== undefined && task.installedOnly !== true) return false;
   return optional(r.link, "string") && optional(r.jobId, "string") && optional(r.error, "string") && optional(r.errorKind, "string") && optional(r.tag, "string");
 }
 
@@ -125,7 +126,8 @@ export type EngineJob = {
   result?: { model?: string; seconds?: number; seed?: number; vramPeakGb?: number | null; saved?: unknown; saveError?: unknown };
 };
 
-export type ArtTask = { prompt: string; variantId?: string; width?: number; height?: number; seed?: number };
+/** installedOnly: 비교 생성 작업 — 엔진(0.9.2 「image-installed-only」)이 받아 둔 구성이 아니면 받지 않고 그 작업만 실패시킨다 */
+export type ArtTask = { prompt: string; variantId?: string; width?: number; height?: number; seed?: number; installedOnly?: true };
 export type SubmitInput = ArtTask & { title: string };
 
 /**
@@ -181,6 +183,7 @@ export function checkArtInput(input: SubmitInput): string | null {
   if (sized && !IMAGE_SIZES.some(([w, h]) => w === input.width && h === input.height)) return "그릴 수 없는 크기입니다(1024×1024 · 1280×720 · 720×1280).";
   if (input.seed !== undefined && !(Number.isInteger(input.seed) && input.seed >= 0 && input.seed <= SEED_MAX)) return "시드 값이 올바르지 않습니다.";
   if (input.variantId !== undefined && (typeof input.variantId !== "string" || !/^[a-z0-9._:-]{1,80}$/.test(input.variantId))) return "모델 구성 이름이 올바르지 않습니다.";
+  if (input.installedOnly !== undefined && (input.installedOnly !== true || typeof input.variantId !== "string")) return "비교 생성 작업은 받아 둔 모델 구성을 정해야 합니다.";
   return null;
 }
 
@@ -645,6 +648,7 @@ export function createEngineClient(opts: EngineClientOptions) {
       if (!REQUEST_ID.test(requestId) || !JOB_ID.test(trackId)) throw unsent(new EngineError("invalid", "접수 번호를 만들지 못했습니다."));
       const task: ArtTask = { prompt: input.prompt.trim() };
       if (input.variantId !== undefined) task.variantId = input.variantId;
+      if (input.installedOnly === true) task.installedOnly = true;
       if (input.width !== undefined) (task.width = input.width), (task.height = input.height);
       if (input.seed !== undefined) task.seed = input.seed;
       const entry: Submission = { requestId, trackId, link, title: input.title.trim(), task, state: "pending", at: now() };
@@ -859,6 +863,7 @@ export function createEngineClient(opts: EngineClientOptions) {
       if (!job) return { state: "unknown", reason: "notListed" };
       const task: ArtTask = { prompt: input.prompt.trim() };
       if (input.variantId !== undefined) task.variantId = input.variantId;
+      if (input.installedOnly === true) task.installedOnly = true;
       if (input.width !== undefined) (task.width = input.width), (task.height = input.height);
       if (input.seed !== undefined) task.seed = input.seed;
       // 접수됨이라고 답하는 것은 접수 기록에 실제로 적었을 때뿐이다. 적지 못하면(저장 실패) 예외, 다른 범위의 같은 번호가 있으면 그 기록을 건드리지 않고 미확정으로 답한다.

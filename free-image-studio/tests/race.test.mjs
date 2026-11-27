@@ -233,7 +233,7 @@ test("한 장 동작(다시 시작·다시 만들기)도 확인한 범위를 연
   assert.equal(c.submissions().length, 2, "새 접수 기록을 만들지 않았다");
   const src = await readFile(new URL("../src/lib/studio/jobsView.ts", import.meta.url), "utf8");
   assert.equal(src.split("{ expectLink: sub.link }").length - 1, 2, "다시 만들기·다시 시작 둘 다");
-  assert.equal(src.split("locked(client, () => client.submit(").length - 1, 3, "새 접수를 만드는 세 동작 모두 접수 잠금 안에서");
+  assert.equal(src.split("locked(client, async () => client.submit(await sendable(client, ").length - 1, 3, "새 접수를 만드는 세 동작 모두 접수 잠금 안에서");
   void again;
 });
 

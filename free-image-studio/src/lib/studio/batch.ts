@@ -2,6 +2,7 @@
 import { EngineError, SEED_MAX, TITLE_LIMIT, checkArtInput, type EngineClient, type KeyValueStore, type Submission, type SubmitInput } from "../engine.ts";
 import { buildPrompt, type Preset } from "./presets.ts";
 import { crossTabLock, submitLockName, type Lock } from "./lock.ts";
+import { UNSUPPORTED_MESSAGE, supportsInstalledOnly } from "./installedOnly.ts";
 
 /** 한 묶음에 맡길 수 있는 그림 수(줄 수 × 줄마다 장수의 합) */
 export const BATCH_MAX = 24;
@@ -414,6 +415,10 @@ export async function submitRemaining(
   if (!first) return { sent: 0, skipped: 0, remaining: 0 };
   const lock = opts.lock === undefined ? crossTabLock() : opts.lock;
   if (!lock) return { sent: 0, skipped: 0, remaining: classify(first, client.submissions()).unsent.length, stopped: { kind: "nolock", message: NO_LOCK } };
+  // 비교 생성 장(installedOnly)은 엔진이 「받아 둔 구성만」을 알 때만 보낸다 — 모르는 엔진(되돌린 옛 엔진 포함)은 그 장을 처음 쓸 때처럼 받을 수 있다
+  if (first.items.some((it) => it.installedOnly === true) && !(await supportsInstalledOnly(client))) {
+    return { sent: 0, skipped: 0, remaining: classify(first, client.submissions()).unsent.length, stopped: { kind: "unsupported", message: UNSUPPORTED_MESSAGE } };
+  }
   const batchId = first.batchId;
   const total = first.items.length;
   let sent = 0;

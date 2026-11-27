@@ -39,7 +39,7 @@ test("화면 연결 — 줄 목록이 countRows를 쓰고 프롬프트(e.source)
   assert.doesNotMatch(list, /e\.source/);
   assert.match(list, /aria-pressed=\{r\.copies === n\}/);
   assert.match(list, /min-h-10/, "손가락으로 누르기 좋은 높이");
-  assert.match(s, /countSummary\(plan\.total, entries\.length\)/);
+  assert.match(s, /\{compareSummary\(plan\.total\)\}/, "아래 합계는 「선택 합계 N장 / 최대 24장」");
   assert.match(s, /\$\{plan\.items\.length\}장 일괄 시작/, "아래 버튼도 같은 계획의 장수");
 });
 

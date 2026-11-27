@@ -1,5 +1,6 @@
 // 작업 기록 화면에 보일 줄을 만든다 — 브라우저의 접수 기록과 엔진의 작업 목록을 합친다. 화면과 분리한 판단 로직.
 import { EngineError, SEED_MAX, type EngineClient, type EngineJob, type Submission } from "../engine.ts";
+import { UNSUPPORTED_MESSAGE, supportsInstalledOnly } from "./installedOnly.ts";
 import { defaultLock, submitLockName } from "./lock.ts";
 
 /** 새 접수를 만드는 동작은 회원별 접수 잠금 안에서 한다 — 다른 탭의 묶음 맡기기·다른 조작과 접수 기록 쓰기가 겹치지 않게 */
@@ -109,7 +110,12 @@ const newSeed = (not?: number): number => {
   } while (s === not);
   return s;
 };
-const inputOf = (s: Submission, seed = s.task.seed) => ({ title: s.title, prompt: s.task.prompt, ...(s.task.variantId !== undefined ? { variantId: s.task.variantId } : {}), ...(s.task.width !== undefined ? { width: s.task.width, height: s.task.height } : {}), ...(seed !== undefined ? { seed } : {}) });
+const inputOf = (s: Submission, seed = s.task.seed) => ({ title: s.title, prompt: s.task.prompt, ...(s.task.installedOnly === true ? { installedOnly: true as const } : {}), ...(s.task.variantId !== undefined ? { variantId: s.task.variantId } : {}), ...(s.task.width !== undefined ? { width: s.task.width, height: s.task.height } : {}), ...(seed !== undefined ? { seed } : {}) });
+/** 비교 생성 장은 엔진이 「받아 둔 구성만」을 알 때만 다시 보낸다(아니면 보내지 않고 안내) */
+const sendable = async <T extends { installedOnly?: true }>(client: EngineClient, input: T): Promise<T> => {
+  if (input.installedOnly === true && !(await supportsInstalledOnly(client))) throw new EngineError("invalid", UNSUPPORTED_MESSAGE);
+  return input;
+};
 const need = (client: EngineClient, requestId: string): Submission => {
   const s = client.submissions().find((x) => x.requestId === requestId);
   if (!s) throw new EngineError("invalid", "접수 기록이 없습니다.");
@@ -144,12 +150,12 @@ async function currentJob(client: EngineClient, requestId: string, allowed: Engi
  */
 export async function again(client: EngineClient, requestId: string) {
   const { sub } = await currentJob(client, requestId, ["done"]);
-  return locked(client, () => client.submit(inputOf(sub, newSeed(sub.task.seed)), { expectLink: sub.link }));
+  return locked(client, async () => client.submit(await sendable(client, inputOf(sub, newSeed(sub.task.seed))), { expectLink: sub.link }));
 }
 export async function restart(client: EngineClient, requestId: string) {
   const { sub } = await currentJob(client, requestId, ["failed", "interrupted", "cancelled"]);
   // 확인한 범위를 연결 계층에 넘긴다 — 확인과 전송 사이에 연결이 바뀌면 보내지 않는다.
-  return locked(client, () => client.submit(inputOf(sub), { expectLink: sub.link }));
+  return locked(client, async () => client.submit(await sendable(client, inputOf(sub)), { expectLink: sub.link }));
 }
 /** 한 줄 취소 — 지금 범위에서 대기·그리는 중으로 확인된 작업만 */
 export async function cancelRow(client: EngineClient, requestId: string): Promise<void> {
@@ -165,7 +171,7 @@ export async function replace(client: EngineClient, requestId: string, acknowled
   const s = need(client, requestId);
   if (!acknowledged) throw new EngineError("invalid", "같은 그림이 두 번 나올 수 있음을 확인해 주세요.");
   if (s.state !== "unknown" && s.state !== "pending") throw new EngineError("invalid", "받았는지 모르는 접수만 새로 맡길 수 있습니다.");
-  const res = await locked(client, () => client.submit(inputOf(s)));
+  const res = await locked(client, async () => client.submit(await sendable(client, inputOf(s))));
   // 새 접수 기록이 생긴 뒤에만 옛 기록을 지운다(새로 맡기기가 기록도 못 남기고 실패하면 옛 기록을 잃지 않는다).
   await client.forget(requestId, { force: true });
   return res;

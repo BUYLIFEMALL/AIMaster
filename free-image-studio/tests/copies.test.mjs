@@ -193,7 +193,7 @@ test("만들기 화면: 줄마다 장수 버튼이 글의 표시를 고치고, �
   assert.match(s, /aria-label=\{`\$\{i \+ 1\}번째 줄 장수`\}/);
   assert.match(s, /buildPlan\(\{ text, preset, styleId, width: size\.width, height: size\.height, variantId, fixedSeed \}\)/, "묶음 전체 장수를 따로 두지 않는다(기본 1장)");
   assert.ok(!/\bsetCopies\b|useState\(1\)/.test(s), "묶음 전체 장수 상태가 남아 있지 않다");
-  assert.match(s, /지금 \{plan\.total\}장 · \{BATCH_MAX\}장까지/);
+  assert.match(s, /\{compareSummary\(plan\.total\)\}/);
   // 회원마다 화면을 새로 만들고(key), 만들 때 그 회원의 적던 내용을 한 번 읽는다. 보관은 그 회원 칸에만(tests/boundary.test.mjs).
   assert.match(s, /return <CreateBody key=\{memberId\} memberId=\{memberId\} \/>;/);
   assert.match(s, /const \[initial\] = useState\(\(\) => loadCompose\(window\.localStorage, memberId\)\);/);

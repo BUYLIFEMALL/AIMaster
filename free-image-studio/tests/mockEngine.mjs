@@ -34,7 +34,7 @@ export function createMockEngine({ codes = ["123456", "654321", "111222", "33344
 
   async function handle(call) {
     const { method, path, body, auth } = call;
-    if (method === "GET" && path === "/status") return json(200, { name: "AI 무료음악 자동화 엔진", version: "0.9.0", features: ["queue", "local-art"] });
+    if (method === "GET" && path === "/status") return json(200, { name: "AI 무료음악 자동화 엔진", version: "0.9.0", features: st.features ?? ["queue", "local-art"] });
     if (method === "POST" && path === "/pair") {
       if ((body?.code ?? "").trim() !== st.codes[0]) return json(401, { error: "연결 코드가 맞지 않습니다. 엔진 창의 6자리 숫자를 확인해 주세요." });
       if (st.tokensBroken) return json(503, { error: `연결 기록 파일을 읽지 못해 새 연결을 만들 수 없습니다(${st.tokensBroken}). 파일은 그대로 두었습니다.` });

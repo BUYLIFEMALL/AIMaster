@@ -22,7 +22,7 @@ export function batchKeyOf(tag: string | undefined): string {
   return m ? m[1] : SINGLE_KEY;
 }
 
-const labelOf = (title: string) => title.replace(/\s*\d+번(-\d+)?\s*$/, "").trim() || "묶음";
+const labelOf = (title: string) => title.replace(/\s*\d+번(-\d+)?\s*$/, "").replace(/ 비교 · .+$/, " 비교").trim() || "묶음";
 
 /** 줄들을 묶음으로 나눈다. 묶음은 최근 것부터, 묶음 안의 줄 순서는 그대로, 낱장 묶음은 맨 뒤 */
 export function groupByBatch(rows: Row[], subs: Submission[]): BatchGroup[] {
