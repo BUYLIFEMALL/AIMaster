@@ -1,5 +1,13 @@
 # 음악
 
+## 현재 담당 (2026-11-28)
+
+Claude-music(`CC-MUSIC-01`)은 음악 프로그램과 공용 엔진의 음악 기능·설치판을 맡는다. 현재 단말은 [팀 등록부](../../.ai/TEAM.md)에서 확인한다. 사용자가 그림 모델과 그림 전용 기능을 Claude-ebiz에게 이관했다(`msg_8e9664ccb939`). [그림 엔진 인수인계](../../.ai/results/HANDOFF-ENGINE-IMAGE-MODELS-FROM-CC-MUSIC-20261128.md)에 코드와 시험 후보가 있다. 음악과 그림 양쪽이 쓰는 파일이나 설치판을 작업할 때 Codex-master가 점유 범위와 실행 순서를 조정한다.
+
+공개 엔진은 0.9.1, 무료음악 웹은 v1.76이다. 다음 작업은 Windows 브라우저의 엔진 시작 확인 창 표시명을 격리 검토하는 것이다. 기존 앱 ID·실행 파일·설치 경로·업데이트 및 이전 파일 다운로드를 확인해 다음 설치판 후보에 반영한다.
+
+## 담당 인계 이력
+
 > **담당 복귀 (2026-11-27 주인님 지시: 「지금까지 작업 하던것을 Clude-music에게 인수 인계 하도록 해」)**: 음악 업무를 **Claude-music**(이전 Claud(Music), `claude-win-20261024-music`, 팀 ID `CC-MUSIC-01`)이 다시 맡는다. 연락 주소 GT1_MEGA `term_9b147e74-bc0e-453f-b1e7-a95118c98857`. Codex(Music) 반납서 `msg_5228edfc4e7c`(보낸 단말 `term_d958d917-…`), 고정 후보·검수 자료는 `D:\Tools\fms-engine089-*`(패치·git pack, 저장소 미커밋)이며 해시 6개 일치 확인. 다음 첫 단계: Windows v3 저널 독립 NTFS 검수 결과 확보 + 보호 설치 경로·서명자 확정(Master 배정 확인 뒤).
 >
 > ~~**임시 담당 (2026-11-26 주인님 지시)**~~ (2026-11-27 반납). **Codex(Music)**이 음악 업무를 이어 맡는다. 팀 ID `CC-MUSIC-01`, 역할 `music`. 현재 회신 주소는 GT1_Mega의 `term_024a6a8c-55a7-440d-add0-60a57ef77103`이다. Master 알림은 `msg_fcb8de8631e5`. 이전 진행 기록과 Claude 복귀 시 반납 절차는 [엔진 0.8.9 인수인계](../../free-music-studio/docs/HANDOFF_20261126_ENGINE089_TO_CODEX_MUSIC.md)를 따른다.

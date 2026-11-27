@@ -1,12 +1,26 @@
-# SNS (AI Influencer 개발)
+# SNS (AI 인플루언서·Threads·Instagram)
 
-> **현재 AI 인플루언서 담당 (2026-11-27 최신 주인님 지시)** — Claude-sns(`CC-SNS-01`)는 GT1_MEGA `term_115f7ed6-c046-4f6d-b033-d5f06078dbf4`에서 인플루언서 마무리를 맡는다. 작업표 `d21b58b22`. 이전 SNS 단말의 웹툰 검수는 `7ab5acda7` 인계 후 중단, Codex-sns와 겹치는 제품 범위는 Codex-master 확인 전 편집하지 않는다.
+## 현재 담당 (2026-11-28)
+
+Claude-sns(`CC-SNS-01`)가 제품 업무를 맡는다. 현재 회신 단말은 [팀 등록부](../../.ai/TEAM.md)에서 확인한다. 사용자 범위 확정은 `msg_b945ebf2fe22`다.
+
+- AI 인플루언서 `ai-influencer-studio/`
+- Threads `threads/`, `threads-content-ops/`, `threads-affiliate-poster/`, `threads-comment-reply/`, `threads-easy-planner/`
+- Instagram `insta_auto_poster/`, `instagram-comment-reply/`, `instagram-dm-reply/` 중 활성 프로그램. DM은 현재 백업으로 확인됐다.
+
+수정 전에 카탈로그 활성 상태와 [파일 점유표](../../.ai/FILE_OWNERSHIP.md)를 확인한다. Design의 UI 작업, Support의 Threads·Instagram 키트, Backend의 제휴 API·권한·SQL 인계는 해당 역할과 Master를 통해 조정한다. AI 웹툰·4컷과 기존 Codex-sns 작업은 아래 인계 기록에서 확인한다. 무료 이미지 작업은 Claude-ebiz에게 연결한다.
+
+현재 운영 AI 인플루언서는 v1.43이다. 로그인 뒤 화면은 승인된 기존 시험 공간이 필요하다. Threads Content Ops v2.25는 최근 UI 변경 6경로의 375px 터치 목표와 모달 키보드 동작을 격리 검수한다. 다음 작업과 근거는 [마스터 개발 플랜](../MASTER_DEVELOPMENT_PLAN_20261116.md)에 기록한다.
+
+## 담당 인계 이력
+
+> **당시 AI 인플루언서 담당 (2026-11-27 지시)** — Claude-sns(`CC-SNS-01`)는 GT1_MEGA `term_115f7ed6-c046-4f6d-b033-d5f06078dbf4`에서 인플루언서 마무리를 맡는다. 작업표 `d21b58b22`. 이전 SNS 단말의 웹툰 검수는 `7ab5acda7` 인계 후 중단, Codex-sns와 겹치는 제품 범위는 Codex-master 확인 전 편집하지 않는다.
 
 > **앞선 Claude-sns 복귀 기록 (2026-11-27)** — Claude-sns(`CC-SNS-01`, GT1_MEGA `term_8cbca402-ae49-4464-90c0-e69f3ecd71b1`)는 미배정 웹툰·4컷의 다음 업무를 맡는다. Codex-sns(`term_9c2ec534-9aab-4905-a736-10d3479e0412`)는 진행하던 AI 인플루언서 A~D와 v1.41 근거·승인 절차를 이어간다. Codex-master가 맡은 파일과 범위를 조정한다. 블로그의 SNS 겸임은 종료됐다.
 
 > **🔁 이전 담당 겸임 기록 (2026-11-26 주인님 지시: 「너가 sns담당자야」「역활 지침에 추가하고 master와 다른 세션에 전달해」)**: 블로그 담당 Claude(Blog) **`CC-BLOG-01`**(윈도우, Orca 터미널 `term_75d65694-bb37-4a9e-a9ca-4f8b93be7b56`)이 **SNS 담당(`CC-SNS-01` 역할)도 함께 맡는다.** AI 인플루언서(`ai-influencer-studio/`)·`ai-webtoon-studio/`·`four-cut-comics/`의 소스·문서·시험·요청은 이 세션이 직접 처리하고, 「SNS 담당 몫이라 건드리지 않음」으로 미루지 않는다. 아래 `CC-SNS-01` 이름의 기록·점유 줄은 같은 역할의 이력이다(다른 세션이 아직 그 이름으로 작업 중이면 점유를 확인하고 Master가 조정). 보고는 그대로 Master(run_6e348395e1fe)로.
 
-- 현재 호칭은 **Codex-sns**입니다(2026-11-27 주인님 지시). 윈도우 메인 PC `GT1_Mega`의 Orca 터미널 `term_9c2ec534-9aab-4905-a736-10d3479e0412`에서 응답합니다.
+- 당시 호칭은 **Codex-sns**였다(2026-11-27 주인님 지시). 윈도우 메인 PC `GT1_Mega`의 Orca 터미널 `term_9c2ec534-9aab-4905-a736-10d3479e0412`에서 응답했다.
 - 맡은 폴더: `ai-influencer-studio/`(공식 표시명 「AI Influencer」), 분석 문서 `docs/analysis-ai-influencer-20261118/`
 - 담당 범위(2026-11-23 주인님 「너가 SNS담당자야」): SNS 분야 프로그램 담당. 담당이 비어 있던 `ai-webtoon-studio/`(공용 인스타 게시 코드 기준)·`four-cut-comics/`도 이 역할이 맡는다 — 다른 담당 배정을 요청하지 않고 직접 처리한다.
 - 재사용 대상(다른 담당 폴더, 읽기 전용·협의 후 사본): `ai-video-studio/`(Movie), `shorts-onestop-studio/`(Movie)
@@ -16,14 +30,14 @@
 - 팀 ID: `CC-SNS-01` (Master `CX-MASTER-01` 지휘, 공통 절차 `harness/README.md`·`harness/roles/CLAUDE_CODER.md`)
 - 마지막 갱신: 2026-11-27 KST (Codex-sns, 운영 검수와 후속 작업 현황)
 
-## 최신 진행 상황 (2026-11-27)
+## 2026-11-27 진행 기록
 
 - AI 인플루언서 v1.41 운영 전환과 캐릭터 관리의 설명·참고 이미지 모드 검수 완료. Vercel `dpl_DN1sEnTUzx2CMbEXQee6M2wKgHYp`. 운영 카탈로그 마지막 확인 값 v1.40.
 - 캐릭터 이관 안전장치 로컬 반영 `01f73aa04`, 집중 시험 34/34. 자료 이관 실행과 임시 파일 회수 및 저장 활성화가 남았다.
 - 갤러리 삭제 및 영상 스튜디오 참조의 격리 검증 8개 조건 통과. 화면·쓰기 경로 연결과 운영 검수가 남았다.
 - 이미지·영상 실계정 시험 결과는 `D:/PDS/AI-Influencer-Model-QA-20261127/검수-결과.md`. Master 및 관련 담당자에게 결과 전달.
 
-## 지금 하는 일
+## 2026-11-27 작업표
 | 프로그램 | 작업 | 시작 | 상태 |
 |---|---|---|---|
 | AI Influencer | v1.38 배포 묶음(코드 완료) + 운영 DB 순서 0077 → D2 → 글 저장 표 → v1.38 | 2026-11-26 | 대기 — 0077보다 먼저 진행 가능 여부 Master 판단 대기(`msg_dbe1064ed55b`), 빌드 1회 주인님 승인 보존 |

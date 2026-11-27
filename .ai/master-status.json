@@ -1,19 +1,62 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T18:46:32.116Z",
+  "checkedAt": "2026-11-27T19:01:46.572Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "SNS-PORTFOLIO-ROLE-HANDOVER",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "Claude-sns 인플루언서·Threads·Instagram 제품 담당 인수",
+      "status": "done",
+      "delivery": "user_role_registered_and_scope_inventory_received",
+      "next": "Threads Content Ops 최근 UI 변경만 격리 검수. 기존 Backend·Design·Support 경계 유지.",
+      "evidence": "msg_b945ebf2fe22 사용자 명명/범위. msg_50449b56557b→msg_f9f824470ce2. 9카탈로그 직접 확인, 운영 8/백업 instagram-dm-reply 1. Codex-backend msg_1358c489dfc8→msg_ac2ba31c5df2 TAP 두 작업 종료·현 겹침 0, 이력·EBiz 미배포 보존. 기존 Codex-sns/AGY 공식 단말의 인수 미확인."
+    },
+    {
+      "task_id": "THREADS-CONTENT-OPS-V225-QA-SCOPE",
+      "parent_task_id": "SNS-PORTFOLIO-ROLE-HANDOVER",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-QA-01",
+      "title": "Threads Content Ops v2.25 최신 6경로 UI 검수",
+      "status": "in_progress",
+      "delivery": "latest_delta_isolated_verification_sent",
+      "sha": "feccc9c00",
+      "next": "375px 44px 터치·Escape/포커스·label 모의 실측, 이전 검수 범위 제외.",
+      "evidence": "msg_cc8be42ea6c7→msg_7b2648d66fdf. 운영 dpl_2yXXtg4TW2Hn81EdDAWN51MDzaLQ/0a043ae1 담당 대조, Master 6경로 및 HEAD e1f249a7 확인. 기존 31/31·48/48, 신규 4cb4b6f86·460dc0068·feccc9c00 변경만 msg_7538f47e8ffc 배정. 실제 계정·Meta/AI·DB·공유 수정/배포 0."
+    },
+    {
+      "task_id": "FREE-IMAGE-COMPARE-INSTALLED-GUARD",
+      "parent_task_id": "FREE-IMAGE-MULTI-MODEL-COMPARE-24",
+      "owner": "CC-ECOM-01",
+      "reviewer": "CX-QA-01",
+      "title": "비교 생성 시 설치 모델 최신 재확인 및 자동 다운로드 방지",
+      "status": "queued",
+      "delivery": "image_engine_owner_transferred_and_isolated_web_engine_scope_sent",
+      "next": "격리 웹·엔진 계약, 시작 전 목록 변경/대기 중 제거/구버전·기존 단일 설치 회귀 모의.",
+      "evidence": "msg_8e9664ccb939 사용자 이미지 업무 이관, 846e6dffb 인계. msg_85edc1b96107 Claude-ebiz 수신, msg_ed14dab3cf79 비교 v2 제안, msg_4f6cd88a45d4 실제 배정. Music 음악·설치판/공용 파일 점유 경계. 실엔진·다운로드·공유 적용·배포 없음."
+    },
+    {
+      "task_id": "ENGINE-091-PROTOCOL-DIALOG-LABEL-PREFLIGHT",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "Windows 브라우저 내 PC 엔진 시작 확인 창 표시명 사전 검토",
+      "status": "queued",
+      "delivery": "music_and_installer_only_followup_sent",
+      "next": "기존 제품 ID·경로·복구 보존하는 격리 변경안과 Windows 인수 조건.",
+      "evidence": "msg_e5dc255c539f. 기존 74551d11d/0.9.1 실제 시작 정상, productName/FileDescription 옛 표시. 새 이관 뒤 Music 음악·패키징 담당 범위. 레지스트리 쓰기·실설치/빌드·공개 0."
+    },
     {
       "task_id": "AGENT-V232-SHARED-RELEASE-RECORD",
       "parent_task_id": "AGENT-V232-RELEASE-CANDIDATE",
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "네이버 에이전트 v2.32 운영 버전·확장 ZIP 공유 기록 대조",
-      "status": "queued",
-      "delivery": "exact_shared_release_record_preparation_sent",
-      "sha": "155bb564915dabbde0c5ff262b3758ac1884d01f",
-      "next": "공식 운영 바이트와 기존 공유 변경을 보존하는 exact diff 조사 후 반영 결정.",
-      "evidence": "msg_652317fd3967. 버전·manifest·배포 ZIP 및 archive 스크립트, 기존 공유 구 ZIP 유지, 공용 HANDOFF/PENDING 타인 변경·추가 원격/DB 0."
+      "status": "done",
+      "delivery": "exact_six_path_record_and_official_zip_hashes_verified",
+      "sha": "b79893490",
+      "next": "기존 승인 블로그 4앱 공개 종료. 티스토리 기존 검수로 이동.",
+      "evidence": "msg_652317fd3967. 버전·manifest·배포 ZIP 및 archive 스크립트, 기존 공유 구 ZIP 유지, 공용 HANDOFF/PENDING 타인 변경·추가 원격/DB 0. msg_e8d6b053bfb5. A안 0e589acd23c4d41db0f90721a0648d41eddc2232d0b059b1ecf6664fb3b69a9c exact 6경로 strict 재현 541e97c9067397f9be4fb34ba8e2c53c2666c647. msg_28f62d42888b→msg_fc8b3b2e4605, 공유 b79893490 및 점유 해제 5dac0e055. v2.31 공개 원본 dd73af59…, 최신/2.32 48bf6b40…. HANDOFF/PENDING·.temp 보존, 추가 빌드/운영 0."
     },
     {
       "task_id": "ENGINE-REALVIS-ADMIN-SMOKE",
@@ -24,8 +67,8 @@
       "status": "blocked",
       "delivery": "admin_preflight_passed_existing_music_queue_active",
       "sha": "38c8c7dfc",
-      "next": "기존 음악 큐 자연 종료 및 47821 ready·가용 VRAM 8GiB 이상에서 동일 고정본 1장 재개.",
-      "evidence": "msg_5969bd7e26eb. Master ZIP 172파일 .ai/handoffs/ENGINE-REALVIS-ADMIN-SMOKE-PACKET/engine-495269a3.zip SHA e0bfd32eeb656cf10eec74beaea311e552c15155f593ce0a1486627b87bb302c·runner 8dbd35478dfc44aeb15f4ce0862ec24db9e46e1767a9352846943e51ba523ed2. msg_3cbd8e097024→msg_204c7913fa96·msg_ded5ef5637eb preflight, 큐 1실행/6대기·4,971MiB 가용 최저; 확정 다운로드·렌더 0."
+      "next": "기존 음악 큐 자연 종료 및 47821 ready·가용 VRAM 8GiB 이상에서 동일 고정본 1장 재개. 결과는 Master에서 Claude-ebiz에 인계.",
+      "evidence": "msg_5969bd7e26eb. Master ZIP 172파일 .ai/handoffs/ENGINE-REALVIS-ADMIN-SMOKE-PACKET/engine-495269a3.zip SHA e0bfd32eeb656cf10eec74beaea311e552c15155f593ce0a1486627b87bb302c·runner 8dbd35478dfc44aeb15f4ce0862ec24db9e46e1767a9352846943e51ba523ed2. msg_3cbd8e097024→msg_204c7913fa96·msg_ded5ef5637eb preflight, 큐 1실행/6대기·4,971MiB 가용 최저; 확정 다운로드·렌더 0. msg_18dea49a30b9. Admin 기존 큐 실행 1·대기 2, ready=false 및 VRAM 1265MiB, 다운로드·렌더 0. 모델 담당 전환 때문에 작업자나 실기 묶음은 변경하지 않음."
     },
     {
       "task_id": "ENGINE-IMAGE-FAMILY-META-MAC-QA",
@@ -45,10 +88,11 @@
       "owner": "CC-ECOM-01",
       "reviewer": "CX-QA-01",
       "title": "한 프롬프트 모델별 장수 및 합계 24장 비교 생성",
-      "status": "queued",
-      "delivery": "latest_user_scope_transmitted",
-      "next": "내 PC 무료 엔진의 여러 가용 모델만, (23/24/25) 상한·기존 단일 모드·큐/갤러리 비교 격리 검수.",
-      "evidence": "msg_7529c2a2c3bb·msg_9e55c9d79142 이후 최신 결정 msg_6f35d55c45fc·msg_c0bee459aa9a. msg_b87312bdcc9a 전달 등록. 무료 내 PC 엔진, 기존 xN 모드 보존. 실제 생성/외부 유료·공유·운영 0. msg_5db97ba5e8d2·6a2323385 사용자 최종 「내 PC 무료 모델끼리만 비교」. msg_584418a720a7 같은 작업에 범위 확정 전송. 외부 플랫폼·회원 키·유료 후보 미포함."
+      "status": "reviewing",
+      "delivery": "mac_31_pass_both_snapshots_runtime_guard_required",
+      "next": "확인된 설치 상태만 제출하고 실행 때 파일이 사라져도 자동 다운로드로 전환되지 않도록 별도 guard 후보.",
+      "evidence": "msg_7529c2a2c3bb·msg_9e55c9d79142 이후 최신 결정 msg_6f35d55c45fc·msg_c0bee459aa9a. msg_b87312bdcc9a 전달 등록. 무료 내 PC 엔진, 기존 xN 모드 보존. 실제 생성/외부 유료·공유·운영 0. msg_5db97ba5e8d2·6a2323385 사용자 최종 「내 PC 무료 모델끼리만 비교」. msg_584418a720a7 같은 작업에 범위 확정 전송. 외부 플랫폼·회원 키·유료 후보 미포함. msg_70d787dd64de→msg_73c81cddd833→msg_693c3d80266a. 부분실패 항상 참 단언 수정. v2 SHA fd2db9c0a7c571fcceff9a845f4e98af3e41d70b029bf4059c6335554823a78b, exact 7경로 tree 00799bc53b05be45ef94ac2344242591ee667828 및 A1 제외 tree 5de34326e55f3aaa4aa0678bcc21e9986161297e. msg_e0512aa8ee72→msg_71c97b9eb8a5 Mac 각각 31/31. 기존 엔진 372040318의 미설치 렌더 시 자동 설치 경로 확인, 실제 미검수. v4 웹 계열 별도 tree d8ecc6396f88b7917ba22eea7eb92e7fd1e0610a, 운영 0. 0바이트 미추적 BATCH_MAX는 생성자 확인·해당 1파일 정리 msg_68514eed1efe.",
+      "sha": "4b485dca4"
     },
     {
       "task_id": "AGENT-V232-RELEASE-CANDIDATE",
@@ -9320,11 +9364,12 @@
       "parent_task_id": "BLOG-RERENDER-FIX",
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
-      "status": "reviewing",
-      "delivery": "owner_local_tests_reported_master_static_pass_unreleased",
+      "status": "in_progress",
+      "delivery": "v203_fixed_five_path_isolated_verification_sent",
       "title": "Tistory 이미지 안내 재조회 결함 보완",
-      "next": "Static review of ecd3c6e4a passed earlier; browser/full verification remains NOT_RUN and candidate unreleased. Separate owner report msg_ba79d9cca1ce adds F2 narrative-structure candidate 96b346907. Keep candidates distinct; F4 scope is unresolved in msg_0ed9bcda28c2. No duplicate QA until current browser/release gate and scope decisions are resolved.",
-      "evidence": "msg_c62168e1dd36 / ecd3c6e4a / msg_ba79d9cca1ce / 96b346907 / msg_0ed9bcda28c2"
+      "next": "기준 v2.03의 090b4650b+ecd3c6e4a 격리 패치를 받고 Mac 독립 검수.",
+      "evidence": "msg_c62168e1dd36 / ecd3c6e4a / msg_ba79d9cca1ce / 96b346907 / msg_0ed9bcda28c2 msg_66f2aff2ebad→msg_b9fdc17147c8, 활성 blog의 v2.03 및 dpl_GygRaqv58uvMzAtpZdV6TmxpP2jf. 이미지 재감시·F2·F4/PDF 네 커밋 미포함 보고. msg_60aa6795df81 이미지 관련 정확 5경로 독립 조립, 운영·실 AI 없음.",
+      "sha": "ecd3c6e4a"
     },
     {
       "task_id": "ECOM-DETAIL-CUSTOM-IMAGE-QUOTA-QA",
@@ -15222,10 +15267,10 @@
     },
     {
       "owner": "CC-ECOM-01",
-      "state": "프롬프트 변환 9경로와 Mac 검수 완료. 갤러리·세부 구성 미배포.",
-      "next": "동적 가족 UI 격리, 실제 품질/공개는 별도.",
-      "evidence": "msg_1839f0ab2962·msg_1ab09e5743b9·msg_b4fc0dc610f4",
-      "reviewedAt": "2026-11-27T18:14:33.887Z",
+      "state": "무료 이미지 웹 및 공용 엔진 그림 전용 기능 인수.",
+      "next": "비교 시작/대기 중 설치 상태 검증, Admin 실기 결과 확인.",
+      "evidence": "846e6dffb·msg_4f6cd88a45d4",
+      "reviewedAt": "2026-11-27T19:01:46.572Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
@@ -15246,10 +15291,10 @@
     },
     {
       "owner": "CC-MUSIC-01",
-      "state": "새 모델 엔진 구조 Mac 97/97, 시험 번들 준비 완료.",
-      "next": "Admin SDXL 실기 결과 수용 뒤 다음 모델 및 엔진 반영.",
-      "evidence": "msg_e258446028ea·msg_14911a49bc0d·msg_685c1820a8de",
-      "reviewedAt": "2026-11-27T18:14:33.887Z",
+      "state": "음악 기능·공용 설치판 담당, 그림 모델 이관.",
+      "next": "Windows 시작 확인 창 표시명 격리 검토.",
+      "evidence": "msg_8e9664ccb939·msg_e5dc255c539f",
+      "reviewedAt": "2026-11-27T19:01:46.572Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
@@ -15278,10 +15323,10 @@
     },
     {
       "owner": "CC-SNS-01",
-      "state": "v1.42 공개. 제목 후보 검수와 새 캐릭터 104/104 로컬 검수.",
-      "next": "v1.43 승인 및 기존 시험 전용 브라우저를 기다린다.",
-      "evidence": "msg_486fe296620b·msg_2f6f98d44ec2, 공개 v1.42",
-      "reviewedAt": "2026-11-27T18:14:33.887Z",
+      "state": "AI 인플루언서·Threads·Instagram 인수, 운영 8/백업 1 확인.",
+      "next": "Threads Content Ops UI 6경로 격리 검수.",
+      "evidence": "msg_b945ebf2fe22·msg_f9f824470ce2·msg_7538f47e8ffc",
+      "reviewedAt": "2026-11-27T19:01:46.572Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
