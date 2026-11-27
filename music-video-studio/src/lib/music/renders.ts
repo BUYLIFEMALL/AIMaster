@@ -86,11 +86,13 @@ export async function listRenders(userId: string) {
   return Promise.all(((data ?? []) as Row[]).map(async (r) => {
     const { data: play } = await admin.storage.from(RENDER_BUCKET).createSignedUrl(r.output_path, 3600);
     const file = `${r.title.replace(/[^A-Za-z0-9가-힣_-]+/g, "-").slice(0, 40) || "music-video"}-${r.id.slice(0, 6)}.mp4`;
-    const { data: dl } = await admin.storage.from(RENDER_BUCKET).createSignedUrl(r.output_path, 3600, { download: file });
+    const { data: dl } = await admin.storage.from(RENDER_BUCKET).createSignedUrl(r.output_path, 3600);
+    // SDK가 서명 주소를 인코딩한 뒤 파일명만 붙여, 한글의 URL 인코딩을 한 번으로 유지한다.
+    const downloadUrl = dl ? dl.signedUrl + "&download=" + encodeURIComponent(file) : null;
     return {
       id: r.id, title: r.title, songTitle: r.song_title, mb: Math.round(r.output_bytes / 104857.6) / 10,
       seconds: r.duration_s, width: r.width, height: r.height, createdAt: r.created_at, daysLeft: daysLeft(r.created_at),
-      url: play?.signedUrl ?? null, downloadUrl: dl?.signedUrl ?? null,
+      url: play?.signedUrl ?? null, downloadUrl,
     };
   }));
 }
