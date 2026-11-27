@@ -1817,3 +1817,5 @@ MOV-ADMIN-MVS-INDEPENDENT / CC-MOVIE-01 등록: Codex-test msg_cdcc1392a258 수�
 MOV-ADMIN-MVS-INDEPENDENT / CC-MOVIE-01 해제: 점유 d5180d1c7, 결과 5b29617bc. Admin Chromium 실제 720p 렌더→로컬 저장→보관함 재생·동일 다운로드 PASS. Admin Edge·삭제 버튼 미실행. 제품·운영 무변경.
 
 MOV-M2-2-TRACK-ISOLATED-PREFLIGHT / CC-MOVIE-01 등록: Master msg_43317061bb93. .ai/results/MOV-M2-2-TRACK-LIVE-QA-PREP-CC-MOVIE-01.md 후속 절 한 경로. 기존 로컬 인증·합성 편집본 가용성 및 재개 조건 확인. 제품·운영 무변경.
+
+MOV-M2-2-TRACK-ISOLATED-PREFLIGHT / CC-MOVIE-01 해제: 점유 3ddc76e77, 결과 9c0a57cb8. 고정판 시험 주소·로컬 인증·합성 전용 편집본 미확인. 실제 Edge 편집 검수는 재개 조건 보고, 기존 독립 패널 검수 유지.
