@@ -37,7 +37,7 @@ export default async function MessageLogPage({ params, searchParams }: { params:
     <AdminShell slug={store.slug} storeName={store.name} active="/messages/log">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-lg font-bold">발송 내역</h1>
-        <Link href={`/s/${store.slug}/admin/messages`} className="rounded border px-3 py-1.5 text-sm hover:bg-gray-50">메시지 보내기</Link>
+        <Link href={`/s/${store.slug}/admin/messages`} className="inline-flex min-h-11 items-center rounded border px-3 py-2 text-sm hover:bg-gray-50">메시지 보내기</Link>
       </div>
       <form method="get" action={base} className="mt-3 flex flex-wrap items-end gap-2 text-sm" data-log-search>
         <label className="flex flex-col">
@@ -73,8 +73,8 @@ export default async function MessageLogPage({ params, searchParams }: { params:
           <span className="text-xs text-gray-500">종료일</span>
           <input type="date" name="to" defaultValue={f.to ?? ""} className="rounded border px-2 py-1" />
         </label>
-        <button className="rounded bg-gray-900 px-3 py-1.5 text-white">찾기</button>
-        {narrowed && <Link href={base} className="py-1.5 text-gray-500 underline">조건 지우기</Link>}
+        <button className="inline-flex min-h-11 items-center rounded bg-gray-900 px-3.5 py-2 text-white">찾기</button>
+        {narrowed && <Link href={base} className="inline-flex min-h-11 items-center py-2 text-gray-500 underline">조건 지우기</Link>}
       </form>
       <p className="mt-2 text-sm text-gray-600" data-log-found>{narrowed ? `찾은 기록 ${total.toLocaleString("ko-KR")}건` : `기록 ${total.toLocaleString("ko-KR")}건`}</p>
       <div className="mt-2">
@@ -82,9 +82,9 @@ export default async function MessageLogPage({ params, searchParams }: { params:
       </div>
       {pages > 1 && (
         <nav aria-label="알림 발송 기록 페이지" className="mt-4 flex items-center justify-center gap-2 text-sm" data-log-pages>
-          {f.page > 1 ? <Link href={messageLogHref(base, f, { page: f.page - 1 })} className="rounded bg-gray-100 px-3 py-1.5">‹ 이전</Link> : <span aria-disabled="true" className="px-3 py-1.5 text-gray-300">‹ 이전</span>}
+          {f.page > 1 ? <Link href={messageLogHref(base, f, { page: f.page - 1 })} className="inline-flex min-h-11 items-center rounded bg-gray-100 px-3 py-2">‹ 이전</Link> : <span aria-disabled="true" className="inline-flex min-h-11 items-center px-3 py-2 text-gray-300">‹ 이전</span>}
           <span aria-current="page" className="text-gray-600"><span aria-hidden="true">{f.page} / {pages}</span><span className="sr-only">현재 {f.page}페이지 / 전체 {pages}페이지</span></span>
-          {f.page < pages ? <Link href={messageLogHref(base, f, { page: f.page + 1 })} className="rounded bg-gray-100 px-3 py-1.5">다음 ›</Link> : <span aria-disabled="true" className="px-3 py-1.5 text-gray-300">다음 ›</span>}
+          {f.page < pages ? <Link href={messageLogHref(base, f, { page: f.page + 1 })} className="inline-flex min-h-11 items-center rounded bg-gray-100 px-3 py-2">다음 ›</Link> : <span aria-disabled="true" className="inline-flex min-h-11 items-center px-3 py-2 text-gray-300">다음 ›</span>}
         </nav>
       )}
     </AdminShell>

@@ -79,10 +79,10 @@ export default async function ProductsPage({
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <nav aria-label="상품 상태 필터" className="flex flex-wrap gap-1.5 text-sm" data-product-tabs>
-          <Link href={productListHref(base, f, { status: undefined, page: 1 })} aria-current={!f.status ? "page" : undefined} className={`rounded-xl px-3.5 py-1.5 font-semibold transition ${!f.status ? "bg-slate-900 text-white shadow-xs" : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"}`}>전체 {counts.all}</Link>
+          <Link href={productListHref(base, f, { status: undefined, page: 1 })} aria-current={!f.status ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-xl px-3.5 py-2 font-semibold transition ${!f.status ? "bg-slate-900 text-white shadow-xs" : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"}`}>전체 {counts.all}</Link>
           {PRODUCT_STATUSES.map((st) =>
             counts.status[st] || f.status === st ? (
-              <Link key={st} href={productListHref(base, f, { status: st, page: 1 })} aria-current={f.status === st ? "page" : undefined} className={`rounded-xl px-3.5 py-1.5 font-semibold transition ${f.status === st ? "bg-slate-900 text-white shadow-xs" : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"}`}>
+              <Link key={st} href={productListHref(base, f, { status: st, page: 1 })} aria-current={f.status === st ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-xl px-3.5 py-2 font-semibold transition ${f.status === st ? "bg-slate-900 text-white shadow-xs" : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"}`}>
                 {PRODUCT_STATUS[st]} {counts.status[st] ?? 0}
               </Link>
             ) : null,
@@ -132,9 +132,9 @@ export default async function ProductsPage({
         <label className="flex items-center gap-1 py-1.5">
           <input type="checkbox" name="pending" value="1" defaultChecked={f.pending} /> 공급사 승인 대기
         </label>
-        <button className="rounded bg-gray-900 px-3 py-1.5 text-white">찾기</button>
+        <button className="inline-flex min-h-11 items-center rounded bg-gray-900 px-3.5 py-2 text-white">찾기</button>
         {narrowed && (
-          <Link href={productListHref(base, { ...f, q: "", category: undefined, noStock: false, pending: false, supplier: undefined }, { page: 1 })} className="py-1.5 text-gray-500 underline">
+          <Link href={productListHref(base, { ...f, q: "", category: undefined, noStock: false, pending: false, supplier: undefined }, { page: 1 })} className="inline-flex min-h-11 items-center py-2 text-gray-500 underline">
             조건 지우기
           </Link>
         )}
@@ -155,7 +155,7 @@ export default async function ProductsPage({
         <form action={productBulkAction.bind(null, store.slug, keep)} data-product-bulk-form>
           <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
             <span className="text-gray-500">고른 상품을</span>
-            <select name="op" defaultValue="" className="rounded border px-2 py-1" required>
+            <select name="op" aria-label="일괄 적용할 작업" defaultValue="" className="rounded border px-2 py-1" required>
               <option value="" disabled>할 일 고르기</option>
               <optgroup label="판매 상태 바꾸기">
                 {PRODUCT_STATUSES.map((st) => (
@@ -173,11 +173,11 @@ export default async function ProductsPage({
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
             </select>
-            <button className="rounded bg-gray-900 px-3 py-1 text-white">한꺼번에 바꾸기</button>
+            <button className="inline-flex min-h-11 items-center rounded bg-gray-900 px-3.5 py-2 text-white">한꺼번에 바꾸기</button>
             <span className="text-xs text-gray-400">한 번에 {PRODUCT_BULK_MAX}개까지</span>
           </div>
           <BananaSend rows={(photoRows ?? []) as MallPhotoRow[]} storeId={store.id} />
-          <a href={`${base}/proposals`} className="mt-1 inline-block text-xs underline" data-proposals-link>사진 제안 목록 보기</a>
+          <a href={`${base}/proposals`} className="mt-1 inline-flex min-h-11 items-center text-xs underline" data-proposals-link>사진 제안 목록 보기</a>
           <ul className="mt-2 divide-y rounded-lg border">
             {products.map((p) => {
               const rate = discountRate(p.base_price, p.list_price);
@@ -232,12 +232,12 @@ export default async function ProductsPage({
 
       {pages > 1 && (
         <nav aria-label="상품 목록 페이지" className="mt-4 flex items-center justify-center gap-2 text-sm" data-product-pages>
-          {f.page > 1 ? <Link href={productListHref(base, f, { page: f.page - 1 })} className="rounded bg-gray-100 px-3 py-1.5">‹ 이전</Link> : <span aria-disabled="true" className="px-3 py-1.5 text-gray-300">‹ 이전</span>}
+          {f.page > 1 ? <Link href={productListHref(base, f, { page: f.page - 1 })} className="inline-flex min-h-11 items-center rounded bg-gray-100 px-3 py-2">‹ 이전</Link> : <span aria-disabled="true" className="inline-flex min-h-11 items-center px-3 py-2 text-gray-300">‹ 이전</span>}
           <span aria-current="page" className="text-gray-600">
             <span aria-hidden="true">{f.page} / {pages}</span>
             <span className="sr-only">현재 {f.page}페이지 / 전체 {pages}페이지</span>
           </span>
-          {f.page < pages ? <Link href={productListHref(base, f, { page: f.page + 1 })} className="rounded bg-gray-100 px-3 py-1.5">다음 ›</Link> : <span aria-disabled="true" className="px-3 py-1.5 text-gray-300">다음 ›</span>}
+          {f.page < pages ? <Link href={productListHref(base, f, { page: f.page + 1 })} className="inline-flex min-h-11 items-center rounded bg-gray-100 px-3 py-2">다음 ›</Link> : <span aria-disabled="true" className="inline-flex min-h-11 items-center px-3 py-2 text-gray-300">다음 ›</span>}
         </nav>
       )}
     </AdminShell>
