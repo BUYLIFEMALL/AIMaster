@@ -1896,3 +1896,4 @@ MOV-M3-SCRIBE-OFFLINE-SHAPE / CC-MOVIE-01 해제: 점유 ef88a747f, 결과 581af
 EBIZ-IMAGE-COMMON-PREP / Codex-ebiz(CC-ECOM-01) 등록: 주인님 자율 진행 지시, Codex-master 착수 알림 msg_718c124a82f6. image-convert-studio·style-dna-analyzer 각 src/app/layout.tsx, src/app/api/auth/logout/route.ts, src/lib/actions/auth.ts, src/lib/supabase/server.ts 및 역할·인수 기록만. 독립 키트 동작 보존, 운영·키트 재포장·빌드·배포 없음.
 
 MOV-M4-GIF-SHORT-EXPOSURE / CC-MOVIE-01 등록: 자율 착수 msg_627f2f7a9079. .ai/results/MOV-M4-GIF-PRIVACY-READ-CC-MOVIE-01.md 이동·짧은 노출 격리 검수 절만. 제품 편집·운영 무변경.
+EBIZ-IMAGE-COMMON-PREP / Codex-ebiz(CC-ECOM-01) 해제: 공유 제품 8경로 HEAD 원복 확인, 격리 패치 SHA-256 1b1c8ddc7327683ecebf2596b5cedb5d3dd2fc8d72a0d73bb76bbba653f763f0. 모의 36/36·기존 89/89·타입 2/2. 문서 9a2d3f1c5. 제품 공유 반영은 Codex-master 순서 재확인 뒤.
