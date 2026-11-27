@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T08:21:18.224Z",
+  "checkedAt": "2026-11-27T08:24:12.459Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -8,10 +8,10 @@
       "owner": "CC-B2B-BACK-01",
       "reviewer": "CX-MASTER-01",
       "title": "B2B 비카드 부분 취소 버전·권한 경계",
-      "status": "dispatched",
-      "delivery": "isolated_0112_two_path_snapshot_handoff_sent",
-      "next": "Backend 결과에서 신규 두 경로, SQL 시나리오 결과, 기준 객체를 대조한다.",
-      "evidence": "msg_0ee72328a964 report SHA-256 238fc472c99b21c9bfcfe897eb8e6eb3fe216ad70d4f17a3ed77e695dafd4414, follow-up msg_cd668cf9f264 queued due to unsent terminal text. msg_4ca0bf47b7aa Sub remote delivery unverified; shared orders detail/partial cancel/v3 remain WIP; confirmation dialog tracked callers five form + two callback; eighth is untracked. msg_e751d60ce101 proposed collision-free 0112, report SHA 02182c0f0deceeb10e97fac71f2ac8ff1c4bbdc6e075a723254445c0ae7d0cb0 and migrations tree 0ced14646572747005554ceac8b6ac03772c9b88 verified. Existing shared order page and partial form dirty preserved. 9fd39079b 등록 뒤 msg_7bb9f6699719로 격리 0112 신규 두 경로 전달."
+      "status": "reviewing",
+      "delivery": "isolated_0112_two_paths_20of20_verified_shared_queue",
+      "next": "Workspace 단일 공유 반영 해제 뒤 0112 신규 migration과 합성 시나리오 두 경로의 공유 반영 범위를 등록한다. 양방향 객체 재현과 쓰기 측 설계 경계를 보존한다.",
+      "evidence": "msg_0ee72328a964 report SHA-256 238fc472c99b21c9bfcfe897eb8e6eb3fe216ad70d4f17a3ed77e695dafd4414, follow-up msg_cd668cf9f264 queued due to unsent terminal text. msg_4ca0bf47b7aa Sub remote delivery unverified; shared orders detail/partial cancel/v3 remain WIP; confirmation dialog tracked callers five form + two callback; eighth is untracked. msg_e751d60ce101 proposed collision-free 0112, report SHA 02182c0f0deceeb10e97fac71f2ac8ff1c4bbdc6e075a723254445c0ae7d0cb0 and migrations tree 0ced14646572747005554ceac8b6ac03772c9b88 verified. Existing shared order page and partial form dirty preserved. 9fd39079b 등록 뒤 msg_7bb9f6699719로 격리 0112 신규 두 경로 전달. msg_3bb5e73aeccf: PG17 합성 20/20. 후보 migration tree ca9ad626255c088993591cd66d6dbb479f51ff22. Master 패치/문서/하위 실행 로그 SHA-256, 현 기준 migration tree 0ced14646572747005554ceac8b6ac03772c9b88 및 적용 검사 대조."
     },
     {
       "task_id": "B2B-FRONT-LOCAL-CANDIDATE-INPUT-RECONCILIATION",
@@ -522,8 +522,8 @@
       "status": "done",
       "delivery": "exact_four_paths_local_integration_and_release_verified",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/{faq/page.tsx,notices/page.tsx,inquiries/ai-draft.tsx,reviews/page.tsx}",
-      "next": "기존 합성 검수에서 발견한 별도 문의 링크의 정확 파일과 최소 수정 범위를 AG-UI가 읽기 전용 확인한다.",
-      "evidence": "Current mall tree 25aafe21e2988b245f35551fce8fff13b455235f, exact scopes clean, source notice zero. Preserve shared DeleteButton defaults and reuse optional styling. Sent msg_0f7ba6f3457b. msg_f0c2c0e782c8 owner autonomous reported possible direct commit despite isolated scope. Four paths observed dirty, safe scope reiterated msg_c34601b0d066. Coupon WIP not touched. msg_ca7587758a75 confirms four shared WIP paths clean and isolated candidate. Patch 17b4dc14d42a98cd78bf8b6587862318c59688fe81b3d7d385912847be8acd5a and JSON 105eacbefd368150d47fe61d02b5a2ecda12bc6daab66053a68834d424e399aa verified. Apply check and zero writes/actual submissions; one unrelated inquiry link undersized. AIF D 공유 점유 해제 뒤 Master가 mall-builder HEAD 트리 25aafe21e2988b245f35551fce8fff13b455235f, 네 경로 clean과 Backend 쿠폰 WIP 존치를 대조하고 다음 공유 로컬 쓰기 순서 등록. 등록 94b92ccf9 뒤 전달 msg_2ed300815ce2. msg_17a6c3ea039a: a7140f998bd54e6fad4a615483c00a24f9ec85f9 / mall tree 0afbb7e718d39780d04f3815a8de388898fed008. Master 네 경로와 blob 4/4, 쿠폰 미커밋 존치 확인. 담당 점유 해제."
+      "next": "별도 문의 목록 페이지의 상품 및 주문 링크 두 요소만 격리 후보로 준비한다.",
+      "evidence": "Current mall tree 25aafe21e2988b245f35551fce8fff13b455235f, exact scopes clean, source notice zero. Preserve shared DeleteButton defaults and reuse optional styling. Sent msg_0f7ba6f3457b. msg_f0c2c0e782c8 owner autonomous reported possible direct commit despite isolated scope. Four paths observed dirty, safe scope reiterated msg_c34601b0d066. Coupon WIP not touched. msg_ca7587758a75 confirms four shared WIP paths clean and isolated candidate. Patch 17b4dc14d42a98cd78bf8b6587862318c59688fe81b3d7d385912847be8acd5a and JSON 105eacbefd368150d47fe61d02b5a2ecda12bc6daab66053a68834d424e399aa verified. Apply check and zero writes/actual submissions; one unrelated inquiry link undersized. AIF D 공유 점유 해제 뒤 Master가 mall-builder HEAD 트리 25aafe21e2988b245f35551fce8fff13b455235f, 네 경로 clean과 Backend 쿠폰 WIP 존치를 대조하고 다음 공유 로컬 쓰기 순서 등록. 등록 94b92ccf9 뒤 전달 msg_2ed300815ce2. msg_17a6c3ea039a: a7140f998bd54e6fad4a615483c00a24f9ec85f9 / mall tree 0afbb7e718d39780d04f3815a8de388898fed008. Master 네 경로와 blob 4/4, 쿠폰 미커밋 존치 확인. 담당 점유 해제. 읽기 전용 전달 msg_12088da8315d / 결과 msg_e48903d78baf. inquiries/page.tsx clean 기준 blob 0e05f00a295e146e9801367f5e89d80c5baaa3c7. 상품 링크 276.9x16px 실측, 인접 주문 링크는 이전 stub에서 미렌더. 기존 링크 목적/접근성 이름·포커스 유지 및 좁은 폭 줄바꿈 포함, 해당 한 페이지의 격리 범위 등록."
     },
     {
       "task_id": "ECOM-COUPON-BASE-PRICE-NOTICE",
@@ -6980,9 +6980,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "Workspace 일반 ZIP 다문서 가져오기 시간 초과 진단",
       "status": "waiting_human",
-      "delivery": "fixed_importpanel_loopback_success_a11y_followup_sent",
-      "next": "기존 담당이 ImportPanel.tsx 한 경로의 접근성 수정안을 격리 준비한다. 고정판 실제 저장 검수는 승인된 Preview/회원/빈 공간 뒤 진행한다.",
-      "evidence": "CC-WORKSPACE-01 v1.62 운영 실사용 보고·msg_aa669ac3568e·db3af264c·a43def56c·msg_8465c125b33a·4f801102a·msg_188d5f946fe6·msg_d48ab4279b48·msg_6a8c40f8d884·.ai/results/WS-20261119-03-CX-QA-01.md·080d30733·5900bdee4·msg_81e5f70393f6·9b6cf6f43·862a3f744·msg_18677013088e·msg_e3da08ce301c·msg_81884a8c4c54·ad9f6e443·73e846195·msg_9cfa5b749036·msg_e77dc726848f·v1.63 1회 승인 보고·담당 배포 전 변경 경로 대조·msg_80ea9fa320d8·msg_e62063905385·de8326242·845d62331·msg_0bcf3ac363cd·msg_61592856a873·msg_6a32a57772c5·addc48085·주인님 보완판 커밋·푸시·배포 직접 지시 보고·6de15de60·dpl_CxEYSzDhnScbAL5zdmiToQy3HB4n·msg_dbdc16360cb8·msg_652436d7b405·7053d5879·msg_cc823e8bdd96·msg_0094fd736d91·msg_b9c03dffb58d·3d446effa·msg_66f223d06e95·msg_0726003c8bcb·msg_3b04b47cad53·bc814dc28·feb1587a0 Separate Workspace domain unique preflight msg_406f701cf51f documented in b66858600, three docs verified, does not change ZIP actual UI gate. Workspace question msg_1aedfd8c8402: no approved 174c14d03 preview, owner read Vercel v1.66. Reply msg_6ae7aaa7828d; conditions msg_8f09267da8ef; independent local UI scope msg_cff718dcc0f5, 122605699-byte named input, no storage/network. msg_380cfb62647a: 174c14d03 실제 ImportPanel 격리 Chrome 및 122605699B 지정 ZIP 전후 해시 일치. upload 1회와 importFiles 1회 루프백 메모리 200, 초과 첨부 1건 안내 및 완료/열기 표시. 선택 버튼 키보드 포커스, 진행 역할, 제외·완료 알림의 접근성 문제 확인. ACL·실제 저장 미검증. Workspace one-path isolated handoff msg_318fd1a25e08.",
+      "delivery": "one_path_a11y_shared_local_scope_registered_preview_pending",
+      "next": "ImportPanel.tsx 한 경로 공유 로컬 반영 후 결과 blob과 해제를 확인한다. v1.67 실제 저장은 승인 Preview/계정/빈 공간 확보 후 검수한다.",
+      "evidence": "CC-WORKSPACE-01 v1.62 운영 실사용 보고·msg_aa669ac3568e·db3af264c·a43def56c·msg_8465c125b33a·4f801102a·msg_188d5f946fe6·msg_d48ab4279b48·msg_6a8c40f8d884·.ai/results/WS-20261119-03-CX-QA-01.md·080d30733·5900bdee4·msg_81e5f70393f6·9b6cf6f43·862a3f744·msg_18677013088e·msg_e3da08ce301c·msg_81884a8c4c54·ad9f6e443·73e846195·msg_9cfa5b749036·msg_e77dc726848f·v1.63 1회 승인 보고·담당 배포 전 변경 경로 대조·msg_80ea9fa320d8·msg_e62063905385·de8326242·845d62331·msg_0bcf3ac363cd·msg_61592856a873·msg_6a32a57772c5·addc48085·주인님 보완판 커밋·푸시·배포 직접 지시 보고·6de15de60·dpl_CxEYSzDhnScbAL5zdmiToQy3HB4n·msg_dbdc16360cb8·msg_652436d7b405·7053d5879·msg_cc823e8bdd96·msg_0094fd736d91·msg_b9c03dffb58d·3d446effa·msg_66f223d06e95·msg_0726003c8bcb·msg_3b04b47cad53·bc814dc28·feb1587a0 Separate Workspace domain unique preflight msg_406f701cf51f documented in b66858600, three docs verified, does not change ZIP actual UI gate. Workspace question msg_1aedfd8c8402: no approved 174c14d03 preview, owner read Vercel v1.66. Reply msg_6ae7aaa7828d; conditions msg_8f09267da8ef; independent local UI scope msg_cff718dcc0f5, 122605699-byte named input, no storage/network. msg_380cfb62647a: 174c14d03 실제 ImportPanel 격리 Chrome 및 122605699B 지정 ZIP 전후 해시 일치. upload 1회와 importFiles 1회 루프백 메모리 200, 초과 첨부 1건 안내 및 완료/열기 표시. 선택 버튼 키보드 포커스, 진행 역할, 제외·완료 알림의 접근성 문제 확인. ACL·실제 저장 미검증. Workspace one-path isolated handoff msg_318fd1a25e08. msg_0f8715a1e246: 합성 Chrome 접근성 11/11, 타입 검사와 기준 blob ca8c5d440ece64047254f170decfd45d04762cc3, 결과 blob d4b75a089d317f65186e1d89ea7586fe9fa5d6a7. Master 패치 9c4fc182e037bdf6bc2057007abd7e906a3cabc3a8f716eb8063d09868a40722/결과 JSON 9effc02b68ba8613af7915d842a44ab1734f32b5b8a3fdd952d70befa850f0f9, 현 기준 clean 및 적용 검사 확인. msg_6ab4b50a18e1: 플래너 W06 현 v1.14, 실제 비관리자 두 기기 검수 대상/로그인 대기.",
       "lastReviewedAt": "2026-11-20T02:16:29.284Z"
     },
     {
@@ -8427,8 +8427,8 @@
       "status": "done",
       "delivery": "exact_five_new_paths_local_commit_and_release_verified",
       "scopeRef": "ai-influencer-studio/tests/sql/gallery_{photo_cleanup_gate,photo_clear_cursor,video_index_backfill,video_member_lease,video_photo_source}.check.mjs",
-      "next": "SNS의 A~D 단계별 DB·회귀·활성화 순서 승인 판단 자료를 확인한다.",
-      "evidence": "Fixed app 6b51f82f773c35872d3f506a7439bffff9b4218d, scope msg_cfa5ee35213b. msg_3575d7911848 static current C source confirms the five files absent and frozen candidates match; expected D app tree f9718eef64e5f6a220f30e71ee49d4a34d54623b, execution results pending. msg_d443de4273e1. Synthetic 6+6+6+1+5=24/24, result JSON 3181baa7511bccb75edbd31f77d1c16199a00014875f81a974166ae6b91ed9fd and patch b2d4b7a302cf3f141fce02462783a9c2db1ec06477adec507fd3409d6faf02e7 verified, strict current apply check. Expected app tree f9718eef64e5f6a220f30e71ee49d4a34d54623b. msg_199c44d26e58: 이미지 해제 뒤 AIF 기준 트리 6b51f82f773c35872d3f506a7439bffff9b4218d·clean·패치 b2d4b7a302cf3f141fce02462783a9c2db1ec06477adec507fd3409d6faf02e7 적용 검사 일치. 등록 43539ca5d, 실제 전달 msg_e3c8bc4d8753. 수락/커밋/해제 응답 대기. msg_72361d6b5807 + msg_5566b9a205fa. 커밋 83ebf83b83ba2422be2a8b476e95131b55d45f48, 결과 앱 트리 f9718eef64e5f6a220f30e71ee49d4a34d54623b 확인. 다섯 신규 경로·blob 5/5·AIF clean. 작성자 편집 점유 해제 및 Video 독립 대조. 읽기 전용 후속 전달 msg_47109b01f75e."
+      "next": "A–D 고정판의 실제 DB·앱 회귀·기존 writer 종료·회원 잠금 활성화는 각각 승인 대기다.",
+      "evidence": "Fixed app 6b51f82f773c35872d3f506a7439bffff9b4218d, scope msg_cfa5ee35213b. msg_3575d7911848 static current C source confirms the five files absent and frozen candidates match; expected D app tree f9718eef64e5f6a220f30e71ee49d4a34d54623b, execution results pending. msg_d443de4273e1. Synthetic 6+6+6+1+5=24/24, result JSON 3181baa7511bccb75edbd31f77d1c16199a00014875f81a974166ae6b91ed9fd and patch b2d4b7a302cf3f141fce02462783a9c2db1ec06477adec507fd3409d6faf02e7 verified, strict current apply check. Expected app tree f9718eef64e5f6a220f30e71ee49d4a34d54623b. msg_199c44d26e58: 이미지 해제 뒤 AIF 기준 트리 6b51f82f773c35872d3f506a7439bffff9b4218d·clean·패치 b2d4b7a302cf3f141fce02462783a9c2db1ec06477adec507fd3409d6faf02e7 적용 검사 일치. 등록 43539ca5d, 실제 전달 msg_e3c8bc4d8753. 수락/커밋/해제 응답 대기. msg_72361d6b5807 + msg_5566b9a205fa. 커밋 83ebf83b83ba2422be2a8b476e95131b55d45f48, 결과 앱 트리 f9718eef64e5f6a220f30e71ee49d4a34d54623b 확인. 다섯 신규 경로·blob 5/5·AIF clean. 작성자 편집 점유 해제 및 Video 독립 대조. 읽기 전용 후속 전달 msg_47109b01f75e. msg_924ea9ed5e4a: AIF-Gallery-AD-Approval-20261127.md SHA-256 9d64cdbf8fd312befd8e84df297c780bca26c0e0c7c5ec44220fe9dccea35ab3 확인. v1.41 공개 안내 리비전은 별도."
     },
     {
       "task_id": "MOV-AVS-AIF-SOURCE-REF-ISOLATED-ROUTE",
@@ -8585,10 +8585,10 @@
       "reviewer": "CX-MASTER-01",
       "title": "엔진 영상 stderr 수집의 Node 격리 동작 시험",
       "status": "done",
-      "delivery": "two_path_synthetic_capture_contract_31of31_verified",
+      "delivery": "two_path_capture_contract_31of31_and_mac_static_verified",
       "scopeRef": "free-music-studio/engine/src/writerSupervisor.mjs, engine/tests/writerSupervisorCapture.test.mjs",
-      "next": "맥미니 독립 정적 검수 결과를 확인한다. 저장 TAP, Git patch/tree/blob 및 helper 불변이 범위다.",
-      "evidence": "msg_b6b6413a8dd8 and msg_146f9eb6d5fe; no OS/product fallback or provider execution. msg_09eb48259234. Node 합성 TAP 31/31, 저장 상한 32768B. 패치 6fc77fd2adf3f283899d18af90373bfaa0068eef829101865faa307b10213f0f, TAP e472aa8b640482f6e54e606700826fbeae544c9c55a591fa6f2fcfa24faa40ac, 결과 문서 f34fc1018750baef8e965584c3a44f336c012b7c131067e8712c88bf71f147eb Master 대조. 엔진 결과 트리 d3c2acef101dabff59e033f56493a99c457dc494. Music 전달본 요청 msg_b9f7fe66b63b. msg_9d810a637b66. 전달 ZIP 19512B, 7항목, SHA-256 3cf4f7abe97c75f3e0f21fe0bcc5ea359ed3e7b067abb0f3836445d24b46267c 원본 및 팀 QA 경로 대조. 맥미니 접근용 경로 /Volumes/gt1_mega/AIMaster/.qa-files/engine089-video-independent-20261127/ENGINE-089-WRITER-SUPERVISOR-STDERR-INDEPENDENT-QA.zip. 맥미니에 독립 정적 검수 전달 msg_0ae571fbcf25."
+      "next": "실제 FFmpeg/Win32 Job·helper 연결과 설치/서명·APFS는 장비별 별도 검수에 남긴다.",
+      "evidence": "msg_b6b6413a8dd8 and msg_146f9eb6d5fe; no OS/product fallback or provider execution. msg_09eb48259234. Node 합성 TAP 31/31, 저장 상한 32768B. 패치 6fc77fd2adf3f283899d18af90373bfaa0068eef829101865faa307b10213f0f, TAP e472aa8b640482f6e54e606700826fbeae544c9c55a591fa6f2fcfa24faa40ac, 결과 문서 f34fc1018750baef8e965584c3a44f336c012b7c131067e8712c88bf71f147eb Master 대조. 엔진 결과 트리 d3c2acef101dabff59e033f56493a99c457dc494. Music 전달본 요청 msg_b9f7fe66b63b. msg_9d810a637b66. 전달 ZIP 19512B, 7항목, SHA-256 3cf4f7abe97c75f3e0f21fe0bcc5ea359ed3e7b067abb0f3836445d24b46267c 원본 및 팀 QA 경로 대조. 맥미니 접근용 경로 /Volumes/gt1_mega/AIMaster/.qa-files/engine089-video-independent-20261127/ENGINE-089-WRITER-SUPERVISOR-STDERR-INDEPENDENT-QA.zip. 맥미니에 독립 정적 검수 전달 msg_0ae571fbcf25. msg_50ece1e2992a MacMini 독립 정적 PASS. .ai/results/ENGINE-089-WRITER-SUPERVISOR-STDERR-CX-QA-01.md SHA-256 c48428795e722cf9eee0f46c89a7a658ed3d6a6b6cb55571714efd312a0e367f 일치. 내부 6개·두 blob·helper 유지·저장 TAP 31/31. 독립 Node 재실행 없음."
     },
     {
       "task_id": "ENGINE-089-WINDOWS-PROTECTED-INSTALL-DECISION",
