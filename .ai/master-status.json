@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T13:04:27.919Z",
+  "checkedAt": "2026-11-27T13:12:53.685Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -9,10 +9,10 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-QA-GT1-01",
       "title": "틱톡 발급 상태와 권한 묶음 읽기 격리 후보",
-      "status": "in_progress",
-      "delivery": "two_path_pending_authority_fixture_sent",
-      "next": "고정 SQL 후보와 기존 PG fixture 실행 근거를 받은 뒤 GT1 독립 검수를 배정한다.",
-      "evidence": "msg_85e26f756878. 격리 신규 pending_state_binding SQL 후보와 시험 각 한 개. 인증된 회원·sandbox·해시, 발급 당시 binding을 현재 권한 및 세대·리비전과 대조, 만료/소비/철회/타인은 빈 결과. 기존 가드·runner·권한 보존, 키/토큰/운영/Lab/제품 편집 없음."
+      "status": "reviewing",
+      "delivery": "fixed_two_path_sql_and_author_logs_verified_gt1_review_sent",
+      "next": "GT1 Codex-test가 고정 두 파일의 독립 격리 PG17 테스트와 역할·정리 근거를 제출한 뒤 공유 반영을 판단한다.",
+      "evidence": "msg_85e26f756878. 격리 신규 pending_state_binding SQL 후보와 시험 각 한 개. 인증된 회원·sandbox·해시, 발급 당시 binding을 현재 권한 및 세대·리비전과 대조, 만료/소비/철회/타인은 빈 결과. 기존 가드·runner·권한 보존, 키/토큰/운영/Lab/제품 편집 없음. msg_61508132a193. base 2a0257b7c1e77641222cf58bd7fba3559af5839b, patch SHA e83f79ede171941345d8c9301d06775f088bb6b2ea88979d9cd18ba6ff1995e6. Master 신규 SQL·시험 정확 두 경로와 strict git apply 가능 확인. SQL 기존 조회에 현재 승인/세대/epoch/subject·연결 revision·예약 제외를 대조하고 runner만 실행 가능. 작성자 PG 대상 9/9·기존 10/10+7/7·잔여 0|0 로그 SHA 대조, 변형은 작성자 근거. GT1 msg_1d8ffc269f85 독립 배정, 수락·결과 대기. 공유 반영·실 OAuth·운영/Lab 없음."
     },
     {
       "task_id": "AIF-TIKTOK-CLOSED-ROUTE-CANDIDATE",
