@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T19:03:27.989Z",
+  "checkedAt": "2026-11-27T19:05:51.088Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -9364,12 +9364,12 @@
       "parent_task_id": "BLOG-RERENDER-FIX",
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
-      "status": "in_progress",
-      "delivery": "v203_fixed_five_path_isolated_verification_sent",
+      "status": "reviewing",
+      "delivery": "five_path_candidate_recreated_and_mac_independent_qa_sent",
       "title": "Tistory 이미지 안내 재조회 결함 보완",
-      "next": "기준 v2.03의 090b4650b+ecd3c6e4a 격리 패치를 받고 Mac 독립 검수.",
-      "evidence": "msg_c62168e1dd36 / ecd3c6e4a / msg_ba79d9cca1ce / 96b346907 / msg_0ed9bcda28c2 msg_66f2aff2ebad→msg_b9fdc17147c8, 활성 blog의 v2.03 및 dpl_GygRaqv58uvMzAtpZdV6TmxpP2jf. 이미지 재감시·F2·F4/PDF 네 커밋 미포함 보고. msg_60aa6795df81 이미지 관련 정확 5경로 독립 조립, 운영·실 AI 없음.",
-      "sha": "ecd3c6e4a"
+      "next": "Mac 독립 검수 회수 후 로컬 반영 및 별도 공개 순서 판단.",
+      "evidence": "msg_c62168e1dd36 / ecd3c6e4a / msg_ba79d9cca1ce / 96b346907 / msg_0ed9bcda28c2 msg_66f2aff2ebad→msg_b9fdc17147c8, 활성 blog의 v2.03 및 dpl_GygRaqv58uvMzAtpZdV6TmxpP2jf. 이미지 재감시·F2·F4/PDF 네 커밋 미포함 보고. msg_60aa6795df81 이미지 관련 정확 5경로 독립 조립, 운영·실 AI 없음. msg_8830fd0dad5a. 운영 v2.03 복사 기준 앱 tree dd90828782d5c985c775e125c2ed6c9e71bcd82e, 패치 SHA 9827112a5c85c711b1901bf8742a5739e38800a06320914b8459d7cab63e352d. Master cr-at-eol strict 5경로 tree 7dcd760a7d7134cafb5a4d8e317325385e1e0fde 재현. 작성자 10/10+2/2·tsc·next build 및 375px 합성 넘침 0. 280파일 base ZIP .ai/handoffs/BLOG-TISTORY-BROKEN-IMAGE-REWATCH/tistory-v203-dd908287-base.zip SHA ed1919f7737489e0d748f0aaf07e86b6f56b3e499bc8f9db70e202b201641945. msg_7d3882d786d5 Mac 독립 배정. 실제 로그인·저장소·만료 시험/운영 0.",
+      "sha": "83f435a1bb7b89924436d3ce77f6cefef5cbb114"
     },
     {
       "task_id": "ECOM-DETAIL-CUSTOM-IMAGE-QUOTA-QA",
@@ -9408,10 +9408,11 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "Tistory F2 원고 서술 구조 로컬 후보",
-      "status": "reviewing",
-      "delivery": "owner_local_candidate_reported",
-      "next": "Owner reports candidate 96b346907, seven files, tests/typecheck pass; AI/browser/package-script checks NOT_RUN and no deployment. Await independent static review; preserve separate F4 scope decision.",
-      "evidence": "msg_ba79d9cca1ce / 96b346907"
+      "status": "in_progress",
+      "delivery": "current_live_baseline_isolated_f2_only_requested",
+      "next": "운영 기준에 기존 F2만 조립한 고정 패치와 기본 프롬프트 회귀 반환.",
+      "evidence": "msg_ba79d9cca1ce / 96b346907 msg_822b24d6b65f. 고정 v2.03 기준 dd908287, 기존 96b346907만, 이미지 재감시·F4·다른 미배포 제외. 실제 호출/공유/운영 0.",
+      "sha": "96b346907"
     },
     {
       "task_id": "MUSIC-REMIX-STEPS5-6-RELEASE",
