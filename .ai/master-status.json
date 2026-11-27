@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T12:54:58.226Z",
+  "checkedAt": "2026-11-27T12:59:05.880Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -9,10 +9,10 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-QA-01",
       "title": "틱톡 Next 비활성 경로의 격리 응답 계약",
-      "status": "in_progress",
-      "delivery": "isolated_three_path_closed_routes_candidate_sent",
-      "next": "고정 후보와 시험 지문을 확인한 뒤 Mac 독립 검수 한 번 배정.",
-      "evidence": "msg_f2d2c54a0e1d. 신규 src/app/api/tiktok/start/route.ts·callback/route.ts·tests/tiktokClosedFirstLinkRoutes.test.mjs 세 경로. POST 시작 기본 차단, GET 고정 invalid 303, 두 응답 캐시·리퍼러 차단, 쿠키 없음. 실제 연결에 필요한 의존성·기존 SQL 지문/어댑터 미변경. 공유·서버 기동·실 OAuth·키·설치·Lab/운영·배포 0. Next 런타임으로의 요청은 모의 확인과 구분한다."
+      "status": "reviewing",
+      "delivery": "fixed_three_path_patch_author_evidence_verified_mac_review_sent",
+      "next": "Mac mini 독립 시험과 정적 판정 뒤 정확한 로컬 통합 여부를 결정한다.",
+      "evidence": "msg_f2d2c54a0e1d. 신규 src/app/api/tiktok/start/route.ts·callback/route.ts·tests/tiktokClosedFirstLinkRoutes.test.mjs 세 경로. POST 시작 기본 차단, GET 고정 invalid 303, 두 응답 캐시·리퍼러 차단, 쿠키 없음. 실제 연결에 필요한 의존성·기존 SQL 지문/어댑터 미변경. 공유·서버 기동·실 OAuth·키·설치·Lab/운영·배포 0. Next 런타임으로의 요청은 모의 확인과 구분한다. msg_e856e424625f. base 0bc4a0486896c9ec72bd68ad3416acbe7d134654, patch SHA be738ecc4695e0b6206274b68eb5129cc41ce5751d07e56c408267ca976e7d0f. Master 정확 신규 세 경로·strict git apply 가능·config blob 80ca566aee385775c53cf1f0137d4c43f1e436cc 확인. 닫힌 routes 4/4, 기준 모듈 없음 실패, 변형 콜백 1/시작 2실패, tsc exit 0·고지 고칠 곳 0의 로그 SHA 확인. 관련 기존 시험 15·41·15는 작성자 보고. Mac msg_c43df829ede3 독립 검수 발송, 결과 대기. Next 서버 405 실측·공유 반영·운영/Lab·실제 OAuth 없음."
     },
     {
       "task_id": "AIF-TIKTOK-START-CALLBACK-WIRING-PREFLIGHT",
