@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T04:48:05.426Z",
+  "checkedAt": "2026-11-27T04:49:47.887Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -7952,12 +7952,12 @@
       "task_id": "AIF-PERSONA-MIGRATE-LOCAL-CHECKPOINT",
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
-      "status": "reviewing",
-      "delivery": "exact_two_path_local_scope_registered",
+      "status": "dispatched",
+      "delivery": "exact_two_path_local_assignment_sent",
       "title": "AI Influencer 페르소나 이관 국소 checkpoint/quota 복구 회귀",
       "scopeRef": "docs/analysis-ai-influencer-20261118/HANDOFF.md; ai-influencer-studio/src/lib/library/migrate.ts and ai-influencer-studio/tests/libraryMigrate.test.mjs only",
       "next": "Codex-sns가 기준 앱 트리와 정확한 두 경로를 재확인하고 로컬 커밋·결과 트리·점유 해제를 제출한다.",
-      "evidence": "msg_d8dd80378149 / candidate fe0bc492d3f2c6c5021bbddb6d7ddaa0aea18135 / tree 6ef698c485c04201ca464d422bb7b83831e73b31 / owner 34/34 / MacMini queue msg_723c409fa46e. msg_f21fedd854ea / msg_bc45736efe0f. HEAD subtree a94f2a5f9349704e167cbb8fe67a239523f89125 matches candidate parent; targets clean and source notice check passed. msg_83ed00cde70b production read-only found 4 legacy JSON objects; character count unknown."
+      "evidence": "msg_d8dd80378149 / candidate fe0bc492d3f2c6c5021bbddb6d7ddaa0aea18135 / tree 6ef698c485c04201ca464d422bb7b83831e73b31 / owner 34/34 / MacMini queue msg_723c409fa46e. msg_f21fedd854ea / msg_bc45736efe0f. HEAD subtree a94f2a5f9349704e167cbb8fe67a239523f89125 matches candidate parent; targets clean and source notice check passed. msg_83ed00cde70b production read-only found 4 legacy JSON objects; character count unknown. Registered 83f0ac27c and reassigned msg_4a469803194d."
     },
     {
       "task_id": "AIF-GALLERY-ITEM-DELETE",
@@ -8571,9 +8571,10 @@
       "reviewer": "CX-MASTER-01",
       "title": "Tistory 인증 지연 중 연속 제출 모의 검수",
       "status": "dispatched",
-      "delivery": "isolated_focused_request_sent",
-      "next": "e9b0e65a의 getUser 지연 중 모의 수집 요청 최대 1회 여부를 시험한다.",
-      "evidence": "msg_22de36f459b7 / msg_07d5b2c2b2bd."
+      "delivery": "duplicate_request_reproduced_isolated_fix_sent",
+      "next": "Blog가 인증 전 제출 잠금과 요청 수명 해제를 고친 격리 후보와 합성 로그를 제출한다.",
+      "evidence": "msg_22de36f459b7 / msg_07d5b2c2b2bd. msg_aed3973f634f owner reproduced two concurrent mock requests and early unlock; result SHA-256 419882825d375243d9a0672342ec8c9d34bd5377219c5251ac9bc76d5c3ff565 verified; fix msg_d9fae759b990.",
+      "scopeRef": "e9b0e65a isolated tistory-auto-blog/app/candidates/page.tsx only"
     },
     {
       "task_id": "B2B-ADMIN-QA-READINESS-20261127",
