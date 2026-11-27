@@ -1,47 +1,64 @@
-# 메인 사이트 공통 가이드 (`platform_guides`) 중복 통합·정리 승인 자료 (수정 제안서 v2)
+# 메인 사이트 공통 가이드 (`platform_guides`) 승인 자료 — 행·링크 보존형 수정 제안서 (v3)
 
 - **작성일**: 2026-11-27
 - **작성 세션**: Antigravity (`AG-UI-01`, `agy-win-design`)
-- **근거**: Master 지시(`msg_625a0c0b5d49` — `F-02a/b`, `F-03~04`, `F-06`의 기존 코드 참조·대체 링크·되돌리기 안 대조 및 `F-07` 원문 근거 확인)
-- **주의**: 본 문서는 **읽기 전용 대조 기반 승인 자료**이며, 운영 DB 변경 및 공개 링크 전환은 주인님·Master 승인 전 일체 실행하지 않았습니다.
+- **근거**: Master 지시(`msg_50900761ab8a` — 1단계 행·링크 보존 방식 축소, `F-02a/b` 숨김 vs 대체 안내, `F-06` 하단 이동안, `F-07` 변경 전후 원문, 외부 직접 링크 영향 구분, 비공개 스냅샷·동시 편집 중단 복원 조건, `F-03~04` 동일 UUID 이전 가능성)
+- **코드·DB 읽기 근거**: `app/(main)/guides/page.tsx:21` (`.eq("is_active", true)`), `app/(main)/guides/[id]/page.tsx:41` (`.eq("is_active", true)` → `notFound()`), 운영 DB `platform_guides` 컬럼(`id, category, title, content, sort_order, is_active, created_at, updated_at`)
+- **상태**: 읽기 기반 승인 자료만 보강 완료 (**운영 DB 쓰기·공개 링크 전환 0**)
 
 ---
 
-## 1. 항목별 코드 참조 · 대체 링크 · 조치 상세표 (`F-02` ~ `F-06`)
+## 1. 1단계 제안 — 행·링크 보존형 안전한 범위 (`DELETE` 없음)
 
-| ID | 구분 | 대상 가이드 제목 & UUID | 전사 앱 코드 참조 | 대체 링크 (통합 기준 UUID) | 권장 조치 |
-|:---:|---|---|---|---:|---|
-| **F-02a** | 백업 잔재 | `AI 블로그 콘텐츠 제작 자동화 · 본인 AI 키와 Chrome 확장 연결`<br>`db4a10cb-36aa-4432-9b5f-880c98b0230b` | **0건** (스크립트 3건만) | 불필요 (현행 `naver-blog-agent`·`ai-auto-blog` 앱 내 `/guide`) | **안전 삭제/비공개** (깨지는 링크 0) |
-| **F-02b** | 백업 잔재 | `AI 12단 상세페이지 자동화 - 쿠팡 12단 & 스마트스토어 상세페이지 제작 완벽 가이드`<br>`3255b41b-0ddd-414b-9e45-309b7072cbef` | **0건** (스크립트 3건만) | 불필요 (현행 `shop-detail-page` 앱 내 `/guide`) | **안전 삭제/비공개** (깨지는 링크 0) |
-| **F-06** | 이전 공지 | `프로그램 주소 변경(buylife.xyz) — 새 콜백 주소 추가·웹훅 교체·확장 재설치 방법`<br>`cffe0d83-1e7f-494c-947d-75dcfcaee01e` | **0건** (스크립트 3건만) | 불필요 | **비공개 또는 카테고리 최하단 이동** (깨지는 링크 0) |
-| **F-03** | 중복 통합 (구글) | `Google Drive 연동용 OAuth 클라이언트 만들기`<br>`7d473e83-e9ce-4f68-ab52-92015a98148e` | **3건** (`markdown-studio/src/components/workspace/DriveSettings.tsx:6`, `markdown-studio/scripts/publish-drive-guide.mjs:7`, `markdown-studio/tests/drive-ui.mjs:90`) | `523e7401-7393-44f5-ba45-dd437e10fa2d` (`내 구글 앱(OAuth 클라이언트) 만들기 — 공용`, 앱 11곳 참조) | ① 공용 가이드에 Drive 특이사항 병합 → ② `markdown-studio` 3곳 UUID 교체 및 배포 → ③ 구 가이드 정리 |
-| **F-04a** | 중복 통합 (Threads) | `쓰레드 댓글자동화 - 메타 앱 만들기`<br>`0f5cd337-1231-48c0-a9a1-63297686a97e` | **3건** (`comment-inbox/app/(dashboard)/guide/page.tsx:24`, `threads-comment-reply/app/(dashboard)/guide/page.tsx:46`, `threads-comment-reply/app/(dashboard)/settings/page.tsx:39`) | `343996d3-8c77-455d-9bd4-54bcd47a34cd` (`쓰레드(Threads) 계정 연동하기`, 앱 5곳 참조) | ① 기준 가이드에 댓글 웹훅·콜백 차이 섹션 병합 → ② 3곳 UUID 교체 후 정리 *(참고: `ae85d991` 공개 글 검색 권한은 심화 가이드로 별도 유지 권장, 참조 1건)* |
-| **F-04b** | 중복 통합 (Instagram) | ① `숏츠 자동포스팅 - 인스타그램 릴스 연동`<br>`c3ed7fe3-00d8-466b-b4ce-9c115accb273`<br>② `인스타그램 계정 연동하기 (댓글·DM 자동화)`<br>`4115e455-1585-4304-89b4-d29859fd7a5a` | ① **1건** (`shots/src/app/(dashboard)/settings/page.tsx:25`)<br>② **4건** (`comment-inbox/app/(dashboard)/guide/page.tsx:23`, `instagram-comment-reply/app/(dashboard)/{dm/settings,guide,settings}/page.tsx`) | `6cdae259-b9d2-45ae-9c21-e5f498f78956` (`인스타그램 계정 연동하기 (자동포스팅)`, 앱 5곳 참조) | ① 기준 가이드에 릴스·댓글/DM 권한 차이 섹션 병합 → ② 5곳 UUID 교체 후 정리 |
+> **링크 영향 구분 원칙**: 아래 "앱 코드 참조 0건"은 저장소 내부 코드(`GuideLinkButton` 등) 기준입니다. 외부 북마크·메신저 공유·검색엔진 색인 등 **외부 직접 링크(`/guides/<uuid>`)의 유입 여부는 확인 불가(불확실)**하므로, 1단계에서는 행 삭제(`DELETE`)를 배제하고 **행과 UUID를 보존**하는 방식을 기본으로 합니다.
 
-> **안전 순서 원칙**: `F-02a`, `F-02b`, `F-06`은 앱 코드 참조가 **0건**이므로 승인 즉시 DB 정리가 가능합니다. 반면 `F-03`, `F-04a`, `F-04b`는 하위 앱 코드의 UUID 참조 교체(배포 포함)가 완료된 뒤에 구 행을 삭제해야 링크 깨짐이 발생하지 않습니다.
+| ID | 대상 가이드 & UUID | 앱 코드 참조 | 외부 직접 링크 영향 | 1단계 보존형 조치안 |
+|:---:|---|---:|---|---|
+| **F-02a** | `AI 블로그 콘텐츠 제작 자동화 · 본인 AI 키와 Chrome 확장 연결`<br>`db4a10cb-36aa-4432-9b5f-880c98b0230b` | 0건 | 불확실 (직접 URL 접근 가능성) | **안 A(권장·링크 보존)**: `is_active = true` 유지 + `sort_order = 99` 하단 이동 + 본문 상단에 「이 프로그램은 백업(개발 중지)되었으며 현행 `네이버 블로그 에이전트`·`블로그 포스팅 자동화` 앱 내 `/guide`를 이용해 주세요」 대체 안내 배너 추가<br>**안 B(목록 숨김)**: `is_active = false` (목록에서 즉시 제거, 단 `/guides/<uuid>` 직접 접속 시 `page.tsx:41` 구조상 404 반환, 행·UUID는 DB 보존) |
+| **F-02b** | `AI 12단 상세페이지 자동화 - 쿠팡 12단 & 스마트스토어 상세페이지 제작 완벽 가이드`<br>`3255b41b-0ddd-414b-9e45-309b7072cbef` | 0건 | 불확실 (직접 URL 접근 가능성) | **안 A(권장·링크 보존)**: `is_active = true` 유지 + `sort_order = 99` 하단 이동 + 본문 상단에 현행 `AI 상세페이지 자동화(shop-detail-page)` 안내 배너 추가<br>**안 B(목록 숨김)**: `is_active = false` (목록 제거, 직접 접속 시 404, 행·UUID DB 보존) |
+| **F-06** | `프로그램 주소 변경(buylife.xyz) — 새 콜백 주소 추가·웹훅 교체·확장 재설치 방법`<br>`cffe0d83-1e7f-494c-947d-75dcfcaee01e` | 0건 | 불확실 | **하단 이동안 (행·링크 100% 보존)**: 현재 `SNS` 카테고리 `sort_order = 0`(최상단, 현행 최대값 `12`) → **`sort_order = 99`**로 변경해 카테고리 최하단으로 이동 (내용·URL 그대로 유지) |
 
 ---
 
-## 2. `F-07` AI API 키 5건 원문 대조 근거표 (추측 배제 · 운영 DB 직접 조회)
+## 2. `F-07` AI API 키 5건 원문 대조 및 확인된 2건의 정확한 변경 전·후
 
-| 가이드 제목 & UUID | 원문 내 모델명 언급 | 원문 내 공식 콘솔 URL | 대조 판정 및 조치 |
-|---|---|---|---|
-| `OpenAI API 키 발급받기` (`1c5c24e2-…`) | 없음 | `https://platform.openai.com` | **🟢 현행 유지** (구 모델명 없음) |
-| `Google Gemini API 키 발급받기` (`f442cd37-…`) | 없음 | `https://aistudio.google.com/app/apikey` | **🟢 현행 유지** (구 모델명 없음) |
-| `Anthropic Claude API 키 발급받기` (`d03f65c2-…`) | **`Claude 3.5`**, **`Claude 3`** | `https://console.anthropic.com` | **🟠 구 모델명 제거 권장** ("Anthropic Claude 최신 모델, 지원 목록은 각 프로그램 화면 확인"으로 정리) |
-| `Perplexity API 키 발급받기` (`1df95d8b-…`) | `Sonar` | `https://www.perplexity.ai/settings/api` | **🟡 선택 보완** (최근 추가된 Search API · 선택 모델 설정 안내 1~2줄 보강 선택) |
-| `Upstage(업스테이지) API 키 발급받기` (`38d1ac20-…`) | `Solar-Pro`, `Solar-Mini` | `https://console.upstage.ai/api-keys` | **🟢 현행 유지** (`ai-doc-chatbot` 현행 공식 모델 계열 일치) |
+운영 DB 5건 원문을 직접 조회한 결과, `OpenAI`(`1c5c24e2`), `Google Gemini`(`f442cd37`), `Upstage`(`38d1ac20`) 3건은 구 모델명 언급이 없어 **현행 유지**합니다. 실제 변경이 필요한 2건의 정확한 변경 전·후는 아래와 같습니다.
+
+### ① `Anthropic Claude API 키 발급받기` (`d03f65c2-efbb-421f-a041-a075562e3b7a`)
+- **L75 변경 전**:
+  `<span>Claude 3.5 Sonnet & Haiku 모델 활용 팁:</span>`
+- **L75 변경 후**:
+  `<span>Claude Sonnet & Haiku 계열 모델 활용 팁:</span>`
+- **L78 변경 전**:
+  `가장 똑똑하고 세련된 한국어 문체 작성을 원하시면 <strong>Claude 3.5 Sonnet</strong>을, 빠른 속도와 가성비 높은 요약/태깅을 원하시면 <strong>Claude 3 Haiku</strong> 모델을 선택하시면 좋습니다.`
+- **L78 변경 후**:
+  `세련된 한국어 문체와 정밀 작성을 원하시면 <strong>Claude Sonnet 계열</strong>을, 빠른 속도와 가성비 높은 요약·태깅을 원하시면 <strong>Claude Haiku 계열</strong>을 선택하시면 좋습니다(지원되는 최신 모델 목록은 각 프로그램 설정 화면에서 확인).`
+
+### ② `Perplexity API 키 발급받기` (`1df95d8b-6a27-4de0-b1d9-8bbc218534ad`, 선택 보완)
+- **L18 변경 전**:
+  `지식 컷오프(환각 현상) 없이 전 세계 최신 웹 정보를 실시간 검색하고 출처 링크를 인용하여 정밀 요약해 주는 <b>Perplexity Sonar API</b> 키 발급 및 크레딧 충전 절차를 완벽하게 안내합니다.`
+- **L18 변경 후**:
+  `전 세계 최신 웹 정보를 실시간 검색하고 출처 링크를 인용해 요약해 주는 <b>Perplexity API (Sonar · Search API · 선택 모델)</b> 키 발급 및 크레딧 충전 절차를 안내합니다.`
 
 ---
 
-## 3. 되돌리기 안 (Rollback 절차)
-1. **사전 스냅샷 백업 (필수)**: 운영 DB 변경 직전 대상 `platform_guides` 행 전체(`id, category, title, content, sort_order, created_at, updated_at`)를 `docs/backups/platform_guides_backup_YYYYMMDD.json` (또는 로컬 비공개 백업 경로)에 원문 그대로 저장하고 행 수·SHA-256을 기록합니다.
-2. **단일 트랜잭션 적용**: `BEGIN; ... COMMIT;` 안에서 대상 UUID만 정확히 `UPDATE` / `DELETE`하고 영향 행 수를 확인합니다.
-3. **즉시 복원 방법**: 문제 발견 시 백업 JSON에서 대상 행을 `INSERT INTO platform_guides (id, category, title, content, sort_order, created_at, updated_at) VALUES (...) ON CONFLICT (id) DO UPDATE SET ...`으로 원복하면 기존 UUID 링크까지 100% 원상태로 복구됩니다.
-4. **앱 코드 UUID 교체 복구**: `F-03`/`F-04`의 하위 앱 `guideId` 교체는 앱별 독립 커밋으로 남기므로, 필요 시 `git revert` 1회로 즉시 이전 UUID로 되돌릴 수 있습니다.
+## 3. 2단계 제안 — `F-03` · `F-04` 동일 UUID 안내 유지 이전안
+
+`app/(main)/guides/[id]/page.tsx:41`이 `is_active = true` 행만 200으로 응답하므로, `F-03`·`F-04a`·`F-04b`는 **구 UUID 행을 삭제하거나 숨기지 않고 동일 UUID를 유지한 채 안전 이전**할 수 있습니다.
+
+1. **동일 UUID 유지 이전 방식 (링크 깨짐 0)**:
+   - 통합 기준 가이드 본문에 차이점(Drive 스코프 / Threads 댓글 웹훅 / Instagram 릴스·댓글·DM 권한)을 먼저 병합.
+   - 기존 중복 UUID 행은 **`is_active = true`를 유지**하되 `sort_order = 99`로 하단 이동하고, 본문 최상단에 **「통합 가이드로 통합되었습니다 → [통합 기준 가이드 바로가기](/guides/<기준UUID>)」** 안내 박스를 추가.
+   - 이 방식이면 **하위 앱 11곳의 코드 수정·배포 전에도 기존 앱 팝업 링크와 외부 북마크 모두 200 정상 응답 + 통합 문서로 자연 유도**됩니다.
+2. **기존 앱 코드 참조 현황 (후속 묶음 배포 시 기준 UUID로 점진 교체)**:
+   - **F-03** (`7d473e83` → 기준 `523e7401`): `markdown-studio` 3곳 (`DriveSettings.tsx:6`, `publish-drive-guide.mjs:7`, `drive-ui.mjs:90`)
+   - **F-04a** (`0f5cd337` → 기준 `343996d3`): `comment-inbox/guide/page.tsx:24`, `threads-comment-reply/{guide,settings}/page.tsx` 총 3곳 *(참고: `ae85d991` 공개 글 검색 권한은 심화 가이드로 별도 유지)*
+   - **F-04b** (`c3ed7fe3`·`4115e455` → 기준 `6cdae259`): `shots/settings/page.tsx:25`, `comment-inbox/guide/page.tsx:23`, `instagram-comment-reply/{dm/settings,guide,settings}/page.tsx` 총 5곳
 
 ---
 
-## 4. 승인 요청 요약 (Master → 주인님 취합용)
-1. **1단계 즉시 정리 가능 (코드 참조 0건)**: `F-02a`·`F-02b`(백업 잔재 2건) 삭제/비공개, `F-06`(도메인 이전 공지) 비공개 또는 하단 이동, `F-07` 중 `Anthropic Claude` 구 모델명(`Claude 3.5`/`Claude 3`) 1건 문구 정리.
-2. **2단계 코드 UUID 교체 후 통합 (코드 참조 11곳)**: `F-03`(구글 OAuth, `markdown-studio` 3곳), `F-04a`(Threads, 3곳), `F-04b`(Instagram, 5곳) 통합 승인 여부.
+## 4. 안전한 복원(Rollback) 조건 및 절차
+1. **비공개 스냅샷 저장**: 적용 직전 대상 행의 `id, category, title, content, sort_order, is_active, updated_at` 전체와 적용 후 예상 `updated_at`·본문 SHA-256을 **저장소 밖 비공개 로컬 경로**(예: `%LOCALAPPDATA%/aimaster-backups/platform_guides_<YYYYMMDD_HHMM>.json`, git 추적 제외)에 저장합니다.
+2. **단일 트랜잭션 + 행 수 검증**: `BEGIN; ... COMMIT;` 안에서 대상 UUID만 조건부 `UPDATE`하고 영향 행 수가 정확히 일치할 때만 커밋합니다.
+3. **동시 편집 감지 시 복원 중단 (필수 가드)**: 복원 실행 전 현재 DB의 `updated_at` 및 `content` SHA-256을 적용 직후 기록값과 대조합니다. **적용 이후 다른 관리자·세션의 편집이 1건이라도 감지되면 자동 복원을 즉시 중단**하고 차이(diff)를 출력해 Master·주인님 확인을 받은 뒤 수동 판단합니다.
+4. **조건 충족 시 원복**: 적용 이후 다른 편집이 없을 때만 비공개 스냅샷의 원문(`title, content, sort_order, is_active`)으로 `UPDATE ... WHERE id = $1 AND updated_at = $expected_updated_at`을 실행해 안전하게 되돌립니다.
