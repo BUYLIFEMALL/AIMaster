@@ -367,7 +367,8 @@ for (const versioned of [false, true]) {
     if (versioned) assert.deepEqual(saves[0], saves[1]);
     const { itemId, requestId, ...item } = saves[0].body;
     assert.ok(itemId && requestId);
-    assert.deepEqual(item, { kind: "persona", name: "미나", note: "주근깨와 검은 단발", look: {}, image: previewImage });
+    // 미리보기를 만든 이미지 모델(기본 top)을 함께 저장한다(2026-11-28 카드에 사용 모델 표시).
+    assert.deepEqual(item, { kind: "persona", name: "미나", note: "주근깨와 검은 단발", look: { model: "top" }, image: previewImage });
     const id = versioned ? itemId : "legacy-id";
     assert.equal(w.calls.at(-1).url, `/api/library?id=${id}`);
     assert.deepEqual(w.applied(), { personaId: id, personaName: "미나", personaNote: item.note, personImage: previewImage });
@@ -419,7 +420,7 @@ test("생성 화면에도 기존 사전 옵션이 보이고, 옵션만 골라도
     })(w.find((n) => "data-character-options" in n.props) && [w.attr("data-character-options")].map((p) => ({ type: "div", props: p })));
     return found;
   };
-  assert.equal(selects().length, 7, "성별·국적·나이·헤어스타일·얼굴 분위기·표정·포즈");
+  assert.equal(selects().length, 8, "성별·국적·나이·헤어스타일·얼굴 분위기·표정·포즈·의상");
   assert.ok(w.attr("data-character-skin"), "피부 텍스처 & 디테일도 보인다");
   assert.equal(w.attr("data-character-preview").disabled, true);
   // <select> 하위 = [「선택 안 함」 항목, 옵션 배열]
@@ -583,7 +584,7 @@ test("랜덤 외형과 출력 설정이 생성 화면에서 동작한다", async
   const { SKIN_TEXTURES } = await import("../src/data/influencer-options.ts");
   for (let i = 0; i < 20; i += 1) {
     const look = randomLook();
-    for (const key of ["gender", "ethnicity", "age", "hairStyle", "faceStyle", "expression", "pose"]) assert.ok(look[key], key);
+    for (const key of ["gender", "ethnicity", "age", "hairStyle", "faceStyle", "expression", "pose", "outfit"]) assert.ok(look[key], key);
     assert.ok(look.skin.length >= 1 && look.skin.length <= 3 && new Set(look.skin).size === look.skin.length);
     assert.ok(look.skin.every((id) => SKIN_TEXTURES.some((o) => o.id === id)));
   }
@@ -597,7 +598,7 @@ test("랜덤 외형과 출력 설정이 생성 화면에서 동작한다", async
   const body = w.calls.filter((c) => c.body).at(-1).body;
   assert.equal(body.aspectRatio, "1:1");
   assert.equal(body.quality, "2K");
-  assert.equal(Object.keys(body.look).length, 8, "외형 7칸 + 피부");
+  assert.equal(Object.keys(body.look).length, 9, "외형 8칸(의상 포함) + 피부");
 });
 
 test("적은 글로 외형 옵션 자동 선택: 글이 있어야 켜지고, 받은 옵션을 칸에 채우고 미리보기를 지운다", async (t) => {
@@ -733,4 +734,95 @@ test("초안 A의 글 모델 키 안내는 새 초안·저장 캐릭터 B로 넘
   assert.equal(w.find((n) => n.props["aria-label"] === "이름").value, "캐릭터 B");
   assert.deepEqual(keyButtons(), [], "저장 캐릭터 B에도 이전 키 버튼 없음");
   assert.equal(alertsIn(w.tree()).length, 0);
+});
+
+// 2026-11-28 주인님: 에디토리얼 패널의 캐릭터 생성 옵션(의상·표정/포즈/의상 직접 입력)과 이미지 플랫폼·서브 모델 선택, 카드에 사용 모델 표시.
+test("미리보기는 의상과 표정·포즈·의상 직접 입력을 받고, 직접 입력이 목록 선택보다 앞선다", async () => {
+  const { OUTFIT_CATEGORIES, EXPRESSIONS } = await import("../src/data/influencer-options.ts");
+  const outfit = OUTFIT_CATEGORIES[0].options[0];
+  const calls = server();
+  const look = { expression: EXPRESSIONS[0].id, outfit: outfit.id, expressionText: " 수줍은 미소 ", poseText: "벤치에 앉아 책 읽기", outfitText: "베이지 트렌치코트" };
+  const response = await POST(req({ mode: "description", look }));
+  assert.equal(response.status, 200);
+  const text = calls[2].input.parts[0].text;
+  assert.match(text, new RegExp(`- Outfit: ${outfit.labelEn}`));
+  assert.match(text, /- Expression \(member's own words, use instead of the list choice\): 수줍은 미소\n/);
+  assert.match(text, /- Pose \(member's own words, use instead of the list choice\): 벤치에 앉아 책 읽기/);
+  assert.match(text, /- Outfit \(member's own words, use instead of the list choice\): 베이지 트렌치코트/);
+  assert.match(text, /framed wide enough to show the selected pose/, "직접 적은 포즈도 넓게 잡는다");
+});
+
+test("의상은 목록 값만, 직접 입력은 200자 문자열만 받고 그 밖이면 유료 생성 0", async () => {
+  const calls = server();
+  for (const look of [
+    { outfit: "robot" },
+    { outfit: 3 },
+    { expressionText: "가".repeat(201) },
+    { poseText: 7 },
+    { outfitText: ["코트"] },
+    { model: "fal-mai-27" },
+  ]) assert.equal((await POST(req({ mode: "description", description: "x", look }))).status, 400, JSON.stringify(look));
+  assert.deepEqual(calls, []);
+});
+
+test("저장값: 의상·직접 입력·사용 모델을 저장하고, 불러올 때 목록 번호를 설명 문장으로 바꾼다", async () => {
+  const { checkLibraryInput } = await import("../src/lib/library/model.ts");
+  const { OUTFIT_CATEGORIES, EXPRESSIONS, POSES } = await import("../src/data/influencer-options.ts");
+  const outfit = OUTFIT_CATEGORIES[1].options[0];
+  const base = { kind: "persona", name: "수아", note: "" };
+  const r = checkLibraryInput({ ...base, look: { outfit: outfit.id, expression: EXPRESSIONS[0].id, pose: POSES[0].id, poseText: "  벤치에 앉아  ", outfitText: "가".repeat(201), model: "fal-mai-27" } });
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.value.look, { outfit: outfit.id, expression: EXPRESSIONS[0].id, pose: POSES[0].id, poseText: "벤치에 앉아", model: "fal-mai-27" });
+  assert.equal(checkLibraryInput({ ...base, look: { model: "Bad Model!" } }).value.look.model, undefined);
+
+  const { studioLook } = await import("../src/lib/library/studioLook.ts");
+  const studio = readFileSync(new URL("components/InfluencerStudio.tsx", src), "utf8");
+  assert.match(studio, /applyItem\(prev, \{ \.\.\.item, look: studioLook\(item\.look \?\? \{\}\) \}, image\)/, "불러와서 사용은 변환을 거친다");
+  const raw = applyItem({ outfit: "old coat" }, { id: "r", ...base, look: r.value.look }, null);
+  for (const key of ["expressionText", "poseText", "outfitText", "model"]) assert.equal(key in raw, false, `${key}는 작업 설정에 넣지 않는다`);
+  const applied = applyItem({ imageModel: "top", outfit: "old coat" }, { id: "p", ...base, look: studioLook(r.value.look) }, previewImage);
+  assert.equal(applied.expression, EXPRESSIONS[0].detail, "목록 번호 → 설명 문장");
+  assert.equal(applied.pose, "벤치에 앉아", "직접 입력이 우선");
+  assert.equal(applied.outfit, outfit.detail);
+  assert.equal(applied.imageModel, "top", "캐릭터의 생성 모델이 작업 모델을 바꾸지 않는다");
+  for (const key of ["expressionText", "poseText", "outfitText", "model"]) assert.equal(key in applied, false, key);
+  const legacy = applyItem({}, { id: "q", ...base, look: studioLook({ expression: "quiet smile" }) }, null);
+  assert.equal(legacy.expression, "quiet smile", "예전 글 값은 그대로");
+});
+
+test("생성 화면: 의상·직접 입력 칸, 왼쪽 플랫폼·서브 모델 선택, 저장 카드에 사용 모델 표시", async (t) => {
+  const { IMAGE_MODELS, PROVIDER_NAME } = await import("../src/lib/imageModels.ts");
+  const { OUTFIT_CATEGORIES } = await import("../src/data/influencer-options.ts");
+  const w = ui(t, { imageModel: "openai-26-sunburst" });
+  w.attr("data-character-start").onClick();
+  const byLabel = (label) => w.find((n) => n.props["aria-label"] === label);
+  const optionValues = (select) => [select.children].flat(Infinity).filter((c) => c && c.type === "option").map((c) => c.props.value);
+  const platform = byLabel("이미지 생성 플랫폼");
+  const model = byLabel("이미지 서브 모델");
+  assert.ok(platform && model, "플랫폼·서브 모델 칸");
+  assert.deepEqual(optionValues(platform), [...new Set(IMAGE_MODELS.map((m) => m.provider))]);
+  assert.equal(platform.value, "openai", "작업 화면 모델의 플랫폼이 기본");
+  assert.deepEqual(optionValues(model), IMAGE_MODELS.filter((m) => m.provider === "openai").map((m) => m.tier));
+  assert.equal(model.value, "openai-26-sunburst");
+
+  byLabel("이미지 생성 플랫폼").onChange({ target: { value: "fal" } });
+  const firstFal = IMAGE_MODELS.find((m) => m.provider === "fal");
+  assert.equal(byLabel("이미지 서브 모델").value, firstFal.tier, "플랫폼을 바꾸면 그 플랫폼의 첫 모델");
+  byLabel("의상").onChange({ target: { value: OUTFIT_CATEGORIES[0].options[0].id } });
+  byLabel("의상 직접 입력").onChange({ target: { value: "베이지 트렌치코트" } });
+  byLabel("표정 직접 입력").onChange({ target: { value: "수줍은 미소" } });
+  assert.ok(byLabel("포즈 직접 입력"));
+  w.find((n) => n.props["aria-label"] === "이름").onChange({ target: { value: "모델 시험" } });
+  await w.attr("data-character-preview").onClick();
+  const body = w.calls.filter((c) => c.url === "/api/character-preview").at(-1).body;
+  assert.equal(body.imageModel, firstFal.tier);
+  assert.equal(body.look.outfitText, "베이지 트렌치코트");
+  assert.equal(body.look.model, undefined, "미리보기 요청에는 모델 기록을 보내지 않는다");
+  w.attr("data-library-save").onClick();
+  await settle();
+  const saved = w.calls.filter((c) => c.url === "/api/library" && c.body).at(-1).body;
+  assert.equal(saved.look.model, firstFal.tier, "미리보기를 만든 모델을 함께 저장");
+  const badge = w.attr("data-character-model");
+  assert.ok(badge, "카드 이름 오른쪽 표시");
+  assert.equal([badge.children].flat(Infinity).join(""), `${PROVIDER_NAME.fal} · ${firstFal.label.replace(/^fal · /, "")}`);
 });

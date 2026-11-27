@@ -5,8 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { AGES, ASPECT_RATIO_OPTIONS, ETHNICITIES, EXPRESSIONS, FACE_STYLES, GENDERS, HAIR_STYLES, POSES, QUALITY_OPTIONS, SKIN_TEXTURES } from "@/data/influencer-options";
 import { loadHistoryImage } from "@/lib/historyImage";
-import { DEFAULT_IMAGE_TIER, IMAGE_MODELS, PROVIDER_NAME } from "@/lib/imageModels";
-import { KIND_NAME, LIBRARY_KINDS, NAME_MAX, NOTE_MAX, type LibraryItem, type LibraryKind, type Look } from "@/lib/library/model";
+import { DEFAULT_IMAGE_TIER, IMAGE_MODELS, imageSizesOf, PROVIDER_NAME, type ImageModelOption } from "@/lib/imageModels";
+import { KIND_NAME, LIBRARY_KINDS, NAME_MAX, NOTE_MAX, SHOT_TEXT_MAX, type LibraryItem, type LibraryKind, type Look } from "@/lib/library/model";
+import { OUTFITS } from "@/lib/library/studioLook";
 import { fileToReferenceDataUrl, prepareLastResultForRefine } from "@/lib/referenceImage";
 import { GENERATE_MESSAGES, readGenerateResponse } from "@/lib/assets/generateResponse";
 import { buildDelete, buildSave, interpretResult, type Pending } from "@/lib/library/clientRequest";
@@ -39,7 +40,18 @@ const LOOKS = [
   ["faceStyle", "얼굴 분위기", FACE_STYLES],
   ["expression", "표정", EXPRESSIONS],
   ["pose", "포즈", POSES],
+  ["outfit", "의상", OUTFITS],
 ] as const;
+/** 표정·포즈·의상 직접 입력 칸 — 적으면 목록 선택 대신 이 글로 만든다. */
+const SHOT_TEXTS = [
+  ["expressionText", "표정 직접 입력", "예: 수줍게 입꼬리만 올린 미소"],
+  ["poseText", "포즈 직접 입력", "예: 카페 창가에 앉아 턱을 괸 자세"],
+  ["outfitText", "의상 직접 입력", "예: 베이지 트렌치코트와 흰 니트"],
+] as const;
+/** 이미지 생성 플랫폼 — 모델 목록 순서대로 한 번씩 */
+const PLATFORMS = [...new Set(IMAGE_MODELS.map((m) => m.provider))];
+/** 카드에 보일 「플랫폼 · 모델」 — 모델 이름 앞에 같은 플랫폼 이름이 있으면 한 번만 */
+export const modelBadge = (m: ImageModelOption) => `${PROVIDER_NAME[m.provider]} · ${m.label.replace(`${PROVIDER_NAME[m.provider]} · `, "")}`;
 const NOTE_HINT: Record<LibraryKind, string> = {
   persona: "성격·말투·직업·취향·특징을 적어 주세요. 예: 24세 카페 바리스타, 밝고 다정한 반말체, 베이지 옷을 즐겨 입음",
   place: "공간 설명을 적어 주세요. 예: 햇살이 드는 우드톤 거실, 큰 창과 초록 식물",
@@ -56,8 +68,9 @@ export function randomLook(): Look {
   look.skin = skin.map((o) => o.id);
   return look;
 }
+/** 미리보기에 보낼 값 — 고른 것만, 생성 모델 기록(model)은 빼고 */
 const pickedLook = (look: Look): Look =>
-  Object.fromEntries(Object.entries(look).filter(([, value]) => (Array.isArray(value) ? value.length > 0 : !!value))) as Look;
+  Object.fromEntries(Object.entries(look).filter(([key, value]) => key !== "model" && (Array.isArray(value) ? value.length > 0 : !!value))) as Look;
 
 export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER, onApply, onRelease, persona, onOpenSettings }: Props) {
   const [items, setItems] = useState<LibraryItem[] | null>(null);
@@ -71,7 +84,9 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
   const [needsKey, setNeedsKey] = useState(false);
   const [textKeyMissing, setTextKeyMissing] = useState(false);
   const [saveUnconfirmed, setSaveUnconfirmed] = useState(false);
-  const previewModel = IMAGE_MODELS.find((model) => model.tier === imageModel);
+  // 캐릭터 이미지에 쓸 플랫폼·서브 모델(2026-11-28 주인님 「다양한 모델로 캐릭터를 생성해 보고 사용」) — 기본은 작업 화면의 모델.
+  const [modelTier, setModelTier] = useState(imageModel);
+  const previewModel = IMAGE_MODELS.find((model) => model.tier === modelTier);
   const [removeId, setRemoveId] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -187,8 +202,15 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
     if (!photo.ok || !/^data:image\/(png|jpeg|webp);/.test(photo.dataUrl)) {
       throw new Error("생성한 미리보기를 저장할 수 있는 사진 형식으로 준비하지 못했습니다.");
     }
-    if (!signal?.aborted) setDraft((cur) => cur && { ...cur, image: photo.dataUrl, preview: photo.dataUrl });
+    const usedModel = previewModel.tier;
+    if (!signal?.aborted) setDraft((cur) => cur && { ...cur, image: photo.dataUrl, preview: photo.dataUrl, look: { ...cur.look, model: usedModel } });
   }, "preview");
+  const selectModel = (tier: string) => {
+    setModelTier(tier);
+    if (!imageSizesOf(tier).includes(quality as never)) setQuality(imageSizesOf(tier)[0]);
+    setNeedsKey(false);
+    clearPreview();
+  };
 
   // ✨ 적은 글로 외형 옵션 자동 선택(2026-11-28 주인님) — 회원 본인 글 모델 키로 한 번, 받은 목록 값만 칸에 채운다.
   const autoPick = () => run("적은 글로 옵션을 고르는 중...", async () => {
@@ -325,6 +347,27 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
                     ? <img src={draft.preview} alt={mode ? "생성한 캐릭터 미리보기" : "기준 사진"} className={`h-full w-full ${mode ? "object-contain" : "object-cover"}`} />
                     : <p className="px-3 text-center text-[11px] text-if-muted">{mode ? "생성한 캐릭터가 여기에 표시됩니다." : draft.kind === "persona" ? "얼굴이 잘 보이는 기준 사진" : "배경(공간) 사진"}</p>}
                 </div>
+                {mode && <fieldset data-character-model-picker className="space-y-1.5" disabled={!!busy}>
+                  <legend className="mb-1 text-[11px] font-bold text-if-text">이미지 생성 모델</legend>
+                  <label className="block space-y-1 text-[11px] text-if-muted">
+                    플랫폼
+                    <select value={previewModel?.provider ?? ""} aria-label="이미지 생성 플랫폼"
+                      onChange={(e) => { const first = IMAGE_MODELS.find((m) => m.provider === e.target.value); if (first) selectModel(first.tier); }} className={FIELD}>
+                      {!previewModel && <option value="">선택해 주세요</option>}
+                      {PLATFORMS.map((p) => <option key={p} value={p}>{PROVIDER_NAME[p]}</option>)}
+                    </select>
+                  </label>
+                  <label className="block space-y-1 text-[11px] text-if-muted">
+                    서브 모델
+                    <select value={previewModel?.tier ?? ""} aria-label="이미지 서브 모델" onChange={(e) => selectModel(e.target.value)} className={FIELD}>
+                      {!previewModel && <option value="">선택해 주세요</option>}
+                      {IMAGE_MODELS.filter((m) => m.provider === previewModel?.provider).map((m) => (
+                        <option key={m.tier} value={m.tier}>{m.label.replace(`${PROVIDER_NAME[m.provider]} · `, "")}</option>
+                      ))}
+                    </select>
+                  </label>
+                  {previewModel && <p className="text-[11px] text-if-muted">{previewModel.note}</p>}
+                </fieldset>}
                 {!mode && <label className={`${BUTTON} w-full`}>
                   <Upload className="h-4 w-4" /> 사진 올리기
                   <input type="file" accept="image/*" className="hidden" disabled={!!busy}
@@ -349,11 +392,22 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
                   {LOOKS.map(([key, label, options]) => (
                     <label key={key} className="space-y-1 text-[11px] text-if-muted">
                       {label}
-                      <select value={draft.look[key] ?? ""} disabled={!!busy}
+                      <select value={draft.look[key] ?? ""} aria-label={label} disabled={!!busy}
                         onChange={(e) => setDraft({ ...draft, look: { ...draft.look, [key]: e.target.value }, ...(mode ? { image: undefined, preview: undefined } : {}) })} className={FIELD}>
                         <option value="">선택 안 함</option>
                         {options.map((o) => <option key={o.id} value={o.id}>{o.labelKo}</option>)}
                       </select>
+                    </label>
+                  ))}
+                </div>
+              )}
+              {draft.kind === "persona" && (
+                <div data-character-shot-texts className="grid gap-2 lg:grid-cols-3">
+                  {SHOT_TEXTS.map(([key, label, hint]) => (
+                    <label key={key} className="space-y-1 text-[11px] text-if-muted">
+                      {label} <span className="text-if-muted/70">(선택 — 적으면 목록 대신 사용)</span>
+                      <input value={draft.look[key] ?? ""} maxLength={SHOT_TEXT_MAX} aria-label={label} disabled={!!busy} placeholder={hint}
+                        onChange={(e) => setDraft({ ...draft, look: { ...draft.look, [key]: e.target.value }, ...(mode ? { image: undefined, preview: undefined } : {}) })} className={FIELD} />
                     </label>
                   ))}
                 </div>
@@ -436,7 +490,7 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
                 </button>
                 <p className="text-[11px] text-if-muted">{previewModel
                   ? `${previewModel.label} · 생성할 때마다 내 ${PROVIDER_NAME[previewModel.provider]} API 사용량이 차감될 수 있습니다.`
-                  : "선택한 이미지 모델을 사용할 수 없습니다. 작업 화면에서 모델을 다시 골라 주세요."}</p>
+                  : "선택한 이미지 모델을 사용할 수 없습니다. 왼쪽에서 플랫폼과 서브 모델을 다시 골라 주세요."}</p>
                 {inlineAt === "preview" && errorBox}
                 {needsKey && previewModel && <button type="button" onClick={onOpenSettings} className={BUTTON}>{PROVIDER_NAME[previewModel.provider]} API 키 설정 열기</button>}
               </div>}
@@ -467,7 +521,10 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
             <article key={item.id} data-library-item className={`flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-if-surface ${item.id === activeId ? "border-pink-500" : "border-if-border"}`}>
               {item.imageUrl && <img src={item.imageUrl} alt={item.name} loading="lazy" className="aspect-[4/3] w-full bg-if-canvas object-contain" />}
               <div className="flex flex-1 flex-col gap-2 p-3">
-                <h2 className="break-words text-sm font-bold text-if-text">{item.name}{item.id === activeId && <span className="ml-1.5 text-[11px] text-pink-300">사용 중</span>}</h2>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                  <h2 className="break-words text-sm font-bold text-if-text">{item.name}{item.id === activeId && <span className="ml-1.5 text-[11px] text-pink-300">사용 중</span>}</h2>
+                  {(() => { const used = IMAGE_MODELS.find((m) => m.tier === item.look?.model); return used && <span data-character-model className="shrink-0 rounded-full border border-if-border px-2 py-0.5 text-[10px] text-if-muted">{modelBadge(used)}</span>; })()}
+                </div>
                 <p className="line-clamp-4 flex-1 whitespace-pre-wrap break-words text-xs text-if-muted">{item.note}</p>
                 {removeId === item.id ? (
                   <div className="space-y-2">

@@ -10,9 +10,16 @@ export const NOTE_MAX = 600;
 const LOOK_KEYS = ["gender", "ethnicity", "age", "hairStyle", "faceStyle"] as const;
 /** 피부 텍스처 & 디테일 — 에디토리얼 패널처럼 여러 개(2026-11-28 주인님 「외형에 대한 옵션을 다 넣어」). */
 export const SKIN_MAX = 30;
-/** 표정·포즈 — 캐릭터 기본값으로 저장·적용하되, 사용 중 고정(keepLook)하지는 않는다(사진마다 바꿀 수 있게). */
-const SHOT_KEYS = ["expression", "pose"] as const;
-export type Look = Partial<Record<(typeof LOOK_KEYS)[number] | (typeof SHOT_KEYS)[number], string>> & { skin?: string[] };
+/** 표정·포즈·의상 — 캐릭터 기본값으로 저장·적용하되, 사용 중 고정(keepLook)하지는 않는다(사진마다 바꿀 수 있게). */
+const SHOT_KEYS = ["expression", "pose", "outfit"] as const;
+/** 표정·포즈·의상 직접 입력(2026-11-28 주인님 「에디토리얼 패널의 캐릭터 생성 옵션」) — 목록 선택보다 앞선다. */
+export const SHOT_TEXT_KEYS = ["expressionText", "poseText", "outfitText"] as const;
+export const SHOT_TEXT_MAX = 200;
+export type Look = Partial<Record<(typeof LOOK_KEYS)[number] | (typeof SHOT_KEYS)[number] | (typeof SHOT_TEXT_KEYS)[number], string>> & {
+  skin?: string[];
+  /** 캐릭터 사진을 만든 이미지 모델(tier) — 카드 표시용 기록, 작업 모델은 바꾸지 않는다. */
+  model?: string;
+};
 
 /** 피부 값 — 문자열 id만, 중복 없이, 최대 SKIN_MAX개. 그 밖이면 빈 배열. */
 function readSkin(value: unknown): string[] {
@@ -40,8 +47,21 @@ export function checkLibraryInput(raw: unknown): { ok: true; value: LibraryInput
     }
     const skin = readSkin((b.look as Record<string, unknown>).skin);
     if (skin.length) look.skin = skin;
+    for (const key of SHOT_TEXT_KEYS) {
+      const v = (b.look as Record<string, unknown>)[key];
+      const text = typeof v === "string" ? v.trim() : "";
+      if (text && [...text].length <= SHOT_TEXT_MAX) look[key] = text;
+    }
+    const model = (b.look as Record<string, unknown>).model;
+    if (typeof model === "string" && /^[a-z0-9][a-z0-9.-]{0,39}$/.test(model)) look.model = model;
   }
   return { ok: true, value: { kind, name, note, look } };
+}
+
+/** 직접 입력·생성 모델 기록은 작업 설정에 넣지 않는다(작업 모델을 바꾸지 않게). 설명 문장 변환은 studioLook.ts. */
+function configLook(look: Look): Look {
+  const { expressionText: _e, poseText: _p, outfitText: _o, model: _m, ...rest } = look;
+  return rest;
 }
 
 type Applied = Look & { personaId?: string; personaName?: string; personaNote?: string; personImage?: string; placeImage?: string; location?: string; storyContext?: string };
@@ -50,7 +70,7 @@ type Applied = Look & { personaId?: string; personaName?: string; personaNote?: 
 export function applyItem<T extends object>(config: T, item: { id: string; kind: LibraryKind; name: string; note: string; look?: Look }, image: string | null): T & Applied {
   const next: T & Applied = { ...config };
   if (item.kind === "persona") {
-    Object.assign(next, item.look ?? {}, { personaId: item.id, personaName: item.name, personaNote: item.note, personImage: image ?? undefined });
+    Object.assign(next, configLook(item.look ?? {}), { personaId: item.id, personaName: item.name, personaNote: item.note, personImage: image ?? undefined });
   } else if (item.kind === "place") {
     Object.assign(next, { placeImage: image ?? undefined, location: item.note || item.name });
   } else {

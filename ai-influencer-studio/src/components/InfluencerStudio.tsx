@@ -10,6 +10,7 @@ import { GuideView } from "@/components/GuideView";
 import { GalleryView } from "@/components/GalleryView";
 import { LibraryView } from "@/components/LibraryView";
 import { applyItem, type LibraryItem } from "@/lib/library/model";
+import { studioLook } from "@/lib/library/studioLook";
 import { CAPTION_SAVE_FAILED, CAPTION_SET_SIZE, keepCaptions, mergeHistoryList } from "@/lib/gallery";
 import type { InfluencerConfig, GenerationResult, HistoryItem } from "@/types/influencer";
 import { assetSaveNotice } from "@/lib/assets/saveNotice";
@@ -377,7 +378,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
   };
   const handleApplyLibrary = (item: LibraryItem, image: string | null): boolean => {
     if (item.kind !== "prompt" && sessionRef.current?.locked) return false;
-    setConfig((prev) => applyItem(prev, item, image));
+    setConfig((prev) => applyItem(prev, { ...item, look: studioLook(item.look ?? {}) }, image));
     setShowLibrary(false);
     return true;
   };

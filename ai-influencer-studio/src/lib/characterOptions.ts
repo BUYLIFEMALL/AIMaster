@@ -2,8 +2,9 @@
 // 순수 규칙만 둔다 — 서버 경로(/api/character-options)가 회원 본인 글 모델 키로 한 번 부르고, 답은 여기서 목록 값만 남긴다.
 import { AGES, ETHNICITIES, EXPRESSIONS, FACE_STYLES, GENDERS, HAIR_STYLES, POSES, SKIN_TEXTURES, type OptionItem } from "@/data/influencer-options";
 import { NOTE_MAX, SKIN_MAX, type Look } from "@/lib/library/model";
+import { OUTFITS } from "@/lib/library/studioLook";
 
-export const OPTION_FIELDS: ReadonlyArray<readonly [Exclude<keyof Look, "skin">, string, OptionItem[]]> = [
+export const OPTION_FIELDS: ReadonlyArray<readonly [Exclude<keyof Look, "skin" | "model" | "expressionText" | "poseText" | "outfitText">, string, OptionItem[]]> = [
   ["gender", "gender", GENDERS],
   ["ethnicity", "nationality / ethnicity", ETHNICITIES],
   ["age", "age", AGES],
@@ -11,6 +12,7 @@ export const OPTION_FIELDS: ReadonlyArray<readonly [Exclude<keyof Look, "skin">,
   ["faceStyle", "facial mood", FACE_STYLES],
   ["expression", "facial expression", EXPRESSIONS],
   ["pose", "pose", POSES],
+  ["outfit", "outfit", OUTFITS],
 ];
 const SKIN_PICK_MAX = 4;
 

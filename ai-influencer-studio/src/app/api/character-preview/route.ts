@@ -7,7 +7,8 @@ import { GeminiImageError } from "@/lib/geminiImage";
 import { HostedImageError } from "@/lib/hostedImage";
 import { checkImageSelection } from "@/lib/imageModels";
 import { AGES, ASPECT_RATIO_OPTIONS, ETHNICITIES, EXPRESSIONS, FACE_STYLES, GENDERS, HAIR_STYLES, POSES, QUALITY_OPTIONS, SKIN_TEXTURES, type OptionItem } from "@/data/influencer-options";
-import { NOTE_MAX, SKIN_MAX } from "@/lib/library/model";
+import { NOTE_MAX, SHOT_TEXT_KEYS, SHOT_TEXT_MAX, SKIN_MAX } from "@/lib/library/model";
+import { OUTFITS } from "@/lib/library/studioLook";
 import { OpenAIImageError } from "@/lib/openaiImage";
 import { JSON_BODY_MAX_BYTES, PER_IMAGE_MAX_BYTES, parseImageDataUrl, readJsonBodyLimited, referenceErrorMessage, REQUEST_ABORTED_MESSAGE } from "@/lib/referenceImage";
 import { checkStorageQuota } from "@/lib/storage/storageQuota";
@@ -41,14 +42,17 @@ const LOOK_OPTIONS: ReadonlyArray<readonly [string, string, OptionItem[]]> = [
   ["faceStyle", "Facial mood", FACE_STYLES],
   ["expression", "Expression", EXPRESSIONS],
   ["pose", "Pose", POSES],
+  ["outfit", "Outfit", OUTFITS],
 ];
+/** 표정·포즈·의상 직접 입력 — 목록 선택보다 앞선다(2026-11-28 주인님 「캐릭터 생성에 관련된 옵션을 넣어」). */
+const TEXT_LABELS: Record<(typeof SHOT_TEXT_KEYS)[number], string> = { expressionText: "Expression", poseText: "Pose", outfitText: "Outfit" };
 
 /** 고른 옵션을 목록 값으로만 받는다. 모르는 칸·목록 밖 값은 거절(null). */
 function readLook(value: unknown): string[] | null {
   if (value === undefined) return [];
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const record = value as Record<string, unknown>;
-  if (Object.keys(record).some((key) => key !== "skin" && !LOOK_OPTIONS.some(([name]) => name === key))) return null;
+  if (Object.keys(record).some((key) => key !== "skin" && !(SHOT_TEXT_KEYS as readonly string[]).includes(key) && !LOOK_OPTIONS.some(([name]) => name === key))) return null;
   const lines: string[] = [];
   for (const [name, label, options] of LOOK_OPTIONS) {
     const picked = record[name];
@@ -64,6 +68,13 @@ function readLook(value: unknown): string[] | null {
     const picked = skin.map((id) => SKIN_TEXTURES.find((item) => typeof id === "string" && item.id === id));
     if (picked.some((item) => !item)) return null;
     if (picked.length) lines.push(`- Skin texture: ${picked.map((item) => item!.detail || item!.labelEn).join(", ")}`);
+  }
+  for (const key of SHOT_TEXT_KEYS) {
+    const value = record[key];
+    if (value === undefined) continue;
+    if (typeof value !== "string" || [...value].length > SHOT_TEXT_MAX) return null;
+    const text = value.trim();
+    if (text) lines.push(`- ${TEXT_LABELS[key]} (member's own words, use instead of the list choice): ${text}`);
   }
   return lines;
 }
@@ -109,7 +120,8 @@ export async function POST(req: Request) {
   const selection = checkImageSelection(config);
   if (!selection.ok) return NextResponse.json({ error: selection.message, code: selection.code }, { status: 400 });
 
-  const posePicked = typeof (look as Record<string, unknown> | undefined)?.pose === "string" && !!(look as Record<string, string>).pose;
+  const lookRecord = (look ?? {}) as Record<string, unknown>;
+  const posePicked = [lookRecord.pose, lookRecord.poseText].some((v) => typeof v === "string" && !!v.trim());
   const prompt = [
     posePicked
       ? "Create one realistic portrait that can serve as the visual reference for a virtual character, framed wide enough to show the selected pose."
