@@ -11,7 +11,7 @@ import { memberRequestResolved, type MemberRequest } from './membership.ts';
 import { RecordMapBuilder, blockRole, lookup } from '../../records.ts';
 import { toPlainText } from '#shared/richtext.ts';
 import { formConfigOf } from '#shared/form/index.ts';
-import { addMember, saveRecord } from '../../seed.ts';
+import { addMember, lockSpaceDomain, saveRecord, spaceUsingDomain } from '../../seed.ts';
 import { realtime } from '../../realtime.ts';
 import { audit } from '../../audit.ts';
 import { assertWorkspacePolicy } from '../../policy.ts';
@@ -233,14 +233,19 @@ export const handlers: Record<string, Handler> = {
     if (roleOf(space, uid) !== 'owner') throw new ApiError('Only workspace owners can change the domain', 403);
     const d = String(domain ?? '').trim().toLowerCase();
     if (!DOMAIN_RE.test(d)) throw new ApiError('Domains can only contain lowercase letters, numbers and hyphens.');
-    const row = db.prepare(`SELECT id FROM records WHERE tbl = 'space' AND json_extract(data, '$.domain') = ?`).get(d) as { id: string } | undefined;
-    if (row && row.id !== space.id) throw new ApiError('This domain is already taken.');
+    if (spaceUsingDomain(d, space.id)) throw new ApiError('This domain is already taken.');
     // WS-SPACE-SETTINGS-LOCK: 소유자 확인은 잠근 최신 space로 다시, 도메인 한 칸만 바꿔 동시에 바뀐 권한·설정을 덮지 않음, 감사는 거래 뒤
+    // WS-SPACE-DOMAIN-UNIQUE 1단계: 같은 거래에서 새 도메인 판정 잠금을 행 잠금보다 먼저 기다려 잡고, 잡은 뒤 다시 확인한다 —
+    // 같은 값을 노리는 두 요청은 차례로만 판정되어 하나만 저장된다(위 확인은 빠른 안내용)
     let oldDomain: string | undefined;
-    const recordMap = updateSpace(uid, space.id, (s) => {
-      if (roleOf(s, uid) !== 'owner') throw new ApiError('Only workspace owners can change the domain', 403);
-      oldDomain = s.domain;
-      return { domain: d };
+    const recordMap = tx(() => {
+      lockSpaceDomain(d);
+      if (spaceUsingDomain(d, space.id)) throw new ApiError('This domain is already taken.');
+      return updateSpace(uid, space.id, (s) => {
+        if (roleOf(s, uid) !== 'owner') throw new ApiError('Only workspace owners can change the domain', 403);
+        oldDomain = s.domain;
+        return { domain: d };
+      });
     });
     if (d !== oldDomain) audit('workspace_domain_changed', { spaceId: space.id, actorId: uid, targetId: space.id, ip: ctx.ip, data: { oldValue: oldDomain, newValue: d } });
     return { recordMap };

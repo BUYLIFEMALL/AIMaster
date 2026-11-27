@@ -4,7 +4,7 @@ import type {
   BlockRecord, BlockType, SpaceRecord, SpaceViewRecord, TeamRecord, UserRecord, UserRootRecord, UserSettingsRecord, ParentTable,
 } from '#shared/records.ts';
 import type { RichText } from '#shared/richtext.ts';
-import { getRecord, lockRecords, putRecord, tx } from './db.ts';
+import { db, getRecord, lockRecords, putRecord, tx } from './db.ts';
 import { indexBlock } from './search.ts';
 import { dayOffset, OpsBuilder, type Spec } from './content/spec.ts';
 import { TEMPLATES } from './content/catalog.ts';
@@ -38,9 +38,53 @@ export function createUser(userId: string, email: string, name = ''): UserRecord
   });
 }
 
+function domainBase(name: string): string {
+  return name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '').slice(0, 24) || 'workspace';
+}
+
 export function slugDomain(name: string): string {
-  const base = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '').slice(0, 24) || 'workspace';
-  return `${base}${Math.floor(Math.random() * 9000 + 1000)}`;
+  return `${domainBase(name)}${Math.floor(Math.random() * 9000 + 1000)}`;
+}
+
+/**
+ * 이식판 WS-SPACE-DOMAIN-UNIQUE 1단계(2026-11-27, PLAN_20261125_SPACE_DOMAIN_UNIQUE §6): 같은 도메인의 판정을 서버 인스턴스 사이에서
+ * 줄 세우는 거래 범위 advisory 잠금 키의 앞부분(COMMIT/ROLLBACK에 풀림 — runtime.ts 회원 첫 생성 잠금과 같은 방식).
+ */
+export const SPACE_DOMAIN_LOCK_PREFIX = 'aww-space-domain:';
+/** 생성 때 기본 접미(4자리) 후보를 시도하는 횟수 — 다 실패하면 긴 접미 한 번 */
+const DOMAIN_TRY_LIMIT = 8;
+
+/** 도메인 `d`를 쓰는 다른 공간 id(삭제 공간 포함 — 삭제 공간도 도메인을 계속 점유). 없으면 null */
+export function spaceUsingDomain(d: string, exceptSpaceId?: string): string | null {
+  const row = db.prepare(`SELECT id FROM records WHERE tbl = 'space' AND json_extract(data, '$.domain') = ? AND id <> ? LIMIT 1`)
+    .get(d, exceptSpaceId ?? '') as { id: string } | undefined;
+  return row?.id ?? null;
+}
+
+/** 도메인 `d`의 판정 잠금을 기다려 잡는다(거래 안, 어떤 행 잠금보다 먼저 — 한 거래가 기다리는 도메인 잠금은 하나뿐이라 교차 순서 교착이 없다) */
+export function lockSpaceDomain(d: string): void {
+  db.prepare('SELECT pg_advisory_xact_lock(hashtext(?))').get(`${SPACE_DOMAIN_LOCK_PREFIX}${d}`);
+}
+
+/** 기다리지 않고 잡아 본다 — 다른 거래가 같은 후보를 판정 중이면 false(그 후보는 버린다) */
+function tryLockSpaceDomain(d: string): boolean {
+  const row = db.prepare('SELECT pg_try_advisory_xact_lock(hashtext(?)) AS ok').get(`${SPACE_DOMAIN_LOCK_PREFIX}${d}`) as { ok: unknown } | undefined;
+  const ok = row?.ok;
+  return ok === true || ok === 't' || ok === 1 || ok === 'true';
+}
+
+/**
+ * 새 공간 도메인 고르기(거래 안): 후보마다 비대기 잠금 → 비어 있으면 사용, 잠겼거나 이미 쓰이면 다음 후보. 기본 모양(바탕+4자리)은
+ * 그대로이고, DOMAIN_TRY_LIMIT번 모두 실패한 경우에만 바탕+6자리(base36)를 한 번 더 시도한다. 그것도 실패하면 거래 전체를 되돌린다.
+ */
+function claimNewSpaceDomain(name: string): string {
+  for (let i = 0; i < DOMAIN_TRY_LIMIT; i++) {
+    const d = slugDomain(name);
+    if (tryLockSpaceDomain(d) && !spaceUsingDomain(d)) return d;
+  }
+  const d = `${domainBase(name)}${Math.floor(Math.random() * 36 ** 6).toString(36).padStart(6, '0')}`;
+  if (tryLockSpaceDomain(d) && !spaceUsingDomain(d)) return d;
+  throw new Error('Could not pick a free workspace domain. Please try again.');
 }
 
 export interface BlockSpec {
@@ -130,10 +174,12 @@ export function createWorkspace(
   return tx(() => {
     // 이식판 WS-USER-ROOT-SPACE-VIEWS: 쓰기 전에 user_root를 실제로 잠근다. 없으면(가입 전·동시 생성 중) 아무것도 쓰지 않고 거부
     requireLocked(lockRecords([{ table: 'user_root', id: userId }]), 'user_root', userId);
+    // 이식판 WS-SPACE-DOMAIN-UNIQUE 1단계: 다른 공간이 쓰거나 다른 거래가 판정 중인 도메인은 건너뛴다(비대기 잠금만 — 남의 키를 기다리지 않음)
+    const domain = claimNewSpaceDomain(name);
     const now = Date.now();
     const spaceId = newId();
     const space: SpaceRecord = {
-      id: spaceId, version: 0, name, icon: icon ?? '', domain: slugDomain(name), pages: [],
+      id: spaceId, version: 0, name, icon: icon ?? '', domain, pages: [],
       permissions: [{ type: 'user_permission', role: 'owner' as any, user_id: userId, added_timestamp: now }],
       plan_type: 'plus', created_by_id: userId, created_time: now,
       settings: { allow_members_to_create_pages: true, allow_guests: true, allow_public_pages: true },
