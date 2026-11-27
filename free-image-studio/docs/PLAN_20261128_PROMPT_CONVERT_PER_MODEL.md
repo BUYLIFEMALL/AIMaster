@@ -31,7 +31,15 @@
 ## 검수
 
 - LF 사본: 시험 291개 중 289 통과·실패 0·건너뜀 2(기존), `tsc --noEmit --incremental false` 통과, 변경 파일 eslint 0
-- **실제 변환 품질 시험(유료, 회원 키 1~2회)은 실행 전 주인님 승인 뒤** — 최적화 결과를 Admin PC에서 그려 그대로 번역과 비교 예정
+- **실제 변환 품질 시험(2026-11-28, 주인님 승인)**: 시험 계정 본인 Claude 키·Claude Haiku 5.5·2회(같은 두 줄을 그대로/최적화), 재시도 0
+
+| 한글 | 그대로 번역 | ✨ 최적화 |
+|---|---|---|
+| 카페 창가에 앉아 노트북을 보는 여성 | A Korean woman sitting by a cafe window looking at a laptop (12단어) | A woman sitting by a cafe window and looking at a laptop screen, a Korean woman with a relaxed posture, soft natural daylight falling across the wooden table, blurred street outside the glass, warm and calm cafe atmosphere with a coffee cup nearby (43단어) |
+| 나무 식탁 위에 놓인 빨간 사과 세 개 | Three red apples on a wooden dining table (8단어) | Three red apples resting on a wooden dining table, shot from a slightly elevated angle, visible grain and natural texture of the wood, soft diffused light from a window creating gentle highlights on the glossy apple skins, plain neutral background with a quiet homely mood (45단어) |
+
+  - 판정: 뜻(대상·수·색·장소) 보존, 화풍 단어 없음, 한국인 규칙·ASCII·400자 이하 지킴, 구도·조명·재질 묘사 추가 → 통과. 응답 2.8초 / 2.0초.
+  - 관찰: 최적화 첫 줄에 「a woman … a Korean woman」 반복, 소품(커피잔) 추가 — 장면 소품은 허용 범위로 보고 그대로 둠. 실제 그림 비교는 Admin PC 실기 때
 
 ## 배포·비용
 
