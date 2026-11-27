@@ -1,8 +1,20 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T17:42:43.234Z",
+  "checkedAt": "2026-11-27T17:44:24.650Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "SEO-V231-SHARED-SOURCE-RECONCILE",
+      "parent_task_id": "BLOG-SEO-V231-RELEASE-CANDIDATE",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "SEO v2.31 운영과 공유 소스의 격리 병합 검수",
+      "status": "queued",
+      "delivery": "owner_diff_verified_next_patch_queued",
+      "sha": "693358760c36009b1a14299e79d7050c2b8b4d8d",
+      "next": "키워드 로컬 준비 후 병합안, exact 경로·트리·ZIP·시험을 반환. Master 검수 전 공유 변경 없음.",
+      "evidence": "msg_f8806341faa1. 보고 SHA 84fbcc7b8c22e38cd400668f611ccaa002174318f218ef8d1c743e8fd934ea6c 확인. 운영 전용 38, 공유 전용 3, 내용 차이 19(겹침 3, package.json 시험 스크립트 한 자리). HANDOFF/PENDING_DEPLOYS 다른 세션 미커밋 확인. msg_0c83419ff969 격리 병합 지시."
+    },
     {
       "task_id": "WS-V169-NOTION-CALENDAR-PRODUCTION",
       "parent_task_id": "WS-NOTION-CSV-CALENDAR-LOCAL",
