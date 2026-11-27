@@ -36,3 +36,11 @@
 5. 검수용 행과 객체만 삭제하고 목록·객체가 사라졌는지 확인한다. 기존 보관본과 프로젝트는 보존한다. 정리 결과가 불명확하면 시험 ID만 보고한다.
 
 이번 회차의 운영 업로드·시험 계정 쓰기·운영 DB 쓰기·빌드·배포·제품 수정은 0회다.
+
+## 2026-11-27 · 운영 v1.33 배포
+
+- 주인님이 직전 보고 순서에 「진행해」라고 승인했다. Master 착수 알림 `msg_18bbc81cf6fe`, 파일 점유 `ea21421ff`.
+- 고정 보관함 후보 `f5d8b34893d1ca9c9f6baeb64100dd6642a33f78`에 v1.33 버전 커밋 `b587deafcf44d6c4b62835e626876bacecd662f0`의 4개 파일을 조립했다. 실제 업로드한 Git 트리는 `81ca2f2f97311a8683b4c8b42e78a541ebf0d97b`이며 별도 가이드 수정은 포함하지 않았다. 자체 시험 46/46, TypeScript, diff·고지 검사 통과.
+- Vercel 운영 설정으로 **빌드 1회**를 수행했다. `dpl_C6rtEZAWM7Kd6nDgSZweVeP3GARo`가 Ready가 된 뒤 같은 배포를 공식 도메인에 연결했다. 원복 기준은 이전 Ready `dpl_BcxM6NkTKCQmQW6pVpResQJmx7sM`이다. [Vercel 배포](https://vercel.com/buylife/music-video-studio/C6rtEZAWM7Kd6nDgSZweVeP3GARo)
+- 후보와 운영에서 비로그인 보관함은 로그인으로 307, 보관함 API는 401, 로그인과 `/ai.txt`는 200으로 확인했다. 운영 `/robots.txt`는 200, 보관함 API 처리 지역은 `icn1`이다. 기존 v1.32이며 활성인 `music-video-studio` 행 하나에만 운영 버전 v1.33을 반영해 재조회했다. 저장소 상한은 이번 배포에서 별도로 변경하지 않았다.
+- 지정 시험 계정의 Edge 로그인은 요청했다. 본인 보관함 목록·합성 파일 실저장·재생·다운로드·정리는 로그인 뒤 검수한다. Master `msg_8b060f859f5e`, Music `msg_8d97ad9acceb`에 배포 범위와 남은 검수를 공유했다.
