@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T06:13:54.046Z",
+  "checkedAt": "2026-11-27T06:14:52.465Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -8589,9 +8589,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "B2B 관리자 설정 v3 미저장 경고 19경로",
       "status": "reviewing",
-      "delivery": "independent_packet_preparation_dispatched_after_0111",
-      "next": "Backend가 고정 19경로 및 기존 검수 로그를 MacMini 읽기 검수용으로 인계한다.",
-      "evidence": "msg_c12312143fd2 exact 19-path owner 20/20; tree 570aafd6023984b71dd2dfb57284f30228edb10d patch/manifest/report SHA verified; no shared integration or Lab. Scope msg_1df455871b86."
+      "delivery": "nineteen_path_review_zip_verified_macmini_readback_pending",
+      "next": "MacMini 독립 검수를 회수한다. Backend는 별도 M3 Linux 실행 선행조건을 정리한다.",
+      "evidence": "msg_c12312143fd2 exact 19-path owner 20/20; tree 570aafd6023984b71dd2dfb57284f30228edb10d patch/manifest/report SHA verified; no shared integration or Lab. Scope msg_1df455871b86. msg_e23a5efb72d6 ZIP b9d50344f20c2792f701d12b150136951e8d93838986ef70f7cf7af16e8145b7 and six entries verified; Mac notice msg_40b6f1550340, receipt/independent result pending. M3 prep msg_8e8bf9cb54b0."
     },
     {
       "task_id": "AG-PLATFORM-GUIDES-LINK-AUDIT",
