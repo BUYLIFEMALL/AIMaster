@@ -1926,3 +1926,4 @@ MUSIC-PENDING-CLEANUP / CC-MUSIC-01 Claude-music 해제: 57104cf82.
 ENGINE-089-RELEASE-MOVEOFF / CC-MUSIC-01 Claude-music: 주인님 「무료음악·무료이미지 설치프로그램 배포 최우선」·범위 「옮기기 끈 0.8.9」, Master 알림 msg_1373ca9a6395. free-music-studio/desktop/package.json(version)·free-music-studio/engine/src/main.mjs(VERSION 줄)·이후 웹 릴리스 파일(public/downloads/engine-latest.json·src/lib/version.ts·engine·guide 페이지 문구). 설치판 로컬 빌드·이 PC 덮어쓰기 시험. Vercel 배포는 주인님 승인 뒤.
 ENGINE-089-RELEASE-MOVEOFF / CC-MUSIC-01 Claude-music 해제: 후보 43d3b93cc, 공개 ea610fb0b·29f2f4e5f, 배포 free-music-studio-c524mv75d Ready, DB v1.72.
 ENGINE-089-TESTS-WINDOWS-ONLY / CC-MUSIC-01 Claude-music: Mac CX-QA-01 결과(msg_bfed92456a83) 6실패 = 윈도우 경로 전제 시험. free-music-studio/engine/tests/modelRootGateway.test.mjs(5개)·tests/pyengines.test.mjs(1개)에 윈도우 전용 표시만. 제품 코드 0.
+ENGINE-089-TESTS-WINDOWS-ONLY / CC-MUSIC-01 Claude-music 해제: 4e1e2017c.
