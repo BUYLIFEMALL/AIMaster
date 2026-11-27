@@ -15,7 +15,8 @@
 | Claude-blog | CC-BLOG-01 | blog | GT1_Mega · `term_1fe8371d-df68-44ad-9b06-d50077d4b3e3` | 블로그 전담. 이전 EBiz 범위는 Claude-ebiz 인계 | 33a7350eb, 현재 단말 인수 msg_2de91da60d3e |
 | Claude-workspace | CC-WORKSPACE-01 | workspace | GT1_Mega · `term_427fd9c2-5d88-4284-bc4d-c1d1228d7a2d` | 이전 담당. 인계 후 휴식 | 인계 b34cfaf33·39639f3b1, 결과 msg_24da05ed9754 |
 | Claude-macworkspace | CC-WORKSPACE-MAC-01 | workspace | MacMini · `term_673ea386-88e4-470f-8894-74bcb2d0225a` | 워크스페이스·플래너 편집 및 검수. GT1 실행자는 필요 시 Master 지정 | 인수 수락 및 첫 읽기 검토 착수 msg_6adc756b48c4 |
-| Claude-realstate | CC-REALTY-01 | realty | GT1_Mega · `term_ab4a3b75-5156-48ab-a115-6c4cc0eebf65` | 부동산. 현재 시장 조사 오류 격리 후보 | 기존 인수 변경 후 재개 msg_dad180c5d1ba |
+| Claude-realstate | CC-REALTY-01 | realty | GT1_Mega · `term_ab4a3b75-5156-48ab-a115-6c4cc0eebf65` | 이전 부동산 담당. 인계 후 새 작업을 받지 않음 | 사용자 인계, b7b053211·msg_c888bac804f5 |
+| Claude-macrealestate | CC-REALTY-MAC-01 | realty | MacMini · `term_25a63e63-f837-4897-8767-fe0ebe18f150` | 부동산 4개 프로그램의 편집·분석·검수. GT1 실행은 Master 지정 | 연결 확인 및 인수 요청 msg_0cf636efb39d, 수락 대기 |
 | Claude-video | CC-MOVIE-01 | video | GT1_Mega · `term_04e0c718-197d-4bdc-9f03-5fb778e32edd` | 영상·GIF·MVS. 블로그 인계 완료 후 영상 복귀 | 현재 영상 단말 인수 msg_429fd95eb236. MVS 첫 결과 msg_1b70fd188106 |
 | Claude-macb2bfront | CC-B2B-FRONT-01 | mall-design-builder | MacMini · `term_59308f82-5664-4e8c-886a-39ea4036cd7b` | B2B 프런트·디자인 빌더. GT1 Codex-b2bfront는 Windows 협업과 인계 이력 | 수락 msg_bb44ecfcca09, 보존 4파일·시험 16/16 msg_6529edbbd833, 업무 범위 ACK msg_88ec294366ac |
 | Codex-backend | CC-B2B-BACK-01 | mall-builder | GT1_Mega · `term_8a05745c-df51-4f91-bdf7-185177c4395a` | B2B 백엔드. 현재 B2B 공통 변경의 Architect, 별도 권한·결제 검수 | 0114 26/26, 전달본 msg_464cc2827123. Mac 인계 문서 준비 msg_6309a2ef961f. 기존 점유와 실행 담당 유지 |

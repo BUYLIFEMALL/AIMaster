@@ -1,18 +1,86 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T19:49:40.084Z",
+  "checkedAt": "2026-11-27T19:58:24.641Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "B2B-0114-INTEGRATED-EF8841072",
+      "parent_task_id": "B2B-BACK-MAC-0114-HANDOVER-REVIEW",
+      "owner": "CC-B2B-BACK-MAC-01",
+      "reviewer": "CX-QA-01",
+      "title": "비카드 부분 취소 SQL과 관리자 앱 통합 검수",
+      "status": "done",
+      "delivery": "confirmed_source_integration_and_independent_mock_qa",
+      "sha": "ef8841072",
+      "next": "기존 QA037 종료·GT1 배정·대상 Lab 확인 뒤 0112→0113→0114 적용, 그 다음 앱 빌드. 운영은 별도.",
+      "evidence": "msg_e1401bad13cb, ef8841072 8경로, migrations 489e410c211f67eb9ae27aba401bcb395d9a4877, Mac msg_575d85352f08 15/15·tsc 0·PendingButton 2곳 보존, 로그 5eb7cd6d00a5027f2e799c8dab7196016393918fa2d398fe76222adc368182ef. 판정 msg_7d38da9e4f39. 결제·DB·Lab·배포 0."
+    },
+    {
+      "task_id": "B2B-0108-RUNNER-MAC-TAKEOVER",
+      "parent_task_id": "B2B-M3-R4-REJECT",
+      "owner": "CC-B2B-BACK-MAC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "0108 검증 실행기 한 경로 승계",
+      "status": "blocked",
+      "delivery": "scope_decision_acknowledged_awaiting_existing_claim_resolution",
+      "next": "기존 Sub 점유와 공유 스테이징 세션 정리 확인 뒤 한 경로 등록·blob 재확인 후 안전 커밋. SQL·다른 실행기와 분리.",
+      "evidence": "Master msg_fa6a96eef162, 담당 ACK msg_8be8862d535b, 파일 mall-builder/scripts/check-0108-local.mjs 현재 8a9e455d, 인덱스 기준 543a912c. 기존 25/25 재사용."
+    },
+    {
+      "task_id": "FREE-IMAGE-V115-PRODUCTION",
+      "parent_task_id": "FREE-IMAGE-V115-SOURCE-INTEGRATION",
+      "owner": "CC-ECOM-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "무료 이미지 웹 v1.15 승인 배포 1회",
+      "status": "queued",
+      "delivery": "one_approved_production_build_order_sent",
+      "sha": "e194317ae",
+      "next": "기존 v1.14 Ready·별칭과 팀 대기열 0 확인 뒤 A1 제외 48033838로 1회. 실제 배포 ID·카탈로그·로그아웃 경계·고지 보고.",
+      "evidence": "사용자 1회 승인 전언 msg_edd36e9364e5, 고정 후보 직접 재현, Master msg_dea9a8812d70 순번. 고정 기준 e194317ae. 엔진·재시도·다른 앱 없음."
+    },
+    {
+      "task_id": "WS-MAC-TABLE-LABEL-A-IMPLEMENTATION",
+      "parent_task_id": "WS-MAC-TABLE-LABEL-SCOPE",
+      "owner": "CC-WORKSPACE-MAC-01",
+      "reviewer": "CX-QA-01",
+      "title": "워크스페이스 기본 보기 이름 한국어 표시",
+      "status": "reviewing",
+      "delivery": "owner_code_and_focused_test_report_received",
+      "sha": "d7a2f92b1",
+      "next": "공유 커밋의 표시 전용 9파일, 저장 이름·타입·다른 로케일, 가져오기 모의 화면 독립 검수. 운영·푸시는 별도.",
+      "evidence": "msg_a4e2e26e9173 사용자 A안 진행 전언. d7a2f92b1 9경로, tsc 0 및 내부 Node 14/14 보고, 기존 Mac 빌드 구성상 vitest 미실행. Master 범위와 git show --check 확인, 독립 msg_2e4ffd4551c1."
+    },
+    {
+      "task_id": "WS-MAC-RECENT-PAGES-SCOPE",
+      "owner": "CC-WORKSPACE-MAC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "최근 본 페이지의 워크스페이스 경계 읽기 확인",
+      "status": "running",
+      "delivery": "reported_started_read_only_scope_confirmed",
+      "next": "권한과 쿼리 범위, 영향 경로와 모의 검수 조건 제출. 회원 자료·코드 쓰기 없음.",
+      "evidence": "msg_a4e2e26e9173에서 착수 예고, Mac 직접 전달 msg_6cf7d35b3b9f."
+    },
+    {
+      "task_id": "REALTY-MACMINI-HANDOVER-20261128",
+      "owner": "CC-REALTY-MAC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "부동산 4개 프로그램 맥미니 인수",
+      "status": "queued",
+      "delivery": "old_owner_completed_candidate_connected_receipt_pending",
+      "next": "공유 경로·인계·미커밋과 역할 수락 근거 회수 뒤 현재 담당 확정. 첫 후보는 기록 대조만.",
+      "evidence": "새 단말 실재 msg_fa5769cc7cab 및 Mac 목록, 구 담당 msg_c888bac804f5·b7b053211, Master 인수 요청 msg_0cf636efb39d. 기존 Claude-realstate 종료 지시. 운영·점유 이관 없음."
+    },
     {
       "task_id": "FREE-IMAGE-V115-SOURCE-INTEGRATION",
       "parent_task_id": "FREE-IMAGE-V115-RELEASE-PREFLIGHT",
       "owner": "CC-ECOM-01",
       "reviewer": "CX-MASTER-01",
       "title": "무료 이미지 웹 v1.15 후보의 공유 소스 반영",
-      "status": "queued",
-      "delivery": "source_only_integration_order_sent",
-      "next": "기존 제품 점유 확인·등록, v3/v5와 버전만 안전 커밋, 두 고정 입력 및 시험 근거 제출.",
-      "evidence": "msg_a72628bffd07. 977a8c67 공유 후보, A1 제외 c645b969/48033838 배포 입력. 운영·엔진·설치·DB·원격 빌드 없음."
+      "status": "done",
+      "delivery": "shared_source_and_exact_release_input_verified",
+      "next": "고정 웹 입력으로 감독 순번에 운영 빌드 1회. 엔진 후보는 분리.",
+      "evidence": "msg_a72628bffd07. 977a8c67 공유 후보, A1 제외 c645b969/48033838 배포 입력. 운영·엔진·설치·DB·원격 빌드 없음. msg_2f4023969909. 917cd556d·e68d6c2c0·e194317ae, Master 공유 977a8c67 및 A1 제외 c645b969·배포 48033838 재현. 배포 0.",
+      "sha": "e194317ae"
     },
     {
       "task_id": "B2B-FRONT-E7-PAGE-BANNERS",
@@ -20,11 +88,11 @@
       "owner": "CC-B2B-FRONT-01",
       "reviewer": "CX-QA-01",
       "title": "E7 화면별 배너 1차",
-      "status": "running",
-      "delivery": "user_approved_scope_owner_started_claim_verified",
-      "sha": "bb6c364b9",
-      "next": "6개 대상 화면과 UI·시험만 검수. 기존 list 저장과 0073 보호를 사용. mock/tsc 결과 수신 뒤 코드 검수, Lab·배포 별도.",
-      "evidence": "msg_00030324ad42 사용자 「추천대로」 전언. cart/search/notices/faq/my/reseller, 결제·약관·기획전 제외, DB 0. 점유 bb6c364b9 일치."
+      "status": "reviewing",
+      "delivery": "owner_result_and_independent_qa_queued",
+      "sha": "edcdfd7c1",
+      "next": "독립 검수에서 게시 설정과 6개 화면·375/1280을 확인. 실제 Lab·배포 별도.",
+      "evidence": "msg_00030324ad42 사용자 「추천대로」 전언. cart/search/notices/faq/my/reseller, 결제·약관·기획전 제외, DB 0. 점유 bb6c364b9 일치. msg_06641b02d1c5. Master 12경로·앱 tree 8d1cc6c25678abb7c15f7b72a137f6f13c89c4e7, 작성자 15/15·전체 681/681 및 tsc. 독립 msg_2e4ffd4551c1."
     },
     {
       "task_id": "BLOG-TISTORY-V204-RELEASE-READY",
@@ -69,8 +137,8 @@
       "title": "0114 4경로 조율본 읽기 대조",
       "status": "done",
       "delivery": "actual_orca_report_reconciled",
-      "next": "0113/0114 SQL 등록과 Sub 점유 승계 뒤에만 앱 통합. 기존 QA037 Lab은 별도.",
-      "evidence": "msg_4e4d593ac5a8→msg_94708f493c03. 86b3c5293 기준, a44002b2 재현, Sub WIP 유지, SQL 선행조건 확인. 제품·운영·DB 변경 0."
+      "next": "0113·0114 SQL과 4개 앱 경로가 공유 소스에 통합됐다. QA037·Lab·GT1 실행 순서는 별도.",
+      "evidence": "msg_4e4d593ac5a8→msg_94708f493c03. 86b3c5293 기준, a44002b2 재현, Sub WIP 유지, SQL 선행조건 확인. 제품·운영·DB 변경 0. ef8841072 및 msg_575d85352f08."
     },
     {
       "task_id": "WS-MACMINI-HANDOVER-20261128",
