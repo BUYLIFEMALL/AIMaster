@@ -98,7 +98,7 @@ test("누락값: 사양 {}·정보 부족은 확인 불가, 모델 목록 미확
   assert.ok(ui.includes("st.known ? `${st.installedCount}개` : \"모델 목록 확인 전\""), "추천 구성 카드의 받아 둔 모델");
 });
 
-test("속도 근거: RTX는 반복 측정 가운데값, Arc는 모델별 1회 측정 — 수치는 그대로", async () => {
+test("속도 표는 세 열을 표시하고 측정 근거는 표 아래 안내로 제공한다", async () => {
   const rtx = SPEED_ROWS.find((r) => r.pc.includes("RTX 5080"));
   const arc = SPEED_ROWS.find((r) => r.pc.includes("Arc"));
   assert.equal(rtx.speed, "FLUX.2 klein 약 8초 · Z-Image Turbo 약 14초");
@@ -108,8 +108,12 @@ test("속도 근거: RTX는 반복 측정 가운데값, Arc는 모델별 1회 �
   assert.ok(!/가운데값/.test(arc.basis));
   for (const r of SPEED_ROWS.filter((x) => x.speed === "아직 측정 전")) assert.equal(r.basis, "—");
   const ui = await readFile(new URL("../src/components/studio/EnginePanels.tsx", import.meta.url), "utf8");
-  assert.ok(ui.includes(">측정 근거</th>") && ui.includes("{r.basis}</td>"));
-  assert.ok(!ui.includes("같은 그림을 여러 장 그린 가운데값)"), "표 전체를 가운데값이라고 말하지 않는다");
+  const speedTable = ui.slice(ui.indexOf("export function SpeedTable()"), ui.indexOf("export function ModelStorageTable("));
+  const headings = [...speedTable.matchAll(/<th scope="col"[^>]*>([^<]+)<\/th>/g)].map(([, title]) => title);
+  assert.deepEqual(headings, ["PC 종류", "동작 방식", "한 장 (1024×1024)"]);
+  assert.doesNotMatch(speedTable, /측정 근거|\br\.basis\b/);
+  assert.match(speedTable, /RTX 5080은 모델마다 48장을 반복해 그린 가운데값/);
+  assert.match(speedTable, /내장 그래픽\(Arc\)은 모델마다 1장씩 한 번 잰 값/);
 });
 
 test("그림 모델 구성 고르기·사용할 그림 엔진 — 무료음악 화면 방식(2026-11-25 주인님 「똑같이 기능 추가해놔」)", async () => {

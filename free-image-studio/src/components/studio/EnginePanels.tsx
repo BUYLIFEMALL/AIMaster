@@ -143,28 +143,29 @@ export function SpeedTable() {
   return (
     <section className={card}>
       <h2 className="text-base font-bold">⏱ 그림 한 장 그리는 데 얼마나 걸리나요?</h2>
-      <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[640px] text-left text-xs">
-          <thead className="text-[var(--muted)]">
-            <tr className="border-b border-[var(--line)]">
-              <th className="py-2 pr-3 font-normal">PC 종류</th>
-              <th className="py-2 pr-3 font-normal">동작 방식</th>
-              <th className="py-2 pr-3 font-normal">한 장 (1024×1024)</th>
-              <th className="py-2 font-normal">측정 근거</th>
+      <table className="mt-3 w-full table-fixed break-words text-left text-xs leading-relaxed">
+        <colgroup>
+          <col className="w-[34%]" />
+          <col className="w-[26%]" />
+          <col className="w-[40%]" />
+        </colgroup>
+        <thead className="text-[var(--muted)]">
+          <tr className="border-b border-[var(--line)]">
+            <th scope="col" className="py-3 pr-2 align-top font-normal sm:pr-5">PC 종류</th>
+            <th scope="col" className="py-3 pr-2 align-top font-normal sm:pr-5">동작 방식</th>
+            <th scope="col" className="py-3 align-top font-normal">한 장 (1024×1024)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {SPEED_ROWS.map((r) => (
+            <tr key={r.pc} className="border-b border-[var(--line)]">
+              <th scope="row" className="py-3 pr-2 align-top font-normal sm:pr-5">{r.pc}</th>
+              <td className="py-3 pr-2 align-top sm:pr-5">{r.mode}</td>
+              <td className={`py-3 align-top ${r.speed === "아직 측정 전" ? "text-[var(--muted)]" : "text-balance font-bold text-[var(--accent)]"}`}>{r.speed}</td>
             </tr>
-          </thead>
-          <tbody>
-            {SPEED_ROWS.map((r) => (
-              <tr key={r.pc} className="border-b border-[var(--line)]">
-                <td className="py-2 pr-3">{r.pc}</td>
-                <td className="py-2 pr-3">{r.mode}</td>
-                <td className={`py-2 pr-3 ${r.speed === "아직 측정 전" ? "text-[var(--muted)]" : "font-bold text-[var(--accent)]"}`}>{r.speed}</td>
-                <td className="py-2 text-[var(--muted)]">{r.basis}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </table>
       <p className="mt-3 text-[11px] leading-relaxed text-[var(--muted)]">🛡 운영팀이 직접 잰 값입니다. RTX 5080은 모델마다 48장을 반복해 그린 가운데값, 내장 그래픽(Arc)은 모델마다 1장씩 한 번 잰 값이라 실제와 차이가 더 클 수 있습니다. 첫 그림은 모델을 받는 시간이 더해지고, 크기·화풍에 따라 조금 달라집니다. 측정하지 않은 PC는 「아직 측정 전」으로 둡니다.</p>
     </section>
   );
