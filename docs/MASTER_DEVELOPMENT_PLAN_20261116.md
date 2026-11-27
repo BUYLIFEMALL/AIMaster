@@ -3952,3 +3952,8 @@ AG-UI가 사용자 지시로 제출한 [발견 사항 8건](BACKLOG_20261127_AG_
 - **B2B.** 공급사 관리 화면 단일 커밋 `029f9ab9f`와 기대 blob `74d2e91cce7d9325e438227ebf2254f1704ea41c`, 경로 clean과 공유 점유 해제를 확인했다. 쿠폰의 기존 Backend 변경은 보존했다. AG-UI의 다음 범위는 같은 고정 사본에서 `suppliers/reinvite-button.tsx`, `suppliers/pending-products.tsx`, `suppliers/invite-form.tsx`에 남은 44px 미달 조작 요소의 격리 후보·검수다. 서버 액션과 실제 초대·상품 변경은 후속이다(`msg_b43c5a1ca189`).
 - **AIF 단계 B 공유 로컬 등록.** 공급사 작업 해제 뒤 SNS에 `ai-influencer-studio/src/lib/gallery/deleteItem.ts`, `ai-influencer-studio/tests/sql/candidates/gallery_delete_gate_candidate.sql`, `ai-influencer-studio/tests/sql/candidates/gallery_video_member_lease_candidate.sql` 세 신규 파일의 로컬 반영을 맡긴다. 앱 기준 `38a991a4f98ddec599018ca8107570c600b7dd57`와 clean, LF 패치 SHA-256 `ba92d19917b110d05f1ecf46bc96af18d8c38ea5308fc0656c19a450426666da` 및 적용 검사를 재확인했다. 회원 잠금 SQL의 BOM을 보존한다. 신규 파일만 커밋하며 SQL 실행·현재 앱 연결·정책 활성화·운영은 후속이다(`msg_60fef8162285`).
 - 등록 `72f24e9b6` 뒤 SNS에 AIF B 세 파일의 공유 반영을, AG-UI에 공급사 하위 화면의 격리 검수를 전달했다(`msg_ba0ed1006435`, `msg_b010e5b89e06`).
+
+### 2026-11-27 16:38 KST — AIF 단계 B 완료와 단계 C 격리 배정
+
+- **단계 B.** 컨트롤러와 검수 SQL 후보 두 파일의 정확한 신규 커밋 `1f53f9a52`, 앱 트리 `f0753f873ab17a51ae8ef2ea8c15eb8f9396ce7c`, 기대 blob 세 개 및 공유 점유 해제를 확인했다. 회원 잠금 SQL은 BOM과 LF를 확인했고 실제 SQL 실행은 없었다(`msg_5bd54a1268e0`).
+- **단계 C.** 위 B 기준의 새 임시 사본에서만 저장·영상·삭제 제품 경로 7개와 대응 단위 시험 4개를 재구성하도록 SNS에 배정했다. 이전 사진 정리 패치는 현재 두 history 경로에 직접 적용하지 않고, 최종 고정 바이트를 현 기준과 대조한다. 정확한 11경로, TypeScript와 집중 단위 결과를 회수한다. 공유·SQL 실행·기존 writer 종료 및 운영 활성화는 별도다(`msg_a5b19f4581b7`).
