@@ -44,3 +44,4 @@
 - Vercel 운영 설정으로 **빌드 1회**를 수행했다. `dpl_C6rtEZAWM7Kd6nDgSZweVeP3GARo`가 Ready가 된 뒤 같은 배포를 공식 도메인에 연결했다. 원복 기준은 이전 Ready `dpl_BcxM6NkTKCQmQW6pVpResQJmx7sM`이다. [Vercel 배포](https://vercel.com/buylife/music-video-studio/C6rtEZAWM7Kd6nDgSZweVeP3GARo)
 - 후보와 운영에서 비로그인 보관함은 로그인으로 307, 보관함 API는 401, 로그인과 `/ai.txt`는 200으로 확인했다. 운영 `/robots.txt`는 200, 보관함 API 처리 지역은 `icn1`이다. 기존 v1.32이며 활성인 `music-video-studio` 행 하나에만 운영 버전 v1.33을 반영해 재조회했다. 저장소 상한은 이번 배포에서 별도로 변경하지 않았다.
 - 지정 시험 계정의 Edge 로그인은 요청했다. 본인 보관함 목록·합성 파일 실저장·재생·다운로드·정리는 로그인 뒤 검수한다. Master `msg_8b060f859f5e`, Music `msg_8d97ad9acceb`에 배포 범위와 남은 검수를 공유했다.
+- 실제 Edge의 기존 지정 시험 계정 로그인에서 v1.33, 왼쪽 「보관함」 메뉴와 `/archive`의 본인 목록 0/20개를 확인했다. 메뉴 진입에는 추가 로그인이 필요하지 않았다. 보관함에는 MP4 직접 입력이 없고 장면에 쓰는 이미지·영상은 기존 창의 메모리에 남는 구조다. 현재 작업을 바꾸거나 외부 생성을 호출하지 않고 합성 MP4 실저장·재생·다운로드·삭제는 미검수로 남겼다.
