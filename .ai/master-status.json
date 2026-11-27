@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T08:19:46.925Z",
+  "checkedAt": "2026-11-27T08:20:23.014Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -8587,8 +8587,8 @@
       "status": "done",
       "delivery": "two_path_synthetic_capture_contract_31of31_verified",
       "scopeRef": "free-music-studio/engine/src/writerSupervisor.mjs, engine/tests/writerSupervisorCapture.test.mjs",
-      "next": "맥미니 독립 정적 검수자로 등록한다. 저장 TAP, Git patch/tree/blob 및 helper 불변을 확인한다.",
-      "evidence": "msg_b6b6413a8dd8 and msg_146f9eb6d5fe; no OS/product fallback or provider execution. msg_09eb48259234. Node 합성 TAP 31/31, 저장 상한 32768B. 패치 6fc77fd2adf3f283899d18af90373bfaa0068eef829101865faa307b10213f0f, TAP e472aa8b640482f6e54e606700826fbeae544c9c55a591fa6f2fcfa24faa40ac, 결과 문서 f34fc1018750baef8e965584c3a44f336c012b7c131067e8712c88bf71f147eb Master 대조. 엔진 결과 트리 d3c2acef101dabff59e033f56493a99c457dc494. Music 전달본 요청 msg_b9f7fe66b63b. msg_9d810a637b66. 전달 ZIP 19512B, 7항목, SHA-256 3cf4f7abe97c75f3e0f21fe0bcc5ea359ed3e7b067abb0f3836445d24b46267c 원본 및 팀 QA 경로 대조. 맥미니 접근용 경로 /Volumes/gt1_mega/AIMaster/.qa-files/engine089-video-independent-20261127/ENGINE-089-WRITER-SUPERVISOR-STDERR-INDEPENDENT-QA.zip."
+      "next": "맥미니 독립 정적 검수 결과를 확인한다. 저장 TAP, Git patch/tree/blob 및 helper 불변이 범위다.",
+      "evidence": "msg_b6b6413a8dd8 and msg_146f9eb6d5fe; no OS/product fallback or provider execution. msg_09eb48259234. Node 합성 TAP 31/31, 저장 상한 32768B. 패치 6fc77fd2adf3f283899d18af90373bfaa0068eef829101865faa307b10213f0f, TAP e472aa8b640482f6e54e606700826fbeae544c9c55a591fa6f2fcfa24faa40ac, 결과 문서 f34fc1018750baef8e965584c3a44f336c012b7c131067e8712c88bf71f147eb Master 대조. 엔진 결과 트리 d3c2acef101dabff59e033f56493a99c457dc494. Music 전달본 요청 msg_b9f7fe66b63b. msg_9d810a637b66. 전달 ZIP 19512B, 7항목, SHA-256 3cf4f7abe97c75f3e0f21fe0bcc5ea359ed3e7b067abb0f3836445d24b46267c 원본 및 팀 QA 경로 대조. 맥미니 접근용 경로 /Volumes/gt1_mega/AIMaster/.qa-files/engine089-video-independent-20261127/ENGINE-089-WRITER-SUPERVISOR-STDERR-INDEPENDENT-QA.zip. 맥미니에 독립 정적 검수 전달 msg_0ae571fbcf25."
     },
     {
       "task_id": "ENGINE-089-WINDOWS-PROTECTED-INSTALL-DECISION",
