@@ -1,18 +1,40 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T19:27:35.976Z",
+  "checkedAt": "2026-11-27T19:29:50.831Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "BLOG-TISTORY-ARCHIVE-PRESERVE-PREFLIGHT",
+      "parent_task_id": "BLOG-TISTORY-V203-VERIFIED-COMPOSITION",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "티스토리 다음 확장 패키징에서 이전 버전 ZIP 보존",
+      "status": "queued",
+      "delivery": "isolated_archive_script_correction_sent_to_blog",
+      "next": "격리 스크립트에서 v2.03 유지, 새 버전과 latest만 갱신, 같은 버전 재실행을 모의 검증한다. 별도 패치로 제출.",
+      "evidence": "Master build-extension-archive.mjs 33~34행에 이전 버전 ZIP 일괄 삭제 확인. msg_ddf81f128411. 실제 ZIP·버전·공유 제품·운영 변경 0."
+    },
+    {
+      "task_id": "B2B-FRONT-MACMINI-HANDOVER-20261128",
+      "owner": "CC-B2B-FRONT-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "B2B 프런트 Mac mini 인수인계",
+      "status": "running",
+      "delivery": "current_owner_reported_preparing_direct_handover",
+      "next": "현재 담당자의 인수인계 문서와 실제 전달·수락 증거 회수. 수락 뒤 등록부와 점유를 대조. 기존 모바일 검수 차단 유지.",
+      "evidence": "msg_fb8fe2fc340d. 사용자 직접 지시 및 Claude-macb2bfront term_59308f82-5664-4e8c-886a-39ea4036cd7b 확인을 담당자가 보고. 문서·전송은 준비 중으로 보고, 수락 미확인. Master msg_2f5d45d9c6dd 결과 요청."
+    },
     {
       "task_id": "BLOG-TISTORY-V203-VERIFIED-COMPOSITION",
       "parent_task_id": "BLOG-TISTORY-F4-OPTION1",
       "owner": "CC-BLOG-01",
       "reviewer": "CX-QA-01",
       "title": "티스토리 v2.03 기준 검수된 글 전개·출처 입력·이미지 재감시 통합 후보",
-      "status": "queued",
-      "delivery": "isolated_verified-composition_sent_to_blog",
-      "next": "9+5개 비중복 경로만 별도 격리 조립. 고정 트리, 집중 회귀, 배포 전 확인 항목을 제출한다. 분리 후보 보존, PDF 제외.",
-      "evidence": "msg_37e919dd51e7. F2+F4 0c619a72, 재감시 7dcd760a, 기준 dd908287. Master 격리 Git 차이로 9경로와 5경로 비중복 확인. 공유 제품 변경·배포 없음."
+      "status": "reviewing",
+      "delivery": "fourteen_scope_blobs_verified_mac_review_queued",
+      "next": "맥미니 통합 회귀 확인 후 승인된 배포 준비 판단. 기존 ZIP 삭제 방지 스크립트는 별도로 검증.",
+      "evidence": "msg_37e919dd51e7. F2+F4 0c619a72, 재감시 7dcd760a, 기준 dd908287. Master 격리 Git 차이로 9경로와 5경로 비중복 확인. 공유 제품 변경·배포 없음. msg_138fced5a416. Master 패치 SHA 48475ea2094e3c3490d34522f31b82b6c98b61c5a41741a8bc1c0d881a27359d·앱 tree cd465ae344750342b0ae918be99275092ac596ea, 14/14 원본 후보 blob·version/manifest/lock/ZIP 불변 확인. 작성자 package 13묶음·tsc·build(정규화 ZIP 생성 생략) 및 집중 결과 통과. msg_78fe4a340798 Mac 등록. 승인·운영·배포 0.",
+      "sha": "a52d643"
     },
     {
       "task_id": "FREE-IMAGE-FAMILY-WEB-V4-AFTER-INSTALLED-GUARD",
