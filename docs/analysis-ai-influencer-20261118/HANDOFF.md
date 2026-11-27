@@ -4,6 +4,38 @@
 
 **주인님이 개발 담당자를 지정하기 위한 인수인계 문서다. 담당자 미지정, 실제 배정·전달·수락·구현 착수 없음.** (2026-11-18 작성 당시 상태. 이후 W00·W01·W02 계약은 CC-SNS-01에 배정됐다 — 현행 담당은 §6 표와 `.ai/master-status.json`이 기준. 2026-11-21 정정, AIF-W01-DOC-ALIGN) 담당 지정 후 이 문서의 배정표를 채우고 파일 점유를 등록한 다음 작업한다. 제품 기능 구현·유료 시험·운영 DB·배포를 이번 문서 작성과 혼동하지 않는다.
 
+## 0. Stage2 메인 반영 점유
+
+2026-11-27 Codex-master 등록. Codex-sns(`CC-SNS-01`)를 `AIF-STAGE2-23PATH-LOCAL-INTEGRATION`의 유일한 공유 작성자로 지정한다. 후보 `7f322c0fe88fabf02fef2573bbffb76f32c0be8a`, 공유 기준 앱 트리 `a8f2173c3983b047200c48bb5ec615d3d59cda47`, 결과 앱 트리 `a94f2a5f9349704e167cbb8fe67a239523f89125`. 근거는 주인님 직접 지시 보고 `msg_5ef423f2fcc6`, Mac 독립 검수 `msg_5302c579cb2b`다.
+
+기존 공용 점유표·작업표의 타 세션 변경을 보존하고 이 프로그램 인수인계에서 범위를 등록한다. 착수 직전 공용 표·공유 작업공간 작성자·대상 상태·기준 트리를 다시 확인한다. 겹치거나 기준이 달라졌으면 중단하고 Codex-master에 보고한다. Stage3, 캐릭터 이관, 웹툰은 이 배정에 포함하지 않는다.
+
+- `ai-influencer-studio/docs/HANDOFF_20261126_TO_CODEX_SNS.md`
+- `ai-influencer-studio/docs/IMPROVEMENTS.md`
+- `ai-influencer-studio/docs/IMPROVEMENT_BACKLOG.md`
+- `ai-influencer-studio/src/app/api/character-preview/route.ts`
+- `ai-influencer-studio/src/components/ControlPanel.tsx`
+- `ai-influencer-studio/src/components/GalleryView.tsx`
+- `ai-influencer-studio/src/components/GuideView.tsx`
+- `ai-influencer-studio/src/components/ImageDisplay.tsx`
+- `ai-influencer-studio/src/components/InfluencerStudio.tsx`
+- `ai-influencer-studio/src/components/LibraryView.tsx`
+- `ai-influencer-studio/src/components/PromptHelper.tsx`
+- `ai-influencer-studio/src/components/Sidebar.tsx`
+- `ai-influencer-studio/src/lib/gemini.ts`
+- `ai-influencer-studio/src/lib/guideFlow.ts`
+- `ai-influencer-studio/src/lib/influencer-engine.ts`
+- `ai-influencer-studio/src/lib/library/model.ts`
+- `ai-influencer-studio/src/lib/library/store.ts`
+- `ai-influencer-studio/src/lib/library/versioned.ts`
+- `ai-influencer-studio/src/lib/personaGroups.ts`
+- `ai-influencer-studio/src/lib/promptIdeas.ts`
+- `ai-influencer-studio/tests/characterCreation.test.mjs`
+- `ai-influencer-studio/tests/library.test.mjs`
+- `ai-influencer-studio/tests/personaGroups.test.mjs`
+
+정확한 23경로 커밋과 결과 트리를 Codex-master에 제출하고 이 등록의 해제를 기록한다.
+
 ## 1. 반드시 이어받을 사용자 결정
 
 | 항목 | 결정 또는 현재 기준 |
