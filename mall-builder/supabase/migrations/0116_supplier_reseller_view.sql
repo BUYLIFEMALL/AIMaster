@@ -73,7 +73,7 @@ begin
         join public.mall_builder_order_items i on i.id = s.order_item_id
         join public.mall_builder_orders o on o.id = s.order_id
        where s.supplier_id = v_sid and o.store_id = p_store_id and o.reseller_id is not null
-         and o.status <> 'pending_payment' and o.created_at >= v_since
+         and o.status in ('paid', 'preparing', 'shipping', 'delivered', 'confirmed') and o.created_at >= v_since
        group by o.reseller_id
     ), ids as (
       select pk.reseller_id from pk union select sl.reseller_id from sl
