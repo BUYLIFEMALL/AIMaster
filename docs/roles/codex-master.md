@@ -245,3 +245,4 @@
 - 2026-11-27 11:30 KST: Orca 보고 11건을 총괄 플랜에 반영했다. 메인 Codex-b2bfront와 Codex-backend 연결을 확인하고 모바일 후보 실기기 조건 및 정산 0111 준비를 지시했다. AIF 23경로 독립 검수는 MacMini, 매뉴얼 Wave 2-D는 Design에 전달했다. MVS FAQ와 Blog 오프라인 검증 범위를 닫았다. eCommerce 로그인 후 복귀는 사용자 로그인 뒤 진행한다. MacMini 역할 문구 반영 보고를 접수했고 공용 등록부와 점유는 기존 변경과 조율한다.
 - 2026-11-27 11:36 KST: Orca 8건과 Harness rev40/seq748의 담당 점검 11개를 대조했다. Design Wave 3 우선 전달, B2B Front 수락·실기기 조건과 F-01 조율, SNS 후보 보존 수락, Video Scribe 읽기 조사, Music 공용 manifest 전환 조건, Workspace 68/68 담당 검증을 총괄 플랜에 반영했다.
 - 2026-11-27 11:40 KST: Orca 11건을 대조했다. 매뉴얼 82/83, Codex-ebiz CC-ECOM-01 인수, B2B F-01 단일 작성자와 0111 지문 검증 조건, Video Scribe 사전 조사와 SNS 웹툰 국소 후속을 기록했다. F-01 초안·0111 검증 준비·ebiz 후속·공통 가이드 링크 대조를 기존 담당에 전달했다.
+- 2026-11-27 11:43 KST: Orca 7건을 반영했다. Blog 합성 UI·Flight 결과를 접수하고 이전 계정 이메일 표시 보완을 `msg_240dcc2502c5`로 배정했다. B2B F-01 초안 수락, Backend 관리자 검수 조건, ebiz 인수 및 0.8.9 출시 선행조건, Scribe 합성 음원 문장 시각 결과를 기록했다.

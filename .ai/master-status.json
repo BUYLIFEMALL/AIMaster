@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T02:40:00.000Z",
-  "method": "2026-11-27 11:40 KST: reconciled eleven Orca reports, manual checklist 82/83, B2B draft scopes, Codex-ebiz succession and video/SNS follow-ups.",
+  "checkedAt": "2026-11-27T02:43:00.000Z",
+  "method": "2026-11-27 11:43 KST: reconciled seven Orca reports, verified scoped evidence and assigned the Blog sidebar follow-up.",
   "tasks": [
     {
       "task_id": "ENGINE-089-STARTUP-PRODUCT-READ-1B",
@@ -8310,12 +8310,12 @@
       "task_id": "B2B-F01-MALL-ADMIN-GUIDE",
       "owner": "CC-B2B-FRONT-01",
       "reviewer": "CX-MASTER-01",
-      "status": "dispatched",
-      "delivery": "draft_only_sent_ack_pending",
+      "status": "in_progress",
+      "delivery": "isolated_draft_accepted",
       "title": "몰 대표 관리자 가이드 F-01",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/guide/page.tsx and same admin directory admin-shell.tsx; existing owner access",
       "next": "Review isolated draft and confirm shared path registration before product edit. Design reviews guide content.",
-      "evidence": "msg_790693b8087a, msg_48dfeb035674, Master dispatch msg_c16f54daeb5f."
+      "evidence": "msg_790693b8087a and msg_48dfeb035674; Master dispatch msg_c16f54daeb5f accepted in msg_827a85758306; Backend path confirmation msg_88ca3f36353b. Exact shared targets clean."
     },
     {
       "task_id": "AG-PLATFORM-GUIDES-LINK-AUDIT",
@@ -8338,8 +8338,8 @@
       "title": "Codex-ebiz 이커머스·이미지 인수",
       "sha": "fe54d016d",
       "scopeRef": "GT1_Mega term_c5678ec1-5b91-41e0-bde2-5e24f6f3f7f6",
-      "next": "Codex-ebiz checks existing 0.8.9 installer and manifest gates. Synchronize canonical TEAM rows once pre-existing changes are reconciled.",
-      "evidence": "msg_02212a794fa6, msg_9222e1c633ea, accepted msg_9f82812b0ae1, connected terminal, Master reply msg_d8f63fb4cb38."
+      "next": "Release order reviewed; await Music frozen installer and platform hashes, then two-site checks. Synchronize canonical TEAM rows once pre-existing changes are reconciled.",
+      "evidence": "msg_02212a794fa6, msg_9222e1c633ea, acceptance msg_9f82812b0ae1 and predecessor confirmation msg_a15d27299d93; preflight msg_4d79518501c0 distinguishes Git 0.8.8 and Windows 1B from 0.8.9 installer."
     },
     {
       "task_id": "SNS-WEBTOON-INSTAGRAM-503-COPY",
@@ -8350,6 +8350,50 @@
       "title": "웹툰 인스타 연결 상태 조회 오류 안내",
       "next": "Await fixed candidate and scoped validation evidence. AIF Stage2 independent QA remains separate.",
       "evidence": "msg_f4502922c80d; owner reported manuscript failure recovery PASS and isolated 503 UI adjustment."
+    },
+    {
+      "task_id": "BLOG-INTEGRATED-6C79018A-UI-FLIGHT",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "done",
+      "delivery": "owner_synthetic_result_reviewed",
+      "title": "AI 자동 블로그 로컬 합성 UI·Flight 점검",
+      "sha": "6c79018a0b874508ff9b095ce032e22e9de5a27b",
+      "next": "Sidebar defect tracked separately. Live account and release still gated.",
+      "evidence": "msg_df4c6bd6c17d and AIAB-6C79018A-UI-FLIGHT.md; auth timing, preferences and two HTTP 200 Flight responses."
+    },
+    {
+      "task_id": "BLOG-SIDEBAR-AUTH-STALE-EMAIL",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "dispatched",
+      "delivery": "isolated_draft_sent_ack_pending",
+      "title": "AI 자동 블로그 사이드바 계정 전환 표시 수정",
+      "sha": "6c79018a0b874508ff9b095ce032e22e9de5a27b",
+      "scopeRef": "ai-auto-blog/app/_components/BlogSidebar.tsx; isolated draft and synthetic result only",
+      "next": "Review candidate and A→B delayed-response evidence. Register shared file ownership before any shared edit.",
+      "evidence": "msg_df4c6bd6c17d and static one-time getUser; follow-up msg_240dcc2502c5."
+    },
+    {
+      "task_id": "B2B-ADMIN-QA-READINESS-20261127",
+      "owner": "CC-B2B-BACK-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "reviewing",
+      "delivery": "owner_artifact_digest_verified",
+      "title": "B2B 관리자 설정 경고와 주문·상품 필터 검수 조건",
+      "next": "Freeze the untracked hook together with approved form wiring and include visible pagination and accessible navigation names. Supplier withdrawal and operator proposals are separate.",
+      "evidence": "msg_c64fa0923855; admin-qa-readiness.md SHA256 f8b2b8c768b0ba8a4103827a4128716b27f2dbfbcee9cae8534236879ec5807d; earlier 33/33 referenced only."
+    },
+    {
+      "task_id": "MOV-M3-SCRIBE-TIMING",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "done",
+      "delivery": "owner_offline_measurement_and_commit_reviewed",
+      "title": "Scribe 합성 음원 문장 시각 기준",
+      "sha": "ac64c566511468af3c5d4b2afa0c5cf8e50607c6",
+      "next": "Phrase reference ready. Word-level reference and authorized provider trial remain separate.",
+      "evidence": "msg_a25f98471a0c; ac64c5665 document and fd98bb50d ownership release. Nine segments, 21 ms maximum boundary spread."
     },
     {
       "task_id": "OPS-TEST-ROLE-ROUTING-20261127",
