@@ -813,8 +813,9 @@ export function EngineScreen({ memberId }: { memberId: string }) {
                       const info = [v.note ?? "", typeof v.recVramGB === "number" ? `권장 그래픽 메모리 ${v.recVramGB}GB` : "", v.installed ? "받아 둠" : `받기 ${gb(v.downloadBytes)}`].filter(Boolean).join(" · ");
                       const warn = v.status === "unavailable" ? "못 씀" : v.status === "slow" ? "느림" : v.status === "available" && v.tight ? "메모리 빠듯" : "";
                       return (
-                        // 한 줄로(2026-11-25 주인님 「2줄 안되게 1줄로 표시 처리해」) — 긴 설명은 말줄임, 전체는 마우스를 올리면
-                        <li key={v.id} className={`flex items-center gap-2 rounded-xl border border-[var(--line)] px-3 py-2 text-xs ${v.status === "unavailable" ? "opacity-50" : ""}`}>
+                        // 한 줄로(2026-11-25 주인님 「2줄 안되게 1줄로 표시 처리해」) — 긴 설명은 말줄임, 전체는 마우스를 올리면.
+                        // 단 767px 이하는 버튼이 다음 줄로 내려간다(2026-11-27 주인님 「1번 방식」, 375px에서 「지우기…」 9px 넘침)
+                        <li key={v.id} className={`flex flex-wrap md:flex-nowrap items-center gap-2 rounded-xl border border-[var(--line)] px-3 py-2 text-xs ${v.status === "unavailable" ? "opacity-50" : ""}`}>
                           <b className="shrink-0">{v.quant ?? v.id}</b>
                           <span className="min-w-0 flex-1 truncate text-[var(--muted)]" title={[info, v.reason ?? ""].filter(Boolean).join(" · ")}>
                             {info}

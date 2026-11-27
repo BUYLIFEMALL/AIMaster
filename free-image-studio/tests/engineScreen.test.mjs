@@ -173,3 +173,11 @@ test("화면 연결: 수동 확인·자동 진행 보기가 같은 공유 읽기
   assert.match(refresh, /if \(g !== reader\.generation\) return "stale";[\s\S]{0,400}?isPaired = isPaired && engine\.isPaired\(\);/, "기다리는 동안 끊겼으면 끊긴 상태 그대로");
   assert.ok(!/deleteImageModel|moveModelFolder|pickModelFolder/.test(refresh), "확인 경로는 읽기만(변경 요청 재시도 0)");
 });
+
+test("그림 모델 구성 한 줄: 767px 이하만 줄바꿈, 768px 이상은 한 줄(375px 넘침 방지)", () => {
+  const s = readFileSync(new URL("../src/components/studio/EngineScreen.tsx", import.meta.url), "utf8");
+  const row = s.match(/<li key=\{v\.id\} className=\{`([^`$]*)/);
+  assert.ok(row, "그림 모델 구성 줄을 찾음");
+  assert.match(row[1], /(^|\s)flex flex-wrap md:flex-nowrap(\s|$)/, "좁은 화면 줄바꿈 + PC 한 줄");
+  assert.match(s, /<span className="min-w-0 flex-1 truncate text-\[var\(--muted\)\]"/, "설명은 계속 말줄임");
+});
