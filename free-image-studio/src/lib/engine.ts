@@ -69,6 +69,10 @@ export class EngineError extends Error {
    * 요청을 시작한 뒤의 오류(응답 유실·화면 종료·서버 오류 등)는 false — 엔진이 받았을 수 있다.
    */
   beforeSend = false;
+  /** 엔진 0.9.0(queue-queued-flag) POST /queue 오류 응답의 queued 칸 — true·false일 때만 채운다 */
+  queued?: boolean;
+  /** 같은 응답의 stage 칸(0.9.0은 저장 실패에 "save") */
+  stage?: string;
   constructor(kind: EngineErrorKind, message: string, status = 0) {
     super(message);
     this.name = "EngineError";
@@ -223,7 +227,12 @@ export function createEngineClient(opts: EngineClientOptions) {
   let disposed = false;
   /** 접수 번호별로 보내기·확인을 한 번에 하나만(겹친 응답이 서로의 결과를 덮지 않게) */
   const busy = new Set<string>();
-  const readSession = (): { token: string; link: string } | null => {
+  /** 엔진이 마지막으로 알려 준 기능 표시(/status 성공 때만 바뀐다). null = 아직 모름 → 작업을 보낼 때 한 번 읽는다 */
+  let features: string[] | null = null;
+  const takeFeatures = (s: Record<string, unknown>) => {
+    features = Array.isArray(s.features) ? s.features.filter((f): f is string => typeof f === "string") : [];
+  };
+  const readSession =(): { token: string; link: string } | null => {
     try {
       const data: unknown = JSON.parse(storage.getItem(tokenKey) ?? "null");
       const d = data as { v?: unknown; token?: unknown; link?: unknown } | null;
@@ -266,9 +275,13 @@ export function createEngineClient(opts: EngineClientOptions) {
     alive(e0);
     if (res.ok) return res;
     let message = "";
+    let queued: boolean | undefined;
+    let stage: string | undefined;
     try {
-      const data = (await res.json()) as { error?: unknown } | null;
+      const data = (await res.json()) as { error?: unknown; queued?: unknown; stage?: unknown } | null;
       if (data && typeof data.error === "string") message = data.error.slice(0, 300);
+      if (data && typeof data.queued === "boolean") queued = data.queued;
+      if (data && typeof data.stage === "string" && /^[a-z-]{1,20}$/.test(data.stage)) stage = data.stage;
     } catch {}
     alive(e0);
     if (res.status === 401 && path === "/pair") throw new EngineError("badCode", message || "연결 코드가 맞지 않습니다.", 401);
@@ -278,7 +291,10 @@ export function createEngineClient(opts: EngineClientOptions) {
         if (token && readToken() === token) storage.removeItem(tokenKey);
       } catch {}
     }
-    throw new EngineError(KIND_OF[res.status] ?? "error", message || DEFAULT_MESSAGE[res.status] || `엔진 오류(${res.status})`, res.status);
+    const err = new EngineError(KIND_OF[res.status] ?? "error", message || DEFAULT_MESSAGE[res.status] || `엔진 오류(${res.status})`, res.status);
+    if (queued !== undefined) err.queued = queued;
+    if (stage !== undefined) err.stage = stage;
+    throw err;
   }
 
   async function requestJson(path: string, init?: Parameters<typeof request>[1]): Promise<Record<string, unknown>> {
@@ -422,7 +438,18 @@ export function createEngineClient(opts: EngineClientOptions) {
       if (busy.has(entry.requestId)) throw unsent(new EngineError("invalid", "이 접수는 지금 처리하는 중입니다."));
       busy.add(entry.requestId);
     }
+    let queuedFlag = false;
     try {
+      // 엔진 0.9.0(queue-queued-flag)이면 응답의 queued를 문구 대조보다 먼저 믿는다. 기능 표시를 아직 모르면 상태를 한 번만 읽는다
+      // (못 읽으면 모름 그대로 — 0.8.6~0.8.9와 같은 문구 대조로 판정).
+      if (features === null) {
+        try {
+          takeFeatures(await requestJson("/status", { auth: false, timeoutMs: 3000 }));
+        } catch (e) {
+          if (e instanceof EngineError && e.kind === "stale") throw e;
+        }
+      }
+      queuedFlag = features?.includes("queue-queued-flag") === true;
       const data = await requestJson("/queue", {
         method: "POST",
         token,
@@ -436,7 +463,8 @@ export function createEngineClient(opts: EngineClientOptions) {
       });
       const job = asJob(data.job);
       // 엔진이 돌려준 작업이 계약 모양이 아니거나 이 접수 번호의 것이 아니면 받은 것으로 치지 않는다(작업 번호를 적지 않는다).
-      if (!job || job.clientRequestId !== entry.requestId) {
+      // 0.9.0이 성공 응답에 queued를 붙였는데 true가 아니면 계약 밖이므로 마찬가지로 「받았는지 모름」.
+      if (!job || job.clientRequestId !== entry.requestId || (queuedFlag && "queued" in data && data.queued !== true)) {
         const error = new EngineError("error", "엔진 응답에서 접수 결과를 확인하지 못했습니다.");
         return settle(entry.requestId, "unknown", error, error.kind);
       }
@@ -445,7 +473,10 @@ export function createEngineClient(opts: EngineClientOptions) {
     } catch (e) {
       const error = e instanceof EngineError ? e : new EngineError("error", "접수하지 못했습니다.");
       // 엔진이 넣기 전에 막은 것이 확실한 응답만 rejected. 응답 유실·서버 오류·넣은 뒤 실패일 수 있는 400은 unknown.
-      const state = certainlyNotAccepted(error) ? "rejected" : "unknown";
+      // 0.9.0(queue-queued-flag): queued:false는 넣지 않은 것이 확실(저장 실패 stage:"save"도 엔진이 되돌림) → rejected,
+      // queued:true는 넣었을 수 있음 → unknown. 칸이 없거나 기능 표시가 없으면 지금까지의 문구 대조 그대로.
+      const flagged = queuedFlag && typeof error.queued === "boolean";
+      const state = flagged ? (error.queued === false ? "rejected" : "unknown") : certainlyNotAccepted(error) ? "rejected" : "unknown";
       // 대기열이 가득 찬 400은 내용 문제가 아니라 잠시 뒤 같은 번호로 다시 보낼 수 있다.
       const errorKind = error.status === 400 && QUEUE_FULL_400.test(error.message) ? "busy" : error.kind;
       const result = await settle(entry.requestId, state, error, errorKind);
@@ -465,7 +496,9 @@ export function createEngineClient(opts: EngineClientOptions) {
     /** 엔진 상태 — 꺼져 있으면 null. 토큰을 보내지 않는다 */
     async getStatus(): Promise<{ name?: string; version?: string; features?: string[] } | null> {
       try {
-        return await requestJson("/status", { auth: false, timeoutMs: 3000 });
+        const s = await requestJson("/status", { auth: false, timeoutMs: 3000 });
+        takeFeatures(s);
+        return s;
       } catch (e) {
         if (e instanceof EngineError && e.kind === "stale") throw e;
         return null;

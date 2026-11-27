@@ -959,3 +959,111 @@ test("계약 대조: 모의 엔진이 흉내 낸 규칙이 엔진 소스(e8e52b5
   const sizes = [...imageArt.slice(imageArt.indexOf("export const IMAGE_SIZES"), imageArt.indexOf("export const isImageSize")).matchAll(/\{ width: (\d+), height: (\d+) \}/g)].map((m) => [Number(m[1]), Number(m[2])]);
   assert.deepEqual(sizes, IMAGE_SIZES.map(([w, h]) => [w, h]));
 });
+
+// ── 엔진 0.9.0 queue-queued-flag(Master FREE-IMAGE-ENGINE090-A1, 인터페이스 56f50ebdb) ──
+const STATUS_090 = (call) => (call.method === "GET" && call.path === "/status" ? new Response(JSON.stringify({ name: "엔진", version: "0.9.0", features: ["queue", "local-art", "queue-queued-flag"] }), { status: 200 }) : null);
+const reply = (status, body) => new Response(JSON.stringify(body), { status });
+const both = (...fs) => (call) => fs.reduce((r, f) => r ?? f(call), null);
+const postOnly = (f) => (call) => (lostPost(call) ? f(call) : null);
+
+test("0.9.0 성공 — queued:true와 작업이면 접수됨, 기능 표시는 상태를 한 번만 읽어 기억한다", async () => {
+  const engine = createMockEngine();
+  const { c } = await paired(engine);
+  engine.st.override = both(STATUS_090, postOnly((call) => {
+    const b = JSON.parse(call.init.body);
+    return reply(200, { job: { id: "cccccccc-3333-4333-8333-cccccccccccc", kind: "art", status: "queued", clientRequestId: b.clientRequestId }, queued: true });
+  }));
+  const r1 = await c.submit(ART);
+  const r2 = await c.submit(ART);
+  engine.st.override = null;
+  assert.equal(r1.state, "accepted");
+  assert.equal(r2.state, "accepted");
+  assert.equal(engine.st.calls.filter((x) => x.path === "/status").length, 1, "기능 표시를 모를 때 한 번만 읽는다");
+  assert.equal(posts(engine).length, 2);
+});
+
+test("0.9.0 거절 — queued:false면 문구가 목록에 없어도 넣지 않은 것으로 확실히 판정, 다시 보내기는 종류 기준 그대로", async () => {
+  const engine = createMockEngine();
+  const { c } = await paired(engine);
+  engine.st.override = both(STATUS_090, postOnly(() => reply(400, { error: "엔진이 새로 정한 거절 문구", queued: false })));
+  const r = await c.submit(ART);
+  engine.st.override = null;
+  assert.equal(r.state, "rejected");
+  assert.equal(r.error.message, "엔진이 새로 정한 거절 문구", "엔진 안내를 그대로 보인다");
+  assert.equal(c.canResend(r.requestId), false, "내용 문제(invalid)는 자동으로 다시 보내지 않는다");
+  assert.equal(posts(engine).length, 1);
+});
+
+test("0.9.0 저장 실패 — 500·queued:false·stage:save는 넣지 않음(rejected), 안내 유지, 자동 재접수 0", async () => {
+  const engine = createMockEngine();
+  const { c } = await paired(engine);
+  const msg = "작업을 저장하지 못해 넣지 않았습니다. 엔진 창을 확인해 주세요.";
+  engine.st.override = both(STATUS_090, postOnly(() => reply(500, { error: msg, queued: false, stage: "save" })));
+  const r = await c.submit(ART);
+  engine.st.override = null;
+  assert.equal(r.state, "rejected");
+  assert.equal(r.error.status, 500);
+  assert.equal(r.error.stage, "save");
+  assert.equal(r.error.message, msg);
+  const row = c.submissions().find((x) => x.requestId === r.requestId);
+  assert.equal(row.state, "rejected");
+  assert.equal(row.error, msg);
+  assert.equal(c.canResend(r.requestId), false, "저장 실패는 자동으로 다시 보내지 않는다(사람이 엔진 창 확인 뒤 새로 접수)");
+  await assert.rejects(c.resend(r.requestId), kind("invalid"));
+  assert.equal(posts(engine).length, 1);
+});
+
+test("0.9.0이라도 응답 유실·시간 초과는 받았는지 모름(unknown) — 다시 보내지 않는다", async () => {
+  const engine = createMockEngine();
+  const { c } = await paired(engine);
+  engine.st.override = both(STATUS_090, postOnly(() => Promise.reject(new TypeError("network"))));
+  const r = await c.submit(ART);
+  engine.st.override = null;
+  assert.equal(r.state, "unknown");
+  assert.equal(r.error.kind, "offline");
+  assert.equal(c.canResend(r.requestId), false);
+  assert.equal(posts(engine).length, 1);
+});
+
+test("0.9.0 오류에 queued:true(넣었을 수 있음)·성공에 queued가 true가 아님 → 둘 다 unknown", async () => {
+  const engine = createMockEngine();
+  const { c } = await paired(engine);
+  engine.st.override = both(STATUS_090, postOnly(() => reply(409, { error: "같은 접수 번호로 다른 내용", queued: true })));
+  const r1 = await c.submit(ART);
+  assert.equal(r1.state, "unknown", "409라도 엔진이 넣었다고 하면 확실한 거절로 보지 않는다");
+  engine.st.override = both(STATUS_090, postOnly((call) => {
+    const b = JSON.parse(call.init.body);
+    return reply(200, { job: { id: "dddddddd-4444-4444-8444-dddddddddddd", kind: "art", status: "queued", clientRequestId: b.clientRequestId }, queued: false });
+  }));
+  const r2 = await c.submit(ART);
+  engine.st.override = null;
+  assert.equal(r2.state, "unknown", "계약 밖 성공 응답은 접수됨으로 적지 않는다");
+  assert.equal(c.submissions().find((x) => x.requestId === r2.requestId).jobId, undefined);
+});
+
+test("옛 엔진(기능 표시 없음) 회귀 — queued 칸이 와도 무시하고 지금까지의 문구 대조 그대로", async () => {
+  const engine = createMockEngine(); // /status features: queue, local-art
+  const { c } = await paired(engine);
+  engine.st.override = postOnly(() => reply(500, { error: "서버 오류", queued: false, stage: "save" }));
+  const r1 = await c.submit(ART);
+  assert.equal(r1.state, "unknown", "기능 표시가 없으면 500은 받았는지 모름");
+  engine.st.override = postOnly(() => reply(400, { error: "그림 작업 내용이 올바르지 않습니다.", queued: true }));
+  const r2 = await c.submit(ART);
+  assert.equal(r2.state, "rejected", "옛 엔진의 넣기 전 400 문구는 그대로 확실한 거절");
+  engine.st.override = null;
+  const r3 = await c.submit(ART);
+  assert.equal(r3.state, "accepted", "queued 칸이 없는 옛 성공 응답은 그대로 접수됨");
+});
+
+test("기능 표시 읽기 실패·비정상 응답이면 모름으로 두고 문구 대조로 판정(다음 전송 때 다시 읽음)", async () => {
+  const engine = createMockEngine();
+  const { c } = await paired(engine);
+  engine.st.override = both((call) => (call.path === "/status" ? Promise.reject(new TypeError("down")) : null), postOnly(() => reply(400, { error: "엔진이 새로 정한 거절 문구", queued: false })));
+  const r1 = await c.submit(ART);
+  assert.equal(r1.state, "unknown", "기능을 모르면 queued:false라도 문구 대조(목록에 없는 400 → 모름)");
+  engine.st.override = both((call) => (call.path === "/status" ? reply(200, { features: "queue-queued-flag" }) : null), postOnly(() => reply(400, { error: "엔진이 새로 정한 거절 문구", queued: false })));
+  const r2 = await c.submit(ART);
+  assert.equal(r2.state, "unknown", "features가 배열이 아니면 기능 없음");
+  assert.equal(engine.st.calls.filter((x) => x.path === "/status").length, 2, "실패한 다음에만 다시 읽고, 읽은 뒤로는 기억");
+  engine.st.override = null;
+});
