@@ -5,6 +5,16 @@ import { useRouter } from "next/navigation";
 import { runKeywordAnalysisAction } from "@/lib/actions/analysis";
 import { deleteKeywordAction } from "@/lib/actions/keywords";
 import { ApiKeyRequiredModal } from "@/components/settings/ApiKeyRequiredModal";
+import { stashResearchFailures } from "@/components/keywords/ResearchFailureNotice";
+
+// 탭 저장소를 쓸 수 없으면(사생활 보호 모드 등) null — 안내만 빠지고 화면 이동은 그대로다.
+function tabStorage(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
 
 // "지금 분석하기" + "삭제" — 표 보기와 카드 보기가 같은 동작을 쓰도록 분리했다.
 export function KeywordActions({ keywordId, compact = false }: { keywordId: string; compact?: boolean }) {
@@ -24,6 +34,7 @@ export function KeywordActions({ keywordId, compact = false }: { keywordId: stri
       } else if (result.error) {
         setError(result.error);
       } else if (result.jobId) {
+        if (result.researchFailures) stashResearchFailures(tabStorage(), result.jobId, result.researchFailures);
         router.push(`/keywords/${keywordId}/jobs/${result.jobId}`);
       }
     } finally {

@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { resolveApiKey } from "@/lib/apiKeys";
 import { searchSerp, extractDomain } from "@/lib/serp/client";
 import { researchCompanyByDomain, extractCompanyName } from "@/lib/ai/research";
-import { isPerplexityRequestError } from "@/lib/ai/perplexityErrors";
+import { isPerplexityRequestError, type PerplexityErrorCode } from "@/lib/ai/perplexityErrors";
 import { analyzeKeywordCompetitors } from "@/lib/ai/analysis";
 import { generateHtmlReport } from "@/lib/ai/report";
 import { latestProfiles } from "@/lib/retention";
@@ -16,6 +16,8 @@ export interface RunAnalysisState {
   error?: string;
   needsApiKey?: string; // "serpapi" | "perplexity" | "openai"
   jobId?: string;
+  /** 2026-11-27 Master msg_8c4504ccfd49: 방금 실행에서 회사 조사가 실패한 곳 수와 허용 코드별 수만(도메인·원문 없음). 실패가 없으면 넣지 않는다. */
+  researchFailures?: { failed: number; codes: Partial<Record<PerplexityErrorCode | "other", number>> };
 }
 
 /**
@@ -44,6 +46,7 @@ export async function runKeywordAnalysisAction(keywordId: string): Promise<RunAn
   if (!openaiKey) return { needsApiKey: "openai" };
 
   try {
+    let researchFailures: RunAnalysisState["researchFailures"];
     const serpResult = await searchSerp(
       keyword.engine,
       {
@@ -105,6 +108,8 @@ export async function runKeywordAnalysisAction(keywordId: string): Promise<RunAn
       if (profilesError) throw new Error("본인의 회사 조사 정보를 조회하지 못했습니다. 잠시 후 다시 시도해 주세요.");
       const existingDomains = new Set((existingProfiles ?? []).map((p) => p.domain));
       const newDomains = uniqueDomains.filter((d) => !existingDomains.has(d));
+      // 이번 실행의 실패 수만 센다(도메인·원문은 담지 않음). 실패 결과를 회사 정보가 없다는 이유로 추정하지 않고 catch에서만 센다.
+      const failureCodes: Partial<Record<PerplexityErrorCode | "other", number>> = {};
 
       // 서로 무관한 도메인 리서치라 병렬로 처리한다 — 순차로 하면 도메인이 많을 때
       // Vercel 함수 제한 시간을 넘길 위험이 크다. 개별 실패가 전체 분석을 막지 않도록
@@ -120,10 +125,14 @@ export async function runKeywordAnalysisAction(keywordId: string): Promise<RunAn
             if (error) throw error;
           } catch (err) {
             // 2026-11-27 Master msg_11a6e5437824: 원문·키·도메인을 남기지 않고 고정 문구와 허용 코드만 기록한다(Perplexity 분류 코드, 그 밖은 other).
-            console.error("경쟁사 회사 조사 실패", isPerplexityRequestError(err) ? err.code : "other");
+            const code = isPerplexityRequestError(err) ? err.code : "other";
+            console.error("경쟁사 회사 조사 실패", code);
+            failureCodes[code] = (failureCodes[code] ?? 0) + 1;
           }
         }),
       );
+      const failed = Object.values(failureCodes).reduce((sum, n) => sum + (n ?? 0), 0);
+      if (failed > 0) researchFailures = { failed, codes: failureCodes };
     }
 
     const { data: profiles, error: namesError } = await supabase
@@ -157,7 +166,7 @@ export async function runKeywordAnalysisAction(keywordId: string): Promise<RunAn
 
     revalidatePath("/keywords");
     revalidatePath(`/keywords/${keyword.id}`);
-    return { jobId: job.id };
+    return researchFailures ? { jobId: job.id, researchFailures } : { jobId: job.id };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "분석 중 오류가 발생했습니다." };
   }

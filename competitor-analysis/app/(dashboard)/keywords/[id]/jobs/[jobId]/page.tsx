@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CompetitorToggle } from "@/components/keywords/CompetitorToggle";
 import { ReportButton } from "@/components/keywords/ReportButton";
 import { SendToWorkspaceButton } from "@/components/keywords/SendToWorkspaceButton";
+import ResearchFailureNotice from "@/components/keywords/ResearchFailureNotice";
 import type { ResultType } from "@/types/database.types";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { CopyButton } from "@/components/ui/CopyButton";
@@ -84,6 +85,7 @@ export default async function JobDetailPage({ params }: PageProps) {
       <p className="text-xs text-mx-muted">
         🕒 {formatDateTime(job.executed_at)} 분석 · 총 검색결과 {job.total_results?.toLocaleString() ?? "-"}건
       </p>
+      <ResearchFailureNotice jobId={params.jobId} />
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <KpiCard icon="🔵" label="자연 검색결과" value={grouped.get("organic")?.length ?? 0} />

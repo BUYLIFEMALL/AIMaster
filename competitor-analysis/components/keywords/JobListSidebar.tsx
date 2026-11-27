@@ -6,12 +6,22 @@ import { useRouter, usePathname } from "next/navigation";
 import { runKeywordAnalysisAction } from "@/lib/actions/analysis";
 import { deleteJobAction } from "@/lib/actions/keywords";
 import { ApiKeyRequiredModal } from "@/components/settings/ApiKeyRequiredModal";
+import { stashResearchFailures } from "@/components/keywords/ResearchFailureNotice";
 import { formatDate, formatTime } from "@/lib/format";
 
 export interface JobListItem {
   id: string;
   executed_at: string;
   engine: "google" | "naver";
+}
+
+// 탭 저장소를 쓸 수 없으면(사생활 보호 모드 등) null — 안내만 빠지고 화면 이동은 그대로다.
+function tabStorage(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
 }
 
 const ENGINE_LABEL: Record<"google" | "naver", string> = { google: "구글", naver: "네이버" };
@@ -34,6 +44,7 @@ export function JobListSidebar({ keywordId, jobs }: { keywordId: string; jobs: J
       } else if (result.error) {
         setError(result.error);
       } else if (result.jobId) {
+        if (result.researchFailures) stashResearchFailures(tabStorage(), result.jobId, result.researchFailures);
         router.push(`/keywords/${keywordId}/jobs/${result.jobId}`);
       }
     } finally {
