@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T02:30:00.000Z",
-  "method": "2026-11-27 11:30 KST: reconciled 11 Orca reports in run_6e348395e1fe, checked scoped Git and terminal evidence, and recorded follow-up dispatches and blockers.",
+  "checkedAt": "2026-11-27T02:36:00.000Z",
+  "method": "2026-11-27 11:36 KST: scheduled Master inspection and eight Orca messages. Reconciled Harness ownerCoverage, source and worker status, queue, recent Git and result evidence, and issued one Design priority instruction.",
   "tasks": [
     {
       "task_id": "ENGINE-089-STARTUP-PRODUCT-READ-1B",
@@ -8228,18 +8228,18 @@
       "sha": "7f322c0fe88fabf02fef2573bbffb76f32c0be8a",
       "scopeRef": "ai-influencer-studio, 23 paths, tree a94f2a5f9349704e167cbb8fe67a239523f89125",
       "next": "Review MacMini result and recheck shared tree before integration.",
-      "evidence": "msg_c25ee300ed04; MacMini dispatch msg_d682747588db; SNS receipt sent msg_674395cd6f19."
+      "evidence": "msg_c25ee300ed04; MacMini dispatch msg_d682747588db (Mac acceptance pending); SNS preservation reply msg_674395cd6f19 accepted in msg_e5ccc22eef38."
     },
     {
       "task_id": "B2B-FRONT-MOBILE-FULL-STORE-20261127",
       "owner": "CC-B2B-FRONT-01",
       "reviewer": "CX-MASTER-01",
       "status": "blocked",
-      "delivery": "scoped_followup_sent_ack_pending",
+      "delivery": "owner_accepted_and_reported_missing_fixture",
       "title": "Codex-b2bfront 모바일 머리글 전체 몰·실기기 확인",
       "sha": "59677aa21",
-      "next": "Confirm approved candidate URL and target device then perform remaining checks. F-01 app guide entry inventory only.",
-      "evidence": "msg_83b1a130fb80, msg_0a28446d57ea; Mac isolated QA in msg_45ea16f2fa96; Windows touch emulation 4/4; msg_5e821f5ec434."
+      "next": "Resume after approved candidate URL, test product and target device become available. F-01 proposal is with Design and Backend.",
+      "evidence": "msg_5e821f5ec434 accepted msg_9151e9ee7302; inventory msg_750b9ea9d3a9 found previous preview lacks mobile menu and port 3210 has no listener. Existing Mac isolated QA and Windows emulation 4/4 retained."
     },
     {
       "task_id": "BLOG-INTEGRATED-6C79018A-OFFLINE",
@@ -8260,7 +8260,7 @@
       "delivery": "anonymous_step_owner_evidence_received",
       "title": "상세페이지 v1.50 일반 계정 로그인 후 원래 화면 복귀",
       "next": "Resume after user signs in with the designated account.",
-      "evidence": "msg_c2d25d97448c; handoff 5b28e5657; ownership release 0c46fbb4b."
+      "evidence": "msg_c2d25d97448c; handoff 5b28e5657; ownership release 0c46fbb4b. fe54d016d records Codex-ebiz handoff and candidate synthetic checks 10/10; successor acceptance unconfirmed."
     },
     {
       "task_id": "AG-MANUAL-RENEWAL-WAVE-2D",
@@ -8271,7 +8271,40 @@
       "title": "활성 앱 매뉴얼 Wave 2-D",
       "sha": "02ae55ac6",
       "next": "Existing AG-UI-01 session was observed preparing Wave 3. Reconcile F-01 scope with B2B Front and review common guide proposals.",
-      "evidence": "msg_5998f6827a21; start reply msg_57fbf046a05f; commit 02ae55ac6 and audit checklist 38/83 (Wave 2-D four edited and three checked)."
+      "evidence": "msg_5998f6827a21; start reply msg_57fbf046a05f; completion msg_721e7c5bcd82; commit 02ae55ac6 and audit checklist 38/83 (Wave 2-D four edited and three checked)."
+    },
+    {
+      "task_id": "AG-MANUAL-RENEWAL-WAVE-3",
+      "owner": "AG-UI-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "dispatched",
+      "delivery": "terminal_only_sent_ack_unconfirmed",
+      "title": "활성 앱 매뉴얼 Wave 3",
+      "scopeRef": "P2/P3 44 active apps in docs/MANUAL_RENEWAL_AUDIT_20261127.md",
+      "next": "Collect grouped reports. F-01 scope with Front/Backend and common-guide proposals after Wave 3.",
+      "evidence": "Wave 2-D final msg_721e7c5bcd82; priority reply msg_e4b96e252811."
+    },
+    {
+      "task_id": "MOV-M3-SCRIBE-PREFLIGHT-20261127",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "in_progress",
+      "delivery": "owner_reported_read_only_preflight",
+      "title": "M3 Scribe 호출 비용과 입력 범위 사전 검토",
+      "sha": "d34b3cb3a",
+      "next": "Review the documented provider price, input constraints and single-run proposal before any trial.",
+      "evidence": "msg_e5769a52a583 and ownership commit d34b3cb3a."
+    },
+    {
+      "task_id": "WS-V167-IMPORT-LECTURE-LOCAL-20261127",
+      "owner": "CC-WORKSPACE-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "done",
+      "delivery": "owner_result_candidate_diff_reviewed",
+      "title": "Workspace v1.67 가져오기·강의 저장 로컬 확인",
+      "sha": "174c14d03",
+      "next": "Real 570-page ZIP browser run, production lecture key/settings, and build remain gated.",
+      "evidence": "msg_d64d9f13d0d9 owner 68/68; HEAD app diff two documentation files only. Reporter connected at term_8b6e9b94-b955-48f1-bcda-56db43080500."
     },
     {
       "task_id": "OPS-TEST-ROLE-ROUTING-20261127",
@@ -12121,19 +12154,20 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-27T02:17:59Z",
+      "at": "2026-11-27T02:36:00Z",
       "timezone": "Asia/Seoul",
-      "trigger": "Video report msg_3d020c168126; Master assigned a bounded read-only manual consistency review.",
-      "scope": "Reconciled Video MVS candidate report with design commit 29493180, current music-video-studio subtree and guide diff; issued follow-up to current Movie session.",
+      "trigger": "Scheduled Orca inspection msg_d01dbc3bf2f9 and seven owner reports.",
+      "scope": "Reviewed 11 due role references from Harness STATUS/CHECKPOINT against master plan and latest available evidence. Checked dev-request queue, existing Orca workers, recent result and handoff records, priority, scope, ownership and release dependencies.",
       "evidence": [
-        "Video reported f5d8b3489 fixed candidate app tree 66d2627 matching HEAD at report time; no new video execution request, build or upload.",
-        "After that report, design commit 29493180 committed six manual updates, including two FAQ edits in music-video-studio/src/app/(dashboard)/guide/page.tsx. Current root HEAD is 29493180e and app tree is 0d921cad, differing from f5d8b3489 only in that guide page within this program.",
-        "The manual commit changes Gemini model/duration cost wording and archive size/retention wording. No test/build/deployment evidence was presented for these text changes; old MVS QA remains limited to f5d8b3489.",
-        "Master sent read-only review request msg_34a76bc29093 to CC-MOVIE-01; Orca warned terminal-only/non-durable delivery. Receipt and acceptance unconfirmed. No source files were modified."
+        "Harness pre-update snapshot: RUNNING_WITH_HUMAN_PENDING, rev40 seq748, sourceCheckedAt 2026-11-27T02:25:28.000Z, 11 of 12 roles due. No pending dev requests.",
+        "Design completion msg_721e7c5bcd82, 02ae55ac6 and audit 38/83. One next-priority reply msg_e4b96e252811.",
+        "Front accepted and checked fixture conditions msg_9151e9ee7302 and msg_750b9ea9d3a9. SNS preservation accepted msg_e5ccc22eef38.",
+        "Video Scribe preflight msg_e5769a52a583 and d34b3cb3a. Music manifest preflight msg_e85a667e3fae and image route source verified. Workspace msg_d64d9f13d0d9 and 174c14d03 app diff reviewed.",
+        "Workspace task_207db38bc314 and ECOM task_2163a923fe10 still have unverifiable liveness. Blog triage recorded complete. Realty and Support retain existing hold or direct assignment boundaries."
       ],
-      "judgment": "Do not treat the current tree as the previously QA-fixed MVS candidate. Review only the two manual claims against actual product behavior and approved retention policy; preserve deployment gates.",
-      "nextAction": "Await Movie owner receipt and report on the two FAQ claims. Keep f5d8b3489 QA scoped to its fixed tree; require separate Master review for current 0d921cad if it is proposed for release.",
-      "unverified": "Follow-up message receipt; accuracy of new FAQ claims; current MVS deployment/build state and real media behavior."
+      "judgment": "Wave 2-D complete at documented scope. Workspace 68/68 accepted as owner-run local evidence. Front full-mall run awaits fixture. Scribe and engine observations are preflight only.",
+      "nextAction": "AG-UI-01 Wave 3 first. Wait for MacMini AIF independent QA, Front fixture and F-01 coordination, Backend ownership handoff, Video Scribe report and Music Phase 2 path registration.",
+      "unverified": "Design priority reply acceptance, MacMini AIF acceptance/result, live deployment state and real device data, activity of earlier unverifiable dispatches, ownership of pre-existing shared-table changes."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
