@@ -53,6 +53,7 @@
 
 | 프로그램 | 무엇(작은 소스 수정) | 커밋 | 날짜 · CLI | 상세 위치 | 다음 배포 때 |
 |---|---|---|---|---|---|
+| `ai-work-workspace` | **(v1.67 고정 밖 별도 후보)** 공간 도메인 판정 직렬화 WS-SPACE-DOMAIN-UNIQUE 1단계(도메인 변경은 advisory 잠금 뒤 재확인, 생성은 판정 중·사용 중 후보 건너뜀) · 독립 QA 9/9·집중 85/85·tsc 0 | `a2f0dc512` | 2026-11-27 · [역할: workspace] Claude-workspace | `ai-work-workspace/docs/IMPROVEMENTS.md` 「미배포 대기」 맨 위 | 배포 묶음은 Master 결정(v1.67과 분리) |
 | `ai-task-planner` | 대시보드 타이머 버튼 한글화(집중·짧은 휴식·긴 휴식·시작) + 390px 문구 검사 · 단위 29/29·Chrome 모의 32/32·tsc 0 | `4dd7a3c8e` | 2026-11-27 · [역할: workspace] Claude-workspace | `ai-task-planner/docs/IMPROVEMENTS.md` 맨 위 「미배포 대기」 | 다음 플래너 배포 때 v1.15(운영 v1.14) |
 | `competitor-analysis` | 회사 조사 오류 원문 차단(로그 고정 문구·허용 코드만) · 방금 실행의 회사 조사 일부 실패 안내(결과 화면 한 번, 탭 저장소, 원문·도메인 없음) · 시험 `tests/perplexity-errors.test.mjs` 11/11 | `00679423e` · `1784b2766` | 2026-11-27 · [역할: blog] Claude-blog CC-BLOG-01 | `competitor-analysis/docs/IMPROVEMENTS.md` 맨 위 🟡 | 다음 배포 때 버전 +0.01, DB `extension_version`(지금 v1.13)도 맞춤, 저장공간 위젯 한 줄 함께 |
 | `blog-keyword` | 공통 로그인 정책 2-1·2-2(로그아웃 이 기기만 `scope: "local"`, 서버 Supabase 클라이언트 User-Agent 전달) · 시험 `tests/login-policy.test.mjs` | `c5ccbd79f` | 2026-11-24 · [역할: blog] CC-BLOG-01 | `blog-keyword/docs/IMPROVEMENTS.md` 맨 위 ⏳ | 다음 배포 때 버전 +0.01, 저장공간 위젯 한 줄 함께 |
