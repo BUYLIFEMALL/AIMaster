@@ -1988,3 +1988,4 @@ ENGINE-092-SDXL-SOURCE-INTEGRATION / CC-MUSIC-01 Claude-music: Master msg_4a8278
 ENGINE-092-SDXL-SOURCE-INTEGRATION 해제 / CC-MUSIC-01: 78dfe39bb 7경로 커밋, engine tree 375efda5f7f8b5bdf1172f59e3ed8af550897965 일치, 시험 1107/0(건너뜀 26), 작업 폴더 engine status 0. VERSION·desktop·설치판·배포 0.
 BLOG-AGENT-SHARED-MATERIALS-APPLY / Claude-blog(CC-BLOG-01 claude-win-sdp) 등록: Master msg_76005be57e25. naver-blog-agent/ 정확 8경로(.ai/handoffs/BLOG-AGENT-COLLECTOR-LOCAL/paths-member-onto-38397290b.txt)만, 합본 58f979e4…, 기준 앱 트리 7e88f4ef → dbaf18e6. supabase/.temp·운영·공용표·빌드·배포 0.
 BLOG-AGENT-SHARED-MATERIALS-APPLY / Claude-blog(CC-BLOG-01) 해제: 5e2aa7574(8경로, 앱 트리 dbaf18e6), supabase/.temp 그대로. 빌드·배포·푸시·DB 0.
+AGENT-PPLX-TIER-AGENT-APPLY / Claude-blog(CC-BLOG-01 claude-win-sdp) 등록: Master msg_746e2bb0d1a0. naver-blog-agent/ 정확 6경로(.ai/handoffs/AGENT-PPLX-TIER-AGENT/paths.txt)만, 패치 7c78b185…, 기준 앱 트리 dbaf18e6 → 394601be. 공용 글감 3 blob·supabase/.temp·미배포 23건 보존, 운영·빌드·배포 0.
