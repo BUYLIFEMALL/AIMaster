@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,7 +10,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ko" className="h-full antialiased">
-      <body className="min-h-full flex flex-col bg-[#0b0f17] text-slate-100 selection:bg-violet-500/30 selection:text-violet-200">{children}</body>
+      <body className="min-h-full flex flex-col bg-[#0b0f17] text-slate-100 selection:bg-violet-500/30 selection:text-violet-200">
+        {children}
+        <Script src="https://www.buylife.xyz/storage-widget.js" strategy="afterInteractive" />
+      </body>
     </html>
   );
 }

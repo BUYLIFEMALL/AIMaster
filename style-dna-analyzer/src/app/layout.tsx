@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import "./globals.css";
-import { brandTitle } from "@/lib/deployment";
+import { brandTitle, MAIN_SITE_URL } from "@/lib/deployment";
 
 export const metadata: Metadata = {
   title: brandTitle("이미지 스타일 분석기"),
@@ -14,7 +15,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko" className="h-full antialiased">
-      <body className="min-h-full flex flex-col bg-gray-50/50">{children}</body>
+      <body className="min-h-full flex flex-col bg-gray-50/50">
+        {children}
+        {MAIN_SITE_URL && (
+          <Script src={`${MAIN_SITE_URL.replace(/\/$/, "")}/storage-widget.js`} strategy="afterInteractive" />
+        )}
+      </body>
     </html>
   );
 }

@@ -72,6 +72,6 @@ export async function signUpAction(
 
 export async function signOutAction() {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  await supabase.auth.signOut(IS_STANDALONE ? undefined : { scope: "local" });
   redirect("/login");
 }

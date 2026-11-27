@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
+import { IS_STANDALONE } from "@/lib/deployment";
 import { cookieDomainForHost } from "./cookieDomain";
 
 export async function createClient() {
@@ -31,6 +32,7 @@ export async function createClient() {
           }
         },
       },
+      global: IS_STANDALONE ? undefined : { headers: { "User-Agent": headerStore.get("user-agent") ?? "" } },
     }
   );
 }
