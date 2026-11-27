@@ -1849,3 +1849,5 @@ MOV-AVS-AIF-ASSET-ISOLATION-SCOPE / CC-MOVIE-01 등록: Master msg_4aa641dd7f97.
 MOV-AVS-AIF-ASSET-ISOLATION-SCOPE / CC-MOVIE-01 해제: 점유 fd640f142, 결과 cf29ec3a1. 고정 라우트·14열 대역·동일 ref의 전후·조회 오류 분리 범위 정리. 격리 실행 및 제품·운영 변경 없음.
 
 MOV-AVS-AIF-ASSET-ISOLATION-RUN / CC-MOVIE-01 등록: Master msg_0f16b5149e48. .ai/results/MOV-AVS-AIF-ASSET-ISOLATION-SCOPE-CC-MOVIE-01.md 실행 결과 한 절. 고정 AVS GET 두 파일·임시 대역 격리 실행. 공유 제품·운영 무변경.
+
+MOV-AVS-AIF-ASSET-ISOLATION-RUN / CC-MOVIE-01 해제: 점유 43fc132c5, 결과 c79364aa4. 실제 고정 AVS GET의 합성 4조건 통과 및 임시 입력 정리 확인. SNS writer·운영·공유 제품 무변경.
