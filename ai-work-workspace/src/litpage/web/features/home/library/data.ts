@@ -56,7 +56,9 @@ export function useRecentVisits(enabled = true): { rows: Row[]; loaded: boolean 
       window.removeEventListener('nc:resync', load);
     };
   }, [spaceId, enabled]);
-  return state.spaceId === spaceId ? state : NO_VISITS;
+  const same = state.spaceId === spaceId;
+  // 내부 spaceId는 바깥에 내보내지 않는다(반환 모양은 예전처럼 rows·loaded 두 칸)
+  return useMemo(() => (same ? { rows: state.rows, loaded: state.loaded } : NO_VISITS), [same, state.rows, state.loaded]);
 }
 
 /** AI meeting notes (server query + anything already in the record cache). */
