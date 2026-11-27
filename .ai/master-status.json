@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T21:06:34.197Z",
+  "checkedAt": "2026-11-27T21:32:29.979Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -9249,10 +9249,10 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AI Influencer D2 실행 범위와 푸시 분리 검토",
-      "status": "queued",
-      "delivery": "approval_delivered_waiting_shared_db_sequence",
-      "next": "승인 CMD-20261120-008. D2 한도 SQL 사전 대조와 격리 shadow 전달 msg_b21117fbc6a6. 운영 SQL은 B2B 검증 뒤 순차 진행.",
-      "evidence": "msg_1e98223b879f·msg_1f1ed1c413e5·Master origin/master 0/990 확인·msg_72fcafaead67·c1c5c92e5"
+      "status": "done",
+      "delivery": "previous_production_application_record_reconciled",
+      "next": "이력 20261125175534의 기존 적용·사후 검증 근거 대조 완료. D2 재적용 없음. 앱 빌드·공용 푸시는 별도.",
+      "evidence": "msg_1e98223b879f·msg_1f1ed1c413e5·Master origin/master 0/990 확인·msg_72fcafaead67·c1c5c92e5 / 운영 기록 bd61c43dc·msg_316d6c35f4ee, 사후 candidate_ok=true·함수 4개·이력 1건. 후보와 이력 파일 SHA-256 0635f8ffb5f4f50de6b6289e7d7bed69cbbf776f3cb4492d18abbc2a828b4d60 동일."
     },
     {
       "task_id": "AIF-20261119-PLAN6",
@@ -9850,10 +9850,10 @@
       "owner": "CX-QA-01",
       "reviewer": "CX-MASTER-01",
       "title": "Ecom 직접 이미지 용량 사전검사 정적 독립 검수",
-      "status": "running",
-      "delivery": "orca_dispatched_injection_acceptance_pending",
+      "status": "blocked",
+      "delivery": "existing_context_only_liveness_unverifiable",
       "sha": "f3576d6a0",
-      "next": "Existing task_2163a923fe10 / ctx_2629ee99483a reviews only f3576d6a0 + 7c1578b8a. Worker liveness is unverifiable; no delivery/acceptance/result observed. Do not broaden this review to fc4695bec or create duplicate QA. After this task returns, decide a separate review for fc4695bec.",
+      "next": "Master가 기존 task_2163a923fe10 / ctx_2629ee99483a의 인수·종료를 확인한 뒤 해당 파일 범위 검수만 재개. 06:32 Orca state unsupervised, stage context_only, liveness unverifiable. 현재 중복 배정 없음.",
       "evidence": "task_2163a923fe10 / ctx_2629ee99483a / msg_553ee289ac1a (delivery not confirmed) / msg_909d7f0b85bd"
     },
     {
@@ -14991,19 +14991,33 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-27T21:06:34.197Z",
+      "at": "2026-11-27T21:32:29.979Z",
       "timezone": "Asia/Seoul",
-      "trigger": "06:00 기존 정기 점검 msg_0af5ea15459d 수신. 스케줄러 06:00:01 성공(0), 다음 06:30. 새 창·에이전트 없음.",
-      "scope": "05:39:09 이후 Orca·Git·신규 결과 문서 5개, 19개 카테고리 잔여 원장, dev-requests 전체 0, 11개 ownerCoverage 및 Support, harness rev102·seq1090과 체크포인트, GT1·Mac 등록 주소 및 Admin 연결 확인 시도, 공용 점유·미배포와 CMD-20261128-036 적용 대조.",
+      "trigger": "06:30 기존 Master 정기 메시지 msg_fa8dfb39a82b 수신. 스케줄러 06:30:01 성공(0), 다음 07:00.",
+      "scope": "06:06:34 이후 Orca와 Git·결과/인수인계 변경, harness rev102 seq1091 및 체크포인트, 11개 ownerCoverage와 Support, 19개 카테고리 잔여, GT1·Mac·Admin 가용성과 공용 점유, 미배포, dev-requests 및 기존 주인님 요청의 개별 상태를 대조.",
       "evidence": [
-        "AIF W01y 47/47 및 모의 화면 2/2. C9k 격리, W02 37건 건너뜀 원인 미확인. Threads·Instagram 별도 후보 독립 합성 PASS.",
-        "GT1 0116 격리 PASS. Lab 인수 초안 msg_2e79e9704412 배정, msg_25e074831353 수신과 c714b7787 문서 해시 대조.",
-        "Workspace 표시 2건 및 플래너 패치 근거, 공용 Git 검사 수정판 독립 통과. 공용 원격 반영 대기.",
-        "무료 이미지·Music·Blog 기존 근거와 승인 대기. 부동산 기존 입력 대기. 영상 역할 문맥·AGY 주소·Admin 현재 접속 미확인."
+        "새 작업자 회신·결과/인수인계 없음. cmd CMD-20261128-036 적용 유지. 기존 공용 파일 수정 보존.",
+        "AI 인플루언서 D2 운영 적용 기록 bd61c43dc와 마이그레이션 20261125175534가 남아 있다. 운영 기록 SQL과 고정 적용판 SHA-256 동일. 새 운영 접근 없음.",
+        "B2B Lab 이력 07b9c050, 플래너 배포 결정 3efe8a3c 모두 open. 기존 보류 범위 유지.",
+        "상세페이지 맞춤 이미지 QA ctx_2629ee99483a는 context_only·liveness unverifiable. 새로운 실행에 앞서 기존 인수 또는 종료 확인 필요. Admin runtime 미응답."
       ],
-      "judgment": "W01y 모의 인수 완료, B2B 준비 문서 대조 완료. B2B 실제 Lab와 운영 쓰기는 기존 승인 범위 유지. 신규 공개나 생산 실행 없음.",
-      "nextAction": "B2B는 기존 Lab 이력과 실행자·승인 확인. AIF·플래너·티스토리·공용 엔진은 기존 승인 순번. Realty는 기존 사용자 입력, 영상·AGY·Admin은 실제 연결 근거 확보 때 재개.",
-      "unverified": "Lab 실제 이력과 쓰기 승인, AIF/SNS/Workspace 실운영, 공용 원격 반영, 영상·AGY·Support 최신 활동, Admin 현재 연결 및 Animagine·Windows 설치. 19개 카테고리 전체 운영은 새 실접속 미실행."
+      "judgment": "D2 기존 기록을 대조해 오래된 대기 상태만 완료로 정정했다. 상세페이지 이미지 QA는 계속 실행된다는 근거가 없어 상태 확인 대기로 기록했다.",
+      "nextAction": "Master가 기존 Lab 이력 및 플래너 결정을 확인하고 기존 배포 순번을 따르며, 해당 QA의 인수·종료가 확인되면 새 범위를 검토한다. 중복 전달 없음.",
+      "unverified": "운영·Lab 최신 상태의 새 실접속 확인 미실행, AGY 최신 주소, 영상 현 문맥, Realty 수락, Admin 현재 연결과 ECOM QA 실행 여부 미확인.",
+      "ownerCoverage": {
+        "CC-WORKSPACE-01": "Mac 인수 확인 유지. v1.16 승인 요청 open, 정식 Mac 회귀는 환경 뒤.",
+        "CC-B2B-BACK-01": "0115·0116 초안 확보. 07b9c050 Lab 이력 open과 선행 정리.",
+        "CC-B2B-FRONT-01": "pre-push 로컬 독립 통과. 원격 반영 범위 또는 모바일 시험 입력 확인 뒤 재개.",
+        "CC-ECOM-01": "무료 이미지 모의 근거 유지. 지정 설치판과 Admin 실기 순번 대기.",
+        "CC-BLOG-01": "티스토리 고정 후보·ZIP 보존 근거 유지. 기존 승인 순번 대기.",
+        "CC-MOVIE-01": "등록 주소는 연결. 영상 현재 역할 문맥과 입력 미확인.",
+        "CC-MUSIC-01": "설치판 포장 사전 대조 유지. Windows 설치와 두 앱 연결 시험 순번 대기.",
+        "CC-REALTY-01": "Mac 등록 주소 유지, 기존 사용자 입력 후 동일 배정 수락 확인.",
+        "AG-UI-01": "등록 GT1 주소 미노출. 담당 수락 또는 기존 승인 Lab 확보 후.",
+        "CX-QA-01": "W01y 모의 완료, 기존 정확한 ECOM 인수 liveness 미확인으로 재배정 보류.",
+        "CC-SNS-01": "D2 기존 적용 기록 정합화. AIF v1.44 우선의 승인·배포 순번 유지.",
+        "CC-SUPPORT-01": "신규 직접 지시 없음. 전담 범위 유지."
+      }
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
