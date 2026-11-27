@@ -56,6 +56,7 @@
 
 | 프로그램 | 무엇(작은 소스 수정) | 커밋 | 날짜 · CLI | 상세 위치 | 다음 배포 때 |
 |---|---|---|---|---|---|
+| `shorts-onestop-studio` · `ai-video-studio` | 공용 `browser-loudness` 린트 보정(`kWeighting`의 `G`를 `const`로, 값 동일) — AVS(Next 14)는 이 보정 없이는 `next build` 린트 실패, 원스톱(Next 16)은 빌드 영향 없음 · 원스톱 소리 시험 34/34·AVS 183/183·두 앱 tsc 0 | `b515ded5e` | 2026-11-27 · [역할: video] Claude-video CC-MOVIE-01 | `.ai/results/MOV-AVS-M22-RELEASE-READINESS-CC-MOVIE-01.md` 2절 | 각 앱 다음 배포 때 함께(AVS는 M2-2 배포 전 필수), 버전은 그 배포 때 |
 | `music-video-studio` | 보관함 한글 내려받기 파일명 유지 · 보관함 삭제의 조회·행 삭제 DB 오류를 성공 대신 500으로 알림 · 시험 `tests/renderArchive.test.mjs` 53/53 | `96ee1428a` · `a61c291ef` | 2026-11-27 · [역할: video] Claude-video CC-MOVIE-01 | `music-video-studio/docs/IMPROVEMENTS.md` 맨 위 ⏳ | 다음 배포 때 버전 +0.01(코드·DB), 배포 뒤 시험 계정으로 보관함 삭제·내려받기 확인 |
 | `ai-work-workspace` | **(v1.67 고정 밖 별도 후보)** 공간 도메인 판정 직렬화 WS-SPACE-DOMAIN-UNIQUE 1단계(도메인 변경은 advisory 잠금 뒤 재확인, 생성은 판정 중·사용 중 후보 건너뜀) · 독립 QA 9/9·집중 85/85·tsc 0 | `a2f0dc512` | 2026-11-27 · [역할: workspace] Claude-workspace | `ai-work-workspace/docs/IMPROVEMENTS.md` 「미배포 대기」 맨 위 | 배포 묶음은 Master 결정(v1.67과 분리) |
 | `ai-task-planner` | 대시보드 타이머 버튼 한글화(집중·짧은 휴식·긴 휴식·시작) + 390px 문구 검사 · 단위 29/29·Chrome 모의 32/32·tsc 0 | `4dd7a3c8e` | 2026-11-27 · [역할: workspace] Claude-workspace | `ai-task-planner/docs/IMPROVEMENTS.md` 맨 위 「미배포 대기」 | 다음 플래너 배포 때 v1.15(운영 v1.14) |
