@@ -1948,3 +1948,5 @@ MOV-AVS-M22-RELEASE-READINESS / CC-MOVIE-01 Claude-video 해제: 점유 b3432053
 
 MOV-AVS-M22-SHARED-LINT-ALIGN / CC-MOVIE-01 Claude-video 등록: Master msg_29695cf27b23. 공용 browser-loudness 정확 2경로 — 정본 shorts-onestop-studio/src/lib/audio/loudness.ts(74줄 G를 const로 분리)·사본 ai-video-studio/lib/audio/loudness.ts(--module browser-loudness --sync). 빌드·배포·다른 모듈 없음.
 MOV-AVS-M22-SHARED-LINT-ALIGN / CC-MOVIE-01 Claude-video 해제: 점유 1b757946b, 제품 b515ded5e 정확 2경로(정본·사본 blob 4733b92f, check-shared-modules browser-loudness OK)·clean, AVS eslint 0·npm test 183/183·tsc 0, 원스톱 loudness 34/34·tsc 0. 빌드·배포 없음.
+
+ENGINE-090-GATEWAY / CC-MUSIC-01 Claude-music 등록: 주인님 채팅 「진행해」(2026-11-27, 0.9.0 묶음·설계 799fbf836 1~5 전부·일시정지 재시작 유지). free-music-studio/engine/src/{gateway,queue,security,main}.mjs, engine/tests/engine090.test.mjs(새 파일). 엔진 버전·설치판 빌드·public/downloads·웹 배포는 구현·검수 뒤 별도 승인. 기준 HEAD 43d3b93cc 이후, 네 파일 status 0.
