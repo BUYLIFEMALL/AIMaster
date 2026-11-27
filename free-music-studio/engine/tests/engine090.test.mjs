@@ -662,6 +662,7 @@ test("보정2: 확정 전 작업이 있는 동안 다른 상태 저장(멈춤)�
   const x = e.q.add(req({ clientRequestId: "req-X-000003" }));
   await sleep(10);
   const pausing = e.q.setPaused(NEW, "s9", true);
+  await sleep(5); // 멈춤은 차례를 받은 뒤(한 틱 뒤) 저장 줄에 선다 — 그 뒤에 C를 넣어 저장 순서 X → 멈춤 → C를 맞춘다
   const adding = e.q.add(req({ clientRequestId: "req-C-000003" }));
   open();
   await x;
@@ -731,9 +732,9 @@ test("보정3: 다른 두 범위를 동시에 멈추면 둘 다 확정(서로 �
   assert.equal(e.q.isPaused(NEW, "s2"), true);
   assert.equal((await pausedOnDisk(e.file)).length, 2);
   await Promise.all([e.q.setPaused(NEW, "s3", true), e.q.setPaused(NEW, "s3", false)]);
-  // 둘 다 확정된 「안 멈춤」에서 출발해 차례로 저장 — 재개 요청은 이미 안 멈춤이라 바로 끝나고 멈춤만 저장된다
-  const mem = e.q.isPaused(NEW, "s3");
-  assert.equal(await reloadPaused(e.file, NEW, "s3"), mem, "메모리와 파일이 같다");
+  // 접수 순서대로 판단 — 마지막 요청(재개)의 상태가 남는다(보정4, Master msg_4a76545c1d7f)
+  assert.equal(e.q.isPaused(NEW, "s3"), false);
+  assert.equal(await reloadPaused(e.file, NEW, "s3"), false, "메모리와 파일이 같다");
   await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 });
 
@@ -752,5 +753,78 @@ test("보정3: 멈춤 저장이 붙잡힌 동안 다른 저장(접수)은 확정
   assert.equal(e.q.isPaused(NEW, "s1"), true);
   assert.deepEqual(JSON.parse(e.writes[1]).paused, [{ site: NEW, scope: "s1" }], "확정 뒤의 접수 저장은 확정된 멈춤을 씀");
   assert.equal(await reloadPaused(e.file, NEW, "s1"), true);
+  await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+});
+
+// ── 보정 4(Master msg_4a76545c1d7f) — 같은 범위 멈춤·재개는 접수 순서대로 판단, 마지막 성공 요청의 상태가 남는다 ──
+test("보정4: 멈춤 저장이 붙잡힌 동안 보낸 재개는 멈춤이 확정된 뒤에 판단·응답하고, 최종 상태는 안 멈춤(메모리·재로드)", async () => {
+  const dir = await tmp();
+  let open;
+  const gateWrite = { promise: new Promise((r) => (open = r)) };
+  const e = await injected(dir, { gateWrite });
+  const order = [];
+  const p = e.q.setPaused(NEW, "s1", true).then((v) => (order.push(["pause", v]), v));
+  await sleep(10);
+  const r = e.q.setPaused(NEW, "s1", false).then((v) => (order.push(["resume", v]), v));
+  await sleep(20);
+  assert.deepEqual(order, [], "앞 멈춤이 끝나기 전에는 재개도 응답하지 않음");
+  open();
+  assert.equal(await p, true);
+  assert.equal(await r, false);
+  assert.deepEqual(order.map((x) => x[0]), ["pause", "resume"]);
+  assert.equal(e.q.isPaused(NEW, "s1"), false);
+  assert.equal(await reloadPaused(e.file, NEW, "s1"), false);
+  await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+});
+
+test("보정4: 정상→멈춤→재개는 안 멈춤, 멈춤→재개→멈춤은 멈춤 — 한꺼번에 보내도 마지막 요청대로", async () => {
+  const dir = await tmp();
+  const e = await injected(dir);
+  const a = await Promise.all([e.q.setPaused(NEW, "s1", true), e.q.setPaused(NEW, "s1", false)]);
+  assert.deepEqual(a, [true, false]);
+  assert.equal(await reloadPaused(e.file, NEW, "s1"), false);
+  const b = await Promise.all([e.q.setPaused(NEW, "s2", true), e.q.setPaused(NEW, "s2", false), e.q.setPaused(NEW, "s2", true)]);
+  assert.deepEqual(b, [true, false, true]);
+  assert.equal(e.q.isPaused(NEW, "s2"), true);
+  assert.equal(await reloadPaused(e.file, NEW, "s2"), true);
+  // 같은 상태 요청도 앞선 변경 뒤에 판단 — 멈춤, 멈춤이면 두 번째는 저장 없이 true
+  const before = e.writes.length;
+  const c = await Promise.all([e.q.setPaused(NEW, "s3", true), e.q.setPaused(NEW, "s3", true)]);
+  assert.deepEqual(c, [true, true]);
+  assert.equal(e.writes.length - before, 1, "두 번째 같은 상태 요청은 앞 확정 뒤 판단해 저장하지 않음");
+  await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+});
+
+test("보정4: 앞선 멈춤 저장이 실패하면 뒤따른 재개는 확정된 「안 멈춤」에서 판단해 성공, 이후 멈춤은 정상 확정", async () => {
+  const dir = await tmp();
+  const e = await injected(dir, { failRename: new Set([1]) });
+  const [p, r] = await Promise.allSettled([e.q.setPaused(NEW, "s1", true), e.q.setPaused(NEW, "s1", false)]);
+  assert.equal(p.status, "rejected");
+  assert.equal(p.reason.status, 500);
+  assert.equal(r.status, "fulfilled");
+  assert.equal(r.value, false);
+  assert.equal(e.q.isPaused(NEW, "s1"), false);
+  assert.equal(await e.q.setPaused(NEW, "s1", true), true);
+  assert.equal(await reloadPaused(e.file, NEW, "s1"), true);
+  await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+});
+
+test("보정4: 여러 범위 멈춤·재개와 접수를 섞어 보내도 범위별 마지막 요청대로, 접수는 따로 확정, 재로드 일치", async () => {
+  const dir = await tmp();
+  const e = await injected(dir);
+  await Promise.all([
+    e.q.setPaused(NEW, "s1", true),
+    e.q.add(req({ clientRequestId: "req-MX-00001", scope: "s1" })),
+    e.q.setPaused(NEW, "s2", true),
+    e.q.setPaused(NEW, "s1", false),
+    e.q.add(req({ clientRequestId: "req-MX-00002", scope: "s2" })),
+    e.q.setPaused(NEW, "s2", false),
+    e.q.setPaused(NEW, "s2", true),
+  ]);
+  assert.equal(e.q.isPaused(NEW, "s1"), false);
+  assert.equal(e.q.isPaused(NEW, "s2"), true);
+  assert.deepEqual(await e.reload(), ["req-MX-00001", "req-MX-00002"]);
+  assert.equal(await reloadPaused(e.file, NEW, "s1"), false);
+  assert.equal(await reloadPaused(e.file, NEW, "s2"), true);
   await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 });

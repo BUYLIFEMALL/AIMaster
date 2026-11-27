@@ -148,6 +148,29 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
     jobs = jobs.filter((j) => !drop.has(j.id));
   };
 
+  // 0.9.0(Master msg_4a76545c1d7f): 멈춤·재개 요청은 들어온 순서대로 하나씩 — 앞 요청이 확정·실패로 끝난 뒤에 다음 요청이 상태를 본다.
+  // (같은 범위 멈춤 저장이 도는 동안 재개가 확정 전 상태만 보고 바로 성공을 돌려주면, 뒤늦게 멈춤이 확정돼 마지막 요청과 반대가 됐다)
+  let pauseTurn = Promise.resolve();
+  /** setPaused의 한 차례 — 앞선 멈춤·재개가 모두 끝난 뒤 확정된 상태로 판단한다 */
+  const applyPause = async (site, scope, on) => {
+    assertOpen();
+    if (isPaused(site, scope) === !!on) return !!on;
+    // 저장이 성공해야 확정한다 — 그 전에는 목록·차례·다른 저장 어디에도 바뀐 멈춤이 보이지 않는다.
+    // 확정은 저장 약속에 가장 먼저 걸린 처리라 뒤따르는 다음 저장(두 틱 뒤 시작)보다 먼저 끝난다
+    const committed = save({ pause: { site, scope, on: !!on } }).then(
+      (out) => ((paused = out), true),
+      (e) => (log(e), false)
+    );
+    if (!(await committed)) throw Object.assign(new Error("멈춤 상태를 저장하지 못했습니다. 엔진 창을 확인해 주세요."), { status: 500 });
+    try {
+      onQueuedCancel({ site, scope });
+    } catch (e) {
+      log(e);
+    }
+    if (!on) void q.pump();
+    return !!on;
+  };
+
   const q = {
     /** 저장된 대기열 읽기 — 진행 중이던 작업은 엔진이 꺼져 끊긴 것이므로 「중단됨」 */
     async load() {
@@ -317,21 +340,9 @@ export function createQueue({ file, run, canRun = () => true, onFinished = () =>
     async setPaused(site, scope, on) {
       assertOpen();
       if (!site || !scope) throw Object.assign(new Error("범위가 올바르지 않습니다."), { status: 400 });
-      if (isPaused(site, scope) === !!on) return !!on;
-      // 저장이 성공해야 확정한다 — 그 전에는 목록·차례·다른 저장 어디에도 바뀐 멈춤이 보이지 않는다.
-      // 확정은 저장 약속에 가장 먼저 걸린 처리라 뒤따르는 다음 저장(두 틱 뒤 시작)보다 먼저 끝난다
-      const committed = save({ pause: { site, scope, on: !!on } }).then(
-        (out) => ((paused = out), true),
-        (e) => (log(e), false)
-      );
-      if (!(await committed)) throw Object.assign(new Error("멈춤 상태를 저장하지 못했습니다. 엔진 창을 확인해 주세요."), { status: 500 });
-      try {
-        onQueuedCancel({ site, scope });
-      } catch (e) {
-        log(e);
-      }
-      if (!on) void q.pump();
-      return !!on;
+      const turn = pauseTurn.then(() => applyPause(site, scope, !!on));
+      pauseTurn = turn.catch(() => {}); // 앞 요청이 실패해도 다음 요청은 그 뒤 확정된 상태에서 판단한다
+      return turn;
     },
 
     /** 대기 중이면 바로 빼고, 만드는 중이면 기다리기를 멈춘다(음악 엔진 안에서는 그 곡이 끝까지 만들어질 수 있음). */
