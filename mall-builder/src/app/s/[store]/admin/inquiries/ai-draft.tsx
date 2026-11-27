@@ -24,7 +24,7 @@ export default function AiInquiryDraft({ slug, inquiryId }: { slug: string; inqu
 
   return (
     <div ref={box} className="basis-full text-xs" data-ai-inquiry>
-      <button type="button" onClick={ask} disabled={pending} className="rounded border border-violet-300 bg-violet-50 px-2 py-1 text-violet-800 disabled:opacity-50">
+      <button type="button" onClick={ask} disabled={pending} className="inline-flex min-h-11 items-center rounded border border-violet-300 bg-violet-50 px-3 py-2 text-violet-800 disabled:opacity-50">
         {pending ? "초안 만드는 중…" : "🤖 AI 답변 초안"}
       </button>
       {result && !result.ok && (

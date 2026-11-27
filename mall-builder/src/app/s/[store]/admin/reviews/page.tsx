@@ -27,7 +27,7 @@ export default async function AdminReviewsPage({ params, searchParams }: { param
           <li key={r.id} className={`px-3 py-3 ${r.is_hidden ? "bg-gray-50 text-gray-500" : ""}`}>
             <p className="flex flex-wrap items-center gap-2">
               <span className="text-amber-500">{stars(r.rating)}</span>
-              <Link href={`/s/${store.slug}/p/${r.product_id}#reviews`} className="font-medium underline">{r.product?.name ?? "(상품 없음)"}</Link>
+              <Link href={`/s/${store.slug}/p/${r.product_id}#reviews`} className="inline-flex min-h-11 items-center font-medium underline">{r.product?.name ?? "(상품 없음)"}</Link>
               <span>{r.customer?.name ?? "유저"}</span>
               <span className="text-xs text-gray-400">{formatDateTime(r.created_at)}</span>
               {r.is_hidden && <span className="rounded bg-gray-200 px-1.5 text-xs">숨김</span>}

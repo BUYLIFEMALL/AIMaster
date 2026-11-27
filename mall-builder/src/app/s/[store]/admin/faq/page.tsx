@@ -55,7 +55,7 @@ export default async function AdminFaqPage({ params, searchParams }: { params: P
                 </summary>
                 <div className="mt-2 space-y-2">
                   <FaqForm slug={store.slug} faq={f} />
-                  <DeleteButton name={f.question} noun="FAQ" action={deleteFaqAction.bind(null, store.slug, f.id)} />
+                  <DeleteButton name={f.question} noun="FAQ" action={deleteFaqAction.bind(null, store.slug, f.id)} buttonClassName="inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-red-200 px-3 py-2 text-xs text-red-700" />
                 </div>
               </details>
             </li>

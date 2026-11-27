@@ -52,7 +52,7 @@ export default async function AdminNoticesPage({ params, searchParams }: { param
                 </summary>
                 <div className="mt-2 space-y-2">
                   <NoticeForm slug={store.slug} notice={n} />
-                  <DeleteButton name={n.title} noun="공지" action={deleteNoticeAction.bind(null, store.slug, n.id)} />
+                  <DeleteButton name={n.title} noun="공지" action={deleteNoticeAction.bind(null, store.slug, n.id)} buttonClassName="inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-red-200 px-3 py-2 text-xs text-red-700" />
                 </div>
               </details>
             </li>
