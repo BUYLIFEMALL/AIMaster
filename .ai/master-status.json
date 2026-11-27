@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T07:49:52.558Z",
+  "checkedAt": "2026-11-27T07:51:09.882Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -8121,8 +8121,8 @@
       "title": "뮤직비디오 보관함 한글 다운로드 파일명 격리 검수",
       "status": "reviewing",
       "delivery": "isolated_edge_and_single_path_patch_verified_local_queue",
-      "next": "SNS 사이드바 공유 해제 뒤 MVS 한 경로 로컬 반영을 검토한다. 실제 운영의 서명·헤더와 300MB 검수는 별도다.",
-      "evidence": "msg_ee71a7ffe0ef, existing v1.33 archive report .ai/results/MOV-MVS-ARCHIVE-300-RELEASE-PREP-CC-MOVIE-01.md describes percent-encoded Hangul on actual download. No duplicate dispatch. msg_b530b9ade24b. report 7559c38f9 SHA-256 62d9be01b82dc6547eba3834c30604f570123b847724705e8b1e50e583524ef3, release c42958639 verified. Exact Edge synthetic name and 24B equal, 8/8. Patch 87930ad82942ff3f98e990048ce7170d5680ba5145af3fbdfdf89ee42ae3d8dd, list and Edge JSON confirmed, strict apply check and clean current source. Base 0e49b74604f73ad884c7d3fddd1cff74ada8cd6c → result 45d64c24b25e4946b4e94b2a42f034229f883924."
+      "next": "AIF 단계 C의 공유 점유 해제 뒤 한 경로 로컬 반영을 등록한다. 운영 300MB와 다운로드 응답 검수는 후속이다.",
+      "evidence": "msg_ee71a7ffe0ef, existing v1.33 archive report .ai/results/MOV-MVS-ARCHIVE-300-RELEASE-PREP-CC-MOVIE-01.md describes percent-encoded Hangul on actual download. No duplicate dispatch. msg_b530b9ade24b. report 7559c38f9 SHA-256 62d9be01b82dc6547eba3834c30604f570123b847724705e8b1e50e583524ef3, release c42958639 verified. Exact Edge synthetic name and 24B equal, 8/8. Patch 87930ad82942ff3f98e990048ce7170d5680ba5145af3fbdfdf89ee42ae3d8dd, list and Edge JSON confirmed, strict apply check and clean current source. Base 0e49b74604f73ad884c7d3fddd1cff74ada8cd6c → result 45d64c24b25e4946b4e94b2a42f034229f883924. Sidebar released, C exact eleven-file shared scope takes next slot. MVS one-file candidate kept in queue."
     },
     {
       "task_id": "MOV-M4-WASM-ADMIN-MP4-VERIFICATION",
@@ -8344,11 +8344,11 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AIF 단계 C 저장·영상·삭제 11경로 격리 검수",
-      "status": "reviewing",
-      "delivery": "eleven_path_typecheck_and_80_targeted_cases_verified_waiting_sidebar_release",
+      "status": "in_progress",
+      "delivery": "eleven_path_local_scope_registered_after_sidebar_release",
       "scopeRef": "ai-influencer-studio src/app/api/{history,video-ai}/route.ts, src/lib/{historyStore,generatedHistory,generatedHistoryDeps}.ts, src/lib/video/aiVideo.ts, src/components/InfluencerStudio.tsx, tests/{historyRetention,historyThumb,generatedHistory,videoLibrary}.test.mjs",
-      "next": "Sidebar 한 경로 반영·해제를 먼저 회수한다. C의 11경로 기준을 재확인하고 변경된 앱 트리의 새 최종 지문을 고정한 뒤 공유 반영을 검토한다. 운영 가동은 별도다.",
-      "evidence": "AIF staged sequence msg_4e5eb060f8ff. B exact baseline f0753f873ab17a51ae8ef2ea8c15eb8f9396ce7c and source notice zero. Sent msg_a5b19f4581b7. msg_ef224a636ca9 exact LF patch 531e486ebcce06dd867b9cea0816d72125690226c170474750f49f978c0c3b96 and report 933a96d0096a2cc7aacb3bbe857a15cebde61e473a26ae5445adc3be2ab5f1df verified; TypeScript 0, native TAP 74/74 SHA 71eae604aeb7656aab89b10c7995bc79f4e541636f0ef681e075d1c7e30cb099, video 6/6 SHA 34aa5a6441ef8812ccf678435e26eee0c31c8db0159108051f07bc5b9bfd3362. Exact current scoped strict apply check. Old prospective C app tree 93d0580965562850906aae7f791f9543d39eaa9c under pre-Sidebar basis only."
+      "next": "SNS가 현재 기준과 다른 작성자·공유 점유를 재확인하고 정확 11경로의 로컬 커밋·새 앱 트리·해제를 보고한다. SQL·D·운영은 제외다.",
+      "evidence": "AIF staged sequence msg_4e5eb060f8ff. B exact baseline f0753f873ab17a51ae8ef2ea8c15eb8f9396ce7c and source notice zero. Sent msg_a5b19f4581b7. msg_ef224a636ca9 exact LF patch 531e486ebcce06dd867b9cea0816d72125690226c170474750f49f978c0c3b96 and report 933a96d0096a2cc7aacb3bbe857a15cebde61e473a26ae5445adc3be2ab5f1df verified; TypeScript 0, native TAP 74/74 SHA 71eae604aeb7656aab89b10c7995bc79f4e541636f0ef681e075d1c7e30cb099, video 6/6 SHA 34aa5a6441ef8812ccf678435e26eee0c31c8db0159108051f07bc5b9bfd3362. Exact current scoped strict apply check. Old prospective C app tree 93d0580965562850906aae7f791f9543d39eaa9c under pre-Sidebar basis only. msg_a63c92acea74 confirms exact eleven bases unchanged after menu. Master strict current --directory apply check and 11-path diff verified on c92d1201c923afc988faa9a65f1f5b226805c25b; prospective result 6b51f82f773c35872d3f506a7439bffff9b4218d. Same fixed LF evidence and TypeScript/tests already recorded."
     },
     {
       "task_id": "MOV-AVS-AIF-SOURCE-REF-ISOLATED-ROUTE",
@@ -8588,11 +8588,11 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AIF 사이드바 캐릭터 생성/관리 한 줄 로컬 반영",
-      "status": "reviewing",
-      "delivery": "one_path_commit_observed_release_report_pending",
+      "status": "done",
+      "delivery": "exact_one_line_shared_commit_and_release_verified",
       "scopeRef": "ai-influencer-studio/src/components/Sidebar.tsx only",
-      "next": "공유 Git 및 TypeScript 근거 확인. 담당의 반영·해제 보고 및 현재 v1.41만의 운영 소스 기준을 대조한다.",
-      "evidence": "msg_997c88619c74. Strict apply check and exact one-line diff. Base 7ee04a072f627f1f6b3f483f36f35398c9fc4c1e, result 6d9c4202e4f027d4b1bbd396c90be16ee062983d, patch SHA d98e63bcdd060271813084cd335a2d70d710313c5eb7ed794a82b236aa913809. Source notice zero. Follow-up msg_f9d539f037c3. msg_34d1dee27a0d isolated noEmit passed and B+menu expected app tree c92d1201c923afc988faa9a65f1f5b226805c25b, confirmed current Git with Sidebar result 6d9c4202e4f027d4b1bbd396c90be16ee062983d. Shared release report pending. C after menu prospective tree 6b51f82f773c35872d3f506a7439bffff9b4218d; v1.41 release assembly remains gated.",
+      "next": "기존 v1.41의 소스에서 한 줄 전용 배포 후보의 읽기 대조를 준비한다. 운영 전환은 별도다.",
+      "evidence": "msg_997c88619c74. Strict apply check and exact one-line diff. Base 7ee04a072f627f1f6b3f483f36f35398c9fc4c1e, result 6d9c4202e4f027d4b1bbd396c90be16ee062983d, patch SHA d98e63bcdd060271813084cd335a2d70d710313c5eb7ed794a82b236aa913809. Source notice zero. Follow-up msg_f9d539f037c3. msg_34d1dee27a0d isolated noEmit passed and B+menu expected app tree c92d1201c923afc988faa9a65f1f5b226805c25b, confirmed current Git with Sidebar result 6d9c4202e4f027d4b1bbd396c90be16ee062983d. Shared release report pending. C after menu prospective tree 6b51f82f773c35872d3f506a7439bffff9b4218d; v1.41 release assembly remains gated. msg_94bfc26b741e verified exact one path f6e51154a3b3ef21e2d8564bfbae707b3bde8571, app tree c92d1201c923afc988faa9a65f1f5b226805c25b and target blob, clean and release.",
       "sha": "f6e51154a3b3ef21e2d8564bfbae707b3bde8571"
     },
     {
