@@ -3524,3 +3524,6 @@ SNS reports production `member_posted_assets` has 0 rows, so no current bucket-w
 - Music 요청 msg_6bcc9fb07047에 대해 current HEAD 6eb3a8c43의 engine tree 836490f41f5f0170c30e1764126d6d2ab9726850와 helper tree 0ecc0e330f5ed500fe724999159fd2371c79b8ad를 확인했다. 요청 root HEAD 8e645862e47266689ca4381dc6f0acd33509cdd9 이후 engine 경로 diff는 없고, 제안된 src/main.mjs·src/startup.mjs·src/bootRecovery.mjs·tests/startup.test.mjs·tests/bootRecovery.test.mjs·tests/startupPort.test.mjs 여섯 파일도 clean이다.
 - 다만 .ai/FILE_OWNERSHIP.md와 docs/ACTIVE_WORK.md에 각각 SNS/Workspace 등 다른 세션 변경이 있어 점유표 등록을 위해 이를 편집하지 않았다. 따라서 여섯 파일의 코드 편집은 보류하고, 두 공용 원장이 안전하게 갱신된 뒤 정확한 범위를 등록·재확인하는 재개조건을 지정했다.
 - Orca reply msg_06c616dd36f0으로 기준 후보와 범위를 회신했으나 발신 terminal이 live terminal-only라 메시지 지속성이 보장되지 않는다는 경고가 반환됐다. 재전송하지 않았으며 수신/수락은 미확인이다. 구현·시험·제품 쓰기·프로세스 종료·설치·배포는 없었다.
+
+- 2026-11-27 11:08 KST: Music 읽기 전용 Phase 2 계획 msg_f2e5e82d870e를 검토했다. listening 회차·소유 확인·bootRecovery 판정 후 초기화, recursive mkdir을 소유 증명으로 오인하지 않음, 포트 종료 후 늦은 성공 폐기, 복구 미주입/실패 시 보류, 메모리 대역 시험만 허용하는 설계는 기존 조건에 부합해 설계안으로 수락했다.
+- 대상 여섯 제품/시험 파일은 여전히 clean하지만 .ai/FILE_OWNERSHIP.md와 docs/ACTIVE_WORK.md는 다른 세션 변경으로 dirty다. 코드·시험 착수는 두 원장에 범위를 등록하고 Master가 재확인할 때까지 보류한다. Master 회신 msg_cfa3d0678b97에도 terminal-only 비지속 전달 경고가 있어 수신 확인은 미상이며 재전송하지 않았다.

@@ -8187,12 +8187,12 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-MASTER-01",
       "status": "blocked",
-      "delivery": "terminal_only_response_sent_ack_unconfirmed",
+      "delivery": "read_only_plan_accepted_reply_terminal_only_ack_unconfirmed",
       "title": "ENGINE-089 Phase 2 startup/recovery guard",
       "sha": "6eb3a8c43",
       "scopeRef": "free-music-studio/engine/src/{main,startup,bootRecovery}.mjs; free-music-studio/engine/tests/{startup,bootRecovery,startupPort}.test.mjs; engine tree 836490f41f5f0170c30e1764126d6d2ab9726850; helper tree 0ecc0e330f5ed500fe724999159fd2371c79b8ad",
-      "next": "Wait for .ai/FILE_OWNERSHIP.md and docs/ACTIVE_WORK.md to become safely editable, register exact six paths, recheck clean status/diff, and obtain owner acknowledgement before editing. Do not run tests until an authorized candidate exists. No member data, real writer/folder/config mutation, process termination, Mac APFS, packaging/install or release.",
-      "evidence": "owner msg_6bcc9fb07047; Master reply msg_06c616dd36f0 (terminal-only delivery warning; receipt unconfirmed); HEAD 6eb3a8c43; engine 836490f41f5f0170c30e1764126d6d2ab9726850; helper 0ecc0e330f5ed500fe724999159fd2371c79b8ad; target git status clean"
+      "next": "Master accepted the read-only plan only. Exact six-path registration in .ai/FILE_OWNERSHIP.md and docs/ACTIVE_WORK.md and Master recheck are still required before any product edit/test; both shared ledgers are dirty from other sessions.",
+      "evidence": "owner msg_6bcc9fb07047; Master reply msg_06c616dd36f0 (terminal-only delivery warning; receipt unconfirmed); HEAD 6eb3a8c43; engine 836490f41f5f0170c30e1764126d6d2ab9726850; helper 0ecc0e330f5ed500fe724999159fd2371c79b8ad; target git status clean; owner plan msg_f2e5e82d870e; Master design-only acceptance msg_cfa3d0678b97 (terminal-only delivery warning; receipt unconfirmed)"
     }
   ],
   "programOverrides": [
@@ -12030,20 +12030,19 @@
     "outsideTurnAutomaticChecks": "configured_current_master_message",
     "messageCollection": "Orca 알림이 지정한 check만 실행, 메시지 소비용 주기 스크립트 없음",
     "lastInspection": {
-      "at": "2026-11-27T02:06:44Z",
+      "at": "2026-11-27T02:08:55Z",
       "timezone": "Asia/Seoul",
-      "trigger": "Music owner request msg_6bcc9fb07047; Master replied msg_06c616dd36f0.",
-      "scope": "Read-only reconciliation of ENGINE-089 Phase 2 proposal, candidate engine/helper trees, six requested product/test paths, active ownership records, target path diffs, and delivery state.",
+      "trigger": "Music report msg_f2e5e82d870e after Master file-reservation review.",
+      "scope": "Master read-only review of Music Phase 2 sequence and fail-closed test plan; rechecked fixed engine tree, six target paths, dirty shared ledgers, and reply delivery.",
       "evidence": [
-        "Current HEAD 6eb3a8c43; engine tree 836490f41f5f0170c30e1764126d6d2ab9726850 and owner-helper tree 0ecc0e330f5ed500fe724999159fd2371c79b8ad match the request. Engine diff from reported root 8e645862e47266689ca4381dc6f0acd33509cdd9 is empty.",
-        "Six proposed paths are clean and no active ownership entry for the proposed Phase 2 scope was found.",
-        ".ai/FILE_OWNERSHIP.md and docs/ACTIVE_WORK.md are dirty from other sessions; their exact diffs were preserved and not edited, so the required canonical reservation cannot yet be registered.",
-        "Reply msg_06c616dd36f0 names fixed candidate and six-file scope, with code edits held until both shared ledgers can be updated and rechecked. Orca warned the recipient is a live terminal-only mailbox; durable delivery and receipt are unconfirmed. No retry was made.",
-        "No code, tests, build, packaging, install, product writer, process termination, Mac APFS, or release action was performed."
+        "Music delivered read-only plan msg_f2e5e82d870e: listening-round validity, ownership confirmation, bootRecovery decision, then existing initialization; recursive mkdir is not ownership proof; late completion after port close is discarded; bootRecovery absence/failure holds; tests use in-memory/source-segment doubles only.",
+        "Master verified engine tree 836490f41f5f0170c30e1764126d6d2ab9726850 and all six candidate paths clean. Shared .ai/FILE_OWNERSHIP.md and docs/ACTIVE_WORK.md remain dirty from other sessions.",
+        "Master accepted the plan as design only and replied msg_cfa3d0678b97. Orca again warned that delivery is terminal-only and non-durable; reply receipt remains unconfirmed.",
+        "No source edits or tests were performed; code start remains blocked until exact paths are safely registered in both shared ledgers and Master rechecks."
       ],
-      "judgment": "Candidate is technically fixed and target files are free, but canonical ownership registration is blocked by other-session edits to the shared ledgers. Treat Phase 2 as blocked and do not start code edits until those ledgers can safely be updated and the recipient confirms the scope.",
-      "nextAction": "After the existing dirty ledger edits are resolved, register exactly the six approved paths, recheck status/diff, then confirm scope and authorize the bounded startup/recovery guard implementation. Require fixed candidate report and separate independent QA before product integration acceptance.",
-      "unverified": "Reply receipt/owner acknowledgement; when other-session dirty changes to FILE_OWNERSHIP and ACTIVE_WORK will clear; implementation correctness and QA."
+      "judgment": "The read-only sequence and fail-closed behavior align with existing ENGINE-089 acceptance constraints. Accept design only; keep implementation and tests blocked by missing canonical reservation.",
+      "nextAction": "Wait for safe registration of exactly six target paths in FILE_OWNERSHIP and ACTIVE_WORK, then recheck path diffs and confirm before code/test work. Keep Windows real writer/process work, Mac APFS, packaging/install, and release separate.",
+      "unverified": "Master reply receipt/owner acknowledgement; timing of shared ledger availability; eventual implementation and independent QA."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
@@ -12806,10 +12805,10 @@
     },
     {
       "owner": "CC-MUSIC-01",
-      "state": "ENGINE-089 Phase 2 fixed candidate verified, but six-file reservation and code edit are blocked because shared FILE_OWNERSHIP/ACTIVE_WORK are dirty from other sessions. Master reply sent terminal-only; receipt unconfirmed. Product Phase2, Mac APFS and independent acceptance remain open.",
-      "next": "Wait for safe shared-ledger edit and owner acknowledgement; then register exactly six files, recheck, and proceed only within guarded startup/recovery scope.",
-      "evidence": "msg_705a379f8cea / 37bd270a1 / msg_cc756826899a / msg_0d3d92fdb790; msg_0b85d3b740bb; msg_1a0ba5656dde / 07bd1b8aa; msg_6bcc9fb07047 / msg_06c616dd36f0 / current engine 836490f41f5f0170c30e1764126d6d2ab9726850 / helper 0ecc0e330f5ed500fe724999159fd2371c79b8ad",
-      "reviewedAt": "2026-11-27T02:06:44Z",
+      "state": "ENGINE-089 Phase 2 read-only startup/recovery plan received and accepted as design only; exact six-file reservation and implementation remain blocked by dirty shared ownership ledgers. Master reply delivery terminal-only/unconfirmed.",
+      "next": "Wait until exact six paths can be registered safely in both shared ledgers; then request Master recheck before any source edits/tests.",
+      "evidence": "msg_705a379f8cea / 37bd270a1 / msg_cc756826899a / msg_0d3d92fdb790; msg_0b85d3b740bb; msg_1a0ba5656dde / 07bd1b8aa; msg_6bcc9fb07047 / msg_06c616dd36f0 / current engine 836490f41f5f0170c30e1764126d6d2ab9726850 / helper 0ecc0e330f5ed500fe724999159fd2371c79b8ad; plan msg_f2e5e82d870e / design acceptance reply msg_cfa3d0678b97 (terminal-only, receipt unconfirmed)",
+      "reviewedAt": "2026-11-27T02:08:55Z",
       "evidenceLevel": "Master read-only reconciliation; owner reports and runtime/approval gates explicitly distinguished."
     },
     {
