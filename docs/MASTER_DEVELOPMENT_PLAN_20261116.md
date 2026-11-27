@@ -3530,3 +3530,9 @@ SNS reports production `member_posted_assets` has 0 rows, so no current bucket-w
 
 - 2026-11-27 11:13 KST: 사용자 요청으로 Music 최신 transcript/task/role queue/파일 상태 확인. Worker-read ctx_9eabc7dc3009에서 Master 설계 수락 reply msg_cfa3d0678b97를 Music이 읽고 확인한 기록을 확인해 수신을 확정했다. Phase 2 계획은 설계만 수락됐으며 구현 task·코드 결과는 없다.
 - ENGINE-089 tree 836490f41과 여섯 대상 파일의 clean 상태는 유지된다. .ai/FILE_OWNERSHIP.md와 docs/ACTIVE_WORK.md는 타 세션 변경으로 계속 dirty라 점유 등록과 구현 착수는 여전히 막혀 있다. 두 원장을 안전하게 갱신하고 Master가 재확인한 뒤에만 bounded task를 열기로 했다.
+
+- 2026-11-27 11:15 KST: Video 담당 보고 msg_3d020c168126의 MVS 고정 후보를 읽기 전용 대조했다. 현재 HEAD 3773896de의 music-video-studio 트리 66d2627은 고정 f5d8b3489 후보 앱 트리와 일치한다. 별도 미커밋 music-video-studio/src/app/(dashboard)/guide/page.tsx 2줄은 가격 안내와 300MB 보관함 문구 변경이며 현재 ACTIVE_WORK/FILE_OWNERSHIP에 해당 경로의 점유 등록이 보이지 않는다.
+- 이 안내 파일을 고정 후보에 포함하거나 stage/수정하지 않았다. Video 담당은 새 실행 요청·추가 build/upload가 없다고 보고했다. 미배포 경계와 별도 test-account/운영 승인 게이트는 그대로 유지한다. 안내 변경은 주인·범위 등록 후 따로 대조한다.
+
+- 2026-11-27 11:18 KST: Video 담당 msg_3d020c168126와 후속 Design 커밋을 대조했다. 당시 f5d8b3489의 앱 트리 66d2627은 당시 HEAD와 같았으나, 이후 29493180e가 여섯 영상·음악 매뉴얼을 갱신하며 music-video-studio 가이드 두 FAQ를 변경했다. 현재 앱 트리는 0d921cad이고 f5d8 후보 QA를 이 트리로 확장하지 않는다.
+- Gemini 엔진/5~10초 예상비용 문구와 300MB·일반회원 30일 보관 문구만 실제 UI·구현·승인 정책과 읽기 전용 대조하도록 Movie에 지시했다(msg_34a76bc29093). Orca terminal-only 전달 경고가 있어 수신·수락 미확인. 편집·시험·빌드·업로드·배포는 수행하지 않았다.

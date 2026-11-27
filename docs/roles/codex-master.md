@@ -237,3 +237,7 @@
 - 2026-11-27 11:08 KST: Music Phase 2 읽기 전용 계획 msg_f2e5e82d870e 설계 수락. 회신 msg_cfa3d0678b97 terminal-only 경고/수신 미확인. FILE_OWNERSHIP·ACTIVE_WORK 타 세션 dirty 지속, 6경로 등록 및 Master 재확인 전 코드·시험 보류.
 
 - 2026-11-27 11:13 KST: Music task/worker/파일 확인. ctx_9eabc7dc3009 liveness live, 현재 scope task 41054405ff0d complete. transcript에서 설계 수락 msg_cfa3d0678b97 수신 확인; 코드 task/result 없음. 두 공유 점유표 dirty라 등록·착수 보류.
+
+- 2026-11-27 11:15 KST: Video msg_3d020c168126 대조. MVS f5d8b3489 앱 트리와 현재 66d2627 일치; music-video-studio guide/page.tsx에는 별도 2줄 미커밋, 정확한 점유 행 없음. 고정판에 혼합하지 않고 보존; 새 실행/추가 build·upload 0, 승인 게이트 유지.
+
+- 2026-11-27 11:18 KST: Video msg_3d020c168126 후 Design 29493180e가 MVS guide 두 FAQ를 갱신, app tree 66d2627→0d921cad. 기존 f5d8 QA 범위 유지. 비용·300MB/30일 주장만 읽기 대조 요청 msg_34a76bc29093(terminal-only, 수신 미확인).
