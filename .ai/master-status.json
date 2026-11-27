@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T16:33:30.415Z",
+  "checkedAt": "2026-11-27T16:38:58.322Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -24,7 +24,7 @@
       "status": "done",
       "delivery": "admin_checked_candidate_current_queue_and_rollback",
       "sha": "20e54be85",
-      "next": "ENGINE-091-ADMIN-INSTALL-QA 결정 대기.",
+      "next": "ENGINE-091-ADMIN-INSTALL-QA 사용자 승인 뒤 Admin 단독 수락.",
       "evidence": "msg_8f7e3b3da346 → msg_c7f34599353b → msg_0def7f58641d, .ai/results/ENGINE-091-ADMIN-PREFLIGHT.md. 공유 SHA와 서명 없음, 0.9.0 ready·paired·CUDA 31 기능, 활성 0, 복귀 EXE 공유/로컬 동일. 같은 appId로 병렬 불가. 설치·중지 0."
     },
     {
@@ -33,11 +33,11 @@
       "owner": "CX-QA-ADMIN-01",
       "reviewer": "CX-MASTER-01",
       "title": "AdminPC 0.9.1 실제 설치 검수",
-      "status": "waiting_human",
-      "delivery": "scoped_install_choice_requested",
+      "status": "in_progress",
+      "delivery": "owner_approved_music_delivered_admin_acknowledged",
       "sha": "20e54be85",
-      "next": "A 기존 Admin 설치 1회 교체 또는 B 분리 Windows 지정. 승인 뒤 유휴·백업·복귀 재확인.",
-      "evidence": "관리자 요청 242cd000-2c58-4d9b-bea1-3f827cd915b6. 새 폴더 표시, 기존 두 앱과 데이터·상태 창 확인. 운영 공개는 별도."
+      "next": "Admin이 설치 직전 유휴·백업·두 앱 기준·복귀본을 확보하고 승인 1회 실행. 실제 결과와 로그 회수 후 Master 판정.",
+      "evidence": "관리자 요청 242cd000-2c58-4d9b-bea1-3f827cd915b6. 새 폴더 표시, 기존 두 앱과 데이터·상태 창 확인. 운영 공개는 별도. CMD-20261128-012. 사용자 질문 창 「덮어 설치 승인」 Music 전언 msg_d0d04f383716. 이전 결정 요청 242cd000 처리 완료. Music 기존 전달 msg_05c227a88727 → Admin 수락 msg_978ed249b799, Master 수신 msg_4c993a1944a5. 동일 Admin 설치 한 회, folderShown 마스킹·이전 출처·두 앱 연결·장부/상태·ego lite·로컬 그림 1장 이내, 실패 시 고정 0.9.0 복귀. 실제 설치/시험 결과 미수신, 중복 설치 지시 0."
     },
     {
       "task_id": "FREE-IMAGE-V112-PRODUCTION",
@@ -13647,12 +13647,6 @@
   ],
   "humanActions": [
     {
-      "condition": "AdminPC 0.9.1 설치 검수 방식",
-      "action": "수정 요청함 242cd000-2c58-4d9b-bea1-3f827cd915b6에서 기존 설치 1회 교체 또는 분리 Windows를 결정.",
-      "recommendation": "A 기존 0.9.0 복귀본·유휴·백업 재확인 뒤 동일 AdminPC 한 회. 공개·실비·모델 이동 제외.",
-      "evidence": "ENGINE-091-ADMIN-PREFLIGHT / msg_0def7f58641d"
-    },
-    {
       "condition": "AI 업무 플래너 v1.16 보안 패치 배포 승인",
       "action": "수정 요청함 3efe8a3c-adb0-4b77-a48b-521ba9e7dd01에서 Vercel 운영 빌드 1회 여부 결정.",
       "recommendation": "Claude-workspace에 보안 lock/패키지와 버전만 한 회 허용. 재시도·다른 기능·DDL 제외.",
@@ -14589,10 +14583,10 @@
     },
     {
       "owner": "CC-MUSIC-01",
-      "state": "0.9.1 공유 4경로·Windows 후보 1회 완료.",
-      "next": "Admin 기존 설치 교체 방식 결정 대기.",
-      "evidence": "20e54be85 / msg_fbde12bb35f2 / 242cd000-2c58-4d9b-bea1-3f827cd915b6",
-      "reviewedAt": "2026-11-27T16:33:30.415Z",
+      "state": "0.9.1 후보 1회 완료, 사용자 Admin 덮어 설치 승인 및 수락 연결.",
+      "next": "Admin 한 회 설치·검수 결과 회수. 공개 별도.",
+      "evidence": "msg_d0d04f383716 / msg_05c227a88727 / msg_978ed249b799 / msg_4c993a1944a5",
+      "reviewedAt": "2026-11-27T16:38:58.322Z",
       "evidenceLevel": "Master가 원본·메시지·주소와 작업 실행 증거를 각각 대조했다."
     },
     {
@@ -14674,10 +14668,10 @@
     },
     {
       "category": "음악",
-      "stage": "엔진 0.9.1 Mac 독립·Windows 설치 후보 완료. 공개 0.9.0.",
-      "next": "Admin 실제 설치 242cd000 결정 대기.",
+      "stage": "0.9.1 후보로 Admin 한 회 덮어 설치 승인·수락, 공개 0.9.0.",
+      "next": "실제 설치/기존 두 앱과 새 폴더 표시 확인 뒤 Master 판정.",
       "coordinator": "Music·Movie / Master",
-      "reviewedAt": "2026-11-27T16:33:30.415Z"
+      "reviewedAt": "2026-11-27T16:38:58.322Z"
     },
     {
       "category": "영상",
