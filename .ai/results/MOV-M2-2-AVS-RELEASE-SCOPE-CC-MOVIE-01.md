@@ -35,3 +35,12 @@
 - 실제 Edge 전체 편집 화면의 측정·중복 클릭·후속 표시 `cb294cd52405620fb6a73714784504433eef9b69`. ZIP `MOV-AVS-M22-ISOLATED-e93564135.zip`, SHA-256 `9763f51d4dbf825acdc11cf4def148a499e69f38efe5ae6ccdd0a5260b977d22`.
 - 실제 Edge의 로컬 저장·재열기 `43087ac09ce0858203bf2aba79124b88525c4d70`. ZIP `MOV-AVS-M22-SAVE-REOPEN-e93564135.zip`, SHA-256 `33abd07a6f07d353244c189ccf6eb882be3bc3b4a27df0e999f3eb7dcea501cf`. 두 ZIP은 `D:/VideoQA/20261127`에 있으며 이번에 지문을 재확인했다. [기존 검수 기록](MOV-M2-2-TRACK-LIVE-QA-PREP-CC-MOVIE-01.md)
 - 이번 범위는 읽기·파일 지문 대조다. 기존 Edge와 다른 기능 시험은 실행하지 않았고 제품·운영·빌드·배포를 변경하지 않았다.
+
+## 실제 운영 원본과 8경로 임시 후보
+
+2026-11-27 · Master `msg_c95054b6986d` · 착수 `msg_4e9eec9fb55b` · 문서 점유 `4dde56181`.
+
+- 운영 배포 `dpl_DJdn1HC73Uhf5XmcZvugRAb9Go5M`의 전체 목록 251개 가운데 업로드 소스 `src/` 185개의 원본 지문을 확인했다. 배포 기록 `2cad0a4e19ce26e71cdd504393ab677cf560ac84`와 164개는 바이트가 같고 20개는 줄바꿈만 달랐다. 나머지 한 개는 Git에 없는 `tsconfig.tsbuildinfo`다. 세부 검증을 위해 편집 화면·타임라인·편집 프로젝트 API·저장 로직·컷 계획·내레이션·패키지 파일 등 기준 파일 10개를 Vercel 원본 API에서 받아 바이트 일치를 별도로 확인했다. 위 표의 신규 5경로는 운영 업로드 목록에 없었다. [Vercel 배포 파일 목록](https://vercel.com/docs/rest-api/deployments/list-deployment-files) · [Vercel 원본 파일 조회](https://vercel.com/docs/rest-api/deployments/get-deployment-file-contents)
+- 운영 업로드 바이트에 맞춘 임시 사본에 `e93564135af3bd4c383f5a58996556dd47c9cda2`의 고정 blob 8개를 적용했다. 경로별 SHA-256 대조에서 기존 3개 수정·신규 5개 추가·삭제 0개로 확인했다. 실제 운영의 줄바꿈과 `tsconfig.tsbuildinfo`를 사본에 유지했다. 앞 절의 `8fec16ccefda65917db4313bca1cc535dea48b7c`는 Git 기록을 기준으로 조립한 비교용 트리 지문이다.
+- 임시 후보에서 대시보드 편집 화면·저장/불러오기 API·고정 8개 경로가 참조하는 모듈 48개와 파일별 import 참조 110개를 TypeScript 구문 분석으로 따라갔다. 누락 경로 0개다. 외부 패키지 12개는 운영 `package.json`과 잠금 파일에 선언돼 있다. 운영 `clipPlan.ts`의 `toEdl`·`edlTc`는 검수 고정본과 일치했다. 패널 연결, 원음·내레이션 볼륨 저장·정규화·재열기·미리보기 적용 경로를 확인했다. 기본 볼륨은 100%이고 명시한 0%는 유지된다.
+- 경로와 파일 SHA-256을 정렬한 JSON 배열의 SHA-256은 운영 소스 185개 `83bfa430eede2ff38807183a1f2404853c75f5630d5dd0486f98f612a353a053`, 임시 후보 190개 `8649a52661e13265299d1353a1a1f5dacef1f2509bb094c8487bf381c4fbe206`이다. 이번 임시 후보는 정적으로 검증했다. 실제 Edge는 앞 절의 전체 고정판에서 검수했다. 이번에 실행한 빌드·렌더·배포·운영 쓰기는 없다.
