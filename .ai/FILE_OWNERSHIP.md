@@ -1990,3 +1990,4 @@ BLOG-AGENT-SHARED-MATERIALS-APPLY / Claude-blog(CC-BLOG-01 claude-win-sdp) 등�
 BLOG-AGENT-SHARED-MATERIALS-APPLY / Claude-blog(CC-BLOG-01) 해제: 5e2aa7574(8경로, 앱 트리 dbaf18e6), supabase/.temp 그대로. 빌드·배포·푸시·DB 0.
 AGENT-PPLX-TIER-AGENT-APPLY / Claude-blog(CC-BLOG-01 claude-win-sdp) 등록: Master msg_746e2bb0d1a0. naver-blog-agent/ 정확 6경로(.ai/handoffs/AGENT-PPLX-TIER-AGENT/paths.txt)만, 패치 7c78b185…, 기준 앱 트리 dbaf18e6 → 394601be. 공용 글감 3 blob·supabase/.temp·미배포 23건 보존, 운영·빌드·배포 0.
 AGENT-PPLX-TIER-AGENT-APPLY / Claude-blog(CC-BLOG-01) 해제: 9d6acbebc(6경로, 앱 트리 394601be). 빌드·배포·푸시·DB 0.
+AGENT-V232-SHARED-RELEASE-RECORD / Claude-blog(CC-BLOG-01 claude-win-sdp) 등록: Master msg_28f62d42888b(A안). naver-blog-agent/ 6경로(version.ts·manifest.json·build-extension-archive.mjs·ZIP latest·v2.31·v2.32)만, 패치 0e589acd…, 앱 트리 394601be → 541e97c9. 운영 원본 ZIP(latest=v2.32 48bf6b40…, v2.31 dd73af59…). .temp·PENDING·HANDOFF·다른 공유 변경 보존, 빌드·배포·운영 쓰기 0.
