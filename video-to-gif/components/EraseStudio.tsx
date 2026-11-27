@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { FFmpeg } from "@ffmpeg/ffmpeg";
 import { fetchFile, toBlobURL } from "@ffmpeg/util";
-import { Download, Eraser, Pause, Play, RotateCcw, ShieldCheck, Trash2, UploadCloud } from "lucide-react";
+import { Download, Eraser, Pause, Play, RotateCcw, ScanText, ShieldCheck, Trash2, UploadCloud } from "lucide-react";
 import {
   MAX_REGIONS,
   checkEraseFile,
@@ -11,9 +11,12 @@ import {
   eraseFilter,
   erasedFileName,
   toVideoRect,
+  type EraseSelection,
   type Rect
 } from "@/lib/eraseRegion";
 import { logEraseRun } from "@/lib/actions/rights";
+import { PRIVACY_LABELS, type PrivacyCandidate } from "@/lib/privacyOcr";
+import { scanPrivacy } from "@/lib/privacyScan";
 
 // ConverterWorkspace와 같은 ffmpeg 코어(CDN에서 받음, 우리 서버는 배포하지 않음)
 const CORE_VERSION = "0.12.6";
@@ -21,6 +24,10 @@ const CORE_BASE_URL = `https://cdn.jsdelivr.net/npm/@ffmpeg/core@${CORE_VERSION}
 
 type Source = { file: File; url: string; duration: number; width: number; height: number };
 type Status = "idle" | "working" | "done" | "error";
+type PrivacyScanState =
+  | { status: "idle" | "cancelled" | "error" }
+  | { status: "scanning"; completed: number; total: number }
+  | { status: "done"; candidates: PrivacyCandidate[] };
 
 function readMeta(url: string): Promise<{ duration?: number; width: number; height: number }> {
   return new Promise((resolve) => {
@@ -52,7 +59,7 @@ function formatBytes(bytes: number) {
 export default function EraseStudio() {
   const [source, setSource] = useState<Source | null>(null);
   const [note, setNote] = useState("");
-  const [rects, setRects] = useState<Rect[]>([]); // 영상 화소 기준
+  const [rects, setRects] = useState<EraseSelection[]>([]); // 영상 화소 기준
   const [drawing, setDrawing] = useState<Rect | null>(null); // 화면 표시 기준
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -63,11 +70,40 @@ export default function EraseStudio() {
   const [status, setStatus] = useState<Status>("idle");
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState<{ url: string; name: string; size: number } | null>(null);
+  const [privacyScan, setPrivacyScan] = useState<PrivacyScanState>({ status: "idle" });
+  const [shownCandidate, setShownCandidate] = useState<PrivacyCandidate | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const boxRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{ x: number; y: number } | null>(null);
   const ffmpegRef = useRef<FFmpeg | null>(null);
+  const privacyController = useRef<AbortController | null>(null);
+  useEffect(() => () => { privacyController.current?.abort(); privacyController.current = null; }, []);
+
+  function clearPrivacy(status: "idle" | "cancelled") {
+    privacyController.current?.abort();
+    privacyController.current = null;
+    setPrivacyScan({ status });
+    setShownCandidate(null);
+  }
+
+  async function findPrivacy() {
+    if (!source || privacyController.current || status === "working") return;
+    const controller = new AbortController();
+    privacyController.current = controller;
+    setShownCandidate(null);
+    setPrivacyScan({ status: "scanning", completed: 0, total: 0 });
+    try {
+      const candidates = await scanPrivacy(source, controller.signal, (completed, total) => {
+        if (privacyController.current === controller) setPrivacyScan({ status: "scanning", completed, total });
+      });
+      if (privacyController.current === controller) setPrivacyScan({ status: "done", candidates });
+    } catch {
+      if (privacyController.current === controller) setPrivacyScan({ status: "error" });
+    } finally {
+      if (privacyController.current === controller) privacyController.current = null;
+    }
+  }
 
   // 화면을 떠나면 만들어 둔 주소를 정리한다
   useEffect(() => () => {
@@ -93,6 +129,7 @@ export default function EraseStudio() {
       return;
     }
     setSource({ file, url, duration: meta.duration!, width: meta.width, height: meta.height });
+    clearPrivacy("idle");
     setRects([]);
     setResult(null);
     setStatus("idle");
@@ -102,6 +139,7 @@ export default function EraseStudio() {
   }
 
   function reset() {
+    clearPrivacy("idle");
     setSource(null);
     setRects([]);
     setResult(null);
@@ -154,6 +192,23 @@ export default function EraseStudio() {
     if (videoRef.current) videoRef.current.currentTime = value;
   }
 
+  function showCandidate(candidate: PrivacyCandidate) {
+    videoRef.current?.pause();
+    seek(candidate.time);
+    setShownCandidate(candidate);
+  }
+
+  function hasCover(candidate: PrivacyCandidate) {
+    const { x, y, w, h } = candidate.rect;
+    return rects.some((rect) => rect.cover && rect.x === x && rect.y === y && rect.w === w && rect.h === h);
+  }
+
+  function addCover(candidate: PrivacyCandidate) {
+    if (rects.length >= MAX_REGIONS || hasCover(candidate)) return;
+    setRects((prev) => prev.length < MAX_REGIONS ? [...prev, { ...candidate.rect, cover: true }] : prev);
+    setShownCandidate(null);
+  }
+
   function togglePlay() {
     const video = videoRef.current;
     if (!video) return;
@@ -172,10 +227,13 @@ export default function EraseStudio() {
     return ffmpeg;
   }
 
-  const canRun = !!source && rects.length > 0 && ownWork && notOthers && status !== "working";
+  const canRun = !!source && rects.length > 0 && ownWork && notOthers && status !== "working" && privacyScan.status !== "scanning";
+  const coverPreview = !enableExpr(start, end).error &&
+    (start.trim() === "" || time >= Number(start)) &&
+    (end.trim() === "" || time <= Number(end));
 
   async function run() {
-    if (!source || !canRun) return;
+    if (!source || !canRun || privacyController.current) return;
     const range = enableExpr(start, end);
     if (range.error) {
       setNote(range.error);
@@ -292,12 +350,21 @@ export default function EraseStudio() {
                 {rects.map((r, i) => (
                   <div
                     key={i}
-                    className="absolute border-2 border-amber-400 bg-amber-400/20"
+                    className={r.cover && coverPreview ? "absolute border-2 border-amber-400 bg-black" : "absolute border-2 border-amber-400 bg-amber-400/20"}
                     style={{ left: pct(r.x, source.width), top: pct(r.y, source.height), width: pct(r.w, source.width), height: pct(r.h, source.height) }}
                   >
                     <span className="absolute -top-5 left-0 rounded bg-amber-400 px-1 text-[10px] font-black text-slate-950">{i + 1}</span>
                   </div>
                 ))}
+                {shownCandidate && Math.abs(time - shownCandidate.time) < 0.3 && (
+                  <div
+                    className="pointer-events-none absolute border-2 border-dashed border-cyan-300 bg-cyan-400/20"
+                    style={{
+                      left: pct(shownCandidate.rect.x, source.width), top: pct(shownCandidate.rect.y, source.height),
+                      width: pct(shownCandidate.rect.w, source.width), height: pct(shownCandidate.rect.h, source.height),
+                    }}
+                  />
+                )}
                 {drawing && (
                   <div
                     className="absolute border-2 border-dashed border-white bg-white/10"
@@ -340,6 +407,59 @@ export default function EraseStudio() {
           </section>
 
           <aside className="space-y-4 rounded-2xl border border-[#30363d] bg-[#161b22] p-4">
+            <section className="space-y-2" aria-label="개인정보 가림 후보">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => void findPrivacy()}
+                  disabled={status === "working" || privacyScan.status === "scanning"}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 px-2.5 py-1.5 text-xs font-bold text-cyan-200 hover:bg-cyan-500/10 disabled:opacity-50"
+                >
+                  <ScanText className="h-3.5 w-3.5" /> 개인정보 찾기
+                </button>
+                {privacyScan.status === "scanning" && (
+                  <button type="button" className="text-xs text-gray-300 underline" onClick={() => clearPrivacy("cancelled")}>
+                    검색 취소
+                  </button>
+                )}
+              </div>
+              <p className="text-[11px] text-gray-400">영상은 이 브라우저에서 검사합니다. 짧게 나오거나 움직이는 글자는 직접 확인해 주세요.</p>
+              <div role="status" className="text-xs text-gray-300">
+                {privacyScan.status === "scanning" && (
+                  privacyScan.completed ? "검색 중 · 프레임 " + privacyScan.completed + "/" + privacyScan.total : "검색 준비 중"
+                )}
+                {privacyScan.status === "cancelled" && "검색을 취소했습니다."}
+                {privacyScan.status === "error" && "검색을 마치지 못했습니다. 다시 찾거나 직접 영역을 그려 주세요."}
+                {privacyScan.status === "done" && (
+                  privacyScan.candidates.length ? "가림 후보 " + privacyScan.candidates.length + "곳" : "선택한 프레임에서 가림 후보를 찾지 못했습니다."
+                )}
+              </div>
+              {privacyScan.status === "done" && privacyScan.candidates.length > 0 && (
+                <>
+                  <p className="text-[11px] text-gray-400">시각을 눌러 위치를 확인하고 가릴 후보를 추가하세요. 아래 적용 시간을 비우면 영상 전체에 가립니다.</p>
+                  {rects.length >= MAX_REGIONS && (
+                    <p className="text-[11px] text-amber-200">선택이 가득 찼습니다. 다른 후보를 추가하려면 먼저 한 곳을 빼 주세요.</p>
+                  )}
+                  <ul className="max-h-48 space-y-1 overflow-y-auto">
+                    {privacyScan.candidates.map((candidate, index) => (
+                      <li key={index} className="flex items-center justify-between gap-2 rounded-lg bg-[#0d1117] px-2 py-1.5 text-xs">
+                        <button type="button" onClick={() => showCandidate(candidate)} className="text-left text-cyan-200 underline">
+                          {PRIVACY_LABELS[candidate.kind]} · {candidate.time.toFixed(2)}초
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => addCover(candidate)}
+                          disabled={status === "working" || rects.length >= MAX_REGIONS || hasCover(candidate)}
+                          className="shrink-0 rounded border border-cyan-500/30 px-1.5 py-1 text-cyan-100 disabled:opacity-50"
+                        >
+                          {hasCover(candidate) ? "추가됨" : "가림 추가"}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </section>
             <div>
               <div className="mb-2 text-xs font-bold text-gray-200">지울 곳 ({rects.length}/{MAX_REGIONS})</div>
               {rects.length === 0 ? (
@@ -349,7 +469,7 @@ export default function EraseStudio() {
                   {rects.map((r, i) => (
                     <li key={i} className="flex items-center justify-between rounded-lg border border-[#30363d] bg-[#0d1117] px-2.5 py-1.5 text-xs text-gray-300">
                       <span>
-                        <b className="text-amber-300">{i + 1}</b> · 위치 {r.x},{r.y} · 크기 {r.w}×{r.h}
+                        <b className="text-amber-300">{i + 1}</b>{r.cover ? " · 개인정보 가림" : ""} · 위치 {r.x},{r.y} · 크기 {r.w}×{r.h}
                       </span>
                       <button
                         type="button"
@@ -420,7 +540,9 @@ export default function EraseStudio() {
             )}
             {!canRun && status !== "working" && (
               <p className="text-[11px] text-gray-400">
-                {rects.length === 0 ? "지울 곳을 먼저 그려 주세요." : "위 두 가지를 확인해야 실행할 수 있습니다."}
+                {privacyScan.status === "scanning"
+                  ? "개인정보 찾기가 끝나면 지우기를 실행할 수 있습니다."
+                  : rects.length === 0 ? "지울 곳을 먼저 지정해 주세요." : "위 두 가지를 확인해야 실행할 수 있습니다."}
               </p>
             )}
 

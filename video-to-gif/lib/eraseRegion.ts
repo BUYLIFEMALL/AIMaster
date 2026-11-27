@@ -7,6 +7,7 @@ export const MAX_REGIONS = 3;
 const MIN_SIDE = 4;
 
 export type Rect = { x: number; y: number; w: number; h: number };
+export type EraseSelection = Rect & { cover?: true };
 type Size = { w: number; h: number };
 
 /** 넣은 영상이 60초·100MB 안인지 본다. 문제가 없으면 null. */
@@ -19,12 +20,12 @@ export function checkEraseFile(size: number, duration: number | undefined): stri
   return null;
 }
 
-/** delogo는 사각형 바로 바깥 화소로 안을 메우므로 가장자리에서 1화소 띄운다. 너무 작으면 null. */
-export function clampRect(r: Rect, width: number, height: number): Rect | null {
-  const x = Math.max(1, Math.round(r.x));
-  const y = Math.max(1, Math.round(r.y));
-  const right = Math.min(width - 1, Math.round(r.x + r.w));
-  const bottom = Math.min(height - 1, Math.round(r.y + r.h));
+/** delogo는 주변 화소가 필요해서 기본 1화소를 남긴다. 불투명 가림은 가장자리까지 허용한다. */
+export function clampRect(r: Rect, width: number, height: number, inset = 1): Rect | null {
+  const x = Math.max(inset, Math.round(r.x));
+  const y = Math.max(inset, Math.round(r.y));
+  const right = Math.min(width - inset, Math.round(r.x + r.w));
+  const bottom = Math.min(height - inset, Math.round(r.y + r.h));
   const w = right - x;
   const h = bottom - y;
   if (w < MIN_SIDE || h < MIN_SIDE) return null;
@@ -56,11 +57,14 @@ export function enableExpr(start: string, end: string): { expr?: string; error?:
   return {};
 }
 
-/** 사각형마다 delogo를 잇고, libx264가 받는 짝수 크기로 맞춘다. */
-export function eraseFilter(rects: Rect[], expr?: string): string {
+/** 수동 지정은 주변 화소로 메우고, 개인정보 지정은 불투명 검정으로 가린다. */
+export function eraseFilter(rects: EraseSelection[], expr?: string): string {
   const enable = expr ? `:enable='${expr}'` : "";
-  const delogo = rects.map((r) => `delogo=x=${r.x}:y=${r.y}:w=${r.w}:h=${r.h}${enable}`);
-  return [...delogo, "scale=trunc(iw/2)*2:trunc(ih/2)*2"].join(",");
+  const filters = [...rects.filter((r) => !r.cover), ...rects.filter((r) => r.cover)].map((r) => {
+    const box = `x=${r.x}:y=${r.y}:w=${r.w}:h=${r.h}`;
+    return r.cover ? `drawbox=${box}:color=black:t=fill${enable}` : `delogo=${box}${enable}`;
+  });
+  return [...filters, "scale=trunc(iw/2)*2:trunc(ih/2)*2"].join(",");
 }
 
 /** 결과 파일 이름: 원래 이름 뒤에 「-지움」을 붙인 MP4. */

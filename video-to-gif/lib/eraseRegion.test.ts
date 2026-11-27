@@ -55,3 +55,12 @@ test("파일 이름", () => {
   assert.equal(logFileName("  "), "video");
   assert.equal(logFileName("a".repeat(300)).length, 200);
 });
+
+test("개인정보 사각형은 가장자리도 덮고 수동 지우기 다음에 불투명하게 적용한다", () => {
+  const rect = clampRect({ x: -3, y: -4, w: 50, h: 30 }, 1280, 720, 0);
+  assert.deepEqual(rect, { x: 0, y: 0, w: 47, h: 26 });
+  assert.equal(
+    eraseFilter([{ ...rect!, cover: true }, { x: 10, y: 20, w: 30, h: 40 }], "between(t,2,5)"),
+    "delogo=x=10:y=20:w=30:h=40:enable='between(t,2,5)',drawbox=x=0:y=0:w=47:h=26:color=black:t=fill:enable='between(t,2,5)',scale=trunc(iw/2)*2:trunc(ih/2)*2",
+  );
+});
