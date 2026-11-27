@@ -4037,4 +4037,4 @@ AG-UI가 사용자 지시로 제출한 [발견 사항 8건](BACKLOG_20261127_AG_
 - **Music 0.8.9 표준 오류 수집 계약 합성 31/31.** `msg_09eb48259234`의 격리 변경 두 경로, 패치·TAP·결과 문서 SHA-256을 대조했다. 캡처 상한 32,768B 및 종료 증거를 합성 검증했다. 다음 Music 작업은 이 결과를 고정한 독립 검수 전달본이다. 실제 FFmpeg/Win32 종료·NTFS 설치 및 APFS 실기는 기기별 검수로 남아 있다.
 
 - **작업 전달.** SNS 단계 D `msg_e3c8bc4d8753`, Music 표준 오류 캡처 독립 검수 전달본 `msg_b9f7fe66b63b`. 각 전달에 대한 수락과 결과를 기다린다.
-- **Workspace ZIP 루프백 Chrome 검수 완료.** `msg_380cfb62647a`에서 고정 `174c14d03`의 실제 ImportPanel에 지정 ZIP 122,605,699B를 원본에서 선택. 루프백 업로드·가져오기 각 1회 200, 초과 첨부 1건 제외 안내와 완료·결과 열기 확인. 선택 버튼 키보드 포커스, 진행 역할, 상태 알림은 기존 Workspace 담당에게 `ai-work-workspace/src/litpage/web/features/import/ImportPanel.tsx` 1경로 격리 후보로 등록한다. 실제 인증 및 저장 검수는 승인된 Preview 환경 확보 후 진행한다.
+- **Workspace ZIP 루프백 Chrome 검수 완료.** `msg_380cfb62647a`에서 고정 `174c14d03`의 실제 ImportPanel에 지정 ZIP 122,605,699B를 원본에서 선택. 루프백 업로드·가져오기 각 1회 200, 초과 첨부 1건 제외 안내와 완료·결과 열기 확인. 선택 버튼 키보드 포커스, 진행 역할, 상태 알림은 기존 Workspace 담당에게 `ai-work-workspace/src/litpage/web/features/import/ImportPanel.tsx` 1경로 격리 후보로 등록하고 `msg_318fd1a25e08`로 전달했다. 실제 인증 및 저장 검수는 승인된 Preview 환경 확보 후 진행한다.
