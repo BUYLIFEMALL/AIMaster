@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T08:33:21.666Z",
+  "checkedAt": "2026-11-27T08:34:01.685Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -11,7 +11,7 @@
       "status": "reviewing",
       "delivery": "exact_two_0112_local_integration_and_release_verified",
       "next": "Backend가 비카드 쓰기 측 요청 UUID·쿠폰/배송 영향·잠금 후 버전 재검증 및 기존 RPC 전환의 최소 범위를 읽기 전용으로 제시한다.",
-      "evidence": "msg_0ee72328a964 report SHA-256 238fc472c99b21c9bfcfe897eb8e6eb3fe216ad70d4f17a3ed77e695dafd4414, follow-up msg_cd668cf9f264 queued due to unsent terminal text. msg_4ca0bf47b7aa Sub remote delivery unverified; shared orders detail/partial cancel/v3 remain WIP; confirmation dialog tracked callers five form + two callback; eighth is untracked. msg_e751d60ce101 proposed collision-free 0112, report SHA 02182c0f0deceeb10e97fac71f2ac8ff1c4bbdc6e075a723254445c0ae7d0cb0 and migrations tree 0ced14646572747005554ceac8b6ac03772c9b88 verified. Existing shared order page and partial form dirty preserved. 9fd39079b 등록 뒤 msg_7bb9f6699719로 격리 0112 신규 두 경로 전달. msg_3bb5e73aeccf: PG17 합성 20/20. 후보 migration tree ca9ad626255c088993591cd66d6dbb479f51ff22. Master 패치/문서/하위 실행 로그 SHA-256, 현 기준 migration tree 0ced14646572747005554ceac8b6ac03772c9b88 및 적용 검사 대조. Workspace 08a8a7a17 및 점유 해제 뒤 Master가 기준 migration 트리와 새 두 경로 부재, 기존 패치 적용 검사 재확인 후 공유 등록. 등록 f56600aed 뒤 기존 Backend 로컬 Orca 단말에 msg_bc8cec340108 전달. 별도 Workspace 원격 Sub 알림 msg_632e07331ce6은 수신 미확인이며 중복 편집을 배정하지 않았다. msg_07a2c5f2d8a0: 7b8f5498ec2c527ee6245e7f87431c17c94e1a5f, 0112/시나리오 blob 2/2, migration tree ca9ad626255c088993591cd66d6dbb479f51ff22, 보고서 SHA-256 f54af8e877fb53adefb79fe2984a08ad9611dfbf61afb510bbad965f6ae54697 대조. 담당 점유 해제."
+      "evidence": "msg_0ee72328a964 report SHA-256 238fc472c99b21c9bfcfe897eb8e6eb3fe216ad70d4f17a3ed77e695dafd4414, follow-up msg_cd668cf9f264 queued due to unsent terminal text. msg_4ca0bf47b7aa Sub remote delivery unverified; shared orders detail/partial cancel/v3 remain WIP; confirmation dialog tracked callers five form + two callback; eighth is untracked. msg_e751d60ce101 proposed collision-free 0112, report SHA 02182c0f0deceeb10e97fac71f2ac8ff1c4bbdc6e075a723254445c0ae7d0cb0 and migrations tree 0ced14646572747005554ceac8b6ac03772c9b88 verified. Existing shared order page and partial form dirty preserved. 9fd39079b 등록 뒤 msg_7bb9f6699719로 격리 0112 신규 두 경로 전달. msg_3bb5e73aeccf: PG17 합성 20/20. 후보 migration tree ca9ad626255c088993591cd66d6dbb479f51ff22. Master 패치/문서/하위 실행 로그 SHA-256, 현 기준 migration tree 0ced14646572747005554ceac8b6ac03772c9b88 및 적용 검사 대조. Workspace 08a8a7a17 및 점유 해제 뒤 Master가 기준 migration 트리와 새 두 경로 부재, 기존 패치 적용 검사 재확인 후 공유 등록. 등록 f56600aed 뒤 기존 Backend 로컬 Orca 단말에 msg_bc8cec340108 전달. 별도 Workspace 원격 Sub 알림 msg_632e07331ce6은 수신 미확인이며 중복 편집을 배정하지 않았다. msg_07a2c5f2d8a0: 7b8f5498ec2c527ee6245e7f87431c17c94e1a5f, 0112/시나리오 blob 2/2, migration tree ca9ad626255c088993591cd66d6dbb479f51ff22, 보고서 SHA-256 f54af8e877fb53adefb79fe2984a08ad9611dfbf61afb510bbad965f6ae54697 대조. 담당 점유 해제. 읽기 전용 쓰기 단계 범위 전달 msg_0f8b7bd85fe8."
     },
     {
       "task_id": "B2B-FRONT-LOCAL-CANDIDATE-INPUT-RECONCILIATION",
@@ -531,11 +531,11 @@
       "owner": "AG-UI-01",
       "reviewer": "CX-MASTER-01",
       "title": "관리자 문의 목록 상품·주문 링크 44px",
-      "status": "in_progress",
-      "delivery": "one_exact_local_path_registered_after_backend_0112_release",
+      "status": "dispatched",
+      "delivery": "one_exact_local_path_handoff_sent",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/inquiries/page.tsx",
       "next": "AG-UI 한 경로 공유 로컬 반영 후 결과 blob과 clean 및 해제를 보고한다.",
-      "evidence": "msg_29908fffc04d 375px 합성 4/4, tsc 0. 7b8f5498 뒤 기준 blob 0e05f00a295e146e9801367f5e89d80c5baaa3c7·clean, patch 7b034a44ed67374b90b7b385cc854d2cc51fe37f2d50fd8ece80f0241643aa8a 및 적용 검사 대조. 예상 blob ae14285a8a33155698ca565119b961e90832d186."
+      "evidence": "msg_29908fffc04d 375px 합성 4/4, tsc 0. 7b8f5498 뒤 기준 blob 0e05f00a295e146e9801367f5e89d80c5baaa3c7·clean, patch 7b034a44ed67374b90b7b385cc854d2cc51fe37f2d50fd8ece80f0241643aa8a 및 적용 검사 대조. 예상 blob ae14285a8a33155698ca565119b961e90832d186. 554085d97 등록 뒤 실제 전달 msg_a7d0c3b66e02."
     },
     {
       "task_id": "ECOM-COUPON-BASE-PRICE-NOTICE",

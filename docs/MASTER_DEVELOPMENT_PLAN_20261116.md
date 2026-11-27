@@ -4074,3 +4074,4 @@ AG-UI가 사용자 지시로 제출한 [발견 사항 8건](BACKLOG_20261127_AG_
 
 - **Backend 0112 공유 반영 완료.** 정기 점검 뒤 `msg_07a2c5f2d8a0`를 받아 `7b8f5498e`의 신규 두 파일, 결과 blob·migration tree와 보고서 지문을 대조했고 담당 해제를 확인했다. Backend 다음 순서는 비카드 쓰기 측의 잠금 안 버전 재검증과 UUID·호환 전환의 읽기 전용 범위 확인이다.
 - **다음 공유 순서 등록.** AG-UI `mall-builder/src/app/s/[store]/admin/inquiries/page.tsx` 한 파일의 상품·주문 링크 수정이다. 새 0112 트리에서 해당 파일의 기준 blob 및 clean, 고정 패치 적용 검사를 확인했다.
+- **전달 기록.** AG-UI 한 파일 공유 반영 `msg_a7d0c3b66e02`, Backend 비카드 쓰기 단계 읽기 전용 범위 확인 `msg_0f8b7bd85fe8`.
