@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T11:46:39.171Z",
+  "checkedAt": "2026-11-27T11:50:05.248Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -20,10 +20,10 @@
       "reviewer": "CC-MUSIC-01",
       "title": "AI 음악 스튜디오 커버·새 작사·자동 연장 실호출 재검수",
       "status": "waiting_human",
-      "delivery": "five_calls_approved_credit_cap_hold_acknowledged",
-      "scopeRef": "시험 회원 본인 키: Suno 누적 5회 및 60크레딧, OpenAI 약 5회. 새 접수 보류.",
-      "next": "기존 60크레딧 안의 하드 상한 근거가 확보되거나 사용자 비용 범위가 변경될 때만 새 커버·자동 연장을 재개한다.",
-      "evidence": "CMD-20261127-014, Claude-music 사용자 승인 보고 msg_5a1ddea081fe, 원격 Admin 수신함에서 단일 배정 msg_762ba277794a 확인. 실호출 시작·결과·비용 미확인. msg_267ef07f493a 호출 전 0회 및 OpenAI 스타일/작사 선행 확인. Master createRemixAction에서 호출 순서를 확인. msg_40638c64e9f4 사용자 추가 승인 및 Admin msg_17f90b676fe0 실제 받은편지함 대조, CMD-20261127-016. OpenAI 시험 회원 본인 최대 5회, Suno 4회·60크레딧 유지, 불확실 재시도 없음. 실행·비용 미확인. msg_9cd70294724f: 공식 v1.65 영어 새 작사 매시업 1회·변주 2종 저장/재생, Suno 12.0 차감, OpenAI 스타일+작사 두 경로(실제 토큰 미확인). 입력 가사 표시 60줄, 시간 가사 API는 차단. 스타일 커버의 자동 연장 최대 3회로 최악 새 접수 4회라 남은 3회에는 미실행. 보고서 SHA fde3f1bcefe4336ae71107acfc85dda4df1dcd11b44640236ca25fd755a3a508. 승인 확대 없이 범위 진단 msg_e2adcde6201e. CMD-20261127-020 msg_336ebf1ac33f 사용자 Suno 누적 5회 승인, 60크레딧과 OpenAI 기존 최대 약 5회는 그대로. 커버 최악 추가 4회 및 누적 60~62 추정, 사전 보장 경로 없음. Admin 받은편지함 msg_f82356e4a2a8 대조, Master 누적 비용 상한 보류 msg_84337a4480c3·Music msg_0e95831b905c. Admin 수락 msg_810fb48e7f94, 새 접수/재시도 0, 누적 1회·12.0크레딧."
+      "delivery": "user_65_credit_cover_approved_edge_foreground_pending",
+      "scopeRef": "시험 회원 본인 키: Suno 누적 5회·65크레딧, OpenAI 약 5회. 한국어 저장 가사 원곡·연주곡 커버 한 회.",
+      "next": "시험에 사용 중인 AdminPC의 기존 Edge 창을 사용자가 앞으로 올리면 연주곡 커버 한 회를 진행한다.",
+      "evidence": "CMD-20261127-014, Claude-music 사용자 승인 보고 msg_5a1ddea081fe, 원격 Admin 수신함에서 단일 배정 msg_762ba277794a 확인. 실호출 시작·결과·비용 미확인. msg_267ef07f493a 호출 전 0회 및 OpenAI 스타일/작사 선행 확인. Master createRemixAction에서 호출 순서를 확인. msg_40638c64e9f4 사용자 추가 승인 및 Admin msg_17f90b676fe0 실제 받은편지함 대조, CMD-20261127-016. OpenAI 시험 회원 본인 최대 5회, Suno 4회·60크레딧 유지, 불확실 재시도 없음. 실행·비용 미확인. msg_9cd70294724f: 공식 v1.65 영어 새 작사 매시업 1회·변주 2종 저장/재생, Suno 12.0 차감, OpenAI 스타일+작사 두 경로(실제 토큰 미확인). 입력 가사 표시 60줄, 시간 가사 API는 차단. 스타일 커버의 자동 연장 최대 3회로 최악 새 접수 4회라 남은 3회에는 미실행. 보고서 SHA fde3f1bcefe4336ae71107acfc85dda4df1dcd11b44640236ca25fd755a3a508. 승인 확대 없이 범위 진단 msg_e2adcde6201e. CMD-20261127-020 msg_336ebf1ac33f 사용자 Suno 누적 5회 승인, 60크레딧과 OpenAI 기존 최대 약 5회는 그대로. 커버 최악 추가 4회 및 누적 60~62 추정, 사전 보장 경로 없음. Admin 받은편지함 msg_f82356e4a2a8 대조, Master 누적 비용 상한 보류 msg_84337a4480c3·Music msg_0e95831b905c. Admin 수락 msg_810fb48e7f94, 새 접수/재시도 0, 누적 1회·12.0크레딧. CMD-20261127-021 msg_522bf43f4992·msg_cdb308cadd61 사용자 Suno 누적 5회·65크레딧, OpenAI 약 5회, 한국어 저장 가사 원곡+연주곡 출력, Edge 포그라운드 한 탭. Admin 원격함 msg_41d30fee843f 확인; msg_a764c04a6bba·Master remixCallbackWiring.ts:39 확인, 보컬은 연장 작사 생성 경로를 타고 연주곡 연장 작사는 0. msg_3f86263a466f 사용자 데스크톱 포그라운드 전환 거부, 시작 잔액 4864.8, 새 커버 접수 0·추가 유료 차감 없음, 사용자 확인 전 대기."
     },
     {
       "task_id": "MOV-AVS-M22-AUTHENTICATED-PREVIEW-QA",
@@ -31,11 +31,11 @@
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "AVS M2-2 Preview 실제 저장과 재열기",
-      "status": "waiting_human",
-      "delivery": "candidate_authenticated_browser_redirects_official_site",
+      "status": "in_progress",
+      "delivery": "temporary_candidate_alias_user_approved_sent",
       "scopeRef": "v1.38 운영 기준과 e93564135 8경로. 앱 트리 8fec16ccefda65917db4313bca1cc535dea48b7c.",
-      "next": "사용자가 임시 검수 주소 등 대체 방식을 별도 결정한 뒤 인증과 후보 도착을 확인한다.",
-      "evidence": "CMD-20261127-012, 사용자 3항목 승인 전언 msg_a8adc26d4f81, 세부 승인 준비 msg_593d3e3eda24. Master 기존 v1.38과 고정 8경로 근거 문서 대조. 기 승인 티스토리 종료 후 단독 배정 msg_468ed3cc996b. Preview 한 회만, 사용자가 직접 로그인, 전용 합성 자산 업로드 3개 이하·편집 행 1·동일 ID 저장 1~2회. 유료 생성과 운영 공개 승인 없음, 시작/실제 결과 미확인. msg_58115fd85674: Claude-video 수락·사전 읽기 완료. 팀 대기열 0, 지정 시험 계정 이용 권한 확인, 진행 생성 0. Preview 환경변수 0개로 인증/DB 환경 누락, 빌드 0·자료 업로드·저장 검수 미실행. 대체 방식은 담당이 사용자에게 결정 요청했으며 기존 Preview 승인으로 환경변경·production 대상 배포 확대 없음. CMD-20261127-015. 사용자 대체 방식 승인 후 첫 빌드 ERROR H4ByNSSn8xDo5q8pMSj9svbzNgpM(prefer-const), msg_6e7c3b3f64c0. Master 8fec16c→ab3fdebdf80e4b8ec4d5ac51cd65010c31d401dc 한 파일·4733b92f와 로컬 빌드 로그 검증, msg_20078bd4b26b 수락, 1d0850dcf 기록. 추가 사용자 1회 승인 msg_efbf601b3af3, 순번 msg_5bc0d429c90c. msg_b3d6dbe58605 dpl_9GFkJmwDUa7gg19eRkVxBAT4KZ1T Ready 및 공식 v1.38 유지, 총 2회. Master 후보 /edit 302·공식 /edit 307 확인. 사용자 Vercel/AVS 로그인 이후 합성 3개 이하·행 1·동일 ID 저장 1~2회. 실제 검수 아직. msg_5f5202687269 사용자 Vercel 및 AVS 로그인 완료 보고. 후보 화면의 *.vercel.app 비 API 요청을 middleware.ts:10~11이 공식 v1.38로 308 이동. Master 고정 운영 기준 코드 동일 확인. 편집·저장 0. 임시 별칭 등 대안은 담당이 사용자 결정 요청, 아직 연결·추가 빌드 없음."
+      "next": "Claude-video가 임시 검수 주소를 후보에만 연결해 지정 편집 검수 후 제거한다. 공식 별칭 유지.",
+      "evidence": "CMD-20261127-012, 사용자 3항목 승인 전언 msg_a8adc26d4f81, 세부 승인 준비 msg_593d3e3eda24. Master 기존 v1.38과 고정 8경로 근거 문서 대조. 기 승인 티스토리 종료 후 단독 배정 msg_468ed3cc996b. Preview 한 회만, 사용자가 직접 로그인, 전용 합성 자산 업로드 3개 이하·편집 행 1·동일 ID 저장 1~2회. 유료 생성과 운영 공개 승인 없음, 시작/실제 결과 미확인. msg_58115fd85674: Claude-video 수락·사전 읽기 완료. 팀 대기열 0, 지정 시험 계정 이용 권한 확인, 진행 생성 0. Preview 환경변수 0개로 인증/DB 환경 누락, 빌드 0·자료 업로드·저장 검수 미실행. 대체 방식은 담당이 사용자에게 결정 요청했으며 기존 Preview 승인으로 환경변경·production 대상 배포 확대 없음. CMD-20261127-015. 사용자 대체 방식 승인 후 첫 빌드 ERROR H4ByNSSn8xDo5q8pMSj9svbzNgpM(prefer-const), msg_6e7c3b3f64c0. Master 8fec16c→ab3fdebdf80e4b8ec4d5ac51cd65010c31d401dc 한 파일·4733b92f와 로컬 빌드 로그 검증, msg_20078bd4b26b 수락, 1d0850dcf 기록. 추가 사용자 1회 승인 msg_efbf601b3af3, 순번 msg_5bc0d429c90c. msg_b3d6dbe58605 dpl_9GFkJmwDUa7gg19eRkVxBAT4KZ1T Ready 및 공식 v1.38 유지, 총 2회. Master 후보 /edit 302·공식 /edit 307 확인. 사용자 Vercel/AVS 로그인 이후 합성 3개 이하·행 1·동일 ID 저장 1~2회. 실제 검수 아직. msg_5f5202687269 사용자 Vercel 및 AVS 로그인 완료 보고. 후보 화면의 *.vercel.app 비 API 요청을 middleware.ts:10~11이 공식 v1.38로 308 이동. Master 고정 운영 기준 코드 동일 확인. 편집·저장 0. 임시 별칭 등 대안은 담당이 사용자 결정 요청, 아직 연결·추가 빌드 없음. CMD-20261127-022 msg_f9b85552c9d2, 사용자 임시 avs-m22-qa.buylife.xyz 한 개 승인 및 검수 뒤 제거. 기존 Ready dpl_9GFkJmwDUa7gg19eRkVxBAT4KZ1T, 운영 별칭 v1.38 유지, 빌드 0. Master 정확 범위 msg_1f60a94f36ba 전송. 연결·저장 검수·제거 결과 미확인."
     },
     {
       "task_id": "BLOG-COLLECTOR-4APP-PLAN",
