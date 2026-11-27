@@ -70,10 +70,10 @@ export default async function AdminSuppliersPage({ params, searchParams }: { par
       <section className="mt-4 rounded-lg border p-4 text-sm" data-supply-settings>
         <h3 className="font-semibold">💰 공급가 방식·본사 판매수수료</h3>
         <form action={saveSupplySettingsAction.bind(null, store.slug, store.id)} className="mt-2 flex flex-wrap items-center gap-3 text-xs">
-          <label className="flex items-center gap-1"><input type="radio" name="supply_mode" value="rate" defaultChecked={supply.mode === "rate"} /> 수수료율 자동(공급사가 판매가·리셀러율 입력)</label>
-          <label className="flex items-center gap-1"><input type="radio" name="supply_mode" value="manual" defaultChecked={supply.mode === "manual"} /> 공급가 직접 입력(옛 방식)</label>
-          <label className="flex items-center gap-1">몰 기본 본사율 <input name="hq_rate" inputMode="decimal" defaultValue={supply.hqRate} className="w-16 rounded border px-2 py-1.5" />%</label>
-          <button className="min-h-10 rounded border px-3 py-1.5">저장</button>
+          <label className="flex min-h-11 items-center gap-1.5"><input type="radio" name="supply_mode" value="rate" defaultChecked={supply.mode === "rate"} /> 수수료율 자동(공급사가 판매가·리셀러율 입력)</label>
+          <label className="flex min-h-11 items-center gap-1.5"><input type="radio" name="supply_mode" value="manual" defaultChecked={supply.mode === "manual"} /> 공급가 직접 입력(옛 방식)</label>
+          <label className="flex min-h-11 items-center gap-1">몰 기본 본사율 <input name="hq_rate" inputMode="decimal" defaultValue={supply.hqRate} className="w-16 rounded border px-2 py-1.5" />%</label>
+          <button className="inline-flex min-h-11 items-center rounded border px-3 py-2">저장</button>
         </form>
         <p className="mt-2 text-xs text-gray-500">수수료율 자동이면 공급가 = 판매가 × (1 − 본사 판매수수료율 − 리셀러 판매수수료율). 리셀러 수수료는 리셀러 링크로 팔린 주문에만 본사가 대신 지급하고, 링크 없이 팔리면 본사 몫입니다. 공급사별 본사율은 아래 각 공급사에서 바꿉니다.</p>
       </section>
@@ -82,9 +82,9 @@ export default async function AdminSuppliersPage({ params, searchParams }: { par
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="font-semibold">📝 입점 신청 <b className={pendingApps.length ? "text-red-700" : ""}>{pendingApps.length}</b></h3>
           <span className={`rounded px-1.5 text-xs ${applyOpen ? "bg-emerald-50 text-emerald-800" : "bg-gray-100 text-gray-600"}`}>{applyOpen ? "신청 받는 중" : "신청 안 받음"}</span>
-          <span className="text-xs text-gray-500">신청 주소: /s/{store.slug}/supplier/apply</span>
+          <span className="min-w-0 break-all text-xs text-gray-500">신청 주소: /s/{store.slug}/supplier/apply</span>
           <form action={setSupplierApplyOpenAction.bind(null, store.slug, store.id, !applyOpen)} className="ml-auto">
-            <button className="min-h-10 rounded border px-3 py-1.5 text-xs">{applyOpen ? "신청 그만 받기" : "입점 신청 받기"}</button>
+            <button className="inline-flex min-h-11 items-center rounded border px-3 py-2 text-xs">{applyOpen ? "신청 그만 받기" : "입점 신청 받기"}</button>
           </form>
         </div>
         {pendingApps.length === 0 ? (
@@ -94,17 +94,17 @@ export default async function AdminSuppliersPage({ params, searchParams }: { par
             {pendingApps.map((a) => (
               <li key={a.id} className="rounded border p-3" data-supplier-app>
                 <p><b>{a.company}</b> <span className="text-xs text-gray-500">· 사업자 {a.biz_no} · {formatDateTime(a.created_at)} 신청</span></p>
-                <p className="mt-0.5 text-xs text-gray-600">대표 {a.ceo_name || "—"} · 담당 {a.contact_name || "—"} · {a.phone || "—"} · {a.email} · 분야 {a.category || "—"}</p>
+                <p className="mt-0.5 break-all text-xs text-gray-600">대표 {a.ceo_name || "—"} · 담당 {a.contact_name || "—"} · {a.phone || "—"} · {a.email} · 분야 {a.category || "—"}</p>
                 {a.intro && <p className="mt-0.5 text-xs text-gray-500">「{a.intro}」</p>}
-                {certUrls.get(a.id) && <a href={certUrls.get(a.id)!} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs text-blue-700 underline">사업자등록증 보기(10분)</a>}
+                {certUrls.get(a.id) && <a href={certUrls.get(a.id)!} target="_blank" rel="noreferrer" className="mt-1 inline-flex min-h-11 items-center text-xs text-blue-700 underline">사업자등록증 보기(10분)</a>}
                 <div className="mt-2 flex flex-wrap items-end gap-2">
                   <form action={decideSupplierApplyAction.bind(null, store.slug, a.id, "approve")} className="flex flex-wrap items-center gap-2 text-xs">
                     <label>본사 판매수수료 <input name="hq_rate" inputMode="decimal" placeholder={`기본 ${supply.hqRate}`} className="w-16 rounded border px-2 py-1.5" />%</label>
-                    <button className="min-h-10 rounded bg-gray-900 px-3 py-1.5 text-white">입점 승인</button>
+                    <button className="inline-flex min-h-11 items-center rounded bg-gray-900 px-3 py-2 text-white">입점 승인</button>
                   </form>
-                  <form action={decideSupplierApplyAction.bind(null, store.slug, a.id, "reject")} className="flex items-center gap-2 text-xs">
-                    <input name="note" maxLength={300} placeholder="반려 사유(신청자에게 보임)" className="rounded border px-2 py-1.5" />
-                    <button className="min-h-10 rounded border border-red-300 px-3 py-1.5 text-red-700">반려</button>
+                  <form action={decideSupplierApplyAction.bind(null, store.slug, a.id, "reject")} className="flex flex-wrap items-center gap-2 text-xs">
+                    <input name="note" maxLength={300} placeholder="반려 사유(신청자에게 보임)" className="min-w-0 flex-1 rounded border px-2 py-1.5" />
+                    <button className="inline-flex min-h-11 items-center rounded border border-red-300 px-3 py-2 text-red-700">반려</button>
                   </form>
                 </div>
               </li>
@@ -125,35 +125,35 @@ export default async function AdminSuppliersPage({ params, searchParams }: { par
               <li key={s.id} className="rounded border p-3 text-sm" data-supplier-row>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={`rounded px-1.5 text-xs ${BADGE[s.status]}`} data-supplier-status>{SUPPLIER_STATUS_LABEL[s.status]}</span>
-                  <b>{s.name}</b>
-                  <span className="text-xs text-gray-500">{s.email}</span>
+                  <b className="min-w-0 break-words">{s.name}</b>
+                  <span className="min-w-0 break-all text-xs text-gray-500">{s.email}</span>
                   <span className="ml-auto text-xs text-gray-400">
                     {s.accepted_at ? `${formatDateTime(s.accepted_at)} 입점` : s.invite_expires_at ? `링크 ${formatDateTime(s.invite_expires_at)}까지${inviteAlive(s) ? "" : " (기간 지남)"}` : ""}
                   </span>
                 </div>
                 {s.status === "invited" && <div className="mt-2"><ReinviteButton slug={store.slug} supplierId={s.id} /></div>}
                 {s.status !== "invited" && (
-                  <form action={setSupplierAutoAction.bind(null, store.slug, s.id, !s.auto_approve)} className="mt-2 flex items-center gap-2 text-xs" data-supplier-auto>
+                  <form action={setSupplierAutoAction.bind(null, store.slug, s.id, !s.auto_approve)} className="mt-2 flex flex-wrap items-center gap-2 text-xs" data-supplier-auto>
                     <span className={`rounded px-1.5 ${s.auto_approve ? "bg-blue-50 text-blue-700" : "bg-gray-100 text-gray-600"}`}>{s.auto_approve ? "바로 판매" : "승인 후 판매"}</span>
-                    <button className="rounded border px-2 py-1">{s.auto_approve ? "승인 후 판매로 바꾸기" : "바로 판매로 바꾸기"}</button>
+                    <button className="inline-flex min-h-11 items-center rounded border px-3 py-2">{s.auto_approve ? "승인 후 판매로 바꾸기" : "바로 판매로 바꾸기"}</button>
                   </form>
                 )}
                 {s.status !== "invited" && supply.mode === "rate" && (
                   <form action={setSupplierHqRateAction.bind(null, store.slug, s.id)} className="mt-2 flex flex-wrap items-center gap-2 text-xs" data-supplier-hq-rate>
                     <span>본사 판매수수료</span>
                     <input name="hq_rate" inputMode="decimal" defaultValue={s.hq_fee_rate ?? ""} placeholder={`기본 ${supply.hqRate}`} className="w-16 rounded border px-2 py-1" />%
-                    <button className="rounded border px-2 py-1">저장</button>
+                    <button className="inline-flex min-h-11 items-center rounded border px-3 py-2">저장</button>
                     <span className="text-gray-500">{s.hq_fee_rate == null ? `몰 기본 ${supply.hqRate}% 적용 중` : "이 공급사만 따로 적용 중"}</span>
                   </form>
                 )}
                 {s.status !== "invited" && (
                   <details className="mt-2" data-supplier-shipping-admin>
-                    <summary className="cursor-pointer text-xs text-gray-600">🚚 배송비: {supplierShippingSummary(shipMap.get(s.id))}</summary>
+                    <summary className="flex min-h-11 cursor-pointer items-center text-xs text-gray-600">🚚 배송비: {supplierShippingSummary(shipMap.get(s.id))}</summary>
                     <div className="mt-2"><SupplierShippingForm compact action={setSupplierShippingAction.bind(null, store.slug, s.id)} current={shipMap.get(s.id) ?? null} /></div>
                   </details>
                 )}
                 <details className="mt-2">
-                  <summary className="cursor-pointer text-xs text-gray-600">정보·상태 고치기</summary>
+                  <summary className="flex min-h-11 cursor-pointer items-center text-xs text-gray-600">정보·상태 고치기</summary>
                   <form action={updateSupplierAction.bind(null, store.slug, s.id)} className="mt-2 grid gap-2 text-xs sm:grid-cols-2" data-supplier-edit>
                     <input name="name" required maxLength={60} defaultValue={s.name} aria-label="공급사 이름" className="rounded border px-2 py-1.5" />
                     <input name="biz_no" maxLength={20} defaultValue={s.biz_no} placeholder="사업자등록번호" className="rounded border px-2 py-1.5" />
@@ -165,7 +165,7 @@ export default async function AdminSuppliersPage({ params, searchParams }: { par
                         <option key={v} value={v}>{v === "revoked" ? "초대 거두기" : v === "paused" ? "쉬는 중(상품 판매·새 주문 멈춤)" : SUPPLIER_STATUS_LABEL[v]}</option>
                       ))}
                     </select>
-                    <button className="min-h-10 rounded border px-3 py-1.5">저장</button>
+                    <button className="inline-flex min-h-11 items-center justify-center rounded border px-3 py-2">저장</button>
                   </form>
                 </details>
               </li>
@@ -176,9 +176,9 @@ export default async function AdminSuppliersPage({ params, searchParams }: { par
 
       {revoked.length > 0 && (
         <details className="mt-6 text-sm">
-          <summary className="cursor-pointer text-gray-600">초대를 거둔 공급사 {revoked.length}곳</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center text-gray-600">초대를 거둔 공급사 {revoked.length}곳</summary>
           <ul className="mt-1 space-y-0.5 text-xs text-gray-500">
-            {revoked.map((s) => <li key={s.id}>{s.name} · {s.email} · {formatDateTime(s.created_at)} 초대</li>)}
+            {revoked.map((s) => <li key={s.id} className="break-all">{s.name} · {s.email} · {formatDateTime(s.created_at)} 초대</li>)}
           </ul>
         </details>
       )}
