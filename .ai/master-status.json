@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T08:48:24.707Z",
+  "checkedAt": "2026-11-27T08:52:55.959Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -6918,11 +6918,11 @@
       "owner": "AG-UI-01",
       "reviewer": "CX-MASTER-01",
       "title": "관리자 주문·고객 목록 조작 요소 크기",
-      "status": "dispatched",
-      "delivery": "isolated_three_paths_for_17_touch_targets_handoff_sent",
+      "status": "in_progress",
+      "delivery": "three_verified_touch_target_paths_shared_scope_registered",
       "scopeRef": "mall-builder/src/app/s/[store]/admin/{orders/page.tsx,orders/tracking-form.tsx,customers/page.tsx}",
-      "next": "고정 b16780151에서 주문 9/고객 8 요소의 44px 후보를 격리 검수 후 결과만 보고한다.",
-      "evidence": "msg_2fba5506b26e 375px 기존 측정. b16780151 뒤 orders/page a48e4707546a2ce94a96c46ec0f956edca7529c1, orders/tracking 9c6a7dd6f05c3ce9476e334eafd602a6ef7a76d8, customers/page a1aff3bf0edfc32875f4f936bfc254843a453b57 기준 3경로 clean 확인. 범위 0c2afca8c 및 전달 msg_ff13f4c735fe."
+      "next": "AG-UI가 고정 패치의 정확 3경로를 공유 로컬 반영하고 결과 blob·clean·점유 해제를 보고한다.",
+      "evidence": "msg_2fba5506b26e 375px 기존 측정. b16780151 뒤 orders/page a48e4707546a2ce94a96c46ec0f956edca7529c1, orders/tracking 9c6a7dd6f05c3ce9476e334eafd602a6ef7a76d8, customers/page a1aff3bf0edfc32875f4f936bfc254843a453b57 기준 3경로 clean 확인. 범위 0c2afca8c 및 전달 msg_ff13f4c735fe. msg_ffdc69502d69: 주문 11/11(대상 9), 고객 10/10(대상 8), 375px 넘침/미라벨 0, 배지·필터 표시·Tab 유지, tsc 0. 패치 181dc6bef7d8e64671bf3c5384d83ce56caa77c7d7e168b21d514617f3575c90, 매핑 90dfd22450ef6ff5d02792766a7fef9d4e65ae2ac6ba35357bb3da895758533b, JSON c5788f877e67b1fa9c284813ec81219c4ea4e28180c78ee458375688d823ba41 및 캡처 둘 확인. strict 적용, className 변경만 19줄, 기준 3경로 clean. 결과 blob 47a95e60dcea72c0e3de477581169624f242b25d/f61e719dd222607351dd93424f9869bf23b36f26/baf1faa84e6591c153879dcc18fbbaf03725e3fc."
     },
     {
       "task_id": "IMG-20261119-PLAN",
