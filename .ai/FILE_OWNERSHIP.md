@@ -1992,3 +1992,4 @@ AGENT-PPLX-TIER-AGENT-APPLY / Claude-blog(CC-BLOG-01 claude-win-sdp) 등록: Mas
 AGENT-PPLX-TIER-AGENT-APPLY / Claude-blog(CC-BLOG-01) 해제: 9d6acbebc(6경로, 앱 트리 394601be). 빌드·배포·푸시·DB 0.
 AGENT-V232-SHARED-RELEASE-RECORD / Claude-blog(CC-BLOG-01 claude-win-sdp) 등록: Master msg_28f62d42888b(A안). naver-blog-agent/ 6경로(version.ts·manifest.json·build-extension-archive.mjs·ZIP latest·v2.31·v2.32)만, 패치 0e589acd…, 앱 트리 394601be → 541e97c9. 운영 원본 ZIP(latest=v2.32 48bf6b40…, v2.31 dd73af59…). .temp·PENDING·HANDOFF·다른 공유 변경 보존, 빌드·배포·운영 쓰기 0.
 AGENT-V232-SHARED-RELEASE-RECORD / Claude-blog(CC-BLOG-01) 해제: b79893490(6경로, 앱 트리 541e97c9), 공식 ZIP 해시 보존. 빌드·배포·운영 쓰기 0.
+MUSIC-LEVO-LFS-NOTE / CC-MUSIC-01 Claude-music: Master msg_41da43901a55. free-music-studio/docs/IMPROVEMENTS.md 115행 끝 칸만(LeVo LFS 「음악 세션 처리 대기」→ 0.6.1 처리됨 근거). 시작 전 status 0. 제품 코드·버전·배포 0.
