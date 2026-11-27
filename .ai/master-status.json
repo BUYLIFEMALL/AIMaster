@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T04:53:18.324Z",
+  "checkedAt": "2026-11-27T05:03:08.748Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -7966,10 +7966,10 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AIF 캐릭터 이관 앱 진입 합성 검수",
-      "status": "dispatched",
-      "delivery": "existing_fixture_and_explicit_temp_scope_sent",
-      "next": "임시 앱과 합성 PostgreSQL에 JSON 4건으로 중단·재개·제외 항목·원본 SHA를 확인한다.",
-      "evidence": "msg_7033132c7e01 / fixture plan msg_4416bf641cb7 / authorized isolated execution msg_f8e00d3f412b."
+      "status": "done",
+      "delivery": "owner_http_pg_file_fixture_pass_and_artifacts_verified",
+      "next": "격리 검수 완료. 실제 운영 인증·Storage와 운영 이관은 별도다.",
+      "evidence": "msg_7033132c7e01 / fixture plan msg_4416bf641cb7 / authorized isolated execution msg_f8e00d3f412b. msg_a6e268e948ad owner actual isolated Next+Postgres+FS: quota hold/resume, retries no duplicate, sources unchanged, containers/ports cleaned. Result SHA-256 813ff2281a0f6de6d20bf34f139dc0b53a748ad5e9491dc3b7fda9c4f3d9e2fd and input/log hashes verified."
     },
     {
       "task_id": "AIF-GALLERY-ITEM-DELETE",
@@ -8102,9 +8102,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "AVS M2-2 운영 v1.38 및 필수 파일 대조",
       "status": "in_progress",
-      "delivery": "read_only_scope_accepted",
-      "next": "고정 e93564135와 운영 v1.38의 필수 제품 경로와 blob을 대조한다.",
-      "evidence": "msg_c7b23842e323 accepted msg_a24c96b30140."
+      "delivery": "eight_blob_scope_confirmed_production_source_comparison_accepted",
+      "next": "운영 기준 실제 소스와 2cad0a4e1을 읽기 대조하고 고정 8개 경로 후보를 임시 구성한다.",
+      "evidence": "msg_c7b23842e323 accepted msg_a24c96b30140. msg_8370a688fe3a comparison app tree 8fec16ccefda65917db4313bca1cc535dea48b7c; report 9d1004d65, release f2158a0dd; follow-up msg_c95054b6986d accepted msg_4e9eec9fb55b."
     },
     {
       "task_id": "BLOG-TISTORY-UI-FLIGHT-LOOPBACK",
@@ -8231,11 +8231,11 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AIF Stage3 deletion partial-failure and stale-list acceptance design",
-      "status": "reviewing",
-      "delivery": "isolated_sql_and_memory_storage_pass_live_writer_integration_pending",
+      "status": "in_progress",
+      "delivery": "photo_writer_race_isolated_two_path_scope_authorized",
       "scopeRef": "ai-influencer-studio/src/lib/gallery/deleteItem.ts, tests/galleryDeleteItem.test.mjs, tests/sql/candidates/gallery_delete_gate_candidate.sql",
-      "next": "격리 SQL·메모리 Storage의 8개 조건을 접수했다. 실제 Storage writer 연결·종료와 운영 삭제 검증은 별도다.",
-      "evidence": "msg_8c7bcfd3c443 / msg_cb074f113774 / msg_e8f0c7aa8534 / msg_e2e56d2772a2 / report .ai/results/QA-AIF-STAGE2-COMPOSITE-CX-QA-WIN-01.md SHA256 f154c43a5b6ce6b82dbad1ec15b307cb96d13283bcbe72b016f8aaad70b5452a / design decision package msg_5922630f848f / semantics clarification msg_a5735ae08870: successful deletion filters photo/video from the still-200 AIF list; AVS fresh sourceRef GET is 404; nonexistent photo remains HTTP 200 removed:0 and is not reported as deletion success. / msg_d8dd80378149 gallery a354f35d01a5834eb153f3094ad562cff51616b3, tree f2d9ed809ddb3a6bf060dd6d2b5c20b59f327855, owner 39/39 focused and 1224/1224 full; MacMini msg_723c409fa46e. 운영 읽기 점검에서 임시 삭제 후보 0, 게시 객체 7건의 직접 소유자·ID 메타데이터 미확인. msg_f21fedd854ea, msg_bc209330a95d. msg_e8935b1d8659 owner isolated PostgreSQL 17 + real Gallery/AVS modules and in-memory Storage 8 conditions; live synthetic sourceRef 200/unknown ref 404, no live deletion."
+      "next": "임시 history route/historyStore만 고쳐 원본·after backfill과 개별 삭제 경합을 검증한다. 영상·cron 및 운영은 별도다.",
+      "evidence": "msg_8c7bcfd3c443 / msg_cb074f113774 / msg_e8f0c7aa8534 / msg_e2e56d2772a2 / report .ai/results/QA-AIF-STAGE2-COMPOSITE-CX-QA-WIN-01.md SHA256 f154c43a5b6ce6b82dbad1ec15b307cb96d13283bcbe72b016f8aaad70b5452a / design decision package msg_5922630f848f / semantics clarification msg_a5735ae08870: successful deletion filters photo/video from the still-200 AIF list; AVS fresh sourceRef GET is 404; nonexistent photo remains HTTP 200 removed:0 and is not reported as deletion success. / msg_d8dd80378149 gallery a354f35d01a5834eb153f3094ad562cff51616b3, tree f2d9ed809ddb3a6bf060dd6d2b5c20b59f327855, owner 39/39 focused and 1224/1224 full; MacMini msg_723c409fa46e. 운영 읽기 점검에서 임시 삭제 후보 0, 게시 객체 7건의 직접 소유자·ID 메타데이터 미확인. msg_f21fedd854ea, msg_bc209330a95d. msg_e8935b1d8659 owner isolated PostgreSQL 17 + real Gallery/AVS modules and in-memory Storage 8 conditions; live synthetic sourceRef 200/unknown ref 404, no live deletion. Actual writer audit msg_35fee9c72ee3; isolated two paths msg_792658240e73 with frozen deleteItem/SQL; execution msg_e700af1a178e."
     },
     {
       "task_id": "AIF-STAGE3-WRITER-INVENTORY",
@@ -8331,10 +8331,10 @@
       "reviewer": "CX-MASTER-01",
       "title": "Windows helper 전용 stdio 전송 및 실제 opener 후보",
       "status": "dispatched",
-      "delivery": "creation_time_job_proof_verified_stdio_integration_dispatched",
+      "delivery": "synthetic_guardian_lifetime_verified_product_scope_packet_requested",
       "scopeRef": "Isolated stdio, opener, executable guard, and native launcher; owner-helper/{owner_launcher_windows.go,owner_launcher_windows_test.go} latest.",
-      "next": "한 생성 호출에 원자 Job과 전용 stdio 핸들을 결합해 합성 검증한다.",
-      "evidence": "msg_13186cd3a19a / candidate tree aae68b3cb287b0aff26319775c019decdaf5abc1 / owner stdio 5/5 / patch SHA-256 1a9eb2d35988a74426734dbae41aa635b22276d74491ca9f78f116dc9a1c9d83 / QA log SHA-256 3b8bdbe23daac4e6d44c128c43fbabd6eb5bca7849bad1392c894fc7faa46332 / opener msg_c5b22b66e305. Opener msg_5ea2c9615ae3, tree f06bec2ded95a6d353dd33f7a0695e093f5b7c23, owner 6/6, patch f553c8485449876b916df0cd3d27370716f8213e1e899dc70a970e4d0d6d2b59 and log 666f8ee3aa518fd01e5660b006e5bdf2130ef72d44be9af8c0efe9cdffd35b2d verified. Guard assigned msg_9825b0b45c1b, accepted msg_a21c8d8e0b3c. Guard 2/2 msg_dbe29a0c9010 (Mac independent static/log msg_9a0d9914e3dc). Native owner 3/3 + guard 2/2 msg_27b0205066b7; patch f1e9b98f648a1244aa558a886d048d06f0e91328038c8e8eb01f5b2bd041d773 and log 8c4bee2cab9a99a6ebc1a5e836bcff7fa95dc57943ed438732c51130d6de7e62 verified. msg_9f4b903e9eee broker forced-exit follow-up. Broker owner NTFS 2/2 linked/control plus 5/5 regressions msg_62d62ea284c4, patch 21ea86d652d2b64cae426434b53aa0c598d79b52bce91e333295fae32183123b and log 75c712150b25d0f37d132dbc8251099959bb159fd4330ad5756afd3d699ef0f6 hashes verified; next msg_c768fdeb9e62. msg_1a7d5f63a277 owner 2/2 +7/7; SHA-256 B03364326E90B1BA04B4F3D3F56B023AF6C3A0B5A9AB606A658E4568004EFB31 and log 10A5533ECC8FE9C9581A645D16938AA0A01CD464D3D7741C94A8F5A1ABC062BA verified; msg_f1a6df44ee95 next. msg_9ca1d09609e6 owner NTFS 6/6, tree 37cc751de03cb86fea81b229cbf62def911e54fd; patch f3dbd9f1d13e715046cc206186930c3b3e3b34db1445cdd22c7fff993e49c04c and log dec71b2e178a8d536f2ab7ebf5e831a82d15b3379b19469208728ac426ab6643 SHA-256 verified. Next msg_29f6c6e38cf8."
+      "next": "Music이 맞물리는 제품 Go/Node/guardian/저널/설치의 정확한 구현 경로와 독립 검수 묶음을 제출한다.",
+      "evidence": "msg_13186cd3a19a / candidate tree aae68b3cb287b0aff26319775c019decdaf5abc1 / owner stdio 5/5 / patch SHA-256 1a9eb2d35988a74426734dbae41aa635b22276d74491ca9f78f116dc9a1c9d83 / QA log SHA-256 3b8bdbe23daac4e6d44c128c43fbabd6eb5bca7849bad1392c894fc7faa46332 / opener msg_c5b22b66e305. Opener msg_5ea2c9615ae3, tree f06bec2ded95a6d353dd33f7a0695e093f5b7c23, owner 6/6, patch f553c8485449876b916df0cd3d27370716f8213e1e899dc70a970e4d0d6d2b59 and log 666f8ee3aa518fd01e5660b006e5bdf2130ef72d44be9af8c0efe9cdffd35b2d verified. Guard assigned msg_9825b0b45c1b, accepted msg_a21c8d8e0b3c. Guard 2/2 msg_dbe29a0c9010 (Mac independent static/log msg_9a0d9914e3dc). Native owner 3/3 + guard 2/2 msg_27b0205066b7; patch f1e9b98f648a1244aa558a886d048d06f0e91328038c8e8eb01f5b2bd041d773 and log 8c4bee2cab9a99a6ebc1a5e836bcff7fa95dc57943ed438732c51130d6de7e62 verified. msg_9f4b903e9eee broker forced-exit follow-up. Broker owner NTFS 2/2 linked/control plus 5/5 regressions msg_62d62ea284c4, patch 21ea86d652d2b64cae426434b53aa0c598d79b52bce91e333295fae32183123b and log 75c712150b25d0f37d132dbc8251099959bb159fd4330ad5756afd3d699ef0f6 hashes verified; next msg_c768fdeb9e62. msg_1a7d5f63a277 owner 2/2 +7/7; SHA-256 B03364326E90B1BA04B4F3D3F56B023AF6C3A0B5A9AB606A658E4568004EFB31 and log 10A5533ECC8FE9C9581A645D16938AA0A01CD464D3D7741C94A8F5A1ABC062BA verified; msg_f1a6df44ee95 next. msg_9ca1d09609e6 owner NTFS 6/6, tree 37cc751de03cb86fea81b229cbf62def911e54fd; patch f3dbd9f1d13e715046cc206186930c3b3e3b34db1445cdd22c7fff993e49c04c and log dec71b2e178a8d536f2ab7ebf5e831a82d15b3379b19469208728ac426ab6643 SHA-256 verified. Next msg_29f6c6e38cf8. Job/stdio owner NTFS 12/12 msg_304484185d50 hash verified; guardian owner 3/3 msg_73245f7dda03, tree 41790024ad3a005c363c0343f0af5e888a8a88a3, patch 3632b7f242d279b45e69487b30ec64681028356d9ab357d04e879c60727fd8f8 and log 2e284ccbf63e35b691db2ff1da28c60f21c09f65e5ca8f6368302049cf1095a1 verified. Product plan dispatch msg_4bd737bee88d."
     },
     {
       "task_id": "B2B-SUPPLIER-SETTLEMENT-0111",
@@ -8593,11 +8593,22 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "Tistory 인증 지연 중 연속 제출 모의 검수",
-      "status": "dispatched",
-      "delivery": "duplicate_request_reproduced_isolated_fix_sent",
-      "next": "Blog가 인증 전 제출 잠금과 요청 수명 해제를 고친 격리 후보와 합성 로그를 제출한다.",
-      "evidence": "msg_22de36f459b7 / msg_07d5b2c2b2bd. msg_aed3973f634f owner reproduced two concurrent mock requests and early unlock; result SHA-256 419882825d375243d9a0672342ec8c9d34bd5377219c5251ac9bc76d5c3ff565 verified; fix msg_d9fae759b990.",
+      "status": "reviewing",
+      "delivery": "fixed_single_path_patch_verified_macmini_review_requested",
+      "next": "MacMini가 고정 패치·합성 로그·회원 티켓 수명을 독립 검수한다. 공유 대상은 동일한 기준 blob이며 검수 후 등록한다.",
+      "evidence": "msg_22de36f459b7 / msg_07d5b2c2b2bd. msg_aed3973f634f owner reproduced two concurrent mock requests and early unlock; result SHA-256 419882825d375243d9a0672342ec8c9d34bd5377219c5251ac9bc76d5c3ff565 verified; fix msg_d9fae759b990. msg_55673de024e8 candidate tree 345bc333b0d0d8f16d03ee589f5405a3d7177753, e9b0e65a base; patch SHA-256 637593587abe89bf558fad3d358162217baddc2ec2dd83d0694c3e99631da5cb and before/after logs verified; current target blob 8de84f22b4f7ddf2e6a04d5e6eef99a75323a142 and apply check matched. Owner 6/6, focused 43/43, TSC 0; Mac msg_058bcf9ac0c2, SMB supplied msg_de3dd63f94da.",
       "scopeRef": "e9b0e65a isolated tistory-auto-blog/app/candidates/page.tsx only"
+    },
+    {
+      "task_id": "BLOG-AI-AB-SUBMIT-AUTH-LOCK-COMPARE",
+      "parent_task_id": "BLOG-TISTORY-SUBMIT-AUTH-DELAY",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AI 자동 블로그 v1.92 인증 전 제출 잠금 대조",
+      "status": "done",
+      "delivery": "existing_guard_static_match_no_duplicate_regression_run",
+      "next": "같은 잠금 공백이 없음을 확인했다. Tistory 독립 검수는 별도다.",
+      "evidence": "msg_93d4c8727c08 / msg_02413ee53207; HEAD, 6c79018a and cbe775cf8 candidates page all 350ecd51463f7617213d910e322d47bc043def9e verified. Owner cited existing Windows delayed auth test msg_6253c526eed6."
     },
     {
       "task_id": "B2B-ADMIN-QA-READINESS-20261127",
@@ -12477,18 +12488,18 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-27T04:37:11.303Z",
+      "at": "2026-11-27T05:03:08.748Z",
       "timezone": "Asia/Seoul",
-      "trigger": "Scheduled Orca msg_e14fbb8a0dd2 and recent owner reports.",
-      "scope": "Controller STATUS/CHECKPOINT, 11 due roles + Support, user request inbox, Orca activity, Git ownership/handoff/release gates.",
+      "trigger": "Scheduled Orca msg_b2c74b4e2df7 and newer worker reports.",
+      "scope": "Controller STATUS/CHECKPOINT, ownerCoverage 11 due plus Support, all development inbox, Orca replies, current Git and ownership, new/updated handoffs, release and authority boundaries.",
       "evidence": [
-        "Harness rev40/seq752 RUNNING_WITH_HUMAN_PENDING, sourceCheckedAt 04:21:37.796Z; 11/12 due, Codex-master requests 0.",
-        "Verified Music synthetic launcher artifacts, Blog one-path commit/release, AIF independent mock QA and baseline regression, 0111 fixed artifacts and independent evidence, Video/Admin actual isolated renders.",
-        "Reviewed B2B Front fixture gate, Workspace/eCommerce older dispatch liveness and Realty/Support scope. Dirty shared trackers left intact."
+        "Harness RUNNING_WITH_HUMAN_PENDING rev40/seq754, sourceCheckedAt 2026-11-27T04:53:18.324Z; dev requests 0.",
+        "AIF production alias, two-path local integration and isolated migration artifacts; Music atomic Job/stdio and guardian hashes; Tistory one-path patch apply and regression evidence; 0111 commit and PostgREST gate; AVS report/release and 8 blob scope; Workspace 37d59a43e and SNS role f3ee6f48d.",
+        "Current shared ownership, TEAM and trackers have other edits. Compared recent .ai result/handoff files and recorded via master/program docs. B2B Front fixture, eCommerce existing dispatch, Realty/AG-UI/Support prior boundaries retained."
       ],
-      "judgment": "Keep ownership and existing release scopes. AIF v1.41 stage submitted once per existing approval. Ready/smoke before any promotion.",
-      "nextAction": "B2B one-path local integration; AIF Ready/smoke and separate migration ownership; Music execution lifecycle and product wiring; AVS isolated fixture.",
-      "unverified": "AIF Ready/smoke/alias, Music product runtime/install/APFS, B2B actual Data API settlement isolation, older Workspace/eCommerce dispatch activity, AVS scoped runtime."
+      "judgment": "Accepted each scoped evidence at its observed layer. No new operational DB, release or paid work was approved during inspection.",
+      "nextAction": "MacMini Tistory QA; Music product linking plan and fixed evidence pack; SNS isolated photo writer conflict; Video operational source comparison. B2B local PostgREST and other listed gates need their respective prerequisites.",
+      "unverified": "Music production wiring/install/APFS, Tistory independent result, AVS fully matching deployed source, AIF catalog write and isolated writer result, B2B PostgREST/Front, old Workspace/eCommerce dispatch active states and some legacy controller refs."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",

@@ -35,6 +35,10 @@
 
 **실행 경로 고정 결과.** 담당 NTFS 합성 2/2, 패치 SHA-256 `4324c09cc64f635281886898e808e8368b66145f83b14dbeb3fb471f98cf58ec`, helper 결과 트리 `442460d2da33ecb48f812c46135223db4f3851cf`. MacMini가 SMB 패치·기준 ZIP·로그와 두 경로의 코드를 독립 대조했다. Windows 재실행과 APFS는 미검증이다. launcher 설계에 따라 Windows 실행·종료 수명과 설치 경로 보호를 검증한다(`msg_dbe29a0c9010`, `msg_9a0d9914e3dc`).
 
+**Windows Job·stdio 후보.** 기존 두 Go launcher 경로의 격리 결과 트리 `f2cfe2dee218825f16b2f06608d3a3328363b058`, NTFS 합성 12/12와 고정 패치·로그를 확인했다(`msg_304484185d50`). 임시 controller가 broker 종료 후 자식·손자 종료를 확인할 때까지 보호 핸들을 유지하는 범위를 Music이 수락했다(`msg_0c91856f22a9`). 제품의 보호 주체와 실제 helper·Node·설치 연결은 후속이다.
+
+**강제 종료 보호 수명.** 담당 합성 3/3, helper 결과 `41790024ad3a005c363c0343f0af5e888a8a88a3`, 패치 `3632b7f242d279b45e69487b30ec64681028356d9ab357d04e879c60727fd8f8`와 로그 지문을 확인했다. 시험 controller는 강제 종료 뒤 정확한 자식·손자 종료 및 Job 잔여 0까지 디렉터리와 바이너리를 보호했다. 제품 보호 주체·동시 종료·서명과 실제 실행 연결을 위해 정확한 구현 범위와 검수 묶음을 Music에 요청했다(`msg_73245f7dda03`, `msg_4bd737bee88d`).
+
 **0.8.8 기존 폴더 업그레이드.** Windows 통합안 `msg_04940f2655df`에서 기존 무표식 폴더는 현재 신규 등록과 기존 clean 잠금 획득 모두를 통과하지 못함을 확인했다. 정상 신규 설치 검증 외에 기존 사용자 폴더의 보존형 등록과 실패 시 복귀를 검증해야 정식 0.8.9 업그레이드로 출고할 수 있다. 읽기 전용 사전 판정 및 등록 설계는 `msg_3669ddeeadb3`으로 배정했다.
 
 설계 `msg_5af1f50e1164`의 파일 지문을 확인했다. 다음은 임시 사본에 신규 `engine/src/legacyDataPreflight.mjs`와 `engine/tests/legacyDataPreflight.test.mjs`만 작성해 이전 writer 종료·재실행 차단, 동일 폴더, 저널 부재를 읽기 증거로 판정하는 단계다(`msg_cb012dc5e8a3`). 실제 등록과 설치기는 이후 통합 범위다.
