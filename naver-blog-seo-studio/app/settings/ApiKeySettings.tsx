@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { KeyRound, ExternalLink, UserPlus } from "lucide-react";
 
-type Provider = "openai" | "anthropic" | "gemini";
+// 2026-11-28 글 수집: Perplexity(화제 검색)·YouTube Data API(쇼츠 검색) 키 칸 추가 — 공용 user_api_keys 같은 이름이라 다른 프로그램에 등록한 키를 그대로 쓴다.
+type Provider = "openai" | "anthropic" | "gemini" | "perplexity" | "youtube_api_key";
 const providerInfo: Record<
   Provider,
   {
@@ -39,6 +40,22 @@ const providerInfo: Record<
     createUrl: "https://aistudio.google.com/apikey",
     signupUrl: "https://aistudio.google.com/",
   },
+  perplexity: {
+    title: "Perplexity (글 수집 · 화제 검색)",
+    platformName: "Perplexity",
+    description: "🧲 글 수집의 「화제 검색(Perplexity)」에 사용합니다. 유료이며 회원님 키로 청구됩니다(선택).",
+    placeholder: "pplx-...",
+    createUrl: "https://www.perplexity.ai/account/api/keys",
+    signupUrl: "https://www.perplexity.ai/",
+  },
+  youtube_api_key: {
+    title: "YouTube Data API v3 (글 수집 · 쇼츠 검색)",
+    platformName: "Google Cloud",
+    description: "🧲 글 수집의 「유튜브 쇼츠」 검색에 사용합니다. 무료 할당량(검색 1번 약 100유닛)이며 키 제한은 「없음」으로 두세요(선택).",
+    placeholder: "AIza...",
+    createUrl: "https://console.cloud.google.com/apis/library/youtube.googleapis.com",
+    signupUrl: "https://console.cloud.google.com/apis/credentials",
+  },
 };
 
 export default function ApiKeySettings({
@@ -48,7 +65,7 @@ export default function ApiKeySettings({
   initialProviders: Provider[];
   maskedKeys?: Partial<Record<Provider, string>>;
 }) {
-  const [values, setValues] = useState<Record<Provider, string>>({ openai: "", anthropic: "", gemini: "" });
+  const [values, setValues] = useState<Record<Provider, string>>({ openai: "", anthropic: "", gemini: "", perplexity: "", youtube_api_key: "" });
   const [providers, setProviders] = useState(initialProviders);
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState<Provider | null>(null);

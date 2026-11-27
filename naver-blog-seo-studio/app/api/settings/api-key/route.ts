@@ -5,7 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
-const allowedProviders = new Set(["openai", "anthropic", "gemini"]);
+// 2026-11-28 글 수집: perplexity·youtube_api_key 추가(공용 user_api_keys 같은 이름 — 다른 프로그램과 공유)
+const allowedProviders = new Set(["openai", "anthropic", "gemini", "perplexity", "youtube_api_key"]);
 
 export async function POST(request: Request) {
   const access = await checkProgramAccessApi();

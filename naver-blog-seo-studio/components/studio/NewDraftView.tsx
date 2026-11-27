@@ -14,6 +14,7 @@ import { DraftReviewPanel } from "./DraftReviewPanel";
 import { RevisionsPanel } from "./RevisionsPanel";
 import { SocialCopyPanel } from "./SocialCopyPanel";
 import { RefPicker } from "./ImageOptionsPanel";
+import { MaterialHandoffCard } from "./MaterialHandoffCard";
 import type { Studio } from "./useStudio";
 import type { DraftRecord } from "./shared";
 
@@ -27,7 +28,8 @@ export function NewDraftView({ s }: { s: Studio }) {
   const nodeOf = (slot: string) => contentImages.find((item) => item.slot === slot);
   const neededImages = Math.max(0, contentImageCount - contentImages.length) + contentImages.filter((item) => !item.path).length;
   return (
-    <><section className="card new-draft-card" id="new-draft">
+    <><MaterialHandoffCard s={s} />
+        <section className="card new-draft-card" id="new-draft">
           <div className="card-head"><h2 className="card-title">새 글 만들기</h2><span className="card-caption">2 / 2 단계 · 생성 및 수정</span></div>
           <p className="section-description">1번 단계에서 선택한 제목·대표 이미지·글쓰기 전략을 기준으로 생성된 블로그(원문)을 검토하고 수정합니다.</p>
           <div className="selected-title-summary"><div><span>선택한 제목</span><strong>{selectedTitle || "제목을 먼저 선택해주세요."}</strong></div><button type="button" className="secondary compact" onClick={() => openMenu("title")}>제목 다시 선택</button></div>

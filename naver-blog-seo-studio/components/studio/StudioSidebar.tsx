@@ -7,6 +7,8 @@ import { APP_VERSION } from "@/lib/version";
 // 대시보드·설정·매뉴얼이 함께 쓰는 사이드바 (2026-10-17 디자인 리뉴얼).
 // 대시보드 안에서는 onSelect로 화면만 바꾸고, 다른 페이지에서는 /dashboard#메뉴 링크로 이동한다.
 const FLOW = [
+  // 2026-11-28 글 수집(0단계): 뉴스·웹·RSS·쇼츠·메모에서 글감을 모아 새 글로 넘긴다(기준 wp-blogger-auto 글 수집)
+  { id: "collector", step: 0, icon: "🧲", label: "글 수집", desc: "뉴스·웹·RSS·쇼츠·메모에서 글감 모으기" },
   { id: "title", step: 1, icon: "🔎", label: "제목 추천", desc: "검색 의도에 맞는 제목 생성" },
   { id: "new-draft", step: 2, icon: "📝", label: "새 글 만들기", desc: "AI 블로그(원문) 생성" },
   { id: "research", step: 3, icon: "🧾", label: "자료부터 집필", desc: "자료 모으기·근거 승인 후 글 생성" },

@@ -15,7 +15,27 @@ const STEPS = [
   { icon: "🚀", title: "네이버에 입력", desc: "확장에서 원고·실제 블로그 ID·공개 범위를 확인하고 자동 포스팅을 실행하면 실제 발행과 결과 기록까지 이어집니다. 입력만 하는 조작도 유지됩니다.", href: "/dashboard#history", time: "1분" },
 ];
 
+// 2026-11-28 글 수집(0단계) 사용 순서 — 화면 문구는 components/studio/CollectorView.tsx와 맞춘다.
+const COLLECT_STEPS = [
+  { icon: "🔑", title: "Claude 키 확인", desc: "글감 정리는 본인 Claude(Anthropic) 키로 1번 합니다. 화제 검색은 Perplexity, 쇼츠 검색은 YouTube 키가 따로 필요해요(선택).", href: "/settings#api-key", time: "1분" },
+  { icon: "🧲", title: "글감 모으기", desc: "구글 뉴스 화제·웹 페이지 주소·RSS·Perplexity 화제 검색·유튜브 쇼츠·메모 중 하나를 골라 수집합니다. 저장할 분류도 고를 수 있어요.", href: "/dashboard#collector", time: "1분" },
+  { icon: "🔎", title: "원문·출처 확인", desc: "글감 카드의 「수집 원문·출처 확인」에서 근거를 보고, 제목·요약을 고치거나 분류를 옮깁니다.", href: "/dashboard#collector", time: "1분" },
+  { icon: "✍️", title: "이 글감으로 새 글", desc: "카드의 「✍️ 이 글감으로 새 글」을 누르면 새 글 만들기로 넘어가 주제·키워드가 채워지고, 수집 원문이 사실 근거로 들어갑니다.", href: "/dashboard#new-draft", time: "2~3분" },
+];
+
 const FAQ = [
+  {
+    q: "🧲 글 수집에는 어떤 키가 필요한가요?",
+    a: "모은 자료를 글감으로 정리할 때 본인 Claude(Anthropic) 키를 1번 씁니다(자동 재시도 없음). 키가 없으면 외부 호출 없이 등록 안내만 보여 드려요. 구글 뉴스·웹 페이지·RSS·메모는 Claude 키만 있으면 되고, 화제 검색은 본인 Perplexity 키, 유튜브 쇼츠 검색은 본인 YouTube Data API 키가 더 필요합니다. 다른 AIMaster 프로그램에 등록한 같은 키를 그대로 씁니다.",
+  },
+  {
+    q: "모은 글감은 얼마나 보관되나요? 다른 프로그램에서 모은 것도 보이나요?",
+    a: "글감은 수집일부터 30일 뒤 자동으로 정리됩니다(보관 표시는 일괄 삭제에서만 보호). 보관함은 블로그 프로그램 공용이라 워드프레스·블로그 에이전트 등에서 본인이 모은 글감도 함께 보이고, 카드에 어느 프로그램에서 모았는지 표시됩니다. 다른 회원의 글감은 보이지 않아요.",
+  },
+  {
+    q: "「이 글감으로 새 글」은 무엇을 넘기나요?",
+    a: "주소에는 글감 번호만 실리고, 원고를 만들 때 서버가 본인 글감인지·보관 기간이 남았는지 다시 확인한 뒤 수집 원문(최대 2,000자)을 사실 근거로 넣습니다. 원고가 저장되면 그 글감은 「사용 완료」로 바뀝니다. 다른 탭에서 글감을 먼저 고쳤다면 사용 완료 표시만 건너뛰고 원고는 그대로 남아요.",
+  },
   {
     q: "네이버에 자동으로 발행되나요?",
     a: "네. 확장의 「선택한 원고 자동 포스팅 시작」은 새 전용 탭에서 입력·설정·최종 발행·게시 URL 기록까지 진행합니다. 공개 범위를 먼저 확인하세요. 「선택한 원고 예약 포스팅 시작」은 날짜·시각(10분 단위, 지금부터 20분 이후)을 넣어 네이버 예약까지 하고 예약 목록에서 결과를 확인합니다. 기존 「네이버 편집기로 입력」은 입력 전용이며 마지막 발행은 직접 합니다.",
@@ -66,6 +86,23 @@ const KEY_PLATFORMS = [
     createUrl: "https://aistudio.google.com/app/apikey",
     signupUrl: "https://aistudio.google.com/",
     guideId: "f442cd37-f1e0-42a7-a3de-f9a9acf47cc4",
+  },
+  // 2026-11-28 글 수집용(선택) — 아직 AIMaster 상세 매뉴얼 글 번호가 없어 공식 콘솔 바로가기만 둔다.
+  {
+    name: "Perplexity (글 수집 · 화제 검색)",
+    icon: "⚡",
+    desc: "🧲 글 수집의 「화제 검색」에 사용합니다. 유료이며 회원님 키로 청구됩니다.",
+    createUrl: "https://www.perplexity.ai/account/api/keys",
+    signupUrl: "https://www.perplexity.ai/",
+    guideId: "",
+  },
+  {
+    name: "YouTube Data API v3 (글 수집 · 쇼츠 검색)",
+    icon: "🎬",
+    desc: "🧲 글 수집의 「유튜브 쇼츠」 검색에 사용합니다. 무료 할당량이며 키 제한은 「없음」으로 두세요.",
+    createUrl: "https://console.cloud.google.com/apis/library/youtube.googleapis.com",
+    signupUrl: "https://console.cloud.google.com/apis/credentials",
+    guideId: "",
   },
 ];
 
@@ -146,6 +183,26 @@ export default async function GuidePage() {
           </ol>
         </section>
 
+        <section className="card" id="collector-guide">
+          <h2 className="card-title">🧲 글 수집 사용 순서</h2>
+          <p className="section-description">새 글을 쓰기 전에 뉴스·웹·RSS·쇼츠·메모에서 글감을 모아 두면, 수집 원문을 사실 근거로 넣어 새 글을 만들 수 있어요.</p>
+          <ol className="guide-steps">
+            {COLLECT_STEPS.map((step, index) => (
+              <li key={step.title}>
+                <a href={step.href}>
+                  <span className="guide-step-head">
+                    <span className="nav-number">{index + 1}</span>
+                    <span className="guide-time">⏱ {step.time}</span>
+                  </span>
+                  <span className="guide-step-icon">{step.icon}</span>
+                  <strong>{step.title}</strong>
+                  <small>{step.desc}</small>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
+
         <div className="guide-two">
           <section className="guide-tip">
             <h3>💡 TIP</h3>
@@ -203,14 +260,14 @@ export default async function GuidePage() {
                     👤 회원가입 / 콘솔 ↗
                   </a>
                 </div>
-                <a
+                {platform.guideId && <a
                   href={`https://www.buylife.xyz/guides/${platform.guideId}`}
                   target="_blank"
                   rel="noreferrer"
                   className="platform-manual-link"
                 >
                   📖 상세 발급 매뉴얼 보기 ↗
-                </a>
+                </a>}
               </div>
             ))}
           </div>

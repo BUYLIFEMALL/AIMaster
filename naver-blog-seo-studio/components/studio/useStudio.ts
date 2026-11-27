@@ -19,6 +19,10 @@ import { CONTENT_MODEL_OPTIONS, getContentModels, getDefaultContentModel, type C
 import { parseSavedModel, SAVED_MODEL_KEY } from "@/lib/savedModel";
 import { placeNodeBlock, reflowBlocks, removeNodeBlock, splitParagraphBlocks, upsertNode } from "@/lib/imageNodes";
 import { handoffIdFromHash, titleSeed, type KeywordEvidence } from "@/lib/keywordEvidence";
+import { materialIdFromHash, materialSeed } from "@/lib/collector/materialHandoff";
+import { EXPECTED_MEMBER_HEADER } from "@/lib/collector/expectedMember";
+import { createClient as createBrowserClient } from "@/lib/supabase/client";
+import type { BlogViralCandidate } from "@/lib/collector/types";
 
 // v2.00: 편집기 글 블록은 문단 하나씩(예전에 여러 문단을 묶어 저장한 원고도 열 때 나눔)
 function blocksOfDraft(draft: DraftRecord) {
@@ -36,6 +40,9 @@ export function useStudio() {
   // BLC-11: 키워드 도구에서 넘어온 자료(서버가 같은 회원 기록을 다시 읽은 결과). SEO DB에는 저장하지 않는다.
   const [keywordHandoff, setKeywordHandoff] = useState<{ status: "loading" } | { status: "ready"; evidence: KeywordEvidence } | { status: "error"; error: string } | null>(null);
   const [researchSeed, setResearchSeed] = useState("");
+  // 2026-11-28 글 수집에서 넘어온 글감(주소에는 번호만 — 내용은 서버가 본인·만료 전인지 확인해 돌려준다). 원고를 만들 때 번호만 다시 보낸다.
+  // owner = 글감을 불러올 때 브라우저가 확인한 회원(원고 생성 요청의 x-expected-member로 그대로 보냄)
+  const [materialHandoff, setMaterialHandoff] = useState<{ status: "loading"; id: string } | { status: "ready"; id: string; candidate: BlogViralCandidate; owner: string } | { status: "error"; id: string; error: string } | null>(null);
   const [message, setMessage] = useState(""); // v1.76 처음엔 안내 없음(기록이 있어도 「없습니다」가 보이던 문제, 원장 #18)
   const [pending, setPending] = useState(false);
   const [titlePending, setTitlePending] = useState(false);
@@ -181,7 +188,7 @@ export function useStudio() {
     const syncMenuFromHash = () => {
       // 이전에 공유된 #new-draft#new-draft 같은 중복 해시도 지원한다.
       const hashParts = window.location.hash.slice(1).split("#").map((part) => part.split("&")[0]); // BLC-11: #title&keyword-report=… 도 메뉴로 읽는다
-      const menu = hashParts.find((part) => ["dashboard", "title", "new-draft", "research", "my-style", "draft", "history"].includes(part));
+      const menu = hashParts.find((part) => ["dashboard", "collector", "title", "new-draft", "research", "my-style", "draft", "history"].includes(part));
       setActiveMenu(menu ?? "dashboard");
     };
 
@@ -213,6 +220,39 @@ export function useStudio() {
     syncKeywordHandoff();
     window.addEventListener("hashchange", syncKeywordHandoff);
     return () => window.removeEventListener("hashchange", syncKeywordHandoff);
+  }, []);
+
+  useEffect(() => {
+    // 2026-11-28 글 수집 → 새 글: #new-draft&material=<번호>. 같은 탭에서 번호만 바뀌어도 다시 읽고, 늦게 온 앞 번호의 응답은 버린다.
+    let lastId = "";
+    const syncMaterialHandoff = () => {
+      const id = materialIdFromHash(window.location.hash);
+      if (!id || id === lastId) return;
+      lastId = id;
+      setMaterialHandoff({ status: "loading", id });
+      // 지금 브라우저의 로그인 회원을 먼저 확인하고, 그 회원을 기대 회원으로 글감 조회·원고 생성에 이어 보낸다(중간에 계정이 바뀌면 서버가 409).
+      createBrowserClient().auth.getUser()
+        .then(({ data }) => {
+          const owner = data.user?.id ?? "";
+          if (!owner) throw new Error("login");
+          return fetch(`/api/collector/materials?id=${encodeURIComponent(id)}`, { cache: "no-store", headers: { [EXPECTED_MEMBER_HEADER]: owner } })
+            .then((response) => ({ response, owner }));
+        })
+        .then(async ({ response, owner }) => {
+          const body = await response.json().catch(() => ({})) as { candidate?: BlogViralCandidate; error?: string };
+          if (id !== lastId) return;
+          if (!response.ok || !body.candidate) return setMaterialHandoff({ status: "error", id, error: body.error || "넘어온 글감을 불러오지 못했습니다." });
+          const seed = materialSeed(body.candidate);
+          setTopic(seed.topic);
+          setKeywords(seed.keywords);
+          setSelectedTitle("");
+          setMaterialHandoff({ status: "ready", id, candidate: body.candidate, owner });
+        })
+        .catch(() => id === lastId && setMaterialHandoff({ status: "error", id, error: "넘어온 글감을 불러오지 못했습니다. 네트워크를 확인해 주세요." }));
+    };
+    syncMaterialHandoff();
+    window.addEventListener("hashchange", syncMaterialHandoff);
+    return () => window.removeEventListener("hashchange", syncMaterialHandoff);
   }, []);
 
   function applyHandoffToTitle(evidence: KeywordEvidence) {
@@ -494,7 +534,7 @@ export function useStudio() {
     setExperienceNote((note) => `${note.trim() ? `${note.trim()}\n` : ""}- ${question} → `);
   }
 
-  async function prepareDraft(overrides?: { topic: string; keywords: string; selectedTitle: string; sourceContext?: string; researchId?: string }) {
+  async function prepareDraft(overrides?: { topic: string; keywords: string; selectedTitle: string; sourceContext?: string; researchId?: string; materialId?: string; expectedMember?: string }) {
     const draftTopic = overrides?.topic ?? topic;
     const draftKeywords = overrides?.keywords ?? keywords;
     const draftTitle = overrides?.selectedTitle ?? selectedTitle;
@@ -505,7 +545,7 @@ export function useStudio() {
     setPending(true);
     setMessage("AI가 블로그(원문)을 준비하고 있습니다. 잠시만 기다려주세요.");
     try {
-      const response = await fetch("/api/drafts/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic: draftTopic, keywords: draftKeywords, strategy, selectedTitle: draftTitle, personaId, customPersona, sourceContext: overrides?.sourceContext, provider: contentProvider, model: contentModel, experienceNote, naturalStyle, length: draftLength, includeFaq, researchId: overrides?.researchId, styleId: selectedStyleId || undefined, styleStrength, structure: narrativeStructure }) });
+      const response = await fetch("/api/drafts/generate", { method: "POST", headers: { "Content-Type": "application/json", ...(overrides?.materialId && overrides.expectedMember ? { [EXPECTED_MEMBER_HEADER]: overrides.expectedMember } : {}) }, body: JSON.stringify({ topic: draftTopic, keywords: draftKeywords, strategy, selectedTitle: draftTitle, personaId, customPersona, sourceContext: overrides?.sourceContext, provider: contentProvider, model: contentModel, experienceNote, naturalStyle, length: draftLength, includeFaq, researchId: overrides?.researchId, materialId: overrides?.materialId, styleId: selectedStyleId || undefined, styleStrength, structure: narrativeStructure }) });
       const result = await response.json() as { draft?: { id: string; title: string; body: string; seo_report?: Record<string, string> | null; created_at?: string }; error?: string };
       if (!response.ok) throw new Error(result.error || "블로그(원문) 생성에 실패했습니다.");
       const draft = result.draft;
@@ -528,6 +568,17 @@ export function useStudio() {
     } finally {
       setPending(false);
     }
+  }
+
+  // 2026-11-28 글 수집에서 넘어온 글감으로 새 글 — 글감 번호만 보내고 원문 근거는 서버가 다시 읽는다. 이미지 생성 선택은 제목 추천 흐름과 같다.
+  async function createDraftFromMaterial() {
+    if (materialHandoff?.status !== "ready") return;
+    const draft = await prepareDraft({ topic: topic.trim() || materialHandoff.candidate.title, keywords, selectedTitle: "", materialId: materialHandoff.id, expectedMember: materialHandoff.owner });
+    if (!draft) return;
+    setMaterialHandoff((current) => (current?.status === "ready" && current.id === materialHandoff.id ? { ...current, candidate: { ...current.candidate, status: "used" } } : current));
+    const generatedCover = generateImageWithDraft ? await generateImage(draft) : null;
+    if (generateContentImagesWithDraft) await generateContentImages(generatedCover?.path ? { ...draft, image_path: generatedCover.path } : draft);
+    openMenu("new-draft");
   }
 
   async function createDraftFromSelectedTitle() {
@@ -1088,6 +1139,9 @@ export function useStudio() {
     extensionDraftId,
     setExtensionDraftId,
     handoffPending,
+    materialHandoff,
+    setMaterialHandoff,
+    createDraftFromMaterial,
     setHandoffPending,
     handoffMessage,
     setHandoffMessage,
