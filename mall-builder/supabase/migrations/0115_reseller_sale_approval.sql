@@ -2,6 +2,7 @@
 -- 상품마다 「리셀러 판매 승인 필요」(기본 꺼짐 = 바로 판매). 켜진 상품은 리셀러가 판매 요청 → 그 상품 공급사(본사 상품은 운영사)가 승인/거절.
 -- 승인 전에는 그 리셀러의 픽·짧은 링크 만들기를 막고, 그 품목 리워드를 만들지 않는다(다른 품목 리워드는 그대로).
 -- 리셀러마다 공급가는 달라지지 않는다(§7-1 6번). 이미 만든 픽·링크는 지우지 않는다.
+-- 새 표 권한: 전부 회수 뒤 로그인 사용자 읽기만(행은 RLS로 거름, 쓰기는 함수로만 — 0106과 같은 방식).
 -- 추가·함수 교체만(drop 없음). 교체 함수: reward_make(0076 원문 + 판정 1줄), reseller_pick_toggle·reseller_link_make(0078 원문 + 판정 1줄).
 
 -- 1. 칸: 기존 approval(본사 상품 승인)과 다른 칸
@@ -24,6 +25,8 @@ create table if not exists public.mall_builder_reseller_sale_requests (
 create index if not exists mall_builder_reseller_sale_requests_product on public.mall_builder_reseller_sale_requests (product_id, status);
 create index if not exists mall_builder_reseller_sale_requests_store on public.mall_builder_reseller_sale_requests (store_id, status, requested_at desc);
 alter table public.mall_builder_reseller_sale_requests enable row level security;
+revoke all on table public.mall_builder_reseller_sale_requests from public, anon, authenticated;
+grant select on table public.mall_builder_reseller_sale_requests to authenticated;
 -- 읽기: 리셀러 본인, 그 상품 공급사 본인(활동 중), 운영사 상품 권한. 쓰기 규칙 없음(함수로만)
 drop policy if exists mall_builder_reseller_sale_requests_read on public.mall_builder_reseller_sale_requests;
 create policy mall_builder_reseller_sale_requests_read on public.mall_builder_reseller_sale_requests for select
@@ -180,7 +183,7 @@ begin
   if not exists (select 1 from public.mall_builder_products p where p.id = p_product_id and p.store_id = p_store_id and p.status = 'on_sale') then
     raise exception '판매 중인 상품만 픽할 수 있습니다.';
   end if;
-  if not mall_builder_private.reseller_can_sell(v_r, p_product_id) then raise exception '판매 승인이 필요한 상품입니다. 먼저 판매 요청을 보내 주세요.'; end if;
+  if not mall_builder_private.reseller_can_sell(v_r, p_product_id) then raise exception '이 상품은 아직 판매할 수 없습니다. 판매 승인이 필요한 상품이면 판매 요청을 보내 주세요.'; end if;
   if (select count(*) from public.mall_builder_reseller_picks where reseller_id = v_r) >= 300 then
     raise exception '픽은 300개까지입니다.';
   end if;
@@ -205,7 +208,7 @@ begin
     raise exception '이 몰 상품이 아닙니다.';
   end if;
   if p_product_id is not null and not mall_builder_private.reseller_can_sell(v_r, p_product_id) then
-    raise exception '판매 승인이 필요한 상품입니다. 먼저 판매 요청을 보내 주세요.';
+    raise exception '이 상품은 아직 판매할 수 없습니다. 판매 승인이 필요한 상품이면 판매 요청을 보내 주세요.';
   end if;
   select l.key into v_key from public.mall_builder_reseller_links l
    where l.reseller_id = v_r and l.product_id is not distinct from p_product_id;
