@@ -1892,3 +1892,5 @@ MOV-MVS-ARCHIVE-DOWNLOAD-NAME / CC-MOVIE-01 해제: 점유 9d7c4ef19, 결과 755
 MOV-M3-SCRIBE-OFFLINE-SHAPE / CC-MOVIE-01 등록: Master 착수 msg_d8bf52c9e3da. .ai/results/MOV-M3-SCRIBE-PREFLIGHT-CC-MOVIE-01.md 후속 변환 절만. 기존 합성 응답을 로컬에서만 검수.
 
 MOV-M3-SCRIBE-OFFLINE-SHAPE / CC-MOVIE-01 해제: 점유 ef88a747f, 결과 581af91be. 기존 58낱말 입력의 AVS 9구간·원스톱 글자 169자·합성 6/6. 재호출·제품·운영 변경 없음.
+
+EBIZ-IMAGE-COMMON-PREP / Codex-ebiz(CC-ECOM-01) 등록: 주인님 자율 진행 지시, Codex-master 착수 알림 msg_718c124a82f6. image-convert-studio·style-dna-analyzer 각 src/app/layout.tsx, src/app/api/auth/logout/route.ts, src/lib/actions/auth.ts, src/lib/supabase/server.ts 및 역할·인수 기록만. 독립 키트 동작 보존, 운영·키트 재포장·빌드·배포 없음.
