@@ -1,19 +1,64 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T17:47:43.780Z",
+  "checkedAt": "2026-11-27T17:55:21.374Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "AIF-V142-POSTDEPLOY-BROWSER-QA",
+      "parent_task_id": "AIF-V141-LIVE-CHARACTER-RELEASE",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AI 인플루언서 v1.42 운영 로그인 화면 확인",
+      "status": "blocked",
+      "delivery": "mac_and_gt1_dedicated_test_space_unavailable",
+      "next": "승인된 전용 브라우저에 로그인 상태가 확인되면 읽기 검수 재개.",
+      "evidence": "msg_6b93c8d545d0·msg_b257cfa996a8 Mac 전용 공간 없음, msg_cd622a809d0f·msg_5a264beea519 GT1 동일. 사용자 캡처에 일부 옵션 표시 확인은 담당 보고이며 조작/375px/실 AI는 미검수."
+    },
+    {
+      "task_id": "AIF-V143-MENU-LABEL",
+      "parent_task_id": "AIF-V141-LIVE-CHARACTER-RELEASE",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AI 인플루언서 메뉴 명칭을 캐릭터 생성/관리로 변경",
+      "status": "waiting_human",
+      "delivery": "three_path_candidate_waiting_for_separate_build_approval",
+      "sha": "1aad180b9",
+      "next": "이미 요청한 단일 빌드 승인 회수 뒤 기존 운영 기준과 정확 후보를 재확인.",
+      "evidence": "msg_5a264beea519 사용자 메뉴명 변경 직접 전언. app tree 0b0aff2defab20358f083a064df7b744152808f0 작성자. 파일 3개 각 1줄, patch cccaae880e951788cb50669871510b96b736af6f0541666094152897faf1090b Master 해시/통계 확인. library 18/18. 배포·추가 DB 0."
+    },
+    {
+      "task_id": "FREE-IMAGE-ALL-MODELS-DATASET",
+      "parent_task_id": "FREE-IMAGE-LOCAL-MODEL-PLATFORM-RESEARCH",
+      "owner": "CX-QA-ADMIN-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "무료 이미지 모델 전 계열 호환성과 라이선스 데이터셋",
+      "status": "queued",
+      "delivery": "admin_mailbox_with_full_research_scope_verified",
+      "next": "기존 엔진과 최신 문서 대비 모델/계열/조건, 상업·개인용·제외 구분과 근거 회수.",
+      "evidence": "사용자 지시 전언 msg_5c1e9c8d1ee9·msg_cccd6dec5484. Codex-test 실제 받은편지함 msg_55b10942d282 확인. 읽기·자료, 다운로드/설치·실기·유료 0. 실기 장비는 AdminPC 우선, 필요 시 GT1."
+    },
+    {
+      "task_id": "ENGINE-IMAGE-MODEL-FAMILY-CONTRACT",
+      "parent_task_id": "ENGINE-IMAGE-NEW-MODEL-LOCAL-PREFLIGHT",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-QA-01",
+      "title": "공용 엔진 여러 이미지 계열 계약과 SDXL 모의 첫 후보",
+      "status": "queued",
+      "delivery": "engine_owner_scope_and_mock_contract_sent",
+      "next": "Music 격리 후보 후 Mac 독립, 제품 UI/엔진 양쪽 합의 후 AdminPC 실기, 필요 시 GT1.",
+      "evidence": "msg_9b90eefc070d 작성자 요청·msg_4acd454ca805 실제 전달 등록. Z-Image/FLUX 기존 인자 유지, capability에 따른 새 모델 표시, 미지원 작업 한 건만 안전하게 보존하여 큐 막힘 방지, 라이선스 기준 및 후보 데이터셋 반영. UI 협조 CC-ECOM-01. 이번 배정은 격리·모의."
+    },
     {
       "task_id": "BLOG-KEYWORD-V114-RELEASE-CANDIDATE",
       "parent_task_id": "BLOG-COLLECTOR-SEO-KEYWORD-RELEASE-PREFLIGHT",
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "블로그 키워드 v1.14 고정 후보와 정리 AI 안내 검수",
-      "status": "in_progress",
-      "delivery": "locally_built_45_pass_copy_and_mock_browser_followup_sent",
-      "sha": "d8b1370",
-      "next": "정리 AI 중립 문구, 기존 Gemini 안내, 등급 선택 및 390px를 모의 검수 후 새 트리 고정.",
-      "evidence": "msg_40ada4a810dd. 최종 tree 0fe168ce320dcab2d25a481f7722899565114b76 및 두 패치 SHA d33b9acdfd69e566612c98b111078e3ef4d8eccfc99312a5c75ed05a3afc7a23·be03f72ed08b0caa96e8359adcf5231ae8e98056419acfe083d2fab28cf4b704 대조. 8경로, 작성자 45/45·tsc·build. 기존 Claude 정리 표기가 Gemini 동작과 어긋남. msg_7d52f1ef3a07 국소 보정·모의 UI 지시. 실 호출·운영 0."
+      "status": "ready_review",
+      "delivery": "wording_fixed_45_tests_and_mobile_mock_verified_waiting_release_slot",
+      "sha": "7e9040a",
+      "next": "Workspace 운영 순번 종료 뒤 기존 승인 순서로 키워드 한 번. 실제 로그인·실 API 별도.",
+      "evidence": "msg_40ada4a810dd. 최종 tree 0fe168ce320dcab2d25a481f7722899565114b76 및 두 패치 SHA d33b9acdfd69e566612c98b111078e3ef4d8eccfc99312a5c75ed05a3afc7a23·be03f72ed08b0caa96e8359adcf5231ae8e98056419acfe083d2fab28cf4b704 대조. 8경로, 작성자 45/45·tsc·build. 기존 Claude 정리 표기가 Gemini 동작과 어긋남. msg_7d52f1ef3a07 국소 보정·모의 UI 지시. 실 호출·운영 0. msg_3657d113cabe. 정확 2경로 패치 165eb738c957a98c326a339a7d3b5461f40c2809f843174181aa29ad5f20c3fa, tree e3d9ab985a4b846fc15b3b9b20d2dc3fb94393e1 직접 확인. 45/45·tsc·빌드, 390px 모의 가로 넘침 0, Tier 0 12개/Tier 1 44개 및 하향 차단, 앱 중립 안내와 Gemini 명시 보존."
     },
     {
       "task_id": "FREE-IMAGE-SDXL-UI-FEASIBILITY",
@@ -21,11 +66,11 @@
       "owner": "CC-ECOM-01",
       "reviewer": "CX-MASTER-01",
       "title": "무료 이미지 SDXL-Lightning 사용자 화면과 구버전 호환 검토",
-      "status": "queued",
-      "delivery": "current_ecommerce_terminal_input_pending_queue",
-      "sha": "4d87543a1",
-      "next": "Claude-music과 UI/API 담당 범위 및 구 엔진에서 작업 보존, 실기 인수 조건 반환.",
-      "evidence": "msg_cfdde95dc938는 현재 Claude-ebiz 터미널의 미전송 입력 때문에 대기. 기존 인수 기록 afbfeced8. 읽기 검토만, 모델 다운로드·렌더·코드/운영 변경 없음."
+      "status": "done",
+      "delivery": "ecommerce_read_only_report_returned",
+      "sha": "6b18217d4",
+      "next": "Music 모델 계열 계약과 함께 구버전 미노출·개인용 표시 검토.",
+      "evidence": "msg_cfdde95dc938는 현재 Claude-ebiz 터미널의 미전송 입력 때문에 대기. 기존 인수 기록 afbfeced8. 읽기 검토만, 모델 다운로드·렌더·코드/운영 변경 없음. msg_5c1e9c8d1ee9. API 모양 유지, 동적 계열·비상업 조건/용량·구버전 차단·추천 기존·정사각과 CLIP 길이. .ai/results/FREE-IMAGE-SDXL-UI-FEASIBILITY-CC-ECOM.md. 구현/실기 0."
     },
     {
       "task_id": "SEO-V231-SHARED-SOURCE-RECONCILE",
@@ -33,11 +78,11 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "SEO v2.31 운영과 공유 소스의 격리 병합 검수",
-      "status": "queued",
-      "delivery": "owner_diff_verified_next_patch_queued",
-      "sha": "693358760c36009b1a14299e79d7050c2b8b4d8d",
-      "next": "키워드 로컬 준비 후 병합안, exact 경로·트리·ZIP·시험을 반환. Master 검수 전 공유 변경 없음.",
-      "evidence": "msg_f8806341faa1. 보고 SHA 84fbcc7b8c22e38cd400668f611ccaa002174318f218ef8d1c743e8fd934ea6c 확인. 운영 전용 38, 공유 전용 3, 내용 차이 19(겹침 3, package.json 시험 스크립트 한 자리). HANDOFF/PENDING_DEPLOYS 다른 세션 미커밋 확인. msg_0c83419ff969 격리 병합 지시."
+      "status": "done",
+      "delivery": "exact_54_path_shared_commit_verified_and_ownership_released",
+      "sha": "105dd74eb",
+      "next": "키워드 운영 순번 대기와 네이버 에이전트 격리 구현.",
+      "evidence": "msg_f8806341faa1. 보고 SHA 84fbcc7b8c22e38cd400668f611ccaa002174318f218ef8d1c743e8fd934ea6c 확인. 운영 전용 38, 공유 전용 3, 내용 차이 19(겹침 3, package.json 시험 스크립트 한 자리). HANDOFF/PENDING_DEPLOYS 다른 세션 미커밋 확인. msg_0c83419ff969 격리 병합 지시. msg_1c3487068444·msg_25ddfd5cca1a·msg_4308dbd9d642. b229a9fd1006a9b7faca714aaf4b2f8215e58d789349d5da8d3f9af366ee4011 strict 임시 인덱스 54경로·앱 tree 650a47b87cb2c17204d5e1241c84fe9191529bec. 3개 시험 명령·6개 공유 전용 및 미배포 경로 보존. 48d6031c3 점유와 f3a67406a 해제, 공유/HEAD 트리 직접 확인·작업 경로 status 0. 구 ZIP 및 최신 해시 동일. 공유 HANDOFF/PENDING 타인 편집 보존, 추가 운영/배포 0."
     },
     {
       "task_id": "WS-V169-NOTION-CALENDAR-PRODUCTION",
@@ -46,10 +91,10 @@
       "reviewer": "CX-MASTER-01",
       "title": "Workspace v1.69 Notion ZIP 달력 보기 운영 준비",
       "status": "in_progress",
-      "delivery": "build_approval_reported_local_candidate_requested",
-      "sha": "fdf5d2391",
-      "next": "v1.68 기준 네 경로와 버전 한 줄의 로컬 검증 제출 후 순번 배정.",
-      "evidence": "msg_2e38988a1ce4 사용자 빌드 1회 승인 전언, msg_305ba164178b 로컬 고정 후보 지시. 운영 dpl_CYFsa3894eK9EXLG94b6z6w36MxW Ready. 신규 원격/DB 실행 전 순번 대기."
+      "delivery": "exact_five_path_v169_release_slot_granted",
+      "sha": "2f23bfbcf",
+      "next": "Workspace 한 번의 운영 결과와 독립 검수 후 키워드 순번.",
+      "evidence": "msg_2e38988a1ce4 사용자 빌드 1회 승인 전언, msg_305ba164178b 로컬 고정 후보 지시. 운영 dpl_CYFsa3894eK9EXLG94b6z6w36MxW Ready. 신규 원격/DB 실행 전 순번 대기. msg_2f993c1d2d7c. 작성자 634 단위·1574 로컬 PG 통과(9 skip)·tsc·build. app tree 79b23fb3a4460169f7ae99a90ba7261dec00fc2a에 기록 2경로 포함 직접 발견. v1.68 문서 그대로 exact 5 제품 경로만 root e507fa5e53e6ffa5c00b5e4d038b919b4374e2f3 및 app tree 8800298baca7f919dfc6b68390c11e4fdc41ed3b 재현. dpl_CYFsa3894eK9EXLG94b6z6w36MxW/DB v1.68 대조 뒤 msg_7948c33a3e8a 순번 배정. 운영 결과 미확인."
     },
     {
       "task_id": "FREE-IMAGE-LOCAL-MODEL-PLATFORM-RESEARCH",
@@ -546,11 +591,11 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-QA-01",
       "title": "네이버 에이전트 공용 글감 읽기 격리 구현",
-      "status": "queued",
-      "delivery": "v231_read_only_shared_collector_scope_sent",
+      "status": "in_progress",
+      "delivery": "exact_isolated_agent_source_dispatched_after_seo_merge",
       "sha": "de062d688",
-      "next": "SEO·키워드 모의 브라우저 순번 보존. 후보 뒤 Mac 검수.",
-      "evidence": "msg_95b4845ccd22. 고정 tree 68b4834b19504bf108565397f1ff554926ddde64. 다른 22건 제외, 권한·회원·만료·서버 재조회·기존 전용 표 동작 보존. 실제 DB·DDL·공유·배포 0."
+      "next": "기존 권한·만료·전용 표 회귀와 고정 패치 제출 후 Mac 검수.",
+      "evidence": "msg_95b4845ccd22. 고정 tree 68b4834b19504bf108565397f1ff554926ddde64. 다른 22건 제외, 권한·회원·만료·서버 재조회·기존 전용 표 동작 보존. 실제 DB·DDL·공유·배포 0. msg_dc711f690892. de062d688의 앱 tree 68b4834b19504bf108565397f1ff554926ddde64 직접 확인. 공유 .temp·다른 변경 보존."
     },
     {
       "task_id": "AIF-TIKTOK-CODE-EXCHANGE-MOCK-MAC-QA",
@@ -10001,12 +10046,12 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AIF v1.41 캐릭터 관리 운영 배포 및 카탈로그 동기화",
-      "status": "in_progress",
-      "delivery": "v142_exact_nine_path_release_slot_granted",
+      "status": "done",
+      "delivery": "one_v142_deploy_alias_catalog_and_public_access_verified",
       "scopeRef": "Vercel dpl_DN1sEnTUzx2CMbEXQee6M2wKgHYp; conditional programs.version sync of one AIF row",
-      "next": "Claude-sns 운영 1회 결과, Vercel 별칭·카탈로그·인수 증거 회수 후 다음 슬롯.",
-      "evidence": "msg_1feb70777d30 / two modes and blank input HTTP 400 / independently verified Vercel alias ai-influencer.buylife.xyz / catalog still v1.40 owner report. msg_c8adbfc44807 전달, msg_9864812ea3a4 및 msg_8d8448c36bc3. 담당 보고 운영 v1.41/공유 코드·카탈로그 v1.40, 운영에 갤러리 RPC 미확인 상태. 현 공유 HEAD 운영 발행 및 카탈로그 반영은 승인 대기. msg_3c839dec856c 보관 예외/게시 표식 집계는 읽기만. 공유 HEAD의 운영 미확인 RPC 때문에 배포 보류와 SQL 사전 문서 범위 msg_e0b3e0d1941c. msg_ba2c87648e05: 운영 보류 수락 및 3db4ae8d0 단일 적용 준비 문서 대조. 두 SQL 순서, 15 사진·11 영상 담당 사전 읽기, 공용 member_assets 소비 16곳, 트리거 및 auth.users FK 역할 영향. 승인된 Lab과 영향 판정 뒤 다음 단계. SQL 적용 0. msg_64e75ce01468 Lab 권한 없음·CLI 미로그인, 운영·Lab 적용 0. 비superuser 로컬 Supabase 원본 두 권한 오류 재현. 격리 두 SQL 보정 msg_5199466bc312 후 msg_abe3eadfb840 SHA 676b88f6b6eb76f6b80eb78385aedeb72fdeceff8016f81da8d0eb23df09bec5, 작성자 임시 권한 회수, 실패 롤백, 재실행 무변경, 공용 대조·auth 연쇄 증거. 담당 사용자/BUYLIFE-DEV 조직 연결 해소 필요. 별도 토큰·계정 정보는 기록하지 않음. CMD-20261127-008, Claude-sns msg_15ff3815959f 주인님 직접 운영 DB 지시로 Lab 선행 대체. 두 비superuser 보정 SQL 이력 20261127110006 및 20261127110030, 9424b2f7f 정확 두 migration 및 3d18425d7 확인. 담당 사후 사진 15·자산 276 유지, 임시 CREATE·SET 회수, 역할·RLS·공용 트리거 확인. Master 운영 DB 직접 실행 0, 웹 v1.41에는 새 RPC 연결 없음. msg_cc91f14ce583 빌드 1회 사용자 승인 전언. 03a98e29a는 전체 공유 후보에 별도 변경이 포함되어 있음. msg_1c533bf9811c와 msg_98be03cd21e2로 고정 운영 별칭 dpl_DN1sEnTUzx2CMbEXQee6M2wKgHYp 기준 차이 요구, TikTok·Stage2/3·이미 실행한 DB 변경 제외. Master 운영 별칭 Ready 확인. msg_ce5c6bccd7f5: 실제 기준 dpl_DN1sEnTUzx2CMbEXQee6M2wKgHYp의 377 업로드 지문 중 369 일치, 8 차이(버전/시험/문서). 운영 웹이 v1.41이라 새 웹 v1.42. 기준 1f551fa05 위 정확 9경로, Master strict apply 트리 d870fcff8d1cc25ea08b5ed971827b282e49db03 및 패치 51af6396aa3342596fa2b980c766155580f2e2953271e8d2ca236c9479f35dcc. 작성자 1233/1236, 격리 사본에 외부 앱 기준 파일 3건 부재, tsc·webpack build 통과. 팀 빌드 0·기존 별칭 Ready 확인 후 msg_addda9b0f090에 1회 순번 지시. 실제 빌드 결과 미확인.",
-      "sha": "d870fcff8d1cc25ea08b5ed971827b282e49db03"
+      "next": "로그인 시험은 전용 환경 대기. 메뉴명 v1.43은 별도 승인 대기.",
+      "evidence": "msg_1feb70777d30 / two modes and blank input HTTP 400 / independently verified Vercel alias ai-influencer.buylife.xyz / catalog still v1.40 owner report. msg_c8adbfc44807 전달, msg_9864812ea3a4 및 msg_8d8448c36bc3. 담당 보고 운영 v1.41/공유 코드·카탈로그 v1.40, 운영에 갤러리 RPC 미확인 상태. 현 공유 HEAD 운영 발행 및 카탈로그 반영은 승인 대기. msg_3c839dec856c 보관 예외/게시 표식 집계는 읽기만. 공유 HEAD의 운영 미확인 RPC 때문에 배포 보류와 SQL 사전 문서 범위 msg_e0b3e0d1941c. msg_ba2c87648e05: 운영 보류 수락 및 3db4ae8d0 단일 적용 준비 문서 대조. 두 SQL 순서, 15 사진·11 영상 담당 사전 읽기, 공용 member_assets 소비 16곳, 트리거 및 auth.users FK 역할 영향. 승인된 Lab과 영향 판정 뒤 다음 단계. SQL 적용 0. msg_64e75ce01468 Lab 권한 없음·CLI 미로그인, 운영·Lab 적용 0. 비superuser 로컬 Supabase 원본 두 권한 오류 재현. 격리 두 SQL 보정 msg_5199466bc312 후 msg_abe3eadfb840 SHA 676b88f6b6eb76f6b80eb78385aedeb72fdeceff8016f81da8d0eb23df09bec5, 작성자 임시 권한 회수, 실패 롤백, 재실행 무변경, 공용 대조·auth 연쇄 증거. 담당 사용자/BUYLIFE-DEV 조직 연결 해소 필요. 별도 토큰·계정 정보는 기록하지 않음. CMD-20261127-008, Claude-sns msg_15ff3815959f 주인님 직접 운영 DB 지시로 Lab 선행 대체. 두 비superuser 보정 SQL 이력 20261127110006 및 20261127110030, 9424b2f7f 정확 두 migration 및 3d18425d7 확인. 담당 사후 사진 15·자산 276 유지, 임시 CREATE·SET 회수, 역할·RLS·공용 트리거 확인. Master 운영 DB 직접 실행 0, 웹 v1.41에는 새 RPC 연결 없음. msg_cc91f14ce583 빌드 1회 사용자 승인 전언. 03a98e29a는 전체 공유 후보에 별도 변경이 포함되어 있음. msg_1c533bf9811c와 msg_98be03cd21e2로 고정 운영 별칭 dpl_DN1sEnTUzx2CMbEXQee6M2wKgHYp 기준 차이 요구, TikTok·Stage2/3·이미 실행한 DB 변경 제외. Master 운영 별칭 Ready 확인. msg_ce5c6bccd7f5: 실제 기준 dpl_DN1sEnTUzx2CMbEXQee6M2wKgHYp의 377 업로드 지문 중 369 일치, 8 차이(버전/시험/문서). 운영 웹이 v1.41이라 새 웹 v1.42. 기준 1f551fa05 위 정확 9경로, Master strict apply 트리 d870fcff8d1cc25ea08b5ed971827b282e49db03 및 패치 51af6396aa3342596fa2b980c766155580f2e2953271e8d2ca236c9479f35dcc. 작성자 1233/1236, 격리 사본에 외부 앱 기준 파일 3건 부재, tsc·webpack build 통과. 팀 빌드 0·기존 별칭 Ready 확인 후 msg_addda9b0f090에 1회 순번 지시. 실제 빌드 결과 미확인. msg_095b6df339ec. 고정 트리 d870fcff8d1cc25ea08b5ed971827b282e49db03, 운영 1회 dpl_Ekw2PzMCepWJHAMZb73JyHEarmsQ Ready·별칭, 프로그램 ai-influencer-studio 카탈로그 v1.42 Master 직접 확인. /307, /login 200, POST character-options 401, GET character-options/preview 405, library 401, TikTok 404 확인. 공유 version blob d78e34ae1350f0819530ff04c718632871a55dd5. 실제 AI/추가 DB/빌드 0.",
+      "sha": "abe82a7da"
     },
     {
       "task_id": "AIF-POSTING-STORAGE-REMOTE-PREFLIGHT",
