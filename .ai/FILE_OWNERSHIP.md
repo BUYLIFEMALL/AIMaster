@@ -1802,3 +1802,5 @@ MOV-M3-SCRIBE-TRIAL / CC-MOVIE-01 등록: 주인님 「진행해」의 세 번�
 
 MOV-M3-SCRIBE-TRIAL / CC-MOVIE-01 해제: 점유 079c8ebb6, 결과 4a059ce84. 승인된 합성 60초·scribe_v3 1회 HTTP 200·58낱말 시각·169글자 차이 0. 운영 제품·DB·빌드·배포 없음.
 MOV-MVS-ARCHIVE-300-BOUNDARY / CC-MOVIE-01 등록: 주인님 동일 승인 범위의 시험 계정 합성 파일 두 개. 제품 저장 함수에서 운영 Storage 크기 경계와 완료를 확인한 뒤 실제 Edge 보관함에서 조회·재생하고 시험 행·파일만 삭제. .ai/results/MOV-MVS-ARCHIVE-300-RELEASE-PREP-CC-MOVIE-01.md만.
+
+MOV-20261127-VIDEO-ROLE / CC-MOVIE-01 등록: docs/roles/video.md 최신 완료·다음 확인 행만. 보관함 v1.33 운영, GIF M4 후보, Scribe 1회 결과 고정.
