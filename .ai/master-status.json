@@ -1,18 +1,30 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-27T13:29:55.110Z",
+  "checkedAt": "2026-11-27T13:33:03.310Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "AIF-TIKTOK-FIRST-LINK-CONTEXT-COMPOSITION-LOCAL",
+      "parent_task_id": "AIF-TIKTOK-START-CALLBACK-WIRING-PREFLIGHT",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-QA-01",
+      "title": "틱톡 첫 연결의 서버 회원 범위와 앱 세대 연결 격리 후보",
+      "status": "in_progress",
+      "delivery": "two_path_context_composition_candidate_sent",
+      "next": "합성 환경의 고정 후보·검증 근거 뒤 Mac에 독립 검수를 배정한다.",
+      "evidence": "msg_95ecc296da0e. 신규 src/lib/tiktok/firstLinkContext.ts와 tests/tiktokFirstLinkContext.test.mjs만. 같은 검증 회원/sandbox·앱 세대의 승인 binding 및 client key만 조립. 기존 어댑터·SQL/핀·라우트 변경 0. 요청의 회원/세대 불신, 비밀 입력/출력 없음, 실제 DB·키·OAuth·운영/Lab/공유 적용 0."
+    },
     {
       "task_id": "AIF-TIKTOK-FIRST-LINK-CONTEXT-FIXTURE",
       "parent_task_id": "AIF-TIKTOK-START-CALLBACK-WIRING-PREFLIGHT",
       "owner": "CC-SNS-01",
       "reviewer": "CX-QA-GT1-01",
       "title": "틱톡 첫 연결의 현재 승인 정보 조회 격리 후보",
-      "status": "in_progress",
-      "delivery": "gt1_independent_ten_pass_exact_two_path_local_integration_sent",
-      "next": "Claude-sns가 격리 SQL 후보와 시험 두 경로만 공유 로컬에 반영하고 커밋·점유 해제를 제출한다.",
-      "evidence": "msg_115293792316. 격리 신규 first_link_context 후보/시험 두 경로. 기존 issue와 readBinding 기준으로 sandbox·활성 앱/승인·앱 세대·approval epoch·revision·subject 조회. 키·토큰·봉투 열 접근/반환 제외, 기존 loadAppPair(expectedGeneration)과 같은 세대의 연결은 별도. runner 제한·원시 표 권한 보존, 공유/운영/Lab/외부 OAuth 0. msg_4798c20c268f. base 067cebb2b1066017559b51986add7c0faa6958bc, patch SHA 068ffd9c0405dc5feb371d89496d2621d2a8a81bf4754a17675148410b64ee5b. Master exact 신규 SQL+시험, strict apply, 고정 scope/generation/revision/subject 조건과 runner 제한 확인. 작성자 10/10·기존 13+10+9 로그 SHA 및 잔여 0|0|0 대조. 회원 검증은 서버 전제; 아직 실제 loadAppPair 조립 없음. 변형 6개는 작성자 결과. GT1 msg_bc15ddf441e8 독립 실행 배정 및 수락/결과 대기. 공유 적용·실제 Lab/운영/외부 OAuth 0. GT1 msg_97e3d0ccf8d5와 SNS msg_952aa04976bc 동일 결과 한 건. Master GT1 TEMP raw SHA 79f0c4abc2fb06f78c495117ca751d0d5e45285f31669d19a8bd85219ba2108f / result.json SHA a068c4ad0d66b3ebc957970411d3a95f1e4e2eb7116051e9ff07f625b7af78cc, TAP 10/10/skip 0·exit 0, PG17.11 local socket·컨테이너 exited 복귀 및 0|0|0 직접 대조. 신규 2경로 patch SHA·strict 적용 확인. 로컬 반영 msg_59ffd9216326, 참조 3 SQL+가드 동일, 구문/지문·커밋 확인 대기. p_user 신뢰 서버 보장은 실제 조립으로 별도, loadAppPair 및 운영/Lab 0."
+      "status": "done",
+      "delivery": "gt1_verified_two_path_sql_context_fixture_integrated_local_only",
+      "next": "로컬 SQL 후보 완료. 검증 회원과 동일 세대의 앱 및 승인 연결은 격리 후보로 추적한다.",
+      "evidence": "msg_115293792316. 격리 신규 first_link_context 후보/시험 두 경로. 기존 issue와 readBinding 기준으로 sandbox·활성 앱/승인·앱 세대·approval epoch·revision·subject 조회. 키·토큰·봉투 열 접근/반환 제외, 기존 loadAppPair(expectedGeneration)과 같은 세대의 연결은 별도. runner 제한·원시 표 권한 보존, 공유/운영/Lab/외부 OAuth 0. msg_4798c20c268f. base 067cebb2b1066017559b51986add7c0faa6958bc, patch SHA 068ffd9c0405dc5feb371d89496d2621d2a8a81bf4754a17675148410b64ee5b. Master exact 신규 SQL+시험, strict apply, 고정 scope/generation/revision/subject 조건과 runner 제한 확인. 작성자 10/10·기존 13+10+9 로그 SHA 및 잔여 0|0|0 대조. 회원 검증은 서버 전제; 아직 실제 loadAppPair 조립 없음. 변형 6개는 작성자 결과. GT1 msg_bc15ddf441e8 독립 실행 배정 및 수락/결과 대기. 공유 적용·실제 Lab/운영/외부 OAuth 0. GT1 msg_97e3d0ccf8d5와 SNS msg_952aa04976bc 동일 결과 한 건. Master GT1 TEMP raw SHA 79f0c4abc2fb06f78c495117ca751d0d5e45285f31669d19a8bd85219ba2108f / result.json SHA a068c4ad0d66b3ebc957970411d3a95f1e4e2eb7116051e9ff07f625b7af78cc, TAP 10/10/skip 0·exit 0, PG17.11 local socket·컨테이너 exited 복귀 및 0|0|0 직접 대조. 신규 2경로 patch SHA·strict 적용 확인. 로컬 반영 msg_59ffd9216326, 참조 3 SQL+가드 동일, 구문/지문·커밋 확인 대기. p_user 신뢰 서버 보장은 실제 조립으로 별도, loadAppPair 및 운영/Lab 0. msg_cfdc8b241cd1. Master af5042551 정확 두 신규 경로·검수 blob 82a37a8603770c7a48baf1046ab6fd65fd84d597 / 8adcd40e96ca5f57ed7189c0e86bf2a266e9f73d·git show --check·node --check 및 해제 eeda1d952 확인. 작성자 기존 3SQL/가드·LF SHA 동일. GT1 PG 독립 10/10 근거 유지·PG 재실행 없음. 저작권 고지 보완 0. 운영/Lab·실키·OAuth·배포 0.",
+      "sha": "af5042551"
     },
     {
       "task_id": "AIF-TIKTOK-PENDING-STATE-BINDING-FIXTURE",
@@ -13298,19 +13310,18 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-27T13:04:27.919Z",
+      "at": "2026-11-27T13:33:03.310Z",
       "timezone": "Asia/Seoul",
-      "trigger": "22:00 Orca 정기 점검 msg_4eb23899a63e 실제 완료 시각.",
-      "scope": "21:36 실제 점검 이후 STATUS/CHECKPOINT/ownerCoverage, 로컬·MacMini·Admin 연결과 확인 대상 11역할·Support, 카테고리 19개와 기존 보류 조건, Orca·요청함, Git·점유·미배포 및 미추적 인수 증거 대조.",
+      "trigger": "22:30 Orca 정기 점검 msg_31a0291c99a7 실제 완료 시각.",
+      "scope": "22:04 실제 점검 이후 STATUS/CHECKPOINT 및 ownerCoverage, 연결 로컬·MacMini·Admin과 확인 대상 11역할+Support, 카테고리 19개 잔여 및 기존 보류, Orca·요청함·Git·점유·미배포·미추적 인수 증거를 대조.",
       "evidence": [
-        "시작 시 STATUS/CHECKPOINT rev65 seq886, lastCommand CMD-20261127-025 applied. Master 요청함 새 지시 0, Workspace d674e597과 B2B 기존 세 요청 open. 로컬 16·MacMini 3·Admin 3 연결 및 입력 가능은 실제 작업 여부와 분리. Support 단말 미확인.",
-        "WS 도메인 승인/카탈로그 대기, B2B Sub 인수·Lab 로그인/키/시험 승인 및 Front·AGY 실기 동일. Workspace 및 ECOM 기존 worker liveness unverifiable, 재배정 없음. Video v1.39 승인, 음악 추가 비용, Realty 보류와 Support 직접 지시 조건 유지.",
-        "기존 공유 미커밋 문서 5개 보존. Git 이후 차이는 SNS 콜백 로컬·두 경로 사전점검·비활성 경로. 미추적 증거는 SNS 두 작업 폴더와 예약 실행 기록에 연결. 승인 msg_cbd11b195a1e, 작업 착수 9cebed597, 로컬 완료 7c5fb6fc0, 점유 해제 fa2d6c4d0, 미배포 영향 c07ad2fdb 확인.",
-        "Blog c069b6941 고정 1회 배정 이후 회신 없음. 재실행 없는 상태 확인 msg_492694688f4e는 queued, 담당 수신·기존 운영 결과 미확인."
+        "STATUS/CHECKPOINT rev65 seq892, lastCommand CMD-20261127-025 적용. Master 요청함 새 지시 0, Workspace d674e597 및 B2B 기존 a26609f8/4aad82c0/28931d34 open. 로컬 16, MacMini 3, Admin 3 연결·입력 가능 확인, 실제 활동과 구분.",
+        "SNS 신규 콜백의 발급 상태 a830ea6b4 및 현재 승인 af5042551, 독립 GT1 9/9·10/10, 두 작업 점유 해제 077bae3de·eeda1d952. 22:04 이후 미추적 인수 증거는 두 SNS 후보 폴더와 예약 상태 파일에 연결. 기존 공유 미커밋 5개 보존.",
+        "블로그 기존 0079 상태문의 msg_492694688f4e handled:false, 운영 결과 없음. WS와 ECOM 기존 두 worker liveness unverifiable, Front/AGY 승인 Lab, B2B Sub/관리자, AVS v1.39, Music 추가 비용, Realty 보류, Support 직접 지시 조건 유지."
       ],
-      "judgment": "틱톡 비활성 로컬 통합과 검수를 수락했다. 실제 Next·OAuth·배포는 별도. 격리 SQL 다음 한 작업만 담당에게 발송했고 기존 승인·재시도·보류를 확대하지 않았다.",
-      "nextAction": "SNS 발급 상태 격리 후 GT1 독립, Blog 운영 0079 결과 뒤 WP 순번, Workspace 집계는 주인님 승인 한 번 뒤, B2B·Front·Video 등 기존 조건 유지.",
-      "unverified": "블로그 0079 실제 적용/읽기, Workspace 운영 집계, 두 worker의 실제 활동, B2B Sub·Front/AGY Lab, Realty 실기, Support 활성 단말, 틱톡 실제 Next 405 및 OAuth·배포."
+      "judgment": "고정 첫 연결 승인 조회의 로컬 통합을 수락했다. 승인된 격리 서버 조립 하나만 배정하고 운영 조회·배포·유료 호출·재실행을 추가하지 않았다.",
+      "nextAction": "Claude-sns 격리 서버 조립 후 Mac 검수, 블로그 기존 운영 결과 뒤 WP, Workspace 승인 뒤 1회 및 B2B Lab·Front·AGY·Video 기존 선행조건.",
+      "unverified": "실제 TikTok 회원·키 연결/운영 OAuth, Blog 0079 적용·읽기, Workspace 운영 집계, 늦은 worker 실제 진행, B2B Sub 및 Lab, Realty 실제 재시도, Support 터미널."
     },
     "previousInspection": {
       "at": "2026-11-24T05:44:33.000Z",
@@ -14057,11 +14068,11 @@
     },
     {
       "owner": "CC-BLOG-01",
-      "state": "기존 0079 승인 배정 이후 운영 적용·읽기 회신 미수신. 확인 메시지는 Orca 대기열.",
-      "next": "기존 실행 여부 확인 후에만 WP 순번. 0079 명령 반복 없음.",
-      "evidence": "c069b6941 / msg_e4887a578c8d / msg_492694688f4e queued",
-      "reviewedAt": "2026-11-27T13:04:27.919Z",
-      "evidenceLevel": "Master audited disclosed evidence and delivery separately from actual execution."
+      "state": "공용 0079 기존 한 번 실행 배정의 운영 결과 미수신. 기존 상태 확인 메시지 handled:false.",
+      "next": "원 담당의 기존 실행과 읽기 확인 뒤 WP 순번. 동일 운영 실행을 재배정하지 않는다.",
+      "evidence": "msg_e4887a578c8d / msg_492694688f4e queued+handled:false / c069b6941",
+      "reviewedAt": "2026-11-27T13:33:03.310Z",
+      "evidenceLevel": "Master audited exact evidence and separates delivery, acceptance and execution."
     },
     {
       "owner": "CC-MOVIE-01",
@@ -14105,11 +14116,11 @@
     },
     {
       "owner": "CC-SNS-01",
-      "state": "콜백 안내 f68f47a50과 비활성 Next 세 파일 7c5fb6fc0 로컬 통합 확인. 상태 조회 격리 후보 한 건 발송.",
-      "next": "새 격리 후보와 PG 근거 뒤 GT1 검수. 실제 동작·배포 승인은 별도.",
-      "evidence": "msg_680eed48773b / msg_4bb58f9fa452 / msg_c83ff8e2eed7 / msg_85e26f756878",
-      "reviewedAt": "2026-11-27T13:04:27.919Z",
-      "evidenceLevel": "Master audited disclosed evidence and delivery separately from actual execution."
+      "state": "SQL fixture a830ea6b4 및 af5042551의 GT1 독립 결과와 로컬 통합을 확인했다. 서버 회원·앱 세대 연결을 격리 배정했다.",
+      "next": "신규 격리 결과 뒤 Mac 독립 확인. 실제 운영·배포·OAuth 승인 조건 유지.",
+      "evidence": "msg_3fd3662aca7a / msg_97e3d0ccf8d5 / msg_cfdc8b241cd1 / msg_95ecc296da0e",
+      "reviewedAt": "2026-11-27T13:33:03.310Z",
+      "evidenceLevel": "Master audited exact evidence and separates delivery, acceptance and execution."
     },
     {
       "owner": "CC-SUPPORT-01",
