@@ -1,6 +1,12 @@
 # 작업 중요 지침 — 에러 해결 기록 · 점검 체크리스트
 
 
+## 2026-11-27 [역할: ecommerce-image] 팀 빌드 대기열 0 확인 뒤 십여 초 사이에 다른 세션 빌드가 시작돼 3~10초 겹침 (`free-image-studio` v1.11 · `free-music-studio` v1.74)
+
+- 증상: 대기열 0을 확인하고 버전 커밋을 한 뒤 `deploy.mjs --go`를 실행했다. 그 사이 20:38:34에 무료음악 v1.74 빌드가 시작돼, 20:38:48에 시작한 무료 이미지 v1.11과 겹쳤다(두 배포 모두 Ready, 취소·재실행 없음, Master `msg_3d0e9888cb8b`).
+- 원인: 대기열 확인 → 버전 커밋 → 배포 명령 순서라 확인과 실행 사이에 틈이 있었다. 같은 시각에 다른 세션도 배포를 준비하고 있었다(주인님 「지금 음악 담당이 배포작업 하고 있어」).
+- 다음부터: 버전 커밋·점검을 모두 끝낸 뒤, **배포 명령 바로 직전에** 대기열(`BUILDING,QUEUED,INITIALIZING`)을 한 번 더 확인한다. 다른 세션이 배포 중이라는 알림을 받았으면 그 배포의 Ready를 직접 확인(`vercel ls --prod` 또는 `vercel inspect`)한 뒤 시작한다.
+
 ## 2026-11-27 [역할: video] 고정 후보를 배포 전 로컬 빌드 없이 올려 린트 오류로 빌드 실패 (`ai-video-studio` M2-2, Claude-video)
 - 증상: 시험·타입 검사·맥미니 정적 8/8을 통과한 고정 후보(앱 트리 `8fec16cc`)를 `vercel deploy --prod --skip-domain`으로 올렸더니 `next build` 린트 단계에서 `lib/audio/loudness.ts` 74:31 `prefer-const` 오류로 실패(빌드 1회 낭비, 운영 별칭은 v1.38 그대로).
 - 원인: `npm test`·`tsc`는 ESLint를 돌리지 않고, 격리 검수들도 린트를 확인하지 않았다. 배포 전 로컬 `next build`(무료)를 건너뛰었다.
