@@ -2004,3 +2004,4 @@ MUSIC-REMIX-UPLOAD-413-IMPLEMENT / CC-MUSIC-01 Claude-music 등록: Master msg_3
 MUSIC-REMIX-UPLOAD-413-IMPLEMENT 추가 경로 / CC-MUSIC-01: music/components/remix/RemixCard.tsx(배지·안내 분기 두 곳 — 「결과 확인 필요」 표시, 주인님 결정 3). 시작 전 status 0.
 MUSIC-REMIX-UPLOAD-413-IMPLEMENT 해제 / CC-MUSIC-01: da0c1e0ab 11경로(+1132/-121). npm test 462/462 + 서버 22/22, tsc 0, eslint 0, check-shared-modules storage-quota-client 6/6 OK. 빌드·배포·버전·운영 쓰기·실호출·DB 0. 미배포 대기(v1.66), 검수 CX-QA-01.
 MUSIC-REMIX-UPLOAD-413-QA-FIX / CC-MUSIC-01 Claude-music 등록: Mac 검수 msg_29c12107e047 보류 2건(서명 뒤 유료 요청 직전 재판정·완료 용량 이중 가산). music/lib/remixUpload.ts·music/lib/actions/remix.ts·music/tests/remixUpload.test.mjs·music/docs/PLAN_20261128_REMIX_UPLOAD_SIGNED.md만. 시작 전 status 0. 빌드·배포·운영·실호출 0.
+MUSIC-REMIX-UPLOAD-413-QA-FIX 해제 / CC-MUSIC-01: 7b4f62c0b 4경로(+147/-14, 앱 트리 32c3b099). npm test 466/466 + 서버 22/22, tsc 0, eslint 0. 공용 모듈·DB 구조·빌드·배포·운영·실호출 0. 미배포 대기(v1.66).
