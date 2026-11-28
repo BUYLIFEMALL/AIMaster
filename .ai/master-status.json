@@ -1,8 +1,19 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T14:34:01.127Z",
+  "checkedAt": "2026-11-28T14:43:06.294Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "B2B-IT12-E12-SCREEN-CONNECTION-QA",
+      "parent_task_id": "B2B-IT12-E12-SCREEN-CONNECTION-CANDIDATE",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "E12 공개 템플릿 갤러리·편집기 연결 독립 검수",
+      "status": "queued",
+      "delivery": "remote_mailbox_registered_ack_pending",
+      "next": "격리 복원과 지문, 관련 회귀·타입, 39종/초안 유지와 최신 불량판·유효 구판의 갤러리/편집기 일치 확인. 실패 시 경로와 재현을 반환.",
+      "evidence": "msg_712ef8a42bc5→msg_a9c7cb975ab3. 실제 인증·DB·빌드·배포 별도."
+    },
     {
       "task_id": "B2B-IT12-0118-PRODUCTION-APP-RELEASE",
       "parent_task_id": "B2B-IT12-0118-PRODUCTION-APP-CANDIDATE",
@@ -42,10 +53,10 @@
       "owner": "CC-B2B-FRONT-IT12-01",
       "reviewer": "CX-QA-01",
       "title": "E12 본사 후보를 기존 두 화면에 격리 연결",
-      "status": "running",
-      "delivery": "assignee_acknowledged_scope_extension_sent",
-      "next": "기존 두 화면과 hq-open.ts·대응 시험만 IT12 격리 수정. 동일 공개 행의 판매 기간 검증, 비공개 입력·오류 시험, 39종 보존. diff·지문·타입을 받으면 맥미니에 전달.",
-      "evidence": "msg_4492da284651·5affff592·01edc0636. 합성만, 0082/0083·DB·공용 적용·배포 없음. msg_595afd9bd02d 작업 수락·두 화면 점유, 두 추가 경로 기존 파일/다른 점유 없음 확인 뒤 msg_2ac44f5a3e63 범위 승인. 추가 범위 수신 미확인."
+      "status": "ready_review",
+      "delivery": "candidate_paths_and_fingerprints_verified_independent_qa_sent",
+      "next": "맥미니 독립 시험·타입·목록/편집기 선택 일치 결과를 받고 정확히 4경로만 인수 판단. Lab/운영과 배포는 별도.",
+      "evidence": "msg_4492da284651·5affff592·01edc0636. 합성만, 0082/0083·DB·공용 적용·배포 없음. msg_595afd9bd02d 작업 수락·두 화면 점유, 두 추가 경로 기존 파일/다른 점유 없음 확인 뒤 msg_2ac44f5a3e63 범위 승인. 추가 범위 수신 미확인. msg_712ef8a42bc5, 기준 3748a0fdd, +264/-4 4경로, 작성자 66/66·타입0·변이11/11. Master 공유 apply --check, PDS 격리 복원 뒤 LF SHA256·Git blob 4/4 일치, patch SHA256 9110c2015d0ba9c0c2ebec17da37611fec133b50e2c0bce20693285a52b100ea. msg_a9c7cb975ab3 독립 검수 전달, 수락 미확인."
     },
     {
       "task_id": "REALTY-SALES-V163-RELEASE",
