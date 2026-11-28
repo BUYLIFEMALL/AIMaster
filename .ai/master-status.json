@@ -116,7 +116,7 @@
       "status": "done",
       "delivery": "existing_agy_conversation_resumed_result_verified",
       "next": "영상 담당 구현 후 맥미니 375px 독립 검수.",
-      "evidence": "AG-UI-01 지침 및 현 GT1 터미널 대조. 등록 Orca 단말 활성 없음, 종료 원인 미확인. 기존 AGY 대화 b262ea71-48eb-4325-bc35-28da20330d4a에서 Q-05/Q-07 이력 확인 후 동일 대화로 재개. 첫 비대화형 도구 권한 제한 뒤 확인 자료를 프롬프트에 포함해 도구 없이 명세 회수. .ai/results/MOV-ONESTOP-PRODUCT-HANDOFF-CARD-DESIGN-AG-UI-01.md SHA-256 6EC9090F48ACC66E718BB979017E8E375F8CCA2D509531E85B23B877764F0CE8."
+      "evidence": "AG-UI-01 지침 및 현 GT1 터미널 대조. 등록 Orca 단말 활성 없음, 종료 원인 미확인. 기존 AGY 대화 b262ea71-48eb-4325-bc35-28da20330d4a에서 Q-05/Q-07 이력 확인 후 동일 대화로 재개. 첫 비대화형 도구 권한 제한 뒤 확인 자료를 프롬프트에 포함해 도구 없이 명세 회수. .ai/results/MOV-ONESTOP-PRODUCT-HANDOFF-CARD-DESIGN-AG-UI-01.md SHA-256 7A5FAF203B0404D3B3A525CE42797A1D3497AFDBD1D7ABAB169919C7E4675420."
     },
     {
       "task_id": "MOV-ONESTOP-PRODUCT-HANDOFF-CARD-AUDIT",
