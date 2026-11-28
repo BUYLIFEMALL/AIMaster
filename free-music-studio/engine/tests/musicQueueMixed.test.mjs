@@ -62,6 +62,7 @@ async function engine(dir, { saveFail = { on: false, failed: 0 }, hold = {} } = 
     failClosed: true,
     validate: isScopedArtJob,
     scopeRecords: true,
+    retryDelays: [20, 20, 20], // 윈도우에서 시험이 파일을 읽는 순간 이름 바꾸기가 EPERM으로 막히면 기본 5초 뒤 재시도라 확인 대기(5초)를 넘김
     run,
     canRun: (job) => sharedTurn(job, queue),
     onFinished: () => void queue.pump(),
