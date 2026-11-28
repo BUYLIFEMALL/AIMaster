@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T09:43:27.784Z",
+  "checkedAt": "2026-11-28T09:47:08.475Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -32,10 +32,10 @@
       "owner": "CC-B2B-FRONT-IT12-01",
       "reviewer": "CX-MASTER-01",
       "title": "E12 본사 템플릿 1~5 단계와 E8 접합 조정",
-      "status": "ready_review",
-      "delivery": "nine_path_draft_verified_frozen_independent_review_queued",
-      "next": "맥미니 독립 검수 후 판정. 본사 권한·공개 필드/기록·원본 경계·HTML 제외·공개판 RLS/동시성 대조. 기존 두 화면 접합·0083 적용·Lab·배포 대기.",
-      "evidence": "msg_b6eaf04b7ebc 주인님 진행 보고 → msg_8e37fd81851c 신규 경로 한정 → msg_b3b7d1a06e24 기존 두 화면 미편집·점유 해제, 0083 작업본 시작. Mac 기존 등록 단말 terminal_not_found, 통지 실패. 5차 미커밋 계속 보존. msg_1e9664d0e44f: 신규 9경로 미추적 후보, 지문 9개 직접 일치, 0083 b603b5deac377f064ccda77aae5f482cd06bc2c777f904d0302b7b280974c43e. 작성자 78/78·타입, 실제 DB 미실행. msg_207d77c125df 고정 요청 → msg_9811b73fec12 확인, msg_65b7c66d1c5e 맥미니 검수 접수. 기존 화면 두 경로 diff 0."
+      "status": "queued",
+      "delivery": "independent_review_four_blockers_returned_for_correction",
+      "next": "공개 ACL, 동일 게시본 원본 읽기·오류 저장 차단, 서버 원본/구조 검증, revision 연결 및 상대 타임세일 보완 후 맥미니 재검수. 기존 두 화면·Lab·적용 대기.",
+      "evidence": "msg_b6eaf04b7ebc 주인님 진행 보고 → msg_8e37fd81851c 신규 경로 한정 → msg_b3b7d1a06e24 기존 두 화면 미편집·점유 해제, 0083 작업본 시작. Mac 기존 등록 단말 terminal_not_found, 통지 실패. 5차 미커밋 계속 보존. msg_1e9664d0e44f: 신규 9경로 미추적 후보, 지문 9개 직접 일치, 0083 b603b5deac377f064ccda77aae5f482cd06bc2c777f904d0302b7b280974c43e. 작성자 78/78·타입, 실제 DB 미실행. msg_207d77c125df 고정 요청 → msg_9811b73fec12 확인, msg_65b7c66d1c5e 맥미니 검수 접수. 기존 화면 두 경로 diff 0. msg_0c2f10e33e40: 9경로 지문 일치, 독립 78/78+64/64·합성 3/3·타입. 공개 RPC와 직접 읽기 ACL 차이, 원본 오류 뒤 저장·서로 다른 게시 시점 위험, 기존 원본과 하위 구조 검증 부족, 검토 revision 미연결. 상대 타임세일 일수 미전달. 대상 DB grants·실제 동시 SQL 미검증. msg_fbfeb212fa24 동일 9경로 보완 접수. SQL 적용·공유 커밋·Lab·배포 대기."
     },
     {
       "task_id": "FREE-IMAGE-V116-MEMBER-MODEL-QA",
