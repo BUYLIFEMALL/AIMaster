@@ -1,18 +1,74 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T13:56:11.063Z",
+  "checkedAt": "2026-11-28T14:15:01.540Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "B2B-IT12-0118-PRODUCTION-APP-SCOPE-READ",
+      "parent_task_id": "B2B-IT12-0118-PRODUCTION",
+      "owner": "CC-B2B-BACK-IT12-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "0118 이후 운영 호환 앱 배포 후보 범위 확인",
+      "status": "queued",
+      "delivery": "read_only_candidate_scope_sent_to_owner",
+      "next": "현 운영 기준과 승인 다섯 커밋의 정확 경로, 0113/0114를 비롯한 제외 경로와 선행조건을 확인. 후보 승인 전 빌드 없음.",
+      "evidence": "msg_368b1b81ebab. 운영 0113 함수와 0114 단계 미확인. 쿠폰 표·P4 정책 및 등급 표 권한 회수 별도."
+    },
+    {
+      "task_id": "B2B-IT12-0118-PRODUCTION",
+      "parent_task_id": "B2B-IT12-0118-GT1-ISOLATED-QA",
+      "owner": "CX-MASTER-01",
+      "reviewer": "CX-QA-WIN-01",
+      "title": "등급 적립률 0118 운영 DB 직접 적용 및 읽기 검증",
+      "status": "done",
+      "delivery": "admin_direct_prod_only_applied_exact_and_verified",
+      "next": "운영 앱은 0113/0114 미적용 때문에 공유 HEAD 사용 보류. 검수된 등급·쿠폰 변경만 포함한 배포 후보를 읽기로 분리.",
+      "sha": "0139207ee",
+      "evidence": "msg_02d316aab1cb 직접 지시 전달. AIMaster 운영 esgxyikcnnvmlhygjkth, 선행 0043/0057 함수·numeric(4,1) 확인, 두 0118 함수 및 이력 미존재. 고정 SQL SHA256 f3aadd3587d7bd30019e2fd43e6e3cc9c8a6578c9b3e314112a3b042b0277d17 적용 1회 성공; 이력 20261128140354, 함수 본문 두 지문 일치. PUBLIC·anon 실행 불가, 앱 RPC authenticated와 서비스 역할 실행 허용, 비공개 가드 클라이언트 실행 불가. 대상 세 표 정책 8개 이전/이후 동일. 실제 주문·적립 변경, Lab, 후속 정책·앱 배포 없음."
+    },
+    {
+      "task_id": "B2B-IT12-BATCH5-HANDOFF-READ",
+      "parent_task_id": "B2B-IT12-E12-FULL",
+      "owner": "CC-B2B-FRONT-IT12-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "맥미니 5차 템플릿 읽기 인수와 검수용 고정",
+      "status": "running",
+      "delivery": "read_result_accepted_snapshot_queued",
+      "next": "고정 5경로만 포함한 격리 패치 증거 수신 후 맥미니 검수(375·1280 및 기능). 기존 Mac 작업 점유 및 두 화면 연결은 보류.",
+      "evidence": "msg_361e697764e9·msg_ce51bf0482a6·msg_5942f047b740. 기존 점유 b85c307e4, 작업본 5/5. 원본 제품 변경·커밋 0."
+    },
+    {
+      "task_id": "B2B-IT12-DB-CUSTOMER-WORD-DOC-CORRECTION",
+      "parent_task_id": "B2B-IT12-DB-CUSTOMER-WORD-INVENTORY",
+      "owner": "CC-B2B-BACK-IT12-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "포인트 설계 §7 기존 용어 정리 상태 정정",
+      "status": "ready_review",
+      "delivery": "one_path_doc_verified_local_commit_authorized",
+      "next": "문서 한 경로 최종 커밋·지문·점유 해제를 확인.",
+      "evidence": "msg_878d5714acdd → msg_3d360e9fd597 → msg_98f327e9620d, blob 63fd0b60159b19d10bd422f898d09220a4221fcf와 세 줄 확인. SQL·제품 없음."
+    },
+    {
+      "task_id": "ECOM-SDP-GIF-LIVE-SCOPE-APPROVAL",
+      "parent_task_id": "ECOM-IT12-SDP-GIF-ROUNDTRIP-SCOPE-READ",
+      "owner": "CX-MASTER-01",
+      "reviewer": "CX-QA-01",
+      "title": "GIF 왕복 운영 시험의 계정·상품·보존 승인",
+      "status": "waiting_human",
+      "delivery": "read_scope_ready_live_target_and_write_permission_pending",
+      "next": "시험 계정과 전용 상품/섹션 확정 및 새 버전 1회 저장·복귀 뒤 이력과 파일이 남는 점을 승인받으면 별도 실기. WebP·로그인 복귀와 분리.",
+      "evidence": "msg_d961034bc985. 현재 운영 자료 접근·저장 0. 기존 후보 상품 미승인."
+    },
     {
       "task_id": "FIS-ENGINE-LAYOUT-MATCH",
       "parent_task_id": "FREE-IMAGE-V116-MODEL-RELEASE",
       "owner": "CC-ECOM-IT12-01",
       "reviewer": "CX-QA-01",
       "title": "무료 이미지 엔진 화면 폭과 권장 사양 배열 조정",
-      "status": "ready_review",
-      "delivery": "user_direct_candidate_four_blobs_verified_mac_qa_queued",
-      "next": "Mac 독립 검수 뒤 GT1 Master가 정확히 네 경로 커밋 판정. 실제 화면은 차기 후보 순번. 기존 v1.16 고정 빌드에 포함하지 않음.",
-      "evidence": "msg_60548dad70ac. 기준 01edc0636, 패치 SHA256 b2ede04b12c0acf819dc03c36ab40616341f40949c98c94c5e07fc86c3b6fa41. Master 역적용 check 및 4개 blob c41a5951ed0c·1b255d2447ba·11806568fc1d·9e72ada1e450 확인. 고지0, 다른 담당 문서 두 경로 보존. 작성자 tsc·331/332, 계약 실패 1 기준 동일 여부 독립 확인 예정. msg_aa06e14ecee7 Mac 및 msg_4b47691b0dc1 원 담당."
+      "status": "queued",
+      "delivery": "independent_size_label_defect_returned_to_owner",
+      "next": "미설치이면서 용량 미상 표시 보완을 같은 범위에서 제출. Mac 공유 지문 차이는 통합 전 다시 대조. 기존 v1.16과 별도.",
+      "evidence": "msg_60548dad70ac. 기준 01edc0636, 패치 SHA256 b2ede04b12c0acf819dc03c36ab40616341f40949c98c94c5e07fc86c3b6fa41. Master 역적용 check 및 4개 blob c41a5951ed0c·1b255d2447ba·11806568fc1d·9e72ada1e450 확인. 고지0, 다른 담당 문서 두 경로 보존. 작성자 tsc·331/332, 계약 실패 1 기준 동일 여부 독립 확인 예정. msg_aa06e14ecee7 Mac 및 msg_4b47691b0dc1 원 담당. msg_6a4f42bc9292 36/36·타입·320/375/1440 통과. 전체 기준/후보 동일 1실패. 미설치/크기 미상인데 「받아 둠」 표시. GT1 기존 11806568fc1d, Mac 읽기 8723945c1f5e. msg_0160562cbc1a 보완 전달."
     },
     {
       "task_id": "FIS-ENGINE-LAYOUT-MATCH-QA",
@@ -20,10 +76,10 @@
       "owner": "CX-QA-01",
       "reviewer": "CX-MASTER-01",
       "title": "무료 이미지 엔진 화면 후보 독립 회귀와 반응형 검수",
-      "status": "queued",
-      "delivery": "remote_mailbox_registered_after_existing_stock_qa",
-      "next": "주식 진행 뒤 격리 4경로·폭/375px·사양 순서·미확인 값·기존 모델 연결/선택 및 기준/후보 실패 비교, 타입과 로그 회신.",
-      "evidence": "msg_aa06e14ecee7. 새 설치·실 엔진·유료 생성·공용 파일 수정·빌드·배포 0."
+      "status": "done",
+      "delivery": "independent_review_returned_one_candidate_ui_defect",
+      "next": "정확한 보완 후보 수신 후 결함/직접 회귀 재검수.",
+      "evidence": "msg_aa06e14ecee7. 새 설치·실 엔진·유료 생성·공용 파일 수정·빌드·배포 0. msg_a432e2c2f62e·msg_6a4f42bc9292 독립 근거, UI 결함 반환. 실 엔진 없음."
     },
     {
       "task_id": "B2B-IT12-DB-CUSTOMER-WORD-INVENTORY",
@@ -31,10 +87,10 @@
       "owner": "CC-B2B-BACK-IT12-01",
       "reviewer": "CX-MASTER-01",
       "title": "몰 DB 오류와 알림의 최신 사용자 노출 호칭 읽기 대조",
-      "status": "queued",
-      "delivery": "owner_progress_request_reconciled_remote_reply_ack_pending",
-      "next": "0079와 기존 용어 인계 이후 최신 함수 정의를 순서대로 대조하고, 앱에 보이는 남은 문구·노출 근거·대체안을 회신. 없으면 확인 범위와 근거.",
-      "evidence": "msg_a3d64358a5b4 주인님 진행 보고 → msg_9e1d4e3448a8 B 읽기 배정. 0079는 이전 45함수를 처리. 과거 정의·주석·식별자 제외. 0118 Lab 준비·GT1 검수 이미 있어 C 중복 없음. 정책 및 SQL/DB/Lab·파일 편집·배포 0."
+      "status": "done",
+      "delivery": "latest_source_word_inventory_reviewed",
+      "next": "사용자 화면에 남는 문구 수정 없음. 잘못된 설계 설명만 정정.",
+      "evidence": "msg_a3d64358a5b4 주인님 진행 보고 → msg_9e1d4e3448a8 B 읽기 배정. 0079는 이전 45함수를 처리. 과거 정의·주석·식별자 제외. 0118 Lab 준비·GT1 검수 이미 있어 C 중복 없음. 정책 및 SQL/DB/Lab·파일 편집·배포 0. msg_7f1606db7d93, 0079 대상과 0113의 1개·앱 일반 오류·0114 함수 해시 조건 Master 대조."
     },
     {
       "task_id": "MOV-GIF-N1-TEST-FOLDER-RELEASE-PREFLIGHT",
@@ -88,10 +144,10 @@
       "owner": "CX-QA-01",
       "reviewer": "CX-MASTER-01",
       "title": "주식 합성 미리보기 유지보수 맥미니 독립 검수",
-      "status": "running",
-      "delivery": "owner_new_terminal_reported_direct_start_existing_task",
-      "next": "새 맥미니 단말에서 동일 9775da515 격리 후보 검수. 결과 수신 뒤 Master 판정 및 원 담당의 11경로 공용 적용 여부 결정.",
-      "evidence": "msg_d46428e78cf8·9775da5159b96e1beba3072c97f775fc1870cbe6. 최신 MacMini 단말 목록에 CX-QA-01 미표시; Orca 전송 terminal_not_found, 전달 0. msg_52a6787a3341 주인님 지시 전달(독립 검수 뒤 소유자 11경로 적용). 실제 전달 대기·중복 배정하지 않음을 msg_68ea20e00fcd로 회신. msg_12584e3845bc CX-QA-01이 새 term_e43e1710과 기존 배정에 대한 착수를 보고. Mac 단말 목록 연결 확인. 중복 배정 없음."
+      "status": "done",
+      "delivery": "independent_92_and_18_screen_coverage_accepted",
+      "next": "독립 검수본과 통합 커밋의 11경로 일치.",
+      "evidence": "msg_d46428e78cf8·9775da5159b96e1beba3072c97f775fc1870cbe6. 최신 MacMini 단말 목록에 CX-QA-01 미표시; Orca 전송 terminal_not_found, 전달 0. msg_52a6787a3341 주인님 지시 전달(독립 검수 뒤 소유자 11경로 적용). 실제 전달 대기·중복 배정하지 않음을 msg_68ea20e00fcd로 회신. msg_12584e3845bc CX-QA-01이 새 term_e43e1710과 기존 배정에 대한 착수를 보고. Mac 단말 목록 연결 확인. 중복 배정 없음. msg_9bc587b8d35f 기준 8/8·후보 11/11·9파일 92/92·18 화면 조합 넘침/외부 0·키보드 3·4,447바이트 내보내기 SHA fe33da2c… 일치·루프백 및 일반 오류 확인. msg_a432e2c2f62e 공유 원본 보충. Master 별도 원본 8/8, 신규 3개 부재, 패치 적용 가능 대조."
     },
     {
       "task_id": "B2B-IT12-COUPON-POINTS-PREFLIGHT-QA",
@@ -135,9 +191,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "AI 자동 블로그 격리 후보의 맥미니 독립 모의 검수",
       "status": "done",
-      "delivery": "independent_review_returned_two_source_defects",
-      "next": "후보 수락 보류. 보완 후보 수신 시 이 검수의 두 실패와 관련 회귀를 다시 확인.",
-      "evidence": "msg_2ccc10fadd8c, fcf92e689. 작성자 결과와 별도 독립 증거 대기. msg_375669d76768. 후보 SHA·기준/후보 트리 및 5경로 대조. 타입·관련 43/43·전체 360+4/4, 기본/기존 모드와 오류 시 부작용 없음. 독립 합성 3/5, 로그 SHA256 00dea554fc5b47dc978dd2fd5d2bfe3e2c30d7efd6beea85badfdedd3a43dec8. 실호출·공용 적용·배포 없음."
+      "delivery": "v2_scoped_independent_recheck_passed",
+      "next": "v2 고정 후보 로컬 적용 결과 대기.",
+      "evidence": "msg_2ccc10fadd8c, fcf92e689. 작성자 결과와 별도 독립 증거 대기. msg_375669d76768. 후보 SHA·기준/후보 트리 및 5경로 대조. 타입·관련 43/43·전체 360+4/4, 기본/기존 모드와 오류 시 부작용 없음. 독립 합성 3/5, 로그 SHA256 00dea554fc5b47dc978dd2fd5d2bfe3e2c30d7efd6beea85badfdedd3a43dec8. 실호출·공용 적용·배포 없음. msg_07203a202670 두 실패 해소·출처/번호 및 직접 회귀. 기존 전체 반복·실호출 0."
     },
     {
       "task_id": "BLOG-AUTO-AGENT-UI-COPY-READ",
@@ -145,10 +201,10 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "AI 자동 블로그 기본 수집 사용자 문구 읽기 검토",
-      "status": "queued",
-      "delivery": "remote_reply_accepted_ack_pending",
-      "next": "제품에서 사용자에게 보이는 Sonar Pro 표기와 호환용 내부 설정값 구분. 파일 수정 없이 최소 문구 제안.",
-      "evidence": "msg_f88c68b899d5. 앱 후보 독립 검수와 병행. 블로그 v2.33 계정 검수 선행조건 유지."
+      "status": "done",
+      "delivery": "owner_inventory_accepted_no_copy_change_in_this_release",
+      "next": "다른 앱 공용 라벨은 향후 일괄 조정 때. 호환값 유지.",
+      "evidence": "msg_f88c68b899d5. 앱 후보 독립 검수와 병행. 블로그 v2.33 계정 검수 선행조건 유지. msg_f69fe8414ffb 앱 가이드와 7개 공용 사본의 표시 문구, 내부 호환값을 확인. msg_29d3fd98d731 수락."
     },
     {
       "task_id": "REALTY-V148-MAC-COLLECT-KAKAO-OPERATIONAL-CHECK",
@@ -167,11 +223,11 @@
       "owner": "CC-STOCK-01",
       "reviewer": "CX-QA-01",
       "title": "주식 합성 미리보기 지침·화면 공통화·로컬 실행기",
-      "status": "ready_review",
-      "delivery": "isolated_patch_verified_independent_mac_qa_started",
-      "next": "CX-QA-01의 맥미니 독립 검수 수행 중. 결과·지문·회귀를 받은 뒤 원 담당의 11경로 공용 반영 판정.",
-      "evidence": "msg_2d608dfce6ad 직접 사용자 착수 보고 → msg_63ab56c22a1f 범위·인수 기준 전달. 기존 데이터·점수·초안·키보드 동작 유지, 127.0.0.1에서 필요한 앱 정적 파일만. 제품 외부 호출·DB·배포 0. 실제 후보 변경·시험 미확인. msg_d46428e78cf8. 결과 커밋 문서/패치 5개, 합본 SHA256 9a1bbeb5f2b89005dad24e860319c95dbe04c099f198c415a14778ed07e8be46와 11경로 적용 가능 대조, 고지 누락 0. 작성자 12 UI 조합 및 내보내기 일치, 기존 node 시험 미실행 보고. Mac 전송 terminal_not_found, 최신 목록에 테스트 단말 없음.",
-      "sha": "9775da5159b96e1beba3072c97f775fc1870cbe6"
+      "status": "done",
+      "delivery": "accepted_eleven_path_local_commit_verified_ownership_released",
+      "next": "합성 미리보기 로컬 통합 완료. 실자료·발행·배포 별도.",
+      "evidence": "msg_2d608dfce6ad 직접 사용자 착수 보고 → msg_63ab56c22a1f 범위·인수 기준 전달. 기존 데이터·점수·초안·키보드 동작 유지, 127.0.0.1에서 필요한 앱 정적 파일만. 제품 외부 호출·DB·배포 0. 실제 후보 변경·시험 미확인. msg_d46428e78cf8. 결과 커밋 문서/패치 5개, 합본 SHA256 9a1bbeb5f2b89005dad24e860319c95dbe04c099f198c415a14778ed07e8be46와 11경로 적용 가능 대조, 고지 누락 0. 작성자 12 UI 조합 및 내보내기 일치, 기존 node 시험 미실행 보고. Mac 전송 terminal_not_found, 최신 목록에 테스트 단말 없음. msg_f083be6fcd96 → msg_02e4cfb46d44 → msg_be8d34a72129. HEAD 조상·경로 11/11·독립 지문 11/11·git show --check·019846e57 점유 종료 확인. 공용 스테이징 보류, 푸시·배포 0.",
+      "sha": "84cc1313b043d7cde88b898554532a7323892ff6"
     },
     {
       "task_id": "MUSIC-REMIX-V166-LIVE-QA",
@@ -214,10 +270,10 @@
       "owner": "CC-ECOM-IT12-01",
       "reviewer": "CX-MASTER-01",
       "title": "GIF·WebP 상세페이지 왕복 검수 자료 범위 읽기",
-      "status": "queued",
-      "delivery": "owner_acknowledged_separate_read_scope_followup",
-      "next": "기존 요청의 읽기 작업 수락 보고. 시험 상품·계정·GIF/WebP 입력/산출물의 선행 조건 표를 기다림.",
-      "evidence": "msg_81d97bcb66bc → msg_68f88b1dbf6f. 실로그인·첨부·운영·제품 수정·비용 0. msg_60548dad70ac 무료 이미지 직접 작업 뒤 순서 수락, msg_4b47691b0dc1 기존 범위 유지 회신. 실제 작업 결과는 대기."
+      "status": "done",
+      "delivery": "read_only_scope_and_retained_test_version_reconciled",
+      "next": "운영 테스트는 대상 계정/상품/섹션과 이력·파일 보존을 승인받는 별도 작업.",
+      "evidence": "msg_81d97bcb66bc → msg_68f88b1dbf6f. 실로그인·첨부·운영·제품 수정·비용 0. msg_60548dad70ac 무료 이미지 직접 작업 뒤 순서 수락, msg_4b47691b0dc1 기존 범위 유지 회신. 실제 작업 결과는 대기. msg_2d1f2b7afa5e 증거 SHA256 8e71015843dbb3b6297f6682c1ac3b896c1fd6e7bddb84f8f6a7fd19ebde311f(초판). msg_900f34dba541 소스 보강 → msg_d961034bc985 복귀는 image_url만, 이력 및 파일 유지. 살아 있는 상품 custom 폴더는 cron 정리 제외·예외 계정 포함. 실제 저장/삭제 없음."
     },
     {
       "task_id": "B2B-IT12-POINT-SETTINGS-APP-PREFLIGHT",
@@ -433,9 +489,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "E12 본사 템플릿 1~5 단계와 E8 접합 조정",
       "status": "blocked",
-      "delivery": "verified_nine_path_local_commit_waiting_batch5_0082",
-      "next": "9경로 로컬 후보 수락. 맥미니 5차 단말 복귀·인수 및 E8 0082 기준 확정 뒤 화면 연결, 이어 승인 대상 Lab. 0083 가번호 유지.",
-      "evidence": "msg_b6eaf04b7ebc 주인님 진행 보고 → msg_8e37fd81851c 신규 경로 한정 → msg_b3b7d1a06e24 기존 두 화면 미편집·점유 해제, 0083 작업본 시작. Mac 기존 등록 단말 terminal_not_found, 통지 실패. 5차 미커밋 계속 보존. msg_1e9664d0e44f: 신규 9경로 미추적 후보, 지문 9개 직접 일치, 0083 b603b5deac377f064ccda77aae5f482cd06bc2c777f904d0302b7b280974c43e. 작성자 78/78·타입, 실제 DB 미실행. msg_207d77c125df 고정 요청 → msg_9811b73fec12 확인, msg_65b7c66d1c5e 맥미니 검수 접수. 기존 화면 두 경로 diff 0. msg_0c2f10e33e40: 9경로 지문 일치, 독립 78/78+64/64·합성 3/3·타입. 공개 RPC와 직접 읽기 ACL 차이, 원본 오류 뒤 저장·서로 다른 게시 시점 위험, 기존 원본과 하위 구조 검증 부족, 검토 revision 미연결. 상대 타임세일 일수 미전달. 대상 DB grants·실제 동시 SQL 미검증. msg_fbfeb212fa24 동일 9경로 보완 접수. SQL 적용·공유 커밋·Lab·배포 대기. msg_acc8e9458de0 보완본 Master 9/9 지문 대조. msg_bda3386764bc → msg_15c0b360b3b4 맥미니 독립 87/87·합성 4/4·타입 통과, revision 변경 후 체크 유지와 저장 경계 검증 깊이 차이. 읽기 모델 일수 미전달. msg_53b767a7a594 두 항목 재보완 요청. msg_26417ee3c579 고정 9개 Master 대조, 고친 파일 3개 0b16c37e5edf3fde·9cb219a0ba9dc2b1·b57b6549727bb14e. 작성자 회귀 89/89·타입, 실제 Postgres 미실행. msg_03da0389cc4c 후속 검수 msg_a56fdc9ae307 맥미니 9개 지문 일치, 89/89·타입·합성 5/5(잔여 관찰 포함). 같은 행 판 변경 뒤 체크 0, 새 점검 뒤 새 판 승인 전송. 0083 중첩 구조 검증 및 실제 DB 파서 동등성 미확인. msg_5bc16d58de05 방어 보완만 재배정. msg_d2b8c7785063 Master 고정 9지문 일치, msg_541d3a79e48e → msg_22f35bdd06c6 맥미니 90/90·타입·기준 33종/이전 형식 33종. 추가 6종·실DB 미확인. msg_2a7516f3aa55 팝업 값 계약 좁은 보완. msg_da0e79bae2ea, Master 9/9 SHA. 변경 0083 2cf46661f30aa662·규칙 054e669be3749666·시험 456d26c59620091a. 작성자 회귀 91/91·타입 보고. msg_f2e4c2fa60b5 집중 검수 요청. msg_9448e3b416bf 맥미니 집중 2/2·타입·지문 동일·정상 정수 1~30, 기존 읽기 보존. 실제 Postgres 미실행. msg_c7b4421d05d0 → msg_8dadd5715061 담당 수락·후보 점유 유지. msg_39e08b176f32 담당 PGlite 0.6.1 대역 검수 39/39·크기 273/273·위반 양쪽 차단 34, 기본 역할·공개/철회 흐름 확인 보고. 두 원시 숫자 표현은 DB 쪽 엄격, 앱 직렬화 경로 확인 보고. 실제 Supabase·PostgREST·0080/0081 이력·0082 미확인. Master 0083 SHA256 2cf46661f30aa6624636e543dfc337466c322d6072757327432b1954fdc2945f, 0082 부재 확인. msg_bd8bc98deb30 순서 전달. msg_ac3601e82506 커밋 사전 승인 거절 및 로그 한계. msg_cb273cc3f99e → msg_2f8f005a70d0 기록 작성, Master PG_DISPOSABLE_CHECK.md SHA256 bbcbb7f767f6d05dbb5a0f07e391fef3bd937f898c1a0f48041cf4bda13d2a49 대조. 9후보 유지. msg_05c5fecab31b 주인님 지시로 로컬 01edc0636, 자동 승인 통과·push/SQL 0. Master HEAD 조상, git show --check, 9경로 작업본 SHA256 9/9, 0083 일회용 검수 지문 동일. 5차 3경로 점유 및 0082 파일 부재, Mac 프런트 단말 미연결 재확인. msg_bff99605db5b 로컬 수락.",
+      "delivery": "local_commit_accepted_numbering_decided_batch5_handoff_in_progress",
+      "next": "E8 0082 예약·E12 0083 유지. 5차 고정 패치/독립 검수·소유권 인수 뒤 화면 연결. DB/Lab은 별개 대상과 승인.",
+      "evidence": "msg_b6eaf04b7ebc 주인님 진행 보고 → msg_8e37fd81851c 신규 경로 한정 → msg_b3b7d1a06e24 기존 두 화면 미편집·점유 해제, 0083 작업본 시작. Mac 기존 등록 단말 terminal_not_found, 통지 실패. 5차 미커밋 계속 보존. msg_1e9664d0e44f: 신규 9경로 미추적 후보, 지문 9개 직접 일치, 0083 b603b5deac377f064ccda77aae5f482cd06bc2c777f904d0302b7b280974c43e. 작성자 78/78·타입, 실제 DB 미실행. msg_207d77c125df 고정 요청 → msg_9811b73fec12 확인, msg_65b7c66d1c5e 맥미니 검수 접수. 기존 화면 두 경로 diff 0. msg_0c2f10e33e40: 9경로 지문 일치, 독립 78/78+64/64·합성 3/3·타입. 공개 RPC와 직접 읽기 ACL 차이, 원본 오류 뒤 저장·서로 다른 게시 시점 위험, 기존 원본과 하위 구조 검증 부족, 검토 revision 미연결. 상대 타임세일 일수 미전달. 대상 DB grants·실제 동시 SQL 미검증. msg_fbfeb212fa24 동일 9경로 보완 접수. SQL 적용·공유 커밋·Lab·배포 대기. msg_acc8e9458de0 보완본 Master 9/9 지문 대조. msg_bda3386764bc → msg_15c0b360b3b4 맥미니 독립 87/87·합성 4/4·타입 통과, revision 변경 후 체크 유지와 저장 경계 검증 깊이 차이. 읽기 모델 일수 미전달. msg_53b767a7a594 두 항목 재보완 요청. msg_26417ee3c579 고정 9개 Master 대조, 고친 파일 3개 0b16c37e5edf3fde·9cb219a0ba9dc2b1·b57b6549727bb14e. 작성자 회귀 89/89·타입, 실제 Postgres 미실행. msg_03da0389cc4c 후속 검수 msg_a56fdc9ae307 맥미니 9개 지문 일치, 89/89·타입·합성 5/5(잔여 관찰 포함). 같은 행 판 변경 뒤 체크 0, 새 점검 뒤 새 판 승인 전송. 0083 중첩 구조 검증 및 실제 DB 파서 동등성 미확인. msg_5bc16d58de05 방어 보완만 재배정. msg_d2b8c7785063 Master 고정 9지문 일치, msg_541d3a79e48e → msg_22f35bdd06c6 맥미니 90/90·타입·기준 33종/이전 형식 33종. 추가 6종·실DB 미확인. msg_2a7516f3aa55 팝업 값 계약 좁은 보완. msg_da0e79bae2ea, Master 9/9 SHA. 변경 0083 2cf46661f30aa662·규칙 054e669be3749666·시험 456d26c59620091a. 작성자 회귀 91/91·타입 보고. msg_f2e4c2fa60b5 집중 검수 요청. msg_9448e3b416bf 맥미니 집중 2/2·타입·지문 동일·정상 정수 1~30, 기존 읽기 보존. 실제 Postgres 미실행. msg_c7b4421d05d0 → msg_8dadd5715061 담당 수락·후보 점유 유지. msg_39e08b176f32 담당 PGlite 0.6.1 대역 검수 39/39·크기 273/273·위반 양쪽 차단 34, 기본 역할·공개/철회 흐름 확인 보고. 두 원시 숫자 표현은 DB 쪽 엄격, 앱 직렬화 경로 확인 보고. 실제 Supabase·PostgREST·0080/0081 이력·0082 미확인. Master 0083 SHA256 2cf46661f30aa6624636e543dfc337466c322d6072757327432b1954fdc2945f, 0082 부재 확인. msg_bd8bc98deb30 순서 전달. msg_ac3601e82506 커밋 사전 승인 거절 및 로그 한계. msg_cb273cc3f99e → msg_2f8f005a70d0 기록 작성, Master PG_DISPOSABLE_CHECK.md SHA256 bbcbb7f767f6d05dbb5a0f07e391fef3bd937f898c1a0f48041cf4bda13d2a49 대조. 9후보 유지. msg_05c5fecab31b 주인님 지시로 로컬 01edc0636, 자동 승인 통과·push/SQL 0. Master HEAD 조상, git show --check, 9경로 작업본 SHA256 9/9, 0083 일회용 검수 지문 동일. 5차 3경로 점유 및 0082 파일 부재, Mac 프런트 단말 미연결 재확인. msg_bff99605db5b 로컬 수락. msg_fb7d2d7d9c2d → msg_361e697764e9 0082 예약 및 0083 유지(E8 DB 객체 직접 의존 0). msg_ce51bf0482a6 결과 문서 SHA256 808f54fdff2d9f26dd4f5c412d9f58cb1674dc22b436920dfed75b58bc439b7d. Master 5/5 작업본 SHA256 대조. 39종은 HEAD 33+미커밋 6, E12 HEAD 기준 61/61 담당 보고. msg_5942f047b740 5경로 임시 검수 패치 작성만 요청.",
       "sha": "01edc0636f66446eca6335fc50e4c68227b5ef52"
     },
     {
@@ -581,10 +637,10 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-QA-01",
       "title": "ai-auto-blog 기본 Perplexity 수집의 Agent API 전환 후보",
-      "status": "queued",
-      "delivery": "independent_source_failures_returned_to_owner_ack_pending",
-      "next": "수집기 출처 URL 검증과 명시 번호 보존·무번호 충돌 방지 보완. 새 격리 패치와 대상 트리, 수정 전후 증거를 받은 뒤 재검수.",
-      "evidence": "msg_043d29a4e4db 기본 분기 전환 제안. Perplexity 공식 https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview 동기 요청 변환 확인. 기준 2d56204b1과 호환 대조. msg_652b26acefe1 배정 접수. msg_c04055c80385. 기록 fcf92e689. Master 패치 SHA256 c14dc2e6b69de839e2058ef1d827653050313e4277c2c77c52aad3c598667cad 대조. 기준 앱 트리 7260b407→438e2e3e. 작성자 모의 집중 43/43·전체 364/364(기준 354/354), 타입·실호출 미실행. msg_2ccc10fadd8c Mac 검수 배정. msg_375669d76768 Mac 기준·후보·5경로 일치, 관련 43/43·전체 360+jsdom 4/4·타입 통과. 독립 합성 3/5(파싱 불가 출처 및 중복 번호 실패). msg_0954659dad91 보완 범위 전달."
+      "status": "ready_review",
+      "delivery": "revised_v2_independent_pass_local_integration_authorized",
+      "next": "정확히 v2 5경로의 로컬 커밋·목표 트리와 점유 종료 결과 대기. 실호출·배포 별도.",
+      "evidence": "msg_043d29a4e4db 기본 분기 전환 제안. Perplexity 공식 https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview 동기 요청 변환 확인. 기준 2d56204b1과 호환 대조. msg_652b26acefe1 배정 접수. msg_c04055c80385. 기록 fcf92e689. Master 패치 SHA256 c14dc2e6b69de839e2058ef1d827653050313e4277c2c77c52aad3c598667cad 대조. 기준 앱 트리 7260b407→438e2e3e. 작성자 모의 집중 43/43·전체 364/364(기준 354/354), 타입·실호출 미실행. msg_2ccc10fadd8c Mac 검수 배정. msg_375669d76768 Mac 기준·후보·5경로 일치, 관련 43/43·전체 360+jsdom 4/4·타입 통과. 독립 합성 3/5(파싱 불가 출처 및 중복 번호 실패). msg_0954659dad91 보완 범위 전달. msg_f69fe8414ffb f8f950c26 결과·v2 패치 SHA256 45ceb54af386ba7e48010a6121925230d98ad86a08444a19efcd8edb5d7b7ab3·기준 HEAD 트리와 apply --check 대조. 작성자 367/367. msg_8fde25212ec7 독립 재검수 요청 → msg_07203a202670 46/46·독립 7/7·타입 통과 → msg_29d3fd98d731 로컬 반영 수락."
     },
     {
       "task_id": "REALTY-RESEND-REGRESSION-ENTRY",
@@ -17284,6 +17340,39 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
+      "at": "2026-11-28T14:15:01.540Z",
+      "timezone": "Asia/Seoul",
+      "trigger": "23:00 KST 예약 및 기존 Master 수신",
+      "scope": "22:35 실제 점검 이후 20개 카테고리·점검 표시 11개 역할, 전체 잔여·미배포·점유·Git·요청함·새 결과/인수인계·별칭 대조. 중간 주인님 운영 0118 직접 지시와 격리 사본 기준 별도 확인.",
+      "evidence": "msg_3410b366b1bf 예약 및 종료0. 체크포인트 103/1212·12역할·109배정·26 사람 항목, Orca 31(19 성공/1 실패/11 비감독), Master 요청0. 232b6f655·01edc0636·84cc1313b·019846e57·f8f950c26, 무료 이미지·부동산 별칭과 메인 CANCELED 재대조. msg_02d316aab1cb 운영 지시, Supabase 20261128140354·본문 2/2·정책 8/8 동일.",
+      "judgment": "주식 로컬 통합 완료. 블로그 보완 독립 통과·로컬 반영 요청. 무료 이미지 별도 표시 결함 보완. E12 0082/0083 유지·5차 인수 진행. 운영 0118만 적용했고 주문 선행 없는 공유 HEAD는 배포 보류. GIF 운영 시험 후 파일이 남으므로 대상과 보존 승인 대기. 새 창·worktree·중복시험·추가 배포·유료호출 없음.",
+      "nextAction": "B2B 호환 후보·E12 5차 증거, 블로그 로컬 커밋, 이미지 보완을 수신한다. PDS 공지는 미연결 세션 복귀 시 확인. 다음 23:30 KST.",
+      "unverified": "B2B 0118 회원 실제 저장·앱 배포와 주문 이력, E12 실제 Supabase/Lab, 무료 이미지 공식 v1.16, N1 녹화, GIF/SNS 실기와 승인, 부동산 실거래 전달/수락, 공용 인덱스 잠금 생성자.",
+      "ownerCoverage": {
+        "CC-WORKSPACE-01": "기존 v1.69 및 플래너 운영 기록 유지. 지정 로그인 업로드 미검수.",
+        "CC-B2B-BACK-01": "M3 기존 점유·고정 근거 유지. 운영 0118만 신규 적용, 주문 0113·0114 체크 미충족으로 HEAD 보류.",
+        "CC-B2B-FRONT-01": "맥미니 작업 단말 미연결. E8 0082 예약, 5차 미커밋 5경로를 모두 대조했고 점유 유지.",
+        "CC-ECOM-01": "무료 이미지 v1.16 운영 승격 미실행, 공식 별칭 v1.15 직접 대조. IT12 레이아웃은 차기 후보 및 표시 결함 반환.",
+        "CC-BLOG-01": "AI 자동 블로그 v2 출처 결함 보완. 독립 46/46·7/7·타입, 5경로 로컬 반영 지시. v2.33 실제 계정 대기.",
+        "CC-MOVIE-01": "N1 Windows 저장소 경로 재선택·실기 대기, 원래 시험 폴더 제외 전 GIF 빌드 미배정. 반복 시험 없음.",
+        "CC-MUSIC-01": "0.9.2 계약·공개 및 v1.66 기존 검수 수락. 추가 실크레딧 없음, 과거 사본 자체 처리 보고.",
+        "CC-REALTY-01": "이전 담당 보존. 현 담당의 v1.49 운영 지문 및 별칭 대조; 다음 실거래 준비는 입력 대기.",
+        "AG-UI-01": "이전 정적/합성 검수 유지. 설정 단말 및 실제 Lab·화면 미확인.",
+        "CX-QA-01": "현재 등록 단말 복귀·주식 92/92, 무료 이미지 표시 결함, 블로그 재검수 통과. ESM 실계정 기존 대기.",
+        "CC-SNS-01": "메인 자동 배포 취소 재확인. 실발행 조건 대기. PDS 신규 규칙 출처 및 자체 사본 처리 보고.",
+        "CC-SUPPORT-01": "직접 지시 전담. 새 요청 없음.",
+        "CX-QA-WIN-01": "PDS 확인, N1 활성 사본 보존·재선택 대기.",
+        "CC-STOCK-01": "84cc1313b 11경로/검수 지문과 019846e57 점유 종료 확인.",
+        "CC-ANALYSIS-01": "AIF 서버 파생안 15개 합성 계획 검토 완료, 실제 환경·비용 확인 별도.",
+        "CC-B2B-FRONT-IT12-01": "E12 01edc0636 로컬 수락, 5차 5/5 지문 대조, 검수용 고정 패치 대기.",
+        "CC-B2B-BACK-IT12-01": "0118 직접 지시 중계. 0079 문서 정정 확인 및 별도 앱 배포 후보 경계 읽기 배정.",
+        "CC-ECOM-IT12-01": "상세페이지 GIF 문서 확인. 복귀 뒤 파일/이력 잔존으로 별도 승인 대기. FIS 사양 문구 보완 배정.",
+        "CC-REALTY-MAC-01": "v1.48 수집·카카오 결과와 aae2684e0 인계 확인. 새 msg_d4091cc9a9c2 순차 승인, 첫 v1.49만 단계 진행.",
+        "CC-QA-ADMIN-01": "0.9.2 설치·실기 통과, 실제 확인창만 기존 ego lite 제어 반환 대기.",
+        "CX-QA-ADMIN-01": "로컬 D:/PDS/_tmp 설정 확인, 기존 자료 보존."
+      }
+    },
+    "previousInspection": {
       "at": "2026-11-28T13:35:29.172Z",
       "timezone": "Asia/Seoul",
       "trigger": "22:30 KST Windows 예약 및 기존 Master 수신",
@@ -17312,39 +17401,6 @@
         "CC-B2B-BACK-IT12-01": "쿠폰·포인트 앱 0ed57654c와 설계 cca1d7a60 지문·점유 해제 검증. 실제 SQL·운영 배포 없음.",
         "CC-ECOM-IT12-01": "GIF·WebP 수신 시험 상품 범위 읽기 배정. 회원 로그인·배포·무료 이미지 원래 담당 유지.",
         "CC-REALTY-MAC-01": "v1.48 수집·카카오 결과와 aae2684e0 인계 확인. 새 msg_d4091cc9a9c2 순차 승인, 첫 v1.49만 단계 진행.",
-        "CC-QA-ADMIN-01": "0.9.2 설치·실기 통과, 실제 확인창만 기존 ego lite 제어 반환 대기.",
-        "CX-QA-ADMIN-01": "Admin 0.9.2 설치·실기 및 주인님 확인창 확인 완료 보고."
-      }
-    },
-    "previousInspection": {
-      "at": "2026-11-28T13:03:51.724Z",
-      "timezone": "Asia/Seoul",
-      "trigger": "22:00 KST Windows 정기 점검 및 무료 이미지 승격 차단 확인",
-      "scope": "21:33 실제 점검 이후 Orca·Git·요청함·결과/인수인계, 20개 카테고리와 점검 표시 11역할의 점유·검수·승인·미배포, Vercel 운영 별칭·후보 업로드 대조.",
-      "evidence": "msg_2aa70913a751 예약 종료 0 및 기존 Master 수신. 체크포인트 rev103 seq1202·12역할·109배정·26 사람 항목. Orca 31(19 성공/1 실패/11 비감독), Master 요청 0. 968cdf4b3·0443a4ab6·5ab18e1e8·c32d42874·0fbff425f, 무료 이미지 160/160, msg_2af65284cc6e·msg_2823d3e01bb4.",
-      "judgment": "무료 이미지 v1.16 승인 빌드 1회 Ready, 운영 v1.15. 승격 자동 권한 검사 거절로 실행 전 차단. N1 Windows 실제 시험은 전경 승인 대기, 중복 요청 종결. SNS 원격 반영과 메인 자동 배포 취소, 음악 시험·B2B 포인트 로컬 수락 기록 대조. 신규 운영 실행·재빌드·중복 배정 없이 기존 대기 유지.",
-      "nextAction": "무료 이미지 승격을 담당자 권한 경계에서 해결한 뒤 같은 빌드의 공식 별칭·버전 확인. N1 해당 전경 승인 및 E12 일회용 DB 설계/순서 마련 후 각각 재개. 인덱스 기존 승인 대기. 다음 22:30 KST.",
-      "unverified": "실제 무료 이미지 승격·회원 화면·0.9.1 시험 장비, N1 Chrome 실사 녹화, E12 실제 PostgreSQL·Lab, 음악 일반 회원 정리, SNS 실발행, 인덱스 잠금 생성자와 다른 장비 종료.",
-      "ownerCoverage": {
-        "CC-WORKSPACE-01": "v1.69 운영 결과 수락 유지. 바뀐 실제 업로드 보고 없음. 기존 시험계정 업로드·플래너 배포 승인 대기.",
-        "CC-B2B-BACK-01": "M3 수락 증거 추가 없음. 맥 백엔드 0114 미배포와 IT12 0118·등급은 각각 기존 검수·Lab 선행 순서.",
-        "CC-B2B-FRONT-01": "E8·5차 원래 파일과 점유 보존. IT12 E12의 저장 계약 및 접합 선행. Mac 기존 단말 전달 미확인.",
-        "CC-ECOM-01": "Mac 고정 후보 승인, GT1 Vercel 빌드 1회 Ready. 160/160 일치. 승격은 Claude Code 권한 검사 실행 전 거절, 공식 v1.15 유지.",
-        "CC-BLOG-01": "블로그 개별 격리 후보 큐 유지. 실계정 로그인·제공자 범위 미확인, 유료 실호출 추가 없음.",
-        "CC-MOVIE-01": "N1 0443a4ab6. Windows 기존 순번만 사용, 전경 승인 이후. 원스톱 쉼 컷 보류.",
-        "CC-MUSIC-01": "v1.66 합성 3.45MB·새 작사 1회 및 동일 제출 중복 방지 보고 수락; 일반 회원 정리 미검수.",
-        "CC-REALTY-01": "기존 세션 유지 인수인계 대조. 카카오 사용자 재연결·알림 v1.49 배포 실발송 보고 없음.",
-        "AG-UI-01": "이전 A3 합성·정적 검수 유지. 실제 Lab·직원·375px 검수 선행. 기존 AGY 역할과 대체 배정 금지.",
-        "CX-QA-01": "무료 이미지 후보 319/321 및 나머지 집중 검수 완료, 포인트 독립 결과와 E12 정적 승인 근거 대조.",
-        "CC-SNS-01": "원격 master b74fcba39과 결과 증거 0fbff425f 포함. 메인 사이트 자동 배포는 취소. 실제 게시 3조건 대기.",
-        "CC-SUPPORT-01": "사용자 직접 지시 전담. 이번 점검 새 지시 없음.",
-        "CX-QA-WIN-01": "N1 Chrome 시험 프로필·합성 탭, 정적 9/9. 확장 폴더 선택 창 승인 대기.",
-        "CC-STOCK-01": "93bf904c9 합성 미리보기 3경로의 정확 로컬 통합 수락.",
-        "CC-ANALYSIS-01": "AIF 서버 파생안 15개 합성 계획 검토 완료, 실제 환경·비용 확인 별도.",
-        "CC-B2B-FRONT-IT12-01": "E12 팝업 집중 2/2·타입 수락. 9파일 고정과 일회용 DB·0081/0082 순서 차단.",
-        "CC-B2B-BACK-IT12-01": "포인트 서버 선검사 968cdf4b3·독립 59/59·2파일 지문 일치. SQL/DB/배포 대기.",
-        "CC-ECOM-IT12-01": "GIF·WebP 수신 시험 상품 범위 읽기 배정. 회원 로그인·배포·무료 이미지 원래 담당 유지.",
-        "CC-REALTY-MAC-01": "로컬 재발송과 기본 시험 178/178, 배포 사전 검토 완료.",
         "CC-QA-ADMIN-01": "0.9.2 설치·실기 통과, 실제 확인창만 기존 ego lite 제어 반환 대기.",
         "CX-QA-ADMIN-01": "Admin 0.9.2 설치·실기 및 주인님 확인창 확인 완료 보고."
       }
@@ -17715,6 +17771,14 @@
       "judgment": "The Blog F4 pasted-URL guard is accepted for its narrow local behavior only; the broader Tistory PDF/runtime/release work remains open. Other due roles have live human, runtime, QA-liveness or scope blockers; do not duplicate assignments. AIF scope and schema changes cannot proceed without owner decisions.",
       "nextAction": "Await owner decisions on AIF Stage2 6-vs-23 path scope and Stage3 schema/rollout choices. Preserve existing Workspace/ECOM unverifiable tasks without resending. Resolve Music endpoint discrepancy through its owner when a reliable existing channel is available. Continue the already accepted independent QA queues when their existing gates clear.",
       "unverified": "Current underlying activity for Workspace/ECOM unverifiable dispatches; Realty access row and screen were owner-reported, not independently queried; due-role runtime/approval gates; AIF human decisions; Music current valid endpoint; Blog PDF/live/release behavior."
+    },
+    "pdsWindowsCopies": {
+      "at": "2026-11-28T14:15:01.540Z",
+      "source": "msg_4840daa9b4d1",
+      "root": "D:/PDS/_tmp",
+      "directories": "GT1 및 Admin 로컬 확인, IT12 각 장비 로컬 사용 안내",
+      "notice": "등록 14, 명시 대기 1(Stock), 다른 주소 수신/수락은 결과로 확인",
+      "confirmed": "IT12 이커머스 msg_dc738f193bee, Windows QA msg_6c3cbe924a91, 영상 msg_9a24612622b5, 음악 msg_39e3157ade2b, Admin QA msg_af7332064e2a"
     }
   },
   "planCorrections": [
