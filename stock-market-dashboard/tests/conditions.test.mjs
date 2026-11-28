@@ -65,6 +65,41 @@ test("거래대금: 평균이 0이면 계산하지 않음, 창 안 빈값도 계
   assert.equal(pick(evaluateAt(gap, 20), "turnover_surge").status, "insufficient");
 });
 
+test("거래대금 칸 미제공 vs 명시 결측 구분(turnoverOf)", () => {
+  assert.equal(turnoverOf({ close: 100, volume: 50 }), 5000); // 칸 없음 → 종가×거래량
+  assert.equal(turnoverOf({ close: 100, volume: 50, turnover: undefined }), 5000); // undefined도 미제공
+  assert.equal(turnoverOf({ close: 100, volume: 50, turnover: 7000 }), 7000); // 제공값 우선
+  for (const bad of [NaN, null, "1e9", Infinity, -Infinity, {}]) {
+    assert.ok(Number.isNaN(turnoverOf({ close: 100, volume: 50, turnover: bad })), `turnover=${String(bad)}`);
+  }
+  assert.ok(Number.isNaN(turnoverOf(null)));
+});
+
+test("거래대금: 당일 거래대금이 명시 결측이면 종가·거래량이 정상이어도 자료 부족(대체 계산 안 함)", () => {
+  for (const bad of [NaN, null, "2e9", Infinity]) {
+    const s = mk(Array(21).fill(100), [...Array(20).fill(1e9), bad]);
+    s[20] = { ...s[20], volume: 1e9 }; // 종가×거래량으로 대체하면 1e11 → 충족이 되어 버리는 입력
+    const r = pick(evaluateAt(s, 20), "turnover_surge");
+    assert.equal(r.status, "insufficient", `당일 turnover=${String(bad)}`);
+    assert.match(r.observedText, /빈값/);
+  }
+});
+
+test("거래대금: 20일 창 안 하루만 명시 결측이어도 자료 부족(검수 실패 사례 재현)", () => {
+  const turn = [...Array(10).fill(1e9), NaN, ...Array(9).fill(1e9), 3e9];
+  const s = mk(Array(21).fill(100), turn);
+  for (const r of s) r.volume = 1e9; // 대체 계산 경로가 살아 있으면 met이 되는 입력
+  assert.equal(pick(evaluateAt(s, 20), "turnover_surge").status, "insufficient");
+});
+
+test("거래대금 칸 미제공이면 종가×거래량으로 계산하고 경계(정확히 2배) 그대로", () => {
+  const s = mk(Array(21).fill(100)); // turnover 칸 없음, 거래량 1000 → 거래대금 100,000
+  s[20] = { ...s[20], volume: 2000 }; // 당일 200,000 = 평균 100,000 × 2
+  assert.equal(pick(evaluateAt(s, 20), "turnover_surge").status, "met");
+  s[20] = { ...s[20], volume: 1999 };
+  assert.equal(pick(evaluateAt(s, 20), "turnover_surge").status, "not-met");
+});
+
 test("거래대금: 거래량 빈값(null)이면 당일 계산 안 함", () => {
   const s = mk(Array(21).fill(100));
   s[20] = { ...s[20], volume: null };

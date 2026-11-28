@@ -15,9 +15,16 @@ const won = (v) => `${Math.round(v).toLocaleString("ko-KR")}원`;
 const eok = (v) => `${(v / 1e8).toLocaleString("ko-KR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })}억 원`;
 const num = (v) => Math.round(v).toLocaleString("ko-KR");
 
-/** 거래대금: turnover가 있으면 그 값, 없으면 종가×거래량 */
+/**
+ * 거래대금.
+ * - `turnover` 칸이 **아예 없을 때만**(미제공) 종가×거래량으로 계산한다.
+ * - 칸이 있는데 NaN·null·문자열·Infinity 등 유한한 숫자가 아니면(명시 결측) 다른 값으로 대체하지 않고 NaN → 자료 부족.
+ *   (맥미니 독립 검수 msg_220412935c94: 명시 NaN이 종가×거래량으로 대체돼 충족으로 나오던 결함 수정)
+ */
 export function turnoverOf(row) {
-  if (Number.isFinite(row?.turnover)) return row.turnover;
+  if (row && Object.hasOwn(row, "turnover") && row.turnover !== undefined) {
+    return typeof row.turnover === "number" && Number.isFinite(row.turnover) ? row.turnover : NaN;
+  }
   if (Number.isFinite(row?.close) && Number.isFinite(row?.volume)) return row.close * row.volume;
   return NaN;
 }
