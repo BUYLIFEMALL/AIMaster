@@ -1,0 +1,336 @@
+diff --git a/video-to-gif/extension/background.js b/video-to-gif/extension/background.js
+index 44a8e3b..7e665f7 100644
+--- a/video-to-gif/extension/background.js
++++ b/video-to-gif/extension/background.js
+@@ -57,3 +57,43 @@ chrome.runtime.onConnectExternal.addListener((port) => {
+     native = null;
+   });
+ });
++
++// ── N1 「이 탭 녹화」 사전 검증 후보(2026-11-28) — 위 고속 변환 중계와 분리된 녹화 전용 분기 ──
++// 이 확장 자신의 팝업이 보낸 메시지(target "background")만 받는다. 웹페이지(externally_connectable)는 이 분기에 닿지 않는다.
++// tabCapture·offscreen은 선택 권한이라, 허용 전에는 chrome.offscreen이 없고 NO_PERMISSION만 돌려준다.
++importScripts("recordPlan.js");
++const OFFSCREEN_URL = "offscreen.html";
++
++async function hasOffscreen() {
++  if (!chrome.runtime.getContexts) return false;
++  const contexts = await chrome.runtime.getContexts({
++    contextTypes: ["OFFSCREEN_DOCUMENT"],
++    documentUrls: [chrome.runtime.getURL(OFFSCREEN_URL)],
++  });
++  return contexts.length > 0;
++}
++
++async function handleRec(message) {
++  if (!chrome.offscreen) return { ok: false, code: "NO_PERMISSION" };
++  const exists = await hasOffscreen();
++  if (message.type === "rec-start") {
++    if (!exists) {
++      await chrome.offscreen.createDocument({
++        url: OFFSCREEN_URL,
++        reasons: ["USER_MEDIA"],
++        justification: "사용자가 팝업에서 누른 「이 탭 녹화」의 탭 영상·소리 녹화",
++      });
++    }
++    return chrome.runtime.sendMessage({ target: "offscreen", type: "rec-start", streamId: message.streamId, maxSec: message.maxSec });
++  }
++  if (!exists) return { ok: true, status: "idle", elapsed: 0, result: null };
++  const reply = await chrome.runtime.sendMessage({ target: "offscreen", type: message.type });
++  if (message.type === "rec-clear" && reply?.ok) await chrome.offscreen.closeDocument();
++  return reply;
++}
++
++chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
++  if (!self.RecordPlan.isRecMessage(message, sender, chrome.runtime.id, "background")) return;
++  handleRec(message).then(sendResponse, (error) => sendResponse({ ok: false, code: "UNKNOWN", message: String(error?.message ?? error) }));
++  return true;
++});
+diff --git a/video-to-gif/extension/manifest.json b/video-to-gif/extension/manifest.json
+index aac3046..741a11f 100644
+--- a/video-to-gif/extension/manifest.json
++++ b/video-to-gif/extension/manifest.json
+@@ -6,6 +6,8 @@
+   "version_name": "v1.35",
+   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtcUFU+PT+CBlU9kNzdzvcktJtTNY27tdwXj/uz2b+OYTQ9yclAJm5BxikKemn8cJ2WfjTl9URUETzNeu64OXmYIpbI+0wzW3pQf7pd0Z49h+Ew5nbqyMK/Hgi+goH0yNH3a+zU0XIE7tqTIGLhpKkcOD1kCoCvfrulOPz4S/Z6gSbaQ7fzluZZ4wpfO1uScgEtmZZd5k92y6SPcuSsaiBvDARCEsrkb63JpOe790XmaHtXLPQntTVBsLxnASR9YUA9iidLTyauEnu1xiMNBfSVVQUIGEvDnclErdgognXC6ytiZa/MVlFWwOqoVtlf3uGl5/QUPt2waOSaaIHxWHHwIDAQAB",
+   "background": { "service_worker": "background.js" },
++  "action": { "default_title": "AIMaster 내 PC 고속 변환", "default_popup": "popup.html" },
+   "permissions": ["nativeMessaging"],
++  "optional_permissions": ["tabCapture", "offscreen"],
+   "externally_connectable": { "matches": ["https://*.buylife.xyz/*"] }
+ }
+diff --git b/video-to-gif/extension/offscreen.html b/video-to-gif/extension/offscreen.html
+new file mode 100644
+index 0000000..307e1a3
+--- /dev/null
++++ b/video-to-gif/extension/offscreen.html
+@@ -0,0 +1,5 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>AIMaster 탭 녹화</title>
++<script src="recordPlan.js"></script>
++<script src="offscreen.js"></script>
+diff --git b/video-to-gif/extension/offscreen.js b/video-to-gif/extension/offscreen.js
+new file mode 100644
+index 0000000..6e41e85
+--- /dev/null
++++ b/video-to-gif/extension/offscreen.js
+@@ -0,0 +1,88 @@
++// N1 「이 탭 녹화」 사전 검증 후보 — 오프스크린 문서에서 탭 영상·소리를 녹화한다(최대 30초).
++// 팝업이 사용자 클릭 안에서 받은 탭 스트림 ID로만 녹화한다. 결과는 이 확장 안 blob 주소로만 두고 밖으로 보내지 않는다.
++const { clampMaxSec, pickMime, isRecMessage, fileName } = self.RecordPlan;
++
++let state = { status: "idle", startedAt: 0, maxSec: 0, result: null, error: "" };
++let recorder = null;
++let stream = null;
++let audioCtx = null;
++let timer = 0;
++
++function releaseMedia() {
++  clearTimeout(timer);
++  timer = 0;
++  stream?.getTracks().forEach((t) => t.stop());
++  stream = null;
++  audioCtx?.close().catch(() => {});
++  audioCtx = null;
++}
++
++async function start(streamId, maxSec) {
++  if (state.status === "recording") return { ok: false, code: "BUSY" };
++  if (state.result?.url) URL.revokeObjectURL(state.result.url);
++  state = { status: "idle", startedAt: 0, maxSec: 0, result: null, error: "" };
++  const mandatory = { chromeMediaSource: "tab", chromeMediaSourceId: streamId };
++  try {
++    stream = await navigator.mediaDevices.getUserMedia({
++      audio: { mandatory },
++      video: { mandatory: { ...mandatory, maxFrameRate: 30 } },
++    });
++  } catch (error) {
++    releaseMedia();
++    return { ok: false, code: "CAPTURE_FAILED", message: String(error?.message ?? error) };
++  }
++  // 탭 소리를 잡으면 탭이 조용해지므로 사용자에게 그대로 다시 들려준다.
++  try {
++    audioCtx = new AudioContext();
++    audioCtx.createMediaStreamSource(stream).connect(audioCtx.destination);
++  } catch {
++    // 소리 없는 탭 등 — 녹화는 계속
++  }
++  const mimeType = pickMime((m) => MediaRecorder.isTypeSupported(m));
++  recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
++  const chunks = [];
++  recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
++  recorder.onstop = () => {
++    const blob = new Blob(chunks, { type: recorder?.mimeType || "video/webm" });
++    const sec = Math.round((Date.now() - state.startedAt) / 100) / 10;
++    state = { ...state, status: "done", result: { url: URL.createObjectURL(blob), bytes: blob.size, sec, mime: blob.type, name: fileName(new Date()) } };
++    recorder = null;
++    releaseMedia();
++  };
++  // 탭이 닫히거나 공유가 끊기면 그때까지 녹화한 것으로 끝낸다.
++  stream.getVideoTracks()[0]?.addEventListener("ended", () => stop());
++  const limit = clampMaxSec(maxSec);
++  recorder.start(1000);
++  state = { status: "recording", startedAt: Date.now(), maxSec: limit, result: null, error: "" };
++  timer = setTimeout(() => stop(), limit * 1000);
++  return { ok: true, status: state.status, maxSec: limit };
++}
++
++function stop() {
++  if (recorder && recorder.state !== "inactive") recorder.stop();
++  return { ok: true, status: state.status };
++}
++
++function status() {
++  const elapsed = state.status === "recording" ? Math.round((Date.now() - state.startedAt) / 1000) : 0;
++  return { ok: true, status: state.status, elapsed, maxSec: state.maxSec, result: state.result };
++}
++
++function clear() {
++  if (state.status === "recording") return { ok: false, code: "BUSY" };
++  if (state.result?.url) URL.revokeObjectURL(state.result.url);
++  state = { status: "idle", startedAt: 0, maxSec: 0, result: null, error: "" };
++  return { ok: true, status: "idle" };
++}
++
++chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
++  if (!isRecMessage(message, sender, chrome.runtime.id, "offscreen")) return;
++  const run = {
++    "rec-start": () => start(message.streamId, message.maxSec),
++    "rec-stop": () => stop(),
++    "rec-status": () => status(),
++    "rec-clear": () => clear(),
++  }[message.type];
++  Promise.resolve(run()).then(sendResponse, (e) => sendResponse({ ok: false, code: "UNKNOWN", message: String(e) }));
++  return true;
++});
+diff --git b/video-to-gif/extension/popup.html b/video-to-gif/extension/popup.html
+new file mode 100644
+index 0000000..b2fef81
+--- /dev/null
++++ b/video-to-gif/extension/popup.html
+@@ -0,0 +1,27 @@
++<!doctype html>
++<html lang="ko">
++<meta charset="utf-8">
++<title>AIMaster 내 PC 고속 변환</title>
++<style>
++  body { width: 300px; margin: 0; padding: 14px; font: 14px/1.5 system-ui, "Malgun Gothic", sans-serif; color: #111; background: #fff; }
++  h1 { font-size: 15px; margin: 0 0 4px; }
++  p { margin: 6px 0; color: #444; }
++  button { width: 100%; padding: 10px; margin-top: 8px; font: inherit; font-weight: 600; border: 0; border-radius: 8px; cursor: pointer; }
++  #start { background: #e11d48; color: #fff; }
++  #stop { background: #111; color: #fff; }
++  #clear { background: #eee; color: #111; }
++  a#save { display: block; margin-top: 8px; padding: 10px; text-align: center; background: #2563eb; color: #fff; border-radius: 8px; text-decoration: none; font-weight: 600; }
++  #msg { min-height: 1.5em; }
++  .warn { color: #b45309; }
++  [hidden] { display: none !important; }
++</style>
++<h1>🎥 이 탭 녹화</h1>
++<p>지금 보고 있는 탭의 화면과 소리를 최대 30초 녹화합니다. 파일은 이 PC 밖으로 나가지 않습니다.</p>
++<p id="msg"></p>
++<button id="start" hidden>● 이 탭 녹화 시작</button>
++<button id="stop" hidden>■ 녹화 중단</button>
++<a id="save" hidden>⬇ 녹화 파일 내려받기</a>
++<button id="clear" hidden>새로 녹화하기</button>
++<script src="recordPlan.js"></script>
++<script src="popup.js"></script>
++</html>
+diff --git b/video-to-gif/extension/popup.js b/video-to-gif/extension/popup.js
+new file mode 100644
+index 0000000..bb82ea0
+--- /dev/null
++++ b/video-to-gif/extension/popup.js
+@@ -0,0 +1,68 @@
++// N1 「이 탭 녹화」 사전 검증 후보 — 팝업. 권한 요청·탭 스트림 ID 받기는 반드시 이 클릭 안에서 한다(사용자 동작 조건).
++const { REC_PERMISSIONS, MAX_SEC, errorText } = self.RecordPlan;
++const $ = (id) => document.getElementById(id);
++const send = (type, extra = {}) => chrome.runtime.sendMessage({ target: "background", type, ...extra });
++
++function show(view) {
++  $("start").hidden = view !== "idle";
++  $("stop").hidden = view !== "recording";
++  $("save").hidden = view !== "done";
++  $("clear").hidden = view !== "done";
++}
++
++function setMsg(text, warn = false) {
++  $("msg").textContent = text;
++  $("msg").className = warn ? "warn" : "";
++}
++
++async function refresh() {
++  let r;
++  try {
++    r = await send("rec-status");
++  } catch {
++    r = { ok: true, status: "idle" };
++  }
++  if (!r?.ok && r?.code !== "NO_PERMISSION") return;
++  const status = r?.status ?? "idle";
++  show(status);
++  if (status === "recording") setMsg(`녹화 중… ${r.elapsed}초 / ${r.maxSec}초`);
++  else if (status === "done" && r.result) {
++    $("save").href = r.result.url;
++    $("save").download = r.result.name;
++    setMsg(`녹화 완료: ${r.result.sec}초 · ${(r.result.bytes / 1048576).toFixed(1)}MB`);
++  } else if ($("msg").className !== "warn") setMsg("");
++}
++
++$("start").addEventListener("click", async () => {
++  let granted = false;
++  try {
++    granted = await chrome.permissions.request({ permissions: [...REC_PERMISSIONS] });
++  } catch {
++    granted = false;
++  }
++  if (!granted) return setMsg(errorText("DENIED"), true);
++  try {
++    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
++    const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tab.id });
++    const r = await send("rec-start", { streamId, maxSec: MAX_SEC });
++    if (!r?.ok) return setMsg(errorText(r?.code), true);
++  } catch {
++    return setMsg(errorText("CAPTURE_FAILED"), true);
++  }
++  setMsg("");
++  refresh();
++});
++
++$("stop").addEventListener("click", async () => {
++  await send("rec-stop");
++  setTimeout(refresh, 300);
++});
++
++$("clear").addEventListener("click", async () => {
++  await send("rec-clear");
++  setMsg("");
++  refresh();
++});
++
++refresh();
++setInterval(refresh, 1000);
+diff --git b/video-to-gif/extension/recordPlan.js b/video-to-gif/extension/recordPlan.js
+new file mode 100644
+index 0000000..f13a665
+--- /dev/null
++++ b/video-to-gif/extension/recordPlan.js
+@@ -0,0 +1,57 @@
++// N1 「이 탭 녹화」 사전 검증 후보 — 녹화 규칙만 모은 순수 함수(브라우저 API 없음, node 시험 가능).
++// 팝업·오프스크린·백그라운드가 같은 규칙을 쓴다. 기존 고속 변환(nativeMessaging) 경로와는 무관하다.
++(function (root) {
++  const REC_PERMISSIONS = Object.freeze(["tabCapture", "offscreen"]);
++  const MAX_SEC = 30;
++  const MIME_CANDIDATES = Object.freeze([
++    "video/webm;codecs=vp9,opus",
++    "video/webm;codecs=vp8,opus",
++    "video/webm",
++  ]);
++
++  // 1~30초 사이 정수. 숫자가 아니면 30초.
++  function clampMaxSec(value) {
++    const n = Math.floor(Number(value));
++    if (!Number.isFinite(n) || n < 1) return MAX_SEC;
++    return Math.min(n, MAX_SEC);
++  }
++
++  // 브라우저가 지원하는 첫 형식. 아무것도 없으면 빈 문자열(기본 형식에 맡김).
++  function pickMime(isSupported) {
++    for (const m of MIME_CANDIDATES) if (isSupported(m)) return m;
++    return "";
++  }
++
++  // 녹화 메시지는 이 확장 자신이 보낸 것만, 정해진 받는 곳·종류만 받는다.
++  const TYPES = Object.freeze(["rec-start", "rec-stop", "rec-status", "rec-clear"]);
++  function isRecMessage(message, sender, selfId, target) {
++    if (!sender || sender.id !== selfId) return false;
++    if (sender.tab) return false; // 웹페이지 안 콘텐츠 스크립트에서 온 것은 받지 않음(콘텐츠 스크립트 없음)
++    if (!message || message.target !== target) return false;
++    return TYPES.includes(message.type);
++  }
++
++  // 화면에 보여 줄 오류 문구. 이유를 지어내지 않고 알려진 경우만 나눈다.
++  function errorText(code) {
++    switch (code) {
++      case "DENIED":
++        return "권한을 허용하지 않아 녹화하지 않았습니다. 고속 변환은 그대로 쓸 수 있습니다.";
++      case "NO_PERMISSION":
++        return "녹화 권한이 없습니다. 「이 탭 녹화」를 다시 눌러 권한을 허용해 주세요.";
++      case "CAPTURE_FAILED":
++        return "이 탭은 녹화할 수 없습니다(크롬 설정 화면·확장 화면 등). 일반 웹페이지에서 다시 눌러 주세요.";
++      case "BUSY":
++        return "이미 녹화 중입니다. 먼저 중단해 주세요.";
++      default:
++        return "녹화를 시작하지 못했습니다. 다시 시도해 주세요.";
++    }
++  }
++
++  function fileName(date) {
++    const p = (n) => String(n).padStart(2, "0");
++    const d = date && typeof date.getFullYear === "function" ? date : new Date();
++    return `tab-recording-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.webm`;
++  }
++
++  root.RecordPlan = Object.freeze({ REC_PERMISSIONS, MAX_SEC, MIME_CANDIDATES, TYPES, clampMaxSec, pickMime, isRecMessage, errorText, fileName });
++})(typeof self !== "undefined" ? self : globalThis);
