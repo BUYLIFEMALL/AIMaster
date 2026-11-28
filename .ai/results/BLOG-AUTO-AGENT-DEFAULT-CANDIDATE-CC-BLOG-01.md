@@ -53,3 +53,39 @@
 
 ## 범위 밖 (하지 않음)
 실 API 호출, 공용 적용, 빌드·배포, 「검색만」·「검색 + 모델」 분기, 공용 이름표, 다른 앱·SNS.
+
+## Supplement v2 (2026-11-28, Mac QA counterexamples, Master msg_0954659dad91)
+Mac independent QA (CX-QA-01 msg_2dce69839420) found 2 failing source-handling counterexamples → fixed.
+
+| Item | Value |
+|---|---|
+| Supplement commit | `c9146a71d2ab1ef54583e7ae674597b514bb5b5c` (parent `93918fd`) |
+| Candidate app tree v2 | `7aa2c610aad12084c1fa2ae81b9d5782b1291a82` (base `7260b407` unchanged) |
+| Patch v2 | `.ai/results/BLOG-AUTO-AGENT-DEFAULT-CANDIDATE-CC-BLOG-01-v2.patch` (base b1c2933 → c9146a7, 474 lines, 5 files) |
+| Patch v2 sha256 | `45ceb54af386ba7e48010a6121925230d98ad86a08444a19efcd8edb5d7b7ab3` |
+
+The old patch (v1, `c14dc2e6…`) is kept for the record only; apply v2.
+
+Fixes (collector.ts only):
+1. Address check: accept only addresses the URL parser can read, with http/https and a host. Values like `https://?`, `https://#frag`, `http://:80`, or a host containing a space are dropped. The same check applies to annotations.
+2. Numbering, in this order:
+   - Remove duplicate addresses (the first one wins) and keep at most 10.
+   - Reserve the explicit numbers (positive integers) of the kept entries first, so already-cited numbers do not change.
+   - Give entries with no number, or a number that collides with an earlier entry, the smallest unused number.
+   - String numbers are accepted. 0, negative numbers and decimals count as no number.
+
+Counterexamples before and after:
+
+| Counterexample | Before (93918fd) | After (c9146a7) |
+|---|---|---|
+| `[{id:1,url:'https://?'},{id:2,url:'https://ok.example/a'}]` | `[1] https://?` and `[2] https://ok.example/a` | `[2] https://ok.example/a` |
+| `[{id:2,url:'https://a.example'},{url:'https://b.example'}]` | `[2] https://a.example` and `[2] https://b.example` (collision) | `[2] https://a.example` and `[1] https://b.example` |
+
+Verification (Sub, mock, 0 external calls):
+- Related 46/46 (3 new cases: parser rejections, number collisions including later explicit numbers and duplicate numbers, 10-cap with reserved numbers).
+- Full suite 367/367 (folder name matching ai-auto-blog).
+- Counterexample: the new tests on the previous candidate's collector fail 4 of 13.
+- The existing case "entry without a number" now expects `[2]` instead of `[3]`, the smallest unused number under the new rule.
+- Regressions passed: the default method makes one Agent call, and the search-only and search + model modes are unchanged. Truncated, failed and empty responses do 0 structuring or saving, and 401 is classified as `auth`.
+
+Not done: tsc (Mac), live API calls, shared apply, build, deploy.
