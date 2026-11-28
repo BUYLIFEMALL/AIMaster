@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T08:13:21.675Z",
+  "checkedAt": "2026-11-28T08:15:24.900Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -101,10 +101,10 @@
       "owner": "CC-B2B-BACK-IT12-01",
       "reviewer": "CX-QA-01",
       "title": "등급 적립률 서버 저장 P1 로컬 후보",
-      "status": "ready_review",
-      "delivery": "independent_app_review_requested",
-      "next": "맥미니에서 bf2801902 두 경로 독립 검수. 실제 SQL·DB 검증과 적용은 별도.",
-      "evidence": "msg_cf771064e0c0 배정. 0139207e 정확 3경로, msg_f9af27d8db95 Mac 정적 7/7·git show --check, SQL/DB·앱 미검증. msg_c714898f83be IT12-b2bbackend 기존 대화 회신 접수. msg_b2c8df668b41 앱 bf2801902 2경로 git 확인, 담당 8/8·관련 34/34·타입. 준비된 격리 DB가 없어 시나리오 미실행. 독립 앱 검수 msg_4ffc58e30292 접수.",
+      "status": "running",
+      "delivery": "independent_review_changes_requested",
+      "next": "동일 두 경로의 ID·중복·건수 선검증과 응답 단절 안내를 IT12가 보완. 새 고정 SHA를 맥미니가 독립 재검수. 실제 SQL과 배포는 별도.",
+      "evidence": "msg_cf771064e0c0 배정. 0139207e 정확 3경로, msg_f9af27d8db95 Mac 정적 7/7·git show --check, SQL/DB·앱 미검증. msg_c714898f83be IT12-b2bbackend 기존 대화 회신 접수. msg_b2c8df668b41 앱 bf2801902 2경로 git 확인, 담당 8/8·관련 34/34·타입. 준비된 격리 DB가 없어 시나리오 미실행. 독립 앱 검수 msg_4ffc58e30292 접수. msg_d4b26cf20ca7 맥미니 독립 34/34·타입·git show --check, 앱 트리 42cd3f48001ceb74103c0a8868fb884a521e8e05. 부적합한 등급 ID·중복·20개 초과에서 설정 선저장, 응답 단절을 미저장으로 단정하는 두 문제 확인. msg_0cea8fcbf5cb IT12 동일 두 경로 보완 요청 접수.",
       "sha": "0139207eebd565696ec5f722493b887955ef1222"
     },
     {
