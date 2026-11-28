@@ -1,8 +1,19 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T13:51:21.989Z",
+  "checkedAt": "2026-11-28T13:53:34.324Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "B2B-IT12-DB-CUSTOMER-WORD-INVENTORY",
+      "parent_task_id": "B2B-IT12-POINT-POLICY-DOC-CORRECTION",
+      "owner": "CC-B2B-BACK-IT12-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "몰 DB 오류와 알림의 최신 사용자 노출 호칭 읽기 대조",
+      "status": "queued",
+      "delivery": "owner_progress_request_reconciled_remote_reply_ack_pending",
+      "next": "0079와 기존 용어 인계 이후 최신 함수 정의를 순서대로 대조하고, 앱에 보이는 남은 문구·노출 근거·대체안을 회신. 없으면 확인 범위와 근거.",
+      "evidence": "msg_a3d64358a5b4 주인님 진행 보고 → msg_9e1d4e3448a8 B 읽기 배정. 0079는 이전 45함수를 처리. 과거 정의·주석·식별자 제외. 0118 Lab 준비·GT1 검수 이미 있어 C 중복 없음. 정책 및 SQL/DB/Lab·파일 편집·배포 0."
+    },
     {
       "task_id": "MOV-GIF-N1-TEST-FOLDER-RELEASE-PREFLIGHT",
       "parent_task_id": "MOV-N1-CAPTURE-EXTENSION-ISOLATED-QA",
