@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T04:06:54.363Z",
+  "checkedAt": "2026-11-28T04:08:34.774Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -18,10 +18,10 @@
       "task_id": "STOCK-PORTFOLIO-READ",
       "owner": "CC-STOCK-01",
       "title": "AIMaster 주식 관련 기존 내부 자료 목록 확인",
-      "status": "queued",
-      "delivery": "orca_queued_held_by_human_prompt",
-      "next": "프로그램·계획·보류·기존 담당 확인. 투자 추천·외부 조회·빌드·수정 없음.",
-      "evidence": "msg_0cc952aff954 역할 수신 및 msg_db40bb4992d4 발신, Sub 사람 단계로 전달 보류."
+      "status": "done",
+      "delivery": "owner_inventory_and_master_catalog_verified",
+      "next": "사용자 신규 제품 목표 또는 원자료 접수 시 별도 배정. 현재 개발 요청 없음.",
+      "evidence": "msg_770cbb997c9a 내부 Git·문서 조사. Master가 운영 카탈로그 stock 카테고리 등록 및 전체·활성 프로그램 각 0 확인. 3e4f029b8 빈 카테고리 숨김 및 docs/analysis-realty-roadmap-20261031/PLAN.md 범위 밖 메모 대조. 담당자 수락 회신 msg_b62825e02450."
     },
     {
       "reviewer": "CX-MASTER-01",
@@ -15509,7 +15509,8 @@
         "부동산 기존 작업에 자료 연결, B2B 분리 후보 맥미니 46/46과 tsc 통과, 블로그 2경로 출력 제한 격리 후보 신청과 독립 검수 배정.",
         "사용자 3건 진행 지시 CMD-20261128-038·039·040. B2B 741개 원본 바이트 검증 후 GT1 운영 명령 시작. 부동산 정적 확인 후 모의 재현 배정. Claude-subblog 인수와 대기열 확인.",
         "13:00 예약 종료 0 및 현재 Master 수신. B2B 운영 dpl_89qoay… 두 도메인과 카탈로그 v1.17 재조회. Claude-ebiz 새 주소와 Claude-substock 역할 회신 검증.",
-        "B2B 운영 회원 화면 10곳·2폭 20/20, 운영사 권한 필요 범위 확인. 블로그 7종 운영 카탈로그 읽기 근거를 담당자에게 전달."
+        "B2B 운영 회원 화면 10곳·2폭 20/20, 운영사 권한 필요 범위 확인. 블로그 7종 운영 카탈로그 읽기 근거를 담당자에게 전달.",
+        "주식 내부 자료 조사 msg_770cbb997c9a와 운영 카탈로그 읽기 대조. 등록 0·활성 0, 원자료 미확인."
       ],
       "judgment": "B2B 사용자 승인 범위 운영 반영. 매물 모의 재현과 블로그 독립 검수는 별도 전달 대기. 새 요청과 미확인 역할을 구분.",
       "nextAction": "운영사 시험 세션 확보 뒤 B2B 편집기·템플릿 검수, 블로그 7종 및 비용 후보 결과 회수, 매물 모의 재현 결과 회수.",
@@ -15528,7 +15529,7 @@
         "CC-SNS-01": "AIF·Threads·Instagram 공식 운영 Ready 확인.",
         "CC-SUPPORT-01": "신규 직접 지시 없음. 전담 범위 유지.",
         "CX-QA-WIN-01": "정적 검증 반환. 운영 영향 없는 격리 대상 필요.",
-        "CC-STOCK-01": "Sub에서 새 역할 등록, 내부 읽기 안내 수락 대기."
+        "CC-STOCK-01": "내부 자료 읽기 완료 수락. 개발 대상·사용자 원자료가 오면 별도 배정."
       }
     },
     "previousInspection": {
