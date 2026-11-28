@@ -1,18 +1,41 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T14:18:12.158Z",
+  "checkedAt": "2026-11-28T14:23:15.304Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "REALTY-SALES-V163-RELEASE",
+      "parent_task_id": "REALTY-SALES-NEXT-RELEASE-PREP",
+      "owner": "CX-MASTER-01",
+      "reviewer": "CC-REALTY-MAC-01",
+      "title": "실거래 v1.63 승인 두 건의 운영 반영",
+      "status": "running",
+      "delivery": "authorized_step2_exact_pds_source_ready",
+      "next": "고정 GT1 PDS 소스의 호스팅 빌드 1회 → 소스 일치 및 Ready → 같은 배포 승격 → 단일 카탈로그 행. 회원 실 호출 제외.",
+      "evidence": "msg_d4091cc9a9c2 순차 승인·msg_09d52f076cbb 범위. 07991dda, 7경로/525파일. v1.62 카탈로그 활성, 공식 별칭 dpl_A7LLnZzinTziZmws3PHFRepaY6DB, Vercel dry 성공 및 팀 빌드/대기 0/0.",
+      "sha": "2c8d54b06"
+    },
+    {
+      "task_id": "BLOG-AUTO-AGENT-DEFAULT-PENDING-RELEASE-RECORD",
+      "parent_task_id": "BLOG-AUTO-AGENT-DEFAULT-CANDIDATE",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AI 자동 블로그 기본 수집 v2의 미배포 기록 정리",
+      "status": "queued",
+      "delivery": "remote_reply_registered_ack_pending",
+      "next": "공용 대기표 1행·앱 개선표 1항목, 공용 점유 확인. 빌드·배포 없음.",
+      "evidence": "488a40dda·msg_990f5b0f1bd1."
+    },
     {
       "task_id": "B2B-IT12-0118-PRODUCTION-APP-CANDIDATE",
       "parent_task_id": "B2B-IT12-0118-PRODUCTION-APP-SCOPE-READ",
       "owner": "CC-B2B-BACK-IT12-01",
       "reviewer": "CX-MASTER-01",
       "title": "운영 v1.17 위 0118 호환 앱 세 경로 격리 후보",
-      "status": "queued",
-      "delivery": "owner_scope_accepted_and_candidate_queued",
-      "next": "제품 세 경로만 고정(시험은 격리 검증용), 검증·지문·레시피 제출. 앱 배포 전 대상/버전/승인 확인.",
-      "evidence": "msg_f60116d3a6d6→msg_641a7790ea2a. 운영 트리 4e7a6959·등급 화면 권장 27e2af2a. 0113/0114·공유 HEAD·디자인 추가 경로 제외."
+      "status": "ready_review",
+      "delivery": "author_returned_scoped_candidate_evidence_pack_requested",
+      "next": "고정 3경로의 접근 가능한 결과 묶음을 독립 QA에 보내 검증. 운영 배포 별도.",
+      "evidence": "msg_f60116d3a6d6→msg_641a7790ea2a. 운영 트리 4e7a6959·등급 화면 권장 27e2af2a. 0113/0114·공유 HEAD·디자인 추가 경로 제외. msg_419a39d5ba89 운영 v1.17 복원 트리 f92a3903·제품 a4a40acf·검증 586de06e, 80/80+합성 9/9, 타입/빌드 미실행. msg_fa3af822e433 제품·시험 지문과 재현 레시피 요청."
     },
     {
       "task_id": "B2B-BATCH5-FIXED-QA",
@@ -20,10 +43,10 @@
       "owner": "CX-QA-01",
       "reviewer": "CX-MASTER-01",
       "title": "B2B 5차 템플릿 다섯 경로 독립 검수",
-      "status": "queued",
-      "delivery": "remote_mailbox_registered_ack_pending",
-      "next": "고정 패치, 원래 33+새 6, 기존 도식·기능·375/1280px와 테스트 결과. 제품·공유 수정 없음.",
-      "evidence": "msg_0d767e2035ae. 5경로·패치 SHA 대조."
+      "status": "done",
+      "delivery": "independent_48_375_1280_and_types_accepted",
+      "next": "5경로 한 커밋 로컬 통합 확인 뒤 템플릿 인수.",
+      "evidence": "msg_0d767e2035ae. 5경로·패치 SHA 대조. msg_21cc68852fd5 지문 5/5·48/48·타입, 33+6, 375px/1280px. 실 인증·편집기 미검수. msg_95f8b35b0f57 담당 인수."
     },
     {
       "task_id": "B2B-IT12-0118-PRODUCTION-APP-SCOPE-READ",
@@ -132,10 +155,10 @@
       "owner": "CC-REALTY-MAC-01",
       "reviewer": "CX-MASTER-01",
       "title": "실거래 다음 배포의 고정 범위 및 버전 준비",
-      "status": "queued",
-      "delivery": "prep_returned_scope_narrowing_sent_to_same_owner",
-      "next": "운영 v1.62 기반 승인 두 변경+버전만 담은 고정 트리를 받아 GT1 검수 뒤 진행. 알림 묶음과 별도 오류 안내는 범위 결정 대기.",
-      "evidence": "msg_d4091cc9a9c2 두 번째 단계. 00d3e589b·e5241f33e 경로 및 운영 카탈로그 real-estate-sales v1.62 활성, 고지 누락 0 확인. 최신 Mac 주소 term_bf224b27, msg_fb62d01771b6 큐에 등록됐으나 사람이 필요한 화면으로 미전달. 빌드·배포·실 API 0. msg_287369121e12, 2c8d54b06의 보고와 버전/카탈로그 후보 파일 확인. 최근 5개 제품 커밋 중 회원 알림 동작을 바꾸는 2개와 별도 알림 문구 경로 추가 확인. msg_0d933c5c616c 범위 정정 배정, 직접 reply 실패 뒤 현재 Mac 원격으로 전달."
+      "status": "done",
+      "delivery": "exact_two_commit_scope_isolated_tree_verified",
+      "next": "GT1 기존 승인에 따른 한 회 빌드 및 검증.",
+      "evidence": "msg_d4091cc9a9c2 두 번째 단계. 00d3e589b·e5241f33e 경로 및 운영 카탈로그 real-estate-sales v1.62 활성, 고지 누락 0 확인. 최신 Mac 주소 term_bf224b27, msg_fb62d01771b6 큐에 등록됐으나 사람이 필요한 화면으로 미전달. 빌드·배포·실 API 0. msg_287369121e12, 2c8d54b06의 보고와 버전/카탈로그 후보 파일 확인. 최근 5개 제품 커밋 중 회원 알림 동작을 바꾸는 2개와 별도 알림 문구 경로 추가 확인. msg_0d933c5c616c 범위 정정 배정, 직접 reply 실패 뒤 현재 Mac 원격으로 전달. msg_09d52f076cbb. 운영 v1.62 트리 39d1f6f8→정확한 후보 07991dda14ca162334b4326dcbd341c8120e78be. GT1 PDS 재구성 파일 525·delta 7과 SQL SHA256 8fb691b5300e7840bb486fc6257bfdb0fe66b2ac16b06554e35ab571e59e7a79 대조. Mac 90통과/실패0·타입. 알림/오류 안내 범위 밖."
     },
     {
       "task_id": "REALTY-LISTING-V149-RELEASE",
@@ -660,10 +683,11 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-QA-01",
       "title": "ai-auto-blog 기본 Perplexity 수집의 Agent API 전환 후보",
-      "status": "ready_review",
-      "delivery": "revised_v2_independent_pass_local_integration_authorized",
-      "next": "정확히 v2 5경로의 로컬 커밋·목표 트리와 점유 종료 결과 대기. 실호출·배포 별도.",
-      "evidence": "msg_043d29a4e4db 기본 분기 전환 제안. Perplexity 공식 https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview 동기 요청 변환 확인. 기준 2d56204b1과 호환 대조. msg_652b26acefe1 배정 접수. msg_c04055c80385. 기록 fcf92e689. Master 패치 SHA256 c14dc2e6b69de839e2058ef1d827653050313e4277c2c77c52aad3c598667cad 대조. 기준 앱 트리 7260b407→438e2e3e. 작성자 모의 집중 43/43·전체 364/364(기준 354/354), 타입·실호출 미실행. msg_2ccc10fadd8c Mac 검수 배정. msg_375669d76768 Mac 기준·후보·5경로 일치, 관련 43/43·전체 360+jsdom 4/4·타입 통과. 독립 합성 3/5(파싱 불가 출처 및 중복 번호 실패). msg_0954659dad91 보완 범위 전달. msg_f69fe8414ffb f8f950c26 결과·v2 패치 SHA256 45ceb54af386ba7e48010a6121925230d98ad86a08444a19efcd8edb5d7b7ab3·기준 HEAD 트리와 apply --check 대조. 작성자 367/367. msg_8fde25212ec7 독립 재검수 요청 → msg_07203a202670 46/46·독립 7/7·타입 통과 → msg_29d3fd98d731 로컬 반영 수락."
+      "status": "done",
+      "delivery": "verified_five_file_local_commit_and_ownership_release",
+      "next": "미배포 기록 등록 중. 실제 호출 및 배포는 별도.",
+      "evidence": "msg_043d29a4e4db 기본 분기 전환 제안. Perplexity 공식 https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview 동기 요청 변환 확인. 기준 2d56204b1과 호환 대조. msg_652b26acefe1 배정 접수. msg_c04055c80385. 기록 fcf92e689. Master 패치 SHA256 c14dc2e6b69de839e2058ef1d827653050313e4277c2c77c52aad3c598667cad 대조. 기준 앱 트리 7260b407→438e2e3e. 작성자 모의 집중 43/43·전체 364/364(기준 354/354), 타입·실호출 미실행. msg_2ccc10fadd8c Mac 검수 배정. msg_375669d76768 Mac 기준·후보·5경로 일치, 관련 43/43·전체 360+jsdom 4/4·타입 통과. 독립 합성 3/5(파싱 불가 출처 및 중복 번호 실패). msg_0954659dad91 보완 범위 전달. msg_f69fe8414ffb f8f950c26 결과·v2 패치 SHA256 45ceb54af386ba7e48010a6121925230d98ad86a08444a19efcd8edb5d7b7ab3·기준 HEAD 트리와 apply --check 대조. 작성자 367/367. msg_8fde25212ec7 독립 재검수 요청 → msg_07203a202670 46/46·독립 7/7·타입 통과 → msg_29d3fd98d731 로컬 반영 수락. msg_eb9735cf3775 Master 정확 5경로·앱 트리 7aa2c610aad12084c1fa2ae81b9d5782b1291a82, 점유 해제 확인. msg_990f5b0f1bd1 미배포 등록 배정.",
+      "sha": "488a40dda"
     },
     {
       "task_id": "REALTY-RESEND-REGRESSION-ENTRY",
@@ -2203,13 +2227,13 @@
     },
     {
       "task_id": "B2B-FRONT-D5-TEMPLATES-BATCH5",
-      "owner": "CC-B2B-FRONT-01",
+      "owner": "CC-B2B-FRONT-IT12-01",
       "reviewer": "CX-QA-01",
       "title": "B2B 프런트 D5+ 5차 템플릿 145~150",
-      "status": "running",
-      "delivery": "owner_scope_claim_and_working_file_seen",
-      "next": "기존 담당 범위대로 결과와 고정 SHA 제출 뒤 독립 검수. 다른 경로·배포를 섞지 않는다.",
-      "evidence": "b85c307e4가 5경로 점유 기록. templates-extra-5.ts 작업 파일 확인. Master가 별도 중복 배정하지 않음."
+      "status": "ready_review",
+      "delivery": "local_integration_handed_over_to_it12_existing_mac_offline",
+      "next": "Mac 기존 제작물의 로컬 통합만 인수. 고정 5경로 커밋·지문 결과 받은 뒤 Master 확인.",
+      "evidence": "b85c307e4가 5경로 점유 기록. templates-extra-5.ts 작업 파일 확인. Master가 별도 중복 배정하지 않음. msg_21cc68852fd5 검수 수락. 기존 Mac 프런트 단말 미연결 및 원본 보존, msg_95f8b35b0f57로 IT12에 통합 책임만 인수. 공통 화면은 후속."
     },
     {
       "task_id": "B2B-M4-C6-PROMO-KIT-PREFLIGHT",
@@ -17801,7 +17825,9 @@
       "root": "D:/PDS/_tmp",
       "directories": "GT1 및 Admin 로컬 확인, IT12 각 장비 로컬 사용 안내",
       "notice": "등록 14, 명시 대기 1(Stock), 다른 주소 수신/수락은 결과로 확인",
-      "confirmed": "IT12 이커머스 msg_dc738f193bee, Windows QA msg_6c3cbe924a91, 영상 msg_9a24612622b5, 음악 msg_39e3157ade2b, Admin QA msg_af7332064e2a"
+      "confirmed": "IT12 이커머스 msg_dc738f193bee, Windows QA msg_6c3cbe924a91, 영상 msg_9a24612622b5, 음악 msg_39e3157ade2b, Admin QA msg_af7332064e2a; Sub 블로그 msg_a31223d6b5f1·주식 msg_2d4569b42eab·분석 msg_334bdd8686b3에서 GT1 공유 매핑 확인.",
+      "lastUpdate": "2026-11-28T14:23:15.304Z",
+      "existing": "원 담당이 보존한 블로그 사본 두 개 유지(msg_5a32a45080c9). 주식 자체 사본 다섯 개 정리 보고. 분석은 사본 없음·다음 배정 확인 중."
     }
   },
   "planCorrections": [
@@ -20346,6 +20372,18 @@
       "catalogWrites": 1,
       "zipSha256": "232d574552ecef7f7ecd1cca01e54b2671c967974178acd838357f40b16eb46c",
       "verifiedAt": "2026-11-28T13:40:25.717Z"
+    },
+    "realtySalesV163": {
+      "program": "real_estate_sales",
+      "owner": "CX-MASTER-01",
+      "reviewer": "CC-REALTY-MAC-01",
+      "status": "authorized_isolated_source_ready",
+      "normalBudget": 1,
+      "normalUsed": 0,
+      "approvalMessage": "msg_d4091cc9a9c2",
+      "candidateTree": "07991dda14ca162334b4326dcbd341c8120e78be",
+      "previousAlias": "dpl_A7LLnZzinTziZmws3PHFRepaY6DB",
+      "alias": "real-estate-sales.buylife.xyz"
     }
   }
 }
