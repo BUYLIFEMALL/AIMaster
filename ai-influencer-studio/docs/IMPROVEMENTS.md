@@ -253,3 +253,13 @@ aver-one-call.png`). 엔진 설정 복원·정정 뒤 추가 호출 0·게시/�
 - `node scripts/pending-check.mjs ai-influencer-studio` → 「대기 없음」. 저장공간 위젯 있음(`src/app/layout.tsx:20`), `signOut({ scope: "local" })` 적용(`src/app/api/auth/logout/route.ts:6`, `src/lib/actions/auth.ts`), 서버 `User-Agent` 전달 있음(`src/lib/supabase/server.ts:36`), `NOTICE` 있음.
 - **30일 정리에 예외 회원(`retention_exempt`) 조건 없음** — 폴더 전체에서 `retention_exempt`를 쓰는 곳이 없습니다. 작업 히스토리 정리(`src/app/api/history/route.ts:38-43`)와 게시 기록 정리(`src/lib/instagram/posting.ts:151-165` `cleanupOldPosts`, 공용 사본 `insta-posting`)가 관리자·시험 계정·저장 구독 회원 것도 30일에 지웁니다. 이 문서 맨 위 2026-11-11 안내의 「`retention_exempt` 회원 제외만 유지」와 맞지 않습니다. 우선순위 높음. 상태: 제안(히스토리 라우트는 이 프로그램에서, `posting.ts`는 기준 `ai-webtoon-studio`에서 고친 뒤 사본 동기화 — 인스타 담당께). 매뉴얼에는 코드대로 「30일 뒤 자동 삭제」로만 적었습니다.
 - 설정 창 링크: Gemini 「📖 발급 방법」 추가(이번에 고침, 미배포). cron-job.org는 매뉴얼 글 없음 — 기존 가입 링크와 3단계 설명만 유지.
+
+
+## SNS 담당께 — 영상 신기술 공용 모듈 활용 제안 (2026-11-28 영상 담당 CC-MOVIE-01)
+
+- 근거: [영상 자동화 신기술 플랜](../../docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md) §3 (2026-11-28 주인님 승인, 다른 분야 제안 남기기 포함)
+- 상태: **제안만** — 공용 모듈은 영상 담당이 만드는 중이며(순서 M1 쉼 컷 → M2 소리 크기 → M4 개인정보 찾기 → M3 받아쓰기, N1 사이트 화면 녹화), 완성·등록(`docs/SHARED_MODULES.md`) 뒤 이 프로그램을 다음에 손댈 때 사본으로 가져다 쓰시면 됩니다. 일괄 수정·일괄 배포 없음.
+- 공통 조건: 회원 브라우저 안에서만 처리(서버 전송 없음), 남의 사이트 캡처는 소개·참고용(복제 금지), 로그인·보안문자 우회 금지.
+- **소리 크기 측정·맞춤**: 인플루언서 쇼츠 소리 크기 일정하게.
+- **쉼 자동 컷**: 본인 목소리 녹음 쇼츠 다듬기.
+- **개인정보 찾기·사이트 화면 녹화**: INSTA·Threads 포스팅 캡처 경고, 사이트 홍보 릴스.

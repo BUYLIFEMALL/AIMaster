@@ -2,7 +2,7 @@
 
 - 작성: 영상 담당 Claude(Movie) `CC-MOVIE-01`(세션 `claude-win-video`) · 2026-11-25
 - 근거: 인수인계 [`docs/HANDOFF_20261125_VIDEO_AUTOMATION_TECH.md`](HANDOFF_20261125_VIDEO_AUTOMATION_TECH.md)(Tester `CX-QA-WIN-01`, `f49c636a3`), Master 접수 `msg_d96bf00d145c`, 주인님 채팅 지시(2026-11-25 「다시 자세히 검토해 개발 플랜 → 마스터 플랜」「병합건과 개별 개발건으로 나누어」「다른 섹션·카테고리에서도 활용할 수 있는 건 자세히 정리」)
-- 상태: **플랜(주인님 결정 대기, 요청함 `6a9b6314-fd54-4632-858e-95dcce2486c6`·`84f27203-08ec-478c-929f-ff1c80d760ed` — 공용 DB `admin_dev_requests` `kind=owner_action`·`status=open`, `node scripts/dev-requests.mjs ask --as claude-win-video`로 등록, 관리자 화면 「수정 요청함 › 🙋 내가 해 줄 일」).**
+- 상태: **승인(2026-11-28 주인님 채팅 「진행해」 — §5의 1·2·3·4·6번 모두 추천안 승인, 5번 M3 유료 시험은 「프로그램 완성 후」 보류). 요청함 `6a9b6314`·`84f27203`은 같은 날 승인완료로 닫음.** 착수 순서는 Master 순번에 따른다(아래 「보완」의 영상 대기 뒤).
 - 보완: Master `msg_70464a5693da`(2026-11-25) — N1 Chrome 권한·사용자 동작 조건, M2 목표값·측정 검수 조건 보완. 코드·DB·빌드·배포 변경 0. 착수는 현재 영상 대기(원스톱 상품 출처 판정 · Next 16.4.6 묶음 · 공용 인코더 사본 · AVS 이용권 안내 배포) 뒤.
 - 운영 DB 확인(2026-11-25, 읽기만): 아래 후보는 모두 `programs.is_active = true`. 「백업」 카테고리(`cardnews-studio`·`auto-detail-page`·`seo-thumbnail-pro`·`yt-playlist-studio`·`youtube-channel-consultant`·`naver-blog-auto-poster(-web)`·`suno-music-studio` 등)는 후보에서 뺐습니다.
 
@@ -195,6 +195,8 @@
 4. N2 HyperFrames 사전 검증 진행 여부
 5. M3 유료 시험(가격 확인 뒤 따로)
 6. (새) §3 다른 분야 활용 제안을 플랜 승인과 함께 각 담당께 남겨도 되는지
+
+**결정 결과(2026-11-28 주인님 채팅 「진행해」)**: 1번 M1 → M2 → M4 → M3 승인 · 2번 원스톱 장면 「사이트 화면」 · 3번 기존 「내 PC 고속 변환」 확장 + 선택 권한(사전 검증 조건 통과 전제, 실패하면 다시 여쭘) · 4번 N2 사전 검증 진행 · 5번 M3 유료 시험은 완성 후 보류 · 6번 각 담당께 제안 남김(§3-2 분야별 대표 프로그램 `docs/IMPROVEMENTS.md` 「○○ 담당께」).
 
 ## 6. 하지 않는 것
 
