@@ -1,8 +1,20 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T15:48:49.128Z",
+  "checkedAt": "2026-11-29T00:54:59.3472816+09:00",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "MOV-N1-CANDIDATE-V2-WINDOWS-QA-R3",
+      "parent_task_id": "MOV-N1-CANDIDATE-V2-ISOLATED",
+      "owner": "CX-QA-WIN-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "N1 직접 녹화 시작 예외 Windows 독립 확인",
+      "status": "done",
+      "delivery": "windows_independent_pass_master_log_verified",
+      "next": "통과를 격리 후보에 연결. 남은 실제 사용 검수는 제품 통합 경로 확인 뒤 진행.",
+      "evidence": "msg_8d74a915770d→msg_0b3a6aad0d0f. msg_463268835deb, 4ddebcd9b의 고정 7경로 적용·20/20·JS 구문 4파일, 직접 MediaRecorder.start() 예외에서 새 자원 정리와 이전 Blob 유지 및 재시작 확인. Master가 D:/PDS/_tmp/n1v2-r3-20-test.log SHA256 4b4d50f3b60ff1e85b0283bd56efb73b31db87bc8a48bf026fea63562aeeff05 및 20/20을 대조. 실녹화·프로필·설치·ZIP·빌드·배포 0.",
+      "sha": "4ddebcd9b"
+    },
     {
       "task_id": "BLOG-AUTO-IMAGE-MISSING-NOTICE-BROWSER-QA",
       "parent_task_id": "BLOG-AUTO-IMAGE-MISSING-NOTICE-QA-PREP",
@@ -153,10 +165,10 @@
       "parent_task_id": "MOV-N1-CAPTURE-EXTENSION-ISOLATED-QA",
       "owner": "CC-MOVIE-01",
       "title": "N1 녹화 재개·탭 표시·길이 보정 격리 후보",
-      "status": "queued",
-      "delivery": "r2_new_start_cleanup_boundary_returned",
-      "next": "직접 recorder.start 실패의 새 트랙/오디오 정리와 이전 결과 보존 보완. Windows 독립 확인 뒤 인수.",
-      "evidence": "msg_c82226b9f00e→msg_f7b9a46057d0. 실제 녹화·제품·프로필·GIF ZIP·배포 없음. msg_49f66d09945f·634f6b76e 7경로/깊은 적용 검사 PASS, Windows msg_54890e83d24d→msg_8aead2998332 13/13·VP9/Opus 스트림 같음·14.625초; 탭 미확인·이전 파일 손실 경계 반환 msg_73a02234b0f8. 저자 수정 msg_16a1034ef3d9·0ebbf2785 패치 b8bac37521a0899b3081084e9021bfe0ae57b3efa26c0057aa0aef9a3e00786b, apply strict PASS·19/19 보고. msg_adcd2824d72f 재검수. 1080p·실권한·실변환은 별도. msg_89ed7fb1ba9d→msg_b185dd3e9e31. 추가 실기·제품·배포0.",
+      "status": "ready_review",
+      "delivery": "r3_windows_independent_pass_integration_preflight_queued",
+      "next": "영상 담당 한 명의 제품 7경로 기준·점유·호환 읽기 사전 확인. 공용 제품 변경 전 범위 확인.",
+      "evidence": "msg_c82226b9f00e→msg_f7b9a46057d0. 실제 녹화·제품·프로필·GIF ZIP·배포 없음. msg_49f66d09945f·634f6b76e 7경로/깊은 적용 검사 PASS, Windows msg_54890e83d24d→msg_8aead2998332 13/13·VP9/Opus 스트림 같음·14.625초; 탭 미확인·이전 파일 손실 경계 반환 msg_73a02234b0f8. 저자 수정 msg_16a1034ef3d9·0ebbf2785 패치 b8bac37521a0899b3081084e9021bfe0ae57b3efa26c0057aa0aef9a3e00786b, apply strict PASS·19/19 보고. msg_adcd2824d72f 재검수. 1080p·실권한·실변환은 별도. msg_89ed7fb1ba9d→msg_b185dd3e9e31. 추가 실기·제품·배포0. msg_8d74a915770d·4ddebcd9b 작성자 20/20·중계 7, 엄격 적용 통과 및 패치 01bcac4744657b4e9f0cced1d722629556f96247f630f9d7afece89e2c9f0cbb, msg_0b3a6aad0d0f 재검수. 실녹화·설치 0. R3 Windows 20/20 수락 msg_463268835deb. 영상 담당 사전 확인 배정 msg_9abf670d7c0e, 수락 미확인.",
       "reviewer": "CX-QA-WIN-01"
     },
     {
@@ -356,10 +368,11 @@
       "owner": "CC-ECOM-IT12-01",
       "reviewer": "CX-QA-01",
       "title": "무료 이미지 작업 대기열 숫자",
-      "status": "ready_review",
-      "delivery": "independent_pass_existing_owner_wip_reconciliation_requested",
-      "next": "IT12가 자기 WIP만 검수 r5의 6지문과 맞춘 뒤 GT1 Master 로컬 반영.",
-      "evidence": "msg_11c9c31d7791·msg_d2e3a46eb084, 직접 지시. 01edc0636 기준 4경로와 blob 확인, SHA256 2f18bd2893953fe9d10d2cfef8f080d2c548a6d062d29b71bf259d9967140a4b. 점유 유지, v1.16 제외. msg_22697a6a1483 관련18/18·tsc0, React 합성 2/5. 회원 변경 후 이전 수 잔류 및 B 최초 조회 누락, 숨김 최초 요청, unmount 늦은 응답 뒤 접수 재조회. JobsScreen/메뉴의 독립 목록 폴링도 확인. msg_6d06df198eb1 원 담당에게 전달, 수락 미확인. CMD-20261129-001(msg_9aabdfb81ffa) 기존 수정·재검수 지시 유지, 완료 두 항목 재배정 없음. 범위 중계 msg_128eb8597ce6, 담당 수신 미확인. msg_23d557b6016c r2 SHA256 3a526843c3bf8dacded88698a80e0f1e7eb9ad19fa21bc449323cf58e13c8150, 작성자 343 통과/2 건너뜀·타입·lint. Master는 두 소비자가 cold 동시 시작 시 JobsScreen 직접 호출과 메뉴 별도 inflight가 겹침을 소스에서 확인. scope가 바뀐 뒤 이전 목록을 소비하는 경계도 보완 요청 msg_186581c812c5. 새 독립 시험 미실행. msg_ecb983baf9f8, r3 기준 32d6d5e88, SHA256 2a3f38d3bf51c39b4d641709daf3cbe912e64103ac1da06ed3baffa6683061d0, Master 격리 6/6. 작성자 345 통과/2 skip·타입·6경로 lint. msg_aa49ad9e89fc→msg_ca4fd49f359b, 독립 동일 결과 및 React 8/10. 동일 엔진 재연결 전 숫자 잔류, 주기 요청 중 명시 갱신 건너뜀. 수정 반환 msg_60a04a6b6554, 공유 적용·배포 0. msg_360cf05637bb r4 SHA 0e77290f4d460f22f787bea7416c8e699f1cb8cf082def73b9cf61c5820ca900 Master 6/6, msg_6413511f10fa→msg_9143aa0425e0 348+2skip·타입·lint·실제 React 9/10. 명시 fresh와 이전 연결 숫자 해결. visibilitychange 후 첫 실패에서 2회, msg_3dd096058729 반환. r5 msg_4d9db8eed588 SHA 1c1feb71537ffa76aed45405faea6a9e50ddc61833fceaae177bfcb5380122b5, 작성자 349+2skip·타입·lint, 깨끗한 기준 검수 요청 msg_d203f801ba8f. 공유 WIP에는 미적용. IT12 추가 이커머스는 기존 승인/계정 대기라 중복 배정하지 않음(msg_97300b265741·msg_43c3cf746eba). msg_ca2c1c174815→msg_3385bcb7a85d. 현재 공용에는 기존 WIP가 있어 깨끗한 기준과 다름. 실제 엔진/배포0."
+      "status": "done",
+      "delivery": "independent_pass_exact_gt1_six_path_commit",
+      "next": "점유 종료·프로그램 및 공용 대기표 갱신 완료. 차기 승인 배포 대기.",
+      "evidence": "msg_11c9c31d7791·msg_d2e3a46eb084, 직접 지시. 01edc0636 기준 4경로와 blob 확인, SHA256 2f18bd2893953fe9d10d2cfef8f080d2c548a6d062d29b71bf259d9967140a4b. 점유 유지, v1.16 제외. msg_22697a6a1483 관련18/18·tsc0, React 합성 2/5. 회원 변경 후 이전 수 잔류 및 B 최초 조회 누락, 숨김 최초 요청, unmount 늦은 응답 뒤 접수 재조회. JobsScreen/메뉴의 독립 목록 폴링도 확인. msg_6d06df198eb1 원 담당에게 전달, 수락 미확인. CMD-20261129-001(msg_9aabdfb81ffa) 기존 수정·재검수 지시 유지, 완료 두 항목 재배정 없음. 범위 중계 msg_128eb8597ce6, 담당 수신 미확인. msg_23d557b6016c r2 SHA256 3a526843c3bf8dacded88698a80e0f1e7eb9ad19fa21bc449323cf58e13c8150, 작성자 343 통과/2 건너뜀·타입·lint. Master는 두 소비자가 cold 동시 시작 시 JobsScreen 직접 호출과 메뉴 별도 inflight가 겹침을 소스에서 확인. scope가 바뀐 뒤 이전 목록을 소비하는 경계도 보완 요청 msg_186581c812c5. 새 독립 시험 미실행. msg_ecb983baf9f8, r3 기준 32d6d5e88, SHA256 2a3f38d3bf51c39b4d641709daf3cbe912e64103ac1da06ed3baffa6683061d0, Master 격리 6/6. 작성자 345 통과/2 skip·타입·6경로 lint. msg_aa49ad9e89fc→msg_ca4fd49f359b, 독립 동일 결과 및 React 8/10. 동일 엔진 재연결 전 숫자 잔류, 주기 요청 중 명시 갱신 건너뜀. 수정 반환 msg_60a04a6b6554, 공유 적용·배포 0. msg_360cf05637bb r4 SHA 0e77290f4d460f22f787bea7416c8e699f1cb8cf082def73b9cf61c5820ca900 Master 6/6, msg_6413511f10fa→msg_9143aa0425e0 348+2skip·타입·lint·실제 React 9/10. 명시 fresh와 이전 연결 숫자 해결. visibilitychange 후 첫 실패에서 2회, msg_3dd096058729 반환. r5 msg_4d9db8eed588 SHA 1c1feb71537ffa76aed45405faea6a9e50ddc61833fceaae177bfcb5380122b5, 작성자 349+2skip·타입·lint, 깨끗한 기준 검수 요청 msg_d203f801ba8f. 공유 WIP에는 미적용. IT12 추가 이커머스는 기존 승인/계정 대기라 중복 배정하지 않음(msg_97300b265741·msg_43c3cf746eba). msg_ca2c1c174815→msg_3385bcb7a85d. 현재 공용에는 기존 WIP가 있어 깨끗한 기준과 다름. 실제 엔진/배포0. msg_e1e7f466436e 공용 6/6·작성자 집중24/24·타입 및 기존 전체 실패 1 동일 보고. Master 작업본 6지문·diff check, 지정 경로 임시 인덱스 커밋 76ed3d529 정확 6경로·show --check·JobsScreen 모델 배지 보존 확인. 공용 인덱스 잠금 미조작. msg_2ad06bf8f45a 점유/기록 요청. 기존 v1.16·새 빌드·운영 배포0. msg_140b9702eaa1의 점유 종료(.ai/FILE_OWNERSHIP.md 행 2110), 프로그램 개선표 08f27ed5c 및 공용 대기표 c958b99d3의 각 단일 경로를 확인. 같은 엔진은 화면이 보일 때 최대 1초 간격으로 재접속을 감지.",
+      "sha": "76ed3d529"
     },
     {
       "task_id": "FIS-ENGINE-LAYOUT-MATCH-QA-R3",
@@ -412,9 +425,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "등급 직접 쓰기 회수·복귀 초안",
       "status": "queued",
-      "delivery": "runner_migration_range_mismatch_returned_before_execution",
-      "next": "전제 목록을 이름으로 고정하고 실제 운영과 다른 0083·0113/0114 등의 영향을 분리 평가. 새 근거 뒤 GT1 한 번.",
-      "evidence": "msg_329fa59e056e→msg_d2b94ad9e78b→msg_58f08307d5dd. 작성 파일·SQL 실행·DB 0, 쿠폰·포인트 표 제안은 별도. msg_cccc14e55d04 재개 예정 회신. 초안/시험 결과는 아직 없음. msg_69c64ebb5fcd·msg_c35e9cd28be2·msg_5081b9aa8a5a. 등급 정책 1개, 9/9 정적, 운영·격리 R1~R7 미실행. v1.17 복귀 때 정책 먼저 복원 조건. Master 공유 8/8 대조. 재사용 0118 로컬 방식은 운영과 달라 --db 전체 번호 적용을 실행하지 않음. msg_5081b9aa8a5a→msg_d1e5eaf99219."
+      "delivery": "v2_manifest_verified_pre_db_guard_returned",
+      "next": "IT12의 DB 생성 전 검증 위치 수정과 후보 누락 반례 회신 뒤 GT1 일회성 시험 수단 확인.",
+      "evidence": "msg_329fa59e056e→msg_d2b94ad9e78b→msg_58f08307d5dd. 작성 파일·SQL 실행·DB 0, 쿠폰·포인트 표 제안은 별도. msg_cccc14e55d04 재개 예정 회신. 초안/시험 결과는 아직 없음. msg_69c64ebb5fcd·msg_c35e9cd28be2·msg_5081b9aa8a5a. 등급 정책 1개, 9/9 정적, 운영·격리 R1~R7 미실행. v1.17 복귀 때 정책 먼저 복원 조건. Master 공유 8/8 대조. 재사용 0118 로컬 방식은 운영과 달라 --db 전체 번호 적용을 실행하지 않음. msg_5081b9aa8a5a→msg_d1e5eaf99219. msg_eb1155af0e18, v2 공유 13/13 SHA 일치. 고정 전제 114개와 제외 0083(미적용)·0113/0114(v1.18 제외), 대상 함수 마지막 정의 및 등급 정책 동일은 작성자 정적 결과. Master는 실행기 create/comment 203행이 S9 실패 검사 207행보다 앞서는 것을 확인, 후보 사본 누락의 S5 처리와 함께 기존 담당에게 반환 msg_a8ba5cb7ebcb. GT1 로컬 공유 aww-pg-test는 중지. DB/SQL 실행·운영 변경 없음."
     },
     {
       "task_id": "B2B-IT12-0118-PRODUCTION-READBACK",
