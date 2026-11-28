@@ -26,7 +26,7 @@
 ### 지금 만지는 파일
 | 쪽 | 파일·폴더 | 목적 | 시작 | 예상 끝 |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| 프론트(Claude-macb2bfront) | `src/lib/builder/templates-extra-5.ts`(새)·`templates.ts` 연결 2줄·`template-gallery.tsx` 도식 6줄·`tests/templates-extra-5.test.mjs`(새)·`templates-extra-4.test.mjs` 개수 1줄 | D5+ 5차 템플릿 145~150(도매·B2B 보강) | 2026-11-28 | 2026-11-28 |
 
 
 ## 1. 주고받는 메시지
