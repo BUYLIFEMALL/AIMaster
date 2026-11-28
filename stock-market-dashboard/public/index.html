@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주식 시황 트리맵 (미리보기)</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #14171c; --muted: #5b6472; --line: #dfe3e8;
+  --accent: #1f5fd1; --warn-bg: #fff4d6; --warn-ink: #6b4a00; --focus: #111;
+  --up: #c81e2d; --down: #1b54c4;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1216; --panel: #171b21; --ink: #e8ebef; --muted: #9aa3b0; --line: #2a3038;
+    --accent: #6c9cff; --warn-bg: #3a2f12; --warn-ink: #f3d58a; --focus: #fff;
+    --up: #ff6b78; --down: #79a6ff;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1216; --panel: #171b21; --ink: #e8ebef; --muted: #9aa3b0; --line: #2a3038;
+  --accent: #6c9cff; --warn-bg: #3a2f12; --warn-ink: #f3d58a; --focus: #fff;
+  --up: #ff6b78; --down: #79a6ff;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Malgun Gothic", sans-serif; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 16px; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; margin-bottom: 12px; }
+h1 { font-size: 20px; margin: 0; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tabs { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.tabs button { border: 0; background: var(--panel); color: var(--ink); padding: 8px 14px; font: inherit; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--accent); color: #fff; }
+input[type=date], .ghost { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); }
+.ghost { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.banner { background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; font-size: 14px; }
+.status { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 0 0 10px; }
+.status .msg { font-weight: 600; }
+.status .msg[data-status="weekend"], .status .msg[data-status="holiday"] { color: var(--warn-ink); }
+.counts { color: var(--muted); font-size: 14px; }
+.counts .u { color: var(--up); font-weight: 700; } .counts .d { color: var(--down); font-weight: 700; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px; position: relative; }
+svg { display: block; width: 100%; height: auto; }
+.tile rect { stroke: var(--panel); stroke-width: 2; }
+.tile:focus { outline: none; }
+.tile:focus rect, .tile:hover rect { stroke: var(--focus); stroke-width: 3; }
+.tile text { pointer-events: none; font-weight: 700; }
+.empty { min-height: 280px; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 24px; }
+.tip { position: absolute; pointer-events: none; background: #111; color: #fff; padding: 6px 10px; border-radius: 6px; font-size: 13px; white-space: nowrap; transform: translate(-50%, calc(-100% - 8px)); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.up { color: var(--up); } td.down { color: var(--down); }
+footer { margin-top: 12px; color: var(--muted); font-size: 13px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (max-width: 640px) { h1 { font-size: 18px; } .tabs button { padding: 8px 10px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>주식 시황 트리맵 <small style="font-weight:400;color:var(--muted)">S3 미리보기</small></h1>
+    <div class="controls">
+      <div class="tabs" role="tablist" aria-label="시장 고르기">
+        <button role="tab" id="tab-KR" aria-selected="true" data-market="KR">국내 업종</button>
+        <button role="tab" id="tab-US" aria-selected="false" data-market="US">미국 섹터</button>
+      </div>
+      <label>기준일 <input type="date" id="date" min="2026-10-01" max="2026-12-31"></label>
+      <button class="ghost" id="toggle" aria-pressed="false">표로 보기</button>
+    </div>
+  </header>
+
+  <p class="banner" role="note">⚠ 합성 데이터입니다. 실제 시세가 아니며 투자 판단 정보가 아닙니다.</p>
+
+  <div class="status" aria-live="polite">
+    <span class="msg" id="msg"></span>
+    <span class="counts" id="counts"></span>
+  </div>
+
+  <div class="panel" id="panel" role="tabpanel"></div>
+
+  <footer>
+    색은 등락률(빨강 상승 · 파랑 하락 · 회색 보합, ±3% 이상이 가장 진함), 칸 크기는 시가총액 비중입니다. 기호 ▲▼—와 부호로도 구분합니다.
+    칸은 Tab 키로 차례로 이동하며 이름·등락·비중을 읽습니다. 장 마감 뒤 하루 한 번 갱신하는 구조(예정)이며 실시간이 아닙니다.
+  </footer>
+</div>
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>
