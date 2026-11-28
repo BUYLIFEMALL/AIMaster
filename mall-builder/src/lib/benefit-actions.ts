@@ -21,6 +21,23 @@ async function staffStore(slug: string, back: string) {
   return { supabase, storeId: store.id as string };
 }
 
+// 0118 함수 결과 구분 — DB가 확실히 거부(SQLSTATE·PGRST 코드가 있음)한 경우만 「저장 안 됨」으로 말한다.
+// 연결이 끊김·예외·응답 모양이 기대와 다름은 「모름」: 저장됐을 수도 있으니 다시 보내지 않고 다시 읽어 확인하게 한다
+type RateOutcome = { kind: "saved" } | { kind: "rejected"; message: string } | { kind: "unknown" };
+async function saveGradeRates(supabase: Awaited<ReturnType<typeof createClient>>, storeId: string, rates: { grade_id: string; rate: number | null }[]): Promise<RateOutcome> {
+  try {
+    const { data, error } = await supabase.rpc("mall_builder_grade_point_rates_save", { p_store_id: storeId, p_rates: rates });
+    if (error) {
+      const code = String((error as { code?: unknown }).code ?? "");
+      return /^([0-9A-Z]{5}|PGRST\d+)$/.test(code) ? { kind: "rejected", message: error.message } : { kind: "unknown" };
+    }
+    const total = (data as { total?: unknown } | null)?.total;
+    return total === rates.length ? { kind: "saved" } : { kind: "unknown" };
+  } catch {
+    return { kind: "unknown" };
+  }
+}
+
 const int = (v: FormDataEntryValue | null) => {
   const s = String(v ?? "").replace(/,/g, "").trim();
   return s === "" ? null : Number(s);
@@ -43,24 +60,33 @@ export async function savePointSettingsAction(slug: string, form: FormData) {
   if (!Number.isInteger(v.use_unit) || v.use_unit < 1 || v.use_unit > 10000) go(back, "사용 단위는 1~10,000점으로 입력해 주세요.");
   if (!Number.isInteger(v.max_use_rate) || v.max_use_rate < 1 || v.max_use_rate > 100) go(back, "최대 사용 비율은 1~100%로 입력해 주세요.");
   if (!Number.isInteger(v.expire_months) || v.expire_months < 1 || v.expire_months > 60) go(back, "소멸 기간은 1~60개월로 입력해 주세요.");
-  // 등급별 적립률: grade_rate_<id> 칸, 비우면 null(몰 기본). 저장 전에 모든 칸을 먼저 검사한다
+  // 등급별 적립률: grade_rate_<id> 칸, 비우면 null(몰 기본). 어떤 저장보다 먼저 모든 칸을 검사한다
+  // (값 0~50, 등급 id는 UUID 모양·소문자로 맞춘 뒤 중복 없음, 20개까지 — 0118 함수의 입력 규칙과 같음)
   const rates: { grade_id: string; rate: number | null }[] = [];
+  const seen = new Set<string>();
   for (const [key, raw] of form.entries()) {
     if (!key.startsWith("grade_rate_")) continue;
+    const id = key.slice(11).toLowerCase();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)) go(back, "등급을 찾을 수 없습니다. 화면을 새로 열어 다시 저장해 주세요.");
+    if (seen.has(id)) go(back, "같은 등급이 두 번 들어 있습니다. 화면을 새로 열어 다시 저장해 주세요.");
+    seen.add(id);
     const s = String(raw).trim();
     const rate = s === "" ? null : Number(s);
     if (rate != null && (!Number.isFinite(rate) || rate < 0 || rate > 50)) go(back, "등급별 적립률은 0~50%로 입력해 주세요.");
-    rates.push({ grade_id: key.slice(11), rate: rate == null ? null : Math.round(rate * 10) / 10 });
+    rates.push({ grade_id: id, rate: rate == null ? null : Math.round(rate * 10) / 10 });
   }
+  if (rates.length > 20) go(back, "등급별 적립률은 한 번에 20개까지 저장할 수 있습니다.");
   const { supabase, storeId } = await staffStore(slug, back);
   const { error } = await supabase.from("mall_builder_point_settings").upsert({ store_id: storeId, ...v, earn_rate: Math.round(v.earn_rate * 10) / 10, updated_at: new Date().toISOString() });
   if (error) go(back, error.message);
   // 등급 표 직접 쓰기 대신 0118 함수 한 번으로 전부 저장 — 유저 권한·같은 몰·값 범위를 DB가 검사하고, 한 칸이라도 틀리면 아무 칸도 안 바뀜
   if (rates.length) {
-    const { error: e } = await supabase.rpc("mall_builder_grade_point_rates_save", { p_store_id: storeId, p_rates: rates });
-    if (e) {
+    const outcome = await saveGradeRates(supabase, storeId, rates);
+    if (outcome.kind !== "saved") {
       revalidatePath(`/s/${slug}`, "layout");
-      go(back, `포인트 설정은 저장했지만 등급별 적립률은 하나도 저장하지 못했습니다. ${e.message}`);
+      go(back, outcome.kind === "rejected"
+        ? `포인트 설정은 저장했지만 등급별 적립률은 하나도 저장하지 못했습니다. ${outcome.message}`
+        : "포인트 설정은 저장했지만 등급별 적립률이 저장됐는지 확인하지 못했습니다(연결 문제). 다시 누르지 말고 이 화면을 새로 열어 지금 값을 확인해 주세요.");
     }
   }
   revalidatePath(`/s/${slug}`, "layout");

@@ -32,7 +32,7 @@ function fakeDb({ staff = true, settingsError = null, rpcResult = { data: { tota
       upsert: (row) => chain({ table, kind: "upsert", row }, () => ({ data: null, error: settingsError })),
       update: (row) => chain({ table, kind: "update", row }, () => ({ data: null, error: null })),
     }),
-    rpc: (name, args) => chain({ kind: "rpc", name, args }, () => (name === "mall_builder_is_store_staff" ? { data: staff, error: null } : rpcResult)),
+    rpc: (name, args) => chain({ kind: "rpc", name, args }, () => { if (name === "mall_builder_is_store_staff") return { data: staff, error: null }; if (rpcResult instanceof Error) throw rpcResult; return rpcResult; }),
   };
   return { calls, client };
 }
@@ -100,8 +100,8 @@ test("잘못된 적립률은 어떤 저장보다 먼저 거부 — DB 호출 0",
   }
 });
 
-test("함수가 거부하면 성공 문구 없이 부분 결과를 정확히 알린다", async () => {
-  const db = fakeDb({ rpcResult: { data: null, error: { message: "등급 적립률은 유저 권한이 있는 운영사만 바꿀 수 있습니다." } } });
+test("함수가 확실히 거부(코드 있음)하면 성공 문구 없이 부분 결과를 정확히 알린다", async () => {
+  const db = fakeDb({ rpcResult: { data: null, error: { code: "P0001", message: "등급 적립률은 유저 권한이 있는 운영사만 바꿀 수 있습니다." } } });
   const { actions, revalidated } = load(db);
   const r = await run(() => actions.savePointSettingsAction("s1", form({ [`grade_rate_${G1}`]: "2" })));
   assert.equal(r.ok, null);
@@ -121,4 +121,68 @@ test("직원이 아니면 아무것도 저장하지 않는다", async () => {
   const r = await run(() => load(db).actions.savePointSettingsAction("s1", form({ [`grade_rate_${G1}`]: "2" })));
   assert.equal(r.error, "이 몰을 고칠 권한이 없습니다.");
   assert.equal(writes(db.calls).length, 0);
+});
+
+// ── Master msg_0cea8fcbf5cb 보완 (1) 등급 id 모양·대소문자 중복·20개 상한을 포인트 설정 저장 전에 ──
+const many = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`grade_rate_30000000-0000-4000-8000-${String(i).padStart(12, "0")}`, "1"]));
+
+test("등급 id 모양 오류는 포인트 설정 저장 전에 거부 — DB 호출 0", async () => {
+  for (const bad of ["abc", "", "30000000-0000-4000-8000-00000000000", "30000000-0000-4000-8000-00000000000g", `${G1} `, `{${G1}}`]) {
+    const db = fakeDb();
+    const r = await run(() => load(db).actions.savePointSettingsAction("s1", form({ [`grade_rate_${G1}`]: "2", [`grade_rate_${bad}`]: "3" })));
+    assert.equal(r.ok, null, JSON.stringify(bad));
+    assert.equal(r.error, "등급을 찾을 수 없습니다. 화면을 새로 열어 다시 저장해 주세요.", JSON.stringify(bad));
+    assert.equal(db.calls.length, 0, `${JSON.stringify(bad)} DB 호출 0`);
+  }
+});
+
+const GX = "3000000a-bcde-4f00-8a00-00000000abcd";
+test("대문자 UUID는 소문자로 맞춰 보내고, 대소문자만 다른 같은 등급은 중복으로 거부", async () => {
+  let db = fakeDb();
+  let r = await run(() => load(db).actions.savePointSettingsAction("s1", form({ [`grade_rate_${GX.toUpperCase()}`]: "2" })));
+  assert.equal(r.ok, "1");
+  assert.deepEqual(db.calls.find((c) => c.name === RPC).args.p_rates, [{ grade_id: GX, rate: 2 }]);
+  db = fakeDb();
+  r = await run(() => load(db).actions.savePointSettingsAction("s1", form({ [`grade_rate_${GX}`]: "2", [`grade_rate_${GX.toUpperCase()}`]: "3" })));
+  assert.equal(r.error, "같은 등급이 두 번 들어 있습니다. 화면을 새로 열어 다시 저장해 주세요.");
+  assert.equal(db.calls.length, 0);
+});
+
+test("등급 20개는 저장, 21개는 포인트 설정 저장 전에 거부", async () => {
+  let db = fakeDb({ rpcResult: { data: { total: 20, changed: 20 }, error: null } });
+  let r = await run(() => load(db).actions.savePointSettingsAction("s1", form(many(20))));
+  assert.equal(r.ok, "1");
+  assert.equal(db.calls.find((c) => c.name === RPC).args.p_rates.length, 20);
+  db = fakeDb();
+  r = await run(() => load(db).actions.savePointSettingsAction("s1", form(many(21))));
+  assert.equal(r.error, "등급별 적립률은 한 번에 20개까지 저장할 수 있습니다.");
+  assert.equal(db.calls.length, 0);
+});
+
+// ── (2) 확인된 DB 거부와 연결 단절·결과 불명확 구분 ──
+const UNKNOWN = "포인트 설정은 저장했지만 등급별 적립률이 저장됐는지 확인하지 못했습니다(연결 문제). 다시 누르지 말고 이 화면을 새로 열어 지금 값을 확인해 주세요.";
+
+test("결과 불명확(연결 끊김·예외·응답 모양 다름)은 성공도 미저장도 단정하지 않고, 다시 보내지 않는다", async () => {
+  for (const [label, rpcResult] of [
+    ["fetch 실패(코드 없음)", { data: null, error: { code: "", message: "TypeError: fetch failed" } }],
+    ["코드 칸 없음", { data: null, error: { message: "network timeout" } }],
+    ["예외", new Error("socket hang up")],
+    ["응답 비어 있음", { data: null, error: null }],
+    ["줄 수 다름", { data: { total: 1, changed: 1 }, error: null }],
+  ]) {
+    const db = fakeDb({ rpcResult });
+    const { actions, revalidated } = load(db);
+    const r = await run(() => actions.savePointSettingsAction("s1", form({ [`grade_rate_${G1}`]: "2", [`grade_rate_${G2}`]: "3" })));
+    assert.equal(r.ok, null, label);
+    assert.equal(r.error, UNKNOWN, label);
+    assert.doesNotMatch(r.error, /하나도 저장하지 못했습니다/, label);
+    assert.equal(db.calls.filter((c) => c.name === RPC).length, 1, `${label} 재시도 0`);
+    assert.equal(revalidated.length, 1, `${label} 다시 읽게 화면 새로`);
+  }
+});
+
+test("PostgREST 코드(PGRST…)도 확인된 거부 — 예: 0118 미적용 시 함수 없음", async () => {
+  const db = fakeDb({ rpcResult: { data: null, error: { code: "PGRST202", message: "Could not find the function public.mall_builder_grade_point_rates_save" } } });
+  const r = await run(() => load(db).actions.savePointSettingsAction("s1", form({ [`grade_rate_${G1}`]: "2" })));
+  assert.equal(r.error, "포인트 설정은 저장했지만 등급별 적립률은 하나도 저장하지 못했습니다. Could not find the function public.mall_builder_grade_point_rates_save");
 });
