@@ -12,6 +12,7 @@ const STORE = "10000000-0000-4000-8000-000000000001";
 const CAT = "20000000-0000-4000-8000-000000000001";
 const CAT2 = "20000000-0000-4000-8000-000000000002";
 const GRADE = "30000000-0000-4000-8000-000000000001";
+const CAN = "mall_builder_staff_can";
 const RLS = { code: "42501", message: 'new row violates row-level security policy for table "mall_builder_category_grade_rates"' };
 
 class Redirect extends Error {
@@ -19,14 +20,15 @@ class Redirect extends Error {
 }
 
 /** 가짜 supabase — 호출을 calls에 남기고, respond(op)가 { data, error }를 돌려준다 */
-function fakeDb(respond = () => ({ data: null, error: null })) {
+/** can(op): products 권한 함수(mall_builder_staff_can) 답 — 기본은 권한 있음 */
+function fakeDb(respond = () => ({ data: null, error: null }), { can = () => ({ data: true, error: null }) } = {}) {
   const calls = [];
   const chain = (op) => {
     const q = {
       select(cols) { op.select = cols; return q; },
       eq(k, v) { (op.eq ??= {})[k] = v; return q; },
       maybeSingle() { op.single = true; return q; },
-      then(ok, bad) { calls.push(op); return Promise.resolve(respond(op)).then(ok, bad); },
+      then(ok, bad) { calls.push(op); return Promise.resolve(op.kind === "rpc" && op.name === CAN ? can(op) : respond(op)).then(ok, bad); },
     };
     return q;
   };
@@ -65,7 +67,7 @@ function parse(url) {
 }
 const form = (o) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.append(k, v); return f; };
 const storeRow = (op) => (op.table === "mall_builder_stores" ? { data: { id: STORE }, error: null } : null);
-const writes = (calls) => calls.filter((c) => c.kind === "rpc" || c.kind === "upsert" || c.kind === "delete");
+const writes = (calls) => calls.filter((c) => (c.kind === "rpc" && c.name !== CAN) || c.kind === "upsert" || c.kind === "delete");
 
 // ── 등급 저장 ──
 test("등급 저장 — 빈칸 순서·할인율은 기존처럼 0, 숫자·쉼표·끝 %는 받는다", async () => {
@@ -108,14 +110,14 @@ test("등급 저장 — DB 거부는 그 문구 그대로, 성공 문구 없음"
 
 // ── 카테고리 할인율 ──
 const rateKey = (c, g = GRADE) => `rate_${c}_${g}`;
-function ratesDb(current, { upsert, del } = {}) {
+function ratesDb(current, { upsert, del, can } = {}) {
   return fakeDb((op) => {
     if (op.table === "mall_builder_stores") return { data: { id: STORE }, error: null };
     if (op.kind === "select") return { data: current, error: null };
     if (op.kind === "upsert") return upsert ? upsert(op) : { data: op.rows.map((x) => ({ category_id: x.category_id })), error: null };
     if (op.kind === "delete") return del ? del(op) : { data: [{ category_id: op.eq.category_id }], error: null };
     return { data: null, error: null };
-  });
+  }, can ? { can } : {});
 }
 
 test("카테고리 할인율 — 바뀐 칸만 저장·지우고, 원래 없던 빈칸은 건드리지 않는다", async () => {
@@ -189,8 +191,8 @@ test("카테고리 할인율 — 현재 값 읽기 실패면 쓰지 않는다", 
 });
 
 // ── 최소 마진 ──
-function marginDb(result) {
-  return fakeDb((op) => storeRow(op) ?? (op.kind === "upsert" ? result(op) : { data: null, error: null }));
+function marginDb(result, can) {
+  return fakeDb((op) => storeRow(op) ?? (op.kind === "upsert" ? result(op) : { data: null, error: null }), can ? { can } : {});
 }
 
 test("최소 마진 — 빈칸은 기존처럼 0, 소수 둘째 자리 반올림·끝 % 허용", async () => {
@@ -301,4 +303,79 @@ test("모양 오류 — 최소 마진: 저장 0, 정상 소수 마진은 유지"
     assert.equal(r.ok, "1", raw);
     assert.equal(writes(db.calls)[0].rows.min_margin_rate, want, raw);
   }
+});
+
+// ── P2 서버 선검사(Master msg_1504bda22c05): 두 저장은 staff_can(몰,'products')를 먼저 묻고, 아니면 읽기·쓰기 0 ──
+const NO_CAN = () => ({ data: false, error: null });
+const canCalls = (calls) => calls.filter((c) => c.kind === "rpc" && c.name === CAN);
+
+test("products 권한 있음 — 두 저장 모두 권한 함수 1회(몰·products) 뒤 기존대로 저장", async () => {
+  let db = ratesDb([]);
+  let r = await run(() => load(db).actions.saveCategoryRatesAction("s1", form({ [rateKey(CAT)]: "10" })));
+  assert.equal(r.msg, "카테고리 할인율을 저장했습니다(저장 1칸·지움 0칸).");
+  assert.deepEqual(canCalls(db.calls).map((c) => c.args), [{ p_store_id: STORE, p_perm: "products" }]);
+  assert.ok(db.calls.indexOf(canCalls(db.calls)[0]) < db.calls.findIndex((c) => c.table === "mall_builder_category_grade_rates"), "권한 확인이 읽기보다 먼저");
+  db = marginDb((op) => ({ data: [{ store_id: op.rows.store_id }], error: null }));
+  r = await run(() => load(db).actions.saveMinMarginAction("s1", form({ min_margin: "5" })));
+  assert.equal(r.msg, "최소 마진을 5%로 저장했습니다.");
+  assert.deepEqual(canCalls(db.calls).map((c) => c.args), [{ p_store_id: STORE, p_perm: "products" }]);
+});
+
+test("products 권한 없음(customers만 등) — 한국어 안내, 표 읽기·쓰기·화면 갱신 0", async () => {
+  let db = ratesDb([{ category_id: CAT2, grade_id: GRADE, discount_rate: 5 }], { can: NO_CAN });
+  let l = load(db);
+  let r = await run(() => l.actions.saveCategoryRatesAction("s1", form({ [rateKey(CAT)]: "10", [rateKey(CAT2)]: "" })));
+  assert.equal(r.ok, null);
+  assert.equal(r.error, "카테고리 할인율은 「상품·재고·공동구매」 권한이 있는 직원만 바꿀 수 있습니다. 대표 운영사에게 권한을 요청해 주세요. 저장한 칸은 없습니다.");
+  assert.equal(r.hash, "#category-rates");
+  assert.equal(db.calls.filter((c) => c.table === "mall_builder_category_grade_rates").length, 0);
+  assert.equal(l.revalidated.length, 0);
+  db = marginDb(() => ({ data: [{}], error: null }), NO_CAN);
+  l = load(db);
+  r = await run(() => l.actions.saveMinMarginAction("s1", form({ min_margin: "5" })));
+  assert.equal(r.error, "최소 마진은 「상품·재고·공동구매」 권한이 있는 직원만 바꿀 수 있습니다. 대표 운영사에게 권한을 요청해 주세요. 저장한 칸은 없습니다.");
+  assert.equal(r.hash, "#margin");
+  assert.equal(writes(db.calls).length, 0);
+  assert.equal(l.revalidated.length, 0);
+});
+
+test("권한 답이 true가 아니면(null·문자 'true'·빈 응답) 모두 거부 — 닫힌 쪽", async () => {
+  for (const data of [null, "true", 1, undefined]) {
+    const db = marginDb(() => ({ data: [{}], error: null }), () => ({ data, error: null }));
+    const r = await run(() => load(db).actions.saveMinMarginAction("s1", form({ min_margin: "5" })));
+    assert.match(r.error, /권한이 있는 직원만/, String(data));
+    assert.equal(writes(db.calls).length, 0, String(data));
+  }
+});
+
+test("권한 확인 자체가 실패(연결 등) — 권한 없음으로 단정하지 않고 저장 0, 다시 저장 안내", async () => {
+  const fail = () => ({ data: null, error: { code: "", message: "fetch failed" } });
+  let db = ratesDb([], { can: fail });
+  let r = await run(() => load(db).actions.saveCategoryRatesAction("s1", form({ [rateKey(CAT)]: "10" })));
+  assert.equal(r.error, "권한을 확인하지 못해 카테고리 할인율은 저장하지 않았습니다. 잠시 뒤 다시 저장해 주세요.");
+  assert.doesNotMatch(r.error, /권한이 있는 직원만/);
+  assert.equal(db.calls.filter((c) => c.table === "mall_builder_category_grade_rates").length, 0);
+  db = marginDb(() => ({ data: [{}], error: null }), fail);
+  r = await run(() => load(db).actions.saveMinMarginAction("s1", form({ min_margin: "5" })));
+  assert.equal(r.error, "권한을 확인하지 못해 최소 마진은 저장하지 않았습니다. 잠시 뒤 다시 저장해 주세요.");
+  assert.equal(writes(db.calls).length, 0);
+});
+
+test("입력 오류·몰 없음은 권한 확인보다 먼저 — 권한 함수 호출 0, 등급 저장은 권한 함수를 부르지 않는다", async () => {
+  let db = ratesDb([]);
+  await run(() => load(db).actions.saveCategoryRatesAction("s1", form({ [rateKey(CAT)]: "abc" })));
+  assert.equal(canCalls(db.calls).length, 0);
+  db = fakeDb(() => ({ data: null, error: null }));
+  await run(() => load(db).actions.saveMinMarginAction("none", form({ min_margin: "5" })));
+  assert.equal(canCalls(db.calls).length, 0);
+  db = fakeDb((op) => storeRow(op) ?? { data: GRADE, error: null });
+  const r = await run(() => load(db).actions.saveGradeAction("s1", GRADE, form({ name: "VIP", type: "consumer", rank: "10", default_rate: "5" })));
+  assert.equal(r.ok, "1");
+  assert.equal(canCalls(db.calls).length, 0, "등급 저장은 기존 RPC(customers 기준)만");
+});
+
+test("DB 보안 규칙은 그대로 마지막 방어 — 선검사를 통과해도 RLS 거부면 기존 안내", async () => {
+  const db = ratesDb([], { upsert: () => ({ data: null, error: RLS }) });
+  const r = await run(() => load(db).actions.saveCategoryRatesAction("s1", form({ [rateKey(CAT)]: "10" })));
+  assert.equal(r.error, "카테고리 할인율을 저장할 권한이 없습니다. 대표 운영사에게 권한을 요청해 주세요. 저장한 칸은 없습니다.");
 });

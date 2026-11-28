@@ -33,6 +33,14 @@ async function storeIdOf(slug: string) {
   return { supabase, id: (data?.id as string | undefined) ?? null };
 }
 
+// 카테고리 할인율·최소 마진 표(0057)는 읽기·쓰기 모두 staff_can(몰, 'products')만 허용한다.
+// 같은 함수를 먼저 물어, 권한이 없으면 DB에 쓰지 않고 안내한다. 조회 자체가 실패하면 권한 없음으로 단정하지 않는다(쓰기도 안 함)
+async function requireProducts(supabase: Awaited<ReturnType<typeof createClient>>, storeId: string, base: string, what: string) {
+  const { data, error } = await supabase.rpc("mall_builder_staff_can", { p_store_id: storeId, p_perm: "products" });
+  if (error) back(base, `권한을 확인하지 못해 ${what} 저장하지 않았습니다. 잠시 뒤 다시 저장해 주세요.`);
+  if (data !== true) back(base, `${what} 「상품·재고·공동구매」 권한이 있는 직원만 바꿀 수 있습니다. 대표 운영사에게 권한을 요청해 주세요. 저장한 칸은 없습니다.`);
+}
+
 /** 등급 추가(gradeId null)·고치기 */
 export async function saveGradeAction(slug: string, gradeId: string | null, form: FormData) {
   const base = `/s/${slug}/admin/grades`;
@@ -75,6 +83,7 @@ export async function saveCategoryRatesAction(slug: string, form: FormData) {
   }
   const { supabase, id } = await storeIdOf(slug);
   if (!id) back(base, "몰을 찾을 수 없습니다.");
+  await requireProducts(supabase, id!, base, "카테고리 할인율은");
   const table = "mall_builder_category_grade_rates";
   // 지금 보이는 값과 비교해 바뀐 칸만 쓴다 — 지우기 0행을 「원래 없던 칸」과 「지워지지 않은 칸」으로 나눌 근거
   const { data: rows, error: readError } = await supabase.from(table).select("category_id, grade_id, discount_rate").eq("store_id", id!);
@@ -112,6 +121,7 @@ export async function saveMinMarginAction(slug: string, form: FormData) {
   const v = Math.round((n ?? 0) * 100) / 100;
   const { supabase, id } = await storeIdOf(slug);
   if (!id) back(base, "몰을 찾을 수 없습니다.");
+  await requireProducts(supabase, id!, base, "최소 마진은");
   const { data, error } = await supabase.from("mall_builder_price_rules").upsert({ store_id: id!, min_margin_rate: v, updated_at: new Date().toISOString() }, { onConflict: "store_id" }).select("store_id");
   if (error) back(base, saveError(error, "최소 마진을"));
   if (!data?.length) back(base, "최소 마진이 저장되지 않았습니다. 새로고침해 지금 값을 확인해 주세요.");
