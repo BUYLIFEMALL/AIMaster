@@ -91,3 +91,24 @@
   - 무료음악 배포 한 번으로 `engine-latest.json`이 0.9.2가 되면, 무료이미지의 「새 엔진」 안내와 받기 주소도 빌드 없이 0.9.2로 바뀝니다.
   - 무료이미지 웹 빌드는 새 계열 화면·비교 installedOnly 같은 **웹 기능 배포**를 위한 것입니다. 설치판 공개와 분리하고, 그림 담당(Claude-ebiz) 일정과 승인으로 따로 진행합니다.
 - **설치판 공개 승인 요청 비용: Vercel 빌드 1회(무료음악)**. 로컬 설치판 빌드 1회와 다운로드는 무료이고, 유료 호출은 0입니다.
+
+## 반영·빌드 결과 (주인님 「진행해」, 2026-11-28)
+
+- 공유 반영(점유 e0c8a43f7 → 해제 341c05aec)
+  - `f642f448f`: 5패치 결과 12경로 그대로. engine `4c0e6750…`·desktop `1dfcc265…`로 검수 트리와 같습니다.
+  - `e6fe2c3f2`: `tests/musicQueueMixed.test.mjs` 한 줄. 시험 안 새 그림 대기열에 `retryDelays: [20, 20, 20]`을 넣었습니다.
+    - 원인: 윈도우에서 시험이 `queue-scoped.json`을 읽는 순간 저장(이름 바꾸기)이 `EPERM`으로 막히면, 기본 재시도 5초가 확인 대기 5초를 넘겼습니다. 전체 시험 약 3번에 1번 실패했고, 오류 기록을 넣어 실패 회차에만 `EPERM`이 나온 것을 확인했습니다.
+    - 시험 파일만 바뀌었고 제품 코드는 그대로입니다. 보완 뒤 전체 시험 5번 모두 실패 0입니다.
+  - `31ad47e25`: 버전 0.9.2 두 줄(`main.mjs` VERSION, `desktop/package.json` version). engine `8ff2b62b…`·desktop `f0b1ef51…`.
+  - 엔진 시험 1,130개 중 실패 0(건너뜀 26).
+- 설치판(로컬 1회, 무료)
+  - `31ad47e25`을 `git -c core.autocrlf=false archive`로 꺼낸 저장소 밖 사본, `-c.electronDist`, 아이콘은 커밋본(`make-icon` 생략).
+  - `AI-Free-Music-Engine-Setup-0.9.2.exe` **112,168,235바이트, sha256 `5e03c7fdce063b706684a6e2d4a66256a5f6ea5abf824a64f4c0f60fb8bfd90b`**, blockmap `7c519237…0403`.
+  - 보관: `free-music-studio/desktop/release/0.9.2-31ad47e25/`(SHA256SUMS, win-unpacked 88개 파일 해시 목록, git 제외 폴더).
+  - 확인한 것
+    - `FreeMusicEngine.exe` FileDescription·ProductName = `AIMaster-MyPC-Engine`, FileVersion 0.9.2.
+    - 설치판 안 `resources/engine/src` 63개 파일·`engine/package.json`·`engine/NOTICE`가 커밋본과 같습니다(줄바꿈 제외). VERSION 0.9.2.
+    - `app.asar` package.json name `free-music-engine-desktop`(곡·설정 폴더 그대로), version 0.9.2, `DISPLAY_NAME` `AIMaster-MyPC-Engine`.
+    - 빌드 경고 0(서명 생략 안내만).
+  - 아직 안 한 것: 덮어 설치, MuiCache 두 값 삭제 확인, ego lite 실제 클릭 확인 창 이름, 음악 1곡. 윈도우 검수 배정을 기다립니다.
+- 공개(`public/downloads`·`engine-latest.json`·v1.77·Vercel 빌드)는 0입니다. 윈도우 검수 통과와 주인님 승인 뒤 합니다.
