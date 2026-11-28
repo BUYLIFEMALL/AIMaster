@@ -23,11 +23,23 @@ async function staffStore(slug: string, back: string) {
 
 // 포인트 설정은 「유저·쿠폰·포인트」(customers) 권한 — 화면 메뉴(/coupons)·0118 함수와 같은 기준(대표는 항상 통과).
 // 확인 자체가 실패하면 권한 없음으로 단정하지 않고 저장하지 않은 채 다시 시도하게 한다. 표 규칙(RLS)은 마지막 방어로 그대로 둔다
-async function requireCustomers(supabase: Awaited<ReturnType<typeof createClient>>, storeId: string, back: string) {
+async function checkCustomers(supabase: Awaited<ReturnType<typeof createClient>>, storeId: string, back: string, failMsg: string, denyMsg: string) {
   const { data, error } = await supabase.rpc("mall_builder_staff_can", { p_store_id: storeId, p_perm: "customers" });
-  if (error) go(back, "권한을 확인하지 못해 포인트 설정을 저장하지 않았습니다. 잠시 뒤 다시 저장해 주세요.");
-  if (data !== true) go(back, "포인트 설정은 「유저·쿠폰·포인트」 권한이 있는 직원만 바꿀 수 있습니다. 대표 운영사에게 권한을 요청해 주세요. 저장한 칸은 없습니다.");
+  if (error) go(back, failMsg);
+  if (data !== true) go(back, denyMsg);
 }
+async function requireCustomers(supabase: Awaited<ReturnType<typeof createClient>>, storeId: string, back: string) {
+  await checkCustomers(supabase, storeId, back,
+    "권한을 확인하지 못해 포인트 설정을 저장하지 않았습니다. 잠시 뒤 다시 저장해 주세요.",
+    "포인트 설정은 「유저·쿠폰·포인트」 권한이 있는 직원만 바꿀 수 있습니다. 대표 운영사에게 권한을 요청해 주세요. 저장한 칸은 없습니다.");
+}
+// 쿠폰 만들기·켜기/끄기·포인트 직접 조정도 같은 기준. 각 동작이 실행되지 않았다는 것을 문구로 분명히 한다
+const ASK_OWNER = "대표 운영사에게 권한을 요청해 주세요.";
+const GATE = {
+  couponCreate: ["권한을 확인하지 못해 쿠폰을 만들지 않았습니다. 잠시 뒤 다시 시도해 주세요.", `쿠폰은 「유저·쿠폰·포인트」 권한이 있는 직원만 만들 수 있습니다. ${ASK_OWNER} 쿠폰을 만들지 않았습니다.`],
+  couponToggle: ["권한을 확인하지 못해 쿠폰을 켜거나 끄지 않았습니다. 잠시 뒤 다시 시도해 주세요.", `쿠폰 켜기·끄기는 「유저·쿠폰·포인트」 권한이 있는 직원만 할 수 있습니다. ${ASK_OWNER} 쿠폰 상태는 그대로입니다.`],
+  pointsAdjust: ["권한을 확인하지 못해 포인트를 지급·차감하지 않았습니다. 잠시 뒤 다시 시도해 주세요.", `포인트 지급·차감은 「유저·쿠폰·포인트」 권한이 있는 직원만 할 수 있습니다. ${ASK_OWNER} 포인트는 바뀌지 않았습니다.`],
+} as const;
 
 // 0118 함수 결과 구분 — DB가 확실히 거부(SQLSTATE·PGRST 코드가 있음)한 경우만 「저장 안 됨」으로 말한다.
 // 연결이 끊김·예외·응답 모양이 기대와 다름은 「모름」: 저장됐을 수도 있으니 다시 보내지 않고 다시 읽어 확인하게 한다
@@ -127,6 +139,7 @@ export async function createCouponAction(slug: string, form: FormData) {
   const err = validateCouponForm(f);
   if (err) go(back, err);
   const { supabase, storeId } = await staffStore(slug, back);
+  await checkCustomers(supabase, storeId, back, ...GATE.couponCreate);
   const { error } = await supabase.from("mall_builder_coupons").insert({ ...f, store_id: storeId, allow_business: form.get("allow_business") === "on" });
   if (error) go(back, error.message.includes("mall_builder_coupons_store_code") ? "이미 쓰고 있는 쿠폰 코드입니다." : error.message);
   revalidatePath(`/s/${slug}`, "layout");
@@ -137,6 +150,7 @@ export async function createCouponAction(slug: string, form: FormData) {
 export async function toggleCouponAction(slug: string, couponId: string, active: boolean) {
   const back = `/s/${slug}/admin/coupons`;
   const { supabase, storeId } = await staffStore(slug, back);
+  await checkCustomers(supabase, storeId, back, ...GATE.couponToggle);
   const { error } = await supabase.from("mall_builder_coupons").update({ is_active: active }).eq("id", couponId).eq("store_id", storeId);
   revalidatePath(`/s/${slug}`, "layout");
   go(back, error?.message, active ? "쿠폰을 다시 켰습니다." : "쿠폰을 껐습니다. 이미 받은 유저도 쓸 수 없습니다.");
@@ -163,7 +177,9 @@ export async function adjustPointsAction(slug: string, customerId: string, form:
   const amount = int(form.get("amount"));
   const sign = form.get("sign") === "minus" ? -1 : 1;
   if (amount == null || !Number.isInteger(amount) || amount <= 0) go(back, "포인트를 1 이상으로 입력해 주세요.");
-  const supabase = await createClient();
+  // 앱 확인은 주소의 몰 기준. 유저가 실제로 속한 몰·권한은 함수(0043d staff_can customers)가 다시 검사한다
+  const { supabase, storeId } = await staffStore(slug, back);
+  await checkCustomers(supabase, storeId, back, ...GATE.pointsAdjust);
   const { data, error } = await supabase.rpc("mall_builder_points_adjust", { p_customer_id: customerId, p_amount: sign * amount, p_note: String(form.get("note") ?? "") });
   revalidatePath(`/s/${slug}`, "layout");
   go(back, error?.message, `포인트를 ${sign > 0 ? "지급" : "차감"}했습니다. 잔액 ${Number(data ?? 0).toLocaleString("ko-KR")}점`);
