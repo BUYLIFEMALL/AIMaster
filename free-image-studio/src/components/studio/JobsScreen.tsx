@@ -15,6 +15,7 @@ import { DONE_LIMIT, elapsedLabel, splitQueue, thumbTargets, timeLabel } from "@
 import { useDismiss } from "./useDismiss";
 import { STATUS_PICKS, bulkDeleteMessage, deleteKind, deletableIds, idsByStatus, keepDeletable, toggleMany, type DeleteKind } from "@/lib/studio/bulkDelete";
 import { isKind, messageOf, useEngine } from "./useEngine";
+import { jobModelBadge } from "@/lib/studio/modelBadge";
 
 const noSubscribe = () => () => {};
 const card = "rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4";
@@ -406,6 +407,8 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
   const overlayLoad = useCallback(() => (engine && overlayJob ? engine.fetchArt(overlayJob) : Promise.reject(new Error("엔진 없음"))), [engine, overlayJob]);
 
   const activeJobs = (jobs ?? []).filter((j) => j.status === "queued" || j.status === "running").length;
+  // 접수 번호 → 맡길 때 고른 구성(모델 배지용, 이 브라우저 접수 기록에서만)
+  const variantOf = useMemo(() => new Map(subs.map((s) => [s.requestId, s.task.variantId])), [subs]);
 
   const renderInfo = (r: Row) => (
     <div className="min-w-0 flex-1">
@@ -423,7 +426,8 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
         {r.prompt}
       </p>
       {r.stage && (r.phase === "queued" || r.phase === "running") && <p className="mt-1 text-xs">{r.stage}</p>}
-      {r.phase === "done" && r.result?.seconds != null && <p className="mt-1 text-xs text-[var(--muted)]">{r.result.model ? `${r.result.model} · ` : ""}{r.result.seconds}초</p>}
+      {/* 대기열 보기는 모델·걸린 시간을 윗줄 배지로 보여 주므로(renderRow) 여기서는 갤러리 보기만 */}
+      {mode !== "queue" && r.phase === "done" && r.result?.seconds != null && <p className="mt-1 text-xs text-[var(--muted)]">{r.result.model ? `${r.result.model} · ` : ""}{r.result.seconds}초</p>}
       {/* 엔진 0.8.9 그림 저장 폴더 — 엔진이 바로 저장했으면 이름, 실패면 이유(그림은 엔진에 남아 아래 「저장」으로 받을 수 있음, 계약 §11) */}
       {r.phase === "done" &&
         (() => {
@@ -492,6 +496,8 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
   // 작업 대기열 한 줄 — 작은 미리보기(누르면 크게) · 넣은 시각 · 걸린 시간 + 갤러리와 같은 설명·버튼
   const renderRow = (r: Row) => {
     const took = r.phase === "done" ? elapsedLabel(r.result?.seconds) : "";
+    // 어떤 모델로 그렸나 — 「걸린 시간」 배지 오른쪽(2026-11-28 주인님 캡처). 완료는 엔진이 쓴 모델, 그 전엔 고른 구성
+    const mb = jobModelBadge(r.phase, r.result?.model, variantOf.get(r.requestId));
     return (
       <li key={r.requestId} className={`${card} flex flex-col gap-3 sm:flex-row`}>
         <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[var(--line)]">
@@ -508,6 +514,15 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
           <p className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
             <span>넣은 시각 {timeLabel(r.at)}</span>
             {took && <span className="rounded-full border border-[var(--accent)]/50 px-2 py-0.5 font-bold text-[var(--accent)]">⏱ {took}</span>}
+            {mb && (
+              <span
+                data-testid="job-model-badge"
+                title={mb.kind === "used" ? "엔진이 이 그림에 쓴 모델" : mb.kind === "picked" ? "맡길 때 고른 모델" : "엔진이 알아서 고릅니다"}
+                className={`rounded-full border px-2 py-0.5 font-bold ${mb.kind === "used" ? "border-emerald-400/60 bg-emerald-500/15 text-emerald-200" : mb.kind === "picked" ? "border-sky-400/50 text-sky-200" : "border-[var(--line)] text-[var(--muted)]"}`}
+              >
+                🎨 {mb.text}
+              </span>
+            )}
           </p>
           {renderInfo(r)}
         </div>
