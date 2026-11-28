@@ -1,18 +1,29 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T09:12:15.237Z",
+  "checkedAt": "2026-11-28T09:15:04.087Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "B2B-IT12-0118-LAB-READINESS",
+      "parent_task_id": "B2B-IT12-GRADE-DIRECT-WRITE-P1",
+      "owner": "CC-B2B-BACK-IT12-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "B2B 0118 승인된 격리 DB 검수 환경과 순서 읽기 검토",
+      "status": "queued",
+      "delivery": "remote_reply_accepted_ack_pending",
+      "next": "지정 qa_ 환경 근거, SQL→앱 순서, 기존 36개 시나리오와 복귀 조건 계획. DB 접속·SQL·운영·파일 수정 없음.",
+      "evidence": "msg_05df0feba859 앱 합성 수락. msg_ae8ec6db29b6 읽기 검토 배정."
+    },
     {
       "task_id": "ECOM-IT12-SDP-V151-RELEASE-PREFLIGHT",
       "parent_task_id": "ECOM-IT12-SDP-LOGIN-SMOKE-PREP",
       "owner": "CC-ECOM-IT12-01",
       "reviewer": "CX-MASTER-01",
       "title": "상품상세 v1.51 다음 배포 입력과 복귀 기준 읽기 대조",
-      "status": "running",
-      "delivery": "remote_owner_acknowledged_read_only_scope",
-      "next": "운영 v1.50 기준 d65acdff7과 후보 트리 338a29b7c5303634b77deecc0248df1870d9bc01. 069a13479 세 제품 경로·추가 버전 경로·고지·위젯·롤백을 기존 시험과 대조. 빌드와 운영은 별도.",
-      "evidence": "msg_b5013a8faf44 → msg_ec5a1e0d374a → msg_c4dea3b66e3d. 제출 예정 .ai/results/ECOM-IT12-SDP-V151-RELEASE-PREFLIGHT-CC-ECOM-IT12-01.md. 작업 파일 세 블롭 HEAD 일치, GT1 배포 담당 유지."
+      "status": "done",
+      "delivery": "release_inputs_verified_and_pending_row_registered",
+      "next": "운영 v1.50 유지. 주인님 승인 후 GT1 한 빌드·운영 버전 갱신. 실로그인은 지정 계정 확인 대기.",
+      "evidence": "msg_b5013a8faf44 → msg_ec5a1e0d374a → msg_c4dea3b66e3d. 제출 예정 .ai/results/ECOM-IT12-SDP-V151-RELEASE-PREFLIGHT-CC-ECOM-IT12-01.md. 작업 파일 세 블롭 HEAD 일치, GT1 배포 담당 유지. msg_cf2b42fd2f1f 읽기 결과. 430719f9→338a29b7 정확 4경로, 069a13479 제품·시험 3경로와 문서. 고지와 위젯은 같음. v1.51은 lib/version.ts만 추가 예정, 복귀 기준 기존 5za6o8s2r. 미배포 표 8ff0afea0, 수락 msg_d89583ad0f92."
     },
     {
       "task_id": "STOCK-D7-EXTENSION-CONTRACT-PREFLIGHT",
@@ -158,11 +169,11 @@
       "owner": "CC-B2B-BACK-IT12-01",
       "reviewer": "CX-QA-01",
       "title": "등급 적립률 서버 저장 P1 로컬 후보",
-      "status": "running",
-      "delivery": "completion_unknown_codes_correction_requested",
-      "next": "동일 앱 두 경로에서 08007·40003 결과 불명 처리 후 맥미니 재검수. SQL·DB 실행과 배포는 별도.",
-      "evidence": "msg_cf771064e0c0 배정. 0139207e 정확 3경로, msg_f9af27d8db95 Mac 정적 7/7·git show --check, SQL/DB·앱 미검증. msg_c714898f83be IT12-b2bbackend 기존 대화 회신 접수. msg_b2c8df668b41 앱 bf2801902 2경로 git 확인, 담당 8/8·관련 34/34·타입. 준비된 격리 DB가 없어 시나리오 미실행. 독립 앱 검수 msg_4ffc58e30292 접수. msg_d4b26cf20ca7 맥미니 독립 34/34·타입·git show --check, 앱 트리 42cd3f48001ceb74103c0a8868fb884a521e8e05. 부적합한 등급 ID·중복·20개 초과에서 설정 선저장, 응답 단절을 미저장으로 단정하는 두 문제 확인. msg_0cea8fcbf5cb IT12 동일 두 경로 보완 요청 접수. msg_efe244f6514e 교정 cb5ffe74e 동일 두 경로, 앱 트리 3717f744044925dbbba1f4fb7b2a25ef91249735 및 git show --check 확인. 담당 13/13·관련 39/39·타입. 0118 미변경. msg_fbc8caada4dd 맥미니 재검수 접수. msg_5aa5e55e81d9 맥미니 독립 39/39·타입, ID·대소문자 중복·상한과 일반 단절 합성 통과. 08007·40003을 미저장으로 단정하는 문제가 남아 msg_47913d4bf942로 IT12에 국소 수정 접수.",
-      "sha": "0139207eebd565696ec5f722493b887955ef1222"
+      "status": "done",
+      "delivery": "local_app_and_static_sql_accepted_ownership_release_requested",
+      "next": "격리 0118 SQL 실검수는 B2B-IT12-0118-LAB-READINESS에서 환경과 순서 확인 후 별도. 운영 SQL·배포·표 직접 쓰기 권한 회수 대기.",
+      "evidence": "msg_cf771064e0c0 배정. 0139207e 정확 3경로, msg_f9af27d8db95 Mac 정적 7/7·git show --check, SQL/DB·앱 미검증. msg_c714898f83be IT12-b2bbackend 기존 대화 회신 접수. msg_b2c8df668b41 앱 bf2801902 2경로 git 확인, 담당 8/8·관련 34/34·타입. 준비된 격리 DB가 없어 시나리오 미실행. 독립 앱 검수 msg_4ffc58e30292 접수. msg_d4b26cf20ca7 맥미니 독립 34/34·타입·git show --check, 앱 트리 42cd3f48001ceb74103c0a8868fb884a521e8e05. 부적합한 등급 ID·중복·20개 초과에서 설정 선저장, 응답 단절을 미저장으로 단정하는 두 문제 확인. msg_0cea8fcbf5cb IT12 동일 두 경로 보완 요청 접수. msg_efe244f6514e 교정 cb5ffe74e 동일 두 경로, 앱 트리 3717f744044925dbbba1f4fb7b2a25ef91249735 및 git show --check 확인. 담당 13/13·관련 39/39·타입. 0118 미변경. msg_fbc8caada4dd 맥미니 재검수 접수. msg_5aa5e55e81d9 맥미니 독립 39/39·타입, ID·대소문자 중복·상한과 일반 단절 합성 통과. 08007·40003을 미저장으로 단정하는 문제가 남아 msg_47913d4bf942로 IT12에 국소 수정 접수. msg_4ad76d6cd639 69b1a1fa8 앱 트리 e68028e514642b36961f6e919a30dc5ecc2270d9 동일 두 경로·git show --check 확인. msg_fabbb63772f6 → msg_05df0feba859 맥미니 독립 41/41, 별도 결과 확인 3/3·타입. 두 코드 재조회 안내, 재시도 0. msg_ae8ec6db29b6 로컬 수락 및 점유 해제 요청.",
+      "sha": "69b1a1fa8f6a975c01ad57be22605fa19cadeb70"
     },
     {
       "task_id": "MINI-IT12-ROLE-ROSTER-CHECK",
