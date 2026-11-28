@@ -1,18 +1,30 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T05:20:57.488Z",
+  "checkedAt": "2026-11-28T05:22:43.060Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "WS-ANCESTOR-LOCK-TEST-FIXTURE",
+      "parent_task_id": "WS-ANCESTOR-LOCK-IMPLEMENT",
+      "owner": "CC-WORKSPACE-MAC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "워크스페이스 권한 승인 동시성·계측 잔여 검수 준비",
+      "status": "queued",
+      "delivery": "orca_remote_queued_acceptance_pending",
+      "next": "격리 사본에서 설계 §7 V3(a)/(c)·V4 및 수정 전 비교에 필요한 합성 시험과 명령 준비. GT1 인계 전 근거 확인.",
+      "evidence": "msg_01bb33155922 ← msg_60f1440a6718. 기존 시험 29건 재배정 없음."
+    },
     {
       "task_id": "WS-ANCESTOR-LOCK-WIN-PG-QA-FOLLOWUP",
       "parent_task_id": "WS-ANCESTOR-LOCK-IMPLEMENT",
       "owner": "CX-QA-WIN-01",
       "reviewer": "CX-MASTER-01",
       "title": "워크스페이스 권한 승인 계획의 남은 로컬 PostgreSQL 검수",
-      "status": "queued",
-      "delivery": "orca_live_terminal_message_accepted_ack_pending",
-      "next": "D45–D48과 수정 전후 비교만 실행. 기존 V3 커버리지·V4 계측 가능 여부 보고.",
-      "evidence": "msg_6054928dc3b5, 계획 §7 및 msg_515d1fd90f17 대조. 기존 25건 중복 실행 없음."
+      "status": "done",
+      "delivery": "windows_d45_d48_verified_other_cases_need_fixture",
+      "next": "D45–D48 완료. 새 시험 자료·절차는 WS-ANCESTOR-LOCK-TEST-FIXTURE에서 준비한 뒤 GT1에서 실행.",
+      "evidence": "msg_6054928dc3b5, 계획 §7 및 msg_515d1fd90f17 대조. 기존 25건 중복 실행 없음. → msg_60f1440a6718. 앱 트리 일치. GT1 합성 PG17 D45–D48 4/4, 기존 25건 반복 없음. Master c13 24ff0a674edf2bf3031063377c14db8760e0fdd27237df4f55d9cac4a2b2f013, guard c9577edf8e4ffd4f6aeb521b261cc54c24e112fa86da12301bb113f13de66038 로그 SHA-256 대조. 기존 PG 종료 유지·임시 제거 담당 보고. V3(b) 단일 결정 기존 커버. V3(a)/(c) 직접 시험, V4 1/5/20 깊이 SQL 계측, 수정 전 비교 미실행.",
+      "sha": "934710277fd866c7db0b2947a9700a699835fd3b"
     },
     {
       "task_id": "STOCK-S3-QA-INDEPENDENT",
@@ -592,9 +604,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "워크스페이스 상위 권한 승인 경로 2곳 보강",
       "status": "ready_review",
-      "delivery": "windows_25_verified_followup_queued",
-      "next": "계획 §7의 D45–D48, 수정 전후 비교, V3 기존 커버리지와 V4 계측 가능 여부 회수. 기존 점유 유지. 운영 배포는 별도.",
-      "evidence": "msg_2c43b85210c4 배정, aa4072139 점유. msg_07a3626f8b6c → 934710277 3경로, 타입 검사 보고. 실제 SQL 미실행. Windows msg_eb131f1a7983. → msg_515d1fd90f17 로컬 PostgreSQL 25/25 및 로그 해시 확인. 후속 msg_6054928dc3b5.",
+      "delivery": "windows_29_verified_remaining_fixture_queued",
+      "next": "§7 V3(a)/(c) 합성 시험·V4 계측 자료·기준판 비교 준비를 Mac 담당에 배정. 결과 회수 후 GT1에서 잔여만 실행. 점유 유지, 미배포.",
+      "evidence": "msg_2c43b85210c4 배정, aa4072139 점유. msg_07a3626f8b6c → 934710277 3경로, 타입 검사 보고. 실제 SQL 미실행. Windows msg_eb131f1a7983. → msg_515d1fd90f17 로컬 PostgreSQL 25/25 및 로그 해시 확인. 후속 msg_6054928dc3b5. → msg_60f1440a6718 D45–D48 4/4, 누적 29/29. 잔여 시험 준비 msg_01bb33155922.",
       "parent_task_id": "WS-ANCESTOR-LOCK-CURRENT-DESIGN",
       "coReviewer": "CX-QA-01",
       "sha": "934710277fd866c7db0b2947a9700a699835fd3b"
@@ -15871,13 +15883,14 @@
         "AIF 시험계정 후보 10경로·해시 확인 및 집중 독립 검수 배정. 분석 담당 내부 sharp 재사용 대조 수신.",
         "AIF 서버 이미지 검증표 V1–V15 완료 msg_1f1dff7e1059. 배포 환경의 실제 메모리·비용 미측정.",
         "S3 b54c17fc1·Workspace 934710277 접수, Mac msg_169d3b737b4f·Windows msg_eb131f1a7983 배정. S1 msg_93fb217b39b0 수신 보류.",
-        "워크스페이스 msg_515d1fd90f17 Windows PostgreSQL 25/25 및 로그 SHA 확인. 계획 §7 잔여 검수 msg_6054928dc3b5 배정."
+        "워크스페이스 msg_515d1fd90f17 Windows PostgreSQL 25/25 및 로그 SHA 확인. 계획 §7 잔여 검수 msg_6054928dc3b5 배정.",
+        "워크스페이스 C13 D45–D48 4/4, 누적 29/29와 후속 로그 SHA 확인. 잔여 시험 준비 msg_01bb33155922 배정."
       ],
       "judgment": "AIF·B2B C6 착수 근거 확인. M3-S6과 주식 S3는 제출 전 격리 범위만 배정. 운영·유료 재승인 없음. 공용 미커밋 유지.",
-      "nextAction": "맥미니 AIF·주식 독립 검수 및 Windows Workspace 계획 §7 잔여 확인을 회수. S1 터미널 수신 대기. 기존 웹툰·블로그·매물 순번 유지.",
-      "unverified": "AIF 독립 검수·배포 환경 sharp/libvips·비용, 주식 S3 검수 및 S1 수락, Workspace D45–D48·수정 전후 비교·성능 계측, S6 실제 수신·결과, 블로그 비용 부분 응답, 웹툰 독립, 매물 보강, 운영 DB/Lab 승인.",
+      "nextAction": "맥미니 AIF·주식 독립 검수 및 Workspace 잔여 시험 자료를 회수. S1 터미널 수신 대기, 기존 웹툰·블로그·매물 순번 유지.",
+      "unverified": "AIF 독립 검수·배포 환경 sharp/libvips·비용, 주식 S3 검수 및 S1 수락, Workspace V3(a)/(c)·수정 전 비교·SQL 계측, S6 실제 수신·결과, 블로그 비용 부분 응답, 웹툰 독립, 매물 보강, 운영 DB/Lab 승인.",
       "ownerCoverage": {
-        "CC-WORKSPACE-01": "권한 승인 후보 934710277의 독립 PostgreSQL 25건 검증. 계획 §7의 일부 검수 대기.",
+        "CC-WORKSPACE-01": "934710277 독립 PG 검수 누적 29/29. Mac 구현 담당에게 잔여 합성 시험 준비 배정.",
         "CC-B2B-BACK-01": "Mac C6 격리 착수 보고, 0117 보조 순번 배정. Lab 0115/0116 유지.",
         "CC-B2B-FRONT-01": "v1.17 회원 화면 20/20, 권한 운영사 시험과 기존 갤러리 대기.",
         "CC-ECOM-01": "상품소싱 v1.40 운영 종료 유지. 엔진 실설치와 Animagine 담당 연결이 선행.",
@@ -15889,7 +15902,7 @@
         "CX-QA-01": "기존 웹툰·AIF 검수 순번 유지. 주식 S3 합성 독립 검수 추가.",
         "CC-SNS-01": "시험계정 AIF 후보 53057169 제출·독립 검수 배정.",
         "CC-SUPPORT-01": "주인님 직접 지시 범위 유지.",
-        "CX-QA-WIN-01": "워크스페이스 합성 PostgreSQL 신규 13건·기존 12건 결과 검증 완료. D45–D48 및 수정 전후 비교 배정, 수락 미확인.",
+        "CX-QA-WIN-01": "워크스페이스 신규 13건과 D45–D60 16건 결과 확인. 별도 합성 시험 자료가 준비되면 Windows 실행.",
         "CC-STOCK-01": "S3 합성 후보 b54c17fc1 접수. S1 지시 전달은 Sub 터미널 입력 대기로 보류.",
         "CC-ANALYSIS-01": "AIF 서버 파생안 15개 합성 검증표 검토 완료."
       }
