@@ -1,20 +1,12 @@
 // 미리보기 화면 그리기 — 계산은 src/lib/dashboard.mjs, 여기는 DOM 그리기만.
 import { buildTreemapView } from "../src/lib/dashboard.mjs";
 import { syntheticMarket } from "../src/data/synthetic.mjs";
+import { $, el } from "./ui.mjs";
 
 // 합성 자료: 11월 전체 + 12월 초. 11-20은 「수집 실패」처럼 비워 빈 상태를 확인할 수 있게 한다.
 const DATA = syntheticMarket({ from: "2026-11-01", to: "2026-12-04", missing: ["2026-11-20"] });
-const SVG_NS = "http://www.w3.org/2000/svg";
 
 const state = { market: "KR", date: "2026-11-27", table: false };
-const $ = (id) => document.getElementById(id);
-
-function el(tag, attrs = {}, text) {
-  const n = tag === "svg" || tag === "g" || tag === "rect" || tag === "text" || tag === "title" ? document.createElementNS(SVG_NS, tag) : document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
-  if (text != null) n.textContent = text;
-  return n;
-}
 
 function render() {
   const panel = $("panel");

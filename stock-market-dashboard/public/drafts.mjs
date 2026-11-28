@@ -4,19 +4,12 @@ import { buildRadarView } from "../src/lib/radar.mjs";
 import { syntheticMarket } from "../src/data/synthetic.mjs";
 import { SYNTHETIC_WATCHLIST, syntheticWatchSeries } from "../src/data/syntheticWatchlist.mjs";
 import { buildFactSheet, buildCardNewsDraft, buildBlogDraft, buildCardNewsExport } from "../src/lib/drafts.mjs";
+import { $, h } from "./ui.mjs";
 
 const MARKET = syntheticMarket({ from: "2026-11-01", to: "2026-12-04", missing: ["2026-11-20"] });
 const WATCH = syntheticWatchSeries();
 const state = { date: "2026-11-27" };
 let latest = { card: null, blog: null, exported: null };
-const $ = (id) => document.getElementById(id);
-
-function h(tag, attrs = {}, ...children) {
-  const n = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
-  for (const c of children) if (c != null) n.append(c);
-  return n;
-}
 
 function guardBox(result) {
   if (!result.draft) return h("div", { class: "guard bad", role: "status" }, result.reason);

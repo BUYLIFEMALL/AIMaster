@@ -1,17 +1,10 @@
 // S1 미리보기 화면 그리기 — 계산은 src/lib/radar.mjs.
 import { buildRadarView } from "../src/lib/radar.mjs";
 import { SYNTHETIC_WATCHLIST, syntheticWatchSeries } from "../src/data/syntheticWatchlist.mjs";
+import { $, h } from "./ui.mjs";
 
 const SERIES = syntheticWatchSeries();
 const state = { date: "2026-11-27", onlyHits: false };
-const $ = (id) => document.getElementById(id);
-
-function h(tag, attrs = {}, ...children) {
-  const n = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
-  for (const c of children) if (c != null) n.append(c);
-  return n;
-}
 
 function shortDate(d) {
   return `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;

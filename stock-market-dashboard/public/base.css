@@ -1,0 +1,25 @@
+/* 세 미리보기 화면(S3·S1·S4) 공통 스타일. 화면별 색 변수와 규칙은 각 HTML의 <style>에 남아 있다. */
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #14171c; --muted: #5b6472; --line: #dfe3e8;
+  --accent: #1f5fd1; --warn-bg: #fff4d6; --warn-ink: #6b4a00; --focus: #111;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1216; --panel: #171b21; --ink: #e8ebef; --muted: #9aa3b0; --line: #2a3038;
+    --accent: #6c9cff; --warn-bg: #3a2f12; --warn-ink: #f3d58a; --focus: #fff;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1216; --panel: #171b21; --ink: #e8ebef; --muted: #9aa3b0; --line: #2a3038;
+  --accent: #6c9cff; --warn-bg: #3a2f12; --warn-ink: #f3d58a; --focus: #fff;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Malgun Gothic", sans-serif; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 16px; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; margin-bottom: 12px; }
+h1 { font-size: 20px; margin: 0; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.banner { background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; font-size: 14px; }
+.topnav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.topnav a { padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); text-decoration: none; }
+.topnav a[aria-current="page"] { border-color: var(--accent); color: var(--accent); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent); }

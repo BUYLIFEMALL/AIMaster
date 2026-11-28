@@ -3,7 +3,7 @@
 담당: [역할: stock] Claude-substock `CC-STOCK-01`(Sub PC). 승인: Master `msg_647afd4b9c8c`(2026-11-28).
 계획: [`docs/analysis-stock-20261128/PLAN_20261128_STOCK_PROGRAM.md`](../docs/analysis-stock-20261128/PLAN_20261128_STOCK_PROGRAM.md) · 근거: [레퍼런스 분석](../docs/analysis-stock-20261128/REF_ZTRADE_EXI_TERMINAL.md) · [S1~S4 비교](../docs/analysis-stock-20261128/COMPARE_S1_S4_DATA_TERMS.md)
 
-## 지금 상태 — v0.1.0 (2026-11-28)
+## 지금 상태 — v0.4.0 (2026-11-28, S3·S1·S4 합성 미리보기 맥미니 통과)
 
 - **합성 데이터 전용 격리 후보.** 실제 시세·종목값, 회원 계정, 외부 API 호출, 키, 공용 DB, 빌드, 배포 **없음**.
 - 의존성 없는 순수 ES 모듈 + 정적 미리보기(`public/index.html`). 정식 앱(Next.js·Supabase)으로 옮길 때 `src/lib`를 그대로 가져간다.
@@ -20,6 +20,8 @@
 | `src/data/synthetic.mjs` | 날짜 씨앗 합성 자료(국내 14개 업종·미국 11개 섹터, 일반 분류 이름만). `missing`으로 수집 실패 날 흉내 |
 | `public/index.html`·`app.mjs` | 미리보기: 시장 탭, 기준일 선택, 표로 보기 전환, Tab 키 이동·툴팁, 다크 모드, 모바일 폭 |
 | `tests/*.test.mjs` | `node --test tests/` — 배치 넓이·겹침·비율, 휴장·기준일, 표기·색 대비, 화면 모델·빈 상태 |
+| `public/ui.mjs`·`base.css` | 세 화면 공통 DOM 도우미(`$`·`h`·`el`)와 공통 스타일(색 변수 기본값·배너·위쪽 메뉴·초점 표시). 화면별 색 변수·규칙은 각 HTML `<style>`에 남김 |
+| `scripts/serve.mjs` | 합성 미리보기 로컬 서버(위 「미리보기 여는 법」) |
 
 ## 표시 원칙 (주인님·Master 결정)
 - 사실만: 매수·매도 판정·목표가·확신도 없음. 「합성 데이터 — 실제 시세가 아닙니다」 배너 고정.
@@ -27,13 +29,13 @@
 - 색만으로 구분하지 않음(기호·부호·글자), 칸마다 `aria-label`, 표 대체 보기.
 
 ## 미리보기 여는 법
-정적 서버로 이 폴더를 열고 `/public/index.html`(예: `python -m http.server` 뒤 `http://localhost:8000/public/`). `file://`로는 모듈을 못 읽는다.
+이 폴더에서 `npm run preview`(또는 `node scripts/serve.mjs [포트]`, 기본 8000) 뒤 `http://127.0.0.1:8000/public/index.html`. 서버는 127.0.0.1에서만 열리고, 세 화면 HTML에서 실제로 불러오는 파일(`<link>`·`<script>`·`import`)만 내보낸다. 그 밖의 경로(저장소 루트·`tests/`·`docs/`·`NOTICE`·화면에서 안 쓰는 `src` 파일)는 404. 의존성·외부 요청 없음. `file://`로는 모듈을 못 읽는다.
 
 ## 미확인·다음
 - `KRX_HOLIDAYS_2026_DRAFT`는 공휴일 규칙으로 만든 초안 — 한국거래소 공식 휴장일 공지로 확인 전 운영 금지.
 - 미국 휴장일 미반영(합성 단계는 주말만).
-- 실제 데이터: 공용 업종지수는 운영자 공공데이터 키 하루 1번(주인님 결정 D4), 이용허락범위 확인 뒤. 해외 지수 공식 무료 출처 미확인.
-- S1(관심종목 조건 레이더) → S4(카드뉴스·블로그 초안)는 S3 제출 뒤 Master 순번.
+- 실제 데이터: D4(운영자 키 하루 1번)는 철회됐습니다. 지금 기준은 D6 부분 공용 — 공용은 OpenDART 공시 목록 하나(운영자 키, 아직 공개 안 함), 시세·지수·업종 트리맵은 회원 본인 키로 본인 화면에만. 근거: 계획 문서 §0·§8. 해외 지수 공식 무료 출처 미확인.
+- 순서 S3 → S1 → S4는 그대로. 실제 연결은 Master 조율(키 종류·저장 위치·보관 기간) 뒤.
 
 ## S1 관심종목 조건 레이더 (v0.2.0, Master dispatch `msg_93fb217b39b0`)
 
