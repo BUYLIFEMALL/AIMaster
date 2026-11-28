@@ -1,18 +1,30 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T11:02:46.493Z",
+  "checkedAt": "2026-11-28T11:05:34.356Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "MOV-N1-CAPTURE-EXTENSION-ISOLATED-QA",
+      "parent_task_id": "MOV-N1-CAPTURE-PREFLIGHT-READ",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-QA-WIN-01",
+      "title": "N1 선택 권한 녹화와 Windows 네이티브 변환 격리 검수",
+      "status": "blocked",
+      "delivery": "waiting_existing_video_sequence_and_isolated_profile_readiness",
+      "next": "기존 영상 대기 순서와 확장 파일 점유 해소 뒤 영상 담당이 시험 후보를 고정. Windows Codex-test가 GT1 별도 Chrome 시험 프로필과 고정 ID의 네이티브 연결 가용성을 확인한 뒤, 승인된 검수 순서에 따라 선택 권한·취소·고속 변환 회귀·30초 합성 탭을 확인.",
+      "evidence": "docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md §2·§5 및 5e26427e3. msg_b055f4846ea1·msg_492872ae2afc. GT1 별도 시험 프로필은 계획 단계. 프로그램 설치·시험 프로필 생성·권한 요청·녹화·배포 미실행."
+    },
     {
       "task_id": "MOV-N1-CAPTURE-PREFLIGHT-READ",
       "parent_task_id": "MOV-M1-EXISTING-COVERAGE-READ",
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "기존 확장의 선택 권한 녹화 사전 검증 준비",
-      "status": "queued",
-      "delivery": "terminal_mailbox_registered_ack_pending",
-      "next": "현 확장과 MOV-01·GIF V4 점유를 읽고 동의한 탭 또는 합성 자료 전용 검수 경로·파일 범위·사전검증 6항목의 근거 표를 제출. 기존 영상 순서 이후 실제 검수.",
-      "evidence": "msg_758aedb58e8d·9e3dde891 M1 기존 운영. 승인 플랜 5e26427e3. msg_23601afae142 기존 영상 단말로 전달 등록. 코드·확장 권한 변경·설치·실녹화·빌드·외부 전송 없음."
+      "status": "ready_review",
+      "delivery": "preflight_received_implementation_evidence_accepted_audio_note_correction_requested",
+      "next": "결과 문서의 기존 GIF V4 무음 동작과 API의 오디오 요청 가능성을 구분해 정정. 본 검증은 승인된 기존 확장+선택 권한 경로와 기존 영상 순서에 따름.",
+      "evidence": "msg_758aedb58e8d·9e3dde891 M1 기존 운영. 승인 플랜 5e26427e3. msg_23601afae142 기존 영상 단말로 전달 등록. 코드·확장 권한 변경·설치·실녹화·빌드·외부 전송 없음. msg_b055f4846ea1·ccb9c86e1. Master 확장 manifest의 nativeMessaging 및 action·optional_permissions 부재, Windows 렌더러 고정 확장 ID, 기존 ScreenRecorder.tsx audio:false 대조. 작성자 단위 시험 59/59 보고. msg_492872ae2afc 설명 정정 요청.",
+      "sha": "ccb9c86e1"
     },
     {
       "task_id": "FREE-IMAGE-V116-WIN091-HOST-PREFLIGHT-IT12",
