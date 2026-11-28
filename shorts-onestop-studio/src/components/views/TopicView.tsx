@@ -16,6 +16,7 @@ import { extractReel } from "@/lib/reelsMedia";
 import { guardText, hasCopy } from "@/lib/reference";
 import { BROKEN_PRODUCT_HANDOFF_NOTICE, takeProductHandoffResult, takeRefHandoff } from "@/lib/refHandoff";
 import { EXTRA_LIMITS, MAX_PRODUCT_PHOTOS, PRODUCT_CARDS, PRODUCT_LIMITS, RIGHTS_LABEL, applyProduct, normalizeProductExtra, productBlock, productPhotoList, type ProductExtra, type ProductRights } from "@/lib/productShorts";
+import { handoffCard, showHandoffCard, type RestoreInfo } from "@/lib/productHandoffCard";
 import { PRODUCT_TEMPLATES, applyTemplate, checkProductScript, issuesFor, type Issue, type TemplateKey } from "@/lib/productTemplates";
 import { restoreVersion } from "@/lib/versions";
 import { createClient } from "@/lib/supabase/client";
@@ -87,6 +88,9 @@ export function TopicView() {
   const [extra, setExtra] = useState<ProductExtra>(() => normalizeProductExtra({}));
   const [productFrom, setProductFrom] = useState("");
   const [photos, setPhotos] = useState<{ path?: string; ref?: string; preview: string; name: string }[]>([]);
+  // 2026-11-28 상품 요약 카드: 저장본을 다시 열 때 사진을 몇 장 불러왔는지(null = 다시 열기 아님)
+  const [restored, setRestored] = useState<RestoreInfo>(null);
+  const photoArea = useRef<HTMLDivElement>(null);
   const [library, setLibrary] = useState<{ ref: string; title: string; source: string; url: string }[] | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const isProduct = format === "product";
@@ -106,12 +110,14 @@ export function TopicView() {
     setProduct({ name: pr.name, points: [...pr.points, "", "", ""].slice(0, 3), offer: pr.offer });
     setExtra(normalizeProductExtra(pr)); setProductFrom(pr.from ?? "");
     setMode("ai"); chooseProductFormat(); setTemplate(d.template ?? "");
-    const list = productPhotoList(d); if (!list.length) return;
+    const list = productPhotoList(d); if (!list.length) { setRestored({ total: 0, loaded: 0 }); return; }
     try {
       const { urls } = await api<{ urls: Record<string, string> }>("/api/media/sign", { body: { paths: list.flatMap((p) => (p.path ? [p.path] : [])), refs: list.flatMap((p) => (p.ref ? [p.ref] : [])) } });
       const urlOf = (p: { path?: string; ref?: string }) => (p.ref ? urls[`ref:${p.ref}`] : p.path ? urls[p.path] : undefined);
-      setPhotos(list.filter((p) => urlOf(p)).map((p, k) => ({ ...p, preview: urlOf(p)!, name: `사진 ${k + 1}` })));
-    } catch { /* 사진을 못 불러와도 상품 정보는 채워 둔다 */ }
+      const loaded = list.filter((p) => urlOf(p));
+      setPhotos(loaded.map((p, k) => ({ ...p, preview: urlOf(p)!, name: `사진 ${k + 1}` })));
+      setRestored({ total: list.length, loaded: loaded.length });
+    } catch { setRestored({ total: list.length, loaded: 0 }); /* 사진을 못 불러와도 상품 정보는 채워 둔다 */ }
   }
   // v1.55 「내 자료함」 이미지를 상품 사진으로(복사하지 않고 원본 번호만 저장)
   async function openLibrary() {
@@ -159,7 +165,7 @@ export function TopicView() {
     const got = res.status === "ok" ? res : null;
     if (got) {
       setProduct({ name: got.product.name, points: [...got.product.points, "", "", ""].slice(0, 3), offer: got.product.offer });
-      setExtra(got.extra); setProductFrom(got.from);
+      setExtra(got.extra); setProductFrom(got.from); setRestored(null);
       setTopic(`${got.product.name} 15초 홍보 쇼츠`.slice(0, 120));
       setMode("ai"); chooseProductFormat();
       setMsg({ text: `${got.from ? `「${got.from}」` : "다른 프로그램"}에서 넘긴 상품 정보를 채웠습니다. 장점·혜택을 확인한 뒤 「대본 만들기」를 누르세요.`, ok: true });
@@ -386,8 +392,35 @@ ${productBlock(script.product, script.product)}` });
                     <label>판매 상품 주소 (선택 — 유튜브 설명란에 넣음)<input value={extra.url} maxLength={EXTRA_LIMITS.url} onChange={(e) => setExtra((x) => ({ ...x, url: e.target.value }))} placeholder="https://…" /></label>
                   </div>
                   <label>확정한 상품 설명 (선택 — 적은 내용만 사실로 씀)<textarea rows={2} value={extra.desc} maxLength={EXTRA_LIMITS.desc} onChange={(e) => setExtra((x) => ({ ...x, desc: e.target.value }))} placeholder="예: 접으면 18cm, 1회 충전 8시간 사용" /></label>
-                  {(extra.id || productFrom) && <small className="muted">📦 넘겨받은 상품{extra.id ? ` · 상품ID ${extra.id}` : ""}{productFrom ? ` · 보낸 곳 「${productFrom}」` : ""}{extra.rev ? ` · 판 ${extra.rev}` : ""}</small>}
-                  <div className="stack" style={{ gap: 6 }}>
+                  {showHandoffCard({ id: extra.id, from: productFrom, restore: restored }) && (() => {
+                    const c = handoffCard({ id: extra.id, from: productFrom, rev: extra.rev, rights: extra.rights, photos: photos.length, offer: product.offer, option: extra.option, url: extra.url, desc: extra.desc, restore: restored });
+                    return (
+                      <section className="handoff-card" aria-labelledby="product-handoff-card-title">
+                        <div className="handoff-head">
+                          <strong id="product-handoff-card-title">{c.title}</strong>
+                          {(c.meta.length > 0 || restored) && <div className="handoff-meta">{c.meta.map((m) => <span key={m} className="badge">{m}</span>)}{restored && <span className="badge">저장본 불러옴</span>}</div>}
+                        </div>
+                        <div className="handoff-body">
+                          <div className="stack" style={{ gap: 6, minWidth: 0 }}>
+                            <div className="handoff-thumbs">
+                              {photos.length === 0 ? <span className="handoff-slot" aria-hidden="true" /> : photos.slice(0, MAX_PRODUCT_PHOTOS).map((ph, k) => <span key={ph.path ?? ph.ref} className="handoff-thumb" aria-label={`선택된 상품 사진 ${k + 1}번`}><img src={ph.preview} alt="" /></span>)}
+                              <span className="badge">{c.photoBadge}</span>
+                            </div>
+                            <small className="muted">{c.photoText}</small>
+                            {c.missing.length > 0 && <small className="muted">비어 있는 선택 항목: {c.missing.join(" · ")} — 비워 두어도 대본을 만들 수 있습니다(적은 내용만 사실로 씁니다).</small>}
+                          </div>
+                          <div className="handoff-side">
+                            <span className={`badge handoff-rights ${c.rights.tone}`}>{c.rights.badge}</span>
+                            <button type="button" className="handoff-jump" onClick={() => { photoArea.current?.scrollIntoView({ behavior: "smooth", block: "start" }); photoArea.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true }); }}>사진 영역으로 ↓</button>
+                          </div>
+                        </div>
+                        <small className="muted">{c.rights.text}</small>
+                        {c.restoreText && <small role="status" className="muted">{c.restoreText}</small>}
+                        {c.restoreWarn && <div role="status" className="notice warning">{c.restoreWarn}</div>}
+                      </section>
+                    );
+                  })()}
+                  <div ref={photoArea} className="stack" style={{ gap: 6 }}>
                     <strong style={{ fontSize: 14 }}>📷 상품 사진 (선택, 최대 {MAX_PRODUCT_PHOTOS}장) — 잘라내거나 AI로 다시 그리지 않고 원본 그대로 장면에 넣습니다</strong>
                     <div className="chips">{(Object.keys(RIGHTS_LABEL) as ProductRights[]).map((k) => <button key={k} type="button" className={`chip ${extra.rights === k ? "on" : ""}`} onClick={() => setExtra((x) => ({ ...x, rights: k }))}>{extra.rights === k ? "✔ " : ""}{RIGHTS_LABEL[k]}</button>)}</div>
                     <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
