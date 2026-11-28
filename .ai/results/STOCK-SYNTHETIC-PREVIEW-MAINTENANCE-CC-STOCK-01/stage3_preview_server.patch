@@ -1,0 +1,103 @@
+diff --git a/stock-market-dashboard/AGENTS.md b/stock-market-dashboard/AGENTS.md
+index 9d1ff5e..afaad73 100644
+--- a/stock-market-dashboard/AGENTS.md
++++ b/stock-market-dashboard/AGENTS.md
+@@ -20,6 +20,8 @@
+ | `src/data/synthetic.mjs` | 날짜 씨앗 합성 자료(국내 14개 업종·미국 11개 섹터, 일반 분류 이름만). `missing`으로 수집 실패 날 흉내 |
+ | `public/index.html`·`app.mjs` | 미리보기: 시장 탭, 기준일 선택, 표로 보기 전환, Tab 키 이동·툴팁, 다크 모드, 모바일 폭 |
+ | `tests/*.test.mjs` | `node --test tests/` — 배치 넓이·겹침·비율, 휴장·기준일, 표기·색 대비, 화면 모델·빈 상태 |
++| `public/ui.mjs`·`base.css` | 세 화면 공통 DOM 도우미(`$`·`h`·`el`)와 공통 스타일(색 변수 기본값·배너·위쪽 메뉴·초점 표시). 화면별 색 변수·규칙은 각 HTML `<style>`에 남김 |
++| `scripts/serve.mjs` | 합성 미리보기 로컬 서버(위 「미리보기 여는 법」) |
+ 
+ ## 표시 원칙 (주인님·Master 결정)
+ - 사실만: 매수·매도 판정·목표가·확신도 없음. 「합성 데이터 — 실제 시세가 아닙니다」 배너 고정.
+@@ -27,7 +29,7 @@
+ - 색만으로 구분하지 않음(기호·부호·글자), 칸마다 `aria-label`, 표 대체 보기.
+ 
+ ## 미리보기 여는 법
+-정적 서버로 이 폴더를 열고 `/public/index.html`(예: `python -m http.server` 뒤 `http://localhost:8000/public/`). `file://`로는 모듈을 못 읽는다.
++이 폴더에서 `npm run preview`(또는 `node scripts/serve.mjs [포트]`, 기본 8000) 뒤 `http://127.0.0.1:8000/public/index.html`. 서버는 127.0.0.1에서만 열리고, 세 화면 HTML에서 실제로 불러오는 파일(`<link>`·`<script>`·`import`)만 내보낸다. 그 밖의 경로(저장소 루트·`tests/`·`docs/`·`NOTICE`·화면에서 안 쓰는 `src` 파일)는 404. 의존성·외부 요청 없음. `file://`로는 모듈을 못 읽는다.
+ 
+ ## 미확인·다음
+ - `KRX_HOLIDAYS_2026_DRAFT`는 공휴일 규칙으로 만든 초안 — 한국거래소 공식 휴장일 공지로 확인 전 운영 금지.
+diff --git a/stock-market-dashboard/package.json b/stock-market-dashboard/package.json
+index c2450d4..18d7015 100644
+--- a/stock-market-dashboard/package.json
++++ b/stock-market-dashboard/package.json
+@@ -5,6 +5,7 @@
+   "type": "module",
+   "description": "주식 시황 대시보드 — S3 업종·해외 트리맵 격리 후보(합성 데이터 전용)",
+   "scripts": {
+-    "test": "node --test tests/"
++    "test": "node --test tests/",
++    "preview": "node scripts/serve.mjs"
+   }
+ }
+diff --git a/stock-market-dashboard/scripts/serve.mjs b/stock-market-dashboard/scripts/serve.mjs
+new file mode 100644
+index 0000000..5c94574
+--- /dev/null
++++ b/stock-market-dashboard/scripts/serve.mjs
+@@ -0,0 +1,62 @@
++// 합성 미리보기 전용 로컬 서버 — 의존성 없음, 127.0.0.1에서만 연다.
++// 세 화면(S3·S1·S4) HTML에서 시작해 실제로 불러오는 파일(<link>·<script>·import)만 따라가 허용 목록을 만든다.
++// 목록에 없는 경로(저장소 루트, tests/, docs/, NOTICE, 다른 src 파일 등)는 모두 404. 외부 요청·키·자료 저장 없음.
++import { createServer } from "node:http";
++import { readFileSync, existsSync } from "node:fs";
++import { dirname, extname, join, posix, resolve } from "node:path";
++import { fileURLToPath } from "node:url";
++
++const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
++const HOST = "127.0.0.1";
++const ENTRIES = ["/public/index.html", "/public/radar.html", "/public/drafts.html"];
++const TYPES = { ".html": "text/html; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8" };
++
++// 상대 경로만 따라간다. 바깥 주소(http:, //)나 ROOT 밖으로 나가는 경로는 목록에 넣지 않는다.
++export function buildAllowList(root = ROOT, entries = ENTRIES) {
++  const allowed = new Set();
++  const queue = [...entries];
++  while (queue.length) {
++    const url = queue.shift();
++    if (allowed.has(url)) continue;
++    const file = join(root, url);
++    if (!existsSync(file)) throw new Error(`불러오는 파일이 없습니다: ${url}`);
++    allowed.add(url);
++    const text = readFileSync(file, "utf8");
++    const refs = extname(url) === ".html"
++      ? [...text.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]+)"/g)].map((m) => m[1])
++      : extname(url) === ".mjs"
++        ? [...text.matchAll(/^\s*import\s[^"']*["']([^"']+)["']/gm)].map((m) => m[1])
++        : [];
++    for (const ref of refs) {
++      if (!ref.startsWith("./") && !ref.startsWith("../")) continue;
++      const next = posix.normalize(posix.join(posix.dirname(url), ref));
++      if (!next.startsWith("/") || next.includes("..") || !TYPES[extname(next)]) continue;
++      queue.push(next);
++    }
++  }
++  return allowed;
++}
++
++export function createPreviewServer(allowed = buildAllowList(), root = ROOT) {
++  return createServer((req, res) => {
++    const send = (code, body = "", type = "text/plain; charset=utf-8", extra = {}) => {
++      res.writeHead(code, { "content-type": type, "x-content-type-options": "nosniff", "cache-control": "no-store", ...extra });
++      res.end(req.method === "HEAD" ? undefined : body);
++    };
++    if (req.method !== "GET" && req.method !== "HEAD") return send(405, "허용하지 않는 요청입니다.", undefined, { allow: "GET, HEAD" });
++    let path;
++    try { path = decodeURIComponent(new URL(req.url, "http://localhost").pathname); } catch { return send(400, "잘못된 주소입니다."); }
++    if (path === "/" || path === "/public" || path === "/public/") return send(302, "", undefined, { location: "/public/index.html" });
++    if (!allowed.has(path)) return send(404, "미리보기에 쓰지 않는 경로입니다.");
++    send(200, readFileSync(join(root, path)), TYPES[extname(path)]);
++  });
++}
++
++if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
++  const port = Number(process.env.PORT ?? process.argv[2] ?? 8000);
++  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`포트 번호가 맞지 않습니다: ${port}`);
++  const allowed = buildAllowList();
++  createPreviewServer(allowed).listen(port, HOST, () => {
++    console.log(`합성 미리보기: http://${HOST}:${port}/public/index.html (허용 파일 ${allowed.size}개, 이 PC에서만 열림)`);
++  });
++}

@@ -1,0 +1,407 @@
+diff --git a/stock-market-dashboard/AGENTS.md b/stock-market-dashboard/AGENTS.md
+index 59b4ca5..afaad73 100644
+--- a/stock-market-dashboard/AGENTS.md
++++ b/stock-market-dashboard/AGENTS.md
+@@ -3,7 +3,7 @@
+ 담당: [역할: stock] Claude-substock `CC-STOCK-01`(Sub PC). 승인: Master `msg_647afd4b9c8c`(2026-11-28).
+ 계획: [`docs/analysis-stock-20261128/PLAN_20261128_STOCK_PROGRAM.md`](../docs/analysis-stock-20261128/PLAN_20261128_STOCK_PROGRAM.md) · 근거: [레퍼런스 분석](../docs/analysis-stock-20261128/REF_ZTRADE_EXI_TERMINAL.md) · [S1~S4 비교](../docs/analysis-stock-20261128/COMPARE_S1_S4_DATA_TERMS.md)
+ 
+-## 지금 상태 — v0.1.0 (2026-11-28)
++## 지금 상태 — v0.4.0 (2026-11-28, S3·S1·S4 합성 미리보기 맥미니 통과)
+ 
+ - **합성 데이터 전용 격리 후보.** 실제 시세·종목값, 회원 계정, 외부 API 호출, 키, 공용 DB, 빌드, 배포 **없음**.
+ - 의존성 없는 순수 ES 모듈 + 정적 미리보기(`public/index.html`). 정식 앱(Next.js·Supabase)으로 옮길 때 `src/lib`를 그대로 가져간다.
+@@ -20,6 +20,8 @@
+ | `src/data/synthetic.mjs` | 날짜 씨앗 합성 자료(국내 14개 업종·미국 11개 섹터, 일반 분류 이름만). `missing`으로 수집 실패 날 흉내 |
+ | `public/index.html`·`app.mjs` | 미리보기: 시장 탭, 기준일 선택, 표로 보기 전환, Tab 키 이동·툴팁, 다크 모드, 모바일 폭 |
+ | `tests/*.test.mjs` | `node --test tests/` — 배치 넓이·겹침·비율, 휴장·기준일, 표기·색 대비, 화면 모델·빈 상태 |
++| `public/ui.mjs`·`base.css` | 세 화면 공통 DOM 도우미(`$`·`h`·`el`)와 공통 스타일(색 변수 기본값·배너·위쪽 메뉴·초점 표시). 화면별 색 변수·규칙은 각 HTML `<style>`에 남김 |
++| `scripts/serve.mjs` | 합성 미리보기 로컬 서버(위 「미리보기 여는 법」) |
+ 
+ ## 표시 원칙 (주인님·Master 결정)
+ - 사실만: 매수·매도 판정·목표가·확신도 없음. 「합성 데이터 — 실제 시세가 아닙니다」 배너 고정.
+@@ -27,13 +29,13 @@
+ - 색만으로 구분하지 않음(기호·부호·글자), 칸마다 `aria-label`, 표 대체 보기.
+ 
+ ## 미리보기 여는 법
+-정적 서버로 이 폴더를 열고 `/public/index.html`(예: `python -m http.server` 뒤 `http://localhost:8000/public/`). `file://`로는 모듈을 못 읽는다.
++이 폴더에서 `npm run preview`(또는 `node scripts/serve.mjs [포트]`, 기본 8000) 뒤 `http://127.0.0.1:8000/public/index.html`. 서버는 127.0.0.1에서만 열리고, 세 화면 HTML에서 실제로 불러오는 파일(`<link>`·`<script>`·`import`)만 내보낸다. 그 밖의 경로(저장소 루트·`tests/`·`docs/`·`NOTICE`·화면에서 안 쓰는 `src` 파일)는 404. 의존성·외부 요청 없음. `file://`로는 모듈을 못 읽는다.
+ 
+ ## 미확인·다음
+ - `KRX_HOLIDAYS_2026_DRAFT`는 공휴일 규칙으로 만든 초안 — 한국거래소 공식 휴장일 공지로 확인 전 운영 금지.
+ - 미국 휴장일 미반영(합성 단계는 주말만).
+-- 실제 데이터: 공용 업종지수는 운영자 공공데이터 키 하루 1번(주인님 결정 D4), 이용허락범위 확인 뒤. 해외 지수 공식 무료 출처 미확인.
+-- S1(관심종목 조건 레이더) → S4(카드뉴스·블로그 초안)는 S3 제출 뒤 Master 순번.
++- 실제 데이터: D4(운영자 키 하루 1번)는 철회됐습니다. 지금 기준은 D6 부분 공용 — 공용은 OpenDART 공시 목록 하나(운영자 키, 아직 공개 안 함), 시세·지수·업종 트리맵은 회원 본인 키로 본인 화면에만. 근거: 계획 문서 §0·§8. 해외 지수 공식 무료 출처 미확인.
++- 순서 S3 → S1 → S4는 그대로. 실제 연결은 Master 조율(키 종류·저장 위치·보관 기간) 뒤.
+ 
+ ## S1 관심종목 조건 레이더 (v0.2.0, Master dispatch `msg_93fb217b39b0`)
+ 
+diff --git a/stock-market-dashboard/package.json b/stock-market-dashboard/package.json
+index c2450d4..18d7015 100644
+--- a/stock-market-dashboard/package.json
++++ b/stock-market-dashboard/package.json
+@@ -5,6 +5,7 @@
+   "type": "module",
+   "description": "주식 시황 대시보드 — S3 업종·해외 트리맵 격리 후보(합성 데이터 전용)",
+   "scripts": {
+-    "test": "node --test tests/"
++    "test": "node --test tests/",
++    "preview": "node scripts/serve.mjs"
+   }
+ }
+diff --git a/stock-market-dashboard/public/app.mjs b/stock-market-dashboard/public/app.mjs
+index cd95664..56851f3 100644
+--- a/stock-market-dashboard/public/app.mjs
++++ b/stock-market-dashboard/public/app.mjs
+@@ -1,20 +1,12 @@
+ // 미리보기 화면 그리기 — 계산은 src/lib/dashboard.mjs, 여기는 DOM 그리기만.
+ import { buildTreemapView } from "../src/lib/dashboard.mjs";
+ import { syntheticMarket } from "../src/data/synthetic.mjs";
++import { $, el } from "./ui.mjs";
+ 
+ // 합성 자료: 11월 전체 + 12월 초. 11-20은 「수집 실패」처럼 비워 빈 상태를 확인할 수 있게 한다.
+ const DATA = syntheticMarket({ from: "2026-11-01", to: "2026-12-04", missing: ["2026-11-20"] });
+-const SVG_NS = "http://www.w3.org/2000/svg";
+ 
+ const state = { market: "KR", date: "2026-11-27", table: false };
+-const $ = (id) => document.getElementById(id);
+-
+-function el(tag, attrs = {}, text) {
+-  const n = tag === "svg" || tag === "g" || tag === "rect" || tag === "text" || tag === "title" ? document.createElementNS(SVG_NS, tag) : document.createElement(tag);
+-  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+-  if (text != null) n.textContent = text;
+-  return n;
+-}
+ 
+ function render() {
+   const panel = $("panel");
+diff --git a/stock-market-dashboard/public/base.css b/stock-market-dashboard/public/base.css
+new file mode 100644
+index 0000000..ff32fe3
+--- /dev/null
++++ b/stock-market-dashboard/public/base.css
+@@ -0,0 +1,25 @@
++/* 세 미리보기 화면(S3·S1·S4) 공통 스타일. 화면별 색 변수와 규칙은 각 HTML의 <style>에 남아 있다. */
++:root {
++  --bg: #f6f7f9; --panel: #ffffff; --ink: #14171c; --muted: #5b6472; --line: #dfe3e8;
++  --accent: #1f5fd1; --warn-bg: #fff4d6; --warn-ink: #6b4a00; --focus: #111;
++}
++@media (prefers-color-scheme: dark) {
++  :root:not([data-theme="light"]) {
++    --bg: #0f1216; --panel: #171b21; --ink: #e8ebef; --muted: #9aa3b0; --line: #2a3038;
++    --accent: #6c9cff; --warn-bg: #3a2f12; --warn-ink: #f3d58a; --focus: #fff;
++  }
++}
++:root[data-theme="dark"] {
++  --bg: #0f1216; --panel: #171b21; --ink: #e8ebef; --muted: #9aa3b0; --line: #2a3038;
++  --accent: #6c9cff; --warn-bg: #3a2f12; --warn-ink: #f3d58a; --focus: #fff;
++}
++* { box-sizing: border-box; }
++body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Malgun Gothic", sans-serif; }
++.wrap { max-width: 1200px; margin: 0 auto; padding: 16px; }
++header { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; margin-bottom: 12px; }
++h1 { font-size: 20px; margin: 0; }
++:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
++.banner { background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; font-size: 14px; }
++.topnav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
++.topnav a { padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); text-decoration: none; }
++.topnav a[aria-current="page"] { border-color: var(--accent); color: var(--accent); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent); }
+diff --git a/stock-market-dashboard/public/drafts.html b/stock-market-dashboard/public/drafts.html
+index 3b5a4cb..ba6c0c9 100644
+--- a/stock-market-dashboard/public/drafts.html
++++ b/stock-market-dashboard/public/drafts.html
+@@ -4,37 +4,25 @@
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>시황 초안 만들기 (미리보기)</title>
++<link rel="stylesheet" href="./base.css">
+ <style>
+ :root {
+-  --bg: #f6f7f9; --panel: #ffffff; --ink: #14171c; --muted: #5b6472; --line: #dfe3e8;
+-  --accent: #1f5fd1; --warn-bg: #fff4d6; --warn-ink: #6b4a00; --focus: #111;
+   --ok-bg: #e6f4ea; --ok-ink: #14632d; --bad-bg: #fde8ea; --bad-ink: #8a1222;
+   --card-bg: #1d2633; --card-ink: #f4f6f9;
+ }
+ @media (prefers-color-scheme: dark) {
+   :root:not([data-theme="light"]) {
+-    --bg: #0f1216; --panel: #171b21; --ink: #e8ebef; --muted: #9aa3b0; --line: #2a3038;
+-    --accent: #6c9cff; --warn-bg: #3a2f12; --warn-ink: #f3d58a; --focus: #fff;
+     --ok-bg: #133322; --ok-ink: #8ee0a8; --bad-bg: #3a1419; --bad-ink: #ff9aa6;
+     --card-bg: #243041; --card-ink: #f4f6f9;
+   }
+ }
+ :root[data-theme="dark"] {
+-  --bg: #0f1216; --panel: #171b21; --ink: #e8ebef; --muted: #9aa3b0; --line: #2a3038;
+-  --accent: #6c9cff; --warn-bg: #3a2f12; --warn-ink: #f3d58a; --focus: #fff;
+   --ok-bg: #133322; --ok-ink: #8ee0a8; --bad-bg: #3a1419; --bad-ink: #ff9aa6;
+   --card-bg: #243041; --card-ink: #f4f6f9;
+ }
+-* { box-sizing: border-box; }
+-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Malgun Gothic", sans-serif; }
+-.wrap { max-width: 1200px; margin: 0 auto; padding: 16px; }
+-header { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; margin-bottom: 12px; }
+-h1 { font-size: 20px; margin: 0; }
+ h2 { font-size: 17px; margin: 18px 0 8px; }
+ input[type=date], button { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); }
+ button { cursor: pointer; }
+-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+-.banner { background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; font-size: 14px; }
+ .guard { border-radius: 8px; padding: 8px 12px; font-size: 14px; margin: 6px 0; }
+ .guard.ok { background: var(--ok-bg); color: var(--ok-ink); }
+ .guard.bad { background: var(--bad-bg); color: var(--bad-ink); }
+@@ -51,9 +39,6 @@ pre { white-space: pre-wrap; word-break: break-word; margin: 0; font-size: 13px;
+ .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+ .empty { color: var(--muted); padding: 24px; text-align: center; }
+ footer { margin-top: 14px; color: var(--muted); font-size: 13px; }
+-.topnav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+-.topnav a { padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); text-decoration: none; }
+-.topnav a[aria-current="page"] { border-color: var(--accent); color: var(--accent); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent); }
+ </style>
+ </head>
+ <body>
+diff --git a/stock-market-dashboard/public/drafts.mjs b/stock-market-dashboard/public/drafts.mjs
+index f31ba9d..b26cde4 100644
+--- a/stock-market-dashboard/public/drafts.mjs
++++ b/stock-market-dashboard/public/drafts.mjs
+@@ -4,19 +4,12 @@ import { buildRadarView } from "../src/lib/radar.mjs";
+ import { syntheticMarket } from "../src/data/synthetic.mjs";
+ import { SYNTHETIC_WATCHLIST, syntheticWatchSeries } from "../src/data/syntheticWatchlist.mjs";
+ import { buildFactSheet, buildCardNewsDraft, buildBlogDraft, buildCardNewsExport } from "../src/lib/drafts.mjs";
++import { $, h } from "./ui.mjs";
+ 
+ const MARKET = syntheticMarket({ from: "2026-11-01", to: "2026-12-04", missing: ["2026-11-20"] });
+ const WATCH = syntheticWatchSeries();
+ const state = { date: "2026-11-27" };
+ let latest = { card: null, blog: null, exported: null };
+-const $ = (id) => document.getElementById(id);
+-
+-function h(tag, attrs = {}, ...children) {
+-  const n = document.createElement(tag);
+-  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+-  for (const c of children) if (c != null) n.append(c);
+-  return n;
+-}
+ 
+ function guardBox(result) {
+   if (!result.draft) return h("div", { class: "guard bad", role: "status" }, result.reason);
+diff --git a/stock-market-dashboard/public/index.html b/stock-market-dashboard/public/index.html
+index a04433b..9d30083 100644
+--- a/stock-market-dashboard/public/index.html
++++ b/stock-market-dashboard/public/index.html
+@@ -4,37 +4,25 @@
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>주식 시황 트리맵 (미리보기)</title>
++<link rel="stylesheet" href="./base.css">
+ <style>
+ :root {
+-  --bg: #f6f7f9; --panel: #ffffff; --ink: #14171c; --muted: #5b6472; --line: #dfe3e8;
+-  --accent: #1f5fd1; --warn-bg: #fff4d6; --warn-ink: #6b4a00; --focus: #111;
+   --up: #c81e2d; --down: #1b54c4;
+ }
+ @media (prefers-color-scheme: dark) {
+   :root:not([data-theme="light"]) {
+-    --bg: #0f1216; --panel: #171b21; --ink: #e8ebef; --muted: #9aa3b0; --line: #2a3038;
+-    --accent: #6c9cff; --warn-bg: #3a2f12; --warn-ink: #f3d58a; --focus: #fff;
+     --up: #ff6b78; --down: #79a6ff;
+   }
+ }
+ :root[data-theme="dark"] {
+-  --bg: #0f1216; --panel: #171b21; --ink: #e8ebef; --muted: #9aa3b0; --line: #2a3038;
+-  --accent: #6c9cff; --warn-bg: #3a2f12; --warn-ink: #f3d58a; --focus: #fff;
+   --up: #ff6b78; --down: #79a6ff;
+ }
+-* { box-sizing: border-box; }
+-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Malgun Gothic", sans-serif; }
+-.wrap { max-width: 1200px; margin: 0 auto; padding: 16px; }
+-header { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; margin-bottom: 12px; }
+-h1 { font-size: 20px; margin: 0; }
+ .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+ .tabs { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+ .tabs button { border: 0; background: var(--panel); color: var(--ink); padding: 8px 14px; font: inherit; cursor: pointer; }
+ .tabs button[aria-selected="true"] { background: var(--accent); color: #fff; }
+ input[type=date], .ghost { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); }
+ .ghost { cursor: pointer; }
+-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+-.banner { background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; font-size: 14px; }
+ .status { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 0 0 10px; }
+ .status .msg { font-weight: 600; }
+ .status .msg[data-status="weekend"], .status .msg[data-status="holiday"] { color: var(--warn-ink); }
+@@ -55,9 +43,6 @@ td.up { color: var(--up); } td.down { color: var(--down); }
+ footer { margin-top: 12px; color: var(--muted); font-size: 13px; }
+ .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+ @media (max-width: 640px) { h1 { font-size: 18px; } .tabs button { padding: 8px 10px; } }
+-.topnav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+-.topnav a { padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); text-decoration: none; }
+-.topnav a[aria-current="page"] { border-color: var(--accent); color: var(--accent); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent); }
+ </style>
+ </head>
+ <body>
+diff --git a/stock-market-dashboard/public/radar.html b/stock-market-dashboard/public/radar.html
+index 48f6cc5..d8a3551 100644
+--- a/stock-market-dashboard/public/radar.html
++++ b/stock-market-dashboard/public/radar.html
+@@ -4,33 +4,21 @@
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>관심종목 조건 레이더 (미리보기)</title>
++<link rel="stylesheet" href="./base.css">
+ <style>
+ :root {
+-  --bg: #f6f7f9; --panel: #ffffff; --ink: #14171c; --muted: #5b6472; --line: #dfe3e8;
+-  --accent: #1f5fd1; --warn-bg: #fff4d6; --warn-ink: #6b4a00; --focus: #111;
+   --up: #c81e2d; --down: #1b54c4; --met-bg: #e6f4ea; --met-ink: #14632d; --off-ink: #6b7280;
+ }
+ @media (prefers-color-scheme: dark) {
+   :root:not([data-theme="light"]) {
+-    --bg: #0f1216; --panel: #171b21; --ink: #e8ebef; --muted: #9aa3b0; --line: #2a3038;
+-    --accent: #6c9cff; --warn-bg: #3a2f12; --warn-ink: #f3d58a; --focus: #fff;
+     --up: #ff6b78; --down: #79a6ff; --met-bg: #133322; --met-ink: #8ee0a8; --off-ink: #8b93a0;
+   }
+ }
+ :root[data-theme="dark"] {
+-  --bg: #0f1216; --panel: #171b21; --ink: #e8ebef; --muted: #9aa3b0; --line: #2a3038;
+-  --accent: #6c9cff; --warn-bg: #3a2f12; --warn-ink: #f3d58a; --focus: #fff;
+   --up: #ff6b78; --down: #79a6ff; --met-bg: #133322; --met-ink: #8ee0a8; --off-ink: #8b93a0;
+ }
+-* { box-sizing: border-box; }
+-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Malgun Gothic", sans-serif; }
+-.wrap { max-width: 1200px; margin: 0 auto; padding: 16px; }
+-header { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; margin-bottom: 12px; }
+-h1 { font-size: 20px; margin: 0; }
+ .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+ input[type=date] { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); }
+-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+-.banner { background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; font-size: 14px; }
+ .status { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 12px; }
+ .status .msg { font-weight: 600; }
+ .status .msg[data-status="weekend"], .status .msg[data-status="holiday"] { color: var(--warn-ink); }
+@@ -58,9 +46,6 @@ input[type=date] { font: inherit; padding: 7px 10px; border: 1px solid var(--lin
+ .empty { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; min-height: 220px; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 24px; }
+ footer { margin-top: 12px; color: var(--muted); font-size: 13px; }
+ @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } h1 { font-size: 18px; } }
+-.topnav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+-.topnav a { padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); text-decoration: none; }
+-.topnav a[aria-current="page"] { border-color: var(--accent); color: var(--accent); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent); }
+ </style>
+ </head>
+ <body>
+diff --git a/stock-market-dashboard/public/radar.mjs b/stock-market-dashboard/public/radar.mjs
+index 1ed980a..522052d 100644
+--- a/stock-market-dashboard/public/radar.mjs
++++ b/stock-market-dashboard/public/radar.mjs
+@@ -1,17 +1,10 @@
+ // S1 미리보기 화면 그리기 — 계산은 src/lib/radar.mjs.
+ import { buildRadarView } from "../src/lib/radar.mjs";
+ import { SYNTHETIC_WATCHLIST, syntheticWatchSeries } from "../src/data/syntheticWatchlist.mjs";
++import { $, h } from "./ui.mjs";
+ 
+ const SERIES = syntheticWatchSeries();
+ const state = { date: "2026-11-27", onlyHits: false };
+-const $ = (id) => document.getElementById(id);
+-
+-function h(tag, attrs = {}, ...children) {
+-  const n = document.createElement(tag);
+-  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+-  for (const c of children) if (c != null) n.append(c);
+-  return n;
+-}
+ 
+ function shortDate(d) {
+   return `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+diff --git a/stock-market-dashboard/public/ui.mjs b/stock-market-dashboard/public/ui.mjs
+new file mode 100644
+index 0000000..c76b38c
+--- /dev/null
++++ b/stock-market-dashboard/public/ui.mjs
+@@ -0,0 +1,21 @@
++// 세 미리보기 화면(S3·S1·S4)이 함께 쓰는 DOM 도우미. 화면 그리기만 하고 계산·자료·외부 요청은 없다.
++const SVG_NS = "http://www.w3.org/2000/svg";
++const SVG_TAGS = new Set(["svg", "g", "rect", "text", "title"]);
++
++export const $ = (id) => document.getElementById(id);
++
++// 일반 요소: 자식(글자·요소)을 차례로 붙인다. null·undefined는 건너뛴다.
++export function h(tag, attrs = {}, ...children) {
++  const n = document.createElement(tag);
++  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
++  for (const c of children) if (c != null) n.append(c);
++  return n;
++}
++
++// 트리맵용: svg·g·rect·text·title은 SVG 이름공간으로 만들고, 글자 하나만 넣는다.
++export function el(tag, attrs = {}, text) {
++  const n = SVG_TAGS.has(tag) ? document.createElementNS(SVG_NS, tag) : document.createElement(tag);
++  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
++  if (text != null) n.textContent = text;
++  return n;
++}
+diff --git a/stock-market-dashboard/scripts/serve.mjs b/stock-market-dashboard/scripts/serve.mjs
+new file mode 100644
+index 0000000..5c94574
+--- /dev/null
++++ b/stock-market-dashboard/scripts/serve.mjs
+@@ -0,0 +1,62 @@
++// 합성 미리보기 전용 로컬 서버 — 의존성 없음, 127.0.0.1에서만 연다.
++// 세 화면(S3·S1·S4) HTML에서 시작해 실제로 불러오는 파일(<link>·<script>·import)만 따라가 허용 목록을 만든다.
++// 목록에 없는 경로(저장소 루트, tests/, docs/, NOTICE, 다른 src 파일 등)는 모두 404. 외부 요청·키·자료 저장 없음.
++import { createServer } from "node:http";
++import { readFileSync, existsSync } from "node:fs";
++import { dirname, extname, join, posix, resolve } from "node:path";
++import { fileURLToPath } from "node:url";
++
++const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
++const HOST = "127.0.0.1";
++const ENTRIES = ["/public/index.html", "/public/radar.html", "/public/drafts.html"];
++const TYPES = { ".html": "text/html; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8" };
++
++// 상대 경로만 따라간다. 바깥 주소(http:, //)나 ROOT 밖으로 나가는 경로는 목록에 넣지 않는다.
++export function buildAllowList(root = ROOT, entries = ENTRIES) {
++  const allowed = new Set();
++  const queue = [...entries];
++  while (queue.length) {
++    const url = queue.shift();
++    if (allowed.has(url)) continue;
++    const file = join(root, url);
++    if (!existsSync(file)) throw new Error(`불러오는 파일이 없습니다: ${url}`);
++    allowed.add(url);
++    const text = readFileSync(file, "utf8");
++    const refs = extname(url) === ".html"
++      ? [...text.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]+)"/g)].map((m) => m[1])
++      : extname(url) === ".mjs"
++        ? [...text.matchAll(/^\s*import\s[^"']*["']([^"']+)["']/gm)].map((m) => m[1])
++        : [];
++    for (const ref of refs) {
++      if (!ref.startsWith("./") && !ref.startsWith("../")) continue;
++      const next = posix.normalize(posix.join(posix.dirname(url), ref));
++      if (!next.startsWith("/") || next.includes("..") || !TYPES[extname(next)]) continue;
++      queue.push(next);
++    }
++  }
++  return allowed;
++}
++
++export function createPreviewServer(allowed = buildAllowList(), root = ROOT) {
++  return createServer((req, res) => {
++    const send = (code, body = "", type = "text/plain; charset=utf-8", extra = {}) => {
++      res.writeHead(code, { "content-type": type, "x-content-type-options": "nosniff", "cache-control": "no-store", ...extra });
++      res.end(req.method === "HEAD" ? undefined : body);
++    };
++    if (req.method !== "GET" && req.method !== "HEAD") return send(405, "허용하지 않는 요청입니다.", undefined, { allow: "GET, HEAD" });
++    let path;
++    try { path = decodeURIComponent(new URL(req.url, "http://localhost").pathname); } catch { return send(400, "잘못된 주소입니다."); }
++    if (path === "/" || path === "/public" || path === "/public/") return send(302, "", undefined, { location: "/public/index.html" });
++    if (!allowed.has(path)) return send(404, "미리보기에 쓰지 않는 경로입니다.");
++    send(200, readFileSync(join(root, path)), TYPES[extname(path)]);
++  });
++}
++
++if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
++  const port = Number(process.env.PORT ?? process.argv[2] ?? 8000);
++  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`포트 번호가 맞지 않습니다: ${port}`);
++  const allowed = buildAllowList();
++  createPreviewServer(allowed).listen(port, HOST, () => {
++    console.log(`합성 미리보기: http://${HOST}:${port}/public/index.html (허용 파일 ${allowed.size}개, 이 PC에서만 열림)`);
++  });
++}
