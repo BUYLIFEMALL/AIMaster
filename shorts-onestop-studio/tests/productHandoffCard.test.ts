@@ -91,3 +91,18 @@ test("긴 64자 상품 ID·판번호는 자르지 않고 칩에 그대로(줄바
   const c = handoffCard({ ...base, id, rev: "r1.2" });
   assert.deepEqual(c.meta, ["보낸 곳: AI 상세페이지", `상품 ID: ${id}`, "판: r1.2"]);
 });
+
+test("(h) 서명은 됐지만 이미지가 열리지 않음(onError): 다시 열기 장수·경고에 반영, 이유는 지어내지 않음", () => {
+  const c = handoffCard({ ...base, photos: 6, restore: { total: 6, loaded: 6 }, broken: 2 });
+  assert.equal(c.restoreText, "저장된 상품 정보와 사진 4장을 불러왔습니다.");
+  assert.equal(c.restoreWarn, "저장된 사진 6장 중 2장을 열지 못했습니다. 필요한 사진만 아래에서 다시 골라 주세요.");
+  assert.doesNotMatch(c.restoreWarn, /만료|삭제/);
+  // 서명 실패 1 + 이미지 실패 1 = 2
+  assert.match(handoffCard({ ...base, photos: 5, restore: { total: 6, loaded: 5 }, broken: 1 }).restoreWarn, /6장 중 2장/);
+});
+
+test("(i) 새로 고른 사진의 이미지 실패도 안내, 실패 기록이 없으면 안내 없음(오래된 상태 남지 않음)", () => {
+  assert.equal(handoffCard({ ...base, photos: 3, broken: 1 }).restoreWarn, "고른 사진 3장 중 1장을 열지 못했습니다. 필요한 사진만 아래에서 다시 골라 주세요.");
+  assert.equal(handoffCard({ ...base, photos: 3, broken: 0 }).restoreWarn, "");
+  assert.equal(handoffCard({ ...base, photos: 0, broken: 4 }).restoreWarn, ""); // 사진이 없으면 실패 수도 0으로 자름
+});

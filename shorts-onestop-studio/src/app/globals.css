@@ -668,4 +668,6 @@ h1,h2,h3,p{margin:0}h1{font-size:25px;line-height:1.35;font-weight:750;letter-sp
 .handoff-rights.ok{background:var(--ok-soft);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 35%,transparent)}
 .handoff-rights.warn{background:var(--warn-soft);color:var(--warn);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
 .handoff-jump{min-height:44px;min-width:44px;white-space:nowrap}
+/* 맥미니 검수(2026-11-28): 라이트 --muted가 --surface-2 위에서 4.34:1 → 카드 안 보조 문구·칩만 --fg 쪽으로 진하게(공용 변수는 그대로) */
+.handoff-card .muted,.handoff-card .badge:not(.handoff-rights){color:color-mix(in srgb,var(--muted) 70%,var(--fg))}
 @media(min-width:768px){.handoff-head{flex-direction:row;justify-content:space-between;align-items:flex-start}.handoff-meta{justify-content:flex-end}.handoff-meta .badge{max-width:240px}.handoff-body{grid-template-columns:minmax(0,1fr) auto;gap:14px}.handoff-side{flex-direction:column;align-items:flex-end}}

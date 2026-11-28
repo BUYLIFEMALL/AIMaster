@@ -10,6 +10,8 @@ export type HandoffCardInput = {
   id: string; from: string; rev: string; rights: ProductRights | "";
   photos: number; offer: string; option: string; url: string; desc: string;
   restore: RestoreInfo;
+  /** 서명 주소는 받았지만 미리보기 이미지가 열리지 않은 사진 수(img onError) — 맥미니 검수 지적 2026-11-28 */
+  broken?: number;
 };
 
 export type HandoffCard = {
@@ -35,7 +37,9 @@ export function handoffCard(i: HandoffCardInput): HandoffCard {
   const meta = [i.from ? `보낸 곳: ${i.from}` : "", i.id ? `상품 ID: ${i.id}` : "", i.rev ? `판: ${i.rev}` : ""].filter(Boolean);
   const missing = ([[i.option, "옵션"], [i.url, "판매 주소"], [i.desc, "확정 설명"], [i.offer, "혜택"]] as const).filter(([v]) => !v.trim()).map(([, label]) => label);
   const r = i.restore;
-  const failed = r ? Math.max(0, r.total - r.loaded) : 0;
+  const broken = Math.min(n, Math.max(0, Math.floor(i.broken ?? 0)));
+  const failed = r ? Math.max(0, r.total - r.loaded) + broken : broken;
+  const opened = r ? Math.max(0, r.loaded - broken) : 0;
   return {
     title: i.id || i.from ? "📦 넘겨받은 상품 요약" : "📦 저장된 상품 요약",
     meta,
@@ -47,7 +51,9 @@ export function handoffCard(i: HandoffCardInput): HandoffCard {
       ? { tone: "ok", badge: RIGHTS_BADGE[i.rights], text: `권리 확인됨: ${RIGHTS_LABEL[i.rights]}` }
       : { tone: "warn", badge: "권리 미선택", text: "사진 권리가 아직 선택되지 않았습니다. 아래에서 권리를 고르면 사진 올리기와 자료함 선택이 열립니다." },
     missing,
-    restoreText: !r ? "" : r.total > 0 ? `저장된 상품 정보와 사진 ${r.loaded}장을 불러왔습니다.` : "저장된 상품 정보를 불러왔습니다.",
-    restoreWarn: failed > 0 ? `저장된 사진 ${r!.total}장 중 ${failed}장을 열지 못했습니다. 필요한 사진만 아래에서 다시 골라 주세요.` : "",
+    restoreText: !r ? "" : r.total > 0 ? `저장된 상품 정보와 사진 ${opened}장을 불러왔습니다.` : "저장된 상품 정보를 불러왔습니다.",
+    restoreWarn: failed <= 0 ? ""
+      : r && r.total > 0 ? `저장된 사진 ${r.total}장 중 ${Math.min(r.total, failed)}장을 열지 못했습니다. 필요한 사진만 아래에서 다시 골라 주세요.`
+      : `고른 사진 ${n}장 중 ${failed}장을 열지 못했습니다. 필요한 사진만 아래에서 다시 골라 주세요.`,
   };
 }

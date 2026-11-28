@@ -90,6 +90,8 @@ export function TopicView() {
   const [photos, setPhotos] = useState<{ path?: string; ref?: string; preview: string; name: string }[]>([]);
   // 2026-11-28 상품 요약 카드: 저장본을 다시 열 때 사진을 몇 장 불러왔는지(null = 다시 열기 아님)
   const [restored, setRestored] = useState<RestoreInfo>(null);
+  // 서명 주소는 받았지만 이미지가 열리지 않은 사진(경로·ref 키) — 카드 안내에 반영
+  const [brokenKeys, setBrokenKeys] = useState<string[]>([]);
   const photoArea = useRef<HTMLDivElement>(null);
   const [library, setLibrary] = useState<{ ref: string; title: string; source: string; url: string }[] | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
@@ -107,6 +109,7 @@ export function TopicView() {
   // v1.54 저장한 상품 대본을 열면 상품 정보·사진을 다시 채운다 — 같은 상품으로 다시 만들 수 있게
   async function restoreProduct(d: ShortsScript) {
     const pr = d.product; if (!pr?.name) return;
+    setBrokenKeys([]);
     setProduct({ name: pr.name, points: [...pr.points, "", "", ""].slice(0, 3), offer: pr.offer });
     setExtra(normalizeProductExtra(pr)); setProductFrom(pr.from ?? "");
     setMode("ai"); chooseProductFormat(); setTemplate(d.template ?? "");
@@ -165,7 +168,7 @@ export function TopicView() {
     const got = res.status === "ok" ? res : null;
     if (got) {
       setProduct({ name: got.product.name, points: [...got.product.points, "", "", ""].slice(0, 3), offer: got.product.offer });
-      setExtra(got.extra); setProductFrom(got.from); setRestored(null);
+      setExtra(got.extra); setProductFrom(got.from); setRestored(null); setBrokenKeys([]);
       setTopic(`${got.product.name} 15초 홍보 쇼츠`.slice(0, 120));
       setMode("ai"); chooseProductFormat();
       setMsg({ text: `${got.from ? `「${got.from}」` : "다른 프로그램"}에서 넘긴 상품 정보를 채웠습니다. 장점·혜택을 확인한 뒤 「대본 만들기」를 누르세요.`, ok: true });
@@ -393,7 +396,7 @@ ${productBlock(script.product, script.product)}` });
                   </div>
                   <label>확정한 상품 설명 (선택 — 적은 내용만 사실로 씀)<textarea rows={2} value={extra.desc} maxLength={EXTRA_LIMITS.desc} onChange={(e) => setExtra((x) => ({ ...x, desc: e.target.value }))} placeholder="예: 접으면 18cm, 1회 충전 8시간 사용" /></label>
                   {showHandoffCard({ id: extra.id, from: productFrom, restore: restored }) && (() => {
-                    const c = handoffCard({ id: extra.id, from: productFrom, rev: extra.rev, rights: extra.rights, photos: photos.length, offer: product.offer, option: extra.option, url: extra.url, desc: extra.desc, restore: restored });
+                    const c = handoffCard({ id: extra.id, from: productFrom, rev: extra.rev, rights: extra.rights, photos: photos.length, offer: product.offer, option: extra.option, url: extra.url, desc: extra.desc, restore: restored, broken: photos.filter((ph) => brokenKeys.includes((ph.path ?? ph.ref)!)).length });
                     return (
                       <section className="handoff-card" aria-labelledby="product-handoff-card-title">
                         <div className="handoff-head">
@@ -403,7 +406,7 @@ ${productBlock(script.product, script.product)}` });
                         <div className="handoff-body">
                           <div className="stack" style={{ gap: 6, minWidth: 0 }}>
                             <div className="handoff-thumbs">
-                              {photos.length === 0 ? <span className="handoff-slot" aria-hidden="true" /> : photos.slice(0, MAX_PRODUCT_PHOTOS).map((ph, k) => <span key={ph.path ?? ph.ref} className="handoff-thumb" aria-label={`선택된 상품 사진 ${k + 1}번`}><img src={ph.preview} alt="" /></span>)}
+                              {photos.length === 0 ? <span className="handoff-slot" aria-hidden="true" /> : photos.slice(0, MAX_PRODUCT_PHOTOS).map((ph, k) => <span key={ph.path ?? ph.ref} className="handoff-thumb" aria-label={`선택된 상품 사진 ${k + 1}번`}><img src={ph.preview} alt="" onLoad={() => { const key = (ph.path ?? ph.ref)!; setBrokenKeys((b) => (b.includes(key) ? b.filter((x) => x !== key) : b)); }} onError={() => { const key = (ph.path ?? ph.ref)!; setBrokenKeys((b) => (b.includes(key) ? b : [...b, key])); }} /></span>)}
                               <span className="badge">{c.photoBadge}</span>
                             </div>
                             <small className="muted">{c.photoText}</small>
