@@ -122,4 +122,6 @@
 - issueCouponAction은 DB가 이미 같은 기준이라 넣지 않는다. 시험: `tests/benefit-coupon-points-preflight.test.mjs` 21.
 
 **기타**
-- DB raise 문구에 '손님'이 남아 있다(0038, 0052). 앱 문구는 1e818c1f4에서 처리했다.
+- DB 문구(정정, Master `msg_878d5714acdd`): 0038·0052 원문의 '손님'은 0079 대상이다. 0079는 적용 시점 DB의 함수 정의에서 글자를 바꾼다. 따라서 남아 있다고 세지 않는다. 운영 DB에 0079가 적용됐는지는 확인하지 않았다(미확인). 앱 문구는 1e818c1f4에서 처리했다.
+  - 0079가 바꾸지 않는 단어로 남은 곳은 1건이다. `0113_order_partial_cancel_idempotency.sql:286` `mall_builder_admin_cancel_order_items_v1`의 '주문 고객의 장부를 확인해 주세요.'이다. 앱(`src/lib/order-actions.ts:149`)은 이 오류를 일반 안내로만 바꾸므로 화면에는 나오지 않는다.
+  - 이 문구를 바꾸려면 0114가 먼저 적용돼 있어야 한다. 0114가 이 함수 본문의 sha256을 고정해 확인하기 때문이다.
