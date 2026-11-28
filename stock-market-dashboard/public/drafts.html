@@ -51,10 +51,18 @@ pre { white-space: pre-wrap; word-break: break-word; margin: 0; font-size: 13px;
 .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
 .empty { color: var(--muted); padding: 24px; text-align: center; }
 footer { margin-top: 14px; color: var(--muted); font-size: 13px; }
+.topnav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.topnav a { padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); text-decoration: none; }
+.topnav a[aria-current="page"] { border-color: var(--accent); color: var(--accent); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent); }
 </style>
 </head>
 <body>
 <div class="wrap">
+  <nav class="topnav" aria-label="미리보기 화면 이동">
+    <a href="./index.html">트리맵(S3)</a>
+    <a href="./radar.html">조건 레이더(S1)</a>
+    <a href="./drafts.html" aria-current="page">초안(S4)</a>
+  </nav>
   <header>
     <h1>시황 초안 만들기 <small style="font-weight:400;color:var(--muted)">S4 미리보기</small></h1>
     <label>기준일 <input type="date" id="date" min="2026-08-01" max="2026-12-31"></label>
