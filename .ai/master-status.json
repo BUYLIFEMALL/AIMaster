@@ -1,18 +1,40 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T13:11:53.757Z",
+  "checkedAt": "2026-11-28T13:13:48.483Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "B2B-IT12-COUPON-POINTS-PREFLIGHT-QA",
+      "parent_task_id": "B2B-IT12-COUPON-POINTS-APP-PREFLIGHT",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "쿠폰·포인트 권한 서버 선검사 맥미니 독립 검수",
+      "status": "queued",
+      "delivery": "remote_mailbox_registered_ack_pending",
+      "next": "고정 후보 두 지문, 합성 허용·거부·확인 실패, 기존 계약·회귀 및 타입 검사.",
+      "evidence": "msg_5b1735853304. 실제 DB·SQL·운영·권한 변경·배포 제외."
+    },
+    {
+      "task_id": "B2B-IT12-POINT-POLICY-DOC-CORRECTION",
+      "parent_task_id": "B2B-IT12-COUPON-POINTS-APP-PREFLIGHT",
+      "owner": "CC-B2B-BACK-IT12-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "쿠폰·포인트 두 RPC의 마이그레이션 계약 문서 정정",
+      "status": "queued",
+      "delivery": "remote_reply_accepted_ack_pending",
+      "next": "P4·P1 설계 한 파일에서 0038 원문과 0043d 반영 후 정적 계약, 독립 검수 중 앱 후보, 운영 DB 미확인 상태를 기록.",
+      "evidence": "msg_5e4a3a30129a. 기존 문서 작업본/HEAD blob 559ae1805eacc953feba7bf0337830ca7b73d938 일치, 기존 점유 해제. SQL·운영·배포 없음."
+    },
     {
       "task_id": "B2B-IT12-COUPON-POINTS-APP-PREFLIGHT",
       "parent_task_id": "B2B-IT12-POINT-SETTINGS-APP-PREFLIGHT",
       "owner": "CC-B2B-BACK-IT12-01",
       "reviewer": "CX-QA-01",
       "title": "쿠폰 생성·전환 및 수동 포인트 조정의 고객 권한 서버 선검사",
-      "status": "queued",
-      "delivery": "owner_proposal_accepted_remote_reply_ack_pending",
-      "next": "benefit-actions.ts와 새 모의 테스트 한 파일만. 같은 몰 권한 허용/거부/확인 실패와 설정 회귀·타입 검사 후 미커밋 제출. 직접 발급은 계약 읽기만.",
-      "evidence": "msg_abd2135571e5 → msg_45661ddec8c3. 기존 점유 해제, 기존 파일 작업본 HEAD 일치, 새 파일 부재 확인. 고지 누락 0. 운영·실 DB/SQL·Lab·배포 없음."
+      "status": "ready_review",
+      "delivery": "two_candidate_blobs_verified_mac_qa_dispatched",
+      "next": "맥미니 독립 검수 후 두 경로 로컬 반영 판단. 점유 유지. 기존 쿠폰 직접 발급/포인트 RPC 계약 문서 정정은 별도 작업.",
+      "evidence": "msg_abd2135571e5 → msg_45661ddec8c3. 기존 점유 해제, 기존 파일 작업본 HEAD 일치, 새 파일 부재 확인. 고지 누락 0. 운영·실 DB/SQL·Lab·배포 없음. msg_bc526977b10c. 작성자 새 모의 21/21·회귀 59/59·타입 통과. Master app fc67bdba195b3aef520f016823d5e170d88e90cb/test 4699906ff12a83141d9ad7674ccb00ae2279c97b 및 점유 일치. 0043_staff_accounts.sql 0043d는 두 RPC를 customers로 변환, 운영 DB 미확인. QA msg_5b1735853304."
     },
     {
       "task_id": "BLOG-AUTO-AGENT-DEFAULT-QA",
@@ -42,9 +64,10 @@
       "reviewer": "CX-MASTER-01",
       "title": "매물 알림 v1.48 맥미니 수집 및 카카오 연결 확인",
       "status": "done",
-      "delivery": "owner_reported_user_verified_two_checks",
-      "next": "담당 문서에서 닫힌 요청 상태를 반영. v1.49 배포 묶음과 실제 재발송의 기존 대기 조건 유지.",
-      "evidence": "msg_7fedf63b06a0 22:08 KST 담당 보고. ego 확장 설치·연결·동의 후 수집 정상 종료(12곳 79페이지, 매물 991건, 알림 0건, AI 요약). 상가 카카오 재연결로 두 프로그램 연결 확인. 032318de·87d31907 닫힘은 담당 보고. 코드·커밋 없음. 기존 담당 문서 갱신은 Mac의 같은 활성 터미널에 별도 메시지 msg_afd17e502a09로 전달."
+      "delivery": "owner_reported_live_results_handoff_commit_verified",
+      "next": "담당 인계 갱신 완료. v1.49 배포와 실제 재발송의 기존 대기 조건 유지.",
+      "evidence": "msg_7fedf63b06a0 22:08 KST 담당 보고. ego 확장 설치·연결·동의 후 수집 정상 종료(12곳 79페이지, 매물 991건, 알림 0건, AI 요약). 상가 카카오 재연결로 두 프로그램 연결 확인. 032318de·87d31907 닫힘은 담당 보고. 코드·커밋 없음. 기존 담당 문서 갱신은 Mac의 같은 활성 터미널에 별도 메시지 msg_afd17e502a09로 전달. msg_da90b1327058. aae2684e0 git show --check 및 docs/roles/realty.md·docs/HANDOFF_20261128_REALTY_TO_MAC.md 두 경로 확인. 수집·발송·재연결 반복 없음. 기존 공용 인덱스 잠금은 지속.",
+      "sha": "aae2684e0"
     },
     {
       "task_id": "STOCK-SYNTHETIC-PREVIEW-MAINTENANCE",
