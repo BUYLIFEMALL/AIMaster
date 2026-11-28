@@ -13,7 +13,7 @@
 | `background.js` | 웹 ↔ 내 PC 렌더러(`xyz.buylife.gif_renderer`) 중계만. 허용 출처 검사 → `ext-hello` 응답 → 나머지는 렌더러로 그대로 | 녹화 메시지를 넣으면 이 중계와 분리해야 회귀가 안 남 |
 | 웹 쪽 연결 | `lib/localRenderer.ts`가 `ext-hello`·`ping`·`begin/chunk/end`·`encode`·`release` 사용 | 확장 버전 비교는 `ext-hello` 응답의 `version` |
 | 렌더러 명령 | `host.ps1`/`host.pl`: `ping`·`gif`·`audio`·`loop`·`normalize`·`compress`·`encode` | 회귀 대상 7개 |
-| 기존 화면 녹화(GIF V4) | `components/ScreenRecorder.tsx` + `lib/screenRecord.ts`: 웹 `getDisplayMedia` + `MediaRecorder`, 최대 15초, webm vp9→vp8 | **확장 없이** 회원이 고른 탭을 녹화하는 경로가 이미 있음(아래 §4) |
+| 기존 화면 녹화(GIF V4) | `components/ScreenRecorder.tsx` + `lib/screenRecord.ts`: 웹 `getDisplayMedia`(`audio: false`, 무음) + `MediaRecorder`, 최대 15초, webm vp9→vp8 | **확장 없이** 회원이 고른 탭을 녹화하는 경로가 이미 있음(아래 §4) |
 
 ## 2. 사전 검증 6항목 근거 표
 
@@ -35,7 +35,7 @@
 
 ## 4. 판단이 필요한 발견 — 확장 없이도 되는 경로
 
-- 웹 `getDisplayMedia`는 회원이 크롬 공유 창에서 **다른 탭을 직접 골라** 소리까지 녹화할 수 있다(GIF V4가 이미 쓰는 방식, 권한 추가·확장 갱신 0).
+- 웹 `getDisplayMedia`는 회원이 크롬 공유 창에서 **다른 탭을 직접 골라** 녹화할 수 있다(GIF V4가 이미 쓰는 방식, 권한 추가·확장 갱신 0). **정정(Master `msg_492872ae2afc`)**: 현재 GIF V4 `ScreenRecorder.tsx` 50줄은 `audio: false`라 **지금은 소리 없이 녹화**한다. 탭 소리는 앞으로 `audio`를 요청하도록 바꾸면 가능할 수 있는 정도이며, 현재 동작으로 확인된 것이 아니다(미검증).
 - 차이: 확장 `tabCapture`는 버튼 한 번으로 현재 탭을 바로 잡고, 정해진 스크롤 같은 자동 조작(`scripting`)을 붙일 수 있다. 웹 방식은 회원이 탭 고르기 1번이 더 필요하고 자동 스크롤은 못 한다.
 - 제안: 원스톱 「사이트 화면」 1차는 **웹 `getDisplayMedia` 방식**(기존 V4 사본, 확장·권한 변경 0)으로 시작하고, 자동 스크롤이 꼭 필요할 때만 확장 선택 권한으로 넓힌다. 이 선택은 주인님 승인 내용(같은 확장 + 선택 권한)과 달라지므로 Master 판단 뒤 주인님께 여쭐 항목이다.
 
@@ -44,6 +44,8 @@
 - 대상: 동의한 본인 탭 또는 합성 자료만 — 로컬 `127.0.0.1` 정적 합성 페이지(움직이는 도형 + 1kHz 음, 외부 요청 0). 로그인 사이트는 시험 계정이 직접 로그인한 본인 페이지로 한정, 자동 로그인 없음.
 - 측정: 30초 녹화 1회씩(웹 방식·확장 방식) → `ffprobe`로 해상도·fps·실제 프레임 수(끊김 = 예상 대비 부족 프레임)·소리 유무, 녹화 중 크롬 프로세스 CPU를 PowerShell `Get-Counter`로 1초 간격 평균·최대.
 - 통과 기준(제안): 720p 이상, 끊김 5% 이하, 소리 있음, CPU 평균은 기록만(장비별 차이).
+
+- **Master 결정(`msg_492872ae2afc`)**: 웹 경로 전환은 결정하지 않음. 승인된 「기존 확장 + 선택 권한」 경로와 영상 착수 순서를 유지한다. 이후 사전 검증은 고정 ID 시험판을 GT1의 별도 Chrome 시험 프로필에 격리하는 안으로, MOV-01 점유와 네이티브 호스트 경계 확인 뒤 실제 Windows 확인은 CX-QA-WIN-01이 맡는다.
 
 ## 6. 준비 조건 판정
 
