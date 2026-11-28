@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T09:47:08.475Z",
+  "checkedAt": "2026-11-28T09:55:22.447Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -9,10 +9,10 @@
       "owner": "CC-STOCK-01",
       "reviewer": "CX-MASTER-01",
       "title": "투자자별 순매수의 공식 공급 범위 읽기 검토",
-      "status": "queued",
-      "delivery": "remote_reply_accepted_ack_pending",
+      "status": "running",
+      "delivery": "remote_owner_acknowledged_official_document_scope",
       "next": "공식 공개 문서의 필드·일자·상업 이용 조건만 조사. 부재 시 필터 제외 제안. 실데이터·키·코드·공개 없음.",
-      "evidence": "msg_f5c51dea6445 → msg_edd7e41971fa."
+      "evidence": "msg_f5c51dea6445 → msg_edd7e41971fa. msg_8c26e6a31e0b 수락. 결과 위치 .ai/results/STOCK-D7-INVESTOR-FLOW-OFFICIAL-SOURCES-CC-STOCK-01/RESULT.md. 실제 호출·로그인·신청·키·코드·공개 없음."
     },
     {
       "task_id": "STOCK-D7-KRX-OFFICIAL-READ",
