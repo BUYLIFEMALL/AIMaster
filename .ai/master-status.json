@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T03:40:49.793Z",
+  "checkedAt": "2026-11-28T03:42:45.301Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -39,10 +39,10 @@
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "쇼츠 원스톱 v1.62 배포 순번",
-      "status": "queued",
-      "delivery": "approved_next_slot_orca_queued",
-      "next": "사용자 승인 문맥 확인. SNS 3건 종료 후 대기열 0 및 입력 원본 대조 뒤 운영 빌드 1회. 착수 결과 대기.",
-      "evidence": "msg_92f1a30703f6 배정 → msg_06eddc00f7c1 승인 문맥·현재 v1.61 확인 → msg_8c55e2ddb6e3 순번 해제."
+      "status": "done",
+      "delivery": "production_ready_alias_independently_verified",
+      "next": "운영 배포 완료. 시험 계정으로 로그인한 회원 화면 렌더 검수는 미실행.",
+      "evidence": "msg_92f1a30703f6 배정 → msg_06eddc00f7c1 승인 문맥·현재 v1.61 확인 → msg_8c55e2ddb6e3 순번 해제. → msg_499c03f96db1. dpl_6SJicd9irjaVXMx3VwXUsVpC4AoC 공식 주소 production Ready 직접 확인. 담당자: 배포 1회·로그인 200·운영 JS v1.62·조건부 버전 한 행 갱신·미배포표 a1f163ee4. 시험 계정 회원 화면 실제 렌더 미실행, 기존 GT1 오프라인 렌더 통과는 c4f8b21c7."
     },
     {
       "task_id": "MOV-ONESTOP-V162-GT1-RENDER-QA",
@@ -15407,18 +15407,19 @@
         "예약 12:30 종료 0, 실제 수신 확인. AIF·Threads 공식 별칭 production Ready, Instagram 두 파일 사전 차이 재대조.",
         "2044fe767 설치 파일 해시 대조, GT1 독립 정적 PASS 및 실설치 차단. c4f8b21c7 GT1 실렌더 결과 검토.",
         "블로그 동일 승인 0/4, 실제 정리·재시도·DB 쓰기 대조. 무료 이미지 후보 25b13a71 확정.",
-        "12:30 점검 후 Instagram 공식 별칭 Ready. B2B 후보 21경로 Git 대조와 독립 검수 배정. Realty d70e8b68d·Workspace aa4072139."
+        "12:30 점검 후 Instagram 공식 별칭 Ready. B2B 후보 21경로 Git 대조와 독립 검수 배정. Realty d70e8b68d·Workspace aa4072139.",
+        "원스톱 v1.62 운영 완료 회신 msg_499c03f96db1 및 Vercel 공식 도메인에서 dpl_6SJicd9irjaVXMx3VwXUsVpC4AoC production Ready 직접 확인."
       ],
       "judgment": "준비/전달/검수/공개를 원장에 반영. 타 세션의 공용 점유·변경 보존.",
-      "nextAction": "원스톱 배포 결과와 B2B 맥미니 검수 회수. Windows 격리 환경 및 블로그 안전한 비용 범위 해결.",
-      "unverified": "원스톱 운영 빌드 시작·종료, 엔진 실설치와 두 앱 연결, 블로그 실호출, B2B 후보 시험. Admin Orca 목록은 응답하나 기존 Tester 주소 불일치.",
+      "nextAction": "B2B 맥미니 독립 검수 결과 회수. 엔진 Windows 격리 시험 환경 및 블로그 실호출 비용 조건 확인.",
+      "unverified": "원스톱 로그인 뒤 회원 화면 실사용, 엔진 실설치와 두 앱 연결, 블로그 실호출, B2B 후보 시험. Admin Orca 목록은 응답하나 기존 Tester 주소 불일치.",
       "ownerCoverage": {
         "CC-WORKSPACE-01": "인수 최신 확정, 상위 권한 설계 읽기 msg_351e2484a563 배정.",
         "CC-B2B-BACK-01": "M4-C6 사전 조사 보고, QA037 공간 70 사용자 입력 대기. Lab 이력 별도.",
         "CC-B2B-FRONT-01": "후보 21경로 고정 및 맥미니 독립 검수 배정.",
         "CC-ECOM-01": "25b13a71 범위 반환, 설치판 공개 의존.",
         "CC-BLOG-01": "Sonar 라벨 정정, 부수 호출·저장과 상한 읽기 완료.",
-        "CC-MOVIE-01": "GT1 렌더 통과 후 다음 원스톱 순번 실제 전송.",
+        "CC-MOVIE-01": "GT1 실렌더 PASS와 원스톱 v1.62 운영 Ready 확인. 로그인 뒤 회원 화면 렌더 미검수.",
         "CC-MUSIC-01": "Windows 0.9.2 빌드와 해시 검증. GT1 실설치 차단, 전용 Windows 대상 필요.",
         "CC-REALTY-01": "맥미니 담당 결과 d70e8b68d 검토. 기존 검수 요청 활용.",
         "AG-UI-01": "등록 GT1 주소 미노출. 담당 수락 또는 기존 승인 Lab 확보 후.",
