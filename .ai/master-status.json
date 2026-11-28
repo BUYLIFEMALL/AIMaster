@@ -1,18 +1,29 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T15:06:34.309Z",
+  "checkedAt": "2026-11-28T15:09:18.884Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "FIS-NEXT-UI-RELEASE-AUTHORIZATION",
+      "parent_task_id": "FREE-IMAGE-V116-MODEL-RELEASE",
+      "owner": "CX-MASTER-01",
+      "reviewer": "CX-QA-01",
+      "title": "무료 이미지 차기 화면 후보 승인 범위 확인",
+      "status": "blocked",
+      "delivery": "local_progress_confirmed_no_new_build_scope",
+      "next": "대기열 숫자 고정 수정과 맥미니 재검수, 기존 v1.16 운영 확인 뒤 차기 정확 범위 및 승인 빌드 횟수 확정.",
+      "evidence": "CMD-20261129-001·msg_9aabdfb81ffa→msg_128eb8597ce6. 용량 f0aee199f·작업 모델 배지 32d6d5e88 로컬 인수, 대기열 숫자 수정 중. 기존 v1.16 분리, 신규 빌드·배포 0."
+    },
     {
       "task_id": "B2B-IT12-E12-0083-LAB-PREFLIGHT-READ",
       "parent_task_id": "B2B-IT12-E12-0083-READINESS",
       "owner": "CC-B2B-FRONT-IT12-01",
       "reviewer": "CX-MASTER-01",
       "title": "0083 Lab 대상·메타데이터 읽기 전제 확인",
-      "status": "queued",
-      "delivery": "remote_reply_registered_ack_pending",
-      "next": "Lab 프로젝트와 운영 분리 증명, 기존 승인 읽기 연결에서 0028·profiles.is_admin·0083 적용/이력 확인, 접근 불가 시 해소 담당 보고.",
-      "evidence": "msg_6de1c56b3cad→msg_a7e394957f99, 계정 접근·운영/Lab DB 쓰기·빌드·push 없음. E8 0082 별도."
+      "status": "blocked",
+      "delivery": "documented_lab_target_read_access_unavailable_existing_owner_request",
+      "next": "기존 요청 07b9c050에서 주인님이 승인된 Lab SQL 편집기를 연결하거나 메타데이터 결과 제공. UI에서 AIMaster_dev ref 확인 뒤 0028·profiles.is_admin·0083 이력만 읽고 적용은 별도.",
+      "evidence": "msg_6de1c56b3cad→msg_a7e394957f99, 계정 접근·운영/Lab DB 쓰기·빌드·push 없음. E8 0082 별도. msg_2656aeb63d43, 결과 문서 SHA256 299539091e2042b4818c3f9d6dd92ef95f4fde1f753cd2d6e2d03bfb86f7ce6c 검증. 11-17 Lab 번들 근거 ref rjjtjakljjxsgjelqgek, 이번 접속/실측 0. dev-requests show 기존 관리자 작업 07b9c050 open 재확인. msg_f5104da57fb4에서 기존 요청 재사용/편집기 프로젝트 ref 확인 지시. 운영 접속·쓰기·push 0."
     },
     {
       "task_id": "FIS-QUEUE-MODEL-BADGES-QA",
@@ -46,7 +57,7 @@
       "status": "queued",
       "delivery": "three_runtime_failures_returned_to_existing_owner",
       "next": "32d6d5e88 기준 새 격리 사본. 회원/엔진 전환·숨김·늦은 응답 고치고 같은 화면의 목록 호출 중복 제거. JobsScreen 조회 구간만 점유 해제 후 다섯 번째 경로, 모델 배지 유지. QA 재검수.",
-      "evidence": "msg_11c9c31d7791·msg_d2e3a46eb084, 직접 지시. 01edc0636 기준 4경로와 blob 확인, SHA256 2f18bd2893953fe9d10d2cfef8f080d2c548a6d062d29b71bf259d9967140a4b. 점유 유지, v1.16 제외. msg_22697a6a1483 관련18/18·tsc0, React 합성 2/5. 회원 변경 후 이전 수 잔류 및 B 최초 조회 누락, 숨김 최초 요청, unmount 늦은 응답 뒤 접수 재조회. JobsScreen/메뉴의 독립 목록 폴링도 확인. msg_6d06df198eb1 원 담당에게 전달, 수락 미확인."
+      "evidence": "msg_11c9c31d7791·msg_d2e3a46eb084, 직접 지시. 01edc0636 기준 4경로와 blob 확인, SHA256 2f18bd2893953fe9d10d2cfef8f080d2c548a6d062d29b71bf259d9967140a4b. 점유 유지, v1.16 제외. msg_22697a6a1483 관련18/18·tsc0, React 합성 2/5. 회원 변경 후 이전 수 잔류 및 B 최초 조회 누락, 숨김 최초 요청, unmount 늦은 응답 뒤 접수 재조회. JobsScreen/메뉴의 독립 목록 폴링도 확인. msg_6d06df198eb1 원 담당에게 전달, 수락 미확인. CMD-20261129-001(msg_9aabdfb81ffa) 기존 수정·재검수 지시 유지, 완료 두 항목 재배정 없음. 범위 중계 msg_128eb8597ce6, 담당 수신 미확인."
     },
     {
       "task_id": "FIS-ENGINE-LAYOUT-MATCH-QA-R3",
@@ -99,9 +110,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "등급 직접 쓰기 회수·복귀 초안",
       "status": "queued",
-      "delivery": "acknowledged_paused_for_account_readback",
-      "next": "IT12가 읽기 검수 대기에서 독립 진행 가능해지면 P1 초안만 제출. 0043 및 신규 앱 운영 검수 선행, 정책 적용은 별도 결정.",
-      "evidence": "msg_329fa59e056e→msg_d2b94ad9e78b→msg_58f08307d5dd. 작성 파일·SQL 실행·DB 0, 쿠폰·포인트 표 제안은 별도."
+      "delivery": "owner_confirmed_will_resume_isolated_draft",
+      "next": "같은 IT12 담당이 D:/PDS/_tmp의 회수·복귀 SQL 초안 재개. 문서 수신 및 실제 0043/앱 운영 역할 검수 선행 확인 전 실행 없음.",
+      "evidence": "msg_329fa59e056e→msg_d2b94ad9e78b→msg_58f08307d5dd. 작성 파일·SQL 실행·DB 0, 쿠폰·포인트 표 제안은 별도. msg_cccc14e55d04 재개 예정 회신. 초안/시험 결과는 아직 없음."
     },
     {
       "task_id": "B2B-IT12-0118-PRODUCTION-READBACK",
@@ -110,9 +121,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "B2B v1.18 운영 등급 화면 읽기",
       "status": "waiting_human",
-      "delivery": "assignee_received_unauthenticated_redirect_owner_login_handoff",
-      "next": "주인님이 IT12 ego-lite 작업공간 116에 로그인하고 제어를 돌려주시면 현재 계정의 등급 화면 읽기. 저장·역할 추가 없음.",
-      "evidence": "msg_7473c3a969c2·msg_58f08307d5dd, 로그인 리디렉션 정상. 대상 몰 로그인 검수와 다른 역할은 미확인."
+      "delivery": "logged_in_v118_and_nonstaff_rejection_verified_staff_session_missing",
+      "next": "샘플몰 대표 또는 승인된 시험 직원의 기존 세션을 제공받으면 해당 역할만 읽기. 회수할 추가 역할 없음은 미확인으로 보존. 역할 생성·권한 변경·저장 없음.",
+      "evidence": "msg_7473c3a969c2·msg_58f08307d5dd, 로그인 리디렉션 정상. 대상 몰 로그인 검수와 다른 역할은 미확인. msg_cccc14e55d04. 주인님 직접 로그인 후 플랫폼 v1.18와 샘플몰 비운영사의 정상 권한 거부·500 없음 확인. 작업공간 116 종료. 대표·customers/products 등 직원 역할별 화면은 세션 미제공, 저장 0."
     },
     {
       "task_id": "B2B-IT12-E12-SCREEN-CONNECTION-QA",
@@ -132,9 +143,9 @@
       "reviewer": "CX-QA-01",
       "title": "B2B 0118 앱 3경로 고정판 운영 전환",
       "status": "ready_review",
-      "delivery": "production_aliases_switched_and_catalog_verified_account_read_pending",
-      "next": "IT12 역할별 실제 읽기는 주인님 로그인과 제어 반환 뒤. 비활성/없음 역할은 미확인으로 남기고 운영 저장 없음.",
-      "evidence": "msg_b8b5e118ea7d 독립 통과·msg_d06e25b7698b DB 적용 지시만 확인·msg_5945a5ff191f 인수표. 기준 dpl_89qoayAUDuPJBRz6jspnjrXjnuoU, 0118 적용 유지. 주문 0113/0114 및 다른 변경은 제외. 운영 빌드·DB 쓰기·실계정 검수 미실행. CMD-20261128-041, msg_568cf6de565d 배포만 승인. GT1 고정 v1.17→a4a40acf→d35ad4b1(741개, 정확히 제품 3경로+v1.18 한 줄), Vercel dry 740/740 해시 및 0번 고지 일치. 1회 호스팅 dpl_54qyBQfPaG5ZQAs8ShBhPPhXJ6kw Ready·CLI 주요 함수 icn1·서버 목록 515/515 지문. 목록에 없는 등급 페이지는 파일 조회의 2000 base64문자 접두 일치, 전체 원격 범위 미검증. 두 공식 별칭과 공개 200/200/200/401, 카탈로그 활성 단일 행 v1.17→v1.18 갱신·재확인. 주문 0113/0114·운영 고객 설정 저장·추가 빌드 0. 미배포 문서의 내보낸 기록 00ded136d. 읽기 검수 msg_7473c3a969c2→msg_58f08307d5dd."
+      "delivery": "production_verified_nonstaff_read_pass_remaining_staff_review",
+      "next": "운영 v1.18 유지. 샘플몰 관리자/시험 직원 기존 세션으로 역할별 읽기만 남음. P1 초안 준비 가능, 정책 쓰기 별도.",
+      "evidence": "msg_b8b5e118ea7d 독립 통과·msg_d06e25b7698b DB 적용 지시만 확인·msg_5945a5ff191f 인수표. 기준 dpl_89qoayAUDuPJBRz6jspnjrXjnuoU, 0118 적용 유지. 주문 0113/0114 및 다른 변경은 제외. 운영 빌드·DB 쓰기·실계정 검수 미실행. CMD-20261128-041, msg_568cf6de565d 배포만 승인. GT1 고정 v1.17→a4a40acf→d35ad4b1(741개, 정확히 제품 3경로+v1.18 한 줄), Vercel dry 740/740 해시 및 0번 고지 일치. 1회 호스팅 dpl_54qyBQfPaG5ZQAs8ShBhPPhXJ6kw Ready·CLI 주요 함수 icn1·서버 목록 515/515 지문. 목록에 없는 등급 페이지는 파일 조회의 2000 base64문자 접두 일치, 전체 원격 범위 미검증. 두 공식 별칭과 공개 200/200/200/401, 카탈로그 활성 단일 행 v1.17→v1.18 갱신·재확인. 주문 0113/0114·운영 고객 설정 저장·추가 빌드 0. 미배포 문서의 내보낸 기록 00ded136d. 읽기 검수 msg_7473c3a969c2→msg_58f08307d5dd. msg_cccc14e55d04 로그인 v1.18 및 비운영사 정상 거부. 복귀 조건 없음, 다른 역할 미확인."
     },
     {
       "task_id": "B2B-IT12-0118-PRODUCTION-ACCEPTANCE-PREP",
@@ -17404,7 +17415,7 @@
     {
       "condition": "B2B S70 기존 Lab 읽기 권한 인계",
       "action": "요청함 07b9c050-e904-4812-8ad8-59d1753003b2에서 기존 Lab SQL 편집기를 연결하거나 권한 보유자가 적용 이력·준비 여부를 전달",
-      "recommendation": "0105~0108 이력과 승인 시험 자료 충족 여부만. 실제 업로드 5경로는 담당 확인, 재빌드 시작 없음. 계정·키 원문 제외."
+      "recommendation": "0105~0108 이력과 승인 시험 자료 충족 여부만. 실제 업로드 5경로는 담당 확인, 재빌드 시작 없음. 계정·키 원문 제외. E12 0083 사전 확인은 같은 편집기 인계에서 처리. AIMaster_dev 프로젝트 ref를 확인하고 0028 스키마·profiles.is_admin 칸·0083 객체와 이력 존재만 읽음. 적용·권한 변경 없음."
     },
     {
       "condition": "틱톡 실제 Sandbox 시험 환경 선택",
@@ -20568,7 +20579,7 @@
       "tree": "d35ad4b1696902d22902cd4d8f59b6a2afc42fa1",
       "deployment": "dpl_54qyBQfPaG5ZQAs8ShBhPPhXJ6kw",
       "buildsUsed": 1,
-      "state": "promoted_public_health_pass_account_read_pending",
+      "state": "promoted_public_and_nonstaff_checks_passed_staff_read_pending",
       "rollback": "dpl_89qoayAUDuPJBRz6jspnjrXjnuoU"
     }
   }
