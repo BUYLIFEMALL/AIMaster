@@ -1994,3 +1994,4 @@ AGENT-V232-SHARED-RELEASE-RECORD / Claude-blog(CC-BLOG-01 claude-win-sdp) 등록
 AGENT-V232-SHARED-RELEASE-RECORD / Claude-blog(CC-BLOG-01) 해제: b79893490(6경로, 앱 트리 541e97c9), 공식 ZIP 해시 보존. 빌드·배포·운영 쓰기 0.
 MUSIC-LEVO-LFS-NOTE / CC-MUSIC-01 Claude-music: Master msg_41da43901a55. free-music-studio/docs/IMPROVEMENTS.md 115행 끝 칸만(LeVo LFS 「음악 세션 처리 대기」→ 0.6.1 처리됨 근거). 시작 전 status 0. 제품 코드·버전·배포 0.
 MUSIC-LEVO-LFS-NOTE 해제 / CC-MUSIC-01: 8faa878f7 IMPROVEMENTS 115행 1줄(+1/-1)만, status 0.
+FIS-META-CONSISTENCY-APPLY / CC-ECOM-01 Claude-ebiz 등록(주인님 「진행시켜」, 맥미니 재검수 통과 msg_77c507bd58ec): free-image-studio/src/lib/studio/modelFamilies.ts, src/lib/studio/engineView.ts, tests/familyInfo.test.mjs 3경로만. 격리 패치 98f3eb9b…(0f322c8dd)를 124fa9d38 기준 그대로 반영, 앱 트리 2e557f93 목표. 시작 전 status 0. 버전·빌드·배포 0(미배포 대기).
