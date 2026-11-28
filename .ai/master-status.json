@@ -1,8 +1,19 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T13:40:25.717Z",
+  "checkedAt": "2026-11-28T13:51:21.989Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "MOV-GIF-N1-TEST-FOLDER-RELEASE-PREFLIGHT",
+      "parent_task_id": "MOV-N1-CAPTURE-EXTENSION-ISOLATED-QA",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "다음 GIF ZIP 빌드에서 Windows N1 시험 폴더 제외 확인",
+      "status": "blocked",
+      "delivery": "author_and_tester_reported_master_source_checked",
+      "next": "Windows 검사 종료 및 내부 사본 연결 해제·점유 보고 이후, 다음 승인 빌드 입력에 N1-QA가 없는지 확인. 추적 소스만 쓰는 고정 빌드 후보를 우선 대조. 과거 v1.35 기록 유지.",
+      "evidence": "msg_54696cd144bd·msg_727ba7071e8c. build-local-renderer.mjs의 숨김 이름 필터 직후 readFileSync를 대조. N1-QA는 숨김 이름이 아닌 디렉터리라 공유 작업본에서 ZIP 빌드 실패 위험, .n1-gt1-qa-*는 필터 제외. 두 폴더 모두 추적 경로 아님. 현재 빌드·삭제·새 검수 0."
+    },
     {
       "task_id": "REALTY-SALES-NEXT-RELEASE-PREP",
       "parent_task_id": "REALTY-LISTING-V149-RELEASE",
@@ -43,10 +54,10 @@
       "owner": "CX-QA-01",
       "reviewer": "CX-MASTER-01",
       "title": "주식 합성 미리보기 유지보수 맥미니 독립 검수",
-      "status": "blocked",
-      "delivery": "prepared_remote_terminal_not_found",
-      "next": "Mac Tester 등록 단말이 복귀하면 준비한 범위를 전달. 격리 기존 회귀·화면·합성 산출물 비교·루프백 오류 검수.",
-      "evidence": "msg_d46428e78cf8·9775da5159b96e1beba3072c97f775fc1870cbe6. 최신 MacMini 단말 목록에 CX-QA-01 미표시; Orca 전송 terminal_not_found, 전달 0. msg_52a6787a3341 주인님 지시 전달(독립 검수 뒤 소유자 11경로 적용). 실제 전달 대기·중복 배정하지 않음을 msg_68ea20e00fcd로 회신."
+      "status": "running",
+      "delivery": "owner_new_terminal_reported_direct_start_existing_task",
+      "next": "새 맥미니 단말에서 동일 9775da515 격리 후보 검수. 결과 수신 뒤 Master 판정 및 원 담당의 11경로 공용 적용 여부 결정.",
+      "evidence": "msg_d46428e78cf8·9775da5159b96e1beba3072c97f775fc1870cbe6. 최신 MacMini 단말 목록에 CX-QA-01 미표시; Orca 전송 terminal_not_found, 전달 0. msg_52a6787a3341 주인님 지시 전달(독립 검수 뒤 소유자 11경로 적용). 실제 전달 대기·중복 배정하지 않음을 msg_68ea20e00fcd로 회신. msg_12584e3845bc CX-QA-01이 새 term_e43e1710과 기존 배정에 대한 착수를 보고. Mac 단말 목록 연결 확인. 중복 배정 없음."
     },
     {
       "task_id": "B2B-IT12-COUPON-POINTS-PREFLIGHT-QA",
@@ -123,8 +134,8 @@
       "reviewer": "CX-QA-01",
       "title": "주식 합성 미리보기 지침·화면 공통화·로컬 실행기",
       "status": "ready_review",
-      "delivery": "isolated_patch_checksum_apply_verified_mac_handoff_undelivered",
-      "next": "맥미니 기본 검수 단말 복귀 후 11경로·회귀·화면·루프백 확인. 공용 적용 대기.",
+      "delivery": "isolated_patch_verified_independent_mac_qa_started",
+      "next": "CX-QA-01의 맥미니 독립 검수 수행 중. 결과·지문·회귀를 받은 뒤 원 담당의 11경로 공용 반영 판정.",
       "evidence": "msg_2d608dfce6ad 직접 사용자 착수 보고 → msg_63ab56c22a1f 범위·인수 기준 전달. 기존 데이터·점수·초안·키보드 동작 유지, 127.0.0.1에서 필요한 앱 정적 파일만. 제품 외부 호출·DB·배포 0. 실제 후보 변경·시험 미확인. msg_d46428e78cf8. 결과 커밋 문서/패치 5개, 합본 SHA256 9a1bbeb5f2b89005dad24e860319c95dbe04c099f198c415a14778ed07e8be46와 11경로 적용 가능 대조, 고지 누락 0. 작성자 12 UI 조합 및 내보내기 일치, 기존 node 시험 미실행 보고. Mac 전송 terminal_not_found, 최신 목록에 테스트 단말 없음.",
       "sha": "9775da5159b96e1beba3072c97f775fc1870cbe6"
     },
@@ -263,9 +274,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "N1 선택 권한 녹화와 Windows 네이티브 변환 격리 검수",
       "status": "waiting_human",
-      "delivery": "windows_test_profile_prepared_native_folder_picker_foreground_approval_pending",
-      "next": "Windows Codex-test가 테스트 프로필의 Load unpacked 전경 조작 승인을 받으면 같은 정확 후보로 이어서 검증.",
-      "evidence": "docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md §2·§5 및 5e26427e3. msg_b055f4846ea1·msg_492872ae2afc. GT1 별도 시험 프로필은 계획 단계. 프로그램 설치·시험 프로필 생성·권한 요청·녹화·배포 미실행. msg_dc7393c0ec4f 읽기 준비 수락. 기존 제품·사용자 프로필 변경 없음. msg_6f99f60809f0·msg_fcaf49c993f3. Chrome 공식 screen-capture 서비스 워커 흐름과 후보 팝업 흐름의 차이를 실제 Chrome에서 확인. 사용자 프로필/호스트 변경 및 공개 없음. msg_ab0301f7ba32. 7경로·패치 SHA·LF 고정, 정적/모의 9/9. 별도 Chrome 158·합성 탭 준비. Orca UI가 파일 선택 경로 입력을 거부, 담당이 승인 요청. 실제 브라우저 확장 로드·권한·녹화·Native Messaging 미실행. msg_2823d3e01bb4 영상 담당 직접 지시 보고, msg_95255561d9c3 기존 Windows 검수 1건 유지 통지. 전경 승인은 Windows 담당의 기존 요청 유지."
+      "delivery": "windows_fixed_repo_copy_confirmed_correct_unpacked_reselection_pending",
+      "next": "Windows 시험 프로필에서 저장소 내부 N1-QA 8파일을 다시 선택한 뒤 고정 후보 실기와 결과 회수. 종료/연결 해제 뒤 시험 사본 상태 보고.",
+      "evidence": "docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md §2·§5 및 5e26427e3. msg_b055f4846ea1·msg_492872ae2afc. GT1 별도 시험 프로필은 계획 단계. 프로그램 설치·시험 프로필 생성·권한 요청·녹화·배포 미실행. msg_dc7393c0ec4f 읽기 준비 수락. 기존 제품·사용자 프로필 변경 없음. msg_6f99f60809f0·msg_fcaf49c993f3. Chrome 공식 screen-capture 서비스 워커 흐름과 후보 팝업 흐름의 차이를 실제 Chrome에서 확인. 사용자 프로필/호스트 변경 및 공개 없음. msg_ab0301f7ba32. 7경로·패치 SHA·LF 고정, 정적/모의 9/9. 별도 Chrome 158·합성 탭 준비. Orca UI가 파일 선택 경로 입력을 거부, 담당이 승인 요청. 실제 브라우저 확장 로드·권한·녹화·Native Messaging 미실행. msg_2823d3e01bb4 영상 담당 직접 지시 보고, msg_95255561d9c3 기존 Windows 검수 1건 유지 통지. 전경 승인은 Windows 담당의 기존 요청 유지. msg_727ba7071e8c: 외부 C:/N1TEST 등록은 시험에 사용하지 않음, 실기 0, 저장소 내부 N1-QA 8파일 동일 해시 담당 대조. Master 실제 폴더와 Git 미추적 상태 확인. msg_799d2180ad44 기존 순서 유지 전달."
     },
     {
       "task_id": "MOV-N1-CAPTURE-PREFLIGHT-READ",

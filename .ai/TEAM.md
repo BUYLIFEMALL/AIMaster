@@ -19,7 +19,7 @@
 | Claude-workspace | CC-WORKSPACE-01 | workspace | GT1_Mega · `term_427fd9c2-5d88-4284-bc4d-c1d1228d7a2d` | 이전 담당. 인계 후 휴식 | 인계 b34cfaf33·39639f3b1, 결과 msg_24da05ed9754 |
 | Claude-macworkspace | CC-WORKSPACE-MAC-01 | workspace | MacMini · `term_624b2589-775e-4a85-9f9d-2cbed98b03d3` | 워크스페이스·플래너 편집 및 검수. GT1 실행자는 필요 시 Master 지정 | 이전 확인 msg_f75c8ff6c795·msg_9f5fc726ba09, 현재 등록 단말 재연결 대기 |
 | Claude-realstate | CC-REALTY-01 | realty | GT1_Mega · `term_ab4a3b75-5156-48ab-a115-6c4cc0eebf65` | 이전 부동산 담당. 인계 후 새 작업을 받지 않음 | 사용자 인계, b7b053211·msg_c888bac804f5 |
-| Claude-macrealestate | CC-REALTY-MAC-01 | realty | MacMini · `term_25a63e63-f837-4897-8767-fe0ebe18f150` | 부동산 4개 프로그램의 편집·분석·검수. GT1 실행은 Master 지정 | 인수 수락 msg_e99bcc354566, 확정 msg_343e44d89561 및 문서 3cc6158fe. 현재 주소 유지 msg_c30382471572 |
+| Claude-macrealestate | CC-REALTY-MAC-01 | realty | MacMini · `term_bf224b27-281a-437f-bc8f-be490c9df25d` | 부동산 4개 프로그램의 편집·분석·검수. GT1 실행은 Master 지정 | 인수 수락 msg_e99bcc354566, 확정 msg_343e44d89561 및 문서 3cc6158fe. 이전 주소 msg_c30382471572·새 단말 보고 msg_d4091cc9a9c2 |
 | Claude-video | CC-MOVIE-01 | video | GT1_Mega · `term_04e0c718-197d-4bdc-9f03-5fb778e32edd` | 영상·GIF·MVS. 블로그 인계 완료 후 영상 복귀 | 현재 영상 단말 인수 msg_429fd95eb236. MVS 첫 결과 msg_1b70fd188106 |
 | Claude-macb2bfront | CC-B2B-FRONT-01 | mall-design-builder | MacMini · `term_59308f82-5664-4e8c-886a-39ea4036cd7b` | B2B 프런트·디자인 빌더. GT1 Codex-b2bfront는 Windows 협업과 인계 이력 | 수락 msg_bb44ecfcca09, 보존 4파일·시험 16/16 msg_6529edbbd833, 업무 범위 ACK msg_88ec294366ac, 현재 등록 단말 재연결 대기 |
 | Codex-backend | CC-B2B-BACK-01 | mall-builder | GT1_Mega · `term_8a05745c-df51-4f91-bdf7-185177c4395a` | B2B 백엔드. 현재 B2B 공통 변경의 Architect, 별도 권한·결제 검수 | 0114 26/26, 전달본 msg_464cc2827123. Mac 인계 문서 준비 msg_6309a2ef961f. 기존 점유·실행 담당 유지, 현재 등록 단말 재연결 대기 |
@@ -28,7 +28,7 @@
 | IT12-b2bbackend | CC-B2B-BACK-IT12-01 | mall-builder | Mini_IT12 · term_08d0d5d9-a2a3-48f9-8f68-aa3a2096b087 | B2B 몰 관리자·백엔드. 직원·등급 권한 계약, 범위는 작업마다 등록 | 최종 이름 정정 msg_739ab8df76fb, Master msg_c0bd3cffdcc6, 수락·결과 msg_e2384772c9b4 |
 | agy-design | AG-UI-01 | design | GT1_Mega · `term_4507f606-2ebd-4a6f-88d1-9ceeb441246b` | 프런트·백엔드 디자인, UI·접근성, 프로그램 검수·개선 제안 | 역할 유지, 등록 Orca 단말 미연결. 기존 AGY 대화 재개로 원스톱 디자인 결과 확인 |
 | Codex-test (GT1 이전 등록) | CX-QA-GT1-01 | tester-win | GT1_Mega · `term_f32f43b2-f62e-4153-a1da-369d33089b7a` | Windows 전용 독립 검수 이전 기록 | 현 작업 연락처는 아래 GT1 Codex-Test 행 |
-| Codex-mactest | CX-QA-01 | mac-mini | MacMini · `term_2fdeb224-7ad6-496e-b231-fd85571af95a` | 프로그램 기본 테스트·버그 재현 및 디버깅·기능 개선 제안 총괄. macOS/APFS 검수 | 주인님 지시·현 단말 개명 msg_b6ac004a6cd4 및 역할 ACK msg_d3533ddea78c |
+| Codex-mactest | CX-QA-01 | mac-mini | MacMini · `term_e43e1710-f58d-4c97-95d3-eb5ffc11dc68` | 프로그램 기본 테스트·버그 재현 및 디버깅·기능 개선 제안 총괄. macOS/APFS 검수 | 주인님 지시·개명 msg_b6ac004a6cd4·역할 ACK msg_d3533ddea78c·새 단말 착수 msg_12584e3845bc |
 | Codex-test | CX-QA-ADMIN-01 | AdminPC | Admin · `term_242181ec-c1d6-43d5-854e-c69be3ccb247` | 이미지·영상·음악의 고부하 렌더 실기 및 그 범위의 검수·디버깅. 지정 브라우저 ego lite | 현재 단말 직접 확인 msg_de79b04442c9, 역할 공지 수신 msg_0e1c2ecfecdc |
 | Claude(Support) | CC-SUPPORT-01 | support | GT1_Mega | 주인님 직접 지시와 키트 전담 | 현재 단말 미확인. 기존 범위·점유 유지 |
 | Codex-Test | CX-QA-WIN-01 | tester-win | GT1_Mega · `term_13a58427-01af-4320-becb-0a1915e0be8b` | Windows에서만 필요한 GUI·설치·데스크톱 및 해당 장비 전용 실행 검수 | msg_de6f586f5903 개명·연결 확인, 주인님 2026-11-28 Windows 전용 지시 |
