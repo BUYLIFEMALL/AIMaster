@@ -9,6 +9,8 @@
 - 공통 원칙·배포 관문: 루트 `AGENTS.md`·`AI_TEAM_RULES.md`·[EXTENSION_RELEASE_RULES.md](../EXTENSION_RELEASE_RULES.md) 준수(긴급 오류 외 묶음 배포, 확장 포함 시 `programs.version`·`extension_version`·ZIP 일치 검증)
 - 마지막 갱신: 2026-11-27 (`agy-win-design` — Q-05 `threads-content-ops` 격리 브라우저 375px·ARIA 실측 및 `edf37150f` 3경로 4/4 탭 0px 고정, `AGY-Q-07` `ai-doc-chatbot/src/proxy.ts` 격리 패치 22/22 PASS 제출)
 
+현재 등록 Orca 주소는 활성 단말 목록에 없습니다. 기존 AIMaster Antigravity 대화를 재개해 원스톱 상품 카드의 375px 디자인 명세를 회수했습니다. 새 배정 전 실제 전달 경로를 확인합니다. [담당 재배정 인수인계](../../.ai/handoffs/HANDOFF_20261128_ROLE_ROSTER_RECONCILIATION.md)를 참고합니다.
+
 ## 역할 수행 원칙 `[역할: AGY — 디자인·UI]`
 디자인과 UI 구현 담당자로서 공통 규칙, 최신 작업 배정, 공통 API·데이터 계약을 준수하며 아래 13개 기준을 따른다.
 1. 서비스 목적, 대상 사용자, 브랜드 기준, 기존 화면을 확인한다.
