@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T12:27:04.627Z",
+  "checkedAt": "2026-11-28T12:29:58.533Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -9,10 +9,11 @@
       "owner": "CC-STOCK-01",
       "reviewer": "CX-QA-01",
       "title": "기존 주식 합성 화면 세 곳의 탐색 연결",
-      "status": "queued",
-      "delivery": "same_owner_synthetic_only_assignment_registered",
-      "next": "세 HTML의 상대 링크·현재 화면 표시·키보드 이동만, 기존 index 기본과 S3→S1→S4. 점유 확인·해시·격리 패치 및 회귀 근거. 기존 데이터·점수·실사용 그대로.",
-      "evidence": "msg_9b4c48782b4f → msg_d018621e82e1. 수정 전 관련 세 작업본 blob=HEAD. 외부·키·DB·배포 0."
+      "status": "ready_review",
+      "delivery": "exact_three_path_patch_verified_mac_review_requested",
+      "next": "맥미니 격리 사본에서 세 링크의 키보드·현재 화면·좁은 폭·대비와 미리보기 내용을 독립 확인. 공용 반영은 판정 후.",
+      "evidence": "msg_9b4c48782b4f → msg_d018621e82e1. 수정 전 관련 세 작업본 blob=HEAD. 외부·키·DB·배포 0. msg_aeae00a891ac·5d2e03c2f. Master 패치 SHA-256 0a9897f43e653688dca1667df896abe95b2ec95be5b55fdaa86b2ed91a98d528, apply --check, 각 HTML 8줄 추가·삭제 0, 원본 세 blob=HEAD 대조. 작성자 로컬 키보드 이동 3경로·내용 유지 보고, node 시험 미실행 및 화면 캡처 시간 초과. msg_e4f1fcfe2532 맥미니 요청.",
+      "sha": "5d2e03c2f"
     },
     {
       "task_id": "STOCK-SYNTHETIC-WEB-SCOPE-READ",
