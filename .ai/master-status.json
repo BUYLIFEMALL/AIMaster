@@ -1,18 +1,53 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T07:04:15.832Z",
+  "checkedAt": "2026-11-28T07:09:46.544Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "MOV-ONESTOP-PRODUCT-HANDOFF-CARD-QA",
+      "parent_task_id": "MOV-ONESTOP-PRODUCT-HANDOFF-CARD-IMPLEMENT",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "원스톱 상품 카드 375px·접근성 독립 검수",
+      "status": "queued",
+      "delivery": "orca_remote_accepted_ack_pending",
+      "next": "기존 Mac 검수 순서 유지. 합성 사진 6개·64자 ID·권리·다시 열기, 375px 넘침, 키보드와 테마 대조. 실회원 자료 없음.",
+      "evidence": "msg_e18974c86468 접수. 구현 커밋 6경로, 담당 169/169·타입.",
+      "sha": "d845dc2eb"
+    },
+    {
+      "task_id": "B2B-E8-FRONT-LOCAL",
+      "parent_task_id": "B2B-FRONT-E8-E12-PLAN",
+      "owner": "CC-B2B-FRONT-01",
+      "reviewer": "CX-QA-01",
+      "title": "E8 예약 게시 프런트 격리 화면·순수 검증",
+      "status": "queued",
+      "delivery": "orca_remote_accepted_ack_pending",
+      "next": "5차 템플릿 이후 비점유 경로. 7조각 스냅샷, 서울 시각, 기본값 5건·90일, 취소·키 없음·실패를 모의로 검수. DB·등록·배포 없음.",
+      "evidence": "msg_1f93c8e6e5ed 접수. 계약 검토 msg_a79ee678047b와 별도."
+    },
+    {
+      "task_id": "B2B-E8-BACKEND-CONTRACT-REVIEW",
+      "parent_task_id": "B2B-FRONT-E8-E12-PLAN",
+      "owner": "CC-B2B-BACK-MAC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "E8 예약 게시 서버 계약 읽기 검토",
+      "status": "queued",
+      "delivery": "orca_remote_accepted_ack_pending",
+      "next": "기존 몰 작업의 실행 간격·스토어 격리·예약/취소 경합·1회 게시와 이력이 원자적인지 검토. 이름·번호·한도는 제안, DB·cron 쓰기 없음.",
+      "evidence": "GT1 등록 단말 stale, 기존 Mac 백엔드 역할 및 연결 확인. msg_a79ee678047b 접수."
+    },
     {
       "task_id": "MOV-ONESTOP-PRODUCT-HANDOFF-CARD-IMPLEMENT",
       "parent_task_id": "MOV-ONESTOP-PRODUCT-HANDOFF-CARD-DESIGN",
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-QA-01",
       "title": "쇼츠 원스톱 상품 카드 구현",
-      "status": "queued",
-      "delivery": "orca_live_terminal_accepted_ack_pending",
-      "next": "TopicView 및 국소 스타일·시험만, 기존 사진/권리·소유권과 운영 요건 보존. 375px와 상태 검수.",
-      "evidence": "AGY 설계 수락 → msg_c18279e6fe4c 구현 전달 접수."
+      "status": "ready_review",
+      "delivery": "worker_returned_fixed_six_path_commit_verified",
+      "next": "맥미니 브라우저 375px·라이트/다크·키보드 독립 검수. 기존 공용 메시지 role=status의 실제 동작 확인.",
+      "evidence": "msg_c18279e6fe4c → msg_fdc7c3bf1e25. 고정 d845dc2eb의 6경로·앱 트리 38d11c5e4adde38d1ef2b11eebe3bf32ce6e0366 Master 대조. 담당 169/169·타입·고지. 미배포.",
+      "sha": "d845dc2eb"
     },
     {
       "task_id": "MUSIC-REMIX-UPLOAD-413-QA",
@@ -1149,8 +1184,8 @@
       "title": "B2B 예약 게시·본사 템플릿 추가 기획",
       "status": "running",
       "delivery": "owner_plan_started_reported",
-      "next": "E8과 E12 계획 제출, E12 DB 예약은 백엔드와 조정하고 Lab부터 검토. 운영 적용 없음.",
-      "evidence": "msg_a4ece5227ff0 프런트 보고. 배포 후보 확인과 별도."
+      "next": "E8 작업 초안 열람 완료. 서버 계약 읽기와 독립인 화면·순수 검증을 분리 배정. E12 계획은 기존 범위로 진행.",
+      "evidence": "msg_a4ece5227ff0 → msg_e4c60906f051. mall-builder/docs/PLAN_20261128_E8_SCHEDULED_PUBLISH.md 미커밋 실제 파일 SHA-256 B2F5B973A04BE934568D709CFCFB4E5F1DDF47267669257FBB98B86B81B31298. 카탈로그 활성 v1.17."
     },
     {
       "task_id": "B2B-FRONT-E13-PUBLIC-DIRECTION",
