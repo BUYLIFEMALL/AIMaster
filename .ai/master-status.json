@@ -1,8 +1,19 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T09:01:32.188Z",
+  "checkedAt": "2026-11-28T09:12:15.237Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "ECOM-IT12-SDP-V151-RELEASE-PREFLIGHT",
+      "parent_task_id": "ECOM-IT12-SDP-LOGIN-SMOKE-PREP",
+      "owner": "CC-ECOM-IT12-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "상품상세 v1.51 다음 배포 입력과 복귀 기준 읽기 대조",
+      "status": "running",
+      "delivery": "remote_owner_acknowledged_read_only_scope",
+      "next": "운영 v1.50 기준 d65acdff7과 후보 트리 338a29b7c5303634b77deecc0248df1870d9bc01. 069a13479 세 제품 경로·추가 버전 경로·고지·위젯·롤백을 기존 시험과 대조. 빌드와 운영은 별도.",
+      "evidence": "msg_b5013a8faf44 → msg_ec5a1e0d374a → msg_c4dea3b66e3d. 제출 예정 .ai/results/ECOM-IT12-SDP-V151-RELEASE-PREFLIGHT-CC-ECOM-IT12-01.md. 작업 파일 세 블롭 HEAD 일치, GT1 배포 담당 유지."
+    },
     {
       "task_id": "STOCK-D7-EXTENSION-CONTRACT-PREFLIGHT",
       "parent_task_id": "STOCK-D6-DISCLOSURE-SOURCE-PREFLIGHT",
@@ -81,7 +92,7 @@
       "status": "done",
       "delivery": "owner_read_only_result_and_master_redirect_verified",
       "next": "현재 운영 v1.50의 로그인 직후 복귀는 지정 시험 회원 로그인 대기. 후보 069a13479는 후속 승인 배포에 포함.",
-      "evidence": "msg_8e5c3ce0dda8 → msg_7e405caa4f17 → msg_93aab033649b. msg_5ff3e26afa49, .ai/results/ECOM-IT12-SDP-LOGIN-SMOKE-PREP-CC-ECOM-IT12-01.md. v1.50 기준 d65acdff7 담당 대조. Master 합성 GET 307, 두 쿼리 보존."
+      "evidence": "msg_8e5c3ce0dda8 → msg_7e405caa4f17 → msg_93aab033649b. msg_5ff3e26afa49, .ai/results/ECOM-IT12-SDP-LOGIN-SMOKE-PREP-CC-ECOM-IT12-01.md. v1.50 기준 d65acdff7 담당 대조. Master 합성 GET 307, 두 쿼리 보존. msg_b5013a8faf44 담당 완료 보고 및 다음 작업 요청. 기존 운영 v1.50 실로그인은 대기."
     },
     {
       "task_id": "MOV-ONESTOP-V163-RELEASE-PREFLIGHT",
