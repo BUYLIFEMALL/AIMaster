@@ -1,8 +1,41 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T12:29:58.533Z",
+  "checkedAt": "2026-11-28T12:33:44.650Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "ECOM-IT12-SDP-GIF-ROUNDTRIP-SCOPE-READ",
+      "parent_task_id": "MOV-GIF-V135-RELEASE",
+      "owner": "CC-ECOM-IT12-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "GIF·WebP 상세페이지 왕복 검수 자료 범위 읽기",
+      "status": "queued",
+      "delivery": "remote_mailbox_registered_ack_pending",
+      "next": "수신 코드와 인수인계를 읽어 시험 상품·계정·GIF/WebP 경계와 승인 선행조건 표. 기존 로그인 복귀와 무료 이미지 업무 분리.",
+      "evidence": "msg_81d97bcb66bc → msg_68f88b1dbf6f. 실로그인·첨부·운영·제품 수정·비용 0."
+    },
+    {
+      "task_id": "B2B-IT12-POINT-SETTINGS-APP-PREFLIGHT",
+      "parent_task_id": "B2B-IT12-POINT-SETTINGS-POLICY-READ",
+      "owner": "CC-B2B-BACK-IT12-01",
+      "reviewer": "CX-QA-01",
+      "title": "포인트 설정의 기존 고객 권한 서버 선검사",
+      "status": "queued",
+      "delivery": "registered_two_path_local_candidate_after_user_direction_report",
+      "next": "benefit-actions.ts의 지정 저장 경로와 기존 benefit-point-rates.test.mjs 두 경로만. 정상 저장 보존 및 거부·조회 실패 합성 회귀와 타입, 고정 후보 지문.",
+      "evidence": "msg_efe6e2f48724 → msg_29c5c481b1b8. 두 경로 Master blob=HEAD, 이전 0118 점유 종료. 쿠폰·조정·정책·실 SQL/DB·Lab·배포 제외."
+    },
+    {
+      "task_id": "MOV-ONESTOP-M1-EFFECT-READ",
+      "parent_task_id": "MOV-M1-EXISTING-COVERAGE-READ",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "원스톱 쉼 컷 적용 효과 읽기 비교",
+      "status": "queued",
+      "delivery": "terminal_mailbox_registered_ack_pending",
+      "next": "허가된 기존 로컬 자료로 길이와 절감, 미미할 때 보류 기준 표. AVS와 다른 영상 대기 작업 보존.",
+      "evidence": "msg_dd6976c3808d → msg_325357ca5a57. 로컬 합성/허가된 로컬 표본, 결과 문서 외 운영·렌더·코드·비용 0."
+    },
     {
       "task_id": "STOCK-SYNTHETIC-NAVIGATION-CANDIDATE",
       "parent_task_id": "STOCK-SYNTHETIC-WEB-SCOPE-READ",
@@ -17042,6 +17075,39 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
+      "at": "2026-11-28T12:33:44.650Z",
+      "timezone": "Asia/Seoul",
+      "trigger": "21:30 KST Windows 정기 점검 및 담당 후속 요청",
+      "scope": "21:01 실제 점검 이후 Orca·Git·요청함·신규와 미추적 결과·인수인계, 20개 카테고리와 점검 표시 11역할의 점유·검수·승인·미배포 대조.",
+      "evidence": "msg_2200af8afce7 예약 종료 0·기존 Master 수신. 체크포인트 rev103 seq1191·12역할·109배정·26 사람 항목. Orca 31(19 성공·1 실패·11 비감독), Master 요청함 0. 신규 결과 399b47efe·92d9ad90f·19cfc48ee·5d2e03c2f와 0af9dbe59·376e00922 일치.",
+      "judgment": "음악 v1.66 운영 확인, SNS 결과 등록과 Threads v1.38 운영 범위 확인, B2B 등급·주식 S1 수락. E12 남은 한 보완 및 주식 탐색 독립 검수 대기. 영상·IT12 백엔드·이커머스에 독립된 좁은 후속을 배정. 무료 이미지 기존 발송 미처리 및 공용 잠금 승인 대기.",
+      "nextAction": "주식 맥미니 검수·IT12 E12와 포인트 보완·영상 효과 표와 이커머스 자료 접수. GT1 후보 수락과 검수 결과 뒤 무료 이미지 v1.16 순번. 승인된 범위 밖 운영 변경 대기. 다음 22:00 KST.",
+      "unverified": "GT1 무료 이미지 착수·0.9.1 장비, E12 실제 DB/Lab, 음악 실제 회원 업로드, SNS 실발행 3조건, 영상 유료 요청별 승인 및 AVS 렌더 준비, 공용 잠금 전체 장비 상태.",
+      "ownerCoverage": {
+        "CC-WORKSPACE-01": "v1.69 운영 결과 수락 유지. 바뀐 실제 업로드 보고 없음. 기존 시험계정 업로드·플래너 배포 승인 대기.",
+        "CC-B2B-BACK-01": "M3 수락 증거 추가 없음. 맥 백엔드 0114 미배포와 IT12 0118·등급은 각각 기존 검수·Lab 선행 순서.",
+        "CC-B2B-FRONT-01": "E8·5차 원래 파일과 점유 보존. IT12 E12의 저장 계약 및 접합 선행. Mac 기존 단말 전달 미확인.",
+        "CC-ECOM-01": "25b13a71 기존 메시지 미처리 접근 확인, 수락과 실제 실행 미확인. 고정 후보 시험 증거 뒤 v1.16 별도.",
+        "CC-BLOG-01": "블로그 개별 격리 후보 큐 유지. 실계정 로그인·제공자 범위 미확인, 유료 실호출 추가 없음.",
+        "CC-MOVIE-01": "기존 M1과 A6 정상·중복 검수 결과 보존. 원스톱 효과 읽기 배정, AVS·N1·유료·사용자 클릭 조건 대기.",
+        "CC-MUSIC-01": "v1.66 승인 1회 운영 Ready·alias·카탈로그 확인. 회원 실업로드·Suno 호출 미실시. 기존 리믹스 통합 DB 조건 유지.",
+        "CC-REALTY-01": "기존 세션 유지 인수인계 대조. 카카오 사용자 재연결·알림 v1.49 배포 실발송 보고 없음.",
+        "AG-UI-01": "이전 A3 합성·정적 검수 유지. 실제 Lab·직원·375px 검수 선행. 기존 AGY 역할과 대체 배정 금지.",
+        "CX-QA-01": "등급 49/49, 주식 S1 48/48·330개, E12 90/90 수신. 주식 탐색 후보 검수 요청.",
+        "CC-SNS-01": "웹툰 v1.35·INSTA v1.77 근거와 6개 읽기 결과 수락. Threads v1.38 운영 alias 확인, 저장소 차이 별도. 실게시·인덱스 승인 대기.",
+        "CC-SUPPORT-01": "사용자 직접 지시 전담. 이번 점검 새 지시 없음.",
+        "CX-QA-WIN-01": "0118 로컬 격리 36항목 완료·컨테이너 원복.",
+        "CC-STOCK-01": "S1 수락 및 합성 탐색 후보 5d2e03c2f 지문·구조 확인. 맥미니 검수 뒤 통합.",
+        "CC-ANALYSIS-01": "AIF 서버 파생안 15개 합성 계획 검토 완료, 실제 환경·비용 확인 별도.",
+        "CC-B2B-FRONT-IT12-01": "E12 90/90·타입, 팝업 값 계약 보완 요청. 실제 Postgres·E8 접합은 대기.",
+        "CC-B2B-BACK-IT12-01": "등급 후보 49/49와 0af9dbe59 확인, 새 포인트 서버 선검사 두 경로 배정.",
+        "CC-ECOM-IT12-01": "GIF·WebP 수신 시험 상품 범위 읽기 배정. 회원 로그인·배포·무료 이미지 원래 담당 유지.",
+        "CC-REALTY-MAC-01": "로컬 재발송과 기본 시험 178/178, 배포 사전 검토 완료.",
+        "CC-QA-ADMIN-01": "0.9.2 설치·실기 통과, 실제 확인창만 기존 ego lite 제어 반환 대기.",
+        "CX-QA-ADMIN-01": "Admin 0.9.2 설치·실기 및 주인님 확인창 확인 완료 보고."
+      }
+    },
+    "previousInspection": {
       "at": "2026-11-28T12:01:21.804Z",
       "timezone": "Asia/Seoul",
       "trigger": "21:00 KST Windows 정기 점검",
@@ -17050,39 +17116,6 @@
       "judgment": "신규 담당 보고·검수·미등록 인수인계 없음. 무료 이미지 후보 기존 발송은 미처리, E12 보완 및 맥미니 등급·주식 결과 대기. 기존 대기/미배포 유지. 추가 실행·재발송·중복 배정 없음.",
       "nextAction": "GT1 기존 후보 시험 착수·결과 도착 뒤 v1.16 순번. IT12 E12 보완과 맥미니 등급·주식 결과를 해당 배정에서 접수. 인덱스 승인 뒤 백업과 작업 종료 재확인. 다음 21:30 KST.",
       "unverified": "무료 이미지 실제 시험·Windows 0.9.1 검수 장비, E12 실제 DB/Lab, 맥미니 두 결과, 공용 잠금 생성자와 전체 원격 작업 종료. 기존 계정·비용·운영 제약 유지.",
-      "ownerCoverage": {
-        "CC-WORKSPACE-01": "v1.69 운영 결과 수락 유지. 바뀐 실제 업로드 보고 없음. 기존 시험계정 업로드·플래너 배포 승인 대기.",
-        "CC-B2B-BACK-01": "M3 수락 증거 추가 없음. 맥 백엔드 0114 미배포와 IT12 0118·등급은 각각 기존 검수·Lab 선행 순서.",
-        "CC-B2B-FRONT-01": "E8·5차 원래 파일과 점유 보존. IT12 E12의 저장 계약 및 접합 선행. Mac 기존 단말 전달 미확인.",
-        "CC-ECOM-01": "25b13a71 기존 메시지 미처리 접근 확인, 수락과 실제 실행 미확인. 고정 후보 시험 증거 뒤 v1.16 별도.",
-        "CC-BLOG-01": "블로그 개별 격리 후보 큐 유지. 실계정 로그인·제공자 범위 미확인, 유료 실호출 추가 없음.",
-        "CC-MOVIE-01": "N1 읽기 검토 결과 9df4e7333 수락. GIF V4 현재 무음. 영상 대기 순서와 파일 점유가 해소되면 GT1 별도 Chrome 시험 프로필로 진행.",
-        "CC-MUSIC-01": "무료음악 v1.77과 엔진 0.9.2 운영 증거 유지. 리믹스 v1.66과 Animagine 실기 별도.",
-        "CC-REALTY-01": "기존 세션 유지 인수인계 대조. 카카오 사용자 재연결·알림 v1.49 배포 실발송 보고 없음.",
-        "AG-UI-01": "이전 A3 합성·정적 검수 유지. 실제 Lab·직원·375px 검수 선행. 기존 AGY 역할과 대체 배정 금지.",
-        "CX-QA-01": "맥미니 E12 판 교체의 89/89·타입 유지. 등급 및 주식 순차 검수 결과와 기존 사용자 단계 대기.",
-        "CC-SNS-01": "INSTA v1.77 운영 근거 유지. 실제 발행 계정·공개 범위 및 웹툰 기존 제한. 인덱스 읽기 보고 확인.",
-        "CC-SUPPORT-01": "사용자 직접 지시 전담. 이번 점검 새 지시 없음.",
-        "CX-QA-WIN-01": "0118 로컬 격리 36항목 완료·컨테이너 원복.",
-        "CC-STOCK-01": "순매수 문구 2개 커밋 확인, 맥미니 3순위 검수 결과 대기.",
-        "CC-ANALYSIS-01": "AIF 서버 파생안 15개 합성 계획 검토 완료, 실제 환경·비용 확인 별도.",
-        "CC-B2B-FRONT-IT12-01": "E12 기존 저장 경계 보완 배정 유지. 수정본 지문과 회귀 근거 대기.",
-        "CC-B2B-BACK-IT12-01": "등급 권한 후보 3지문과 점유 확인, 맥미니 2순위 검수 결과 대기.",
-        "CC-ECOM-IT12-01": "IT12 기존 엔진 미설치 결과 수락. Windows 호환 실검수는 별도.",
-        "CC-REALTY-MAC-01": "로컬 재발송과 기본 시험 178/178, 배포 사전 검토 완료.",
-        "CC-QA-ADMIN-01": "0.9.2 설치·실기 통과, 실제 확인창만 기존 ego lite 제어 반환 대기.",
-        "CX-QA-ADMIN-01": "Admin 0.9.2 설치·실기 및 주인님 확인창 확인 완료 보고."
-      }
-    },
-    "previousInspection": {
-      "at": "2026-11-28T11:31:26.987Z",
-      "timezone": "Asia/Seoul",
-      "trigger": "20:30 KST Windows 정기 점검",
-      "scope": "직전 실제 점검(20:02 KST) 이후 Orca·Git·요청함·결과/인수인계 및 20개 카테고리 작업표와 점검 표시 11역할의 점유·검수·승인·미배포·직접 지시 대조.",
-      "evidence": "msg_0bc58150f066 창 추가 없이 기존 Master 접수, 예약 종료 0. 체크포인트 rev103 seq1187·12역할·109배정·27 사람 항목. Orca 31(19 성공/1 실패/11 비감독). 대기 Master 요청 0. 신규 결과 문서 1개 9df4e7333은 2991f958c에서 수락된 N1 정정과 일치.",
-      "judgment": "N1 사전 검토 수락 유지. 이후 새 담당 보고나 미등록 인수인계 없음. GT1 후보 메시지 미처리, 맥미니 E12 이후 등급·주식과 E12 교정 회신 없음. 기존 승인·점유·사용자 작업 유지, 신규 배정 및 중복 시험 없음.",
-      "nextAction": "GT1의 후보 수락과 시험 증거, IT12 E12 교정, 맥미니 등급·주식 결과가 오면 기존 배정에서 처리. N1은 기존 영상 순서·별도 프로필의 네이티브 호스트 준비 뒤 재개. 공용 인덱스 승인 대기. 다음 21:00 KST.",
-      "unverified": "GT1 후보 실제 착수 및 Windows 0.9.1 검수 장비, E12 실제 DB/Lab, 나머지 맥미니 판정, 공용 잠금 생성자와 원격 작업 종료, 기존 실계정/운영 검증.",
       "ownerCoverage": {
         "CC-WORKSPACE-01": "v1.69 운영 결과 수락 유지. 바뀐 실제 업로드 보고 없음. 기존 시험계정 업로드·플래너 배포 승인 대기.",
         "CC-B2B-BACK-01": "M3 수락 증거 추가 없음. 맥 백엔드 0114 미배포와 IT12 0118·등급은 각각 기존 검수·Lab 선행 순서.",
@@ -17173,7 +17206,7 @@
       "masterTerminal": "term_0bf04631-7ae2-4e0d-809c-9ea7f708ae25",
       "sameTerminalOnly": true,
       "createsAgentOrTerminal": false,
-      "nextScheduledAt": "2026-11-28T12:30:00.000Z",
+      "nextScheduledAt": "2026-11-28T13:00:00.000Z",
       "configuredAt": "2026-11-17T15:23:15.099Z",
       "scheduledOccurrenceVerified": true,
       "test": {
@@ -17191,12 +17224,12 @@
         "Master부재/실패시새창생성0·재전송자동반복0"
       ],
       "lastScheduledRun": {
-        "scheduledAt": "2026-11-28T12:00:00.000Z",
-        "messageId": "msg_aca047b50dbe",
+        "scheduledAt": "2026-11-28T12:30:00.000Z",
+        "messageId": "msg_2200af8afce7",
         "taskExitCode": 0,
         "masterReceived": true,
         "newAgentCreated": false,
-        "receipt": "21:00 KST 기존 Master 접수. 실제 점검은 lastInspection."
+        "receipt": "21:30 KST 기존 Master 접수. 실제 점검은 lastInspection."
       }
     },
     "supersededOrcaAutomation": {
