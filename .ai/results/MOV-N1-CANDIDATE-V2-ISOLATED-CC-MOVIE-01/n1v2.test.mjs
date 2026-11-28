@@ -126,7 +126,7 @@ function loadOffscreen() {
   const urls = [];
   const revoked = [];
   // fail.media: 화면 획득 실패, fail.recorder: 녹화기 생성 실패, hold: 화면 획득을 붙잡아 두기(시작 겹침 시험)
-  const fail = { media: false, recorder: false, hold: null };
+  const fail = { media: false, recorder: false, start: false, hold: null };
   const stopped = [];
   class FakeRecorder {
     constructor(stream, opts) {
@@ -134,7 +134,7 @@ function loadOffscreen() {
       this.mimeType = opts?.mimeType || "video/webm"; this.state = "inactive"; recorder = this;
     }
     static isTypeSupported(m) { return m === "video/webm;codecs=vp9,opus"; }
-    start() { this.state = "recording"; }
+    start() { if (fail.start) throw new Error("InvalidStateError: start failed"); this.state = "recording"; }
     stop() { this.state = "inactive"; this.ondataavailable({ data: new Blob([synthWebm()]) }); this.onstop(); }
   }
   const track = { stop() { stopped.push("track"); }, addEventListener() {} };
@@ -146,7 +146,7 @@ function loadOffscreen() {
       return { getTracks: () => [track], getVideoTracks: () => [track] };
     } } },
     MediaRecorder: FakeRecorder,
-    AudioContext: class { createMediaStreamSource() { return { connect() {} }; } get destination() { return {}; } close() { return Promise.resolve(); } },
+    AudioContext: class { createMediaStreamSource() { return { connect() {} }; } get destination() { return {}; } close() { stopped.push("audio"); return Promise.resolve(); } },
     Blob,
     URL: { createObjectURL: (b) => { const u = "blob:x/" + urls.length; urls.push(b); return u; }, revokeObjectURL: (u) => revoked.push(u) },
     setTimeout: () => 1, clearTimeout() {}, Date: TickDate, Promise, Uint8Array, String, Math,
@@ -170,6 +170,7 @@ test("보완: 새 캡처 시작 전 실패(화면 획득 실패)면 이전 녹�
   const o = loadOffscreen();
   const done = await recordOnce(o, "첫 녹화");
   assert.equal(done.status, "done");
+  o.stopped.length = 0;
   o.fail.media = true;
   const r = await o.call("rec-start", { streamId: "bad", maxSec: 10, title: "실패할 녹화" });
   assert.equal(r.ok, false);
@@ -178,6 +179,27 @@ test("보완: 새 캡처 시작 전 실패(화면 획득 실패)면 이전 녹�
   assert.equal(after.status, "done");
   assert.deepEqual(plain(after.result), plain(done.result), "이전 결과(주소·이름·탭 이름·시각) 그대로");
   assert.deepEqual(o.revoked, [], "이전 녹화 주소를 해제하지 않음");
+  assert.deepEqual(o.stopped, [], "획득 전 실패라 정리할 새 자원 없음");
+});
+
+test("보완 R3: MediaRecorder.start 자체가 예외면 새 트랙·새 오디오를 정리하고 이전 완료 파일·상태 유지", async () => {
+  const o = loadOffscreen();
+  const done = await recordOnce(o, "첫 녹화");
+  o.stopped.length = 0;
+  o.fail.start = true;
+  const r = await o.call("rec-start", { streamId: "sid", maxSec: 10, title: "시작 실패" });
+  assert.equal(r.ok, false);
+  assert.equal(r.code, "CAPTURE_FAILED");
+  assert.match(r.message, /start failed/);
+  assert.deepEqual(o.stopped, ["track", "audio"], "새 트랙과 새 오디오 자원 정리");
+  const after = await o.call("rec-status");
+  assert.equal(after.status, "done");
+  assert.deepEqual(plain(after.result), plain(done.result));
+  assert.deepEqual(o.revoked, [], "이전 주소 해제 없음");
+  assert.equal((await o.call("rec-clear")).ok, true, "시작 중 표시(starting)가 남지 않아 지우기 가능");
+  o.fail.start = false;
+  const again = await recordOnce(o, "다시 성공");
+  assert.equal(again.result.title, "다시 성공");
 });
 
 test("보완: 녹화기 생성 실패면 잡은 화면을 끊고 이전 결과는 그대로", async () => {
@@ -187,7 +209,7 @@ test("보완: 녹화기 생성 실패면 잡은 화면을 끊고 이전 결과�
   o.fail.recorder = true;
   const r = await o.call("rec-start", { streamId: "sid", maxSec: 10, title: "x" });
   assert.equal(r.code, "CAPTURE_FAILED");
-  assert.deepEqual(o.stopped, ["track"], "새로 잡은 탭 화면은 바로 끊음");
+  assert.deepEqual(o.stopped, ["track", "audio"], "새로 잡은 탭 화면·오디오를 바로 정리");
   assert.deepEqual(plain((await o.call("rec-status")).result), plain(done.result));
   assert.deepEqual(o.revoked, []);
 });

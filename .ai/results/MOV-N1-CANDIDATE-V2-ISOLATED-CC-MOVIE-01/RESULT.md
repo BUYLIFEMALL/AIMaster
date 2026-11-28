@@ -81,3 +81,11 @@ v2 파일 지문(SHA-256 앞 16자): `background.js 205e9f6c97e900ac` · `manife
 `background.js 205e9f6c97e900ac` · `manifest.json 8710759a25f76d11` · `NOTICE b963720d5bffad5a` · `offscreen.html 92adfd3d7bc05cd2` · **`offscreen.js f613d792a14842bd`** · `popup.html 9877c48cf6a0f248` · **`popup.js fb03923e08338c27`** · `recordPlan.js 5f6d889b4362136d`
 
 정식·평소 프로필, 제품 소스, 실기, ZIP, 빌드, 배포 변경은 0이다. 비용도 0이다.
+
+## 6. 보완 R3 — MediaRecorder.start 예외 (Master `msg_b185dd3e9e31`, 독립 반례 `msg_89ed7fb1ba9d` 반영, 2026-11-29)
+
+- 고친 점: `offscreen.js` `start`에서 화면 획득(`getUserMedia`) → 소리 다시 들려주기(`AudioContext`) → 녹화기 생성(`MediaRecorder`) → **녹화 시작(`recorder.start`)**을 모두 한 `try` 안에서 지역 변수로 한다. 어느 단계든 예외가 나면 새 트랙과 새 오디오 자원만 정리하고 `starting`을 푼다. 전역 `stream`·`recorder`·`audioCtx`·`state`와 이전 blob은 **성공한 뒤에만** 바꾼다. `onstop`은 자기 녹화기(`newRecorder`)만 참조한다.
+- 시험: `n1v2.test.mjs` **20/20 통과**. 새로 더한 1개: `start` 예외 → 새 트랙·오디오 정리, 이전 완료 파일·상태 유지, 주소 해제 0, 지우기 가능, 다시 성공. 단계별 정리 확인: 획득 실패(정리할 새 자원 0) · 생성 실패(트랙·오디오 정리) · 직접 start 실패(트랙·오디오 정리). 성공한 뒤에만 이전 blob을 해제하는 것과 활성 탭 판정 회귀(제한 화면·권한 허용 + 탭 정보 없음·녹화 ID 실패)는 그대로 통과했다.
+- 1차 `n1.test.mjs`를 v2에 실행: 8/9, 중계 회귀는 전부 통과했다(manifest 1건은 activeTab 의도 변경).
+- 고정 패치: `n1-extension-v2.patch` 정식 v1.35 기준 7개 파일, 삭제 0, `git apply --check` 통과, 패치 SHA-256 앞 16자 `01bcac4744657b4e`. 바뀐 파일 지문은 `offscreen.js d225997d93c1795e`, 나머지 7개는 §5와 같다.
+- 실녹화·프로필·설치·제품·ZIP·배포 변경은 0이다. 비용도 0이다.
