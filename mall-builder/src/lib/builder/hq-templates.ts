@@ -2,12 +2,13 @@
 // 플랜: docs/PLAN_20261128_E12_HQ_TEMPLATE_PUBLISH.md §4·§12 (Master B2B-IT12-E12-LOCAL-SANITIZER)
 // 이 파일은 DB·네트워크를 쓰지 않는다. 기존 read* 함수로 7조각을 읽고(모르는 칸은 버림), 허용 목록에 있는 칸만 남긴다.
 // 원칙(등록표 templates.ts와 같음): 템플릿에는 그림과 몰마다 다른 사실(사업자 정보·연락처·상품·카테고리·몰 주소)을 넣지 않는다.
-// 바닥글 계좌 표시(show_bank)는 손대지 않는다 — 적용하는 몰의 정책(분양몰 잠금 0081)을 따른다.
+// 바닥글 계좌 표시(show_bank)는 템플릿에 싣지 않는다(Master msg_f68bfec0e7e5). 적용할 때 대상 몰의 기존 값(또는 명시한 정책)을 쓰고,
+// 값이 없으면 프로그램 기본 DEFAULT_FOOTER.show_bank(readFooter와 같은 기본값)를 쓴다. 분양몰 잠금은 저장·게시 때 0081이 강제한다.
 // 확장자(.ts)까지 적는다 — `node --test`가 이 파일을 바로 읽기 때문
 
 import { readDoc, type Block, type BlocksDoc } from "../blocks.ts";
 import { readTheme } from "../theme.ts";
-import { readFooter, readHeader, readPopup, type FooterDesign, type HeaderDesign, type MenuLink } from "./frame.ts";
+import { DEFAULT_FOOTER, readFooter, readHeader, readPopup, type FooterDesign, type HeaderDesign, type MenuLink } from "./frame.ts";
 import { readDetail, readList } from "./pages.ts";
 import { findColor, type DesignSet } from "./templates.ts";
 
@@ -55,7 +56,11 @@ export type HqSanitizeInput = {
   /** 원본을 떠 온 시각(타임세일 남은 날 계산 기준) */
   capturedAt: number;
 };
-export type HqTemplateDesign = Omit<DesignSet, "home"> & { home: BlocksDoc };
+/** 템플릿 바닥글 — 계좌 표시 칸 없음(대상 몰 정책) */
+export type HqTemplateFooter = Omit<FooterDesign, "show_bank">;
+export type HqTemplateDesign = Omit<DesignSet, "home" | "footer"> & { footer: HqTemplateFooter; home: BlocksDoc };
+/** 적용할 몰 쪽 입력. showBank: 대상 몰의 기존 바닥글 값 또는 명시한 정책. 없으면 프로그램 기본값 */
+export type HqApplyContext = { now: number; storeName: string; storeSlug: string; showBank?: boolean };
 export type HqTemplate = {
   design: HqTemplateDesign;
   /** 타임세일 블록 id → 적용 시각부터 끝날 때까지 날 수 */
@@ -131,12 +136,12 @@ function cleanHeader(h: HeaderDesign, ctx: Ctx): HeaderDesign {
   return { band, logo: "", logo_footer: "", logo_page: "", menu, show_categories: h.show_categories, search: h.search };
 }
 
-function cleanFooter(f: FooterDesign, ctx: Ctx): FooterDesign {
+function cleanFooter(f: FooterDesign, ctx: Ctx): HqTemplateFooter {
   if (f.note) bump(ctx, "바닥글 안내 문구(사업자 정보)");
   const columns = f.columns
     .map((c) => ({ title: scrubText(c.title, ctx.source, (w) => bump(ctx, `바닥글 묶음 이름(${w})`)) ?? "", links: cleanLinks(c.links, ctx, "바닥글") }))
     .filter((c) => c.links.length > 0);
-  return { columns, note: "", show_bank: f.show_bank }; // show_bank는 그대로(적용 몰 정책)
+  return { columns, note: "" }; // show_bank는 싣지 않는다 — 적용 때 대상 몰 정책
 }
 
 const NEW_SOURCE = { source: "new" as const, category_id: "", product_ids: [] as string[] };
@@ -264,6 +269,8 @@ export function findStoreData(design: unknown, source?: HqSource): string[] {
   const found: string[] = [];
   const d = (design && typeof design === "object" ? design : {}) as Record<string, unknown>;
   for (const k of Object.keys(d)) if (!(DESIGN_KEYS as readonly string[]).includes(k)) found.push(`모르는 조각 ${k}`);
+  const foot = d.footer && typeof d.footer === "object" ? (d.footer as Record<string, unknown>) : {};
+  if ("show_bank" in foot) found.push("바닥글 계좌 표시 footer.show_bank(템플릿에 싣지 않음 — 대상 몰 정책)");
   const IMAGE_KEYS = new Set(["image", "mobile_image", "logo", "logo_footer", "logo_page", "url"]);
   // 사람이 적는 글 칸만 글 검사(정렬·모양 같은 고정 값은 보지 않음)
   const TEXT_KEYS = new Set(["text", "label", "title", "subtitle", "eyebrow", "accent", "headline", "sub", "button_label"]);
@@ -297,13 +304,20 @@ export function findStoreData(design: unknown, source?: HqSource): string[] {
   return found;
 }
 
-/** 템플릿 → 적용할 몰의 DesignSet(저장 없이 편집기에 여는 값). 자리표와 타임세일 끝 시각을 채운다 */
-export function materializeHqTemplate(tpl: HqTemplate, colorId: string | null | undefined, ctx: { now: number; storeName: string; storeSlug: string }): DesignSet {
+/**
+ * 템플릿 → 적용할 몰의 DesignSet(저장 없이 편집기에 여는 값). 자리표와 타임세일 끝 시각을 채운다.
+ * 계좌 표시는 ctx.showBank(대상 몰의 기존 바닥글 값 또는 명시 정책)만 쓴다. 템플릿에 값이 끼어 있어도 무시한다.
+ * ctx.showBank가 없으면 프로그램 기본값 DEFAULT_FOOTER.show_bank — 바닥글을 처음 만드는 몰과 같은 값이다.
+ */
+export function materializeHqTemplate(tpl: HqTemplate, colorId: string | null | undefined, ctx: HqApplyContext): DesignSet {
   const name = ctx.storeName.trim().slice(0, 40);
   const json = JSON.stringify(tpl.design)
     .split(STORE_NAME_TOKEN).join(JSON.stringify(name).slice(1, -1))
     .split(STORE_SLUG_TOKEN).join(ctx.storeSlug);
-  const out = JSON.parse(json) as DesignSet;
+  const parsed = JSON.parse(json) as HqTemplateDesign & { footer: Record<string, unknown> };
+  const { show_bank: _ignored, ...footerRest } = parsed.footer;
+  const showBank = typeof ctx.showBank === "boolean" ? ctx.showBank : DEFAULT_FOOTER.show_bank;
+  const out = { ...parsed, footer: { ...(footerRest as HqTemplateFooter), show_bank: showBank } } as DesignSet;
   for (const b of out.home.blocks) {
     if (b.type === "timesale") {
       const days = tpl.timesaleDays[b.id] ?? 7;

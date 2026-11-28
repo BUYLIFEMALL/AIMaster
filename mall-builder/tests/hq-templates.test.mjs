@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { toHqTemplate, materializeHqTemplate, findStoreData, STORE_NAME_TOKEN, STORE_SLUG_TOKEN, MAX_PART_BYTES } from "../src/lib/builder/hq-templates.ts";
 import { validateDoc } from "../src/lib/blocks.ts";
 import { validateTheme } from "../src/lib/theme.ts";
-import { validateHeader, validateFooter, validatePopup } from "../src/lib/builder/frame.ts";
+import { validateHeader, validateFooter, validatePopup, DEFAULT_FOOTER } from "../src/lib/builder/frame.ts";
 import { validateList, validateDetail } from "../src/lib/builder/pages.ts";
 
 // E12 본사 템플릿 — 몰 하나의 게시본을 다른 몰이 써도 되는 템플릿으로 바꾸는 순수 변환(합성 자료만, DB·실몰 0)
@@ -137,12 +137,26 @@ test("5. 링크: 같은 몰 공통 화면과 #이동만 남고, 외부·상품 �
   assert.equal(JSON.stringify(d).includes("bird-b2b"), false);
 });
 
-test("6. 계좌 표시는 강제하지 않고 그대로, 노출 기간은 지우고, 타임세일은 남은 날로 바꾼다", () => {
+test("6. 계좌 표시: 원본 값은 템플릿에 싣지 않고, 적용은 대상 몰 값만 — 원본·대상 true/false 교차, 값 없으면 프로그램 기본값", () => {
+  for (const srcBank of [true, false]) {
+    const s = snapshot();
+    s.footer.show_bank = srcBank;
+    const tpl = toHqTemplate({ ...base, snapshot: s }).value;
+    assert.equal("show_bank" in tpl.design.footer, false, `원본 ${srcBank}`);
+    for (const target of [true, false]) {
+      const set = materializeHqTemplate(tpl, null, { now: NOW, storeName: "B", storeSlug: "b", showBank: target });
+      assert.equal(set.footer.show_bank, target, `원본 ${srcBank} → 대상 ${target}`);
+      assert.equal(validateFooter(set.footer).value.show_bank, target);
+    }
+    // 대상 값이 없으면 DEFAULT_FOOTER.show_bank(= readFooter 기본값). 원본 값이 새지 않는다
+    assert.equal(materializeHqTemplate(tpl, null, { now: NOW, storeName: "B", storeSlug: "b" }).footer.show_bank, DEFAULT_FOOTER.show_bank);
+  }
+  // 템플릿에 값이 끼어 들어와도(옛 저장본·우회) 적용은 대상 값만 쓰고, 다시 확인에서 잡는다
+  const tampered = toHqTemplate({ ...base, snapshot: snapshot() }).value;
+  tampered.design.footer.show_bank = false;
+  assert.equal(materializeHqTemplate(tampered, null, { now: NOW, storeName: "B", storeSlug: "b", showBank: true }).footer.show_bank, true);
+  assert.ok(findStoreData(tampered.design, source).some((f) => /footer\.show_bank/.test(f)));
   const off = toHqTemplate({ ...base, snapshot: snapshot() }).value;
-  assert.equal(off.design.footer.show_bank, false);
-  const s = snapshot();
-  s.footer.show_bank = true;
-  assert.equal(toHqTemplate({ ...base, snapshot: s }).value.design.footer.show_bank, true);
   for (const b of off.design.home.blocks) assert.equal("show_from" in b || "show_until" in b, false, b.id);
   assert.equal(off.timesaleDays["b-sale"], 4); // 3.5일 → 올림
   assert.equal(off.design.home.blocks.find((b) => b.id === "b-sale").settings.ends_at, "");
@@ -151,7 +165,8 @@ test("6. 계좌 표시는 강제하지 않고 그대로, 노출 기간은 지우
 test("7. 적용: 자리표가 새 몰 이름·주소로 바뀌고, 7조각 모두 기존 저장 검사를 통과하며, 크기 한도 안", () => {
   const tpl = toHqTemplate({ ...base, snapshot: snapshot() }).value;
   assert.equal(tpl.colorPicker, true);
-  const set = materializeHqTemplate(tpl, "emerald", { now: NOW, storeName: "새 몰 \"A\"", storeSlug: "new-mall" });
+  const set = materializeHqTemplate(tpl, "emerald", { now: NOW, storeName: "새 몰 \"A\"", storeSlug: "new-mall", showBank: false });
+  assert.equal(set.footer.show_bank, false); // 원본(false)과 같아도 출처는 대상 입력
   const json = JSON.stringify(set);
   assert.equal(json.includes(STORE_NAME_TOKEN) || json.includes(STORE_SLUG_TOKEN), false);
   assert.equal(set.header.band.text, "새 몰 \"A\" 회원 전용 혜택");
