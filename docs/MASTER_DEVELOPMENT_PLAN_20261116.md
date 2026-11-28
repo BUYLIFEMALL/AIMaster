@@ -5010,3 +5010,8 @@ Admin이 백업 11개와 세 출처의 기존 응답을 확인했다(msg_1039b46
 | AI 인플루언서 원본 저장 | R4/R5 코드·15개 항목 실행 순서 수신. 일반 회원 정리 비가동, 추적 버킷/발행 연결 및 시험 계정 전용 스위치 선행 필요. | 기존 D2 시험 확인 후 남은 경계만 격리 모의 검수. 활성화 별도. |
 
 - **근거.** `msg_7ea5ff7c9397`, 운영 `dpl_EKY11kAefCX9fRuh6aXDeNkTwVcV`, 문서 `82d0b7417`. Vidu `msg_0d383a770e56`, Wan 배정 `msg_ca571b565f1d`, AIF `msg_efabf612951a` 및 모의 검수 `msg_0298d18b3b7f`. 중앙 원장 미완료 118건.
+
+#### 13:40 KST — Wan 시험 호출 전 정지
+
+- 기존 승인 범위는 480p·5초 약 USD 0.25다. 운영 화면은 해상도를 전달하지 않아 Wan 3.0이 720p·5초 약 USD 0.50으로 요청된다. 승인 조건과 달라 호출 0회·비용 0. 영상 담당이 사용자 결정을 요청했다.
+- **근거.** `msg_59529c5899fd`, `shorts-onestop-studio/src/app/api/ai/video/route.ts:44`, `videoProviders.ts:96`, `videoModels.ts:73`.

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T04:39:49.219Z",
+  "checkedAt": "2026-11-28T04:40:38.250Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -39,10 +39,10 @@
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
       "title": "원스톱 Wan 상품 장면 실생성 시험 1회",
-      "status": "queued",
-      "delivery": "orca_queued_after_first_approved_test",
-      "next": "승인 받은 시험 계정·합성 입력으로 Wan 3.0 480p 5초 1회. 비용 예상·결과·복구 근거 반환.",
-      "evidence": "msg_dcddb7ad67f7 → msg_0d383a770e56 첫 시험 종료 → msg_ca571b565f1d 두 번째 순번 발송."
+      "status": "waiting_human",
+      "delivery": "preflight_stopped_due_to_resolution_and_cost_mismatch",
+      "next": "480p 선택 경로가 생기거나 실제 720p 비용을 포함한 사용자 결정이 확인되면 재개. 현재 유료 호출 0.",
+      "evidence": "msg_ca571b565f1d → msg_59529c5899fd. 승인 480p 5초 약 USD 0.25. Master 코드 대조: ai/video route.ts:44 해상도 미전달, videoProviders.ts:96 기본 첫 해상도, videoModels.ts:73 720p USD 0.10/초 → 표시 예상 USD 0.50. 호출·비용·설정변경 0."
     },
     {
       "task_id": "MOV-AVS-VIDU-LIVE-QA-ONE",
@@ -15718,10 +15718,11 @@
         "주식 내부 자료 조사 msg_770cbb997c9a와 운영 카탈로그 읽기 대조. 등록 0·활성 0, 원자료 미확인.",
         "블로그 7종 대조 결과와 승인 문맥, 티스토리 운영 1회와 ZIP 해시·카탈로그 검증, 경쟁사 기존 v1.15 확인, B2B M4-C6 계획 수락.",
         "상품소싱 운영 Ready, 매물 모의 중복 및 TTL, 이미지 외부 대체 후보, 블로그 부분 응답, AIF R1~R3, 음악 413 설계, 주식 분석 보고를 대조.",
-        "MVS v1.34 Ready·카탈로그 확인. Vidu 잔액 부족 1회 종료, Wan 1회 배정. AIF R4/R5 수신 및 기존 검수와 중복 없는 모의 검수 배정."
+        "MVS v1.34 Ready·카탈로그 확인. Vidu 잔액 부족 1회 종료, Wan 1회 배정. AIF R4/R5 수신 및 기존 검수와 중복 없는 모의 검수 배정.",
+        "Wan은 배정 후 비용 불일치가 확인되어 호출 전 정지. 승인 480p, 운영 기본 720p."
       ],
       "judgment": "실제 완료·격리 구현·검수·외부 단계 구분. 공용 미커밋을 건드리지 않고 다음 순번과 차단 기록.",
-      "nextAction": "Wan 결과 및 AIF 남은 모의 검수, 웹툰 독립 검수와 블로그·매물 격리 수정 회수.",
+      "nextAction": "Wan 해상도·비용 결정 대기. 기존 AIF 모의, 웹툰 독립 검수, 블로그·매물 보강 결과 회수.",
       "unverified": "MVS 착수·Ready, Windows 0.9.2 전용 환경, Admin Animagine 수락, Apple Silicon 장비, 유료 후속 실제 호출. 보고 없는 역할 기존 상태 유지.",
       "ownerCoverage": {
         "CC-WORKSPACE-01": "인수 최신 확정, 상위 권한 설계 읽기 msg_351e2484a563 배정.",
@@ -15729,7 +15730,7 @@
         "CC-B2B-FRONT-01": "회원 권한 E7 연결 20/20. 운영사 세션 필요 범위와 미확인 화면 기록.",
         "CC-ECOM-01": "상품소싱 v1.40 운영 확인. Animagine Admin 주소 불일치 및 설치 선행.",
         "CC-BLOG-01": "비용 후보 독립 27 통과, 부분 응답 보강 배정.",
-        "CC-MOVIE-01": "MVS v1.34 운영 확인. Vidu 잔액 부족 1회 종료, Wan 순번 발송.",
+        "CC-MOVIE-01": "MVS v1.34 운영 확인. Vidu 잔액 거절 1회, Wan 해상도·비용 불일치로 0회.",
         "CC-MUSIC-01": "Windows 설치 0, Animagine 연결 미확인, 유료 커버 통과와 413 설계 수신.",
         "CC-REALTY-01": "매물 모의 재현 확인, 격리 수정 배정.",
         "AG-UI-01": "등록 GT1 주소 미노출. 담당 수락 또는 기존 승인 Lab 확보 후.",
