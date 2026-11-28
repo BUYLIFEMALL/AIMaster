@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T00:01:35.946Z",
+  "checkedAt": "2026-11-28T00:31:29.234Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -15120,18 +15120,18 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-28T00:01:35.946Z",
+      "at": "2026-11-28T00:31:29.234Z",
       "timezone": "Asia/Seoul",
-      "trigger": "09:00 기존 Master 정기 메시지 msg_5d06c0a2cdf9 수신. 스케줄러 09:00:01 성공(0), 다음 09:30.",
-      "scope": "08:31 이후 Orca·Git 변경과 결과/인수인계, 19개 카테고리 잔여, 담당 검토 표시 11개와 Support, harness rev102 seq1106·체크포인트, 관리자 요청과 공용 점유·미배포, GT1/Mac/Admin 연결 대조.",
+      "trigger": "09:30 기존 Master 정기 메시지 msg_b2c23f73deb5 수신. 스케줄러 09:30:01 성공(0), 다음 10:00.",
+      "scope": "09:01 이후 Orca·Git 변경과 결과/인수인계, 19개 카테고리 잔여, 담당 검토 표시 11개와 Support, harness rev102 seq1107·체크포인트, 관리자 요청과 공용 점유·미배포, GT1/Mac/Admin 연결 대조.",
       "evidence": [
         "새 작업자 보고·결과·인수인계와 새 관리자 작업 지시 없음. CMD-20261128-036 적용 유지. 기존 공용 파일 수정 보존.",
-        "GT1·Mac의 등록 주소 목록에 변동 없음. AdminPC Orca remote_runtime_unavailable. 원스톱 MP4 검수 전송·수락·실기 0.",
-        "Lab 이력 07b9c050과 플래너 v1.16 3efe8a3c open. 기존 검수 대기·중지·배포 승인 순번 유지."
+        "GT1·Mac 등록 주소 목록 변동 없음. AdminPC Orca remote_runtime_unavailable. 원스톱 MP4 준비 자료는 확보, 실검수 배정·수락·실행 0.",
+        "B2B Lab 이력 07b9c050·플래너 v1.16 기존 결정 3efe8a3c는 open. 보류·검수·배포 기존 조건 유지."
       ],
-      "judgment": "현재 회차에서 새로 전달할 준비 완료 작업이나 변경된 승인 없음. 기존 승인과 장비 경계를 지켜 중복 재전송·시험 0.",
-      "nextAction": "Admin 응답 뒤 원스톱 MP4 켬/끔 실검수. B2B는 기존 Lab 이력·선행 조치와 권한 확보 뒤, 플래너는 기존 배포 승인 뒤. 개별 미확인 인수의 재개 조건 유지.",
-      "unverified": "Admin 실제 연결, 실렌더 및 배포, 실제 Lab 이력·권한, AGY 주소와 기존 Realty/ECOM 수락. 새 운영 접속 없음.",
+      "judgment": "새 실행 가능 작업과 변경된 승인 미확인. 기존 진행·차단 항목을 유지했으며 중복 재전송·시험 없음.",
+      "nextAction": "Admin 응답 시 원스톱 MP4를 지정 테스터에게 배정. B2B Lab 이력 확인 및 플래너 승인 후 각각 기존 순번에 따라 재개.",
+      "unverified": "Admin 연결·실렌더, B2B 실제 Lab 이력·운영 권한, 운영 배포, AGY 주소 및 Realty/ECOM 기존 수락. 새 운영 접속 없음.",
       "ownerCoverage": {
         "CC-WORKSPACE-01": "Mac 인수 확인 유지. v1.16 승인 요청 open, 정식 Mac 회귀는 환경 뒤.",
         "CC-B2B-BACK-01": "0115·0116 초안 확보, 07b9c050 이력 요청 open. 저장공간 0077 격리 원자성 대조, Master의 실제 적용 여부·도구·승인 확인 뒤 재개.",
