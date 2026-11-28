@@ -1,18 +1,29 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T13:35:29.172Z",
+  "checkedAt": "2026-11-28T13:40:25.717Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "REALTY-SALES-NEXT-RELEASE-PREP",
+      "parent_task_id": "REALTY-LISTING-V149-RELEASE",
+      "owner": "CC-REALTY-MAC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "실거래 다음 배포의 고정 범위 및 버전 준비",
+      "status": "blocked",
+      "delivery": "queued_remote_human_prompt_prevents_delivery",
+      "next": "Mac 담당의 열린 사람 입력 화면이 해소되면 배정 수신·수락 확인. 실거래 범위 두 커밋과 버전·카탈로그 한 행 후보 보고 후 GT1 집행. 고객관리는 그 다음.",
+      "evidence": "msg_d4091cc9a9c2 두 번째 단계. 00d3e589b·e5241f33e 경로 및 운영 카탈로그 real-estate-sales v1.62 활성, 고지 누락 0 확인. 최신 Mac 주소 term_bf224b27, msg_fb62d01771b6 큐에 등록됐으나 사람이 필요한 화면으로 미전달. 빌드·배포·실 API 0."
+    },
     {
       "task_id": "REALTY-LISTING-V149-RELEASE",
       "parent_task_id": "REALTY-RESEND-RELEASE-PREFLIGHT",
       "owner": "CX-MASTER-01",
       "reviewer": "CC-REALTY-MAC-01",
       "title": "매물 알림 v1.49 승인된 순차 배포 첫 단계",
-      "status": "running",
-      "delivery": "owner_direct_approval_relayed_master_gt1_self_assigned",
-      "next": "정확한 격리 소스에 Vercel 호스팅 빌드 1회. 고정 226경로와 ZIP 확인, 운영 전환과 단일 카탈로그 행 이후 나머지 순서.",
-      "evidence": "msg_d4091cc9a9c2. SHA 794660e14·트리 f636ca748, Mac 회귀 178/178, 고지0. GT1 임시 Git archive 추적 226경로/핵심 6지문, Vercel dry 성공(빌드 0). 운영 alias dpl_EbBwg3tFURbkFLBysEuFT9YhCHdc 및 카탈로그 v1.48/확장 v1.48 활성. 실발송 제외.",
+      "status": "done",
+      "delivery": "one_hosted_build_official_alias_both_zips_and_catalog_verified",
+      "next": "실제 재발송 별도. 두 번째 실거래 준비를 Mac 담당에게 배정, 열린 사람 입력 화면 해소 대기.",
+      "evidence": "msg_d4091cc9a9c2. SHA 794660e14·트리 f636ca748, Mac 회귀 178/178, 고지0. GT1 임시 Git archive 추적 226경로/핵심 6지문, Vercel dry 성공(빌드 0). 운영 alias dpl_EbBwg3tFURbkFLBysEuFT9YhCHdc 및 카탈로그 v1.48/확장 v1.48 활성. 실발송 제외. Vercel 1회 INITIALIZING→READY dpl_3ENsoDabXjFctT6nxf5aMhzJaWxM, 업로드 225/225 raw SHA-1(.gitignore 제외). 로그에서 두 ZIP 생성 81,343바이트. 후보 SSO가 직접 다운로드를 제한해 빌드 로그와 소스 확인 뒤 같은 ID 승격을 시행. 공식 별칭에서 latest/v1.49 SHA256 232d574552ecef7f7ecd1cca01e54b2671c967974178acd838357f40b16eb46c 동일·핵심 4/4 각각, /login·robots.txt·ai.txt 200. 이전 v1.48 활성 행 가드로 카탈로그 한 행 v1.49/확장 v1.49, check-extension-release OK(실패/경고 0). 실발송·추가 빌드 0.",
       "sha": "794660e142d716a58729f1bb7bc21df38532fcc1"
     },
     {
@@ -35,7 +46,7 @@
       "status": "blocked",
       "delivery": "prepared_remote_terminal_not_found",
       "next": "Mac Tester 등록 단말이 복귀하면 준비한 범위를 전달. 격리 기존 회귀·화면·합성 산출물 비교·루프백 오류 검수.",
-      "evidence": "msg_d46428e78cf8·9775da5159b96e1beba3072c97f775fc1870cbe6. 최신 MacMini 단말 목록에 CX-QA-01 미표시; Orca 전송 terminal_not_found, 전달 0."
+      "evidence": "msg_d46428e78cf8·9775da5159b96e1beba3072c97f775fc1870cbe6. 최신 MacMini 단말 목록에 CX-QA-01 미표시; Orca 전송 terminal_not_found, 전달 0. msg_52a6787a3341 주인님 지시 전달(독립 검수 뒤 소유자 11경로 적용). 실제 전달 대기·중복 배정하지 않음을 msg_68ea20e00fcd로 회신."
     },
     {
       "task_id": "B2B-IT12-COUPON-POINTS-PREFLIGHT-QA",
@@ -18171,10 +18182,10 @@
     },
     {
       "category": "부동산",
-      "stage": "v1.48 맥미니 수집 991건, 알림 0건·카카오 복구. v1.49 순차 승인.",
-      "next": "v1.49 첫 배포 검증 뒤 실거래·고객관리 순서. 실재발송 별도.",
+      "stage": "매물 알림 v1.49 운영 별칭·최신/버전 ZIP·카탈로그 일치 확인. 실재발송 미검수.",
+      "next": "실거래 v1.62 기준 다음 후보 준비 메일 대기. 담당의 입력 화면 해소 뒤 실거래 검증, 그 다음 고객관리.",
       "coordinator": "Realty / Master",
-      "reviewedAt": "2026-11-28T13:35:29.172Z"
+      "reviewedAt": "2026-11-28T13:40:25.717Z"
     },
     {
       "category": "디자인",
@@ -20189,14 +20200,19 @@
       "program": "realty-listing-alert",
       "owner": "CX-MASTER-01",
       "reviewer": "CC-REALTY-MAC-01",
-      "status": "authorized_isolated_source_ready",
+      "status": "live_verified",
       "approvalMessage": "msg_d4091cc9a9c2",
       "normalBudget": 1,
-      "normalUsed": 0,
+      "normalUsed": 1,
       "sourceSha": "794660e142d716a58729f1bb7bc21df38532fcc1",
       "candidateTree": "f636ca7489233ee2f91596cb2af64421e9f0e231",
       "previousAlias": "dpl_EbBwg3tFURbkFLBysEuFT9YhCHdc",
-      "alias": "realty-listing-alert.buylife.xyz"
+      "alias": "realty-listing-alert.buylife.xyz",
+      "deploymentId": "dpl_3ENsoDabXjFctT6nxf5aMhzJaWxM",
+      "catalogVersion": "v1.49",
+      "catalogWrites": 1,
+      "zipSha256": "232d574552ecef7f7ecd1cca01e54b2671c967974178acd838357f40b16eb46c",
+      "verifiedAt": "2026-11-28T13:40:25.717Z"
     }
   }
 }
