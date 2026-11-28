@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T09:39:33.268Z",
+  "checkedAt": "2026-11-28T09:40:57.077Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -55,8 +55,8 @@
       "title": "2단계 무료음악 한 빌드로 엔진 0.9.2 공개",
       "status": "blocked",
       "delivery": "owner_acknowledged_waiting_actual_admin_pass_and_build_slot",
-      "next": "Admin 실제 PASS 뒤 후보 업로드 범위·이전 다운로드 보존·팀 빌드 대기열을 대조하고 한 번 순번. 웹 v1.77 제안; 0.9.1 EXE 유지.",
-      "evidence": "msg_a53f6ffed734 수신·대기, msg_7f04810fa472 기존 0.9.1 해시·EXE 대조, msg_66e86033a7ec 승인 보고·msg_609dc76db422 재공지·msg_30da4c4ce46d 수락. msg_dac5a0af6887 직전 Ready free-music-studio-7aiyeil76, v1.76/0.9.1 복귀 기준."
+      "next": "Admin ego lite 네이티브 확인창 표시 이름 확인과 보고 후 한 번의 공개 순번. 현재 운영 0.9.1 및 기존 EXE 유지.",
+      "evidence": "msg_a53f6ffed734 수신·대기, msg_7f04810fa472 기존 0.9.1 해시·EXE 대조, msg_66e86033a7ec 승인 보고·msg_609dc76db422 재공지·msg_30da4c4ce46d 수락. msg_dac5a0af6887 직전 Ready free-music-studio-7aiyeil76, v1.76/0.9.1 복귀 기준. msg_be150fe1482c 설치·음악 검수 수락, 확인창 한 항목 전 공개 실행 보류. 선택 롤백 시험은 선행 제외."
     },
     {
       "task_id": "ENGINE-092-ADMIN-UPGRADE-QA",
@@ -64,10 +64,10 @@
       "owner": "CX-QA-ADMIN-01",
       "reviewer": "CX-MASTER-01",
       "title": "1단계 Admin PC 엔진 0.9.2 실제 덮어 설치",
-      "status": "running",
-      "delivery": "owner_acknowledged_and_started_after_preflight",
-      "next": "설치판·프로토콜·등록값·사용자 자료·기능·음악 모의 회귀 등 실제 결과 회수. 기존 세션·렌더 확인 조건 유지.",
-      "evidence": "msg_66247e4876ff·msg_8a7635134776 기존 요청. Admin msg_2f8c33245f4f 0.9.1·큐 0·다른 렌더 0·스냅샷·착수. Master EXE 112168235, SHA-256 5e03c7fdce063b706684a6e2d4a66256a5f6ea5abf824a64f4c0f60fb8bfd90b 대조."
+      "status": "waiting_human",
+      "delivery": "upgrade_and_local_smoke_verified_native_prompt_waiting_user_control",
+      "next": "주인님이 Admin ego lite 기존 탭에서 네이티브 확인창 이름을 보고 제어 반환. 0.9.2 유지. 선택 0.9.1 롤백은 이번 공개 선행에서 제외.",
+      "evidence": "msg_66247e4876ff·msg_8a7635134776 기존 요청. Admin msg_2f8c33245f4f 0.9.1·큐 0·다른 렌더 0·스냅샷·착수. Master EXE 112168235, SHA-256 5e03c7fdce063b706684a6e2d4a66256a5f6ea5abf824a64f4c0f60fb8bfd90b 대조. msg_d2fde34adf8e 및 .ai/results/ENGINE-092-ADMIN-UPGRADE-QA-CX-QA-ADMIN-01.md. Admin 0.9.2.0 설치, 등록·Run·프로토콜·바로가기 유지, MuiCache 대상 2개만 제거, 비대상 1447개 유지. 사용자 파일 9/10 동일, lastVersion 갱신. CUDA 기능 2개·신규 계열 3개, 로컬 무료곡 30초·137.87초. 실제 확인창은 최소화로 미관찰·사용자 제어 상태. msg_170f4e2689aa 음악 담당 대조·msg_f5426185361a Admin 추가 한 항목만 요청."
     },
     {
       "task_id": "FREE-IMAGE-092-MODELS-GO",
@@ -76,8 +76,8 @@
       "title": "공용 엔진 0.9.2 새 그림 모델 회원 화면까지",
       "status": "running",
       "delivery": "five_step_user_scope_reported_and_separate_builds_recorded",
-      "next": "Admin 실제 덮어쓰기 → 엔진 0.9.2 무료음악 공개 → 이미지 고정 후보 시험 → v1.16 배포 → 회원 화면 확인. 각 단계 증거 뒤 다음 순번.",
-      "evidence": "msg_348f159ce5cd 주인님 진행 보고, msg_53c6fb67923f 비용 범위 확인, msg_66e86033a7ec 엔진 공개 빌드 1회 별도 승인 보고. v1.16 빌드 1회도 각각 기록. Animagine 실렌더·리믹스 별도."
+      "next": "Admin 설치와 실기는 통과. 주인님 네이티브 확인창 이름 확인 뒤 0.9.2 공개, 이미지 25b13a71 시험과 v1.16 한 빌드 및 회원 화면 순서.",
+      "evidence": "msg_348f159ce5cd 주인님 진행 보고, msg_53c6fb67923f 비용 범위 확인, msg_66e86033a7ec 엔진 공개 빌드 1회 별도 승인 보고. v1.16 빌드 1회도 각각 기록. Animagine 실렌더·리믹스 별도. msg_d2fde34adf8e → msg_170f4e2689aa → msg_be150fe1482c."
     },
     {
       "task_id": "B2B-IT12-GRADE-PERMITTED-SECTIONS-CANDIDATE",

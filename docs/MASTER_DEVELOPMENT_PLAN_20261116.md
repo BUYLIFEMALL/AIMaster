@@ -5356,3 +5356,5 @@ Admin이 백업 11개와 세 출처의 기존 응답을 확인했다(msg_1039b46
 
 - 예약 종료 0 및 기존 Master 접수, 다음 19:00 KST. 점검 표시 11역할을 대조했습니다. 공용 인덱스 잠금·다른 점유를 보존했습니다.
 - 근거. msg_0d99911f9e90·msg_2f8c33245f4f·msg_66e86033a7ec·msg_30da4c4ce46d·msg_dac5a0af6887, msg_3745736bcbf0·msg_d465cae00df7·msg_785ec9caeea5, msg_b6eaf04b7ebc·msg_b3b7d1a06e24, msg_ede8f6d35af7·msg_23866c77766f.
+
+- Admin에서 엔진 0.9.2 덮어 설치와 기능·새 모델 3계열, 로컬 무료음악 30초 생성이 통과했습니다. 기존 사용자 자료와 프로토콜 등록을 대조했습니다. ego lite 네이티브 확인창의 표시 이름은 사용자 확인과 제어 반환 대기입니다. 이 항목 뒤 무료음악 공개 순번을 엽니다. 선택 0.9.1 롤백 시험은 공개 선행에서 제외합니다. [실기 기록](../.ai/results/ENGINE-092-ADMIN-UPGRADE-QA-CX-QA-ADMIN-01.md)(msg_d2fde34adf8e·msg_170f4e2689aa·msg_be150fe1482c).
