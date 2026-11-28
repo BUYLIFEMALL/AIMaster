@@ -1,6 +1,6 @@
 {
   "name": "stock-market-dashboard",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "주식 시황 대시보드 — S3 업종·해외 트리맵 격리 후보(합성 데이터 전용)",

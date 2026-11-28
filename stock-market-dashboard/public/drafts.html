@@ -66,7 +66,11 @@ footer { margin-top: 14px; color: var(--muted); font-size: 13px; }
     <h2 id="h-card">카드뉴스 초안</h2>
     <div id="cardGuard"></div>
     <ul class="cards" id="cards"></ul>
-    <div class="row"><button id="copyCaption">캡션 복사</button><button id="copyRemake">카드뉴스 「원문 붙여넣기」용 글 복사</button></div>
+    <div class="row">
+      <button id="saveFile">카드뉴스 초안 파일 저장(.json)</button>
+      <button id="copyCaption">캡션 복사</button>
+    </div>
+    <p id="saveNote" class="note" aria-live="polite" style="color:var(--muted);font-size:13px;margin:4px 0 8px">이 PC에만 저장됩니다(서버로 보내지 않음). 카드뉴스 앱의 「주식 초안 파일 가져오기」에서 이 파일을 고르면 됩니다.</p>
     <div class="panel"><pre id="caption"></pre></div>
   </section>
 

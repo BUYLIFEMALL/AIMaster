@@ -3,12 +3,12 @@ import { buildTreemapView } from "../src/lib/dashboard.mjs";
 import { buildRadarView } from "../src/lib/radar.mjs";
 import { syntheticMarket } from "../src/data/synthetic.mjs";
 import { SYNTHETIC_WATCHLIST, syntheticWatchSeries } from "../src/data/syntheticWatchlist.mjs";
-import { buildFactSheet, buildCardNewsDraft, buildBlogDraft, remakeSourceText } from "../src/lib/drafts.mjs";
+import { buildFactSheet, buildCardNewsDraft, buildBlogDraft, buildCardNewsExport } from "../src/lib/drafts.mjs";
 
 const MARKET = syntheticMarket({ from: "2026-11-01", to: "2026-12-04", missing: ["2026-11-20"] });
 const WATCH = syntheticWatchSeries();
 const state = { date: "2026-11-27" };
-let latest = { card: null, blog: null };
+let latest = { card: null, blog: null, exported: null };
 const $ = (id) => document.getElementById(id);
 
 function h(tag, attrs = {}, ...children) {
@@ -32,7 +32,14 @@ function render() {
   const facts = buildFactSheet({ kr, us, radar });
   const card = buildCardNewsDraft(facts);
   const blog = buildBlogDraft(facts);
-  latest = { card, blog };
+  const exported = buildCardNewsExport(card, facts);
+  latest = { card, blog, exported };
+  const saveBtn = $("saveFile");
+  saveBtn.disabled = !exported.ok;
+  saveBtn.setAttribute("aria-disabled", String(!exported.ok));
+  $("saveNote").textContent = exported.ok
+    ? `파일 이름: ${exported.filename} · 이 PC에만 저장됩니다(서버로 보내지 않음). 카드뉴스 앱의 「주식 초안 파일 가져오기」에서 이 파일을 고르면 됩니다.`
+    : `파일을 만들 수 없습니다: ${exported.reason}`;
 
   $("base").textContent = kr.base.message;
   $("facts").textContent = JSON.stringify(facts, null, 2);
@@ -74,7 +81,20 @@ async function copy(text, btn) {
 }
 const okText = (r, pick) => (r?.ok && r.draft ? pick(r) : "");
 $("copyCaption").addEventListener("click", (e) => copy(okText(latest.card, (r) => r.draft.caption.fullCaption), e.currentTarget));
-$("copyRemake").addEventListener("click", (e) => copy(latest.blog?.ok ? remakeSourceText(latest.blog) : "", e.currentTarget));
+// 파일 저장 — 브라우저 안에서만 만들고 내려받는다(서버 요청 없음). ok=false면 버튼이 꺼져 있고, 눌려도 아무것도 만들지 않는다.
+$("saveFile").addEventListener("click", () => {
+  const ex = latest.exported;
+  if (!ex?.ok) return;
+  const url = URL.createObjectURL(new Blob([ex.text], { type: ex.mimeType }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = ex.filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  $("saveNote").textContent = `저장했습니다: ${ex.filename} · 다 쓰면 이 파일은 지워도 됩니다.`;
+});
 $("copyMd").addEventListener("click", (e) => copy(okText(latest.blog, (r) => r.draft.markdown), e.currentTarget));
 $("copyPlain").addEventListener("click", (e) => copy(okText(latest.blog, (r) => r.draft.plainText), e.currentTarget));
 $("date").value = state.date;

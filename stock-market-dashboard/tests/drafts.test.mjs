@@ -4,7 +4,8 @@ import { buildTreemapView } from "../src/lib/dashboard.mjs";
 import { buildRadarView } from "../src/lib/radar.mjs";
 import { syntheticMarket } from "../src/data/synthetic.mjs";
 import { SYNTHETIC_WATCHLIST, syntheticWatchSeries } from "../src/data/syntheticWatchlist.mjs";
-import { buildFactSheet, buildCardNewsDraft, buildBlogDraft, remakeSourceText, clip, CARD_LIMITS, validateCardDraft } from "../src/lib/drafts.mjs";
+import { buildFactSheet, buildCardNewsDraft, buildBlogDraft, remakeSourceText, clip, CARD_LIMITS, validateCardDraft, buildCardNewsExport, CARDNEWS_FILE_KIND, CARDNEWS_FILE_SCHEMA_VERSION } from "../src/lib/drafts.mjs";
+import { readFileSync } from "node:fs";
 
 const MARKET = syntheticMarket({ from: "2026-11-01", to: "2026-12-04", missing: ["2026-11-20"] });
 const WATCH = syntheticWatchSeries();
@@ -214,6 +215,67 @@ test("규칙을 넘는 초안은 ok=false와 이유를 돌려준다", () => {
   assert.equal(r.limits.ok, false);
   assert.equal(r.ok, false);
   assert.match(r.reason, /카드뉴스 규칙을 넘어/);
+});
+
+test("파일 내보내기: 종류·버전·기준일·출처·합성 표시, 회원 식별자 없는 파일 이름", () => {
+  const f = factsFor("2026-11-27");
+  const ex = buildCardNewsExport(buildCardNewsDraft(f), f);
+  assert.equal(ex.ok, true);
+  assert.equal(ex.filename, "stock-cardnews-2026-11-27-synthetic.json");
+  assert.match(ex.filename, /^stock-cardnews-\d{4}-\d{2}-\d{2}(-synthetic)?\.json$/);
+  assert.equal(ex.mimeType, "application/json;charset=utf-8");
+  const file = JSON.parse(ex.text);
+  assert.equal(file.kind, CARDNEWS_FILE_KIND);
+  assert.equal(file.schemaVersion, CARDNEWS_FILE_SCHEMA_VERSION);
+  assert.equal(file.baseDate, "2026-11-27");
+  assert.equal(file.synthetic, true);
+  assert.match(file.sourceLabel, /합성 데이터/);
+  assert.equal(file.disclaimer, f.disclaimer);
+  assert.ok(ex.text.endsWith("}\n"));
+  assert.notEqual(ex.text.charCodeAt(0), 0xfeff, "BOM 없음");
+});
+
+test("파일 내보내기: 문구·숫자·장 수가 초안과 그대로(장 id만 빠짐)", () => {
+  for (const date of ["2026-11-27", "2026-11-20", "2026-11-03"]) {
+    const f = factsFor(date);
+    const card = buildCardNewsDraft(f);
+    const file = JSON.parse(buildCardNewsExport(card, f).text);
+    assert.equal(file.draft.pages.length, card.draft.pages.length, date);
+    assert.equal(file.draft.title, card.draft.title);
+    card.draft.pages.forEach((p, i) => {
+      const { id, ...rest } = p;
+      const expected = { layout: rest.layout, headline: rest.headline, sub: rest.sub ?? "" };
+      if (rest.layout === "list") expected.points = rest.points;
+      if (rest.layout === "number") expected.number = rest.number;
+      assert.deepEqual(file.draft.pages[i], expected, `${date} ${i + 1}장`);
+    });
+    assert.deepEqual(file.draft.caption, card.draft.caption);
+    // 사실 묶음에 없는 숫자가 파일에 새로 생기지 않음
+    const allowed = numbersIn(f);
+    for (const n of numbersIn(file.draft)) assert.ok(allowed.has(n), `${date}: 「${n}」`);
+  }
+});
+
+test("파일 내보내기: ok=false 초안·기준일 없음이면 파일을 만들지 않음", () => {
+  const f = factsFor("2026-11-27");
+  const card = buildCardNewsDraft(f);
+  const refused = buildCardNewsExport({ ...card, ok: false, reason: "권유 표현이 있어 내보내지 않습니다." }, f);
+  assert.equal(refused.ok, false);
+  assert.equal(refused.text, undefined);
+  assert.equal(buildCardNewsExport(null, f).ok, false);
+  assert.equal(buildCardNewsExport(card, { ...f, baseDate: null }).ok, false);
+  // ok=true로 꾸며도 내보내기 직전 재검사에서 막힘
+  const tampered = { ...card, draft: { ...card.draft, title: "오늘의 추천 종목" } };
+  assert.equal(buildCardNewsExport(tampered, f).ok, false);
+  const tooFew = { ...card, draft: { ...card.draft, pages: card.draft.pages.slice(0, 3) } };
+  assert.equal(buildCardNewsExport(tooFew, f).ok, false);
+});
+
+test("저장소의 합성 견본 파일이 지금 코드로 만든 결과와 같다(구조 문서 v1 기준)", () => {
+  const f = factsFor("2026-11-27");
+  const ex = buildCardNewsExport(buildCardNewsDraft(f), f);
+  const sample = readFileSync(new URL("../docs/samples/stock-cardnews-2026-11-27-synthetic.json", import.meta.url), "utf8");
+  assert.equal(sample, ex.text);
 });
 
 test("자르기는 단어 경계에서(숫자를 반으로 끊지 않음)", () => {
