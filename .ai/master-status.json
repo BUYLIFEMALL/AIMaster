@@ -1,8 +1,19 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T07:56:31.947Z",
+  "checkedAt": "2026-11-28T07:59:39.748Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "MOV-ONESTOP-V163-RELEASE-PREFLIGHT",
+      "parent_task_id": "MOV-ONESTOP-PRODUCT-HANDOFF-CARD-QA-FIX",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "원스톱 v1.63 배포 범위 읽기 검토",
+      "status": "queued",
+      "delivery": "live_mailbox_accepted_ack_pending",
+      "next": "현재 v1.62 기준과 카드 두 커밋·남은 후보·고지·복귀 기준 대조. 버전 변경·빌드·운영·배포 없음.",
+      "evidence": "msg_f6a2c83197fa 다음 요청 → msg_a5a6d2b8bb2d 접수. Wan 중단 지시 유지."
+    },
     {
       "task_id": "B2B-IT12-E12-GALLERY-MERGE",
       "parent_task_id": "B2B-IT12-E12-ADMIN-UI-OVERLAP-READ",
@@ -33,8 +44,8 @@
       "title": "상품 카드 실패 상태와 대비 보완",
       "status": "done",
       "delivery": "corrected_four_path_browser_375_retest_accepted",
-      "next": "미배포. 구현 점유 해제와 무결성 기록.",
-      "evidence": "c193d9f37/8ee290e0d3e91b91b6591c8228d227c73ff89e64 → msg_cacd35370670 독립 10/10·375px 대비 6.56·모의 이미지 실패 올바른 표시. msg_ef52a6c22e5e 수락 전달.",
+      "next": "점유 해제. 미배포 원장 및 역할 갱신 완료. v1.63 사전 검토에서 확인.",
+      "evidence": "c193d9f37/8ee290e0d3e91b91b6591c8228d227c73ff89e64 → msg_cacd35370670 독립 10/10·375px 대비 6.56·모의 이미지 실패 올바른 표시. msg_ef52a6c22e5e 수락 전달. → msg_f6a2c83197fa. b7fe8c099 점유 해제·미배포 표, 3cfba3ade 백로그·역할 확인.",
       "sha": "c193d9f37"
     },
     {
