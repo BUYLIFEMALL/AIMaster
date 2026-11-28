@@ -74,6 +74,7 @@ function setup(respond = () => assert.fail("unexpected provider request")) {
   }
   return {
     calls,
+    collector,
     collect: (expected, setting) => POST(request("/api/collector", expected, {
       action: "perplexity", topic, targetCategory: category,
       ...(setting === undefined ? {} : { perplexitySetting: setting }),
@@ -109,6 +110,7 @@ test("default (sonar) collection uses the Agent API request, category, citations
   assert.match(body.instructions, /최근 72시간 이내 한국어권/);
   assert.equal(body.input, "주제: " + topic);
   assert.equal(body.model, undefined); assert.equal(body.messages, undefined);
+  assert.equal(body.max_output_tokens, 2000); // 2026-11-28 출력 상한(비용 상한 계산용)
   assert.equal(init.cache, "no-store");
   assert.ok(init.signal instanceof AbortSignal);
   assert.equal(init.headers.Authorization, "Bearer fixture-perplexity");
@@ -133,9 +135,26 @@ test("Search and Search+model keep source URLs and never fall back to Sonar", as
     const response = await collect("member-b", mode === "search" ? { mode } : { mode, model });
     assert.equal(response.status, 200);
     assert.equal(calls.provider.length, mode === "search" ? 1 : 2);
-    if (mode === "search_model") assert.equal(JSON.parse(calls.provider[1].init.body).model, model);
+    if (mode === "search_model") {
+      const modelBody = JSON.parse(calls.provider[1].init.body);
+      assert.equal(modelBody.model, model);
+      assert.equal(modelBody.max_completion_tokens, 2000); // 2026-11-28 출력 상한
+    }
     assert.deepEqual((await response.json()).candidates[0].source_urls, [url]);
   }
+});
+
+// 2026-11-28 주인님 첫 번째 안: 글감 정리 호출은 SDK 자동 재시도 0 + 출력 상한(이 시험은 정리 함수를 대체하므로 원본 코드로 확인)
+test("structuring callers disable SDK retries and cap output for every provider", () => {
+  const code = fs.readFileSync(path.join(src, "lib/collector.ts"), "utf8");
+  const callers = code.slice(code.indexOf("const STRUCTURE_CALLERS"), code.indexOf("export async function structureBlogCandidates"));
+  assert.match(callers, /new OpenAI\(\{ apiKey, maxRetries: 0 \}\)/);
+  assert.match(callers, /new Anthropic\(\{ apiKey, maxRetries: 0 \}\)/);
+  assert.doesNotMatch(callers, /new (OpenAI|Anthropic)\(\{ apiKey \}\)/);
+  assert.match(callers, /max_tokens: COLLECT_OUTPUT_CAPS\.structure,\n    \}\);\n    return res\.choices/);
+  assert.match(callers, /maxOutputTokens: COLLECT_OUTPUT_CAPS\.structure/);
+  assert.match(callers, /model: DEFAULT_MODELS\.anthropic,\n      max_tokens: COLLECT_OUTPUT_CAPS\.structure,/);
+  assert.match(code, /export const COLLECT_OUTPUT_CAPS = \{ perplexityAgent: 2000, perplexityModel: 2000, structure: 4096 \} as const;/);
 });
 
 test("classified provider errors stop without a second request, structuring or saving", async () => {
@@ -216,4 +235,45 @@ test("Agent report reading: search_results urls first, annotations fallback, fai
   const rate = pick(() => new Response("limit", { status: 429 }));
   const r429 = await rate.collect(undefined, undefined);
   assert.equal(r429.status, 429); assert.equal(rate.calls.provider.length, 1); // 재시도 없음
+});
+
+// 2026-11-28 Master msg_74ef79378816: 출력 상한에 걸려 끝까지 만들어지지 않은 답변은 글이 들어 있어도 정리·저장하지 않고 고정 문구로 멈춘다
+test("truncated Perplexity answers stop with the fixed notice before structuring, saving or a second request", async () => {
+  const { PERPLEXITY_TRUNCATED_MESSAGE } = setup().collector;
+  assert.match(PERPLEXITY_TRUNCATED_MESSAGE, /길이 제한/);
+  const partial = { type: "message", content: [{ type: "output_text", text: "중간에 끊긴 답변", annotations: [{ url }] }] };
+  const cases = [
+    // 기본 방식: Agent API status incomplete(사유 max_output_tokens·그 밖의 사유 모두)
+    { setting: undefined, calls: 1, respond: () => json({ status: "incomplete", incomplete_details: { reason: "max_output_tokens" }, output: [partial] }) },
+    { setting: undefined, calls: 1, respond: () => json({ status: "incomplete", output: [partial] }) },
+    // 검색 + 선택 모델: Orchestrator finish_reason length (글이 있어도)
+    {
+      setting: { mode: "search_model", model }, calls: 2,
+      respond: (providerPath) => providerPath === "/search"
+        ? json({ results: [{ title: "출처", snippet: "원문", url }] })
+        : json({ choices: [{ message: { content: "중간에 끊긴 정리" }, finish_reason: "length" }] }),
+    },
+  ];
+  for (const c of cases) {
+    const { collect, calls } = setup(c.respond);
+    const response = await collect("member-b", c.setting);
+    assert.notEqual(response.status, 200);
+    assert.equal((await response.json()).error, PERPLEXITY_TRUNCATED_MESSAGE);
+    assert.equal(calls.provider.length, c.calls); // 자동 재호출 없음
+    assert.equal(calls.structure.length, 0);
+    assert.equal(calls.saved.length, 0);
+  }
+  // 정상 종료(completed·stop)는 그대로 정리·저장
+  for (const [setting, respond] of [
+    [undefined, () => json({ status: "completed", output: [partial] })],
+    [{ mode: "search_model", model }, (providerPath) => providerPath === "/search"
+      ? json({ results: [{ title: "출처", snippet: "원문", url }] })
+      : json({ choices: [{ message: { content: "정리" }, finish_reason: "stop" }] })],
+  ]) {
+    const { collect, calls } = setup(respond);
+    const response = await collect("member-b", setting);
+    assert.equal(response.status, 200);
+    assert.equal(calls.structure.length, 1);
+    assert.equal(calls.saved.length, 1);
+  }
 });

@@ -218,7 +218,16 @@ function getPerplexitySystemPrompt(): string {
 }
 
 type PerplexityReport = { text: string; citations: string[] };
-type PerplexityCompletion = { choices?: { message?: { content?: string } }[]; citations?: unknown[] };
+type PerplexityCompletion = { choices?: { message?: { content?: string }; finish_reason?: unknown }[]; citations?: unknown[] };
+
+/**
+ * 2026-11-28 Master msg_74ef79378816: 출력 상한(COLLECT_OUTPUT_CAPS)으로 끝까지 만들어지지 않은 Perplexity 답변은
+ * 글감 정리·저장으로 넘기지 않고 이 고정 문구로 멈춘다(자동 재호출 없음 — 기존 「빈 응답」 오류와 같은 경로).
+ * - Agent API: 응답 status "incomplete"(사유와 상관없이)
+ * - Orchestrator: choices[0].finish_reason "length"
+ */
+export const PERPLEXITY_TRUNCATED_MESSAGE =
+  "Perplexity 답변이 길이 제한에 걸려 끝까지 만들어지지 않았습니다. 끊긴 답변은 글감으로 정리·저장하지 않았습니다. 주제를 더 좁혀 다시 시도해 주세요.";
 // 2026-11-28 Master msg_e91372c9a943(SEO b9a9259와 같은 B안): 기본(sonar) 방식만 공식 Agent API(POST /v1/agent, effort "fast")로 옮김.
 // 근거: https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview — 「Sonar Chat Completions support ended on September 27, 2026」.
 // 공식 매핑 sonar-pro → effort fast, system → instructions, messages(user) → input. 응답은 output[]: message.content[].output_text 글 + search_results.results[].url 출처(없으면 annotations url).
@@ -234,6 +243,7 @@ const isWebUrl = (value: unknown): value is string => typeof value === "string" 
 /** Agent API 응답 → 기존 PerplexityReport 모양(답변 글 + 유효 출처 최대 10개). 실패·빈 답변은 기존처럼 오류. */
 export function readAgentReport(data: AgentResponse | null | undefined): PerplexityReport {
   if (data?.status === "failed") throw new Error("Perplexity가 답변을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+  if (data?.status === "incomplete") throw new Error(PERPLEXITY_TRUNCATED_MESSAGE);
   const items = Array.isArray(data?.output) ? data!.output! : [];
   const texts: string[] = [];
   const annotationUrls: string[] = [];
@@ -254,6 +264,14 @@ export function readAgentReport(data: AgentResponse | null | undefined): Perplex
   return { text: content, citations };
 }
 type PerplexityCollectSetting = { mode: "sonar" | "search" } | { mode: "search_model"; model: string };
+
+/**
+ * 2026-11-28 글감 수집 출력 토큰 상한(회원 본인 키 비용 상한을 계산 가능하게).
+ * - perplexityAgent: POST /v1/agent `max_output_tokens`(공식 how-to: max_tokens → max_output_tokens 이름 변경)
+ * - perplexityModel: POST /orchestrator/v1/chat/completions `max_completion_tokens`(공식 API 참조 Honored, 추론 토큰 포함)
+ * - structure: 글감 정리 OpenAI max_tokens · Gemini maxOutputTokens · Claude max_tokens(예전 Claude 값 4096 그대로)
+ */
+export const COLLECT_OUTPUT_CAPS = { perplexityAgent: 2000, perplexityModel: 2000, structure: 4096 } as const;
 
 async function postPerplexity<T>(path: string, apiKey: string, body: unknown, context: PerplexityErrorContext): Promise<T> {
   let response: Response;
@@ -309,8 +327,11 @@ export async function searchPerplexityTrending(
         { role: "user", content: `${sources.text}\n\n위 검색 자료에 있는 사실만 근거로 정리하세요.` },
       ],
       temperature: 0.3,
+      max_completion_tokens: COLLECT_OUTPUT_CAPS.perplexityModel,
     }, "orchestrator");
-    const content = data?.choices?.[0]?.message?.content?.trim();
+    const choice = data?.choices?.[0];
+    if (choice?.finish_reason === "length") throw new Error(PERPLEXITY_TRUNCATED_MESSAGE);
+    const content = choice?.message?.content?.trim();
     if (!content) throw new Error("선택한 Perplexity 모델이 빈 응답을 반환했습니다.");
     return { text: content, citations: sources.citations };
   }
@@ -320,6 +341,7 @@ export async function searchPerplexityTrending(
     effort: "fast",
     instructions: getPerplexitySystemPrompt(),
     input: `주제: ${topic}`,
+    max_output_tokens: COLLECT_OUTPUT_CAPS.perplexityAgent,
   }, "sonar");
   return readAgentReport(data);
 }
@@ -498,9 +520,12 @@ function getBlogStructurePrompt(): string {
 }
 
 // 글감 정리용 공급사 호출. 모델은 글 생성 파이프라인과 같은 기본값(DEFAULT_MODELS)을 쓴다. OpenAI는 짧은 정리 작업이라 가벼운 모델을 유지한다.
+// 2026-11-28 (CC-BLOG-01, 주인님 첫 번째 안 · Master BLOG-AGENT-V232-PPLX-COST-READ): 회원 본인 키 이중 과금·숨은 비용을 막는다.
+// SDK 자동 재시도를 끄고(maxRetries 0 — 실패하면 다음 공급사로만 넘어감) 모든 호출에 출력 상한을 둔다.
+// → 수집 1회 최대 호출 = Perplexity 1~2회 + 정리 공급사당 1회(최대 3회), 비용 상한 = 단가 × 토큰 상한으로 계산 가능.
 const STRUCTURE_CALLERS: Record<FallbackProvider, ProviderCaller> = {
   openai: async (apiKey, system, user) => {
-    const openai = new OpenAI({ apiKey });
+    const openai = new OpenAI({ apiKey, maxRetries: 0 });
     const res = await openai.chat.completions.create({
       model: "gpt-4o-mini",
       messages: [
@@ -509,6 +534,7 @@ const STRUCTURE_CALLERS: Record<FallbackProvider, ProviderCaller> = {
       ],
       response_format: { type: "json_object" },
       temperature: 0.5,
+      max_tokens: COLLECT_OUTPUT_CAPS.structure,
     });
     return res.choices[0]?.message?.content?.trim() || "";
   },
@@ -517,16 +543,16 @@ const STRUCTURE_CALLERS: Record<FallbackProvider, ProviderCaller> = {
     const model = genAI.getGenerativeModel({
       model: DEFAULT_MODELS.gemini,
       systemInstruction: system,
-      generationConfig: { responseMimeType: "application/json" },
+      generationConfig: { responseMimeType: "application/json", maxOutputTokens: COLLECT_OUTPUT_CAPS.structure },
     });
     const result = await model.generateContent(user);
     return result.response.text();
   },
   anthropic: async (apiKey, system, user) => {
-    const anthropic = new Anthropic({ apiKey });
+    const anthropic = new Anthropic({ apiKey, maxRetries: 0 });
     const msg = await anthropic.messages.create({
       model: DEFAULT_MODELS.anthropic,
-      max_tokens: 4096,
+      max_tokens: COLLECT_OUTPUT_CAPS.structure,
       system,
       messages: [{ role: "user", content: user }],
     });
