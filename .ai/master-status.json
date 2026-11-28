@@ -1,8 +1,31 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T05:43:13.570Z",
+  "checkedAt": "2026-11-28T05:50:02.348Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "STOCK-DATA-D4",
+      "parent_task_id": "STOCK-DATA-TERMS-READ",
+      "owner": "CX-MASTER-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "주식 공용 시황 데이터 사용 방식 결정",
+      "status": "waiting_human",
+      "delivery": "dev_requests_owner_action_registered",
+      "next": "추천은 금융위/KRX에 회원제 화면에서 집계 시황 표시 허용 범위를 서면 확인. 대안은 KRX 계약 범위·견적만 조사 또는 확인된 자료의 회원별 개인 표시. 답변 전 합성 검수 유지.",
+      "evidence": "3482b0c9-e2b2-4fcd-b431-d0d4ab1719b1 관리자 요청함, msg_46dec0a0ab04 및 https://www.data.go.kr/data/15094807/openapi.do https://openapi.krx.co.kr/contents/OPP/INFO/OPPINFO005.jsp"
+    },
+    {
+      "task_id": "STOCK-KRX-HOLIDAY-FIX",
+      "parent_task_id": "STOCK-DATA-TERMS-READ",
+      "owner": "CC-STOCK-01",
+      "reviewer": "CX-QA-01",
+      "coReviewer": "CX-MASTER-01",
+      "title": "주식 합성 거래일 표의 2026년 제헌절 누락 보정",
+      "status": "running",
+      "delivery": "orca_remote_acknowledged_and_started",
+      "next": "marketDate.mjs·marketDate.test.mjs 두 경로, 7/17 휴장 및 직전 거래일 7/16, 06-03 문구는 공식 대조 뒤. 기존 Mac QA 순번 연결.",
+      "evidence": "msg_e09a0adc033b → msg_612618922f17 수락, msg_46dec0a0ab04 공식 근거 보고. 제품 실데이터 없음."
+    },
     {
       "task_id": "STOCK-S4-QA-INDEPENDENT",
       "parent_task_id": "STOCK-S4-DRAFT-HANDOFF",
@@ -20,10 +43,11 @@
       "owner": "CC-STOCK-01",
       "reviewer": "CX-MASTER-01",
       "title": "주식 공식 데이터 원문과 휴장일 확인",
-      "status": "running",
-      "delivery": "orca_remote_acknowledged_and_started",
-      "next": "금융위·KRX·OpenDART 발행기관 원문과 KRX 휴장일을 단일 비교 문서에 링크·확인일·미확인과 함께 기록. 실제 연동 별도.",
-      "evidence": "msg_9b8ce8979062 → msg_cb215d0b81b5 수락. 제품·API·키·DB·발송 없음."
+      "status": "done",
+      "delivery": "owner_reference_report_and_primary_restrictions_verified",
+      "next": "공식 검토 제출. D4 결정과 2026 휴장일 보정은 별도 작업.",
+      "evidence": "msg_9b8ce8979062 → msg_cb215d0b81b5 수락. 제품·API·키·DB·발송 없음. → msg_46dec0a0ab04 · 44544c4d9 정확 1경로, HEAD blob 367591be645376ed17a73da17a516c757cc23ba6. Master가 금융위 자료 3종의 공공누리 제4유형과 무단 재배포 제한, KRX OPEN API 영문 원문을 대조. KRX 개별 휴장일 페이지는 Master 조회 403, 담당 직접 열람과 인사처 공휴일 근거로 7/17 보정.",
+      "sha": "44544c4d9"
     },
     {
       "task_id": "BLOG-AGENT-PPLX-COST-CAP-PARTIAL-QA",
@@ -15702,10 +15726,10 @@
       },
       "owner": "CC-STOCK-01",
       "reportedVersion": "v0.3.0",
-      "stage": "S3·S1·S4 합성 후보 제출, 맥미니 독립 검수 대기. 공식 출처 검토 착수.",
+      "stage": "v0.3.0 합성 후보 독립 검수 대기. 휴장일 보정 착수. 공용 시황 방식 결정 대기.",
       "completed": "S3 b54c17fc1, S1 c50d8ddc2, S4 f5fdcb912, 계획 4b9982fe7. 경로·구문 확인 보고.",
-      "next": "S3/S1/S4 독립 검수와 공식 자료 원문 확인. 실제 데이터 활용 및 초안 도구 연결은 별도.",
-      "evidence": "docs/analysis-stock-20261128/PLAN_20261128_STOCK_PROGRAM.md · msg_212e95a3adc6 · msg_81c1c3c54620 · msg_a180ca795066 · msg_d8a83e2ce118",
+      "next": "S3/S1/S4 QA와 7/17 휴장일 보정. D4 결정 전 실제 데이터 연동 보류.",
+      "evidence": "docs/analysis-stock-20261128/PLAN_20261128_STOCK_PROGRAM.md · msg_212e95a3adc6 · msg_81c1c3c54620 · msg_a180ca795066 · msg_d8a83e2ce118 · msg_46dec0a0ab04",
       "evidenceLevel": "커밋·경로 확인 및 작성자 구문 검사 보고. 독립 실행 미확인."
     }
   ],
@@ -15778,6 +15802,12 @@
     }
   ],
   "humanActions": [
+    {
+      "condition": "주식 공용 시황 D4 데이터 사용 방식",
+      "action": "관리자 요청함 3482b0c9-e2b2-4fcd-b431-d0d4ab1719b1에서 ① 기관 서면 확인 ② KRX 사용 범위·견적 확인 ③ 허용 출처 개인 표시 중 결정.",
+      "recommendation": "① 권고. 공용 집계 화면과 표시 범위의 허용 근거를 먼저 남긴다. 계약·지출은 별도.",
+      "evidence": "STOCK-DATA-D4 · 44544c4d9 · https://www.data.go.kr/data/15094807/openapi.do"
+    },
     {
       "condition": "AI 업무 플래너 v1.16 보안 패치 배포 승인",
       "action": "수정 요청함 3efe8a3c-adb0-4b77-a48b-521ba9e7dd01에서 Vercel 운영 빌드 1회 여부 결정.",
@@ -15951,11 +15981,12 @@
         "블로그 msg_e7545099427e 두 경로 541e97c9 적용 검사 및 해시 확인. S1/블로그 MacMini 메시지 수신 미확인, 원격 조회 무응답.",
         "새 결과: AIF 분석과 shadow 기존 기록, 블로그 부분 응답 패치 연동. Orca ready 0. 관리자 요청함 0.",
         "S4 분리 합성 작업 msg_a180ca795066 수락·착수 확인.",
-        "S4 msg_d8a83e2ce118 f5fdcb912 확인. MacMini 수신함 연결 복구·S3 착신 확인·새 S1/S4/블로그 접수 msg_b58cce92d9a7. 주식 공식 자료 읽기 msg_cb215d0b81b5 수락."
+        "S4 msg_d8a83e2ce118 f5fdcb912 확인. MacMini 수신함 연결 복구·S3 착신 확인·새 S1/S4/블로그 접수 msg_b58cce92d9a7. 주식 공식 자료 읽기 msg_cb215d0b81b5 수락.",
+        "주식 공식 출처 보고 msg_46dec0a0ab04 44544c4d9 검토. 금융위 재배포 제한 대조. D4 요청 3482b0c9-e2b2-4fcd-b431-d0d4ab1719b1 등록 및 7/17 보정 msg_612618922f17 착수."
       ],
       "judgment": "미완료 원장 127건. S4 합성 초안 배정, 작성자 범위와 기존 QA 순번 유지. 기존 세션·승인·점유 유지. 운영 재검수·배포·유료 호출 없음.",
-      "nextAction": "MacMini S3/S1/S4, 블로그 및 AIF 독립 검수, 주식 공식 자료 확인과 Workspace·웹툰·매물 기존 순번 회수.",
-      "unverified": "MacMini 새 배정 수락 및 주식·블로그·AIF 독립 실행, 주식 공식 데이터 조건, Workspace V3·SQL 계측, S6 실제 결과, 웹툰·매물 후속 및 Lab/운영 승인. worker 유지 상태만으로 실행을 판단하지 않았다.",
+      "nextAction": "주식 휴장일 보정과 Mac 독립 검수·블로그 출력 제한·AIF 회수. D4 사용자 결정 확인. Workspace·웹툰·매물 기존 순번 유지.",
+      "unverified": "MacMini 새 배정 수락 및 주식·블로그·AIF 독립 실행, D4 서면 사용 허용 범위·휴장일 보정 결과, Workspace V3·SQL 계측, S6 실제 결과, 웹툰·매물 후속 및 Lab/운영 승인. worker 유지 상태만으로 실행을 판단하지 않았다.",
       "ownerCoverage": {
         "CC-WORKSPACE-01": "934710277 독립 PG 검수 누적 29/29. Mac 구현 담당에게 잔여 합성 시험 준비 배정.",
         "CC-B2B-BACK-01": "Mac C6 격리 착수 보고, 0117 보조 순번 배정. Lab 0115/0116 유지.",
@@ -15970,7 +16001,7 @@
         "CC-SNS-01": "시험계정 AIF 후보 53057169 제출·독립 검수 배정.",
         "CC-SUPPORT-01": "주인님 직접 지시 범위 유지.",
         "CX-QA-WIN-01": "워크스페이스 신규 13건과 D45–D60 16건 결과 확인. 별도 합성 시험 자료가 준비되면 Windows 실행.",
-        "CC-STOCK-01": "S3/S1/S4 합성 후보 제출. 공식 데이터 조건 읽기 착수.",
+        "CC-STOCK-01": "S3/S1/S4 합성 후보 독립 검수 대기. 금융위/KRX 이용조건 확인 및 7/17 휴장 보정 착수. 공용 D4 사용자 결정 요청.",
         "CC-ANALYSIS-01": "AIF 서버 파생안 15개 합성 검증표 검토 완료."
       }
     },
@@ -16921,10 +16952,10 @@
     },
     {
       "category": "주식",
-      "stage": "S3·S1·S4 합성 후보 제출, 맥미니 독립 검수 대기. 공식 출처 검토 착수.",
-      "next": "S3/S1/S4 독립 검수와 공식 자료 원문 확인. 실제 데이터 활용 및 초안 도구 연결은 별도.",
+      "stage": "v0.3.0 합성 후보 독립 검수 대기. 휴장일 보정 착수. 공용 시황 방식 결정 대기.",
+      "next": "S3/S1/S4 QA와 7/17 휴장일 보정. D4 결정 전 실제 데이터 연동 보류.",
       "coordinator": "CC-STOCK-01 / CX-MASTER-01",
-      "reviewedAt": "2026-11-28T05:43:13.570Z"
+      "reviewedAt": "2026-11-28T05:50:02.348Z"
     }
   ],
   "programDocumentReviews": [
