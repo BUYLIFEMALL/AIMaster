@@ -57,21 +57,37 @@
 
 공유 제품 파일 편집·시험 파일 추가(저장소)·설치·빌드·배포·DB·실계정·외부 발송 0. 저장소에 쓴 파일은 이 결과 파일 하나. 비용 없음.
 
-## 부록 A — diff (`e31249f6e` → 후보)
+## 6. 정정 (2026-11-28, Master `msg_2149258e1143`)
+
+처음 커밋(`31bf99111`)의 부록 diff는 **그대로 적용할 수 없었다**: 경로가 `a/a/…`·`b/b/…`로 나왔고, 경로를 바꾸려던 치환이 `./lib/resend.js` 안의 `lib/resend.js`까지 바꿔 import 문맥이 실제 원본과 달랐다. 코드 내용(후보 파일)은 그대로이고 **패치 표기만 잘못**이었다. 아래 부록 A를 실제 경로 3개 기준 표준 패치로 바꿨다(새 시험 파일 포함이라 옛 부록 B는 지움).
+
+- 만든 방법: 빈 임시 저장소에 `git archive e31249f6e` 두 파일을 넣어 커밋 → 후보 파일을 덮어쓰고 새 시험은 `git add -N` → `git diff --full-index`.
+- 패치 SHA-256 `7f4ff769915d691d4b84f81c7180f05988ff66868fe675c682d31e14c90f2b6d`, `git diff --numstat`: `background.js` +40/-14 · `lib/resend.js` +23/-4 · `tests/resendDeliver.test.mjs` +154/-0(새 파일).
+- 기준 원본 SHA-256: `background.js` `74aa3ebc209369ad6e824159e41de28f08de416009b3011b745d2c6406962c62`, `lib/resend.js` `7c365add48455e2dfa3818e85f723d7464946e2a289b9f3b1c360c1e5e53d23a`.
+- `git apply --check -v`: **`e31249f6e` 통과, 현재 HEAD `98418bf86` 통과**(각각 깨끗한 `git archive` 사본에서). 실제 적용한 결과 세 파일 SHA-256 = 후보와 같음 — `background.js` `2d7844b8…92f9e9`, `lib/resend.js` `98584cc8…0a441`, 새 시험 `66e489a7…7d87`.
+- 실제 import 1줄: `-import { CHANNELS, RESEND_KEY, errStatus, freshPending, mergePending, nextPending, pendingLine } from "./lib/resend.js";` → `+… pendingLine, withChannel } from "./lib/resend.js";`
+- 시험용 내보내기: 후보 `background.js` 끝에 **포함**(`+export { deliver };`, 주석 1줄과 함께). 반영할 때 빼려면 새 시험이 불러올 방법이 없어지므로 남겨 두기를 권한다.
+- 시험 다시 실행: 37/37 통과(변경 없음).
+- 남는 한계 그대로: 로컬 저장이 2번 다 계속 거절되면(또는 발송 직후 서비스 워커가 멈추면) **다음 회차 1번 중복될 수 있다**(§3-1·3-2).
+
+## 부록 A — 표준 패치 (`e31249f6e` / HEAD → 후보, 3경로)
 
 ```diff
-diff --git a/a/realty-listing-alert/extension/background.js b/b/realty-listing-alert/extension/background.js
-index 50b9614..64edd25 100644
---- a/a/realty-listing-alert/extension/background.js
-+++ b/b/realty-listing-alert/extension/background.js
-@@ -8,5 +8,5 @@ import { computeNextDue, kstDate, pickRunSlice, shouldRunScheduled } from "./lib
+diff --git a/realty-listing-alert/extension/background.js b/realty-listing-alert/extension/background.js
+index 50b9614b5cc7f018905bd85eb92387e77af12307..64edd25546aeb83442c375aebe117a962c43f492 100644
+--- a/realty-listing-alert/extension/background.js
++++ b/realty-listing-alert/extension/background.js
+@@ -7,7 +7,7 @@ import { compareComplex, filterEvents } from "./lib/compare.js";
+ import { computeNextDue, kstDate, pickRunSlice, shouldRunScheduled } from "./lib/guard.js";
  import { COLUMNS, toCsv, toTable, toXlsx } from "./lib/sheet.js";
  import { buildSummary, sendDocument, sendMessage } from "./lib/telegram.js";
--import { CHANNELS, RESEND_KEY, errStatus, freshPending, mergePending, nextPending, pendingLine } from "./lib/realty-listing-alert/extension/lib/resend.js";
-+import { CHANNELS, RESEND_KEY, errStatus, freshPending, mergePending, nextPending, pendingLine, withChannel } from "./lib/realty-listing-alert/extension/lib/resend.js";
+-import { CHANNELS, RESEND_KEY, errStatus, freshPending, mergePending, nextPending, pendingLine } from "./lib/resend.js";
++import { CHANNELS, RESEND_KEY, errStatus, freshPending, mergePending, nextPending, pendingLine, withChannel } from "./lib/resend.js";
  import { buildKakaoText, buildMailHtml, buildMailSubject, kakaoButtonFor, kakaoFailMessage, kakaoLinkFor, makeKakaoSender, sendKakaoMemo, sendResendMail } from "./lib/notify.js";
  import { pickEvents, pushEvents, pushHistory, summarizeTable } from "./lib/stats.js";
-@@ -523,4 +523,20 @@ async function deliver({ settings, perTarget, table, result, errMsg, trigger, li
+ import { compareToTrades, gapText } from "./lib/tradeCompare.js";
+@@ -522,6 +522,22 @@ async function deliver({ settings, perTarget, table, result, errMsg, trigger, li
+   const go = (ch) => changed || trigger === "manual" || pend[ch].length > 0;
    const mergedFor = (ch) => mergePending(perTarget, pend[ch]);
    const next = { telegram: [], kakao: [], email: [] };
 +  // 받는 곳마다 결과가 정해지는 즉시 그 칸만 저장한다(2026-11-28 REALTY-RESEND-DUPLICATE-FIX): 뒤 받는 곳·기록 작업의 오류가
@@ -92,7 +108,9 @@ index 50b9614..64edd25 100644
 +  };
  
    // 🤖 AI 요약은 하루 1번만 텔레그램·메일 맨 위에 붙인다(카톡은 글자 수가 짧아 빼고, 결과 보기 화면에서 봄)
-@@ -544,32 +560,39 @@ ${aiLine}
+   const { aiSummary, aiSentDate } = await get(["aiSummary", "aiSentDate"]);
+@@ -543,34 +559,41 @@ ${aiLine}
+   if (tg && go("telegram")) {
      const m = mergedFor("telegram");
      let msgSent = d.deliverTelegram === false; // 요약 글을 안 받는 회원은 파일만 — 못 보낸 변동을 모으지 않음
 +    let err = null;
@@ -145,17 +163,20 @@ index 50b9614..64edd25 100644
 +  if (saveFailed) await quiet(() => addLog("못 보낸 변동 목록을 저장하지 못했어요 — 다음 회차에 같은 변동이 한 번 더 붙을 수 있어요"));
  }
  
-@@ -763,2 +786,5 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+ // 📅 주간 리포트(D, 2026-10-26): 고른 요일의 그날 첫 수집 뒤 1번(놓치면 그 주 다음 수집 때). 같은 주에는 다시 보내지 않는다.
+@@ -762,3 +785,6 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+   })();
    return true;
  });
 +
 +// 시험용(tests/resendDeliver.test.mjs): 가짜 저장소·가짜 발송으로 받는 곳별 저장 경계를 확인한다
 +export { deliver };
-diff --git a/a/realty-listing-alert/extension/lib/realty-listing-alert/extension/lib/resend.js b/b/realty-listing-alert/extension/lib/resend.js
-index 6370ab8..d3a7285 100644
---- a/a/realty-listing-alert/extension/lib/realty-listing-alert/extension/lib/resend.js
-+++ b/b/realty-listing-alert/extension/lib/resend.js
-@@ -32,13 +32,26 @@ const keyOf = (name, e) => `${name}|${e.type}|${e.item?.no ?? ""}`;
+diff --git a/realty-listing-alert/extension/lib/resend.js b/realty-listing-alert/extension/lib/resend.js
+index 6370ab80f17290c4e085beac38fc16715bed2fd3..d3a7285d51a5f8cb3c34d3426a83535669583dae 100644
+--- a/realty-listing-alert/extension/lib/resend.js
++++ b/realty-listing-alert/extension/lib/resend.js
+@@ -31,15 +31,28 @@ const keyOf = (name, e) => `${name}|${e.type}|${e.item?.no ?? ""}`;
+  *  반환 { perTarget, count } — count는 실제로 붙은 못 보낸 변동 수 */
  export function mergePending(perTarget, pending) {
    const out = perTarget.map((t) => ({ ...t, events: [...(t.events || [])] }));
 -  const seen = new Set(out.flatMap((t) => t.events.map((e) => keyOf(t.name, e))));
@@ -186,7 +207,9 @@ index 6370ab8..d3a7285 100644
 +    seen.set(k, { t, ev });
      count++;
    }
-@@ -73,2 +86,8 @@ export function pendingLine(count) {
+   return { perTarget: out, count };
+@@ -72,3 +85,9 @@ export function nextPending(ok, status, perTargetForChannel, now = Date.now()) {
+ export function pendingLine(count) {
    return count ? `⏪ 지난 회차에 이 받는 곳으로 못 보낸 변동 ${count}건을 함께 보내요.` : "";
  }
 +
@@ -195,163 +218,164 @@ index 6370ab8..d3a7285 100644
 +  const base = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
 +  return { ...base, [ch]: list };
 +}
-```
-
-## 부록 B — 새 시험 원문 (`realty-listing-alert/tests/resendDeliver.test.mjs`, SHA-256 `66e489a7…7d87`)
-
-```js
-// 받는 곳별 다시 보내기 — 발송 → 저장 경계 시험(2026-11-28 REALTY-RESEND-DUPLICATE-FIX).
-// 가짜 chrome 저장소·가짜 fetch로 deliver()를 회차마다 부른다. 네트워크·실계정·외부 발송 0.
-// RESEND_EXT 환경변수로 다른 확장 폴더(예: 고치기 전 판)를 가리킬 수 있다 — 기본은 ../extension.
-import { test } from "node:test";
-import assert from "node:assert/strict";
-import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-
-const here = path.dirname(fileURLToPath(import.meta.url));
-const EXT = process.env.RESEND_EXT || path.join(here, "../extension");
-
-// ── 가짜 chrome ──
-const store = new Map();
-const fail = { get: null, set: null }; // (keys|obj) => boolean : true면 거절
-const clone = (v) => (v === undefined ? undefined : structuredClone(v));
-globalThis.chrome = {
-  storage: { local: {
-    async get(keys) {
-      if (fail.get?.(keys)) throw new Error("가짜 저장소 읽기 거절");
-      const list = keys == null ? [...store.keys()] : Array.isArray(keys) ? keys : [keys];
-      const out = {};
-      for (const k of list) if (store.has(k)) out[k] = clone(store.get(k));
-      return out;
-    },
-    async set(obj) {
-      if (fail.set?.(obj)) throw new Error("가짜 저장소 쓰기 거절");
-      for (const [k, v] of Object.entries(obj)) store.set(k, clone(v));
-    },
-  } },
-  alarms: { get: (_n, cb) => cb?.({}), create() {}, onAlarm: { addListener() {} } },
-  runtime: { onInstalled: { addListener() {} }, onStartup: { addListener() {} }, onMessage: { addListener() {} } },
-  tabs: {}, windows: {}, scripting: {},
-};
-
-// ── 가짜 fetch: 받는 곳별 다음 응답(number = 응답 코드, "network" = 응답 없음) ──
-const plan = { telegram: [], kakao: [], email: [] };
-const sent = [];
-let round = "";
-const resp = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body, text: async () => JSON.stringify(body) });
-globalThis.fetch = async (url, init = {}) => {
-  const u = String(url);
-  const ch = u.includes("api.telegram.org") ? "telegram" : u.includes("kapi.kakao.com") ? "kakao" : u.includes("api.resend.com") ? "email" : null;
-  if (!ch) throw new Error(`시험: 예상 밖 주소 ${u}`);
-  if (ch === "telegram" && u.endsWith("/sendDocument")) return resp(200, { ok: true });
-  const next = plan[ch].length ? plan[ch].shift() : 200;
-  if (next === "network") throw new TypeError("fetch failed (가짜 네트워크 오류)");
-  const text = ch === "kakao" ? JSON.parse(new URLSearchParams(init.body).get("template_object")).text : JSON.parse(init.body).text;
-  if (next >= 200 && next < 300) sent.push({ ch, text, round });
-  return ch === "telegram" ? resp(next, { ok: next < 300, description: "가짜" }) : resp(next, next < 300 ? { id: "x" } : { msg: "가짜", message: "가짜" });
-};
-
-const bg = await import(pathToFileURL(path.join(EXT, process.env.RESEND_BG || "background.js")).href);
-const { deliver } = bg;
-
-const T0 = Date.parse("2026-11-28T00:00:00Z");
-const H = 3600e3;
-const realNow = Date.now;
-const item = (no) => ({ no, priceText: "5억", tradeName: "매매", complexNo: "2936", floor: "5/15", area: 84 });
-const target = (nos) => [{ name: "백송두산", total: 10, firstRun: false, events: nos.map((no) => ({ type: "new", item: item(no) })) }];
-const settingsFor = (chs) => ({
-  telegram: chs.includes("telegram") ? { botToken: "000:fake", chatId: "1" } : null,
-  kakao: chs.includes("kakao") ? { accessToken: "fake-kakao" } : null,
-  email: chs.includes("email") ? { apiKey: "re_fake", to: "test@example.invalid" } : null,
-  delivery: { deliverFile: false },
-});
-function reset() { store.clear(); sent.length = 0; for (const k of Object.keys(plan)) plan[k] = []; fail.get = fail.set = null; }
-async function run(label, { at, chs, nos, telegram = [], kakao = [], email = [], failGet = null, failSet = null }) {
-  round = label; plan.telegram = [...telegram]; plan.kakao = [...kakao]; plan.email = [...email]; fail.get = failGet; fail.set = failSet;
-  Date.now = () => at;
-  let threw = null;
-  try { await deliver({ settings: settingsFor(chs), perTarget: target(nos), table: [], result: "ok", errMsg: "", trigger: "schedule" }); }
-  catch (e) { threw = e.message; }
-  finally { Date.now = realNow; fail.get = fail.set = null; }
-  return threw;
-}
-const roundsWith = (no, ch) => sent.filter((s) => s.ch === ch && new RegExp(`[^0-9]${no}([^0-9]|$)`).test(s.text)).map((s) => s.round);
-const pendingNos = (ch) => (store.get("resendPending")?.[ch] || []).map((p) => p.e.item.no);
-const tgSentIn = (r) => sent.some((s) => s.round === r && s.ch === "telegram");
-const R1 = { label: "R1", at: T0, nos: ["111111"], telegram: [502] };
-
-test("정상: 1회차 502 → 2회차 함께 보내고 비움 → 3회차 다시 안 붙음", async () => {
-  reset();
-  const chs = ["telegram"];
-  await run("R1", { ...R1, chs });
-  await run("R2", { at: T0 + H, chs, nos: ["222222"] });
-  await run("R3", { at: T0 + 2 * H, chs, nos: ["333333"] });
-  assert.deepEqual(roundsWith("111111", "telegram"), ["R2"]);
-});
-
-test("저장 일시 거절: 텔레그램 성공 뒤 첫 저장 1번 거절 → 다시 저장해 중복 없음", async () => {
-  reset();
-  const chs = ["telegram"];
-  await run("R1", { ...R1, chs });
-  let rejected = 0;
-  const threw = await run("R2", { at: T0 + H, chs, nos: ["222222"], failSet: (o) => "resendPending" in o && rejected++ === 0 });
-  await run("R3", { at: T0 + 2 * H, chs, nos: ["333333"] });
-  assert.equal(threw, null);
-  assert.deepEqual(roundsWith("111111", "telegram"), ["R2"]);
-});
-
-test("저장 계속 거절(남는 한계): 다음 회차 1번 중복 — 예외 없이 끝나고 기록 시도", async () => {
-  reset();
-  const chs = ["telegram"];
-  await run("R1", { ...R1, chs });
-  const threw = await run("R2", { at: T0 + H, chs, nos: ["222222"], failSet: (o) => "resendPending" in o });
-  await run("R3", { at: T0 + 2 * H, chs, nos: ["333333"] });
-  assert.equal(threw, null);
-  assert.deepEqual(roundsWith("111111", "telegram"), ["R2", "R3"]);
-  assert.ok((store.get("log") || []).some((l) => l.includes("저장하지 못했어요")));
-});
-
-test("후속 카카오 처리 예외: 텔레그램 성공은 되돌리지 않음, 카카오는 모호 → 모으지 않음", async () => {
-  reset();
-  const chs = ["telegram", "kakao"];
-  await run("R1", { ...R1, chs });
-  const threw = await run("R2", { at: T0 + H, chs, nos: ["222222"], failGet: (k) => k === "kakaoFailed" && tgSentIn("R2") });
-  assert.equal(threw, null);
-  assert.deepEqual(pendingNos("telegram"), []);
-  assert.deepEqual(pendingNos("kakao"), []);
-  await run("R3", { at: T0 + 2 * H, chs, nos: ["333333"] });
-  assert.deepEqual(roundsWith("111111", "telegram"), ["R2"]);
-});
-
-test("후속 이메일 500 + 기록 실패: 텔레그램은 비우고, 이메일은 확실한 실패라 모음", async () => {
-  reset();
-  const chs = ["telegram", "email"];
-  await run("R1", { ...R1, chs });
-  const threw = await run("R2", { at: T0 + H, chs, nos: ["222222"], email: [500], failSet: (o) => "log" in o && tgSentIn("R2") });
-  assert.equal(threw, null);
-  assert.deepEqual(pendingNos("telegram"), []);
-  assert.deepEqual(pendingNos("email"), ["222222"]);
-  await run("R3", { at: T0 + 2 * H, chs, nos: ["333333"] });
-  assert.deepEqual(roundsWith("111111", "telegram"), ["R2"]);
-  assert.deepEqual(roundsWith("222222", "email"), ["R3"]);
-});
-
-test("모호한 결과: 텔레그램 네트워크 오류는 모으지 않음(재실행 금지)", async () => {
-  reset();
-  const chs = ["telegram"];
-  await run("R1", { label: "R1", at: T0, chs, nos: ["111111"], telegram: ["network"] });
-  assert.deepEqual(pendingNos("telegram"), []);
-  await run("R2", { at: T0 + H, chs, nos: ["222222"] });
-  assert.deepEqual(roundsWith("111111", "telegram"), []);
-});
-
-test("처음 실패 시각 유지: 같은 매물이 다시 나와 또 실패해도 24시간 뒤 버림", async () => {
-  reset();
-  const chs = ["telegram"];
-  await run("R1", { ...R1, chs });
-  await run("R2", { at: T0 + 20 * H, chs, nos: ["111111"], telegram: [502] });
-  assert.deepEqual((store.get("resendPending")?.telegram || []).map((p) => p.at), [new Date(T0).toISOString()]);
-  await run("R3", { at: T0 + 30 * H, chs, nos: ["444444"] });
-  assert.deepEqual(roundsWith("111111", "telegram"), []);
-});
+diff --git a/realty-listing-alert/tests/resendDeliver.test.mjs b/realty-listing-alert/tests/resendDeliver.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..cc1c9bb775c4ba4e9622ea92e62549649caf089d
+--- /dev/null
++++ b/realty-listing-alert/tests/resendDeliver.test.mjs
+@@ -0,0 +1,154 @@
++// 받는 곳별 다시 보내기 — 발송 → 저장 경계 시험(2026-11-28 REALTY-RESEND-DUPLICATE-FIX).
++// 가짜 chrome 저장소·가짜 fetch로 deliver()를 회차마다 부른다. 네트워크·실계정·외부 발송 0.
++// RESEND_EXT 환경변수로 다른 확장 폴더(예: 고치기 전 판)를 가리킬 수 있다 — 기본은 ../extension.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import path from "node:path";
++import { fileURLToPath, pathToFileURL } from "node:url";
++
++const here = path.dirname(fileURLToPath(import.meta.url));
++const EXT = process.env.RESEND_EXT || path.join(here, "../extension");
++
++// ── 가짜 chrome ──
++const store = new Map();
++const fail = { get: null, set: null }; // (keys|obj) => boolean : true면 거절
++const clone = (v) => (v === undefined ? undefined : structuredClone(v));
++globalThis.chrome = {
++  storage: { local: {
++    async get(keys) {
++      if (fail.get?.(keys)) throw new Error("가짜 저장소 읽기 거절");
++      const list = keys == null ? [...store.keys()] : Array.isArray(keys) ? keys : [keys];
++      const out = {};
++      for (const k of list) if (store.has(k)) out[k] = clone(store.get(k));
++      return out;
++    },
++    async set(obj) {
++      if (fail.set?.(obj)) throw new Error("가짜 저장소 쓰기 거절");
++      for (const [k, v] of Object.entries(obj)) store.set(k, clone(v));
++    },
++  } },
++  alarms: { get: (_n, cb) => cb?.({}), create() {}, onAlarm: { addListener() {} } },
++  runtime: { onInstalled: { addListener() {} }, onStartup: { addListener() {} }, onMessage: { addListener() {} } },
++  tabs: {}, windows: {}, scripting: {},
++};
++
++// ── 가짜 fetch: 받는 곳별 다음 응답(number = 응답 코드, "network" = 응답 없음) ──
++const plan = { telegram: [], kakao: [], email: [] };
++const sent = [];
++let round = "";
++const resp = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body, text: async () => JSON.stringify(body) });
++globalThis.fetch = async (url, init = {}) => {
++  const u = String(url);
++  const ch = u.includes("api.telegram.org") ? "telegram" : u.includes("kapi.kakao.com") ? "kakao" : u.includes("api.resend.com") ? "email" : null;
++  if (!ch) throw new Error(`시험: 예상 밖 주소 ${u}`);
++  if (ch === "telegram" && u.endsWith("/sendDocument")) return resp(200, { ok: true });
++  const next = plan[ch].length ? plan[ch].shift() : 200;
++  if (next === "network") throw new TypeError("fetch failed (가짜 네트워크 오류)");
++  const text = ch === "kakao" ? JSON.parse(new URLSearchParams(init.body).get("template_object")).text : JSON.parse(init.body).text;
++  if (next >= 200 && next < 300) sent.push({ ch, text, round });
++  return ch === "telegram" ? resp(next, { ok: next < 300, description: "가짜" }) : resp(next, next < 300 ? { id: "x" } : { msg: "가짜", message: "가짜" });
++};
++
++const bg = await import(pathToFileURL(path.join(EXT, process.env.RESEND_BG || "background.js")).href);
++const { deliver } = bg;
++
++const T0 = Date.parse("2026-11-28T00:00:00Z");
++const H = 3600e3;
++const realNow = Date.now;
++const item = (no) => ({ no, priceText: "5억", tradeName: "매매", complexNo: "2936", floor: "5/15", area: 84 });
++const target = (nos) => [{ name: "백송두산", total: 10, firstRun: false, events: nos.map((no) => ({ type: "new", item: item(no) })) }];
++const settingsFor = (chs) => ({
++  telegram: chs.includes("telegram") ? { botToken: "000:fake", chatId: "1" } : null,
++  kakao: chs.includes("kakao") ? { accessToken: "fake-kakao" } : null,
++  email: chs.includes("email") ? { apiKey: "re_fake", to: "test@example.invalid" } : null,
++  delivery: { deliverFile: false },
++});
++function reset() { store.clear(); sent.length = 0; for (const k of Object.keys(plan)) plan[k] = []; fail.get = fail.set = null; }
++async function run(label, { at, chs, nos, telegram = [], kakao = [], email = [], failGet = null, failSet = null }) {
++  round = label; plan.telegram = [...telegram]; plan.kakao = [...kakao]; plan.email = [...email]; fail.get = failGet; fail.set = failSet;
++  Date.now = () => at;
++  let threw = null;
++  try { await deliver({ settings: settingsFor(chs), perTarget: target(nos), table: [], result: "ok", errMsg: "", trigger: "schedule" }); }
++  catch (e) { threw = e.message; }
++  finally { Date.now = realNow; fail.get = fail.set = null; }
++  return threw;
++}
++const roundsWith = (no, ch) => sent.filter((s) => s.ch === ch && new RegExp(`[^0-9]${no}([^0-9]|$)`).test(s.text)).map((s) => s.round);
++const pendingNos = (ch) => (store.get("resendPending")?.[ch] || []).map((p) => p.e.item.no);
++const tgSentIn = (r) => sent.some((s) => s.round === r && s.ch === "telegram");
++const R1 = { label: "R1", at: T0, nos: ["111111"], telegram: [502] };
++
++test("정상: 1회차 502 → 2회차 함께 보내고 비움 → 3회차 다시 안 붙음", async () => {
++  reset();
++  const chs = ["telegram"];
++  await run("R1", { ...R1, chs });
++  await run("R2", { at: T0 + H, chs, nos: ["222222"] });
++  await run("R3", { at: T0 + 2 * H, chs, nos: ["333333"] });
++  assert.deepEqual(roundsWith("111111", "telegram"), ["R2"]);
++});
++
++test("저장 일시 거절: 텔레그램 성공 뒤 첫 저장 1번 거절 → 다시 저장해 중복 없음", async () => {
++  reset();
++  const chs = ["telegram"];
++  await run("R1", { ...R1, chs });
++  let rejected = 0;
++  const threw = await run("R2", { at: T0 + H, chs, nos: ["222222"], failSet: (o) => "resendPending" in o && rejected++ === 0 });
++  await run("R3", { at: T0 + 2 * H, chs, nos: ["333333"] });
++  assert.equal(threw, null);
++  assert.deepEqual(roundsWith("111111", "telegram"), ["R2"]);
++});
++
++test("저장 계속 거절(남는 한계): 다음 회차 1번 중복 — 예외 없이 끝나고 기록 시도", async () => {
++  reset();
++  const chs = ["telegram"];
++  await run("R1", { ...R1, chs });
++  const threw = await run("R2", { at: T0 + H, chs, nos: ["222222"], failSet: (o) => "resendPending" in o });
++  await run("R3", { at: T0 + 2 * H, chs, nos: ["333333"] });
++  assert.equal(threw, null);
++  assert.deepEqual(roundsWith("111111", "telegram"), ["R2", "R3"]);
++  assert.ok((store.get("log") || []).some((l) => l.includes("저장하지 못했어요")));
++});
++
++test("후속 카카오 처리 예외: 텔레그램 성공은 되돌리지 않음, 카카오는 모호 → 모으지 않음", async () => {
++  reset();
++  const chs = ["telegram", "kakao"];
++  await run("R1", { ...R1, chs });
++  const threw = await run("R2", { at: T0 + H, chs, nos: ["222222"], failGet: (k) => k === "kakaoFailed" && tgSentIn("R2") });
++  assert.equal(threw, null);
++  assert.deepEqual(pendingNos("telegram"), []);
++  assert.deepEqual(pendingNos("kakao"), []);
++  await run("R3", { at: T0 + 2 * H, chs, nos: ["333333"] });
++  assert.deepEqual(roundsWith("111111", "telegram"), ["R2"]);
++});
++
++test("후속 이메일 500 + 기록 실패: 텔레그램은 비우고, 이메일은 확실한 실패라 모음", async () => {
++  reset();
++  const chs = ["telegram", "email"];
++  await run("R1", { ...R1, chs });
++  const threw = await run("R2", { at: T0 + H, chs, nos: ["222222"], email: [500], failSet: (o) => "log" in o && tgSentIn("R2") });
++  assert.equal(threw, null);
++  assert.deepEqual(pendingNos("telegram"), []);
++  assert.deepEqual(pendingNos("email"), ["222222"]);
++  await run("R3", { at: T0 + 2 * H, chs, nos: ["333333"] });
++  assert.deepEqual(roundsWith("111111", "telegram"), ["R2"]);
++  assert.deepEqual(roundsWith("222222", "email"), ["R3"]);
++});
++
++test("모호한 결과: 텔레그램 네트워크 오류는 모으지 않음(재실행 금지)", async () => {
++  reset();
++  const chs = ["telegram"];
++  await run("R1", { label: "R1", at: T0, chs, nos: ["111111"], telegram: ["network"] });
++  assert.deepEqual(pendingNos("telegram"), []);
++  await run("R2", { at: T0 + H, chs, nos: ["222222"] });
++  assert.deepEqual(roundsWith("111111", "telegram"), []);
++});
++
++test("처음 실패 시각 유지: 같은 매물이 다시 나와 또 실패해도 24시간 뒤 버림", async () => {
++  reset();
++  const chs = ["telegram"];
++  await run("R1", { ...R1, chs });
++  await run("R2", { at: T0 + 20 * H, chs, nos: ["111111"], telegram: [502] });
++  assert.deepEqual((store.get("resendPending")?.telegram || []).map((p) => p.at), [new Date(T0).toISOString()]);
++  await run("R3", { at: T0 + 30 * H, chs, nos: ["444444"] });
++  assert.deepEqual(roundsWith("111111", "telegram"), []);
++});
 ```
