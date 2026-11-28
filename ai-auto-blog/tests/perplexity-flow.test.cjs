@@ -43,6 +43,8 @@ const loadModels = (storage) => ({
   ...loadFile(path.join(root, 'utils/ai/perplexitySetting.ts'), baseStubs, { window: { localStorage: storage } }),
 })
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status })
+// 기본(sonar) 방식은 공식 Agent API 응답 모양(BLOG-AUTO-AGENT-DEFAULT-CANDIDATE, 2026-11-28)
+const agentOk = (text) => json({ status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text }] }] })
 const searchHit = { results: [{ title: '전기차 보조금 개편', url: 'https://news.example/a', snippet: '정부가 보조금을 바꾼다', date: '2026-11-25' }, { title: '충전 요금 인상', url: 'https://news.example/b', snippet: '요금 조정', date: '2026-11-24' }] }
 
 function harness(respond) {
@@ -109,19 +111,22 @@ test('S2 cost notice for every mode is available for the first setup', () => {
 // ---------- S5 수집 함수 ----------
 const loadCollector = (h) => loadFile(path.join(root, 'utils/ai/collector.ts'), baseStubs, h.globals)
 
-test('S5 sonar: with no setting or sonar setting the request is byte-identical to today', async () => {
+test('S5 sonar: no setting and sonar setting send the same single Agent API request (fast, output cap)', async () => {
   const bodies = []
   for (const setting of [undefined, { mode: 'sonar' }]) {
-    const h = harness(() => json({ choices: [{ message: { content: '결과' } }] }))
+    const h = harness(() => agentOk('결과'))
     assert.equal(await loadCollector(h).searchPerplexityTrending('주제', KEY, setting), '결과')
     assert.equal(h.calls.length, 1)
-    assert.equal(h.calls[0].url, 'https://api.perplexity.ai/chat/completions')
+    assert.equal(h.calls[0].url, 'https://api.perplexity.ai/v1/agent')
     bodies.push(h.calls[0].init.body)
   }
   assert.equal(bodies[0], bodies[1])
   const b = JSON.parse(bodies[0])
-  assert.deepEqual(Object.keys(b), ['model', 'messages', 'temperature'])
-  assert.equal(b.model, 'sonar-pro')
+  assert.deepEqual(Object.keys(b), ['effort', 'instructions', 'input', 'max_output_tokens'])
+  assert.equal(b.effort, 'fast')
+  assert.equal(b.input, '주제: 주제')
+  assert.equal(b.max_output_tokens, 2000)
+  assert.ok(!('model' in b) && !('temperature' in b))
 })
 
 test('S5 search: one Search API call, results become source text, no model call', async () => {
@@ -221,7 +226,7 @@ test('route: invalid saved setting -> 400 code setting with zero provider calls,
 
 test('member match: browser A but server B -> zero key lookups, zero provider calls, zero structuring/saving; same member ok; old Sonar call without fields still works', async () => {
   const run = async (body, expected, authUser) => {
-    const h = harness((url) => (url.endsWith('/search') ? json(searchHit) : json({ choices: [{ message: { content: '정리' } }] })))
+    const h = harness((url) => (url.endsWith('/search') ? json(searchHit) : url.endsWith('/v1/agent') ? agentOk('정리') : json({ choices: [{ message: { content: '정리' } }] })))
     const structureCalls = []
     const inserts = []
     const keyCalls = []
@@ -248,11 +253,12 @@ test('member match: browser A but server B -> zero key lookups, zero provider ca
   const ok = await run(paid, 'member-b', 'member-b')
   assert.equal(ok.res.status, 200)
   assert.equal(ok.h.calls.length, 2)
-  // 예전 방식(설정·기대 회원 필드 없음) → 지금 Sonar 그대로
+  // 예전 방식(설정·기대 회원 필드 없음) → 기본 방식(Agent API) 1회
   const legacy = await run({ topic: '주제' }, undefined, 'member-b')
   assert.equal(legacy.res.status, 200)
-  assert.equal(legacy.h.calls[0].url, 'https://api.perplexity.ai/chat/completions')
-  assert.equal(JSON.parse(legacy.h.calls[0].init.body).model, 'sonar-pro')
+  assert.equal(legacy.h.calls.length, 1)
+  assert.equal(legacy.h.calls[0].url, 'https://api.perplexity.ai/v1/agent')
+  assert.equal(JSON.parse(legacy.h.calls[0].init.body).effort, 'fast')
 })
 
 // ---------- 모의 종단: 설정에서 고름 → 입력 보존 → 실제 요청 본문 ----------
@@ -289,13 +295,13 @@ test('end to end (mock): choose a model in settings, keep inputs across the sett
   assert.equal(structureCalls[0].rawText, '정리')
   assert.equal(inserts[0][0].source_input, '전기차')
   assert.equal(inserts[0][0].category_id, 3)
-  // 5. 저장 설정을 지운 회원은 다시 지금 Sonar
+  // 5. 저장 설정을 지운 회원은 다시 기본 방식(Agent API)
   storage.m.clear()
-  const h2 = harness(() => json({ choices: [{ message: { content: '결과' } }] }))
+  const h2 = harness(() => agentOk('결과'))
   const res2 = await loadCandidateRoute(h2, [], []).POST(req({ topic: '전기차' }))
   assert.equal(res2.status, 200)
-  assert.equal(h2.calls[0].url, 'https://api.perplexity.ai/chat/completions')
-  assert.equal(JSON.parse(h2.calls[0].init.body).model, 'sonar-pro')
+  assert.equal(h2.calls[0].url, 'https://api.perplexity.ai/v1/agent')
+  assert.equal(JSON.parse(h2.calls[0].init.body).effort, 'fast')
 })
 
 // ---------- S3 모델 목록 확인 ----------

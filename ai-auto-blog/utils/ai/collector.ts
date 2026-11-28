@@ -323,6 +323,92 @@ export type PerplexityCollectSetting = { mode: 'sonar' | 'search' } | { mode: 's
 
 const PERPLEXITY_API = 'https://api.perplexity.ai'
 
+// 2026-11-28 Master msg_652b26acefe1 (BLOG-AUTO-AGENT-DEFAULT-CANDIDATE): 기본(sonar) 방식만 공식 Agent API로 옮긴다.
+// 근거: https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview — 「Sonar Chat Completions support ended on September 27, 2026」,
+// 동기 요청은 Agent API로 자동 변환 중. 공식 매핑 sonar-pro → effort "fast", system → instructions, user → input,
+// max_tokens → max_output_tokens(how-to). naver-blog-agent 2d56204b1 기본 분기와 같은 요청·중단 동작.
+/** Agent API 실행 전체 출력 상한(회원 본인 키 비용 상한 계산용, naver-blog-agent와 같은 값). */
+export const PERPLEXITY_AGENT_OUTPUT_CAP = 2000
+/** 상한 등으로 끝까지 만들어지지 않은 답변(status "incomplete")은 정리·저장하지 않고 이 문구로 멈춘다(자동 재호출 없음). */
+export const PERPLEXITY_TRUNCATED_MESSAGE =
+  'Perplexity 답변이 길이 제한에 걸려 끝까지 만들어지지 않았습니다. 끊긴 답변은 글감으로 정리·저장하지 않았습니다. 주제를 더 좁혀 다시 시도해 주세요.'
+
+type AgentOutputItem = {
+  type?: unknown
+  content?: { type?: unknown; text?: unknown; annotations?: { url?: unknown }[] }[]
+  results?: { id?: unknown; url?: unknown }[]
+}
+type AgentResponse = { status?: unknown; output?: AgentOutputItem[] }
+/** 출처로 쓸 수 있는 주소만: URL 파서가 읽고, http/https이며, 호스트가 있어야 한다(「https://?」 같은 값은 버림). */
+const toWebUrl = (value: unknown): string | null => {
+  if (typeof value !== 'string') return null
+  const raw = value.trim()
+  if (!/^https?:\/\//i.test(raw)) return null
+  try {
+    const u = new URL(raw)
+    return (u.protocol === 'http:' || u.protocol === 'https:') && u.hostname ? raw : null
+  } catch {
+    return null
+  }
+}
+/** 제공자가 붙인 출처 번호(양의 정수)만 인정한다. 그 밖의 값은 번호 없음으로 본다. */
+const toCitationId = (value: unknown): number | null => {
+  const n = typeof value === 'number' ? value : typeof value === 'string' && /^\d+$/.test(value.trim()) ? Number(value.trim()) : NaN
+  return Number.isSafeInteger(n) && n > 0 ? n : null
+}
+
+/**
+ * Agent API 응답 → 정리용 원문(답변 글 + 출처 주소 목록 최대 10개).
+ * 예전 Sonar 답변은 본문에 출처가 섞여 있었으므로, 출처(search_results, 없으면 annotations)를 글 끝 「출처:」로 붙여 정리 AI가 계속 볼 수 있게 한다.
+ * 실패·끊김·빈 답변은 오류(정리·저장 전 중단).
+ */
+export function readAgentReportText(data: AgentResponse | null | undefined): string {
+  if (data?.status === 'failed') throw new Error('Perplexity가 답변을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.')
+  if (data?.status === 'incomplete') throw new Error(PERPLEXITY_TRUNCATED_MESSAGE)
+  const items = Array.isArray(data?.output) ? data!.output! : []
+  const texts: string[] = []
+  const annotationUrls: string[] = []
+  const results: { id: number | null; url: string }[] = []
+  for (const item of items) {
+    if (item?.type === 'message' && Array.isArray(item.content)) {
+      for (const part of item.content) {
+        if (part?.type === 'output_text' && typeof part.text === 'string') texts.push(part.text)
+        for (const a of Array.isArray(part?.annotations) ? part.annotations : []) {
+          const url = toWebUrl(a?.url)
+          if (url) annotationUrls.push(url)
+        }
+      }
+    } else if (item?.type === 'search_results' && Array.isArray(item.results)) {
+      for (const r of item.results) {
+        const url = toWebUrl(r?.url)
+        if (url) results.push({ id: toCitationId(r?.id), url })
+      }
+    }
+  }
+  const content = texts.join('\n').trim()
+  if (!content) throw new Error('Perplexity가 빈 응답을 반환했습니다.')
+  // 같은 주소는 처음 것만, 최대 10개. annotations에는 번호가 없다.
+  const seen = new Set<string>()
+  const kept = (results.length ? results : annotationUrls.map((url) => ({ id: null as number | null, url })))
+    .filter((s) => (seen.has(s.url) ? false : (seen.add(s.url), true)))
+    .slice(0, 10)
+  // 답변의 [n] 표시는 search_results의 id n과 짝이다(공식 how-to). 남긴 출처의 명시 번호를 먼저 확보해 바꾸지 않고,
+  // 번호가 없거나 앞 항목과 겹치는 번호에는 아직 안 쓴 가장 작은 번호를 준다(서로 다른 주소가 같은 번호를 갖지 않게).
+  const used = new Set<number>()
+  const explicit = kept.map((s) => (s.id !== null && !used.has(s.id) ? (used.add(s.id), s.id) : null))
+  let next = 1
+  const sources = kept.map((s, i) => {
+    let label = explicit[i]
+    if (label === null) {
+      while (used.has(next)) next++
+      label = next
+      used.add(label)
+    }
+    return { label, url: s.url }
+  })
+  return sources.length ? `${content}\n\n출처:\n${sources.map((s) => `[${s.label}] ${s.url}`).join('\n')}` : content
+}
+
 /** 한 번만 보낸다(자동 재시도 없음). 실패는 원문 없이 분류해 던지고 로그에는 상태·분류만 남긴다. */
 async function perplexityPost(path: string, apiKey: string, body: unknown, context: PerplexityErrorContext): Promise<unknown> {
   const response = await fetch(`${PERPLEXITY_API}${path}`, {
@@ -392,25 +478,20 @@ export async function searchPerplexityTrending(topic: string, apiKey: string, se
     return content
   }
 
-  // 저장 설정이 없거나 현재 방식이면 지금과 똑같은 Sonar 요청(BLOG-PPLX-TIER-A: 원문은 분류에만, 자동 재호출 없음).
+  // 저장 설정이 없거나 현재 방식(설정값 "sonar")이면 공식 Agent API 1회(회원 본인 키, 자동 재호출 없음, 원문은 분류에만).
+  // temperature는 보내지 않는다(Agent API는 모델에 따라 무시, naver-blog-agent 기본 분기와 같음).
   const data = (await perplexityPost(
-    '/chat/completions',
+    '/v1/agent',
     apiKey,
     {
-      model: 'sonar-pro',
-      messages: [
-        { role: 'system', content: PERPLEXITY_SYSTEM_PROMPT },
-        { role: 'user', content: `주제: ${topic}` },
-      ],
-      temperature: 0.3,
+      effort: 'fast',
+      instructions: PERPLEXITY_SYSTEM_PROMPT,
+      input: `주제: ${topic}`,
+      max_output_tokens: PERPLEXITY_AGENT_OUTPUT_CAP,
     },
     'sonar',
-  )) as { choices?: { message?: { content?: string } }[] }
-  const content = data?.choices?.[0]?.message?.content?.trim()
-  if (!content) {
-    throw new Error('Perplexity가 빈 응답을 반환했습니다.')
-  }
-  return content
+  )) as AgentResponse
+  return readAgentReportText(data)
 }
 
 const STRUCTURE_SYSTEM_PROMPT = `너는 세계에서 가장 유능한 SEO 블로그 콘텐츠 기획자야. 너의 개인적인 답변은 하지 마.

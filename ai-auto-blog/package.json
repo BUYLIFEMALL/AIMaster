@@ -15,7 +15,7 @@
     "test:generation": "node --test tests/generation-rules.test.cjs",
     "test:source-paste": "node --test tests/source-paste.test.cjs",
     "test:draft-import": "node --test tests/draft-import.test.cjs",
-    "test:perplexity-errors": "node --test tests/perplexity-errors.test.cjs tests/collect-draft.test.cjs",
+    "test:perplexity-errors": "node --test tests/perplexity-errors.test.cjs tests/perplexity-agent-default.test.cjs tests/collect-draft.test.cjs",
     "test:perplexity-models": "node --test tests/perplexity-models.test.cjs tests/perplexity-flow.test.cjs",
     "test:member-screen-gate": "node --test tests/member-screen-gate.test.cjs",
     "test:models": "node --test tests/model-preference.test.cjs tests/save-notice.test.cjs tests/openai-request.test.cjs tests/model-hint-ui.test.cjs",
