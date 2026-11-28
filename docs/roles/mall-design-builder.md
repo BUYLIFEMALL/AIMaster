@@ -7,6 +7,8 @@
 - 담당 아님: 주문·결제·가격·정산·분양·공급사 등 운영 기능(백엔드 담당 `mall-builder`), 쿠팡 등 마켓 연동
 - 마지막 갱신: 2026-11-28 Claude-macb2bfront — E7 화면별 맨 위 배너 12화면 구현·독립 검수 통과(미배포·원격 반영 순번 대기). 그 밖에는 승인 몰 URL·시험 상품·실기기를 기다린다. [E7 플랜](../../mall-builder/docs/PLAN_20261128_E7_PAGE_BANNERS.md).
 
+- **Mini_IT12 프런트·웹빌더**. Claude-IT12-b2bfront(CC-B2B-FRONT-IT12-01, term_fa8319f0-1d80-4654-8cff-6be988473143)는 \\GT1_MEGA\d\AIMaster 공유 저장소에서 E12 본사 템플릿 기획을 맡는다. 첫 배정은 mall-builder/docs/PLAN_20261128_E12_HQ_TEMPLATE_PUBLISH.md 한 문서다. Mac 담당의 E7·E8·5차 템플릿과 점유를 유지한다. 공통 빌더 경로 또는 DB 계약이 겹치면 Master가 배정과 순서를 정한다.
+
 ## 작업지시 요청 지침
 
 2026-11-21 주인님 직접 지시. 결과를 Master에게 보고하고 이미 배정된 독립 작업부터 이어간다. 다음 배정이 없으면 [B2B몰 마스터 개발플랜](../../mall-builder/docs/PLAN_20261114_B2B_MASTER.md)에서 맡은 미완료 항목을 먼저 찾고 총괄 작업표·역할 대기열·인수인계와 대조한다. 플랜 항목, 작업 목적, 대상 경로, 시작 기준, 검수 기준을 Master에게 알린 뒤 기존 권한 범위에서 착수한다.

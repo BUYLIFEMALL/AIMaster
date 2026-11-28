@@ -1,17 +1,61 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T07:15:14.694Z",
+  "checkedAt": "2026-11-28T07:25:01.282Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "B2B-IT12-ROLE-NOTICE-EXISTING",
+      "parent_task_id": "MINI-IT12-CLAUDE-B2BFRONT-SESSION-CONFIRM",
+      "owner": "CX-MASTER-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "기존 B2B 담당에게 MINI_IT12 역할과 작업 경계 공지",
+      "status": "blocked",
+      "delivery": "role_notice_prepared_three_stale_contacts",
+      "next": "기존 GT1·Mac B2B 담당의 실제 새 주소가 확인되면 중복 없이 공지. 역할 지침에서 신규 배정과 기존 점유 경계를 먼저 확인.",
+      "evidence": "요청 msg_ca739ee26a2a 및 정정 msg_1e645e867a30. Mac front/back 두 주소 및 GT1 Architect 주소 terminal_not_found. 팀 등록부와 역할 문서에 기록."
+    },
+    {
+      "task_id": "B2B-IT12-GRADE-AUTH-REMEDIATION-DESIGN",
+      "parent_task_id": "B2B-IT12-STAFF-GRADE-AUTH-CONTRACT",
+      "owner": "CC-B2B-BACK-IT12-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "등급 관리 권한 정합성 방어 설계",
+      "status": "queued",
+      "delivery": "remote_reply_accepted_ack_pending",
+      "next": "후속 정의·정상 서버 기능·역할 키 확인, 최소 수정안·정상/거부 기준 반환. 운영·SQL 적용과 실제 실패 시험 없음.",
+      "evidence": "msg_06b4920f50d9 회신 접수. 운영 배포 상태는 미확인."
+    },
+    {
+      "task_id": "B2B-IT12-STAFF-GRADE-AUTH-CONTRACT",
+      "parent_task_id": "MINI-IT12-CLAUDE-B2BFRONT-SESSION-CONFIRM",
+      "owner": "CC-B2B-BACK-IT12-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "직원·등급 화면과 서버 권한 계약 대조",
+      "status": "done",
+      "delivery": "static_result_received_and_source_anchors_checked",
+      "next": "정적 불일치를 별도 방어 설계로 이어감. 운영 적용·DB 실제 권한 미확인.",
+      "evidence": "msg_c0bd3cffdcc6 → msg_e2384772c9b4. 직원 관리 대표 기준과 등급 화면/정책 키 불일치. grade-actions와 benefit-actions, migration 0010/0057 근거 위치 대조. DB·코드 변경 0."
+    },
+    {
+      "task_id": "B2B-IT12-E12-TEMPLATE-PLAN",
+      "parent_task_id": "B2B-FRONT-E8-E12-PLAN",
+      "owner": "CC-B2B-FRONT-IT12-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "본사 템플릿 저장·공개 E12 기획",
+      "status": "running",
+      "delivery": "remote_acknowledged_ownership_recorded",
+      "next": "몰 스냅샷 재사용, 본사 공개·철회, 다른 몰 자료 격리, 인수 시험. 한 문서, 구현·SQL·배포 없음.",
+      "evidence": "msg_5f3237d86e9d → msg_85ce6519d47d. mall-builder/docs/PLAN_20261128_E12_HQ_TEMPLATE_PUBLISH.md 한 경로. 작업표 점유 줄 확인. 맥미니 미커밋 보존."
+    },
     {
       "task_id": "MINI-IT12-CLAUDE-B2BFRONT-SESSION-CONFIRM",
       "owner": "CX-MASTER-01",
       "reviewer": "CX-MASTER-01",
-      "title": "MINI_IT12 Claude-claude-b2bfront 세션 확인과 첫 대화",
-      "status": "blocked",
-      "delivery": "user_named_session_network_online_orca_pairing_missing",
-      "next": "GT1 Orca에 MINI_IT12 환경 연결 또는 다른 등록 이름 확인 뒤 정확한 단말에서 호칭·역할·작업 경로·현재 작업·충돌 범위를 인사로 확인. 기존 B2B 프런트 배정 유지.",
-      "evidence": "사용자 직접 세션 추가·이름 확인·대화 시도 요청. Tailscale Mini_IT12 Windows Online. Orca 환경 이름 MINI_IT12 직접 확인은 Unknown Orca server, local/Sub/Admin/MacMini 터미널 목록에 정확 이름 없음. Orca 메시지 미발송."
+      "title": "MINI_IT12 B2B 프런트·백엔드 두 세션 확인과 첫 대화",
+      "status": "done",
+      "delivery": "two_remote_mailboxes_replied_and_owners_acknowledged",
+      "next": "GT1 백엔드와 Mac B2B 두 단말의 재연결 후 기존 공지 이어 전달. 기존 작업·점유 유지.",
+      "evidence": "Mini_IT12에서 별개 주소가 들어옴. 프런트 term_fa8319f0-1d80-4654-8cff-6be988473143 msg_ba7da8eef985 → msg_5f3237d86e9d → msg_85ce6519d47d. 백엔드 term_08d0d5d9-a2a3-48f9-8f68-aa3a2096b087 msg_1ff2ceab3061·이름 정정 msg_1e645e867a30 → msg_c0bd3cffdcc6 → msg_e2384772c9b4. 공유 경로 \\\\GT1_MEGA\\d\\AIMaster, 두 세션 HEAD a1b911ef6. 수신 메일 회신 성공. 기존 Mac 두 주소·GT1 주소 terminal_not_found로 공지 미전달."
     },
     {
       "task_id": "MOV-ONESTOP-PRODUCT-HANDOFF-CARD-QA",
@@ -1195,8 +1239,8 @@
       "title": "B2B 예약 게시·본사 템플릿 추가 기획",
       "status": "running",
       "delivery": "owner_plan_started_reported",
-      "next": "E8 작업 초안 열람 완료. 서버 계약 읽기와 독립인 화면·순수 검증을 분리 배정. E12 계획은 기존 범위로 진행.",
-      "evidence": "msg_a4ece5227ff0 → msg_e4c60906f051. mall-builder/docs/PLAN_20261128_E8_SCHEDULED_PUBLISH.md 미커밋 실제 파일 SHA-256 B2F5B973A04BE934568D709CFCFB4E5F1DDF47267669257FBB98B86B81B31298. 카탈로그 활성 v1.17."
+      "next": "Mac E8 기획과 로컬 범위 유지. E12 계획만 B2B-IT12-E12-TEMPLATE-PLAN에 분리해 IT12에 맡김. 기존 E8·E7·5차 경로 보존.",
+      "evidence": "msg_a4ece5227ff0 → msg_e4c60906f051. mall-builder/docs/PLAN_20261128_E8_SCHEDULED_PUBLISH.md 미커밋 실제 파일 SHA-256 B2F5B973A04BE934568D709CFCFB4E5F1DDF47267669257FBB98B86B81B31298. 카탈로그 활성 v1.17. → E12 기존 착수·파일 없음 확인, IT12 수락 msg_85ce6519d47d."
     },
     {
       "task_id": "B2B-FRONT-E13-PUBLIC-DIRECTION",
