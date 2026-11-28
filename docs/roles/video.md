@@ -1,13 +1,13 @@
 # 영상
 
-> **현재 담당 Claude-video**. 사용자 지시 전달 msg_49eb5518460c로 term_24c8cab8이 영상에 복귀했고, 2026-11-28 현재 Orca 주소는 팀 등록부와 같은 `term_04e0c718`이다(Master 확인 msg_8302c436cf3c). 블로그 인계 33a7350eb, 후임 수락 msg_53d7694d423d. MVS a61c291ef 로컬 검수 후 미배포.
+> **현재 담당 Claude-video**. 사용자 지시 전달 msg_49eb5518460c로 term_24c8cab8이 영상에 복귀했고, 2026-11-28 현재 Orca 주소는 팀 등록부와 같은 `term_04e0c718`이다(Master 확인 msg_8302c436cf3c). 블로그 인계 33a7350eb, 후임 수락 msg_53d7694d423d. 원스톱 v1.62 배포(11-28), MVS v1.34 배포 순번 대기.
 
 - 담당: **Claude-video**(`CC-MOVIE-01`, `video`, `claude-win-video`). GT1_MEGA `term_04e0c718-197d-4bdc-9f03-5fb778e32edd`(2026-11-28 기준, 이전 `term_24c8cab8-06b6-4288-b3c7-661414b7ccd5`). Codex(Video)가 인수한 기존 범위는 Codex-master가 별도 인계 순서를 지정할 때까지 유지한다.
 - 임시 작업 세션: `codex-win-20261126-video`(GT1_Mega, Edge 실제 창) · 현재 Orca `term_d732e990-a67f-4dff-ba40-9afb58e7a55d`(회신 `msg_4ac6e78fedde`) · Master 인수 보고 `msg_85413da28a47`
-- 맡은 폴더: `ai-video-studio/` · 공용 `ai-video-*` 기준 코드 · 영상 합치기 공용화(`video-edit-composer` 예정) · `infinite-loop-video/` · 내 PC 렌더러 영상 쪽(`video-to-gif/local-renderer` 영상 명령) · 실제로 함께 맡아 온 폴더: `shorts-onestop-studio/`(v1.59) · `shots/`(v1.51) · `music-video-studio/`(v1.31, 음악 담당과 겹침) · `video-to-gif/`(v1.33) · `youtube-viral-studio/`(v1.30) — 버전은 2026-11-18 코드 `version.ts`·이 파일 배포 기록 기준
+- 맡은 폴더: `ai-video-studio/` · 공용 `ai-video-*` 기준 코드 · 영상 합치기 공용화(`video-edit-composer` 예정) · `infinite-loop-video/` · 내 PC 렌더러 영상 쪽(`video-to-gif/local-renderer` 영상 명령) · 실제로 함께 맡아 온 폴더: `shorts-onestop-studio/`(v1.62) · `shots/`(v1.52) · `music-video-studio/`(v1.33, 음악 담당과 겹침) · `video-to-gif/`(v1.33) · `youtube-viral-studio/`(v1.30) — 버전은 2026-11-18 코드 `version.ts`·이 파일 배포 기록 기준
 - 카테고리: 유튜브·멀티미디어(영상)
 - 주력 업무: 영상 연동 레퍼런스·영상 합치기·무료 브라우저/내 PC 렌더
-- 마지막 갱신 2026-11-28 · Claude-video(연락처·AVS v1.39 기록 정정, MOV-ROLE-VIDEO-AVS-STATUS-20261128). 이전 갱신 2026-11-27 · Codex(Video). [임시 인수](../HANDOFF_20261126_VIDEO_TO_CODEX.md)
+- 마지막 갱신 2026-11-28 · Claude-video(남은 일 최신화·원스톱 v1.62·MVS v1.34 준비). 이전 갱신 2026-11-27 · Codex(Video). [임시 인수](../HANDOFF_20261126_VIDEO_TO_CODEX.md)
 
 ## 2026-11-27 진행 및 검수
 
@@ -26,33 +26,26 @@
 ## 지금 하는 일
 | 프로그램 | 작업 | 시작 | 상태 |
 |---|---|---|---|
-| `shots` | SHOTS-V152-RELEASE 읽기 대조 `f96032e4c` | 2026-11-26 | 운영 v1.52 및 0078 이력 확인. 별도 0079 SQL 적용 경로·중앙 0077 순번·이번 독립 검수 회신 대기. [대조 결과](../../.ai/results/SHOTS-V152-RELEASE-CC-MOVIE-01.md) |
-| `ai-video-studio` | MOV-M2-2 트랙별 소리 크기 `e93564135` → **운영 v1.39** | 2026-11-25 | 운영 배포 완료. 버전 `c9effb37b`, 운영 배포·실사용 검수 `38541aef9`, 보충 검수 `39911ea5d`. 큰 내레이션 감쇠(내레이션을 줄이는 경로)는 시험 음성이 작아 운영 실기 미검수이며 단위 시험만 통과했다. 이전 기록: 맥미니 독립 패널과 Windows Edge 합성 편집의 측정·중복 적용 방지·저장·동일 ID 재열기 통과, 운영 v1.38 원본 기준 8경로 정적 검증. [배포 검수](../../.ai/results/MOV-AVS-M22-RELEASE-READINESS-CC-MOVIE-01.md) · [Edge 검수](../../.ai/results/MOV-M2-2-TRACK-LIVE-QA-PREP-CC-MOVIE-01.md) · [운영 원본 대조](../../.ai/results/MOV-M2-2-AVS-RELEASE-SCOPE-CC-MOVIE-01.md) |
-| `shorts-onestop-studio`↔`shop-detail-page` | MOV-20261119-01 시험 쇼츠 `UJDJnEsKTdM` 일부 공개 업로드·확인 카드까지 통과. 내 대본 상품 출처 수정 `e11bd8d19` 미배포 | 2026-11-23 | ready_review — 맥미니 첫 붙이기·중복 PASS(`961478fa7`)·DB 대조 통과. 다음 첫 단계: Master 최종 판정, 수정은 다음 배포 묶음 |
-| `video-to-gif` | **v1.35 배포 완료(2026-11-20)** — 크기 변경 녹화 GIF 고정 캔버스 `389a12a07`+`b4ba68bc5`, `dpl_2uuLRMitXmnAG9vNBzjdFjsm5wGy`, 운영 B1~B3 통과 | 2026-11-20 | 완료 — 내 PC 렌더러 같은 방식은 별도 후보 |
-| `video-to-gif` | **v1.34 배포 완료(2026-11-20)** — 화면 녹화본 0바이트 「완료」 버그(`9d26cf18d`·`e5c092a3f`), `dpl_8V2R6kb81x29Qhn5YcGZ4qvLNZoE`, 운영 합성 2종 통과(Master 수락) | 2026-11-20 | 완료 — 실제 녹화·상세페이지 전송·내 PC 렌더러는 미실행 보존 |
-| `shorts-onestop-studio` | 넘겨받기 이모지 경계·보관 시험·깨진 넘기기 안내 `b3d9d62fa`·A2 `389604fe9`(맥미니 41/41 통과) | 2026-11-20 | 미배포 대기 |
-| ILV·원스톱·shots (+SVS·YVS) | 로컬 검증 3회로 좁힘 `fa85c4b0f`(Master 수락 msg_b95605ac5abc): ILV → 원스톱 → shots 각 1회, SVS·YVS는 각 승인 배포 직전 검증. ILV는 공통 변경 동행 후보(접근 검수 유지) | 2026-11-20 | 슬롯 확정 대기 — 빌드 없음 |
-| `shorts-onestop-studio`↔`shop-detail-page` | MOV-20261119-01 상품영상 연결 계약 A3(`8af27a171`) | 2026-11-20 | ready_review — Master 확정 대기, 다음 작업 요청함 |
-| `shorts-viral-studio`·`youtube-viral-studio` | Next 16.4.6 업그레이드(`77987f7f2`, 로컬 빌드 exit 0/0)·미배포 기록 `e75bb0348` | 2026-11-20 | ready_review — 다음 배포 묶음 대기(`docs/PENDING_DEPLOYS.md` `ec7fb5ff4`) |
-| `shots`·`infinite-loop-video`·`shorts-onestop-studio` | 남은 Next 업그레이드 사전 점검 `523e33704` | 2026-11-20 | 업그레이드 승인 대기 |
-| `youtube-viral-studio` | 보관함 시험 대역 보정 `acc122786`(72/72) · 미배포 대조 `e1d436790` | 2026-11-20 | ready_review |
-| `shorts-viral-studio`·`infinite-loop-video`·`shots`·`ai-video-studio` | 배포 공통 항목 미리 반영(위젯·signOut local·User-Agent) `01bcdd6bb`·`4c9a4af5a`·`756c51b93` — 영상 8개 앱 `pending-check` 공통 경고 0 | 2026-11-20 | ready_review — 각 앱 다음 배포 때 함께 |
+| `music-video-studio` | v1.34 배포 — 보관함 한글 내려받기 이름 `96ee1428a` · 삭제 DB 오류 500 `a61c291ef` (v1.33 `b587deafc`에 미포함 확인). 시험 53/53·tsc 0·로컬 빌드 통과, 버전 `a639cb2bf` | 2026-11-28 | 주인님 빌드 1회 승인 · Master 순번 요청 `msg_93b2abb4bdf2` 대기 |
+| `shorts-onestop-studio` | Gemini 낱말 시각 1원 시험 PASS 결과를 백로그로 옮기기 · 보류였던 유료 시험 2건(Vidu 약 360원 · 상품 장면 AI 영상 변형 약 $0.25) | 2026-11-28 | 주인님 「진행해」 — MVS 배포 뒤 순서대로, 시험 계정·본인 키, 로그인은 주인님 |
+| `shots` | SHOTS-V152-RELEASE 읽기 대조 `f96032e4c` | 2026-11-26 | 0079 SQL 적용 경로·중앙 0077 순번 Master 회신 대기(재요청 `msg_93b2abb4bdf2`). [대조 결과](../../.ai/results/SHOTS-V152-RELEASE-CC-MOVIE-01.md) |
+| `shorts-onestop-studio`↔`shop-detail-page` | MOV-20261119-01 상품 영상 연결 · 동작 규칙 A3 `8af27a171` | 2026-11-20 | Master 최종 판정(`msg_93b2abb4bdf2`) · Claude-ebiz 받는 쪽 구현(`msg_0f8401554572`, 수락 `msg_534f202f8382` — 상품소싱 v1.40·Animagine 실기 뒤 회신) 대기 |
 
 ## 대기 중 (주인님 승인·결정 대기 포함)
-- 2026-11-16 유튜브 떡상 분석 v1.30 — 배포 끝, DB 2표 SQL 운영 적용·읽기 확인 끝(11-17, 요청함 1c7b6dda 승인완료). 실제 검색·AI 기획안 운영 확인 끝(11-18, 아래 최근 완료). 1단계 검수 완료, 2·3단계는 별도 배정.
 | 프로그램 | 작업 | 기다리는 것 | 근거 문서 |
 |---|---|---|---|
-| `ai-video-studio`·`shorts-onestop-studio` | Vidu Q3 Turbo·Pro 연동, 원스톱 「상품 장면도 AI 영상 허용」 — **코드·배포 완료**. 실생성 확인(Vidu 약 360원·상품 장면 변형 약 $0.25)만 남음 | 주인님 2026-11-15 「나중에 필요할 때 연동, 작업만 해놔」 | `shorts-onestop-studio/docs/IMPROVEMENT_BACKLOG.md` |
-| `ai-image-studio` | 공용 `ai-video-client` 사본(Runway·Vidu 코드, 화면 변화 없음) 미배포 대기 | 각 프로그램 다음 배포 | `docs/PENDING_DEPLOYS.md` |
-| `video-to-gif` | v1.33 배포(11-16) — 상세페이지 실제 왕복(GIF·WebP 각 1회)은 시험 상품 범위 확인 대기 · v1.32 맥 재확인: 상품 영상 완료·멈추기, 고속 변환 감지, 고속 실변환 1회. V4 윈도우 실제 녹화는 사람 클릭 필요(주인님) | 맥미니 결과 · 주인님 V4 | `video-to-gif/docs/IMPROVEMENTS.md` 맨 위 |
-| ~~`shorts-onestop-studio`·`shots`·`lyric-video-studio` 공용 인코더 멈춤 대비 사본~~ | ✅ 배포됨(원스톱 v1.61·Shots v1.52·가사영상 v1.19에 포함, 2026-11-25 커밋 대조) | — | — |
-| `shorts-onestop-studio`·`shots`·`lyric-video-studio`·`video-to-gif` | 공용 `browser-mp4-encoder` 탭 단위 가속 멈춤 기억(`2b9a06c9c`, MOV-20261117-07) — ✅ 배포됨(원스톱 v1.61·Shots v1.52·가사영상 v1.19·GIF v1.35에 포함, 2026-11-25 커밋 대조). **윈도우 실기기 통과(2026-11-25, Admin 검수 세션 msg_b537fd1a1557, `.ai/results/VID-MP4-ADMIN-QA.md`)**: RTX 5080·ego lite 운영 GIF v1.35 「상품 사진 영상」 합성 3장 두 회차 816/818ms, H.264 1080×1920 30fps 7.5초·순서 정상, 멈추기 346ms·새 MP4 0. 미관찰: 남은 시간 표시(너무 빨리 끝남)·하드웨어 실패 뒤 전환(멈춤 재현 불가). 남은 것: Apple Silicon MP4 | 맥미니 실기기 검수 | `.ai/results/MOV-20261117-07B-CC-MOVIE-01.md`, `docs/SHARED_MODULES.md` |
-| `shots` | v1.51 배포됨(11-14) — 「모든 장면 영상으로」 실제 유료 실행은 회원 첫 사용 때 오류가 나면 시험 | — | `shots/docs/IMPROVEMENTS.md` |
-| 영상 프로그램 6개 | 서버 지역 서울(`icn1`) 설정 완료 — 각 프로그램 다음 배포 때 반영, 배포 뒤 `x-vercel-id` 확인 | 각 프로그램 다음 배포 | `docs/PENDING_DEPLOYS.md` |
-| `shorts-onestop-studio` | v1.59 배포됨(11-15). 남은 것: Gemini 낱말 시각 1원 시험은 PASS(결과를 원스톱 백로그에 옮겨 적는 일만 남음), 영상 주소를 상품 쪽으로 반환은 계약 A3(`8af27a171`, `.ai/results/MOV-20261119-01-RECEIVER-CONTRACT-CC-MOVIE-01.md`) Master 확정 대기 | Master 확정 · 상품 담당 수신 구현 | `shorts-onestop-studio/docs/IMPROVEMENT_BACKLOG.md` |
+| `ai-video-studio` | v1.39 큰 내레이션 감쇠 운영 실기 (단위 시험만 통과) | Codex-Test 검수 요청 `msg_3c64f9f0f0ee` (2026-11-28) | `.ai/results/MOV-AVS-M22-RELEASE-READINESS-CC-MOVIE-01.md` |
+| 공용 `browser-mp4-encoder` | 탭 단위 가속 멈춤 기억 `2b9a06c9c` — 윈도우 실기기 통과, Apple Silicon만 남음 | 맥미니 검수(터미널 미연결 → 요청 문서 + Master 전달 `msg_0b85beec4005`) | `.ai/requests/MOV-ENCODER-APPLE-SILICON-QA-REQUEST.md` |
+| `video-to-gif` | v1.35 「상세페이지로」 GIF·WebP 실제 왕복 | Claude-ebiz 시험 상품 범위 결정(`msg_0f8401554572`) | `video-to-gif/docs/IMPROVEMENTS.md` |
+| `video-to-gif` | V4 「화면에서 바로 녹화」 실제 확인 | 주인님 직접 클릭(요청함 8c1819a8) | `video-to-gif/docs/IMPROVEMENTS.md` |
+| `shorts-onestop-studio` | v1.62 음량 맞춤 실제 화면 확인(시험 계정으로 켬 렌더) | 주인님 로그인 | `.ai/results/MOV-ONESTOP-V162-OFFLINE-RENDER-RESULT-CC-MOVIE-01/RESULT.md` |
+| 영상 자동화 플랜 | 신기술 적용 결정 4건(병합 순서·N1 위치·N1 확장·N2) · 다른 분야 활용 제안 전달 여부 | 주인님 결정(요청함 6a9b6314 · 84f27203) | 요청함 |
+| `music-video-studio` | 저장 버킷 300MB 변경 | 주인님 승인 | `music-video-studio/docs/IMPROVEMENTS.md` |
+| `shorts-onestop-studio` | 음성 자막 낱말 시각 2027-01-05 재확인 | 날짜 | `shorts-onestop-studio/docs/PLAN_20261111_WORD_TIMING_AFTER_WHISPER.md` |
 
 ## 최근 완료 (최근 10개)
+- 2026-11-28 원스톱 **v1.62 운영 배포** — `shorts-onestop-studio-pks5hokf2` Ready, `icn1`, DB v1.62, Master 순번 `msg_8c55e2ddb6e3`. 격리 시험·빌드 `2fe4a1136`, 끔/켬 실렌더 PASS `c4f8b21c7`, 버전 `59ec9f52b`, 대기 정리 `a1f163ee4`.
+- 2026-11-28 남은 일 정리 — 각 담당 요청(Master `msg_93b2abb4bdf2` · Claude-ebiz `msg_0f8401554572` · Codex-Test `msg_3c64f9f0f0ee` · 맥미니 문서 `.ai/requests/MOV-ENCODER-APPLE-SILICON-QA-REQUEST.md`).
 - 2026-11-25 Admin 실기기 원스톱 소리 섞기(MOV-ONESTOP-AUDIO-ADMIN) **NOT_RUN**(msg_aab161869133, `.ai/results/MOV-ONESTOP-AUDIO-ADMIN.md`): 운영 v1.61 시험 대본 음성 0/5 — 무료 음성 WAV 운영 Storage 업로드·MP4 완료 시 /api/usage 기록이 생겨 현 운영 쓰기 조건으로 미실행. Master msg_0821ab7186d3 「재배정 없이 기록」.
 - 2026-11-25 AVS v1.38 배포(종료 모델 이름표·asset 500 대체 안내) · 이용권 없음 안내 `40e37e71c`+`463a3d48f`(Mac 검수 통과, **영상 쪽 유일한 미배포 대기**) · 영상 자동화 개발 플랜 `docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md` · 이미 배포된 「미배포 대기」 표시 정리(AVS·원스톱·Shots·GIF, 커밋 조상 대조).
 - 2026-11-18 유튜브 떡상 분석 v1.30 AI 기획안 운영 1회(주인님 승인 「진행해」): 시험 계정·같은 「자취요리」 재검색(채널 68개 중 67개 캐시 재사용, 약 408유닛) → 시험 계정 본인 Claude 키·가장 저렴한 Claude Haiku 4.5로 1회, 60초, 결론·시청자 각도·제목 공식·썸네일 패턴·쇼츠/롱폼 전략·영상 기획안 표시, 오류 0. 비용 약 $0.03(추정, 회원 키).
@@ -138,25 +131,22 @@
 - **DUP-4**: 기준은 `youtube-auto-reply/lib/comments/post.ts` 46~59행 조건부 선점. 완료 기준 — 불확실하면 자동 재발송 안 함·서버에서 상태 먼저 잡기·같은 대상 재발송은 회원 확인 창·시험은 모의(실발송 1건은 승인 뒤).
 - **2026-10-27 Program_dev 묶음**: 영상 관련 새 개발 없음(Movavi 데스크톱 편집기는 제외). 유튜브 A4 「협업 크리에이터 찾기」만 `youtube-viral-studio` 병합 후보(연락처는 채널에 공개 등록된 비즈니스 이메일만, 마케팅 예외 지침 §3 적용).
 
-## 다음 첫 단계 (2026-11-13 정리)
-0. **2026-11-27 AVS M2-2** — Windows Edge 합성 편집과 운영 v1.38 기준 8경로 정적 대조를 마쳤다. 실제 회원 인증과 서버 저장공간을 포함한 검수는 고정 후보 주소·지정 계정·격리 편집 ID·저장 범위가 승인된 뒤 진행한다. AVS v1.39와 원스톱 v1.62는 각 승인 배포 묶음이다. → 2026-11-28 정정: AVS v1.39는 운영 배포·검수 완료(`c9effb37b`·`38541aef9`·`39911ea5d`), 큰 내레이션 감쇠 실기만 미검수. 원스톱 v1.62 상태는 그대로다.
-1. ~~shots 백로그 6~~ 구현 완료(11-14, 미배포).
-2. ~~공용 인코더 안정화~~ 구현 완료(11-14, 미배포 — 세 프로그램 다음 배포 때). 목록 `shorts-onestop-studio/docs/IMPROVEMENT_BACKLOG.md`.
-3. ~~메이커 2단계~~ 원스톱 v1.55로 배포(11-14). 메이커 v0.3.3 후속 M3-①·M2·M3-② 모두 배포(11-15). 남은 연계: GIF 변환 「상품 사진 영상」 결과에 「상세페이지로」 WebP 버튼(이커머스 이미지 담당이 `gif-handoff`에 WebP 받기를 넣은 뒤).
-4. 다음 배포 때 함께: `music-video-studio`(저장공간 위젯·로그인 정책 `b4403e8bd`) · `shorts-onestop-studio`(화면 수정 2건) · `ai-image-studio`(공용 영상 코드 사본) · 서울 지역 미반영 프로그램.
-5. 쇼츠 원스톱 음성 자막 낱말 시각: 11-15 앞당겨 재점검 — 대체 모델 없음, Gemini 낱말 시각 시험 1회(약 1원) 승인 대기. **2027-01-05 재확인**은 그대로(`shorts-onestop-studio/docs/PLAN_20261111_WORD_TIMING_AFTER_WHISPER.md`).
-6. 주인님과 함께: V4 화면 녹화 실제 확인(브라우저 화면 공유 창은 주인님이 고름). **보류(주인님 2026-11-14 「나중에 필요할때 하는 것으로」)**: 상품 장면 AI 영상 변형 시험(약 $0.25) · Vidu 재확인(약 360원, 충전 뒤) — 주인님이 말씀하실 때만. 영상 주소를 상품 쪽으로 반환은 받는 쪽 상품ID 형식이 생기면.
+## 다음 첫 단계 (2026-11-28 정리)
+1. Master 순번을 받으면 `music-video-studio` v1.34 배포(빌드 1회) → `icn1`·200·DB v1.34 → 시험 계정 보관함 한글 내려받기·삭제 확인 → `docs/PENDING_DEPLOYS.md` 61행 정리.
+2. 원스톱 Gemini 낱말 시각 결과를 `shorts-onestop-studio/docs/IMPROVEMENT_BACKLOG.md`로 옮기기 → 유료 시험 2건(시험 계정 본인 키, 각 1회, 재시도 0).
+3. 회신이 오면 처리: Shots 0079/0077 · 상품 영상 연결 판정 · AVS 감쇠 실기 · Apple Silicon MP4 · GIF 왕복.
 
-## 영상 담당 프로그램 현황 (2026-11-18 정정 — PLAN-REVIEW-20261118)
-| 프로그램 | 버전 | 최근 한 일 | 남은 것 |
+## 영상 담당 프로그램 현황 (2026-11-28 운영 DB `programs.version` 기준)
+| 프로그램 | 운영 버전 | 최근 한 일 | 남은 것 |
 |---|---|---|---|
-| `shorts-onestop-studio` | v1.59 | Gemini 낱말 시각(B안) 배포(v1.59, 11-15) | 영상 주소 반환(상품ID 형식 대기) · Gemini 낱말 시각 1원 실시험(시험 계정 로그인 대기) · 공용 인코더 미배포 사본 2건(`44db8e230`·`2b9a06c9c`) |
-| `shots`(`auto-shorts-posting`) | v1.51 | 모든 장면 영상으로·인코더 안정화(11-14) | 공용 인코더 미배포 사본 2건(`44db8e230`·`2b9a06c9c`) — 다음 배포 묶음 |
-| `ai-video-studio` | v1.36 | 시작·끝 장면 사진 「내 자료함」에서 고르기 | Vidu 실생성 재확인(보류) |
-| `music-video-studio` | v1.31 | 「내 자료함」 곡·이미지 가져오기·서울 지역 | 위젯·로그인 정책 미배포 대기 |
-| `video-to-gif` | v1.33 | 상세페이지로 GIF/WebP 보내기(v1.33, 11-16, QA-03 PASS) | 상세페이지 실제 왕복(시험 상품 범위 확인 대기) · 맥 실물·V4 녹화 확인 · 공용 인코더 미배포 사본(`2b9a06c9c`) |
-| `youtube-viral-studio` | v1.30 | 떡상 시장 탐색(boks 이식) 배포(11-16) + DB 2표 운영 적용(11-17) + 운영 실검색·AI 기획안 확인(11-18) | — (2·3단계 별도 배정) |
-| `infinite-loop-video` | v1.10 | (최근 배포 내용은 폴더 문서 확인) | 서울 지역 반영 여부 다음 배포 때 확인 |
+| `shorts-onestop-studio` | v1.62 (11-28) | 음량 맞춤 선택(기본 꺼짐) — 격리 시험 161/161·끔/켬 실렌더 PASS, `shorts-onestop-studio-pks5hokf2` | 실화면 확인 · 낱말 시각 백로그 정리 · 유료 시험 2건 · 상품 영상 연결 |
+| `shots`(`auto-shorts-posting`) | v1.52 (11-24) | 로그인 정책·Next 16.4.6·배경음악 음량·IG/YT 연결 기록 | 0079/0077 순번 회신 |
+| `ai-video-studio` | v1.39 (11-27) | 트랙별 소리 크기 M2-2 | 큰 내레이션 감쇠 운영 실기 |
+| `music-video-studio` | v1.33 (11-27) → v1.34 준비 | 보관함 300MB | v1.34 배포 · 버킷 300MB 승인 |
+| `video-to-gif` | v1.35 (11-20) | 크기 변경 녹화 GIF 고정 캔버스 | 상세페이지 왕복 · V4 녹화 · Apple Silicon MP4 |
+| `youtube-viral-studio` | v1.31 (11-24) | 참고 사본 이모지 자르기 | — (2·3단계 별도 배정) |
+| `shorts-viral-studio` | v2.02 (11-24) | 좌측 메뉴 계정 위치 | — |
+| `infinite-loop-video` | v1.11 (11-24) | 공통 3가지·서울 지역 | — |
 
 ## 주인님께 여쭐 것
 - (없음)
