@@ -130,7 +130,7 @@ test("0 이하 가격은 빈값으로 보고 계산하지 않음", () => {
   for (const id of ["near_high", "bollinger_break"]) assert.equal(pick(evaluateAt(s, 19), id).status, "insufficient");
 });
 
-test("KRX·DART 조건은 계산하지 않고 미연결로만 표시", () => {
+test("DART 조건은 계산하지 않고 미연결로만 표시", () => {
   const s = mk(Array(30).fill(100));
   const rows = evaluateAt(s, 29);
   for (const u of UNCONNECTED_CONDITIONS) {
@@ -142,18 +142,14 @@ test("KRX·DART 조건은 계산하지 않고 미연결로만 표시", () => {
   assert.equal(rows.length, CONDITIONS.length + UNCONNECTED_CONDITIONS.length);
 });
 
-test("외국인·기관 순매수 조건은 「공식 출처 미확보」로 표시하고 키 연결 약속을 하지 않는다(id·분모 유지)", () => {
+test("외국인·기관 순매수 조건은 뺐다(공식 출처 없음) — 조건 5개·순서 유지, 점수 분모는 계산 조건 4개", () => {
   const s = mk(Array(30).fill(100));
   const rows = evaluateAt(s, 29);
-  const r = pick(rows, "krx_flow");
-  assert.equal(r.id, "krx_flow");
-  assert.equal(r.name, "외국인·기관 순매수 연속");
-  assert.equal(r.status, "not-connected");
-  assert.match(r.formula, /공식 출처 미확보/);
-  assert.match(r.observedText, /공식 출처를 아직 확보하지 못해/);
-  assert.doesNotMatch(`${r.formula} ${r.observedText}`, /KRX OPEN API|회원 본인 키|키 연결 후/);
-  // 다른 조건·분모는 그대로: 계산 조건 4개 + 미연결 2개 = 6개, 순서도 같음
-  assert.deepEqual(rows.map((x) => x.id), ["ma_cross", "turnover_surge", "near_high", "bollinger_break", "krx_flow", "dart_recent"]);
+  assert.equal(pick(rows, "krx_flow"), undefined);
+  assert.equal(UNCONNECTED_CONDITIONS.some((u) => u.id === "krx_flow"), false);
+  assert.doesNotMatch(JSON.stringify(rows), /순매수|외국인|기관/);
+  assert.deepEqual(rows.map((x) => x.id), ["ma_cross", "turnover_surge", "near_high", "bollinger_break", "dart_recent"]);
+  assert.equal(CONDITIONS.length, 4);
   assert.equal(pick(rows, "dart_recent").observedText, "미연결 — 회원 본인 키 연결 후 계산(합성 단계에서는 계산하지 않음)");
 });
 

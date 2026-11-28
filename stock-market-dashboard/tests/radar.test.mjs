@@ -74,6 +74,17 @@ test("정렬: 충족 많은 순", () => {
   for (let i = 1; i < ok.length; i++) assert.ok(ok[i - 1].metCount >= ok[i].metCount);
 });
 
+test("점수 분모는 계산하는 조건 4개(미연결 제외), 카드 조건 목록은 5개이고 외국인·기관 순매수 없음", () => {
+  const ok = view("2026-11-27").cards.filter((c) => c.status === "ok");
+  assert.ok(ok.length > 0);
+  for (const c of ok) {
+    assert.equal(c.totalCount, 4);
+    assert.match(c.statusText, /^\d\/4 충족 \(계산 가능 \d개\)$/);
+    assert.equal(c.conditions.length, 5);
+    assert.equal(c.conditions.some((k) => k.id === "krx_flow"), false);
+  }
+});
+
 test("화면 모델 전체에 매수·매도 판단 표현이 없다", () => {
   assert.doesNotMatch(JSON.stringify(view("2026-11-27")), /매수 신호|매도 신호|목표가|손절|추천|분할매수/);
 });
