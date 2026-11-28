@@ -26,16 +26,16 @@
 ## 지금 하는 일
 | 프로그램 | 작업 | 시작 | 상태 |
 |---|---|---|---|
-| `music-video-studio` | v1.34 배포 — 보관함 한글 내려받기 이름 `96ee1428a` · 삭제 DB 오류 500 `a61c291ef` (v1.33 `b587deafc`에 미포함 확인). 시험 53/53·tsc 0·로컬 빌드 통과, 버전 `a639cb2bf` | 2026-11-28 | 주인님 빌드 1회 승인 · Master 순번 요청 `msg_93b2abb4bdf2` 대기 |
-| `shorts-onestop-studio` | Gemini 낱말 시각 1원 시험 PASS 결과를 백로그로 옮기기 · 보류였던 유료 시험 2건(Vidu 약 360원 · 상품 장면 AI 영상 변형 약 $0.25) | 2026-11-28 | 주인님 「진행해」 — MVS 배포 뒤 순서대로, 시험 계정·본인 키, 로그인은 주인님 |
-| `shots` | SHOTS-V152-RELEASE 읽기 대조 `f96032e4c` | 2026-11-26 | 0079 SQL 적용 경로·중앙 0077 순번 Master 회신 대기(재요청 `msg_93b2abb4bdf2`). [대조 결과](../../.ai/results/SHOTS-V152-RELEASE-CC-MOVIE-01.md) |
-| `shorts-onestop-studio`↔`shop-detail-page` | MOV-20261119-01 상품 영상 연결 · 동작 규칙 A3 `8af27a171` | 2026-11-20 | Master 최종 판정(`msg_93b2abb4bdf2`) · Claude-ebiz 받는 쪽 구현(`msg_0f8401554572`, 수락 `msg_534f202f8382` — 상품소싱 v1.40·Animagine 실기 뒤 회신) 대기 |
+| `music-video-studio` | v1.34 배포 — 보관함 한글 내려받기 이름 `96ee1428a` · 삭제 DB 오류 500 `a61c291ef` (v1.33 `b587deafc`에 미포함 확인). 시험 53/53·tsc 0·로컬 빌드 통과, 버전 `a639cb2bf` | 2026-11-28 | 주인님 빌드 1회 승인 · Master: 상품소싱 v1.40 운영 결과 뒤 다음 후보(`msg_4d358c7e3536`) |
+| `shorts-onestop-studio` | Gemini 낱말 시각 1원 시험 PASS 결과를 백로그로 옮기기 · 보류였던 유료 시험 2건(Vidu 약 360원 · 상품 장면 AI 영상 변형 약 $0.25) | 2026-11-28 | 낱말 시각은 11-25에 이미 백로그 20행 반영(할 일 없음). 유료 시험 2건 Master 순번 요청 `msg_dcddb7ad67f7` 대기 — 시험 계정 vidu·fal 키·ego 로그인 확인 |
+| `shots` | SHOTS-V152-RELEASE 읽기 대조 `f96032e4c` | 2026-11-26 | Master: 운영 v1.52 기록 확인·재빌드 없음, 0079는 중앙 0077 선행 이력·독립 SQL·승인 실행자 미확인으로 차단 유지(`msg_4d358c7e3536`). [대조 결과](../../.ai/results/SHOTS-V152-RELEASE-CC-MOVIE-01.md) |
+| `shorts-onestop-studio`↔`shop-detail-page` | MOV-20261119-01 상품 영상 연결 — A3는 A5/A6로 대체(구버전). A6 받는 쪽 적용·운영 왕복 PASS `961478fa7`·`cb964f955`, 수정 2건 운영 포함(원스톱 v1.61·상세 v1.49) | 2026-11-20 | Master 최종 판정 대기(`msg_dcddb7ad67f7`). NOT_RUN: 로그아웃→로그인 같은 카드·권한 없는 계정·무료 음성 여러 줄·내보낸 파일 실물. Claude-ebiz 구현 요청 철회 `msg_824acb4c0d82` |
 
 ## 대기 중 (주인님 승인·결정 대기 포함)
 | 프로그램 | 작업 | 기다리는 것 | 근거 문서 |
 |---|---|---|---|
-| `ai-video-studio` | v1.39 큰 내레이션 감쇠 운영 실기 (단위 시험만 통과) | Codex-Test 검수 요청 `msg_3c64f9f0f0ee` (2026-11-28) | `.ai/results/MOV-AVS-M22-RELEASE-READINESS-CC-MOVIE-01.md` |
-| 공용 `browser-mp4-encoder` | 탭 단위 가속 멈춤 기억 `2b9a06c9c` — 윈도우 실기기 통과, Apple Silicon만 남음 | 맥미니 검수(터미널 미연결 → 요청 문서 + Master 전달 `msg_0b85beec4005`) | `.ai/requests/MOV-ENCODER-APPLE-SILICON-QA-REQUEST.md` |
+| `ai-video-studio` | v1.39 큰 내레이션 감쇠 운영 실기 (단위 시험만 통과) | Master: 범위 확인 전 0회, 성능 장비 순번 별도(`msg_4d358c7e3536`) — Codex-Test 보류 통지 `msg_20fffa569195` | `.ai/results/MOV-AVS-M22-RELEASE-READINESS-CC-MOVIE-01.md` |
+| 공용 `browser-mp4-encoder` | 탭 단위 가속 멈춤 기억 `2b9a06c9c` — 윈도우 실기기 통과, Apple Silicon만 남음 | 연결된 맥미니는 Intel x86_64 — Apple Silicon 적격 장비 대기, 요청 문서 보존(`msg_4d358c7e3536`) | `.ai/requests/MOV-ENCODER-APPLE-SILICON-QA-REQUEST.md` |
 | `video-to-gif` | v1.35 「상세페이지로」 GIF·WebP 실제 왕복 | Claude-ebiz 시험 상품 범위 결정(`msg_0f8401554572`) | `video-to-gif/docs/IMPROVEMENTS.md` |
 | `video-to-gif` | V4 「화면에서 바로 녹화」 실제 확인 | 주인님 직접 클릭(요청함 8c1819a8) | `video-to-gif/docs/IMPROVEMENTS.md` |
 | `shorts-onestop-studio` | v1.62 음량 맞춤 실제 화면 확인(시험 계정으로 켬 렌더) | 주인님 로그인 | `.ai/results/MOV-ONESTOP-V162-OFFLINE-RENDER-RESULT-CC-MOVIE-01/RESULT.md` |
