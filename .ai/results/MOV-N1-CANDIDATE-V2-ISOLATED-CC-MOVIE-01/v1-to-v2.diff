@@ -24,7 +24,7 @@ index 741a11f..690d862 100644
    "externally_connectable": { "matches": ["https://*.buylife.xyz/*"] }
  }
 diff --git a/video-to-gif/extension/offscreen.js b/video-to-gif/extension/offscreen.js
-index 6e41e85..1d32dc9 100644
+index 6e41e85..4d35eb7 100644
 --- a/video-to-gif/extension/offscreen.js
 +++ b/video-to-gif/extension/offscreen.js
 @@ -1,8 +1,8 @@
@@ -38,22 +38,50 @@ index 6e41e85..1d32dc9 100644
  let recorder = null;
  let stream = null;
  let audioCtx = null;
-@@ -17,10 +17,10 @@ function releaseMedia() {
+@@ -17,20 +17,30 @@ function releaseMedia() {
    audioCtx = null;
  }
  
 -async function start(streamId, maxSec) {
 -  if (state.status === "recording") return { ok: false, code: "BUSY" };
-+async function start(streamId, maxSec, title) {
-+  if (state.status === "recording" || state.status === "saving") return { ok: false, code: "BUSY" };
-   if (state.result?.url) URL.revokeObjectURL(state.result.url);
+-  if (state.result?.url) URL.revokeObjectURL(state.result.url);
 -  state = { status: "idle", startedAt: 0, maxSec: 0, result: null, error: "" };
-+  state = { status: "idle", startedAt: 0, maxSec: 0, title: "", result: null, error: "" };
-   const mandatory = { chromeMediaSource: "tab", chromeMediaSourceId: streamId };
+-  const mandatory = { chromeMediaSource: "tab", chromeMediaSourceId: streamId };
++let starting = false;
++
++async function start(streamId, maxSec, title) {
++  if (starting || state.status === "recording" || state.status === "saving") return { ok: false, code: "BUSY" };
++  // v2 보완(Master msg_73a02234b0f8): 새 캡처가 실제로 시작되기 전에는 이전 녹화 결과·내려받기 주소를 건드리지 않는다.
++  starting = true;
++  let newStream;
++  let newRecorder;
    try {
-     stream = await navigator.mediaDevices.getUserMedia({
-@@ -42,18 +42,30 @@ async function start(streamId, maxSec) {
-   recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+-    stream = await navigator.mediaDevices.getUserMedia({
++    const mandatory = { chromeMediaSource: "tab", chromeMediaSourceId: streamId };
++    newStream = await navigator.mediaDevices.getUserMedia({
+       audio: { mandatory },
+       video: { mandatory: { ...mandatory, maxFrameRate: 30 } },
+     });
++    const mimeType = pickMime((m) => MediaRecorder.isTypeSupported(m));
++    newRecorder = new MediaRecorder(newStream, mimeType ? { mimeType } : undefined);
+   } catch (error) {
+-    releaseMedia();
++    newStream?.getTracks().forEach((t) => t.stop());
++    starting = false;
+     return { ok: false, code: "CAPTURE_FAILED", message: String(error?.message ?? error) };
+   }
++  starting = false;
++  stream = newStream;
++  recorder = newRecorder;
+   // 탭 소리를 잡으면 탭이 조용해지므로 사용자에게 그대로 다시 들려준다.
+   try {
+     audioCtx = new AudioContext();
+@@ -38,22 +48,34 @@ async function start(streamId, maxSec) {
+   } catch {
+     // 소리 없는 탭 등 — 녹화는 계속
+   }
+-  const mimeType = pickMime((m) => MediaRecorder.isTypeSupported(m));
+-  recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
    const chunks = [];
    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
 -  recorder.onstop = () => {
@@ -84,11 +112,13 @@ index 6e41e85..1d32dc9 100644
    const limit = clampMaxSec(maxSec);
    recorder.start(1000);
 -  state = { status: "recording", startedAt: Date.now(), maxSec: limit, result: null, error: "" };
++  // 새 캡처가 시작된 뒤에만 이전 녹화 주소를 해제한다.
++  if (state.result?.url) URL.revokeObjectURL(state.result.url);
 +  state = { status: "recording", startedAt: Date.now(), maxSec: limit, title: String(title || ""), result: null, error: "" };
    timer = setTimeout(() => stop(), limit * 1000);
    return { ok: true, status: state.status, maxSec: limit };
  }
-@@ -65,20 +77,20 @@ function stop() {
+@@ -65,20 +87,20 @@ function stop() {
  
  function status() {
    const elapsed = state.status === "recording" ? Math.round((Date.now() - state.startedAt) / 1000) : 0;
@@ -98,7 +128,7 @@ index 6e41e85..1d32dc9 100644
  
  function clear() {
 -  if (state.status === "recording") return { ok: false, code: "BUSY" };
-+  if (state.status === "recording" || state.status === "saving") return { ok: false, code: "BUSY" };
++  if (starting || state.status === "recording" || state.status === "saving") return { ok: false, code: "BUSY" };
    if (state.result?.url) URL.revokeObjectURL(state.result.url);
 -  state = { status: "idle", startedAt: 0, maxSec: 0, result: null, error: "" };
 +  state = { status: "idle", startedAt: 0, maxSec: 0, title: "", result: null, error: "" };
@@ -149,7 +179,7 @@ index b2fef81..4f87fb6 100644
  <script src="popup.js"></script>
  </html>
 diff --git a/video-to-gif/extension/popup.js b/video-to-gif/extension/popup.js
-index bb82ea0..fc8dda0 100644
+index bb82ea0..2157a52 100644
 --- a/video-to-gif/extension/popup.js
 +++ b/video-to-gif/extension/popup.js
 @@ -1,13 +1,35 @@
@@ -220,7 +250,7 @@ index bb82ea0..fc8dda0 100644
    } else if ($("msg").className !== "warn") setMsg("");
  }
  
-@@ -42,9 +67,14 @@ $("start").addEventListener("click", async () => {
+@@ -42,9 +67,15 @@ $("start").addEventListener("click", async () => {
    }
    if (!granted) return setMsg(errorText("DENIED"), true);
    try {
@@ -230,14 +260,15 @@ index bb82ea0..fc8dda0 100644
 +    lastTarget = target;
 +    $("target").textContent = target.label;
 +    $("target").className = target.ok ? "" : "bad";
-+    if (target.known && !target.ok) return setMsg(errorText("RESTRICTED"), true);
++    // v2 보완(Master msg_73a02234b0f8): 권한 허용 뒤에도 탭 주소·제목을 확인할 수 없으면 녹화하지 않는다.
++    if (!target.known || !target.ok) return setMsg(errorText("RESTRICTED"), true);
      const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tab.id });
 -    const r = await send("rec-start", { streamId, maxSec: MAX_SEC });
 +    const r = await send("rec-start", { streamId, maxSec: MAX_SEC, title: target.title || "" });
      if (!r?.ok) return setMsg(errorText(r?.code), true);
    } catch {
      return setMsg(errorText("CAPTURE_FAILED"), true);
-@@ -64,5 +94,8 @@ $("clear").addEventListener("click", async () => {
+@@ -64,5 +95,8 @@ $("clear").addEventListener("click", async () => {
    refresh();
  });
  

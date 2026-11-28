@@ -55,3 +55,29 @@ v2 파일 지문(SHA-256 앞 16자): `background.js 205e9f6c97e900ac` · `manife
 출처: activeTab https://developer.chrome.com/docs/extensions/develop/concepts/activeTab , 권한 목록 https://developer.chrome.com/docs/extensions/reference/permissions-list
 
 비용: 없음. 빌드·배포·ZIP·DB·유료·외부 호출 0. 공식 문서 검색 1회.
+
+## 5. 보완 2건 (Master `msg_73a02234b0f8`, Windows 독립 검수 `msg_8aead2998332` 반영, 2026-11-29)
+
+| 경계 | 보완 | 파일 |
+|---|---|---|
+| 권한 허용 뒤에도 대상 탭을 확인할 수 없음 | 팝업 시작 클릭에서 권한을 허용한 뒤 탭을 다시 읽는다. 제목·주소를 모르면(`known=false`) 제한 화면과 같이 `RESTRICTED` 안내로 멈추고 `rec-start`를 보내지 않는다. 권한을 묻기 전 처음 열 때는 「앞에 보이는 탭」 안내와 시작 버튼을 그대로 둔다(첫 권한 요청을 위해) | `popup.js` 1줄 |
+| 새 캡처 시작 전 실패 때 이전 결과 보존 | 오프스크린 `start`는 화면 획득(`getUserMedia`)과 녹화기 생성(`MediaRecorder`)이 **둘 다 성공해 `recorder.start` 한 뒤에만** 이전 blob 주소를 해제하고 상태를 바꾼다. 실패하면 새로 잡은 트랙만 끊고, 이전 `done` 상태·결과(주소·파일 이름·탭 이름·시각)는 그대로 둔다. 시작이 진행되는 동안(`starting`) 다시 시작하거나 지우면 `BUSY`다 | `offscreen.js` |
+
+녹화 ID 받기(`tabCapture.getMediaStreamId`)가 실패하면 팝업이 오프스크린에 아무 요청도 보내지 않으므로, 이전 결과는 그대로 남는다.
+
+시험: `n1v2.test.mjs` **19/19 통과**. 새로 더한 6개:
+- 화면 획득 실패 → 이전 결과 그대로, 주소 해제 0
+- 녹화기 생성 실패 → 새 트랙 끊음, 이전 결과 그대로
+- 시작 중 다시 시작·지우기 BUSY, 이전 결과 유지, 성공 뒤에만 해제
+- 실패 뒤 성공하면 그때 해제하고 새 결과
+- 권한 허용 + 탭 정보 없음 → `rec-start` 없음·제한 안내
+- 녹화 ID 실패 → 시작·지우기 요청 없음·이전 내려받기 유지
+
+1차 `n1.test.mjs`를 v2에 실행한 결과는 8/9다. 고속 변환 중계 회귀(권한 없음·허용 × `ext-hello` + 명령 7개)와 녹화 분기는 모두 통과했다. manifest 1건은 `activeTab` 의도 변경 때문이다. 필수 권한은 `nativeMessaging` 하나, `activeTab`은 선택 권한이다.
+
+갱신된 패치: `n1-extension-v2.patch`(정식 v1.35 기준 7개 파일, 추가 508줄, 삭제 0, `git apply --check` 통과, SHA-256 앞 16자 `b8bac37521a0899b`).
+
+갱신 지문(SHA-256 앞 16자, 바뀐 것은 굵게):
+`background.js 205e9f6c97e900ac` · `manifest.json 8710759a25f76d11` · `NOTICE b963720d5bffad5a` · `offscreen.html 92adfd3d7bc05cd2` · **`offscreen.js f613d792a14842bd`** · `popup.html 9877c48cf6a0f248` · **`popup.js fb03923e08338c27`** · `recordPlan.js 5f6d889b4362136d`
+
+정식·평소 프로필, 제품 소스, 실기, ZIP, 빌드, 배포 변경은 0이다. 비용도 0이다.

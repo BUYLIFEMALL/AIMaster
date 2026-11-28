@@ -72,10 +72,10 @@ index 0000000..307e1a3
 +<script src="offscreen.js"></script>
 diff --git b/video-to-gif/extension/offscreen.js b/video-to-gif/extension/offscreen.js
 new file mode 100644
-index 0000000..1d32dc9
+index 0000000..4d35eb7
 --- /dev/null
 +++ b/video-to-gif/extension/offscreen.js
-@@ -0,0 +1,100 @@
+@@ -0,0 +1,110 @@
 +// N1 「이 탭 녹화」 사전 검증 후보 — 오프스크린 문서에서 탭 영상·소리를 녹화한다(최대 30초).
 +// 팝업이 사용자 클릭 안에서 받은 탭 스트림 ID로만 녹화한다. 결과는 이 확장 안 blob 주소로만 두고 밖으로 보내지 않는다.
 +const { clampMaxSec, pickMime, isRecMessage, fileName, fixWebmDuration } = self.RecordPlan;
@@ -95,20 +95,30 @@ index 0000000..1d32dc9
 +  audioCtx = null;
 +}
 +
++let starting = false;
++
 +async function start(streamId, maxSec, title) {
-+  if (state.status === "recording" || state.status === "saving") return { ok: false, code: "BUSY" };
-+  if (state.result?.url) URL.revokeObjectURL(state.result.url);
-+  state = { status: "idle", startedAt: 0, maxSec: 0, title: "", result: null, error: "" };
-+  const mandatory = { chromeMediaSource: "tab", chromeMediaSourceId: streamId };
++  if (starting || state.status === "recording" || state.status === "saving") return { ok: false, code: "BUSY" };
++  // v2 보완(Master msg_73a02234b0f8): 새 캡처가 실제로 시작되기 전에는 이전 녹화 결과·내려받기 주소를 건드리지 않는다.
++  starting = true;
++  let newStream;
++  let newRecorder;
 +  try {
-+    stream = await navigator.mediaDevices.getUserMedia({
++    const mandatory = { chromeMediaSource: "tab", chromeMediaSourceId: streamId };
++    newStream = await navigator.mediaDevices.getUserMedia({
 +      audio: { mandatory },
 +      video: { mandatory: { ...mandatory, maxFrameRate: 30 } },
 +    });
++    const mimeType = pickMime((m) => MediaRecorder.isTypeSupported(m));
++    newRecorder = new MediaRecorder(newStream, mimeType ? { mimeType } : undefined);
 +  } catch (error) {
-+    releaseMedia();
++    newStream?.getTracks().forEach((t) => t.stop());
++    starting = false;
 +    return { ok: false, code: "CAPTURE_FAILED", message: String(error?.message ?? error) };
 +  }
++  starting = false;
++  stream = newStream;
++  recorder = newRecorder;
 +  // 탭 소리를 잡으면 탭이 조용해지므로 사용자에게 그대로 다시 들려준다.
 +  try {
 +    audioCtx = new AudioContext();
@@ -116,8 +126,6 @@ index 0000000..1d32dc9
 +  } catch {
 +    // 소리 없는 탭 등 — 녹화는 계속
 +  }
-+  const mimeType = pickMime((m) => MediaRecorder.isTypeSupported(m));
-+  recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
 +  const chunks = [];
 +  recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
 +  recorder.onstop = async () => {
@@ -143,6 +151,8 @@ index 0000000..1d32dc9
 +  stream.getVideoTracks()[0]?.addEventListener("ended", () => stop());
 +  const limit = clampMaxSec(maxSec);
 +  recorder.start(1000);
++  // 새 캡처가 시작된 뒤에만 이전 녹화 주소를 해제한다.
++  if (state.result?.url) URL.revokeObjectURL(state.result.url);
 +  state = { status: "recording", startedAt: Date.now(), maxSec: limit, title: String(title || ""), result: null, error: "" };
 +  timer = setTimeout(() => stop(), limit * 1000);
 +  return { ok: true, status: state.status, maxSec: limit };
@@ -159,7 +169,7 @@ index 0000000..1d32dc9
 +}
 +
 +function clear() {
-+  if (state.status === "recording" || state.status === "saving") return { ok: false, code: "BUSY" };
++  if (starting || state.status === "recording" || state.status === "saving") return { ok: false, code: "BUSY" };
 +  if (state.result?.url) URL.revokeObjectURL(state.result.url);
 +  state = { status: "idle", startedAt: 0, maxSec: 0, title: "", result: null, error: "" };
 +  return { ok: true, status: "idle" };
@@ -217,10 +227,10 @@ index 0000000..4f87fb6
 +</html>
 diff --git b/video-to-gif/extension/popup.js b/video-to-gif/extension/popup.js
 new file mode 100644
-index 0000000..fc8dda0
+index 0000000..2157a52
 --- /dev/null
 +++ b/video-to-gif/extension/popup.js
-@@ -0,0 +1,101 @@
+@@ -0,0 +1,102 @@
 +// N1 「이 탭 녹화」 사전 검증 후보 — 팝업. 권한 요청·탭 스트림 ID 받기는 반드시 이 클릭 안에서 한다(사용자 동작 조건).
 +// v2(2026-11-29): 녹화할 탭 이름 표시·녹화할 수 없는 화면 막기, 끝난 뒤 바로 새 녹화(옛 결과는 시각·탭 이름으로 구분).
 +const { REC_PERMISSIONS, MAX_SEC, errorText, describeTarget, doneText } = self.RecordPlan;
@@ -295,7 +305,8 @@ index 0000000..fc8dda0
 +    lastTarget = target;
 +    $("target").textContent = target.label;
 +    $("target").className = target.ok ? "" : "bad";
-+    if (target.known && !target.ok) return setMsg(errorText("RESTRICTED"), true);
++    // v2 보완(Master msg_73a02234b0f8): 권한 허용 뒤에도 탭 주소·제목을 확인할 수 없으면 녹화하지 않는다.
++    if (!target.known || !target.ok) return setMsg(errorText("RESTRICTED"), true);
 +    const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tab.id });
 +    const r = await send("rec-start", { streamId, maxSec: MAX_SEC, title: target.title || "" });
 +    if (!r?.ok) return setMsg(errorText(r?.code), true);

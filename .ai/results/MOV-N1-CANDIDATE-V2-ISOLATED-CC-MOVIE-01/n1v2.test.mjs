@@ -125,16 +125,26 @@ function loadOffscreen() {
   let recorder;
   const urls = [];
   const revoked = [];
+  // fail.media: 화면 획득 실패, fail.recorder: 녹화기 생성 실패, hold: 화면 획득을 붙잡아 두기(시작 겹침 시험)
+  const fail = { media: false, recorder: false, hold: null };
+  const stopped = [];
   class FakeRecorder {
-    constructor(stream, opts) { this.mimeType = opts?.mimeType || "video/webm"; this.state = "inactive"; recorder = this; }
+    constructor(stream, opts) {
+      if (fail.recorder) throw new Error("NotSupportedError");
+      this.mimeType = opts?.mimeType || "video/webm"; this.state = "inactive"; recorder = this;
+    }
     static isTypeSupported(m) { return m === "video/webm;codecs=vp9,opus"; }
     start() { this.state = "recording"; }
     stop() { this.state = "inactive"; this.ondataavailable({ data: new Blob([synthWebm()]) }); this.onstop(); }
   }
-  const track = { stop() {}, addEventListener() {} };
+  const track = { stop() { stopped.push("track"); }, addEventListener() {} };
   const ctx = {
     chrome: { runtime: { id: "SELF", onMessage: { addListener: (f) => listeners.push(f) } } },
-    navigator: { mediaDevices: { getUserMedia: async () => ({ getTracks: () => [track], getVideoTracks: () => [track] }) } },
+    navigator: { mediaDevices: { getUserMedia: async () => {
+      if (fail.hold) await fail.hold;
+      if (fail.media) throw new Error("AbortError: Error starting tab capture");
+      return { getTracks: () => [track], getVideoTracks: () => [track] };
+    } } },
     MediaRecorder: FakeRecorder,
     AudioContext: class { createMediaStreamSource() { return { connect() {} }; } get destination() { return {}; } close() { return Promise.resolve(); } },
     Blob,
@@ -146,8 +156,71 @@ function loadOffscreen() {
   vm.runInContext(read(EXT, "recordPlan.js"), ctx);
   vm.runInContext(read(EXT, "offscreen.js"), ctx);
   const call = (type, extra = {}) => new Promise((res) => listeners[0]({ target: "offscreen", type, ...extra }, { id: "SELF" }, res));
-  return { call, urls, revoked, get recorder() { return recorder; } };
+  return { call, urls, revoked, fail, stopped, get recorder() { return recorder; } };
 }
+
+async function recordOnce(o, title) {
+  await o.call("rec-start", { streamId: "sid", maxSec: 10, title });
+  await o.call("rec-stop");
+  for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r));
+  return o.call("rec-status");
+}
+
+test("보완: 새 캡처 시작 전 실패(화면 획득 실패)면 이전 녹화 파일·내려받기 상태를 그대로 둠", async () => {
+  const o = loadOffscreen();
+  const done = await recordOnce(o, "첫 녹화");
+  assert.equal(done.status, "done");
+  o.fail.media = true;
+  const r = await o.call("rec-start", { streamId: "bad", maxSec: 10, title: "실패할 녹화" });
+  assert.equal(r.ok, false);
+  assert.equal(r.code, "CAPTURE_FAILED");
+  const after = await o.call("rec-status");
+  assert.equal(after.status, "done");
+  assert.deepEqual(plain(after.result), plain(done.result), "이전 결과(주소·이름·탭 이름·시각) 그대로");
+  assert.deepEqual(o.revoked, [], "이전 녹화 주소를 해제하지 않음");
+});
+
+test("보완: 녹화기 생성 실패면 잡은 화면을 끊고 이전 결과는 그대로", async () => {
+  const o = loadOffscreen();
+  const done = await recordOnce(o, "첫 녹화");
+  o.stopped.length = 0;
+  o.fail.recorder = true;
+  const r = await o.call("rec-start", { streamId: "sid", maxSec: 10, title: "x" });
+  assert.equal(r.code, "CAPTURE_FAILED");
+  assert.deepEqual(o.stopped, ["track"], "새로 잡은 탭 화면은 바로 끊음");
+  assert.deepEqual(plain((await o.call("rec-status")).result), plain(done.result));
+  assert.deepEqual(o.revoked, []);
+});
+
+test("보완: 시작이 진행되는 동안 다시 시작·지우기는 BUSY, 이전 결과 유지", async () => {
+  const o = loadOffscreen();
+  const done = await recordOnce(o, "첫 녹화");
+  let release;
+  o.fail.hold = new Promise((r) => { release = r; });
+  const pending = o.call("rec-start", { streamId: "sid", maxSec: 10, title: "느린 시작" });
+  await new Promise((r) => setImmediate(r));
+  assert.equal((await o.call("rec-start", { streamId: "sid2", maxSec: 10, title: "겹침" })).code, "BUSY");
+  assert.equal((await o.call("rec-clear")).code, "BUSY");
+  assert.deepEqual(o.revoked, []);
+  assert.deepEqual(plain((await o.call("rec-status")).result), plain(done.result), "시작이 끝나기 전에는 이전 결과가 보임");
+  o.fail.hold = null;
+  release();
+  assert.equal((await pending).ok, true);
+  assert.deepEqual(o.revoked, [done.result.url], "새 캡처가 시작된 뒤에만 이전 주소 해제");
+});
+
+test("보완(성공 회귀): 실패 뒤 다시 성공하면 그때 이전 주소를 해제하고 새 결과를 만듦", async () => {
+  const o = loadOffscreen();
+  const first = await recordOnce(o, "첫 녹화");
+  o.fail.media = true;
+  await o.call("rec-start", { streamId: "bad", maxSec: 10, title: "실패" });
+  o.fail.media = false;
+  const second = await recordOnce(o, "두 번째 녹화");
+  assert.equal(second.status, "done");
+  assert.equal(second.result.title, "두 번째 녹화");
+  assert.notEqual(second.result.url, first.result.url);
+  assert.deepEqual(o.revoked, [first.result.url]);
+});
 
 test("오프스크린: 녹화 → 저장 중 → 완료(탭 이름·시각·길이 보정), 완료 뒤 바로 새 녹화 가능·옛 주소 해제", async () => {
   const o = loadOffscreen();
@@ -172,7 +245,7 @@ test("오프스크린: 녹화 → 저장 중 → 완료(탭 이름·시각·길�
 });
 
 // ── 팝업 흐름(가짜 화면) ──
-function loadPopup({ tab, granted = true, status = { ok: true, status: "idle" } }) {
+function loadPopup({ tab, granted = true, status = { ok: true, status: "idle" }, captureFail = false }) {
   const els = {};
   const mk = (name) => (els[name] ??= { hidden: true, disabled: false, textContent: "", className: "", href: "", download: "", handlers: {}, addEventListener(t, f) { this.handlers[t] = f; } });
   const sent = [];
@@ -183,7 +256,7 @@ function loadPopup({ tab, granted = true, status = { ok: true, status: "idle" } 
       runtime: { sendMessage: async (m) => { sent.push(m); return m.type === "rec-status" ? status : { ok: true }; } },
       permissions: { request: async (p) => { requested = p; return granted; } },
       tabs: { query: async () => [tab] },
-      tabCapture: { getMediaStreamId: async () => "SID" },
+      tabCapture: { getMediaStreamId: async () => { if (captureFail) throw new Error("Cannot capture a tab with an active stream."); return "SID"; } },
     },
     setInterval: () => 1, setTimeout: () => 1, Promise,
   };
@@ -249,4 +322,25 @@ test("팝업·오프스크린·recordPlan: 인라인 스크립트 없음, 외부
     assert.doesNotMatch(h, /\son[a-z]+=/i);
   }
   for (const f of ["popup.js", "offscreen.js", "recordPlan.js"]) assert.doesNotMatch(read(EXT, f), /fetch\(|XMLHttpRequest|WebSocket|connectNative|chrome\.windows\.create/, f);
+});
+
+test("보완: 권한을 허용해도 탭 주소·제목을 확인할 수 없으면 제한 탭 안내로 멈추고 녹화하지 않음", async () => {
+  const p = loadPopup({ tab: { id: 7 }, granted: true });
+  await p.tick(); await p.tick();
+  await p.click("start");
+  assert.deepEqual(plain(p.requested), { permissions: ["tabCapture", "offscreen", "activeTab"] });
+  assert.equal(p.sent.some((m) => m.type === "rec-start"), false);
+  assert.match(p.els.msg.textContent, /녹화할 수 없습니다/);
+  assert.equal(p.els.msg.className, "warn");
+});
+
+test("보완: 녹화 ID 받기 실패면 녹화 요청을 보내지 않고 안내(이전 결과는 오프스크린이 그대로 보관)", async () => {
+  const endedAt = new Date(2026, 10, 29, 0, 21, 27).getTime();
+  const result = { url: "blob:x/0", bytes: 10, sec: 1, name: "tab-recording-20261129-002127.webm", title: "첫 녹화", endedAt };
+  const p = loadPopup({ tab: { id: 7, url: "http://127.0.0.1:8765/", title: "N1" }, captureFail: true, status: { ok: true, status: "done", result } });
+  await p.tick(); await p.tick(); await p.tick();
+  await p.click("start");
+  assert.equal(p.sent.some((m) => m.type === "rec-start" || m.type === "rec-clear"), false, "시작·지우기 요청 없음");
+  assert.match(p.els.msg.textContent, /녹화할 수 없습니다/);
+  assert.equal(p.els.save.download, "tab-recording-20261129-002127.webm", "이전 내려받기 그대로");
 });
