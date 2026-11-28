@@ -89,3 +89,14 @@ Verification (Sub, mock, 0 external calls):
 - Regressions passed: the default method makes one Agent call, and the search-only and search + model modes are unchanged. Truncated, failed and empty responses do 0 structuring or saving, and 401 is classified as `auth`.
 
 Not done: tsc (Mac), live API calls, shared apply, build, deploy.
+
+## 격리 사본 정리 (2026-11-29, CC-BLOG-01 Claude-subblog, Master msg_dd5aa204d836)
+
+- 대상은 `D:/aab-agent-default-20261128`(GT1, Sub에서 `\\GT1_MEGA\d\aab-agent-default-20261128`) 하나입니다. 독립 git 저장소였고 커밋은 `b1c2933`, `93918fd`, `c9146a7` 세 개입니다.
+- 지우기 전에 확인한 것:
+  - 커밋하지 않은 변경, stash, junction이나 링크는 모두 0이었습니다. 크기는 5.8MB였습니다.
+  - `c9146a7`의 앱 트리 `7aa2c610`이 공유 커밋 `488a40dda`의 앱 트리와 같았습니다.
+  - 이 결과 문서와 v1·v2 패치(v2 sha256 `45ceb54a…`)는 HEAD에 커밋돼 있고 작업 파일과 같았습니다. 관련 커밋 `fcf92e689`, `f8f950c26`, `488a40dda`, `ebb21e5ea`도 있었습니다.
+  - 이 경로를 언급한 곳은 이 문서와 `FILE_OWNERSHIP.md`의 위치 기록 두 곳뿐이었고, 다시 분석할 지점으로 지정한 곳은 없었습니다.
+  - 마지막 변경은 2026-11-28 23:00(`c9146a7`)이었습니다. Sub에는 이 폴더를 쓰는 프로세스가 없었습니다. 메인 PC는 WinRM이 막혀 원격 조회를 못 했고, 대신 폴더 이름 바꾸기에 성공해 열린 핸들이 없음을 확인했습니다.
+- 결과: 지웠습니다. 원래 경로와 임시 경로 모두 남아 있지 않습니다. 다른 사본(`agent-pplx-cap`, `tistory-img`)과 원본, 공유 작업본은 건드리지 않았습니다.
