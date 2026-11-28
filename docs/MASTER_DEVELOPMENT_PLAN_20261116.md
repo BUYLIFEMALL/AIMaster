@@ -4927,3 +4927,14 @@ Admin이 백업 11개와 세 출처의 기존 응답을 확인했다(msg_1039b46
 | 쇼츠 원스톱 v1.62 | Claude-video | 운영 배포 1회. 공식 주소 production Ready. 운영 JS v1.62와 프로그램 버전 갱신은 담당자 확인. | 시험 계정 로그인 뒤 운영 회원 화면의 렌더는 미실행. GT1 오프라인 음량 켬/끔 MP4는 이미 통과. |
 
 - **근거.** Orca `msg_499c03f96db1`, Vercel `dpl_6SJicd9irjaVXMx3VwXUsVpC4AoC`, 미배포표 `a1f163ee4`, 오프라인 결과 `c4f8b21c7`. 중앙 작업표 기준 미완료 106건.
+
+#### 12:50 KST — B2B 독립 검수 및 부동산·블로그 후속 배정
+
+| 작업 | 확인 결과 | 후속 배정 |
+|---|---|---|
+| B2B 분리 후보 | 4e7a6959, 21경로, 맥미니 시험 46/46·tsc 통과 | 프런트에 기존 운영 배포 승인 범위·버전·기준 배포 읽기 확인. msg_43dbb8fa581c |
+| 매물 알림 v1.48 | 재발송 검수 자료 d70e8b68d 공식 수신 | 같은 독립 검수에 자료 연결. 마지막 저장 전 예외와 중복 가능성 정적 검수. msg_2250ab91c6cc |
+| 블로그 AI 비용 | SDK 재시도 0·출력 제한. 2경로 패치 해시와 적용 가능 확인. 작성자 모의 15/15 | 맥미니 독립 검수와 Claude-blog 비용 근거 보강 배정. 실호출 0/4 유지. msg_f65d3781bc05·msg_49bb3dc12b41 |
+
+- **비용 근거.** Agent API 실행 전체 출력 제한은 스키마에 명시됨. Agent 토큰·도구 및 Search 요청 요금은 별도 합산. Orchestrator 일부 Anthropic 모델의 출력 토큰 계산 단서까지 대조 중. [Agent 요청 스키마](https://docs.perplexity.ai/api-reference/agent-post.md), [Perplexity 요금](https://docs.perplexity.ai/docs/getting-started/pricing.md), [Orchestrator 요청 스키마](https://docs.perplexity.ai/api-reference/gateway-chat-completions-post.md)
+- **미완료 원장 109건.** 검수 결과 반영 및 후속 조건을 등록했다.
