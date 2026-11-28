@@ -525,3 +525,9 @@ POST 콜백을 보낸다. 이 라우트는:
 - 함께 나감: `lib/remixSync.ts` 죽은 코드 정리 `46e211648`(동작 변화 없음).
 - 검수: 시험 447·tsc·eslint·build, 실제 호출 3회 통과(스타일 4.4초·가사 9.7초 등), 배포 `music-4lo8qtc7t` Ready·DB v1.65, 운영 robots/ai.txt 200·웹훅 200·정리 401·화면 로그인 이동. 브라우저 화면 확인은 안 함. 커밋 `6cbab7a4f`·`1645d287f`.
 - **주의(다음 CLI)**: OpenAI 새 모델로 바꿀 때 `temperature`·`max_tokens`를 직접 보내지 말고 `openAiGenerationParams`를 거친다.
+
+## 2026-11-28 v1.66 — 리믹스 업로드 413 수정(서명 주소 직접 업로드) 배포 (Claude-music, 주인님 「리믹스 v1.66도 배포해」 빌드 1회, Master 순번 msg_16084318fbc4)
+- 내용: 원곡을 서버 함수를 거치지 않고 서명 주소로 저장소에 바로 올려 큰 파일 413을 막음(최대 50MB). 유료 Suno 요청은 이동 잠금으로 한 번만, 마감 재확인, 결과 모르면 「확인 필요」, 남은 업로드 파일 정리(5단계). 커밋 `da0c1e0ab`·`7b4f62c0b`, 버전 `9863f1f7b`.
+- 배포 방식(Master 지시): 공유 폴더를 직접 올리지 않고 임시 폴더에 v1.65 `1645d287f` music 트리 + 실행 경로 9개·`version.ts`만 HEAD 판으로 고정(해시 10개 대조). `UsageGuide`·별도 문서·유료 시험 기록은 빠짐 → 다음 배포 때 함께.
+- 검수: 임시 트리 시험 466+22·tsc 0, 대기열 0 확인, `--skip-domain` 운영 후보 `music-b5upg8xkc`(`dpl_CXSzt86nhLej4Y1R1NvUedev9DCg`) Ready → `vercel promote`(빌드 없음), DB v1.66. 공식 주소 /login·robots·ai.txt 200, 위젯 있음, ego 시험 계정 /remix/new v1.66·「최대 50MB」 표시. **실제 회원 업로드·Suno 실호출은 안 함**(별도 유료 승인).
+- 되돌리기: `vercel promote music-4lo8qtc7t-buylife.vercel.app --scope buylife` + DB v1.65.
