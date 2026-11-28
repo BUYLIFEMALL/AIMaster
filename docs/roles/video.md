@@ -39,7 +39,7 @@
 | `video-to-gif` | v1.35 「상세페이지로」 GIF·WebP 실제 왕복 | Claude-ebiz 시험 상품 범위 결정(`msg_0f8401554572`) | `video-to-gif/docs/IMPROVEMENTS.md` |
 | `video-to-gif` | V4 「화면에서 바로 녹화」 실제 확인 | 주인님 직접 클릭(요청함 8c1819a8) | `video-to-gif/docs/IMPROVEMENTS.md` |
 | `shorts-onestop-studio` | v1.62 음량 맞춤 실제 화면 확인(시험 계정으로 켬 렌더) | 주인님 로그인 | `.ai/results/MOV-ONESTOP-V162-OFFLINE-RENDER-RESULT-CC-MOVIE-01/RESULT.md` |
-| 영상 자동화 플랜 | 신기술 적용 승인됨(11-28) — M1 쉼 컷부터 착수 | Master 순번 | `docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md` |
+| 영상 자동화 플랜 | 신기술 승인됨(11-28) · M1은 AVS v1.39로 완료, 원스톱 사본은 효과 측정 뒤 판단(MOV-M1-EXISTING-COVERAGE-READ) | Master 판단 | `docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md` |
 | `shorts-onestop-studio` | 음성 자막 낱말 시각 2027-01-05 재확인 | 날짜 | `shorts-onestop-studio/docs/PLAN_20261111_WORD_TIMING_AFTER_WHISPER.md` |
 
 ## 최근 완료 (최근 10개)
