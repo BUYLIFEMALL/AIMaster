@@ -4,6 +4,27 @@
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
+      "task_id": "REALTY-RESEND-QA-PACKET",
+      "parent_task_id": "REALTY-EXISTING-QA-HANDOFF",
+      "owner": "CC-REALTY-MAC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "매물 알림 v1.48 재발송 독립 검수 자료 준비",
+      "status": "queued",
+      "delivery": "orca_message_queued_acceptance_pending",
+      "next": "고정 e31249f6e 확장 5경로·기존 시험과 검수 조건을 결과 문서 하나로 제출. 이전 Mac 대기 요청과 중복 여부 확인 뒤 독립 검수.",
+      "evidence": "msg_dab2f876aa2a → msg_27d8597a1895. 새 시험·발송·제품 수정 없음."
+    },
+    {
+      "task_id": "B2B-V116-FRONT-RELEASE-SCOPE",
+      "owner": "CC-B2B-FRONT-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "B2B v1.16 기준 E7·D5+ 4차 격리 배포 범위 준비",
+      "status": "queued",
+      "delivery": "orca_queued_held_by_unsent_text",
+      "next": "기존 단말 미송신 입력이 정리되면 1aea8ec0f 및 v1.16 표기 5c229f968 위 정확한 프런트 5개 커밋 후보의 경로와 필수 선행을 대조. Master·Backend 검수, 원문 승인과 Lab 조건 확인 후 순번 확정. 전체 HEAD 적용·빌드 보류.",
+      "evidence": "프런트 msg_7b099daa52ac·S75 함께 배포 1회 승인 보고. 백엔드 msg_1fedbbd4b469의 0113 의존 우려를 Master가 order-actions.ts:149에서 대조. v1.16~HEAD src 83커밋. 준비 msg_329f1b916f76 전송대기(미송신 초안). 실제 Lab/운영·SQL·빌드·푸시 0."
+    },
+    {
       "task_id": "OPS-MASTER-REMAINING-WORK-20261128",
       "owner": "CX-MASTER-01",
       "reviewer": "CX-MASTER-01",
@@ -220,10 +241,10 @@
       "owner": "CC-REALTY-MAC-01",
       "reviewer": "CX-MASTER-01",
       "title": "부동산 기존 매물·상가 검수 및 실거래 미배포 근거 회수",
-      "status": "queued",
-      "delivery": "evidence_and_orca_action_recorded",
-      "next": "기존 프롬프트가 해소되면 반복 시험 없이 현재 승인된 다음 1건 확인.",
-      "evidence": "같은 term_25a63e63으로 msg_255b30e3c47e 대기. 주소가 혼동된 발신자의 이전 배정 요청은 정정됨."
+      "status": "done",
+      "delivery": "owner_identity_and_existing_read_only_qa_evidence_reconciled",
+      "next": "매물 알림 v1.48의 기존 재발송 근거를 독립 검수용으로 준비한다. 상가·실거래는 기존 근거 유지.",
+      "evidence": "term_25a63e63 Claude-macrealestate 역할과 기존 지시 수락 msg_9d234eedf99e. 읽기 결과 msg_dab2f876aa2a. 매물 v1.48 재발송 e31249f6e와 상가 v1.37 72416228b·ac31a59ee, 실거래 미배포 e5241f33e. 독립 검수 실행 없음."
     },
     {
       "task_id": "SNS-THREADS-INSTA-PERPLEXITY-READINESS",
@@ -15918,11 +15939,11 @@
     },
     {
       "owner": "CC-B2B-FRONT-01",
-      "state": "공용 Git 검사 수정판 독립 통과. E7 기존 모의 결과 유지.",
-      "next": "원격 범위·순번과 모바일 승인 입력 뒤 각각 재개.",
-      "evidence": "b2e3b94de·msg_98327842fe82",
-      "reviewedAt": "2026-11-27T19:46:02.022Z",
-      "evidenceLevel": "기존 근거와 이번 직접 보고·연결 또는 미확인 상태를 함께 대조.",
+      "state": "E7·D5+ 4차 함께 배포 요청 수신. 별도 D5+ 5차 파일 점유 유지.",
+      "next": "v1.16 기준 국소 후보를 먼저 고정한다. 대기열은 현재 미송신 입력으로 전달 대기. 전체 HEAD·DB·빌드 보류.",
+      "evidence": "msg_7b099daa52ac·msg_1fedbbd4b469·msg_329f1b916f76",
+      "reviewedAt": "2026-11-28T03:15:27.336Z",
+      "evidenceLevel": "역할별 보고 및 소스 의존 확인. 배포 승인 범위·후속 수락 미확인.",
       "boardReconciledAt": "2026-11-27T21:06:34.197Z"
     },
     {
@@ -15963,11 +15984,11 @@
     },
     {
       "owner": "CC-REALTY-01",
-      "state": "Claude-macrealestate 주소 확인. 기존 프롬프트 뒤 읽기 배정 수락 대기.",
-      "next": "현재 사용자 입력이 가능해진 뒤 결과만 회수. Kakao 실입력 별도.",
-      "evidence": "3cc6158fe·msg_255b30e3c47e",
-      "reviewedAt": "2026-11-27T18:14:33.887Z",
-      "evidenceLevel": "기존 근거와 이번 직접 보고·연결 또는 미확인 상태를 함께 대조.",
+      "state": "Claude-macrealestate 본인·수락 및 기존 읽기 검수 자료 회수 완료.",
+      "next": "매물 재발송 검수 자료 1개를 준비한 뒤 기존 대기와 중복 확인.",
+      "evidence": "msg_9d234eedf99e·msg_dab2f876aa2a·msg_27d8597a1895",
+      "reviewedAt": "2026-11-28T03:15:27.336Z",
+      "evidenceLevel": "현 단말 본인 확인과 읽기 결과 수신. 다음 준비 수락 미확인.",
       "boardReconciledAt": "2026-11-27T21:06:34.197Z"
     },
     {
