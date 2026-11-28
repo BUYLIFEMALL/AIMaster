@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시황 초안 만들기 (미리보기)</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #14171c; --muted: #5b6472; --line: #dfe3e8;
+  --accent: #1f5fd1; --warn-bg: #fff4d6; --warn-ink: #6b4a00; --focus: #111;
+  --ok-bg: #e6f4ea; --ok-ink: #14632d; --bad-bg: #fde8ea; --bad-ink: #8a1222;
+  --card-bg: #1d2633; --card-ink: #f4f6f9;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1216; --panel: #171b21; --ink: #e8ebef; --muted: #9aa3b0; --line: #2a3038;
+    --accent: #6c9cff; --warn-bg: #3a2f12; --warn-ink: #f3d58a; --focus: #fff;
+    --ok-bg: #133322; --ok-ink: #8ee0a8; --bad-bg: #3a1419; --bad-ink: #ff9aa6;
+    --card-bg: #243041; --card-ink: #f4f6f9;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1216; --panel: #171b21; --ink: #e8ebef; --muted: #9aa3b0; --line: #2a3038;
+  --accent: #6c9cff; --warn-bg: #3a2f12; --warn-ink: #f3d58a; --focus: #fff;
+  --ok-bg: #133322; --ok-ink: #8ee0a8; --bad-bg: #3a1419; --bad-ink: #ff9aa6;
+  --card-bg: #243041; --card-ink: #f4f6f9;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Malgun Gothic", sans-serif; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 16px; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; margin-bottom: 12px; }
+h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 17px; margin: 18px 0 8px; }
+input[type=date], button { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.banner { background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; font-size: 14px; }
+.guard { border-radius: 8px; padding: 8px 12px; font-size: 14px; margin: 6px 0; }
+.guard.ok { background: var(--ok-bg); color: var(--ok-ink); }
+.guard.bad { background: var(--bad-bg); color: var(--bad-ink); }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.card { aspect-ratio: 4 / 5; background: var(--card-bg); color: var(--card-ink); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+.card .no { font-size: 11px; opacity: .7; }
+.card .hl { font-weight: 800; font-size: 17px; line-height: 1.3; }
+.card .sub { font-size: 13px; opacity: .9; }
+.card .big { font-size: 34px; font-weight: 800; }
+.card ol { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
+.card ol b { display: block; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+pre { white-space: pre-wrap; word-break: break-word; margin: 0; font-size: 13px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+.empty { color: var(--muted); padding: 24px; text-align: center; }
+footer { margin-top: 14px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>시황 초안 만들기 <small style="font-weight:400;color:var(--muted)">S4 미리보기</small></h1>
+    <label>기준일 <input type="date" id="date" min="2026-08-01" max="2026-12-31"></label>
+  </header>
+  <p class="banner" role="note">⚠ 합성 데이터로 만든 초안입니다. 실제 시세가 아니며 투자 권유가 아닙니다. 이 화면은 어디에도 보내거나 올리지 않습니다(복사만).</p>
+  <p id="base" aria-live="polite" style="font-weight:600"></p>
+
+  <section aria-labelledby="h-card">
+    <h2 id="h-card">카드뉴스 초안</h2>
+    <div id="cardGuard"></div>
+    <ul class="cards" id="cards"></ul>
+    <div class="row"><button id="copyCaption">캡션 복사</button><button id="copyRemake">카드뉴스 「원문 붙여넣기」용 글 복사</button></div>
+    <div class="panel"><pre id="caption"></pre></div>
+  </section>
+
+  <section aria-labelledby="h-blog">
+    <h2 id="h-blog">블로그 초안</h2>
+    <div id="blogGuard"></div>
+    <div class="row"><button id="copyMd">Markdown 복사</button><button id="copyPlain">일반 글 복사</button></div>
+    <div class="panel"><pre id="blog"></pre></div>
+  </section>
+
+  <details style="margin-top:14px">
+    <summary>사실 묶음(공용 데이터 구조) 보기</summary>
+    <div class="panel"><pre id="facts"></pre></div>
+  </details>
+
+  <footer>초안의 모든 숫자는 S3 트리맵·S1 레이더 결과 글자를 그대로 옮긴 것입니다. 빈 자료는 빈 자료라고 씁니다. 권유 표현이 발견되면 초안을 내보내지 않습니다.</footer>
+</div>
+<script type="module" src="./drafts.mjs"></script>
+</body>
+</html>
