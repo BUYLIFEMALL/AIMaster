@@ -44,6 +44,7 @@
 | `shorts-onestop-studio` | 음성 자막 낱말 시각 2027-01-05 재확인 | 날짜 | `shorts-onestop-studio/docs/PLAN_20261111_WORD_TIMING_AFTER_WHISPER.md` |
 
 ## 최근 완료 (최근 10개)
+- 2026-11-28 원스톱 「넘겨받은 상품 요약」 카드 구현 `d845dc2eb`·맥미니 지적 보완 `c193d9f37` — 독립 재검수 10/10, Master 수락 `msg_ef52a6c22e5e`, 미배포 대기 `b7fe8c099`. 같은 날 MVS v1.34 배포(`music-video-studio-41l80y31m`), Vidu 1회 크레딧 부족 거절(비용 0), Wan 시험은 주인님 결정으로 완성 후 보류.
 - 2026-11-28 원스톱 **v1.62 운영 배포** — `shorts-onestop-studio-pks5hokf2` Ready, `icn1`, DB v1.62, Master 순번 `msg_8c55e2ddb6e3`. 격리 시험·빌드 `2fe4a1136`, 끔/켬 실렌더 PASS `c4f8b21c7`, 버전 `59ec9f52b`, 대기 정리 `a1f163ee4`.
 - 2026-11-28 남은 일 정리 — 각 담당 요청(Master `msg_93b2abb4bdf2` · Claude-ebiz `msg_0f8401554572` · Codex-Test `msg_3c64f9f0f0ee` · 맥미니 문서 `.ai/requests/MOV-ENCODER-APPLE-SILICON-QA-REQUEST.md`).
 - 2026-11-25 Admin 실기기 원스톱 소리 섞기(MOV-ONESTOP-AUDIO-ADMIN) **NOT_RUN**(msg_aab161869133, `.ai/results/MOV-ONESTOP-AUDIO-ADMIN.md`): 운영 v1.61 시험 대본 음성 0/5 — 무료 음성 WAV 운영 Storage 업로드·MP4 완료 시 /api/usage 기록이 생겨 현 운영 쓰기 조건으로 미실행. Master msg_0821ab7186d3 「재배정 없이 기록」.
