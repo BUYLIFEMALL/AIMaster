@@ -1,8 +1,19 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T14:59:43.084Z",
+  "checkedAt": "2026-11-28T15:01:56.752Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "B2B-IT12-E12-0083-LAB-PREFLIGHT-READ",
+      "parent_task_id": "B2B-IT12-E12-0083-READINESS",
+      "owner": "CC-B2B-FRONT-IT12-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "0083 Lab 대상·메타데이터 읽기 전제 확인",
+      "status": "queued",
+      "delivery": "remote_reply_registered_ack_pending",
+      "next": "Lab 프로젝트와 운영 분리 증명, 기존 승인 읽기 연결에서 0028·profiles.is_admin·0083 적용/이력 확인, 접근 불가 시 해소 담당 보고.",
+      "evidence": "msg_6de1c56b3cad→msg_a7e394957f99, 계정 접근·운영/Lab DB 쓰기·빌드·push 없음. E8 0082 별도."
+    },
     {
       "task_id": "FIS-QUEUE-MODEL-BADGES-QA",
       "parent_task_id": "FIS-QUEUE-BADGE",
@@ -17544,33 +17555,33 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-28T14:32:55.131Z",
+      "at": "2026-11-28T15:01:56.752Z",
       "timezone": "Asia/Seoul",
-      "trigger": "23:30 KST 예약 및 기존 Master 수신",
-      "scope": "23:15 실제 점검 이후 카테고리 지도·전체 작업표/미배포·점검 표시 11역할·파일 점유·새 결과/인수인계·Master 요청함과 운영 직접 지시 대조.",
-      "evidence": "AIMaster-Master-30Min-Wake 종료 0, msg_fca6e555f64f 수신, 점검 전 체크포인트 seq1215·12역할·109배정·11 점검 대상, Orca 19 성공/1 실패/11 비감독, Master 요청 0. acb24bc86·5affff592·488a40dda·ebb21e5ea, 신규 0118 결과 묶음 SHA256SUMS 6/6, FIS r2 초안과 공용 미커밋을 구분.",
-      "judgment": "B2B 0118 운영 앱 고정 후보의 독립 검수 범위 수락, 실제 운영 전환 보류. E12 격리 범위 두 경로 추가. 블로그 v2 미배포 및 디자인 5차 로컬 통합 확인. 실거래 v1.63 함수 iad1로 운영 전환 보류. 새 실행 창·worktree·중복 시험·추가 배포·DB 쓰기·유료 호출 0.",
-      "nextAction": "msg_153daa6afaff B2B 운영 검수표 답변과 E12 네 경로 결과 회수. 실거래 서울 재빌드와 B2B 앱 배포 승인 범위를 분리해 주인님에게 알린다. 다음 00:00 KST.",
-      "unverified": "B2B 0118 앱 실제 계정·운영 빌드/전환, E12 실제 Supabase/Lab·추가 범위 수신, 부동산 v1.63 실제 서울 함수, 무료 이미지 v1.16 전환·r2 지문, N1 실기, GIF/SNS 실발행, Workspace 후보 객체, 공용 인덱스 잠금 소유.",
+      "trigger": "00:00 KST 예약 및 기존 Master 수신",
+      "scope": "23:32 실제 점검 이후 변경. 20개 카테고리·점검 표시 11역할, Orca 결과/지시, 점유와 미배포, 신규 .ai 결과·인수인계와 Master 요청 큐 대조.",
+      "evidence": "예약 종료0·msg_8eab1fadebf9 수신, 점검 전 체크포인트 103/1220·12역할·109배정·26 사람 항목·Orca 19 성공/1 실패/11 비감독, 요청0. be2d3079a·76a89ffaa·00ded136d, B2B 운영 HTTP/별칭/카탈로그, FIS r3·배지 2종과 E12 준비 보고 지문.",
+      "judgment": "23:32 이후 직접 승인 B2B v1.18 한 빌드·정확 3경로+버전 운영 전환, 역할 화면은 관리자 로그인 대기. E12 보완 인수, Lab은 읽기 전제 확인만 배정. FIS 차기 3후보 독립 검수. 정기 점검 자체의 추가 빌드·DB 쓰기·유료호출·중복시험·창/agent/worktree 0.",
+      "nextAction": "0083 Lab 전제 ACK, IT12 운영 화면 로그인 반환, FIS 독립 결과 회수. 실거래 서울 재빌드 승인·Windows N1 전경·Workspace 원본 증거는 각각 기존 재개 조건. 다음 00:30 KST.",
+      "unverified": "B2B v1.18 실제 로그인 권한별 화면·운영 쓰기, E12 실제 Lab/0083, FIS 후보 실제 엔진 및 v1.16 승격, 실거래 v1.63 재빌드, N1 실녹화, GIF/SNS 실발행, Workspace v1.65 Git 객체, 공용 인덱스 잠금 소유.",
       "ownerCoverage": {
-        "CC-WORKSPACE-01": "v1.65 고정 객체 Mac·GT1에서 미확인, 담당 증거 제공 뒤 재개. Notion afe356da2 기존 검수 재사용, 계정 업로드 별도.",
-        "CC-B2B-BACK-01": "M3 기존 승인·점유와 과거 담당 인수 상태 유지. 0118 운영 DB 적용은 기록 분리, 0113/0114 없는 공유 앱 배포 금지.",
-        "CC-B2B-FRONT-01": "로컬 5차 5affff592·5/5·독립 48/48·375/1280·타입 및 점유 종료 확인. E8 0082 보존, 실제 배포·Lab 별도.",
-        "CC-ECOM-01": "v1.16 Ready·승격 거부 이력과 v1.15 운영 확인 기록 유지. 다음 표시 결함은 원 담당에게 반환, r2 패치는 새 정식 제출/지문 후 검수.",
-        "CC-BLOG-01": "v2 로컬 488a40dda와 미배포 기록 ebb21e5ea 수락, 운영 v1.93 및 실제 호출 없음. v2.33 실계정은 기존 대기.",
-        "CC-MOVIE-01": "Windows N1 전경과 격리 폴더 재선택 대기, GIF 운영 시험에 남는 기록/파일은 승인 대기. 기존 SVS 근거 유지.",
-        "CC-MUSIC-01": "v1.66 합성 업로드·중복 방지 수락 유지. 24시간 동작 미확인. 실제 실행 근거 없이 시험이나 유료 호출 반복 없음.",
-        "CC-REALTY-01": "이전 배정 보존. 현 담당 v1.49 별칭·ZIP·카탈로그 수락. v1.63 새 배포 실제 iad1로 기존 v1.62 유지, 서울 재빌드 승인·후속 순서 대기.",
-        "AG-UI-01": "B2B 관리자 기존 정적·합성 검수 유지. 새 응답과 대상 Lab/실화면 근거 미확인, 중복 배정 없음.",
-        "CX-QA-01": "새 Mac 단말 0118 독립 시험 80/80·9/9·타입 수락. E12는 구현 결과 대기, ESM 실계정 기존 조건 유지.",
-        "CC-SNS-01": "메인 자동배포 취소의 마지막 확인 기록 유지, SNS 실제 발행 권한과 계정 단계 대기.",
+        "CC-WORKSPACE-01": "기존 Workspace v1.65 고정 객체 수신 대기 및 Notion 기존 검수 재사용. 로그인 자료 검수 별도.",
+        "CC-B2B-BACK-01": "M3 기존 점유 및 인수 대기 유지. 새 운영 v1.18 좁은 범위 적용 완료, 주문 0113/0114 제외.",
+        "CC-B2B-FRONT-01": "5차 검수 및 로컬 반영 기존 수락, E8 0082 예약 존중. 실제 E8 이전 준비 상태 유지.",
+        "CC-ECOM-01": "v1.16 기존 Ready·승격 승인 경계, 운영 v1.15 확인 기록 유지. 별도 IT12 차기 후보는 독립 QA 진행.",
+        "CC-BLOG-01": "자동 블로그 v2 로컬·미배포 유지. 운영 실호출과 v2.33 계정 검수 별도.",
+        "CC-MOVIE-01": "N1 기존 Windows 전경·사본 선택 대기와 GIF 저장 흔적 승인 조건 유지, SVS 기존 검수 재사용.",
+        "CC-MUSIC-01": "v1.66 합성 근거 재사용, 24시간 동작 미확인. 중복 실기·실크레딧 요청 없음.",
+        "CC-REALTY-01": "매물 알림 v1.49 확인 유지. v1.63 새 서울 빌드 승인과 국내 IP 기능 검수 전까지 기존 v1.62.",
+        "AG-UI-01": "기존 B2B·디자인 합성 범위 유지. 새 실화면 또는 담당 결과 없음. E12 로컬 반영은 IT12 범위.",
+        "CX-QA-01": "0118 80/80·9/9·타입 선행 기록. E12 r2 68/68·7/7·타입 수락. FIS r3/배지 재검수 전달. ESM 실제 계정 대기.",
+        "CC-SNS-01": "마지막 메인 Canceled 기록과 SNS 실발행 조건 유지. 새 발행 권한 없음.",
         "CC-SUPPORT-01": "직접 지시 전담. 새 요청 없음.",
         "CX-QA-WIN-01": "N1 전경 승인과 실제 촬영 대기. 기존 시험 사본 점유 보존.",
         "CC-STOCK-01": "84cc1313b 11경로/검수 지문과 019846e57 점유 종료 확인.",
         "CC-ANALYSIS-01": "AIF 서버 파생안 15개 합성 계획 검토 완료, 실제 환경·비용 확인 별도.",
-        "CC-B2B-FRONT-IT12-01": "E12 기존 두 화면 점유·착수 확인, 추가 두 경로 격리 승인 보냄. 0082/0083·실DB·공유 적용 제외.",
-        "CC-B2B-BACK-IT12-01": "독립 통과 중계 수신, 고정 사본 보존. 기존 운영 DB 지시 및 앱 배포 승인 미확인 답변 수락. 읽기 인수표 준비 배정, 별도 수락 미확인.",
-        "CC-ECOM-IT12-01": "상세페이지 GIF 문서 확인. 복귀 뒤 파일/이력 잔존으로 별도 승인 대기. FIS 사양 문구 보완 배정.",
+        "CC-B2B-FRONT-IT12-01": "76a89ffaa 네 경로·점유 종료 확인. 0083 자료 지문 검증 및 Lab 읽기 전제 msg_a7e394957f99 전달, 수락 미확인.",
+        "CC-B2B-BACK-IT12-01": "v1.18 역할 화면 접근의 비로그인 리디렉션 확인·주인님 로그인 대기. P1 초안 ACK·파일 0·일시 보류, 정책 적용 별도.",
+        "CC-ECOM-IT12-01": "엔진 화면 r3와 숫자·모델 배지 두 고정 후보. 4/4·4+3경로 지문 확인 및 검수 전달, 공용 반영 전.",
         "CC-REALTY-MAC-01": "두 승인 변경만 고정 후보 확인. 서울 재빌드 승인이 생긴 뒤 함수 리전·운영 상태 검수. 고객관리 후속 순서 보존.",
         "CC-QA-ADMIN-01": "0.9.2 설치·실기 통과, 실제 확인창만 기존 ego lite 제어 반환 대기.",
         "CX-QA-ADMIN-01": "로컬 D:/PDS/_tmp 설정 확인, 기존 자료 보존."
@@ -18421,10 +18432,10 @@
     },
     {
       "category": "이커머스",
-      "stage": "B2B Mac 프런트·백엔드 인수. GT1 실행·Sub 점유 유지.",
-      "next": "B2B 0115/0116 격리 PASS·Lab 문서 대조. 기존 이력과 선행 순번 뒤 승인된 Lab과 화면 작업.",
+      "stage": "B2B 운영 v1.18 공식 두 주소·카탈로그 확인. E12 화면 76a89ffaa 로컬 인수.",
+      "next": "IT12 읽기 검수는 주인님 로그인 대기. 0083 Lab 대상 읽기 확인 배정, E8 0082와 주문 0113/0114 분리.",
       "coordinator": "B2BBackend/Front·Ecom / Master",
-      "reviewedAt": "2026-11-27T19:46:02.022Z"
+      "reviewedAt": "2026-11-28T15:01:56.752Z"
     },
     {
       "category": "이커머스 (현재 비공개)",
@@ -18435,10 +18446,10 @@
     },
     {
       "category": "이미지",
-      "stage": "기존 배포 기록상 무료 이미지 운영 v1.15. 비교 보호와 표시 후보는 기존 Mac 독립 근거 유지.",
-      "next": "공용 설치판·Animagine 및 실제 렌더는 기존 순번과 AdminPC 연결 뒤.",
+      "stage": "무료 이미지 v1.16 기존 승격 승인 경계 유지. 엔진 화면 r3·대기열 숫자/모델 배지 고정 후보 별도 독립 검수.",
+      "next": "측정·보기 결과를 받은 뒤 한 작업씩 로컬 인수 판정. 실엔진·실계정·빌드·배포 별도.",
       "coordinator": "Ecom·AGY / Master",
-      "reviewedAt": "2026-11-27T23:02:17.526Z"
+      "reviewedAt": "2026-11-28T15:01:56.752Z"
     },
     {
       "category": "쓰레드",
@@ -18470,10 +18481,10 @@
     },
     {
       "category": "블로그",
-      "stage": "자동 블로그 고정 후보 독립 회귀 364·타입 통과, 독립 출처 두 결함 발견.",
-      "next": "원 담당 보완 뒤 맥미니 재검수. 공유 적용·실호출 대기.",
+      "stage": "자동 블로그 기본 수집 v2 로컬 488a40dda·미배포 기록 ebb21e5ea. 운영 v1.93 기록 유지.",
+      "next": "향후 승인 배포에 묶음, 실제 API 호출과 v2.33 실계정 검수는 기존 대기.",
       "coordinator": "Blog / Master",
-      "reviewedAt": "2026-11-28T13:35:29.172Z"
+      "reviewedAt": "2026-11-28T15:01:56.752Z"
     },
     {
       "category": "네이버",
@@ -18547,10 +18558,10 @@
     },
     {
       "category": "주식",
-      "stage": "합성 미리보기 유지보수 11경로 적용 가능 및 고정 지문 확인, 작성자 화면 12조합 일치.",
-      "next": "기본 맥미니 단말 복귀 후 독립 회귀·화면·루프백 검수. 실자료 별도.",
+      "stage": "84cc1313b 로컬 통합 및 점유 종료 기록 확인. 맥미니 독립 결과가 연결돼 있음.",
+      "next": "실자료 가져오기·실제 발행 조건 충족 뒤 별도 검수.",
       "coordinator": "CC-STOCK-01 / CX-MASTER-01",
-      "reviewedAt": "2026-11-28T13:35:29.172Z"
+      "reviewedAt": "2026-11-28T15:01:56.752Z"
     }
   ],
   "programDocumentReviews": [
