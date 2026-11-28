@@ -1,8 +1,100 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T06:04:18.720Z",
+  "checkedAt": "2026-11-28T06:14:47.574Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "STOCK-D6-SYNTHETIC-CONTRACT",
+      "parent_task_id": "STOCK-DATA-D6-DESIGN",
+      "owner": "CC-STOCK-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "주식 실제 연동 전 합성 계약 검증",
+      "status": "running",
+      "delivery": "orca_remote_acknowledged_and_started",
+      "next": "새 모듈과 시험 두 경로만. 허용 공시 필드, 빈값/오류, 키·원시 시세 서버 송신 제외, 기본 off. 실키/확장 등록/DB/예약 없음.",
+      "evidence": "msg_d7bc25314894 → msg_af2d02a97f15."
+    },
+    {
+      "task_id": "STOCK-DATA-D6-DESIGN",
+      "parent_task_id": "STOCK-DATA-D6",
+      "owner": "CC-STOCK-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "주식 D6 공용 공시·개인 시세 연결 설계",
+      "status": "done",
+      "delivery": "document_design_verified_live_gates_open",
+      "next": "공시 공개 허용과 회원 키·상업 이용 방식은 운영 전 확인. 합성 검증만 별도 진행.",
+      "evidence": "msg_b05a18c90d45 → msg_2617af413873 → msg_fce810a45bd4 55bc2f021 한 문서 확인.",
+      "sha": "55bc2f021"
+    },
+    {
+      "task_id": "STOCK-DATA-D6",
+      "parent_task_id": "STOCK-DATA-D4",
+      "owner": "CX-MASTER-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "주식 부분 공용 범위 결정",
+      "status": "done",
+      "delivery": "user_direct_decision_reconciled",
+      "next": "OpenDART 목록만 공용 후보, 시세·지수·증권사 자료는 회원 본인 키로 개인 화면. 실제 공개 허용과 연동은 별도.",
+      "evidence": "msg_280a969bdc8b 및 9bc8aae3a. 정식 시황 구매 보류.",
+      "sha": "9bc8aae3a"
+    },
+    {
+      "task_id": "MUSIC-REMIX-UPLOAD-413-LAB-MOVE",
+      "parent_task_id": "MUSIC-REMIX-UPLOAD-413-DESIGN",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "음악 리믹스 업로드 Lab 이동 원자성 검증",
+      "status": "waiting_human",
+      "delivery": "approval_pending_local_record",
+      "next": "기존 Lab 시험 버킷에서 합성 파일의 동시 이동 20회와 덮어쓰기 차단·임시 자료 정리를 승인받은 뒤 진행. 실제 음악·Suno·운영 변경 없음.",
+      "evidence": "msg_98397db24b08 검수 조건. 중앙 승인 대기, 실행 0."
+    },
+    {
+      "task_id": "MUSIC-REMIX-UPLOAD-413-FINALIZE-CONTRACT",
+      "parent_task_id": "MUSIC-REMIX-UPLOAD-413-DESIGN",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "리믹스 413 완료·취소 동작 설계",
+      "status": "done",
+      "delivery": "finalize_contract_document_verified",
+      "next": "결과 불명 자동 재호출 금지. Storage move 단일 성공 조건 실측 대기.",
+      "evidence": "msg_2d6d8925ca23 → msg_98397db24b08 a2acdb9d4 한 문서 확인.",
+      "sha": "a2acdb9d4"
+    },
+    {
+      "task_id": "WS-ANCESTOR-LOCK-EDITOR-ENTRY-FIXTURE",
+      "parent_task_id": "WS-ANCESTOR-LOCK-IMPLEMENT",
+      "owner": "CC-WORKSPACE-MAC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "워크스페이스 실제 편집기 진입점 합성 시험 준비",
+      "status": "queued",
+      "delivery": "orca_remote_queued_acceptance_pending",
+      "next": "기존 시험 보존. 실제 applyTransactions 진입점 시험 한 건, 격리 준비.",
+      "evidence": "msg_61fd9aa96353 수락 미확인."
+    },
+    {
+      "task_id": "WS-ANCESTOR-LOCK-WIN-PG-REMAINING",
+      "parent_task_id": "WS-ANCESTOR-LOCK-IMPLEMENT",
+      "owner": "CX-QA-WIN-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "워크스페이스 V3/V4 합성 PostgreSQL 검수",
+      "status": "done",
+      "delivery": "windows_12_passed_logs_verified",
+      "next": "V3a 편집기 SQL 모의와 계측 완료. 실제 편집기 진입점 및 수정 전 비교 남음.",
+      "evidence": "msg_a3b267f16ad5 → msg_900dc8a48b89 12/12. 로그 49ed4fb3e73c7b0340020470c3772b434db02019de078e0996f7842b1fc6e7d3 일치. 깊이 1/5/20 총 36/48/93, 공유 잠금 1/5/20. 정순 모의 양쪽 커밋, 역순 진단 40P01.",
+      "sha": "934710277"
+    },
+    {
+      "task_id": "WEBTOON-EXTERNAL-FALLBACK-CONSENT-V2-QA",
+      "parent_task_id": "WEBTOON-EXTERNAL-FALLBACK-CONSENT-V2",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "웹툰 V2 동의와 계정 경계 집중 검수",
+      "status": "queued",
+      "delivery": "orca_remote_queued_acceptance_pending",
+      "next": "철회·로그아웃·전환·현재 계정 직접 선택, 다른 탭 갱신 여부. 실제 전송 없음.",
+      "evidence": "msg_2310445d7cfd 수락 미확인."
+    },
     {
       "task_id": "WEBTOON-EXTERNAL-FALLBACK-CONSENT-V2",
       "parent_task_id": "WEBTOON-EXTERNAL-FALLBACK-MEMBER-CHOICE",
@@ -10,10 +102,11 @@
       "reviewer": "CX-MASTER-01",
       "coReviewer": "CX-QA-01",
       "title": "웹툰 외부 대체 동의 철회와 계정 격리 보완",
-      "status": "queued",
-      "delivery": "orca_live_terminal_message_accepted_ack_pending",
-      "next": "36bbd508 격리 사본, 기존 점유 및 page.tsx·StudioWorkspace.tsx 한정. 시작 계정이 바뀌거나 철회·로그아웃 시 외부 0, 같은 계정의 최신 명시 선택만 허용. 모의 재현과 타입 검사.",
-      "evidence": "msg_0515dcfba2be·msg_30690fb5575a → msg_c14f3ed45a35. 터미널 전용 접수, 수락 미확인."
+      "status": "ready_review",
+      "delivery": "v2_patch_verified_mac_qa_dispatched",
+      "next": "Mac 모의 동의 철회·계정 전환·다른 탭 세션 경계 검수. 운영 적용 보류.",
+      "evidence": "msg_0515dcfba2be·msg_30690fb5575a → msg_c14f3ed45a35. 터미널 전용 접수, 수락 미확인. → msg_98e0e587eb99 9b0b037e 기준 적용 검사와 12경로·SHA 3b53dc1781cb3afb04b6ea7b1d8f7b7d02dc30816033dd017b47dd0b481d1e77 확인. 작성자 56/56·tsc 보고. msg_2310445d7cfd",
+      "sha": "49e1fe0398eb8b73c774d5e132549f75816d1a57"
     },
     {
       "task_id": "AIF-ASSETS-SHADOW-QA-SHARED",
@@ -21,10 +114,11 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AIF 시험 계정 격리 코드 비활성 상태 로컬 통합",
-      "status": "queued",
-      "delivery": "orca_live_terminal_message_accepted_ack_pending",
-      "next": "웹툰 보완 뒤. e3a7e06d 기준과 53057169 결과가 일치하는 10경로만 로컬 반영. 설정·실계정·운영·배포 없음.",
-      "evidence": "msg_4eb0fa078463 → msg_a7cd8858bab9. 터미널 전용 접수, 수락 미확인."
+      "status": "done",
+      "delivery": "local_10_paths_and_off_default_verified",
+      "next": "로컬 통합 완료. 푸시·배포·시험 계정 설정·실측은 별도 승인 순서.",
+      "evidence": "msg_4eb0fa078463 → msg_a7cd8858bab9. 터미널 전용 접수, 수락 미확인. → msg_300661bd3471 c4fe2fa20 공유 앱 53057169021c3770b5f0bf7df2b5084145c20b02 및 작업 파일 10/10 바이트 대조. 설정 부재 시 off, 예약 변경 없음. 담당 범위 129/129 보고. index.lock으로 공용 동기화 대기.",
+      "sha": "c4fe2fa20"
     },
     {
       "task_id": "MUSIC-REMIX-UPLOAD-413-DESIGN-FOLLOWUP",
@@ -32,10 +126,11 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-MASTER-01",
       "title": "음악 리믹스 서명 업로드 보관·동시성 설계 보완",
-      "status": "queued",
-      "delivery": "orca_live_terminal_message_accepted_ack_pending",
-      "next": "6a8c4398b 설계 한 문서에서 최종 실제 크기·형식·소유권, 중단 파일 보관/용량, 완료·취소·재시도 조건을 정리. 제품 코드 없음.",
-      "evidence": "msg_fb642852e939. 터미널 전용 접수, 수락 미확인."
+      "status": "done",
+      "delivery": "design_followup_doc_verified",
+      "next": "완료·취소 계약 후속에 통합.",
+      "evidence": "msg_fb642852e939. 터미널 전용 접수, 수락 미확인. → msg_4349cfa2ea95 65505ffa5 한 문서·공백 검사 확인.",
+      "sha": "65505ffa5"
     },
     {
       "task_id": "STOCK-DATA-D4",
@@ -43,10 +138,10 @@
       "owner": "CX-MASTER-01",
       "reviewer": "CX-MASTER-01",
       "title": "주식 공용 시황 데이터 사용 방식 결정",
-      "status": "waiting_human",
-      "delivery": "dev_requests_owner_action_registered",
-      "next": "추천은 금융위/KRX에 회원제 화면에서 집계 시황 표시 허용 범위를 서면 확인. 대안은 KRX 계약 범위·견적만 조사 또는 확인된 자료의 회원별 개인 표시. 답변 전 합성 검수 유지.",
-      "evidence": "3482b0c9-e2b2-4fcd-b431-d0d4ab1719b1 관리자 요청함, msg_46dec0a0ab04 및 https://www.data.go.kr/data/15094807/openapi.do https://openapi.krx.co.kr/contents/OPP/INFO/OPPINFO005.jsp"
+      "status": "superseded",
+      "delivery": "user_direct_d6_supersedes_operator_quote_plan",
+      "next": "D6 적용. 중앙 원장의 결정 대기 해제. 기존 관리자 요청함 항목은 화면상 open.",
+      "evidence": "3482b0c9-e2b2-4fcd-b431-d0d4ab1719b1 관리자 요청함, msg_46dec0a0ab04 및 https://www.data.go.kr/data/15094807/openapi.do https://openapi.krx.co.kr/contents/OPP/INFO/OPPINFO005.jsp → msg_280a969bdc8b 사용자 직접 답변 보고·9bc8aae3a 확인."
     },
     {
       "task_id": "STOCK-KRX-HOLIDAY-FIX",
@@ -55,10 +150,10 @@
       "reviewer": "CX-QA-01",
       "coReviewer": "CX-MASTER-01",
       "title": "주식 합성 거래일 표의 2026년 제헌절 누락 보정",
-      "status": "ready_review",
-      "delivery": "two_path_candidate_verified_existing_qa_notified",
-      "next": "기존 STOCK-S3-QA-INDEPENDENT에 붙여 7/17 휴장과 직전 7/16을 확인. S3를 이미 실행한 경우 날짜 시험 파일만 추가.",
-      "evidence": "msg_e09a0adc033b → msg_612618922f17 수락, msg_46dec0a0ab04 공식 근거 보고. 제품 실데이터 없음. → msg_bb8487cc1648 3a3b44a9b 정확 두 경로와 git show --check 확인. 작성자 구문 확인, Node 시험 미실행. msg_67e93011992b 기존 검수에 연결.",
+      "status": "done",
+      "delivery": "independent_market_date_pass",
+      "next": "7/17 휴장 보정 확인 완료.",
+      "evidence": "msg_e09a0adc033b → msg_612618922f17 수락, msg_46dec0a0ab04 공식 근거 보고. 제품 실데이터 없음. → msg_bb8487cc1648 3a3b44a9b 정확 두 경로와 git show --check 확인. 작성자 구문 확인, Node 시험 미실행. msg_67e93011992b 기존 검수에 연결. → msg_704f5e1371b3 포함 7/17 휴장·직전 거래일 7/16.",
       "sha": "3a3b44a9b"
     },
     {
@@ -112,10 +207,10 @@
       "owner": "CC-WORKSPACE-MAC-01",
       "reviewer": "CX-MASTER-01",
       "title": "워크스페이스 권한 승인 동시성·계측 잔여 검수 준비",
-      "status": "queued",
-      "delivery": "orca_remote_queued_acceptance_pending",
-      "next": "격리 사본에서 설계 §7 V3(a)/(c)·V4 및 수정 전 비교에 필요한 합성 시험과 명령 준비. GT1 인계 전 근거 확인.",
-      "evidence": "msg_01bb33155922 ← msg_60f1440a6718. 기존 시험 29건 재배정 없음."
+      "status": "done",
+      "delivery": "isolated_fixture_hash_and_apply_check_verified",
+      "next": "갱신 시험 자료는 별도 파일로 보존.",
+      "evidence": "msg_01bb33155922 ← msg_60f1440a6718. 기존 시험 29건 재배정 없음. → msg_abc70744c1ae 격리 1파일 ec302c22693b55e750edd09e05788b690a664050184152f486a0621d5a0c2f4a 및 apply --check 확인, Mac 타입 검사 보고."
     },
     {
       "task_id": "WS-ANCESTOR-LOCK-WIN-PG-QA-FOLLOWUP",
@@ -135,10 +230,11 @@
       "owner": "CX-QA-01",
       "reviewer": "CX-MASTER-01",
       "title": "주식 S3 합성 트리맵 맥미니 독립 검수",
-      "status": "queued",
-      "delivery": "orca_remote_inbox_verified_acceptance_pending",
-      "next": "아직 S3 미실행이면 3a3b44a9b에서 기존 S3 범위에 7/17 휴장·직전 7/16 포함. 이미 검수했다면 날짜 시험만 추가; S1/S4 기존 순번 유지.",
-      "evidence": "msg_169d3b737b4f 배정, 수락 미확인. → 복구 뒤 MacMini 수신함에서 착신 확인. → msg_67e93011992b 날짜 보정 기준 안내 접수."
+      "status": "done",
+      "delivery": "independent_28_and_chrome_1280_390_pass",
+      "next": "정상·휴장·빈값·표·키보드·다크 및 7/17 순수 함수 완료.",
+      "evidence": "msg_169d3b737b4f 배정, 수락 미확인. → 복구 뒤 MacMini 수신함에서 착신 확인. → msg_67e93011992b 날짜 보정 기준 안내 접수. → msg_704f5e1371b3 고정 3a3b44a9b, 앱 492dc2af6080c7c174191e5cf27a014f60bc5470. 28/28·Chrome 1280/390·외부 요청 0 보고.",
+      "sha": "3a3b44a9b"
     },
     {
       "task_id": "WS-ANCESTOR-LOCK-WIN-PG-QA",
@@ -196,10 +292,10 @@
       "owner": "CC-STOCK-01",
       "coReviewer": "CX-QA-01",
       "title": "주식 S3 업종·해외 트리맵 합성 후보",
-      "status": "ready_review",
-      "delivery": "owner_candidate_received_independent_qa_queued",
-      "next": "b54c17fc1 14경로 독립 검수. 합성 트리맵, 기준일·휴장·빈 상태, 표·키보드·모바일 확인. 제품 출시 별도.",
-      "evidence": "msg_069829f2d977, b54c17fc1 경로와 git show --check 확인. 작성자 구문 확인. 맥미니 msg_169d3b737b4f."
+      "status": "done",
+      "delivery": "candidate_independent_ui_and_node_accepted",
+      "next": "합성 S3 검수 완료. 실제 데이터 연동 별도.",
+      "evidence": "msg_069829f2d977, b54c17fc1 경로와 git show --check 확인. 작성자 구문 확인. 맥미니 msg_169d3b737b4f. → msg_704f5e1371b3·msg_037e4079e2bc 결함 없음."
     },
     {
       "reviewer": "CX-MASTER-01",
@@ -296,10 +392,10 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-MASTER-01",
       "title": "음악 리믹스 파일 업로드 413 수정 설계",
-      "status": "reviewing",
-      "delivery": "design_reviewed_storage_lifetime_and_concurrency_followup",
-      "next": "서명 업로드의 취소·완료 경합, 업로드 중단·무연결 파일 보관 및 용량, 재시도 중복 조건을 한 문서에서 보완한 뒤 구현 범위 판정.",
-      "evidence": "msg_73bde3a362f9·cb7481006. 커버 PASS, Suno 약 12크레딧. 413으로 파일 기반 새 작사와 연장 미실행. msg_c902851a0cfd → msg_3265d93089b2 설계 6a8c4398b. → Master 6a8c4398b·현 remix.ts와 cleanup의 원곡 행 기준 대조. msg_fb642852e939 문서 보완."
+      "status": "blocked",
+      "delivery": "storage_move_semantics_need_isolated_evidence",
+      "next": "격리 Lab 이동에서 한 요청만 성공하고 덮어쓰기 없는지 확인 후 A안 구현 판정. 운영 데이터·유료 호출 미사용.",
+      "evidence": "msg_73bde3a362f9·cb7481006. 커버 PASS, Suno 약 12크레딧. 413으로 파일 기반 새 작사와 연장 미실행. msg_c902851a0cfd → msg_3265d93089b2 설계 6a8c4398b. → Master 6a8c4398b·현 remix.ts와 cleanup의 원곡 행 기준 대조. msg_fb642852e939 문서 보완. → msg_98397db24b08 a2acdb9d4 확인, 운영 코드 미변경."
     },
     {
       "task_id": "STOCK-REF-ZTRADE",
@@ -713,12 +809,12 @@
       "reviewer": "CX-MASTER-01",
       "title": "워크스페이스 상위 권한 승인 경로 2곳 보강",
       "status": "ready_review",
-      "delivery": "windows_29_verified_remaining_fixture_queued",
-      "next": "§7 V3(a)/(c) 합성 시험·V4 계측 자료·기준판 비교 준비를 Mac 담당에 배정. 결과 회수 후 GT1에서 잔여만 실행. 점유 유지, 미배포.",
-      "evidence": "msg_2c43b85210c4 배정, aa4072139 점유. msg_07a3626f8b6c → 934710277 3경로, 타입 검사 보고. 실제 SQL 미실행. Windows msg_eb131f1a7983. → msg_515d1fd90f17 로컬 PostgreSQL 25/25 및 로그 해시 확인. 후속 msg_6054928dc3b5. → msg_60f1440a6718 D45–D48 4/4, 누적 29/29. 잔여 시험 준비 msg_01bb33155922.",
+      "delivery": "41_windows_passed_direct_editor_and_baseline_pending",
+      "next": "실제 편집기 진입점 합성 자료를 받아 GT1에 남은 검수만 연결. 수정 전 비교는 기존 A2/A3 절차.",
+      "evidence": "msg_2c43b85210c4 배정, aa4072139 점유. msg_07a3626f8b6c → 934710277 3경로, 타입 검사 보고. 실제 SQL 미실행. Windows msg_eb131f1a7983. → msg_515d1fd90f17 로컬 PostgreSQL 25/25 및 로그 해시 확인. 후속 msg_6054928dc3b5. → msg_60f1440a6718 D45–D48 4/4, 누적 29/29. 잔여 시험 준비 msg_01bb33155922. → msg_900dc8a48b89 누적 지정 SQL 41/41. 실제 편집기 진입점·수정 전 비교 미실행. msg_61fd9aa96353",
       "parent_task_id": "WS-ANCESTOR-LOCK-CURRENT-DESIGN",
       "coReviewer": "CX-QA-01",
-      "sha": "934710277fd866c7db0b2947a9700a699835fd3b"
+      "sha": "934710277"
     },
     {
       "task_id": "WS-SPACE-DOMAIN-STEP3-IMPLEMENT",
@@ -15762,11 +15858,11 @@
       },
       "owner": "CC-STOCK-01",
       "reportedVersion": "v0.3.0",
-      "stage": "v0.3.0 합성 후보 및 휴장일 보정 제출. 맥미니 독립 검수와 D4 결정 대기.",
-      "completed": "S3 b54c17fc1, S1 c50d8ddc2, S4 f5fdcb912, 계획 4b9982fe7. 경로·구문 확인 보고. 7/17 보정 3a3b44a9b.",
-      "next": "기존 S3 검수에 휴장일 확인 추가. S1/S4 QA 및 D4 방식 결정 대기.",
-      "evidence": "docs/analysis-stock-20261128/PLAN_20261128_STOCK_PROGRAM.md · msg_212e95a3adc6 · msg_81c1c3c54620 · msg_a180ca795066 · msg_d8a83e2ce118 · msg_46dec0a0ab04 · msg_bb8487cc1648",
-      "evidenceLevel": "커밋·경로 확인 및 작성자 구문 검사 보고. 독립 실행 미확인."
+      "stage": "S3 독립 검수 통과, S1/S4 대기. 사용자 D6 반영, 합성 연결 검증 착수.",
+      "completed": "S3 b54c17fc1, S1 c50d8ddc2, S4 f5fdcb912, 계획 4b9982fe7. 경로·구문 확인 보고. 7/17 보정 3a3b44a9b. S3/휴장일 맥미니 28/28·Chrome 1280/390, D6 설계 55bc2f021.",
+      "next": "S1/S4 독립 검수와 D6 합성 연결 검증. 실제 공용 공시와 개인 시세 연동은 운영 조건 확인 뒤.",
+      "evidence": "docs/analysis-stock-20261128/PLAN_20261128_STOCK_PROGRAM.md · msg_212e95a3adc6 · msg_81c1c3c54620 · msg_a180ca795066 · msg_d8a83e2ce118 · msg_46dec0a0ab04 · msg_bb8487cc1648 · msg_704f5e1371b3 · msg_280a969bdc8b · msg_fce810a45bd4",
+      "evidenceLevel": "S3·휴장일 독립 모의와 Chrome 확인. S1/S4·실데이터 미확인."
     }
   ],
   "rules": {
@@ -15839,10 +15935,10 @@
   ],
   "humanActions": [
     {
-      "condition": "주식 공용 시황 D4 데이터 사용 방식",
-      "action": "관리자 요청함 3482b0c9-e2b2-4fcd-b431-d0d4ab1719b1에서 ① 기관 서면 확인 ② KRX 사용 범위·견적 확인 ③ 허용 출처 개인 표시 중 결정.",
-      "recommendation": "① 권고. 공용 집계 화면과 표시 범위의 허용 근거를 먼저 남긴다. 계약·지출은 별도.",
-      "evidence": "STOCK-DATA-D4 · 44544c4d9 · https://www.data.go.kr/data/15094807/openapi.do"
+      "condition": "음악 리믹스 업로드 Lab 동시 이동 시험",
+      "action": "기존 격리 Lab 시험 버킷에서 합성 파일의 동시 이동 20회와 같은 대상의 덮어쓰기 확인·정리를 허용할지 결정.",
+      "recommendation": "승인 시 합성 파일만 쓰고 최종 임시 자료를 정리한다. Suno 호출과 운영 변경 없음.",
+      "evidence": "MUSIC-REMIX-UPLOAD-413-LAB-MOVE · a2acdb9d4 · msg_98397db24b08"
     },
     {
       "condition": "AI 업무 플래너 v1.16 보안 패치 배포 승인",
@@ -16015,26 +16111,27 @@
         "웹툰 msg_0515dcfba2be 후보 해시 및 시험 범위 대조, 대기 중 철회 결함; msg_c14f3ed45a35 승인. 계정 승계는 실제 계정 미확인.",
         "AIF msg_4eb0fa078463 독립 13/13. e3a7e06d·88e80060·10경로 적용 검사, msg_a7cd8858bab9 로컬 통합.",
         "Music 6a8c4398b와 remix·cleanup 소스 대조, msg_fb642852e939 문서 보완. 주식 f5fdcb912·44544c4d9·3a3b44a9b, D4 요청함 3482b0c9-e2b2-4fcd-b431-d0d4ab1719b1 확인.",
-        "Orca 기존 리소스 31개 중 21개 활동 확인 불가, 10개 종료. Orca ready 0, 새 관리자 지시 0. 작업 대기열과 구분. 시간창 내 결과/인계 파일 신규 mtime·Git 목록에서 별도 미등록 제출 미발견."
+        "Orca 기존 리소스 31개 중 21개 활동 확인 불가, 10개 종료. Orca ready 0, 새 관리자 지시 0. 작업 대기열과 구분. 시간창 내 결과/인계 파일 신규 mtime·Git 목록에서 별도 미등록 제출 미발견.",
+        "후속: 웹툰 v2 49e1fe03 패치 검수 접수; AIF c4fe2fa20 로컬 10/10; Music a2acdb9d4와 Lab 결정 조건; 주식 D6 및 S3 28/28; Workspace V3/V4 12/12 및 실제 진입점 범위."
       ],
       "judgment": "미완료 130건. 웹툰 동의 수정이 우선, AIF는 비활성 로컬 통합, Music은 설계 보완만. 다른 담당의 공동 미커밋을 보존. 운영·추가 유료 호출 없음.",
-      "nextAction": "웹툰 v2·AIF 로컬 반영·Music 설계의 수락과 결과 회수. 기존 Mac 주식·블로그, Workspace 시험 준비, D4 사용자 결정과 B2B/Lab·매물 조건 확인.",
-      "unverified": "웹툰 v2·실계정 전환, AIF 실제 원본 저장 및 배포, Music 수정 설계, 주식·블로그 독립 시험 및 D4 선택, Workspace V3/계측, B2B·매물 실화면과 기존 승인 대상.",
+      "nextAction": "웹툰 v2·주식 S1/S4·블로그 맥미니 검수, Workspace 실제 편집기 시험 자료, 주식 D6 합성 계약, Music Lab 결정 회수.",
+      "unverified": "웹툰 v2 실제 실행·계정 전환, AIF 실제 저장 및 배포, Music Lab 이동 단일 성공, 주식 S1/S4 QA와 공시 공개 조건, Workspace 실제 편집기·수정 전 비교, B2B·매물 실화면 및 기존 승인 대상.",
       "ownerCoverage": {
-        "CC-WORKSPACE-01": "권한 승인 합성 PG 29/29 유지. V3/SQL 시험 자료 대기. 플래너 운영 한 회는 사용자 결정.",
+        "CC-WORKSPACE-01": "정해진 Windows PG 41/41 및 계측, 편집기 실제 진입점 자료·수정 전 비교 미실행.",
         "CC-B2B-BACK-01": "C6·0117 기존 순서, 회원 번호·메시지 결정 및 Lab 실행 전제 유지.",
         "CC-B2B-FRONT-01": "v1.17 운영사 역할/갤러리 시험 조건, E8/E12 기존 작업 유지.",
         "CC-ECOM-01": "무료이미지 후속은 공용 엔진 0.9.2 실설치와 Admin 렌더 조건, 공개 별도.",
         "CC-BLOG-01": "티스토리 원장과 비용 상한 보강 패치 유지, 맥미니 독립 모의 결과 대기·유료 0/4.",
         "CC-MOVIE-01": "Vidu 잔액과 Wan 480p 경로·비용 결정 대기. 자동 재시도 없음.",
-        "CC-MUSIC-01": "413 설계 검토. 업로드 중단·재시도·보관 조건 문서 보완 접수 msg_fb642852e939.",
+        "CC-MUSIC-01": "413 문서 65505ffa5·a2acdb9d4 확인. 합성 Lab 저장소 이동 시험 결정 대기.",
         "CC-REALTY-01": "매물 재발송 정적/모의 후속, 실화면·운영 반영 별도.",
         "AG-UI-01": "E14 연결과 로그인 접근성 Lab 주소/접속 조건 대기.",
-        "CX-QA-01": "웹툰·AIF 결과 수신. 웹툰 동의 철회 미통과, AIF 13/13. 주식·블로그 기존 검수 순번.",
-        "CC-SNS-01": "웹툰 v2 후 AIF 로컬 통합 배정. 웹툰 공유/운영 보류.",
+        "CX-QA-01": "웹툰 v2 집중 검수 재배정. S3/7월 휴장 28/28·Chrome 확인. S1/S4·블로그 순번.",
+        "CC-SNS-01": "AIF c4fe2fa20 비활성 로컬 통합 완료. 웹툰 v2 독립 검수 대기.",
         "CC-SUPPORT-01": "사용자 직접 지시 전담, 새 지시 확인되지 않음.",
-        "CX-QA-WIN-01": "워크스페이스 신규 13건과 D45–D60 16건 결과 확인. 별도 합성 시험 자료가 준비되면 Windows 실행.",
-        "CC-STOCK-01": "S4 후보와 휴장일 보정을 맥미니에 연결. 중앙 D4 결정 요청 대기.",
+        "CX-QA-WIN-01": "Workspace 12/12 추가 및 SQL 계측 확인, 기존 29건 재실행 없음.",
+        "CC-STOCK-01": "D6 연결 문서 확인. S3 완료, S1/S4 검수 및 합성 계약 두 파일 착수.",
         "CC-ANALYSIS-01": "AIF 서버 파생안 15개 합성 계획 검토 완료, 실제 환경·비용 확인 별도."
       }
     },
@@ -16984,10 +17081,10 @@
     },
     {
       "category": "주식",
-      "stage": "v0.3.0 합성 후보 및 휴장일 보정 제출. 맥미니 독립 검수와 D4 결정 대기.",
-      "next": "기존 S3 검수에 휴장일 확인 추가. S1/S4 QA 및 D4 방식 결정 대기.",
+      "stage": "S3 독립 검수 통과, S1/S4 대기. 사용자 D6 반영, 합성 연결 검증 착수.",
+      "next": "S1/S4 독립 검수와 D6 합성 연결 검증. 실제 공용 공시와 개인 시세 연동은 운영 조건 확인 뒤.",
       "coordinator": "CC-STOCK-01 / CX-MASTER-01",
-      "reviewedAt": "2026-11-28T05:52:13.497Z"
+      "reviewedAt": "2026-11-28T06:14:47.574Z"
     }
   ],
   "programDocumentReviews": [
