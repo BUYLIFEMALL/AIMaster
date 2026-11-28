@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T14:43:06.294Z",
+  "checkedAt": "2026-11-28T14:47:06.831Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -9,10 +9,10 @@
       "owner": "CX-QA-01",
       "reviewer": "CX-MASTER-01",
       "title": "E12 공개 템플릿 갤러리·편집기 연결 독립 검수",
-      "status": "queued",
-      "delivery": "remote_mailbox_registered_ack_pending",
-      "next": "격리 복원과 지문, 관련 회귀·타입, 39종/초안 유지와 최신 불량판·유효 구판의 갤러리/편집기 일치 확인. 실패 시 경로와 재현을 반환.",
-      "evidence": "msg_712ef8a42bc5→msg_a9c7cb975ab3. 실제 인증·DB·빌드·배포 별도."
+      "status": "done",
+      "delivery": "independent_qa_returned_two_failures",
+      "next": "현재 패치 검수 종료 및 두 반례 수정 반환. 새 지문과 동작 근거가 오면 동일 맥미니 담당에 재검수.",
+      "evidence": "msg_712ef8a42bc5→msg_a9c7cb975ab3. 실제 인증·DB·빌드·배포 별도. msg_de1c22995ade: LF 지문·Git blob 4/4, 관련 66/66·타입0. 두 서버 페이지와 HQ 추천 컴포넌트 합성 렌더 4/6. 최신판 기간 0에서 목록 최신/클릭 invalid, 최신판 footer.show_bank 오염에서 목록 유효 구판/클릭 invalid. 독립 로그 SHA ab96fa46d2c91693f74a6b7707caa6cdd37b28eea8a10b5bb41d2cee2a8b583e. 0083 공개 단일판 제약 소스 확인, 중복은 방어용 합성, 실제 인증/DB 미검수."
     },
     {
       "task_id": "B2B-IT12-0118-PRODUCTION-APP-RELEASE",
@@ -53,10 +53,10 @@
       "owner": "CC-B2B-FRONT-IT12-01",
       "reviewer": "CX-QA-01",
       "title": "E12 본사 후보를 기존 두 화면에 격리 연결",
-      "status": "ready_review",
-      "delivery": "candidate_paths_and_fingerprints_verified_independent_qa_sent",
-      "next": "맥미니 독립 시험·타입·목록/편집기 선택 일치 결과를 받고 정확히 4경로만 인수 판단. Lab/운영과 배포는 별도.",
-      "evidence": "msg_4492da284651·5affff592·01edc0636. 합성만, 0082/0083·DB·공용 적용·배포 없음. msg_595afd9bd02d 작업 수락·두 화면 점유, 두 추가 경로 기존 파일/다른 점유 없음 확인 뒤 msg_2ac44f5a3e63 범위 승인. 추가 범위 수신 미확인. msg_712ef8a42bc5, 기준 3748a0fdd, +264/-4 4경로, 작성자 66/66·타입0·변이11/11. Master 공유 apply --check, PDS 격리 복원 뒤 LF SHA256·Git blob 4/4 일치, patch SHA256 9110c2015d0ba9c0c2ebec17da37611fec133b50e2c0bce20693285a52b100ea. msg_a9c7cb975ab3 독립 검수 전달, 수락 미확인."
+      "status": "queued",
+      "delivery": "two_qa_findings_returned_to_existing_owner_ack_pending",
+      "next": "같은 네 경로 격리 사본에서 공통 공개 행 검증 뒤 같은 판을 선택. 두 합성 반례에서 유효 공개 구판 동일 선택, 잘못된 단일 행은 목록 제외·직접 링크 초안 유지. 고정 패치·지문·타입 제출 후 재검수.",
+      "evidence": "msg_4492da284651·5affff592·01edc0636. 합성만, 0082/0083·DB·공용 적용·배포 없음. msg_595afd9bd02d 작업 수락·두 화면 점유, 두 추가 경로 기존 파일/다른 점유 없음 확인 뒤 msg_2ac44f5a3e63 범위 승인. 추가 범위 수신 미확인. msg_712ef8a42bc5, 기준 3748a0fdd, +264/-4 4경로, 작성자 66/66·타입0·변이11/11. Master 공유 apply --check, PDS 격리 복원 뒤 LF SHA256·Git blob 4/4 일치, patch SHA256 9110c2015d0ba9c0c2ebec17da37611fec133b50e2c0bce20693285a52b100ea. msg_a9c7cb975ab3 독립 검수 전달, 수락 미확인. msg_de1c22995ade 독립 반려 근거, msg_b0fa42706767 같은 IT12 담당에 기존 점유 내 수정 요청. 동일 공개 원본·행 기간, 권한 뒤 RPC 최대 1회 및 39종 보존. 공유 반영·0082/0083·DB·배포 없음."
     },
     {
       "task_id": "REALTY-SALES-V163-RELEASE",
