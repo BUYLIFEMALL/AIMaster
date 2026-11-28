@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T11:31:26.987Z",
+  "checkedAt": "2026-11-28T12:01:21.804Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -16989,14 +16989,14 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-28T11:31:26.987Z",
+      "at": "2026-11-28T12:01:21.804Z",
       "timezone": "Asia/Seoul",
-      "trigger": "20:30 KST Windows 정기 점검",
-      "scope": "직전 실제 점검(20:02 KST) 이후 Orca·Git·요청함·결과/인수인계 및 20개 카테고리 작업표와 점검 표시 11역할의 점유·검수·승인·미배포·직접 지시 대조.",
-      "evidence": "msg_0bc58150f066 창 추가 없이 기존 Master 접수, 예약 종료 0. 체크포인트 rev103 seq1187·12역할·109배정·27 사람 항목. Orca 31(19 성공/1 실패/11 비감독). 대기 Master 요청 0. 신규 결과 문서 1개 9df4e7333은 2991f958c에서 수락된 N1 정정과 일치.",
-      "judgment": "N1 사전 검토 수락 유지. 이후 새 담당 보고나 미등록 인수인계 없음. GT1 후보 메시지 미처리, 맥미니 E12 이후 등급·주식과 E12 교정 회신 없음. 기존 승인·점유·사용자 작업 유지, 신규 배정 및 중복 시험 없음.",
-      "nextAction": "GT1의 후보 수락과 시험 증거, IT12 E12 교정, 맥미니 등급·주식 결과가 오면 기존 배정에서 처리. N1은 기존 영상 순서·별도 프로필의 네이티브 호스트 준비 뒤 재개. 공용 인덱스 승인 대기. 다음 21:00 KST.",
-      "unverified": "GT1 후보 실제 착수 및 Windows 0.9.1 검수 장비, E12 실제 DB/Lab, 나머지 맥미니 판정, 공용 잠금 생성자와 원격 작업 종료, 기존 실계정/운영 검증.",
+      "trigger": "21:00 KST Windows 정기 점검",
+      "scope": "직전 실제 점검(20:31 KST) 이후 Orca·Git·요청함·신규 결과·인수인계 및 20개 카테고리와 점검 표시 11역할의 현재 배정·우선순위·점유·검수·승인·미배포 대조.",
+      "evidence": "msg_aca047b50dbe 예약 종료 0 및 기존 Master 수신. 체크포인트 rev103 seq1188·12역할·109배정·27 사람 항목. Orca 31(19 성공/1 실패/11 비감독), Master 대기 요청 0, 직전 이후 Git 변경은 점검 기록 9d9de1a72만.",
+      "judgment": "신규 담당 보고·검수·미등록 인수인계 없음. 무료 이미지 후보 기존 발송은 미처리, E12 보완 및 맥미니 등급·주식 결과 대기. 기존 대기/미배포 유지. 추가 실행·재발송·중복 배정 없음.",
+      "nextAction": "GT1 기존 후보 시험 착수·결과 도착 뒤 v1.16 순번. IT12 E12 보완과 맥미니 등급·주식 결과를 해당 배정에서 접수. 인덱스 승인 뒤 백업과 작업 종료 재확인. 다음 21:30 KST.",
+      "unverified": "무료 이미지 실제 시험·Windows 0.9.1 검수 장비, E12 실제 DB/Lab, 맥미니 두 결과, 공용 잠금 생성자와 전체 원격 작업 종료. 기존 계정·비용·운영 제약 유지.",
       "ownerCoverage": {
         "CC-WORKSPACE-01": "v1.69 운영 결과 수락 유지. 바뀐 실제 업로드 보고 없음. 기존 시험계정 업로드·플래너 배포 승인 대기.",
         "CC-B2B-BACK-01": "M3 수락 증거 추가 없음. 맥 백엔드 0114 미배포와 IT12 0118·등급은 각각 기존 검수·Lab 선행 순서.",
@@ -17022,31 +17022,31 @@
       }
     },
     "previousInspection": {
-      "at": "2026-11-28T11:02:46.493Z",
+      "at": "2026-11-28T11:31:26.987Z",
       "timezone": "Asia/Seoul",
-      "trigger": "20:00 KST Windows 정기 점검",
-      "scope": "직전 실제 점검(19:40 KST) 이후 Orca, Git, 요청함, 신규·미추적 인수인계/결과, 20개 카테고리 작업표와 11개 점검 표시 역할의 점유·검수·승인·미배포 대조.",
-      "evidence": "msg_e4f44d180caf 발송·기존 Master 수신, Windows 예약 종료 0, 체크포인트 rev103 seq1184·12역할·109배정·27 사람 항목, Orca 31(19 성공/1 실패/11 비감독), Master 요청함 새 항목 0. 97344c250, B2B 작업본·IT12 결과·Handoff/PENDING, msg_a56fdc9ae307 및 msg_23601afae142 대조.",
-      "judgment": "E12 저장 경계 교정 대기, 등급·주식 격리 검수 결과 대기. 무료 이미지 3단계 GT1 터미널 연결은 확인, 수락·실착수 미확인. 신규 인수인계 중 미등록 작업 없음. 영상 승인 범위의 N1 읽기 준비만 후속 배정. 공용 인덱스 잠금 정체 유지.",
-      "nextAction": "E12 교정·등급과 주식 독립 검수·GT1 고정 후보 수락 수신 시 각각 처리. 영상 N1 준비 수락 확인. 인덱스 복구 승인이 오면 실제 작업 종료와 인덱스 백업부터 재대조. 다음 20:30 KST.",
-      "unverified": "GT1 수락 및 실제 무료 이미지 후보 시험, Windows 0.9.1 회원 테스트 장비, E12 실제 DB/Lab, B2B·주식 나머지 맥미니 검수, 인덱스 잠금 생성 주체와 원격 작업 종료, 이전 실계정·운영·배포 제한.",
+      "trigger": "20:30 KST Windows 정기 점검",
+      "scope": "직전 실제 점검(20:02 KST) 이후 Orca·Git·요청함·결과/인수인계 및 20개 카테고리 작업표와 점검 표시 11역할의 점유·검수·승인·미배포·직접 지시 대조.",
+      "evidence": "msg_0bc58150f066 창 추가 없이 기존 Master 접수, 예약 종료 0. 체크포인트 rev103 seq1187·12역할·109배정·27 사람 항목. Orca 31(19 성공/1 실패/11 비감독). 대기 Master 요청 0. 신규 결과 문서 1개 9df4e7333은 2991f958c에서 수락된 N1 정정과 일치.",
+      "judgment": "N1 사전 검토 수락 유지. 이후 새 담당 보고나 미등록 인수인계 없음. GT1 후보 메시지 미처리, 맥미니 E12 이후 등급·주식과 E12 교정 회신 없음. 기존 승인·점유·사용자 작업 유지, 신규 배정 및 중복 시험 없음.",
+      "nextAction": "GT1의 후보 수락과 시험 증거, IT12 E12 교정, 맥미니 등급·주식 결과가 오면 기존 배정에서 처리. N1은 기존 영상 순서·별도 프로필의 네이티브 호스트 준비 뒤 재개. 공용 인덱스 승인 대기. 다음 21:00 KST.",
+      "unverified": "GT1 후보 실제 착수 및 Windows 0.9.1 검수 장비, E12 실제 DB/Lab, 나머지 맥미니 판정, 공용 잠금 생성자와 원격 작업 종료, 기존 실계정/운영 검증.",
       "ownerCoverage": {
         "CC-WORKSPACE-01": "v1.69 운영 결과 수락 유지. 바뀐 실제 업로드 보고 없음. 기존 시험계정 업로드·플래너 배포 승인 대기.",
         "CC-B2B-BACK-01": "M3 수락 증거 추가 없음. 맥 백엔드 0114 미배포와 IT12 0118·등급은 각각 기존 검수·Lab 선행 순서.",
         "CC-B2B-FRONT-01": "E8·5차 원래 파일과 점유 보존. IT12 E12의 저장 계약 및 접합 선행. Mac 기존 단말 전달 미확인.",
-        "CC-ECOM-01": "25b13a71 기존 메시지 등록. 단말 연결·쓰기 가능, 메시지 미처리 표기·직접 수락 없음. v1.16 별도.",
+        "CC-ECOM-01": "25b13a71 기존 메시지 미처리 접근 확인, 수락과 실제 실행 미확인. 고정 후보 시험 증거 뒤 v1.16 별도.",
         "CC-BLOG-01": "블로그 개별 격리 후보 큐 유지. 실계정 로그인·제공자 범위 미확인, 유료 실호출 추가 없음.",
-        "CC-MOVIE-01": "SVS 실제 낮은 창·v1.63 빌드 조건 유지. M1 기존 운영 근거 확인 후 N1 읽기 준비 단말 등록.",
+        "CC-MOVIE-01": "N1 읽기 검토 결과 9df4e7333 수락. GIF V4 현재 무음. 영상 대기 순서와 파일 점유가 해소되면 GT1 별도 Chrome 시험 프로필로 진행.",
         "CC-MUSIC-01": "무료음악 v1.77과 엔진 0.9.2 운영 증거 유지. 리믹스 v1.66과 Animagine 실기 별도.",
         "CC-REALTY-01": "기존 세션 유지 인수인계 대조. 카카오 사용자 재연결·알림 v1.49 배포 실발송 보고 없음.",
         "AG-UI-01": "이전 A3 합성·정적 검수 유지. 실제 Lab·직원·375px 검수 선행. 기존 AGY 역할과 대체 배정 금지.",
-        "CX-QA-01": "E12 맥미니 재검수 89/89·판 교체 통과 확인. 등급과 S1 순차 검수 결과 및 Lab/ESM/11st 사용자 단계 대기.",
+        "CX-QA-01": "맥미니 E12 판 교체의 89/89·타입 유지. 등급 및 주식 순차 검수 결과와 기존 사용자 단계 대기.",
         "CC-SNS-01": "INSTA v1.77 운영 근거 유지. 실제 발행 계정·공개 범위 및 웹툰 기존 제한. 인덱스 읽기 보고 확인.",
         "CC-SUPPORT-01": "사용자 직접 지시 전담. 이번 점검 새 지시 없음.",
         "CX-QA-WIN-01": "0118 로컬 격리 36항목 완료·컨테이너 원복.",
         "CC-STOCK-01": "순매수 문구 2개 커밋 확인, 맥미니 3순위 검수 결과 대기.",
         "CC-ANALYSIS-01": "AIF 서버 파생안 15개 합성 계획 검토 완료, 실제 환경·비용 확인 별도.",
-        "CC-B2B-FRONT-IT12-01": "E12 판 기능 통과. 저장 단계 중첩 계약 보완 요청만 추가.",
+        "CC-B2B-FRONT-IT12-01": "E12 기존 저장 경계 보완 배정 유지. 수정본 지문과 회귀 근거 대기.",
         "CC-B2B-BACK-IT12-01": "등급 권한 후보 3지문과 점유 확인, 맥미니 2순위 검수 결과 대기.",
         "CC-ECOM-IT12-01": "IT12 기존 엔진 미설치 결과 수락. Windows 호환 실검수는 별도.",
         "CC-REALTY-MAC-01": "로컬 재발송과 기본 시험 178/178, 배포 사전 검토 완료.",
@@ -17120,7 +17120,7 @@
       "masterTerminal": "term_0bf04631-7ae2-4e0d-809c-9ea7f708ae25",
       "sameTerminalOnly": true,
       "createsAgentOrTerminal": false,
-      "nextScheduledAt": "2026-11-28T12:00:00.000Z",
+      "nextScheduledAt": "2026-11-28T12:30:00.000Z",
       "configuredAt": "2026-11-17T15:23:15.099Z",
       "scheduledOccurrenceVerified": true,
       "test": {
@@ -17138,12 +17138,12 @@
         "Master부재/실패시새창생성0·재전송자동반복0"
       ],
       "lastScheduledRun": {
-        "scheduledAt": "2026-11-28T11:30:00.000Z",
-        "messageId": "msg_0bc58150f066",
+        "scheduledAt": "2026-11-28T12:00:00.000Z",
+        "messageId": "msg_aca047b50dbe",
         "taskExitCode": 0,
         "masterReceived": true,
         "newAgentCreated": false,
-        "receipt": "20:30 KST 기존 Master 접수. 실제 점검은 lastInspection."
+        "receipt": "21:00 KST 기존 Master 접수. 실제 점검은 lastInspection."
       }
     },
     "supersededOrcaAutomation": {
