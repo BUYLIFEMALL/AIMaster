@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T08:12:22.782Z",
+  "checkedAt": "2026-11-28T08:13:21.675Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -32,10 +32,10 @@
       "owner": "CC-ECOM-IT12-01",
       "reviewer": "CX-MASTER-01",
       "title": "상품상세 실제 로그인 복귀 검수 준비",
-      "status": "running",
-      "delivery": "owner_acknowledged_read_only_scope",
-      "next": "운영 버전과 후보 포함 여부, 안전한 시험 주소, 로그인 3단계 준비. 로그인·빌드·운영 변경 없음.",
-      "evidence": "msg_8e5c3ce0dda8 → msg_7e405caa4f17 → msg_93aab033649b."
+      "status": "done",
+      "delivery": "owner_read_only_result_and_master_redirect_verified",
+      "next": "현재 운영 v1.50의 로그인 직후 복귀는 지정 시험 회원 로그인 대기. 후보 069a13479는 후속 승인 배포에 포함.",
+      "evidence": "msg_8e5c3ce0dda8 → msg_7e405caa4f17 → msg_93aab033649b. msg_5ff3e26afa49, .ai/results/ECOM-IT12-SDP-LOGIN-SMOKE-PREP-CC-ECOM-IT12-01.md. v1.50 기준 d65acdff7 담당 대조. Master 합성 GET 307, 두 쿼리 보존."
     },
     {
       "task_id": "MOV-ONESTOP-V163-RELEASE-PREFLIGHT",
@@ -101,10 +101,10 @@
       "owner": "CC-B2B-BACK-IT12-01",
       "reviewer": "CX-QA-01",
       "title": "등급 적립률 서버 저장 P1 로컬 후보",
-      "status": "running",
-      "delivery": "independent_sql_static_review_forwarded_app_candidate_pending",
-      "next": "앱 접합 후보 또는 차단 상황 대기. 실제 SQL/DB 적용과 권한 회수는 별도.",
-      "evidence": "msg_cf771064e0c0 배정. 0139207e 정확 3경로, msg_f9af27d8db95 Mac 정적 7/7·git show --check, SQL/DB·앱 미검증. msg_c714898f83be IT12-b2bbackend 기존 대화 회신 접수.",
+      "status": "ready_review",
+      "delivery": "independent_app_review_requested",
+      "next": "맥미니에서 bf2801902 두 경로 독립 검수. 실제 SQL·DB 검증과 적용은 별도.",
+      "evidence": "msg_cf771064e0c0 배정. 0139207e 정확 3경로, msg_f9af27d8db95 Mac 정적 7/7·git show --check, SQL/DB·앱 미검증. msg_c714898f83be IT12-b2bbackend 기존 대화 회신 접수. msg_b2c8df668b41 앱 bf2801902 2경로 git 확인, 담당 8/8·관련 34/34·타입. 준비된 격리 DB가 없어 시나리오 미실행. 독립 앱 검수 msg_4ffc58e30292 접수.",
       "sha": "0139207eebd565696ec5f722493b887955ef1222"
     },
     {
