@@ -458,3 +458,8 @@ SECRET_KEY를 잘못 다뤄도(base64 디코딩 등) 더 구체적인 `invalid-s
 
 ## 2026-11-21 (미배포 대기) — 알리 검색어 번역 Claude 키 ([역할: ecommerce-image] `claude-win-sdp`)
 - IMPROVEMENTS #11: 회원 본인 `anthropic` 키를 먼저(저가 `claude-haiku-5-5`, 1회·재시도·다른 제공자 전환 0), 없으면 OpenAI→Gemini. 요청·본문 수신 15초 마감 + 취소 신호, 마감 시 원본 키워드. 호출 4곳(검색·일괄 마진·가격 알림·소싱 알림). 커밋 `8b8b6fd0a`·`0dd672865`·`a6bffe1ab`, 모의 시험 12개·`test:trend` 77/77·tsc 0, Master 국소 수락(Mac 12/12·타이머 7/7). 실제 네트워크·실제 AI 미확인, `docs/PENDING_DEPLOYS.md` 대기 — 다음 배포 때 함께. 남은 후보: 설정 화면 「OpenAI 또는 Gemini」 문구·`lib/ai/opportunity.ts`도 Claude 미지원(별도 배정 대기).
+
+
+## 2026-11-28 v1.40 배포 ([역할: ecommerce-image] Claude-ebiz)
+- 배포 `dpl_5omJRgkPvbkFshS91jF6eseNALSE`(커밋본만, 버전 커밋 `4f26c2f87`, 빌드 1회 주인님 승인·Master 순번 `msg_6b9d651d5542`). 함께 나간 것: 알리 검색어 한→영 번역 회원 본인 Claude 키(2026-11-21 「미배포 대기」 항목), `/factory-quotes` 안내 문구 PDF·CSV(2026-11-14 항목), 매뉴얼 옛 v1.37 배지 제거 `06645156a`. 위 두 「미배포 대기」 표시는 이 배포로 해소.
+- 확인: 시험 77/77·tsc·로컬 빌드, DB·확장·ZIP v1.40(`check-extension-release` OK), `/robots.txt`·`/ai.txt` 200, 회원 화면 307→/login. 남은 일: Claude 키만 있는 시험 계정으로 한글 검색 1회 실제 번역 확인(유료 호출 소액, 별도 승인). 회원 PC 확장은 ZIP 다시 받기 → 덮어쓰기 → `chrome://extensions` 새로고침.

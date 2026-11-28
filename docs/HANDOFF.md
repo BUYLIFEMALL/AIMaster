@@ -1,3 +1,9 @@
+## 2026-11-28 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 Claude-ebiz `term_1fe8371d` — 상품소싱 v1.40 배포 + 배포 대기표 지난 줄 정리
+
+- 상품소싱 `trending-product-finder` v1.40: `dpl_5omJRgkPvbkFshS91jF6eseNALSE` Ready(주인님 「진행해」 빌드 1회, Master `msg_6b9d651d5542`), 버전 `4f26c2f87`. 알리 번역 회원 Claude 키·공장 견적 PDF·CSV·매뉴얼 배지 제거. DB·확장·ZIP v1.40 OK. 남은 일: 실제 번역 1회 확인(유료 소액, 별도 승인).
+- 배포 대기표 이미 배포된 이커머스·이미지 4줄 정리 `c9e28775d`.
+- 다음: Animagine 실기(음악 담당 `msg_c90cc69d2ec9`, Admin 순번 Master 요청) → 영상 담당 GIF·WebP 왕복 시험 상품 범위 회신(`msg_824acb4c0d82`, 1번 요청은 철회됨).
+
 ## 2026-11-28 [역할: ecommerce-image] Claude Code(윈도우) · 세션 Claude-ebiz — 세션 교대 인수인계
 
 - 상세: [`free-image-studio/docs/HANDOFF_20261128_CLAUDE_EBIZ.md`](../free-image-studio/docs/HANDOFF_20261128_CLAUDE_EBIZ.md). 무료 이미지 운영 v1.15, 미배포 대기 `4175c1af0`·`65cda427d`(후보 앱 트리 `25b13a71`, A1 제외), 엔진 0.9.2는 음악 담당이 `f642f448f`로 공용 반영·설치판 공개 전. 남은 일: 0.9.2 공개 뒤 웹 v1.16 배포(빌드 승인 필요), Animagine Admin 실기, 알리 v1.40, 쿠팡 기준가. 푸시·배포 없음, 비용 없음.
