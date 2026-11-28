@@ -1,0 +1,145 @@
+(node:39692) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_thr_pplx/threads/src/lib/actions/candidates.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_thr_pplx\threads\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ Perplexity 401 says the key failed authentication: check/reissue the key and register it in settings (3.003ms)
+✔ Perplexity 403 says the key's Perplexity API project lacks permission/settings, not that the key is invalid (0.4158ms)
+✔ Perplexity 200 -> OpenAI structure 401/403 returns OpenAI key guidance (not Perplexity) without raw body (1.1282ms)
+✔ Perplexity 429/503 preserves rate-limit/server guidance without leaking raw body (0.4807ms)
+✔ OpenAI structure 429/503 preserves rate-limit/server guidance without leaking raw body (0.69ms)
+▶ manual Threads Perplexity settings
+  ✔ first server render has only the neutral status (5.053ms)
+  ✔ hydration waits for the same user, and logout hides their list and form (46.0966ms)
+  ✔ a late same-user lookup cannot reveal the old form after the browser reports a different user (2.5539ms)
+  ✔ both settings links preserve the same topic and category once with no automatic request (29.2496ms)
+  ✔ other apps' settings/drafts and another member's draft are never loaded (9.7299ms)
+  ✔ pending manual results do not cross accounts and cannot submit twice (12.0213ms)
+✔ manual Threads Perplexity settings (300.6224ms)
+✔ manual actions refuse a missing/mixed member or invalid setting before any effect (329.7495ms)
+✔ no manual setting keeps the original Sonar request and candidate success/category (36.6907ms)
+✔ manual Search and selected model call only the chosen endpoints (52.2038ms)
+✔ manual refuses a provider error without exposing its body, retrying or saving (27.2063ms)
+✔ manual guidance distinguishes balance, model tier and project permissions (78.7446ms)
+✔ empty manual Search stops before calling the selected model or candidate generation (20.5203ms)
+✔ model GET requires the expected member before keys and uses private responses (19.6354ms)
+✖ 모델 목록 거절 — 401 키 인증 실패: 상태 401·code auth, 원문 비노출, 비공개 응답 (83.7544ms)
+✖ 모델 목록 거절 — 403 프로젝트 권한: 상태 403·code forbidden, 원문 비노출, 비공개 응답 (19.3319ms)
+✖ 모델 목록 거절 — 402 등급 명시: 상태 402·code tier, 원문 비노출, 비공개 응답 (12.53ms)
+✖ 모델 목록 거절 — 402 이유 없음(모델 목록 = orchestrator): 상태 402·code tier_or_balance, 원문 비노출, 비공개 응답 (13.3298ms)
+✖ 모델 목록 거절 — 429 한도: 상태 429·code rate_limit, 원문 비노출, 비공개 응답 (11.6862ms)
+✖ 모델 목록 거절 — 500 업체 오류: 상태 502·code upstream, 원문 비노출, 비공개 응답 (11.4767ms)
+✔ 이용 권한이 없으면 키 조회·외부 호출 없이 그 상태로 거절 (8.3301ms)
+✔ 본인 Perplexity 키가 없으면 400 no_key, 외부 호출 없음(운영자 키 폴백 없음) (8.9372ms)
+✔ 업체 연결 자체가 실패하면 502 upstream (8.3283ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 22
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 891.3181
+
+✖ failing tests:
+
+test at tests\perplexity-models-status.test.cjs:52:3
+✖ 모델 목록 거절 — 401 키 인증 실패: 상태 401·code auth, 원문 비노출, 비공개 응답 (83.7544ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  502 !== 401
+  
+      at TestContext.<anonymous> (D:\_tmp_thr_pplx\threads\tests\perplexity-models-status.test.cjs:55:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 502,
+    expected: 401,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\perplexity-models-status.test.cjs:52:3
+✖ 모델 목록 거절 — 403 프로젝트 권한: 상태 403·code forbidden, 원문 비노출, 비공개 응답 (19.3319ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  502 !== 403
+  
+      at TestContext.<anonymous> (D:\_tmp_thr_pplx\threads\tests\perplexity-models-status.test.cjs:55:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 502,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\perplexity-models-status.test.cjs:52:3
+✖ 모델 목록 거절 — 402 등급 명시: 상태 402·code tier, 원문 비노출, 비공개 응답 (12.53ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  502 !== 402
+  
+      at TestContext.<anonymous> (D:\_tmp_thr_pplx\threads\tests\perplexity-models-status.test.cjs:55:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 502,
+    expected: 402,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\perplexity-models-status.test.cjs:52:3
+✖ 모델 목록 거절 — 402 이유 없음(모델 목록 = orchestrator): 상태 402·code tier_or_balance, 원문 비노출, 비공개 응답 (13.3298ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  502 !== 402
+  
+      at TestContext.<anonymous> (D:\_tmp_thr_pplx\threads\tests\perplexity-models-status.test.cjs:55:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 502,
+    expected: 402,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\perplexity-models-status.test.cjs:52:3
+✖ 모델 목록 거절 — 429 한도: 상태 429·code rate_limit, 원문 비노출, 비공개 응답 (11.6862ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  502 !== 429
+  
+      at TestContext.<anonymous> (D:\_tmp_thr_pplx\threads\tests\perplexity-models-status.test.cjs:55:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 502,
+    expected: 429,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\perplexity-models-status.test.cjs:52:3
+✖ 모델 목록 거절 — 500 업체 오류: 상태 502·code upstream, 원문 비노출, 비공개 응답 (11.4767ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /500/. Input:
+  
+  'Perplexity 모델 목록을 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.'
+  
+      at TestContext.<anonymous> (D:\_tmp_thr_pplx\threads\tests\perplexity-models-status.test.cjs:59:37)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Perplexity 모델 목록을 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
+    expected: /500/,
+    operator: 'match',
+    diff: 'simple'
+  }

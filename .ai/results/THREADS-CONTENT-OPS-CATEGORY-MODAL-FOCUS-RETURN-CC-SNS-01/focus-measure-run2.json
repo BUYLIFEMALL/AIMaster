@@ -1,0 +1,170 @@
+{
+  "375": {
+    "hydrationBadge": "none",
+    "viral-escape": {
+      "open": {
+        "focus": "viral-cat-new",
+        "vis": "visible",
+        "hasFocus": false,
+        "nameWidths": [
+          26,
+          55,
+          215
+        ],
+        "under44": 0
+      },
+      "after": {
+        "vis": "visible",
+        "hasFocus": true,
+        "closed": true,
+        "active": "viral"
+      },
+      "pass": true
+    },
+    "viral-closeButton": {
+      "open": {
+        "focus": "viral-cat-new",
+        "vis": "visible",
+        "hasFocus": true,
+        "nameWidths": [
+          26,
+          55,
+          215
+        ],
+        "under44": 0
+      },
+      "after": {
+        "vis": "visible",
+        "hasFocus": true,
+        "closed": true,
+        "active": "viral"
+      },
+      "pass": true
+    },
+    "manage-escape": {
+      "open": {
+        "focus": "viral-cat-new",
+        "vis": "visible",
+        "hasFocus": true,
+        "nameWidths": [
+          26,
+          55,
+          215
+        ],
+        "under44": 0
+      },
+      "after": {
+        "vis": "visible",
+        "hasFocus": true,
+        "closed": true,
+        "active": "manage"
+      },
+      "pass": true
+    },
+    "manage-closeButton": {
+      "open": {
+        "focus": "viral-cat-new",
+        "vis": "visible",
+        "hasFocus": true,
+        "nameWidths": [
+          26,
+          55,
+          215
+        ],
+        "under44": 0
+      },
+      "after": {
+        "vis": "visible",
+        "hasFocus": true,
+        "closed": true,
+        "active": "manage"
+      },
+      "pass": true
+    },
+    "logs": []
+  },
+  "390": {
+    "hydrationBadge": "none",
+    "viral-escape": {
+      "open": {
+        "focus": "viral-cat-new",
+        "vis": "visible",
+        "hasFocus": false,
+        "nameWidths": [
+          26,
+          55,
+          230
+        ],
+        "under44": 0
+      },
+      "after": {
+        "vis": "visible",
+        "hasFocus": true,
+        "closed": true,
+        "active": "viral"
+      },
+      "pass": true
+    },
+    "viral-closeButton": {
+      "open": {
+        "focus": "viral-cat-new",
+        "vis": "visible",
+        "hasFocus": true,
+        "nameWidths": [
+          26,
+          55,
+          230
+        ],
+        "under44": 0
+      },
+      "after": {
+        "vis": "visible",
+        "hasFocus": true,
+        "closed": true,
+        "active": "viral"
+      },
+      "pass": true
+    },
+    "manage-escape": {
+      "open": {
+        "focus": "viral-cat-new",
+        "vis": "visible",
+        "hasFocus": true,
+        "nameWidths": [
+          26,
+          55,
+          230
+        ],
+        "under44": 0
+      },
+      "after": {
+        "vis": "visible",
+        "hasFocus": true,
+        "closed": true,
+        "active": "manage"
+      },
+      "pass": true
+    },
+    "manage-closeButton": {
+      "open": {
+        "focus": "viral-cat-new",
+        "vis": "visible",
+        "hasFocus": true,
+        "nameWidths": [
+          26,
+          55,
+          230
+        ],
+        "under44": 0
+      },
+      "after": {
+        "vis": "visible",
+        "hasFocus": true,
+        "closed": true,
+        "active": "manage"
+      },
+      "pass": true
+    },
+    "logs": []
+  }
+}

@@ -1,0 +1,82 @@
+(node:47260) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ request: one server POST to the fixed HTTPS token URL with exactly the official form fields (13.6424ms)
+✔ success maps to the store's exchange contract with correlated identity, state hash and absolute expiries (0.5738ms)
+✔ scope list is passed through as granted so the store decides scope rejection (0.5589ms)
+✔ invalid inputs make no network call (0.2827ms)
+✔ missing secret, a different generation or a rotated client key makes no network call (0.1705ms)
+✔ no injected fetch means no exchange and no global fetch fallback (0.1104ms)
+(node:47260) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-exchange-iso/ai-influencer-studio/src/lib/tiktok/firstLinkCodeExchange.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\Administrator\AppData\Local\Temp\claude\79d92c8f8cffe9a2\442ebb35-6bdb-48f3-ab50-8f43e5238014\scratchpad\tt-exchange-iso\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ provider errors, redirects and abnormal responses are unconfirmed after exactly one call (no retry) (1.6249ms)
+✔ success fields outside the official contract or the existing expiry rules are unconfirmed (3.2126ms)
+✔ timeout aborts the single request and a late provider answer is ignored (59.321ms)
+✔ nothing is logged on any path (0.7766ms)
+✔ source stays server-only, fixed-target and free of fallbacks (1.0231ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 10
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 200.4383
+
+✖ failing tests:
+
+test at tests\tiktokFirstLinkCodeExchange.test.mjs:155:1
+✖ provider errors, redirects and abnormal responses are unconfirmed after exactly one call (no retry) (1.6249ms)
+  AssertionError [ERR_ASSERTION]: {"status":500}
+  + actual - expected
+  
+    {
+  +   accessExpiresAtMs: 1795644000000,
+  +   accessToken: 'act.synthetic-private-access',
+  +   appScope: 'synthetic-app-É',
+  +   approvalGeneration: 1,
+  +   expectedRevision: 0,
+  +   keyGeneration: 3,
+  +   kind: 'confirmed',
+  +   memberId: '11111111-1111-4111-8111-111111111111',
+  +   mode: 'sandbox',
+  +   refreshExpiresAtMs: 1811188800000,
+  +   refreshToken: 'rft.synthetic-private-refresh',
+  +   scopes: [
+  +     'user.info.basic',
+  +     'video.upload'
+  +   ],
+  +   stateHash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+  +   subject: Buffer(17) [Uint8Array] [
+  +     115,
+  +     121,
+  +     110,
+  +     116,
+  +     104,
+  +     101,
+  +     116,
+  +     105,
+  +     99,
+  +     45,
+  +     111,
+  +     112,
+  +     101,
+  +     110,
+  +     45,
+  +     195,
+  +     137
+  +   ]
+  -   kind: 'unconfirmed'
+    }
+  
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-exchange-iso/ai-influencer-studio/tests/tiktokFirstLinkCodeExchange.test.mjs:173:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { kind: 'confirmed', memberId: '11111111-1111-4111-8111-111111111111', mode: 'sandbox', keyGeneration: 3, appScope: 'synthetic-app-É', approvalGeneration: 1, expectedRevision: 0, stateHash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', subject: <Buffer 73 79 6e 74 68 65 74 69 63 2d 6f 70 65 6e 2d c3 89>, accessToken: 'act.synthetic-private-access', refreshToken: 'rft.synthetic-private-refresh', scopes: [ 'user.info.basic', 'video.upload' ], accessExpiresAtMs: 1795644000000, refreshExpiresAtMs: 1811188800000 },
+    expected: { kind: 'unconfirmed' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

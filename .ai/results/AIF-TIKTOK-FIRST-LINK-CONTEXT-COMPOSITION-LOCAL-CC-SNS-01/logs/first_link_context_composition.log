@@ -1,0 +1,26 @@
+(node:35468) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ first link: verified scope reaches both reads unchanged and only binding + client key come back (2.6211ms)
+✔ connected: revision and subject come back as an independent copy (0.2405ms)
+✔ scope extras cannot steer the generation, member or mode used for either read (0.1771ms)
+✔ invalid or unverified scopes make no reads (0.2299ms)
+✔ no usable app pair: no context lookup (0.249ms)
+✔ generation mismatch, replaced generation or empty context returns null (0.2751ms)
+✔ malformed read envelopes return null (0.556ms)
+✔ row values outside the readBinding and SQL contract return null (0.808ms)
+✔ exceptions are swallowed without logging any diagnostic (0.2404ms)
+✔ source stays read-only and secret-free (0.5078ms)
+(node:35468) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-compose-iso/ai-influencer-studio/src/lib/tiktok/firstLinkContext.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\Administrator\AppData\Local\Temp\claude\79d92c8f8cffe9a2\442ebb35-6bdb-48f3-ab50-8f43e5238014\scratchpad\tt-compose-iso\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the existing adapter accepts the composed context and starts the sandbox flow; recheck reloads the same context (15.6926ms)
+✔ an app re-registration between issue and recheck makes the adapter refuse the start (1.1009ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 202.0545

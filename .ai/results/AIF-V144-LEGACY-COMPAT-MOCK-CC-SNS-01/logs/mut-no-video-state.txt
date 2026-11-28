@@ -1,0 +1,114 @@
+(node:20292) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 기존 사진(게이트 기록 없음) 한 장 삭제 — 기록 생성 후 파일·DB 행까지 지워진다 (4.8799ms)
+✔ 기존 사진 png·webp 확장자도 삭제되고, 이미 지운 사진을 다시 지우면 200·removed 1(반복 안전) (0.7296ms)
+✔ 없는 사진 삭제는 200·removed 0(게이트 기록도 남기지 않음) (0.175ms)
+✖ 기존 영상(게이트 기록 없음, 기록 파일 state=done) 삭제 — 영상 상태를 기록 파일에서 읽어 넘기고 끝까지 지운다 (1.5557ms)
+✖ 기존 영상 state=failed·unknown도 지워진다 (0.3803ms)
+✖ 기존 영상이 만드는 중(starting·running)이면 409 — 파일·색인 그대로 (0.2979ms)
+✔ 기존 영상 기록 파일이 없으면 404(영구 거부가 아니라 「없음」), 기록 파일이 깨졌으면 502 — 어느 쪽도 지우지 않는다 (0.339ms)
+✔ 전체 삭제 — 한 번에 16장, 남으면 503+nextAfter, 이어 하기로 끝까지, 커서는 앞으로만 (1.5159ms)
+✔ 전체 삭제 — 16장 이하는 한 번에 200, 잘못된 커서·개별 id와 함께 쓴 커서는 400 (0.7995ms)
+✔ 전체 삭제 — 지우지 못한 사진만 남으면 503이지만 nextAfter 없음(화면은 멈추고 다시 시도 안내) (0.4103ms)
+✖ 스위치 꺼짐(memberLease 없음) — 영상 삭제가 점유 함수를 한 번도 부르지 않는다 (0.2259ms)
+✖ 스위치 켜짐 대조 — memberLease가 있으면 holds를 먼저 부른다(운영에는 holds 함수가 아직 없으므로 켜기 전 함수 추가 필요) (0.1931ms)
+✔ 라우트 소스 — 점유 함수 3개는 AIF_VIDEO_MEMBER_LEASE === "1" 분기 안에서만 연결된다 (0.2301ms)
+(node:20292) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/historyStore.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 8
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 156.8464
+
+✖ failing tests:
+
+test at tests\galleryDeleteLegacyCompat.test.mjs:155:1
+✖ 기존 영상(게이트 기록 없음, 기록 파일 state=done) 삭제 — 영상 상태를 기록 파일에서 읽어 넘기고 끝까지 지운다 (1.5557ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (file:///D:/_tmp_aif_v144/ai-influencer-studio/tests/galleryDeleteLegacyCompat.test.mjs:159:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\galleryDeleteLegacyCompat.test.mjs:167:1
+✖ 기존 영상 state=failed·unknown도 지워진다 (0.3803ms)
+  AssertionError [ERR_ASSERTION]: failed
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (file:///D:/_tmp_aif_v144/ai-influencer-studio/tests/galleryDeleteLegacyCompat.test.mjs:171:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\galleryDeleteLegacyCompat.test.mjs:175:1
+✖ 기존 영상이 만드는 중(starting·running)이면 409 — 파일·색인 그대로 (0.2979ms)
+  AssertionError [ERR_ASSERTION]: starting
+  
+  404 !== 409
+  
+      at TestContext.<anonymous> (file:///D:/_tmp_aif_v144/ai-influencer-studio/tests/galleryDeleteLegacyCompat.test.mjs:180:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\galleryDeleteLegacyCompat.test.mjs:233:1
+✖ 스위치 꺼짐(memberLease 없음) — 영상 삭제가 점유 함수를 한 번도 부르지 않는다 (0.2259ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (file:///D:/_tmp_aif_v144/ai-influencer-studio/tests/galleryDeleteLegacyCompat.test.mjs:238:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\galleryDeleteLegacyCompat.test.mjs:242:1
+✖ 스위치 켜짐 대조 — memberLease가 있으면 holds를 먼저 부른다(운영에는 holds 함수가 아직 없으므로 켜기 전 함수 추가 필요) (0.1931ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (file:///D:/_tmp_aif_v144/ai-influencer-studio/tests/galleryDeleteLegacyCompat.test.mjs:247:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

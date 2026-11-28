@@ -1,0 +1,22 @@
+✔ issue ACL grants only the service role and client calls produce no effect (1015.083ms)
+✔ invalid binding, hash or expiry leaves existing rows unchanged (2417.4592ms)
+✔ an expired pending state is replaced only by a valid issuance and the exact expiry is preserved (1059.8421ms)
+✔ duplicate state digests, including consumed history and another member, never invalidate a pending row (1161.0264ms)
+✔ an unexpected insert error rolls back the preceding invalidation (884.4983ms)
+✔ two issuances for one member serialize and leave only the newest pending (1376.7765ms)
+✔ a concurrent cross-member digest collision preserves the losing member's old state (1295.961ms)
+✔ issuance first invalidates the old state before its waiting callback can consume it (653.369ms)
+✔ consumption first preserves the old receipt and lets issuance add a new pending state (899.8301ms)
+✔ rotation first rejects issuance for the previous generation without invalidating the old state (895.9815ms)
+✔ issuance first holds the generation lock and a later rotation makes that issued state stale (878.8424ms)
+✔ rolling back issuance retains the old challenge for its waiting callback (770.3952ms)
+Fixture cleanup verified: qa_aif_tiktok_oauth_issue_20261126 absent
+✔ an issue that expires while waiting for a conflicting digest cannot replace the previous state (6840.8165ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21320.6581

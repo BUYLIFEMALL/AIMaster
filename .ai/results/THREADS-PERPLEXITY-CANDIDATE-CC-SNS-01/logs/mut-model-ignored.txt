@@ -1,0 +1,53 @@
+(node:22472) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_thr_pplx/threads/src/lib/actions/candidates.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_thr_pplx\threads\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ Perplexity 401 says the key failed authentication: check/reissue the key and register it in settings (3.044ms)
+✔ Perplexity 403 says the key's Perplexity API project lacks permission/settings, not that the key is invalid (0.3669ms)
+✔ Perplexity 200 -> OpenAI structure 401/403 returns OpenAI key guidance (not Perplexity) without raw body (1.0836ms)
+✔ Perplexity 429/503 preserves rate-limit/server guidance without leaking raw body (0.4242ms)
+✔ OpenAI structure 429/503 preserves rate-limit/server guidance without leaking raw body (0.5975ms)
+▶ manual Threads Perplexity settings
+  ✔ first server render has only the neutral status (5.0521ms)
+  ✔ hydration waits for the same user, and logout hides their list and form (48.5017ms)
+  ✔ a late same-user lookup cannot reveal the old form after the browser reports a different user (2.7319ms)
+  ✔ both settings links preserve the same topic and category once with no automatic request (30.2657ms)
+  ✔ other apps' settings/drafts and another member's draft are never loaded (9.7675ms)
+  ✔ pending manual results do not cross accounts and cannot submit twice (10.4658ms)
+✔ manual Threads Perplexity settings (296.5827ms)
+✔ manual actions refuse a missing/mixed member or invalid setting before any effect (302.5819ms)
+✔ no manual setting keeps the original Sonar request and candidate success/category (40.6893ms)
+✖ manual Search and selected model call only the chosen endpoints (59.8319ms)
+✔ manual refuses a provider error without exposing its body, retrying or saving (30.6774ms)
+✔ manual guidance distinguishes balance, model tier and project permissions (86.4578ms)
+✔ empty manual Search stops before calling the selected model or candidate generation (24.739ms)
+✔ model GET requires the expected member before keys and uses private responses (21.917ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 18
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 887.208
+
+✖ failing tests:
+
+test at tests\perplexity-manual.test.cjs:128:1
+✖ manual Search and selected model call only the chosen endpoints (59.8319ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'sonar-pro'
+  - 'openai/gpt-5.4-mini'
+  
+      at TestContext.<anonymous> (D:\_tmp_thr_pplx\threads\tests\perplexity-manual.test.cjs:135:41)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'sonar-pro',
+    expected: 'openai/gpt-5.4-mini',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,13 @@
+production base: dpl_DN1sEnTUzx2CMbEXQee6M2wKgHYp (Ready, created 2026-11-27 13:34 KST, alias ai-influencer-studio.buylife.xyz)
+matched git tree: 1f551fa05 (369/377 deployed files identical; diff = version.ts 'v1.41' label, tests/aiVideo.test.mjs = 7c719bb1c, 6 docs) ; app tree a94f2a5f9349704e167cbb8fe67a239523f89125
+route list: production 35 routes == 1f551fa05 routes; isolated = production + /api/character-options
+patch sha256 51af6396aa3342596fa2b980c766155580f2e2953271e8d2ca236c9479f35dcc
+src/app/api/character-options/route.ts base=1f551fa05:ai after=50e93597ec45
+src/app/api/character-preview/route.ts base=614601a1bc95 after=1a89da1b83e9
+src/components/LibraryView.tsx base=2b282ab0caa0 after=4a2467aebf89
+src/lib/characterOptions.ts base=1f551fa05:ai after=b8a7f9a63ce2
+src/lib/library/model.ts base=ebe7686e4c8d after=8389cd81c48f
+src/lib/version.ts base=adac7237e38f after=d78e34ae1350
+tests/characterCreation.test.mjs base=1cb43f6a9a33 after=28c8bd25e78e
+tests/characterOptions.test.mjs base=1f551fa05:ai after=e9d1f65136e2
+tests/library.test.mjs base=a5beaf870355 after=6ba8c4b280c1

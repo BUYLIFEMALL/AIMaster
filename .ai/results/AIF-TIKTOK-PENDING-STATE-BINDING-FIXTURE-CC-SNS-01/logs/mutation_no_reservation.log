@@ -1,0 +1,113 @@
+✔ first link: the issued binding comes back exactly while it is current (447.0612ms)
+✖ relink: issued subject and revision come back after a save, and stop matching when either changes (1035.3815ms)
+Fixture cleanup verified: database and both roles absent by name and OID, zero fixture connections
+✔ consumed, invalidated and expired states return no row (3026.4237ms)
+✖ a revision reserved by an earlier unsaved consumption blocks the new state's binding (745.5458ms)
+✖ approval revocation, re-approval and app generation changes return no row (540.9487ms)
+✔ another member, non-sandbox modes and malformed inputs return no row (1649.448ms)
+✔ only the runner may execute; ordinary roles and the approver are refused despite hostile defaults (1248.1124ms)
+✔ definition is a fixed-path security definer with exact inputs and no token or key columns (172.1959ms)
+✔ installing the candidate leaves raw tables, policies, schema ACLs and existing functions unchanged (0.1754ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 6
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11053.5901
+
+✖ failing tests:
+
+test at tests\sql\tiktok_pending_state_binding.test.mjs:183:1
+✖ relink: issued subject and revision come back after a save, and stop matching when either changes (1035.3815ms)
+  AssertionError [ERR_ASSERTION]: Changed connection revision must not return the issued binding
+  + actual - expected
+  
+  + [
+  +   [
+  +     3,
+  +     'https://ai-influencer.buylife.xyz/api/tiktok/callback',
+  +     'cf36faaa1af79a735f0e7bf8fcede789cc1b9f5115490ec08ecb26208abf87bd',
+  +     1795784985970,
+  +     'fixture-app',
+  +     1,
+  +     1,
+  +     '73796e7468657469632d6f70656e2fc389'
+  +   ]
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-pending-iso/ai-influencer-studio/tests/sql/tiktok_pending_state_binding.test.mjs:193:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 3, 'https://ai-influencer.buylife.xyz/api/tiktok/callback', 'cf36faaa1af79a735f0e7bf8fcede789cc1b9f5115490ec08ecb26208abf87bd', 1795784985970, 'fixture-app', 1, 1, '73796e7468657469632d6f70656e2fc389' ] ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\sql\tiktok_pending_state_binding.test.mjs:218:1
+✖ a revision reserved by an earlier unsaved consumption blocks the new state's binding (745.5458ms)
+  AssertionError [ERR_ASSERTION]: Reserved epoch/revision must not be handed to another state
+  + actual - expected
+  
+  + [
+  +   [
+  +     3,
+  +     'https://ai-influencer.buylife.xyz/api/tiktok/callback',
+  +     '3260a18a297ec043a4b0e6085cced567963e34d8a392fc9f65606bfcec55553c',
+  +     1795784989938,
+  +     'fixture-app',
+  +     1,
+  +     0,
+  +     null
+  +   ]
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-pending-iso/ai-influencer-studio/tests/sql/tiktok_pending_state_binding.test.mjs:223:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 3, 'https://ai-influencer.buylife.xyz/api/tiktok/callback', '3260a18a297ec043a4b0e6085cced567963e34d8a392fc9f65606bfcec55553c', 1795784989938, 'fixture-app', 1, 0, null ] ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\sql\tiktok_pending_state_binding.test.mjs:226:1
+✖ approval revocation, re-approval and app generation changes return no row (540.9487ms)
+  AssertionError [ERR_ASSERTION]: Revoked approval
+  + actual - expected
+  
+  + [
+  +   [
+  +     3,
+  +     'https://ai-influencer.buylife.xyz/api/tiktok/callback',
+  +     '1e76239f725f3b7a93fbb2a32656e8a6d86247d82614d5e03f04d8f8bdb4d53c',
+  +     1795784990388,
+  +     'fixture-app',
+  +     1,
+  +     0,
+  +     null
+  +   ]
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-pending-iso/ai-influencer-studio/tests/sql/tiktok_pending_state_binding.test.mjs:230:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 3, 'https://ai-influencer.buylife.xyz/api/tiktok/callback', '1e76239f725f3b7a93fbb2a32656e8a6d86247d82614d5e03f04d8f8bdb4d53c', 1795784990388, 'fixture-app', 1, 0, null ] ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,55 @@
+(node:44804) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ binds the four fixed SQL signatures and emits the existing exact ACK shapes (4.811ms)
+✔ rejects unknown operations and mismatched binding, digest and receipt inputs before checkout (0.544ms)
+✔ copies the binary pair before checkout and clears its own copies after binding (0.3681ms)
+✔ rejects no rows and rolls back only an observed open transaction (0.2434ms)
+✔ rejects multiple rows and rolls back only an observed open transaction (0.2262ms)
+✔ rejects multiple columns and rolls back only an observed open transaction (0.1639ms)
+✔ rejects string boolean and rolls back only an observed open transaction (0.1426ms)
+✔ rejects null boolean and rolls back only an observed open transaction (0.1241ms)
+✔ rejects named columns and rolls back only an observed open transaction (0.1751ms)
+✔ discards on idle during begin without another attempt (0.3003ms)
+✔ discards on idle before commit without another attempt (0.1398ms)
+✔ discards on missing command complete from commit without another attempt (0.1627ms)
+✔ discards on missing ready from commit without another attempt (0.1412ms)
+✔ discards on idle before command complete without another attempt (0.735ms)
+✔ discards on unexpected extra frame without another attempt (0.1332ms)
+✔ discards on rollback returned for commit without another attempt (0.1091ms)
+✔ discards on error state after commit without another attempt (0.0822ms)
+✔ discards on transaction still active after commit without another attempt (0.0808ms)
+✔ discards on same metadata on an unrelated command without another attempt (0.1277ms)
+✔ discards on foreign checkout idle on commit without another attempt (0.0866ms)
+✔ discards on binary pair proof from another operation without another attempt (0.0845ms)
+✔ discards on unavailable result with sensitive driver diagnostics without another attempt (0.1132ms)
+✔ discards a checkout returned during the statement, before attempting commit (0.1117ms)
+✔ a release that failed to retire the checkout emits no ACK (0.1137ms)
+✔ immediately redelivering a released checkout invokes no lease methods and emits no ACK (0.1103ms)
+✔ redelivering a released checkout leaves an unrelated active checkout alone (0.2032ms)
+(node:44804) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/AIMaster/ai-influencer-studio/src/lib/tiktok/firstLinkCommitTransport.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\AIMaster\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ a released checkout redelivered after an acquisition timeout invokes no lease methods (22.223ms)
+✔ a throwing release remains unconfirmed and permits one discard (0.401ms)
+✔ a throwing rollback remains unconfirmed and permits one discard (0.2417ms)
+✔ concurrent reuse of one active lease invalidates both attempts (0.1762ms)
+✔ the same operation and digest on concurrent leases cannot swap completion and idle (0.2276ms)
+✔ timed out checkout is discarded if it arrives late, with zero commands (30.3723ms)
+✔ a late statement after timeout cannot restore evidence (30.615ms)
+✔ a late commit after timeout cannot restore evidence (30.3847ms)
+✔ preserves HTTP and store behavior for success (17.3914ms)
+✔ preserves HTTP and store behavior for denial (1.2266ms)
+✔ preserves HTTP and store behavior for denial without proof (1.9099ms)
+✔ preserves HTTP and store behavior for committed false consume (0.6715ms)
+✔ preserves HTTP and store behavior for consume without proof (0.5751ms)
+✔ preserves HTTP and store behavior for save without proof (0.8141ms)
+✔ HTTP never issues a nonce for an unconfirmed commit (0.3008ms)
+ℹ tests 41
+ℹ suites 0
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 296.3117

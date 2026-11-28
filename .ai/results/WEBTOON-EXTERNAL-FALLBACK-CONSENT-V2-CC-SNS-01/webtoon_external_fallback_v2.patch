@@ -1,0 +1,680 @@
+diff --git a/ai-webtoon-studio/src/app/page.tsx b/ai-webtoon-studio/src/app/page.tsx
+index f51e39d8a..81a8692fc 100644
+--- a/ai-webtoon-studio/src/app/page.tsx
++++ b/ai-webtoon-studio/src/app/page.tsx
+@@ -9,5 +9,6 @@ export default async function Page() {
+   // 로그인 검증 및 프로그램 이용 권한 확인 (비로그인은 https://buylife.xyz/login 으로 자동 리다이렉트)
+   const user = await requireProgramAccess();
+ 
+-  return <StudioWorkspace userEmail={user.email ?? "회원"} />;
++  // v2(2026-11-28): 외부 대체 동의를 계정별로 다루려고 서버가 인증한 회원 ID를 함께 넘긴다(화면 메모리에만 등록)
++  return <StudioWorkspace userEmail={user.email ?? "회원"} userId={user.id} />;
+ }
+diff --git a/ai-webtoon-studio/src/components/GuideSection.tsx b/ai-webtoon-studio/src/components/GuideSection.tsx
+index 02b6370d8..3b0047977 100644
+--- a/ai-webtoon-studio/src/components/GuideSection.tsx
++++ b/ai-webtoon-studio/src/components/GuideSection.tsx
+@@ -338,7 +338,7 @@ export function GuideSection({ onGoToStep, onOpenSettings }: GuideSectionProps)
+             </li>
+             <li className="flex items-start gap-2">
+               <CheckCircle2 className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
+-              <span><strong>그림 생성이 실패했을 때</strong>: 키가 없거나 한도·시간 초과로 Gemini 그림 생성이 실패하면 외부 무료 그림 서비스의 대체 그림을 대신 넣고, 실패 원인을 알림으로 보여 줍니다. 대체 그림은 품질과 인물 일관성이 다르니 원인을 해결한 뒤 그 컷만 다시 만드세요. 시놉시스·콘티 같은 글 생성은 본인 키가 꼭 있어야 합니다.</span>
++              <span><strong>그림 생성이 실패했을 때</strong>: 키가 없거나 한도·시간 초과로 Gemini 그림 생성이 실패하면 기본으로는 그 컷을 비워 두고 실패 원인을 알림으로 보여 줍니다. ⚙️ 설정에서 「Gemini 그림이 실패하면 무료 대체 그림 사용」을 켠 경우에만 외부 무료 그림 서비스(pollinations.ai)의 대체 그림을 넣습니다 — 이때 컷 설명 앞부분이 그 서비스로 전달됩니다. 대체 그림은 품질과 인물 일관성이 다르니 원인을 해결한 뒤 그 컷만 다시 만드세요. 시놉시스·콘티 같은 글 생성은 본인 키가 꼭 있어야 합니다.</span>
+             </li>
+           </ul>
+         </div>
+diff --git a/ai-webtoon-studio/src/components/SettingsModal.tsx b/ai-webtoon-studio/src/components/SettingsModal.tsx
+index 65c1d02a1..ad1060b75 100644
+--- a/ai-webtoon-studio/src/components/SettingsModal.tsx
++++ b/ai-webtoon-studio/src/components/SettingsModal.tsx
+@@ -28,6 +28,8 @@ export function SettingsModal({
+   const [saving, setSaving] = useState(false);
+   const [textModel, setTextModel] = useState(settings.textModel || "gemini-3.8-flash");
+   const [imageModel, setImageModel] = useState(settings.imageModel || "nano-banana-2");
++  // 2026-11-28: Gemini 그림 실패 시 외부 무료 대체 그림 사용 — 회원이 직접 켤 때만(기본 꺼짐)
++  const [allowExternalFallback, setAllowExternalFallback] = useState(settings.allowExternalFallback === true);
+   const [testStatus, setTestStatus] = useState<"idle" | "testing" | "success" | "error">("idle");
+   const [testMessage, setTestMessage] = useState("");
+ 
+@@ -67,7 +69,7 @@ export function SettingsModal({
+   const handleSave = async () => {
+     const trimmedKey = keyInput.trim();
+     // 모델 선택만 이 브라우저에 저장(키는 저장하지 않음)
+-    const updated: AppSettings = { textModel, imageModel };
++    const updated: AppSettings = { textModel, imageModel, allowExternalFallback };
+     saveStoredSettings(updated);
+     onSaveSettings(updated);
+ 
+@@ -203,6 +205,22 @@ export function SettingsModal({
+                 유료 그림 생성을 부르지 않고 바로 무료 렌더러로 그립니다. 컷 설명 앞부분이 외부 무료 서비스(pollinations.ai)로 전달되고, 캐릭터 참고 그림은 쓰이지 않습니다.
+               </p>
+             )}
++            {imageModel !== "pollinations-flux" && (
++              <label className="flex items-start gap-2 mt-2 text-[12px] text-slate-300 cursor-pointer">
++                <input
++                  type="checkbox"
++                  checked={allowExternalFallback}
++                  onChange={(e) => setAllowExternalFallback(e.target.checked)}
++                  className="mt-0.5 h-4 w-4 accent-indigo-500"
++                />
++                <span>
++                  Gemini 그림이 실패하면 무료 대체 그림 사용
++                  <span className="block text-[11px] text-slate-400">
++                    켜면 실패한 컷의 설명 앞부분(최대 500자)이 외부 무료 서비스(pollinations.ai)로 전달됩니다. 끄면 외부로 보내지 않고 실패만 알려 드립니다(기본 꺼짐).
++                  </span>
++                </span>
++              </label>
++            )}
+           </div>
+ 
+           {/* 인스타그램 연결 상태 한 줄(2026-11-24) */}
+diff --git a/ai-webtoon-studio/src/components/StudioWorkspace.tsx b/ai-webtoon-studio/src/components/StudioWorkspace.tsx
+index f98849353..84e28d32c 100644
+--- a/ai-webtoon-studio/src/components/StudioWorkspace.tsx
++++ b/ai-webtoon-studio/src/components/StudioWorkspace.tsx
+@@ -16,6 +16,7 @@ import {
+   DEFAULT_SETTINGS,
+   DEFAULT_PROJECT,
+   getStoredSettings,
++  setCurrentAccountId,
+   getStoredProject,
+   saveStoredProject,
+   exportProjectToJson,
+@@ -27,9 +28,14 @@ import { ProgramNoticeBanner } from "@/components/ProgramNoticeBanner";
+ 
+ interface StudioWorkspaceProps {
+   userEmail: string;
++  /** 서버가 인증한 로그인 회원 ID(v2, 2026-11-28) — 외부 대체 동의·무료 렌더러 선택을 이 계정 것만 인정 */
++  userId?: string;
+ }
+ 
+-export default function StudioWorkspace({ userEmail }: StudioWorkspaceProps) {
++export default function StudioWorkspace({ userEmail, userId }: StudioWorkspaceProps) {
++  // 설정을 읽는 효과보다 먼저 현재 계정을 등록한다(렌더마다 같은 값, 메모리에만). 화면을 떠나면 계정 미확인으로 되돌린다.
++  setCurrentAccountId(userId);
++  useEffect(() => () => setCurrentAccountId(null), []);
+   const [activeTab, setActiveTab] = useState<ActiveTab>("concept");
+   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+diff --git a/ai-webtoon-studio/src/components/WebtoonCanvasSection.tsx b/ai-webtoon-studio/src/components/WebtoonCanvasSection.tsx
+index ea2f1ea4e..71a7a15ef 100644
+--- a/ai-webtoon-studio/src/components/WebtoonCanvasSection.tsx
++++ b/ai-webtoon-studio/src/components/WebtoonCanvasSection.tsx
+@@ -82,6 +82,10 @@ export function WebtoonCanvasSection({
+     let fallbackCount = 0;
+     let firstFallbackReason = "";
+     const onFallback = (reason: string) => { fallbackCount++; firstFallbackReason ||= reason; };
++    // 2026-11-28: 무료 대체를 켜지 않았으면 실패한 장은 비워 두고, 몇 장이 왜 실패했는지 마지막에 알린다
++    let failCount = 0;
++    let firstFailMessage = "";
++    const onFail = (err: unknown) => { failCount++; if (!firstFailMessage && err instanceof Error) firstFailMessage = err.message; };
+ 
+     // 표지 포함 설정 시 표지 먼저 생성
+     if (project.includeCover && !project.coverImageUrl) {
+@@ -91,6 +95,7 @@ export function WebtoonCanvasSection({
+         onChangeProject({ coverImageUrl: cover });
+       } catch (err) {
+         console.warn("Cover generation error in batch:", err);
++        onFail(err);
+       } finally {
+         setIsCoverGenerating(false);
+       }
+@@ -108,15 +113,17 @@ export function WebtoonCanvasSection({
+         onChangeProject({ cuts: [...currentCuts] });
+       } catch (err) {
+         console.warn(`Cut ${cut.cutIndex} generation error:`, err);
++        onFail(err);
+       } finally {
+         setGeneratingCutIndices((prev) => prev.filter((idx) => idx !== cut.cutIndex));
+       }
+     }
+ 
+     setIsBatchGenerating(false);
+-    if (fallbackCount > 0) {
+-      alert(`${fallbackCount}장은 AI(Gemini) 그림 생성에 실패해 무료 대체 그림을 넣었습니다. 원인: ${firstFallbackReason}`);
+-    }
++    const notes: string[] = [];
++    if (fallbackCount > 0) notes.push(`${fallbackCount}장은 AI(Gemini) 그림 생성에 실패해 무료 대체 그림을 넣었습니다. 원인: ${firstFallbackReason}`);
++    if (failCount > 0) notes.push(`${failCount}장은 그림을 만들지 못해 비워 두었습니다. ${firstFailMessage} 원인을 해결한 뒤 그 컷만 다시 생성해 주세요.`);
++    if (notes.length) alert(notes.join("\n\n"));
+   };
+ 
+   // 4. 전체 이어붙여 저장 (JPG)
+diff --git a/ai-webtoon-studio/src/lib/aiModels.ts b/ai-webtoon-studio/src/lib/aiModels.ts
+index 52dbc6441..3ca9bd265 100644
+--- a/ai-webtoon-studio/src/lib/aiModels.ts
++++ b/ai-webtoon-studio/src/lib/aiModels.ts
+@@ -15,3 +15,84 @@ export function pickTextModel(value: unknown): TextModel {
+ export function usesPaidImageModel(imageModel: unknown): boolean {
+   return imageModel !== "pollinations-flux";
+ }
++
++// ── 무료 대체 그림 회원 선택(2026-11-28, CC-SNS-01, 주인님 「회원이 고르게 해」) ──
++// 왜: 예전에는 유료 Gemini가 실패하면 회원에게 묻지 않고 외부 무료 서비스(pollinations.ai)로 컷 설명을 보냈다.
++// 이제 회원이 설정 창에서 직접 켠 경우에만 대체한다(기본·옛 설정·이상한 값은 모두 꺼짐).
++
++/** 회원이 설정 창에서 「실패하면 무료 대체 그림 사용」을 정확히 켜 두었는지 */
++export function allowsExternalFallback(settings: unknown): boolean {
++  return !!settings && typeof settings === "object" && (settings as { allowExternalFallback?: unknown }).allowExternalFallback === true;
++}
++
++/** 화면에 띄우는 실패 원인 — 응답 상태로만 고른 고정 문구(서버 원문·컷 설명·키를 넣지 않는다) */
++export function safeImageFailureReason(r: { status?: number; noKey?: boolean }): string {
++  const s = typeof r?.status === "number" ? r.status : 0;
++  if (r?.noKey) return "Gemini 키가 등록되지 않았습니다(설정에서 본인 키 등록).";
++  if (s === 0) return "네트워크 연결 문제로 그림 서버에 닿지 못했습니다.";
++  if (s === 401 || s === 403) return "로그인 또는 이용 권한을 확인해 주세요.";
++  if (s === 429) return "Gemini 사용 한도를 넘었습니다. 잠시 뒤 다시 시도해 주세요.";
++  if (s === 400) return "요청을 처리하지 못했습니다(설명 길이·참고 그림 확인).";
++  if (s === 504) return "그림 생성 시간이 초과됐습니다.";
++  if (s >= 500) return "Gemini 그림 서버에서 오류가 났습니다.";
++  return `그림 생성에 실패했습니다(상태 ${s}).`;
++}
++
++export class ImageGenerationError extends Error {
++  constructor(message: string) {
++    super(message);
++    this.name = "ImageGenerationError";
++  }
++}
++
++export type PaidImageResult = { ok: true; dataUrl: string } | { ok: false; status?: number; noKey?: boolean };
++
++/** 외부 전송 종류: direct = 회원이 「무료 대체 렌더러」를 직접 고름, fallback = 유료 실패 뒤 대체 */
++export type ExternalKind = "direct" | "fallback";
++
++/**
++ * 외부 전송 바로 직전의 재확인(v2, 2026-11-28): 요청을 시작한 계정과 지금 계정이 같고(둘 다 있어야 함),
++ * 지금 설정이 그 전송을 명시적으로 고른 상태일 때만 허용. 대기 중 동의 철회·로그아웃·계정 전환이면 거부.
++ */
++export function externalStillAllowed(kind: ExternalKind, startAccount: unknown, currentAccount: unknown, settings: unknown): boolean {
++  if (typeof startAccount !== "string" || startAccount === "" || currentAccount !== startAccount) return false;
++  const s = (settings && typeof settings === "object" ? settings : {}) as { imageModel?: unknown };
++  return kind === "direct" ? !usesPaidImageModel(s.imageModel) : allowsExternalFallback(settings);
++}
++
++/**
++ * 그림 경로 결정: 「무료 대체 렌더러」를 직접 고르면 외부로, 아니면 유료 먼저.
++ * 유료가 실패하면 회원 동의(allowFallback)가 있을 때만 외부 대체, 없으면 외부 요청 없이 안전한 원인으로 실패.
++ */
++export async function runImageRoute(opts: {
++  paid: boolean;
++  /** (v1 호환) externalAllowed가 없을 때만 쓰는 고정 동의값 */
++  allowFallback?: boolean;
++  /** (v2) 외부 전송 바로 직전에 부르는 재확인. 있으면 allowFallback보다 우선 */
++  externalAllowed?: (kind: ExternalKind) => boolean;
++  callPaid: () => Promise<PaidImageResult>;
++  callExternal: () => Promise<string>;
++  onFallback?: (reason: string) => void;
++}): Promise<string> {
++  const allowed = (kind: ExternalKind): boolean => {
++    if (opts.externalAllowed) {
++      try { return opts.externalAllowed(kind) === true; } catch { return false; }
++    }
++    return kind === "direct" ? true : opts.allowFallback === true;
++  };
++  if (!opts.paid) {
++    if (!allowed("direct")) throw new ImageGenerationError("무료 대체 렌더러 사용을 확인하지 못해 그림을 만들지 않았습니다. 설정을 다시 확인한 뒤 생성해 주세요.");
++    return opts.callExternal();
++  }
++  let reason: string;
++  try {
++    const r = await opts.callPaid();
++    if (r.ok) return r.dataUrl;
++    reason = safeImageFailureReason(r);
++  } catch {
++    reason = safeImageFailureReason({ status: 0 });
++  }
++  if (!allowed("fallback")) throw new ImageGenerationError(`AI(Gemini) 그림 생성에 실패했습니다. 원인: ${reason} 무료 대체 그림은 설정에서 켠 경우에만 사용됩니다.`);
++  opts.onFallback?.(reason);
++  return opts.callExternal();
++}
+diff --git a/ai-webtoon-studio/src/lib/imageGen.ts b/ai-webtoon-studio/src/lib/imageGen.ts
+index 1f36b39f2..1a4e6be78 100644
+--- a/ai-webtoon-studio/src/lib/imageGen.ts
++++ b/ai-webtoon-studio/src/lib/imageGen.ts
+@@ -1,8 +1,8 @@
+ import { ArtStyle, CharacterInfo, CutScene, WebtoonProject } from "./types";
+ import { ART_STYLE_PROMPT_MAP } from "./gemini";
+ import { pickCutRefUrls, type CutRef } from "./cutRefs";
+-import { usesPaidImageModel } from "./aiModels";
+-import { getStoredSettings } from "./storage";
++import { usesPaidImageModel, externalStillAllowed, runImageRoute, type PaidImageResult } from "./aiModels";
++import { getStoredSettings, getCurrentAccountId } from "./storage";
+ 
+ // 1. 캐릭터 시트 이미지 생성 (턴어라운드 모델 시트)
+ export async function generateCharacterSheetImage(
+@@ -85,38 +85,45 @@ async function requestImageGeneration(
+   // v1.27: 서버(/api/ai/image)가 회원 본인 키로 Gemini를 부른다(키를 브라우저에 두지 않음). 모델·비율·화질·시간 제한·재시도 없음은 예전과 같고,
+   // 키가 없거나 실패하면(한도·시간 초과 등) 기존처럼 아래 무료 렌더러로 넘어가며 원인을 화면에 알린다.
+   // 2026-11-24: 설정 창에서 「무료 대체 렌더러」를 골랐으면 유료 Gemini 그림 호출을 건너뛰고 바로 아래 무료 렌더러로 간다.
+-  if (usesPaidImageModel(getStoredSettings().imageModel)) try {
+-    const res = await fetch("/api/ai/image", {
+-      method: "POST",
+-      headers: { "Content-Type": "application/json" },
+-      body: JSON.stringify({ prompt, aspectRatio: dimensions.width > dimensions.height ? "4:3" : "3:4", ...(refs.length ? { refs } : {}) }),
+-    });
+-    const data = await res.json().catch(() => ({}));
+-    if (res.ok && typeof data?.dataUrl === "string") return data.dataUrl;
+-    onFallback?.(data?.error || `HTTP ${res.status}`);
+-  } catch (e) {
+-    const reason = e instanceof Error ? e.message : "알 수 없는 오류";
+-    console.warn("Gemini image generation failed, falling back to high-res comic generator:", reason);
+-    onFallback?.(reason);
+-  }
+-
+-  // 2. Pollinations / Flux Webtoon 전용 고화질 다이렉트 렌더러
+-  const seed = Math.floor(Math.random() * 99999999);
+-  const encodedPrompt = encodeURIComponent(prompt.slice(0, 500));
+-  const fallbackUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${dimensions.width}&height=${dimensions.height}&seed=${seed}&nologo=true&model=flux`;
+-
+-  // Base64로 즉시 다운로드하여 캔버스 CORS 오염 방지
+-  try {
+-    const fetchRes = await fetch(fallbackUrl);
+-    if (fetchRes.ok) {
+-      const blob = await fetchRes.blob();
+-      return await blobToBase64(blob);
+-    }
+-  } catch (err) {
+-    console.warn("Direct blob conversion error, using URL:", err);
+-  }
+-
+-  return fallbackUrl;
++  // 2026-11-28(주인님 「회원이 고르게 해」): 유료가 실패했을 때 외부 무료 서비스로 넘어가는 것은 회원이 설정에서 켠 경우에만.
++  // 꺼져 있으면 외부 요청 없이 실패를 알린다. 화면에 보이는 원인은 상태로만 고른 고정 문구(서버 원문은 넣지 않음).
++  // v2(Master msg_c14f3ed45a35): 요청을 시작한 계정을 기억하고, 외부 전송 바로 직전에 지금 계정·지금 설정으로 다시 판정한다
++  //   (대기 중 동의 철회·로그아웃·계정 전환이면 외부 0). 설정은 계정 구분으로 읽힌다(storage.ts).
++  const startAccount = getCurrentAccountId();
++  const settings = getStoredSettings();
++  return runImageRoute({
++    paid: usesPaidImageModel(settings.imageModel),
++    externalAllowed: (kind) => externalStillAllowed(kind, startAccount, getCurrentAccountId(), getStoredSettings()),
++    onFallback,
++    callPaid: async (): Promise<PaidImageResult> => {
++      const res = await fetch("/api/ai/image", {
++        method: "POST",
++        headers: { "Content-Type": "application/json" },
++        body: JSON.stringify({ prompt, aspectRatio: dimensions.width > dimensions.height ? "4:3" : "3:4", ...(refs.length ? { refs } : {}) }),
++      });
++      const data = await res.json().catch(() => ({}));
++      if (res.ok && typeof data?.dataUrl === "string") return { ok: true, dataUrl: data.dataUrl };
++      return { ok: false, status: res.status, noKey: data?.noKey === true };
++    },
++    // 2. Pollinations / Flux Webtoon 전용 고화질 다이렉트 렌더러(외부 무료 서비스 — 컷 설명 앞 500자가 전달됨)
++    callExternal: async () => {
++      const seed = Math.floor(Math.random() * 99999999);
++      const encodedPrompt = encodeURIComponent(prompt.slice(0, 500));
++      const fallbackUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${dimensions.width}&height=${dimensions.height}&seed=${seed}&nologo=true&model=flux`;
++      // Base64로 즉시 다운로드하여 캔버스 CORS 오염 방지
++      try {
++        const fetchRes = await fetch(fallbackUrl);
++        if (fetchRes.ok) {
++          const blob = await fetchRes.blob();
++          return await blobToBase64(blob);
++        }
++      } catch {
++        // 오류 객체에는 주소(컷 설명 포함)가 섞일 수 있어 로그에 남기지 않는다
++        console.warn("Direct blob conversion failed, using URL");
++      }
++      return fallbackUrl;
++    },
++  });
+ }
+ 
+ function blobToBase64(blob: Blob): Promise<string> {
+diff --git a/ai-webtoon-studio/src/lib/storage.ts b/ai-webtoon-studio/src/lib/storage.ts
+index 614e20ffa..dcc5c0140 100644
+--- a/ai-webtoon-studio/src/lib/storage.ts
++++ b/ai-webtoon-studio/src/lib/storage.ts
+@@ -7,6 +7,7 @@ const PROJECT_KEY = "ai_webtoon_studio_project_v1";
+ export const DEFAULT_SETTINGS: AppSettings = {
+   textModel: "gemini-3.8-flash",
+   imageModel: "nano-banana-2",
++  allowExternalFallback: false,
+ };
+ 
+ export const DEFAULT_PROJECT: WebtoonProject = {
+@@ -33,6 +34,27 @@ export const DEFAULT_PROJECT: WebtoonProject = {
+   updatedAt: new Date().toISOString(),
+ };
+ 
++// ── 외부 대체 동의 v2(2026-11-28, Master msg_c14f3ed45a35): 설정의 외부 관련 선택은 저장한 계정에만 유효 ──
++// 현재 계정은 서버가 인증한 회원 ID를 작업 화면(StudioWorkspace)이 메모리에만 등록한다(브라우저 저장소에 두지 않음).
++// 저장할 때 settingsOwner로 소유 계정을 기록하고, 읽을 때 소유 계정이 지금 계정과 다르면(계정 미확인·예전 저장값 포함)
++// 「무료 대체 그림 사용」은 꺼짐, 「무료 대체 렌더러 직접 선택」은 기본 유료 모델로 보인다 — 같은 브라우저의 다른 계정 선택을 승계하지 않는다.
++const ACCOUNT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
++let currentAccountId: string | null = null;
++
++/** 작업 화면이 서버에서 받은 로그인 회원 ID를 등록한다. 정규 UUID가 아니면 계정 미확인(null) */
++export function setCurrentAccountId(id: unknown): void {
++  currentAccountId = typeof id === "string" && ACCOUNT_ID.test(id) ? id : null;
++}
++export function getCurrentAccountId(): string | null {
++  return currentAccountId;
++}
++
++/** 소유 계정이 지금 계정과 다르면 외부 관련 선택을 기본값으로 */
++function scopeToAccount(s: AppSettings): AppSettings {
++  if (currentAccountId && s.settingsOwner === currentAccountId) return s;
++  return { ...s, allowExternalFallback: false, imageModel: s.imageModel === "pollinations-flux" ? DEFAULT_SETTINGS.imageModel : s.imageModel };
++}
++
+ export function getStoredSettings(): AppSettings {
+   if (typeof window === "undefined") return DEFAULT_SETTINGS;
+   try {
+@@ -46,7 +68,7 @@ export function getStoredSettings(): AppSettings {
+     }
+     // 2026-11-03: 종료되는 옛 글 모델(Gemini 2.5, 12-01)로 저장된 설정은 새 모델 이름으로 바꿔 보여 준다.
+     const textModel = parsed?.textModel === "gemini-2.5-flash-lite" ? "gemini-3.5-flash-lite" : parsed?.textModel === "gemini-2.5-flash" ? "gemini-3.8-flash" : parsed?.textModel;
+-    return { ...DEFAULT_SETTINGS, ...parsed, ...(textModel ? { textModel } : {}) };
++    return scopeToAccount({ ...DEFAULT_SETTINGS, ...parsed, ...(textModel ? { textModel } : {}) });
+   } catch (e) {
+     console.warn("Failed to load settings:", e);
+     return DEFAULT_SETTINGS;
+@@ -56,7 +78,8 @@ export function getStoredSettings(): AppSettings {
+ export function saveStoredSettings(settings: AppSettings): void {
+   if (typeof window === "undefined") return;
+   try {
+-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
++    // v2: 저장한 계정을 함께 기록(계정 미확인이면 null → 다음에 읽을 때 외부 관련 선택은 기본값)
++    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...settings, settingsOwner: currentAccountId }));
+   } catch (e) {
+     console.error("Failed to save settings:", e);
+   }
+diff --git a/ai-webtoon-studio/src/lib/types.ts b/ai-webtoon-studio/src/lib/types.ts
+index d16036d0a..c6f8d13bb 100644
+--- a/ai-webtoon-studio/src/lib/types.ts
++++ b/ai-webtoon-studio/src/lib/types.ts
+@@ -58,4 +58,8 @@ export interface WebtoonProject {
+ export interface AppSettings {
+   textModel: "gemini-3.8-flash" | "gemini-3.5-flash-lite";
+   imageModel: "nano-banana-2" | "pollinations-flux";
++  /** Gemini 그림 실패 시 외부 무료 대체 그림(pollinations.ai) 사용 — 회원이 설정 창에서 켤 때만(2026-11-28, 기본 꺼짐) */
++  allowExternalFallback?: boolean;
++  /** v2: 이 설정을 저장한 로그인 회원 ID. 지금 계정과 다르면 외부 관련 선택은 기본값으로 읽는다(src/lib/storage.ts) */
++  settingsOwner?: string | null;
+ }
+diff --git a/ai-webtoon-studio/tests/aiModels.test.mjs b/ai-webtoon-studio/tests/aiModels.test.mjs
+index 0a58ed1e6..8e6c75169 100644
+--- a/ai-webtoon-studio/tests/aiModels.test.mjs
++++ b/ai-webtoon-studio/tests/aiModels.test.mjs
+@@ -29,6 +29,9 @@ test("연결: 브라우저가 고른 글 모델을 보내고, 서버가 허용 
+ });
+ 
+ test("연결: 그림은 「무료 대체 렌더러」면 /api/ai/image(유료)를 부르지 않는다, 설정 창은 외부 전달을 안내한다", () => {
+-  assert.match(read("src/lib/imageGen.ts"), /if \(usesPaidImageModel\(getStoredSettings\(\)\.imageModel\)\) try \{\n\s+const res = await fetch\("\/api\/ai\/image"/);
++  // 2026-11-28: 유료/외부 분기를 runImageRoute(paid: false면 callPaid를 부르지 않음, externalFallback 시험이 동작 확인)로 옮김 — 연결 모양만 확인
++  const gen = read("src/lib/imageGen.ts");
++  assert.match(gen, /paid: usesPaidImageModel\(settings\.imageModel\)/);
++  assert.match(gen, /callPaid: async \(\): Promise<PaidImageResult> => \{\n\s+const res = await fetch\("\/api\/ai\/image"/);
+   assert.match(read("src/components/SettingsModal.tsx"), /유료 그림 생성을 부르지 않고 바로 무료 렌더러로 그립니다/);
+ });
+diff --git a/ai-webtoon-studio/tests/externalFallback.test.mjs b/ai-webtoon-studio/tests/externalFallback.test.mjs
+new file mode 100644
+index 000000000..117e66b70
+--- /dev/null
++++ b/ai-webtoon-studio/tests/externalFallback.test.mjs
+@@ -0,0 +1,106 @@
++// 무료 대체 그림(외부 pollinations.ai 전송)을 회원이 고른 경우에만 쓰는지(2026-11-28, CC-SNS-01, 주인님 「회원이 고르게 해」)
++// 무료 시험 — 실제 외부 전송·AI 호출 없음. 외부 호출은 가짜 함수로 횟수만 센다.
++import test from "node:test";
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++import { allowsExternalFallback, runImageRoute, safeImageFailureReason, ImageGenerationError } from "../src/lib/aiModels.ts";
++
++const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
++
++function fakes({ paidResult }) {
++  const calls = { paid: 0, external: 0 };
++  return {
++    calls,
++    callPaid: async () => { calls.paid++; return paidResult; },
++    callExternal: async () => { calls.external++; return "data:image/png;base64,EXT"; },
++  };
++}
++
++test("동의 판정: 정확히 true로 저장한 경우만 허용, 없음·옛 설정·문자열·숫자는 거부(기본 꺼짐)", () => {
++  assert.equal(allowsExternalFallback({ allowExternalFallback: true }), true);
++  for (const s of [undefined, null, {}, { allowExternalFallback: false }, { allowExternalFallback: "true" }, { allowExternalFallback: 1 }, { imageModel: "nano-banana-2" }]) {
++    assert.equal(allowsExternalFallback(s), false);
++  }
++});
++
++test("유료 성공: 외부 요청 0회", async () => {
++  const f = fakes({ paidResult: { ok: true, dataUrl: "data:image/png;base64,PAID" } });
++  const out = await runImageRoute({ paid: true, allowFallback: false, ...f });
++  assert.equal(out, "data:image/png;base64,PAID");
++  assert.deepEqual(f.calls, { paid: 1, external: 0 });
++});
++
++test("유료 실패 + 동의 없음: 외부 요청 0회, 안전한 원인으로 실패", async () => {
++  for (const status of [0, 400, 401, 403, 429, 500, 502, 504]) {
++    const f = fakes({ paidResult: { ok: false, status, noKey: false } });
++    await assert.rejects(runImageRoute({ paid: true, allowFallback: false, ...f }), (e) => {
++      assert.ok(e instanceof ImageGenerationError);
++      assert.ok(e.message.includes(safeImageFailureReason({ status })));
++      assert.match(e.message, /설정에서 켠 경우에만/);
++      return true;
++    });
++    assert.deepEqual(f.calls, { paid: 1, external: 0 });
++  }
++});
++
++test("유료 실패 + 동의 있음: 외부 대체 1회, 안전한 원인만 알림", async () => {
++  const f = fakes({ paidResult: { ok: false, status: 429 } });
++  const reasons = [];
++  const out = await runImageRoute({ paid: true, allowFallback: true, ...f, onFallback: (r) => reasons.push(r) });
++  assert.equal(out, "data:image/png;base64,EXT");
++  assert.deepEqual(f.calls, { paid: 1, external: 1 });
++  assert.deepEqual(reasons, [safeImageFailureReason({ status: 429 })]);
++});
++
++test("유료 호출이 예외를 던져도(네트워크) 동의 없으면 외부 0회", async () => {
++  const calls = { external: 0 };
++  await assert.rejects(runImageRoute({
++    paid: true, allowFallback: false,
++    callPaid: async () => { throw new Error("raw upstream body with secret sk-XXXX"); },
++    callExternal: async () => { calls.external++; return "x"; },
++  }), (e) => { assert.doesNotMatch(e.message, /sk-|raw upstream/); return true; });
++  assert.equal(calls.external, 0);
++});
++
++test("「무료 대체 렌더러」 직접 선택: 유료 0회·외부 1회(그 선택이 곧 동의)", async () => {
++  const f = fakes({ paidResult: { ok: true, dataUrl: "x" } });
++  const out = await runImageRoute({ paid: false, allowFallback: false, ...f });
++  assert.equal(out, "data:image/png;base64,EXT");
++  assert.deepEqual(f.calls, { paid: 0, external: 1 });
++});
++
++test("실패 안내: 상태로만 고른 고정 문구 — 서버 원문·컷 설명·키를 넣지 않음", () => {
++  const leak = "프롬프트: 비밀 줄거리 / key AIzaSyXXXX / upstream {\"error\":\"quota\"}";
++  const cases = [{ status: 0 }, { status: 400 }, { status: 400, noKey: true }, { status: 401 }, { status: 403 }, { status: 429 }, { status: 500 }, { status: 502 }, { status: 504 }, { status: 999, error: leak }];
++  for (const c of cases) {
++    const msg = safeImageFailureReason({ ...c, error: leak });
++    assert.ok(msg.length > 0 && msg.length < 120);
++    assert.doesNotMatch(msg, /비밀 줄거리|AIza|upstream|quota|프롬프트:/);
++  }
++  assert.notEqual(safeImageFailureReason({ status: 400, noKey: true }), safeImageFailureReason({ status: 429 }));
++});
++
++test("연결: 외부 주소는 runImageRoute의 callExternal 안에서만 부르고, 동의는 저장된 설정에서 읽는다", () => {
++  const src = read("src/lib/imageGen.ts");
++  assert.match(src, /runImageRoute\(\{/);
++  // v2: 동의는 고정값이 아니라 외부 직전에 지금 계정·지금 설정으로 다시 읽는다(externalFallbackConsentV2.test.mjs가 동작 확인)
++  assert.match(src, /externalAllowed: \(kind\) => externalStillAllowed\(kind, startAccount, getCurrentAccountId\(\), getStoredSettings\(\)\)/);
++  assert.equal((src.match(/image\.pollinations\.ai/g) || []).length, 1);
++  const extStart = src.indexOf("callExternal:");
++  const polIdx = src.indexOf("image.pollinations.ai");
++  assert.ok(extStart > 0 && polIdx > extStart, "외부 주소가 callExternal 안에 있어야 함");
++  assert.doesNotMatch(src, /onFallback\?\.\(data\?\.error/);
++});
++
++test("설정 창: 기본 꺼짐 선택 칸과 전달 대상 안내, 저장 값에 포함", () => {
++  const modal = read("src/components/SettingsModal.tsx");
++  assert.match(modal, /allowExternalFallback/);
++  assert.match(modal, /pollinations\.ai/);
++  assert.match(read("src/lib/storage.ts"), /allowExternalFallback: false/);
++  assert.match(read("src/lib/types.ts"), /allowExternalFallback\?: boolean/);
++});
++
++test("일괄 제작: 실패한 장 수를 세어 알린다(콘솔에만 남기지 않음)", () => {
++  const canvas = read("src/components/WebtoonCanvasSection.tsx");
++  assert.match(canvas, /failCount/);
++});
+diff --git a/ai-webtoon-studio/tests/externalFallbackConsentV2.test.mjs b/ai-webtoon-studio/tests/externalFallbackConsentV2.test.mjs
+new file mode 100644
+index 000000000..9c337550c
+--- /dev/null
++++ b/ai-webtoon-studio/tests/externalFallbackConsentV2.test.mjs
+@@ -0,0 +1,151 @@
++// 외부 대체 동의 v2 — 대기 중 철회·세션 미확인·계정 전환 (2026-11-28, CC-SNS-01, Master msg_c14f3ed45a35)
++// 독립 검수(Codex-mactest msg_e6fadd8fb5ac) 미통과 2건 보완: ① 유료 대기 중 동의를 끄면 외부 0 ② 같은 브라우저에서 계정이 바뀌면 이전 동의·무료 렌더러 선택을 승계하지 않음.
++// 무료 시험 — 실제 외부 전송·AI 호출 없음. 외부 호출은 가짜 함수로 횟수만 센다. 합성 회원 ID만.
++import test from "node:test";
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++
++// storage.ts가 쓰는 브라우저 저장소 대역(시험 안에서만)
++const mem = new Map();
++globalThis.window = globalThis.window ?? {};
++globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
++
++const { runImageRoute, externalStillAllowed, ImageGenerationError } = await import("../src/lib/aiModels.ts");
++const storage = await import("../src/lib/storage.ts");
++const { getStoredSettings, saveStoredSettings, setCurrentAccountId, getCurrentAccountId } = storage;
++
++const A = "aaaaaaaa-1111-4222-8333-444455556666";
++const B = "bbbbbbbb-1111-4222-8333-444455556666";
++const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
++const KEY = "ai_webtoon_studio_settings_v1";
++const reset = () => { mem.clear(); setCurrentAccountId(null); };
++
++/** imageGen.ts와 같은 연결: 시작 계정을 기억하고, 외부 직전에 지금 계정·지금 설정으로 다시 판정 */
++function route({ paidResult, onPaid }) {
++  const calls = { paid: 0, external: 0 };
++  const start = getCurrentAccountId();
++  const settings = getStoredSettings();
++  const p = runImageRoute({
++    paid: settings.imageModel !== "pollinations-flux",
++    externalAllowed: (kind) => externalStillAllowed(kind, start, getCurrentAccountId(), getStoredSettings()),
++    callPaid: async () => { calls.paid++; await onPaid?.(); return paidResult; },
++    callExternal: async () => { calls.external++; return "data:image/png;base64,EXT"; },
++  });
++  return { p, calls };
++}
++
++test("계정 구분 저장: A가 켠 동의는 A에게만, B·계정 미확인에는 꺼짐으로 보인다", () => {
++  reset();
++  setCurrentAccountId(A);
++  saveStoredSettings({ textModel: "gemini-3.8-flash", imageModel: "nano-banana-2", allowExternalFallback: true });
++  assert.equal(getStoredSettings().allowExternalFallback, true);
++  setCurrentAccountId(B);
++  assert.equal(getStoredSettings().allowExternalFallback, false);
++  setCurrentAccountId(null);
++  assert.equal(getStoredSettings().allowExternalFallback, false);
++  setCurrentAccountId(A);
++  assert.equal(getStoredSettings().allowExternalFallback, true, "A로 돌아오면 유지");
++});
++
++test("계정 표시가 없는 예전 저장값의 true(문자열·불리언 모두)는 기본 꺼짐", () => {
++  reset();
++  setCurrentAccountId(A);
++  for (const v of [true, "true"]) {
++    mem.set(KEY, JSON.stringify({ textModel: "gemini-3.8-flash", imageModel: "nano-banana-2", allowExternalFallback: v }));
++    assert.equal(getStoredSettings().allowExternalFallback === true, false, String(v));
++  }
++});
++
++test("다른 계정이 고른 「무료 렌더러 직접 선택」도 승계하지 않는다(B에게는 기본 유료 모델)", () => {
++  reset();
++  setCurrentAccountId(A);
++  saveStoredSettings({ textModel: "gemini-3.8-flash", imageModel: "pollinations-flux", allowExternalFallback: false });
++  assert.equal(getStoredSettings().imageModel, "pollinations-flux");
++  setCurrentAccountId(B);
++  assert.equal(getStoredSettings().imageModel, "nano-banana-2");
++  const { p, calls } = route({ paidResult: { ok: true, dataUrl: "data:image/png;base64,PAID" } });
++  return p.then((out) => { assert.equal(out, "data:image/png;base64,PAID"); assert.deepEqual(calls, { paid: 1, external: 0 }); });
++});
++
++test("현재 계정이 직접 고른 무료 렌더러는 지금처럼 외부 1회(유료 0)", async () => {
++  reset();
++  setCurrentAccountId(A);
++  saveStoredSettings({ textModel: "gemini-3.8-flash", imageModel: "pollinations-flux", allowExternalFallback: false });
++  const { p, calls } = route({ paidResult: { ok: true, dataUrl: "x" } });
++  assert.equal(await p, "data:image/png;base64,EXT");
++  assert.deepEqual(calls, { paid: 0, external: 1 });
++});
++
++test("대기 중 철회: 동의 true로 시작 → 유료 대기 중 false 저장 → 유료 실패 → 외부 0", async () => {
++  reset();
++  setCurrentAccountId(A);
++  saveStoredSettings({ textModel: "gemini-3.8-flash", imageModel: "nano-banana-2", allowExternalFallback: true });
++  const { p, calls } = route({
++    paidResult: { ok: false, status: 429 },
++    onPaid: async () => saveStoredSettings({ ...getStoredSettings(), allowExternalFallback: false }),
++  });
++  await assert.rejects(p, (e) => e instanceof ImageGenerationError);
++  assert.deepEqual(calls, { paid: 1, external: 0 });
++});
++
++test("세션 미확인·로그아웃: 대기 중 현재 계정이 사라지면 외부 0", async () => {
++  reset();
++  setCurrentAccountId(A);
++  saveStoredSettings({ textModel: "gemini-3.8-flash", imageModel: "nano-banana-2", allowExternalFallback: true });
++  const { p, calls } = route({ paidResult: { ok: false, status: 502 }, onPaid: async () => setCurrentAccountId(null) });
++  await assert.rejects(p, (e) => e instanceof ImageGenerationError);
++  assert.equal(calls.external, 0);
++});
++
++test("계정 전환 A→B: 두 계정 모두 동의해 두었어도 A가 시작한 요청은 외부 0", async () => {
++  reset();
++  for (const id of [B, A]) { setCurrentAccountId(id); saveStoredSettings({ textModel: "gemini-3.8-flash", imageModel: "nano-banana-2", allowExternalFallback: true }); }
++  // 저장 키가 하나라 마지막 저장(A)만 남지만, B 쪽도 동의한 상황을 만들기 위해 전환 직후 B로 다시 저장한다
++  setCurrentAccountId(A);
++  const { p, calls } = route({
++    paidResult: { ok: false, status: 500 },
++    onPaid: async () => { setCurrentAccountId(B); saveStoredSettings({ textModel: "gemini-3.8-flash", imageModel: "nano-banana-2", allowExternalFallback: true }); },
++  });
++  await assert.rejects(p, (e) => e instanceof ImageGenerationError);
++  assert.equal(calls.external, 0);
++});
++
++test("무료 렌더러 직접 선택도 대기 없이 외부 직전에 다시 확인: 시작 뒤 계정이 바뀌면 외부 0", async () => {
++  reset();
++  setCurrentAccountId(A);
++  saveStoredSettings({ textModel: "gemini-3.8-flash", imageModel: "pollinations-flux", allowExternalFallback: false });
++  const start = getCurrentAccountId();
++  const s = getStoredSettings();
++  setCurrentAccountId(B);
++  let external = 0;
++  await assert.rejects(runImageRoute({
++    paid: s.imageModel !== "pollinations-flux",
++    externalAllowed: (kind) => externalStillAllowed(kind, start, getCurrentAccountId(), getStoredSettings()),
++    callPaid: async () => ({ ok: true, dataUrl: "x" }),
++    callExternal: async () => { external++; return "x"; },
++  }), (e) => e instanceof ImageGenerationError);
++  assert.equal(external, 0);
++});
++
++test("판정 함수: 시작 계정 없음·다름·동의 없음은 거부, 같은 계정 + 현재 동의만 허용", () => {
++  const on = { imageModel: "nano-banana-2", allowExternalFallback: true };
++  const free = { imageModel: "pollinations-flux" };
++  assert.equal(externalStillAllowed("fallback", A, A, on), true);
++  assert.equal(externalStillAllowed("fallback", A, B, on), false);
++  assert.equal(externalStillAllowed("fallback", null, null, on), false);
++  assert.equal(externalStillAllowed("fallback", A, A, { ...on, allowExternalFallback: false }), false);
++  assert.equal(externalStillAllowed("direct", A, A, free), true);
++  assert.equal(externalStillAllowed("direct", A, A, on), false, "지금은 무료 렌더러를 고르지 않았음");
++  assert.equal(externalStillAllowed("direct", A, B, free), false);
++});
++
++test("연결: 서버 page가 인증 회원 ID를 넘기고, 작업 화면이 현재 계정으로 등록, imageGen은 외부 직전 재확인·로그에 원문 없음", () => {
++  assert.match(read("src/app/page.tsx"), /<StudioWorkspace userEmail=\{[^}]+\} userId=\{user\.id\} \/>/);
++  const ws = read("src/components/StudioWorkspace.tsx");
++  assert.match(ws, /setCurrentAccountId\(userId\)/);
++  assert.match(ws, /setCurrentAccountId\(null\)/);
++  const gen = read("src/lib/imageGen.ts");
++  assert.match(gen, /const startAccount = getCurrentAccountId\(\);/);
++  assert.match(gen, /externalAllowed: \(kind\) => externalStillAllowed\(kind, startAccount, getCurrentAccountId\(\), getStoredSettings\(\)\)/);
++  assert.doesNotMatch(gen, /console\.warn\([^)]*err\)/, "외부 오류 객체(주소·컷 설명이 섞일 수 있음)를 로그에 남기지 않음");
++});

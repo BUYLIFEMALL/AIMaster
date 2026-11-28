@@ -1,0 +1,50 @@
+✔ first link: the issued binding comes back exactly while it is current (462.1187ms)
+✔ relink: issued subject and revision come back after a save, and stop matching when either changes (1409.8077ms)
+Fixture cleanup verified: database and both roles absent by name and OID, zero fixture connections
+✔ consumed, invalidated and expired states return no row (2947.6328ms)
+✔ a revision reserved by an earlier unsaved consumption blocks the new state's binding (813.4513ms)
+✔ approval revocation, re-approval and app generation changes return no row (2443.8103ms)
+✔ another member, non-sandbox modes and malformed inputs return no row (1639.2567ms)
+✖ only the runner may execute; ordinary roles and the approver are refused despite hostile defaults (95.7172ms)
+✔ definition is a fixed-path security definer with exact inputs and no token or key columns (180.1092ms)
+✔ installing the candidate leaves raw tables, policies, schema ACLs and existing functions unchanged (0.1794ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 8
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12262.5729
+
+✖ failing tests:
+
+test at tests\sql\tiktok_pending_state_binding.test.mjs:262:1
+✖ only the runner may execute; ordinary roles and the approver are refused despite hostile defaults (95.7172ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      [
+        'aif_tt_first_link_approver',
+        false
+      ],
+  ...
+        'service_role',
+  +     true
+  -     false
+      ]
+    ]
+  
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-pending-iso/ai-influencer-studio/tests/sql/tiktok_pending_state_binding.test.mjs:266:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'aif_tt_first_link_approver', false ], [ 'aif_tt_first_link_runner', true ], [ 'anon', false ], [ 'authenticated', false ], [ 'service_role', true ] ],
+    expected: [ [ 'aif_tt_first_link_approver', false ], [ 'aif_tt_first_link_runner', true ], [ 'anon', false ], [ 'authenticated', false ], [ 'service_role', false ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

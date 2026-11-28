@@ -1,0 +1,29 @@
+(node:47656) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ unsupported methods terminate before access, state reads, consumption or exchange (25.785ms)
+✔ start requires the fixed endpoint, exact Origin, a verified entitlement and sandbox membership (0.9529ms)
+✔ confirmed issue produces just the fixed 303 and one host-only cookie for the remaining TTL (0.8376ms)
+✔ start response loss or rotation withholds both redirect and cookie without recovering a recorded result (0.8443ms)
+✔ the fixed cross-site callback accepts a missing Origin and expires just the consumed tab cookie (1.173ms)
+✔ a callback never consumes on an incorrect URL, session, stale state or missing nonce (1.7825ms)
+✔ raw duplicate or malformed nonce entries are rejected without deleting or collapsing cookies (1.2942ms)
+✔ confirmed denied or under-scoped callbacks expire only their own cookie and make no exchange (0.8374ms)
+✔ an unconfirmed ordinary consume of a denial keeps its cookie and issues no receipt (0.4287ms)
+✔ a missing or lost consume acknowledgement never produces cookie expiry or an exchange (1.9353ms)
+✔ a concurrent replay preserves cookie scope and only the confirmed consumer can expire or exchange (0.5484ms)
+✔ ordinary and receipt callbacks racing on one pending state can expire only the winning request's cookie (1.181ms)
+✔ uncertain save keeps the fixed response and expires only the already confirmed receipt's tab (2.3022ms)
+✔ rotation before an unconfirmed consume keeps the cookie, rotation after consume expires only that cookie (1.2348ms)
+✔ callback response and logs never expose code, nonce, token, keys or provider diagnostics (0.8381ms)
+(node:47656) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/AIMaster/ai-influencer-studio/src/lib/tiktok/http.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\AIMaster\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 220.7466

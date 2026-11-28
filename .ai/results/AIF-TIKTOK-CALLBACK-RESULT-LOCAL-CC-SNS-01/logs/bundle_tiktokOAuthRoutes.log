@@ -1,0 +1,29 @@
+(node:26984) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ unsupported methods terminate before access, state reads, consumption or exchange (20.6936ms)
+✔ start requires the fixed endpoint, exact Origin, a verified entitlement and sandbox membership (0.6977ms)
+✔ confirmed issue produces just the fixed 303 and one host-only cookie for the remaining TTL (0.6926ms)
+✔ start response loss or rotation withholds both redirect and cookie without recovering a recorded result (0.6799ms)
+✔ the fixed cross-site callback accepts a missing Origin and expires just the consumed tab cookie (0.9855ms)
+✔ a callback never consumes on an incorrect URL, session, stale state or missing nonce (1.6426ms)
+(node:26984) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/src/lib/tiktok/http.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\Administrator\AppData\Local\Temp\claude\79d92c8f8cffe9a2\442ebb35-6bdb-48f3-ab50-8f43e5238014\scratchpad\tt-cbresult-iso\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ raw duplicate or malformed nonce entries are rejected without deleting or collapsing cookies (1.2391ms)
+✔ confirmed denied or under-scoped callbacks expire only their own cookie and make no exchange (0.6217ms)
+✔ an unconfirmed ordinary consume of a denial keeps its cookie and issues no receipt (0.3635ms)
+✔ a missing or lost consume acknowledgement never produces cookie expiry or an exchange (1.9319ms)
+✔ a concurrent replay preserves cookie scope and only the confirmed consumer can expire or exchange (0.9305ms)
+✔ ordinary and receipt callbacks racing on one pending state can expire only the winning request's cookie (1.598ms)
+✔ uncertain save keeps the fixed response and expires only the already confirmed receipt's tab (1.8125ms)
+✔ rotation before an unconfirmed consume keeps the cookie, rotation after consume expires only that cookie (0.966ms)
+✔ callback response and logs never expose code, nonce, token, keys or provider diagnostics (0.689ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 173.7774

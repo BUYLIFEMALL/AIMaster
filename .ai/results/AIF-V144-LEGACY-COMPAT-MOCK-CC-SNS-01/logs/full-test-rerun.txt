@@ -1,0 +1,1806 @@
+(node:40616) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 종료된 모델은 고를 수 없고, 나머지 세 회사 모델은 있다 (2.3774ms)
+✔ Kling 3.0 Standard가 맨 위 추천, MiniMax H3 있음, Seedance 2.0·종료된 fal Veo는 없다 (0.6381ms)
+✔ Kling O3 5초는 2026-11-23 확인한 단가로 계산한다 (0.2036ms)
+✔ 금액을 확인하지 않으면 키도 읽지 않는다 (0.6254ms)
+✔ 목록 밖 모델·길이는 부르지 않는다 (0.5241ms)
+✔ 고른 회사의 본인 키가 없으면 다른 키로 대신하지 않는다 (0.3276ms)
+✔ 남의 사진 경로는 쓰지 않는다 (0.3585ms)
+✔ 저장공간이 모자라면 요금이 나가기 전에 멈춘다 (0.3406ms)
+✔ 기록을 남기지 못하면 업체에 보내지 않고 잠금을 푼다 (3.2331ms)
+✔ 첫 장면 사진을 못 만들면 보내지 않고 잠금을 푼다 (0.8601ms)
+✔ 정상 접수: 세로로 한 번, 작업 번호 저장, 키는 저장하지 않음 (1.099ms)
+✔ 만든 영상 기록과 목록에 원본 사진 id가 남는다 (3.2101ms)
+✔ 영상 기록에 업체로 보낸 프롬프트와 움직임 지시가 남는다 (0.881ms)
+✔ 만드는 중에는 두 번째 요청을 받지 않는다 (0.4973ms)
+✔ 동시에 눌러도 업체에는 한 번 (0.5688ms)
+✔ 확실한 거절은 실패로 남기고 잠금을 푼다 (0.7984ms)
+✔ 접수됐는지 모르면 unknown으로 남기고 다시 보내지 않는다 (1.3954ms)
+✔ 바로 완성돼 돌아오면 바로 저장한다 (0.7287ms)
+✔ 상태 확인으로 완성되면 저장하고 잠금을 푼다 (0.8556ms)
+✔ 확인 중 일시 오류는 계속 만드는 중 (0.9835ms)
+✔ 업체가 만들지 못했다고 답하면 실패 (2.1952ms)
+✔ 완성본 저장이 실패하면 다음 확인 때 다시 받는다(다시 만들지 않음) (0.82ms)
+✔ 접수 중 서버가 꺼졌으면 6분 뒤 unknown (0.5688ms)
+✔ 회원이 기다리기를 그만두면 잠금만 푼다 (0.5355ms)
+✔ 기록 없이 남은 잠금은 6분 뒤 목록에서 풀린다 (0.3421ms)
+✔ 목록은 완성 영상 주소만 주고 업체 작업 정보는 주지 않는다 (0.8406ms)
+✔ 일반 회원은 30일이 지난 영상이 지워진다 (0.5958ms)
+✔ 보관 예외 회원·예외 확인 실패는 지우지 않는다 (1.2031ms)
+✔ 만드는 중에는 삭제 거절, 끝나면 본인 파일 삭제 (0.7902ms)
+✔ 번호 모양이 아니면 어떤 파일도 건드리지 않는다 (0.1632ms)
+✔ 고른 모델 저장 → 읽기, 목록 밖은 거절 (0.3504ms)
+✔ 기본 영상 모델은 Kling 3.0이고 목록 맨 앞, 다른 모델도 고를 수 있다 (5.2987ms)
+(node:40616) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/video/aiVideo.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 첫 장면은 1080×1920 JPEG (667.4572ms)
+(node:34672) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 참고 사진은 얼굴 → 장소 → 상품 순서로 모으고, 상품은 광고 모드일 때만, 같은 상품 사진은 한 번만 (3.4811ms)
+✔ 생성 요청의 글자 설정: 사진 칸 4개만 빠지고 나머지는 그대로, 원본은 바뀌지 않는다 (0.41ms)
+✔ 새 생성 한 번: 번호 없는 사진을 순서대로 올리고 → 번호로 생성 1회 → 결과 받기 1회. 본문에 사진 칸·base64가 없다 (44.8569ms)
+✔ 번호 기억: 같은 사진으로 다시 생성하면 다시 올리지 않고, 사진이 바뀐 칸만 새로 올린다. 역할이 다르면 같은 사진이어도 따로 올린다 (10.6263ms)
+✔ 올리기 실패·불명·한도 초과: 생성을 시작하지 않고, 다시 올리지 않고, 그 번호를 기억하지 않는다 (4.712ms)
+✔ 모드 어긋남(새 경로가 「꺼짐」 404): 고정 안내로 끝 — 기존 생성 경로로 넘어가지 않고 다시 보내지 않는다 (5.8204ms)
+✔ 생성 응답 — 저장 불명·안 됨: 응답에 실린 이미지를 그대로 돌려주고, 번호가 있어도 조회·결과 받기를 하지 않는다 (1.3614ms)
+✔ 생성 응답 — 422 이미지 생략: 고정 안내와 (있으면) 번호. 스스로 조회하지 않는다 (1.1305ms)
+✔ 생성 응답 — 오류: 서버의 고정 문구를 쓰고 다시 생성하지 않는다. 응답을 못 읽으면 「차감됐을 수 있다」 안내 (2.5079ms)
+✔ 참고 자산을 더 쓸 수 없다는 응답: 그 요청에 쓴 번호의 기억을 지운다 — 다시 올려 다시 생성하지는 않는다. 일시 오류는 기억을 지우지 않는다 (9.4518ms)
+✔ 결과 받기: 자격 증명 없이·캐시 없이·리다이렉트 금지·리퍼러 없이 한 번. 형식은 받은 바이트의 서명으로 정한다 (2.5013ms)
+✔ 결과 받기 실패: 저장은 확인됐으므로 번호와 「다시 불러오기」 안내만 — 스스로 조회·재시도하지 않는다 (8.8516ms)
+✔ 결과 받기 상한: 실제로 받은 바이트를 세어 상한을 넘는 순간 끊는다(끝없는 응답·끝나지 않는 cancel·거짓 길이 머리말) (35.3569ms)
+(node:34672) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/assets/clientFlow.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 취소 — 올리는 중 신호가 끊기면: 그 번호를 기억하지 않고, 다음 올리기·생성을 시작하지 않는다(사진이 바뀌었거나 화면을 떠난 경우) (30.0721ms)
+✔ 취소 — 생성 응답 대기 중·결과 받는 중에 끊기면: 결과를 돌려주지 않는다(늦게 온 결과·오류는 버린다). 이미 나간 생성은 다시 보내지 않는다 (90.6822ms)
+✔ 다시 받기: 한 번 부르면 조회 1회 + (준비됐으면) 결과 받기 1회. 스스로 되풀이하지 않는다 (15.6533ms)
+✔ 서명 주소 판정: 우리 저장소의 그 번호의 생성 원본 주소만 받는다 (0.3677ms)
+✔ 불변: 어떤 사례에서도 생성은 최대 1회·결과 받기는 최대 1회이고, 기존 생성 경로를 부르지 않으며, 결과·기억에 서명 주소가 남지 않는다 (8.3338ms)
+✔ 유한 대기 — 올리기: 응답이 오지 않거나 본문이 멈추면 상한 뒤 그만둔다. 생성 0, 번호 미기억, 다시 올리지 않는다. 늦게 온 응답은 버린다 (661.6987ms)
+✔ 유한 대기 — 생성: 화면의 대기 상한은 서버 예산(300초)보다 길고, 지나면 「결과·차감 불명」으로 끝난다. 다시 보내지 않고 늦은 결과는 버린다 (664.9586ms)
+✔ 유한 대기 — 결과 받기·다시 받기: 멈추면 상한 뒤 「다시 불러오기」 상태로 끝난다(끝나지 않는 cancel에도). 스스로 다시 받지 않는다 (529.137ms)
+✔ API 응답도 스트림으로 상한까지만 읽는다: 너무 큰 응답·끝없는 응답·스트림 없는 응답은 쓰지 않고, res.json()을 부르지 않는다 (60.6501ms)
+✔ 사진 기억 정리: 생성을 시작할 때 지금 칸에 있는 사진의 번호만 남는다 — 바꾸거나 뺀 사진의 번호는 지워지고 되살아나지 않는다 (43.3917ms)
+✔ 같은 상품 사진: 칸 수와 순서를 지켜 칸마다 따로 올리고 서로 다른 번호를 보낸다. 다시 생성하면 다시 올리지 않는다 (3.9959ms)
+✔ 세션 — 결과 사본: 받은 결과를 blob 주소로 보여 주고, 새 생성·다른 결과로 교체·종료 때 앞 주소를 해제한다. 살아 있는 주소는 최대 하나 (11.0516ms)
+✔ 세션 — 중복 생성 방지: 진행 중에 다시 누르면 시작하지 않는다(요청 0). 생성 요청이 나간 뒤에는 잠금이 걸린다 (33.8739ms)
+✔ 세션 — 사진이 바뀜: 올리는 중이면 취소하고 늦은 번호·결과를 버린다(생성 0). 생성 요청이 나간 뒤에는 취소하지 않는다 (61.27ms)
+✔ 세션 — 이탈·계정 변경: 진행 중 요청을 취소하고, 늦게 끝난 결과는 세대가 달라 적용되지 않는다(주소 발급 0) (150.8467ms)
+✔ 세션 — 사본 주소 해제의 나머지 경우: 다시 받기로 사본을 바꾸면 앞 주소를 해제하고, 새 생성이 실패·보류로 끝나면 앞 결과의 사본을 들고 있지 않는다 (15.2764ms)
+✔ 세션 — 다시 불러오기: 누를 때마다 조회 한 번. 사본이 없던 결과를 받아 오면 주소를 만들고, 번호가 없으면 요청하지 않는다 (5.4435ms)
+✔ 올리기 전체 상한(가짜 시계): 여러 장을 올리는 동안 합계 시간이 지나면 남은 사진을 보내지 않고 생성하지 않는다 (2.5383ms)
+✔ 단계 알림: 올리는 중 → 생성 요청을 보냄 → 결과를 받는 중 순서로 알리고, 알림이 던져도 흐름은 계속된다 (2.0921ms)
+✔ 사진 잠금: 생성 요청이 나간 동안에는 참고 사진 칸의 변경만 되돌리고 그 밖의 칸은 받는다. 잠금이 아니면 그대로 (0.3798ms)
+✔ 화면 소스 형태(실행이 아니라 글자 확인): 기존 경로 호출은 그대로 한 곳이고, 새 흐름은 assetFlow일 때만 타며, 화면에 서명 주소·자산 경로 글자가 없다 (7.4964ms)
+✔ 화면 순서 — 정상: 생성 → 캡션(글자 설정만) → 독립 축소본. 히스토리에 쓰는 값은 임시 주소가 아니라 data URL이다 (8.9588ms)
+✔ 화면 순서 — 응답 종류: 사본 없음(pending)은 축소본을 만들지 않고, 응답에 실린 이미지(inline)는 그 이미지로 축소본을 만든다. 실패는 캡션·축소본 요청 0 (32.4556ms)
+✔ 화면 순서 — 늦은 캡션: 캡션을 기다리는 동안 화면을 떠나거나(계정 전환) 작업이 바뀌면 화면에 적용하지 않고 축소본 요청도 시작하지 않는다 (274.1901ms)
+✔ 작업 표지: stamp는 취소·새 생성·다시 받기·종료 때 바뀌고, 그대로면 isCurrent가 참이다 (2.2426ms)
+✔ 계정 경계 — A → B: A의 화면 범위가 끝나면 늦게 온 A의 히스토리 목록을 적용하지 않는다. B의 범위는 B의 목록만 적용한다 (44.0787ms)
+✔ 계정 경계 — 뒤따르는 쓰기: A의 예전 브라우저 히스토리를 옮기는 도중 계정이 바뀌면 남은 건을 보내지 않는다(B 이름으로 저장되지 않게). 브라우저 저장도 지우지 않는다 (180.7038ms)
+✔ 계정 경계 — 늦은 생성 결과: A의 세션이 끝난 뒤 도착한 결과는 적용되지 않고, 캡션·축소본(히스토리의 재료) 요청도 시작하지 않는다. B의 세션에는 A의 번호가 없다 (32.5431ms)
+✔ 처리되지 않은 거부가 하나도 없다 (90.0227ms)
+(node:20548) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/assets/paths.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 상수: 버킷·종류·확장자·상한이 계약(§18-3·R1-3)과 같다 (1.7779ms)
+✔ buildAssetPath: 회원/종류/자산.확장자 — 회원 ID가 맨 앞 (0.6816ms)
+✔ buildAssetPath: 잘못된 입력은 예외(회원 입력을 경로에 그대로 넣지 않음) (0.5791ms)
+✔ parseAssetPath: 규칙 밖 경로는 null (0.3571ms)
+✔ pathBelongsTo: 소유자 경계 (1.3821ms)
+✔ checkAssetBytes: kind별 상한 분리(ref 1MiB·generated 20MiB), 0·음수·비정수 거절 (0.4943ms)
+✔ extForMime·estimatedGeneratedBytes (0.2754ms)
+✔ isCanonicalUuid: 소문자 36자만 (0.1985ms)
+(node:34508) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 운영 상수는 off (0.9942ms)
+✔ 실제 라우트: 권한 없음 → 기존 상태·문구 그대로, 관리자 클라이언트 0, no-store (6.9425ms)
+✔ 실제 라우트(off): 로그인 회원도 404 ASSET_FEATURE_OFF — 머리글로 켤 수 없고 자산용 DB·저장소 0 (7.0452ms)
+✔ off 명시 주입: 조회 의존성 생성 0 (1.9151ms)
+✔ shadow: 권한이 먼저 — 권한 없으면 조회 0 (0.337ms)
+✔ shadow: id가 표준 UUID가 아니면 404, 조회 0 (0.9209ms)
+✔ shadow: 정상 ready → 본인 id+uid로 조회, 짧은 서명 URL, no-store, 행의 path·object_id·user_id 필드는 응답에 싣지 않음(서명 URL 문자열 안의 경로는 별개) (1.0234ms)
+✔ shadow: 본인 행이 없거나(타 회원 포함) 응답 행의 소유·id가 다르면 같은 404, 서명 0 (0.3203ms)
+✔ shadow: 행 조회 오류·던짐·모양 이상 → 503(없음으로 단정하지 않음), 서명 0 (1.4139ms)
+✔ shadow: 경로·버킷·객체 id가 계약과 다르면 503, 서명 0 (1.3028ms)
+✔ shadow: reserved·unknown은 「확인 중」(202) — 서명·재생성·재업로드·자동 실행 0 (0.2588ms)
+✔ shadow: failed·missing·expired는 구분된 404, 서명 0 (0.2216ms)
+✔ shadow: 서명 실패(404·400·오류·던짐·모양 이상·http 주소) → 503, 삭제·보관 만료로 단정하지 않고 상태를 쓰지 않음 (3.889ms)
+✔ shadow: 서명 URL은 기대하는 저장소 주소의 서명 경로일 때만 돌려준다(다른 호스트·다른 경로·깨진 주소·기대 주소 미설정 → 503) (1.6957ms)
+✔ shadow: 서명 URL은 요청한 버킷·경로와 정확히 같아야 한다(READ-F01: 다른 버킷·타 회원·다른 자산·임의 경로·깨진 인코딩·token 이상 → 503) (0.9089ms)
+✔ shadow: 조회 의존성이 없거나 만들다 실패하면 503 (0.2748ms)
+✔ 로그: 어떤 경로에서도 경로·토큰·오류 원문을 기록하지 않는다 (4.0852ms)
+(node:34508) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/app/api/aif/assets/%5Bid%5D/route.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22788) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 기간 지난 일반 회원 원본: 만료 → 예약 → 같은 토큰 재확인 → deleting → remove 1회 → 확인 deleted → 측정 (6.8341ms)
+✔ 기간이 지나지 않은 원본·정확히 경계인 원본은 건드리지 않는다(코드에 30이 없다 — 정책 값만 따른다) (1.7708ms)
+✔ 보호 회원 목록을 읽지 못하면 회차 전체를 시작하지 않는다(목록·판정·삭제 0) (0.9462ms)
+✔ 보호 회원(연장·무기한·관리자 지정)의 원본은 대상이 아니다 (0.8693ms)
+✔ 이미 expired인 자산의 회원이 보호 대상이 되면 ready로 복원하고 지우지 않는다(묶음 B) (0.9925ms)
+✔ 삭제 직전 등급 변경: 예약 뒤 재확인에서 복원되면 예약은 cancelled, remove 0 (0.9023ms)
+✔ 재확인이 expired가 아니면(판정 불가·호출 오류·모르는 값) 삭제하지 않고 우리 토큰으로 cancelled를 시도한다 (3.7152ms)
+✔ deleting 커밋이 정확히 true가 아니면 remove 0(토큰 교체·오류·응답 모양 이상) (2.3419ms)
+✔ 예약 실패(사용 중·다른 실행이 쥠·오류·UUID 아님)면 삭제 0 (1.067ms)
+✔ 오래 멈춘 claimed: 1시간이 안 됐으면 busy, 넘었으면 취소 뒤 새 토큰으로 진행하고 옛 토큰은 통하지 않는다 (0.8841ms)
+✔ 지연 DELETE: remove가 오류·성공 무엇을 답하든 객체가 남아 있으면 delete_unknown — 재삭제 0, 복원 0, 다음 회차는 확인만 (4.2953ms)
+✔ remove가 오류를 답했어도 실제로 지워졌으면 deleted(응답으로 판정하지 않는다) (0.6496ms)
+✔ 같은 경로에 다른 객체가 있으면 mismatch — delete_unknown 유지, 재삭제 0 (0.7095ms)
+✔ 삭제 확인 호출이 실패하면 delete_unknown 표시를 한 번 시도하고, 다음 회차에 확인으로 이어 간다 (0.9013ms)
+✔ 확인이 denied(우리 것이 아님)면 아무것도 바꾸지 않고 멈춘다 (0.6032ms)
+✔ 측정 갱신이 실패해도 삭제 결과는 그대로이고 회차는 끝까지 간다 (0.9906ms)
+✔ 객체가 없거나 다른 객체·생성 시각 없음·이상한 정책 값·프로필 없음이면 만료시키지 않는다 (1.2696ms)
+✔ 확정이 늦어도(finalize 지연) 기산은 객체 생성 시각이다 — 자산 행이 방금 만들어졌어도 객체가 오래됐으면 대상 (0.7944ms)
+✔ 잘못된 행(다른 회원 경로·다른 버킷·비표준 id·ready 아님·예약 모양 이상)은 DB 함수도 부르지 않는다 (1.8521ms)
+✔ 삭제 진입이 5회에 이른 예약은 더 시도하지 않는다 (0.645ms)
+✔ 한 회차는 최대 100건, 세 묶음에 공정하게 나눈다 (32.6899ms)
+✔ 시간 예산을 넘기면 새 항목을 시작하지 않는다(진행 중이던 삭제는 끝까지) (1.0117ms)
+✔ 한 묶음의 목록을 읽지 못해도 나머지 묶음은 진행한다 (8.6643ms)
+✔ 결과에는 건수와 코드만 있다 — 경로·회원 id·토큰·오류 원문 0 (0.7302ms)
+✔ 기본 한도: 호출당 상한 < 항목 진입 한도 < 회차 마감 < 라우트 한도 300초 (0.1446ms)
+(node:22788) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/assets/retention.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 보호 회원 목록 응답이 오지 않으면 유한 시간 안에 회차를 중단한다(목록·판정·삭제 0) (57.9284ms)
+✔ 목록 조회 응답이 오지 않으면 그 뒤로 아무것도 시작하지 않는다 (46.5064ms)
+✔ 만료 판정 응답이 오지 않으면 그 자산과 뒤 항목 모두 멈춘다(remove 0, 뒤 항목 호출 0) (32.6482ms)
+✔ 예약(claim) 응답이 늦으면: 더 진행하지 않는다 — 나중에 커밋돼 claimed로 남아도 remove 0, 다음 회차는 busy (192.8841ms)
+✔ 삭제 직전 재확인 응답이 오지 않으면: remove 0, 취소 시도도 0(현재 상태 보존) (42.7771ms)
+✔ deleting 커밋 응답이 늦으면: remove 0 — 나중에 커밋돼 deleting으로 남고, 다음 회차는 확인만 한다(재삭제 0) (185.7399ms)
+✔ remove 응답이 오지 않으면: 성공·실패를 단정하지 않고 재삭제 0, 남은 시간으로 확인 한 번, 뒤 항목 중단 (41.8744ms)
+✔ remove가 늦게 성공한 경우: 대기 초과 뒤의 확인은 그때 본 대로만 판정하고, 늦은 응답은 버린다 (200.3004ms)
+✔ remove 대기에서 회차 마감이 끝나면: 확인 요청도 새로 보내지 않고 다음 회차로 넘긴다 (41.0113ms)
+✔ 진입 전 확인을 통과했어도 deleting 커밋 도중 시간이 사라지면(시계 급변): remove를 시작하지 않고 「미전송」으로 센다 (6.597ms)
+✔ 삭제 확인 응답이 오지 않으면: 불명 표시 시도도 하지 않는다(deleting 보존) — 다음 회차가 확인한다 (41.0587ms)
+✔ 확인만 하는 묶음에서 응답이 오지 않으면: 상태 보존, 뒤 항목 중단, 새 삭제 0 (66.7746ms)
+✔ 측정 응답이 오지 않아도 삭제 결과는 그대로이고 남은 측정은 시작하지 않는다 (41.2329ms)
+✔ 대기를 그만둔 뒤 늦게 거절되는 요청은 조용히 버려진다(처리되지 않은 거절 0, 결과는 한 번만) (406.7625ms)
+✔ 한도 안에 오류로 끝나는 호출은 예전과 같다(대기 초과로 세지 않고 회차를 멈추지 않는다) (1.0647ms)
+✔ 진입 전 시간 확인 — 경계: 남은 시간이 상한 × 3과 같으면 진행, 1 모자라면 들어가지 않는다 (1.5027ms)
+✔ 진입 전 시간 확인 — 취소 결과가 불명이면 이 회차의 추가 호출 0(remove 0, delete_failed 0, 취소 재시도 0) (46.6144ms)
+✔ 진입 전 시간 확인 — 이어 하기 묶음도 같다. 확인만 하는 묶음은 영향을 받지 않는다 (1.3347ms)
+✔ 묶음 D: 순서는 C → D → B → A, 모든 회원(보호 회원 포함)의 객체 없는 ready를 missing으로 — 저장소 remove 0 (1.0657ms)
+✔ 묶음 D: remove·삭제 예약·deleting 표시가 전혀 없다(D만 있는 회차) (0.7038ms)
+✔ 묶음 D: 상한 셋은 서로 다르다 — 훑는 창 500, 돌려받는 후보 최대 100, 판정은 회차 상한을 나눠 쓴 몫만 (27.3047ms)
+✔ 묶음 D: missing으로 세는 것은 DB가 정확히 missing을 돌려줬을 때뿐 — 그 밖은 present·other_object·busy·skip·미확정으로 나눠 센다 (11.1991ms)
+✔ 묶음 D: 훑기 응답이 이상하거나 함수가 적용돼 있지 않으면 D만 건너뛴다 — 판정 0, 다른 묶음은 진행 (9.1831ms)
+✔ 묶음 D: 훑기·판정 응답이 오지 않으면 회차를 멈춘다 — 전이됐다고 세지 않고, 늦게 커밋돼도 추가 호출 0 (247.8428ms)
+✔ 묶음 D와 삭제 흐름의 분리: 새 삭제가 중단돼도 D는 처리되고, missing 자산의 보류된 예약은 이어 하기에서 빠진다 (2.161ms)
+✔ 삭제 확인(C) 앞 몫 뒤에 새 항목 시간 예산이 지났으면 훑기(쓰기)를 시작하지 않는다 — 회차 마감 전이어도 (42.5465ms)
+✔ 후보도 신규 묶음에서 다시 확인한다 — 훑은 뒤 객체가 돌아왔거나 D 몫에서 밀린 자산을 미리 빼지 않는다 (5.9709ms)
+✔ 오래된 유령 행이 신규 목록 앞자리를 차지하면 진짜 대상은 늦어진다 — D가 회차를 거치며 풀 뿐 시한은 보장하지 않는다 (8.1341ms)
+✔ 삭제 확인(C)이 먼저다 — 앞 몫 25건은 훑기·다른 목록 조회보다 앞에서 확인되고, 훑기가 멈춰도 그만큼은 끝나 있다 (114.1334ms)
+✔ 묶음 D: 결과에는 건수만 있다(자산·회원 id 0) (0.6878ms)
+✔ 인증: Authorization: Bearer <비밀값> 한 가지만. 비밀값이 없거나 짧으면 모든 요청 거절 (0.3766ms)
+✔ off: 인증 뒤 skipped만 — 의존성을 만들지도 부르지도 않는다. 인증 실패가 먼저다 (0.3884ms)
+✔ shadow: 의존성을 만들지 못하면 503, 보호 목록 불명이면 503과 코드, 정상이면 건수 (0.7135ms)
+✔ 실제 라우트: 운영 상수는 off — 인증 없으면 401, 인증되면 skipped, 관리자 클라이언트 생성 0. 주소의 ?secret= 은 받지 않는다 (243.4772ms)
+✔ 실제 라우트 소스: 이어 하기 목록은 DB 조건 parked_at is null을 정렬·limit 앞에 두고, 훑기는 후속 migration의 함수를 부른다 (1.4375ms)
+✔ SQL 초안(미적용) 정적 확인: 만료 상태·용량 가산·전이 제거·기산 조회·서비스 전용 권한 (2.9911ms)
+(node:40516) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/assets/saveNotice.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 세 값만 안내로 바뀐다: true → 보관함, false → 보관 안 됨, "unknown" → 확인 못 함 (1.6493ms)
+✔ 저장 결과가 실리지 않은 응답은 null — 저장 기능 off·옛 응답에서 화면이 달라지지 않는다 (0.3327ms)
+✔ 세 값 밖의 값은 성공으로 추정하지 않는다(null) (0.2524ms)
+✔ 성공 안내는 정확히 true일 때만 나온다 — 시간 초과·불명은 실패로도 성공으로도 단정하지 않는다 (0.4305ms)
+✔ 안내에는 고정 문구만 나간다 — 자산 id·코드·오류 원문이 섞이지 않는다 (0.5324ms)
+✔ 입력을 바꾸지 않고, 같은 입력에는 같은 결과를 낸다 (0.217ms)
+✔ 서버가 실제로 싣는 값의 집합과 맞는다: generation.ts는 저장 결과를 true·false·"unknown"으로만 싣는다 (0.2195ms)
+✔ 결과 화면: 안내는 저장 결과가 있고 로딩이 아닐 때만 그려지고, 문구 말고는 아무 동작도 없다 (0.4341ms)
+✔ 결과 화면: 내려받기·캡션 복사 동작은 저장 안내와 무관하게 그대로다 (0.2546ms)
+✔ 생성 화면: 저장 결과는 생성 응답에서 한 번 읽을 뿐이고, 자산 조회·폴링·재생성을 시작하지 않는다 (0.7149ms)
+✔ 생성 화면: 저장 결과와 상관없이 생성 결과·캡션·히스토리 기록 흐름은 그대로 이어진다 (0.2965ms)
+(node:36116) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 운영 상수는 off이고, 실제 라우트는 권한 확인 뒤 404 — 본문을 읽지 않고 관리자 클라이언트·저장 호출이 없다 (35.3132ms)
+✔ 실제 라우트: 권한 없음 → 그 상태·문구 그대로, 이후 호출 0 (2.4579ms)
+✔ off를 명시 주입: 권한이 있어도 404, 의존성 생성 0·본문 미독 (0.6562ms)
+✔ shadow: 권한 거절이 먼저 — 본문·의존성에 닿지 않는다 (0.5691ms)
+(node:36116) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/app/api/aif/assets/route.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ shadow 정상: 예약 → 업로드(덮어쓰기 금지) → 확정, 응답은 자산 번호와 저장됨뿐 (5.6075ms)
+✔ 세 종류·네 형식이 각자의 kind·MIME·확장자로 저장된다 (5.9059ms)
+✔ 본문: 2MiB 초과(선언·실제 스트림)·깨진 JSON·객체가 아닌 본문 → RPC·업로드 0 (12.5989ms)
+✔ kind: generated·모르는 값·없음·다른 형 → 400, RPC·업로드 0 (1.8042ms)
+✔ 사진 형식: 선언 MIME과 실제 서명이 다르거나 허용 밖이면 400 — 예약·업로드 0 (5.9587ms)
+✔ 사진 크기: 디코딩 바이트 정확히 1MiB는 통과, 1MiB + 1바이트는 400(예약·업로드 0) (43.0579ms)
+✔ 의존성을 만들지 못하면 503 — 저장 호출 0 (1.3191ms)
+✔ 예약이 한도 초과 → 507, 업로드 0 (4.0478ms)
+✔ 예약 실패·응답 모양 이상 → 503, 업로드 0·abort 0(자산 번호를 모른다) (9.3288ms)
+✔ 예약이 준 경로가 계약과 다르면 abort 1회, 업로드 0, 503 (6.0571ms)
+✔ 업로드 오류·던짐·중복 경로 거절·응답 모양 이상 → 200 불명, abort·재업로드·삭제 0, 대조 1회(기대 id 없음) (31.0139ms)
+✔ 확정: ready면 저장됨, 알려진 다른 상태면 불명(대조 0), 응답 불명이면 같은 객체 id로 대조 1회 (23.3179ms)
+✔ 소유권: 본문에 다른 회원 id·경로·자산 id·크기·해시를 넣어도 무시된다 — 세션의 회원으로만, 서버가 계산한 값으로만 저장 (11.3411ms)
+✔ 같은 사진을 다시 올리면 새 예약이 한 번 더 생긴다(중복을 합치지 않는다 — 계약대로). 한 요청 안의 자동 재전송은 없다 (2.6399ms)
+✔ 응답 모양: 성공·불명·실패 어디에도 경로·버킷·객체 id·해시·오류 원문이 없다 (4.8968ms)
+✔ verifyReferenceBytes: 선언 MIME과 서명이 맞을 때만, 1MiB 이하, 서버 SHA-256 (18.9172ms)
+✔ saveReferenceImage: 참고 이미지 종류만 받는다 — generated·모르는 값은 RPC 0으로 거절 (0.7621ms)
+✔ 생성 원본 저장은 그대로다: 같은 뼈대를 쓰지만 kind는 generated, 1MiB를 넘는 사진도 받는다 (2.9062ms)
+(node:30600) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:30600) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/assets/store.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ verifyGeneratedBytes: 실제 서명 PNG·JPEG·WebP만, 20MiB 이하, SHA-256 계산 (31.8417ms)
+✔ 기존 참고 이미지 검사는 그대로(1MiB 상한·동작 불변), 새 export는 형식만 판정 (3.4339ms)
+✔ decodeGeneratedDataUrl: 엄격한 base64만 (1.1969ms)
+✔ 정상: reserve → upload(upsert false, 실제 MIME) → finalize(응답 객체 id) → 저장됨 (4.129ms)
+✔ reserve 전 로컬 검증 실패: RPC 0·업로드 0 (0.6172ms)
+✔ reserve 거절·오류·던짐·이상한 모양: 업로드 0, 저장 안 됨(성공 단정 0) (4.9245ms)
+✔ reserve 후 원격 미전송이 확정된 경우에만 abort_local: 예약 경로가 계약과 다름 (2.3816ms)
+✔ 업로드 시작 뒤 실패(오류·중복 경로·시간 초과 던짐·id 없음·경로 불일치·이상한 모양): unknown 유지, abort·삭제·재업로드 0 (4.4328ms)
+✔ finalize가 알려진 상태로 ready가 아니라고 답함(unknown·삭제 진행·INVALID_STATE·NOT_FOUND): 불명, 대조 0 (1.6618ms)
+✔ finalize 응답 불명(오류·던짐·모르는 값): 같은 객체 id로 대조 1회 — ready면 저장됨, 아니면 불명 (14.7642ms)
+✔ reserve·precheck 응답은 정확히 1행 배열만 인정(0행·2행·객체·null·원시값은 성공 단정 0) (2.2087ms)
+✔ 어떤 경우에도 던지지 않는다(생성 결과 반환을 막지 않음) (4.0555ms)
+✔ precheckGenerated: 화질별 예상 크기로 조회, denied만 막음, 확인 불가는 unavailable (0.8499ms)
+✔ 진행 신호: 주지 않거나 비어 있으면(또는 멈추지 않으면) 결과와 호출 순서가 예전과 완전히 같다 (21.7526ms)
+✔ 진행 신호 onReserved: 검증된 본인 예약 번호를 확보한 직후(업로드 전) 한 번만 — 번호·경로가 계약과 다르면 부르지 않는다 (2.1557ms)
+✔ 진행 신호 shouldStop: 멈추라는 신호 뒤에는 다음 쓰기(예약·해제·업로드·확정·대조)를 시작하지 않는다 — 이미 보낸 쓰기의 결과는 그대로 쓴다 (2.8484ms)
+(node:2976) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:2976) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/platformPosts.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ blogPhotoPath: 회원 폴더 아래 aif-blog/<기록 번호>.<확장자>, 잘못된 입력은 null (1.3366ms)
+✔ postRowExpired: 사진 없는 줄은 예전과 같다(30일, 예약·게시 중은 지우지 않음) (1.9484ms)
+✔ postRowExpired: 구글 블로그 사진 줄 — 발행은 발행일+1년, 예약은 예약 시각+1년, 그 밖은 30일 (0.4966ms)
+✔ 발행: 구글 블로그는 초안이 아닐 때 사진을 공개 저장소에 올려 본문 맨 위에 넣고, 경로를 기록에 남긴다 (2.0744ms)
+✔ 정리: 지울 줄의 사진을 먼저 지우고, 사진 지우기에 실패한 줄은 남긴다 (1.802ms)
+✔ 화면 안내: 구글 블로그도 사진을 함께 올리고, 초안에는 사진이 들어가지 않는다고 알린다 (1.9155ms)
+(node:49440) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:49440) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/blog/blogRules.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 본문 글을 문단 HTML로, 특수문자는 막고 이미지는 https만 맨 위에 (1.2124ms)
+✔ 요청 검사: 플랫폼·방식·제목·본문·예약 시각 (4.3702ms)
+✔ 결과 기록 상태: 바로 발행=게시됨, 예약=예약됨(공식 예약), 초안=기록 안 함 (0.2191ms)
+✔ 같은 곳에 5분 안에 「게시 중」이 있으면 새로 보내지 않는다 (0.4224ms)
+✔ 주간 그래프에 블로그(워드프레스+구글 블로그) 칸 (23.9515ms)
+(node:41460) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:41460) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/blogSend.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 공용 규약 사본은 기준(ai-auto-blog)과 바이트까지 같다 (9.1374ms)
+✔ 받는 주소와 정확한 출처: 네이버·티스토리 /write/import (2.6169ms)
+✔ 보내기 전 검사: 받는 쪽과 같은 규칙(제목 1~200자, 본문 100~50,000자) (20.0158ms)
+✔ 준비 신호: 연 창·정확한 출처·약속한 모양일 때만 참 (0.2526ms)
+✔ 화면: noopener 없이 열고, 준비 신호 뒤 정확한 출처로 1회만 보내며, 30초 대기를 둔다 (1.9206ms)
+✔ 클립보드(2026-11-24 주인님 「클립보드 자동 복사 빼는 개선 진행해」): 보내기 때 자동 복사 없음, 실패했을 때만 「제목·본문 복사」 버튼 (1.3807ms)
+(node:28252) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 설명 모드는 회원 본인 키로 설명만 전달해 미리보기 한 장을 돌려준다 (10.9178ms)
+✔ 설명 모드는 사전 옵션만으로도 생성하고, 옵션과 직접 설명을 함께 지시문에 넣는다 (8.2542ms)
+✔ 외형 옵션 전부 — 표정·포즈·피부 텍스처도 받아 넣고, 포즈를 고르면 넓게 잡는다 (4.0946ms)
+✔ 사전 옵션은 목록 안의 값만 받고, 옵션도 설명도 없으면 유료 생성 0 (10.8093ms)
+✔ 참고 모드는 gemini의 선택 모델·회원 키·사진을 전달한다 (0.8905ms)
+✔ gemini 회원 키가 없으면 다른 키 조회와 생성 전에 거절한다 (0.8897ms)
+✔ 참고 모드는 openai의 선택 모델·회원 키·사진을 전달한다 (0.7626ms)
+✔ openai 회원 키가 없으면 다른 키 조회와 생성 전에 거절한다 (0.7294ms)
+✔ 참고 모드는 replicate의 선택 모델·회원 키·사진을 전달한다 (0.8698ms)
+✔ replicate 회원 키가 없으면 다른 키 조회와 생성 전에 거절한다 (0.7767ms)
+✔ 참고 모드는 fal의 선택 모델·회원 키·사진을 전달한다 (0.7487ms)
+✔ fal 회원 키가 없으면 다른 키 조회와 생성 전에 거절한다 (0.6009ms)
+✔ 권한·모드·설명·참고 이미지·요청 크기 검증에서 유료 생성을 막는다 (16.8853ms)
+✔ 두 모드 모두 저장 한도 부족을 확인하면 외부 생성을 시작하지 않는다 (1.0275ms)
+✔ 저장 한도 판정을 확인할 수 없거나 확인 중 요청이 끊겨도 외부 생성 0 (2.1878ms)
+✔ 미리보기가 응답 한도를 넘으면 이미지를 빼고 생성 여부를 알린다 (21.7545ms)
+(node:28252) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/app/api/character-preview/route.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 설명 → 미리보기 → 저장하고 적용 (기존 저장) (47.354ms)
+✔ 설명 → 미리보기 → 저장하고 적용 (버전 저장) (8.0711ms)
+✔ 참고 사진은 입력에만 쓰고 모드·설명 변경 시 마지막 결과를 다시 확인하도록 한다 (27.4523ms)
+✔ 생성 화면에도 기존 사전 옵션이 보이고, 옵션만 골라도 미리보기에 함께 보낸다 (32.9607ms)
+✔ 작업 모드를 전달하고 키 오류에는 선택한 플랫폼의 설정 바로가기를 표시한다 (4.946ms)
+✔ 카탈로그에 없는 작업 모델은 UI에서도 생성할 수 없다 (2.6659ms)
+✔ 새 캐릭터 저장 후 적용만 실패하면 저장된 목록에서 다시 적용할 수 있다 (6.1006ms)
+✔ 저장 응답이 끊긴 새 캐릭터는 같은 버튼을 눌러도 다시 저장하지 않는다 (5.9427ms)
+✔ 화보 생성 잠금으로 적용하지 못하면 저장한 카드를 다시 보여 준다 (8.991ms)
+✔ 직접 등록은 기존 외형 선택과 사진 없는 저장을 그대로 사용한다 (6.3174ms)
+✔ 늦게 도착한 첫 목록은 저장 후 목록을 덮어쓰지 않는다 (14.9353ms)
+✔ 저장 캐릭터 기준 사진은 이전 외형 지시와 섞이지 않는다 (1.0378ms)
+✔ 출력 설정: 비율·화질을 고르면 그대로 생성하고, 목록 밖 값은 유료 생성 0 (1.5798ms)
+✔ 랜덤 외형과 출력 설정이 생성 화면에서 동작한다 (5.165ms)
+✔ 적은 글로 외형 옵션 자동 선택: 글이 있어야 켜지고, 받은 옵션을 칸에 채우고 미리보기를 지운다 (4.8338ms)
+✔ 미리보기 키 오류는 미리보기 버튼 바로 옆에 안내와 설정 버튼을 한 번만 보여 준다 (4.6768ms)
+✔ 레퍼런스 모드의 미리보기 오류도 미리보기 버튼 옆에 보인다 (11.354ms)
+✔ 자동 선택 실패(422)는 자동 선택 버튼 옆에 안내만 보이고 옵션은 그대로다 (5.4725ms)
+✔ 자동 선택 키 없음은 버튼 옆에 글 모델 설정 버튼을 보여 주고, 다음 동작에서 안내가 지워진다 (10.0958ms)
+✔ 저장 오류는 지금처럼 맨 위 한 곳에 보인다 (4.8697ms)
+✔ 초안 A의 글 모델 키 안내는 새 초안·저장 캐릭터 B로 넘어가면 남지 않는다 (10.6687ms)
+✔ 미리보기는 의상과 표정·포즈·의상 직접 입력을 받고, 직접 입력이 목록 선택보다 앞선다 (3.8357ms)
+✔ 의상은 목록 값만, 직접 입력은 200자 문자열만 받고 그 밖이면 유료 생성 0 (1.5443ms)
+✔ 저장값: 의상·직접 입력·사용 모델을 저장하고, 불러올 때 목록 번호를 설명 문장으로 바꾼다 (5.5914ms)
+✔ 생성 화면: 의상·직접 입력 칸, 왼쪽 플랫폼·서브 모델 선택, 저장 카드에 사용 모델 표시 (12.4309ms)
+(node:30056) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 입력: 스타일 문장 필수, 길이 상한 (1.0843ms)
+✔ 요청: 칸마다 목록 id 또는 빈 값만, 피부는 목록 id 최대 4개, 문장 포함 (1.6452ms)
+✔ 답 읽기: 목록 id만 남기고, 빈 값·목록 밖·형식 오류는 버린다 (0.6567ms)
+✔ 경로: 회원 본인 글 모델 키로 한 번 불러 고른 옵션만 돌려준다 (11.0607ms)
+✔ 경로: 권한·입력·키 없음은 AI 호출 0, 못 고르거나 거절·오류는 실패로 안내 (10.2049ms)
+(node:30056) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/characterOptions.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:38440) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 서버: 로그인 회원 본인 행의 provider anthropic만 지우고 { key: null } (10.5896ms)
+✔ 서버: 요청에 다른 회원 id·제공자·키 값을 실어도 무시하고 본인 anthropic 행만 (1.2185ms)
+✔ 서버: 권한이 없으면 그 상태·문구로 거절하고 DB 호출 0 (0.9459ms)
+✔ 서버: 지우기 실패면 500과 한국어 안내(원문 오류 없음) (0.8357ms)
+✔ 서버: /api/user-key는 그대로 네 제공자만 — anthropic은 400, DB 호출 0 (1.309ms)
+✔ lib: deleteUserAnthropicApiKey는 기존 삭제 로직으로 본인 anthropic 행만, 성공 여부를 true/false로 (0.3678ms)
+(node:38440) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/app/api/prompt-ideas/route.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 화면: 등록된 키가 없으면 지우기 버튼이 없다 (10.746ms)
+✔ 화면: 「등록한 키 지우기」 → 공용 키 안내와 「정말 지우기/취소」, 취소하면 DELETE 0 (3.459ms)
+✔ 화면: 정말 지우기 → DELETE 1번(본문 없음), 처리 중 두 번째 클릭은 무시, 성공하면 「키 필요」·버튼 사라짐 (8.0279ms)
+✔ 화면: 서버 실패(500)면 등록 표시를 그대로 두고 안내, 다시 지울 수 있다 (2.9161ms)
+✔ 화면: 권한 없음(403)면 등록 표시를 그대로 두고 안내, 다시 지울 수 있다 (3.2299ms)
+✔ 화면: 네트워크 오류면 등록 표시를 그대로 두고 안내, 다시 지울 수 있다 (0.9139ms)
+✔ 반례: 초기 조회가 저장 뒤 늦게 성공(null)해도 저장 결과·안내를 덮지 않는다 (1.4162ms)
+✔ 반례: 초기 조회가 저장 뒤 늦게 실패해도 안내를 덮지 않는다 (0.7849ms)
+✔ 반례: 저장 → 삭제 성공 뒤 초기 조회가 옛 키로 늦게 와도 「키 필요」 유지 (0.9777ms)
+✔ 반례: 비JSON 200는 삭제 성공으로 보지 않고 등록 표시 유지 (0.9896ms)
+✔ 반례: 모양이 다른 JSON 200는 삭제 성공으로 보지 않고 등록 표시 유지 (0.75ms)
+✔ 반례: key가 남은 JSON 200는 삭제 성공으로 보지 않고 등록 표시 유지 (0.7569ms)
+✔ 반례: 서버 저장소 준비가 예외를 던져도 DELETE는 원문 없는 고정 500 JSON (0.7258ms)
+(node:25464) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/connectApps.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 세 곳, 순서는 쓰레드·인스타·유튜브 (7.9551ms)
+✔ 콜백은 기준 프로그램 코드의 새 주소와 같다 (27.5119ms)
+✔ 인증 주소: 본인 앱·본인 회원 번호·게시 권한 (1.149ms)
+✔ 앱 값 검사 (0.3156ms)
+✔ 경로: 권한 → 본인 키만, 비밀값은 내보내지 않는다 (4.6609ms)
+✔ 화면: 팝업 없이 카드 안에서 앱 등록·연결, 비밀값 칸은 자동 채움 없음 (5.5259ms)
+(node:18908) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/connections.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 다섯 곳을 정한 순서로, 기록이 없으면 연결 안 됨 (1.7323ms)
+✔ 읽는 칸에 토큰이 없다 (0.2447ms)
+✔ 쓰레드: 게시 권한·만료·다시 연결 (0.3777ms)
+✔ 유튜브·구글 블로그: 짧은 접근 토큰 만료는 끊김이 아니다(갱신됨) (0.2612ms)
+✔ 인스타는 게시 경로와 같은 판정 (0.2879ms)
+✔ 여러 계정이면 먼저 온 줄(기본 계정), 토큰 칸이 섞여 와도 내보내지 않는다 (0.2064ms)
+✔ 연결 주소는 카탈로그의 https만, 올리기 가능 표시는 인스타·쓰레드·유튜브 (0.2991ms)
+✔ 경로: 이용 권한 확인 뒤 본인 줄만 (1.9947ms)
+(node:43720) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 날짜 계산: 한국 시간 기준 매일 같은 시각, 하루씩 (4.6628ms)
+✔ 규칙: 최대 14일, 첫 예약 10분 뒤 이후, 마지막 60일 안, 형식·없는 날짜 거절 (0.5817ms)
+✔ 게시물마다 다른 글: 사진의 저장된 첫 캡션, 없으면 빈 글, 500자(이모지 바이트)로 자름 (21.1692ms)
+✔ 서버 묶음 예약: 전부 검사 → 한 번의 insert(모두 아니면 0), 실패면 올린 사진 모두 삭제, 시각 순서·한도·연결 확인 (3.7655ms)
+✔ 화면: 쓰레드 칸에 붙고, AI 글은 누를 때만(글 없는 사진만), 10장씩 나눠 올리기, 확인 체크 (3.0441ms)
+✔ 인스타 피드 확장: 글 상한 2200자(글자 수), 쓰레드는 500(이모지 바이트), 플랫폼별 자르기·검사 (260.8444ms)
+✔ 서버: 묶음 입구가 platform insta면 인스타 피드, 공통 검사 재사용, 공용 사본 라우트는 그대로(같은 표·같은 행 모양 한 번 insert) (49.5354ms)
+(node:43720) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/dailySchedule.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:31368) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/instagram/feedImage.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 피드 비율 안(정사각·4:5·가로 1.5)은 그대로 (1.5961ms)
+✔ 9:16 세로는 가운데 4:5로, 아주 넓은 가로는 1.91:1로 자른다 (0.352ms)
+✔ 사진 고르기: 누른 순서대로, 다시 누르면 빠지고, 10장 넘게는 안 담김 (0.3147ms)
+✔ 임시 경로는 회원 본인 influencer-insta 폴더의 .jpg 1~10장만 (0.3397ms)
+(node:30580) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/gallery.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 다시 만든 캡션은 맨 앞, 예전 것은 남는다 (1.8566ms)
+✔ 여러 번 만들어도 처음 캡션과 최근 두 번은 남고 서버 상한(10개) 안 (0.401ms)
+✔ 같은 묶음을 두 번 저장하지 않는다 (0.2284ms)
+✔ 묶음 이름 (0.4861ms)
+✔ 예전에 비어서 저장된 요약을 바르게 보여 준다 (0.5705ms)
+✔ 새로 받은 목록: 저장 중인 항목과 막 저장 중인 캡션을 잃지 않는다 (0.3379ms)
+✔ 갤러리는 팝업이 아닌 본문 페이지, 사진 밑에 캡션 (2.8637ms)
+✔ 히스토리 서랍의 기능은 갤러리로 합쳤다 (3.5074ms)
+✔ 연결: 좌측 메뉴·전용 화면·다시 만든 캡션 저장 (3.2228ms)
+✔ 올리기 칸: 지금 사진이 목록에 한 번 더 나오지 않는다(주소가 바뀌어도 번호로 뺀다) (1.675ms)
+(node:24056) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 기존 사진(게이트 기록 없음) 한 장 삭제 — 기록 생성 후 파일·DB 행까지 지워진다 (9.0474ms)
+✔ 기존 사진 png·webp 확장자도 삭제되고, 이미 지운 사진을 다시 지우면 200·removed 1(반복 안전) (0.8861ms)
+✔ 없는 사진 삭제는 200·removed 0(게이트 기록도 남기지 않음) (0.2543ms)
+✔ 기존 영상(게이트 기록 없음, 기록 파일 state=done) 삭제 — 영상 상태를 기록 파일에서 읽어 넘기고 끝까지 지운다 (1.2401ms)
+✔ 기존 영상 state=failed·unknown도 지워진다 (1.0123ms)
+✔ 기존 영상이 만드는 중(starting·running)이면 409 — 파일·색인 그대로 (0.5585ms)
+✔ 기존 영상 기록 파일이 없으면 404(영구 거부가 아니라 「없음」), 기록 파일이 깨졌으면 502 — 어느 쪽도 지우지 않는다 (0.4249ms)
+✔ 전체 삭제 — 한 번에 16장, 남으면 503+nextAfter, 이어 하기로 끝까지, 커서는 앞으로만 (2.5569ms)
+✔ 전체 삭제 — 16장 이하는 한 번에 200, 잘못된 커서·개별 id와 함께 쓴 커서는 400 (3.6701ms)
+✔ 전체 삭제 — 지우지 못한 사진만 남으면 503이지만 nextAfter 없음(화면은 멈추고 다시 시도 안내) (1.3712ms)
+✔ 스위치 꺼짐(memberLease 없음) — 영상 삭제가 점유 함수를 한 번도 부르지 않는다 (0.4898ms)
+✔ 스위치 켜짐 대조 — memberLease가 있으면 holds를 먼저 부른다(운영에는 holds 함수가 아직 없으므로 켜기 전 함수 추가 필요) (1.1829ms)
+✔ 라우트 소스 — 점유 함수 3개는 AIF_VIDEO_MEMBER_LEASE === "1" 분기 안에서만 연결된다 (5.7114ms)
+(node:24056) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/historyStore.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Generate Image API Error: 
+Generate Image API Error: PRECHECK_STOP
+Generate Image API Error: PRECHECK_STOP
+Generate Image API Error: PRECHECK_STOP
+Generate Image API Error: PRECHECK_STOP
+Generate Image API Error: PRECHECK_STOP
+Generate Image API Error: PRECHECK_STOP
+(node:26568) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 운영 상수는 off (1.4253ms)
+✔ 실제 라우트: 권한 없음 → 그 상태·문구 그대로, 키 조회·생성 0 (7.8719ms)
+✔ 실제 라우트: 본인 키 없음 → 400 needApiKey, 생성 0 (3.3135ms)
+✔ 실제 라우트: 요청 검증 실패(잘못된 참고 이미지·깨진 JSON·3MiB 초과) → 생성 0 (13.3485ms)
+✔ 실제 라우트(off): 정상 생성 — 응답 모양 예전 그대로, 생성 1회, 관리자 클라이언트·저장 0 (4.3918ms)
+✔ 실제 라우트: 요청 머리글·본문으로는 원본 저장을 켤 수 없다 (2.7398ms)
+✔ 실제 라우트: 생성 실패 → 500 문구 전달 (1.671ms)
+✔ off를 명시 주입: 자산 의존성 생성 0 (0.8921ms)
+✔ shadow: 권한·키·요청 검증이 먼저 — 실패하면 사전 검사·자산 의존성 0 (1.0576ms)
+✔ shadow: 사전 검사 denied → 507 용량 안내, 생성 0 (9.0076ms)
+(node:26568) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/app/api/generate-image/route.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Generate Image API Error: PRECHECK_STOP
+✔ shadow: 사전 검사 확인 불가(오류·던짐·이상한 모양·의존성 없음·의존성 생성 실패·시간 초과) → 503, 생성 0 (56.0188ms)
+✔ shadow: allowed → 생성 1회 + 저장 1회, 기존 imageUrl 유지 + assetSaved/assetId 추가 (54.1444ms)
+✔ shadow: 저장 실패·불명이어도 생성 결과는 그대로, 추가 생성·재저장 0 (4.8157ms)
+✔ shadow: 생성 결과가 data URL이 아니거나 형식이 맞지 않으면 저장 0, 결과는 그대로 (1.1688ms)
+Generate Image API Error: 
+✔ shadow: 저장이 시간 상한을 넘기면 불명으로 알리고 생성 결과는 그대로 (49.789ms)
+✔ shadow: 생성이 실패하면 500, 저장 0 (1.7868ms)
+(node:35544) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 상한은 4,000,000바이트이고 공식 문서의 4.5 MB를 어느 단위로 읽어도 그보다 작다 (1.4197ms)
+✔ 경계(off, 실제 직렬화 UTF-8 바이트): 상한 −1·상한은 200에 예전 본문 그대로, 상한 +1은 422에 이미지 없는 작은 응답 (92.9961ms)
+✔ 실제 라우트 POST(운영 상수 off): 큰 결과 → 422 + 이미지 없는 작은 JSON, 작은 결과 → 200에 예전과 같은 본문 (41.5352ms)
+✔ 한도 안이면 같은 객체를 그대로 돌려준다(본문 무변경), 200이 아닌 응답은 크기와 상관없이 건드리지 않는다 (10.1247ms)
+✔ 바이트로 잰다(글자 수가 아니다): 글자 수는 상한 아래여도 UTF-8 바이트가 넘으면 줄인다 (19.0062ms)
+(node:35544) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/app/api/generate-image/route.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ shadow 경계: 저장 결과 필드까지 포함한 직렬화 바이트로 판정한다 (153.8389ms)
+✔ shadow 초과: 저장 결과 세 값은 받은 뜻 그대로 옮기고, 별도 조회·재저장·재생성은 없다 (156.1043ms)
+✔ 줄인 응답에는 정해진 필드만 실린다 — 모양이 다른 값·큰 값은 옮기지 않는다 (113.2192ms)
+✔ 정상 응답: 이미지와 본문을 그대로 넘긴다(예전 동작) (0.9919ms)
+✔ 이미지를 싣지 못한 응답(422 + imageOmitted + RESPONSE_TOO_LARGE): 생성 실패와 구분되는 별도 결과 — 고정 한국어 안내 (1.3959ms)
+✔ JSON이 아닌 응답·읽기 실패·모양이 다른 응답: 고정 문구만 — 본문과 파싱 오류 원문이 나가지 않는다 (0.6085ms)
+✔ 서버가 알린 오류(JSON): 서버의 안내 문구와 키 등록 안내를 예전처럼 전달한다 (0.2256ms)
+✔ 서버가 줄여 보낸 응답을 화면 해석기가 그대로 받아 「이미지 없음」으로 읽는다(서버 → 화면 한 줄) (23.8478ms)
+✔ 생성 화면: 응답은 해석기를 거쳐 읽고, 이미지가 없으면 캡션·결과 표시·히스토리로 넘어가지 않는다 (0.4573ms)
+✔ 옛 화면 코드 흐름: 초과 응답(422)에서 고정 한국어 안내만 보이고 캡션·결과 표시·히스토리·재생성 없이 멈춘다 (80.2047ms)
+✔ 옛 화면 코드 흐름: shadow 초과에서도 같다 — 저장 결과가 함께 와도 안내 문구는 고정이고 후속 호출이 없다 (69.9731ms)
+Generate Image API Error: PRECHECK_STOP
+Generate Image API Error: PRECHECK_STOP
+Generate Image API Error: PRECHECK_STOP
+Generate Image API Error: PRECHECK_STOP
+Generate Image API Error: PRECHECK_STOP
+(node:24232) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 상한 40MB, 화질별로 잡는 여유 (2.2414ms)
+✔ 작은 사진: 서버가 그대로 저장, 화면에는 data URL + 히스토리 번호 (11.9624ms)
+✔ 경계: 정확히 40MB는 바이트 그대로 저장되고 화면에는 주소만(응답 4MB 이하) (130.8612ms)
+✔ 40MB 초과: 저장하지 않고 생성됐음을 알린다(다시 생성 0) (263.5882ms)
+✔ 형식은 머리글이 아니라 파일 서명으로 (15.4336ms)
+✔ 사진 칸은 히스토리 설정에 남지 않는다 (2.4089ms)
+✔ 용량 부족: 생성 전에 멈춘다 (1.7416ms)
+(node:24232) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/generatedHistory.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Generate Image API Error: PRECHECK_STOP
+✔ 용량 확인 실패(오류·이상 응답·예외·시간 초과): 생성하지 않는다 (55.6278ms)
+✔ 저장 실패: 한 번 더 저장만 시도하고 유료 생성은 1번 (39.7555ms)
+✔ 줄 쓰기 실패: 올린 파일을 지운다 (1.6747ms)
+Generate Image API Error: 
+✔ 저장 시간 초과: 불명으로 알리고 다시 올리지 않는다 (56.1977ms)
+✔ 큰 사진인데 주소 발급만 실패: 저장됐다고 알린다 (43.8539ms)
+✔ 생성 실패: 저장 0 (1.4248ms)
+✔ 실제 라우트: 저장까지 연결돼 있다 (342.7797ms)
+✔ 캡션 이어 저장: 본인 줄만, 글자만, 10개·3000자까지 (1.1997ms)
+✔ 공급자 결과: 40MB data URI도 받는다 (217.9504ms)
+✔ 화면: 서버가 저장했으면 다시 올리지 않고 캡션만 잇는다 (2.2165ms)
+✔ 저장할 때 실제 보낸 프롬프트를 설정에 함께 남긴다 (1.316ms)
+✔ 닫힌 사진과 게이트 누락·장애는 기록을 보류하고 생성 결과를 반환한다 (13.324ms)
+✔ 히스토리 행의 저장 결과를 확인할 수 없으면 원본과 쓰기 허가를 보존한다 (0.9059ms)
+(node:51736) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 사진: 저장된 프롬프트가 있으면 그대로, 모델 이름·화질·비율 (1.3759ms)
+✔ 사진: 예전 기록은 설정으로 다시 만든 참고용 프롬프트, 모델 없으면 기본 모델 (2.6782ms)
+✔ 영상: 모델 이름과 저장된 프롬프트, 예전 영상은 기본 틀로 다시 만든 참고용 (1.2656ms)
+✔ 갤러리 목록 카드와 사진 정보 줄이 이미지 모델 이름을 보여 준다 (4.9668ms)
+(node:51736) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/generationInfo.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:49976) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 운영 상수는 off이고, 실제 라우트는 권한 확인 뒤 404 — 본인 키 조회·본문·관리자 클라이언트·생성에 닿지 않는다 (15.8769ms)
+✔ 실제 라우트: 권한 없음 → 그 상태·문구 그대로, 이후 호출 0 (1.5487ms)
+✔ 종료 순서: 권한 → 모드 → 본인 키 → 본문. 앞에서 끝나면 뒤에 닿지 않는다 (2.3551ms)
+✔ 참고 자산 없는 생성: 사전 검사 → 생성 1회 → 저장 → 서명 주소. 응답에 이미지 바이트가 없다 (26.297ms)
+(node:49976) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/app/api/aif/generations/route.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 네 장을 번호로: 서버가 받아 기존 칸에 넣고, 공급자에 붙는 순서는 요청 순서가 아니라 face → place → product(요청 순)다 (16.0719ms)
+✔ 본문: 256KiB 초과(선언·실제 스트림)·깨진 JSON·config 없음 → 400·413, 의존성 0·생성 0 (17.4754ms)
+✔ 사진을 본문에 직접 넣은 요청은 거절한다(두 방식 혼용 금지) — 값이 비어 있어도 칸이 있으면 400 (4.1583ms)
+✔ references 모양·역할: 배열 아님·항목 이상·모르는 role·base_result·중복·개수 초과·쓰이지 않는 role → 400, 행 조회 0·생성 0 (5.4215ms)
+✔ 소유·상태: 다른 회원 자산과 없는 번호는 같은 404, ready가 아니면 409·410 — 내려받기 0·생성 0 (6.5175ms)
+✔ role과 자산 종류가 맞지 않으면 400 — 내려받기 0·생성 0 (3.9598ms)
+✔ 행 조회 실패·이상한 행(경로·버킷·크기·해시 모양) → 503, 내려받기 0·생성 0 (7.707ms)
+✔ 크기 상한: 행의 크기가 1MiB를 넘거나 합계가 2MiB를 넘으면 413 — 내려받기를 시작하지 않는다 (182.2099ms)
+✔ 저장 객체 일치: 받은 길이·SHA-256·서명이 기록과 다르면 502 — 생성 0, 행 상태 무변경 (4.2003ms)
+✔ 스트림 상한: 기록된 크기를 넘는 순간 받기를 끊는다 — 끝없이 흘러오는 스트림도 거기서 멈춘다 (2.2698ms)
+✔ 내려받기 실패·오류·던짐·스트림 아님·읽기 오류 → 503, missing으로 단정하지 않는다(행 무변경)·생성 0 (17.6781ms)
+✔ 시간 상한: 행 조회나 내려받기가 돌아오지 않으면 기다리기를 그만두고 503 — 생성하지 않는다 (136.2475ms)
+✔ 시간 예산: 유료 호출에 필요한 시간은 270초(생성 240 + 여유 2 + 저장 20 + 서명 5 + 응답 3)이고 총 마감 300초 안이다 (0.5156ms)
+✔ 저장 한도 사전 검사: 거절 507·확인 불가 503 → 생성 0. 의존성 생성 실패도 503 (42.6861ms)
+✔ 서명 실패: 저장은 확인됐으므로 자산 번호를 그대로 돌려주고 signedUrl은 null — 생성·저장을 다시 하지 않는다 (44.2897ms)
+✔ 저장 불명·안 됨: 응답에 이미지를 싣는다(서명 0). 그 응답이 상한을 넘으면 기존 422 계약 — 어느 경우에도 생성은 1회 (203.2856ms)
+✔ 공급자 오류: 허용된 코드만 고정 문구로 — 원문·임의 코드는 응답에도 로그에도 없다. 저장·서명 0, 재호출 0 (43.8688ms)
+✔ 생성 직전 관문(가짜 시계): 생성·저장·서명·응답에 필요한 270초가 남지 않았으면 생성하지 않는다. 정확히 남았으면 생성한다 (3.7145ms)
+✔ 권한·키가 돌아오지 않거나 던지면 유한 대기 뒤 503 — 본문·저장소·생성에 닿지 않는다 (86.551ms)
+✔ 본문: 멈춘 본문은 유한 대기 뒤 408, 상한 초과는 즉시 413 — cancel이 끝나지 않아도 응답이 붙잡히지 않는다 (87.2968ms)
+✔ readJsonBodyLimited: 취소 인자가 없으면 예전 동작 그대로(cancel 완료를 기다린다), 있으면 신호에 즉시 반응한다 (118.2575ms)
+✔ 내려받기: 초과·정지 때 cancel이 끝나지 않아도 즉시 응답을 정한다(중단 신호 전송) (116.5745ms)
+✔ 늦은 응답: 상한 뒤에 도착한 결과·오류는 버린다 — 생성하지 않고, 늦게 온 스트림은 읽지 않고 취소한다 (430.3697ms)
+✔ 생성 대기 초과: 생성 함수가 자기 상한을 지나도 돌아오지 않으면 504 고정 문구 — 저장·서명 0, 재호출 0, 늦은 결과·오류는 버린다 (440.6199ms)
+✔ 생성 뒤 남은 시간(가짜 시계): 저장·서명은 총 마감 안에서만 기다린다 — 시간이 없으면 저장을 시작하지 않고 이미지를 응답에 싣는다 (2.0417ms)
+✔ 소유: 본문의 다른 회원 id·경로는 쓰이지 않는다 — 행 조회·사전 검사·저장 모두 세션의 회원으로 (1.5972ms)
+Generations API Error: UNKNOWN
+✔ 불변: 어떤 사례에서도 생성은 최대 1회이고, 성공·실패 응답에 경로·버킷·객체 id·해시·오류 원문이 없다 (3.19ms)
+✔ 저장 시간 초과 — 예약 응답 대기 중: 번호 없는 명시적 불명. 예약 응답이 늦게 와도(또는 유실돼도) 업로드·해제를 시작하지 않고 다시 보내지 않는다 (419.865ms)
+✔ 저장 시간 초과 — 업로드 중: 확보한 예약 번호를 불명 응답에 유지한다. 업로드가 늦게 끝나도 확정·대조를 시작하지 않는다 (486.537ms)
+✔ 저장 시간 초과 — 확정 중: 번호를 유지한다. 확정이 늦게 실패해도 대조를 시작하지 않고, 늦게 성공해도 응답은 「불명」 그대로다(성공 단정 0) (364.1294ms)
+✔ 저장 시간 초과 + 응답 상한 초과: 422에도 확보한 번호가 남는다(번호가 없으면 없이). 생성은 1회 (94.2707ms)
+✔ 저장 정상·기존 결과는 그대로: 시간 안에 끝난 저장은 진행 신호와 무관하게 예전과 같은 응답·호출 순서다 (2.7696ms)
+✔ 단조 저장 마감 — 예약 뒤: 마감 1ms 전이면 계속하고, 정확히 마감·마감 뒤(타이머 전)면 업로드를 시작하지 않는다. 응답은 검증된 번호가 실린 불명 (1.4291ms)
+✔ 단조 저장 마감 — 업로드 뒤·확정 뒤: 마감에 닿았으면 확정·대조를 시작하지 않는다. 이미 보낸 확정이 ready라고 답했으면 그 결과는 쓴다 (2.6761ms)
+✔ 검증되지 않은 번호는 응답에 남지 않는다: 예약 경로가 계약과 다르면(마감 전·후 모두) 일반 응답에도 422에도 assetId가 없다 (56.7037ms)
+✔ 모드: 판정은 한 함수 — off는 꺼짐, shadow·on은 서버 저장 동작, 화면의 자산 번호 흐름은 on뿐. 운영 상수는 off이고 화면 속성은 false다 (7.836ms)
+✔ 모드: 새 생성 경로·올리기·조회·정리 처리기가 off에서는 꺼지고 shadow·on에서는 같은 동작을 한다 (19.1124ms)
+✔ 처리되지 않은 거부가 하나도 없다(늦게 온 오류·취소 오류를 모두 소비했다) (163.1685ms)
+✔ 이미지 모델 선택(shadow): 허용 목록 밖·모델이 받지 않는 화질이면 400 — 참고 자산·저장소·생성 0 (1.3154ms)
+✔ 이미지 모델 선택(shadow): 허용된 선택·고르지 않음은 그대로 생성까지 가고 선택값이 생성 함수에 전달된다 (3.1535ms)
+✔ 이미지 모델 선택(shadow): OpenAI 모델은 이 경로에서 받지 않는다 — 400 IMAGE_PROVIDER_UNSUPPORTED, 참고 자산·생성 0 (0.4351ms)
+(node:15440) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/guideFlow.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 네 단계가 페르소나 → 생성 → 글 → 올리기 순서 (2.2821ms)
+✔ 단계마다 따라 할 상세 안내와 이동할 화면이 있다 (0.3701ms)
+✔ 매뉴얼이 그림 카드를 그린다 (0.7105ms)
+✔ 예약 기본값·연결 위치의 낡은 안내가 남아 있지 않다 (0.3093ms)
+✔ 매뉴얼 머리에 키 콘솔 바로가기를 두지 않는다 (0.2629ms)
+(node:11812) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/historyImage.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 300KB 넘고 작은 사진이 없는 것만, 본인 폴더에서 (4.3376ms)
+✔ 한 번에 3장까지, 40MB 넘는 파일·모르는 형식은 건너뜀 (1.1882ms)
+✔ 실패해도 던지지 않고 다음 사진을 계속 (0.628ms)
+✔ 용량 안내: 화면과 서버가 같은 값 (3.6293ms)
+(node:5036) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/historyImage.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 서버: PNG·JPEG·WebP를 받은 바이트 그대로, 제 확장자·형식으로 저장한다 (3.5422ms)
+✔ 서버: 선언한 형식과 실제 서명이 다르거나 모르는 형식·상한 초과면 쓰기 전에 거절 (9.9734ms)
+✔ 서버: 상한과 같은 크기는 통과 (9.6898ms)
+✔ 화면: 상한 안의 생성 결과는 글자 하나 바꾸지 않고 보낸다 (40.1028ms)
+✔ 화면: 원본으로 보낼 수 없는 것만 null(그때만 줄인 사본) (9.8304ms)
+✔ 연결: 히스토리는 원본을 먼저 쓰고, 대체 사본은 긴 변 1920 (16.9718ms)
+(node:24332) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/historyImage.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 주소: 우리 프로젝트의 히스토리 버킷만 (1.4558ms)
+✔ 받기: 살아 있는 주소는 한 번 (46.3241ms)
+✔ 만료: 내 목록에서 같은 파일의 새 주소를 받아 한 번 더 (2.1217ms)
+✔ 만료: 목록에 없거나 목록을 못 받으면 null, 다른 파일로 대신하지 않는다 (1.245ms)
+✔ 거절: 남의 주소는 요청 0, 그림이 아니거나 상한 초과면 null (2.2236ms)
+✔ 보정 준비: 히스토리 사진을 보낼 수 있는 data URL로, 못 받으면 안내 (1.2921ms)
+✔ 연결: 사진을 기다리는 동안 버튼을 잠근다(중복 과금 방지) (4.1771ms)
+(node:25988) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/retentionExempt.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 일반 회원 GET: 30일 지난 것·30개 넘는 것을 지운다(기존 동작 유지) (13.8929ms)
+✔ 예외 회원 GET — 유료 연장(retention_exempt, 수동 아님): 자동 삭제 0, 목록 응답만 30개 (0.7848ms)
+✔ 예외 회원 GET — 관리자·시험(retention_exempt_manual): 자동 삭제 0, 목록 응답만 30개 (0.513ms)
+✔ 예외 조회 실패(error) GET: 자동 삭제하지 않음(fail-closed) (0.4791ms)
+✔ 예외 조회 실패(throw) GET: 자동 삭제하지 않음(fail-closed) (0.5612ms)
+✔ 예외 조회 실패(null) GET: 자동 삭제하지 않음(fail-closed) (0.501ms)
+✔ 예외 조회 실패(weird) GET: 자동 삭제하지 않음(fail-closed) (1.0996ms)
+✔ 예외 조회 실패(badrow) GET: 자동 삭제하지 않음(fail-closed) (0.6038ms)
+✔ 예외 조회 실패(blank) GET: 자동 삭제하지 않음(fail-closed) (0.6753ms)
+✔ 예외 조회 실패(empty) GET: 자동 삭제하지 않음(fail-closed) (0.6885ms)
+✔ 예외 조회 실패(notuuid) GET: 자동 삭제하지 않음(fail-closed) (0.3851ms)
+✔ 예외 조회 실패(number) GET: 자동 삭제하지 않음(fail-closed) (0.5506ms)
+✔ 예외 조회 실패(nullrow) GET: 자동 삭제하지 않음(fail-closed) (0.4232ms)
+✔ 예외 조회 실패(nested) GET: 자동 삭제하지 않음(fail-closed) (0.3548ms)
+✔ 예외 조회 실패(flagstring) GET: 자동 삭제하지 않음(fail-closed) (0.4074ms)
+✔ 예외 조회 실패(flagfalse) GET: 자동 삭제하지 않음(fail-closed) (0.3976ms)
+✔ 예외 조회 실패(flagmissing) GET: 자동 삭제하지 않음(fail-closed) (0.3874ms)
+✔ 예외 조회 실패(upper) GET: 자동 삭제하지 않음(fail-closed) (0.3865ms)
+✔ 예외 조회 실패(trailnl) GET: 자동 삭제하지 않음(fail-closed) (1.382ms)
+✔ 예외 조회 실패(crlf) GET: 자동 삭제하지 않음(fail-closed) (1.4155ms)
+✔ 예외 조회 실패(lead) GET: 자동 삭제하지 않음(fail-closed) (0.3422ms)
+✔ 예외 조회 실패(long) GET: 자동 삭제하지 않음(fail-closed) (0.2791ms)
+✔ 본인 id의 대문자 표기만 예외 목록에 있으면(비표준 UUID) GET·POST 자동 삭제 0 (1.417ms)
+✔ 정상 소문자 표준 UUID 예외 회원은 그대로 예외(영문자 포함 id) (0.4298ms)
+✔ 회원 경계: A의 정리가 B의 행·파일을 건드리지 않음 (5.4498ms)
+✔ 일반 회원 POST: 저장 뒤 30개 초과분을 지운다(기존 동작 유지) (5.6648ms)
+✔ 예외 회원 POST: 저장하고 30개 초과분도 지우지 않음 (0.4194ms)
+✔ 이상한 예외 응답(blank) POST: 저장은 확정, 초과분 정리 0 (0.3382ms)
+✔ 이상한 예외 응답(notuuid) POST: 저장은 확정, 초과분 정리 0 (0.2491ms)
+✔ 이상한 예외 응답(flagstring) POST: 저장은 확정, 초과분 정리 0 (0.2569ms)
+✔ 이상한 예외 응답(upper) POST: 저장은 확정, 초과분 정리 0 (0.2846ms)
+✔ 이상한 예외 응답(trailnl) POST: 저장은 확정, 초과분 정리 0 (0.2726ms)
+✔ 예외 조회 실패 POST: 저장은 확정, 초과분 정리만 건너뜀(모호한 상태 없음) (0.4083ms)
+✔ POST 잘못된 이미지: 쓰기 전에 400 (0.2878ms)
+✔ DELETE 회귀: 한 건·전체는 본인 것만, 예외 회원도 수동 삭제는 그대로 (1.4335ms)
+✔ RETENTION_MS는 30일 그대로 (0.1453ms)
+(node:51324) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/historyThumb.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 축소: 360×480 안의 JPEG, 비율 그대로 (33.2089ms)
+✔ 축소: 그림이 아니면 null(던지지 않음) (3.0128ms)
+✔ 저장: 원본은 그대로, 옆에 작은 사진(주소 12시간) (27.2269ms)
+✔ 저장: 300KB 이하는 만들지 않는다 (1.5395ms)
+✔ 작은 사진이 실패해도 원본 저장은 성공 (23.6567ms)
+✔ 목록: 있으면 작은 사진 주소, 예전 사진은 원본 (3.5547ms)
+✔ 삭제: 원본과 작은 사진을 함께 (2.5322ms)
+✔ 화면: 목록 세 곳은 작은 사진, 게시·예약·선택은 원본 (5.5198ms)
+(node:39972) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 목록: Replicate 2개·fal 5개, Z-Image Turbo는 fal 모델, GPT는 OpenAI에만 (2.5463ms)
+✔ 선택 검사: 사진 없이 통과, 사진 수·형식·비율·화질은 바꾸지 않고 거절 (1.4583ms)
+✔ Replicate Seedream: 공식 모델 경로·회원 키·1K·비율·사진, 유료 요청 1번, 결과 받기에는 키를 보내지 않는다 (9.3975ms)
+✔ Replicate Grok: 사진이 없으면 비율, 있으면 사진 한 장만(비율 칸 없음) (2.2056ms)
+✔ Replicate: 256KB 넘는 사진은 본인 계정에 올려 주소로 보내고, 끝나면(실패해도) 지운다 (6.755ms)
+(node:39972) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/hostedImage.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ Replicate: 처리 중이면 같은 작업만 조회한다. 조회 실패는 다시 조회하되 새 유료 요청은 없다 (9.6466ms)
+✔ fal: 모델별 생성·편집 경로와 입력, 자동 재시도 끔·입출력 보관 끔·파일 1시간 (4.9994ms)
+✔ fal: data URI 결과는 받으러 가지 않고 실제 형식으로 돌려준다 (0.7479ms)
+✔ fal Z-Image: 생성과 편집의 고정 경로에서 PNG 한 장을 요청하고 안전 차단 응답을 처리한다 (3.9613ms)
+✔ Seedream 크기: 네 비율 모두 1536² 이하(값 2배 구간 방지)·최소 화소 이상 (2.5385ms)
+✔ 결과 주소: 허용 도메인의 https만 — 그 밖은 받으러 가지 않는다 (4.5694ms)
+✔ 결과 파일: 그림이 아니거나 40MB를 넘으면 실패, 다시 생성하지 않는다 (57.6951ms)
+✔ 오류: 고정 한국어·키와 원문 없음·유료 요청 1번 (16.6111ms)
+Hosted Image Generation Error: replicate SERVER_ERROR
+Generate Image API Error: SERVER_ERROR
+✔ 시간 초과: 청구 가능성을 알리고 다시 보내지 않는다 (130.6996ms)
+✔ 호출 전 거절: 키 없음·지시문 길이 초과·사진 수 초과 → 요청 0 (0.7272ms)
+✔ 라우트: 고른 플랫폼의 본인 키만 조회하고 결과는 data URL (7.2488ms)
+✔ 라우트: Seedream 5.5는 사진 유무에 맞는 fal 경로를 사용한다 (1.8913ms)
+✔ 라우트: Z-Image는 본인 fal 키로 생성·편집하고 사진 두 장은 키 조회 전에 거절한다 (1.8464ms)
+✔ 라우트: 키가 없으면 그 플랫폼 키 창 안내 — 다른 키·다른 플랫폼으로 넘기지 않는다 (1.3518ms)
+✔ 라우트: 플랫폼 오류가 나도 다른 플랫폼으로 넘기지 않는다 (0.8834ms)
+✔ 키 상태: 네 곳의 가린 값만, 예전 칸(hasKey·maskedKey)은 Gemini 그대로 (0.3434ms)
+✔ 키 저장: 허용한 네 곳만, 칸이 없으면 예전처럼 Gemini (2.9777ms)
+✔ 키 저장: DB 오류 원문은 내보내지 않고, 권한이 없으면 조회·저장 0 (0.5839ms)
+(node:11772) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/imageFileCheck.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 사진 읽기: 정상 사진은 크기와 함께 통과 (2.0374ms)
+✔ 사진 읽기: 첫 방식이 실패해도 Image로 풀리면 통과(정상 사진을 잘못 막지 않음) (2.9575ms)
+✔ 사진 읽기: 둘 다 실패하면 한글 안내 (2.4397ms)
+✔ 사진 읽기: 확인 수단이 없는 환경에서는 막지 않음 (0.4736ms)
+✔ 여러 장: 읽히는 사진만 순서대로 고름 (12.6166ms)
+(node:12616) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 고정 기본값: 화질·비율과 상관없이 모델은 gemini-3-pro-image, 대기 240초, 재시도 0, 회원 키 그대로 (6.2918ms)
+✔ 고정 기본값: 키가 비면 이미지 호출 전에 멈춘다 (1.4133ms)
+✔ 연결 뒤: 생성 함수는 모델 이름을 직접 적지 않고 resolveImageSelection을 거친다 (1.535ms)
+✔ 공용 사본 nanoBananaModels.ts는 기준(ai-image-studio)과 같고 사본 검사 목록에 등록돼 있다 (7.0491ms)
+✔ 연결 뒤: 공용 사본을 부르는 곳은 이 앱의 선택 파일 src/lib/imageModels.ts 하나뿐이다 (265.8263ms)
+✔ 공용 사본의 모델 이름이 모델 선택표 2절 Gemini 칸(저가·중가·최상급)과 같다 (1.8238ms)
+✔ 모델별 화질: Lite는 1K만(그 밖은 1K로), 2.1·Pro는 1K·2K·4K, 모르는 값은 등급 기본 (0.3105ms)
+✔ 공용 사본의 기본 등급은 2.1(2K)이다 — 이 앱의 지금 고정값(3 Pro)과 다르다는 사실을 고정 (0.1799ms)
+✔ 기존 경로 /api/generate-image: 로그인한 회원 번호로 본인 키를 한 번 읽고, 그 키로 3 Pro를 한 번 부른다 (7.5444ms)
+✔ 기존 경로: 본인 키가 없으면 다른 키로 대신하지 않고 호출 0 · 권한이 없으면 키 조회도 0 (2.671ms)
+✔ 자산 번호 경로 /api/aif/generations: 원본 저장 스위치가 off라 지금은 404 — 키 조회 0·생성 0 (1.9959ms)
+✔ 두 경로 모두 같은 생성 함수(generateInfluencerImage)와 같은 회원 키 함수(getUserGeminiApiKey)를 쓴다 (2.1304ms)
+(node:12616) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/gemini.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23736) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:23736) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+✔ 목록: Gemini 세 등급 + OpenAI·Replicate·fal, 기본은 최고 품질(3 Pro), 실제 모델 이름은 공용 사본과 같다 (2.5814ms)
+✔ 검사: 고르지 않음(칸 없음·null)은 화질과 상관없이 통과 — 지금 동작 보존 (0.4588ms)
+✔ 검사: 고른 등급은 허용 목록 안이어야 한다 — 빈 글·대소문자 다름·글자 아님·속성 이름은 거절 (0.2727ms)
+✔ 검사: 화질은 비었으면 통과(1K), 그 모델이 받는 값만 통과 — 가성비는 1K만 (0.3598ms)
+✔ 해석: 고르지 않으면 3 Pro + 화질 값 그대로(비었으면 1K), 고르면 그 모델 + 그 화질 (0.8409ms)
+✔ 화면용: 저장값 해석은 목록 밖이면 기본, 등급별 화질 목록 (0.2382ms)
+✔ 화면 보관: 등급 값만 읽고 쓴다 — 목록 밖 값은 쓰지 않고, 읽기·쓰기 실패는 null·false로 조용히 (0.543ms)
+✔ 생성 함수: 고른 모델·화질로 한 번 호출, 통과하지 못한 선택이면 호출 전에 던진다 (2.12ms)
+✔ 기존 경로: 허용 목록 밖·지원하지 않는 화질 → 400, 키 조회 0·생성 0(권한 확인은 먼저 1번) (11.4656ms)
+✔ 기존 경로: 권한이 없으면 선택이 잘못돼도 권한 응답이 먼저(경계 보존) — 키·생성 0 (0.5068ms)
+✔ 기존 경로: 고르지 않음은 예전과 같다(3 Pro, 화질 그대로), 고른 모델은 그 모델로 1번 (2.7533ms)
+✔ 기존 경로: 본문을 미리 못 읽는 경우(깨진 JSON·배열·3MiB 초과)는 사전 검사를 건너뛰고 기존 오류 그대로 (5.3969ms)
+✔ 두 경로 모두 같은 선택 검사 함수(checkImageSelection)를 쓴다 (15.8198ms)
+✔ 사전 읽기: 정확히 3MiB는 통과 — 허용된 선택은 생성까지, 잘못된 선택은 키 조회 전 400 (53.9835ms)
+✔ 사전 읽기: 3MiB 초과(길이 머리글 없이 흘려 보냄)는 사전 검사를 건너뛰고 기존처럼 413 — 멈추지 않는다 (153.8679ms)
+✔ 사전 읽기: 이미 취소된 요청 + 끝나지 않는 본문 → 바로 400, 키 조회 0·생성 0 (0.8043ms)
+(node:23736) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/imageModels.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 사전 읽기: 읽는 중에 요청이 끊기면 바로 400, 키 조회 0·생성 0 (87.6055ms)
+✔ 사전 읽기: 본문이 끝나지 않으면 제한 시간 뒤 408, 키 조회 0·생성 0 (123.7103ms)
+✔ 사전 읽기: 기본 제한 시간은 30초, 정상 요청은 예전과 같은 결과 (2.3173ms)
+✔ 키 조회 중 취소: 사전 읽기는 통과했어도 키 조회 직후 400 — 원본 읽기·생성 0 (선택 있음·없음 모두) (0.72ms)
+Generate Image API Error: PRECHECK_STOP
+✔ 원본 읽기 중 취소(사전 검사 없는 처리 — 끝나지 않는 본문): 바로 400, 생성 0 (86.9145ms)
+✔ shadow: 저장공간 사전 검사를 기다리는 사이 취소되면 생성 직전에 멈춘다 — 생성 0 (1.6485ms)
+✔ 취소 신호가 없는 정상 요청은 예전과 같다 — 호출 수 고정(권한 1·키 1·생성 1), 3MiB 경계·기존 400/408 유지 (0.7609ms)
+✔ 키 설정은 팝업이 아니라 본문 화면 (8.6085ms)
+✔ 전용 페이지에서 플랫폼마다 키 입력과 모델 선택, 패널에는 고른 모델과 변경만 (16.2138ms)
+✔ 알림 팝업 없음 — 오류는 화면 안 (95.8415ms)
+✔ 키 칸은 비밀번호 칸이 아니다(로그인 비밀번호 자동 채움 방지) — 글자는 가린다 (3.377ms)
+(node:9832) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 30일 지난 기록 중 관리자·시험 계정(예외 회원) 것은 지우지 않는다 (3.4691ms)
+✔ 예외 회원 목록을 읽지 못하면 아무 기록도 지우지 않는다 (0.4891ms)
+(node:9832) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/instagram/posting.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 서버: 삭제는 권한 확인 뒤 허용된 제공자만, 본인 행만 지운다 (6.3599ms)
+✔ 화면: 등록된 키만 「지우기」, 한 번 더 눌러야 지우고 공용 키임을 알린다(브라우저 확인 창 없음) (15.0063ms)
+✔ 화면: Gemini·OpenAI 키를 넣는 텍스트 상자에도 지우기가 연결된다 (3.012ms)
+(node:37744) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/library/model.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:37744) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+✔ 입력: 종류·이름·길이, 공간과 프롬프트는 내용이 있어야 (1.662ms)
+✔ 저장 → 목록 → 사진까지 불러오기 (3.6033ms)
+✔ 남의 것은 읽기·수정·삭제 모두 안 된다 (1.0884ms)
+✔ 수정: 사진을 안 보내면 유지, 새 사진이면 옛 파일을 지운다 (1.1044ms)
+✔ 정보 저장에 실패하면 새 사진을 남기지 않는다 (0.5012ms)
+✔ 용량 부족·개수 상한이면 저장 0 (4.5268ms)
+✔ 삭제: 사진과 정보 함께 (0.6748ms)
+✔ 적용: 페르소나는 외형·얼굴, 공간·프롬프트는 페르소나를 유지 (0.3666ms)
+✔ 외형 옵션 저장: 피부는 목록 여러 개, 표정·포즈는 저장·적용하되 고정하지 않는다 (1.0754ms)
+✔ 페르소나를 쓰는 동안 랜덤·일과 기획이 외형을 바꾸지 않는다 (3.1175ms)
+✔ 프롬프트: 같은 얼굴 지시는 페르소나 + 기준 사진일 때, 없으면 예전과 같다 (2.7731ms)
+✔ 연결: 권한, 좌측 메뉴, 팝업 없음, 캡션 입력 상한 (9.872ms)
+✔ S-1 구형 목록·한도는 {uuid}.json만 — 새 형식 파일 60개가 있어도 구형 항목이 잘리지 않고 새 등록도 막히지 않음 (1.4169ms)
+✔ P-1 앞쪽 버전 파일 1,200개 + 구형 49개: 목록에 49개 모두, 50번째 등록 허용·51번째 거절 (30.0833ms)
+✔ P-2 뒤쪽 페이지 오류·예외·비배열은 0건으로 치지 않음 — 목록 500, 새 등록 거절·쓰기 0 (9.6887ms)
+✔ P-3 페이지가 끝없이 꽉 차면(상한 초과) 불완전으로 500 — 무한 반복 0 (14.3647ms)
+✔ R-1 뒤쪽 페이지에 이름 없는·이름이 문자열 아닌·빈 이름·비객체 항목이 섞이면 페이지 전체 불완전 — 목록 500, 신규 500·쓰기 0 (49.8988ms)
+✔ R-2 정상 폴더 항목(id·metadata null)과 신형 파일은 그대로 — 구형 49 + 폴더 항목이면 50번째 허용·51번째 거절 (7.8336ms)
+(node:37744) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/library/store.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33704) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ C-1 신규: 새 itemId·requestId, id·baseRev 없음 — 같은 내용 재시도는 같은 두 번호, 내용이 바뀌면 새 번호 (8.2971ms)
+✔ C-2 새 방식 항목 수정: itemId=항목 id, baseRev=rev, requestId 보관 / 구형 항목 수정은 예전 모양(id만, 요청 번호 0) (0.4077ms)
+✔ C-3 화면 전용 칸은 본문에 넣지 않음(preview·rev·versioned) (0.2704ms)
+✔ C-4 삭제: 새 방식은 id·kind·requestId·baseRev, 같은 항목·버전 재시도는 같은 번호 / 구형은 id만 (0.5208ms)
+✔ C-5 결과 해석: 200 완료 / 202 처리 중·503 불명은 번호 유지 / 409·422·400·403은 번호 버림, 서버 문구 우선 (0.3974ms)
+(node:33704) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/library/clientRequest.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:6000) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:6000) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/library/createGate.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ G-1 세 종류 같은 입력·같은 호출 경계: 정해진 경로 규약, 세션 회원만, 구형 후보 id는 완전 열거·중복 제거·uuid .json만 (44.9826ms)
+✔ G-2 49개(활성 47 + 행 없는 구형 2)에서 서로 다른 종류 두 생성을 동시에 → 하나만 reserved, 하나는 limit (28.146ms)
+✔ G-3 신규인데 루트 목록이 오류·1000건 이상(불완전)이면 예약·파일 쓰기 0(prepare 호출 0) (0.9903ms)
+✔ G-4 기존 요청 재문의는 목록 실패와 무관하게 처음 결과(committed) — 지문이 다르면 422·prepare 0 (13.7796ms)
+✔ G-5 이관된 항목(활성 행 + 구형 파일)·삭제 표식(삭제 행 + 구형 파일)은 두 번 세지 않음 (30.5156ms)
+✔ G-6 잘못된 종류·번호·지문·확장자는 400(호출 0), 요청 행 조회 예외는 503 unknown(prepare 0) (1.1278ms)
+✔ G-7 후보 열거 목록에 null·비객체·빈/이상한 이름·충돌 중복이 있으면 legacy_unknown(prepare 0), 이미 완료 재문의는 그대로 복구 (13.385ms)
+✔ G-8 정상 Supabase 형태(폴더 metadata null·정보가 같은 중복·metadata 옵션 누락)는 그대로 열거 (0.6734ms)
+✔ G-9 같은 값의 메타데이터는 속성 순서가 달라도 같은 중복으로 정상 열거, 자료형이 틀리면 legacy_unknown(prepare 0)·완료 재문의는 복구 (14.897ms)
+(node:24452) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:24452) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/library/migrate.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 목록이 1000건 이상(다음 쪽이 있을 수 있음)이거나 목록 오류면 복사 전체 보류 — DB 호출 0 (5.0052ms)
+✔ 정상 복사: 정해진 새 경로·upsert false, 새 JSON은 사진 이름만 새 이름, 사진 바이트 동일, 원본 그대로·삭제 0 (3.86ms)
+✔ 요청 ID: 같은 원본이면 같은 ID(v5), 사진만 바뀌어도 다른 ID (0.6267ms)
+✔ 한 번에 10건 이하, persona만(place·해석 불가 JSON은 건너뜀·원본 유지) (10.5867ms)
+✔ 기존 행(active·deleted)이 있으면 복사 0·업로드 0·원본 유지(이중 계산 0) (1.178ms)
+✔ 두 탭 동시 이관: 요청 하나·업로드 한 벌·커밋 하나 (1.0771ms)
+✔ 사진 이름이 규칙 밖이거나 예상 사진을 못 읽으면 실패(사진 없는 항목으로 복사하지 않음) (0.5991ms)
+✔ 복사본 재읽기 해시가 다르면 failed 표시·커밋 aborted, 원본 유지 (0.9377ms)
+✔ 커밋 직전 원본 재확인에서 세대가 바뀌면(사진만 바뀌어도) 커밋 0 — 즉시 폐기(abort_source_changed)로 aborted(ABORT-ADAPTER) (1.3406ms)
+✔ A-1 재읽기 성공 + 명확한 세대 불일치에서만 abort 1회(세션 회원·기존 요청 ID·기대 지문) + 커밋 0 (1.1806ms)
+✔ A-2 재읽기 통신 실패(예외·불명 오류)는 abort 0·커밋 0·불명(unknown)으로 남김 — 요청은 prepared (1.4955ms)
+✔ A-3 abort 응답 유실은 같은 요청 ID 유지·자동 재시도 0·커밋 0(unknown) (1.6984ms)
+✔ A-4 abort가 이미 committed·다른 사유 aborted를 돌려주면 기존 결과 보존(새 복사로 세지 않음) (1.5495ms)
+✔ 한도: 복사 직전 원본+복사본 크기로 검사, 막히면 그 항목 복사 0·나머지도 중단 (4.3485ms)
+✔ 다른 회원 폴더는 읽지도 쓰지도 않음 (0.9928ms)
+✔ C-1 상태 코드는 정상 정수 또는 정확히 세 자리 숫자 문자열인 4xx(408·429 제외)만 확정 거절 — 배열·객체·자릿수 틀림은 unknown·started 보존·커밋 0 (2.5836ms)
+✔ C-2 목록 조회 예외는 전체 보류, 원본 내려받기 예외는 그 항목 실패(사진 없는 항목으로 복사 0) (0.4468ms)
+✔ N-1 대상 12개: 1회차 새 복사 10·next 커서, 2회차(after=next) 나머지 2·next 없음 — 작업량은 회당 10 이하 (4.7038ms)
+✔ N-2 커서 없이 같은 기본 순서로 다시 부르면 앞 10개는 이미 복사됨(replay)으로 따로 세고 새 복사 0 — 그래서 커서가 필요 (6.8296ms)
+✔ N-3 같은 커서로 두 번(재진입·동시) 불러도 중복 복사 0 — 요청 ID가 원본 세대로 고정 (6.4135ms)
+✔ N-4 기존 행·실패·대상 아님이 섞인 순서에서도 커서는 마지막으로 다룬 id, 다음 회차가 이어서 끝까지 (8.6051ms)
+✔ N-5 한도에 막혀 멈추면 커서는 막힌 항목 앞에서 멈춰 다음 회차가 그 항목부터 다시 (2.3419ms)
+✔ 첫 항목의 한도 중단은 완료와 구분하고, 확인할 수 없는 응답으로 업로드하지 않는다 (1.2802ms)
+✔ 용량 확인이 복구돼도 이미 폐기된 요청을 다시 만들거나 넘어가지 않는다 (0.6975ms)
+✔ M-1 원본 재판정은 최신 메타데이터로 — 바이트가 같아도 수정 시각이나 ETag가 바뀌면 확정 변경: abort 1·커밋 0 (3.9674ms)
+✔ M-2 재판정 목록이 오류·불완전·해당 파일 누락(비일관)이면 unknown — abort 0·커밋 0 (2.7019ms)
+✔ M-3 abort 응답은 유효한 committed·aborted만 집계 — 빈 객체·status 누락·이상 값·null·missing은 같은 ID unknown, 재호출 0 (3.2502ms)
+✔ M-4 정상 재읽기(메타데이터 그대로)는 커밋하고, 12개 커서 이어 하기도 그대로 (11.7702ms)
+✔ L-1 초기 목록에 null·비객체·빈/이상한 이름이 있으면 held(incomplete_list) — 예약·준비 0, 예외 0 (0.6345ms)
+✔ L-2 같은 이름이 충돌 정보로 두 번 나오면 held, 정보가 같은 중복·폴더(metadata null)·metadata 옵션 누락은 정상 (1.2194ms)
+✔ L-3 최신(재판정) 목록에 null·이상 항목이 있으면 unknown — 현재 항목 abort 0·커밋 0, 예외 0 (3.2895ms)
+✔ T-1 같은 값의 메타데이터는 속성 순서가 달라도 같은 중복(정상 복사), 값이 다르면 held (0.9994ms)
+✔ T-2 size는 음이 아닌 유한 정수만, eTag·updated_at은 문자열(또는 결측)만 — 아니면 초기 held·재판정 unknown(abort·커밋 0) (1.6872ms)
+✔ T-3 세대 지문은 분리된 구조 — 이어 붙이면 같아지는 두 메타데이터도 다른 요청 ID, 폴더 null·옵션 누락은 정상 (1.2552ms)
+(node:46464) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ R-1 ready staged: 삭제 성공 + 정확한 이름 부재 확인 뒤에만 done 1회(부재 확인 true), 순서 abort_stale(3600,100) → candidates(100,600) (5.8837ms)
+✔ R-2 ready=false(시작만 기록)는 삭제·부재 확인까지만, done 0(kept) (0.8914ms)
+✔ R-3 삭제 오류·예외는 done 0(다음 회차 재확인), 결과 값이 없는 응답도 보류 (0.8891ms)
+✔ R-4 부재 확인이 오류·예외·불완전(100건 이상)·이상 항목·이름 아직 있음이면 done 0(unconfirmed) (2.243ms)
+✔ R-5 경로·역할 규약: 구형 원본·다른 회원·다른 요청 번호의 staged·역할 어긋남·잘못된 번호는 건너뜀(삭제 0) (0.8764ms)
+✔ R-6 superseded는 원래 요청의 파일 이름이라 다른 요청 번호여도 통과, 경로별 개별 완료(한쪽 실패해도 다른 쪽 done) (0.7504ms)
+✔ R-7 done 응답이 true가 아니거나 예외면 완료로 세지 않음 (1.2344ms)
+✔ R-8 상한 100·시간 상한: 후보가 150이어도 100까지만, 시간이 넘으면 그 자리에서 멈춤 (26.9175ms)
+✔ R-9 후보 조회 실패·이상 응답이면 삭제 0, abort_stale 실패는 회수 진행에 영향 없음, 로그에 경로·회원 번호 0 (2.4769ms)
+✔ R-10 검색 원시 응답이 100행이면 중복 제거 뒤 1행이 되어도 불완전 → unconfirmed·done 0 (0.716ms)
+✔ R-11 목록 계약 통일: 잘못된 메타 자료형은 확정 부재로 합치지 않음, 순서만 다른 같은 속성 중복은 정상 — 99행 완전 응답은 기존 정확 이름 대조 (1.4099ms)
+(node:46464) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/library/reclaim.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:6160) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 스위치: 환경 변수 AIF_PERSONA_STORE=v2일 때만 켜짐(기본 꺼짐) (3.7332ms)
+✔ 만들기: 정해진 경로·upsert false·업로드 완료 표시 뒤 커밋, 회원 번호는 세션 값만(본문의 userId 무시) (6.1528ms)
+✔ 요청 번호·항목 번호는 소문자 정규 UUID만(대문자·형식 틀림은 400, DB 호출 0) (0.5068ms)
+✔ persona만 이 경로(place·prompt는 null을 돌려 기존 저장으로) — 현재 라우트처럼 주입 없음 (0.2493ms)
+✔ 같은 요청 재문의: 커밋된 결과를 그대로 재사용, 업로드 0·커밋 0 (1.2006ms)
+✔ 같은 요청 번호에 다른 내용은 422(지문 불일치), 지문은 사진 내용까지 반영 (1.2434ms)
+✔ 업로드 중복 0: 준비만 남은 요청을 재문의하면 started가 이미 있는 쪽은 다시 올리지 않고 처리 중(202) (1.1414ms)
+✔ 업로드 실패: failed 표시 → 커밋이 aborted(409), 항목 생성 0 (2.4934ms)
+✔ 커밋 응답 유실(예외): 503 결과 불확실 + 같은 요청 번호 안내, 자동 재시도 0 (1.2092ms)
+✔ 수정: 버전이 어긋나면 409(현재 버전 안내)·원본(현재 파일) 그대로, 맞으면 사진 그대로 두고 rev 2 (3.2036ms)
+✔ 삭제: 올릴 파일 없이 커밋, 같은 요청 재문의는 같은 결과 (1.2166ms)
+✔ 잘못된 사진·한도 초과는 DB 호출 전에 거절 (8.3259ms)
+✔ 라우트: 스위치가 켜졌을 때만 persona를 새 경로로, 회원 번호는 checkProgramAccessApi 세션 값 (12.6826ms)
+✔ 목록: 새 표 active persona + 구형 항목 병합, 같은 id는 새 표 우선, 지운 행은 구형 사본도 숨김, 최신순 (1.9312ms)
+✔ 목록: 새 표 행의 현재 JSON을 못 읽으면 그 항목만 빠지고 unreadable 수를 알림(구형 사본으로 대체하지 않음) (0.6807ms)
+✔ 목록: 새 표 조회가 실패하면 500(구형만 보여 주지 않음 — 지운 항목이 되살아나 보이지 않게) (0.2278ms)
+✔ 읽기 경계 1: 목록은 활성 행 + 구형 후보 id의 행만 조회(전체 영구 표식 읽기 0), 후보 id 행에서만 찾은 삭제 표식도 구형 사본을 숨김 (2.5289ms)
+✔ 읽기 경계 2: 활성 행이 상한(50)을 넘어 잘리거나 후보 id 조회가 실패하면 500 — 구형만 단독 노출 0 (0.4453ms)
+✔ 읽기 경계 3: 한 건 보기는 세션 회원+id 직접 조회만(목록 조회 0), 조회 실패는 500(구형으로 넘기지 않음) (0.4532ms)
+✔ 현재 포인터 읽기 실패 시 행 재조회 1회: 그사이 바뀐 새 포인터로 읽고, 그래도 실패면 unreadable/500 (0.9368ms)
+✔ 한 건 보기: 새 표 active면 현재 JSON·사진(data URL)과 rev, deleted면 404, 행이 없으면 구형으로 (0.7184ms)
+✔ 라우트 GET: 스위치가 켜졌을 때만 새 표를 읽는 목록·한 건 보기 (1.168ms)
+✔ A2-1 완료된 같은 요청 재문의는 지금 용량이 꽉 차도 용량 검사·업로드 없이 처음 결과(200) (0.7706ms)
+✔ A2-2 새 사진은 실제로 올리기 직전에만 한도 검사 — 막히면 403·started 표시 0·업로드 0(요청은 준비 상태로 남아 정리 대상) (0.3766ms)
+✔ A2-3 준비(prepare) 응답 유실은 503 unknown + 같은 requestId, 업로드·커밋 0 (0.4187ms)
+✔ A2-4 업로드 표시(mark) 응답 유실은 503 unknown, 업로드를 실패로 표시하지 않음 (0.4321ms)
+✔ A2-5 업로드 호출이 예외(응답 유실)면 failed로 표시하지 않고 503 unknown, 올라간 파일은 그대로 (0.4183ms)
+✔ A2-6 업로드가 확정 실패(오류 응답)일 때만 failed 표시 → 커밋 aborted, 응답에 requestId (0.4131ms)
+✔ A2-7 모든 실패 응답에 같은 requestId(지문 불일치·충돌·처리 중 포함) (0.3831ms)
+✔ S3-1 저장소가 예외 대신 {error:{statusCode:503}}(불명)을 돌려주면 503 unknown·started 보존·JSON 업로드·커밋 0 (0.3643ms)
+✔ S3-2 상태 코드 없는 오류·408·429·5xx는 불명(unknown), 확실한 거절(400·403·413 등)만 failed (1.0853ms)
+✔ S3-3 같은 prepared 요청에서 사진은 finished·JSON 전 중단 → 지금 용량이 꽉 차도 사진 재업로드·한도 재검사 없이 JSON만 이어 커밋 (1.9096ms)
+✔ S3-4 같은 prepared 요청인데 사진을 아직 시작하지 않았으면, 실제 업로드 경계에서 한도 적용 — 막히면 403·업로드 0·사진 failed(올리지 않음 확정) (0.6941ms)
+✔ D-1 활성 목록 뒤 구형 후보 조회에서 같은 id의 삭제가 보이면 최신 행 우선 — 어느 사본도 표시 0 (0.3756ms)
+✔ D-1b 후보 조회가 더 최신 active rev를 돌려주면 그 행의 포인터로 읽음 (0.4824ms)
+✔ D-2 현재 JSON 내려받기가 예외(거절 Promise)여도 1회 포인터 재조회로 복구, 그래도 실패면 목록 unreadable·한 건 500(제어된 응답) (3.6553ms)
+✔ D-3 확실한 거절은 정상 정수 또는 정확히 세 자리 숫자 문자열인 4xx(408·429 제외)만 — 배열·소수·자릿수 틀림·공백은 503 unknown·started 보존 (2.6462ms)
+✔ H-1 신규 만들기는 createGate로 한 번만 예약 — 요청 행 조회 → 구형 목록 1회 → prepare 1회(구형 후보 id 전달), 한 저장에 prepare 두 번 0 (0.5815ms)
+✔ H-2 저장 완료 재문의는 목록·용량 조회 없이 같은 결과(prepare는 replay 1회) (0.6627ms)
+✔ H-3 한도: 구형 50개(행 없음)면 limit 400 — 업로드 0 (0.5154ms)
+✔ H-4 신규인데 구형 목록이 불완전·오류면 503 legacy_unknown — prepare·업로드 0 (0.3104ms)
+✔ H-5 기존 prepared에서 사진 finished·JSON 전 중단 → 재문의는 prepare replay 1회, 사진 재업로드·용량 재검사 0으로 JSON만 이어 커밋 (0.6073ms)
+✔ H-6 미확정·충돌·지문 불일치 이어받기 + 기존 호출자 보존: 요청 행 조회 예외 503 unknown(prepare 0·기존 경로로 넘어가지 않음), 주입 없음은 기존 동작(목록 0·prepare 1·200), 이미 있는 항목 409, 지문 다름 422 (0.579ms)
+✔ H-7 일반 수정(baseRev)은 공용 신규 예약을 거치지 않음 — 요청 행 조회·구형 목록 0, prepare 1회 (0.5399ms)
+✔ K-1 장소 신규(주입): 공용 예약 1회(p_kind place) → 루트 규약 경로 r-/p- → 커밋, JSON의 kind는 place (0.4624ms)
+✔ K-2 프롬프트 신규(주입): 사진 없이 JSON만, p_kind prompt — 기존 종류별 검증 유지(내용 없는 프롬프트 400·예약 0) (0.3004ms)
+✔ K-3 완료 재문의: 같은 kind·ID·경로·rev, 목록·용량·업로드 추가 0 (0.5791ms)
+✔ K-4 기존 경로 보존: 주입 없으면 장소·프롬프트는 신규·수정 모두 null(기존 store) (0.1663ms)
+✔ K-5 세 종류 합산 50: 구형 49 + 장소 신규가 준비 상태로 남으면 다른 종류(프롬프트·페르소나) 신규는 limit·업로드 0 (0.9986ms)
+✔ K-6 장소 사진 재개·차단: 사진 finished 뒤 JSON 전 중단 → 재문의는 재업로드·용량 0으로 커밋, 새 사진 용량 부족은 403·업로드 0 (0.8194ms)
+✔ W-1 목록: active 장소·프롬프트 행도 현재 JSON으로 보이고(versioned·rev·사진 주소), 행이 있는 구형 사본은 숨김 (1.1617ms)
+✔ W-2 장소·프롬프트 수정(주입): 기준 버전으로 새 경로 저장 → rev 2, 새 요청 번호 경로, p_kind 실제 종류 (0.8304ms)
+✔ W-3 삭제는 실제 종류로: kind 전달 시 장소 삭제 커밋, 빠지면 기존처럼 persona라 종류 충돌 409, 이상한 종류 400·DB 0 (0.4336ms)
+(node:6160) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/library/versioned.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33000) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 움직임 예시는 6개, 한국어 이름과 영어 지시가 짝지어져 있다 (2.3795ms)
+✔ 예시를 고르면 모델에는 영어 지시가 가고, 직접 쓴 문장은 그대로 간다 (0.4693ms)
+✔ 실사 인물용 고정 문장: 얼굴 유지·자연스러운 깜빡임·변형 없음 (0.305ms)
+✔ 예전 영상의 참고용 프롬프트는 예전 틀 그대로 (0.2828ms)
+✔ 영상 화면에 예시 버튼이 있다 (1.5275ms)
+(node:33000) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/video/videoChoices.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:35788) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:35788) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/mp4Inspect.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ AAC 소리 + 목차 앞 → aac, moovBeforeMdat, 길이 12초 (3.8552ms)
+✔ Opus 소리 → opus (0.5403ms)
+✔ 소리 트랙 없음 → none (0.3864ms)
+✔ 목차 뒤 파일(mdat가 앞, moov가 앞 범위 밖) → unknown·moovBeforeMdat false (0.2827ms)
+✔ 잘린 파일(moov가 읽은 범위 밖으로 잘림) → unknown (0.3333ms)
+✔ size=1 + largesize<16 → unknown (0.412ms)
+✔ largesize가 2^53−1을 넘음 → unknown (0.2807ms)
+✔ largesize를 쓴 정상 상자는 건너뛰고 계속 읽는다 (0.3372ms)
+✔ moov 안 자식 상자 size=0 → unknown (0.4288ms)
+✔ 최상위 size=0(마지막 mdat, 파일 끝까지)은 허용 (0.4928ms)
+✔ size<8(1·0 아님) → unknown (0.2011ms)
+✔ 상자 끝이 부모 범위(전체 크기)를 넘으면 unknown (0.3238ms)
+✔ mvhd version 0·1 각각의 timescale·duration 위치 (0.2818ms)
+✔ timescale=0·길이 모름(모든 비트 1)·안전 정수 초과 → 길이 비움 (0.3319ms)
+✔ mvhd 다른 version 값 → 길이 비움 (0.1734ms)
+✔ 앞 2MB만 읽은 정상 파일: 뒤 mdat가 수십 MB여도 합격(totalSize 사용) (0.3149ms)
+✔ 소리 트랙 2개 중 하나가 Opus → opus(릴스·쓰레드 불합격, 유튜브 합격) (0.3371ms)
+✔ 소리 트랙이 알 수 없는 형식 → unknown (0.1676ms)
+✔ 조각 MP4(moof) → unknown (0.183ms)
+✔ 빈 입력·이상한 크기 → unknown(던지지 않음) (0.0953ms)
+✔ 목적지별 소리 판정표 (0.1931ms)
+✔ mp4-muxer 실물 구조: 게시용(fastStart in-memory) AAC → aac·목차 앞·길이 약 1초 (5.9259ms)
+✔ mp4-muxer 실물 구조: Opus → opus(릴스·쓰레드 불합격, 유튜브 합격) (2.5778ms)
+✔ mp4-muxer 실물 구조: 내 PC 저장용(fastStart false, 목차 뒤) → 앞부분만 읽으면 unknown·목차 앞 아님 (1.2699ms)
+✔ 반례 1: 파일 전체에 mdat가 없으면 목차 앞 판정 거짓(소리 형식은 그대로 읽음) (0.2696ms)
+✔ 반례 1-2: moov 끝까지만 읽어 mdat 머리를 못 봤으면 목차 앞 판정 거짓(추측하지 않음) (0.1911ms)
+✔ 유지: moov 뒤 free 상자를 지나 mdat 머리를 보면 목차 앞 참, 큰 mdat는 머리만 읽음 (0.1736ms)
+✔ 반례 2: stsd 첫 항목의 선언 크기가 stsd 경계를 넘으면 unknown (0.1903ms)
+✔ 반례 2-2: stsd 첫 항목 크기가 8 미만이면 unknown, 정확히 맞으면 aac (0.2216ms)
+✔ 추가 읽기: moov가 읽은 범위 밖으로 잘리면 moov 끝 + 머리 여유(32)까지 (0.5015ms)
+✔ 추가 읽기: moov는 다 읽었는데 다음 상자 머리가 잘리면 그 머리 위치 + 32 (0.2885ms)
+✔ 추가 읽기: 이미 moov 뒤 mdat 머리를 봤으면 null(충분) (0.2192ms)
+✔ 추가 읽기: moov 머리를 못 찾으면(목차 뒤 파일) null — 더 읽지 않음 (0.1294ms)
+✔ 추가 읽기: 필요한 길이는 파일 전체 크기를 넘지 않음, 규격 위반·조각 MP4는 null (0.2574ms)
+✔ 두 값 버전: need = 머리 8바이트 필수, want = 여유 32, 둘 다 전체 크기 상한, 기존 함수는 want (0.7729ms)
+✔ 두 값 버전: 잘린 위치에 기본 8바이트가 읽혀 있고 size32=1(확장 머리)이면 need = 위치+16 (0.4826ms)
+(node:48368) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ Omni: 목록에는 1.2만, 예전 1.1 이름은 1.2 줄로 찾는다(저장된 기록 보호), 5초 약 $0.35 (2.6607ms)
+✔ Seedance 1.5 Pro는 목록에 없다(업체 2026-11-11 제거) (0.2058ms)
+✔ 사본이 기준과 바이트까지 같다(영상 담당 기준 ai-video-studio) (28.1657ms)
+(node:48368) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/video/videoChoices.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26596) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 호출: 공식 문서 모양 그대로 — 편집 주소·Bearer 회원 키·JSON 본문(images[].image_url, n=1), input_fidelity 없음, 한 번 (3.5908ms)
+✔ 사진 없음: 생성 API로 한 번 — images 칸 없음 (0.4825ms)
+✔ 호출 전 거절: 키 없음·사진 17장·지시문 32000자 초과 → 호출 0 (0.8762ms)
+✔ 오류 종류: 상태·구조 코드로만 가르고, 문장은 고정 한국어(키·원문 없음), 어느 경우에도 호출은 1번(재시도 0) (2.6683ms)
+(node:26596) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/openaiImage.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+OpenAI Image Generation Error: INVALID_KEY
+Generate Image API Error: INVALID_KEY
+OpenAI Image Generation Error: SERVER_ERROR
+Generate Image API Error: SERVER_ERROR
+OpenAI Image Generation Error: SAFETY_BLOCKED
+Generate Image API Error: SAFETY_BLOCKED
+Generate Image API Error: 
+✔ 시간 초과: 응답이 오지 않으면 제한 시간 뒤 TIMEOUT(요금 안내 포함), 호출 1번 (88.4201ms)
+✔ 모델 목록: OpenAI 3개의 실제 API 모델 ID는 공식 편집 API 목록에 있는 값이고, 표시 이름과 구분된다 (0.4288ms)
+✔ 선택 검사: OpenAI는 사진이 없어도(첫 인물)·있어도 통과, 화질은 1K(또는 비움)만 (0.3144ms)
+✔ 해석: 2.6은 표준 크기, 2.5 계열은 비율 그대로(16의 배수), 화질 high (0.3034ms)
+✔ 라우트: OpenAI 선택 → 본인 OpenAI 키 1번(Gemini 키 0)·편집 호출 1번·같은 참고 사진·결과는 PNG data URL (4.9619ms)
+✔ 라우트: OpenAI 키가 없으면 400 OPENAI_KEY_REQUIRED(OpenAI 키 창을 여는 needApiKey) — 다른 키로 대신하지 않고 호출 0 (0.8796ms)
+✔ 라우트: 참고 사진 없이 OpenAI → 생성 API 1번, 본인 OpenAI 키만 (0.8459ms)
+✔ 라우트: OpenAI 오류·시간 초과 → 고정 안내(키·원문 없음), 호출 1번(과금 재시도 0) (2.7976ms)
+✔ 라우트: 고르지 않은 요청은 예전과 같다 — Gemini 키·Gemini 호출, OpenAI 키·fetch 0 (0.6515ms)
+✔ 마지막 방어: 사전 검사가 없어 Gemini 키를 받았는데 본문이 OpenAI 선택이면 생성하지 않는다(다른 회사 키로 호출 0) (0.4106ms)
+✔ 비율 검사: OpenAI는 1:1·9:16·3:4·16:9만 — 비우면(칸 없음·null·빈 글) 9:16, 그 밖·잘못된 형은 IMAGE_ASPECT_UNSUPPORTED (0.2501ms)
+✔ 비율 검사: Gemini 모델·고르지 않은 요청은 예전 그대로(비율을 검사하지 않음) (0.0909ms)
+✔ 라우트: 지원하지 않는 비율·잘못된 형 → 400 IMAGE_ASPECT_UNSUPPORTED, 키 조회 0·유료 호출 0 (1.6023ms)
+✔ 라우트: 지원 비율 경계 — 4개 모두 정상 호출, 모델별 크기(2.6 표준·2.5 그대로) (3.8441ms)
+(node:23360) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 페르소나 번호가 붙은 새 경로도 게시 서버의 본인 경로 검사를 통과한다 (1.1302ms)
+✔ 게시 기록의 경로에서 페르소나를 되찾는다 (1.5629ms)
+✔ 예전 경로·없는 경로는 페르소나 없음 (0.5908ms)
+✔ 번호 모양이 아니면 경로에 넣지 않는다 (0.2469ms)
+✔ 여러 장이 같은 페르소나일 때만 그 페르소나의 게시로 본다 (0.303ms)
+✔ 사진·게시 수를 페르소나마다 세고, 이름은 지금 등록된 이름이 먼저 (0.93ms)
+✔ 사진이 없는 등록 페르소나도 보인다 (0.2247ms)
+✔ 페르소나 없는 사진·기록은 따로 마지막에 (0.2827ms)
+✔ 고른 묶음만 남기고, 전체는 모두 (0.2489ms)
+(node:23360) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/personaGroups.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:51644) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:51644) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/platformPosts.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 기록 한 줄: 허용 플랫폼·본인 회원·글 200자·페르소나 id 형식만 (7.9817ms)
+✔ 기록 한 줄: 게시 주소는 그 플랫폼 주소만 남긴다 (0.5926ms)
+✔ 유튜브 제목: 해시태그 빼고 첫 문장, 60자 안에서 단어 단위로 (1.9986ms)
+✔ 주간 집계: 최근 7일, 고른 페르소나만, 플랫폼별 (1.5025ms)
+✔ 30일 정리 계획: 예외 회원이거나 확인 못 하면 지우지 않는다 (0.3127ms)
+✔ 영상 합치기는 영상 스튜디오 편집 화면으로 보낸다 (0.1616ms)
+✔ 갤러리 영상 묶기: 원본 사진의 페르소나로, 완성된 것만 (0.4608ms)
+(node:31816) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 시각이 된 예약을 한 번 가져가 게시하고 사진을 지운다 (5.305ms)
+✔ 다른 실행이 먼저 가져갔으면 게시하지 않는다 (0.8041ms)
+✔ 24시간 넘게 밀린 예약·실행 방식 꺼짐·권한 없음은 올리지 않고 실패로 남긴다 (3.0392ms)
+✔ 게시 실패는 다시 시도하지 않고 실패로 남긴다(이중 게시 방지) (0.3536ms)
+✔ 게시 중 예외가 나도 다시 올리지 않고 확인 안내로 실패 처리 (0.4404ms)
+✔ 예약 한 줄: 쓰레드 500자·릴스 2200자, 사진·영상 경로, 예약 상태 (0.4344ms)
+(node:31816) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/platformScheduleCore.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17416) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/platformTexts.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 입력: 캡션이나 장면이 있어야, 길이 상한 (2.6554ms)
+✔ 요청: 다섯 칸, 플랫폼 한도, 지금 연도, 광고 표시 규칙 (25.3545ms)
+✔ 정상: 다섯 글, 한 번만 (2.4959ms)
+✔ 거절·잘림·빈 칸·깨진 응답은 실패, 다시 부르지 않는다 (2.5074ms)
+✔ 연결: 저장한 모델, 올리기 칸에 자동으로 채움 (20.1202ms)
+✔ 블로그로 보내기: 네이버·티스토리 두 곳, 우리 프로그램 주소만 (0.4401ms)
+✔ 블로그로 보내기: 제목과 본문을 한 덩어리로 복사한다 (0.3618ms)
+(node:23848) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 저장할 줄: 사진 번호(uuid)와 다섯 칸이 모두 글자일 때만 만든다 (4.3924ms)
+✔ 읽은 줄: 다섯 칸이 온전할 때만 글로 돌려준다 (0.4024ms)
+✔ 표: 사진이 지워지면 함께 지워지고, 사진당 한 줄, 본인만 읽고 쓰기는 서버만 (2.8949ms)
+✔ 서버: 만든 뒤 본인 사진일 때만 저장, 저장 실패는 글 응답을 막지 않음, 조회 경로 (16.5371ms)
+✔ 화면: 사진을 고르면 저장된 글을 불러오고, 만들 때 사진 번호를 보낸다 (5.2976ms)
+(node:23848) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/platformTextsRow.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:48188) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 템플릿: 10가지 상황 이상·30개 이상, 이름 중복 없이 그대로 저장 가능 (1.6234ms)
+✔ 모델: Claude 3개, 기본은 중가 균형 (0.2984ms)
+✔ 입력: 주제 필수, 길이 상한 (0.312ms)
+✔ 요청: 구조화 응답, 지금 연도, 페르소나 반영, 견본 온도 없음 (23.6315ms)
+✔ 정상: 5개, 한 번만 부른다 (1.9229ms)
+✔ 거절·잘림·깨진 응답은 실패, 다시 부르지 않는다 (1.1684ms)
+✔ 경로: 고른 회사의 본인 키만, 재시도 0, 키 원문은 내보내지 않는다 (7.7928ms)
+✔ 화면: 템플릿·AI 만들기, 설정 페이지에 Claude 키 칸 (32.7884ms)
+✔ 장면 글만 있으면 빈 배경·의상 대신 그 장면을 따른다 (9.7378ms)
+(node:48188) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/data/promptTemplates.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 게시용 변환: 히스토리 사진은 새 주소까지 시도해 받은 바이트로, 못 받으면 올리지 않는다 (6.5958ms)
+✔ 일과 예약도 같은 변환을 쓴다 (3.0116ms)
+(node:43104) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 정상: 목차 앞·AAC·12초 → pass, 요청 1번(앞 2MiB 범위) (4.1141ms)
+✔ 정상: 소리 없음(사진 쇼츠)도 pass(설계표 [미확인] 통과) (0.5663ms)
+✔ 정상: 큰 mdat(30MiB)여도 앞부분만 1번 읽고 pass (40.5254ms)
+✔ 추가 읽기: moov가 2MiB를 넘으면 2번째 요청 1번으로 끝까지 읽고 pass(합계 8MiB 이하) (9.6277ms)
+✔ 형식: Opus → fail audio_not_allowed (0.5868ms)
+✔ 형식: 목차 뒤(mdat가 앞) → 더 읽지 않고 unknown head_unknown (5.8033ms)
+✔ 형식: 파일에 mdat 없음 → fail not_fast_start(PASS 아님) (0.6341ms)
+✔ 형식: moov 끝까지만 읽혀 mdat 머리를 못 봄(사이 free가 커서 머리가 8MiB 밖) → PASS 아님(unknown mdat_header_not_reached) (24.5497ms)
+✔ 형식: moov 뒤 64비트 free 머리가 첫 읽기 끝에서 잘림 → 2번째에 이어 읽어 판정, 그래도 mdat 못 보면 PASS 아님 (12.695ms)
+✔ 형식: 길이 2초·16분 → fail duration_out_of_range, 길이 모름 → unknown duration_unknown (1.4935ms)
+✔ 형식: moov가 8MiB를 넘어 두 요청으로 못 읽음 → 2번째 요청 없이 unknown head_too_large (23.7572ms)
+✔ 크기: 전체 300,000,000바이트 초과 → 더 읽지 않고 fail size_over (4.5616ms)
+✔ 범위: 200 전체 응답·416·Content-Range 없음·시작 다름·요청보다 긴 끝·본문 초과·본문 부족 → unknown(range), 판정 안 함 (1.932ms)
+✔ 범위: 2번째 요청에서만 이상(전체 크기 바뀜·200) → unknown(range) (10.9558ms)
+✔ 운송: 읽기 함수가 던지면 unknown(transport), 2번째에서 던져도 같음 (11.5309ms)
+✔ 계약: 최대 요청 2번·합계 8MiB, 요청 범위는 늘 0 이상·끝 ≥ 시작 (53.2161ms)
+✔ 경계 반례 1: moov 끝 8MiB−8 + 일반 mdat 머리 8B → 2번째 요청으로 정확히 8MiB까지 읽고 pass (29.7537ms)
+✔ 경계 반례 2: moov 끝 8MiB−16 + 확장 mdat 머리 16B → 정확히 8MiB까지 읽고 pass (37.4554ms)
+✔ 경계: 일반 머리 필수 바이트가 상한을 1바이트 넘음(moov 끝 8MiB−7) → 2번째 요청 없이 unknown head_too_large (35.2859ms)
+✔ 경계: 확장 머리가 8MiB에서 1바이트 잘림(moov 끝 8MiB−15) → 8MiB까지 읽어도 PASS 아님(mdat_header_not_reached) (31.7425ms)
+✔ 경계: moov 끝 8MiB−8인데 확장 머리(16B 필요) → 8바이트만 들어와 PASS 아님 (32.2045ms)
+✔ 경계: moov 끝 8MiB−4(일반 머리 필수 바이트가 상한 4바이트 초과) → 2번째 요청 없이 PASS 아님 (28.8047ms)
+✔ 첫 2MiB에 확장 mdat 머리가 8·9·11·15바이트만 → 2번째 요청으로 이어 읽고 pass (45.5246ms)
+✔ 첫 2MiB에 확장 머리 7바이트만 → 2회 pass, 16바이트 전부 → 1회 pass(기존 유지) (17.3776ms)
+✔ 첫 2MiB에 확장 free 머리가 8·11·15바이트만, 뒤에 일반 mdat → 2회 pass(CX-QA-01 msg_37b218ad6b3d) (38.1269ms)
+(node:43104) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/shorts/reelCheck.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:34440) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 경로: validReelPath를 통과하지 못하면 서명 주소도 fetch도 만들지 않음 (3.0992ms)
+✔ 주소: 앱이 만든 서명 주소가 다른 출처·다른 버킷·다른 경로·http·계정 정보·토큰 없음·서명 실패면 fetch 0 (1.5544ms)
+✔ 버킷: REEL_BUCKET은 기존 INSTA_BUCKET 값과 같다(서버 전용 파일이라 원문 대조) (1.4004ms)
+✔ 정상: Range 헤더·리다이렉트 거부·no-store로 1번 요청, pass (3.0324ms)
+✔ 정상: moov 3MiB → 같은 ETag로 2번 요청 pass, 합계 8MiB 이하 (15.3947ms)
+✔ 200 전체 응답 → 본문을 한 바이트도 읽지 않고 취소, unknown(range not_partial) (0.9998ms)
+✔ Content-Range 시작이 요청과 다름 → 본문 읽기 전 취소, unknown(range range_mismatch) (0.6488ms)
+✔ 리다이렉트된 응답 → 본문 읽기 전 취소, issue redirect, PASS 아님 (0.5885ms)
+✔ 본문이 Content-Range보다 길게 옴 → 예상 길이+1에서 멈추고 취소, issue overflow, unknown(range length_mismatch) (1.0973ms)
+(node:34440) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/shorts/reelRangeReader.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 응답이 안 옴·본문이 멈춤 → 시간 초과(issue timeout), unknown(transport), 오래 걸리지 않음 (122.0096ms)
+✔ fetch가 던짐(리다이렉트 거부 포함) → unknown(transport) (1.5805ms)
+✔ 버전: 2번째 응답의 ETag가 다르면 issue version_changed, PASS 아님 (16.0922ms)
+✔ 버전: 첫 응답에 강한 ETag가 없으면(없음·약한 ETag) 2번째 요청을 보내지 않고 issue version_unverified (31.1078ms)
+✔ 버전: 요청이 1번이면 ETag가 없어도 판정에 영향 없음 (0.6109ms)
+✔ 계약: 요청은 최대 2번·합계 8MiB, 시간 초과 기본값은 양수 (124.3431ms)
+✔ 본문 전 판정: 전체 크기 5·0·안전정수 초과, 끝이 요청/EOF와 안 맞는 bytes 0-9/100 → 0바이트 읽고 취소, unknown(range) (5.0968ms)
+✔ 본문 전 판정: 2번째 응답의 전체 크기가 첫 응답과 다르면 0바이트 읽고 취소, unknown(range total_changed) (12.3582ms)
+✔ 마감: fetch가 시간 초과 신호를 무시해도 마감(20ms)에 timeout으로 반환 (21.049ms)
+✔ 마감: 취소(cancel)가 끝나지 않아도 기다리지 않음 — 200 응답·범위 오류·본문 초과·본문 멈춤 모두 바로 반환 (32.1963ms)
+✔ 마감 뒤 늦게 온 응답은 본문을 취소하고, 늦게 온 거부는 처리되지 않은 거부로 남지 않음 (195.6466ms)
+✔ ETag: RFC 강한 검증값 형식만 같은 버전 근거 — 정상 형식은 2요청 pass, 이상한 형식은 2번째 요청 없이 version_unverified (242.7474ms)
+✔ +1: 640+1 두 조각이면 두 번째 조각에서 즉시 취소·overflow, 추가 read 0 — 뒤가 EOF든 미응답이든 같은 결과 (1.6238ms)
+✔ +1: 641 한 조각이면 즉시 취소·overflow, read 1번 (0.5101ms)
+✔ +1: 정확히 예상 길이(640)는 EOF를 확인한 뒤 정상 — overflow·취소 없음 (2.7563ms)
+✔ +1: 정확히 예상 길이인데 EOF 없이 멈추면 마감 timeout(정상으로 보지 않음) (39.9937ms)
+✔ +1: checkStoredReel 경로에서도 640+1 → unknown(range length_mismatch)·issue overflow (1.1912ms)
+✔ +1: 두 번째 요청(정상 6MiB 본문)에 정확히 1바이트가 더 붙으면 즉시 취소·overflow, PASS 아님(CX-QA-01 msg_5b8027869ec2) (89.5546ms)
+✔ 신호: 이미 끊긴 신호면 서명·fetch 0, issue timeout (0.4782ms)
+✔ 신호: 서명이 안 오면 마감에 timeout으로 반환, Range 0 — 늦게 온 서명·거부도 Range 0 (197.5652ms)
+✔ 신호: 첫 Range가 진행 중(신호 무시)일 때 마감 → 바로 timeout, 늦게 풀린 첫 응답은 본문 취소, 2번째 Range 0 (122.7027ms)
+✔ 신호: 첫 Range 본문을 읽는 중 마감 → 읽기 취소, 2번째 Range 0 (30.2975ms)
+✔ 신호: 첫 Range가 끝난 뒤 마감되면 2번째 Range를 보내지 않음 (5.1227ms)
+✔ 신호: 마감 전에 끝나면 기존과 같은 결과(pass·2요청) (14.8936ms)
+(node:30820) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 기본 꺼짐: 서명·Range 검사 0, 기존 게시 → 기록 → 정리 순서 그대로 (9.3198ms)
+✔ 꺼짐 유지: 환경 변수가 observe가 아니면(on·OBSERVE·1·빈 값·공백) 검사 0 (9.9027ms)
+✔ 요청 본문으로는 켤 수 없음(observe·reelCheck·AIF_REEL_CHECK 필드를 넣어도 검사 0) (0.9825ms)
+✔ 관찰 켜짐: pass·fail·unknown·null 결과·예외 모두 게시 1번·기록 1번·정리 1번, 응답은 꺼짐과 같음, 관찰은 게시 직전 (8.7729ms)
+✔ 관찰 켜짐: 검사에 넘기는 값 — 검증된 회원 id·경로, 저장소 출처, 앱 저장소 클라이언트로 만든 서명 주소(60초), fetch (2.2245ms)
+✔ 관찰 켜짐이라도 앞 검사에서 막힌 요청은 관찰하지 않음(경로·글·연결) — 기존 오류 응답 그대로 (2.5711ms)
+✔ 업로드 주소 분기는 관찰하지 않음 (6.3342ms)
+✔ 관찰 켜짐인데 저장소 출처 설정이 없으면 검사하지 않고 흐름 그대로 (1.4622ms)
+✔ 게시 실패 응답도 관찰 여부와 무관하게 같음 (2.4128ms)
+(node:30820) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/app/api/shorts/reels/route.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 마감(실제 어댑터): 서명이 영영 안 오면 10초에 기존 게시로 한 번만 복귀 — 게시·기록·정리 각 1, 응답 동일, Range 0 (13.4806ms)
+✔ 마감(실제 어댑터): 서명이 마감 뒤 늦게 오거나 늦게 거부돼도 첫 Range 0·추가 호출 0 (8.282ms)
+✔ 마감(실제 어댑터): 서명에 6초 걸린 뒤 첫 Range가 진행 중(신호 무시)이면 관찰 전체 10초에 복귀(요청별 10초가 아님), 늦게 풀린 응답은 본문 취소·후속 Range 0 (6.1506ms)
+✔ 마감 전에 끝나는 정상 관찰(실제 어댑터): Range 1번, 게시 흐름·응답 동일 (3.1805ms)
+(node:7288) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/referenceImage.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 재현 — 인물 900 + 장소 900 + 상품 1장 300KB(합 2.1MB): 맞추기 전 거절 → 맞춘 뒤 통과, 사진 수 그대로 (155.3613ms)
+✔ 재현 — 인물 700 + 장소 700 + 상품 3장×300KB(합 2.3MB): 맞추기 전 거절 → 맞춘 뒤 통과, 사진 수 그대로 (108.1153ms)
+✔ 재현 — 보정: 인물 700 + 장소 700 + 직전 결과 700KB(합 2.1MB): 맞추기 전 거절 → 맞춘 뒤 통과, 사진 수 그대로 (203.1267ms)
+✔ 가장 큰 사진부터 줄이고, 맞는 순간 멈춘다 — 작은 사진은 그대로 (26.793ms)
+✔ 이미 맞는 입력 — 참고 사진 없음: 같은 객체 그대로, 축소 0, 서버 통과 (0.8003ms)
+✔ 이미 맞는 입력 — 단일 — 인물 300KB: 같은 객체 그대로, 축소 0, 서버 통과 (3.8895ms)
+✔ 이미 맞는 입력 — 단일 — 인물 정확히 1MiB: 같은 객체 그대로, 축소 0, 서버 통과 (17.7348ms)
+✔ 이미 맞는 입력 — 다중 — 인물 900 + 장소 900(합 1.8MB): 같은 객체 그대로, 축소 0, 서버 통과 (30.3371ms)
+✔ 이미 맞는 입력 — 다중 — 인물 500 + 장소 500 + 상품 3장×300(합 1.9MB): 같은 객체 그대로, 축소 0, 서버 통과 (30.8071ms)
+✔ 이미 맞는 입력 — 보정 — 인물 600 + 직전 결과 1MiB(합 1.6MB): 같은 객체 그대로, 축소 0, 서버 통과 (45.6712ms)
+✔ 이미 맞는 입력 — PNG — 인물 300KB: 같은 객체 그대로, 축소 0, 서버 통과 (4.5744ms)
+✔ 쓰이지 않는 칸(작음) — 본문이 한도 안이면 세지도 바꾸지도 않는다 (10.3707ms)
+✔ 반례 — 광고 모드를 껐는데 남은 큰 상품 사진·보정 요청 없는 직전 결과가 넘침의 원인: 보내지 않고 본문 한도 안내, 고른 사진은 모두 그대로 (365.8401ms)
+✔ 반례 — 쓰이는 사진이 하나도 없고 쓰이지 않는 칸만 큰 경우: 축소 0, 보내지 않고 본문 한도 안내 (60.3991ms)
+✔ 쓰이지 않는 칸이 있어도 쓰이는 사진을 줄여 본문이 맞으면 보낸다 — 쓰이지 않는 칸은 사본에 그대로 실린다(빼지 않는다) (83.9079ms)
+✔ 사진과 무관하게 글자 설정만으로 본문이 넘는 경우 — 보내지 않고 본문 한도 안내 (11.7842ms)
+✔ 합계가 원인이면 합계 안내, 본문만 원인이면 본문 안내 — 두 문구를 구분한다 (40.9152ms)
+✔ 줄일 수 없음 — 축소기가 못 줄임(null): ok false + 안내 문구, 무한 반복 없음 (24.7386ms)
+✔ 줄일 수 없음 — 축소기가 던짐: ok false + 안내 문구, 무한 반복 없음 (24.1578ms)
+✔ 줄일 수 없음 — 축소 결과가 더 큼: ok false + 안내 문구, 무한 반복 없음 (75.8838ms)
+✔ 줄일 수 없음 — 최소 크기가 커서 끝까지 넘음: ok false + 안내 문구, 무한 반복 없음 (72.8484ms)
+✔ 본문 3MiB — 사진 합계는 2MiB 안이어도 글자 설정이 커서 본문이 넘으면 사진을 더 줄여 맞춘다 (61.8207ms)
+✔ 다른 문제는 건드리지 않는다 — 형식 오류·장당 초과·개수 초과는 그대로 두고 기존 검사가 안내한다 (46.2709ms)
+✔ 서버 상한은 그대로다 (0.1176ms)
+(node:29556) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/referenceImage.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Generate Image API Error: 
+✔ 정상: 형식별 실제 서명과 머리 MIME이 맞으면 통과 (2.1718ms)
+✔ HEIF 계열: HEIC 브랜드가 명시된 것만 허용, AVIF/AVIS·범용만 있는 것·깨진 상자는 거절 (1.3569ms)
+✔ 머리 MIME과 실제 바이트가 다르면 거절 (0.3745ms)
+✔ 지원하지 않는 형식(gif·avif·대문자 MIME·매개변수) (0.2047ms)
+✔ data URL이 아닌 값·빈 값·깨진 base64 (0.2803ms)
+✔ 장당 상한 초과 (2.7931ms)
+✔ collectReferences: 실제로 보낼 것만 검사(광고 모드 아님·보정 아님이면 상품·직전 결과는 무시) (1.2655ms)
+✔ collectReferences: 순서·필드·개수·합계 상한 (14.6556ms)
+✔ buildReferenceParts: 실제 MIME으로 전달(png 고정 아님) (0.5747ms)
+✔ readJsonBodyLimited: 상한 초과 413, 깨진 UTF-8·JSON 400 (57.4506ms)
+✔ 요청 처리: 잘못된 참고 이미지·본문은 유료 생성 호출 0 (7.8526ms)
+✔ 요청 처리: 정상 요청은 생성 1회, 참고 이미지 없는 일반 생성도 그대로 (2.7026ms)
+✔ 요청 처리: 활성 칸의 잘못된 타입·위장 AVIF는 생성 0회 (0.9932ms)
+✔ 요청 처리: 본문 읽기 오류는 고정 400, 원문을 응답·로그에 남기지 않음 (2.2675ms)
+✔ 요청 처리: 생성 실패 메시지는 500으로 전달 (0.5109ms)
+(node:9552) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/requestBody.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ textOnlyConfig: 사진 4종만 빼고 나머지는 그대로, 원본은 바꾸지 않는다 (1.8665ms)
+✔ historyRequestBody: 상한 안이면 JSON 글자, 넘으면 null(보내지 않음) (15.5339ms)
+✔ 상한은 한글 글자를 바이트로 센다 (8.7218ms)
+✔ 화면: 캡션 요청 3곳 모두 사진 4종을 뺀 설정만 보낸다 (0.5053ms)
+✔ 화면: 기록 상한을 넘으면 보내지 않고 미저장 안내를 한 번 띄운다 (0.3024ms)
+(node:37408) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/instagram/schedule.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 예약 시각: 10분 뒤 ~ 60일 안만 허용 (2.4236ms)
+✔ 예약 시각: 형식이 틀리면 거절 (0.2473ms)
+✔ 한국 시간 입력값 → ISO(UTC -9시간), 날짜 넘김 포함 (0.2988ms)
+✔ 보기용 한국 시간 표기 (19.7357ms)
+✔ 다시 시도 판단: 일시 오류만 true (0.9529ms)
+✔ 중복 확인: 최근 1시간 안 같은 캡션만 이미 게시된 것으로 판단 (1.512ms)
+✔ 중복 확인 v1.22: 1차 실패 시각 − 10분 이후 글만 같은 글로 판단 (0.367ms)
+✔ 즉시 게시 중복 확인: 누른 시각 이후 글만 (0.2219ms)
+✔ isTooLate: 24시간이 넘게 지난 예약만 true (0.4771ms)
+(node:30028) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/instagram/defaultMode.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 정한 적 없고 남은 예약도 없으면 cron-job으로 시작 (1.8954ms)
+✔ 이미 정했거나 남은 예약이 있거나 확인하지 못하면 바꾸지 않는다 (0.5045ms)
+✔ 화면: 기본값 표시와 순서 (19.0101ms)
+(node:40784) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/shorts/plan.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 길이: 1~10장, 전체 3~60초 (1.1534ms)
+✔ 시각 → 사진, 마지막 프레임도 범위 안 (1.6567ms)
+✔ 9:16 사진은 꽉 채우고, 가로 사진은 잘라내지 않는다 (0.2816ms)
+✔ 릴스 파일 경로는 본인 폴더의 mp4 하나 (0.3303ms)
+✔ 유튜브 글: 제목 100자·설명 5000바이트·꺾쇠 금지 (0.3261ms)
+✔ 릴스: REELS·AI 표시, 게시 한 번 (37.0282ms)
+✔ 릴스: 같은 글이 있으면 요청 0, 확인 실패도 요청 0 (0.469ms)
+✔ 릴스: 처리 실패·시간 초과면 게시 0 (10.974ms)
+✔ 릴스: 게시 결과를 모르면 unknown, 거절이면 failed — 다시 보내지 않고 토큰도 새지 않는다 (1.1742ms)
+✔ 경로: 권한 확인, 본인 앱으로만 갱신, AI 표시 (3.0594ms)
+✔ 화면: 유튜브 기본 비공개, 확인 뒤에만, 틱톡은 내려받기 (1.3929ms)
+(node:15752) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 고른 카메라·필름의 이름 그대로 (1.919ms)
+✔ 고르지 않았거나 모르는 값은 지어내지 않는다 (1.2351ms)
+✔ 크기는 읽은 화소 그대로, 모르면 빈 값 (0.607ms)
+✔ 화면에 고정 사양 글자가 남아 있지 않다 (3.2927ms)
+(node:15752) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/shotInfo.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:36640) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 세 회사, 최신 모델순: 새 모델이 앞, 예전 추천 9개도 모두 있다 (1.1129ms)
+✔ 모델 번호는 모두 선택표에 있고 미리보기가 아니다 (1.0354ms)
+✔ 저장 → 다시 읽기, 남의 선택은 안 보인다, 목록 밖은 거절 (0.6276ms)
+✔ 저장한 선택을 읽지 못하면 기본 회사로 바꿔 부르지 않는다 (0.2802ms)
+✔ 고른 회사의 키만 읽고, 없으면 다른 회사 키로 대신하지 않는다 (0.4093ms)
+✔ 고르지 않았으면 기능별 기본 모델 (0.1573ms)
+✔ 스키마 변환: 소문자, 모든 칸 필수, 추가 칸 금지 (0.1651ms)
+✔ OpenAI: 고른 모델로 한 번, 구조화 응답, 온도 없음 (12.1854ms)
+✔ OpenAI 오류: 원문·키 없이 상태만, 다시 부르지 않는다 (0.7186ms)
+✔ Claude: 고른 모델로 한 번, 거절이면 빈 글 (0.381ms)
+✔ 연결: 네 글 기능 모두 선택을 따르고, 자동 재시도 0 (4.5768ms)
+✔ 화면: 텍스트 → 이미지 → 영상 → 포스팅 박스, 배경색 서로 다름 (0.7676ms)
+(node:36640) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/textChoice.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 글 모델 상수는 하나이고 미리보기 모델이 아니다 (3.0214ms)
+✔ 글 생성 호출 세 곳이 모두 그 상수를 쓴다(모델 이름을 따로 적은 호출 없음) (1.1564ms)
+✔ 그 모델은 모델 선택표의 Gemini 중가 균형(기본값) 추천이다 (0.275ms)
+(node:38528) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/textModels.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 9개: 회사 3 × 등급 3이 하나씩이고 번호가 겹치지 않는다 (1.1372ms)
+✔ 목록의 번호가 모델 선택표 1절 추천과 글자 그대로 같다 (0.2926ms)
+✔ 미리보기 모델이 없고, 선택표 5절 「넣지 않는 모델」에 든 이름이 없다 (1.4676ms)
+✔ 기본 모델은 Gemini 균형이고 지금 실제 호출 모델(gemini.ts의 TEXT_MODEL)과 같다 (1.9321ms)
+✔ currentTextModel: 목록 안 값은 그대로, 옛 값은 대체 모델, 그 밖은 기본 모델 (0.4109ms)
+✔ textModelProvider: 모델의 회사를 돌려주고, 모르는 값은 기본 모델의 회사 (0.2075ms)
+✔ 묶음: 회사 순서는 Gemini → OpenAI → Claude, 묶음 안은 균형 → 가성비 → 최고 품질 (0.9234ms)
+✔ 회사를 바꾸면 그 회사의 균형 모델 (0.1922ms)
+✔ 표시 글: 등급 이름 + 모델 이름, 금액은 적지 않는다 (1.4804ms)
+✔ 키 없음 안내: 그 회사 이름과 등록 위치를 말한다 (0.5376ms)
+(node:11068) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/textOutput.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 입력: 비었거나 상한 이하면 통과, 상한을 넘거나 글자가 아니면 그 칸 이름과 함께 거절 (21.4052ms)
+✔ 입력: 글자 수는 이모티콘 하나를 한 글자로 센다(상한 바로 위·아래) (0.72ms)
+✔ 캡션: 배열이든 { captions } 객체든 앞의 3개를 다듬어 돌려준다 (0.3941ms)
+✔ 캡션: 빈 글·글자 아닌 값·너무 긴 글은 빼고, 남은 것이 3개가 안 되면 null (0.3791ms)
+✔ 캡션 길이 상한은 인스타 게시 상한(feedImage.ts의 MAX_INSTA_CAPTION)과 같다 (1.5926ms)
+✔ 시나리오: 정상 응답은 모양 그대로, 객체로 감싼 응답도 읽는다 (0.9322ms)
+✔ 시나리오: 선택지 목록 밖 값은 빈 글로(화면이 지금 설정을 유지), 피부는 목록 안 값만·중복 없이 (0.3572ms)
+✔ 시나리오: 장면 글이 하나도 없거나 config가 없는 항목은 버리고, 하나도 없으면 null (0.4178ms)
+✔ 시나리오: 최대 5개, 번호가 없거나 겹치면 순서 번호로, 순서·이름이 이상하면 기본값 (0.5292ms)
+✔ 시나리오: 지나치게 긴 글은 잘라서 담는다(장면 글은 입력 상한, 이름은 80자) (1.3624ms)
+✔ 선택지 묶음: 카메라는 묶음 안의 선택지 전부, 각 묶음이 비어 있지 않다 (0.4277ms)
+✔ 실패 종류: 구조적 코드와 상태 번호로 가른다 (1.565ms)
+✔ 실패 종류(Mac 반례): 자유 문장 속 낱말로는 auth로 판정하지 않는다 — 표에 있는 코드만 (0.259ms)
+✔ 실패 종류(Mac 반례): 인증 신호가 하나라도 있으면 다른 신호보다 먼저 auth (0.2014ms)
+✔ 실패 종류(Mac 2차 반례): 소문자 구조 코드 별칭 invalid_api_key·authentication_error·permission_error는 구조 칸에 있을 때만 auth (0.4966ms)
+✔ 대체 허용(Mac 반례): auth는 어떤 경로로도 허용되지 않는다 — 허용 목록 밖 값도 거절 (0.2287ms)
+✔ 번호(Mac 반례): 새로 붙이는 번호가 앞·뒤 항목의 번호와 겹치지 않는다 — 결과 전체가 고유 (7.472ms)
+✔ 자르기(Mac 반례): 79자 + 이모지·1999자 + 이모지에서 이모지를 반으로 자르지 않는다 (0.7113ms)
+✔ 캡션 길이 기준(Mac 지적): UTF-16 단위로 재서 게시 경로가 자르는 일이 없다 (10.2941ms)
+✔ 대체 문구: 키·인증 문제는 대체하지 않고, 그 밖은 사유와 함께 대체한다 (0.9971ms)
+✔ 오류 문장: 회사 이름을 넣고, 인증 오류는 키 등록 위치를 말하며, 원문 오류·키 글자는 담지 않는다 (0.477ms)
+Caption generation fallback triggered: auth
+Generate Caption API Error: TextGenerationError
+Caption generation fallback triggered: auth
+Generate Caption API Error: TextGenerationError
+Caption generation fallback triggered: auth
+Generate Caption API Error: TextGenerationError
+Caption generation fallback triggered: auth
+Generate Caption API Error: TextGenerationError
+Caption generation fallback triggered: auth
+Generate Caption API Error: TextGenerationError
+Caption generation fallback triggered: auth
+Generate Caption API Error: TextGenerationError
+Caption generation fallback triggered: auth
+Generate Caption API Error: TextGenerationError
+Caption generation fallback triggered: auth
+Generate Caption API Error: TextGenerationError
+Generate Caption API Error: Error
+Plan Day API Error: Error
+Plan Variations API Error: Error
+Caption generation fallback triggered: quota
+Caption generation fallback triggered: timeout
+Caption generation fallback triggered: format
+Caption generation fallback triggered: format
+Caption generation fallback triggered: format
+Caption generation fallback triggered: other
+Plan generation error: auth
+Plan Day API Error: TextGenerationError
+Plan generation error: quota
+Plan Day API Error: TextGenerationError
+Plan generation error: timeout
+Plan Day API Error: TextGenerationError
+Plan generation error: format
+Plan Day API Error: TextGenerationError
+Plan Day API Error: TextGenerationError
+Plan generation error: other
+Plan Day API Error: TextGenerationError
+Plan generation error: auth
+Plan Variations API Error: TextGenerationError
+Plan generation error: quota
+Plan Variations API Error: TextGenerationError
+Plan generation error: timeout
+Plan Variations API Error: TextGenerationError
+Plan generation error: format
+Plan Variations API Error: TextGenerationError
+Plan Variations API Error: TextGenerationError
+Plan generation error: other
+Plan Variations API Error: TextGenerationError
+(node:39464) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 캡션 정상: 예전과 같은 모양 {success, captions}만 — 사유 칸이 붙지 않는다, 회원 키·바뀐 모델로 1번 호출 (5.674ms)
+✔ 캡션 정상: 객체로 감싼 응답·4개 이상도 3개로 (0.762ms)
+✔ 캡션 auth: 기본 문구로 감추지 않고 400 오류 — 캡션 없음, 키·원문 없음 (3.7573ms)
+✔ 캡션 auth(호출부 고정): 호출은 정확히 1번, 다시 보내지 않고 기본 문구도 만들지 않는다 — 소문자 구조 별칭 포함 (2.5742ms)
+✔ 예상 밖 오류(TextGenerationError가 아님): 고정 문장 500, 원문 없음 — 세 라우트 모두 (1.3744ms)
+✔ 캡션 quota·timeout·format·other: 기본 문구 3개 + 종류별 사유, 키·원문 없음 (3.3796ms)
+✔ 캡션 입력: 상한 초과·글자 아닌 값·config 없음·본문이 JSON이 아님 → 400, 호출 0 (13.9521ms)
+✔ 캡션 나이·성별(Mac 지적): 화면 목록 값·빈 값·예전 모양은 그대로 통과하고 지시문에 들어간다 (13.0972ms)
+✔ 캡션 나이·성별(Mac 지적): 글자가 아니거나 40자를 넘으면 400, 모델 호출 0 (3.4264ms)
+✔ 캡션 키 없음·권한 없음: 예전과 같은 응답, 호출 0 (0.4899ms)
+✔ 일과 정상: 예전과 같은 모양 {success, scenarios}, 선택지 밖 값은 빈 글, 최대 5개 (0.7344ms)
+✔ 일과 실패 종류별 상태: auth 400 · quota 429 · timeout 504 · format 502 · other 502 — 키·원문 없음 (1.3643ms)
+✔ 일과 입력: 비었음·상한 초과·글자 아님·본문 이상 → 400, 호출 0 (1.1101ms)
+✔ 변형 정상: 예전과 같은 모양 {success, scenarios}, 선택지 밖 값은 빈 글, 최대 5개 (0.3399ms)
+✔ 변형 실패 종류별 상태: auth 400 · quota 429 · timeout 504 · format 502 · other 502 — 키·원문 없음 (1.1533ms)
+✔ 변형 입력: 비었음·상한 초과·글자 아님·본문 이상 → 400, 호출 0 (1.0518ms)
+✔ 화면: 응답에서 캡션·사유 꺼내기 — 정상·대체·실패·이상한 값 (0.2061ms)
+(node:39464) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/app/api/generate-caption/route.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17540) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/threads/publish.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 한 장: IMAGE 하나, 게시 한 번 (50.248ms)
+✔ 여러 장: 항목들 + 묶음 하나, 글은 묶음에 (5.5392ms)
+✔ 10분 안에 같은 글이 있으면 올리지 않는다 (2.0771ms)
+✔ 11분 전 같은 글은 막지 않는다 (1.1888ms)
+✔ 최근 글을 확인하지 못하면 올리지 않는다 (0.7316ms)
+✔ 사진 처리 실패·시간 초과면 게시 요청 0 (16.1903ms)
+✔ 게시 응답이 끊겨도 올라간 것을 찾으면 성공, 다시 보내지 않는다 (0.9801ms)
+✔ 게시 결과를 모르면 unknown, 다시 보내지 않는다 (0.8579ms)
+✔ 게시가 거절되면 failed, 토큰은 새지 않는다 (0.8916ms)
+✔ 글자 수: 한글 1, 이모지는 UTF-8 바이트 (0.54ms)
+✔ 경로: 권한 → 본인 연결 → 본인 사진 경로, 사진은 항상 지움 (1.4636ms)
+✔ 올리기 한 칸: 플랫폼 선택, 쓰레드는 자르지 않고 확인 뒤에만 (5.7307ms)
+(node:5448) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:5448) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/tiktok/firstLinkCommitTransport.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ binds the four fixed SQL signatures and emits the existing exact ACK shapes (10.4961ms)
+✔ rejects unknown operations and mismatched binding, digest and receipt inputs before checkout (0.6884ms)
+✔ copies the binary pair before checkout and clears its own copies after binding (1.1321ms)
+✔ rejects no rows and rolls back only an observed open transaction (0.7549ms)
+✔ rejects multiple rows and rolls back only an observed open transaction (0.4321ms)
+✔ rejects multiple columns and rolls back only an observed open transaction (0.3461ms)
+✔ rejects string boolean and rolls back only an observed open transaction (0.6332ms)
+✔ rejects null boolean and rolls back only an observed open transaction (0.3214ms)
+✔ rejects named columns and rolls back only an observed open transaction (0.3014ms)
+✔ discards on idle during begin without another attempt (0.6296ms)
+✔ discards on idle before commit without another attempt (0.4433ms)
+✔ discards on missing command complete from commit without another attempt (0.3582ms)
+✔ discards on missing ready from commit without another attempt (0.3119ms)
+✔ discards on idle before command complete without another attempt (0.206ms)
+✔ discards on unexpected extra frame without another attempt (1.2081ms)
+✔ discards on rollback returned for commit without another attempt (0.2353ms)
+✔ discards on error state after commit without another attempt (0.2014ms)
+✔ discards on transaction still active after commit without another attempt (0.2027ms)
+✔ discards on same metadata on an unrelated command without another attempt (0.2114ms)
+✔ discards on foreign checkout idle on commit without another attempt (0.1301ms)
+✔ discards on binary pair proof from another operation without another attempt (0.1373ms)
+✔ discards on unavailable result with sensitive driver diagnostics without another attempt (0.2052ms)
+✔ discards a checkout returned during the statement, before attempting commit (0.1832ms)
+✔ a release that failed to retire the checkout emits no ACK (0.1924ms)
+✔ immediately redelivering a released checkout invokes no lease methods and emits no ACK (0.2725ms)
+✔ redelivering a released checkout leaves an unrelated active checkout alone (0.4543ms)
+✔ a released checkout redelivered after an acquisition timeout invokes no lease methods (23.6973ms)
+✔ a throwing release remains unconfirmed and permits one discard (0.7785ms)
+✔ a throwing rollback remains unconfirmed and permits one discard (0.5251ms)
+✔ concurrent reuse of one active lease invalidates both attempts (0.7942ms)
+✔ the same operation and digest on concurrent leases cannot swap completion and idle (0.6898ms)
+✔ timed out checkout is discarded if it arrives late, with zero commands (26.5051ms)
+✔ a late statement after timeout cannot restore evidence (33.655ms)
+✔ a late commit after timeout cannot restore evidence (29.3058ms)
+✔ preserves HTTP and store behavior for success (35.8495ms)
+✔ preserves HTTP and store behavior for denial (1.3828ms)
+✔ preserves HTTP and store behavior for denial without proof (1.5363ms)
+✔ preserves HTTP and store behavior for committed false consume (1.4849ms)
+✔ preserves HTTP and store behavior for consume without proof (1.2983ms)
+✔ preserves HTTP and store behavior for save without proof (2.5849ms)
+✔ HTTP never issues a nonce for an unconfirmed commit (1.9593ms)
+(node:42588) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ TikTok stays off without an exact sandbox switch and an allowlisted member (1.458ms)
+✔ start uses the fixed TikTok URL and bounds the stored challenge to ten minutes (3.3696ms)
+✔ start never serializes extra request fields, server secrets or the browser nonce into the authorization URL (3.8848ms)
+✔ start rejects disabled mode, another member, unexpected origin and malformed app key before drawing entropy (0.4536ms)
+✔ a matched callback only yields the exact row conditions to consume before exchanging its code (1.3453ms)
+✔ a callback cannot match at expiry, after use or under a different member, browser, mode, app or callback URI (1.519ms)
+✔ a wrong URL, missing cookie or ambiguous callback parameters never look up state (0.9239ms)
+✔ denial or an invalid scope set yields a consume-only result without a code or provider error (1.8514ms)
+✔ a callback without scopes can be matched, but the token must still report the exact grants (0.6728ms)
+(node:42588) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/tiktok/config.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23508) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ maps the accepted fixture function names, exact parameters and the same single-use receipt (8.0195ms)
+✔ captures the verified binding and state fields before any injected callback can mutate their sources (0.7271ms)
+✔ bad server membership, sandbox, account, app generation or revision cannot invoke the transport (1.6729ms)
+✔ a wrong or already-consumed state cannot exchange, save or authorize a second call (0.8577ms)
+✔ a pending consume acknowledgement blocks exchange and a parallel call to the request store (0.9091ms)
+✔ unconfirmed or rejected PostgREST consumption never exchanges, reads back or retries (2.0102ms)
+✔ direct SQL consumption requires its own exact commit acknowledgement before exchange (1.7471ms)
+✔ direct SQL and revision boundaries use the same mapping after confirmed commit (0.5424ms)
+✔ unknown exchange results and raw provider objects never start a storage call (3.3541ms)
+✔ mismatched member, app, account, revision or malformed sealed exchange metadata cannot be saved (3.8556ms)
+✔ PostgREST save only reports exact success and response loss cannot be recovered or retried (14.8317ms)
+✔ direct SQL save requires the actual commit result and rejects an HTTP or unconfirmed reply (2.3669ms)
+✔ verification at save can reject a withdrawn approval or changed target without another operation (0.5795ms)
+✔ competing request stores rely on the single consuming winner and create independent receipt digests (1.5349ms)
+✔ a new request store cannot recover an earlier lost acknowledgement by replaying the state (0.4814ms)
+✔ public outcomes and logging never carry the receipt, sealed fixture values or provider errors (0.5472ms)
+(node:23508) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/tiktok/connectionStore.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30516) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ fixed server scope cannot be changed by caller input, transport arguments or a mutated scope object (4.9914ms)
+✔ rejects invalid member scope, sandbox mode or transport before invoking any method (0.8169ms)
+✔ public status returns just registration state from a confirmed zero or one exact generation row (0.8145ms)
+✔ ambiguous read results are neither an unregistered status nor permission to attempt a write (4.2752ms)
+✔ initial and existing registrations bind both sealed rows to the verified next generation (3.7684ms)
+✔ invalid registration cannot become a disable and the maximum generation has no write effects (0.56ms)
+✔ explicit disable looks up the trusted generation and sends exactly three null values (0.7045ms)
+✔ server pair lookup pins the active generation and only returns the two authenticated values (0.7784ms)
+✔ inactive, absent or changed generations end without looking up a pair or retrying (0.3844ms)
+✔ a missing, duplicated, malformed, stale, mixed or swapped pair returns no server values (3.5951ms)
+✔ PostgREST writes require original HTTP status, explicit null error and an exact boolean (3.5162ms)
+✔ direct SQL writes require explicit commit acknowledgement and cannot inherit HTTP success (1.2167ms)
+✔ direct SQL reads accept confirmed reads only and use the same authenticated pair mapping (1.4109ms)
+✔ errors, ciphertext and fixture secrets are not logged or returned through public outcomes (0.7309ms)
+(node:30516) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/tiktok/credentialStore.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:46264) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ seals the exact two providers with AES-256-GCM and opens the complete pair (4.7326ms)
+✔ both rows share an authenticated pair ID and use independent nonces for every write (0.6058ms)
+✔ uses a separate length-framed HMAC for member, environment and ordered credential values (1.4011ms)
+✔ does not construct the module with missing, malformed, noncanonical or reused server keys (0.4102ms)
+✔ rejects wrong member, environment, generation and provider row swaps (0.7075ms)
+✔ rejects a single foreign row even when the original member and generation match (0.9218ms)
+✔ authenticated decryption rejects tampering with the pair ID, nonce, tag or ciphertext (0.957ms)
+✔ rejects absent rows and unknown or noncanonical envelope formats (0.5451ms)
+✔ rejects invalid input and retains canonical byte-exact values at supported boundaries (1.0127ms)
+✔ reports only null for bad input and never logs internal exceptions or returned plaintext (1.1745ms)
+(node:46264) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/tiktok/credentials.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:37632) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ first association confirms the raw receipt and saves exact SQL arguments with next-revision v2 boxes (8.7637ms)
+✔ the store rejects lossy, empty, NUL and oversized SQL text but preserves valid app scope and bytea endpoints (4.0288ms)
+✔ reapproval seals the next revision only for the same opaque account bytes (2.4912ms)
+✔ forged, rolled back and missing consume acknowledgements never expire the cookie or exchange (2.5319ms)
+✔ save requires its own receipt-bound commit ACK and uncertain writes are not retried (6.6079ms)
+✔ the verified callback state and current member, app, approval and revision gate each phase (3.6307ms)
+✔ the server exchange response must match the request and carry exact scopes, opaque bytes and live tokens (2.9771ms)
+✔ one mock commit winner handles concurrent callbacks and crossed receipts cannot start exchange (1.1947ms)
+✔ expiry, snapshotting, missing injection and exceptions fail closed without diagnostics (2.8451ms)
+(node:37632) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/tiktok/firstLinkTokenConnectionStore.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:32204) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ both handlers are closed by default and the start validates method, origin and fixed observed address (41.5397ms)
+✔ confirmed issue uses server ownership and one v2 tab cookie, then confirmed save is internally exchanged (5.2216ms)
+✔ issue must identify its exact state and checkout, and current authority and TTL are rechecked (6.2541ms)
+✔ a late ACK for a superseded issue cannot put the earlier tab on the provider redirect (1.5562ms)
+✔ the final pending lookup must match the issued state, owner, authority, nonce and expiry exactly (5.2844ms)
+✔ callback rejects wrong observed URLs, duplicate query/cookies, wrong session, expired or stale state (3.9084ms)
+✔ the synthetic handler sees Request.url after WHATWG normalization, not a Next/proxy raw request target (3.9631ms)
+✔ two issued tabs have separate nonces and only the current one can expire its cookie (2.6752ms)
+✔ a denial or a deficient query scope uses only the ordinary atomic state adapter (7.7443ms)
+✔ unconfirmed code consume leaves its cookie while unconfirmed save expires just that tab (10.9287ms)
+✔ authority change, expiry or a bad verified provider result stops subsequent code effects (12.1903ms)
+✔ concurrent denial and code callbacks share the pending state and at most one tab expires (1.0805ms)
+✔ crossed commit receipts cannot expire either tab or call the provider (2.6328ms)
+✔ injected exceptions return fixed outcomes and never expose upstream diagnostics (4.4691ms)
+(node:32204) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/tiktok/firstLinkOAuthHttp.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10564) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ v2 authenticates the original binary identity and both purposes with independent AES-GCM (5.6391ms)
+✔ v1 opens an independently generated legacy pair and v2 never accepts v1 keys or boxes (2.7684ms)
+✔ only the exact committed pair for the active binding may reach the consumer (2.5838ms)
+✔ each authority field and its exact bytes are cryptographically bound (2.4749ms)
+✔ v2 accepts bounded byte arrays, including views, and snapshots identities before awaiting authority (2.2198ms)
+✔ length framing prevents app-scope and subject concatenation collisions (0.5278ms)
+✔ corrupt formats or either GCM tag prevent all plaintext use (2.4401ms)
+✔ requires both expiries at seal and checks the selected purpose's live expiry at use (4.9046ms)
+(node:10564) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/tiktok/firstLinkTokenEnvelopes.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:38344) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ wrong origin, unverified session, missing entitlement and disabled sandbox stop before credentials or state (2.8697ms)
+✔ no usable owned pair means no issue, redirect or cookie (1.6553ms)
+✔ only a confirmed issue delivers the fixed authorize redirect and a host-only timed nonce cookie (2.3739ms)
+✔ a lost or contradictory issue acknowledgement is never inferred from a stored coordinate (2.2785ms)
+✔ clock expiry, generation rotation or switch disable during issue prevents delivery (1.0378ms)
+✔ an uncertain redirect delivery never reissues or delivers the challenge a second time (0.4228ms)
+✔ two tabs retain distinct cookies, reject substitution and use only the most recent pending state (5.8927ms)
+✔ callback rejects foreign session, missing permission, wrong URL, missing or ambiguous cookie and expiry (2.1573ms)
+✔ callback consumes a matched denied or under-scoped request and returns a fixed safe result (1.6688ms)
+✔ only a confirmed consume reaches exactly one same-generation exchange (2.397ms)
+✔ a lost, malformed or negative consume response cannot recover or exchange (7.2393ms)
+✔ missing, mismatched or uncertain connection context cannot fall back to ordinary consumption (2.272ms)
+✔ entitlement, target, revision and pinned transport are rechecked after consume and again before save (3.961ms)
+✔ only a confirmed save gives success while a confirmed receipt already identifies the expired tab (3.1806ms)
+✔ parallel callbacks can see one pending row but only the consuming request exchanges (0.9119ms)
+✔ a rotation before consumption, after consumption, or during exchange fails closed (2.2983ms)
+✔ unconfirmed or under-scoped exchange never retries or leaks provider response fields (2.8088ms)
+(node:38344) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/tiktok/flow.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:6760) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+▶ approved useToken implementation
+  ✔ withdrawal or generation change before the second snapshot prevents token consumption (10.2859ms)
+  ✔ withdrawal after the second snapshot can still reach the internal consumer (1.1558ms)
+  ✔ false can mean no consumer call or a consumer that already ran (5.828ms)
+✔ approved useToken implementation (19.4815ms)
+▶ test-only outbound policy model
+  ✔ withdrawal before the local claim blocks transport before and during preparation (1.6225ms)
+  ✔ unconfirmed, rejected or rolled-back locally reserved attempts never reach transport (0.8894ms)
+  ✔ overlapping starts reserve once, then hand off exactly once after a confirmed claim (0.5444ms)
+  ✔ response loss stays unconfirmed whether the mock provider applied the request or not (0.8941ms)
+  ✔ late init acceptance or rejection after withdrawal changes only the original observation (0.8651ms)
+  ✔ a live matching attempt can read its own remote ID and distinguishes upload, inbox and publish (0.6884ms)
+  ✔ an earlier processing reply cannot undo a later confirmed publish (0.4829ms)
+  ✔ a stronger observation advances the attempt regardless of request order (0.332ms)
+  ✔ conflicting terminal observations preserve the first and are recorded on the same attempt (0.4989ms)
+  ✔ a status already in flight can update old evidence after withdrawal without enabling another request (0.32ms)
+  ✔ a lost upload is not repeated and explicit failure for the original attempt is an observation (0.9045ms)
+✔ test-only outbound policy model (9.2687ms)
+(node:6760) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/tiktok/tokenEnvelopes.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:39132) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ a confirmed claim and two live checks permit one init with only the access token (9.5922ms)
+✔ the caller cannot supply authority, and disabled access or sandbox prevents draft lookup and claim (1.0818ms)
+✔ the server draft cannot substitute a member, media, intent, scope or expired access binding (4.1206ms)
+✔ only exact boolean, same-session commit and the originating proof can unlock use (3.0156ms)
+✔ a real-looking lost claim acknowledgement neither consults the row nor sends after caller restart (0.7112ms)
+✔ concurrent calls for the same intent have one acknowledged winner and one handoff (1.3081ms)
+✔ an unverified sibling box, authentic boxes for an older binding or a dropped permit stops before init (6.8941ms)
+✔ changed session, expired access or disabled sandbox at the last read prevents handoff (1.153ms)
+✔ identical response loss after a possible handoff remains unconfirmed regardless of synthetic application (1.6494ms)
+✔ late known responses update only original observations after revocation or conflict (11.0089ms)
+✔ a captured last snapshot can still race revocation but never proves a remote effect (1.7368ms)
+✔ explicit provider rejection, malformed success and unknown observation commit stay distinguishable (7.6986ms)
+✔ blank success evidence leaves a single original observation unconfirmed (4.4295ms)
+✔ nonblank success evidence is accepted without changing or recording the provider values (0.8478ms)
+(node:39132) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/tiktok/outboundFlow.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:36212) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ unsupported methods terminate before access, state reads, consumption or exchange (47.1282ms)
+✔ start requires the fixed endpoint, exact Origin, a verified entitlement and sandbox membership (2.3145ms)
+✔ confirmed issue produces just the fixed 303 and one host-only cookie for the remaining TTL (1.7281ms)
+✔ start response loss or rotation withholds both redirect and cookie without recovering a recorded result (1.8784ms)
+✔ the fixed cross-site callback accepts a missing Origin and expires just the consumed tab cookie (4.4995ms)
+✔ a callback never consumes on an incorrect URL, session, stale state or missing nonce (3.3946ms)
+✔ raw duplicate or malformed nonce entries are rejected without deleting or collapsing cookies (3.0687ms)
+✔ confirmed denied or under-scoped callbacks expire only their own cookie and make no exchange (1.1915ms)
+✔ an unconfirmed ordinary consume of a denial keeps its cookie and issues no receipt (0.6686ms)
+✔ a missing or lost consume acknowledgement never produces cookie expiry or an exchange (3.4141ms)
+✔ a concurrent replay preserves cookie scope and only the confirmed consumer can expire or exchange (1.4076ms)
+✔ ordinary and receipt callbacks racing on one pending state can expire only the winning request's cookie (2.9864ms)
+✔ uncertain save keeps the fixed response and expires only the already confirmed receipt's tab (4.7658ms)
+✔ rotation before an unconfirmed consume keeps the cookie, rotation after consume expires only that cookie (2.5504ms)
+✔ callback response and logs never expose code, nonce, token, keys or provider diagnostics (1.6599ms)
+(node:36212) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/tiktok/http.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22356) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ loadState maps only the four SQL fields and reuses the server-established lookup identity (3.537ms)
+✔ loadState rejects zero or multiple rows, an ambiguous envelope and RPC errors without a retry (0.8956ms)
+✔ loadState rejects unsafe integers, wrong callbacks, malformed digests or additional fields (1.1606ms)
+✔ the bound member and sandbox prevent mismatched or malformed input from reaching RPC (0.8593ms)
+✔ issue and consume use their exact fixed RPC arguments and never serialize extra secrets (0.5981ms)
+✔ writes keep confirmed false, unconfirmed responses and thrown errors distinct with no retry (1.4977ms)
+✔ invalid write conditions never reach the database adapter (0.5264ms)
+✔ the OAuth validator can use loadState without authorizing or triggering a consume on lookup (6.3999ms)
+(node:22356) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/tiktok/store.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27720) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ the confirmed lifecycle saves only authenticated ciphertext at the next revision with the same receipt (10.7925ms)
+✔ wrong member, nonce, callback URI, expiry, duplicate state or missing access stops before either consume (2.9854ms)
+✔ reported denial or under-scope callback uses ordinary consume once and never opens the ciphertext path (2.0524ms)
+✔ missing or invalid injected authority, key or transport fails without marker or ordinary fallback (2.18ms)
+✔ unknown or unrelated consume acknowledgements never exchange or expire the cookie (4.8071ms)
+✔ the verified consume expires only its cookie even if membership, approval, target or transport changes before exchange (2.088ms)
+✔ changed approval, membership, app, account, revision or state expiry during exchange prevents any save (2.9378ms)
+✔ marker envelopes, exchange loss, mismatched authority, expired tokens and partial scopes never save (7.2082ms)
+✔ save needs its own exact commit acknowledgement and a replay never uses the existing row as success (3.2528ms)
+✔ concurrent callbacks for the same state get one consume winner, one exchange and one save (1.313ms)
+✔ the existing in-memory HTTP wrapper keeps fixed headers and expires only the matched tab after confirmed consumption (26.1161ms)
+(node:27720) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/tiktok/flow.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:43088) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ seals both purposes with independently verifiable AES-256-GCM and returns one value only to the consumer (6.3449ms)
+✔ each seal shares a fresh pair ID and produces independent nonces (0.8238ms)
+✔ accepts only a canonical injected token key and authenticates the selected key ID (1.0257ms)
+✔ keeps direct app credential boxes and synthetic SQL markers outside the token format (1.828ms)
+✔ both tokens must authenticate within their original pair and purpose (1.4665ms)
+✔ rejects changed headers, nonce, tag, payload, malformed and noncanonical envelope encodings (1.2821ms)
+✔ authenticates member, environment, app generation, account, stored revision, approval, grants and both expiries (1.1977ms)
+✔ bounds token bytes, revisions and expiration at seal time (1.1475ms)
+✔ checks the selected expiry again immediately before use (2.4806ms)
+✔ a stale read is refused after revocation, reapproval of the same account or either generation changes (1.4708ms)
+✔ the mock handoff sends only next-revision ciphertext and never repeats exchange or save after error or ambiguity (1.3845ms)
+✔ read failure and thrown private diagnostics leave only fixed outcomes without logging (0.7806ms)
+(node:43088) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/tiktok/tokenEnvelopes.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:608) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ 자료 번호·합치기 주소: 영상 번호만 aif_videos:<번호>:0, 주소에는 번호만(서명 주소 없음) (1.4116ms)
+✔ 자료함 줄: 경로 첫 폴더 = 회원 번호, 버킷 aif-history, 종류 video, 길이·크기·모델, 잘못된 번호는 null (3.1861ms)
+✔ 흐름: 완성 때 등록(크기 함께) → 목록에서 완성 영상 다시 등록(중복은 DB가 무시) → 지우면 색인도 삭제 (3.3791ms)
+✔ 30일 정리: 지난 영상 파일과 함께 색인도 삭제(예외 회원은 둘 다 그대로) (1.654ms)
+✔ 자료함이 실패해도 영상 만들기·목록·지우기는 그대로 된다 (1.0121ms)
+✔ 연결: 서버 키로 member_assets에 묶어 넣고(중복 무시) 본인 줄만 지움, 화면은 영상 번호를 넘겨 ?asset= 주소로 연다 (2.6665ms)
+(node:608) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/video/videoLibrary.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28424) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ youtubePublishAt: 비우면 바로 올리기, 5분 뒤~1년 안만 허용 (3.8151ms)
+✔ 게시 기록: 유튜브 예약 공개는 올라간 것(published)·비공개로 남기고 공개 예정 시각을 적는다 (0.4901ms)
+✔ 서버: 유튜브 올리기 경로가 예약 시각을 검사해 publishAt으로 넘긴다 (1.5208ms)
+✔ 화면: 쇼츠 칸에 예약 공개 시각 칸이 있고, 기록에 공개 예정 시각을 보낸다 (1.3543ms)
+✔ 예약 취소는 우리가 직접 올리는 쓰레드·릴스만 — 서버와 화면 모두 (2.3414ms)
+✔ 화면도 입력하자마자 예약 시각을 검사: 4분 뒤면 오류 문구·버튼 잠금(맥미니 검수 2026-11-24) (2.0799ms)
+(node:28424) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_aif_v144/ai-influencer-studio/src/lib/platformPosts.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_aif_v144\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ℹ tests 1257
+ℹ suites 2
+ℹ pass 1257
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4841.085

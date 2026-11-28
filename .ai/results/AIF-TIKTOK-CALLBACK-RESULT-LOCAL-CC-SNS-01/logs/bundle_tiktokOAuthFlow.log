@@ -1,0 +1,31 @@
+(node:13084) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ wrong origin, unverified session, missing entitlement and disabled sandbox stop before credentials or state (1.9047ms)
+✔ no usable owned pair means no issue, redirect or cookie (0.36ms)
+✔ only a confirmed issue delivers the fixed authorize redirect and a host-only timed nonce cookie (1.2461ms)
+✔ a lost or contradictory issue acknowledgement is never inferred from a stored coordinate (0.7922ms)
+✔ clock expiry, generation rotation or switch disable during issue prevents delivery (0.4438ms)
+✔ an uncertain redirect delivery never reissues or delivers the challenge a second time (0.2216ms)
+(node:13084) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/src/lib/tiktok/flow.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\Administrator\AppData\Local\Temp\claude\79d92c8f8cffe9a2\442ebb35-6bdb-48f3-ab50-8f43e5238014\scratchpad\tt-cbresult-iso\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ two tabs retain distinct cookies, reject substitution and use only the most recent pending state (3.226ms)
+✔ callback rejects foreign session, missing permission, wrong URL, missing or ambiguous cookie and expiry (0.5625ms)
+✔ callback consumes a matched denied or under-scoped request and returns a fixed safe result (0.5651ms)
+✔ only a confirmed consume reaches exactly one same-generation exchange (0.5089ms)
+✔ a lost, malformed or negative consume response cannot recover or exchange (2.3958ms)
+✔ missing, mismatched or uncertain connection context cannot fall back to ordinary consumption (0.8391ms)
+✔ entitlement, target, revision and pinned transport are rechecked after consume and again before save (1.8489ms)
+✔ only a confirmed save gives success while a confirmed receipt already identifies the expired tab (1.4138ms)
+✔ parallel callbacks can see one pending row but only the consuming request exchanges (0.3795ms)
+✔ a rotation before consumption, after consumption, or during exchange fails closed (1.033ms)
+✔ unconfirmed or under-scoped exchange never retries or leaks provider response fields (1.0465ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 154.6435

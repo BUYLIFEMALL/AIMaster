@@ -1,0 +1,63 @@
+{
+  "note": "375px 설정·측정·클릭·Escape를 한 실행 안에서(ego는 실행마다 화면 설정이 풀림). 열기는 elementFromPoint로 가림 없음 확인 뒤 DOM click.",
+  "labels": {
+    "create": {
+      "total": 51,
+      "noName": 0,
+      "placeholderOnly": 2,
+      "missing": []
+    },
+    "manage": {
+      "total": 21,
+      "noName": 0,
+      "placeholderOnly": 0,
+      "missing": []
+    },
+    "accounts": {
+      "total": 17,
+      "noName": 0,
+      "placeholderOnly": 0,
+      "missing": []
+    },
+    "scheduler": {
+      "total": 1,
+      "noName": 0,
+      "placeholderOnly": 0,
+      "missing": []
+    },
+    "workspace": {
+      "total": 1,
+      "noName": 0,
+      "placeholderOnly": 0,
+      "missing": []
+    }
+  },
+  "manageButton": {
+    "viewport": "375/375",
+    "rect": "229,384 113x44",
+    "hitIsButton": true
+  },
+  "modal": {
+    "opened": {
+      "viewport": "375/375",
+      "ariaModal": "true",
+      "panel": "0..375 of 375",
+      "overflowInPanel": 0,
+      "closeBtn": "44x44",
+      "under44": [],
+      "focus": "BODY (self.__next"
+    },
+    "after": {
+      "viewport": "375",
+      "closed": true,
+      "activeText": "카테고리 관리",
+      "activeIsManage": true
+    }
+  },
+  "manageTabs": [
+    "전체 (3):true:68x44",
+    "일상 (1):false:66x44",
+    "제품 리뷰 (1):false:92x44",
+    "미분류 (1):false:77x44"
+  ]
+}

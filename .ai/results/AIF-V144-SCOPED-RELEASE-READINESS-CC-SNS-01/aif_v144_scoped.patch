@@ -1,0 +1,1991 @@
+diff --git a/ai-influencer-studio/src/app/api/history/route.ts b/ai-influencer-studio/src/app/api/history/route.ts
+index 15cec3e66..b618372fe 100644
+--- a/ai-influencer-studio/src/app/api/history/route.ts
++++ b/ai-influencer-studio/src/app/api/history/route.ts
+@@ -1,7 +1,7 @@
+ import { NextResponse, after } from "next/server";
+ import { checkProgramAccessApi } from "@/lib/access";
+ import { createAdminClient } from "@/lib/supabase/admin";
+-import { backfillThumbs, deleteHistory, getHistory, postHistory, updateHistoryCaptions } from "@/lib/historyStore";
++import { backfillThumbs, createHistoryPhotoGate, deleteHistory, getHistory, postHistory, updateHistoryCaptions } from "@/lib/historyStore";
+ import { makeHistoryThumb } from "@/lib/historyThumb";
+ import { loadRetentionExemptIdsStrict } from "@/lib/retentionExempt";
+ 
+@@ -14,7 +14,7 @@ export const fetchCache = "force-no-store";
+ 
+ function deps(userId: string) {
+   const admin = createAdminClient();
+-  return { admin, userId, loadExemptIds: () => loadRetentionExemptIdsStrict(admin) };
++  return { admin, userId, photoGate: createHistoryPhotoGate(admin), loadExemptIds: () => loadRetentionExemptIdsStrict(admin) };
+ }
+ 
+ /** GET — 내 히스토리(최근 30개, 이미지는 1시간 서명 주소) */
+@@ -51,6 +51,12 @@ export async function DELETE(request: Request) {
+   const access = await checkProgramAccessApi();
+   if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
+   const url = new URL(request.url);
+-  const r = await deleteHistory(deps(access.user.id), { id: url.searchParams.get("id"), all: url.searchParams.get("all") === "1" });
++  const cursors = url.searchParams.getAll("after");
++  if (cursors.length > 1) {
++    return NextResponse.json({ error: "삭제를 이어갈 위치는 하나만 입력해 주세요." }, { status: 400 });
++  }
++  const r = await deleteHistory(deps(access.user.id), {
++    id: url.searchParams.get("id"), all: url.searchParams.get("all") === "1", after: cursors[0],
++  });
+   return NextResponse.json(r.body, { status: r.status });
+ }
+diff --git a/ai-influencer-studio/src/app/api/video-ai/route.ts b/ai-influencer-studio/src/app/api/video-ai/route.ts
+index 2aec9ff33..8c320d80f 100644
+--- a/ai-influencer-studio/src/app/api/video-ai/route.ts
++++ b/ai-influencer-studio/src/app/api/video-ai/route.ts
+@@ -15,11 +15,37 @@ export const dynamic = "force-dynamic";
+ export const fetchCache = "force-no-store";
+ export const maxDuration = 300;
+ 
++function galleryIndexBatchRejected(error: { code?: string; message?: string }): boolean {
++  return (error.code === "55000" && error.message === "gallery video is closing or deleted")
++    || (error.code === "40001" && error.message === "gallery index changed concurrently");
++}
++
+ function deps(userId: string): VideoDeps {
+   const admin = createAdminClient();
++  const memberLeaseRpc = async (name: string, id: string, token?: string): Promise<boolean> => {
++    const { data, error } = await admin.rpc(name, {
++      p_member: userId,
++      p_video: id,
++      ...(token ? { p_token: token } : {}),
++    });
++    if (error || typeof data !== "boolean") throw new Error("Video member lease unavailable");
++    return data;
++  };
+   return {
+     bucket: admin.storage.from(BUCKET),
+     userId,
++    ...(process.env.AIF_VIDEO_MEMBER_LEASE === "1" ? {
++      memberLease: {
++        acquire: (id, token) => memberLeaseRpc("aif_video_member_lease_acquire", id, token),
++        release: (id, token) => memberLeaseRpc("aif_video_member_lease_release", id, token),
++        holds: (id) => memberLeaseRpc("aif_video_member_lease_holds", id),
++      },
++    } : {}),
++    videoGate: async (input) => {
++      const { data, error } = await admin.rpc("aif_gallery_step", input);
++      if (error || !data || typeof data.status !== "string") throw new Error("Video gate unavailable");
++      return data;
++    },
+     getKey: (provider) => (provider === "gemini" ? getUserGeminiApiKey(userId) : getUserHostedApiKey(userId, provider)),
+     checkQuota: (bytes) => checkStorageQuota(admin, userId, bytes),
+     findPhoto: async (id) => {
+@@ -34,7 +60,23 @@ function deps(userId: string): VideoDeps {
+     library: {
+       add: async (recs, bytes) => {
+         const rows = recs.map((r) => videoAssetRow(userId, r, { bytes: recs.length === 1 ? bytes : null, modelName: findVideoChoice(r.model)?.name })).filter((x): x is VideoAssetRow => !!x);
+-        if (rows.length) await admin.from("member_assets").upsert(rows, { onConflict: "source_table,source_id,source_index", ignoreDuplicates: true });
++        if (!rows.length) return;
++        const upsert = (batch: VideoAssetRow[]) => admin.from("member_assets").upsert(batch, {
++          onConflict: "source_table,source_id,source_index",
++          ignoreDuplicates: true,
++        });
++        const { error } = await upsert(rows);
++        if (!error) return;
++        if (rows.length === 1 || !galleryIndexBatchRejected(error)) {
++          throw new Error("Video index acknowledgement unavailable");
++        }
++
++        // The trigger rejected the whole batch. Retry each row independently so one
++        // deleted or busy video cannot prevent unrelated videos from being indexed.
++        const outcomes = await Promise.allSettled(rows.map((row) => upsert([row])));
++        if (outcomes.some((outcome) => outcome.status === "rejected" || outcome.value.error)) {
++          throw new Error("Some video index writes were not acknowledged");
++        }
+       },
+       remove: async (ids) => {
+         await admin.from("member_assets").delete().eq("user_id", userId).eq("source_table", VIDEO_SOURCE_TABLE).in("source_id", ids);
+diff --git a/ai-influencer-studio/src/components/InfluencerStudio.tsx b/ai-influencer-studio/src/components/InfluencerStudio.tsx
+index 0d0366645..f22efb945 100644
+--- a/ai-influencer-studio/src/components/InfluencerStudio.tsx
++++ b/ai-influencer-studio/src/components/InfluencerStudio.tsx
+@@ -426,12 +426,28 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
+   };
+ 
+   const handleClearAllHistory = async (): Promise<boolean> => {
+-    const ok = await fetch("/api/history?all=1", { method: "DELETE" }).then((r) => r.ok, () => false);
+-    if (ok && alive()) {
+-      setHistoryItems([]);
+-      localStorage.removeItem(LOCAL_STORAGE_KEY);
++    let after = "";
++    try {
++      for (let page = 0; page < 16 && alive(); page++) {
++        const params = new URLSearchParams({ all: "1" });
++        if (after) params.set("after", after);
++        const response = await fetch(`/api/history?${params}`, { method: "DELETE" });
++        const body = await response.json();
++        if (!alive()) return false;
++        if (response.status === 200 && body?.ok === true) {
++          setHistoryItems([]);
++          localStorage.removeItem(LOCAL_STORAGE_KEY);
++          return true;
++        }
++        const next = body?.nextAfter;
++        if (response.status !== 503 || typeof next !== "string" || next.length !== 36
++          || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(next) || next <= after) return false;
++        after = next;
++      }
++    } catch {
++      return false;
+     }
+-    return ok;
++    return false;
+   };
+ 
+   // 이미지 & 캡션 생성 실행 함수
+diff --git a/ai-influencer-studio/src/lib/gallery/deleteItem.ts b/ai-influencer-studio/src/lib/gallery/deleteItem.ts
+new file mode 100644
+index 000000000..73b00e1ec
+--- /dev/null
++++ b/ai-influencer-studio/src/lib/gallery/deleteItem.ts
+@@ -0,0 +1,109 @@
++export type GalleryItemRef = { userId: string; kind: "photo" | "video"; id: string };
++
++type Phase = "active" | "draining" | "storage_pending" | "files_removed" | "deleted";
++type StepResult = {
++  status: Phase | "absent" | "running" | "missing" | "stale" | "closed" | "busy";
++  revision?: number;
++  original_path?: string | null;
++  io_token?: string | null;
++};
++type VideoState = "starting" | "running" | "done" | "failed" | "unknown";
++type Step =
++  | { name: "observe" | "finish" }
++  | { name: "begin_delete"; revision: number; videoState?: VideoState }
++  | { name: "claim_remove" | "remove_confirmed" | "remove_uncertain"; token: string };
++
++type Deps = {
++  gate: (item: GalleryItemRef, step: Step) => Promise<StepResult>;
++  legacyVideo: (item: GalleryItemRef) => Promise<VideoState | "missing">;
++  remove: (paths: string[]) => Promise<boolean>;
++  exists: (path: string) => Promise<boolean | null>;
++  newToken: () => string;
++};
++
++type DeleteResult =
++  | { status: 200; removed: 0 | 1 }
++  | { status: 404 | 409 | 500 | 502 | 503; code: "missing" | "running" | "db" | "storage" | "pending" };
++
++const pending = { status: 503, code: "pending" } as const;
++const storageError = { status: 502, code: "storage" } as const;
++const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/;
++const videoStates = new Set<unknown>(["starting", "running", "done", "failed", "unknown"]);
++
++function missing(kind: GalleryItemRef["kind"]): DeleteResult {
++  return kind === "photo" ? { status: 200, removed: 0 } : { status: 404, code: "missing" };
++}
++
++function pathsOf(item: GalleryItemRef, original?: string | null): string[] {
++  if (item.kind === "video") {
++    const base = `${item.userId}/videos/${item.id}`;
++    return [`${base}.json`, `${base}.frame.jpg`, `${base}.mp4`];
++  }
++  const base = `${item.userId}/history/${item.id}`;
++  if (!original || !["jpg", "png", "webp"].some((ext) => original === `${base}.${ext}`)) {
++    throw new Error("Unexpected gallery photo path");
++  }
++  return [original, `${base}.thumb.jpg`];
++}
++
++async function pathsAbsent(d: Deps, paths: string[]): Promise<boolean> {
++  try {
++    return (await Promise.all(paths.map((path) => d.exists(path)))).every((exists) => exists === false);
++  } catch {
++    return false;
++  }
++}
++
++export async function deleteGalleryItem(d: Deps, item: GalleryItemRef): Promise<DeleteResult> {
++  if (!uuid.test(item.userId) || !uuid.test(item.id)) return missing(item.kind);
++  const step = (input: Step) => d.gate(item, input);
++  try {
++    const observed = await step({ name: "observe" });
++    let videoState: VideoState | undefined;
++    if (observed.status === "absent" && item.kind === "video") {
++      try {
++        const legacy = await d.legacyVideo(item);
++        if (legacy === "missing") return missing("video");
++        if (!videoStates.has(legacy)) return storageError;
++        videoState = legacy;
++      } catch {
++        return storageError;
++      }
++    }
++
++    if (observed.status === "deleted") return { status: 200, removed: 1 };
++    if (typeof observed.revision !== "number" || !Number.isSafeInteger(observed.revision)) return pending;
++    const next = await step({ name: "begin_delete", revision: observed.revision, videoState });
++    if (next.status === "missing") return missing(item.kind);
++    if (next.status === "running") return { status: 409, code: "running" };
++    if (next.status === "deleted") return { status: 200, removed: 1 };
++    if (next.status === "storage_pending") {
++      const paths = pathsOf(item, next.original_path);
++      const token = d.newToken();
++      const claimed = await step({ name: "claim_remove", token });
++      if (claimed.status === "busy") {
++        // A previous remove may have succeeded before its DB acknowledgement was saved.
++        if (!claimed.io_token || !(await pathsAbsent(d, paths))) return pending;
++        if ((await step({ name: "remove_confirmed", token: claimed.io_token })).status !== "files_removed") return pending;
++      } else {
++        if (claimed.status !== "storage_pending" || claimed.io_token !== token) return pending;
++        let removed = false;
++        try {
++          removed = await d.remove(paths);
++        } catch {
++          // Keep the deletion pending when the remote outcome cannot be verified.
++        }
++        if (!removed || !(await pathsAbsent(d, paths))) {
++          await step({ name: "remove_uncertain", token });
++          return storageError;
++        }
++        if ((await step({ name: "remove_confirmed", token })).status !== "files_removed") return pending;
++      }
++    } else if (next.status !== "files_removed") {
++      return pending;
++    }
++    return (await step({ name: "finish" })).status === "deleted" ? { status: 200, removed: 1 } : pending;
++  } catch {
++    return { status: 500, code: "db" };
++  }
++}
+diff --git a/ai-influencer-studio/src/lib/generatedHistory.ts b/ai-influencer-studio/src/lib/generatedHistory.ts
+index 8ad179c3b..bc90beb57 100644
+--- a/ai-influencer-studio/src/lib/generatedHistory.ts
++++ b/ai-influencer-studio/src/lib/generatedHistory.ts
+@@ -6,7 +6,7 @@
+ //  * 어떤 경우에도 던지지 않는다(이미 과금된 결과를 잃지 않게).
+ import { checkStorageQuota } from "./storage/storageQuota";
+ import { RESERVE_BYTES } from "./historyImage";
+-import { ORIGINAL_MAX_BYTES, detectImageMime, saveHistoryRecord } from "./historyStore";
++import { ORIGINAL_MAX_BYTES, PHOTO_WRITE_UNKNOWN, detectImageMime, saveHistoryRecord, type PhotoGate } from "./historyStore";
+ 
+ export { RESERVE_BYTES };
+ const CHECK_TIMEOUT_MS = 10_000;
+@@ -45,6 +45,7 @@ function summaryOf(c: Record<string, unknown>): string {
+ 
+ export function createGeneratedHistory(opts: {
+   getAdmin: () => Admin;
++  getPhotoGate: (admin: Admin) => PhotoGate;
+   loadExemptIds: (admin: Admin) => Promise<Set<string>>;
+   makeThumb?: (bytes: Buffer) => Promise<Buffer | null>;
+   timeouts?: { checkMs?: number; saveMs?: number };
+@@ -76,12 +77,16 @@ export function createGeneratedHistory(opts: {
+         const file = decode(imageUrl);
+         if (!file) return { status: "failed" };
+         const admin = opts.getAdmin();
++        const photoGate = opts.getPhotoGate?.(admin);
++        if (!photoGate) return { status: "unknown" };
++        const id = crypto.randomUUID();
+         const summary = summaryOf(config);
+         let usedPrompt: string | undefined;
+         try { usedPrompt = opts.promptOf?.(config)?.slice(0, 20_000); } catch { usedPrompt = undefined; }
+         const keep = usedPrompt ? { ...config, usedPrompt } : config;
+         for (let attempt = 0; attempt < 2 && !expired; attempt++) {
+-          const r = await saveHistoryRecord({ admin, userId, loadExemptIds: () => opts.loadExemptIds(admin), makeThumb: opts.makeThumb }, { ...file, captions: [], config: keep, summary });
++          const r = await saveHistoryRecord({ admin, userId, photoGate, loadExemptIds: () => opts.loadExemptIds(admin), makeThumb: opts.makeThumb }, { ...file, captions: [], config: keep, summary }, () => id);
++          if (r.body.code === PHOTO_WRITE_UNKNOWN) return { status: "unknown" };
+           if (r.status === 200) {
+             const { id, createdAt, imageUrl: signed, thumbUrl } = r.body.item as SavedHistory;
+             return { status: "saved", item: { id, createdAt, imageUrl: signed, thumbUrl, summary } };
+diff --git a/ai-influencer-studio/src/lib/generatedHistoryDeps.ts b/ai-influencer-studio/src/lib/generatedHistoryDeps.ts
+index 2d6372fb0..08b2ef7e9 100644
+--- a/ai-influencer-studio/src/lib/generatedHistoryDeps.ts
++++ b/ai-influencer-studio/src/lib/generatedHistoryDeps.ts
+@@ -1,5 +1,6 @@
+ import { createAdminClient } from "@/lib/supabase/admin";
+ import { createGeneratedHistory, type GeneratedHistory } from "@/lib/generatedHistory";
++import { createHistoryPhotoGate } from "@/lib/historyStore";
+ import { makeHistoryThumb } from "@/lib/historyThumb";
+ import { loadRetentionExemptIdsStrict } from "@/lib/retentionExempt";
+ import { buildInfluencerPrompt } from "@/lib/influencer-engine";
+@@ -7,5 +8,5 @@ import type { InfluencerConfig } from "@/types/influencer";
+ 
+ /** 생성 경로가 쓰는 실제 저장 연결(서버 전용). 관리자 클라이언트는 확인·저장 때만 만든다 */
+ export function generatedHistory(): GeneratedHistory | undefined {
+-  return createGeneratedHistory({ getAdmin: createAdminClient, makeThumb: makeHistoryThumb, loadExemptIds: (admin) => loadRetentionExemptIdsStrict(admin), promptOf: (c) => buildInfluencerPrompt(c as unknown as InfluencerConfig) });
++  return createGeneratedHistory({ getAdmin: createAdminClient, getPhotoGate: createHistoryPhotoGate, makeThumb: makeHistoryThumb, loadExemptIds: (admin) => loadRetentionExemptIdsStrict(admin), promptOf: (c) => buildInfluencerPrompt(c as unknown as InfluencerConfig) });
+ }
+diff --git a/ai-influencer-studio/src/lib/historyStore.ts b/ai-influencer-studio/src/lib/historyStore.ts
+index 562ab78ec..171b371fa 100644
+--- a/ai-influencer-studio/src/lib/historyStore.ts
++++ b/ai-influencer-studio/src/lib/historyStore.ts
+@@ -4,6 +4,8 @@
+ // 목록 응답은 누구나 최근 30개까지만 보여 준다(응답 제한일 뿐 삭제 아님). 수동 삭제(DELETE)는 예전 그대로.
+ // 시험에서 바로 불러올 수 있게 경로 별칭·Next 모듈을 쓰지 않고, DB/저장소 클라이언트와 예외 조회 함수는 호출부가 넘긴다.
+ 
++import { deleteGalleryItem } from "./gallery/deleteItem";
++
+ export const TABLE = "aif_history";
+ export const BUCKET = "aif-history";
+ export const MAX_ITEMS = 30;
+@@ -56,22 +58,112 @@ export function planList(rows: Row[], now: number, state: ExemptState): { visibl
+   return { visible: keep, remove: rows.filter((r) => !keep.includes(r)) };
+ }
+ 
+-async function removeRows(admin: Admin, userId: string, rows: Pick<Row, "id" | "image_path">[]) {
+-  if (!rows.length) return;
+-  await admin.storage.from(BUCKET).remove(rows.flatMap((r) => [r.image_path, thumbPathOf(r.image_path)])).catch(() => undefined);
+-  await admin.from(TABLE).delete().eq("user_id", userId).in("id", rows.map((r) => r.id));
++type PhotoGateState = "active" | "draining" | "storage_pending" | "files_removed" | "deleted" | "absent" | "running" | "missing" | "stale" | "closed" | "busy";
++export type PhotoGate = (args: {
++  p_user: string; p_kind: "photo"; p_item: string;
++  p_step: "observe" | "claim_write" | "write_confirmed" | "write_uncertain" | "begin_delete" | "claim_remove" | "remove_confirmed" | "remove_uncertain" | "finish";
++  p_revision?: number; p_original?: string; p_token?: string;
++}) => Promise<{ status: PhotoGateState; revision?: number; io_token?: string | null; original_path?: string | null }>;
++
++export const PHOTO_WRITE_UNKNOWN = "PHOTO_WRITE_UNKNOWN";
++
++export function createHistoryPhotoGate(admin: Admin): PhotoGate {
++  return async (args) => {
++    const { data, error } = await admin.rpc("aif_gallery_step", args);
++    if (error || !data || typeof data.status !== "string") throw new Error("Photo gate unavailable");
++    return data;
++  };
++}
++
++function confirmedUploadRejection(error: unknown): boolean {
++  const e = error as { status?: unknown; statusCode?: unknown } | null;
++  const status = e?.statusCode ?? e?.status;
++  const code = typeof status === "string" && /^[0-9]{3}$/.test(status) ? Number(status) : status;
++  return typeof code === "number" && Number.isInteger(code) && code >= 400 && code < 500 && ![408, 409, 429].includes(code);
++}
++
++function confirmedInsertRejection(error: unknown): boolean {
++  const code = (error as { code?: unknown } | null)?.code;
++  return typeof code === "string" && ["23502", "23503", "23514", "22P02"].includes(code);
++}
++
++async function photoWritePermit(gate: PhotoGate, userId: string, id: string, original: string) {
++  const key = { p_user: userId, p_kind: "photo", p_item: id } as const;
++  const current = await gate({ ...key, p_step: "observe" });
++  if ((current.status !== "active" && current.status !== "absent") || typeof current.revision !== "number" || !Number.isSafeInteger(current.revision)) return null;
++  const token = crypto.randomUUID();
++  const claim = await gate({ ...key, p_step: "claim_write", p_revision: current.revision, p_token: token, p_original: original });
++  if (claim.status !== "active" || claim.io_token !== token || claim.original_path !== original) return null;
++  return async (certain: boolean) => {
++    const settled = await gate({ ...key, p_step: certain ? "write_confirmed" : "write_uncertain", p_token: token });
++    if (settled.status !== "active" && settled.status !== "draining" && settled.status !== "storage_pending") throw new Error("Photo write acknowledgement unavailable");
++  };
+ }
+ 
+-type Deps = { admin: Admin; userId: string; loadExemptIds: () => Promise<Set<string>>; now?: number; /** 작은 사진 만들기(서버가 넘김). 없으면 만들지 않는다 */ makeThumb?: (bytes: Buffer) => Promise<Buffer | null> };
++type Deps = { admin: Admin; userId: string; photoGate?: PhotoGate; loadExemptIds: () => Promise<Set<string>>; now?: number; /** 작은 사진 만들기(서버가 넘김). 없으면 만들지 않는다 */ makeThumb?: (bytes: Buffer) => Promise<Buffer | null> };
++
++type DeleteDeps = Pick<Deps, "admin" | "userId" | "photoGate">;
++const AUTO_CLEANUP_LIMIT = 8;
++const AUTO_CLEANUP_WAIT_MS = 4_000;
++const CLEAR_BATCH_LIMIT = 16;
++const CLEAR_CURSOR = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
++
++async function deleteHistoryPhoto({ admin, userId, photoGate }: DeleteDeps, id: string) {
++  const gate = photoGate ?? createHistoryPhotoGate(admin);
++  const bucket = admin.storage.from(BUCKET);
++  return deleteGalleryItem({
++    gate: (item, step) => gate({
++      p_user: item.userId, p_kind: "photo", p_item: item.id, p_step: step.name,
++      ...("revision" in step ? { p_revision: step.revision } : {}),
++      ...("token" in step ? { p_token: step.token } : {}),
++    }),
++    legacyVideo: async () => "missing",
++    remove: async (paths) => !(await bucket.remove(paths)).error,
++    exists: async (path) => {
++      try {
++        const { data, error } = await bucket.exists(path);
++        if (data === true && !error) return true;
++        const detail = error as { status?: unknown; originalError?: { status?: unknown } } | null;
++        const status = detail?.status ?? detail?.originalError?.status;
++        return String(status) === "404" ? false : null;
++      } catch {
++        return null;
++      }
++    },
++    newToken: () => crypto.randomUUID(),
++  }, { userId, kind: "photo", id });
++}
++
++async function cleanOldPhotos(d: DeleteDeps, loadRows: () => Promise<Pick<Row, "id">[]>) {
++  let expired = false;
++  let timer: ReturnType<typeof setTimeout> | undefined;
++  const stopWaiting = new Promise<void>((resolve) => {
++    timer = setTimeout(() => { expired = true; resolve(); }, AUTO_CLEANUP_WAIT_MS);
++  });
++  const run = async () => {
++    const rows = await loadRows();
++    for (const { id } of rows.slice(-AUTO_CLEANUP_LIMIT)) {
++      if (expired) break;
++      await deleteHistoryPhoto(d, id);
++    }
++  };
++  try {
++    await Promise.race([run(), stopWaiting]);
++  } catch {
++    // Cleanup failures do not change the result of a successful read or save.
++  } finally {
++    clearTimeout(timer);
++  }
++}
+ 
+ /** GET — 내 히스토리(최근 30개, 이미지는 1시간 서명 주소). 예외 회원이 아니라고 확인된 경우에만 30일·30개 넘는 것을 지운다. */
+-export async function getHistory({ admin, userId, loadExemptIds, now = Date.now() }: Deps): Promise<Result> {
++export async function getHistory({ admin, userId, photoGate, loadExemptIds, now = Date.now() }: Deps): Promise<Result> {
+   const { data, error } = await admin.from(TABLE).select("id, image_path, captions, config, summary, created_at").eq("user_id", userId).order("created_at", { ascending: false });
+   if (error) return { status: 500, body: { error: "작업 히스토리를 불러오지 못했습니다." } };
+   const rows = (Array.isArray(data) ? data : []) as Row[];
+   const state = await resolveExemptState(loadExemptIds, userId);
+   const { visible, remove } = planList(rows, now, state);
+-  await removeRows(admin, userId, remove);
++  await cleanOldPhotos({ admin, userId, photoGate }, async () => remove);
+ 
+   const signed = visible.length ? (await admin.storage.from(BUCKET).createSignedUrls(visible.map((r) => r.image_path), 60 * 60)).data ?? [] : [];
+   const urlOf = new Map((signed as { path: string; signedUrl: string }[]).map((s) => [s.path, s.signedUrl]));
+@@ -90,7 +182,7 @@ export async function getHistory({ admin, userId, loadExemptIds, now = Date.now(
+ 
+ /** POST — 히스토리 한 건 저장. body: { image: "data:image/(png|jpeg|webp);base64,…"(받은 바이트 그대로 저장), captions: string[], config: object, summary: string }
+  *  예외 여부는 쓰기 전에 한 번 확인한다. 확인 실패는 저장을 막지 않고, 저장 뒤 30개 초과 정리만 건너뛴다(쓰기 결과는 늘 확정 상태). */
+-export async function postHistory({ admin, userId, loadExemptIds, makeThumb }: Deps, body: unknown, newId: () => string = () => crypto.randomUUID()): Promise<Result> {
++export async function postHistory({ admin, userId, photoGate, loadExemptIds, makeThumb }: Deps, body: unknown, newId: () => string = () => crypto.randomUUID()): Promise<Result> {
+   const b = (body && typeof body === "object" ? body : null) as { image?: unknown; captions?: unknown; config?: unknown; summary?: unknown } | null;
+   const m = typeof b?.image === "string" ? /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(b.image) : null;
+   if (!m) return { status: 400, body: { error: "저장할 이미지가 올바르지 않습니다." } };
+@@ -99,12 +191,12 @@ export async function postHistory({ admin, userId, loadExemptIds, makeThumb }: D
+   if (bytes.length > MAX_IMAGE_BYTES) return { status: 400, body: { error: "이미지가 너무 큽니다." } };
+   if (!FORMATS[mime].matches(bytes)) return { status: 400, body: { error: "저장할 이미지가 올바르지 않습니다." } };
+ 
+-  return saveHistoryRecord({ admin, userId, loadExemptIds, makeThumb }, { bytes, mime, captions: b?.captions, config: b?.config, summary: b?.summary }, newId);
++  return saveHistoryRecord({ admin, userId, photoGate, loadExemptIds, makeThumb }, { bytes, mime, captions: b?.captions, config: b?.config, summary: b?.summary }, newId);
+ }
+ 
+ /** 형식·크기를 확인한 바이트 한 건을 저장한다 — 브라우저 저장(postHistory)과 서버의 생성 직후 저장(generatedHistory.ts)이 함께 쓴다 */
+ export async function saveHistoryRecord(
+-  { admin, userId, loadExemptIds, makeThumb }: Deps,
++  { admin, userId, photoGate, loadExemptIds, makeThumb }: Deps,
+   input: { bytes: Buffer; mime: string; captions: unknown; config: unknown; summary: unknown },
+   newId: () => string = () => crypto.randomUUID(),
+ ): Promise<Result> {
+@@ -118,39 +210,63 @@ export async function saveHistoryRecord(
+ 
+   const id = newId();
+   const path = `${userId}/history/${id}.${FORMATS[mime].ext}`;
+-  const { error: upErr } = await admin.storage.from(BUCKET).upload(path, bytes, { contentType: mime, upsert: false });
+-  if (upErr) return { status: 500, body: { error: "이미지를 저장하지 못했습니다." } };
+-  const { data: row, error } = await admin.from(TABLE).insert({ id, user_id: userId, image_path: path, captions, config, summary }).select("created_at").single();
+-  if (error || !row) {
+-    await admin.storage.from(BUCKET).remove([path]).catch(() => undefined);
+-    return { status: 500, body: { error: "작업 히스토리를 저장하지 못했습니다." } };
+-  }
++  const settle = photoGate ? await photoWritePermit(photoGate, userId, id, path) : null;
++  if (photoGate && !settle) return { status: 503, body: { error: "사진 저장 상태를 확인하지 못했습니다.", code: PHOTO_WRITE_UNKNOWN } };
++  let certain = true;
++  try {
++    certain = false;
++    const { error: upErr } = await admin.storage.from(BUCKET).upload(path, bytes, { contentType: mime, upsert: false });
++    if (upErr) {
++      certain = !settle || confirmedUploadRejection(upErr);
++      return { status: 500, body: { error: "이미지를 저장하지 못했습니다.", ...(!certain && { code: PHOTO_WRITE_UNKNOWN }) } };
++    }
++    const { data: row, error } = await admin.from(TABLE).insert({ id, user_id: userId, image_path: path, captions, config, summary }).select("created_at").single();
++    if (error || !row) {
++      // When the insert outcome is unknown, the database row may already own the original.
++      if (!settle || confirmedInsertRejection(error)) {
++        const removed = await admin.storage.from(BUCKET).remove([path]).catch(() => null);
++        certain = !settle || (!!removed && !removed.error);
++      }
++      return { status: 500, body: { error: "작업 히스토리를 저장하지 못했습니다.", ...(!certain && { code: PHOTO_WRITE_UNKNOWN }) } };
++    }
++    certain = true;
+ 
+-  // 30개를 넘으면 오래된 것부터 지운다 — 예외 회원이 아니라고 확인된 경우에만
+-  if (state === "not_exempt") {
+-    const { data: extra } = await admin.from(TABLE).select("id, image_path").eq("user_id", userId).order("created_at", { ascending: false }).range(MAX_ITEMS, MAX_ITEMS + 50);
+-    await removeRows(admin, userId, (Array.isArray(extra) ? extra : []) as Pick<Row, "id" | "image_path">[]);
+-  }
++    // 30개를 넘으면 오래된 것부터 지운다 — 예외 회원이 아니라고 확인된 경우에만
++    if (state === "not_exempt") {
++      await cleanOldPhotos({ admin, userId, photoGate }, async () => {
++        const { data: extra, error: extraError } = await admin.from(TABLE).select("id").eq("user_id", userId)
++          .order("created_at", { ascending: false }).range(MAX_ITEMS, MAX_ITEMS + 50);
++        return !extraError && Array.isArray(extra) ? (extra as Pick<Row, "id">[]).filter((item) => item.id !== id) : [];
++      });
++    }
+ 
+-  let thumbUrl: string | undefined;
+-  if (makeThumb && bytes.length > THUMB_MIN_BYTES) {
+-    try {
+-      const small = await makeThumb(bytes);
+-      const thumbPath = thumbPathOf(path);
+-      if (small && !(await admin.storage.from(BUCKET).upload(thumbPath, small, { contentType: "image/jpeg", upsert: false })).error) {
+-        thumbUrl = (await admin.storage.from(BUCKET).createSignedUrl(thumbPath, THUMB_URL_SECONDS)).data?.signedUrl;
+-      }
+-    } catch { /* 작은 사진 실패는 원본 저장을 막지 않는다 */ }
++    let thumbUrl: string | undefined;
++    if (makeThumb && bytes.length > THUMB_MIN_BYTES) {
++      try {
++        const small = await makeThumb(bytes);
++        const thumbPath = thumbPathOf(path);
++        if (small) {
++          certain = false;
++          const { error } = await admin.storage.from(BUCKET).upload(thumbPath, small, { contentType: "image/jpeg", upsert: false });
++          if (!error) {
++            certain = true;
++            thumbUrl = (await admin.storage.from(BUCKET).createSignedUrl(thumbPath, THUMB_URL_SECONDS)).data?.signedUrl;
++          }
++        }
++      } catch { /* 작은 사진 실패는 원본 저장을 막지 않는다 */ }
++    }
++    const { data: s } = await admin.storage.from(BUCKET).createSignedUrl(path, 60 * 60);
++    return { status: 200, body: { item: { id, createdAt: row.created_at, imageUrl: s?.signedUrl ?? "", thumbUrl, captions, config, summary } } };
++  } finally {
++    if (settle) await settle(certain);
+   }
+-  const { data: s } = await admin.storage.from(BUCKET).createSignedUrl(path, 60 * 60);
+-  return { status: 200, body: { item: { id, createdAt: row.created_at, imageUrl: s?.signedUrl ?? "", thumbUrl, captions, config, summary } } };
+ }
+ 
+ /** 목록을 열 때 한 번에 만드는 예전 사진의 작은 사진 수 */
+ const BACKFILL_LIMIT = 3;
+ 
+ /** 작은 사진이 없는 예전 큰 원본에 작은 사진을 만든다(목록 응답을 보낸 뒤). 본인 폴더만, 던지지 않는다. 만든 수를 돌려준다 */
+-export async function backfillThumbs({ admin, userId, makeThumb }: Pick<Deps, "admin" | "userId" | "makeThumb">): Promise<number> {
++export async function backfillThumbs({ admin, userId, photoGate, makeThumb }: Pick<Deps, "admin" | "userId" | "photoGate" | "makeThumb">): Promise<number> {
+   if (!makeThumb) return 0;
+   const dir = `${userId}/history`;
+   let made = 0;
+@@ -165,11 +281,31 @@ export async function backfillThumbs({ admin, userId, makeThumb }: Pick<Deps, "a
+     }).slice(0, BACKFILL_LIMIT);
+     for (const f of todo) {
+       try {
+-        const path = `${dir}/${f.name}`;
+-        const got = await admin.storage.from(BUCKET).download(path);
+-        if (got.error || !got.data) continue;
+-        const small = await makeThumb(Buffer.from(await got.data.arrayBuffer()));
+-        if (small && !(await admin.storage.from(BUCKET).upload(thumbPathOf(path), small, { contentType: "image/jpeg", upsert: false })).error) made++;
++        const path = dir + "/" + f.name;
++        const id = /^([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.(png|jpg|webp)$/.exec(f.name)?.[1];
++        if (photoGate && !id) continue;
++        if (photoGate) {
++          const { data: row, error } = await admin.from(TABLE).select("image_path").eq("user_id", userId).eq("id", id).maybeSingle();
++          if (error || row?.image_path !== path) continue;
++        }
++        const settle = photoGate ? await photoWritePermit(photoGate, userId, id!, path) : null;
++        if (photoGate && !settle) continue;
++        let certain = true;
++        try {
++          const got = await admin.storage.from(BUCKET).download(path);
++          if (got.error || !got.data) continue;
++          const small = await makeThumb(Buffer.from(await got.data.arrayBuffer()));
++          if (small) {
++            certain = false;
++            const { error } = await admin.storage.from(BUCKET).upload(thumbPathOf(path), small, { contentType: "image/jpeg", upsert: false });
++            if (!error) {
++              certain = true;
++              made++;
++            }
++          }
++        } finally {
++          if (settle) await settle(certain);
++        }
+       } catch { /* 이 사진은 원본으로 보인다 */ }
+     }
+   } catch { /* 목록은 이미 보냈다 */ }
+@@ -188,13 +324,46 @@ export async function updateHistoryCaptions({ admin, userId }: Pick<Deps, "admin
+   return { status: 200, body: { ok: true } };
+ }
+ 
+-/** DELETE — ?id=한 건 / ?all=1 전체 (회원이 직접 누른 삭제, 예외 회원도 그대로 지움) */
+-export async function deleteHistory({ admin, userId }: Pick<Deps, "admin" | "userId">, opts: { id: string | null; all: boolean }): Promise<Result> {
+-  if (!opts.id && !opts.all) return { status: 400, body: { error: "지울 항목을 알려 주세요." } };
+-  let q = admin.from(TABLE).select("id, image_path").eq("user_id", userId);
+-  if (opts.id) q = q.eq("id", opts.id);
+-  const { data, error } = await q;
+-  if (error) return { status: 500, body: { error: "작업 히스토리를 지우지 못했습니다." } };
+-  await removeRows(admin, userId, (data ?? []) as Pick<Row, "id" | "image_path">[]);
+-  return { status: 200, body: { ok: true, removed: (data ?? []).length } };
++/** DELETE — 회원이 요청한 전체 삭제. 처리 중인 행이나 다음 배치가 남으면 다시 시도한다. */
++export async function deleteHistory(d: DeleteDeps, opts: { id: string | null; all: boolean; after?: string | null }): Promise<Result> {
++  const { after } = opts;
++  if (after != null && (!opts.all || opts.id || after.length !== 36 || !CLEAR_CURSOR.test(after))) {
++    return { status: 400, body: { error: "삭제를 이어갈 위치가 올바르지 않습니다." } };
++  }
++  if (opts.id) {
++    const result = await deleteHistoryPhoto(d, opts.id);
++    return result.status === 200
++      ? { status: 200, body: { ok: true, removed: result.removed } }
++      : { status: result.status, body: { error: "사진 삭제 결과를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.", code: result.code } };
++  }
++  if (!opts.all) return { status: 400, body: { error: "지울 항목을 알려 주세요." } };
++  const { admin, userId } = d;
++  let query = admin.from(TABLE).select("id").eq("user_id", userId).order("id", { ascending: true });
++  if (after) query = query.gt("id", after);
++  const { data, error } = await query.range(0, CLEAR_BATCH_LIMIT);
++  if (error || !Array.isArray(data)) return { status: 500, body: { error: "작업 히스토리를 지우지 못했습니다." } };
++
++  const page = (data as Pick<Row, "id">[]).slice(0, CLEAR_BATCH_LIMIT);
++  let removed = 0;
++  for (const { id } of page) {
++    const result = await deleteHistoryPhoto(d, id);
++    if (result.status === 200) removed += result.removed;
++  }
++
++  const { data: remaining, error: remainingError } = await admin.from(TABLE).select("id").eq("user_id", userId).range(0, 0);
++  if (!remainingError && Array.isArray(remaining) && !remaining.length) {
++    return { status: 200, body: { ok: true, removed } };
++  }
++  const lastId = page.at(-1)?.id;
++  const nextAfter = !remainingError && Array.isArray(remaining) && data.length > CLEAR_BATCH_LIMIT
++    && lastId && lastId.length === 36 && CLEAR_CURSOR.test(lastId) && (!after || lastId > after)
++    ? lastId : undefined;
++  return {
++    status: 503,
++    body: {
++      error: "아직 삭제를 확인하지 못한 사진이 있습니다. 잠시 뒤 다시 시도해 주세요.",
++      removed,
++      ...(nextAfter ? { nextAfter } : {}),
++    },
++  };
+ }
+diff --git a/ai-influencer-studio/src/lib/library/migrate.ts b/ai-influencer-studio/src/lib/library/migrate.ts
+index 0adf9b0c0..ef1c1d1ea 100644
+--- a/ai-influencer-studio/src/lib/library/migrate.ts
++++ b/ai-influencer-studio/src/lib/library/migrate.ts
+@@ -26,10 +26,10 @@ export type MigrateDeps = {
+ export type MetaEntry = { updated_at: string | null; size: number | null; eTag: string | null };
+ export type Generation = { jsonSha: string; jsonLen: number; photoSha: string | null; photoLen: number; meta: { json: MetaEntry | null; photo: MetaEntry | null } };
+ export type MigrateReport = {
+-  held?: "list_error" | "incomplete_list";
++  held?: "list_error" | "incomplete_list" | "quota" | "quota_unavailable" | "needs_review";
+   /** copied = 이번 실행의 새 복사, alreadyCopied = 같은 원본으로 이미 복사됨(replay), existing = 새 표에 이미 행(active·deleted) */
+   copied: number; alreadyCopied: number; existing: number; failed: number; changed: number; quota: number; unknown: number; inProgress: number;
+-  /** 다음 묶음 커서(마지막으로 다룬 id) — 남은 대상이 있으면 값, 끝까지 다뤘으면 null. 다음 실행은 { after: next } */
++  /** 다음 묶음 커서. held가 있으면 중단 지점이며, 첫 항목에서 막히면 null이어도 완료로 처리하지 않는다. */
+   next: string | null;
+ };
+ 
+@@ -204,10 +204,22 @@ export async function migrateLegacyPersonas(d: MigrateDeps, { limit = MIGRATE_BA
+     } catch { rep.unknown += 1; lastHandled = itemId; continue; }
+     if (prep.status === "conflict") { rep.existing += 1; lastHandled = itemId; continue; } // 기존 행(active·deleted) — 복사 0, 원본 유지
+     if (prep.status === "committed") { rep.alreadyCopied += 1; lastHandled = itemId; continue; } // 같은 원본으로 이미 복사됨(replay) — 새 복사와 구분
++    if (prep.status === "aborted" || prep.status === "stale") {
++      rep.held = "needs_review";
++      stoppedEarly = true;
++      break;
++    }
+     if (prep.status !== "prepared") { rep.failed += 1; lastHandled = itemId; continue; }
+     // 실제 업로드 직전 한도 — 원본은 이미 사용량에 있으므로 복사본 크기를 더해 검사(합산). 막히면 업로드 0, 나머지도 중단.
+-    const q = await d.checkQuota(copy.length + (src.photo?.length ?? 0));
+-    if (!q.allowed) { rep.quota += 1; stoppedEarly = true; break; } // 커서는 막힌 항목 앞 — 다음 실행이 그 항목부터
++    const quota = await Promise.resolve()
++      .then(() => d.checkQuota(copy.length + (src.photo?.length ?? 0)))
++      .catch(() => null);
++    if (quota?.allowed !== true) {
++      rep.quota += 1;
++      rep.held = quota?.allowed === false ? "quota" : "quota_unavailable";
++      stoppedEarly = true;
++      break;
++    }
+     const steps: [("json" | "photo"), string, Buffer, string][] = [];
+     if (photoPath && src.photo && src.photoExt) steps.push(["photo", photoPath, src.photo, CT[src.photoExt]]);
+     steps.push(["json", jsonPath, copy, "application/json"]);
+@@ -218,7 +230,11 @@ export async function migrateLegacyPersonas(d: MigrateDeps, { limit = MIGRATE_BA
+     }
+     if (stop === "unknown") { rep.unknown += 1; lastHandled = itemId; continue; }
+     if (stop === "inProgress") { rep.inProgress += 1; lastHandled = itemId; continue; }
+-    if (stop === "aborted") { rep.failed += 1; lastHandled = itemId; continue; }
++    if (stop === "aborted") {
++      rep.held = "needs_review";
++      stoppedEarly = true;
++      break;
++    }
+     if (stop === "failed") {
+       // 실패 표시가 됐으니 커밋이 같은 트랜잭션에서 aborted·회수 pending으로 닫는다
+       try { await d.rpc("aif_library_commit", { p_user: d.userId, p_request: requestId }); } catch { /* 결과 불명 — 느린 정리 */ }
+diff --git a/ai-influencer-studio/src/lib/video/aiVideo.ts b/ai-influencer-studio/src/lib/video/aiVideo.ts
+index 9cb4899e7..d3f91810e 100644
+--- a/ai-influencer-studio/src/lib/video/aiVideo.ts
++++ b/ai-influencer-studio/src/lib/video/aiVideo.ts
+@@ -1,7 +1,8 @@
+ // 사진 → AI 영상(2026-11-23, CC-SNS-01, 플랜 docs/PLAN_20261123_PERSONA_OPS_VIDEO.md).
+-// 저장: 비공개 버킷 aif-history의 {회원}/videos/ (<id>.json · <id>.frame.jpg · <id>.mp4 · 잠금 active.json). 표를 만들지 않는다.
++// 영상 파일과 기록은 비공개 버킷에 저장한다. 새 회원 잠금이 꺼져 있으면 기존 active.json을 사용한다.
+ // 이중 과금 방지: 금액 확인, 동시 1건, 업체에 보내기 전에 기록, 재시도 0, 접수 여부를 모르면 unknown.
+ // 업체 호출 함수는 호출부가 넘긴다(시험에서 바꿔 끼움).
++import { deleteGalleryItem } from "../gallery/deleteItem";
+ import type { ProgramVideoModel, VideoJob } from "./videoModels";
+ import { DEFAULT_VIDEO_MODEL, findVideoChoice, videoPromptFor, type VideoItem, type VideoState } from "./videoChoices";
+ 
+@@ -24,6 +25,13 @@ const UNSURE = "업체에 접수됐는지 확인하지 못했습니다. 요금
+ // eslint-disable-next-line @typescript-eslint/no-explicit-any
+ type Bucket = any; // Supabase 저장소 클라이언트 또는 시험용 가짜
+ export type VideoDeps = {
++  videoGate?: (input: VideoGateArgs) => Promise<VideoGateResult>;
++  writeUncertain?: () => void;
++  memberLease?: {
++    acquire: (videoId: string, token: string) => Promise<boolean>;
++    release: (videoId: string, token: string) => Promise<boolean>;
++    holds: (videoId: string) => Promise<boolean>;
++  };
+   bucket: Bucket;
+   userId: string;
+   getKey: (provider: ProgramVideoModel["provider"]) => Promise<string | null>;
+@@ -39,13 +47,161 @@ export type VideoDeps = {
+   newId?: () => string;
+   now?: () => number;
+ };
+-export type Rec = Omit<VideoItem, "url"> & { job?: VideoJob };
++export type Rec = Omit<VideoItem, "url"> & { job?: VideoJob; memberLeaseToken?: string };
++type VideoWriteDeps = VideoDeps & {
++  acquiredMemberToken?: string;
++  releaseAfterConfirmation?: (token: string) => void;
++};
+ type Result = { status: number; body: Record<string, unknown> };
+ 
+ const fail = (status: number, error: string, extra: Record<string, unknown> = {}): Result => ({ status, body: { error, ...extra } });
+ const missing = () => fail(404, "영상을 찾지 못했습니다.");
++type VideoGateArgs = {
++  p_user: string; p_kind: "photo" | "video"; p_item: string; p_step: string;
++  p_revision?: number; p_token?: string; p_original?: string; p_video_state?: VideoState;
++};
++type VideoGateResult = {
++  status: "active" | "draining" | "storage_pending" | "files_removed" | "deleted" | "absent" | "running" | "missing" | "stale" | "closed" | "busy";
++  revision?: number; io_token?: string | null; original_path?: string | null;
++  video_state?: VideoState | null;
++};
++const workPending = () => fail(409, "영상 상태를 확인하고 있습니다. 잠시 뒤 다시 시도해 주세요.");
++const knownVideoState = (s: unknown): s is VideoState => s === "starting" || s === "running" || s === "done" || s === "failed" || s === "unknown";
++
++function storageStatus(error: unknown) {
++  const e = error as { status?: unknown; statusCode?: unknown; originalError?: { status?: unknown } } | null;
++  return String(e?.status ?? e?.statusCode ?? e?.originalError?.status);
++}
++
++async function holdPhotoSource(d: VideoDeps, id: string, path: string): Promise<(() => Promise<void>) | Result | undefined> {
++  const gate = d.videoGate;
++  if (!gate) return;
++  const photoKey = d.userId + "/history/" + id;
++  if (!["jpg", "png", "webp"].some((ext) => path === photoKey + "." + ext)) {
++    return fail(404, "사진을 찾지 못했습니다.");
++  }
++  const key = { p_user: d.userId, p_kind: "photo", p_item: id } as const;
++  const current = await gate({ ...key, p_step: "observe" });
++  if (current.status === "deleted" || current.status === "missing") return fail(404, "사진을 찾지 못했습니다.");
++  if ((current.status !== "active" && current.status !== "absent") ||
++    typeof current.revision !== "number" || !Number.isSafeInteger(current.revision)) {
++    return fail(409, "기준 사진이 사용 중이거나 삭제 중입니다. 잠시 뒤 다시 시도해 주세요.");
++  }
++  const token = crypto.randomUUID();
++  // The existing photo write permit also serializes this single source read.
++  const held = await gate({ ...key, p_step: "claim_write", p_revision: current.revision, p_token: token, p_original: path });
++  if (held.status !== "active" || held.io_token !== token) {
++    return fail(409, "기준 사진이 사용 중이거나 삭제 중입니다. 잠시 뒤 다시 시도해 주세요.");
++  }
++  let completion: Promise<void> | undefined;
++  const release = () => completion ??= (async () => {
++    const ack = await gate({ ...key, p_step: "write_confirmed", p_token: token });
++    if ((ack.status !== "active" && ack.status !== "storage_pending") || ack.io_token !== null) {
++      throw new Error("Source photo permit acknowledgement unavailable");
++    }
++  })();
++
++  let currentPath: string | null;
++  try {
++    currentPath = await d.findPhoto(id);
++  } catch (error) {
++    await release();
++    throw error;
++  }
++  if (held.original_path !== path || currentPath !== path) {
++    await release();
++    return fail(404, "사진을 찾지 못했습니다.");
++  }
++  return release;
++}
++
++async function readLegacyVideoState(d: VideoDeps,id: string): Promise<VideoState | "missing"> {
++  const response = await d.bucket.download(dirOf(d) + "/" + id + ".json");
++  if (response.error && storageStatus(response.error) === "404") return "missing";
++  if (response.error || !response.data) throw new Error("Unconfirmed video record");
++  const parsed = JSON.parse(await response.data.text()) as {state?: unknown};
++  if (!knownVideoState(parsed?.state)) throw new Error("Unknown video state");
++  return parsed.state;
++}
++
++async function withVideoWrite(d: VideoDeps, id: string, start: boolean, work: (deps: VideoWriteDeps) => Promise<Result>): Promise<Result> {
++  const gate = d.videoGate;
++  const lease = d.memberLease;
++  if (!gate) return lease ? fail(503, "영상 잠금 상태를 확인하지 못했습니다.") : work(d);
++  const key = { p_user: d.userId, p_kind: "video", p_item: id } as const;
++  let claimed = false;
++  let uncertain = false;
++  let state: VideoState | undefined;
++  let acquiredMemberToken: string | undefined;
++  let confirmedTerminalToken: string | undefined;
++  const token = crypto.randomUUID();
++  try {
++    const current = await gate({ ...key, p_step: "observe" });
++    if (current.status === "deleted") return missing();
++    if ((start && current.status !== "absent") || (!start && current.status !== "absent" && current.status !== "active")
++      || typeof current.revision !== "number" || !Number.isSafeInteger(current.revision)) return workPending();
++    if (current.status === "absent") {
++      const initial = start ? "starting" : await readLegacyVideoState(d, id);
++      if (initial === "missing") return missing();
++      state = initial;
++    }
++    if (start && lease) {
++      const prior = await d.bucket.exists(dirOf(d) + "/active.json");
++      if (prior.data === true && !prior.error) return workPending();
++      if (prior.data !== false || storageStatus(prior.error) !== "404") {
++        return fail(503, "이전 영상 작업 상태를 확인하지 못했습니다.");
++      }
++      const memberToken = crypto.randomUUID();
++      if (!(await lease.acquire(id, memberToken))) return workPending();
++      acquiredMemberToken = memberToken;
++    }
++
++    const claim = await gate({ ...key, p_step: "claim_write", p_revision: current.revision, p_token: token, p_video_state: state });
++    if (claim.status !== "active" || claim.io_token !== token) {
++      // No video work has started. Release only attempts the token just acquired.
++      if (acquiredMemberToken && lease && ["busy", "stale", "closed", "deleted", "missing"].includes(claim.status)) {
++        await lease.release(id, acquiredMemberToken);
++      }
++      return workPending();
++    }
++    claimed = true;
++    const result = await work({
++      ...d,
++      acquiredMemberToken,
++      writeUncertain: () => { uncertain = true; },
++      releaseAfterConfirmation: (memberToken) => { confirmedTerminalToken = memberToken; },
++    });
++    const item = result.body.item as { state?: unknown } | undefined;
++    if (knownVideoState(item?.state)) state = item.state;
++    else if (result.status !== 404) uncertain = true;
++    return result;
++  } catch {
++    uncertain = true;
++    return fail(503, "영상 작업 상태를 확인하지 못했습니다. 잠시 뒤 다시 확인해 주세요.");
++  } finally {
++    if (claimed) {
++      const ack = await gate({ ...key, p_step: uncertain ? "write_uncertain" : "write_confirmed", p_token: token,
++        ...(!uncertain && state ? { p_video_state: state } : {}) }).catch(() => null);
++      if (ack?.status !== "active" && ack?.status !== "draining" && ack?.status !== "storage_pending") {
++        return fail(503, "영상 완료 상태를 확인하지 못했습니다. 잠시 뒤 다시 확인해 주세요.");
++      }
++      if (!uncertain && lease && confirmedTerminalToken && (state === "done" || state === "failed")) {
++        if (ack.io_token !== null || ack.video_state !== state) {
++          return fail(503, "영상 완료 상태를 확인하지 못했습니다. 잠시 뒤 다시 확인해 주세요.");
++        }
++        const released = await lease.release(id, confirmedTerminalToken).catch(() => null);
++        if (released === null) return fail(503, "영상은 저장됐지만 다음 작업을 시작할 수 있는지 확인하지 못했습니다.");
++      }
++    }
++  }
++}
++
+ const dirOf = (d: VideoDeps) => `${d.userId}/videos`;
+-const publicItem = ({ job, ...item }: Rec): VideoItem => { void job; return item; };
++const publicItem = ({ job, memberLeaseToken, ...item }: Rec): VideoItem => {
++  void job;
++  void memberLeaseToken;
++  return item;
++};
+ const ok = (rec: Rec): Result => ({ status: 200, body: { item: publicItem(rec) } });
+ const nowOf = (d: VideoDeps) => (d.now ?? Date.now)();
+ 
+@@ -72,8 +228,14 @@ async function readRecord(d: VideoDeps, id: unknown): Promise<Rec | null> {
+ }
+ 
+ async function writeRecord(d: VideoDeps, rec: Rec): Promise<boolean> {
+-  const { error } = await d.bucket.upload(`${dirOf(d)}/${rec.id}.json`, Buffer.from(JSON.stringify(rec)), { contentType: "application/json", upsert: true, cacheControl: "0" });
+-  return !error;
++  try {
++    const { error } = await d.bucket.upload(dirOf(d) + "/" + rec.id + ".json", Buffer.from(JSON.stringify(rec)), { contentType: "application/json", upsert: true, cacheControl: "0" });
++    if (error) d.writeUncertain?.();
++    return !error;
++  } catch (error) {
++    d.writeUncertain?.();
++    throw error;
++  }
+ }
+ 
+ async function unlock(d: VideoDeps, id: string): Promise<void> {
+@@ -82,23 +244,38 @@ async function unlock(d: VideoDeps, id: string): Promise<void> {
+ }
+ 
+ /** 끝난 상태로 바꾸고 잠금을 푼다 */
+-async function finish(d: VideoDeps, rec: Rec, state: VideoState, error?: string): Promise<Result> {
++async function finish(d: VideoWriteDeps, rec: Rec, state: VideoState, error?: string): Promise<Result> {
+   const next: Rec = { ...rec, state, error };
+   if (!(await writeRecord(d, next))) return fail(500, "영상 상태를 저장하지 못했습니다. 잠시 뒤 다시 확인해 주세요.");
+-  await unlock(d, rec.id);
++  if (!d.memberLease) await unlock(d, rec.id);
++  else if ((state === "done" || state === "failed") && rec.memberLeaseToken) {
++    d.releaseAfterConfirmation?.(rec.memberLeaseToken);
++  }
+   return ok(next);
+ }
+ 
+ async function saveMp4(d: VideoDeps, rec: Rec, bytes: Buffer): Promise<boolean> {
+-  const { error } = await d.bucket.upload(`${dirOf(d)}/${rec.id}.mp4`, bytes, { contentType: "video/mp4", upsert: true });
+-  if (!error) await libraryAdd(d, [rec], bytes.length);
+-  return !error;
++  try {
++    const { error } = await d.bucket.upload(dirOf(d) + "/" + rec.id + ".mp4", bytes, { contentType: "video/mp4", upsert: true });
++    if (!error && (await libraryAdd(d, [rec], bytes.length) || !d.videoGate)) return true;
++    d.writeUncertain?.();
++    return false;
++  } catch (error) {
++    d.writeUncertain?.();
++    throw error;
++  }
+ }
+ 
+-/** 자료함 색인 넣기·빼기 — 실패는 삼킨다(원본은 버킷, 색인은 다음 목록 조회 때 다시 맞춘다) */
+-async function libraryAdd(d: VideoDeps, recs: Rec[], bytes: number | null = null): Promise<void> {
+-  if (!d.library || !recs.length) return;
+-  await d.library.add(recs, bytes).catch(() => undefined);
++/** The legacy list ignores index failures; a gated completion needs acknowledgement. */
++async function libraryAdd(d: VideoDeps, recs: Rec[], bytes: number | null = null): Promise<boolean> {
++  if (!recs.length) return true;
++  if (!d.library) return false;
++  try {
++    await d.library.add(recs, bytes);
++    return true;
++  } catch {
++    return false;
++  }
+ }
+ async function libraryRemove(d: VideoDeps, ids: string[]): Promise<void> {
+   if (!d.library || !ids.length) return;
+@@ -123,32 +300,71 @@ export async function startVideo(d: VideoDeps, body: unknown): Promise<Result> {
+   if (!quota.allowed) return fail(403, quota.message ?? "저장공간이 부족합니다.");
+ 
+   const id = (d.newId ?? (() => crypto.randomUUID()))();
++  let source: Awaited<ReturnType<typeof holdPhotoSource>>;
++  try {
++    source = await holdPhotoSource(d, b.photoId, photo);
++  } catch {
++    return fail(503, "기준 사진 상태를 확인하지 못했습니다.");
++  }
++  if (source && typeof source !== "function") return source;
++  const releaseSource = source;
++
++  try {
++    return await withVideoWrite(d, id, true, (deps) => startVideoWithId(deps, id, b.photoId as string, photo, model, seconds, motion, key, releaseSource));
++  } finally {
++    try {
++      await releaseSource?.();
++    } catch {
++      return fail(503, "기준 사진 사용 종료를 확인하지 못했습니다.");
++    }
++  }
++}
++
++async function startVideoWithId(d: VideoWriteDeps, id: string, photoId: string, photo: string, model: ProgramVideoModel, seconds: number, motion: string, key: string, releaseSource?: () => Promise<void>): Promise<Result> {
+   const dir = dirOf(d);
+   const at = nowOf(d);
+-  // upsert:false = 먼저 만든 한 요청만 성공한다
+-  if ((await d.bucket.upload(`${dir}/active.json`, Buffer.from(JSON.stringify({ id, at })), { contentType: "application/json", upsert: false, cacheControl: "0" })).error) {
++  if (!d.memberLease && (await d.bucket.upload(dir + "/active.json", Buffer.from(JSON.stringify({ id, at })), { contentType: "application/json", upsert: false, cacheControl: "0" })).error) {
+     return fail(409, "만드는 중인 영상이 있거나 준비하지 못했습니다. 아래 영상 목록을 확인해 주세요.");
+   }
++
++  const prompt = videoPromptFor(motion);
++  let rec: Rec = {
++    id, state: "starting", model: model.id, seconds, createdAt: at, photoId, prompt,
++    ...(motion ? { motion } : {}),
++    ...(d.acquiredMemberToken ? { memberLeaseToken: d.acquiredMemberToken } : {}),
++  };
++  let pendingWrite = false;
+   const abort = async (status: number, error: string) => {
+-    await unlock(d, id);
+-    await d.bucket.remove([`${dir}/${id}.frame.jpg`]);
+-    return fail(status, error);
++    if (!d.memberLease) {
++      await unlock(d, id);
++      await d.bucket.remove([dir + "/" + id + ".frame.jpg"]);
++      return fail(status, error);
++    }
++    if (pendingWrite) {
++      d.writeUncertain?.();
++      return fail(status, error);
++    }
++    const terminal = await finish(d, rec, "failed", error);
++    return terminal.status === 200 ? { status, body: { ...terminal.body, error } } : terminal;
+   };
+ 
+-  // 2026-11-23 갤러리 「생성 정보」: 업체로 보낼 프롬프트와 움직임 지시를 기록에 처음부터 남긴다
+-  const prompt = videoPromptFor(motion);
+-  let rec: Rec = { id, state: "starting", model: model.id, seconds, createdAt: at, photoId: b.photoId, prompt, ...(motion ? { motion } : {}) };
+   let startUrl: string;
+   try {
+     const got = await d.bucket.download(photo);
+     const frame = got.error || !got.data ? null : await d.makeFrame(Buffer.from(await got.data.arrayBuffer()));
+     if (!frame) return await abort(500, "첫 장면 사진을 준비하지 못했습니다. 요금은 나가지 않았습니다.");
+     const framePath = `${dir}/${id}.frame.jpg`;
++    pendingWrite = true;
+     if ((await d.bucket.upload(framePath, frame, { contentType: "image/jpeg", upsert: true })).error) return await abort(500, "첫 장면 사진을 저장하지 못했습니다. 요금은 나가지 않았습니다.");
++    pendingWrite = false;
++    // The copied video frame is durable. The provider no longer needs the source photo.
++    await releaseSource?.();
+     const signed = await d.bucket.createSignedUrl(framePath, 60 * 60);
+     if (!signed.data?.signedUrl) return await abort(500, "첫 장면 주소를 만들지 못했습니다. 요금은 나가지 않았습니다.");
+     startUrl = signed.data.signedUrl;
++    pendingWrite = true;
+     if (!(await writeRecord(d, rec))) return await abort(500, "영상 작업을 기록하지 못했습니다. 요금은 나가지 않았습니다.");
++    pendingWrite = false;
+   } catch {
+     return await abort(500, "영상 준비 중 오류가 났습니다. 요금은 나가지 않았습니다.");
+   }
+@@ -166,13 +382,19 @@ export async function startVideo(d: VideoDeps, body: unknown): Promise<Result> {
+   }
+   rec = { ...rec, state: "running", job: out.job };
+   // 작업 번호를 잃으면 찾을 수 없으므로 한 번 더 쓴다(업체 호출은 다시 하지 않음)
+-  if ((await writeRecord(d, rec)) || (await writeRecord(d, rec))) return ok(rec);
++  if ((await writeRecord(d, rec)) || (!d.videoGate && await writeRecord(d, rec))) return ok(rec);
+   return fail(500, UNSURE);
+ }
+ 
+ export async function checkVideo(d: VideoDeps, id: unknown): Promise<Result> {
++  if (typeof id !== "string" || !UUID.test(id)) return missing();
++  return withVideoWrite(d, id, false, (deps) => checkVideoRecord(deps, id));
++}
++
++async function checkVideoRecord(d: VideoWriteDeps, id: string): Promise<Result> {
+   const rec = await readRecord(d, id);
+   if (!rec) return missing();
++  if (d.memberLease && !rec.memberLeaseToken && (rec.state === "starting" || rec.state === "running")) return ok(rec);
+   if (rec.state === "starting") return nowOf(d) - rec.createdAt > STALE_MS ? finish(d, rec, "unknown", UNSURE) : ok(rec);
+   if (rec.state !== "running" || !rec.job) return ok(rec);
+   const provider = findVideoChoice(rec.model)?.provider ?? (rec.job.provider as ProgramVideoModel["provider"]);
+@@ -192,9 +414,14 @@ export async function checkVideo(d: VideoDeps, id: unknown): Promise<Result> {
+ 
+ /** 회원이 기다리기를 그만둠(업체 작업 취소가 아님) */
+ export async function forgetVideo(d: VideoDeps, id: unknown): Promise<Result> {
++  if (typeof id !== "string" || !UUID.test(id)) return missing();
++  return withVideoWrite(d, id, false, (deps) => forgetVideoRecord(deps, id));
++}
++
++async function forgetVideoRecord(d: VideoWriteDeps, id: string): Promise<Result> {
+   const rec = await readRecord(d, id);
+   if (!rec) return missing();
+-  if (rec.state !== "running") return ok(rec);
++  if (rec.state !== "running" || (d.memberLease && !rec.memberLeaseToken)) return ok(rec);
+   return finish(d, rec, "unknown", "기다리기를 그만뒀습니다. 업체에서는 계속 만들어지고 요금이 나갈 수 있습니다.");
+ }
+ 
+@@ -223,7 +450,7 @@ export async function listVideos(d: VideoDeps): Promise<Result> {
+     .map((f) => f.name.slice(0, -5));
+   const recs = (await Promise.all(ids.map((id) => readRecord(d, id)))).filter((r): r is Rec => !!r).sort((a, b) => b.createdAt - a.createdAt);
+ 
+-  if (files.some((f) => f.name === "active.json")) {
++  if (!d.memberLease && files.some((f) => f.name === "active.json")) {
+     const lock = await readJson<{ id: string; at: number }>(d.bucket, `${dir}/active.json`);
+     const holder = lock ? await readRecord(d, lock.id) : null;
+     const ended = holder && holder.state !== "starting" && holder.state !== "running";
+@@ -239,6 +466,34 @@ export async function listVideos(d: VideoDeps): Promise<Result> {
+ }
+ 
+ export async function deleteVideo(d: VideoDeps, id: unknown): Promise<Result> {
++  const gate = d.videoGate;
++  if (gate) {
++    if (typeof id !== "string" || !UUID.test(id)) return missing();
++    if (d.memberLease) {
++      try {
++        if (await d.memberLease.holds(id)) return workPending();
++      } catch {
++        return fail(503, "영상 잠금 상태를 확인하지 못했습니다.");
++      }
++    }
++    const result = await deleteGalleryItem({
++      gate: (item, step) => gate({
++        p_user: item.userId,p_kind: "video", p_item: item.id, p_step: step.name,
++        ...("revision" in step ? { p_revision: step.revision, p_video_state: step.videoState } : {}),
++        ...("token" in step ? { p_token: step.token } : {}),
++      }),
++      legacyVideo: (item) => readLegacyVideoState(d,item.id),
++      remove: async (paths) => !(await d.bucket.remove(paths)).error,
++      exists: async (path) => {
++        const { data,error } = await d.bucket.exists(path);
++        return data === true && !error ? true : storageStatus(error) === "404" ? false : null;
++      },
++      newToken: () => crypto.randomUUID(),
++    }, { userId:d.userId, kind:"video", id });
++    if (result.status === 200) return { status:200, body:{ ok:true, removed:result.removed } };
++    return result.code === "running" ? fail(409, "만드는 중인 영상은 지울 수 없습니다.")
++      : fail(result.status, "영상 삭제를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.", { code:result.code });
++  }
+   const rec = await readRecord(d, id);
+   if (!rec) return missing();
+   if (rec.state === "starting" || rec.state === "running") return fail(409, "만드는 중인 영상은 지울 수 없습니다.");
+diff --git a/ai-influencer-studio/supabase/migrations/20261127110006_aif_gallery_delete_gate_supabase_fixed.sql b/ai-influencer-studio/supabase/migrations/20261127110006_aif_gallery_delete_gate_supabase_fixed.sql
+new file mode 100644
+index 000000000..72e25273c
+--- /dev/null
++++ b/ai-influencer-studio/supabase/migrations/20261127110006_aif_gallery_delete_gate_supabase_fixed.sql
+@@ -0,0 +1,195 @@
++-- Applied to production esgxyikcnnvmlhygjkth 2026-11-27 as migration 20261127110006 (owner directive). Applied body = this file without the outer begin/commit.
++-- Isolated fixed candidate for Supabase (non-superuser postgres), 2026-11-27 CC-SNS-01. Based on HEAD blob a3ab6482.
++-- Isolated candidate. Activate deletion only after all AIF Storage writers use the gate and legacy requests have drained.
++begin;
++
++create role aif_gallery_gate_owner nologin nobypassrls;
++-- [Supabase non-superuser] temporary: creator may SET ROLE and the owner may CREATE in public only while ownership is assigned.
++grant aif_gallery_gate_owner to current_user;
++grant create on schema public to aif_gallery_gate_owner;
++create schema aif_private authorization aif_gallery_gate_owner;
++revoke all on schema aif_private from public, anon, authenticated, service_role;
++grant usage on schema public to aif_gallery_gate_owner;
++
++create table aif_private.gallery_artifacts (
++  user_id uuid not null references auth.users(id) on delete cascade,
++  kind text not null check (kind in ('photo', 'video')),
++  item_id uuid not null,
++  phase text not null default 'active'
++    check (phase in ('active', 'draining', 'storage_pending', 'files_removed', 'deleted')),
++  revision bigint not null default 0,
++  original_path text,
++  video_state text check (video_state in ('starting', 'running', 'done', 'failed', 'unknown')),
++  io_token uuid,
++  io_action text check (io_action in ('write', 'remove')),
++  io_uncertain boolean not null default false,
++  updated_at timestamptz not null default now(),
++  deleted_at timestamptz,
++  primary key (user_id, kind, item_id),
++  check ((io_action is null) = (io_token is null)),
++  check (io_action is not null or not io_uncertain),
++  check (kind = 'photo' or original_path is null),
++  check (kind = 'video' or video_state is null),
++  check ((phase = 'deleted') = (deleted_at is not null))
++);
++alter table aif_private.gallery_artifacts owner to aif_gallery_gate_owner;
++alter table aif_private.gallery_artifacts enable row level security;
++revoke all on aif_private.gallery_artifacts from public, anon, authenticated, service_role;
++create index gallery_deletion_pending on aif_private.gallery_artifacts (updated_at)
++  where phase in ('draining', 'storage_pending', 'files_removed');
++
++grant select (user_id, id, image_path), delete on public.aif_history to aif_gallery_gate_owner;
++create policy aif_gallery_gate_photo_read on public.aif_history for select to aif_gallery_gate_owner using (true);
++create policy aif_gallery_gate_photo_delete on public.aif_history for delete to aif_gallery_gate_owner using (true);
++grant select (user_id, source_table, source_id, source_index), delete on public.member_assets to aif_gallery_gate_owner;
++create policy aif_gallery_gate_video_read on public.member_assets for select to aif_gallery_gate_owner using (source_table = 'aif_videos');
++create policy aif_gallery_gate_video_delete on public.member_assets for delete to aif_gallery_gate_owner using (source_table = 'aif_videos');
++
++-- A transaction lock covers a single artifact. The persisted permit covers the external Storage call.
++create function aif_private.gallery_key(p_user uuid, p_kind text, p_item uuid)
++returns bigint language sql immutable strict set search_path = '' as $$
++  select pg_catalog.hashtextextended('aif-gallery:' || p_user::text || ':' || p_kind || ':' || p_item::text, 0);
++$$;
++alter function aif_private.gallery_key(uuid, text, uuid) owner to aif_gallery_gate_owner;
++
++create function public.aif_gallery_step(
++  p_user uuid, p_kind text, p_item uuid, p_step text,
++  p_revision bigint default null, p_token uuid default null,
++  p_original text default null, p_video_state text default null
++) returns jsonb language plpgsql volatile security definer set search_path = '' as $$
++declare
++  item aif_private.gallery_artifacts%rowtype;
++  previous_state text;
++  photo_path text;
++  expected_prefix text;
++begin
++  if p_user is null or p_item is null or p_kind is null or p_kind not in ('photo','video')
++    or p_step is null or p_step not in ('observe','claim_write','write_confirmed','write_uncertain',
++      'begin_delete','claim_remove','remove_confirmed','remove_uncertain','finish') then
++    raise exception 'invalid gallery key or operation' using errcode = '22023';
++  end if;
++  if p_video_state is not null and (p_kind <> 'video' or p_video_state not in ('starting','running','done','failed','unknown')) then
++    raise exception 'invalid gallery video state' using errcode = '22023';
++  end if;
++  if pg_catalog.current_setting('transaction_isolation') <> 'read committed' then
++    raise exception 'gallery operation requires read committed' using errcode = '40001';
++  end if;
++  perform pg_catalog.pg_advisory_xact_lock(aif_private.gallery_key(p_user,p_kind,p_item));
++  select * into item from aif_private.gallery_artifacts where user_id=p_user and kind=p_kind and item_id=p_item;
++  if p_step = 'observe' then
++    return case when item.item_id is null then '{"status":"absent","revision":-1}'::jsonb
++      else pg_catalog.to_jsonb(item) || pg_catalog.jsonb_build_object('status', item.phase) end;
++  end if;
++  if p_step = 'begin_delete' and item.phase = 'deleted' then
++    return '{"status":"deleted"}'::jsonb;
++  end if;
++  if p_step = 'begin_delete' and item.phase in ('draining','storage_pending','files_removed') then
++    return pg_catalog.to_jsonb(item) || pg_catalog.jsonb_build_object('status',item.phase);
++  end if;
++  if p_step in ('claim_write','begin_delete') then
++    if p_revision is distinct from coalesce(item.revision,-1) then return '{"status":"stale"}'::jsonb; end if;
++    if item.item_id is not null and item.phase <> 'active' then return '{"status":"closed"}'::jsonb; end if;
++    previous_state := coalesce(item.video_state,p_video_state);
++    if p_step = 'begin_delete' and p_kind = 'video' then
++      if previous_state in ('starting','running') then return '{"status":"running"}'::jsonb; end if;
++      if previous_state is null then return '{"status":"missing"}'::jsonb; end if;
++    end if;
++    if p_step = 'claim_write' and (p_token is null or item.io_token is not null) then return '{"status":"busy"}'::jsonb; end if;
++    if item.item_id is null then
++      if p_kind = 'photo' then
++        select h.image_path into photo_path from public.aif_history h where h.user_id=p_user and h.id=p_item;
++        if p_step = 'begin_delete' and photo_path is null then return '{"status":"missing"}'::jsonb; end if;
++        photo_path := coalesce(photo_path,p_original);
++        expected_prefix := p_user::text || '/history/' || p_item::text;
++        if photo_path is null or photo_path not in (expected_prefix||'.png',expected_prefix||'.jpg',expected_prefix||'.webp') then
++          raise exception 'invalid photo path' using errcode = '22023';
++        end if;
++      end if;
++      insert into aif_private.gallery_artifacts(user_id,kind,item_id,original_path,video_state)
++        values (p_user,p_kind,p_item,photo_path,previous_state) returning * into item;
++    end if;
++  elsif item.item_id is null then
++    return '{"status":"missing"}'::jsonb;
++  end if;
++
++  if p_step = 'claim_write' then
++    item.io_token:=p_token; item.io_action:='write';
++  elsif p_step = 'begin_delete' then
++    item.phase:=case when item.io_token is null then 'storage_pending' else 'draining' end;
++  elsif p_step = 'claim_remove' then
++    -- A late remove affects the same immutable paths; it is safe to retry after a crashed remover.
++    -- An uncertain writer must still be settled before any removal can start.
++    if item.phase <> 'storage_pending' or p_token is null or
++      (item.io_token is not null and not item.io_uncertain and item.updated_at > pg_catalog.now() - interval '10 minutes') then
++      return pg_catalog.to_jsonb(item) || '{"status":"busy"}'::jsonb;
++    end if;
++    item.io_token:=p_token; item.io_action:='remove'; item.io_uncertain:=false;
++  elsif p_step in ('write_confirmed','write_uncertain','remove_confirmed','remove_uncertain') then
++    if p_token is null or item.io_token is distinct from p_token or item.io_action is distinct from pg_catalog.split_part(p_step,'_',1) then
++      return '{"status":"stale"}'::jsonb;
++    end if;
++    if pg_catalog.split_part(p_step,'_',2) = 'uncertain' then
++      item.io_uncertain:=true;
++    else
++      item.io_token:=null; item.io_action:=null; item.io_uncertain:=false;
++      if p_step = 'write_confirmed' then
++        item.video_state:=coalesce(p_video_state,item.video_state);
++        if item.phase = 'draining' then item.phase:='storage_pending'; end if;
++      elsif item.phase = 'storage_pending' then
++        item.phase:='files_removed';
++      end if;
++    end if;
++  elsif p_step = 'finish' then
++    if item.phase = 'deleted' then return '{"status":"deleted"}'::jsonb; end if;
++    if item.phase <> 'files_removed' then return '{"status":"busy"}'::jsonb; end if;
++    if p_kind = 'photo' then
++      if exists (select from public.aif_history h where h.user_id=p_user and h.id=p_item and h.image_path is distinct from item.original_path) then
++        raise exception 'gallery photo path changed' using errcode = '40001';
++      end if;
++      delete from public.aif_history where user_id=p_user and id=p_item and image_path=item.original_path;
++    else
++      delete from public.member_assets where user_id=p_user and source_table='aif_videos' and source_id=p_item and source_index=0;
++    end if;
++    item.phase:='deleted'; item.original_path:=null; item.video_state:=null; item.deleted_at:=pg_catalog.now();
++  end if;
++
++  update aif_private.gallery_artifacts set phase=item.phase, revision=item.revision+1, original_path=item.original_path,
++    video_state=item.video_state, io_token=item.io_token, io_action=item.io_action, io_uncertain=item.io_uncertain,
++    deleted_at=item.deleted_at, updated_at=pg_catalog.now()
++    where user_id=p_user and kind=p_kind and item_id=p_item returning * into item;
++  return pg_catalog.to_jsonb(item) || pg_catalog.jsonb_build_object('status',item.phase);
++end;
++$$;
++alter function public.aif_gallery_step(uuid,text,uuid,text,bigint,uuid,text,text) owner to aif_gallery_gate_owner;
++revoke all on function public.aif_gallery_step(uuid,text,uuid,text,bigint,uuid,text,text) from public, anon, authenticated;
++grant execute on function public.aif_gallery_step(uuid,text,uuid,text,bigint,uuid,text,text) to service_role;
++
++create function aif_private.gallery_guard_video_index()
++returns trigger language plpgsql volatile security definer set search_path = '' as $$
++begin
++  if tg_op = 'UPDATE' and old.source_table = 'aif_videos' and
++    (new.source_table,new.user_id,new.source_id,new.source_index) is distinct from (old.source_table,old.user_id,old.source_id,old.source_index) then
++    raise exception 'gallery video index identity is immutable' using errcode = '22023';
++  end if;
++  if new.source_table <> 'aif_videos' then return new; end if;
++  if new.source_index <> 0 then raise exception 'invalid gallery video index' using errcode = '22023'; end if;
++  if pg_catalog.current_setting('transaction_isolation') <> 'read committed' or
++    not pg_catalog.pg_try_advisory_xact_lock(aif_private.gallery_key(new.user_id,'video',new.source_id)) then
++    raise exception 'gallery index changed concurrently' using errcode = '40001';
++  end if;
++  if exists (select from aif_private.gallery_artifacts a
++    where a.user_id=new.user_id and a.kind='video' and a.item_id=new.source_id and a.phase<>'active') then
++    raise exception 'gallery video is closing or deleted' using errcode = '55000';
++  end if;
++  return new;
++end;
++$$;
++alter function aif_private.gallery_guard_video_index() owner to aif_gallery_gate_owner;
++revoke all on function aif_private.gallery_guard_video_index() from public, anon, authenticated, service_role;
++create trigger aif_guard_video_index before insert or update on public.member_assets
++  for each row execute function aif_private.gallery_guard_video_index();
++
++-- [Supabase non-superuser] remove the temporary grants before commit (ownership already assigned).
++revoke create on schema public from aif_gallery_gate_owner;
++revoke aif_gallery_gate_owner from current_user;
++commit;
+diff --git a/ai-influencer-studio/supabase/migrations/20261127110030_aif_gallery_video_member_lease_supabase_fixed.sql b/ai-influencer-studio/supabase/migrations/20261127110030_aif_gallery_video_member_lease_supabase_fixed.sql
+new file mode 100644
+index 000000000..46fde08fc
+--- /dev/null
++++ b/ai-influencer-studio/supabase/migrations/20261127110030_aif_gallery_video_member_lease_supabase_fixed.sql
+@@ -0,0 +1,59 @@
++-- Applied to production esgxyikcnnvmlhygjkth 2026-11-27 as migration 20261127110030 (owner directive). Applied body = this file without the outer begin/commit.
++-- Isolated fixed candidate for Supabase (non-superuser postgres), 2026-11-27 CC-SNS-01. Based on HEAD blob 2de21fa1. Requires gallery_delete_gate_fixed.sql first.
++begin;
++-- [Supabase non-superuser] temporary: creator may SET ROLE and the owner may CREATE in public only while ownership is assigned.
++grant aif_gallery_gate_owner to current_user;
++grant create on schema public to aif_gallery_gate_owner;
++
++create table aif_private.video_member_leases (
++  member_id uuid primary key references auth.users(id) on delete cascade,
++  video_id uuid not null,
++  holder_token uuid not null,
++  acquired_at timestamptz not null default now()
++);
++alter table aif_private.video_member_leases owner to aif_gallery_gate_owner;
++alter table aif_private.video_member_leases enable row level security;
++revoke all on aif_private.video_member_leases from public, anon, authenticated, service_role;
++
++create function public.aif_video_member_lease_acquire(p_member uuid,p_video uuid,p_token uuid)
++returns boolean language sql volatile security definer set search_path='' as $$
++  with acquired as (
++    insert into aif_private.video_member_leases (member_id,video_id,holder_token)
++    values (p_member,p_video,p_token)
++    on conflict (member_id) do nothing
++    returning 1
++  )
++  select exists (select 1 from acquired);
++$$;
++alter function public.aif_video_member_lease_acquire(uuid,uuid,uuid) owner to aif_gallery_gate_owner;
++
++create function public.aif_video_member_lease_release(p_member uuid,p_video uuid,p_token uuid)
++returns boolean language sql volatile security definer set search_path='' as $$
++  with released as (
++    delete from aif_private.video_member_leases
++    where member_id=p_member and video_id=p_video and holder_token=p_token
++    returning 1
++  )
++  select exists (select 1 from released);
++$$;
++alter function public.aif_video_member_lease_release(uuid,uuid,uuid) owner to aif_gallery_gate_owner;
++
++create function public.aif_video_member_lease_holds(p_member uuid,p_video uuid)
++returns boolean language sql stable security definer set search_path='' as $$
++  select exists (
++    select 1 from aif_private.video_member_leases where member_id=p_member and video_id=p_video
++  );
++$$;
++alter function public.aif_video_member_lease_holds(uuid,uuid) owner to aif_gallery_gate_owner;
++
++revoke all on function public.aif_video_member_lease_acquire(uuid,uuid,uuid),
++  public.aif_video_member_lease_release(uuid,uuid,uuid),
++  public.aif_video_member_lease_holds(uuid,uuid) from public, anon, authenticated;
++grant execute on function public.aif_video_member_lease_acquire(uuid,uuid,uuid),
++  public.aif_video_member_lease_release(uuid,uuid,uuid),
++  public.aif_video_member_lease_holds(uuid,uuid) to service_role;
++
++-- [Supabase non-superuser] remove the temporary grants before commit (ownership already assigned).
++revoke create on schema public from aif_gallery_gate_owner;
++revoke aif_gallery_gate_owner from current_user;
++commit;
+diff --git a/ai-influencer-studio/tests/generatedHistory.test.mjs b/ai-influencer-studio/tests/generatedHistory.test.mjs
+index c23d6eb3d..0a49c2b24 100644
+--- a/ai-influencer-studio/tests/generatedHistory.test.mjs
++++ b/ai-influencer-studio/tests/generatedHistory.test.mjs
+@@ -44,6 +44,7 @@ const SMALL = png(4096);
+ function world(over = {}) {
+   const n = { rpc: [], uploads: [], removed: [], rows: [], updates: [], generate: 0 };
+   let uploads = 0;
++  const permits = new Map();
+   const table = (name) => {
+     const st = { op: "select", filters: {} };
+     const api = {
+@@ -56,7 +57,7 @@ function world(over = {}) {
+       insert: (p) => { st.op = "insert"; st.row = p; return api; },
+       update: (p) => { st.op = "update"; st.row = p; return api; },
+       single: async () => {
+-        if (over.insertFail) return { data: null, error: { message: "x" } };
++        if (over.insertFail) return { data: null, error: { message: "x", code: over.insertFail === "unknown" ? undefined : "23514" } };
+         n.rows.push(st.row);
+         return { data: { created_at: "2026-11-23T00:00:00.000Z" }, error: null };
+       },
+@@ -71,6 +72,17 @@ function world(over = {}) {
+   const admin = {
+     rpc: async (fn, args) => {
+       n.rpc.push([fn, args]);
++      if (fn === "aif_gallery_step") {
++        if (over.gateFailure) return {data:null,error:{message:"gate unavailable"}};
++        if (over.gateClosed) return {data:{status:"draining",revision:1},error:null};
++        const saved = permits.get(args.p_item);
++        if (args.p_step === "observe") return {data:saved ?? {status:"absent",revision:-1},error:null};
++        const next = {status:"active",revision:(saved?.revision ?? -1)+1,
++          original_path:args.p_original ?? saved?.original_path,
++          io_token:args.p_step === "claim_write" ? args.p_token : null};
++        permits.set(args.p_item,next);
++        return {data:next,error:null};
++      }
+       if (over.rpc) return over.rpc();
+       return { data: [{ allowed: !over.full, used_bytes: 0, quota_bytes: 500 * MB }], error: null };
+     },
+@@ -79,7 +91,7 @@ function world(over = {}) {
+       upload: async (path, bytes, opts) => {
+         uploads++;
+         if (over.hang) return new Promise(() => undefined);
+-        if (over.uploadFail && uploads <= over.uploadFail) return { error: { message: "x" } };
++        if (over.uploadFail && uploads <= over.uploadFail) return { error: { message: "x", status: 413 } };
+         n.uploads.push({ path, bytes, opts });
+         return { error: null };
+       },
+@@ -87,7 +99,7 @@ function world(over = {}) {
+       createSignedUrl: async (p) => ({ data: over.noSign ? null : { signedUrl: "https://proj.supabase.co/storage/v1/object/sign/aif-history/" + p + "?token=t" } }),
+     }) },
+   };
+-  const history = GH.createGeneratedHistory({ getAdmin: () => admin, loadExemptIds: async () => new Set([U]), timeouts: over.timeouts });
++  const history = GH.createGeneratedHistory({ getAdmin: () => admin, getPhotoGate: over.gateMissing ? undefined : Store.createHistoryPhotoGate, loadExemptIds: async () => new Set([U]), timeouts: over.timeouts });
+   return { n, admin, history, attempts: () => uploads };
+ }
+ async function run(w, image, config = {}) {
+@@ -244,8 +256,31 @@ test("화면: 서버가 저장했으면 다시 올리지 않고 캡션만 잇는
+ // 2026-11-23 주인님 「작업갤러리에 … 사용된 생성 모델과 프롬프트를 확인할수 있도록」
+ test("저장할 때 실제 보낸 프롬프트를 설정에 함께 남긴다", async () => {
+   const w = world();
+-  const h = GH.createGeneratedHistory({ getAdmin: () => w.admin, loadExemptIds: async () => new Set([U]), promptOf: (c) => "PROMPT:" + c.location });
++  const h = GH.createGeneratedHistory({ getAdmin: () => w.admin, getPhotoGate: Store.createHistoryPhotoGate, loadExemptIds: async () => new Set([U]), promptOf: (c) => "PROMPT:" + c.location });
+   const r = await h.save(U, { location: "서울 카페", age: 25 }, url(SMALL), 30000);
+   assert.equal(r.status, "saved");
+   assert.equal(w.n.rows[0].config.usedPrompt, "PROMPT:서울 카페");
+ });
++
++test("닫힌 사진과 게이트 누락·장애는 기록을 보류하고 생성 결과를 반환한다", async () => {
++  for (const option of ["gateClosed", "gateFailure", "gateMissing"]) {
++    const w = world({ [option]: true });
++    const res = await run(w, url(SMALL));
++    assert.equal(res.status, 200);
++    assert.equal(res.body.historySaved, "unknown");
++    assert.equal(res.body.imageUrl, url(SMALL));
++    assert.equal(w.n.generate, 1);
++    assert.equal(w.attempts(), 0);
++    assert.equal(w.n.rows.length, 0);
++    assert.equal(w.n.rpc.filter(([fn]) => fn === "aif_gallery_step").length, option === "gateMissing" ? 0 : 1);
++  }
++});
++
++test("히스토리 행의 저장 결과를 확인할 수 없으면 원본과 쓰기 허가를 보존한다", async () => {
++  const w = world({ insertFail: "unknown" });
++  const res = await run(w, url(SMALL));
++  assert.equal(res.body.historySaved, "unknown");
++  assert.equal(w.attempts(), 1);
++  assert.equal(w.n.removed.length, 0);
++  assert.deepEqual(w.n.rpc.filter(([fn]) => fn === "aif_gallery_step").map(([,arg]) => arg.p_step), ["observe", "claim_write", "write_uncertain"]);
++});
+diff --git a/ai-influencer-studio/tests/helpers/importHistoryStore.mjs b/ai-influencer-studio/tests/helpers/importHistoryStore.mjs
+new file mode 100644
+index 000000000..49850b619
+--- /dev/null
++++ b/ai-influencer-studio/tests/helpers/importHistoryStore.mjs
+@@ -0,0 +1,18 @@
++import { registerHooks } from "node:module";
++
++const storeURL = new URL("../../src/lib/historyStore.ts", import.meta.url).href;
++
++// Bare Node needs the extension on this one import that Next resolves itself.
++export async function importHistoryStore() {
++  const hook = registerHooks({
++    resolve(specifier, context, nextResolve) {
++      const isGalleryDelete = context.parentURL === storeURL && specifier === "./gallery/deleteItem";
++      return nextResolve(isGalleryDelete ? "./gallery/deleteItem.ts" : specifier, context);
++    },
++  });
++  try {
++    return await import(storeURL);
++  } finally {
++    hook.deregister();
++  }
++}
+diff --git a/ai-influencer-studio/tests/historyBackfill.test.mjs b/ai-influencer-studio/tests/historyBackfill.test.mjs
+index d48309ae9..a9f64d7de 100644
+--- a/ai-influencer-studio/tests/historyBackfill.test.mjs
++++ b/ai-influencer-studio/tests/historyBackfill.test.mjs
+@@ -3,9 +3,11 @@
+ import test from "node:test";
+ import assert from "node:assert/strict";
+ import { readFileSync } from "node:fs";
+-import * as S from "../src/lib/historyStore.ts";
++import { importHistoryStore } from "./helpers/importHistoryStore.mjs";
+ import * as I from "../src/lib/historyImage.ts";
+ 
++const S = await importHistoryStore();
++
+ const U = "11111111-1111-1111-1111-111111111111";
+ const DIR = `${U}/history`;
+ function fake(files, over = {}) {
+diff --git a/ai-influencer-studio/tests/historyOriginal.test.mjs b/ai-influencer-studio/tests/historyOriginal.test.mjs
+index d9f6661c0..2080ba933 100644
+--- a/ai-influencer-studio/tests/historyOriginal.test.mjs
++++ b/ai-influencer-studio/tests/historyOriginal.test.mjs
+@@ -3,9 +3,11 @@
+ import test from "node:test";
+ import assert from "node:assert/strict";
+ import { readFileSync } from "node:fs";
+-import { postHistory, MAX_IMAGE_BYTES } from "../src/lib/historyStore.ts";
++import { importHistoryStore } from "./helpers/importHistoryStore.mjs";
+ import { originalForHistory, HISTORY_ORIGINAL_MAX_BYTES } from "../src/lib/historyImage.ts";
+ 
++const { postHistory, MAX_IMAGE_BYTES } = await importHistoryStore();
++
+ const U = "11111111-1111-1111-1111-111111111111";
+ const HEAD = {
+   png: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+diff --git a/ai-influencer-studio/tests/historyRetention.test.mjs b/ai-influencer-studio/tests/historyRetention.test.mjs
+index 7e13eb943..4690d7efc 100644
+--- a/ai-influencer-studio/tests/historyRetention.test.mjs
++++ b/ai-influencer-studio/tests/historyRetention.test.mjs
+@@ -1,10 +1,12 @@
+ // W01b(2026-11-18, CC-SNS-01) — 작업 히스토리 자동 정리의 보관 예외 시험.
+ // 실제 GET/POST/DELETE 처리 로직(src/lib/historyStore.ts)을 가짜 DB·저장소로 돌린다. 예외 판정은 실제 loadRetentionExemptIdsStrict를 쓴다.
+-import test from "node:test";
++import test, { afterEach } from "node:test";
++import { importHistoryStore } from "./helpers/importHistoryStore.mjs";
+ import assert from "node:assert/strict";
+-import { getHistory, postHistory, deleteHistory, MAX_ITEMS, RETENTION_MS } from "../src/lib/historyStore.ts";
+ import { loadRetentionExemptIdsStrict } from "../src/lib/retentionExempt.ts";
+ 
++const { getHistory, postHistory, deleteHistory, MAX_ITEMS, RETENTION_MS } = await importHistoryStore();
++
+ const NOW = Date.UTC(2026, 10, 18, 3, 0);
+ const DAY = 24 * 60 * 60 * 1000;
+ const A = "11111111-1111-1111-1111-111111111111";
+@@ -12,22 +14,92 @@ const B = "22222222-2222-2222-2222-222222222222";
+ const C = "abcdef01-2345-4789-8abc-def012345678"; // 영문자가 있는 회원 — 대문자 표기 반례용
+ const JPEG = "data:image/jpeg;base64," + Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString("base64");
+ 
++const NEW_ID = "99999999-9999-4999-8999-999999999999";
++const photoId = (owner, index) => owner.slice(0,8) + "-0000-4000-8000-" + String(index).padStart(12, "0");
++const rpcErrors = [];
++afterEach(() => assert.deepEqual(rpcErrors.splice(0), [], "Unknown or out-of-sequence deletion RPC"));
++
++const stepArguments = new Map([
++  ["observe", []],
++  ["begin_delete", ["p_revision"]],
++  ["claim_remove", ["p_token"]],
++  ["remove_confirmed", ["p_token"]],
++  ["finish", []],
++]);
++
++function createDeleteRpc(db, objects, log) {
++  const gates = new Map();
++  return async (name, args) => {
++    try {
++      assert.equal(name, "aif_gallery_step");
++      assert.equal(args.p_kind, "photo");
++      assert.match(args.p_user, /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
++      assert.match(args.p_item, /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
++      const { p_user: owner, p_item: id, p_step: step } = args;
++      const extra = stepArguments.get(step);
++      assert(extra, `Unexpected RPC step: ${step}`);
++      assert.deepEqual(Object.keys(args).sort(), ["p_user","p_kind","p_item","p_step",...extra].sort());
++      log.rpc.push({ owner, id, step });
++
++      const key = owner + "/" + id;
++      let gate = gates.get(key);
++      const view = () => ({ data: { ...gate }, error: null });
++      if (step === "observe") return gate ? view() : { data: { status: "absent", revision: -1 }, error: null };
++      if (step === "begin_delete") {
++        assert.equal(args.p_revision, gate?.revision ?? -1);
++        const row = db.aif_history.find((item) => item.user_id === owner && item.id === id);
++        if (!row) return { data: { status: "missing" }, error: null };
++        assert.equal(row.image_path, `${owner}/history/${id}.jpg`);
++        gate = { status: "storage_pending", original_path: row.image_path, io_token: null, revision: 1 };
++        gates.set(key, gate);
++        return view();
++      }
++      assert(gate);
++      if (step === "claim_remove") {
++        assert.equal(gate.status, "storage_pending");
++        assert.equal(gate.io_token, null);
++        assert.match(args.p_token, /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
++        gate.io_token = args.p_token;
++      } else if (step === "remove_confirmed") {
++        assert.equal(gate.status, "storage_pending");
++        assert.equal(args.p_token, gate.io_token);
++        assert(!objects.has(gate.original_path));
++        assert(!objects.has(gate.original_path.replace(/\.jpg$/, ".thumb.jpg")));
++        gate.status = "files_removed";
++        gate.io_token = null;
++      } else {
++        assert.equal(step, "finish");
++        assert.equal(gate.status, "files_removed");
++        const index = db.aif_history.findIndex((row) => row.user_id === owner && row.id === id && row.image_path === gate.original_path);
++        assert.notEqual(index, -1);
++        db.aif_history.splice(index, 1);
++        log.deletedIds.push(id);
++        gate.status = "deleted";
++        gate.original_path = null;
++      }
++      gate.revision++;
++      return view();
++    } catch (error) {
++      rpcErrors.push(error.message);
++      throw error;
++    }
++  };
++}
++
+ /** 가짜 Supabase 서비스 클라이언트 — 이 시험이 쓰는 체인만 흉내. profilesMode로 예외 조회 실패를 만든다. */
+ function fakeAdmin({ history = [], profiles = [], profilesMode = "ok" } = {}) {
+   const db = { aif_history: history.map((r) => ({ ...r })), profiles };
+   const objects = new Set(db.aif_history.map((r) => r.image_path));
+-  const log = { removedPaths: [], deletedIds: [] };
++  const log = { removedPaths: [], deletedIds: [], rpc: [] };
+ 
+   function query(table) {
+     const st = { op: "select", filters: [], order: null, range: null, single: false, payload: null };
+     const api = {
+       select() { if (st.op !== "insert") st.op = "select"; return api; },
+       eq(c, v) { st.filters.push((r) => r[c] === v); return api; },
+-      in(c, vs) { st.filters.push((r) => vs.includes(r[c])); return api; },
+       order(c, o) { st.order = { c, asc: o?.ascending !== false }; return api; },
+       range(a, b) { st.range = [a, b]; return api; },
+       single() { st.single = true; return api; },
+-      delete() { st.op = "delete"; return api; },
+       insert(p) { st.op = "insert"; st.payload = p; return api; },
+       then(res, rej) { return run().then(res, rej); },
+     };
+@@ -63,11 +135,6 @@ function fakeAdmin({ history = [], profiles = [], profilesMode = "ok" } = {}) {
+         return { data: st.single ? { created_at: row.created_at } : [row], error: null };
+       }
+       let out = rows.filter((r) => st.filters.every((f) => f(r)));
+-      if (st.op === "delete") {
+-        db[table] = rows.filter((r) => !out.includes(r));
+-        log.deletedIds.push(...out.map((r) => r.id));
+-        return { data: null, error: null };
+-      }
+       if (st.order) out = [...out].sort((x, y) => (x[st.order.c] < y[st.order.c] ? 1 : -1) * (st.order.asc ? -1 : 1));
+       if (st.range) out = out.slice(st.range[0], st.range[1] + 1);
+       return { data: out, error: null };
+@@ -75,8 +142,12 @@ function fakeAdmin({ history = [], profiles = [], profilesMode = "ok" } = {}) {
+     return api;
+   }
+   const storage = {
+-    from() {
++    from(bucket) {
++      assert.equal(bucket, "aif-history");
+       return {
++        async exists(path) {
++          return objects.has(path) ? { data: true, error: null } : { data: false, error: { status: 404 } };
++        },
+         async remove(paths) { paths.forEach((p) => objects.delete(p)); log.removedPaths.push(...paths); return { data: paths, error: null }; },
+         async upload(path) { objects.add(path); return { data: { path }, error: null }; },
+         async createSignedUrls(paths) { return { data: paths.map((p) => ({ path: p, signedUrl: "https://signed/" + p })), error: null }; },
+@@ -84,16 +155,16 @@ function fakeAdmin({ history = [], profiles = [], profilesMode = "ok" } = {}) {
+       };
+     },
+   };
+-  const admin = { from: query, storage };
++  const admin = { from: query, storage, rpc: createDeleteRpc(db, objects, log) };
+   return { admin, db, objects, log, loadExemptIds: () => loadRetentionExemptIdsStrict(admin) };
+ }
+ 
+ /** userId 회원의 행 n개(최신순 i=0이 가장 최근). oldFrom 이후 번호는 31일 전으로 만든다. */
+ function rows(userId, n, oldFrom = Infinity) {
+   return Array.from({ length: n }, (_, i) => ({
+-    id: `${userId.slice(0, 1)}-${String(i).padStart(2, "0")}`,
++    id: photoId(userId, i),
+     user_id: userId,
+-    image_path: `${userId}/history/${i}.jpg`,
++    image_path: `${userId}/history/${photoId(userId, i)}.jpg`,
+     captions: [], config: {}, summary: "",
+     created_at: new Date(NOW - (i >= oldFrom ? 31 * DAY : i * 60_000)).toISOString(),
+   }));
+@@ -106,6 +177,8 @@ test("일반 회원 GET: 30일 지난 것·30개 넘는 것을 지운다(기존
+   assert.equal(r.body.items.length, MAX_ITEMS);
+   assert.equal(f.db.aif_history.length, MAX_ITEMS);
+   assert.equal(f.log.removedPaths.length, 10, "원본 5 + 작은 사진 5");
++  const expectedSteps = ["observe", "begin_delete", "claim_remove", "remove_confirmed", "finish"];
++  assert.deepEqual(f.log.rpc.map(({ step }) => step), Array.from({ length: 5 }, () => expectedSteps).flat());
+ });
+ 
+ for (const [label, profile] of [
+@@ -120,6 +193,7 @@ for (const [label, profile] of [
+     assert.equal(f.db.aif_history.length, 35, "30개 초과·30일 지난 행이 남아야 함");
+     assert.equal(f.log.removedPaths.length, 0);
+     assert.equal(f.objects.size, 35);
++    assert.deepEqual(f.log.rpc, []);
+   });
+ }
+ 
+@@ -141,7 +215,7 @@ test("본인 id의 대문자 표기만 예외 목록에 있으면(비표준 UUID
+   assert.equal(r.body.items.length, MAX_ITEMS);
+   assert.equal(g.log.removedPaths.length, 0);
+   const f = fakeAdmin({ history: rows(C, MAX_ITEMS), profilesMode: "upper" });
+-  const w = await postHistory({ admin: f.admin, userId: C, loadExemptIds: f.loadExemptIds }, { image: JPEG }, () => "new-1");
++  const w = await postHistory({ admin: f.admin, userId: C, loadExemptIds: f.loadExemptIds }, { image: JPEG }, () => NEW_ID);
+   assert.equal(w.status, 200);
+   assert.equal(f.db.aif_history.length, MAX_ITEMS + 1);
+   assert.equal(f.log.removedPaths.length, 0);
+@@ -158,21 +232,23 @@ test("회원 경계: A의 정리가 B의 행·파일을 건드리지 않음", as
+   const f = fakeAdmin({ history: [...rows(A, 33, 31), ...rows(B, 33, 0)] });
+   await getHistory({ admin: f.admin, userId: A, loadExemptIds: f.loadExemptIds, now: NOW });
+   assert.equal(f.db.aif_history.filter((r) => r.user_id === B).length, 33);
++  assert.equal(f.log.removedPaths.length, 6);
+   assert.ok(f.log.removedPaths.every((p) => p.startsWith(A + "/")));
++  assert.ok(f.log.rpc.every(({ owner }) => owner === A));
+ });
+ 
+ test("일반 회원 POST: 저장 뒤 30개 초과분을 지운다(기존 동작 유지)", async () => {
+   const f = fakeAdmin({ history: rows(A, MAX_ITEMS) });
+-  const r = await postHistory({ admin: f.admin, userId: A, loadExemptIds: f.loadExemptIds }, { image: JPEG, captions: ["c"] }, () => "new-1");
++  const r = await postHistory({ admin: f.admin, userId: A, loadExemptIds: f.loadExemptIds }, { image: JPEG, captions: ["c"] }, () => NEW_ID);
+   assert.equal(r.status, 200);
+-  assert.equal(r.body.item.id, "new-1");
++  assert.equal(r.body.item.id, NEW_ID);
+   assert.equal(f.db.aif_history.length, MAX_ITEMS);
+-  assert.ok(f.db.aif_history.some((x) => x.id === "new-1"));
++  assert.ok(f.db.aif_history.some((x) => x.id === NEW_ID));
+ });
+ 
+ test("예외 회원 POST: 저장하고 30개 초과분도 지우지 않음", async () => {
+   const f = fakeAdmin({ history: rows(A, MAX_ITEMS), profiles: [{ id: A, retention_exempt: true }] });
+-  const r = await postHistory({ admin: f.admin, userId: A, loadExemptIds: f.loadExemptIds }, { image: JPEG }, () => "new-1");
++  const r = await postHistory({ admin: f.admin, userId: A, loadExemptIds: f.loadExemptIds }, { image: JPEG }, () => NEW_ID);
+   assert.equal(r.status, 200);
+   assert.equal(f.db.aif_history.length, MAX_ITEMS + 1);
+   assert.equal(f.log.removedPaths.length, 0);
+@@ -181,7 +257,7 @@ test("예외 회원 POST: 저장하고 30개 초과분도 지우지 않음", asy
+ for (const mode of ["blank", "notuuid", "flagstring", "upper", "trailnl"]) {
+   test(`이상한 예외 응답(${mode}) POST: 저장은 확정, 초과분 정리 0`, async () => {
+     const f = fakeAdmin({ history: rows(A, MAX_ITEMS), profilesMode: mode });
+-    const r = await postHistory({ admin: f.admin, userId: A, loadExemptIds: f.loadExemptIds }, { image: JPEG }, () => "new-1");
++    const r = await postHistory({ admin: f.admin, userId: A, loadExemptIds: f.loadExemptIds }, { image: JPEG }, () => NEW_ID);
+     assert.equal(r.status, 200);
+     assert.equal(f.db.aif_history.length, MAX_ITEMS + 1);
+     assert.equal(f.log.removedPaths.length, 0);
+@@ -190,10 +266,10 @@ for (const mode of ["blank", "notuuid", "flagstring", "upper", "trailnl"]) {
+ 
+ test("예외 조회 실패 POST: 저장은 확정, 초과분 정리만 건너뜀(모호한 상태 없음)", async () => {
+   const f = fakeAdmin({ history: rows(A, MAX_ITEMS), profilesMode: "throw" });
+-  const r = await postHistory({ admin: f.admin, userId: A, loadExemptIds: f.loadExemptIds }, { image: JPEG }, () => "new-1");
++  const r = await postHistory({ admin: f.admin, userId: A, loadExemptIds: f.loadExemptIds }, { image: JPEG }, () => NEW_ID);
+   assert.equal(r.status, 200);
+   assert.equal(f.db.aif_history.length, MAX_ITEMS + 1);
+-  assert.ok(f.objects.has(`${A}/history/new-1.jpg`));
++  assert.ok(f.objects.has(`${A}/history/${NEW_ID}.jpg`));
+   assert.equal(f.log.removedPaths.length, 0);
+ });
+ 
+@@ -207,9 +283,9 @@ test("POST 잘못된 이미지: 쓰기 전에 400", async () => {
+ test("DELETE 회귀: 한 건·전체는 본인 것만, 예외 회원도 수동 삭제는 그대로", async () => {
+   const f = fakeAdmin({ history: [...rows(A, 3), ...rows(B, 2)], profiles: [{ id: A, retention_exempt: true }] });
+   assert.equal((await deleteHistory({ admin: f.admin, userId: A }, { id: null, all: false })).status, 400);
+-  const one = await deleteHistory({ admin: f.admin, userId: A }, { id: "1-00", all: false });
++  const one = await deleteHistory({ admin: f.admin, userId: A }, { id: photoId(A, 0), all: false });
+   assert.deepEqual(one.body, { ok: true, removed: 1 });
+-  const other = await deleteHistory({ admin: f.admin, userId: A }, { id: "2-00", all: false });
++  const other = await deleteHistory({ admin: f.admin, userId: A }, { id: photoId(B, 0), all: false });
+   assert.deepEqual(other.body, { ok: true, removed: 0 }, "다른 회원 id는 지우지 않음");
+   const all = await deleteHistory({ admin: f.admin, userId: A }, { id: null, all: true });
+   assert.deepEqual(all.body, { ok: true, removed: 2 });
+diff --git a/ai-influencer-studio/tests/historyThumb.test.mjs b/ai-influencer-studio/tests/historyThumb.test.mjs
+index 01b1e0a7c..9aa971d29 100644
+--- a/ai-influencer-studio/tests/historyThumb.test.mjs
++++ b/ai-influencer-studio/tests/historyThumb.test.mjs
+@@ -1,34 +1,110 @@
+ // 히스토리 작은 사진 시험 — 2026-11-23, CC-SNS-01, 주인님 「히스토리 목록용 작은 사진을 따로」.
+ // 축소는 실제 sharp, 저장소·DB는 가짜. ★ 이 시험으로 알 수 없는 것: 배포 환경의 sharp, 실제 서명 주소.
+-import test from "node:test";
++import test, { afterEach } from "node:test";
++import { importHistoryStore } from "./helpers/importHistoryStore.mjs";
+ import assert from "node:assert/strict";
+ import { readFileSync } from "node:fs";
+ import { randomBytes } from "node:crypto";
+ import sharp from "sharp";
+-import * as S from "../src/lib/historyStore.ts";
+ import { makeHistoryThumb } from "../src/lib/historyThumb.ts";
+ 
++const S = await importHistoryStore();
++
+ const U = "11111111-1111-1111-1111-111111111111";
++const DELETE_ID = "22222222-2222-4222-8222-222222222222";
++const rpcErrors = [];
++afterEach(() => assert.deepEqual(rpcErrors.splice(0), [], "Unknown or out-of-sequence deletion RPC"));
++
+ const big = await sharp(randomBytes(800 * 1400 * 3), { raw: { width: 800, height: 1400, channels: 3 } }).png().toBuffer();
+ 
+ function fake({ rows = [], thumbFail = false, missing = [] } = {}) {
+-  const uploads = [], removed = [], signed = [];
+-  const q = {
+-    insert: () => q, select: () => q, delete: () => q, in: async () => ({ error: null }), eq: () => q,
+-    order: async () => ({ data: rows, error: null }),
+-    single: async () => ({ data: { created_at: "2026-11-23T00:00:00.000Z" }, error: null }),
+-    then: (res) => res({ data: rows, error: null }),
++  const uploads = [], removed = [], signed = [], gateCalls = [];
++  const records = rows.map((row) => ({ ...row, user_id: U }));
++  const objects = new Set(records.flatMap(({ image_path }) => [image_path, image_path.replace(/\.[^./]+$/, ".thumb.jpg")]));
++  const steps = [
++    ["observe", []],
++    ["begin_delete", ["p_revision"]],
++    ["claim_remove", ["p_token"]],
++    ["remove_confirmed", ["p_token"]],
++    ["finish", []],
++  ];
++  let removeToken;
++  const rpc = async (name, args) => {
++    try {
++      assert.equal(name, "aif_gallery_step");
++      assert.equal(args.p_user, U);
++      assert.equal(args.p_kind, "photo");
++      assert.equal(args.p_item, DELETE_ID);
++      const expected = steps[gateCalls.length];
++      assert(expected);
++      const [step, extra] = expected;
++      assert.equal(args.p_step, step);
++      assert.deepEqual(Object.keys(args).sort(), ["p_user","p_kind","p_item","p_step",...extra].sort());
++      const index = records.findIndex((row) => row.id === DELETE_ID && row.user_id === U);
++      assert.notEqual(index, -1);
++      const original = records[index].image_path;
++      assert.equal(original, `${U}/history/${DELETE_ID}.webp`);
++      gateCalls.push(step);
++
++      if (step === "observe") return { data: { status: "absent", revision: -1 }, error: null };
++      if (step === "begin_delete") {
++        assert.equal(args.p_revision, -1);
++        return { data: { status: "storage_pending", revision: 1, original_path: original }, error: null };
++      }
++      if (step === "claim_remove") {
++        assert.match(args.p_token, /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
++        removeToken = args.p_token;
++        return { data: { status: "storage_pending", revision: 2, io_token: removeToken }, error: null };
++      }
++      if (step === "remove_confirmed") {
++        assert.equal(args.p_token, removeToken);
++        assert.equal(objects.size, 0);
++        return { data: { status: "files_removed", revision: 3 }, error: null };
++      }
++      records.splice(index,1);
++      return { data: { status: "deleted", revision: 4 }, error: null };
++    } catch (error) {
++      rpcErrors.push(error.message);
++      throw error;
++    }
++  };
++  const from = (table) => {
++    assert.equal(table, "aif_history");
++    let owner, limit;
++    const query = {
++      insert: () => query,
++      select: () => query,
++      order: () => query,
++      eq(column, value) { assert.equal(column,"user_id"); owner = value; return query; },
++      range(start, end) { assert.equal(start,0); limit = end + 1; return query; },
++      single: async () => ({ data: { created_at: "2026-11-23T00:00:00.000Z" }, error: null }),
++      then(resolve) {
++        assert.equal(owner, U);
++        const data = records.filter((row) => row.user_id === owner);
++        return resolve({ data: limit === undefined ? data : data.slice(0, limit), error: null });
++      },
++    };
++    return query;
+   };
+-  const storage = { from: () => ({
+-    upload: async (path, bytes, opts) => {
+-      if (thumbFail && path.endsWith(".thumb.jpg")) return { error: { message: "x" } };
+-      uploads.push({ path, bytes, opts }); return { error: null };
+-    },
+-    remove: async (p) => { removed.push(...p); return { error: null }; },
+-    createSignedUrl: async (p, ttl) => { signed.push([p, ttl]); return { data: { signedUrl: "https://s/" + p } }; },
+-    createSignedUrls: async (ps, ttl) => { signed.push([ps, ttl]); return { data: ps.map((path) => ({ path, signedUrl: missing.includes(path) ? null : "https://s/" + path })) }; },
+-  }) };
+-  return { uploads, removed, signed, deps: { admin: { from: () => q, storage }, userId: U, loadExemptIds: async () => new Set([U]) } };
++  const storage = { from: (bucket) => {
++    assert.equal(bucket,"aif-history");
++    return {
++      upload: async (path, bytes, opts) => {
++        if (thumbFail && path.endsWith(".thumb.jpg")) return { error: { message: "x" } };
++        uploads.push({ path, bytes, opts }); return { error: null };
++      },
++      remove: async (paths) => {
++        assert(removeToken);
++        paths.forEach((path) => objects.delete(path));
++        removed.push(...paths);
++        return { error: null };
++      },
++      exists: async (path) => objects.has(path) ? { data: true, error: null } : { data: false, error: { status: 404 } },
++      createSignedUrl: async (p, ttl) => { signed.push([p, ttl]); return { data: { signedUrl: "https://s/" + p } }; },
++      createSignedUrls: async (ps, ttl) => { signed.push([ps, ttl]); return { data: ps.map((path) => ({ path, signedUrl: missing.includes(path) ? null : "https://s/" + path })) }; },
++    };
++  } };
++  return { uploads, removed, signed, gateCalls, deps: { admin: { from, storage, rpc }, userId: U, loadExemptIds: async () => new Set([U]) } };
+ }
+ const save = (f, bytes, makeThumb) => S.saveHistoryRecord({ ...f.deps, makeThumb }, { bytes, mime: "image/png", captions: [], config: {}, summary: "" }, () => "id-1");
+ 
+@@ -73,9 +149,11 @@ test("목록: 있으면 작은 사진 주소, 예전 사진은 원본", async ()
+ });
+ 
+ test("삭제: 원본과 작은 사진을 함께", async () => {
+-  const f = fake({ rows: [{ id: "a", image_path: `${U}/history/a.webp` }] });
+-  await S.deleteHistory(f.deps, { id: null, all: true });
+-  assert.deepEqual(f.removed, [`${U}/history/a.webp`, `${U}/history/a.thumb.jpg`]);
++  const f = fake({ rows: [{ id: DELETE_ID, image_path: `${U}/history/${DELETE_ID}.webp` }] });
++  const result = await S.deleteHistory(f.deps, { id: null, all: true });
++  assert.deepEqual(result, { status: 200, body: { ok: true, removed: 1 } });
++  assert.deepEqual(f.removed, [`${U}/history/${DELETE_ID}.webp`, `${U}/history/${DELETE_ID}.thumb.jpg`]);
++  assert.deepEqual(f.gateCalls, ["observe", "begin_delete", "claim_remove", "remove_confirmed", "finish"]);
+ });
+ 
+ test("화면: 목록 세 곳은 작은 사진, 게시·예약·선택은 원본", () => {
+diff --git a/ai-influencer-studio/tests/libraryMigrate.test.mjs b/ai-influencer-studio/tests/libraryMigrate.test.mjs
+index a528f4818..3d3e35b6e 100644
+--- a/ai-influencer-studio/tests/libraryMigrate.test.mjs
++++ b/ai-influencer-studio/tests/libraryMigrate.test.mjs
+@@ -356,6 +356,37 @@ test("N-5 한도에 막혀 멈추면 커서는 막힌 항목 앞에서 멈춰 
+   assert.deepEqual([b.copied, b.next], [2, null]);
+ });
+ 
++test("첫 항목의 한도 중단은 완료와 구분하고, 확인할 수 없는 응답으로 업로드하지 않는다", async () => {
++  for (const [check, reason] of [
++    [async () => ({ allowed: false }), "quota"],
++    [async () => ({}), "quota_unavailable"],
++    [async () => ({ allowed: "true" }), "quota_unavailable"],
++    [async () => { throw new Error("quota check unavailable"); }, "quota_unavailable"],
++  ]) {
++    const t = fake(many(2));
++    t.deps.checkQuota = check;
++    const r = await run(t);
++    assert.deepEqual([r.held, r.next, r.quota, r.copied], [reason, null, 1, 0]);
++    assert.equal(t.calls.upload.length, 0);
++    assert.deepEqual(t.calls.rpc, ["aif_library_prepare"]);
++  }
++});
++
++test("용량 확인이 복구돼도 이미 폐기된 요청을 다시 만들거나 넘어가지 않는다", async () => {
++  const t = fake(many(2));
++  t.deps.checkQuota = async () => ({ allowed: false });
++  assert.equal((await run(t)).held, "quota");
++  const prepare = t.deps.rpc;
++  t.deps.rpc = async (name, input) => name === "aif_library_prepare"
++    ? { status: "aborted", reason: "stale" }
++    : prepare(name, input);
++  t.deps.checkQuota = async () => ({ allowed: true });
++  const r = await run(t);
++  assert.deepEqual([r.held, r.next, r.copied], ["needs_review", null, 0]);
++  assert.equal(t.calls.upload.length, 0);
++  assert.equal(t.reqs.size, 1);
++});
++
+ // ── 최신 메타데이터·폐기 응답 판정(Master msg_cd943a7910da · Mac msg_c513419d5297) ──
+ const JNAME = (n) => `${id(n)}.json`;
+ const PNAME = (n) => `${id(n)}.1700000000000.jpg`;
+diff --git a/ai-influencer-studio/tests/videoLibrary.test.mjs b/ai-influencer-studio/tests/videoLibrary.test.mjs
+index c963c2281..f1495a896 100644
+--- a/ai-influencer-studio/tests/videoLibrary.test.mjs
++++ b/ai-influencer-studio/tests/videoLibrary.test.mjs
+@@ -105,7 +105,8 @@ test("자료함이 실패해도 영상 만들기·목록·지우기는 그대로
+ 
+ test("연결: 서버 키로 member_assets에 묶어 넣고(중복 무시) 본인 줄만 지움, 화면은 영상 번호를 넘겨 ?asset= 주소로 연다", () => {
+   const route = read("src/app/api/video-ai/route.ts");
+-  assert.match(route, /\.from\("member_assets"\)\.upsert\(rows, \{ onConflict: "source_table,source_id,source_index", ignoreDuplicates: true \}\)/);
++  assert.match(route, /const upsert = \(batch: VideoAssetRow\[\]\) => admin\.from\("member_assets"\)\.upsert\(batch,\s*\{\s*onConflict: "source_table,source_id,source_index",\s*ignoreDuplicates: true,\s*\}\)/);
++  assert.match(route, /const \{ error \} = await upsert\(rows\);/);
+   assert.match(route, /\.from\("member_assets"\)\.delete\(\)\.eq\("user_id", userId\)\.eq\("source_table", VIDEO_SOURCE_TABLE\)\.in\("source_id", ids\)/);
+   assert.match(read("src/components/AiVideoMaker.tsx"), /onVideo\(new Blob\(\[await res\.arrayBuffer\(\)\], \{ type: "video\/mp4" \}\), item\.id\)/);
+   const panel = read("src/components/ShortsPublishPanel.tsx");

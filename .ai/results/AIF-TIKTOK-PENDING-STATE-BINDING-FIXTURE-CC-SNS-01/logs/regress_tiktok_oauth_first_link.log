@@ -1,0 +1,19 @@
+✔ fixture roles have only their respective entry points and the fixed OAuth grants stay intact (823.6276ms)
+✔ only a verified synthetic provider result can bind an initially empty approval, revision and both boxes (2400.6113ms)
+✔ reapproval preserves the exact account bytes and increments the existing revision (2040.048ms)
+✔ wrong receipt, member, app, generation, revision, state or invalid subject cannot consume or overwrite (2777.0637ms)
+✔ two sessions claiming the same state can only hand off one confirmed receipt (1045.6703ms)
+✔ a different state racing an active first claim cannot get its own receipt (1174.2237ms)
+✔ withdrawal races block the follow-up save and an old issued state stays invalid after reapproval (1891.6338ms)
+✔ PostgreSQL time prevents both new consume and final save after state expiry (4635.5809ms)
+✔ real rollback and a late SQL failure cannot leave any part of a new binding (1070.441ms)
+Fixture cleanup verified: database and both roles absent by name and OID, zero fixture connections
+✔ a real committed write with the ACK hidden does not trigger exchange, success, or replay (1579.5775ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21578.3342

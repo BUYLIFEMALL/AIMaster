@@ -1,0 +1,95 @@
+(node:2892) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ request: one server POST to the fixed HTTPS token URL with exactly the official form fields (14.089ms)
+✔ success maps to the store's exchange contract with correlated identity, state hash and absolute expiries (0.6374ms)
+✔ scope list is passed through as granted so the store decides scope rejection (0.6208ms)
+✔ invalid inputs make no network call (0.3547ms)
+✔ missing secret, a different generation or a rotated client key makes no network call (0.2243ms)
+✔ no injected fetch means no exchange and no global fetch fallback (0.1542ms)
+(node:2892) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-exchange-iso/ai-influencer-studio/src/lib/tiktok/firstLinkCodeExchange.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\Administrator\AppData\Local\Temp\claude\79d92c8f8cffe9a2\442ebb35-6bdb-48f3-ab50-8f43e5238014\scratchpad\tt-exchange-iso\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ provider errors, redirects and abnormal responses are unconfirmed after exactly one call (no retry) (2.6178ms)
+✔ success fields outside the official contract or the existing expiry rules are unconfirmed (2.1351ms)
+✔ timeout aborts the single request and a late provider answer is ignored (51.9982ms)
+✔ nothing is logged on any path (1.2088ms)
+✔ source stays server-only, fixed-target and free of fallbacks (1.095ms)
+✔ v2: an endless multi-chunk body is cut off at the byte cap and its reader is cancelled (0.6658ms)
+✔ v2: the declared length is ignored in both directions (0.6012ms)
+✔ v2: exactly 65,536 bytes is accepted and one byte more is not (0.6605ms)
+✖ v2: a UTF-8 character split across chunks decodes correctly; invalid UTF-8 is rejected (1.3538ms)
+✔ v2: a read error mid-body is unconfirmed after one call and logs nothing (0.7629ms)
+✔ v2: a body that stalls past the deadline is abandoned, its reader cancelled, and late bytes ignored (70.234ms)
+✔ v2: the body is never buffered whole by text(), json() or arrayBuffer() (1.1065ms)
+✔ v3: header-rejected responses have their unused body cancelled without being read (149.9867ms)
+✔ v3: a response that arrives after the deadline is discarded and its body cancelled (61.609ms)
+✔ v3: a cancel that throws changes neither the result nor the single-request rule, and leaks nothing (60.466ms)
+✔ v3: the success path is unchanged and still reads within the byte cap (0.5178ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 21
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 552.9329
+
+✖ failing tests:
+
+test at tests\tiktokFirstLinkCodeExchange.test.mjs:297:1
+✖ v2: a UTF-8 character split across chunks decodes correctly; invalid UTF-8 is rejected (1.3538ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   accessExpiresAtMs: 1795644000000,
+  +   accessToken: 'act.synthetic-private-access',
+  +   appScope: 'synthetic-app-É',
+  +   approvalGeneration: 1,
+  +   expectedRevision: 0,
+  +   keyGeneration: 3,
+  +   kind: 'confirmed',
+  +   memberId: '11111111-1111-4111-8111-111111111111',
+  +   mode: 'sandbox',
+  +   refreshExpiresAtMs: 1811188800000,
+  +   refreshToken: 'rft.synthetic-private-refresh',
+  +   scopes: [
+  +     'user.info.basic',
+  +     'video.upload'
+  +   ],
+  +   stateHash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+  +   subject: Buffer(19) [Uint8Array] [
+  +     115,
+  +     121,
+  +     110,
+  +     116,
+  +     104,
+  +     101,
+  +     116,
+  +     105,
+  +     99,
+  +     45,
+  +     111,
+  +     112,
+  +     101,
+  +     110,
+  +     45,
+  +     239,
+  +     191,
+  +     189,
+  +     40
+  +   ]
+  -   kind: 'unconfirmed'
+    }
+  
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-exchange-iso/ai-influencer-studio/tests/tiktokFirstLinkCodeExchange.test.mjs:306:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { kind: 'confirmed', memberId: '11111111-1111-4111-8111-111111111111', mode: 'sandbox', keyGeneration: 3, appScope: 'synthetic-app-É', approvalGeneration: 1, expectedRevision: 0, stateHash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', subject: <Buffer 73 79 6e 74 68 65 74 69 63 2d 6f 70 65 6e 2d ef bf bd 28>, accessToken: 'act.synthetic-private-access', refreshToken: 'rft.synthetic-private-refresh', scopes: [ 'user.info.basic', 'video.upload' ], accessExpiresAtMs: 1795644000000, refreshExpiresAtMs: 1811188800000 },
+    expected: { kind: 'unconfirmed' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

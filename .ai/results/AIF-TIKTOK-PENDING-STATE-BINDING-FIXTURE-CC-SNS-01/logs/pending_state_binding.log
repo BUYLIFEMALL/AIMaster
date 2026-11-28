@@ -1,0 +1,18 @@
+✔ first link: the issued binding comes back exactly while it is current (476.82ms)
+✔ relink: issued subject and revision come back after a save, and stop matching when either changes (1398.155ms)
+Fixture cleanup verified: database and both roles absent by name and OID, zero fixture connections
+✔ consumed, invalidated and expired states return no row (3007.2391ms)
+✔ a revision reserved by an earlier unsaved consumption blocks the new state's binding (836.9711ms)
+✔ approval revocation, re-approval and app generation changes return no row (2506.2228ms)
+✔ another member, non-sandbox modes and malformed inputs return no row (1679.8144ms)
+✔ only the runner may execute; ordinary roles and the approver are refused despite hostile defaults (1331.1554ms)
+✔ definition is a fixed-path security definer with exact inputs and no token or key columns (175.9447ms)
+✔ installing the candidate leaves raw tables, policies, schema ACLs and existing functions unchanged (0.1841ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13793.4865

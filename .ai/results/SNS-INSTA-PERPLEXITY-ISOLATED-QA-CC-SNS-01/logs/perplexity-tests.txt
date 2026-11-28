@@ -1,0 +1,28 @@
+▶ INSTA manual Perplexity screen
+  ✔ initial server JSX contains only the screen identity and no private markers or reads (3.8993ms)
+  ✔ SSR and hydration hide private counts and cards, then keep the actual candidate write link (74.0043ms)
+  ✔ a newer account event wins and clears the old member's draft (2.5304ms)
+  ✔ snapshot rejects missing, stale and unauthorized members before private reads (1.1606ms)
+  ✔ switching accounts aborts an in-flight snapshot and discards late member A data (2.3241ms)
+  ✔ snapshot mismatch hides the screen before a browser auth event (1.5546ms)
+  ✔ both settings links restore the method and topic once, with user-initiated retry (26.6981ms)
+  ✔ double submits send once and losing the account discards a delayed response (6.7682ms)
+  ✔ a server member mismatch hides the previous candidates before the browser auth event (5.9354ms)
+  ✔ settings show tier and cost and check the member's model list only on click (8.1756ms)
+  ✔ collection revalidation reloads the list and keeps the verified collector mounted (12.0158ms)
+  ✔ verified snapshot data preserves the HTTP and RSS collection forms (7.7039ms)
+✔ INSTA manual Perplexity screen (357.5576ms)
+✔ rejects wrong or missing screen member and invalid setting before any key, provider or save (292.4636ms)
+✔ requires the program and both personal keys before provider calls (107.0866ms)
+✔ default preserves Sonar Pro's 72-hour wire body, source input, caption fields and candidate revalidation (27.4379ms)
+✔ search modes use Search API once and optional selected model without Sonar fallback (53.862ms)
+✔ classifies provider failures without exposing response bodies or retrying and no failed collection persists (139.657ms)
+✔ model GET checks app permission and the expected member before keys and returns a private list (20.8919ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 938.3719

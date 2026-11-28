@@ -1,0 +1,16 @@
+Fixture cleanup verified: qa_aif_tiktok_state_lookup_20261126 absent
+✔ an active exact lookup returns only four fields in a read-only transaction (651.2043ms)
+✔ member, sandbox and full state digest must match (2030.9159ms)
+✔ only service_role executes lookup and neither role class can directly read either table (1532.3733ms)
+✔ an already consumed challenge is hidden and cannot be consumed again (877.4048ms)
+✔ issuing a replacement after lookup makes the previously read state unusable (1039.5316ms)
+✔ an app generation change or disable after lookup invalidates that read (1644.0389ms)
+✔ lookup uses the DB wall clock even within one read-only transaction (6411.4872ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15574.0884

@@ -1,0 +1,6 @@
+﻿tsc_version=Version 5.9.3
+node=v26.13.0
+command=node node_modules/typescript/bin/tsc --noEmit -p tsconfig.json (isolated copy, node_modules junction to existing ai-influencer-studio/node_modules)
+exit_code=0
+output_lines=0
+run_at=2026-11-27T21:47:33.7482224+09:00

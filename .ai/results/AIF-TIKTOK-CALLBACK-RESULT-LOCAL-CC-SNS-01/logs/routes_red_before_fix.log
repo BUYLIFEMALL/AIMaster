@@ -1,0 +1,291 @@
+(node:47440) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✖ both handlers are closed by default and the start validates method, origin and fixed observed address (16.9521ms)
+✖ confirmed issue uses server ownership and one v2 tab cookie, then confirmed save is internally exchanged (3.4911ms)
+✔ issue must identify its exact state and checkout, and current authority and TTL are rechecked (3.2683ms)
+✖ a late ACK for a superseded issue cannot put the earlier tab on the provider redirect (0.9697ms)
+✔ the final pending lookup must match the issued state, owner, authority, nonce and expiry exactly (1.8434ms)
+(node:47440) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/src/lib/tiktok/firstLinkOAuthHttp.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\Administrator\AppData\Local\Temp\claude\79d92c8f8cffe9a2\442ebb35-6bdb-48f3-ab50-8f43e5238014\scratchpad\tt-cbresult-iso\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ callback rejects wrong observed URLs, duplicate query/cookies, wrong session, expired or stale state (0.4909ms)
+✖ the synthetic handler sees Request.url after WHATWG normalization, not a Next/proxy raw request target (0.6226ms)
+✖ two issued tabs have separate nonces and only the current one can expire its cookie (0.5429ms)
+✖ a denial or a deficient query scope uses only the ordinary atomic state adapter (0.5078ms)
+✖ unconfirmed code consume leaves its cookie while unconfirmed save expires just that tab (0.4873ms)
+✖ authority change, expiry or a bad verified provider result stops subsequent code effects (0.5224ms)
+✖ concurrent denial and code callbacks share the pending state and at most one tab expires (0.5657ms)
+✖ crossed commit receipts cannot expire either tab or call the provider (0.6524ms)
+✖ injected exceptions return fixed outcomes and never expose upstream diagnostics (0.6075ms)
+✖ each callback result maps to one fixed same-origin guidance address carrying only the result value (0.7365ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 2
+ℹ fail 13
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 184.6122
+
+✖ failing tests:
+
+test at tests\tiktokOAuthFirstLinkRoutes.test.mjs:211:1
+✖ both handlers are closed by default and the start validates method, origin and fixed observed address (16.9521ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'https://ai-influencer.buylife.xyz/'
+  - 'https://ai-influencer.buylife.xyz/?tiktok=invalid'
+  
+      at callbackResult (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:204:10)
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:216:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'https://ai-influencer.buylife.xyz/',
+    expected: 'https://ai-influencer.buylife.xyz/?tiktok=invalid',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\tiktokOAuthFirstLinkRoutes.test.mjs:239:1
+✖ confirmed issue uses server ownership and one v2 tab cookie, then confirmed save is internally exchanged (3.4911ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'https://ai-influencer.buylife.xyz/'
+  - 'https://ai-influencer.buylife.xyz/?tiktok=connected'
+  
+      at callbackResult (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:204:10)
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:248:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'https://ai-influencer.buylife.xyz/',
+    expected: 'https://ai-influencer.buylife.xyz/?tiktok=connected',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\tiktokOAuthFirstLinkRoutes.test.mjs:282:1
+✖ a late ACK for a superseded issue cannot put the earlier tab on the provider redirect (0.9697ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'https://ai-influencer.buylife.xyz/'
+  - 'https://ai-influencer.buylife.xyz/?tiktok=connected'
+  
+      at callbackResult (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:204:10)
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:308:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'https://ai-influencer.buylife.xyz/',
+    expected: 'https://ai-influencer.buylife.xyz/?tiktok=connected',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\tiktokOAuthFirstLinkRoutes.test.mjs:339:1
+✖ callback rejects wrong observed URLs, duplicate query/cookies, wrong session, expired or stale state (0.4909ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'https://ai-influencer.buylife.xyz/'
+  - 'https://ai-influencer.buylife.xyz/?tiktok=invalid'
+  
+      at callbackResult (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:204:10)
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:352:34)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'https://ai-influencer.buylife.xyz/',
+    expected: 'https://ai-influencer.buylife.xyz/?tiktok=invalid',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\tiktokOAuthFirstLinkRoutes.test.mjs:363:1
+✖ the synthetic handler sees Request.url after WHATWG normalization, not a Next/proxy raw request target (0.6226ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'https://ai-influencer.buylife.xyz/'
+  - 'https://ai-influencer.buylife.xyz/?tiktok=connected'
+  
+      at callbackResult (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:204:10)
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:370:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'https://ai-influencer.buylife.xyz/',
+    expected: 'https://ai-influencer.buylife.xyz/?tiktok=connected',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\tiktokOAuthFirstLinkRoutes.test.mjs:373:1
+✖ two issued tabs have separate nonces and only the current one can expire its cookie (0.5429ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'https://ai-influencer.buylife.xyz/'
+  - 'https://ai-influencer.buylife.xyz/?tiktok=invalid'
+  
+      at callbackResult (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:204:10)
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:381:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'https://ai-influencer.buylife.xyz/',
+    expected: 'https://ai-influencer.buylife.xyz/?tiktok=invalid',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\tiktokOAuthFirstLinkRoutes.test.mjs:390:1
+✖ a denial or a deficient query scope uses only the ordinary atomic state adapter (0.5078ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'https://ai-influencer.buylife.xyz/'
+  - 'https://ai-influencer.buylife.xyz/?tiktok=cancelled'
+  
+      at callbackResult (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:204:10)
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:396:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'https://ai-influencer.buylife.xyz/',
+    expected: 'https://ai-influencer.buylife.xyz/?tiktok=cancelled',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\tiktokOAuthFirstLinkRoutes.test.mjs:421:1
+✖ unconfirmed code consume leaves its cookie while unconfirmed save expires just that tab (0.4873ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'https://ai-influencer.buylife.xyz/'
+  - 'https://ai-influencer.buylife.xyz/?tiktok=failed'
+  
+      at callbackResult (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:204:10)
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:428:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'https://ai-influencer.buylife.xyz/',
+    expected: 'https://ai-influencer.buylife.xyz/?tiktok=failed',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\tiktokOAuthFirstLinkRoutes.test.mjs:438:1
+✖ authority change, expiry or a bad verified provider result stops subsequent code effects (0.5224ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'https://ai-influencer.buylife.xyz/'
+  - 'https://ai-influencer.buylife.xyz/?tiktok=failed'
+  
+      at callbackResult (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:204:10)
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:445:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'https://ai-influencer.buylife.xyz/',
+    expected: 'https://ai-influencer.buylife.xyz/?tiktok=failed',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\tiktokOAuthFirstLinkRoutes.test.mjs:462:1
+✖ concurrent denial and code callbacks share the pending state and at most one tab expires (0.5657ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'https://ai-influencer.buylife.xyz/'
+  - 'https://ai-influencer.buylife.xyz/?tiktok=cancelled'
+  
+      at callbackResult (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:204:10)
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:476:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'https://ai-influencer.buylife.xyz/',
+    expected: 'https://ai-influencer.buylife.xyz/?tiktok=cancelled',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\tiktokOAuthFirstLinkRoutes.test.mjs:482:1
+✖ crossed commit receipts cannot expire either tab or call the provider (0.6524ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'https://ai-influencer.buylife.xyz/'
+  - 'https://ai-influencer.buylife.xyz/?tiktok=failed'
+  
+      at callbackResult (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:204:10)
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:494:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'https://ai-influencer.buylife.xyz/',
+    expected: 'https://ai-influencer.buylife.xyz/?tiktok=failed',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\tiktokOAuthFirstLinkRoutes.test.mjs:499:1
+✖ injected exceptions return fixed outcomes and never expose upstream diagnostics (0.6075ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'https://ai-influencer.buylife.xyz/'
+  - 'https://ai-influencer.buylife.xyz/?tiktok=failed'
+  
+      at callbackResult (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:204:10)
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:507:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'https://ai-influencer.buylife.xyz/',
+    expected: 'https://ai-influencer.buylife.xyz/?tiktok=failed',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\tiktokOAuthFirstLinkRoutes.test.mjs:513:1
+✖ each callback result maps to one fixed same-origin guidance address carrying only the result value (0.7365ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'exchanged'
+  - 'invalid'
+  
+      at callbackResult (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:201:10)
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/tests/tiktokOAuthFirstLinkRoutes.test.mjs:532:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'exchanged',
+    expected: 'invalid',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

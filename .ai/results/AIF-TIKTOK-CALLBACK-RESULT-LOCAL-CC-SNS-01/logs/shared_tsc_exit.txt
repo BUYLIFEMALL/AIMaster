@@ -1,0 +1,5 @@
+tsc_version=Version 5.9.3
+node=v26.13.0
+command=node node_modules/typescript/bin/tsc --noEmit -p tsconfig.json (shared tree after apply, existing node_modules)
+exit_code=0
+output_lines=0

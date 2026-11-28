@@ -1,0 +1,35 @@
+
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\Users\Administrator\AppData\Local\Temp\claude\79d92c8f8cffe9a2\442ebb35-6bdb-48f3-ab50-8f43e5238014\scratchpad\tt-closed-iso\ai-influencer-studio\src\app\api\tiktok\start\route.ts' imported from C:\Users\Administrator\AppData\Local\Temp\claude\79d92c8f8cffe9a2\442ebb35-6bdb-48f3-ab50-8f43e5238014\scratchpad\tt-closed-iso\ai-influencer-studio\tests\tiktokClosedFirstLinkRoutes.test.mjs
+    at finalizeResolution (node:internal/modules/esm/resolve:241:11)
+    at moduleResolve (node:internal/modules/esm/resolve:846:10)
+    at defaultResolve (node:internal/modules/esm/resolve:973:11)
+    at nextResolve (node:internal/modules/esm/hooks:769:28)
+    at resolve (data:text/javascript,%0Aconst%20SRC%20%3D%20%22file%3A%2F%2F%2FC%3A%2FUsers%2FAdministrator%2FAppData%2FLocal%2FTemp%2Fclaude%2F79d92c8f8cffe9a2%2F442ebb35-6bdb-48f3-ab50-8f43e5238014%2Fscratchpad%2Ftt-closed-iso%2Fai-influencer-studio%2Fsrc%2F%22%3B%20const%20STUBS%20%3D%20%7B%22server-only%22%3A%22data%3Atext%2Fjavascript%2Cexport%2520%257B%257D%253B%22%2C%22%40%2Flib%2Faccess%22%3A%22data%3Atext%2Fjavascript%2Cthrow%2520new%2520Error(%2522closed%2520TikTok%2520route%2520must%2520not%2520import%2520%2540%252Flib%252Faccess%2522)%253B%22%2C%22%40%2Flib%2Fsupabase%2Fadmin%22%3A%22data%3Atext%2Fjavascript%2Cthrow%2520new%2520Error(%2522closed%2520TikTok%2520route%2520must%2520not%2520import%2520%2540%252Flib%252Fsupabase%252Fadmin%2522)%253B%22%2C%22%40%2Flib%2Fsupabase%2Fserver%22%3A%22data%3Atext%2Fjavascript%2Cthrow%2520new%2520Error(%2522closed%2520TikTok%2520route%2520must%2520not%2520import%2520%2540%252Flib%252Fsupabase%252Fserver%2522)%253B%22%7D%3B%0Aexport%20async%20function%20resolve(s%2C%20c%2C%20n)%20%7B%0A%20%20if%20(STUBS%5Bs%5D)%20return%20%7B%20url%3A%20STUBS%5Bs%5D%2C%20shortCircuit%3A%20true%20%7D%3B%0A%20%20if%20(s.startsWith(%22%40%2F%22))%20return%20n(SRC%20%2B%20s.slice(2)%20%2B%20%22.ts%22%2C%20c)%3B%0A%20%20try%20%7B%20return%20await%20n(s%2C%20c)%3B%20%7D%20catch%20(e)%20%7B%20if%20(s.startsWith(%22.%22)%20%26%26%20!%2F%5C.%5Ba-z%5D%2B%24%2F.test(s))%20return%20n(s%20%2B%20%22.ts%22%2C%20c)%3B%20throw%20e%3B%20%7D%0A%7D:6:22)
+    at nextResolve (node:internal/modules/esm/hooks:769:28)
+    at AsyncLoaderHooksOnLoaderHookWorker.resolve (node:internal/modules/esm/hooks:265:30)
+    at handleMessage (node:internal/modules/esm/worker:251:24)
+    at checkForMessages (node:internal/modules/esm/worker:193:28)
+    at process.<anonymous> (node:internal/modules/esm/worker:212:5) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-closed-iso/ai-influencer-studio/src/app/api/tiktok/start/route.ts'
+}
+
+Node.js v26.13.0
+✖ tests\tiktokClosedFirstLinkRoutes.test.mjs (65.8654ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 71.6363
+
+✖ failing tests:
+
+test at tests\tiktokClosedFirstLinkRoutes.test.mjs:1:1
+✖ tests\tiktokClosedFirstLinkRoutes.test.mjs (65.8654ms)
+  'test failed'

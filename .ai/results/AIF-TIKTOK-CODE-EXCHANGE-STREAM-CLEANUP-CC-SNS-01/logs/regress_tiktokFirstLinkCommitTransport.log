@@ -1,0 +1,55 @@
+(node:26612) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ binds the four fixed SQL signatures and emits the existing exact ACK shapes (4.5323ms)
+✔ rejects unknown operations and mismatched binding, digest and receipt inputs before checkout (0.1952ms)
+✔ copies the binary pair before checkout and clears its own copies after binding (0.4096ms)
+✔ rejects no rows and rolls back only an observed open transaction (0.2399ms)
+✔ rejects multiple rows and rolls back only an observed open transaction (0.153ms)
+✔ rejects multiple columns and rolls back only an observed open transaction (0.1172ms)
+✔ rejects string boolean and rolls back only an observed open transaction (0.1245ms)
+✔ rejects null boolean and rolls back only an observed open transaction (0.1611ms)
+✔ rejects named columns and rolls back only an observed open transaction (0.1415ms)
+✔ discards on idle during begin without another attempt (0.2844ms)
+✔ discards on idle before commit without another attempt (0.1536ms)
+✔ discards on missing command complete from commit without another attempt (0.781ms)
+✔ discards on missing ready from commit without another attempt (0.1439ms)
+✔ discards on idle before command complete without another attempt (0.1081ms)
+✔ discards on unexpected extra frame without another attempt (0.1114ms)
+✔ discards on rollback returned for commit without another attempt (0.1217ms)
+✔ discards on error state after commit without another attempt (0.0976ms)
+✔ discards on transaction still active after commit without another attempt (0.1042ms)
+✔ discards on same metadata on an unrelated command without another attempt (0.1384ms)
+✔ discards on foreign checkout idle on commit without another attempt (0.1168ms)
+✔ discards on binary pair proof from another operation without another attempt (0.1108ms)
+✔ discards on unavailable result with sensitive driver diagnostics without another attempt (0.1283ms)
+✔ discards a checkout returned during the statement, before attempting commit (0.1114ms)
+✔ a release that failed to retire the checkout emits no ACK (0.1331ms)
+✔ immediately redelivering a released checkout invokes no lease methods and emits no ACK (0.1246ms)
+✔ redelivering a released checkout leaves an unrelated active checkout alone (0.2505ms)
+(node:26612) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-exchange-iso/ai-influencer-studio/src/lib/tiktok/firstLinkCommitTransport.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\Administrator\AppData\Local\Temp\claude\79d92c8f8cffe9a2\442ebb35-6bdb-48f3-ab50-8f43e5238014\scratchpad\tt-exchange-iso\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ a released checkout redelivered after an acquisition timeout invokes no lease methods (35.8121ms)
+✔ a throwing release remains unconfirmed and permits one discard (0.4919ms)
+✔ a throwing rollback remains unconfirmed and permits one discard (0.3452ms)
+✔ concurrent reuse of one active lease invalidates both attempts (0.2436ms)
+✔ the same operation and digest on concurrent leases cannot swap completion and idle (0.2964ms)
+✔ timed out checkout is discarded if it arrives late, with zero commands (27.8465ms)
+✔ a late statement after timeout cannot restore evidence (30.4065ms)
+✔ a late commit after timeout cannot restore evidence (31.7069ms)
+✔ preserves HTTP and store behavior for success (16.1678ms)
+✔ preserves HTTP and store behavior for denial (0.7428ms)
+✔ preserves HTTP and store behavior for denial without proof (0.9907ms)
+✔ preserves HTTP and store behavior for committed false consume (0.5063ms)
+✔ preserves HTTP and store behavior for consume without proof (0.4873ms)
+✔ preserves HTTP and store behavior for save without proof (0.5892ms)
+✔ HTTP never issues a nonce for an unconfirmed commit (0.2572ms)
+ℹ tests 41
+ℹ suites 0
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 343.9234

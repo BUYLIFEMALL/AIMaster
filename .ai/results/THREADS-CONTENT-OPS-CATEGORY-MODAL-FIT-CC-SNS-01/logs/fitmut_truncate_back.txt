@@ -1,0 +1,30 @@
+✖ 목록 줄: 이름은 잘라내지 않고 줄바꿈되며 버튼보다 먼저 오고, 줄은 좁으면 다음 줄로 넘어간다 (2.0237ms)
+✔ 버튼은 모두 44px(아이콘 버튼은 가로도 44px) (1.0528ms)
+✔ 이름 고치는 줄: 입력 칸이 한 줄 전체를 쓰고 저장·취소는 좁으면 다음 줄로 (0.5293ms)
+✔ 창이 열리면 「새 카테고리 추가」 입력 칸으로 초기 포커스 (0.5555ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 235.5213
+
+✖ failing tests:
+
+test at tests\viral-category-manager.test.cjs:49:1
+✖ 목록 줄: 이름은 잘라내지 않고 줄바꿈되며 버튼보다 먼저 오고, 줄은 좁으면 다음 줄로 넘어간다 (2.0237ms)
+  AssertionError [ERR_ASSERTION]: 이름을 잘라내지 않는다
+      at TestContext.<anonymous> (D:\_tmp_aif_char_qa\threads-content-ops\tests\viral-category-manager.test.cjs:59:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'truncate text-sm font-bold text-neutral-900',
+    expected: /\btruncate\b/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }

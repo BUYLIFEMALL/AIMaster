@@ -1,0 +1,25 @@
+(node:34932) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_thr_pplx/threads/src/lib/actions/candidates.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_thr_pplx\threads\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ Perplexity 401 says the key failed authentication: check/reissue the key and register it in settings (2.5682ms)
+✔ Perplexity 403 says the key's Perplexity API project lacks permission/settings, not that the key is invalid (0.3463ms)
+✔ Perplexity 200 -> OpenAI structure 401/403 returns OpenAI key guidance (not Perplexity) without raw body (1.0681ms)
+✔ Perplexity 429/503 preserves rate-limit/server guidance without leaking raw body (0.4023ms)
+✔ OpenAI structure 429/503 preserves rate-limit/server guidance without leaking raw body (0.5603ms)
+﹣ manual Threads Perplexity settings (0.3725ms) # jsdom unavailable
+✔ manual actions refuse a missing/mixed member or invalid setting before any effect (663.0565ms)
+✔ no manual setting keeps the original Sonar request and candidate success/category (41.9569ms)
+✔ manual Search and selected model call only the chosen endpoints (58.7429ms)
+✔ manual refuses a provider error without exposing its body, retrying or saving (26.1487ms)
+✔ manual guidance distinguishes balance, model tier and project permissions (81.6249ms)
+✔ empty manual Search stops before calling the selected model or candidate generation (22.0055ms)
+✔ model GET requires the expected member before keys and uses private responses (24.4512ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 1111.3267

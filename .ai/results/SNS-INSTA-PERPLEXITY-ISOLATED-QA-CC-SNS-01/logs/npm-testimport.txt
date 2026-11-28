@@ -1,0 +1,10 @@
+✔ 본인 폴더의 이미지 파일만 받는다 (0.5897ms)
+✔ 다른 호스트·다른 버킷·쿼리·비로그인은 거부 (0.107ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 138.3131

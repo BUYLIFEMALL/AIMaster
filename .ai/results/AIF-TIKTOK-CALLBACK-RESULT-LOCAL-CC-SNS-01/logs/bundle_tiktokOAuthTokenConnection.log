@@ -1,0 +1,25 @@
+(node:21380) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ the confirmed lifecycle saves only authenticated ciphertext at the next revision with the same receipt (5.0109ms)
+✔ wrong member, nonce, callback URI, expiry, duplicate state or missing access stops before either consume (1.1037ms)
+✔ reported denial or under-scope callback uses ordinary consume once and never opens the ciphertext path (0.8856ms)
+✔ missing or invalid injected authority, key or transport fails without marker or ordinary fallback (0.8394ms)
+✔ unknown or unrelated consume acknowledgements never exchange or expire the cookie (2.429ms)
+✔ the verified consume expires only its cookie even if membership, approval, target or transport changes before exchange (1.0825ms)
+(node:21380) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/src/lib/tiktok/flow.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\Administrator\AppData\Local\Temp\claude\79d92c8f8cffe9a2\442ebb35-6bdb-48f3-ab50-8f43e5238014\scratchpad\tt-cbresult-iso\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ changed approval, membership, app, account, revision or state expiry during exchange prevents any save (1.184ms)
+✔ marker envelopes, exchange loss, mismatched authority, expired tokens and partial scopes never save (2.5714ms)
+✔ save needs its own exact commit acknowledgement and a replay never uses the existing row as success (1.6821ms)
+✔ concurrent callbacks for the same state get one consume winner, one exchange and one save (0.5507ms)
+✔ the existing in-memory HTTP wrapper keeps fixed headers and expires only the matched tab after confirmed consumption (14.0568ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 182.8544

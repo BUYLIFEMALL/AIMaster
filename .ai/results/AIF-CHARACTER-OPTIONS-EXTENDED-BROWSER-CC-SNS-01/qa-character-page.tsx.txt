@@ -1,0 +1,77 @@
+"use client";
+// 격리 화면 검수 전용(공유 저장소에 넣지 않음). 모든 /api 응답을 브라우저 안에서 가짜로 돌려준다 — 실키·AI·DB·외부 호출 0.
+// ?s=ok(기본) | optfail(자동 선택 실패 422) | nokey(글 모델 키 없음) | prevkey(이미지 키 없음)
+import { useEffect, useState } from "react";
+import { LibraryView } from "@/components/LibraryView";
+import type { LibraryItem } from "@/lib/library/model";
+
+type Qa = { calls: { url: string; method: string; body: unknown }[]; applied: unknown[] };
+declare global { interface Window { __qa: Qa } }
+
+function makePng(label: string, hue: number): string {
+  const c = document.createElement("canvas");
+  c.width = 300; c.height = 400;
+  const g = c.getContext("2d")!;
+  const grad = g.createLinearGradient(0, 0, 300, 400);
+  grad.addColorStop(0, `hsl(${hue},70%,55%)`); grad.addColorStop(1, `hsl(${hue + 60},70%,30%)`);
+  g.fillStyle = grad; g.fillRect(0, 0, 300, 400);
+  g.fillStyle = "#fff"; g.font = "bold 22px sans-serif"; g.fillText(label, 20, 200);
+  return c.toDataURL("image/png");
+}
+
+function install(scenario: string) {
+  const preview = makePng("가짜 미리보기", 330);
+  const legacyPhoto = makePng("기존 캐릭터", 200);
+  const items: (LibraryItem & { rev?: number; versioned?: boolean })[] = [
+    { id: "legacy-1", kind: "persona", name: "하린(옛 형식 저장)", note: "밝고 다정한 말투", look: { gender: "female", ethnicity: "kr", age: "24", hairStyle: "l_wave_b", faceStyle: "elegant" }, imageUrl: legacyPhoto, updatedAt: 1 },
+    { id: "v2-1", kind: "persona", name: "수아(새 형식 저장)", note: "차분한 일상 브이로그", look: { gender: "female", ethnicity: "kr", age: "28", skin: ["freckle", "pore"], expression: "smile", pose: "selfie" } as LibraryItem["look"], imageUrl: legacyPhoto, updatedAt: 2, rev: 1, versioned: true },
+  ];
+  window.__qa = { calls: [], applied: [] };
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input.toString();
+    const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
+    window.__qa.calls.push({ url, method: init?.method ?? "GET", body });
+    await new Promise((r) => setTimeout(r, 300));
+    if (url === "/api/character-preview") {
+      return scenario === "prevkey" ? json({ error: "Gemini API 키를 등록해 주세요.", needApiKey: true }, 400) : json({ imageUrl: preview });
+    }
+    if (url === "/api/character-options") {
+      if (scenario === "optfail") return json({ error: "적은 내용에서 고를 수 있는 옵션을 찾지 못했습니다. 성별·나이·머리 모양처럼 조금 더 구체적으로 적어 주세요." }, 422);
+      if (scenario === "nokey") return json({ error: "Claude API 키를 등록해 주세요.", needApiKey: true }, 400);
+      return json({ look: { gender: "female", age: "24", hairStyle: "l_wave_b", expression: "smile", skin: ["freckle"] } });
+    }
+    if (url.startsWith("/api/library?id=")) {
+      const id = decodeURIComponent(url.split("=")[1]);
+      return json({ item: items.find((i) => i.id === id), image: legacyPhoto });
+    }
+    if (url === "/api/library" && !body) return json({ items });
+    if (url === "/api/library") {
+      const id = body.itemId ?? `saved-${items.length}`;
+      items.unshift({ id, kind: body.kind, name: body.name, note: body.note, look: body.look, imageUrl: body.image ?? legacyPhoto, updatedAt: Date.now() });
+      return json({ item: { id } });
+    }
+    return json({ error: "가짜 응답 없음" }, 404);
+  };
+}
+
+export default function QaCharacterPage() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    install(new URLSearchParams(location.search).get("s") ?? "ok");
+    setReady(true);
+  }, []);
+  if (!ready) return null;
+  return (
+    <div className="flex min-h-screen">
+      <LibraryView
+        history={[]}
+        imageModel="balanced"
+        onApply={(item, image) => { window.__qa.applied.push({ item, image: image ? "photo" : null }); return true; }}
+        onRelease={() => undefined}
+        persona={{ name: "", note: "" }}
+        onOpenSettings={() => window.__qa.calls.push({ url: "open-settings", method: "UI", body: null })}
+      />
+    </div>
+  );
+}

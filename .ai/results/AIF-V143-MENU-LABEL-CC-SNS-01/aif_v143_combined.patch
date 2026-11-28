@@ -1,0 +1,567 @@
+diff --git a/src/app/api/character-preview/route.ts b/src/app/api/character-preview/route.ts
+index 1a89da1b8..2934222ac 100644
+--- a/src/app/api/character-preview/route.ts
++++ b/src/app/api/character-preview/route.ts
+@@ -7,7 +7,8 @@ import { GeminiImageError } from "@/lib/geminiImage";
+ import { HostedImageError } from "@/lib/hostedImage";
+ import { checkImageSelection } from "@/lib/imageModels";
+ import { AGES, ASPECT_RATIO_OPTIONS, ETHNICITIES, EXPRESSIONS, FACE_STYLES, GENDERS, HAIR_STYLES, POSES, QUALITY_OPTIONS, SKIN_TEXTURES, type OptionItem } from "@/data/influencer-options";
+-import { NOTE_MAX, SKIN_MAX } from "@/lib/library/model";
++import { NOTE_MAX, SHOT_TEXT_KEYS, SHOT_TEXT_MAX, SKIN_MAX } from "@/lib/library/model";
++import { OUTFITS } from "@/lib/library/studioLook";
+ import { OpenAIImageError } from "@/lib/openaiImage";
+ import { JSON_BODY_MAX_BYTES, PER_IMAGE_MAX_BYTES, parseImageDataUrl, readJsonBodyLimited, referenceErrorMessage, REQUEST_ABORTED_MESSAGE } from "@/lib/referenceImage";
+ import { checkStorageQuota } from "@/lib/storage/storageQuota";
+@@ -41,14 +42,17 @@ const LOOK_OPTIONS: ReadonlyArray<readonly [string, string, OptionItem[]]> = [
+   ["faceStyle", "Facial mood", FACE_STYLES],
+   ["expression", "Expression", EXPRESSIONS],
+   ["pose", "Pose", POSES],
++  ["outfit", "Outfit", OUTFITS],
+ ];
++/** 표정·포즈·의상 직접 입력 — 목록 선택보다 앞선다(2026-11-28 주인님 「캐릭터 생성에 관련된 옵션을 넣어」). */
++const TEXT_LABELS: Record<(typeof SHOT_TEXT_KEYS)[number], string> = { expressionText: "Expression", poseText: "Pose", outfitText: "Outfit" };
+ 
+ /** 고른 옵션을 목록 값으로만 받는다. 모르는 칸·목록 밖 값은 거절(null). */
+ function readLook(value: unknown): string[] | null {
+   if (value === undefined) return [];
+   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+   const record = value as Record<string, unknown>;
+-  if (Object.keys(record).some((key) => key !== "skin" && !LOOK_OPTIONS.some(([name]) => name === key))) return null;
++  if (Object.keys(record).some((key) => key !== "skin" && !(SHOT_TEXT_KEYS as readonly string[]).includes(key) && !LOOK_OPTIONS.some(([name]) => name === key))) return null;
+   const lines: string[] = [];
+   for (const [name, label, options] of LOOK_OPTIONS) {
+     const picked = record[name];
+@@ -65,6 +69,13 @@ function readLook(value: unknown): string[] | null {
+     if (picked.some((item) => !item)) return null;
+     if (picked.length) lines.push(`- Skin texture: ${picked.map((item) => item!.detail || item!.labelEn).join(", ")}`);
+   }
++  for (const key of SHOT_TEXT_KEYS) {
++    const value = record[key];
++    if (value === undefined) continue;
++    if (typeof value !== "string" || [...value].length > SHOT_TEXT_MAX) return null;
++    const text = value.trim();
++    if (text) lines.push(`- ${TEXT_LABELS[key]} (member's own words, use instead of the list choice): ${text}`);
++  }
+   return lines;
+ }
+ 
+@@ -109,7 +120,8 @@ export async function POST(req: Request) {
+   const selection = checkImageSelection(config);
+   if (!selection.ok) return NextResponse.json({ error: selection.message, code: selection.code }, { status: 400 });
+ 
+-  const posePicked = typeof (look as Record<string, unknown> | undefined)?.pose === "string" && !!(look as Record<string, string>).pose;
++  const lookRecord = (look ?? {}) as Record<string, unknown>;
++  const posePicked = [lookRecord.pose, lookRecord.poseText].some((v) => typeof v === "string" && !!v.trim());
+   const prompt = [
+     posePicked
+       ? "Create one realistic portrait that can serve as the visual reference for a virtual character, framed wide enough to show the selected pose."
+diff --git a/src/components/GalleryView.tsx b/src/components/GalleryView.tsx
+index 4d4ba5fc4..a719a1105 100644
+--- a/src/components/GalleryView.tsx
++++ b/src/components/GalleryView.tsx
+@@ -196,7 +196,7 @@ export function GalleryView({ items: allItems, onRefresh, onContinue, onCreate,
+         )}
+ 
+         {!open && !groups.some((g) => g.id !== NO_PERSONA) && allItems.length > 0 && (
+-          <p data-persona-hint className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-3 text-[11px] text-violet-200 break-keep">「캐릭터 관리」에서 캐릭터를 등록하고 화보를 만들면, 여기서 캐릭터별 사진과 게시 기록을 모아 볼 수 있습니다.</p>
++          <p data-persona-hint className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-3 text-[11px] text-violet-200 break-keep">「캐릭터 생성/관리」에서 캐릭터를 등록하고 화보를 만들면, 여기서 캐릭터별 사진과 게시 기록을 모아 볼 수 있습니다.</p>
+         )}
+ 
+         {open ? (
+diff --git a/src/components/GuideView.tsx b/src/components/GuideView.tsx
+index 93058bb7c..bff44e865 100644
+--- a/src/components/GuideView.tsx
++++ b/src/components/GuideView.tsx
+@@ -84,9 +84,9 @@ const FEATURES = [
+       "만든 화보·캡션·글자 설정은 왼쪽 「작업 갤러리」에 자동으로 쌓여요. 썸네일을 누르면 큰 사진과 캡션이 보이고, 「이 사진으로 이어서 작업」으로 다시 불러올 수 있어요. 다시 만든 캡션도 처음 것과 최근 두 번까지 남아요.",
+       "만든 화보는 1장 40MB까지 원본 그대로 저장돼요. 2K·4K는 용량이 커서, 남은 저장공간이 모자라면 만들기 전에 알려 드려요.",
+       "갤러리 위쪽에서 캐릭터를 고르면 그 캐릭터의 사진과 인스타 게시·예약 기록만 모아 보고, 바로 새 콘텐츠를 만들 수 있어요.",
+-      "「캐릭터 관리」에서 가상 캐릭터·공간·프롬프트를 등록해 두면 한 번에 불러와요. 캐릭터를 쓰는 동안에는 랜덤·일과 기획도 외형을 바꾸지 않아요.",
++      "「캐릭터 생성/관리」에서 가상 캐릭터·공간·프롬프트를 등록해 두면 한 번에 불러와요. 캐릭터를 쓰는 동안에는 랜덤·일과 기획도 외형을 바꾸지 않아요.",
+       "갤러리에서 불러온 화보도 「리터칭 요청」으로 바로 보정할 수 있어요.",
+-      "올린 얼굴·장소·상품 사진은 갤러리에 저장하지 않아요. 자주 쓸 얼굴·공간 사진은 「캐릭터 관리」에서 등록해 두세요.",
++      "올린 얼굴·장소·상품 사진은 갤러리에 저장하지 않아요. 자주 쓸 얼굴·공간 사진은 「캐릭터 생성/관리」에서 등록해 두세요.",
+       "이미지 모델은 왼쪽 「API키등록·플랫폼연동」 페이지에서 플랫폼별로 골라요.",
+       "화보 비율과 화질(1K·2K·4K)은 5단계에서 골라요. 화질이 높을수록 본인 키 요금이 더 나와요.",
+     ],
+diff --git a/src/components/InfluencerStudio.tsx b/src/components/InfluencerStudio.tsx
+index c569b4f00..0d0366645 100644
+--- a/src/components/InfluencerStudio.tsx
++++ b/src/components/InfluencerStudio.tsx
+@@ -10,6 +10,7 @@ import { GuideView } from "@/components/GuideView";
+ import { GalleryView } from "@/components/GalleryView";
+ import { LibraryView } from "@/components/LibraryView";
+ import { applyItem, type LibraryItem } from "@/lib/library/model";
++import { studioLook } from "@/lib/library/studioLook";
+ import { CAPTION_SAVE_FAILED, CAPTION_SET_SIZE, keepCaptions, mergeHistoryList } from "@/lib/gallery";
+ import type { InfluencerConfig, GenerationResult, HistoryItem } from "@/types/influencer";
+ import { assetSaveNotice } from "@/lib/assets/saveNotice";
+@@ -377,7 +378,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
+   };
+   const handleApplyLibrary = (item: LibraryItem, image: string | null): boolean => {
+     if (item.kind !== "prompt" && sessionRef.current?.locked) return false;
+-    setConfig((prev) => applyItem(prev, item, image));
++    setConfig((prev) => applyItem(prev, { ...item, look: studioLook(item.look ?? {}) }, image));
+     setShowLibrary(false);
+     return true;
+   };
+@@ -396,7 +397,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
+     const data = await fetch(`/api/library?id=${encodeURIComponent(id)}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null);
+     if (!alive()) return;
+     if (!data) {
+-      setResult((prev) => ({ ...prev, error: "이 사진의 캐릭터를 불러오지 못했습니다. 「캐릭터 관리」에서 다시 골라 주세요." }));
++      setResult((prev) => ({ ...prev, error: "이 사진의 캐릭터를 불러오지 못했습니다. 「캐릭터 생성/관리」에서 다시 골라 주세요." }));
+       return;
+     }
+     if (data.image) setConfigGuarded((prev) => (prev.personaId === id ? { ...prev, personImage: data.image } : prev));
+diff --git a/src/components/LibraryView.tsx b/src/components/LibraryView.tsx
+index 4a2467aeb..db7aa21c0 100644
+--- a/src/components/LibraryView.tsx
++++ b/src/components/LibraryView.tsx
+@@ -5,8 +5,9 @@ import { useEffect, useRef, useState } from "react";
+ import { Pencil, Plus, Trash2, Upload } from "lucide-react";
+ import { AGES, ASPECT_RATIO_OPTIONS, ETHNICITIES, EXPRESSIONS, FACE_STYLES, GENDERS, HAIR_STYLES, POSES, QUALITY_OPTIONS, SKIN_TEXTURES } from "@/data/influencer-options";
+ import { loadHistoryImage } from "@/lib/historyImage";
+-import { DEFAULT_IMAGE_TIER, IMAGE_MODELS, PROVIDER_NAME } from "@/lib/imageModels";
+-import { KIND_NAME, LIBRARY_KINDS, NAME_MAX, NOTE_MAX, type LibraryItem, type LibraryKind, type Look } from "@/lib/library/model";
++import { DEFAULT_IMAGE_TIER, IMAGE_MODELS, imageSizesOf, PROVIDER_NAME, type ImageModelOption } from "@/lib/imageModels";
++import { KIND_NAME, LIBRARY_KINDS, NAME_MAX, NOTE_MAX, SHOT_TEXT_MAX, type LibraryItem, type LibraryKind, type Look } from "@/lib/library/model";
++import { OUTFITS } from "@/lib/library/studioLook";
+ import { fileToReferenceDataUrl, prepareLastResultForRefine } from "@/lib/referenceImage";
+ import { GENERATE_MESSAGES, readGenerateResponse } from "@/lib/assets/generateResponse";
+ import { buildDelete, buildSave, interpretResult, type Pending } from "@/lib/library/clientRequest";
+@@ -39,7 +40,18 @@ const LOOKS = [
+   ["faceStyle", "얼굴 분위기", FACE_STYLES],
+   ["expression", "표정", EXPRESSIONS],
+   ["pose", "포즈", POSES],
++  ["outfit", "의상", OUTFITS],
+ ] as const;
++/** 표정·포즈·의상 직접 입력 칸 — 적으면 목록 선택 대신 이 글로 만든다. */
++const SHOT_TEXTS = [
++  ["expressionText", "표정 직접 입력", "예: 수줍게 입꼬리만 올린 미소"],
++  ["poseText", "포즈 직접 입력", "예: 카페 창가에 앉아 턱을 괸 자세"],
++  ["outfitText", "의상 직접 입력", "예: 베이지 트렌치코트와 흰 니트"],
++] as const;
++/** 이미지 생성 플랫폼 — 모델 목록 순서대로 한 번씩 */
++const PLATFORMS = [...new Set(IMAGE_MODELS.map((m) => m.provider))];
++/** 카드에 보일 「플랫폼 · 모델」 — 모델 이름 앞에 같은 플랫폼 이름이 있으면 한 번만 */
++export const modelBadge = (m: ImageModelOption) => `${PROVIDER_NAME[m.provider]} · ${m.label.replace(`${PROVIDER_NAME[m.provider]} · `, "")}`;
+ const NOTE_HINT: Record<LibraryKind, string> = {
+   persona: "성격·말투·직업·취향·특징을 적어 주세요. 예: 24세 카페 바리스타, 밝고 다정한 반말체, 베이지 옷을 즐겨 입음",
+   place: "공간 설명을 적어 주세요. 예: 햇살이 드는 우드톤 거실, 큰 창과 초록 식물",
+@@ -56,8 +68,9 @@ export function randomLook(): Look {
+   look.skin = skin.map((o) => o.id);
+   return look;
+ }
++/** 미리보기에 보낼 값 — 고른 것만, 생성 모델 기록(model)은 빼고 */
+ const pickedLook = (look: Look): Look =>
+-  Object.fromEntries(Object.entries(look).filter(([, value]) => (Array.isArray(value) ? value.length > 0 : !!value))) as Look;
++  Object.fromEntries(Object.entries(look).filter(([key, value]) => key !== "model" && (Array.isArray(value) ? value.length > 0 : !!value))) as Look;
+ 
+ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER, onApply, onRelease, persona, onOpenSettings }: Props) {
+   const [items, setItems] = useState<LibraryItem[] | null>(null);
+@@ -71,7 +84,9 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
+   const [needsKey, setNeedsKey] = useState(false);
+   const [textKeyMissing, setTextKeyMissing] = useState(false);
+   const [saveUnconfirmed, setSaveUnconfirmed] = useState(false);
+-  const previewModel = IMAGE_MODELS.find((model) => model.tier === imageModel);
++  // 캐릭터 이미지에 쓸 플랫폼·서브 모델(2026-11-28 주인님 「다양한 모델로 캐릭터를 생성해 보고 사용」) — 기본은 작업 화면의 모델.
++  const [modelTier, setModelTier] = useState(imageModel);
++  const previewModel = IMAGE_MODELS.find((model) => model.tier === modelTier);
+   const [removeId, setRemoveId] = useState("");
+   const [busy, setBusy] = useState("");
+   const [error, setError] = useState("");
+@@ -187,8 +202,15 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
+     if (!photo.ok || !/^data:image\/(png|jpeg|webp);/.test(photo.dataUrl)) {
+       throw new Error("생성한 미리보기를 저장할 수 있는 사진 형식으로 준비하지 못했습니다.");
+     }
+-    if (!signal?.aborted) setDraft((cur) => cur && { ...cur, image: photo.dataUrl, preview: photo.dataUrl });
++    const usedModel = previewModel.tier;
++    if (!signal?.aborted) setDraft((cur) => cur && { ...cur, image: photo.dataUrl, preview: photo.dataUrl, look: { ...cur.look, model: usedModel } });
+   }, "preview");
++  const selectModel = (tier: string) => {
++    setModelTier(tier);
++    if (!imageSizesOf(tier).includes(quality as never)) setQuality(imageSizesOf(tier)[0]);
++    setNeedsKey(false);
++    clearPreview();
++  };
+ 
+   // ✨ 적은 글로 외형 옵션 자동 선택(2026-11-28 주인님) — 회원 본인 글 모델 키로 한 번, 받은 목록 값만 칸에 채운다.
+   const autoPick = () => run("적은 글로 옵션을 고르는 중...", async () => {
+@@ -282,7 +304,7 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
+     <main data-library className="h-screen min-w-0 flex-1 overflow-y-auto bg-if-bg">
+       <div ref={topRef} className="mx-auto max-w-6xl space-y-4 p-4 pb-10 md:p-6">
+         <div>
+-          <h1 className="text-xl font-extrabold text-if-text">👤 캐릭터 관리</h1>
++          <h1 className="text-xl font-extrabold text-if-text">👤 캐릭터 생성/관리</h1>
+           <p className="mt-1 text-[11px] text-if-muted break-keep">가상 캐릭터와 공간, 자주 쓰는 프롬프트를 등록해 두고 한 번에 불러옵니다. 내 계정에만 저장되고 저장공간에 포함됩니다.</p>
+         </div>
+ 
+@@ -325,6 +347,27 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
+                     ? <img src={draft.preview} alt={mode ? "생성한 캐릭터 미리보기" : "기준 사진"} className={`h-full w-full ${mode ? "object-contain" : "object-cover"}`} />
+                     : <p className="px-3 text-center text-[11px] text-if-muted">{mode ? "생성한 캐릭터가 여기에 표시됩니다." : draft.kind === "persona" ? "얼굴이 잘 보이는 기준 사진" : "배경(공간) 사진"}</p>}
+                 </div>
++                {mode && <fieldset data-character-model-picker className="space-y-1.5" disabled={!!busy}>
++                  <legend className="mb-1 text-[11px] font-bold text-if-text">이미지 생성 모델</legend>
++                  <label className="block space-y-1 text-[11px] text-if-muted">
++                    플랫폼
++                    <select value={previewModel?.provider ?? ""} aria-label="이미지 생성 플랫폼"
++                      onChange={(e) => { const first = IMAGE_MODELS.find((m) => m.provider === e.target.value); if (first) selectModel(first.tier); }} className={FIELD}>
++                      {!previewModel && <option value="">선택해 주세요</option>}
++                      {PLATFORMS.map((p) => <option key={p} value={p}>{PROVIDER_NAME[p]}</option>)}
++                    </select>
++                  </label>
++                  <label className="block space-y-1 text-[11px] text-if-muted">
++                    서브 모델
++                    <select value={previewModel?.tier ?? ""} aria-label="이미지 서브 모델" onChange={(e) => selectModel(e.target.value)} className={FIELD}>
++                      {!previewModel && <option value="">선택해 주세요</option>}
++                      {IMAGE_MODELS.filter((m) => m.provider === previewModel?.provider).map((m) => (
++                        <option key={m.tier} value={m.tier}>{m.label.replace(`${PROVIDER_NAME[m.provider]} · `, "")}</option>
++                      ))}
++                    </select>
++                  </label>
++                  {previewModel && <p className="text-[11px] text-if-muted">{previewModel.note}</p>}
++                </fieldset>}
+                 {!mode && <label className={`${BUTTON} w-full`}>
+                   <Upload className="h-4 w-4" /> 사진 올리기
+                   <input type="file" accept="image/*" className="hidden" disabled={!!busy}
+@@ -349,7 +392,7 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
+                   {LOOKS.map(([key, label, options]) => (
+                     <label key={key} className="space-y-1 text-[11px] text-if-muted">
+                       {label}
+-                      <select value={draft.look[key] ?? ""} disabled={!!busy}
++                      <select value={draft.look[key] ?? ""} aria-label={label} disabled={!!busy}
+                         onChange={(e) => setDraft({ ...draft, look: { ...draft.look, [key]: e.target.value }, ...(mode ? { image: undefined, preview: undefined } : {}) })} className={FIELD}>
+                         <option value="">선택 안 함</option>
+                         {options.map((o) => <option key={o.id} value={o.id}>{o.labelKo}</option>)}
+@@ -358,6 +401,17 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
+                   ))}
+                 </div>
+               )}
++              {draft.kind === "persona" && (
++                <div data-character-shot-texts className="grid gap-2 lg:grid-cols-3">
++                  {SHOT_TEXTS.map(([key, label, hint]) => (
++                    <label key={key} className="space-y-1 text-[11px] text-if-muted">
++                      {label} <span className="text-if-muted/70">(선택 — 적으면 목록 대신 사용)</span>
++                      <input value={draft.look[key] ?? ""} maxLength={SHOT_TEXT_MAX} aria-label={label} disabled={!!busy} placeholder={hint}
++                        onChange={(e) => setDraft({ ...draft, look: { ...draft.look, [key]: e.target.value }, ...(mode ? { image: undefined, preview: undefined } : {}) })} className={FIELD} />
++                    </label>
++                  ))}
++                </div>
++              )}
+               {draft.kind === "persona" && (
+                 <fieldset data-character-skin className="space-y-1.5" disabled={!!busy}>
+                   <legend className="text-[11px] text-if-muted">피부 텍스처 &amp; 디테일 <span className="text-if-muted/70">(여러 개 선택)</span></legend>
+@@ -436,7 +490,7 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
+                 </button>
+                 <p className="text-[11px] text-if-muted">{previewModel
+                   ? `${previewModel.label} · 생성할 때마다 내 ${PROVIDER_NAME[previewModel.provider]} API 사용량이 차감될 수 있습니다.`
+-                  : "선택한 이미지 모델을 사용할 수 없습니다. 작업 화면에서 모델을 다시 골라 주세요."}</p>
++                  : "선택한 이미지 모델을 사용할 수 없습니다. 왼쪽에서 플랫폼과 서브 모델을 다시 골라 주세요."}</p>
+                 {inlineAt === "preview" && errorBox}
+                 {needsKey && previewModel && <button type="button" onClick={onOpenSettings} className={BUTTON}>{PROVIDER_NAME[previewModel.provider]} API 키 설정 열기</button>}
+               </div>}
+@@ -467,7 +521,10 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
+             <article key={item.id} data-library-item className={`flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-if-surface ${item.id === activeId ? "border-pink-500" : "border-if-border"}`}>
+               {item.imageUrl && <img src={item.imageUrl} alt={item.name} loading="lazy" className="aspect-[4/3] w-full bg-if-canvas object-contain" />}
+               <div className="flex flex-1 flex-col gap-2 p-3">
+-                <h2 className="break-words text-sm font-bold text-if-text">{item.name}{item.id === activeId && <span className="ml-1.5 text-[11px] text-pink-300">사용 중</span>}</h2>
++                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
++                  <h2 className="break-words text-sm font-bold text-if-text">{item.name}{item.id === activeId && <span className="ml-1.5 text-[11px] text-pink-300">사용 중</span>}</h2>
++                  {(() => { const used = IMAGE_MODELS.find((m) => m.tier === item.look?.model); return used && <span data-character-model className="shrink-0 rounded-full border border-if-border px-2 py-0.5 text-[10px] text-if-muted">{modelBadge(used)}</span>; })()}
++                </div>
+                 <p className="line-clamp-4 flex-1 whitespace-pre-wrap break-words text-xs text-if-muted">{item.note}</p>
+                 {removeId === item.id ? (
+                   <div className="space-y-2">
+diff --git a/src/components/Sidebar.tsx b/src/components/Sidebar.tsx
+index 7ee04a072..6d9c4202e 100644
+--- a/src/components/Sidebar.tsx
++++ b/src/components/Sidebar.tsx
+@@ -211,7 +211,7 @@ export function Sidebar({
+             }`}
+           >
+             <UserRound size={19} />
+-            <span>👤 캐릭터 관리</span>
++            <span>👤 캐릭터 생성/관리</span>
+           </button>
+ 
+           {/* 작업 갤러리 — 눈에 띄게 크게, 아래 구분선(2026-11-23 주인님) */}
+diff --git a/src/lib/characterOptions.ts b/src/lib/characterOptions.ts
+index b8a7f9a63..4402f20b1 100644
+--- a/src/lib/characterOptions.ts
++++ b/src/lib/characterOptions.ts
+@@ -2,8 +2,9 @@
+ // 순수 규칙만 둔다 — 서버 경로(/api/character-options)가 회원 본인 글 모델 키로 한 번 부르고, 답은 여기서 목록 값만 남긴다.
+ import { AGES, ETHNICITIES, EXPRESSIONS, FACE_STYLES, GENDERS, HAIR_STYLES, POSES, SKIN_TEXTURES, type OptionItem } from "@/data/influencer-options";
+ import { NOTE_MAX, SKIN_MAX, type Look } from "@/lib/library/model";
++import { OUTFITS } from "@/lib/library/studioLook";
+ 
+-export const OPTION_FIELDS: ReadonlyArray<readonly [Exclude<keyof Look, "skin">, string, OptionItem[]]> = [
++export const OPTION_FIELDS: ReadonlyArray<readonly [Exclude<keyof Look, "skin" | "model" | "expressionText" | "poseText" | "outfitText">, string, OptionItem[]]> = [
+   ["gender", "gender", GENDERS],
+   ["ethnicity", "nationality / ethnicity", ETHNICITIES],
+   ["age", "age", AGES],
+@@ -11,6 +12,7 @@ export const OPTION_FIELDS: ReadonlyArray<readonly [Exclude<keyof Look, "skin">,
+   ["faceStyle", "facial mood", FACE_STYLES],
+   ["expression", "facial expression", EXPRESSIONS],
+   ["pose", "pose", POSES],
++  ["outfit", "outfit", OUTFITS],
+ ];
+ const SKIN_PICK_MAX = 4;
+ 
+diff --git a/src/lib/guideFlow.ts b/src/lib/guideFlow.ts
+index 76c38f335..82b18ab2e 100644
+--- a/src/lib/guideFlow.ts
++++ b/src/lib/guideFlow.ts
+@@ -4,7 +4,7 @@ export type GuideTarget = "library" | "studio" | "gallery" | "settings";
+ export const GUIDE_FLOW = [
+   {
+     key: "persona", title: "캐릭터 등록", summary: "얼굴·외형·말투를 한 번만 정해요.", minutes: 3, go: "library", button: "캐릭터 등록하러 가기",
+-    details: ["「캐릭터 관리」를 열고 종류에서 캐릭터를 골라요.", "이름, 기준 얼굴 사진, 성격·말투를 적고 저장해요.", "저장한 카드를 불러오면 다음 화보부터 같은 얼굴과 외형을 따라가요."],
++    details: ["「캐릭터 생성/관리」를 열고 종류에서 캐릭터를 골라요.", "이름, 기준 얼굴 사진, 성격·말투를 적고 저장해요.", "저장한 카드를 불러오면 다음 화보부터 같은 얼굴과 외형을 따라가요."],
+   },
+   {
+     key: "create", title: "화보 생성", summary: "같은 얼굴로 장면만 바꿔요.", minutes: 2, go: "studio", button: "화보 만들러 가기",
+diff --git a/src/lib/library/model.ts b/src/lib/library/model.ts
+index 8389cd81c..77f2f50cc 100644
+--- a/src/lib/library/model.ts
++++ b/src/lib/library/model.ts
+@@ -10,9 +10,16 @@ export const NOTE_MAX = 600;
+ const LOOK_KEYS = ["gender", "ethnicity", "age", "hairStyle", "faceStyle"] as const;
+ /** 피부 텍스처 & 디테일 — 에디토리얼 패널처럼 여러 개(2026-11-28 주인님 「외형에 대한 옵션을 다 넣어」). */
+ export const SKIN_MAX = 30;
+-/** 표정·포즈 — 캐릭터 기본값으로 저장·적용하되, 사용 중 고정(keepLook)하지는 않는다(사진마다 바꿀 수 있게). */
+-const SHOT_KEYS = ["expression", "pose"] as const;
+-export type Look = Partial<Record<(typeof LOOK_KEYS)[number] | (typeof SHOT_KEYS)[number], string>> & { skin?: string[] };
++/** 표정·포즈·의상 — 캐릭터 기본값으로 저장·적용하되, 사용 중 고정(keepLook)하지는 않는다(사진마다 바꿀 수 있게). */
++const SHOT_KEYS = ["expression", "pose", "outfit"] as const;
++/** 표정·포즈·의상 직접 입력(2026-11-28 주인님 「에디토리얼 패널의 캐릭터 생성 옵션」) — 목록 선택보다 앞선다. */
++export const SHOT_TEXT_KEYS = ["expressionText", "poseText", "outfitText"] as const;
++export const SHOT_TEXT_MAX = 200;
++export type Look = Partial<Record<(typeof LOOK_KEYS)[number] | (typeof SHOT_KEYS)[number] | (typeof SHOT_TEXT_KEYS)[number], string>> & {
++  skin?: string[];
++  /** 캐릭터 사진을 만든 이미지 모델(tier) — 카드 표시용 기록, 작업 모델은 바꾸지 않는다. */
++  model?: string;
++};
+ 
+ /** 피부 값 — 문자열 id만, 중복 없이, 최대 SKIN_MAX개. 그 밖이면 빈 배열. */
+ function readSkin(value: unknown): string[] {
+@@ -40,17 +47,30 @@ export function checkLibraryInput(raw: unknown): { ok: true; value: LibraryInput
+     }
+     const skin = readSkin((b.look as Record<string, unknown>).skin);
+     if (skin.length) look.skin = skin;
++    for (const key of SHOT_TEXT_KEYS) {
++      const v = (b.look as Record<string, unknown>)[key];
++      const text = typeof v === "string" ? v.trim() : "";
++      if (text && [...text].length <= SHOT_TEXT_MAX) look[key] = text;
++    }
++    const model = (b.look as Record<string, unknown>).model;
++    if (typeof model === "string" && /^[a-z0-9][a-z0-9.-]{0,39}$/.test(model)) look.model = model;
+   }
+   return { ok: true, value: { kind, name, note, look } };
+ }
+ 
++/** 직접 입력·생성 모델 기록은 작업 설정에 넣지 않는다(작업 모델을 바꾸지 않게). 설명 문장 변환은 studioLook.ts. */
++function configLook(look: Look): Look {
++  const { expressionText: _e, poseText: _p, outfitText: _o, model: _m, ...rest } = look;
++  return rest;
++}
++
+ type Applied = Look & { personaId?: string; personaName?: string; personaNote?: string; personImage?: string; placeImage?: string; location?: string; storyContext?: string };
+ 
+ /** 「불러와서 사용」 — 고른 종류의 칸만 바꾼다 */
+ export function applyItem<T extends object>(config: T, item: { id: string; kind: LibraryKind; name: string; note: string; look?: Look }, image: string | null): T & Applied {
+   const next: T & Applied = { ...config };
+   if (item.kind === "persona") {
+-    Object.assign(next, item.look ?? {}, { personaId: item.id, personaName: item.name, personaNote: item.note, personImage: image ?? undefined });
++    Object.assign(next, configLook(item.look ?? {}), { personaId: item.id, personaName: item.name, personaNote: item.note, personImage: image ?? undefined });
+   } else if (item.kind === "place") {
+     Object.assign(next, { placeImage: image ?? undefined, location: item.note || item.name });
+   } else {
+diff --git a/src/lib/library/studioLook.ts b/src/lib/library/studioLook.ts
+new file mode 100644
+index 000000000..724168b69
+--- /dev/null
++++ b/src/lib/library/studioLook.ts
+@@ -0,0 +1,23 @@
++// 저장 캐릭터 → 작업 화면 값(2026-11-28, CC-SNS-01, 주인님 「캐릭터 생성에 관련된 옵션을 넣어」).
++// 작업 화면은 표정·포즈·의상을 설명 문장으로 쓴다. 저장값은 목록 번호이므로 「불러와서 사용」 전에 설명 문장으로 바꾸고,
++// 직접 입력이 있으면 그 글을 쓴다. 예전에 글로 저장된 값은 그대로 둔다.
++import { EXPRESSIONS, OUTFIT_CATEGORIES, POSES, type OptionItem } from "@/data/influencer-options";
++import type { Look } from "./model";
++
++/** 의상 목록 — 묶음을 펼친 51가지(에디토리얼 패널과 같은 목록) */
++export const OUTFITS: OptionItem[] = OUTFIT_CATEGORIES.flatMap((c) => c.options);
++
++const SHOTS = [
++  ["expression", "expressionText", EXPRESSIONS],
++  ["pose", "poseText", POSES],
++  ["outfit", "outfitText", OUTFITS],
++] as const;
++
++export function studioLook(look: Look): Look {
++  const out: Look = { ...look };
++  for (const [key, textKey, list] of SHOTS) {
++    const value = look[textKey] || list.find((o) => o.id === look[key])?.detail || look[key];
++    if (value) out[key] = value;
++  }
++  return out;
++}
+diff --git a/src/lib/version.ts b/src/lib/version.ts
+index d78e34ae1..6c87ba706 100644
+--- a/src/lib/version.ts
++++ b/src/lib/version.ts
+@@ -1,3 +1,3 @@
+-export const APP_VERSION = 'v1.42';
++export const APP_VERSION = 'v1.43';
+ export const APP_NAME = 'AI 인플루언서 자동화';
+ export const APP_NAME_EN = 'AI Influencer Studio';
+diff --git a/tests/characterCreation.test.mjs b/tests/characterCreation.test.mjs
+index 28c8bd25e..f9436eaaa 100644
+--- a/tests/characterCreation.test.mjs
++++ b/tests/characterCreation.test.mjs
+@@ -367,7 +367,8 @@ for (const versioned of [false, true]) {
+     if (versioned) assert.deepEqual(saves[0], saves[1]);
+     const { itemId, requestId, ...item } = saves[0].body;
+     assert.ok(itemId && requestId);
+-    assert.deepEqual(item, { kind: "persona", name: "미나", note: "주근깨와 검은 단발", look: {}, image: previewImage });
++    // 미리보기를 만든 이미지 모델(기본 top)을 함께 저장한다(2026-11-28 카드에 사용 모델 표시).
++    assert.deepEqual(item, { kind: "persona", name: "미나", note: "주근깨와 검은 단발", look: { model: "top" }, image: previewImage });
+     const id = versioned ? itemId : "legacy-id";
+     assert.equal(w.calls.at(-1).url, `/api/library?id=${id}`);
+     assert.deepEqual(w.applied(), { personaId: id, personaName: "미나", personaNote: item.note, personImage: previewImage });
+@@ -419,7 +420,7 @@ test("생성 화면에도 기존 사전 옵션이 보이고, 옵션만 골라도
+     })(w.find((n) => "data-character-options" in n.props) && [w.attr("data-character-options")].map((p) => ({ type: "div", props: p })));
+     return found;
+   };
+-  assert.equal(selects().length, 7, "성별·국적·나이·헤어스타일·얼굴 분위기·표정·포즈");
++  assert.equal(selects().length, 8, "성별·국적·나이·헤어스타일·얼굴 분위기·표정·포즈·의상");
+   assert.ok(w.attr("data-character-skin"), "피부 텍스처 & 디테일도 보인다");
+   assert.equal(w.attr("data-character-preview").disabled, true);
+   // <select> 하위 = [「선택 안 함」 항목, 옵션 배열]
+@@ -583,7 +584,7 @@ test("랜덤 외형과 출력 설정이 생성 화면에서 동작한다", async
+   const { SKIN_TEXTURES } = await import("../src/data/influencer-options.ts");
+   for (let i = 0; i < 20; i += 1) {
+     const look = randomLook();
+-    for (const key of ["gender", "ethnicity", "age", "hairStyle", "faceStyle", "expression", "pose"]) assert.ok(look[key], key);
++    for (const key of ["gender", "ethnicity", "age", "hairStyle", "faceStyle", "expression", "pose", "outfit"]) assert.ok(look[key], key);
+     assert.ok(look.skin.length >= 1 && look.skin.length <= 3 && new Set(look.skin).size === look.skin.length);
+     assert.ok(look.skin.every((id) => SKIN_TEXTURES.some((o) => o.id === id)));
+   }
+@@ -597,7 +598,7 @@ test("랜덤 외형과 출력 설정이 생성 화면에서 동작한다", async
+   const body = w.calls.filter((c) => c.body).at(-1).body;
+   assert.equal(body.aspectRatio, "1:1");
+   assert.equal(body.quality, "2K");
+-  assert.equal(Object.keys(body.look).length, 8, "외형 7칸 + 피부");
++  assert.equal(Object.keys(body.look).length, 9, "외형 8칸(의상 포함) + 피부");
+ });
+ 
+ test("적은 글로 외형 옵션 자동 선택: 글이 있어야 켜지고, 받은 옵션을 칸에 채우고 미리보기를 지운다", async (t) => {
+@@ -734,3 +735,94 @@ test("초안 A의 글 모델 키 안내는 새 초안·저장 캐릭터 B로 넘
+   assert.deepEqual(keyButtons(), [], "저장 캐릭터 B에도 이전 키 버튼 없음");
+   assert.equal(alertsIn(w.tree()).length, 0);
+ });
++
++// 2026-11-28 주인님: 에디토리얼 패널의 캐릭터 생성 옵션(의상·표정/포즈/의상 직접 입력)과 이미지 플랫폼·서브 모델 선택, 카드에 사용 모델 표시.
++test("미리보기는 의상과 표정·포즈·의상 직접 입력을 받고, 직접 입력이 목록 선택보다 앞선다", async () => {
++  const { OUTFIT_CATEGORIES, EXPRESSIONS } = await import("../src/data/influencer-options.ts");
++  const outfit = OUTFIT_CATEGORIES[0].options[0];
++  const calls = server();
++  const look = { expression: EXPRESSIONS[0].id, outfit: outfit.id, expressionText: " 수줍은 미소 ", poseText: "벤치에 앉아 책 읽기", outfitText: "베이지 트렌치코트" };
++  const response = await POST(req({ mode: "description", look }));
++  assert.equal(response.status, 200);
++  const text = calls[2].input.parts[0].text;
++  assert.match(text, new RegExp(`- Outfit: ${outfit.labelEn}`));
++  assert.match(text, /- Expression \(member's own words, use instead of the list choice\): 수줍은 미소\n/);
++  assert.match(text, /- Pose \(member's own words, use instead of the list choice\): 벤치에 앉아 책 읽기/);
++  assert.match(text, /- Outfit \(member's own words, use instead of the list choice\): 베이지 트렌치코트/);
++  assert.match(text, /framed wide enough to show the selected pose/, "직접 적은 포즈도 넓게 잡는다");
++});
++
++test("의상은 목록 값만, 직접 입력은 200자 문자열만 받고 그 밖이면 유료 생성 0", async () => {
++  const calls = server();
++  for (const look of [
++    { outfit: "robot" },
++    { outfit: 3 },
++    { expressionText: "가".repeat(201) },
++    { poseText: 7 },
++    { outfitText: ["코트"] },
++    { model: "fal-mai-27" },
++  ]) assert.equal((await POST(req({ mode: "description", description: "x", look }))).status, 400, JSON.stringify(look));
++  assert.deepEqual(calls, []);
++});
++
++test("저장값: 의상·직접 입력·사용 모델을 저장하고, 불러올 때 목록 번호를 설명 문장으로 바꾼다", async () => {
++  const { checkLibraryInput } = await import("../src/lib/library/model.ts");
++  const { OUTFIT_CATEGORIES, EXPRESSIONS, POSES } = await import("../src/data/influencer-options.ts");
++  const outfit = OUTFIT_CATEGORIES[1].options[0];
++  const base = { kind: "persona", name: "수아", note: "" };
++  const r = checkLibraryInput({ ...base, look: { outfit: outfit.id, expression: EXPRESSIONS[0].id, pose: POSES[0].id, poseText: "  벤치에 앉아  ", outfitText: "가".repeat(201), model: "fal-mai-27" } });
++  assert.equal(r.ok, true);
++  assert.deepEqual(r.value.look, { outfit: outfit.id, expression: EXPRESSIONS[0].id, pose: POSES[0].id, poseText: "벤치에 앉아", model: "fal-mai-27" });
++  assert.equal(checkLibraryInput({ ...base, look: { model: "Bad Model!" } }).value.look.model, undefined);
++
++  const { studioLook } = await import("../src/lib/library/studioLook.ts");
++  const studio = readFileSync(new URL("components/InfluencerStudio.tsx", src), "utf8");
++  assert.match(studio, /applyItem\(prev, \{ \.\.\.item, look: studioLook\(item\.look \?\? \{\}\) \}, image\)/, "불러와서 사용은 변환을 거친다");
++  const raw = applyItem({ outfit: "old coat" }, { id: "r", ...base, look: r.value.look }, null);
++  for (const key of ["expressionText", "poseText", "outfitText", "model"]) assert.equal(key in raw, false, `${key}는 작업 설정에 넣지 않는다`);
++  const applied = applyItem({ imageModel: "top", outfit: "old coat" }, { id: "p", ...base, look: studioLook(r.value.look) }, previewImage);
++  assert.equal(applied.expression, EXPRESSIONS[0].detail, "목록 번호 → 설명 문장");
++  assert.equal(applied.pose, "벤치에 앉아", "직접 입력이 우선");
++  assert.equal(applied.outfit, outfit.detail);
++  assert.equal(applied.imageModel, "top", "캐릭터의 생성 모델이 작업 모델을 바꾸지 않는다");
++  for (const key of ["expressionText", "poseText", "outfitText", "model"]) assert.equal(key in applied, false, key);
++  const legacy = applyItem({}, { id: "q", ...base, look: studioLook({ expression: "quiet smile" }) }, null);
++  assert.equal(legacy.expression, "quiet smile", "예전 글 값은 그대로");
++});
++
++test("생성 화면: 의상·직접 입력 칸, 왼쪽 플랫폼·서브 모델 선택, 저장 카드에 사용 모델 표시", async (t) => {
++  const { IMAGE_MODELS, PROVIDER_NAME } = await import("../src/lib/imageModels.ts");
++  const { OUTFIT_CATEGORIES } = await import("../src/data/influencer-options.ts");
++  const w = ui(t, { imageModel: "openai-26-sunburst" });
++  w.attr("data-character-start").onClick();
++  const byLabel = (label) => w.find((n) => n.props["aria-label"] === label);
++  const optionValues = (select) => [select.children].flat(Infinity).filter((c) => c && c.type === "option").map((c) => c.props.value);
++  const platform = byLabel("이미지 생성 플랫폼");
++  const model = byLabel("이미지 서브 모델");
++  assert.ok(platform && model, "플랫폼·서브 모델 칸");
++  assert.deepEqual(optionValues(platform), [...new Set(IMAGE_MODELS.map((m) => m.provider))]);
++  assert.equal(platform.value, "openai", "작업 화면 모델의 플랫폼이 기본");
++  assert.deepEqual(optionValues(model), IMAGE_MODELS.filter((m) => m.provider === "openai").map((m) => m.tier));
++  assert.equal(model.value, "openai-26-sunburst");
++
++  byLabel("이미지 생성 플랫폼").onChange({ target: { value: "fal" } });
++  const firstFal = IMAGE_MODELS.find((m) => m.provider === "fal");
++  assert.equal(byLabel("이미지 서브 모델").value, firstFal.tier, "플랫폼을 바꾸면 그 플랫폼의 첫 모델");
++  byLabel("의상").onChange({ target: { value: OUTFIT_CATEGORIES[0].options[0].id } });
++  byLabel("의상 직접 입력").onChange({ target: { value: "베이지 트렌치코트" } });
++  byLabel("표정 직접 입력").onChange({ target: { value: "수줍은 미소" } });
++  assert.ok(byLabel("포즈 직접 입력"));
++  w.find((n) => n.props["aria-label"] === "이름").onChange({ target: { value: "모델 시험" } });
++  await w.attr("data-character-preview").onClick();
++  const body = w.calls.filter((c) => c.url === "/api/character-preview").at(-1).body;
++  assert.equal(body.imageModel, firstFal.tier);
++  assert.equal(body.look.outfitText, "베이지 트렌치코트");
++  assert.equal(body.look.model, undefined, "미리보기 요청에는 모델 기록을 보내지 않는다");
++  w.attr("data-library-save").onClick();
++  await settle();
++  const saved = w.calls.filter((c) => c.url === "/api/library" && c.body).at(-1).body;
++  assert.equal(saved.look.model, firstFal.tier, "미리보기를 만든 모델을 함께 저장");
++  const badge = w.attr("data-character-model");
++  assert.ok(badge, "카드 이름 오른쪽 표시");
++  assert.equal([badge.children].flat(Infinity).join(""), `${PROVIDER_NAME.fal} · ${firstFal.label.replace(/^fal · /, "")}`);
++});
+diff --git a/tests/library.test.mjs b/tests/library.test.mjs
+index 6ba8c4b28..5fdb7826a 100644
+--- a/tests/library.test.mjs
++++ b/tests/library.test.mjs
+@@ -146,7 +146,7 @@ test("프롬프트: 같은 얼굴 지시는 페르소나 + 기준 사진일 때,
+ test("연결: 권한, 좌측 메뉴, 팝업 없음, 캡션 입력 상한", () => {
+   const route = read("app/api/library/route.ts");
+   assert.equal((route.match(/await checkProgramAccessApi\(\)/g) ?? []).length, 3);
+-  assert.match(read("components/Sidebar.tsx"), /👤 캐릭터 관리/);
++  assert.match(read("components/Sidebar.tsx"), /👤 캐릭터 생성\/관리/);
+   assert.equal(/fixed inset-0|\balert\(|\bconfirm\(/.test(read("components/LibraryView.tsx")), false);
+   assert.match(read("app/api/generate-caption/route.ts"), /personaNote: c\.personaNote/);
+ });

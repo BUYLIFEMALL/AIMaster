@@ -1,0 +1,95 @@
+{
+  "375": {
+    "pre": {
+      "hitIsButton": true
+    },
+    "open": {
+      "viewport": "375/375",
+      "panel": "0..375",
+      "names": [
+        "일상:26w/20h clipped=false",
+        "제품 리뷰:55w/20h clipped=false",
+        "아주아주긴카테고리이름스무자까지채움:215w/40h clipped=false"
+      ],
+      "under44": [],
+      "overflow": 0,
+      "initialFocus": "INPUT#viral-cat-new"
+    },
+    "edit": {
+      "input": "269x38",
+      "focusIsInput": true,
+      "buttons": [
+        "저장:62x44",
+        "취소:46x44"
+      ],
+      "overflow": 0
+    },
+    "after": {
+      "closed": true,
+      "activeIsManage": true,
+      "logs": []
+    }
+  },
+  "390": {
+    "pre": {
+      "hitIsButton": true
+    },
+    "open": {
+      "viewport": "390/390",
+      "panel": "0..390",
+      "names": [
+        "일상:26w/20h clipped=false",
+        "제품 리뷰:55w/20h clipped=false",
+        "아주아주긴카테고리이름스무자까지채움:230w/40h clipped=false"
+      ],
+      "under44": [],
+      "overflow": 0,
+      "initialFocus": "INPUT#viral-cat-new"
+    },
+    "edit": {
+      "input": "284x38",
+      "focusIsInput": true,
+      "buttons": [
+        "저장:62x44",
+        "취소:46x44"
+      ],
+      "overflow": 0
+    },
+    "after": {
+      "closed": true,
+      "activeIsManage": true,
+      "logs": []
+    }
+  },
+  "1280": {
+    "pre": {
+      "hitIsButton": true
+    },
+    "open": {
+      "viewport": "1164/1158",
+      "panel": "0..1158",
+      "names": [
+        "일상:26w/20h clipped=false",
+        "제품 리뷰:55w/20h clipped=false",
+        "아주아주긴카테고리이름스무자까지채움:151w/40h clipped=false"
+      ],
+      "under44": [],
+      "overflow": 0,
+      "initialFocus": "INPUT#viral-cat-new"
+    },
+    "edit": {
+      "input": "320x38",
+      "focusIsInput": true,
+      "buttons": [
+        "저장:62x44",
+        "취소:46x44"
+      ],
+      "overflow": 0
+    },
+    "after": {
+      "closed": true,
+      "activeIsManage": true,
+      "logs": []
+    }
+  }
+}

@@ -1,0 +1,32 @@
+(node:18096) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+▶ approved useToken implementation
+  ✔ withdrawal or generation change before the second snapshot prevents token consumption (1.6897ms)
+  ✔ withdrawal after the second snapshot can still reach the internal consumer (0.4234ms)
+  ✔ false can mean no consumer call or a consumer that already ran (0.6565ms)
+✔ approved useToken implementation (3.4772ms)
+▶ test-only outbound policy model
+  ✔ withdrawal before the local claim blocks transport before and during preparation (0.6394ms)
+  ✔ unconfirmed, rejected or rolled-back locally reserved attempts never reach transport (0.2066ms)
+  ✔ overlapping starts reserve once, then hand off exactly once after a confirmed claim (0.2232ms)
+  ✔ response loss stays unconfirmed whether the mock provider applied the request or not (0.2979ms)
+  ✔ late init acceptance or rejection after withdrawal changes only the original observation (0.406ms)
+  ✔ a live matching attempt can read its own remote ID and distinguishes upload, inbox and publish (0.2738ms)
+  ✔ an earlier processing reply cannot undo a later confirmed publish (0.2061ms)
+  ✔ a stronger observation advances the attempt regardless of request order (0.1202ms)
+  ✔ conflicting terminal observations preserve the first and are recorded on the same attempt (0.2408ms)
+  ✔ a status already in flight can update old evidence after withdrawal without enabling another request (0.1311ms)
+  ✔ a lost upload is not repeated and explicit failure for the original attempt is an observation (0.3753ms)
+✔ test-only outbound policy model (3.6356ms)
+(node:18096) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/src/lib/tiktok/tokenEnvelopes.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\Administrator\AppData\Local\Temp\claude\79d92c8f8cffe9a2\442ebb35-6bdb-48f3-ab50-8f43e5238014\scratchpad\tt-cbresult-iso\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ℹ tests 14
+ℹ suites 2
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 134.9653

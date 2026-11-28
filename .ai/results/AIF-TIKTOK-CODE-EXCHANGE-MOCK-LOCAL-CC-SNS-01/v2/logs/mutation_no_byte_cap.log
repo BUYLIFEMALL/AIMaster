@@ -1,0 +1,14 @@
+(node:3160) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ request: one server POST to the fixed HTTPS token URL with exactly the official form fields (13.941ms)
+✔ success maps to the store's exchange contract with correlated identity, state hash and absolute expiries (0.4893ms)
+✔ scope list is passed through as granted so the store decides scope rejection (0.7804ms)
+✔ invalid inputs make no network call (0.3313ms)
+✔ missing secret, a different generation or a rotated client key makes no network call (0.2019ms)
+✔ no injected fetch means no exchange and no global fetch fallback (0.2248ms)
+✖ provider errors, redirects and abnormal responses are unconfirmed after exactly one call (no retry) (3.0365ms)
+✔ success fields outside the official contract or the existing expiry rules are unconfirmed (2.1758ms)
+(node:3160) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-exchange-iso/ai-influencer-studio/src/lib/tiktok/firstLinkCodeExchange.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\Administrator\AppData\Local\Temp\claude\79d92c8f8cffe9a2\442ebb35-6bdb-48f3-ab50-8f43e5238014\scratchpad\tt-exchange-iso\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)

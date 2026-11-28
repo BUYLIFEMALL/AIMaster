@@ -1,0 +1,49 @@
+Fixture cleanup verified: database and both roles absent by name and OID, zero fixture connections
+✔ first link: one row with revision 0 and no subject, accepted unchanged by issue (471.7165ms)
+✔ connected: current revision and subject, accepted unchanged by issue (971.0524ms)
+✖ expected generation boundary: only the exact enabled current generation returns a row (1053.96ms)
+✔ revoked approval returns nothing; re-approval returns the new epoch (570.7417ms)
+✔ another member, non-sandbox modes and missing members return nothing (1249.2254ms)
+✔ revision range and subject pairing match readBinding: inconsistent or unissuable bindings return nothing (2187.5734ms)
+✔ reading changes no data and takes no write path (1821.6573ms)
+✔ only the runner may execute; ordinary roles and the approver are refused despite hostile defaults (1108.1895ms)
+✔ definition is a fixed-path security definer with exact inputs and no key, token or envelope columns (181.351ms)
+✔ installing the candidate leaves raw tables, policies, schema ACLs and existing functions unchanged (0.1627ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12014.0924
+
+✖ failing tests:
+
+test at tests\sql\tiktok_first_link_context.test.mjs:200:1
+✖ expected generation boundary: only the exact enabled current generation returns a row (1053.96ms)
+  AssertionError [ERR_ASSERTION]: Approval still bound to the old generation
+  + actual - expected
+  
+  + [
+  +   [
+  +     4,
+  +     'fixture-app',
+  +     1,
+  +     0,
+  +     null
+  +   ]
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-context-iso/ai-influencer-studio/tests/sql/tiktok_first_link_context.test.mjs:207:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 4, 'fixture-app', 1, 0, null ] ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

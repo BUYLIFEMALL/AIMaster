@@ -1,0 +1,2282 @@
+diff --git a/insta_auto_poster/src/app/(dashboard)/candidates/page.tsx b/insta_auto_poster/src/app/(dashboard)/candidates/page.tsx
+index 5695d7e5a..8ff7c4aec 100644
+--- a/insta_auto_poster/src/app/(dashboard)/candidates/page.tsx
++++ b/insta_auto_poster/src/app/(dashboard)/candidates/page.tsx
+@@ -1,100 +1,8 @@
+-import Link from "next/link";
++import { CandidatesScreen } from "@/components/candidates/CandidatesScreen";
+ import { requireUser } from "@/lib/auth";
+-import { createClient } from "@/lib/supabase/server";
+-import { newsblurLogin, fetchNewsblurFeeds, type NewsblurFeedSummary } from "@/lib/ai/collector";
+-import { getRegisteredProviders } from "@/lib/apiKeys";
+-import { CandidateCollector } from "@/components/candidates/CandidateCollector";
+-import { CandidateList } from "@/components/candidates/CandidateList";
+-import { MissingApiKeyNotice } from "@/components/settings/MissingApiKeyNotice";
+-import type { ApiKeyProvider, InstaSourceType } from "@/types/database.types";
+-
+-const REQUIRED_PROVIDERS: ApiKeyProvider[] = ["openai", "perplexity"];
+-
+-const SOURCE_LABELS: Record<InstaSourceType, string> = {
+-  http: "HTTP",
+-  rss: "RSS",
+-  perplexity: "Perplexity",
+-};
+ 
+ export default async function CandidatesPage() {
+   const user = await requireUser();
+-  const supabase = await createClient();
+-
+-  const [{ data: candidates }, { data: newsblurAccount }, registeredProviders] = await Promise.all([
+-    supabase
+-      .from("insta_candidates")
+-      .select("*")
+-      .eq("user_id", user.id)
+-      .order("created_at", { ascending: false }),
+-    supabase.from("newsblur_accounts").select("username").eq("user_id", user.id).maybeSingle(),
+-    getRegisteredProviders(supabase, user.id),
+-  ]);
+-
+-  const missingProviders = REQUIRED_PROVIDERS.filter((p) => !registeredProviders.has(p));
+-
+-  const sourceCounts: Record<InstaSourceType, number> = { http: 0, rss: 0, perplexity: 0 };
+-  for (const c of candidates ?? []) {
+-    sourceCounts[c.source_type] += 1;
+-  }
+-
+-  let newsblurFeeds: NewsblurFeedSummary[] = [];
+-  let newsblurError: string | null = null;
+-  if (newsblurAccount) {
+-    try {
+-      const { data: full } = await supabase
+-        .from("newsblur_accounts")
+-        .select("username, password")
+-        .eq("user_id", user.id)
+-        .single();
+-      const sessionCookie = await newsblurLogin(full!.username, full!.password);
+-      newsblurFeeds = await fetchNewsblurFeeds(sessionCookie);
+-    } catch (err) {
+-      newsblurError = err instanceof Error ? err.message : "NewsBlur 피드 목록을 불러오지 못했습니다.";
+-    }
+-  }
+-
+-  return (
+-    <div className="mx-auto max-w-4xl space-y-6">
+-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-pink-500/30 bg-gradient-to-r from-[#131822] via-[#1a1424] to-[#131822] p-6 shadow-[0_4px_25px_rgba(225,48,108,0.15)] relative overflow-hidden">
+-        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-amber-500 via-rose-500 to-purple-600" />
+-        <div className="flex items-center gap-3">
+-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-[#833AB4] via-[#FD1D1D] to-[#FCB045] text-lg shadow-[0_4px_12px_rgba(225,48,108,0.4)] ring-2 ring-pink-500/30">
+-            📰
+-          </span>
+-          <div>
+-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">게시글 주제 수집</h1>
+-            <p className="mt-1 text-xs text-slate-300">
+-              HTTP(특정 URL), RSS(구독 피드), Perplexity(실시간 트렌드 검색)를 통해 인스타그램에 올릴 주제를 발굴합니다.
+-            </p>
+-          </div>
+-        </div>
+-        <Link href="/posts/new" className="btn-3d-insta-sunset px-4 py-2 text-xs text-white">
+-          <span>수집 없이 바로 글쓰기 →</span>
+-        </Link>
+-      </div>
+-
+-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+-        {(Object.keys(sourceCounts) as InstaSourceType[]).map((type) => (
+-          <div key={type} className="rounded-xl border border-pink-500/20 bg-[#131822] p-4.5 shadow-sm">
+-            <div className="text-2xl font-black text-white">{sourceCounts[type]}<span className="text-xs font-normal text-slate-400 ml-1">건</span></div>
+-            <div className="mt-1 text-xs font-semibold text-pink-400">{SOURCE_LABELS[type]} 레이더 수집</div>
+-          </div>
+-        ))}
+-      </div>
+-
+-      <MissingApiKeyNotice missing={missingProviders} />
+-
+-      <div className="mb-8">
+-        <CandidateCollector
+-          newsblurConnected={!!newsblurAccount}
+-          newsblurUsername={newsblurAccount?.username ?? null}
+-          newsblurFeeds={newsblurFeeds}
+-          newsblurError={newsblurError}
+-        />
+-      </div>
+-
+-      <h2 className="mb-3 text-lg font-medium text-neutral-900">수집된 게시글 주제</h2>
+-      <CandidateList candidates={candidates ?? []} />
+-    </div>
+-  );
++  // Existing candidate actions revalidate this page after mutations.
++  return <CandidatesScreen userId={user.id} revision={crypto.randomUUID()} />;
+ }
+diff --git a/insta_auto_poster/src/app/(dashboard)/cardnews/guide/page.tsx b/insta_auto_poster/src/app/(dashboard)/cardnews/guide/page.tsx
+index b3d34e12b..aea237685 100644
+--- a/insta_auto_poster/src/app/(dashboard)/cardnews/guide/page.tsx
++++ b/insta_auto_poster/src/app/(dashboard)/cardnews/guide/page.tsx
+@@ -230,7 +230,7 @@ export default function GuidePage() {
+               <span className="px-2 py-0.5 text-[10px] rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">선택</span>
+             </div>
+             <p className="text-xs text-slate-400 leading-relaxed">
+-              Gemini 키만 등록해도 문구와 이미지가 모두 동작하며, 더 정교한 카피라이팅을 원할 경우 OpenAI GPT-4o나 Claude Sonnet 키를 추가 등록할 수 있습니다.
++              Gemini 키만 등록해도 문구와 이미지가 모두 동작하며, 더 정교한 카피라이팅을 원할 경우 OpenAI(GPT)나 Anthropic(Claude) 키를 추가 등록해 원하는 최신 모델을 선택할 수 있습니다.
+             </p>
+           </div>
+         </div>
+diff --git a/insta_auto_poster/src/app/(dashboard)/guide/page.tsx b/insta_auto_poster/src/app/(dashboard)/guide/page.tsx
+index 3ee1d7cd8..25ff1e90a 100644
+--- a/insta_auto_poster/src/app/(dashboard)/guide/page.tsx
++++ b/insta_auto_poster/src/app/(dashboard)/guide/page.tsx
+@@ -103,7 +103,7 @@ export default function GuidePage() {
+               </div>
+               <h3 className="font-bold text-slate-100 text-sm mb-1.5">게시글 주제 수집</h3>
+               <p className="text-xs text-slate-400 leading-relaxed">
+-                웹 주소(HTTP), RSS(본인 NewsBlur 계정을 연결해 구독 피드에서 가져오기), Perplexity 실시간 트렌드 검색 중 원하는 방식으로 글감을 모읍니다. 글감을 골라 새 글로 넘깁니다.
++                웹 주소(URL), RSS(본인 NewsBlur 계정 구독 피드), Perplexity 실시간 트렌드 검색(설정에서 기본 Sonar · Search API · 선택 모델 방식 선택 가능) 중 원하는 방식으로 글감을 모읍니다. 글감을 골라 새 글로 넘깁니다.
+               </p>
+             </div>
+             <div className="mt-3 pt-2 border-t border-[#1f2433] text-[11px] text-pink-400 font-medium">
+diff --git a/insta_auto_poster/src/app/(dashboard)/settings/page.tsx b/insta_auto_poster/src/app/(dashboard)/settings/page.tsx
+index 69b26247d..791edfa2c 100644
+--- a/insta_auto_poster/src/app/(dashboard)/settings/page.tsx
++++ b/insta_auto_poster/src/app/(dashboard)/settings/page.tsx
+@@ -1,3 +1,4 @@
++import { Fragment } from "react";
+ import { requireUser } from "@/lib/auth";
+ import { createClient } from "@/lib/supabase/server";
+ import { getInstaAccountForUser } from "@/lib/instagram/memberAccount";
+@@ -15,6 +16,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
+ import { memberSchedulerState } from "@/lib/posts/memberScheduler";
+ import { SchedulerModePicker } from "@/components/settings/SchedulerModePicker";
+ import { PhotoKeyCheckButton } from "@/components/settings/PhotoKeyCheckButton";
++import { PerplexityPreference } from "@/components/settings/PerplexityPreference";
+ 
+ const AUTH_METHOD_LABELS: Record<string, string> = {
+   facebook_login: "Facebook 계정 연동",
+@@ -203,15 +205,19 @@ export default async function SettingsPage({
+             </div>
+             <div className="space-y-3">
+               {section.providers.map((provider) => (
+-                <ApiKeyRow
+-                  key={provider}
+-                  provider={provider}
+-                  label={PROVIDER_LABELS[provider]}
+-                  maskedValue={keyMap.has(provider) ? maskApiKey(keyMap.get(provider)!) : null}
+-                  helpUrl={PHOTO_KEY_HELP[provider]?.url}
+-                  helpLabel={PHOTO_KEY_HELP[provider]?.label}
+-                  guideId={guideFor(provider)}
+-                />
++                <Fragment key={provider}>
++                  <ApiKeyRow
++                    provider={provider}
++                    label={PROVIDER_LABELS[provider]}
++                    maskedValue={keyMap.has(provider) ? maskApiKey(keyMap.get(provider)!) : null}
++                    helpUrl={PHOTO_KEY_HELP[provider]?.url}
++                    helpLabel={PHOTO_KEY_HELP[provider]?.label}
++                    guideId={guideFor(provider)}
++                  />
++                  {provider === "perplexity" && <div id="perplexity-settings" className="scroll-mt-24">
++                    <PerplexityPreference key={user.id} userId={user.id} />
++                  </div>}
++                </Fragment>
+               ))}
+               {section.providers
+                 .filter((provider): provider is "pixabay" | "pexels" => (provider === "pixabay" || provider === "pexels") && keyMap.has(provider))
+diff --git a/insta_auto_poster/src/app/api/candidates/snapshot/route.ts b/insta_auto_poster/src/app/api/candidates/snapshot/route.ts
+new file mode 100644
+index 000000000..925d1020c
+--- /dev/null
++++ b/insta_auto_poster/src/app/api/candidates/snapshot/route.ts
+@@ -0,0 +1,73 @@
++import { NextResponse, type NextRequest } from "next/server";
++import { checkProgramAccessApi } from "@/lib/access";
++import { newsblurLogin, fetchNewsblurFeeds, type NewsblurFeedSummary } from "@/lib/ai/collector";
++import { getRegisteredProviders } from "@/lib/apiKeys";
++import { expectedMemberBlocked } from "@/lib/expectedMember";
++import { createClient } from "@/lib/supabase/server";
++import type { ApiKeyProvider, Database } from "@/types/database.types";
++
++export const dynamic = "force-dynamic";
++export const fetchCache = "force-no-store";
++
++type Candidate = Database["public"]["Tables"]["insta_candidates"]["Row"];
++export type CandidateSnapshot = {
++  candidates: Candidate[];
++  missingProviders: ApiKeyProvider[];
++  newsblur: { username: string | null; feeds: NewsblurFeedSummary[]; error: string | null };
++};
++
++const RESPONSE_HEADERS = { "Cache-Control": "private, no-store" };
++const REQUIRED_PROVIDERS = ["openai", "perplexity"] as const;
++
++function memberMismatch() {
++  return NextResponse.json({ code: "member_mismatch" }, { status: 409, headers: RESPONSE_HEADERS });
++}
++
++export async function GET(request: NextRequest) {
++  try {
++    const supabase = await createClient();
++    const { data: { user } } = await supabase.auth.getUser();
++    if (!user) return NextResponse.json({ code: "login_required" }, { status: 401, headers: RESPONSE_HEADERS });
++    if (expectedMemberBlocked(request, user.id, true)) return memberMismatch();
++
++    const access = await checkProgramAccessApi();
++    if (!access.allowed) {
++      return NextResponse.json({ error: access.error }, { status: access.status, headers: RESPONSE_HEADERS });
++    }
++    if (access.user.id !== user.id) return memberMismatch();
++
++    const [candidateResult, accountResult, providers] = await Promise.all([
++      supabase.from("insta_candidates")
++        .select("id,user_id,source_type,source_input,title,caption,hashtags,keywords,status,created_at,updated_at")
++        .eq("user_id", user.id)
++        .order("created_at", { ascending: false }),
++      supabase.from("newsblur_accounts").select("username,password").eq("user_id", user.id).maybeSingle(),
++      getRegisteredProviders(supabase, user.id),
++    ]);
++    if (candidateResult.error) throw candidateResult.error;
++
++    const account = accountResult.data;
++    const newsblur: CandidateSnapshot["newsblur"] = {
++      username: account?.username ?? null,
++      feeds: [],
++      error: accountResult.error ? "NewsBlur 연결 상태를 확인하지 못했습니다." : null,
++    };
++    if (account) {
++      try {
++        const cookie = await newsblurLogin(account.username, account.password);
++        newsblur.feeds = await fetchNewsblurFeeds(cookie);
++      } catch {
++        newsblur.error = "NewsBlur 구독 피드를 불러오지 못했습니다. 연결 상태를 확인해 주세요.";
++      }
++    }
++
++    const snapshot: CandidateSnapshot = {
++      candidates: candidateResult.data ?? [],
++      missingProviders: REQUIRED_PROVIDERS.filter((provider) => !providers.has(provider)),
++      newsblur,
++    };
++    return NextResponse.json(snapshot, { headers: RESPONSE_HEADERS });
++  } catch {
++    return NextResponse.json({ error: "게시글 주제를 불러오지 못했습니다." }, { status: 500, headers: RESPONSE_HEADERS });
++  }
++}
+diff --git a/insta_auto_poster/src/app/api/perplexity/models/route.ts b/insta_auto_poster/src/app/api/perplexity/models/route.ts
+new file mode 100644
+index 000000000..5154e5942
+--- /dev/null
++++ b/insta_auto_poster/src/app/api/perplexity/models/route.ts
+@@ -0,0 +1,52 @@
++import { NextResponse, type NextRequest } from 'next/server'
++import { MEMBER_MISMATCH_MESSAGE, expectedMemberBlocked } from '@/lib/expectedMember'
++import { checkProgramAccessApi } from '@/lib/access'
++import { resolveApiKey } from '@/lib/apiKeys'
++import { createClient } from '@/lib/supabase/server'
++import { PerplexityRequestError, perplexityHttpStatus } from '@/lib/perplexityErrors'
++
++export const dynamic = 'force-dynamic'
++export const fetchCache = 'force-no-store'
++
++const NO_STORE = { 'Cache-Control': 'private, no-store' }
++
++/**
++ * 회원 본인 Perplexity 키로 Orchestrator 모델 목록을 조회한다.
++ * 공식 문서: 목록은 「그 사용 등급이 부를 수 있는 모델」이며, 조직·프로젝트의 API 접근 설정이 실제 호출을 막을 수 있어 호출 보장은 아니다.
++ * 회원 키·응답은 저장·공유하지 않는다(서버 캐시 없음). 거절은 원문 없이 분류하고 원인을 단정하지 않는다.
++ */
++export async function GET(request: NextRequest) {
++  const access = await checkProgramAccessApi()
++  if (!access.allowed) {
++    return NextResponse.json({ error: access.error }, { status: access.status, headers: NO_STORE })
++  }
++  // 키를 찾기 전에 화면이 확인한 회원과 서버 인증 회원을 일치시킨다.
++  if (expectedMemberBlocked(request, access.user.id, true)) {
++    return NextResponse.json({ error: MEMBER_MISMATCH_MESSAGE, code: 'member_mismatch' }, { status: 409, headers: NO_STORE })
++  }
++  const key = await resolveApiKey(await createClient(), access.user.id, 'perplexity')
++  if (!key) {
++    return NextResponse.json({ error: 'Perplexity API 키를 먼저 등록해 주세요.', code: 'no_key' }, { status: 400, headers: NO_STORE })
++  }
++  try {
++    const response = await fetch('https://api.perplexity.ai/orchestrator/v1/models', {
++      method: 'GET',
++      headers: { Authorization: `Bearer ${key}` },
++      cache: 'no-store',
++      signal: AbortSignal.timeout(60_000),
++    })
++    if (!response.ok) {
++      const failure = new PerplexityRequestError(response.status, await response.text().catch(() => ''), 'orchestrator')
++      console.warn('[perplexity] 모델 목록 확인 실패', response.status, failure.code)
++      return NextResponse.json({ error: failure.message, code: failure.code }, { status: perplexityHttpStatus(failure.code), headers: NO_STORE })
++    }
++    const data = (await response.json()) as { data?: { id?: unknown }[] }
++    const models = (Array.isArray(data?.data) ? data.data : [])
++      .map((m) => m?.id)
++      .filter((id): id is string => typeof id === 'string')
++      .slice(0, 300)
++    return NextResponse.json({ models }, { headers: NO_STORE })
++  } catch {
++    return NextResponse.json({ error: 'Perplexity 모델 목록을 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.', code: 'upstream' }, { status: 502, headers: NO_STORE })
++  }
++}
+diff --git a/insta_auto_poster/src/components/candidates/CandidateCollector.tsx b/insta_auto_poster/src/components/candidates/CandidateCollector.tsx
+index 9066a5527..53b4945d6 100644
+--- a/insta_auto_poster/src/components/candidates/CandidateCollector.tsx
++++ b/insta_auto_poster/src/components/candidates/CandidateCollector.tsx
+@@ -1,6 +1,7 @@
+ "use client";
+ 
+-import { useActionState, useState } from "react";
++import { createContext, useActionState, useContext, useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
++import Link from "next/link";
+ import { Button } from "@/components/ui/Button";
+ import { Input } from "@/components/ui/Input";
+ import {
+@@ -15,6 +16,12 @@ import {
+   type SaveNewsblurAccountState,
+ } from "@/lib/actions/newsblurAccount";
+ import type { NewsblurFeedSummary } from "@/lib/ai/collector";
++import { EXPECTED_MEMBER_HEADER } from "@/lib/expectedMember";
++import type { MemberTicket } from "@/lib/memberScreenGate";
++import { clearCollectDraft, saveCollectDraft, takeCollectDraft } from "@/lib/perplexityCollectDraft";
++import { PERPLEXITY_MODE_INFO, validatePerplexitySetting } from "@/lib/perplexityModels";
++import { readSavedPerplexitySetting } from "@/lib/perplexitySetting";
++import { usePerplexityMember } from "@/lib/usePerplexityMember";
+ 
+ type Method = "http" | "rss" | "perplexity";
+ 
+@@ -26,6 +33,51 @@ const METHOD_LABELS: Record<Method, string> = {
+ 
+ const initialCollectState: CollectState = {};
+ const initialSaveState: SaveNewsblurAccountState = {};
++const SETTINGS_PATH = "/settings#perplexity-settings";
++const PERPLEXITY_SETTINGS_CODES = new Set(["no_key", "auth", "balance", "tier", "tier_or_balance", "forbidden", "model", "setting"]);
++
++type CandidateMember = {
++  ticket: MemberTicket;
++  isCurrent: (ticket: MemberTicket) => boolean;
++  reject: (ticket: MemberTicket) => void;
++};
++const MemberContext = createContext<CandidateMember | null>(null);
++
++export function useCandidateMember() {
++  return useContext(MemberContext);
++}
++
++function tabStorage() {
++  try { return window.sessionStorage; } catch { return null; }
++}
++
++export function CandidateMemberBoundary({ userId, children, className }: {
++  userId: string;
++  children: ReactNode;
++  className?: string;
++}) {
++  const { member, checked, isCurrent } = usePerplexityMember(userId);
++  const [rejected, setRejected] = useState<MemberTicket | null>(null);
++  const verified = member !== null && isCurrent(member);
++  const mismatched = checked && (!verified || rejected === member);
++  useEffect(() => {
++    if (mismatched) clearCollectDraft(tabStorage());
++  }, [mismatched]);
++
++  return (
++    <div className={className}>
++      {member && verified && !mismatched ? (
++        <MemberContext.Provider key={member.gen} value={{ ticket: member, isCurrent, reject: setRejected }}>
++          {children}
++        </MemberContext.Provider>
++      ) : (
++        <p role="status" className="text-sm text-slate-300">
++          {mismatched ? "로그인한 계정이 바뀌었습니다. 페이지를 새로고침해 주세요." : "계정을 확인하는 중입니다."}
++        </p>
++      )}
++    </div>
++  );
++}
+ 
+ interface CandidateCollectorProps {
+   newsblurConnected: boolean;
+@@ -41,6 +93,19 @@ export function CandidateCollector({
+   newsblurError,
+ }: CandidateCollectorProps) {
+   const [method, setMethod] = useState<Method>("http");
++  const [topic, setTopic] = useState("");
++  const identity = useCandidateMember();
++  const member = identity?.ticket;
++  const isCurrent = identity?.isCurrent;
++  useEffect(() => {
++    if (!member || !isCurrent?.(member)) return;
++    const draft = takeCollectDraft(tabStorage(), member.owner, Date.now());
++    if (draft) {
++      // eslint-disable-next-line react-hooks/set-state-in-effect -- Consume the tab draft once after browser authentication.
++      setMethod(draft.method);
++      setTopic(draft.topic);
++    }
++  }, [member, isCurrent]);
+ 
+   return (
+     <div className="rounded-lg border border-neutral-200 bg-white p-4">
+@@ -70,7 +135,9 @@ export function CandidateCollector({
+           loadError={newsblurError}
+         />
+       )}
+-      {method === "perplexity" && <PerplexityForm />}
++      {identity && <div hidden={method !== "perplexity"}>
++        <PerplexityForm identity={identity} topic={topic} setTopic={setTopic} />
++      </div>}
+     </div>
+   );
+ }
+@@ -115,7 +182,8 @@ function NewsblurForm({
+ }) {
+   const [state, formAction, isPending] = useActionState(collectFromRssAction, initialCollectState);
+   const [saveState, saveAction, isSaving] = useActionState(saveNewsblurAccountAction, initialSaveState);
+-  const [selectedFeed, setSelectedFeed] = useState<NewsblurFeedSummary | null>(feeds[0] ?? null);
++  const [selectedFeedId, setSelectedFeedId] = useState("");
++  const selectedFeed = feeds.find((feed) => feed.id === selectedFeedId) ?? feeds[0] ?? null;
+ 
+   if (!connected) {
+     return (
+@@ -165,7 +233,7 @@ function NewsblurForm({
+             <select
+               className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 outline-none focus:border-neutral-900"
+               value={selectedFeed?.id ?? ""}
+-              onChange={(e) => setSelectedFeed(feeds.find((f) => f.id === e.target.value) ?? null)}
++              onChange={(event) => setSelectedFeedId(event.target.value)}
+             >
+               {feeds.map((f) => (
+                 <option key={f.id} value={f.id}>
+@@ -186,19 +254,83 @@ function NewsblurForm({
+   );
+ }
+ 
+-function PerplexityForm() {
+-  const [state, formAction, isPending] = useActionState(collectFromPerplexityAction, initialCollectState);
++function PerplexityForm({ identity, topic, setTopic }: {
++  identity: CandidateMember;
++  topic: string;
++  setTopic: (topic: string) => void;
++}) {
++  const { ticket, isCurrent, reject } = identity;
++  const [state, setState] = useState(initialCollectState);
++  const [setting, setSetting] = useState(() => validatePerplexitySetting(readSavedPerplexitySetting(ticket.owner)));
++  const [isPending, startTransition] = useTransition();
++  const inFlight = useRef(false);
++
++  function saveDraftForSettings() {
++    if (!isCurrent(ticket)) return;
++    saveCollectDraft(tabStorage(), ticket.owner, { method: "perplexity", topic }, Date.now());
++  }
++
++  function handleSubmit(event: FormEvent<HTMLFormElement>) {
++    event.preventDefault();
++    if (!isCurrent(ticket) || !topic.trim() || inFlight.current) return;
++    const saved = readSavedPerplexitySetting(ticket.owner);
++    const selection = validatePerplexitySetting(saved);
++    setSetting(selection);
++    if (!selection.ok) {
++      setState({ error: selection.error, code: "setting" });
++      return;
++    }
++    const data = new FormData();
++    data.set("topic", topic);
++    data.set(EXPECTED_MEMBER_HEADER, ticket.owner);
++    if (saved !== null) data.set("perplexitySetting", JSON.stringify(saved));
++    inFlight.current = true;
++    setState(initialCollectState);
++    startTransition(async () => {
++      try {
++        const result = await collectFromPerplexityAction(initialCollectState, data);
++        if (!isCurrent(ticket)) return;
++        if (result.code === "member_mismatch") {
++          reject(ticket);
++          return;
++        }
++        if (result.success) {
++          clearCollectDraft(tabStorage());
++          setTopic("");
++        }
++        setState(result);
++      } catch {
++        if (isCurrent(ticket)) {
++          setState({ error: "게시글 주제 수집 결과를 확인하지 못했습니다. 다시 실행하기 전에 후보 목록을 확인해 주세요." });
++        }
++      } finally {
++        inFlight.current = false;
++      }
++    });
++  }
+ 
+   return (
+-    <form action={formAction} className="space-y-3">
++    <form onSubmit={handleSubmit} className="space-y-3">
+       <div>
+-        <label className="mb-1 block text-sm font-medium text-neutral-700">시드 주제</label>
+-        <Input name="topic" required placeholder="예: 다이어트 보조제" />
++        <label htmlFor="perplexity-topic" className="mb-1 block text-sm font-medium text-neutral-700">시드 주제</label>
++        <Input id="perplexity-topic" name="topic" required value={topic} onChange={(event) => setTopic(event.target.value)} placeholder="예: 다이어트 보조제" />
+       </div>
++      <p className="text-xs text-neutral-600">
++        {setting.ok ? PERPLEXITY_MODE_INFO[setting.mode].label : setting.error}
++        {setting.ok && setting.mode === "search_model" && ` · ${setting.model}`}
++        {" "}<Link href={SETTINGS_PATH} onClick={saveDraftForSettings} className="font-semibold underline">설정에서 변경</Link>
++      </p>
+       <Button type="submit" disabled={isPending}>
+         {isPending ? "검색 중..." : "현재 트렌딩 앵글로 게시글 주제 생성"}
+       </Button>
+-      <ResultMessage state={state} />
++      <div role="status">
++        <ResultMessage state={state} />
++        {state.code && PERPLEXITY_SETTINGS_CODES.has(state.code) && (
++          <Link href={SETTINGS_PATH} onClick={saveDraftForSettings} className="text-xs font-semibold text-red-700 underline">
++            설정에서 Perplexity 확인하기
++          </Link>
++        )}
++      </div>
+     </form>
+   );
+ }
+diff --git a/insta_auto_poster/src/components/candidates/CandidatesScreen.tsx b/insta_auto_poster/src/components/candidates/CandidatesScreen.tsx
+new file mode 100644
+index 000000000..f67e5e388
+--- /dev/null
++++ b/insta_auto_poster/src/components/candidates/CandidatesScreen.tsx
+@@ -0,0 +1,137 @@
++"use client";
++
++import { useEffect, useState } from "react";
++import Link from "next/link";
++import type { CandidateSnapshot } from "@/app/api/candidates/snapshot/route";
++import { PROVIDER_LABELS } from "@/lib/apiKeyLabels";
++import { EXPECTED_MEMBER_HEADER } from "@/lib/expectedMember";
++import type { InstaSourceType } from "@/types/database.types";
++import { CandidateCollector, CandidateMemberBoundary, useCandidateMember } from "./CandidateCollector";
++import { CandidateList } from "./CandidateList";
++
++const SOURCE_LABELS: Record<InstaSourceType, string> = {
++  http: "HTTP",
++  rss: "RSS",
++  perplexity: "Perplexity",
++};
++
++export function CandidatesScreen({ userId, revision }: { userId: string; revision: string }) {
++  return (
++    <CandidateMemberBoundary key={userId} userId={userId} className="mx-auto max-w-4xl space-y-6">
++      <CandidatesContent revision={revision} />
++    </CandidateMemberBoundary>
++  );
++}
++
++function CandidatesContent({ revision }: { revision: string }) {
++  const identity = useCandidateMember();
++  const member = identity?.ticket;
++  const isCurrent = identity?.isCurrent;
++  const reject = identity?.reject;
++  const [snapshot, setSnapshot] = useState<CandidateSnapshot | null>(null);
++  const [error, setError] = useState<string | null>(null);
++  const [retry, setRetry] = useState(0);
++
++  useEffect(() => {
++    if (!member || !isCurrent || !reject || !isCurrent(member)) return;
++    const controller = new AbortController();
++    const current = () => !controller.signal.aborted && isCurrent(member);
++
++    const load = async () => {
++      try {
++        const response = await fetch("/api/candidates/snapshot", {
++          cache: "no-store",
++          headers: { [EXPECTED_MEMBER_HEADER]: member.owner },
++          signal: controller.signal,
++        });
++        if (!current()) return;
++        if (response.status === 401 || response.status === 409) {
++          reject(member);
++          return;
++        }
++        if (response.status === 403) {
++          setSnapshot(null);
++          setError("이 프로그램의 이용 권한을 확인해 주세요.");
++          return;
++        }
++        if (!response.ok) throw new Error("Candidate snapshot unavailable");
++        const data = await response.json() as CandidateSnapshot;
++        if (current()) {
++          setSnapshot(data);
++          setError(null);
++        }
++      } catch {
++        if (current()) setError("게시글 주제를 불러오지 못했습니다.");
++      }
++    };
++
++    void load();
++    return () => controller.abort();
++  }, [member, isCurrent, reject, revision, retry]);
++
++  const feedback = error && (
++    <div role="status" className="text-sm text-slate-300">
++      {error}{" "}
++      <button type="button" className="font-semibold underline" onClick={() => { setError(null); setRetry((value) => value + 1); }}>
++        다시 불러오기
++      </button>
++    </div>
++  );
++  if (!snapshot) return feedback ?? <p role="status" className="text-sm text-slate-300">게시글 주제를 불러오는 중입니다.</p>;
++
++  const { candidates, missingProviders, newsblur } = snapshot;
++  const sourceCounts: Record<InstaSourceType, number> = { http: 0, rss: 0, perplexity: 0 };
++  for (const candidate of candidates) sourceCounts[candidate.source_type] += 1;
++
++  return (
++    <>
++      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-pink-500/30 bg-gradient-to-r from-[#131822] via-[#1a1424] to-[#131822] p-6 shadow-[0_4px_25px_rgba(225,48,108,0.15)] relative overflow-hidden">
++        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-amber-500 via-rose-500 to-purple-600" />
++        <div className="flex items-center gap-3">
++          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-[#833AB4] via-[#FD1D1D] to-[#FCB045] text-lg shadow-[0_4px_12px_rgba(225,48,108,0.4)] ring-2 ring-pink-500/30">
++            📰
++          </span>
++          <div>
++            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">게시글 주제 수집</h1>
++            <p className="mt-1 text-xs text-slate-300">
++              HTTP(특정 URL), RSS(구독 피드), Perplexity(실시간 트렌드 검색)를 통해 인스타그램에 올릴 주제를 발굴합니다.
++            </p>
++          </div>
++        </div>
++        <Link href="/posts/new" className="btn-3d-insta-sunset px-4 py-2 text-xs text-white">
++          <span>수집 없이 바로 글쓰기 →</span>
++        </Link>
++      </div>
++
++      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
++        {(Object.keys(sourceCounts) as InstaSourceType[]).map((type) => (
++          <div key={type} className="rounded-xl border border-pink-500/20 bg-[#131822] p-4.5 shadow-sm">
++            <div className="text-2xl font-black text-white">{sourceCounts[type]}<span className="text-xs font-normal text-slate-400 ml-1">건</span></div>
++            <div className="mt-1 text-xs font-semibold text-pink-400">{SOURCE_LABELS[type]} 레이더 수집</div>
++          </div>
++        ))}
++      </div>
++
++      {missingProviders.length > 0 && (
++        <div className="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800">
++          <span className="font-medium">{missingProviders.map((provider) => PROVIDER_LABELS[provider]).join(", ")}</span> API 키가 등록되어 있지 않습니다. 이 페이지의 AI 생성
++          기능을 쓰려면 본인의 API 키를 먼저 등록해야 합니다.{" "}
++          <Link href="/settings" className="font-medium underline">API 키 설정하러 가기</Link>
++        </div>
++      )}
++
++      <div className="mb-8">
++        <CandidateCollector
++          newsblurConnected={newsblur.username !== null}
++          newsblurUsername={newsblur.username}
++          newsblurFeeds={newsblur.feeds}
++          newsblurError={newsblur.error}
++        />
++      </div>
++
++      <h2 className="mb-3 text-lg font-medium text-neutral-900">수집된 게시글 주제</h2>
++      {feedback}
++      <CandidateList candidates={candidates} />
++    </>
++  );
++}
+diff --git a/insta_auto_poster/src/components/settings/PerplexityPreference.tsx b/insta_auto_poster/src/components/settings/PerplexityPreference.tsx
+new file mode 100644
+index 000000000..9711b3063
+--- /dev/null
++++ b/insta_auto_poster/src/components/settings/PerplexityPreference.tsx
+@@ -0,0 +1,188 @@
++'use client'
++
++// 설정 화면 Perplexity 카드의 웹 수동 검색 방식·모델 선택.
++// 고른 값은 이 브라우저에만 기억한다(DB 변경 없음). 저장 설정이 없으면 지금 Sonar 그대로.
++// 모델 목록 확인은 회원이 버튼을 누를 때만 한 번(회원 본인 키). 거절돼도 원인을 단정하지 않고 검색만으로 계속할 길을 보여 준다.
++import { useEffect, useRef, useState } from 'react'
++import type { MemberTicket } from '@/lib/memberScreenGate'
++import { usePerplexityMember } from '@/lib/usePerplexityMember'
++import { EXPECTED_MEMBER_HEADER } from '@/lib/expectedMember'
++import {
++  PERPLEXITY_ACCESS_NOTICE,
++  PERPLEXITY_MODE_INFO,
++  PERPLEXITY_MODELS_CHECKED,
++  PERPLEXITY_MODES,
++  findPerplexityModel,
++  groupPerplexityModels,
++  perplexityModelLabel,
++  validatePerplexitySetting,
++  type PerplexityMode,
++} from '@/lib/perplexityModels'
++import { readSavedPerplexitySetting, savePerplexitySetting, type PerplexitySettingSaveResult } from '@/lib/perplexitySetting'
++
++type CheckState =
++  | { kind: 'idle' }
++  | { kind: 'loading' }
++  | { kind: 'done'; models: Set<string> }
++  | { kind: 'error'; message: string }
++
++export function PerplexityPreference({ userId }: { userId: string }) {
++  const { member, isCurrent } = usePerplexityMember(userId)
++  const [rejected, setRejected] = useState<MemberTicket | null>(null)
++  if (!member || !isCurrent(member) || rejected === member) return null
++  return <PerplexityOptions key={member.gen} userId={userId} isCurrent={() => isCurrent(member)} rejectMember={() => setRejected(member)} />
++}
++
++function PerplexityOptions({ userId, isCurrent, rejectMember }: { userId: string; isCurrent: () => boolean; rejectMember: () => void }) {
++  const [mode, setMode] = useState<PerplexityMode>('sonar')
++  const [model, setModel] = useState('')
++  const [savedError, setSavedError] = useState<string | null>(null)
++  const [notice, setNotice] = useState<PerplexitySettingSaveResult | null>(null)
++  const [check, setCheck] = useState<CheckState>({ kind: 'idle' })
++  const checking = useRef(false)
++
++  useEffect(() => {
++    const saved = readSavedPerplexitySetting(userId)
++    const result = validatePerplexitySetting(saved)
++    /* eslint-disable react-hooks/set-state-in-effect -- 브라우저 저장값 초기 반영 */
++    setMode('sonar')
++    setModel('')
++    setSavedError(null)
++    setNotice(null)
++    setCheck({ kind: 'idle' })
++    if (result.ok) {
++      setMode(result.mode)
++      if (result.mode === 'search_model') setModel(result.model)
++    } else {
++      setSavedError(`${result.error} (저장된 값을 사용하지 않고 있습니다)`)
++    }
++    /* eslint-enable react-hooks/set-state-in-effect */
++  }, [userId])
++
++  function save(nextMode: PerplexityMode, nextModel: string) {
++    if (!isCurrent()) return
++    setMode(nextMode)
++    setModel(nextModel)
++    if (nextMode === 'search_model' && !nextModel) {
++      setNotice(null)
++      return // 모델을 고르기 전에는 저장하지 않는다(이전 저장값 유지).
++    }
++    const result = savePerplexitySetting(userId, nextMode === 'search_model' ? { mode: nextMode, model: nextModel } : { mode: nextMode })
++    setNotice(result)
++    if (result === 'saved') setSavedError(null)
++  }
++
++  async function checkModels() {
++    if (!isCurrent() || checking.current) return
++    checking.current = true
++    setCheck({ kind: 'loading' })
++    try {
++      const res = await fetch('/api/perplexity/models', { cache: 'no-store', headers: { [EXPECTED_MEMBER_HEADER]: userId } })
++      const data = (await res.json().catch(() => ({}))) as { models?: unknown; error?: unknown; code?: unknown }
++      if (!isCurrent()) return
++      if (!res.ok) {
++        if (data.code === 'member_mismatch') {
++          rejectMember()
++          return
++        }
++        setCheck({ kind: 'error', message: typeof data.error === 'string' ? data.error : `모델 목록을 확인하지 못했습니다(${res.status}).` })
++        return
++      }
++      const models = Array.isArray(data.models) ? data.models.filter((x): x is string => typeof x === 'string') : []
++      setCheck({ kind: 'done', models: new Set(models) })
++    } catch {
++      if (!isCurrent()) return
++      setCheck({ kind: 'error', message: '모델 목록을 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.' })
++    } finally {
++      checking.current = false
++    }
++  }
++
++  const listed = check.kind === 'done' ? check.models : null
++  const emptyList = listed !== null && listed.size === 0
++  const chosen = findPerplexityModel(model)
++  const selectClass =
++    'min-w-0 flex-1 rounded-lg border border-[#262c3d] bg-[#0d0f17] px-3 py-2 text-xs font-semibold text-slate-100 focus:outline-none focus:border-blue-500'
++
++  return (
++    <div className="flex flex-col gap-2 pt-2 border-t border-[#262c3d]">
++      <label className="flex flex-wrap items-center gap-2">
++        <span className="w-24 shrink-0 text-xs font-bold text-slate-300">수동 글감 검색 방식</span>
++        <select value={mode} onChange={(e) => save(e.target.value as PerplexityMode, model)} className={selectClass}>
++          {PERPLEXITY_MODES.map((m) => (
++            <option key={m} value={m}>
++              {PERPLEXITY_MODE_INFO[m].label}
++            </option>
++          ))}
++        </select>
++      </label>
++      <p className="text-[11px] text-slate-300">💰 {PERPLEXITY_MODE_INFO[mode].cost}</p>
++
++      {mode === 'search_model' && (
++        <>
++          <label className="flex flex-wrap items-center gap-2">
++            <span className="w-24 shrink-0 text-xs font-bold text-slate-300">정리 모델</span>
++            <select value={model} onChange={(e) => save('search_model', e.target.value)} className={selectClass}>
++              <option value="">모델을 선택해 주세요</option>
++              {groupPerplexityModels().map((g) => (
++                <optgroup key={g.key} label={g.label}>
++                  {g.models.map((m) => (
++                    <option key={m.id} value={m.id}>
++                      {perplexityModelLabel(m)} · {m.price}
++                      {listed && listed.size > 0 ? (listed.has(m.id) ? ' · 이 키 목록에 있음' : ' · 이 키 목록에 없음') : ''}
++                    </option>
++                  ))}
++                </optgroup>
++              ))}
++            </select>
++          </label>
++          {chosen && <p className="text-[11px] text-slate-300">선택 모델 요금(100만 토큰당): {chosen.price}</p>}
++          {chosen && listed && listed.size > 0 && !listed.has(chosen.id) && (
++            <p className="text-[11px] font-semibold text-amber-300">
++              ⚠️ 이 모델은 이 키의 모델 목록에 없습니다. 지금 등급으로는 부를 수 없을 가능성이 큽니다 — 다른 모델이나 검색만으로 바꾸는 것을 권합니다.
++            </p>
++          )}
++          <div className="flex flex-wrap items-center gap-2">
++            <button
++              type="button"
++              onClick={checkModels}
++              disabled={check.kind === 'loading'}
++              className="text-xs font-semibold text-blue-300 px-2.5 py-1 rounded-md border border-blue-500/40 hover:bg-blue-500/10 disabled:opacity-50"
++            >
++              {check.kind === 'loading' ? '확인 중…' : '내 키로 사용 가능 모델 확인'}
++            </button>
++            {listed && listed.size > 0 && <span className="text-[11px] text-emerald-300">✓ 이 키의 등급으로 부를 수 있는 모델 {listed.size}개를 확인했습니다.</span>}
++          </div>
++          {(check.kind === 'error' || emptyList) && (
++            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
++              <p className="font-semibold">{check.kind === 'error' ? check.message : '이 키로 확인된 모델이 없습니다.'}</p>
++              <p className="mt-1">
++                원인은 단정할 수 없습니다(사용 등급·크레딧·조직 또는 프로젝트의 API 접근 설정 중 하나일 수 있습니다). Perplexity 설정을 확인하거나, 모델 없이 검색만으로 계속할 수 있습니다.
++              </p>
++              <button
++                type="button"
++                onClick={() => save('search', model)}
++                className="mt-1.5 font-semibold text-blue-200 underline"
++              >
++                검색만으로 바꾸기
++              </button>
++            </div>
++          )}
++          <p className="text-[11px] text-slate-400">
++            ℹ️ {PERPLEXITY_ACCESS_NOTICE} 모델 목록 확인 자체의 요금은 공식 문서에 표시가 없습니다. (모델 표 기준일 {PERPLEXITY_MODELS_CHECKED})
++          </p>
++        </>
++      )}
++
++      {savedError && <p className="text-[11px] font-semibold text-rose-300">⚠️ {savedError}</p>}
++      <p className="text-[11px] text-slate-400">
++        {notice === 'saved' && <span className="font-semibold text-emerald-300">✓ 저장했습니다. </span>}
++        {notice === 'failed' && (
++          <span className="font-semibold text-rose-300">⚠️ 이 브라우저에 저장하지 못했습니다(저장 차단·시크릿 창). 글감 수집은 지금 방식으로 동작합니다. </span>
++        )}
++        {notice === 'invalid' && <span className="font-semibold text-rose-300">⚠️ 설정을 저장하지 못했습니다. 다시 선택해 주세요. </span>}
++        글감 수집 화면의 Perplexity 검색이 이 방식으로 동작합니다. 자동으로 다른 모델로 바꾸거나 다시 시도하지 않습니다.
++      </p>
++    </div>
++  )
++}
+diff --git a/insta_auto_poster/src/lib/actions/candidates.ts b/insta_auto_poster/src/lib/actions/candidates.ts
+index c63766afc..60a06b667 100644
+--- a/insta_auto_poster/src/lib/actions/candidates.ts
++++ b/insta_auto_poster/src/lib/actions/candidates.ts
+@@ -17,11 +17,15 @@ import {
+   type InstaCandidateDraft,
+ } from "@/lib/ai/collector";
+ import type { InstaSourceType } from "@/types/database.types";
++import { EXPECTED_MEMBER_HEADER, MEMBER_MISMATCH_MESSAGE } from "@/lib/expectedMember";
++import { isPerplexityRequestError, type PerplexityErrorCode } from "@/lib/perplexityErrors";
++import { validatePerplexitySetting } from "@/lib/perplexityModels";
+ 
+ export interface CollectState {
+   error?: string;
+   success?: boolean;
+   count?: number;
++  code?: PerplexityErrorCode | "member_mismatch" | "no_key";
+ }
+ 
+ async function insertCandidates(
+@@ -155,20 +159,37 @@ export async function collectFromPerplexityAction(
+   formData: FormData,
+ ): Promise<CollectState> {
+   const user = await requireProgramAccess();
++  const expectedMember = formData.get(EXPECTED_MEMBER_HEADER);
++  if (typeof expectedMember !== "string" || expectedMember.trim() !== user.id) {
++    return { error: MEMBER_MISMATCH_MESSAGE, code: "member_mismatch" };
++  }
+   const topic = String(formData.get("topic") ?? "").trim();
+   if (!topic) return { error: "주제를 입력해주세요." };
+ 
++  const submitted = formData.get("perplexitySetting");
++  let saved: unknown = null;
++  if (submitted !== null) {
++    const invalidSetting = { error: "Perplexity 검색 방식 설정을 확인해 주세요.", code: "setting" } as const;
++    if (typeof submitted !== "string" || submitted.length > 1000) return invalidSetting;
++    try { saved = JSON.parse(submitted); } catch { return invalidSetting; }
++  }
++  const setting = validatePerplexitySetting(saved);
++  if (!setting.ok) return { error: setting.error, code: "setting" };
++
+   try {
+     const supabase = await createClient();
+     const perplexityKey = await resolveApiKey(supabase, user.id, "perplexity");
+     const openaiKey = await resolveApiKey(supabase, user.id, "openai");
+-    const trendText = await searchPerplexityTrending(topic, perplexityKey ?? "");
+-    const drafts = await structureInstaCandidates({ rawText: trendText, maxItems: 3, apiKey: openaiKey ?? "" });
++    if (!perplexityKey) return { error: "설정에서 본인의 Perplexity API 키를 등록해 주세요.", code: "no_key" };
++    if (!openaiKey) return { error: "게시글 주제를 정리하려면 본인의 OpenAI API 키가 필요합니다. 설정에서 등록해 주세요.", code: "no_key" };
++    const trendText = await searchPerplexityTrending(topic, perplexityKey, setting);
++    const drafts = await structureInstaCandidates({ rawText: trendText, maxItems: 3, apiKey: openaiKey });
+     await insertCandidates(supabase, user.id, "perplexity", topic, drafts);
+     revalidatePath("/candidates");
+     return { success: true, count: drafts.length };
+   } catch (err) {
+-    return { error: err instanceof Error ? err.message : "알 수 없는 오류가 발생했습니다." };
++    if (isPerplexityRequestError(err)) return { error: err.message, code: err.code };
++    return { error: "게시글 주제 수집 결과를 확인하지 못했습니다. 다시 실행하기 전에 후보 목록을 확인해 주세요." };
+   }
+ }
+ 
+diff --git a/insta_auto_poster/src/lib/ai/collector.ts b/insta_auto_poster/src/lib/ai/collector.ts
+index cc69d7945..10db27346 100644
+--- a/insta_auto_poster/src/lib/ai/collector.ts
++++ b/insta_auto_poster/src/lib/ai/collector.ts
+@@ -1,6 +1,8 @@
+ import "server-only";
+ import * as cheerio from "cheerio";
+ import { ensureParagraphBreaks } from "./formatContent";
++import { PerplexityRequestError, perplexitySettingError, type PerplexityErrorContext } from "@/lib/perplexityErrors";
++import { validatePerplexityModel } from "@/lib/perplexityModels";
+ 
+ // docs/PLATFORM_PATTERNS.md §2 "AI 콘텐츠 3종 수집 패턴"을 그대로 재사용한다
+ // (shots/threads와 구조 100%, 프롬프트만 인스타그램 캡션 규격에 맞춤).
+@@ -268,39 +270,99 @@ const PERPLEXITY_SYSTEM_PROMPT = `당신은 최근 72시간 이내 한국어권
+ - 왜 지금 화제인지
+ 를 정리해서 알려주세요. 확인되지 않은 내용을 지어내지 마세요.`;
+ 
+-/** Perplexity 방식: 주어진 시드 주제로 현재 트렌딩 앵글을 검색한다. */
+-export async function searchPerplexityTrending(topic: string, apiKey: string): Promise<string> {
+-  if (!apiKey) {
+-    throw new Error("Perplexity API 키가 없습니다. 설정 > API 키 설정에서 본인의 Perplexity API 키를 등록해주세요.");
+-  }
+-
+-  const response = await fetch("https://api.perplexity.ai/chat/completions", {
++function requestPerplexity(path: string, apiKey: string, body: unknown) {
++  return fetch(`https://api.perplexity.ai${path}`, {
+     method: "POST",
+     headers: {
+       "Content-Type": "application/json",
+       Authorization: `Bearer ${apiKey}`,
+     },
+-    body: JSON.stringify({
+-      model: "sonar-pro",
++    body: JSON.stringify(body),
++  });
++}
++
++function requestSonar(topic: string, apiKey: string) {
++  return requestPerplexity("/chat/completions", apiKey, {
++    model: "sonar-pro",
++    messages: [
++      { role: "system", content: PERPLEXITY_SYSTEM_PROMPT },
++      { role: "user", content: `주제: ${topic}` },
++    ],
++    temperature: 0.3,
++  });
++}
++
++type ManualSetting = { mode: "sonar" | "search" } | { mode: "search_model"; model: string };
++type Completion = { choices?: { message?: { content?: unknown } }[] };
++type SearchResult = { title?: unknown; url?: unknown; snippet?: unknown; date?: unknown };
++
++function emptyManualResponse(message: string, context: PerplexityErrorContext) {
++  const error = new PerplexityRequestError(502, "", context);
++  error.message = message;
++  return error;
++}
++
++async function manualResponse<T>(responsePromise: Promise<Response>, context: PerplexityErrorContext): Promise<T> {
++  try {
++    const response = await responsePromise;
++    if (!response.ok) {
++      throw new PerplexityRequestError(response.status, await response.text().catch(() => ""), context);
++    }
++    return await response.json() as T;
++  } catch (error) {
++    if (error instanceof PerplexityRequestError) throw error;
++    throw new PerplexityRequestError(502, "", context);
++  }
++}
++
++async function manualSources(topic: string, apiKey: string) {
++  const data = await manualResponse<{ results?: SearchResult[] }>(requestPerplexity("/search", apiKey, {
++    query: topic, max_results: 10, search_recency_filter: "week",
++  }), "sonar");
++  const results = (Array.isArray(data?.results) ? data.results : []).filter(
++    (result): result is SearchResult & { title: string; url: string } =>
++      typeof result?.title === "string" && typeof result?.url === "string",
++  ).slice(0, 10);
++  if (!results.length) {
++    throw emptyManualResponse("Perplexity 검색 결과가 없습니다. 다른 주제로 다시 시도해 주세요.", "sonar");
++  }
++  const lines = results.map((result, index) => {
++    const date = typeof result.date === "string" && result.date ? ` (${result.date})` : "";
++    const snippet = typeof result.snippet === "string" ? result.snippet.slice(0, 600) : "";
++    return `[${index + 1}] ${result.title}${date}\n출처: ${result.url}\n${snippet}`;
++  });
++  return `주제: ${topic}\n\n최근 검색 자료:\n${lines.join("\n\n")}`;
++}
++
++/** 회원이 화면에서 실행하는 Perplexity 수집이다. */
++export async function searchPerplexityTrending(
++  topic: string, apiKey: string, setting: ManualSetting = { mode: "sonar" },
++): Promise<string> {
++  if (setting.mode === "search") return manualSources(topic, apiKey);
++  let response: Promise<Response>;
++  let context: PerplexityErrorContext = "sonar";
++  if (setting.mode === "search_model") {
++    const model = validatePerplexityModel(setting.model);
++    if (!model.ok) throw perplexitySettingError(model.error);
++    const sources = await manualSources(topic, apiKey);
++    context = "orchestrator";
++    response = requestPerplexity("/orchestrator/v1/chat/completions", apiKey, {
++      model: setting.model.trim(),
+       messages: [
+         { role: "system", content: PERPLEXITY_SYSTEM_PROMPT },
+-        { role: "user", content: `주제: ${topic}` },
++        { role: "user", content: `${sources}\n\n위 검색 자료만 근거로 정리하세요.` },
+       ],
+       temperature: 0.3,
+-    }),
+-  });
+-
+-  if (!response.ok) {
+-    const errorBody = await response.text();
+-    throw new Error(`Perplexity 검색 요청이 실패했습니다. (${response.status}) ${errorBody}`);
++    });
++  } else {
++    response = requestSonar(topic, apiKey);
+   }
+-
+-  const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
+-  const content = data.choices?.[0]?.message?.content?.trim();
+-  if (!content) {
+-    throw new Error("Perplexity가 빈 응답을 반환했습니다.");
++  const data = await manualResponse<Completion>(response, context);
++  const content = data?.choices?.[0]?.message?.content;
++  if (typeof content !== "string" || !content.trim()) {
++    throw emptyManualResponse("Perplexity가 빈 응답을 반환했습니다. 다른 주제로 다시 시도해 주세요.", context);
+   }
+-  return content;
++  return content.trim();
+ }
+ 
+ // Make 카드뉴스 시나리오의 캡션 규격(900~1400자, 6~7문단)에 맞춰 후보 콘텐츠 자체를
+diff --git a/insta_auto_poster/src/lib/expectedMember.ts b/insta_auto_poster/src/lib/expectedMember.ts
+new file mode 100644
+index 000000000..d4e66e1d5
+--- /dev/null
++++ b/insta_auto_poster/src/lib/expectedMember.ts
+@@ -0,0 +1,24 @@
++// 2026-11-26 (CC-BLOG-01, Master msg_e93e638ed8fa): 화면이 확인한 회원과 서버 인증 회원이 같은지 확인한다.
++// 브라우저가 회원을 확인한 뒤 로그인 쿠키가 바뀌면, 서버가 새 회원의 키에 이전 화면의 설정을 쓸 수 있어 키 조회·외부 호출 전에 막는다.
++// 식별자는 요청 머리글로만 받고(주소·본문 아님) 응답·로그에 남기지 않는다. 실행 시점 import 없음.
++
++export const EXPECTED_MEMBER_HEADER = 'x-expected-member'
++export const MEMBER_MISMATCH_MESSAGE = '로그인한 계정이 바뀌었습니다. 화면을 새로고침한 뒤 다시 시도해 주세요. 입력한 내용은 그대로 남아 있습니다.'
++
++type HeaderSource = { headers?: { get(name: string): string | null } | null } | null | undefined
++
++/**
++ * required=true: 기대 회원이 없거나 다르면 막는다(비용이 달라지는 새 방식·새 경로).
++ * required=false: 기대 회원을 보냈을 때만 비교한다(예전 화면의 Sonar 호출 호환).
++ */
++export function expectedMemberBlocked(request: HeaderSource, userId: string, required: boolean): boolean {
++  let expected: string | null = null
++  try {
++    expected = request?.headers?.get(EXPECTED_MEMBER_HEADER) ?? null
++  } catch {
++    expected = null
++  }
++  const value = typeof expected === 'string' ? expected.trim() : ''
++  if (!value) return required
++  return value !== userId
++}
+diff --git a/insta_auto_poster/src/lib/memberScreenGate.ts b/insta_auto_poster/src/lib/memberScreenGate.ts
+new file mode 100644
+index 000000000..e27a49a3c
+--- /dev/null
++++ b/insta_auto_poster/src/lib/memberScreenGate.ts
+@@ -0,0 +1,91 @@
++// 2026-11-26 (CC-BLOG-01, Master msg_0250056eceab · msg_b1eef0fe9d9c): 열려 있는 화면의 「주인 회원」을 추적한다.
++// - first: 처음 확인된 회원 / keep: 같은 회원(토큰 갱신 등)·이미 처리한 로그아웃 — 화면·초안 유지
++// - switch: 실제로 다른 회원 / logout: 알던 회원이 사라짐 — 화면 초기화
++// - anonymous: 아직 아는 회원이 없고 로그인한 사용자도 없음 — 로그인 화면으로(이전 자료 표시 없음)
++// 처음 getUser 조회는 beginInitial()로 시작 표를 받고, 결과가 오면 acceptInitial()로 대조한다.
++// 그사이 인증 이벤트가 하나라도 왔으면 'stale' — 늦은 결과(회원·로그인 이동 모두)를 버리고 이벤트 쪽 결정을 따른다.
++// 비동기 작업은 시작할 때 ticket()을 받아 두고, 끝났을 때 isCurrent(ticket)가 참일 때만 화면에 반영한다. 실행 시점 import 없음.
++
++export type MemberAuthDecision = 'first' | 'keep' | 'switch' | 'logout' | 'anonymous'
++export type MemberInitialDecision = MemberAuthDecision | 'stale'
++export interface MemberTicket { gen: number; owner: string }
++export interface MemberInitialToken { events: number }
++export interface MemberPlan { reset: boolean; redirect: boolean; enter: string | null }
++
++export function createMemberScreenGate() {
++  let owner: string | null = null
++  let displayed: string | null = null
++  let generation = 0
++  let events = 0
++  let decided = false
++
++  function decide(userId: string | null | undefined): MemberAuthDecision {
++    const id = typeof userId === 'string' && userId ? userId : null
++    if (!id) {
++      if (owner === null) {
++        if (decided) return 'keep'
++        decided = true
++        return 'anonymous'
++      }
++      owner = null
++      generation += 1
++      return 'logout'
++    }
++    decided = true
++    if (owner === null) {
++      owner = id
++      generation += 1
++      return 'first'
++    }
++    if (owner === id) return 'keep'
++    owner = id
++    generation += 1
++    return 'switch'
++  }
++
++  return {
++    owner: () => owner,
++    /** 인증 상태 변경 이벤트(구독 콜백). 진행 중인 초기 조회 결과를 무효로 만든다. */
++    onAuthChange(_event: string, userId: string | null | undefined): MemberAuthDecision {
++      events += 1
++      return decide(userId)
++    },
++    /** 처음 getUser 조회를 시작할 때 받는 표. */
++    beginInitial(): MemberInitialToken {
++      return { events }
++    },
++    /** 처음 getUser 결과. 시작 뒤 인증 이벤트가 있었으면 'stale'(결과·로그인 이동 모두 버림). */
++    acceptInitial(token: MemberInitialToken, userId: string | null | undefined): MemberInitialDecision {
++      if (token.events !== events) return 'stale'
++      return decide(userId)
++    },
++    ticket(): MemberTicket | null {
++      return owner ? { gen: generation, owner } : null
++    },
++    /** 화면에 실제로 그려진(그리기 시작한) 회원. 초기화하면 null. — Master msg_7c0e0a98edba */
++    markDisplayed(id: string | null) {
++      displayed = id
++    },
++    displayed: () => displayed,
++    /**
++     * 뒤로 미룬 인증 처리의 실행 계획. 초기화 책임은 로그인 이동 여부와 분리한다:
++     * 화면에 그려진 회원이 지금 확인된 회원(또는 들어갈 회원)과 다르면 무조건 먼저 초기화.
++     * 로그인 이동은 아직 아는 회원이 없을 때만, 진입은 최신 ticket일 때만 한다.
++     */
++    planAfterAuth(decision: MemberInitialDecision, userId: string | null | undefined, t: MemberTicket | null | undefined): MemberPlan {
++      if (decision === 'keep' || decision === 'stale') return { reset: false, redirect: false, enter: null }
++      if (decision === 'anonymous' || decision === 'logout') {
++        return { reset: displayed !== null && displayed !== owner, redirect: owner === null, enter: null }
++      }
++      const id = typeof userId === 'string' && userId ? userId : null
++      const latest = !!id && !!t && t.gen === generation && t.owner === owner && owner === id
++      if (!latest) return { reset: displayed !== null && displayed !== owner, redirect: false, enter: null }
++      return { reset: displayed !== null && displayed !== id, redirect: false, enter: id }
++    },
++    isCurrent(t: MemberTicket | null | undefined): boolean {
++      return !!t && t.gen === generation && t.owner === owner
++    },
++  }
++}
++
++export type MemberScreenGate = ReturnType<typeof createMemberScreenGate>
+diff --git a/insta_auto_poster/src/lib/perplexityCollectDraft.ts b/insta_auto_poster/src/lib/perplexityCollectDraft.ts
+new file mode 100644
+index 000000000..e7e5cdfa2
+--- /dev/null
++++ b/insta_auto_poster/src/lib/perplexityCollectDraft.ts
+@@ -0,0 +1,60 @@
++// 게시글 주제 수집에서 설정을 다녀올 때 탭에 시드 주제를 보관한다.
++// 탭 저장소(sessionStorage, 이 탭·이 앱 주소에만)에 회원별 키로 두고, 같은 회원이 돌아오면 한 번 복원한 뒤 지운다.
++// 다른 회원이 화면을 열면 모든 초안을 지우고, 30분이 지난 것·형식이 다른 것은 버린다. 정상 수집 뒤에는 지운다.
++// 저장소를 쓸 수 없으면 조용히 건너뛴다(화면은 그대로 동작). 자동 재실행은 하지 않는다(호출하는 화면 몫).
++
++export type CollectDraftMethod = 'perplexity'
++export interface CollectDraft { method: CollectDraftMethod; topic: string }
++export interface DraftStorage {
++  readonly length: number
++  key(index: number): string | null
++  getItem(key: string): string | null
++  setItem(key: string, value: string): void
++  removeItem(key: string): void
++}
++
++export const DRAFT_PREFIX = 'insta.perplexityDraft.'
++export const DRAFT_TTL_MS = 30 * 60 * 1000
++
++export const draftKey = (userId: string) => `${DRAFT_PREFIX}${userId}`
++
++export function saveCollectDraft(storage: DraftStorage | null | undefined, userId: string, draft: CollectDraft, now: number): void {
++  if (!storage || !userId) return
++  try {
++    storage.setItem(draftKey(userId), JSON.stringify({
++      v: 1, userId, savedAt: now, method: draft.method,
++      topic: String(draft.topic ?? ''),
++    }))
++  } catch { /* 저장 불가 — 건너뜀 */ }
++}
++
++export function clearCollectDraft(storage: DraftStorage | null | undefined): void {
++  if (!storage) return
++  try {
++    const keys: string[] = []
++    for (let i = 0; i < storage.length; i += 1) {
++      const k = storage.key(i)
++      if (k && k.startsWith(DRAFT_PREFIX)) keys.push(k)
++    }
++    for (const k of keys) storage.removeItem(k)
++  } catch { /* 건너뜀 */ }
++}
++
++/** 이 회원의 초안을 한 번만 꺼낸다. 꺼낸 뒤에는 모든 초안(다른 회원 것 포함)을 지운다. */
++export function takeCollectDraft(storage: DraftStorage | null | undefined, userId: string, now: number): CollectDraft | null {
++  if (!storage || !userId) return null
++  let raw: string | null = null
++  try { raw = storage.getItem(draftKey(userId)) } catch { return null }
++  clearCollectDraft(storage)
++  if (!raw) return null
++  try {
++    const d = JSON.parse(raw) as Record<string, unknown>
++    const savedAt = Number(d.savedAt)
++    if (d.v !== 1 || d.userId !== userId || !Number.isFinite(savedAt) || now - savedAt < 0 || now - savedAt > DRAFT_TTL_MS) return null
++    if (d.method !== 'perplexity') return null
++    if (typeof d.topic !== 'string') return null
++    return { method: d.method, topic: d.topic }
++  } catch {
++    return null
++  }
++}
+diff --git a/insta_auto_poster/src/lib/perplexityErrors.ts b/insta_auto_poster/src/lib/perplexityErrors.ts
+new file mode 100644
+index 000000000..e618b3e42
+--- /dev/null
++++ b/insta_auto_poster/src/lib/perplexityErrors.ts
+@@ -0,0 +1,114 @@
++// 2026-11-26 (CC-BLOG-01, Master msg_92b26dfd6c81 BLOG-PPLX-TIER-A): Perplexity 글감 수집 실패를 안전하게 나눈다.
++// 근거(공식 문서): Orchestrator는 사용 등급이 부족하면 HTTP 402와 "requires usage tier N or higher, and your organization is on tier M"
++// 문장을 돌려준다. 잔액 부족 402의 형식은 문서에 없으므로 「usage tier」가 명시된 402만 등급 문제로 보고 나머지 402는 잔액으로 안내한다.
++// 응답 원문·키는 화면 문구와 로그에 넣지 않는다(숫자로 확인된 등급만 문구에 쓴다). 실행 시점 import 없음.
++
++export type PerplexityErrorCode = 'auth' | 'balance' | 'tier' | 'tier_or_balance' | 'forbidden' | 'rate_limit' | 'model' | 'setting' | 'upstream'
++/** sonar = 지금 Sonar 글감 검색·Search API, orchestrator = 선택 모델 호출·모델 목록(공식 FAQ: 402는 등급 부족으로만 설명, 잔액 형식은 문서에 없음). */
++export type PerplexityErrorContext = 'sonar' | 'orchestrator'
++export interface PerplexityErrorInfo { code: PerplexityErrorCode; status: number; requiredTier?: number; currentTier?: number }
++
++// 필요 등급 숫자가 명시된 거부 문장만 등급 문제로 본다(잔액 안내에 「tier」 단어만 있으면 잔액). Master msg_45e63faeeb37
++const TIER_RE = /requires\s+usage\s+tier\s*(\d+)/i
++const CURRENT_TIER_RE = /(?:organization|org|account)\s+is\s+on\s+tier\s*(\d+)/i
++
++function errorFields(bodyText: string): { type: string; code: string } {
++  try {
++    const parsed = JSON.parse(bodyText) as { error?: { type?: unknown; code?: unknown } }
++    return { type: String(parsed?.error?.type ?? ''), code: String(parsed?.error?.code ?? '') }
++  } catch {
++    return { type: '', code: '' }
++  }
++}
++
++export function classifyPerplexityError(status: number, bodyText: string, context: PerplexityErrorContext = 'sonar'): PerplexityErrorInfo {
++  const text = typeof bodyText === 'string' ? bodyText : ''
++  const { type, code } = errorFields(text)
++  if (status === 401 || type === 'invalid_api_key') return { code: 'auth', status }
++  if (status === 402) {
++    const tier = TIER_RE.exec(text)
++    if (tier) {
++      const current = CURRENT_TIER_RE.exec(text)
++      return { code: 'tier', status, requiredTier: Number(tier[1]), currentTier: current ? Number(current[1]) : undefined }
++    }
++    // Orchestrator 경로의 이유 없는 402는 등급·잔액 중 무엇인지 단정하지 않는다(Master msg_af77ea257874).
++    return { code: context === 'orchestrator' ? 'tier_or_balance' : 'balance', status }
++  }
++  if (status === 403) return { code: 'forbidden', status }
++  if (status === 429) return { code: 'rate_limit', status }
++  // 없는 모델: /responses는 code model_not_found, Chat Completions는 「Invalid model …」 문장만 있다(공식 FAQ).
++  if (status === 404 && (code === 'model_not_found' || /invalid model/i.test(text))) return { code: 'model', status }
++  return { code: 'upstream', status }
++}
++
++export function perplexityErrorMessage(info: PerplexityErrorInfo): string {
++  switch (info.code) {
++    case 'auth':
++      return 'Perplexity API 키 인증에 실패했습니다(401). 설정에서 Perplexity 키를 확인하거나 다시 발급해 등록해 주세요.'
++    case 'balance':
++      return 'Perplexity 결제 잔액이 부족해 요청이 거절되었습니다(402). Perplexity API 설정에서 크레딧·결제 상태를 확인해 주세요.'
++    case 'tier': {
++      const parts = [
++        info.requiredTier !== undefined ? `필요 Tier ${info.requiredTier}` : '',
++        info.currentTier !== undefined ? `현재 Tier ${info.currentTier}` : '',
++      ].filter(Boolean)
++      const detail = parts.length ? `, ${parts.join(' · ')}` : ''
++      return `현재 Perplexity 사용 등급에서는 이 요청을 쓸 수 없습니다(402${detail}). Perplexity 사용 등급을 확인해 주세요.`
++    }
++    case 'tier_or_balance':
++      return '이 모델 요청이 거절되었습니다(402). Perplexity가 이유를 밝히지 않았으며, 사용 등급이 이 모델의 최소 등급보다 낮거나 크레딧 잔액이 부족한 경우일 수 있습니다. Perplexity 사용 등급·결제 상태를 확인하거나 설정에서 다른 모델 또는 검색만으로 바꿔 주세요.'
++    case 'setting':
++      return 'Perplexity 검색 방식 설정을 확인해 주세요.'
++    case 'forbidden':
++      return 'Perplexity가 이 키의 요청을 허용하지 않았습니다(403). 사용 등급과 별개로, 키가 속한 조직·프로젝트의 API 사용 권한·접근 설정이 막고 있을 수 있습니다. Perplexity 프로젝트 설정을 확인해 주세요.'
++    case 'rate_limit':
++      return 'Perplexity 호출 한도를 넘었습니다(429). 잠시 뒤 다시 시도해 주세요.'
++    case 'model':
++      return 'Perplexity가 요청한 검색 모델을 찾지 못했습니다(404). 잠시 뒤 다시 시도해 주세요.'
++    default:
++      return `Perplexity 검색이 실패했습니다(${info.status}). 잠시 뒤 다시 시도해 주세요.`
++  }
++}
++
++/** 이 프로그램이 화면에 돌려줄 HTTP 상태(제공자 상태를 그대로 노출하지 않고 의미별로 고정). */
++export function perplexityHttpStatus(code: PerplexityErrorCode): number {
++  switch (code) {
++    case 'auth': return 401
++    case 'balance':
++    case 'tier':
++    case 'tier_or_balance': return 402
++    case 'setting': return 400
++    case 'forbidden': return 403
++    case 'rate_limit': return 429
++    default: return 502
++  }
++}
++
++export class PerplexityRequestError extends Error {
++  readonly status: number
++  readonly code: PerplexityErrorCode
++  readonly requiredTier?: number
++  readonly currentTier?: number
++  constructor(status: number, bodyText: string, context: PerplexityErrorContext = 'sonar') {
++    const info = classifyPerplexityError(status, bodyText, context)
++    super(perplexityErrorMessage(info))
++    this.name = 'PerplexityRequestError'
++    this.status = status
++    this.code = info.code
++    this.requiredTier = info.requiredTier
++    this.currentTier = info.currentTier
++  }
++}
++
++/** 모듈을 따로 불러온 경우에도 판별되도록 이름·코드로 확인한다. */
++export function isPerplexityRequestError(err: unknown): err is PerplexityRequestError {
++  return !!err && typeof err === 'object' && (err as { name?: unknown }).name === 'PerplexityRequestError' && typeof (err as { code?: unknown }).code === 'string'
++}
++
++/** 저장된 검색 방식·모델 설정이 잘못됐을 때 — 제공자 요청 전에 던진다(조용한 대체 없음). */
++export function perplexitySettingError(message: string): PerplexityRequestError {
++  const err = new PerplexityRequestError(400, '')
++  err.message = message
++  ;(err as { code: PerplexityErrorCode }).code = 'setting'
++  return err
++}
+diff --git a/insta_auto_poster/src/lib/perplexityModels.ts b/insta_auto_poster/src/lib/perplexityModels.ts
+new file mode 100644
+index 000000000..b31871edb
+--- /dev/null
++++ b/insta_auto_poster/src/lib/perplexityModels.ts
+@@ -0,0 +1,164 @@
++// 2026-11-26 (CC-BLOG-01, Master msg_52d17e9ab43a · S1): Perplexity Orchestrator 모델·최소 사용 등급 허용 목록.
++// 근거(공식 문서, 확인 날짜 PERPLEXITY_MODELS_CHECKED): Orchestrator models 표의 Usage tier 열과 FAQ.
++// 이 표는 「그 등급부터 부를 수 있다」는 기준일 뿐, 회원 조직이 실제로 부를 수 있다는 보장이 아니다
++// (조직·프로젝트의 API 접근 설정이 모델을 막을 수 있음 — FAQ 403). 실제 가능 여부는 회원 키로 확인한다(S3).
++// 새 모델 선택 모드에서는 목록에 없는 ID·접두사 없는 ID를 조용히 바꾸지 않고, 제공자 요청 전에 설정 오류로 알린다.
++// 저장된 설정이 아예 없을 때만 지금의 Sonar 동작을 유지한다. 이 파일은 실행 시점 import가 없다(화면·서버 공용).
++
++export const PERPLEXITY_MODELS_CHECKED = '2026-11-26'
++export const PERPLEXITY_MODELS_SOURCES = [
++  'https://docs.perplexity.ai/docs/orchestrator/models#access-by-usage-tier',
++  'https://docs.perplexity.ai/docs/orchestrator/faq',
++]
++
++export type PerplexityTier = 0 | 1 | 2
++export interface PerplexityModel {
++  /** API에 그대로 넣는 전체 ID(제공사/모델). */
++  id: string
++  /** 이 모델을 부를 수 있는 최소 사용 등급. */
++  minTier: PerplexityTier
++  /** 100만 토큰당 USD(입력/출력), 공식 표 그대로. */
++  price: string
++}
++
++const m = (id: string, minTier: PerplexityTier, price: string): PerplexityModel => ({ id, minTier, price })
++
++export const PERPLEXITY_MODELS: readonly PerplexityModel[] = [
++  // Tier 0
++  m('google/gemini-3.8-flash', 0, '입력 $0.75 / 출력 $3.75 (2026-12-31까지)'),
++  m('google/gemini-3.7-flash', 0, '입력 $0.75 / 출력 $3.75 (2026-12-31까지)'),
++  m('google/gemini-3.6-flash', 0, '입력 $1.50 / 출력 $7.50'),
++  m('google/gemini-3.5-flash', 0, '입력 $1.50 / 출력 $9.00'),
++  m('google/gemini-3.5-flash-lite', 0, '입력 $0.30 / 출력 $2.50'),
++  m('xai/grok-4.7', 0, '입력 $2.00 / 출력 $6.00 (20만 토큰 이상 2배)'),
++  m('xai/grok-4.6', 0, '입력 $2.00 / 출력 $6.00 (20만 토큰 이상 2배)'),
++  m('xai/grok-4.5', 0, '입력 $2.00 / 출력 $6.00 (20만 토큰 이상 2배)'),
++  m('perplexity/glm-5.3', 0, '입력 $1.40 / 출력 $4.40'),
++  m('perplexity/glm-5.3-flash', 0, '입력 $0.15 / 출력 $0.50'),
++  m('perplexity/deepseek-v4-pro-0813', 0, '입력 $1.32 / 출력 $3.96'),
++  m('perplexity/kimi-k3', 0, '입력 $3.00 / 출력 $15.00'),
++  // Tier 1
++  m('anthropic/claude-sonnet-5-5', 1, '입력 $2.00 / 출력 $10.00'),
++  m('anthropic/claude-sonnet-5', 1, '입력 $2.00 / 출력 $10.00'),
++  m('anthropic/claude-haiku-5-5', 1, '입력 $0.10 / 출력 $0.50 (10만 토큰 초과 $0.50 / $2.50)'),
++  m('anthropic/claude-opus-4-8', 1, '입력 $5.00 / 출력 $25.00'),
++  m('anthropic/claude-opus-4-7', 1, '입력 $5.00 / 출력 $25.00'),
++  m('anthropic/claude-opus-4-6', 1, '입력 $5.00 / 출력 $25.00'),
++  m('anthropic/claude-opus-4-5', 1, '입력 $5.00 / 출력 $25.00'),
++  m('anthropic/claude-sonnet-4-6', 1, '입력 $3.00 / 출력 $15.00'),
++  m('anthropic/claude-sonnet-4-5', 1, '입력 $3.00 / 출력 $15.00'),
++  m('anthropic/claude-haiku-4-5', 1, '입력 $1.00 / 출력 $5.00'),
++  m('openai/gpt-6.2-astra', 1, '입력 $8.00 / 출력 $40.00 (27.2만 토큰 초과 $16 / $60)'),
++  m('openai/gpt-6.2-sol', 1, '입력 $2.00 / 출력 $10.00 (27.2만 토큰 초과 $4 / $15)'),
++  m('openai/gpt-6.1-sol', 1, '입력 $2.00 / 출력 $10.00 (27.2만 토큰 초과 $4 / $15)'),
++  m('openai/gpt-6.1-terra', 1, '입력 $1.00 / 출력 $5.00 (27.2만 토큰 초과 $2 / $7.50)'),
++  m('openai/gpt-6-astra', 1, '입력 $10.00 / 출력 $50.00 (27.2만 토큰 초과 $20 / $75)'),
++  m('openai/gpt-6-sol', 1, '입력 $2.00 / 출력 $10.00 (27.2만 토큰 초과 $4 / $15)'),
++  m('openai/gpt-6-luna', 1, '입력 $0.10 / 출력 $0.50 (27.2만 토큰 초과 $0.20 / $0.75)'),
++  m('openai/gpt-5.6-sol', 1, '입력 $4.00 / 출력 $20.00 (27.2만 토큰 초과 $8 / $30)'),
++  m('openai/gpt-5.6-terra', 1, '입력 $2.00 / 출력 $12.00 (27.2만 토큰 초과 $4 / $18)'),
++  m('openai/gpt-5.6-luna', 1, '입력 $0.20 / 출력 $1.20 (27.2만 토큰 초과 $0.40 / $1.80)'),
++  m('openai/gpt-5.5', 1, '입력 $5.00 / 출력 $30.00 (27.2만 토큰 초과 $10 / $45)'),
++  m('openai/gpt-5.4', 1, '입력 $2.50 / 출력 $15.00 (27.2만 토큰 초과 $5 / $22.50)'),
++  m('openai/gpt-5.4-mini', 1, '입력 $0.75 / 출력 $4.50'),
++  m('openai/gpt-5.4-nano', 1, '입력 $0.20 / 출력 $1.25'),
++  m('openai/gpt-5.3-codex', 1, '입력 $3.50 / 출력 $28.00'),
++  m('openai/gpt-5.2', 1, '입력 $1.75 / 출력 $14.00'),
++  m('openai/gpt-5.1', 1, '입력 $1.25 / 출력 $10.00'),
++  m('openai/gpt-5', 1, '입력 $1.25 / 출력 $10.00'),
++  m('openai/gpt-5-mini', 1, '입력 $0.25 / 출력 $2.00'),
++  m('openai/gpt-5-nano', 1, '입력 $0.05 / 출력 $0.40'),
++  m('google/gemini-4-neon', 1, '입력 $3.00 / 출력 $15.00'),
++  m('google/gemini-4-hydrogen', 1, '입력 $1.50 / 출력 $7.50'),
++  // Tier 2
++  m('anthropic/claude-fable-5-2', 2, '입력 $8.00 / 출력 $40.00'),
++  m('anthropic/claude-fable-5-1', 2, '입력 $10.00 / 출력 $50.00'),
++  m('anthropic/claude-fable-5', 2, '입력 $10.00 / 출력 $50.00'),
++  m('anthropic/claude-opus-5-5', 2, '입력 $4.00 / 출력 $20.00'),
++  m('anthropic/claude-opus-5', 2, '입력 $5.00 / 출력 $25.00'),
++]
++
++/** 화면 묶음: Tier 0 / Tier 1 이상(Tier 2 이상이 필요한 모델은 이름 옆에 따로 표시). */
++export const PERPLEXITY_TIER_GROUPS = [
++  { key: 'tier0', label: 'Tier 0' },
++  { key: 'tier1plus', label: 'Tier 1 이상' },
++] as const
++
++export const PERPLEXITY_ACCESS_NOTICE =
++  '등급 표시는 Perplexity 공식 표의 「그 등급부터 부를 수 있음」 기준이며, 이 키로 실제 호출이 된다는 보장은 아닙니다. ' +
++  '조직·프로젝트의 API 접근 설정이 모델을 막을 수 있으니, 거절되면 등급과 함께 Perplexity 프로젝트 설정도 확인해 주세요.'
++
++export function findPerplexityModel(id: unknown): PerplexityModel | undefined {
++  return typeof id === 'string' ? PERPLEXITY_MODELS.find((x) => x.id === id.trim()) : undefined
++}
++
++export function groupPerplexityModels() {
++  return PERPLEXITY_TIER_GROUPS.map((g) => ({
++    ...g,
++    models: PERPLEXITY_MODELS.filter((x) => (g.key === 'tier0' ? x.minTier === 0 : x.minTier >= 1)),
++  }))
++}
++
++export function perplexityModelLabel(model: PerplexityModel): string {
++  return model.minTier >= 2 ? `${model.id} (Tier 2 이상 필요)` : model.id
++}
++
++export const PERPLEXITY_MODES = ['sonar', 'search', 'search_model'] as const
++export type PerplexityMode = (typeof PERPLEXITY_MODES)[number]
++
++export type PerplexityModelCheck =
++  | { ok: true; model: string }
++  | { ok: false; reason: 'missing' | 'prefix' | 'unsupported'; error: string }
++
++export function validatePerplexityModel(value: unknown): PerplexityModelCheck {
++  const id = typeof value === 'string' ? value.trim() : ''
++  if (!id) return { ok: false, reason: 'missing', error: 'Perplexity 모델을 선택해 주세요.' }
++  if (!id.includes('/')) {
++    const hint = PERPLEXITY_MODELS.find((x) => x.id.endsWith(`/${id}`))
++    return {
++      ok: false,
++      reason: 'prefix',
++      error: `모델 ID 앞에 제공사 이름이 필요합니다(예: ${hint ? hint.id : 'openai/gpt-6-luna'}). 설정에서 모델을 다시 선택해 주세요.`,
++    }
++  }
++  if (!findPerplexityModel(id)) {
++    return {
++      ok: false,
++      reason: 'unsupported',
++      error: `지원 목록(${PERPLEXITY_MODELS_CHECKED} 기준)에 없는 모델입니다: ${id.slice(0, 80)}. 설정에서 모델을 다시 선택해 주세요.`,
++    }
++  }
++  return { ok: true, model: id }
++}
++
++export type PerplexitySettingCheck =
++  | { ok: true; mode: 'sonar' | 'search' }
++  | { ok: true; mode: 'search_model'; model: string }
++  | { ok: false; reason: 'mode' | 'missing' | 'prefix' | 'unsupported'; error: string }
++
++/** 저장된 설정이 없으면(null·undefined) 지금의 Sonar. 저장된 값은 제공자 요청 전에 그대로 검사한다(조용한 대체 없음). */
++export function validatePerplexitySetting(saved: unknown): PerplexitySettingCheck {
++  if (saved === null || saved === undefined) return { ok: true, mode: 'sonar' }
++  const mode = saved && typeof saved === 'object' ? (saved as { mode?: unknown }).mode : undefined
++  if (mode === 'sonar' || mode === 'search') return { ok: true, mode }
++  if (mode === 'search_model') {
++    const check = validatePerplexityModel((saved as { model?: unknown }).model)
++    return check.ok ? { ok: true, mode, model: check.model } : check
++  }
++  return { ok: false, reason: 'mode', error: 'Perplexity 검색 방식 설정을 알 수 없습니다. 설정에서 검색 방식을 다시 선택해 주세요.' }
++}
++
++// ---------- S2(2026-11-26, Master msg_af77ea257874): 방식별 비용 안내(순수 데이터) ----------
++// 브라우저 저장(회원별 키)은 앱마다 다르므로 각 앱의 utils/ai/perplexitySetting.ts가 맡는다(Master msg_c37d55ec0cf7, 공용 사본 분리).
++/** 첫 설정 화면에서 보여 주는 방식별 비용 안내(공식 가격표 2026-11-26). */
++export const PERPLEXITY_MODE_INFO: Record<PerplexityMode, { label: string; cost: string }> = {
++  sonar: { label: '현재 방식(Sonar Pro, 기본)', cost: '지금과 같은 방식·요금입니다(설정을 바꾸지 않으면 그대로).' },
++  search: {
++    label: '검색만(Search API) + 지금처럼 OpenAI로 정리',
++    cost: 'Perplexity 검색 성공 1천 건당 $5(실패·429는 무과금) + 회원 OpenAI 정리 요금(지금과 같음). 모델 등급 제한이 없습니다.',
++  },
++  search_model: {
++    label: '검색 + 선택 모델로 화제 정리(Orchestrator)',
++    cost: '검색 성공 1천 건당 $5 + 선택 모델의 토큰 요금(모델 옆 가격, 100만 토큰당) + 회원 OpenAI 정리 요금. 검색과 모델은 같은 Perplexity 크레딧에서 각각 차감됩니다.',
++  },
++}
+diff --git a/insta_auto_poster/src/lib/perplexitySetting.ts b/insta_auto_poster/src/lib/perplexitySetting.ts
+new file mode 100644
+index 000000000..d2909f52e
+--- /dev/null
++++ b/insta_auto_poster/src/lib/perplexitySetting.ts
+@@ -0,0 +1,39 @@
++// INSTA 포스팅 자동화의 수동 Perplexity 검색 방식과 모델을 브라우저에 저장한다.
++// 모델·등급·검증은 공용 사본 ./perplexityModels.ts(같은 기준), 저장 키·회원 처리는 이 앱 소유.
++// 같은 브라우저의 다른 회원이 유료 모델 선택을 이어받지 않게 회원 id별 키로만 읽고 쓴다.
++// 회원 확인 전에는 브라우저에서 설정을 읽거나 쓰지 않는다.
++import { validatePerplexitySetting } from './perplexityModels'
++
++export const perplexitySettingKey = (userId: string) => `insta-auto-posting:perplexity-setting:${userId}`
++
++/** 저장된 값이 없으면 null(=지금 Sonar). 깨진 값은 그대로 돌려줘 검사에서 오류가 나게 한다. 저장소를 못 쓰면 null. */
++export function readSavedPerplexitySetting(userId: string | null | undefined): unknown {
++  if (!userId) return null
++  let raw: string | null = null
++  try {
++    raw = window.localStorage.getItem(perplexitySettingKey(userId))
++  } catch {
++    return null
++  }
++  if (raw === null) return null
++  try {
++    return JSON.parse(raw)
++  } catch {
++    return raw
++  }
++}
++
++export type PerplexitySettingSaveResult = 'saved' | 'invalid' | 'failed'
++
++export function savePerplexitySetting(userId: string | null | undefined, setting: unknown): PerplexitySettingSaveResult {
++  if (!userId) return 'failed'
++  const check = validatePerplexitySetting(setting)
++  if (!check.ok) return 'invalid'
++  const value = check.mode === 'search_model' ? { mode: check.mode, model: check.model } : { mode: check.mode }
++  try {
++    window.localStorage.setItem(perplexitySettingKey(userId), JSON.stringify(value))
++    return 'saved'
++  } catch {
++    return 'failed'
++  }
++}
+diff --git a/insta_auto_poster/src/lib/usePerplexityMember.ts b/insta_auto_poster/src/lib/usePerplexityMember.ts
+new file mode 100644
+index 000000000..882ce871d
+--- /dev/null
++++ b/insta_auto_poster/src/lib/usePerplexityMember.ts
+@@ -0,0 +1,37 @@
++"use client";
++
++import { useCallback, useEffect, useRef, useState } from "react";
++import { createClient } from "@/lib/supabase/client";
++import { createMemberScreenGate, type MemberTicket } from "@/lib/memberScreenGate";
++
++/** Only allow the authenticated browser member that owns the server-rendered screen. */
++export function usePerplexityMember(userId: string) {
++  const gateRef = useRef<ReturnType<typeof createMemberScreenGate> | null>(null);
++  const [ticket, setTicket] = useState<MemberTicket | null>();
++
++  useEffect(() => {
++    let live = true;
++    const auth = createClient().auth;
++    const gate = createMemberScreenGate();
++    gateRef.current = gate;
++    const initial = gate.beginInitial();
++    const apply = (decision: ReturnType<typeof gate.acceptInitial>) => {
++      if (live && decision !== "keep" && decision !== "stale") setTicket(gate.ticket());
++    };
++    const { data: { subscription } } = auth.onAuthStateChange((event, session) => {
++      apply(gate.onAuthChange(event, session?.user.id ?? null));
++    });
++    void auth.getUser().then(
++      ({ data }) => apply(gate.acceptInitial(initial, data.user?.id ?? null)),
++      () => apply(gate.acceptInitial(initial, null)),
++    );
++    return () => {
++      live = false;
++      gate.onAuthChange("SIGNED_OUT", null);
++      subscription.unsubscribe();
++    };
++  }, [userId]);
++
++  const isCurrent = useCallback((member: MemberTicket) => gateRef.current?.isCurrent(member) === true, []);
++  return { member: ticket?.owner === userId ? ticket : null, checked: ticket !== undefined, isCurrent };
++}
+diff --git a/insta_auto_poster/tests/perplexity-manual-screen.test.cjs b/insta_auto_poster/tests/perplexity-manual-screen.test.cjs
+new file mode 100644
+index 000000000..e7e8377fa
+--- /dev/null
++++ b/insta_auto_poster/tests/perplexity-manual-screen.test.cjs
+@@ -0,0 +1,420 @@
++/* eslint-disable @typescript-eslint/no-require-imports -- The isolated TypeScript fixture uses a CommonJS loader. */
++const assert = require("node:assert/strict");
++const { test } = require("node:test");
++const fs = require("node:fs");
++const path = require("node:path");
++const ts = require("typescript");
++
++const app = path.resolve(__dirname, "..");
++function findJsdom() {
++  for (const pkg of ["jsdom", process.env.AIMASTER_JSDOM_PATH, path.resolve(app, "../ai-work-workspace/node_modules/jsdom")].filter(Boolean)) {
++    try { return require(pkg).JSDOM; } catch { /* Use an existing installation. */ }
++  }
++}
++const JSDOM = findJsdom();
++
++test("INSTA manual Perplexity screen", { skip: !JSDOM && "jsdom unavailable" }, async (t) => {
++  const dom = new JSDOM('<div id="app"></div>', { url: "https://insta.example.invalid/candidates" });
++  for (const [key, value] of Object.entries({ window: dom.window, document: dom.window.document, FormData: dom.window.FormData, IS_REACT_ACT_ENVIRONMENT: true })) {
++    const prior = Object.getOwnPropertyDescriptor(globalThis, key);
++    Object.defineProperty(globalThis, key, { value, configurable: true, writable: true });
++    t.after(() => prior ? Object.defineProperty(globalThis, key, prior) : delete globalThis[key]);
++  }
++  t.after(() => dom.window.close());
++  const React = require("react");
++  const { createRoot, hydrateRoot } = require("react-dom/client");
++  const { renderToString } = require("react-dom/server");
++  const { act } = React;
++  const host = document.getElementById("app");
++  document.addEventListener("click", (event) => {
++    if (event.target.closest("a")) event.preventDefault();
++  });
++
++  const owner = "member-a";
++  const candidate = {
++    id: "candidate-a", title: "이전 회원 후보 제목", caption: "이전 회원 캡션",
++    hashtags: ["태그"], keywords: ["비공개"], source_type: "perplexity", source_input: "이전 회원 출처",
++    created_at: "2026-11-26T00:00:00Z",
++  };
++  const topicValue = "전기차 보조금";
++  const setting = { mode: "search_model", model: "openai/gpt-5.4-mini" };
++  const modelChecks = [];
++  const snapshotCalls = [];
++  const privateReads = [];
++  const permissionChecks = [];
++  const calls = [];
++  const otherCollectCalls = [];
++  let onAuth;
++  let pendingUser;
++  let outcome;
++  let revalidate;
++  let serverMember = owner;
++  let serverAllowed = true;
++  let accessMember;
++  let snapshotOverride;
++  let candidates = [candidate];
++  const auth = {
++    getUser: () => pendingUser ?? Promise.resolve({ data: { user: { id: owner } } }),
++    onAuthStateChange(listener) {
++      onAuth = listener;
++      return { data: { subscription: { unsubscribe() { onAuth = undefined; } } } };
++    },
++  };
++  const db = {
++    auth: { getUser: async () => ({ data: { user: serverMember ? { id: serverMember } : null } }) },
++    from(table) {
++      assert.ok(["insta_candidates", "newsblur_accounts"].includes(table));
++      privateReads.push(table);
++      return {
++        select() { return this; },
++        eq(column, value) { assert.deepEqual([column, value], ["user_id", owner]); return this; },
++        order: async () => ({ data: candidates }),
++        maybeSingle: async () => ({ data: { username: "fixture-newsblur-member", password: "fixture-password" } }),
++        single: async () => ({ data: { username: "fixture-newsblur-member", password: "fixture-password" } }),
++      };
++    },
++  };
++  const noop = async () => assert.fail("이 시험에서는 다른 수집/삭제를 실행하지 않습니다.");
++  const stubs = {
++    "next/link": (props) => React.createElement("a", props),
++    "next/server": { NextResponse: Response },
++    "@/lib/auth": { requireUser: async () => ({ id: owner }) },
++    "@/lib/supabase/server": { createClient: async () => db },
++    "@/lib/supabase/client": { createClient: () => ({ auth }) },
++    "@/lib/access": {
++      checkProgramAccessApi: async () => {
++        permissionChecks.push(serverMember);
++        return serverAllowed
++          ? { allowed: true, user: { id: accessMember ?? serverMember } }
++          : { allowed: false, status: 403, error: "권한 없음" };
++      },
++    },
++    "@/lib/apiKeys": {
++      getRegisteredProviders: async (_, id) => { assert.equal(id, owner); privateReads.push("keys"); return new Set(["openai"]); },
++      get PROVIDER_LABELS() { return load("src/lib/apiKeyLabels.ts").PROVIDER_LABELS; },
++    },
++    "@/lib/ai/collector": {
++      newsblurLogin: async () => { privateReads.push("newsblur-login"); return "fixture-cookie"; },
++      fetchNewsblurFeeds: async () => { privateReads.push("newsblur-feeds"); return [{ id: "fixture-feed", title: "fixture-newsblur-feed" }]; },
++    },
++    "@/lib/actions/newsblurAccount": { saveNewsblurAccountAction: noop, deleteNewsblurAccountAction: noop },
++    "@/components/posts/DeleteButton": { DeleteButton: () => React.createElement("button", { type: "submit" }, "삭제") },
++    "@/lib/actions/candidates": {
++      collectFromHttpAction: async (_, form) => {
++        otherCollectCalls.push(["http", Object.fromEntries(form)]);
++        return { success: true, count: 1 };
++      },
++      collectFromRssAction: async (_, form) => {
++        otherCollectCalls.push(["rss", Object.fromEntries(form)]);
++        return { success: true, count: 1 };
++      },
++      deleteCandidateAction: noop,
++      collectFromPerplexityAction: async (_, form) => {
++        calls.push(Object.fromEntries(form));
++        const result = await outcome;
++        if (result.success) await revalidate?.();
++        return result;
++      },
++    },
++  };
++  const cache = new Map();
++  function load(file) {
++    if (cache.has(file)) return cache.get(file);
++    const code = ts.transpileModule(fs.readFileSync(path.join(app, file), "utf8"), {
++      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
++    }).outputText;
++    const entry = { exports: {} };
++    new Function("require", "module", "exports", "fetch", code)((id) => {
++      if (id in stubs) return stubs[id];
++      const base = id.startsWith("@/") ? "src/" + id.slice(2)
++        : id.startsWith(".") ? path.posix.join(path.posix.dirname(file), id) : null;
++      if (base) return load(fs.existsSync(path.join(app, base + ".ts")) ? base + ".ts" : base + ".tsx");
++      return require(id);
++    }, entry, entry.exports, async (url, options) => {
++      if (url === "/api/candidates/snapshot") {
++        snapshotCalls.push({ url, options });
++        return snapshotOverride
++          ? snapshotOverride
++          : load("src/app/api/candidates/snapshot/route.ts").GET(new Request("https://insta.example.invalid" + url, {
++            headers: options.headers,
++          }));
++      }
++      modelChecks.push({ url, options });
++      return Response.json({ models: [setting.model] });
++    });
++    cache.set(file, entry.exports);
++    return entry.exports;
++  }
++  const { default: CandidatesPage } = load("src/app/(dashboard)/candidates/page.tsx");
++  const { PerplexityPreference } = load("src/components/settings/PerplexityPreference.tsx");
++  const { draftKey } = load("src/lib/perplexityCollectDraft.ts");
++  const { perplexitySettingKey } = load("src/lib/perplexitySetting.ts");
++  const deferred = () => {
++    let resolve;
++    const promise = new Promise((finish) => { resolve = finish; });
++    return { promise, resolve };
++  };
++  let root;
++  const open = async (page) => {
++    root = createRoot(host);
++    const layout = page ?? await CandidatesPage();
++    await act(async () => { root.render(layout); });
++  };
++  const close = async () => {
++    if (root) await act(async () => { root.unmount(); root = undefined; });
++  };
++  t.afterEach(close);
++  function assertHidden() {
++    assert.doesNotMatch(host.textContent, /이전 회원|레이더 수집|fixture-newsblur|등록되지/);
++    assert.equal(host.querySelector("form, button, input, select, a"), null);
++  }
++  const hydrate = async () => {
++    const page = await CandidatesPage();
++    host.innerHTML = renderToString(page);
++    assertHidden();
++    const errors = [];
++    await act(async () => { root = hydrateRoot(host, page, { onRecoverableError: (error) => errors.push(error) }); });
++    assert.deepEqual(errors, []);
++  };
++  const button = (label) => [...host.querySelectorAll("button")].find((item) => item.textContent === label);
++  const click = (label) => act(async () => { button(label).click(); });
++  const topic = () => host.querySelector("#perplexity-topic");
++  const edit = () => act(async () => {
++    Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, "value").set.call(topic(), topicValue);
++    topic().dispatchEvent(new dom.window.Event("input", { bubbles: true }));
++  });
++  const settings = (label) => act(async () => {
++    const link = [...host.querySelectorAll('a[href="/settings#perplexity-settings"]')].find((item) => item.textContent === label);
++    assert.ok(link);
++    link.click();
++  });
++  const switchMember = () => act(async () => { onAuth("SIGNED_IN", { user: { id: "member-b" } }); });
++  const choosePerplexity = () => click("Perplexity (트렌드 검색)");
++  const searchButton = "현재 트렌딩 앵글로 게시글 주제 생성";
++
++  try {
++    await t.test("initial server JSX contains only the screen identity and no private markers or reads", async () => {
++      const initial = await CandidatesPage();
++      assert.doesNotMatch(JSON.stringify(initial), /이전 회원|fixture-newsblur|fixture-password|missingProviders|sourceCounts/);
++      assert.deepEqual(privateReads, []);
++      assert.deepEqual(snapshotCalls, []);
++    });
++    await t.test("SSR and hydration hide private counts and cards, then keep the actual candidate write link", async () => {
++      const user = deferred();
++      pendingUser = user.promise;
++      await hydrate();
++      assertHidden();
++      assert.deepEqual(privateReads, []);
++      assert.deepEqual(snapshotCalls, []);
++      assert.match(host.textContent, /계정을 확인하는 중/);
++      await act(async () => { user.resolve({ data: { user: { id: owner } } }); });
++      assert.equal(snapshotCalls.length, 1);
++      assert.equal(snapshotCalls[0].options.cache, "no-store");
++      assert.deepEqual(snapshotCalls[0].options.headers, { "x-expected-member": owner });
++      assert.match(host.textContent, /이전 회원 후보 제목.*이전 회원 캡션.*이전 회원 출처/);
++      assert.match(host.textContent, /1건Perplexity 레이더 수집/);
++      const write = new URL(host.querySelector('a[href^="/posts/new?"]').href);
++      assert.equal(write.pathname, "/posts/new");
++      assert.deepEqual(Object.fromEntries(write.searchParams), { topic: candidate.title, candidateId: candidate.id });
++      await click("RSS (NewsBlur 구독 피드)");
++      assert.match(host.textContent, /fixture-newsblur-member|fixture-newsblur-feed/);
++      await switchMember();
++      assertHidden();
++      assert.match(host.textContent, /로그인한 계정이 바뀌었습니다/);
++      await close();
++    });
++    await t.test("a newer account event wins and clears the old member's draft", async () => {
++      const user = deferred();
++      pendingUser = user.promise;
++      window.sessionStorage.setItem(draftKey(owner), "{}");
++      await hydrate();
++      await switchMember();
++      await act(async () => { user.resolve({ data: { user: { id: owner } } }); });
++      assertHidden();
++      assert.equal(window.sessionStorage.getItem(draftKey(owner)), null);
++      await close();
++      pendingUser = undefined;
++    });
++    await t.test("snapshot rejects missing, stale and unauthorized members before private reads", async () => {
++      const { GET } = load("src/app/api/candidates/snapshot/route.ts");
++      const request = (member) => new Request("https://insta.example.invalid/api/candidates/snapshot", {
++        headers: member ? { "x-expected-member": member } : undefined,
++      });
++      const before = privateReads.length;
++      const checks = permissionChecks.length;
++      assert.equal((await GET(request())).status, 409);
++      assert.equal((await GET(request("member-b"))).status, 409);
++      assert.equal(permissionChecks.length, checks);
++      try {
++        serverMember = null;
++        assert.equal((await GET(request(owner))).status, 401);
++        assert.equal(permissionChecks.length, checks);
++        serverMember = owner;
++        serverAllowed = false;
++        assert.equal((await GET(request(owner))).status, 403);
++        serverAllowed = true;
++        accessMember = "member-b";
++        assert.equal((await GET(request(owner))).status, 409);
++        assert.equal(privateReads.length, before);
++      } finally {
++        serverMember = owner;
++        serverAllowed = true;
++        accessMember = undefined;
++      }
++      const response = await GET(request(owner));
++      assert.equal(response.headers.get("cache-control"), "private, no-store");
++      const text = await response.text();
++      assert.doesNotMatch(text, /fixture-password|fixture-cookie/);
++      const data = JSON.parse(text);
++      assert.deepEqual(data.candidates, [candidate]);
++      assert.deepEqual(data.missingProviders, ["perplexity"]);
++      assert.equal(data.newsblur.username, "fixture-newsblur-member");
++    });
++    await t.test("switching accounts aborts an in-flight snapshot and discards late member A data", async () => {
++      const remote = deferred();
++      snapshotOverride = remote.promise;
++      try {
++        await open();
++        assert.match(host.textContent, /게시글 주제를 불러오는 중/);
++        assertHidden();
++        const { signal } = snapshotCalls.at(-1).options;
++        assert.equal(signal.aborted, false);
++        await switchMember();
++        assert.equal(signal.aborted, true);
++        await act(async () => { remote.resolve(Response.json({
++          candidates: [candidate], missingProviders: ["perplexity"],
++          newsblur: { username: "fixture-newsblur-member", feeds: [], error: null },
++        })); });
++        assertHidden();
++        assert.match(host.textContent, /로그인한 계정이 바뀌었습니다/);
++      } finally {
++        snapshotOverride = undefined;
++        await close();
++      }
++    });
++    await t.test("snapshot mismatch hides the screen before a browser auth event", async () => {
++      serverMember = "member-b";
++      try {
++        const reads = privateReads.length;
++        await open();
++        assertHidden();
++        assert.match(host.textContent, /로그인한 계정이 바뀌었습니다/);
++        assert.equal(privateReads.length, reads);
++      } finally {
++        serverMember = owner;
++        await close();
++      }
++    });
++    await t.test("both settings links restore the method and topic once, with user-initiated retry", async () => {
++      window.localStorage.setItem(perplexitySettingKey(owner), JSON.stringify(setting));
++      await open();
++      await choosePerplexity();
++      await edit();
++      await settings("설정에서 변경");
++      await close();
++      await open();
++      assert.equal(topic().closest("[hidden]"), null);
++      assert.equal(topic().value, topicValue);
++      assert.equal(window.sessionStorage.getItem(draftKey(owner)), null);
++      assert.equal(calls.length, 0);
++      outcome = { error: "상위 등급이 필요합니다.", code: "tier" };
++      await click(searchButton);
++      assert.deepEqual(calls[0], { topic: topicValue, "x-expected-member": owner, perplexitySetting: JSON.stringify(setting) });
++      await settings("설정에서 Perplexity 확인하기");
++      await close();
++      await open();
++      assert.equal(topic().closest("[hidden]"), null);
++      assert.equal(topic().value, topicValue);
++      assert.equal(calls.length, 1);
++      await close();
++      await open();
++      await choosePerplexity();
++      assert.equal(topic().value, "");
++      await close();
++    });
++    await t.test("double submits send once and losing the account discards a delayed response", async () => {
++      await open();
++      await choosePerplexity();
++      await edit();
++      const remote = deferred();
++      outcome = remote.promise;
++      await act(async () => {
++        const submit = button(searchButton);
++        submit.click();
++        submit.click();
++      });
++      assert.equal(calls.length, 2);
++      await switchMember();
++      await act(async () => { remote.resolve({ success: true, count: 123 }); });
++      assertHidden();
++      assert.doesNotMatch(host.textContent, /123건/);
++      await close();
++    });
++    await t.test("a server member mismatch hides the previous candidates before the browser auth event", async () => {
++      await open();
++      await choosePerplexity();
++      await edit();
++      outcome = { error: "계정을 확인해 주세요.", code: "member_mismatch" };
++      await click(searchButton);
++      assertHidden();
++      assert.match(host.textContent, /로그인한 계정이 바뀌었습니다/);
++      await close();
++    });
++    await t.test("settings show tier and cost and check the member's model list only on click", async () => {
++      const preference = React.createElement(PerplexityPreference, { userId: owner });
++      assert.equal(renderToString(preference), "");
++      await open(preference);
++      assert.equal(host.querySelector("select").value, "search_model");
++      assert.deepEqual([...host.querySelectorAll("optgroup")].map(({ label }) => label), ["Tier 0", "Tier 1 이상"]);
++      assert.match(host.textContent, /선택 모델 요금/);
++      assert.equal(modelChecks.length, 0);
++      await click("내 키로 사용 가능 모델 확인");
++      assert.deepEqual(modelChecks, [{
++        url: "/api/perplexity/models",
++        options: { cache: "no-store", headers: { "x-expected-member": owner } },
++      }]);
++      assert.match(host.textContent, /모델 1개를 확인했습니다/);
++      await switchMember();
++      assert.equal(host.innerHTML, "");
++    });
++    await t.test("collection revalidation reloads the list and keeps the verified collector mounted", async () => {
++      await open();
++      await choosePerplexity();
++      await edit();
++      const sent = snapshotCalls.length;
++      candidates = [{ ...candidate, id: "updated", title: "새 수집 후보" }, candidate];
++      outcome = { success: true, count: 1 };
++      revalidate = async () => { root.render(await CandidatesPage()); };
++      try {
++        await click(searchButton);
++        assert.equal(snapshotCalls.length, sent + 1);
++        assert.match(host.textContent, /새 수집 후보/);
++        assert.match(host.textContent, /2건Perplexity 레이더 수집/);
++        assert.match(host.textContent, /게시글 주제 1건을 수집했습니다/);
++        assert.equal(topic().value, "");
++        await edit();
++        await act(revalidate);
++        assert.equal(topic().value, topicValue);
++        assert.equal(topic().closest("[hidden]"), null);
++      } finally {
++        candidates = [candidate];
++        revalidate = undefined;
++        await close();
++      }
++    });
++    await t.test("verified snapshot data preserves the HTTP and RSS collection forms", async () => {
++      await open();
++      const url = host.querySelector('input[name="url"]');
++      url.value = "https://example.invalid/article";
++      await click("이 페이지로 게시글 주제 생성");
++      await click("RSS (NewsBlur 구독 피드)");
++      await click("이 피드로 게시글 주제 생성");
++      assert.deepEqual(otherCollectCalls, [
++        ["http", { url: "https://example.invalid/article" }],
++        ["rss", { feedId: "fixture-feed", feedTitle: "fixture-newsblur-feed" }],
++      ]);
++    });
++  } finally {
++    await close();
++  }
++});
+diff --git a/insta_auto_poster/tests/perplexity-manual.test.cjs b/insta_auto_poster/tests/perplexity-manual.test.cjs
+new file mode 100644
+index 000000000..3e9bd7b6e
+--- /dev/null
++++ b/insta_auto_poster/tests/perplexity-manual.test.cjs
+@@ -0,0 +1,211 @@
++/* eslint-disable @typescript-eslint/no-require-imports -- The isolated TypeScript fixture uses a CommonJS loader. */
++const assert = require("node:assert/strict");
++const { test } = require("node:test");
++const fs = require("node:fs");
++const path = require("node:path");
++const ts = require("typescript");
++
++const root = path.resolve(__dirname, "..");
++const owner = "member-b";
++const topic = "전기차 보조금";
++const model = "openai/gpt-5.4-mini";
++const caption = Array.from({ length: 6 }, (_, index) =>
++  `${index + 1}문단. ${"기존 캡션 규격을 검증하는 합성 문장이다. ".repeat(8).trim()}`,
++).join("\n\n");
++const providerJson = (content) => Response.json({ choices: [{ message: { content } }] });
++
++function fixture({
++  denied = false,
++  missingKey,
++  rejectOpenAi = false,
++  perplexity = () => providerJson("최근 72시간 결과 https://example.invalid/source"),
++} = {}) {
++  const effects = { access: [], keys: [], fetch: [], inserts: [], revalidate: [] };
++  const db = {
++    from(table) {
++      return {
++        insert: async (rows) => { effects.inserts.push({ table, rows }); return {}; },
++      };
++    },
++  };
++  const access = {
++    requireProgramAccess: async () => {
++      effects.access.push("action");
++      if (denied) throw new Error("access denied");
++      return { id: owner };
++    },
++    checkProgramAccessApi: async () => {
++      effects.access.push("api");
++      return denied ? { allowed: false, status: 403, error: "권한 없음" } : { allowed: true, user: { id: owner } };
++    },
++  };
++  const stubs = {
++    "server-only": {},
++    "next/server": { NextResponse: Response },
++    "next/cache": { revalidatePath: (route) => effects.revalidate.push(route) },
++    "@/lib/supabase/server": { createClient: async () => db },
++    "@/lib/access": access,
++    "@/lib/apiKeys": { resolveApiKey: async (_, id, provider) => {
++      effects.keys.push([id, provider]);
++      return provider === missingKey ? null : "fixture-" + provider;
++    } },
++  };
++  const cache = new Map();
++  function load(file) {
++    if (cache.has(file)) return cache.get(file);
++    const code = ts.transpileModule(fs.readFileSync(path.join(root, file), "utf8"), {
++      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true },
++    }).outputText;
++    const entry = { exports: {} };
++    new Function("require", "module", "exports", "fetch", code)((id) => {
++      if (id in stubs) return stubs[id];
++      if (id.startsWith("@/")) return load("src/" + id.slice(2) + ".ts");
++      if (id.startsWith(".")) return load(path.posix.join(path.posix.dirname(file), id + ".ts"));
++      return require(id);
++    }, entry, entry.exports, async (address, init) => {
++      effects.fetch.push({ address: String(address), init });
++      const url = new URL(address);
++      if (url.host === "api.perplexity.ai") return perplexity(url.pathname);
++      assert.equal(url.host, "api.openai.com");
++      if (rejectOpenAi) return new Response("SYNTHETIC_PROVIDER_SECRET", { status: 403 });
++      return providerJson(JSON.stringify({ candidates: [{ title: "시험 제목", caption, hashtags: ["태그"], keywords: ["전기차"] }] }));
++    });
++    cache.set(file, entry.exports);
++    return entry.exports;
++  }
++  return {
++    effects,
++    collect(member, rawSetting) {
++      const form = new FormData();
++      form.set("topic", topic);
++      if (member) form.set("x-expected-member", member);
++      if (rawSetting !== undefined) form.set("perplexitySetting", rawSetting);
++      return load("src/lib/actions/candidates.ts").collectFromPerplexityAction({}, form);
++    },
++    models: (member) => load("src/app/api/perplexity/models/route.ts").GET(new Request("https://insta.example.invalid/api/perplexity/models", {
++      headers: member ? { "x-expected-member": member } : undefined,
++    })),
++  };
++}
++
++test("rejects wrong or missing screen member and invalid setting before any key, provider or save", async () => {
++  const { collect, effects } = fixture();
++  assert.equal((await collect("member-a")).code, "member_mismatch");
++  assert.equal((await collect()).code, "member_mismatch");
++  assert.equal((await collect(owner, "{bad")).code, "setting");
++  assert.equal((await collect(owner, JSON.stringify({ mode: "search_model", model: "sonar-pro" }))).code, "setting");
++  assert.deepEqual(effects.access, ["action", "action", "action", "action"]);
++  assert.ok([effects.keys, effects.fetch, effects.inserts].every((calls) => calls.length === 0));
++});
++
++test("requires the program and both personal keys before provider calls", async () => {
++  const denied = fixture({ denied: true });
++  await assert.rejects(denied.collect(owner), /access denied/);
++  assert.equal(denied.effects.keys.length, 0);
++  for (const missingKey of ["perplexity", "openai"]) {
++    const { collect, effects } = fixture({ missingKey });
++    assert.equal((await collect(owner)).code, "no_key");
++    assert.deepEqual(effects.fetch, []);
++    assert.deepEqual(effects.inserts, []);
++  }
++});
++
++test("default preserves Sonar Pro's 72-hour wire body, source input, caption fields and candidate revalidation", async () => {
++  const { collect, effects } = fixture();
++  assert.deepEqual(await collect(owner), { success: true, count: 1 });
++  assert.deepEqual(effects.keys, [[owner, "perplexity"], [owner, "openai"]]);
++  const [sonar, openai] = effects.fetch;
++  assert.equal(effects.fetch.length, 2);
++  assert.equal(sonar.address, "https://api.perplexity.ai/chat/completions");
++  assert.equal(sonar.init.headers.Authorization, "Bearer fixture-perplexity");
++  assert.equal(sonar.init.body, JSON.stringify({
++    model: "sonar-pro",
++    messages: [
++      { role: "system", content: [
++        "당신은 최근 72시간 이내 한국어권에서 화제가 되고 있는 이슈를 찾는 리서처입니다.",
++        "주어진 주제와 관련해서 현재 가장 주목받고 있는 앵글(관점)을 최대 5개 찾아서, 각각에 대해",
++        "- 핵심 이슈 요약",
++        "- 출처(가능하면 URL)",
++        "- 왜 지금 화제인지",
++        "를 정리해서 알려주세요. 확인되지 않은 내용을 지어내지 마세요.",
++      ].join("\n") },
++      { role: "user", content: "주제: " + topic },
++    ],
++    temperature: 0.3,
++  }));
++  assert.equal(openai.init.headers.Authorization, "Bearer fixture-openai");
++  assert.match(JSON.parse(openai.init.body).messages[1].content, /최대 3개.*\n\n.*https:\/\/example.invalid\/source/);
++  const [{ table, rows: [{ created_at: createdAt, ...row }] }] = effects.inserts;
++  assert.equal(table, "insta_candidates");
++  assert.ok(Number.isFinite(Date.parse(createdAt)));
++  assert.deepEqual(row, {
++    user_id: owner, source_type: "perplexity", source_input: topic,
++    title: "시험 제목", caption, hashtags: ["태그"], keywords: ["전기차"],
++  });
++  assert.deepEqual(effects.revalidate, ["/candidates"]);
++});
++
++test("search modes use Search API once and optional selected model without Sonar fallback", async () => {
++  const source = "https://example.invalid/search-result";
++  for (const mode of ["search", "search_model"]) {
++    const { collect, effects } = fixture({
++      perplexity: (pathname) => pathname === "/search"
++        ? Response.json({ results: [{ title: "보조금 소식", url: source, snippet: "발표 자료" }] })
++        : providerJson("선택 모델 정리 " + source),
++    });
++    assert.deepEqual(await collect(owner, JSON.stringify({ mode, model })), { success: true, count: 1 });
++    assert.deepEqual(effects.fetch.map(({ address }) => new URL(address).pathname),
++      mode === "search" ? ["/search", "/v1/chat/completions"] : ["/search", "/orchestrator/v1/chat/completions", "/v1/chat/completions"]);
++    assert.equal(JSON.parse(effects.fetch[0].init.body).query, topic);
++    if (mode === "search_model") {
++      const request = JSON.parse(effects.fetch[1].init.body);
++      assert.equal(request.model, model);
++      assert.ok(request.messages[1].content.includes(source));
++    }
++    assert.ok(JSON.parse(effects.fetch.at(-1).init.body).messages[1].content.includes(source));
++    assert.equal(effects.inserts.length, 1);
++  }
++});
++
++test("classifies provider failures without exposing response bodies or retrying and no failed collection persists", async () => {
++  for (const [status, code, detail] of [
++    [401, "auth", ""], [403, "forbidden", ""], [402, "balance", "insufficient balance"],
++    [402, "tier", "requires usage tier 2"],
++  ]) {
++    const { collect, effects } = fixture({ perplexity: () => new Response(detail + " SYNTHETIC_PROVIDER_SECRET", { status }) });
++    const result = await collect(owner);
++    assert.equal(result.code, code);
++    assert.doesNotMatch(result.error, /SYNTHETIC_PROVIDER_SECRET|fixture-perplexity/);
++    assert.equal(effects.fetch.length, 1);
++    assert.deepEqual(effects.inserts, []);
++  }
++  const ambiguous = fixture({ perplexity: (pathname) => pathname === "/search"
++    ? Response.json({ results: [{ title: "시험", url: "https://example.invalid/fact" }] })
++    : new Response("SYNTHETIC_PROVIDER_SECRET", { status: 402 }) });
++  const ambiguousResult = await ambiguous.collect(owner, JSON.stringify({ mode: "search_model", model }));
++  assert.equal(ambiguousResult.code, "tier_or_balance");
++  assert.doesNotMatch(ambiguousResult.error, /SYNTHETIC_PROVIDER_SECRET/);
++  assert.equal(ambiguous.effects.fetch.length, 2);
++  assert.deepEqual(ambiguous.effects.inserts, []);
++  const { collect, effects } = fixture({ rejectOpenAi: true });
++  const result = await collect(owner);
++  assert.match(result.error, /글감|게시글 주제/);
++  assert.doesNotMatch(result.error, /SYNTHETIC_PROVIDER_SECRET/);
++  assert.equal(effects.fetch.length, 2);
++  assert.deepEqual(effects.inserts, []);
++});
++
++test("model GET checks app permission and the expected member before keys and returns a private list", async () => {
++  const denied = fixture({ denied: true });
++  assert.equal((await denied.models(owner)).status, 403);
++  assert.deepEqual(denied.effects.keys, []);
++  const { models, effects } = fixture({ perplexity: () => Response.json({ data: [{ id: model }] }) });
++  assert.equal((await models()).status, 409);
++  assert.equal((await models("member-a")).status, 409);
++  assert.deepEqual(effects.keys, []);
++  const response = await models(owner);
++  assert.equal(response.headers.get("cache-control"), "private, no-store");
++  assert.deepEqual(await response.json(), { models: [model] });
++  assert.deepEqual(effects.keys, [[owner, "perplexity"]]);
++  assert.equal(effects.fetch[0].address, "https://api.perplexity.ai/orchestrator/v1/models");
++});

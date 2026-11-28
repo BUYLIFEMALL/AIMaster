@@ -1,0 +1,49 @@
+▶ INSTA manual Perplexity screen
+  ✔ initial server JSX contains only the screen identity and no private markers or reads (3.4277ms)
+  ✔ SSR and hydration hide private counts and cards, then keep the actual candidate write link (68.21ms)
+  ✔ a newer account event wins and clears the old member's draft (2.5102ms)
+  ✔ snapshot rejects missing, stale and unauthorized members before private reads (1.1633ms)
+  ✔ switching accounts aborts an in-flight snapshot and discards late member A data (2.2308ms)
+  ✔ snapshot mismatch hides the screen before a browser auth event (1.4713ms)
+  ✔ both settings links restore the method and topic once, with user-initiated retry (26.4972ms)
+  ✔ double submits send once and losing the account discards a delayed response (6.882ms)
+  ✔ a server member mismatch hides the previous candidates before the browser auth event (6.1367ms)
+  ✔ settings show tier and cost and check the member's model list only on click (8.3885ms)
+  ✔ collection revalidation reloads the list and keeps the verified collector mounted (11.7227ms)
+  ✔ verified snapshot data preserves the HTTP and RSS collection forms (7.2781ms)
+✔ INSTA manual Perplexity screen (347.464ms)
+✔ rejects wrong or missing screen member and invalid setting before any key, provider or save (288.0168ms)
+✔ requires the program and both personal keys before provider calls (103.5669ms)
+✔ default preserves Sonar Pro's 72-hour wire body, source input, caption fields and candidate revalidation (28.175ms)
+✔ search modes use Search API once and optional selected model without Sonar fallback (58.3294ms)
+✖ classifies provider failures without exposing response bodies or retrying and no failed collection persists (53.5316ms)
+✔ model GET checks app permission and the expected member before keys and returns a private list (16.3515ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 18
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 918.8117
+
+✖ failing tests:
+
+test at tests\perplexity-manual.test.cjs:170:1
+✖ classifies provider failures without exposing response bodies or retrying and no failed collection persists (53.5316ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'auth'
+  - 'forbidden'
+  
+      at TestContext.<anonymous> (D:\_tmp_ins_pplx\insta_auto_poster\tests\perplexity-manual.test.cjs:177:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'auth',
+    expected: 'forbidden',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

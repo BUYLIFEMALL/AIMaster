@@ -1,0 +1,28 @@
+(node:43612) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ a confirmed claim and two live checks permit one init with only the access token (3.5206ms)
+✔ the caller cannot supply authority, and disabled access or sandbox prevents draft lookup and claim (0.3756ms)
+✔ the server draft cannot substitute a member, media, intent, scope or expired access binding (1.4759ms)
+✔ only exact boolean, same-session commit and the originating proof can unlock use (1.6444ms)
+✔ a real-looking lost claim acknowledgement neither consults the row nor sends after caller restart (0.4762ms)
+✔ concurrent calls for the same intent have one acknowledged winner and one handoff (0.6547ms)
+✔ an unverified sibling box, authentic boxes for an older binding or a dropped permit stops before init (4.6582ms)
+✔ changed session, expired access or disabled sandbox at the last read prevents handoff (0.8953ms)
+(node:43612) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/src/lib/tiktok/outboundFlow.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\Administrator\AppData\Local\Temp\claude\79d92c8f8cffe9a2\442ebb35-6bdb-48f3-ab50-8f43e5238014\scratchpad\tt-cbresult-iso\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ identical response loss after a possible handoff remains unconfirmed regardless of synthetic application (1.0864ms)
+✔ late known responses update only original observations after revocation or conflict (0.7169ms)
+✔ a captured last snapshot can still race revocation but never proves a remote effect (0.3947ms)
+✔ explicit provider rejection, malformed success and unknown observation commit stay distinguishable (1.3434ms)
+✔ blank success evidence leaves a single original observation unconfirmed (0.7311ms)
+✔ nonblank success evidence is accepted without changing or recording the provider values (0.2942ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 152.5957

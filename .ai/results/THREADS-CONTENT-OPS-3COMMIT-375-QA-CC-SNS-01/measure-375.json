@@ -1,0 +1,68 @@
+{
+  "innerWidth": 375,
+  "scrollWidth": 375,
+  "sections": {
+    "create": {
+      "interactive": 52,
+      "under44": 13,
+      "unnamedButtons": 0,
+      "overflowingElems": 0,
+      "under44List": [
+        "a 297x32 「수집 화면으로 가기」",
+        "select 307x39 「수집한 글감 선택」",
+        "select 253x39 「등록한 상품 연결」",
+        "a 95x16 「쇼핑제휴 상품 등록」",
+        "input 279x38 「예: 실리콘 전자레인지 찜기, 세탁조 클리너」",
+        "input 279x38 「예: 20대 후반 자취 직장인, 살림하는 주부」",
+        "select 279x39 「🚀 GPT-4.1 (최신 세대 스마트 모델 · 기본 추천)⚡ GPT-6」",
+        "select 279x39 「NanoBanana 2-2K (고화질 시네마틱 · 기본 추천)NanoBa」",
+        "select 279x39 「1:1 정사각형 (기본)4:5 세로형16:9 가로형9:16 모바일 세로형」",
+        "select 279x39 「1장 (기본)2장 생성3장 생성4장 생성5장 생성6장 생성7장 생성8장 」",
+        "a 128x19 「API키등록·플랫폼연동」",
+        "a 131x16 「계정 콘셉트 설정에서 수정」",
+        "input 307x38 「예: 20대 직장인 말투로, 마지막은 질문으로 끝내줘」"
+      ]
+    },
+    "manage": {
+      "interactive": 21,
+      "under44": 4,
+      "unnamedButtons": 0,
+      "overflowingElems": 0,
+      "under44List": [
+        "select 109x20 「카테고리 변경」",
+        "input 249x32 「」",
+        "select 134x20 「카테고리 변경」",
+        "select 120x20 「카테고리 변경」"
+      ]
+    },
+    "accounts": {
+      "interactive": 17,
+      "under44": 7,
+      "unnamedButtons": 0,
+      "overflowingElems": 0,
+      "under44List": [
+        "input 309x38 「」",
+        "input 309x38 「」",
+        "input 309x38 「」",
+        "input 309x38 「」",
+        "input 309x40 「」",
+        "input 309x40 「」",
+        "input 13x16 「」"
+      ]
+    },
+    "scheduler": {
+      "interactive": 1,
+      "under44": 0,
+      "unnamedButtons": 0,
+      "overflowingElems": 0,
+      "under44List": []
+    },
+    "workspace": {
+      "interactive": 1,
+      "under44": 0,
+      "unnamedButtons": 0,
+      "overflowingElems": 0,
+      "under44List": []
+    }
+  }
+}

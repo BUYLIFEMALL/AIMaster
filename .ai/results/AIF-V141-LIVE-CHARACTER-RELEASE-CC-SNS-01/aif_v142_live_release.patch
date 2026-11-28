@@ -1,0 +1,1028 @@
+diff --git a/b/ai-influencer-studio/src/app/api/character-options/route.ts b/ai-influencer-studio/src/app/api/character-options/route.ts
+new file mode 100644
+index 0000000..50e9359
+--- /dev/null
++++ b/ai-influencer-studio/src/app/api/character-options/route.ts
+@@ -0,0 +1,41 @@
++import { NextResponse } from "next/server";
++import { checkProgramAccessApi } from "@/lib/access";
++import { checkOptionsInput, optionsRequest, readPickedOptions } from "@/lib/characterOptions";
++import { ideaModel } from "@/lib/promptIdeas";
++import { providerLabel } from "@/lib/textChoice";
++import { resolveTextAccess } from "@/lib/textAccess";
++import { textClient } from "@/lib/textClient";
++import { classifyTextFailure, textFailureMessage } from "@/lib/textOutput";
++import { TEXT_FAILURE_STATUS } from "@/lib/textRoute";
++
++export const dynamic = "force-dynamic";
++export const fetchCache = "force-no-store";
++export const maxDuration = 60;
++
++const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
++
++/** POST — 적은 스타일 문장으로 캐릭터 외형 옵션을 고른다. 저장한 글 모델(없으면 Claude 균형)과 회원 본인 키로 한 번만(재시도 0). */
++export async function POST(request: Request) {
++  const access = await checkProgramAccessApi();
++  if (!access.allowed) return fail(access.error, access.status);
++  const input = checkOptionsInput(await request.json().catch(() => null));
++  if (!input.ok) return fail(input.error, 400);
++  const text = await resolveTextAccess(access.user.id, ideaModel(undefined));
++  if (!text.ok) return NextResponse.json({ error: text.error, needApiKey: text.needApiKey }, { status: text.status });
++  const { apiKey, choice } = text;
++
++  try {
++    const body = optionsRequest(input.description, choice.id);
++    const res = await textClient(apiKey, choice).models.generateContent({
++      model: body.model,
++      contents: body.messages[0].content,
++      config: { systemInstruction: body.system, responseMimeType: "application/json", responseJsonSchema: body.output_config.format.schema },
++    });
++    if (res.stop === "refusal") return fail("이 문장으로는 옵션을 고를 수 없다고 AI가 답했습니다. 표현을 바꿔 주세요.", 502);
++    const look = readPickedOptions(res.text ?? "");
++    return look ? NextResponse.json({ look }) : fail("적은 내용에서 고를 수 있는 옵션을 찾지 못했습니다. 성별·나이·머리 모양처럼 조금 더 구체적으로 적어 주세요.", 422);
++  } catch (e) {
++    const kind = classifyTextFailure(e);
++    return fail(textFailureMessage(kind, providerLabel(choice.provider)), TEXT_FAILURE_STATUS[kind]);
++  }
++}
+diff --git a/ai-influencer-studio/src/app/api/character-preview/route.ts b/ai-influencer-studio/src/app/api/character-preview/route.ts
+index 614601a..1a89da1 100644
+--- a/ai-influencer-studio/src/app/api/character-preview/route.ts
++++ b/ai-influencer-studio/src/app/api/character-preview/route.ts
+@@ -6,7 +6,8 @@ import { generateInfluencerImage } from "@/lib/gemini";
+ import { GeminiImageError } from "@/lib/geminiImage";
+ import { HostedImageError } from "@/lib/hostedImage";
+ import { checkImageSelection } from "@/lib/imageModels";
+-import { NOTE_MAX } from "@/lib/library/model";
++import { AGES, ASPECT_RATIO_OPTIONS, ETHNICITIES, EXPRESSIONS, FACE_STYLES, GENDERS, HAIR_STYLES, POSES, QUALITY_OPTIONS, SKIN_TEXTURES, type OptionItem } from "@/data/influencer-options";
++import { NOTE_MAX, SKIN_MAX } from "@/lib/library/model";
+ import { OpenAIImageError } from "@/lib/openaiImage";
+ import { JSON_BODY_MAX_BYTES, PER_IMAGE_MAX_BYTES, parseImageDataUrl, readJsonBodyLimited, referenceErrorMessage, REQUEST_ABORTED_MESSAGE } from "@/lib/referenceImage";
+ import { checkStorageQuota } from "@/lib/storage/storageQuota";
+@@ -31,6 +32,42 @@ async function checkPreviewQuota(userId: string, signal: AbortSignal) {
+   return answered && !deadline.aborted ? quota : null;
+ }
+ 
++// 캐릭터를 정의하는 기존 사전 옵션(2026-11-28 주인님 「성별부터 캐릭터를 정의하는 사전 옵션을 다 살리고」).
++const LOOK_OPTIONS: ReadonlyArray<readonly [string, string, OptionItem[]]> = [
++  ["gender", "Gender", GENDERS],
++  ["ethnicity", "Nationality / ethnicity", ETHNICITIES],
++  ["age", "Age", AGES],
++  ["hairStyle", "Hairstyle", HAIR_STYLES],
++  ["faceStyle", "Facial mood", FACE_STYLES],
++  ["expression", "Expression", EXPRESSIONS],
++  ["pose", "Pose", POSES],
++];
++
++/** 고른 옵션을 목록 값으로만 받는다. 모르는 칸·목록 밖 값은 거절(null). */
++function readLook(value: unknown): string[] | null {
++  if (value === undefined) return [];
++  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
++  const record = value as Record<string, unknown>;
++  if (Object.keys(record).some((key) => key !== "skin" && !LOOK_OPTIONS.some(([name]) => name === key))) return null;
++  const lines: string[] = [];
++  for (const [name, label, options] of LOOK_OPTIONS) {
++    const picked = record[name];
++    if (picked === undefined || picked === "") continue;
++    const option = typeof picked === "string" ? options.find((item) => item.id === picked) : undefined;
++    if (!option) return null;
++    lines.push(`- ${label}: ${option.labelEn}${option.detail ? ` (${option.detail})` : ""}`);
++  }
++  // 피부 텍스처 & 디테일(여러 개) — 목록 id만, 중복 없이, SKIN_MAX개까지.
++  if (record.skin !== undefined) {
++    const skin = record.skin;
++    if (!Array.isArray(skin) || skin.length > SKIN_MAX || new Set(skin).size !== skin.length) return null;
++    const picked = skin.map((id) => SKIN_TEXTURES.find((item) => typeof id === "string" && item.id === id));
++    if (picked.some((item) => !item)) return null;
++    if (picked.length) lines.push(`- Skin texture: ${picked.map((item) => item!.detail || item!.labelEn).join(", ")}`);
++  }
++  return lines;
++}
++
+ /** 캐릭터 등록에 쓸 미리보기 한 장. 저장은 사용자가 확인한 뒤 기존 라이브러리에서 처리한다. */
+ export async function POST(req: Request) {
+   const access = await checkProgramAccessApi();
+@@ -43,7 +80,11 @@ export async function POST(req: Request) {
+     return NextResponse.json({ error: "보낸 내용이 올바르지 않거나 너무 큽니다." }, { status: body.ok ? 400 : body.status });
+   }
+ 
+-  const { mode, description, referenceImage, imageModel } = body.value as Record<string, unknown>;
++  const { mode, description, referenceImage, imageModel, look, aspectRatio, quality } = body.value as Record<string, unknown>;
++  // 출력 설정(2026-11-28 주인님 「출력 설정 필요」) — 보내지 않으면 기존 3:4·1K, 목록 밖 값은 거절. 모델별 지원은 아래 checkImageSelection.
++  const ratio = aspectRatio === undefined ? "3:4" : ASPECT_RATIO_OPTIONS.find((o) => o.id === aspectRatio)?.id;
++  const size = quality === undefined ? "1K" : QUALITY_OPTIONS.find((o) => o.id === quality)?.id;
++  if (!ratio || !size) return NextResponse.json({ error: "출력 비율·화질을 목록에서 다시 골라 주세요." }, { status: 400 });
+   const note = typeof description === "string" ? description.trim() : "";
+   if (mode !== "description" && mode !== "reference") {
+     return NextResponse.json({ error: "캐릭터 생성 방식을 골라 주세요." }, { status: 400 });
+@@ -51,10 +92,12 @@ export async function POST(req: Request) {
+   if ((description !== undefined && typeof description !== "string") || [...note].length > NOTE_MAX) {
+     return NextResponse.json({ error: `설명은 ${NOTE_MAX}자 안으로 적어 주세요.` }, { status: 400 });
+   }
++  const lookLines = readLook(look);
++  if (!lookLines) return NextResponse.json({ error: "캐릭터 옵션 값이 올바르지 않습니다. 목록에서 다시 골라 주세요." }, { status: 400 });
+ 
+   if (mode === "description") {
+-    if (!note || referenceImage !== undefined) {
+-      return NextResponse.json({ error: "설명 기반 생성에는 캐릭터 설명만 적어 주세요." }, { status: 400 });
++    if ((!note && !lookLines.length) || referenceImage !== undefined) {
++      return NextResponse.json({ error: "캐릭터 옵션을 고르거나 직접 설명을 적어 주세요." }, { status: 400 });
+     }
+   } else {
+     if (!referenceImage) return NextResponse.json({ error: "참고 이미지를 올려 주세요." }, { status: 400 });
+@@ -62,16 +105,20 @@ export async function POST(req: Request) {
+     if (!parsed.ok) return NextResponse.json({ error: referenceErrorMessage(parsed.code, "personImage") }, { status: 400 });
+   }
+ 
+-  const config = { imageModel: imageModel ?? "", quality: "1K", aspectRatio: "3:4", personImage: referenceImage };
++  const config = { imageModel: imageModel ?? "", quality: size, aspectRatio: ratio, personImage: referenceImage };
+   const selection = checkImageSelection(config);
+   if (!selection.ok) return NextResponse.json({ error: selection.message, code: selection.code }, { status: 400 });
+ 
++  const posePicked = typeof (look as Record<string, unknown> | undefined)?.pose === "string" && !!(look as Record<string, string>).pose;
+   const prompt = [
+-    "Create one realistic, front-facing head-and-shoulders portrait that can serve as the visual reference for a virtual character.",
+-    "Use a plain background and soft lighting. Keep the face centered, clearly visible and unobstructed. No text, logo, collage or multiple views.",
++    posePicked
++      ? "Create one realistic portrait that can serve as the visual reference for a virtual character, framed wide enough to show the selected pose."
++      : "Create one realistic, front-facing head-and-shoulders portrait that can serve as the visual reference for a virtual character.",
++    "Use a plain background and soft lighting. Keep the face clearly visible and unobstructed. No text, logo, collage or multiple views.",
+     mode === "reference"
+       ? "Use the supplied image as the primary reference for facial features, proportions, apparent age and hairstyle. Follow the description for any requested adjustments."
+       : "Design the character from the supplied description, using its appearance details to define the face and hairstyle.",
++    lookLines.length ? `Character options:\n${lookLines.join("\n")}` : "",
+     note ? `Character description:\n${note}` : "",
+   ].filter(Boolean).join("\n");
+ 
+diff --git a/ai-influencer-studio/src/components/LibraryView.tsx b/ai-influencer-studio/src/components/LibraryView.tsx
+index 2b282ab..4a2467a 100644
+--- a/ai-influencer-studio/src/components/LibraryView.tsx
++++ b/ai-influencer-studio/src/components/LibraryView.tsx
+@@ -3,7 +3,7 @@
+ // 👤 페르소나·소재(2026-11-23 주인님 「가상의 캐릭터를 설정해놓으면 캐릭터 일관성을 가지고」). 팝업 없이 본문 화면.
+ import { useEffect, useRef, useState } from "react";
+ import { Pencil, Plus, Trash2, Upload } from "lucide-react";
+-import { AGES, ETHNICITIES, FACE_STYLES, GENDERS, HAIR_STYLES } from "@/data/influencer-options";
++import { AGES, ASPECT_RATIO_OPTIONS, ETHNICITIES, EXPRESSIONS, FACE_STYLES, GENDERS, HAIR_STYLES, POSES, QUALITY_OPTIONS, SKIN_TEXTURES } from "@/data/influencer-options";
+ import { loadHistoryImage } from "@/lib/historyImage";
+ import { DEFAULT_IMAGE_TIER, IMAGE_MODELS, PROVIDER_NAME } from "@/lib/imageModels";
+ import { KIND_NAME, LIBRARY_KINDS, NAME_MAX, NOTE_MAX, type LibraryItem, type LibraryKind, type Look } from "@/lib/library/model";
+@@ -37,6 +37,8 @@ const LOOKS = [
+   ["age", "나이", AGES],
+   ["hairStyle", "헤어스타일", HAIR_STYLES],
+   ["faceStyle", "얼굴 분위기", FACE_STYLES],
++  ["expression", "표정", EXPRESSIONS],
++  ["pose", "포즈", POSES],
+ ] as const;
+ const NOTE_HINT: Record<LibraryKind, string> = {
+   persona: "성격·말투·직업·취향·특징을 적어 주세요. 예: 24세 카페 바리스타, 밝고 다정한 반말체, 베이지 옷을 즐겨 입음",
+@@ -44,6 +46,18 @@ const NOTE_HINT: Record<LibraryKind, string> = {
+   prompt: "자주 쓰는 장면·상황을 적어 주세요. 예: 출근 전 주방에서 커피를 내리는 조용한 아침",
+ };
+ const blank = (kind: LibraryKind): Draft => ({ kind, name: "", note: "", look: kind === "persona" ? { ethnicity: "kr" } : {} });
++/** 고른 사전 옵션만(빈 값 제외) — 미리보기 생성에 함께 보낸다(2026-11-28 주인님 「기존 사전 옵션을 살리고 직접 텍스트는 그 밑에」). */
++const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
++/** 🎲 랜덤 외형 — 외형 옵션 전부를 목록 안에서 무작위로(2026-11-28 주인님 「캐릭터 랜덤 생성 기능」). 피부는 1~3개. */
++export function randomLook(): Look {
++  const look: Look = {};
++  for (const [key, , options] of LOOKS) look[key] = pick(options).id;
++  const skin = [...SKIN_TEXTURES].sort(() => Math.random() - 0.5).slice(0, 1 + Math.floor(Math.random() * 3));
++  look.skin = skin.map((o) => o.id);
++  return look;
++}
++const pickedLook = (look: Look): Look =>
++  Object.fromEntries(Object.entries(look).filter(([, value]) => (Array.isArray(value) ? value.length > 0 : !!value))) as Look;
+ 
+ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER, onApply, onRelease, persona, onOpenSettings }: Props) {
+   const [items, setItems] = useState<LibraryItem[] | null>(null);
+@@ -51,12 +65,18 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
+   const [draft, setDraft] = useState<Draft | null>(null);
+   const [mode, setMode] = useState<GenerationMode | null>(null);
+   const [referenceImage, setReferenceImage] = useState("");
++  // 출력 설정(2026-11-28 주인님 「출력 설정 필요」) — 기본은 기존과 같은 3:4·1K.
++  const [aspectRatio, setAspectRatio] = useState("3:4");
++  const [quality, setQuality] = useState("1K");
+   const [needsKey, setNeedsKey] = useState(false);
++  const [textKeyMissing, setTextKeyMissing] = useState(false);
+   const [saveUnconfirmed, setSaveUnconfirmed] = useState(false);
+   const previewModel = IMAGE_MODELS.find((model) => model.tier === imageModel);
+   const [removeId, setRemoveId] = useState("");
+   const [busy, setBusy] = useState("");
+   const [error, setError] = useState("");
++  // 오류를 낸 버튼(2026-11-28) — 미리보기·자동 선택 오류는 그 버튼 바로 옆에 보여 화면 아래쪽·휴대폰에서도 바로 보인다.
++  const [errorAt, setErrorAt] = useState<"preview" | "autopick" | null>(null);
+   const topRef = useRef<HTMLDivElement>(null);
+   const viewRef = useRef<AbortController | null>(null);
+   const working = useRef(false);
+@@ -89,16 +109,18 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
+     setMode(null);
+     setReferenceImage("");
+     setNeedsKey(false);
++    setTextKeyMissing(false);
+     setSaveUnconfirmed(false);
+     setRemoveId("");
+     setError("");
+     topRef.current?.scrollIntoView({ block: "start" });
+   };
+-  const run = async (label: string, job: () => Promise<void>) => {
++  const run = async (label: string, job: () => Promise<void>, place: "preview" | "autopick" | null = null) => {
+     if (working.current) return;
+     working.current = true;
+     setBusy(label);
+     setError("");
++    setErrorAt(place);
+     try {
+       await job();
+     } catch (e) {
+@@ -146,14 +168,15 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
+     await setPhoto(new File([blob], "gallery", { type: blob.type }));
+   });
+   const makePreview = () => run("캐릭터 미리보기 생성 중...", async () => {
+-    if (!draft || !mode || !previewModel || (mode === "description" ? !draft.note.trim() : !referenceImage)) return;
++    const look = pickedLook(draft?.look ?? {});
++    if (!draft || !mode || !previewModel || (mode === "description" ? !draft.note.trim() && !Object.keys(look).length : !referenceImage)) return;
+     setNeedsKey(false);
+     const signal = viewRef.current?.signal;
+     const res = await fetch("/api/character-preview", {
+       method: "POST",
+       headers: { "Content-Type": "application/json" },
+       signal,
+-      body: JSON.stringify({ mode, imageModel: previewModel.tier, description: draft.note, ...(mode === "reference" ? { referenceImage } : {}) }),
++      body: JSON.stringify({ mode, imageModel: previewModel.tier, aspectRatio, quality, description: draft.note, ...(Object.keys(look).length ? { look } : {}), ...(mode === "reference" ? { referenceImage } : {}) }),
+     }).catch(() => { throw new Error(GENERATE_MESSAGES.unreadable); });
+     const outcome = await readGenerateResponse(res);
+     if (outcome.kind !== "image") {
+@@ -165,7 +188,25 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
+       throw new Error("생성한 미리보기를 저장할 수 있는 사진 형식으로 준비하지 못했습니다.");
+     }
+     if (!signal?.aborted) setDraft((cur) => cur && { ...cur, image: photo.dataUrl, preview: photo.dataUrl });
+-  });
++  }, "preview");
++
++  // ✨ 적은 글로 외형 옵션 자동 선택(2026-11-28 주인님) — 회원 본인 글 모델 키로 한 번, 받은 목록 값만 칸에 채운다.
++  const autoPick = () => run("적은 글로 옵션을 고르는 중...", async () => {
++    if (!draft || draft.kind !== "persona" || !draft.note.trim()) return;
++    setNeedsKey(false);
++    setTextKeyMissing(false);
++    const res = await fetch("/api/character-options", {
++      method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" },
++      signal: viewRef.current?.signal, body: JSON.stringify({ description: draft.note }),
++    }).catch(() => null);
++    const data = await res?.json().catch(() => null);
++    if (!res?.ok || !data?.look || typeof data.look !== "object") {
++      if (data?.needApiKey) setTextKeyMissing(true);
++      throw new Error(data?.error || "옵션을 고르지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
++    }
++    setTextKeyMissing(false);
++    setDraft((cur) => cur && { ...cur, look: { ...cur.look, ...(data.look as Look) }, ...(mode ? { image: undefined, preview: undefined } : {}) });
++  }, "autopick");
+ 
+   const applySaved = async (id: string, requireImage = false) => {
+     const signal = viewRef.current?.signal;
+@@ -233,6 +274,9 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
+ 
+   const shown = items?.filter((i) => i.kind === kind) ?? [];
+   const canSave = draft && draft.name.trim() && (draft.kind !== "prompt" || draft.note.trim()) && (!mode || draft.image);
++  // 그 버튼이 화면에 있을 때만 옆에 보이고, 아니면 지금처럼 맨 위에 한 번만 보인다.
++  const inlineAt = error && draft && ((errorAt === "preview" && mode) || (errorAt === "autopick" && draft.kind === "persona")) ? errorAt : null;
++  const errorBox = <p role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">{error}</p>;
+ 
+   return (
+     <main data-library className="h-screen min-w-0 flex-1 overflow-y-auto bg-if-bg">
+@@ -257,8 +301,7 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
+           </div>}
+         </div>
+ 
+-        {error && <p role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">{error}</p>}
+-        {needsKey && previewModel && <button type="button" onClick={onOpenSettings} className={BUTTON}>{PROVIDER_NAME[previewModel.provider]} API 키 설정 열기</button>}
++        {error && !inlineAt && errorBox}
+         {busy && <p role="status" className="text-xs text-pink-300">{busy}</p>}
+ 
+         {draft && (
+@@ -267,10 +310,10 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
+               <legend className="mb-2 text-xs font-bold text-if-text">캐릭터 생성 방식</legend>
+               <div className="flex flex-wrap gap-2">
+                 <label className={mode === "description" ? PRIMARY : BUTTON}>
+-                  <input type="radio" name="character-mode" value="description" checked={mode === "description"} onChange={() => selectMode("description")} /> 설명으로 생성
++                  <input type="radio" name="character-mode" value="description" checked={mode === "description"} onChange={() => selectMode("description")} /> 레퍼런스 이미지 없이 생성
+                 </label>
+                 <label className={mode === "reference" ? PRIMARY : BUTTON}>
+-                  <input type="radio" name="character-mode" value="reference" checked={mode === "reference"} onChange={() => selectMode("reference")} /> 참고 이미지로 생성
++                  <input type="radio" name="character-mode" value="reference" checked={mode === "reference"} onChange={() => selectMode("reference")} /> 레퍼런스 인물 이미지로 생성
+                 </label>
+               </div>
+             </fieldset>}
+@@ -292,12 +335,22 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
+             )}
+             <div className={`min-w-0 space-y-3 ${draft.kind === "prompt" ? "md:col-span-2" : ""}`}>
+               <input value={draft.name} maxLength={NAME_MAX} aria-label="이름" disabled={!!busy} placeholder={`${KIND_NAME[draft.kind]} 이름`} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={FIELD} />
+-              {draft.kind === "persona" && !mode && (
+-                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
++              {draft.kind === "persona" && (
++                <div className="flex items-center justify-between gap-2">
++                  <p className="text-[11px] font-bold text-if-text">외형 옵션</p>
++                  <button type="button" data-character-random disabled={!!busy}
++                    onClick={() => setDraft({ ...draft, look: randomLook(), ...(mode ? { image: undefined, preview: undefined } : {}) })} className={BUTTON}>
++                    🎲 랜덤 외형
++                  </button>
++                </div>
++              )}
++              {draft.kind === "persona" && (
++                <div data-character-options className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                   {LOOKS.map(([key, label, options]) => (
+                     <label key={key} className="space-y-1 text-[11px] text-if-muted">
+                       {label}
+-                      <select value={draft.look[key] ?? ""} disabled={!!busy} onChange={(e) => setDraft({ ...draft, look: { ...draft.look, [key]: e.target.value } })} className={FIELD}>
++                      <select value={draft.look[key] ?? ""} disabled={!!busy}
++                        onChange={(e) => setDraft({ ...draft, look: { ...draft.look, [key]: e.target.value }, ...(mode ? { image: undefined, preview: undefined } : {}) })} className={FIELD}>
+                         <option value="">선택 안 함</option>
+                         {options.map((o) => <option key={o.id} value={o.id}>{o.labelKo}</option>)}
+                       </select>
+@@ -305,20 +358,51 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
+                   ))}
+                 </div>
+               )}
++              {draft.kind === "persona" && (
++                <fieldset data-character-skin className="space-y-1.5" disabled={!!busy}>
++                  <legend className="text-[11px] text-if-muted">피부 텍스처 &amp; 디테일 <span className="text-if-muted/70">(여러 개 선택)</span></legend>
++                  <div className="grid max-h-40 grid-cols-2 gap-1.5 overflow-y-auto pr-1 lg:grid-cols-3">
++                    {SKIN_TEXTURES.map((o) => {
++                      const checked = draft.look.skin?.includes(o.id) ?? false;
++                      return (
++                        <label key={o.id} className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] ${checked ? "border-pink-500 bg-pink-500/10 text-if-text" : "border-if-border text-if-muted"}`}>
++                          <input type="checkbox" value={o.id} checked={checked}
++                            onChange={() => {
++                              const skin = checked ? (draft.look.skin ?? []).filter((id) => id !== o.id) : [...(draft.look.skin ?? []), o.id];
++                              setDraft({ ...draft, look: { ...draft.look, skin }, ...(mode ? { image: undefined, preview: undefined } : {}) });
++                            }} />
++                          {o.labelKo}
++                        </label>
++                      );
++                    })}
++                  </div>
++                </fieldset>
++              )}
+               {mode === "reference" && <div className="flex flex-wrap items-center gap-3">
+                 {referenceImage && <img src={referenceImage} alt="입력한 참고 이미지" className="h-20 w-16 rounded-lg border border-if-border object-cover" />}
+                 <label className={BUTTON}>
+-                  <Upload className="h-4 w-4" /> {referenceImage ? "참고 이미지 바꾸기" : "참고 이미지 올리기"}
++                  <Upload className="h-4 w-4" /> {referenceImage ? "레퍼런스 인물 이미지 바꾸기" : "레퍼런스 인물 이미지 올리기"}
+                   <input type="file" accept="image/*" className="sr-only" disabled={!!busy}
+                     onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void run("사진 준비 중...", () => setPhoto(file)); }} />
+                 </label>
+               </div>}
+-              <textarea value={draft.note} maxLength={NOTE_MAX} rows={5} aria-label={mode === "reference" ? "설명 (선택)" : "설명"} disabled={!!busy}
+-                placeholder={mode === "description" ? "얼굴과 헤어스타일 등 원하는 외형을 설명해 주세요."
++              {mode && <p className="text-[11px] font-bold text-if-text">직접 텍스트로 추가 설명 <span className="font-normal text-if-muted">(선택 — 위 옵션으로 다 표현하지 못한 부분)</span></p>}
++              <textarea value={draft.note} maxLength={NOTE_MAX} rows={5} aria-label={mode ? "직접 텍스트로 추가 설명 (선택)" : "설명"} disabled={!!busy}
++                placeholder={mode === "description" ? "예: 웨이브 단발, 눈웃음, 맑은 피부, 차분한 분위기"
+                   : mode === "reference" ? "바꾸고 싶은 외형이 있으면 적어 주세요. (선택)" : NOTE_HINT[draft.kind]}
+                 onChange={(e) => {
+                   setDraft({ ...draft, note: e.target.value, ...(mode ? { image: undefined, preview: undefined } : {}) });
+                 }} className={FIELD} />
++              {draft.kind === "persona" && (
++                <div className="space-y-1">
++                  <button type="button" data-character-autopick disabled={!!busy || !draft.note.trim()} onClick={() => void autoPick()} className={BUTTON}>
++                    ✨ 적은 글로 외형 옵션 자동 선택
++                  </button>
++                  <p className="text-[11px] text-if-muted">대충 원하는 스타일을 적으면 위 외형 옵션을 골라 드립니다. 내 글 모델 API 키로 한 번 호출됩니다.</p>
++                  {inlineAt === "autopick" && errorBox}
++                  {textKeyMissing && <button type="button" onClick={onOpenSettings} className={BUTTON}>글 모델 API 키 설정 열기</button>}
++                </div>
++              )}
+               {draft.kind !== "prompt" && mode !== "description" && history.length > 0 && (
+                 <div className="space-y-1.5">
+                   <p className="text-[11px] text-if-muted">작업 갤러리에서 {mode === "reference" ? "참고 이미지" : "기준 사진"} 고르기</p>
+@@ -331,13 +415,30 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
+                   </div>
+                 </div>
+               )}
++              {mode && <fieldset data-character-output className="grid gap-2 sm:grid-cols-2" disabled={!!busy}>
++                <legend className="mb-1 text-[11px] font-bold text-if-text">출력 설정</legend>
++                <label className="space-y-1 text-[11px] text-if-muted">
++                  비율
++                  <select value={aspectRatio} aria-label="출력 비율" onChange={(e) => { setAspectRatio(e.target.value); clearPreview(); }} className={FIELD}>
++                    {ASPECT_RATIO_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.labelKo}</option>)}
++                  </select>
++                </label>
++                <label className="space-y-1 text-[11px] text-if-muted">
++                  화질
++                  <select value={quality} aria-label="출력 화질" onChange={(e) => { setQuality(e.target.value); clearPreview(); }} className={FIELD}>
++                    {QUALITY_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.labelKo}</option>)}
++                  </select>
++                </label>
++              </fieldset>}
+               {mode && <div className="space-y-1.5">
+-                <button type="button" data-character-preview disabled={!!busy || !previewModel || (mode === "description" ? !draft.note.trim() : !referenceImage)} onClick={makePreview} className={PRIMARY}>
++                <button type="button" data-character-preview disabled={!!busy || !previewModel || (mode === "description" ? !draft.note.trim() && !Object.keys(pickedLook(draft.look)).length : !referenceImage)} onClick={makePreview} className={PRIMARY}>
+                   {draft.preview ? "미리보기 다시 생성" : "미리보기 생성"}
+                 </button>
+                 <p className="text-[11px] text-if-muted">{previewModel
+                   ? `${previewModel.label} · 생성할 때마다 내 ${PROVIDER_NAME[previewModel.provider]} API 사용량이 차감될 수 있습니다.`
+                   : "선택한 이미지 모델을 사용할 수 없습니다. 작업 화면에서 모델을 다시 골라 주세요."}</p>
++                {inlineAt === "preview" && errorBox}
++                {needsKey && previewModel && <button type="button" onClick={onOpenSettings} className={BUTTON}>{PROVIDER_NAME[previewModel.provider]} API 키 설정 열기</button>}
+               </div>}
+               <div className="flex flex-wrap gap-2">
+                 <button type="button" data-library-save disabled={!!busy || !canSave || saveUnconfirmed} onClick={() => void save()} className={mode ? BUTTON : PRIMARY}>저장</button>
+diff --git a/b/ai-influencer-studio/src/lib/characterOptions.ts b/ai-influencer-studio/src/lib/characterOptions.ts
+new file mode 100644
+index 0000000..b8a7f9a
+--- /dev/null
++++ b/ai-influencer-studio/src/lib/characterOptions.ts
+@@ -0,0 +1,65 @@
++// 텍스트 → 캐릭터 외형 옵션 자동 선택(2026-11-28 주인님 「입력한 텍스트를 기반으로 옵션값을 자동으로 선택해주는 기능」).
++// 순수 규칙만 둔다 — 서버 경로(/api/character-options)가 회원 본인 글 모델 키로 한 번 부르고, 답은 여기서 목록 값만 남긴다.
++import { AGES, ETHNICITIES, EXPRESSIONS, FACE_STYLES, GENDERS, HAIR_STYLES, POSES, SKIN_TEXTURES, type OptionItem } from "@/data/influencer-options";
++import { NOTE_MAX, SKIN_MAX, type Look } from "@/lib/library/model";
++
++export const OPTION_FIELDS: ReadonlyArray<readonly [Exclude<keyof Look, "skin">, string, OptionItem[]]> = [
++  ["gender", "gender", GENDERS],
++  ["ethnicity", "nationality / ethnicity", ETHNICITIES],
++  ["age", "age", AGES],
++  ["hairStyle", "hairstyle", HAIR_STYLES],
++  ["faceStyle", "facial mood", FACE_STYLES],
++  ["expression", "facial expression", EXPRESSIONS],
++  ["pose", "pose", POSES],
++];
++const SKIN_PICK_MAX = 4;
++
++export function checkOptionsInput(raw: unknown): { ok: true; description: string } | { ok: false; error: string } {
++  const b = (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
++  const description = typeof b.description === "string" ? b.description.trim() : "";
++  if (!description || [...description].length > NOTE_MAX) return { ok: false, error: `원하는 스타일을 1~${NOTE_MAX}자로 적어 주세요.` };
++  return { ok: true, description };
++}
++
++const catalog = (options: OptionItem[]) => options.map((o) => `${o.id} = ${o.labelKo} / ${o.labelEn}`).join("\n");
++
++/** 요청 — 칸마다 목록 id 또는 "" 하나, 피부는 목록 id 0~4개. 목록 밖 값은 형식에서부터 막는다. */
++export function optionsRequest(description: string, model: string) {
++  const properties: Record<string, unknown> = {};
++  for (const [key, , options] of OPTION_FIELDS) properties[key] = { type: "string", enum: ["", ...options.map((o) => o.id)] };
++  properties.skin = { type: "array", items: { type: "string", enum: SKIN_TEXTURES.map((o) => o.id) }, maxItems: SKIN_PICK_MAX };
++  const lists = [...OPTION_FIELDS.map(([key, label, options]) => `<${key} label="${label}">\n${catalog(options)}\n</${key}>`),
++    `<skin label="skin texture & detail (0-${SKIN_PICK_MAX})">\n${catalog(SKIN_TEXTURES)}\n</skin>`].join("\n");
++  return {
++    model,
++    system: [
++      "You map a short Korean or English request for a virtual influencer's appearance to preset option ids.",
++      "Pick only ids from the lists. Use an empty string when the request says nothing that clearly fits a field; do not guess.",
++      `For skin, pick 0-${SKIN_PICK_MAX} ids that the request implies. Return JSON only.`,
++    ].join(" "),
++    messages: [{ role: "user" as const, content: `${lists}\n\n<request>${description}</request>` }],
++    output_config: { format: { type: "json_schema" as const, schema: { type: "object", properties, required: [...Object.keys(properties)], additionalProperties: false } } },
++  };
++}
++
++/** 답에서 목록 id만 남긴다. 아무것도 못 고르면 null. */
++export function readPickedOptions(text: string): Look | null {
++  let raw: unknown;
++  try {
++    raw = JSON.parse(text);
++  } catch {
++    return null;
++  }
++  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
++  const record = raw as Record<string, unknown>;
++  const look: Look = {};
++  for (const [key, , options] of OPTION_FIELDS) {
++    const value = record[key];
++    if (typeof value === "string" && options.some((o) => o.id === value)) look[key] = value;
++  }
++  if (Array.isArray(record.skin)) {
++    const skin = [...new Set(record.skin.filter((id): id is string => typeof id === "string" && SKIN_TEXTURES.some((o) => o.id === id)))];
++    if (skin.length) look.skin = skin.slice(0, Math.min(SKIN_PICK_MAX, SKIN_MAX));
++  }
++  return Object.keys(look).length ? look : null;
++}
+diff --git a/ai-influencer-studio/src/lib/library/model.ts b/ai-influencer-studio/src/lib/library/model.ts
+index ebe7686..8389cd8 100644
+--- a/ai-influencer-studio/src/lib/library/model.ts
++++ b/ai-influencer-studio/src/lib/library/model.ts
+@@ -8,7 +8,18 @@ export const NAME_MAX = 40;
+ export const NOTE_MAX = 600;
+ 
+ const LOOK_KEYS = ["gender", "ethnicity", "age", "hairStyle", "faceStyle"] as const;
+-export type Look = Partial<Record<(typeof LOOK_KEYS)[number], string>>;
++/** 피부 텍스처 & 디테일 — 에디토리얼 패널처럼 여러 개(2026-11-28 주인님 「외형에 대한 옵션을 다 넣어」). */
++export const SKIN_MAX = 30;
++/** 표정·포즈 — 캐릭터 기본값으로 저장·적용하되, 사용 중 고정(keepLook)하지는 않는다(사진마다 바꿀 수 있게). */
++const SHOT_KEYS = ["expression", "pose"] as const;
++export type Look = Partial<Record<(typeof LOOK_KEYS)[number] | (typeof SHOT_KEYS)[number], string>> & { skin?: string[] };
++
++/** 피부 값 — 문자열 id만, 중복 없이, 최대 SKIN_MAX개. 그 밖이면 빈 배열. */
++function readSkin(value: unknown): string[] {
++  if (!Array.isArray(value)) return [];
++  const ids = value.filter((v): v is string => typeof v === "string" && !!v && v.length <= 40);
++  return [...new Set(ids)].slice(0, SKIN_MAX);
++}
+ export type LibraryInput = { kind: LibraryKind; name: string; note: string; look: Look };
+ export type LibraryItem = LibraryInput & { id: string; /** 사진 파일 이름 */ photo?: string; imageUrl?: string; updatedAt: number };
+ 
+@@ -23,10 +34,12 @@ export function checkLibraryInput(raw: unknown): { ok: true; value: LibraryInput
+   if (kind === "prompt" && !note) return { ok: false, error: "프롬프트 내용을 적어 주세요." };
+   const look: Look = {};
+   if (kind === "persona" && b.look && typeof b.look === "object") {
+-    for (const key of LOOK_KEYS) {
++    for (const key of [...LOOK_KEYS, ...SHOT_KEYS]) {
+       const v = (b.look as Record<string, unknown>)[key];
+       if (typeof v === "string" && v && v.length <= 40) look[key] = v;
+     }
++    const skin = readSkin((b.look as Record<string, unknown>).skin);
++    if (skin.length) look.skin = skin;
+   }
+   return { ok: true, value: { kind, name, note, look } };
+ }
+@@ -51,6 +64,7 @@ export function keepLook(config: Look & { personaId?: string }): Look {
+   const keep: Look = {};
+   if (!config.personaId) return keep;
+   for (const key of LOOK_KEYS) if (config[key]) keep[key] = config[key];
++  if (config.skin?.length) keep.skin = [...config.skin];
+   return keep;
+ }
+ 
+diff --git a/ai-influencer-studio/src/lib/version.ts b/ai-influencer-studio/src/lib/version.ts
+index adac723..d78e34a 100644
+--- a/ai-influencer-studio/src/lib/version.ts
++++ b/ai-influencer-studio/src/lib/version.ts
+@@ -1,3 +1,3 @@
+-export const APP_VERSION = 'v1.40';
++export const APP_VERSION = 'v1.42';
+ export const APP_NAME = 'AI 인플루언서 자동화';
+ export const APP_NAME_EN = 'AI Influencer Studio';
+diff --git a/ai-influencer-studio/tests/characterCreation.test.mjs b/ai-influencer-studio/tests/characterCreation.test.mjs
+index 1cb43f6..28c8bd2 100644
+--- a/ai-influencer-studio/tests/characterCreation.test.mjs
++++ b/ai-influencer-studio/tests/characterCreation.test.mjs
+@@ -87,6 +87,73 @@ test("설명 모드는 회원 본인 키로 설명만 전달해 미리보기 한
+   assert.match(input.parts[0].text, /\n곱슬머리와 주근깨$/);
+ });
+ 
++// 2026-11-28 주인님: 성별부터 캐릭터를 정의하는 기존 사전 옵션을 살리고, 직접 텍스트 설명은 그 아래에 더한다.
++test("설명 모드는 사전 옵션만으로도 생성하고, 옵션과 직접 설명을 함께 지시문에 넣는다", async () => {
++  const look = { gender: "female", ethnicity: "kr", age: "20s_early", hairStyle: "wave_bob", faceStyle: "elegant" };
++  const { GENDERS, ETHNICITIES, AGES, HAIR_STYLES, FACE_STYLES } = await import("../src/data/influencer-options.ts");
++  const valid = Object.fromEntries([["gender", GENDERS], ["ethnicity", ETHNICITIES], ["age", AGES], ["hairStyle", HAIR_STYLES], ["faceStyle", FACE_STYLES]]
++    .map(([key, list]) => [key, list.some((o) => o.id === look[key]) ? look[key] : list[0].id]));
++
++  const onlyOptions = server();
++  const res1 = await POST(req({ mode: "description", look: valid }));
++  assert.equal(res1.status, 200);
++  const text1 = onlyOptions[2].input.parts[0].text;
++  assert.match(text1, /Character options:\n- Gender: /);
++  for (const label of ["Gender", "Nationality / ethnicity", "Age", "Hairstyle", "Facial mood"]) assert.match(text1, new RegExp(`- ${label.replace("/", "\\/")}: `));
++  assert.doesNotMatch(text1, /Character description:/);
++
++  const both = server();
++  const res2 = await POST(req({ mode: "description", description: "웨이브 단발, 눈웃음", look: { gender: valid.gender, age: valid.age } }));
++  assert.equal(res2.status, 200);
++  const text2 = both[2].input.parts[0].text;
++  assert.ok(text2.indexOf("Character options:") < text2.indexOf("Character description:"), "옵션이 먼저, 직접 설명은 그 아래");
++  assert.match(text2, /Character description:\n웨이브 단발, 눈웃음$/);
++
++  const reference = server();
++  const res3 = await POST(req({ mode: "reference", referenceImage, look: { gender: valid.gender } }));
++  assert.equal(res3.status, 200);
++  assert.match(reference[2].input.parts[1].text, /Character options:\n- Gender: /);
++  assert.match(reference[2].input.parts[1].text, /head-and-shoulders/, "포즈가 없으면 상반신 그대로");
++});
++
++test("외형 옵션 전부 — 표정·포즈·피부 텍스처도 받아 넣고, 포즈를 고르면 넓게 잡는다", async () => {
++  const { EXPRESSIONS, POSES, SKIN_TEXTURES } = await import("../src/data/influencer-options.ts");
++  for (const [mode, extra] of [["description", {}], ["reference", { referenceImage }]]) {
++    const calls = server();
++    const look = { expression: EXPRESSIONS[0].id, pose: POSES[0].id, skin: [SKIN_TEXTURES[0].id, SKIN_TEXTURES[1].id] };
++    const response = await POST(req({ mode, look, ...extra }));
++    assert.equal(response.status, 200, mode);
++    const parts = calls[2].input.parts;
++    const text = parts[parts.length - 1].text;
++    assert.match(text, /- Expression: /);
++    assert.match(text, /- Pose: /);
++    assert.match(text, new RegExp(`- Skin texture: ${SKIN_TEXTURES[0].detail}, ${SKIN_TEXTURES[1].detail}`));
++    assert.match(text, /framed wide enough to show the selected pose/);
++    assert.doesNotMatch(text, /head-and-shoulders/);
++  }
++});
++
++test("사전 옵션은 목록 안의 값만 받고, 옵션도 설명도 없으면 유료 생성 0", async () => {
++  const calls = server();
++  for (const body of [
++    { mode: "description" },
++    { mode: "description", look: {} },
++    { mode: "description", look: { gender: "" } },
++    { mode: "description", look: { gender: "robot" } },
++    { mode: "description", look: { skin: "pore" } },
++    { mode: "description", look: { skin: ["robot"] } },
++    { mode: "description", look: { skin: ["pore", "pore"] } },
++    { mode: "description", look: { expression: "robot" } },
++    { mode: "description", look: { pose: 3 } },
++    { mode: "description", look: { lighting: "studio" } },
++    { mode: "description", look: { gender: 1 } },
++    { mode: "description", look: ["female"] },
++    { mode: "description", look: "female" },
++    { mode: "reference", referenceImage, look: { age: "999" } },
++  ]) assert.equal((await POST(req(body))).status, 400, JSON.stringify(body));
++  assert.deepEqual(calls, []);
++});
++
+ for (const [imageModel, provider, model] of [
+   ["balanced", "gemini", "gemini-nano-banana-2.1"],
+   ["openai-25-sunburst", "openai", "gpt-image-2.5-sunburst"],
+@@ -187,7 +254,7 @@ test("미리보기가 응답 한도를 넘으면 이미지를 빼고 생성 여
+ });
+ 
+ // 실제 TSX 이벤트를 실행한다. DOM, 회원 데이터와 네트워크는 사용하지 않는다.
+-function ui(t, { versioned = false, applyFails = false, applyBlocked = false, firstSavePending = false, imageModel, keyError = false, losesSaveResponse = false, holdInitialList = false } = {}) {
++function ui(t, { versioned = false, applyFails = false, applyBlocked = false, firstSavePending = false, imageModel, keyError = false, losesSaveResponse = false, holdInitialList = false, previewFails = false, optionsError = "" } = {}) {
+   const originalFetch = globalThis.fetch;
+   const originalReader = globalThis.FileReader;
+   t.after(() => { globalThis.fetch = originalFetch; globalThis.FileReader = originalReader; });
+@@ -205,7 +272,12 @@ function ui(t, { versioned = false, applyFails = false, applyBlocked = false, fi
+     calls.push({ url, body });
+     if (url === "/api/character-preview") return keyError
+       ? Response.json({ error: "OpenAI API 키를 등록해 주세요.", needApiKey: true }, { status: 400 })
++      : previewFails ? Response.json({ error: "이미지 모델이 응답하지 않았습니다." }, { status: 502 })
+       : Response.json({ imageUrl: previewImage });
++    if (url === "/api/character-options") return optionsError === "422"
++      ? Response.json({ error: "적은 내용에서 고를 수 있는 옵션을 찾지 못했습니다." }, { status: 422 })
++      : optionsError === "key" ? Response.json({ error: "Claude API 키를 등록해 주세요.", needApiKey: true }, { status: 400 })
++      : Response.json({ look: { gender: "female", hairStyle: "wave_bob", skin: ["freckle"] } });
+     if (url.startsWith("/api/library?id=")) {
+       return applyFails ? Response.json({ error: "x" }, { status: 503 }) : Response.json({ item: stored, image: previewImage });
+     }
+@@ -261,7 +333,7 @@ function ui(t, { versioned = false, applyFails = false, applyBlocked = false, fi
+   render();
+   t.after(effect());
+   return {
+-    calls, find, attr: (key) => find((n) => key in n.props),
++    calls, find, tree: render, attr: (key) => find((n) => key in n.props),
+     change: (type, value) => find((n) => n.type === type).onChange({ target: { value } }),
+     applied: () => applied,
+     openedSettings: () => openedSettings,
+@@ -280,7 +352,7 @@ for (const versioned of [false, true]) {
+     assert.equal(w.attr("data-character-save-apply").disabled, true);
+     const generate = w.attr("data-character-preview").onClick;
+     await Promise.all([generate(), generate()]);
+-    assert.deepEqual(w.calls.filter((c) => c.body), [{ url: "/api/character-preview", body: { mode: "description", imageModel: DEFAULT_IMAGE_TIER, description: "주근깨와 검은 단발" } }]);
++    assert.deepEqual(w.calls.filter((c) => c.body), [{ url: "/api/character-preview", body: { mode: "description", imageModel: DEFAULT_IMAGE_TIER, aspectRatio: "3:4", quality: "1K", description: "주근깨와 검은 단발" } }]);
+     assert.equal(w.find((n) => n.props.alt === "생성한 캐릭터 미리보기").src, previewImage);
+     w.attr("data-character-save-apply").onClick();
+     await settle();
+@@ -317,7 +389,7 @@ test("참고 사진은 입력에만 쓰고 모드·설명 변경 시 마지막 
+   assert.equal(w.find((n) => n.props.alt === "입력한 참고 이미지").src, referenceImage);
+   assert.equal(w.attr("data-library-save").disabled, true);
+   await w.attr("data-character-preview").onClick();
+-  assert.deepEqual(w.calls.at(-1).body, { mode: "reference", imageModel, description: "", referenceImage });
++  assert.deepEqual(w.calls.at(-1).body, { mode: "reference", imageModel, aspectRatio: "3:4", quality: "1K", description: "", referenceImage });
+   w.find((n) => n.props["aria-label"] === "이름").onChange({ target: { value: "나나" } });
+   w.change("textarea", "안경 추가");
+   assert.equal(w.attr("data-library-save").disabled, true);
+@@ -333,6 +405,37 @@ test("참고 사진은 입력에만 쓰고 모드·설명 변경 시 마지막 
+   assert.equal(w.applied().personImage, previewImage);
+ });
+ 
++test("생성 화면에도 기존 사전 옵션이 보이고, 옵션만 골라도 미리보기에 함께 보낸다", async (t) => {
++  const w = ui(t);
++  w.attr("data-character-start").onClick();
++  assert.ok(w.attr("data-character-options"), "설명으로 생성에서도 성별부터 사전 옵션이 보인다");
++  const selects = () => {
++    const found = [];
++    (function walk(node) {
++      if (Array.isArray(node)) return node.forEach(walk);
++      if (!node || typeof node !== "object") return;
++      if (node.type === "select") found.push(node.props);
++      walk(node.props.children);
++    })(w.find((n) => "data-character-options" in n.props) && [w.attr("data-character-options")].map((p) => ({ type: "div", props: p })));
++    return found;
++  };
++  assert.equal(selects().length, 7, "성별·국적·나이·헤어스타일·얼굴 분위기·표정·포즈");
++  assert.ok(w.attr("data-character-skin"), "피부 텍스처 & 디테일도 보인다");
++  assert.equal(w.attr("data-character-preview").disabled, true);
++  // <select> 하위 = [「선택 안 함」 항목, 옵션 배열]
++  const firstOption = (select) => select.children[1][0].props.value;
++  const gender = selects()[0];
++  const first = firstOption(gender);
++  assert.ok(first);
++  gender.onChange({ target: { value: first } });
++  assert.equal(w.attr("data-character-preview").disabled, false, "옵션만 골라도 생성 가능");
++  await w.attr("data-character-preview").onClick();
++  assert.deepEqual(w.calls.filter((c) => c.body).at(-1).body, { mode: "description", imageModel: DEFAULT_IMAGE_TIER, aspectRatio: "3:4", quality: "1K", description: "", look: { gender: first } });
++  assert.equal(w.find((n) => n.props.alt === "생성한 캐릭터 미리보기").src, previewImage);
++  selects()[2].onChange({ target: { value: firstOption(selects()[2]) } });
++  assert.equal(w.find((n) => n.props.alt === "생성한 캐릭터 미리보기"), undefined, "옵션을 바꾸면 이전 미리보기를 다시 만들게 한다");
++});
++
+ test("작업 모드를 전달하고 키 오류에는 선택한 플랫폼의 설정 바로가기를 표시한다", async (t) => {
+   const studio = readFileSync(new URL("components/InfluencerStudio.tsx", src), "utf8");
+   assert.match(studio, /<LibraryView\s[^>]*\bimageModel=\{config\.imageModel\}/);
+@@ -461,3 +564,173 @@ test("저장 캐릭터 기준 사진은 이전 외형 지시와 섞이지 않는
+     assert.match(subject(unchanged), /previous gender, previous ethnicity, 18-year-old, previous face/);
+   }
+ });
++
++// 2026-11-28 주인님 「출력 설정 필요」「캐릭터 랜덤 생성 기능」
++test("출력 설정: 비율·화질을 고르면 그대로 생성하고, 목록 밖 값은 유료 생성 0", async () => {
++  const calls = server();
++  const response = await POST(req({ mode: "description", description: "캐릭터", aspectRatio: "9:16", quality: "2K" }));
++  assert.equal(response.status, 200);
++  assert.equal(calls[2].input.imageSize, "2K");
++  const bad = server();
++  for (const body of [{ aspectRatio: "4:5" }, { quality: "8K" }, { aspectRatio: 1 }, { quality: null }]) {
++    assert.equal((await POST(req({ mode: "description", description: "캐릭터", ...body }))).status, 400, JSON.stringify(body));
++  }
++  assert.deepEqual(bad, []);
++});
++
++test("랜덤 외형과 출력 설정이 생성 화면에서 동작한다", async (t) => {
++  const { randomLook } = await import("@/components/LibraryView");
++  const { SKIN_TEXTURES } = await import("../src/data/influencer-options.ts");
++  for (let i = 0; i < 20; i += 1) {
++    const look = randomLook();
++    for (const key of ["gender", "ethnicity", "age", "hairStyle", "faceStyle", "expression", "pose"]) assert.ok(look[key], key);
++    assert.ok(look.skin.length >= 1 && look.skin.length <= 3 && new Set(look.skin).size === look.skin.length);
++    assert.ok(look.skin.every((id) => SKIN_TEXTURES.some((o) => o.id === id)));
++  }
++  const w = ui(t);
++  w.attr("data-character-start").onClick();
++  w.attr("data-character-random").onClick();
++  assert.equal(w.attr("data-character-preview").disabled, false, "랜덤 외형만으로 생성 가능");
++  w.find((n) => n.props["aria-label"] === "출력 비율").onChange({ target: { value: "1:1" } });
++  w.find((n) => n.props["aria-label"] === "출력 화질").onChange({ target: { value: "2K" } });
++  await w.attr("data-character-preview").onClick();
++  const body = w.calls.filter((c) => c.body).at(-1).body;
++  assert.equal(body.aspectRatio, "1:1");
++  assert.equal(body.quality, "2K");
++  assert.equal(Object.keys(body.look).length, 8, "외형 7칸 + 피부");
++});
++
++test("적은 글로 외형 옵션 자동 선택: 글이 있어야 켜지고, 받은 옵션을 칸에 채우고 미리보기를 지운다", async (t) => {
++  const w = ui(t);
++  w.attr("data-character-start").onClick();
++  assert.equal(w.attr("data-character-autopick").disabled, true, "글이 없으면 꺼짐");
++  w.change("textarea", "주근깨 있는 웨이브 단발 여자");
++  await w.attr("data-character-preview").onClick();
++  assert.ok(w.find((n) => n.props.alt === "생성한 캐릭터 미리보기"));
++  w.attr("data-character-autopick").onClick();
++  await settle();
++  const sent = w.calls.find((c) => c.url === "/api/character-options");
++  assert.deepEqual(sent.body, { description: "주근깨 있는 웨이브 단발 여자" });
++  assert.equal(w.find((n) => n.props.alt === "생성한 캐릭터 미리보기"), undefined, "옵션이 바뀌면 미리보기를 다시 만든다");
++  await w.attr("data-character-preview").onClick();
++  const body = w.calls.filter((c) => c.url === "/api/character-preview").at(-1).body;
++  assert.deepEqual(body.look, { gender: "female", hairStyle: "wave_bob", skin: ["freckle"] });
++});
++
++// 오류 안내 위치(2026-11-28 Master AIF-CHARACTER-PREVIEW-ERROR-VISIBILITY-LOCAL) — 누른 버튼 바로 옆에 한 번만 보인다.
++function* walkNodes(node) {
++  if (Array.isArray(node)) { for (const child of node) yield* walkNodes(child); return; }
++  if (!node || typeof node !== "object") return;
++  yield node;
++  yield* walkNodes(node.props.children);
++}
++const directChildren = (node) => [node.props.children].flat(Infinity).filter((c) => c && typeof c === "object");
++const groupOf = (tree, key) => [...walkNodes(tree)].find((n) => directChildren(n).some((c) => key in c.props));
++const alertsIn = (node) => [...walkNodes(node)].filter((n) => n.props.role === "alert");
++const textOf = (node) => [node.props.children].flat(Infinity).filter((c) => typeof c === "string").join("");
++const keyButtonsIn = (node) => [...walkNodes(node)].filter((n) => n.type === "button" && textOf(n).endsWith("API 키 설정 열기"));
++
++test("미리보기 키 오류는 미리보기 버튼 바로 옆에 안내와 설정 버튼을 한 번만 보여 준다", async (t) => {
++  const w = ui(t, { imageModel: "openai-26-sunburst", keyError: true });
++  w.attr("data-character-start").onClick();
++  w.change("textarea", "햇빛을 닮은 금발");
++  await w.attr("data-character-preview").onClick();
++  const tree = w.tree();
++  const group = groupOf(tree, "data-character-preview");
++  assert.equal(alertsIn(tree).length, 1, "안내는 한 번만");
++  assert.equal(textOf(alertsIn(group)[0] ?? { props: {} }), "OpenAI API 키를 등록해 주세요.");
++  assert.deepEqual(keyButtonsIn(tree).map(textOf), ["OpenAI API 키 설정 열기"]);
++  assert.equal(keyButtonsIn(group).length, 1, "설정 버튼도 미리보기 버튼 옆");
++  keyButtonsIn(group)[0].props.onClick();
++  assert.equal(w.openedSettings(), true);
++});
++
++test("레퍼런스 모드의 미리보기 오류도 미리보기 버튼 옆에 보인다", async (t) => {
++  const w = ui(t, { previewFails: true });
++  w.attr("data-character-start").onClick();
++  w.find((n) => n.props.value === "reference").onChange();
++  w.find((n) => n.props.type === "file").onChange({ target: { files: [new File([Buffer.from(referenceBase64, "base64")], "reference.jpg", { type: "image/jpeg" })] } });
++  await settle();
++  await w.attr("data-character-preview").onClick();
++  const tree = w.tree();
++  assert.equal(alertsIn(tree).length, 1);
++  assert.equal(textOf(alertsIn(groupOf(tree, "data-character-preview"))[0] ?? { props: {} }), "이미지 모델이 응답하지 않았습니다.");
++  assert.equal(keyButtonsIn(tree).length, 0, "키 문제가 아니면 설정 버튼 없음");
++});
++
++test("자동 선택 실패(422)는 자동 선택 버튼 옆에 안내만 보이고 옵션은 그대로다", async (t) => {
++  const w = ui(t, { optionsError: "422" });
++  w.attr("data-character-start").onClick();
++  w.change("textarea", "웨이브 단발");
++  w.attr("data-character-autopick").onClick();
++  await settle();
++  const tree = w.tree();
++  assert.equal(alertsIn(tree).length, 1);
++  assert.equal(textOf(alertsIn(groupOf(tree, "data-character-autopick"))[0] ?? { props: {} }), "적은 내용에서 고를 수 있는 옵션을 찾지 못했습니다.");
++  assert.equal(keyButtonsIn(tree).length, 0);
++  assert.equal(w.attr("data-character-preview").disabled, false, "글은 남아 있어 미리보기는 가능");
++});
++
++test("자동 선택 키 없음은 버튼 옆에 글 모델 설정 버튼을 보여 주고, 다음 동작에서 안내가 지워진다", async (t) => {
++  const w = ui(t, { optionsError: "key" });
++  w.attr("data-character-start").onClick();
++  w.change("textarea", "웨이브 단발");
++  w.attr("data-character-autopick").onClick();
++  await settle();
++  let tree = w.tree();
++  const group = groupOf(tree, "data-character-autopick");
++  assert.equal(alertsIn(tree).length, 1);
++  assert.equal(textOf(alertsIn(group)[0] ?? { props: {} }), "Claude API 키를 등록해 주세요.");
++  assert.deepEqual(keyButtonsIn(group).map(textOf), ["글 모델 API 키 설정 열기"]);
++  await w.attr("data-character-preview").onClick();
++  tree = w.tree();
++  assert.equal(alertsIn(tree).length, 0, "미리보기 성공 뒤 이전 안내 없음");
++  assert.ok(w.find((n) => n.props.alt === "생성한 캐릭터 미리보기"));
++});
++
++test("저장 오류는 지금처럼 맨 위 한 곳에 보인다", async (t) => {
++  const w = ui(t, { applyFails: true });
++  w.attr("data-character-start").onClick();
++  w.change("textarea", "짧은 머리");
++  w.find((n) => n.props["aria-label"] === "이름").onChange({ target: { value: "저장한 캐릭터" } });
++  await w.attr("data-character-preview").onClick();
++  w.attr("data-character-save-apply").onClick();
++  await settle();
++  const tree = w.tree();
++  assert.equal(alertsIn(tree).length, 1);
++  assert.equal([...walkNodes(tree)].find((n) => "data-library-form" in n.props), undefined, "저장 뒤 입력 칸은 닫힌다");
++  assert.match(textOf(alertsIn(tree)[0]), /캐릭터는 저장됐습니다/);
++});
++
++test("초안 A의 글 모델 키 안내는 새 초안·저장 캐릭터 B로 넘어가면 남지 않는다", async (t) => {
++  const w = ui(t, { optionsError: "key" });
++  // 저장 캐릭터 B를 하나 만들어 둔다(자동 선택 없이 미리보기·저장).
++  w.attr("data-character-start").onClick();
++  w.change("textarea", "짧은 머리");
++  w.find((n) => n.props["aria-label"] === "이름").onChange({ target: { value: "캐릭터 B" } });
++  await w.attr("data-character-preview").onClick();
++  w.attr("data-library-save").onClick();
++  await settle();
++  assert.ok(w.attr("data-library-use"), "B 저장됨");
++  const keyButtons = () => keyButtonsIn(w.tree()).map(textOf);
++  const raiseKeyError = async () => {
++    w.change("textarea", "웨이브 단발");
++    w.attr("data-character-autopick").onClick();
++    await settle();
++    assert.deepEqual(keyButtons(), ["글 모델 API 키 설정 열기"]);
++  };
++  // 초안 A → 취소 → 새 생성 초안
++  w.attr("data-character-start").onClick();
++  await raiseKeyError();
++  w.attr("data-library-cancel").onClick();
++  w.attr("data-character-start").onClick();
++  assert.deepEqual(keyButtons(), [], "새 초안에는 이전 키 버튼 없음");
++  assert.equal(alertsIn(w.tree()).length, 0);
++  // 초안 A → 저장 캐릭터 B 수정
++  await raiseKeyError();
++  w.attr("data-library-cancel").onClick();
++  w.find((n) => n.props["aria-label"] === "수정").onClick();
++  assert.equal(w.find((n) => n.props["aria-label"] === "이름").value, "캐릭터 B");
++  assert.deepEqual(keyButtons(), [], "저장 캐릭터 B에도 이전 키 버튼 없음");
++  assert.equal(alertsIn(w.tree()).length, 0);
++});
+diff --git a/b/ai-influencer-studio/tests/characterOptions.test.mjs b/ai-influencer-studio/tests/characterOptions.test.mjs
+new file mode 100644
+index 0000000..e9d1f65
+--- /dev/null
++++ b/ai-influencer-studio/tests/characterOptions.test.mjs
+@@ -0,0 +1,105 @@
++// 텍스트 → 캐릭터 외형 옵션 자동 선택(2026-11-28, CC-SNS-01, 주인님 「입력한 텍스트를 기반으로 옵션값을 자동으로 선택」).
++// 실제 AI 호출 0 — 회원 확인·키·글 모델을 가짜로 바꿔 끼운다. ★ 이 시험으로 알 수 없는 것: 실제 모델 응답의 품질·요금.
++import test from "node:test";
++import assert from "node:assert/strict";
++import { register } from "node:module";
++
++const src = new URL("../src/", import.meta.url).href;
++const stub = (code) => `data:text/javascript,${encodeURIComponent(code)}`;
++const stubs = {
++  "@/lib/access": stub("export const checkProgramAccessApi = () => globalThis.optionsTest.access();"),
++  "@/lib/textAccess": stub("export const resolveTextAccess = (id, model) => globalThis.optionsTest.text(id, model);"),
++  "@/lib/textClient": stub("export const textClient = (key, choice) => ({ models: { generateContent: (req) => globalThis.optionsTest.generate(key, choice, req) } });"),
++};
++register(stub(`
++const src = ${JSON.stringify(src)};
++const stubs = ${JSON.stringify(stubs)};
++export async function resolve(spec, context, next) {
++  if (stubs[spec]) return { url: stubs[spec], shortCircuit: true };
++  if (spec === "next/server") return next("next/server.js", context);
++  if (spec.startsWith("@/")) return next(src + spec.slice(2) + ".ts", context);
++  try { return await next(spec, context); }
++  catch (error) { if (spec.startsWith(".") && !/\\.[a-z]+$/.test(spec)) return next(spec + ".ts", context); throw error; }
++}`));
++
++const { OPTION_FIELDS, checkOptionsInput, optionsRequest, readPickedOptions } = await import("../src/lib/characterOptions.ts");
++const { GENDERS, AGES, HAIR_STYLES, SKIN_TEXTURES } = await import("../src/data/influencer-options.ts");
++const { POST } = await import("../src/app/api/character-options/route.ts");
++
++const picked = { gender: GENDERS[0].id, age: AGES[1].id, hairStyle: HAIR_STYLES[2].id, skin: [SKIN_TEXTURES[0].id] };
++const reply = (value) => JSON.stringify({ gender: "", ethnicity: "", age: "", hairStyle: "", faceStyle: "", expression: "", pose: "", skin: [], ...value });
++
++function server({ allowed = true, key = true, text = reply(picked), stop, throwError } = {}) {
++  const calls = [];
++  globalThis.optionsTest = {
++    access: async () => allowed ? { allowed: true, user: { id: "member" } } : { allowed: false, status: 401, error: "로그인이 필요합니다." },
++    text: async (id, model) => { calls.push({ id, model }); return key ? { ok: true, apiKey: "member-text-key", choice: { id: model, provider: "anthropic" } } : { ok: false, status: 400, error: "Claude API 키를 등록해 주세요.", needApiKey: true }; },
++    generate: async (apiKey, choice, req) => { calls.push({ apiKey, choice, req }); if (throwError) throw throwError; return { text, stop }; },
++  };
++  return calls;
++}
++const post = (body) => POST(new Request("http://local/api/character-options", { method: "POST", body: JSON.stringify(body) }));
++
++test("입력: 스타일 문장 필수, 길이 상한", () => {
++  assert.equal(checkOptionsInput({ description: "20대 웨이브 단발 여자" }).ok, true);
++  for (const bad of [null, {}, { description: " " }, { description: 3 }, { description: "가".repeat(601) }, ["x"]]) assert.equal(checkOptionsInput(bad).ok, false, JSON.stringify(bad));
++});
++
++test("요청: 칸마다 목록 id 또는 빈 값만, 피부는 목록 id 최대 4개, 문장 포함", () => {
++  const r = optionsRequest("20대 웨이브 단발", "claude-sonnet-5-5");
++  const props = r.output_config.format.schema.properties;
++  assert.deepEqual(Object.keys(props).sort(), [...OPTION_FIELDS.map(([k]) => k), "skin"].sort());
++  for (const [key, , options] of OPTION_FIELDS) assert.deepEqual(props[key].enum, ["", ...options.map((o) => o.id)], key);
++  assert.deepEqual(props.skin.items.enum, SKIN_TEXTURES.map((o) => o.id));
++  assert.equal(props.skin.maxItems, 4);
++  assert.equal(r.output_config.format.schema.additionalProperties, false);
++  assert.match(r.messages[0].content, /<request>20대 웨이브 단발<\/request>$/);
++  assert.match(r.system, /do not guess/);
++});
++
++test("답 읽기: 목록 id만 남기고, 빈 값·목록 밖·형식 오류는 버린다", () => {
++  assert.deepEqual(readPickedOptions(reply(picked)), picked);
++  const mixed = readPickedOptions(reply({ gender: "robot", age: AGES[0].id, pose: 5, skin: [SKIN_TEXTURES[1].id, SKIN_TEXTURES[1].id, "nope", 7] }));
++  assert.deepEqual(mixed, { age: AGES[0].id, skin: [SKIN_TEXTURES[1].id] });
++  for (const bad of ["", "not json", "[]", "null", reply({}), JSON.stringify({ gender: "robot" })]) assert.equal(readPickedOptions(bad), null, bad);
++});
++
++test("경로: 회원 본인 글 모델 키로 한 번 불러 고른 옵션만 돌려준다", async () => {
++  const calls = server();
++  const res = await post({ description: "  20대 웨이브 단발 여자  ", userId: "other", apiKey: "other" });
++  assert.equal(res.status, 200);
++  assert.deepEqual(await res.json(), { look: picked });
++  assert.equal(calls.length, 2);
++  assert.deepEqual(calls[0], { id: "member", model: "claude-sonnet-5-5" });
++  assert.equal(calls[1].apiKey, "member-text-key");
++  assert.match(calls[1].req.contents, /<request>20대 웨이브 단발 여자<\/request>$/);
++  assert.equal(calls[1].req.config.responseMimeType, "application/json");
++});
++
++test("경로: 권한·입력·키 없음은 AI 호출 0, 못 고르거나 거절·오류는 실패로 안내", async () => {
++  const denied = server({ allowed: false });
++  assert.equal((await post({ description: "단발" })).status, 401);
++  assert.deepEqual(denied, []);
++
++  const empty = server();
++  assert.equal((await post({ description: "  " })).status, 400);
++  assert.deepEqual(empty, []);
++
++  const noKey = server({ key: false });
++  const res = await post({ description: "단발" });
++  assert.equal(res.status, 400);
++  assert.equal((await res.json()).needApiKey, true);
++  assert.equal(noKey.length, 1, "키 확인만 하고 AI 호출 0");
++
++  const nothing = server({ text: reply({}) });
++  assert.equal((await post({ description: "아무거나" })).status, 422);
++  assert.equal(nothing.length, 2);
++
++  server({ text: reply(picked), stop: "refusal" });
++  assert.equal((await post({ description: "단발" })).status, 502);
++
++  server({ throwError: Object.assign(new Error("synthetic-private-diagnostic"), { status: 500 }) });
++  const failed = await post({ description: "단발" });
++  assert.ok(failed.status >= 400);
++  assert.doesNotMatch(JSON.stringify(await failed.json()), /synthetic-private-diagnostic/);
++});
+diff --git a/ai-influencer-studio/tests/library.test.mjs b/ai-influencer-studio/tests/library.test.mjs
+index a5beaf8..6ba8c4b 100644
+--- a/ai-influencer-studio/tests/library.test.mjs
++++ b/ai-influencer-studio/tests/library.test.mjs
+@@ -112,6 +112,20 @@ test("적용: 페르소나는 외형·얼굴, 공간·프롬프트는 페르소
+   assert.equal(applyItem(q, { id: "r", kind: "prompt", name: "아침", note: "커피 내리는 아침" }, null).storyContext, "커피 내리는 아침");
+ });
+ 
++test("외형 옵션 저장: 피부는 목록 여러 개, 표정·포즈는 저장·적용하되 고정하지 않는다", () => {
++  const r = checkLibraryInput({ ...persona, look: { ...persona.look, expression: "smile", pose: "selfie", skin: ["pore", "pore", "freckle", 7, ""] } });
++  assert.ok(r.ok);
++  assert.deepEqual(r.value.look.skin, ["pore", "freckle"]);
++  assert.equal(r.value.look.expression, "smile");
++  assert.equal(r.value.look.pose, "selfie");
++  assert.equal(checkLibraryInput({ ...persona, look: { skin: "pore" } }).value.look.skin, undefined);
++  const applied = applyItem({ skin: ["old"], expression: "x" }, { id: "p", ...persona, look: r.value.look }, JPG);
++  assert.deepEqual(applied.skin, ["pore", "freckle"]);
++  assert.equal(applied.pose, "selfie");
++  const kept = keepLook({ personaId: "p", gender: "female", skin: ["pore"], expression: "smile", pose: "selfie" });
++  assert.deepEqual(kept, { gender: "female", skin: ["pore"] }, "표정·포즈는 사진마다 바꿀 수 있게 고정 안 함");
++});
++
+ test("페르소나를 쓰는 동안 랜덤·일과 기획이 외형을 바꾸지 않는다", () => {
+   assert.deepEqual(keepLook({ gender: "female", age: "24" }), {});
+   assert.equal(keepLook({ personaId: "p", gender: "female", age: "24" }).age, "24");

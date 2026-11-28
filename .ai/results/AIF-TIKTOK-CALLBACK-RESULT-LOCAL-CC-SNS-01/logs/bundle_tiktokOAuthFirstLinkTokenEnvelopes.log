@@ -1,0 +1,22 @@
+(node:46944) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ v2 authenticates the original binary identity and both purposes with independent AES-GCM (2.6012ms)
+✔ v1 opens an independently generated legacy pair and v2 never accepts v1 keys or boxes (1.0821ms)
+✔ only the exact committed pair for the active binding may reach the consumer (0.9455ms)
+✔ each authority field and its exact bytes are cryptographically bound (0.9894ms)
+✔ v2 accepts bounded byte arrays, including views, and snapshots identities before awaiting authority (1.007ms)
+✔ length framing prevents app-scope and subject concatenation collisions (0.2825ms)
+✔ corrupt formats or either GCM tag prevent all plaintext use (1.0588ms)
+(node:46944) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/src/lib/tiktok/firstLinkTokenEnvelopes.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\Administrator\AppData\Local\Temp\claude\79d92c8f8cffe9a2\442ebb35-6bdb-48f3-ab50-8f43e5238014\scratchpad\tt-cbresult-iso\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ requires both expiries at seal and checks the selected purpose's live expiry at use (0.4182ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 139.2969

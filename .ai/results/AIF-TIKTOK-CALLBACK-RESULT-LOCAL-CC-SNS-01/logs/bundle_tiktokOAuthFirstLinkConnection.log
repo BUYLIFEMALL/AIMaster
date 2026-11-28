@@ -1,0 +1,23 @@
+(node:28808) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ first association confirms the raw receipt and saves exact SQL arguments with next-revision v2 boxes (3.9093ms)
+✔ the store rejects lossy, empty, NUL and oversized SQL text but preserves valid app scope and bytea endpoints (1.5481ms)
+✔ reapproval seals the next revision only for the same opaque account bytes (0.871ms)
+✔ forged, rolled back and missing consume acknowledgements never expire the cookie or exchange (0.8666ms)
+✔ save requires its own receipt-bound commit ACK and uncertain writes are not retried (1.5123ms)
+✔ the verified callback state and current member, app, approval and revision gate each phase (1.1303ms)
+(node:28808) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/src/lib/tiktok/firstLinkTokenConnectionStore.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\Administrator\AppData\Local\Temp\claude\79d92c8f8cffe9a2\442ebb35-6bdb-48f3-ab50-8f43e5238014\scratchpad\tt-cbresult-iso\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the server exchange response must match the request and carry exact scopes, opaque bytes and live tokens (1.0932ms)
+✔ one mock commit winner handles concurrent callbacks and crossed receipts cannot start exchange (0.4379ms)
+✔ expiry, snapshotting, missing injection and exceptions fail closed without diagnostics (1.1095ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 150.1071

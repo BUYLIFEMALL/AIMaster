@@ -1,0 +1,58 @@
+npm notice run threads-content-ops@2.25.0 test
+npm notice run node --test tests/coupang-manual.test.cjs tests/draft-actions.test.cjs tests/attention-media.test.cjs tests/work-inbox-content.test.cjs tests/schedule-calendar.test.cjs tests/token-status.test.cjs
+✔ OpenAI: 사진을 image_url로 본문 앞에 붙이고 안내를 넣는다 (3.4035ms)
+✔ Claude: base64 image 블록 (1.1113ms)
+✔ Gemini: inlineData 조각 (1.4968ms)
+✔ 첨부가 없으면 예전과 같은 요청(문자열 본문, 안내 없음) (1.5819ms)
+✔ 블로그 HTML의 제휴 링크·상품명·배너 추출, HTML은 실행하지 않는다 (2.0058ms)
+✔ 직접 링크·CDN 상품 사진·수정 상품명 지원 (0.6148ms)
+✔ 일반 쇼핑 주소·iframe·가짜 도메인·다른 프로토콜·초과 HTML 거부 (1.1145ms)
+✔ 배너 사진 잘라내기, CDN 외 요청·리다이렉트·큰 파일 제한 (118.1073ms)
+✔ 키 없이 HTML 상품 등록: 본인 계정·메모·제휴 링크·추출 사진 저장 (90.7147ms)
+✔ 링크만 등록·수정 상품명 반영, 사진·키 조회 없음 (52.7904ms)
+✔ 미로그인·권한 없음·다른 계정·중복·한도는 사진 요청·저장 전에 거부 (185.2648ms)
+✔ 사진 실패 시 상품 등록 유지·경고, DB 실패 시 임시 사진만 정리 (91.667ms)
+✔ 사진 미리보기는 저장·업로드·키 조회 없이 실행 (27.464ms)
+✔ 수정 저장은 초안 본문만 저장하고 발행하지 않는다 (23.7233ms)
+✔ 저장 후 실제 발행 성공은 수정 본문·미디어·완료 기록·링크를 유지한다 (11.9409ms)
+✔ 동시에 발행을 요청해도 외부 포스팅은 한 번만 실행된다 (8.1085ms)
+✔ scheduled 상태는 수정 저장·재발행으로 되돌리지 않는다 (7.1577ms)
+✔ publishing 상태는 수정 저장·재발행으로 되돌리지 않는다 (7.9866ms)
+✔ published 상태는 수정 저장·재발행으로 되돌리지 않는다 (6.3679ms)
+✔ 타인 글은 수정·발행할 수 없다 (6.2148ms)
+✔ 인증·권한·토큰·상태 점유 실패는 외부 게시를 막는다: {"loggedOut":true} (6.6278ms)
+✔ 인증·권한·토큰·상태 점유 실패는 외부 게시를 막는다: {"noAccess":true} (7.7174ms)
+✔ 인증·권한·토큰·상태 점유 실패는 외부 게시를 막는다: {"claimError":true} (5.9434ms)
+✔ 인증·권한·토큰·상태 점유 실패는 외부 게시를 막는다: {"account":{"token_expires_at":"2000-01-01"}} (5.4629ms)
+✔ 외부 API 오류는 재검토 상태와 읽을 수 있는 사유를 돌려준다 (6.4034ms)
+✔ 외부 게시 성공 후 DB 기록 실패는 중복 게시 가능한 실패 상태로 되돌리지 않는다 (9.2717ms)
+✔ 500자 초과는 초안을 잃지 않고 발행·예약을 막는다 (5.7908ms)
+✔ 예약은 수정 본문을 저장하고 취소 후 다시 수정 가능한 초안이 된다 (6.0408ms)
+✔ 「내 cron-job.org」 회원이 예약하면 실행 작업을 한 번 켠다 (v2.07) (5.7555ms)
+✔ 「내 cron-job.org」 회원이 키가 없으면 예약하지 않고 초안으로 남긴다 (v2.07) (5.7884ms)
+✔ 기본(AIMaster Vercel) 방식은 cron-job.org 키 없이 예약되고 작업을 켜지 않는다 (v2.08) (6.5321ms)
+✔ Vercel 예약 호출이 꺼진 사이트에서 기본 방식 회원은 예약하지 않는다 (v2.08) (8.7052ms)
+✔ 발행 실패 콘텐츠는 명시적으로 재검토 상태로 돌린 뒤 수정할 수 있다 (5.0295ms)
+✔ 페르소나 템플릿에서 수정한 주제·말투·독자·경험·상품·참고글을 생성기로 전달한다 (5.2269ms)
+✔ 말투를 전달하지 않은 기존 요청은 기본 페르소나를 유지하고 명시적 빈 값은 강제로 되살리지 않는다 (4.9716ms)
+✔ 페르소나 생성도 회원 권한·본인 AI 키가 없으면 호출하지 않는다 (18.8243ms)
+✔ IMP-06 다중 이미지 업로드 검증: JPEG·PNG 8MB 이하만 수락하고 초과·미지원·개수초과를 사유별로 분리한다 (7.2642ms)
+✔ toKstDateParts converts UTC timestamp across KST midnight boundary accurately (0.882ms)
+✔ toKstDateParts returns null for invalid timestamp (1.0648ms)
+✔ buildMonthGrid builds 35 or 42 cells starting on Sunday with accurate currentMonth flags (0.5236ms)
+✔ buildWeekGrid returns 7 consecutive days from Sunday to Saturday (0.2978ms)
+✔ groupCalendarPosts groups by KST date, sorts chronologically, and respects includePublished (0.6751ms)
+✔ getThreadsTokenStatus classifies expired, critical, warning, healthy, and unknown accurately (1.2695ms)
+✔ summarizeAccountsTokenStatus picks the most urgent account across multiple accounts (0.5205ms)
+✔ 한국 시간 날짜 (1.0448ms)
+✔ 발행 완료 글: 제목은 본문 첫 줄 60자, 캘린더 데이터에 채널 Threads·발행일·발행 주소 (0.9447ms)
+✔ 쇼핑제휴 글: 「(광고)」 표시 줄은 건너뛰고 다음 줄을 제목으로 (0.3061ms)
+✔ 예약 글: 예약일만 · 본문 없으면 제목 대체 · 초안은 날짜 키 없음 (0.2273ms)
+ℹ tests 48
+ℹ suites 0
+ℹ pass 48
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 900.7531

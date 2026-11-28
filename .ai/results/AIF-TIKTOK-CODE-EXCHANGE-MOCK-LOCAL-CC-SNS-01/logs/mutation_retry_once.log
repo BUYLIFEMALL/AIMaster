@@ -1,0 +1,66 @@
+(node:50600) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✖ request: one server POST to the fixed HTTPS token URL with exactly the official form fields (13.2904ms)
+✔ success maps to the store's exchange contract with correlated identity, state hash and absolute expiries (1.4788ms)
+✔ scope list is passed through as granted so the store decides scope rejection (0.9299ms)
+✔ invalid inputs make no network call (0.2806ms)
+✔ missing secret, a different generation or a rotated client key makes no network call (0.1454ms)
+✔ no injected fetch means no exchange and no global fetch fallback (0.1127ms)
+(node:50600) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-exchange-iso/ai-influencer-studio/src/lib/tiktok/firstLinkCodeExchange.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\Administrator\AppData\Local\Temp\claude\79d92c8f8cffe9a2\442ebb35-6bdb-48f3-ab50-8f43e5238014\scratchpad\tt-exchange-iso\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ provider errors, redirects and abnormal responses are unconfirmed after exactly one call (no retry) (0.4174ms)
+✔ success fields outside the official contract or the existing expiry rules are unconfirmed (3.27ms)
+✔ timeout aborts the single request and a late provider answer is ignored (54.2585ms)
+✔ nothing is logged on any path (1.1356ms)
+✔ source stays server-only, fixed-target and free of fallbacks (2.3157ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 9
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 222.0371
+
+✖ failing tests:
+
+test at tests\tiktokFirstLinkCodeExchange.test.mjs:78:1
+✖ request: one server POST to the fixed HTTPS token URL with exactly the official form fields (13.2904ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - {
+  -   'Cache-Control': 'no-cache',
+  -   'Content-Type': 'application/x-www-form-urlencoded'
+  - }
+  
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-exchange-iso/ai-influencer-studio/tests/tiktokFirstLinkCodeExchange.test.mjs:89:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { 'Content-Type': 'application/x-www-form-urlencoded', 'Cache-Control': 'no-cache' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\tiktokFirstLinkCodeExchange.test.mjs:155:1
+✖ provider errors, redirects and abnormal responses are unconfirmed after exactly one call (no retry) (0.4174ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  2 !== 1
+  
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-exchange-iso/ai-influencer-studio/tests/tiktokFirstLinkCodeExchange.test.mjs:174:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

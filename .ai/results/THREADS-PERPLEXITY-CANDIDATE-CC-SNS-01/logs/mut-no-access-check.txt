@@ -1,0 +1,58 @@
+(node:8380) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_thr_pplx/threads/src/lib/actions/candidates.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_thr_pplx\threads\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ Perplexity 401 says the key failed authentication: check/reissue the key and register it in settings (2.8136ms)
+✔ Perplexity 403 says the key's Perplexity API project lacks permission/settings, not that the key is invalid (0.485ms)
+✔ Perplexity 200 -> OpenAI structure 401/403 returns OpenAI key guidance (not Perplexity) without raw body (1.7043ms)
+✔ Perplexity 429/503 preserves rate-limit/server guidance without leaking raw body (0.614ms)
+✔ OpenAI structure 429/503 preserves rate-limit/server guidance without leaking raw body (0.8257ms)
+▶ manual Threads Perplexity settings
+  ✔ first server render has only the neutral status (5.0696ms)
+  ✔ hydration waits for the same user, and logout hides their list and form (47.0583ms)
+  ✔ a late same-user lookup cannot reveal the old form after the browser reports a different user (2.698ms)
+  ✔ both settings links preserve the same topic and category once with no automatic request (32.8919ms)
+  ✔ other apps' settings/drafts and another member's draft are never loaded (11.6304ms)
+  ✔ pending manual results do not cross accounts and cannot submit twice (11.4219ms)
+✔ manual Threads Perplexity settings (305.363ms)
+✔ manual actions refuse a missing/mixed member or invalid setting before any effect (306.0434ms)
+✔ no manual setting keeps the original Sonar request and candidate success/category (40.5671ms)
+✔ manual Search and selected model call only the chosen endpoints (62.5414ms)
+✔ manual refuses a provider error without exposing its body, retrying or saving (30.2501ms)
+✔ manual guidance distinguishes balance, model tier and project permissions (88.4654ms)
+✔ empty manual Search stops before calling the selected model or candidate generation (24.0508ms)
+✖ model GET requires the expected member before keys and uses private responses (23.2791ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 18
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 893.8326
+
+✖ failing tests:
+
+test at tests\perplexity-manual.test.cjs:183:1
+✖ model GET requires the expected member before keys and uses private responses (23.2791ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   code: 'member_mismatch',
+  +   error: '로그인한 계정이 바뀌었습니다. 화면을 새로고침한 뒤 다시 시도해 주세요. 입력한 내용은 그대로 남아 있습니다.'
+  -   models: [
+  -     'openai/gpt-5.4-mini'
+  -   ]
+    }
+  
+      at TestContext.<anonymous> (D:\_tmp_thr_pplx\threads\tests\perplexity-manual.test.cjs:190:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { error: '로그인한 계정이 바뀌었습니다. 화면을 새로고침한 뒤 다시 시도해 주세요. 입력한 내용은 그대로 남아 있습니다.', code: 'member_mismatch' },
+    expected: { models: [ 'openai/gpt-5.4-mini' ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

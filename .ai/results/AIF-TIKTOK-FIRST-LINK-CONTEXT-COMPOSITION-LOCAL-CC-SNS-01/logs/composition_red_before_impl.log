@@ -1,0 +1,35 @@
+
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\Users\Administrator\AppData\Local\Temp\claude\79d92c8f8cffe9a2\442ebb35-6bdb-48f3-ab50-8f43e5238014\scratchpad\tt-compose-iso\ai-influencer-studio\src\lib\tiktok\firstLinkContext.ts' imported from C:\Users\Administrator\AppData\Local\Temp\claude\79d92c8f8cffe9a2\442ebb35-6bdb-48f3-ab50-8f43e5238014\scratchpad\tt-compose-iso\ai-influencer-studio\tests\tiktokFirstLinkContext.test.mjs
+    at finalizeResolution (node:internal/modules/esm/resolve:241:11)
+    at moduleResolve (node:internal/modules/esm/resolve:846:10)
+    at defaultResolve (node:internal/modules/esm/resolve:973:11)
+    at nextResolve (node:internal/modules/esm/hooks:769:28)
+    at resolve (data:text/javascript,%0A%20%20export%20async%20function%20resolve(specifier%2C%20context%2C%20next)%20%7B%0A%20%20%20%20if%20(!(context.parentURL%20%3F%3F%20%22%22).includes(%22%2Flib%2Ftiktok%2F%22))%20return%20next(specifier%2C%20context)%3B%0A%20%20%20%20if%20(specifier%20%3D%3D%3D%20%22server-only%22)%20return%20%7B%20url%3A%20%22data%3Atext%2Fjavascript%2Cexport%20%7B%7D%22%2C%20shortCircuit%3A%20true%20%7D%3B%0A%20%20%20%20if%20(specifier.startsWith(%22.%2F%22)%20%26%26%20!%2F%5C.%5Ba-z%5D%2B%24%2F.test(specifier))%20return%20next(specifier%20%2B%20%22.ts%22%2C%20context)%3B%0A%20%20%20%20return%20next(specifier%2C%20context)%3B%0A%20%20%7D%0A:3:69)
+    at nextResolve (node:internal/modules/esm/hooks:769:28)
+    at AsyncLoaderHooksOnLoaderHookWorker.resolve (node:internal/modules/esm/hooks:265:30)
+    at handleMessage (node:internal/modules/esm/worker:251:24)
+    at checkForMessages (node:internal/modules/esm/worker:193:28)
+    at process.<anonymous> (node:internal/modules/esm/worker:212:5) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-compose-iso/ai-influencer-studio/src/lib/tiktok/firstLinkContext.ts'
+}
+
+Node.js v26.13.0
+✖ tests\tiktokFirstLinkContext.test.mjs (70.9599ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 78.5309
+
+✖ failing tests:
+
+test at tests\tiktokFirstLinkContext.test.mjs:1:1
+✖ tests\tiktokFirstLinkContext.test.mjs (70.9599ms)
+  'test failed'

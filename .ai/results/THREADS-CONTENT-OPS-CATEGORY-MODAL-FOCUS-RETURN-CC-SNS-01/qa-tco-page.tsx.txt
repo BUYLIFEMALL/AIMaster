@@ -1,0 +1,32 @@
+"use client";
+// 격리 화면 검수 전용(공유 저장소에 넣지 않음). 가짜 데이터만 — 로그인·DB·Meta·AI 호출 0(버튼을 누르지 않는 한 서버 동작 없음).
+import AttentionComposer from "../threads-content-ops/AttentionComposer";
+import DraftComposer from "../threads-content-ops/DraftComposer";
+import AccountOperations from "../threads-content-ops/AccountOperations";
+import SchedulePublishingControl from "../threads-content-ops/SchedulePublishingControl";
+import SendToWorkspaceButton from "../threads-content-ops/SendToWorkspaceButton";
+import ViralCollector from "../threads-content-ops/ViralCollector";
+
+const now = Date.parse("2026-11-28T03:00:00Z"); // 고정 시각 — 서버·브라우저 날짜 불일치(hydration) 방지
+const iso = (ms: number) => new Date(ms).toISOString();
+const accounts = [{ id: "acc-1", username: "qa_threads", token_expires_at: iso(now + 5 * 86400_000) }];
+const categories = [{ id: "cat-1", name: "일상" }, { id: "cat-2", name: "제품 리뷰" }, { id: "cat-3", name: "아주아주긴카테고리이름스무자까지채움" }];
+const drafts = [
+  { id: "d1", body: "검수용 초안 하나 — 375px에서 버튼 크기를 잽니다.", created_at: iso(now - 3600_000), account_id: "acc-1", status: "draft", scheduled_at: null, error_message: null, category_id: "cat-1", media: [] },
+  { id: "d2", body: "예약된 검수 글", created_at: iso(now - 7200_000), account_id: "acc-1", status: "scheduled", scheduled_at: iso(now + 86400_000), error_message: null, category_id: "cat-2", media: [] },
+  { id: "d3", body: "발행된 검수 글", created_at: iso(now - 9000_000), account_id: "acc-1", status: "published", scheduled_at: null, error_message: null, category_id: null, published_at: iso(now - 8000_000), permalink: "https://www.threads.net/@qa/post/x", media: [] },
+];
+const candidates = [{ id: "v1", method: "url", source_input: "https://example.com", title: "검수용 글감", content: "글감 본문", keywords: ["검수", "모바일"] }];
+
+export default function QaTco() {
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 p-3">
+      <section data-qa="create"><AttentionComposer userId="qa-user" schedulerReady={false} operationAccountIds={["acc-1"]} accounts={accounts as never} products={[] as never} viralCandidates={candidates as never} configuredProviders={["openai"]} /></section>
+      <section data-qa="viral"><ViralCollector userId="qa-user" candidates={[] as never} categories={categories} configuredProviders={["openai"]} /></section>
+      <section data-qa="manage"><DraftComposer accounts={accounts as never} drafts={drafts as never} categories={categories} postCounts={{ draft: 1, scheduled: 1, publishing: 0, published: 1, failed: 0 }} /></section>
+      <section data-qa="accounts"><AccountOperations accounts={accounts as never} profiles={[]} /></section>
+      <section data-qa="scheduler"><SchedulePublishingControl initial={{ mode: "member", defaultMode: "member", platformAvailable: false, hasKey: true, state: "running", scheduled: 1 } as never} /></section>
+      <section data-qa="workspace"><SendToWorkspaceButton postId="d3" /></section>
+    </div>
+  );
+}

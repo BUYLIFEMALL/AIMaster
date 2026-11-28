@@ -1,0 +1,49 @@
+Fixture cleanup verified: database and both roles absent by name and OID, zero fixture connections
+✔ first link: one row with revision 0 and no subject, accepted unchanged by issue (487.9374ms)
+✔ connected: current revision and subject, accepted unchanged by issue (965.1249ms)
+✖ expected generation boundary: only the exact enabled current generation returns a row (289.6307ms)
+✔ revoked approval returns nothing; re-approval returns the new epoch (574.4915ms)
+✔ another member, non-sandbox modes and missing members return nothing (1259.5714ms)
+✔ revision range and subject pairing match readBinding: inconsistent or unissuable bindings return nothing (2301.6087ms)
+✔ reading changes no data and takes no write path (1775.2578ms)
+✔ only the runner may execute; ordinary roles and the approver are refused despite hostile defaults (1120.4406ms)
+✔ definition is a fixed-path security definer with exact inputs and no key, token or envelope columns (174.0711ms)
+✔ installing the candidate leaves raw tables, policies, schema ACLs and existing functions unchanged (0.1967ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11447.8699
+
+✖ failing tests:
+
+test at tests\sql\tiktok_first_link_context.test.mjs:200:1
+✖ expected generation boundary: only the exact enabled current generation returns a row (289.6307ms)
+  AssertionError [ERR_ASSERTION]: 2
+  + actual - expected
+  
+  + [
+  +   [
+  +     3,
+  +     'fixture-app',
+  +     1,
+  +     0,
+  +     null
+  +   ]
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-context-iso/ai-influencer-studio/tests/sql/tiktok_first_link_context.test.mjs:202:56)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 3, 'fixture-app', 1, 0, null ] ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

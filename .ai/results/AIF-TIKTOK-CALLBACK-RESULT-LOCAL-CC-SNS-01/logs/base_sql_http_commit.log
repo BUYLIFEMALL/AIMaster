@@ -1,0 +1,24 @@
+(node:18496) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ fixed fixture ACL permits only the runner entry points and preserves row security (546.3474ms)
+(node:18496) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/AIMaster/ai-influencer-studio/src/lib/tiktok/firstLinkOAuthHttp.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\AIMaster\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ confirmed issue reloads the pending row and committed denial expires only its tab without storage (1821.6756ms)
+✔ finished code consume and save produce authenticated v2 boxes for the original subject and next revision (2131.969ms)
+✔ a real first issue COMMIT with delayed evidence cannot redirect an invalidated tab (1500.5722ms)
+✔ an older committed lookup snapshot cannot consume after a superseding issue (1884.9993ms)
+✔ denial and code callbacks actually contend for a row and one checkout wins in either order (3441.5512ms)
+✔ rollback and hidden COMMIT in actual issue or denial never release a redirect or unauthorized cookie (3772.4437ms)
+✔ code consume and save need their own real ACK; rollback or lost tags do not retry (6299.4102ms)
+Fixture cleanup verified: names and OIDs absent, zero connections and children, no fixture files created
+✔ a committed issue ACK cannot confirm denial, and provider exception details never escape (2477.1463ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 26176.6708

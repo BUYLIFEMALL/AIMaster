@@ -1,0 +1,24 @@
+(node:4460) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ fixed fixture ACL permits only the runner entry points and preserves row security (538.8983ms)
+(node:4460) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/src/lib/tiktok/firstLinkOAuthHttp.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\Administrator\AppData\Local\Temp\claude\79d92c8f8cffe9a2\442ebb35-6bdb-48f3-ab50-8f43e5238014\scratchpad\tt-cbresult-iso\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ confirmed issue reloads the pending row and committed denial expires only its tab without storage (1824.3563ms)
+✔ finished code consume and save produce authenticated v2 boxes for the original subject and next revision (2221.3489ms)
+✔ a real first issue COMMIT with delayed evidence cannot redirect an invalidated tab (1512.9597ms)
+✔ an older committed lookup snapshot cannot consume after a superseding issue (1928.5888ms)
+✔ denial and code callbacks actually contend for a row and one checkout wins in either order (3684.9382ms)
+✔ rollback and hidden COMMIT in actual issue or denial never release a redirect or unauthorized cookie (3705.3248ms)
+✔ code consume and save need their own real ACK; rollback or lost tags do not retry (6396.0762ms)
+Fixture cleanup verified: names and OIDs absent, zero connections and children, no fixture files created
+✔ a committed issue ACK cannot confirm denial, and provider exception details never escape (2457.9011ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 26449.8615

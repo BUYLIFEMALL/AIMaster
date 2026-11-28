@@ -1,0 +1,18 @@
+✔ two new definer functions have runner-only execution and preserve the fixed catalog (1533.9424ms)
+✔ pending lookup returns only the exact active first-link projection and rejects v1, wrong member, environment and hash (1710.9147ms)
+✔ same-app reapproval reads the retained revision and subject and denial changes only the state (1977.3299ms)
+✔ lookup and denial reject stale live app, approval, revision and raw subject even when legacy state is pending (4314.8679ms)
+✔ denial requires the exact verified nonce, callback, expiry and authority and never adds a reservation (2406.134ms)
+✔ one checkout wins real deny/code contention in each direction, including rollback of the denial winner (3204.7136ms)
+✔ a current pending snapshot loses write authority after a concurrent next issue or withdrawal commits (2579.9433ms)
+✔ DB wall clock denies an attempt that expires while waiting for the app lock (4555.7841ms)
+Fixture cleanup verified: database and roles absent by name and OID, zero connections and children, no fixture files created
+✔ actual rollback and a hidden COMMIT cannot authorize expiry without matching same-session evidence (2173.0616ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 26835.5798

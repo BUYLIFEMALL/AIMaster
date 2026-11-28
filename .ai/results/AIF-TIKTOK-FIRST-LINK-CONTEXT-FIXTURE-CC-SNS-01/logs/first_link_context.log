@@ -1,0 +1,19 @@
+Fixture cleanup verified: database and both roles absent by name and OID, zero fixture connections
+✔ first link: one row with revision 0 and no subject, accepted unchanged by issue (458.61ms)
+✔ connected: current revision and subject, accepted unchanged by issue (920.9189ms)
+✔ expected generation boundary: only the exact enabled current generation returns a row (1656.0987ms)
+✔ revoked approval returns nothing; re-approval returns the new epoch (562.0541ms)
+✔ another member, non-sandbox modes and missing members return nothing (1187.0827ms)
+✔ revision range and subject pairing match readBinding: inconsistent or unissuable bindings return nothing (2075.954ms)
+✔ reading changes no data and takes no write path (1736.4251ms)
+✔ only the runner may execute; ordinary roles and the approver are refused despite hostile defaults (1055.7139ms)
+✔ definition is a fixed-path security definer with exact inputs and no key, token or envelope columns (176.1809ms)
+✔ installing the candidate leaves raw tables, policies, schema ACLs and existing functions unchanged (0.1518ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12095.6314

@@ -1,0 +1,4 @@
+// [격리 QA 전용 — 공유 반영 금지] usePerplexityMember 가짜: 항상 확인된 회원(qa-user)으로 보고 서버·인증 호출 0.
+export function usePerplexityMember(userId: string) {
+  return { member: { gen: 1, owner: userId }, checked: true, isCurrent: () => true };
+}

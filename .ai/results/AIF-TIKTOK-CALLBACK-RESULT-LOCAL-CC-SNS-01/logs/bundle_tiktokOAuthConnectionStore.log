@@ -1,0 +1,30 @@
+(node:42176) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ maps the accepted fixture function names, exact parameters and the same single-use receipt (3.6071ms)
+✔ captures the verified binding and state fields before any injected callback can mutate their sources (0.2596ms)
+✔ bad server membership, sandbox, account, app generation or revision cannot invoke the transport (0.2946ms)
+✔ a wrong or already-consumed state cannot exchange, save or authorize a second call (0.2178ms)
+✔ a pending consume acknowledgement blocks exchange and a parallel call to the request store (0.3292ms)
+(node:42176) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-cbresult-iso/ai-influencer-studio/src/lib/tiktok/connectionStore.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\Administrator\AppData\Local\Temp\claude\79d92c8f8cffe9a2\442ebb35-6bdb-48f3-ab50-8f43e5238014\scratchpad\tt-cbresult-iso\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ unconfirmed or rejected PostgREST consumption never exchanges, reads back or retries (0.8401ms)
+✔ direct SQL consumption requires its own exact commit acknowledgement before exchange (0.4967ms)
+✔ direct SQL and revision boundaries use the same mapping after confirmed commit (0.2389ms)
+✔ unknown exchange results and raw provider objects never start a storage call (0.3598ms)
+✔ mismatched member, app, account, revision or malformed sealed exchange metadata cannot be saved (0.5459ms)
+✔ PostgREST save only reports exact success and response loss cannot be recovered or retried (1.1406ms)
+✔ direct SQL save requires the actual commit result and rejects an HTTP or unconfirmed reply (0.6157ms)
+✔ verification at save can reject a withdrawn approval or changed target without another operation (0.1358ms)
+✔ competing request stores rely on the single consuming winner and create independent receipt digests (0.1909ms)
+✔ a new request store cannot recover an earlier lost acknowledgement by replaying the state (0.1642ms)
+✔ public outcomes and logging never carry the receipt, sealed fixture values or provider errors (0.276ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 139.2433

@@ -1,0 +1,51 @@
+✔ first link: the issued binding comes back exactly while it is current (486.0188ms)
+✖ relink: issued subject and revision come back after a save, and stop matching when either changes (1037.7521ms)
+Fixture cleanup verified: database and both roles absent by name and OID, zero fixture connections
+✔ consumed, invalidated and expired states return no row (2993.4222ms)
+✔ a revision reserved by an earlier unsaved consumption blocks the new state's binding (788.1202ms)
+✔ approval revocation, re-approval and app generation changes return no row (2361.8566ms)
+✔ another member, non-sandbox modes and malformed inputs return no row (1632.2817ms)
+✔ only the runner may execute; ordinary roles and the approver are refused despite hostile defaults (1251.2353ms)
+✔ definition is a fixed-path security definer with exact inputs and no token or key columns (178.5944ms)
+✔ installing the candidate leaves raw tables, policies, schema ACLs and existing functions unchanged (0.1619ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 8
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13054.8596
+
+✖ failing tests:
+
+test at tests\sql\tiktok_pending_state_binding.test.mjs:183:1
+✖ relink: issued subject and revision come back after a save, and stop matching when either changes (1037.7521ms)
+  AssertionError [ERR_ASSERTION]: Changed connection revision must not return the issued binding
+  + actual - expected
+  
+  + [
+  +   [
+  +     3,
+  +     'https://ai-influencer.buylife.xyz/api/tiktok/callback',
+  +     'd110855f721260e251395f92310252cb5c64ed41937ef9ab6c4a221b3105feb4',
+  +     1795784972785,
+  +     'fixture-app',
+  +     1,
+  +     1,
+  +     '73796e7468657469632d6f70656e2fc389'
+  +   ]
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-pending-iso/ai-influencer-studio/tests/sql/tiktok_pending_state_binding.test.mjs:193:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 3, 'https://ai-influencer.buylife.xyz/api/tiktok/callback', 'd110855f721260e251395f92310252cb5c64ed41937ef9ab6c4a221b3105feb4', 1795784972785, 'fixture-app', 1, 1, '73796e7468657469632d6f70656e2fc389' ] ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,31 @@
+(node:29712) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ wrong origin, unverified session, missing entitlement and disabled sandbox stop before credentials or state (3.022ms)
+✔ no usable owned pair means no issue, redirect or cookie (0.4862ms)
+✔ only a confirmed issue delivers the fixed authorize redirect and a host-only timed nonce cookie (1.4951ms)
+✔ a lost or contradictory issue acknowledgement is never inferred from a stored coordinate (2.0258ms)
+✔ clock expiry, generation rotation or switch disable during issue prevents delivery (0.7265ms)
+✔ an uncertain redirect delivery never reissues or delivers the challenge a second time (0.3832ms)
+(node:29712) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/AIMaster/ai-influencer-studio/src/lib/tiktok/flow.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\AIMaster\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ two tabs retain distinct cookies, reject substitution and use only the most recent pending state (5.8999ms)
+✔ callback rejects foreign session, missing permission, wrong URL, missing or ambiguous cookie and expiry (1.2476ms)
+✔ callback consumes a matched denied or under-scoped request and returns a fixed safe result (0.9117ms)
+✔ only a confirmed consume reaches exactly one same-generation exchange (0.9645ms)
+✔ a lost, malformed or negative consume response cannot recover or exchange (2.8148ms)
+✔ missing, mismatched or uncertain connection context cannot fall back to ordinary consumption (1.0226ms)
+✔ entitlement, target, revision and pinned transport are rechecked after consume and again before save (1.8802ms)
+✔ only a confirmed save gives success while a confirmed receipt already identifies the expired tab (1.6165ms)
+✔ parallel callbacks can see one pending row but only the consuming request exchanges (1.1688ms)
+✔ a rotation before consumption, after consumption, or during exchange fails closed (0.7505ms)
+✔ unconfirmed or under-scoped exchange never retries or leaks provider response fields (1.3724ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 201.4271

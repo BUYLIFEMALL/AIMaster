@@ -1,0 +1,103 @@
+diff --git a/src/components/GalleryView.tsx b/src/components/GalleryView.tsx
+index 4d4ba5fc4..a719a1105 100644
+--- a/src/components/GalleryView.tsx
++++ b/src/components/GalleryView.tsx
+@@ -196,7 +196,7 @@ export function GalleryView({ items: allItems, onRefresh, onContinue, onCreate,
+         )}
+ 
+         {!open && !groups.some((g) => g.id !== NO_PERSONA) && allItems.length > 0 && (
+-          <p data-persona-hint className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-3 text-[11px] text-violet-200 break-keep">「캐릭터 관리」에서 캐릭터를 등록하고 화보를 만들면, 여기서 캐릭터별 사진과 게시 기록을 모아 볼 수 있습니다.</p>
++          <p data-persona-hint className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-3 text-[11px] text-violet-200 break-keep">「캐릭터 생성/관리」에서 캐릭터를 등록하고 화보를 만들면, 여기서 캐릭터별 사진과 게시 기록을 모아 볼 수 있습니다.</p>
+         )}
+ 
+         {open ? (
+diff --git a/src/components/GuideView.tsx b/src/components/GuideView.tsx
+index 93058bb7c..bff44e865 100644
+--- a/src/components/GuideView.tsx
++++ b/src/components/GuideView.tsx
+@@ -84,9 +84,9 @@ const FEATURES = [
+       "만든 화보·캡션·글자 설정은 왼쪽 「작업 갤러리」에 자동으로 쌓여요. 썸네일을 누르면 큰 사진과 캡션이 보이고, 「이 사진으로 이어서 작업」으로 다시 불러올 수 있어요. 다시 만든 캡션도 처음 것과 최근 두 번까지 남아요.",
+       "만든 화보는 1장 40MB까지 원본 그대로 저장돼요. 2K·4K는 용량이 커서, 남은 저장공간이 모자라면 만들기 전에 알려 드려요.",
+       "갤러리 위쪽에서 캐릭터를 고르면 그 캐릭터의 사진과 인스타 게시·예약 기록만 모아 보고, 바로 새 콘텐츠를 만들 수 있어요.",
+-      "「캐릭터 관리」에서 가상 캐릭터·공간·프롬프트를 등록해 두면 한 번에 불러와요. 캐릭터를 쓰는 동안에는 랜덤·일과 기획도 외형을 바꾸지 않아요.",
++      "「캐릭터 생성/관리」에서 가상 캐릭터·공간·프롬프트를 등록해 두면 한 번에 불러와요. 캐릭터를 쓰는 동안에는 랜덤·일과 기획도 외형을 바꾸지 않아요.",
+       "갤러리에서 불러온 화보도 「리터칭 요청」으로 바로 보정할 수 있어요.",
+-      "올린 얼굴·장소·상품 사진은 갤러리에 저장하지 않아요. 자주 쓸 얼굴·공간 사진은 「캐릭터 관리」에서 등록해 두세요.",
++      "올린 얼굴·장소·상품 사진은 갤러리에 저장하지 않아요. 자주 쓸 얼굴·공간 사진은 「캐릭터 생성/관리」에서 등록해 두세요.",
+       "이미지 모델은 왼쪽 「API키등록·플랫폼연동」 페이지에서 플랫폼별로 골라요.",
+       "화보 비율과 화질(1K·2K·4K)은 5단계에서 골라요. 화질이 높을수록 본인 키 요금이 더 나와요.",
+     ],
+diff --git a/src/components/InfluencerStudio.tsx b/src/components/InfluencerStudio.tsx
+index c569b4f00..7d72585fc 100644
+--- a/src/components/InfluencerStudio.tsx
++++ b/src/components/InfluencerStudio.tsx
+@@ -396,7 +396,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
+     const data = await fetch(`/api/library?id=${encodeURIComponent(id)}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null);
+     if (!alive()) return;
+     if (!data) {
+-      setResult((prev) => ({ ...prev, error: "이 사진의 캐릭터를 불러오지 못했습니다. 「캐릭터 관리」에서 다시 골라 주세요." }));
++      setResult((prev) => ({ ...prev, error: "이 사진의 캐릭터를 불러오지 못했습니다. 「캐릭터 생성/관리」에서 다시 골라 주세요." }));
+       return;
+     }
+     if (data.image) setConfigGuarded((prev) => (prev.personaId === id ? { ...prev, personImage: data.image } : prev));
+diff --git a/src/components/LibraryView.tsx b/src/components/LibraryView.tsx
+index 4a2467aeb..e446d6dc1 100644
+--- a/src/components/LibraryView.tsx
++++ b/src/components/LibraryView.tsx
+@@ -282,7 +282,7 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
+     <main data-library className="h-screen min-w-0 flex-1 overflow-y-auto bg-if-bg">
+       <div ref={topRef} className="mx-auto max-w-6xl space-y-4 p-4 pb-10 md:p-6">
+         <div>
+-          <h1 className="text-xl font-extrabold text-if-text">👤 캐릭터 관리</h1>
++          <h1 className="text-xl font-extrabold text-if-text">👤 캐릭터 생성/관리</h1>
+           <p className="mt-1 text-[11px] text-if-muted break-keep">가상 캐릭터와 공간, 자주 쓰는 프롬프트를 등록해 두고 한 번에 불러옵니다. 내 계정에만 저장되고 저장공간에 포함됩니다.</p>
+         </div>
+ 
+diff --git a/src/components/Sidebar.tsx b/src/components/Sidebar.tsx
+index 7ee04a072..6d9c4202e 100644
+--- a/src/components/Sidebar.tsx
++++ b/src/components/Sidebar.tsx
+@@ -211,7 +211,7 @@ export function Sidebar({
+             }`}
+           >
+             <UserRound size={19} />
+-            <span>👤 캐릭터 관리</span>
++            <span>👤 캐릭터 생성/관리</span>
+           </button>
+ 
+           {/* 작업 갤러리 — 눈에 띄게 크게, 아래 구분선(2026-11-23 주인님) */}
+diff --git a/src/lib/guideFlow.ts b/src/lib/guideFlow.ts
+index 76c38f335..82b18ab2e 100644
+--- a/src/lib/guideFlow.ts
++++ b/src/lib/guideFlow.ts
+@@ -4,7 +4,7 @@ export type GuideTarget = "library" | "studio" | "gallery" | "settings";
+ export const GUIDE_FLOW = [
+   {
+     key: "persona", title: "캐릭터 등록", summary: "얼굴·외형·말투를 한 번만 정해요.", minutes: 3, go: "library", button: "캐릭터 등록하러 가기",
+-    details: ["「캐릭터 관리」를 열고 종류에서 캐릭터를 골라요.", "이름, 기준 얼굴 사진, 성격·말투를 적고 저장해요.", "저장한 카드를 불러오면 다음 화보부터 같은 얼굴과 외형을 따라가요."],
++    details: ["「캐릭터 생성/관리」를 열고 종류에서 캐릭터를 골라요.", "이름, 기준 얼굴 사진, 성격·말투를 적고 저장해요.", "저장한 카드를 불러오면 다음 화보부터 같은 얼굴과 외형을 따라가요."],
+   },
+   {
+     key: "create", title: "화보 생성", summary: "같은 얼굴로 장면만 바꿔요.", minutes: 2, go: "studio", button: "화보 만들러 가기",
+diff --git a/src/lib/version.ts b/src/lib/version.ts
+index d78e34ae1..6c87ba706 100644
+--- a/src/lib/version.ts
++++ b/src/lib/version.ts
+@@ -1,3 +1,3 @@
+-export const APP_VERSION = 'v1.42';
++export const APP_VERSION = 'v1.43';
+ export const APP_NAME = 'AI 인플루언서 자동화';
+ export const APP_NAME_EN = 'AI Influencer Studio';
+diff --git a/tests/library.test.mjs b/tests/library.test.mjs
+index 6ba8c4b28..5fdb7826a 100644
+--- a/tests/library.test.mjs
++++ b/tests/library.test.mjs
+@@ -146,7 +146,7 @@ test("프롬프트: 같은 얼굴 지시는 페르소나 + 기준 사진일 때,
+ test("연결: 권한, 좌측 메뉴, 팝업 없음, 캡션 입력 상한", () => {
+   const route = read("app/api/library/route.ts");
+   assert.equal((route.match(/await checkProgramAccessApi\(\)/g) ?? []).length, 3);
+-  assert.match(read("components/Sidebar.tsx"), /👤 캐릭터 관리/);
++  assert.match(read("components/Sidebar.tsx"), /👤 캐릭터 생성\/관리/);
+   assert.equal(/fixed inset-0|\balert\(|\bconfirm\(/.test(read("components/LibraryView.tsx")), false);
+   assert.match(read("app/api/generate-caption/route.ts"), /personaNote: c\.personaNote/);
+ });

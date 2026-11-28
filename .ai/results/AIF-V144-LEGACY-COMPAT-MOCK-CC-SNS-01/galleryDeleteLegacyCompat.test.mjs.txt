@@ -1,0 +1,262 @@
+// 갤러리 삭제 게이트 — 운영 기존 자료 호환 합성 시험(2026-11-28, CC-SNS-01, Master AIF-V144 범위 확인 msg_94957ae52148).
+// 가짜 DB 게이트는 운영 public.aif_gallery_step(2026-11-27 적용본) 본문을 그대로 옮긴 것이다. 실제 DB·저장소·삭제·과금 0.
+// ★ 이 시험으로 알 수 없는 것: 실제 Supabase 저장소 응답, 트랜잭션 격리·잠금 경합, 운영 RLS.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { register } from "node:module";
+
+register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, n) {
+  try { return await n(s, c); } catch (e) { if (s.startsWith(".")) return n(s + ".ts", c); throw e; }
+}`));
+const { deleteHistory, BUCKET, TABLE } = await import("../src/lib/historyStore.ts");
+const { deleteVideo } = await import("../src/lib/video/aiVideo.ts");
+
+const U = "11111111-1111-4111-8111-111111111111";
+const id = (n) => `aaaaaaaa-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+// ── 운영 aif_gallery_step 동작을 옮긴 가짜 게이트 ──
+function makeDb({ history = [], videoAssets = [] } = {}) {
+  const db = {
+    artifacts: new Map(),
+    history: new Map(history.map((r) => [r.id, { ...r }])),
+    videoAssets: new Set(videoAssets),
+    calls: [],
+  };
+  db.gate = async (input) => {
+    db.calls.push(input);
+    const { p_user, p_kind, p_item, p_step, p_revision = null, p_token = null, p_original = null, p_video_state = null } = input;
+    const key = `${p_user}|${p_kind}|${p_item}`;
+    let item = db.artifacts.get(key) ? { ...db.artifacts.get(key) } : null;
+    if (p_step === "observe") return item ? { ...item, status: item.phase } : { status: "absent", revision: -1 };
+    if (p_step === "begin_delete" && item?.phase === "deleted") return { status: "deleted" };
+    if (p_step === "begin_delete" && ["draining", "storage_pending", "files_removed"].includes(item?.phase)) return { ...item, status: item.phase };
+    if (p_step === "claim_write" || p_step === "begin_delete") {
+      if (p_revision !== (item ? item.revision : -1)) return { status: "stale" };
+      if (item && item.phase !== "active") return { status: "closed" };
+      const previous = item?.video_state ?? p_video_state;
+      if (p_step === "begin_delete" && p_kind === "video") {
+        if (previous === "starting" || previous === "running") return { status: "running" };
+        if (previous == null) return { status: "missing" };
+      }
+      if (!item) {
+        let photoPath = null;
+        if (p_kind === "photo") {
+          photoPath = db.history.get(p_item)?.user_id === p_user ? db.history.get(p_item).image_path : null;
+          if (p_step === "begin_delete" && photoPath == null) return { status: "missing" };
+          photoPath = photoPath ?? p_original;
+          const prefix = `${p_user}/history/${p_item}`;
+          if (![".png", ".jpg", ".webp"].some((ext) => photoPath === prefix + ext)) throw new Error("invalid photo path");
+        }
+        item = { user_id: p_user, kind: p_kind, item_id: p_item, phase: "active", revision: 0, original_path: photoPath,
+          video_state: previous, io_token: null, io_action: null, io_uncertain: false, deleted_at: null };
+      }
+    } else if (!item) {
+      return { status: "missing" };
+    }
+    if (p_step === "begin_delete") {
+      item.phase = item.io_token == null ? "storage_pending" : "draining";
+    } else if (p_step === "claim_remove") {
+      if (item.phase !== "storage_pending" || p_token == null || (item.io_token != null && !item.io_uncertain)) return { ...item, status: "busy" };
+      item.io_token = p_token; item.io_action = "remove"; item.io_uncertain = false;
+    } else if (["remove_confirmed", "remove_uncertain"].includes(p_step)) {
+      if (p_token == null || item.io_token !== p_token || item.io_action !== "remove") return { status: "stale" };
+      if (p_step === "remove_uncertain") item.io_uncertain = true;
+      else { item.io_token = null; item.io_action = null; item.io_uncertain = false; if (item.phase === "storage_pending") item.phase = "files_removed"; }
+    } else if (p_step === "finish") {
+      if (item.phase === "deleted") return { status: "deleted" };
+      if (item.phase !== "files_removed") return { status: "busy" };
+      if (p_kind === "photo") db.history.delete(p_item);
+      else db.videoAssets.delete(p_item);
+      item.phase = "deleted"; item.original_path = null; item.video_state = null; item.deleted_at = "now";
+    }
+    item.revision += 1;
+    db.artifacts.set(key, item);
+    return { ...item, status: item.phase };
+  };
+  return db;
+}
+
+function makeBucket(paths, over = {}) {
+  const files = new Map(paths.map((p) => (Array.isArray(p) ? p : [p, Buffer.from("x")])));
+  return {
+    files,
+    removed: [],
+    remove: async (list) => { for (const p of list) { files.delete(p); } (over.removedLog ?? []).push(...list); return { error: null }; },
+    exists: async (p) => (files.has(p) ? { data: true, error: null } : { data: false, error: { status: 404 } }),
+    download: async (p) => (files.has(p) ? { data: new Blob([files.get(p)]), error: null } : { data: null, error: { status: 404 } }),
+  };
+}
+
+// deleteHistory 전체 삭제가 쓰는 질의(select·eq·order·gt·range)만 흉내 낸다.
+function makeAdmin(db, bucket) {
+  return {
+    storage: { from: (name) => { assert.equal(name, BUCKET); return bucket; } },
+    from: (name) => {
+      assert.equal(name, TABLE);
+      const q = { filters: [], ordered: false };
+      const b = {
+        select: () => b,
+        eq: (k, v) => { q.filters.push((r) => r[k] === v); return b; },
+        order: () => { q.ordered = true; return b; },
+        gt: (k, v) => { q.filters.push((r) => r[k] > v); return b; },
+        range: async (from, to) => {
+          let rows = [...db.history.values()].filter((r) => q.filters.every((f) => f(r)));
+          rows.sort((a, b2) => (a.id < b2.id ? -1 : 1));
+          return { data: rows.slice(from, to + 1).map((r) => ({ id: r.id })), error: null };
+        },
+      };
+      return b;
+    },
+  };
+}
+
+const photoRow = (n, ext = "jpg") => ({ id: id(n), user_id: U, image_path: `${U}/history/${id(n)}.${ext}` });
+const photoFiles = (n, ext = "jpg") => [`${U}/history/${id(n)}.${ext}`, `${U}/history/${id(n)}.thumb.jpg`];
+
+test("기존 사진(게이트 기록 없음) 한 장 삭제 — 기록 생성 후 파일·DB 행까지 지워진다", async () => {
+  const db = makeDb({ history: [photoRow(1), photoRow(2)] });
+  const bucket = makeBucket([...photoFiles(1), ...photoFiles(2)]);
+  const admin = makeAdmin(db, bucket);
+  const r = await deleteHistory({ admin, userId: U, photoGate: db.gate }, { id: id(1), all: false });
+  assert.deepEqual(r, { status: 200, body: { ok: true, removed: 1 } });
+  assert.equal(db.history.has(id(1)), false);
+  assert.equal(db.history.has(id(2)), true, "다른 사진은 그대로");
+  for (const p of photoFiles(1)) assert.equal(bucket.files.has(p), false);
+  for (const p of photoFiles(2)) assert.equal(bucket.files.has(p), true);
+  assert.equal(db.artifacts.get(`${U}|photo|${id(1)}`).phase, "deleted");
+  assert.deepEqual(db.calls.map((c) => c.p_step), ["observe", "begin_delete", "claim_remove", "remove_confirmed", "finish"]);
+  assert.ok(db.calls.every((c) => !("p_video_state" in c)), "사진은 영상 상태를 넘기지 않는다");
+});
+
+test("기존 사진 png·webp 확장자도 삭제되고, 이미 지운 사진을 다시 지우면 200·removed 1(반복 안전)", async () => {
+  for (const ext of ["png", "webp"]) {
+    const db = makeDb({ history: [photoRow(3, ext)] });
+    const bucket = makeBucket(photoFiles(3, ext));
+    const d = { admin: makeAdmin(db, bucket), userId: U, photoGate: db.gate };
+    assert.equal((await deleteHistory(d, { id: id(3), all: false })).status, 200);
+    assert.deepEqual(await deleteHistory(d, { id: id(3), all: false }), { status: 200, body: { ok: true, removed: 1 } });
+  }
+});
+
+test("없는 사진 삭제는 200·removed 0(게이트 기록도 남기지 않음)", async () => {
+  const db = makeDb();
+  const r = await deleteHistory({ admin: makeAdmin(db, makeBucket([])), userId: U, photoGate: db.gate }, { id: id(9), all: false });
+  assert.deepEqual(r, { status: 200, body: { ok: true, removed: 0 } });
+  assert.equal(db.artifacts.size, 0);
+});
+
+function videoDeps(db, bucket, over = {}) {
+  return { userId: U, bucket, videoGate: db.gate, ...over };
+}
+const videoFiles = (n) => [`${U}/videos/${id(n)}.json`, `${U}/videos/${id(n)}.frame.jpg`, `${U}/videos/${id(n)}.mp4`];
+const videoRecord = (n, state) => [`${U}/videos/${id(n)}.json`, Buffer.from(JSON.stringify({ id: id(n), state, createdAt: 1 }))];
+
+test("기존 영상(게이트 기록 없음, 기록 파일 state=done) 삭제 — 영상 상태를 기록 파일에서 읽어 넘기고 끝까지 지운다", async () => {
+  const db = makeDb({ videoAssets: [id(5)] });
+  const bucket = makeBucket([videoRecord(5, "done"), ...videoFiles(5).slice(1)]);
+  const r = await deleteVideo(videoDeps(db, bucket), id(5));
+  assert.equal(r.status, 200);
+  assert.equal(r.body.ok, true);
+  for (const p of videoFiles(5)) assert.equal(bucket.files.has(p), false);
+  assert.equal(db.videoAssets.has(id(5)), false, "member_assets 색인 행도 지워진다");
+  const begin = db.calls.find((c) => c.p_step === "begin_delete");
+  assert.equal(begin.p_video_state, "done", "begin_delete에 영상 상태가 비지 않는다");
+});
+
+test("기존 영상 state=failed·unknown도 지워진다", async () => {
+  for (const state of ["failed", "unknown"]) {
+    const db = makeDb({ videoAssets: [id(6)] });
+    const bucket = makeBucket([videoRecord(6, state), ...videoFiles(6).slice(1)]);
+    assert.equal((await deleteVideo(videoDeps(db, bucket), id(6))).status, 200, state);
+  }
+});
+
+test("기존 영상이 만드는 중(starting·running)이면 409 — 파일·색인 그대로", async () => {
+  for (const state of ["starting", "running"]) {
+    const db = makeDb({ videoAssets: [id(7)] });
+    const bucket = makeBucket([videoRecord(7, state), ...videoFiles(7).slice(1)]);
+    const r = await deleteVideo(videoDeps(db, bucket), id(7));
+    assert.equal(r.status, 409, state);
+    assert.equal(bucket.files.size, 3);
+    assert.equal(db.videoAssets.has(id(7)), true);
+  }
+});
+
+test("기존 영상 기록 파일이 없으면 404(영구 거부가 아니라 「없음」), 기록 파일이 깨졌으면 502 — 어느 쪽도 지우지 않는다", async () => {
+  const db1 = makeDb();
+  assert.equal((await deleteVideo(videoDeps(db1, makeBucket([])), id(8))).status, 404);
+  const db2 = makeDb({ videoAssets: [id(8)] });
+  const broken = makeBucket([[`${U}/videos/${id(8)}.json`, Buffer.from("{\"state\":\"weird\"}")]]);
+  const r = await deleteVideo(videoDeps(db2, broken), id(8));
+  assert.equal(r.status, 502);
+  assert.equal(broken.files.size, 1);
+  assert.equal(db2.artifacts.size, 0, "상태를 모르면 게이트 기록도 만들지 않는다");
+});
+
+test("전체 삭제 — 한 번에 16장, 남으면 503+nextAfter, 이어 하기로 끝까지, 커서는 앞으로만", async () => {
+  const rows = Array.from({ length: 20 }, (_, i) => photoRow(i + 1));
+  const db = makeDb({ history: rows });
+  const bucket = makeBucket(rows.flatMap((_, i) => photoFiles(i + 1)));
+  const d = { admin: makeAdmin(db, bucket), userId: U, photoGate: db.gate };
+  const first = await deleteHistory(d, { id: null, all: true });
+  assert.equal(first.status, 503);
+  assert.equal(first.body.removed, 16);
+  assert.equal(first.body.nextAfter, id(16));
+  assert.equal(db.history.size, 4);
+  const second = await deleteHistory(d, { id: null, all: true, after: first.body.nextAfter });
+  assert.deepEqual(second, { status: 200, body: { ok: true, removed: 4 } });
+  assert.equal(db.history.size, 0);
+  assert.equal(bucket.files.size, 0);
+});
+
+test("전체 삭제 — 16장 이하는 한 번에 200, 잘못된 커서·개별 id와 함께 쓴 커서는 400", async () => {
+  const rows = Array.from({ length: 5 }, (_, i) => photoRow(i + 1));
+  const db = makeDb({ history: rows });
+  const d = { admin: makeAdmin(db, makeBucket(rows.flatMap((_, i) => photoFiles(i + 1)))), userId: U, photoGate: db.gate };
+  assert.equal((await deleteHistory(d, { id: null, all: true, after: "not-a-uuid" })).status, 400);
+  assert.equal((await deleteHistory(d, { id: id(1), all: false, after: id(1) })).status, 400);
+  assert.deepEqual(await deleteHistory(d, { id: null, all: true }), { status: 200, body: { ok: true, removed: 5 } });
+});
+
+test("전체 삭제 — 지우지 못한 사진만 남으면 503이지만 nextAfter 없음(화면은 멈추고 다시 시도 안내)", async () => {
+  const rows = Array.from({ length: 3 }, (_, i) => photoRow(i + 1));
+  const db = makeDb({ history: rows });
+  const bucket = makeBucket(rows.flatMap((_, i) => photoFiles(i + 1)));
+  bucket.remove = async () => ({ error: { message: "storage down" } });
+  const r = await deleteHistory({ admin: makeAdmin(db, bucket), userId: U, photoGate: db.gate }, { id: null, all: true });
+  assert.equal(r.status, 503);
+  assert.equal("nextAfter" in r.body, false);
+  assert.equal(db.history.size, 3, "파일을 못 지우면 DB 행도 남는다");
+});
+
+test("스위치 꺼짐(memberLease 없음) — 영상 삭제가 점유 함수를 한 번도 부르지 않는다", async () => {
+  const db = makeDb({ videoAssets: [id(10)] });
+  const bucket = makeBucket([videoRecord(10, "done"), ...videoFiles(10).slice(1)]);
+  // 점유 함수는 deps.memberLease로만 들어온다(라우트가 스위치 분기에서만 만든다 — 아래 소스 시험). 없으면 그냥 지워진다.
+  const r = await deleteVideo(videoDeps(db, bucket), id(10));
+  assert.equal(r.status, 200);
+  assert.ok(db.calls.every((c) => !("p_member" in c)), "게이트 호출에 점유 인자 없음");
+});
+
+test("스위치 켜짐 대조 — memberLease가 있으면 holds를 먼저 부른다(운영에는 holds 함수가 아직 없으므로 켜기 전 함수 추가 필요)", async () => {
+  const db = makeDb({ videoAssets: [id(11)] });
+  const bucket = makeBucket([videoRecord(11, "done"), ...videoFiles(11).slice(1)]);
+  const called = [];
+  const memberLease = { holds: async () => { called.push("holds"); return false; }, acquire: async () => { called.push("acquire"); return true; }, release: async () => { called.push("release"); return true; } };
+  assert.equal((await deleteVideo(videoDeps(db, bucket, { memberLease }), id(11))).status, 200);
+  assert.deepEqual(called, ["holds"]);
+});
+
+test("라우트 소스 — 점유 함수 3개는 AIF_VIDEO_MEMBER_LEASE === \"1\" 분기 안에서만 연결된다", () => {
+  const src = readFileSync(new URL("../src/app/api/video-ai/route.ts", import.meta.url), "utf8");
+  const gateAt = src.indexOf('process.env.AIF_VIDEO_MEMBER_LEASE === "1" ?');
+  assert.ok(gateAt > 0);
+  const branchEnd = src.indexOf("} : {}),", gateAt);
+  assert.ok(branchEnd > gateAt);
+  for (const name of ["aif_video_member_lease_acquire", "aif_video_member_lease_release", "aif_video_member_lease_holds"]) {
+    const at = src.indexOf(name);
+    assert.ok(at > gateAt && at < branchEnd, `${name}는 스위치 분기 안`);
+    assert.equal(src.indexOf(name, at + 1), -1, `${name}는 한 번만`);
+  }
+});

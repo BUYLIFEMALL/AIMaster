@@ -1,0 +1,36 @@
+(node:27436) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ request: one server POST to the fixed HTTPS token URL with exactly the official form fields (17.7809ms)
+✔ success maps to the store's exchange contract with correlated identity, state hash and absolute expiries (0.5744ms)
+✔ scope list is passed through as granted so the store decides scope rejection (0.5691ms)
+✔ invalid inputs make no network call (0.3021ms)
+✔ missing secret, a different generation or a rotated client key makes no network call (0.1966ms)
+✔ no injected fetch means no exchange and no global fetch fallback (0.148ms)
+✔ provider errors, redirects and abnormal responses are unconfirmed after exactly one call (no retry) (1.9777ms)
+✔ success fields outside the official contract or the existing expiry rules are unconfirmed (2.7698ms)
+(node:27436) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-exchange-iso/ai-influencer-studio/src/lib/tiktok/firstLinkCodeExchange.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\Administrator\AppData\Local\Temp\claude\79d92c8f8cffe9a2\442ebb35-6bdb-48f3-ab50-8f43e5238014\scratchpad\tt-exchange-iso\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ timeout aborts the single request and a late provider answer is ignored (58.1996ms)
+✔ nothing is logged on any path (0.9554ms)
+✔ source stays server-only, fixed-target and free of fallbacks (1.0437ms)
+✔ v2: an endless multi-chunk body is cut off at the byte cap and its reader is cancelled (0.7028ms)
+✔ v2: the declared length is ignored in both directions (0.4997ms)
+✔ v2: exactly 65,536 bytes is accepted and one byte more is not (0.6015ms)
+✔ v2: a UTF-8 character split across chunks decodes correctly; invalid UTF-8 is rejected (0.3641ms)
+✔ v2: a read error mid-body is unconfirmed after one call and logs nothing (0.3096ms)
+✔ v2: a body that stalls past the deadline is abandoned, its reader cancelled, and late bytes ignored (71.4531ms)
+✔ v2: the body is never buffered whole by text(), json() or arrayBuffer() (1.8143ms)
+✔ v3: header-rejected responses have their unused body cancelled without being read (151.0882ms)
+✔ v3: a response that arrives after the deadline is discarded and its body cancelled (74.8997ms)
+✔ v3: a cancel that throws changes neither the result nor the single-request rule, and leaks nothing (62.4659ms)
+✔ v3: the success path is unchanged and still reads within the byte cap (0.6609ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 586.4259

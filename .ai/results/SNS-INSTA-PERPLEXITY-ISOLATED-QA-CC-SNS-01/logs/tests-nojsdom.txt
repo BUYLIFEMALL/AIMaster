@@ -1,0 +1,181 @@
+(node:24884) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_ins_pplx/insta_auto_poster/src/lib/cardnews/programAccess.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_ins_pplx\insta_auto_poster\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 정지 계정은 관리자·구독이어도 차단 (1.8095ms)
+✔ 관리자는 항상 허용 (0.2826ms)
+✔ FREE 배지는 등급·사용기간 없이도 가입 회원 허용 (0.1918ms)
+✔ 결제한 구독이 있으면 허용 (0.1597ms)
+✔ 등급만으로는 열리지 않는다(사용기간 부여 필요) (0.1601ms)
+✔ 등급 ≥ 최소 등급 + 부여된 사용기간(무기한 또는 남음)이면 허용 (1.0916ms)
+✔ 사용기간 만료·등급 부족·등급 없음은 차단 (0.2442ms)
+✔ 최소 등급이 지정되지 않은 프로그램은 로그인 회원 허용 (0.1641ms)
+(node:44956) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_ins_pplx/insta_auto_poster/src/lib/cardnews/layout.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_ins_pplx\insta_auto_poster\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+node:internal/modules/esm/resolve:241
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'D:\_tmp_ins_pplx\insta_auto_poster\src\lib\cardnews\defaults' imported from D:\_tmp_ins_pplx\insta_auto_poster\src\lib\cardnews\sanitize.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:241:11)
+    at moduleResolve (node:internal/modules/esm/resolve:846:10)
+    at defaultResolve (node:internal/modules/esm/resolve:973:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:708:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:728:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:766:56)
+    at #resolve (node:internal/modules/esm/loader:690:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:610:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:277:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:389:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///D:/_tmp_ins_pplx/insta_auto_poster/src/lib/cardnews/defaults'
+}
+
+Node.js v26.13.0
+✖ tests\cardnews\cardnews.test.mjs (120.2258ms)
+(node:29832) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_ins_pplx/insta_auto_poster/src/lib/cardnews/imageFileCheck.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_ins_pplx\insta_auto_poster\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 사진 읽기: 정상 사진은 크기와 함께 통과 (1.9944ms)
+✔ 사진 읽기: 첫 방식이 실패해도 Image로 풀리면 통과(정상 사진을 잘못 막지 않음) (3.0072ms)
+✔ 사진 읽기: 둘 다 실패하면 한글 안내 (1.3929ms)
+✔ 사진 읽기: 확인 수단이 없는 환경에서는 막지 않음 (0.2396ms)
+✔ 여러 장: 읽히는 사진만 순서대로 고름 (11.055ms)
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+D:\_tmp_ins_pplx\insta_auto_poster\src\lib\cardnews\photoSearch.ts:17
+export class PhotoError extends Error {
+  constructor(message: string, readonly status = 400) {
+                                        ^^^^^^^^^^^^
+    super(message);
+
+
+SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript parameter property is not supported in strip-only mode
+    at parseTypeScript (node:internal/modules/typescript:57:40)
+    at processTypeScriptCode (node:internal/modules/typescript:129:37)
+    at stripTypeScriptModuleTypes (node:internal/modules/typescript:172:22)
+    at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:206:26)
+    at defaultGetFormat (node:internal/modules/esm/get_format:283:36)
+    at defaultLoadSync (node:internal/modules/esm/load:159:16)
+    at #loadAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:809:12)
+    at #loadSync (node:internal/modules/esm/loader:841:53)
+    at ModuleLoader.load (node:internal/modules/esm/loader:790:26)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:501:31) {
+  code: 'ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX'
+}
+
+Node.js v26.13.0
+✖ tests\cardnews\photoSearch.test.mjs (107.3929ms)
+(node:28496) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_ins_pplx/insta_auto_poster/src/lib/cardnews/referenceCopy.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_ins_pplx\insta_auto_poster\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 12,000자 경계에 걸친 이모지: 멈추지 않고 반쪽 없이 앞 글자까지만 넘긴다 (3.4543ms)
+✔ 경계 안쪽 이모지는 그대로 남는다(정상 유니코드 보존) (1.3687ms)
+✔ 보낸 곳 이름 40자 경계 이모지: 멈추지 않고 반쪽 없이 자른다 (0.264ms)
+✔ 대사·보낸 곳의 짝 없는 반쪽(앞·가운데·끝): 예외 없이 빼고 정상 이모지는 보존 (0.315ms)
+✔ 정상 왕복: 기호·줄바꿈·& 가 섞여도 값이 그대로 온다 (0.2116ms)
+✔ 옛 주소(보낸 곳 없음·직접 만든 주소)도 그대로 읽는다 (0.1829ms)
+✔ 넘기기 주소가 아니거나 깨진 주소는 빈 값 (0.2509ms)
+(node:17044) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_ins_pplx/insta_auto_poster/src/lib/cardnews/ai/remakePrompts.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_ins_pplx\insta_auto_poster\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+node:internal/modules/esm/resolve:241
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'D:\_tmp_ins_pplx\insta_auto_poster\src\lib\cardnews\presets' imported from D:\_tmp_ins_pplx\insta_auto_poster\src\lib\cardnews\ai\remakePrompts.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:241:11)
+    at moduleResolve (node:internal/modules/esm/resolve:846:10)
+    at defaultResolve (node:internal/modules/esm/resolve:973:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:708:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:728:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:766:56)
+    at #resolve (node:internal/modules/esm/loader:690:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:610:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:277:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:389:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///D:/_tmp_ins_pplx/insta_auto_poster/src/lib/cardnews/presets'
+}
+
+Node.js v26.13.0
+✖ tests\cardnews\remake.test.mjs (129.1481ms)
+(node:51036) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_ins_pplx/insta_auto_poster/src/lib/cardnews/schedule.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_ins_pplx\insta_auto_poster\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+node:internal/modules/esm/resolve:241
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'D:\_tmp_ins_pplx\insta_auto_poster\src\lib\cardnews\iconData' imported from D:\_tmp_ins_pplx\insta_auto_poster\src\lib\cardnews\presets.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:241:11)
+    at moduleResolve (node:internal/modules/esm/resolve:846:10)
+    at defaultResolve (node:internal/modules/esm/resolve:973:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:708:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:728:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:766:56)
+    at #resolve (node:internal/modules/esm/loader:690:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:610:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:277:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:389:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///D:/_tmp_ins_pplx/insta_auto_poster/src/lib/cardnews/iconData'
+}
+
+Node.js v26.13.0
+✖ tests\cardnews\schedule.test.mjs (128.9374ms)
+(node:22756) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_ins_pplx/insta_auto_poster/src/lib/importImage.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_ins_pplx\insta_auto_poster\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 본인 폴더의 이미지 파일만 받는다 (0.6817ms)
+✔ 다른 호스트·다른 버킷·쿼리·비로그인은 거부 (0.1528ms)
+﹣ INSTA manual Perplexity screen (0.3781ms) # jsdom unavailable
+✔ rejects wrong or missing screen member and invalid setting before any key, provider or save (668.9372ms)
+✔ requires the program and both personal keys before provider calls (94.759ms)
+✔ default preserves Sonar Pro's 72-hour wire body, source input, caption fields and candidate revalidation (25.0401ms)
+✔ search modes use Search API once and optional selected model without Sonar fallback (52.7337ms)
+✔ classifies provider failures without exposing response bodies or retrying and no failed collection persists (129.8998ms)
+✔ model GET checks app permission and the expected member before keys and returns a private list (14.3029ms)
+(node:47412) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/_tmp_ins_pplx/insta_auto_poster/src/lib/posts/workInboxContent.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\_tmp_ins_pplx\insta_auto_poster\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 한국 시간 날짜: UTC 15시 이후는 다음 날 (1.1871ms)
+✔ 게시 완료 글: 제목은 캡션 첫 줄, 캘린더 데이터에 채널·상태·발행일·발행 주소 (0.635ms)
+✔ 예약 카드뉴스: [카드뉴스] 머리말, 예약일만, 캡션 없으면 제목 대체 (0.1342ms)
+✔ 초안: 날짜가 없어 캘린더 키(발행일·예약일) 없음 — 받은 업무에는 문서로만 (0.1047ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 32
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 1284.5347
+
+✖ failing tests:
+
+test at tests\cardnews\cardnews.test.mjs:1:1
+✖ tests\cardnews\cardnews.test.mjs (120.2258ms)
+  'test failed'
+
+test at tests\cardnews\photoSearch.test.mjs:1:1
+✖ tests\cardnews\photoSearch.test.mjs (107.3929ms)
+  'test failed'
+
+test at tests\cardnews\remake.test.mjs:1:1
+✖ tests\cardnews\remake.test.mjs (129.1481ms)
+  'test failed'
+
+test at tests\cardnews\schedule.test.mjs:1:1
+✖ tests\cardnews\schedule.test.mjs (128.9374ms)
+  'test failed'

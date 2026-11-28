@@ -1,0 +1,55 @@
+(node:34392) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ request: one server POST to the fixed HTTPS token URL with exactly the official form fields (14.0142ms)
+✔ success maps to the store's exchange contract with correlated identity, state hash and absolute expiries (0.5552ms)
+✔ scope list is passed through as granted so the store decides scope rejection (0.5651ms)
+✔ invalid inputs make no network call (0.3082ms)
+✔ missing secret, a different generation or a rotated client key makes no network call (0.21ms)
+✔ no injected fetch means no exchange and no global fetch fallback (0.1401ms)
+(node:34392) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-exchange-iso/ai-influencer-studio/src/lib/tiktok/firstLinkCodeExchange.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\Administrator\AppData\Local\Temp\claude\79d92c8f8cffe9a2\442ebb35-6bdb-48f3-ab50-8f43e5238014\scratchpad\tt-exchange-iso\ai-influencer-studio\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ provider errors, redirects and abnormal responses are unconfirmed after exactly one call (no retry) (2.5315ms)
+✔ success fields outside the official contract or the existing expiry rules are unconfirmed (2.3372ms)
+✔ timeout aborts the single request and a late provider answer is ignored (60.7499ms)
+✔ nothing is logged on any path (0.8034ms)
+✔ source stays server-only, fixed-target and free of fallbacks (1.1659ms)
+✔ v2: an endless multi-chunk body is cut off at the byte cap and its reader is cancelled (0.7265ms)
+✔ v2: the declared length is ignored in both directions (0.5416ms)
+✔ v2: exactly 65,536 bytes is accepted and one byte more is not (0.7245ms)
+✔ v2: a UTF-8 character split across chunks decodes correctly; invalid UTF-8 is rejected (0.3703ms)
+✔ v2: a read error mid-body is unconfirmed after one call and logs nothing (0.3131ms)
+✖ v2: a body that stalls past the deadline is abandoned, its reader cancelled, and late bytes ignored (72.5387ms)
+✔ v2: the body is never buffered whole by text(), json() or arrayBuffer() (3.0894ms)
+✔ v3: header-rejected responses have their unused body cancelled without being read (146.5427ms)
+✔ v3: a response that arrives after the deadline is discarded and its body cancelled (75.3806ms)
+✔ v3: a cancel that throws changes neither the result nor the single-request rule, and leaks nothing (61.2149ms)
+✔ v3: the success path is unchanged and still reads within the byte cap (0.5924ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 21
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 570.1352
+
+✖ failing tests:
+
+test at tests\tiktokFirstLinkCodeExchange.test.mjs:327:1
+✖ v2: a body that stalls past the deadline is abandoned, its reader cancelled, and late bytes ignored (72.5387ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  false !== true
+  
+      at TestContext.<anonymous> (file:///C:/Users/Administrator/AppData/Local/Temp/claude/79d92c8f8cffe9a2/442ebb35-6bdb-48f3-ab50-8f43e5238014/scratchpad/tt-exchange-iso/ai-influencer-studio/tests/tiktokFirstLinkCodeExchange.test.mjs:335:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
