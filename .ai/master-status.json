@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T05:24:46.685Z",
+  "checkedAt": "2026-11-28T05:27:19.167Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -77,10 +77,10 @@
       "parent_task_id": "STOCK-S3-TREEMAP-ISOLATED",
       "owner": "CC-STOCK-01",
       "title": "주식 S1 관심종목 조건 신호 레이더",
-      "status": "queued",
-      "delivery": "orca_remote_queued_held_for_terminal_prompt",
-      "next": "S3와 별도 경로에서 합성 관심종목 조건·관측값·기준일·빈 값 확인. Orca 수신 보류 해소 후 수락 확인. 기존 S3 테스트 중복 없음.",
-      "evidence": "msg_e69cfd3dedd1 사용자 순서, b54c17fc1 S3 제출. msg_93fb217b39b0 Sub 터미널의 사람 입력 대기 경고로 보류.",
+      "status": "running",
+      "delivery": "orca_remote_acknowledged_and_started",
+      "next": "별도 S1 파일에서 합성 관심종목 조건식·관측값·발생일·데이터 부족 상태를 구현. 고정 후보와 집중 시험 근거를 받아 맥미니 검수. S3는 기존 검수 순번, S4는 후속.",
+      "evidence": "msg_e69cfd3dedd1 사용자 순서, b54c17fc1 S3 제출. msg_93fb217b39b0 Sub 터미널의 사람 입력 대기 경고로 보류. → msg_b6a3672e74a0 수락·착수. 4b9982fe7 주식 계획 문서 한 경로와 HEAD blob 확인. S3 b54c17fc1 보존. 외부 호출·키·DB·발송·빌드·배포 없음.",
       "coReviewer": "CX-QA-01"
     },
     {
@@ -15886,11 +15886,12 @@
         "S3 b54c17fc1·Workspace 934710277 접수, Mac msg_169d3b737b4f·Windows msg_eb131f1a7983 배정. S1 msg_93fb217b39b0 수신 보류.",
         "워크스페이스 msg_515d1fd90f17 Windows PostgreSQL 25/25 및 로그 SHA 확인. 계획 §7 잔여 검수 msg_6054928dc3b5 배정.",
         "워크스페이스 C13 D45–D48 4/4, 누적 29/29와 후속 로그 SHA 확인. 잔여 시험 준비 msg_01bb33155922 배정.",
-        "티스토리 msg_5c24f226afc7 v2.04 출시 줄·ZIP 3개 해시·커밋 확인. 블로그 비용 제한 부분 응답 수정 착수."
+        "티스토리 msg_5c24f226afc7 v2.04 출시 줄·ZIP 3개 해시·커밋 확인. 블로그 비용 제한 부분 응답 수정 착수.",
+        "주식 S1 msg_b6a3672e74a0 수락·착수. 계획서 4b9982fe7 단독 커밋 확인."
       ],
       "judgment": "AIF·B2B C6 착수 근거 확인. M3-S6과 주식 S3는 제출 전 격리 범위만 배정. 운영·유료 재승인 없음. 공용 미커밋 유지.",
-      "nextAction": "맥미니 AIF·주식 독립 검수, Workspace 잔여 시험 자료, 블로그 비용 제한 보강 후보를 회수. 웹툰·매물 기존 순번 유지.",
-      "unverified": "AIF 독립 검수·배포 환경 sharp/libvips·비용, 주식 S3 검수 및 S1 수락, Workspace V3(a)/(c)·수정 전 비교·SQL 계측, S6 실제 수신·결과, 블로그 비용 부분 응답, 웹툰 독립, 매물 보강, 운영 DB/Lab 승인.",
+      "nextAction": "맥미니 AIF·주식 S3 독립 검수, 주식 S1 후보, Workspace 잔여 시험 자료, 블로그 비용 제한 보강 후보를 회수. 웹툰·매물 기존 순번 유지.",
+      "unverified": "AIF 독립 검수·배포 환경 sharp/libvips·비용, 주식 S3 검수 및 S1 구현 결과, Workspace V3(a)/(c)·수정 전 비교·SQL 계측, S6 실제 수신·결과, 블로그 비용 부분 응답, 웹툰 독립, 매물 보강, 운영 DB/Lab 승인.",
       "ownerCoverage": {
         "CC-WORKSPACE-01": "934710277 독립 PG 검수 누적 29/29. Mac 구현 담당에게 잔여 합성 시험 준비 배정.",
         "CC-B2B-BACK-01": "Mac C6 격리 착수 보고, 0117 보조 순번 배정. Lab 0115/0116 유지.",
@@ -15905,7 +15906,7 @@
         "CC-SNS-01": "시험계정 AIF 후보 53057169 제출·독립 검수 배정.",
         "CC-SUPPORT-01": "주인님 직접 지시 범위 유지.",
         "CX-QA-WIN-01": "워크스페이스 신규 13건과 D45–D60 16건 결과 확인. 별도 합성 시험 자료가 준비되면 Windows 실행.",
-        "CC-STOCK-01": "S3 합성 후보 b54c17fc1 접수. S1 지시 전달은 Sub 터미널 입력 대기로 보류.",
+        "CC-STOCK-01": "S3 합성 후보 b54c17fc1 맥미니 검수 대기. Sub S1 합성 조건 레이더 착수, 계획 4b9982fe7.",
         "CC-ANALYSIS-01": "AIF 서버 파생안 15개 합성 검증표 검토 완료."
       }
     },
