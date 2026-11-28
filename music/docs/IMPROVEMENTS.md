@@ -128,9 +128,10 @@
 - ~~플랜·미구현~~ **✅ v1.64 배포(2026-11-23, `281f48a4c`, [역할: music])**: Next.js 14.2.35 → 15.5.29 업그레이드(Server Action CPU 소모 권고) — [플랜](PLAN_20261123_NEXT15_UPGRADE.md). 주인님 확인·빌드 2회 승인 대기.
 - **발견(2026-11-23, [역할: music], 낮음 — 주인님 몫)**: `music/.env.local`에 Supabase 주소·키가 없어(Vercel 연결 토큰 한 줄뿐) 내 PC 운영 모드에서 DB 화면 검수가 안 됨. 세션은 `.env*`를 쓰지 않으므로, 필요하면 주인님이 `vercel env pull`로 채워 주시면 다음 업그레이드 때 로컬 검수가 가능.
 
-- **플랜·결정 대기(2026-11-24, [역할: music])**: `gpt-4o-mini`(2027-01-14 종료)가 `lib/ai/musicPrompts.ts`·`lib/ai/openai.ts`에 고정 — 대체 `gpt-6-luna` 권장, 시험 호출 3회 승인 대기. 마스터링·플레이리스트·AI 음악 스튜디오 포함. [플랜](PLAN_20261124_GPT4O_RETIREMENT.md).
+- ~~플랜·결정 대기~~ **✅ 끝(2026-11-29 정정)**: 11-24 `6cbab7a4f`로 교체·실호출 3회 통과, music v1.65 · AI 음악 스튜디오 v1.19 · 마스터링 v1.19 · 플레이리스트 v1.45 모두 11-24 배포(`docs/PENDING_DEPLOYS.md`). 원래 기록(2026-11-24, [역할: music]): `gpt-4o-mini`(2027-01-14 종료)가 `lib/ai/musicPrompts.ts`·`lib/ai/openai.ts`에 고정 — 대체 `gpt-6-luna` 권장, 시험 호출 3회 승인 대기. 마스터링·플레이리스트·AI 음악 스튜디오 포함. [플랜](PLAN_20261124_GPT4O_RETIREMENT.md).
 
 ## 2026-11-28 Claude-music — 리믹스 유료 재시험에서 발견(파일 올리기 리믹스가 1MB 넘으면 실패)
 - **발견·미구현(회원 영향 있음)**: 「새 리믹스 생성」에서 오디오 파일을 직접 올리면 서버 액션(`lib/actions/remix.ts` `createRemixAction`)이 파일을 본문으로 받는데, Next.js 서버 액션 기본 한도 1MB에 걸려 413 「Body exceeded 1 MB limit」로 거절된다. 화면은 「최대 50MB」라고 안내하고 오류도 보이지 않는다(버튼만 다시 눌림). 운영 업로드 원곡은 2026-08-17 1건뿐 — 사실상 쓸 수 없는 기능. 증거 `docs/evidence/remix-paid-retest-20261128.json`.
-- 설정 한 줄로는 해결 불가: `serverActions.bodySizeLimit`을 올려도 Vercel 함수 요청 본문 한도(약 4.5MB)에 다시 걸린다. **해결안: 브라우저가 Supabase Storage 서명 업로드 주소(`createSignedUploadUrl`, 본인 폴더 `{user}/remix-sources/`)로 파일을 바로 올리고, 서버 액션에는 저장 경로만 넘김** + 화면 오류 표시. 플랜·빌드 승인 대기.
+- 설정 한 줄로는 해결 불가: `serverActions.bodySizeLimit`을 올려도 Vercel 함수 요청 본문 한도(약 4.5MB)에 다시 걸린다. **해결안: 브라우저가 Supabase Storage 서명 업로드 주소(`createSignedUploadUrl`, 본인 폴더 `{user}/remix-sources/`)로 파일을 바로 올리고, 서버 액션에는 저장 경로만 넘김** + 화면 오류 표시. ~~플랜·빌드 승인 대기~~ **✅ v1.66 배포(2026-11-28 `music-b5upg8xkc`)로 해결** — 3.45MB 실업로드 413 없음·같은 파일 재제출 중복 차단(증거 `docs/evidence/remix-upload-live-20261128.json`).
+- **남은 확인(무비용, 2026-11-29 기록)**: 일반 회원의 24시간 지난 고아 업로드 정리. 11-29 운영 저장소 읽기 결과 `remix-sources` 파일은 시험 계정(열외) 1개뿐이고 원곡 행이 가리킴 → 일반 회원 대상 0개라 지울 것이 없음. v1.66 배포 뒤 첫 정리 실행(매일 18:00 UTC)도 아직 전. 다음 확인: 일반 회원 업로드가 생긴 뒤 정리 실행 기록(`/api/cron/cleanup`)과 저장소 파일 수를 대조. 새 고아 파일은 만들지 않음(Master msg_7a3338d383f5).
 - 같은 시험에서 커버(내 곡 원곡) PASS — 원곡 가사 633자 그대로, 지시문 0. 자동 연장은 목표 길이를 채워 일어나지 않음(실호출 미확인 그대로).
