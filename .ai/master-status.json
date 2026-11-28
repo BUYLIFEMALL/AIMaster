@@ -1,8 +1,30 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T06:16:44.561Z",
+  "checkedAt": "2026-11-28T06:18:30.791Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "STOCK-D6-SYNTHETIC-QA",
+      "parent_task_id": "STOCK-D6-SYNTHETIC-CONTRACT",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "주식 D6 합성 연결 계약 독립 시험",
+      "status": "queued",
+      "delivery": "orca_remote_queued_acceptance_pending",
+      "next": "합성 계약 12개 테스트, 공시 필드·회원 분리·서버 키/원자료 미전송 및 기본 off.",
+      "evidence": "msg_93956a6f9aa3 접수, 수락 대기. 기존 S4 QA 순번 유지."
+    },
+    {
+      "task_id": "STOCK-S1-TURNOVER-FIX-QA",
+      "parent_task_id": "STOCK-S1-TURNOVER-MISSING-FIX",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "주식 S1 거래대금 결측 수정 재검수",
+      "status": "queued",
+      "delivery": "orca_remote_queued_acceptance_pending",
+      "next": "conditions/radar 두 파일에서 명시 결측·미제공·배수 경계만 집중.",
+      "evidence": "msg_93956a6f9aa3 접수, 수락 대기. 기존 S4 QA 순번 유지."
+    },
     {
       "task_id": "STOCK-S1-TURNOVER-MISSING-FIX",
       "parent_task_id": "STOCK-S1-SIGNAL-RADAR",
@@ -10,10 +32,11 @@
       "reviewer": "CX-QA-01",
       "coReviewer": "CX-MASTER-01",
       "title": "주식 S1 거래대금 결측 판정 수정",
-      "status": "running",
-      "delivery": "orca_remote_acknowledged_and_started",
-      "next": "conditions.mjs·conditions.test.mjs 두 경로, 미제공과 명시 결측 구분 및 기존 정상 임계값 보존. 코드 커밋과 시험 근거 회수.",
-      "evidence": "msg_50bf42737961 → msg_312e52f74dd4 → msg_87585bc07e49 수락."
+      "status": "ready_review",
+      "delivery": "two_paths_verified_focused_mac_qa_queued",
+      "next": "conditions/radar 두 파일에서 명시 결측·미제공·배수 경계만 집중.",
+      "evidence": "msg_50bf42737961 → msg_312e52f74dd4 → msg_87585bc07e49 수락. → msg_e41b43df0b2a 666c343b2 두 경로·공백 검사 확인. 작성자는 구문 검사, Node 시험 미실행. msg_93956a6f9aa3",
+      "sha": "666c343b2"
     },
     {
       "task_id": "STOCK-D6-SYNTHETIC-CONTRACT",
@@ -21,10 +44,11 @@
       "owner": "CC-STOCK-01",
       "reviewer": "CX-MASTER-01",
       "title": "주식 실제 연동 전 합성 계약 검증",
-      "status": "running",
-      "delivery": "orca_remote_acknowledged_and_started",
-      "next": "새 모듈과 시험 두 경로만. 허용 공시 필드, 빈값/오류, 키·원시 시세 서버 송신 제외, 기본 off. 실키/확장 등록/DB/예약 없음.",
-      "evidence": "msg_d7bc25314894 → msg_af2d02a97f15."
+      "status": "ready_review",
+      "delivery": "two_paths_verified_focused_mac_qa_queued",
+      "next": "합성 계약 12개 테스트, 공시 필드·회원 분리·서버 키/원자료 미전송 및 기본 off.",
+      "evidence": "msg_d7bc25314894 → msg_af2d02a97f15. → msg_075867678a6f 66ee9ce8b 두 경로·공백 검사 확인. 작성자는 구문 검사, Node 시험 미실행. msg_93956a6f9aa3",
+      "sha": "66ee9ce8b"
     },
     {
       "task_id": "STOCK-DATA-D6-DESIGN",
@@ -15871,10 +15895,10 @@
       },
       "owner": "CC-STOCK-01",
       "reportedVersion": "v0.3.0",
-      "stage": "S3 독립 검수 통과. S1 거래대금 결측 판정 보정 중, S4 결과 대기. D6 합성 검증 유지.",
+      "stage": "S3 독립 통과. S1 결측 보정 후보·D6 합성 계약 제출. S1/S4/D6 맥미니 검수 대기.",
       "completed": "S3 b54c17fc1, S1 c50d8ddc2, S4 f5fdcb912, 계획 4b9982fe7. 경로·구문 확인 보고. 7/17 보정 3a3b44a9b. S3/휴장일 맥미니 28/28·Chrome 1280/390, D6 설계 55bc2f021.",
-      "next": "S1 결측 판정 수정 검수, S4 독립 시험 및 D6 합성 후보 회수. 실데이터 적용 별도.",
-      "evidence": "docs/analysis-stock-20261128/PLAN_20261128_STOCK_PROGRAM.md · msg_212e95a3adc6 · msg_81c1c3c54620 · msg_a180ca795066 · msg_d8a83e2ce118 · msg_46dec0a0ab04 · msg_bb8487cc1648 · msg_704f5e1371b3 · msg_280a969bdc8b · msg_fce810a45bd4 · msg_50bf42737961",
+      "next": "S1 수정 666c343b2 및 D6 합성 66ee9ce8b 집중 확인, 기존 S4 검수 회수. 실데이터 별도.",
+      "evidence": "docs/analysis-stock-20261128/PLAN_20261128_STOCK_PROGRAM.md · msg_212e95a3adc6 · msg_81c1c3c54620 · msg_a180ca795066 · msg_d8a83e2ce118 · msg_46dec0a0ab04 · msg_bb8487cc1648 · msg_704f5e1371b3 · msg_280a969bdc8b · msg_fce810a45bd4 · msg_50bf42737961 · msg_e41b43df0b2a · msg_075867678a6f",
       "evidenceLevel": "S3·휴장일 독립 통과, S1 독립 22/23으로 결측 보정 중. S4·실데이터 미확인."
     }
   ],
@@ -16126,7 +16150,8 @@
         "Music 6a8c4398b와 remix·cleanup 소스 대조, msg_fb642852e939 문서 보완. 주식 f5fdcb912·44544c4d9·3a3b44a9b, D4 요청함 3482b0c9-e2b2-4fcd-b431-d0d4ab1719b1 확인.",
         "Orca 기존 리소스 31개 중 21개 활동 확인 불가, 10개 종료. Orca ready 0, 새 관리자 지시 0. 작업 대기열과 구분. 시간창 내 결과/인계 파일 신규 mtime·Git 목록에서 별도 미등록 제출 미발견.",
         "후속: 웹툰 v2 49e1fe03 패치 검수 접수; AIF c4fe2fa20 로컬 10/10; Music a2acdb9d4와 Lab 결정 조건; 주식 D6 및 S3 28/28; Workspace V3/V4 12/12 및 실제 진입점 범위.",
-        "주식 S1 msg_50bf42737961 22/23, 명시 NaN을 미제공처럼 대체해 met. msg_87585bc07e49 수정 수락."
+        "주식 S1 msg_50bf42737961 22/23, 명시 NaN을 미제공처럼 대체해 met. msg_87585bc07e49 수정 수락.",
+        "주식 S1 결측 666c343b2 및 D6 합성 66ee9ce8b 격리 후보 접수, 맥미니 집중 검수 msg_93956a6f9aa3."
       ],
       "judgment": "미완료 130건. 웹툰 동의 수정이 우선, AIF는 비활성 로컬 통합, Music은 설계 보완만. 다른 담당의 공동 미커밋을 보존. 운영·추가 유료 호출 없음.",
       "nextAction": "웹툰 v2·주식 S1 결측 수정/S4·블로그 맥미니 검수, Workspace 실제 편집기 시험 자료, 주식 D6 합성 계약, Music Lab 결정 회수.",
@@ -16145,7 +16170,7 @@
         "CC-SNS-01": "AIF c4fe2fa20 비활성 로컬 통합 완료. 웹툰 v2 독립 검수 대기.",
         "CC-SUPPORT-01": "사용자 직접 지시 전담, 새 지시 확인되지 않음.",
         "CX-QA-WIN-01": "Workspace 12/12 추가 및 SQL 계측 확인, 기존 29건 재실행 없음.",
-        "CC-STOCK-01": "S3 완료, S1 거래대금 결측 우선 수정 수락. S4 및 D6 합성 후보 후속.",
+        "CC-STOCK-01": "S1 결측 수정·D6 합성 계약 제출, S3 완료, S4 및 집중 검수 대기.",
         "CC-ANALYSIS-01": "AIF 서버 파생안 15개 합성 계획 검토 완료, 실제 환경·비용 확인 별도."
       }
     },
@@ -17095,10 +17120,10 @@
     },
     {
       "category": "주식",
-      "stage": "S3 독립 검수 통과. S1 거래대금 결측 판정 보정 중, S4 결과 대기. D6 합성 검증 유지.",
-      "next": "S1 결측 판정 수정 검수, S4 독립 시험 및 D6 합성 후보 회수. 실데이터 적용 별도.",
+      "stage": "S3 독립 통과. S1 결측 보정 후보·D6 합성 계약 제출. S1/S4/D6 맥미니 검수 대기.",
+      "next": "S1 수정 666c343b2 및 D6 합성 66ee9ce8b 집중 확인, 기존 S4 검수 회수. 실데이터 별도.",
       "coordinator": "CC-STOCK-01 / CX-MASTER-01",
-      "reviewedAt": "2026-11-28T06:16:44.561Z"
+      "reviewedAt": "2026-11-28T06:18:30.791Z"
     }
   ],
   "programDocumentReviews": [
